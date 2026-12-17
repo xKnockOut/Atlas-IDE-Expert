@@ -1,23 +1,25 @@
-﻿unit Atlas.Common.Index.Scheduler;
-
-// Reihenfolge der Aufbauten mehrerer Projekte (#648). Alle Projekte einer
-// Projektgruppe teilen einen Symbolindex; ihre Aufbauten laufen nacheinander
-// und stufenweise: erst die Projektdateien aller Projekte, dann die Units der
-// Suchpfade, zuletzt die Bibliothek. Innerhalb einer Stufe kommt das Projekt
-// mit der kleineren Priorität zuerst (das aktive Projekt hat 0).
-//
-// Jeder Aufbau holt sich mit Register ein IIndexTurn. Eine Stufe darf er erst
-// betreten, wenn kein anderer Aufbau gerade läuft und kein anderer noch an
-// einer früheren Stufe oder an derselben mit kleinerer Priorität steht.
-// Hover und Vervollständigung sind davon nicht betroffen: EnsureUnit wartet
-// nie auf den Scheduler.
-//
-// Queue (#1356) nennt für das Fenster „Atlas-Server“, wie viele Aufbauten auf
-// eine Stufe warten, ob einer läuft und seit wann der älteste wartet.
-//
-// TIndexStageWatch (#2142) hält für den Status eines Arbeitsbereichs fest, in
-// welcher Stufe sein Aufbau steht und ob er auf sie wartet. Watch legt dazu
-// eine Hülle um das IIndexTurn des Aufbaus (auch ohne Scheduler).
+﻿/// <summary>Reihenfolge der Index-Aufbauten mehrerer Projekte einer Gruppe (#648): stufenweise und nach
+/// Priorität.</summary>
+/// <remarks>
+/// Reihenfolge der Aufbauten mehrerer Projekte (#648). Alle Projekte einer
+/// Projektgruppe teilen einen Symbolindex; ihre Aufbauten laufen nacheinander
+/// und stufenweise: erst die Projektdateien aller Projekte, dann die Units der
+/// Suchpfade, zuletzt die Bibliothek. Innerhalb einer Stufe kommt das Projekt
+/// mit der kleineren Priorität zuerst (das aktive Projekt hat 0).
+///
+/// Jeder Aufbau holt sich mit Register ein IIndexTurn. Eine Stufe darf er erst
+/// betreten, wenn kein anderer Aufbau gerade läuft und kein anderer noch an
+/// einer früheren Stufe oder an derselben mit kleinerer Priorität steht.
+/// Hover und Vervollständigung sind davon nicht betroffen: EnsureUnit wartet
+/// nie auf den Scheduler.
+///
+/// Queue (#1356) nennt für das Fenster „Atlas-Server“, wie viele Aufbauten auf
+/// eine Stufe warten, ob einer läuft und seit wann der älteste wartet.
+///
+/// TIndexStageWatch (#2142) hält für den Status eines Arbeitsbereichs fest, in
+/// welcher Stufe sein Aufbau steht und ob er auf sie wartet. Watch legt dazu
+/// eine Hülle um das IIndexTurn des Aufbaus (auch ohne Scheduler).</remarks>
+unit Atlas.Common.Index.Scheduler;
 
 interface
 
@@ -56,6 +58,7 @@ type
     FLock: TCriticalSection;
     FState: TIndexStageState;
   public
+    /// <summary>Ohne laufenden Aufbau.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Hülle um AInner (nil = ohne Reihenfolge), die Enter hier festhält.</summary>
@@ -66,6 +69,7 @@ type
     procedure Entered(AEntered: Boolean);
     /// <summary>Aufbau zu Ende.</summary>
     procedure Clear;
+    /// <summary>Stand des Aufbaus, unter der Sperre gelesen.</summary>
     function State: TIndexStageState;
   end;
 
@@ -82,13 +86,21 @@ type
     FEntries: TDictionary<Int64, TEntry>;
     FNextTicket: Int64;
     FRunning: Int64;
+    /// <summary>Der Aufbau ATicket darf seine Stufe betreten: kein anderer läuft, keiner steht in einer früheren Stufe,
+    /// und in derselben Stufe geht keiner mit kleinerer Priorität oder früherer Anmeldung vor. Unter FLock.</summary>
     function MayRun(ATicket: Int64; const AEntry: TEntry): Boolean;
     /// <summary>Unter FLock: Wartemarke des Aufbaus löschen (AWaiting False).</summary>
     procedure SetWaiting(ATicket: Int64; AWaiting: Boolean);
+    /// <summary>Wartet, bis der Aufbau ATicket die Stufe AStage betreten darf; False bei Abbruch über ACancelled.
+    /// Unbekannte Nummern dürfen sofort.</summary>
     function Enter(ATicket: Int64; AStage: TIndexStage; const ACancelled: TIndexCancelled): Boolean;
+    /// <summary>Gibt die Stufe frei; bis zur nächsten gilt der Aufbau als hinter der verlassenen, damit andere an die
+    /// Reihe kommen.</summary>
     procedure Leave(ATicket: Int64);
+    /// <summary>Meldet den Aufbau ATicket ab und weckt die Wartenden.</summary>
     procedure Unregister(ATicket: Int64);
   public
+    /// <summary>Ohne angemeldete Aufbauten.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Meldet einen Aufbau an; mit der Freigabe des Ergebnisses ist er wieder abgemeldet.

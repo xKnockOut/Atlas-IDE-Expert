@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Index.TypeMembers;
-
-// Mitglieder eines Typs samt Vorfahren aus dem Index (#854), für die Prüfregel
-// debug-display-placeholder und die Vervollständigung in Wertdarstellungen:
-// Felder, Eigenschaften, Methoden, Konstanten und Klassenvariablen des Typs,
-// dann die des Vorfahren usw. (der nähere zuerst, ohne doppelte Namen).
-// Vorfahren sucht die Klasse erst in der eigenen Unit, dann im Index. Ist ein
-// Vorfahr unbekannt, liefert Collect False (Aufrufer schweigen dann); TObject
-// steht oft nicht im Index, seine bekannten Methoden ergänzt die Klasse.
+﻿/// <summary>Mitglieder eines Typs samt Vorfahren aus dem Index (#854) für debug-display-placeholder und die
+/// Vervollständigung in Wertdarstellungen.</summary>
+/// <remarks>
+/// Mitglieder eines Typs samt Vorfahren aus dem Index (#854), für die Prüfregel
+/// debug-display-placeholder und die Vervollständigung in Wertdarstellungen:
+/// Felder, Eigenschaften, Methoden, Konstanten und Klassenvariablen des Typs,
+/// dann die des Vorfahren usw. (der nähere zuerst, ohne doppelte Namen).
+/// Vorfahren sucht die Klasse erst in der eigenen Unit, dann im Index. Ist ein
+/// Vorfahr unbekannt, liefert Collect False (Aufrufer schweigen dann); TObject
+/// steht oft nicht im Index, seine bekannten Methoden ergänzt die Klasse.</remarks>
+unit Atlas.Common.Index.TypeMembers;
 
 interface
 

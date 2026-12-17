@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Index.Processes;
-
-// Anmeldung eines Server-Prozesses an einem Index-Cache (#62) als Datensatz:
-// Art (LSP, MCP), Client, Zustand ("baut Index", "liest Cache", "bereit"), ob
-// er die Cache-Sperre hält, und seine letzten Sperr- und Cache-Ereignisse; dazu
-// das Zusammenführen der Ereignisse aller Prozesse nach Zeit. Dateien und
-// Sperren liegen in Atlas.Common.Index.ProcessFiles.
+﻿/// <summary>Anmeldung eines Server-Prozesses an einem Index-Cache (#62) als Datensatz samt Zusammenführen der
+/// Ereignisse.</summary>
+/// <remarks>
+/// Anmeldung eines Server-Prozesses an einem Index-Cache (#62) als Datensatz:
+/// Art (LSP, MCP), Client, Zustand ("baut Index", "liest Cache", "bereit"), ob
+/// er die Cache-Sperre hält, und seine letzten Sperr- und Cache-Ereignisse; dazu
+/// das Zusammenführen der Ereignisse aller Prozesse nach Zeit. Dateien und
+/// Sperren liegen in Atlas.Common.Index.ProcessFiles.</remarks>
+unit Atlas.Common.Index.Processes;
 
 interface
 
@@ -44,6 +46,8 @@ type
     Started: TDateTime;
     /// <summary>Letzte Ereignisse, älteste zuerst, höchstens TIndexProcessEntry.cMaxEvents (Adapter).</summary>
     Events: TArray<TIndexProcessEvent>;
+    /// <summary>Anmeldung als neues JSON-Objekt (gehört dem Aufrufer) mit pid, kind, client, Zustand, Sperre, Start und
+    /// Ereignissen.</summary>
     function ToJson: TJSONObject;
     /// <summary>Kurze Kennung aus Prozessnummer und Startzeit (#2616): vier Kleinbuchstaben-Hexziffern, gleich für
     /// gleiche Werte.</summary>

@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Index.ProcessFiles;
-
-// Prozesse am selben Index-Cache (#62), für „Atlas › Diagnose › Prozesse am
-// Projekt“. Jeder Server-Prozess (LSP aus der IDE oder aus einem MCP-Client)
-// meldet sich je Cache mit einer Datei "<cache>.prozesse\<pid>-<n>.json" an,
-// die er offen hält und bei jeder Änderung neu schreibt: Art, Client, Zustand
-// ("baut Index", "liest Cache", "bereit"), ob er die Cache-Sperre hält, und
-// seine letzten Sperr- und Cache-Ereignisse. Andere Prozesse lesen die Dateien
-// mit Mitbenutzung; lässt sich eine exklusiv öffnen, ist ihr Prozess beendet,
-// und sie wird gelöscht. Ohne Windows: die Prozessnummer gibt der Aufrufer an.
+﻿/// <summary>Dateien und Sperren der Prozesse am selben Index-Cache (#62): anmelden, schreiben und die der anderen
+/// lesen.</summary>
+/// <remarks>
+/// Prozesse am selben Index-Cache (#62), für „Atlas › Diagnose › Prozesse am
+/// Projekt“. Jeder Server-Prozess (LSP aus der IDE oder aus einem MCP-Client)
+/// meldet sich je Cache mit einer Datei "&lt;cache&gt;.prozesse\&lt;pid&gt;-&lt;n&gt;.json" an,
+/// die er offen hält und bei jeder Änderung neu schreibt: Art, Client, Zustand
+/// ("baut Index", "liest Cache", "bereit"), ob er die Cache-Sperre hält, und
+/// seine letzten Sperr- und Cache-Ereignisse. Andere Prozesse lesen die Dateien
+/// mit Mitbenutzung; lässt sich eine exklusiv öffnen, ist ihr Prozess beendet,
+/// und sie wird gelöscht. Ohne Windows: die Prozessnummer gibt der Aufrufer an.</remarks>
+unit Atlas.Common.Index.ProcessFiles;
 
 interface
 
@@ -27,6 +29,7 @@ type
     FStream: TStream;
     FInfo: TIndexProcessInfo;
     FLock: TObject;
+    /// <summary>Schreibt FInfo als JSON in die offene Datei; ohne Datei oder bei Schreibfehlern nichts.</summary>
     procedure Save;
   public
     /// <summary>Legt die Datei an; ohne Schreibrecht bleibt die Anmeldung nur im Speicher.</summary>
@@ -39,8 +42,11 @@ type
     /// <summary>Name des Clients nachtragen, sobald er bekannt ist (MCP: clientInfo aus initialize, #1883).
     /// Threadsicher.</summary>
     procedure SetClient(const AClient: string);
+    /// <summary>Stand der Anmeldung, unter der Sperre gelesen.</summary>
     function Info: TIndexProcessInfo;
+    /// <summary>Datei der Anmeldung im Prozessordner des Caches.</summary>
     property FileName: string read FFileName;
+    /// <summary>Cache, an dem der Prozess angemeldet ist.</summary>
     property CacheFile: string read FCacheFile;
   end;
 
@@ -48,6 +54,7 @@ type
   public const
     cFolderExtension = '.prozesse';
   public
+    /// <summary>Ordner der Prozessdateien zum Cache ACacheFile (Endung cFolderExtension angehängt).</summary>
     class function FolderFor(const ACacheFile: string): string; static;
     /// <summary>Angemeldete Prozesse am Cache, nach Start sortiert; Dateien beendeter Prozesse werden gelöscht.
     /// </summary>

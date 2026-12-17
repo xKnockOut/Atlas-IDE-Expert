@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Index.Coverage.Report;
-
-// Bericht zu den Index-Lücken (#2993) für get_index_coverage und --index-coverage.
-//
-// Markdown: Überschrift mit der Zahl der Lücken, die Regeln, die deshalb schweigen, die Lücken als Tabelle (nach
-// Zahl der einbindenden Units), darunter die Units, die nur in inaktiven {$IFDEF}-Zweigen stehen, und Hinweise zur
-// wahrscheinlichen Ursache.
-//
-// JSON (Format 1):
-//   {"format": 1, "units": 1234, "generation": 7, "building": false, "missing": 2, "gapCount": 3,
-//    "rules": [{"id": "unresolved-identifier", "partial": false}],
-//    "hints": ["noRuntimeSources"],
-//    "gaps": [{"unit": "Vcl.Foo", "reason": "notOnPaths", "detail": "", "line": 0, "users": 14, "projectUsers": 3,
-//              "examples": [{"unit": "Main", "section": "interface"}]}]}
-// reason: notOnPaths, compiledOnly, excluded, parseError, inactiveBranch, building; section: interface,
-// implementation, inactive; hints: noRuntimeSources, libraryPathsOff.
+﻿/// <summary>Bericht zu den Index-Lücken (#2993) als Markdown und JSON für get_index_coverage und
+/// --index-coverage.</summary>
+/// <remarks>
+/// Bericht zu den Index-Lücken (#2993) für get_index_coverage und --index-coverage.
+///
+/// Markdown: Überschrift mit der Zahl der Lücken, die Regeln, die deshalb schweigen, die Lücken als Tabelle (nach
+/// Zahl der einbindenden Units), darunter die Units, die nur in inaktiven {$IFDEF}-Zweigen stehen, und Hinweise zur
+/// wahrscheinlichen Ursache.
+///
+/// JSON (Format 1):
+///   {"format": 1, "units": 1234, "generation": 7, "building": false, "missing": 2, "gapCount": 3,
+///    "rules": [{"id": "unresolved-identifier", "partial": false}],
+///    "hints": ["noRuntimeSources"],
+///    "gaps": [{"unit": "Vcl.Foo", "reason": "notOnPaths", "detail": "", "line": 0, "users": 14, "projectUsers": 3,
+///              "examples": [{"unit": "Main", "section": "interface"}]}]}
+/// reason: notOnPaths, compiledOnly, excluded, parseError, inactiveBranch, building; section: interface,
+/// implementation, inactive; hints: noRuntimeSources, libraryPathsOff.</remarks>
+unit Atlas.Common.Index.Coverage.Report;
 
 interface
 

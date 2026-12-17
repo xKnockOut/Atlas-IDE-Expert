@@ -1,23 +1,24 @@
-﻿unit Atlas.Common.Index.Extractor.Patterns;
-
-// Folgemuster für die gelernten Vorschläge (#1890): Je Anweisungsliste
-// (begin … end, try-Teil, finally, except, repeat, initialization) sieht
-// Collect jede Zuweisung und jeden Aufruf an und merkt, welche Anweisung
-// darauf folgt.
-// - Auslöser: Konstruktor "X := TFoo.Create(…)" (Schlüssel "$S := TFoo.Create"
-//   und allgemein "$S := $T.Create"), Methodenaufruf "X.BeginUpdate"
-//   (Schlüssel "$S.BeginUpdate") und Aufruf ohne Empfänger
-//   "EnterCriticalSection(F)" (Schlüssel "EnterCriticalSection($A)").
-//   Subjekt ($S) ist das Ziel der Zuweisung bzw. der Empfänger, Argument ($A)
-//   das erste Argument.
-// - Folge: try … finally mit den finally-Anweisungen, die Subjekt oder
-//   Argument nennen (ohne beides alle, höchstens drei), und while mit einer
-//   Bedingung über das Subjekt samt der letzten Anweisung des Rumpfs, die es
-//   nennt. Alles andere zählt als Stelle ohne erkannte Folge.
-// - Normalisiert wird über die Token: ohne Kommentare, einheitliche
-//   Leerzeichen, Subjekt und Argument als $S und $A. Vorlagen mit "$" im
-//   Quelltext (Hex-Zahlen, Strings) und überlange Anweisungen fallen weg.
-// Reine Funktionen über dem Syntaxbaum, threadsicher.
+﻿/// <summary>Sammelt Folgemuster aus den Anweisungslisten für die gelernten Vorschläge (#1890).</summary>
+/// <remarks>
+/// Folgemuster für die gelernten Vorschläge (#1890): Je Anweisungsliste
+/// (begin … end, try-Teil, finally, except, repeat, initialization) sieht
+/// Collect jede Zuweisung und jeden Aufruf an und merkt, welche Anweisung
+/// darauf folgt.
+/// - Auslöser: Konstruktor "X := TFoo.Create(…)" (Schlüssel "$S := TFoo.Create"
+///   und allgemein "$S := $T.Create"), Methodenaufruf "X.BeginUpdate"
+///   (Schlüssel "$S.BeginUpdate") und Aufruf ohne Empfänger
+///   "EnterCriticalSection(F)" (Schlüssel "EnterCriticalSection($A)").
+///   Subjekt ($S) ist das Ziel der Zuweisung bzw. der Empfänger, Argument ($A)
+///   das erste Argument.
+/// - Folge: try … finally mit den finally-Anweisungen, die Subjekt oder
+///   Argument nennen (ohne beides alle, höchstens drei), und while mit einer
+///   Bedingung über das Subjekt samt der letzten Anweisung des Rumpfs, die es
+///   nennt. Alles andere zählt als Stelle ohne erkannte Folge.
+/// - Normalisiert wird über die Token: ohne Kommentare, einheitliche
+///   Leerzeichen, Subjekt und Argument als $S und $A. Vorlagen mit "$" im
+///   Quelltext (Hex-Zahlen, Strings) und überlange Anweisungen fallen weg.
+/// Reine Funktionen über dem Syntaxbaum, threadsicher.</remarks>
+unit Atlas.Common.Index.Extractor.Patterns;
 
 interface
 

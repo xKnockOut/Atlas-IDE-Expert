@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Index.Meaning.Report;
-
-// Ausgabe der Suche nach Bedeutung (#2294) für search_meaning: Text für das Sprachmodell oder JSON.
-//
-// Text: Kopfzeile (Frage, Treffer, Dokumente, Units), Wörter mit Synonymen, dann je Treffer Rang, Name, Art,
-// Datei:Zeile (relativ zum Projekt) und Grund („Name: nachlass ≈ rabatt; Kommentar: preis“).
-// JSON: {"query", "documents", "units", "words": [{"word", "variants": [...]}], "hits": [{"name", "kind",
-// "unit", "file", "line", "score", "reasons": [{"word", "term", "synonym", "fields": [...]}]}]}; line ab 1.
+﻿/// <summary>Gibt die Treffer der Suche nach Bedeutung (#2294) als Text für das Sprachmodell oder als JSON
+/// aus.</summary>
+/// <remarks>
+/// Ausgabe der Suche nach Bedeutung (#2294) für search_meaning: Text für das Sprachmodell oder JSON.
+///
+/// Text: Kopfzeile (Frage, Treffer, Dokumente, Units), Wörter mit Synonymen, dann je Treffer Rang, Name, Art,
+/// Datei:Zeile (relativ zum Projekt) und Grund („Name: nachlass ≈ rabatt; Kommentar: preis“).
+/// JSON: {"query", "documents", "units", "words": [{"word", "variants": [...]}], "hits": [{"name", "kind",
+/// "unit", "file", "line", "score", "reasons": [{"word", "term", "synonym", "fields": [...]}]}]}; line ab 1.</remarks>
+unit Atlas.Common.Index.Meaning.Report;
 
 interface
 
@@ -16,7 +18,11 @@ uses
 type
   TMeaningReport = class
   public
+    /// <summary>Ergebnis als Text für das Sprachmodell: Kopfzeile, Wörter mit Synonymen und je Treffer Rang, Name, Art,
+    /// Datei:Zeile (relativ zu ARoot) und Grund.</summary>
     class function Text(const AResult: TMeaningResult; const ARoot: string): string; static;
+    /// <summary>Ergebnis als JSON-Text mit query, documents, units, words und hits (Pfade relativ zu ARoot, line ab
+    /// 1).</summary>
     class function Json(const AResult: TMeaningResult; const ARoot: string): string; static;
     /// <summary>Grund eines Treffers in einer Zeile; Synonyme als Wörter aus AWords (Shown) statt als Stämme.
     /// </summary>

@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.JsonRpc.PendingRequests;
-
-// Offene Anfragen einer Verbindung: Abbruchsignale je Anfrage-id,
-// $/cancelRequest und ein Zähler für Arbeit, die in Worker-Threads läuft.
-// Ändert eine Benachrichtigung wie textDocument/didChange ein Dokument, werden
-// offene Anfragen zu dessen URI mit ContentModified abgebrochen (#283).
-//
-// Das Objekt ist referenzgezählt und threadsicher. Lese-Thread, Dispatcher und
-// Worker halten jeweils eine Referenz, damit keiner von ihnen auf ein bereits
-// freigegebenes Objekt zugreift.
+﻿/// <summary>Offene Anfragen einer Verbindung: Abbruchsignale je id, $/cancelRequest und Zähler für Arbeit in
+/// Worker-Threads.</summary>
+/// <remarks>
+/// Offene Anfragen einer Verbindung: Abbruchsignale je Anfrage-id,
+/// $/cancelRequest und ein Zähler für Arbeit, die in Worker-Threads läuft.
+/// Ändert eine Benachrichtigung wie textDocument/didChange ein Dokument, werden
+/// offene Anfragen zu dessen URI mit ContentModified abgebrochen (#283).
+///
+/// Das Objekt ist referenzgezählt und threadsicher. Lese-Thread, Dispatcher und
+/// Worker halten jeweils eine Referenz, damit keiner von ihnen auf ein bereits
+/// freigegebenes Objekt zugreift.</remarks>
+unit Atlas.Common.JsonRpc.PendingRequests;
 
 interface
 
@@ -22,6 +24,8 @@ type
   /// <summary>Abbruchsignal mit Auslöser.</summary>
   IJsonRpcCancellationSource = interface(IJsonRpcCancellationToken)
     ['{A4E7D0B9-5C21-4F3A-8E6D-1B9C2F7A3E58}']
+    /// <summary>Ausdrücklicher Abbruch ($/cancelRequest, Ende der Verbindung); überschreibt jeden früheren
+    /// Grund.</summary>
     procedure Cancel;
     /// <summary>Abbruch, weil das Dokument sich geändert hat.</summary>
     procedure CancelModified;
@@ -44,12 +48,19 @@ type
     /// <summary>1, sobald jemand die Antwort beansprucht hat.</summary>
     FAnswered: Integer;
   public
+    /// <inheritdoc/>
     function IsCancellationRequested: Boolean;
+    /// <inheritdoc/>
     procedure ThrowIfCancellationRequested;
+    /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
     procedure CancelModified;
+    /// <inheritdoc/>
     procedure Expire;
+    /// <inheritdoc/>
     function OnlyExpired: Boolean;
+    /// <inheritdoc/>
     function TryAnswer: Boolean;
   end;
 
@@ -62,7 +73,10 @@ type
   public
     /// <summary>ARequest darf nil sein (nie abgebrochen).</summary>
     constructor Create(const ARequest: IJsonRpcCancellationToken);
+    /// <summary>True, wenn die Anfrage aus einem anderen Grund als ihrem Zeitlimit abgebrochen wurde; ohne Anfrage
+    /// nie.</summary>
     function IsCancellationRequested: Boolean;
+    /// <summary>Löst die Ausnahme der Anfrage aus, wenn IsCancellationRequested gilt.</summary>
     procedure ThrowIfCancellationRequested;
     /// <summary>True, wenn bei ARequest nur das Zeitlimit abgelaufen ist (IJsonRpcCancellationSource.OnlyExpired).
     /// </summary>
@@ -101,6 +115,7 @@ type
     procedure CancelForUri(const AUri: string);
     /// <summary>Zählt eine Arbeit, die in einem Worker-Thread läuft.</summary>
     procedure BeginWork;
+    /// <summary>Eine Arbeit aus BeginWork ist fertig; bei null laufenden kehrt WaitForWork zurück.</summary>
     procedure EndWork;
     /// <summary>Wartet, bis keine Arbeit mehr läuft. False bei Zeitüberschreitung.</summary>
     function WaitForWork(ATimeout: Cardinal): Boolean;
@@ -115,6 +130,7 @@ type
     FChangeMethods: TArray<string>;
     FWorkCount: Integer;
     FIdle: TLightweightEvent;
+    /// <summary>Schlüssel der id als JSON-Text (1 und "1" bleiben verschieden); "null" ohne id.</summary>
     class function KeyOf(const AId: TJSONValue): string; static;
     /// <summary>Benachrichtigungen der Methode AName ändern ein Dokument.</summary>
     function IsChangeMethod(const AName: string): Boolean;
@@ -123,21 +139,35 @@ type
     /// <summary>Cancel, wenn AId gesetzt ist.</summary>
     procedure CancelById(const AId: TJSONValue);
   public
+    /// <summary>Ohne offene Anfragen und ohne laufende Arbeit.</summary>
     constructor Create;
     destructor Destroy; override;
     { IJsonRpcPendingRequests }
+    /// <inheritdoc/>
     function Observe(const AMessage: TJSONObject): Boolean;
+    /// <inheritdoc/>
     function Acquire(const AId: TJSONValue): IJsonRpcCancellationToken;
+    /// <inheritdoc/>
     procedure Release(const AId: TJSONValue; const AToken: IJsonRpcCancellationToken);
+    /// <inheritdoc/>
     procedure Cancel(const AId: TJSONValue);
+    /// <inheritdoc/>
     procedure CancelAll;
+    /// <inheritdoc/>
     function Abandoned(const AId: TJSONValue): Boolean;
+    /// <inheritdoc/>
     function Expire(const AToken: IJsonRpcCancellationToken): Boolean;
+    /// <inheritdoc/>
     function TryAnswer(const AToken: IJsonRpcCancellationToken): Boolean;
+    /// <inheritdoc/>
     procedure AddContentChangeMethod(const AMethod: string);
+    /// <inheritdoc/>
     procedure CancelForUri(const AUri: string);
+    /// <inheritdoc/>
     procedure BeginWork;
+    /// <inheritdoc/>
     procedure EndWork;
+    /// <inheritdoc/>
     function WaitForWork(ATimeout: Cardinal): Boolean;
   end;
 

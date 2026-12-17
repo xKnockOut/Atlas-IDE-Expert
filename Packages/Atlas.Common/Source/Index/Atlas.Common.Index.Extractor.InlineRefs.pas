@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Index.Extractor.InlineRefs;
-
-// Verweise der Rümpfe von inline-Routinen für den Symbolindex (#1017, siehe TIndexSymbol.InlineRefs).
-// Ausgelagert aus Atlas.Common.Index.Extractor.
+﻿/// <summary>Sammelt die Verweise aus den Rümpfen von inline-Routinen für den Symbolindex (#1017).</summary>
+/// <remarks>
+/// Verweise der Rümpfe von inline-Routinen für den Symbolindex (#1017, siehe TIndexSymbol.InlineRefs).
+/// Ausgelagert aus Atlas.Common.Index.Extractor.</remarks>
+unit Atlas.Common.Index.Extractor.InlineRefs;
 
 interface
 
@@ -18,13 +19,18 @@ type
     FSymbols: TList<TIndexSymbol>;
     FReader: TIndexTokenReader;
     FRoutines: TIndexRoutineSymbols;
+    /// <summary>ANode ist eine Routine mit Kopf und Rumpf, aber kein Konstruktor oder Destruktor.</summary>
     function IsCandidate(ANode: TSyntaxNode): Boolean;
     /// <summary>Typparameter des Typs AContainer (TList&lt;T&gt; → 'T'), '' ohne.</summary>
     function ContainerParams(const AContainer: string): string;
     /// <summary>Ist die Routine ANode (Deklaration AFound, -1 ohne) inline und nicht virtuell oder extern?</summary>
     function IsInlined(ANode: TSyntaxNode; AFound: Integer): Boolean;
+    /// <summary>Trägt die Verweise des Rumpfs ANode an Deklaration und Implementierung ein, wenn die Routine einbettbar
+    /// ist.</summary>
     procedure AddRoutine(ANode: TSyntaxNode);
   public
+    /// <summary>Sammler für die Symbole ASymbols (gehören dem Aufrufer), die AReader über die Tokens der Unit
+    /// liest.</summary>
     constructor Create(ASymbols: TList<TIndexSymbol>; AReader: TIndexTokenReader);
     destructor Destroy; override;
     /// <summary>Trägt InlineRefs an Deklaration und Implementierung der inline-Routinen aus ASection ein.</summary>

@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.JsonRpc.RecentMessages;
-
-// Die letzten Nachrichten des Clients für Absturzfälle (#1355). Der Dispatcher
-// trägt jede eingehende Nachricht ein; ein Fall zeigt die letzten ReportCount
-// davon, gekürzt: Zeichenketten über MaxString Zeichen (etwa der ganze Text in
-// didOpen und didChange) werden abgeschnitten; ab MaxMessage Zeichen steht für
-// die übrigen Werte ein Platzhalter „…“, sodass jede Nachricht gültiges JSON
-// bleibt. Zusätzlich bleiben Methode und volle Parameter der letzten
-// Capacity Anfragen (mit id) abrufbar, damit ein Abbruch durch den Watchdog
-// die Parameter seiner Anfrage findet. Kürzen und Eintragen kosten je
-// Nachricht einen Lauf über das JSON ohne Kopie der langen Texte.
-// Threadsicher: Eintragen im Thread der Nachrichtenschleife, Lesen aus
-// Worker-Threads und dem Watchdog.
+﻿/// <summary>Hält die letzten Nachrichten des Clients gekürzt für Absturzfälle (#1355).</summary>
+/// <remarks>
+/// Die letzten Nachrichten des Clients für Absturzfälle (#1355). Der Dispatcher
+/// trägt jede eingehende Nachricht ein; ein Fall zeigt die letzten ReportCount
+/// davon, gekürzt: Zeichenketten über MaxString Zeichen (etwa der ganze Text in
+/// didOpen und didChange) werden abgeschnitten; ab MaxMessage Zeichen steht für
+/// die übrigen Werte ein Platzhalter „…“, sodass jede Nachricht gültiges JSON
+/// bleibt. Zusätzlich bleiben Methode und volle Parameter der letzten
+/// Capacity Anfragen (mit id) abrufbar, damit ein Abbruch durch den Watchdog
+/// die Parameter seiner Anfrage findet. Kürzen und Eintragen kosten je
+/// Nachricht einen Lauf über das JSON ohne Kopie der langen Texte.
+/// Threadsicher: Eintragen im Thread der Nachrichtenschleife, Lesen aus
+/// Worker-Threads und dem Watchdog.</remarks>
+unit Atlas.Common.JsonRpc.RecentMessages;
 
 interface
 
@@ -56,10 +57,14 @@ type
     FRequests: array[0..cCapacity - 1] of TRequest;
     FRequestNext: Integer;
   public
+    /// <summary>Leere Ringpuffer für Nachrichten und Anfragen.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Add(const AMessage: TJSONObject);
+    /// <inheritdoc/>
     function Last(ACount: Integer): TArray<string>;
+    /// <inheritdoc/>
     function FindRequest(const AId: string; out AMethod, AParams: string): Boolean;
     /// <summary>AValue als kompaktes JSON, Zeichenketten über AMaxString Zeichen gekürzt
     /// („…“ und die volle Länge); ab AMaxLength Zeichen ersetzt „…“ die übrigen Werte jedes Objekts und

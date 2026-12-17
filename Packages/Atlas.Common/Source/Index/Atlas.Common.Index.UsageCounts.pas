@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Index.UsageCounts;
-
-// Wie oft kommt ein Name in den Units des Projekts vor (#2109)? Die Vervollständigung ordnet danach die
-// Mitglieder eines Typs, solange die eigene Gewichtung (#418) leer ist. Die Zählung entsteht aus den Verwendungen
-// des Index (#492) und wird je Unit fortgeschrieben: Der Index ruft Replace bei jeder neuen Fassung einer Datei
-// und Remove beim Entfernen, nie beim Verkleinern. Darum bleibt der Beitrag einer Unit auch dann, wenn ihre
-// Verwendungen später wegen des Budgets ausgelagert werden. Bibliotheken zählen nicht. Nicht threadsicher; der
-// Index ruft unter seiner Sperre.
-//
-// Daneben der Wortindex: zu jedem Namen die Dateien, in denen er vorkommt. Projektweite Regeln
-// (unused-public-member) fragten sonst für jedes Symbol jede Datei einzeln (bei 7.000 Dateien und Hunderten
-// Symbolen je Unit Millionen Anfragen) und lasen ausgelagerte Dateien neu.
+﻿/// <summary>Zählt, wie oft ein Name in den Projekt-Units vorkommt (#2109), für die Reihenfolge der
+/// Vervollständigung.</summary>
+/// <remarks>
+/// Wie oft kommt ein Name in den Units des Projekts vor (#2109)? Die Vervollständigung ordnet danach die
+/// Mitglieder eines Typs, solange die eigene Gewichtung (#418) leer ist. Die Zählung entsteht aus den Verwendungen
+/// des Index (#492) und wird je Unit fortgeschrieben: Der Index ruft Replace bei jeder neuen Fassung einer Datei
+/// und Remove beim Entfernen, nie beim Verkleinern. Darum bleibt der Beitrag einer Unit auch dann, wenn ihre
+/// Verwendungen später wegen des Budgets ausgelagert werden. Bibliotheken zählen nicht. Nicht threadsicher; der
+/// Index ruft unter seiner Sperre.
+///
+/// Daneben der Wortindex: zu jedem Namen die Dateien, in denen er vorkommt. Projektweite Regeln
+/// (unused-public-member) fragten sonst für jedes Symbol jede Datei einzeln (bei 7.000 Dateien und Hunderten
+/// Symbolen je Unit Millionen Anfragen) und lasen ausgelagerte Dateien neu.</remarks>
+unit Atlas.Common.Index.UsageCounts;
 
 interface
 
@@ -37,16 +39,25 @@ type
     FUsers: TObjectList<TList<Integer>>;
     FIds: TDictionary<string, Integer>;
     FKeys: TList<string>;
+    /// <summary>Addiert die Zahlen aus ACounts mit Vorzeichen ASign (1 hinzu, -1 heraus) auf die Summen ihrer
+    /// Plätze.</summary>
     procedure Apply(const ACounts: TArray<TNameCount>; ASign: Integer);
+    /// <summary>Trägt die Datei AId im Wortindex bei jedem Namen aus ACounts ein (AAdd) oder nimmt sie
+    /// heraus.</summary>
     procedure Link(const ACounts: TArray<TNameCount>; AId: Integer; AAdd: Boolean);
+    /// <summary>Nummer der Datei AFileKey im Wortindex; vergibt beim ersten Mal eine neue, die bleibt.</summary>
     function IdOf(const AFileKey: string): Integer;
+    /// <summary>Stellen je Name aus den Verwendungen von AUnit; legt für neue Namen einen Platz mit Summe 0
+    /// an.</summary>
     function CountsOf(const AUnit: TUnitIndex): TArray<TNameCount>;
   public
+    /// <summary>Leere Zählung.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neue Fassung der Datei AFileKey. Ohne Verwendungen (Bibliothek, index.usages aus) fällt ihr
     /// Beitrag weg; sind sie nur ausgelagert, bleibt der bisherige.</summary>
     procedure Replace(const AFileKey: string; const AUnit: TUnitIndex);
+    /// <summary>Zieht den Beitrag der Datei AFileKey ab und nimmt sie aus dem Wortindex; ohne Beitrag nichts.</summary>
     procedure Remove(const AFileKey: string);
     /// <summary>Stellen mit dem Namen AName in allen Projekt-Units; 0, wenn keine.</summary>
     function Count(const AName: string): Integer;

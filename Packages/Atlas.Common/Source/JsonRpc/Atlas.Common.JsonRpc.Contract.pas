@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.JsonRpc.Contract;
-
-// Contract des Platform-Features JsonRpc: Transport-Schnittstelle, Handler-Typen,
-// Fehlercodes und Exceptions von JSON-RPC 2.0.
+﻿/// <summary>Contract des Platform-Features JsonRpc: Transport, Handler-Typen, Fehlercodes und Exceptions von JSON-RPC
+/// 2.0.</summary>
+/// <remarks>
+/// Contract des Platform-Features JsonRpc: Transport-Schnittstelle, Handler-Typen,
+/// Fehlercodes und Exceptions von JSON-RPC 2.0.</remarks>
+unit Atlas.Common.JsonRpc.Contract;
 
 interface
 
@@ -46,19 +48,24 @@ type
   private
     FCode: Integer;
   public
+    /// <summary>Fehler mit dem JSON-RPC-Code ACode (TJsonRpcErrorCode) und der Meldung AMessage für die
+    /// Fehlerantwort.</summary>
     constructor Create(ACode: Integer; const AMessage: string);
+    /// <summary>JSON-RPC-Fehlercode der Antwort.</summary>
     property Code: Integer read FCode;
   end;
 
   /// <summary>Die Anfrage wurde abgebrochen; wird zur Fehlerantwort RequestCancelled.</summary>
   EJsonRpcRequestCancelled = class(EJsonRpcError)
   public
+    /// <summary>Fehler mit Code RequestCancelled.</summary>
     constructor Create;
   end;
 
   /// <summary>Abgebrochen, weil sich das Dokument der Anfrage geändert hat (#283).</summary>
   EJsonRpcContentModified = class(EJsonRpcError)
   public
+    /// <summary>Fehler mit Code ContentModified.</summary>
     constructor Create;
   end;
 
@@ -102,6 +109,8 @@ type
   /// </summary>
   IJsonRpcCancellationToken = interface
     ['{3F8A1C62-7D4B-4E95-B0C3-9A2E5D6F1B87}']
+    /// <summary>True, sobald die Anfrage abgebrochen wurde (ausdrücklich, durch ein geändertes Dokument oder das
+    /// Zeitlimit).</summary>
     function IsCancellationRequested: Boolean;
     /// <summary>Löst EJsonRpcRequestCancelled aus, wenn die Anfrage abgebrochen wurde,
     /// EJsonRpcContentModified, wenn das Dokument sich inzwischen geändert hat.</summary>

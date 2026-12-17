@@ -1,34 +1,35 @@
-﻿unit Atlas.Common.Index.PublishedMembers;
-
-// published-Properties und Ereignisse einer Komponentenklasse für den Hover,
-// inklusive geerbter, mit Typ, default-Wert und deklarierender Klasse (#110).
-//
-// Die Klassen werden über den Symbolindex gefunden und ihre Deklaration aus
-// dem Quelltext gelesen, weil der Index keine Sichtbarkeiten speichert.
-// Mitglieder vor dem ersten Sichtbarkeitsabschnitt gelten als published
-// (Komponenten werden mit {$M+} übersetzt). Eine Neudeklaration ohne Typ
-// (property Caption;) macht eine geerbte Property published; Typ, default
-// und deklarierende Klasse kommen dann vom Vorfahren.
-//
-// Ereignisse erkennt Atlas am Typ, nicht am Namen: ein Methodenzeiger
-// (procedure/function … of object) oder eine Methodenreferenz
-// (reference to …), auch über Aliase. Steht der Typ nicht im Index, gilt nur
-// TNotifyEvent als Ereignis.
-//
-// Vorgabewerte: ausdrückliches default, implizites (Boolean False,
-// Ganzzahlen 0, Aufzählungen ihr erster Wert), nodefault und stored
-// erscheinen unterschiedlich; default an einer Array-Property heißt
-// Standard-Property und steht als eigene Zeile.
-//
-// Für den Atlas-Tooltip liefert ToJson dieselben Mitglieder strukturiert
-// (atlas.published): je Mitglied Name, Typ, Vorgabe samt Art, stored,
-// deklarierende Klasse und Ereignis-Kennung, dazu die Standard-Property.
-//
-// Collect und DefaultProperty lesen die Deklarationen aller Vorfahren (bei
-// VCL-Klassen große Units wie Vcl.Controls) und kosten so rund eine Sekunde.
-// Beide merken sich ihr Ergebnis je Index und Klasse samt Prüfsummen der
-// gelesenen Dateien; solange deren Texte gleich sind, kommt der zweite Hover
-// ohne Parsen.
+﻿/// <summary>published-Properties und Ereignisse einer Komponentenklasse samt geerbter für den Hover (#110).</summary>
+/// <remarks>
+/// published-Properties und Ereignisse einer Komponentenklasse für den Hover,
+/// inklusive geerbter, mit Typ, default-Wert und deklarierender Klasse (#110).
+///
+/// Die Klassen werden über den Symbolindex gefunden und ihre Deklaration aus
+/// dem Quelltext gelesen, weil der Index keine Sichtbarkeiten speichert.
+/// Mitglieder vor dem ersten Sichtbarkeitsabschnitt gelten als published
+/// (Komponenten werden mit {$M+} übersetzt). Eine Neudeklaration ohne Typ
+/// (property Caption;) macht eine geerbte Property published; Typ, default
+/// und deklarierende Klasse kommen dann vom Vorfahren.
+///
+/// Ereignisse erkennt Atlas am Typ, nicht am Namen: ein Methodenzeiger
+/// (procedure/function … of object) oder eine Methodenreferenz
+/// (reference to …), auch über Aliase. Steht der Typ nicht im Index, gilt nur
+/// TNotifyEvent als Ereignis.
+///
+/// Vorgabewerte: ausdrückliches default, implizites (Boolean False,
+/// Ganzzahlen 0, Aufzählungen ihr erster Wert), nodefault und stored
+/// erscheinen unterschiedlich; default an einer Array-Property heißt
+/// Standard-Property und steht als eigene Zeile.
+///
+/// Für den Atlas-Tooltip liefert ToJson dieselben Mitglieder strukturiert
+/// (atlas.published): je Mitglied Name, Typ, Vorgabe samt Art, stored,
+/// deklarierende Klasse und Ereignis-Kennung, dazu die Standard-Property.
+///
+/// Collect und DefaultProperty lesen die Deklarationen aller Vorfahren (bei
+/// VCL-Klassen große Units wie Vcl.Controls) und kosten so rund eine Sekunde.
+/// Beide merken sich ihr Ergebnis je Index und Klasse samt Prüfsummen der
+/// gelesenen Dateien; solange deren Texte gleich sind, kommt der zweite Hover
+/// ohne Parsen.</remarks>
+unit Atlas.Common.Index.PublishedMembers;
 
 interface
 

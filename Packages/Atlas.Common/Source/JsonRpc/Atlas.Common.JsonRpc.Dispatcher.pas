@@ -1,31 +1,33 @@
-﻿unit Atlas.Common.JsonRpc.Dispatcher;
-
-// Verteilt eingehende JSON-RPC-Nachrichten anhand des Methodennamens auf
-// registrierte Handler. Anfragen (mit id) erhalten immer eine Antwort,
-// Benachrichtigungen (ohne id) nie.
-//
-// Normale Handler laufen im aufrufenden Thread, in der Reihenfolge der
-// Nachrichten. Nebenläufige Handler (RegisterConcurrentRequest) übergibt der
-// Dispatcher dem Scheduler; ihre Antwort geht später über den Responder.
-// Ohne Scheduler laufen auch sie im aufrufenden Thread. Ein normaler Handler
-// mit Bedingung (RegisterConditionalRequest, #874) läuft nebenläufig,
-// wenn die Bedingung für die Parameter gilt, etwa reine Lesebefehle von
-// workspace/executeCommand, die sonst hinter einem Neuladen warten.
-//
-// Die Wartezeit einer Anfrage (AQueueMs im Beobachter) zählt ab dem Eingang
-// beim Lese-Thread, wenn der Aufrufer sie mitgibt, sonst ab der Verteilung.
-//
-// Antworten der Gegenseite auf eigene Anfragen (etwa workspace/applyEdit an
-// den Client, #397) gehen an den mit ExpectResponse gemeldeten Handler; ohne
-// Handler werden sie verworfen.
-//
-// Absturzfälle (#1355): Recent bekommt jede eingehende Nachricht, damit ein
-// Fall die letzten Nachrichten nennt; RequestGuard kann eine Anfrage anhand
-// ihrer Parameter abweisen (Überspringen nach Absturz). Fängt ein Handler
-// einen Stapelüberlauf, stellt der Dispatcher die Schutzseite des Threads
-// wieder her (TStackGuard.AfterError), bevor er antwortet; sonst beendete der
-// nächste Überlauf im selben Thread den Prozess hart, statt wieder als
-// Ausnahme zu kommen.
+﻿/// <summary>Verteilt eingehende JSON-RPC-Nachrichten nach Methodennamen auf registrierte Handler, im Thread des
+/// Aufrufers oder nebenläufig.</summary>
+/// <remarks>
+/// Verteilt eingehende JSON-RPC-Nachrichten anhand des Methodennamens auf
+/// registrierte Handler. Anfragen (mit id) erhalten immer eine Antwort,
+/// Benachrichtigungen (ohne id) nie.
+///
+/// Normale Handler laufen im aufrufenden Thread, in der Reihenfolge der
+/// Nachrichten. Nebenläufige Handler (RegisterConcurrentRequest) übergibt der
+/// Dispatcher dem Scheduler; ihre Antwort geht später über den Responder.
+/// Ohne Scheduler laufen auch sie im aufrufenden Thread. Ein normaler Handler
+/// mit Bedingung (RegisterConditionalRequest, #874) läuft nebenläufig,
+/// wenn die Bedingung für die Parameter gilt, etwa reine Lesebefehle von
+/// workspace/executeCommand, die sonst hinter einem Neuladen warten.
+///
+/// Die Wartezeit einer Anfrage (AQueueMs im Beobachter) zählt ab dem Eingang
+/// beim Lese-Thread, wenn der Aufrufer sie mitgibt, sonst ab der Verteilung.
+///
+/// Antworten der Gegenseite auf eigene Anfragen (etwa workspace/applyEdit an
+/// den Client, #397) gehen an den mit ExpectResponse gemeldeten Handler; ohne
+/// Handler werden sie verworfen.
+///
+/// Absturzfälle (#1355): Recent bekommt jede eingehende Nachricht, damit ein
+/// Fall die letzten Nachrichten nennt; RequestGuard kann eine Anfrage anhand
+/// ihrer Parameter abweisen (Überspringen nach Absturz). Fängt ein Handler
+/// einen Stapelüberlauf, stellt der Dispatcher die Schutzseite des Threads
+/// wieder her (TStackGuard.AfterError), bevor er antwortet; sonst beendete der
+/// nächste Überlauf im selben Thread den Prozess hart, statt wieder als
+/// Ausnahme zu kommen.</remarks>
+unit Atlas.Common.JsonRpc.Dispatcher;
 
 interface
 
@@ -66,12 +68,15 @@ type
     FObserver: IJsonRpcRequestObserver;
     FLastMessage: string;
     FExpected: TDictionary<string, TJsonRpcResponseHandler>;
+    /// <summary>Bearbeitet die Anfrage AId: prüft die Wächter, übergibt nebenläufige Handler dem Scheduler (Ergebnis
+    /// nil) oder führt den Handler mit Zeitlimit aus; Fehler werden zur Fehlerantwort.</summary>
     function DispatchRequest(const AId: TJSONValue; const AMethod: string; const AParams: TJSONValue;
       AQueueMs: Int64): TJSONObject;
     /// <summary>Verteilt eine Nachricht mit gültiger Methode: Anfrage, Abbruch oder Benachrichtigung.</summary>
     function DispatchValid(const AMessage: TJSONObject; const AId: TJSONValue; const AMethod: string;
       AQueueMs: Int64): TJSONObject;
   public
+    /// <summary>Dispatcher ohne Handler, mit eigener Liste offener Anfragen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Registriert den Handler einer Anfrage; ein vorhandener wird ersetzt.</summary>

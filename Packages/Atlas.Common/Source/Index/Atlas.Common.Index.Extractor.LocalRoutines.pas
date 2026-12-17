@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Index.Extractor.LocalRoutines;
-
-// Lokale (verschachtelte) Routinen einer Projekt-Unit für die Projekt-Symbolsuche (workspace/symbol): Routinen im
-// Rumpf einer Methode oder Routine, auch mehrstufig. Sie stehen getrennt von Symbols in TUnitIndex.LocalRoutines,
-// damit Namensauflösung, Referenzen und Prüfregeln sie nicht als Symbole der Unit sehen. Container ist die
-// umgebende Routine mit Besitzer (TFoo.Bar, bei tieferen Ebenen TFoo.Bar.Aussen). Reine Funktion über dem
-// Syntaxbaum, threadsicher.
+﻿/// <summary>Sammelt die lokalen (verschachtelten) Routinen einer Projekt-Unit für die Projekt-Symbolsuche
+/// (workspace/symbol).</summary>
+/// <remarks>
+/// Lokale (verschachtelte) Routinen einer Projekt-Unit für die Projekt-Symbolsuche (workspace/symbol): Routinen im
+/// Rumpf einer Methode oder Routine, auch mehrstufig. Sie stehen getrennt von Symbols in TUnitIndex.LocalRoutines,
+/// damit Namensauflösung, Referenzen und Prüfregeln sie nicht als Symbole der Unit sehen. Container ist die
+/// umgebende Routine mit Besitzer (TFoo.Bar, bei tieferen Ebenen TFoo.Bar.Aussen). Reine Funktion über dem
+/// Syntaxbaum, threadsicher.</remarks>
+unit Atlas.Common.Index.Extractor.LocalRoutines;
 
 interface
 

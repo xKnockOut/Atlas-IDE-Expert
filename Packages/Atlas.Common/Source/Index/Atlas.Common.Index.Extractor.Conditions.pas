@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Index.Extractor.Conditions;
-
-// Bedingte Kompilierung für den Symbolindex: inaktive Zweige durch Leerzeichen ersetzen (Zeilen und Spalten
-// bleiben) und Deklarationen aus nicht geltenden Zweigen als Unavailable erfassen (#476). Ausgelagert aus
-// Atlas.Common.Index.Extractor.
+﻿/// <summary>Bedingte Kompilierung für den Symbolindex: inaktive Zweige ausblenden und ihre Deklarationen als
+/// Unavailable erfassen (#476).</summary>
+/// <remarks>
+/// Bedingte Kompilierung für den Symbolindex: inaktive Zweige durch Leerzeichen ersetzen (Zeilen und Spalten
+/// bleiben) und Deklarationen aus nicht geltenden Zweigen als Unavailable erfassen (#476). Ausgelagert aus
+/// Atlas.Common.Index.Extractor.</remarks>
+unit Atlas.Common.Index.Extractor.Conditions;
 
 interface
 

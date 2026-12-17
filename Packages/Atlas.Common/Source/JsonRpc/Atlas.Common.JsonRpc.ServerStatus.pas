@@ -1,22 +1,24 @@
-﻿unit Atlas.Common.JsonRpc.ServerStatus;
-
-// Inhalt des Status-Befehls "atlas.server.status" (#28): Index, Speicher,
-// letzter Indexlauf je Ordner und Antwortzeiten je Methode. Als JSON für
-// Werkzeuge und als Markdown zum Anzeigen. Dazu die Größe der
-// Caches auf der Platte, die letzte Aktualisierung je Ordner und die Zahl der
-// Units mit ausgelagerten Verwendungen (Einstellungsseite des Plugins, #492),
-// der Weg zum Compiler und, wenn keiner nutzbar ist, Grund und Ausweg (#261).
-// Für das Fenster „Atlas-Server“, --timings und MCP get_server_status (#1356)
-// rückwärtsverträglich unter eigenen Schlüsseln: Prozess (pid,
-// Version, Start, Zustand), Speicher je Bereich gegen das Budget, Zeitprofil
-// des letzten Prüflaufs, Warteschlange von Index und Prüfung und die
-// Trefferquoten von Index-Cache und Syntaxbaum-Cache.
-// Mapped (#1478) liefert eine Kopie, in der jeder Name (Ordner, eigene
-// Konfiguration, langsame Units) und jeder Pfad (Projekt, Caches) über eine
-// Funktion läuft: für die Protokollzeile gekennzeichnet (TLogMarks), für den
-// anonymen Status über den Anonymisierer des Servers.
-// Je Ordner (#2142) das Token seiner $/progress-Meldungen und, solange er
-// aufbaut, Prozent, Stufe und ob er auf sie wartet (Fenster „Atlas-Einrichtung“).
+﻿/// <summary>Inhalt des Status-Befehls atlas.server.status (#28) als JSON und Markdown: Index, Speicher, Caches und
+/// Antwortzeiten.</summary>
+/// <remarks>
+/// Inhalt des Status-Befehls "atlas.server.status" (#28): Index, Speicher,
+/// letzter Indexlauf je Ordner und Antwortzeiten je Methode. Als JSON für
+/// Werkzeuge und als Markdown zum Anzeigen. Dazu die Größe der
+/// Caches auf der Platte, die letzte Aktualisierung je Ordner und die Zahl der
+/// Units mit ausgelagerten Verwendungen (Einstellungsseite des Plugins, #492),
+/// der Weg zum Compiler und, wenn keiner nutzbar ist, Grund und Ausweg (#261).
+/// Für das Fenster „Atlas-Server“, --timings und MCP get_server_status (#1356)
+/// rückwärtsverträglich unter eigenen Schlüsseln: Prozess (pid,
+/// Version, Start, Zustand), Speicher je Bereich gegen das Budget, Zeitprofil
+/// des letzten Prüflaufs, Warteschlange von Index und Prüfung und die
+/// Trefferquoten von Index-Cache und Syntaxbaum-Cache.
+/// Mapped (#1478) liefert eine Kopie, in der jeder Name (Ordner, eigene
+/// Konfiguration, langsame Units) und jeder Pfad (Projekt, Caches) über eine
+/// Funktion läuft: für die Protokollzeile gekennzeichnet (TLogMarks), für den
+/// anonymen Status über den Anonymisierer des Servers.
+/// Je Ordner (#2142) das Token seiner $/progress-Meldungen und, solange er
+/// aufbaut, Prozent, Stufe und ob er auf sie wartet (Fenster „Atlas-Einrichtung“).</remarks>
+unit Atlas.Common.JsonRpc.ServerStatus;
 
 interface
 
@@ -73,6 +75,7 @@ type
     Reason: string;
     /// <summary>Zahl der Projekt-Units, die sie einbinden.</summary>
     Users: Integer;
+    /// <summary>Lücke zur Unit AUnitName mit dem Grund AReason und AUsers einbindenden Projekt-Units.</summary>
     class function Make(const AUnitName, AReason: string; AUsers: Integer): TServerIndexGap; static;
   end;
 
@@ -173,11 +176,15 @@ type
     function StateText: string;
     /// <summary>Der Aufrufer übernimmt das Objekt; enthält zusätzlich "markdown".</summary>
     function ToJson: TJSONObject;
+    /// <summary>Status als Markdown: Index, Speicher, Caches, Lücken, Arbeitsbereiche und Antwortzeiten, dazu die
+    /// Diagnoseangaben.</summary>
     function ToMarkdown: string;
     /// <summary>Kopie, in der Namen und Pfade der Arbeitsbereiche und die Namen der langsamsten Units über AMap
     /// laufen (#1478).</summary>
     function Mapped(const AMap: TLogMarkMap): TServerStatus;
   private
+    /// <summary>Hängt Prozess, Version, Laufzeit, Speicher je Bereich, Warteschlangen und Zeitprofil als Markdown an
+    /// ABuilder an.</summary>
     procedure AppendDiagnostics(ABuilder: TStringBuilder);
   end;
 

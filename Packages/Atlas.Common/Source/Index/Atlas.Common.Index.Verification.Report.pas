@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.Index.Verification.Report;
-
-// Bericht zum Vergleich Index gegen dcc (#2996) für --index-verify.
-//
-// Markdown: Kopfzeile mit Units und Symbolen, je Art der Abweichung Zahl und ein Beispiel, darunter die Abweichungen
-// als Tabelle (Unit, Symbol, Zeile, Art, dcc, Index).
-//
-// JSON (Format 1):
-//   {"format": 1, "units": 12, "compared": 3456, "deviationCount": 3,
-//    "counts": {"missingInIndex": 1, "onlyInIndex": 0, "kindDiffers": 0, "visibilityDiffers": 0,
-//               "paramCountDiffers": 1, "paramTypesDiffer": 0, "hintDiffers": 1},
-//    "notInIndex": ["Foo"], "unreadable": ["Bar.xml: ..."],
-//    "deviations": [{"unit": "System", "symbol": "TObject", "kind": "hintDiffers", "line": 12,
-//                    "compiler": "-", "index": "deprecated"}]}
+﻿/// <summary>Bericht zum Vergleich Index gegen dcc (#2996) als Markdown und JSON für --index-verify.</summary>
+/// <remarks>
+/// Bericht zum Vergleich Index gegen dcc (#2996) für --index-verify.
+///
+/// Markdown: Kopfzeile mit Units und Symbolen, je Art der Abweichung Zahl und ein Beispiel, darunter die Abweichungen
+/// als Tabelle (Unit, Symbol, Zeile, Art, dcc, Index).
+///
+/// JSON (Format 1):
+///   {"format": 1, "units": 12, "compared": 3456, "deviationCount": 3,
+///    "counts": {"missingInIndex": 1, "onlyInIndex": 0, "kindDiffers": 0, "visibilityDiffers": 0,
+///               "paramCountDiffers": 1, "paramTypesDiffer": 0, "hintDiffers": 1},
+///    "notInIndex": ["Foo"], "unreadable": ["Bar.xml: ..."],
+///    "deviations": [{"unit": "System", "symbol": "TObject", "kind": "hintDiffers", "line": 12,
+///                    "compiler": "-", "index": "deprecated"}]}</remarks>
+unit Atlas.Common.Index.Verification.Report;
 
 interface
 

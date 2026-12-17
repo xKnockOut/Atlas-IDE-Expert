@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.JsonRpc.Outgoing;
-
-// Eigene Anfragen an die Gegenseite, auf deren Antwort der Aufrufer wartet (#2620, MCP elicitation/create):
-// Request schreibt die Anfrage mit eigener id und blockiert, bis die Antwort da ist, die Zeit abläuft oder die
-// Verbindung endet. Die Antwort fängt der Lese-Thread der Verbindung ab (Observe), bevor sie in den Posteingang
-// käme: Ein Werkzeug, das in der Nachrichtenschleife läuft und auf die Antwort wartet, hielte die Schleife sonst
-// selbst an. Anfragen ohne Wartenden (ExpectResponse des Dispatchers) bleiben beim Dispatcher.
-// Das Objekt ist referenzgezählt und threadsicher; Lese-Thread und Aufrufer halten je eine Referenz.
+﻿/// <summary>Eigene Anfragen an die Gegenseite, auf deren Antwort der Aufrufer wartet (#2620, MCP
+/// elicitation/create).</summary>
+/// <remarks>
+/// Eigene Anfragen an die Gegenseite, auf deren Antwort der Aufrufer wartet (#2620, MCP elicitation/create):
+/// Request schreibt die Anfrage mit eigener id und blockiert, bis die Antwort da ist, die Zeit abläuft oder die
+/// Verbindung endet. Die Antwort fängt der Lese-Thread der Verbindung ab (Observe), bevor sie in den Posteingang
+/// käme: Ein Werkzeug, das in der Nachrichtenschleife läuft und auf die Antwort wartet, hielte die Schleife sonst
+/// selbst an. Anfragen ohne Wartenden (ExpectResponse des Dispatchers) bleiben beim Dispatcher.
+/// Das Objekt ist referenzgezählt und threadsicher; Lese-Thread und Aufrufer halten je eine Referenz.</remarks>
+unit Atlas.Common.JsonRpc.Outgoing;
 
 interface
 
@@ -41,6 +43,7 @@ type
     public
       Signal: TEvent;
       Response: TJSONObject;
+      /// <summary>Wartender mit ungesetztem Signal und ohne Antwort.</summary>
       constructor Create;
       destructor Destroy; override;
     end;
@@ -51,16 +54,22 @@ type
     FWaiters: TObjectDictionary<string, TWaiter>;
     FNextId: Integer;
     FClosed: Boolean;
+    /// <summary>Legt einen Wartenden mit neuer id an; False nach CloseAll.</summary>
     function Register(out AId: string; out AWaiter: TWaiter): Boolean;
+    /// <summary>Nimmt den Wartenden zu AId aus dem Verzeichnis und liefert seine Antwort (gehört dann dem Aufrufer);
+    /// False ohne Antwort.</summary>
     function Take(const AId: string; out AResponse: TJSONObject): Boolean;
   public
     /// <summary>ATransport schreibt die Anfragen; APrefix vor jeder id (eigene ids von denen der Gegenseite
     /// unterscheiden, z. B. 'atlas/out/').</summary>
     constructor Create(const ATransport: IJsonRpcTransport; const APrefix: string);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Observe(AMessage: TJSONObject): Boolean;
+    /// <inheritdoc/>
     function Request(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal;
       out AResponse: TJSONObject): TJsonRpcOutgoingOutcome;
+    /// <inheritdoc/>
     procedure CloseAll;
     /// <summary>Kennung einer Antwort: id als Text, wenn AMessage eine Antwort ist (id, kein method); sonst ''.
     /// </summary>

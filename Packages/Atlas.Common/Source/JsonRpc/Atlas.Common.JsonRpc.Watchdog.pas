@@ -1,22 +1,23 @@
-﻿unit Atlas.Common.JsonRpc.Watchdog;
-
-// Zeitlimit für Anfragen: Ein eigener Thread bricht Anfragen ab, die länger als
-// das Limit laufen (über IJsonRpcPendingRequests.Cancel), und meldet sie.
-// Handler, die ihr Abbruchsignal prüfen, enden dann mit RequestCancelled; so
-// bleibt eine hängende Anfrage nicht für immer offen.
-//
-// Nebenläufige Anfragen (Watch mit Token und Responder) beantwortet der
-// Watchdog beim Ablauf sofort mit RequestCancelled, falls der Handler noch
-// nicht geantwortet hat; dessen spätere Antwort verwirft der Worker
-// (IJsonRpcPendingRequests.TryAnswer). Anfragen im Thread
-// der Schleife erhalten nur den Abbruch.
-//
-// OnExpired meldet zusätzlich die id der Anfrage (JSON-Text), damit der
-// Absturzfall (#1355) ihre Parameter findet. Eine Anfrage, die der Client
-// vor dem Zeitlimit schon abgebrochen hatte ($/cancelRequest, etwa weil seine
-// eigene Frist kürzer ist) oder deren Dokument sich geändert hat, meldet
-// OnExpired nicht: Auf sie wartet niemand mehr, ein Absturzfall wäre ein
-// Fehlalarm. OnTimeout meldet sie weiter (Protokoll, Statistik).
+﻿/// <summary>Zeitlimit für Anfragen: ein eigener Thread bricht zu lange Anfragen ab und meldet sie.</summary>
+/// <remarks>
+/// Zeitlimit für Anfragen: Ein eigener Thread bricht Anfragen ab, die länger als
+/// das Limit laufen (über IJsonRpcPendingRequests.Cancel), und meldet sie.
+/// Handler, die ihr Abbruchsignal prüfen, enden dann mit RequestCancelled; so
+/// bleibt eine hängende Anfrage nicht für immer offen.
+///
+/// Nebenläufige Anfragen (Watch mit Token und Responder) beantwortet der
+/// Watchdog beim Ablauf sofort mit RequestCancelled, falls der Handler noch
+/// nicht geantwortet hat; dessen spätere Antwort verwirft der Worker
+/// (IJsonRpcPendingRequests.TryAnswer). Anfragen im Thread
+/// der Schleife erhalten nur den Abbruch.
+///
+/// OnExpired meldet zusätzlich die id der Anfrage (JSON-Text), damit der
+/// Absturzfall (#1355) ihre Parameter findet. Eine Anfrage, die der Client
+/// vor dem Zeitlimit schon abgebrochen hatte ($/cancelRequest, etwa weil seine
+/// eigene Frist kürzer ist) oder deren Dokument sich geändert hat, meldet
+/// OnExpired nicht: Auf sie wartet niemand mehr, ein Absturzfall wäre ein
+/// Fehlalarm. OnTimeout meldet sie weiter (Protokoll, Statistik).</remarks>
+unit Atlas.Common.JsonRpc.Watchdog;
 
 interface
 
@@ -46,6 +47,8 @@ type
     /// sofern der Handler noch nicht geantwortet hat (IJsonRpcPendingRequests.TryAnswer).</summary>
     function Watch(const AId: TJSONValue; const AMethod: string; const AToken: IJsonRpcCancellationToken;
       const AResponder: TJsonRpcResponder): Int64; overload;
+    /// <summary>Beendet die Überwachung zur Nummer ATicket aus Watch; 0 und unbekannte Nummern werden
+    /// übergangen.</summary>
     procedure Unwatch(ATicket: Int64);
     /// <summary>Neues Zeitlimit für künftige Anfragen (#283, Einstellung "requestTimeoutMs").
     /// Wirkt nur, wenn die Überwachung mit einem Limit &gt; 0 gestartet wurde.</summary>
@@ -76,7 +79,10 @@ type
     function CollectExpired(AExpired: TList<TEntry>; ATicks: UInt64): UInt64;
     /// <summary>Wartet, bis Einträge ablaufen, und nimmt sie nach AExpired; False beim Beenden.</summary>
     function TakeExpired(AExpired: TList<TEntry>): Boolean;
+    /// <summary>Schleife des Watchdog-Threads: bricht abgelaufene Anfragen ab, bis die Überwachung endet.</summary>
     procedure Execute;
+    /// <summary>Bricht die Anfrage von AEntry ab, beantwortet nebenläufige mit RequestCancelled, wenn der Handler noch
+    /// nicht geantwortet hat, und meldet sie.</summary>
     procedure Expire(const AEntry: TEntry);
     /// <summary>Expire, ohne dass ein Fehler darin (Antwort an einen geschlossenen Transport, Meldung) die
     /// Überwachung beendet.</summary>
@@ -86,11 +92,16 @@ type
     constructor Create(const APending: IJsonRpcPendingRequests; ATimeoutMs: Cardinal;
       const AOnTimeout: TJsonRpcTimeoutEvent);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Watch(const AId: TJSONValue; const AMethod: string): Int64; overload;
+    /// <inheritdoc/>
     function Watch(const AId: TJSONValue; const AMethod: string; const AToken: IJsonRpcCancellationToken;
       const AResponder: TJsonRpcResponder): Int64; overload;
+    /// <inheritdoc/>
     procedure Unwatch(ATicket: Int64);
+    /// <inheritdoc/>
     procedure SetTimeout(ATimeoutMs: Cardinal);
+    /// <summary>Aktuelles Zeitlimit in Millisekunden; 0 = abgeschaltet.</summary>
     function Timeout: Cardinal;
     /// <summary>Optional, vor der ersten Anfrage setzen (#1355).</summary>
     property OnExpired: TJsonRpcExpiredEvent read FOnExpired write FOnExpired;

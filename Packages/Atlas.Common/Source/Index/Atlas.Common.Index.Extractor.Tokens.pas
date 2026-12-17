@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Index.Extractor.Tokens;
-
-// Liest aus den Tokens einer Unit, was der Syntaxbaum nicht festhält: Namensstellen, Signaturen als Text,
-// Hinweise (deprecated, platform …), XML-Doku und den Schalter {$SCOPEDENUMS}. Ausgelagert aus
-// Atlas.Common.Index.Extractor.
+﻿/// <summary>Liest aus den Tokens, was der Syntaxbaum nicht hält: Namensstellen, Signaturtexte, Hinweise, XML-Doku und
+/// {$SCOPEDENUMS}.</summary>
+/// <remarks>
+/// Liest aus den Tokens einer Unit, was der Syntaxbaum nicht festhält: Namensstellen, Signaturen als Text,
+/// Hinweise (deprecated, platform …), XML-Doku und den Schalter {$SCOPEDENUMS}. Ausgelagert aus
+/// Atlas.Common.Index.Extractor.</remarks>
+unit Atlas.Common.Index.Extractor.Tokens;
 
 interface
 
@@ -21,17 +23,21 @@ type
     FScopedOffsets: TArray<Integer>;
     FScopedOn: TArray<Boolean>;
     FScopedKnown: Boolean;
+    /// <summary>Sammelt einmal alle {$SCOPEDENUMS}-Schalter mit Stelle und Wert.</summary>
     procedure ReadScopedSwitches;
     /// <summary>Erstes Token ab AIndex, das weder Kommentar noch Direktive ist (Length(FTokens) ohne).</summary>
     function NextCode(AIndex: Integer): Integer;
     /// <summary>Letztes Token bis AIndex, das weder Kommentar noch Direktive ist (-1 ohne).</summary>
     function PreviousCode(AIndex: Integer): Integer;
+    /// <summary>Am Token APos steht ein Hinweiswort (deprecated, platform, library, experimental).</summary>
     function IsHintAt(APos: Integer): Boolean;
     /// <summary>Endet an APos ein Hinweis? Hinter ihm folgt ";", "," oder der Grund als String, sonst ist er ein
     /// Bezeichner (z. B. ein Feld "platform: Integer").</summary>
     function EndsHint(APos: Integer): Boolean;
     /// <summary>Grund hinter deprecated am Token APos (deprecated 'Stattdessen Bar verwenden') nach AText.</summary>
     procedure ReasonAt(APos: Integer; var AText: string);
+    /// <summary>Hinweise aus den Direktiven des Routinenkopfs AHeader nach AWords, den Grund hinter deprecated nach
+    /// AReason.</summary>
     procedure HeaderDirectives(AHeader: TSyntaxNode; var AWords: TArray<string>; var AReason: string);
     /// <summary>Hinweise vor dem Ende der Deklaration: "X = 1 deprecated;", "A: Integer platform;".</summary>
     procedure HintsBefore(ALast: Integer; var AWords: TArray<string>; var AReason: string);
@@ -44,21 +50,29 @@ type
     /// <summary>Länge hinter string[8] als "[8]"; '' bei anderen Typen.</summary>
     function StringLengthSuffix(ANode: TSyntaxNode): string;
   public
+    /// <summary>Leser über ATokens (nach Offset sortiert).</summary>
     constructor Create(const ATokens: TArray<TPascalToken>);
     /// <summary>AText, auf höchstens AMax Zeichen gekürzt (mit „…“ am Ende).</summary>
     class function Shortened(const AText: string; AMax: Integer): string; static;
+    /// <summary>Index des ersten Tokens bei AOffset oder dahinter; Length(Tokens), wenn keines folgt.</summary>
     function TokenIndexAt(AOffset: Integer): Integer;
     /// <summary>Gilt {$SCOPEDENUMS ON} an AOffset?</summary>
     function ScopedAt(AOffset: Integer): Boolean;
+    /// <summary>Stelle des Namens AName (auch mit &amp;) im Knoten ANode; ohne Treffer der ganze Knoten.</summary>
     function NameRange(ANode: TSyntaxNode; const AName: string): TTextRange;
+    /// <summary>ANode beginnt mit constructor oder destructor (auch nach class).</summary>
     function IsConstructor(ANode: TSyntaxNode): Boolean;
     /// <summary>Beginnt die Deklaration mit "class" oder steht "class" direkt davor ("class property",
     /// "class var" vor dem var-Abschnitt)?</summary>
     function IsClassMember(ANode: TSyntaxNode): Boolean;
+    /// <summary>Die Property ANode trägt die Direktive default hinter einem Semikolon
+    /// (Standard-Array-Property).</summary>
     function IsDefaultProperty(ANode: TSyntaxNode): Boolean;
     /// <summary>Tokens AFrom..ATo (ohne Kommentare und Compiler-Direktiven) als eine Zeile; mit
     /// AFirstLine endet der Text am Ende der ersten Zeile außerhalb von Klammern.</summary>
     function TokenText(AFrom, ATo: Integer; AFirstLine: Boolean): string;
+    /// <summary>Signatur als eine Zeile ohne Semikolon am Ende: Name bei Aufzählungswerten, "Name: Typ" bei Feldern und
+    /// Variablen, sonst der Kopf der Deklaration.</summary>
     function SignatureOf(ANode: TSyntaxNode; AKind: TIndexSymbolKind; const AName, ATypeText: string): string;
     /// <summary>Art des Prozedurtyps AType (#1326): 'of object' bei Methodenzeigern, 'reference to' bei
     /// Methodenreferenzen, sonst ''. Gelesen aus den Tokens, also unabhängig von Zeilenumbrüchen.</summary>
@@ -66,9 +80,12 @@ type
     /// <summary>Direktiven der Deklaration; ADeprecatedText: Grund hinter deprecated 'Grund' (#38), sonst ''.
     /// </summary>
     function DirectivesOf(ANode: TSyntaxNode; AKind: TIndexSymbolKind; out ADeprecatedText: string): TArray<string>;
+    /// <summary>Kurztext aus dem &lt;summary&gt; der ///-Kommentare direkt über ANode (Attribute übersprungen), in
+    /// einer Zeile und auf cMaxSummary gekürzt; '' ohne.</summary>
     function SummaryOf(ANode: TSyntaxNode): string;
     /// <summary>Hinweise zwischen unit Name und ";" (#1018).</summary>
     procedure UnitHints(var AUnit: TUnitIndex);
+    /// <summary>Die Tokens der Unit.</summary>
     property Tokens: TArray<TPascalToken> read FTokens;
   end;
 

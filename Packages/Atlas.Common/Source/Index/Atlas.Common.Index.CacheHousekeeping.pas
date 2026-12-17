@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Index.CacheHousekeeping;
-
-// Aufräumregeln für den Cache-Ordner (#184): Der Ordner wird auf eine
-// Höchstgröße begrenzt, die ältesten Caches gehen zuerst. Die eigenen Caches
-// (Projekt und gemeinsame Bibliothek, #616) und gesperrte Caches anderer
-// Instanzen bleiben stehen.
-// Verwaiste Caches (index.removeOrphans): Caches, von deren Herkunft (Projektdatei,
-// ersatzweise die Projekt-Units im Cache) nichts mehr existiert, etwa nach dem
-// Löschen eines Branch-Ordners. Ohne bekannte Herkunft bleibt ein Cache stehen.
-// Ungenutzte Caches (index.cacheMaxAgeDays): zuletzt vor mehr als n Tagen benutzt.
-// LastWrite ist dafür die letzte Benutzung, nicht nur der letzte Schreibvorgang.
-// Reine Logik; die Plattenzugriffe liegen in Index.CacheDirectory.
+﻿/// <summary>Räumt den Cache-Ordner auf (#184): Höchstgröße, älteste zuerst, verwaiste Caches; eigene und gesperrte
+/// bleiben.</summary>
+/// <remarks>
+/// Aufräumregeln für den Cache-Ordner (#184): Der Ordner wird auf eine
+/// Höchstgröße begrenzt, die ältesten Caches gehen zuerst. Die eigenen Caches
+/// (Projekt und gemeinsame Bibliothek, #616) und gesperrte Caches anderer
+/// Instanzen bleiben stehen.
+/// Verwaiste Caches (index.removeOrphans): Caches, von deren Herkunft (Projektdatei,
+/// ersatzweise die Projekt-Units im Cache) nichts mehr existiert, etwa nach dem
+/// Löschen eines Branch-Ordners. Ohne bekannte Herkunft bleibt ein Cache stehen.
+/// Ungenutzte Caches (index.cacheMaxAgeDays): zuletzt vor mehr als n Tagen benutzt.
+/// LastWrite ist dafür die letzte Benutzung, nicht nur der letzte Schreibvorgang.
+/// Reine Logik; die Plattenzugriffe liegen in Index.CacheDirectory.</remarks>
+unit Atlas.Common.Index.CacheHousekeeping;
 
 interface
 

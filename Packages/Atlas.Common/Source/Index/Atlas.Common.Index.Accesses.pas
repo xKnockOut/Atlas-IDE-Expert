@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Index.Accesses;
-
-// Art einer Verwendung aus dem Syntaxbaum (#2994): lesen, schreiben, aufrufen, Adresse oder Typverweis.
-// Gemeinsam für den Index (Extractor), das Hervorheben in der Datei (Lsp.DocumentHighlights) und die
-// Referenzsuche (Semantics.References); vorher erkannte nur das Hervorheben eine Zuweisung, und das am
-// Token danach.
-//
-// - Schreiben: linke Seite einer Zuweisung (auch über Index, A[I] := …), Laufvariable von for und for-in,
-//   Lese- und Schreibangabe einer Property (read FX / write FX), erstes Argument von Inc, Dec, Include,
-//   Exclude.
-// - Adresse: @X und Übergabe an einen var- oder out-Parameter, wenn ALookup die Signatur sicher kennt;
-//   sonst gilt die Übergabe als Unknown.
-// - Aufruf: X(…), X; als Anweisung. Typumwandlungen T(X) sehen im Baum wie Aufrufe aus; ob X ein Typ ist,
-//   weiß erst die Namensauflösung (TIndexAccesses.Refined).
-// - Typverweis: Typangaben (TypeReference) und die rechte Seite von is und as.
-// - Unknown: asm, Stellen ohne Knoten (Attribute, uses) und Übergaben an unbekannte Signaturen.
+﻿/// <summary>Art einer Verwendung aus dem Syntaxbaum (#2994): lesen, schreiben, aufrufen, Adresse oder Typverweis,
+/// gemeinsam für Index, Hervorhebung und Referenzsuche.</summary>
+/// <remarks>
+/// Art einer Verwendung aus dem Syntaxbaum (#2994): lesen, schreiben, aufrufen, Adresse oder Typverweis.
+/// Gemeinsam für den Index (Extractor), das Hervorheben in der Datei (Lsp.DocumentHighlights) und die
+/// Referenzsuche (Semantics.References); vorher erkannte nur das Hervorheben eine Zuweisung, und das am
+/// Token danach.
+///
+/// - Schreiben: linke Seite einer Zuweisung (auch über Index, A[I] := …), Laufvariable von for und for-in,
+///   Lese- und Schreibangabe einer Property (read FX / write FX), erstes Argument von Inc, Dec, Include,
+///   Exclude.
+/// - Adresse: @X und Übergabe an einen var- oder out-Parameter, wenn ALookup die Signatur sicher kennt;
+///   sonst gilt die Übergabe als Unknown.
+/// - Aufruf: X(…), X; als Anweisung. Typumwandlungen T(X) sehen im Baum wie Aufrufe aus; ob X ein Typ ist,
+///   weiß erst die Namensauflösung (TIndexAccesses.Refined).
+/// - Typverweis: Typangaben (TypeReference) und die rechte Seite von is und as.
+/// - Unknown: asm, Stellen ohne Knoten (Attribute, uses) und Übergaben an unbekannte Signaturen.</remarks>
+unit Atlas.Common.Index.Accesses;
 
 interface
 

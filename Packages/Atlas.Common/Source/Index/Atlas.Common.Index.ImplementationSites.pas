@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Index.ImplementationSites;
-
-// Umsetzungen einer virtuellen oder Interface-Methode (#2635), gemeinsam für „Gehe zu Implementierung“
-// (TImplementations.Targets), die Zahl der Umsetzungen in der Aufrufhierarchie (#1122) und das
-// MCP-Werkzeug find_implementations, damit alle drei dieselben Stellen sehen.
-// - Virtuelle Methode: der eigene Rumpf (bei abstract die Deklaration) und jede Nachfahrenklasse, die die
-//   Methode neu deklariert (override, reintroduce oder verdeckend).
-// - Interface-Methode: je Klasse, die das Interface (auch über dessen Nachfahren) umsetzt,
-//   - die gleichnamige Methode,
-//   - die Methodenzuordnung „procedure IFoo.Bar = MyBar“ (TIndexSymbol.Resolutions),
-//   - die Delegation „property … implements IFoo“: die Methode in der Klasse des Feldes; bei einem Feld vom
-//     Typ eines Interfaces ist die Umsetzung statisch unbekannt, dann die Property selbst,
-//   - sonst die geerbte Methode eines Klassenvorfahren, wenn die Klasse das Interface selbst nennt.
-//   Nachfahren einer umsetzenden Klasse zählen nur, wenn sie die Methode neu deklarieren.
-// Dieselbe Stelle über zwei Wege zählt einmal.
+﻿/// <summary>Umsetzungen einer virtuellen oder Interface-Methode (#2635), gemeinsam für Navigation, Aufrufhierarchie und
+/// find_implementations.</summary>
+/// <remarks>
+/// Umsetzungen einer virtuellen oder Interface-Methode (#2635), gemeinsam für „Gehe zu Implementierung“
+/// (TImplementations.Targets), die Zahl der Umsetzungen in der Aufrufhierarchie (#1122) und das
+/// MCP-Werkzeug find_implementations, damit alle drei dieselben Stellen sehen.
+/// - Virtuelle Methode: der eigene Rumpf (bei abstract die Deklaration) und jede Nachfahrenklasse, die die
+///   Methode neu deklariert (override, reintroduce oder verdeckend).
+/// - Interface-Methode: je Klasse, die das Interface (auch über dessen Nachfahren) umsetzt,
+///   - die gleichnamige Methode,
+///   - die Methodenzuordnung „procedure IFoo.Bar = MyBar“ (TIndexSymbol.Resolutions),
+///   - die Delegation „property … implements IFoo“: die Methode in der Klasse des Feldes; bei einem Feld vom
+///     Typ eines Interfaces ist die Umsetzung statisch unbekannt, dann die Property selbst,
+///   - sonst die geerbte Methode eines Klassenvorfahren, wenn die Klasse das Interface selbst nennt.
+///   Nachfahren einer umsetzenden Klasse zählen nur, wenn sie die Methode neu deklarieren.
+/// Dieselbe Stelle über zwei Wege zählt einmal.</remarks>
+unit Atlas.Common.Index.ImplementationSites;
 
 interface
 

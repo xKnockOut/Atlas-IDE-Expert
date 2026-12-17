@@ -1,20 +1,23 @@
-﻿unit Atlas.Common.Index.Meaning.Terms;
-
-// Wörter und Terme für die Suche nach Bedeutung (#2294, Stufe 1 ohne KI).
-//
-// - Words zerlegt Text und Bezeichner in Wörter: an allem, was kein Buchstabe und keine Ziffer ist, an
-//   CamelCase (NachlassAnwenden → nachlass, anwenden; HTTPServer → http, server) und am Wechsel zu Ziffern.
-//   Kleinschreibung; Umlaute und ß werden umschrieben (Größe = groesse), damit Bezeichner ohne Umlaute
-//   passen.
-// - Stem ist eine leichte Stammbildung für Deutsch und Englisch zugleich: häufige Endungen weg
-//   (-ungen, -ung, -heit, -keit, -lich, -isch, -ing, -ed, -et, -ies → -y, -en, -er, -es, -e, -s), bis zu dreimal
-//   nacheinander, der Stamm bleibt mindestens drei Zeichen lang. Kein Snowball: genug, damit Plural und Verbformen zusammenfallen
-//   (prüfen/prüft/prüfung, load/loads/loading).
-// - Terms = Words ohne Füllwörter (der, die, wo, wird, the, is, of …), dann Stem.
-// - Synonyme: eine kleine eingebaute Liste Deutsch → Englisch für Begriffe aus der Programmierung (laden → load,
-//   read; prüfen → check, validate, verify …) und eigene Einträge "rabatt=nachlass,skonto,discount" (Einstellung
-//   navigation.meaningSynonyms). Expand liefert zu einem Term seine Synonyme als Terme; die Beziehung gilt in
-//   beide Richtungen.
+﻿/// <summary>Zerlegt Text und Bezeichner in Wörter und Terme für die Suche nach Bedeutung (#2294), mit Stammbildung und
+/// Synonymen.</summary>
+/// <remarks>
+/// Wörter und Terme für die Suche nach Bedeutung (#2294, Stufe 1 ohne KI).
+///
+/// - Words zerlegt Text und Bezeichner in Wörter: an allem, was kein Buchstabe und keine Ziffer ist, an
+///   CamelCase (NachlassAnwenden → nachlass, anwenden; HTTPServer → http, server) und am Wechsel zu Ziffern.
+///   Kleinschreibung; Umlaute und ß werden umschrieben (Größe = groesse), damit Bezeichner ohne Umlaute
+///   passen.
+/// - Stem ist eine leichte Stammbildung für Deutsch und Englisch zugleich: häufige Endungen weg
+///   (-ungen, -ung, -heit, -keit, -lich, -isch, -ing, -ed, -et, -ies → -y, -en, -er, -es, -e, -s), bis zu dreimal
+///   nacheinander, der Stamm bleibt mindestens drei Zeichen lang. Kein Snowball: genug, damit Plural und Verbformen
+///   zusammenfallen
+///   (prüfen/prüft/prüfung, load/loads/loading).
+/// - Terms = Words ohne Füllwörter (der, die, wo, wird, the, is, of …), dann Stem.
+/// - Synonyme: eine kleine eingebaute Liste Deutsch → Englisch für Begriffe aus der Programmierung (laden → load,
+///   read; prüfen → check, validate, verify …) und eigene Einträge "rabatt=nachlass,skonto,discount" (Einstellung
+///   navigation.meaningSynonyms). Expand liefert zu einem Term seine Synonyme als Terme; die Beziehung gilt in
+///   beide Richtungen.</remarks>
+unit Atlas.Common.Index.Meaning.Terms;
 
 interface
 
@@ -44,9 +47,12 @@ type
   private
     FMap: TObjectDictionary<string, TList<string>>;
     FShown: TDictionary<string, string>;
+    /// <summary>Trägt B als Synonym von A ein; leere und gleiche Terme zählen nicht.</summary>
     procedure Link(const A, B: string);
+    /// <summary>Merkt zum Term ATerm das erste Wort aus AText, das kein Füllwort ist, zum Anzeigen.</summary>
     procedure Remember(const AText, ATerm: string);
   public
+    /// <summary>Ohne Synonyme.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Einträge "wort=synonym,synonym"; Einträge ohne "=" oder ohne Synonym zählen nicht.</summary>
