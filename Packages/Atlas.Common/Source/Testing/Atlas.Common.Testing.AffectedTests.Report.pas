@@ -345,7 +345,9 @@ function UnitNamesOf(const AResult: TAffectedResult): TArray<string>;
 var
   mNames: TStringList;
   mTest: TAffectedTest;
+  mIndex: Integer;
 begin
+  Result := nil;
   mNames := TStringList.Create;
   try
     mNames.CaseSensitive := False;
@@ -355,7 +357,11 @@ begin
     begin
       mNames.Add(mTest.UnitName);
     end;
-    Result := mNames.ToStringArray;
+    // Schleife statt ToStringArray: unter FPC liefert es TStringDynArray.
+    for mIndex := 0 to mNames.Count - 1 do
+    begin
+      Result := Result + [mNames[mIndex]];
+    end;
   finally
     mNames.Free;
   end;
