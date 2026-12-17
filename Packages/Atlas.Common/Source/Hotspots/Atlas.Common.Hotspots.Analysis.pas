@@ -1,23 +1,25 @@
-﻿unit Atlas.Common.Hotspots.Analysis;
-
-// Rechnung der Hotspots (#1354), ohne Versionsverwaltung und ohne Dateien:
-//
-// - Änderungen je Unit: Commits, die eine ihrer Quelldateien (.pas, .dpr)
-//   ändern, Autoren, geänderte Zeilen (-1, sobald ein Commit keine Zahl
-//   kennt, z. B. SVN), letzte Änderung.
-// - Wert = Änderungen / größte Änderungszahl × Komplexität / größte
-//   Komplexität, beides über die Kandidaten derselben Ebene; liegt also
-//   zwischen 0 und 1. Komplexität = kognitive Komplexität (Summe über die
-//   Routinen einer Unit bzw. die der Methode).
-// - Trend: Komplexität heute gegen damals; mehr als 5 % (mindestens 1)
-//   Unterschied ist steigend bzw. fallend.
-// - Änderungskopplung: Paare von Units, die in mindestens AMinShared Commits
-//   gemeinsam geändert wurden, Anteil = gemeinsame / Mittel der Commits
-//   beider ≥ AMinRatio, ohne uses-Kante in eine der beiden Richtungen.
-//   .pas, .dfm und .fmx derselben Unit zählen als eine Unit (keine Paare
-//   untereinander); Commits mit mehr als AMaxFiles Dateien zählen nicht.
-// - Reihenfolge eindeutig: Wert, Änderungen, Komplexität absteigend, dann
-//   Pfad, Methode und Zeile aufsteigend.
+﻿/// <summary>Rechnung der Hotspots (#1354) ohne Versionsverwaltung und ohne Dateien: Änderungen je Unit, Wert aus
+/// Änderungen und Komplexität, Trend und Änderungskopplung.</summary>
+/// <remarks>
+/// Rechnung der Hotspots (#1354), ohne Versionsverwaltung und ohne Dateien:
+///
+/// - Änderungen je Unit: Commits, die eine ihrer Quelldateien (.pas, .dpr)
+///   ändern, Autoren, geänderte Zeilen (-1, sobald ein Commit keine Zahl
+///   kennt, z. B. SVN), letzte Änderung.
+/// - Wert = Änderungen / größte Änderungszahl × Komplexität / größte
+///   Komplexität, beides über die Kandidaten derselben Ebene; liegt also
+///   zwischen 0 und 1. Komplexität = kognitive Komplexität (Summe über die
+///   Routinen einer Unit bzw. die der Methode).
+/// - Trend: Komplexität heute gegen damals; mehr als 5 % (mindestens 1)
+///   Unterschied ist steigend bzw. fallend.
+/// - Änderungskopplung: Paare von Units, die in mindestens AMinShared Commits
+///   gemeinsam geändert wurden, Anteil = gemeinsame / Mittel der Commits
+///   beider ≥ AMinRatio, ohne uses-Kante in eine der beiden Richtungen.
+///   .pas, .dfm und .fmx derselben Unit zählen als eine Unit (keine Paare
+///   untereinander); Commits mit mehr als AMaxFiles Dateien zählen nicht.
+/// - Reihenfolge eindeutig: Wert, Änderungen, Komplexität absteigend, dann
+///   Pfad, Methode und Zeile aufsteigend.</remarks>
+unit Atlas.Common.Hotspots.Analysis;
 
 interface
 

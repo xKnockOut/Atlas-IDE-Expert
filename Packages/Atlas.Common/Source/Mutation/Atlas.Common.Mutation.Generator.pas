@@ -1,27 +1,29 @@
-﻿unit Atlas.Common.Mutation.Generator;
-
-// Erzeugt die Mutanten einer Unit aus dem Syntaxbaum (#1460), nie durch
-// Textersetzen. Jeder Mutant verändert genau eine Stelle; die Operatoren
-// stehen in Atlas.Common.Mutation.Contract.
-//
-// Mutiert wird nur in Rümpfen von Routinen (begin … end, auch lokale
-// Routinen und anonyme Methoden darin), nicht in asm-Blöcken. Ausgenommen:
-//   - Code in inaktiven Zweigen der bedingten Kompilierung: Der Baum kommt
-//     aus den aktiven Zweigen unter TMutationOptions.Defines.
-//   - Assert und Protokollaufrufe samt ihrer Argumente: Aufrufe, deren Ziel
-//     einen Namen wie Log, Logger, FLogger, LogInfo oder OutputDebugString
-//     enthält (Login dagegen nicht).
-//   - Zeilen mit "// atlas-ignore: mutation" (auch lsp-ignore) am Ende oder
-//     in der Zeile darüber; steht der Kommentar am Kopf einer Routine oder
-//     darüber, die ganze Routine.
-//   - Marken von case-Zweigen (doppelte Marken übersetzen nicht).
-//   - + und - mit einem String-Literal als Operand (- gibt es für Strings
-//     nicht).
-//   - Exit, Break und Continue als „Anweisung entfernen“; Exit(x) wird nur
-//     in Funktionen mit Ergebnistyp im Kopf zu Exit(Default(Typ)), nicht in
-//     anonymen Methoden und nicht, wenn x schon wie ein Vorgabewert aussieht
-//     (nil, 0, False, '', Default(…)).
-// Die Mutanten stehen nach Position im Quelltext; Id zählt ab 1.
+﻿/// <summary>Erzeugt die Mutanten einer Unit aus dem Syntaxbaum (#1460), je Mutant genau eine geänderte Stelle in einem
+/// Rumpf.</summary>
+/// <remarks>
+/// Erzeugt die Mutanten einer Unit aus dem Syntaxbaum (#1460), nie durch
+/// Textersetzen. Jeder Mutant verändert genau eine Stelle; die Operatoren
+/// stehen in Atlas.Common.Mutation.Contract.
+///
+/// Mutiert wird nur in Rümpfen von Routinen (begin … end, auch lokale
+/// Routinen und anonyme Methoden darin), nicht in asm-Blöcken. Ausgenommen:
+///   - Code in inaktiven Zweigen der bedingten Kompilierung: Der Baum kommt
+///     aus den aktiven Zweigen unter TMutationOptions.Defines.
+///   - Assert und Protokollaufrufe samt ihrer Argumente: Aufrufe, deren Ziel
+///     einen Namen wie Log, Logger, FLogger, LogInfo oder OutputDebugString
+///     enthält (Login dagegen nicht).
+///   - Zeilen mit "// atlas-ignore: mutation" (auch lsp-ignore) am Ende oder
+///     in der Zeile darüber; steht der Kommentar am Kopf einer Routine oder
+///     darüber, die ganze Routine.
+///   - Marken von case-Zweigen (doppelte Marken übersetzen nicht).
+///   - + und - mit einem String-Literal als Operand (- gibt es für Strings
+///     nicht).
+///   - Exit, Break und Continue als „Anweisung entfernen“; Exit(x) wird nur
+///     in Funktionen mit Ergebnistyp im Kopf zu Exit(Default(Typ)), nicht in
+///     anonymen Methoden und nicht, wenn x schon wie ein Vorgabewert aussieht
+///     (nil, 0, False, '', Default(…)).
+/// Die Mutanten stehen nach Position im Quelltext; Id zählt ab 1.</remarks>
+unit Atlas.Common.Mutation.Generator;
 
 interface
 

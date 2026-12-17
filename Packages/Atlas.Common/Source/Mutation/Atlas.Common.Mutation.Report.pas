@@ -1,20 +1,21 @@
-﻿unit Atlas.Common.Mutation.Report;
-
-// Mutanten einer Unit (#1460) als Markdown, JSON oder Patch für die
-// Kommandozeile (--mutate) und das MCP-Werkzeug get_mutants. Beide liefern
-// dieselben Mutanten (Atlas.Common.Mutation.Generator).
-//
-// JSON (Format 1, Zeilen und Spalten ab 1, Offsets ab 0):
-//   {"format": 1, "file": "Source/Preise.pas", "count": 2,
-//    "operators": {"boundary": 1, "statement": 1},
-//    "mutants": [{"id": 1, "operator": "boundary", "routine": "Satz",
-//      "line": 7, "character": 15, "endLine": 7, "endCharacter": 17,
-//      "startOffset": 120, "endOffset": 122, "original": ">=",
-//      "replacement": ">", "description": "\">=\" durch \">\" ersetzt"}]}
-// Patch: je Mutant eine Kopfzeile "# Mutant <id> (<operator>, <routine>):
-// <Beschreibung>" und ein vereinigter Diff (--- a/<Datei>, +++ b/<Datei>,
-// drei Zeilen Umgebung), anwendbar mit git apply bzw. patch -p1, wenn man
-// ihn an der Kopfzeile auftrennt.
+﻿/// <summary>Mutanten einer Unit (#1460) als Markdown, JSON oder Patch für --mutate und get_mutants.</summary>
+/// <remarks>
+/// Mutanten einer Unit (#1460) als Markdown, JSON oder Patch für die
+/// Kommandozeile (--mutate) und das MCP-Werkzeug get_mutants. Beide liefern
+/// dieselben Mutanten (Atlas.Common.Mutation.Generator).
+///
+/// JSON (Format 1, Zeilen und Spalten ab 1, Offsets ab 0):
+///   {"format": 1, "file": "Source/Preise.pas", "count": 2,
+///    "operators": {"boundary": 1, "statement": 1},
+///    "mutants": [{"id": 1, "operator": "boundary", "routine": "Satz",
+///      "line": 7, "character": 15, "endLine": 7, "endCharacter": 17,
+///      "startOffset": 120, "endOffset": 122, "original": "&gt;=",
+///      "replacement": "&gt;", "description": "\"&gt;=\" durch \"&gt;\" ersetzt"}]}
+/// Patch: je Mutant eine Kopfzeile "# Mutant &lt;id&gt; (&lt;operator&gt;, &lt;routine&gt;):
+/// &lt;Beschreibung&gt;" und ein vereinigter Diff (--- a/&lt;Datei&gt;, +++ b/&lt;Datei&gt;,
+/// drei Zeilen Umgebung), anwendbar mit git apply bzw. patch -p1, wenn man
+/// ihn an der Kopfzeile auftrennt.</remarks>
+unit Atlas.Common.Mutation.Report;
 
 interface
 
@@ -35,6 +36,8 @@ type
   public
     /// <summary>Kurzbeschreibung des Mutanten in der aktuellen Sprache: '"&gt;=" durch "&gt;" ersetzt'.</summary>
     class function Describe(const AMutant: TMutant): string; static;
+    /// <summary>Ein Mutant als JSON-Objekt (Zeilen und Spalten ab 1, Offsets wie im Text) samt Beschreibung in der
+    /// aktuellen Sprache.</summary>
     class function MutantJson(const AMutant: TMutant): string; static;
     /// <summary>Vollständige Daten (siehe Kopf der Unit); APath erscheint als "file".</summary>
     class function Json(const APath: string; const AMutants: TArray<TMutant>): string; static;

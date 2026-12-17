@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.History.StructuredDiff;
-
-// Vergleich zweier Stände derselben Unit nach Klassen und Methoden statt nach Zeilen (#2055, „Atlas-Vergleich“).
-// Beide Stände werden mit TDeclarationParts in Teile oberster Ebene zerlegt (Typen samt Klassendeklaration,
-// Routinen und Methodenrümpfe, Konstanten, Variablen, initialization/finalization). Schlüssel ist Art, Abschnitt
-// (interface, implementation, Rumpf) und Name samt Parametertypen, so bleiben Überladungen getrennt.
-//
-// - Gleich und verschoben: gleicher Text (Zeilenenden und Leerzeichen am Zeilenende zählen nicht). Verschoben
-//   ist, was nicht zur längsten Folge der gemeinsamen Teile in gleicher Reihenfolge gehört.
-// - Geändert: gleicher Schlüssel, anderer Text; Relocated sagt, ob er zugleich verschoben wurde.
-// - Neu und entfernt; ein entfernter und ein neuer Teil derselben Art mit fast gleichem Rumpf
-//   (TSymbolSimilarity) werden zu einem Eintrag „umbenannt“.
-// - Lässt sich ein Stand nicht fehlerfrei parsen, ist Parsed False und Entries leer: Der Aufrufer fällt auf den
-//   Zeilenvergleich zurück.
-//
-// Reihenfolge der Einträge: Teile des neuen Stands in ihrer Reihenfolge, danach die entfernten in alter Reihenfolge.
-// Den Zeilenvergleich eines Eintrags liefert TTextDiff über OldSide.Text und NewSide.Text.
+﻿/// <summary>Vergleicht zwei Stände derselben Unit nach Klassen und Methoden statt nach Zeilen (#2055,
+/// „Atlas-Vergleich“).</summary>
+/// <remarks>
+/// Vergleich zweier Stände derselben Unit nach Klassen und Methoden statt nach Zeilen (#2055, „Atlas-Vergleich“).
+/// Beide Stände werden mit TDeclarationParts in Teile oberster Ebene zerlegt (Typen samt Klassendeklaration,
+/// Routinen und Methodenrümpfe, Konstanten, Variablen, initialization/finalization). Schlüssel ist Art, Abschnitt
+/// (interface, implementation, Rumpf) und Name samt Parametertypen, so bleiben Überladungen getrennt.
+///
+/// - Gleich und verschoben: gleicher Text (Zeilenenden und Leerzeichen am Zeilenende zählen nicht). Verschoben
+///   ist, was nicht zur längsten Folge der gemeinsamen Teile in gleicher Reihenfolge gehört.
+/// - Geändert: gleicher Schlüssel, anderer Text; Relocated sagt, ob er zugleich verschoben wurde.
+/// - Neu und entfernt; ein entfernter und ein neuer Teil derselben Art mit fast gleichem Rumpf
+///   (TSymbolSimilarity) werden zu einem Eintrag „umbenannt“.
+/// - Lässt sich ein Stand nicht fehlerfrei parsen, ist Parsed False und Entries leer: Der Aufrufer fällt auf den
+///   Zeilenvergleich zurück.
+///
+/// Reihenfolge der Einträge: Teile des neuen Stands in ihrer Reihenfolge, danach die entfernten in alter Reihenfolge.
+/// Den Zeilenvergleich eines Eintrags liefert TTextDiff über OldSide.Text und NewSide.Text.</remarks>
+unit Atlas.Common.History.StructuredDiff;
 
 interface
 

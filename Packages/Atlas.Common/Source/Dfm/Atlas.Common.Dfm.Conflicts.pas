@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Dfm.Conflicts;
-
-// Merge-Konflikte in Formulardateien, objektweise (#1892): zu welchem Objekt ein Konfliktblock gehört,
-// welche Objekte er deklariert und ob die Formulardatei nach einer Wahl wieder lesbar ist (dann kann der
-// Designer sie öffnen).
+﻿/// <summary>Merge-Konflikte in Formulardateien objektweise (#1892): Zuordnung der Konfliktblöcke zu Objekten und
+/// Prüfung, ob die Datei nach einer Wahl lesbar ist.</summary>
+/// <remarks>
+/// Merge-Konflikte in Formulardateien, objektweise (#1892): zu welchem Objekt ein Konfliktblock gehört,
+/// welche Objekte er deklariert und ob die Formulardatei nach einer Wahl wieder lesbar ist (dann kann der
+/// Designer sie öffnen).</remarks>
+unit Atlas.Common.Dfm.Conflicts;
 
 interface
 

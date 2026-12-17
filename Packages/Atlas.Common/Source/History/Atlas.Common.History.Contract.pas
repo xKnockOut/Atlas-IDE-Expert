@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.History.Contract;
-
-// Contract des Features Symbolgeschichte (#2641): Geschichte einer Routine oder eines Typs über die Commits, die
-// ihre Zeilen geändert haben, und über Umbenennen und Verschieben hinweg.
-//
-// ISymbolHistoryVcs ist die Sicht des Features auf die Versionsverwaltung; der Host (Core.Hotspots) setzt sie mit
-// git bzw. svn um, das Feature startet selbst keine Prozesse. Pfade sind relativ zur Wurzel der Arbeitskopie mit
-// "/", Zeitpunkte in UTC. Mit SVN gibt es nur die Zeilengeschichte im heutigen Stand.
+﻿/// <summary>Contract des Features Symbolgeschichte (#2641): Geschichte einer Routine oder eines Typs über Commits,
+/// Umbenennen und Verschieben.</summary>
+/// <remarks>
+/// Contract des Features Symbolgeschichte (#2641): Geschichte einer Routine oder eines Typs über die Commits, die
+/// ihre Zeilen geändert haben, und über Umbenennen und Verschieben hinweg.
+///
+/// ISymbolHistoryVcs ist die Sicht des Features auf die Versionsverwaltung; der Host (Core.Hotspots) setzt sie mit
+/// git bzw. svn um, das Feature startet selbst keine Prozesse. Pfade sind relativ zur Wurzel der Arbeitskopie mit
+/// "/", Zeitpunkte in UTC. Mit SVN gibt es nur die Zeilengeschichte im heutigen Stand.</remarks>
+unit Atlas.Common.History.Contract;
 
 interface
 
@@ -31,6 +33,7 @@ type
   /// einem Arbeitsthread aufrufen.</summary>
   ISymbolHistoryVcs = interface
     ['{4E2B9C71-8D3A-4F06-B5E1-7A9C2D4F6B83}']
+    /// <summary>Art der Versionsverwaltung (Git oder Svn) dieser Umsetzung.</summary>
     function Kind: THotspotVcsKind;
     /// <summary>Wurzel der Arbeitskopie ohne abschließenden Trenner.</summary>
     function Root: string;
@@ -121,6 +124,9 @@ type
   /// <summary>Dienst der Symbolgeschichte; merkt Ergebnisse je Stand. Threadsicher.</summary>
   ISymbolHistoryService = interface
     ['{9B1D4E62-3C7F-4A58-8E20-5F6A7B3C1D94}']
+    /// <summary>Geschichte des Symbols nach ARequest; bei bekanntem Stand von AVcs aus dem Zwischenspeicher (Cached),
+    /// abgebrochene und gescheiterte Läufe werden nicht gemerkt. Startet Prozesse: nur aus einem Arbeitsthread
+    /// aufrufen.</summary>
     function Run(const AVcs: ISymbolHistoryVcs; const ARequest: TSymbolHistoryRequest): TSymbolHistoryResult;
     /// <summary>Gemerkte Ergebnisse.</summary>
     function CachedCount: Integer;

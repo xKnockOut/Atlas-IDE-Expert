@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Metrics.DuplicateShapes;
-
-// Strukturgleiche Rümpfe (--check-duplicates=structure, #3922): eine kopierte Routine, deren lokale Namen,
-// Parameter oder Literale geändert sind (Typ-2-Klon wie bei PMD CPD mit --ignore-identifiers und --ignore-literals).
-//
-// Normalisiert wird wie bei den wortgleichen Rümpfen (TDuplicateBodies.Normalized), zusätzlich:
-// - lokale Namen und Parameter (Parameter, lokale Variablen und Konstanten, Inline-Variablen, auch die lokaler
-//   Routinen und anonymer Methoden) werden zu Platzhaltern je erster Verwendung: $0, $1, ...; ein Name hinter einem
-//   Punkt ist ein Mitglied und bleibt;
-// - Literale werden zu ihrem Typ: Zahlen zu #n, Strings und Zeichen zu #s (aneinanderhängende als eines).
-// Aufrufe fremder Routinen, Felder, Typen und Schlüsselwörter bleiben, sonst gäbe es zu viele Fehlalarme.
-//
-// Nur eine Literal-Liste (#3989) ist keine Kopie: gleich lange Listen von Schaltern oder Beispielzeilen haben dieselbe
-// Form, aber nichts gemeinsam. Gemeint ist ein Rumpf aus genau einer Anweisung "Result := Wert" ohne Deklarationen,
-// deren Wert nur aus Literalen, Kommas, + und - besteht, entweder in [ ] oder in einem Array-Konstruktor
-// (TArray<string>.Create( )) oder ohne Klammern als Verkettung. Ein Aufruf, ein Name oder eine weitere Anweisung
-// macht daraus wieder einen gewöhnlichen Rumpf.
+﻿/// <summary>Findet strukturgleiche Rümpfe mit geänderten Namen oder Literalen (Typ-2-Klone,
+/// --check-duplicates=structure, #3922).</summary>
+/// <remarks>
+/// Strukturgleiche Rümpfe (--check-duplicates=structure, #3922): eine kopierte Routine, deren lokale Namen,
+/// Parameter oder Literale geändert sind (Typ-2-Klon wie bei PMD CPD mit --ignore-identifiers und --ignore-literals).
+///
+/// Normalisiert wird wie bei den wortgleichen Rümpfen (TDuplicateBodies.Normalized), zusätzlich:
+/// - lokale Namen und Parameter (Parameter, lokale Variablen und Konstanten, Inline-Variablen, auch die lokaler
+///   Routinen und anonymer Methoden) werden zu Platzhaltern je erster Verwendung: $0, $1, ...; ein Name hinter einem
+///   Punkt ist ein Mitglied und bleibt;
+/// - Literale werden zu ihrem Typ: Zahlen zu #n, Strings und Zeichen zu #s (aneinanderhängende als eines).
+/// Aufrufe fremder Routinen, Felder, Typen und Schlüsselwörter bleiben, sonst gäbe es zu viele Fehlalarme.
+///
+/// Nur eine Literal-Liste (#3989) ist keine Kopie: gleich lange Listen von Schaltern oder Beispielzeilen haben dieselbe
+/// Form, aber nichts gemeinsam. Gemeint ist ein Rumpf aus genau einer Anweisung "Result := Wert" ohne Deklarationen,
+/// deren Wert nur aus Literalen, Kommas, + und - besteht, entweder in [ ] oder in einem Array-Konstruktor
+/// (TArray&lt;string&gt;.Create( )) oder ohne Klammern als Verkettung. Ein Aufruf, ein Name oder eine weitere Anweisung
+/// macht daraus wieder einen gewöhnlichen Rumpf.</remarks>
+unit Atlas.Common.Metrics.DuplicateShapes;
 
 interface
 

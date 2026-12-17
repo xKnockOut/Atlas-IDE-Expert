@@ -1,22 +1,24 @@
-﻿unit Atlas.Common.Metrics.DuplicateBodies;
-
-// Wortgleiche Rümpfe über Units hinweg (Kopien-Prüfung, Regel duplicate-routine-body und --check-duplicates).
-//
-// Je Routine mit Rumpf ein Fingerabdruck über die normalisierte Token-Folge des Rumpfs: alles hinter dem Kopf bis
-// zum Ende der Routine, also auch lokale Deklarationen und lokale Routinen. Normalisiert heißt: ohne Kommentare und
-// Leerraum, Bezeichner, Schlüsselwörter und Direktiven ohne Groß-/Kleinschreibung, Zahlen, Strings und Symbole
-// unverändert. Name und Parameter der Routine zählen nicht: TA.Show und TB.Show mit gleichem Rumpf sind Kopien.
-//
-// Find bildet Gruppen gleicher Fingerabdrücke ab einer Mindestzahl von Zeilen, deren Mitglieder in mindestens zwei
-// Units liegen; Kopien nur innerhalb einer Unit zählen nicht. Erzeugte Units (IsGenerated) gehören nicht dazu.
-// Eine lokale Routine bildet keine eigene Gruppe, wenn alle ihre Fassungen in Routinen stehen, die selbst eine
-// Gruppe bilden: Die äußere Gruppe meldet die Kopie schon.
-//
-// Strukturgleiche Rümpfe (#3922, --check-duplicates=structure): Mit AShapes bekommt jede Routine zusätzlich die Form
-// aus TDuplicateShapes (lokale Namen, Parameter und Literale normalisiert). FindStructure bildet daraus Gruppen ab
-// einer Mindestzahl von Token wie Find, ohne Gruppen, deren Fassungen alle wortgleich sind (die meldet Find). Ihre
-// Fingerabdrücke beginnen mit cStructurePrefix, so stehen beide Arten in derselben Baseline. Ein Rumpf aus nur einer
-// Literal-Liste (TBodyShape.LiteralList, #3989) bekommt keine Form und ist damit nie strukturgleich.
+﻿/// <summary>Findet wortgleiche Rümpfe über Units hinweg über Fingerabdrücke der normalisierten Token-Folge
+/// (duplicate-routine-body, --check-duplicates).</summary>
+/// <remarks>
+/// Wortgleiche Rümpfe über Units hinweg (Kopien-Prüfung, Regel duplicate-routine-body und --check-duplicates).
+///
+/// Je Routine mit Rumpf ein Fingerabdruck über die normalisierte Token-Folge des Rumpfs: alles hinter dem Kopf bis
+/// zum Ende der Routine, also auch lokale Deklarationen und lokale Routinen. Normalisiert heißt: ohne Kommentare und
+/// Leerraum, Bezeichner, Schlüsselwörter und Direktiven ohne Groß-/Kleinschreibung, Zahlen, Strings und Symbole
+/// unverändert. Name und Parameter der Routine zählen nicht: TA.Show und TB.Show mit gleichem Rumpf sind Kopien.
+///
+/// Find bildet Gruppen gleicher Fingerabdrücke ab einer Mindestzahl von Zeilen, deren Mitglieder in mindestens zwei
+/// Units liegen; Kopien nur innerhalb einer Unit zählen nicht. Erzeugte Units (IsGenerated) gehören nicht dazu.
+/// Eine lokale Routine bildet keine eigene Gruppe, wenn alle ihre Fassungen in Routinen stehen, die selbst eine
+/// Gruppe bilden: Die äußere Gruppe meldet die Kopie schon.
+///
+/// Strukturgleiche Rümpfe (#3922, --check-duplicates=structure): Mit AShapes bekommt jede Routine zusätzlich die Form
+/// aus TDuplicateShapes (lokale Namen, Parameter und Literale normalisiert). FindStructure bildet daraus Gruppen ab
+/// einer Mindestzahl von Token wie Find, ohne Gruppen, deren Fassungen alle wortgleich sind (die meldet Find). Ihre
+/// Fingerabdrücke beginnen mit cStructurePrefix, so stehen beide Arten in derselben Baseline. Ein Rumpf aus nur einer
+/// Literal-Liste (TBodyShape.LiteralList, #3989) bekommt keine Form und ist damit nie strukturgleich.</remarks>
+unit Atlas.Common.Metrics.DuplicateBodies;
 
 interface
 
@@ -56,6 +58,7 @@ type
     /// <summary>Pfad, unter dem die Unit gemeldet wird (relativ zur Wurzel, mit „/“).</summary>
     Path: string;
     Bodies: TArray<TRoutineBody>;
+    /// <summary>Setzt Path und Bodies unverändert.</summary>
     constructor Create(const APath: string; const ABodies: TArray<TRoutineBody>);
   end;
 

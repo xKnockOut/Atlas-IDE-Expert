@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Checks.Contract.Refactorings;
-
-// Was Prüfregeln von Refactorings brauchen, um eine Korrektur anzubieten (SPI des Features Rules). Rules kennt
-// die Refactorings nicht; der Host gibt sie über Adapter in TCheckServices.Refactorings. Ein nil-Eintrag heißt:
-// keine solche Korrektur anbieten, der Befund bleibt.
+﻿/// <summary>Was Prüfregeln von den Refactorings brauchen, um eine Korrektur anzubieten; der Host reicht es über Adapter
+/// herein (SPI des Features Rules).</summary>
+/// <remarks>
+/// Was Prüfregeln von Refactorings brauchen, um eine Korrektur anzubieten (SPI des Features Rules). Rules kennt
+/// die Refactorings nicht; der Host gibt sie über Adapter in TCheckServices.Refactorings. Ein nil-Eintrag heißt:
+/// keine solche Korrektur anbieten, der Befund bleibt.</remarks>
+unit Atlas.Common.Checks.Contract.Refactorings;
 
 interface
 
@@ -20,10 +22,16 @@ type
   /// Zugriffsmethode einer Eigenschaft anlegen. Jede liefert False, wenn es dort nichts zu tun gibt.</summary>
   ICheckClassRefactorings = interface
     ['{B7324D9A-6165-4B5F-871F-C9883D6E647B}']
+    /// <summary>True mit AAction, wenn sich für ARequest die geerbte Methode AName überschreiben lässt; False, wenn es
+    /// nichts zu tun gibt.</summary>
     function OverrideMethod(const ARequest: TClassEditRequest; const AName: string;
       out AAction: TCodeAction): Boolean;
+    /// <summary>True mit AAction, die die fehlenden Methoden des Interface AInterface in der Klasse aus ARequest
+    /// anlegt; False, wenn es nichts zu tun gibt.</summary>
     function ImplementInterface(const ARequest: TClassEditRequest; const AInterface: string;
       out AAction: TCodeAction): Boolean;
+    /// <summary>True mit AAction, die Feld oder Zugriffsmethode nach APlan anlegt; False, wenn es nichts zu tun
+    /// gibt.</summary>
     function CreateAccessor(const ARequest: TClassEditRequest; const APlan: TAccessorPlan;
       out AAction: TCodeAction): Boolean;
   end;
@@ -79,6 +87,8 @@ type
   /// <summary>Methoden ohne Self samt Korrektur „In class-Methode umwandeln“.</summary>
   ICheckMethodRefactorings = interface
     ['{49CD21CC-66DB-477C-9138-3E794F2B58A8}']
+    /// <summary>Methoden aus AScan, die Self nicht brauchen, je mit der Korrektur „In class-Methode umwandeln“, wo sie
+    /// möglich ist.</summary>
     function WithoutSelf(const AScan: TCheckMethodScan): TArray<TCheckMethodWithoutSelf>;
   end;
 

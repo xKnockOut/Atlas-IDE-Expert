@@ -1,15 +1,18 @@
-﻿unit Atlas.Common.RuntimeFiles.Companions;
-
-// Begleitdateien bekannter Units (#573): Wer TClientDataSet ohne MidasLib, einen FireDAC-Treiber oder Indy mit SSL
-// einbindet, braucht dafür Dateien neben der exe (midas.dll, die Client-Bibliothek des Treibers, OpenSSL), ohne dass
-// sie irgendwo im Quelltext stehen. Eine mitgelieferte Tabelle kennt die häufigen Fälle; eine Datei
-// atlas-runtimefiles.json im Ordner des Projekts ergänzt sie:
-//
-//   { "companions": [ { "unit": "MyApp.Scanner*", "files": ["scanner.dll"], "unless": "MyApp.ScannerStatic",
-//                       "platform": "Win32", "reason": "scanner driver" } ] }
-//
-// Eigene Einträge stehen vor den mitgelieferten; je Dateiname zählt der erste Treffer. Der Name der Unit darf mit *
-// enden (ein Namensraum), "unless" nennt eine Unit, die die Datei überflüssig macht, "platform" Win32 oder Win64.
+﻿/// <summary>Begleitdateien bekannter Units (#573): Dateien wie midas.dll oder OpenSSL, die ein Programm neben der exe
+/// braucht.</summary>
+/// <remarks>
+/// Begleitdateien bekannter Units (#573): Wer TClientDataSet ohne MidasLib, einen FireDAC-Treiber oder Indy mit SSL
+/// einbindet, braucht dafür Dateien neben der exe (midas.dll, die Client-Bibliothek des Treibers, OpenSSL), ohne dass
+/// sie irgendwo im Quelltext stehen. Eine mitgelieferte Tabelle kennt die häufigen Fälle; eine Datei
+/// atlas-runtimefiles.json im Ordner des Projekts ergänzt sie:
+///
+///   { "companions": [ { "unit": "MyApp.Scanner*", "files": ["scanner.dll"], "unless": "MyApp.ScannerStatic",
+///                       "platform": "Win32", "reason": "scanner driver" } ] }
+///
+/// Eigene Einträge stehen vor den mitgelieferten; je Dateiname zählt der erste Treffer. Der Name der Unit darf mit *
+/// enden (ein Namensraum), "unless" nennt eine Unit, die die Datei überflüssig macht, "platform" Win32 oder
+/// Win64.</remarks>
+unit Atlas.Common.RuntimeFiles.Companions;
 
 interface
 

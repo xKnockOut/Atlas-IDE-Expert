@@ -1,21 +1,22 @@
-﻿unit Atlas.Common.Rationale.Scanner;
-
-// Findet Begründungen (#1123) in den Kommentar-Token des Lexers und ordnet sie
-// zu (Format in Atlas.Common.Rationale.Contract):
-//   - Above: Kommentare direkt über einer Deklaration. Zwischen Kommentar und
-//     Deklaration (und zwischen zwei Kommentaren) steht höchstens eine
-//     Leerzeile; Attribute und XMLDoc (///) dazwischen stören nicht. Ein
-//     Kommentar hinter Code in derselben Zeile gehört zu diesem Code.
-//   - ForNode: dazu bei Routinen mit Rumpf alle Begründungen zwischen Kopf und
-//     end (lokale Deklarationen und Anweisungen).
-//   - ForUnit: Begründungen vom Dateianfang bis zum ersten type-Abschnitt im
-//     interface, die keiner Deklaration gehören.
-// Folgezeilen: Ein Zeilenkommentar direkt in der nächsten Zeile, dessen Text
-// mit mindestens zwei Leerzeichen (oder einem Tabulator) eingerückt ist,
-// setzt den Eintrag fort:
-//   // WHY: Delphi 12 kennt keinen
-//   //      if-Ausdruck.
-// Ein Blockkommentar ist immer ein Eintrag. Strings und Direktiven zählen nie.
+﻿/// <summary>Findet Begründungen (#1123) in den Kommentar-Token des Lexers und ordnet sie Deklarationen zu.</summary>
+/// <remarks>
+/// Findet Begründungen (#1123) in den Kommentar-Token des Lexers und ordnet sie
+/// zu (Format in Atlas.Common.Rationale.Contract):
+///   - Above: Kommentare direkt über einer Deklaration. Zwischen Kommentar und
+///     Deklaration (und zwischen zwei Kommentaren) steht höchstens eine
+///     Leerzeile; Attribute und XMLDoc (///) dazwischen stören nicht. Ein
+///     Kommentar hinter Code in derselben Zeile gehört zu diesem Code.
+///   - ForNode: dazu bei Routinen mit Rumpf alle Begründungen zwischen Kopf und
+///     end (lokale Deklarationen und Anweisungen).
+///   - ForUnit: Begründungen vom Dateianfang bis zum ersten type-Abschnitt im
+///     interface, die keiner Deklaration gehören.
+/// Folgezeilen: Ein Zeilenkommentar direkt in der nächsten Zeile, dessen Text
+/// mit mindestens zwei Leerzeichen (oder einem Tabulator) eingerückt ist,
+/// setzt den Eintrag fort:
+///   // WHY: Delphi 12 kennt keinen
+///   //      if-Ausdruck.
+/// Ein Blockkommentar ist immer ein Eintrag. Strings und Direktiven zählen nie.</remarks>
+unit Atlas.Common.Rationale.Scanner;
 
 interface
 
@@ -45,6 +46,7 @@ type
     /// package.</summary>
     class function ForUnit(const ATokens: TArray<TPascalToken>; ARoot: TSyntaxNode): TArray<TRationaleEntry>;
       overload; static;
+    /// <summary>Begründungen der Unit aus dem Baum ATree; leer bei nil.</summary>
     class function ForUnit(ATree: TSyntaxTree): TArray<TRationaleEntry>; overload; static;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.RuntimeFiles.Hashes;
-
-// SHA-256 von Dateien und Bytes als 64 kleine Hexziffern (#573, #3613): der Hash, den die Stückliste je
-// Laufzeitdatei und für die exe nennt. Dateien liest sie in Blöcken, damit auch große DLLs nicht ganz im
-// Speicher liegen.
+﻿/// <summary>SHA-256 von Dateien und Bytes als 64 kleine Hexziffern für die Stückliste (#573, #3613).</summary>
+/// <remarks>
+/// SHA-256 von Dateien und Bytes als 64 kleine Hexziffern (#573, #3613): der Hash, den die Stückliste je
+/// Laufzeitdatei und für die exe nennt. Dateien liest sie in Blöcken, damit auch große DLLs nicht ganz im
+/// Speicher liegen.</remarks>
+unit Atlas.Common.RuntimeFiles.Hashes;
 
 interface
 
@@ -12,6 +13,7 @@ uses
 type
   TRuntimeHashes = class
   public
+    /// <summary>SHA-256 von ABytes als 64 kleine Hexziffern; auch für leere Bytes.</summary>
     class function Sha256(const ABytes: TBytes): string; static;
     /// <summary>SHA-256 des Dateiinhalts; '' bei einer Datei, die sich nicht lesen lässt.</summary>
     class function Sha256OfFile(const AFileName: string): string; static;

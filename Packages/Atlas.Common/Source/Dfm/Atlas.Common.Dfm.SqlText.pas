@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Dfm.SqlText;
-
-// SQL-Text für die Datenbank-Schnellbefehle (#302), ohne Befehlsbezug:
-// Parameter (:Name) finden, lange Abfragen auf Zeilen verteilen, den SQL-Text
-// einer Query aus Unit oder Formulardatei lesen und vorhandene
-// ParamByName-Aufrufe sammeln.
+﻿/// <summary>SQL-Text für die Datenbank-Schnellbefehle (#302): Parameter finden, lange Abfragen umbrechen, SQL einer
+/// Query lesen.</summary>
+/// <remarks>
+/// SQL-Text für die Datenbank-Schnellbefehle (#302), ohne Befehlsbezug:
+/// Parameter (:Name) finden, lange Abfragen auf Zeilen verteilen, den SQL-Text
+/// einer Query aus Unit oder Formulardatei lesen und vorhandene
+/// ParamByName-Aufrufe sammeln.</remarks>
+unit Atlas.Common.Dfm.SqlText;
 
 interface
 

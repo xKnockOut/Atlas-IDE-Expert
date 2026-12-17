@@ -1,29 +1,31 @@
-﻿unit Atlas.Common.Hotspots.Service;
-
-// Hotspots je Projekt (#1354) für Fenster, Bericht, Kommandozeile und
-// get_hotspots: ein Dienst, dieselben Zahlen.
-//
-// - Umfang wie die Architekturübersicht (#1118): Units des Index, deren Datei
-//   in ARequest.Files steht (leer = alle), nie Bibliotheks-Units, nie
-//   Packages (.dpk), Ausschlüsse aus architecture.exclude; nur Dateien unter
-//   der Wurzel der Arbeitskopie. Der Uses-Graph derselben Units liefert die
-//   Kanten für die Änderungskopplung.
-// - Verlauf: ein Aufruf von IHotspotVcs.Log je Zeitraum und Stand (HEAD),
-//   Pfade auf den heutigen Namen (FollowRenames). Gilt bis zum nächsten
-//   Commit; ohne bekannten Stand wird jedes Mal neu gelesen.
-// - Komplexität nur für Units mit Änderungen (die übrigen haben den Wert 0),
-//   über TMetricsCollector (unveränderter Text kommt aus seinem Speicher).
-// - Trend für die obersten THotspotOptions.TrendCandidates Units: Text im
-//   Stand vor TrendMonths Monaten (unter dem damaligen Namen) über
-//   IHotspotVcs.TextAt.
-// - Methodenebene: Kandidaten sind die Routinen (ohne lokale) der Units mit
-//   Änderungen, vorsortiert nach Änderungen der Unit × Komplexität der
-//   Routine; nur die obersten MethodCandidates lesen ihren Verlauf über
-//   IHotspotVcs.LineLog (git log -L bzw. svn log --diff). Ergebnisse je
-//   Stand gemerkt.
-// - Ergebnis gilt, solange Stand, Index-Generation und Anfrage gleich
-//   bleiben. Rechnen läuft unter einer Sperre im Arbeitsthread des Aufrufers,
-//   nie im Hauptthread der IDE.
+﻿/// <summary>Hotspots je Projekt (#1354) für Fenster, Bericht, Kommandozeile und get_hotspots: ein Dienst, dieselben
+/// Zahlen.</summary>
+/// <remarks>
+/// Hotspots je Projekt (#1354) für Fenster, Bericht, Kommandozeile und
+/// get_hotspots: ein Dienst, dieselben Zahlen.
+///
+/// - Umfang wie die Architekturübersicht (#1118): Units des Index, deren Datei
+///   in ARequest.Files steht (leer = alle), nie Bibliotheks-Units, nie
+///   Packages (.dpk), Ausschlüsse aus architecture.exclude; nur Dateien unter
+///   der Wurzel der Arbeitskopie. Der Uses-Graph derselben Units liefert die
+///   Kanten für die Änderungskopplung.
+/// - Verlauf: ein Aufruf von IHotspotVcs.Log je Zeitraum und Stand (HEAD),
+///   Pfade auf den heutigen Namen (FollowRenames). Gilt bis zum nächsten
+///   Commit; ohne bekannten Stand wird jedes Mal neu gelesen.
+/// - Komplexität nur für Units mit Änderungen (die übrigen haben den Wert 0),
+///   über TMetricsCollector (unveränderter Text kommt aus seinem Speicher).
+/// - Trend für die obersten THotspotOptions.TrendCandidates Units: Text im
+///   Stand vor TrendMonths Monaten (unter dem damaligen Namen) über
+///   IHotspotVcs.TextAt.
+/// - Methodenebene: Kandidaten sind die Routinen (ohne lokale) der Units mit
+///   Änderungen, vorsortiert nach Änderungen der Unit × Komplexität der
+///   Routine; nur die obersten MethodCandidates lesen ihren Verlauf über
+///   IHotspotVcs.LineLog (git log -L bzw. svn log --diff). Ergebnisse je
+///   Stand gemerkt.
+/// - Ergebnis gilt, solange Stand, Index-Generation und Anfrage gleich
+///   bleiben. Rechnen läuft unter einer Sperre im Arbeitsthread des Aufrufers,
+///   nie im Hauptthread der IDE.</remarks>
+unit Atlas.Common.Hotspots.Service;
 
 interface
 
@@ -81,20 +83,35 @@ type
     FComputations: Integer;
     FHistoryReads: Integer;
     FLineLogReads: Integer;
+    /// <summary>Verlauf der letzten AMonths Monate, neueste Commits zuerst, Umbenennungen nachgeführt. Bei bekanntem
+    /// und unverändertem Stand aus FHistory; ein neuer Stand leert FLineLogs und FPast. AKey ist der Schlüssel des
+    /// Stands. EHotspots, wenn das Log scheitert. Nur unter FLock aufrufen.</summary>
     function History(const AVcs: IHotspotVcs; AMonths: Integer; ANow: TDateTime; out AKey: string):
       TArray<THotspotCommit>;
+    /// <summary>Projekt-Units der Anfrage (ohne Bibliotheken, mit ARequest.Files nur diese) mit Pfaden relativ zu
+    /// AVcsRoot; AEdges erhält die uses-Kanten zwischen ihnen.</summary>
     function ScopeUnits(const ARequest: THotspotRequest; const AVcsRoot: string;
       AEdges: TDictionary<Int64, Boolean>): TArray<THotspotUnit>;
+    /// <summary>Name, den die Datei APath (heutiger Pfad) zum Zeitpunkt ADate laut FHistory trug; APath ohne
+    /// Umbenennung seitdem.</summary>
     function PathAt(const APath: string; ADate: TDateTime): string;
+    /// <summary>Routinen der Datei APath im Stand von ADate, gemerkt in FPast; ARoutines ist nil, wenn der Text nicht
+    /// Found ist.</summary>
     function PastRoutines(const AVcs: IHotspotVcs; const APath: string; ADate: TDateTime;
       out ARoutines: TArray<TRoutineMetrics>): THotspotTextState;
+    /// <summary>Setzt Trend und PastComplexity (-1 unbekannt) der ersten ACount Einträge durch Vergleich mit dem Stand
+    /// von ADate.</summary>
     procedure ApplyTrends(const AVcs: IHotspotVcs; var AEntries: TArray<THotspotEntry>; ACount: Integer;
       ADate: TDateTime);
     /// <summary>Commits des Zeilenbereichs von AEntry, gemerkt in FLineLogs.</summary>
     function LineCommits(const AVcs: IHotspotVcs; const AEntry: THotspotEntry): TArray<THotspotLineCommit>;
+    /// <summary>Methoden-Hotspots: die besten MethodCandidates Routinen der Units, je mit den Änderungen aus dem
+    /// Zeilenverlauf, nach Wert sortiert.</summary>
     function MethodEntries(const AVcs: IHotspotVcs; const ARequest: THotspotRequest;
       const AUnits: TArray<THotspotEntry>; const ARoutines: TDictionary<string, TArray<TRoutineMetrics>>):
       TArray<THotspotEntry>;
+    /// <summary>Rechnet das Ergebnis neu aus dem gemerkten Verlauf: Units mit Änderungen, Trends, Kopplung und bei
+    /// Methodenebene die Methoden. Nur unter FLock aufrufen.</summary>
     function Compute(const ARequest: THotspotRequest; const AVcs: IHotspotVcs; ANow: TDateTime;
       AGeneration: Int64): THotspotResult;
   public
@@ -109,6 +126,8 @@ type
     /// <summary>Wie oft wirklich gerechnet, der Verlauf gelesen bzw. ein Methodenverlauf gelesen wurde (Tests).
     /// </summary>
     function Computations: Integer;
+    /// <summary>Wie oft der Verlauf wirklich aus der Versionsverwaltung gelesen wurde (Tests); liest unter der
+    /// Sperre.</summary>
     function HistoryReads: Integer;
   end;
 

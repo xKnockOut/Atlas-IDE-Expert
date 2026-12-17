@@ -125,11 +125,13 @@ foreach ($file in $licenses) {
     foreach ($sample in $fingerprint.Samples) { $flat.Add('$' + $sample.ToString('X8')) }
 }
 $data = @"
+/// <summary>Fingerabdrücke der bekannten Lizenztexte für Atlas.Common.Licenses.TextMatch (#3614), erzeugt von
+/// Tools/Update-LicenseData.ps1.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-LicenseData.ps1 aus Tests/Data/Licenses (#3614); nicht von Hand ändern.
+/// Fingerabdrücke der Lizenztexte für Atlas.Common.Licenses.TextMatch: Zahl der Wörter und Stichproben-Hashes (5 Wörter
+/// je Hash, FNV-1a), die Stichproben aller Lizenzen hintereinander in cLicenseSamples.</remarks>
 unit Atlas.Common.Licenses.TextSamples;
-
-// Erzeugt von Tools/Update-LicenseData.ps1 aus Tests/Data/Licenses (#3614); nicht von Hand ändern.
-// Fingerabdrücke der Lizenztexte für Atlas.Common.Licenses.TextMatch: Zahl der Wörter und Stichproben-Hashes (5 Wörter
-// je Hash, FNV-1a), die Stichproben aller Lizenzen hintereinander in cLicenseSamples.
 
 interface
 
@@ -176,12 +178,14 @@ if (-not $Check) {
     $quote = { param($id) "'" + $id + "'" }
     $releaseDate = ([datetime]$licenseList.releaseDate).ToString('yyyy-MM-dd', [System.Globalization.CultureInfo]::InvariantCulture)
     $spdx = @"
+/// <summary>Kennungen der SPDX-Lizenzliste und der Lizenzausnahmen (#3614), erzeugt von
+/// Tools/Update-LicenseData.ps1.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-LicenseData.ps1 (#3614); nicht von Hand ändern.
+/// Kennungen der SPDX-Lizenzliste (https://spdx.org/licenses/, Daten: github.com/spdx/license-list-data, Stand
+/// $releaseDate) und der Lizenzausnahmen, nach Kleinschreibung sortiert. Auch veraltete Kennungen
+/// (GPL-2.0, GPL-2.0+) stehen drin: Sie sind gültig, nur nicht mehr empfohlen.</remarks>
 unit Atlas.Common.Licenses.SpdxIds;
-
-// Erzeugt von Tools/Update-LicenseData.ps1 (#3614); nicht von Hand ändern.
-// Kennungen der SPDX-Lizenzliste (https://spdx.org/licenses/, Daten: github.com/spdx/license-list-data, Stand
-// $releaseDate) und der Lizenzausnahmen, nach Kleinschreibung sortiert. Auch veraltete Kennungen
-// (GPL-2.0, GPL-2.0+) stehen drin: Sie sind gültig, nur nicht mehr empfohlen.
 
 interface
 

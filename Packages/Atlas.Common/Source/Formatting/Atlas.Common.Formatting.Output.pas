@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.Formatting.Output;
-
-// Ausgabe von --format-check und --format-write (#1358) als Text, JSON oder
-// vereinigter Diff, dazu der Exit-Code. Zeilen beginnen überall bei 1.
-//   Text  je betroffene Datei die ersten Abweichungen mit Zeile und Art,
-//         Syntaxfehler (nicht formatiert) und instabile Formatierung
-//   Json  alle Abweichungen; nur Dateien mit Abweichung oder Problem, dazu
-//         die Zähler über alle geprüften Dateien (AFiles enthält alle)
-//   Diff  vereinigter Diff („diff -u“) aller geänderten Dateien; Probleme
-//         nennt Problems für stderr
-// Exit-Code: Bei der Prüfung 1, sobald eine Datei abweicht, einen
-// Syntaxfehler hat oder nicht stabil formatiert; beim Schreiben 1 nur bei
-// Syntaxfehlern und instabiler Formatierung. Ein Schreibfehler ergibt 3.
+﻿/// <summary>Ausgabe von --format-check und --format-write (#1358) als Text, JSON oder vereinigter Diff samt
+/// Exit-Code.</summary>
+/// <remarks>
+/// Ausgabe von --format-check und --format-write (#1358) als Text, JSON oder
+/// vereinigter Diff, dazu der Exit-Code. Zeilen beginnen überall bei 1.
+///   Text  je betroffene Datei die ersten Abweichungen mit Zeile und Art,
+///         Syntaxfehler (nicht formatiert) und instabile Formatierung
+///   Json  alle Abweichungen; nur Dateien mit Abweichung oder Problem, dazu
+///         die Zähler über alle geprüften Dateien (AFiles enthält alle)
+///   Diff  vereinigter Diff („diff -u“) aller geänderten Dateien; Probleme
+///         nennt Problems für stderr
+/// Exit-Code: Bei der Prüfung 1, sobald eine Datei abweicht, einen
+/// Syntaxfehler hat oder nicht stabil formatiert; beim Schreiben 1 nur bei
+/// Syntaxfehlern und instabiler Formatierung. Ein Schreibfehler ergibt 3.</remarks>
+unit Atlas.Common.Formatting.Output;
 
 interface
 
@@ -31,6 +33,8 @@ type
     Written: Boolean;
     /// <summary>Schreiben gescheitert: Grund; '' sonst.</summary>
     Error: string;
+    /// <summary>Ergebnis für die Datei APath mit dem Formatierergebnis AOutcome; noch nicht geschrieben und ohne
+    /// Fehler.</summary>
     class function Create(const APath: string; const AOutcome: TFormatOutcome): TFormattedFile; static;
     /// <summary>Weicht ab, hat einen Syntaxfehler, ist instabil oder wurde nicht geschrieben.</summary>
     function NeedsAttention: Boolean;

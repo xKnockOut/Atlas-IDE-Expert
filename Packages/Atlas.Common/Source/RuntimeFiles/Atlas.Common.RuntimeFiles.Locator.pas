@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.RuntimeFiles.Locator;
-
-// Fundort einer Laufzeitdatei auf diesem Rechner (#573): Windows sucht eine DLL im Ordner des Programms, im
-// Systemordner und dann in den Ordnern aus PATH. Atlas sucht ebenso und nennt zusätzlich die Ordner der
-// Delphi-Installation (bin, bin64): Eine Datei, die nur dort liegt, hat der Kunde nicht ("läuft bei mir").
+﻿/// <summary>Fundort einer Laufzeitdatei auf diesem Rechner in der Suchreihenfolge von Windows plus Delphi-Ordner
+/// (#573).</summary>
+/// <remarks>
+/// Fundort einer Laufzeitdatei auf diesem Rechner (#573): Windows sucht eine DLL im Ordner des Programms, im
+/// Systemordner und dann in den Ordnern aus PATH. Atlas sucht ebenso und nennt zusätzlich die Ordner der
+/// Delphi-Installation (bin, bin64): Eine Datei, die nur dort liegt, hat der Kunde nicht ("läuft bei mir").</remarks>
+unit Atlas.Common.RuntimeFiles.Locator;
 
 interface
 

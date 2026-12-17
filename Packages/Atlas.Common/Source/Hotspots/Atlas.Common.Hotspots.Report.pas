@@ -1,23 +1,24 @@
-﻿unit Atlas.Common.Hotspots.Report;
-
-// Ausgaben der Hotspots (#1354): JSON (Format 1, für das Fenster
-// „Atlas-Hotspots“ und atlas/hotspots), Markdown, eigenständige HTML-Seite mit
-// Blasendiagramm (x = Änderungen, y = Komplexität, Größe = Zeilen; SVG ohne
-// Skript) und der kompakte Text für get_hotspots.
-//
-// JSON:
-//   {"format":1,"title","vcs":"git"|"svn","head","months","since":ISO,
-//    "commits":n,"level":"unit"|"method",
-//    "units":[Eintrag…],"methods":[Eintrag…],"coupling":[Paar…]}
-//   Eintrag {"unit","path","method"?,"line","endLine","changes","authors",
-//    "authorNames":[…],"added","deleted" (-1 unbekannt),"lastChange":ISO,
-//    "complexity","lines","pastComplexity" (-1 unbekannt),"trend",
-//    "score","history":[{"revision","author","date","summary","added",
-//    "deleted"}]}
-//   Paar {"first":{"unit","path"},"second":{…},"shared","firstChanges",
-//    "secondChanges","ratio"}
-//   Pfade relativ zur Wurzel der Arbeitskopie mit "/"; die Wurzel selbst
-//   steht nur in der Antwort des Servers, nicht im Bericht.
+﻿/// <summary>Ausgaben der Hotspots (#1354) als JSON, Markdown und eigenständige HTML-Seite mit Blasendiagramm.</summary>
+/// <remarks>
+/// Ausgaben der Hotspots (#1354): JSON (Format 1, für das Fenster
+/// „Atlas-Hotspots“ und atlas/hotspots), Markdown, eigenständige HTML-Seite mit
+/// Blasendiagramm (x = Änderungen, y = Komplexität, Größe = Zeilen; SVG ohne
+/// Skript) und der kompakte Text für get_hotspots.
+///
+/// JSON:
+///   {"format":1,"title","vcs":"git"|"svn","head","months","since":ISO,
+///    "commits":n,"level":"unit"|"method",
+///    "units":[Eintrag…],"methods":[Eintrag…],"coupling":[Paar…]}
+///   Eintrag {"unit","path","method"?,"line","endLine","changes","authors",
+///    "authorNames":[…],"added","deleted" (-1 unbekannt),"lastChange":ISO,
+///    "complexity","lines","pastComplexity" (-1 unbekannt),"trend",
+///    "score","history":[{"revision","author","date","summary","added",
+///    "deleted"}]}
+///   Paar {"first":{"unit","path"},"second":{…},"shared","firstChanges",
+///    "secondChanges","ratio"}
+///   Pfade relativ zur Wurzel der Arbeitskopie mit "/"; die Wurzel selbst
+///   steht nur in der Antwort des Servers, nicht im Bericht.</remarks>
+unit Atlas.Common.Hotspots.Report;
 
 interface
 
@@ -42,10 +43,18 @@ type
     cChartLimit = 200;
     cJsonFormat = 1;
   public
+    /// <summary>"hotspots" oder '' ergibt Hotspots, "coupling" Coupling (Groß-/Kleinschreibung egal); sonst False und
+    /// ASection = Hotspots.</summary>
     class function ParseSection(const AText: string; out ASection: THotspotSection): Boolean; static;
+    /// <summary>Gegenstück zu ParseSection: "hotspots" oder "coupling".</summary>
     class function SectionName(ASection: THotspotSection): string; static;
+    /// <summary>Ergebnis als JSON-Objekt im Format cJsonFormat mit Kopfdaten, Units, Methoden und Kopplung.</summary>
     class function Json(const AResult: THotspotResult): string; static;
+    /// <summary>Ergebnis als Markdown: Tabelle der Units, bei Methodenebene der Methoden, danach die Kopplungspaare
+    /// ohne uses-Kante.</summary>
     class function Markdown(const AResult: THotspotResult): string; static;
+    /// <summary>Eigenständige HTML-Seite mit Blasendiagramm (höchstens cChartLimit Blasen), Tabellen wie Markdown und
+    /// Kopplung.</summary>
     class function Html(const AResult: THotspotResult): string; static;
     /// <summary>HTML für .html/.htm, JSON für .json, sonst Markdown.</summary>
     class function ForFile(const AResult: THotspotResult; const AFileName: string): string; static;
