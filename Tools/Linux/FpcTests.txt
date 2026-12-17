@@ -1252,6 +1252,16 @@ Core.ChangedLines.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.FileFormat.Tests
+Mcp.Tools.Architecture.Tests
+Mcp.Tools.Check.Tests
+Mcp.Tools.Project.Tests
+Mcp.Tools.Navigation.Tests
+Mcp.Tools.Report.Tests
+Mcp.Tools.TestRun.Tests
+Mcp.Tools.Build.Tests
+Mcp.Tools.Debug.Tests
+Mcp.Tools.Editing.Tests
+Mcp.Tools.TestDesign.Tests
 Mcp.Tools.Tests
 Mcp.Tools.Change.Tests
 Mcp.Tools.BreakingCommit.Tests

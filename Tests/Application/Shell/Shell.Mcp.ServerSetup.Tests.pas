@@ -1,6 +1,8 @@
 ﻿unit Shell.Mcp.ServerSetup.Tests;
 
-// Einrichtung des MCP-Servers: abgeschaltete Werkzeuge aus mcp.disabledTools und abgeschalteten Funktionen (#227).
+// Einrichtung des MCP-Servers: abgeschaltete Werkzeuge aus mcp.disabledTools und abgeschalteten Funktionen (#227);
+// ConfigureServer an einem kleinen Projekt (Atlas.Tests.McpProject): abgeschaltete Werkzeuge, --restricted, batch,
+// Nachladen geänderter Dateien vor jedem Aufruf und die Prompts (NewPrompts).
 
 interface
 
@@ -15,13 +17,35 @@ type
     procedure DefaultsDisableNoTool;
     [Test]
     procedure DisabledFeaturesDisableTheirTools;
+    /// <summary>mcp.disabledTools aus den globalen Einstellungen schaltet das Werkzeug im eingerichteten Server ab.
+    /// </summary>
+    [Test]
+    procedure ConfiguredServerHonoursDisabledTools;
+    /// <summary>--restricted lässt lesende Werkzeuge zu und lehnt schreibende ab.</summary>
+    [Test]
+    procedure RestrictedServerRefusesWritingTools;
+    /// <summary>batch ruft mehrere Werkzeuge in einem Aufruf.</summary>
+    [Test]
+    procedure BatchCallsSeveralTools;
+    /// <summary>Vor jedem Aufruf lädt der Server geänderte Projektdateien nach: eine neue Klasse ist sofort im
+    /// Index.</summary>
+    [Test]
+    procedure ChangedFileIsReloadedBeforeToolCall;
+    /// <summary>NewPrompts meldet die Prompts am Server an.</summary>
+    [Test]
+    procedure NewPromptsRegistersPrompts;
   end;
 
 implementation
 
 uses
+  System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
+  System.JSON,
+  System.IOUtils,
   Atlas.Common.Configuration.Contract,
+  Mcp.Prompts,
+  Atlas.Tests.McpProject,
   Shell.Mcp.ServerSetup;
 
 { TMcpServerSetupTests }
@@ -44,6 +68,96 @@ begin
   mSettings.QueryEnabled := False;
   Assert.AreEqual('format_code,get_architecture,get_hotspots,find_path,get_affected_tests,query_code',
     string.Join(',', DisabledTools(mSettings)));
+end;
+
+procedure TMcpServerSetupTests.ConfiguredServerHonoursDisabledTools;
+var
+  mProject: TTestMcpProject;
+begin
+  mProject := TTestMcpProject.Create;
+  try
+    mProject.Start(False, '{"mcp": {"disabledTools": ["get_todos"]}}');
+    Assert.Contains(mProject.Error('get_todos', '{}'), 'get_todos');
+    Assert.Contains(mProject.Text('find_symbol', '{"name":"TWahl"}'), 'Wahl.pas');
+  finally
+    mProject.Free;
+  end;
+end;
+
+procedure TMcpServerSetupTests.RestrictedServerRefusesWritingTools;
+var
+  mProject: TTestMcpProject;
+begin
+  mProject := TTestMcpProject.Create;
+  try
+    mProject.Start(True);
+    Assert.Contains(mProject.Error('split_units', '{"apply":true}'), 'split_units');
+    Assert.Contains(mProject.Text('find_symbol', '{"name":"TWahl"}'), 'Wahl.pas', 'lesen bleibt erlaubt');
+  finally
+    mProject.Free;
+  end;
+end;
+
+procedure TMcpServerSetupTests.BatchCallsSeveralTools;
+var
+  mProject: TTestMcpProject;
+  mText: string;
+begin
+  mProject := TTestMcpProject.Create;
+  try
+    mProject.Start;
+    mText := mProject.Text('batch', '{"calls":[{"tool":"find_symbol","args":{"name":"TWahl"}},' +
+      '{"tool":"find_symbol","args":{"name":"TKiste"}}]}');
+    Assert.Contains(mText, 'Wahl.pas');
+    Assert.Contains(mText, 'Lager.pas');
+  finally
+    mProject.Free;
+  end;
+end;
+
+procedure TMcpServerSetupTests.ChangedFileIsReloadedBeforeToolCall;
+var
+  mProject: TTestMcpProject;
+  mIsError: Boolean;
+begin
+  mProject := TTestMcpProject.Create;
+  try
+    mProject.Start;
+    Assert.DoesNotContain(mProject.Call('find_symbol', '{"name":"TNeu"}', mIsError), 'Farben.pas', 'vorher fehlt TNeu');
+    mProject.WriteFile('Farben.pas', 'unit Farben;'#13#10'interface'#13#10'type'#13#10 +
+      '  TFarbe = (fbRot, fbGruen);'#13#10'  TFarbTafel = class'#13#10'  end;'#13#10'  TNeu = class'#13#10 +
+      '  end;'#13#10'implementation'#13#10'end.'#13#10);
+    // Der Index vergleicht Zeitstempel; im selben Takt wie das Laden geschrieben fiele die Änderung nicht auf.
+    TFile.SetLastWriteTime(mProject.PathOf('Farben.pas'), Now + 1 / 24);
+    Assert.Contains(mProject.Text('find_symbol', '{"name":"TNeu"}'), 'Farben.pas');
+  finally
+    mProject.Free;
+  end;
+end;
+
+procedure TMcpServerSetupTests.NewPromptsRegistersPrompts;
+var
+  mProject: TTestMcpProject;
+  mPrompts: TMcpPrompts;
+  mListed: TJSONObject;
+begin
+  mProject := TTestMcpProject.Create;
+  try
+    mProject.Start;
+    mPrompts := NewPrompts(mProject.Server, mProject.Services);
+    try
+      mListed := mProject.Server.ListPrompts;
+      try
+        Assert.IsTrue(mListed.GetValue<TJSONArray>('prompts').Count > 0, mListed.ToJSON);
+      finally
+        mListed.Free;
+      end;
+    finally
+      mPrompts.Free;
+    end;
+  finally
+    mProject.Free;
+  end;
 end;
 
 end.

@@ -871,6 +871,7 @@
         <DCCReference Include="Support\Atlas.Tests.FixedLibraries.pas"/>
         <DCCReference Include="Support\Atlas.Tests.SbomDiskProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.McpWorkspace.pas"/>
+        <DCCReference Include="Support\Atlas.Tests.McpProject.pas"/>
         <DCCReference Include="Support\Atlas.Tests.Lists.pas"/>
         <DCCReference Include="Support\Atlas.Tests.SymbolIndex.pas"/>
         <DCCReference Include="Support\Atlas.Tests.SlashHost.pas"/>
@@ -4919,6 +4920,16 @@
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.IssueText.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.History.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.FileFormat.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Architecture.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Check.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Project.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Navigation.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Report.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.TestRun.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Build.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Debug.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.Editing.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Tools\Mcp.Tools.TestDesign.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Mcp.RefactorHost.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Mcp.RefactorSources.Tests.pas"/>
         <DCCReference Include="Application\Shell\Shell.Diagnostics.Tests.pas"/>
