@@ -1,45 +1,47 @@
-﻿unit Atlas.IDE.Base.Platform.WorkspaceEdit;
-
-// Textänderungen des Servers in die Puffer der IDE (#397), nicht auf die
-// Platte: Sonst überschreibt die IDE sie beim nächsten Speichern.
-//   - Offene Dateien: je Datei ein Schreiber der IDE (CreateUndoableWriter),
-//     also ein Rückgängig-Schritt je Datei.
-//   - Nicht geöffnete Dateien: nach der Einstellung „Für Änderungen öffnen“
-//     im Editor öffnen (Vorgabe) oder direkt auf die Platte schreiben, in
-//     ihrer bisherigen Kodierung (TAtlasTextFile, Vorgabe "encoding" aus
-//     atlas.json über TAtlasEncodingDefault, #121).
-//   - Formulare, die im Designer offen sind (#402): nie auf die Platte, sonst
-//     überschreibt der Designer die Änderung beim Speichern. Geänderte
-//     Ereignis-Zuordnungen und einzeilige Eigenschaften (#309) setzt
-//     TAtlasIdeForms im Designer, und zwar nach den Units, damit die
-//     umbenannten Handler dort schon stehen; andere Änderungen an offenen
-//     Formularen lehnt Atlas ab. Nicht geöffnete
-//     Formulare öffnet Atlas nicht, sondern schreibt die Datei; ein binär
-//     gespeichertes Formular lehnt es ab (#121).
-//   - Projektdateien (.dproj, .groupproj, etwa von /define): nie als Text
-//     öffnen, sondern auf die Platte schreiben und das geladene Projekt neu
-//     laden. Hat es ungespeicherte Änderungen, ändert Atlas nichts. Das
-//     Neuladen liest auch die .dpr neu ein; der Planer stellt Projektdateien
-//     deshalb vor alle anderen, und Puffer holt Atlas danach frisch.
-// Erst werden alle Dateien geprüft (Puffer vorhanden, Positionen gültig,
-// keine Überlappung); schlägt eine Prüfung fehl, ändert Atlas nichts.
-// Dateioperationen des Servers (#721: anlegen, umbenennen, löschen) plant
-// Atlas mit: Änderungen an einer neuen Datei gehen in ihren Inhalt, eine neue
-// Unit kommt ins aktive Projekt (wenn sie unter dessen Ordner liegt), eine
-// umbenannte bleibt in ihrem Projekt. Ändert das Edit selbst eine .dproj
-// (neue Testunit, #274), kommt die neue Unit in dieses Projekt: Ist es
-// geladen, trägt die IDE sie ein und Atlas lässt die Änderungen an .dproj und
-// .dpr weg; sonst schreibt Atlas beide auf die Platte. Eine .dpr oder .dpk
-// öffnet Atlas nie im Editor, das würde das Projekt öffnen. Ausgeführt wird erst nach allen
-// Prüfungen: neue Dateien anlegen, dann die Textänderungen, zuletzt alte
-// Dateien schließen, austragen und in den Papierkorb verschieben.
-// Jede Änderung mehrerer Dateien landet als ein Satz im Änderungsprotokoll
-// (#721, über Undo aus der Shell) mit dem Inhalt vorher und nachher und der Kodierung
-// der Datei; „Letzte Atlas-Änderung zurücknehmen“ nimmt sie in allen Dateien
-// auf einmal zurück. Die Aktion beschreibt AAction.
-// Geplant wird ohne IDE in Atlas.Plugin.Editor.WorkspacePlan (S-03b); hier bleiben Puffer,
-// Designer, Projekte und das Schreiben. Dateihelfer stehen in Atlas.ToolsApi.Files.Service.
-// Nur im Hauptthread aufrufen.
+﻿/// <summary>Textänderungen des Servers in die Puffer der IDE übernehmen, nicht auf die Platte, je Datei rückgängig
+/// machbar.</summary>
+/// <remarks>
+/// Textänderungen des Servers in die Puffer der IDE (#397), nicht auf die
+/// Platte: Sonst überschreibt die IDE sie beim nächsten Speichern.
+///   - Offene Dateien: je Datei ein Schreiber der IDE (CreateUndoableWriter),
+///     also ein Rückgängig-Schritt je Datei.
+///   - Nicht geöffnete Dateien: nach der Einstellung „Für Änderungen öffnen“
+///     im Editor öffnen (Vorgabe) oder direkt auf die Platte schreiben, in
+///     ihrer bisherigen Kodierung (TAtlasTextFile, Vorgabe "encoding" aus
+///     atlas.json über TAtlasEncodingDefault, #121).
+///   - Formulare, die im Designer offen sind (#402): nie auf die Platte, sonst
+///     überschreibt der Designer die Änderung beim Speichern. Geänderte
+///     Ereignis-Zuordnungen und einzeilige Eigenschaften (#309) setzt
+///     TAtlasIdeForms im Designer, und zwar nach den Units, damit die
+///     umbenannten Handler dort schon stehen; andere Änderungen an offenen
+///     Formularen lehnt Atlas ab. Nicht geöffnete
+///     Formulare öffnet Atlas nicht, sondern schreibt die Datei; ein binär
+///     gespeichertes Formular lehnt es ab (#121).
+///   - Projektdateien (.dproj, .groupproj, etwa von /define): nie als Text
+///     öffnen, sondern auf die Platte schreiben und das geladene Projekt neu
+///     laden. Hat es ungespeicherte Änderungen, ändert Atlas nichts. Das
+///     Neuladen liest auch die .dpr neu ein; der Planer stellt Projektdateien
+///     deshalb vor alle anderen, und Puffer holt Atlas danach frisch.
+/// Erst werden alle Dateien geprüft (Puffer vorhanden, Positionen gültig,
+/// keine Überlappung); schlägt eine Prüfung fehl, ändert Atlas nichts.
+/// Dateioperationen des Servers (#721: anlegen, umbenennen, löschen) plant
+/// Atlas mit: Änderungen an einer neuen Datei gehen in ihren Inhalt, eine neue
+/// Unit kommt ins aktive Projekt (wenn sie unter dessen Ordner liegt), eine
+/// umbenannte bleibt in ihrem Projekt. Ändert das Edit selbst eine .dproj
+/// (neue Testunit, #274), kommt die neue Unit in dieses Projekt: Ist es
+/// geladen, trägt die IDE sie ein und Atlas lässt die Änderungen an .dproj und
+/// .dpr weg; sonst schreibt Atlas beide auf die Platte. Eine .dpr oder .dpk
+/// öffnet Atlas nie im Editor, das würde das Projekt öffnen. Ausgeführt wird erst nach allen
+/// Prüfungen: neue Dateien anlegen, dann die Textänderungen, zuletzt alte
+/// Dateien schließen, austragen und in den Papierkorb verschieben.
+/// Jede Änderung mehrerer Dateien landet als ein Satz im Änderungsprotokoll
+/// (#721, über Undo aus der Shell) mit dem Inhalt vorher und nachher und der Kodierung
+/// der Datei; „Letzte Atlas-Änderung zurücknehmen“ nimmt sie in allen Dateien
+/// auf einmal zurück. Die Aktion beschreibt AAction.
+/// Geplant wird ohne IDE in Atlas.Plugin.Editor.WorkspacePlan (S-03b); hier bleiben Puffer,
+/// Designer, Projekte und das Schreiben. Dateihelfer stehen in Atlas.ToolsApi.Files.Service.
+/// Nur im Hauptthread aufrufen.</remarks>
+unit Atlas.IDE.Base.Platform.WorkspaceEdit;
 
 interface
 

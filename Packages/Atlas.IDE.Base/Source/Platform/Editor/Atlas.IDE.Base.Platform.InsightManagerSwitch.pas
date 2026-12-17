@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Base.Platform.InsightManagerSwitch;
-
-// Code-Insight-Manager der IDE für Pascal in der Registry: Wert Insight Manager unter
-// <Basisschlüssel>\Editor\Source Options\Borland.EditOptions.Pascal. Der Merker IdeInsightManagerSwitched <Version>
-// unter HKCU\Software\Atlas\IdePlugin hält fest, dass Atlas umgestellt hat. Was umgestellt wird, entscheidet
-// TAtlasInsightManagerChoice. Die IDE liest den Wert beim Start, eine Änderung wirkt ab dem nächsten Start.
-// Gelesen und geschrieben wird über TAtlasInsightManagerStore; hier stehen nur die Schlüssel der laufenden IDE.
+﻿/// <summary>Stellt den Code-Insight-Manager der IDE für Pascal in der Registry um und merkt sich das.</summary>
+/// <remarks>
+/// Code-Insight-Manager der IDE für Pascal in der Registry: Wert Insight Manager unter
+/// &lt;Basisschlüssel&gt;\Editor\Source Options\Borland.EditOptions.Pascal. Der Merker IdeInsightManagerSwitched
+/// &lt;Version&gt; unter HKCU\Software\Atlas\IdePlugin hält fest, dass Atlas umgestellt hat. Was umgestellt wird,
+/// entscheidet TAtlasInsightManagerChoice. Die IDE liest den Wert beim Start, eine Änderung wirkt ab dem nächsten
+/// Start. Gelesen und geschrieben wird über TAtlasInsightManagerStore; hier stehen nur die Schlüssel der laufenden IDE.
+/// </remarks>
+unit Atlas.IDE.Base.Platform.InsightManagerSwitch;
 
 interface
 

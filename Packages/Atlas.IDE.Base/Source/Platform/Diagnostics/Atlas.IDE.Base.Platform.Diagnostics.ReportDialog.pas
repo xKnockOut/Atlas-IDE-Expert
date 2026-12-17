@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.ReportDialog;
-
-// Dialog „Problem melden“ (#766), ohne Open Tools API:
-//   Hinweis (nichts wird automatisch gesendet)
-//   Kurzbeschreibung [Memo]
-//   Ins Paket kommen: [x] Logs  [x] Versionen  [x] Einstellungen  [ ] Diagnosedaten
-//   Vorschau: Datei | Größe       (Doppelklick oder „Ansehen“ zeigt den Inhalt)
-//   3 Dateien, zusammen 41,2 KB                          [Auswerten …] [Ansehen]
-//   Ordner: C:\Users\…\Desktop                                  [Ordner …]
-//   Angelegt: Atlas-Diagnose-2026-10-15.zip
-//   [ZIP anlegen] [Issue-Seite öffnen]                           [Schließen]
-// Die Vorschau zeigt genau die Dateien, die TAtlasDiagnosticPackage.Build für
-// die gewählten Teile liefert, und wird bei jedem Häkchen neu gebaut.
-// „ZIP anlegen“ schreibt Atlas-Diagnose-<Datum>.zip in den Ordner und zeigt
-// ihn im Explorer; „Issue-Seite öffnen“ legt die ausgefüllte Vorlage in die
-// Zwischenablage und öffnet die Zieladresse im Browser. Atlas selbst greift
-// nicht aufs Netz zu und sendet nichts. Explorer, Zwischenablage, Browser und
-// Ordnerwahl kommen über TAtlasReportActions aus der IDE-Schicht (Tests
-// setzen eigene).
-// „Auswerten …“ (#3636) wertet die Dateien der Vorschau im Hintergrund aus und
-// zeigt die Hänger nach Ursache mit Urteil (neu, bekannt, behoben); es sendet
-// nichts und nennt nur, was im Paket steht. Der Knopf fehlt mit der Einstellung
-// diagnostics.hangAnalysis aus (TAtlasReportActions.HangAnalysis.Enabled).
+﻿/// <summary>Dialog „Problem melden“: Kurzbeschreibung, Teile des Pakets, Vorschau und ZIP-Datei; gesendet wird
+/// nichts.</summary>
+/// <remarks>
+/// Dialog „Problem melden“ (#766), ohne Open Tools API:
+///   Hinweis (nichts wird automatisch gesendet)
+///   Kurzbeschreibung [Memo]
+///   Ins Paket kommen: [x] Logs  [x] Versionen  [x] Einstellungen  [ ] Diagnosedaten
+///   Vorschau: Datei | Größe       (Doppelklick oder „Ansehen“ zeigt den Inhalt)
+///   3 Dateien, zusammen 41,2 KB                          [Auswerten …] [Ansehen]
+///   Ordner: C:\Users\…\Desktop                                  [Ordner …]
+///   Angelegt: Atlas-Diagnose-2026-10-15.zip
+///   [ZIP anlegen] [Issue-Seite öffnen]                           [Schließen]
+/// Die Vorschau zeigt genau die Dateien, die TAtlasDiagnosticPackage.Build für
+/// die gewählten Teile liefert, und wird bei jedem Häkchen neu gebaut.
+/// „ZIP anlegen“ schreibt Atlas-Diagnose-&lt;Datum&gt;.zip in den Ordner und zeigt
+/// ihn im Explorer; „Issue-Seite öffnen“ legt die ausgefüllte Vorlage in die
+/// Zwischenablage und öffnet die Zieladresse im Browser. Atlas selbst greift
+/// nicht aufs Netz zu und sendet nichts. Explorer, Zwischenablage, Browser und
+/// Ordnerwahl kommen über TAtlasReportActions aus der IDE-Schicht (Tests
+/// setzen eigene).
+/// „Auswerten …“ (#3636) wertet die Dateien der Vorschau im Hintergrund aus und
+/// zeigt die Hänger nach Ursache mit Urteil (neu, bekannt, behoben); es sendet
+/// nichts und nennt nur, was im Paket steht. Der Knopf fehlt mit der Einstellung
+/// diagnostics.hangAnalysis aus (TAtlasReportActions.HangAnalysis.Enabled).</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.ReportDialog;
 
 interface
 
@@ -92,13 +94,21 @@ type
     procedure CreateFoot;
     /// <summary>Vorschau der Dateien.</summary>
     procedure CreateList;
+    /// <summary>Teil an- oder abgehakt: baut die Vorschau neu.</summary>
     procedure PartClick(Sender: TObject);
+    /// <summary>Ordnet Summe, Ordner, Status und Knöpfe im Fuß nach der Breite an.</summary>
     procedure FootResize(Sender: TObject);
+    /// <summary>Auswahl in der Vorschau geändert: Ansehen geht nur mit gewählter Datei.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Knopf zum Ansehen: zeigt die gewählte Datei.</summary>
     procedure ViewClick(Sender: TObject);
+    /// <summary>Knopf zur Wahl des Ordners für die ZIP-Datei.</summary>
     procedure FolderClick(Sender: TObject);
+    /// <summary>Knopf zum Erstellen der ZIP-Datei: schreibt das Paket.</summary>
     procedure ZipClick(Sender: TObject);
+    /// <summary>Knopf zum Melden: öffnet die Seite für ein neues Issue.</summary>
     procedure IssueClick(Sender: TObject);
+    /// <summary>Zeigt den gewählten Ordner im Fuß.</summary>
     procedure ShowFolder;
   public
     /// <summary>AInput: alles außer den gewählten Teilen; AFolder: Ziel der ZIP; AReportUrl: Seite für neue
@@ -119,17 +129,28 @@ type
     function IssueText: string;
     /// <summary>„812 Bytes“, „4,2 KB“, „1,3 MB“.</summary>
     class function SizeText(ABytes: Int64): string; static;
+    /// <summary>Zeigt den Dialog modal für die Eingabe AInput, den Ordner AFolder und die Seite AReportUrl.</summary>
     class procedure Execute(const AInput: TAtlasPackageInput; const AFolder, AReportUrl: string;
       const AActions: TAtlasReportActions); static;
+    /// <summary>Haken für den Teil APart.</summary>
     function Check(APart: TAtlasPackagePart): TCheckBox;
+    /// <summary>Dateien der Vorschau.</summary>
     property Files: TAtlasPackageFiles read FFiles;
+    /// <summary>Geschriebene ZIP-Datei; leer vor dem Erstellen.</summary>
     property ZipFile: string read FZipFile;
+    /// <summary>Kurzbeschreibung.</summary>
     property Description: TMemo read FParts.Description;
+    /// <summary>Vorschau der Dateien.</summary>
     property List: TAtlasListView read FParts.List;
+    /// <summary>Summe der Vorschau.</summary>
     property SummaryLabel: TLabel read FParts.Summary;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FParts.Status;
+    /// <summary>Knopf zum Erstellen der ZIP-Datei.</summary>
     property ZipButton: TButton read FParts.ZipButton;
+    /// <summary>Knopf zum Öffnen der Seite für ein neues Issue.</summary>
     property IssueButton: TButton read FParts.IssueButton;
+    /// <summary>Knopf zum Ansehen der gewählten Datei.</summary>
     property ViewButton: TButton read FParts.ViewButton;
     /// <summary>„Auswerten“ (#3636): wertet die Dateien der Vorschau im Hintergrund aus und zeigt das Ergebnis; nil,
     /// wenn die Einstellung die Funktion ausschaltet.</summary>

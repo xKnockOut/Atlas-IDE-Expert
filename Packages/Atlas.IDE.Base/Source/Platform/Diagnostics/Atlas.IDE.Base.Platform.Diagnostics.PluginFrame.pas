@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
-
-// Inhalt des Fensters „Atlas-Diagnose“, reine VCL: oben die
-// Reiter Hauptthread, Server, Hintergrund, Hänger und Vervollständigung,
-// darunter für die vier Reiter des Plugins die Leiste mit Belegung, Schwelle
-// und Knöpfen (TAtlasDiagnosticBar) und unten die Fußzeile „Messung seit …“.
-// - Hauptthread: TAtlasMainThreadPage.
-// - Server, Hintergrund, Hänger: je eine Tabelle (TAtlasTablePage); unter den
-//   Hängern der Knopf „Auswerten“ (#3636, AnalyzeButton), den die Einstellung
-//   diagnostics.hangAnalysis ein- und ausblendet (ShowAnalyze).
-// - Vervollständigung: der bisherige Inhalt (TAtlasTimingFrame, #479) mit
-//   eigenen Knöpfen.
-// Ist die Messung des Plugins aus, zeigen die vier Reiter nur einen Hinweis.
-// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
-// Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Fensters „Atlas-Diagnose“: Reiter, Leiste mit Belegung und Knöpfen, Tabellen und
+/// Fußzeile.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Diagnose“, reine VCL: oben die
+/// Reiter Hauptthread, Server, Hintergrund, Hänger und Vervollständigung,
+/// darunter für die vier Reiter des Plugins die Leiste mit Belegung, Schwelle
+/// und Knöpfen (TAtlasDiagnosticBar) und unten die Fußzeile „Messung seit …“.
+/// - Hauptthread: TAtlasMainThreadPage.
+/// - Server, Hintergrund, Hänger: je eine Tabelle (TAtlasTablePage); unter den
+///   Hängern der Knopf „Auswerten“ (#3636, AnalyzeButton), den die Einstellung
+///   diagnostics.hangAnalysis ein- und ausblendet (ShowAnalyze).
+/// - Vervollständigung: der bisherige Inhalt (TAtlasTimingFrame, #479) mit
+///   eigenen Knöpfen.
+/// Ist die Messung des Plugins aus, zeigen die vier Reiter nur einen Hinweis.
+/// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
+/// Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.PluginFrame;
 
 interface
 
@@ -46,20 +48,27 @@ type
     FCompletionPage: TPanel;
     FCompletion: TAtlasTimingFrame;
     FPluginOn: Boolean;
+    /// <summary>Fläche des Reiters APage.</summary>
     function Page(APage: TAtlasDiagnosticPage): TPanel;
+    /// <summary>Neue Beschriftung, ausgerichtet nach AAlign.</summary>
     function NewLabel(AAlign: TAlign): TLabel;
     /// <summary>ALabel ausgerichtet in den Frame setzen.</summary>
     function PlaceLabel(ALabel: TLabel; AAlign: TAlign): TLabel;
+    /// <summary>Setzt die Seite APage in den Frame, zunächst verborgen.</summary>
     procedure Place(APage: TPanel);
+    /// <summary>Reiter gewechselt: zeigt die passende Seite.</summary>
     procedure TabsChange(Sender: TObject);
+    /// <summary>Zeigt die Seite des aktiven Reiters und die Leiste nur bei den Reitern des Plugins.</summary>
     procedure ShowPages;
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Neuer Stand; AWorkers = belegte Arbeiter der Datenquellen.</summary>
     procedure SetSnapshot(const ASnapshot: TAtlasPluginSnapshot; AWorkers: Integer);
+    /// <summary>Setzt die Farben aller Teile.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Messung des Plugins an (Reiter mit Tabellen) oder aus (nur Hinweis).</summary>
     procedure SetPluginTimings(AOn: Boolean);
+    /// <summary>Wählt den Reiter APage und zeigt seine Seite.</summary>
     procedure SelectPage(APage: TAtlasDiagnosticPage);
     /// <summary>Knopf „Auswerten“ unter den Hängern zeigen oder ausblenden (diagnostics.hangAnalysis).</summary>
     procedure ShowAnalyze(AVisible: Boolean);
@@ -67,18 +76,29 @@ type
     procedure SetAnalyzeBusy(ABusy: Boolean);
     /// <summary>Hinweis nach „… ausschalten“: die Funktion und wie sie wieder angeht.</summary>
     procedure FeatureDisabled(AFeature: TAtlasFeature);
+    /// <summary>Aktiver Reiter.</summary>
     function ActivePage: TAtlasDiagnosticPage;
+    /// <summary>Reiterleiste.</summary>
     property Tabs: TAtlasDiagnosticTabs read FTabs;
+    /// <summary>Leiste mit Belegung, Schwelle und Knöpfen.</summary>
     property Bar: TAtlasDiagnosticBar read FBar;
+    /// <summary>Reiter „Hauptthread“.</summary>
     property MainThread: TAtlasMainThreadPage read FMain;
+    /// <summary>Reiter „Server“.</summary>
     property Server: TAtlasTablePage read FServer;
+    /// <summary>Reiter „Hintergrund“.</summary>
     property Background: TAtlasTablePage read FBackground;
+    /// <summary>Reiter „Hänger“.</summary>
     property Hangs: TAtlasTablePage read FHangs;
     /// <summary>Knopf „Auswerten“ unter den Hängern (#3636).</summary>
     property AnalyzeButton: TButton read FAnalyze;
+    /// <summary>Reiter „Vervollständigung“.</summary>
     property Completion: TAtlasTimingFrame read FCompletion;
+    /// <summary>Fußzeile unter den Reitern des Plugins.</summary>
     property Footer: TLabel read FFooter;
+    /// <summary>Hinweis bei abgeschalteter Messung des Plugins.</summary>
     property OffNote: TLabel read FOffNote;
+    /// <summary>True, wenn die Messung des Plugins an ist.</summary>
     property PluginTimings: Boolean read FPluginOn;
   end;
 

@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.CrumbMenu;
-
-// Rechtsklick-Menü an den Gliedern der Brotkrumenleiste in der IDE (#1786).
-// Welche Einträge ein Glied bekommt und was sie liefern, rechnet
-// TAtlasCrumbMenu aus Gliederung und Text; hier bleiben Menü, Zwischenablage,
-// Ergebnisfenster, Umbenennen und Designer.
-// - Kopieren: Name mit Besitzer, mit Unit davor, Kopf der Routine, Pfad der
-//   ganzen Leiste; am Unit-Glied Unit-Name und Dateipfad.
-// - Ergebnisfenster, Umbenennen und Formulartext kommen als Haken aus der
-//   Komposition (TAtlasCrumbMenuHooks), damit die Gliederung nicht von Editor
-//   und Ergebnissen abhängt (keine Feature-Zyklen).
-// - „Verwendungen suchen“ fragt am Namen der Deklaration und zeigt das
-//   Ergebnis im Ergebnisfenster wie „Verwendungen suchen“ am Cursor.
-// - „Umbenennen …“ setzt den Cursor auf den Namen und ruft das Umbenennen
-//   der Komposition, damit Rückfrage und Vorschau wie gewohnt laufen.
-// - „Komponente im Designer zeigen“ gibt es für Komponentenfelder und
-//   Ereignisbehandler, die im Formulartext (.dfm/.fmx neben der Unit, Stand
-//   des Designers) vorkommen; der Designer geht auf und wählt die Komponente.
-// Das Menü ist ein TPopupMenu; der Eintrag läuft erst nach dem Schließen
-// (WM_COMMAND), deshalb lebt der Zustand bis zum nächsten Menü. Nur im
-// Hauptthread.
+﻿/// <summary>Rechtsklick-Menü an den Gliedern der Brotkrumenleiste in der IDE.</summary>
+/// <remarks>
+/// Rechtsklick-Menü an den Gliedern der Brotkrumenleiste in der IDE (#1786).
+/// Welche Einträge ein Glied bekommt und was sie liefern, rechnet
+/// TAtlasCrumbMenu aus Gliederung und Text; hier bleiben Menü, Zwischenablage,
+/// Ergebnisfenster, Umbenennen und Designer.
+/// - Kopieren: Name mit Besitzer, mit Unit davor, Kopf der Routine, Pfad der
+///   ganzen Leiste; am Unit-Glied Unit-Name und Dateipfad.
+/// - Ergebnisfenster, Umbenennen und Formulartext kommen als Haken aus der
+///   Komposition (TAtlasCrumbMenuHooks), damit die Gliederung nicht von Editor
+///   und Ergebnissen abhängt (keine Feature-Zyklen).
+/// - „Verwendungen suchen“ fragt am Namen der Deklaration und zeigt das
+///   Ergebnis im Ergebnisfenster wie „Verwendungen suchen“ am Cursor.
+/// - „Umbenennen …“ setzt den Cursor auf den Namen und ruft das Umbenennen
+///   der Komposition, damit Rückfrage und Vorschau wie gewohnt laufen.
+/// - „Komponente im Designer zeigen“ gibt es für Komponentenfelder und
+///   Ereignisbehandler, die im Formulartext (.dfm/.fmx neben der Unit, Stand
+///   des Designers) vorkommen; der Designer geht auf und wählt die Komponente.
+/// Das Menü ist ein TPopupMenu; der Eintrag läuft erst nach dem Schließen
+/// (WM_COMMAND), deshalb lebt der Zustand bis zum nächsten Menü. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.CrumbMenu;
 
 interface
 
@@ -47,6 +48,7 @@ type
     FileName: string;
     Nodes: TAtlasOutlineNodes;
     Lines: TArray<string>;
+    /// <summary>Stand der Datei AFileName mit Gliederung ANodes und Zeilen ALines.</summary>
     class function Create(const AFileName: string; const ANodes: TAtlasOutlineNodes;
       const ALines: TArray<string>): TAtlasCrumbMenuFile; static;
   end;

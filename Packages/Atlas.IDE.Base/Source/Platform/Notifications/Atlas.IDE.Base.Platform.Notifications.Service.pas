@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Base.Platform.Notifications.Service;
-
-// Benachrichtigungszentrale in der IDE (#601):
-// - Schaltet die Zentrale des Plugins (TAtlasNotificationCenter.Default) nach
-//   den Einstellungen ein oder aus und setzt Höchstzahl und Verhalten je
-//   Quelle (notifications.*). Ausgeschaltet verhält sich alles wie vor #601.
-// - Liste TAtlasNotificationsWindow über dem Atlas-Statusfeld: Klick auf die
-//   Plakette im Feld, Befehl Atlas.Notifications in der Befehlspalette oder
-//   Tastenkürzel (Vorgabe Strg+Umschalt+Alt+N, Editorbefehl wie #399).
-// - Jede Änderung der Zentrale (aus jedem Thread) führt gesammelt im
-//   Hauptthread Plakette (OnBadge) und offene Liste nach.
-// - Verhalten einer Quelle aus dem Kontextmenü der Liste wird in
-//   notifications.sources gespeichert.
-// - Einträge der Quellen „Build fertig“ und „Hintergrundprüfung“ nach jedem
-//   Lauf (BuildFinished) mit „Zum Fehler“; Builds des Benutzers mit lesbaren
-//   Meldungen nach der Bewertung von #530 (BuildEvaluated: Basislinie,
-//   build.zeroHints, build.warningsAsErrors). Nach einem langen Build bei
-//   Hintergrund der IDE kommt dazu die Meldung außerhalb der IDE (Taskleiste,
-//   Windows-Benachrichtigung, #535, Atlas.IDE.Base.Platform.Notifications.Alert);
-//   dort wirken Show und Collect gleich.
-// Die übrigen Quellen melden selbst über IAtlasNotificationCenter.
+﻿/// <summary>Benachrichtigungszentrale in der IDE: Einstellungen, Liste über dem Statusfeld und Meldungen zu
+/// Builds.</summary>
+/// <remarks>
+/// Benachrichtigungszentrale in der IDE (#601):
+/// - Schaltet die Zentrale des Plugins (TAtlasNotificationCenter.Default) nach
+///   den Einstellungen ein oder aus und setzt Höchstzahl und Verhalten je
+///   Quelle (notifications.*). Ausgeschaltet verhält sich alles wie vor #601.
+/// - Liste TAtlasNotificationsWindow über dem Atlas-Statusfeld: Klick auf die
+///   Plakette im Feld, Befehl Atlas.Notifications in der Befehlspalette oder
+///   Tastenkürzel (Vorgabe Strg+Umschalt+Alt+N, Editorbefehl wie #399).
+/// - Jede Änderung der Zentrale (aus jedem Thread) führt gesammelt im
+///   Hauptthread Plakette (OnBadge) und offene Liste nach.
+/// - Verhalten einer Quelle aus dem Kontextmenü der Liste wird in
+///   notifications.sources gespeichert.
+/// - Einträge der Quellen „Build fertig“ und „Hintergrundprüfung“ nach jedem
+///   Lauf (BuildFinished) mit „Zum Fehler“; Builds des Benutzers mit lesbaren
+///   Meldungen nach der Bewertung von #530 (BuildEvaluated: Basislinie,
+///   build.zeroHints, build.warningsAsErrors). Nach einem langen Build bei
+///   Hintergrund der IDE kommt dazu die Meldung außerhalb der IDE (Taskleiste,
+///   Windows-Benachrichtigung, #535, Atlas.IDE.Base.Platform.Notifications.Alert);
+///   dort wirken Show und Collect gleich.
+/// Die übrigen Quellen melden selbst über IAtlasNotificationCenter.</remarks>
+unit Atlas.IDE.Base.Platform.Notifications.Service;
 
 interface
 
@@ -50,12 +52,16 @@ type
     FOnBadge: TAtlasNotificationBadgeEvent;
     // Fehler der letzten Hintergrundprüfung je Projekt (für „wieder fehlerfrei“).
     FCheckErrors: TDictionary<string, Integer>;
+    /// <summary>Die Zentrale hat sich geändert: Anzeige auffrischen.</summary>
     procedure Changed;
+    /// <summary>Frischt Zahl der ungelesenen Meldungen und schwerste Schwere am Statusfeld auf.</summary>
     procedure Refresh;
+    /// <summary>Meldet das Ergebnis eines Builds von AProject; mit Fundstelle als Aktion zum Springen.</summary>
     class procedure Post(const ANotice: TAtlasBuildNotice; const AProject: TAtlasCompileProject); static;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Die angelegte Zentrale oder nil.</summary>
     class function Instance: TAtlasIdeNotifications; static;
     /// <summary>Zentrale ist an (Einstellung und Sicherung).</summary>
     class function Active: Boolean; static;

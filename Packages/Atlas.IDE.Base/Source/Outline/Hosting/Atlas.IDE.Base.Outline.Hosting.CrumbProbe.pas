@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.CrumbProbe;
-
-// Diagnose der Brotkrumenleiste (#1248): warum die Leiste keine Maus
-// bekommt. Je Takt prüft Check die Ursache am Fenster der Leiste
-// (WindowProblem) und, solange keine vorliegt, welches Fenster unter der Maus
-// über der Leiste liegt (HitProblem). Beides einmal je Wechsel mit
-// Elternkette ins Protokoll; danach als Netz die Leiste wieder bedienbar
-// machen. Abgetrennt vom Stand der Brotkrumen (TBreadcrumbsState), der den
-// Pfad zeigt; hier steht nur, was zuletzt protokolliert ist.
-// Nur im Hauptthread.
+﻿/// <summary>Diagnose der Brotkrumenleiste: warum die Leiste keine Maus bekommt.</summary>
+/// <remarks>
+/// Diagnose der Brotkrumenleiste (#1248): warum die Leiste keine Maus
+/// bekommt. Je Takt prüft Check die Ursache am Fenster der Leiste
+/// (WindowProblem) und, solange keine vorliegt, welches Fenster unter der Maus
+/// über der Leiste liegt (HitProblem). Beides einmal je Wechsel mit
+/// Elternkette ins Protokoll; danach als Netz die Leiste wieder bedienbar
+/// machen. Abgetrennt vom Stand der Brotkrumen (TBreadcrumbsState), der den
+/// Pfad zeigt; hier steht nur, was zuletzt protokolliert ist.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.CrumbProbe;
 
 interface
 

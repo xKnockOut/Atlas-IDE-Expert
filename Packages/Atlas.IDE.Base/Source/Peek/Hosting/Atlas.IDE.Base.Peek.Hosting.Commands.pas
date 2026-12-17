@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Base.Peek.Hosting.Commands;
-
-// Definition und Referenzen einblenden (#505) in der IDE:
-// - Alt+F12 (keys.peekDefinition): Deklaration am Cursor über
-//   textDocument/declaration. Steht dort eine Routine, liefert die Gliederung
-//   der Datei (documentSymbol) alle Überladungen; „Gehe zu Definition“ von
-//   jeder Deklaration aus findet ihre Implementierung (TAtlasPeek.Pair).
-// - Umschalt+Alt+F12 (keys.peekReferences): Fundstellen aus
-//   textDocument/references (#29), je Fundstelle ein Eintrag.
-// - Das Fenster (TAtlasPeekWindow) steht unter der Cursorzeile, so breit wie
-//   der Editor, peek.heightLines Zeilen hoch; passt es nicht darunter, steht es
-//   darüber. Farben, Schrift und Zoom wie der Editor (TAtlasIdeStyle).
-// - Tasten über den Tastatur-Hook, nur solange das Fenster offen ist: Escape
-//   schließt (der Cursor bleibt), Enter öffnet die Stelle, Pfeile wechseln das
-//   Ziel (bei nur einem scrollen sie), Bild auf/ab scrollt im Ausschnitt.
-// - Ein Zeitgeber schließt das Fenster, sobald sich Editor, Cursor oder
-//   oberste Zeile ändern oder die IDE nicht mehr aktiv ist; so bleibt es beim
-//   Weitertippen nicht stehen.
-// Dienste von Base (Symbol am Cursor, Sitzung, Meldungsansicht, aktueller Text einer Datei) reicht die Shell beim
-// Install als TAtlasPeekServices herein.
-// Nur im Hauptthread; die Anfragen gehen mit den Zeitgrenzen der Sitzung.
+﻿/// <summary>Definition und Referenzen einblenden in der IDE: Fenster unter der Zeile mit den Fundstellen.</summary>
+/// <remarks>
+/// Definition und Referenzen einblenden (#505) in der IDE:
+/// - Alt+F12 (keys.peekDefinition): Deklaration am Cursor über
+///   textDocument/declaration. Steht dort eine Routine, liefert die Gliederung
+///   der Datei (documentSymbol) alle Überladungen; „Gehe zu Definition“ von
+///   jeder Deklaration aus findet ihre Implementierung (TAtlasPeek.Pair).
+/// - Umschalt+Alt+F12 (keys.peekReferences): Fundstellen aus
+///   textDocument/references (#29), je Fundstelle ein Eintrag.
+/// - Das Fenster (TAtlasPeekWindow) steht unter der Cursorzeile, so breit wie
+///   der Editor, peek.heightLines Zeilen hoch; passt es nicht darunter, steht es
+///   darüber. Farben, Schrift und Zoom wie der Editor (TAtlasIdeStyle).
+/// - Tasten über den Tastatur-Hook, nur solange das Fenster offen ist: Escape
+///   schließt (der Cursor bleibt), Enter öffnet die Stelle, Pfeile wechseln das
+///   Ziel (bei nur einem scrollen sie), Bild auf/ab scrollt im Ausschnitt.
+/// - Ein Zeitgeber schließt das Fenster, sobald sich Editor, Cursor oder
+///   oberste Zeile ändern oder die IDE nicht mehr aktiv ist; so bleibt es beim
+///   Weitertippen nicht stehen.
+/// Dienste von Base (Symbol am Cursor, Sitzung, Meldungsansicht, aktueller Text einer Datei) reicht die Shell beim
+/// Install als TAtlasPeekServices herein.
+/// Nur im Hauptthread; die Anfragen gehen mit den Zeitgrenzen der Sitzung.</remarks>
+unit Atlas.IDE.Base.Peek.Hosting.Commands;
 
 interface
 
@@ -48,10 +49,15 @@ type
   private class var
     FState: TObject;
   public
+    /// <summary>Setzt die Dienste AServices und legt den Zustand an.</summary>
     class procedure Install(const AServices: TAtlasPeekServices); static;
+    /// <summary>Schließt das Fenster, gibt den Zustand frei und vergisst die Dienste.</summary>
     class procedure Uninstall; static;
+    /// <summary>Blendet die Definition am Cursor ein.</summary>
     class procedure PeekDefinition; static;
+    /// <summary>Blendet die Referenzen am Cursor ein.</summary>
     class procedure PeekReferences; static;
+    /// <summary>Schließt das Fenster, falls offen.</summary>
     class procedure Close; static;
   end;
 

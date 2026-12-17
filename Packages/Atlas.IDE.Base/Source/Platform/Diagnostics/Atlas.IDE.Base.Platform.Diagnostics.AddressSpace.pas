@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.AddressSpace;
-
-// Adressraum der IDE im Protokoll (atlas.log): Zu Beginn und am Ende jedes
-// Gruppenlaufs schreibt Atlas eine Zeile mit belegtem und gesamtem
-// Adressraum sowie dem größten freien Block. Die 32-Bit-IDE hat höchstens
-// 4 GB; läuft der Adressraum beim Bauen voll, meldet dcc keinen
-// Speicherfehler, sondern wechselnde interne Fehler (F2084 AV, GPF, URW),
-// und Atlas selbst scheitert mit EOutOfMemory oder EThread. Die Zeilen
-// zeigen, ob es daran liegt, ohne dass jemand während des Builds messen muss.
-// Die Messung liest nur (GlobalMemoryStatusEx, VirtualQuery) und dauert
-// wenige Millisekunden. Nur im Hauptthread.
+﻿/// <summary>Adressraum der IDE im Protokoll: belegter und freier Speicher zu Beginn und am Ende jedes
+/// Gruppenlaufs.</summary>
+/// <remarks>
+/// Adressraum der IDE im Protokoll (atlas.log): Zu Beginn und am Ende jedes
+/// Gruppenlaufs schreibt Atlas eine Zeile mit belegtem und gesamtem
+/// Adressraum sowie dem größten freien Block. Die 32-Bit-IDE hat höchstens
+/// 4 GB; läuft der Adressraum beim Bauen voll, meldet dcc keinen
+/// Speicherfehler, sondern wechselnde interne Fehler (F2084 AV, GPF, URW),
+/// und Atlas selbst scheitert mit EOutOfMemory oder EThread. Die Zeilen
+/// zeigen, ob es daran liegt, ohne dass jemand während des Builds messen muss.
+/// Die Messung liest nur (GlobalMemoryStatusEx, VirtualQuery) und dauert
+/// wenige Millisekunden. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.AddressSpace;
 
 interface
 

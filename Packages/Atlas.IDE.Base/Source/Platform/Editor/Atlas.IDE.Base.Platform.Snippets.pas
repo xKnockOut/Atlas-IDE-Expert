@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Snippets;
-
-// Code-Vorlagen der IDE (#51) als eigenes Feature von Base (#2935): mitgelieferte, Live Templates der IDE
-// (abschaltbar, ImportIdeTemplates), eigene aus %APPDATA%\Atlas\Snippets und die des Projekts aus der Projektdatei
-// .atlas (#486); neu gelesen, wenn sich ein Ordner ändert (höchstens alle 3 s). Vervollständigung, Erzeugen-Menü
-// (#719) und „Neu mit Atlas“ (#759) lesen hier. Nur im Hauptthread.
+﻿/// <summary>Code-Vorlagen der IDE als Feature von Base: mitgelieferte, Live Templates, eigene und die des
+/// Projekts.</summary>
+/// <remarks>
+/// Code-Vorlagen der IDE (#51) als eigenes Feature von Base (#2935): mitgelieferte, Live Templates der IDE
+/// (abschaltbar, ImportIdeTemplates), eigene aus %APPDATA%\Atlas\Snippets und die des Projekts aus der Projektdatei
+/// .atlas (#486); neu gelesen, wenn sich ein Ordner ändert (höchstens alle 3 s). Vervollständigung, Erzeugen-Menü
+/// (#719) und „Neu mit Atlas“ (#759) lesen hier. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Snippets;
 
 interface
 

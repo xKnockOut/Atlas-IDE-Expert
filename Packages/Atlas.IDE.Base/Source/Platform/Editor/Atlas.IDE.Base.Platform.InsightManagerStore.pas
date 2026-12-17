@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Platform.InsightManagerStore;
-
-// Code-Insight-Manager der IDE und Merker von Atlas in der Registry unter HKCU, mit ausdrücklichen Schlüsseln (ohne
-// die laufende IDE, damit es sich prüfen lässt): Wert Insight Manager im Optionsschlüssel der IDE, Merker im
-// Schlüssel von Atlas. Die Schlüssel der laufenden IDE setzt TAtlasIdeInsightManagerSwitch ein.
-// Der Merker folgt dem Manager: Er wird nur geschrieben, wenn der Manager danach wirklich so steht wie verlangt.
-// Fehlt der Optionsschlüssel der IDE oder lässt er sich nicht schreiben, bleibt auch der Merker, wie er war;
-// sonst hieße es „Atlas hat umgestellt“, obwohl nichts umgestellt ist.
+﻿/// <summary>Code-Insight-Manager der IDE und Merker von Atlas in der Registry, mit ausdrücklichen Schlüsseln.</summary>
+/// <remarks>
+/// Code-Insight-Manager der IDE und Merker von Atlas in der Registry unter HKCU, mit ausdrücklichen Schlüsseln (ohne
+/// die laufende IDE, damit es sich prüfen lässt): Wert Insight Manager im Optionsschlüssel der IDE, Merker im
+/// Schlüssel von Atlas. Die Schlüssel der laufenden IDE setzt TAtlasIdeInsightManagerSwitch ein.
+/// Der Merker folgt dem Manager: Er wird nur geschrieben, wenn der Manager danach wirklich so steht wie verlangt.
+/// Fehlt der Optionsschlüssel der IDE oder lässt er sich nicht schreiben, bleibt auch der Merker, wie er war;
+/// sonst hieße es „Atlas hat umgestellt“, obwohl nichts umgestellt ist.</remarks>
+unit Atlas.IDE.Base.Platform.InsightManagerStore;
 
 interface
 

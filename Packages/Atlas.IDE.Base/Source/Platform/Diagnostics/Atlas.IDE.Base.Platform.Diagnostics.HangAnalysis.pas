@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis;
-
-// Auswertung der Hänger in der IDE (#3636), ohne VCL und aus jedem Thread aufrufbar: der Knopf „Auswerten“ im Dialog
-// „Problem melden“ und im Fenster „Atlas-Diagnose“ reicht die Dateien des Diagnosepakets (TAtlasDiagnosticPackage.
-// Build, so wie sie in die ZIP-Datei kämen) hierher; die Auswertung selbst ist dieselbe wie beim MCP-Werkzeug
-// analyze_report (Atlas.Text.HangReport.*).
-// - Bekannte Ursachen: known-hangs.json neben dem Plugin (oder eine Ebene darüber), mit jedem Release geliefert.
-//   Fehlt die Datei oder ist sie nicht gültig, läuft die Auswertung ohne Urteile weiter und sagt es.
-// - Symbole: Atlas-Rahmen löst die Map neben der BPL auf, aber nur, wenn das Paket von dieser Version stammt; die
-//   Offsets einer anderen Version passten nicht zur Map.
-// - Das Ergebnis nennt nur, was im Paket steht (#1478, #3373), und kommt als Text ohne Markdown samt den Nummern der
-//   Issues, die das Fenster als Links zeigt.
+﻿/// <summary>Auswertung der Hänger in der IDE, ohne VCL und aus jedem Thread aufrufbar.</summary>
+/// <remarks>
+/// Auswertung der Hänger in der IDE (#3636), ohne VCL und aus jedem Thread aufrufbar: der Knopf „Auswerten“ im Dialog
+/// „Problem melden“ und im Fenster „Atlas-Diagnose“ reicht die Dateien des Diagnosepakets (TAtlasDiagnosticPackage.
+/// Build, so wie sie in die ZIP-Datei kämen) hierher; die Auswertung selbst ist dieselbe wie beim MCP-Werkzeug
+/// analyze_report (Atlas.Text.HangReport.*).
+/// - Bekannte Ursachen: known-hangs.json neben dem Plugin (oder eine Ebene darüber), mit jedem Release geliefert.
+///   Fehlt die Datei oder ist sie nicht gültig, läuft die Auswertung ohne Urteile weiter und sagt es.
+/// - Symbole: Atlas-Rahmen löst die Map neben der BPL auf, aber nur, wenn das Paket von dieser Version stammt; die
+///   Offsets einer anderen Version passten nicht zur Map.
+/// - Das Ergebnis nennt nur, was im Paket steht (#1478, #3373), und kommt als Text ohne Markdown samt den Nummern der
+///   Issues, die das Fenster als Links zeigt.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.HangAnalysis;
 
 interface
 
