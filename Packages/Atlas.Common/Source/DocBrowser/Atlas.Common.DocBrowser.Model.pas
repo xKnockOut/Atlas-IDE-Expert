@@ -3,7 +3,7 @@
 /// <remarks>
 /// Doku-Modell des Projekts (#2429) aus dem Symbolindex, als JSON für Serverbefehle und Doku-Browser:
 /// - Tree: Units mit Doku-Abdeckung (Zählung wie --doc-coverage, #2428).
-/// - UnitPage: Typen und freie Routinen einer Unit mit Kurzdoku.
+/// - UnitPage: Doku der Unit ("doc", aus dem ///-Block über unit, #4023), Typen und freie Routinen mit Kurzdoku.
 /// - SymbolPage: Typ (Signatur, Doku, Vorfahren, Interfaces, Nachfahren, Mitglieder) oder Mitglied bzw. Routine
 ///   (Signatur, Doku mit aufgelöstem inheritdoc und Herkunft, Überladungen).
 /// - Search: Namen und Kurzdoku.
@@ -454,6 +454,7 @@ var
   mUnit: TUnitIndex;
   mSymbol: TIndexSymbol;
   mTypes, mRoutines: TJSONArray;
+  mDoc: TXmlDoc;
 begin
   if not FindUnit(AUnitName, mUnit) then
   begin
@@ -463,6 +464,11 @@ begin
   Result.AddPair('kind', 'unit');
   Result.AddPair('name', mUnit.UnitName);
   Result.AddPair('file', TDocCoverage.RelativePath(mUnit.FileName, FInput.Root));
+  mDoc := TXmlDoc.Parse(TXmlDoc.UnitDoc(FFiles.Lines(mUnit.FileName)));
+  if not mDoc.IsEmpty then
+  begin
+    Result.AddPair('doc', TDocJson.ToJson(mDoc, TDocJson.Targets(FResolver, mUnit, '', mDoc)));
+  end;
   mTypes := TJSONArray.Create;
   mRoutines := TJSONArray.Create;
   Result.AddPair('types', mTypes);
