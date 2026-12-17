@@ -1,14 +1,15 @@
-﻿unit Atlas.Common.Semantics.TypeParameterRenames;
-
-// Typparameter umbenennen (#2424). Ein Typparameter gilt nur in seiner Datei:
-// - Typ TListe<T>: die Typdeklaration samt Methodenköpfen und jeder Rumpf
-//   TListe<T>.Methode;
-// - Methode Suche<U>: der Kopf in der Klasse und der Rumpf TListe<T>.Suche<U>.
-// Gefunden wird über die Token: jeder Bezeichner gleichen Namens ohne Punkt
-// davor im Geltungsbereich, außer in inneren Geltungsbereichen, die den Namen
-// neu vergeben (Methode Suche<T> in TListe<T>). Dazu die ///-Kommentare im
-// Geltungsbereich und direkt darüber, in denen <typeparam>/<typeparamref> den
-// Namen nennen können.
+﻿/// <summary>Benennt einen Typparameter in seiner Datei um.</summary>
+/// <remarks>
+/// Typparameter umbenennen (#2424). Ein Typparameter gilt nur in seiner Datei:
+/// - Typ TListe&lt;T&gt;: die Typdeklaration samt Methodenköpfen und jeder Rumpf
+///   TListe&lt;T&gt;.Methode;
+/// - Methode Suche&lt;U&gt;: der Kopf in der Klasse und der Rumpf TListe&lt;T&gt;.Suche&lt;U&gt;.
+/// Gefunden wird über die Token: jeder Bezeichner gleichen Namens ohne Punkt
+/// davor im Geltungsbereich, außer in inneren Geltungsbereichen, die den Namen
+/// neu vergeben (Methode Suche&lt;T&gt; in TListe&lt;T&gt;). Dazu die ///-Kommentare im
+/// Geltungsbereich und direkt darüber, in denen &lt;typeparam&gt;/&lt;typeparamref&gt; den
+/// Namen nennen können.</remarks>
+unit Atlas.Common.Semantics.TypeParameterRenames;
 
 interface
 

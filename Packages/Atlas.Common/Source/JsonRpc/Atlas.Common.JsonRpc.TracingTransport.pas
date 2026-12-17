@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.JsonRpc.TracingTransport;
-
-// Transport-Dekorator, der jede gelesene und geschriebene Nachricht in einen
-// Mitschnitt-Stream schreibt. Dient der Fehlersuche und als Quelle für
-// Protokolltests (Spezifikation, Abschnitte 8 und 10).
-//
-// Format je Zeile: <Zeitstempel> <Richtung> <JSON>
-//   -->  vom Client empfangen
-//   <--  an den Client gesendet
-//
-// Nach dem ersten Schreibfehler (z. B. Datenträger entfernt) schreibt der
-// Transport keinen Mitschnitt mehr und meldet das einmal über OnFailed
-//.
-//
-// Die letzten Zeilen (höchstens RecentMinutes alt und RecentMaxBytes groß)
-// hält er zusätzlich im Speicher (#1356): Das Diagnosepaket nimmt den Trace
-// der letzten Minuten mit, ohne die (rotierende, offene) Datei zu lesen.
+﻿/// <summary>Transport-Dekorator, der jede gelesene und geschriebene Nachricht mitschneidet (Fehlersuche,
+/// Protokolltests).</summary>
+/// <remarks>
+/// Transport-Dekorator, der jede gelesene und geschriebene Nachricht in einen
+/// Mitschnitt-Stream schreibt. Dient der Fehlersuche und als Quelle für
+/// Protokolltests (Spezifikation, Abschnitte 8 und 10).
+///
+/// Format je Zeile: &lt;Zeitstempel&gt; &lt;Richtung&gt; &lt;JSON&gt;
+///   --&gt;  vom Client empfangen
+///   &lt;--  an den Client gesendet
+///
+/// Nach dem ersten Schreibfehler (z. B. Datenträger entfernt) schreibt der
+/// Transport keinen Mitschnitt mehr und meldet das einmal über OnFailed
+/// .
+///
+/// Die letzten Zeilen (höchstens RecentMinutes alt und RecentMaxBytes groß)
+/// hält er zusätzlich im Speicher (#1356): Das Diagnosepaket nimmt den Trace
+/// der letzten Minuten mit, ohne die (rotierende, offene) Datei zu lesen.</remarks>
+unit Atlas.Common.JsonRpc.TracingTransport;
 
 interface
 
@@ -54,15 +56,25 @@ type
     /// <summary>Unter FLock: letzte Zeilen für RecentLines und ihre Zeichen.</summary>
     FRecent: TQueue<TRecentLine>;
     FRecentChars: Int64;
+    /// <summary>Hält ALine für RecentLines fest und verwirft Zeilen über cRecentMinutes oder cRecentMaxChars. Unter
+    /// FLock.</summary>
     procedure Remember(ATime: TDateTime; const ALine: string);
+    /// <summary>Schreibt eine Zeile mit Zeitstempel, Richtung AMarker und AText in den Mitschnitt; nach dem ersten
+    /// Schreibfehler nicht mehr, der Fehler geht einmal an OnFailed.</summary>
     procedure WriteTrace(const AMarker, AText: string);
+    /// <summary>Lesezugriff auf OnFailed unter FLock.</summary>
     function GetOnFailed: TJsonRpcTraceFailedEvent;
+    /// <summary>Schreibzugriff auf OnFailed unter FLock.</summary>
     procedure SetOnFailed(const AValue: TJsonRpcTraceFailedEvent);
   public
+    /// <summary>Schneidet die Nachrichten von AInner in ATrace mit; bei AOwnsTrace gibt der Transport ATrace
+    /// frei.</summary>
     constructor Create(const AInner: IJsonRpcTransport; ATrace: TStream; AOwnsTrace: Boolean);
     destructor Destroy; override;
     { IJsonRpcTransport }
+    /// <inheritdoc/>
     function ReadMessage: TJSONObject;
+    /// <inheritdoc/>
     procedure WriteMessage(const AMessage: TJSONObject);
     /// <summary>Zeilen der letzten AMinutes vor ANow (höchstens RecentMinutes), älteste zuerst, im Format der Datei
     /// ohne Zeilenende.</summary>

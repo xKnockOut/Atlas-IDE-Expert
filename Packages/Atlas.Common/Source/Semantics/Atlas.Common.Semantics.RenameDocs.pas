@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.Semantics.RenameDocs;
-
-// Namen in ///-Blöcken beim Umbenennen (#2424). Sichere Stellen sind nur
-// Attributwerte, nie freier Text:
-// - Parameter: <param name> und <paramref name> im Block über jedem Kopf, in
-//   dem das Umbenennen den Parameter ändert (Deklaration und Rumpf, #2425);
-//   gleichnamige Parameter anderer Routinen und Überladungen bleiben.
-// - Typparameter: <typeparam name> und <typeparamref name> in den ///-Kommentaren
-//   ihres Geltungsbereichs (TTypeParameterRenames).
-// - Symbole: cref in allen Dateien des Projekts, deren Ziel sich wie im Hover
-//   (TNameResolver.LocateCref) auf das umbenannte Symbol auflöst; qualifizierte
-//   Ziele (TKundenQuelle.Lade, T:-Präfix) ändern nur den betroffenen Teil. cref
-//   mit dem alten Namen, die sich nicht auflösen lassen, kommen als nicht
-//   geänderte Stellen zurück (atlasUnchanged), damit der Editor sie zeigt.
+﻿/// <summary>Benennt Namen in ///-Blöcken beim Umbenennen mit, nur an sicheren Stellen.</summary>
+/// <remarks>
+/// Namen in ///-Blöcken beim Umbenennen (#2424). Sichere Stellen sind nur
+/// Attributwerte, nie freier Text:
+/// - Parameter: &lt;param name&gt; und &lt;paramref name&gt; im Block über jedem Kopf, in
+///   dem das Umbenennen den Parameter ändert (Deklaration und Rumpf, #2425);
+///   gleichnamige Parameter anderer Routinen und Überladungen bleiben.
+/// - Typparameter: &lt;typeparam name&gt; und &lt;typeparamref name&gt; in den ///-Kommentaren
+///   ihres Geltungsbereichs (TTypeParameterRenames).
+/// - Symbole: cref in allen Dateien des Projekts, deren Ziel sich wie im Hover
+///   (TNameResolver.LocateCref) auf das umbenannte Symbol auflöst; qualifizierte
+///   Ziele (TKundenQuelle.Lade, T:-Präfix) ändern nur den betroffenen Teil. cref
+///   mit dem alten Namen, die sich nicht auflösen lassen, kommen als nicht
+///   geänderte Stellen zurück (atlasUnchanged), damit der Editor sie zeigt.</remarks>
+unit Atlas.Common.Semantics.RenameDocs;
 
 interface
 

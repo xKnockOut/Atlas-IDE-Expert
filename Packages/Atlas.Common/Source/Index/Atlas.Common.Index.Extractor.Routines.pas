@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Index.Extractor.Routines;
-
-// Implementierung einer Routine im Rumpf der Unit und ihre Symbole im Index:
-// die Deklaration (gleicher Name und Typ, bei Überladungen dieselben
-// Parametertypen) und das Symbol der Implementierung selbst. Gemeinsam für
-// Angaben, die der Extraktor aus Rümpfen an beide Symbole hängt: inline-Verweise
-// (Atlas.Common.Index.Extractor.InlineRefs) und die Besitz-Zusammenfassung je
-// Parameter (Atlas.Common.Index.Extractor.ParamOwnership).
+﻿/// <summary>Ordnet die Implementierung einer Routine im Rumpf ihrem Deklarations- und Implementierungssymbol im Index
+/// zu.</summary>
+/// <remarks>
+/// Implementierung einer Routine im Rumpf der Unit und ihre Symbole im Index:
+/// die Deklaration (gleicher Name und Typ, bei Überladungen dieselben
+/// Parametertypen) und das Symbol der Implementierung selbst. Gemeinsam für
+/// Angaben, die der Extraktor aus Rümpfen an beide Symbole hängt: inline-Verweise
+/// (Atlas.Common.Index.Extractor.InlineRefs) und die Besitz-Zusammenfassung je
+/// Parameter (Atlas.Common.Index.Extractor.ParamOwnership).</remarks>
+unit Atlas.Common.Index.Extractor.Routines;
 
 interface
 
@@ -27,6 +29,7 @@ type
     FRoutines: TObjectDictionary<string, TList<Integer>>;
     FIndexed: Integer;
   public
+    /// <summary>Zuordnung über die Symbole ASymbols; die Liste gehört dem Aufrufer.</summary>
     constructor Create(ASymbols: TList<TIndexSymbol>);
     destructor Destroy; override;
     /// <summary>Positionen der Routinen namens AName in AContainer; nil ohne.</summary>
@@ -41,6 +44,7 @@ type
       const AChange: TIndexSymbolChange);
     /// <summary>Teilt "TFoo.Bar" in Typ und Namen; ohne Punkt ist AContainer ''.</summary>
     class procedure SplitName(const AFullName: string; out AContainer, AName: string); static;
+    /// <summary>Symbole der Unit, an die Change die Angaben hängt; gehört dem Aufrufer.</summary>
     property Symbols: TList<TIndexSymbol> read FSymbols;
   end;
 

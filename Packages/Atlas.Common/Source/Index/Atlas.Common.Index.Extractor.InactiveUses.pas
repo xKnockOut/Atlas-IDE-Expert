@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Index.Extractor.InactiveUses;
-
-// Units, die nur in einem inaktiven {$IFDEF}-Zweig einer uses-Liste stehen (#2993). Der Extraktor liest den Text
-// ohne die inaktiven Zweige; eine Unit wie Winapi.Windows hinter {$IFDEF MSWINDOWS} fehlt deshalb in
-// InterfaceUses und ImplementationUses, und der Index erfährt nie von ihr. get_index_coverage zeigt sie trotzdem als
-// Lücke („unter Linux inaktiv“), damit klar ist, warum eine Regel dort weniger prüft.
-//
-// Gelesen wird der ganze Text ohne Vorverarbeitung: Kommentare, Direktiven ({$…}) und Zeichenketten überspringt
-// die Suche, alles zwischen dem Wort uses und dem Semikolon zählt als Liste. Von dieser Menge gehen die Units ab,
-// die der Extraktor schon aus dem aktiven Text kennt.
+﻿/// <summary>Findet Units, die nur in inaktiven {$IFDEF}-Zweigen einer uses-Liste stehen (#2993), für die
+/// Index-Lücken.</summary>
+/// <remarks>
+/// Units, die nur in einem inaktiven {$IFDEF}-Zweig einer uses-Liste stehen (#2993). Der Extraktor liest den Text
+/// ohne die inaktiven Zweige; eine Unit wie Winapi.Windows hinter {$IFDEF MSWINDOWS} fehlt deshalb in
+/// InterfaceUses und ImplementationUses, und der Index erfährt nie von ihr. get_index_coverage zeigt sie trotzdem als
+/// Lücke („unter Linux inaktiv“), damit klar ist, warum eine Regel dort weniger prüft.
+///
+/// Gelesen wird der ganze Text ohne Vorverarbeitung: Kommentare, Direktiven ({$…}) und Zeichenketten überspringt
+/// die Suche, alles zwischen dem Wort uses und dem Semikolon zählt als Liste. Von dieser Menge gehen die Units ab,
+/// die der Extraktor schon aus dem aktiven Text kennt.</remarks>
+unit Atlas.Common.Index.Extractor.InactiveUses;
 
 interface
 

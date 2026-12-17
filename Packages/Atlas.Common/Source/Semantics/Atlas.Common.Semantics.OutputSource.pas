@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Semantics.OutputSource;
-
-// Ausgabe zur Stelle (#2613): Eine Zeile, wie ein Programm sie ausgegeben hat („Zeitgrenze von 600 s erreicht.“),
-// auf die Muster zurückführen, die sie erzeugt haben können.
-//
-// Muster sind Stringausdrücke im Quelltext: Literale und Zeichencodes, mit + verkettet; ein Operand, der kein
-// Literal ist (Variable, Aufruf), wird eine Lücke für beliebigen Text. Platzhalter von Format (#56,
-// Pascal.FormatStrings) werden Lücken nach ihrem Typ: %d/%u ganze Zahl, %e/%f/%g/%n/%m Zahl mit Trennern beider
-// Sprachen, %x/%p hexadezimal, sonst beliebiger Text. Muster mit weniger als cMinFixed festen Zeichen bleiben
-// weg, weil sie auf fast alles passen. Bei Texttabellen (De: '…'; En: '…') kennt jedes Muster den Text der
-// anderen Sprache.
-//
-// Abgleich: Das Muster darf irgendwo in der Zeile stehen (Präfixe wie Datei:Zeile oder Regel-IDs gehören zu
-// einem anderen Muster). Eine Lücke am Anfang bzw. Ende reicht bis zum Zeilenanfang bzw. -ende. Rangfolge nach
-// überdeckter Länge der Zeile, dann festen Zeichen, dann Datei und Stelle; gemessen an 167 echten Zeilen
-// (Messung zu #2613) führt die überdeckte Länge auf die Meldung statt auf ein kurzes Bruchstück wie die
-// Regel-ID. Ein Vorfilter (längstes festes Stück muss in der Zeile stehen) hält den Abgleich schnell.
+﻿/// <summary>Führt eine ausgegebene Zeile auf die Stringausdrücke im Quelltext zurück, die sie erzeugt haben
+/// können.</summary>
+/// <remarks>
+/// Ausgabe zur Stelle (#2613): Eine Zeile, wie ein Programm sie ausgegeben hat („Zeitgrenze von 600 s erreicht.“),
+/// auf die Muster zurückführen, die sie erzeugt haben können.
+///
+/// Muster sind Stringausdrücke im Quelltext: Literale und Zeichencodes, mit + verkettet; ein Operand, der kein
+/// Literal ist (Variable, Aufruf), wird eine Lücke für beliebigen Text. Platzhalter von Format (#56,
+/// Pascal.FormatStrings) werden Lücken nach ihrem Typ: %d/%u ganze Zahl, %e/%f/%g/%n/%m Zahl mit Trennern beider
+/// Sprachen, %x/%p hexadezimal, sonst beliebiger Text. Muster mit weniger als cMinFixed festen Zeichen bleiben
+/// weg, weil sie auf fast alles passen. Bei Texttabellen (De: '…'; En: '…') kennt jedes Muster den Text der
+/// anderen Sprache.
+///
+/// Abgleich: Das Muster darf irgendwo in der Zeile stehen (Präfixe wie Datei:Zeile oder Regel-IDs gehören zu
+/// einem anderen Muster). Eine Lücke am Anfang bzw. Ende reicht bis zum Zeilenanfang bzw. -ende. Rangfolge nach
+/// überdeckter Länge der Zeile, dann festen Zeichen, dann Datei und Stelle; gemessen an 167 echten Zeilen
+/// (Messung zu #2613) führt die überdeckte Länge auf die Meldung statt auf ein kurzes Bruchstück wie die
+/// Regel-ID. Ein Vorfilter (längstes festes Stück muss in der Zeile stehen) hält den Abgleich schnell.</remarks>
+unit Atlas.Common.Semantics.OutputSource;
 
 interface
 
@@ -63,6 +65,7 @@ type
     First: Integer;
     Last: Integer;
     Values: TArray<TOutputValue>;
+    /// <summary>Zahl der überdeckten Zeichen (Last - First + 1).</summary>
     function Covered: Integer;
     /// <summary>"%d = 600, %s = Meier".</summary>
     function ValuesText: string;
@@ -86,12 +89,16 @@ type
   private
     FFiles: TDictionary<string, TArray<TOutputPattern>>;
   public
+    /// <summary>Leere Sammlung ohne Muster.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Muster von AFileName aus AText (ersetzt frühere).</summary>
     procedure AddFile(const AText, AFileName: string);
+    /// <summary>Vergisst die Muster von AFileName; unbekannte Dateien bleiben wirkungslos.</summary>
     procedure RemoveFile(const AFileName: string);
+    /// <summary>Dateien, von denen Muster vorliegen.</summary>
     function Files: TArray<string>;
+    /// <summary>Zahl der Muster über alle Dateien.</summary>
     function Count: Integer;
     /// <summary>Treffer für ALine, beste zuerst; AFilter: nur Dateien, deren Name den Text enthält ('' = alle).
     /// </summary>
@@ -108,8 +115,11 @@ type
     FSources: TOutputSources;
     FStamps: TDictionary<string, Int64>;
     FUnits: Integer;
+    /// <summary>Liest die Muster der Projekt-Units neu, deren Stand sich geändert hat, und vergisst Dateien, die nicht
+    /// mehr im Index stehen. Ruft der Aufrufer unter der Sperre.</summary>
     procedure Refresh;
   public
+    /// <summary>Dienst über AIndex; AReadText liest den Text einer Datei (geöffnete Dokumente zuerst).</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TDocumentReadText);
     destructor Destroy; override;
     /// <summary>Treffer je Zeile von ALines, beste zuerst; AUnits: Zahl der durchsuchten Units, APatterns:

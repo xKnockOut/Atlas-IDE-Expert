@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Semantics.CallOwnership;
-
-// Was eine gerufene Routine mit einem Objekt macht, das als Argument an sie
-// geht, auch über Unit-Grenzen: Die Namensauflösung findet die Routine, ihre
-// Zusammenfassung je Parameter steht im Index (TIndexSymbol.ParamOwnership,
-// Atlas.Common.Pascal.ParamOwnership). Reicht die Routine das Objekt nur weiter,
-// folgt die Abfrage den Weitergaben bis zur Tiefe cMaxDepth; ein Kreis zählt als
-// geliehen. Gemeinsam für die Leckregel local-object-not-freed und die Marke „Wer
-// gibt das frei?“ (Rules.Ownership).
-//
-// Vorsichtig, weil „geliehen“ eine Leckmeldung auslösen kann: Unknown bei
-// virtuellen Methoden (ein Nachfahr kann anders handeln), bei Überladungen mit
-// verschiedenen Aussagen, ohne Zusammenfassung und wenn eine Weitergabe unklar
-// ist. Routinen der RTL, die der Index nicht kennt (ohne Quelltext der RTL),
-// kommen aus der kleinen Tabelle cKnownRoutines.
-// Abfragen kosten nur Nachschlagen im Index; Ergebnisse je Routine und Stelle
-// bleiben für die Lebensdauer des Objekts gemerkt (Hover, Prüflauf einer Datei).
+﻿/// <summary>Was eine gerufene Routine mit einem übergebenen Objekt macht, über die Namensauflösung auch über
+/// Unit-Grenzen.</summary>
+/// <remarks>
+/// Was eine gerufene Routine mit einem Objekt macht, das als Argument an sie
+/// geht, auch über Unit-Grenzen: Die Namensauflösung findet die Routine, ihre
+/// Zusammenfassung je Parameter steht im Index (TIndexSymbol.ParamOwnership,
+/// Atlas.Common.Pascal.ParamOwnership). Reicht die Routine das Objekt nur weiter,
+/// folgt die Abfrage den Weitergaben bis zur Tiefe cMaxDepth; ein Kreis zählt als
+/// geliehen. Gemeinsam für die Leckregel local-object-not-freed und die Marke „Wer
+/// gibt das frei?“ (Rules.Ownership).
+///
+/// Vorsichtig, weil „geliehen“ eine Leckmeldung auslösen kann: Unknown bei
+/// virtuellen Methoden (ein Nachfahr kann anders handeln), bei Überladungen mit
+/// verschiedenen Aussagen, ohne Zusammenfassung und wenn eine Weitergabe unklar
+/// ist. Routinen der RTL, die der Index nicht kennt (ohne Quelltext der RTL),
+/// kommen aus der kleinen Tabelle cKnownRoutines.
+/// Abfragen kosten nur Nachschlagen im Index; Ergebnisse je Routine und Stelle
+/// bleiben für die Lebensdauer des Objekts gemerkt (Hover, Prüflauf einer Datei).</remarks>
+unit Atlas.Common.Semantics.CallOwnership;
 
 interface
 
@@ -52,11 +54,18 @@ type
     FForwards: TNameResolver;
     FMemo: TDictionary<string, TCallEffect>;
     FPending: TDictionary<string, Boolean>;
+    /// <summary>Namensauflöser für die gerufenen Units, beim ersten Aufruf angelegt; gehört dem Objekt.</summary>
     function ForwardResolver: TNameResolver;
+    /// <summary>Wirkung der Routine ASymbol auf ihr Argument Nummer AArgument; reicht sie es nur weiter, werden die
+    /// Weitergaben bis zur Tiefengrenze verfolgt (dann Unknown). Gemerkt je Symbol und Argument.</summary>
     function SymbolEffect(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol; AArgument, ADepth: Integer):
       TCallEffect;
+    /// <summary>Wirkung einer Weitergabe AForward: löst das gerufene Ziel auf (zuerst Methoden der eigenen Klasse) und
+    /// bewertet dessen Argument; Unknown, wenn das Ziel nicht auflösbar ist.</summary>
     function ForwardEffect(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol; const AForward: TParamForward;
       ADepth: Integer): TCallEffect;
+    /// <summary>Vereinte Wirkung aller Überladungen ASymbols, die zur Argumentzahl AArgumentCount passen (-1: jede);
+    /// Unknown, wenn keine passt oder eine Unknown liefert. Ein Kreis zählt als Borrows.</summary>
     function RoutinesEffect(const AUnit: TUnitIndex; const ASymbols: TArray<TIndexSymbol>; AArgument,
       AArgumentCount, ADepth: Integer): TCallEffect;
   public

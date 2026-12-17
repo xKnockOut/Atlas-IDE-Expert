@@ -1,18 +1,19 @@
-﻿unit Atlas.Common.Semantics.NameSuggestions;
-
-// Namensvorschläge für Variablen (#452, ARG-054), Teil ohne Namensauflösung:
-//   - Site: Namensposition einer Deklaration, deren Typ rechts vom Caret
-//     schon dasteht ("|: TCustomerList;", auch mit angefangenem Namen):
-//     var-Abschnitt (lokal oder global), Inline-var, Feld in Klasse oder
-//     Record (auch nach private … und in class var) und Parameter.
-//   - Bases: Namen aus dem Typ ohne T/I-Präfix und Unit: Mehrzahl bei Listen-
-//     und Array-Typen (Customers), vollständig (CustomerList) und letzter
-//     Wortteil (List); reservierte Wörter (Array, Set) entfallen.
-//   - Präfix F, A bzw. L nur, wenn mindestens 60 % der Deklarationen dieser
-//     Art im Projekt es tragen (UsesPrefix) oder die Projektdatei es vorgibt;
-//     vergebene Namen bekommen eine Ziffer (Unique).
-// Vergebene Namen und die Zählung des Projekts bringt
-// Lsp.Completion über Namensauflösung und Index mit.
+﻿/// <summary>Namensvorschläge für Variablen aus ihrem Typ.</summary>
+/// <remarks>
+/// Namensvorschläge für Variablen (#452, ARG-054), Teil ohne Namensauflösung:
+///   - Site: Namensposition einer Deklaration, deren Typ rechts vom Caret
+///     schon dasteht ("|: TCustomerList;", auch mit angefangenem Namen):
+///     var-Abschnitt (lokal oder global), Inline-var, Feld in Klasse oder
+///     Record (auch nach private … und in class var) und Parameter.
+///   - Bases: Namen aus dem Typ ohne T/I-Präfix und Unit: Mehrzahl bei Listen-
+///     und Array-Typen (Customers), vollständig (CustomerList) und letzter
+///     Wortteil (List); reservierte Wörter (Array, Set) entfallen.
+///   - Präfix F, A bzw. L nur, wenn mindestens 60 % der Deklarationen dieser
+///     Art im Projekt es tragen (UsesPrefix) oder die Projektdatei es vorgibt;
+///     vergebene Namen bekommen eine Ziffer (Unique).
+/// Vergebene Namen und die Zählung des Projekts bringt
+/// Lsp.Completion über Namensauflösung und Index mit.</remarks>
+unit Atlas.Common.Semantics.NameSuggestions;
 
 interface
 

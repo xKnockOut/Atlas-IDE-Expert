@@ -1,19 +1,20 @@
-﻿unit Atlas.Common.Semantics.ResolutionCoverage.Report;
-
-// Bericht zur Auflösungsgüte (#3958) für get_index_coverage section=resolution.
-//
-// Markdown: Überschrift mit dem Anteil eindeutig aufgelöster Verwendungen, Zahl unsicher und unaufgelöst, Tabelle
-// der Gründe (häufigste zuerst), Tabelle der Units mit der geringsten Auflösung und Hinweise (fehlende Units stehen
-// in section=gaps; vor rename_symbol diese Units nachsehen).
-//
-// JSON (Format 1):
-//   {"format": 1, "section": "resolution", "generation": 7, "unitCount": 3, "unreadable": 0,
-//    "total": {"usages": 1000, "sure": 960, "uncertain": 10, "unresolved": 30, "sharePermille": 960,
-//              "reasons": {"unknownType": 0, "with": 21, ...}},
-//    "units": [{"unit": "UKasseDruck", "file": "C:\\P\\UKasseDruck.pas", "usages": 100, ..., "reasons": {...},
-//               "topReasons": ["with", "missingUnit"]}]}
-// Gründe: unknownType, with, ambiguous, generic, inactiveBranch, missingUnit, unknownName. sharePermille ist
-// abgerundet (999 heißt: nicht alle eindeutig).
+﻿/// <summary>Bericht zur Auflösungsgüte als Markdown und JSON.</summary>
+/// <remarks>
+/// Bericht zur Auflösungsgüte (#3958) für get_index_coverage section=resolution.
+///
+/// Markdown: Überschrift mit dem Anteil eindeutig aufgelöster Verwendungen, Zahl unsicher und unaufgelöst, Tabelle
+/// der Gründe (häufigste zuerst), Tabelle der Units mit der geringsten Auflösung und Hinweise (fehlende Units stehen
+/// in section=gaps; vor rename_symbol diese Units nachsehen).
+///
+/// JSON (Format 1):
+///   {"format": 1, "section": "resolution", "generation": 7, "unitCount": 3, "unreadable": 0,
+///    "total": {"usages": 1000, "sure": 960, "uncertain": 10, "unresolved": 30, "sharePermille": 960,
+///              "reasons": {"unknownType": 0, "with": 21, ...}},
+///    "units": [{"unit": "UKasseDruck", "file": "C:\\P\\UKasseDruck.pas", "usages": 100, ..., "reasons": {...},
+///               "topReasons": ["with", "missingUnit"]}]}
+/// Gründe: unknownType, with, ambiguous, generic, inactiveBranch, missingUnit, unknownName. sharePermille ist
+/// abgerundet (999 heißt: nicht alle eindeutig).</remarks>
+unit Atlas.Common.Semantics.ResolutionCoverage.Report;
 
 interface
 

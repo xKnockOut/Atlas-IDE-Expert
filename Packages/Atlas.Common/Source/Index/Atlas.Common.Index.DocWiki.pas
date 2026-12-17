@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Index.DocWiki;
-
-// Links zur Embarcadero DocWiki für RTL- und VCL-Symbole im Hover (#27).
-// Schema: https://docwiki.embarcadero.com/Libraries/<Release>/en/<Unit>.<Typ>.<Name>
-// Der Release-Name folgt der Delphi-Version aus atlas.json (TDelphiReleases).
+﻿/// <summary>Links zur Embarcadero DocWiki für RTL- und VCL-Symbole im Hover (#27).</summary>
+/// <remarks>
+/// Links zur Embarcadero DocWiki für RTL- und VCL-Symbole im Hover (#27).
+/// Schema: https://docwiki.embarcadero.com/Libraries/&lt;Release&gt;/en/&lt;Unit&gt;.&lt;Typ&gt;.&lt;Name&gt;
+/// Der Release-Name folgt der Delphi-Version aus atlas.json (TDelphiReleases).</remarks>
+unit Atlas.Common.Index.DocWiki;
 
 interface
 

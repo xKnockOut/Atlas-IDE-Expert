@@ -1,42 +1,43 @@
-﻿unit Atlas.Common.Semantics.ControlFlow;
-
-// Kontrollflussgraph je Routine als gemeinsamer Dienst für flussbasierte
-// Prüfregeln (unerreichbarer Code, nicht gesetztes Result, nicht
-// initialisierte Variablen, Speicherlecks, ungenutzte Variablen).
-//
-// Jede Anweisung ist ein Knoten. Bedingungen von if, case und Schleifen
-// sind eigene Knoten der Art Condition. Berücksichtigt werden
-// try/finally/except, Exit, Break, Continue, raise, Abort, Halt und goto,
-// dazu Aufrufe von Routinen mit der Direktive noreturn (wie Abort), wenn der
-// Aufrufer sie nennt (TFlowNoReturnLookup), und Exception.RaiseOuterException
-// bzw. ThrowOuterException, die wie raise immer auslösen (#3919).
-// Innerhalb eines try kann jede Anweisung eine Ausnahme auslösen; außerhalb
-// führen nur raise und Abort zum Knoten RaiseExit.
-//
-// Ein finally-Block wird je Ausgang einmal modelliert: für das normale Ende
-// des try-Teils und für jedes Sprungziel (Exit, Break, Continue, Ausnahme)
-// eine eigene Kopie, deren Ende nur zu diesem Ziel führt. Mit einer Kopie
-// für alle liefe der Weg einer Ausnahme nach dem finally normal weiter, und
-// result-not-set meldete jede Funktion, die Result im try-Teil setzt (#647).
-//
-// Zuweisungen: einfache Zuweisungen an einen Bezeichner, Schleifenvariablen,
-// Inline-Variablen mit Startwert und Exit(Wert) für Result.
-//
-// Unsichere Änderungen (#143): Übergibt eine Anweisung eine Variable an einen
-// var- oder out-Parameter oder an eine Routine mit unbekannter Signatur
-// (TryGetValue(K, Result), SetLength(Result, N), FillChar(Result, …)), nimmt
-// sie ihre Adresse (@Result, Addr(Result)), weist sie einem Teil zu
-// (Result.Feld := …, Result[I] := …), ruft eine Methode auf ihr auf, nutzt sie
-// in with oder erwähnt sie in einer anonymen Methode, "berührt" der Knoten die
-// Variable: Sie kann danach gesetzt sein oder nicht. Abfragen über Wege durch
-// einen solchen Knoten antworten Unknown statt No oder Yes. Die Signatur
-// liefert ein TFlowSignatureLookup (Pascal.FlowSignatures); ohne Angabe gelten die Routinen derselben
-// Datei und die Standardroutinen, Aufrufe über Objekte (Obj.Methode) sind
-// unbekannt. Bei bekannter Signatur mit Wertparameter (ohne Modifizierer oder
-// const) bleibt die Aussage unverändert.
-//
-// Enthält die Routine asm oder Syntaxfehler, ist der Graph unvollständig;
-// die Abfragen liefern dann Unknown statt einer Vermutung.
+﻿/// <summary>Kontrollflussgraph je Routine als gemeinsamer Dienst der flussbasierten Prüfregeln.</summary>
+/// <remarks>
+/// Kontrollflussgraph je Routine als gemeinsamer Dienst für flussbasierte
+/// Prüfregeln (unerreichbarer Code, nicht gesetztes Result, nicht
+/// initialisierte Variablen, Speicherlecks, ungenutzte Variablen).
+///
+/// Jede Anweisung ist ein Knoten. Bedingungen von if, case und Schleifen
+/// sind eigene Knoten der Art Condition. Berücksichtigt werden
+/// try/finally/except, Exit, Break, Continue, raise, Abort, Halt und goto,
+/// dazu Aufrufe von Routinen mit der Direktive noreturn (wie Abort), wenn der
+/// Aufrufer sie nennt (TFlowNoReturnLookup), und Exception.RaiseOuterException
+/// bzw. ThrowOuterException, die wie raise immer auslösen (#3919).
+/// Innerhalb eines try kann jede Anweisung eine Ausnahme auslösen; außerhalb
+/// führen nur raise und Abort zum Knoten RaiseExit.
+///
+/// Ein finally-Block wird je Ausgang einmal modelliert: für das normale Ende
+/// des try-Teils und für jedes Sprungziel (Exit, Break, Continue, Ausnahme)
+/// eine eigene Kopie, deren Ende nur zu diesem Ziel führt. Mit einer Kopie
+/// für alle liefe der Weg einer Ausnahme nach dem finally normal weiter, und
+/// result-not-set meldete jede Funktion, die Result im try-Teil setzt (#647).
+///
+/// Zuweisungen: einfache Zuweisungen an einen Bezeichner, Schleifenvariablen,
+/// Inline-Variablen mit Startwert und Exit(Wert) für Result.
+///
+/// Unsichere Änderungen (#143): Übergibt eine Anweisung eine Variable an einen
+/// var- oder out-Parameter oder an eine Routine mit unbekannter Signatur
+/// (TryGetValue(K, Result), SetLength(Result, N), FillChar(Result, …)), nimmt
+/// sie ihre Adresse (@Result, Addr(Result)), weist sie einem Teil zu
+/// (Result.Feld := …, Result[I] := …), ruft eine Methode auf ihr auf, nutzt sie
+/// in with oder erwähnt sie in einer anonymen Methode, "berührt" der Knoten die
+/// Variable: Sie kann danach gesetzt sein oder nicht. Abfragen über Wege durch
+/// einen solchen Knoten antworten Unknown statt No oder Yes. Die Signatur
+/// liefert ein TFlowSignatureLookup (Pascal.FlowSignatures); ohne Angabe gelten die Routinen derselben
+/// Datei und die Standardroutinen, Aufrufe über Objekte (Obj.Methode) sind
+/// unbekannt. Bei bekannter Signatur mit Wertparameter (ohne Modifizierer oder
+/// const) bleibt die Aussage unverändert.
+///
+/// Enthält die Routine asm oder Syntaxfehler, ist der Graph unvollständig;
+/// die Abfragen liefern dann Unknown statt einer Vermutung.</remarks>
+unit Atlas.Common.Semantics.ControlFlow;
 
 interface
 
@@ -67,23 +68,34 @@ type
     FMayRaise: Boolean;
     FRaiseEntry: Boolean;
   public
+    /// <summary>Knoten Nummer AIndex der Art AKind zur Anweisung ASyntax (nil bei Entry, Exit, RaiseExit und Join); der
+    /// Syntaxbaum gehört dem Aufrufer.</summary>
     constructor Create(AIndex: Integer; AKind: TFlowNodeKind; ASyntax: TSyntaxNode);
     destructor Destroy; override;
+    /// <summary>Nummer des Knotens im Graphen (Position in Nodes).</summary>
     property Index: Integer read FIndex;
+    /// <summary>Art des Knotens: Anfang, Ende, Ausgang über Ausnahme, Anweisung, Bedingung oder
+    /// Zusammenführung.</summary>
     property Kind: TFlowNodeKind read FKind;
     /// <summary>Anweisung oder Bedingung; nil bei Entry, Exit, RaiseExit und Join.</summary>
     property Syntax: TSyntaxNode read FSyntax;
     /// <summary>Name der Variablen, der dieser Knoten einen Wert zuweist; sonst ''.</summary>
     property Defines: string read FDefines;
+    /// <summary>Liest der Knoten AName sicher (ohne Groß-/Kleinschreibung)?</summary>
     function ReadsName(const AName: string): Boolean;
+    /// <summary>Liest der Knoten AName möglicherweise (etwa als var-Argument oder über eine Adresse)?</summary>
     function MaybeReadsName(const AName: string): Boolean;
+    /// <summary>Ändert der Knoten AName unsicher (var- und out-Argumente, Adressen, Teilzuweisungen, with, anonyme
+    /// Methoden)?</summary>
     function TouchesName(const AName: string): Boolean;
     /// <summary>Anweisung in einem try: Sie kann eine Ausnahme auslösen, bevor sie wirkt (#915).</summary>
     property MayRaise: Boolean read FMayRaise;
     /// <summary>Führt die Kante zu ANext nur über eine mögliche Ausnahme dieser Anweisung (nicht über raise)?
     /// Regeln, die einem Wert folgen, können solche Wege auslassen (use-after-free, #915).</summary>
     function IsImplicitRaiseEdge(ANext: TFlowNode): Boolean;
+    /// <summary>Nachfolger im Graphen; die Liste gehört dem Knoten, die Knoten dem Graphen.</summary>
     property Successors: TList<TFlowNode> read FSuccessors;
+    /// <summary>Vorgänger im Graphen; die Liste gehört dem Knoten, die Knoten dem Graphen.</summary>
     property Predecessors: TList<TFlowNode> read FPredecessors;
   end;
 
@@ -107,6 +119,7 @@ type
     FComplete: Boolean;
     FFallThrough: TArray<TFlowNode>;
     FDominators: TArray<TArray<Boolean>>;
+    /// <summary>Berechnet einmal die Dominatoren aller Knoten; unerreichbare Vorgänger zählen nicht.</summary>
     procedure ComputeDominators;
     /// <summary>Ein Durchgang über alle Knoten; True, wenn sich etwas geändert hat.</summary>
     function UpdateDominators(const AReachable: TArray<Boolean>): Boolean;
@@ -116,6 +129,7 @@ type
     /// raise), ist nur until unerreichbar; das meldet loop-runs-at-most-once, nicht unreachable-code.</summary>
     function IsConditionOfReachedRepeat(ANode: TFlowNode): Boolean;
   public
+    /// <summary>Leerer, vollständiger Graph; Build füllt ihn.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Baut den Graphen für eine Routine (RoutineDecl, AnonymousMethod)
@@ -130,15 +144,19 @@ type
       const ANoReturn: TFlowNoReturnLookup): TControlFlowGraph; overload; static;
     /// <summary>Wie oben mit ALookup = nil.</summary>
     class function Build(ARoutine: TSyntaxNode): TControlFlowGraph; overload; static;
+    /// <summary>Erster Knoten zur Anweisung ASyntax (bei Schleifen der Start); nil ohne.</summary>
     function NodeOf(ASyntax: TSyntaxNode): TFlowNode;
     /// <summary>Flussknoten der Anweisung um ASyntax: NodeOf von ASyntax oder des nächsten Vorfahren mit Knoten;
     /// nil ohne.</summary>
     function EnclosingNodeOf(ASyntax: TSyntaxNode): TFlowNode;
+    /// <summary>Ist ANode vom Anfang aus erreichbar? Unknown statt No, wenn der Graph unvollständig ist.</summary>
     function IsReachable(ANode: TFlowNode): TFlowAnswer;
     /// <summary>Wird A auf jedem Weg vom Anfang zu B durchlaufen?</summary>
     function Dominates(A, B: TFlowNode): TFlowAnswer;
     /// <summary>Anweisungen, die vom Anfang aus nicht erreichbar sind.</summary>
     function UnreachableStatements: TArray<TFlowNode>;
+    /// <summary>Zuweisungen an AName, die ANode ohne erneute Zuweisung erreichen, und ob ein Weg vom Anfang ohne (oder
+    /// nur mit unsicherer) Zuweisung ankommt.</summary>
     function ReachingDefinitions(ANode: TFlowNode; const AName: string): TReachingDefinitions;
     /// <summary>Kann die Routine normal enden, ohne dass AName (z. B. Result) gesetzt wurde?
     /// Unknown, wenn das nur über eine unsichere Änderung möglich ist.</summary>
@@ -147,9 +165,13 @@ type
     function MayReadBeforeWrite(const AName: string): TFlowAnswer; overload;
     /// <summary>Kann AName beim Erreichen von ANode noch ohne Zuweisung sein?</summary>
     function MayReadBeforeWrite(ANode: TFlowNode; const AName: string): TFlowAnswer; overload;
+    /// <summary>Alle Knoten, nach Index; gehören dem Graphen.</summary>
     property Nodes: TObjectList<TFlowNode> read FNodes;
+    /// <summary>Anfangsknoten der Routine.</summary>
     property Entry: TFlowNode read FEntry;
+    /// <summary>Endknoten für das normale Ende und Exit.</summary>
     property ExitNode: TFlowNode read FExit;
+    /// <summary>Endknoten für das Verlassen über eine Ausnahme.</summary>
     property RaiseExit: TFlowNode read FRaiseExit;
     /// <summary>False bei asm oder Syntaxfehlern in der Routine.</summary>
     property Complete: Boolean read FComplete;

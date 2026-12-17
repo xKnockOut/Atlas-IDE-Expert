@@ -83,8 +83,11 @@ const
     (De: 'Keine Routine mit Rumpf in %s (routine oder line angeben)';
     En: 'No routine with a body in %s (give routine or line)'));
 
-/// <summary>Kennungen aus "operators": Liste oder Text mit Kommas; nil = alle.</summary>
+/// <summary>Kennungen aus "operators": Liste oder Text mit Kommas, ohne leere Einträge; nil = alle.</summary>
 function OperatorIdsOf(const AArguments: TJSONObject): TArray<string>;
+var
+  mIds: TArray<string>;
+  mId: string;
 begin
   Result := nil;
   if AArguments = nil then
@@ -93,11 +96,19 @@ begin
   end;
   if AArguments.GetValue('operators') is TJSONArray then
   begin
-    Result := TJsonRead.Strings(AArguments, 'operators');
+    mIds := TJsonRead.Strings(AArguments, 'operators');
   end
   else
   begin
-    Result := TMcpArgs.OptionalString(AArguments, 'operators').Split([',', ';']);
+    mIds := TMcpArgs.OptionalString(AArguments, 'operators').Split([',', ';']);
+  end;
+  // Free Pascal teilt '' in einen leeren Eintrag; der hieße sonst „kein Operator“ statt „alle“.
+  for mId in mIds do
+  begin
+    if Trim(mId) <> '' then
+    begin
+      Result := Result + [Trim(mId)];
+    end;
   end;
 end;
 

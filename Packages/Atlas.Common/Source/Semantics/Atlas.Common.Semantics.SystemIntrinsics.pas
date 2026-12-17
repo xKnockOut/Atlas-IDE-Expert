@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Semantics.SystemIntrinsics;
-
-// Bezeichner der Unit System ohne Quelltext (#880): Compiler-Intrinsics (Assigned, Length, SetLength,
-// Inc ...), eingebaute Typen (Integer, Int64, NativeInt ..., auch Text/TextFile und die alten Typen Real48,
-// OpenString, OleVariant, LongInt, #1382), CompilerVersion (nur im Kommentar von System.pas), die Datei-Routinen
-// (AssignFile, Append, Reset, CloseFile, Eof ...),
-// Speicher (GetMem, FreeMem, ReallocMem), Mathematik (Sqrt, Sin, Int, Frac ...) und RunError (#1382) sowie
-// True/False. Die Unit System ist immer eingebunden; was in System.pas steht, kommt aus dem Index, sofern
-// die RTL-Quelle indexiert ist. Diese Liste ergänzt nur, was dort fehlt, und gilt deshalb erst nach allen
-// indexierten Units.
-// Die Köpfe sind für Parameter-Hinweis und Hover gedacht; generische bzw. untypisierte Parameter
-// stehen wie in der Delphi-Hilfe ohne Typ.
+﻿/// <summary>Bezeichner der Unit System ohne Quelltext: Intrinsics, eingebaute Typen und Konstanten.</summary>
+/// <remarks>
+/// Bezeichner der Unit System ohne Quelltext (#880): Compiler-Intrinsics (Assigned, Length, SetLength,
+/// Inc ...), eingebaute Typen (Integer, Int64, NativeInt ..., auch Text/TextFile und die alten Typen Real48,
+/// OpenString, OleVariant, LongInt, #1382), CompilerVersion (nur im Kommentar von System.pas), die Datei-Routinen
+/// (AssignFile, Append, Reset, CloseFile, Eof ...),
+/// Speicher (GetMem, FreeMem, ReallocMem), Mathematik (Sqrt, Sin, Int, Frac ...) und RunError (#1382) sowie
+/// True/False. Die Unit System ist immer eingebunden; was in System.pas steht, kommt aus dem Index, sofern
+/// die RTL-Quelle indexiert ist. Diese Liste ergänzt nur, was dort fehlt, und gilt deshalb erst nach allen
+/// indexierten Units.
+/// Die Köpfe sind für Parameter-Hinweis und Hover gedacht; generische bzw. untypisierte Parameter
+/// stehen wie in der Delphi-Hilfe ohne Typ.</remarks>
+unit Atlas.Common.Semantics.SystemIntrinsics;
 
 interface
 
@@ -38,6 +39,7 @@ type
     class function All: TArray<TSystemIntrinsic>; static;
     /// <summary>Alle Überladungen zu AName (Groß-/Kleinschreibung egal); leer, wenn unbekannt.</summary>
     class function Find(const AName: string): TArray<TSystemIntrinsic>; static;
+    /// <summary>Ist AName ein Bezeichner der Unit System ohne Quelltext?</summary>
     class function IsKnown(const AName: string): Boolean; static;
     /// <summary>Ist AName ein eingebauter Typ dieser Liste (Integer, TextFile …)?</summary>
     class function IsType(const AName: string): Boolean; static;

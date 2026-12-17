@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.Semantics.QualifiedNames;
-
-// Voll qualifizierter Name des Symbols unter dem Cursor (#128), z. B. für
-// Dokumentation, Commit-Nachrichten oder Anfragen an KI-Assistenten. LSP hat
-// keinen Zugriff auf die Zwischenablage: Der Befehl atlas.server.qualifiedName
-// liefert den Namen als String, das Kopieren übernimmt der Client. Dasselbe gibt
-// es als MCP-Werkzeug qualified_name.
-//
-// Format:
-//   Vcl.Controls.TControl.Paint                       Unit-Namen bleiben vollständig
-//   Unit.TAussen.TInnen.Methode                       verschachtelte Typen
-//   System.Generics.Collections.TList<T>.Add          Typparameter der Deklaration
-//   Unit.TKlasse.Methode(Integer, string)             mit Parametertypen auf Wunsch
-//   Unit.Aussen.Innen                                 lokale Routinen mit der äußeren Routine
+﻿/// <summary>Voll qualifizierter Name des Symbols unter dem Cursor.</summary>
+/// <remarks>
+/// Voll qualifizierter Name des Symbols unter dem Cursor (#128), z. B. für
+/// Dokumentation, Commit-Nachrichten oder Anfragen an KI-Assistenten. LSP hat
+/// keinen Zugriff auf die Zwischenablage: Der Befehl atlas.server.qualifiedName
+/// liefert den Namen als String, das Kopieren übernimmt der Client. Dasselbe gibt
+/// es als MCP-Werkzeug qualified_name.
+///
+/// Format:
+///   Vcl.Controls.TControl.Paint                       Unit-Namen bleiben vollständig
+///   Unit.TAussen.TInnen.Methode                       verschachtelte Typen
+///   System.Generics.Collections.TList&lt;T&gt;.Add          Typparameter der Deklaration
+///   Unit.TKlasse.Methode(Integer, string)             mit Parametertypen auf Wunsch
+///   Unit.Aussen.Innen                                 lokale Routinen mit der äußeren Routine</remarks>
+unit Atlas.Common.Semantics.QualifiedNames;
 
 interface
 
@@ -30,6 +31,7 @@ type
     Position: TTextPosition;
     /// <summary>Mit Parametertypen bei Routinen.</summary>
     WithParameters: Boolean;
+    /// <summary>Anfrage für das Symbol an APosition in AFileName; AWithParameters: Parameterliste anhängen.</summary>
     class function Create(const AFileName: string; const APosition: TTextPosition;
       AWithParameters: Boolean): TQualifiedNameRequest; static;
   end;

@@ -1,31 +1,33 @@
-﻿unit Atlas.Common.JsonRpc.WorkerPool;
-
-// Eigene Arbeitsthreads für nebenläufige Anfragen des Servers.
-//
-// Vorher liefen sie über TTask.Run im Standard-Threadpool der RTL. Der hält
-// sofort nur etwa so viele Threads bereit, wie der Rechner Kerne hat; weitere
-// legt sein Wächter höchstens alle 500 ms an und gar nicht, solange die
-// CPU-Last hoch ist. Anfragen, die warten statt rechnen (workspace/diagnostic
-// mit Long-Polling bis 10 s, textDocument/diagnostic auf die Prüfung der Datei,
-// Befehle, die auf den Index warten), belegten so die Plätze, und kurze
-// Anfragen (documentSymbol, hover, codeAction, atlas.server.status) standen in
-// der Warteschlange dahinter. Folge im Diagnoselog: codeAction im Mittel 4,5 s,
-// Zeitüberschreitungen bei Befehlen, die selbst Millisekunden brauchen.
-// Nachgestellt mit 16 gleichzeitigen Prüfungen: documentSymbol (30 ms Arbeit)
-// wartete 6 s.
-//
-// Jetzt: Ist kein Thread frei, startet Run sofort einen neuen, bis MaxThreads.
-// Erst darüber warten Aufträge in der Reihenfolge ihres Eingangs. Ein Thread
-// ohne Arbeit endet nach IdleMs. Close nimmt keine Aufträge mehr an, lässt die
-// angenommenen zu Ende laufen und wartet höchstens ATimeoutMs auf die Threads.
-// Die Threads halten den Pool über eine Interface-Referenz; endet Close vor
-// ihnen, bleibt er bis zu ihrem Ende gültig.
-//
-// Freigabe: Wer einen Thread freigibt, entscheidet der Thread selbst unter der
-// Sperre, wenn er Execute verlässt. Endet er nach IdleMs oder nachdem Close
-// aufgegeben hat, gibt er sich selbst frei (FreeOnTerminate); sonst gibt ihn
-// Close frei. So hält FWorkers nie einen Zeiger auf ein Objekt, das sich selbst
-// freigibt, und ein zweites Close ist harmlos.
+﻿/// <summary>Eigene Arbeitsthreads für nebenläufige Anfragen des Servers statt des Standard-Threadpools der
+/// RTL.</summary>
+/// <remarks>
+/// Eigene Arbeitsthreads für nebenläufige Anfragen des Servers.
+///
+/// Vorher liefen sie über TTask.Run im Standard-Threadpool der RTL. Der hält
+/// sofort nur etwa so viele Threads bereit, wie der Rechner Kerne hat; weitere
+/// legt sein Wächter höchstens alle 500 ms an und gar nicht, solange die
+/// CPU-Last hoch ist. Anfragen, die warten statt rechnen (workspace/diagnostic
+/// mit Long-Polling bis 10 s, textDocument/diagnostic auf die Prüfung der Datei,
+/// Befehle, die auf den Index warten), belegten so die Plätze, und kurze
+/// Anfragen (documentSymbol, hover, codeAction, atlas.server.status) standen in
+/// der Warteschlange dahinter. Folge im Diagnoselog: codeAction im Mittel 4,5 s,
+/// Zeitüberschreitungen bei Befehlen, die selbst Millisekunden brauchen.
+/// Nachgestellt mit 16 gleichzeitigen Prüfungen: documentSymbol (30 ms Arbeit)
+/// wartete 6 s.
+///
+/// Jetzt: Ist kein Thread frei, startet Run sofort einen neuen, bis MaxThreads.
+/// Erst darüber warten Aufträge in der Reihenfolge ihres Eingangs. Ein Thread
+/// ohne Arbeit endet nach IdleMs. Close nimmt keine Aufträge mehr an, lässt die
+/// angenommenen zu Ende laufen und wartet höchstens ATimeoutMs auf die Threads.
+/// Die Threads halten den Pool über eine Interface-Referenz; endet Close vor
+/// ihnen, bleibt er bis zu ihrem Ende gültig.
+///
+/// Freigabe: Wer einen Thread freigibt, entscheidet der Thread selbst unter der
+/// Sperre, wenn er Execute verlässt. Endet er nach IdleMs oder nachdem Close
+/// aufgegeben hat, gibt er sich selbst frei (FreeOnTerminate); sonst gibt ihn
+/// Close frei. So hält FWorkers nie einen Zeiger auf ein Objekt, das sich selbst
+/// freigibt, und ein zweites Close ist harmlos.</remarks>
+unit Atlas.Common.JsonRpc.WorkerPool;
 
 interface
 
@@ -65,6 +67,7 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Angehaltener Thread für APool; hält den Pool bis zu seinem Ende am Leben.</summary>
       constructor Create(APool: TJsonRpcWorkerPool);
     end;
   private
@@ -86,11 +89,17 @@ type
     /// <summary>Wartet unter FLock bis ADue (Ticks), bis kein Thread mehr läuft; weckt Leave.</summary>
     function WaitAllLeft(ADue: UInt64): Boolean;
   public
+    /// <summary>Pool mit cDefaultMaxThreads Threads und cDefaultIdleMs Wartezeit.</summary>
     constructor Create; overload;
+    /// <summary>Pool mit höchstens AMaxThreads Threads (mindestens einer); ein Thread ohne Arbeit endet nach
+    /// AIdleMs.</summary>
     constructor Create(AMaxThreads: Integer; AIdleMs: Cardinal); overload;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Run(const AWork: TProc): Boolean;
+    /// <inheritdoc/>
     function Close(ATimeoutMs: Cardinal): Boolean;
+    /// <inheritdoc/>
     function ThreadCount: Integer;
   end;
 

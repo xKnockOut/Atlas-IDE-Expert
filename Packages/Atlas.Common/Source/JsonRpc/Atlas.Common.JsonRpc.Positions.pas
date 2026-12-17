@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.JsonRpc.Positions;
-
-// Umwandlung zwischen den LSP-Typen Position und Range und den Typen der
-// Dokumentverwaltung. Fehlende oder falsche Felder führen zu InvalidParams.
+﻿/// <summary>Wandelt die LSP-Typen Position und Range in die Typen der Dokumentverwaltung und zurück.</summary>
+/// <remarks>
+/// Umwandlung zwischen den LSP-Typen Position und Range und den Typen der
+/// Dokumentverwaltung. Fehlende oder falsche Felder führen zu InvalidParams.</remarks>
+unit Atlas.Common.JsonRpc.Positions;
 
 interface
 

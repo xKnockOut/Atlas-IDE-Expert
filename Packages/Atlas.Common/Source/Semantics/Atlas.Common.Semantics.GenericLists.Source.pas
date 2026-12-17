@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Semantics.GenericLists.Source;
-
-// Eine Datei der Listenumwandlung (#1105, #1106): Syntaxbaum, Text und die gesammelten Edits. Merkt sich, wo der
-// generische Typ neu im Text steht (für das uses) und welche alten Klassennamen umgeschrieben werden (ob Contnrs
-// danach noch gebraucht wird). Finalize setzt die Platzhalter ein, sortiert und schließt Überschneidungen aus.
+﻿/// <summary>Eine Datei der Listenumwandlung mit Baum, Text und gesammelten Edits.</summary>
+/// <remarks>
+/// Eine Datei der Listenumwandlung (#1105, #1106): Syntaxbaum, Text und die gesammelten Edits. Merkt sich, wo der
+/// generische Typ neu im Text steht (für das uses) und welche alten Klassennamen umgeschrieben werden (ob Contnrs
+/// danach noch gebraucht wird). Finalize setzt die Platzhalter ein, sortiert und schließt Überschneidungen
+/// aus.</remarks>
+unit Atlas.Common.Semantics.GenericLists.Source;
 
 interface
 
@@ -35,10 +37,16 @@ type
     FEdits: TArray<TTextEdit>;
     FGenericAt: TArray<Integer>;
     FRewritten: TArray<TGenericListRange>;
+    /// <summary>Liegt AOffset in einem alten Klassennamen, der umgeschrieben wird?</summary>
     function IsRewritten(AOffset: Integer): Boolean;
+    /// <summary>Bleibt am Token AIndex ein Contnrs-Typ stehen (nicht umgeschrieben und ohne folgendes &lt;)?</summary>
     function ContnrsTypeKept(AIndex: Integer): Boolean;
+    /// <summary>Edits mit eingesetzten Platzhaltern (generischer Typ, Elementtyp), stabil nach Startposition
+    /// sortiert.</summary>
     function SortedEdits(const AGenericText, AItemType: string): TArray<TTextEdit>;
+    /// <summary>Beginnt AFirst vor ASecond (Zeile, dann Spalte)?</summary>
     class function EditBefore(const AFirst, ASecond: TTextEdit): Boolean; static;
+    /// <summary>Gleicher Bereich und gleicher neuer Text?</summary>
     class function SameEdit(const AFirst, ASecond: TTextEdit): Boolean; static;
   public
     /// <summary>ATree gehört der Datei, wenn AOwnsTree.</summary>
@@ -46,7 +54,10 @@ type
     destructor Destroy; override;
     /// <summary>Quelltext von ANode.</summary>
     function NodeText(ANode: TSyntaxNode): string;
+    /// <summary>Merkt einen Edit, der AStart bis AEnd durch ANewText ersetzt; Platzhalter setzt erst Finalize
+    /// ein.</summary>
     procedure AddEdit(const AStart, AEnd: TTextPosition; const ANewText: string);
+    /// <summary>Merkt AEdit unverändert.</summary>
     procedure AddTextEdit(const AEdit: TTextEdit);
     /// <summary>Der alte Klassenname an ANode wird umgeschrieben; dort steht danach der generische Typ.</summary>
     procedure NoteRewritten(ANode: TSyntaxNode);
@@ -61,10 +72,15 @@ type
     /// <summary>Platzhalter einsetzen, sortieren, doppelte entfernen. False mit AReason, wenn sich Edits
     /// überschneiden.</summary>
     function Finalize(const AGenericText, AItemType: string; out AReason: string): Boolean;
+    /// <summary>Syntaxbaum der Datei; gehört ihr nur, wenn sie mit AOwnsTree angelegt wurde.</summary>
     property Tree: TSyntaxTree read FTree;
+    /// <summary>Quelltext der Datei.</summary>
     property Text: string read FText;
+    /// <summary>Pfad der Datei.</summary>
     property FileName: string read FFileName;
+    /// <summary>Zeilenumbruch des Texts (CRLF oder LF) für neue Zeilen.</summary>
     property LineBreak: string read FLineBreak;
+    /// <summary>Gemerkte Edits; nach Finalize mit eingesetzten Platzhaltern, sortiert und ohne doppelte.</summary>
     property Edits: TArray<TTextEdit> read FEdits;
     /// <summary>Offsets, an denen der generische Typ neu im Text steht.</summary>
     property GenericAt: TArray<Integer> read FGenericAt;

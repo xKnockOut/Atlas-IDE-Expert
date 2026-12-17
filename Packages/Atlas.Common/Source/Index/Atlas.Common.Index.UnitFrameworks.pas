@@ -1,9 +1,12 @@
-﻿unit Atlas.Common.Index.UnitFrameworks;
-
-// Framework eines Projekts (VCL oder FireMonkey) und Units, die dazu nicht passen (#3503): Die Vervollständigung
-// schlägt in einem VCL-Projekt keine FMX-Units und keine Units anderer Plattformen (iOS, Android, macOS, Linux)
-// vor, in einem FMX-Projekt keine VCL-Units. Erkannt wird das Framework an den uses-Listen: zuerst die der
-// Unit, dann die der Projekt-Units im Index. Verwendet ein Projekt beide Frameworks oder keins, gilt jede Unit.
+﻿/// <summary>Framework eines Projekts (VCL oder FireMonkey) und Units, die nicht dazu passen (#3503), für die
+/// Vervollständigung.</summary>
+/// <remarks>
+/// Framework eines Projekts (VCL oder FireMonkey) und Units, die dazu nicht passen (#3503): Die Vervollständigung
+/// schlägt in einem VCL-Projekt keine FMX-Units und keine Units anderer Plattformen (iOS, Android, macOS, Linux)
+/// vor, in einem FMX-Projekt keine VCL-Units. Erkannt wird das Framework an den uses-Listen: zuerst die der
+/// Unit, dann die der Projekt-Units im Index. Verwendet ein Projekt beide Frameworks oder keins, gilt jede
+/// Unit.</remarks>
+unit Atlas.Common.Index.UnitFrameworks;
 
 interface
 

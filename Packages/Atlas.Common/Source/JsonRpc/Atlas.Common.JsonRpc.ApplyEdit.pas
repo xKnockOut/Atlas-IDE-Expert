@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.JsonRpc.ApplyEdit;
-
-// workspace/applyEdit an den Client (#397): Änderungen des Servers an Dateien
-// (etwa die .dproj bei /define) gehen in die Puffer der IDE statt auf die
-// Platte, sonst überschreibt die IDE sie beim nächsten Speichern. Hier stehen
-// Fähigkeitsprüfung, Aufbau der Anfrage und Lesen der Antwort ohne Transport.
+﻿/// <summary>workspace/applyEdit an den Client (#397): Fähigkeitsprüfung, Aufbau der Anfrage und Lesen der Antwort ohne
+/// Transport.</summary>
+/// <remarks>
+/// workspace/applyEdit an den Client (#397): Änderungen des Servers an Dateien
+/// (etwa die .dproj bei /define) gehen in die Puffer der IDE statt auf die
+/// Platte, sonst überschreibt die IDE sie beim nächsten Speichern. Hier stehen
+/// Fähigkeitsprüfung, Aufbau der Anfrage und Lesen der Antwort ohne Transport.</remarks>
+unit Atlas.Common.JsonRpc.ApplyEdit;
 
 interface
 
@@ -21,6 +23,7 @@ type
     NewText: string;
     /// <summary>Datei neu anlegen (documentChanges kind create).</summary>
     New: Boolean;
+    /// <summary>Änderung an AFileName von AOldText zu ANewText; ANew legt die Datei neu an.</summary>
     class function Create(const AFileName, AOldText, ANewText: string; ANew: Boolean): TApplyEditChange; static;
   end;
 

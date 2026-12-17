@@ -1,24 +1,25 @@
-﻿unit Atlas.Common.Semantics.UnresolvedNames;
-
-// Bezeichner, die sich nicht auflösen lassen (#178), für das MCP-Werkzeug
-// check_code. Bewusst vorsichtig, weil die Namensauflösung nur die
-// Grundstufe kennt:
-// - geprüft wird der erste Name einer Kette (A in A.B.C) in Anweisungen,
-//   nicht in Deklarationen; ein weiterer Name (B) nur, wenn der Typ davor
-//   sicher und vollständig bekannt ist (Klasse, object, Record, Interface
-//   oder Aufzählung aus dem Index, nicht generisch, Vorfahren bekannt) und
-//   er ihn auch unsichtbar nicht hat (#2309, wie E2003);
-// - with-Blöcke und asm werden übersprungen; in anonymen Methoden zählt
-//   nur der Rumpf (Kopf, Parameter und lokale Deklarationen nicht, #2309);
-// - Compiler-Intrinsics (Length, Inc, Exit, …) gelten als bekannt;
-// - ohne Unit System im Index wird gar nichts gemeldet, weil dann jeder
-//   RTL-Name fehlen würde.
-// Alte object-Syntax (#1382): In New(P, Init) und Dispose(P, Done) ist das
-// zweite Argument ein Konstruktor bzw. Destruktor des object-Typs hinter P,
-// kein eigener Bezeichner. Fehlt er in diesem Typ (samt bekannten Vorfahren),
-// lautet der Befund wie E2601 bzw. E2602; Fail außerhalb eines Konstruktors
-// wie E2078. Ist der Typ hinter P kein object-Typ oder unbekannt, bleibt der
-// Name still (E2467 und E2019 gehören zu anderen Regeln).
+﻿/// <summary>Bezeichner, die sich nicht auflösen lassen, vorsichtig für check_code.</summary>
+/// <remarks>
+/// Bezeichner, die sich nicht auflösen lassen (#178), für das MCP-Werkzeug
+/// check_code. Bewusst vorsichtig, weil die Namensauflösung nur die
+/// Grundstufe kennt:
+/// - geprüft wird der erste Name einer Kette (A in A.B.C) in Anweisungen,
+///   nicht in Deklarationen; ein weiterer Name (B) nur, wenn der Typ davor
+///   sicher und vollständig bekannt ist (Klasse, object, Record, Interface
+///   oder Aufzählung aus dem Index, nicht generisch, Vorfahren bekannt) und
+///   er ihn auch unsichtbar nicht hat (#2309, wie E2003);
+/// - with-Blöcke und asm werden übersprungen; in anonymen Methoden zählt
+///   nur der Rumpf (Kopf, Parameter und lokale Deklarationen nicht, #2309);
+/// - Compiler-Intrinsics (Length, Inc, Exit, …) gelten als bekannt;
+/// - ohne Unit System im Index wird gar nichts gemeldet, weil dann jeder
+///   RTL-Name fehlen würde.
+/// Alte object-Syntax (#1382): In New(P, Init) und Dispose(P, Done) ist das
+/// zweite Argument ein Konstruktor bzw. Destruktor des object-Typs hinter P,
+/// kein eigener Bezeichner. Fehlt er in diesem Typ (samt bekannten Vorfahren),
+/// lautet der Befund wie E2601 bzw. E2602; Fail außerhalb eines Konstruktors
+/// wie E2078. Ist der Typ hinter P kein object-Typ oder unbekannt, bleibt der
+/// Name still (E2467 und E2019 gehören zu anderen Regeln).</remarks>
+unit Atlas.Common.Semantics.UnresolvedNames;
 
 interface
 

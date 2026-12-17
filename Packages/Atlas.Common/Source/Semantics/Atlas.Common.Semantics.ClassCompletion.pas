@@ -1,38 +1,40 @@
-﻿unit Atlas.Common.Semantics.ClassCompletion;
-
-// Klassenvervollständigung (#42), wie Strg+Umschalt+C in der IDE: Zu Methoden,
-// die im Typ deklariert, aber nicht implementiert sind, erzeugt eine
-// Code-Aktion leere Rümpfe im implementation-Abschnitt.
-//
-// Steht der Cursor auf einer solchen Methode, gilt die Aktion nur ihr; sonst
-// allen fehlenden Methoden des Typs unter dem Cursor. Ein Bereich über mehrere
-// Zeilen (Auswahl im Editor, Mehrfachauswahl der Gliederung, #2577) wählt die
-// fehlenden Methoden, deren Deklaration in ihn hineinreicht. Abstrakte Methoden,
-// Methoden von Interfaces und generische Typen werden übergangen. Die Rümpfe
-// kommen hinter die letzte vorhandene Methode des Typs, sonst vor
-// initialization, finalization bzw. das abschließende "end.".
-//
-// Unmatched liefert für die Prüfregeln aus #124 beide Richtungen: deklarierte
-// Methoden ohne Rumpf und Rümpfe ohne Deklaration. AddDeclaration ergänzt eine
-// fehlende Deklaration im private-Abschnitt des Typs.
-//
-// DeclaredMethods (#660) liefert dieselbe Zuordnung von der anderen Seite:
-// je Typ der Datei die deklarierten Methoden in ihrer Reihenfolge, jede mit
-// ihrem Rumpf, falls es ihn gibt; die Reihenfolge der Rümpfe im
-// implementation-Teil richtet sich danach.
-//
-// Pairs (#996) ordnet Deklarationen und Rümpfe ohne Gegenstück einander zu,
-// deren Köpfe abweichen: gleicher Typ und Name, bei Überladungen die
-// nächstliegende Deklaration (Parameteranzahl, dann Typen, Namen und
-// Modifizierer); ist sie nicht eindeutig, bleibt das Paar aus. PairFixes (#100)
-// gleicht Rumpf und Deklaration in beide Richtungen an, auch die
-// Aufrufkonvention. Standardwerte bleiben nur in der Deklaration.
-//
-// Neue Rümpfe (#1834) kommen in der Reihenfolge Lebenszyklus, Zugriffsmethoden,
-// überschriebene, übrige (TClassBodies.RankOf), vorbefüllt und beim
-// ersten Rumpf eines Typs mit dem Kommentar über dem Abschnitt (classCompletion.typeComment);
-// Einstellungen über TClassBodyOptions. Mit BlankLines (#1839) steht an den
-// Rändern der neuen Rümpfe genau eine Leerzeile (TBodySpacing).
+﻿/// <summary>Klassenvervollständigung: erzeugt leere Rümpfe zu deklarierten, aber nicht implementierten
+/// Methoden.</summary>
+/// <remarks>
+/// Klassenvervollständigung (#42), wie Strg+Umschalt+C in der IDE: Zu Methoden,
+/// die im Typ deklariert, aber nicht implementiert sind, erzeugt eine
+/// Code-Aktion leere Rümpfe im implementation-Abschnitt.
+///
+/// Steht der Cursor auf einer solchen Methode, gilt die Aktion nur ihr; sonst
+/// allen fehlenden Methoden des Typs unter dem Cursor. Ein Bereich über mehrere
+/// Zeilen (Auswahl im Editor, Mehrfachauswahl der Gliederung, #2577) wählt die
+/// fehlenden Methoden, deren Deklaration in ihn hineinreicht. Abstrakte Methoden,
+/// Methoden von Interfaces und generische Typen werden übergangen. Die Rümpfe
+/// kommen hinter die letzte vorhandene Methode des Typs, sonst vor
+/// initialization, finalization bzw. das abschließende "end.".
+///
+/// Unmatched liefert für die Prüfregeln aus #124 beide Richtungen: deklarierte
+/// Methoden ohne Rumpf und Rümpfe ohne Deklaration. AddDeclaration ergänzt eine
+/// fehlende Deklaration im private-Abschnitt des Typs.
+///
+/// DeclaredMethods (#660) liefert dieselbe Zuordnung von der anderen Seite:
+/// je Typ der Datei die deklarierten Methoden in ihrer Reihenfolge, jede mit
+/// ihrem Rumpf, falls es ihn gibt; die Reihenfolge der Rümpfe im
+/// implementation-Teil richtet sich danach.
+///
+/// Pairs (#996) ordnet Deklarationen und Rümpfe ohne Gegenstück einander zu,
+/// deren Köpfe abweichen: gleicher Typ und Name, bei Überladungen die
+/// nächstliegende Deklaration (Parameteranzahl, dann Typen, Namen und
+/// Modifizierer); ist sie nicht eindeutig, bleibt das Paar aus. PairFixes (#100)
+/// gleicht Rumpf und Deklaration in beide Richtungen an, auch die
+/// Aufrufkonvention. Standardwerte bleiben nur in der Deklaration.
+///
+/// Neue Rümpfe (#1834) kommen in der Reihenfolge Lebenszyklus, Zugriffsmethoden,
+/// überschriebene, übrige (TClassBodies.RankOf), vorbefüllt und beim
+/// ersten Rumpf eines Typs mit dem Kommentar über dem Abschnitt (classCompletion.typeComment);
+/// Einstellungen über TClassBodyOptions. Mit BlankLines (#1839) steht an den
+/// Rändern der neuen Rümpfe genau eine Leerzeile (TBodySpacing).</remarks>
+unit Atlas.Common.Semantics.ClassCompletion;
 
 interface
 
@@ -132,11 +134,19 @@ type
     FImplementationLine: Integer;
     FImplementationEnd: Integer;
     FImplementationKnown: Boolean;
+    /// <summary>Ermittelt einmal die Zeilen von implementation und Unit-Ende und merkt sie.</summary>
     procedure FindImplementation;
+    /// <summary>Paart übrig gebliebene Deklarationen und Rümpfe, deren Signatur gleich gebaut ist (z. B. nur
+    /// umbenannt).</summary>
     function BuildPairs: TArray<TSignaturePair>;
+    /// <summary>Innerster Typ, der die Zeile ALine enthält; False, wenn keiner.</summary>
     function InnermostType(ALine: Integer; out AType: TIndexSymbol): Boolean;
+    /// <summary>Methoden und fehlende Rümpfe des Typs AType (ein TTypeBodies), beim ersten Mal gebildet; gehört dem
+    /// Objekt.</summary>
     function TypeBodies(const AType: TIndexSymbol): TObject;
   public
+    /// <summary>Bildet den Index der Datei selbst aus ATree; AText ist der Quelltext. ATree gehört weiter dem
+    /// Aufrufer.</summary>
     constructor Create(ATree: TSyntaxTree; const AText: string); overload;
     /// <summary>Mit dem schon gebildeten Index AUnit der Datei (TIndexExtractor.Extract(ATree, '')).</summary>
     constructor Create(ATree: TSyntaxTree; const AText: string; const AUnit: TUnitIndex); overload;

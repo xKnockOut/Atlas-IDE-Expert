@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Semantics.NameResolver.RecordConstants;
-
-// Feldnamen in typisierten Record-Konstanten (#3984): In const C: TPunkt = (X: 1; Y: 2) und in
-// cTexts: array[TArt] of TAtlasText = ((De: 'a'; En: 'b'), ...) steht links vom Doppelpunkt ein Feld des Record-Typs,
-// kein freier Bezeichner. Der Weg führt von der Deklaration (const, var, Inline-const) über die Klammerebenen: Ein
-// Array aus dem Baum der Datei (auch hinter einem Typ-Alias, je Dimension eine Klammerebene) führt zum Elementtyp,
-// ein Record über den Feldnamen vor der Klammer zum Typ dieses Felds. Ist der Record-Typ unbekannt (etwa ein
-// Array-Alias aus einer anderen Unit, dessen Aufbau der Index nicht kennt), entscheidet die gewöhnliche Auflösung.
+﻿/// <summary>Löst Feldnamen in typisierten Record-Konstanten auf.</summary>
+/// <remarks>
+/// Feldnamen in typisierten Record-Konstanten (#3984): In const C: TPunkt = (X: 1; Y: 2) und in
+/// cTexts: array[TArt] of TAtlasText = ((De: 'a'; En: 'b'), ...) steht links vom Doppelpunkt ein Feld des Record-Typs,
+/// kein freier Bezeichner. Der Weg führt von der Deklaration (const, var, Inline-const) über die Klammerebenen: Ein
+/// Array aus dem Baum der Datei (auch hinter einem Typ-Alias, je Dimension eine Klammerebene) führt zum Elementtyp,
+/// ein Record über den Feldnamen vor der Klammer zum Typ dieses Felds. Ist der Record-Typ unbekannt (etwa ein
+/// Array-Alias aus einer anderen Unit, dessen Aufbau der Index nicht kennt), entscheidet die gewöhnliche
+/// Auflösung.</remarks>
+unit Atlas.Common.Semantics.NameResolver.RecordConstants;
 
 interface
 
@@ -35,12 +37,23 @@ type
     FTypeRef: TResolverTypeRefFunc;
     FTree: TSyntaxTree;
     FFileName: string;
+    /// <summary>Ebene aus dem Typknoten ANode: ein Array mit seinen offenen Dimensionen oder der Typ eines
+    /// Typverweises; False bei nil oder wenn der Typ nicht auflöst.</summary>
     function FromNode(ANode: TSyntaxNode; out ALevel: TLevel): Boolean;
+    /// <summary>Typknoten der Deklaration von ASymbol im aktuellen Baum; nil, wenn das Symbol in einer anderen Datei
+    /// steht.</summary>
     function DeclaredTypeNode(const ASymbol: TResolvedSymbol): TSyntaxNode;
+    /// <summary>Folgt Typ-Aliassen der eigenen Datei, bis ALevel ein Array oder Record ist; False, wenn das nicht
+    /// gelingt.</summary>
     function Settle(var ALevel: TLevel): Boolean;
+    /// <summary>Steigt von ALevel in das Kind AChild der Klammer AParen ab: eine Array-Dimension weiter oder zum Typ
+    /// des Felds davor; False, wenn der Typ dort unbekannt ist.</summary>
     function Descend(var ALevel: TLevel; AParen: TSyntaxNode; AChild: Integer): Boolean;
+    /// <summary>Felder namens AName des Records ARecord (ohne Methoden und Properties); leer ohne.</summary>
     function FieldsOf(const ARecord: TResolvedSymbol; const AName: string): TArray<TResolvedSymbol>;
   public
+    /// <summary>Über die Teile ATyping und AMembers des Auflösers; ATypeRef löst Typverweise im Baum auf. Die Teile
+    /// gehören weiter dem Aufrufer.</summary>
     constructor Create(ATyping: TResolverTyping; AMembers: TResolverMembers; const ATypeRef: TResolverTypeRefFunc);
     /// <summary>Ist das Token AIndex der Feldname einer typisierten Record-Konstante, deren Record-Typ bekannt ist?
     /// AFields: die Felder dieses Namens; leer, wenn der Record kein solches Feld hat.</summary>

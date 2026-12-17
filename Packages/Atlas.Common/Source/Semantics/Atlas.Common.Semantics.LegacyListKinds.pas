@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Semantics.LegacyListKinds;
-
-// Was eine ungenerische Listenklasse kann (#1105, #1106): TLegacyListKind beschreibt je alter Klasse (TList,
-// TObjectList, TStack, TQueue, TObjectStack, TObjectQueue) das generische Gegenstück und ordnet ihre Mitglieder ein.
-// TGenericListNames kennt die Namenslisten, die alle Arten teilen (TObject-Mitglieder, skalare Typen, Contnrs-Typen).
+﻿/// <summary>Was eine ungenerische Listenklasse kann: generisches Gegenstück und Einordnung ihrer Mitglieder.</summary>
+/// <remarks>
+/// Was eine ungenerische Listenklasse kann (#1105, #1106): TLegacyListKind beschreibt je alter Klasse (TList,
+/// TObjectList, TStack, TQueue, TObjectStack, TObjectQueue) das generische Gegenstück und ordnet ihre Mitglieder ein.
+/// TGenericListNames kennt die Namenslisten, die alle Arten teilen (TObject-Mitglieder, skalare Typen,
+/// Contnrs-Typen).</remarks>
+unit Atlas.Common.Semantics.LegacyListKinds;
 
 interface
 

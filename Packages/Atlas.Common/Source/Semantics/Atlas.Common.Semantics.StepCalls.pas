@@ -1,30 +1,31 @@
-﻿unit Atlas.Common.Semantics.StepCalls;
-
-// Gezielt hineinspringen (#836), Teil ohne Index: die Anweisung am
-// Ausführungspunkt, die Stellen, die einen Aufruf auslösen können, in
-// Ausführungsreihenfolge, und die Zeile der Folgeanweisung.
-//
-// Anweisung: die äußerste, die in der Zeile beginnt (if A then B; zählt mit B),
-// samt weiteren Anweisungen, die in derselben Zeile folgen (A; B;).
-// Beginnt keine dort, gilt die innerste, die über die Zeile reicht; von einer
-// zusammengesetzten Anweisung (if, while, repeat … until) dann nur die
-// Ausdrücke, die die Zeile berühren (until-Bedingung, mehrzeilige Bedingung).
-// Verschachtelte Anweisungen gehören dazu, wenn sie in der Startzeile ihrer
-// umgebenden beginnen; Rümpfe in eigenen Zeilen haben eigene Zeilen im
-// Debugger.
-//
-// Reihenfolge wie der Compiler sie auswertet: Empfänger vor dem Punkt, dann
-// die Argumente von links nach rechts, dann der Aufruf selbst; bei einer
-// Zuweisung erst die rechte Seite, dann der Empfänger links und zuletzt der
-// Setter. Anonyme Methoden und @Routine rufen nichts auf.
-// Welche Stelle wirklich ein Aufruf ist (Methode, Funktion, Getter, Setter)
-// und nicht Variable, Feld oder Typumwandlung, entscheidet erst die
-// Namensauflösung (Lsp.StepTargets).
-//
-// Folgeanweisung: die nächste Anweisung derselben Liste; am Ende einer Liste
-// der Kopf der umgebenden Schleife, die until-Zeile, die erste Anweisung des
-// finally-Teils oder das end der Routine; sonst eine Ebene höher. -1, wenn
-// es keine gibt (Ende von initialization).
+﻿/// <summary>Anweisung am Ausführungspunkt, ihre Aufrufstellen in Ausführungsreihenfolge und die Folgezeile.</summary>
+/// <remarks>
+/// Gezielt hineinspringen (#836), Teil ohne Index: die Anweisung am
+/// Ausführungspunkt, die Stellen, die einen Aufruf auslösen können, in
+/// Ausführungsreihenfolge, und die Zeile der Folgeanweisung.
+///
+/// Anweisung: die äußerste, die in der Zeile beginnt (if A then B; zählt mit B),
+/// samt weiteren Anweisungen, die in derselben Zeile folgen (A; B;).
+/// Beginnt keine dort, gilt die innerste, die über die Zeile reicht; von einer
+/// zusammengesetzten Anweisung (if, while, repeat … until) dann nur die
+/// Ausdrücke, die die Zeile berühren (until-Bedingung, mehrzeilige Bedingung).
+/// Verschachtelte Anweisungen gehören dazu, wenn sie in der Startzeile ihrer
+/// umgebenden beginnen; Rümpfe in eigenen Zeilen haben eigene Zeilen im
+/// Debugger.
+///
+/// Reihenfolge wie der Compiler sie auswertet: Empfänger vor dem Punkt, dann
+/// die Argumente von links nach rechts, dann der Aufruf selbst; bei einer
+/// Zuweisung erst die rechte Seite, dann der Empfänger links und zuletzt der
+/// Setter. Anonyme Methoden und @Routine rufen nichts auf.
+/// Welche Stelle wirklich ein Aufruf ist (Methode, Funktion, Getter, Setter)
+/// und nicht Variable, Feld oder Typumwandlung, entscheidet erst die
+/// Namensauflösung (Lsp.StepTargets).
+///
+/// Folgeanweisung: die nächste Anweisung derselben Liste; am Ende einer Liste
+/// der Kopf der umgebenden Schleife, die until-Zeile, die erste Anweisung des
+/// finally-Teils oder das end der Routine; sonst eine Ebene höher. -1, wenn
+/// es keine gibt (Ende von initialization).</remarks>
+unit Atlas.Common.Semantics.StepCalls;
 
 interface
 
@@ -70,14 +71,23 @@ type
       TSyntaxKind.SetConstructor, TSyntaxKind.BinaryExpr, TSyntaxKind.UnaryExpr, TSyntaxKind.ParenExpr,
       TSyntaxKind.InheritedExpr, TSyntaxKind.AnonymousMethod, TSyntaxKind.RangeExpr, TSyntaxKind.IfExpr];
   private
+    /// <summary>Ist ANode ein Mitgliedszugriff mit generischen Argumenten (A.B&lt;T&gt;)?</summary>
     class function IsGeneric(ANode: TSyntaxNode): Boolean; static;
+    /// <summary>Hängt eine Aufrufstelle an ASites an; der Empfänger wird aus ACallee bestimmt.</summary>
     class procedure AddSite(var ASites: TArray<TStepCallSite>; ANode, ACallee: TSyntaxNode; AAssigned,
       AExplicit: Boolean); static;
+    /// <summary>Sammelt die Aufrufe im Ausdruck vor dem Punkt von ACallee, nicht den Namen selbst.</summary>
     class procedure VisitReceiver(ACallee: TSyntaxNode; var ASites: TArray<TStepCallSite>); static;
+    /// <summary>Sammelt die linke Seite einer Zuweisung: der Name selbst als Setter-Stelle, dazu die Aufrufe in
+    /// Empfänger und Indizes.</summary>
     class procedure VisitTarget(ATarget: TSyntaxNode; var ASites: TArray<TStepCallSite>); static;
+    /// <summary>Sammelt die Aufrufstellen der Anweisung AStatement; APartial: nur Ausdrücke über die Zeile ALine, sonst
+    /// auch Unteranweisungen, die in derselben Zeile beginnen.</summary>
     class procedure CollectStatement(AStatement: TSyntaxNode; ALine: Integer; APartial: Boolean;
       var ASites: TArray<TStepCallSite>); static;
+    /// <summary>Nächste Anweisung hinter ANode unter demselben Elternknoten; nil ohne.</summary>
     class function NextStatement(ANode: TSyntaxNode): TSyntaxNode; static;
+    /// <summary>Erste Anweisung unter ANode, auch in verschachtelten Blöcken; nil ohne.</summary>
     class function FirstStatement(ANode: TSyntaxNode): TSyntaxNode; static;
   public
     /// <summary>Anweisung an der Zeile ALine (ab 0) samt Aufrufstellen und Folgezeile; False ohne Anweisung.

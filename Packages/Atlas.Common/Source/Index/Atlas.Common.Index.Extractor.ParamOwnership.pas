@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Index.Extractor.ParamOwnership;
-
-// Besitz-Zusammenfassung je Parameter für den Symbolindex (TIndexSymbol.ParamOwnership): Für jede Routine mit
-// Rumpf im implementation-Abschnitt hält der Extraktor fest, ob sie ein übergebenes Objekt freigibt, übernimmt,
-// nur leiht oder weiterreicht (Atlas.Common.Pascal.ParamOwnership), an Deklaration und Implementierung. Die
-// Analyse läuft einmal beim Einlesen der Unit und liegt danach im Index-Cache; die Abfrage beim Aufruf kostet
-// nur das Nachschlagen im Index.
+﻿/// <summary>Hält für den Symbolindex je Parameter fest, ob eine Routine ein übergebenes Objekt freigibt, übernimmt,
+/// leiht oder weiterreicht.</summary>
+/// <remarks>
+/// Besitz-Zusammenfassung je Parameter für den Symbolindex (TIndexSymbol.ParamOwnership): Für jede Routine mit
+/// Rumpf im implementation-Abschnitt hält der Extraktor fest, ob sie ein übergebenes Objekt freigibt, übernimmt,
+/// nur leiht oder weiterreicht (Atlas.Common.Pascal.ParamOwnership), an Deklaration und Implementierung. Die
+/// Analyse läuft einmal beim Einlesen der Unit und liegt danach im Index-Cache; die Abfrage beim Aufruf kostet
+/// nur das Nachschlagen im Index.</remarks>
+unit Atlas.Common.Index.Extractor.ParamOwnership;
 
 interface
 

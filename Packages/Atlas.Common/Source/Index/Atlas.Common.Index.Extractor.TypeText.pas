@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Index.Extractor.TypeText;
-
-// Typen, Typparameter, Parameterlisten, uses-Listen und Namenszählung aus dem Syntaxbaum für den
-// Symbolindex. Ausgelagert aus Atlas.Common.Index.Extractor; liest nur den Baum, keine Tokens.
+﻿/// <summary>Typen, Typparameter, Parameterlisten, uses-Listen und Namenszählung als Text aus dem Syntaxbaum für den
+/// Symbolindex.</summary>
+/// <remarks>
+/// Typen, Typparameter, Parameterlisten, uses-Listen und Namenszählung aus dem Syntaxbaum für den
+/// Symbolindex. Ausgelagert aus Atlas.Common.Index.Extractor; liest nur den Baum, keine Tokens.</remarks>
+unit Atlas.Common.Index.Extractor.TypeText;
 
 interface
 

@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.Semantics.RaiseAnalysis;
-
-// „Kann auslösen“ (#2598): welche Exceptions eine Routine auslösen kann, auch über mehrere Aufrufebenen.
-// - Je Rumpf: raise EFoo.Create… (Klasse über TExitPoints.RaisedClassOf) und jeder Aufruf, genau aufgelöst über
-//   TNameResolver (eine Namenssuche fände für „Create“ über 2000 Routinen); dazu die except-Teile um jede Stelle.
-//   Ein except fängt, was seine Handler nennen (Vorfahren über den Index), ein bloßes except bzw. ein else-Teil
-//   alles; wer im Handler mit „raise;“ bzw. „raise E“ weiterreicht, fängt nicht.
-// - Aufgerufene Routinen mit Quelltext werden in der Breite bis ASource.Depth verfolgt (der erste Weg ist der
-//   kürzeste); Routinen der Bibliothek liefern ihre XMLDoc (über ASource.Docs) und die bekannten Fälle der RTL
-//   (TKnownRaises). Aufrufe über virtual bzw. ein Interface und Methodenzeiger werden nicht geraten, sondern
-//   gezählt; Konstruktoren gelten als statisch gebunden.
-// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Was je Rumpf gefunden wurde, hält
-//   TRaiseCache je Routine, Dateiinhalt und Indexstand, so dass der nächste Hover weiterkommt.
-// - Nicht erfasst: Funktionsaufrufe ohne Klammern in Ausdrücken (X := GetValue), raise mit einer Variablen.
+﻿/// <summary>„Kann auslösen“: welche Exceptions eine Routine auslösen kann, auch über mehrere Aufrufebenen.</summary>
+/// <remarks>
+/// „Kann auslösen“ (#2598): welche Exceptions eine Routine auslösen kann, auch über mehrere Aufrufebenen.
+/// - Je Rumpf: raise EFoo.Create… (Klasse über TExitPoints.RaisedClassOf) und jeder Aufruf, genau aufgelöst über
+///   TNameResolver (eine Namenssuche fände für „Create“ über 2000 Routinen); dazu die except-Teile um jede Stelle.
+///   Ein except fängt, was seine Handler nennen (Vorfahren über den Index), ein bloßes except bzw. ein else-Teil
+///   alles; wer im Handler mit „raise;“ bzw. „raise E“ weiterreicht, fängt nicht.
+/// - Aufgerufene Routinen mit Quelltext werden in der Breite bis ASource.Depth verfolgt (der erste Weg ist der
+///   kürzeste); Routinen der Bibliothek liefern ihre XMLDoc (über ASource.Docs) und die bekannten Fälle der RTL
+///   (TKnownRaises). Aufrufe über virtual bzw. ein Interface und Methodenzeiger werden nicht geraten, sondern
+///   gezählt; Konstruktoren gelten als statisch gebunden.
+/// - Grenzen: MaxRoutines Rümpfe und TimeLimitMs je Lauf; danach Truncated. Was je Rumpf gefunden wurde, hält
+///   TRaiseCache je Routine, Dateiinhalt und Indexstand, so dass der nächste Hover weiterkommt.
+/// - Nicht erfasst: Funktionsaufrufe ohne Klammern in Ausdrücken (X := GetValue), raise mit einer Variablen.</remarks>
+unit Atlas.Common.Semantics.RaiseAnalysis;
 
 interface
 

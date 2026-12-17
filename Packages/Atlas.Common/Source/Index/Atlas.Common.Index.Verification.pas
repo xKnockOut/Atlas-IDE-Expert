@@ -1,24 +1,26 @@
-﻿unit Atlas.Common.Index.Verification;
-
-// Vergleich des Symbolindex mit der Ausgabe des Compilers (#2996). Der Index entsteht aus eigenem Parsen, dcc kennt
-// die Deklarationen einer Unit selbst und ist damit der Maßstab: Fehler im Extraktor (#2991 deprecated an der
-// falschen Stelle, #846 Felder varianter Records, platform als Bezeichner) fielen bisher nur zufällig auf.
-//
-// Verglichen wird je Unit, Schlüssel ist "Umgebender Typ.Name" ohne Groß-/Kleinschreibung und ohne Typparameter-
-// marke. Abweichungen:
-//   MissingInIndex     dcc kennt das Symbol, der Index nicht
-//   OnlyInIndex        der Index kennt es im interface-Abschnitt, dcc nicht (mit Bedingung: {$IFDEF}-Zweig, der
-//                      dcc in dieser Konfiguration nicht gilt; Typabkürzungen und Variablen gibt dcc nicht aus
-//                      und werden nicht verglichen)
-//   KindDiffers        andere Art (Record statt Klasse, Konstante statt Feld)
-//   VisibilityDiffers  andere Sichtbarkeit eines Mitglieds
-//   ParamCountDiffers  Überladungen mit anderer Parameterzahl
-//   ParamTypesDiffer   gleiche Parameterzahl, andere Typen (nur bei genau einer Routine dieses Namens)
-//   HintDiffers        deprecated, platform oder experimental stimmen nicht überein (der Text hinter deprecated
-//                      steht nicht in der Ausgabe von dcc und wird nicht verglichen)
-// Aus der Konfiguration, mit der der Index gelesen wurde (Defines), und der von dcc kommen Unterschiede, die keine
-// Fehler sind: Der Index legt Symbole aus inaktiven Zweigen unter Unavailable ab; sie gelten hier als vorhanden.
-// Frei von Windows und ohne Compiler: Die XML-Dateien dürfen gespeichert sein.
+﻿/// <summary>Vergleicht den Symbolindex mit der Deklarationsliste des Compilers (#2996) und meldet
+/// Abweichungen.</summary>
+/// <remarks>
+/// Vergleich des Symbolindex mit der Ausgabe des Compilers (#2996). Der Index entsteht aus eigenem Parsen, dcc kennt
+/// die Deklarationen einer Unit selbst und ist damit der Maßstab: Fehler im Extraktor (#2991 deprecated an der
+/// falschen Stelle, #846 Felder varianter Records, platform als Bezeichner) fielen bisher nur zufällig auf.
+///
+/// Verglichen wird je Unit, Schlüssel ist "Umgebender Typ.Name" ohne Groß-/Kleinschreibung und ohne Typparameter-
+/// marke. Abweichungen:
+///   MissingInIndex     dcc kennt das Symbol, der Index nicht
+///   OnlyInIndex        der Index kennt es im interface-Abschnitt, dcc nicht (mit Bedingung: {$IFDEF}-Zweig, der
+///                      dcc in dieser Konfiguration nicht gilt; Typabkürzungen und Variablen gibt dcc nicht aus
+///                      und werden nicht verglichen)
+///   KindDiffers        andere Art (Record statt Klasse, Konstante statt Feld)
+///   VisibilityDiffers  andere Sichtbarkeit eines Mitglieds
+///   ParamCountDiffers  Überladungen mit anderer Parameterzahl
+///   ParamTypesDiffer   gleiche Parameterzahl, andere Typen (nur bei genau einer Routine dieses Namens)
+///   HintDiffers        deprecated, platform oder experimental stimmen nicht überein (der Text hinter deprecated
+///                      steht nicht in der Ausgabe von dcc und wird nicht verglichen)
+/// Aus der Konfiguration, mit der der Index gelesen wurde (Defines), und der von dcc kommen Unterschiede, die keine
+/// Fehler sind: Der Index legt Symbole aus inaktiven Zweigen unter Unavailable ab; sie gelten hier als vorhanden.
+/// Frei von Windows und ohne Compiler: Die XML-Dateien dürfen gespeichert sein.</remarks>
+unit Atlas.Common.Index.Verification;
 
 interface
 
@@ -59,8 +61,11 @@ type
     NotInIndex: TArray<string>;
     /// <summary>Dateien, die sich nicht als XML von dcc lesen ließen, mit der Meldung ("Foo.xml: ...").</summary>
     Unreadable: TArray<string>;
+    /// <summary>Zahl der verglichenen Units (Einträge in Results).</summary>
     function UnitCount: Integer;
+    /// <summary>Summe der verglichenen Schlüssel aller Units.</summary>
     function ComparedCount: Integer;
+    /// <summary>Summe der Abweichungen aller Units.</summary>
     function DeviationCount: Integer;
     /// <summary>Zahl der Abweichungen einer Art.</summary>
     function CountOf(AKind: TIndexDeviationKind): Integer;

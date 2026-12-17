@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Index.LibraryUnits;
-
-// Erkennt Units aus RTL, VCL, FMX und den mitgelieferten Bibliotheken am
-// Namen (System, Vcl, Winapi, Data, FireDAC …). Gemeinsam für die Links zur
-// DocWiki (#27), die semantische Hervorhebung (defaultLibrary) und die
-// Vererbungstiefe ohne Bibliotheksklassen (metric-inheritance-depth, #980).
-// IsLibrary nimmt zusätzlich die Markierung Library_ des Index dazu: Units,
-// die nur über eine uses-Liste aus dem Bibliothekspfad nachgeladen wurden.
+﻿/// <summary>Erkennt Units aus RTL, VCL, FMX und den mitgelieferten Bibliotheken am Namen und an der Markierung des
+/// Index.</summary>
+/// <remarks>
+/// Erkennt Units aus RTL, VCL, FMX und den mitgelieferten Bibliotheken am
+/// Namen (System, Vcl, Winapi, Data, FireDAC …). Gemeinsam für die Links zur
+/// DocWiki (#27), die semantische Hervorhebung (defaultLibrary) und die
+/// Vererbungstiefe ohne Bibliotheksklassen (metric-inheritance-depth, #980).
+/// IsLibrary nimmt zusätzlich die Markierung Library_ des Index dazu: Units,
+/// die nur über eine uses-Liste aus dem Bibliothekspfad nachgeladen wurden.</remarks>
+unit Atlas.Common.Index.LibraryUnits;
 
 interface
 

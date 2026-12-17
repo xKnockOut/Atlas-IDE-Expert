@@ -1,25 +1,26 @@
-﻿unit Atlas.Common.Semantics.Recursion;
-
-// Rekursion innerhalb einer Unit (#623), nur aus dem Syntaxbaum:
-// - Aufrufgraph der implementierten Routinen: Bezeichner und Self.X im Rumpf
-//   werden aufgelöst zu lokalen Routinen, Methoden derselben Klasse, Getter
-//   bzw. Setter einer Property derselben Klasse und freien Routinen der Unit.
-//   Parameter, Variablen, Konstanten und Result verdecken gleichnamige
-//   Routinen. Ein Prozedurname außerhalb einer Aufrufstelle ist ein
-//   Methodenzeiger und kein Aufruf.
-// - Nicht verfolgt (Konfidenz #144): inherited, andere Objekte (Other.X),
-//   with-Blöcke, anonyme Methoden, @X, Methodenzeiger und Ereignisse sowie
-//   virtuelle Methoden anderer Klassen.
-// - Calls: jede Aufrufstelle, die auf einem Kreis von höchstens AMaxDepth
-//   Routinen liegt, mit der kürzesten Kette von der aufrufenden Routine zurück
-//   zu ihr. Überladungen gelten als eine Routine.
-// - AccessorTraps: Getter liest bzw. Setter schreibt die eigene Property
-//   (Result := Name in GetName); mit dem Feld aus read/write der Property oder
-//   F<Name>, wenn die Klasse es hat.
-// - MemberCalls (#2580): je implementierter Methode die gerufenen Methoden
-//   derselben Klasse in der Reihenfolge des ersten Aufrufs; Aufrufe aus
-//   lokalen Prozeduren zählen an der Stelle, an der die Methode sie ruft.
-//   Ziele sind wie beim Aufrufgraphen nur Methoden mit Rumpf in der Unit.
+﻿/// <summary>Findet Rekursion innerhalb einer Unit über den Aufrufgraphen aus dem Syntaxbaum.</summary>
+/// <remarks>
+/// Rekursion innerhalb einer Unit (#623), nur aus dem Syntaxbaum:
+/// - Aufrufgraph der implementierten Routinen: Bezeichner und Self.X im Rumpf
+///   werden aufgelöst zu lokalen Routinen, Methoden derselben Klasse, Getter
+///   bzw. Setter einer Property derselben Klasse und freien Routinen der Unit.
+///   Parameter, Variablen, Konstanten und Result verdecken gleichnamige
+///   Routinen. Ein Prozedurname außerhalb einer Aufrufstelle ist ein
+///   Methodenzeiger und kein Aufruf.
+/// - Nicht verfolgt (Konfidenz #144): inherited, andere Objekte (Other.X),
+///   with-Blöcke, anonyme Methoden, @X, Methodenzeiger und Ereignisse sowie
+///   virtuelle Methoden anderer Klassen.
+/// - Calls: jede Aufrufstelle, die auf einem Kreis von höchstens AMaxDepth
+///   Routinen liegt, mit der kürzesten Kette von der aufrufenden Routine zurück
+///   zu ihr. Überladungen gelten als eine Routine.
+/// - AccessorTraps: Getter liest bzw. Setter schreibt die eigene Property
+///   (Result := Name in GetName); mit dem Feld aus read/write der Property oder
+///   F&lt;Name&gt;, wenn die Klasse es hat.
+/// - MemberCalls (#2580): je implementierter Methode die gerufenen Methoden
+///   derselben Klasse in der Reihenfolge des ersten Aufrufs; Aufrufe aus
+///   lokalen Prozeduren zählen an der Stelle, an der die Methode sie ruft.
+///   Ziele sind wie beim Aufrufgraphen nur Methoden mit Rumpf in der Unit.</remarks>
+unit Atlas.Common.Semantics.Recursion;
 
 interface
 
@@ -74,6 +75,8 @@ type
   public
     /// <summary>Aufrufstellen auf Kreisen aus höchstens AMaxDepth Routinen (auf MinDepth..MaxDepth begrenzt).</summary>
     class function Calls(ATree: TSyntaxTree; AMaxDepth: Integer): TArray<TRecursiveCall>; static;
+    /// <summary>Stellen, an denen ein Getter oder Setter seine eigene Property liest bzw. schreibt (endlose Rekursion);
+    /// nil ohne Baum.</summary>
     class function AccessorTraps(ATree: TSyntaxTree): TArray<TAccessorTrap>; static;
     /// <summary>Je implementierter Methode die gerufenen Methoden derselben Klasse (#2580); Überladungen gelten
     /// als eine Methode.</summary>

@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Semantics.GenericLists.Usages;
-
-// Dritte Stufe der Listenumwandlung (#1105, #1106): alle Verwendungen der Liste in einer Datei sammeln und einordnen.
-// Lesezugriffe (L[I], L.Items[I], First, Pop, for … in) brauchen einen Cast, der entfällt; Elemente, die
-// hineinkommen, merkt sich die Stufe mit ihrem Typ; Weitergabe, with und Mitglieder ohne Gegenstück verhindern die
-// Umwandlung. Mitglieder mit anderem Namen (Push → Enqueue) werden umbenannt, Schleifenvariablen bekommen den Typ T.
+﻿/// <summary>Dritte Stufe der Listenumwandlung: Verwendungen der Liste sammeln und einordnen.</summary>
+/// <remarks>
+/// Dritte Stufe der Listenumwandlung (#1105, #1106): alle Verwendungen der Liste in einer Datei sammeln und einordnen.
+/// Lesezugriffe (L[I], L.Items[I], First, Pop, for … in) brauchen einen Cast, der entfällt; Elemente, die
+/// hineinkommen, merkt sich die Stufe mit ihrem Typ; Weitergabe, with und Mitglieder ohne Gegenstück verhindern die
+/// Umwandlung. Mitglieder mit anderem Namen (Push → Enqueue) werden umbenannt, Schleifenvariablen bekommen den Typ
+/// T.</remarks>
+unit Atlas.Common.Semantics.GenericLists.Usages;
 
 interface
 
@@ -17,35 +19,84 @@ type
   /// <summary>Verwendungen der Liste einsammeln und einordnen.</summary>
   TGenericListUsages = class(TGenericListDeclarations)
   private
+    /// <summary>Gesuchte Namen in der Datei AFileIndex: in der eigenen die Liste und ihre Properties, in weiteren Units
+    /// die ExternalNames.</summary>
     function UseNames(AFileIndex: Integer): TArray<string>;
+    /// <summary>Besucher für den Baum der Datei AFileIndex, der VisitUse für jeden Knoten ruft.</summary>
     function UseVisitor(AFileIndex: Integer; const ANames: TArray<string>): TSyntaxNodeVisit;
+    /// <summary>Prüft ANode als mögliche Verwendung und ordnet sie ein; scheitert bei einer nicht auflösbaren
+    /// Verwendung. False beendet den Abstieg (nach Fehlschlag oder unter einer Verwendung).</summary>
     function VisitUse(AFileIndex: Integer; const ANames: TArray<string>; ANode: TSyntaxNode): Boolean;
+    /// <summary>Ist ANode ein schlichter Name aus ANames, aber kein Mitglied der Liste selbst?</summary>
     function IsCandidate(ANode: TSyntaxNode; const ANames: TArray<string>): Boolean;
+    /// <summary>Ist ANode ein lesendes oder neutrales Mitglied der Liste (L.Items), dessen Name zufällig auch in ANames
+    /// steht?</summary>
     function IsListMember(ANode: TSyntaxNode; const ANames: TArray<string>): Boolean;
+    /// <summary>Darf ANode ohne Auflösung als Verwendung gelten? Nur in der eigenen Datei: lokal in der Routine der
+    /// Variable, beim Feld in einer Methode der eigenen Klasse (auch über Self).</summary>
     function IsAssumed(AFileIndex: Integer; ANode: TSyntaxNode): Boolean;
+    /// <summary>Liegt ANode in einer Methode der eigenen Klasse, auch in einer lokalen Routine darin?</summary>
     function IsOwnMethod(ANode: TSyntaxNode): Boolean;
+    /// <summary>Ist ANode die Liste (Yes), sicher etwas anderes (No) oder nicht entscheidbar (Unknown)?</summary>
     function Matches(AFileIndex: Integer; ANode: TSyntaxNode): TGenericListMatch;
+    /// <summary>Ist ANode (X.Name) ein Mitglied eines anderen bekannten Typs als der eigenen Klasse und ihrer
+    /// Nachfahren?</summary>
     function IsOtherMember(ASource: TGenericListSource; ANode: TSyntaxNode): Boolean;
+    /// <summary>Scheitert mit dem Grund "nicht unterstützte Verwendung" an AUse.</summary>
     procedure FailUse(AUse: TSyntaxNode);
+    /// <summary>Ordnet die Verwendung AUse nach ihrem Elternknoten ein (Zuweisung, Mitglied, Index, for-in, Aufruf,
+    /// Vergleich mit nil); alles andere oder with lässt die Umwandlung scheitern.</summary>
     procedure ClassifyUse(AFileIndex: Integer; AUse: TSyntaxNode);
+    /// <summary>L[I]: Schreiben merkt das Element, Lesen braucht einen Cast; ohne Standard-Property Items scheitert
+    /// es.</summary>
     procedure ClassifyIndex(AFileIndex: Integer; AUse, AIndex: TSyntaxNode);
+    /// <summary>for V in L: nur als Sammlung der Schleife erlaubt, sonst Fehlschlag.</summary>
     procedure ClassifyForIn(AFileIndex: Integer; AUse, ALoop: TSyntaxNode);
+    /// <summary>Als Argument nur an FreeAndNil oder Assigned erlaubt; jede andere Weitergabe lässt die Umwandlung
+    /// scheitern.</summary>
     procedure ClassifyCall(AFileIndex: Integer; AUse, ACall: TSyntaxNode);
+    /// <summary>Grund, warum das Mitglied AMember in der generischen Klasse fehlt; '' wenn es eine Entsprechung
+    /// hat.</summary>
     function MemberProblem(AMember: TSyntaxNode): string;
+    /// <summary>Benennt das Mitglied AMember um, wo die generische Klasse anders heißt (Push zu Enqueue), und streicht
+    /// die Klammern von Count().</summary>
     procedure RewriteMember(ASource: TGenericListSource; AMember, ACall: TSyntaxNode);
+    /// <summary>L.Mitglied: scheitert ohne Entsprechung, schreibt es sonst um und merkt eingefügte Elemente; lesende
+    /// Mitglieder brauchen einen Cast.</summary>
     procedure ClassifyMember(AFileIndex: Integer; AMember: TSyntaxNode);
+    /// <summary>Ergebnis eines lesenden Mitglieds (Aufruf oder Items[I]): Schreiben auf Items[I] merkt das Element, ein
+    /// verworfenes Ergebnis zählt nicht, sonst braucht das Lesen einen Cast.</summary>
     procedure ClassifyMemberRead(AFileIndex: Integer; AMember, ACall: TSyntaxNode);
+    /// <summary>Lesen von ARead: verlangt einen Cast, der sich merken und entfernen lässt, oder eine harmlose Stelle;
+    /// sonst Fehlschlag mit AWhat im Grund.</summary>
     procedure ClassifyRead(AFileIndex: Integer; ARead: TSyntaxNode; const AWhat: string);
+    /// <summary>Steht um AOuter ein Cast T(...) oder ... as T? Dann wird er gemerkt und zum Entfernen
+    /// vorgemerkt.</summary>
     function NoteCastRead(AFileIndex: Integer; ARead, AOuter: TSyntaxNode): Boolean;
+    /// <summary>Ändert der genauere Typ an AOuter nichts (Vergleich mit nil, Assigned, TObject-Mitglied bei
+    /// Objektlisten, Zuweisung an Pointer)?</summary>
     function IsHarmlessRead(ASource: TGenericListSource; AOuter: TSyntaxNode): Boolean;
+    /// <summary>Ist ANode vom Typ Pointer?</summary>
     function IsPointerTarget(ASource: TGenericListSource; ANode: TSyntaxNode): Boolean;
+    /// <summary>for V in L: gibt V den Elementtyp und prüft jede Verwendung von V wie ein Lesen der Liste.</summary>
     procedure ClassifyLoop(AFileIndex: Integer; ALoop: TSyntaxNode);
+    /// <summary>Bereich, in dem V gilt: die Schleife bei Inline-Variable (Typangabe wird ersetzt), sonst die Routine,
+    /// deren Deklaration von V umgeschrieben wird. nil mit Fehlschlag, wenn V dort nicht deklariert ist.</summary>
     function LoopScope(ASource: TGenericListSource; ALoop: TSyntaxNode): TSyntaxNode;
+    /// <summary>Besucher, der VisitLoop für jeden Knoten im Bereich der Schleifenvariable ruft.</summary>
     function LoopVisitor(AFileIndex: Integer; ALoop: TSyntaxNode): TSyntaxNodeVisit;
+    /// <summary>Prüft ANode im Bereich der Schleifenvariable: scheitert, wenn sie von einer weiteren Schleife genutzt
+    /// oder zugewiesen wird; Lesen braucht einen Cast. False nach Fehlschlag.</summary>
     function VisitLoop(AFileIndex: Integer; ALoop, ANode: TSyntaxNode): Boolean;
+    /// <summary>Merkt einen Cast auf ATypeText an der Zeile von ANode.</summary>
     procedure NoteCast(AFileIndex: Integer; const ATypeText: string; ANode: TSyntaxNode);
+    /// <summary>Merkt das eingefügte Element AArgument mit seinem Typ für CheckElements.</summary>
     procedure NoteElement(AFileIndex: Integer; AArgument: TSyntaxNode);
+    /// <summary>Typtext des Elements AArgument: 'nil', der Typ eines Casts, die Klasse vor .Create oder der aufgelöste
+    /// Typ; '' wenn unbekannt.</summary>
     function ElementTypeOf(ASource: TGenericListSource; AArgument: TSyntaxNode): string;
+    /// <summary>Typ von AValue über die Namensauflösung: der Typ des Symbols oder sein TypeName; '' wenn es nicht
+    /// auflöst.</summary>
     function ResolvedTypeOf(ASource: TGenericListSource; AValue: TSyntaxNode): string;
   protected
     /// <summary>Verwendungen in der Datei AFileIndex einsammeln: in der eigenen Datei Name und Properties der Liste,

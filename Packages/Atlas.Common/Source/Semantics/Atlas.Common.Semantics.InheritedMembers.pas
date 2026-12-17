@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Semantics.InheritedMembers;
-
-// Geerbte Mitglieder einer Klasse bzw. eines Interfaces je Vorfahr (#2581, atlas.server.inheritedMembers):
-//   - Vorfahren nächster zuerst, wie die Namensauflösung sie findet (auch generische Vorfahren und
-//     Vorfahr-Interfaces); bricht die Kette ab, nennt Missing den Vorfahr, der nicht aufzulösen war.
-//   - Je Vorfahr die von der abgeleiteten Klasse aus sichtbaren Methoden, Konstruktoren, Properties und Felder:
-//     strict private nie, private nur aus derselben Datei.
-//   - Overridden: Die eigene Klasse oder ein näherer Vorfahr überschreibt die Methode mit gleichem Namen und
-//     gleichen Parametertypen (override); Überladungen mit anderer Signatur zählen nicht.
-//   - Abstract: Methode mit der Direktive abstract; zusammen mit nicht Overridden fehlt eine Überschreibung.
+﻿/// <summary>Geerbte Mitglieder einer Klasse bzw. eines Interfaces je Vorfahr.</summary>
+/// <remarks>
+/// Geerbte Mitglieder einer Klasse bzw. eines Interfaces je Vorfahr (#2581, atlas.server.inheritedMembers):
+///   - Vorfahren nächster zuerst, wie die Namensauflösung sie findet (auch generische Vorfahren und
+///     Vorfahr-Interfaces); bricht die Kette ab, nennt Missing den Vorfahr, der nicht aufzulösen war.
+///   - Je Vorfahr die von der abgeleiteten Klasse aus sichtbaren Methoden, Konstruktoren, Properties und Felder:
+///     strict private nie, private nur aus derselben Datei.
+///   - Overridden: Die eigene Klasse oder ein näherer Vorfahr überschreibt die Methode mit gleichem Namen und
+///     gleichen Parametertypen (override); Überladungen mit anderer Signatur zählen nicht.
+///   - Abstract: Methode mit der Direktive abstract; zusammen mit nicht Overridden fehlt eine Überschreibung.</remarks>
+unit Atlas.Common.Semantics.InheritedMembers;
 
 interface
 

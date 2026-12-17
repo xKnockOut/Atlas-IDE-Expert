@@ -1,26 +1,27 @@
-﻿unit Atlas.Common.Semantics.ResolutionCoverage;
-
-// Auflösungsgüte je Unit (#3958, get_index_coverage section=resolution): Wie viele Verwendungen einer Unit löst der
-// Namensauflöser eindeutig auf, wie viele nur unsicher und wie viele gar nicht, und warum. get_index_coverage
-// section=gaps (#2993) nennt Units, die im Index ganz fehlen; dies ist der Blick dazwischen.
-//
-// Verwendung heißt dasselbe wie im Verwendungs-Index (#492, CollectUsages im Extractor): jeder Bezeichner außer an
-// einer Deklarationsstelle, ohne Schlüsselwörter, Direktiven, Self und Result. Typverweise zählen mit.
-//
-// Einstufung wie bei find_references (#1119, TReferenceClassifier), aber für jede Verwendung statt für ein Symbol:
-// - eindeutig: der Auflöser findet eine Deklaration (TDefinitions.TargetsOf nicht leer),
-// - unsicher: er findet eine, aber die Stelle steht in einem inaktiven {$IFDEF}-Zweig oder die Überladung ist nicht
-//   eindeutig (ResolveAll mit mehreren gleich guten Kandidaten; nur bei Routinen),
-// - unaufgelöst: keine Deklaration (find_references: Grund „unresolved“ bzw. „inactiveBranch“); der Grund wird
-//   genauer bestimmt: inaktiver Zweig, Mitglied eines Typparameters (Generika), Mitglied eines Ausdrucks mit
-//   unbekanntem Typ (Variant, untypisierter Zeiger, Ergebnis eines Aufrufs), with-Anweisung, fehlende Unit aus
-//   uses (section=gaps), sonst unbekannter Bezeichner. Ein Mitglied eines unaufgelösten Empfängers übernimmt dessen
-//   Grund; das Mitglied einer Variablen, deren deklarierter Typ nicht auflöst, während eine Unit aus uses fehlt,
-//   zählt als fehlende Unit (U.Speichern mit U: TAusFehlenderUnit).
-// Text-Treffer (Namen in String-Literalen) sind keine Verwendung und kommen nicht vor.
-//
-// Die Gründe bestimmt der Verwendungs-Index nicht beim Aufbau; die Zählung liest jede Unit des Bereichs, parst sie
-// und löst jede Verwendung einmal auf. Ausgabe: Atlas.Common.Semantics.ResolutionCoverage.Report.
+﻿/// <summary>Auflösungsgüte je Unit: Verwendungen eindeutig, unsicher oder nicht aufgelöst, mit Gründen.</summary>
+/// <remarks>
+/// Auflösungsgüte je Unit (#3958, get_index_coverage section=resolution): Wie viele Verwendungen einer Unit löst der
+/// Namensauflöser eindeutig auf, wie viele nur unsicher und wie viele gar nicht, und warum. get_index_coverage
+/// section=gaps (#2993) nennt Units, die im Index ganz fehlen; dies ist der Blick dazwischen.
+///
+/// Verwendung heißt dasselbe wie im Verwendungs-Index (#492, CollectUsages im Extractor): jeder Bezeichner außer an
+/// einer Deklarationsstelle, ohne Schlüsselwörter, Direktiven, Self und Result. Typverweise zählen mit.
+///
+/// Einstufung wie bei find_references (#1119, TReferenceClassifier), aber für jede Verwendung statt für ein Symbol:
+/// - eindeutig: der Auflöser findet eine Deklaration (TDefinitions.TargetsOf nicht leer),
+/// - unsicher: er findet eine, aber die Stelle steht in einem inaktiven {$IFDEF}-Zweig oder die Überladung ist nicht
+///   eindeutig (ResolveAll mit mehreren gleich guten Kandidaten; nur bei Routinen),
+/// - unaufgelöst: keine Deklaration (find_references: Grund „unresolved“ bzw. „inactiveBranch“); der Grund wird
+///   genauer bestimmt: inaktiver Zweig, Mitglied eines Typparameters (Generika), Mitglied eines Ausdrucks mit
+///   unbekanntem Typ (Variant, untypisierter Zeiger, Ergebnis eines Aufrufs), with-Anweisung, fehlende Unit aus
+///   uses (section=gaps), sonst unbekannter Bezeichner. Ein Mitglied eines unaufgelösten Empfängers übernimmt dessen
+///   Grund; das Mitglied einer Variablen, deren deklarierter Typ nicht auflöst, während eine Unit aus uses fehlt,
+///   zählt als fehlende Unit (U.Speichern mit U: TAusFehlenderUnit).
+/// Text-Treffer (Namen in String-Literalen) sind keine Verwendung und kommen nicht vor.
+///
+/// Die Gründe bestimmt der Verwendungs-Index nicht beim Aufbau; die Zählung liest jede Unit des Bereichs, parst sie
+/// und löst jede Verwendung einmal auf. Ausgabe: Atlas.Common.Semantics.ResolutionCoverage.Report.</remarks>
+unit Atlas.Common.Semantics.ResolutionCoverage;
 
 interface
 
@@ -47,7 +48,9 @@ type
   TResolutionHit = record
     Level: TResolutionLevel;
     Reason: TResolutionReason;
+    /// <summary>Einstufung mit Stufe ALevel und Grund AReason.</summary>
     class function Make(ALevel: TResolutionLevel; AReason: TResolutionReason): TResolutionHit; static;
+    /// <summary>Sicher aufgelöste Verwendung (ohne Grund).</summary>
     class function Sure: TResolutionHit; static;
   end;
 
@@ -66,6 +69,7 @@ type
     /// <summary>Höchstens ACount Gründe mit Zahl > 0, die häufigsten zuerst (bei Gleichstand in der Reihenfolge
     /// von TResolutionReason).</summary>
     function TopReasons(ACount: Integer): TArray<TResolutionReason>;
+    /// <summary>Zählt die Verwendung AHit nach Stufe; bei unsicheren und unaufgelösten auch ihren Grund.</summary>
     procedure Add(const AHit: TResolutionHit);
     /// <summary>Zählt AOther dazu (für die Summe).</summary>
     procedure AddCounts(const AOther: TUnitResolution);
@@ -79,6 +83,8 @@ type
     Inactive: TArray<TInactiveRegion>;
     /// <summary>Eine Unit aus ihren uses-Listen fehlt im Index (section=gaps).</summary>
     MissingUses: Boolean;
+    /// <summary>Quelle aus Baum, Dateiname, inaktiven Bereichen und der Angabe, ob eine Unit aus den uses im Index
+    /// fehlt.</summary>
     class function Create(ATree: TSyntaxTree; const AFileName: string; const AInactive: TArray<TInactiveRegion>;
       AMissingUses: Boolean): TResolutionSource; static;
   end;
@@ -109,6 +115,8 @@ type
     ReadText: TDocumentReadText;
     /// <summary>Lädt fehlende Units nach (wie bei find_references); nil = nur der Index.</summary>
     EnsureUnit: TEnsureUnitFunc;
+    /// <summary>Vorgaben: Bereich Projekt, alle Units, ohne Namespaces und ohne Leser (ReadText muss der Aufrufer
+    /// setzen).</summary>
     class function Default: TResolutionCoverageOptions; static;
   end;
 
@@ -124,6 +132,8 @@ type
 
   TResolutionCoverageAnalysis = class
   public
+    /// <summary>Zählt je Unit im Bereich, wie viele Verwendungen sicher, unsicher oder nicht aufgelöst sind,
+    /// schlechteste zuerst. Ein UnitFilter, der nichts trifft, ergibt ein leeres Ergebnis.</summary>
     class function Analyze(const AIndex: ISymbolIndex; const AOptions: TResolutionCoverageOptions):
       TResolutionCoverage; static;
   end;

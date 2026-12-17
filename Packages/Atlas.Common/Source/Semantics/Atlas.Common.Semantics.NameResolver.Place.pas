@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Place;
-
-// Stelle der Namensauflösung: Baum, Position, aktuelle Unit und Abschnitt (interface bzw. implementation),
-// dazu die mit PinTree vorab ausgewerteten Bäume und die Wege vom Cursor nach außen (umgebende Routinen,
-// with-Anweisungen, Property-Deklaration). Alle Teile von TNameResolver lesen hier, wo sie gerade suchen.
+﻿/// <summary>Stelle der Namensauflösung: Baum, Position, Unit, Abschnitt und Wege vom Cursor nach außen.</summary>
+/// <remarks>
+/// Stelle der Namensauflösung: Baum, Position, aktuelle Unit und Abschnitt (interface bzw. implementation),
+/// dazu die mit PinTree vorab ausgewerteten Bäume und die Wege vom Cursor nach außen (umgebende Routinen,
+/// with-Anweisungen, Property-Deklaration). Alle Teile von TNameResolver lesen hier, wo sie gerade suchen.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Place;
 
 interface
 
@@ -63,6 +64,8 @@ type
     /// <summary>Setzt FCurrent auf die Unit von ATree, aus dem Pin, wenn es einen gibt.</summary>
     procedure TakeUnit(ATree: TSyntaxTree; const AFileName: string);
   public
+    /// <summary>Ort über dem Symbolindex AIndex; ATreeUnits (darf nil sein) teilt die Auswertung des Baums mit dem
+    /// Prüflauf.</summary>
     constructor Create(const AIndex: ISymbolIndex; const ATreeUnits: ITreeUnits);
     destructor Destroy; override;
     /// <summary>Bereitet die Auflösung an AOffset in ATree vor: Baum, Position, Unit und Abschnitt.</summary>
@@ -86,10 +89,15 @@ type
     function MemberClassName: string;
     /// <summary>Liegt ein Knoten in der aktuellen Unit (gleiche Datei)?</summary>
     function IsCurrentFile(const AFileName: string): Boolean;
+    /// <summary>Symbolindex, in dem aufgelöst wird.</summary>
     property Index: ISymbolIndex read FIndex;
+    /// <summary>Syntaxbaum der Stelle; MoveTo setzt ihn, nil nach MoveToUnit. Gehört dem Aufrufer.</summary>
     property Tree: TSyntaxTree read FTree write FTree;
+    /// <summary>Unit, in der die Stelle liegt.</summary>
     property Current: TUnitIndex read FCurrent;
+    /// <summary>Zeichenposition der Stelle im Baum.</summary>
     property Offset: Integer read FOffset write FOffset;
+    /// <summary>Liegt die Stelle außerhalb des interface-Teils? In Programmen immer True.</summary>
     property InImplementation: Boolean read FInImplementation;
     /// <summary>Liegt APos (im aktuellen Baum) außerhalb des interface-Teils, sieht dort also auch das uses des
     /// implementation-Teils (#2811)? Ohne Baum wie InImplementation.</summary>

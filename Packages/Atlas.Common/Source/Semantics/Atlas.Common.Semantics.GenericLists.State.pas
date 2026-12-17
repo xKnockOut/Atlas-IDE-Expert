@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Semantics.GenericLists.State;
-
-// Gemeinsamer Zustand der Listenumwandlung (#1105, #1106) und unterste Stufe der Klassenkette
-// TGenericListState → TGenericListDeclarations (.Declarations) → TGenericListUsages (.Usages) →
-// TGenericListConversion (Atlas.Common.Semantics.GenericLists): Listenart, Namensauflösung, Dateien, Grund des
-// Abbruchs, die umzuwandelnde Liste (TGenericListTarget) und was die Stufen über sie sammeln (Casts, Elemente,
-// Properties, Namen für andere Units).
+﻿/// <summary>Gemeinsamer Zustand und unterste Stufe der Klassenkette der Listenumwandlung.</summary>
+/// <remarks>
+/// Gemeinsamer Zustand der Listenumwandlung (#1105, #1106) und unterste Stufe der Klassenkette
+/// TGenericListState → TGenericListDeclarations (.Declarations) → TGenericListUsages (.Usages) →
+/// TGenericListConversion (Atlas.Common.Semantics.GenericLists): Listenart, Namensauflösung, Dateien, Grund des
+/// Abbruchs, die umzuwandelnde Liste (TGenericListTarget) und was die Stufen über sie sammeln (Casts, Elemente,
+/// Properties, Namen für andere Units).</remarks>
+unit Atlas.Common.Semantics.GenericLists.State;
 
 interface
 
@@ -55,9 +56,14 @@ type
     /// <summary>ANode liegt in der Routine der lokalen Variable.</summary>
     function InScope(ANode: TSyntaxNode): Boolean;
   private
+    /// <summary>Gehört ASymbol zur Unit der Liste? In der eigenen Datei (AFileIndex = 0) immer.</summary>
     function IsOwnUnit(const ASymbol: TResolvedSymbol; AFileIndex: Integer): Boolean;
+    /// <summary>Ist ASymbol die lokale Variable, deren Bereich die Zeile der Deklaration umfasst?</summary>
     function AcceptsLocal(const ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>Ist ASymbol das Feld der Liste oder (AName weicht vom Listennamen ab) eine ihrer Properties im selben
+    /// Typ und in ihrer Unit?</summary>
     function AcceptsField(const ASymbol: TResolvedSymbol; AFileIndex: Integer; const AName: string): Boolean;
+    /// <summary>Ist ASymbol eine globale Variable der Unit der Liste?</summary>
     function AcceptsGlobal(const ASymbol: TResolvedSymbol; AFileIndex: Integer): Boolean;
   end;
 
@@ -79,10 +85,13 @@ type
     FElements: TArray<TGenericListElement>;
     /// <summary>Merkt den ersten Grund; liefert False.</summary>
     function Fail(const AReason: string): Boolean;
+    /// <summary>Ist die Umwandlung schon gescheitert (ein Grund gemerkt)?</summary>
     function Failed: Boolean;
+    /// <summary>Text "Zeile N" (ab 1) für die Fundstelle ANode in Gründen.</summary>
     function LineOf(ANode: TSyntaxNode): string;
     /// <summary>Elementtyp, wie ihn der erste Cast schreibt; '' ohne Cast.</summary>
     function ItemType: string;
+    /// <summary>Neuer generischer Typtext mit dem Elementtyp, z. B. TList&lt;TKunde&gt;.</summary>
     function GenericText: string;
     /// <summary>Datei aufnehmen und für die Namensauflösung pinnen; liefert ihren Index.</summary>
     function AddSource(ATree: TSyntaxTree; AOwnsTree: Boolean; const AText, AFileName: string): Integer;
@@ -91,8 +100,12 @@ type
       out ATypeFound: Boolean): Boolean;
     /// <summary>T(X): genau ein Argument, Aufgerufener ist ein Typname (auch Unit.T); ATypeText ist T.</summary>
     function IsTypeCast(ASource: TGenericListSource; ACall: TSyntaxNode; out ATypeText: string): Boolean;
+    /// <summary>Nennt ACallee einen Typ? Skalare, TObject und string immer; sonst nach der Namensauflösung, und ohne
+    /// Auflösung nach der Konvention T… bzw. P… mit Großbuchstaben dahinter.</summary>
     function IsTypeName(ASource: TGenericListSource; ACallee: TSyntaxNode): Boolean;
   public
+    /// <summary>Zustand für die Listenart AKind; AResolver gehört weiter dem Aufrufer, die Dateien dem
+    /// Zustand.</summary>
     constructor Create(const AKind: TLegacyListKind; AResolver: TNameResolver);
     destructor Destroy; override;
   end;

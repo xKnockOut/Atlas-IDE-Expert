@@ -1,18 +1,19 @@
-﻿unit Atlas.Common.Index.MemberTable;
-
-// Mitglieder eines Records, einer Klasse oder eines Interfaces für den Hover (#3076), neben den
-// published-Mitgliedern der Komponenten (TPublishedMembers):
-//   - Felder (mit dem Zweig des varianten Teils), Properties mit Zugriff (read/write), Methoden samt Art
-//     (class, virtual, override, abstract …), Konstruktoren, Destruktoren und class operator.
-//   - Geerbte Mitglieder der Vorfahren (Klassen) bzw. Vorfahr-Interfaces, je mit deklarierendem Typ; ein in
-//     der Ableitung neu deklarierter Name verdeckt den geerbten. Umgesetzte Interfaces einer Klasse.
-//   - Sichtbarkeit nach Standort: private nur in der Unit des Typs, strict private nur im Typ selbst,
-//     protected in der Unit oder in Nachfahren, strict protected nur im Typ und in Nachfahren.
-// Alles kommt aus dem Symbolindex (Sichtbarkeit, Signatur, Direktiven, Zweig, Kurzdoku); nichts wird geparst.
-// Anders als TTypeMembers (#854, Namen für debug-display-placeholder und die Vervollständigung: ein Eintrag je
-// Name, ohne Sichtbarkeit, mit TObject-Ersatz) zeigt die Tabelle jede Deklaration samt Überladungen, nur aus dem
-// Deklarationsteil und gefiltert nach der Sichtbarkeit an der Hover-Stelle.
-// Höchstens cMaxMembers Mitglieder, der Rest zählt in Omitted.
+﻿/// <summary>Mitglieder eines Records, einer Klasse oder eines Interfaces samt geerbter für den Hover (#3076).</summary>
+/// <remarks>
+/// Mitglieder eines Records, einer Klasse oder eines Interfaces für den Hover (#3076), neben den
+/// published-Mitgliedern der Komponenten (TPublishedMembers):
+///   - Felder (mit dem Zweig des varianten Teils), Properties mit Zugriff (read/write), Methoden samt Art
+///     (class, virtual, override, abstract …), Konstruktoren, Destruktoren und class operator.
+///   - Geerbte Mitglieder der Vorfahren (Klassen) bzw. Vorfahr-Interfaces, je mit deklarierendem Typ; ein in
+///     der Ableitung neu deklarierter Name verdeckt den geerbten. Umgesetzte Interfaces einer Klasse.
+///   - Sichtbarkeit nach Standort: private nur in der Unit des Typs, strict private nur im Typ selbst,
+///     protected in der Unit oder in Nachfahren, strict protected nur im Typ und in Nachfahren.
+/// Alles kommt aus dem Symbolindex (Sichtbarkeit, Signatur, Direktiven, Zweig, Kurzdoku); nichts wird geparst.
+/// Anders als TTypeMembers (#854, Namen für debug-display-placeholder und die Vervollständigung: ein Eintrag je
+/// Name, ohne Sichtbarkeit, mit TObject-Ersatz) zeigt die Tabelle jede Deklaration samt Überladungen, nur aus dem
+/// Deklarationsteil und gefiltert nach der Sichtbarkeit an der Hover-Stelle.
+/// Höchstens cMaxMembers Mitglieder, der Rest zählt in Omitted.</remarks>
+unit Atlas.Common.Index.MemberTable;
 
 interface
 
@@ -51,6 +52,7 @@ type
   TMemberSite = record
     FileName: string;
     TypeName: string;
+    /// <summary>Stelle in AFileName im Typ ATypeName ('' außerhalb eines Typs).</summary>
     class function Create(const AFileName, ATypeName: string): TMemberSite; static;
   end;
 
@@ -70,6 +72,7 @@ type
     Interfaces: TArray<string>;
     Members: TArray<TMemberRow>;
     Omitted: Integer;
+    /// <summary>Die Tabelle hat keine Mitglieder.</summary>
     function IsEmpty: Boolean;
     /// <summary>Abschnitt für den Hover: Felder und Properties je Zeile, Methoden zugeklappt in einer Zeile;
     /// '' ohne Mitglieder.</summary>

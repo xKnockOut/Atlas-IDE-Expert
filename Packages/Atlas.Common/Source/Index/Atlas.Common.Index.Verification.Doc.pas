@@ -1,20 +1,25 @@
-﻿unit Atlas.Common.Index.Verification.Doc;
-
-// Liest die XML-Ausgabe von dcc (--doc, DCC_OutputXMLDocumentation) einer Unit (#2996). Die Machbarkeitsprobe
-// (Tools/Probe-CompilerXml.ps1, Delphi 13) zeigte: Das ist kein Auszug der Doku-Kommentare, sondern eine
-// Deklarationsliste. Wurzel <namespace name="Unit" platform="Win32">, darunter je Deklaration ein Element:
-//   <const name type file line><value>..</value></const>        Konstante (auch die Werte einer Aufzählung)
-//   <enum name file line><element name value file line/></enum> Aufzählung
-//   <set name type .../>, <anonMethod name .../>                Mengen und Methodenreferenzen
-//   <struct name size .../>, <class name symflags .../>,        Record, Klasse (Interface), Klassenhelfer; darin
-//   <helper name for .../>                                      <ancestor/>, <members> oder die Mitglieder direkt
-//   <field name type visibility offset size variant/>, <property name read write type visibility/>
-//   <procedure|function name visibility procflags symflags>     mit <parameters><parameter name type paramflags/>
-//     und bei function <retval type/>
-// <methodref/> und <propertyref/> sind vom Vorfahren geerbte Mitglieder und gehören nicht zur Unit. symflags
-// nennt deprecated, platform, experimental (ohne den Text hinter deprecated). Die Unit liest tolerant: Unbekannte
-// Elemente und Attribute werden übersprungen, damit ein anderes Delphi mit zusätzlichen Angaben nicht stört.
-// Frei von Windows, damit gespeicherte XML-Dateien unter Linux gelesen werden können.
+﻿/// <summary>Liest die XML-Ausgabe von dcc (--doc) einer Unit (#2996) als Liste der Deklarationen.</summary>
+/// <remarks>
+/// Liest die XML-Ausgabe von dcc (--doc, DCC_OutputXMLDocumentation) einer Unit (#2996). Die Machbarkeitsprobe
+/// (Tools/Probe-CompilerXml.ps1, Delphi 13) zeigte: Das ist kein Auszug der Doku-Kommentare, sondern eine
+/// Deklarationsliste. Wurzel &lt;namespace name="Unit" platform="Win32"&gt;, darunter je Deklaration ein Element:
+///   &lt;const name type file line&gt;&lt;value&gt;..&lt;/value&gt;&lt;/const&gt;        Konstante (auch die Werte
+///   einer Aufzählung)
+///   &lt;enum name file line&gt;&lt;element name value file line/&gt;&lt;/enum&gt; Aufzählung
+///   &lt;set name type .../&gt;, &lt;anonMethod name .../&gt;                Mengen und Methodenreferenzen
+///   &lt;struct name size .../&gt;, &lt;class name symflags .../&gt;,        Record, Klasse (Interface), Klassenhelfer;
+///   darin
+///   &lt;helper name for .../&gt;                                      &lt;ancestor/&gt;, &lt;members&gt; oder die
+///   Mitglieder direkt
+///   &lt;field name type visibility offset size variant/&gt;, &lt;property name read write type visibility/&gt;
+///   &lt;procedure|function name visibility procflags symflags&gt;     mit &lt;parameters&gt;&lt;parameter name type
+///   paramflags/&gt;
+///     und bei function &lt;retval type/&gt;
+/// &lt;methodref/&gt; und &lt;propertyref/&gt; sind vom Vorfahren geerbte Mitglieder und gehören nicht zur Unit.
+/// symflags nennt deprecated, platform, experimental (ohne den Text hinter deprecated). Die Unit liest tolerant:
+/// Unbekannte Elemente und Attribute werden übersprungen, damit ein anderes Delphi mit zusätzlichen Angaben nicht
+/// stört. Frei von Windows, damit gespeicherte XML-Dateien unter Linux gelesen werden können.</remarks>
+unit Atlas.Common.Index.Verification.Doc;
 
 interface
 

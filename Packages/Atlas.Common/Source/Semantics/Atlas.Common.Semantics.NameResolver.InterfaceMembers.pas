@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.NameResolver.InterfaceMembers;
-
-// Fehlende Interface-Methoden einer Klasse: Methoden der Interfaces aus der Vorfahrenliste (samt deren Vorfahren),
-// die weder die Klasse noch eine Vorfahrklasse implementiert, nicht per Zuordnung (procedure IFoo.Bar = Baz) und
-// nicht über ein delegiertes Interface (implements). Signaturen werden ohne Unit-Präfixe verglichen (#466).
+﻿/// <summary>Findet Interface-Methoden, die eine Klasse noch nicht implementiert.</summary>
+/// <remarks>
+/// Fehlende Interface-Methoden einer Klasse: Methoden der Interfaces aus der Vorfahrenliste (samt deren Vorfahren),
+/// die weder die Klasse noch eine Vorfahrklasse implementiert, nicht per Zuordnung (procedure IFoo.Bar = Baz) und
+/// nicht über ein delegiertes Interface (implements). Signaturen werden ohne Unit-Präfixe verglichen (#466).</remarks>
+unit Atlas.Common.Semantics.NameResolver.InterfaceMembers;
 
 interface
 
@@ -36,20 +37,44 @@ type
     FDelegated: TDictionary<string, Boolean>;
     FList: TList<TResolvedSymbol>;
     FComplete: Boolean;
+    /// <summary>Typbindungen (T=Typ) mit Typtexten ohne Unit-Präfixe, auch der eigenen Unit.</summary>
     function Unqualified(const ABindings: TArray<string>): TArray<string>;
+    /// <summary>Typname, auf den der schlichte Alias ATypeText in AUnit zeigt (TV = Integer ergibt Integer); eigene
+    /// Typen (type Integer) und unbekannte Namen bleiben.</summary>
     function AliasTarget(const ATypeText: string; const AUnit: TUnitIndex): string;
+    /// <summary>Signaturschlüssel der Methode ASymbol mit eingesetzten Typargumenten; schlichte Aliasse zählen als ihr
+    /// Ziel.</summary>
     function KeyOf(const ASymbol: TIndexSymbol; const ABindings: TArray<string>; const AUnit: TUnitIndex): string;
+    /// <summary>Trägt die Methoden einer RTL-Basis ohne Index (TObject, TInterfacedObject und Verwandte) nach Namen
+    /// ein; False, wenn ABase keine bekannte Wurzel ist.</summary>
     function AddRoot(const ABase: string): Boolean;
+    /// <summary>Trägt das per implements übernommene Interface AName und seine Vorfahren als erledigt ein.</summary>
     procedure AddDelegated(const AName: string; const AUnit: TUnitIndex);
+    /// <summary>Merkt die Methodenzuordnungen (IFoo.Bar = Baz) der Klasse ASymbol.</summary>
     procedure AddResolutions(const ASymbol: TIndexSymbol);
+    /// <summary>Merkt die Methoden der Klasse AClass als umgesetzt, dazu ihre Methodenzuordnungen.</summary>
     procedure CollectClassLevel(const AClass: TResolvedSymbol; const AUnit: TUnitIndex);
+    /// <summary>Schließt die Klassenkette bei AClass ab: Methoden der RTL-Basis eintragen; eine unbekannte Basis macht
+    /// das Ergebnis unvollständig.</summary>
     procedure CloseChain(const AClass: TResolvedSymbol);
+    /// <summary>Merkt die Methoden von AOwn und allen Vorfahrklassen als umgesetzt; ein unbekannter Vorfahr macht das
+    /// Ergebnis unvollständig.</summary>
     procedure CollectImplemented(const AOwn: TResolvedSymbol);
+    /// <summary>Ist AIntf neu, im Index und nicht per implements übernommen? Merkt es dann als besucht; AUnit ist seine
+    /// Unit.</summary>
     function EnterInterface(const AIntf: TResolvedSymbol; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Ist die Interface-Methode ASymbol schon umgesetzt: gleiche Signatur, Name einer RTL-Basis oder
+    /// Methodenzuordnung?</summary>
     function IsCovered(const AKey: string; const AIntf: TResolvedSymbol; const ASymbol: TIndexSymbol): Boolean;
+    /// <summary>Nimmt die Methoden von AIntf, die noch nicht umgesetzt sind, mit ihren Typbindungen in die Liste
+    /// auf.</summary>
     procedure CollectInterfaceLevel(const AIntf: TResolvedSymbol; const AUnit: TUnitIndex);
+    /// <summary>Sammelt die fehlenden Methoden des Interfaces AName und seiner Vorfahren; anderes als ein Interface
+    /// bleibt wirkungslos.</summary>
     procedure CollectInterface(const AName: string; const AOwnerUnit: TUnitIndex);
   public
+    /// <summary>Sammler über die Teile AParts (gehören weiter dem Aufrufer); AOwnUnitName ist die Unit der
+    /// Klasse.</summary>
     constructor Create(const AParts: TResolverParts; const AOwnUnitName: string);
     destructor Destroy; override;
     /// <summary>Fehlende Methoden der Klasse AOwn aus AOwnerUnit. AAncestors: Vorfahrenliste (leer = die von AOwn),

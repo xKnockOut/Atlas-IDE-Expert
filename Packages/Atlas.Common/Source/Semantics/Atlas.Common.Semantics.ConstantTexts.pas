@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.Semantics.ConstantTexts;
-
-// Werte konstanter Gleitkomma-, Text- und Mengenausdrücke als Text (#2561), für „Typ des Ausdrucks“ neben dem
-// Ganzzahlwert aus TConstantValues: cTimeout / 1000 → 2.5, cPrefix + 'x' → 'Atlas.x', [fsBold] + cExtra →
-// [fsBold, fsItalic].
-//   - Operanden: Literale, Konstanten ohne Typ aus der eigenen Unit (ihr Ausdruck rekursiv, Tiefe cMaxDepth),
-//     Aufzählungswerte als Mengenelemente, Ganzzahlen über TConstantValues (auch aus anderen Units).
-//   - Operatoren: + - * / und Vorzeichen für Zahlen, + für Texte, + - * für Mengen, Klammern.
-//   - Gleitkomma rechnet in Double und zeigt die Stellen des Typs (Single 7, sonst 15); Division durch null,
-//     Überlauf und alles andere ergibt keinen Wert. Typisierte Konstanten sind für dcc keine konstanten
-//     Ausdrücke ({$J+}) und bleiben ohne Wert, ebenso Konstanten anderer Units mit Text- oder Mengenwert.
-//   - Texte stehen als Pascal-Literal da, gekürzt auf cMaxTextLength Zeichen mit „…“; Mengen in der
-//     Reihenfolge der Elemente ohne Doppelte, Bereiche nur für Zahlen bis cMaxSetElements.
+﻿/// <summary>Werte konstanter Gleitkomma-, Text- und Mengenausdrücke als Text für „Typ des Ausdrucks“.</summary>
+/// <remarks>
+/// Werte konstanter Gleitkomma-, Text- und Mengenausdrücke als Text (#2561), für „Typ des Ausdrucks“ neben dem
+/// Ganzzahlwert aus TConstantValues: cTimeout / 1000 → 2.5, cPrefix + 'x' → 'Atlas.x', [fsBold] + cExtra →
+/// [fsBold, fsItalic].
+///   - Operanden: Literale, Konstanten ohne Typ aus der eigenen Unit (ihr Ausdruck rekursiv, Tiefe cMaxDepth),
+///     Aufzählungswerte als Mengenelemente, Ganzzahlen über TConstantValues (auch aus anderen Units).
+///   - Operatoren: + - * / und Vorzeichen für Zahlen, + für Texte, + - * für Mengen, Klammern.
+///   - Gleitkomma rechnet in Double und zeigt die Stellen des Typs (Single 7, sonst 15); Division durch null,
+///     Überlauf und alles andere ergibt keinen Wert. Typisierte Konstanten sind für dcc keine konstanten
+///     Ausdrücke ({$J+}) und bleiben ohne Wert, ebenso Konstanten anderer Units mit Text- oder Mengenwert.
+///   - Texte stehen als Pascal-Literal da, gekürzt auf cMaxTextLength Zeichen mit „…“; Mengen in der
+///     Reihenfolge der Elemente ohne Doppelte, Bereiche nur für Zahlen bis cMaxSetElements.</remarks>
+unit Atlas.Common.Semantics.ConstantTexts;
 
 interface
 
@@ -37,6 +38,7 @@ type
       Float: Double;
       Text: string;
       Elements: TArray<string>;
+      /// <summary>Wert als Gleitkommazahl, auch bei Ganzzahlen.</summary>
       function AsFloat: Double;
     end;
   private
@@ -46,14 +48,28 @@ type
     FText: string;
     FIndex: ISymbolIndex;
     FDepth: Integer;
+    /// <summary>Wert des Ausdrucks ANode nach seiner Art (Klammer, Literal, Name, Operator, Menge); False jenseits der
+    /// Tiefengrenze oder wenn er nicht sicher berechenbar ist.</summary>
     function ValueOf(ANode: TSyntaxNode; out AValue: TValue): Boolean;
+    /// <summary>Wert eines Literals: Text, Gleitkomma oder Ganzzahl.</summary>
     function LiteralValue(ANode: TSyntaxNode; out AValue: TValue): Boolean;
+    /// <summary>Wert eines Namens: einer untypisierten Konstanten über ihren Ausdruck, sonst als Ganzzahl
+    /// (Aufzählungswerte und Verwandte).</summary>
     function NamedValue(ANode: TSyntaxNode; out AValue: TValue): Boolean;
+    /// <summary>Ganzzahlwert von ANode über TConstantValues.</summary>
     function OrdinalValue(ANode: TSyntaxNode; out AValue: TValue): Boolean;
+    /// <summary>Wert aus dem Ausdruck der Deklaration von ASymbol in dieser Datei; False bei typisierten oder fremden
+    /// Konstanten.</summary>
     function DeclaredValue(const ASymbol: TResolvedSymbol; out AValue: TValue): Boolean;
+    /// <summary>Wert eines binären Ausdrucks: Texte nur mit +, Mengenoperationen, Gleitkomma (auch /), Ganzzahlen über
+    /// TConstantValues.</summary>
     function BinaryValue(ANode: TSyntaxNode; out AValue: TValue): Boolean;
+    /// <summary>Wert von -X oder +X für Zahlen; False bei Low(Int64).</summary>
     function UnaryValue(ANode: TSyntaxNode; out AValue: TValue): Boolean;
+    /// <summary>Menge aus den Elementen von ANode; False, wenn eins nicht bestimmbar ist.</summary>
     function SetValue(ANode: TSyntaxNode; out AValue: TValue): Boolean;
+    /// <summary>Fügt die Elemente von ANode zu AElements hinzu: Zahlenbereiche (unter cMaxSetElements),
+    /// Aufzählungswerte wie im Quelltext oder Zahlen.</summary>
     function AddElements(ANode: TSyntaxNode; var AElements: TArray<string>): Boolean;
   public
     /// <summary>AResolver muss ATree (AFileName) gepinnt haben; AText ist der Text des Baums. AIndex darf nil sein.

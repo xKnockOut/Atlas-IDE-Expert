@@ -1,19 +1,20 @@
-﻿unit Atlas.Common.Semantics.References;
-
-// Referenzsuche (#29): alle Stellen im Projekt, die zur selben Deklaration auflösen
-// wie der Bezeichner an einer Stelle; die Anfrage textDocument/references
-// beantwortet Lsp.References.
-//
-// Durchsucht werden die Projektdateien und die geöffneten Dokumente; Dateien,
-// in denen der Name nicht einmal als Text vorkommt, werden nicht geparst.
-// Steht die Deklaration in einer Unit mit Formular, zählen auch Verweise aus
-// der .dfm daneben: Ereignis-Handler (OnClick = Button1Click) und
-// Komponentennamen (object Button1: TButton).
-// Jede Stelle trägt eine Einstufung (#1119, TReferenceClassifier): sicher oder
-// erschlossen mit Grund, und eine Art (#2994, TIndexAccesses): lesen, schreiben,
-// aufrufen, Adresse oder Typverweis, verfeinert nach der Art des Ziels; Übergaben
-// an var/out über die aufgelöste Signatur (TResolvedSignatures). Die Überladung von Find ohne Einstellungen liefert
-// nur sichere Stellen wie bisher; Umbauten wie Methode verschieben nutzen sie.
+﻿/// <summary>Referenzsuche: alle Stellen im Projekt, die zur selben Deklaration auflösen.</summary>
+/// <remarks>
+/// Referenzsuche (#29): alle Stellen im Projekt, die zur selben Deklaration auflösen
+/// wie der Bezeichner an einer Stelle; die Anfrage textDocument/references
+/// beantwortet Lsp.References.
+///
+/// Durchsucht werden die Projektdateien und die geöffneten Dokumente; Dateien,
+/// in denen der Name nicht einmal als Text vorkommt, werden nicht geparst.
+/// Steht die Deklaration in einer Unit mit Formular, zählen auch Verweise aus
+/// der .dfm daneben: Ereignis-Handler (OnClick = Button1Click) und
+/// Komponentennamen (object Button1: TButton).
+/// Jede Stelle trägt eine Einstufung (#1119, TReferenceClassifier): sicher oder
+/// erschlossen mit Grund, und eine Art (#2994, TIndexAccesses): lesen, schreiben,
+/// aufrufen, Adresse oder Typverweis, verfeinert nach der Art des Ziels; Übergaben
+/// an var/out über die aufgelöste Signatur (TResolvedSignatures). Die Überladung von Find ohne Einstellungen liefert
+/// nur sichere Stellen wie bisher; Umbauten wie Methode verschieben nutzen sie.</remarks>
+unit Atlas.Common.Semantics.References;
 
 interface
 
@@ -58,6 +59,8 @@ type
     Declaration: Boolean;
     Files: TArray<string>;
     ReadText: TReferenceReadText;
+    /// <summary>Suche vom Bezeichner an APosition in AFileName über die Dateien AFiles; ADeclaration: Deklaration
+    /// mitzählen; AReadText liest Dateitexte.</summary>
     class function Create(const AFileName: string; const APosition: TTextPosition; ADeclaration: Boolean;
       const AFiles: TArray<string>; const AReadText: TReferenceReadText): TReferenceSearch; static;
   end;

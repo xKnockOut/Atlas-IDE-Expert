@@ -1,19 +1,20 @@
-﻿unit Atlas.Common.Semantics.Definitions;
-
-// Sprungziele für Gehe zu Definition, Deklaration und Typ über die Namensauflösung;
-// die Anfragen des Sprachservers beantwortet Lsp.Definition.
-//
-// Bei Routinen und Methoden mit getrennter Deklaration und Implementierung:
-//   - declaration springt immer zur Deklaration (interface bzw. Klasse),
-//   - definition springt zur Implementierung; steht der Cursor bereits auf
-//     dem Namen der Implementierung, zurück zur Deklaration. So wechselt
-//     dieselbe Taste zwischen beiden.
-// Bei Überladungen gehören nur Deklaration und Implementierung derselben
-// Variante (gleiche Parametertypen) zusammen; steht der Cursor auf einer
-// Routine der Datei, gilt deren Variante.
-// Unit-Namen (z. B. in uses) führen an den Anfang der Unit-Datei.
-// Das Typziel führt von Variablen, Feldern, Parametern, Properties und
-// Funktionen zur Deklaration ihres Typs.
+﻿/// <summary>Sprungziele für Gehe zu Definition, Deklaration und Typ über die Namensauflösung.</summary>
+/// <remarks>
+/// Sprungziele für Gehe zu Definition, Deklaration und Typ über die Namensauflösung;
+/// die Anfragen des Sprachservers beantwortet Lsp.Definition.
+///
+/// Bei Routinen und Methoden mit getrennter Deklaration und Implementierung:
+///   - declaration springt immer zur Deklaration (interface bzw. Klasse),
+///   - definition springt zur Implementierung; steht der Cursor bereits auf
+///     dem Namen der Implementierung, zurück zur Deklaration. So wechselt
+///     dieselbe Taste zwischen beiden.
+/// Bei Überladungen gehören nur Deklaration und Implementierung derselben
+/// Variante (gleiche Parametertypen) zusammen; steht der Cursor auf einer
+/// Routine der Datei, gilt deren Variante.
+/// Unit-Namen (z. B. in uses) führen an den Anfang der Unit-Datei.
+/// Das Typziel führt von Variablen, Feldern, Parametern, Properties und
+/// Funktionen zur Deklaration ihres Typs.</remarks>
+unit Atlas.Common.Semantics.Definitions;
 
 interface
 
@@ -29,6 +30,7 @@ type
     FileName: string;
     Range: TTextRange;
     SelectionRange: TTextRange;
+    /// <summary>Ziel in AFileName mit dem ganzen Bereich ARange und dem Namensbereich ASelectionRange.</summary>
     class function Create(const AFileName: string; const ARange, ASelectionRange: TTextRange): TDefinitionTarget;
       static;
   end;
@@ -40,6 +42,8 @@ type
     Position: TTextPosition;
     /// <summary>Immer zur Deklaration springen (sonst wechselt die Taste zwischen beiden).</summary>
     Declaration: Boolean;
+    /// <summary>Anfrage an APosition in AFileName mit dessen Baum ATree; ADeclaration: Deklaration statt
+    /// Definition.</summary>
     class function Create(ATree: TSyntaxTree; const AFileName: string; const APosition: TTextPosition;
       ADeclaration: Boolean): TDefinitionQuery; static;
   end;

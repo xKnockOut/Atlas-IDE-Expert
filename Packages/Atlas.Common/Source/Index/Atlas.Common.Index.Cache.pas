@@ -1,48 +1,50 @@
-﻿unit Atlas.Common.Index.Cache;
-
-// Festplatten-Cache des Symbolindex. Je Unit stehen Zeitstempel und Hash
-// darin; beim Start werden nur geänderte Dateien neu eingelesen. Ein Cache
-// mit anderer Formatversion (auch die früheren Text- und JSON-Formate) wird
-// verworfen.
-//
-// Format 12 (#492): Prüfsumme über die ganze Datei; je Symbol Signatur,
-// Direktiven und XMLDoc-Kurztext; je Unit die Verwendungen der Bezeichner in
-// einem eigenen Block, damit sie ausgelagert bleiben können. Eine Datei mit
-// falscher Prüfsumme gilt als beschädigt: ReadEntries liefert dann leer und
-// nennt den Grund, der Aufbau liest alles neu, ohne Meldung an den Benutzer.
-//
-// Format 11 (#617, Schritt 4): binär mit String-Tabelle.
-// Format 12: gleiches Layout; nur neu einlesen, weil Vorwärtsdeklarationen
-// vollständig deklarierter Typen nicht mehr im Index stehen.
-// Format 19 (#1001): gleiches Layout; neu einlesen, weil Klassenmitglieder
-// (class var, class property, class function) die Direktive "class" tragen.
-// - Jeder Text steht genau einmal in der Tabelle; Units und Symbole
-//   verweisen per Nummer darauf. Nach dem Laden teilen sich gleiche Texte
-//   (Container, Typnamen, Dateinamen) eine Instanz, das spart Speicher.
-// - Die Symbole jeder Unit stehen in einem eigenen Block mit Länge. ReadEntries
-//   liest nur die Köpfe und überspringt die Blöcke; Expand dekodiert die
-//   Symbole einer Unit erst, wenn der Builder sie wirklich übernimmt. Units
-//   des gemeinsamen Bibliotheks-Caches, die das Projekt nicht braucht, kosten
-//   so beim Start fast nichts.
-//
-// Aufbau (alle Zahlen als Varint, vorzeichenbehaftete per ZigZag):
-//   Kopf:    'ATLASIDX' Version Prüfsumme (4 Byte, FNV-1a über alles dahinter)
-//   Texte:   Anzahl, je Text Bytelänge und UTF-8-Bytes (Nummer 0 = '')
-//   Units:   Anzahl, je Unit:
-//            Name Datei Zeitstempel Hash Merker uses(interface) uses(implementation)
-//            Include-Dateien Include-Zeitstempel Symbolzahl Zahl-nicht-verfügbar Zahl-lokale-Routinen Blocklänge
-//            Block
-//            Verwendungszahl Verwendungsblocklänge Verwendungsblock
-//            Merker: 1 = Bibliothek, 2 = kompakt, 4 = initialization/finalization,
-//                    8 = Verwendungen erfasst
-//            Der Kopf endet mit dem Defines-Schlüssel (TUnitIndex.DefinesKey, #3983).
-//   Symbol:  Name Container Art L1 C1 L2 C2 SL1 SC1 SL2 SC2 Merker Vorfahren Typ
-//            Typargumente Vorfahr-Typargumente Typparameter Sichtbarkeit MinArgs MaxArgs
-//            Parametertypen Include-Datei Bedingung Signatur Direktiven Kurztext
-//   Verwendung: Name Anzahl, je Stelle Zeilenabstand zur vorigen und Spalte
-//            Merker: 1 = InInterface, 2 = Default, 4 = Virtuell, 8 = NichtVerfügbar
-// Listen: Anzahl, dann die Einträge. Die Datei heißt index.atlasidx (Ablage in
-// Index.CacheDirectory).
+﻿/// <summary>Festplatten-Cache des Symbolindex: liest und schreibt die Units mit Zeitstempel und Hash im
+/// Binärformat.</summary>
+/// <remarks>
+/// Festplatten-Cache des Symbolindex. Je Unit stehen Zeitstempel und Hash
+/// darin; beim Start werden nur geänderte Dateien neu eingelesen. Ein Cache
+/// mit anderer Formatversion (auch die früheren Text- und JSON-Formate) wird
+/// verworfen.
+///
+/// Format 12 (#492): Prüfsumme über die ganze Datei; je Symbol Signatur,
+/// Direktiven und XMLDoc-Kurztext; je Unit die Verwendungen der Bezeichner in
+/// einem eigenen Block, damit sie ausgelagert bleiben können. Eine Datei mit
+/// falscher Prüfsumme gilt als beschädigt: ReadEntries liefert dann leer und
+/// nennt den Grund, der Aufbau liest alles neu, ohne Meldung an den Benutzer.
+///
+/// Format 11 (#617, Schritt 4): binär mit String-Tabelle.
+/// Format 12: gleiches Layout; nur neu einlesen, weil Vorwärtsdeklarationen
+/// vollständig deklarierter Typen nicht mehr im Index stehen.
+/// Format 19 (#1001): gleiches Layout; neu einlesen, weil Klassenmitglieder
+/// (class var, class property, class function) die Direktive "class" tragen.
+/// - Jeder Text steht genau einmal in der Tabelle; Units und Symbole
+///   verweisen per Nummer darauf. Nach dem Laden teilen sich gleiche Texte
+///   (Container, Typnamen, Dateinamen) eine Instanz, das spart Speicher.
+/// - Die Symbole jeder Unit stehen in einem eigenen Block mit Länge. ReadEntries
+///   liest nur die Köpfe und überspringt die Blöcke; Expand dekodiert die
+///   Symbole einer Unit erst, wenn der Builder sie wirklich übernimmt. Units
+///   des gemeinsamen Bibliotheks-Caches, die das Projekt nicht braucht, kosten
+///   so beim Start fast nichts.
+///
+/// Aufbau (alle Zahlen als Varint, vorzeichenbehaftete per ZigZag):
+///   Kopf:    'ATLASIDX' Version Prüfsumme (4 Byte, FNV-1a über alles dahinter)
+///   Texte:   Anzahl, je Text Bytelänge und UTF-8-Bytes (Nummer 0 = '')
+///   Units:   Anzahl, je Unit:
+///            Name Datei Zeitstempel Hash Merker uses(interface) uses(implementation)
+///            Include-Dateien Include-Zeitstempel Symbolzahl Zahl-nicht-verfügbar Zahl-lokale-Routinen Blocklänge
+///            Block
+///            Verwendungszahl Verwendungsblocklänge Verwendungsblock
+///            Merker: 1 = Bibliothek, 2 = kompakt, 4 = initialization/finalization,
+///                    8 = Verwendungen erfasst
+///            Der Kopf endet mit dem Defines-Schlüssel (TUnitIndex.DefinesKey, #3983).
+///   Symbol:  Name Container Art L1 C1 L2 C2 SL1 SC1 SL2 SC2 Merker Vorfahren Typ
+///            Typargumente Vorfahr-Typargumente Typparameter Sichtbarkeit MinArgs MaxArgs
+///            Parametertypen Include-Datei Bedingung Signatur Direktiven Kurztext
+///   Verwendung: Name Anzahl, je Stelle Zeilenabstand zur vorigen und Spalte
+///            Merker: 1 = InInterface, 2 = Default, 4 = Virtuell, 8 = NichtVerfügbar
+/// Listen: Anzahl, dann die Einträge. Die Datei heißt index.atlasidx (Ablage in
+/// Index.CacheDirectory).</remarks>
+unit Atlas.Common.Index.Cache;
 
 interface
 
@@ -67,6 +69,7 @@ type
     UsageOffset: Integer;
     UsageEnd: Integer;
     UsageCount: Integer;
+    /// <summary>Eintrag mit AUnit als Kopf, schon dekodiert (Expanded).</summary>
     class function FromUnit(const AUnit: TUnitIndex): TIndexCacheEntry; static;
   end;
 
@@ -110,6 +113,8 @@ type
     // 43: Units nur in inaktiven {$IFDEF}-Zweigen der uses-Liste und Zeile des ersten Parserfehlers (#2993).
     // 44: Defines-Schlüssel je Unit im Kopf (#3983): Eine Fassung mit anderen Defines taugt nicht.
     const cFormatVersion = 44;
+    /// <summary>Schreibt die Units im Binärformat cFormatVersion samt Zeichenkettentabelle und Prüfsumme; zwei Läufe,
+    /// damit der Puffer genau passt.</summary>
     class function Serialize(const AUnits: TArray<TUnitIndex>): TBytes; static;
     /// <summary>Liest nur die Köpfe; bei falscher Version, falscher Prüfsumme oder fremdem Inhalt leer.</summary>
     class function ReadEntries(const AData: TBytes): TArray<TIndexCacheEntry>; overload; static;

@@ -1,31 +1,33 @@
-﻿unit Atlas.Common.Index.Extractor;
-
-// Liest aus dem Syntaxbaum einer Unit die Einträge für den Symbolindex:
-// Typen mit Mitgliedern und Vorfahren, Konstanten, Variablen, Routinen und
-// die uses-Listen. Lokale Deklarationen in Routinen gehören nicht dazu; nur
-// lokale Routinen der Projekt-Units stehen getrennt in LocalRoutines
-// (Atlas.Common.Index.Extractor.LocalRoutines, für die Projekt-Symbolsuche).
-//
-// Vor dem Parsen werden die inaktiven Zweige der bedingten Kompilierung
-// durch Leerzeichen ersetzt (Zeilenumbrüche bleiben), damit nur aktive
-// Deklarationen erscheinen und alle Positionen stimmen.
-//
-// Mit Include-Auflösung kommen die Deklarationen aktiver $I-Dateien dazu
-// (#500): Jede Datei wird für sich geparst (ein Fragment ohne unit-Kopf
-// liefert seine Deklarationen), ihre Symbole tragen die .inc als FileName
-// und zählen zum Abschnitt, in dem die Direktive steht. Steht die Direktive
-// mitten in einem type-, const- oder var-Abschnitt und beginnt die Datei
-// nicht selbst mit einem Abschnitt, wird das Schlüsselwort vorangestellt.
-// Zyklen und zu tiefe Verschachtelung überspringt der Extractor; die
-// Diagnose dazu kommt aus dem Präprozessor.
-//
-// Vorwärtsdeklarationen (TFoo = class;) erscheinen nur, wenn die Unit den Typ
-// nicht vollständig deklariert. Sonst fänden Hover, Vererbungskette und
-// Gehe zu Definition die Vorwärtsdeklaration (ohne Vorfahren) statt des Typs.
-//
-// Tokens liest Atlas.Common.Index.Extractor.Tokens, Typtexte Atlas.Common.Index.Extractor.TypeText, bedingte
-// Kompilierung Atlas.Common.Index.Extractor.Conditions, inline-Rümpfe Atlas.Common.Index.Extractor.InlineRefs und
-// Besitz je Parameter Atlas.Common.Index.Extractor.ParamOwnership.
+﻿/// <summary>Liest aus dem Syntaxbaum einer Unit die Einträge des Symbolindex: Typen samt Mitgliedern, Konstanten,
+/// Variablen, Routinen und uses.</summary>
+/// <remarks>
+/// Liest aus dem Syntaxbaum einer Unit die Einträge für den Symbolindex:
+/// Typen mit Mitgliedern und Vorfahren, Konstanten, Variablen, Routinen und
+/// die uses-Listen. Lokale Deklarationen in Routinen gehören nicht dazu; nur
+/// lokale Routinen der Projekt-Units stehen getrennt in LocalRoutines
+/// (Atlas.Common.Index.Extractor.LocalRoutines, für die Projekt-Symbolsuche).
+///
+/// Vor dem Parsen werden die inaktiven Zweige der bedingten Kompilierung
+/// durch Leerzeichen ersetzt (Zeilenumbrüche bleiben), damit nur aktive
+/// Deklarationen erscheinen und alle Positionen stimmen.
+///
+/// Mit Include-Auflösung kommen die Deklarationen aktiver $I-Dateien dazu
+/// (#500): Jede Datei wird für sich geparst (ein Fragment ohne unit-Kopf
+/// liefert seine Deklarationen), ihre Symbole tragen die .inc als FileName
+/// und zählen zum Abschnitt, in dem die Direktive steht. Steht die Direktive
+/// mitten in einem type-, const- oder var-Abschnitt und beginnt die Datei
+/// nicht selbst mit einem Abschnitt, wird das Schlüsselwort vorangestellt.
+/// Zyklen und zu tiefe Verschachtelung überspringt der Extractor; die
+/// Diagnose dazu kommt aus dem Präprozessor.
+///
+/// Vorwärtsdeklarationen (TFoo = class;) erscheinen nur, wenn die Unit den Typ
+/// nicht vollständig deklariert. Sonst fänden Hover, Vererbungskette und
+/// Gehe zu Definition die Vorwärtsdeklaration (ohne Vorfahren) statt des Typs.
+///
+/// Tokens liest Atlas.Common.Index.Extractor.Tokens, Typtexte Atlas.Common.Index.Extractor.TypeText, bedingte
+/// Kompilierung Atlas.Common.Index.Extractor.Conditions, inline-Rümpfe Atlas.Common.Index.Extractor.InlineRefs und
+/// Besitz je Parameter Atlas.Common.Index.Extractor.ParamOwnership.</remarks>
+unit Atlas.Common.Index.Extractor;
 
 interface
 
@@ -64,36 +66,56 @@ type
     FSymbols: TList<TIndexSymbol>;
     FForwards: TList<Integer>;
     FState: TIndexDeclarationState;
+    /// <summary>Neues Symbol mit Name, Container und Art (ohne Escape-&amp;), Stelle, Abschnitt, Sichtbarkeit und
+    /// Typparametern aus dem Stand.</summary>
     function NewSymbol(ANode: TSyntaxNode; const AName, AContainer: string; AKind: TIndexSymbolKind): TIndexSymbol;
     /// <summary>Typ, Typargumente und Signatur.</summary>
     procedure SetTypeInfo(var ASymbol: TIndexSymbol; ANode: TSyntaxNode; const AName: string;
       AKind: TIndexSymbolKind);
+    /// <summary>Parameterzahlen und -typen bei Routinen und Properties, dazu default- und virtual-Merkmal.</summary>
     procedure SetParamInfo(var ASymbol: TIndexSymbol; ANode: TSyntaxNode; AKind: TIndexSymbolKind);
+    /// <summary>Direktiven samt deprecated-Grund, default, Art des Prozedurtyps und "class" bei
+    /// Klassenmitgliedern.</summary>
     procedure SetDirectives(var ASymbol: TIndexSymbol; ANode: TSyntaxNode; AKind: TIndexSymbolKind;
       const AContainer: string);
+    /// <summary>Trägt ein Symbol mit Typ, Parametern, Direktiven, XML-Kurztext und Begründung ein; ohne Namen nichts.
+    /// Vorwärtsdeklarationen werden vermerkt.</summary>
     procedure Add(ANode: TSyntaxNode; const AName, AContainer: string; AKind: TIndexSymbolKind;
       const AAncestors: TArray<string>);
+    /// <summary>Ein Symbol je Name der Deklaration ANode (A, B: Integer).</summary>
     procedure AddNames(ANode: TSyntaxNode; const AContainer: string; AKind: TIndexSymbolKind);
+    /// <summary>Symbol des Typs ADecl mit Art und Vorfahren aus dem Rumpf ABody.</summary>
     procedure AddTypeSymbol(ADecl, ABody: TSyntaxNode; const AContainer: string);
+    /// <summary>Die Werte der Aufzählung ABody mit dem Typ AQualified als Container.</summary>
     procedure AddEnumMembers(ABody: TSyntaxNode; const AQualified: string);
     /// <summary>Werte anonymer Aufzählungen im Typ von ANode (set of (a, b), Feld F: (a, b)).</summary>
     procedure AddAnonymousEnums(ANode: TSyntaxNode);
     /// <summary>Mitglieder des Rumpfs ABody; ACount: Nummer des Typs in FSymbols.</summary>
     procedure AddBodyMembers(ABody: TSyntaxNode; const AQualified: string; ACount: Integer);
+    /// <summary>Typ ADecl samt Aufzählungswerten oder Mitgliedern und anonymen Aufzählungen.</summary>
     procedure AddType(ADecl: TSyntaxNode; const AContainer: string);
     /// <summary>Hängt die Methodenzuordnung AHeader als "IFoo.Bar=Baz" an die Resolutions des Typs an.</summary>
     procedure AddResolution(AHeader: TSyntaxNode);
+    /// <summary>Routinenkopf AHeader als Methode oder Konstruktor; eine Methodenzuordnung geht an den Typ.</summary>
     procedure AddHeader(AHeader: TSyntaxNode; const AContainer: string);
     /// <summary>Zweig eines varianten Teils (#846); das Selektorfeld davor steht im äußeren Zweig.</summary>
     procedure AddCaseItem(AItem: TSyntaxNode; const AContainer: string);
+    /// <summary>Ein Mitglied eines Typrumpfs: Sichtbarkeit, Abschnitte, Felder, Properties, Methoden, verschachtelte
+    /// Typen und Zweige.</summary>
     procedure AddMember(AChild: TSyntaxNode; const AContainer: string);
+    /// <summary>Alle Mitglieder des Rumpfs ABody.</summary>
     procedure AddMembers(ABody: TSyntaxNode; const AContainer: string);
+    /// <summary>Deklarationen eines Abschnitts: Typen, Konstanten, Variablen und Routinen.</summary>
     procedure AddDeclarations(ANode: TSyntaxNode);
+    /// <summary>Implementierung ANode als freie Routine oder (bei TFoo.Bar) als Methode oder Konstruktor von
+    /// TFoo.</summary>
     procedure AddRoutine(ANode: TSyntaxNode);
     /// <summary>Vorwärtsdeklarationen entfernen, deren Typ in der Unit vollständig deklariert ist.</summary>
     procedure DropForwards;
     /// <summary>uses-Listen, Hinweise, Begründungen und Initialisierung der Unit.</summary>
     procedure ReadUnitInfo(ARoot: TSyntaxNode; var AUnit: TUnitIndex);
+    /// <summary>Liest Unit-Angaben und alle Deklarationen in interface und implementation, entfernt
+    /// Vorwärtsdeklarationen und trägt die inline-Verweise ein.</summary>
     procedure Walk(ARoot: TSyntaxNode; var AUnit: TUnitIndex);
   public
     /// <summary>Erster direkter Typverweis eines Knotens (A: TFoo, function F: TFoo); sonst ''.</summary>
@@ -106,6 +128,7 @@ type
     class function GenericArgsText(ATypeRef: TSyntaxNode): string; static;
     /// <summary>Parameterzahlen und -typen eines Routinenkopfs oder einer indizierten Property.</summary>
     class procedure ParamInfo(ANode: TSyntaxNode; out AMin, AMax: Integer; out ATypes: TArray<string>); static;
+    /// <summary>Extraktor über die Tokens ATokens der Unit.</summary>
     constructor Create(const ATokens: TArray<TPascalToken>);
     destructor Destroy; override;
     /// <summary>Index-Eintrag aus einem fertigen Syntaxbaum (ohne Stamp und Hash).</summary>

@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Semantics.RtlMethodReferences;
-
-// Methodenreferenzen aus System.SysUtils (TProc, TProc<…>, TFunc<…>, TPredicate<T>) und System.Classes
-// (TThreadProcedure) ohne Quelltext der RTL (#468, #2309). Ohne Delphi-Installation (Cloud, CI unter Linux) steht
-// System.SysUtils nicht im Index; die Vervollständigung braucht die Köpfe trotzdem für ihr Gerüst, die Regel
-// type-mismatch für ihre Prüfung von Routinen, die ohne () übergeben werden, und von Methodenreferenzen anderen
-// Namens (TProc an TThreadProcedure). Die Deklarationen entsprechen denen der RTL:
-//   TProc<T1, T2> = reference to procedure(Arg1: T1; Arg2: T2);
-//   TFunc<T, TResult> = reference to function(Arg1: T): TResult;
-//   TPredicate<T> = reference to function(Arg1: T): Boolean;
-//   TThreadProcedure = reference to procedure;   (System.Classes)
-// Bis zu vier Parameter, wie in der RTL. Was der Index kennt, geht immer vor; diese Unit ergänzt nur.
+﻿/// <summary>Köpfe der Methodenreferenzen der RTL (TProc, TFunc, TPredicate …) ohne deren Quelltext.</summary>
+/// <remarks>
+/// Methodenreferenzen aus System.SysUtils (TProc, TProc&lt;…&gt;, TFunc&lt;…&gt;, TPredicate&lt;T&gt;) und
+/// System.Classes (TThreadProcedure) ohne Quelltext der RTL (#468, #2309). Ohne Delphi-Installation (Cloud, CI unter
+/// Linux) steht System.SysUtils nicht im Index; die Vervollständigung braucht die Köpfe trotzdem für ihr Gerüst, die
+/// Regel type-mismatch für ihre Prüfung von Routinen, die ohne () übergeben werden, und von Methodenreferenzen anderen
+/// Namens (TProc an TThreadProcedure). Die Deklarationen entsprechen denen der RTL:
+///   TProc&lt;T1, T2&gt; = reference to procedure(Arg1: T1; Arg2: T2);
+///   TFunc&lt;T, TResult&gt; = reference to function(Arg1: T): TResult;
+///   TPredicate&lt;T&gt; = reference to function(Arg1: T): Boolean;
+///   TThreadProcedure = reference to procedure;   (System.Classes)
+/// Bis zu vier Parameter, wie in der RTL. Was der Index kennt, geht immer vor; diese Unit ergänzt nur.</remarks>
+unit Atlas.Common.Semantics.RtlMethodReferences;
 
 interface
 

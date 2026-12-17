@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Semantics.RoutineBodies;
-
-// Rümpfe der Routinen für die Analysen über Aufrufebenen hinweg: „Kann auslösen“ (#2598) und Wirkungen (#3928).
-// - TRoutineBodies liest und parst je Lauf jede Datei einmal und liefert den Rumpf einer Routine samt Schlüssel.
-// - TFactCache hält, was eine Analyse je Rumpf gefunden hat, über Hover-Anfragen hinweg, threadsicher. Der
-//   Schlüssel (KeyOf) enthält Datei, Routine, Prüfsumme des Dateiinhalts und Indexstand; ein veralteter Eintrag
-//   wird also nicht mehr gefragt. Ab cMaxEntries wird geleert.
+﻿/// <summary>Rümpfe der Routinen für Analysen über Aufrufebenen und ein threadsicherer Cache ihrer Befunde.</summary>
+/// <remarks>
+/// Rümpfe der Routinen für die Analysen über Aufrufebenen hinweg: „Kann auslösen“ (#2598) und Wirkungen (#3928).
+/// - TRoutineBodies liest und parst je Lauf jede Datei einmal und liefert den Rumpf einer Routine samt Schlüssel.
+/// - TFactCache hält, was eine Analyse je Rumpf gefunden hat, über Hover-Anfragen hinweg, threadsicher. Der
+///   Schlüssel (KeyOf) enthält Datei, Routine, Prüfsumme des Dateiinhalts und Indexstand; ein veralteter Eintrag
+///   wird also nicht mehr gefragt. Ab cMaxEntries wird geleert.</remarks>
+unit Atlas.Common.Semantics.RoutineBodies;
 
 interface
 
@@ -26,11 +27,14 @@ type
     FLock: TObject;
     FFacts: TDictionary<string, T>;
   public
+    /// <summary>Leerer, threadsicherer Cache.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>False und Default(T), wenn der Schlüssel fehlt.</summary>
     function TryGet(const AKey: string; out AFacts: T): Boolean;
+    /// <summary>Merkt AFacts unter AKey; ist der Cache voll, wird er vorher geleert. Threadsicher.</summary>
     procedure Put(const AKey: string; const AFacts: T);
+    /// <summary>Zahl der gemerkten Einträge; threadsicher.</summary>
     function Count: Integer;
   end;
 

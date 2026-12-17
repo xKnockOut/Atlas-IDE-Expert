@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.Semantics.DataAccessCalls;
-
-// Anhalten bei SQL oder HTTP (#870), Teil ohne Index: die Aufrufe
-// Empfänger.Methode bzw. Empfänger.Methode(…) einer Unit, deren Methodenname in
-// einer Liste steht (Open, ExecSQL, Post …). Ob der Empfänger zu einer
-// beobachteten Klasse gehört, entscheidet erst die Namensauflösung
-// (Lsp.DataAccessSites).
-//
-// Gezählt werden nur Aufrufe mit Empfänger vor dem Punkt: Aufrufe ohne
-// Empfänger (im eigenen Nachfahren oder in with) bleiben außen vor, weil der
-// Typ von Self bzw. des with-Objekts dafür nicht sicher feststeht.
-// Haltezeile ist die Startzeile der innersten Anweisung um den Aufruf: Dort
-// hält der Debugger, bevor die Anweisung den Aufruf ausführt.
+﻿/// <summary>Findet Aufrufe von SQL- und HTTP-Methoden (Open, ExecSQL, Post …) einer Unit für das Anhalten
+/// dort.</summary>
+/// <remarks>
+/// Anhalten bei SQL oder HTTP (#870), Teil ohne Index: die Aufrufe
+/// Empfänger.Methode bzw. Empfänger.Methode(…) einer Unit, deren Methodenname in
+/// einer Liste steht (Open, ExecSQL, Post …). Ob der Empfänger zu einer
+/// beobachteten Klasse gehört, entscheidet erst die Namensauflösung
+/// (Lsp.DataAccessSites).
+///
+/// Gezählt werden nur Aufrufe mit Empfänger vor dem Punkt: Aufrufe ohne
+/// Empfänger (im eigenen Nachfahren oder in with) bleiben außen vor, weil der
+/// Typ von Self bzw. des with-Objekts dafür nicht sicher feststeht.
+/// Haltezeile ist die Startzeile der innersten Anweisung um den Aufruf: Dort
+/// hält der Debugger, bevor die Anweisung den Aufruf ausführt.</remarks>
+unit Atlas.Common.Semantics.DataAccessCalls;
 
 interface
 
@@ -38,10 +40,13 @@ type
 
   TDataAccessCalls = class
   private
+    /// <summary>Steht AName in AMethods (ohne Beachtung der Groß-/Kleinschreibung)?</summary>
     class function Contains(const AMethods: TArray<string>; const AName: string): Boolean; static;
     /// <summary>MemberAccess ohne Klammern, der für sich steht (kein Aufrufziel, kein Empfänger, keine Zuweisung).
     /// </summary>
     class function IsBareCall(ANode: TSyntaxNode): Boolean; static;
+    /// <summary>Aufruf ANode mit dem Ziel ACallee: Empfänger, Methode, Haltezeile und umgebende Routine, mit
+    /// AWithArguments auch die Argumente; False ohne Empfänger.</summary>
     class function CallOf(ANode, ACallee: TSyntaxNode; AWithArguments: Boolean;
       out ACall: TDataAccessCall): Boolean; static;
   public

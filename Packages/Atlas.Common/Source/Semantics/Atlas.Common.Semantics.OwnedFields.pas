@@ -1,36 +1,37 @@
-﻿unit Atlas.Common.Semantics.OwnedFields;
-
-// Eigene Objektfelder einer Klasse (#666): Atlas sucht Objektfelder, die der
-// Konstruktor erzeugt, die die Klasse aber nirgends freigibt.
-//   - Erzeugt: Zuweisung FFeld := TKlasse.Create(…) (auch Self.FFeld, auch
-//     CreateFmt, CreateNew und generische Klassen) im Konstruktor oder in einer
-//     privaten Methode der Klasse, die er (auch über weitere private Methoden)
-//     aufruft. Die Reihenfolge der ersten Erzeugung zählt.
-//   - Freigegeben: FFeld.Free, FFeld.Destroy, FFeld.DisposeOf oder
-//     FreeAndNil(FFeld) in irgendeiner Methode der Klasse, ebenso eigene
-//     Fassungen wie ALFreeAndNil(FFeld, …) (Name endet auf FreeAndNil).
-//   - Ausgenommen: Felder vom Interface-, Record- oder anderem Nicht-Klassentyp,
-//     Records mit Create (TStopwatch.Create), Komponenten mit einem Owner
-//     ungleich nil (TComponent-Nachfahren laut Datei, Index und einer Liste
-//     häufiger VCL-Komponenten; Typen mit unbekannten Vorfahren mit Self,
-//     AOwner, Owner, Application, einem Komponentenfeld der Klasse oder einem
-//     Parameter vom Komponententyp als erstem Argument) und Objekte, die die Klasse einem
-//     Interface-Feld zuweist (FLog := FLogImpl) oder einem Interface-Feld eines
-//     Record-Felds (FSystem.Registry := FRegistry, #1519): die Referenzzählung
-//     gibt sie frei (#918). TObjectList und TObjectDictionary sind normale Felder.
-//   - Unklar (Meldung ohne Aktion): Das Feld wird zurückgegeben (Result :=
-//     FFeld, Exit(FFeld)), an eine Property eines anderen Objekts oder an
-//     dessen Add…, Insert…, Register…, Attach…, Push oder Enqueue übergeben,
-//     auch ohne Create zugewiesen oder über "write FFeld" von außen gesetzt.
-//   - Übernommen (still): Add… usw. an ein Objekt, das seine Elemente
-//     besitzt: ein Feld vom Typ TObjectList, TObjectStack, TObjectQueue oder
-//     TComponentList (nicht mit False erzeugt) oder ein Feld einer Klasse, die
-//     eine solche Liste für den Elementtyp als Feld hat (Datei oder Index; ihr
-//     OwnsObjects sieht Atlas nicht, es gilt der Standard True).
-//   - TArray<T> ist ein dynamisches Array, auch wenn der Index nur die Klasse
-//     TArray aus System.Generics.Collections kennt.
-//   - Freigeben: FreeEdits setzt die Freigaben über TPascalDestructors in den
-//     Destruktor, in umgekehrter Erzeugungsreihenfolge.
+﻿/// <summary>Findet Objektfelder, die der Konstruktor erzeugt, die die Klasse aber nirgends freigibt.</summary>
+/// <remarks>
+/// Eigene Objektfelder einer Klasse (#666): Atlas sucht Objektfelder, die der
+/// Konstruktor erzeugt, die die Klasse aber nirgends freigibt.
+///   - Erzeugt: Zuweisung FFeld := TKlasse.Create(…) (auch Self.FFeld, auch
+///     CreateFmt, CreateNew und generische Klassen) im Konstruktor oder in einer
+///     privaten Methode der Klasse, die er (auch über weitere private Methoden)
+///     aufruft. Die Reihenfolge der ersten Erzeugung zählt.
+///   - Freigegeben: FFeld.Free, FFeld.Destroy, FFeld.DisposeOf oder
+///     FreeAndNil(FFeld) in irgendeiner Methode der Klasse, ebenso eigene
+///     Fassungen wie ALFreeAndNil(FFeld, …) (Name endet auf FreeAndNil).
+///   - Ausgenommen: Felder vom Interface-, Record- oder anderem Nicht-Klassentyp,
+///     Records mit Create (TStopwatch.Create), Komponenten mit einem Owner
+///     ungleich nil (TComponent-Nachfahren laut Datei, Index und einer Liste
+///     häufiger VCL-Komponenten; Typen mit unbekannten Vorfahren mit Self,
+///     AOwner, Owner, Application, einem Komponentenfeld der Klasse oder einem
+///     Parameter vom Komponententyp als erstem Argument) und Objekte, die die Klasse einem
+///     Interface-Feld zuweist (FLog := FLogImpl) oder einem Interface-Feld eines
+///     Record-Felds (FSystem.Registry := FRegistry, #1519): die Referenzzählung
+///     gibt sie frei (#918). TObjectList und TObjectDictionary sind normale Felder.
+///   - Unklar (Meldung ohne Aktion): Das Feld wird zurückgegeben (Result :=
+///     FFeld, Exit(FFeld)), an eine Property eines anderen Objekts oder an
+///     dessen Add…, Insert…, Register…, Attach…, Push oder Enqueue übergeben,
+///     auch ohne Create zugewiesen oder über "write FFeld" von außen gesetzt.
+///   - Übernommen (still): Add… usw. an ein Objekt, das seine Elemente
+///     besitzt: ein Feld vom Typ TObjectList, TObjectStack, TObjectQueue oder
+///     TComponentList (nicht mit False erzeugt) oder ein Feld einer Klasse, die
+///     eine solche Liste für den Elementtyp als Feld hat (Datei oder Index; ihr
+///     OwnsObjects sieht Atlas nicht, es gilt der Standard True).
+///   - TArray&lt;T&gt; ist ein dynamisches Array, auch wenn der Index nur die Klasse
+///     TArray aus System.Generics.Collections kennt.
+///   - Freigeben: FreeEdits setzt die Freigaben über TPascalDestructors in den
+///     Destruktor, in umgekehrter Erzeugungsreihenfolge.</remarks>
+unit Atlas.Common.Semantics.OwnedFields;
 
 interface
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Semantics.GenericLists.UsesEdits;
-
-// uses-Listen einer Datei der Listenumwandlung (#1105, #1106): System.Generics.Collections kommt in das uses des
-// Abschnitts, in dem der generische Typ steht (aus dem implementation-uses wandert es ins interface, wenn der Typ
-// dort steht); Contnrs entfällt, wenn die Unit danach keinen Typ daraus mehr nennt. Listen mit Direktiven oder
-// Kommentaren werden nur ergänzt, nie gekürzt.
+﻿/// <summary>Passt die uses-Listen einer Datei der Listenumwandlung an.</summary>
+/// <remarks>
+/// uses-Listen einer Datei der Listenumwandlung (#1105, #1106): System.Generics.Collections kommt in das uses des
+/// Abschnitts, in dem der generische Typ steht (aus dem implementation-uses wandert es ins interface, wenn der Typ
+/// dort steht); Contnrs entfällt, wenn die Unit danach keinen Typ daraus mehr nennt. Listen mit Direktiven oder
+/// Kommentaren werden nur ergänzt, nie gekürzt.</remarks>
+unit Atlas.Common.Semantics.GenericLists.UsesEdits;
 
 interface
 

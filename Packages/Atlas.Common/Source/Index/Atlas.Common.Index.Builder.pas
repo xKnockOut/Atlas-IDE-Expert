@@ -1,56 +1,58 @@
-﻿unit Atlas.Common.Index.Builder;
-
-// Baut den Symbolindex auf.
-//
-// - Build: indiziert die Projektdateien. Einträge aus dem Cache gelten
-//   weiter, wenn der Zeitstempel gleich ist (Datei wird nicht gelesen) oder
-//   der Hash des Inhalts gleich ist (nur der Zeitstempel wird erneuert).
-// - Danach werden die referenzierten Units (uses) bedarfsweise über den
-//   Resolver gesucht und indiziert, rekursiv, aber nur was wirklich in einer
-//   uses-Liste vorkommt. So kommen RTL und VCL nur teilweise in den Index.
-// - EnsureUnit indiziert eine einzelne Unit nachträglich.
-// - ApplyChanges übernimmt Dateiänderungen von außen (git checkout,
-//   andere Werkzeuge): bekannte Units neu einlesen, gelöschte entfernen.
-//   Neue Dateien kommen erst in den Index, wenn sie referenziert werden;
-//   dafür vergisst der Builder die bisher nicht gefundenen Units.
-// - Include-Dateien (#264) werden über IncludePaths gesucht. Units mit
-//   Includes übernimmt der Builder aus dem Cache nur, wenn auch alle
-//   Include-Dateien denselben Zeitstempel haben (#617); eine geänderte
-//   Include-Datei liest alle Units neu ein, die sie einbinden.
-// - Aus dem Cache kommen zunächst nur die Köpfe; die Symbole einer Unit
-//   dekodiert der Builder erst, wenn er die Unit übernimmt (#617).
-// - Mit Usages (#492, index.usages) erfasst der Builder in Projekt-Units auch
-//   die Verwendungen der Bezeichner. Ein Cache-Eintrag ohne sie gilt dann als
-//   veraltet; ohne Usages bleiben Verwendungen aus dem Cache weg.
-// - Projekt-Units bekommen beim Einlesen ihre Folgemuster (#1890, gelernte
-//   Vorschläge); sie kommen mit dem Eintrag in den Cache. Bibliotheken nicht.
-// - Eine Unit in mehreren Projekten der Gruppe mit verschiedenen Defines
-//   (#3983, z. B. WIN32 und WIN64): Bei gleicher Art (Projekt- oder
-//   Bibliotheks-Unit) gilt die Fassung mit dem ordinal kleinsten
-//   Defines-Schlüssel (TUnitIndex.DefinesKey), unabhängig von Reihenfolge und
-//   Threads der Aufbauten. Größere Schlüssel lesen eine aktuelle Fassung nicht
-//   neu, kleinere ersetzen sie (Supersedes). Vorher galt für Projektdateien
-//   die zuletzt, für über uses erreichte Units die zuerst gelesene Fassung.
-//   Verschiedene Art: Die Fassung als Projekt-Unit (Projektdatei oder
-//   Suchpfad) verdrängt jede Bibliotheksfassung (über uses oder aus der
-//   Bibliothek erreicht), unabhängig vom Schlüssel. Eingetragen wird mit
-//   ISymbolIndex.AddUnitUnless: Prüfen und Ersetzen sind eins, auch parallele
-//   Aufbauten ohne Scheduler (--check) enden so mit derselben Fassung.
-//   Ein Cache-Eintrag taugt nur mit dem Defines-Schlüssel dieses Aufbaus
-//   (CacheFits): Gemeinsame Such- und Bibliotheks-Caches können die Fassung
-//   eines anderen Projekts enthalten; sie bekäme sonst den Schlüssel des
-//   lesenden Projekts.
-// - Läuft im aufrufenden Thread; den Hintergrund-Thread stellt die
-//   Komposition bereit.
-// - Jede Datei liest nur ein Thread zur selben Zeit (#1236): Fragen Aufbau und
-//   Anfragen (EnsureUnit) dieselbe Unit gleichzeitig an, wartet der zweite
-//   auf den ersten und übernimmt sein Ergebnis; sonst parsten beim Start
-//   mehrere Anfrage-Threads und der Aufbau dieselben RTL-/VCL-Units doppelt.
-//   Verschiedene Units laufen parallel (#617).
-// - ReleaseCache gibt die Cache-Einträge nach dem Aufbau frei
-//   (Speicher): Jeder Eintrag hält die ganze gelesene Cache-Datei; mit sechs
-//   Projekten lägen so Projekt- und Bibliotheks-Cache sechsmal im Speicher,
-//   obwohl der Index sie längst übernommen hat.
+﻿/// <summary>Baut den Symbolindex auf: Projektdateien, Cache-Einträge und bedarfsweise die Units aus den
+/// uses-Listen.</summary>
+/// <remarks>
+/// Baut den Symbolindex auf.
+///
+/// - Build: indiziert die Projektdateien. Einträge aus dem Cache gelten
+///   weiter, wenn der Zeitstempel gleich ist (Datei wird nicht gelesen) oder
+///   der Hash des Inhalts gleich ist (nur der Zeitstempel wird erneuert).
+/// - Danach werden die referenzierten Units (uses) bedarfsweise über den
+///   Resolver gesucht und indiziert, rekursiv, aber nur was wirklich in einer
+///   uses-Liste vorkommt. So kommen RTL und VCL nur teilweise in den Index.
+/// - EnsureUnit indiziert eine einzelne Unit nachträglich.
+/// - ApplyChanges übernimmt Dateiänderungen von außen (git checkout,
+///   andere Werkzeuge): bekannte Units neu einlesen, gelöschte entfernen.
+///   Neue Dateien kommen erst in den Index, wenn sie referenziert werden;
+///   dafür vergisst der Builder die bisher nicht gefundenen Units.
+/// - Include-Dateien (#264) werden über IncludePaths gesucht. Units mit
+///   Includes übernimmt der Builder aus dem Cache nur, wenn auch alle
+///   Include-Dateien denselben Zeitstempel haben (#617); eine geänderte
+///   Include-Datei liest alle Units neu ein, die sie einbinden.
+/// - Aus dem Cache kommen zunächst nur die Köpfe; die Symbole einer Unit
+///   dekodiert der Builder erst, wenn er die Unit übernimmt (#617).
+/// - Mit Usages (#492, index.usages) erfasst der Builder in Projekt-Units auch
+///   die Verwendungen der Bezeichner. Ein Cache-Eintrag ohne sie gilt dann als
+///   veraltet; ohne Usages bleiben Verwendungen aus dem Cache weg.
+/// - Projekt-Units bekommen beim Einlesen ihre Folgemuster (#1890, gelernte
+///   Vorschläge); sie kommen mit dem Eintrag in den Cache. Bibliotheken nicht.
+/// - Eine Unit in mehreren Projekten der Gruppe mit verschiedenen Defines
+///   (#3983, z. B. WIN32 und WIN64): Bei gleicher Art (Projekt- oder
+///   Bibliotheks-Unit) gilt die Fassung mit dem ordinal kleinsten
+///   Defines-Schlüssel (TUnitIndex.DefinesKey), unabhängig von Reihenfolge und
+///   Threads der Aufbauten. Größere Schlüssel lesen eine aktuelle Fassung nicht
+///   neu, kleinere ersetzen sie (Supersedes). Vorher galt für Projektdateien
+///   die zuletzt, für über uses erreichte Units die zuerst gelesene Fassung.
+///   Verschiedene Art: Die Fassung als Projekt-Unit (Projektdatei oder
+///   Suchpfad) verdrängt jede Bibliotheksfassung (über uses oder aus der
+///   Bibliothek erreicht), unabhängig vom Schlüssel. Eingetragen wird mit
+///   ISymbolIndex.AddUnitUnless: Prüfen und Ersetzen sind eins, auch parallele
+///   Aufbauten ohne Scheduler (--check) enden so mit derselben Fassung.
+///   Ein Cache-Eintrag taugt nur mit dem Defines-Schlüssel dieses Aufbaus
+///   (CacheFits): Gemeinsame Such- und Bibliotheks-Caches können die Fassung
+///   eines anderen Projekts enthalten; sie bekäme sonst den Schlüssel des
+///   lesenden Projekts.
+/// - Läuft im aufrufenden Thread; den Hintergrund-Thread stellt die
+///   Komposition bereit.
+/// - Jede Datei liest nur ein Thread zur selben Zeit (#1236): Fragen Aufbau und
+///   Anfragen (EnsureUnit) dieselbe Unit gleichzeitig an, wartet der zweite
+///   auf den ersten und übernimmt sein Ergebnis; sonst parsten beim Start
+///   mehrere Anfrage-Threads und der Aufbau dieselben RTL-/VCL-Units doppelt.
+///   Verschiedene Units laufen parallel (#617).
+/// - ReleaseCache gibt die Cache-Einträge nach dem Aufbau frei
+///   (Speicher): Jeder Eintrag hält die ganze gelesene Cache-Datei; mit sechs
+///   Projekten lägen so Projekt- und Bibliotheks-Cache sechsmal im Speicher,
+///   obwohl der Index sie längst übernommen hat.</remarks>
+unit Atlas.Common.Index.Builder;
 
 interface
 
@@ -90,6 +92,7 @@ type
     Project: TArray<string>;
     LibraryDefines: TArray<string>;
     LibraryRoots: TArray<string>;
+    /// <summary>Defines für AFileName: LibraryDefines unter LibraryRoots, sonst die des Projekts.</summary>
     function DefinesOf(const AFileName: string): TArray<string>;
     /// <summary>Schlüssel der Defines für AFileName (TUnitIndex.DefinesKey).</summary>
     function KeyOf(const AFileName: string): string;
@@ -104,12 +107,16 @@ type
     FKeys: TDictionary<string, Boolean>;
     FLock: TObject;
   public
+    /// <summary>Leere Menge.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>AKey ist eingetragen (ohne Groß-/Kleinschreibung).</summary>
     function Contains(const AKey: string): Boolean;
+    /// <summary>Trägt AKey ein; schon vorhandene bleiben.</summary>
     procedure Add(const AKey: string);
     /// <summary>Entfernt AKey und weckt alle, die in Claim darauf warten.</summary>
     procedure Remove(const AKey: string);
+    /// <summary>Leert die Menge.</summary>
     procedure Clear;
     /// <summary>Wartet, bis AKey frei ist, und trägt ihn ein. False (nicht eingetragen), wenn gewartet wurde und
     /// AAlreadyDone danach gilt: Dann hat ein anderer Thread die Arbeit schon erledigt.</summary>
@@ -123,11 +130,17 @@ type
     FEntries: TDictionary<string, TIndexCacheEntry>;
     FLock: TObject;
   public
+    /// <summary>Ohne Einträge.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Merkt den Cache-Eintrag zu AFileName (Dateiname ohne Groß-/Kleinschreibung); ein vorhandener wird
+    /// ersetzt.</summary>
     procedure Add(const AFileName: string; const AEntry: TIndexCacheEntry);
+    /// <summary>Cache-Eintrag zu AFileName; False ohne.</summary>
     function TryGet(const AFileName: string; out AEntry: TIndexCacheEntry): Boolean;
+    /// <summary>Gibt alle Einträge frei.</summary>
     procedure Clear;
+    /// <summary>Zahl der Einträge.</summary>
     function Count: Integer;
   end;
 
@@ -157,6 +170,7 @@ type
     FDefines: TIndexFileDefines;
     FUsages: Boolean;
     FOnProjectDone: TIndexStageDone;
+    /// <summary>Verwendungen werden gesammelt: nur für Projekt-Units und nur, wenn der Index sie führt.</summary>
     function WantsUsages(ALibrary: Boolean): Boolean;
     /// <summary>Verdrängt die Fassung dieses Aufbaus AExisting aus dem Index (#3983)? Als Projekt-Unit jede
     /// Bibliotheksfassung, als Bibliotheksfassung nie eine Projekt-Unit; bei gleicher Art (ALibrary) mit ordinal
@@ -174,7 +188,10 @@ type
     procedure NoteGap(const AUnitName: string; AFound: Boolean);
     /// <summary>Taugt der Cache-Eintrag? AMiss nennt bei False den Grund.</summary>
     function CacheFits(const AEntry: TIndexCacheEntry; ALibrary: Boolean; out AMiss: TIndexCacheMiss): Boolean;
+    /// <summary>Dekodiert den Cache-Eintrag zur Unit; Verwendungen nur, wenn sie gewünscht sind. False bei beschädigtem
+    /// Block.</summary>
     function FromCache(const AEntry: TIndexCacheEntry; ALibrary: Boolean; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Auflöser für $I-Dateien über die Include-Pfade und das Dateisystem des Builders.</summary>
     function IncludeResolver: TIncludeResolver;
     /// <summary>Steht AFileName mit Stand AStamp schon passend im Index, z. B. von einem anderen Projekt der
     /// Gruppe mit denselben Defines? Dann nicht noch einmal übernehmen.</summary>
@@ -182,10 +199,14 @@ type
     /// <summary>Indiziert AFileName; liest ein anderer Thread die Datei gerade, wartet es auf ihn und übernimmt sein
     /// Ergebnis (#1236).</summary>
     function IndexFile(const AFileName: string; ALibrary: Boolean; var AResult: TIndexBuildResult): Boolean;
+    /// <summary>Indiziert AFileName ohne Warten auf andere Threads: aus dem passenden Cache-Eintrag (gleicher
+    /// Zeitstempel oder Inhalt) oder neu gelesen. False, wenn die Datei fehlt oder unlesbar ist.</summary>
     function IndexFileNow(const AFileName: string; ALibrary: Boolean; var AResult: TIndexBuildResult): Boolean;
     /// <summary>Liest AText neu ein und übernimmt die Unit in den Index (Parsed).</summary>
     procedure ParseFile(const AFileName, AText, AHash: string; AStamp: Int64; ALibrary: Boolean;
       var AResult: TIndexBuildResult);
+    /// <summary>Folgt den uses aller Units im Index und holt die gefundenen Units nach, bis nichts mehr offen ist oder
+    /// abgebrochen wird.</summary>
     procedure IndexReferenced(var AResult: TIndexBuildResult; const ARun: TIndexStageRun);
     /// <summary>Holt die über uses genannte Unit AName in den Index, falls nötig; AUses sind die uses, denen der
     /// Aufbau weiter folgt. False, wenn es nichts zu folgen gibt.</summary>
@@ -198,6 +219,8 @@ type
     /// <summary>Eine Dateiänderung übernehmen; liefert die Zahl geänderter Units.</summary>
     function ApplyChange(const AChange: TFileChange; var AIgnored: TIndexBuildResult): Integer;
   public
+    /// <summary>Builder für AIndex über AFileSystem; ADefines gelten für die Projektdateien, AResolveUnit findet Units
+    /// aus uses (nil = keinen folgen).</summary>
     constructor Create(const AIndex: ISymbolIndex; const AFileSystem: IIndexFileSystem;
       const ADefines: TArray<string>; const AResolveUnit: TUnitFileResolver);
     destructor Destroy; override;
@@ -210,6 +233,8 @@ type
     procedure ReleaseCache;
     /// <summary>Zahl der gehaltenen Cache-Einträge (für Tests).</summary>
     function CachedCount: Integer;
+    /// <summary>Aufbau aus AFiles samt über uses erreichbarer Units in einer Stufe, ohne Suchpfade und
+    /// Bibliothek.</summary>
     function Build(const AFiles: TArray<string>; const AProgress: TIndexProgressEvent;
       const ACancelled: TIndexCancelled): TIndexBuildResult; overload;
     /// <summary>Aufbau in Stufen (#648): AFiles samt über uses erreichbarer Units, dann ASearchFiles (Projekt),

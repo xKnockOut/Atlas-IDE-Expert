@@ -1,19 +1,20 @@
-﻿unit Atlas.Common.Semantics.TypeKinds;
-
-// Art eines aufgelösten Typs (#1370): Ganzzahl, Gleitkomma, Currency,
-// Boolean, Zeichen, String, Variant, Zeiger, Aufzählung, Menge, Array, Record,
-// object, Klasse, Klassenreferenz, Interface, Helfer, prozeduraler Typ und
-// Datei. Grundlage für Regeln, die eine bestimmte Typart verlangen
-// (type-kind-required: Index nur auf Arrays, ^ nur auf Zeigern, Punkt nur auf
-// Records, Klassen und object-Typen …) und für Typvergleiche.
-//   - Eingebaute Typen über TExpressionTypes.CategoryOf (Integer, Double …).
-//   - Typen aus Datei und Index über ihre Symbolart; "class of" im Kopf ist
-//     eine Klassenreferenz, auch wenn der Index sie als Klasse führt.
-//   - Aliase über den Typtext hinter "=": ^T, class of, set of, array,
-//     procedure/function/reference to, file, string[n]; ein Alias auf einen
-//     eingebauten Namen bekommt dessen Art.
-// Unknown, wenn die Art nicht sicher feststeht (Teilbereiche, unbekannte
-// Namen, Aliase ohne Text).
+﻿/// <summary>Art eines aufgelösten Typs (Ganzzahl, String, Klasse, Interface …).</summary>
+/// <remarks>
+/// Art eines aufgelösten Typs (#1370): Ganzzahl, Gleitkomma, Currency,
+/// Boolean, Zeichen, String, Variant, Zeiger, Aufzählung, Menge, Array, Record,
+/// object, Klasse, Klassenreferenz, Interface, Helfer, prozeduraler Typ und
+/// Datei. Grundlage für Regeln, die eine bestimmte Typart verlangen
+/// (type-kind-required: Index nur auf Arrays, ^ nur auf Zeigern, Punkt nur auf
+/// Records, Klassen und object-Typen …) und für Typvergleiche.
+///   - Eingebaute Typen über TExpressionTypes.CategoryOf (Integer, Double …).
+///   - Typen aus Datei und Index über ihre Symbolart; "class of" im Kopf ist
+///     eine Klassenreferenz, auch wenn der Index sie als Klasse führt.
+///   - Aliase über den Typtext hinter "=": ^T, class of, set of, array,
+///     procedure/function/reference to, file, string[n]; ein Alias auf einen
+///     eingebauten Namen bekommt dessen Art.
+/// Unknown, wenn die Art nicht sicher feststeht (Teilbereiche, unbekannte
+/// Namen, Aliase ohne Text).</remarks>
+unit Atlas.Common.Semantics.TypeKinds;
 
 interface
 

@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Index.Usages;
-
-// Kommt ein Name in einer Projekt-Unit vor? Antwort aus den Verwendungen des
-// Index (#492, index.usages), ohne die Datei zu lesen. Gemeinsam für die
-// projektweiten Prüfregeln (TProjectGroupFiles.NameIn, #1102) und die
-// Vorfilterung der Auswirkungsanalyse (#1120).
-//
-// Je Projekt-Unit liegen im Index alle Bezeichner außer Deklarationen,
-// sortiert nach dem Namen in Großbuchstaben. Unknown heißt: Der Index kann es
-// nicht sagen, der Aufrufer muss die Datei lesen. Das gilt, wenn die Unit nicht
-// im Index steht, ihre Verwendungen fehlen oder ausgelagert sind, sie
-// Include-Dateien hat (deren Bezeichner zählen nicht zur Unit) oder der Name
-// ein Wort ist, das der Index nicht als Verwendung zählt (Direktiven, Self,
-// Result). Deklarationen zählen nicht als Verwendung: Absent schließt nicht
-// aus, dass der Name in der Datei deklariert wird.
+﻿/// <summary>Beantwortet aus den Verwendungen des Index (#492), ob ein Name in einer Projekt-Unit vorkommt, ohne die
+/// Datei zu lesen.</summary>
+/// <remarks>
+/// Kommt ein Name in einer Projekt-Unit vor? Antwort aus den Verwendungen des
+/// Index (#492, index.usages), ohne die Datei zu lesen. Gemeinsam für die
+/// projektweiten Prüfregeln (TProjectGroupFiles.NameIn, #1102) und die
+/// Vorfilterung der Auswirkungsanalyse (#1120).
+///
+/// Je Projekt-Unit liegen im Index alle Bezeichner außer Deklarationen,
+/// sortiert nach dem Namen in Großbuchstaben. Unknown heißt: Der Index kann es
+/// nicht sagen, der Aufrufer muss die Datei lesen. Das gilt, wenn die Unit nicht
+/// im Index steht, ihre Verwendungen fehlen oder ausgelagert sind, sie
+/// Include-Dateien hat (deren Bezeichner zählen nicht zur Unit) oder der Name
+/// ein Wort ist, das der Index nicht als Verwendung zählt (Direktiven, Self,
+/// Result). Deklarationen zählen nicht als Verwendung: Absent schließt nicht
+/// aus, dass der Name in der Datei deklariert wird.</remarks>
+unit Atlas.Common.Index.Usages;
 
 interface
 

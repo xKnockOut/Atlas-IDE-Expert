@@ -1,54 +1,56 @@
-﻿unit Atlas.Common.Index.Service;
-
-// Hält den Symbolindex und baut ihn in einem Hintergrund-Thread auf:
-// Cache laden, Projektdateien und referenzierte Units indizieren, Cache
-// schreiben. Ein neuer Start (z. B. nach geänderter Konfiguration) bricht
-// den laufenden Aufbau ab, wartet aber nicht auf ihn (#874): Das tut der neue
-// Index-Thread, bevor er beginnt. So hält Start die Nachrichtenschleife des
-// Servers nicht auf, und zwei Aufbauten laufen trotzdem nie gleichzeitig.
-// Stop bricht ab und wartet.
-//
-// Schreibt eine andere Instanz den Cache gerade (#62), wartet der Aufbau
-// begrenzt, bis sie fertig ist oder die Sperre freigibt, und lädt dann ihren
-// Stand, statt alles selbst noch einmal zu lesen.
-//
-// Ein Schreiber je Cache: Den Projekt-Cache schreibt nur, wer
-// seine Sperre hält (sonst ReadOnlyCache). Den gemeinsamen Bibliotheks-Cache
-// teilen alle Projekte und Prozesse; wer ihm Units hinzufügt, sperrt ihn mit
-// TryLockWrite, liest unter der Sperre den aktuellen Stand neu und ergänzt
-// ihn. Vorher schrieben mehrere gleichzeitig und überschrieben gegenseitig
-// ihre Ergänzungen. Was nicht geschrieben werden konnte, meldet
-// OnCacheNotWritten.
-//
-// EnsureUnit parst ohne globale Sperre (#617): Die Sperre schützt nur den
-// Zugriff auf den Builder und zählt seine Nutzer. Ein neuer Aufbau gibt den
-// alten Builder erst frei, wenn ihn niemand mehr nutzt. So warten Hover und
-// Vervollständigung nicht hintereinander auf das Parsen anderer Anfragen.
-//
-// Ein beschädigter Cache (falsche Prüfsumme, abgeschnitten, andere
-// Formatversion, #492) wird nur über OnCacheRejected gemeldet; der Aufbau
-// liest dann alles neu und schreibt den Cache wieder, ohne Meldung an den
-// Benutzer. UsagesOf liefert die Verwendungen einer Unit auch dann, wenn sie
-// wegen des Speicherbudgets ausgelagert sind: aus dem Cache, sonst aus der
-// Datei.
-//
-// Stufen (#648): Projektdateien, dann alle Units der Suchpfade, dann die
-// Bibliothek. Mit einem gemeinsamen TIndexScheduler laufen die Aufbauten
-// mehrerer Projekte nacheinander und stufenweise.
-//
-// Speicher (gemessen 1,5 GB bei sechs Projekten): Den
-// gemeinsamen Bibliotheks-Cache lesen alle Dienste eines Prozesses nur einmal
-// (TSharedCacheReads), und nach einem vollständigen Aufbau gibt der Builder
-// seine Cache-Einträge frei. Vorher hielt jedes Projekt seinen Projekt- und
-// eine eigene Kopie des Bibliotheks-Caches bis zum nächsten Aufbau.
-//
-// Speicher (gemessen 3 GB im Task-Manager bei acht Projekten): Die Aufbauten einer
-// Projektgruppe enden fast gleichzeitig. Jeder verglich die Bibliothek mit seinem eigenen, beim Start
-// gelesenen Stand, fand die Units der anderen als neu und schrieb den ganzen gemeinsamen Cache, nach der
-// Projektstufe und am Ende: bis zu 16 vollständige Serialisierungen je Start, mehrere gleichzeitig. Jetzt
-// schreibt im Prozess immer nur ein Dienst (TSharedCacheWrites), und der Stand der zuletzt geschriebenen
-// Bibliotheks-Datei ist bekannt: Wer nichts Neues hat, schreibt nicht. Ist der Stand unbekannt (Datei von
-// einem anderen Prozess geschrieben), gilt der Weg über die Dateisperre oben.
+﻿/// <summary>Hält den Symbolindex und baut ihn in einem Hintergrund-Thread auf: Cache laden, indizieren, Cache
+/// schreiben.</summary>
+/// <remarks>
+/// Hält den Symbolindex und baut ihn in einem Hintergrund-Thread auf:
+/// Cache laden, Projektdateien und referenzierte Units indizieren, Cache
+/// schreiben. Ein neuer Start (z. B. nach geänderter Konfiguration) bricht
+/// den laufenden Aufbau ab, wartet aber nicht auf ihn (#874): Das tut der neue
+/// Index-Thread, bevor er beginnt. So hält Start die Nachrichtenschleife des
+/// Servers nicht auf, und zwei Aufbauten laufen trotzdem nie gleichzeitig.
+/// Stop bricht ab und wartet.
+///
+/// Schreibt eine andere Instanz den Cache gerade (#62), wartet der Aufbau
+/// begrenzt, bis sie fertig ist oder die Sperre freigibt, und lädt dann ihren
+/// Stand, statt alles selbst noch einmal zu lesen.
+///
+/// Ein Schreiber je Cache: Den Projekt-Cache schreibt nur, wer
+/// seine Sperre hält (sonst ReadOnlyCache). Den gemeinsamen Bibliotheks-Cache
+/// teilen alle Projekte und Prozesse; wer ihm Units hinzufügt, sperrt ihn mit
+/// TryLockWrite, liest unter der Sperre den aktuellen Stand neu und ergänzt
+/// ihn. Vorher schrieben mehrere gleichzeitig und überschrieben gegenseitig
+/// ihre Ergänzungen. Was nicht geschrieben werden konnte, meldet
+/// OnCacheNotWritten.
+///
+/// EnsureUnit parst ohne globale Sperre (#617): Die Sperre schützt nur den
+/// Zugriff auf den Builder und zählt seine Nutzer. Ein neuer Aufbau gibt den
+/// alten Builder erst frei, wenn ihn niemand mehr nutzt. So warten Hover und
+/// Vervollständigung nicht hintereinander auf das Parsen anderer Anfragen.
+///
+/// Ein beschädigter Cache (falsche Prüfsumme, abgeschnitten, andere
+/// Formatversion, #492) wird nur über OnCacheRejected gemeldet; der Aufbau
+/// liest dann alles neu und schreibt den Cache wieder, ohne Meldung an den
+/// Benutzer. UsagesOf liefert die Verwendungen einer Unit auch dann, wenn sie
+/// wegen des Speicherbudgets ausgelagert sind: aus dem Cache, sonst aus der
+/// Datei.
+///
+/// Stufen (#648): Projektdateien, dann alle Units der Suchpfade, dann die
+/// Bibliothek. Mit einem gemeinsamen TIndexScheduler laufen die Aufbauten
+/// mehrerer Projekte nacheinander und stufenweise.
+///
+/// Speicher (gemessen 1,5 GB bei sechs Projekten): Den
+/// gemeinsamen Bibliotheks-Cache lesen alle Dienste eines Prozesses nur einmal
+/// (TSharedCacheReads), und nach einem vollständigen Aufbau gibt der Builder
+/// seine Cache-Einträge frei. Vorher hielt jedes Projekt seinen Projekt- und
+/// eine eigene Kopie des Bibliotheks-Caches bis zum nächsten Aufbau.
+///
+/// Speicher (gemessen 3 GB im Task-Manager bei acht Projekten): Die Aufbauten einer
+/// Projektgruppe enden fast gleichzeitig. Jeder verglich die Bibliothek mit seinem eigenen, beim Start
+/// gelesenen Stand, fand die Units der anderen als neu und schrieb den ganzen gemeinsamen Cache, nach der
+/// Projektstufe und am Ende: bis zu 16 vollständige Serialisierungen je Start, mehrere gleichzeitig. Jetzt
+/// schreibt im Prozess immer nur ein Dienst (TSharedCacheWrites), und der Stand der zuletzt geschriebenen
+/// Bibliotheks-Datei ist bekannt: Wer nichts Neues hat, schreibt nicht. Ist der Stand unbekannt (Datei von
+/// einem anderen Prozess geschrieben), gilt der Weg über die Dateisperre oben.</remarks>
+unit Atlas.Common.Index.Service;
 
 interface
 
@@ -159,7 +161,11 @@ type
     FLibraryPathHold: IInterface;
     /// <summary>Bis zum letzten Schreiben neu gelesene Units.</summary>
     FWrittenParsed: Integer;
+    /// <summary>Einträge der Cache-Datei AFileName über ReadCacheFile; einen verworfenen Cache meldet OnCacheRejected
+    /// (Events.Rejected).</summary>
     function ReadCache(const AFileName: string): TArray<TIndexCacheEntry>;
+    /// <summary>Meldet über Events.NotWritten, dass AFileName nicht geschrieben wurde (AReason ohne Pfad); ohne Handler
+    /// nichts.</summary>
     procedure NotWritten(const AFileName, AReason: string);
     /// <summary>Wartet begrenzt auf die Schreibsperre; nil, wenn sie ein anderer so lange hält oder der Aufbau
     /// abgebrochen ist.</summary>
@@ -173,6 +179,8 @@ type
     /// <summary>Projekt-Units ins Projekt, Suchpfade und Bibliothek in die gemeinsamen Caches.</summary>
     procedure WriteSplit(AParsed: Integer);
   public
+    /// <summary>Merkt sich Index, Dateisystem, Ereignisse, Anfrage, Abbruchprüfung und Pause eines Aufbaus; liest noch
+    /// nichts (das macht Load).</summary>
     constructor Create(const AIndex: ISymbolIndex; const AFileSystem: IIndexFileSystem;
       const AEvents: TIndexCacheEvents; const ARequest: TIndexRequest; const ACancelled: TFunc<Boolean>;
       const APause: TIndexPause);
@@ -203,17 +211,31 @@ type
     FCacheEvents: TIndexCacheEvents;
     /// <summary>Cache-Datei des letzten Aufbaus; nur unter FLock.</summary>
     FCacheFile: string;
+    /// <summary>Ein Aufbau im Index-Thread: Builder mit Cache vorbereiten und veröffentlichen, bauen, bei Erfolg Caches
+    /// schreiben, OnFinished melden. Ausnahmen gehen an OnError (ReportError); Lücken-Erfassung und Stufen werden auch
+    /// dann beendet.</summary>
     procedure Run(const ARequest: TIndexRequest; const ACancelled: TFunc<Boolean>; const APause: TIndexPause);
     /// <summary>Neuer Builder mit gelesenem Cache; noch nicht veröffentlicht.</summary>
     function PrepareBuilder(const ARequest: TIndexRequest; const APause: TIndexPause;
       ACaches: TIndexCacheWriter): TIndexBuilder;
+    /// <summary>Bei schreibgeschütztem Cache, den eine andere Instanz gerade schreibt (CacheBusy): wartet höchstens
+    /// CacheWaitMs, bis sich der Zeitstempel der Datei ändert oder die Sperre frei ist; fragt alle 200 ms nach, bricht
+    /// ab, wenn APause True meldet.</summary>
     procedure WaitForOtherWriter(const ARequest: TIndexRequest; const APause: TIndexPause);
+    /// <summary>Der aktuelle Builder, unter FLock als genutzt gezählt; nil ohne Builder (dann nicht freigeben). Mit
+    /// Ergebnis danach ReleaseBuilder aufrufen.</summary>
     function AcquireBuilder: TIndexBuilder;
+    /// <summary>Gibt eine Nutzung aus AcquireBuilder zurück; weckt ReplaceBuilder, sobald niemand den Builder mehr
+    /// nutzt.</summary>
     procedure ReleaseBuilder;
+    /// <summary>Setzt ABuilder als aktuellen Builder (nil erlaubt); wartet, bis keine Anfrage den alten mehr nutzt, und
+    /// gibt ihn frei. Übernimmt ABuilder.</summary>
     procedure ReplaceBuilder(ABuilder: TIndexBuilder);
     /// <summary>Meldet AError über OnError; eine Ausnahme der Meldung beendet den Index-Thread nicht.</summary>
     procedure ReportError(const AError: Exception);
   public
+    /// <summary>Dienst für den Index AIndex über das Dateisystem AFileSystem; startet noch keinen Aufbau
+    /// (Start).</summary>
     constructor Create(const AIndex: ISymbolIndex; const AFileSystem: IIndexFileSystem);
     destructor Destroy; override;
     /// <summary>Startet den Aufbau im Hintergrund; ein laufender wird abgebrochen. Kehrt sofort zurück: Der neue
@@ -234,17 +256,24 @@ type
     function UsagesOf(const AFileName: string; out AUsages: TArray<TIndexUsage>): Boolean;
     /// <summary>Stufe des laufenden Aufbaus und ob er auf sie wartet (#2142).</summary>
     function StageState: TIndexStageState;
+    /// <summary>Der Symbolindex, den der Dienst füllt; von Create übergeben.</summary>
     property Index: ISymbolIndex read FIndex;
+    /// <summary>Cache-Datei AFileName beim Lesen verworfen, Grund in AReason; im Index-Thread.</summary>
     property OnCacheRejected: TIndexCacheRejectedEvent read FCacheEvents.Rejected write FCacheEvents.Rejected;
     /// <summary>Cache nicht geschrieben; AReason ohne Pfad. Im Index-Thread.</summary>
     property OnCacheNotWritten: TIndexCacheRejectedEvent read FCacheEvents.NotWritten write FCacheEvents.NotWritten;
     /// <summary>Nach jedem geschriebenen Cache; im Index-Thread.</summary>
     property OnCacheWritten: TIndexCacheWrittenEvent read FCacheEvents.Written write FCacheEvents.Written;
+    /// <summary>Fortschritt des Aufbaus (Start, Datei, Ende), an den Builder durchgereicht; im Index-Thread.</summary>
     property OnProgress: TIndexProgressEvent read FEvents.Progress write FEvents.Progress;
+    /// <summary>Aufbau zu Ende (auch nach Abbruch, dann Cancelled im Ergebnis) mit Ergebnis und Dauer in Millisekunden;
+    /// im Index-Thread, nicht nach einer Ausnahme.</summary>
     property OnFinished: TIndexFinishedEvent read FEvents.Finished write FEvents.Finished;
     /// <summary>Projektstufe fertig (Projektdateien und über uses erreichbare Units), Cache geschrieben;
     /// Suchpfade und Bibliothek folgen. Im Index-Thread, nicht bei Abbruch.</summary>
     property OnProjectReady: TIndexFinishedEvent read FEvents.ProjectReady write FEvents.ProjectReady;
+    /// <summary>Ausnahme im Aufbau; im Index-Thread. Eine Ausnahme im Handler selbst beendet den Thread
+    /// nicht.</summary>
     property OnError: TIndexErrorEvent read FEvents.Error write FEvents.Error;
     /// <summary>Gemeinsam für alle Projekte (#648); gehört dem Aufrufer, nil = ohne Reihenfolge.</summary>
     property Scheduler: TIndexScheduler read FScheduler write FScheduler;

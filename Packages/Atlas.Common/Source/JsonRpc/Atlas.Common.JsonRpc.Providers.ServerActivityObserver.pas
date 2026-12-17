@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.JsonRpc.Providers.ServerActivityObserver;
-
-// Meldet jede Anfrage des JSON-RPC-Verteilers an die Aktivität des Servers (Atlas.Common.Diagnostics.ServerActivity), damit
-// die Statusdatei laufende Anfragen mit Dauer und die Zahl der Fehler zeigt; ANext (z. B. das Diagnoselog) bekommt
-// beide Aufrufe danach.
+﻿/// <summary>Meldet jede Anfrage des Verteilers an die Aktivität des Servers und reicht sie an den nächsten Beobachter
+/// weiter.</summary>
+/// <remarks>
+/// Meldet jede Anfrage des JSON-RPC-Verteilers an die Aktivität des Servers (Atlas.Common.Diagnostics.ServerActivity),
+/// damit die Statusdatei laufende Anfragen mit Dauer und die Zahl der Fehler zeigt; ANext (z. B. das Diagnoselog)
+/// bekommt beide Aufrufe danach.</remarks>
+unit Atlas.Common.JsonRpc.Providers.ServerActivityObserver;
 
 interface
 
@@ -20,8 +22,12 @@ type
     FActivity: TServerActivity;
     FNext: IJsonRpcRequestObserver;
   public
+    /// <summary>Meldet an AActivity (gehört dem Aufrufer) und reicht jeden Aufruf an ANext weiter (nil =
+    /// keiner).</summary>
     constructor Create(AActivity: TServerActivity; const ANext: IJsonRpcRequestObserver);
+    /// <inheritdoc/>
     procedure Started(const AMethod: string);
+    /// <inheritdoc/>
     procedure Finished(const AMethod: string; const AParams, AResult: TJSONValue; const AError: Exception;
       AQueueMs, AElapsedMs: Int64);
   end;

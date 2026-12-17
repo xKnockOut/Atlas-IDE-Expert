@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.ExpressionTypes.RecordSizes;
-
-// SizeOf von Records derselben Unit für den Typ eines Ausdrucks (#689): Felder fester Größe, Ausrichtung wie {$A8}
-// bzw. packed. Variantenteile und Felder unbekannter Größe ergeben keine Größe; geschachtelte Records mit
-// Tiefenschranke.
+﻿/// <summary>SizeOf von Records derselben Unit für den Typ eines Ausdrucks.</summary>
+/// <remarks>
+/// SizeOf von Records derselben Unit für den Typ eines Ausdrucks (#689): Felder fester Größe, Ausrichtung wie {$A8}
+/// bzw. packed. Variantenteile und Felder unbekannter Größe ergeben keine Größe; geschachtelte Records mit
+/// Tiefenschranke.</remarks>
+unit Atlas.Common.Semantics.ExpressionTypes.RecordSizes;
 
 interface
 
@@ -28,8 +29,14 @@ type
   private
     FTree: TSyntaxTree;
     FDepth: Integer;
+    /// <summary>Fügt die Felder unter AParent (auch in Sichtbarkeitsabschnitten) an ALayout an; ein Variantenteil macht
+    /// die Größe unbekannt.</summary>
     procedure AddFields(AParent: TSyntaxNode; var ALayout: TRecordLayout);
+    /// <summary>Fügt das Feld AField (alle seine Namen) mit Größe und Ausrichtung seines Typs an; unbekannte Größe
+    /// setzt Failed.</summary>
     procedure AddField(AField: TSyntaxNode; var ALayout: TRecordLayout);
+    /// <summary>Größe und Ausrichtung des Feldtyps ATypeText (eingebaute Typen fester Größe und Records
+    /// der Unit); False bei unbekannter Größe.</summary>
     function FieldSize(const ATypeText: string; out ASize, AAlign: Integer): Boolean;
   public
     /// <summary>ADepth: Rekursionstiefe, ab der gezählt wird (Grenze 64).</summary>
