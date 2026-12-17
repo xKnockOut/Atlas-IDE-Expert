@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Shell.LogpointGutter;
-
-// Logpunkte (#583) in der Rinne als Schicht von TAtlasIdeGutterMarks: eine
-// Raute im Akzent an jeder Zeile mit Logpunkt, abgeschaltete grau. Der
-// Tooltip zeigt den Text mit Platzhaltern und die Bedingung. Das Element zum
-// Ausblenden ist die Atlas-Spalte (GutterColumn). Abschaltbar über
-// debug.logpoints; Sicherung über TAtlasFeature.Debugger (#493).
+﻿/// <summary>Logpunkte als Schicht der Rinne.</summary>
+/// <remarks>
+/// Logpunkte (#583) in der Rinne als Schicht von TAtlasIdeGutterMarks: eine
+/// Raute im Akzent an jeder Zeile mit Logpunkt, abgeschaltete grau. Der
+/// Tooltip zeigt den Text mit Platzhaltern und die Bedingung. Das Element zum
+/// Ausblenden ist die Atlas-Spalte (GutterColumn). Abschaltbar über
+/// debug.logpoints; Sicherung über TAtlasFeature.Debugger (#493).</remarks>
+unit Atlas.IDE.Debugger.Shell.LogpointGutter;
 
 interface
 

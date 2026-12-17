@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
-
-// Vertrag der vom Debugger geöffneten Dateien (debug.closeOpenedFiles) für das Hosting (#3093): Modus,
-// IAtlasOpenedFiles (umgesetzt in TAtlasOpenedFiles, Atlas.IDE.Debugger.Debug.OpenedFiles) und die Logik
-// TAtlasDebugOpenedFilesLogic.
+﻿/// <summary>Vertrag der vom Debugger geöffneten Dateien: Modus, IAtlasOpenedFiles und Logik.</summary>
+/// <remarks>
+/// Vertrag der vom Debugger geöffneten Dateien (debug.closeOpenedFiles) für das Hosting (#3093): Modus,
+/// IAtlasOpenedFiles (umgesetzt in TAtlasOpenedFiles, Atlas.IDE.Debugger.Debug.OpenedFiles) und die Logik
+/// TAtlasDebugOpenedFilesLogic.</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.OpenedFiles;
 
 interface
 
@@ -17,6 +18,7 @@ type
 
   /// <summary>Dateien, die der Debugger während einer Sitzung geöffnet hat.</summary>
   IAtlasOpenedFiles = interface
+    /// <summary>Läuft eine Sitzung (zwischen BeginSession und EndSession)?</summary>
     ['{C1E84B37-5D2A-4F96-9B03-E7A6F15D82C4}']
     function GetActive: Boolean;
     /// <summary>Neue Sitzung; AOpenFiles waren schon offen.</summary>
@@ -33,6 +35,7 @@ type
     procedure Closed(const AFileName: string);
     /// <summary>AFileName bleibt offen, egal was kommt.</summary>
     procedure Pin(const AFileName: string);
+    /// <summary>Hat der Benutzer AFileName mit Pin festgehalten?</summary>
     function IsPinned(const AFileName: string): Boolean;
     /// <summary>Vom Debugger geöffnet und noch offen?</summary>
     function IsOpenedByDebugger(const AFileName: string): Boolean;

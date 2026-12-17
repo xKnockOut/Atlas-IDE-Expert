@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Threads;
-
-// Threads eines Halts als Datentypen für Logik und Hosting (#3093): Stapel je Thread, Wartepunkte, markierte Threads,
-// Zeilenmarken, Muster von Verklemmungen und der Baum der parallelen Stapel. Was Atlas daraus ableitet, rechnen
-// Atlas.IDE.Debugger.Debug.Threads, .ThreadMarks, .Deadlocks, .ParallelStacks und .ThreadsInSourceFlow; das Hosting
-// erreicht diese Logik über TAtlasDebugThreadsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Threads eines Halts als Datentypen und Logik: Stapel, Wartepunkte, Marken, Verklemmungen und parallele
+/// Stapel.</summary>
+/// <remarks>
+/// Threads eines Halts als Datentypen für Logik und Hosting (#3093): Stapel je Thread, Wartepunkte, markierte Threads,
+/// Zeilenmarken, Muster von Verklemmungen und der Baum der parallelen Stapel. Was Atlas daraus ableitet, rechnen
+/// Atlas.IDE.Debugger.Debug.Threads, .ThreadMarks, .Deadlocks, .ParallelStacks und .ThreadsInSourceFlow; das Hosting
+/// erreicht diese Logik über TAtlasDebugThreadsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Threads;
 
 interface
 
@@ -28,6 +30,7 @@ type
     /// <summary>False, wenn die IDE den Stapel nicht liefern konnte.</summary>
     Readable: Boolean;
     Frames: TAtlasDebugFrames;
+    /// <summary>Stapel des Threads AThreadId mit Namen AName und seinen Rahmen.</summary>
     class function Create(AThreadId: Cardinal; const AName: string;
       const AFrames: TAtlasDebugFrames): TAtlasDebugThreadStack; static;
   end;
@@ -49,13 +52,19 @@ type
   private
     FIds: TArray<Cardinal>;
   public
+    /// <summary>Ist der Thread AId in der Menge?</summary>
     function Contains(AId: Cardinal): Boolean;
+    /// <summary>Nimmt AId auf; schon enthalten: nichts.</summary>
     procedure Add(AId: Cardinal);
+    /// <summary>Entfernt AId; nicht enthalten: nichts.</summary>
     procedure Remove(AId: Cardinal);
     /// <summary>Hinzufügen oder entfernen; True, wenn AId danach enthalten ist.</summary>
     function Toggle(AId: Cardinal): Boolean;
+    /// <summary>Leert die Menge.</summary>
     procedure Clear;
+    /// <summary>Anzahl der Threads in der Menge.</summary>
     function Count: Integer;
+    /// <summary>Kennungen der Threads in der Menge.</summary>
     function Ids: TArray<Cardinal>;
   end;
 

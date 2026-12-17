@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Threads;
-
-// Logik des Bereichs Threads für das Hosting (#3093): füllt TAtlasDebugThreadsLogic aus Root und legt sie in
-// TAtlasDebugThreadsSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik der Threads für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs Threads für das Hosting (#3093): füllt TAtlasDebugThreadsLogic aus Root und legt sie in
+/// TAtlasDebugThreadsSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Threads;
 
 interface
 

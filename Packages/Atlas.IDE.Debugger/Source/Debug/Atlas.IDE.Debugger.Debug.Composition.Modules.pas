@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Modules;
-
-// Logik des Bereichs Modules für das Hosting (#3093): füllt TAtlasDebugModulesLogic aus Root und legt sie in
-// TAtlasDebugModulesSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik der Module für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs Modules für das Hosting (#3093): füllt TAtlasDebugModulesLogic aus Root und legt sie in
+/// TAtlasDebugModulesSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Modules;
 
 interface
 

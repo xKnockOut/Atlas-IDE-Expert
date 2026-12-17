@@ -1,31 +1,33 @@
-﻿unit Atlas.IDE.Debugger.Shell.Composition;
-
-// Modul Debugger (#1455): einzige Unit, die die Teile des
-// Debuggers erzeugt. Sie meldet in ihrer Initialisierung das Modul
-// „atlas.debugger“ (Modulschalter debug, #1454) bei der Registry von Base an
-// und stellt über dessen Scope bereit:
-// - die Teile der Feature-Tabelle (Visualisierer, eigene Darstellungen,
-//   Exception-Verlauf und -Leiste, nur eigener Code, Werte im Editor,
-//   „kein Zugriff“ erklären, Zugriffsverletzung, Vervollständigung in
-//   Debugger-Dialogen, Fenster „Auswerten“, Schrittfilter, „Was wartet worauf?“, Speicherverlauf, Profiler;
-//   die Teile für Werte und Ausdrücke stehen in Atlas.IDE.Debugger.Shell.Values, die für
-//   Exceptions und Threads in Atlas.IDE.Debugger.Shell.Session),
-// - Befehle (Palette), Einträge im Atlas-Menü und im Kontextmenü des Editors,
-//   die Taste von „Gezielt hineinspringen“,
-// - Hörer für Einstellungen, Thema und Ansichtswechsel sowie die Werte im
-//   Tooltip,
-// - für andere Module den Bericht über die Debug-Sitzung
-//   (IAtlasDebugReportSource, Atlas.IDE.Base.Foundation.DebugReport) und den Halt
-//   für „Test daraus anlegen …“ (IAtlasDebugStopSource, #1873); beide stellt
-//   Atlas.IDE.Debugger.Shell.Contracts bereit.
-// Das erste Teil („DebugCommands“, ab dem abgesicherten Start) installiert
-// „Gezielt hineinspringen“, „Beim nächsten Ereignis anhalten“ und die Befehle
-// des Schrittfilters; es stoppt als letztes, nimmt sie zurück und hängt F7 ab
-// (Trace). Start und Stop des Moduls selbst tun nichts weiter. Abmelden in der Finalisierung, solange Base
-// läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich das
-// Modul nicht an (Regel 7).
-// Modulklasse in Atlas.IDE.Debugger.Adapters.Module, ihre eigenen Befehle, Menü und Tasten in
-// Atlas.IDE.Debugger.Shell.Commands.
+﻿/// <summary>Modul Debugger: einzige Unit, die die Teile des Debuggers erzeugt und das Modul bei Base
+/// anmeldet.</summary>
+/// <remarks>
+/// Modul Debugger (#1455): einzige Unit, die die Teile des
+/// Debuggers erzeugt. Sie meldet in ihrer Initialisierung das Modul
+/// „atlas.debugger“ (Modulschalter debug, #1454) bei der Registry von Base an
+/// und stellt über dessen Scope bereit:
+/// - die Teile der Feature-Tabelle (Visualisierer, eigene Darstellungen,
+///   Exception-Verlauf und -Leiste, nur eigener Code, Werte im Editor,
+///   „kein Zugriff“ erklären, Zugriffsverletzung, Vervollständigung in
+///   Debugger-Dialogen, Fenster „Auswerten“, Schrittfilter, „Was wartet worauf?“, Speicherverlauf, Profiler;
+///   die Teile für Werte und Ausdrücke stehen in Atlas.IDE.Debugger.Shell.Values, die für
+///   Exceptions und Threads in Atlas.IDE.Debugger.Shell.Session),
+/// - Befehle (Palette), Einträge im Atlas-Menü und im Kontextmenü des Editors,
+///   die Taste von „Gezielt hineinspringen“,
+/// - Hörer für Einstellungen, Thema und Ansichtswechsel sowie die Werte im
+///   Tooltip,
+/// - für andere Module den Bericht über die Debug-Sitzung
+///   (IAtlasDebugReportSource, Atlas.IDE.Base.Foundation.DebugReport) und den Halt
+///   für „Test daraus anlegen …“ (IAtlasDebugStopSource, #1873); beide stellt
+///   Atlas.IDE.Debugger.Shell.Contracts bereit.
+/// Das erste Teil („DebugCommands“, ab dem abgesicherten Start) installiert
+/// „Gezielt hineinspringen“, „Beim nächsten Ereignis anhalten“ und die Befehle
+/// des Schrittfilters; es stoppt als letztes, nimmt sie zurück und hängt F7 ab
+/// (Trace). Start und Stop des Moduls selbst tun nichts weiter. Abmelden in der Finalisierung, solange Base
+/// läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich das
+/// Modul nicht an (Regel 7).
+/// Modulklasse in Atlas.IDE.Debugger.Adapters.Module, ihre eigenen Befehle, Menü und Tasten in
+/// Atlas.IDE.Debugger.Shell.Commands.</remarks>
+unit Atlas.IDE.Debugger.Shell.Composition;
 
 interface
 

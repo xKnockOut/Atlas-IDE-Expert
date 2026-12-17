@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
-
-// Vertrag von „Parallel auswerten“ (#866, #3093): Zellen, Zeilen, Filter und Reihenfolge der Tabelle, die Spalten
-// und die Logik, die das Hosting über TAtlasDebugParallelWatchSlot erreicht (gefüllt aus
-// Atlas.IDE.Debugger.Debug.ParallelWatch).
+﻿/// <summary>Vertrag von „Parallel auswerten“: Zellen, Zeilen, Filter, Reihenfolge, Spalten und Logik.</summary>
+/// <remarks>
+/// Vertrag von „Parallel auswerten“ (#866, #3093): Zellen, Zeilen, Filter und Reihenfolge der Tabelle, die Spalten
+/// und die Logik, die das Hosting über TAtlasDebugParallelWatchSlot erreicht (gefüllt aus
+/// Atlas.IDE.Debugger.Debug.ParallelWatch).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.ParallelWatch;
 
 interface
 
@@ -19,6 +20,7 @@ type
     State: TAtlasParallelCellState;
     /// <summary>Wert; bei Invalid die Meldung des Debuggers (für den Hinweis), angezeigt wird „–“.</summary>
     Text: string;
+    /// <summary>Zelle mit dem Ergebnis AText; AOk False bei einem Fehler der Auswertung.</summary>
     class function Create(AOk: Boolean; const AText: string): TAtlasParallelCell; static;
     /// <summary>Text in der Tabelle: Wert, „–“ oder '' solange offen.</summary>
     function Shown: string;
@@ -48,8 +50,11 @@ type
     /// <summary>Spalte (siehe Kopf); -1 ohne Filter.</summary>
     Column: Integer;
     Text: string;
+    /// <summary>Filter, der jede Zeile durchlässt.</summary>
     class function None: TAtlasParallelFilter; static;
+    /// <summary>Filtert der Filter überhaupt?</summary>
     function Active: Boolean;
+    /// <summary>Lässt der Filter die Zeile ARow durch?</summary>
     function Matches(const ARow: TAtlasParallelRow): Boolean;
   end;
 
@@ -57,6 +62,7 @@ type
     /// <summary>Spalte (siehe Kopf); -1: Reihenfolge der IDE.</summary>
     Column: Integer;
     Descending: Boolean;
+    /// <summary>Reihenfolge der Threads ohne Sortierung.</summary>
     class function None: TAtlasParallelOrder; static;
     /// <summary>Klick auf AColumn: dieselbe Spalte kehrt die Richtung um, eine andere sortiert aufsteigend.</summary>
     function Toggled(AColumn: Integer): TAtlasParallelOrder;

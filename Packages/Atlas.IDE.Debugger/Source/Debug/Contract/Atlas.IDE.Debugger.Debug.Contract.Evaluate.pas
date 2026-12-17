@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Evaluate;
-
-// Fenster „Auswerten“ (#784) und „Variablen“ (#853) als Vertrag zwischen Logik und Hosting (#3093): die Zeilen als
-// Baum (IAtlasEvalNode, IAtlasEvalList), die Auswertung in Zeitscheiben (IAtlasEvalSlices) und ihre Datentypen.
-// Umgesetzt in Atlas.IDE.Debugger.Debug.Evaluate, .EvalSlices und .EvaluateRows; das Hosting erreicht diese Logik
-// über TAtlasDebugEvaluateLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Fenster „Auswerten“ und „Variablen“ als Vertrag: Zeilen als Baum, Auswertung in Zeitscheiben und
+/// Logik.</summary>
+/// <remarks>
+/// Fenster „Auswerten“ (#784) und „Variablen“ (#853) als Vertrag zwischen Logik und Hosting (#3093): die Zeilen als
+/// Baum (IAtlasEvalNode, IAtlasEvalList), die Auswertung in Zeitscheiben (IAtlasEvalSlices) und ihre Datentypen.
+/// Umgesetzt in Atlas.IDE.Debugger.Debug.Evaluate, .EvalSlices und .EvaluateRows; das Hosting erreicht diese Logik
+/// über TAtlasDebugEvaluateLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Evaluate;
 
 interface
 
@@ -31,26 +33,46 @@ type
   /// <summary>Zeile des Fensters „Auswerten“ bzw. „Variablen“ als Knoten im Baum. Der Schlüssel ist der Pfad vom
   /// Ausdruck bis zum Feld; über ihn merkt die Liste den Wert des vorigen Halts.</summary>
   IAtlasEvalNode = interface
+    /// <summary>Lesezugriff für Value.</summary>
     ['{381674D0-419A-49B1-B94F-4E9223DB148B}']
     function GetValue: string;
+    /// <summary>Schreibzugriff für Value.</summary>
     procedure SetValue(const AValue: string);
+    /// <summary>Lesezugriff für State.</summary>
     function GetState: TAtlasEvalState;
+    /// <summary>Schreibzugriff für State.</summary>
     procedure SetState(AValue: TAtlasEvalState);
+    /// <summary>Lesezugriff für Changed.</summary>
     function GetChanged: Boolean;
+    /// <summary>Schreibzugriff für Changed.</summary>
     procedure SetChanged(AValue: Boolean);
+    /// <summary>Lesezugriff für Expanded.</summary>
     function GetExpanded: Boolean;
+    /// <summary>Schreibzugriff für Expanded.</summary>
     procedure SetExpanded(AValue: Boolean);
+    /// <summary>Lesezugriff für ChildrenLoaded.</summary>
     function GetChildrenLoaded: Boolean;
+    /// <summary>Schreibzugriff für ChildrenLoaded.</summary>
     procedure SetChildrenLoaded(AValue: Boolean);
+    /// <summary>Lesezugriff für FromParts.</summary>
     function GetFromParts: Boolean;
+    /// <summary>Schreibzugriff für FromParts.</summary>
     procedure SetFromParts(AValue: Boolean);
+    /// <summary>Lesezugriff für Pinned.</summary>
     function GetPinned: Boolean;
+    /// <summary>Schreibzugriff für Pinned.</summary>
     procedure SetPinned(AValue: Boolean);
+    /// <summary>Lesezugriff für Parent.</summary>
     function GetParent: IAtlasEvalNode;
+    /// <summary>Lesezugriff für Name.</summary>
     function GetName: string;
+    /// <summary>Lesezugriff für Expression.</summary>
     function GetExpression: string;
+    /// <summary>Lesezugriff für Key.</summary>
     function GetKey: string;
+    /// <summary>Lesezugriff für ChildCount.</summary>
     function GetChildCount: Integer;
+    /// <summary>Lesezugriff für Children.</summary>
     function GetChild(AIndex: Integer): IAtlasEvalNode;
     /// <summary>Kinder entfernen; danach weder geladen noch aus Teilen.</summary>
     procedure ClearChildren;
@@ -58,10 +80,13 @@ type
     function AddChild(const AName, AExpression: string): IAtlasEvalNode;
     /// <summary>Lässt sich aufklappen: Wert ausgewertet und nicht einfach.</summary>
     function CanExpand: Boolean;
+    /// <summary>Wert als Text, wie der Debugger ihn liefert; '' solange nicht ausgewertet.</summary>
     property Value: string read GetValue write SetValue;
+    /// <summary>Stand der Auswertung (offen, läuft, fertig, Fehler, kein Prozess).</summary>
     property State: TAtlasEvalState read GetState write SetState;
     /// <summary>Seit dem letzten Halt geändert.</summary>
     property Changed: Boolean read GetChanged write SetChanged;
+    /// <summary>Im Baum aufgeklappt; nur aufgeklappte Knoten werten ihre Kinder aus.</summary>
     property Expanded: Boolean read GetExpanded write SetExpanded;
     /// <summary>Kinder geholt (Felder bzw. Teile); bis dahin nur ein Platzhalter im Baum.</summary>
     property ChildrenLoaded: Boolean read GetChildrenLoaded write SetChildrenLoaded;
@@ -71,11 +96,15 @@ type
     property Pinned: Boolean read GetPinned write SetPinned;
     /// <summary>Elternknoten; nil an der Wurzel.</summary>
     property Parent: IAtlasEvalNode read GetParent;
+    /// <summary>Angezeigter Name: Ausdruck an der Wurzel, Feldname bzw. Index bei Kindern.</summary>
     property Name: string read GetName;
     /// <summary>'' bei Kindern aus Teilen: Wert steht schon fest.</summary>
     property Expression: string read GetExpression;
+    /// <summary>Eindeutiger Schlüssel des Knotens aus dem Pfad von der Wurzel; bleibt über Halte gleich.</summary>
     property Key: string read GetKey;
+    /// <summary>Anzahl der Kinder; 0, solange sie nicht geladen sind.</summary>
     property ChildCount: Integer read GetChildCount;
+    /// <summary>Kind AIndex (ab 0).</summary>
     property Children[AIndex: Integer]: IAtlasEvalNode read GetChild;
   end;
 
@@ -83,15 +112,19 @@ type
 
   /// <summary>Die Zeilen eines Fensters: Wurzeln mit Ausdruck, darunter Felder bzw. Teile.</summary>
   IAtlasEvalList = interface
+    /// <summary>Lesezugriff für Count.</summary>
     ['{65AD8427-39A8-4476-9B1C-E423E08271B8}']
     function GetCount: Integer;
+    /// <summary>Lesezugriff für Roots.</summary>
     function GetRoot(AIndex: Integer): IAtlasEvalNode;
     /// <summary>Neue Zeile mit AExpression (getrimmt) am Ende; nil bei leerem Ausdruck.</summary>
     function Add(const AExpression: string): IAtlasEvalNode;
+    /// <summary>Entfernt die Zeile AIndex samt Kindern.</summary>
     procedure Delete(AIndex: Integer);
     /// <summary>Wurzeln auf AExpressions bringen, in deren Reihenfolge und ohne Doppelte: gleiche Ausdrücke behalten
     /// ihren Knoten samt Wert und Aufklappzustand, übrige fallen weg, neue kommen offen dazu.</summary>
     procedure Replace(const AExpressions: TArray<string>);
+    /// <summary>Index der Wurzel ANode; -1, wenn ANode keine Wurzel der Liste ist.</summary>
     function IndexOf(const ANode: IAtlasEvalNode): Integer;
     /// <summary>Neuer Halt: Werte dieses Halts werden die vorigen, alle Knoten mit Ausdruck sind wieder offen.
     /// </summary>
@@ -110,7 +143,9 @@ type
     function FindRoot(const AExpression: string): IAtlasEvalNode;
     /// <summary>Ausdrücke der festgehefteten Zeilen in Reihenfolge.</summary>
     function PinnedExpressions: TArray<string>;
+    /// <summary>Anzahl der Zeilen (Wurzeln).</summary>
     property Count: Integer read GetCount;
+    /// <summary>Zeile AIndex (ab 0).</summary>
     property Roots[AIndex: Integer]: IAtlasEvalNode read GetRoot;
   end;
 
@@ -130,6 +165,7 @@ type
     /// <summary>Eingabe für ANode (nil: keine Auswahl).</summary>
     class function ForNode(const ANode: IAtlasEvalNode; AView: TAtlasEvalView; ALinesOk: Boolean;
       const ALines: string): TAtlasEvalDetailInput; static;
+    /// <summary>Gleiche Eingaben wie AOther, sodass die Details nicht neu ausgewertet werden müssen?</summary>
     function Same(const AOther: TAtlasEvalDetailInput): Boolean;
   end;
 
@@ -142,6 +178,8 @@ type
     FileName: string;
     Line: Integer;
     SideEffects: Boolean;
+    /// <summary>Ort der Auswertung: Datei und Zeile des Halts, ASideEffects erlaubt Aufrufe mit
+    /// Nebenwirkungen.</summary>
     class function Create(const AFileName: string; ALine: Integer; ASideEffects: Boolean): TAtlasEvalPlace; static;
   end;
 
@@ -149,19 +187,29 @@ type
   TAtlasEvalUnavailable = record
     Caption: string;
     Patterns: TArray<string>;
+    /// <summary>Kennzeichnung „kein Zugriff“: ACaption vor Fehlertexten, die zu einem der Muster APatterns
+    /// passen.</summary>
     class function Create(const ACaption: string; const APatterns: TArray<string>): TAtlasEvalUnavailable; static;
   end;
 
   /// <summary>Auswertung offener Knoten in Zeitscheiben; verzögerte Werte kommen über OnArrived.</summary>
   IAtlasEvalSlices = interface
+    /// <summary>Lesezugriff für Unavailable.</summary>
     ['{F00F31B4-4BED-44CE-B61E-C339F3C4302D}']
     function GetUnavailable: TAtlasEvalUnavailable;
+    /// <summary>Schreibzugriff für Unavailable.</summary>
     procedure SetUnavailable(const AValue: TAtlasEvalUnavailable);
+    /// <summary>Lesezugriff für TimeoutText.</summary>
     function GetTimeoutText: string;
+    /// <summary>Schreibzugriff für TimeoutText.</summary>
     procedure SetTimeoutText(const AValue: string);
+    /// <summary>Lesezugriff für EmptyErrorText.</summary>
     function GetEmptyErrorText: string;
+    /// <summary>Schreibzugriff für EmptyErrorText.</summary>
     procedure SetEmptyErrorText(const AValue: string);
+    /// <summary>Lesezugriff für OnArrived.</summary>
     function GetOnArrived: TProc;
+    /// <summary>Schreibzugriff für OnArrived.</summary>
     procedure SetOnArrived(const AValue: TProc);
     /// <summary>Offene Knoten von ALists in dieser Reihenfolge auswerten; AChanged: mindestens ein Wert neu.
     /// </summary>

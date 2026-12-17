@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.RunTo;
-
-// Logik von „Ausführen bis“ für das Hosting (#3093): füllt TAtlasRunToLogic aus Atlas.IDE.Debugger.Debug.Contract.RunTo
-// mit der Root
-// (Atlas.IDE.Debugger.Debug.RunTo) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik von „Ausführen bis“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik von „Ausführen bis“ für das Hosting (#3093): füllt TAtlasRunToLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.RunTo mit der Root
+/// (Atlas.IDE.Debugger.Debug.RunTo) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.RunTo;
 
 interface
 

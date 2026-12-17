@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
-
-// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) als Vertrag zwischen Logik und Hosting (#3093):
-// beobachtete Funktion, Ergebnis, Halt, Ablauf und die Interfaces IAtlasReturnValues und IAtlasReturnFlow. Umgesetzt
-// in Atlas.IDE.Debugger.Debug.ReturnValues und .ReturnFlow; das Hosting erreicht diese Logik über
-// TAtlasDebugReturnValuesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 0.
+﻿/// <summary>Rückgabewerte eigener Funktionen als Vertrag: beobachtete Funktion, Ergebnis, Ablauf und Logik; Zeilen ab
+/// 0.</summary>
+/// <remarks>
+/// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) als Vertrag zwischen Logik und Hosting (#3093):
+/// beobachtete Funktion, Ergebnis, Halt, Ablauf und die Interfaces IAtlasReturnValues und IAtlasReturnFlow. Umgesetzt
+/// in Atlas.IDE.Debugger.Debug.ReturnValues und .ReturnFlow; das Hosting erreicht diese Logik über
+/// TAtlasDebugReturnValuesLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic). Zeilen ab 0.</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.ReturnValues;
 
 interface
 
@@ -49,6 +51,7 @@ type
     FileName: string;
     Line: Integer;
     Depth: Integer;
+    /// <summary>Halt in AFileName an ALine bei Stapeltiefe ADepth.</summary>
     class function Create(const AFileName: string; ALine, ADepth: Integer): TAtlasReturnStop; static;
   end;
 
@@ -86,11 +89,17 @@ type
     function Returned: TAtlasReturnAction;
     /// <summary>Ablauf abbrechen (Sitzung zu Ende, Exception, Fehler).</summary>
     procedure Cancel;
+    /// <summary>Läuft ein Ablauf (nach Start, vor Ende oder Cancel)?</summary>
     function Active: Boolean;
+    /// <summary>Lesezugriff für Mode.</summary>
     function GetMode: TAtlasReturnMode;
+    /// <summary>Lesezugriff für Origin.</summary>
     function GetOrigin: TAtlasReturnStop;
+    /// <summary>Lesezugriff für Current.</summary>
     function GetCurrent: TAtlasReturnWatch;
+    /// <summary>Art des laufenden Schritts.</summary>
     property Mode: TAtlasReturnMode read GetMode;
+    /// <summary>Halt, an dem der Ablauf begann.</summary>
     property Origin: TAtlasReturnStop read GetOrigin;
     /// <summary>Funktion, deren Result gerade auszuwerten ist (Phase Evaluating).</summary>
     property Current: TAtlasReturnWatch read GetCurrent;

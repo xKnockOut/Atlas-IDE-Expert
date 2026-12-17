@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.CallStack;
-
-// Logik des Aufrufstapels für das Hosting (#3093): füllt TAtlasDebugCallStackLogic mit
-// TAtlasDebugCallStack (Root) und legt sie in TAtlasDebugLogic ab.
+﻿/// <summary>Logik des Aufrufstapels für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Aufrufstapels für das Hosting (#3093): füllt TAtlasDebugCallStackLogic mit
+/// TAtlasDebugCallStack (Root) und legt sie in TAtlasDebugLogic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.CallStack;
 
 interface
 

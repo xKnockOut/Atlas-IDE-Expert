@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Shell.CallStack;
-
-// Modul Debugger, Teil der Komposition: das Fenster „Atlas-Aufrufstapel“ (#843). Liefert den Teil der
-// Feature-Tabelle (debug.callStackWindow; Serverantworten über den Scope des Moduls), den Befehl samt Sichtbarkeit
-// und das Weiterreichen des Themas; Atlas.IDE.Debugger.Shell.Session nimmt sie in die Teile und Befehle der
-// Threads auf.
+﻿/// <summary>Modul Debugger, Teil der Komposition: das Fenster „Atlas-Aufrufstapel“.</summary>
+/// <remarks>
+/// Modul Debugger, Teil der Komposition: das Fenster „Atlas-Aufrufstapel“ (#843). Liefert den Teil der
+/// Feature-Tabelle (debug.callStackWindow; Serverantworten über den Scope des Moduls), den Befehl samt Sichtbarkeit
+/// und das Weiterreichen des Themas; Atlas.IDE.Debugger.Shell.Session nimmt sie in die Teile und Befehle der
+/// Threads auf.</remarks>
+unit Atlas.IDE.Debugger.Shell.CallStack;
 
 interface
 

@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Note;
-
-// Vertrag der Debug-Notiz (#582) für das Hosting (#3093): Daten des Halts, Werte und Texte der Notiz; den
-// Markdown-Text und den Dateinamen liefert TAtlasDebugNoteLogic (umgesetzt in Atlas.IDE.Debugger.Debug.Note).
+﻿/// <summary>Vertrag der Debug-Notiz: Daten des Halts, Werte, Texte und die Logik für Markdown und Dateinamen.</summary>
+/// <remarks>
+/// Vertrag der Debug-Notiz (#582) für das Hosting (#3093): Daten des Halts, Werte und Texte der Notiz; den
+/// Markdown-Text und den Dateinamen liefert TAtlasDebugNoteLogic (umgesetzt in Atlas.IDE.Debugger.Debug.Note).
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Note;
 
 interface
 

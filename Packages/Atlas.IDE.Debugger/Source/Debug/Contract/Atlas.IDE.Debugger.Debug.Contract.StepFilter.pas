@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.StepFilter;
-
-// Schrittfilter beim Hineinspringen (#850) als Vertrag für Logik und Hosting (#3093): Routine, Urteil, Optionen,
-// Zählungen, Bearbeiten aus dem Kontextmenü, der Lauf eines F7 und die Logik TAtlasDebugStepFilterLogic. Gerechnet
-// wird in Atlas.IDE.Debugger.Debug.StepFilter und .StepFilterEdit; das Hosting erreicht sie über
-// TAtlasDebugStepFilterSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Schrittfilter beim Hineinspringen als Vertrag: Routine, Urteil, Optionen, Zählungen, Bearbeiten, Lauf und
+/// Logik.</summary>
+/// <remarks>
+/// Schrittfilter beim Hineinspringen (#850) als Vertrag für Logik und Hosting (#3093): Routine, Urteil, Optionen,
+/// Zählungen, Bearbeiten aus dem Kontextmenü, der Lauf eines F7 und die Logik TAtlasDebugStepFilterLogic. Gerechnet
+/// wird in Atlas.IDE.Debugger.Debug.StepFilter und .StepFilterEdit; das Hosting erreicht sie über
+/// TAtlasDebugStepFilterSlot (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.StepFilter;
 
 interface
 
@@ -52,6 +54,7 @@ type
     Kind: TAtlasStepVerdictKind;
     FilterKind: TStepFilterKind;
     Pattern: string;
+    /// <summary>Wird die Routine übersprungen?</summary>
     function Filtered: Boolean;
   end;
 
@@ -92,6 +95,7 @@ type
     /// <summary>1-basiert wie in der IDE.</summary>
     Line: Integer;
     Enabled: Boolean;
+    /// <summary>Haltepunkt in AFileName an ALine, ein- oder ausgeschaltet.</summary>
     class function Create(const AFileName: string; ALine: Integer; AEnabled: Boolean): TAtlasStepBreakpoint;
       static;
   end;
@@ -101,6 +105,7 @@ type
     ['{9A3E5F27-6B1C-4D80-8E42-C5F0A7193D6B}']
     /// <summary>F7 des Benutzers bei Stapeltiefe ADepth (Anzahl der Rahmen).</summary>
     procedure Start(ADepth: Integer);
+    /// <summary>Bricht den laufenden F7 ab; danach ist der Lauf in Ruhe.</summary>
     procedure Cancel;
     /// <summary>Halt nach einem Schritt in eine neue Routine (tiefer als beim Start)?</summary>
     function Entered(ADepth: Integer): Boolean;
@@ -108,15 +113,20 @@ type
     function AfterStep(ADepth: Integer; AFiltered: Boolean): TAtlasStepFilterAction;
     /// <summary>Halt nach „Bis zur Rückkehr“.</summary>
     function AfterReturn(ADepth: Integer): TAtlasStepFilterAction;
+    /// <summary>Stand des laufenden F7.</summary>
     function Phase: TAtlasStepFilterPhase;
   end;
 
   /// <summary>Antworten des Servers je Datei und Zeile, für eine Debug-Sitzung.</summary>
   IAtlasStepRoutineCache = interface
+    /// <summary>Gemerkte Routine an AFileName, Zeile ALine; False ohne.</summary>
     ['{E06B8C14-27D5-4A9F-B3E1-58C2D90F4A73}']
     function TryGet(const AFileName: string; ALine: Integer; out ARoutine: TAtlasStepRoutine): Boolean;
+    /// <summary>Merkt ARoutine für AFileName und ALine.</summary>
     procedure Add(const AFileName: string; ALine: Integer; const ARoutine: TAtlasStepRoutine);
+    /// <summary>Vergisst alle gemerkten Routinen.</summary>
     procedure Clear;
+    /// <summary>Anzahl der gemerkten Routinen.</summary>
     function Count: Integer;
   end;
 

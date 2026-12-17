@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Unavailable;
-
-// Logik von „kein Zugriff auf Wert“ für das Hosting (#3093): füllt TAtlasDebugUnavailableLogic mit
-// TAtlasDebugUnavailable und TAtlasUnavailableNote (Root) und legt sie in TAtlasDebugUnavailableSlot ab.
+﻿/// <summary>Logik von „kein Zugriff auf Wert“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik von „kein Zugriff auf Wert“ für das Hosting (#3093): füllt TAtlasDebugUnavailableLogic mit
+/// TAtlasDebugUnavailable und TAtlasUnavailableNote (Root) und legt sie in TAtlasDebugUnavailableSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Unavailable;
 
 interface
 

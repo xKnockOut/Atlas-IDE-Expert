@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.AssistantControl;
-
-// Logik des Bereichs AssistantControl für das Hosting (#3093): füllt TAtlasDebugAssistantControlLogic aus Root und
-// legt sie in TAtlasDebugAssistantControlSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik der Steuerung durch den Assistenten für das Hosting: setzt die Logik aus der Root und nimmt sie beim
+/// Abmelden zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs AssistantControl für das Hosting (#3093): füllt TAtlasDebugAssistantControlLogic aus Root und
+/// legt sie in TAtlasDebugAssistantControlSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.AssistantControl;
 
 interface
 

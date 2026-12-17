@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Leaks;
-
-// Logik des Fensters „Atlas-Lecks“ (#1875) für das Hosting (#3093): füllt TAtlasDebugLeaksLogic mit
-// Atlas.IDE.Debugger.Debug.LeakCapture, Atlas.IDE.Debugger.Debug.LeakFlow und Atlas.IDE.Debugger.Debug.LeakView
-// (Root).
+﻿/// <summary>Logik des Fensters „Atlas-Lecks“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Fensters „Atlas-Lecks“ (#1875) für das Hosting (#3093): füllt TAtlasDebugLeaksLogic mit
+/// Atlas.IDE.Debugger.Debug.LeakCapture, Atlas.IDE.Debugger.Debug.LeakFlow und Atlas.IDE.Debugger.Debug.LeakView
+/// (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Leaks;
 
 interface
 

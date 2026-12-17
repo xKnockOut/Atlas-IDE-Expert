@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Shell.Contracts;
-
-// Verträge des Moduls Debugger für andere Module (Modulregel 6), eigene Unit
-// neben Atlas.IDE.Debugger.Shell.Composition: der Bericht über die Debug-Sitzung
-// (IAtlasDebugReportSource, #1276), Ergänzungen zum Wert im Hover
-// (IAtlasDebugValueDetails, #2929), der Halt für „Test daraus anlegen …“
-// (IAtlasDebugStopSource, #1873), die Steuerung für KI-Assistenten
-// (IAtlasDebugControl, #1874) und der Empfänger für bekannte Fehler aus dem Tracker
-// (IAtlasKnownErrorsView, #2460). Alle gehen über den Scope des Moduls und
-// werden beim Abmelden mit ihm gelöst (Regel 4).
-// Dazu die Adapter, die Teile des Moduls über eine Fabrik bekommen (Rollenmatrix:
-// nur die Komposition erzeugt Adapters): Ziel der Debug-Sitzung, Auswertung im
-// Thread und der Speicher des Programms für die Objektzählung.
+﻿/// <summary>Verträge des Moduls Debugger für andere Module.</summary>
+/// <remarks>
+/// Verträge des Moduls Debugger für andere Module (Modulregel 6), eigene Unit
+/// neben Atlas.IDE.Debugger.Shell.Composition: der Bericht über die Debug-Sitzung
+/// (IAtlasDebugReportSource, #1276), Ergänzungen zum Wert im Hover
+/// (IAtlasDebugValueDetails, #2929), der Halt für „Test daraus anlegen …“
+/// (IAtlasDebugStopSource, #1873), die Steuerung für KI-Assistenten
+/// (IAtlasDebugControl, #1874) und der Empfänger für bekannte Fehler aus dem Tracker
+/// (IAtlasKnownErrorsView, #2460). Alle gehen über den Scope des Moduls und
+/// werden beim Abmelden mit ihm gelöst (Regel 4).
+/// Dazu die Adapter, die Teile des Moduls über eine Fabrik bekommen (Rollenmatrix:
+/// nur die Komposition erzeugt Adapters): Ziel der Debug-Sitzung, Auswertung im
+/// Thread und der Speicher des Programms für die Objektzählung.</remarks>
+unit Atlas.IDE.Debugger.Shell.Contracts;
 
 interface
 

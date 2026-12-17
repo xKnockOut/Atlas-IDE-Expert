@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
-
-// Herkunft eingereihter Methoden (#859) als Datentypen für Logik und Hosting (#3093): Stellen im Quelltext, die
-// Arbeit einreihen, und der beim Einreihen gemerkte Stapel. Was Atlas daraus ableitet, rechnen
-// Atlas.IDE.Debugger.Debug.AsyncOrigin und .AsyncOriginFlow; das Hosting erreicht diese Logik über
-// TAtlasDebugAsyncOriginLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Herkunft eingereihter Methoden als Datentypen und Logik für das Hosting: Einreihstellen und gemerkte
+/// Stapel.</summary>
+/// <remarks>
+/// Herkunft eingereihter Methoden (#859) als Datentypen für Logik und Hosting (#3093): Stellen im Quelltext, die
+/// Arbeit einreihen, und der beim Einreihen gemerkte Stapel. Was Atlas daraus ableitet, rechnen
+/// Atlas.IDE.Debugger.Debug.AsyncOrigin und .AsyncOriginFlow; das Hosting erreicht diese Logik über
+/// TAtlasDebugAsyncOriginLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.AsyncOrigin;
 
 interface
 
@@ -46,8 +48,10 @@ type
 
   /// <summary>Gemerkte Stapel je Stelle; je Stelle höchstens MaxPerSite, die ältesten fallen heraus.</summary>
   IAtlasAsyncOrigins = interface
+    /// <summary>Lesezugriff für MaxPerSite.</summary>
     ['{7D3C9A15-2F84-4B6E-91D0-5A8E2C46B7F3}']
     function GetMaxPerSite: Integer;
+    /// <summary>Schreibzugriff für MaxPerSite.</summary>
     procedure SetMaxPerSite(AValue: Integer);
     /// <summary>Stapel AFrames merken, eingereiht an der Stelle ASite vom Thread AThreadId.</summary>
     procedure Add(ASite: Integer; AThreadId: Cardinal; AAddress: UInt64; const AFrames: TAtlasDebugFrames);
@@ -57,6 +61,8 @@ type
     function Count: Integer;
     /// <summary>Alles vergessen.</summary>
     procedure Clear;
+    /// <summary>Höchstzahl gemerkter Stapel je Einreihstelle; ältere fallen weg
+    /// (debug.asyncOrigin.maxPerSite).</summary>
     property MaxPerSite: Integer read GetMaxPerSite write SetMaxPerSite;
   end;
 

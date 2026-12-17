@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.BreakpointAnchors;
-
-// Logik der Anker an Haltepunkten für das Hosting (#3093): füllt TAtlasBreakpointAnchorsLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors mit der Root
-// (Atlas.IDE.Debugger.Debug.BreakpointAnchors, Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow) und legt sie in
-// Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic ab.
+﻿/// <summary>Logik der Anker an Haltepunkten für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Anker an Haltepunkten für das Hosting (#3093): füllt TAtlasBreakpointAnchorsLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors mit der Root
+/// (Atlas.IDE.Debugger.Debug.BreakpointAnchors, Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow) und legt sie in
+/// Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.BreakpointAnchors;
 
 interface
 

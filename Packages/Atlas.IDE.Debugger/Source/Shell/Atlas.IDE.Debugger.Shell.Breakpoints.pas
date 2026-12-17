@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Shell.Breakpoints;
-
-// Modul Debugger, Teil der Komposition: Anhalten und Haltepunkte. Teile der
-// Feature-Tabelle, Befehle, Menüeinträge und Einstellungen für „Beim nächsten
-// Ereignis anhalten“ (#856), „Haltepunkte prüfen“ (#577), „Haltepunkt auf
-// Methoden“ (#855), Haltepunkt-Sätze (#586), „Bis hier ausführen“ (#851), das
-// Haltepunktfenster (#863), „Haltepunkt nur für ein Objekt“ (#857), Haltepunkte,
-// die mit dem Code wandern (#841), Haltepunkt-Regeln (#864), „Anhalten, wenn
-// sich ein Feld ändert“ (#584), „Anhalten bei Datenzugriff“ (#870), die Marke
-// für Haltepunkte mit Aufrufer in der Rinne (#2548) und „Nächste Anweisung hier“
-// samt gezogenem Ausführungspfeil (#871).
-// Atlas.IDE.Debugger.Shell.Composition hängt die Befehle unter die Sicherung des
-// Debuggers, ruft Install/Uninstall mit seinen übrigen Befehlen und stellt
-// alles über den Scope des Moduls bereit.
+﻿/// <summary>Modul Debugger, Teil der Komposition: Anhalten und Haltepunkte (Teile, Befehle, Menüs,
+/// Einstellungen).</summary>
+/// <remarks>
+/// Modul Debugger, Teil der Komposition: Anhalten und Haltepunkte. Teile der
+/// Feature-Tabelle, Befehle, Menüeinträge und Einstellungen für „Beim nächsten
+/// Ereignis anhalten“ (#856), „Haltepunkte prüfen“ (#577), „Haltepunkt auf
+/// Methoden“ (#855), Haltepunkt-Sätze (#586), „Bis hier ausführen“ (#851), das
+/// Haltepunktfenster (#863), „Haltepunkt nur für ein Objekt“ (#857), Haltepunkte,
+/// die mit dem Code wandern (#841), Haltepunkt-Regeln (#864), „Anhalten, wenn
+/// sich ein Feld ändert“ (#584), „Anhalten bei Datenzugriff“ (#870), die Marke
+/// für Haltepunkte mit Aufrufer in der Rinne (#2548) und „Nächste Anweisung hier“
+/// samt gezogenem Ausführungspfeil (#871).
+/// Atlas.IDE.Debugger.Shell.Composition hängt die Befehle unter die Sicherung des
+/// Debuggers, ruft Install/Uninstall mit seinen übrigen Befehlen und stellt
+/// alles über den Scope des Moduls bereit.</remarks>
+unit Atlas.IDE.Debugger.Shell.Breakpoints;
 
 interface
 
@@ -28,6 +30,7 @@ function BreakpointMenuEntries: TArray<TAtlasMenuEntry>;
 function BreakpointKeys: TArray<TAtlasModuleKey>;
 /// <summary>Befehle mit eigenem Zustand anlegen bzw. abbauen (mit den übrigen Befehlen des Moduls).</summary>
 procedure InstallBreakCommands;
+/// <summary>Baut die Befehle mit eigenem Zustand wieder ab (Gegenstück zu InstallBreakCommands).</summary>
 procedure UninstallBreakCommands;
 /// <summary>Einstellungen übernehmen.</summary>
 procedure ApplyBreakSettings;

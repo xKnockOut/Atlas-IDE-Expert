@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Shell.Values;
-
-// Modul Debugger (#1455), Teil der Komposition: die Teile der
-// Feature-Tabelle rund um Werte und Ausdrücke, in dieser Reihenfolge Werte im
-// Editor, angeheftete Werte, „kein Zugriff“ erklären, Zugriffsverletzung, Vervollständigung in
-// Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“, Laufzeit zwischen Haltepunkten, Werte ändern,
-// Debug-Hover aufklappen und Fenster „Variablen“. Sie fragen den Server nur, wenn er ohnehin läuft. Dazu der
-// Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne Server), der nach dem Schrittfilter startet.
-// Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls bereit.
+﻿/// <summary>Modul Debugger, Teil der Komposition: Werte und Ausdrücke.</summary>
+/// <remarks>
+/// Modul Debugger (#1455), Teil der Komposition: die Teile der
+/// Feature-Tabelle rund um Werte und Ausdrücke, in dieser Reihenfolge Werte im
+/// Editor, angeheftete Werte, „kein Zugriff“ erklären, Zugriffsverletzung, Vervollständigung in
+/// Debugger-Dialogen, Fenster „Auswerten“, „Warum bin ich hier?“, Laufzeit zwischen Haltepunkten, Werte ändern,
+/// Debug-Hover aufklappen und Fenster „Variablen“. Sie fragen den Server nur, wenn er ohnehin läuft. Dazu der
+/// Speicherverlauf (#858, Werte des Prozesses über die Sitzung; ohne Server), der nach dem Schrittfilter startet.
+/// Atlas.IDE.Debugger.Shell.Composition stellt sie über den Scope des Moduls bereit.</remarks>
+unit Atlas.IDE.Debugger.Shell.Values;
 
 interface
 
@@ -29,6 +30,7 @@ procedure ShowVariablesWindow;
 function VariablesWindowVisible: Boolean;
 /// <summary>Befehl Atlas.DebugMemory: Fenster „Atlas: Speicher“.</summary>
 procedure ShowDebugMemory;
+/// <summary>Befehl Atlas.DebugMemory sichtbar: debug.memoryTimeline an.</summary>
 function DebugMemoryVisible: Boolean;
 /// <summary>Menütext des Befehls Atlas.DebugMemory.</summary>
 function DebugMemoryCommandText: string;

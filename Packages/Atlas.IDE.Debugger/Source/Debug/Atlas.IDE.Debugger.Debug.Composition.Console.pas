@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Console;
-
-// Logik der Konsole im Fenster (#581) für das Hosting (#3093): füllt TAtlasDebugConsoleLogic mit
-// Atlas.IDE.Debugger.Debug.ConsoleCapture (Root).
+﻿/// <summary>Logik der Konsole im Fenster für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Konsole im Fenster (#581) für das Hosting (#3093): füllt TAtlasDebugConsoleLogic mit
+/// Atlas.IDE.Debugger.Debug.ConsoleCapture (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Console;
 
 interface
 

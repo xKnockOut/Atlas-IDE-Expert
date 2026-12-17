@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.StepInto;
-
-// Logik von „Gezielt hineinspringen“ (#836) für das Hosting (#3093): füllt TAtlasDebugStepIntoLogic mit
-// Atlas.IDE.Debugger.Debug.StepInto und .StepIntoJump (Root).
+﻿/// <summary>Logik von „Gezielt hineinspringen“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim
+/// Abmelden zurück.</summary>
+/// <remarks>
+/// Logik von „Gezielt hineinspringen“ (#836) für das Hosting (#3093): füllt TAtlasDebugStepIntoLogic mit
+/// Atlas.IDE.Debugger.Debug.StepInto und .StepIntoJump (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.StepInto;
 
 interface
 

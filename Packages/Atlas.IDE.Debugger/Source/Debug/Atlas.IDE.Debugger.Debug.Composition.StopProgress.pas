@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.StopProgress;
-
-// Logik des Bereichs StopProgress für das Hosting (#3093): füllt TAtlasDebugStopProgressLogic aus Root und legt sie in
-// TAtlasDebugStopProgressSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Logik des Fortschritts beim Anhalten für das Hosting: setzt die Logik aus der Root und nimmt sie beim
+/// Abmelden zurück.</summary>
+/// <remarks>
+/// Logik des Bereichs StopProgress für das Hosting (#3093): füllt TAtlasDebugStopProgressLogic aus Root und legt sie in
+/// TAtlasDebugStopProgressSlot ab (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.StopProgress;
 
 interface
 

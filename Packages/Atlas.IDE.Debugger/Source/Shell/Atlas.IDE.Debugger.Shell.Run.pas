@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Shell.Run;
-
-// Modul Debugger, Teil der Komposition: Werkzeuge rund um den Lauf des
-// Programms: das Ereignisprotokoll (#580), die Logpunkte (#583, mit Taste
-// Umschalt+F5 und Schicht in der Rinne), das Fenster „Kein Quelltext“
-// (#869), „Neu starten“ (#872, Strg+Umschalt+F2), „Erneut anhängen“ (#2171,
-// Menü Start, Taste debug.reattach.key), Leck- und Absturzberichte aus der
-// Zwischenablage (#74), die Startverbünde (#867, F9 und Strg+F2 mit
-// aktivem Verbund), „Debug-Zustand festhalten“ (#582), das Schließen vom
-// Debugger geöffneter Dateien (#842), die angedockte Konsolenausgabe (#581)
-// und den Profiler (#2057, aus
-// Atlas.IDE.Debugger.Shell.Profiler). Liefert Teile der
-// Feature-Tabelle, Befehle, Menüeinträge, Tasten und das Weiterreichen von
-// Einstellungen und Thema; Atlas.IDE.Debugger.Shell.Composition stellt sie über den
-// Scope des Moduls bereit, die Schicht der Rinne stellt ProvideRun bereit.
+﻿/// <summary>Modul Debugger, Teil der Komposition: Werkzeuge rund um den Lauf des Programms.</summary>
+/// <remarks>
+/// Modul Debugger, Teil der Komposition: Werkzeuge rund um den Lauf des
+/// Programms: das Ereignisprotokoll (#580), die Logpunkte (#583, mit Taste
+/// Umschalt+F5 und Schicht in der Rinne), das Fenster „Kein Quelltext“
+/// (#869), „Neu starten“ (#872, Strg+Umschalt+F2), „Erneut anhängen“ (#2171,
+/// Menü Start, Taste debug.reattach.key), Leck- und Absturzberichte aus der
+/// Zwischenablage (#74), die Startverbünde (#867, F9 und Strg+F2 mit
+/// aktivem Verbund), „Debug-Zustand festhalten“ (#582), das Schließen vom
+/// Debugger geöffneter Dateien (#842), die angedockte Konsolenausgabe (#581)
+/// und den Profiler (#2057, aus
+/// Atlas.IDE.Debugger.Shell.Profiler). Liefert Teile der
+/// Feature-Tabelle, Befehle, Menüeinträge, Tasten und das Weiterreichen von
+/// Einstellungen und Thema; Atlas.IDE.Debugger.Shell.Composition stellt sie über den
+/// Scope des Moduls bereit, die Schicht der Rinne stellt ProvideRun bereit.</remarks>
+unit Atlas.IDE.Debugger.Shell.Run;
 
 interface
 
@@ -25,11 +26,16 @@ uses
 function RunParts(const AScope: TFunc<IAtlasModuleScope>): TArray<IAtlasFeaturePart>;
 /// <summary>AScope liefert den Scope des Moduls für Antworten des Servers.</summary>
 function RunCommands(const AScope: TFunc<IAtlasModuleScope>): TArray<TAtlasModuleCommand>;
+/// <summary>Einträge im Atlas-Menü und im Kontextmenü des Editors für Logpunkte, Neustart, Erneut anhängen und
+/// Co.</summary>
 function RunMenuEntries: TArray<TAtlasMenuEntry>;
+/// <summary>Tastenkürzel der Lauf-Werkzeuge (Logpunkt, Neu starten, Erneut anhängen).</summary>
 function RunKeys: TArray<TAtlasModuleKey>;
 /// <summary>Schicht der Logpunkte in der Rinne (#583) über AScope bereitstellen.</summary>
 procedure ProvideRun(const AScope: IAtlasModuleScope);
+/// <summary>Übernimmt geänderte Einstellungen in die Fenster und Schichten der Lauf-Werkzeuge.</summary>
 procedure ApplyRunSettings;
+/// <summary>Überträgt ein neues IDE-Thema auf die Fenster der Lauf-Werkzeuge.</summary>
 procedure RunThemeChanged;
 
 implementation

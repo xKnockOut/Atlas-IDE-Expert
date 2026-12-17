@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Pins;
-
-// Angeheftete Debug-Werte (#526) als Vertrag zwischen Logik und Hosting (#3093): Eintrag, Klickfläche und
-// IAtlasDebugPins. Umgesetzt in Atlas.IDE.Debugger.Debug.Pins und .PinsFlow; das Hosting erreicht diese Logik über
-// TAtlasDebugPinsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Angeheftete Debug-Werte als Vertrag: Eintrag, Klickfläche, IAtlasDebugPins und Logik.</summary>
+/// <remarks>
+/// Angeheftete Debug-Werte (#526) als Vertrag zwischen Logik und Hosting (#3093): Eintrag, Klickfläche und
+/// IAtlasDebugPins. Umgesetzt in Atlas.IDE.Debugger.Debug.Pins und .PinsFlow; das Hosting erreicht diese Logik über
+/// TAtlasDebugPinsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Pins;
 
 interface
 
@@ -21,6 +22,7 @@ type
     /// <summary>Zeile im Editor, 1-basiert.</summary>
     Line: Integer;
     Expression: string;
+    /// <summary>Angehefteter Wert in AFileName an ALine des Projekts AProject.</summary>
     class function Create(const AProject, AFileName: string; ALine: Integer;
       const AExpression: string): TAtlasDebugPin; static;
     /// <summary>Schlüssel ohne Groß-/Kleinschreibung bei Projekt und Datei.</summary>
@@ -42,12 +44,15 @@ type
     ['{2EE551A9-197F-4127-95AA-CF673C6F7591}']
     /// <summary>False, wenn es den Eintrag schon gibt, der Ausdruck leer ist oder das Projekt voll ist.</summary>
     function Add(const APin: TAtlasDebugPin): Boolean;
+    /// <summary>Löst APin; False, wenn es ihn nicht gab.</summary>
     function Remove(const APin: TAtlasDebugPin): Boolean;
     /// <summary>Einträge von AProject in AFileName, nach Zeile und Reihenfolge des Anheftens.</summary>
     function InFile(const AProject, AFileName: string): TAtlasDebugPinList;
     /// <summary>Alle Einträge von AProject in der Reihenfolge des Anheftens.</summary>
     function All(const AProject: string): TAtlasDebugPinList;
+    /// <summary>Anzahl der angehefteten Werte.</summary>
     function Count: Integer;
+    /// <summary>Angeheftete Werte als JSON-Text zum Speichern.</summary>
     function ToText: string;
     /// <summary>Liest ToText; False bei kaputtem Text (dann bleibt die Liste leer).</summary>
     function LoadFromText(const AText: string): Boolean;

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Evaluate;
-
-// Logik der Fenster „Auswerten“ und „Variablen“ für das Hosting (#3093): füllt TAtlasDebugEvaluateLogic mit
-// TAtlasEvalText, TAtlasEvalList, TAtlasEvalSlices und TAtlasEvalRows (Root) und legt sie in TAtlasDebugEvaluateSlot
-// ab.
+﻿/// <summary>Logik der Fenster „Auswerten“ und „Variablen“ für das Hosting: setzt die Logik aus der Root und nimmt sie
+/// beim Abmelden zurück.</summary>
+/// <remarks>
+/// Logik der Fenster „Auswerten“ und „Variablen“ für das Hosting (#3093): füllt TAtlasDebugEvaluateLogic mit
+/// TAtlasEvalText, TAtlasEvalList, TAtlasEvalSlices und TAtlasEvalRows (Root) und legt sie in TAtlasDebugEvaluateSlot
+/// ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Evaluate;
 
 interface
 

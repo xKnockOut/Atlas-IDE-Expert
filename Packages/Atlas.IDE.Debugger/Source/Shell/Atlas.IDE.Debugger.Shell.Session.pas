@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Shell.Session;
-
-// Modul Debugger (#1455), Teil der Komposition: die Teile der Feature-Tabelle, die der Debug-Sitzung zuhören, in
-// zwei Gruppen nach ihrer Stelle in der Startreihenfolge:
-//   - DebugExceptionParts: Exception-Verlauf (#517), nur eigener Code (#578) und Exception-Leiste (#783).
-//   - DebugThreadParts: Threads beim Halt: „Was wartet worauf?“ (#587), „Parallele Aufrufstapel“ (#837) und
-//     „Threads im Quelltext“ (#852) samt Schicht der Rinne (ProvideDebugThreadLayers) und die Herkunft eingereihter
-//     Methoden (#859, experimentell), dazu das Fenster „Atlas-Aufrufstapel“ (#843) aus
-//     Atlas.IDE.Debugger.Shell.CallStack.
-//   - DebugLeakParts: Leckbericht am Ende der Debug-Sitzung und Fenster „Atlas-Lecks“ (#1875); Serverantworten
-//     über den Scope des Moduls.
-// Dazu die Befehle beider, die Atlas.IDE.Debugger.Shell.Composition in seine Befehle aufnimmt, das Fenster
-// „Exception-Regeln“ (#838) und das Thema des Fensters. Atlas.IDE.Debugger.Shell.Composition stellt die Teile über den
-// Scope des Moduls bereit.
+﻿/// <summary>Modul Debugger, Teil der Komposition: die Teile, die der Debug-Sitzung zuhören.</summary>
+/// <remarks>
+/// Modul Debugger (#1455), Teil der Komposition: die Teile der Feature-Tabelle, die der Debug-Sitzung zuhören, in
+/// zwei Gruppen nach ihrer Stelle in der Startreihenfolge:
+///   - DebugExceptionParts: Exception-Verlauf (#517), nur eigener Code (#578) und Exception-Leiste (#783).
+///   - DebugThreadParts: Threads beim Halt: „Was wartet worauf?“ (#587), „Parallele Aufrufstapel“ (#837) und
+///     „Threads im Quelltext“ (#852) samt Schicht der Rinne (ProvideDebugThreadLayers) und die Herkunft eingereihter
+///     Methoden (#859, experimentell), dazu das Fenster „Atlas-Aufrufstapel“ (#843) aus
+///     Atlas.IDE.Debugger.Shell.CallStack.
+///   - DebugLeakParts: Leckbericht am Ende der Debug-Sitzung und Fenster „Atlas-Lecks“ (#1875); Serverantworten
+///     über den Scope des Moduls.
+/// Dazu die Befehle beider, die Atlas.IDE.Debugger.Shell.Composition in seine Befehle aufnimmt, das Fenster
+/// „Exception-Regeln“ (#838) und das Thema des Fensters. Atlas.IDE.Debugger.Shell.Composition stellt die Teile über den
+/// Scope des Moduls bereit.</remarks>
+unit Atlas.IDE.Debugger.Shell.Session;
 
 interface
 

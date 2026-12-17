@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Restart;
-
-// Logik des Neustarts (#872) für das Hosting (#3093): füllt TAtlasDebugRestartLogic mit
-// Atlas.IDE.Debugger.Debug.Restart (Root).
+﻿/// <summary>Logik des Neustarts für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Neustarts (#872) für das Hosting (#3093): füllt TAtlasDebugRestartLogic mit
+/// Atlas.IDE.Debugger.Debug.Restart (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Restart;
 
 interface
 

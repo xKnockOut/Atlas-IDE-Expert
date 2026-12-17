@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.DataBreak;
-
-// Logik des Anhaltens bei Datenänderung für das Hosting (#3093): füllt TAtlasDataBreakLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.DataBreak mit der Root
-// (Atlas.IDE.Debugger.Debug.DataBreak, Atlas.IDE.Debugger.Debug.DataBreakWatch) und legt sie in
-// Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik des Anhaltens bei Datenänderung für das Hosting: setzt die Logik aus der Root und nimmt sie beim
+/// Abmelden zurück.</summary>
+/// <remarks>
+/// Logik des Anhaltens bei Datenänderung für das Hosting (#3093): füllt TAtlasDataBreakLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.DataBreak mit der Root
+/// (Atlas.IDE.Debugger.Debug.DataBreak, Atlas.IDE.Debugger.Debug.DataBreakWatch) und legt sie in
+/// Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.DataBreak;
 
 interface
 

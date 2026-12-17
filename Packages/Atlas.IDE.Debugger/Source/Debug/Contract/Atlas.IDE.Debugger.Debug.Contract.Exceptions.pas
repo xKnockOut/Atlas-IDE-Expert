@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Exceptions;
-
-// Exceptions eines Debug-Halts als Datentypen für Logik und Hosting (#3093): Einträge des Verlaufs, Exception-Dialog
-// der IDE, Regeln und Ignorier-Liste, Inhalt der Exception-Leiste, Zustand beim Erfassen. Was Atlas daraus ableitet,
-// rechnen Atlas.IDE.Debugger.Debug.Exceptions, .ExceptionDialog(Flow), .ExceptionRules, .IgnoreList,
-// .ExceptionBanner, .ExceptionBarFlow, .ExceptionCapture und .KnownErrors; das Hosting erreicht diese Logik über
-// TAtlasDebugExceptionsLogic, TAtlasDebugExceptionRulesLogic und TAtlasDebugExceptionBarLogic
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Exceptions eines Debug-Halts als Datentypen und Logik: Verlauf, Dialog der IDE, Regeln, Ignorier-Liste und
+/// Leiste.</summary>
+/// <remarks>
+/// Exceptions eines Debug-Halts als Datentypen für Logik und Hosting (#3093): Einträge des Verlaufs, Exception-Dialog
+/// der IDE, Regeln und Ignorier-Liste, Inhalt der Exception-Leiste, Zustand beim Erfassen. Was Atlas daraus ableitet,
+/// rechnen Atlas.IDE.Debugger.Debug.Exceptions, .ExceptionDialog(Flow), .ExceptionRules, .IgnoreList,
+/// .ExceptionBanner, .ExceptionBarFlow, .ExceptionCapture und .KnownErrors; das Hosting erreicht diese Logik über
+/// TAtlasDebugExceptionsLogic, TAtlasDebugExceptionRulesLogic und TAtlasDebugExceptionBarLogic
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Exceptions;
 
 interface
 
@@ -45,6 +47,7 @@ type
     /// <summary>Exception ohne Ort; den Ort setzt At.</summary>
     class function Create(ATime: TDateTime; const AClass, AMessage: string; AThreadId: Cardinal;
       const AThreadName: string): TAtlasDebugException; static;
+    /// <summary>Hat die Exception eine Stelle im Quelltext (Datei und Zeile)?</summary>
     function HasSource: Boolean;
   end;
 
@@ -88,6 +91,7 @@ type
     /// <summary>Vorfahren der Klasse, nächster zuerst; nil = unbekannt (dann passt nur die Klasse selbst).
     /// </summary>
     Ancestors: TArray<string>;
+    /// <summary>Fakten einer Exception für die Regeln: Klasse, Meldung und eigene Routine.</summary>
     class function Create(const AClass, AMessage, ARoutine: string): TAtlasExceptionFacts; static;
   end;
 
@@ -105,6 +109,7 @@ type
     Descendants: Boolean;
     /// <summary>Nicht in der Datei; setzt Combined.</summary>
     Origin: TAtlasExceptionRuleOrigin;
+    /// <summary>Regel für Klasse AClass und Meldung AMessage mit der Art des Vergleichs AMatch.</summary>
     class function Create(const AClass, AMessage: string; AMatch: TAtlasMessageMatch;
       AAction: TAtlasExceptionAction): TAtlasExceptionRule; static;
   end;
@@ -115,8 +120,11 @@ type
   TAtlasExceptionRuleHits = record
     Keys: TArray<string>;
     Counts: TArray<Integer>;
+    /// <summary>Zählt den Treffer der Regel AKey hoch (neu mit 1).</summary>
     procedure Add(const AKey: string);
+    /// <summary>Treffer der Regel AKey; 0 ohne.</summary>
     function CountOf(const AKey: string): Integer;
+    /// <summary>Vergisst alle Treffer.</summary>
     procedure Clear;
   end;
 
@@ -126,6 +134,7 @@ type
     FileName: string;
     /// <summary>1-basiert.</summary>
     Line: Integer;
+    /// <summary>Ignorierte Stelle: Exception AClass im Projekt AProject an AFileName, Zeile ALine.</summary>
     class function Create(const AProject, AClass, AFileName: string; ALine: Integer): TAtlasDebugIgnoredLocation;
       static;
   end;
@@ -138,6 +147,7 @@ type
     Classes: TArray<string>;
     Locations: TArray<TAtlasDebugIgnoredLocation>;
     Rules: TAtlasExceptionRuleList;
+    /// <summary>Leere Liste ohne Klassen, Stellen und Regeln.</summary>
     class function Empty: TAtlasDebugIgnoreList; static;
   end;
 
@@ -155,6 +165,7 @@ type
   TAtlasDebugBannerLine = record
     Mark: TAtlasDebugBannerMark;
     Text: string;
+    /// <summary>Zeile der Leiste mit Zeichen AMark und Text AText.</summary>
     class function Create(AMark: TAtlasDebugBannerMark; const AText: string): TAtlasDebugBannerLine; static;
     /// <summary>✓, ✗ bzw. –.</summary>
     class function MarkText(AMark: TAtlasDebugBannerMark): string; static;
@@ -185,6 +196,7 @@ type
     CanComment: Boolean;
     /// <summary>Knopf „Neues Issue …“ in der letzten Zeile.</summary>
     CanCreate: Boolean;
+    /// <summary>Kennt Atlas zu der Exception bekannte Fehler?</summary>
     function HasErrors: Boolean;
     /// <summary>Ist der beste Treffer erledigt („wieder aufgetreten?“)?</summary>
     function FirstResolved: Boolean;
@@ -211,6 +223,7 @@ type
     CanCreateTest: Boolean;
     /// <summary>Knopf „Meldung …“ (#2549): Einstellung an und eine Meldung da.</summary>
     CanMessageRule: Boolean;
+    /// <summary>Hat die Exception eine Stelle mit Datei und Zeile?</summary>
     function HasLocation: Boolean;
     /// <summary>„Unit1.pas:42“; '' ohne Datei.</summary>
     function LocationText: string;
@@ -239,9 +252,12 @@ type
 
   /// <summary>Verlauf der Exceptions einer Sitzung (#578), höchstens cMaxEntries Einträge.</summary>
   IAtlasDebugExceptionHistory = interface
+    /// <summary>Lesezugriff für Count.</summary>
     ['{8B6F0D3E-4A27-4C9B-9E15-7D2C3A81F604}']
     function GetCount: Integer;
+    /// <summary>Lesezugriff für Items.</summary>
     function GetItem(AIndex: Integer): TAtlasDebugException;
+    /// <summary>Lesezugriff für Session.</summary>
     function GetSession: Integer;
     /// <summary>Neue Debug-Sitzung: Liste leeren, Sitzungszähler weiter.</summary>
     procedure StartSession;
@@ -259,8 +275,11 @@ type
     function TryFind(const AKey: string; out AException: TAtlasDebugException): Boolean;
     /// <summary>Seit dem letzten Aufruf geändert? Setzt den Merker zurück.</summary>
     function TakeChanged: Boolean;
+    /// <summary>Anzahl der Einträge (verschiedene Exceptions).</summary>
     property Count: Integer read GetCount;
+    /// <summary>Eintrag AIndex (ab 0).</summary>
     property Items[AIndex: Integer]: TAtlasDebugException read GetItem; default;
+    /// <summary>Zähler der Debug-Sitzungen; StartSession zählt weiter.</summary>
     property Session: Integer read GetSession;
   end;
 

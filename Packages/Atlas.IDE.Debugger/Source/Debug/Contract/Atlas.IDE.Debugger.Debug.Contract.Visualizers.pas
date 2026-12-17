@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Visualizers;
-
-// Visualisierer (#835) und eigene Wertdarstellung je Typ (#854) als Vertrag zwischen Logik und Hosting (#3093):
-// Optionen, Ansicht, Regeln und IAtlasDisplayRules. Umgesetzt in Atlas.IDE.Debugger.Debug.Visualizers,
-// .Visualizers.Format, .VisualizerFlow und .DisplayRules; das Hosting erreicht diese Logik über
-// TAtlasDebugVisualizersLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Visualisierer und eigene Wertdarstellung je Typ als Vertrag: Optionen, Ansicht, Regeln und Logik.</summary>
+/// <remarks>
+/// Visualisierer (#835) und eigene Wertdarstellung je Typ (#854) als Vertrag zwischen Logik und Hosting (#3093):
+/// Optionen, Ansicht, Regeln und IAtlasDisplayRules. Umgesetzt in Atlas.IDE.Debugger.Debug.Visualizers,
+/// .Visualizers.Format, .VisualizerFlow und .DisplayRules; das Hosting erreicht diese Logik über
+/// TAtlasDebugVisualizersLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Visualizers;
 
 interface
 
@@ -100,6 +101,7 @@ type
     FileName: string;
     /// <summary>0-basierte Zeile der Regel; -1 ohne (Projektdatei).</summary>
     Line: Integer;
+    /// <summary>Hat die Regel eine Vorlage für den Text?</summary>
     function HasTemplate: Boolean;
   end;
 
@@ -113,18 +115,25 @@ type
   /// <summary>Regeln der eigenen Darstellung aus Server und Projektdatei; eine Regel im Quelltext schlägt eine
   /// gleichnamige aus der Projektdatei.</summary>
   IAtlasDisplayRules = interface
+    /// <summary>Vergisst alle Regeln.</summary>
     ['{1E87639D-A147-4036-85C5-C4B66D09FC3C}']
     procedure Clear;
+    /// <summary>Nimmt ARule auf (Typname getrimmt); ohne Typ oder ohne Vorlage und Kinder wird sie
+    /// übergangen.</summary>
     procedure Add(const ARule: TAtlasDisplayRule);
+    /// <summary>Typ ATypeName erbt die Regel von AFrom.</summary>
     procedure AddInherit(const ATypeName, AFrom: string);
     /// <summary>Antwort von atlas.server.debugDisplayRules hinzufügen; False bei falschem Format.</summary>
     function LoadJson(const AJson: string): Boolean;
+    /// <summary>Regel für ATypeName, auch geerbt; False ohne.</summary>
     function Find(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean;
     /// <summary>Regel des ersten Glieds einer Vererbungskette (Typ zuerst), das eine hat.</summary>
     function FindChain(const AChain: array of string; out ARule: TAtlasDisplayRule): Boolean;
     /// <summary>Typnamen für die Anmeldung beim Debugger: Regeln und Erben, voll und kurz, ohne doppelte.</summary>
     function TypeNames: TArray<string>;
+    /// <summary>Alle eigenen Regeln.</summary>
     function Rules: TArray<TAtlasDisplayRule>;
+    /// <summary>Anzahl der eigenen Regeln.</summary>
     function Count: Integer;
     /// <summary>Namen der Regeln aus der Projektdatei (für die Erben über den Server).</summary>
     function ProjectNames: TArray<string>;

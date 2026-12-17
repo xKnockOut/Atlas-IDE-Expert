@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.ParallelWatch;
-
-// Logik von „Parallel auswerten“ für das Hosting (#3093): füllt TAtlasDebugParallelWatchLogic mit
-// TAtlasParallelTable (Root) und legt sie in TAtlasDebugParallelWatchSlot ab.
+﻿/// <summary>Logik von „Parallel auswerten“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik von „Parallel auswerten“ für das Hosting (#3093): füllt TAtlasDebugParallelWatchLogic mit
+/// TAtlasParallelTable (Root) und legt sie in TAtlasDebugParallelWatchSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.ParallelWatch;
 
 interface
 

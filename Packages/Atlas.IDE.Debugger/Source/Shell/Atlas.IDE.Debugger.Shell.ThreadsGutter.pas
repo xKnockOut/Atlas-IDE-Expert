@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Shell.ThreadsGutter;
-
-// Threads im Quelltext (#852) als Schicht der Rinne (TAtlasIdeGutterMarks, #401): An jeder Zeile, an der andere
-// Threads mit ihrem obersten eigenen Rahmen stehen, ein Zeichen mit der Anzahl; grau, wenn alle eingefroren sind.
-// Tooltip: je Thread Kennung, Name, Wartepunkt, ⚑ und „eingefroren“; darunter je Thread ein Link, der zu ihm wechselt
-// und auf seine Zeile springt. Abschaltbar über debug.threadsInSource; Sicherung über TAtlasFeature.Debugger.
+﻿/// <summary>Threads im Quelltext als Schicht der Rinne.</summary>
+/// <remarks>
+/// Threads im Quelltext (#852) als Schicht der Rinne (TAtlasIdeGutterMarks, #401): An jeder Zeile, an der andere
+/// Threads mit ihrem obersten eigenen Rahmen stehen, ein Zeichen mit der Anzahl; grau, wenn alle eingefroren sind.
+/// Tooltip: je Thread Kennung, Name, Wartepunkt, ⚑ und „eingefroren“; darunter je Thread ein Link, der zu ihm wechselt
+/// und auf seine Zeile springt. Abschaltbar über debug.threadsInSource; Sicherung über TAtlasFeature.Debugger.
+/// </remarks>
+unit Atlas.IDE.Debugger.Shell.ThreadsGutter;
 
 interface
 

@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.Launch;
-
-// Logik der Startverbünde (#867) für das Hosting (#3093): füllt TAtlasDebugLaunchLogic mit
-// Atlas.IDE.Debugger.Debug.LaunchGroups und .LaunchProcesses (Root).
+﻿/// <summary>Logik der Startverbünde für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Startverbünde (#867) für das Hosting (#3093): füllt TAtlasDebugLaunchLogic mit
+/// Atlas.IDE.Debugger.Debug.LaunchGroups und .LaunchProcesses (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.Launch;
 
 interface
 

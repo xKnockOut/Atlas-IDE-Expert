@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.InlineValues;
-
-// Werte im Quelltext beim Halt (Inline-Werte) als Vertrag zwischen Logik und Hosting (#3093): Zustand und Anzeige
-// eines Werts, Schritt der Auswertung und IAtlasInlineValues. Umgesetzt in Atlas.IDE.Debugger.Debug.InlineValues und
-// .InlineValuesFlow; das Hosting erreicht diese Logik über TAtlasDebugInlineValuesLogic
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Inline-Werte beim Halt als Vertrag: Zustand und Anzeige eines Werts, Auswertungsschritt und
+/// Logik.</summary>
+/// <remarks>
+/// Werte im Quelltext beim Halt (Inline-Werte) als Vertrag zwischen Logik und Hosting (#3093): Zustand und Anzeige
+/// eines Werts, Schritt der Auswertung und IAtlasInlineValues. Umgesetzt in Atlas.IDE.Debugger.Debug.InlineValues und
+/// .InlineValuesFlow; das Hosting erreicht diese Logik über TAtlasDebugInlineValuesLogic
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.InlineValues;
 
 interface
 
@@ -58,7 +60,9 @@ type
     function Line(const AFileName: string; ALine: Integer): TAtlasInlineValueItems;
     /// <summary>Gibt es Bezeichner für den Halt?</summary>
     function Active: Boolean;
+    /// <summary>Lesezugriff für FileName.</summary>
     function GetFileName: string;
+    /// <summary>Lesezugriff für StoppedLine.</summary>
     function GetStoppedLine: Integer;
     /// <summary>Datei des Halts.</summary>
     property FileName: string read GetFileName;

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.BreakpointCheck;
-
-// Logik der Prüfung der Haltepunkte für das Hosting (#3093): füllt TAtlasBreakpointCheckLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck mit der Root
-// (Atlas.IDE.Debugger.Debug.BreakpointCheck) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik der Prüfung der Haltepunkte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Prüfung der Haltepunkte für das Hosting (#3093): füllt TAtlasBreakpointCheckLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck mit der Root
+/// (Atlas.IDE.Debugger.Debug.BreakpointCheck) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.BreakpointCheck;
 
 interface
 

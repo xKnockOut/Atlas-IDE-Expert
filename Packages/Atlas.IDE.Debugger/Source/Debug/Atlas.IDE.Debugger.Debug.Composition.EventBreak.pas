@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.EventBreak;
-
-// Logik des Anhaltens beim nächsten Ereignis für das Hosting (#3093): füllt TAtlasEventBreakLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.EventBreak mit der Root
-// (Atlas.IDE.Debugger.Debug.EventBreak, Atlas.IDE.Debugger.Debug.EventBreakWatch) und legt sie in
-// Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik des Anhaltens beim nächsten Ereignis für das Hosting: setzt die Logik aus der Root und nimmt sie beim
+/// Abmelden zurück.</summary>
+/// <remarks>
+/// Logik des Anhaltens beim nächsten Ereignis für das Hosting (#3093): füllt TAtlasEventBreakLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.EventBreak mit der Root
+/// (Atlas.IDE.Debugger.Debug.EventBreak, Atlas.IDE.Debugger.Debug.EventBreakWatch) und legt sie in
+/// Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.EventBreak;
 
 interface
 

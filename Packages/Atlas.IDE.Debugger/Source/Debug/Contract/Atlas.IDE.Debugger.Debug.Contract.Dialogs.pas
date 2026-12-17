@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Dialogs;
-
-// Vervollständigung in den Debugger-Dialogen (#538) und Verlauf der Ausdrücke je Projekt als Vertrag zwischen Logik
-// und Hosting (#3093): Dialog und Feld, Eingaben im Feld, IAtlasExpressionHistory. Umgesetzt in
-// Atlas.IDE.Debugger.Debug.DialogCompletion und .DialogInput; das Hosting erreicht diese Logik über
-// TAtlasDebugDialogsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Vervollständigung in den Debugger-Dialogen und Verlauf der Ausdrücke je Projekt als Vertrag für das
+/// Hosting.</summary>
+/// <remarks>
+/// Vervollständigung in den Debugger-Dialogen (#538) und Verlauf der Ausdrücke je Projekt als Vertrag zwischen Logik
+/// und Hosting (#3093): Dialog und Feld, Eingaben im Feld, IAtlasExpressionHistory. Umgesetzt in
+/// Atlas.IDE.Debugger.Debug.DialogCompletion und .DialogInput; das Hosting erreicht diese Logik über
+/// TAtlasDebugDialogsLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Dialogs;
 
 interface
 
@@ -25,6 +27,7 @@ type
   TAtlasDialogLabel = record
     Caption: string;
     Bounds: TRect;
+    /// <summary>Beschriftung ACaption eines Dialogs mit ihrem Rechteck ABounds (Bildschirmkoordinaten).</summary>
     class function Create(const ACaption: string; const ABounds: TRect): TAtlasDialogLabel; static;
   end;
 
@@ -62,6 +65,7 @@ type
 
   /// <summary>Die letzten Ausdrücke (bzw. Texte) je Projekt, neuester zuerst, ohne Doppelte.</summary>
   IAtlasExpressionHistory = interface
+    /// <summary>Lesezugriff für Limit.</summary>
     ['{DF90E45F-FC50-45B4-9317-96E6A6FBD1B3}']
     function GetLimit: Integer;
     /// <summary>AExpression (getrimmt) zuerst; ein gleicher Eintrag rückt nach vorn. Leer bleibt weg.
@@ -71,9 +75,11 @@ type
     function Items(const AProject: string): TArray<string>;
     /// <summary>AExpression (getrimmt) entfernen; True, wenn es ihn gab.</summary>
     function Remove(const AProject, AExpression: string): Boolean;
+    /// <summary>Vergisst alle Ausdrücke aller Projekte.</summary>
     procedure Clear;
     /// <summary>Liest AText; False bei ungültigem JSON oder falscher Form (dann leer).</summary>
     function LoadFromText(const AText: string): Boolean;
+    /// <summary>Verlauf als JSON-Text zum Speichern.</summary>
     function ToText: string;
     /// <summary>Höchstens so viele Einträge je Projekt.</summary>
     property Limit: Integer read GetLimit;

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Unavailable;
-
-// Vertrag von „kein Zugriff auf Wert“ (#840, #3093): Ursachen, Tatsachen, Erklärung, Projektoptionen und die
-// Logik, die das Hosting über TAtlasDebugUnavailableSlot erreicht (gefüllt aus Atlas.IDE.Debugger.Debug.Unavailable
-// und Atlas.IDE.Debugger.Debug.UnavailableNote).
+﻿/// <summary>Vertrag von „kein Zugriff auf Wert“: Ursachen, Tatsachen, Erklärung, Projektoptionen und Logik.</summary>
+/// <remarks>
+/// Vertrag von „kein Zugriff auf Wert“ (#840, #3093): Ursachen, Tatsachen, Erklärung, Projektoptionen und die
+/// Logik, die das Hosting über TAtlasDebugUnavailableSlot erreicht (gefüllt aus Atlas.IDE.Debugger.Debug.Unavailable
+/// und Atlas.IDE.Debugger.Debug.UnavailableNote).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Unavailable;
 
 interface
 
@@ -88,6 +89,7 @@ type
     /// <summary>Geprüfte Punkte bis zur Ursache (bei Unknown alle).</summary>
     Checked: TAtlasUnavailableChecks;
     Fixes: TAtlasUnavailableFixes;
+    /// <summary>Bietet die Erklärung die Abhilfe AFix an?</summary>
     function HasFix(AFix: TAtlasUnavailableFix): Boolean;
   end;
 

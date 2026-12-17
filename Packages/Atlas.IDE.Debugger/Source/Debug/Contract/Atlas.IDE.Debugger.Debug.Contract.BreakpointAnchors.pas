@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
-
-// Anker der Haltepunkte (#865) als Datentypen für Logik und Hosting (#3093): verankerte Haltepunkte, Ergebnis des
-// Nachziehens, Verschiebungen, Verwaiste und der Ablauf je Datei. Rechnen tun
-// Atlas.IDE.Debugger.Debug.BreakpointAnchors und Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow; das Hosting erreicht
-// sie über TAtlasBreakpointAnchorsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).
+﻿/// <summary>Anker der Haltepunkte als Datentypen und Logik für das Hosting: Nachziehen, Verschiebungen und
+/// Verwaiste.</summary>
+/// <remarks>
+/// Anker der Haltepunkte (#865) als Datentypen für Logik und Hosting (#3093): verankerte Haltepunkte, Ergebnis des
+/// Nachziehens, Verschiebungen, Verwaiste und der Ablauf je Datei. Rechnen tun
+/// Atlas.IDE.Debugger.Debug.BreakpointAnchors und Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow; das Hosting erreicht
+/// sie über TAtlasBreakpointAnchorsLogic (Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors;
 
 interface
 
@@ -18,6 +20,8 @@ type
     /// <summary>Zeile des Haltepunkts in der IDE, ab 0.</summary>
     Line: Integer;
     Anchor: TAtlasMethodAnchor;
+    /// <summary>Verankerter Haltepunkt in AFileName an ALine mit dem Anker aus dem Text der Zeile und ihrer
+    /// Umgebung.</summary>
     class function Create(const AFileName: string; ALine: Integer;
       const AAnchor: TAtlasMethodAnchor): TAtlasAnchoredBreakpoint; static;
   end;
@@ -39,6 +43,7 @@ type
     FileName: string;
     FromLine: Integer;
     ToLine: Integer;
+    /// <summary>Verschiebung des Haltepunkts in AFileName von AFromLine nach AToLine.</summary>
     class function Create(const AFileName: string; AFromLine, AToLine: Integer): TAtlasAnchorMove; static;
   end;
 

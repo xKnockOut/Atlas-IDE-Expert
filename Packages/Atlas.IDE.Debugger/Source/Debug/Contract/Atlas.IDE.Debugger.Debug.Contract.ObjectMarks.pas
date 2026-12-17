@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.ObjectMarks;
-
-// Markierte Objekte beim Debuggen (#839) als Vertrag zwischen Logik und Hosting (#3093): Markierung, Leser für den
-// Speicher und IAtlasObjectMarks. Umgesetzt in Atlas.IDE.Debugger.Debug.ObjectMarks; das Hosting erreicht diese
-// Logik über TAtlasDebugObjectMarksLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Markierte Objekte beim Debuggen als Vertrag: Markierung, Speicherleser, IAtlasObjectMarks und
+/// Logik.</summary>
+/// <remarks>
+/// Markierte Objekte beim Debuggen (#839) als Vertrag zwischen Logik und Hosting (#3093): Markierung, Leser für den
+/// Speicher und IAtlasObjectMarks. Umgesetzt in Atlas.IDE.Debugger.Debug.ObjectMarks; das Hosting erreicht diese
+/// Logik über TAtlasDebugObjectMarksLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.ObjectMarks;
 
 interface
 
@@ -61,7 +63,9 @@ type
     function Check(AAddress: UInt64; const ATypeName: string): Boolean;
     /// <summary>Alle Markierungen in der Reihenfolge des Markierens.</summary>
     function Items: TArray<TAtlasObjectMark>;
+    /// <summary>Anzahl der markierten Objekte.</summary>
     function Count: Integer;
+    /// <summary>Vergisst alle Markierungen.</summary>
     procedure Clear;
   end;
 

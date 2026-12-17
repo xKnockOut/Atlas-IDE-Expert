@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Adapters.Module;
-
-// Modulklasse des Debuggers (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Debugger.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle, Menüeinträge, Tasten,
-// Einstellungen und Thema, die Ansicht des Editors und Werte im Tooltip. Was sie beitragen, reicht die Composition als
-// TAtlasDebugModuleHooks herein (eigene Befehle der Modulklasse in Atlas.IDE.Debugger.Shell.Commands, die übrigen aus
-// den Teilen); die Modulklasse kennt kein Hosting (#3093).
+﻿/// <summary>Modulklasse des Debuggers: IAtlasModule und die Beiträge, die die Composition als Hooks
+/// hereinreicht.</summary>
+/// <remarks>
+/// Modulklasse des Debuggers (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Debugger.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle, Menüeinträge, Tasten,
+/// Einstellungen und Thema, die Ansicht des Editors und Werte im Tooltip. Was sie beitragen, reicht die Composition als
+/// TAtlasDebugModuleHooks herein (eigene Befehle der Modulklasse in Atlas.IDE.Debugger.Shell.Commands, die übrigen aus
+/// den Teilen); die Modulklasse kennt kein Hosting (#3093).</remarks>
+unit Atlas.IDE.Debugger.Adapters.Module;
 
 interface
 
@@ -37,6 +39,7 @@ type
     FActive: Boolean;
     FHooks: TAtlasDebugModuleHooks;
   public
+    /// <summary>Modul mit den Beiträgen AHooks der Composition; fehlende Hooks tragen nichts bei.</summary>
     constructor Create(const AHooks: TAtlasDebugModuleHooks);
     /// <summary>Befehl unter der Sicherung des Debuggers (#493): eine Ausnahme schaltet nur die
     /// Debugger-Funktionen ab.</summary>
@@ -46,16 +49,27 @@ type
     /// Argument vertragen keine Überladungen.</summary>
     class function CommandWithKey(const AId: string; const ACaption: string; const ARun: TProc;
       const AVisible: TFunc<Boolean>; const AKey: TFunc<Integer>): TAtlasModuleCommand; static;
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     function Keys: TArray<TAtlasModuleKey>;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
+    /// <inheritdoc/>
     procedure EditorViewActivated;
+    /// <inheritdoc/>
     function HoverValue(const AExpression: string; const ATypeChain: TArray<string>; const AText: string): string;
   end;
 

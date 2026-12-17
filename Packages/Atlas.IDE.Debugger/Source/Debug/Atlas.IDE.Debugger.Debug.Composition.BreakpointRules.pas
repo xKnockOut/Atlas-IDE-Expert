@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.BreakpointRules;
-
-// Logik der Regeln an Haltepunkten für das Hosting (#3093): füllt TAtlasBreakpointRulesLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.BreakpointRules mit der Root
-// (Atlas.IDE.Debugger.Debug.BreakpointRules) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik der Regeln an Haltepunkten für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Regeln an Haltepunkten für das Hosting (#3093): füllt TAtlasBreakpointRulesLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.BreakpointRules mit der Root
+/// (Atlas.IDE.Debugger.Debug.BreakpointRules) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.BreakpointRules;
 
 interface
 

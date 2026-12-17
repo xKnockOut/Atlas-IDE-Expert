@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.EditValue;
-
-// Logik von „Werte ändern“ für das Hosting (#3093): füllt TAtlasDebugEditValueLogic mit TAtlasEditValue,
-// TAtlasEditValueFlow und TAtlasEditChanges (Root) und legt sie in TAtlasDebugEditValueSlot ab.
+﻿/// <summary>Logik von „Werte ändern“ für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik von „Werte ändern“ für das Hosting (#3093): füllt TAtlasDebugEditValueLogic mit TAtlasEditValue,
+/// TAtlasEditValueFlow und TAtlasEditChanges (Root) und legt sie in TAtlasDebugEditValueSlot ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.EditValue;
 
 interface
 

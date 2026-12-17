@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.DataBreakpoint;
-
-// Logik der Datenhaltepunkte für das Hosting (#3093): füllt TAtlasDataBreakpointLogic aus
-// Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint mit der Root
-// (Atlas.IDE.Debugger.Debug.DataBreakpoint) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.
+﻿/// <summary>Logik der Datenhaltepunkte für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik der Datenhaltepunkte für das Hosting (#3093): füllt TAtlasDataBreakpointLogic aus
+/// Atlas.IDE.Debugger.Debug.Contract.DataBreakpoint mit der Root
+/// (Atlas.IDE.Debugger.Debug.DataBreakpoint) und legt sie in Atlas.IDE.Debugger.Debug.Hosting.Logic ab.</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.DataBreakpoint;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.RunTo;
-
-// „Bis hier ausführen“ (#851) als Datentypen und Verträge für Logik und Hosting (#3093). Codezeilen erkennen,
-// Haltepunkte ab- und wieder einschalten und den Zustand ablegen rechnet Atlas.IDE.Debugger.Debug.RunTo; das Hosting
-// erreicht das über TAtlasRunToLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>„Bis hier ausführen“ als Datentypen, Verträge und Logik für das Hosting.</summary>
+/// <remarks>
+/// „Bis hier ausführen“ (#851) als Datentypen und Verträge für Logik und Hosting (#3093). Codezeilen erkennen,
+/// Haltepunkte ab- und wieder einschalten und den Zustand ablegen rechnet Atlas.IDE.Debugger.Debug.RunTo; das Hosting
+/// erreicht das über TAtlasRunToLogic (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.RunTo;
 
 interface
 
@@ -19,6 +20,7 @@ type
     FileName: string;
     Line: Integer;
     Enabled: Boolean;
+    /// <summary>Stand eines Haltepunkts in AFileName an ALine, ein- oder ausgeschaltet.</summary>
     class function Create(const AFileName: string; ALine: Integer; AEnabled: Boolean): TAtlasBreakpointState; static;
   end;
 
@@ -33,6 +35,7 @@ type
     Created: Boolean;
     /// <summary>Geänderte Haltepunkte mit ihrem Zustand vorher.</summary>
     Changed: TAtlasBreakpointStates;
+    /// <summary>Läuft ein „Bis hier ausführen“ mit abgeschalteten Haltepunkten?</summary>
     function Active: Boolean;
   end;
 

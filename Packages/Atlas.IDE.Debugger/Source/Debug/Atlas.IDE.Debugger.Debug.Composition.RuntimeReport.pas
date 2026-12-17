@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Composition.RuntimeReport;
-
-// Logik des Laufzeitberichts (#74) für das Hosting (#3093): füllt TAtlasDebugRuntimeReportLogic mit
-// Atlas.IDE.Debugger.Debug.RuntimeReport (Root).
+﻿/// <summary>Logik des Laufzeitberichts für das Hosting: setzt die Logik aus der Root und nimmt sie beim Abmelden
+/// zurück.</summary>
+/// <remarks>
+/// Logik des Laufzeitberichts (#74) für das Hosting (#3093): füllt TAtlasDebugRuntimeReportLogic mit
+/// Atlas.IDE.Debugger.Debug.RuntimeReport (Root).</remarks>
+unit Atlas.IDE.Debugger.Debug.Composition.RuntimeReport;
 
 interface
 

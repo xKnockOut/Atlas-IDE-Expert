@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract.Launch;
-
-// Startverbünde (#867) als Vertrag für Logik und Hosting (#3093): Verbünde, Projekte, gestartete Programme, der Lauf
-// IAtlasLaunchRun und die Logik TAtlasDebugLaunchLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.LaunchGroups,
-// .LaunchProcesses und .LaunchActive; das Hosting erreicht sie über TAtlasDebugLaunchSlot
-// (Atlas.IDE.Debugger.Debug.Hosting.Logic).
+﻿/// <summary>Startverbünde als Vertrag: Verbünde, Projekte, gestartete Programme, der Lauf IAtlasLaunchRun und
+/// Logik.</summary>
+/// <remarks>
+/// Startverbünde (#867) als Vertrag für Logik und Hosting (#3093): Verbünde, Projekte, gestartete Programme, der Lauf
+/// IAtlasLaunchRun und die Logik TAtlasDebugLaunchLogic. Gerechnet wird in Atlas.IDE.Debugger.Debug.LaunchGroups,
+/// .LaunchProcesses und .LaunchActive; das Hosting erreicht sie über TAtlasDebugLaunchSlot
+/// (Atlas.IDE.Debugger.Debug.Hosting.Logic).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract.Launch;
 
 interface
 
@@ -77,13 +79,17 @@ type
     procedure Proceed;
     /// <summary>„Alle beenden“: Rest übersprungen.</summary>
     procedure Cancel;
+    /// <summary>Verbund, den der Lauf startet.</summary>
     function Group: TAtlasLaunchGroup;
+    /// <summary>Index des laufenden Projekts im Verbund; -1 vor dem ersten.</summary>
     function Current: Integer;
+    /// <summary>Stand des Projekts AIndex (wartet, startet, läuft, fertig, gescheitert, übersprungen).</summary>
     function State(AIndex: Integer): TAtlasLaunchItemState;
     /// <summary>Wartet der Lauf auf eine Entscheidung nach einem Fehler?</summary>
     function Halted: Boolean;
     /// <summary>Alle Projekte gestartet oder übersprungen.</summary>
     function Finished: Boolean;
+    /// <summary>Zeile für die Leiste aus den Texten ATexts: Verbund, Projekt und Stand.</summary>
     function Text(const ATexts: TAtlasLaunchTexts): string;
   end;
 
