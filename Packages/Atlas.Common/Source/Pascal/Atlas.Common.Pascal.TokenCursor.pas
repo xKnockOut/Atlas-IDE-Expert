@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Pascal.TokenCursor;
-
-// Lesender Zugriff auf die Token einer Unit für Prüfregeln, Editierbefehle und LSP-Funktionen: Token zu einem
-// Offset oder einer Position (Zeile und Spalte), Bezeichner unter dem Cursor, nächstes und voriges Code-Token,
-// passende Klammer in Token oder im Text. Alle Indexprüfungen an den Rändern des Token-Arrays
-// stehen hier an einer Stelle; Regeln bringen keine eigenen Kopien dieser Helfer mit (Kopien-Sperre in
-// Tools/Check-PackageDependencies.ps1).
-//
-// Die freien Funktionen dienen Aufrufern, die nur ein Array haben; TTokenCursor bündelt dieselben Zugriffe für
-// eine Regel, die ihren Lauf in einem Record oder einer Klasse hält. Ein Index außerhalb des Arrays ist nie ein
-// Fehler: At liefert dann ein leeres Token, die Suchen liefern ihren dokumentierten Randwert.
+﻿/// <summary>Lesender Zugriff auf die Token einer Unit: Token an einer Stelle, Bezeichner unter dem Cursor, Nachbarn und
+/// Klammern.</summary>
+/// <remarks>
+/// Lesender Zugriff auf die Token einer Unit für Prüfregeln, Editierbefehle und LSP-Funktionen: Token zu einem
+/// Offset oder einer Position (Zeile und Spalte), Bezeichner unter dem Cursor, nächstes und voriges Code-Token,
+/// passende Klammer in Token oder im Text. Alle Indexprüfungen an den Rändern des Token-Arrays
+/// stehen hier an einer Stelle; Regeln bringen keine eigenen Kopien dieser Helfer mit (Kopien-Sperre in
+/// Tools/Check-PackageDependencies.ps1).
+///
+/// Die freien Funktionen dienen Aufrufern, die nur ein Array haben; TTokenCursor bündelt dieselben Zugriffe für
+/// eine Regel, die ihren Lauf in einem Record oder einer Klasse hält. Ein Index außerhalb des Arrays ist nie ein
+/// Fehler: At liefert dann ein leeres Token, die Suchen liefern ihren dokumentierten Randwert.</remarks>
+unit Atlas.Common.Pascal.TokenCursor;
 
 interface
 
@@ -25,6 +27,7 @@ type
   private
     FTokens: TArray<TPascalToken>;
   public
+    /// <summary>Cursor über ATokens; übernimmt das Array (Referenz, keine Kopie) und ändert es nicht.</summary>
     constructor Create(const ATokens: TArray<TPascalToken>);
     /// <summary>Anzahl der Token.</summary>
     function Count: Integer;

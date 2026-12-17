@@ -1,32 +1,34 @@
-﻿unit Atlas.Common.Pascal.ForwardDeclarations;
-
-// Forward-Deklarationen im type-Abschnitt (#685):
-//   - Ein Typ wird in einer Typdeklaration benutzt (Feld, Parameter, Ergebnis,
-//     Property, generisches Argument, class of), ist aber erst weiter unten im
-//     selben Gültigkeitsbereich deklariert (Compiler: E2003). Vorfahren, Aliase
-//     (TA = TB) und Zeiger (^T, im selben Block erlaubt) zählen nicht, ebenso
-//     Klassenreferenzen (TXClass = class of TX) auf eine Klasse im selben
-//     type-Block: Die löst dcc wie Zeiger erst am Blockende auf (#1328).
-//     Ebenso ein Name, der weiter unten nur als Alias oder Nachfahr des
-//     gleichnamigen Typs einer anderen Unit steht (TX = UnitY.TX,
-//     TX = class(UnitY.TX)): Bis dahin gilt der Typ aus der uses-Liste, die
-//     frühere Verwendung übersetzt.
-//   - Korrektur je nach Lage:
-//       Klasse/Interface im selben type-Block   Forward-Deklaration am Blockanfang
-//       Forward-Deklaration steht weiter unten   sie nach oben verschieben
-//       Klasse/Interface in einem späteren Block Blöcke zusammenlegen: const-,
-//                                                var- und label-Abschnitte
-//                                                dazwischen wandern vor den
-//                                                ersten Block, die übrigen
-//                                                verlieren ihr "type"; dazu
-//                                                die Forward-Deklaration
-//       Record und alle anderen Typen            Deklaration vor den ersten
-//                                                Verwender verschieben
-//     Geht das nicht ohne neue Lücke, bleibt es beim Treffer mit Begründung.
-//   - Forward-Deklarationen, deren Typ vor der vollständigen Deklaration nicht
-//     benutzt wird, sind überflüssig ("Entfernen").
-// Deklarationen in {$IF…}-Blöcken werden übergangen, weil der Syntaxbaum auch
-// inaktive Zweige enthält. Alle Edits einer Korrektur bilden einen Schritt.
+﻿/// <summary>Findet Typen, die vor ihrer Deklaration benutzt werden, und erzeugt die Korrektur: Forward-Deklaration,
+/// nach oben verschieben oder Blöcke zusammenlegen.</summary>
+/// <remarks>
+/// Forward-Deklarationen im type-Abschnitt (#685):
+///   - Ein Typ wird in einer Typdeklaration benutzt (Feld, Parameter, Ergebnis,
+///     Property, generisches Argument, class of), ist aber erst weiter unten im
+///     selben Gültigkeitsbereich deklariert (Compiler: E2003). Vorfahren, Aliase
+///     (TA = TB) und Zeiger (^T, im selben Block erlaubt) zählen nicht, ebenso
+///     Klassenreferenzen (TXClass = class of TX) auf eine Klasse im selben
+///     type-Block: Die löst dcc wie Zeiger erst am Blockende auf (#1328).
+///     Ebenso ein Name, der weiter unten nur als Alias oder Nachfahr des
+///     gleichnamigen Typs einer anderen Unit steht (TX = UnitY.TX,
+///     TX = class(UnitY.TX)): Bis dahin gilt der Typ aus der uses-Liste, die
+///     frühere Verwendung übersetzt.
+///   - Korrektur je nach Lage:
+///       Klasse/Interface im selben type-Block   Forward-Deklaration am Blockanfang
+///       Forward-Deklaration steht weiter unten   sie nach oben verschieben
+///       Klasse/Interface in einem späteren Block Blöcke zusammenlegen: const-,
+///                                                var- und label-Abschnitte
+///                                                dazwischen wandern vor den
+///                                                ersten Block, die übrigen
+///                                                verlieren ihr "type"; dazu
+///                                                die Forward-Deklaration
+///       Record und alle anderen Typen            Deklaration vor den ersten
+///                                                Verwender verschieben
+///     Geht das nicht ohne neue Lücke, bleibt es beim Treffer mit Begründung.
+///   - Forward-Deklarationen, deren Typ vor der vollständigen Deklaration nicht
+///     benutzt wird, sind überflüssig ("Entfernen").
+/// Deklarationen in {$IF…}-Blöcken werden übergangen, weil der Syntaxbaum auch
+/// inaktive Zweige enthält. Alle Edits einer Korrektur bilden einen Schritt.</remarks>
+unit Atlas.Common.Pascal.ForwardDeclarations;
 
 interface
 

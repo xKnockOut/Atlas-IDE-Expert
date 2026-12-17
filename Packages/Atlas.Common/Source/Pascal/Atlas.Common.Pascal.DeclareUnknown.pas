@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Pascal.DeclareUnknown;
-
-// Unbekannten Bezeichner deklarieren (#471), Teil ohne Namensauflösung:
-//   - Slot: getippter Name am Cursor, der eine Variable, ein Feld oder eine Konstante sein kann (kein Punkt
-//     davor, kein "(" oder "." dahinter, keine Inline-Deklaration). Ist er Ziel einer Zuweisung, gehört die
-//     rechte Seite dazu.
-//   - Shape: Form eines Ausdrucks. Vergleiche ergeben Boolean, "/" Extended, div und mod Integer, "as T" den
-//     Typ T; sonst entscheidet der erste Operand (TermFirst..TermLast), den der Aufrufer auflöst.
-//   - Namen und Platzhalter: Feldname mit F-Konvention, Vorgabewert für Konstanten, "$0" für den Cursor.
-// Die Vervollständigung (TEditingDeclareCompletion.Items) baut daraus die Einträge; /var aus #294 ist derselbe
-// Vorgang als Befehl.
+﻿/// <summary>Syntaktischer Teil von „Unbekannten Bezeichner deklarieren“: Stelle am Cursor und Form des
+/// Ausdrucks.</summary>
+/// <remarks>
+/// Unbekannten Bezeichner deklarieren (#471), Teil ohne Namensauflösung:
+///   - Slot: getippter Name am Cursor, der eine Variable, ein Feld oder eine Konstante sein kann (kein Punkt
+///     davor, kein "(" oder "." dahinter, keine Inline-Deklaration). Ist er Ziel einer Zuweisung, gehört die
+///     rechte Seite dazu.
+///   - Shape: Form eines Ausdrucks. Vergleiche ergeben Boolean, "/" Extended, div und mod Integer, "as T" den
+///     Typ T; sonst entscheidet der erste Operand (TermFirst..TermLast), den der Aufrufer auflöst.
+///   - Namen und Platzhalter: Feldname mit F-Konvention, Vorgabewert für Konstanten, "$0" für den Cursor.
+/// Die Vervollständigung (TEditingDeclareCompletion.Items) baut daraus die Einträge; /var aus #294 ist derselbe
+/// Vorgang als Befehl.</remarks>
+unit Atlas.Common.Pascal.DeclareUnknown;
 
 interface
 

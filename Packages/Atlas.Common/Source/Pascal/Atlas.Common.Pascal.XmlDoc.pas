@@ -1,28 +1,30 @@
-﻿unit Atlas.Common.Pascal.XmlDoc;
-
-// ///-Dokumentation (XMLDoc) nach Abschnitten zerlegen (#405, #427, #654).
-//
-// Einziger Parser für XMLDoc: Hover, Parameter-Hint und das Detailpanel der
-// Vervollständigung nutzen ihn. Ein Abschnitt (summary, param, typeparam,
-// returns, value, exception, remarks, example, seealso) besteht aus
-// Teilstücken (TXmlDocRun): Text, Code, Verweis (cref), Link (href),
-// Parameterverweis, Schlüsselwort, Zeilenumbruch, Absatz, Codeblock,
-// Listenpunkt und Tabellenspalte; Text trägt fett und kursiv als Stil.
-//
-// Fehlertolerant: Unbekannte Tags behalten ihren inneren Text, nicht
-// geschlossene Tags enden am nächsten Abschnitt bzw. am Kommentarende, ein
-// "<" ohne Tag bleibt Text. Typargumente direkt hinter einem Bezeichner
-// (TList<T>, TDictionary<string, TList<Integer>>) sind Text, kein Tag; die
-// Regel xmldoc-mismatch liest sie genauso. Text geht nie verloren; Text
-// außerhalb von Abschnitten zählt zur Zusammenfassung.
-//
-// Zeilenumbrüche im Kommentar sind Fließtext; Einrückung und Zeilen bleiben
-// nur in <code> erhalten. <inheritdoc/> setzt InheritDoc; die Doku des
-// Vorfahren löst der Server auf (Lsp.Documentation).
-//
-// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.XmlDoc.Parser,
-// Ausgabe als Klartext und Markdown in Atlas.Common.Pascal.XmlDoc.Text, PasDoc-Reste in
-// Atlas.Common.Pascal.XmlDoc.PasDoc. Die Teile binden nur Shared ein, nie die Fassade (#3901).
+﻿/// <summary>Fassade für XMLDoc: zerlegt ///-Dokumentation nach Abschnitten für Hover, Parameter-Hint und
+/// Vervollständigung.</summary>
+/// <remarks>
+/// ///-Dokumentation (XMLDoc) nach Abschnitten zerlegen (#405, #427, #654).
+///
+/// Einziger Parser für XMLDoc: Hover, Parameter-Hint und das Detailpanel der
+/// Vervollständigung nutzen ihn. Ein Abschnitt (summary, param, typeparam,
+/// returns, value, exception, remarks, example, seealso) besteht aus
+/// Teilstücken (TXmlDocRun): Text, Code, Verweis (cref), Link (href),
+/// Parameterverweis, Schlüsselwort, Zeilenumbruch, Absatz, Codeblock,
+/// Listenpunkt und Tabellenspalte; Text trägt fett und kursiv als Stil.
+///
+/// Fehlertolerant: Unbekannte Tags behalten ihren inneren Text, nicht
+/// geschlossene Tags enden am nächsten Abschnitt bzw. am Kommentarende, ein
+/// "&lt;" ohne Tag bleibt Text. Typargumente direkt hinter einem Bezeichner
+/// (TList&lt;T&gt;, TDictionary&lt;string, TList&lt;Integer&gt;&gt;) sind Text, kein Tag; die
+/// Regel xmldoc-mismatch liest sie genauso. Text geht nie verloren; Text
+/// außerhalb von Abschnitten zählt zur Zusammenfassung.
+///
+/// Zeilenumbrüche im Kommentar sind Fließtext; Einrückung und Zeilen bleiben
+/// nur in &lt;code&gt; erhalten. &lt;inheritdoc/&gt; setzt InheritDoc; die Doku des
+/// Vorfahren löst der Server auf (Lsp.Documentation).
+///
+/// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.XmlDoc.Parser,
+/// Ausgabe als Klartext und Markdown in Atlas.Common.Pascal.XmlDoc.Text, PasDoc-Reste in
+/// Atlas.Common.Pascal.XmlDoc.PasDoc. Die Teile binden nur Shared ein, nie die Fassade (#3901).</remarks>
+unit Atlas.Common.Pascal.XmlDoc;
 
 interface
 
@@ -58,6 +60,7 @@ type
     BodyFile: string;
     /// <summary>Zeile (0-basiert) der Doku über dem Rumpf in BodyFile; -1 = Doku nicht vom Rumpf.</summary>
     BodyLine: Integer;
+    /// <summary>Keine Abschnitte?</summary>
     function IsEmpty: Boolean;
     /// <summary>Hängt die Doku ANote vom Rumpf als Abschnitt ImplementationNote an: dessen Zusammenfassung,
     /// ohne sie die Runs aller Abschnitte. Eine leere ANote lässt die Doku unverändert.</summary>
@@ -96,10 +99,13 @@ type
     /// der XML-Dokumentation ist oder später mit "&lt;/Name&gt;" geschlossen wird (Text&lt;b&gt;fett&lt;/b&gt;),
     /// und eine Liste, an der gleich ein Bezeichner oder eine Zahl hängt (Wert&lt;&gt;nil).</summary>
     class function TypeArgumentsStop(const AXml: string; AIndex: Integer): Integer; static;
+    /// <summary>Teilstücke als Klartext, Absätze und Listenpunkte als eigene Zeilen (XmlDocRunsText).</summary>
     class function RunsText(const ARuns: TXmlDocRuns): string; static;
+    /// <summary>Teilstücke als Markdown.</summary>
     class function RunsMarkdown(const ARuns: TXmlDocRuns): string; static;
     /// <summary>Name für JSON und Tests (summary, param …).</summary>
     class function SectionName(AKind: TXmlDocSectionKind): string; static;
+    /// <summary>Art des Abschnitts zum Tag-Namen AName; False bei anderen Namen (XmlDocTryParseSectionName).</summary>
     class function TryParseSectionName(const AName: string; out AKind: TXmlDocSectionKind): Boolean; static;
     /// <summary>Name für JSON und Tests (text, code, ref …).</summary>
     class function RunKindName(AKind: TXmlDocRunKind): string; static;

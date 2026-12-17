@@ -1,27 +1,29 @@
-﻿unit Atlas.Common.Pascal.EnumTables;
-
-// Aufzählung mit Namenstabelle (#667):
-//   - Target und CreateTable: auf einem Aufzählungstyp ohne feste Werte die
-//     Konstante "CTypNames: array[TTyp] of string = ('New', 'Payment due')"
-//     direkt hinter der Typdeklaration oder im implementation-Teil; die Texte
-//     aus den Elementnamen (gemeinsames Kleinbuchstaben-Präfix weg,
-//     CamelCase getrennt), wahlweise je Element ein resourcestring und eine
-//     Tabelle mit @-Verweisen (PResStringRec, LoadResString).
-//   - Tables und TableAt: typisierte Konstanten und initialisierte Variablen
-//     "array[TTyp] of …" mit Klammerwert.
-//   - Repair: bringt einen Klammerwert auf die Elemente des Typs. Welcher
-//     Eintrag zu welchem Element gehört, verraten Texte (gleich dem
-//     Elementnamen oder seinem Text), Bezeichner (@SOrderStatePaid) und
-//     Kommentare mit dem Elementnamen ({osPaid}, // osPaid); dazwischen zählt
-//     die Reihenfolge. Fehlende Einträge kommen an ihre Stelle, überzählige
-//     fallen weg; reicht das nicht für eine sichere Stelle, ist das Ergebnis
-//     als geschätzt markiert.
-//   - Neue Einträge: bei Strings der Text aus dem Namen, bei resourcestring-
-//     Tabellen ein neuer resourcestring, sonst der Standardwert des
-//     Elementtyps bzw. eine Kopie des Nachbarn, jeweils mit {TODO Element}.
-//
-// Teile: Repair in Atlas.Common.Pascal.EnumTables.Repair, Gemeinsames (Typen der Reparatur, Texte und Namen)
-// in Atlas.Common.Pascal.EnumTables.Shared.
+﻿/// <summary>Legt zu einem Aufzählungstyp eine Namenstabelle an und hält vorhandene Tabellen mit den Elementen in
+/// Einklang.</summary>
+/// <remarks>
+/// Aufzählung mit Namenstabelle (#667):
+///   - Target und CreateTable: auf einem Aufzählungstyp ohne feste Werte die
+///     Konstante "CTypNames: array[TTyp] of string = ('New', 'Payment due')"
+///     direkt hinter der Typdeklaration oder im implementation-Teil; die Texte
+///     aus den Elementnamen (gemeinsames Kleinbuchstaben-Präfix weg,
+///     CamelCase getrennt), wahlweise je Element ein resourcestring und eine
+///     Tabelle mit @-Verweisen (PResStringRec, LoadResString).
+///   - Tables und TableAt: typisierte Konstanten und initialisierte Variablen
+///     "array[TTyp] of …" mit Klammerwert.
+///   - Repair: bringt einen Klammerwert auf die Elemente des Typs. Welcher
+///     Eintrag zu welchem Element gehört, verraten Texte (gleich dem
+///     Elementnamen oder seinem Text), Bezeichner (@SOrderStatePaid) und
+///     Kommentare mit dem Elementnamen ({osPaid}, // osPaid); dazwischen zählt
+///     die Reihenfolge. Fehlende Einträge kommen an ihre Stelle, überzählige
+///     fallen weg; reicht das nicht für eine sichere Stelle, ist das Ergebnis
+///     als geschätzt markiert.
+///   - Neue Einträge: bei Strings der Text aus dem Namen, bei resourcestring-
+///     Tabellen ein neuer resourcestring, sonst der Standardwert des
+///     Elementtyps bzw. eine Kopie des Nachbarn, jeweils mit {TODO Element}.
+///
+/// Teile: Repair in Atlas.Common.Pascal.EnumTables.Repair, Gemeinsames (Typen der Reparatur, Texte und Namen)
+/// in Atlas.Common.Pascal.EnumTables.Shared.</remarks>
+unit Atlas.Common.Pascal.EnumTables;
 
 interface
 
@@ -40,6 +42,7 @@ type
     Placement: TEnumTablePlacement;
     /// <summary>Texte als resourcestrings, die Tabelle als array of PResStringRec.</summary>
     ResourceStrings: Boolean;
+    /// <summary>Neue Tabelle AName an der Stelle APlacement; AResourceStrings: Texte als resourcestrings.</summary>
     class function Create(const AName: string; APlacement: TEnumTablePlacement;
       AResourceStrings: Boolean): TEnumTableRequest; static;
   end;
@@ -71,15 +74,26 @@ type
 
   TEnumTables = class
   public
+    /// <summary>Titel "Namenstabelle anlegen (%s)" in der Sprache der Oberfläche.</summary>
     class function CreateTitle: string; static;
+    /// <summary>Titel "Namenstabelle anlegen, im implementation-Teil (%s)" in der Sprache der Oberfläche.</summary>
     class function CreateImplementationTitle: string; static;
+    /// <summary>Titel "Tabellen von %s nachziehen" in der Sprache der Oberfläche.</summary>
     class function SyncTitle: string; static;
+    /// <summary>Wie TEnumTableNames.AddTitle.</summary>
     class function AddTitle: string; static;
+    /// <summary>Wie TEnumTableNames.AddManyTitle.</summary>
     class function AddManyTitle: string; static;
+    /// <summary>Wie TEnumTableNames.RemoveTitle.</summary>
     class function RemoveTitle: string; static;
+    /// <summary>Wie TEnumTableNames.RemoveManyTitle.</summary>
     class function RemoveManyTitle: string; static;
+    /// <summary>Wie TEnumTableNames.AdjustTitle.</summary>
     class function AdjustTitle: string; static;
+    /// <summary>Wie TEnumTableNames.UncertainSuffix.</summary>
     class function UncertainSuffix: string; static;
+    /// <summary>Hinweis, warum die Stelle geschätzt ist und wie Kommentare wie {osPaid} sie sicher machen; in der
+    /// Sprache der Oberfläche.</summary>
     class function UncertainNote: string; static;
     /// <summary>Gemeinsames Präfix aus Kleinbuchstaben aller Namen (os bei osNew, osPaid); '' ohne.</summary>
     class function CommonPrefix(const ANames: TArray<string>): string; static;

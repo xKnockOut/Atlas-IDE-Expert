@@ -1,27 +1,28 @@
-﻿unit Atlas.Common.Pascal.TreeCache;
-
-// Gemeinsamer Syntaxbaum je Dokumentversion (#262). Alle Features holen den
-// Baum eines geöffneten Dokuments hier ab, statt selbst zu parsen:
-// - Der Baum hängt an der unveränderlichen Momentaufnahme (ITextDocument.Derived).
-//   Der erste Zugriff parst, gleichzeitige Zugriffe warten auf dasselbe Ergebnis.
-// - Der Baum ist unveränderlich und referenzgezählt (ISharedSyntaxTree). Ältere
-//   Versionen werden frei, sobald weder Dokument noch Feature sie mehr halten.
-// - Wird für eine Datei eine neuere Version geparst, bricht ein noch laufender
-//   Parse der älteren ab; sein unvollständiger Baum wird nicht abgelegt.
-// - Get liefert den Baum nur aus den aktiven {$IFDEF}-Zweigen (#845), mit den
-//   Symbolen des Projekts aus dem DefinesProvider (ohne: Vordefinitionen). Die
-//   Symbole gehören zum Schlüssel: Nach einem Wechsel von Plattform oder
-//   Konfiguration parst der nächste Zugriff neu. GetAll liefert den Baum aus
-//   allen Zweigen für Funktionen, die bewusst beide Seiten sehen müssen.
-// - Mit IncludeProvider (#860) liest der Präprozessor {$I datei.inc}: Dort
-//   gesetzte Symbole wählen die Zweige der Datei. Der Lauf steht in Processed,
-//   damit Abblenden, Include-Befunde und Inlay-Hinweise ihn nicht wiederholen.
-//   Ändert sich eine Include-Datei, macht IncludesChanged die Bäume mit $I ungültig.
-// Texte ohne geöffnetes Dokument (Index, andere Dateien, Kommandozeile) parst
-// Parse ohne Cache; dort gilt das Speicherbudget aus #185.
-// Kennzahlen (#1356): Stats zählt Zugriffe und Parse-Läufe (Trefferquote) und
-// schätzt den Speicher der lebenden gemeinsamen Bäume (Token und Knoten,
-// einmal beim Anlegen geschätzt, beim Freigeben wieder abgezogen).
+﻿/// <summary>Gemeinsamer, unveränderlicher Syntaxbaum je Dokumentversion, einmal geparst für alle Features.</summary>
+/// <remarks>
+/// Gemeinsamer Syntaxbaum je Dokumentversion (#262). Alle Features holen den
+/// Baum eines geöffneten Dokuments hier ab, statt selbst zu parsen:
+/// - Der Baum hängt an der unveränderlichen Momentaufnahme (ITextDocument.Derived).
+///   Der erste Zugriff parst, gleichzeitige Zugriffe warten auf dasselbe Ergebnis.
+/// - Der Baum ist unveränderlich und referenzgezählt (ISharedSyntaxTree). Ältere
+///   Versionen werden frei, sobald weder Dokument noch Feature sie mehr halten.
+/// - Wird für eine Datei eine neuere Version geparst, bricht ein noch laufender
+///   Parse der älteren ab; sein unvollständiger Baum wird nicht abgelegt.
+/// - Get liefert den Baum nur aus den aktiven {$IFDEF}-Zweigen (#845), mit den
+///   Symbolen des Projekts aus dem DefinesProvider (ohne: Vordefinitionen). Die
+///   Symbole gehören zum Schlüssel: Nach einem Wechsel von Plattform oder
+///   Konfiguration parst der nächste Zugriff neu. GetAll liefert den Baum aus
+///   allen Zweigen für Funktionen, die bewusst beide Seiten sehen müssen.
+/// - Mit IncludeProvider (#860) liest der Präprozessor {$I datei.inc}: Dort
+///   gesetzte Symbole wählen die Zweige der Datei. Der Lauf steht in Processed,
+///   damit Abblenden, Include-Befunde und Inlay-Hinweise ihn nicht wiederholen.
+///   Ändert sich eine Include-Datei, macht IncludesChanged die Bäume mit $I ungültig.
+/// Texte ohne geöffnetes Dokument (Index, andere Dateien, Kommandozeile) parst
+/// Parse ohne Cache; dort gilt das Speicherbudget aus #185.
+/// Kennzahlen (#1356): Stats zählt Zugriffe und Parse-Läufe (Trefferquote) und
+/// schätzt den Speicher der lebenden gemeinsamen Bäume (Token und Knoten,
+/// einmal beim Anlegen geschätzt, beim Freigeben wieder abgezogen).</remarks>
+unit Atlas.Common.Pascal.TreeCache;
 
 interface
 
@@ -36,6 +37,8 @@ type
   /// <summary>Gemeinsam genutzter Syntaxbaum; nur lesen, nicht freigeben.</summary>
   ISharedSyntaxTree = interface
     ['{5E2B7C14-9A3D-4F61-B8E2-3C7D0A9F1B46}']
+    /// <summary>Der geteilte Baum; gehört dem Cache, nur lesen und nicht freigeben. Gültig, solange die Referenz
+    /// gehalten wird.</summary>
     function Tree: TSyntaxTree;
     /// <summary>Zweige der bedingten Kompilierung mit Bedingung und ob sie gelten; leer beim Vollbaum
     /// und bei Texten ohne bedingte Direktive.</summary>

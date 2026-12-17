@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Pascal.XmlDoc.PasDoc;
-
-// Reste aus der Zeit von PasDoc ("// @param", "@returns", "@raises", "@seealso", "@author" …) als XMLDoc-Tags,
-// Teil von Atlas.Common.Pascal.XmlDoc (TXmlDoc.CommentAbove).
+﻿/// <summary>Wandelt PasDoc-Reste wie "// @param" in XMLDoc-Tags um.</summary>
+/// <remarks>
+/// Reste aus der Zeit von PasDoc ("// @param", "@returns", "@raises", "@seealso", "@author" …) als XMLDoc-Tags,
+/// Teil von Atlas.Common.Pascal.XmlDoc (TXmlDoc.CommentAbove).</remarks>
+unit Atlas.Common.Pascal.XmlDoc.PasDoc;
 
 interface
 

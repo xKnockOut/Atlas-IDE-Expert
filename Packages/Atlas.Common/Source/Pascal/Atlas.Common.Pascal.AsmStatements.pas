@@ -1,22 +1,24 @@
-﻿unit Atlas.Common.Pascal.AsmStatements;
-
-// Anweisungen eines asm-Blocks (#1375): Der Parser überspringt Assembler
-// (TParser.ParseAsm); diese Unit teilt die Token zwischen asm und end in
-// Anweisungen mit Befehl und Operanden, für die Regel asm-invalid.
-//   - Eine Anweisung endet am Zeilenende oder an ";" (wie bei dcc).
-//   - Sprungmarken (@@Ende:, Marke:) und Präfixe (lock, rep …) gehören nicht
-//     zum Befehl.
-//   - Operanden trennt ein Komma außerhalb von [] und ().
-//   - Kommentare zählen nicht. Eine Anweisung mit Compiler-Direktive oder
-//     unbekanntem Zeichen gilt als unsicher (Uncertain): Welcher Teil
-//     übersetzt wird, entscheidet erst der Präprozessor. Ebenso { } oder
-//     (* *) mitten in der Anweisung: Andere Assembler (ARM bei Free Pascal:
-//     ldmea r11, {r11, r13}) schreiben damit Registerlisten.
-//   - Mit den Zweigen bedingter Übersetzung (Pascal.ConditionalBranches)
-//     zählen nur Token, die nie ohne das asm übersetzt werden. Der Baum
-//     enthält beide Zweige: Bei {$IFDEF X} asm … {$ELSE} var … begin …
-//     {$ENDIF} end; reicht der Block bis zum gemeinsamen end, der
-//     Pascal-Zweig gehört aber nicht dazu.
+﻿/// <summary>Teilt die Token eines asm-Blocks in Anweisungen mit Befehl und Operanden, für die Regel
+/// asm-invalid.</summary>
+/// <remarks>
+/// Anweisungen eines asm-Blocks (#1375): Der Parser überspringt Assembler
+/// (TParser.ParseAsm); diese Unit teilt die Token zwischen asm und end in
+/// Anweisungen mit Befehl und Operanden, für die Regel asm-invalid.
+///   - Eine Anweisung endet am Zeilenende oder an ";" (wie bei dcc).
+///   - Sprungmarken (@@Ende:, Marke:) und Präfixe (lock, rep …) gehören nicht
+///     zum Befehl.
+///   - Operanden trennt ein Komma außerhalb von [] und ().
+///   - Kommentare zählen nicht. Eine Anweisung mit Compiler-Direktive oder
+///     unbekanntem Zeichen gilt als unsicher (Uncertain): Welcher Teil
+///     übersetzt wird, entscheidet erst der Präprozessor. Ebenso { } oder
+///     (* *) mitten in der Anweisung: Andere Assembler (ARM bei Free Pascal:
+///     ldmea r11, {r11, r13}) schreiben damit Registerlisten.
+///   - Mit den Zweigen bedingter Übersetzung (Pascal.ConditionalBranches)
+///     zählen nur Token, die nie ohne das asm übersetzt werden. Der Baum
+///     enthält beide Zweige: Bei {$IFDEF X} asm … {$ELSE} var … begin …
+///     {$ENDIF} end; reicht der Block bis zum gemeinsamen end, der
+///     Pascal-Zweig gehört aber nicht dazu.</remarks>
+unit Atlas.Common.Pascal.AsmStatements;
 
 interface
 

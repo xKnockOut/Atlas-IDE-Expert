@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Pascal.BodyDoc;
-
-// Kommentar über dem Rumpf einer Methode finden (#2426): Der ///-Block steht
-// oft nur über der Implementierung, nicht über der Deklaration in der Klasse.
-// Gesucht wird der Rumpf im implementation-Teil nach Name und Parametertypen.
+﻿/// <summary>Findet den Doku-Kommentar über dem Rumpf einer Methode im implementation-Teil, wenn er über der Deklaration
+/// fehlt.</summary>
+/// <remarks>
+/// Kommentar über dem Rumpf einer Methode finden (#2426): Der ///-Block steht
+/// oft nur über der Implementierung, nicht über der Deklaration in der Klasse.
+/// Gesucht wird der Rumpf im implementation-Teil nach Name und Parametertypen.</remarks>
+unit Atlas.Common.Pascal.BodyDoc;
 
 interface
 
@@ -25,7 +27,10 @@ type
   strict private
     FLines: TArray<string>;
     FBodies: TDictionary<string, TArray<TBodyDocEntry>>;
+    /// <summary>Trägt jeden Routinenrumpf im implementation-Teil mit Parametertypen und Zeile ein; ohne implementation
+    /// nichts.</summary>
     procedure Build(ATree: TSyntaxTree; const AText: string);
+    /// <summary>Hängt AEntry an die Rümpfe von AQualified an (Schlüssel groß), in Quelltextreihenfolge.</summary>
     procedure Add(const AQualified: string; const AEntry: TBodyDocEntry);
   public
     /// <summary>Index über den Baum ATree von AText; ATree wird nur hier gelesen.</summary>

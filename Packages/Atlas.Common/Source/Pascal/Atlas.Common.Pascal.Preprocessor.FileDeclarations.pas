@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Pascal.Preprocessor.FileDeclarations;
-
-// Konstanten und Aufzählungen der Datei für $IF (#3133), Teil von Atlas.Common.Pascal.Preprocessor.
-// - Der Präprozessor reicht jedes aktive Token in Reihenfolge herein; Token aus inaktiven Zweigen kommen nie an.
-// - Gesammelt werden echte Konstanten (const X = Ausdruck;) und Aufzählungen (type T = (a, b);) auf Ebene der
-//   Unit: nicht in Routinen, nicht in Klassen oder Records, nicht typisiert.
-// - Werte werden erst ausgerechnet, wenn ein $IF danach fragt; dafür ruft die Sammlung den Auswerter des
-//   Präprozessors (TConstantEvaluator).
-// - SizeOf einer Aufzählung folgt aus dem Wertebereich und dem Stand von {$Z}/{$MINENUMSIZE} an ihrer
-//   Deklaration; ohne Schalter in der Datei gilt die Vorgabe des Compilers {$Z1}.
+﻿/// <summary>Sammelt Konstanten und Aufzählungen der Datei für $IF und rechnet sie erst bei Bedarf aus.</summary>
+/// <remarks>
+/// Konstanten und Aufzählungen der Datei für $IF (#3133), Teil von Atlas.Common.Pascal.Preprocessor.
+/// - Der Präprozessor reicht jedes aktive Token in Reihenfolge herein; Token aus inaktiven Zweigen kommen nie an.
+/// - Gesammelt werden echte Konstanten (const X = Ausdruck;) und Aufzählungen (type T = (a, b);) auf Ebene der
+///   Unit: nicht in Routinen, nicht in Klassen oder Records, nicht typisiert.
+/// - Werte werden erst ausgerechnet, wenn ein $IF danach fragt; dafür ruft die Sammlung den Auswerter des
+///   Präprozessors (TConstantEvaluator).
+/// - SizeOf einer Aufzählung folgt aus dem Wertebereich und dem Stand von {$Z}/{$MINENUMSIZE} an ihrer
+///   Deklaration; ohne Schalter in der Datei gilt die Vorgabe des Compilers {$Z1}.</remarks>
+unit Atlas.Common.Pascal.Preprocessor.FileDeclarations;
 
 interface
 
@@ -66,30 +67,60 @@ type
     FValue: string;
     FDepth: Integer;
     FEnumValues: TList<string>;
+    /// <summary>Wertet {$Z…} und {$MINENUMSIZE …} in der Direktive AText aus (auch in Listen wie {$R-,Z4}) und merkt
+    /// die Mindestgröße von Aufzählungen.</summary>
     procedure Switches(const AText: string);
+    /// <summary>Entscheidet nach class oder interface hinter "=", ob AToken einen Rumpf öffnet; Vorwärtsdeklarationen
+    /// und class of nicht.</summary>
     function OpensBody(const AToken: TPascalToken): Boolean;
+    /// <summary>Führt Code-Ebene, Typrümpfe, Klammern und offene Routinenköpfe für AToken nach.</summary>
     procedure Structure(const AToken: TPascalToken);
     /// <summary>record, class … end; True, wenn AToken zu einem Typrumpf gehört.</summary>
     function TypeStructure(const AToken: TPascalToken): Boolean;
+    /// <summary>Zählt begin, asm, try, case und end, initialization und finalization sowie Routinenköpfe mit
+    /// Rumpf.</summary>
     procedure CodeStructure(const AToken: TPascalToken);
+    /// <summary>Wechselt bei interface, implementation, const, type und anderen Abschnittswörtern auf Ebene der Unit
+    /// den Abschnitt.</summary>
     procedure Section(const AToken: TPascalToken);
+    /// <summary>Beginnt mit AToken ein Routinenkopf mit Rumpf (implementation-Teil oder Programm, kein Prozedurtyp,
+    /// kein Parameter)?</summary>
     function IsRoutineHeader(const AToken: TPascalToken): Boolean;
+    /// <summary>Führt die Erkennung von Konstanten und Aufzählungen im aktuellen Abschnitt um AToken weiter.</summary>
     procedure Declaration(const AToken: TPascalToken);
+    /// <summary>Bezeichner am Anfang einer Deklaration: merkt den Namen und wartet je nach Abschnitt auf "=".</summary>
     procedure StartDeclaration(const AToken: TPascalToken);
+    /// <summary>Nach dem Namen einer Konstante: "=" beginnt den Wert; alles andere (typisierte Konstante) wird
+    /// übersprungen.</summary>
     procedure AfterConstName(const AToken: TPascalToken);
     /// <summary>Ausdruck bis AStop auf Klammertiefe 0; True am Ende.</summary>
     function ValueEnds(const AToken: TPascalToken; const AStops: array of string): Boolean;
+    /// <summary>Nach dem Namen eines Typs: "=" folgt; generische Typen werden übersprungen.</summary>
     procedure AfterTypeName(const AToken: TPascalToken);
+    /// <summary>Nach "=": "(" beginnt eine Aufzählung; andere Typen werden übersprungen.</summary>
     procedure AfterTypeEqual(const AToken: TPascalToken);
+    /// <summary>Ein Element der Aufzählung, sein "=" mit festem Wert oder die schließende Klammer.</summary>
     procedure EnumMember(const AToken: TPascalToken);
+    /// <summary>Merkt den Ausdruck des festen Werts beim letzten Element; ")" beendet die Aufzählung.</summary>
     procedure EnumValueEnd(const AToken: TPascalToken);
+    /// <summary>Nur mit ";" nach der Klammer gilt die Aufzählung und wird aufgenommen.</summary>
     procedure AfterEnum(const AToken: TPascalToken);
+    /// <summary>Übergeht Token bis zum ";" auf Klammertiefe 0 (auch in &lt;&gt;).</summary>
     procedure SkipToSemicolon(const AToken: TPascalToken);
+    /// <summary>Hängt den Text von AToken mit Leerzeichen an den gesammelten Ausdruck an.</summary>
     procedure AppendValue(const AToken: TPascalToken);
+    /// <summary>Nimmt die Konstante mit ihrem Ausdruck auf; ausgerechnet wird erst auf Anfrage. Gleicher Name
+    /// ersetzt.</summary>
     procedure AddConstant;
+    /// <summary>Nimmt die Aufzählung mit ihren Werten und der aktuellen Mindestgröße auf; gleicher Name
+    /// ersetzt.</summary>
     procedure AddEnum;
+    /// <summary>SizeOf von AEnum in Bytes (1, 2 oder 4, mindestens MinSize) aus ihren Werten; False, wenn ein Wert
+    /// unbekannt ist.</summary>
     function EnumSize(const AEnum: TFileEnum; out ASize: Integer): Boolean;
   public
+    /// <summary>Leere Sammlung; AEvaluate rechnet konstante Ausdrücke aus. Mindestgröße von Aufzählungen zu Beginn 1
+    /// Byte.</summary>
     constructor Create(const AEvaluate: TConstantEvaluator);
     destructor Destroy; override;
     /// <summary>Nächstes aktives Token der Datei (Kommentare werden übergangen).</summary>

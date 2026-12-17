@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Pascal.Parser.Cursor;
-
-// Grundlage des Parsers (Pascal.Parser): Token lesen, Knoten anlegen, Diagnosen
-// sammeln und nach Fehlern wieder aufsetzen. Die Klassen darüber (Ausdrücke,
-// Deklarationen, Typen, Anweisungen) erben davon; die Kette steht in
-// Pascal.Parser.
+﻿/// <summary>Grundlage des Parsers: Token lesen, Knoten anlegen, Diagnosen sammeln und nach Fehlern wieder
+/// aufsetzen.</summary>
+/// <remarks>
+/// Grundlage des Parsers (Pascal.Parser): Token lesen, Knoten anlegen, Diagnosen
+/// sammeln und nach Fehlern wieder aufsetzen. Die Klassen darüber (Ausdrücke,
+/// Deklarationen, Typen, Anweisungen) erben davon; die Kette steht in
+/// Pascal.Parser.</remarks>
+unit Atlas.Common.Pascal.Parser.Cursor;
 
 interface
 
@@ -31,6 +33,7 @@ type
     Edits: TArray<TTextEdit>;
     /// <summary>Ohne Rückfrage anwendbar (source.fixAll).</summary>
     Safe: Boolean;
+    /// <summary>Korrektur ATitle, die AStart..AEnd durch AText ersetzt; ASafe: ohne Rückfrage anwendbar.</summary>
     class function Create(const ATitle: string; const AStart, AEnd: TTextPosition; const AText: string;
       ASafe: Boolean): TParserFix; static;
   end;
@@ -55,24 +58,46 @@ type
     FTerminators: TArray<string>;
     /// <summary>Übersprungene Bereiche (inaktive Zweige); ihre Token erzeugen keine Diagnosen.</summary>
     FSkip: TArray<TTextRange>;
+    /// <summary>Hinter dem letzten bedeutungstragenden Token?</summary>
     function AtEnd: Boolean; inline;
+    /// <summary>Aktuelles Token; hinter dem Ende ein Platzhalter der Art Unknown am Dateiende.</summary>
     function Current: TPascalToken;
+    /// <summary>Token ADelta Stellen vom aktuellen entfernt (negativ = zurück); außerhalb ein Platzhalter der Art
+    /// Unknown am Dateiende.</summary>
     function PeekToken(ADelta: Integer): TPascalToken;
+    /// <summary>Ist das aktuelle Token das Schlüsselwort AWord? False am Ende.</summary>
     function IsKw(const AWord: string): Boolean; overload;
+    /// <summary>Ist das aktuelle Token eines der Schlüsselwörter AWords (ohne Beachtung der Groß-/Kleinschreibung)?
+    /// False am Ende.</summary>
     function IsKw(const AWords: array of string): Boolean; overload;
+    /// <summary>Ist das aktuelle Token das Symbol ASymbol? False am Ende.</summary>
     function IsSym(const ASymbol: string): Boolean;
+    /// <summary>Ist das aktuelle Token ein Bezeichner? False am Ende.</summary>
     function IsIdent: Boolean;
+    /// <summary>Ist das aktuelle Token der Bezeichner AText (ohne Beachtung der Groß-/Kleinschreibung)?</summary>
     function IsIdentText(const AText: string): Boolean;
+    /// <summary>Ist das Token ADelta Stellen weiter das Symbol ASymbol?</summary>
     function PeekIsSym(ADelta: Integer; const ASymbol: string): Boolean;
+    /// <summary>Ist das Token ADelta Stellen weiter das Schlüsselwort AWord?</summary>
     function PeekIsKw(ADelta: Integer; const AWord: string): Boolean;
     /// <summary>Zweigpfad des Tokens AIndex in FTokens; '' außerhalb jeder Bedingung (#3136).</summary>
     function PathAt(AIndex: Integer): string;
+    /// <summary>Geht ein Token weiter; am Ende nichts. Fragt alle 4096 Schritte den Abbruch ab und springt dann ans
+    /// Ende.</summary>
     procedure Advance;
+    /// <summary>Geht weiter, wenn das aktuelle Token das Schlüsselwort AWord ist; True dann.</summary>
     function AcceptKw(const AWord: string): Boolean;
+    /// <summary>Geht weiter, wenn das aktuelle Token das Symbol ASymbol ist; True dann.</summary>
     function AcceptSym(const ASymbol: string): Boolean;
+    /// <summary>Neuer Knoten der Art AKind ohne Bereich; der Aufrufer hängt ihn in den Baum (oder gibt ihn frei) und
+    /// setzt den Bereich mit FinishNode.</summary>
     function StartNode(AKind: TSyntaxKind): TSyntaxNode;
+    /// <summary>Setzt den Bereich von ANode vom Token AStartIndex bis vor das aktuelle; ohne gelesenes Token leer an
+    /// der Stelle des nächsten.</summary>
     procedure FinishNode(ANode: TSyntaxNode; AStartIndex: Integer);
+    /// <summary>Index des aktuellen Tokens als Anfang für FinishNode.</summary>
     function NodeStart: Integer; inline;
+    /// <summary>Knoten der Art AKind mit Namen AName über genau dem aktuellen Token; geht ein Token weiter.</summary>
     function Leaf(AKind: TSyntaxKind; const AName: string): TSyntaxNode;
     /// <summary>Teilt das aktuelle Token ">=" in ">" und "=" (IBaz&lt;string&gt;=nil, #1142).</summary>
     procedure SplitGreaterEqual;
@@ -80,12 +105,15 @@ type
     /// </summary>
     function IsControlChar: Boolean;
   public
+    /// <summary>Zerlegt AText in Token und behält die bedeutungstragenden außerhalb der Bereiche ASkip; ACancellation
+    /// nil = ohne Abbruch.</summary>
     constructor Create(const AText: string; const ACancellation: IPascalCancellation;
       const ASkip: TArray<TTextRange>); overload;
     /// <summary>Wie oben; an der Stelle jedes {$I} aus AIncludes stehen dessen Token (#3139). Sie tragen den
     /// Bereich der Direktive, damit Knoten und Meldungen in der Hauptdatei auf das {$I} fallen.</summary>
     constructor Create(const AText: string; const ACancellation: IPascalCancellation;
       const ASkip: TArray<TTextRange>; const AIncludes: TArray<TIncludedCode>); overload;
+    /// <summary>Wie oben ohne übersprungene Bereiche.</summary>
     constructor Create(const AText: string; const ACancellation: IPascalCancellation); overload;
     destructor Destroy; override;
   end;
@@ -93,22 +121,33 @@ type
   /// <summary>Diagnosen, erwartete Token und Wiederaufsetzen nach Fehlern.</summary>
   TParserBase = class(TParserCursor)
   protected
+    /// <summary>Erwartet das Schlüsselwort AWord und geht weiter; sonst Diagnose E2029, ohne weiterzugehen.</summary>
     procedure ExpectKw(const AWord: string);
+    /// <summary>Erwartet das Symbol ASymbol und geht weiter; sonst Diagnose (bei ";" wie E2029 fehlendes Semikolon),
+    /// ohne weiterzugehen.</summary>
     procedure ExpectSym(const ASymbol: string);
+    /// <summary>Text des aktuellen Bezeichners, danach weiter; sonst Diagnose und ''.</summary>
     function ExpectIdent: string;
+    /// <summary>Meldet AMessage am aktuellen Token.</summary>
     procedure Diagnose(const AMessage: string);
     /// <summary>Fehlendes ';' in Deklarationen (wie E2029).</summary>
     procedure DiagnoseMissingSemicolon; overload;
     /// <summary>Wie oben; AStatement: zwischen Anweisungen, dort meldet der Compiler E2066.</summary>
     procedure DiagnoseMissingSemicolon(AStatement: Boolean); overload;
+    /// <summary>Meldet AMessage für den Bereich AStartPos..AEndPos.</summary>
     procedure DiagnoseAt(const AMessage: string; const AStartPos, AEndPos: TTextPosition);
     /// <summary>Meldung mit Compilercode: AMessage bekommt „(wie ACode).“ angehängt.</summary>
     procedure DiagnoseCode(const ACode, AMessage: string; const AStartPos, AEndPos: TTextPosition); overload;
     /// <summary>Wie oben, mit Korrektur AFix.</summary>
     procedure DiagnoseCode(const ACode, AMessage: string; const AStartPos, AEndPos: TTextPosition;
       const AFix: TParserFix); overload;
+    /// <summary>Nimmt ADiagnostic auf; eine zweite Meldung an derselben Anfangsstelle wie die letzte fällt
+    /// weg.</summary>
     procedure AddDiagnostic(const ADiagnostic: TSyntaxDiagnostic);
+    /// <summary>Wie unten mit Code E2029.</summary>
     procedure DiagnoseUnexpected(const AExpected: string); overload;
+    /// <summary>Meldet wie der Compiler "AExpected erwartet, aber '…' gefunden" (am Ende: Dateiende gefunden) mit Code
+    /// ACode am aktuellen Token.</summary>
     procedure DiagnoseUnexpected(const ACode, AExpected: string); overload;
     /// <summary>Nicht geschlossene Strings und Kommentare (E2052, E2057), Zahlen mit leerem Exponenten (E2053)
     /// und die Prüfungen am Baum.</summary>
@@ -120,13 +159,26 @@ type
     procedure DiagnoseOpenString(const AToken: TPascalToken);
     /// <summary>Offener Kommentar bis Dateiende (E2057); alle Meldungen dahinter fallen weg.</summary>
     procedure DiagnoseOpenComment(const AToken: TPascalToken);
+    /// <summary>Kann der Parser für ARecovery am aktuellen Token wieder aufsetzen (Abschnittsende, Deklarations-,
+    /// Mitglieds- oder Anweisungsanfang)?</summary>
     function IsRecoveryPoint(ARecovery: TRecovery): Boolean;
+    /// <summary>Meldet den Fehler und überspringt Token bis zum nächsten Wiederaufsetzpunkt (mindestens eines) als
+    /// Knoten Error unter AParent; am Ende nichts.</summary>
     procedure SkipError(AParent: TSyntaxNode; ARecovery: TRecovery);
+    /// <summary>Liest einen Namen mit Punkten (System.SysUtils); fehlt hinter einem Punkt der Name, Diagnose E2372. ''
+    /// ohne Bezeichner.</summary>
     function ParseQualifiedName: string;
+    /// <summary>Endet hier ein Deklarationsabschnitt (Dateiende, implementation, initialization, finalization, begin,
+    /// end, asm)?</summary>
     function IsSectionEnd: Boolean;
+    /// <summary>Beginnt hier ein Deklarationsabschnitt, eine Routine oder ein Attribut?</summary>
     function IsDeclarationStart: Boolean;
+    /// <summary>Beginnt hier eine Routine (auch class-Methoden und operator), aber kein Feld namens Operator?</summary>
     function IsRoutineStart: Boolean;
+    /// <summary>Erhöht die Tiefe, solange sie unter cMaxNesting liegt; False, wenn zu tief (dann TooDeep).</summary>
     function EnterNesting: Boolean;
+    /// <summary>Meldet zu tiefe Verschachtelung und liefert einen Knoten Error; der Rest der Datei wird nicht mehr
+    /// gelesen. Der Aufrufer hängt den Knoten ein.</summary>
     function TooDeep: TSyntaxNode;
   end;
 
@@ -134,8 +186,11 @@ const
   /// <summary>Höchste Verschachtelungstiefe; schützt vor Stapelüberlauf bei kaputtem Code.</summary>
   cMaxNesting = 256;
 
+/// <summary>Gleich ohne Beachtung der Groß-/Kleinschreibung?</summary>
 function SameWord(const A, B: string): Boolean; inline;
+/// <summary>Liegt A vor B (Zeile, dann Spalte)?</summary>
 function Before(const A, B: TTextPosition): Boolean; inline;
+/// <summary>Liegt APos in einem der Bereiche ARanges (Anfang eingeschlossen, Ende nicht)?</summary>
 function InRanges(const APos: TTextPosition; const ARanges: TArray<TTextRange>): Boolean;
 /// <summary>Steht ein {$I datei.inc} hinter APrevious an der Stelle eines Werts (#849)? Siehe
 /// TPascalParser.IncludeAsValue.</summary>

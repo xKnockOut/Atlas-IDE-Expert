@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Pascal.DeclaredTypes;
-
-// Deklarierte Typen der Bezeichner einer Datei für typbasierte Regeln und Befehle (#153,
-// Stufe 2): Variablen der Unit, Felder der Klassen, Parameter, lokale und
-// Inline-Variablen. Ohne Namensauflösung über Units hinweg (#17): Was in der
-// Datei nicht deklariert ist, hat den Typ ''. Die Regeln treffen dann keine
-// Aussage.
+﻿/// <summary>Deklarierte Typen der Bezeichner einer Datei (Variablen, Felder, Parameter, lokale und Inline-Variablen)
+/// ohne Namensauflösung.</summary>
+/// <remarks>
+/// Deklarierte Typen der Bezeichner einer Datei für typbasierte Regeln und Befehle (#153,
+/// Stufe 2): Variablen der Unit, Felder der Klassen, Parameter, lokale und
+/// Inline-Variablen. Ohne Namensauflösung über Units hinweg (#17): Was in der
+/// Datei nicht deklariert ist, hat den Typ ''. Die Regeln treffen dann keine
+/// Aussage.</remarks>
+unit Atlas.Common.Pascal.DeclaredTypes;
 
 interface
 
@@ -33,7 +35,10 @@ type
     FRoutineScopes: TObjectDictionary<TSyntaxNode, TScope>;
     FRoutines: TList<TSyntaxNode>;
     FInlineVars: TList<TSyntaxNode>;
+    /// <summary>Quelltext des ersten Typknotens unter ANode, getrimmt; '' ohne.</summary>
     function TypeText(ANode: TSyntaxNode): string;
+    /// <summary>Trägt jeden Namen von ANode (durch Kommas getrennt, klein) mit dessen Typtext in AScope ein; ohne Typ
+    /// nichts.</summary>
     procedure AddNames(AScope: TScope; ANode: TSyntaxNode);
     /// <summary>Sammelt die Deklarationen aus dem Baum; iterativ mit eigenem Rahmenstapel.</summary>
     procedure Walk(ARoot: TSyntaxNode);
@@ -44,6 +49,7 @@ type
     /// <summary>Felder einer Klasse, eines Records oder Objekts; Sichtbarkeitsabschnitte kommen auf den
     /// Stapel.</summary>
     procedure VisitClassType(AFrames: TList<TFrame>; AType: TSyntaxNode; const AOwnerClass: string);
+    /// <summary>Trägt die Variablen von ASection in den Bereich der Routine ANode ein, sonst in den der Unit.</summary>
     procedure VisitVarSection(ANode, ASection: TSyntaxNode);
     /// <summary>Neuer Gültigkeitsbereich für die Routine ARoutine mit ihren Parametern.</summary>
     procedure AddRoutine(ARoutine: TSyntaxNode);
@@ -51,8 +57,11 @@ type
     function InlineVarType(const AName: string; const APosition: TTextPosition; ARoutine: TSyntaxNode): string;
     /// <summary>Typ von AKey aus den Deklarationen von ARoutine oder den Feldern ihrer Klasse.</summary>
     function RoutineScopeType(ARoutine: TSyntaxNode; const AKey: string; out AType: string): Boolean;
+    /// <summary>Innerste Routine, die APosition enthält; nil außerhalb.</summary>
     function RoutineAt(const APosition: TTextPosition): TSyntaxNode;
   public
+    /// <summary>Sammelt die Deklarationen aus ATree über AText; ATree nil oder ohne Wurzel: leer. ATree wird nur hier
+    /// gelesen.</summary>
     constructor Create(ATree: TSyntaxTree; const AText: string);
     destructor Destroy; override;
     /// <summary>Typ von AName an APosition als Quelltext, z. B. 'Integer' oder 'TArray&lt;Byte&gt;';

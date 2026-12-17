@@ -1,21 +1,23 @@
-﻿unit Atlas.Common.Pascal.ExpressionText;
-
-// Ausdrücke aus dem Syntaxbaum als Text für Umformungen (Kette L: #646, #656,
-// #684): Vorrang nach Delphi, Klammern nur, wo der Vorrang sie verlangt,
-// lesbares Verneinen und Vergleich zweier Ausdrücke unabhängig von Leerraum,
-// Kommentaren, Groß-/Kleinschreibung und äußeren Klammern.
-//   Vorrang (höher bindet stärker):
-//     5 Operand (Name, Literal, Aufruf, Klammer, Menge)
-//     4 not, @, Vorzeichen
-//     3 * / div mod and shl shr as
-//     2 + - or xor
-//     1 = <> < > <= >= in is
-//     0 bedingter Ausdruck if … then … else …
-//   Verneinen: Vergleiche drehen (= ↔ <>, < ↔ >=, > ↔ <=), and/or nach De
-//   Morgan, not X wird X, True ↔ False, in und is werden not (…). Die
-//   Reihenfolge der Operanden bleibt, damit die Kurzschlussauswertung gleich
-//   bleibt. Ohne Typprüfung: and/or gelten nur dort als boolesch, wo der
-//   Aufrufer einen booleschen Ausdruck übergibt (Bedingung von if/while).
+﻿/// <summary>Ausdrücke aus dem Syntaxbaum als Text: Vorrang, nötige Klammern, Verneinen und Vergleich unabhängig von der
+/// Schreibweise.</summary>
+/// <remarks>
+/// Ausdrücke aus dem Syntaxbaum als Text für Umformungen (Kette L: #646, #656,
+/// #684): Vorrang nach Delphi, Klammern nur, wo der Vorrang sie verlangt,
+/// lesbares Verneinen und Vergleich zweier Ausdrücke unabhängig von Leerraum,
+/// Kommentaren, Groß-/Kleinschreibung und äußeren Klammern.
+///   Vorrang (höher bindet stärker):
+///     5 Operand (Name, Literal, Aufruf, Klammer, Menge)
+///     4 not, @, Vorzeichen
+///     3 * / div mod and shl shr as
+///     2 + - or xor
+///     1 = &lt;&gt; &lt; &gt; &lt;= &gt;= in is
+///     0 bedingter Ausdruck if … then … else …
+///   Verneinen: Vergleiche drehen (= ↔ &lt;&gt;, &lt; ↔ &gt;=, &gt; ↔ &lt;=), and/or nach De
+///   Morgan, not X wird X, True ↔ False, in und is werden not (…). Die
+///   Reihenfolge der Operanden bleibt, damit die Kurzschlussauswertung gleich
+///   bleibt. Ohne Typprüfung: and/or gelten nur dort als boolesch, wo der
+///   Aufrufer einen booleschen Ausdruck übergibt (Bedingung von if/while).</remarks>
+unit Atlas.Common.Pascal.ExpressionText;
 
 interface
 
@@ -35,6 +37,7 @@ type
   TExpressionPart = record
     Text: string;
     Precedence: Integer;
+    /// <summary>Teil mit Text AText und dessen Vorrang APrecedence.</summary>
     class function Create(const AText: string; APrecedence: Integer): TExpressionPart; static;
     /// <summary>Text mit Klammern, wenn der Vorrang unter AMinimum liegt.</summary>
     function AtLeast(AMinimum: Integer): string;

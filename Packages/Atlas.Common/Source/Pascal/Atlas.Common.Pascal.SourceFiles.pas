@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Pascal.SourceFiles;
-
-// Quelltexte eines Laufs: Text, Zeilen und Syntaxbaum je Datei höchstens einmal gelesen bzw. geparst. Gemeinsamer
-// Baustein für Doku-Auflösung, Umbenennen der Doku und ähnliche Läufe über mehrere Dateien.
+﻿/// <summary>Quelltexte eines Laufs: Text, Zeilen und Syntaxbaum je Datei höchstens einmal gelesen.</summary>
+/// <remarks>
+/// Quelltexte eines Laufs: Text, Zeilen und Syntaxbaum je Datei höchstens einmal gelesen bzw. geparst. Gemeinsamer
+/// Baustein für Doku-Auflösung, Umbenennen der Doku und ähnliche Läufe über mehrere Dateien.</remarks>
+unit Atlas.Common.Pascal.SourceFiles;
 
 interface
 

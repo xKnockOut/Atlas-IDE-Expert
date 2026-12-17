@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Pascal.SyntaxNodes;
-
-// Kleine Abfragen am Syntaxbaum, die Prüfregeln, Editierbefehle und LSP-Funktionen gemeinsam brauchen: Name einer
-// Punktkette, Klammern um einen Ausdruck, umgebende Routine oder Anweisung, Kind an einem Offset, Direktiven eines
-// Kopfs. Regeln bringen keine eigenen Kopien dieser Helfer mit (atlas-duplicates.json). Alle Läufe sind iterativ;
-// nil als Knoten ist überall erlaubt, wo es dokumentiert ist.
+﻿/// <summary>Kleine gemeinsame Abfragen am Syntaxbaum: Punktketten, Klammern, umgebende Routine oder Anweisung, Kind an
+/// einem Offset.</summary>
+/// <remarks>
+/// Kleine Abfragen am Syntaxbaum, die Prüfregeln, Editierbefehle und LSP-Funktionen gemeinsam brauchen: Name einer
+/// Punktkette, Klammern um einen Ausdruck, umgebende Routine oder Anweisung, Kind an einem Offset, Direktiven eines
+/// Kopfs. Regeln bringen keine eigenen Kopien dieser Helfer mit (atlas-duplicates.json). Alle Läufe sind iterativ;
+/// nil als Knoten ist überall erlaubt, wo es dokumentiert ist.</remarks>
+unit Atlas.Common.Pascal.SyntaxNodes;
 
 interface
 

@@ -1,39 +1,40 @@
-﻿unit Atlas.Common.Pascal.UsesEdits;
-
-// uses-Listen ergänzen und umschreiben (#180), ohne Protokollbezug; gelesen werden sie mit
-// TPascalUses (Atlas.Common.Pascal.UsesClauses).
-//
-// - Rewrite (#284) schreibt die schlichten Listen neu: doppelte entfernen,
-//   sortieren (alphabetisch, nach Namespace gruppiert oder nach Herkunft
-//   gegliedert, #2794), Namen streichen. Listen mit Direktiven ({$IFDEF})
-//   bleiben unberührt.
-// - Kommentare in der Liste: Eine Kommentarzeile beginnt einen Abschnitt
-//   (// Formulare); sortiert wird nur innerhalb der Abschnitte, die
-//   Kommentarzeilen bleiben stehen. Ein Kommentar hinter einem Eintrag (in
-//   derselben Zeile) wandert mit dem Eintrag. Ohne Sortieren bleibt die
-//   Zeilenaufteilung, nur gestrichene Einträge entfallen.
-// - Nach Herkunft: je Gruppe (TUsesGroups) eine eigene Zeile, bei Bedarf
-//   umbrochen, mit Gruppenkommentar { System } darüber, sobald es mehr als
-//   eine Gruppe gibt. Alte Gruppenkommentare entfallen, andere Kommentare vor
-//   dem ersten Eintrag bleiben.
-// - Gleichnamige Deklarationen (#3445): Delphi sucht einen Bezeichner ohne
-//   Punkt davor in den uses-Einträgen von hinten nach vorn, die zuletzt
-//   genannte Unit gewinnt (DeleteFile aus System.SysUtils hinter
-//   Winapi.Windows). Mit TUsesRewrite.DeclaredOf bleibt beim Sortieren jede
-//   Unit, die einen in der Datei so genannten Namen liefert, hinter den
-//   anderen Einträgen ihrer Liste, die ihn auch deklarieren. Sonst wird wie
-//   gewohnt sortiert; nach Herkunft kann eine Gruppe dafür zweimal erscheinen.
-//
-// - Abschnitt: in einer Unit interface oder implementation, je nachdem, wo der
-//   Cursor steht; in Programmen und Packages die uses nach dem Kopf.
-// - Gibt es dort schon ein uses, kommt der Name vor dessen Semikolon, hinter den
-//   letzten Eintrag in dessen Zeile. Eine eigene Zeile mit gleicher Einrückung
-//   bekommt er nur, wenn die mehrzeilige Liste einen Eintrag je Zeile führt
-//   oder die letzte Zeile sonst zu lang würde.
-//   Sonst entsteht hinter dem Abschnittswort ein neues uses.
-// - Eine Unit gilt als eingebunden, wenn sie in einem der beiden uses steht,
-//   auch ohne Namespace-Präfix (SysUtils für System.SysUtils, wenn "System"
-//   zu den Namespaces des Projekts gehört).
+﻿/// <summary>Ergänzt uses-Listen und schreibt sie neu (doppelte entfernen, sortieren, gruppieren).</summary>
+/// <remarks>
+/// uses-Listen ergänzen und umschreiben (#180), ohne Protokollbezug; gelesen werden sie mit
+/// TPascalUses (Atlas.Common.Pascal.UsesClauses).
+///
+/// - Rewrite (#284) schreibt die schlichten Listen neu: doppelte entfernen,
+///   sortieren (alphabetisch, nach Namespace gruppiert oder nach Herkunft
+///   gegliedert, #2794), Namen streichen. Listen mit Direktiven ({$IFDEF})
+///   bleiben unberührt.
+/// - Kommentare in der Liste: Eine Kommentarzeile beginnt einen Abschnitt
+///   (// Formulare); sortiert wird nur innerhalb der Abschnitte, die
+///   Kommentarzeilen bleiben stehen. Ein Kommentar hinter einem Eintrag (in
+///   derselben Zeile) wandert mit dem Eintrag. Ohne Sortieren bleibt die
+///   Zeilenaufteilung, nur gestrichene Einträge entfallen.
+/// - Nach Herkunft: je Gruppe (TUsesGroups) eine eigene Zeile, bei Bedarf
+///   umbrochen, mit Gruppenkommentar { System } darüber, sobald es mehr als
+///   eine Gruppe gibt. Alte Gruppenkommentare entfallen, andere Kommentare vor
+///   dem ersten Eintrag bleiben.
+/// - Gleichnamige Deklarationen (#3445): Delphi sucht einen Bezeichner ohne
+///   Punkt davor in den uses-Einträgen von hinten nach vorn, die zuletzt
+///   genannte Unit gewinnt (DeleteFile aus System.SysUtils hinter
+///   Winapi.Windows). Mit TUsesRewrite.DeclaredOf bleibt beim Sortieren jede
+///   Unit, die einen in der Datei so genannten Namen liefert, hinter den
+///   anderen Einträgen ihrer Liste, die ihn auch deklarieren. Sonst wird wie
+///   gewohnt sortiert; nach Herkunft kann eine Gruppe dafür zweimal erscheinen.
+///
+/// - Abschnitt: in einer Unit interface oder implementation, je nachdem, wo der
+///   Cursor steht; in Programmen und Packages die uses nach dem Kopf.
+/// - Gibt es dort schon ein uses, kommt der Name vor dessen Semikolon, hinter den
+///   letzten Eintrag in dessen Zeile. Eine eigene Zeile mit gleicher Einrückung
+///   bekommt er nur, wenn die mehrzeilige Liste einen Eintrag je Zeile führt
+///   oder die letzte Zeile sonst zu lang würde.
+///   Sonst entsteht hinter dem Abschnittswort ein neues uses.
+/// - Eine Unit gilt als eingebunden, wenn sie in einem der beiden uses steht,
+///   auch ohne Namespace-Präfix (SysUtils für System.SysUtils, wenn "System"
+///   zu den Namespaces des Projekts gehört).</remarks>
+unit Atlas.Common.Pascal.UsesEdits;
 
 interface
 

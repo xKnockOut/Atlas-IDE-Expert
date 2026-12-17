@@ -1,27 +1,29 @@
-﻿unit Atlas.Common.Pascal.ParamOwnership;
-
-// Was eine Routine mit einem übergebenen Objekt macht, je Parameter aus ihrem
-// Rumpf (Freigabe über Unit-Grenzen). Der Index-Extraktor hängt die Zusammenfassung
-// an die Symbole der Routine (TIndexSymbol.ParamOwnership), die Leckregeln und
-// die Marke „Wer gibt das frei?“ fragen sie beim Aufruf ab
-// (Atlas.Common.Semantics.CallOwnership). So sieht Atlas auch dann, ob ein Objekt
-// freigegeben wird, wenn es an eine Routine einer anderen Unit geht.
-//
-//   NoObject  Parameter eines einfachen Typs (string, Integer, Interface …) oder ohne Rumpf: keine Aussage nötig;
-//             bei einem Interface-Parameter, den der Rumpf nur liest (Mitglieder, Vergleich; nicht zugewiesen, nicht
-//             weitergegeben, nicht in Closures), ist OnlyRead gesetzt, kodiert als 'r' (create-to-const-interface-param)
-//   Unknown   nicht sicher einzuordnen: out, neu belegt, in einer lokalen Routine oder anonymen Methode benutzt,
-//             an einen Aufruf über ein anderes Objekt weitergegeben, asm oder with in der Routine
-//   Borrows   nur gelesen bzw. gefüllt (Mitglieder, Vergleich, lesende Routinen); Weitergaben an Routinen, die
-//             über ihren Namen auffindbar sind, stehen in Forwards und gelten erst nach deren Prüfung
-//   Frees     gibt das Objekt frei (Free, FreeAndNil, Destroy …)
-//   Keeps     übernimmt es: Zuweisung an Feld, Variable oder Result, Exit(X), X as I, [X], @X, raise X …
-//
-// Kodierung je Routine als ein Text, Parameter durch ';' getrennt, je Parameter ein Zeichen aus cEffectMarks,
-// bei Borrows danach '>' und die Weitergaben "Routine#Stelle" durch ',' getrennt (Stelle ab 0):
-//   "b;-;f"          erster Parameter geliehen, zweiter einfach, dritter freigegeben
-//   "b>Fill#1"       geliehen, aber an Fill als zweites Argument weitergegeben
-// '' = nichts zu sagen (keine Parameter oder nur einfache bzw. unklare).
+﻿/// <summary>Ermittelt je Parameter aus dem Rumpf, was eine Routine mit einem übergebenen Objekt macht.</summary>
+/// <remarks>
+/// Was eine Routine mit einem übergebenen Objekt macht, je Parameter aus ihrem
+/// Rumpf (Freigabe über Unit-Grenzen). Der Index-Extraktor hängt die Zusammenfassung
+/// an die Symbole der Routine (TIndexSymbol.ParamOwnership), die Leckregeln und
+/// die Marke „Wer gibt das frei?“ fragen sie beim Aufruf ab
+/// (Atlas.Common.Semantics.CallOwnership). So sieht Atlas auch dann, ob ein Objekt
+/// freigegeben wird, wenn es an eine Routine einer anderen Unit geht.
+///
+///   NoObject  Parameter eines einfachen Typs (string, Integer, Interface …) oder ohne Rumpf: keine Aussage nötig;
+///             bei einem Interface-Parameter, den der Rumpf nur liest (Mitglieder, Vergleich; nicht zugewiesen, nicht
+///             weitergegeben, nicht in Closures), ist OnlyRead gesetzt, kodiert als 'r'
+///             (create-to-const-interface-param)
+///   Unknown   nicht sicher einzuordnen: out, neu belegt, in einer lokalen Routine oder anonymen Methode benutzt,
+///             an einen Aufruf über ein anderes Objekt weitergegeben, asm oder with in der Routine
+///   Borrows   nur gelesen bzw. gefüllt (Mitglieder, Vergleich, lesende Routinen); Weitergaben an Routinen, die
+///             über ihren Namen auffindbar sind, stehen in Forwards und gelten erst nach deren Prüfung
+///   Frees     gibt das Objekt frei (Free, FreeAndNil, Destroy …)
+///   Keeps     übernimmt es: Zuweisung an Feld, Variable oder Result, Exit(X), X as I, [X], @X, raise X …
+///
+/// Kodierung je Routine als ein Text, Parameter durch ';' getrennt, je Parameter ein Zeichen aus cEffectMarks,
+/// bei Borrows danach '&gt;' und die Weitergaben "Routine#Stelle" durch ',' getrennt (Stelle ab 0):
+///   "b;-;f"          erster Parameter geliehen, zweiter einfach, dritter freigegeben
+///   "b&gt;Fill#1"       geliehen, aber an Fill als zweites Argument weitergegeben
+/// '' = nichts zu sagen (keine Parameter oder nur einfache bzw. unklare).</remarks>
+unit Atlas.Common.Pascal.ParamOwnership;
 
 interface
 
@@ -62,6 +64,8 @@ type
     /// <summary>Zusammenfassungen je Parameter wie Summarize, unkodiert; nil ohne Rumpf oder Parameterliste.
     /// </summary>
     class function Analyze(ARoutine: TSyntaxNode): TArray<TParamSummary>; static;
+    /// <summary>Zusammenfassungen ASummaries als Text für den Index (je Parameter durch ";" getrennt, mit
+    /// Weiterreichungen); '' ohne Aussage (kein Parameter leiht, gibt frei, übernimmt oder wird nur gelesen).</summary>
     class function Encode(const ASummaries: TArray<TParamSummary>): string; static;
     /// <summary>Zusammenfassung des Parameters AParam (ab 0) aus AEncoded; False, wenn es ihn dort nicht gibt.
     /// </summary>

@@ -1,12 +1,13 @@
-﻿unit Atlas.Common.Pascal.RoutineFlow;
-
-// Verlauf der Routine bis zum Cursor (#3248): welche Namen im Rumpf vorher angelegt (X := TKlasse.Create),
-// zugewiesen, freigegeben (X.Free, FreeAndNil(X), X := nil) oder nur verwendet wurden, und ob das sicher bis zum
-// Cursor gilt (nicht nur in einem if-Zweig, einer Schleife oder einem except, die vor dem Cursor enden). Dazu die
-// Prüfung "if X = nil then X := |" und die Konstruktoren einer Klasse.
-//
-// Ohne Namensauflösung: Die Ereignisse tragen Name und Offset; ob zwei Namen dieselbe Deklaration meinen,
-// entscheidet der Aufrufer mit dem Resolver (lokal verdeckt global, äußere Routinen).
+﻿/// <summary>Verlauf der Routine bis zum Cursor: angelegte, zugewiesene, freigegebene und verwendete Namen.</summary>
+/// <remarks>
+/// Verlauf der Routine bis zum Cursor (#3248): welche Namen im Rumpf vorher angelegt (X := TKlasse.Create),
+/// zugewiesen, freigegeben (X.Free, FreeAndNil(X), X := nil) oder nur verwendet wurden, und ob das sicher bis zum
+/// Cursor gilt (nicht nur in einem if-Zweig, einer Schleife oder einem except, die vor dem Cursor enden). Dazu die
+/// Prüfung "if X = nil then X := |" und die Konstruktoren einer Klasse.
+///
+/// Ohne Namensauflösung: Die Ereignisse tragen Name und Offset; ob zwei Namen dieselbe Deklaration meinen,
+/// entscheidet der Aufrufer mit dem Resolver (lokal verdeckt global, äußere Routinen).</remarks>
+unit Atlas.Common.Pascal.RoutineFlow;
 
 interface
 

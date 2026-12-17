@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Pascal.EventAssignments;
-
-// Methoden, die der Code einem Ereignis zuweist: "OnClose := FormClose;", "FEvents.OnEditorPaintLine :=
-// PaintLine;", "Timer.OnTimer := Later.Tick;". Solche Methoden brauchen ein Objekt (method-without-self) und
-// behalten die Parameternamen ihres Ereignistyps (naming-prefix), wie die Ereignisse der Formulardatei. Erkannt
-// wird eine Zuweisung an eine Property OnXyz, rechts eine Kette von Namen ohne Aufruf.
+﻿/// <summary>Findet Methoden, die der Code einem Ereignis zuweist, für method-without-self und naming-prefix.</summary>
+/// <remarks>
+/// Methoden, die der Code einem Ereignis zuweist: "OnClose := FormClose;", "FEvents.OnEditorPaintLine :=
+/// PaintLine;", "Timer.OnTimer := Later.Tick;". Solche Methoden brauchen ein Objekt (method-without-self) und
+/// behalten die Parameternamen ihres Ereignistyps (naming-prefix), wie die Ereignisse der Formulardatei. Erkannt
+/// wird eine Zuweisung an eine Property OnXyz, rechts eine Kette von Namen ohne Aufruf.</remarks>
+unit Atlas.Common.Pascal.EventAssignments;
 
 interface
 

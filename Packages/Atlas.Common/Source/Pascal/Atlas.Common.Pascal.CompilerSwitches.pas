@@ -1,25 +1,26 @@
-﻿unit Atlas.Common.Pascal.CompilerSwitches;
-
-// Wirksame Compiler-Schalter an einer Stelle (#558), aus einem Lauf des
-// Präprozessors (#15):
-//   - Schalter R, Q, O, C, I (Bereichs- und Überlaufprüfung, Optimierung,
-//     Assertions, I/O-Prüfung): Stand aus der .dproj der aktiven
-//     Konfiguration ("$R+" in den Defines, "*" = Vorgabe des Compilers), dann
-//     jede wirksame lokale Direktive vor der Stelle ({$R-}, {$R-,Q+},
-//     {$RANGECHECKS OFF}).
-//   - Ausrichtung A: DCC_Alignment bzw. 8, dann {$A+} (8), {$A-} (1), {$A4},
-//     {$ALIGN 4}, {$ALIGN ON|OFF}.
-//   - Hinweise und Warnungen: DCC_Hints, DCC_Warnings (Vorgabe an), dann
-//     {$HINTS OFF}, {$WARNINGS OFF}.
-//   - Einzelne Warnungen: DCC_<Bezeichner> = false bzw. error in der .dproj,
-//     dann {$WARN Bezeichner OFF|ON|ERROR|DEFAULT}. Gezeigt werden die
-//     abgeschalteten und die als Fehler gemeldeten.
-//   - {$PUSHOPT}/{$POPOPT} sichern bzw. stellen alle diese Stände wieder her.
-//   - Bedingte Symbole: Projekt und Compiler, dann wirksame $DEFINE/$UNDEF.
-// Direktiven aus Include-Dateien zählen an der Stelle ihrer $I-Direktive,
-// Direktiven in inaktiven Zweigen gar nicht. Herkunft je Wert: Vorgabe des
-// Compilers, Projektoption (Name der Eigenschaft), Direktive mit Zeile bzw.
-// Include-Datei mit Zeile. Abweichend heißt: anders als in der .dproj.
+﻿/// <summary>Ermittelt die wirksamen Compiler-Schalter an einer Stelle aus .dproj und Präprozessorlauf.</summary>
+/// <remarks>
+/// Wirksame Compiler-Schalter an einer Stelle (#558), aus einem Lauf des
+/// Präprozessors (#15):
+///   - Schalter R, Q, O, C, I (Bereichs- und Überlaufprüfung, Optimierung,
+///     Assertions, I/O-Prüfung): Stand aus der .dproj der aktiven
+///     Konfiguration ("$R+" in den Defines, "*" = Vorgabe des Compilers), dann
+///     jede wirksame lokale Direktive vor der Stelle ({$R-}, {$R-,Q+},
+///     {$RANGECHECKS OFF}).
+///   - Ausrichtung A: DCC_Alignment bzw. 8, dann {$A+} (8), {$A-} (1), {$A4},
+///     {$ALIGN 4}, {$ALIGN ON|OFF}.
+///   - Hinweise und Warnungen: DCC_Hints, DCC_Warnings (Vorgabe an), dann
+///     {$HINTS OFF}, {$WARNINGS OFF}.
+///   - Einzelne Warnungen: DCC_&lt;Bezeichner&gt; = false bzw. error in der .dproj,
+///     dann {$WARN Bezeichner OFF|ON|ERROR|DEFAULT}. Gezeigt werden die
+///     abgeschalteten und die als Fehler gemeldeten.
+///   - {$PUSHOPT}/{$POPOPT} sichern bzw. stellen alle diese Stände wieder her.
+///   - Bedingte Symbole: Projekt und Compiler, dann wirksame $DEFINE/$UNDEF.
+/// Direktiven aus Include-Dateien zählen an der Stelle ihrer $I-Direktive,
+/// Direktiven in inaktiven Zweigen gar nicht. Herkunft je Wert: Vorgabe des
+/// Compilers, Projektoption (Name der Eigenschaft), Direktive mit Zeile bzw.
+/// Include-Datei mit Zeile. Abweichend heißt: anders als in der .dproj.</remarks>
+unit Atlas.Common.Pascal.CompilerSwitches;
 
 interface
 
@@ -43,6 +44,7 @@ type
     FileName: string;
     /// <summary>Zeile der Direktive, 0-basiert; -1 ohne.</summary>
     Line: Integer;
+    /// <summary>Herkunft der Art AKind mit Text AText; ohne Datei, Zeile -1.</summary>
     class function Make(AKind: TSwitchOriginKind; const AText: string): TSwitchOrigin; static;
   end;
 
@@ -56,6 +58,7 @@ type
     /// <summary>Stand ohne lokale Direktiven (.dproj bzw. Vorgabe).</summary>
     ProjectValue: string;
     Origin: TSwitchOrigin;
+    /// <summary>Weicht der wirksame Wert vom Wert des Projekts ab (ohne Beachtung der Groß-/Kleinschreibung)?</summary>
     function Deviates: Boolean;
   end;
 
@@ -65,6 +68,7 @@ type
   TSwitchDefineOrigin = record
     Name: string;
     Origin: TSwitchOrigin;
+    /// <summary>Symbol AName mit der Herkunft AOrigin.</summary>
     class function Create(const AName: string; const AOrigin: TSwitchOrigin): TSwitchDefineOrigin; static;
   end;
 

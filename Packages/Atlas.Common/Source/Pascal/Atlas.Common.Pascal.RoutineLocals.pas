@@ -1,11 +1,12 @@
-﻿unit Atlas.Common.Pascal.RoutineLocals;
-
-// Lokale Namen einer Routine und ihre Zugriffe, gemeinsam für Extrahieren
-// (#50) und Einbetten (#103), auch für anonyme Methoden (#680): Parameter,
-// var- und const-Abschnitt, Inline-Variablen und for var mit ihrem
-// Gültigkeitsbereich; Zugriff eines
-// Bezeichners (Lesen, Schreiben, beides) und das Entfernen von Namen aus
-// einem var-Eintrag.
+﻿/// <summary>Lokale Namen einer Routine mit Gültigkeitsbereich und Zugriffen, für Extrahieren und Einbetten.</summary>
+/// <remarks>
+/// Lokale Namen einer Routine und ihre Zugriffe, gemeinsam für Extrahieren
+/// (#50) und Einbetten (#103), auch für anonyme Methoden (#680): Parameter,
+/// var- und const-Abschnitt, Inline-Variablen und for var mit ihrem
+/// Gültigkeitsbereich; Zugriff eines
+/// Bezeichners (Lesen, Schreiben, beides) und das Entfernen von Namen aus
+/// einem var-Eintrag.</remarks>
+unit Atlas.Common.Pascal.RoutineLocals;
 
 interface
 

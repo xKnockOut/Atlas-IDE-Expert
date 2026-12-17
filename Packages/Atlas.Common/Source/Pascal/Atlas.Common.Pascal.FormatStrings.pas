@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Pascal.FormatStrings;
-
-// Zerlegung von Formatstrings für System.SysUtils.Format (#56): Platzhalter
-// "%" [Index ":"] ["-"] [Breite] ["." Genauigkeit] Typ mit Breite und
-// Genauigkeit auch als "*" (aus der Argumentliste) und "%%" für ein
-// Prozentzeichen. Wie FormatBuf der RTL zählt ein Index die folgenden
-// Platzhalter ab dieser Stelle weiter. Typbuchstaben: d u e f g n m p s x,
-// ohne Groß-/Kleinschreibung. Dazu der Wert eines Pascal-Stringliterals aus
-// Teilen in Hochkommas und Zeichencodes (#13, #$0A). Gemeinsamer Baustein von
-// format-args und format-without-settings.
+﻿/// <summary>Zerlegt Formatstrings von Format in Platzhalter mit Index, Breite, Genauigkeit und Typ.</summary>
+/// <remarks>
+/// Zerlegung von Formatstrings für System.SysUtils.Format (#56): Platzhalter
+/// "%" [Index ":"] ["-"] [Breite] ["." Genauigkeit] Typ mit Breite und
+/// Genauigkeit auch als "*" (aus der Argumentliste) und "%%" für ein
+/// Prozentzeichen. Wie FormatBuf der RTL zählt ein Index die folgenden
+/// Platzhalter ab dieser Stelle weiter. Typbuchstaben: d u e f g n m p s x,
+/// ohne Groß-/Kleinschreibung. Dazu der Wert eines Pascal-Stringliterals aus
+/// Teilen in Hochkommas und Zeichencodes (#13, #$0A). Gemeinsamer Baustein von
+/// format-args und format-without-settings.</remarks>
+unit Atlas.Common.Pascal.FormatStrings;
 
 interface
 
@@ -45,6 +46,7 @@ type
     function ArgumentCount: Integer;
     /// <summary>Hat ein Platzhalter einen Index (%0:s)?</summary>
     function HasExplicitIndex: Boolean;
+    /// <summary>Platzhalter von AFormat in Reihenfolge; "%%" und Text dazwischen zählen nicht.</summary>
     class function Parse(const AFormat: string): TFormatString; static;
     /// <summary>Hängt der Typbuchstabe vom Gebietsschema ab (e f g n m)?</summary>
     class function IsLocaleType(AType: Char): Boolean; static;

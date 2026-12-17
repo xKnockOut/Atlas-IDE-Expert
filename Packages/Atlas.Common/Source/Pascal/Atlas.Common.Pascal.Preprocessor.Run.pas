@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Pascal.Preprocessor.Run;
-
-// Ein Lauf des Präprozessors, Teil von Atlas.Common.Pascal.Preprocessor (TPascalPreprocessor.Process): aktive
-// Token, bedingte Zweige, $DEFINE/$UNDEF, Schalter und $IFOPT, Include-Dateien, Befunde und die Stellen für
-// Hover und Abblenden.
+﻿/// <summary>Ein Lauf des Präprozessors über einen Text.</summary>
+/// <remarks>
+/// Ein Lauf des Präprozessors, Teil von Atlas.Common.Pascal.Preprocessor (TPascalPreprocessor.Process): aktive
+/// Token, bedingte Zweige, $DEFINE/$UNDEF, Schalter und $IFOPT, Include-Dateien, Befunde und die Stellen für
+/// Hover und Abblenden.</remarks>
+unit Atlas.Common.Pascal.Preprocessor.Run;
 
 interface
 

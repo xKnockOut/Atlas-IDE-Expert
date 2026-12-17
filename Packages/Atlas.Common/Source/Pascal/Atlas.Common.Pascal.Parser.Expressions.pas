@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Pascal.Parser.Expressions;
-
-// Ausdrücke des Parsers (Pascal.Parser): Operatoren nach Vorrang, Faktoren,
-// Literale, generische Argumente und lange Operatorketten (#1094, siehe
-// Kopf von Pascal.Parser). Anonyme Methoden und Typverweise liefern die
-// Klassen darüber.
+﻿/// <summary>Ausdrücke des Parsers: Operatoren nach Vorrang, Faktoren, Literale und generische Argumente.</summary>
+/// <remarks>
+/// Ausdrücke des Parsers (Pascal.Parser): Operatoren nach Vorrang, Faktoren,
+/// Literale, generische Argumente und lange Operatorketten (#1094, siehe
+/// Kopf von Pascal.Parser). Anonyme Methoden und Typverweise liefern die
+/// Klassen darüber.</remarks>
+unit Atlas.Common.Pascal.Parser.Expressions;
 
 interface
 
@@ -22,6 +23,7 @@ type
 
   /// <summary>Folge desselben assoziativen Operators, die ParseSimpleExpression bzw. ParseTerm sammelt.</summary>
   TOperatorRun = record
+    /// <summary>Operator der Folge, klein geschrieben (z. B. "+", "or", "and").</summary>
     Operator: string;
     Operands: TArray<TChainOperand>;
     Count: Integer;
@@ -29,19 +31,31 @@ type
   /// <summary>Ausdrücke; anonyme Methoden und Typverweise liefern die Klassen darüber.</summary>
   TExpressionParser = class(TParserBase)
   protected
+    /// <summary>Liest einen Ausdruck samt Vergleichen (auch "is not" und "not in"); hängt ihn an AParent, wenn nicht
+    /// nil, und liefert ihn.</summary>
     function ParseExpression(AParent: TSyntaxNode): TSyntaxNode;
     /// <summary>Steht auf einem Vergleich: = &lt;&gt; &lt; &gt; &lt;= &gt;= in is, is not, not in.</summary>
     function AtRelationalOperator: Boolean;
+    /// <summary>Liest Terme mit + - or xor; Ketten desselben Operators werden gesammelt (TOperatorRun). Ohne
+    /// Elternknoten.</summary>
     function ParseSimpleExpression: TSyntaxNode;
+    /// <summary>Liest Faktoren mit * / div mod and shl shr as; Ketten desselben Operators werden gesammelt. Ohne
+    /// Elternknoten.</summary>
     function ParseTerm: TSyntaxNode;
+    /// <summary>Liest einen Faktor (ParseFactorBody); zu tief verschachtelt: Knoten Error aus TooDeep.</summary>
     function ParseFactor: TSyntaxNode;
+    /// <summary>Liest not, Vorzeichen, @, den bedingten Ausdruck "if … then … else …" oder einen Operanden mit
+    /// nachgestellten Teilen.</summary>
     function ParseFactorBody: TSyntaxNode;
+    /// <summary>Liest einen Operanden mit nachgestellten Teilen (.Name, (…), […], ^, &lt;Typen&gt;); ohne Operand
+    /// Diagnose und Knoten Error.</summary>
     function ParsePrimary: TSyntaxNode;
     /// <summary>Operand ohne nachgestellte Teile; nil, wenn hier kein Ausdruck beginnt.</summary>
     function ParseOperand(AStart: Integer): TSyntaxNode;
     /// <summary>Operand ab Schlüsselwort oder Klammer (nil, inherited, anonyme Methode, (…), […]); sonst nil.
     /// </summary>
     function ParseKeywordOperand(AStart: Integer): TSyntaxNode;
+    /// <summary>Liest "inherited [Name[&lt;Typen&gt;]]" ab dem Token AStart als Knoten InheritedExpr.</summary>
     function ParseInherited(AStart: Integer): TSyntaxNode;
     /// <summary>Element einer Record- oder Array-Konstante; () ist darin die leere Record-Konstante, alle
     /// Felder null: (Name: 'CR0'), (), (Name: 'CR2').</summary>
@@ -62,8 +76,14 @@ type
     function LooksLikeGenericArgs(AInType: Boolean): Boolean; overload;
     /// <summary>'a'#13'b'^M als ein Literal; Steuerzeichen ^M stehen im Namen als #13 (#862).</summary>
     function ParseStringLiteral: TSyntaxNode;
+    /// <summary>Liest generische Argumente &lt;T, U&gt; als Knoten GenericArgs unter AParent; "&gt;=" am Ende wird
+    /// geteilt.</summary>
     procedure ParseGenericArgs(AParent: TSyntaxNode);
+    /// <summary>Liest Argumente bis ACloser (")" oder "]") als Ausdrücke unter AParent, auch benannte (Name := Wert)
+    /// und Formatangaben (X:10:2); liest ACloser mit.</summary>
     procedure ParseArguments(AParent: TSyntaxNode; const ACloser: string);
+    /// <summary>Knoten BinaryExpr mit Operator AOperator und den Operanden ALeft und ARight, Bereich vom Token
+    /// AStartIndex bis vor das aktuelle.</summary>
     function Binary(const AOperator: string; ALeft, ARight: TSyntaxNode; AStartIndex: Integer): TSyntaxNode;
     /// <summary>Wie Binary, mit ausdrücklichem Ende (Token-Index exklusiv) statt der aktuellen Position.</summary>
     function BinaryUpTo(const AOperator: string; ALeft, ARight: TSyntaxNode; AStartIndex,

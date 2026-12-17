@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Pascal.FormatRoutines;
-
-// Routinen mit Formatstring und Argumentliste [...] wie Format (#56, #451): eine gemeinsame Liste für die Regel
-// format-args und die Platzhalter im Parameter-Hint. Vorher führte die Regel ihre Liste allein.
-// Eingebaut: Format, FmtStr, FormatBuf, StrFmt, StrLFmt, WideFormat, WideFmtStr, Exception.CreateFmt,
-// Exception.CreateFmtHelp und TStringBuilder.AppendFormat. Eigene Einträge kommen aus der Option formatMethods
-// der Regel (atlas.json) und aus formatFunctions der Projektdatei .atlas (#486, über den Projektkontext der IDE).
-// Ein Eintrag mit Punkt ist eine Methode: Ohne Namensauflösung genügt dann der Methodenname hinter einem
-// beliebigen Qualifizierer (EImport.CreateFmt, mBuilder.AppendFormat).
+﻿/// <summary>Gemeinsame Liste der Routinen mit Formatstring und Argumentliste für format-args und den
+/// Parameter-Hint.</summary>
+/// <remarks>
+/// Routinen mit Formatstring und Argumentliste [...] wie Format (#56, #451): eine gemeinsame Liste für die Regel
+/// format-args und die Platzhalter im Parameter-Hint. Vorher führte die Regel ihre Liste allein.
+/// Eingebaut: Format, FmtStr, FormatBuf, StrFmt, StrLFmt, WideFormat, WideFmtStr, Exception.CreateFmt,
+/// Exception.CreateFmtHelp und TStringBuilder.AppendFormat. Eigene Einträge kommen aus der Option formatMethods
+/// der Regel (atlas.json) und aus formatFunctions der Projektdatei .atlas (#486, über den Projektkontext der IDE).
+/// Ein Eintrag mit Punkt ist eine Methode: Ohne Namensauflösung genügt dann der Methodenname hinter einem
+/// beliebigen Qualifizierer (EImport.CreateFmt, mBuilder.AppendFormat).</remarks>
+unit Atlas.Common.Pascal.FormatRoutines;
 
 interface
 
@@ -18,6 +20,8 @@ type
     Name: string;
     FormatIndex: Integer;
     IsMethod: Boolean;
+    /// <summary>Eintrag für die Routine AName mit dem Formatstring an Argumentstelle AFormatIndex (ab 0); AIsMethod:
+    /// über ein Objekt aufgerufen.</summary>
     constructor Create(const AName: string; AFormatIndex: Integer; AIsMethod: Boolean);
   end;
 
