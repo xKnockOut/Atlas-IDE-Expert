@@ -31,6 +31,9 @@ type
     procedure FixButtonCallsOnFix;
     [Test]
     procedure WhyExplainsInTheWindow;
+    /// <summary>„Ganze Liste“ erklärt im Fenster und öffnet den Bericht über OnFix.</summary>
+    [Test]
+    procedure FullListExplainsAndOpensReport;
     [Test]
     procedure ProjectsBecomeSubLines;
     /// <summary>#2142: Stand je Projekt mit Prozent, Stufe oder „wartet“ und Füllung des Balkens.</summary>
@@ -161,7 +164,7 @@ begin
   mResult := TAtlasSetupChecklist.CheckIndexGaps(mData);
   Assert.AreEqual('Index: 3 Units aus uses fehlen, Prüfregeln prüfen dort teilweise',
     TAtlasSetupTexts.ResultText(mResult));
-  Assert.AreEqual('Warum?', TAtlasSetupTexts.FixCaption(mResult.Fix));
+  Assert.AreEqual('Ganze Liste', TAtlasSetupTexts.FixCaption(mResult.Fix));
   Assert.AreEqual(TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupWhyIndexGaps) + sLineBreak +
     '- Vcl.Forms (nicht auf den Suchpfaden, Nutzer: 12)' + sLineBreak +
     '- ToolsAPI (nur als .dcu, Nutzer: 4)' + sLineBreak +
@@ -261,6 +264,37 @@ begin
   finally
     mWindow.Free;
   end;
+end;
+
+procedure TAtlasSetupWindowTests.FullListExplainsAndOpensReport;
+var
+  mWindow: TAtlasSetupWindow;
+  mData: TAtlasSetupInput;
+  mResults: TArray<TAtlasSetupResult>;
+  mFix: TAtlasSetupFix;
+begin
+  mData := Input;
+  mData.Status.GapsKnown := True;
+  mData.Status.GapCount := 1;
+  mData.Status.Gaps := [TAtlasSetupGap.Create('Vcl.Forms', 'notOnPaths', 2)];
+  mResults := TAtlasSetupChecklist.Evaluate(mData);
+  mFix := TAtlasSetupFix.None;
+  mWindow := TAtlasSetupWindow.CreateSetup(nil, TAtlasColors.Light);
+  try
+    mWindow.SetResults(mResults);
+    mWindow.OnFix :=
+      procedure(AResult: TAtlasSetupResult)
+      begin
+        mFix := AResult.Fix;
+      end;
+    Assert.AreEqual('Ganze Liste', mWindow.FixButtons[High(mResults)].Caption);
+    mWindow.FixButtons[High(mResults)].Click;
+    Assert.AreEqual(Ord(TAtlasSetupFix.ShowIndexGaps), Ord(mFix), 'Bericht öffnen');
+    Assert.AreEqual(TAtlasSetupTexts.WhyText(mResults[High(mResults)]), mWindow.Note, 'Erklärung bleibt');
+  finally
+    mWindow.Free;
+  end;
+  mResults := nil;
 end;
 
 procedure TAtlasSetupWindowTests.ProjectsBecomeSubLines;

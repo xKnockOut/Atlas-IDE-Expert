@@ -244,12 +244,20 @@ end;
 
 procedure TAtlasIssueStartPlanTests.OpenAndWorkAfterStart;
 begin
-  Assert.AreEqual(Integer(Ord(TAtlasStartOpen.Project)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(True, True, ''))));
+  Assert.AreEqual(Integer(Ord(TAtlasStartOpen.Project)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(True, True, '',
+    ''))));
   Assert.AreEqual(Integer(Ord(TAtlasStartOpen.Worktree)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(True, True,
-    'C:\p-ATL-7'))));
-  Assert.AreEqual(Integer(Ord(TAtlasStartOpen.None)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(False, True, ''))),
+    'C:\p-ATL-7', ''))));
+  Assert.AreEqual(Integer(Ord(TAtlasStartOpen.None)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(False, True, '',
+    ''))),
     'Ordner als Tracker-Projekt');
-  Assert.AreEqual(Integer(Ord(TAtlasStartOpen.None)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(True, False, ''))));
+  Assert.AreEqual(Integer(Ord(TAtlasStartOpen.None)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(True, False, '',
+    ''))));
+  // SVN „frisch auschecken“: nicht das bisherige Projekt öffnen, sondern das im neuen Ordner anbieten.
+  Assert.AreEqual(Integer(Ord(TAtlasStartOpen.Checkout)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(True, True, '',
+    'C:\p-ATL-7'))), 'frisch ausgecheckt');
+  Assert.AreEqual(Integer(Ord(TAtlasStartOpen.Checkout)), Integer(Ord(TAtlasIssueStartFlow.OpenAfter(False, False, '',
+    'C:\p-ATL-7'))), 'frisch ausgecheckt ohne Projektdatei');
   Assert.AreEqual(Integer(Ord(TAtlasStartWork.Offer)), Integer(Ord(TAtlasIssueStartFlow.WorkAfter('', False))));
   Assert.AreEqual(Integer(Ord(TAtlasStartWork.Restore)), Integer(Ord(TAtlasIssueStartFlow.WorkAfter('', True))));
   Assert.AreEqual(Integer(Ord(TAtlasStartWork.None)), Integer(Ord(TAtlasIssueStartFlow.WorkAfter('C:\p-ATL-7',

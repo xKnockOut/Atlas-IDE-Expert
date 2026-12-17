@@ -51,6 +51,12 @@ type
     /// <summary>Der Fingerabdruck ist SHA-256 (64 Hexziffern) und hängt nicht vom Projektordner ab.</summary>
     [Test]
     procedure FingerprintIsShaAndWithoutPaths;
+    /// <summary>F-16: WouldAsk und Pending sagen, ob Check fragen würde, ohne selbst zu fragen.</summary>
+    [Test]
+    procedure PendingNamesOpenQuestionsWithoutAsking;
+    /// <summary>F-17: Geänderte files-Masken oder ein anderes Zeitlimit verlangen eine neue Zustimmung.</summary>
+    [Test]
+    procedure FingerprintCoversFilesAndTimeout;
     /// <summary>Die Ablage liegt im Benutzerprofil, nicht im Projektordner, und überlebt eine neue Sitzung.</summary>
     [Test]
     procedure StoreLivesInUserProfileNotProjectFolder;
@@ -282,6 +288,51 @@ begin
   Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.StartProfile));
 end;
 
+procedure TAtlasTaskTrustTests.PendingNamesOpenQuestionsWithoutAsking;
+var
+  mTrust: TAtlasTaskTrust;
+begin
+  Assert.AreEqual(0, Integer(Length(TAtlasTaskTrust.Pending(nil, FProject, [Task('lint.exe')]))), 'ohne Trust');
+  FAnswer := TAtlasTaskTrustAnswer.NotNow;
+  mTrust := NewTrust;
+  try
+    Assert.AreEqual(1, Integer(Length(TAtlasTaskTrust.Pending(mTrust, FProject, [Task('lint.exe')]))));
+    Assert.AreEqual(0, FAsks, 'Pending fragt nicht');
+    mTrust.Check(FProject, Task('lint.exe'), TAtlasTaskTrustKind.BeforeBuild);
+    Assert.AreEqual(1, FAsks);
+    Assert.IsFalse(mTrust.WouldAsk(FProject, Task('lint.exe'), TAtlasTaskTrustKind.BeforeBuild),
+      'in dieser Sitzung schon gefragt');
+    Assert.IsTrue(mTrust.WouldAsk(FProject, Task('other.exe'), TAtlasTaskTrustKind.BeforeBuild), 'anderer Stand');
+    mTrust.Grant(FProject, Task('other.exe'), TAtlasTaskTrustKind.BeforeBuild);
+    Assert.IsFalse(mTrust.WouldAsk(FProject, Task('other.exe'), TAtlasTaskTrustKind.BeforeBuild), 'erlaubt');
+    mTrust.Unattended := True;
+    Assert.IsFalse(mTrust.WouldAsk(FProject, Task('third.exe'), TAtlasTaskTrustKind.BeforeBuild), 'unbeaufsichtigt');
+  finally
+    mTrust.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.FingerprintCoversFilesAndTimeout;
+var
+  mTask: TAtlasTaskDefinition;
+  mPrint: string;
+begin
+  mTask := Task('lint.exe');
+  mTask.Files := ['*.md'];
+  mPrint := TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save);
+  mTask.Files := ['**'];
+  Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'Maske erweitert');
+  mTask.Files := ['*.md', '!x.md'];
+  Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'Maske ergänzt');
+  // Grenzen zwischen den Masken zählen: ['a', 'b'] ist nicht ['ab'].
+  mTask.Files := ['*.m', 'd'];
+  Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'Grenzen');
+  mTask.Files := ['*.md'];
+  Assert.AreEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'unverändert');
+  mTask.TimeoutSec := 30;
+  Assert.AreNotEqual(mPrint, TAtlasTaskTrust.Fingerprint(mTask, TAtlasTaskTrustKind.Save), 'Zeitlimit');
+end;
+
 procedure TAtlasTaskTrustTests.StoreLivesInUserProfileNotProjectFolder;
 var
   mFile, mAppData: string;
@@ -390,7 +441,9 @@ begin
     mAllowed := TAtlasTaskTrust.Filter(mTrust, FProject, mTasks, False, mRefused);
     Assert.AreEqual(1, Integer(Length(mAllowed)), 'ohne Frage nur Gemerktes');
     Assert.AreEqual('Lint', mAllowed[0].Name);
-    Assert.AreEqual(0, Integer(Length(mRefused)), 'ohne Frage keine Ablehnung');
+    // Auch ohne Frage nennt Filter die nicht gemerkte Aufgabe (F-16: keine modale Frage im Compile-Ereignis).
+    Assert.AreEqual(1, Integer(Length(mRefused)), 'ohne Frage abgelehnt');
+    Assert.AreEqual('Test', mRefused[0]);
     Assert.AreEqual(0, FAsks);
     mAllowed := TAtlasTaskTrust.Filter(mTrust, FProject, mTasks, True, mRefused);
     Assert.AreEqual(1, Integer(Length(mAllowed)));
@@ -413,7 +466,8 @@ begin
   Assert.AreEqual('Lint', mRefused[0]);
   mAllowed := TAtlasTaskTrust.Filter(nil, FProject, [Task('lint.exe')], False, mRefused);
   Assert.AreEqual(0, Integer(Length(mAllowed)));
-  Assert.AreEqual(0, Integer(Length(mRefused)));
+  Assert.AreEqual(1, Integer(Length(mRefused)), 'auch ohne Frage abgelehnt');
+  Assert.AreEqual('Lint', mRefused[0]);
 end;
 
 procedure TAtlasTaskTrustTests.MissingEnvValueCountsAsEmpty;
@@ -454,8 +508,9 @@ procedure TAtlasTaskTrustTests.FingerprintFormatIsPinned;
 var
   mRenamed: TAtlasTaskDefinition;
 begin
-  // SHA-256 über "18:atlas-task-trust-14:Lint8:lint.exe1:15:--all3:src1:14:MODE2:ci4:save".
-  Assert.AreEqual('ac5e51b3349f5591818ddba2b1d5648c8e68047c738222d58b1552f33d52cb8b',
+  // SHA-256 über "18:atlas-task-trust-24:Lint8:lint.exe1:15:--all3:src1:14:MODE2:ci4:save1:01:0" (Version 2 mit
+  // files-Masken und Zeitlimit, F-17).
+  Assert.AreEqual('2657e132e27a7d400dc2c62f2b03fdcbf520fed46b63ac2df0475b6a099cc3a3',
     TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.Save));
   mRenamed := Task('lint.exe');
   mRenamed.Name := 'Lint2';

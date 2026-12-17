@@ -879,10 +879,10 @@ procedure TAtlasIdeIssueStart.OpenAfter(const AJob: TAtlasIssueStartJob);
 var
   mOpen: string;
 begin
-  // Danach das Projekt öffnen (ein offenes bleibt offen); im worktree nur nach Rückfrage das dortige. Ein Ordner
-  // als gewähltes Tracker-Projekt (#1927) lässt sich nicht öffnen.
+  // Danach das Projekt öffnen (ein offenes bleibt offen); im worktree bzw. frischen SVN-Checkout nur nach Rückfrage
+  // das dortige. Ein Ordner als gewähltes Tracker-Projekt (#1927) lässt sich nicht öffnen.
   case TAtlasIssueStartFlow.OpenAfter(TAtlasIdeFiles.IsProjectFile(AJob.Project), FContext.Welcome <> nil,
-    AJob.Outcome.Folder) of
+    AJob.Outcome.Folder, AJob.Outcome.CheckoutFolder) of
     TAtlasStartOpen.Project:
       FContext.Welcome.Open(AJob.Project);
     TAtlasStartOpen.Worktree:
@@ -893,15 +893,13 @@ begin
           FContext.Welcome.Open(mOpen);
         end;
       end;
+    TAtlasStartOpen.Checkout:
+      // SVN „frisch auschecken“ (#1290): die alte Arbeitskopie bleibt; dieselbe Gruppe im neuen Ordner anbieten.
+      TAtlasTrackerVcs.Dialogs.OfferOpen(AJob.Project, AJob.Outcome.WorkingRoot, AJob.Outcome.CheckoutFolder);
     TAtlasStartOpen.None:
       begin
         // Nichts zu öffnen.
       end;
-  end;
-  // SVN „frisch auschecken“ (#1290): die alte Arbeitskopie bleibt; dieselbe Gruppe im neuen Ordner anbieten.
-  if AJob.Outcome.CheckoutFolder <> '' then
-  begin
-    TAtlasTrackerVcs.Dialogs.OfferOpen(AJob.Project, AJob.Outcome.WorkingRoot, AJob.Outcome.CheckoutFolder);
   end;
   // Externals festgeschrieben bzw. mitverzweigt und umgeschaltet (#1291): Index neu.
   if AJob.Outcome.IndexRebuild then

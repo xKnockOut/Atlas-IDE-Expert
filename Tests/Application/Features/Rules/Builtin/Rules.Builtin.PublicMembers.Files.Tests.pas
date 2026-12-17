@@ -2,7 +2,8 @@
 
 // Kandidaten von unused-public-member aus dem Wortindex (TPublicMemberFiles): nur Dateien mit dem Namen, dazu
 // immer die, über die der Index nichts sagt; ohne Index oder bei nicht gezählten Wörtern alle. Bäume anderer
-// Dateien je Lauf einmal geparst, höchstens cMaxTrees Stück (TPublicMemberTrees).
+// Dateien je Lauf einmal geparst, höchstens cMaxTrees Stück (TPublicMemberTrees). String-Literale und
+// Formularnamen je Datei einmal ausgewertet, neu nur bei geändertem Text (TPublicMemberNames).
 
 interface
 
@@ -33,6 +34,27 @@ type
     procedure TreesParsedOncePerFile;
     [Test]
     procedure OldestTreeFallsAway;
+  end;
+
+  [TestFixture]
+  TPublicMemberNamesTests = class
+  public
+    [Test]
+    procedure LiteralsIgnoreCase;
+    [Test]
+    procedure LiteralsFollowChangedText;
+    [Test]
+    procedure LiteralsEvaluatedOncePerText;
+    [Test]
+    procedure FormNamesAreObjectsAndEvents;
+    [Test]
+    procedure BinaryFormHasNoNames;
+    [Test]
+    procedure StartsAgainAboveMaxFiles;
+    /// <summary>P-06: Ein Lauf liest jede Datei einmal, egal für wie viele Mitglieder er fragt; auch eine nicht
+    /// lesbare.</summary>
+    [Test]
+    procedure RunReadsEachFileOnce;
   end;
 
 implementation
@@ -192,7 +214,157 @@ begin
   end;
 end;
 
+{ TPublicMemberNamesTests }
+
+const
+  cForm = 'object Form1: TForm1'#13#10'  Caption = ''Speichern'''#13#10'  object Button1: TButton'#13#10 +
+    '    OnClick = Button1Click'#13#10'  end'#13#10'end';
+
+procedure TPublicMemberNamesTests.LiteralsIgnoreCase;
+var
+  mNames: TPublicMemberNames;
+  mFound: IPublicMemberNames;
+begin
+  mNames := TPublicMemberNames.Create;
+  try
+    mFound := mNames.Literals(Files[0], UnitText('Eins', '  AListe.Add(''Speichern''); Lauf;'));
+    Assert.IsTrue(mFound.Contains(UpperCase('''speichern''')));
+    // Bezeichner und Teile eines Literals zählen nicht.
+    Assert.IsFalse(mFound.Contains(UpperCase('''Lauf''')));
+    Assert.IsFalse(mFound.Contains(UpperCase('''Speicher''')));
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TPublicMemberNamesTests.LiteralsFollowChangedText;
+var
+  mNames: TPublicMemberNames;
+begin
+  mNames := TPublicMemberNames.Create;
+  try
+    Assert.IsTrue(mNames.Literals(Files[0], UnitText('Eins', '  AListe.Add(''Alt'');')).Contains('''ALT'''));
+    Assert.IsFalse(mNames.Literals(Files[0], UnitText('Eins', '  AListe.Add(''Neu'');')).Contains('''ALT'''));
+    Assert.IsTrue(mNames.Literals(Files[0], UnitText('Eins', '  AListe.Add(''Neu'');')).Contains('''NEU'''));
+    Assert.AreEqual(1, mNames.Count);
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TPublicMemberNamesTests.LiteralsEvaluatedOncePerText;
+var
+  mNames: TPublicMemberNames;
+  mFirst, mSecond: IPublicMemberNames;
+begin
+  mNames := TPublicMemberNames.Create;
+  try
+    mFirst := mNames.Literals(Files[0], UnitText('Eins', '  AListe.Add(''a'');'));
+    mSecond := mNames.Literals('c:\p\eins.pas', UnitText('Eins', '  AListe.Add(''a'');'));
+    Assert.AreSame(mFirst, mSecond, 'neu ausgewertet');
+    // Unit und Formular derselben Datei sind zwei Einträge.
+    mNames.FormNames(Files[0], cForm);
+    Assert.AreEqual(2, mNames.Count);
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TPublicMemberNamesTests.FormNamesAreObjectsAndEvents;
+var
+  mNames: TPublicMemberNames;
+  mFound: IPublicMemberNames;
+begin
+  mNames := TPublicMemberNames.Create;
+  try
+    mFound := mNames.FormNames('C:\P\Eins.dfm', cForm);
+    Assert.IsTrue(mFound.Contains('FORM1'));
+    Assert.IsTrue(mFound.Contains('BUTTON1'));
+    Assert.IsTrue(mFound.Contains('BUTTON1CLICK'));
+    // Wie TFormModel.Occurrences: Texte von Eigenschaften und Klassennamen sind keine Verwendung.
+    Assert.IsFalse(mFound.Contains('SPEICHERN'));
+    Assert.IsFalse(mFound.Contains('TBUTTON'));
+    Assert.IsFalse(mFound.Contains('CLICK'));
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TPublicMemberNamesTests.BinaryFormHasNoNames;
+var
+  mNames: TPublicMemberNames;
+begin
+  mNames := TPublicMemberNames.Create;
+  try
+    Assert.IsFalse(mNames.FormNames('C:\P\Eins.dfm', 'TPF0'#6'TForm1'#5'Form1').Contains('FORM1'));
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TPublicMemberNamesTests.StartsAgainAboveMaxFiles;
+var
+  mNames: TPublicMemberNames;
+  mIndex: Integer;
+begin
+  mNames := TPublicMemberNames.Create;
+  try
+    for mIndex := 1 to TPublicMemberNames.cMaxFiles do
+    begin
+      mNames.Literals(Format('C:\P\U%d.pas', [mIndex]), '');
+    end;
+    Assert.AreEqual(TPublicMemberNames.cMaxFiles, mNames.Count);
+    mNames.Literals('C:\P\Neu.pas', '');
+    Assert.AreEqual(1, mNames.Count);
+  finally
+    mNames.Free;
+  end;
+end;
+
+procedure TPublicMemberNamesTests.RunReadsEachFileOnce;
+var
+  mNames: TPublicMemberNames;
+  mRun: TPublicMemberRunNames;
+  mReads: Integer;
+begin
+  mReads := 0;
+  mNames := TPublicMemberNames.Create;
+  try
+    mRun := TPublicMemberRunNames.Create(mNames,
+      function(const AFile: string; out AText: string): Boolean
+      begin
+        Inc(mReads);
+        AText := '';
+        Result := AFile <> Files[2];
+        if AFile = Files[0] then
+        begin
+          AText := UnitText('Eins', '  AListe.Add(''Speichern'');');
+        end
+        else if Result then
+        begin
+          AText := cForm;
+        end;
+      end);
+    try
+      Assert.IsTrue(mRun.InLiterals(Files[0], '''SPEICHERN'''));
+      Assert.IsFalse(mRun.InLiterals(Files[0], '''LADEN'''));
+      Assert.AreEqual(1, mReads, 'Unit einmal gelesen');
+      Assert.IsTrue(mRun.InForm(Files[1], 'BUTTON1CLICK'));
+      Assert.IsFalse(mRun.InForm(Files[1], 'LADEN'));
+      Assert.AreEqual(2, mReads, 'Formular einmal gelesen');
+      Assert.IsFalse(mRun.InLiterals(Files[2], '''SPEICHERN'''));
+      Assert.IsFalse(mRun.InLiterals(Files[2], '''LADEN'''));
+      Assert.AreEqual(3, mReads, 'nicht lesbare Datei einmal versucht');
+    finally
+      mRun.Free;
+    end;
+  finally
+    mNames.Free;
+  end;
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TPublicMemberFilesTests);
+  TDUnitX.RegisterTestFixture(TPublicMemberNamesTests);
 
 end.

@@ -82,19 +82,14 @@ end;
 function EditJson(const AFile: TLspBulkFixFile): TJSONObject;
 var
   mOther: TLspBulkFixOther;
-  mOtherEdit, mChanges: TJSONObject;
-  mUri: string;
+  mOtherEdit: TJSONObject;
 begin
   Result := TApplyEdit.TextEdits(AFile.FileName, TTextChanges.Diff(AFile.OldText, AFile.NewText));
-  mChanges := Result.GetValue<TJSONObject>('changes');
   for mOther in AFile.Others do
   begin
-    mUri := TDocumentUris.FromPath(mOther.FileName);
     mOtherEdit := TApplyEdit.TextEdits(mOther.FileName, TTextChanges.Diff(mOther.OldText, mOther.NewText));
     try
-      // Die URI nicht über GetValue<T> holen: das liest den Namen als JSON-Pfad und trennt an '.'.
-      mChanges.AddPair(mUri,
-        mOtherEdit.GetValue<TJSONObject>('changes').GetValue(mUri).Clone as TJSONValue);
+      TApplyEdit.MergeChanges(Result, mOtherEdit);
     finally
       mOtherEdit.Free;
     end;

@@ -22,6 +22,9 @@ type
     function SetErrorInsight(AEnabled: Boolean): Boolean;
     /// <summary>Optionsseite „Tastenkonflikte“ öffnen.</summary>
     procedure OpenKeyConflicts;
+    /// <summary>Bericht aller Index-Lücken holen und im Editor öffnen (#2993, „Ganze Liste“); im Hintergrund, True,
+    /// wenn der Server den Befehl angenommen hat.</summary>
+    function ShowIndexGaps: Boolean;
   end;
 
 implementation
