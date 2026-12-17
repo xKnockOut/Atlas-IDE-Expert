@@ -18,6 +18,9 @@ type
   [Category('Atlas.IDE.Tracker')]
   TAtlasTrackerEndStepsTests = class
   public
+    /// <summary>IAtlasEndRules (Dialog „Beenden“) antwortet wie Workflow, Schritte und Meldungen.</summary>
+    [Test]
+    procedure EndRulesAnswerForDialog;
     [Test]
     procedure PlanSplitsCommentAndTransition;
     [Test]
@@ -55,6 +58,7 @@ uses
   Atlas.IDE.Tracker.Issues.EndSteps,
   Atlas.IDE.Tracker.Issues.Providers.GitHub,
   Atlas.IDE.Tracker.Issues.Workflow,
+  Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 type
@@ -553,6 +557,48 @@ begin
   TAtlasTrackerEndSteps.Run(mCall, PullPlan, mProgress);
   Assert.AreEqual<TAtlasTrackerEndStep>(TAtlasTrackerEndStep.PullRequest, mProgress.FailedStep);
   Assert.AreEqual<TAtlasCiFetchError>(TAtlasCiFetchError.UnknownProvider, mProgress.Pull.Error);
+end;
+
+procedure TAtlasTrackerEndStepsTests.EndRulesAnswerForDialog;
+var
+  mRules: IAtlasEndRules;
+  mOptions: TAtlasTrackerSyncOptions;
+  mStates: TAtlasTrackerStateRules;
+  mChange: TAtlasTrackerWrite;
+  mDuplicate: string;
+begin
+  mRules := TAtlasEndRules.Create;
+  mOptions := TAtlasTrackerSyncOptions.Create(True, 'Status', '').WithStart('In Arbeit', True, '').WithEnd(
+    'Erledigt', '');
+  mChange := mRules.EndChange(mOptions, 'Erledigt', ' Fertig ', True, ' anna ');
+  Assert.AreEqual('Erledigt', mChange.State);
+  Assert.AreEqual('Fertig', mChange.Comment);
+  Assert.AreEqual('anna', mChange.Assignee);
+  mStates := Default(TAtlasTrackerStateRules);
+  mStates.StateMachine := True;
+  mStates.FieldId := '82-11';
+  mStates.Transitions := TArray<TAtlasTrackerTransition>.Create(TAtlasTrackerTransition.Create('review', 'Prüfen'));
+  mChange := mRules.EndTransition(mOptions, mStates, 0, 'Fertig', False, '');
+  Assert.AreEqual('review', mChange.Transition.Id);
+  Assert.AreEqual('Fertig', mChange.Comment);
+  Assert.AreEqual(Ord(TAtlasTrackerClose.Completed), Ord(mRules.DefaultClose('Done')));
+  Assert.AreEqual(Ord(TAtlasTrackerClose.KeepOpen), Ord(mRules.DefaultClose('In Arbeit')));
+  mChange := mRules.WithClose(TAtlasTrackerWrite.Empty, TAtlasTrackerClose.NotPlanned, '', '');
+  Assert.AreEqual(Ord(TAtlasTrackerClose.NotPlanned), Ord(mChange.Close));
+  Assert.IsTrue(mRules.DuplicateKey('#7', ' 418 ', mDuplicate));
+  Assert.AreEqual('#418', mDuplicate);
+  Assert.IsFalse(mRules.DuplicateKey('#7', '7', mDuplicate), 'nicht das Issue selbst');
+  Assert.AreEqual('Ursache', mRules.MentionedField('Field "ursache" is required',
+    TArray<string>.Create('Version', 'Ursache')));
+  Assert.AreEqual(TAtlasWorkflowMessages.WriteError('#7', TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotFound,
+    404, '')), mRules.ErrorText('#7', TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotFound, 404, '')));
+  Assert.IsTrue(Pos('404', mRules.ErrorText('#7', TAtlasTrackerWriteResult.Failed(TAtlasCiFetchError.NotFound, 404,
+    ''))) > 0);
+  Assert.AreEqual('', mRules.ErrorText('#7', TAtlasTrackerWriteResult.Ok));
+  Assert.AreEqual(TAtlasGitHubMessages.Text(TAtlasGitHubMessageId.EndPullDirty), mRules.PullProblem(
+    TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Dirty), 'f/7', 'beispiel/atlas'));
+  Assert.AreEqual('', mRules.PullProblem(TAtlasTrackerPullResult.Make(TAtlasTrackerPullOutcome.Created), 'f/7',
+    'beispiel/atlas'));
 end;
 
 initialization

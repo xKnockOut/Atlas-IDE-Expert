@@ -16,6 +16,12 @@ type
     /// <summary>HideSetting reicht Schlüssel und Punkt weiter und gibt die Antwort zurück.</summary>
     [Test]
     procedure HideSettingGoesToItsAction;
+    /// <summary>Solange das Feature nicht läuft (leere Befehle), behält die IDE die Taste und nichts passiert.
+    /// </summary>
+    [Test]
+    procedure EmptyActionsDoNothing;
+    [Test]
+    procedure CaretAndCommandGoToTheirActions;
   end;
 
 implementation
@@ -50,6 +56,42 @@ begin
   Assert.AreEqual(3, mPoint.X);
   Assert.AreEqual(4, mPoint.Y);
   Assert.IsFalse(mHiding.HideSetting('anderer.schluessel', Point(0, 0)));
+end;
+
+procedure TAtlasEditorElementHidingAdapterTests.EmptyActionsDoNothing;
+var
+  mActions: TAtlasHideActions;
+begin
+  mActions := Default(TAtlasHideActions);
+  Assert.IsFalse(mActions.RunForCaret);
+  mActions.RunForCommand;
+  Assert.IsFalse(mActions.RunHideSetting('editor.stickyScroll.enabled', Point(0, 0)));
+end;
+
+procedure TAtlasEditorElementHidingAdapterTests.CaretAndCommandGoToTheirActions;
+var
+  mActions: TAtlasHideActions;
+  mShown: Boolean;
+  mCommands: Integer;
+begin
+  mShown := False;
+  mCommands := 0;
+  mActions := Default(TAtlasHideActions);
+  mActions.ShowForCaret :=
+    function: Boolean
+    begin
+      Result := mShown;
+    end;
+  mActions.ShowForCommand :=
+    procedure
+    begin
+      Inc(mCommands);
+    end;
+  Assert.IsFalse(mActions.RunForCaret, 'kein Element unter der Schreibmarke');
+  mShown := True;
+  Assert.IsTrue(mActions.RunForCaret);
+  mActions.RunForCommand;
+  Assert.AreEqual(1, mCommands);
 end;
 
 initialization

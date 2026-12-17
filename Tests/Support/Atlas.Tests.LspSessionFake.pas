@@ -2,7 +2,8 @@
 
 // Fälschung für die Sitzung zum Server (TLspSession): Der Client antwortet auf jede Anfrage sofort mit einer festen
 // JSON-RPC-Antwort und merkt sich die letzte Anfrage. So lassen sich Dienste prüfen, die einen Serverbefehl über
-// ExecuteCommand schicken (Versionskonstante, Lieferumfang, SBOM), ohne Server und ohne Windows.
+// ExecuteCommand schicken (Versionskonstante, Lieferumfang, SBOM), ohne Server und ohne Windows. Benachrichtigungen
+// (Abgleich des Editortexts) nimmt sie still an.
 
 interface
 
@@ -64,6 +65,11 @@ begin
     begin
       mRequest := RequestOf(ABytes);
       try
+        // Benachrichtigungen (didOpen, didChange) haben keine id und bekommen keine Antwort.
+        if mRequest.GetValue('id') = nil then
+        begin
+          Exit;
+        end;
         FSent := mRequest.ToJSON;
         mReply := TLspFrameReader.Frame(Format('{"jsonrpc":"2.0","id":%d,%s}', [mRequest.GetValue<Integer>('id'),
           AReply]));

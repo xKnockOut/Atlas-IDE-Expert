@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Abstände in der Sprache von Base ein.</summary>
+    [Test]
+    procedure FmtFollowsLanguage;
   end;
 
 implementation
@@ -72,6 +75,22 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasDesignerToolStringsTests.FmtFollowsLanguage;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('Gaps: 4 × 8 px.', TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.GapDone, [4, 8]));
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Abstand „x“ ungültig: erlaubt sind 0 bis 99 Pixel.',
+      TAtlasDesignerToolStrings.Fmt(TAtlasDesignerToolTextId.GapInvalid, ['x', 99]));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization

@@ -26,6 +26,10 @@ type
     procedure NarrowLayoutStacksAndCollapses;
     [Test]
     procedure HitTesting;
+    /// <summary>Breiten und Abstände folgen der Skalierung (gerundet); Kopf und Karte kommen schon skaliert aus
+    /// der Zeilenhöhe. Ohne Teiler oder bei 100 % bleibt alles.</summary>
+    [Test]
+    procedure MetricsScaleWidths;
     /// <summary>Zweimal umschalten klappt wieder aus; Spalten und Swimlanes getrennt.</summary>
     [Test]
     procedure FoldsToggle;
@@ -126,6 +130,7 @@ begin
   Assert.IsTrue(mPlace.Bounds.Top >= mLayout.LaneBoxes[1].Top);
   Assert.IsTrue(mPlace.Bounds.Bottom <= mLayout.LaneBoxes[1].Bottom);
   Assert.AreEqual(1, mLayout.LaneAt(Center(mLayout.LaneBoxes[1])));
+  Assert.AreEqual(-1, mLayout.LaneAt(Point(0, 0)), 'Rand gehört zu keiner Swimlane');
   Assert.AreEqual(1, mLayout.ColumnAt(Center(mPlace.Bounds)));
   // Eingeklappt: Zeile ohne Karten, Zähler bleiben.
   mLayout := TAtlasBoardLayout.Build(mSnapshot, AllCards(mSnapshot), 1000, nil,
@@ -182,6 +187,22 @@ begin
   Assert.AreEqual(-2, mLayout.HeaderAt(Point(1, 1)));
 end;
 
+
+procedure TAtlasBoardLayoutTests.MetricsScaleWidths;
+var
+  mScaled: TAtlasBoardMetrics;
+begin
+  mScaled := Metrics.Scaled(11, 10);
+  Assert.AreEqual(198, mScaled.ColumnWidth);
+  Assert.AreEqual(9, mScaled.Gap, '8,8 wird aufgerundet');
+  Assert.AreEqual(396, mScaled.NarrowWidth);
+  Assert.AreEqual(154, mScaled.LaneWidth);
+  Assert.AreEqual(Metrics.Header, mScaled.Header);
+  Assert.AreEqual(Metrics.CardHeight, mScaled.CardHeight);
+  Assert.AreEqual(10, Metrics.Scaled(5, 4).Gap);
+  Assert.AreEqual(180, Metrics.Scaled(2, 0).ColumnWidth, 'ohne Teiler');
+  Assert.AreEqual(8, Metrics.Scaled(96, 96).Gap, '100 %');
+end;
 
 procedure TAtlasBoardLayoutTests.FoldsToggle;
 var

@@ -22,11 +22,15 @@ type
     /// <summary>Name der Modulseite unter Optionen › Atlas › Module folgt der Sprache (#3569).</summary>
     [Test]
     procedure ModuleNameFollowsLanguage;
+    /// <summary>Fmt jeder Tabelle der Fenster setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FormatFillsTextOfLanguage;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.Plugin.Localization.Strings,
   Atlas.Plugin.Localization.Strings.Tests,
   Atlas.IDE.Tracker.Issues.Hosting.Texts,
@@ -167,6 +171,23 @@ begin
   Result := IssueTables + MoreTables + MessageTables;
 end;
 
+/// <summary>Je Tabelle der Fenster ein Text mit Platzhaltern, über Fmt gefüllt, mit „|“ verbunden.</summary>
+function FormattedTexts: string;
+begin
+  Result := string.Join('|', TArray<string>.Create(
+    TAtlasIssueDevStrings.Fmt(TAtlasIssueDevTextId.IssueDevToolMissing, ['git']),
+    TAtlasBoardStrings.Fmt(TAtlasBoardTextId.BoardColumnCount, ['Offen', 3]),
+    TAtlasFlowStrings.Fmt(TAtlasFlowTextId.FlowOpen, [4]),
+    TAtlasWorkflowStrings.Fmt(TAtlasWorkflowTextId.TrackerEndCaption, ['ATL-1']),
+    TAtlasTimeStrings.Fmt(TAtlasTimeTextId.TimeBookQuestion, ['1h', 'ATL-1']),
+    TAtlasAttachStrings.Fmt(TAtlasAttachTextId.AttachForm, ['Main.dfm']),
+    TAtlasNewIssueStrings.Fmt(TAtlasNewIssueTextId.SuggestTitle, ['App']),
+    TAtlasMyIssuesStrings.Fmt(TAtlasMyIssuesTextId.WelcomeIssuesTitleProject, ['App']),
+    TAtlasSprintStrings.Fmt(TAtlasSprintTextId.WelcomeSprintDaysLeft, [5]),
+    TAtlasTestResultsStrings.Fmt(TAtlasTestResultsTextId.WelcomeTestsFailed, [2]),
+    TAtlasGitHubStrings.Fmt(TAtlasGitHubTextId.EndDuplicateComment, ['#7'])));
+end;
+
 { TAtlasTrackerStringsTests }
 
 procedure TAtlasTrackerStringsTests.EveryTextExistsInBothLanguages;
@@ -201,6 +222,25 @@ begin
     begin
       Result := TAtlasCommandsStrings.Text(TAtlasCommandsTextId.ModuleName);
     end);
+end;
+
+procedure TAtlasTrackerStringsTests.FormatFillsTextOfLanguage;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('git ist nicht installiert.|Offen (3)|4 offen|ATL-1 beenden|1h auf ATL-1 buchen?|' +
+      'Formular im Designer: Main.dfm|Arbeitskopien vorschlagen – App|Meine Issues · App|noch 5 Tage|' +
+      '2 fehlgeschlagen|Duplikat von #7.', FormattedTexts);
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('git is not installed.|Offen (3)|4 open|End ATL-1|Log 1h on ATL-1?|' +
+      'Form in designer: Main.dfm|Suggest working copies – App|My issues · App|5 days left|2 failed|' +
+      'Duplicate of #7.', FormattedTexts);
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization

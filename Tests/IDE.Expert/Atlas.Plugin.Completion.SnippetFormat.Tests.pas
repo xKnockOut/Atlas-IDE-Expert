@@ -104,6 +104,15 @@ type
     procedure OffersOnlyAtStatementStart;
     [Test]
     procedure MapsSnippetsToItems;
+    /// <summary>Über den Vertrag der Quelle: am Anfang der Anweisung in der Zeile des Carets.</summary>
+    [Test]
+    procedure QueryOffersSnippetsAtStatementStart;
+    [Test]
+    procedure QueryOffersNothingBehindCode;
+    [Test]
+    procedure QueryOnlyForTypedIdentifierWhileEnabled;
+    [Test]
+    procedure SetSnippetsReplacesTheList;
   end;
 
 implementation
@@ -125,7 +134,9 @@ uses
   Atlas.Plugin.Completion.SnippetCatalog,
   Atlas.IDE.Editor.Completion.Placeholders,
   Atlas.Plugin.Completion.PlaceholderPlan,
+  Atlas.IDE.Editor.Completion.Contract,
   Atlas.IDE.Editor.Completion.Providers.Snippets,
+  Atlas.Core.Completion.TestSupport,
   Atlas.Tests.SourceText;
 
 const
@@ -1040,6 +1051,83 @@ begin
     end;
   end;
   Assert.IsTrue(mFound);
+end;
+
+/// <summary>Kontext hinter APrefix am Ende der Zeile ALine von AText (Zeilen mit CRLF).</summary>
+function SnippetContext(const AText: string; ALine: Integer; const APrefix: string): TAtlasContext;
+var
+  mLines: TArray<string>;
+begin
+  mLines := AText.Split([#13#10]);
+  Result := Default(TAtlasContext);
+  Result.FileName := 'A.pas';
+  Result.Text := AText;
+  Result.Line := ALine;
+  Result.Character := Length(mLines[ALine]);
+  Result.Prefix := APrefix;
+  Result.Kind := TAtlasContextKind.Identifier;
+end;
+
+function OneSnippet(const APrefix: string): TAtlasSnippetList;
+begin
+  SetLength(Result, 1);
+  Result[0] := Default(TAtlasSnippet);
+  Result[0].Prefix := APrefix;
+  Result[0].Body := 'begin'#10'end;';
+end;
+
+procedure TAtlasSnippetProviderTests.QueryOffersSnippetsAtStatementStart;
+var
+  mProvider: IAtlasCompletionProvider;
+begin
+  mProvider := TAtlasSnippetCompletionProvider.Create(OneSnippet('blk'));
+  Assert.AreEqual('blk', QueryNames(mProvider, SnippetContext('begin'#13#10'  bl', 1, 'bl')));
+  // Zeile 0 der Datei: ohne Zeilenwechsel davor.
+  Assert.AreEqual('blk', QueryNames(mProvider, SnippetContext('  bl'#13#10'end.', 0, 'bl')));
+end;
+
+procedure TAtlasSnippetProviderTests.QueryOffersNothingBehindCode;
+var
+  mProvider: IAtlasCompletionProvider;
+  mContext: TAtlasContext;
+begin
+  mProvider := TAtlasSnippetCompletionProvider.Create(OneSnippet('blk'));
+  Assert.AreEqual('', QueryNames(mProvider, SnippetContext('begin'#13#10'  X := bl', 1, 'bl')), 'hinter :=');
+  // Zeile hinter dem Text: nichts davor, aber auch kein Wort, das passt.
+  mContext := SnippetContext('  bl', 0, 'bl');
+  mContext.Line := 3;
+  Assert.AreEqual('', QueryNames(mProvider, mContext), 'Zeile gibt es nicht');
+end;
+
+procedure TAtlasSnippetProviderTests.QueryOnlyForTypedIdentifierWhileEnabled;
+var
+  mSnippets: TAtlasSnippetCompletionProvider;
+  mProvider: IAtlasCompletionProvider;
+  mContext: TAtlasContext;
+begin
+  mSnippets := TAtlasSnippetCompletionProvider.Create(OneSnippet('blk'));
+  mProvider := mSnippets;
+  mContext := SnippetContext('  bl', 0, 'bl');
+  mContext.Kind := TAtlasContextKind.MemberAccess;
+  Assert.AreEqual('', QueryNames(mProvider, mContext), 'hinter einem Punkt');
+  mContext := SnippetContext('  bl', 0, 'bl');
+  mContext.Trigger := '[';
+  Assert.AreEqual('', QueryNames(mProvider, mContext), 'mit Auslösezeichen');
+  mSnippets.Enabled := False;
+  Assert.AreEqual('', QueryNames(mProvider, SnippetContext('  bl', 0, 'bl')), 'abgeschaltet');
+end;
+
+procedure TAtlasSnippetProviderTests.SetSnippetsReplacesTheList;
+var
+  mSnippets: TAtlasSnippetCompletionProvider;
+  mProvider: IAtlasCompletionProvider;
+begin
+  mSnippets := TAtlasSnippetCompletionProvider.Create(OneSnippet('blk'));
+  mProvider := mSnippets;
+  mSnippets.SetSnippets(OneSnippet('nxt'));
+  Assert.AreEqual(1, Integer(Length(mSnippets.Snippets)));
+  Assert.AreEqual('nxt', mSnippets.Snippets[0].Prefix);
+  Assert.AreEqual('nxt', QueryNames(mProvider, SnippetContext('  nx', 0, 'nx')));
 end;
 
 initialization
