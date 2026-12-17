@@ -36,6 +36,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.TempFolder,
   System.SysUtils,
   System.IOUtils,
   System.JSON,
@@ -75,11 +76,7 @@ end;
 
 procedure TMcpTestCoverageToolTests.TearDown;
 begin
-  if TDirectory.Exists(FRoot) then
-  begin
-    TDirectory.Delete(FRoot, True);
-  end;
-  FRoot := '';
+  TTestTempFolder.Remove(FRoot);
 end;
 
 function TMcpTestCoverageToolTests.Invoke(const AArguments: string; out AText: string): Boolean;

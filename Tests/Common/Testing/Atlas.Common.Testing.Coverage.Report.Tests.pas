@@ -46,6 +46,7 @@ type
 implementation
 
 uses
+  Atlas.Tests.TempFolder,
   System.SysUtils,
   System.IOUtils,
   System.JSON,
@@ -96,11 +97,7 @@ end;
 
 procedure TTestCoverageReportTests.TearDown;
 begin
-  if TDirectory.Exists(FRoot) then
-  begin
-    TDirectory.Delete(FRoot, True);
-  end;
-  FRoot := '';
+  TTestTempFolder.Remove(FRoot);
 end;
 
 function TTestCoverageReportTests.Ask(const AArea, AUnit: string; AJson: Boolean): string;

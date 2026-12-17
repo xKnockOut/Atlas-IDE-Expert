@@ -39,6 +39,7 @@ implementation
 
 uses
   Atlas.Tests.Files,
+  Atlas.Tests.TempFolder,
   System.SysUtils,
   System.IOUtils,
   System.JSON,
@@ -78,11 +79,7 @@ end;
 
 procedure TLinterTestCoverageTests.TearDown;
 begin
-  if TDirectory.Exists(FRoot) then
-  begin
-    TDirectory.Delete(FRoot, True);
-  end;
-  FRoot := '';
+  TTestTempFolder.Remove(FRoot);
   FOutput := '';
 end;
 
