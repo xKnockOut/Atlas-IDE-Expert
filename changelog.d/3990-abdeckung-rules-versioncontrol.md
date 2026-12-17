@@ -1,0 +1,2 @@
+﻿### Tests
+- Abdeckung von Atlas.IDE.Rules und Atlas.VersionControl über 95 %: Regel-Tabelle und Besitz-Marke über ihre Provider, Sammelkorrektur mit Vorschau, Abwahl, Abbruch und Fehler beim Anwenden, Korrektur einer Datei und einer Compilermeldung; leere Versionsverwaltung, Einstellungswerte im Contract, unlesbare Ausgaben von git, Schutzprüfungen von SVN, Ziel für „frisch auschecken“, Arbeitskopien ohne Zeile oder Umsetzung (Teil von #3990)

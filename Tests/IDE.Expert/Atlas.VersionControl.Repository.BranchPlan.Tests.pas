@@ -105,6 +105,13 @@ type
     /// <summary>Lokale Änderungen ohne unversionierte Dateien (vor #1455 in „Meine Issues“).</summary>
     [Test]
     procedure LocalChangesIgnoreUntracked;
+    /// <summary>#3990: Nachricht für svn copy mit und ohne Issue.</summary>
+    [Test]
+    procedure SvnMessageNamesIssueOrBranch;
+    /// <summary>#3990: Ziel für „frisch auschecken“: Ordner neben der Arbeitskopie, Ort im Repository; ohne
+    /// Branching, ohne Ordnermuster oder ohne Projektwurzel kein Ziel.</summary>
+    [Test]
+    procedure SvnCheckoutTargetNeedsFolderAndRoot;
   end;
 
 implementation
@@ -115,6 +122,7 @@ uses
   Atlas.VersionControl.Repository.Contract,
   Atlas.VersionControl.Repository.Internals.SvnExternals,
   Atlas.VersionControl.Repository.BranchPlan,
+  Atlas.VersionControl.Repository.Null,
   Atlas.VersionControl.Repository.ExternalRules,
   Atlas.Tests.Lists;
 
@@ -1639,6 +1647,47 @@ begin
   mChange.Kind := TAtlasVcsChangeKind.Deleted;
   mChanges := mChanges + [mChange];
   Assert.AreEqual(2, TAtlasVcsBranchPlan.LocalChanges(mChanges));
+end;
+
+procedure TAtlasVcsBranchPlanTests.SvnMessageNamesIssueOrBranch;
+var
+  mSvn: TAtlasVcsSvnBranchOptions;
+begin
+  mSvn := TAtlasVcsSvnBranchOptions.Default;
+  Assert.AreEqual('Branch druck-neu', TAtlasVcsBranchPlan.SvnMessage(mSvn, 'druck-neu'), 'ohne Issue');
+  mSvn.Key := 'ATL-7';
+  mSvn.Title := 'Druck neu';
+  Assert.AreEqual('ATL-7 Branch für Druck neu', TAtlasVcsBranchPlan.SvnMessage(mSvn, 'druck-neu'));
+end;
+
+procedure TAtlasVcsBranchPlanTests.SvnCheckoutTargetNeedsFolderAndRoot;
+var
+  mFake: TPlanVcs;
+  mBranching: IAtlasVcsBranching;
+  mSvn: TAtlasVcsSvnBranchOptions;
+  mRoot, mPath, mFolder: string;
+begin
+  mRoot := TPath.Combine(TPath.GetTempPath, 'Kasse');
+  mFake := TPlanVcs.Create(TAtlasVcsKind.Svn);
+  mBranching := mFake;
+  mFake.RepoPath := 'Kasse/trunk';
+  mSvn := TAtlasVcsSvnBranchOptions.Default;
+  Assert.IsTrue(TAtlasVcsBranchPlan.SvnCheckoutTarget(mBranching, mRoot, mSvn, 'druck-neu', mPath, mFolder));
+  Assert.AreEqual('Kasse/branches/druck-neu', mPath);
+  Assert.IsTrue(mFolder.EndsWith(PathDelim + 'Kasse-druck-neu'), mFolder);
+  Assert.IsFalse(TAtlasVcsBranchPlan.SvnCheckoutTarget(nil, mRoot, mSvn, 'druck-neu', mPath, mFolder), 'ohne SVN');
+  Assert.AreEqual('', mPath);
+  Assert.IsTrue(mFolder <> '', 'der Ordner steht trotzdem');
+  // Ohne Projektwurzel aus dem Server kein Ort; ein fester Ort ("^/...") braucht sie nicht.
+  mBranching := TAtlasNullVersionControl.Create(TAtlasVcsOutcome.Failed);
+  Assert.IsFalse(TAtlasVcsBranchPlan.SvnCheckoutTarget(mBranching, mRoot, mSvn, 'druck-neu', mPath, mFolder));
+  mSvn := TAtlasVcsSvnBranchOptions.Legacy;
+  Assert.IsTrue(TAtlasVcsBranchPlan.SvnCheckoutTarget(mBranching, mRoot, mSvn, 'druck-neu', mPath, mFolder));
+  Assert.AreEqual('branches/druck-neu', mPath);
+  mSvn.CheckoutFolder := '';
+  Assert.IsFalse(TAtlasVcsBranchPlan.SvnCheckoutTarget(mBranching, mRoot, mSvn, 'druck-neu', mPath, mFolder),
+    'ohne Ordnermuster');
+  Assert.AreEqual('', mFolder);
 end;
 
 initialization

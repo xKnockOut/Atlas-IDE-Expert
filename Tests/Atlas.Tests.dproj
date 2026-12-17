@@ -3416,6 +3416,8 @@
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.BranchPlan.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.BranchNames.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Pull.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Contract.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Null.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnLayout.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnExternals.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.VersionControl.Repository.WorkingCopies.Tests.pas"/>

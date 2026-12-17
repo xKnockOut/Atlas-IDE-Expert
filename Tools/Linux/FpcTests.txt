@@ -468,6 +468,8 @@ Atlas.VersionControl.Repository.Internals.SvnExternals.Tests
 Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
 Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
+Atlas.VersionControl.Repository.Contract.Tests
+Atlas.VersionControl.Repository.Null.Tests
 Atlas.VersionControl.Repository.ServerCheck.Tests
 Atlas.VersionControl.Repository.ToolCheck.Tests
 Atlas.VersionControl.Repository.WorkingCopies.Tests

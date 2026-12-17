@@ -24,7 +24,16 @@ type
     FArguments: string;
     FMessages: TArray<string>;
     FAnswer: TProc<string>;
+    /// <summary>Antwort des Dialogs; FUncheck >= 0 wählt diese Datei vorher ab.</summary>
+    FConfirm: Boolean;
+    FUncheck: Integer;
+    FApplyError: string;
+    FActions: TArray<string>;
+    FEditFiles: Integer;
+    FApplied: TArray<string>;
+    FDoneCalls: Integer;
     function Services: TAtlasBulkFixServices;
+    function Done: TAtlasBulkFixDone;
     procedure UseValues;
   public
     [Setup]
@@ -58,14 +67,47 @@ type
     procedure BaselineFixWithoutServerIsNotStarted;
     [Test]
     procedure BaselineFixReportsNoFilesWhenTheAnswerIsUnusable;
+    /// <summary>#3990: Vorschau bestätigt, gewählte Dateien angewendet, Regel, Anzahl und Dateien gemeldet.</summary>
+    [Test]
+    procedure AnswerAppliesTheChosenFilesAndReports;
+    /// <summary>#3990: abgewählte Datei bleibt unverändert.</summary>
+    [Test]
+    procedure AnswerSkipsUncheckedFiles;
+    [Test]
+    procedure AnswerAppliesNothingWhenCancelled;
+    [Test]
+    procedure AnswerReportsFailedApply;
+    [Test]
+    procedure AnswerWithoutFixesNamesTheSummary;
+    /// <summary>#2618: sichere Korrektur einer Compilermeldung mit der Antwort aus „Erklären“.</summary>
+    [Test]
+    procedure FixOneShowsThePreviewOfTheAnswer;
+    /// <summary>Alle sicheren Korrekturen einer Datei: Regelangabe "all", Titel ist der Dateiname.</summary>
+    [Test]
+    procedure FixUnitAsksForAllRulesOfTheFile;
+    [Test]
+    procedure FixUnitOffWithoutNameOrSetting;
   end;
 
 implementation
 
 uses
+  Atlas.Plugin.Lsp.WorkspaceEdits,
   Atlas.Plugin.Problems.Contract,
   Atlas.Plugin.Problems.CompilerFixes,
   Atlas.IDE.Rules.BulkFix.Preview;
+
+const
+  /// <summary>Antwort von atlas.server.fixFindings: zwei korrigierbare Dateien und eine verworfene.</summary>
+  cFixAnswer = '{"summary": "2 Dateien", "files": [' +
+    '{"file": "C:\\Q\\Eins.pas", "fixes": 3, "rejected": false, "rules": [], "edit": {"changes": ' +
+    '{"file:///C:/Q/Eins.pas": [{"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, ' +
+    '"character": 1}}, "newText": "y"}]}}},' +
+    '{"file": "C:\\Q\\Zwei.pas", "fixes": 1, "rejected": false, "rules": [], "edit": {"changes": ' +
+    '{"file:///C:/Q/Zwei.pas": [{"range": {"start": {"line": 5, "character": 1}, "end": {"line": 5, ' +
+    '"character": 3}}, "newText": ""}]}}},' +
+    '{"file": "C:\\Q\\Drei.pas", "fixes": 0, "rejected": true, "rules": []}]}';
+  cNoFixAnswer = '{"summary": "nichts sicher korrigierbar", "files": []}';
 
 function Finding(const AFileName, ARule: string): TAtlasFinding;
 begin
@@ -100,6 +142,13 @@ begin
   FArguments := '';
   FMessages := nil;
   FAnswer := nil;
+  FConfirm := True;
+  FUncheck := -1;
+  FApplyError := '';
+  FActions := nil;
+  FEditFiles := -1;
+  FApplied := nil;
+  FDoneCalls := 0;
 end;
 
 procedure TAtlasBulkFixFixerTests.TearDown;
@@ -111,6 +160,8 @@ begin
   FArguments := '';
   FMessages := nil;
   FAnswer := nil;
+  FActions := nil;
+  FApplied := nil;
 end;
 
 procedure TAtlasBulkFixFixerTests.UseValues;
@@ -142,6 +193,32 @@ begin
     procedure(AText: string)
     begin
       FMessages := FMessages + [AText];
+    end;
+  Result.Confirm :=
+    function(APreview: TAtlasBulkFixPreview): Boolean
+    begin
+      if FUncheck >= 0 then
+      begin
+        APreview.SetChecked(FUncheck, False);
+      end;
+      Result := FConfirm;
+    end;
+  Result.Apply :=
+    function(const AEdit: TLspWorkspaceEdit; const AAction: string): string
+    begin
+      FActions := FActions + [AAction];
+      FEditFiles := Length(AEdit.Files);
+      Result := FApplyError;
+    end;
+end;
+
+function TAtlasBulkFixFixerTests.Done: TAtlasBulkFixDone;
+begin
+  Result :=
+    procedure(AApplied: TArray<string>)
+    begin
+      Inc(FDoneCalls);
+      FApplied := AApplied;
     end;
 end;
 
@@ -377,6 +454,128 @@ begin
   Assert.AreEqual(1, mCalls, 'Der Abschluss läuft genau einmal.');
   Assert.AreEqual(0, mCount, 'Nichts geändert.');
   Assert.AreEqual(1, Integer(Length(FMessages)), 'Kein Server oder keine Antwort wird gemeldet.');
+end;
+
+procedure TAtlasBulkFixFixerTests.AnswerAppliesTheChosenFilesAndReports;
+begin
+  Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
+    TArray<string>.Create('C:\Q\Eins.pas', 'C:\Q\Zwei.pas'), Done));
+  FAnswer(cFixAnswer);
+  Assert.AreEqual(1, FDoneCalls);
+  Assert.AreEqual('C:\Q\Eins.pas|C:\Q\Zwei.pas', string.Join('|', FApplied));
+  Assert.AreEqual(2, FEditFiles, 'ein WorkspaceEdit mit beiden Dateien');
+  Assert.AreEqual(1, Integer(Length(FActions)));
+  Assert.IsTrue(FActions[0].Contains('no-with'), FActions[0]);
+  Assert.AreEqual(1, Integer(Length(FMessages)));
+  Assert.IsTrue(FMessages[0].Contains('no-with'), FMessages[0]);
+  Assert.IsTrue(FMessages[0].Contains(' 4 '), 'Korrekturen: ' + FMessages[0]);
+  Assert.IsTrue(FMessages[0].Contains('(Eins.pas, Zwei.pas)'), FMessages[0]);
+end;
+
+procedure TAtlasBulkFixFixerTests.AnswerSkipsUncheckedFiles;
+begin
+  FUncheck := 0;
+  Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
+    TArray<string>.Create('C:\Q\Zwei.pas'), Done));
+  FAnswer(cFixAnswer);
+  Assert.AreEqual('C:\Q\Zwei.pas', string.Join('|', FApplied));
+  Assert.AreEqual(1, FEditFiles);
+  Assert.IsTrue(FMessages[0].Contains('(Zwei.pas)'), FMessages[0]);
+  Assert.IsFalse(FMessages[0].Contains('Eins.pas'), FMessages[0]);
+end;
+
+procedure TAtlasBulkFixFixerTests.AnswerAppliesNothingWhenCancelled;
+begin
+  FConfirm := False;
+  Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
+    TArray<string>.Create('C:\Q\Eins.pas'), Done));
+  FAnswer(cFixAnswer);
+  Assert.AreEqual(1, FDoneCalls);
+  Assert.AreEqual(0, Integer(Length(FApplied)));
+  Assert.AreEqual(0, Integer(Length(FActions)), 'nicht angewendet');
+  Assert.AreEqual(0, Integer(Length(FMessages)), 'Abbruch meldet nichts');
+end;
+
+procedure TAtlasBulkFixFixerTests.AnswerReportsFailedApply;
+begin
+  FApplyError := 'Datei schreibgeschützt';
+  Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with', 'unused-uses'),
+    TArray<string>.Create('C:\Q\Eins.pas'), Done));
+  FAnswer(cFixAnswer);
+  Assert.AreEqual(1, FDoneCalls);
+  Assert.AreEqual(0, Integer(Length(FApplied)), 'Fehler: nichts geändert');
+  Assert.AreEqual(1, Integer(Length(FMessages)));
+  Assert.IsTrue(FMessages[0].Contains('Datei schreibgeschützt'), FMessages[0]);
+  Assert.IsTrue(FMessages[0].Contains('no-with, unused-uses'), FMessages[0]);
+end;
+
+procedure TAtlasBulkFixFixerTests.AnswerWithoutFixesNamesTheSummary;
+begin
+  Assert.IsTrue(TAtlasIdeRulesBulkFix.FixBaseline(Services, TArray<string>.Create('no-with'),
+    TArray<string>.Create('C:\Q\Eins.pas'), Done));
+  FAnswer(cNoFixAnswer);
+  Assert.AreEqual(1, FDoneCalls);
+  Assert.AreEqual(0, Integer(Length(FApplied)));
+  Assert.AreEqual(0, Integer(Length(FActions)), 'kein Dialog, nichts angewendet');
+  Assert.AreEqual(1, Integer(Length(FMessages)));
+  Assert.IsTrue(FMessages[0].Contains('nichts sicher korrigierbar'), FMessages[0]);
+end;
+
+procedure TAtlasBulkFixFixerTests.FixOneShowsThePreviewOfTheAnswer;
+var
+  mFixer: TAtlasIdeRulesBulkFix;
+begin
+  mFixer := TAtlasIdeRulesBulkFix.Create(Services);
+  try
+    mFixer.FixOne('W1000', 'kein JSON');
+    Assert.AreEqual(0, Integer(Length(FActions)));
+    Assert.AreEqual(0, Integer(Length(FMessages)), 'unlesbare Antwort: still');
+    mFixer.FixOne('W1000', cFixAnswer);
+    Assert.AreEqual('', FCommand, 'die Antwort liegt schon vor');
+    Assert.AreEqual(2, FEditFiles);
+    Assert.IsTrue(FActions[0].Contains('W1000'), FActions[0]);
+    Assert.IsTrue(FMessages[0].Contains('W1000'), FMessages[0]);
+  finally
+    mFixer.Free;
+  end;
+end;
+
+procedure TAtlasBulkFixFixerTests.FixUnitAsksForAllRulesOfTheFile;
+var
+  mFixer: TAtlasIdeRulesBulkFix;
+begin
+  mFixer := TAtlasIdeRulesBulkFix.Create(Services);
+  try
+    mFixer.FixUnit('C:\Q\Eins.pas');
+    Assert.AreEqual(TAtlasBulkFixPreview.cCommand, FCommand);
+    Assert.AreEqual(TAtlasBulkFixPreview.ArgumentsJson('all', ['C:\Q\Eins.pas']), FArguments);
+    Assert.AreEqual(0, Integer(Length(FMessages)), 'gestartet: noch keine Meldung');
+    FAnswer(cFixAnswer);
+    Assert.IsTrue(FActions[0].Contains('Eins.pas'), FActions[0]);
+    Assert.IsFalse(FActions[0].Contains('C:\Q'), 'nur der Dateiname: ' + FActions[0]);
+    FStarted := False;
+    mFixer.FixUnit('C:\Q\Zwei.pas');
+    Assert.AreEqual(2, Integer(Length(FMessages)), 'ohne Server: Meldung');
+  finally
+    mFixer.Free;
+  end;
+end;
+
+procedure TAtlasBulkFixFixerTests.FixUnitOffWithoutNameOrSetting;
+var
+  mFixer: TAtlasIdeRulesBulkFix;
+begin
+  mFixer := TAtlasIdeRulesBulkFix.Create(Services);
+  try
+    mFixer.FixUnit('');
+    Assert.AreEqual('', FCommand, 'ohne Datei');
+    FValues.FixBulk := False;
+    mFixer.FixUnit('C:\Q\Eins.pas');
+    Assert.AreEqual('', FCommand, 'fix.bulk aus');
+    Assert.AreEqual(0, Integer(Length(FMessages)));
+  finally
+    mFixer.Free;
+  end;
 end;
 
 initialization
