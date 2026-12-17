@@ -1,7 +1,8 @@
 ﻿unit Core.VersionControl.TestSupport;
 
-// Gemeinsame Hilfen der Tests mit echtem git bzw. svn (Core.Hotspots.Tests, Core.SymbolHistory.Tests): Befehl
-// ausführen und temporären Ordner samt schreibgeschützter Dateien wieder entfernen.
+// Gemeinsame Hilfen der Tests mit echtem git bzw. svn (Core.Hotspots.Tests, Core.SymbolHistory.Tests,
+// Core.Linter.AffectedTests.Tests, Core.Linter.Changes.Tests): Befehl ausführen, git-Repository anlegen und
+// temporären Ordner samt schreibgeschützter Dateien wieder entfernen, nach Linter-Läufen auch deren gemerkte Daten.
 
 interface
 
@@ -12,14 +13,23 @@ uses
 /// Exception bei Fehler oder Exit-Code ungleich 0.</summary>
 function Exec(const ARunner: IAtlasVcsRunner; const AExecutable: string; const AArguments: TArray<string>;
   const AWorkingDir: string): string;
+/// <summary>Legt in AFolder ein Git-Repository für den Benutzer AUser an (ohne CRLF-Umwandlung und Signatur).
+/// </summary>
+procedure InitGit(const ARunner: IAtlasVcsRunner; const AGit, AFolder, AUser: string);
 /// <summary>Löscht AFolder samt Inhalt; Fehler beim Löschen werden übergangen.</summary>
 procedure RemoveFolder(const AFolder: string);
+/// <summary>Räumt nach Linter-Läufen in AFolder auf: den Ordner, die Ausgabedatei AOutput daneben und die gemerkten
+/// Ordnerdaten (Kodierungsvorgaben, Unit-Listen, bedingte Symbole), deren Saldo der Leckmonitor misst.</summary>
+procedure RemoveLinterRun(const AFolder, AOutput: string);
 
 implementation
 
 uses
   System.SysUtils,
-  System.IOUtils;
+  System.IOUtils,
+  Atlas.Common.Documents.FileEncoding,
+  Atlas.Common.Projects.ConditionalSymbols,
+  Core.Workspace.Listings;
 
 function Exec(const ARunner: IAtlasVcsRunner; const AExecutable: string; const AArguments: TArray<string>;
   const AWorkingDir: string): string;
@@ -33,6 +43,15 @@ begin
       mAnswer.ExitCode]);
   end;
   Result := Trim(TEncoding.UTF8.GetString(mAnswer.Output));
+end;
+
+procedure InitGit(const ARunner: IAtlasVcsRunner; const AGit, AFolder, AUser: string);
+begin
+  Exec(ARunner, AGit, ['init', '-q'], AFolder);
+  Exec(ARunner, AGit, ['config', 'user.name', AUser], AFolder);
+  Exec(ARunner, AGit, ['config', 'user.email', 'test@example.org'], AFolder);
+  Exec(ARunner, AGit, ['config', 'core.autocrlf', 'false'], AFolder);
+  Exec(ARunner, AGit, ['config', 'commit.gpgsign', 'false'], AFolder);
 end;
 
 procedure RemoveFolder(const AFolder: string);
@@ -62,6 +81,18 @@ begin
     on EOSError do
       ;
   end;
+end;
+
+procedure RemoveLinterRun(const AFolder, AOutput: string);
+begin
+  RemoveFolder(AFolder);
+  if TFile.Exists(AOutput) then
+  begin
+    TFile.Delete(AOutput);
+  end;
+  TFileEncodingDefaults.Clear;
+  TSharedUnitListings.Clear;
+  TProjectConditionals.Forget;
 end;
 
 end.

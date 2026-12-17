@@ -40,6 +40,10 @@ type
     procedure Exceptions;
     [Test]
     procedure InterfaceImplementationsKeepNames;
+    /// <summary>Interfaces aus dem Index samt ihren Vorfahren: Deren Implementierungen behalten die Namen
+    /// (#3990).</summary>
+    [Test]
+    procedure IndexInterfaceImplementationsKeepNames;
     /// <summary>Im Code einem Ereignis zugewiesene Methoden (FEvents.OnEditorPaintLine := PaintLine) und Paare aus
     /// einem Buchstaben (function(const A, B: T)) behalten ihre Namen.</summary>
     [Test]
@@ -81,6 +85,9 @@ uses
   Rules.Profiles,
   Atlas.Tests.TextEdits,
   Atlas.Common.Projects.Contract.Group,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Index.Extractor,
   Atlas.Common.Findings.Contract;
 
 const
@@ -353,6 +360,23 @@ begin
   Assert.AreEqual('Parameter Datei ohne Präfix A (erwartet: ADatei)|Parameter Text ohne Präfix A (erwartet: AText)|' +
     'Parameter Wert ohne Präfix A (erwartet: AWert)|', Messages(mFound));
   Assert.AreEqual(12, mFound[2].Range.StartPos.Line);
+end;
+
+procedure TNamingRulesTests.IndexInterfaceImplementationsKeepNames;
+var
+  mIndex: ISymbolIndex;
+  mFound: TArray<TRuleFinding>;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(TIndexExtractor.ExtractText('unit Dienste;'#10'interface'#10'type'#10'  IBasis = interface'#10 +
+    '    procedure Laden(Datei: string);'#10'  end;'#10'  IDienst = interface(IBasis)'#10 +
+    '    procedure Melden(Text: string);'#10'  end;'#10'implementation'#10'end.', 'C:\Projekt\Dienste.pas', nil));
+  mFound := TRuleAssert.IndexFindings(TNamingPrefixRule.Create, UnitOf('uses'#10'  Dienste;'#10'type'#10 +
+    '  TDienst = class(TInterfacedObject, IDienst)'#10'    procedure Laden(Datei: string);'#10 +
+    '    procedure Melden(Text: string);'#10'    procedure Eigen(Wert: Integer);'#10'  end;'#10, ''), mIndex,
+    cEnabled, 'U.pas');
+  // Laden kommt über den Vorfahren IBasis, Melden direkt aus IDienst; nur die eigene Methode zählt.
+  Assert.AreEqual('Parameter Wert ohne Präfix A (erwartet: AWert)|', Messages(mFound));
 end;
 
 procedure TNamingRulesTests.EventMethodsAndLetterPairsKeepNames;

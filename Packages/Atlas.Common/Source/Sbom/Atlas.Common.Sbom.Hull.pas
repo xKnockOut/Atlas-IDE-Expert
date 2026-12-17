@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Sbom.Hull;
-
-// uses-Hülle eines Projekts für die Stückliste (#3613): Ausgehend von der .dpr bzw. .dpk folgt Atlas allen
-// uses-, contains- und requires-Einträgen, löst jede Unit wie der Compiler zu ihrer Quelldatei auf (Projekt,
-// Suchpfade, Bibliothekspfade der Installation) und liest deren uses-Klauseln mit den bedingten Symbolen der
-// gewählten Konfiguration und Plattform. Der Fundort jeder Unit (Installation, Bibliothek, andere Projekte der
-// Projektgruppe, eigenes Projekt) bestimmt später die Komponente. Das geht ohne Build und ohne Compiler.
-//
-// Units, die sich nicht finden lassen (keine Installation, nur DCU), ordnet der Name der Installation zu, wo er
-// zu einer Bibliotheksgruppe passt (Vcl.Forms, SysUtils); sonst bleiben sie "Unknown".
+﻿/// <summary>Bildet die uses-Hülle eines Projekts für die Stückliste (#3613) ohne Build: folgt allen uses-, contains-
+/// und requires-Einträgen und löst sie wie der Compiler auf.</summary>
+/// <remarks>
+/// uses-Hülle eines Projekts für die Stückliste (#3613): Ausgehend von der .dpr bzw. .dpk folgt Atlas allen
+/// uses-, contains- und requires-Einträgen, löst jede Unit wie der Compiler zu ihrer Quelldatei auf (Projekt,
+/// Suchpfade, Bibliothekspfade der Installation) und liest deren uses-Klauseln mit den bedingten Symbolen der
+/// gewählten Konfiguration und Plattform. Der Fundort jeder Unit (Installation, Bibliothek, andere Projekte der
+/// Projektgruppe, eigenes Projekt) bestimmt später die Komponente. Das geht ohne Build und ohne Compiler.
+///
+/// Units, die sich nicht finden lassen (keine Installation, nur DCU), ordnet der Name der Installation zu, wo er
+/// zu einer Bibliotheksgruppe passt (Vcl.Forms, SysUtils); sonst bleiben sie "Unknown".</remarks>
+unit Atlas.Common.Sbom.Hull;
 
 interface
 

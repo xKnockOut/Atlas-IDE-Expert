@@ -1,11 +1,14 @@
-﻿unit Atlas.Common.Compiler.ExplainJson;
-
-// JSON zur Erklärung einer Compilermeldung (#2621, #2618): eine Form für das MCP-Werkzeug explain_compiler_message
-// (format json) und die Antwort von atlas.server.explainCompilerMessage im Plugin; beide rufen dieselbe Funktion
-// (TCompilerExplainer) und schreiben sie über diese Unit, damit sie dieselben Inhalte liefern. Das Plugin bekommt
-// zusätzlich die Änderung der sicheren Korrektur als WorkspaceEdit (AWithEdit).
-// Je Meldung: code, file, line, known (mit name, description, cause, bad, good), followUpOf, lineNow, sourceLine, traps
-// (pitfalls: id, title, marked, evidence, reason, fix, rule, project), rules, fix (title, safe, diff, edit), docWiki.
+﻿/// <summary>Schreibt die Erklärung einer Compilermeldung als JSON (#2621) für MCP und Plugin, auf Wunsch mit
+/// WorkspaceEdit der Korrektur.</summary>
+/// <remarks>
+/// JSON zur Erklärung einer Compilermeldung (#2621, #2618): eine Form für das MCP-Werkzeug explain_compiler_message
+/// (format json) und die Antwort von atlas.server.explainCompilerMessage im Plugin; beide rufen dieselbe Funktion
+/// (TCompilerExplainer) und schreiben sie über diese Unit, damit sie dieselben Inhalte liefern. Das Plugin bekommt
+/// zusätzlich die Änderung der sicheren Korrektur als WorkspaceEdit (AWithEdit).
+/// Je Meldung: code, file, line, known (mit name, description, cause, bad, good), followUpOf, lineNow, sourceLine,
+/// traps (pitfalls: id, title, marked, evidence, reason, fix, rule, project), rules, fix (title, safe, diff, edit),
+/// docWiki.</remarks>
+unit Atlas.Common.Compiler.ExplainJson;
 
 interface
 

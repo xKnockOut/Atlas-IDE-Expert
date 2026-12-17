@@ -5218,6 +5218,7 @@
         <DCCReference Include="Application\Core\Core.Linter.Parts.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Fix.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.AffectedTests.Tests.pas"/>
+        <DCCReference Include="Application\Core\Core.Linter.Changes.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.DocCoverage.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.Sbom.Tests.pas"/>
         <DCCReference Include="Application\Core\Core.Linter.FileFormat.Tests.pas"/>

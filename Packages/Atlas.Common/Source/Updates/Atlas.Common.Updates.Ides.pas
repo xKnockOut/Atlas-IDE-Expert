@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Updates.Ides;
-
-// Platform-Feature "Updates" (#1519), Root: Delphi-Versionen und ihre
-// Registry-Profile.
-// - CompilerVersion (so nennt das Plugin seine IDE, z. B. „36.0“) und
-//   BDS-Version der Registry (Delphi 12: 23.0) sind verschieden; ab Delphi 13
-//   sind beide 37.0.
-// - Ein Profil ist ein Schlüssel HKCU\Software\Embarcadero\<Profil>\<BDS>;
-//   das Standardprofil heißt BDS, eigene entstehen mit bds -r <Profil>.
-// - Die BPLs tragen die Package-Version als Endung (Delphi 12: 290, 13: 370).
-// - Die klassische IDE (Win32-BPLs) liest „Known Packages“, die 64-Bit-IDE
-//   (Win64-BPLs, ab Delphi 12.3) „Known Packages x64“.
+﻿/// <summary>Delphi-Versionen und ihre Registry-Profile für Updates (#1519): Zuordnung von CompilerVersion zu
+/// BDS-Version und Suche der Profile.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: Delphi-Versionen und ihre
+/// Registry-Profile.
+/// - CompilerVersion (so nennt das Plugin seine IDE, z. B. „36.0“) und
+///   BDS-Version der Registry (Delphi 12: 23.0) sind verschieden; ab Delphi 13
+///   sind beide 37.0.
+/// - Ein Profil ist ein Schlüssel HKCU\Software\Embarcadero\&lt;Profil&gt;\&lt;BDS&gt;;
+///   das Standardprofil heißt BDS, eigene entstehen mit bds -r &lt;Profil&gt;.
+/// - Die BPLs tragen die Package-Version als Endung (Delphi 12: 290, 13: 370).
+/// - Die klassische IDE (Win32-BPLs) liest „Known Packages“, die 64-Bit-IDE
+///   (Win64-BPLs, ab Delphi 12.3) „Known Packages x64“.</remarks>
+unit Atlas.Common.Updates.Ides;
 
 interface
 
@@ -33,6 +35,8 @@ type
     BdsVersion: string;
     /// <summary>BDS für das Standardprofil, sonst der Name aus bds -r.</summary>
     Profile: string;
+    /// <summary>Anzeigename des Profils: Produktname der Delphi-Version (sonst "RAD Studio" mit BDS-Version), bei einem
+    /// anderen Profil als BDS mit dem Profilnamen in Klammern.</summary>
     function Caption: string;
   end;
 
@@ -58,14 +62,20 @@ type
     /// <summary>Bekannte Version zu ACompilerVersion; False für unbekannte.</summary>
     class function ByCompilerVersion(const ACompilerVersion: string; out AVersion: TUpdateIdeVersion): Boolean;
       static;
+    /// <summary>Sucht die Delphi-Version zur BDS-Version (genauer Textvergleich, z. B. "23.0"); False und AVersion
+    /// leer, wenn sie nicht im Katalog steht.</summary>
     class function ByBdsVersion(const ABdsVersion: string; out AVersion: TUpdateIdeVersion): Boolean; static;
     /// <summary>BDS-Version am Ende von ARegistryKey („…\37.0“); '' ohne.</summary>
     class function BdsVersionOf(const ARegistryKey: string): string; static;
+    /// <summary>Registry-Schlüssel "Known Packages" des Profils ARegistryKey; für Win64 mit Endung " x64".</summary>
     class function KnownPackagesKey(const ARegistryKey, APlatform: string): string; static;
+    /// <summary>Registry-Schlüssel "Disabled Packages" des Profils ARegistryKey; für Win64 mit Endung " x64".</summary>
     class function DisabledPackagesKey(const ARegistryKey, APlatform: string): string; static;
     /// <summary>Alle Profile von ABdsVersion unter HKCU (das Standardprofil zuerst).</summary>
     class function Profiles(const ARegistry: IUpdateRegistry; const ABdsVersion: string): TArray<TUpdateIdeProfile>;
       static;
+    /// <summary>True für Win32 und Win64 (ohne Groß-/Kleinschreibung), die Plattformen, für die Atlas Packages
+    /// hat.</summary>
     class function IsPlatform(const APlatform: string): Boolean; static;
     /// <summary>Installierte IDEs mit allen Profilen; Win64, wenn die 64-Bit-IDE (bin64\bds.exe) da ist.</summary>
     class function Choices(const ARegistry: IUpdateRegistry; const AFiles: IUpdateFiles): TArray<TUpdateIdeChoice>;

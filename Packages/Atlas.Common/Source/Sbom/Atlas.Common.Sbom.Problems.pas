@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Sbom.Problems;
-
-// Was an den Bibliotheken einer Stückliste für einen Release-Build fehlt oder nicht erlaubt ist (#3617): fehlende
-// Version, fehlende Lizenz und die Stufe, die sbom.licenses.deny und .review (#3615) der Lizenz geben. Dieselben
-// Maßstäbe wie die Regeln sbom-component-incomplete (#3614), license-not-allowed und license-review, aber für das ganze
-// Projekt auf einmal, ohne Datei und Zeile (die kennt der Aufrufer). Nur Bibliotheken zählen, nicht die Installation
-// und nicht die Laufzeitdateien.
+﻿/// <summary>Prüft die Bibliotheken einer Stückliste für einen Release-Build (#3617): fehlende Version, fehlende Lizenz
+/// und Stufe nach sbom.licenses.</summary>
+/// <remarks>
+/// Was an den Bibliotheken einer Stückliste für einen Release-Build fehlt oder nicht erlaubt ist (#3617): fehlende
+/// Version, fehlende Lizenz und die Stufe, die sbom.licenses.deny und .review (#3615) der Lizenz geben. Dieselben
+/// Maßstäbe wie die Regeln sbom-component-incomplete (#3614), license-not-allowed und license-review, aber für das
+/// ganze Projekt auf einmal, ohne Datei und Zeile (die kennt der Aufrufer). Nur Bibliotheken zählen, nicht die
+/// Installation und nicht die Laufzeitdateien.</remarks>
+unit Atlas.Common.Sbom.Problems;
 
 interface
 

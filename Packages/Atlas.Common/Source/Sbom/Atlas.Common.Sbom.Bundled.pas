@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Sbom.Bundled;
-
-// Mitgelieferte Fremdbibliotheken der Delphi-Installation (#3894): DUnitX, Indy, Skia4Delphi, Box2D (FlatBox2D)
-// und DUnit liegen unter $(BDS), stehen aber unter eigenen Lizenzen. Die Stückliste führt sie deshalb als eigene
-// Komponenten mit eigenem Lieferanten und eigener Lizenz statt unter "Embarcadero". Erkannt werden sie am
-// Unit-Namen (auch ohne Quelltext, z. B. DUnitX nur als DCU in lib\win64\release) und am Pfad unter $(BDS).
-// sbom.components kann die Angaben überschreiben ("match" = Name der Komponente).
-//
-// Geprüfte Lizenzen (Lizenzdateien der Projekte, Stand 12/2026):
-//   DUnitX       LICENSE.txt im Repository VSoftTechnologies/DUnitX: Apache License 2.0
-//   Indy         LICENSE.md im Repository IndySockets/Indy: wahlweise Indy Modified BSD License oder MPL 1.1
-//   Skia4Delphi  LICENSE im Repository skia4delphi/skia4delphi: MIT; die enthaltene Skia-Bibliothek von Google:
-//                BSD-3-Clause
-//   Box2D        LICENSE von Box2D 2.4.1 (Grundlage von FlatBox2D seit Delphi 10.4): MIT
-//   DUnit        Kopf der Quelltexte (TestFramework.pas): Mozilla Public License 1.1
+﻿/// <summary>Tabelle der mit Delphi mitgelieferten Fremdbibliotheken (DUnitX, Indy, Skia4Delphi, Box2D, DUnit, #3894),
+/// die die Stückliste als eigene Komponenten mit eigener Lizenz führt.</summary>
+/// <remarks>
+/// Mitgelieferte Fremdbibliotheken der Delphi-Installation (#3894): DUnitX, Indy, Skia4Delphi, Box2D (FlatBox2D)
+/// und DUnit liegen unter $(BDS), stehen aber unter eigenen Lizenzen. Die Stückliste führt sie deshalb als eigene
+/// Komponenten mit eigenem Lieferanten und eigener Lizenz statt unter "Embarcadero". Erkannt werden sie am
+/// Unit-Namen (auch ohne Quelltext, z. B. DUnitX nur als DCU in lib\win64\release) und am Pfad unter $(BDS).
+/// sbom.components kann die Angaben überschreiben ("match" = Name der Komponente).
+///
+/// Geprüfte Lizenzen (Lizenzdateien der Projekte, Stand 12/2026):
+///   DUnitX       LICENSE.txt im Repository VSoftTechnologies/DUnitX: Apache License 2.0
+///   Indy         LICENSE.md im Repository IndySockets/Indy: wahlweise Indy Modified BSD License oder MPL 1.1
+///   Skia4Delphi  LICENSE im Repository skia4delphi/skia4delphi: MIT; die enthaltene Skia-Bibliothek von Google:
+///                BSD-3-Clause
+///   Box2D        LICENSE von Box2D 2.4.1 (Grundlage von FlatBox2D seit Delphi 10.4): MIT
+///   DUnit        Kopf der Quelltexte (TestFramework.pas): Mozilla Public License 1.1</remarks>
+unit Atlas.Common.Sbom.Bundled;
 
 interface
 

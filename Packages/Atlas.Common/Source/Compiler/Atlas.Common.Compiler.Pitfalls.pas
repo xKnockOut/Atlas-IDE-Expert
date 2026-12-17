@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Compiler.Pitfalls;
-
-// Fallenkatalog der Compilermeldungen (#2621): bekannte Delphi-Fallen, bei denen der Meldungstext allein die
-// Ursache nicht verrät (zwei gleich gebaute Methodenreferenztypen unter Delphi 12, TMonitor aus Vcl.Forms,
-// Exit([...]), Units, die Free Pascal nicht verlangt …). Jede Falle steht als Datensatz da: Nummern, an denen sie
-// auftritt, das Merkmal an der Stelle (Namen in Hochkommas, Text der Zeile, Sonderprüfung), die Atlas-Regel, die
-// sie beim Tippen meldet, und die Art der sicheren Korrektur. Erklärung und Korrektur stehen als Texttabellen in
-// beiden Sprachen daneben.
-//
-// Match ordnet die Fallen einer Meldung: zuerst die, deren Merkmal an der Stelle zu sehen ist, dann die übrigen
-// Fallen derselben Nummer als weitere mögliche Ursachen. Die allgemeine Erklärung je Nummer steht im
-// TCompilerMessageCatalog; die Korrekturen ohne Falle in TCompilerFixes (Editing).
+﻿/// <summary>Eingebauter Fallenkatalog der Compilermeldungen (#2621): bekannte Delphi-Fallen mit Merkmal, Regel und Art
+/// der Korrektur.</summary>
+/// <remarks>
+/// Fallenkatalog der Compilermeldungen (#2621): bekannte Delphi-Fallen, bei denen der Meldungstext allein die
+/// Ursache nicht verrät (zwei gleich gebaute Methodenreferenztypen unter Delphi 12, TMonitor aus Vcl.Forms,
+/// Exit([...]), Units, die Free Pascal nicht verlangt …). Jede Falle steht als Datensatz da: Nummern, an denen sie
+/// auftritt, das Merkmal an der Stelle (Namen in Hochkommas, Text der Zeile, Sonderprüfung), die Atlas-Regel, die
+/// sie beim Tippen meldet, und die Art der sicheren Korrektur. Erklärung und Korrektur stehen als Texttabellen in
+/// beiden Sprachen daneben.
+///
+/// Match ordnet die Fallen einer Meldung: zuerst die, deren Merkmal an der Stelle zu sehen ist, dann die übrigen
+/// Fallen derselben Nummer als weitere mögliche Ursachen. Die allgemeine Erklärung je Nummer steht im
+/// TCompilerMessageCatalog; die Korrekturen ohne Falle in TCompilerFixes (Editing).</remarks>
+unit Atlas.Common.Compiler.Pitfalls;
 
 interface
 
@@ -66,6 +68,8 @@ type
     Code: string;
     Text: string;
     Line: Integer;
+    /// <summary>Meldung für den Fallenkatalog: Code in Großbuchstaben ohne Leerraum am Rand, Meldungstext und
+    /// Zeile.</summary>
     class function Create(const ACode, AText: string; ALine: Integer): TPitfallMessage; static;
   end;
 

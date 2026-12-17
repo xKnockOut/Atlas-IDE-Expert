@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Compiler.TrapCatalog;
-
-// Fallenkatalog eines Projekts (#2618, compiler.trapCatalog): zusätzliche Delphi-Fallen als JSON-Datei neben der
-// atlas.json. Die eingebauten Fallen stehen in Atlas.Common.Compiler.Pitfalls; dieser Katalog ergänzt sie um das, was
-// ein Team über seinen Compiler, seine Bibliotheken und seine Konventionen gesammelt hat. Format:
-//
-//   {"traps": [{"id": "fmx-style-missing", "codes": ["E2003"], "names": ["TStyleBook"], "line": ["StyleBook"],
-//     "lineAlso": [], "lineNot": [], "rule": "uses-order-hides-type",
-//     "title": {"de": "…", "en": "…"}, "reason": {"de": "…", "en": "…"}, "fix": {"de": "…", "en": "…"}}]}
-//
-// codes sind die Nummern der Meldungen (E2003, W1000 …), names Namen in Hochkommas der Meldung (ein * am Ende: Anfang
-// des Namens), line Texte, von denen einer in der gemeldeten Zeile stehen muss, lineAlso und lineNot wie in den
-// eingebauten Fallen. Ohne names und line ist die Falle nur eine weitere mögliche Ursache. title, reason und fix sind
-// ein Text für beide Sprachen oder je einer unter de und en. Ein Fehler in der Datei (kein JSON, Eintrag ohne
-// Nummer oder Text) gibt nie eine Ausnahme: Der Eintrag fällt weg, und ein Hinweis in Notes sagt, warum.
+﻿/// <summary>Liest den Fallenkatalog eines Projekts (#2618, compiler.trapCatalog) als JSON-Datei neben der
+/// atlas.json.</summary>
+/// <remarks>
+/// Fallenkatalog eines Projekts (#2618, compiler.trapCatalog): zusätzliche Delphi-Fallen als JSON-Datei neben der
+/// atlas.json. Die eingebauten Fallen stehen in Atlas.Common.Compiler.Pitfalls; dieser Katalog ergänzt sie um das, was
+/// ein Team über seinen Compiler, seine Bibliotheken und seine Konventionen gesammelt hat. Format:
+///
+///   {"traps": [{"id": "fmx-style-missing", "codes": ["E2003"], "names": ["TStyleBook"], "line": ["StyleBook"],
+///     "lineAlso": [], "lineNot": [], "rule": "uses-order-hides-type",
+///     "title": {"de": "…", "en": "…"}, "reason": {"de": "…", "en": "…"}, "fix": {"de": "…", "en": "…"}}]}
+///
+/// codes sind die Nummern der Meldungen (E2003, W1000 …), names Namen in Hochkommas der Meldung (ein * am Ende: Anfang
+/// des Namens), line Texte, von denen einer in der gemeldeten Zeile stehen muss, lineAlso und lineNot wie in den
+/// eingebauten Fallen. Ohne names und line ist die Falle nur eine weitere mögliche Ursache. title, reason und fix sind
+/// ein Text für beide Sprachen oder je einer unter de und en. Ein Fehler in der Datei (kein JSON, Eintrag ohne
+/// Nummer oder Text) gibt nie eine Ausnahme: Der Eintrag fällt weg, und ein Hinweis in Notes sagt, warum.</remarks>
+unit Atlas.Common.Compiler.TrapCatalog;
 
 interface
 

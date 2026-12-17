@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Updates.Archive;
-
-// Platform-Feature "Updates" (#1519), Root: ZIP sicher entpacken.
-// - Ein Eintrag darf den Zielordner nicht verlassen: keine absoluten Pfade,
-//   kein Laufwerk, kein „..“ als Teil, keine Steuerzeichen. Ein Archiv mit
-//   einem solchen Eintrag wird ganz abgelehnt (Fehler archive), bevor eine
-//   Datei geschrieben ist.
-// - Ordnereinträge (Name endet auf / oder \) werden übergangen.
+﻿/// <summary>Entpackt ZIP-Archive für Updates sicher (#1519): Einträge außerhalb des Zielordners führen zur Ablehnung
+/// des ganzen Archivs.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: ZIP sicher entpacken.
+/// - Ein Eintrag darf den Zielordner nicht verlassen: keine absoluten Pfade,
+///   kein Laufwerk, kein „..“ als Teil, keine Steuerzeichen. Ein Archiv mit
+///   einem solchen Eintrag wird ganz abgelehnt (Fehler archive), bevor eine
+///   Datei geschrieben ist.
+/// - Ordnereinträge (Name endet auf / oder \) werden übergangen.</remarks>
+unit Atlas.Common.Updates.Archive;
 
 interface
 
@@ -16,7 +18,10 @@ uses
 type
   TUpdateArchives = class
   public
+    /// <summary>True, wenn der Eintrag (/ oder \ als Trenner) im Zielordner bleibt: nicht leer, kein führender Trenner,
+    /// kein Doppelpunkt (Laufwerk), keine Steuerzeichen und kein Teil "..".</summary>
     class function IsSafeEntry(const AEntry: string): Boolean; static;
+    /// <summary>True für Ordnereinträge (Name endet auf / oder \); sie werden beim Entpacken übergangen.</summary>
     class function IsDirectoryEntry(const AEntry: string): Boolean; static;
     /// <summary>Eintrag als Windows-Pfad relativ zum Zielordner.</summary>
     class function RelativePath(const AEntry: string): string; static;

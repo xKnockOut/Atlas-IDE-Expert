@@ -1,29 +1,31 @@
-﻿unit Atlas.Common.Updates.Prepare;
-
-// Platform-Feature "Updates" (#1519), Root: Befehl prepare von
-// AtlasUpdate.exe. Läuft unsichtbar, während die IDE weiterläuft, und ändert
-// nichts am Atlas-Ordner:
-// 0. state.json sofort neu schreiben: Ein Stand eines früheren Laufs im
-//    selben Ordner gilt ab hier nicht mehr.
-// 1. Versionsdatei laden; sie muss die angebotene Version nennen und mit
-//    einem der eingebetteten Schlüssel signiert sein (Signaturdatei daneben,
-//    Atlas.Common.Updates.ManifestSignature). Eine falsche Signatur bricht ab,
-//    eine fehlende nur, solange RequireManifestSignature gilt; sonst Hinweis.
-//    Alle Adressen (Versionsdatei, Paket, Quelltext) nur von TUpdateHosts.
-// 2. Paket der eigenen IDE laden und mit SHA-256 prüfen; gibt es keins, das
-//    erste Paket (Server, Daten) und den Quelltext laden und die Packages
-//    bauen (ohne Kommandozeilen-Compiler Fehler noCompiler). Gebaut wird nur
-//    nach Bestätigung (--allow-source); sonst endet der Lauf vor dem ersten
-//    Download mit sourceConfirm, und das Plugin fragt. Gebaute Packages sind
-//    nicht an den Herausgeber gebunden; das Protokoll sagt es.
-// 3. Sicher nach <Staging>\files entpacken und die Signaturen prüfen: Ist
-//    AtlasUpdate.exe selbst signiert, müssen alle EXE und BPL des Pakets
-//    gültig und mit demselben Schlüssel signiert sein (Fingerabdruck, nicht
-//    der Name; kein Wechsel auf unsignierte Dateien). Ist der Herausgeber
-//    einer Datei nicht lesbar, gilt sie als unsigniert. Unsignierte Releases
-//    prüft nur die Prüfsumme.
-// 4. Kandidaten für die Auswahl bestimmen und state.json auf ready setzen.
-// Jeder Schritt schreibt state.json; ein Fehler setzt failed mit Kennung.
+﻿/// <summary>Befehl prepare von AtlasUpdate.exe (#1519): lädt und prüft das Update im Hintergrund, ohne den Atlas-Ordner
+/// zu ändern.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: Befehl prepare von
+/// AtlasUpdate.exe. Läuft unsichtbar, während die IDE weiterläuft, und ändert
+/// nichts am Atlas-Ordner:
+/// 0. state.json sofort neu schreiben: Ein Stand eines früheren Laufs im
+///    selben Ordner gilt ab hier nicht mehr.
+/// 1. Versionsdatei laden; sie muss die angebotene Version nennen und mit
+///    einem der eingebetteten Schlüssel signiert sein (Signaturdatei daneben,
+///    Atlas.Common.Updates.ManifestSignature). Eine falsche Signatur bricht ab,
+///    eine fehlende nur, solange RequireManifestSignature gilt; sonst Hinweis.
+///    Alle Adressen (Versionsdatei, Paket, Quelltext) nur von TUpdateHosts.
+/// 2. Paket der eigenen IDE laden und mit SHA-256 prüfen; gibt es keins, das
+///    erste Paket (Server, Daten) und den Quelltext laden und die Packages
+///    bauen (ohne Kommandozeilen-Compiler Fehler noCompiler). Gebaut wird nur
+///    nach Bestätigung (--allow-source); sonst endet der Lauf vor dem ersten
+///    Download mit sourceConfirm, und das Plugin fragt. Gebaute Packages sind
+///    nicht an den Herausgeber gebunden; das Protokoll sagt es.
+/// 3. Sicher nach &lt;Staging&gt;\files entpacken und die Signaturen prüfen: Ist
+///    AtlasUpdate.exe selbst signiert, müssen alle EXE und BPL des Pakets
+///    gültig und mit demselben Schlüssel signiert sein (Fingerabdruck, nicht
+///    der Name; kein Wechsel auf unsignierte Dateien). Ist der Herausgeber
+///    einer Datei nicht lesbar, gilt sie als unsigniert. Unsignierte Releases
+///    prüft nur die Prüfsumme.
+/// 4. Kandidaten für die Auswahl bestimmen und state.json auf ready setzen.
+/// Jeder Schritt schreibt state.json; ein Fehler setzt failed mit Kennung.</remarks>
+unit Atlas.Common.Updates.Prepare;
 
 interface
 
@@ -42,20 +44,44 @@ type
     FStage: TUpdateStage;
     FRequireManifestSignature: Boolean;
     FManifestKeys: TArray<string>;
+    /// <summary>Setzt Phase und Fortschritt (0 bis 100) und schreibt state.json, aber nur wenn sich etwas
+    /// ändert.</summary>
     procedure SetPhase(APhase: TUpdatePhase; AProgress: Integer);
+    /// <summary>Schreibt den aktuellen Stand als state.json in den Staging-Ordner.</summary>
     procedure WriteStage;
+    /// <summary>Prüft die Signaturdatei zur Versionsdatei AManifest: gefälscht ergibt EUpdateError (manifestSignature);
+    /// fehlt sie, je nach RequireManifestSignature EUpdateError (manifestUnsigned) oder nur Warnung im Protokoll und im
+    /// Stand.</summary>
     procedure CheckManifestSignature(const AManifest: string);
+    /// <summary>Lädt die Versionsdatei (nur erlaubte Hosts), prüft ihre Signatur vor dem Auswerten und liest sie.
+    /// EUpdateError bei Downloadfehler, unlesbarer Datei oder wenn sie eine andere als die angebotene Version
+    /// nennt.</summary>
     function LoadManifest: TUpdateManifest;
+    /// <summary>Lädt AFile nach download\AName, meldet den Fortschritt als Phase Downloading zwischen AFrom und ATo
+    /// Prozent, prüft SHA-256 und entpackt nach ATargetDir. EUpdateError bei unerlaubtem Host, Downloadfehler, falscher
+    /// Prüfsumme oder unsicherem Archiv.</summary>
     procedure Fetch(const AFile: TUpdateFile; const AName: string; AFrom, ATo: Integer; const ATargetDir: string);
+    /// <summary>Vergleicht die Authenticode-Signatur jeder EXE, BPL und DLL des neuen Aufbaus mit der der laufenden
+    /// AtlasUpdate.exe. Ist diese nicht signiert (eigener Build), nur Protokolleintrag; sonst EUpdateError, wenn eine
+    /// Datei unsigniert ist oder einen anderen Herausgeber hat.</summary>
     procedure CheckSignatures;
+    /// <summary>Weg ohne passendes Paket: prüft den Kommandozeilen-Compiler (sonst EUpdateError noCompiler), lädt den
+    /// Quelltext, baut die Packages und legt sie in den neuen Aufbau.</summary>
     procedure BuildFromSource(const ASource: TUpdateFile);
+    /// <summary>Bestimmt die Packages zur Auswahl und ob der Benutzer gefragt werden muss (neue Module mit
+    /// updates.newModules = ask).</summary>
     procedure SelectCandidates;
+    /// <summary>Der ganze Ablauf von prepare: state.json zurücksetzen, Versionsdatei laden, Paket bzw. Quelltext (nur
+    /// mit Bestätigung) laden, Signaturen prüfen, gegebenenfalls bauen, Kandidaten bestimmen, Downloads löschen und
+    /// ready setzen. Fehler kommen als EUpdateError.</summary>
     procedure Prepare;
   public
     /// <summary>AUpdater: Pfad der laufenden AtlasUpdate.exe (Herausgeber für die Signaturprüfung).</summary>
     constructor Create(const ASystem: TUpdateSystem; const AArgs: TUpdateArguments; const AUpdater: string);
     /// <summary>0 bei Erfolg (state.json ready), sonst 1 (failed).</summary>
     function Run: Integer;
+    /// <summary>Aktueller Stand, wie er in state.json steht (Phase, Fortschritt, Version, Kandidaten, Warnung bzw.
+    /// Fehler).</summary>
     property Stage: TUpdateStage read FStage;
     /// <summary>Ohne Signaturdatei abbrechen statt warnen; Vorgabe TUpdateManifestSignature.cRequired.</summary>
     property RequireManifestSignature: Boolean read FRequireManifestSignature write FRequireManifestSignature;
@@ -65,7 +91,9 @@ type
 
   TUpdateFolders = class
   public
+    /// <summary>Ordner des neuen Aufbaus (files) im Staging-Ordner.</summary>
     class function FilesDir(const AStaging: string): string; static;
+    /// <summary>Unterordner der Plattform (Win32 bzw. Win64) unter ARoot.</summary>
     class function PlatformDir(const ARoot, APlatform: string): string; static;
     /// <summary>Übergeordneter Ordner der Staging-Ordner (Updates-Root).</summary>
     class function RootOf(const AStaging: string): string; static;

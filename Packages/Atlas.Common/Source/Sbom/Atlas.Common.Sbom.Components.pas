@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Sbom.Components;
-
-// Komponenten der Stückliste (#3613) aus den Units der Hülle und den Laufzeitdateien:
-//
-//   Installation   je Bibliotheksgruppe eine Komponente (Delphi RTL, VCL, FMX, FireDAC, Indy …), Lieferant
-//                  Embarcadero, Version der Installation, Lizenz "Embarcadero EULA" (nur als Name); mitgelieferte
-//                  Fremdbibliotheken (DUnitX, Indy, Skia4Delphi …) mit eigenem Lieferanten und eigener Lizenz (#3894)
-//   Bibliothek     je Bibliothekswurzel eine Komponente (der oberste Ordner der Bibliothek)
-//   Projektgruppe  je Package der Projektgruppe eine Komponente mit seiner Versionsinformation
-//   Laufzeitdateien  Laufzeit-Packages und DLLs mit Dateiversion und SHA-256
-//
-// Das eigene Projekt ist keine Komponente, sondern das Programm (metadata.component). Units, die der Linker laut
-// Map-Datei nicht eingebunden hat, zählen nicht. Die Reihenfolge ist fest: Installation, Bibliotheken,
-// Projektgruppe, Laufzeit-Packages, DLLs, je nach Namen sortiert.
+﻿/// <summary>Bildet die Komponenten der Stückliste (#3613) aus den Units der Hülle und den Laufzeitdateien:
+/// Installation, Bibliothek, Projektgruppe, Datei.</summary>
+/// <remarks>
+/// Komponenten der Stückliste (#3613) aus den Units der Hülle und den Laufzeitdateien:
+///
+///   Installation   je Bibliotheksgruppe eine Komponente (Delphi RTL, VCL, FMX, FireDAC, Indy …), Lieferant
+///                  Embarcadero, Version der Installation, Lizenz "Embarcadero EULA" (nur als Name); mitgelieferte
+///                  Fremdbibliotheken (DUnitX, Indy, Skia4Delphi …) mit eigenem Lieferanten und eigener Lizenz (#3894)
+///   Bibliothek     je Bibliothekswurzel eine Komponente (der oberste Ordner der Bibliothek)
+///   Projektgruppe  je Package der Projektgruppe eine Komponente mit seiner Versionsinformation
+///   Laufzeitdateien  Laufzeit-Packages und DLLs mit Dateiversion und SHA-256
+///
+/// Das eigene Projekt ist keine Komponente, sondern das Programm (metadata.component). Units, die der Linker laut
+/// Map-Datei nicht eingebunden hat, zählen nicht. Die Reihenfolge ist fest: Installation, Bibliotheken,
+/// Projektgruppe, Laufzeit-Packages, DLLs, je nach Namen sortiert.</remarks>
+unit Atlas.Common.Sbom.Components;
 
 interface
 

@@ -70,6 +70,11 @@ type
     procedure QuoteWithStringInsideHasNoFix;
     [Test]
     procedure DashGetsAsciiFixQuestionMarkNone;
+    /// <summary>Mathematische Zeichen und Vollbreiten-Operatoren bekommen ihr ASCII-Gegenstück, andere
+    /// Vollbreitenzeichen keine Korrektur; französische Anführungszeichen in beiden Richtungen werden zum String
+    /// (#3990).</summary>
+    [Test]
+    procedure OperatorsAndFrenchQuotesGetAsciiFix;
     [Test]
     procedure EmojiIsOneFinding;
     [Test]
@@ -665,6 +670,42 @@ begin
   Assert.AreEqual(Routine('Titel := IntToStr(4 - 2) ?;'), TTextChanges.Apply(mSource, TArray<TTextEdit>.Create(mFindings[0].Fixes[0].Edits[0])));
   Assert.Contains(mFindings[1].Message, '''?''');
   Assert.AreEqual(0, Integer(Length(mFindings[1].Fixes)));
+end;
+
+/// <summary>Text nach der ersten Korrektur des einzigen Treffers in Routine(AStatement).</summary>
+function FixedStatement(const AStatement: string): string;
+var
+  mSource: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mSource := Routine(AStatement);
+  mFindings := TRuleAssert.Findings(TFileEncodingUnsupportedRule.Create, mSource);
+  Assert.AreEqual(1, Integer(Length(mFindings)), AStatement);
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)), AStatement);
+  Result := TTextChanges.Apply(mSource, mFindings[0].Fixes[0].Edits);
+end;
+
+procedure TUnicodeRuleTests.OperatorsAndFrenchQuotesGetAsciiFix;
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  Assert.AreEqual(Routine('if 1 <> 2 then;'), FixedStatement('if 1 ' + Char($2260) + ' 2 then;'));
+  Assert.AreEqual(Routine('if 1 <= 2 then;'), FixedStatement('if 1 ' + Char($2264) + ' 2 then;'));
+  Assert.AreEqual(Routine('if 1 >= 2 then;'), FixedStatement('if 1 ' + Char($2265) + ' 2 then;'));
+  Assert.AreEqual(Routine('Titel := IntToStr(4 / 2);'), FixedStatement('Titel := IntToStr(4 ' + Char($F7) + ' 2);'));
+  Assert.AreEqual(Routine('Titel := IntToStr(4 + 2);'), FixedStatement('Titel := IntToStr(4 ' + Char($FF0B) +
+    ' 2);'));
+  Assert.AreEqual(Routine('Titel := ''Bericht'';'), FixedStatement('Titel := ' + Char($AB) + 'Bericht' + Char($BB) +
+    ';'));
+  Assert.AreEqual(Routine('Titel := ''Bericht'';'), FixedStatement('Titel := ' + Char($203A) + 'Bericht' +
+    Char($2039) + ';'));
+  Assert.AreEqual(Routine('Titel := ''Bericht'';'), FixedStatement('Titel := ' + Char($2039) + 'Bericht' +
+    Char($203A) + ';'));
+  // Vollbreiten-# hat kein eindeutiges Gegenstück unter den Operatoren.
+  mFindings := TRuleAssert.Findings(TFileEncodingUnsupportedRule.Create, Routine('Titel := ' + Char($FF03) + '65;'));
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.Contains(mFindings[0].Message, '#$FF03');
+  Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
 end;
 
 procedure TUnicodeRuleTests.EmojiIsOneFinding;

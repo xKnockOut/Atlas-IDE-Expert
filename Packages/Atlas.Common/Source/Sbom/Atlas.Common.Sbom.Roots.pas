@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Sbom.Roots;
-
-// Bibliothekswurzeln für die Stückliste (#3613): Zu welcher Bibliothek gehört eine Unit außerhalb der
-// Installation, und wo liegt deren oberster Ordner (z. B. C:\Komponenten\Spring4D für …\Spring4D\Source\Base)?
-//
-// Atlas erkennt den obersten Ordner an Dateien, die eine eigene Bibliothek kennzeichnen: ein Repository (.git),
-// eine Lizenzdatei, ein Paketmanager-Beschreibung (.nuspec, .dspec) und außerhalb des eigenen Projekts auch eine
-// README oder eine Projektgruppe. Der nächste Ordner nach oben mit einem solchen Kennzeichen gilt; so bleiben zwei
-// Bibliotheken, die nebeneinander unter C:\Komponenten liegen, getrennt. Ohne Kennzeichen fasst Merge Ordner
-// zusammen, die ineinander liegen.
-// Das eigene Projekt reicht bis zur Wurzel seines Repositorys: Units darunter sind eigener Code, solange kein
-// Ordner dazwischen eine eigene Bibliothek kennzeichnet (Submodul, mitgelieferte Bibliothek).
+﻿/// <summary>Bestimmt die Bibliothekswurzel einer Unit außerhalb der Installation an Kennzeichen wie .git, Lizenz- oder
+/// Paketdateien (#3613).</summary>
+/// <remarks>
+/// Bibliothekswurzeln für die Stückliste (#3613): Zu welcher Bibliothek gehört eine Unit außerhalb der
+/// Installation, und wo liegt deren oberster Ordner (z. B. C:\Komponenten\Spring4D für …\Spring4D\Source\Base)?
+///
+/// Atlas erkennt den obersten Ordner an Dateien, die eine eigene Bibliothek kennzeichnen: ein Repository (.git),
+/// eine Lizenzdatei, ein Paketmanager-Beschreibung (.nuspec, .dspec) und außerhalb des eigenen Projekts auch eine
+/// README oder eine Projektgruppe. Der nächste Ordner nach oben mit einem solchen Kennzeichen gilt; so bleiben zwei
+/// Bibliotheken, die nebeneinander unter C:\Komponenten liegen, getrennt. Ohne Kennzeichen fasst Merge Ordner
+/// zusammen, die ineinander liegen.
+/// Das eigene Projekt reicht bis zur Wurzel seines Repositorys: Units darunter sind eigener Code, solange kein
+/// Ordner dazwischen eine eigene Bibliothek kennzeichnet (Submodul, mitgelieferte Bibliothek).</remarks>
+unit Atlas.Common.Sbom.Roots;
 
 interface
 
@@ -25,8 +27,14 @@ type
     FProjectRoot: string;
     FStrong: TDictionary<string, Boolean>;
     FWeak: TDictionary<string, Boolean>;
+    /// <summary>True, wenn der Ordner eine Bibliothek sicher kennzeichnet (.git, .svn, LICENSE*, LICENCE*, COPYING*,
+    /// .nuspec, .dspec); das Ergebnis wird je Ordner zwischengespeichert.</summary>
     function HasStrongMarker(const AFolder: string): Boolean;
+    /// <summary>True, wenn der Ordner ein schwaches Kennzeichen hat (README*, .groupproj), das nur außerhalb des
+    /// eigenen Projekts zählt; zwischengespeichert je Ordner.</summary>
     function HasWeakMarker(const AFolder: string): Boolean;
+    /// <summary>Nächster Ordner ab AProjectFolder nach oben mit .git (Ordner oder Datei) oder .svn, höchstens 8
+    /// Ebenen; ohne Fund der normalisierte AProjectFolder selbst.</summary>
     function RepositoryRootOf(const AProjectFolder: string): string;
   public
     /// <summary>AProjectFolder ist der Ordner der .dproj.</summary>
