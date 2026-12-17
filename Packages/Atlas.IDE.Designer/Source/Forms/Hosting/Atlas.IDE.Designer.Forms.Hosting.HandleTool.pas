@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.HandleTool;
-
-// Gemeinsamer Teil der Werkzeuge mit Griffen über dem Designer (#734
-// Abstandsgriffe, #737 gemeinsame Größengriffe) in der IDE:
-// - Ein- und Ausschalten über das Symbol des Knopfs (Active), Menü am Pfeil
-//   mit „… zeigen“, den Befehlen des Werkzeugs und „… rückgängig“. Der
-//   Zustand gilt über Neustarts hinweg (TAtlasIdeDesignerButtonStates, #2546).
-// - Griff-Fenster TAtlasDesignerHandles; Maus und Doppelklick gehen an die
-//   abgeleitete Klasse (Down, Drag, Up, DoubleClick), jeweils unter dem
-//   Wächter der Designer-Leiste.
-// - Schritte: BeginStep merkt den Stand (TAtlasDesignerSnapshot), ein
-//   Schritt mit Änderung (Changed) wird bei CommitStep zum Stand für
-//   „… rückgängig“, sonst verworfen.
-// - Lost bricht einen Schritt ab, wenn das Formular während eines Zugs oder
-//   Dialogs nicht mehr dasselbe ist (TAtlasDesignerKept): verwerfen ohne
-//   Zurücksetzen, Zug lösen, Meldung.
-// - SelectionChanged (#3504): Die Gruppe der Auswahl bestimmen die Werkzeuge
-//   nur nach einer Meldung des Designers (Auswahl, Komponente geändert) neu;
-//   im übrigen Takt rücken die Griffe nur an die Lage (Bildlauf). Mit Strg+A
-//   über 1 500 Steuerelementen las jedes Werkzeug vorher alle 200 ms die
-//   ganze Auswahl.
-// Nur im Hauptthread.
+﻿/// <summary>Gemeinsamer Teil der Werkzeuge mit Griffen über dem Designer in der IDE.</summary>
+/// <remarks>
+/// Gemeinsamer Teil der Werkzeuge mit Griffen über dem Designer (#734
+/// Abstandsgriffe, #737 gemeinsame Größengriffe) in der IDE:
+/// - Ein- und Ausschalten über das Symbol des Knopfs (Active), Menü am Pfeil
+///   mit „… zeigen“, den Befehlen des Werkzeugs und „… rückgängig“. Der
+///   Zustand gilt über Neustarts hinweg (TAtlasIdeDesignerButtonStates, #2546).
+/// - Griff-Fenster TAtlasDesignerHandles; Maus und Doppelklick gehen an die
+///   abgeleitete Klasse (Down, Drag, Up, DoubleClick), jeweils unter dem
+///   Wächter der Designer-Leiste.
+/// - Schritte: BeginStep merkt den Stand (TAtlasDesignerSnapshot), ein
+///   Schritt mit Änderung (Changed) wird bei CommitStep zum Stand für
+///   „… rückgängig“, sonst verworfen.
+/// - Lost bricht einen Schritt ab, wenn das Formular während eines Zugs oder
+///   Dialogs nicht mehr dasselbe ist (TAtlasDesignerKept): verwerfen ohne
+///   Zurücksetzen, Zug lösen, Meldung.
+/// - SelectionChanged (#3504): Die Gruppe der Auswahl bestimmen die Werkzeuge
+///   nur nach einer Meldung des Designers (Auswahl, Komponente geändert) neu;
+///   im übrigen Takt rücken die Griffe nur an die Lage (Bildlauf). Mit Strg+A
+///   über 1 500 Steuerelementen las jedes Werkzeug vorher alle 200 ms die
+///   ganze Auswahl.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.HandleTool;
 
 interface
 
@@ -46,21 +47,32 @@ type
     FChanged: Boolean;
     FSelection: TAtlasDesignerChanges;
     FFound: Boolean;
+    /// <summary>Klick im Menü eines Griffs: führt den Befehl geschützt aus.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Führt AAction geschützt aus.</summary>
     class procedure RunGuarded(const AAction: TProc); static;
   protected
     /// <summary>Griff-Fenster anlegen und verdrahten.</summary>
     procedure EnsureOverlay;
+    /// <summary>Griff AIndex gedrückt (AShift: Umschalttasten).</summary>
     procedure Down(AIndex: Integer; AShift: TShiftState); virtual; abstract;
+    /// <summary>Griff um ADelta gezogen.</summary>
     procedure Drag(const ADelta: TPoint; AShift: TShiftState); virtual; abstract;
+    /// <summary>Griff losgelassen.</summary>
     procedure Up; virtual; abstract;
+    /// <summary>Doppelklick auf den Griff AIndex.</summary>
     procedure DoubleClick(AIndex: Integer; AShift: TShiftState); virtual;
     /// <summary>Befehle zwischen „… zeigen“ und „… rückgängig“ (Beschriftungen); Klick: Command.</summary>
     function Commands: TArray<string>; virtual;
+    /// <summary>Ist der Befehl AIndex des Menüs möglich?</summary>
     function CommandEnabled(AIndex: Integer): Boolean; virtual;
+    /// <summary>Führt den Befehl AIndex des Menüs aus.</summary>
     procedure Command(AIndex: Integer); virtual;
+    /// <summary>Beschriftung des Befehls zum Zeigen der Griffe.</summary>
     function ShowCaption: string; virtual; abstract;
+    /// <summary>Beschriftung des Befehls zum Rückgängigmachen.</summary>
     function UndoCaption: string; virtual; abstract;
+    /// <summary>Meldung nach dem Rückgängigmachen.</summary>
     function UndoneText: string; virtual; abstract;
     /// <summary>Stand vor einem Schritt merken.</summary>
     procedure BeginStep;
@@ -70,13 +82,16 @@ type
     /// <summary>Formular nicht mehr dasselbe (neu geladen, Komponente gelöscht): Schritt verwerfen, ohne den alten
     /// Stand zurückzuschreiben, Zug lösen, Griffe ausblenden und melden.</summary>
     procedure Lost;
+    /// <summary>Läuft gerade ein Schritt?</summary>
     function InStep: Boolean;
     /// <summary>Seit dem letzten Aufruf anderes Formular, andere Auswahl oder Meldung des Designers: Die Gruppe der
     /// Auswahl ist neu zu bestimmen.</summary>
     function SelectionChanged: Boolean;
     /// <summary>Der nächste Aufruf von SelectionChanged ist wahr (eigene Änderung, Rückgängig).</summary>
     procedure ForgetSelection;
+    /// <summary>Fenster mit den Griffen.</summary>
     property Overlay: TAtlasDesignerHandles read FOverlay;
+    /// <summary>Wurde im Schritt etwas geändert?</summary>
     property Changed: Boolean read FChanged write FChanged;
     /// <summary>Ergebnis der letzten Suche der Gruppe nach SelectionChanged (Takt der Ableitung).</summary>
     property Found: Boolean read FFound write FFound;
@@ -90,9 +105,12 @@ type
     procedure Popup(const APoint: TPoint);
     /// <summary>Takt der Leiste: Griffe der Auswahl folgen.</summary>
     procedure Tick; virtual; abstract;
+    /// <summary>Blendet die Griffe aus.</summary>
     procedure Hide; virtual;
     procedure ApplyTheme; override;
+    /// <summary>Wird gerade ein Griff gezogen?</summary>
     function Dragging: Boolean;
+    /// <summary>Ist das Werkzeug eingeschaltet?</summary>
     property Active: Boolean read FActive;
   end;
 

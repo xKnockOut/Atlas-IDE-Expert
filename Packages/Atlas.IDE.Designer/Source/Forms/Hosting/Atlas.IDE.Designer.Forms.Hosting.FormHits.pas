@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.FormHits;
-
-// Suchtreffer in Formulardateien im Designer zeigen (#2291): Die Suche meldet über IAtlasFormLocate
-// (Atlas.IDE.Base.Foundation.FormLocate, Adapter Atlas.IDE.Designer.Adapters.FormLocate) Datei, Komponente und
-// Eigenschaft eines Treffers in einer .dfm/.fmx.
-// - Öffnet die Unit neben der Formulardatei (.pas, sonst .cpp) und wechselt auf das Register „Design“.
-// - Sucht die Komponente Glied für Glied (pnlKopf.btnSpeichern, fraAdresse.edtOrt): Eingebettete Frames besitzen
-//   ihre Komponenten selbst; aktiviert Registerseiten auf dem Weg und wählt sie aus (TAtlasIdeShowComponent).
-// - Den Objektinspektor auf eine Eigenschaft stellen kann die Open Tools API nicht: Die Eigenschaft steht in der
-//   Meldungszeile.
-// - False ohne Unit, Formular oder Komponente: Die Suche zeigt die Zeile dann als Text.
-// Nur im Hauptthread.
+﻿/// <summary>Suchtreffer in Formulardateien im Designer zeigen.</summary>
+/// <remarks>
+/// Suchtreffer in Formulardateien im Designer zeigen (#2291): Die Suche meldet über IAtlasFormLocate
+/// (Atlas.IDE.Base.Foundation.FormLocate, Adapter Atlas.IDE.Designer.Adapters.FormLocate) Datei, Komponente und
+/// Eigenschaft eines Treffers in einer .dfm/.fmx.
+/// - Öffnet die Unit neben der Formulardatei (.pas, sonst .cpp) und wechselt auf das Register „Design“.
+/// - Sucht die Komponente Glied für Glied (pnlKopf.btnSpeichern, fraAdresse.edtOrt): Eingebettete Frames besitzen
+///   ihre Komponenten selbst; aktiviert Registerseiten auf dem Weg und wählt sie aus (TAtlasIdeShowComponent).
+/// - Den Objektinspektor auf eine Eigenschaft stellen kann die Open Tools API nicht: Die Eigenschaft steht in der
+///   Meldungszeile.
+/// - False ohne Unit, Formular oder Komponente: Die Suche zeigt die Zeile dann als Text.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.FormHits;
 
 interface
 
@@ -23,6 +24,8 @@ type
     class function UnitOf(const AFormFile: string): string; static;
     /// <summary>Komponente zum Pfad AComponentPath unter ARoot (leer: ARoot); nil ohne sie.</summary>
     class function ComponentAt(ARoot: TComponent; const AComponentPath: string): TComponent; static;
+    /// <summary>Öffnet das Formular AFormFile, markiert die Komponente AComponentPath und zeigt APropertyPath; False,
+    /// wenn das nicht geht.</summary>
     class function Show(const AFormFile, AComponentPath, APropertyPath: string): Boolean; static;
   end;
 

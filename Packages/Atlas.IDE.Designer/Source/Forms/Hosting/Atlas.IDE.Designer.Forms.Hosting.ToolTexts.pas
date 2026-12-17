@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ToolTexts;
-
-// Oberflächentexte der Designer-Werkzeuge mit eigenem Knopf in der
-// Designer-Leiste (Abstandsgriffe #734, gemeinsame Größengriffe #737,
-// Schnellleiste #735, Lupe #743) auf Deutsch und Englisch. Die Sprache bestimmt Base (`TAtlasStrings.Language`) wie bei
-// `Atlas.IDE.Designer.Forms.Hosting.Texts`.
+﻿/// <summary>Oberflächentexte der Designer-Werkzeuge mit eigenem Knopf in der Designer-Leiste.</summary>
+/// <remarks>
+/// Oberflächentexte der Designer-Werkzeuge mit eigenem Knopf in der
+/// Designer-Leiste (Abstandsgriffe #734, gemeinsame Größengriffe #737,
+/// Schnellleiste #735, Lupe #743) auf Deutsch und Englisch. Die Sprache bestimmt Base (`TAtlasStrings.Language`) wie
+/// bei `Atlas.IDE.Designer.Forms.Hosting.Texts`.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ToolTexts;
 
 interface
 
@@ -26,6 +27,7 @@ type
 
   TAtlasDesignerToolStrings = class
   public
+    /// <summary>Text zu AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasDesignerToolTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasDesignerToolTextId; const AArgs: array of const): string; static;

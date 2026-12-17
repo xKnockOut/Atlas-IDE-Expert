@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.SelectionBar;
-
-// Schnellleiste über einer Mehrfachauswahl im Designer (#735,
-// designer.selectionBar) in der IDE:
-// - Ab zwei markierten Steuerelementen erscheint nach designer.selectionBar.
-//   delayMs über dem umschließenden Rechteck (unten, wenn oben kein Platz
-//   ist) ein Fenster ohne Fokus (TAtlasSelectionBarWindow). Mit mode =
-//   shortcut nur auf die Taste designer.selectionBar.key.
-// - Ausgeblendet, solange die linke Maustaste über dem Designer gedrückt ist
-//   oder sich Lage und Größe der Auswahl ändern (Ziehen), ohne Fokus im
-//   Designer (Objektinspektor) und mit dem Knopf in der Designer-Leiste.
-// - Knöpfe nach designer.selectionBar.items. Werte liest und schreibt die
-//   Leiste über RTTI (Font.Size, Font.Style, Font.Color, Enabled, Visible,
-//   ParentFont, ParentColor, Anchors, Width, Height, Alignment vom Typ
-//   TAlignment); gemeinsame und gemischte Werte bestimmt TAtlasSelectionBar.
-//   Ein Knopf wirkt nur auf die Steuerelemente mit der Eigenschaft.
-// - Jeder Klick ist ein Schritt: Die alten Werte merkt sich die Leiste je
-//   Formulardatei, „Letzte Änderung der Schnellleiste rückgängig“ im Menü
-//   am Pfeil nimmt sie schrittweise zurück.
-// - Takt (#3431, #3504): Auswahl und Werte (RTTI je Knopf und Steuerelement,
-//   TAtlasSelectionBarValues) liest die Leiste nur nach einer Meldung des
-//   Designers (Auswahl, Komponente geändert) oder anderen Knöpfen, ohne
-//   Rückfall nach Zeit; sonst rückt sie nur an die Lage der Auswahl
-//   (Bildlauf).
-// Nur im Hauptthread.
+﻿/// <summary>Schnellleiste über einer Mehrfachauswahl im Designer in der IDE.</summary>
+/// <remarks>
+/// Schnellleiste über einer Mehrfachauswahl im Designer (#735,
+/// designer.selectionBar) in der IDE:
+/// - Ab zwei markierten Steuerelementen erscheint nach designer.selectionBar.
+///   delayMs über dem umschließenden Rechteck (unten, wenn oben kein Platz
+///   ist) ein Fenster ohne Fokus (TAtlasSelectionBarWindow). Mit mode =
+///   shortcut nur auf die Taste designer.selectionBar.key.
+/// - Ausgeblendet, solange die linke Maustaste über dem Designer gedrückt ist
+///   oder sich Lage und Größe der Auswahl ändern (Ziehen), ohne Fokus im
+///   Designer (Objektinspektor) und mit dem Knopf in der Designer-Leiste.
+/// - Knöpfe nach designer.selectionBar.items. Werte liest und schreibt die
+///   Leiste über RTTI (Font.Size, Font.Style, Font.Color, Enabled, Visible,
+///   ParentFont, ParentColor, Anchors, Width, Height, Alignment vom Typ
+///   TAlignment); gemeinsame und gemischte Werte bestimmt TAtlasSelectionBar.
+///   Ein Knopf wirkt nur auf die Steuerelemente mit der Eigenschaft.
+/// - Jeder Klick ist ein Schritt: Die alten Werte merkt sich die Leiste je
+///   Formulardatei, „Letzte Änderung der Schnellleiste rückgängig“ im Menü
+///   am Pfeil nimmt sie schrittweise zurück.
+/// - Takt (#3431, #3504): Auswahl und Werte (RTTI je Knopf und Steuerelement,
+///   TAtlasSelectionBarValues) liest die Leiste nur nach einer Meldung des
+///   Designers (Auswahl, Komponente geändert) oder anderen Knöpfen, ohne
+///   Rückfall nach Zeit; sonst rückt sie nur an die Lage der Auswahl
+///   (Bildlauf).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.SelectionBar;
 
 interface
 
@@ -80,37 +81,57 @@ type
     FSelection: TAtlasBarSelection;
     /// <summary>Knöpfe mit den Werten der Auswahl, gemerkt bis zur nächsten Meldung des Designers.</summary>
     FValues: TAtlasSelectionBarValues;
+    /// <summary>Legt das Fenster der Leiste an, wenn es fehlt.</summary>
     procedure EnsureWindow;
+    /// <summary>Liest die markierten Steuerelemente; False ohne passende Auswahl.</summary>
     function FindControls: Boolean;
+    /// <summary>Soll die Leiste stehen (eingeschaltet, Knopf gedrückt, Designer zu sehen)?</summary>
     function Wanted: Boolean;
+    /// <summary>Umriss der Auswahl auf dem Bildschirm in AScreen und Bereich des Designers in AArea; False
+    /// ohne.</summary>
     function SelectionBounds(out AScreen, AArea: TRect): Boolean;
+    /// <summary>Knopf für AItem mit dem Zustand aus den Werten der Auswahl.</summary>
     function ButtonOf(AItem: TAtlasBarItem): TAtlasBarButton;
     /// <summary>Knopf an Stelle AIndex der Knöpfe, mit Abstand vor einer neuen Gruppe.</summary>
     function ButtonAt(AIndex: Integer): TAtlasBarButton;
     /// <summary>Format-Pinsel übertragen: grau, solange nichts aufgenommen ist.</summary>
     function TransferButton: TAtlasBarButton;
+    /// <summary>Zeigt die Leiste über der Auswahl oder blendet sie aus.</summary>
     procedure ShowBar;
     /// <summary>Nach einer eigenen Änderung: Auswahl neu lesen und die Leiste gleich wieder zeigen.</summary>
     procedure Refresh;
+    /// <summary>Klick auf den Knopf AIndex an AAt.</summary>
     procedure Click(AIndex: Integer; const AAt: TPoint);
+    /// <summary>Führt AItem aus (AAt: Stelle für Menüs).</summary>
     procedure Run(AItem: TAtlasBarItem; const AAt: TPoint);
     /// <summary>Wert an allen Steuerelementen mit der Eigenschaft setzen; AValueOf: neuer Wert aus dem alten.</summary>
     procedure Change(const APath, AType: string; const AValueOf: TFunc<string, string>; const ALabel: string);
+    /// <summary>Setzt APath vom Typ AType auf AValue in der Auswahl; ALabel: Text für Rückgängig.</summary>
     procedure ChangeTo(const APath, AType, AValue, ALabel: string);
+    /// <summary>Schaltet den Umschalter AItem in der Auswahl um.</summary>
     procedure ToggleFlag(AItem: TAtlasBarItem; const ALabel: string);
+    /// <summary>Schaltet das Element AItem der Menge in der Auswahl um.</summary>
     procedure ToggleSet(AItem: TAtlasBarItem; const ALabel: string);
+    /// <summary>Fragt die Schriftgröße ab und setzt sie.</summary>
     procedure AskFontSize;
+    /// <summary>Öffnet das Farbmenü an AAt.</summary>
     procedure PopupColors(const AAt: TPoint);
+    /// <summary>Klick im Farbmenü: setzt die Farbe geschützt.</summary>
     procedure ColorClick(Sender: TObject);
+    /// <summary>Klick in einem Menü der Leiste: führt den Befehl geschützt aus.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Stellt die Werte vor dem letzten Schritt wieder her.</summary>
     procedure Undo;
+    /// <summary>Meldet die Taste im Modus shortcut an, sonst ab.</summary>
     procedure UpdateKeys;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht; APainter: Format-Pinsel des Menüs „Anordnen“ (#726)
     /// für den Knopf transfer, gehört dem Aufrufer.</summary>
     constructor Create(const AOnMessage: TProc<string>; APainter: TAtlasIdePropertyPainter);
     destructor Destroy; override;
+    /// <summary>Ist die Leiste eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Knopf der Designer-Leiste: gedrückt, solange die Schnellleiste erscheinen darf.</summary>
     function Button: TAtlasDesignerButton;
@@ -122,6 +143,7 @@ type
     procedure Request;
     /// <summary>Takt der Leiste: Auswahl verfolgen, ein- und ausblenden.</summary>
     procedure Tick;
+    /// <summary>Blendet die Leiste aus.</summary>
     procedure Hide;
     procedure ApplyTheme; override;
   end;

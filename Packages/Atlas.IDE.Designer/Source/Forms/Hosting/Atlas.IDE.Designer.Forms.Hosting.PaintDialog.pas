@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.PaintDialog;
-
-// Dialog „Eigenschaften aufnehmen“ des Format-Pinsels (#726), reine VCL:
-// eine Liste mit Häkchen, je Gruppe eine Überschrift, verschachtelte
-// Eigenschaften eingerückt unter ihrem Knoten („Font“); ein Häkchen am
-// Knoten setzt oder löscht alle Kinder.
-//   Schrift
-//     [x] Font
-//       [x] Font.Name
-//   Größe
-//     [x] Width
-//                                       [OK] [Abbrechen]
-// Enter bestätigt, Esc verwirft. Zeilen und Vorauswahl kommen aus
-// TAtlasPropertyPainter.
+﻿/// <summary>Dialog „Eigenschaften aufnehmen“ des Format-Pinsels, reine VCL.</summary>
+/// <remarks>
+/// Dialog „Eigenschaften aufnehmen“ des Format-Pinsels (#726), reine VCL:
+/// eine Liste mit Häkchen, je Gruppe eine Überschrift, verschachtelte
+/// Eigenschaften eingerückt unter ihrem Knoten („Font“); ein Häkchen am
+/// Knoten setzt oder löscht alle Kinder.
+///   Schrift
+///     [x] Font
+///       [x] Font.Name
+///   Größe
+///     [x] Width
+///                                       [OK] [Abbrechen]
+/// Enter bestätigt, Esc verwirft. Zeilen und Vorauswahl kommen aus
+/// TAtlasPropertyPainter.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.PaintDialog;
 
 interface
 
@@ -33,15 +34,20 @@ type
   private
     FRows: TArray<TAtlasPaintRow>;
     FList: TCheckListBox;
+    /// <summary>Häkchen an einem Knoten setzt es für alle darunter.</summary>
     procedure ListClickCheck(Sender: TObject);
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure AddButtons;
   public
+    /// <summary>Dialog für die Quelle ASource mit den Zeilen ARows.</summary>
     constructor CreateDialog(AOwner: TComponent; const ASource: string; const ARows: TArray<TAtlasPaintRow>;
       const AChecked: TArray<Boolean>);
+    /// <summary>Häkchen je Zeile; Überschriften zählen nicht.</summary>
     function Checked: TArray<Boolean>;
     /// <summary>Modal zeigen; True nach OK, AChecked dann mit den Häkchen.</summary>
     class function Execute(const ASource: string; const ARows: TArray<TAtlasPaintRow>;
       var AChecked: TArray<Boolean>): Boolean; static;
+    /// <summary>Liste der Eigenschaften.</summary>
     property List: TCheckListBox read FList;
   end;
 

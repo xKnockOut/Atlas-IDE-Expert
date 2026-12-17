@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Services;
-
-// Dienste von Base für das Hosting des Features Forms (#3093): Änderungen am Code (IAtlasCodeEdits), Dienste des
-// Hosts (IAtlasHostServices: Statusfeld, Serveranfragen), Listen im Ergebnisfenster (IAtlasResultsItems), die
-// laufende Serversitzung, der Leerlauf-Wächter des Compilers und der Papierkorb des Änderungsprotokolls. Die Shell
-// setzt sie mit Use beim Anmelden des Moduls und nimmt sie beim Abmelden zurück (Modulregel 3); das Hosting kennt
-// keine Unit von Base außer den Verträgen in Foundation. Nur im Hauptthread.
+﻿/// <summary>Dienste von Base für das Hosting des Features Forms.</summary>
+/// <remarks>
+/// Dienste von Base für das Hosting des Features Forms (#3093): Änderungen am Code (IAtlasCodeEdits), Dienste des
+/// Hosts (IAtlasHostServices: Statusfeld, Serveranfragen), Listen im Ergebnisfenster (IAtlasResultsItems), die
+/// laufende Serversitzung, der Leerlauf-Wächter des Compilers und der Papierkorb des Änderungsprotokolls. Die Shell
+/// setzt sie mit Use beim Anmelden des Moduls und nimmt sie beim Abmelden zurück (Modulregel 3); das Hosting kennt
+/// keine Unit von Base außer den Verträgen in Foundation. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Services;
 
 interface
 
@@ -49,10 +50,14 @@ type
   TAtlasFormsServices = class
   private class var
     FServices: TAtlasDesignerServices;
+    /// <summary>Änderungen am Code; nil ohne.</summary>
     class function CodeEdits: IAtlasCodeEdits; static;
+    /// <summary>Dienste des Hosts; nil ohne.</summary>
     class function Host: IAtlasHostServices; static;
+    /// <summary>Listen im Ergebnisfenster; nil ohne.</summary>
     class function Results: IAtlasResultsItems; static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Use(const AServices: TAtlasDesignerServices); static;
     /// <summary>Aktueller Text der Datei (offener Puffer, Stand des Designers, sonst Platte); '' ohne Dienst.
     /// </summary>

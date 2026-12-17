@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ChangePoll;
-
-// Takt, der teure Arbeit über das ganze Formular (Formulartext schreiben,
-// alle Komponenten lesen) nur bei einer Änderung macht, ohne VCL und
-// Windows (Ereignis-Karte #612, Atlas-Struktur #609).
-// - Änderungen meldet der Designer über IDesignNotification als Zählerstand
-//   (TAtlasDesignerOpenWatch.Revision): Komponente eingefügt, gelöscht,
-//   geändert, Designer geöffnet oder geschlossen.
-// - Due ist wahr, wenn sich der Schlüssel (Datei, Formular) oder der
-//   Zählerstand geändert hat, beim ersten Aufruf und spätestens nach
-//   AFullMs als Rückfall: Nicht jede Änderung kommt als Meldung (Unit-Text,
-//   Änderungen, die der Designer nicht meldet).
-// - Reset erzwingt den nächsten Durchlauf (Filter, neues Fenster).
-// - Changed ist Due ohne Rückfall nach Zeit: für Takte, deren Arbeit nur von
-//   gemeldeten Änderungen abhängt (Auswahl und Komponenten im Designer, die
-//   Werkzeuge der Designer-Leiste #3504). Ein Rückfall ließe sie bei großer
-//   Auswahl in festem Abstand das ganze Formular lesen.
+﻿/// <summary>Takt, der teure Arbeit über das ganze Formular nur bei einer Änderung macht.</summary>
+/// <remarks>
+/// Takt, der teure Arbeit über das ganze Formular (Formulartext schreiben,
+/// alle Komponenten lesen) nur bei einer Änderung macht, ohne VCL und
+/// Windows (Ereignis-Karte #612, Atlas-Struktur #609).
+/// - Änderungen meldet der Designer über IDesignNotification als Zählerstand
+///   (TAtlasDesignerOpenWatch.Revision): Komponente eingefügt, gelöscht,
+///   geändert, Designer geöffnet oder geschlossen.
+/// - Due ist wahr, wenn sich der Schlüssel (Datei, Formular) oder der
+///   Zählerstand geändert hat, beim ersten Aufruf und spätestens nach
+///   AFullMs als Rückfall: Nicht jede Änderung kommt als Meldung (Unit-Text,
+///   Änderungen, die der Designer nicht meldet).
+/// - Reset erzwingt den nächsten Durchlauf (Filter, neues Fenster).
+/// - Changed ist Due ohne Rückfall nach Zeit: für Takte, deren Arbeit nur von
+///   gemeldeten Änderungen abhängt (Auswahl und Komponenten im Designer, die
+///   Werkzeuge der Designer-Leiste #3504). Ein Rückfall ließe sie bei großer
+///   Auswahl in festem Abstand das ganze Formular lesen.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ChangePoll;
 
 interface
 

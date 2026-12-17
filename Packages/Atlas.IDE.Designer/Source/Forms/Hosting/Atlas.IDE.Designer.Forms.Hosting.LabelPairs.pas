@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.LabelPairs;
-
-// Label und Eingabefeld als Paar (#729) in der IDE. Paar, Grundlinie und
-// Text für neue Labels rechnet TAtlasLabelPairs; die Grundlinie kommt aus der
-// Schrift wie bei „Fast bündige Kanten“ (TAtlasIdeNearAlign.Baseline).
-// - Untermenü „Label und Feld“ im Menü „Anordnen“:
-//   „Labels an Feldern ausrichten“: Labels der Auswahl (ohne Auswahl alle)
-//   rücken auf die Grundlinie bzw. die Textkante ihres Felds, FocusControl
-//   wird gesetzt, wenn es leer ist; fehlt ein „&“, nennt die Meldung einen
-//   freien Buchstaben. „Label erzeugen“: je markiertem Feld ohne Label ein
-//   TLabel links oder darüber. „Paar lösen“/„Paar verbinden“: markierte
-//   Labels folgen ihrem Feld nicht mehr bzw. wieder; gemerkt je Ordner in
-//   .atlas-labelpairs.json. „Label rückgängig“: letzte Ausrichtung oder die
-//   erzeugten Labels.
-// - Beim Bearbeiten (IDesignNotification.ItemsModified, nach dem laufenden
-//   Ereignis): Wird ein Feld verschoben, wandern seine Labels mit
-//   (moveTogether); ändert sich seine Höhe, rücken sie auf die neue
-//   Grundlinie. Ein abgelegtes oder verschobenes Label neben einem Feld rastet
-//   ein (baseline) und bekommt FocusControl (focusControl). Mit gedrückter
-//   Alt-Taste geschieht nichts.
-// Nur im Hauptthread.
+﻿/// <summary>Label und Eingabefeld als Paar in der IDE.</summary>
+/// <remarks>
+/// Label und Eingabefeld als Paar (#729) in der IDE. Paar, Grundlinie und
+/// Text für neue Labels rechnet TAtlasLabelPairs; die Grundlinie kommt aus der
+/// Schrift wie bei „Fast bündige Kanten“ (TAtlasIdeNearAlign.Baseline).
+/// - Untermenü „Label und Feld“ im Menü „Anordnen“:
+///   „Labels an Feldern ausrichten“: Labels der Auswahl (ohne Auswahl alle)
+///   rücken auf die Grundlinie bzw. die Textkante ihres Felds, FocusControl
+///   wird gesetzt, wenn es leer ist; fehlt ein „&amp;“, nennt die Meldung einen
+///   freien Buchstaben. „Label erzeugen“: je markiertem Feld ohne Label ein
+///   TLabel links oder darüber. „Paar lösen“/„Paar verbinden“: markierte
+///   Labels folgen ihrem Feld nicht mehr bzw. wieder; gemerkt je Ordner in
+///   .atlas-labelpairs.json. „Label rückgängig“: letzte Ausrichtung oder die
+///   erzeugten Labels.
+/// - Beim Bearbeiten (IDesignNotification.ItemsModified, nach dem laufenden
+///   Ereignis): Wird ein Feld verschoben, wandern seine Labels mit
+///   (moveTogether); ändert sich seine Höhe, rücken sie auf die neue
+///   Grundlinie. Ein abgelegtes oder verschobenes Label neben einem Feld rastet
+///   ein (baseline) und bekommt FocusControl (focusControl). Mit gedrückter
+///   Alt-Taste geschieht nichts.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.LabelPairs;
 
 interface
 
@@ -44,11 +45,17 @@ type
     private
       FOwner: TAtlasIdeLabelPairs;
     public
+      /// <summary>Ohne Wirkung.</summary>
       procedure ItemDeleted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>Ohne Wirkung.</summary>
       procedure ItemInserted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>Werte geändert: an den Besitzer melden.</summary>
       procedure ItemsModified(const ADesigner: IDesigner);
+      /// <summary>Anderes Formular gewählt: dessen Lagen merken.</summary>
       procedure SelectionChanged(const ADesigner: IDesigner; const ASelection: IDesignerSelections);
+      /// <summary>Ohne Wirkung.</summary>
       procedure DesignerOpened(const ADesigner: IDesigner; AResurrecting: Boolean);
+      /// <summary>Ohne Wirkung.</summary>
       procedure DesignerClosed(const ADesigner: IDesigner; AGoingDormant: Boolean);
     end;
   public const
@@ -65,19 +72,30 @@ type
     FBounds: TDictionary<string, TRect>;
     FBusy: Boolean;
     FQueued: Boolean;
+    /// <summary>Werte geändert: Labels ihren Feldern folgen lassen.</summary>
     procedure Changed;
+    /// <summary>Labels folgen ihren verschobenen Feldern im aktuellen Designer.</summary>
     procedure Follow;
+    /// <summary>Merkt die Lagen der Steuerelemente von ARoot.</summary>
     procedure Remember(ARoot: TComponent);
+    /// <summary>Rückt die Labels von verschobenen Feldern nach; AReleased: frei gegebene Labels. True, wenn etwas
+    /// rückte.</summary>
     function FollowControls(ARoot: TComponent; const AReleased: TArray<string>): Boolean;
+    /// <summary>Richtet die markierten Labels an ihren Feldern aus.</summary>
     procedure DoAlign;
+    /// <summary>Legt Labels für die markierten Felder an.</summary>
     procedure DoCreate;
+    /// <summary>Markiert die Felder der Auswahl; ARelease gibt ihre Labels frei.</summary>
     procedure DoMark(ARelease: Boolean);
+    /// <summary>Stellt Lagen und angelegte Labels vor dem letzten Schritt wieder her.</summary>
     procedure DoUndo;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Führt den Befehl ACommand aus.</summary>
     procedure Execute(ACommand: TAtlasPairsCommand);
+    /// <summary>Lässt sich der letzte Schritt rückgängig machen?</summary>
     function CanUndo: Boolean;
     /// <summary>Gibt es in der Auswahl ein Feld ohne Label?</summary>
     class function CanCreate: Boolean; static;

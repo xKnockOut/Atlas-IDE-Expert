@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ExtractDialog;
-
-// Dialog „In Frame auslagern“ (#611), reine VCL:
-//   Frame-Klasse [TfrmAdresse ]  Unit [uAdresseFrame ]
-//   Ordner       [C:\Projekt\ ]  Name im Formular [frmAdresse]
-//   ☑ Handler mitnehmen  ☑ Container selbst zum Frame machen
-//   [uAdresseFrame.pas][uAdresseFrame.dfm][uKunden.pas][uKunden.dfm][Hinweise]
-//   │ Vorschau der Datei                                              │
-//   [Letzte Auslagerung rückgängig]             [Übernehmen] [Abbrechen]
-// - Jede Eingabe berechnet die Vorschau neu (OnPreview); ein Fehler steht
-//   unter den Optionen und sperrt „Übernehmen“.
-// - Ergebnis: Übernehmen (mit den Eingaben), Rückgängig oder Abbrechen.
+﻿/// <summary>Dialog „In Frame auslagern“, reine VCL.</summary>
+/// <remarks>
+/// Dialog „In Frame auslagern“ (#611), reine VCL:
+///   Frame-Klasse [TfrmAdresse ]  Unit [uAdresseFrame ]
+///   Ordner       [C:\Projekt\ ]  Name im Formular [frmAdresse]
+///   ☑ Handler mitnehmen  ☑ Container selbst zum Frame machen
+///   [uAdresseFrame.pas][uAdresseFrame.dfm][uKunden.pas][uKunden.dfm][Hinweise]
+///   │ Vorschau der Datei                                              │
+///   [Letzte Auslagerung rückgängig]             [Übernehmen] [Abbrechen]
+/// - Jede Eingabe berechnet die Vorschau neu (OnPreview); ein Fehler steht
+///   unter den Optionen und sperrt „Übernehmen“.
+/// - Ergebnis: Übernehmen (mit den Eingaben), Rückgängig oder Abbrechen.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ExtractDialog;
 
 interface
 
@@ -64,15 +65,24 @@ type
     FPages: TPageControl;
     FApply: TButton;
     FUpdating: Boolean;
+    /// <summary>Zeile mit Beschriftung ACaption und Eingabe AText im Raster AGrid.</summary>
     function AddEdit(AGrid: TGridPanel; const ACaption, AText: string): TEdit;
+    /// <summary>Seite ACaption mit dem Text AText.</summary>
     function AddMemo(const ACaption, AText: string): TMemo;
+    /// <summary>Kästchen ACaption unter AParent.</summary>
     function AddCheck(AParent: TWinControl; const ACaption: string; AChecked: Boolean): TCheckBox;
+    /// <summary>Raster mit Frame-Klasse, Unit und Instanz.</summary>
     procedure BuildGrid(const AInput: TAtlasExtractInput);
+    /// <summary>Optionen des Auslagerns.</summary>
     procedure BuildOptions(const AInput: TAtlasExtractInput);
+    /// <summary>Knöpfe; ACanUndo: mit „Rückgängig“.</summary>
     procedure BuildButtons(ACanUndo: Boolean);
+    /// <summary>Eingabe geändert: Vorschau neu.</summary>
     procedure InputChanged(Sender: TObject);
+    /// <summary>Holt die Vorschau neu und zeigt sie.</summary>
     procedure Refresh;
   public
+    /// <summary>Dialog für das Formular AFormName mit den Eingaben AInput.</summary>
     constructor CreateDialog(AOwner: TComponent; const AFormName: string; const AInput: TAtlasExtractInput;
       ACanUndo: Boolean; const AOnPreview: TFunc<TAtlasExtractInput, TAtlasExtractPreview>);
     /// <summary>Zeigt den Dialog; AInput enthält danach die Eingaben. APrepare (darf nil sein) bekommt das Fenster

@@ -1,39 +1,40 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Bar;
-
-// Designer-Leiste (#1442) in der IDE:
-// - Zeigt ein Editorfenster den Formular-Designer, steht über ihm eine
-//   Symbolleiste (TAtlasDesignerBar) an Stelle von Brotkrumen und
-//   Editorleiste; zurück im Code ist es umgekehrt. Ein- und ausgeblendet wird
-//   über den Leisten-Host (ShowIn, TAtlasIdeDesignerView), angelegt je
-//   Editorfenster wie die übrigen Leisten (#1248).
-// - Komponenten suchen: Fenster TAtlasComponentSearchWindow über die
-//   Komponenten des Formulars im Designer, groß oder klein
-//   (editor.designerBar.searchStyle). Taste editor.designerBar.searchKey
-//   (Vorgabe Alt+^) nur, solange der Designer den Fokus hat: Tastaturbindungen
-//   der IDE wirken nur im Code-Editor, darum über TAtlasKeyHook, angemeldet nur
-//   solange ein Designer gezeigt wird. Die Liste enthält auch die
-//   Komponenten eingebetteter Frames; Enter zeigt die Wahl über
-//   TAtlasIdeShowComponent (verdeckte Registerseiten werden aktiv),
-//   Strg+Enter fügt sie der Auswahl hinzu (#539).
-// - Nichtvisuelle: führt die Aktion der IDE hinter Strg+H aus und zeigt ihren
-//   Zustand (gedrückt = ausgeblendet). Atlas blendet nichts selbst aus.
-// - Elternelement auswählen: Parent der ersten Auswahl, auf dem Formular das
-//   Formular selbst.
-// - Tab-Reihenfolge (#603): Marken mit der TabOrder über den
-//   Steuerelementen, Menü mit „Reihenfolge klicken“, „Nach Lesereihenfolge
-//   sortieren“ und Rückgängig (TAtlasIdeDesignerTabOrder).
-// - Ausrichten (experimentell, editor.designerBar.align): Menü am Pfeil,
-//   Klick auf das Symbol wiederholt den letzten Befehl (TAtlasDesignerAlign).
-// - Gleiche auswählen (#738, designer.selectSimilar): Menü mit Trefferzahlen
-//   (TAtlasIdeDesignerSelect); Pfeil und Symbol öffnen es. Darin die
-//   Auswahlsätze (#739, designer.selectionSets) samt ihren Tasten; dazu die
-//   räumliche Navigation mit Alt+Pfeil (#745, designer.spatialNavigation)
-//   und das Menü „Anordnen“ (#730 ff.), alles über TAtlasIdeDesignerCommands.
-// - Werkzeuge mit eigenem Knopf (#734 ff.), ebenfalls über
-//   TAtlasIdeDesignerCommands: Symbol schaltet, Pfeil öffnet das Menü.
-// - Andockbare Fenster der Leiste (Atlas-Struktur, Ereignis-Karte) öffnet
-//   Present auch aus dem Hauptmenü; ohne laufende Leiste fehlen die Einträge.
-// - Eigene Sicherung TAtlasFeature.DesignerBar. Nur im Hauptthread.
+﻿/// <summary>Designer-Leiste in der IDE über dem Formular-Designer.</summary>
+/// <remarks>
+/// Designer-Leiste (#1442) in der IDE:
+/// - Zeigt ein Editorfenster den Formular-Designer, steht über ihm eine
+///   Symbolleiste (TAtlasDesignerBar) an Stelle von Brotkrumen und
+///   Editorleiste; zurück im Code ist es umgekehrt. Ein- und ausgeblendet wird
+///   über den Leisten-Host (ShowIn, TAtlasIdeDesignerView), angelegt je
+///   Editorfenster wie die übrigen Leisten (#1248).
+/// - Komponenten suchen: Fenster TAtlasComponentSearchWindow über die
+///   Komponenten des Formulars im Designer, groß oder klein
+///   (editor.designerBar.searchStyle). Taste editor.designerBar.searchKey
+///   (Vorgabe Alt+^) nur, solange der Designer den Fokus hat: Tastaturbindungen
+///   der IDE wirken nur im Code-Editor, darum über TAtlasKeyHook, angemeldet nur
+///   solange ein Designer gezeigt wird. Die Liste enthält auch die
+///   Komponenten eingebetteter Frames; Enter zeigt die Wahl über
+///   TAtlasIdeShowComponent (verdeckte Registerseiten werden aktiv),
+///   Strg+Enter fügt sie der Auswahl hinzu (#539).
+/// - Nichtvisuelle: führt die Aktion der IDE hinter Strg+H aus und zeigt ihren
+///   Zustand (gedrückt = ausgeblendet). Atlas blendet nichts selbst aus.
+/// - Elternelement auswählen: Parent der ersten Auswahl, auf dem Formular das
+///   Formular selbst.
+/// - Tab-Reihenfolge (#603): Marken mit der TabOrder über den
+///   Steuerelementen, Menü mit „Reihenfolge klicken“, „Nach Lesereihenfolge
+///   sortieren“ und Rückgängig (TAtlasIdeDesignerTabOrder).
+/// - Ausrichten (experimentell, editor.designerBar.align): Menü am Pfeil,
+///   Klick auf das Symbol wiederholt den letzten Befehl (TAtlasDesignerAlign).
+/// - Gleiche auswählen (#738, designer.selectSimilar): Menü mit Trefferzahlen
+///   (TAtlasIdeDesignerSelect); Pfeil und Symbol öffnen es. Darin die
+///   Auswahlsätze (#739, designer.selectionSets) samt ihren Tasten; dazu die
+///   räumliche Navigation mit Alt+Pfeil (#745, designer.spatialNavigation)
+///   und das Menü „Anordnen“ (#730 ff.), alles über TAtlasIdeDesignerCommands.
+/// - Werkzeuge mit eigenem Knopf (#734 ff.), ebenfalls über
+///   TAtlasIdeDesignerCommands: Symbol schaltet, Pfeil öffnet das Menü.
+/// - Andockbare Fenster der Leiste (Atlas-Struktur, Ereignis-Karte) öffnet
+///   Present auch aus dem Hauptmenü; ohne laufende Leiste fehlen die Einträge.
+/// - Eigene Sicherung TAtlasFeature.DesignerBar. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Bar;
 
 interface
 
@@ -53,9 +54,13 @@ type
     FState: TAtlasEditorBarState;
     FHooks: THooks;
   public
+    /// <summary>Merkt die Dienste AHooks und legt den Zustand der Leiste an.</summary>
     class procedure Install(const AHooks: THooks); static;
+    /// <summary>Gibt den Zustand frei und vergisst die Dienste.</summary>
     class procedure Uninstall; static;
+    /// <summary>Übernimmt geänderte Einstellungen in die Leisten.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt das IDE-Thema in die Leisten.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Läuft die Leiste (editor.designerBar an)?</summary>
     class function Running: Boolean; static;

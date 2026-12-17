@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.SpaceDialog;
-
-// Dialog „Platz einfügen“ bzw. „Platz entfernen“ (#740), reine VCL:
-//   (o) Zeilen: an der Oberkante der Auswahl
-//   ( ) Spalten: an der linken Kante der Auswahl
-//   Betrag (px): [30 ]
-//   [x] Am Raster des Designers einrasten
-//                                       [OK] [Abbrechen]
-// Enter bestätigt, Esc verwirft. Den Betrag begrenzt und rechnet
-// TAtlasInsertSpace in der IDE-Schicht.
+﻿/// <summary>Dialog „Platz einfügen“ bzw. „Platz entfernen“, reine VCL.</summary>
+/// <remarks>
+/// Dialog „Platz einfügen“ bzw. „Platz entfernen“ (#740), reine VCL:
+///   (o) Zeilen: an der Oberkante der Auswahl
+///   ( ) Spalten: an der linken Kante der Auswahl
+///   Betrag (px): [30 ]
+///   [x] Am Raster des Designers einrasten
+///                                       [OK] [Abbrechen]
+/// Enter bestätigt, Esc verwirft. Den Betrag begrenzt und rechnet
+/// TAtlasInsertSpace in der IDE-Schicht.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.SpaceDialog;
 
 interface
 
@@ -37,17 +38,24 @@ type
     FColumns: TRadioButton;
     FAmount: TEdit;
     FSnap: TCheckBox;
+    /// <summary>Auswahlknopf ACaption unter AParent bei ATop.</summary>
     function AddRadio(AParent: TWinControl; const ACaption: string; ATop: Integer): TRadioButton;
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure AddButtons;
   public
     /// <summary>ARemove: Titel „Platz entfernen“.</summary>
     constructor CreateDialog(AOwner: TComponent; ARemove: Boolean; const AOptions: TAtlasSpaceOptions);
+    /// <summary>Eingaben als Optionen.</summary>
     function Options: TAtlasSpaceOptions;
     /// <summary>Modal zeigen; True nach OK mit den gewählten Optionen.</summary>
     class function Execute(ARemove: Boolean; var AOptions: TAtlasSpaceOptions): Boolean; static;
+    /// <summary>Knopf „Zeilen“.</summary>
     property RowsRadio: TRadioButton read FRows;
+    /// <summary>Knopf „Spalten“.</summary>
     property ColumnsRadio: TRadioButton read FColumns;
+    /// <summary>Eingabe des Betrags.</summary>
     property AmountEdit: TEdit read FAmount;
+    /// <summary>Kästchen für das Einrasten am Raster.</summary>
     property SnapCheck: TCheckBox read FSnap;
   end;
 

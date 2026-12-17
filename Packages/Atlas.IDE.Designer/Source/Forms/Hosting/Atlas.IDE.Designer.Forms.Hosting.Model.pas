@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Model;
-
-// Formular im Designer als Daten für die Rechnungen im Kern (#605 ff.):
-// - TAtlasDesignScale rechnet zwischen den Bildschirmpixeln des Designers und
-//   den Pixeln der DFM um (PixelsPerInch des Formulars zu seiner aktuellen
-//   DPI); bei 100 % ist beides gleich.
-// - TAtlasDesignerModel.LayoutNodes liest Lage, Align, Anchors, Margins,
-//   Padding, Rand des Clients und Constraints aller Steuerelemente des
-//   Formulars für TAtlasFormLayout (Probegröße #606), Eltern vor Kindern.
-// Nur im Hauptthread.
+﻿/// <summary>Formular im Designer als Daten für die Rechnungen im Kern.</summary>
+/// <remarks>
+/// Formular im Designer als Daten für die Rechnungen im Kern (#605 ff.):
+/// - TAtlasDesignScale rechnet zwischen den Bildschirmpixeln des Designers und
+///   den Pixeln der DFM um (PixelsPerInch des Formulars zu seiner aktuellen
+///   DPI); bei 100 % ist beides gleich.
+/// - TAtlasDesignerModel.LayoutNodes liest Lage, Align, Anchors, Margins,
+///   Padding, Rand des Clients und Constraints aller Steuerelemente des
+///   Formulars für TAtlasFormLayout (Probegröße #606), Eltern vor Kindern.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Model;
 
 interface
 
@@ -20,9 +21,13 @@ type
   TAtlasDesignScale = record
     Design: Integer;
     Current: Integer;
+    /// <summary>Skalierung des Formulars ARoot.</summary>
     class function ForRoot(ARoot: TWinControl): TAtlasDesignScale; static;
+    /// <summary>Bildschirmpixel AValue in Pixel der DFM.</summary>
     function ToDesign(AValue: Integer): Integer; overload;
+    /// <summary>Rechteck ARect in Pixel der DFM.</summary>
     function ToDesign(const ARect: TRect): TRect; overload;
+    /// <summary>Punkt APoint aus Pixeln der DFM in Bildschirmpixel.</summary>
     function ToScreen(const APoint: TPoint): TPoint;
   end;
 

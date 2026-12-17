@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.BarView;
-
-// Designer-Leiste (#1442), Darstellung: eine Zeile mit 16-px-Symbolen über dem
-// Formular-Designer an Stelle von Brotkrumen und Editorleiste, im Stil der
-// Editorleiste (#1101). Die Knöpfe setzt der Aufrufer (SetButtons):
-// Komponenten suchen, Nichtvisuelle (Strg+H der IDE), Elternelement,
-// Tab-Reihenfolge, Ausrichten.
-// - Gedrückt (Pressed): Akzentfläche wie der aktuelle Abschnitt der
-//   Editorleiste (Nichtvisuelle ausgeblendet, Tab-Reihenfolge an).
-// - Knopf mit Menü (Menu): rechts ein kleiner Pfeil. Ein Klick auf den Pfeil
-//   meldet OnMenu mit dem Bildschirmpunkt unter dem Knopf, ein Klick auf das
-//   Symbol OnCommand (Ausrichten wiederholt den letzten Befehl).
-// - Tooltip je Knopf: Name und Taste.
-// Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü (geht nie an
-// den Editor) und OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248).
-// Reine VCL; was die Knöpfe tun, entscheidet Atlas.IDE.Designer.Forms.Hosting.Bar.
+﻿/// <summary>Designer-Leiste, Darstellung: eine Zeile mit Symbolen über dem Formular-Designer.</summary>
+/// <remarks>
+/// Designer-Leiste (#1442), Darstellung: eine Zeile mit 16-px-Symbolen über dem
+/// Formular-Designer an Stelle von Brotkrumen und Editorleiste, im Stil der
+/// Editorleiste (#1101). Die Knöpfe setzt der Aufrufer (SetButtons):
+/// Komponenten suchen, Nichtvisuelle (Strg+H der IDE), Elternelement,
+/// Tab-Reihenfolge, Ausrichten.
+/// - Gedrückt (Pressed): Akzentfläche wie der aktuelle Abschnitt der
+///   Editorleiste (Nichtvisuelle ausgeblendet, Tab-Reihenfolge an).
+/// - Knopf mit Menü (Menu): rechts ein kleiner Pfeil. Ein Klick auf den Pfeil
+///   meldet OnMenu mit dem Bildschirmpunkt unter dem Knopf, ein Klick auf das
+///   Symbol OnCommand (Ausrichten wiederholt den letzten Befehl).
+/// - Tooltip je Knopf: Name und Taste.
+/// Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü (geht nie an
+/// den Editor) und OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248).
+/// Reine VCL; was die Knöpfe tun, entscheidet Atlas.IDE.Designer.Forms.Hosting.Bar.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.BarView;
 
 interface
 
@@ -40,8 +41,10 @@ type
     Menu: Boolean;
     /// <summary>Trennstrich davor.</summary>
     GapBefore: Boolean;
+    /// <summary>Knopf mit Kennung AId, Symbol AIcon und Hinweis AHint.</summary>
     class function Create(const AId: string; AIcon: TAtlasToolbarIcon; const AHint: string): TAtlasDesignerButton;
       static;
+    /// <summary>Gleicht der Knopf AOther in allen Werten?</summary>
     function SameAs(const AOther: TAtlasDesignerButton): Boolean;
   end;
 
@@ -52,10 +55,13 @@ type
     FArrows: TArray<TRect>;
     FOnCommand: TProc<string>;
     FOnMenu: TProc<string, TPoint>;
+    /// <summary>Berechnet die Lage der Knöpfe.</summary>
     procedure Layout;
+    /// <summary>Größe der Symbole in der aktuellen Skalierung.</summary>
     function IconSize: Integer;
     /// <summary>Teil APart: Knopf 2·i, sein Pfeil 2·i + 1.</summary>
     function ButtonOf(APart: Integer): Integer;
+    /// <summary>Zeichnet den Knopf AIndex.</summary>
     procedure DrawButton(AIndex: Integer);
   protected
     class function BaseHeight: Integer; override;
@@ -67,6 +73,7 @@ type
     procedure Resize; override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
   public
+    /// <summary>Übernimmt die Farben AColors.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <summary>Knöpfe setzen; gleiche Knöpfe zeichnen nicht neu.</summary>
     procedure SetButtons(const AButtons: TArray<TAtlasDesignerButton>);
@@ -78,6 +85,7 @@ type
     function HintAt(AX, AY: Integer): string;
     /// <summary>Klick wie mit der linken Maustaste (Tests).</summary>
     procedure ClickAt(AX, AY: Integer);
+    /// <summary>Knöpfe der Leiste.</summary>
     property Buttons: TArray<TAtlasDesignerButton> read FButtons;
     /// <summary>Klick auf einen Knopf (Kennung).</summary>
     property OnCommand: TProc<string> read FOnCommand write FOnCommand;

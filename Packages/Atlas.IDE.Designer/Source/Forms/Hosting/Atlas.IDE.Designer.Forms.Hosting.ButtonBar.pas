@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ButtonBar;
-
-// Befehl „Knopfleiste anordnen“ (#732) im Menü „Anordnen“ in der IDE: die
-// markierten Knöpfe (TButton und Nachfahren, Geschwister der ersten Auswahl)
-// bekommen eine Rolle (TAtlasButtonBar), werden nach designer.buttonBar.order
-// sortiert, gleich breit (Breite nach Text, #730) und gleich hoch (die
-// häufigste Höhe) an den Rand des Elternelements gestellt (Innenrand samt
-// Padding) und passend verankert. TabOrder fortlaufend nach den übrigen
-// Steuerelementen.
-// - Mit designer.buttonBar.setModalResult: Default beim ok-Knopf, Cancel beim
-//   cancel-Knopf, solange kein anderer Knopf des Formulars sie hat (sonst ein
-//   Hinweis); ModalResult mrOk bzw. mrCancel, wenn leer und der OnClick-Handler
-//   ModalResult nicht selbst setzt oder Close aufruft (sonst ein Hinweis).
-// - Die erkannten Rollen stehen in der Meldungsansicht.
-// Nur im Hauptthread.
+﻿/// <summary>Befehl „Knopfleiste anordnen“ im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>
+/// Befehl „Knopfleiste anordnen“ (#732) im Menü „Anordnen“ in der IDE: die
+/// markierten Knöpfe (TButton und Nachfahren, Geschwister der ersten Auswahl)
+/// bekommen eine Rolle (TAtlasButtonBar), werden nach designer.buttonBar.order
+/// sortiert, gleich breit (Breite nach Text, #730) und gleich hoch (die
+/// häufigste Höhe) an den Rand des Elternelements gestellt (Innenrand samt
+/// Padding) und passend verankert. TabOrder fortlaufend nach den übrigen
+/// Steuerelementen.
+/// - Mit designer.buttonBar.setModalResult: Default beim ok-Knopf, Cancel beim
+///   cancel-Knopf, solange kein anderer Knopf des Formulars sie hat (sonst ein
+///   Hinweis); ModalResult mrOk bzw. mrCancel, wenn leer und der OnClick-Handler
+///   ModalResult nicht selbst setzt oder Close aufruft (sonst ein Hinweis).
+/// - Die erkannten Rollen stehen in der Meldungsansicht.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ButtonBar;
 
 interface
 

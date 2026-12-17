@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Measure;
-
-// Knopf „Abstände messen“ der Designer-Leiste (#605) in der IDE. Ein eigener
-// Takt (40 ms, nur bei offenem Formular-Designer) beobachtet den Designer; gerechnet wird mit TAtlasMeasure:
-// - Ziehen (designer.measureDistances): Solange die linke Maustaste über dem
-//   Formular gedrückt ist und sich Lage oder Größe der Auswahl ändern,
-//   stehen Maßlinien zu den Nachbarn im selben Parent bzw. zum Innenrand des
-//   Parents (Padding) über dem Designer, bei Größenänderung zusätzlich
-//   Breite × Höhe. Nach dem Loslassen bleiben sie kurz stehen: Zeichnet die
-//   IDE erst am Ende um, sieht man die Werte so wenigstens danach.
-// - Alt (designer.measureAltKey): Abstände von der Auswahl (bei
-//   Mehrfachauswahl ihr umschließendes Rechteck) zur Komponente unter der
-//   Maus, ohne etwas zu verändern.
-// - Werte in Pixeln der DFM: Lagen werden mit PixelsPerInch des Formulars zu
-//   seiner aktuellen DPI (CurrentPPI) zurückgerechnet (TAtlasDesignScale).
-// - Der Knopf schaltet die Anzeige aus und wieder an; der Zustand gilt über
-//   Neustarts hinweg (TAtlasIdeDesignerButtonStates, #2546).
-// Zeichnen: TAtlasMeasureOverlay. Nur im Hauptthread.
+﻿/// <summary>Knopf „Abstände messen“ der Designer-Leiste in der IDE.</summary>
+/// <remarks>
+/// Knopf „Abstände messen“ der Designer-Leiste (#605) in der IDE. Ein eigener
+/// Takt (40 ms, nur bei offenem Formular-Designer) beobachtet den Designer; gerechnet wird mit TAtlasMeasure:
+/// - Ziehen (designer.measureDistances): Solange die linke Maustaste über dem
+///   Formular gedrückt ist und sich Lage oder Größe der Auswahl ändern,
+///   stehen Maßlinien zu den Nachbarn im selben Parent bzw. zum Innenrand des
+///   Parents (Padding) über dem Designer, bei Größenänderung zusätzlich
+///   Breite × Höhe. Nach dem Loslassen bleiben sie kurz stehen: Zeichnet die
+///   IDE erst am Ende um, sieht man die Werte so wenigstens danach.
+/// - Alt (designer.measureAltKey): Abstände von der Auswahl (bei
+///   Mehrfachauswahl ihr umschließendes Rechteck) zur Komponente unter der
+///   Maus, ohne etwas zu verändern.
+/// - Werte in Pixeln der DFM: Lagen werden mit PixelsPerInch des Formulars zu
+///   seiner aktuellen DPI (CurrentPPI) zurückgerechnet (TAtlasDesignScale).
+/// - Der Knopf schaltet die Anzeige aus und wieder an; der Zustand gilt über
+///   Neustarts hinweg (TAtlasIdeDesignerButtonStates, #2546).
+/// Zeichnen: TAtlasMeasureOverlay. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Measure;
 
 interface
 
@@ -44,23 +45,32 @@ type
     FHoldUntil: UInt64;
     /// <summary>Offene Formular-Designer: ohne Designer ruht der 40-ms-Takt.</summary>
     FOpen: TAtlasDesignerOpenWatch;
+    /// <summary>Takt: aktualisiert die Maßlinien geschützt.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Ein Designer wurde geöffnet oder geschlossen: Takt an oder aus.</summary>
     procedure OpenChanged;
+    /// <summary>Zeigt die Maßlinien für die Auswahl.</summary>
     procedure Update;
     /// <summary>Linien beim Ziehen; False, wenn weder gezogen wird noch die Maustaste unten ist.</summary>
     function UpdateDrag(ARoot: TWinControl; const AControls: TArray<TControl>): Boolean;
+    /// <summary>Blendet die Maßlinien aus.</summary>
     procedure Hide;
+    /// <summary>Zeigt AMarks über ARoot.</summary>
     procedure Show(ARoot: TWinControl; const AMarks: TArray<TAtlasMeasureMark>);
+    /// <summary>Linien beim Ziehen: Abstand zum Anfang des Zugs.</summary>
     function DragMarks(ARoot: TWinControl; const AControls: TArray<TControl>; ALeftDown: Boolean;
       out AMarks: TArray<TAtlasMeasureMark>): Boolean;
+    /// <summary>Linien mit Alt: Abstände zum Steuerelement unter der Maus.</summary>
     function AltMarks(ARoot: TWinControl; const AControls: TArray<TControl>): TArray<TAtlasMeasureMark>;
   public
+    /// <summary>Legt den Knopf mit dem gemerkten Zustand und den Takt an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn beide Anzeigen aus sind.</summary>
     function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
     /// <summary>Klick auf den Knopf: Anzeige für die Sitzung an bzw. aus.</summary>
     procedure Toggle;
+    /// <summary>Übernimmt die Farben des IDE-Themas.</summary>
     procedure ApplyTheme;
   end;
 

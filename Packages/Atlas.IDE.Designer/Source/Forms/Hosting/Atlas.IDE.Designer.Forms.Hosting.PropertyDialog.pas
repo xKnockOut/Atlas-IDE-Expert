@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.PropertyDialog;
-
-// Dialog „Eigenschaften suchen“ (#524), reine VCL:
-//   Bedingung: [Font.Name = 'Tahoma'                 v]
-//   Beispiele: Font.Name = 'Tahoma' · Visible = False · …
-//   (o) Aktuelles Formular  ( ) Projekt  ( ) Projektgruppe
-//                                       [Suchen] [Abbrechen]
-// Die Liste der Bedingung hält die letzten Suchen. Eine Bedingung, die sich
-// nicht lesen lässt, hält den Dialog offen und nennt den Teil in der
-// Fehlerfarbe des Themas.
+﻿/// <summary>Dialog „Eigenschaften suchen“, reine VCL.</summary>
+/// <remarks>
+/// Dialog „Eigenschaften suchen“ (#524), reine VCL:
+///   Bedingung: [Font.Name = 'Tahoma'                 v]
+///   Beispiele: Font.Name = 'Tahoma' · Visible = False · …
+///   (o) Aktuelles Formular  ( ) Projekt  ( ) Projektgruppe
+///                                       [Suchen] [Abbrechen]
+/// Die Liste der Bedingung hält die letzten Suchen. Eine Bedingung, die sich
+/// nicht lesen lässt, hält den Dialog offen und nennt den Teil in der
+/// Fehlerfarbe des Themas.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.PropertyDialog;
 
 interface
 
@@ -47,16 +48,23 @@ type
     FQuery: TComboBox;
     FError: TAtlasNoteLabel;
     FScopes: array[TAtlasPropertyScope] of TRadioButton;
+    /// <summary>Knöpfe für den Bereich der Suche.</summary>
     procedure AddScopes(const AOptions: TAtlasPropertyOptions);
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure AddButtons;
+    /// <summary>Prüft die Bedingung vor dem Schließen mit OK.</summary>
     procedure CheckQuery(Sender: TObject; var ACanClose: Boolean);
   public
+    /// <summary>Dialog mit den Vorgaben AOptions.</summary>
     constructor CreateDialog(AOwner: TComponent; const AOptions: TAtlasPropertyOptions);
+    /// <summary>Eingaben als Optionen.</summary>
     function Options: TAtlasPropertyOptions;
     /// <summary>Modal zeigen; True nach „Suchen“ mit lesbarer Bedingung. AOptions.History enthält sie dann vorn.
     /// </summary>
     class function Execute(var AOptions: TAtlasPropertyOptions): Boolean; static;
+    /// <summary>Eingabe der Bedingung.</summary>
     property QueryBox: TComboBox read FQuery;
+    /// <summary>Hinweis zu einer unlesbaren Bedingung.</summary>
     property ErrorLabel: TAtlasNoteLabel read FError;
   end;
 

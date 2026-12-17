@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Groups;
-
-// Gruppen ohne Container im Designer (#744) in der IDE:
-// - Gruppieren (Strg+G, Menü „Anordnen“) für mindestens zwei markierte
-//   Steuerelemente im selben Parent; Name mit Vorschlag aus dem ersten Label
-//   oder dem gemeinsamen Wortteil. Gruppe auflösen (Strg+Umschalt+G).
-// - Ein Klick auf ein Mitglied wählt die ganze Gruppe (nach dem Klick über
-//   IDesignNotification.SelectionChanged ergänzt). Ein einzelnes Mitglied
-//   wählt Alt+Klick oder, mit designer.groups.memberClick = doubleClick, ein
-//   zweiter Klick darauf. Verschieben mit Maus und Strg+Pfeil macht die IDE
-//   dann für alle markierten. Ist eine Gruppe markiert, zeigt ein
-//   gestrichelter Rahmen sie mit ihrem Namen.
-// - Gelöschte Mitglieder fallen heraus, Umbenennungen ziehen mit; eingefügte
-//   Kopien einer Gruppe werden wieder eine Gruppe.
-// - Ablage wie die Auswahlsätze (#739): lokal in %LOCALAPPDATA%\Atlas\
-//   designer-groups.json oder geteilt in .atlas-groups.json neben dem
-//   Formular (designer.groups.storage). Die DFM bleibt unberührt.
-// - „Gruppen rückgängig“ nimmt das letzte Gruppieren oder Auflösen zurück.
-// Nur im Hauptthread.
+﻿/// <summary>Gruppen ohne Container im Designer in der IDE.</summary>
+/// <remarks>
+/// Gruppen ohne Container im Designer (#744) in der IDE:
+/// - Gruppieren (Strg+G, Menü „Anordnen“) für mindestens zwei markierte
+///   Steuerelemente im selben Parent; Name mit Vorschlag aus dem ersten Label
+///   oder dem gemeinsamen Wortteil. Gruppe auflösen (Strg+Umschalt+G).
+/// - Ein Klick auf ein Mitglied wählt die ganze Gruppe (nach dem Klick über
+///   IDesignNotification.SelectionChanged ergänzt). Ein einzelnes Mitglied
+///   wählt Alt+Klick oder, mit designer.groups.memberClick = doubleClick, ein
+///   zweiter Klick darauf. Verschieben mit Maus und Strg+Pfeil macht die IDE
+///   dann für alle markierten. Ist eine Gruppe markiert, zeigt ein
+///   gestrichelter Rahmen sie mit ihrem Namen.
+/// - Gelöschte Mitglieder fallen heraus, Umbenennungen ziehen mit; eingefügte
+///   Kopien einer Gruppe werden wieder eine Gruppe.
+/// - Ablage wie die Auswahlsätze (#739): lokal in %LOCALAPPDATA%\Atlas\
+///   designer-groups.json oder geteilt in .atlas-groups.json neben dem
+///   Formular (designer.groups.storage). Die DFM bleibt unberührt.
+/// - „Gruppen rückgängig“ nimmt das letzte Gruppieren oder Auflösen zurück.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Groups;
 
 interface
 
@@ -65,11 +66,17 @@ type
     private
       FOwner: TAtlasIdeDesignerGroups;
     public
+      /// <summary>Komponente gelöscht: an den Besitzer melden.</summary>
       procedure ItemDeleted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>Komponente eingefügt: an den Besitzer melden.</summary>
       procedure ItemInserted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>Werte geändert: Abgleich einreihen.</summary>
       procedure ItemsModified(const ADesigner: IDesigner);
+      /// <summary>Auswahl geändert: Abgleich einreihen.</summary>
       procedure SelectionChanged(const ADesigner: IDesigner; const ASelection: IDesignerSelections);
+      /// <summary>Ohne Wirkung.</summary>
       procedure DesignerOpened(const ADesigner: IDesigner; AResurrecting: Boolean);
+      /// <summary>Designer schließt: Rahmen ausblenden.</summary>
       procedure DesignerClosed(const ADesigner: IDesigner; AGoingDormant: Boolean);
     end;
   private class var
@@ -87,19 +94,34 @@ type
     FQueued: Boolean;
     FClick: TAtlasGroupClick;
     FUndo: TAtlasGroupUndo;
+    /// <summary>Ablage der Gruppen zur Formulardatei AFormFile (gemerkt je Datei).</summary>
     function Store(const AFormFile: string): IAtlasDesignerGroups;
+    /// <summary>Speichert die Gruppen von AFormFile, wenn sie geändert sind.</summary>
     procedure Save(const AFormFile: string);
+    /// <summary>Merkt die Gruppen von AFormFile für Rückgängig.</summary>
     procedure KeepUndo(const AFormFile: string);
+    /// <summary>Reiht den Abgleich nach dem laufenden Ereignis ein.</summary>
     procedure Queue;
+    /// <summary>Abgleich mit dem aktuellen Designer: Umbenennungen, Kopien, Auswahl und Rahmen.</summary>
     procedure Follow;
+    /// <summary>Zieht umbenannte Mitglieder in den Gruppen von AFormFile nach.</summary>
     procedure Reconcile(ARoot: TComponent; const AFormFile: string);
+    /// <summary>Neu eingefügte Kopien einer Gruppe werden selbst eine Gruppe.</summary>
     procedure TakeCopies(ARoot: TComponent; const AFormFile: string);
+    /// <summary>Erweitert die Auswahl um alle Mitglieder der berührten Gruppen (nicht mit Alt und nicht beim zweiten
+    /// Klick).</summary>
     procedure ExpandSelection(const AEditor: IOTAFormEditor; ARoot: TComponent; const AFormFile: string);
+    /// <summary>Gilt der Klick auf ANames als zweiter Klick auf dasselbe Mitglied?</summary>
     function SecondClick(const ANames: TArray<string>): Boolean;
+    /// <summary>Rahmen um die Gruppen des Formulars.</summary>
     function Frames(ARoot: TWinControl; const AFormFile: string): TArray<TAtlasOutline>;
+    /// <summary>Zeigt die Rahmen um die Gruppen.</summary>
     procedure ShowFrames(ARoot: TComponent; const AFormFile: string);
+    /// <summary>Liest die Auswahl und zeigt die Rahmen neu.</summary>
     procedure Refresh(ARoot: TComponent; const AEditor: IOTAFormEditor);
+    /// <summary>Komponente AComponent gelöscht: aus den Gruppen nehmen.</summary>
     procedure Deleted(AComponent: TComponent);
+    /// <summary>Komponente AComponent eingefügt: als mögliche Kopie merken.</summary>
     procedure Inserted(AComponent: TComponent);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
@@ -109,7 +131,9 @@ type
     procedure Group;
     /// <summary>Gruppe der markierten Steuerelemente auflösen.</summary>
     procedure Ungroup;
+    /// <summary>Lässt sich der letzte Schritt rückgängig machen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Stellt die Gruppen vor dem letzten Schritt wieder her.</summary>
     procedure Undo;
     /// <summary>Tasten an- oder abmelden (Einstellungen, Designer gezeigt).</summary>
     procedure UpdateKeys(AWanted: Boolean);

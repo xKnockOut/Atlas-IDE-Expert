@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.SelectionBarView;
-
-// Fenster der Schnellleiste über einer Mehrfachauswahl im Designer (#735):
-// schmale Leiste mit Knöpfen, gehört dem Hauptfenster der IDE und nimmt nie
-// den Fokus (wie die Griffe TAtlasDesignerHandles), damit der Designer die
-// Auswahl behält.
-// - Knopf: Text (fett, kursiv), Zustand aus TAtlasBarState (an = gefüllt,
-//   gemischt = halb gefüllt, None = grau und ohne Wirkung), optional ein
-//   Farbstreifen unter dem Text und ein Trennstrich davor.
-// - Tooltip je Knopf über den Hinweis der IDE.
-// - Klick meldet OnClick mit dem Index und der linken unteren Ecke des
-//   Knopfs auf dem Bildschirm (für ein Menü darunter).
-// Inhalt und Lage setzt die IDE-Schicht.
+﻿/// <summary>Fenster der Schnellleiste über einer Mehrfachauswahl im Designer.</summary>
+/// <remarks>
+/// Fenster der Schnellleiste über einer Mehrfachauswahl im Designer (#735):
+/// schmale Leiste mit Knöpfen, gehört dem Hauptfenster der IDE und nimmt nie
+/// den Fokus (wie die Griffe TAtlasDesignerHandles), damit der Designer die
+/// Auswahl behält.
+/// - Knopf: Text (fett, kursiv), Zustand aus TAtlasBarState (an = gefüllt,
+///   gemischt = halb gefüllt, None = grau und ohne Wirkung), optional ein
+///   Farbstreifen unter dem Text und ein Trennstrich davor.
+/// - Tooltip je Knopf über den Hinweis der IDE.
+/// - Klick meldet OnClick mit dem Index und der linken unteren Ecke des
+///   Knopfs auf dem Bildschirm (für ein Menü darunter).
+/// Inhalt und Lage setzt die IDE-Schicht.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.SelectionBarView;
 
 interface
 
@@ -38,6 +39,7 @@ type
     Swatch: TColor;
     /// <summary>Trennstrich vor dem Knopf.</summary>
     Separated: Boolean;
+    /// <summary>Knopf mit Text AText, Zustand AState und Hinweis AHint.</summary>
     class function Create(const AText: string; AState: TAtlasBarState; const AHint: string): TAtlasBarButton; static;
   end;
 
@@ -49,10 +51,15 @@ type
     FHot: Integer;
     FPressed: Integer;
     FOnClick: TProc<Integer, TPoint>;
+    /// <summary>Gleichen die Knöpfe AButtons den gezeigten?</summary>
     function SameButtons(const AButtons: TArray<TAtlasBarButton>): Boolean;
+    /// <summary>Berechnet die Lage der Knöpfe.</summary>
     procedure Layout;
+    /// <summary>Zeichnet den Knopf AIndex.</summary>
     procedure PaintButton(AIndex: Integer);
+    /// <summary>Hebt den Knopf AIndex hervor (-1: keinen).</summary>
     procedure SetHot(AIndex: Integer);
+    /// <summary>Maus verlässt das Fenster: keinen hervorheben.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -70,10 +77,13 @@ type
     function ButtonAt(AX, AY: Integer): Integer;
     /// <summary>An AScreen zeigen, ohne den Fokus zu nehmen.</summary>
     procedure ShowAt(const AScreen: TRect);
+    /// <summary>Blendet die Leiste aus.</summary>
     procedure HideBar;
     /// <summary>Liegt der Mauszeiger über der gezeigten Leiste?</summary>
     function MouseOver: Boolean;
+    /// <summary>Ist die Leiste zu sehen?</summary>
     property Shown: Boolean read FShown;
+    /// <summary>Klick auf einen Knopf (Index und Stelle).</summary>
     property OnClick: TProc<Integer, TPoint> read FOnClick write FOnClick;
   end;
 

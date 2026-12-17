@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Tools;
-
-// Werkzeuge mit eigenem Knopf in der Designer-Leiste (#734 ff.), an einer
-// Stelle für die Befehle der Leiste (TAtlasIdeDesignerCommands): Ein Klick
-// auf das Symbol schaltet das Werkzeug ein und aus (gedrückt = an), der Pfeil
-// öffnet sein Menü. Der Takt der Leiste lässt die Werkzeuge der Auswahl im
-// Designer folgen.
-// - Abstandsgriffe (#734, designer.gapHandles, TAtlasIdeGapHandles).
-// - Gemeinsame Größengriffe (#737, designer.multiResize, TAtlasIdeMultiResize).
-// - Schnellleiste über einer Mehrfachauswahl (#735, designer.selectionBar,
-//   TAtlasIdeSelectionBar).
-// - Lupe (#743, designer.magnifier, TAtlasIdeMagnifier).
-// - Eigenschaften suchen (#524, designer.propertySearch,
-//   TAtlasIdePropertySearch): Knopf ohne Menü, öffnet den Dialog.
-// - Verwendungen im Code (#750, designer.usages, TAtlasIdeDesignerUsages):
-//   Knopf ohne Menü; der Takt führt Taste und Zähler im Statusfeld nach.
-// - Rückgängig im Designer (#1887, designer.undo, experimentell,
-//   TAtlasIdeDesignerUndo): Symbol nimmt den letzten Schritt zurück, der
-//   Pfeil listet die Schritte; der Takt meldet Strg+Z an und ab.
-// Nur im Hauptthread.
+﻿/// <summary>Werkzeuge mit eigenem Knopf in der Designer-Leiste.</summary>
+/// <remarks>
+/// Werkzeuge mit eigenem Knopf in der Designer-Leiste (#734 ff.), an einer
+/// Stelle für die Befehle der Leiste (TAtlasIdeDesignerCommands): Ein Klick
+/// auf das Symbol schaltet das Werkzeug ein und aus (gedrückt = an), der Pfeil
+/// öffnet sein Menü. Der Takt der Leiste lässt die Werkzeuge der Auswahl im
+/// Designer folgen.
+/// - Abstandsgriffe (#734, designer.gapHandles, TAtlasIdeGapHandles).
+/// - Gemeinsame Größengriffe (#737, designer.multiResize, TAtlasIdeMultiResize).
+/// - Schnellleiste über einer Mehrfachauswahl (#735, designer.selectionBar,
+///   TAtlasIdeSelectionBar).
+/// - Lupe (#743, designer.magnifier, TAtlasIdeMagnifier).
+/// - Eigenschaften suchen (#524, designer.propertySearch,
+///   TAtlasIdePropertySearch): Knopf ohne Menü, öffnet den Dialog.
+/// - Verwendungen im Code (#750, designer.usages, TAtlasIdeDesignerUsages):
+///   Knopf ohne Menü; der Takt führt Taste und Zähler im Statusfeld nach.
+/// - Rückgängig im Designer (#1887, designer.undo, experimentell,
+///   TAtlasIdeDesignerUndo): Symbol nimmt den letzten Schritt zurück, der
+///   Pfeil listet die Schritte; der Takt meldet Strg+Z an und ab.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Tools;
 
 interface
 
@@ -60,6 +61,7 @@ type
     procedure Tick;
     /// <summary>Alles ausblenden (Leiste aus, Designer weg).</summary>
     procedure Hide;
+    /// <summary>Übernimmt die Farben der IDE in alle Werkzeuge.</summary>
     procedure ApplyTheme;
   end;
 

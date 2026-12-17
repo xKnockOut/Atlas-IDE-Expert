@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.FormGrid;
-
-// Befehl „Als Formularraster anordnen …“ (#731) im Menü „Anordnen“ in der
-// IDE: die markierten Steuerelemente im Parent des ersten markierten.
-// Paare, Zeilen und Raster rechnet TAtlasFormGrid; Partner kommen aus
-// FocusControl, Grundlinien aus der Schrift (TAtlasIdeNearAlign.Baseline).
-// Die neue Lage erscheint als Umriss; Enter (OK) übernimmt, Esc verwirft.
-// Mit designer.arrangeForm.setTabOrder bekommen die Felder ihre bisherigen
-// TabOrder-Werte in der neuen Reihenfolge. „Raster rückgängig“ stellt Lage
-// (TAtlasDesignerSnapshot) und TabOrder wieder her. Nur im Hauptthread.
+﻿/// <summary>Befehl „Als Formularraster anordnen …“ im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>
+/// Befehl „Als Formularraster anordnen …“ (#731) im Menü „Anordnen“ in der
+/// IDE: die markierten Steuerelemente im Parent des ersten markierten.
+/// Paare, Zeilen und Raster rechnet TAtlasFormGrid; Partner kommen aus
+/// FocusControl, Grundlinien aus der Schrift (TAtlasIdeNearAlign.Baseline).
+/// Die neue Lage erscheint als Umriss; Enter (OK) übernimmt, Esc verwirft.
+/// Mit designer.arrangeForm.setTabOrder bekommen die Felder ihre bisherigen
+/// TabOrder-Werte in der neuen Reihenfolge. „Raster rückgängig“ stellt Lage
+/// (TAtlasDesignerSnapshot) und TabOrder wieder her. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.FormGrid;
 
 interface
 
@@ -24,13 +25,17 @@ type
     FSnapshot: TAtlasDesignerSnapshot;
     FTabNames: TArray<string>;
     FTabOrders: TArray<Integer>;
+    /// <summary>Setzt die TabOrder von AControls nach AOrder und merkt die alten für Rückgängig.</summary>
     procedure SetTabOrders(ARoot: TComponent; const AControls: TArray<TControl>; const AOrder: TArray<Integer>);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Ordnet die markierten Steuerelemente als Raster an.</summary>
     procedure Execute;
+    /// <summary>Lässt sich der letzte Schritt rückgängig machen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Stellt Lagen und TabOrder vor dem letzten Schritt wieder her.</summary>
     procedure Undo;
     /// <summary>Mindestens zwei markierte Steuerelemente?</summary>
     class function CanArrange: Boolean; static;

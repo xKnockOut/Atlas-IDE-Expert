@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Tool;
-
-// Gemeinsame Basis der Designer-Werkzeuge in der IDE: Meldungen in die
-// Meldungsansicht (Say), Umrisse über dem Designer (Outlines, erst beim
-// ersten Gebrauch angelegt), Farben nach dem IDE-Thema (ApplyTheme) und die
-// Tasten des Werkzeugs (OwnKeys, beim Freigeben abgemeldet). Damit steht das
-// nicht wortgleich in jedem Werkzeug. Werkzeuge mit weiteren Fenstern
-// ergänzen ApplyTheme über ThemeWindow. Nur im Hauptthread.
+﻿/// <summary>Gemeinsame Basis der Designer-Werkzeuge in der IDE.</summary>
+/// <remarks>
+/// Gemeinsame Basis der Designer-Werkzeuge in der IDE: Meldungen in die
+/// Meldungsansicht (Say), Umrisse über dem Designer (Outlines, erst beim
+/// ersten Gebrauch angelegt), Farben nach dem IDE-Thema (ApplyTheme) und die
+/// Tasten des Werkzeugs (OwnKeys, beim Freigeben abgemeldet). Damit steht das
+/// nicht wortgleich in jedem Werkzeug. Werkzeuge mit weiteren Fenstern
+/// ergänzen ApplyTheme über ThemeWindow. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Tool;
 
 interface
 
@@ -47,6 +48,7 @@ type
       AOnClick: TNotifyEvent): TMenuItem; static;
     /// <summary>Fenster, dem die Fenster der Werkzeuge gehören (Hauptfenster der IDE).</summary>
     class function OwnerWindow: HWND; static;
+    /// <summary>Zeile in der Meldungsansicht.</summary>
     property OnMessage: TProc<string> read FOnMessage;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht (darf nil sein).</summary>

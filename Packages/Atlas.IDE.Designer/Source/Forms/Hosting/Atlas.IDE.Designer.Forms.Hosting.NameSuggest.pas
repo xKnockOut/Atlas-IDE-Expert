@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.NameSuggest;
-
-// Knopf „Sprechende Namen“ der Designer-Leiste (#608) in der IDE: sammelt die
-// Komponenten des aktiven Formulars mit Standardnamen (Button1, Edit3),
-// schlägt mit TAtlasNameSuggest Namen vor und benennt die im Dialog
-// markierten um.
-// - Eingaben: Caption bzw. Text, Label (FocusControl oder Lage im selben
-//   Parent, in Pixeln der DFM), Namen der zugewiesenen Handler, DataField.
-// - Umbenennen über den Designer: Name setzen benennt das Feld in der Unit um,
-//   IDesigner.RenameMethod die Handler mit Standardnamen (Button1Click →
-//   btnSpeichernClick, nach designer.nameSuggestRenameHandlers). Übrige
-//   Verwendungen der alten Namen in der Unit des Formulars (ohne Zeichenketten
-//   und Kommentare) ändert danach eine Atlas-Änderung
-//   (TAtlasIdeWorkspaceEdit, ein Rückgängig-Schritt im Änderungsprotokoll).
-// - „Letzte Umbenennung rückgängig“ benennt die Komponenten des letzten Laufs
-//   im selben Formular zurück, ebenso ihre Handler und Verwendungen.
-// Nur im Hauptthread.
+﻿/// <summary>Knopf „Sprechende Namen“ der Designer-Leiste in der IDE.</summary>
+/// <remarks>
+/// Knopf „Sprechende Namen“ der Designer-Leiste (#608) in der IDE: sammelt die
+/// Komponenten des aktiven Formulars mit Standardnamen (Button1, Edit3),
+/// schlägt mit TAtlasNameSuggest Namen vor und benennt die im Dialog
+/// markierten um.
+/// - Eingaben: Caption bzw. Text, Label (FocusControl oder Lage im selben
+///   Parent, in Pixeln der DFM), Namen der zugewiesenen Handler, DataField.
+/// - Umbenennen über den Designer: Name setzen benennt das Feld in der Unit um,
+///   IDesigner.RenameMethod die Handler mit Standardnamen (Button1Click →
+///   btnSpeichernClick, nach designer.nameSuggestRenameHandlers). Übrige
+///   Verwendungen der alten Namen in der Unit des Formulars (ohne Zeichenketten
+///   und Kommentare) ändert danach eine Atlas-Änderung
+///   (TAtlasIdeWorkspaceEdit, ein Rückgängig-Schritt im Änderungsprotokoll).
+/// - „Letzte Umbenennung rückgängig“ benennt die Komponenten des letzten Laufs
+///   im selben Formular zurück, ebenso ihre Handler und Verwendungen.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.NameSuggest;
 
 interface
 

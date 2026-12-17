@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.DesktopLayout;
-
-// Eigenes Desktop-Layout im Formular-Designer (#2079) in der IDE: Ein Takt
-// (100 ms, nur bei offenem Formular-Designer) erhebt was die IDE zeigt, und gibt es an TAtlasDesktopSwitch;
-// verlangt der ein anderes Layout, lädt die Unit es über das
-// Desktop-Auswahlfeld der Titelleiste (AppBuilder.cbDesktop).
-// - Laden: ItemIndex setzen und Click wie bei einer Auswahl mit der Maus.
-//   Eine CBN_SELCHANGE-Nachricht ändert nur den Text, lädt aber nichts. Die
-//   ToolsAPI kennt kein Laden eines Layouts.
-// - Ansicht: Designer, wenn TAtlasIdeDesignerView einen Formular-Editor im
-//   vordersten Editorfenster zeigt; sonst Code, solange ein Modul offen ist.
-// - Layouts: Einträge des Auswahlfelds (Anzeigenamen in der Sprache der
-//   IDE). Das Standard-Layout steht in der Registry (Session\DefaultDesktopName)
-//   englisch und wird über TAtlasStateLogic.DesktopLayouts.DisplayName zugeordnet.
-// - Debuggen: IOTADebuggerServices.ProcessCount; Projekt laden: zwischen
-//   ofnBeginProjectGroupOpen und ofnEndProjectGroupOpen.
-// - Build: Solange TAtlasIdeBuildIdleGate keine Ruhe meldet, erhebt der Takt
-//   nichts. Beim Erzeugen lässt die IDE Nachrichten über ihren
-//   Fortschrittsdialog laufen, der Takt käme sonst mitten im Build dran.
-// - Das Auswahlfeld (Layouts, aktives Layout) und die Registry werden nur
-//   gelesen, wenn TAtlasDesktopSwitch.Due eine Entscheidung verlangt, also
-//   einmal je Wechsel der Ansicht, nicht alle 100 ms. Jeder Eintrag kostet
-//   eine Fensternachricht an das Auswahlfeld; mitten im Erzeugen hing der
-//   Takt daran über eine Sekunde.
-// - Speichern: Die IDE speichert ein Layout nur über ihren Dialog
-//   (ViewSaveDesktopCommand); der Befehl öffnet ihn.
-// Nur im Hauptthread.
+﻿/// <summary>Eigenes Desktop-Layout im Formular-Designer in der IDE.</summary>
+/// <remarks>
+/// Eigenes Desktop-Layout im Formular-Designer (#2079) in der IDE: Ein Takt
+/// (100 ms, nur bei offenem Formular-Designer) erhebt was die IDE zeigt, und gibt es an TAtlasDesktopSwitch;
+/// verlangt der ein anderes Layout, lädt die Unit es über das
+/// Desktop-Auswahlfeld der Titelleiste (AppBuilder.cbDesktop).
+/// - Laden: ItemIndex setzen und Click wie bei einer Auswahl mit der Maus.
+///   Eine CBN_SELCHANGE-Nachricht ändert nur den Text, lädt aber nichts. Die
+///   ToolsAPI kennt kein Laden eines Layouts.
+/// - Ansicht: Designer, wenn TAtlasIdeDesignerView einen Formular-Editor im
+///   vordersten Editorfenster zeigt; sonst Code, solange ein Modul offen ist.
+/// - Layouts: Einträge des Auswahlfelds (Anzeigenamen in der Sprache der
+///   IDE). Das Standard-Layout steht in der Registry (Session\DefaultDesktopName)
+///   englisch und wird über TAtlasStateLogic.DesktopLayouts.DisplayName zugeordnet.
+/// - Debuggen: IOTADebuggerServices.ProcessCount; Projekt laden: zwischen
+///   ofnBeginProjectGroupOpen und ofnEndProjectGroupOpen.
+/// - Build: Solange TAtlasIdeBuildIdleGate keine Ruhe meldet, erhebt der Takt
+///   nichts. Beim Erzeugen lässt die IDE Nachrichten über ihren
+///   Fortschrittsdialog laufen, der Takt käme sonst mitten im Build dran.
+/// - Das Auswahlfeld (Layouts, aktives Layout) und die Registry werden nur
+///   gelesen, wenn TAtlasDesktopSwitch.Due eine Entscheidung verlangt, also
+///   einmal je Wechsel der Ansicht, nicht alle 100 ms. Jeder Eintrag kostet
+///   eine Fensternachricht an das Auswahlfeld; mitten im Erzeugen hing der
+///   Takt daran über eine Sekunde.
+/// - Speichern: Die IDE speichert ein Layout nur über ihren Dialog
+///   (ViewSaveDesktopCommand); der Befehl öffnet ihn.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.DesktopLayout;
 
 interface
 
@@ -36,6 +37,7 @@ type
   public
     /// <summary>Takt starten; Meldungen (fehlendes Layout) gehen an AOnMessage.</summary>
     class procedure Install(const AOnMessage: TProc<string>); static;
+    /// <summary>Gibt den Takt frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Dialog „Desktop speichern“ der IDE öffnen.</summary>
     class procedure SaveCurrent; static;

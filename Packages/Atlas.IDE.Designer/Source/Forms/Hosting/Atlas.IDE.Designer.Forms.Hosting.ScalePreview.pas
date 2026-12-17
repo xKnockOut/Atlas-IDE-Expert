@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ScalePreview;
-
-// Knopf „Skalierung und Texte“ der Designer-Leiste (#607) in der IDE: zeigt
-// das Formular des aktiven Designers im Fenster TAtlasScalePreviewWindow in
-// einer anderen Skalierung, auf einem kleineren Bildschirm und mit langen
-// Texten (Grundlage TAtlasIdePreviewTool). Ein Klick in der Liste der Befunde
-// wählt die Komponente im Designer.
-// - Texte: Caption von Labels, Knöpfen, Checkboxen und RadioButtons, Items von
-//   ComboBoxen und ListBoxen; Schrift der Komponente (ParentFont schon
-//   aufgelöst), Höhe in Pixeln der DFM.
-// - Anteil neben dem Text wie bei „Breite nach Text“ (Kästchen, Pfeil, Glyph),
-//   dazu der Innenabstand eines Knopfs bzw. einer Liste.
-// - Scaled des Formulars, PixelsPerInch, Rahmen und Titel; Skalierungen,
-//   Bildschirme und Verlängerung aus den Einstellungen designer.*.
-// Nur im Hauptthread.
+﻿/// <summary>Knopf „Skalierung und Texte“ der Designer-Leiste in der IDE.</summary>
+/// <remarks>
+/// Knopf „Skalierung und Texte“ der Designer-Leiste (#607) in der IDE: zeigt
+/// das Formular des aktiven Designers im Fenster TAtlasScalePreviewWindow in
+/// einer anderen Skalierung, auf einem kleineren Bildschirm und mit langen
+/// Texten (Grundlage TAtlasIdePreviewTool). Ein Klick in der Liste der Befunde
+/// wählt die Komponente im Designer.
+/// - Texte: Caption von Labels, Knöpfen, Checkboxen und RadioButtons, Items von
+///   ComboBoxen und ListBoxen; Schrift der Komponente (ParentFont schon
+///   aufgelöst), Höhe in Pixeln der DFM.
+/// - Anteil neben dem Text wie bei „Breite nach Text“ (Kästchen, Pfeil, Glyph),
+///   dazu der Innenabstand eines Knopfs bzw. einer Liste.
+/// - Scaled des Formulars, PixelsPerInch, Rahmen und Titel; Skalierungen,
+///   Bildschirme und Verlängerung aus den Einstellungen designer.*.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ScalePreview;
 
 interface
 
@@ -29,6 +30,7 @@ type
     cId = 'scalePreview';
   private
     FFormName: string;
+    /// <summary>Markiert die Komponente AName im Designer.</summary>
     procedure SelectComponent(const AName: string);
   protected
     function Id: string; override;

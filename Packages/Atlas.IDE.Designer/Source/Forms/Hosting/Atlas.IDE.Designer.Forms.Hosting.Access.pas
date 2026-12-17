@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Access;
-
-// Zugriff des Moduls Designer auf den Formular-Designer der IDE (#1442,
-// #738): aktiver Designer und sein Formular, Auswahl lesen und setzen, Lage
-// und Elternelement von Steuerelementen, Eigenschaften als Text und der
-// Formulartext samt Handlernamen (TAtlasFormText), sichtbarer Client für
-// Fenster über dem Designer, Units des Projekts bzw. der Projektgruppe.
-// Gemeinsam für Leiste, Suche, Auswahl- und Anordnen-Befehle und die Griffe.
-// Nur im Hauptthread.
+﻿/// <summary>Zugriff des Moduls Designer auf den Formular-Designer der IDE: aktiver Designer, Formular und
+/// Auswahl.</summary>
+/// <remarks>
+/// Zugriff des Moduls Designer auf den Formular-Designer der IDE (#1442,
+/// #738): aktiver Designer und sein Formular, Auswahl lesen und setzen, Lage
+/// und Elternelement von Steuerelementen, Eigenschaften als Text und der
+/// Formulartext samt Handlernamen (TAtlasFormText), sichtbarer Client für
+/// Fenster über dem Designer, Units des Projekts bzw. der Projektgruppe.
+/// Gemeinsam für Leiste, Suche, Auswahl- und Anordnen-Befehle und die Griffe.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Access;
 
 interface
 
@@ -22,6 +24,7 @@ type
   public const
     cDefaultGrid = 8;
   public
+    /// <summary>Designer zum Formular-Editor AEditor; nil ohne.</summary>
     class function DesignerOf(const AEditor: IOTAFormEditor): IDesigner; static;
     /// <summary>Formular-Editor des Moduls zur Datei AFileName (Unit oder Formular); nil ohne Formular.</summary>
     class function FormEditorOf(const AFileName: string): IOTAFormEditor; static;

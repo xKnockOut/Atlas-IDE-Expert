@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.MagnifierView;
-
-// Fenster der Lupe für den Designer (#743): schwebendes Werkzeugfenster mit
-// frei wählbarer Größe (Vorgabe 240 × 180), gehört dem Hauptfenster der IDE
-// und nimmt nie den Fokus, damit der Designer Tastatur und Auswahl behält.
-// - Capture holt einen Bildschirmausschnitt über BitBlt mit CAPTUREBLT vom
-//   Desktop; die Ansicht zeigt ihn pixelgenau vergrößert, ab 4× mit
-//   Pixelraster, in der Mitte ein Fadenkreuz um das Pixel unter der Maus.
-// - Kopf- und Fußzeile (Stufe und Koordinaten, Farbe und Komponente) sowie
-//   Linien für Kanten setzt die IDE-Schicht.
-// - Linksklick meldet OnCopy, Mausrad OnWheel, das Kontextmenü ist
-//   PopupMenu, Schließen OnClosed.
+﻿/// <summary>Fenster der Lupe für den Designer: schwebendes Werkzeugfenster.</summary>
+/// <remarks>
+/// Fenster der Lupe für den Designer (#743): schwebendes Werkzeugfenster mit
+/// frei wählbarer Größe (Vorgabe 240 × 180), gehört dem Hauptfenster der IDE
+/// und nimmt nie den Fokus, damit der Designer Tastatur und Auswahl behält.
+/// - Capture holt einen Bildschirmausschnitt über BitBlt mit CAPTUREBLT vom
+///   Desktop; die Ansicht zeigt ihn pixelgenau vergrößert, ab 4× mit
+///   Pixelraster, in der Mitte ein Fadenkreuz um das Pixel unter der Maus.
+/// - Kopf- und Fußzeile (Stufe und Koordinaten, Farbe und Komponente) sowie
+///   Linien für Kanten setzt die IDE-Schicht.
+/// - Linksklick meldet OnCopy, Mausrad OnWheel, das Kontextmenü ist
+///   PopupMenu, Schließen OnClosed.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.MagnifierView;
 
 interface
 
@@ -33,6 +34,7 @@ type
     Position: Integer;
     /// <summary>Kante der Auswahl (Akzentfarbe), sonst eines Nachbarn.</summary>
     Selected: Boolean;
+    /// <summary>Linie (AVertical: senkrecht) an APosition; ASelected: Kante eines markierten Steuerelements.</summary>
     class function Create(AVertical: Boolean; APosition: Integer; ASelected: Boolean): TAtlasMagnifierLine; static;
   end;
 
@@ -55,11 +57,17 @@ type
     FEvents: TAtlasMagnifierEvents;
     FShown: Boolean;
     FPlaced: Boolean;
+    /// <summary>Höhe der Kopf- und Fußzeile.</summary>
     function BarHeight: Integer;
+    /// <summary>Zeichnet den vergrößerten Ausschnitt in AView.</summary>
     procedure PaintView(const AView: TRect);
+    /// <summary>Zeichnet das Fadenkreuz in der Mitte.</summary>
     procedure PaintCross(const AView: TRect);
+    /// <summary>Zeichnet die Kanten.</summary>
     procedure PaintLines(const AView: TRect);
+    /// <summary>Mausrad: meldet die Drehung.</summary>
     procedure WMMouseWheel(var Message: TWMMouseWheel); message WM_MOUSEWHEEL;
+    /// <summary>Schließen verbirgt das Fenster nur und meldet es.</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
   protected
     procedure Paint; override;
@@ -74,17 +82,25 @@ type
     procedure Capture(const ASource: TRect; AZoom: Integer; AGrid: Boolean);
     /// <summary>Farbe ($RRGGBB) des Pixels APoint (Bildschirm) im geholten Ausschnitt; False außerhalb.</summary>
     function ColorAt(const APoint: TPoint; out ARgb: Cardinal): Boolean;
+    /// <summary>Setzt Kopf- und Fußzeile.</summary>
     procedure SetTexts(const AHeader, AFooter: string);
+    /// <summary>Setzt die Kanten ALines.</summary>
     procedure SetLines(const ALines: TArray<TAtlasMagnifierLine>);
     /// <summary>Zeigen, ohne den Fokus zu nehmen; beim ersten Mal rechts unten über AArea.</summary>
     procedure ShowNear(const AArea: TRect);
+    /// <summary>Verbirgt das Fenster.</summary>
     procedure HideWindow;
     /// <summary>Liegt APoint (Bildschirm) über dem Fenster?</summary>
     function Contains(const APoint: TPoint): Boolean;
+    /// <summary>Ist das Fenster zu sehen?</summary>
     property Shown: Boolean read FShown;
+    /// <summary>Ausschnitt des Bildschirms.</summary>
     property Source: TRect read FSource;
+    /// <summary>Kopieren gewählt.</summary>
     property OnCopy: TProc read FEvents.OnCopy write FEvents.OnCopy;
+    /// <summary>Mausrad gedreht.</summary>
     property OnWheel: TProc<Integer> read FEvents.OnWheel write FEvents.OnWheel;
+    /// <summary>Fenster geschlossen.</summary>
     property OnClosed: TProc read FEvents.OnClosed write FEvents.OnClosed;
   end;
 

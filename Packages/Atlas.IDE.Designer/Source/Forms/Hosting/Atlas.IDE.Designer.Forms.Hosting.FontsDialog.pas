@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.FontsDialog;
-
-// Dialoge „Schriften und Farben“ (#741), reine VCL.
-// Übersicht mit zwei Seiten:
-//   Schriften (3) | Farben (2)
-//   Schrift            Selbst gesetzt  Geerbt  Hinweis
-//   Segoe UI 9         1               2       Schrift des Formulars
-//   Tahoma 8           14              0
-//   MS Sans Serif 8    1               0       Ausreißer   (fett)
-//                                              [Ersetzen …] [Schließen]
-// Ein Klick auf eine Zeile meldet die Komponenten (Auswahl im Designer),
-// „Ersetzen …“ schließt mit der Zeile. Ersetzen-Dialog: Ziel aus den anderen
-// Einträgen oder „Andere …“ (Schrift- bzw. Farbwahl), Häkchen für Name,
-// Größe, Stil und Farbe, „Nur markierte Komponenten“.
+﻿/// <summary>Dialoge „Schriften und Farben“, reine VCL.</summary>
+/// <remarks>
+/// Dialoge „Schriften und Farben“ (#741), reine VCL.
+/// Übersicht mit zwei Seiten:
+///   Schriften (3) | Farben (2)
+///   Schrift            Selbst gesetzt  Geerbt  Hinweis
+///   Segoe UI 9         1               2       Schrift des Formulars
+///   Tahoma 8           14              0
+///   MS Sans Serif 8    1               0       Ausreißer   (fett)
+///                                              [Ersetzen …] [Schließen]
+/// Ein Klick auf eine Zeile meldet die Komponenten (Auswahl im Designer),
+/// „Ersetzen …“ schließt mit der Zeile. Ersetzen-Dialog: Ziel aus den anderen
+/// Einträgen oder „Andere …“ (Schrift- bzw. Farbwahl), Häkchen für Name,
+/// Größe, Stil und Farbe, „Nur markierte Komponenten“.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.FontsDialog;
 
 interface
 
@@ -42,16 +43,24 @@ type
     FColors: TListView;
     FOnSelect: TProc<TArray<string>>;
     FAction: TAtlasFontsAction;
+    /// <summary>Seite ACaption mit einer Liste mit den Spalten AColumns.</summary>
     function AddList(const ACaption: string; const AColumns: array of string): TListView;
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure AddButtons;
+    /// <summary>Füllt die Listen mit den Zeilen.</summary>
     procedure Fill;
+    /// <summary>Klick in eine Liste: markiert die Komponenten der Zeile.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Zeichnet Zeilen, die vom Formular abweichen, hervorgehoben.</summary>
     procedure ListDrawItem(Sender: TCustomListView; AItem: TListItem; AState: TCustomDrawState;
       var ADefaultDraw: Boolean);
+    /// <summary>Zeichnet in der Spalte Farbe ein Farbfeld.</summary>
     procedure ColorDrawSubItem(Sender: TCustomListView; AItem: TListItem; ASubItem: Integer;
       AState: TCustomDrawState; var ADefaultDraw: Boolean);
+    /// <summary>Ersetzen der gewählten Schrift bzw. Farbe.</summary>
     procedure ReplaceClick(Sender: TObject);
   public
+    /// <summary>Dialog für das Formular AForm mit den Zeilen der Schriften und Farben.</summary>
     constructor CreateDialog(AOwner: TComponent; const AForm: string; const AFontRows: TArray<TAtlasFontRow>;
       const AColorRows: TArray<TAtlasColorRow>; const AOnSelect: TProc<TArray<string>>);
     /// <summary>Namen der Stile in Bitreihenfolge (fett, kursiv, unterstrichen, durchgestrichen).</summary>
@@ -65,7 +74,9 @@ type
     /// <summary>Zeile der Daten für „Ersetzen“ (#3878): gewählte Schrift bzw. bei AColor Farbe, nicht die
     /// Anzeigeposition der sortierten Liste; -1 ohne Auswahl.</summary>
     function ChosenRow(AColor: Boolean): Integer;
+    /// <summary>Liste der Schriften.</summary>
     property Fonts: TListView read FFonts;
+    /// <summary>Liste der Farben.</summary>
     property Colors: TListView read FColors;
   end;
 
@@ -84,16 +95,24 @@ type
     FTarget: TComboBox;
     FParts: array [TAtlasFontPart] of TCheckBox;
     FOnlySelected: TCheckBox;
+    /// <summary>Auswahl des Ziels mit ATargets.</summary>
     procedure AddTarget(const ATargets: TArray<string>);
+    /// <summary>Kästchen der Teile und „nur Auswahl“; AHasSelection schaltet es frei.</summary>
     procedure AddOptions(AHasSelection: Boolean);
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure AddButtons;
+    /// <summary>„Andere …“: Schrift- bzw. Farbdialog.</summary>
     procedure OtherClick(Sender: TObject);
+    /// <summary>Gewählte Ersetzung.</summary>
     function Choice: TAtlasFontReplace;
   public
+    /// <summary>Dialog mit dem Titel ATitle; AIsFont: Schrift, sonst Farbe.</summary>
     constructor CreateDialog(AOwner: TComponent; const ATitle: string; AIsFont, AHasSelection: Boolean;
       const ATargets: TArray<string>);
+    /// <summary>Fragt das Ziel für die Schrift AFrom aus ATargets; False bei Abbruch.</summary>
     class function ExecuteFont(const AFrom: TAtlasFontKey; const ATargets: TArray<TAtlasFontKey>;
       AHasSelection: Boolean; out AReplace: TAtlasFontReplace): Boolean; static;
+    /// <summary>Fragt das Ziel für die Farbe AFrom aus ATargets; False bei Abbruch.</summary>
     class function ExecuteColor(const AFrom: string; const ATargets: TArray<string>; AHasSelection: Boolean;
       out AReplace: TAtlasFontReplace): Boolean; static;
   end;

@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.FontsColors;
-
-// Befehl „Schriften und Farben …“ (#741) im Menü „Anordnen“ in der IDE:
-// liest Font, ParentFont, Color und ParentColor aller Komponenten des
-// Formulars über RTTI, zeigt Gruppen und Ausreißer (TAtlasFontsColors,
-// TAtlasFontsDialog) und ersetzt nach Vorschau. Ein Klick auf eine Zeile
-// wählt die Komponenten im Designer. Font.Height folgt der Designgröße des
-// Formulars (PixelsPerInch). Farben ersetzen gilt für Color und Font.Color.
-// „Schriften rückgängig“ stellt den Stand vor dem letzten Ersetzen her.
-// Nur im Hauptthread.
+﻿/// <summary>Befehl „Schriften und Farben …“ im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>
+/// Befehl „Schriften und Farben …“ (#741) im Menü „Anordnen“ in der IDE:
+/// liest Font, ParentFont, Color und ParentColor aller Komponenten des
+/// Formulars über RTTI, zeigt Gruppen und Ausreißer (TAtlasFontsColors,
+/// TAtlasFontsDialog) und ersetzt nach Vorschau. Ein Klick auf eine Zeile
+/// wählt die Komponenten im Designer. Font.Height folgt der Designgröße des
+/// Formulars (PixelsPerInch). Farben ersetzen gilt für Color und Font.Color.
+/// „Schriften rückgängig“ stellt den Stand vor dem letzten Ersetzen her.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.FontsColors;
 
 interface
 
@@ -40,11 +41,15 @@ type
     FUndo: TArray<TAtlasFontState>;
     /// <summary>Formular des laufenden Execute; nach jedem Dialog geprüft.</summary>
     FKept: TAtlasDesignerKept;
+    /// <summary>Merkt den Stand der Komponenten ANames für Rückgängig.</summary>
     procedure Remember(const AEditor: IOTAFormEditor; ARoot: TComponent; const ANames: TArray<string>);
+    /// <summary>Ersetzt die Schrift der Zeile nach der Wahl im Dialog.</summary>
     procedure ReplaceFont(const AEditor: IOTAFormEditor; ARoot: TComponent; const AUses: TArray<TAtlasFontUse>;
       const ARow: TAtlasFontRow; const AOthers: TArray<TAtlasFontRow>);
+    /// <summary>Ersetzt die Farbe der Zeile nach der Wahl im Dialog.</summary>
     procedure ReplaceColor(const AEditor: IOTAFormEditor; ARoot: TComponent; const AUses: TArray<TAtlasFontUse>;
       const ARow: TAtlasColorRow; const AOthers: TArray<TAtlasColorRow>);
+    /// <summary>Setzt die Änderungen AFonts und AColors im Formular.</summary>
     procedure Apply(const AEditor: IOTAFormEditor; ARoot: TComponent; const AFonts: TArray<TAtlasFontChange>;
       const AColors: TArray<TAtlasColorChange>);
     /// <summary>Nach einem Dialog: noch dasselbe Formular? Sonst melden und False.</summary>
@@ -58,8 +63,11 @@ type
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>Zeigt die Übersicht der Schriften und Farben.</summary>
     procedure Execute;
+    /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Stellt Schriften und Farben vor dem letzten Schritt wieder her.</summary>
     procedure Undo;
   end;
 

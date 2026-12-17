@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Surface;
-
-// Surface des Formular-Designers für die Werkzeuge des Moduls: zu einem
-// IDesigner aus einer Benachrichtigung (Wrap), zum Designer des aktiven
-// Editorfensters (Active) oder zu Designer und Formular-Editor (Make). Die
-// Surface selbst (Atlas.IDE.Designer.Adapters.Surface) erzeugt die Fabrik, die
-// die Komposition des Moduls mit Use setzt; ohne Fabrik gibt es keine Surface
-// (nil), wie ohne Designer. Nur im Hauptthread.
+﻿/// <summary>Surface des Formular-Designers für die Werkzeuge des Moduls.</summary>
+/// <remarks>
+/// Surface des Formular-Designers für die Werkzeuge des Moduls: zu einem
+/// IDesigner aus einer Benachrichtigung (Wrap), zum Designer des aktiven
+/// Editorfensters (Active) oder zu Designer und Formular-Editor (Make). Die
+/// Surface selbst (Atlas.IDE.Designer.Adapters.Surface) erzeugt die Fabrik, die
+/// die Komposition des Moduls mit Use setzt; ohne Fabrik gibt es keine Surface
+/// (nil), wie ohne Designer. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Surface;
 
 interface
 

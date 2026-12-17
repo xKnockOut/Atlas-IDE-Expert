@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.DataBindings;
-
-// Datenbindung der Auswahl als Brotkrumenleiste (#610,
-// designer.dataBindings): Knopf in der Designer-Leiste, der eine Leiste
-// (TAtlasBindingBar) am unteren Rand des Designers ein- und ausschaltet.
-// - Leisten je Editorfenster über den Leisten-Host (ShowIn Designer), unten
-//   neben dem Editor-Bereich (DockBottom des Hosts) über der Statusleiste,
-//   wie die Designer-Leiste oben.
-// - Daten: Komponenten des Formulars im Designer und aller im Projekt
-//   geöffneten Formulare und Datenmodule. Verweise (Connection,
-//   SQLConnection, DataSet, MasterSource, DataSource, ListSource) und Texte
-//   (ProviderName, DataField, ListField, KeyField) liest Atlas über RTTI;
-//   Ziele in einem anderen Modul heißen „dmDaten.dsKunden“. Persistente
-//   Felder (Komponenten mit FieldName und einer Datenmenge als Elternobjekt)
-//   hängen an ihrer Datenmenge. Daraus rechnet TAtlasModelLogic.DataBindings.Trail die
-//   Glieder zur einzigen gewählten Komponente.
-// - Ein Takt (400 ms) vergleicht eine Kennung aus Objekten, Verweisen und
-//   Auswahl und zeichnet nur bei Änderung neu; er läuft nur, solange die
-//   Leiste eingeschaltet ist. Die Objekte aller Formulare liest er nur nach
-//   einer Meldung des Designers (TAtlasDesignerChanges) oder spätestens nach
-//   3 s neu, sonst nur die Auswahl.
-// - Klick auf ein Glied wählt die Komponente im Designer; liegt sie in einem
-//   anderen Modul, zeigt Atlas dessen Designer und wählt sie dort.
-// Nur im Hauptthread.
+﻿/// <summary>Datenbindung der Auswahl als Brotkrumenleiste in der IDE.</summary>
+/// <remarks>
+/// Datenbindung der Auswahl als Brotkrumenleiste (#610,
+/// designer.dataBindings): Knopf in der Designer-Leiste, der eine Leiste
+/// (TAtlasBindingBar) am unteren Rand des Designers ein- und ausschaltet.
+/// - Leisten je Editorfenster über den Leisten-Host (ShowIn Designer), unten
+///   neben dem Editor-Bereich (DockBottom des Hosts) über der Statusleiste,
+///   wie die Designer-Leiste oben.
+/// - Daten: Komponenten des Formulars im Designer und aller im Projekt
+///   geöffneten Formulare und Datenmodule. Verweise (Connection,
+///   SQLConnection, DataSet, MasterSource, DataSource, ListSource) und Texte
+///   (ProviderName, DataField, ListField, KeyField) liest Atlas über RTTI;
+///   Ziele in einem anderen Modul heißen „dmDaten.dsKunden“. Persistente
+///   Felder (Komponenten mit FieldName und einer Datenmenge als Elternobjekt)
+///   hängen an ihrer Datenmenge. Daraus rechnet TAtlasModelLogic.DataBindings.Trail die
+///   Glieder zur einzigen gewählten Komponente.
+/// - Ein Takt (400 ms) vergleicht eine Kennung aus Objekten, Verweisen und
+///   Auswahl und zeichnet nur bei Änderung neu; er läuft nur, solange die
+///   Leiste eingeschaltet ist. Die Objekte aller Formulare liest er nur nach
+///   einer Meldung des Designers (TAtlasDesignerChanges) oder spätestens nach
+///   3 s neu, sonst nur die Auswahl.
+/// - Klick auf ein Glied wählt die Komponente im Designer; liegt sie in einem
+///   anderen Modul, zeigt Atlas dessen Designer und wählt sie dort.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.DataBindings;
 
 interface
 
@@ -51,20 +52,29 @@ type
     FChanges: TAtlasDesignerChanges;
     FAll: TArray<TAtlasBindingObject>;
     FSignature: string;
+    /// <summary>Legt eine Leiste an.</summary>
     function CreateBar: TAtlasBindingBar;
+    /// <summary>Takt: aktualisiert die Leiste geschützt.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Liest Objekte und Auswahl des aktuellen Formulars und zeigt den Pfad.</summary>
     procedure Refresh;
+    /// <summary>Liest die Objekte des Formulars ARoot, wenn sich etwas geändert hat (Schlüssel AKey).</summary>
     procedure ReadObjects(const AKey: string; ARoot: TComponent);
+    /// <summary>Objekte von ARoot und den geöffneten Datenmodulen mit ihren Verweisen und Feldern.</summary>
     function ObjectsOf(ARoot: TComponent): TArray<TAtlasBindingObject>;
+    /// <summary>Wählt das Objekt AId („Modul.Name“) im Designer.</summary>
     procedure Select(const AId: string);
+    /// <summary>Blendet die Leisten aus und hält den Takt an.</summary>
     procedure Hide;
   public
+    /// <summary>Legt Bilder, Änderungsverfolgung und Takt an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Knopf nach den Einstellungen; Id leer, wenn ausgeschaltet.</summary>
     function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
     /// <summary>Klick: Leiste ein- bzw. ausschalten.</summary>
     procedure Toggle;
+    /// <summary>Übernimmt die Farben des IDE-Themas in die Leisten.</summary>
     procedure ApplyTheme;
   end;
 

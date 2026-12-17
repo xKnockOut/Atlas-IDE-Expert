@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.SearchItems;
-
-// Komponenten des Formulars für das Fenster „Komponenten suchen“ (#1442):
-// Name, Klasse, Art, Elternelement, Lage, Caption/Text, gesetzte Eigenschaften
-// für die Vorschau und belegte Ereignisse mit den Handlernamen des Designers.
-// Eingebettete Frames bringen ihre eigenen Komponenten mit (#539); geerbte
-// gehören ohnehin dem Formular. RootItem liefert das Formular selbst für
-// „Im Designer zeigen“ (#511).
-// Nur im Hauptthread.
+﻿/// <summary>Komponenten des Formulars für das Fenster „Komponenten suchen“.</summary>
+/// <remarks>
+/// Komponenten des Formulars für das Fenster „Komponenten suchen“ (#1442):
+/// Name, Klasse, Art, Elternelement, Lage, Caption/Text, gesetzte Eigenschaften
+/// für die Vorschau und belegte Ereignisse mit den Handlernamen des Designers.
+/// Eingebettete Frames bringen ihre eigenen Komponenten mit (#539); geerbte
+/// gehören ohnehin dem Formular. RootItem liefert das Formular selbst für
+/// „Im Designer zeigen“ (#511).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.SearchItems;
 
 interface
 
@@ -18,6 +19,7 @@ uses
 type
   TAtlasDesignerSearchItems = class
   public
+    /// <summary>Komponenten von ARoot samt Formular als Einträge der Suche.</summary>
     class function ItemsOf(ARoot: TComponent; const ADesigner: IDesigner): TArray<TAtlasDesignerItem>; static;
     /// <summary>Das Formular selbst als Eintrag, samt seiner belegten Ereignisse (#511).</summary>
     class function RootItem(ARoot: TComponent; const ADesigner: IDesigner): TAtlasDesignerItem; static;

@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.DefaultSizes;
-
-// Standardgrößen je Komponentenklasse (#747) in der IDE: Untermenü
-// „Standardgröße“ im Menü „Anordnen“ und Anwenden beim Ablegen. Tabelle,
-// Auflösung mit Nachfahren und Lage rechnet TAtlasDefaultSizes.
-// - „Standardgröße setzen“: markierte Komponenten, ohne Auswahl alle des
-//   Formulars, mit Eintrag in designer.defaultSizes.table; je Parent bleiben
-//   Reihen an ihrer Kante und Abstände gleich. Align ändert nur die freie
-//   Richtung, AutoSize wird übergangen. „text“ misst wie „Breite nach Text“
-//   (TAtlasIdeFitText). „Standardgröße rückgängig“ setzt den Stand davor
-//   zurück (TAtlasDesignerSnapshot).
-// - „Tabelle aus Formular übernehmen“: häufigste Größe je Klasse des
-//   Formulars; vorhandene Einträge anderer Klassen bleiben.
-// - „Abweichungen anzeigen“ (designer.defaultSizes.markDeviations): rahmt
-//   einige Sekunden alle Komponenten mit anderer Größe ein, mit Soll und Ist.
-// - Beim Ablegen (designer.defaultSizes.applyOnInsert): IDesignNotification
-//   meldet die neue Komponente; nach dem laufenden Ereignis bekommt sie die
-//   Standardgröße, sofern sie noch die Größe hat, die ihre Klasse im
-//   Konstruktor setzt (ein aufgezogener Rahmen bleibt).
-// Nur im Hauptthread.
+﻿/// <summary>Standardgrößen je Komponentenklasse in der IDE: Untermenü „Standardgröße“ und Anwenden beim
+/// Ablegen.</summary>
+/// <remarks>
+/// Standardgrößen je Komponentenklasse (#747) in der IDE: Untermenü
+/// „Standardgröße“ im Menü „Anordnen“ und Anwenden beim Ablegen. Tabelle,
+/// Auflösung mit Nachfahren und Lage rechnet TAtlasDefaultSizes.
+/// - „Standardgröße setzen“: markierte Komponenten, ohne Auswahl alle des
+///   Formulars, mit Eintrag in designer.defaultSizes.table; je Parent bleiben
+///   Reihen an ihrer Kante und Abstände gleich. Align ändert nur die freie
+///   Richtung, AutoSize wird übergangen. „text“ misst wie „Breite nach Text“
+///   (TAtlasIdeFitText). „Standardgröße rückgängig“ setzt den Stand davor
+///   zurück (TAtlasDesignerSnapshot).
+/// - „Tabelle aus Formular übernehmen“: häufigste Größe je Klasse des
+///   Formulars; vorhandene Einträge anderer Klassen bleiben.
+/// - „Abweichungen anzeigen“ (designer.defaultSizes.markDeviations): rahmt
+///   einige Sekunden alle Komponenten mit anderer Größe ein, mit Soll und Ist.
+/// - Beim Ablegen (designer.defaultSizes.applyOnInsert): IDesignNotification
+///   meldet die neue Komponente; nach dem laufenden Ereignis bekommt sie die
+///   Standardgröße, sofern sie noch die Größe hat, die ihre Klasse im
+///   Konstruktor setzt (ein aufgezogener Rahmen bleibt).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.DefaultSizes;
 
 interface
 
@@ -43,11 +45,17 @@ type
     private
       FOwner: TAtlasIdeDefaultSizes;
     public
+      /// <summary>Ohne Wirkung.</summary>
       procedure ItemDeleted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>Komponente eingefügt: an den Besitzer melden.</summary>
       procedure ItemInserted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>Ohne Wirkung.</summary>
       procedure ItemsModified(const ADesigner: IDesigner);
+      /// <summary>Ohne Wirkung.</summary>
       procedure SelectionChanged(const ADesigner: IDesigner; const ASelection: IDesignerSelections);
+      /// <summary>Ohne Wirkung.</summary>
       procedure DesignerOpened(const ADesigner: IDesigner; AResurrecting: Boolean);
+      /// <summary>Ohne Wirkung.</summary>
       procedure DesignerClosed(const ADesigner: IDesigner; AGoingDormant: Boolean);
     end;
   public const
@@ -61,12 +69,19 @@ type
     FNotificationRef: IDesignNotification;
     /// <summary>Größe, die eine Klasse im Konstruktor setzt.</summary>
     FClassSizes: TDictionary<TClass, TSize>;
+    /// <summary>Takt: blendet die Markierungen aus.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Abgelegte Komponente AItem: Standardgröße nach dem Ereignis setzen, wenn eingestellt.</summary>
     procedure Inserted(AItem: TPersistent);
+    /// <summary>Setzt die Standardgröße der Komponente AName in ARoot.</summary>
     procedure ApplyInserted(ARoot: TComponent; const AName: string);
+    /// <summary>Größe einer frisch angelegten Instanz der Klasse von AControl (gemerkt je Klasse).</summary>
     function ClassSize(AControl: TControl): TSize;
+    /// <summary>Setzt die Standardgrößen für die Auswahl.</summary>
     procedure DoApply;
+    /// <summary>Lernt die Tabelle aus den Größen im Formular.</summary>
     procedure DoLearn;
+    /// <summary>Markiert die Steuerelemente, die von der Tabelle abweichen.</summary>
     procedure DoShow;
   public
     /// <summary>Stoppt auch den Takt der verzögerten Anzeige.</summary>
@@ -74,7 +89,9 @@ type
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Führt den Befehl ACommand aus.</summary>
     procedure Execute(ACommand: TAtlasSizesCommand);
+    /// <summary>Lässt sich der letzte Schritt rückgängig machen?</summary>
     function CanUndo: Boolean;
   end;
 

@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.NearAlign;
-
-// Untermenü „Fast bündige Kanten“ (#746) im Menü „Anordnen“ in der IDE. Die
-// Rechnung macht TAtlasNearAlign je Parent mit seinen Kindern:
-// - Übergangen werden Steuerelemente mit Align und Klassen aus
-//   designer.nearAlignment.ignoreClasses (samt Nachfahren).
-// - Die Grundlinie ist aus der Schrift genähert: Beschriftung oben plus
-//   Oberlänge, Eingabefelder, Listen und Knöpfe mittig.
-// - „Anzeigen“ rahmt die betroffenen Steuerelemente einige Sekunden mit
-//   Kante und Versatz ein (TAtlasDesignerOutlines) und schreibt die Funde in
-//   die Meldungsansicht.
-// - „Alle angleichen“ setzt alle Funde um; „Angleichen rückgängig“ setzt den
-//   Stand davor zurück (TAtlasDesignerSnapshot).
-// - Ausnahmen liegen je Ordner in .atlas-nearalign.json neben den Formularen
-//   (TAtlasNearExceptions), damit sie mit dem Projekt eingecheckt werden.
-// Nur im Hauptthread.
+﻿/// <summary>Untermenü „Fast bündige Kanten“ im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>
+/// Untermenü „Fast bündige Kanten“ (#746) im Menü „Anordnen“ in der IDE. Die
+/// Rechnung macht TAtlasNearAlign je Parent mit seinen Kindern:
+/// - Übergangen werden Steuerelemente mit Align und Klassen aus
+///   designer.nearAlignment.ignoreClasses (samt Nachfahren).
+/// - Die Grundlinie ist aus der Schrift genähert: Beschriftung oben plus
+///   Oberlänge, Eingabefelder, Listen und Knöpfe mittig.
+/// - „Anzeigen“ rahmt die betroffenen Steuerelemente einige Sekunden mit
+///   Kante und Versatz ein (TAtlasDesignerOutlines) und schreibt die Funde in
+///   die Meldungsansicht.
+/// - „Alle angleichen“ setzt alle Funde um; „Angleichen rückgängig“ setzt den
+///   Stand davor zurück (TAtlasDesignerSnapshot).
+/// - Ausnahmen liegen je Ordner in .atlas-nearalign.json neben den Formularen
+///   (TAtlasNearExceptions), damit sie mit dem Projekt eingecheckt werden.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.NearAlign;
 
 interface
 
@@ -40,10 +41,15 @@ type
   private
     FSnapshot: TAtlasDesignerSnapshot;
     FTimer: TTimer;
+    /// <summary>Takt: blendet die Markierungen aus.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Zeigt die Umrisse AOutlines über ARoot für eine Weile.</summary>
     procedure ShowOutlines(ARoot: TWinControl; const AOutlines: TArray<TAtlasOutline>);
+    /// <summary>Markiert die fast bündigen Kanten.</summary>
     procedure DoShow;
+    /// <summary>Gleicht alle fast bündigen Kanten an.</summary>
     procedure DoFixAll;
+    /// <summary>Nimmt die markierten Kanten als Ausnahme auf (AAdd) oder wieder heraus.</summary>
     procedure DoMark(AAdd: Boolean);
   public
     /// <summary>Stoppt auch den Takt der verzögerten Anzeige.</summary>
@@ -51,7 +57,9 @@ type
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Führt den Befehl ACommand aus.</summary>
     procedure Execute(ACommand: TAtlasNearCommand);
+    /// <summary>Lässt sich der letzte Schritt rückgängig machen?</summary>
     function CanUndo: Boolean;
     /// <summary>Grundlinie von AControl im Parent aus der Schrift genähert; -1 ohne einzeiligen Text.</summary>
     class function Baseline(AControl: TControl; ACanvas: TCanvas): Integer; static;

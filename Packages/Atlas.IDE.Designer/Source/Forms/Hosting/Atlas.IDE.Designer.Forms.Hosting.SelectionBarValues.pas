@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues;
-
-// Werte der Schnellleiste (Atlas.IDE.Designer.Forms.Hosting.SelectionBar):
-// - Read und Write lesen und setzen eine Eigenschaft über RTTI, auch über
-//   einen Pfad (Font.Size); Read prüft auf Wunsch den Typ (TAlignment).
-// - Die Knöpfe mit den Werten der Auswahl bleiben bis zur nächsten Meldung des
-//   Designers gemerkt (Changed, Forget, #3431, #3504): Mit Strg+A über 1 500
-//   Steuerelementen las die Leiste vorher je Takt die ganze Auswahl und alle
-//   2 s alle Werte (bis 313 ms). Fill liest jede Eigenschaft nur einmal, auch
-//   wenn mehrere Knöpfe sie zeigen, und meldet sich beim Einfrier-Wächter an.
-// Nur im Hauptthread.
+﻿/// <summary>Werte der Schnellleiste: Eigenschaften über RTTI lesen und setzen, gemerkt bis zur nächsten
+/// Änderung.</summary>
+/// <remarks>
+/// Werte der Schnellleiste (Atlas.IDE.Designer.Forms.Hosting.SelectionBar):
+/// - Read und Write lesen und setzen eine Eigenschaft über RTTI, auch über
+///   einen Pfad (Font.Size); Read prüft auf Wunsch den Typ (TAlignment).
+/// - Die Knöpfe mit den Werten der Auswahl bleiben bis zur nächsten Meldung des
+///   Designers gemerkt (Changed, Forget, #3431, #3504): Mit Strg+A über 1 500
+///   Steuerelementen las die Leiste vorher je Takt die ganze Auswahl und alle
+///   2 s alle Werte (bis 313 ms). Fill liest jede Eigenschaft nur einmal, auch
+///   wenn mehrere Knöpfe sie zeigen, und meldet sich beim Einfrier-Wächter an.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.SelectionBarValues;
 
 interface
 
@@ -28,6 +30,7 @@ type
     FButtons: TArray<TAtlasBarButton>;
     FProps: TDictionary<string, TArray<TAtlasBarProp>>;
   public
+    /// <summary>Legt die Ablage an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Wert als Text; False ohne die Eigenschaft oder mit anderem Typ (AType leer = jeder).</summary>
@@ -48,6 +51,7 @@ type
     procedure Fill(ACount: Integer; const AButtonOf: TFunc<Integer, TAtlasBarButton>);
     /// <summary>Gemerkten Knopf AIndex ersetzen (Format-Pinsel je Takt).</summary>
     procedure SetButton(AIndex: Integer; const AButton: TAtlasBarButton);
+    /// <summary>Gemerkte Knöpfe.</summary>
     property Buttons: TArray<TAtlasBarButton> read FButtons;
     /// <summary>Ergebnis des letzten Lesens der Auswahl (mindestens zwei Steuerelemente).</summary>
     property Found: Boolean read FFound write FFound;

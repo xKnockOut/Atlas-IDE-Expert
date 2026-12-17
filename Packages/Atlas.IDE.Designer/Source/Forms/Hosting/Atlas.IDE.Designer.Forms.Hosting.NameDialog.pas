@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.NameDialog;
-
-// Dialog „Sprechende Namen“ (#608), reine VCL:
-//   ☑ Button1   TButton   Beschriftung   btnSpeichern
-//   ☑ Edit3     TEdit     Label          edtPlz
-//   ☐ Button2   TButton                  –              kein Vorschlag
-//   Vorschlag: [btnSpeichern      ]
-//   [Letzte Umbenennung rückgängig]            [Übernehmen] [Abbrechen]
-// - Haken vorbelegt bei jedem Vorschlag; der Vorschlag der markierten Zeile
-//   lässt sich im Feld darunter ändern, ein ungültiger Bezeichner nimmt den
-//   Haken weg und steht als Hinweis da.
-// - Ergebnis: Übernehmen (mit den Zeilen), Rückgängig oder Abbrechen.
+﻿/// <summary>Dialog „Sprechende Namen“, reine VCL.</summary>
+/// <remarks>
+/// Dialog „Sprechende Namen“ (#608), reine VCL:
+///   ☑ Button1   TButton   Beschriftung   btnSpeichern
+///   ☑ Edit3     TEdit     Label          edtPlz
+///   ☐ Button2   TButton                  –              kein Vorschlag
+///   Vorschlag: [btnSpeichern      ]
+///   [Letzte Umbenennung rückgängig]            [Übernehmen] [Abbrechen]
+/// - Haken vorbelegt bei jedem Vorschlag; der Vorschlag der markierten Zeile
+///   lässt sich im Feld darunter ändern, ein ungültiger Bezeichner nimmt den
+///   Haken weg und steht als Hinweis da.
+/// - Ergebnis: Übernehmen (mit den Zeilen), Rückgängig oder Abbrechen.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.NameDialog;
 
 interface
 
@@ -46,13 +47,20 @@ type
     FUpdating: Boolean;
     procedure AddBottom(ACanUndo: Boolean);
     procedure AddEditBar;
+    /// <summary>Legt die Liste an.</summary>
     procedure AddList;
+    /// <summary>Füllt die Liste mit den Zeilen.</summary>
     procedure Fill;
+    /// <summary>Zeigt den Vorschlag der Zeile AIndex im Feld.</summary>
     procedure ShowRow(AIndex: Integer);
+    /// <summary>Zeile gewählt: Vorschlag zeigen.</summary>
     procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Haken geändert: in die Zeile übernehmen.</summary>
     procedure ListChecked(Sender: TObject; Item: TListItem);
+    /// <summary>Vorschlag geändert: in die Zeile übernehmen.</summary>
     procedure EditChanged(Sender: TObject);
   public
+    /// <summary>Dialog für das Formular AFormName mit den Zeilen ARows.</summary>
     constructor CreateDialog(AOwner: TComponent; const AFormName: string; const ARows: TArray<TAtlasNameRow>;
       ACanUndo: Boolean);
     /// <summary>Zeigt den Dialog; ARows enthält danach die Haken und Vorschläge. APrepare (darf nil sein) bekommt

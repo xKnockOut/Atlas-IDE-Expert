@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Wrap;
-
-// Befehle „Einpacken in“ und „Container auflösen“ (#733) im Menü „Anordnen“
-// in der IDE. Rechteck, Koordinaten, TabOrder, Anchors des Containers und
-// GridPanel-Zellen rechnet TAtlasContainerWrap; hier geht es um den Designer:
-// - Einpacken: alle markierten Steuerelemente im selben Parent; Name (und bei
-//   TGroupBox die Beschriftung) wird vorher abgefragt. Der Container entsteht
-//   über IAtlasDesignSurface.CreateComponent an der Z-Stelle des obersten markierten,
-//   die Kinder wandern mit umgerechneten Koordinaten hinein; TPageControl
-//   bekommt eine Seite, TFlowPanel und TGridPanel die Kinder zeilenweise.
-// - Auflösen: Verweise im Quelltext der Unit werden vorher gezeigt, Handler
-//   des Containers in der Meldungsansicht genannt; die Kinder kommen an die
-//   Z- und TabOrder-Stelle des Containers, der Container wird gelöscht.
-// - Rückgängig: der letzte Schritt im selben Formular. Beim Einpacken merkt
-//   TAtlasDesignerCreated den angelegten Container (auch umbenannt, nicht
-//   ein neuer unter gleichem Namen); beim Auflösen bleibt eine Kopie der
-//   Eigenschaften des Containers (ohne Owner) stehen.
-// Nur im Hauptthread.
+﻿/// <summary>Befehle „Einpacken in“ und „Container auflösen“ im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>
+/// Befehle „Einpacken in“ und „Container auflösen“ (#733) im Menü „Anordnen“
+/// in der IDE. Rechteck, Koordinaten, TabOrder, Anchors des Containers und
+/// GridPanel-Zellen rechnet TAtlasContainerWrap; hier geht es um den Designer:
+/// - Einpacken: alle markierten Steuerelemente im selben Parent; Name (und bei
+///   TGroupBox die Beschriftung) wird vorher abgefragt. Der Container entsteht
+///   über IAtlasDesignSurface.CreateComponent an der Z-Stelle des obersten markierten,
+///   die Kinder wandern mit umgerechneten Koordinaten hinein; TPageControl
+///   bekommt eine Seite, TFlowPanel und TGridPanel die Kinder zeilenweise.
+/// - Auflösen: Verweise im Quelltext der Unit werden vorher gezeigt, Handler
+///   des Containers in der Meldungsansicht genannt; die Kinder kommen an die
+///   Z- und TabOrder-Stelle des Containers, der Container wird gelöscht.
+/// - Rückgängig: der letzte Schritt im selben Formular. Beim Einpacken merkt
+///   TAtlasDesignerCreated den angelegten Container (auch umbenannt, nicht
+///   ein neuer unter gleichem Namen); beim Auflösen bleibt eine Kopie der
+///   Eigenschaften des Containers (ohne Owner) stehen.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Wrap;
 
 interface
 
@@ -61,14 +62,22 @@ type
     /// <summary>Auswahl und Klasse prüfen; sonst Hinweis und False.</summary>
     function Ready(const AEditor: IOTAFormEditor; ARoot: TComponent; const AClassName: string;
       out AControls: TArray<TControl>; out AClass: TComponentClass): Boolean;
+    /// <summary>Vergisst den letzten Schritt samt Vorlagen.</summary>
     procedure ClearState;
+    /// <summary>Merkt den Schritt AStep im Formular AFileName: Parent AParent, Kinder AChildren mit Lage und
+    /// TabOrder.</summary>
     procedure Remember(AStep: TAtlasWrapStep; const AFileName: string; AParent: TWinControl; ARoot: TComponent;
       const AChildren: TArray<TControl>);
+    /// <summary>Legt unter AParent einen Container der Klasse AClass mit AName und ACaption an.</summary>
     function CreateContainer(const ASurface: IAtlasDesignSurface; AClass: TComponentClass; AParent: TWinControl;
       const AName, ACaption: string): TWinControl;
+    /// <summary>Merkt Container AContainer und Seite AInner als Vorlage für das Rückgängigmachen.</summary>
     procedure KeepTemplate(AContainer, AInner: TWinControl);
+    /// <summary>Stellt nach dem Auflösen TabOrder und Reihenfolge der Kinder unter AParent her.</summary>
     procedure FinishUnwrap(ARoot: TComponent; AParent: TWinControl);
+    /// <summary>Nimmt das Einpacken zurück.</summary>
     procedure UndoWrap(const ASurface: IAtlasDesignSurface; ARoot: TComponent);
+    /// <summary>Nimmt das Auflösen zurück.</summary>
     procedure UndoUnwrap(const ASurface: IAtlasDesignSurface; ARoot: TComponent);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
@@ -80,9 +89,13 @@ type
     class function CanWrap: Boolean; static;
     /// <summary>Ist genau ein Container mit Kindern markiert?</summary>
     class function CanUnwrap: Boolean; static;
+    /// <summary>Packt die markierten Steuerelemente in einen neuen Container der Klasse AClassName.</summary>
     procedure Wrap(const AClassName: string);
+    /// <summary>Löst den markierten Container auf; die Kinder kommen in seinen Parent.</summary>
     procedure Unwrap;
+    /// <summary>Lässt sich der letzte Schritt im aktuellen Formular zurücknehmen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Nimmt den letzten Schritt zurück.</summary>
     procedure Undo;
   end;
 

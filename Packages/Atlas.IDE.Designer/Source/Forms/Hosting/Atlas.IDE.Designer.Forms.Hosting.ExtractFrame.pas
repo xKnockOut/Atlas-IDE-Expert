@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ExtractFrame;
-
-// Knopf „In Frame auslagern“ der Designer-Leiste (#611) in der IDE: nimmt
-// die Auswahl im aktiven Formular, zeigt den Dialog mit Vorschau je Datei
-// (TAtlasExtractFrame auf dem aktuellen Text von Unit und DFM) und setzt die
-// Änderung als Textänderung mit Neuladen um, nicht über zwei offene
-// Designer:
-// - schließt das Formular ohne Rückfrage (sein Stand steckt in den Texten),
-//   schreibt Frame-Unit und -DFM, Formular-Unit und -DFM in der Kodierung der
-//   Dateien, trägt die Frame-Unit ins Projekt ein, öffnet den Frame und
-//   danach das Formular wieder.
-// - „Letzte Auslagerung rückgängig“ schließt beide, trägt die Frame-Unit aus,
-//   schreibt die alten Texte des Formulars zurück, verschiebt die Frame-Dateien
-//   in den Papierkorb und öffnet das Formular wieder.
-// Schließen und Öffnen laufen nach dem Klick (TAtlasMainThread.ForceQueue), damit der Designer
-// mit der Leiste nicht unter dem Klick verschwindet. Nur im Hauptthread.
+﻿/// <summary>Knopf „In Frame auslagern“ der Designer-Leiste in der IDE.</summary>
+/// <remarks>
+/// Knopf „In Frame auslagern“ der Designer-Leiste (#611) in der IDE: nimmt
+/// die Auswahl im aktiven Formular, zeigt den Dialog mit Vorschau je Datei
+/// (TAtlasExtractFrame auf dem aktuellen Text von Unit und DFM) und setzt die
+/// Änderung als Textänderung mit Neuladen um, nicht über zwei offene
+/// Designer:
+/// - schließt das Formular ohne Rückfrage (sein Stand steckt in den Texten),
+///   schreibt Frame-Unit und -DFM, Formular-Unit und -DFM in der Kodierung der
+///   Dateien, trägt die Frame-Unit ins Projekt ein, öffnet den Frame und
+///   danach das Formular wieder.
+/// - „Letzte Auslagerung rückgängig“ schließt beide, trägt die Frame-Unit aus,
+///   schreibt die alten Texte des Formulars zurück, verschiebt die Frame-Dateien
+///   in den Papierkorb und öffnet das Formular wieder.
+/// Schließen und Öffnen laufen nach dem Klick (TAtlasMainThread.ForceQueue), damit der Designer
+/// mit der Leiste nicht unter dem Klick verschwindet. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ExtractFrame;
 
 interface
 
@@ -38,6 +39,7 @@ type
   private
     FOnMessage: TProc<string>;
     FLast: TUndoState;
+    /// <summary>Macht das letzte Auslagern rückgängig.</summary>
     procedure Undo;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>

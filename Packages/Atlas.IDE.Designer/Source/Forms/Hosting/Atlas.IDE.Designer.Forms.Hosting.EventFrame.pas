@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.EventFrame;
-
-// Ereignis-Karte (#612), Inhalt des andockbaren Fensters, reine VCL:
-//   [Filter          ] [Alle Ereignisse ▾] [☐ Nur Befunde] [Gruppe: Handler ▾]
-//   ▾ btnOkClick (2)
-//     btnOk   TButton   OnClick    btnOkClick   5
-//     actOk   TAction   OnExecute  btnOkClick   5
-//   ▾ FormDestroy
-//     frmKunden TfrmKunden OnDestroy FormDestroy 3  leer
-// - Gruppen als ListView-Gruppen (zuklappbar); Befunde in der Fehlerfarbe.
-// - Doppelklick meldet OnJump (zum Handler), ein zweiter Doppelklick auf
-//   dieselbe Zeile OnShow (Komponente im Designer); Kontextmenü: Im Designer
-//   zeigen, Handler umbenennen, Leeren Handler entfernen.
-// - Filter, Ereignis, „Nur Befunde“ und Gruppe melden OnOptions.
-// - OnPainted: Die Liste wird gezeichnet, das Fenster ist also zu sehen;
-//   daran wacht der ruhende Takt der IDE-Seite wieder auf.
-// - ShowRows füllt die Liste nur bei neuem Aufbau (andere Zahl oder Lage der
-//   Überschriften) neu und setzt sonst nur geänderte Einträge, die Klappliste
-//   der Ereignisse nur bei anderen Ereignissen: Jede Zeile kostete beim
-//   Neufüllen mehrere Nachrichten, und jede läuft durch die Hooks aller Module
-//   der IDE (Hänger über 1 s beim Tippen in großen Formularen).
+﻿/// <summary>Ereignis-Karte, Inhalt des andockbaren Fensters, reine VCL.</summary>
+/// <remarks>
+/// Ereignis-Karte (#612), Inhalt des andockbaren Fensters, reine VCL:
+///   [Filter          ] [Alle Ereignisse ▾] [☐ Nur Befunde] [Gruppe: Handler ▾]
+///   ▾ btnOkClick (2)
+///     btnOk   TButton   OnClick    btnOkClick   5
+///     actOk   TAction   OnExecute  btnOkClick   5
+///   ▾ FormDestroy
+///     frmKunden TfrmKunden OnDestroy FormDestroy 3  leer
+/// - Gruppen als ListView-Gruppen (zuklappbar); Befunde in der Fehlerfarbe.
+/// - Doppelklick meldet OnJump (zum Handler), ein zweiter Doppelklick auf
+///   dieselbe Zeile OnShow (Komponente im Designer); Kontextmenü: Im Designer
+///   zeigen, Handler umbenennen, Leeren Handler entfernen.
+/// - Filter, Ereignis, „Nur Befunde“ und Gruppe melden OnOptions.
+/// - OnPainted: Die Liste wird gezeichnet, das Fenster ist also zu sehen;
+///   daran wacht der ruhende Takt der IDE-Seite wieder auf.
+/// - ShowRows füllt die Liste nur bei neuem Aufbau (andere Zahl oder Lage der
+///   Überschriften) neu und setzt sonst nur geänderte Einträge, die Klappliste
+///   der Ereignisse nur bei anderen Ereignissen: Jede Zeile kostete beim
+///   Neufüllen mehrere Nachrichten, und jede läuft durch die Hooks aller Module
+///   der IDE (Hänger über 1 s beim Tippen in großen Formularen).</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.EventFrame;
 
 interface
 
@@ -81,22 +82,31 @@ type
     FOnRemove: TProc<TAtlasEventRow>;
     FOnOptions: TProc;
     FOnPainted: TProc;
+    /// <summary>Auswahlliste mit den Einträgen AItems in der oberen Zeile.</summary>
     function AddCombo(const AItems: array of string): TComboBox;
     /// <summary>Eintrag des Kontextmenüs für die gewählte Zeile; ACommand: cShowCommand, cRenameCommand oder
     /// cRemoveCommand, ausgeführt von RowCommandClick.</summary>
     function AddMenuItem(const ACaption: string; ACommand: Integer): TMenuItem;
+    /// <summary>Zeile der gewählten Zuweisung in ARow; False ohne Auswahl oder bei einem Gruppenkopf.</summary>
     function SelectedRow(out ARow: TAtlasEventRow): Boolean;
+    /// <summary>Filter oder Gruppierung geändert: meldet es.</summary>
     procedure OptionsChanged(Sender: TObject);
+    /// <summary>Doppelklick: springt zum Handler, beim zweiten Mal zur Komponente.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Schaltet die Einträge des Kontextmenüs nach der Auswahl frei.</summary>
     procedure MenuPopup(Sender: TObject);
     /// <summary>Befehl des Menüeintrags (Tag) mit der gewählten Zeile: OnShow, OnRename oder OnRemove.</summary>
     procedure RowCommandClick(Sender: TObject);
+    /// <summary>Gruppenköpfe lassen sich nicht wählen.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Zeichnet Gruppenköpfe und Befunde hervorgehoben.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Nach dem Zeichnen der Liste: meldet es.</summary>
     procedure ListPaint(Sender: TCustomListView; const ARect: TRect; var DefaultDraw: Boolean);
   protected
     procedure CreateWnd; override;
+    /// <summary>Füllt die Auswahl der Ereignisse mit AEvents, wenn sie sich geändert haben.</summary>
     procedure FillEvents(const AEvents: TArray<string>);
   public
     constructor Create(AOwner: TComponent); override;
@@ -104,16 +114,25 @@ type
     /// </summary>
     procedure ShowRows(const ARows: TArray<TAtlasEventRow>; const AEvents: TArray<string>;
       const AFinding: TFunc<TAtlasEventRow, string>);
+    /// <summary>Text des Filters.</summary>
     function FilterText: string;
     /// <summary>Gewähltes Ereignis; '' = alle.</summary>
     function EventFilter: string;
+    /// <summary>Nur Zeilen mit Befund?</summary>
     function OnlyFindings: Boolean;
+    /// <summary>Gewählte Gruppierung.</summary>
     function Group: TAtlasEventGroup;
+    /// <summary>Farbe der Befunde.</summary>
     property ErrorColor: TColor read FErrorColor write FErrorColor;
+    /// <summary>Sprung zum Handler der Zeile.</summary>
     property OnJump: TProc<TAtlasEventRow> read FOnJump write FOnJump;
+    /// <summary>Komponente der Zeile im Designer zeigen.</summary>
     property OnShow: TProc<TAtlasEventRow> read FOnShow write FOnShow;
+    /// <summary>Handler der Zeile umbenennen.</summary>
     property OnRename: TProc<TAtlasEventRow> read FOnRename write FOnRename;
+    /// <summary>Zuweisungen des Handlers der Zeile entfernen.</summary>
     property OnRemove: TProc<TAtlasEventRow> read FOnRemove write FOnRemove;
+    /// <summary>Filter oder Gruppierung geändert.</summary>
     property OnOptions: TProc read FOnOptions write FOnOptions;
     /// <summary>Die Liste wird gezeichnet, ist also zu sehen; bei jedem Zeichnen, auch ohne Änderung.</summary>
     property OnPainted: TProc read FOnPainted write FOnPainted;

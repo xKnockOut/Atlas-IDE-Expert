@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Texts;
-
-// Oberflächentexte des Moduls Formulardesigner auf Deutsch und Englisch (#1455). Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Moduls Formulardesigner auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Formulardesigner auf Deutsch und Englisch (#1455). Die Sprache
+/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Texts;
 
 interface
 
@@ -107,6 +108,7 @@ type
 
   TAtlasDesignerStrings = class
   public
+    /// <summary>Text zu AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasDesignerTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasDesignerTextId; const AArgs: array of const): string; static;
