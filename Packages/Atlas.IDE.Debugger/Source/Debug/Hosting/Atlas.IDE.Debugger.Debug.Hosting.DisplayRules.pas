@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DisplayRules;
-
-// Eigene Wertdarstellung je Typ beim Debugger der IDE (#854):
-// - Regeln: Sobald ein Prozess läuft, fragt ein Zeitgeber einmal je Projekt
-//   und Stand der Projektdatei atlas.server.debugDisplayRules (nur, wenn der
-//   Server ohnehin läuft) und nimmt die Regeln aus .atlas (debugDisplayRules)
-//   dazu. Antwortet der Server nicht, gelten die Regeln der Projektdatei, und
-//   der nächste Versuch folgt nach RetryMs.
-// - Anmeldung: Ein Visualisierer (IOTADebuggerVisualizer250,
-//   IOTADebuggerVisualizerValueReplacer, IOTADebuggerVisualizerExternalViewer)
-//   für alle Typen mit Regel und ihre Erben, jeweils mit AllDescendants. Bei
-//   neuen Regeln wird er ab- und neu angemeldet.
-// - Ersatztext und Hover: TAtlasDisplayRender mit den Rückrufen von
-//   TAtlasIdeDebugEvaluator; Zeitbudget debug.visualizers.timeoutMs für alle
-//   Platzhalter zusammen, Höchstlänge debug.visualizers.maxLength.
-// - Ansichtsfenster (Lupe): Unterelemente aus atlas-debug-children, „Alle
-//   Felder“ schaltet auf die ganze Feldliste. Die Fenster der IDE (Überwachte
-//   Ausdrücke, Lokale Variablen) klappen weiter alle Felder auf: Die Open
-//   Tools API kennt keine Auswahl der Unterelemente.
-// - debug.displayRules aus: abmelden, Fenster schließen; die IDE zeigt ihre
-//   eigenen Werte. Visualisierer der Open Tools API laufen laut Embarcadero
-//   nur mit dem 32-Bit-Debugger ohne LLDB; Win64 erreicht die Regel über den
-//   Atlas-Tooltip (HoverText).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Eigene Wertdarstellung je Typ beim Debugger der IDE: Regeln laden und als Visualizer anmelden.</summary>
+/// <remarks>
+/// Eigene Wertdarstellung je Typ beim Debugger der IDE (#854):
+/// - Regeln: Sobald ein Prozess läuft, fragt ein Zeitgeber einmal je Projekt
+///   und Stand der Projektdatei atlas.server.debugDisplayRules (nur, wenn der
+///   Server ohnehin läuft) und nimmt die Regeln aus .atlas (debugDisplayRules)
+///   dazu. Antwortet der Server nicht, gelten die Regeln der Projektdatei, und
+///   der nächste Versuch folgt nach RetryMs.
+/// - Anmeldung: Ein Visualisierer (IOTADebuggerVisualizer250,
+///   IOTADebuggerVisualizerValueReplacer, IOTADebuggerVisualizerExternalViewer)
+///   für alle Typen mit Regel und ihre Erben, jeweils mit AllDescendants. Bei
+///   neuen Regeln wird er ab- und neu angemeldet.
+/// - Ersatztext und Hover: TAtlasDisplayRender mit den Rückrufen von
+///   TAtlasIdeDebugEvaluator; Zeitbudget debug.visualizers.timeoutMs für alle
+///   Platzhalter zusammen, Höchstlänge debug.visualizers.maxLength.
+/// - Ansichtsfenster (Lupe): Unterelemente aus atlas-debug-children, „Alle
+///   Felder“ schaltet auf die ganze Feldliste. Die Fenster der IDE (Überwachte
+///   Ausdrücke, Lokale Variablen) klappen weiter alle Felder auf: Die Open
+///   Tools API kennt keine Auswahl der Unterelemente.
+/// - debug.displayRules aus: abmelden, Fenster schließen; die IDE zeigt ihre
+///   eigenen Werte. Visualisierer der Open Tools API laufen laut Embarcadero
+///   nur mit dem 32-Bit-Debugger ohne LLDB; Win64 erreicht die Regel über den
+///   Atlas-Tooltip (HoverText).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DisplayRules;
 
 interface
 
@@ -41,20 +42,30 @@ type
   private
     FTypes: TArray<string>;
   public
+    /// <summary>Legt den Visualizer für die Typen ATypes an.</summary>
     constructor Create(const ATypes: TArray<string>);
     { IOTADebuggerVisualizer }
+    /// <summary>Anzahl der Typen.</summary>
     function GetSupportedTypeCount: Integer;
+    /// <summary>Typ Index; gilt auch für Nachfahren.</summary>
     procedure GetSupportedType(Index: Integer; var TypeName: string; var AllDescendants: Boolean); overload;
+    /// <summary>Kennung des Visualizers.</summary>
     function GetVisualizerIdentifier: string;
+    /// <summary>Name des Visualizers.</summary>
     function GetVisualizerName: string;
+    /// <summary>Beschreibung des Visualizers.</summary>
     function GetVisualizerDescription: string;
     { IOTADebuggerVisualizer250 }
+    /// <summary>Typ Index; gilt auch für Nachfahren.</summary>
     procedure GetSupportedType(Index: Integer; var TypeName: string; var AllDescendants: Boolean;
       var IsGeneric: Boolean); overload;
     { IOTADebuggerVisualizerValueReplacer }
+    /// <summary>Text nach der Regel zum Typ TypeName; ohne Regel EvalResult.</summary>
     function GetReplacementValue(const Expression, TypeName, EvalResult: string): string;
     { IOTADebuggerVisualizerExternalViewer }
+    /// <summary>Beschriftung des Menüeintrags.</summary>
     function GetMenuText: string;
+    /// <summary>Öffnet den Betrachter für Expression an SuggestedLeft, SuggestedTop.</summary>
     function Show(const Expression, TypeName, EvalResult: string; SuggestedLeft,
       SuggestedTop: Integer): IOTADebuggerVisualizerExternalViewerUpdater;
   end;
@@ -74,20 +85,29 @@ type
     FFetchedKey: string;
     FServerKey: string;
     FRetryAt: UInt64;
+    /// <summary>Läuft ein Prozess im Debugger?</summary>
     class function Debugging: Boolean; static;
+    /// <summary>Schlüssel aus aktivem Projekt und Stand der Projektdatei.</summary>
     class function StateKey: string; static;
+    /// <summary>Lädt die Regeln für den Schlüssel AKey aus Projektdatei und Server.</summary>
     class procedure Fetch(const AKey: string); static;
+    /// <summary>Meldet den Visualizer für die Typen der Regeln an.</summary>
     class procedure Register; static;
+    /// <summary>Meldet den Visualizer ab.</summary>
     class procedure Unregister; static;
   public
+    /// <summary>Ist die Wertdarstellung gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Startet die Wertdarstellung mit der Sitzungsquelle ASession.</summary>
     class procedure Start(const ASession: TAtlasDisplayRulesSessionFunc); static;
+    /// <summary>Beendet sie: Betrachter schließen, Visualizer abmelden.</summary>
     class procedure Stop; static;
     /// <summary>Nach einer Einstellungsänderung: aus = Stop; an = beim nächsten Takt neu lesen.</summary>
     class procedure ApplySettings; static;
     /// <summary>Zeitgeber: Regeln holen, wenn ein Prozess läuft und Projekt oder .atlas sich geändert haben.
     /// </summary>
     class procedure Tick; static;
+    /// <summary>Einstellungen für die Regeln: Aufrufe erlaubt, Höchstlänge.</summary>
     class function Options: TAtlasDisplayRuleOptions; static;
     /// <summary>Regel zum Typ des Werts (Debugger) bzw. zur Kette aus dem Hover.</summary>
     class function FindRule(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean; static;
@@ -95,6 +115,8 @@ type
     class function HoverText(const AExpression: string; const ATypeChain: array of string): string; static;
     /// <summary>Ersatztext für den Debugger; '' = Text der IDE lassen.</summary>
     class function ReplacementText(const AExpression, ATypeName: string): string; static;
+    /// <summary>Darstellung von AExpression nach der Regel zum Typ ATypeName; ohne Regel der Text
+    /// AEvalResult.</summary>
     class function ViewOf(const AExpression, ATypeName, AEvalResult: string): TAtlasVisualizerView; static;
   end;
 

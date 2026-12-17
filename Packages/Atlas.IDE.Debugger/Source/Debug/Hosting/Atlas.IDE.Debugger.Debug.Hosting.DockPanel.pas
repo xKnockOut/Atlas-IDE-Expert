@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DockPanel;
-
-// Gemeinsamer Gastgeber für andockbare Fenster des Debuggers: verankerbar wie die Lesezeichen (#622) über
-// TAtlasIdeDockWindow, Inhalt ein Frame der übergebenen Klasse, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit die IDE-Schicht ihn verdrahtet und füllt. Ein Objekt je Fenster;
-// Freigeben meldet das Fenster bei der IDE ab. Für neue Fenster statt einer weiteren Kopie der Fenster-Units.
+﻿/// <summary>Gemeinsamer Gastgeber für andockbare Fenster des Debuggers.</summary>
+/// <remarks>
+/// Gemeinsamer Gastgeber für andockbare Fenster des Debuggers: verankerbar wie die Lesezeichen (#622) über
+/// TAtlasIdeDockWindow, Inhalt ein Frame der übergebenen Klasse, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit die IDE-Schicht ihn verdrahtet und füllt. Ein Objekt je Fenster;
+/// Freigeben meldet das Fenster bei der IDE ab. Für neue Fenster statt einer weiteren Kopie der Fenster-Units.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DockPanel;
 
 interface
 
@@ -21,7 +23,9 @@ type
     FFrameClass: TCustomFrameClass;
     FCaption: TFunc<string>;
     FOnFrame: TProc<TCustomFrame>;
+    /// <summary>Legt das Fenster bei Bedarf an.</summary>
     procedure EnsureHost;
+    /// <summary>Neuer Frame AFrame: meldet ihn dem Fenster, wenn er die erwartete Klasse hat.</summary>
     procedure FrameCreated(AFrame: TCustomFrame);
   public
     /// <summary>AIdentifier: Name des Fensters im Desktop der IDE; ACaption liefert den Titel in der Sprache der
@@ -34,11 +38,14 @@ type
     function ExistingFrame: TCustomFrame;
     /// <summary>Angedockt in verstecktem Gastgeber zählt nicht als sichtbar.</summary>
     function Visible: Boolean;
+    /// <summary>Verbirgt das Fenster, falls es existiert.</summary>
     procedure Hide;
+    /// <summary>Wendet das IDE-Thema auf Frame und Symbol an.</summary>
     procedure ApplyTheme;
     /// <summary>Früh: bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt (#879).
     /// </summary>
     procedure Prepare;
+    /// <summary>Ein neuer Frame ist entstanden.</summary>
     property OnFrame: TProc<TCustomFrame> read FOnFrame write FOnFrame;
   end;
 

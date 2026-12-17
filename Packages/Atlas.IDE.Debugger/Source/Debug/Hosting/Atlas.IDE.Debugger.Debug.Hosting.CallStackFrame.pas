@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame;
-
-// Inhalt des Seitenfensters „Atlas-Aufrufstapel“ (#843), reine VCL: oben Suche, „Mit letztem Halt vergleichen“,
-// „Kopieren“ (Menü: als Text, als Markdown, nur eigener Code) und die Statuszeile; darunter die Liste der Rahmen
-// (Routine mit Parametern, Unit:Zeile), rechts bei eingeschaltetem Vergleich der Stapel beim letzten Halt an
-// derselben Stelle; unten die Tastenhinweise.
-//   - Bibliotheksrahmen in Folge stehen grau als eine Zeile „▸ 7 Aufrufe in VCL“ mit erster und letzter Routine;
-//     Enter oder Doppelklick klappt auf (OnExpand), auf einem Rahmen springt es (OnOpenFrame).
-//   - Treffer der Suche stehen fett in der Akzentfarbe, zugeklappte Gruppen nennen ihre Treffer.
-//   - Mit Vergleich sind neue Rahmen und Rahmen mit geänderten Parametern mit „≠“ und in der Warnfarbe markiert.
-// Die Leiste oben ist ein eigenes Steuerelement (TAtlasCallStackBar). Die IDE-Schicht ruft nach jedem Halt SetStack
-// und nach jeder Auswertung UpdateStack. Die DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster
-// (CreateWnd).
+﻿/// <summary>Inhalt des Seitenfensters „Atlas-Aufrufstapel“: Suche, Vergleich, Kopieren, Liste der Rahmen und Stapel des
+/// letzten Halts.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Atlas-Aufrufstapel“ (#843), reine VCL: oben Suche, „Mit letztem Halt vergleichen“,
+/// „Kopieren“ (Menü: als Text, als Markdown, nur eigener Code) und die Statuszeile; darunter die Liste der Rahmen
+/// (Routine mit Parametern, Unit:Zeile), rechts bei eingeschaltetem Vergleich der Stapel beim letzten Halt an
+/// derselben Stelle; unten die Tastenhinweise.
+///   - Bibliotheksrahmen in Folge stehen grau als eine Zeile „▸ 7 Aufrufe in VCL“ mit erster und letzter Routine;
+///     Enter oder Doppelklick klappt auf (OnExpand), auf einem Rahmen springt es (OnOpenFrame).
+///   - Treffer der Suche stehen fett in der Akzentfarbe, zugeklappte Gruppen nennen ihre Treffer.
+///   - Mit Vergleich sind neue Rahmen und Rahmen mit geänderten Parametern mit „≠“ und in der Warnfarbe markiert.
+/// Die Leiste oben ist ein eigenes Steuerelement (TAtlasCallStackBar). Die IDE-Schicht ruft nach jedem Halt SetStack
+/// und nach jeder Auswertung UpdateStack. Die DFM ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster
+/// (CreateWnd).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.CallStackFrame;
 
 interface
 
@@ -42,10 +44,15 @@ type
     FStatus: TLabel;
     FOnChange: TNotifyEvent;
     FOnCopy: TProc<Boolean>;
+    /// <summary>Suche oder Vergleich geändert: meldet OnChange.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Öffnet das Menü „Kopieren“ unter dem Knopf.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Kopiert den Stapel als Text.</summary>
     procedure CopyTextClick(Sender: TObject);
+    /// <summary>Kopiert den Stapel als Markdown.</summary>
     procedure CopyMarkdownClick(Sender: TObject);
+    /// <summary>Neuer Eintrag des Kopiermenüs mit Beschriftung ACaption und Klick AClick.</summary>
     function MenuItem(ACaption: TAtlasCallStackTextId; AClick: TNotifyEvent): TMenuItem;
   protected
     /// <summary>Fließend anordnen: Was nicht mehr in die Zeile passt, rückt in die nächste; die Leiste wächst mit
@@ -59,12 +66,19 @@ type
     function HeightFor(AWidth: Integer): Integer;
     /// <summary>Suchtext ohne Leerzeichen am Rand.</summary>
     function Query: string;
+    /// <summary>Ist „Mit letztem Halt vergleichen“ eingeschaltet?</summary>
     function Comparing: Boolean;
+    /// <summary>Suchfeld.</summary>
     property SearchEdit: TEdit read FSearch;
+    /// <summary>„Mit letztem Halt vergleichen“.</summary>
     property CompareCheck: TCheckBox read FCompare;
+    /// <summary>Menüeintrag „nur eigener Code“.</summary>
     property OwnOnlyItem: TMenuItem read FOwnOnly;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FStatus;
+    /// <summary>Suche oder Vergleich geändert.</summary>
     property OnChange: TNotifyEvent read FOnChange write FOnChange;
+    /// <summary>Kopieren; der Wert sagt, ob als Markdown.</summary>
     property OnCopy: TProc<Boolean> read FOnCopy write FOnCopy;
   end;
 
@@ -83,19 +97,30 @@ type
     FOnOpenFrame: TProc<Integer>;
     FOnExpand: TProc;
     FOnCopied: TProc<Integer>;
+    /// <summary>Legt die Listen, den Teiler und die Fußzeile an.</summary>
     procedure BuildLists;
+    /// <summary>Zeigt oder verbirgt den Stapel des letzten Halts und füllt ihn.</summary>
     procedure FillPrevious;
+    /// <summary>Index der Zeile zum Listeneintrag AItem; -1 ohne.</summary>
     function RowIndex(AItem: TListItem): Integer;
+    /// <summary>Leiste geändert: füllt neu.</summary>
     procedure BarChange(Sender: TObject);
+    /// <summary>Doppelklick: öffnet den gewählten Rahmen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Passt die Breite der ersten Spalte an die Liste an.</summary>
     procedure ListResize(Sender: TObject);
+    /// <summary>Eingabetaste öffnet den Rahmen, Strg+C kopiert.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Zeichnet eine Zeile der Liste in den Farben des Themas.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Zeichnet eine Teilzelle der Liste in den Farben des Themas.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
+    /// <summary>Zeichnet eine Zeile des letzten Halts, geänderte Rahmen hervorgehoben.</summary>
     procedure PreviousCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Setzt Farben und Schrift der Zeile zu AItem auf ACanvas.</summary>
     procedure DrawRow(ACanvas: TCanvas; AItem: TListItem);
   protected
     procedure FillControls; override;
@@ -114,12 +139,19 @@ type
     function CopyText(AMarkdown: Boolean): string;
     /// <summary>In die Zwischenablage; meldet die Zahl der Rahmen (OnCopied).</summary>
     procedure CopyToClipboard(AMarkdown: Boolean);
+    /// <summary>Leiste oben.</summary>
     property Bar: TAtlasCallStackBar read FBar;
+    /// <summary>Liste der Rahmen.</summary>
     property List: TListView read FList;
+    /// <summary>Liste des letzten Halts.</summary>
     property PreviousList: TListView read FPrevious;
+    /// <summary>Angezeigte Zeilen.</summary>
     property Rows: TAtlasDebugStackRows read FRows;
+    /// <summary>Rahmen öffnen; Index des Eintrags.</summary>
     property OnOpenFrame: TProc<Integer> read FOnOpenFrame write FOnOpenFrame;
+    /// <summary>Gruppe aufklappen.</summary>
     property OnExpand: TProc read FOnExpand write FOnExpand;
+    /// <summary>Kopiert; Anzahl der Rahmen.</summary>
     property OnCopied: TProc<Integer> read FOnCopied write FOnCopied;
   end;
 
@@ -128,9 +160,13 @@ type
   public const
     cChangedMark = '≠ ';
   public
+    /// <summary>Text des Rahmens AEntry, beim Vergleich (AComparing) geänderte markiert.</summary>
     class function FrameText(const AEntry: TAtlasDebugStackEntry; AComparing: Boolean): string; static;
+    /// <summary>Text einer zusammengefassten Gruppe ARow aus AStack, mit Bereich und Treffern der Suche.</summary>
     class function GroupText(const AStack: TAtlasDebugStackView; const ARow: TAtlasDebugStackRow;
       const AQuery: string): string; static;
+    /// <summary>Statuszeile: Anzahl der Rahmen und der eigenen, bei einer Suche AQuery mit der Zahl der
+    /// Treffer.</summary>
     class function StatusText(const AStack: TAtlasDebugStackView; const ARows: TAtlasDebugStackRows;
       const AQuery: string): string; static;
     /// <summary>Zellen einer Zeile: Rahmen bzw. Gruppe, dann Unit:Zeile bzw. erste und letzte Routine.</summary>

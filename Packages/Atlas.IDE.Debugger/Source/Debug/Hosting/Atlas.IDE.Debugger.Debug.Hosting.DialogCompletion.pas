@@ -1,35 +1,37 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion;
-
-// Vervollständigung in den Debugger-Dialogen (#538) in der IDE:
-//   - Ein Zeitgeber (100 ms) sieht nach dem Eingabefeld mit dem Fokus. Gehört
-//     es zu einem VCL-Formular, das TAtlasDebugDialogs als „Auswerten/Ändern“,
-//     Überwachung oder Haltepunkt erkennt, und ist es das Feld für Ausdruck,
-//     Bedingung oder Log-Ausdruck (Beschriftung über FocusControl, sonst das
-//     nächste Label links bzw. darüber), folgt Atlas ihm. Klasse, Titel und
-//     Beschriftungen eines erkannten Dialogs stehen einmal im Diagnoselog,
-//     damit sich die Erkennung für neue Delphi-Versionen nachziehen lässt.
-//   - Getippt wird wie im Editor: Ein Buchstabe am Wortanfang oder „.“ öffnet
-//     das Atlas-Popup (#410) über IAtlasExpressionCompletion (Vertrag in
-//     Base, #2935; ohne Anbieter keine Liste), Weitertippen filtert,
-//     Strg+Leer öffnet von Hand. Pfeiltasten, Bild auf/ab, Enter, Tab
-//     und Esc gehören dem Popup, solange es offen ist (TAtlasKeyHook, auch in
-//     modalen Dialogen). Übernehmen ersetzt das Wort an der Schreibmarke über
-//     EM_SETSEL/EM_REPLACESEL (Strg+Z im Feld nimmt es zurück).
-//   - Gültigkeitsbereich: im Haltepunktdialog Datei und Zeilennummer aus
-//     dessen Feldern, bei angehaltenem Programm der Ausführungspunkt, sonst die
-//     Cursorzeile im Editor. Die Datei wird im Hauptthread abgeglichen
-//     (Editorpuffer, sonst von der Platte); die Anfrage
-//     atlas/expressionCompletion läuft im Hintergrund. Ohne laufenden Server
-//     bleibt die Liste leer; Atlas startet keinen.
-//   - Verlauf: Ausdrücke, die ausgewertet wurden (das Feld ist danach ganz
-//     markiert) oder mit denen das Feld verlassen wurde, kommen in
-//     %LOCALAPPDATA%\Atlas\debug-expressions.json, 20 je Projekt. Pfeil nach
-//     unten im leeren Feld zeigt sie; Übernehmen ersetzt das ganze Feld.
-//   - Fenster „Auswerten“ (#784): Sein Eingabefeld meldet OwnField; es gilt
-//     als Ausdrucksfeld von „Auswerten/Ändern“. Verlauf (50 je Projekt) und
-//     Pfeil nach unten im leeren Feld übernimmt dort das Fenster selbst.
-// Ohne debug.completionInDialogs läuft kein Zeitgeber und kein Hook. Nur im
-// Hauptthread verwenden.
+﻿/// <summary>Vervollständigung in den Debugger-Dialogen der IDE: Eingabefeld verfolgen, Server fragen und Liste
+/// zeigen.</summary>
+/// <remarks>
+/// Vervollständigung in den Debugger-Dialogen (#538) in der IDE:
+///   - Ein Zeitgeber (100 ms) sieht nach dem Eingabefeld mit dem Fokus. Gehört
+///     es zu einem VCL-Formular, das TAtlasDebugDialogs als „Auswerten/Ändern“,
+///     Überwachung oder Haltepunkt erkennt, und ist es das Feld für Ausdruck,
+///     Bedingung oder Log-Ausdruck (Beschriftung über FocusControl, sonst das
+///     nächste Label links bzw. darüber), folgt Atlas ihm. Klasse, Titel und
+///     Beschriftungen eines erkannten Dialogs stehen einmal im Diagnoselog,
+///     damit sich die Erkennung für neue Delphi-Versionen nachziehen lässt.
+///   - Getippt wird wie im Editor: Ein Buchstabe am Wortanfang oder „.“ öffnet
+///     das Atlas-Popup (#410) über IAtlasExpressionCompletion (Vertrag in
+///     Base, #2935; ohne Anbieter keine Liste), Weitertippen filtert,
+///     Strg+Leer öffnet von Hand. Pfeiltasten, Bild auf/ab, Enter, Tab
+///     und Esc gehören dem Popup, solange es offen ist (TAtlasKeyHook, auch in
+///     modalen Dialogen). Übernehmen ersetzt das Wort an der Schreibmarke über
+///     EM_SETSEL/EM_REPLACESEL (Strg+Z im Feld nimmt es zurück).
+///   - Gültigkeitsbereich: im Haltepunktdialog Datei und Zeilennummer aus
+///     dessen Feldern, bei angehaltenem Programm der Ausführungspunkt, sonst die
+///     Cursorzeile im Editor. Die Datei wird im Hauptthread abgeglichen
+///     (Editorpuffer, sonst von der Platte); die Anfrage
+///     atlas/expressionCompletion läuft im Hintergrund. Ohne laufenden Server
+///     bleibt die Liste leer; Atlas startet keinen.
+///   - Verlauf: Ausdrücke, die ausgewertet wurden (das Feld ist danach ganz
+///     markiert) oder mit denen das Feld verlassen wurde, kommen in
+///     %LOCALAPPDATA%\Atlas\debug-expressions.json, 20 je Projekt. Pfeil nach
+///     unten im leeren Feld zeigt sie; Übernehmen ersetzt das ganze Feld.
+///   - Fenster „Auswerten“ (#784): Sein Eingabefeld meldet OwnField; es gilt
+///     als Ausdrucksfeld von „Auswerten/Ändern“. Verlauf (50 je Projekt) und
+///     Pfeil nach unten im leeren Feld übernimmt dort das Fenster selbst.
+/// Ohne debug.completionInDialogs läuft kein Zeitgeber und kein Hook. Nur im
+/// Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion;
 
 interface
 
@@ -86,33 +88,51 @@ type
     /// <summary>Fenster mit Fokus, das kein Eingabefeld ist (Editor, Willkommensseite); solange es den Fokus hält,
     /// überspringt Tick die Arbeit. 0 = keins.</summary>
     FIdleFocus: HWND;
+    /// <summary>Legt die Vervollständigung mit Sitzungsquelle ASession, Protokoll ALog und Beschriftung des Verlaufs
+    /// an.</summary>
     constructor Create(const ASession: TAtlasDialogSessionFunc; const ALog: TProc<string>;
       const AHistoryCaption: string);
+    /// <summary>Zeitgeber: sieht nach dem Eingabefeld mit dem Fokus; ohne Feld nur, wenn der Fokus gewechselt
+    /// hat.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Verfolgt den Fokus und fragt bei Bedarf automatisch nach Vorschlägen.</summary>
     procedure Step;
     /// <summary>Text oder Schreibmarke des Felds geändert: Popup öffnen, filtern oder schließen.</summary>
     procedure Follow(const AText: string; ACaret: Integer);
+    /// <summary>Beginnt das Verfolgen des Felds AFocus, wenn es zu einem erkannten Debugger-Dialog gehört.</summary>
     procedure Track(AFocus: HWND);
+    /// <summary>Beendet das Verfolgen, schließt die Liste und merkt den Ausdruck im Verlauf.</summary>
     procedure Untrack;
+    /// <summary>Merkt AExpression im Verlauf, außer in eigenen Feldern.</summary>
     procedure Remember(const AExpression: string);
     /// <summary>Anfrage an die Liste für das verfolgte Feld ab FWordStart.</summary>
     function Request: TAtlasExpressionRequest;
+    /// <summary>Fragt nach Vorschlägen; AHistory zeigt den Verlauf, AAutomatic bei Eingabe statt auf
+    /// Tastendruck.</summary>
     procedure Query(AHistory, AAutomatic: Boolean);
     /// <summary>AInsert an der Schreibmarke einsetzen (Wort ersetzen).</summary>
     procedure Commit(const AInsert: string);
+    /// <summary>Will die Vervollständigung die Taste AKey mit AShift selbst behandeln?</summary>
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>Behandelt AKey: Strg+Leertaste fragt, Pfeile bewegen die Liste, Pfeil runter zeigt den
+    /// Verlauf.</summary>
     procedure HandleKey(AKey: Word);
+    /// <summary>Schreibt AText ins Protokoll.</summary>
     procedure LogLine(const AText: string);
+    /// <summary>Schreibt Klasse, Titel und Beschriftungen von AForm einmal ins Protokoll.</summary>
     procedure LogDialog(AForm: TCustomForm);
   public
     destructor Destroy; override;
     /// <summary>ALog: Zeile fürs Diagnoselog; AHistoryCaption beschriftet die Verlaufseinträge.</summary>
     class procedure Start(const ASession: TAtlasDialogSessionFunc; const ALog: TProc<string>;
       const AHistoryCaption: string); static;
+    /// <summary>Gibt die Instanz frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Vervollständigung gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.completionInDialogs an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Wendet die Einstellungen an; ausgeschaltet endet das Verfolgen.</summary>
     class procedure ApplySettings; static;
   end;
 

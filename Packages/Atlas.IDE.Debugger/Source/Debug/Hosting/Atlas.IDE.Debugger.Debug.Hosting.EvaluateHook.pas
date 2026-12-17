@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateHook;
-
-// Strg+F7 an das Fenster „Auswerten“ (#784, debug.evaluateWindow.replaceCtrlF7):
-//   - Atlas hängt sich in die Aktion „Auswerten/Ändern“ der IDE
-//     (EvaluateActionNames, sonst die Aktion mit Strg+F7). Entscheidet
-//     AIntercepts beim Ausführen True und ist die Umschalttaste nicht
-//     gedrückt (Strg+Umschalt+F7 oder Umschalt+Klick im Menü), ruft Atlas
-//     AShow, sonst die Aktion wie ohne Atlas.
-//   - RunOriginal bzw. OpenIdeDialog öffnet den Dialog der IDE (Befehl
-//     Atlas.DebugEvaluateIdeDialog).
-//   - Wird die Aktion freigegeben, löst sich der Haken (FreeNotification).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Strg+F7 an das Fenster „Auswerten“: Haken in die Aktion „Auswerten/Ändern“ der IDE.</summary>
+/// <remarks>
+/// Strg+F7 an das Fenster „Auswerten“ (#784, debug.evaluateWindow.replaceCtrlF7):
+///   - Atlas hängt sich in die Aktion „Auswerten/Ändern“ der IDE
+///     (EvaluateActionNames, sonst die Aktion mit Strg+F7). Entscheidet
+///     AIntercepts beim Ausführen True und ist die Umschalttaste nicht
+///     gedrückt (Strg+Umschalt+F7 oder Umschalt+Klick im Menü), ruft Atlas
+///     AShow, sonst die Aktion wie ohne Atlas.
+///   - RunOriginal bzw. OpenIdeDialog öffnet den Dialog der IDE (Befehl
+///     Atlas.DebugEvaluateIdeDialog).
+///   - Wird die Aktion freigegeben, löst sich der Haken (FreeNotification).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateHook;
 
 interface
 
@@ -28,6 +29,7 @@ type
   protected
     procedure Intercept; override;
   public
+    /// <summary>Hängt sich an AAction; AIntercepts entscheidet beim Ausführen, AShow zeigt das Fenster.</summary>
     constructor Create(AAction: TContainedAction; const AIntercepts: TFunc<Boolean>; const AShow: TProc);
       reintroduce;
     destructor Destroy; override;

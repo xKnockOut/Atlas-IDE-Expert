@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout;
-
-// Aufteilung der Exception-Leiste (#783, #865) ohne VCL: welche Zeilen sie
-// hat, wie hoch sie ist und wo ihre Knöpfe und die anklickbare Ortszeile
-// liegen. Gezeichnet und gemessen wird in der Oberfläche
-// (Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView); sie reicht die Breiten der Texte herein.
-//   - Drei Zeilen: Klasse und Meldung, Ortszeile, Knöpfe.
-//   - Mit Erklärung einer Zugriffsverletzung dazwischen: Ergebniszeile, die
-//     geprüften Glieder (höchstens cMaxExplanationLines, dann „… n weitere“)
-//     und eine Zeile mit den Knöpfen der Erklärung. Während Atlas prüft, nur
-//     die Ergebniszeile.
-//   - „Nur an dieser Stelle ignorieren“ und „Test daraus anlegen“ gibt es nur,
-//     wenn die Info sie anbietet; die Knöpfe der Erklärung nur mit Inhalt.
-//   - Bekannte Fehler aus dem Tracker (#2460) unter der Erklärung: je Treffer
-//     eine Zeile (höchstens cMaxKnownLines) und eine Zeile mit den Knöpfen zum
-//     besten Treffer (Öffnen, Als Kommentar anhängen bzw. Wieder öffnen).
-//     „Neues Issue …“ steht in der letzten Zeile, wenn der Tracker es anbietet.
-// Maße bei 96 dpi, skaliert mit der Auflösung (nie kleiner als 96 dpi).
+﻿/// <summary>Aufteilung der Exception-Leiste ohne VCL: Zeilen, Höhe, Knöpfe und anklickbare Ortszeile.</summary>
+/// <remarks>
+/// Aufteilung der Exception-Leiste (#783, #865) ohne VCL: welche Zeilen sie
+/// hat, wie hoch sie ist und wo ihre Knöpfe und die anklickbare Ortszeile
+/// liegen. Gezeichnet und gemessen wird in der Oberfläche
+/// (Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView); sie reicht die Breiten der Texte herein.
+///   - Drei Zeilen: Klasse und Meldung, Ortszeile, Knöpfe.
+///   - Mit Erklärung einer Zugriffsverletzung dazwischen: Ergebniszeile, die
+///     geprüften Glieder (höchstens cMaxExplanationLines, dann „… n weitere“)
+///     und eine Zeile mit den Knöpfen der Erklärung. Während Atlas prüft, nur
+///     die Ergebniszeile.
+///   - „Nur an dieser Stelle ignorieren“ und „Test daraus anlegen“ gibt es nur,
+///     wenn die Info sie anbietet; die Knöpfe der Erklärung nur mit Inhalt.
+///   - Bekannte Fehler aus dem Tracker (#2460) unter der Erklärung: je Treffer
+///     eine Zeile (höchstens cMaxKnownLines) und eine Zeile mit den Knöpfen zum
+///     besten Treffer (Öffnen, Als Kommentar anhängen bzw. Wieder öffnen).
+///     „Neues Issue …“ steht in der letzten Zeile, wenn der Tracker es anbietet.
+/// Maße bei 96 dpi, skaliert mit der Auflösung (nie kleiner als 96 dpi).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarLayout;
 
 interface
 
@@ -64,12 +65,15 @@ type
     FKnown: TAtlasDebugBannerKnown;
     FPPI: Integer;
     FRects: array[TAtlasDebugBarAction] of TRect;
+    /// <summary>Zeilen der Erklärung; 0 ohne Erklärung.</summary>
     function ExplanationRows: Integer;
+    /// <summary>Zeilen der bekannten Fehler; 0 ohne.</summary>
     function KnownRows: Integer;
     /// <summary>Knöpfe von links nach rechts in der Zeile ARow; nur die, die AShown zulässt.</summary>
     procedure PlaceButtons(const AActions: array of TAtlasDebugBarAction; ARow: Integer;
       const AShown: TFunc<TAtlasDebugBarAction, Boolean>; const AWidth: TAtlasDebugBarTextWidth);
   public
+    /// <summary>Legt die Aufteilung bei 96 dpi an.</summary>
     constructor Create;
     /// <summary>Inhalt und Auflösung; danach Arrange.</summary>
     procedure SetContent(const AInfo: TAtlasDebugBannerInfo; const AExplanation: TAtlasDebugBannerExplanation);
@@ -80,6 +84,7 @@ type
     procedure Arrange(AClientWidth, ADetailWidth: Integer; const AWidth: TAtlasDebugBarTextWidth);
     /// <summary>AValue Pixel bei 96 dpi in der Auflösung der Leiste.</summary>
     function Scale(AValue: Integer): Integer;
+    /// <summary>Höhe einer Zeile in Pixeln.</summary>
     function RowHeight: Integer;
     /// <summary>Oberkante der Zeile ARow (ab 0).</summary>
     function RowTop(ARow: Integer): Integer;
@@ -109,8 +114,11 @@ type
       static;
     /// <summary>Gibt es den Knopf AAction zu den bekannten Fehlern AKnown (Known*)?</summary>
     class function KnownHas(const AKnown: TAtlasDebugBannerKnown; AAction: TAtlasDebugBarAction): Boolean; static;
+    /// <summary>Angaben zur Exception.</summary>
     property Info: TAtlasDebugBannerInfo read FInfo;
+    /// <summary>Erklärung einer Zugriffsverletzung.</summary>
     property Explanation: TAtlasDebugBannerExplanation read FExplanation;
+    /// <summary>Bekannte Fehler zur Exception.</summary>
     property Known: TAtlasDebugBannerKnown read FKnown;
     /// <summary>Auflösung der Leiste (dpi).</summary>
     property PPI: Integer read FPPI write FPPI;

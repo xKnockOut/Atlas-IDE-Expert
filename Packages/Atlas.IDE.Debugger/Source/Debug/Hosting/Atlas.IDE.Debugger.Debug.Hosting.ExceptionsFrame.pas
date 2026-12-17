@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame;
-
-// Inhalt des Seitenfensters „Exception-Verlauf“ (#517), reine VCL: oben die
-// Auswahl der Klasse („Alle Klassen“ oder eine aus dem Verlauf) und ein
-// Textfilter (jedes Wort muss in Klasse, Meldung, Ort, Routine oder Thread
-// vorkommen), darunter die Liste mit Uhrzeit (zuletzt gesehen), Klasse,
-// Meldung, Anzahl, Ort und Thread, zuletzt gesehene zuerst. Still
-// fortgesetzte Exceptions (Ignorier-Liste) stehen grau, Klassen auf der
-// Ignorier-Liste mit „ignoriert“ hinter der Anzahl. Unten die Summe.
-// Bedienung: Klick, Doppelklick oder Enter springt zur Stelle (OnOpen, nur mit
-// Quelltext), Strg+C kopiert die Meldung (OnCopy). Kontextmenü: Springen,
-// „Klasse künftig ignorieren“ bzw. „Wieder anhalten“ (OnIgnoreClass mit
-// True/False), „Nur bei Meldungen wie dieser anhalten …“ und „Meldungen wie
-// diese ignorieren …“ (#2549, MessageRule, nur mit Meldung), „Regeln mit
-// Meldung für X entfernen“ (RemoveMessageRules, nur wenn es welche gibt),
-// „Exception-Regeln …“ (#838, ShowRules), „Meldung kopieren“, „Verlauf
-// leeren“ (OnClear). Die
-// IDE-Schicht hält den Verlauf und ruft nach jeder Änderung SetHistory.
-// Unten der Aufrufstapel des gewählten Eintrags (#578, Stack,
-// TAtlasDebugExceptionStack). Filterleiste und Meldungen an die IDE-Schicht
-// stehen in Atlas.IDE.Debugger.Debug.Hosting.ExceptionsParts. Die DFM ist leer, weil TCustomFrame.Create für
-// abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Seitenfensters „Exception-Verlauf“: Filter, Liste der Exceptions und Aufrufstapel.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Exception-Verlauf“ (#517), reine VCL: oben die
+/// Auswahl der Klasse („Alle Klassen“ oder eine aus dem Verlauf) und ein
+/// Textfilter (jedes Wort muss in Klasse, Meldung, Ort, Routine oder Thread
+/// vorkommen), darunter die Liste mit Uhrzeit (zuletzt gesehen), Klasse,
+/// Meldung, Anzahl, Ort und Thread, zuletzt gesehene zuerst. Still
+/// fortgesetzte Exceptions (Ignorier-Liste) stehen grau, Klassen auf der
+/// Ignorier-Liste mit „ignoriert“ hinter der Anzahl. Unten die Summe.
+/// Bedienung: Klick, Doppelklick oder Enter springt zur Stelle (OnOpen, nur mit
+/// Quelltext), Strg+C kopiert die Meldung (OnCopy). Kontextmenü: Springen,
+/// „Klasse künftig ignorieren“ bzw. „Wieder anhalten“ (OnIgnoreClass mit
+/// True/False), „Nur bei Meldungen wie dieser anhalten …“ und „Meldungen wie
+/// diese ignorieren …“ (#2549, MessageRule, nur mit Meldung), „Regeln mit
+/// Meldung für X entfernen“ (RemoveMessageRules, nur wenn es welche gibt),
+/// „Exception-Regeln …“ (#838, ShowRules), „Meldung kopieren“, „Verlauf
+/// leeren“ (OnClear). Die
+/// IDE-Schicht hält den Verlauf und ruft nach jeder Änderung SetHistory.
+/// Unten der Aufrufstapel des gewählten Eintrags (#578, Stack,
+/// TAtlasDebugExceptionStack). Filterleiste und Meldungen an die IDE-Schicht
+/// stehen in Atlas.IDE.Debugger.Debug.Hosting.ExceptionsParts. Die DFM ist leer, weil TCustomFrame.Create für
+/// abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionsFrame;
 
 interface
 
@@ -53,19 +54,33 @@ type
       FRulesItem: TMenuItem;
       FCopyItem: TMenuItem;
       FClearItem: TMenuItem;
+      /// <summary>Neuer Menüeintrag mit Beschriftung ACaption und Klick AClick.</summary>
       function AddItem(const ACaption: string; AClick: TNotifyEvent): TMenuItem;
+      /// <summary>Gibt die Einträge je nach Auswahl frei.</summary>
       procedure MenuPopup(Sender: TObject);
+      /// <summary>Springt zur Stelle des gewählten Eintrags.</summary>
       procedure OpenClick(Sender: TObject);
+      /// <summary>Ignoriert die Klasse des gewählten Eintrags.</summary>
       procedure IgnoreClick(Sender: TObject);
+      /// <summary>Hält bei der Klasse des gewählten Eintrags wieder an.</summary>
       procedure StopClick(Sender: TObject);
+      /// <summary>Regel: nur bei Meldungen wie dieser anhalten.</summary>
       procedure StopOnlyClick(Sender: TObject);
+      /// <summary>Regel: Meldungen wie diese ignorieren.</summary>
       procedure IgnoreMessageClick(Sender: TObject);
+      /// <summary>Entfernt die Regeln nach Meldung zur Klasse des gewählten Eintrags.</summary>
       procedure RemoveRulesClick(Sender: TObject);
+      /// <summary>Öffnet das Fenster „Exception-Regeln“.</summary>
       procedure RulesClick(Sender: TObject);
+      /// <summary>Legt eine Regel nach der Meldung des gewählten Eintrags an; AIgnore ignoriert statt
+      /// anzuhalten.</summary>
       procedure MessageRule(AIgnore: Boolean);
+      /// <summary>Kopiert den gewählten Eintrag.</summary>
       procedure CopyClick(Sender: TObject);
+      /// <summary>Leert den Verlauf.</summary>
       procedure ClearClick(Sender: TObject);
     public
+      /// <summary>Legt das Kontextmenü für AFrame an.</summary>
       constructor CreateFor(AFrame: TAtlasDebugExceptionsFrame);
     end;
     /// <summary>Gezeigter Verlauf: Einträge (zuletzt gesehen zuerst), Klassen und Summe aller Exceptions.</summary>
@@ -86,19 +101,32 @@ type
     /// <summary>Gezeigte Einträge in der Reihenfolge der Listenzeilen.</summary>
     FShown: TAtlasDebugExceptions;
     FHooks: TAtlasDebugExceptionsHooks;
+    /// <summary>Legt die Liste an.</summary>
     procedure BuildList;
+    /// <summary>Füllt die Auswahl der Klassen aus dem Verlauf.</summary>
     procedure FillClasses;
+    /// <summary>Füllt die Liste nach Filter neu und behält die Auswahl.</summary>
     procedure Refill;
+    /// <summary>Füllt die Liste mit den gefilterten Einträgen und wählt ASelected wieder.</summary>
     procedure FillList(const ASelected: string);
+    /// <summary>Zeigt den Stapel des gewählten Eintrags.</summary>
     procedure FillStack;
+    /// <summary>Filter geändert: neu füllen.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>Pfeil runter springt vom Filter in die Liste.</summary>
     procedure FilterKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Doppelklick springt zur Stelle.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Verteilt die Breite auf die Spalten, bei schmalem Fenster anders.</summary>
     procedure ListResize(Sender: TObject);
+    /// <summary>Enter springt, Strg+C kopiert.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl geändert: Stapel zeigen.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Zeichnet eine Zeile, ignorierte grau.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Zeichnet eine Teilzelle, ignorierte grau.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
   protected
@@ -110,14 +138,21 @@ type
     procedure SetHistory(const AHistory: IAtlasDebugExceptionHistory; const AIgnore: TAtlasDebugIgnoreList);
     /// <summary>Gewählter Eintrag; False ohne Auswahl.</summary>
     function TrySelected(out AException: TAtlasDebugException): Boolean;
+    /// <summary>Springt zur Stelle des gewählten Eintrags, wenn er Quelltext hat.</summary>
     procedure OpenSelected;
+    /// <summary>Kopiert den gewählten Eintrag.</summary>
     procedure CopySelected;
     /// <summary>Text der Spalten einer Zeile: Uhrzeit, Klasse, Meldung, Anzahl, Ort, Thread.</summary>
     class function Cells(const AException: TAtlasDebugException; AIgnoredClass: Boolean): TArray<string>; static;
+    /// <summary>Leiste mit Klasse und Filter.</summary>
     property FilterBar: TAtlasDebugExceptionsFilterBar read FFilterBar;
+    /// <summary>Liste der Exceptions.</summary>
     property List: TListView read FList;
+    /// <summary>Hinweis bei leerem Verlauf.</summary>
     property EmptyLabel: TLabel read FEmpty;
+    /// <summary>Zusammenfassung.</summary>
     property SummaryLabel: TLabel read FSummary;
+    /// <summary>Angezeigte Einträge.</summary>
     property Shown: TAtlasDebugExceptions read FShown;
     /// <summary>Aufrufstapel des gewählten Eintrags (#578).</summary>
     property Stack: TAtlasDebugExceptionStack read FStack;

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
-
-// Texte des Ereignisprotokolls von Atlas, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte des Ereignisprotokolls.</summary>
+/// <remarks>
+/// Texte des Ereignisprotokolls von Atlas, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EventLogTexts;
 
 interface
 
@@ -20,6 +21,7 @@ type
 
   TAtlasEventLogStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasEventLogTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasEventLogTextId; const AArgs: array of const): string; static;

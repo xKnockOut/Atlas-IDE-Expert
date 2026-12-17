@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore;
-
-// Verlauf und festgeheftete Ausdrücke des Fensters „Auswerten“ (#784):
-//   - Verlauf: die letzten HistoryLimit Ausdrücke je Projekt in
-//     %LOCALAPPDATA%\Atlas\debug-evaluate-history.json.
-//   - Festgeheftet: PinnedLimit Ausdrücke je Projekt in
-//     %LOCALAPPDATA%\Atlas\debug-evaluate-pinned.json.
-//   - Projekt: beim Debuggen das gestartete, sonst das aktive.
-//   - Beide Dateien werden beim ersten Zugriff gelesen. Ist eine gesperrt,
-//     beginnt Atlas leer und überschreibt sie nicht (TAtlasDataFile).
-//   - LoadText und SaveText nutzt auch die Überwachungsliste des Fensters
-//     „Variablen“ (#853, mit Bindung an Klasse oder Unit #2550).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Verlauf und festgeheftete Ausdrücke des Fensters „Auswerten“ je Projekt.</summary>
+/// <remarks>
+/// Verlauf und festgeheftete Ausdrücke des Fensters „Auswerten“ (#784):
+///   - Verlauf: die letzten HistoryLimit Ausdrücke je Projekt in
+///     %LOCALAPPDATA%\Atlas\debug-evaluate-history.json.
+///   - Festgeheftet: PinnedLimit Ausdrücke je Projekt in
+///     %LOCALAPPDATA%\Atlas\debug-evaluate-pinned.json.
+///   - Projekt: beim Debuggen das gestartete, sonst das aktive.
+///   - Beide Dateien werden beim ersten Zugriff gelesen. Ist eine gesperrt,
+///     beginnt Atlas leer und überschreibt sie nicht (TAtlasDataFile).
+///   - LoadText und SaveText nutzt auch die Überwachungsliste des Fensters
+///     „Variablen“ (#853, mit Bindung an Klasse oder Unit #2550).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateStore;
 
 interface
 
@@ -32,9 +33,12 @@ type
     FHistoryKept: Boolean;
     FPinnedKept: Boolean;
     FProject: string;
+    /// <summary>Lädt Verlauf und Festgeheftete beim ersten Bedarf.</summary>
     procedure Load;
+    /// <summary>Schreibt die Festgehefteten.</summary>
     procedure SavePinned;
   public
+    /// <summary>Legt Verlauf und Festgeheftete leer an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Beim Debuggen das gestartete Projekt, sonst das aktive; '' ohne.</summary>
@@ -59,7 +63,9 @@ type
     function SwitchProject(out AProject: string): Boolean;
     /// <summary>AExpression in den Verlauf des aktuellen Projekts.</summary>
     procedure Remember(const AExpression: string);
+    /// <summary>Heftet AExpression im aktuellen Projekt fest und speichert.</summary>
     procedure Pin(const AExpression: string);
+    /// <summary>Löst AExpression im aktuellen Projekt und speichert.</summary>
     procedure Unpin(const AExpression: string);
   end;
 

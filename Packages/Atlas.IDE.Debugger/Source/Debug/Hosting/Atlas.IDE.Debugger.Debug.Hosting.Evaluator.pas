@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Evaluator;
-
-// Auswerten mit Zeitlimit für die Visualisierer (#835) und die eigenen
-// Wertdarstellungen (#854) über den Debugger der IDE:
-// - Die IDE fragt Ersatztexte synchron ab (GetReplacementValue). Antwortet
-//   der Debugger verzögert (erDeferred, Win64), verarbeitet Atlas wie die
-//   Beispiele von Embarcadero (StdStringVisualizer) die Debugger-Ereignisse
-//   (ProcessDebugEvents), bis die Antwort da ist, höchstens aber
-//   debug.visualizers.timeoutMs lang. Danach gilt der Wert als nicht
-//   auswertbar; eine späte Antwort landet bei einem abgemeldeten Notifier.
-//   Endet der Thread währenddessen (TAtlasIdeThreadNotifier), endet das Warten,
-//   und abgemeldet wird nicht mehr.
-// - Nebenwirkungen nach TAtlasVisualizerEvaluation: nur Felder (eseNone),
-//   Getter von Eigenschaften (esePropertiesOnly), Aufrufe (eseAll).
-// - Ausgewertet wird im aktuellen Rahmen des angehaltenen Threads.
-// - Speicher liest IOTAProcess.ReadProcessMemory in Stücken; Fehler (Adresse
-//   nicht lesbar) liefern False statt einer Ausnahme.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Auswerten mit Zeitlimit über den Debugger der IDE, auch bei verzögerter Antwort.</summary>
+/// <remarks>
+/// Auswerten mit Zeitlimit für die Visualisierer (#835) und die eigenen
+/// Wertdarstellungen (#854) über den Debugger der IDE:
+/// - Die IDE fragt Ersatztexte synchron ab (GetReplacementValue). Antwortet
+///   der Debugger verzögert (erDeferred, Win64), verarbeitet Atlas wie die
+///   Beispiele von Embarcadero (StdStringVisualizer) die Debugger-Ereignisse
+///   (ProcessDebugEvents), bis die Antwort da ist, höchstens aber
+///   debug.visualizers.timeoutMs lang. Danach gilt der Wert als nicht
+///   auswertbar; eine späte Antwort landet bei einem abgemeldeten Notifier.
+///   Endet der Thread währenddessen (TAtlasIdeThreadNotifier), endet das Warten,
+///   und abgemeldet wird nicht mehr.
+/// - Nebenwirkungen nach TAtlasVisualizerEvaluation: nur Felder (eseNone),
+///   Getter von Eigenschaften (esePropertiesOnly), Aufrufe (eseAll).
+/// - Ausgewertet wird im aktuellen Rahmen des angehaltenen Threads.
+/// - Speicher liest IOTAProcess.ReadProcessMemory in Stücken; Fehler (Adresse
+///   nicht lesbar) liefern False statt einer Ausnahme.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Evaluator;
 
 interface
 
@@ -32,6 +33,7 @@ type
   TAtlasIdeEvaluatePlace = record
     FileName: string;
     Line: Integer;
+    /// <summary>Ort AFileName, Zeile ALine der Auswertung.</summary>
     class function Create(const AFileName: string; ALine: Integer): TAtlasIdeEvaluatePlace; static;
   end;
 
@@ -45,11 +47,15 @@ type
       ReturnCode: Integer;
       Text: string;
       { IOTAThreadNotifier }
+      /// <summary>Fehler oder Exception im Thread beendet das Warten.</summary>
       procedure ThreadNotify(Reason: TOTANotifyReason);
+      /// <summary>Verzögerte Auswertung fertig: merkt Text und Rückgabecode.</summary>
       procedure EvaluateComplete(const ExprStr, ResultStr: string; CanModify: Boolean;
         ResultAddress, ResultSize: LongWord; ReturnCode: Integer); overload;
+      /// <summary>Ändern fertig; wird nicht gebraucht.</summary>
       procedure ModifyComplete(const ExprStr, ResultStr: string; ReturnCode: Integer);
       { IOTAThreadNotifier160 }
+      /// <summary>Verzögerte Auswertung fertig: merkt Text und Rückgabecode.</summary>
       procedure EvaluateComplete(const ExprStr, ResultStr: string; CanModify: Boolean;
         ResultAddress: TOTAAddress; ResultSize: LongWord; ReturnCode: Integer); overload;
     end;
@@ -61,6 +67,7 @@ type
   public const
     cChunkSize = 64 * 1024;
   public
+    /// <summary>Erlaubte Nebenwirkungen zur Art AEvaluation.</summary>
     class function SideEffects(AEvaluation: TAtlasVisualizerEvaluation): TOTAEvalSideEffects; static;
     /// <summary>Wertet AExpression im angehaltenen Thread aus; False bei Fehler, ohne angehaltenen Prozess oder nach
     /// ATimeoutMs.</summary>

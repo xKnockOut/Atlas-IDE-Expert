@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts;
-
-// Texte der Datenhaltepunkte: Anhalten, wenn sich ein Feld ändert, und Haltepunkte je Objekt, auf Deutsch und
-// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte der Datenhaltepunkte und der Haltepunkte je Objekt.</summary>
+/// <remarks>
+/// Texte der Datenhaltepunkte: Anhalten, wenn sich ein Feld ändert, und Haltepunkte je Objekt, auf Deutsch und
+/// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DataBreakpointsTexts;
 
 interface
 
@@ -18,6 +19,7 @@ type
 
   TAtlasDataBreakpointsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasDataBreakpointsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasDataBreakpointsTextId; const AArgs: array of const): string; static;

@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView;
-
-// Haltepunkte wandern mit dem Code (#841), Fensterteil (nur VCL):
-//   Verwaiste Haltepunkte
-//   Diese Haltepunkte ließen sich nach der Änderung nicht eindeutig …
-//   ┌────────────────────────────────────────────────────────────────┐
-//   │ Kunden.pas:42  Schreibe;  (Vorschlag: Zeile 40)                │
-//   └────────────────────────────────────────────────────────────────┘
-//   [Vorschlag übernehmen] [Löschen] [Schließen]
-// Übernehmen und Löschen wirken auf den gewählten Eintrag über AAction; gelingt
-// es, verschwindet er aus der Liste. Zeilen zeigt der Dialog ab 1.
+﻿/// <summary>Dialog der verwaisten Haltepunkte, die nach einer Änderung keinen eindeutigen Ort mehr haben.</summary>
+/// <remarks>
+/// Haltepunkte wandern mit dem Code (#841), Fensterteil (nur VCL):
+///   Verwaiste Haltepunkte
+///   Diese Haltepunkte ließen sich nach der Änderung nicht eindeutig …
+///   ┌────────────────────────────────────────────────────────────────┐
+///   │ Kunden.pas:42  Schreibe;  (Vorschlag: Zeile 40)                │
+///   └────────────────────────────────────────────────────────────────┘
+///   [Vorschlag übernehmen] [Löschen] [Schließen]
+/// Übernehmen und Löschen wirken auf den gewählten Eintrag über AAction; gelingt
+/// es, verschwindet er aus der Liste. Zeilen zeigt der Dialog ab 1.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView;
 
 interface
 
@@ -33,16 +34,24 @@ type
     FList: TListBox;
     FApply: TButton;
     FDelete: TButton;
+    /// <summary>Legt die Zeile mit dem Hinweis an.</summary>
     procedure CreateHint;
+    /// <summary>Legt die Liste der Verwaisten an.</summary>
     procedure CreateList;
+    /// <summary>Legt die Knöpfe „Übernehmen“, „Löschen“ und „Schließen“ an.</summary>
     procedure CreateButtons;
+    /// <summary>Übernimmt den vorgeschlagenen Ort des gewählten Haltepunkts.</summary>
     procedure ApplyClick(Sender: TObject);
+    /// <summary>Löscht den gewählten Haltepunkt.</summary>
     procedure DeleteClick(Sender: TObject);
+    /// <summary>Auswahl in der Liste geändert: Knöpfe anpassen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Gibt „Übernehmen“ und „Löschen“ nur frei, wenn ein Eintrag gewählt ist.</summary>
     procedure UpdateButtons;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog für die Verwaisten AOrphans an; AAction führt die Wahl aus.</summary>
     constructor CreateDialog(AOwner: TComponent; const AOrphans: TAtlasAnchorOrphans;
       const AAction: TAtlasOrphanAction);
     /// <summary>Liste füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded).</summary>
@@ -54,9 +63,13 @@ type
     /// <summary>Zeigt den Dialog modal; Ergebnis: die noch verwaisten Haltepunkte.</summary>
     class function Execute(const AOrphans: TAtlasAnchorOrphans; const AAction: TAtlasOrphanAction):
       TAtlasAnchorOrphans; static;
+    /// <summary>Verwaiste Haltepunkte, die der Dialog zeigt.</summary>
     property Orphans: TAtlasAnchorOrphans read FOrphans;
+    /// <summary>Liste der Verwaisten.</summary>
     property OrphanList: TListBox read FList;
+    /// <summary>Knopf „Übernehmen“.</summary>
     property ApplyButton: TButton read FApply;
+    /// <summary>Knopf „Löschen“.</summary>
     property DeleteButton: TButton read FDelete;
   end;
 

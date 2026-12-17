@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow;
-
-// Andockbares Seitenfenster „Atlas-Aufrufstapel“ (#843): verankerbar wie die
-// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasDebugCallStackFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeDebugCallStack ihn
-// verdrahtet und füllt.
+﻿/// <summary>Andockbares Seitenfenster „Atlas-Aufrufstapel“ mit TAtlasDebugCallStackFrame als Inhalt.</summary>
+/// <remarks>
+/// Andockbares Seitenfenster „Atlas-Aufrufstapel“ (#843): verankerbar wie die
+/// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasDebugCallStackFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit TAtlasIdeDebugCallStack ihn
+/// verdrahtet und füllt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.CallStackWindow;
 
 interface
 
@@ -25,14 +26,18 @@ type
     class function Show: TAtlasDebugCallStackFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasDebugCallStackFrame; static;
+    /// <summary>Ist das Fenster zu sehen?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Verbirgt das Fenster, falls es existiert.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Wendet das IDE-Thema auf Frame und Symbol an.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 

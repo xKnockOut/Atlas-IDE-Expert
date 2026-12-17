@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DataBreak;
-
-// Anhalten bei Datenzugriff (#870) im Debugger der IDE. Wo das Projekt auf
-// Datenbanken und HTTP zugreift, rechnet der Server
-// (atlas.server.dataAccessSites); Klassen, Ausdrücke und Entscheidung liegen in
-// Atlas.IDE.Debugger.Debug.DataBreak(Watch), Dialog und Leiste in
-// Atlas.IDE.Debugger.Debug.Hosting.DataBreakView. Hier bleiben:
-// - Eintrag „Anhalten bei Datenzugriff …“ im Menü Start (RunMenu) und der
-//   Befehl Atlas.BreakOnDataAccess; sichtbar nach debug.dataBreaks. Geht vor
-//   dem Start und während des Laufs; ein zweiter Aufruf während der
-//   Beobachtung beendet sie.
-// - Je Haltestelle (Startzeile der Anweisung) ein vorübergehender Haltepunkt
-//   in der Gruppe Atlas.Datenzugriff; Haltepunkte des Benutzers bleiben, wie
-//   sie sind.
-// - Hält das Programm an einer Haltestelle, wertet Atlas SQL-Text bzw.
-//   Methode und URL aus: passt das Muster nicht, läuft das Programm still
-//   weiter; „Nur protokollieren“ schreibt eine Zeile in die Meldungen und läuft
-//   weiter; sonst bleibt es stehen, und die Leiste bietet „Weiter beobachten“,
-//   „Nur protokollieren“ und „Beenden“. Hält es woanders, tut Atlas nichts.
-// - Programmende oder ausgeschaltete Einstellung: Haltepunkte entfernen.
-// - Die Wahl im Dialog gilt bis zum Neustart der IDE.
-// Gesichert über TAtlasFeature.Debugger (#493). Nur im Hauptthread.
+﻿/// <summary>Anhalten bei Datenzugriff in der IDE: Stellen beim Server erfragen, Halte setzen, beim Treffer entscheiden
+/// und Leiste zeigen.</summary>
+/// <remarks>
+/// Anhalten bei Datenzugriff (#870) im Debugger der IDE. Wo das Projekt auf
+/// Datenbanken und HTTP zugreift, rechnet der Server
+/// (atlas.server.dataAccessSites); Klassen, Ausdrücke und Entscheidung liegen in
+/// Atlas.IDE.Debugger.Debug.DataBreak(Watch), Dialog und Leiste in
+/// Atlas.IDE.Debugger.Debug.Hosting.DataBreakView. Hier bleiben:
+/// - Eintrag „Anhalten bei Datenzugriff …“ im Menü Start (RunMenu) und der
+///   Befehl Atlas.BreakOnDataAccess; sichtbar nach debug.dataBreaks. Geht vor
+///   dem Start und während des Laufs; ein zweiter Aufruf während der
+///   Beobachtung beendet sie.
+/// - Je Haltestelle (Startzeile der Anweisung) ein vorübergehender Haltepunkt
+///   in der Gruppe Atlas.Datenzugriff; Haltepunkte des Benutzers bleiben, wie
+///   sie sind.
+/// - Hält das Programm an einer Haltestelle, wertet Atlas SQL-Text bzw.
+///   Methode und URL aus: passt das Muster nicht, läuft das Programm still
+///   weiter; „Nur protokollieren“ schreibt eine Zeile in die Meldungen und läuft
+///   weiter; sonst bleibt es stehen, und die Leiste bietet „Weiter beobachten“,
+///   „Nur protokollieren“ und „Beenden“. Hält es woanders, tut Atlas nichts.
+/// - Programmende oder ausgeschaltete Einstellung: Haltepunkte entfernen.
+/// - Die Wahl im Dialog gilt bis zum Neustart der IDE.
+/// Gesichert über TAtlasFeature.Debugger (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DataBreak;
 
 interface
 
@@ -60,31 +62,52 @@ type
     FWatch: IAtlasDataWatch;
     /// <summary>Lief während der Beobachtung schon ein Programm? Dann beendet sein Ende die Beobachtung.</summary>
     FSeenProcess: Boolean;
+    /// <summary>Menüeintrag „Anhalten bei Datenzugriff …“.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Zeitgeber: nächster Schritt der Beobachtung.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Startet die Beobachtung nach dem Dialog; ein zweiter Aufruf beendet sie.</summary>
     procedure Execute;
     /// <summary>Klassen aus der Einstellung und Server fragen; False mit Meldung.</summary>
     function Query: Boolean;
+    /// <summary>Text zur Wahl AChoice: Zahl der Aufrufe und der Haltestellen.</summary>
     function CountText(const AChoice: TAtlasDataChoice): string;
+    /// <summary>Setzt Halte auf die Stellen der Wahl; ohne Stellen nur eine Meldung.</summary>
     procedure Arm;
+    /// <summary>Folgt dem Prozess: wertet Halte aus, schließt die Leiste beim Weiterlaufen und räumt nach dem Ende
+    /// auf.</summary>
     procedure Step;
+    /// <summary>Halt im Prozess AProcess: prüft, ob er an einer der Stellen steht, und entscheidet dann.</summary>
     procedure StepStopped(const AProcess: IOTAProcess);
+    /// <summary>Halt an der Stelle ALocation (AFileName, Zeile ALine): anhalten mit Leiste, protokollieren oder
+    /// weiterlaufen.</summary>
     procedure Stopped(const AProcess: IOTAProcess; const AFileName: string; ALine, ALocation: Integer);
+    /// <summary>Merkt das Weiterlaufen von AFileName, Zeile ALine, und lässt AProcess laufen.</summary>
     procedure Resume(const AProcess: IOTAProcess; const AFileName: string; ALine: Integer);
+    /// <summary>Zeigt die Leiste mit Ort APlace und Einzelheit ADetail.</summary>
     procedure ShowBar(const APlace, ADetail: string);
+    /// <summary>Führt die Wahl AAction der Leiste aus.</summary>
     procedure BarAction(AAction: TAtlasDataBreakAction);
+    /// <summary>Weiter beobachten: Leiste zu und Prozess weiterlaufen lassen.</summary>
     procedure KeepWatching;
+    /// <summary>Ab jetzt nur protokollieren und weiterlaufen.</summary>
     procedure LogOnly;
+    /// <summary>Beendet die Beobachtung und entfernt die Halte.</summary>
     procedure Finish;
+    /// <summary>Schließt die Leiste.</summary>
     procedure HideBar;
+    /// <summary>Zeigt den Menüeintrag nur, wenn die Funktion an ist.</summary>
     procedure UpdateMenu;
+    /// <summary>Wertet AExpression mit Aufrufen und Zeitgrenze aus; False ohne Wert.</summary>
     class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
   public
+    /// <summary>Legt die Funktion mit der Sitzungsquelle ASession und der Meldungsausgabe AMessage an.</summary>
     constructor Create(const ASession: TAtlasDataBreakSessionFunc; const AMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
     class procedure Install(const ASession: TAtlasDataBreakSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Gibt die Instanz frei.</summary>
     class procedure Uninstall; static;
     /// <summary>debug.dataBreaks an und Atlas an?</summary>
     class function Enabled: Boolean; static;

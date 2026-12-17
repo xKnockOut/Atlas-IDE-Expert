@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame;
-
-// Inhalt des Fensters „Auswerten“ (#784), reine VCL: oben die Eingabezeile
-// (TAtlasEvalInputBar), darunter der Baum der Ausdrücke aus TAtlasEvalList:
-// „Name = Wert“, Objekte, Records und Arrays klappen auf (beim ersten
-// Aufklappen holt die IDE-Schicht die Felder, Hooks.Expand), seit dem letzten
-// Halt geänderte Werte stehen in der Warnfarbe, festgeheftete fett, Fehler
-// grau. Entf entfernt eine Zeile, Strg+Enter heftet fest bzw. löst, F2 ändert.
-// Unten die Ansicht des gewählten Werts mit ihrer Leiste
-// (TAtlasEvalDetailPanel), darunter die Tastenhilfe. Der Frame hält den Baum
-// und sagt den Teilen, welcher Knoten gewählt ist. Die Farben kommen aus dem
-// Stil des Baums, hell wie dunkel. Die DFM ist leer, weil TCustomFrame.Create
-// für abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Fensters „Auswerten“: Eingabezeile, Baum der Ausdrücke und Detailansicht.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Auswerten“ (#784), reine VCL: oben die Eingabezeile
+/// (TAtlasEvalInputBar), darunter der Baum der Ausdrücke aus TAtlasEvalList:
+/// „Name = Wert“, Objekte, Records und Arrays klappen auf (beim ersten
+/// Aufklappen holt die IDE-Schicht die Felder, Hooks.Expand), seit dem letzten
+/// Halt geänderte Werte stehen in der Warnfarbe, festgeheftete fett, Fehler
+/// grau. Entf entfernt eine Zeile, Strg+Enter heftet fest bzw. löst, F2 ändert.
+/// Unten die Ansicht des gewählten Werts mit ihrer Leiste
+/// (TAtlasEvalDetailPanel), darunter die Tastenhilfe. Der Frame hält den Baum
+/// und sagt den Teilen, welcher Knoten gewählt ist. Die Farben kommen aus dem
+/// Stil des Baums, hell wie dunkel. Die DFM ist leer, weil TCustomFrame.Create
+/// für abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateFrame;
 
 interface
 
@@ -34,8 +35,11 @@ type
     FDetail: TAtlasEvalDetailPanel;
     FKeys: TLabel;
     FBars: TAtlasBarCustomizer;
+    /// <summary>Legt die Zeile mit den Tastenhinweisen an.</summary>
     procedure BuildKeys;
+    /// <summary>Legt den Teiler zur Detailansicht an.</summary>
     procedure BuildSplitter;
+    /// <summary>Legt den Baum an.</summary>
     procedure BuildTree;
     /// <summary>Leiste anpassen (#3546): Ansichten und Knöpfe über der Ansicht, Nebenwirkungen, Tastenhilfe.</summary>
     procedure CustomizeBar;
@@ -43,8 +47,11 @@ type
     procedure FitKeys;
     /// <summary>Entf: nur ganze Zeilen; Felder gehören zum Ausdruck.</summary>
     procedure DeleteRow(ANode: IAtlasEvalNode);
+    /// <summary>Führt die Aktion zur Taste Key auf dem gewählten Knoten aus.</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl geändert: Detailansicht aktualisieren, außer beim Füllen.</summary>
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
+    /// <summary>Baum der Ansicht.</summary>
     function GetTree: TTreeView;
   protected
     procedure CreateWnd; override;
@@ -70,9 +77,11 @@ type
     property Hooks: TAtlasEvalFrameHooks read FHooks;
     /// <summary>Eingabefeld und „Nebenwirkungen erlauben“.</summary>
     property InputBar: TAtlasEvalInputBar read FInputBar;
+    /// <summary>Baum der Ausdrücke.</summary>
     property Tree: TTreeView read GetTree;
     /// <summary>Ansicht des gewählten Werts mit ihren Knöpfen.</summary>
     property Detail: TAtlasEvalDetailPanel read FDetail;
+    /// <summary>Zeile mit den Tastenhinweisen.</summary>
     property Keys: TLabel read FKeys;
   end;
 

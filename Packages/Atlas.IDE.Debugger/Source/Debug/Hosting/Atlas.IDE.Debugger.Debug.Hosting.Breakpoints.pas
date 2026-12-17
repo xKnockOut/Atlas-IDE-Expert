@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Breakpoints;
-
-// Vorübergehende Haltepunkte und Zustand des Debuggers für „Gezielt
-// hineinspringen“ (#836) und „Beim nächsten Ereignis anhalten“ (#856):
-// - Add legt einen Quelltext-Haltepunkt an, außer an einer Stelle, an der der
-//   Benutzer schon einen hat (der bleibt, wie er ist, und hält ohnehin).
-// - Mit Gruppe stehen sie in der Haltepunktliste zusammen (Atlas.Ereignis).
-// - RemoveAll nimmt nur die eigenen wieder heraus.
-// - Position liest den Ausführungspunkt eines Threads (Zeile ab 0).
-// - Find und MoveTo für Haltepunkte des Benutzers (#577: auf die nächste
-//   Codezeile verschieben): MoveTo legt den Haltepunkt an der neuen Zeile mit
-//   allen Eigenschaften neu an und entfernt den alten; steht dort schon einer,
-//   bleibt der und der alte fällt weg.
-// Nur im Hauptthread.
+﻿/// <summary>Vorübergehende Haltepunkte und Zustand des Debuggers für Sprünge und „Beim nächsten Ereignis
+/// anhalten“.</summary>
+/// <remarks>
+/// Vorübergehende Haltepunkte und Zustand des Debuggers für „Gezielt
+/// hineinspringen“ (#836) und „Beim nächsten Ereignis anhalten“ (#856):
+/// - Add legt einen Quelltext-Haltepunkt an, außer an einer Stelle, an der der
+///   Benutzer schon einen hat (der bleibt, wie er ist, und hält ohnehin).
+/// - Mit Gruppe stehen sie in der Haltepunktliste zusammen (Atlas.Ereignis).
+/// - RemoveAll nimmt nur die eigenen wieder heraus.
+/// - Position liest den Ausführungspunkt eines Threads (Zeile ab 0).
+/// - Find und MoveTo für Haltepunkte des Benutzers (#577: auf die nächste
+///   Codezeile verschieben): MoveTo legt den Haltepunkt an der neuen Zeile mit
+///   allen Eigenschaften neu an und entfernt den alten; steht dort schon einer,
+///   bleibt der und der alte fällt weg.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Breakpoints;
 
 interface
 
@@ -26,7 +28,9 @@ type
     class function CurrentProcess: IOTAProcess; static;
     /// <summary>Angehaltener Prozess (auch nach Fehler oder Exception); nil sonst.</summary>
     class function StoppedProcess: IOTAProcess; static;
+    /// <summary>Steht der Prozess AProcess angehalten (Halt, Fehler oder Exception)?</summary>
     class function IsStopped(const AProcess: IOTAProcess): Boolean; static;
+    /// <summary>Datei AFileName und Zeile ALine, an der AThread steht; False ohne Thread oder Position.</summary>
     class function Position(const AThread: IOTAThread; out AFileName: string; out ALine: Integer): Boolean; static;
     /// <summary>Hat der Benutzer an AFileName/ALine (ab 0) schon einen Haltepunkt?</summary>
     class function Exists(const AFileName: string; ALine: Integer): Boolean; static;

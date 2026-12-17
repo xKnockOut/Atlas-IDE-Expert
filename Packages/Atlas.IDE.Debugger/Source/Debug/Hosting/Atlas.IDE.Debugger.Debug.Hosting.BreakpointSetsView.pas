@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView;
-
-// Dialoge der Haltepunkt-Sätze (#586), nur VCL:
-//   Speichern                              Wechseln/Hinzufügen/Löschen
-//   Name des Satzes (vorhandener …):      ┌──────────────────────────────────┐
-//   [Import                         ▾]    │ Import (12 Haltepunkte, Branch …)│
-//   [x] An Branch feature/import koppeln  │ Speichern (3 Haltepunkte)        │
-//              [Speichern] [Abbrechen]    └──────────────────────────────────┘
-//                                                     [Wechseln] [Abbrechen]
-// Liste und Auswahlfeld füllt erst DoShow (brauchen ein Fenster).
+﻿/// <summary>Dialoge der Haltepunkt-Sätze zum Speichern, Wechseln, Hinzufügen und Löschen.</summary>
+/// <remarks>
+/// Dialoge der Haltepunkt-Sätze (#586), nur VCL:
+///   Speichern                              Wechseln/Hinzufügen/Löschen
+///   Name des Satzes (vorhandener …):      ┌──────────────────────────────────┐
+///   [Import                         ▾]    │ Import (12 Haltepunkte, Branch …)│
+///   [x] An Branch feature/import koppeln  │ Speichern (3 Haltepunkte)        │
+///              [Speichern] [Abbrechen]    └──────────────────────────────────┘
+///                                                     [Wechseln] [Abbrechen]
+/// Liste und Auswahlfeld füllt erst DoShow (brauchen ein Fenster).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointSetsView;
 
 interface
 
@@ -37,16 +38,25 @@ type
     FList: TListBox;
     FOk: TButton;
     FFilled: Boolean;
+    /// <summary>Legt Namensfeld und Kopplung an den Branch zum Speichern an.</summary>
     procedure CreateSaveRows;
+    /// <summary>Legt die Liste der Sätze an.</summary>
     procedure CreateList;
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure CreateButtons;
+    /// <summary>Doppelklick wählt den Satz wie „OK“.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Schließt mit OK, wenn ein Name gewählt ist.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Titel je nach Art des Dialogs.</summary>
     function TitleText: string;
+    /// <summary>Beschriftung des OK-Knopfs je nach Art des Dialogs.</summary>
     function OkText: string;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog der Art AMode für die Sätze ASets an, mit Branch ABranch und vorgewähltem Satz
+    /// ASelected.</summary>
     constructor CreateDialog(AOwner: TComponent; AMode: TAtlasBreakpointSetMode;
       const ASets: TAtlasBreakpointSetList; const ABranch, ASelected: string);
     /// <summary>Liste bzw. Auswahlfeld füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded). Einmal.
@@ -61,9 +71,13 @@ type
     /// <summary>Zeigt den Dialog modal; False bei Abbrechen.</summary>
     class function Execute(AMode: TAtlasBreakpointSetMode; const ASets: TAtlasBreakpointSetList;
       const ABranch, ASelected: string; out AName, ABranchChosen: string): Boolean; static;
+    /// <summary>Name des Satzes beim Speichern.</summary>
     property NameBox: TComboBox read FName;
+    /// <summary>Kopplung an den Branch.</summary>
     property CoupleCheck: TCheckBox read FCouple;
+    /// <summary>Liste der Sätze.</summary>
     property SetList: TListBox read FList;
+    /// <summary>OK-Knopf.</summary>
     property OkButton: TButton read FOk;
   end;
 

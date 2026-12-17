@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree;
-
-// Baum des Fensters „Auswerten“ (#784): gleicht einen TTreeView mit einer
-// TAtlasEvalList ab, statt ihn neu aufzubauen. Vorher baute der Frame den
-// ganzen Baum neu auf, sobald sich die Aufklappbarkeit einer Zeile änderte,
-// also nach fast jeder Zeitscheibe der Auswertung (alle 10 bis 40 ms), und
-// suchte beim Zeichnen jeder Zeile ihren Knoten über alle Knoten der Liste.
-// Das Fenster wurde dabei träge, die Bildlaufposition sprang zurück.
-//
-// Jetzt:
-//   - Sync geht die Ebenen der Liste und des Baums gemeinsam durch: gleiche
-//     Schlüssel bleiben stehen (nur Text und Darstellung ändern sich),
-//     fehlende Zeilen kommen an ihrer Stelle dazu, übrige fallen weg.
-//     BeginUpdate nur, wenn sich Zeilen ändern; nur geänderte Farben lassen
-//     den Baum neu zeichnen.
-//   - Je Baumknoten stehen Schlüssel und Darstellung (Farbe, fett) in einer
-//     Tabelle, Data ist der Index + 1. Data übersteht das Neuanlegen des
-//     Fensters (TTreeView sichert die Knoten mit Data); zeichnen braucht keine
-//     Suche in der Liste mehr. Platzhalter haben Data = nil.
-//   - Platzhalter für das Aufklappzeichen: auch während ein Wert neu
-//     ausgewertet wird, solange der alte aufklappbar war (kein Flackern des
-//     Zeichens bei jedem Schritt).
-//   - Visible blendet Knoten aus (Suche im Fenster „Variablen“, #853),
-//     Emphasis bestimmt, was fett steht (dort: Treffer), Suffix hängt Text
-//     an (dort: Bindung an Klasse oder Unit, #2550). Zugeklappte Knoten
-//     der Liste klappt Sync auch im Baum zu.
+﻿/// <summary>Abgleich des Baums im Fenster „Auswerten“ mit der Liste der Ausdrücke, ohne Neuaufbau.</summary>
+/// <remarks>
+/// Baum des Fensters „Auswerten“ (#784): gleicht einen TTreeView mit einer
+/// TAtlasEvalList ab, statt ihn neu aufzubauen. Vorher baute der Frame den
+/// ganzen Baum neu auf, sobald sich die Aufklappbarkeit einer Zeile änderte,
+/// also nach fast jeder Zeitscheibe der Auswertung (alle 10 bis 40 ms), und
+/// suchte beim Zeichnen jeder Zeile ihren Knoten über alle Knoten der Liste.
+/// Das Fenster wurde dabei träge, die Bildlaufposition sprang zurück.
+///
+/// Jetzt:
+///   - Sync geht die Ebenen der Liste und des Baums gemeinsam durch: gleiche
+///     Schlüssel bleiben stehen (nur Text und Darstellung ändern sich),
+///     fehlende Zeilen kommen an ihrer Stelle dazu, übrige fallen weg.
+///     BeginUpdate nur, wenn sich Zeilen ändern; nur geänderte Farben lassen
+///     den Baum neu zeichnen.
+///   - Je Baumknoten stehen Schlüssel und Darstellung (Farbe, fett) in einer
+///     Tabelle, Data ist der Index + 1. Data übersteht das Neuanlegen des
+///     Fensters (TTreeView sichert die Knoten mit Data); zeichnen braucht keine
+///     Suche in der Liste mehr. Platzhalter haben Data = nil.
+///   - Platzhalter für das Aufklappzeichen: auch während ein Wert neu
+///     ausgewertet wird, solange der alte aufklappbar war (kein Flackern des
+///     Zeichens bei jedem Schritt).
+///   - Visible blendet Knoten aus (Suche im Fenster „Variablen“, #853),
+///     Emphasis bestimmt, was fett steht (dort: Treffer), Suffix hängt Text
+///     an (dort: Bindung an Klasse oder Unit, #2550). Zugeklappte Knoten
+///     der Liste klappt Sync auch im Baum zu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateTree;
 
 interface
 
@@ -65,19 +66,33 @@ type
     FVisible: TAtlasEvalNodeTest;
     FEmphasis: TAtlasEvalNodeTest;
     FSuffix: TAtlasEvalNodeText;
+    /// <summary>Knoten aus ANodes, die der Filter zeigt; ohne Filter alle.</summary>
     function Filtered(const ANodes: TAtlasEvalNodes): TAtlasEvalNodes;
+    /// <summary>Index der Angaben zum Eintrag AItem; -1 ohne.</summary>
     function InfoIndex(AItem: TTreeNode): Integer;
+    /// <summary>Neue Angaben zum Schlüssel AKey als Daten eines Eintrags.</summary>
     function NewInfo(const AKey: string): Pointer;
+    /// <summary>Beginnt einmal BeginUpdate, bevor sich der Aufbau ändert.</summary>
     procedure Structure;
+    /// <summary>Fügt unter AParent vor ABefore einen Eintrag zum Schlüssel AKey ein; leerer Schlüssel für
+    /// Platzhalter.</summary>
     function Insert(AParent, ABefore: TTreeNode; const AKey: string): TTreeNode;
+    /// <summary>Löscht AItem; Ergebnis ist der nächste Geschwister-Eintrag.</summary>
     function DeleteItem(AItem: TTreeNode): TTreeNode;
+    /// <summary>Löscht AItem und alle folgenden Geschwister.</summary>
     procedure DeleteFrom(AItem: TTreeNode);
+    /// <summary>Zeigt unter AItem nur den Platzhalter AText.</summary>
     procedure SyncPlaceholder(AItem: TTreeNode; const AText: string);
+    /// <summary>Gleicht die Einträge unter AParent mit ANodes ab: einfügen, verschieben, löschen.</summary>
     procedure SyncLevel(AParent: TTreeNode; const ANodes: TAtlasEvalNodes);
+    /// <summary>Gleicht Text und Kinder von AItem mit ANode ab.</summary>
     procedure SyncItem(AItem: TTreeNode; ANode: IAtlasEvalNode);
+    /// <summary>Gleicht die Kinder von AItem ab: Felder, Platzhalter oder Aufklappzeichen.</summary>
     procedure SyncChildren(AItem: TTreeNode; ANode: IAtlasEvalNode);
+    /// <summary>Nummeriert die Angaben neu, wenn zu viele verwaist sind.</summary>
     procedure Compact;
   public
+    /// <summary>Legt den Abgleich für ATree an.</summary>
     constructor Create(ATree: TTreeView);
     /// <summary>Baum an AList angleichen (nil: leer). Der Baum braucht ein Fenster.</summary>
     procedure Sync(AList: IAtlasEvalList);
@@ -89,6 +104,7 @@ type
     function ItemOf(const AKey: string): TTreeNode;
     /// <summary>Text im Baum: „Name = Wert“, Wert gekürzt und einzeilig.</summary>
     class function NodeText(ANode: IAtlasEvalNode): string; static;
+    /// <summary>Aussehen von ANode: geändert, grau oder normal.</summary>
     class function LookOf(ANode: IAtlasEvalNode): TAtlasEvalLook; static;
     /// <summary>Zeigt das Aufklappzeichen ohne geholte Kinder: aufklappbarer Wert oder, solange neu ausgewertet
     /// wird, aufklappbarer Wert des letzten Halts.</summary>

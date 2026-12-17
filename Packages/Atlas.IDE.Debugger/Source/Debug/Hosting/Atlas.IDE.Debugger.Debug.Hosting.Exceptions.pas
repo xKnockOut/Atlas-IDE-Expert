@@ -1,37 +1,39 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Exceptions;
-
-// Exception-Verlauf beim Debuggen (#517) in der IDE:
-//   - Zuhörer der Debug-Sitzung (TAtlasIdeDebugSession): Start einer Sitzung
-//     leert den Verlauf; jeder Halt wegen einer Exception (psException,
-//     psFault) wird aufgenommen.
-//   - Je Halt: Thread (Kennung, Name), Aufrufstapel (oberster Rahmen mit
-//     Quelltext = Ort, sonst die Routine des obersten Rahmens), Klasse und
-//     Meldung. Die Open Tools API nennt Klasse und Meldung nicht; sie kommen
-//     aus dem Exception-Dialog der IDE (TAtlasIdeExceptionDialog), ersatzweise
-//     aus den Zustandstexten von Thread und Prozess. Erscheint bis
-//     TAtlasIdeExceptionDialog.cWatchMs kein Dialog, steht der Eintrag mit dem,
-//     was bekannt ist (Klasse „Exception“ bzw. „Fehler des Betriebssystems“).
-//     Liefert der Debugger den Stapel verzögert (csWait, LLDB), fragt Atlas
-//     bis zu StackRetries-mal nach.
-//   - Still fortsetzen: Steht die Klasse auf der Ignorier-Liste von Atlas
-//     („Klasse künftig ignorieren“ im Kontextmenü) oder Klasse + Datei + Zeile
-//     im gestarteten Projekt („Nur an dieser Stelle ignorieren“ der
-//     Exception-Leiste, #783, nur mit debug.exceptionBanner und
-//     debug.exceptionBanner.ignoreAtLocation), schließt Atlas den Dialog mit
-//     „Fortsetzen“ und zählt den Eintrag nur (grau). Exception-Regeln
-//     (#2549, Meldung nur mit debug.exceptionMessageRules) gehen vor: die
-//     erste passende entscheidet über Anhalten, Fortsetzen mit Eintrag oder
-//     Fortsetzen ohne Eintrag. Ohne erkannten Dialog
-//     setzt Atlas den Prozess direkt fort. Das wirkt ab dem nächsten Halt, also
-//     auch im nächsten Lauf. Ob die IDE Exceptions, die in ihren eigenen
-//     Debugger-Optionen ignoriert werden, überhaupt meldet, prüft die Studie
-//     zu #783.
-//   - Fenster „Exception-Verlauf“ (Befehl Atlas.DebugExceptions): Klick springt
-//     zur Stelle (Datei aus dem Stapel, notfalls über die Dateien der
-//     Projektgruppe gesucht), Kopieren, Klasse ignorieren und wieder anhalten,
-//     Verlauf leeren. Ohne debug.exceptionHistory nimmt Atlas nichts auf, das
-//     Fenster und der Befehl fehlen, die IDE verhält sich wie ohne Atlas.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Exception-Verlauf beim Debuggen in der IDE: Halte wegen Exceptions aufnehmen und im Seitenfenster
+/// zeigen.</summary>
+/// <remarks>
+/// Exception-Verlauf beim Debuggen (#517) in der IDE:
+///   - Zuhörer der Debug-Sitzung (TAtlasIdeDebugSession): Start einer Sitzung
+///     leert den Verlauf; jeder Halt wegen einer Exception (psException,
+///     psFault) wird aufgenommen.
+///   - Je Halt: Thread (Kennung, Name), Aufrufstapel (oberster Rahmen mit
+///     Quelltext = Ort, sonst die Routine des obersten Rahmens), Klasse und
+///     Meldung. Die Open Tools API nennt Klasse und Meldung nicht; sie kommen
+///     aus dem Exception-Dialog der IDE (TAtlasIdeExceptionDialog), ersatzweise
+///     aus den Zustandstexten von Thread und Prozess. Erscheint bis
+///     TAtlasIdeExceptionDialog.cWatchMs kein Dialog, steht der Eintrag mit dem,
+///     was bekannt ist (Klasse „Exception“ bzw. „Fehler des Betriebssystems“).
+///     Liefert der Debugger den Stapel verzögert (csWait, LLDB), fragt Atlas
+///     bis zu StackRetries-mal nach.
+///   - Still fortsetzen: Steht die Klasse auf der Ignorier-Liste von Atlas
+///     („Klasse künftig ignorieren“ im Kontextmenü) oder Klasse + Datei + Zeile
+///     im gestarteten Projekt („Nur an dieser Stelle ignorieren“ der
+///     Exception-Leiste, #783, nur mit debug.exceptionBanner und
+///     debug.exceptionBanner.ignoreAtLocation), schließt Atlas den Dialog mit
+///     „Fortsetzen“ und zählt den Eintrag nur (grau). Exception-Regeln
+///     (#2549, Meldung nur mit debug.exceptionMessageRules) gehen vor: die
+///     erste passende entscheidet über Anhalten, Fortsetzen mit Eintrag oder
+///     Fortsetzen ohne Eintrag. Ohne erkannten Dialog
+///     setzt Atlas den Prozess direkt fort. Das wirkt ab dem nächsten Halt, also
+///     auch im nächsten Lauf. Ob die IDE Exceptions, die in ihren eigenen
+///     Debugger-Optionen ignoriert werden, überhaupt meldet, prüft die Studie
+///     zu #783.
+///   - Fenster „Exception-Verlauf“ (Befehl Atlas.DebugExceptions): Klick springt
+///     zur Stelle (Datei aus dem Stapel, notfalls über die Dateien der
+///     Projektgruppe gesucht), Kopieren, Klasse ignorieren und wieder anhalten,
+///     Verlauf leeren. Ohne debug.exceptionHistory nimmt Atlas nichts auf, das
+///     Fenster und der Befehl fehlen, die IDE verhält sich wie ohne Atlas.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Exceptions;
 
 interface
 
@@ -82,6 +84,7 @@ type
     /// <summary>Besitzer des Zeitgebers (OnTimer braucht eine Methode eines Objekts).</summary>
     TTicker = class
     public
+      /// <summary>Zeitgeber: versucht erneut, den Stapel zu lesen.</summary>
       procedure Tick(Sender: TObject);
     end;
     /// <summary>Aufnahme des aktuellen Halts: Stapel und Dialog, beide müssen fertig sein (Finish).</summary>
@@ -107,21 +110,32 @@ type
     FStatusLogged: Boolean;
     /// <summary>Rückruf der Exception-Leiste für FDialog.MayHide (auch vor Start gesetzt).</summary>
     FMayHide: TAtlasDebugDialogMayHide;
+    /// <summary>Halt wegen einer Exception (AFault für Hardwarefehler): nimmt ihn auf, liest den Stapel und beobachtet
+    /// den Dialog.</summary>
     class procedure Captured(AFault: Boolean); static;
     /// <summary>Dialog gefunden, während das Programm lief: den Halt sofort aufnehmen (#783).</summary>
     class procedure EarlyFound(const AScan: TAtlasDebugDialogScan); static;
     /// <summary>Während das Programm läuft auf den Exception-Dialog warten.</summary>
     class procedure ArmDialog; static;
+    /// <summary>Liest den Stapel des angehaltenen Threads; liefert der Debugger ihn noch nicht, später
+    /// erneut.</summary>
     class procedure ReadStack; static;
+    /// <summary>Zeitgeber: liest den Stapel, solange er fehlt.</summary>
     class procedure RetryTick; static;
+    /// <summary>Dialog erkannt: übernimmt Klasse und Meldung aus AScan.</summary>
     class procedure DialogFound(const AScan: TAtlasDebugDialogScan); static;
+    /// <summary>Kein Dialog erschienen: Halt ohne ihn abschließen.</summary>
     class procedure DialogTimeout; static;
     /// <summary>Wenn Stapel und Dialog fertig sind: in den Verlauf, still fortsetzen, melden.</summary>
     class procedure Finish; static;
+    /// <summary>Ruft AHandler mit AStop geschützt auf.</summary>
     class procedure CallHandler(const AHandler: TAtlasDebugExceptionEvent;
       const AStop: TAtlasDebugExceptionStop); static;
+    /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugExceptionsFrame); static;
+    /// <summary>Füllt das Fenster mit Verlauf und Ignorier-Liste.</summary>
     class procedure RefreshWindow; static;
+    /// <summary>Nimmt die Klasse AClass in die Ignorier-Liste auf (AIgnore) oder entfernt sie und speichert.</summary>
     class procedure SetIgnored(const AClass: string; AIgnore: Boolean); static;
     /// <summary>Persönliche Exception-Regeln (#2549, #838) aus debug-ignore.json.</summary>
     class function Rules: TAtlasExceptionRuleList; static;
@@ -130,17 +144,24 @@ type
   public
     /// <summary>AMessage: Zeile für die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Meldet ab und gibt alles frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist der Verlauf gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Wendet die Einstellungen an; ausgeschaltet wird das Fenster verborgen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Fenster „Exception-Verlauf“ zeigen.</summary>
     class procedure ShowWindow; static;
     /// <summary>Für #578/#783: nach jedem aufgenommenen Halt wegen einer Exception (auch still fortgesetzt).
     /// Liefert die Kennung für RemoveExceptionHandler; 0, wenn AHandler fehlt.</summary>
     class function AddExceptionHandler(const AHandler: TAtlasDebugExceptionEvent): Integer; static;
+    /// <summary>Meldet den Empfänger AHandle ab.</summary>
     class procedure RemoveExceptionHandler(AHandle: Integer); static;
+    /// <summary>Verlauf der Exceptions.</summary>
     class function History: IAtlasDebugExceptionHistory; static;
+    /// <summary>Übernimmt und speichert die Ignorier-Liste AList.</summary>
     class procedure SaveIgnoreList(const AList: TAtlasDebugIgnoreList); static;
     /// <summary>Den erkannten Dialog des aktuellen Halts mit „Anhalten“ schließen (#783: Leiste statt Dialog).
     /// </summary>

@@ -1,34 +1,36 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleCapture;
-
-// Ausgabe von Konsolenprogrammen andocken (#581) in der IDE, Teil
-// „DebugCaptureConsole“ (debug.captureConsole):
-// - Start mit Debugger (F9, Menü, Symbolleiste): Vor dem Start fragt die
-//   Sitzung die Zuhörer (IAtlasIdeDebugLaunchCheck, BeforeProgramLaunch). Ist
-//   das aktive Projekt ein Konsolenprogramm für Win32/Win64 ohne
-//   Host-Anwendung (TAtlasConsoleLaunch), lehnt Atlas den Start der IDE ab und
-//   startet im nächsten Takt selbst: angehalten und mit Pipes
-//   (TAtlasIdeConsoleProcess), dann hängt sich der Debugger der IDE an
-//   (IOTADebuggerServices.AttachProcess ohne Halt nach dem Anhängen). Erst
-//   wenn die IDE den Prozess laufend oder angehalten führt, läuft der erste
-//   Thread weiter (TAtlasConsoleAttach); so greifen Haltepunkte ab der ersten
-//   Zeile. Übernimmt der Debugger nicht binnen cAttachTimeoutMs, läuft das
-//   Programm trotzdem weiter, mit Meldung.
-// - „Ohne Debugger mit Konsolenausgabe starten“ (Menü Start, Befehl): baut,
-//   wenn die IDE das Projekt als geändert meldet, und startet ohne Debugger.
-// - Fenster „Atlas: Konsolenausgabe“ (TAtlasIdeDebugDockPanel): Zeilen aus
-//   stdout und stderr, Eingabefeld (Send schreibt nach stdin), Beenden,
-//   Leeren, Klick auf Fundstellen öffnet die Datei (relativ zum Arbeitsordner,
-//   dann zum Projektordner). Nach dem Ende bleibt es mit dem Exit-Code stehen.
-// - Ein Lauf (TAtlasIdeConsoleRun) gehört zu einem gestarteten Programm:
-//   Prozess, Anhängen, Zustand, Fundstellen relativ zu seinen Ordnern.
-// - Ein Zeitgeber (cTickMs) holt die gelesenen Stücke im Hauptthread ab;
-//   nichts reiht sich in den Hauptthread ein. Release beendet Zeitgeber und
-//   Lesethread, das Programm selbst läuft weiter (im Debugger gehört es der
-//   IDE).
-// Parameter, Arbeitsordner und Umgebung kommen aus den Startoptionen des
-// Projekts (also auch aus dem aktiven Startprofil, #575). Das Protokoll
-// bekommt keine Parameter oder Pfade, nur Kennung und Zeiten des Anhängens.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Ausgabe von Konsolenprogrammen andocken: Start mit umgeleiteter Ein- und Ausgabe und Anhängen des
+/// Debuggers.</summary>
+/// <remarks>
+/// Ausgabe von Konsolenprogrammen andocken (#581) in der IDE, Teil
+/// „DebugCaptureConsole“ (debug.captureConsole):
+/// - Start mit Debugger (F9, Menü, Symbolleiste): Vor dem Start fragt die
+///   Sitzung die Zuhörer (IAtlasIdeDebugLaunchCheck, BeforeProgramLaunch). Ist
+///   das aktive Projekt ein Konsolenprogramm für Win32/Win64 ohne
+///   Host-Anwendung (TAtlasConsoleLaunch), lehnt Atlas den Start der IDE ab und
+///   startet im nächsten Takt selbst: angehalten und mit Pipes
+///   (TAtlasIdeConsoleProcess), dann hängt sich der Debugger der IDE an
+///   (IOTADebuggerServices.AttachProcess ohne Halt nach dem Anhängen). Erst
+///   wenn die IDE den Prozess laufend oder angehalten führt, läuft der erste
+///   Thread weiter (TAtlasConsoleAttach); so greifen Haltepunkte ab der ersten
+///   Zeile. Übernimmt der Debugger nicht binnen cAttachTimeoutMs, läuft das
+///   Programm trotzdem weiter, mit Meldung.
+/// - „Ohne Debugger mit Konsolenausgabe starten“ (Menü Start, Befehl): baut,
+///   wenn die IDE das Projekt als geändert meldet, und startet ohne Debugger.
+/// - Fenster „Atlas: Konsolenausgabe“ (TAtlasIdeDebugDockPanel): Zeilen aus
+///   stdout und stderr, Eingabefeld (Send schreibt nach stdin), Beenden,
+///   Leeren, Klick auf Fundstellen öffnet die Datei (relativ zum Arbeitsordner,
+///   dann zum Projektordner). Nach dem Ende bleibt es mit dem Exit-Code stehen.
+/// - Ein Lauf (TAtlasIdeConsoleRun) gehört zu einem gestarteten Programm:
+///   Prozess, Anhängen, Zustand, Fundstellen relativ zu seinen Ordnern.
+/// - Ein Zeitgeber (cTickMs) holt die gelesenen Stücke im Hauptthread ab;
+///   nichts reiht sich in den Hauptthread ein. Release beendet Zeitgeber und
+///   Lesethread, das Programm selbst läuft weiter (im Debugger gehört es der
+///   IDE).
+/// Parameter, Arbeitsordner und Umgebung kommen aus den Startoptionen des
+/// Projekts (also auch aus dem aktiven Startprofil, #575). Das Protokoll
+/// bekommt keine Parameter oder Pfade, nur Kennung und Zeiten des Anhängens.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleCapture;
 
 interface
 
@@ -69,12 +71,17 @@ type
     FAttachAt: UInt64;
     FWorkingDir: string;
     FProjectDir: string;
+    /// <summary>Gibt AText an die Meldungsausgabe.</summary>
     procedure Say(const AText: string);
+    /// <summary>Hängt den Debugger der IDE an den gestarteten Prozess.</summary>
     procedure Attach;
     /// <summary>True, wenn sich der Zustand geändert hat.</summary>
     function CheckAttach: Boolean;
+    /// <summary>Prozess der IDE zum gestarteten Programm; nil ohne.</summary>
     function IdeProcess: IOTAProcess;
+    /// <summary>Ist der Debugger angehängt (Prozess läuft oder hält)?</summary>
     function IdeReady: Boolean;
+    /// <summary>Programm beendet mit AExitCode: Puffer abschließen, verlorene Zeilen melden.</summary>
     procedure Finish(AExitCode: Cardinal);
   public
     /// <summary>ABuffer gehört dem Aufrufer; AMessage schreibt in die Meldungsansicht.</summary>
@@ -87,17 +94,21 @@ type
     /// <summary>Anhängen abwarten, Ausgabe abholen, Ende erkennen; True, wenn das Fenster neu zeichnen soll.
     /// </summary>
     function Tick: Boolean;
+    /// <summary>Läuft das Programm noch?</summary>
     function Running: Boolean;
     /// <summary>Läuft das Programm frei (nicht mehr angehalten bis zum Anhängen des Debuggers)?</summary>
     function Resumed: Boolean;
     /// <summary>Zustandszeile; ARunning, solange das Programm Eingaben nimmt.</summary>
     function StateText(out ARunning: Boolean): string;
+    /// <summary>Schickt AText als Eingabe an das Programm und zeigt sie im Puffer.</summary>
     procedure Send(const AText: string);
+    /// <summary>Schließt die Eingabe des Programms.</summary>
     procedure CloseInput;
     /// <summary>Im Debugger über die IDE beenden, damit ihre Sitzung sauber endet.</summary>
     procedure Stop;
     /// <summary>Datei einer Fundstelle: wie angegeben, sonst im Arbeitsordner, sonst im Projektordner.</summary>
     function ResolveFile(const AFileName: string): string;
+    /// <summary>Name des Programms.</summary>
     property Name: string read FName;
   end;
 
@@ -106,11 +117,14 @@ type
     /// <summary>Fragt vor jedem Start mit Debugger, ob Atlas ihn übernimmt.</summary>
     TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
     public
+      /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
     end;
     THandler = class
     public
+      /// <summary>Zeitgeber: gibt den Takt an die Instanz weiter.</summary>
       procedure Tick(Sender: TObject);
+      /// <summary>Knopf „Ohne Debugger ausführen“.</summary>
       procedure RunClick(Sender: TObject);
     end;
   private class var
@@ -129,28 +143,48 @@ type
     /// <summary>Eingabefeld fokussieren, sobald das Programm läuft und die IDE ihr Fenster wieder freigibt; 0 = nichts
     /// offen, sonst Zeitpunkt des Starts.</summary>
     FFocusSince: UInt64;
+    /// <summary>Legt Puffer, Fenster und Zeitgeber mit der Meldungsausgabe AMessage an.</summary>
     constructor Create(const AMessage: TProc<string>);
+    /// <summary>Gibt AText an die Meldungsausgabe.</summary>
     procedure Say(const AText: string);
+    /// <summary>Statuszeile: Anzahl der Rahmen und der eigenen, bei einer Suche AQuery mit der Zahl der
+    /// Treffer.</summary>
     procedure Tick;
+    /// <summary>Läuft gerade ein Programm?</summary>
     function Busy: Boolean;
+    /// <summary>Name des laufenden Programms; leer ohne.</summary>
     function RunName: string;
+    /// <summary>Entscheidet, ob AProject mit umgeleiteter Konsole startet, normal startet oder gar nicht.</summary>
     function Choose(const AProject: IOTAProject): TAtlasConsoleLaunchChoice;
+    /// <summary>Startet AProject mit umgeleiteter Konsole; ADebug hängt den Debugger an.</summary>
     procedure Launch(const AProject: IOTAProject; ADebug: Boolean);
+    /// <summary>Zeigt den Zustand des Programms im Fenster.</summary>
     procedure ShowState;
+    /// <summary>Setzt den Fokus ins Eingabefeld, sobald das Programm läuft; gibt nach einer Weile auf.</summary>
     procedure FocusWhenReady;
+    /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
     procedure WireFrame(AFrame: TAtlasDebugConsoleFrame);
+    /// <summary>Frame des Fensters; nil, wenn es keins gibt.</summary>
     function Frame: TAtlasDebugConsoleFrame;
+    /// <summary>Füllt die Liste neu.</summary>
     procedure Refill;
+    /// <summary>Schickt AText als Eingabe.</summary>
     procedure SendInput(const AText: string);
+    /// <summary>Schließt die Eingabe.</summary>
     procedure CloseInput;
+    /// <summary>Beendet das Programm.</summary>
     procedure StopProgram;
+    /// <summary>Leert die Ausgabe.</summary>
     procedure ClearOutput;
+    /// <summary>Öffnet die Fundstelle ALocation einer Ausgabezeile im Editor.</summary>
     procedure OpenLocation(const ALocation: TAtlasConsoleLocation);
   public
     destructor Destroy; override;
     /// <summary>Teil starten; AMessage schreibt in die Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Gibt die Instanz frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Konsolenausgabe gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.captureConsole an?</summary>
     class function Enabled: Boolean; static;
@@ -159,6 +193,7 @@ type
     /// <summary>Befehl Atlas.ConsoleRunNoDebug: aktives Projekt bauen und ohne Debugger mit Konsolenausgabe
     /// starten.</summary>
     class procedure RunWithoutDebugger; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
   end;
 

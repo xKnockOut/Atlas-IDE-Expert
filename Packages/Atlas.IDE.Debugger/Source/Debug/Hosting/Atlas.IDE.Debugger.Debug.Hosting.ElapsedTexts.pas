@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts;
-
-// Texte zur Laufzeit zwischen Haltepunkten (#579), auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte zur Laufzeit zwischen Haltepunkten.</summary>
+/// <remarks>
+/// Texte zur Laufzeit zwischen Haltepunkten (#579), auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ElapsedTexts;
 
 interface
 
@@ -12,6 +13,7 @@ type
 
   TAtlasElapsedStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasElapsedTextId): string; static;
   end;
 

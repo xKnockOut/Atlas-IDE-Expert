@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView;
-
-// Haltepunkte, die nicht greifen werden (#577), Fensterteil (nur VCL):
-//   Haltepunkte, die nicht greifen werden
-//   3 Haltepunkte werden voraussichtlich nicht halten. Doppelklick springt …
-//   ┌───────────────────────────────────────────────────────────────┐
-//   │ Kunden.pas:42  Zeile ohne Code, nächste Codezeile 44          │
-//   │ Kunden.pas:88  Inaktiver Zweig der bedingten Kompilierung (…) │
-//   │ Werkzeug.pas:7 Unit gehört nicht zum gestarteten Projekt      │
-//   └───────────────────────────────────────────────────────────────┘
-//   [Auf nächste Codezeile verschieben (1)] [Trotzdem starten] [Abbrechen]
-// Vor dem Start (Launch) entscheidet der Dialog über den Start: Trotzdem
-// starten, Verschieben und starten, Abbrechen (Start unterbleibt). Aus dem
-// Befehl „Haltepunkte prüfen“ (Command) gibt es nur Verschieben und Schließen.
-// Doppelklick bzw. Eingabe auf einem Eintrag ruft AJump; der Dialog bleibt
-// offen. Zeilen zeigt er ab 1 wie der Editor.
+﻿/// <summary>Dialog der Haltepunkte, die nicht greifen werden: Liste, Sprung zur Stelle und Wahl Verschieben, Starten
+/// oder Abbrechen.</summary>
+/// <remarks>
+/// Haltepunkte, die nicht greifen werden (#577), Fensterteil (nur VCL):
+///   Haltepunkte, die nicht greifen werden
+///   3 Haltepunkte werden voraussichtlich nicht halten. Doppelklick springt …
+///   ┌───────────────────────────────────────────────────────────────┐
+///   │ Kunden.pas:42  Zeile ohne Code, nächste Codezeile 44          │
+///   │ Kunden.pas:88  Inaktiver Zweig der bedingten Kompilierung (…) │
+///   │ Werkzeug.pas:7 Unit gehört nicht zum gestarteten Projekt      │
+///   └───────────────────────────────────────────────────────────────┘
+///   [Auf nächste Codezeile verschieben (1)] [Trotzdem starten] [Abbrechen]
+/// Vor dem Start (Launch) entscheidet der Dialog über den Start: Trotzdem
+/// starten, Verschieben und starten, Abbrechen (Start unterbleibt). Aus dem
+/// Befehl „Haltepunkte prüfen“ (Command) gibt es nur Verschieben und Schließen.
+/// Doppelklick bzw. Eingabe auf einem Eintrag ruft AJump; der Dialog bleibt
+/// offen. Zeilen zeigt er ab 1 wie der Editor.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheckView;
 
 interface
 
@@ -48,17 +50,26 @@ type
     FStart: TButton;
     FCancel: TButton;
     FChoice: TAtlasBreakpointCheckChoice;
+    /// <summary>Legt die Zeile mit der Zusammenfassung an.</summary>
     procedure CreateSummary;
+    /// <summary>Legt die Liste der Befunde an.</summary>
     procedure CreateList;
+    /// <summary>Legt die Knöpfe „Verschieben“, „Trotzdem starten“ und „Abbrechen“ an.</summary>
     procedure CreateButtons;
+    /// <summary>Doppelklick: springt zum Haltepunkt des Eintrags.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Eingabetaste: springt zum Haltepunkt des Eintrags.</summary>
     procedure ListKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>Wahl „Verschieben“.</summary>
     procedure MoveClick(Sender: TObject);
+    /// <summary>Wahl „Starten“.</summary>
     procedure StartClick(Sender: TObject);
+    /// <summary>Wahl „Abbrechen“.</summary>
     procedure CancelClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog für die Befunde AProblems an; AJump springt zu einem Eintrag.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProblems: TAtlasBreakpointProblems;
       AMode: TAtlasBreakpointCheckMode; const AJump: TAtlasBreakpointJump);
     /// <summary>Liste füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded). Einmal.</summary>
@@ -72,11 +83,17 @@ type
     /// <summary>Zeigt den Dialog modal.</summary>
     class function Execute(const AProblems: TAtlasBreakpointProblems; AMode: TAtlasBreakpointCheckMode;
       const AJump: TAtlasBreakpointJump): TAtlasBreakpointCheckChoice; static;
+    /// <summary>Gewählte Antwort.</summary>
     property Choice: TAtlasBreakpointCheckChoice read FChoice;
+    /// <summary>Zeile mit der Zusammenfassung.</summary>
     property SummaryLabel: TLabel read FSummary;
+    /// <summary>Liste der Befunde.</summary>
     property ProblemList: TListBox read FList;
+    /// <summary>Knopf „Verschieben“.</summary>
     property MoveButton: TButton read FMove;
+    /// <summary>Knopf „Starten“.</summary>
     property StartButton: TButton read FStart;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
   end;
 

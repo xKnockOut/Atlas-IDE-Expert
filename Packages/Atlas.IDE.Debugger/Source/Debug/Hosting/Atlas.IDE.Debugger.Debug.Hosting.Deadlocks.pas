@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Deadlocks;
-
-// Befehl „Was wartet worauf?“ (#587): liest bei angehaltenem Programm die Aufrufstapel aller Threads
-// (IOTAProcess.Threads, IOTAThread wie im Fenster Aufrufstack), markiert eigenen Code (#578) und zeigt im
-// Ergebnisfenster die erkannten Muster und je Thread den Wartepunkt. Doppelklick wechselt zum Thread und springt
-// auf seine erste eigene Codezeile.
-//   - Der Win64-Debugger (LLDB) liefert Stapel erst nach einer Weile (csWait): Atlas fragt bis zu cRetries mal im
-//     Abstand von cIntervalMs nach; was dann noch fehlt, steht als „nicht lesbar“ in der Liste.
-//   - Wer eine Sperre hält, liefert die IDE nicht (siehe Atlas.IDE.Debugger.Debug.Threads).
-// Teil „DebugDeadlocks“ (debug.deadlocks); Release gibt Zeitgeber und die Liste im Ergebnisfenster frei (Regel 3).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Befehl „Was wartet worauf?“: Stapel aller Threads lesen und Wartepunkte im Ergebnisfenster
+/// zeigen.</summary>
+/// <remarks>
+/// Befehl „Was wartet worauf?“ (#587): liest bei angehaltenem Programm die Aufrufstapel aller Threads
+/// (IOTAProcess.Threads, IOTAThread wie im Fenster Aufrufstack), markiert eigenen Code (#578) und zeigt im
+/// Ergebnisfenster die erkannten Muster und je Thread den Wartepunkt. Doppelklick wechselt zum Thread und springt
+/// auf seine erste eigene Codezeile.
+///   - Der Win64-Debugger (LLDB) liefert Stapel erst nach einer Weile (csWait): Atlas fragt bis zu cRetries mal im
+///     Abstand von cIntervalMs nach; was dann noch fehlt, steht als „nicht lesbar“ in der Liste.
+///   - Wer eine Sperre hält, liefert die IDE nicht (siehe Atlas.IDE.Debugger.Debug.Threads).
+/// Teil „DebugDeadlocks“ (debug.deadlocks); Release gibt Zeitgeber und die Liste im Ergebnisfenster frei (Regel 3).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Deadlocks;
 
 interface
 
@@ -29,6 +31,7 @@ type
   private type
     TTicker = class
     public
+      /// <summary>Zeitgeber: zeigt das Ergebnis, sobald die Stapel gelesen sind.</summary>
       procedure Tick(Sender: TObject);
     end;
   private class var
@@ -40,11 +43,16 @@ type
     FStarted: Boolean;
     /// <summary>Stapel lesen; False, solange der Debugger noch Stapel nachliefert und Versuche übrig sind.</summary>
     class function TryRead: Boolean; static;
+    /// <summary>Zeigt Muster und Wartepunkte im Ergebnisfenster; ohne Halt nur eine Meldung.</summary>
     class procedure Show; static;
+    /// <summary>Wechselt zum Thread des Eintrags AItemId und springt auf seine erste eigene Codezeile.</summary>
     class procedure Open(const AItemId: string); static;
   public
+    /// <summary>Startet den Befehl mit der Meldungsausgabe AMessage.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Gibt Zeitgeber und Ergebnis frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist der Befehl gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl Atlas.DebugDeadlocks.</summary>
     class procedure Run; static;

@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels;
-
-// Teile des Fensters „Auswerten“ (#784) neben dem Baum, reine VCL:
-//   - TAtlasEvalFrameHooks: was der Frame an die IDE-Schicht meldet; ein
-//     Objekt, das sich Frame, Eingabezeile und Ansicht teilen.
-//   - TAtlasEvalInputBar: oben das Eingabefeld (Enter fügt den Ausdruck als
-//     Zeile an, Strg+Enter heftet ihn fest, Pfeil nach unten im leeren Feld
-//     zeigt den Verlauf) und „Nebenwirkungen erlauben“.
-//   - TAtlasEvalDetailPanel: unten die Ansicht des gewählten Werts (Text mit
-//     sichtbaren Steuerzeichen, Zeilen einer TStrings, JSON, Hex), darüber die
-//     Leiste mit den Ansichten, „Tabelle …“ (Datenmenge als Tabelle, #3024, nur
-//     mit Hooks.Table), „Ändern …“, „Festheften“ und „IDE-Dialog“. Die
-//     Zeilen-Ansicht braucht den Wert von „Ausdruck.Text“: Die IDE-Schicht
-//     wertet ihn auf Hooks.Lines aus und reicht ihn mit SetLines zurück.
-// Welcher Knoten gewählt ist, weiß nur der Frame; die Ansicht fragt ihn über
-// TAtlasEvalNodeSource.
+﻿/// <summary>Teile des Fensters „Auswerten“ neben dem Baum: Meldungen an die IDE-Schicht, Eingabezeile und
+/// Detailansicht.</summary>
+/// <remarks>
+/// Teile des Fensters „Auswerten“ (#784) neben dem Baum, reine VCL:
+///   - TAtlasEvalFrameHooks: was der Frame an die IDE-Schicht meldet; ein
+///     Objekt, das sich Frame, Eingabezeile und Ansicht teilen.
+///   - TAtlasEvalInputBar: oben das Eingabefeld (Enter fügt den Ausdruck als
+///     Zeile an, Strg+Enter heftet ihn fest, Pfeil nach unten im leeren Feld
+///     zeigt den Verlauf) und „Nebenwirkungen erlauben“.
+///   - TAtlasEvalDetailPanel: unten die Ansicht des gewählten Werts (Text mit
+///     sichtbaren Steuerzeichen, Zeilen einer TStrings, JSON, Hex), darüber die
+///     Leiste mit den Ansichten, „Tabelle …“ (Datenmenge als Tabelle, #3024, nur
+///     mit Hooks.Table), „Ändern …“, „Festheften“ und „IDE-Dialog“. Die
+///     Zeilen-Ansicht braucht den Wert von „Ausdruck.Text“: Die IDE-Schicht
+///     wertet ihn auf Hooks.Lines aus und reicht ihn mit SetLines zurück.
+/// Welcher Knoten gewählt ist, weiß nur der Frame; die Ansicht fragt ihn über
+/// TAtlasEvalNodeSource.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EvaluatePanels;
 
 interface
 
@@ -56,11 +58,15 @@ type
     property Delete: TAtlasEvalNodeProc read FDelete write FDelete;
     /// <summary>Erstes Aufklappen: Felder holen, danach Refresh.</summary>
     property Expand: TAtlasEvalNodeProc read FExpand write FExpand;
+    /// <summary>Wert einer Zeile ändern.</summary>
     property Modify: TAtlasEvalNodeProc read FModify write FModify;
     /// <summary>Zeilen-Ansicht: „Ausdruck.Text“ auswerten und mit SetLines zurückreichen.</summary>
     property Lines: TAtlasEvalNodeProc read FLines write FLines;
+    /// <summary>Verlauf der Ausdrücke.</summary>
     property History: TFunc<TArray<string>> read FHistory write FHistory;
+    /// <summary>Aufrufe beim Auswerten erlauben oder verbieten.</summary>
     property SideEffects: TProc<Boolean> read FSideEffects write FSideEffects;
+    /// <summary>Dialog „Auswerten/Ändern“ der IDE öffnen.</summary>
     property IdeDialog: TProc read FIdeDialog write FIdeDialog;
     /// <summary>„Tabelle …“: Datenmenge des Knotens als Tabelle zeigen (#3024); nil blendet den Knopf aus.</summary>
     property Table: TAtlasEvalNodeProc read FTable write FTable;
@@ -73,20 +79,26 @@ type
     FInput: TEdit;
     FSideEffectsCheck: TCheckBox;
     FHistoryMenu: TPopupMenu;
+    /// <summary>Enter fügt den Ausdruck an, Strg+Enter heftet ihn fest, Pfeil runter zeigt den Verlauf.</summary>
     procedure InputKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Meldet die Wahl „Aufrufe erlauben“.</summary>
     procedure SideEffectsClick(Sender: TObject);
+    /// <summary>Übernimmt den gewählten Ausdruck aus dem Verlauf ins Eingabefeld.</summary>
     procedure HistoryClick(Sender: TObject);
     /// <summary>Enter fügt an, Strg+Enter heftet fest (beide leeren das Feld).</summary>
     procedure Submit(const AHook: TProc<string>);
   public
     /// <summary>AFrame ist Besitzer und Elternfenster; seine Auflösung bestimmt die Größen.</summary>
     constructor CreateIn(AFrame: TWinControl; AHooks: TAtlasEvalFrameHooks);
+    /// <summary>Setzt „Aufrufe erlauben“, ohne das Ereignis auszulösen.</summary>
     procedure SetSideEffects(AValue: Boolean);
     /// <summary>Ausdruck ins Eingabefeld (Strg+F7 mit Bezeichner unter dem Cursor) und Fokus dorthin.</summary>
     procedure FocusInput(const AExpression: string);
     /// <summary>Verlaufsmenü unter dem Eingabefeld zeigen (Pfeil nach unten im leeren Feld).</summary>
     procedure ShowHistory;
+    /// <summary>Eingabefeld.</summary>
     property Input: TEdit read FInput;
+    /// <summary>„Aufrufe erlauben“.</summary>
     property SideEffectsCheck: TCheckBox read FSideEffectsCheck;
   end;
 
@@ -109,16 +121,25 @@ type
     FLinesKey: string;
     FLinesOk: Boolean;
     FLinesText: string;
+    /// <summary>Legt die Leiste mit Ansichten und Knöpfen an.</summary>
     procedure BuildBar(AFrame: TWinControl);
+    /// <summary>Wechselt zur Ansicht des Knopfs.</summary>
     procedure ViewClick(Sender: TObject);
+    /// <summary>Ändert den Wert des gewählten Knotens.</summary>
     procedure ModifyClick(Sender: TObject);
+    /// <summary>Öffnet die Tabelle zum gewählten Knoten, wenn möglich.</summary>
     procedure TableClick(Sender: TObject);
+    /// <summary>Heftet den gewählten Knoten fest oder löst ihn.</summary>
     procedure PinClick(Sender: TObject);
+    /// <summary>Öffnet den Dialog „Auswerten/Ändern“ der IDE.</summary>
     procedure IdeDialogClick(Sender: TObject);
     /// <summary>Zeilen-Ansicht: Wert von „.Text“ fehlt noch. Anfragen, bis dahin „wird ausgewertet“; True, wenn
     /// angefragt.</summary>
     function RequestLines(ANode: IAtlasEvalNode): Boolean;
+    /// <summary>Zeigt den Wert von ANode in der gewählten Ansicht; AOk und ALines aus der Auswertung der
+    /// Zeilen.</summary>
     procedure ShowValue(ANode: IAtlasEvalNode; AOk: Boolean; const ALines: string);
+    /// <summary>Knopf der Ansicht AView.</summary>
     function GetViewButton(AView: TAtlasEvalView): TSpeedButton;
   public
     /// <summary>AFrame ist Besitzer und Elternfenster; seine Auflösung bestimmt die Größen. ASource liefert den
@@ -128,6 +149,7 @@ type
     procedure ShowSelected;
     /// <summary>Knöpfe für den gewählten Knoten freigeben, „Festheften“ bzw. „Lösen“.</summary>
     procedure UpdateButtons;
+    /// <summary>Wechselt zur Ansicht AView.</summary>
     procedure SetView(AView: TAtlasEvalView);
     /// <summary>Wert von „Ausdruck.Text“ für die Zeilen-Ansicht des Knotens mit AKey.</summary>
     procedure SetLines(const AKey: string; AOk: Boolean; const AText: string);
@@ -140,12 +162,19 @@ type
     /// <summary>Inhalt der Ansicht; AUnfit: Ansicht passt nicht, gezeigt wird der Text.</summary>
     class function DetailText(ANode: IAtlasEvalNode; AView: TAtlasEvalView; ALinesOk: Boolean;
       const ALines: string; out AUnfit: Boolean): string; static;
+    /// <summary>Leiste mit Ansichten und Knöpfen.</summary>
     property Bar: TFlowPanel read FBar;
+    /// <summary>Knöpfe der Ansichten.</summary>
     property ViewButtons[AView: TAtlasEvalView]: TSpeedButton read GetViewButton;
+    /// <summary>Knopf „Tabelle …“.</summary>
     property TableButton: TButton read FTableButton;
+    /// <summary>Knopf „Ändern …“.</summary>
     property ModifyButton: TButton read FModifyButton;
+    /// <summary>Knopf „Festheften“.</summary>
     property PinButton: TButton read FPinButton;
+    /// <summary>Knopf für den Dialog der IDE.</summary>
     property IdeDialogButton: TButton read FIdeDialogButton;
+    /// <summary>Textfeld der Detailansicht.</summary>
     property Memo: TMemo read FMemo;
   end;
 

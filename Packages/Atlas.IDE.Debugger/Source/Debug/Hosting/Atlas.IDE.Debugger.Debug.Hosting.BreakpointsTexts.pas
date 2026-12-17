@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
-
-// Texte zur Verwaltung der Haltepunkte: Fenster „Haltepunkte“, Prüfung, Haltepunkt-Sätze, Anker nach Änderungen von
-// außen und Regeln, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
-// Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte zur Verwaltung der Haltepunkte.</summary>
+/// <remarks>
+/// Texte zur Verwaltung der Haltepunkte: Fenster „Haltepunkte“, Prüfung, Haltepunkt-Sätze, Anker nach Änderungen von
+/// außen und Regeln, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointsTexts;
 
 interface
 
@@ -43,6 +44,7 @@ type
 
   TAtlasBreakpointsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasBreakpointsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasBreakpointsTextId; const AArgs: array of const): string; static;

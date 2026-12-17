@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointList;
-
-// Haltepunktfenster (#863), IDE-Seite: liest die Quelltext-Haltepunkte der IDE
-// (IOTADebuggerServices.SourceBkpts) in Zeilen (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel),
-// ergänzt Methode (Atlas.Plugin.Editor.MethodToggle über den Text aus Puffer oder
-// Platte), Trefferzahl dieser Sitzung und Etiketten
-// (Atlas.IDE.Debugger.Debug.BreakpointTags, persönlich unter %LOCALAPPDATA%\Atlas) und
-// führt die Befehle des Fensters aus.
-// - Änderungen der IDE (angelegt, gelöscht, geändert) meldet die Debug-Sitzung
-//   über IAtlasIdeDebugBreakpointListener; gelesen wird danach gesammelt über
-//   einen Zeitgeber, nicht im Notifier.
-// - Trefferzahl: Beginn einer Sitzung setzt auf 0; jeder Halt an einer Zeile
-//   mit Quelltext-Haltepunkt zählt eins dazu.
-// - Löschen merkt sich Ort, Eigenschaften und Etiketten; „Rückgängig“ legt die
-//   zuletzt gelöschten Haltepunkte wieder an, solange das Modul läuft.
-// Nur im Hauptthread.
+﻿/// <summary>Haltepunktfenster in der IDE: Quelltext-Haltepunkte lesen, ergänzen und ins Fenster bringen.</summary>
+/// <remarks>
+/// Haltepunktfenster (#863), IDE-Seite: liest die Quelltext-Haltepunkte der IDE
+/// (IOTADebuggerServices.SourceBkpts) in Zeilen (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel),
+/// ergänzt Methode (Atlas.Plugin.Editor.MethodToggle über den Text aus Puffer oder
+/// Platte), Trefferzahl dieser Sitzung und Etiketten
+/// (Atlas.IDE.Debugger.Debug.BreakpointTags, persönlich unter %LOCALAPPDATA%\Atlas) und
+/// führt die Befehle des Fensters aus.
+/// - Änderungen der IDE (angelegt, gelöscht, geändert) meldet die Debug-Sitzung
+///   über IAtlasIdeDebugBreakpointListener; gelesen wird danach gesammelt über
+///   einen Zeitgeber, nicht im Notifier.
+/// - Trefferzahl: Beginn einer Sitzung setzt auf 0; jeder Halt an einer Zeile
+///   mit Quelltext-Haltepunkt zählt eins dazu.
+/// - Löschen merkt sich Ort, Eigenschaften und Etiketten; „Rückgängig“ legt die
+///   zuletzt gelöschten Haltepunkte wieder an, solange das Modul läuft.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointList;
 
 interface
 
@@ -25,14 +26,19 @@ type
   public
     /// <summary>Fenster anmelden (Register), damit der Desktop es wiederherstellt.</summary>
     class procedure Install(const AMessage: TProc<string>); static;
+    /// <summary>Beendet das Fenster und vergisst die Meldungsausgabe.</summary>
     class procedure Uninstall; static;
     /// <summary>Teil DebugBreakpointsWindow: Sitzung beobachten, Etiketten laden.</summary>
     class procedure Start; static;
+    /// <summary>Meldet den Empfänger ab und gibt die Zeitgeber frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist das Haltepunktfenster gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Haltepunkte (Atlas)“.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Wendet die Einstellungen an; ist das Fenster abgeschaltet, wird es geschlossen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
   end;
 

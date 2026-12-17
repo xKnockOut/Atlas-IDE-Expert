@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DataBreakView;
-
-// Anhalten bei Datenzugriff (#870), Fensterteil (nur VCL):
-// - TAtlasDataBreakDialog: Arten (SQL, HTTP, je mit Zahl der Stellen) und ihre
-//   Muster, Groß-/Kleinschreibung, was bei Treffer geschieht (anhalten oder
-//   nur protokollieren), darunter die Zahl der Aufrufe und Haltestellen zur
-//   aktuellen Wahl.
-// - TAtlasDataBreakBar: Leiste nach dem Halt (TAtlasStopBar)
-//     Angehalten bei Datenzugriff: Kunde.pas:43 · TfrmKunde.Speichern · qryKunde.ExecSQL
-//     UPDATE Kunden SET Name = :Name WHERE ID = :ID [Name='Müller', ID='7']
-//     Weiter beobachten   Nur protokollieren   Beenden
-// Der Dialog erbt von TAtlasDialog (IDE-Thema, Dialogschrift, Knopfleiste);
-// Zeilen in logischen Pixeln.
+﻿/// <summary>Dialog und Leiste von „Anhalten bei Datenzugriff“.</summary>
+/// <remarks>
+/// Anhalten bei Datenzugriff (#870), Fensterteil (nur VCL):
+/// - TAtlasDataBreakDialog: Arten (SQL, HTTP, je mit Zahl der Stellen) und ihre
+///   Muster, Groß-/Kleinschreibung, was bei Treffer geschieht (anhalten oder
+///   nur protokollieren), darunter die Zahl der Aufrufe und Haltestellen zur
+///   aktuellen Wahl.
+/// - TAtlasDataBreakBar: Leiste nach dem Halt (TAtlasStopBar)
+///     Angehalten bei Datenzugriff: Kunde.pas:43 · TfrmKunde.Speichern · qryKunde.ExecSQL
+///     UPDATE Kunden SET Name = :Name WHERE ID = :ID [Name='Müller', ID='7']
+///     Weiter beobachten   Nur protokollieren   Beenden
+/// Der Dialog erbt von TAtlasDialog (IDE-Thema, Dialogschrift, Knopfleiste);
+/// Zeilen in logischen Pixeln.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DataBreakView;
 
 interface
 
@@ -46,12 +47,19 @@ type
     FChoice: TAtlasDataChoice;
     FCountText: TAtlasDataBreakCount;
     FPrepared: Boolean;
+    /// <summary>Neues Kontrollkästchen in einer eigenen Zeile.</summary>
     function AddCheck(const ACaption: string): TCheckBox;
+    /// <summary>Neues Feld für ein Muster mit Hinweistext AHint, eingerückt.</summary>
     function AddPattern(const AHint: string): TEdit;
+    /// <summary>Neue Optionsschaltfläche, eingerückt.</summary>
     function AddRadio(const ACaption: string): TRadioButton;
+    /// <summary>Legt die Knöpfe „OK“ und „Abbrechen“ an.</summary>
     procedure CreateButtons;
+    /// <summary>Wahl geändert: Musterfelder freigeben und Zahlen neu zeigen.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Schließt mit OK, wenn mindestens eine Art gewählt ist.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Schließt ohne Übernahme.</summary>
     procedure CancelClick(Sender: TObject);
   protected
     procedure DoShow; override;
@@ -66,14 +74,23 @@ type
     /// <summary>Zeigt den Dialog modal; True mit der Wahl in AChoice.</summary>
     class function Execute(var AChoice: TAtlasDataChoice; ASqlCount, AHttpCount: Integer;
       const ACount: TAtlasDataBreakCount): Boolean; static;
+    /// <summary>Art SQL.</summary>
     property SqlCheck: TCheckBox read FSql;
+    /// <summary>Muster für SQL.</summary>
     property SqlPatternEdit: TEdit read FSqlPattern;
+    /// <summary>Art HTTP.</summary>
     property HttpCheck: TCheckBox read FHttp;
+    /// <summary>Muster für HTTP.</summary>
     property HttpPatternEdit: TEdit read FHttpPattern;
+    /// <summary>Groß- und Kleinschreibung ignorieren.</summary>
     property IgnoreCaseCheck: TCheckBox read FIgnoreCase;
+    /// <summary>Bei Treffer anhalten.</summary>
     property StopRadio: TRadioButton read FStop;
+    /// <summary>Bei Treffer nur protokollieren.</summary>
     property LogRadio: TRadioButton read FLog;
+    /// <summary>Zahl der Aufrufe und Haltestellen.</summary>
     property CountLabel: TAtlasNoteLabel read FCount;
+    /// <summary>OK-Knopf.</summary>
     property OkButton: TButton read FOk;
   end;
 
@@ -91,7 +108,9 @@ type
     procedure ShowFor(const APlace, ADetail: string; const APoint: TPoint);
     /// <summary>Wie ein Klick auf den Verweis AAction.</summary>
     procedure Act(AAction: TAtlasDataBreakAction);
+    /// <summary>Fläche des Verweises zur Aktion AAction.</summary>
     function ActionRect(AAction: TAtlasDataBreakAction): TRect;
+    /// <summary>Verweis der Leiste angeklickt.</summary>
     property OnAction: TProc<TAtlasDataBreakAction> read FOnAction write FOnAction;
   end;
 

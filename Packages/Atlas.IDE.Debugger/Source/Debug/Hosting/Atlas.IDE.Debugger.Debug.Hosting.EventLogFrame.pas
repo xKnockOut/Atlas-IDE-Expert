@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame;
-
-// Inhalt des Seitenfensters „Ereignisprotokoll“ (#580), reine VCL: oben die
-// Art („Alle Arten“ oder eine), der Filter (Wörter oder /Ausdruck/, gemerkte
-// Filter des Projekts in der Auswahl) und „Filter merken“, darunter die
-// virtuelle Liste mit Zeit (relativ zum Start), Art, Thread und Text, Farben
-// nach debug.eventLogColors. Unten die Summe bzw. der Hinweis auf einen
-// ungültigen Ausdruck. Neue Einträge rollen die Liste mit, solange keine
-// Zeile gewählt ist.
-// Bedienung: Doppelklick oder Enter springt zum Quelltext (OnOpen), Strg+C
-// kopiert die Zeile. Kontextmenü: Springen, Kopieren, Als Textdatei speichern
-// (OnSave), Gemerkten Filter entfernen (OnForgetFilter), Leeren (OnClear).
-// Die IDE-Schicht hält das Protokoll und ruft nach Änderungen Refill. Die DFM
-// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
-// verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Seitenfensters „Ereignisprotokoll“: Art, Filter, Liste der Einträge und Summe.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Ereignisprotokoll“ (#580), reine VCL: oben die
+/// Art („Alle Arten“ oder eine), der Filter (Wörter oder /Ausdruck/, gemerkte
+/// Filter des Projekts in der Auswahl) und „Filter merken“, darunter die
+/// virtuelle Liste mit Zeit (relativ zum Start), Art, Thread und Text, Farben
+/// nach debug.eventLogColors. Unten die Summe bzw. der Hinweis auf einen
+/// ungültigen Ausdruck. Neue Einträge rollen die Liste mit, solange keine
+/// Zeile gewählt ist.
+/// Bedienung: Doppelklick oder Enter springt zum Quelltext (OnOpen), Strg+C
+/// kopiert die Zeile. Kontextmenü: Springen, Kopieren, Als Textdatei speichern
+/// (OnSave), Gemerkten Filter entfernen (OnForgetFilter), Leeren (OnClear).
+/// Die IDE-Schicht hält das Protokoll und ruft nach Änderungen Refill. Die DFM
+/// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
+/// verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EventLogFrame;
 
 interface
 
@@ -40,14 +41,22 @@ type
       FSaveItem: TMenuItem;
       FForgetItem: TMenuItem;
       FClearItem: TMenuItem;
+      /// <summary>Neuer Menüeintrag mit Beschriftung ACaption und Klick AClick.</summary>
       function AddItem(const ACaption: string; AClick: TNotifyEvent): TMenuItem;
+      /// <summary>Gibt die Einträge je nach Auswahl und Inhalt frei.</summary>
       procedure MenuPopup(Sender: TObject);
+      /// <summary>Springt zur Stelle des gewählten Eintrags.</summary>
       procedure OpenClick(Sender: TObject);
+      /// <summary>Kopiert den gewählten Eintrag.</summary>
       procedure CopyClick(Sender: TObject);
+      /// <summary>Speichert das Protokoll.</summary>
       procedure SaveClick(Sender: TObject);
+      /// <summary>Vergisst den aktuellen Filter.</summary>
       procedure ForgetClick(Sender: TObject);
+      /// <summary>Leert das Protokoll.</summary>
       procedure ClearClick(Sender: TObject);
     public
+      /// <summary>Legt das Kontextmenü für AFrame an.</summary>
       constructor CreateFor(AFrame: TAtlasDebugEventLogFrame);
     end;
     /// <summary>Ereignisse an die IDE-Schicht.</summary>
@@ -72,21 +81,36 @@ type
     /// <summary>Indizes der gezeigten Einträge im Protokoll.</summary>
     FShown: TArray<Integer>;
     FEvents: TEvents;
+    /// <summary>Legt die Leiste mit Art, Filter und „Filter merken“ an.</summary>
     procedure CreateFilterBar;
+    /// <summary>Legt die Liste an.</summary>
     procedure CreateList;
+    /// <summary>Füllt die Auswahl der Arten und behält die Wahl.</summary>
     procedure FillKinds;
+    /// <summary>Füllt die gemerkten Filter in die Auswahl und behält den Text.</summary>
     procedure FillSavedFilters;
+    /// <summary>Filter aus Text und gewählter Art.</summary>
     function CurrentFilter: TAtlasEventFilter;
+    /// <summary>Filter geändert: neu füllen.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>Merkt den aktuellen Filter.</summary>
     procedure RememberClick(Sender: TObject);
+    /// <summary>Ist der aktuelle Filter gemerkt?</summary>
     function HasSavedFilter: Boolean;
+    /// <summary>Füllt den Listeneintrag Item aus dem Protokoll.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
+    /// <summary>Doppelklick: springt zur Stelle des Eintrags.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Enter springt, Strg+C kopiert.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Halt im Prozess AProcess: entfernt die Halte und zeigt die Leiste, wenn er an einer der Stellen
+    /// steht.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Zeichnet eine Teilzelle in der Farbe ihrer Art.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
+    /// <summary>Setzt die Farben für AItem nach Thema und Art.</summary>
     procedure RowColor(AItem: TListItem);
   protected
     procedure CreateWnd; override;
@@ -101,12 +125,19 @@ type
     /// <summary>Eintrag mit Zeit AElapsedMs und Text AText wählen und zeigen (Sprung aus dem Logpunkt-Verlauf);
     /// False, wenn der Filter ihn ausblendet oder es ihn nicht mehr gibt.</summary>
     function SelectEntry(AElapsedMs: Int64; const AText: string): Boolean;
+    /// <summary>Springt zur Stelle des gewählten Eintrags.</summary>
     procedure OpenSelected;
+    /// <summary>Kopiert den Text des gewählten Eintrags.</summary>
     procedure CopySelected;
+    /// <summary>Zur Stelle eines Eintrags springen.</summary>
     property OnOpen: TProc<TAtlasEventEntry> read FEvents.Open write FEvents.Open;
+    /// <summary>Protokoll speichern.</summary>
     property OnSave: TProc read FEvents.Save write FEvents.Save;
+    /// <summary>Protokoll leeren.</summary>
     property OnClear: TProc read FEvents.Clear write FEvents.Clear;
+    /// <summary>Filter merken.</summary>
     property OnRememberFilter: TProc<string> read FEvents.RememberFilter write FEvents.RememberFilter;
+    /// <summary>Filter vergessen.</summary>
     property OnForgetFilter: TProc<string> read FEvents.ForgetFilter write FEvents.ForgetFilter;
   end;
 

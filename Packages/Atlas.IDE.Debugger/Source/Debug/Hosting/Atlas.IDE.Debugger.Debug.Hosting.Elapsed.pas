@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Elapsed;
-
-// Laufzeit zwischen Haltepunkten (#579) in der IDE:
-//   - Messung: Die Debug-Sitzung zählt, wie lange der Prozess vor dem gemeldeten Halt lief
-//     (TAtlasIdeDebugSession.RunTimeBeforeStop); angehaltene Zeit und eigene Auswertungen zählen nicht.
-//   - Ort: oberster Rahmen des angehaltenen Threads (LLDB liefert ihn verzögert, dann erneut über den Takt
-//     der Basis); ohne Quelltext keine Anzeige, die Messung steht trotzdem im Verlauf.
-//   - Anzeige: „+124 ms“ am Ende der Zeile des Ausführungspunkts (Zeichnen und Klick in der Basis
-//     TAtlasIdeDebugLineNote). Am Haltepunkt immer, bei Schritten und Pausen ab 1 ms (TAtlasElapsed).
-//   - Klick auf den Text: Menü mit dem Hinweis, dass die Zeit Debugger-Aufwand enthält, und den letzten 20
-//     Messungen mit Start- und Zielzeile.
-//   - Fortsetzen und Ende der Sitzung nehmen die Anzeige weg; eine neue Sitzung leert den Verlauf.
-// Ohne debug.showElapsed ist nichts angemeldet. Nur im Hauptthread verwenden.
+﻿/// <summary>Laufzeit zwischen Haltepunkten in der IDE: misst die Zeit bis zum Halt und zeigt sie am
+/// Zeilenende.</summary>
+/// <remarks>
+/// Laufzeit zwischen Haltepunkten (#579) in der IDE:
+///   - Messung: Die Debug-Sitzung zählt, wie lange der Prozess vor dem gemeldeten Halt lief
+///     (TAtlasIdeDebugSession.RunTimeBeforeStop); angehaltene Zeit und eigene Auswertungen zählen nicht.
+///   - Ort: oberster Rahmen des angehaltenen Threads (LLDB liefert ihn verzögert, dann erneut über den Takt
+///     der Basis); ohne Quelltext keine Anzeige, die Messung steht trotzdem im Verlauf.
+///   - Anzeige: „+124 ms“ am Ende der Zeile des Ausführungspunkts (Zeichnen und Klick in der Basis
+///     TAtlasIdeDebugLineNote). Am Haltepunkt immer, bei Schritten und Pausen ab 1 ms (TAtlasElapsed).
+///   - Klick auf den Text: Menü mit dem Hinweis, dass die Zeit Debugger-Aufwand enthält, und den letzten 20
+///     Messungen mit Start- und Zielzeile.
+///   - Fortsetzen und Ende der Sitzung nehmen die Anzeige weg; eine neue Sitzung leert den Verlauf.
+/// Ohne debug.showElapsed ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Elapsed;
 
 interface
 
@@ -29,7 +31,9 @@ type
     FFileName: string;
     FLine: Integer;
     FLineText: string;
+    /// <summary>Legt Modell und Zeitgeber an.</summary>
     constructor Create;
+    /// <summary>Verwirft die laufende Messung und die Anzeige im Editor.</summary>
     procedure Drop;
   protected
     procedure SessionStarted; override;
@@ -43,8 +47,11 @@ type
     procedure HistoryItems(out AHint, AHeader: string; out ALines: TArray<string>); override;
   public
     destructor Destroy; override;
+    /// <summary>Legt die Instanz an und meldet sie bei der Sitzung an.</summary>
     class procedure Start; static;
+    /// <summary>Gibt die Instanz frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Funktion gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.showElapsed an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

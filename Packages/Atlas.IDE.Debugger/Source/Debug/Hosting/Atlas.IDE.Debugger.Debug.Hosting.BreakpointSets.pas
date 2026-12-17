@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets;
-
-// Haltepunkt-Sätze (#586) im Debugger der IDE:
-// - Befehle „Haltepunkte als Satz speichern …“, „Haltepunkt-Satz wechseln …“,
-//   „… hinzufügen …“ und „… löschen …“ (Menü Atlas, Befehlspalette) für das
-//   aktive Projekt; Sätze liegen in <Projektordner>/.atlas/breakpoints.
-// - Speichern nimmt alle Quelltext-Haltepunkte (an und aus) mit Anker an der
-//   Methode und ihren Eigenschaften; Texte offener Dateien aus dem Editor.
-// - Wechseln legt fehlende Haltepunkte des Satzes an, schaltet seine ein bzw.
-//   aus wie gespeichert und die Haltepunkte anderer Sätze aus (gelöscht wird
-//   nichts); Hinzufügen tut dasselbe ohne Ausschalten. Haltepunkte ohne Satz
-//   bleiben unberührt. Nicht mehr auffindbare meldet eine Zeile je
-//   Haltepunkt in den Meldungen.
-// - debug.breakpointSetPerBranch: Ein Zeitgeber (10 s) fragt im Hintergrund,
-//   ob die Arbeitskopie des aktiven Projekts den Branch gewechselt hat
-//   (TAtlasVcsWatch, git bzw. svn nur nach geänderten Verwaltungsdateien);
-//   gibt es einen Satz mit diesem Branch, wird er aktiv.
-// Ein Teil der Feature-Tabelle (Teil der Befehle des Debuggers); Release hält
-// den Zeitgeber an. Nur im Hauptthread.
+﻿/// <summary>Haltepunkt-Sätze in der IDE: speichern, wechseln, hinzufügen und löschen, auf Wunsch je Branch.</summary>
+/// <remarks>
+/// Haltepunkt-Sätze (#586) im Debugger der IDE:
+/// - Befehle „Haltepunkte als Satz speichern …“, „Haltepunkt-Satz wechseln …“,
+///   „… hinzufügen …“ und „… löschen …“ (Menü Atlas, Befehlspalette) für das
+///   aktive Projekt; Sätze liegen in &lt;Projektordner&gt;/.atlas/breakpoints.
+/// - Speichern nimmt alle Quelltext-Haltepunkte (an und aus) mit Anker an der
+///   Methode und ihren Eigenschaften; Texte offener Dateien aus dem Editor.
+/// - Wechseln legt fehlende Haltepunkte des Satzes an, schaltet seine ein bzw.
+///   aus wie gespeichert und die Haltepunkte anderer Sätze aus (gelöscht wird
+///   nichts); Hinzufügen tut dasselbe ohne Ausschalten. Haltepunkte ohne Satz
+///   bleiben unberührt. Nicht mehr auffindbare meldet eine Zeile je
+///   Haltepunkt in den Meldungen.
+/// - debug.breakpointSetPerBranch: Ein Zeitgeber (10 s) fragt im Hintergrund,
+///   ob die Arbeitskopie des aktiven Projekts den Branch gewechselt hat
+///   (TAtlasVcsWatch, git bzw. svn nur nach geänderten Verwaltungsdateien);
+///   gibt es einen Satz mit diesem Branch, wird er aktiv.
+/// Ein Teil der Feature-Tabelle (Teil der Befehle des Debuggers); Release hält
+/// den Zeitgeber an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets;
 
 interface
 
@@ -45,29 +46,44 @@ type
     // Stellen der Sätze für SetNamesAt: Schlüssel Datei|Zeile, Wert die Namen mit Zeilenumbruch getrennt.
     FPlaces: TStringList;
     FPlacesAt: UInt64;
+    /// <summary>Liest die Orte der Haltepunkte der Sätze im Projektordner neu.</summary>
     class procedure ReadPlaces; static;
+    /// <summary>Ordner des aktiven Projekts in AFolder; False ohne Projekt.</summary>
     class function ProjectFolder(out AFolder: string): Boolean; static;
+    /// <summary>Sätze im Projektordner AFolder, nach Dateinamen sortiert.</summary>
     class function LoadSets(const AFolder: string): TAtlasBreakpointSetList; static;
+    /// <summary>Alle Quelltext-Haltepunkte mit Anker in AEntries; False ohne Haltepunkte.</summary>
     class function Capture(out AEntries: TAtlasBreakpointSetEntries): Boolean; static;
+    /// <summary>Wendet den Satz AIndex aus ASets an; AExclusive entfernt zuvor alle übrigen Haltepunkte.</summary>
     class procedure Apply(const ASets: TAtlasBreakpointSetList; AIndex: Integer; AExclusive: Boolean;
       const APrefix: string); static;
     /// <summary>Name und Branch im Dialog erfragen; False bei Abbrechen oder unbrauchbarem Namen.</summary>
     class function AskSet(const AFolder: string; var ASet: TAtlasBreakpointSet): Boolean; static;
     /// <summary>Satz in seine Datei schreiben; False mit Meldung.</summary>
     class function WriteSet(const AFolder: string; const ASet: TAtlasBreakpointSet): Boolean; static;
+    /// <summary>Lässt den Benutzer einen Satz für AMode wählen; False ohne Projekt, ohne Sätze oder bei
+    /// Abbruch.</summary>
     class function Choose(AMode: TAtlasBreakpointSetMode; out AFolder: string; out ASets: TAtlasBreakpointSetList;
       out AIndex: Integer): Boolean; static;
+    /// <summary>Zeitgeber: beobachtet den Branch des Projektordners, wenn Sätze je Branch eingeschaltet sind.</summary>
     class procedure Tick(Sender: TObject);
+    /// <summary>Neuer Branch ABranch: bei einem Wechsel (ASwitched) den Satz dieses Branches anwenden.</summary>
     class procedure BranchArrived(const ABranch: string; ASwitched: Boolean); static;
   public
     /// <summary>Teil starten: Zeitgeber für den Branch-Wechsel. AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Hält Zeitgeber und Beobachtung an und gibt alles frei.</summary>
     class procedure Release; static;
+    /// <summary>Sind die Haltepunkt-Sätze gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Befehl „Haltepunkte als Satz speichern …“.</summary>
     class procedure SaveSet; static;
+    /// <summary>Befehl „Haltepunkt-Satz wechseln …“.</summary>
     class procedure SwitchSet; static;
+    /// <summary>Befehl „Haltepunkt-Satz hinzufügen …“.</summary>
     class procedure AddSet; static;
+    /// <summary>Befehl „Haltepunkt-Satz löschen …“.</summary>
     class procedure DeleteSet; static;
     /// <summary>Namen der Sätze des aktiven Projekts, in denen ein Haltepunkt an AFileName/ALine (ab 0) steht
     /// (für das Haltepunktfenster #863). Die Sätze werden höchstens alle cPlacesMs neu gelesen.</summary>

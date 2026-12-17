@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList;
-
-// Fenster „Exception-Regeln“ (#838), reine VCL: alle Regeln in der Reihenfolge,
-// in der sie gelten (persönliche vor denen der Projektdatei), mit Treffern der
-// laufenden Sitzung.
-//   Ein | Klasse | Ort | Meldung | Aktion | Herkunft | Treffer
-//   [Neu …] [Bearbeiten …] [Ein/Aus] [Löschen] [Nach oben] [Nach unten]
-//   [Projektdatei öffnen]
-//   Die erste passende Regel gewinnt; …
-//                                            [Übernehmen] [Abbrechen]
-// Persönliche Regeln und die des Projekts lassen sich ändern, löschen und
-// innerhalb ihrer Gruppe verschieben (Knöpfe oder Ziehen mit der Maus); „Gilt
-// für“ im Dialog wechselt die Gruppe, die Regel kommt dann an deren Ende,
-// ebenso neue Regeln. Speichern übernimmt der Aufrufer (RulesOf je Herkunft).
-// Bearbeitet wird über Editor (Vorgabe TAtlasExceptionRuleEditDialog.Execute).
-// Aufgebaut im Code (keine DFM).
+﻿/// <summary>Fenster „Exception-Regeln“: alle Regeln in der Reihenfolge, in der sie gelten, mit Treffern.</summary>
+/// <remarks>
+/// Fenster „Exception-Regeln“ (#838), reine VCL: alle Regeln in der Reihenfolge,
+/// in der sie gelten (persönliche vor denen der Projektdatei), mit Treffern der
+/// laufenden Sitzung.
+///   Ein | Klasse | Ort | Meldung | Aktion | Herkunft | Treffer
+///   [Neu …] [Bearbeiten …] [Ein/Aus] [Löschen] [Nach oben] [Nach unten]
+///   [Projektdatei öffnen]
+///   Die erste passende Regel gewinnt; …
+///                                            [Übernehmen] [Abbrechen]
+/// Persönliche Regeln und die des Projekts lassen sich ändern, löschen und
+/// innerhalb ihrer Gruppe verschieben (Knöpfe oder Ziehen mit der Maus); „Gilt
+/// für“ im Dialog wechselt die Gruppe, die Regel kommt dann an deren Ende,
+/// ebenso neue Regeln. Speichern übernimmt der Aufrufer (RulesOf je Herkunft).
+/// Bearbeitet wird über Editor (Vorgabe TAtlasExceptionRuleEditDialog.Execute).
+/// Aufgebaut im Code (keine DFM).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleList;
 
 interface
 
@@ -46,36 +47,55 @@ type
     FButtons: array[TAtlasRuleListButton] of TButton;
     FEditor: TAtlasExceptionRuleEditor;
     FOpenProject: TProc;
+    /// <summary>Legt die Liste an.</summary>
     procedure CreateList;
+    /// <summary>Legt die Knöpfe an.</summary>
     procedure CreateButtons;
+    /// <summary>Auswahl geändert: Knöpfe anpassen.</summary>
     procedure ListSelect(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Doppelklick bearbeitet die Regel.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Ziehen erlaubt nur innerhalb derselben Herkunft.</summary>
     procedure ListDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
+    /// <summary>Verschiebt die gewählte Regel an die Stelle des Ziels.</summary>
     procedure ListDragDrop(Sender, Source: TObject; X, Y: Integer);
+    /// <summary>Legt eine neue Regel an, am Ende ihrer Herkunft.</summary>
     procedure NewClick(Sender: TObject);
+    /// <summary>Bearbeitet die gewählte Regel.</summary>
     procedure EditClick(Sender: TObject);
+    /// <summary>Schaltet die gewählte Regel ein oder aus.</summary>
     procedure ToggleClick(Sender: TObject);
+    /// <summary>Löscht die gewählte Regel.</summary>
     procedure DeleteClick(Sender: TObject);
+    /// <summary>Schiebt die gewählte Regel nach oben.</summary>
     procedure UpClick(Sender: TObject);
+    /// <summary>Schiebt die gewählte Regel nach unten.</summary>
     procedure DownClick(Sender: TObject);
+    /// <summary>Öffnet die Projektdatei.</summary>
     procedure OpenProjectClick(Sender: TObject);
     /// <summary>Index hinter der letzten Regel der Herkunft AOrigin (persönliche stehen vorn).</summary>
     function GroupEnd(AOrigin: TAtlasExceptionRuleOrigin): Integer;
     /// <summary>Beide Indizes gültig und von gleicher Herkunft?</summary>
     function SameGroup(AIndex, AOther: Integer): Boolean;
+    /// <summary>Verschiebt die gewählte Regel um ADelta Plätze.</summary>
     procedure MoveSelected(ADelta: Integer);
+    /// <summary>Neuer Knopf in ARow mit Text AId und Klick AClick.</summary>
     function AddAction(ARow: TAtlasButtonRow; AId: TAtlasExceptionsTextId; AClick: TNotifyEvent): TButton;
+    /// <summary>Gibt die Knöpfe je nach Auswahl und Stelle frei.</summary>
     procedure UpdateButtons;
+    /// <summary>Knopf AKind.</summary>
     function GetButton(AKind: TAtlasRuleListButton): TButton;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog mit einer Kopie der Regeln ARules und den Treffern AHits an.</summary>
     constructor CreateFor(AOwner: TComponent; const ARules: TAtlasExceptionRuleList;
       const AHits: TAtlasExceptionRuleHits);
     /// <summary>Liste füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded der Liste).</summary>
     procedure Fill;
     /// <summary>Zeile wählen (-1: keine).</summary>
     procedure Select(AIndex: Integer);
+    /// <summary>Index der gewählten Regel; -1 ohne.</summary>
     function Selected: Integer;
     /// <summary>Regeln der Herkunft AOrigin nach dem Bearbeiten, in Reihenfolge.</summary>
     function RulesOf(AOrigin: TAtlasExceptionRuleOrigin): TAtlasExceptionRuleList;
@@ -86,10 +106,15 @@ type
     /// <summary>Fenster zeigen; True mit den Regeln je Herkunft nach „Übernehmen“.</summary>
     class function Execute(const ARules: TAtlasExceptionRuleList; const AHits: TAtlasExceptionRuleHits;
       const AOpenProject: TProc; out APersonal, AProject: TAtlasExceptionRuleList): Boolean; static;
+    /// <summary>Liste der Regeln.</summary>
     property List: TListView read FList;
+    /// <summary>Regeln in der aktuellen Reihenfolge.</summary>
     property Rules: TAtlasExceptionRuleList read FRules;
+    /// <summary>Dialog zum Bearbeiten einer Regel.</summary>
     property Editor: TAtlasExceptionRuleEditor read FEditor write FEditor;
+    /// <summary>Projektdatei öffnen.</summary>
     property OpenProject: TProc read FOpenProject write FOpenProject;
+    /// <summary>Knöpfe des Dialogs.</summary>
     property Buttons[AKind: TAtlasRuleListButton]: TButton read GetButton;
   end;
 

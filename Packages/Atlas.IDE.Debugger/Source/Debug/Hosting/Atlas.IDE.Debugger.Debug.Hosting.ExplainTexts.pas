@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts;
-
-// Erklärungen im Editor: warum ein Wert nicht verfügbar ist, warum der Debugger hier steht und welche Zweige folgen,
-// auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte der Erklärungen im Editor.</summary>
+/// <remarks>
+/// Erklärungen im Editor: warum ein Wert nicht verfügbar ist, warum der Debugger hier steht und welche Zweige folgen,
+/// auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExplainTexts;
 
 interface
 
@@ -23,6 +25,7 @@ type
 
   TAtlasExplainStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasExplainTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasExplainTextId; const AArgs: array of const): string; static;

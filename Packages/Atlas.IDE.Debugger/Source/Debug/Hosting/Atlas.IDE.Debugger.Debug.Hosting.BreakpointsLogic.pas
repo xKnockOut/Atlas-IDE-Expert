@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
-
-// Plätze der Logik für Haltepunkte (Prüfung, Regeln, Etiketten, Methoden, Logpunkte, „Ausführen bis“, nächste
-// Anweisung, Daten-, Objekt- und Ereignishaltepunkte, Anker, Sätze) (#3093). Wie in
-// Atlas.IDE.Debugger.Debug.Hosting.Logic nur über
-// diese Namen zugreifen.
+﻿/// <summary>Plätze der Logik für Haltepunkte; Zugriff nur über diese Namen.</summary>
+/// <remarks>
+/// Plätze der Logik für Haltepunkte (Prüfung, Regeln, Etiketten, Methoden, Logpunkte, „Ausführen bis“, nächste
+/// Anweisung, Daten-, Objekt- und Ereignishaltepunkte, Anker, Sätze) (#3093). Wie in
+/// Atlas.IDE.Debugger.Debug.Hosting.Logic nur über
+/// diese Namen zugreifen.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointsLogic;
 
 interface
 

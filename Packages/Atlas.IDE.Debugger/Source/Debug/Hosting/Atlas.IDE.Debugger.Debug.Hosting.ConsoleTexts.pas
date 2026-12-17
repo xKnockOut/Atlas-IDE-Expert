@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts;
-
-// Texte der angedockten Konsolenausgabe (#581): Fenster, Knöpfe, Zustand, Meldungen, Befehle und Einstellung, auf
-// Deutsch und Englisch. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte der angedockten Konsolenausgabe.</summary>
+/// <remarks>
+/// Texte der angedockten Konsolenausgabe (#581): Fenster, Knöpfe, Zustand, Meldungen, Befehle und Einstellung, auf
+/// Deutsch und Englisch. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleTexts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasConsoleStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasConsoleTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasConsoleTextId; const AArgs: array of const): string; static;

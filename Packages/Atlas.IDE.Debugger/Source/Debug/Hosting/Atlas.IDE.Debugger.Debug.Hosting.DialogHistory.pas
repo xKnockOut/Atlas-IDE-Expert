@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DialogHistory;
-
-// Verlauf der Ausdrücke in den Debugger-Dialogen (#538): %LOCALAPPDATA%\Atlas\debug-expressions.json,
-// je Projekt; Items auch im Hintergrund (unter der Sperre). Gesperrte Datei: leer beginnen, nicht überschreiben.
+﻿/// <summary>Verlauf der Ausdrücke in den Debugger-Dialogen je Projekt, auch im Hintergrund lesbar.</summary>
+/// <remarks>
+/// Verlauf der Ausdrücke in den Debugger-Dialogen (#538): %LOCALAPPDATA%\Atlas\debug-expressions.json,
+/// je Projekt; Items auch im Hintergrund (unter der Sperre). Gesperrte Datei: leer beginnen, nicht überschreiben.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DialogHistory;
 
 interface
 
@@ -21,12 +23,14 @@ type
     FKept: Boolean;
     FProject: string;
   public
+    /// <summary>Legt den leeren Verlauf an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Einmal aus HistoryFile lesen.</summary>
     procedure Load;
     /// <summary>Projekt, dessen Ausdrücke Items liefert.</summary>
     procedure UseProject(const AProject: string);
+    /// <summary>Ausdrücke des aktuellen Projekts, unter der Sperre.</summary>
     function Items: TArray<string>;
     /// <summary>AExpression zum aktuellen Projekt aufnehmen und speichern.</summary>
     procedure Add(const AExpression: string);

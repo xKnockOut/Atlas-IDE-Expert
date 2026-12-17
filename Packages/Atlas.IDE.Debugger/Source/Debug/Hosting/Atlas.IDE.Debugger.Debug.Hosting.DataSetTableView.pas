@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView;
-
-// Fenster „Datenmenge als Tabelle“ (#3024), reine VCL. Öffnet der Knopf
-// „Tabelle …“ im Fenster „Auswerten“; Inhalt liest die IDE-Schicht
-// (Atlas.IDE.Debugger.Debug.Hosting.DataSetTable) über den Kern Atlas.IDE.Debugger.Debug.DataSetTable.
-// - Oben die Kopfzeile (Ausdruck, Zustand, Datensatz x von y), darunter bei
-//   Bedarf der Hinweis zur Cursorbewegung mit „n Zeilen lesen“ und „Nur
-//   aktueller Datensatz“ und der Tipp zur Unit Atlas.Debug.DataSets.
-// - Mitte die Tabelle: virtuell (OwnerData), erste Spalte die Nummer des
-//   Datensatzes, der aktuelle mit ▶; NULL grau als „(NULL)“-Text.
-// - Unten die Knöpfe „Weitere n laden“, „Zum Datensatz springen“, „Wert
-//   ändern …“ (Spalte = zuletzt angeklickte Zelle), „Als CSV/JSON kopieren“,
-//   „Aktualisieren“, „Abbrechen“ (während des Lesens), darunter der Stand.
-// - Strg+C kopiert die markierten Zeilen (Tabulator), Esc schließt.
-// Was ein Knopf auslöst, meldet das Fenster über seine Ereignisse; Rückfragen
-// stellt die IDE-Schicht.
+﻿/// <summary>Fenster „Datenmenge als Tabelle“: Kopfzeile, Hinweis zur Cursorbewegung, Tabelle und Knöpfe.</summary>
+/// <remarks>
+/// Fenster „Datenmenge als Tabelle“ (#3024), reine VCL. Öffnet der Knopf
+/// „Tabelle …“ im Fenster „Auswerten“; Inhalt liest die IDE-Schicht
+/// (Atlas.IDE.Debugger.Debug.Hosting.DataSetTable) über den Kern Atlas.IDE.Debugger.Debug.DataSetTable.
+/// - Oben die Kopfzeile (Ausdruck, Zustand, Datensatz x von y), darunter bei
+///   Bedarf der Hinweis zur Cursorbewegung mit „n Zeilen lesen“ und „Nur
+///   aktueller Datensatz“ und der Tipp zur Unit Atlas.Debug.DataSets.
+/// - Mitte die Tabelle: virtuell (OwnerData), erste Spalte die Nummer des
+///   Datensatzes, der aktuelle mit ▶; NULL grau als „(NULL)“-Text.
+/// - Unten die Knöpfe „Weitere n laden“, „Zum Datensatz springen“, „Wert
+///   ändern …“ (Spalte = zuletzt angeklickte Zelle), „Als CSV/JSON kopieren“,
+///   „Aktualisieren“, „Abbrechen“ (während des Lesens), darunter der Stand.
+/// - Strg+C kopiert die markierten Zeilen (Tabulator), Esc schließt.
+/// Was ein Knopf auslöst, meldet das Fenster über seine Ereignisse; Rückfragen
+/// stellt die IDE-Schicht.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DataSetTableView;
 
 interface
 
@@ -77,21 +78,34 @@ type
     FReading: Boolean;
     FCanLoadMore: Boolean;
     FCanMove: Boolean;
+    /// <summary>Legt Kopfzeile und Hinweis zur Cursorbewegung an.</summary>
     procedure BuildTop;
+    /// <summary>Legt Statuszeile und Knöpfe an.</summary>
     procedure BuildBottom;
+    /// <summary>Füllt den Listeneintrag AItem aus der Zeile; der aktuelle Datensatz ist markiert.</summary>
     procedure ListData(Sender: TObject; AItem: TListItem);
+    /// <summary>Merkt die angeklickte Spalte und passt die Knöpfe an.</summary>
     procedure ListMouseDown(Sender: TObject; AButton: TMouseButton; AShift: TShiftState; AX, AY: Integer);
+    /// <summary>Strg+C kopiert die Auswahl, Escape schließt.</summary>
     procedure ListKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
+    /// <summary>Auswahl geändert: Knöpfe anpassen.</summary>
     procedure ListSelect(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Klick auf einen der Knöpfe.</summary>
     procedure ButtonClick(Sender: TObject);
     /// <summary>„Zum Datensatz springen“ und „Wert ändern …“ für den markierten Datensatz.</summary>
     procedure RecordClick(Sender: TObject);
+    /// <summary>Erlaubnis zur Cursorbewegung erteilt oder verweigert.</summary>
     procedure ConsentClick(Sender: TObject);
+    /// <summary>Fenster geschlossen: freigeben und OnClosed melden.</summary>
     procedure FormClosed(Sender: TObject; var AAction: TCloseAction);
+    /// <summary>Zeigt oder verbirgt den Hinweis zur Cursorbewegung.</summary>
     procedure SetConsentVisible(AVisible: Boolean);
+    /// <summary>Nummer des gewählten Datensatzes; 0 ohne Auswahl.</summary>
     function SelectedRecNo: Int64;
+    /// <summary>Zeile AIndex als Text mit Tabulatoren.</summary>
     function RowText(AIndex: Integer): string;
   public
+    /// <summary>Legt das Fenster an.</summary>
     constructor CreateTable(AOwner: TComponent);
     /// <summary>Ereignisse der Knöpfe setzen; Default(TAtlasDataSetFormEvents) löst alle.</summary>
     procedure Connect(const AEvents: TAtlasDataSetFormEvents);
@@ -106,6 +120,7 @@ type
     procedure ShowConsent(const ANote: string; APageSize: Integer);
     /// <summary>Tipp zur Unit Atlas.Debug.DataSets zeigen oder ausblenden.</summary>
     procedure ShowHint(AVisible: Boolean);
+    /// <summary>Setzt den Text der Statuszeile.</summary>
     procedure SetStatus(const AText: string);
     /// <summary>Beschriftung „Weitere n laden“.</summary>
     procedure SetPageSize(APageSize: Integer);
@@ -115,8 +130,11 @@ type
     procedure MarkUnavailable(const AReason: string);
     /// <summary>Markierte Zeilen als Text (Zellen durch Tabulator); '' ohne Markierung.</summary>
     function SelectedText: string;
+    /// <summary>Namen der Felder.</summary>
     property Names: TArray<string> read FNames;
+    /// <summary>Angezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasDataSetRow> read FRows;
+    /// <summary>Bedienelemente des Fensters.</summary>
     property Parts: TAtlasDataSetFormParts read FParts;
     /// <summary>Zuletzt angeklicktes Feld (ab 0); -1 ohne.</summary>
     property ClickedField: Integer read FClickedField write FClickedField;

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.CursorExpression;
-
-// Ausdruck unter dem Cursor des obersten Editors für das Fenster „Auswerten“
-// (Strg+F7, #784): eine einzeilige Markierung, sonst der Ausdruck an der
-// Schreibmarke (TAtlasEvalText.ExpressionAt), dazu Datei und Stelle seines
-// ersten Zeichens für die Frage nach der with-Variable (#3491). Nur im
-// Hauptthread verwenden.
+﻿/// <summary>Ausdruck unter dem Cursor des obersten Editors für das Fenster „Auswerten“.</summary>
+/// <remarks>
+/// Ausdruck unter dem Cursor des obersten Editors für das Fenster „Auswerten“
+/// (Strg+F7, #784): eine einzeilige Markierung, sonst der Ausdruck an der
+/// Schreibmarke (TAtlasEvalText.ExpressionAt), dazu Datei und Stelle seines
+/// ersten Zeichens für die Frage nach der with-Variable (#3491). Nur im
+/// Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.CursorExpression;
 
 interface
 

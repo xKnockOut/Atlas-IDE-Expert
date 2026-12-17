@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointListMenu;
-
-// Haltepunkte auf Methoden (#855): Einträge „Haltepunkt auf Methoden …“ und
-// „Haltepunktgruppen der Methoden …“ im Kontextmenü der Haltepunktliste der IDE.
-// Die Open Tools API bietet für die Haltepunktliste kein Kontextmenü an (nur
-// für Projektverwaltung und Editor). Daher wie beim Ereignisprotokoll (#580):
-// gesucht wird ein Formular, dessen Name oder Klasse „Breakpoint“ enthält
-// (TAtlasMethodBreakpoints.IsBreakpointList), darin das Kontextmenü des
-// Formulars oder des ersten Steuerelements mit einem. Die IDE legt das Fenster
-// erst beim ersten Zeigen an; Attach wird deshalb beim Start, bei jeder
-// Debug-Sitzung und bei jedem Befehl erneut gerufen und tut nichts, solange die
-// Einträge hängen. Die Einträge gehören dieser Komponente: Release nimmt sie
-// aus dem Menü, verschwindet das Menü vorher, vergisst sie es
-// (FreeNotification). Was gefunden wurde, steht einmal im Diagnoseprotokoll.
-// Nur im Hauptthread.
+﻿/// <summary>Einträge im Kontextmenü der Haltepunktliste der IDE für Haltepunkte auf Methoden.</summary>
+/// <remarks>
+/// Haltepunkte auf Methoden (#855): Einträge „Haltepunkt auf Methoden …“ und
+/// „Haltepunktgruppen der Methoden …“ im Kontextmenü der Haltepunktliste der IDE.
+/// Die Open Tools API bietet für die Haltepunktliste kein Kontextmenü an (nur
+/// für Projektverwaltung und Editor). Daher wie beim Ereignisprotokoll (#580):
+/// gesucht wird ein Formular, dessen Name oder Klasse „Breakpoint“ enthält
+/// (TAtlasMethodBreakpoints.IsBreakpointList), darin das Kontextmenü des
+/// Formulars oder des ersten Steuerelements mit einem. Die IDE legt das Fenster
+/// erst beim ersten Zeigen an; Attach wird deshalb beim Start, bei jeder
+/// Debug-Sitzung und bei jedem Befehl erneut gerufen und tut nichts, solange die
+/// Einträge hängen. Die Einträge gehören dieser Komponente: Release nimmt sie
+/// aus dem Menü, verschwindet das Menü vorher, vergisst sie es
+/// (FreeNotification). Was gefunden wurde, steht einmal im Diagnoseprotokoll.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointListMenu;
 
 interface
 
@@ -29,8 +30,12 @@ type
     FItems: TArray<TMenuItem>;
     FActions: TArray<TProc>;
     FLogged: Boolean;
+    /// <summary>Kontextmenü der Haltepunktliste unter den offenen Formularen; ADetails beschreibt die Suche, nil ohne
+    /// Treffer.</summary>
     function FindMenu(out ADetails: string): TPopupMenu;
+    /// <summary>Klick auf einen Eintrag: führt die Aktion zu seinem Tag aus.</summary>
     procedure ItemClick(Sender: TObject);
+    /// <summary>Folgt dem Menü AMenu und meldet sich für seine Freigabe an.</summary>
     procedure Follow(AMenu: TPopupMenu);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;

@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.CallStack;
-
-// Fenster „Atlas-Aufrufstapel“ (#843): füllt bei jedem Halt das Fenster mit dem Aufrufstapel des aktuellen Threads.
-//   - Gelesen wird nur, solange das Fenster sichtbar ist (IOTAThread über TAtlasIdeDebugSession.ReadStack, eigener
-//     Code nach #578). Liefert der Win64-Debugger (LLDB) den Stapel erst später, fragt Atlas bis zu cRetries mal.
-//   - Namen und Typen der Parameter: atlas.server.routineParameters je sichtbarem Rahmen mit Quelltext, im
-//     Hintergrund über TAtlasDebugHost (Antwort im Hauptthread, nur solange das Modul angemeldet ist); startet keinen
-//     Server. Ohne Server bleiben die Werte aus dem Rahmentext der IDE ohne Namen.
-//   - Werte (debug.callStackWindow.evaluateParams): ein Parameter je Zeitgeberschritt über TAtlasIdeDebugEvaluator
-//     ohne Nebenwirkungen und mit Zeitlimit, nur für sichtbare Rahmen. Im obersten Rahmen über den Namen, sonst
-//     über eine Typumwandlung der Adresse aus dem Rahmentext (die ToolsAPI wählt keinen anderen Rahmen). Erst die
-//     Visualisierer (#835), dann Objekte mit Klasse und Namensfeld, sonst der Wert der IDE.
-//   - Vergleich: Fortsetzen merkt den Stapel je Stelle des Halts (höchstens 20 Stellen, je Sitzung); beim nächsten
-//     Halt an derselben Stelle steht er neben dem aktuellen.
-//   - Enter bzw. Doppelklick auf einen Rahmen springt auf seine Zeile; den Rahmen im Fenster Aufrufstack der IDE
-//     wählt die ToolsAPI nicht.
-//   - Herkunft eingereihter Methoden (#859): Ist der Teil „DebugAsyncOrigin“ an, ergänzt er über SetOrigin den
-//     gelesenen Stapel hinter der anonymen Methode um den Stapel der Einreihung.
-// Teil „DebugCallStackWindow“ (debug.callStackWindow); Release meldet den Zuhörer ab und gibt Zeitgeber und Fenster
-// frei (Regel 3). Nur im Hauptthread verwenden.
+﻿/// <summary>Fenster „Atlas-Aufrufstapel“ in der IDE: liest bei jedem Halt den Stapel, ergänzt Parameter und füllt das
+/// Fenster.</summary>
+/// <remarks>
+/// Fenster „Atlas-Aufrufstapel“ (#843): füllt bei jedem Halt das Fenster mit dem Aufrufstapel des aktuellen Threads.
+///   - Gelesen wird nur, solange das Fenster sichtbar ist (IOTAThread über TAtlasIdeDebugSession.ReadStack, eigener
+///     Code nach #578). Liefert der Win64-Debugger (LLDB) den Stapel erst später, fragt Atlas bis zu cRetries mal.
+///   - Namen und Typen der Parameter: atlas.server.routineParameters je sichtbarem Rahmen mit Quelltext, im
+///     Hintergrund über TAtlasDebugHost (Antwort im Hauptthread, nur solange das Modul angemeldet ist); startet keinen
+///     Server. Ohne Server bleiben die Werte aus dem Rahmentext der IDE ohne Namen.
+///   - Werte (debug.callStackWindow.evaluateParams): ein Parameter je Zeitgeberschritt über TAtlasIdeDebugEvaluator
+///     ohne Nebenwirkungen und mit Zeitlimit, nur für sichtbare Rahmen. Im obersten Rahmen über den Namen, sonst
+///     über eine Typumwandlung der Adresse aus dem Rahmentext (die ToolsAPI wählt keinen anderen Rahmen). Erst die
+///     Visualisierer (#835), dann Objekte mit Klasse und Namensfeld, sonst der Wert der IDE.
+///   - Vergleich: Fortsetzen merkt den Stapel je Stelle des Halts (höchstens 20 Stellen, je Sitzung); beim nächsten
+///     Halt an derselben Stelle steht er neben dem aktuellen.
+///   - Enter bzw. Doppelklick auf einen Rahmen springt auf seine Zeile; den Rahmen im Fenster Aufrufstack der IDE
+///     wählt die ToolsAPI nicht.
+///   - Herkunft eingereihter Methoden (#859): Ist der Teil „DebugAsyncOrigin“ an, ergänzt er über SetOrigin den
+///     gelesenen Stapel hinter der anonymen Methode um den Stapel der Einreihung.
+/// Teil „DebugCallStackWindow“ (debug.callStackWindow); Release meldet den Zuhörer ab und gibt Zeitgeber und Fenster
+/// frei (Regel 3). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.CallStack;
 
 interface
 
@@ -56,6 +58,7 @@ type
     end;
     TTicker = class
     public
+      /// <summary>Zeitgeber: führt den nächsten Schritt aus.</summary>
       procedure Tick(Sender: TObject);
     end;
     {$SCOPEDENUMS ON}
@@ -76,26 +79,48 @@ type
     FRetries: Integer;
     FStop: Integer;
     FRequest: Integer;
+    /// <summary>Neuer Halt: merkt den alten Stapel und beginnt das Lesen, wenn das Fenster zu sehen ist.</summary>
     class procedure Refresh; static;
+    /// <summary>Nächster Schritt je nach Phase: Stapel lesen, Server fragen oder Parameter auswerten.</summary>
     class procedure Step; static;
+    /// <summary>Liest den Stapel des angehaltenen Threads; liefert der Debugger ihn noch nicht, später
+    /// erneut.</summary>
     class procedure ReadStep; static;
+    /// <summary>Fragt den Server nach Namen und Typen der Parameter des nächsten Rahmens ohne sie; sonst weiter zu den
+    /// Werten.</summary>
     class procedure AskNext; static;
+    /// <summary>Antwort AAnswer des Servers zum Rahmen AFrame der Anfrage ARequest: übernimmt die Parameter, wenn sie
+    /// noch gilt.</summary>
     class procedure Accept(ARequest, AFrame: Integer; const AAnswer: string); static;
+    /// <summary>Wertet den nächsten Parameter aus, wenn die Einstellung es erlaubt; sonst fertig.</summary>
     class procedure EvaluateNext; static;
+    /// <summary>Wert des Parameters AParam im Rahmen AFrame als Text; leer, wenn die Auswertung scheitert.</summary>
     class function EvaluateParam(AFrame, AParam: Integer): string; static;
+    /// <summary>Gibt den aktuellen Stapel an den Verlauf und beginnt leer.</summary>
     class procedure Remember; static;
+    /// <summary>Programm läuft: zeigt das im Fenster und beendet laufende Schritte.</summary>
     class procedure ShowRunning; static;
+    /// <summary>Füllt das Fenster mit dem Stapel, beim Vergleich gegen den Stapel des letzten Halts an derselben
+    /// Stelle.</summary>
     class procedure ShowUpdate; static;
+    /// <summary>Wechselt in die Phase APhase; der Zeitgeber läuft nur außerhalb des Leerlaufs.</summary>
     class procedure Schedule(APhase: TPhase); static;
+    /// <summary>Steht noch derselbe Halt, und ist das Fenster zu sehen?</summary>
     class function StillStopped: Boolean; static;
+    /// <summary>Öffnet den Rahmen AIndex im Editor, wenn er Quelltext hat.</summary>
     class procedure OpenFrame(AIndex: Integer); static;
+    /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugCallStackFrame); static;
   public
+    /// <summary>Startet das Fenster mit dem Ausführer ARun und der Meldungsausgabe AMessage.</summary>
     class procedure Start(const ARun: TAtlasCallStackRunner; const AMessage: TProc<string>); static;
+    /// <summary>Meldet den Empfänger ab und gibt Zeitgeber und Verlauf frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist das Fenster gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl Atlas.DebugCallStack: Fenster zeigen und füllen.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Ergänzung der Herkunft setzen; nil löst sie. Gehört dem Teil „DebugAsyncOrigin“ und bleibt beim
     /// Lösen dieses Teils bestehen.</summary>

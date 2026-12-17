@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleProcess;
-
-// Konsolenprogramm mit umgeleiteter Ein- und Ausgabe (#581), Adapter zu Windows:
-// - Start legt drei Pipes an (stdin, stdout, stderr; getrennt, damit stderr
-//   seine eigene Farbe bekommt) und startet über TAtlasProcessLauncher, der nur
-//   diese drei Handles vererbt. CREATE_NO_WINDOW: kein leeres Konsolenfenster;
-//   Writeln und Readln eines Delphi-Programms gehen über die Standard-Handles.
-//   Mit ASuspended (Start mit Debugger) steht der erste Thread, bis Resume
-//   ihn freigibt; dazwischen hängt sich der Debugger der IDE an.
-// - Ein Lesethread holt im Takt von cSliceMs alles Verfügbare aus stdout und
-//   stderr (PeekNamedPipe, blockiert nie) und legt es als Stücke ab. Endet der
-//   Prozess, liest er den Rest und merkt den Exit-Code. Der Hauptthread holt
-//   die Stücke mit TakeChunks (Zeitgeber der IDE-Schicht); nichts reiht sich
-//   in den Hauptthread ein.
-// - Send schreibt eine Zeile (mit CRLF) in der Codepage des Programms nach
-//   stdin; CloseInput schließt stdin (Ende der Datei für Readln).
-// - Free beendet den Lesethread und schließt die Handles, beendet aber nicht
-//   das Programm (läuft es im Debugger, gehört es der IDE).
+﻿/// <summary>Konsolenprogramm mit umgeleiteter Ein- und Ausgabe über Pipes, Adapter zu Windows.</summary>
+/// <remarks>
+/// Konsolenprogramm mit umgeleiteter Ein- und Ausgabe (#581), Adapter zu Windows:
+/// - Start legt drei Pipes an (stdin, stdout, stderr; getrennt, damit stderr
+///   seine eigene Farbe bekommt) und startet über TAtlasProcessLauncher, der nur
+///   diese drei Handles vererbt. CREATE_NO_WINDOW: kein leeres Konsolenfenster;
+///   Writeln und Readln eines Delphi-Programms gehen über die Standard-Handles.
+///   Mit ASuspended (Start mit Debugger) steht der erste Thread, bis Resume
+///   ihn freigibt; dazwischen hängt sich der Debugger der IDE an.
+/// - Ein Lesethread holt im Takt von cSliceMs alles Verfügbare aus stdout und
+///   stderr (PeekNamedPipe, blockiert nie) und legt es als Stücke ab. Endet der
+///   Prozess, liest er den Rest und merkt den Exit-Code. Der Hauptthread holt
+///   die Stücke mit TakeChunks (Zeitgeber der IDE-Schicht); nichts reiht sich
+///   in den Hauptthread ein.
+/// - Send schreibt eine Zeile (mit CRLF) in der Codepage des Programms nach
+///   stdin; CloseInput schließt stdin (Ende der Datei für Readln).
+/// - Free beendet den Lesethread und schließt die Handles, beendet aber nicht
+///   das Programm (läuft es im Debugger, gehört es der IDE).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleProcess;
 
 interface
 
@@ -56,6 +57,7 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Legt den Leser für AOwner an und startet ihn.</summary>
       constructor Create(AOwner: TAtlasIdeConsoleProcess);
     end;
   private
@@ -75,7 +77,9 @@ type
     function Drain(AHandle: THandle; AStream: TAtlasConsoleStream; var ABuffer: TBytes): Boolean;
     /// <summary>Im Lesethread AReader bis zum Ende des Prozesses bzw. von AReader.</summary>
     procedure Read(AReader: TReader);
+    /// <summary>Merkt den Exit-Code des beendeten Prozesses.</summary>
     procedure MarkEnded;
+    /// <summary>Legt die drei Pipes an; die Enden des Kindes in AChildInput, AChildOutput und AChildError.</summary>
     function OpenPipes(out AChildInput, AChildOutput, AChildError: THandle): Boolean;
   public
     /// <summary>ACodePage: Codepage, in der Send schreibt (die des Programms ohne Konsole: GetACP).</summary>
@@ -91,10 +95,13 @@ type
     function Ended(out AExitCode: Cardinal): Boolean;
     /// <summary>Eine Zeile an stdin; False, wenn stdin zu ist oder das Programm nicht mehr liest.</summary>
     function Send(const AText: string): Boolean;
+    /// <summary>Schließt die Eingabe des Programms.</summary>
     procedure CloseInput;
     /// <summary>Programm hart beenden (TerminateProcess).</summary>
     function Terminate: Boolean;
+    /// <summary>Prozesskennung.</summary>
     property Pid: Cardinal read FPid;
+    /// <summary>Handle des Prozesses.</summary>
     property ProcessHandle: THandle read FProcess;
   end;
 

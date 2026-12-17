@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts;
-
-// Texte des Fensters „Aufrufstapel“ von Atlas, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte des Fensters „Aufrufstapel“.</summary>
+/// <remarks>
+/// Texte des Fensters „Aufrufstapel“ von Atlas, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.CallStackTexts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasCallStackStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasCallStackTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasCallStackTextId; const AArgs: array of const): string; static;
