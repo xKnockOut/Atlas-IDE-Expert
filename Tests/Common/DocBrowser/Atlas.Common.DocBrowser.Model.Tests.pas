@@ -25,7 +25,7 @@ type
     /// <summary>Baum: Units mit Abdeckung, override zählt nicht.</summary>
     [Test]
     procedure TreeListsUnitsWithCoverage;
-    /// <summary>Seite einer Unit: Typen und freie Routinen mit Kurzdoku.</summary>
+    /// <summary>Seite einer Unit: Doku der Unit (#4023), Typen und freie Routinen mit Kurzdoku.</summary>
     [Test]
     procedure UnitPageListsTypesAndRoutines;
     /// <summary>Seite eines Typs: Vorfahren, Nachfahren und Mitglieder.</summary>
@@ -71,7 +71,7 @@ const
     '    function Lade(ANummer: Integer): string; virtual;'#10'    procedure Leer;'#10'  end;'#10 +
     'implementation'#10'function TBasis.Lade(ANummer: Integer): string;'#10'begin'#10'  Result := '''';'#10 +
     'end;'#10'procedure TBasis.Leer;'#10'begin'#10'end;'#10'end.'#10;
-  cMain = 'unit Kunden;'#10'interface'#10'uses'#10'  Basis;'#10'type'#10'  TKunden = class(TBasis)'#10 +
+  cMain = '/// <summary>Kundenverwaltung.</summary>'#10'unit Kunden;'#10'interface'#10'uses'#10'  Basis;'#10'type'#10'  TKunden = class(TBasis)'#10 +
     '  public'#10'    /// <inheritdoc/>'#10'    function Lade(ANummer: Integer): string; override;'#10'  end;'#10 +
     '/// <summary>Zählt die Kunden.</summary>'#10'function Zaehle: Integer;'#10'implementation'#10 +
     'function TKunden.Lade(ANummer: Integer): string;'#10'begin'#10'  Result := ''x'';'#10'end;'#10 +
@@ -130,9 +130,10 @@ var
   mText: string;
 begin
   mText := Text(FBrowser.Tree);
-  Assert.Contains(mText, '{"name":"Basis","file":"Basis.pas","total":2,"documented":1');
-  Assert.Contains(mText, '{"name":"Kunden","file":"Kunden.pas","total":1,"documented":1');
-  Assert.Contains(mText, '"total":3,"documented":2');
+  // Je Unit zählt ihr Kopf mit (#4023): Basis ohne, Kunden mit ///-Block über unit.
+  Assert.Contains(mText, '{"name":"Basis","file":"Basis.pas","total":3,"documented":1');
+  Assert.Contains(mText, '{"name":"Kunden","file":"Kunden.pas","total":2,"documented":2');
+  Assert.Contains(mText, '"total":5,"documented":3');
 end;
 
 procedure TDocBrowserModelTests.UnitPageListsTypesAndRoutines;
@@ -144,6 +145,9 @@ begin
   Assert.Contains(mText, '"types":[{"name":"TKunden","kind":"class"');
   Assert.Contains(mText, '"routines":[{"name":"Zaehle","kind":"function"');
   Assert.Contains(mText, 'Zählt die Kunden.');
+  // Doku der Unit aus dem ///-Block über unit (#4023); ohne Block keine.
+  Assert.Contains(mText, 'Kundenverwaltung.');
+  Assert.DoesNotContain(Text(FBrowser.UnitPage('basis')), '"doc"');
 end;
 
 procedure TDocBrowserModelTests.TypePageShowsHierarchyAndMembers;
@@ -241,7 +245,8 @@ begin
   try
     mWatch := TStopwatch.StartNew;
     mText := Text(mBrowser.Tree);
-    Assert.Contains(mText, '"total":600,"documented":300');
+    // Je Unit zwei Mitglieder und der Kopf ohne Doku (#4023).
+    Assert.Contains(mText, '"total":900,"documented":300');
     Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, Format('%d ms', [mWatch.ElapsedMilliseconds]));
   finally
     mBrowser.Free;
