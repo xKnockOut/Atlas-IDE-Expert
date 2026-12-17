@@ -1,0 +1,86 @@
+{
+  "jobs": [
+    {
+      "id": 154166569173,
+      "run_id": 50012857455,
+      "name": "abdeckung",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50012857455/job/154166569173",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stand von FPC trunk",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "FPC trunk aus dem Zwischenspeicher",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Startcompiler FPC 3.2.2 und Valgrind",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "FPC trunk bauen (nur ohne Zwischenspeicher)",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Tests der Messwerkzeuge",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Abdeckung messen",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Bericht in die Zusammenfassung",
+          "number": 9,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Bericht als Artefakt",
+          "number": 10,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 20,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 21,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

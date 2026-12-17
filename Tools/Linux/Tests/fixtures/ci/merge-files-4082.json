@@ -1,0 +1,74 @@
+[
+  {
+    "filename": "Application/Source/Features/Mcp/Tools/Mcp.Tools.TestDesign.pas",
+    "status": "modified"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.Architecture.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.Build.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.Check.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.Debug.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.Editing.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.Navigation.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.Project.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.Report.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.TestDesign.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Features/Mcp/Tools/Mcp.Tools.TestRun.Tests.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tests/Application/Shell/Shell.Mcp.ServerSetup.Tests.pas",
+    "status": "modified"
+  },
+  {
+    "filename": "Tests/Atlas.Tests.dpr",
+    "status": "modified"
+  },
+  {
+    "filename": "Tests/Atlas.Tests.dproj",
+    "status": "modified"
+  },
+  {
+    "filename": "Tests/Support/Atlas.Tests.McpProject.pas",
+    "status": "added"
+  },
+  {
+    "filename": "Tools/Linux/CoverageBaseline.json",
+    "status": "modified"
+  },
+  {
+    "filename": "Tools/Linux/FpcTests.txt",
+    "status": "modified"
+  },
+  {
+    "filename": "changelog.d/3990-abdeckung-application-mcp.md",
+    "status": "added"
+  }
+]

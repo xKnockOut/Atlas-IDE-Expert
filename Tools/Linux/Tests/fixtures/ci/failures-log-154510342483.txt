@@ -1,0 +1,38 @@
+﻿2026-12-17T17:25:22.3607075Z Current runner version: '2.338.2'
+2026-12-17T17:25:38.7121443Z ##[group]Run cd "$ATLAS_CLOUD_ROOT"
+2026-12-17T17:25:38.7121663Z [36;1mcd "$ATLAS_CLOUD_ROOT"[0m
+2026-12-17T17:25:38.7121824Z [36;1m: > "$RUNNER_TEMP/geaendert.txt"[0m
+2026-12-17T17:25:38.7121987Z [36;1mMODUS=alle[0m
+2026-12-17T17:25:38.7122152Z [36;1mif [ "$GITHUB_EVENT_NAME" = pull_request ]; then[0m
+2026-12-17T17:25:38.7122398Z [36;1m  git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/geaendert.txt"[0m
+2026-12-17T17:25:38.7127203Z [36;1m        if modus == 'geaendert' and pfad not in geaendert:[0m
+2026-12-17T17:25:38.7127393Z [36;1m            fremd += 1[0m
+2026-12-17T17:25:38.7127542Z [36;1m            continue[0m
+2026-12-17T17:25:38.7127685Z [36;1m        count += 1[0m
+2026-12-17T17:25:38.7127853Z [36;1m        line = finding['range']['start']['line'] + 1[0m
+2026-12-17T17:25:38.7128111Z [36;1m        print(f"::error file={pfad},line={line}::{finding['rule']}: {finding['message']}")[0m
+2026-12-17T17:25:38.7128341Z [36;1mif fremd:[0m
+2026-12-17T17:25:38.7128577Z [36;1m    print(f"{ziel}: {fremd} Treffer in Dateien, die der Pull Request nicht ändert, nicht gewertet")[0m
+2026-12-17T17:25:38.7129015Z [36;1mprint(f"{ziel}: {count} neue Treffer in {data['summary']['files']} Dateien")[0m
+2026-12-17T17:25:38.7129246Z [36;1msys.exit(1 if count else 0)[0m
+2026-12-17T17:25:38.7129398Z [36;1mPY[0m
+2026-12-17T17:25:38.7129517Z [36;1mdone[0m
+2026-12-17T17:25:38.7129643Z [36;1mexit "$FEHLER"[0m
+2026-12-17T17:25:38.7162732Z shell: /usr/bin/bash -e {0}
+2026-12-17T17:25:38.7162881Z env:
+2026-12-17T17:25:38.7163025Z   ATLAS_CLOUD_ROOT: /home/user/Atlas-IDE-Expert
+2026-12-17T17:25:38.7163202Z ##[endgroup]
+2026-12-17T17:25:48.0908459Z Symbol index: 8034 units in 9.3 s (6191 from the cache)
+2026-12-17T17:40:56.4527099Z ##[error]unit-without-test: The exclusion for Core.Linter.Changes is unnecessary: the unit has tests now.
+2026-12-17T17:40:56.4532770Z ##[error]unused-uses: Nothing from Atlas.Common.Pascal.SyntaxTree is used
+2026-12-17T17:40:56.4533372Z Application: 2 neue Treffer in 1147 Dateien
+2026-12-17T17:41:03.2823694Z Symbol index: 8034 units in 6.8 s (6178 from the cache)
+2026-12-17T17:43:33.5067779Z Packages/Atlas.Common: 0 neue Treffer in 600 Dateien
+2026-12-17T17:43:33.5108076Z ##[error]Process completed with exit code 1.
+2026-12-17T17:43:33.5145101Z ##[group]Run find ~/.cache/atlas-index -name '*.lock' -delete 2>/dev/null || true
+2026-12-17T17:43:33.5145458Z [36;1mfind ~/.cache/atlas-index -name '*.lock' -delete 2>/dev/null || true[0m
+2026-12-17T17:43:33.5145798Z [36;1mfind ~/.cache/atlas-index -name '*.prozesse' -type d -prune -exec rm -rf {} + 2>/dev/null || true[0m
+2026-12-17T17:43:33.5181079Z shell: /usr/bin/bash -e {0}
+2026-12-17T17:43:33.5181236Z env:
+2026-12-17T17:43:33.5181391Z   ATLAS_CLOUD_ROOT: /home/user/Atlas-IDE-Expert
+2026-12-17T17:43:33.5181577Z ##[endgroup]

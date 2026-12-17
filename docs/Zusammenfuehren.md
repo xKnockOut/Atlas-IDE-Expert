@@ -65,6 +65,27 @@ Der Workflow pusht nie mit `--force`. Hat der Thread inzwischen selbst gepusht, 
 
 Scheitert „Package-Abhängigkeiten“ oder „AtlasServer für Linux“ nach einem Push auf `main-merging` oder `Prepare/**`, legt der Job `melden` (`Tools/CI/Melde-Integrationsstand.py`) je Branch ein Issue mit Label „<Branch> rot“ an (z. B. „main-merging rot“, „Prepare/v2.5.0 rot“) und kommentiert den Pull Request, dessen Merge den Stand erzeugt hat. Weitere rote Läufe kommentieren das Issue; der erste grüne Lauf danach schließt es.
 
+## CI-Läufe auswerten
+
+Zwei Skripte in `Tools/CI` lesen die Läufe über die REST-API (`gh api`, Anmeldung wie bei gh; kein Token im Repository) und ändern nichts:
+
+- `python3 Tools/CI/Get-CiFailures.py --pr <Nummer>` (oder `--sha <Commit>`, `--run <Lauf-ID>`) fasst die roten Läufe zusammen: je gescheitertem Job Schritt und Exit-Code, die `::error`-Meldungen, gescheiterte Tests (`FAIL …`), die Meldungen der Duplikatprüfung („New copy: … versions“ mit den Fundstellen) und die letzte Ausgabe vor dem Abbruch. Sammeljobs wie `bauen` und `check`, die nur Ergebnisse anderer Jobs auswerten, stehen dort als „Folgefehler von …“ mit dem eigentlich gescheiterten Job. Exit-Code 1, wenn ein Lauf rot ist.
+- `python3 Tools/CI/Get-CoverageRun.py [--branch main] [--runs 5]` zeigt die letzten Läufe des Nachtlaufs `coverage.yml` und für einen roten jüngsten Lauf die Bereiche unter ihrer Untergrenze als Tabelle (Bereich, Untergrenze, gemessen, Abstand). Die Zahlen stammen aus dem Job-Log (Zeilen „Abdeckung <Bereich>: sinkt, Untergrenze …, gemessen …“ des Schritts mit `Measure-Coverage.sh`), denn das Artefakt `coverage-units.tsv` ist nicht überall abrufbar; `--artifact <Ordner>` versucht es zusätzlich. Exit-Code 1, wenn ein Bereich darunter liegt, 2 bei einem anderen Fehler.
+
+## Mergen, wenn grün
+
+Pull Requests gegen `Prepare/**` führt zusammen, wer sie betreut (kein Auto-Merge). Ablauf je Pull Request:
+
+1. Check-Runs des Head-Commits: alle abgeschlossen mit `success` oder `skipped`. Nur „Delphi-Bau und Tests“ darf `neutral` sein (ohne Delphi-Runner meldet der Job neutral). Bei wiederholten Läufen zählt der jüngste.
+2. `mergeable_state` lesen. Nach einem Merge auf der Basis steht er eine Weile auf `unknown`: kurz warten und neu lesen, bis `clean`. Bei `dirty` die Basis einmergen (`git merge`, kein Rebase), pushen und von vorn beginnen.
+3. Squash-Merge mit festem `sha` des geprüften Heads, damit kein inzwischen geänderter Head gemergt wird (REST: `PUT /repos/{owner}/{repo}/pulls/{Nummer}/merge` mit `merge_method=squash` und `sha`).
+4. „Closes #N“ schließt das Issue nur bei einem Merge in den Standardbranch; gegen `Prepare/**` das Issue von Hand mit Kommentar schließen. Deutsche Wörter wie „Löst #N“ erkennt GitHub nie.
+5. Ändert der Pull Request Delphi-Code, der nur unter FPC gebaut wurde, Label „Ungebaut in Delphi (nur FPC)“ setzen.
+
+`python3 Tools/CI/Merge-WhenGreen.py --pr <Nummer>` prüft die Schritte 1 und 2 und meldet, ob der Pull Request mergebar ist (`--wait`, Vorgabe 300 s, und `--interval`, Vorgabe 15 s, für das Warten auf `clean`). Nur mit `--merge` mergt es (Schritt 3); zu den Schritten 4 und 5 gibt es Hinweise aus. Exit-Code 0 gemergt bzw. mergebar, 1 Prüfungen nicht grün, 2 nicht mergebar (Konflikt, Zeit abgelaufen, Head geändert, geschlossen), 3 GitHub lehnt den Merge ab. Das Skript läuft nie von selbst, etwa aus einem Workflow.
+
+Die Tests der drei Skripte (`Tools/Linux/Tests/test_get_ci_failures.py`, `test_get_coverage_run.py`, `test_merge_when_green.py`) arbeiten mit aufgezeichneten, gekürzten API-Antworten in `Tools/Linux/Tests/fixtures/ci` und laufen ohne Netz mit den übrigen Tests der Linux-Skripte (`python3 -I -m unittest discover Tools/Linux/Tests`, Job `fpc-tests`).
+
 ## Units umbenennen
 
 Units umbenennen oder verschieben nur mit `python3 Tools/Rename-Units.py <Tabelle.tsv>` (je Zeile `alt<TAB>neu[<TAB>Zielordner]`, `--dry-run` zeigt nur). Das Skript verschiebt Unit, Formular und Testunits (`alt.Tests` → `neu.Tests`) mit `git mv` und zieht Namen und Pfade in allen versionierten Textdateien nach: uses-Klauseln, qualifizierte Bezeichner, `.dpk`, `.dpr`, `.dproj`, `atlas.json`, Baselines, Skripte und Doku. `CHANGELOG.md`, Release-Notizen und ADRs bleiben, wie sie sind. Ein Pfad wird nur ersetzt, wenn er auf die verschobene Datei zeigt; was sich nicht zuordnen lässt, meldet es als Warnung. Danach `pwsh Tools/Check-PackageDependencies.ps1`, bei geänderten Fingerabdrücken die Baselines neu schreiben (`--update-baseline`), und mit Delphi bauen: FPC übersetzt die IDE-Packages nicht.
