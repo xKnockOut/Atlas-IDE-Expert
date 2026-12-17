@@ -1,19 +1,21 @@
-﻿unit Atlas.Text.TestRunFile;
-
-// Letzter Testlauf der IDE für KI-Assistenten (#2409, MCP-Werkzeug get_last_tests), gemeinsam für Plugin und
-// Server. Nach jedem gemeldeten Lauf (auch Teilläufe und Serien) legt das Modul Tests im Plugin den Lauf je
-// Testprojekt ab, der MCP-Server liest ihn, ohne die Tests erneut auszuführen:
-//   %LOCALAPPDATA%\Atlas\last-tests\<Schlüssel des Projekts>.json   (UTF-8, atomar ersetzt)
-//   {"format": 1, "project": .dproj, "configuration": …, "platform": …,
-//    "finishedAt": ISO 8601 in UTC, "durationMs": …, "filter": [Namen für --run; leer = alle Tests],
-//    "units": [{"name": Unit, "file": Pfad der Testunit}],
-//    "tests": [{"name": voller Name, "unit": …, "outcome": "passed"|"failed"|"error"|"skipped",
-//               "durationMs": …, dazu nur, wenn vorhanden: "message", "expected"/"actual" (Werte aus der
-//               Meldung), "file"/"line" (Fundstelle, Zeile 1-basiert), "leakBytes", "flakyFailed"/"flakyRuns"
-//               (wackelt: rote von allen gemerkten Läufen), "change": "newFailure"|"fixed", "log": [Zeilen]}]}
-// Ein Test mit Leck, den das Plugin als bestanden mit Leck zeigt (tests.leaks), steht als "passed" mit
-// "leakBytes". "change" vergleicht mit dem Lauf davor desselben Projekts (MarkChanges): neu rot bzw. wieder
-// grün; nur für Tests, die in beiden Läufen vorkommen.
+﻿/// <summary>Datei mit dem letzten Testlauf der IDE je Testprojekt (#2409, get_last_tests): Format, Schreiben im Plugin,
+/// Lesen im Server.</summary>
+/// <remarks>
+/// Letzter Testlauf der IDE für KI-Assistenten (#2409, MCP-Werkzeug get_last_tests), gemeinsam für Plugin und
+/// Server. Nach jedem gemeldeten Lauf (auch Teilläufe und Serien) legt das Modul Tests im Plugin den Lauf je
+/// Testprojekt ab, der MCP-Server liest ihn, ohne die Tests erneut auszuführen:
+///   %LOCALAPPDATA%\Atlas\last-tests\&lt;Schlüssel des Projekts&gt;.json   (UTF-8, atomar ersetzt)
+///   {"format": 1, "project": .dproj, "configuration": …, "platform": …,
+///    "finishedAt": ISO 8601 in UTC, "durationMs": …, "filter": [Namen für --run; leer = alle Tests],
+///    "units": [{"name": Unit, "file": Pfad der Testunit}],
+///    "tests": [{"name": voller Name, "unit": …, "outcome": "passed"|"failed"|"error"|"skipped",
+///               "durationMs": …, dazu nur, wenn vorhanden: "message", "expected"/"actual" (Werte aus der
+///               Meldung), "file"/"line" (Fundstelle, Zeile 1-basiert), "leakBytes", "flakyFailed"/"flakyRuns"
+///               (wackelt: rote von allen gemerkten Läufen), "change": "newFailure"|"fixed", "log": [Zeilen]}]}
+/// Ein Test mit Leck, den das Plugin als bestanden mit Leck zeigt (tests.leaks), steht als "passed" mit
+/// "leakBytes". "change" vergleicht mit dem Lauf davor desselben Projekts (MarkChanges): neu rot bzw. wieder
+/// grün; nur für Tests, die in beiden Läufen vorkommen.</remarks>
+unit Atlas.Text.TestRunFile;
 
 interface
 
@@ -39,6 +41,7 @@ type
     Change: TTestRunChange;
     /// <summary>Auszug aus dem Protokoll je Test (#2168).</summary>
     Log: TArray<string>;
+    /// <summary>Wackelt der Test (FlakyRuns &gt; 0)?</summary>
     function IsFlaky: Boolean;
   end;
 
@@ -60,7 +63,9 @@ type
     Filter: TArray<string>;
     Cases: TArray<TTestRunFileCase>;
     Units: TArray<TTestRunUnit>;
+    /// <summary>Zahl der Testfälle des Laufs mit diesem Ergebnis.</summary>
     function Count(AOutcome: TTestOutcome): Integer;
+    /// <summary>Zahl aller Testfälle des Laufs.</summary>
     function Total: Integer;
     /// <summary>Fehlgeschlagene und abgebrochene Tests.</summary>
     function Failed: Integer;
@@ -77,6 +82,7 @@ type
   public
     /// <summary>Ablage unter ABase (%LOCALAPPDATA%\Atlas).</summary>
     class function Folder(const ABase: string): string; static;
+    /// <summary>Kennung des Ergebnisses in der Datei: passed, failed, error oder skipped.</summary>
     class function OutcomeText(AOutcome: TTestOutcome): string; static;
     /// <summary>Wert von change im JSON; '' für None.</summary>
     class function ChangeText(AChange: TTestRunChange): string; static;

@@ -1,9 +1,8 @@
-﻿unit Atlas.Linux.Process.Instances;
-
-// Platform-Feature "Process" für Linux (#1109): Gegenstück zu
-// Atlas.Windows.Process.Instances. Die Prozessliste steht unter /proc; der
-// Programmname eines Prozesses ist der Dateiname von /proc/<pid>/exe bzw.,
-// ohne Leserecht darauf, /proc/<pid>/comm.
+﻿/// <summary>Platform-Feature "Process" für Linux (#1109): Gegenstück zu
+/// Atlas.Windows.Process.Instances. Die Prozessliste steht unter /proc; der
+/// Programmname eines Prozesses ist der Dateiname von /proc/&lt;pid&gt;/exe bzw.,
+/// ohne Leserecht darauf, /proc/&lt;pid&gt;/comm.</summary>
+unit Atlas.Linux.Process.Instances;
 
 interface
 

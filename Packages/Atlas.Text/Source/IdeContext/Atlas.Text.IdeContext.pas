@@ -1,18 +1,20 @@
-﻿unit Atlas.Text.IdeContext;
-
-// Zustand der IDE für KI-Assistenten (#2050, MCP-Werkzeug get_ide_context), gemeinsam für Plugin und Server. Das
-// Modul KI-Assistenten schreibt verzögert, sobald Reiter, Methode unter dem Cursor, Auswahl, aktives Projekt oder
-// letzter Build wechseln (ChangeKey; Tippen innerhalb einer Methode schreibt nicht):
-//   %LOCALAPPDATA%\Atlas\ide-context-<pid>.json   (UTF-8, atomar ersetzt, beim Beenden gelöscht)
-//   {"format": 1, "pid": …, "at": ISO 8601 in UTC,
-//    "editor": {"file", "line", "column" (ab 1), "modified", "method"},
-//    "selection": {"startLine", "startColumn", "endLine", "endColumn" (ab 1), "length" (Zeichen der ganzen
-//                  Auswahl), "text" (gekürzt auf assistants.context.selectionMax), "truncated", "textOmitted"},
-//    "project": {"file" (.dproj), "configuration", "platform", "group" (.groupproj)},
-//    "build": {"project", "kind", "success", "errors", "warnings", "hints", "finishedAt",
-//              "messages": [{"file", "line", "column" (ab 1), "severity", "code", "text"}]},
-//    "tabs": [Dateien in der Reihenfolge der Reiter]}
-// Fehlende Abschnitte: kein Editor, keine Auswahl, kein Projekt bzw. noch kein Build.
+﻿/// <summary>Datei mit dem Zustand der IDE für KI-Assistenten (#2050, get_ide_context): Format, Schreiben im Plugin,
+/// Lesen im Server.</summary>
+/// <remarks>
+/// Zustand der IDE für KI-Assistenten (#2050, MCP-Werkzeug get_ide_context), gemeinsam für Plugin und Server. Das
+/// Modul KI-Assistenten schreibt verzögert, sobald Reiter, Methode unter dem Cursor, Auswahl, aktives Projekt oder
+/// letzter Build wechseln (ChangeKey; Tippen innerhalb einer Methode schreibt nicht):
+///   %LOCALAPPDATA%\Atlas\ide-context-&lt;pid&gt;.json   (UTF-8, atomar ersetzt, beim Beenden gelöscht)
+///   {"format": 1, "pid": …, "at": ISO 8601 in UTC,
+///    "editor": {"file", "line", "column" (ab 1), "modified", "method"},
+///    "selection": {"startLine", "startColumn", "endLine", "endColumn" (ab 1), "length" (Zeichen der ganzen
+///                  Auswahl), "text" (gekürzt auf assistants.context.selectionMax), "truncated", "textOmitted"},
+///    "project": {"file" (.dproj), "configuration", "platform", "group" (.groupproj)},
+///    "build": {"project", "kind", "success", "errors", "warnings", "hints", "finishedAt",
+///              "messages": [{"file", "line", "column" (ab 1), "severity", "code", "text"}]},
+///    "tabs": [Dateien in der Reihenfolge der Reiter]}
+/// Fehlende Abschnitte: kein Editor, keine Auswahl, kein Projekt bzw. noch kein Build.</remarks>
+unit Atlas.Text.IdeContext;
 
 interface
 

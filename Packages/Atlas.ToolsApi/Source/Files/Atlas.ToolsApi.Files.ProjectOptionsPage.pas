@@ -1,12 +1,14 @@
-﻿unit Atlas.ToolsApi.Files.ProjectOptionsPage;
-
-// Projektoptionen der IDE auf einer bestimmten Seite öffnen (#792). Die Open Tools API kennt das nicht:
-// IOTAProjectOptions.EditOptions öffnet den Dialog ohne Seitenwahl und kehrt erst nach dem Schließen zurück. Deshalb
-// läuft vor dem Aufruf ein Zeitgeber, der im offenen Dialog (aktives Fenster des Threads) den Baum der Seiten sucht
-// (Fensterklasse SysTreeView32), jeden Knoten mit seinen Vorfahren bewerten lässt und den besten wählt. Das ist
-// inoffiziell: Findet sich kein Baum oder kein passender Knoten, bleibt es bei der zuletzt benutzten Seite, und der
-// Aufrufer nennt die Seite in einem Hinweis. Foundation des Plugins: importiert kein Atlas.IDE-Feature, nur Open
-// Tools API und Windows. Nur im Hauptthread.
+﻿/// <summary>Öffnet die Projektoptionen der IDE auf einer bestimmten Seite, soweit sich die Seite im Dialog finden lässt
+/// (#792).</summary>
+/// <remarks>
+/// Projektoptionen der IDE auf einer bestimmten Seite öffnen (#792). Die Open Tools API kennt das nicht:
+/// IOTAProjectOptions.EditOptions öffnet den Dialog ohne Seitenwahl und kehrt erst nach dem Schließen zurück. Deshalb
+/// läuft vor dem Aufruf ein Zeitgeber, der im offenen Dialog (aktives Fenster des Threads) den Baum der Seiten sucht
+/// (Fensterklasse SysTreeView32), jeden Knoten mit seinen Vorfahren bewerten lässt und den besten wählt. Das ist
+/// inoffiziell: Findet sich kein Baum oder kein passender Knoten, bleibt es bei der zuletzt benutzten Seite, und der
+/// Aufrufer nennt die Seite in einem Hinweis. Foundation des Plugins: importiert kein Atlas.IDE-Feature, nur Open
+/// Tools API und Windows. Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Files.ProjectOptionsPage;
 
 interface
 

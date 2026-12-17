@@ -1,9 +1,8 @@
-﻿unit Atlas.Text.Csv;
-
-// CSV (gemeinsam für Server und Plugin, z. B. die Ausgabe von Abfragen und der Export des Fensters „Atlas
-// Components“, #3886): Ein Feld mit Trenner, Anführungszeichen oder Zeilenumbruch steht in Anführungszeichen, innere
-// Anführungszeichen doppelt. Ohne Angabe ist der Trenner das Semikolon; Separator wählt ihn aus Einstellung und
-// Listentrennzeichen des Systems.
+﻿/// <summary>CSV (gemeinsam für Server und Plugin, z. B. die Ausgabe von Abfragen und der Export des Fensters „Atlas
+/// Components“, #3886): Ein Feld mit Trenner, Anführungszeichen oder Zeilenumbruch steht in Anführungszeichen, innere
+/// Anführungszeichen doppelt. Ohne Angabe ist der Trenner das Semikolon; Separator wählt ihn aus Einstellung und
+/// Listentrennzeichen des Systems.</summary>
+unit Atlas.Text.Csv;
 
 interface
 

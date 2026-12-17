@@ -1,12 +1,14 @@
-﻿unit Atlas.Text.Checkin;
-
-// Was in eine eingecheckte Einstellungsdatei darf, gemeinsam für Server und
-// Plugin (#486): atlas.json und die Projektdatei .atlas liegen im
-// Repository und gelten für alle im Team. Zugangsdaten (Passwort, Token,
-// Benutzer …) und absolute Pfade gehören nicht hinein; Server und Plugin
-// ignorieren solche Einträge beim Lesen und melden sie. Für .atlas gilt
-// zusätzlich: kein relativer Pfad, der aus dem Projekt herausführt.
-// Pfade wie unter Windows: „\“ und „/“ trennen, Groß-/Kleinschreibung egal.
+﻿/// <summary>Prüft, was in eingecheckte Einstellungsdateien (atlas.json, .atlas) darf: keine Zugangsdaten, keine
+/// absoluten Pfade (#486).</summary>
+/// <remarks>
+/// Was in eine eingecheckte Einstellungsdatei darf, gemeinsam für Server und
+/// Plugin (#486): atlas.json und die Projektdatei .atlas liegen im
+/// Repository und gelten für alle im Team. Zugangsdaten (Passwort, Token,
+/// Benutzer …) und absolute Pfade gehören nicht hinein; Server und Plugin
+/// ignorieren solche Einträge beim Lesen und melden sie. Für .atlas gilt
+/// zusätzlich: kein relativer Pfad, der aus dem Projekt herausführt.
+/// Pfade wie unter Windows: „\“ und „/“ trennen, Groß-/Kleinschreibung egal.</remarks>
+unit Atlas.Text.Checkin;
 
 interface
 

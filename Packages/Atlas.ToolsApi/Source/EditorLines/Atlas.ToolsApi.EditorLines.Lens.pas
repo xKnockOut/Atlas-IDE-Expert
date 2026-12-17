@@ -1,25 +1,27 @@
-﻿unit Atlas.ToolsApi.EditorLines.Lens;
-
-// Gemeinsames der Code Lenses im Editor (Metriken #66, Testunit #189):
-// - TAtlasLensPoll: Abruf je Datei und Textstand. Ein Zeitgeber fragt nach
-//   einer Tipp-Pause den Server (nur, wenn er ohnehin läuft und nicht
-//   indexiert, #874), ohne Änderung nur alle RefreshMs neu; scheitert die
-//   Anfrage, erst nach RetryMs wieder.
-//   Der Befehl läuft im Hintergrund (AskAsync über RunServerCommandAsync des
-//   Managers, auf den StopSession wartet); die Antwort kommt über die
-//   Nachrichtenschleife. Vorher wartete der Hauptthread bis zum Zeitlimit
-//   (im Diagnose-Fenster testUnit und metrics mit zusammen über 50 s).
-//   Während eine Antwort aussteht, fragt der Abruf nicht erneut.
-// - TAtlasLensPill: Marke hinter dem Ende einer Zeile (plsEndPaint).
-// - TAtlasLineEndSlot: Platz einer Marke hinter dem Zeilenende. Die IDE ruft
-//   die Zeichner einer Zeile nacheinander auf; jede Marke, jeder Fehlertext
-//   und jeder Inlay-Hint dort reiht sich über TAtlasLineTail hinter das, was
-//   vor ihm in dieser Zeile steht, statt über ihm zu liegen. Wer hinter dem
-//   Zeilenende zeichnet, holt seine linke Kante nur hier (Check-WindowHosts,
-//   line-end-tail). Paint zeichnet eine Marke nur in der Codefläche
-//   (TAtlasEditorCodeClip): Nach waagrechtem Bildlauf läge sie sonst über
-//   Zeilennummern und Rinnenspalten.
-// Nur im Hauptthread.
+﻿/// <summary>Gemeinsames der Code Lenses im Editor (#66, #189): Abruf je Datei und Textstand beim Server und Platz
+/// der Marken hinter dem Zeilenende.</summary>
+/// <remarks>
+/// Gemeinsames der Code Lenses im Editor (Metriken #66, Testunit #189):
+/// - TAtlasLensPoll: Abruf je Datei und Textstand. Ein Zeitgeber fragt nach
+///   einer Tipp-Pause den Server (nur, wenn er ohnehin läuft und nicht
+///   indexiert, #874), ohne Änderung nur alle RefreshMs neu; scheitert die
+///   Anfrage, erst nach RetryMs wieder.
+///   Der Befehl läuft im Hintergrund (AskAsync über RunServerCommandAsync des
+///   Managers, auf den StopSession wartet); die Antwort kommt über die
+///   Nachrichtenschleife. Vorher wartete der Hauptthread bis zum Zeitlimit
+///   (im Diagnose-Fenster testUnit und metrics mit zusammen über 50 s).
+///   Während eine Antwort aussteht, fragt der Abruf nicht erneut.
+/// - TAtlasLensPill: Marke hinter dem Ende einer Zeile (plsEndPaint).
+/// - TAtlasLineEndSlot: Platz einer Marke hinter dem Zeilenende. Die IDE ruft
+///   die Zeichner einer Zeile nacheinander auf; jede Marke, jeder Fehlertext
+///   und jeder Inlay-Hint dort reiht sich über TAtlasLineTail hinter das, was
+///   vor ihm in dieser Zeile steht, statt über ihm zu liegen. Wer hinter dem
+///   Zeilenende zeichnet, holt seine linke Kante nur hier (Check-WindowHosts,
+///   line-end-tail). Paint zeichnet eine Marke nur in der Codefläche
+///   (TAtlasEditorCodeClip): Nach waagrechtem Bildlauf läge sie sonst über
+///   Zeilennummern und Rinnenspalten.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.EditorLines.Lens;
 
 interface
 
@@ -57,6 +59,8 @@ type
     Command: string;
     Arguments: string;
     TimeoutMs: Cardinal;
+    /// <summary>Befehl ACommand mit den Argumenten AArguments (JSON-Array als Text) und Zeitlimit in
+    /// Millisekunden.</summary>
     class function Create(const ACommand, AArguments: string; ATimeoutMs: Cardinal): TAtlasLensRequest; static;
   end;
 
@@ -88,6 +92,7 @@ type
     function Answered(AAnswer: TJSONValue; ARetryMs: Cardinal): Boolean;
     /// <summary>Argumente [uri] bzw. [uri, ALine] für die gemerkte Datei.</summary>
     function UriArguments: string;
+    /// <summary>Argumente [uri, ALine] für die gemerkte Datei als JSON-Text; ALine wie vom Befehl erwartet.</summary>
     function UriLineArguments(ALine: Integer): string;
     /// <summary>Gemerkten Stand als gefragt eintragen.</summary>
     procedure Fetched;
@@ -104,6 +109,8 @@ type
     Border: Double;
     Fill: Double;
     FontStyle: TFontStyles;
+    /// <summary>Stil einer Marke: Farbe ATone, Grund ABack; ABorder und AFill sind Anteile von ATone (0 bis 1) an
+    /// Rahmen und Füllung.</summary>
     class function Create(ATone, ABack: TAtlasColor; ABorder, AFill: Double; AFontStyle: TFontStyles):
       TAtlasLensPillStyle; static;
   end;

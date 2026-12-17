@@ -1,10 +1,12 @@
-﻿unit Atlas.ToolsApi.Files.ProjectOptions;
-
-// Eigene Werte der Projektoptionen je Ebene über die Open Tools API (#561): Die Ebenen des Projekts sind die
-// Basis, die Konfigurationen (Debug, Release …) und je darunter die Plattformen (Win32, Win64). Gelesen und gesetzt
-// wird der Wert, den die Ebene selbst trägt, ohne Vererbung; das Projekt gilt danach als geändert (die IDE speichert
-// es mit dem Rest). Foundation des Plugins: importiert kein Atlas.IDE-Feature, nur Open Tools API. Nur im
-// Hauptthread.
+﻿/// <summary>Liest und setzt die eigenen Werte der Projektoptionen je Ebene (Basis, Konfiguration, Plattform) ohne
+/// Vererbung (#561).</summary>
+/// <remarks>
+/// Eigene Werte der Projektoptionen je Ebene über die Open Tools API (#561): Die Ebenen des Projekts sind die
+/// Basis, die Konfigurationen (Debug, Release …) und je darunter die Plattformen (Win32, Win64). Gelesen und gesetzt
+/// wird der Wert, den die Ebene selbst trägt, ohne Vererbung; das Projekt gilt danach als geändert (die IDE speichert
+/// es mit dem Rest). Foundation des Plugins: importiert kein Atlas.IDE-Feature, nur Open Tools API. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.ToolsApi.Files.ProjectOptions;
 
 interface
 

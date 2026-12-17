@@ -1,12 +1,14 @@
-﻿unit Atlas.ToolsApi.Packages.Service;
-
-// Installierte Design-Packages und offene Formulare über die Open Tools API (#534): Die Dateien der Packages in der
-// Reihenfolge der IDE, Zustand und Palette je Package, Entladen und Laden (IOTAPackageInfo.Loaded) sowie die offenen
-// Formulare mit den Klassennamen ihrer Komponenten und das Schließen eines Formulars. Nur im Hauptthread. Was zu
-// tun ist, entscheidet Atlas.IDE.Build.PackageReload.
-// - Das Package bleibt beim Entladen in der Liste der IDE (SetLoaded(False) laut ToolsAPI), ein Neustart lädt es
-//   wieder.
-// - Eine Komponente wird über INTAComponent mit dem Klassennamen gelesen, sonst mit GetComponentType.
+﻿/// <summary>Installierte Design-Packages und offene Formulare über die Open Tools API: auflisten, entladen, laden,
+/// schließen (#534).</summary>
+/// <remarks>
+/// Installierte Design-Packages und offene Formulare über die Open Tools API (#534): Die Dateien der Packages in der
+/// Reihenfolge der IDE, Zustand und Palette je Package, Entladen und Laden (IOTAPackageInfo.Loaded) sowie die offenen
+/// Formulare mit den Klassennamen ihrer Komponenten und das Schließen eines Formulars. Nur im Hauptthread. Was zu
+/// tun ist, entscheidet Atlas.IDE.Build.PackageReload.
+/// - Das Package bleibt beim Entladen in der Liste der IDE (SetLoaded(False) laut ToolsAPI), ein Neustart lädt es
+///   wieder.
+/// - Eine Komponente wird über INTAComponent mit dem Klassennamen gelesen, sonst mit GetComponentType.</remarks>
+unit Atlas.ToolsApi.Packages.Service;
 
 interface
 

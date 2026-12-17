@@ -1,20 +1,22 @@
-﻿unit Atlas.Text.Json;
-
-// JSON-Strings von Hand schreiben (gemeinsam für Server und Plugin):
-// Anführungszeichen, Backslash und Steuerzeichen wie RFC 8259 maskieren, alle
-// übrigen Zeichen unverändert (auch Umlaute, anders als TJSONValue.ToJSON).
-// Ausgaben, die den Text selbst zusammensetzen (Linter-Befunde, Baseline,
-// Metriken), teilen sich diese eine Regel (#1450). Auch wer einzelne Strings in
-// selbst gebauten JSON-Text setzt, maskiert über TJsonText.Quote und nicht über
-// TJSONString.ToJSON (das je nach Option Umlaute als \u-Folge schreibt).
-//
-// JSON-Werte bauen (TJsonBuild): Listen von Strings als TJSONArray für Server,
-// Plugin und gespeicherte Daten.
-//
-// JSON nachsichtig lesen (TJsonRead, #1969): Ein fehlendes Objekt, ein fehlender
-// Wert, null oder ein falscher Typ liefern die Vorgabe, nie eine Ausnahme. Server
-// und Plugin lesen damit Antworten, Einstellungen und gespeicherte Daten nach
-// derselben Regel.
+﻿/// <summary>JSON-Hilfen für Server und Plugin: Strings maskieren (TJsonText), Werte bauen (TJsonBuild) und nachsichtig
+/// lesen (TJsonRead).</summary>
+/// <remarks>
+/// JSON-Strings von Hand schreiben (gemeinsam für Server und Plugin):
+/// Anführungszeichen, Backslash und Steuerzeichen wie RFC 8259 maskieren, alle
+/// übrigen Zeichen unverändert (auch Umlaute, anders als TJSONValue.ToJSON).
+/// Ausgaben, die den Text selbst zusammensetzen (Linter-Befunde, Baseline,
+/// Metriken), teilen sich diese eine Regel (#1450). Auch wer einzelne Strings in
+/// selbst gebauten JSON-Text setzt, maskiert über TJsonText.Quote und nicht über
+/// TJSONString.ToJSON (das je nach Option Umlaute als \u-Folge schreibt).
+///
+/// JSON-Werte bauen (TJsonBuild): Listen von Strings als TJSONArray für Server,
+/// Plugin und gespeicherte Daten.
+///
+/// JSON nachsichtig lesen (TJsonRead, #1969): Ein fehlendes Objekt, ein fehlender
+/// Wert, null oder ein falscher Typ liefern die Vorgabe, nie eine Ausnahme. Server
+/// und Plugin lesen damit Antworten, Einstellungen und gespeicherte Daten nach
+/// derselben Regel.</remarks>
+unit Atlas.Text.Json;
 
 interface
 
@@ -63,7 +65,11 @@ type
   /// Vorgabe.</summary>
   TJsonRead = record
   private
+    /// <summary>Text einer Zahl oder eines Strings ohne Leerraum am Rand; False bei anderen Werten und nil. Deckt beide
+    /// Erblinien von TJSONNumber ab (bis Delphi 12 und FPC von TJSONString, ab Delphi 13 nicht).</summary>
     class function NumberText(AValue: TJSONValue; out AText: string): Boolean; static;
+    /// <summary>Ganzzahl aus einer Zahl oder einem Zahlentext; auch 12.0 und 1e3 (abgeschnitten), solange der Wert in
+    /// Int64 passt. AInt ist 0, wenn False.</summary>
     class function TryInt64Of(AValue: TJSONValue; out AInt: Int64): Boolean; static;
   public
     /// <summary>AJson als JSON-Wert; nil bei leerem oder ungültigem Text. Der Aufrufer gibt den Wert frei.

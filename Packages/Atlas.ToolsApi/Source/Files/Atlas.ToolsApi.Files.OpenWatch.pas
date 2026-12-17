@@ -1,24 +1,26 @@
-﻿unit Atlas.ToolsApi.Files.OpenWatch;
-
-// Beobachter „Quelltext-Editor offen“ und „Projekt offen“ für Takte, die nur
-// mit Arbeit laufen sollen. Vorher liefen Brotkrumen (150 ms),
-// Übersichtsleiste (200 ms), Unit-Beziehungen (250 ms), Statusfeld der Tests
-// (500 ms) und andere auch auf der Willkommensseite ohne Projekt und Editor.
-// Vorbild: Atlas.IDE.Designer.Forms.Hosting.OpenWatch (offene Formular-Designer).
-// - Register meldet einen Zuhörer an; er hört, sobald sich EditorOpen oder
-//   ProjectOpen ändert, und liest dann beide neu. Der erste Zuhörer meldet die
-//   Notifier an (INTAEditServicesNotifier, IOTAIDENotifier), der letzte ab.
-// - Ereignisse (Fenster, Ansicht aktiviert, Datei geöffnet oder geschlossen)
-//   zählen sofort neu und noch einmal nach cSettleMs: Beim Schließen meldet die
-//   IDE vor dem Abbau, die Ansicht besteht im Ereignis noch.
-// - Unregister: Danach erreicht den Zuhörer nichts mehr (auch nicht aus einer
-//   laufenden Meldung an andere Zuhörer).
-// - RegisterProjects meldet einen Zuhörer für die Projekte der Gruppe an: Er
-//   hört, sobald sich ProjectsKey ändert (anderes Projekt oder andere Gruppe
-//   geöffnet, Projekt hinzugefügt oder entfernt), etwa damit ein Fenster nicht
-//   die Daten des vorigen Projekts zeigt. Abmelden ebenso mit Unregister.
-// Über Package-Grenzen gehen nur Methodenreferenzen und Boolean (Regel 6).
-// Nur im Hauptthread.
+﻿/// <summary>Beobachter „Quelltext-Editor offen“ und „Projekt offen“, damit Takte nur laufen, wenn es Arbeit
+/// gibt.</summary>
+/// <remarks>
+/// Beobachter „Quelltext-Editor offen“ und „Projekt offen“ für Takte, die nur
+/// mit Arbeit laufen sollen. Vorher liefen Brotkrumen (150 ms),
+/// Übersichtsleiste (200 ms), Unit-Beziehungen (250 ms), Statusfeld der Tests
+/// (500 ms) und andere auch auf der Willkommensseite ohne Projekt und Editor.
+/// Vorbild: Atlas.IDE.Designer.Forms.Hosting.OpenWatch (offene Formular-Designer).
+/// - Register meldet einen Zuhörer an; er hört, sobald sich EditorOpen oder
+///   ProjectOpen ändert, und liest dann beide neu. Der erste Zuhörer meldet die
+///   Notifier an (INTAEditServicesNotifier, IOTAIDENotifier), der letzte ab.
+/// - Ereignisse (Fenster, Ansicht aktiviert, Datei geöffnet oder geschlossen)
+///   zählen sofort neu und noch einmal nach cSettleMs: Beim Schließen meldet die
+///   IDE vor dem Abbau, die Ansicht besteht im Ereignis noch.
+/// - Unregister: Danach erreicht den Zuhörer nichts mehr (auch nicht aus einer
+///   laufenden Meldung an andere Zuhörer).
+/// - RegisterProjects meldet einen Zuhörer für die Projekte der Gruppe an: Er
+///   hört, sobald sich ProjectsKey ändert (anderes Projekt oder andere Gruppe
+///   geöffnet, Projekt hinzugefügt oder entfernt), etwa damit ein Fenster nicht
+///   die Daten des vorigen Projekts zeigt. Abmelden ebenso mit Unregister.
+/// Über Package-Grenzen gehen nur Methodenreferenzen und Boolean (Regel 6).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Files.OpenWatch;
 
 interface
 
@@ -35,6 +37,8 @@ type
     class function Register(const AChanged: TProc): Integer; static;
     /// <summary>AChanged: ProjectsKey hat sich geändert. Ergebnis für Unregister.</summary>
     class function RegisterProjects(const AChanged: TProc): Integer; static;
+    /// <summary>Meldet den Zuhörer mit dem Ergebnis von Register bzw. RegisterProjects ab; beim letzten auch die
+    /// Notifier der IDE und den Zeitgeber.</summary>
     class procedure Unregister(AHandle: Integer); static;
     /// <summary>Ist mindestens eine Quelltext-Ansicht offen (nicht Willkommensseite, nicht nur Designer)?</summary>
     class function EditorOpen: Boolean; static;

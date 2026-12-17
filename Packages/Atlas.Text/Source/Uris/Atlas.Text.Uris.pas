@@ -1,12 +1,13 @@
-﻿unit Atlas.Text.Uris;
-
-// Umwandlung zwischen file-URIs des LSP und Dateipfaden (gemeinsam für Server
-// und Plugin).
-//   file:///c%3A/Projekt/A.pas  ↔  c:\Projekt\A.pas
-//   file://server/share/A.pas   ↔  \\server\share\A.pas
-//   file:///home/a/A.pas        ↔  /home/a/A.pas
-// Wie VS Code wird beim Erzeugen der Laufwerksbuchstabe klein geschrieben
-// und ":" kodiert; beim Lesen werden alle %XX-Folgen als UTF-8 entschlüsselt.
+﻿/// <summary>Wandelt zwischen file-URIs des LSP und Dateipfaden (Laufwerk und UNC) um.</summary>
+/// <remarks>
+/// Umwandlung zwischen file-URIs des LSP und Dateipfaden (gemeinsam für Server
+/// und Plugin).
+///   file:///c%3A/Projekt/A.pas  ↔  c:\Projekt\A.pas
+///   file://server/share/A.pas   ↔  \\server\share\A.pas
+///   file:///home/a/A.pas        ↔  /home/a/A.pas
+/// Wie VS Code wird beim Erzeugen der Laufwerksbuchstabe klein geschrieben
+/// und ":" kodiert; beim Lesen werden alle %XX-Folgen als UTF-8 entschlüsselt.</remarks>
+unit Atlas.Text.Uris;
 
 interface
 

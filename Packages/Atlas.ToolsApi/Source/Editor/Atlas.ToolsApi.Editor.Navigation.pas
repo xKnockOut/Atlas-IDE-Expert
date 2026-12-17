@@ -1,17 +1,18 @@
-﻿unit Atlas.ToolsApi.Editor.Navigation;
-
-// Zu einer Stelle springen (#400, #588): Datei öffnen, Editor zeigen, Cursor setzen. Foundation des Plugins
-//: bis dahin TAtlasEditorHover.GoToLocation; Ergebnisfenster, Umbenennen, Vervollständigung, Befehle
-// und Unit-Suche importierten dafür den Hover. Nur im Hauptthread.
-// Ersatz-Units des Servers (atlas-ide:…, nur aus der RTTI der Packages) gibt es nicht als Datei: kein Sprung
-// dorthin, die IDE legte sonst einen leeren Reiter unter diesem Namen an.
-// Klick auf eigene Elemente im Editor (Marken, Inlay-Hinweise, Kopf des Sticky Scroll, Symbole der Gutter-Spalte)
-// über AfterClick bzw. JumpAfterClick: Der Editor behandelt denselben Klick selbst (im Text beginnt er eine
-// Markierung, in der Gutter-Leiste markiert er die Zeile). Gehandelt wird erst nach dem Loslassen der Maustaste,
-// davor wird seine Markierung verworfen.
-// Formulardateien (.dfm/.fmx): Die IDE führt eine Formular-Unit unter ihrer .pas, FindModule mit dem Namen der
-// Formulardatei bleibt nil, der Sprung tat dann nichts (Treffer der Suche in den Meldungen). Gesucht wird der Editor,
-// dessen Datei die Formulardatei ist: als Text an der Zeile, sonst ihr Designer; nie der Quelltext der Unit.
+﻿/// <summary>Springt zu einer Stelle: Datei öffnen, Editor zeigen, Cursor setzen (#400, #588).</summary>
+/// <remarks>
+/// Zu einer Stelle springen (#400, #588): Datei öffnen, Editor zeigen, Cursor setzen. Foundation des Plugins
+/// : bis dahin TAtlasEditorHover.GoToLocation; Ergebnisfenster, Umbenennen, Vervollständigung, Befehle
+/// und Unit-Suche importierten dafür den Hover. Nur im Hauptthread.
+/// Ersatz-Units des Servers (atlas-ide:…, nur aus der RTTI der Packages) gibt es nicht als Datei: kein Sprung
+/// dorthin, die IDE legte sonst einen leeren Reiter unter diesem Namen an.
+/// Klick auf eigene Elemente im Editor (Marken, Inlay-Hinweise, Kopf des Sticky Scroll, Symbole der Gutter-Spalte)
+/// über AfterClick bzw. JumpAfterClick: Der Editor behandelt denselben Klick selbst (im Text beginnt er eine
+/// Markierung, in der Gutter-Leiste markiert er die Zeile). Gehandelt wird erst nach dem Loslassen der Maustaste,
+/// davor wird seine Markierung verworfen.
+/// Formulardateien (.dfm/.fmx): Die IDE führt eine Formular-Unit unter ihrer .pas, FindModule mit dem Namen der
+/// Formulardatei bleibt nil, der Sprung tat dann nichts (Treffer der Suche in den Meldungen). Gesucht wird der Editor,
+/// dessen Datei die Formulardatei ist: als Text an der Zeile, sonst ihr Designer; nie der Quelltext der Unit.</remarks>
+unit Atlas.ToolsApi.Editor.Navigation;
 
 interface
 

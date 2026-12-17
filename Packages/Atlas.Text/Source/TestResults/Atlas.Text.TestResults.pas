@@ -1,35 +1,37 @@
-﻿unit Atlas.Text.TestResults;
-
-// Ergebnisse eines DUnitX-Laufs lesen, gemeinsam für Server und Plugin
-// (#69): die XML-Berichte der DUnitX-Logger.
-// - NUnit 2 (TDUnitXXMLNUnitFileLogger, Vorgabe der Vorlage von RAD Studio):
-//   <test-results> mit verschachtelten <test-suite type="Namespace|Fixture|…">
-//   und <test-case name="Methode" result="Success|Failure|Error|
-//   Ignored|…" time="0.012"> samt <failure><message>…</message>
-//   <stack-trace>…</stack-trace></failure> bzw. <reason><message>.
-//   DUnitX schreibt den Namen relativ zur Fixture der umgebenden Suite
-//   („Methode“, bei [TestCase] „Methode.Fall“, bei Fällen aus Werten
-//   „Methode(1, 2)“); andere Logger schreiben den vollen Namen
-//   „Unit.Fixture.Methode[.Fall]“. Beides wird gelesen.
-// - NUnit 3: <test-run> mit <test-case fullname="…" result="Passed|Failed|
-//   Skipped" label="Error" duration="…">.
-// - JUnit (TDUnitXXMLJUnitFileLogger): <testsuite> mit <testcase
-//   classname="Unit.Fixture" name="Methode" time="…"> und <failure>, <error>
-//   bzw. <skipped>.
-// Der volle Name wird in Unit, Fixture, Methode und Testfall zerlegt; die
-// Fixture kommt aus der umgebenden test-suite (NUnit) bzw. aus classname
-// (JUnit), weil Unit-Namen selbst Punkte enthalten. Aus Meldungen wie
-// „Expected 3 but got 4“ (DUnitX) und „Expected: 3 But was: 4“ (NUnit)
-// werden erwarteter und tatsächlicher Wert gelesen.
-// Zeiten: Sekunden mit Punkt oder Komma (DUnitX schreibt je nach Fassung im
-// Format des Gebietsschemas). Dauer eines Tests als Text („12 ms“, „1,2 s“)
-// und die langsamsten Tests eines Laufs (#1772).
-// Lecks (#1774): Mit Leckmonitor meldet DUnitX einen Test, der Speicher nicht
-// freigibt, als Fehlschlag (NUnit result="Failure", JUnit <error>) mit der
-// Meldung „40 bytes were leaked in the test method“ (bzw. „… in the
-// setup/teardown methods“, „… in the setup/test/teardown methods“), dahinter
-// ggf. der Bericht des Monitors. Die Zahl steht in LeakBytes; das Ergebnis
-// bleibt, wie der Bericht es nennt.
+﻿/// <summary>Liest die XML-Berichte von DUnitX-Läufen (NUnit 2, NUnit 3, JUnit) in ein gemeinsames Ergebnismodell
+/// (#69).</summary>
+/// <remarks>
+/// Ergebnisse eines DUnitX-Laufs lesen, gemeinsam für Server und Plugin
+/// (#69): die XML-Berichte der DUnitX-Logger.
+/// - NUnit 2 (TDUnitXXMLNUnitFileLogger, Vorgabe der Vorlage von RAD Studio):
+///   &lt;test-results&gt; mit verschachtelten &lt;test-suite type="Namespace|Fixture|…"&gt;
+///   und &lt;test-case name="Methode" result="Success|Failure|Error|
+///   Ignored|…" time="0.012"&gt; samt &lt;failure&gt;&lt;message&gt;…&lt;/message&gt;
+///   &lt;stack-trace&gt;…&lt;/stack-trace&gt;&lt;/failure&gt; bzw. &lt;reason&gt;&lt;message&gt;.
+///   DUnitX schreibt den Namen relativ zur Fixture der umgebenden Suite
+///   („Methode“, bei [TestCase] „Methode.Fall“, bei Fällen aus Werten
+///   „Methode(1, 2)“); andere Logger schreiben den vollen Namen
+///   „Unit.Fixture.Methode[.Fall]“. Beides wird gelesen.
+/// - NUnit 3: &lt;test-run&gt; mit &lt;test-case fullname="…" result="Passed|Failed|
+///   Skipped" label="Error" duration="…"&gt;.
+/// - JUnit (TDUnitXXMLJUnitFileLogger): &lt;testsuite&gt; mit &lt;testcase
+///   classname="Unit.Fixture" name="Methode" time="…"&gt; und &lt;failure&gt;, &lt;error&gt;
+///   bzw. &lt;skipped&gt;.
+/// Der volle Name wird in Unit, Fixture, Methode und Testfall zerlegt; die
+/// Fixture kommt aus der umgebenden test-suite (NUnit) bzw. aus classname
+/// (JUnit), weil Unit-Namen selbst Punkte enthalten. Aus Meldungen wie
+/// „Expected 3 but got 4“ (DUnitX) und „Expected: 3 But was: 4“ (NUnit)
+/// werden erwarteter und tatsächlicher Wert gelesen.
+/// Zeiten: Sekunden mit Punkt oder Komma (DUnitX schreibt je nach Fassung im
+/// Format des Gebietsschemas). Dauer eines Tests als Text („12 ms“, „1,2 s“)
+/// und die langsamsten Tests eines Laufs (#1772).
+/// Lecks (#1774): Mit Leckmonitor meldet DUnitX einen Test, der Speicher nicht
+/// freigibt, als Fehlschlag (NUnit result="Failure", JUnit &lt;error&gt;) mit der
+/// Meldung „40 bytes were leaked in the test method“ (bzw. „… in the
+/// setup/teardown methods“, „… in the setup/test/teardown methods“), dahinter
+/// ggf. der Bericht des Monitors. Die Zahl steht in LeakBytes; das Ergebnis
+/// bleibt, wie der Bericht es nennt.</remarks>
+unit Atlas.Text.TestResults;
 
 interface
 
@@ -82,7 +84,9 @@ type
     /// #2168); '' ohne bzw. wenn der Läufer sie nicht liest. Parse setzt sie nicht.</summary>
     Output: string;
     LogFile: string;
+    /// <summary>Zahl der Testfälle mit diesem Ergebnis.</summary>
     function Count(AOutcome: TTestOutcome): Integer;
+    /// <summary>Zahl aller Testfälle im Bericht.</summary>
     function Total: Integer;
     /// <summary>Fehlgeschlagene und abgebrochene Tests in Berichtsreihenfolge.</summary>
     function Failures: TArray<TTestCaseResult>;

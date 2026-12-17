@@ -1,14 +1,15 @@
-﻿unit Atlas.ToolsApi.Build.Target;
-
-// Build-Konfiguration, Zielplattform und Defines des aktiven Projekts an den
-// Server (#615). Der Problem-Controller ruft Tick etwa einmal je Sekunde im
-// Hauptthread auf; gelesen wird über die Open Tools API (CurrentConfiguration,
-// CurrentPlatform, DCC_Define der aktiven Konfiguration samt geerbter Werte,
-// also auch ungespeicherte Projektoptionen). Was zu tun ist, entscheidet
-// TAtlasBuildTargetTracker; die Anfrage atlas.server.selectBuild läuft in
-// einem eigenen Thread, die Antwort kommt über TThread.Queue zurück. Der Server
-// lädt danach das Projekt neu und bittet um neues Holen der Diagnosen; so
-// stimmen die abgeblendeten {$IFDEF}-Zweige wieder.
+﻿/// <summary>Meldet Build-Konfiguration, Zielplattform und Defines des aktiven Projekts an den Server (#615).</summary>
+/// <remarks>
+/// Build-Konfiguration, Zielplattform und Defines des aktiven Projekts an den
+/// Server (#615). Der Problem-Controller ruft Tick etwa einmal je Sekunde im
+/// Hauptthread auf; gelesen wird über die Open Tools API (CurrentConfiguration,
+/// CurrentPlatform, DCC_Define der aktiven Konfiguration samt geerbter Werte,
+/// also auch ungespeicherte Projektoptionen). Was zu tun ist, entscheidet
+/// TAtlasBuildTargetTracker; die Anfrage atlas.server.selectBuild läuft in
+/// einem eigenen Thread, die Antwort kommt über TThread.Queue zurück. Der Server
+/// lädt danach das Projekt neu und bittet um neues Holen der Diagnosen; so
+/// stimmen die abgeblendeten {$IFDEF}-Zweige wieder.</remarks>
+unit Atlas.ToolsApi.Build.Target;
 
 interface
 
@@ -42,6 +43,8 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Startet die Anfrage atlas.server.selectBuild sofort im eigenen Thread. Übernimmt AArguments; ADone
+      /// läuft im Hauptthread mit der Antwort (nil bei Fehler oder Zeitlimit) und darf sie nicht freigeben.</summary>
       constructor Create(ASession: TLspSession; AArguments: TJSONArray; const ADone: TDone);
       destructor Destroy; override;
     end;
@@ -57,9 +60,13 @@ type
     FRequests: TObjectList<TThread>;
     // Zählt Sitzungen: Antworten einer alten Sitzung verwerfen.
     FGeneration: Integer;
+    /// <summary>Schickt den Stand ATarget mit AAction im Hintergrund an den Server; die Antwort zählt nur in derselben
+    /// Sitzung. Hat eine Abfrage kein geladenes Projekt ergeben, wird sie nach cRetryMs wiederholt.</summary>
     procedure Send(ASession: TLspSession; const ATarget: TAtlasBuildTarget; AAction: TAtlasBuildTargetAction);
+    /// <summary>Gibt beendete Anfragen frei und verwirft ihre noch eingereihten Antworten.</summary>
     procedure FreeFinished;
   public
+    /// <summary>ALog schreibt Meldungen ins Protokoll des Plugins (Hauptthread).</summary>
     constructor Create(const ALog: TAtlasIdeBuildTargetLog);
     destructor Destroy; override;
     /// <summary>Stand des aktiven Projekts der IDE; False ohne Projekt.</summary>

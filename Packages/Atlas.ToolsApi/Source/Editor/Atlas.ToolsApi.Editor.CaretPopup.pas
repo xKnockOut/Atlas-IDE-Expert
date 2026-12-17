@@ -1,21 +1,23 @@
-﻿unit Atlas.ToolsApi.Editor.CaretPopup;
-
-// Gerüst für ein kleines Fenster an der Schreibmarke, das Tasten des Editors
-// abnimmt und auf Wunsch eine Markierung in den Editor zeichnet (Umschließung
-// entfernen #657, Typ des Ausdrucks #689, Sprungziele beim Hineinspringen):
-// - Tasten: Über TApplicationEvents, solange das Fenster steht und die Taste
-//   im Editorfenster gedrückt wird. Umschalt, Strg und Alt allein gehen nicht
-//   weiter; jede andere Taste bekommt der Besitzer (OnKey), der sie annimmt
-//   oder das Fenster schließt.
-// - Ein Mausklick (auf Wunsch auch das Mausrad) außerhalb des Fensters ruft
-//   OnClose.
-// - Zeichnen: ein Notifier für plsEndPaint, der an OnPaint weiterreicht,
-//   beschnitten auf die Codefläche (TAtlasEditorCodeClip); ohne OnPaint (nil)
-//   wird keiner angemeldet.
-// - Beide Wege laufen nur, solange die Funktion AFeature nicht abgeschaltet
-//   ist (#493); eine Exception geht an TAtlasGuard und nie an die IDE.
-// TAtlasIdeCaretCommand ist die Grundlage der Befehle mit so einem Fenster.
-// Nur im Hauptthread.
+﻿/// <summary>Gerüst für kleine Fenster an der Schreibmarke, die Tasten des Editors abnehmen und Markierungen in den
+/// Editor zeichnen.</summary>
+/// <remarks>
+/// Gerüst für ein kleines Fenster an der Schreibmarke, das Tasten des Editors
+/// abnimmt und auf Wunsch eine Markierung in den Editor zeichnet (Umschließung
+/// entfernen #657, Typ des Ausdrucks #689, Sprungziele beim Hineinspringen):
+/// - Tasten: Über TApplicationEvents, solange das Fenster steht und die Taste
+///   im Editorfenster gedrückt wird. Umschalt, Strg und Alt allein gehen nicht
+///   weiter; jede andere Taste bekommt der Besitzer (OnKey), der sie annimmt
+///   oder das Fenster schließt.
+/// - Ein Mausklick (auf Wunsch auch das Mausrad) außerhalb des Fensters ruft
+///   OnClose.
+/// - Zeichnen: ein Notifier für plsEndPaint, der an OnPaint weiterreicht,
+///   beschnitten auf die Codefläche (TAtlasEditorCodeClip); ohne OnPaint (nil)
+///   wird keiner angemeldet.
+/// - Beide Wege laufen nur, solange die Funktion AFeature nicht abgeschaltet
+///   ist (#493); eine Exception geht an TAtlasGuard und nie an die IDE.
+/// TAtlasIdeCaretCommand ist die Grundlage der Befehle mit so einem Fenster.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Editor.CaretPopup;
 
 interface
 
@@ -54,9 +56,17 @@ type
     FEvents: TEvents;
     FEventsRef: INTACodeEditorEvents;
     FIndex: Integer;
+    /// <summary>Steht das Fenster gerade?</summary>
     function Shown: Boolean;
+    /// <summary>Schließt diese Mausnachricht das Fenster? Jeder Klick ja, das Mausrad nur auf Wunsch des
+    /// Besitzers.</summary>
     function ClosesOnClick(AMessage: Cardinal): Boolean;
+    /// <summary>Nachrichten der Anwendung, solange das Fenster steht: Tasten im Editor (außer Umschalt, Strg, Alt
+    /// allein) gehen an OnKey, ein Klick außerhalb ruft OnClose. Fehler gehen an die Sicherung, die Nachricht dann
+    /// normal weiter.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Zeichnet nach dem Zeichnen einer Zeile über OnPaint, beschnitten auf die Codefläche und nicht unter dem
+    /// mitlaufenden Kopf.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
   public

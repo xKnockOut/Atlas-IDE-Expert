@@ -1,18 +1,20 @@
-﻿unit Atlas.ToolsApi.Windows.DockPlan;
-
-// Entscheidungen für Atlas-Dockfenster (#879), ohne VCL und Open Tools API.
-// Die IDE gibt andockbare Fenster auch selbst frei (Entladen des Packages,
-// Desktop-Wechsel, Beenden) und versteckt sie beim Schließen über das X
-// samt Dock-Gastgeber. Ein Fenster gilt darum nur als brauchbar, wenn Form
-// UND Frame noch leben; sichtbar ist es nur, wenn auch alle Gastgeber
-// (Reiterseite, Dock-Fenster, Hauptfenster) sichtbar sind. Ein Fenster mit
-// fester Vorgabe (etwa „Atlas-Architektur“ rechts, #1118) wird nur beim
-// allerersten Anlegen dorthin gelegt; danach gilt der Desktop der IDE.
-// Die IDE merkt sich angedockte Fenster im Desktop (Panel- und Reiterbäume)
-// unter dem Komponentennamen der Form. CreateDockableForm nennt Formen
-// OTADockForm_<N> nach der Reihenfolge des Anlegens; die schwankt von Start zu
-// Start, und dann landet ein Fenster auf dem Platz eines anderen. Darum heißt
-// jede Atlas-Form wie ihre Kennung (FormName).
+﻿/// <summary>Entscheidungen für Atlas-Dockfenster (brauchbar, sichtbar, neu anlegen) ohne VCL und Open Tools API
+/// (#879).</summary>
+/// <remarks>
+/// Entscheidungen für Atlas-Dockfenster (#879), ohne VCL und Open Tools API.
+/// Die IDE gibt andockbare Fenster auch selbst frei (Entladen des Packages,
+/// Desktop-Wechsel, Beenden) und versteckt sie beim Schließen über das X
+/// samt Dock-Gastgeber. Ein Fenster gilt darum nur als brauchbar, wenn Form
+/// UND Frame noch leben; sichtbar ist es nur, wenn auch alle Gastgeber
+/// (Reiterseite, Dock-Fenster, Hauptfenster) sichtbar sind. Ein Fenster mit
+/// fester Vorgabe (etwa „Atlas-Architektur“ rechts, #1118) wird nur beim
+/// allerersten Anlegen dorthin gelegt; danach gilt der Desktop der IDE.
+/// Die IDE merkt sich angedockte Fenster im Desktop (Panel- und Reiterbäume)
+/// unter dem Komponentennamen der Form. CreateDockableForm nennt Formen
+/// OTADockForm_&lt;N&gt; nach der Reihenfolge des Anlegens; die schwankt von Start zu
+/// Start, und dann landet ein Fenster auf dem Platz eines anderen. Darum heißt
+/// jede Atlas-Form wie ihre Kennung (FormName).</remarks>
+unit Atlas.ToolsApi.Windows.DockPlan;
 
 {$SCOPEDENUMS ON}
 

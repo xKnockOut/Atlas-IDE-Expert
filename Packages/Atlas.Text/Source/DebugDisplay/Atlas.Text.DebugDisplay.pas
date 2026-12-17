@@ -1,19 +1,21 @@
-﻿unit Atlas.Text.DebugDisplay;
-
-// Eigene Wertdarstellung beim Debuggen (#854), Teil für Server und Plugin:
-// - Vorlage: Text mit Platzhaltern {Ausdruck} bzw. {Ausdruck:Format}, etwa
-//   '{Name}, {Ort} (Nr {Nr})' oder 'Summe {Betrag:0.00}'. {{ und }} stehen für
-//   geschweifte Klammern. Ein Ausdruck ist ein Feld, eine Eigenschaft oder ein
-//   einfacher Ausdruck relativ zum Wert ({Positionen.Count}, {Liste[0]});
-//   Klammern hinter einem Namen gelten als Aufruf (NeedsCall).
-// - Regeln im Quelltext, direkt über der Typdeklaration (Kommentar- und
-//   Attributzeilen ohne Leerzeile dazwischen):
-//     // atlas-debug: '{Name}, {Ort}'          (auch ohne Anführungszeichen)
-//     // atlas-debug-children: Name, Ort, Saldo
-//     [AtlasDebugDisplay('{Name}, {Ort}')]
-//     [AtlasDebugChildren('Name, Ort, Saldo')]
-//   Die Attribute stammen aus der mitgelieferten Unit Atlas.Debug.Attributes.
-// Spalten und Zeilen sind 0-basiert.
+﻿/// <summary>Eigene Wertdarstellung beim Debuggen (#854): Vorlagen mit Platzhaltern und die Regeln dafür im Quelltext
+/// über der Typdeklaration.</summary>
+/// <remarks>
+/// Eigene Wertdarstellung beim Debuggen (#854), Teil für Server und Plugin:
+/// - Vorlage: Text mit Platzhaltern {Ausdruck} bzw. {Ausdruck:Format}, etwa
+///   '{Name}, {Ort} (Nr {Nr})' oder 'Summe {Betrag:0.00}'. {{ und }} stehen für
+///   geschweifte Klammern. Ein Ausdruck ist ein Feld, eine Eigenschaft oder ein
+///   einfacher Ausdruck relativ zum Wert ({Positionen.Count}, {Liste[0]});
+///   Klammern hinter einem Namen gelten als Aufruf (NeedsCall).
+/// - Regeln im Quelltext, direkt über der Typdeklaration (Kommentar- und
+///   Attributzeilen ohne Leerzeile dazwischen):
+///     // atlas-debug: '{Name}, {Ort}'          (auch ohne Anführungszeichen)
+///     // atlas-debug-children: Name, Ort, Saldo
+///     [AtlasDebugDisplay('{Name}, {Ort}')]
+///     [AtlasDebugChildren('Name, Ort, Saldo')]
+///   Die Attribute stammen aus der mitgelieferten Unit Atlas.Debug.Attributes.
+/// Spalten und Zeilen sind 0-basiert.</remarks>
+unit Atlas.Text.DebugDisplay;
 
 interface
 
@@ -50,8 +52,12 @@ type
     /// <summary>None oder der Grund, warum die Vorlage nicht gilt (offene Klammer, leerer Platzhalter).</summary>
     Error: TDebugDisplayError;
     ErrorOffset: Integer;
+    /// <summary>Ließ sich die Vorlage fehlerfrei lesen (Error None)?</summary>
     function Valid: Boolean;
+    /// <summary>Nur die Platzhalter-Segmente der Vorlage in ihrer Reihenfolge, ohne Textstücke.</summary>
     function Placeholders: TArray<TDebugDisplaySegment>;
+    /// <summary>Zerlegt AText in Text- und Platzhalter-Segmente ({Ausdruck} bzw. {Ausdruck:Format}, {{ und }} als
+    /// Klammern); ein Fehler steht mit Stelle in Error und ErrorOffset.</summary>
     class function Parse(const AText: string): TDebugDisplayTemplate; static;
   end;
 
@@ -65,6 +71,7 @@ type
     TemplateColumn: Integer;
     Children: TArray<string>;
     ChildrenLine: Integer;
+    /// <summary>Hat die Regel eine Vorlage (TemplateLine &gt;= 0)? Regeln nur mit children haben keine.</summary>
     function HasTemplate: Boolean;
   end;
 
