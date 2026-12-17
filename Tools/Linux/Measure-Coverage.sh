@@ -3,6 +3,20 @@
 # Läuft in coverage.yml (nachts); unter Valgrind dauern die Tests etwa zwei Stunden.
 #
 # Aufruf: Tools/Linux/Measure-Coverage.sh [<Ausgabeordner>]   (Standard: Output/Linux64/Coverage)
+#         Tools/Linux/Measure-Coverage.sh --area <Bereich> [--area <Bereich> ...] [Optionen] [<Ausgabeordner>]
+#         Tools/Linux/Measure-Coverage.sh --list <Datei> [Optionen] [<Ausgabeordner>]
+#
+# Teilmessung (#4052): --area misst nur die Testunits, die Units des Bereichs einbinden (Tools/Linux/Tests-For.py,
+# Bereich wie in CoverageBaseline.json, z. B. "Atlas.Text" oder "Atlas.IDE.Editor (Hosting)"), --list nur die
+# Testunits einer Liste im Format von FpcTests.txt. Standard-Ausgabeordner dann Output/Linux64/Coverage-Teil, damit
+# der Bericht des ganzen Laufs bleibt. Die Untergrenze prüft Check-Coverage.py nur für die genannten Bereiche
+# (mit --list gar nicht).
+#   --timeout <Dauer>  Grenze für den Lauf unter Callgrind wie bei timeout(1): 90m, 2h, 30s (Zahl allein: Minuten)
+#   --background       startet die Messung abgelöst im Hintergrund und kehrt sofort zurück (für das MCP-Werkzeug
+#                      measure_test_coverage): Protokoll in measure.log, Prozessnummer in measure.pid, Anfrage in
+#                      measure.info, am Ende der Exit-Code in measure.exit (alle im Ausgabeordner)
+# Läufe schließen sich gegenseitig aus (Sperrdatei Output/Linux64/Measure-Coverage.lock, flock): Läuft schon einer,
+# endet der zweite sofort mit Exit-Code 5.
 #
 # Ablauf: Test-Fpc.sh übersetzt ohne Benchmarks (die scheitern an der Verlangsamung). Zeilen mit Code liest
 # objdump aus dem ungestrippten Programm. Valgrind 3.22 bricht an der Symboltabelle von FPC ab (Assertion
@@ -13,20 +27,123 @@
 # (nur nach oben anheben: Check-Coverage.py <coverage-units.tsv> Tools/Linux/CoverageBaseline.json --update [--margin 2]).
 #
 # Ergebnis: 0, auch wenn einzelne Tests unter Valgrind scheitern (Exit-Code 1 des Testprogramms, Verlangsamung);
-# bei Absturz dessen Exit-Code; 2/3 wie Test-Fpc.sh; 4, wenn ein Bereich unter seiner Untergrenze liegt oder in
-# der Messung fehlt. Der Bericht entsteht in jedem Fall.
+# bei Absturz dessen Exit-Code; 2 bei Aufruffehlern, unbekanntem Bereich oder einem Bereich ohne Testunits, 3 wie
+# Test-Fpc.sh; 4, wenn ein Bereich unter seiner Untergrenze liegt oder in der Messung fehlt; 5, wenn schon eine
+# Messung läuft; 6, wenn die Zeitgrenze erreicht ist. Der Bericht entsteht außer bei 2, 3, 5 und 6 in jedem Fall.
 
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-OUTDIR="${1:-$REPO/Output/Linux64/Coverage}"
 BIN="$REPO/Output/Linux64/FpcTests/Bin/AtlasFpcTests"
+LOCK="$REPO/Output/Linux64/Measure-Coverage.lock"
 
 log() { echo "[Measure-Coverage] $*" >&2; }
+fail() { log "$*"; exit 2; }
 
-ATLAS_FPC_SKIP_CATEGORIES=Benchmark ATLAS_FPC_BUILD_ONLY=1 "$REPO/Tools/Linux/Test-Fpc.sh"
+mAreas=()
+mList=""
+mTimeout=""
+mBackground=0
+mOutDir=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --area) [ $# -ge 2 ] || fail "--area braucht einen Bereich"; mAreas+=("$2"); shift 2 ;;
+    --list) [ $# -ge 2 ] || fail "--list braucht eine Datei"; mList="$2"; shift 2 ;;
+    --timeout) [ $# -ge 2 ] || fail "--timeout braucht eine Dauer"; mTimeout="$2"; shift 2 ;;
+    --background) mBackground=1; shift ;;
+    --*) fail "Unbekannter Schalter: $1" ;;
+    *) [ -z "$mOutDir" ] || fail "Nur ein Ausgabeordner: $1"; mOutDir="$1"; shift ;;
+  esac
+done
 
-mkdir -p "$OUTDIR"
+if [ ${#mAreas[@]} -gt 0 ] && [ -n "$mList" ]; then
+  fail "--area oder --list, nicht beides"
+fi
+if [ -n "$mList" ] && [ ! -f "$mList" ]; then
+  fail "Liste fehlt: $mList"
+fi
+if [ -n "$mTimeout" ]; then
+  [[ "$mTimeout" =~ ^[0-9]+[smh]?$ ]] || fail "--timeout erwartet eine Dauer wie 90m, 2h oder 30s: $mTimeout"
+  [[ "$mTimeout" =~ [smh]$ ]] || mTimeout="${mTimeout}m"
+fi
+mPartial=0
+if [ ${#mAreas[@]} -gt 0 ] || [ -n "$mList" ]; then
+  mPartial=1
+fi
+if [ -z "$mOutDir" ]; then
+  if [ "$mPartial" = 1 ]; then
+    mOutDir="$REPO/Output/Linux64/Coverage-Teil"
+  else
+    mOutDir="$REPO/Output/Linux64/Coverage"
+  fi
+fi
+mkdir -p "$mOutDir" "$(dirname "$LOCK")"
+OUTDIR="$(cd "$mOutDir" && pwd)"
+
+# Sperre: Der Deskriptor bleibt bis zum Ende offen, auch in Kindprozessen; so gilt sie für den ganzen Lauf.
+exec 9>"$LOCK"
+if ! flock -n 9; then
+  log "Eine Messung läuft bereits (Sperre $LOCK)"
+  exit 5
+fi
+
+# Testliste der Teilmessung; mit --area aus Tests-For.py.
+mTests="$OUTDIR/tests.txt"
+if [ ${#mAreas[@]} -gt 0 ]; then
+  python3 -I "$REPO/Tools/Linux/Tests-For.py" "${mAreas[@]}" --repo "$REPO" --out "$mTests" || exit 2
+elif [ -n "$mList" ]; then
+  if [ "$(cd "$(dirname "$mList")" && pwd)/$(basename "$mList")" != "$mTests" ]; then
+    cp "$mList" "$mTests"
+  fi
+fi
+mCount=0
+if [ "$mPartial" = 1 ]; then
+  mCount="$(grep -cvE '^[[:space:]]*(#|$)' "$mTests" || true)"
+  if [ "$mCount" -eq 0 ]; then
+    log "Keine Testunits zu messen (${mAreas[*]:-$mList})"
+    exit 2
+  fi
+  log "$mCount Testunits: ${mAreas[*]:-$mList}"
+fi
+
+if [ "$mBackground" = 1 ]; then
+  rm -f "$OUTDIR/measure.exit" "$OUTDIR/measure.pid"
+  {
+    printf 'area=%s\n' "${mAreas[@]}"
+    [ -z "$mList" ] || printf 'list=%s\n' "$mList"
+    printf 'tests=%s\ntimeout=%s\nstarted=%s\n' "$mCount" "$mTimeout" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  } | grep -v '^area=$' > "$OUTDIR/measure.info"
+  # Das Kind übernimmt die Sperre, sobald dieser Prozess sie freigibt (exec 9>&-).
+  mChildArgs=()
+  for mArea in "${mAreas[@]}"; do
+    mChildArgs+=(--area "$mArea")
+  done
+  [ -z "$mList" ] || mChildArgs+=(--list "$mTests")
+  [ -z "$mTimeout" ] || mChildArgs+=(--timeout "$mTimeout")
+  mChildArgs+=("$OUTDIR")
+  exec 9>&-
+  # Geerbte Deskriptoren schließen (etwa die Pipes des aufrufenden Servers, die FPC nicht schließt): Hielte die
+  # Messung sie offen, wartete der Aufrufer bis zu ihrem Ende. 255 ist das Skript selbst, das bash noch liest.
+  for mFd in /proc/$$/fd/*; do
+    mFd="${mFd##*/}"
+    if [ "$mFd" -gt 2 ] && [ "$mFd" -ne 255 ]; then
+      eval "exec $mFd>&-" 2>/dev/null || true
+    fi
+  done
+  setsid bash -c '"$@"; echo $? > "$0/measure.exit"' "$OUTDIR" "${BASH_SOURCE[0]}" "${mChildArgs[@]}" \
+    > "$OUTDIR/measure.log" 2>&1 < /dev/null &
+  echo $! > "$OUTDIR/measure.pid"
+  echo "$!"
+  log "Messung läuft im Hintergrund (Prozess $!), Protokoll: $OUTDIR/measure.log"
+  exit 0
+fi
+
+if [ "$mPartial" = 1 ]; then
+  ATLAS_FPC_SKIP_CATEGORIES=Benchmark ATLAS_FPC_BUILD_ONLY=1 "$REPO/Tools/Linux/Test-Fpc.sh" "$mTests"
+else
+  ATLAS_FPC_SKIP_CATEGORIES=Benchmark ATLAS_FPC_BUILD_ONLY=1 "$REPO/Tools/Linux/Test-Fpc.sh"
+fi
+
 log "Lese Zeilen mit Code (objdump)"
 objdump -w --dwarf=decodedline "$BIN" > "$OUTDIR/objdump.txt"
 
@@ -36,12 +153,20 @@ strip --strip-all --keep-section=.debug_aranges --keep-section=.debug_info --kee
 
 log "Starte Tests unter Callgrind"
 cd "$REPO"
+mLimit=()
+if [ -n "$mTimeout" ]; then
+  mLimit=(timeout --kill-after=30s "$mTimeout")
+fi
 set +e
-valgrind --tool=callgrind --dump-instr=yes --compress-pos=no --compress-strings=no \
+"${mLimit[@]}" valgrind --tool=callgrind --dump-instr=yes --compress-pos=no --compress-strings=no \
   --callgrind-out-file="$OUTDIR/callgrind.out" "$BIN.stripped" > "$OUTDIR/tests.log" 2>&1
 mExit=$?
 set -e
 tail -n 5 "$OUTDIR/tests.log" >&2
+if [ -n "$mTimeout" ] && { [ "$mExit" -eq 124 ] || [ "$mExit" -eq 137 ]; }; then
+  log "Zeitgrenze $mTimeout erreicht; Messung abgebrochen"
+  exit 6
+fi
 log "Testprogramm endete mit $mExit"
 
 if [ ! -s "$OUTDIR/callgrind.out" ]; then
@@ -52,8 +177,17 @@ python3 -I "$REPO/Tools/Linux/Coverage-Report.py" "$REPO" "$OUTDIR/objdump.txt" 
   --exit-code "$mExit"
 
 mCheck=0
-python3 -I "$REPO/Tools/Linux/Check-Coverage.py" "$OUTDIR/coverage-units.tsv" \
-  "$REPO/Tools/Linux/CoverageBaseline.json" --summary "$OUTDIR/baseline-check.md" || mCheck=$?
+if [ "$mPartial" = 0 ]; then
+  python3 -I "$REPO/Tools/Linux/Check-Coverage.py" "$OUTDIR/coverage-units.tsv" \
+    "$REPO/Tools/Linux/CoverageBaseline.json" --summary "$OUTDIR/baseline-check.md" || mCheck=$?
+elif [ ${#mAreas[@]} -gt 0 ]; then
+  mAreaArgs=()
+  for mArea in "${mAreas[@]}"; do
+    mAreaArgs+=(--area "$mArea")
+  done
+  python3 -I "$REPO/Tools/Linux/Check-Coverage.py" "$OUTDIR/coverage-units.tsv" \
+    "$REPO/Tools/Linux/CoverageBaseline.json" "${mAreaArgs[@]}" --summary "$OUTDIR/baseline-check.md" || mCheck=$?
+fi
 # Exit-Code 1 heißt: einzelne Tests sind fehlgeschlagen. Unter Valgrind scheitern zeitabhängige Tests an der
 # Verlangsamung; die Tests selbst prüft der Lauf in jedem Pull Request. Die Abdeckung bleibt gültig, der Bericht
 # nennt den Exit-Code. Andere Codes (Absturz) lassen den Job scheitern.

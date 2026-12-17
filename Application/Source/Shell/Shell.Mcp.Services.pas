@@ -100,7 +100,9 @@ uses
   Adapters.Mcp.CheckCi,
   Adapters.Mcp.BreakingCommit,
   Adapters.Mcp.MergeRisks,
+  Adapters.Mcp.CoverageMeasure,
   Core.MergeRisks,
+  Core.CoverageMeasure,
   Core.CheckCi,
   Shell.Linter,
   Shell.Composition.Sbom,
@@ -534,6 +536,7 @@ begin
   Result.BreakingCommits := TMcpBreakingCommitAdapter.New(TMcpBreakingCommitAdapter.GitHost(mCheckCi.Git));
   Result.MergeRisks := TMcpMergeRiskAdapter.New(TMergeRisks.ProcessGit(TShellPlatformAdapters.VcsAccess.Runner,
     TLinterShell.GitTool));
+  Result.CoverageMeasure := TMcpCoverageMeasureAdapter.New(TCoverageMeasure.ProcessHost(NewProcess));
 end;
 
 class function TMcpServices.GroupAdapters(AGroup: TCoreWorkspaceGroup): TMcpHostAdapters;

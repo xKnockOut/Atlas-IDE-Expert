@@ -5,6 +5,9 @@
 // Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand; mit area die Units des Bereichs;
 // mit unit die fehlenden Zeilen je Routine (Routinen aus dem Symbolindex, sonst frisch aus der Datei). Ohne Bericht
 // sagt die Antwort, wie er entsteht. Nur lesend; dieselbe Antwort wie --coverage.
+// measure_test_coverage (#4052): startet die Teilmessung für einen Bereich oder eine Liste von Testunits im
+// Hintergrund (Measure-Coverage.sh --background mit Zeitgrenze, der Host über IMcpCoverageMeasure) und nennt ihren
+// Stand, nach dem Ende mit der Abdeckung wie get_test_coverage. Nur unter Linux mit Valgrind angeboten (Shell).
 
 interface
 
@@ -13,6 +16,8 @@ uses
 
 /// <summary>get_test_coverage (#4054): Testabdeckung aus einem vorhandenen Bericht; nur lesend.</summary>
 procedure RegisterTestCoverageTool(const AContext: TMcpToolContext);
+/// <summary>measure_test_coverage (#4052): Teilmessung im Hintergrund starten und ihren Stand nennen.</summary>
+procedure RegisterMeasureCoverageTool(const AContext: TMcpToolContext);
 
 implementation
 
@@ -20,7 +25,9 @@ uses
   System.SysUtils,
   System.IOUtils,
   System.JSON,
+  Atlas.Text.Json,
   Mcp.Server,
+  Mcp.Contract.CoverageMeasure,
   Atlas.Common.Index.Contract,
   Atlas.Common.Testing.Coverage,
   Atlas.Common.Testing.Coverage.Report,
@@ -28,7 +35,8 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TMcpTestCoverageText = (Tool, Folder, Area, UnitName, Format);
+  TMcpTestCoverageText = (Tool, Folder, Area, UnitName, Format, MeasureTool, MeasureArea, MeasureTests,
+    MeasureTimeout, MeasureStatus, MeasureFormat, TimeoutRange, AreaOrTests, Unavailable);
 {$SCOPEDENUMS OFF}
 
 const
@@ -53,7 +61,37 @@ const
      En: 'Area as in CoverageBaseline.json, e.g. "Atlas.Text" or "Atlas.IDE.Editor (Hosting)": its units'),
     (De: 'Unit-Name oder Pfad der .pas-Datei: fehlende Zeilen je Routine; hat Vorrang vor area';
      En: 'Unit name or path of the .pas file: missing lines per routine; takes precedence over area'),
-    (De: 'text bzw. markdown (Vorgabe) oder json'; En: 'text or markdown (default) or json'));
+    (De: 'text bzw. markdown (Vorgabe) oder json'; En: 'text or markdown (default) or json'),
+    (De: 'Teilmessung der Testabdeckung (#4052, nur Linux mit FPC und Valgrind): misst mit ' +
+    'Tools/Linux/Measure-Coverage.sh nur die Testunits eines Bereichs (area) oder eine Liste von Testunits (tests) ' +
+    'unter Callgrind. Die Messung dauert Minuten bis Stunden; das Werkzeug wartet nicht, sondern startet sie im ' +
+    'Hintergrund mit einer Zeitgrenze und kehrt sofort mit Prozess, Zahl der Testunits und Ausgabeordner ' +
+    '(Output/Linux64/Coverage-Teil) zurück. Ein weiterer Aufruf (oder status true) nennt den Stand: läuft (mit den ' +
+    'letzten Zeilen des Protokolls), beendet (Exit-Code und Abdeckung des Bereichs wie get_test_coverage) oder ' +
+    'abgebrochen. Es läuft immer nur eine Messung; solange eine läuft, startet kein Aufruf eine zweite.';
+    En: 'Partial test coverage measurement (#4052, Linux only with FPC and Valgrind): measures with ' +
+    'Tools/Linux/Measure-Coverage.sh only the test units of an area (area) or a list of test units (tests) under ' +
+    'Callgrind. The measurement takes minutes to hours; the tool does not wait but starts it in the background ' +
+    'with a time limit and returns at once with process, number of test units and output folder ' +
+    '(Output/Linux64/Coverage-Teil). A further call (or status true) reports the state: running (with the last ' +
+    'lines of the log), finished (exit code and coverage of the area like get_test_coverage) or aborted. Only ' +
+    'one measurement runs at a time; while one runs, no call starts a second one.'),
+    (De: 'Bereich wie in CoverageBaseline.json, z. B. "Atlas.Text": misst die Testunits, die seine Units einbinden';
+     En: 'Area as in CoverageBaseline.json, e.g. "Atlas.Text": measures the test units that use its units'),
+    (De: 'Testunits wie in Tools/Linux/FpcTests.txt (statt area)';
+     En: 'Test units as in Tools/Linux/FpcTests.txt (instead of area)'),
+    (De: 'Zeitgrenze des Laufs unter Callgrind in Minuten (Vorgabe 60, 1 bis 240); danach bricht die Messung ab';
+     En: 'Time limit of the run under Callgrind in minutes (default 60, 1 to 240); after it the measurement stops'),
+    (De: 'Nur den Stand der letzten Teilmessung nennen, nichts starten (Vorgabe false)';
+     En: 'Only report the state of the last partial measurement, start nothing (default false)'),
+    (De: 'text bzw. markdown (Vorgabe) oder json'; En: 'text or markdown (default) or json'),
+    (De: '"%s" muss eine Zahl von %d bis %d sein'; En: '"%s" must be a number from %d to %d'),
+    (De: 'area oder tests, nicht beides'; En: 'area or tests, not both'),
+    (De: 'Die Teilmessung ist hier nicht verfügbar (nur Linux mit Valgrind)';
+     En: 'The partial measurement is not available here (Linux with Valgrind only)'));
+
+  cDefaultTimeoutMinutes = 60;
+  cMaxTimeoutMinutes = 240;
 
 function FolderOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 begin
@@ -138,6 +176,62 @@ begin
       [cTexts[TMcpTestCoverageText.Folder].Text, cTexts[TMcpTestCoverageText.Area].Text,
       cTexts[TMcpTestCoverageText.UnitName].Text, cTexts[TMcpTestCoverageText.Format].Text]),
     ContextTool(AContext, ToolGetTestCoverage));
+end;
+
+/// <summary>Anfrage aus den Argumenten; EMcpToolError bei Zeitgrenze außerhalb des Bereichs oder area mit tests.
+/// </summary>
+function MeasureQueryOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): TMcpCoverageMeasureQuery;
+begin
+  Result := Default(TMcpCoverageMeasureQuery);
+  Result.Root := AContext.Root;
+  Result.Area := TJsonRead.TrimmedText(AArguments, 'area');
+  Result.Tests := TJsonRead.TrimmedStrings(AArguments, 'tests');
+  if (Result.Tests = nil) and (TJsonRead.TrimmedText(AArguments, 'tests') <> '') then
+  begin
+    Result.Tests := [TJsonRead.TrimmedText(AArguments, 'tests')];
+  end;
+  if (Result.Area <> '') and (Result.Tests <> nil) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpTestCoverageText.AreaOrTests].Text);
+  end;
+  Result.TimeoutMinutes := TJsonRead.IntOr(AArguments, 'timeoutMinutes', cDefaultTimeoutMinutes);
+  if (Result.TimeoutMinutes < 1) or (Result.TimeoutMinutes > cMaxTimeoutMinutes) then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpTestCoverageText.TimeoutRange].Fmt(['timeoutMinutes', 1,
+      cMaxTimeoutMinutes]));
+  end;
+  Result.StatusOnly := TJsonRead.FlagOr(AArguments, 'status', False);
+  Result.Json := TextFormatOf(AArguments) = 'json';
+end;
+
+function ToolMeasureTestCoverage(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mFailed: Boolean;
+begin
+  if AContext.Adapters.CoverageMeasure = nil then
+  begin
+    raise EMcpToolError.Create(cTexts[TMcpTestCoverageText.Unavailable].Text);
+  end;
+  Result := AContext.Adapters.CoverageMeasure.Run(MeasureQueryOf(AContext, AArguments), mFailed);
+  if mFailed then
+  begin
+    raise EMcpToolError.Create(Result);
+  end;
+end;
+
+procedure RegisterMeasureCoverageTool(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('measure_test_coverage', cTexts[TMcpTestCoverageText.MeasureTool].Text,
+    SchemaWith('{"type":"object","properties":{' +
+      '"area":{"type":"string","description":%s},' +
+      '"tests":{"type":"array","items":{"type":"string"},"description":%s},' +
+      '"timeoutMinutes":{"type":"integer","description":%s},' +
+      '"status":{"type":"boolean","description":%s},' +
+      '"format":{"type":"string","enum":["text","markdown","json"],"description":%s}}}',
+      [cTexts[TMcpTestCoverageText.MeasureArea].Text, cTexts[TMcpTestCoverageText.MeasureTests].Text,
+      cTexts[TMcpTestCoverageText.MeasureTimeout].Text, cTexts[TMcpTestCoverageText.MeasureStatus].Text,
+      cTexts[TMcpTestCoverageText.MeasureFormat].Text]),
+    ContextTool(AContext, ToolMeasureTestCoverage), TMcpToolKind.Process);
 end;
 
 initialization

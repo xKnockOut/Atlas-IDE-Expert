@@ -90,6 +90,11 @@ begin
   begin
     AResult := TLinterShell.TestCoverage(AOptions);
   end
+  // Teilmessung der Testabdeckung (#4052): Bereich aus --area.
+  else if AOptions.MeasureCoverage then
+  begin
+    AResult := TLinterShell.MeasureCoverage(AOptions);
+  end
   else
   begin
     Result := False;

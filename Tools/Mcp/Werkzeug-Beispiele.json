@@ -296,6 +296,11 @@
       "contains": "\"noCommits\"",
       "process": true
     },
+    "measure_test_coverage": {
+      "arguments": { "status": true, "format": "json" },
+      "contains": "\"state\":\"none\"",
+      "process": true
+    },
     "find_implementations": {
       "arguments": {
         "name": "IFormatierer.Formatieren"

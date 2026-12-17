@@ -1,7 +1,7 @@
 ﻿unit Core.Linter.TestCoverage.Tests;
 
 // Tests von --coverage (#4054): Bereiche, Units eines Bereichs, fehlende Zeilen je Routine aus der Datei, JSON,
-// Hinweis ohne Bericht und Exit-Codes.
+// Hinweis ohne Bericht und Exit-Codes. Dazu --measure-coverage (#4052) mit einem nachgestellten Skript.
 
 interface
 
@@ -33,6 +33,14 @@ type
     /// <summary>Befehl coverage mit --area und --unit ohne Warnung auf der Befehlszeile.</summary>
     [Test]
     procedure CommandLineKnowsCoverage;
+    /// <summary>--measure-coverage --area: Skript im Vordergrund mit Bereich und Ausgabeordner Coverage-Teil, danach
+    /// die Units des Bereichs; Exit-Code 4 des Skripts (unter der Untergrenze) wird 1, andere 3; ohne --area 3 ohne
+    /// Aufruf.</summary>
+    [Test]
+    procedure MeasuresAreaInForeground;
+    /// <summary>Befehl measure-coverage auf der Befehlszeile.</summary>
+    [Test]
+    procedure CommandLineKnowsMeasureCoverage;
   end;
 
 implementation
@@ -44,7 +52,10 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Common.Findings.Output,
+  Atlas.Common.Compiler.Contract,
   Core.CommandLine,
+  Core.CoverageMeasure,
+  Core.Linter.TestCoverage,
   Shell.Linter;
 
 const
@@ -145,6 +156,49 @@ begin
   Assert.AreEqual('Atlas.Text', mOptions.CoverageArea);
   Assert.AreEqual('Atlas.Text.Json', mOptions.CoverageUnit);
   Assert.AreEqual('coverage', mOptions.RunCommand);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+end;
+
+procedure TLinterTestCoverageTests.MeasuresAreaInForeground;
+var
+  mHost: TCoverageMeasureHost;
+  mCalls: TArray<string>;
+  mExitCode: Integer;
+  mOptions: TCommandLineOptions;
+begin
+  mHost := Default(TCoverageMeasureHost);
+  mHost.Run :=
+    function(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer
+    begin
+      mCalls := mCalls + [string.Join(' ', ARequest.Arguments)];
+      TDirectory.CreateDirectory(TCoverageMeasure.FolderOf(FRoot));
+      TFile.WriteAllText(TPath.Combine(TCoverageMeasure.FolderOf(FRoot), 'coverage-lines.json'), cLines);
+      Result := mExitCode;
+    end;
+  mOptions := TCommandLineOptions.Parse(['--root', FRoot, '--measure-coverage', '--area', 'Application (Server)',
+    '--output', FOutput]);
+  mExitCode := 0;
+  Assert.AreEqual(Integer(TFindingsOutput.cExitClean), TLinterTestCoverage.Measure(mOptions, mHost));
+  Assert.AreEqual(TPath.Combine(FRoot, TCoverageMeasure.cScript) + ' --area Application (Server) ' +
+    TCoverageMeasure.FolderOf(FRoot), mCalls[0]);
+  Assert.Contains(OutputText, '| Kunden | 33.3 % | 1 | 3 | 2 |');
+  mExitCode := 4;
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFindings), TLinterTestCoverage.Measure(mOptions, mHost));
+  mExitCode := 6;
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), TLinterTestCoverage.Measure(mOptions, mHost));
+  mOptions := TCommandLineOptions.Parse(['--root', FRoot, '--measure-coverage']);
+  Assert.AreEqual(Integer(TFindingsOutput.cExitFailure), TLinterTestCoverage.Measure(mOptions, mHost));
+  Assert.AreEqual(3, Integer(Length(mCalls)));
+end;
+
+procedure TLinterTestCoverageTests.CommandLineKnowsMeasureCoverage;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--measure-coverage', '--area', 'Atlas.Text']);
+  Assert.IsTrue(mOptions.MeasureCoverage);
+  Assert.AreEqual('Atlas.Text', mOptions.CoverageArea);
+  Assert.AreEqual('measure-coverage', mOptions.RunCommand);
   Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
 end;
 

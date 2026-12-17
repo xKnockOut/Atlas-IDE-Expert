@@ -117,6 +117,9 @@ type
     /// <summary>--coverage (#4054): Testabdeckung aus einem Bericht von Measure-Coverage.sh wie get_test_coverage.
     /// Exit-Code 0; 3 ohne Bericht, bei unbekanntem Bereich oder unbekannter Unit.</summary>
     class function TestCoverage(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--measure-coverage (#4052): Teilmessung eines Bereichs im Vordergrund, danach seine Units. Exit-Code
+    /// 0; 1 unter der Untergrenze; 3 ohne --area oder wenn die Messung scheitert.</summary>
+    class function MeasureCoverage(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--sbom (#3613): Stückliste des Projekts bzw. je Projekt einer Gruppe als CycloneDX oder SPDX in die
     /// Zieldatei; Zusammenfassung auf stdout. Exit-Code 0; 3 bei Aufruffehlern, unlesbarem Projekt und nicht
     /// schreibbarem Ziel.</summary>
@@ -174,6 +177,7 @@ uses
   Core.Linter.RuleGaps,
   Core.Linter.ResolveAddress,
   Core.Linter.TestCoverage,
+  Core.CoverageMeasure,
   Core.Linter.Hotspots,
   Core.Linter.Mutation,
   Core.Linter.Formatting,
@@ -359,6 +363,11 @@ end;
 class function TLinterShell.TestCoverage(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterTestCoverage.Run(AOptions);
+end;
+
+class function TLinterShell.MeasureCoverage(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterTestCoverage.Measure(AOptions, TCoverageMeasure.ProcessHost(TProcessRunner.Create));
 end;
 
 class function TLinterShell.Sbom(const AOptions: TCommandLineOptions): Integer;
