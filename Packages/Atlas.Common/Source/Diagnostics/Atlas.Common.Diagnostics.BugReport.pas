@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Diagnostics.BugReport;
-
-// Fehlerbericht des Servers (#108): Version, wirksame Konfiguration, Auszug
-// aus dem Protokoll und die letzten Anfragen (Methode, Dauer, Ergebnis) als
-// Markdown. Quelltext steht nie darin: Die Anfragen kommen aus dem Ringpuffer
-// der Statistik, der keine Parameter kennt.
-// Anonymisiert (Vorgabe) werden Pfade unter einem Arbeitsbereich zu
-// <ws>/…, alle anderen absoluten Pfade und Datei-URIs zu <pfad>, Benutzer- und
-// Rechnername zu <benutzer>; im Protokoll zusätzlich Text in Anführungszeichen
-// (Bezeichner, Werte) zu <wert>. Die Regeln stehen in Atlas.Text.Anonymize
-// und gelten gleich im Plugin. Seit #1478 bleiben in der
-// Konfiguration nur Schlüssel, Zahlen, Wahrheitswerte und Schlüsselwörter
-// (TTextAnonymizer.AnonymizeJsonValues); gekennzeichnete Werte im Protokoll
-// werden ersetzt, ohne Anonymisierung nur von ihren Kennzeichen befreit. Ohne
-// Anonymisierung vermerkt der Kopf „mit Klarnamen“.
+﻿/// <summary>Fehlerbericht des Servers (#108) als Markdown: Version, Konfiguration, Protokollauszug und letzte Anfragen,
+/// ohne Quelltext.</summary>
+/// <remarks>
+/// Fehlerbericht des Servers (#108): Version, wirksame Konfiguration, Auszug
+/// aus dem Protokoll und die letzten Anfragen (Methode, Dauer, Ergebnis) als
+/// Markdown. Quelltext steht nie darin: Die Anfragen kommen aus dem Ringpuffer
+/// der Statistik, der keine Parameter kennt.
+/// Anonymisiert (Vorgabe) werden Pfade unter einem Arbeitsbereich zu
+/// &lt;ws&gt;/…, alle anderen absoluten Pfade und Datei-URIs zu &lt;pfad&gt;, Benutzer- und
+/// Rechnername zu &lt;benutzer&gt;; im Protokoll zusätzlich Text in Anführungszeichen
+/// (Bezeichner, Werte) zu &lt;wert&gt;. Die Regeln stehen in Atlas.Text.Anonymize
+/// und gelten gleich im Plugin. Seit #1478 bleiben in der
+/// Konfiguration nur Schlüssel, Zahlen, Wahrheitswerte und Schlüsselwörter
+/// (TTextAnonymizer.AnonymizeJsonValues); gekennzeichnete Werte im Protokoll
+/// werden ersetzt, ohne Anonymisierung nur von ihren Kennzeichen befreit. Ohne
+/// Anonymisierung vermerkt der Kopf „mit Klarnamen“.</remarks>
+unit Atlas.Common.Diagnostics.BugReport;
 
 interface
 
@@ -42,6 +44,8 @@ type
     /// <summary>Befehl des Servers; Argument optional {"anonymize": true, "client": "…", "target": "…"}.</summary>
     cCommand = 'atlas.server.bugReport';
   public
+    /// <summary>Text des Fehlerberichts aus AInput: Kopf mit Zeitpunkt und Angaben, letzte Anfragen und
+    /// Protokoll.</summary>
     class function Build(const AInput: TBugReportInput): string; static;
     /// <summary>Pfade unter AWorkspaces zu &lt;ws&gt;, übrige absolute Pfade zu &lt;pfad&gt;,
     /// AIdentity zu &lt;benutzer&gt;.</summary>

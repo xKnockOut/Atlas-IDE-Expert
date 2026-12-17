@@ -1,27 +1,29 @@
-﻿unit Atlas.Common.Diagnostics.ServerPackage;
-
-// Teil des Servers im Diagnosepaket (#1356, Erweiterung von #108): der Status
-// als JSON, das Serverprotokoll der Sitzung und, wenn --trace läuft, der
-// Trace der letzten Minuten. Das Plugin legt seinen Fehlerbericht dazu und
-// schreibt die ZIP-Datei; der Server liefert nur Dateinamen und Inhalt.
-//
-// Anonymisiert (diagnostics.bugReport.anonymize, wie #108):
-// - Status: Unit-Namen des Projekts über den Anonymisierer des Servers
-//   (name#N), Pfade unter einem Arbeitsbereich zu <ws>/…, andere zu <pfad>,
-//   Benutzer- und Rechnername zu <benutzer> (Atlas.Text.Anonymize).
-// - Protokoll: dieselben Regeln wie der Fehlerbericht, dazu Text in
-//   Anführungszeichen zu <wert>; gekennzeichnete Namen, Pfade und fremder
-//   Text (Atlas.Text.LogMarks, #1478) werden ersetzt. Die erste Zeile sagt,
-//   ob das Protokoll anonymisiert ist oder Klarnamen enthält.
-// - Trace: Jede Zeile wird als JSON gelesen; Schlüssel, Zahlen und die Werte
-//   von "jsonrpc" und "method" bleiben, jeder andere Text wird <wert>. Zeilen,
-//   die kein JSON tragen, entfallen (gezählt). So bleibt sichtbar, welche
-//   Anfrage wann wie lange lief, ohne Quelltext und Bezeichner.
-// - Aufrufstatistik der MCP-Prozesse am selben Ordner (#2611, Abschnitt mcp ihrer Statusdateien): Argumente
-//   fehlgeschlagener Aufrufe sind gekennzeichnet (Atlas.Text.LogMarks) und werden wie im Protokoll ersetzt,
-//   Pfade wie im Status.
-// Zugangsdaten nie, auch nicht ohne Anonymisierung: Werte unter Schlüsseln
-// wie token, password, secret, apiKey, credential werden immer <geheim>.
+﻿/// <summary>Teil des Servers im Diagnosepaket (#1356): Status, Serverprotokoll der Sitzung und Trace als
+/// Dateien.</summary>
+/// <remarks>
+/// Teil des Servers im Diagnosepaket (#1356, Erweiterung von #108): der Status
+/// als JSON, das Serverprotokoll der Sitzung und, wenn --trace läuft, der
+/// Trace der letzten Minuten. Das Plugin legt seinen Fehlerbericht dazu und
+/// schreibt die ZIP-Datei; der Server liefert nur Dateinamen und Inhalt.
+///
+/// Anonymisiert (diagnostics.bugReport.anonymize, wie #108):
+/// - Status: Unit-Namen des Projekts über den Anonymisierer des Servers
+///   (name#N), Pfade unter einem Arbeitsbereich zu &lt;ws&gt;/…, andere zu &lt;pfad&gt;,
+///   Benutzer- und Rechnername zu &lt;benutzer&gt; (Atlas.Text.Anonymize).
+/// - Protokoll: dieselben Regeln wie der Fehlerbericht, dazu Text in
+///   Anführungszeichen zu &lt;wert&gt;; gekennzeichnete Namen, Pfade und fremder
+///   Text (Atlas.Text.LogMarks, #1478) werden ersetzt. Die erste Zeile sagt,
+///   ob das Protokoll anonymisiert ist oder Klarnamen enthält.
+/// - Trace: Jede Zeile wird als JSON gelesen; Schlüssel, Zahlen und die Werte
+///   von "jsonrpc" und "method" bleiben, jeder andere Text wird &lt;wert&gt;. Zeilen,
+///   die kein JSON tragen, entfallen (gezählt). So bleibt sichtbar, welche
+///   Anfrage wann wie lange lief, ohne Quelltext und Bezeichner.
+/// - Aufrufstatistik der MCP-Prozesse am selben Ordner (#2611, Abschnitt mcp ihrer Statusdateien): Argumente
+///   fehlgeschlagener Aufrufe sind gekennzeichnet (Atlas.Text.LogMarks) und werden wie im Protokoll ersetzt,
+///   Pfade wie im Status.
+/// Zugangsdaten nie, auch nicht ohne Anonymisierung: Werte unter Schlüsseln
+/// wie token, password, secret, apiKey, credential werden immer &lt;geheim&gt;.</remarks>
+unit Atlas.Common.Diagnostics.ServerPackage;
 
 interface
 
@@ -64,6 +66,8 @@ type
     cSecretLabel = '<geheim>';
     cDefaultTraceMinutes = 5;
   public
+    /// <summary>Dateien des Pakets: Status und Protokoll, mit Tracing die Aufzeichnung und je MCP-Prozess seine
+    /// Aufrufstatistik.</summary>
     class function Build(const AInput: TServerPackageInput): TArray<TServerPackageFile>; static;
     /// <summary>{"files": [{"name": …, "content": …}]}; der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AFiles: TArray<TServerPackageFile>): TJSONObject; static;

@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Projects.PackageLocator;
-
-// Findet ein Package aus requires und beantwortet, ob es eine Unit liefert
-// (#46). Zuerst die Quelle <Name>.dpk in den bekannten Ordnern (Projekte der
-// Gruppe, Suchpfade): Ihr contains ist die Antwort. Sonst das übersetzte
-// <Name>.dcp in den Bibliothekspfaden: Es enthält die Namen seiner Units als
-// Zeichenketten, die Suche danach ist eine Näherung ohne das DCP-Format.
-// Ergebnisse bleiben je Package im Speicher; der Zugriff ist threadsicher. Die Bytes der .dcp hält
-// TPackageCompiledFiles einmal je Prozess für alle Locatoren.
+﻿/// <summary>Findet ein Package aus requires und beantwortet, ob es eine Unit liefert (#46), über .dpk oder
+/// .dcp.</summary>
+/// <remarks>
+/// Findet ein Package aus requires und beantwortet, ob es eine Unit liefert
+/// (#46). Zuerst die Quelle &lt;Name&gt;.dpk in den bekannten Ordnern (Projekte der
+/// Gruppe, Suchpfade): Ihr contains ist die Antwort. Sonst das übersetzte
+/// &lt;Name&gt;.dcp in den Bibliothekspfaden: Es enthält die Namen seiner Units als
+/// Zeichenketten, die Suche danach ist eine Näherung ohne das DCP-Format.
+/// Ergebnisse bleiben je Package im Speicher; der Zugriff ist threadsicher. Die Bytes der .dcp hält
+/// TPackageCompiledFiles einmal je Prozess für alle Locatoren.</remarks>
+unit Atlas.Common.Projects.PackageLocator;
 
 interface
 
@@ -38,6 +40,7 @@ type
     class function Read(const AFileName: string; out AData: TBytes): Boolean; static;
     /// <summary>Summe der gehaltenen Inhalte in Byte (Fenster „Atlas-Server“).</summary>
     class function Bytes: Int64; static;
+    /// <summary>Vergisst alle geteilten Inhalte und gibt ihren Speicher frei.</summary>
     class procedure Clear; static;
   end;
 
@@ -56,10 +59,13 @@ type
     // Antworten aus .dcp je "PACKAGE|UNIT": Die Suche durchläuft alle Bytes, die Projektprüfung fragt je Unit.
     FCompiledAnswers: TDictionary<string, Boolean>;
     FLock: TObject;
+    /// <summary>Quelle &amp;lt;APackage&amp;gt;.dpk oder sonst &amp;lt;APackage&amp;gt;.dcp im ersten Ordner, der sie
+    /// hat; je Package (ohne Groß-/Kleinschreibung) zwischengespeichert, auch wenn nichts gefunden wurde.</summary>
     function Find(const APackage: string): TFound;
   public
     /// <summary>AFolders in Suchreihenfolge; Dateien vom Dateisystem.</summary>
     constructor Create(const AFolders: TArray<string>); overload;
+    /// <summary>AFolders in Suchreihenfolge; AReadFile liest die Dateien (in Tests vorgegeben).</summary>
     constructor Create(const AFolders: TArray<string>; const AReadFile: TPackageReadFile); overload;
     destructor Destroy; override;
     /// <summary>True, wenn das Package gefunden wurde; AContains sagt dann, ob es AUnitName liefert.</summary>

@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.Architecture.UsesLocator;
-
-// Fundstellen der Kanten des Uses-Graphen (#268): Zeile und Spalte des
-// uses-Eintrags in der Datei der verwendenden Unit.
-//
-// - Gelesen wird erst bei Bedarf (Zyklen, Querverbindungen, Sprung aus dem
-//   Fenster), damit der Graph klein bleibt.
-// - Inaktive {$IFDEF}-Zweige werden mit den Defines der Datei ausgeblendet,
-//   bevor die Einträge gesucht werden; so trifft ein Name, der in zwei
-//   Zweigen steht, den geltenden.
-// - Die Einträge liefert TPascalUses.References, dieselbe Quelle, aus der
-//   die Architekturregeln (#183) ihre uses lesen.
-// - Je Datei und Stand (Hash des Graphknotens) wird einmal gelesen.
+﻿/// <summary>Findet Zeile und Spalte der uses-Einträge zu Kanten des Uses-Graphen (#268), erst bei Bedarf.</summary>
+/// <remarks>
+/// Fundstellen der Kanten des Uses-Graphen (#268): Zeile und Spalte des
+/// uses-Eintrags in der Datei der verwendenden Unit.
+///
+/// - Gelesen wird erst bei Bedarf (Zyklen, Querverbindungen, Sprung aus dem
+///   Fenster), damit der Graph klein bleibt.
+/// - Inaktive {$IFDEF}-Zweige werden mit den Defines der Datei ausgeblendet,
+///   bevor die Einträge gesucht werden; so trifft ein Name, der in zwei
+///   Zweigen steht, den geltenden.
+/// - Die Einträge liefert TPascalUses.References, dieselbe Quelle, aus der
+///   die Architekturregeln (#183) ihre uses lesen.
+/// - Je Datei und Stand (Hash des Graphknotens) wird einmal gelesen.</remarks>
+unit Atlas.Common.Architecture.UsesLocator;
 
 interface
 
@@ -39,8 +40,12 @@ type
     FDefines: TUsesDefinesFunc;
     /// <summary>Datei in Kleinschreibung + '|' + Hash → Einträge.</summary>
     FCache: TDictionary<string, TArray<TUsesReference>>;
+    /// <summary>uses-Einträge der Datei des Knotens, je Datei und Hash zwischengespeichert; nil, wenn der Text nicht
+    /// lesbar ist.</summary>
     function ReferencesOf(const ANode: TUsesNode): TArray<TUsesReference>;
   public
+    /// <summary>AReader liest den Text einer Datei, ADefines liefert ihre Symbole für bedingte Zweige (beide dürfen nil
+    /// sein).</summary>
     constructor Create(const AReader: TUsesTextReader; const ADefines: TUsesDefinesFunc);
     destructor Destroy; override;
     /// <summary>Einträge aus den uses-Listen (ohne requires/contains) von AText, inaktive Zweige

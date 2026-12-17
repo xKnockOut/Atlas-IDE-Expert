@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Projects.MissingUnit;
-
-// „Unit nicht gefunden“ (F2613, F1026) nach dem Compilerlauf (#550): wo liegt
-// die Unit, die der Compiler nicht fand? Gesucht wird in dieser Reihenfolge:
-//   1. Projektordner und Unterordner (bis zur Tiefe 4)
-//   2. Ordner und Suchpfade der anderen Projekte der Gruppe
-//   3. Suchpfade der anderen Konfigurationen und Plattformen des Projekts
-//   4. Bibliothekspfade anderer Plattformen der Installation
-//   5. Index (#16)
-// Je Ordner zählt Name.pas oder Name.dcu, auch mit einem Unit-Namespace davor.
-// Treffer aus 1–3 und 5 ergeben einen Ordner für den Suchpfad (relativ zur
-// .dproj, RelativePath); Treffer nur aus 4 heißen: Die Unit gibt es für die
-// Plattform des Projekts nicht. Ohne Treffer nennt Searched die durchsuchten
-// Orte. Dateizugriffe kommen von außen (Tests ohne Platte).
+﻿/// <summary>Sucht nach „Unit nicht gefunden“ (F2613, F1026) den Ort der Unit (#550) und schlägt einen Suchpfad
+/// vor.</summary>
+/// <remarks>
+/// „Unit nicht gefunden“ (F2613, F1026) nach dem Compilerlauf (#550): wo liegt
+/// die Unit, die der Compiler nicht fand? Gesucht wird in dieser Reihenfolge:
+///   1. Projektordner und Unterordner (bis zur Tiefe 4)
+///   2. Ordner und Suchpfade der anderen Projekte der Gruppe
+///   3. Suchpfade der anderen Konfigurationen und Plattformen des Projekts
+///   4. Bibliothekspfade anderer Plattformen der Installation
+///   5. Index (#16)
+/// Je Ordner zählt Name.pas oder Name.dcu, auch mit einem Unit-Namespace davor.
+/// Treffer aus 1–3 und 5 ergeben einen Ordner für den Suchpfad (relativ zur
+/// .dproj, RelativePath); Treffer nur aus 4 heißen: Die Unit gibt es für die
+/// Plattform des Projekts nicht. Ohne Treffer nennt Searched die durchsuchten
+/// Orte. Dateizugriffe kommen von außen (Tests ohne Platte).</remarks>
+unit Atlas.Common.Projects.MissingUnit;
 
 interface
 

@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Projects.EditorConfig;
-
-// .editorconfig für die Formatierung (#43): Vom Ordner der Datei aufwärts
-// werden alle .editorconfig gelesen, bis eine "root = true" enthält. Nähere
-// Dateien und spätere Abschnitte gewinnen. Ausgewertet werden indent_style,
-// indent_size, tab_width, end_of_line, trim_trailing_whitespace,
-// insert_final_newline, max_line_length (Zahl oder off) und charset (für die Dateiformat-Prüfung, #4055).
-// Abschnittsmuster: *, *.ext, *.{a,b}, Dateiname.
-// TFormatStyles legt Editor-Optionen, globale Vorgaben aus settings.json, .editorconfig und atlas.json
-// übereinander (Editor, Kommandozeile, MCP).
+﻿/// <summary>Liest .editorconfig-Dateien für die Formatierung (#43) vom Ordner der Datei aufwärts.</summary>
+/// <remarks>
+/// .editorconfig für die Formatierung (#43): Vom Ordner der Datei aufwärts
+/// werden alle .editorconfig gelesen, bis eine "root = true" enthält. Nähere
+/// Dateien und spätere Abschnitte gewinnen. Ausgewertet werden indent_style,
+/// indent_size, tab_width, end_of_line, trim_trailing_whitespace,
+/// insert_final_newline, max_line_length (Zahl oder off) und charset (für die Dateiformat-Prüfung, #4055).
+/// Abschnittsmuster: *, *.ext, *.{a,b}, Dateiname.
+/// TFormatStyles legt Editor-Optionen, globale Vorgaben aus settings.json, .editorconfig und atlas.json
+/// übereinander (Editor, Kommandozeile, MCP).</remarks>
+unit Atlas.Common.Projects.EditorConfig;
 
 interface
 

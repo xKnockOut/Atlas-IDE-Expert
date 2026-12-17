@@ -1,22 +1,24 @@
-﻿unit Atlas.Common.Architecture.Service;
-
-// Architekturübersicht je Symbolindex (#1118) für Fenster, Bericht,
-// Kommandozeile und get_architecture: ein Dienst, dieselben Zahlen.
-//
-// - Umfang: die Units des Index, deren Datei in ARequest.Files steht (leer =
-//   alle Projekt-Units), Bibliotheks-Units nur mit IncludeLibrary;
-//   Exclude-Muster auf Unit-Name oder Pfad relativ zu Root; Packages (.dpk)
-//   nie, Programme (.dpr) mit ihren uses schon.
-// - Zwischenspeicher: Das Ergebnis gilt, solange Index-Generation und
-//   Anfrage gleich bleiben; sonst wird neu gerechnet. Rechnen und Lesen
-//   laufen unter einer Sperre im Arbeitsthread des Aufrufers (Server), nie im
-//   Hauptthread der IDE.
-// - Angleichung (#1367, KeepPrevious): Nach dem Rechnen werden Farben und
-//   Namen der Teilsysteme an den vorigen Stand angeglichen: Baseline, falls
-//   gesetzt und ladbar, sonst PreviousFile (der zuletzt berechnete Stand).
-//   Mit PreviousFile schreibt jede Rechnung ihr Ergebnis dorthin; ohne
-//   (AtlasServer --architecture) bleibt die Platte unberührt. Rename rechnet
-//   einmal ohne vorigen Stand (Befehl „Teilsysteme neu benennen“).
+﻿/// <summary>Dienst der Architekturübersicht je Symbolindex (#1118) mit Zwischenspeicher, für alle Nutzer dieselben
+/// Zahlen.</summary>
+/// <remarks>
+/// Architekturübersicht je Symbolindex (#1118) für Fenster, Bericht,
+/// Kommandozeile und get_architecture: ein Dienst, dieselben Zahlen.
+///
+/// - Umfang: die Units des Index, deren Datei in ARequest.Files steht (leer =
+///   alle Projekt-Units), Bibliotheks-Units nur mit IncludeLibrary;
+///   Exclude-Muster auf Unit-Name oder Pfad relativ zu Root; Packages (.dpk)
+///   nie, Programme (.dpr) mit ihren uses schon.
+/// - Zwischenspeicher: Das Ergebnis gilt, solange Index-Generation und
+///   Anfrage gleich bleiben; sonst wird neu gerechnet. Rechnen und Lesen
+///   laufen unter einer Sperre im Arbeitsthread des Aufrufers (Server), nie im
+///   Hauptthread der IDE.
+/// - Angleichung (#1367, KeepPrevious): Nach dem Rechnen werden Farben und
+///   Namen der Teilsysteme an den vorigen Stand angeglichen: Baseline, falls
+///   gesetzt und ladbar, sonst PreviousFile (der zuletzt berechnete Stand).
+///   Mit PreviousFile schreibt jede Rechnung ihr Ergebnis dorthin; ohne
+///   (AtlasServer --architecture) bleibt die Platte unberührt. Rename rechnet
+///   einmal ohne vorigen Stand (Befehl „Teilsysteme neu benennen“).</remarks>
+unit Atlas.Common.Architecture.Service;
 
 interface
 
@@ -75,6 +77,8 @@ type
     FKey: string;
     FResult: TArchitectureOverview;
     FComputations: Integer;
+    /// <summary>Rechnet die Übersicht über die gewählten Units neu (ohne CentralUnits die 15 zentralsten), gleicht sie
+    /// bei KeepPrevious an den vorigen Stand an und speichert ihn; AGeneration kommt in das Ergebnis.</summary>
     function Compute(const ARequest: TArchitectureRequest; AGeneration: Int64): TArchitectureOverview;
   public
     /// <summary>AReader/ADefines für die Fundstellen der uses-Einträge (Zyklen, Querverbindungen).</summary>
