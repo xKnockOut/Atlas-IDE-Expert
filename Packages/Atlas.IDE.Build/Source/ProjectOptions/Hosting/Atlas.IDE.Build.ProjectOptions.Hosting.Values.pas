@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Values;
-
-// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Werteart einer Option (Ja/Nein,
-// Aufzählung, Liste, Pfad, Text), Eingabe normalisieren und prüfen. Die Oberfläche wählt danach den Editor; die
-// Texte der Meldungen stehen in Hosting.Texts, der Kern liefert nur die erlaubten Werte.
+﻿/// <summary>Werteart einer Projektoption ohne Open Tools API und VCL: Eingabe normalisieren und prüfen.</summary>
+/// <remarks>
+/// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Werteart einer Option (Ja/Nein,
+/// Aufzählung, Liste, Pfad, Text), Eingabe normalisieren und prüfen. Die Oberfläche wählt danach den Editor; die
+/// Texte der Meldungen stehen in Hosting.Texts, der Kern liefert nur die erlaubten Werte.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Hosting.Values;
 
 interface
 

@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Build.Shell.PathEditor;
-
-// Pfad-Editor (#781) in der IDE: setzt die Dienste des Fensters (Atlas.IDE.Build.PathEditor.Hosting.Service) mit allem
-// zusammen, was nur die IDE kann:
-// - Listen lesen und schreiben: der Suchpfad (DCC_UnitSearchPath) je Ebene des aktiven Projekts über
-//   Atlas.ToolsApi.Files.ProjectPaths, der Bibliothekspfad je Plattform der IDE über dieselbe Unit (Registry);
-// - $(…) einsetzen wie die IDE (Makros je Plattform und Konfiguration der Ebene, einmal je Fenster berechnet);
-// - Ordner prüfen (gibt es ihn, wie viele .pas und .dcu/.dcp liegen darin), Ordner wählen, Zwischenablage, Meldungen.
-// Nur im Hauptthread.
+﻿/// <summary>Pfad-Editor in der IDE: setzt die Dienste aus Pfadlisten, Makros, Ordnerprüfung, Ordnerwahl und
+/// Zwischenablage zusammen.</summary>
+/// <remarks>
+/// Pfad-Editor (#781) in der IDE: setzt die Dienste des Fensters (Atlas.IDE.Build.PathEditor.Hosting.Service) mit allem
+/// zusammen, was nur die IDE kann:
+/// - Listen lesen und schreiben: der Suchpfad (DCC_UnitSearchPath) je Ebene des aktiven Projekts über
+///   Atlas.ToolsApi.Files.ProjectPaths, der Bibliothekspfad je Plattform der IDE über dieselbe Unit (Registry);
+/// - $(…) einsetzen wie die IDE (Makros je Plattform und Konfiguration der Ebene, einmal je Fenster berechnet);
+/// - Ordner prüfen (gibt es ihn, wie viele .pas und .dcu/.dcp liegen darin), Ordner wählen, Zwischenablage, Meldungen.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.PathEditor;
 
 interface
 
@@ -17,6 +19,7 @@ type
     class procedure Start; static;
     /// <summary>Dienste zurücknehmen.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Suchpfad bearbeiten …“ (Suchpfad des aktiven Projekts).</summary>
     class procedure ShowSearch; static;

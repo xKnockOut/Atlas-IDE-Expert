@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Build.RunningProgram.Hosting.Prompt;
-
-// Rückfrage „AtlasDemo.exe läuft noch. Beenden und bauen?“ vor dem Build (#551)
-// mit Ja / Nein / Immer. „Immer“ beendet und stellt build.stopRunningProgram auf
-// always (das erledigt der Aufrufer). Escape und Schließen gelten als Nein.
+﻿/// <summary>Rückfrage vor dem Build, ob das laufende Programm beendet werden soll (Ja, Nein, Immer).</summary>
+/// <remarks>
+/// Rückfrage „AtlasDemo.exe läuft noch. Beenden und bauen?“ vor dem Build (#551)
+/// mit Ja / Nein / Immer. „Immer“ beendet und stellt build.stopRunningProgram auf
+/// always (das erledigt der Aufrufer). Escape und Schließen gelten als Nein.</remarks>
+unit Atlas.IDE.Build.RunningProgram.Hosting.Prompt;
 
 interface
 

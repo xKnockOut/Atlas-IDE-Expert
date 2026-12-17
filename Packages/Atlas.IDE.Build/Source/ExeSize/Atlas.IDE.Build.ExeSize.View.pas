@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.ExeSize.View;
-
-// „Größe der exe nach Units“ (#559), Kern ohne VCL und Open Tools API: liest die Antwort von
-// atlas.server.exeSize, baut die Argumente, vergleicht mit dem Stand des letzten Builds und formt Größen und die
-// Liste für die Zwischenablage.
+﻿/// <summary>Kern von „Größe der exe nach Units“ ohne VCL und Open Tools API: Antwort lesen, Argumente bauen,
+/// vergleichen und Texte formen.</summary>
+/// <remarks>
+/// „Größe der exe nach Units“ (#559), Kern ohne VCL und Open Tools API: liest die Antwort von
+/// atlas.server.exeSize, baut die Argumente, vergleicht mit dem Stand des letzten Builds und formt Größen und die
+/// Liste für die Zwischenablage.</remarks>
+unit Atlas.IDE.Build.ExeSize.View;
 
 interface
 
@@ -20,6 +22,7 @@ type
     /// <summary>Antwort von atlas.server.exeSize; False bei null oder unlesbarer Antwort. Es gilt der erste
     /// Eintrag.</summary>
     class function FromJson(const AValue: TJSONValue; out AReport: TAtlasExeSizeReport): Boolean; static;
+    /// <summary>Liest die Antwort AText in AReport; False bei ungültigem JSON.</summary>
     class function FromText(const AText: string; out AReport: TAtlasExeSizeReport): Boolean; static;
     /// <summary>Argumente des Befehls als JSON-Array: Projektdatei, Konfiguration, Plattform.</summary>
     class function Arguments(const AProject, AConfig, APlatform: string): string; static;

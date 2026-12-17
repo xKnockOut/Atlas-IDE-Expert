@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Launch;
-
-// Aufgaben vor dem Start und nach dem Ende des Programms (#2300, Felder "before" und "after" eines Startprofils),
-// Ablauf ohne IDE. Die Shell hängt sich an „Start“ und „Ohne Debugger starten“ der IDE
-// (Atlas.ToolsApi.Commands.ActionHook) und ruft bei jedem Auslösen Intercept:
-// - Plan fragt, ob für diesen Start ein Startprofil mit Aufgaben gilt. Wenn nicht (kein Profil, kein before und
-//   after, der Debugger läuft schon und „Start“ setzt nur fort, Test debuggen #585, Feature aus), startet das
-//   Programm sofort wie ohne Atlas.
-// - before: Die Aufgabe läuft in der Gruppe Atlas-Aufgaben (Kopfzeile „vor „Profil““). Das Programm startet erst,
-//   wenn sie mit Exit-Code 0 endet (TaskFinished). Exit-Code ungleich 0, Zeitlimit, Abbruch oder ein Prozess, der
-//   nicht lief: kein Start, eine Meldung in der Gruppe Atlas. Fehlt die Aufgabe oder lässt sie sich nicht starten,
-//   startet das Programm ebenfalls nicht; sonst bliebe die Vorbereitung unbemerkt aus. Der Compile vor dem Start
-//   bleibt, wie die IDE ihn macht: Er gehört zur ausgelösten Aktion, die erst nach dem before läuft.
-// - after: Mit dem Start merkt TAtlasStartAfterWatch sich das Programm; endet es (mit und ohne Debugger), läuft
-//   die Aufgabe genau einmal (Kopfzeile „nach Ende von X.exe“). Bei „Start“ (mit Debugger) kommen Anfang und Ende
-//   von den Prozessen des Debuggers (DebugProcessCreated, DebugProcessDestroyed), bei „Ohne Debugger starten“ aus
-//   der Prozessliste (Poll). Das Ergebnis wird nur gemeldet, wenn es nicht sauber war. Fehlt die Aufgabe, steht ein
-//   Hinweis beim Start, das Programm startet trotzdem.
-// - Drückt jemand „Start“, während das before noch läuft, bleibt es bei einer Meldung; „Aufgaben abbrechen“ beendet
-//   das before wie jeden Lauf (abgebrochen: kein Start).
-// Nur im Hauptthread.
+﻿/// <summary>Ablauf der Aufgaben vor dem Start und nach dem Ende des Programms ohne IDE.</summary>
+/// <remarks>
+/// Aufgaben vor dem Start und nach dem Ende des Programms (#2300, Felder "before" und "after" eines Startprofils),
+/// Ablauf ohne IDE. Die Shell hängt sich an „Start“ und „Ohne Debugger starten“ der IDE
+/// (Atlas.ToolsApi.Commands.ActionHook) und ruft bei jedem Auslösen Intercept:
+/// - Plan fragt, ob für diesen Start ein Startprofil mit Aufgaben gilt. Wenn nicht (kein Profil, kein before und
+///   after, der Debugger läuft schon und „Start“ setzt nur fort, Test debuggen #585, Feature aus), startet das
+///   Programm sofort wie ohne Atlas.
+/// - before: Die Aufgabe läuft in der Gruppe Atlas-Aufgaben (Kopfzeile „vor „Profil““). Das Programm startet erst,
+///   wenn sie mit Exit-Code 0 endet (TaskFinished). Exit-Code ungleich 0, Zeitlimit, Abbruch oder ein Prozess, der
+///   nicht lief: kein Start, eine Meldung in der Gruppe Atlas. Fehlt die Aufgabe oder lässt sie sich nicht starten,
+///   startet das Programm ebenfalls nicht; sonst bliebe die Vorbereitung unbemerkt aus. Der Compile vor dem Start
+///   bleibt, wie die IDE ihn macht: Er gehört zur ausgelösten Aktion, die erst nach dem before läuft.
+/// - after: Mit dem Start merkt TAtlasStartAfterWatch sich das Programm; endet es (mit und ohne Debugger), läuft
+///   die Aufgabe genau einmal (Kopfzeile „nach Ende von X.exe“). Bei „Start“ (mit Debugger) kommen Anfang und Ende
+///   von den Prozessen des Debuggers (DebugProcessCreated, DebugProcessDestroyed), bei „Ohne Debugger starten“ aus
+///   der Prozessliste (Poll). Das Ergebnis wird nur gemeldet, wenn es nicht sauber war. Fehlt die Aufgabe, steht ein
+///   Hinweis beim Start, das Programm startet trotzdem.
+/// - Drückt jemand „Start“, während das before noch läuft, bleibt es bei einer Meldung; „Aufgaben abbrechen“ beendet
+///   das before wie jeden Lauf (abgebrochen: kein Start).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.StartProfiles.Launch;
 
 {$SCOPEDENUMS ON}
 
@@ -102,8 +103,12 @@ type
     FWatch: TAtlasStartAfterWatch;
     FWait: TWait;
     FAfterRuns: TArray<TAfterRun>;
+    /// <summary>Gibt AText als Meldung aus.</summary>
     procedure Say(const AText: string);
+    /// <summary>Gibt es die Aufgabe AName im Projekt AProject (ohne Dienst immer)?</summary>
     function Exists(const AProject, AName: string): Boolean;
+    /// <summary>Startet die Aufgabe AName mit dem Auslöser ATrigger; False mit AReason, wenn sie nicht
+    /// startet.</summary>
     function StartTask(const AProject, AName, ATrigger: string; out AReason: string): Boolean;
     /// <summary>Das Programm starten wie ohne Atlas.</summary>
     procedure Resume(ADebugger: Boolean);
@@ -111,11 +116,17 @@ type
     function Missing(var APlan: TAtlasStartPlan): Boolean;
     /// <summary>Das Programm starten und das Ende abwarten.</summary>
     procedure Go(const APlan: TAtlasStartPlan; ADebugger: Boolean);
+    /// <summary>Startet die Aufgabe vor dem Start und wartet auf ihr Ende; startet sie nicht, meldet es das.</summary>
     procedure BeginBefore(const APlan: TAtlasStartPlan; ADebugger: Boolean);
+    /// <summary>Startet die Aufgabe ATask nach dem Ende des Programms und merkt den Lauf; startet sie nicht, meldet es
+    /// das.</summary>
     procedure RunAfter(const AProject, AProfile, ATask, AProgram: string);
+    /// <summary>Streicht den beendeten Lauf ARun und meldet, wenn er nicht sauber endete.</summary>
     procedure AfterFinished(const ARun: TAtlasStartRunEnd);
+    /// <summary>Ausgang des Laufs ARun als Text (Exit-Code, Zeitüberschreitung, abgebrochen).</summary>
     class function Describe(const ARun: TAtlasStartRunEnd): string; static;
   public
+    /// <summary>Merkt den Host.</summary>
     constructor Create(const AHost: TAtlasStartLaunchHost);
     destructor Destroy; override;
     /// <summary>Dateiname des Programms, das ein Start erzeugt: die Host-Anwendung des Profils (auch mit Makro und

@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Build.UnitSources.Hosting.Dialog;
-
-// Modaler Dialog „Suchpfad-Doktor“ (#2624), reine VCL, im Code gebaut:
-// - Oben die Zusammenfassung (Zahl der Auffälligkeiten, Hinweis „unsicher“), darunter je Fundort einer Unit eine Zeile
-//   in der Reihenfolge des Compilers: Unit, Rolle (gewinnt, sonst außerdem), Ordner, .pas und .dcu mit Datum und
-//   Größe, bei der ersten Zeile der Unit die Auffälligkeiten.
-// - Zeilen in Fläche und Schrift der Liste, die gewählte in den Farben der Auswahl (TAtlasUiTheme.RowColors): Ohne
-//   das setzte die Liste beim selbst gezeichneten Fett clWindow und clWindowText, im dunklen IDE-Thema also weiße
-//   Zeilen mit schwarzer Schrift (#3884). Fett nur „gewinnt“, wenn die Unit noch andere Fundorte hat.
-// - Spalten nach Inhalt, die Spalte Hinweis nimmt die übrige Breite; der Tooltip zeigt die ganze Zeile.
-// - Aktionen für die gewählte Zeile: Ordner öffnen, aus dem Suchpfad nehmen, nach vorn und hinten schieben (über die
-//   Projektoptionen der IDE, rückgängig machbar), veraltete .dcu löschen (mit Rückfrage), Aktualisieren.
-// Den Bericht holt der Server (atlas.server.unitSources); der Dialog ändert nichts selbst, er ruft die Haken der Shell.
+﻿/// <summary>Modaler Dialog „Suchpfad-Doktor“, reine VCL, im Code gebaut.</summary>
+/// <remarks>
+/// Modaler Dialog „Suchpfad-Doktor“ (#2624), reine VCL, im Code gebaut:
+/// - Oben die Zusammenfassung (Zahl der Auffälligkeiten, Hinweis „unsicher“), darunter je Fundort einer Unit eine Zeile
+///   in der Reihenfolge des Compilers: Unit, Rolle (gewinnt, sonst außerdem), Ordner, .pas und .dcu mit Datum und
+///   Größe, bei der ersten Zeile der Unit die Auffälligkeiten.
+/// - Zeilen in Fläche und Schrift der Liste, die gewählte in den Farben der Auswahl (TAtlasUiTheme.RowColors): Ohne
+///   das setzte die Liste beim selbst gezeichneten Fett clWindow und clWindowText, im dunklen IDE-Thema also weiße
+///   Zeilen mit schwarzer Schrift (#3884). Fett nur „gewinnt“, wenn die Unit noch andere Fundorte hat.
+/// - Spalten nach Inhalt, die Spalte Hinweis nimmt die übrige Breite; der Tooltip zeigt die ganze Zeile.
+/// - Aktionen für die gewählte Zeile: Ordner öffnen, aus dem Suchpfad nehmen, nach vorn und hinten schieben (über die
+///   Projektoptionen der IDE, rückgängig machbar), veraltete .dcu löschen (mit Rückfrage), Aktualisieren.
+/// Den Bericht holt der Server (atlas.server.unitSources); der Dialog ändert nichts selbst, er ruft die Haken der
+/// Shell.</remarks>
+unit Atlas.IDE.Build.UnitSources.Hosting.Dialog;
 
 interface
 
@@ -54,23 +56,36 @@ type
     FLast: TButton;
     FDelete: TButton;
     FRefresh: TButton;
+    /// <summary>Legt Zusammenfassung, Liste, Knöpfe und Hinweis an.</summary>
     procedure BuildControls;
+    /// <summary>Legt die Spalten der Liste an.</summary>
     procedure FillColumns;
+    /// <summary>Füllt die Liste mit einer Zeile je Fundort.</summary>
     procedure FillRows;
+    /// <summary>Zeigt die Zusammenfassung mit der Zahl der Auffälligkeiten.</summary>
     procedure ShowSummary;
+    /// <summary>Schaltet die Knöpfe nach der gewählten Zeile frei.</summary>
     procedure UpdateButtons;
+    /// <summary>Gewählte Zeile in ARow; False ohne Auswahl.</summary>
     function SelectedRow(out ARow: TAtlasUnitRow): Boolean;
+    /// <summary>Text der Spalte Rolle für die Zeile ARow.</summary>
     function RoleOf(const ARow: TAtlasUnitRow): string;
+    /// <summary>Auffälligkeiten der Unit AEntry als Text.</summary>
     function IssuesOf(const AEntry: TAtlasUnitEntry): string;
+    /// <summary>Auswahl geändert: Knöpfe anpassen.</summary>
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
     procedure DrawCell(Sender: TCustomListView; AItem: TListItem; ASubItem: Integer; AState: TCustomDrawState;
       var ADefaultDraw: Boolean);
     procedure ListInfoTip(Sender: TObject; AItem: TListItem; var AInfoTip: string);
+    /// <summary>Öffnet den Ordner der gewählten Zeile.</summary>
     procedure OpenClick(Sender: TObject);
     procedure ChangeClick(Sender: TObject);
+    /// <summary>Löscht die kompilierte Datei der gewählten Zeile.</summary>
     procedure DeleteClick(Sender: TObject);
+    /// <summary>Holt den Bericht neu (mit „alle Units“ nach Haken).</summary>
     procedure RefreshClick(Sender: TObject);
   public
+    /// <summary>Dialog zum Bericht AReport des Projekts AProject mit den Diensten AHooks.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProject: string; const AReport: TAtlasUnitSourcesReport;
       const AHooks: TAtlasUnitSourcesDialogHooks);
     /// <summary>Zeigt einen neuen Bericht (nach „Aktualisieren“); die Auswahl geht verloren.</summary>
@@ -84,11 +99,15 @@ type
     procedure ChangeSelected(AAction: TAtlasSearchPathAction);
     /// <summary>.dcu der gewählten Zeile nach Rückfrage löschen.</summary>
     procedure DeleteSelected;
+    /// <summary>Kann der Suchpfad für die gewählte Zeile geändert werden?</summary>
     function CanChangeSelected: Boolean;
+    /// <summary>Kann die kompilierte Datei der gewählten Zeile gelöscht werden?</summary>
     function CanDeleteSelected: Boolean;
     /// <summary>Rolle der Zeile als Text („gewinnt“, „außerdem“, „nicht gefunden“).</summary>
     function RoleText(AIndex: Integer): string;
+    /// <summary>Angezeigter Bericht.</summary>
     property Report: TAtlasUnitSourcesReport read FReport;
+    /// <summary>Zeilen der Liste.</summary>
     property Rows: TArray<TAtlasUnitRow> read FRows;
   end;
 

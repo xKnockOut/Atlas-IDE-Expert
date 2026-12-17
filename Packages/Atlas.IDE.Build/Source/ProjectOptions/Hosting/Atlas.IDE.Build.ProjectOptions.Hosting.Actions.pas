@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Actions;
-
-// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Aktionen einer Zelle (Bearbeiten,
-// auf Basis übernehmen, in alle Spalten übernehmen, auf geerbten Wert zurücksetzen, Wert aus dem anderen Projekt
-// übernehmen) und ihre Schreibschritte über die Sitzung. Welche Aktion angeboten wird, folgt aus der Tabelle und,
-// wenn eine Sitzung da ist, aus den Ebenen in der IDE.
+﻿/// <summary>Aktionen einer Zelle der Projektoptionen ohne Open Tools API und VCL: welche angeboten werden und ihre
+/// Schreibschritte.</summary>
+/// <remarks>
+/// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Aktionen einer Zelle (Bearbeiten,
+/// auf Basis übernehmen, in alle Spalten übernehmen, auf geerbten Wert zurücksetzen, Wert aus dem anderen Projekt
+/// übernehmen) und ihre Schreibschritte über die Sitzung. Welche Aktion angeboten wird, folgt aus der Tabelle und,
+/// wenn eine Sitzung da ist, aus den Ebenen in der IDE.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Hosting.Actions;
 
 interface
 
@@ -19,8 +21,11 @@ type
 
   TAtlasProjectOptionActions = class
   strict private
+    /// <summary>Zelle in Zeile ARow und Spalte AColumn in ACell; False, wenn es sie nicht gibt oder sie leer
+    /// ist.</summary>
     class function CellAt(const AView: TAtlasProjectOptionsView; ARow, AColumn: Integer;
       out ACell: TAtlasProjectOptionCell): Boolean; static;
+    /// <summary>Gibt es Zeile ARow und Spalte AColumn in der Tabelle?</summary>
     class function Valid(const AView: TAtlasProjectOptionsView; ARow, AColumn: Integer): Boolean; static;
   public
     /// <summary>Spalte des anderen Projekts mit gleicher Konfiguration, Plattform und Basis; -1 ohne.</summary>

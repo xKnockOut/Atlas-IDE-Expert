@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Matrix.Hosting.Dialog;
-
-// Modaler Dialog „Alle Kombinationen bauen“ (#553), reine VCL, im Code gebaut:
-// - Oben eine Zeile je Kombination: Ergebnis, Dauer, Zahl der Fehler, Warnungen und Hinweise und wie viele Meldungen
-//   nur in dieser Kombination vorkommen.
-// - Darunter die Meldungen der gewählten Kombination; eine Meldung, die nur dort vorkommt, trägt vorn eine Marke.
-//   Doppelklick oder „Zur Stelle“ schließt den Dialog und springt zur Stelle der Meldung.
+﻿/// <summary>Modaler Dialog „Alle Kombinationen bauen“ (VCL, im Code gebaut): Ergebnis je Kombination und ihre Meldungen
+/// mit Sprung.</summary>
+/// <remarks>
+/// Modaler Dialog „Alle Kombinationen bauen“ (#553), reine VCL, im Code gebaut:
+/// - Oben eine Zeile je Kombination: Ergebnis, Dauer, Zahl der Fehler, Warnungen und Hinweise und wie viele Meldungen
+///   nur in dieser Kombination vorkommen.
+/// - Darunter die Meldungen der gewählten Kombination; eine Meldung, die nur dort vorkommt, trägt vorn eine Marke.
+///   Doppelklick oder „Zur Stelle“ schließt den Dialog und springt zur Stelle der Meldung.</remarks>
+unit Atlas.IDE.Build.Matrix.Hosting.Dialog;
 
 interface
 
@@ -29,21 +31,38 @@ type
     FJump: TButton;
     FJumpTo: TAtlasCompilerMessage;
     FHasJump: Boolean;
+    /// <summary>Legt die Liste der Ergebnisse und die der Meldungen an.</summary>
     procedure BuildLists;
+    /// <summary>Legt die Spalten der Ergebnisliste an.</summary>
     procedure FillResultColumns;
+    /// <summary>Legt die Spalten der Meldungsliste an.</summary>
     procedure FillMessageColumns;
+    /// <summary>Füllt die Ergebnisliste mit einer Zeile je Kombination.</summary>
     procedure FillResults;
+    /// <summary>Füllt die Meldungen der Kombination ARow; Meldungen, die nur dort vorkommen, tragen die
+    /// Marke.</summary>
     procedure FillMessages(ARow: Integer);
+    /// <summary>Zeigt zur Kombination ARow den Grund, warum sie nicht gebaut wurde, oder die Zahl der Meldungen nur
+    /// dort.</summary>
     procedure ShowNote(ARow: Integer);
+    /// <summary>Schaltet „Zur Stelle“ nach der gewählten Meldung frei.</summary>
     procedure UpdateJump;
+    /// <summary>Merkt die gewählte Meldung als Sprungziel und schließt den Dialog.</summary>
     procedure JumpSelected;
+    /// <summary>Springt zur gewählten Meldung.</summary>
     procedure JumpClick(Sender: TObject);
+    /// <summary>Kombination gewählt: zeigt ihre Meldungen und den Hinweis.</summary>
     procedure ResultSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Meldung gewählt: „Zur Stelle“ neu freischalten.</summary>
     procedure MessageSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Doppelklick springt zur gewählten Meldung.</summary>
     procedure MessageDblClick(Sender: TObject);
+    /// <summary>Gewählte Meldung in AMessage; False ohne Auswahl.</summary>
     function SelectedMessage(out AMessage: TAtlasCompilerMessage): Boolean;
+    /// <summary>Index der gewählten Kombination; -1 ohne Auswahl.</summary>
     function ShownRow: Integer;
   public
+    /// <summary>Baut den Dialog mit den Ergebnissen ARows.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARows: TArray<TAtlasMatrixRow>);
     /// <summary>Kombination AIndex wählen wie durch einen Klick.</summary>
     procedure SelectRow(AIndex: Integer);
@@ -51,6 +70,7 @@ type
     procedure SelectMessage(AIndex: Integer);
     /// <summary>Zur gewählten Meldung springen (schließt den Dialog).</summary>
     procedure PressJump;
+    /// <summary>Wurde ein Sprungziel gewählt?</summary>
     function HasJump: Boolean;
     /// <summary>Meldung, zu der Atlas nach dem Schließen springt; nur mit HasJump.</summary>
     function JumpTarget: TAtlasCompilerMessage;
@@ -60,6 +80,7 @@ type
     function MessageCount: Integer;
     /// <summary>Ist die Meldung AIndex der unteren Liste als „nur hier“ markiert?</summary>
     function MessageMarked(AIndex: Integer): Boolean;
+    /// <summary>Gezeigter Hinweis unter den Listen.</summary>
     function NoteText: string;
     /// <summary>Text der Spalte AColumn der Kombination AIndex (0 = Kombination).</summary>
     function ResultText(AIndex, AColumn: Integer): string;

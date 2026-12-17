@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.PackageReload.Contract;
-
-// Design-Packages nach dem Build neu laden (#534): Datentypen und Verträge des Features, ohne Open Tools API und ohne
-// VCL. Die IDE-Schicht liefert die installierten Packages und die offenen Formulare als Funktionen (Services), die
-// Regeln (welches Projekt ein installiertes Package baut, welche Formulare dessen Komponenten nutzen) kommen als
-// Logic aus der View und gehen durch denselben Vertrag zum Dienst.
+﻿/// <summary>Datentypen und Verträge für das Neuladen von Design-Packages nach dem Build, ohne Open Tools API und
+/// VCL.</summary>
+/// <remarks>
+/// Design-Packages nach dem Build neu laden (#534): Datentypen und Verträge des Features, ohne Open Tools API und ohne
+/// VCL. Die IDE-Schicht liefert die installierten Packages und die offenen Formulare als Funktionen (Services), die
+/// Regeln (welches Projekt ein installiertes Package baut, welche Formulare dessen Komponenten nutzen) kommen als
+/// Logic aus der View und gehen durch denselben Vertrag zum Dienst.</remarks>
+unit Atlas.IDE.Build.PackageReload.Contract;
 
 interface
 

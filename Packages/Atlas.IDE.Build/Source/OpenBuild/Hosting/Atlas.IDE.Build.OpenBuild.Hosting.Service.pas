@@ -1,39 +1,41 @@
-﻿unit Atlas.IDE.Build.OpenBuild.Hosting.Service;
-
-// Beim Öffnen eines Projekts oder einer Projektgruppe einmal bauen
-// (build.onOpen). Ein IDE-Notifier meldet geöffnete und geschlossene
-// Projektdateien an IAtlasOpenBuild; ein Timer startet den Lauf, sobald die
-// IDE ruhig ist (keine Eingabe seit build.onOpenDelayMs, kein Build, kein
-// Debugger, keine Compilerprüfung #548 und kein Auftrag des Läufers #261).
-// - Projektgruppe: alle Projekte in der Reihenfolge der Gruppe oder nur das
-//   aktive (build.onOpenScope). Projekte der Gruppe, die beim Laden einzeln
-//   gemeldet werden, entscheidet die Gruppe mit. Die Auswahl trifft
-//   IAtlasOpenBuild (Contract) samt Ziel je Projekt;
-//   diese Unit liefert ihnen, was die IDE geladen hat.
-// - Gebaut wird in einem Lauf über IOTACompileServices.CompileProjects (wie
-//   „Alle erzeugen“). Ist in der IDE die Hintergrundcompilierung an, kommt der
-//   Aufruf sofort zurück (crOTABackground) und die IDE bleibt bedienbar; das
-//   Ende melden dann die Compile-Ereignisse (#527). Sonst läuft der Compiler
-//   modal mit dem Fortschrittsdialog der IDE; schlägt der Lauf fehl, drückt
-//   Atlas dort OK (nur im eigenen Lauf, nie Abbrechen, wie #548).
-// - Die Compile-Ereignisse tragen requestedBy "open": kein Build des
-//   Benutzers, also keine Tests nach dem Build (#69). Der Release-Wächter
-//   (#533) prüft wie bei jedem Build und kann abbrechen; das Projekt zählt
-//   dann als „nicht gebaut“.
-// - Ergebnis je Projekt meldet die Benachrichtigungszentrale wie jeden Build
-//   (#535, #601); bei mehr als einem Projekt oder einem Abbruch kommt eine
-//   Zusammenfassung dazu (Quelle openBuild).
-// - Konfiguration und Zielplattform (#1293, build.onOpenConfig,
-//   build.onOpenPlatform): Vor dem Lauf schaltet Atlas jedes Projekt auf die
-//   Vorgabe um, egal was im Projekt eingestellt ist, und stellt am Ende des
-//   Laufs (auch im Hintergrund erst dann) die Auswahl des Benutzers wieder
-//   her, wie der Läufer für KI-Assistenten (MCP). Kennt ein Projekt die
-//   Konfiguration nicht oder ist die Plattform dort nicht aktiviert, gilt
-//   für diesen Teil die Einstellung des Projekts; die Zusammenfassung nennt
-//   das.
-// - Beim ersten Start in der IDE-Sitzung gilt eine schon geladene
-//   Projektgruppe als eben geöffnet (die IDE lädt das letzte Projekt oft vor
-//   dem Plugin); späteres Einschalten baut erst beim nächsten Öffnen.
+﻿/// <summary>Bauen beim Öffnen in der IDE: Notifier für geöffnete und geschlossene Projektdateien und Zeitgeber, der den
+/// Lauf startet, sobald die IDE ruhig ist.</summary>
+/// <remarks>
+/// Beim Öffnen eines Projekts oder einer Projektgruppe einmal bauen
+/// (build.onOpen). Ein IDE-Notifier meldet geöffnete und geschlossene
+/// Projektdateien an IAtlasOpenBuild; ein Timer startet den Lauf, sobald die
+/// IDE ruhig ist (keine Eingabe seit build.onOpenDelayMs, kein Build, kein
+/// Debugger, keine Compilerprüfung #548 und kein Auftrag des Läufers #261).
+/// - Projektgruppe: alle Projekte in der Reihenfolge der Gruppe oder nur das
+///   aktive (build.onOpenScope). Projekte der Gruppe, die beim Laden einzeln
+///   gemeldet werden, entscheidet die Gruppe mit. Die Auswahl trifft
+///   IAtlasOpenBuild (Contract) samt Ziel je Projekt;
+///   diese Unit liefert ihnen, was die IDE geladen hat.
+/// - Gebaut wird in einem Lauf über IOTACompileServices.CompileProjects (wie
+///   „Alle erzeugen“). Ist in der IDE die Hintergrundcompilierung an, kommt der
+///   Aufruf sofort zurück (crOTABackground) und die IDE bleibt bedienbar; das
+///   Ende melden dann die Compile-Ereignisse (#527). Sonst läuft der Compiler
+///   modal mit dem Fortschrittsdialog der IDE; schlägt der Lauf fehl, drückt
+///   Atlas dort OK (nur im eigenen Lauf, nie Abbrechen, wie #548).
+/// - Die Compile-Ereignisse tragen requestedBy "open": kein Build des
+///   Benutzers, also keine Tests nach dem Build (#69). Der Release-Wächter
+///   (#533) prüft wie bei jedem Build und kann abbrechen; das Projekt zählt
+///   dann als „nicht gebaut“.
+/// - Ergebnis je Projekt meldet die Benachrichtigungszentrale wie jeden Build
+///   (#535, #601); bei mehr als einem Projekt oder einem Abbruch kommt eine
+///   Zusammenfassung dazu (Quelle openBuild).
+/// - Konfiguration und Zielplattform (#1293, build.onOpenConfig,
+///   build.onOpenPlatform): Vor dem Lauf schaltet Atlas jedes Projekt auf die
+///   Vorgabe um, egal was im Projekt eingestellt ist, und stellt am Ende des
+///   Laufs (auch im Hintergrund erst dann) die Auswahl des Benutzers wieder
+///   her, wie der Läufer für KI-Assistenten (MCP). Kennt ein Projekt die
+///   Konfiguration nicht oder ist die Plattform dort nicht aktiviert, gilt
+///   für diesen Teil die Einstellung des Projekts; die Zusammenfassung nennt
+///   das.
+/// - Beim ersten Start in der IDE-Sitzung gilt eine schon geladene
+///   Projektgruppe als eben geöffnet (die IDE lädt das letzte Projekt oft vor
+///   dem Plugin); späteres Einschalten baut erst beim nächsten Öffnen.</remarks>
+unit Atlas.IDE.Build.OpenBuild.Hosting.Service;
 
 interface
 
@@ -52,8 +54,11 @@ type
     private
       FOwner: TAtlasIdeOpenBuild;
     public
+      /// <summary>Meldet geöffnete und zu schließende Projektdateien an den Dienst.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
+      /// <summary>Nicht genutzt (IOTAIDENotifier).</summary>
       procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
+      /// <summary>Nicht genutzt (IOTAIDENotifier).</summary>
       procedure AfterCompile(Succeeded: Boolean); overload;
     end;
 
@@ -99,18 +104,30 @@ type
     FSwitched: TArray<TSwitch>;
     /// <summary>Projekte, die eine Vorgabe nicht kennen, für die Zusammenfassung.</summary>
     FTargetNotes: TArray<string>;
+    /// <summary>Zeitgeber: wartet auf das Ende des eigenen Laufs oder startet einen fälligen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Stellt die Projekte AProjects auf Konfiguration und Plattform aus build.onOpenConfig und
+    /// build.onOpenPlatform um und merkt die alte Auswahl.</summary>
     procedure ApplyTargets(const AProjects: TArray<IOTAProject>);
+    /// <summary>Stellt die vor dem Lauf gewählte Konfiguration und Plattform wieder her.</summary>
     procedure RestoreTargets;
+    /// <summary>Bestimmt die Projekte des fälligen Laufs und übersetzt sie.</summary>
     procedure Run;
+    /// <summary>Übersetzt die Projekte AProjects (Dateien AFiles) als eigenen Lauf nach build.onOpenKind.</summary>
     procedure Compile(const AProjects: TArray<IOTAProject>; const AFiles: TArray<string>);
+    /// <summary>Beendet den eigenen Lauf: Ziele zurückstellen und die Zusammenfassung zeigen.</summary>
     procedure Finish;
+    /// <summary>Merkt die geöffnete Datei vor, wenn build.onOpen eingeschaltet ist.</summary>
     procedure Opened(const AFileName: string);
+    /// <summary>Vergisst die Datei und bei einer Projektgruppe auch ihre Projekte.</summary>
     procedure Closing(const AFileName: string);
     /// <summary>Projekt zu einer .dproj/.dpr/.dpk; nil, solange es nicht geladen ist.</summary>
     class function FindProject(const AFileName: string): IOTAProject; static;
+    /// <summary>Läuft ein Prozess im Debugger?</summary>
     class function Debugging: Boolean; static;
+    /// <summary>Zeit seit der letzten Eingabe des Benutzers in Millisekunden.</summary>
     class function IdleMs: Int64; static;
+    /// <summary>Jetzige Zeit in Millisekunden (GetTickCount64).</summary>
     class function NowMs: Int64; static;
   public
     /// <summary>AEvents gehört dem Aufrufer und muss länger leben; der Wächter wird dort angemeldet. ACore

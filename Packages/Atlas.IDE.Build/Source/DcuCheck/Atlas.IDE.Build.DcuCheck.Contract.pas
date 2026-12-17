@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.DcuCheck.Contract;
-
-// Vertrag der Prüfung auf veraltete und fremde .dcu-Dateien (#552): was die Prüfung von der IDE braucht, als
-// Methodenreferenzen. Die Ordner und die Dateien prüft der Server (atlas.server.dcuCheck); das Plugin liefert die
-// Ordner des Projekts und räumt nach Rückfrage auf. Die Shell setzt die Dienste aus der Open Tools API zusammen,
-// Tests aus Fälschungen.
+﻿/// <summary>Vertrag der Prüfung auf veraltete und fremde .dcu-Dateien: Kontext, Befunde und Dienste der IDE.</summary>
+/// <remarks>
+/// Vertrag der Prüfung auf veraltete und fremde .dcu-Dateien (#552): was die Prüfung von der IDE braucht, als
+/// Methodenreferenzen. Die Ordner und die Dateien prüft der Server (atlas.server.dcuCheck); das Plugin liefert die
+/// Ordner des Projekts und räumt nach Rückfrage auf. Die Shell setzt die Dienste aus der Open Tools API zusammen,
+/// Tests aus Fälschungen.</remarks>
+unit Atlas.IDE.Build.DcuCheck.Contract;
 
 interface
 

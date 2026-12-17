@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Build.Rebuild.Hosting.Service;
-
-// Sauberer Neubau, wenn der Make der IDE nicht reicht (#569), ohne VCL und Open Tools API. Der Make übersetzt nur
-// Units, deren Quelltext neuer ist als die .dcu; nach einem Branch-Wechsel, einem Zurücksetzen oder geänderten
-// Projektoptionen liefert er irreführende Fehler oder altes Programm. Der Server vergleicht den Inhalt aller Dateien
-// und die Projektoptionen mit dem Stand des letzten erfolgreichen Builds (Befehl atlas.server.buildFingerprint) und
-// sagt, was neu zu übersetzen ist: die geänderten Units samt ihren Abhängigen, bei geänderten Optionen alles.
-// - Poll fragt den Server (asynchron) und merkt sich den Befund je Projekt, Konfiguration und Plattform; der Compile
-//   wartet nie darauf.
-// - CancelCompile (vor einem Build des Benutzers): Mit Befund und build.autoRebuild = always löscht der Dienst die .dcu
-//   sofort (vor dem Compile; der Make übersetzt sie neu) und meldet es; bei ask bricht er den Compile ab, fragt nach
-//   dem Abbruch (kein Dialog im Compile-Ereignis) einmal mit Grund und startet nach „Ja“ einen Make. „Nein“ merkt
-//   sich der Dienst für diesen Befund. Ohne Befund fragt er den Server für den nächsten Build.
-// - Finished: Nach einem erfolgreichen Build speichert der Server den Stand als neuen Fingerabdruck.
-// Gelöscht werden nur .dcu-Dateien in den Ausgabeordnern des Projekts, und nur solche, zu denen es Quelltext gibt
-// (F-12): Beim Umfang „alles“ nennt der Server die Units mit Quelltext (sourceUnits); .dcu ohne Quelltext (nur als
-// DCU gelieferte Komponenten) ließen sich nicht neu übersetzen. Schickt ein älterer Server keine Liste, löscht der
-// Dienst nichts und meldet es einmal je Befund. Nur im Hauptthread.
+﻿/// <summary>Sauberer Neubau, wenn der Make nicht reicht, ohne VCL und Open Tools API: Befund des Servers, Rückfrage und
+/// Löschen der betroffenen .dcu.</summary>
+/// <remarks>
+/// Sauberer Neubau, wenn der Make der IDE nicht reicht (#569), ohne VCL und Open Tools API. Der Make übersetzt nur
+/// Units, deren Quelltext neuer ist als die .dcu; nach einem Branch-Wechsel, einem Zurücksetzen oder geänderten
+/// Projektoptionen liefert er irreführende Fehler oder altes Programm. Der Server vergleicht den Inhalt aller Dateien
+/// und die Projektoptionen mit dem Stand des letzten erfolgreichen Builds (Befehl atlas.server.buildFingerprint) und
+/// sagt, was neu zu übersetzen ist: die geänderten Units samt ihren Abhängigen, bei geänderten Optionen alles.
+/// - Poll fragt den Server (asynchron) und merkt sich den Befund je Projekt, Konfiguration und Plattform; der Compile
+///   wartet nie darauf.
+/// - CancelCompile (vor einem Build des Benutzers): Mit Befund und build.autoRebuild = always löscht der Dienst die
+///   .dcu sofort (vor dem Compile; der Make übersetzt sie neu) und meldet es; bei ask bricht er den Compile ab, fragt
+///   nach dem Abbruch (kein Dialog im Compile-Ereignis) einmal mit Grund und startet nach „Ja“ einen Make. „Nein“ merkt
+///   sich der Dienst für diesen Befund. Ohne Befund fragt er den Server für den nächsten Build.
+/// - Finished: Nach einem erfolgreichen Build speichert der Server den Stand als neuen Fingerabdruck.
+/// Gelöscht werden nur .dcu-Dateien in den Ausgabeordnern des Projekts, und nur solche, zu denen es Quelltext gibt
+/// (F-12): Beim Umfang „alles“ nennt der Server die Units mit Quelltext (sourceUnits); .dcu ohne Quelltext (nur als
+/// DCU gelieferte Komponenten) ließen sich nicht neu übersetzen. Schickt ein älterer Server keine Liste, löscht der
+/// Dienst nichts und meldet es einmal je Befund. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Rebuild.Hosting.Service;
 
 interface
 
@@ -57,16 +59,27 @@ type
     FDeclined: TDictionary<string, string>;
     FAsking: TDictionary<string, Boolean>;
     FChecking: TDictionary<string, Boolean>;
+    /// <summary>Eingestellter Modus; ohne Dienst „nie“.</summary>
     function Mode: TAtlasRebuildMode;
+    /// <summary>Kommt AProject in Frage (Make oder Build des Benutzers, nicht im Hintergrund, Modus nicht
+    /// „nie“)?</summary>
     function Eligible(const AProject: TAtlasCompileProject): Boolean;
+    /// <summary>Schickt atlas.server.buildFingerprint für AProject; mit AStore merkt der Server den Stand als
+    /// Grundlage. ADone erhält die Antwort, '' wenn sie nicht startet.</summary>
     procedure Send(const AProject: TAtlasCompileProject; AStore: Boolean; const ADone: TProc<string>);
+    /// <summary>Merkt den Befund aus AAnswer für den Schlüssel AKey; ohne Änderungen fällt er weg.</summary>
     procedure Answered(const AKey, AAnswer: string);
     /// <summary>Löscht die .dcu laut AAdvice; Zahl der gelöschten Dateien.</summary>
     function Apply(const AProject: TAtlasCompileProject; const AAdvice: TAtlasRebuildAdvice): Integer;
+    /// <summary>Löscht die .dcu laut AAdvice und meldet die Zahl mit dem Grund.</summary>
     procedure ApplyAndReport(const AProject: TAtlasCompileProject; const AAdvice: TAtlasRebuildAdvice);
+    /// <summary>Stellt die Rückfrage verzögert im Hauptthread; ohne Dienst Defer sofort.</summary>
     procedure AskLater(const AProject: TAtlasCompileProject; const AKey: string);
+    /// <summary>Fragt, ob neu gebaut werden soll; Ja löscht die .dcu und startet den Build, Nein merkt den Stand als
+    /// abgelehnt.</summary>
     procedure Ask(const AProject: TAtlasCompileProject; const AKey: string);
   public
+    /// <summary>Merkt die Dienste und legt die Merklisten an.</summary>
     constructor Create(const AServices: TAtlasRebuildServices);
     destructor Destroy; override;
     /// <summary>Schlüssel von Projekt, Konfiguration und Plattform.</summary>
@@ -90,7 +103,10 @@ type
     /// <summary>Vor dem Compile: True bricht ihn ab (AReason im Meldungsfenster; die Rückfrage folgt in
     /// CompileCancelled).</summary>
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
+    /// <summary>Der Compile wurde abgebrochen: stellt die vorgesehene Rückfrage.</summary>
     procedure CompileCancelled(const AProject: TAtlasCompileProject);
+    /// <summary>Der Compile ist beendet: vergisst Befund und Ablehnung; nach Erfolg merkt der Server den Stand als neue
+    /// Grundlage.</summary>
     procedure Finished(const AProject: TAtlasCompileProject; ASucceeded: Boolean);
     /// <summary>Befund liegt vor (Tests).</summary>
     function HasAdvice(const AProject: TAtlasCompileProject): Boolean;

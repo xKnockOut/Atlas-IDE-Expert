@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Build.TabMarkers.Hosting.Hook;
-
-// Marken an den Reitern eines Editorfensters (#563), ein Haken je Steuerelement der Reiter:
-//   - Nach jedem Zeichnen der IDE (WM_PAINT) legt der Haken einen schmalen Streifen an den unteren Rand jedes Reiters
-//     mit Befunden: rot bei Fehlern, gelb bei Warnungen ohne Fehler. Die IDE zeichnet ihre Reiter unverändert; fällt
-//     der Haken weg, bleibt sie, wie sie war.
-//   - Zeigt die IDE einen Hinweis zum Reiter (CM_HINTSHOW), hängt der Haken die Zahlen an: „Fehler: 2, Warnungen: 3“.
-//   - Die Zahlen je Reiter merkt der Haken sich (Recount); neu zählt er, wenn sich der Stand der Befunde, die
-//     Einstellung oder die Reiter ändern (Sync und beim Zeichnen). Die Quelle der Zahlen reicht die Shell herein
-//     (TAtlasTabMarkerServices).
-//   - Scheitert das Zeichnen (ItemRect wirft mehrmals hintereinander), schaltet sich der Haken ab und schreibt das
-//     einmal ins Protokoll. Nach einem Fehler am Reiter-Steuerelement gibt es keine Marken, aber auch keinen Absturz.
-// Der Haken hängt über TAtlasWndProcHook (Kettenprüfung beim Aushängen, #1976); gibt die IDE das Steuerelement frei,
-// meldet FreeNotification das (Gone), und der Dienst räumt den Haken ab. Nur im Hauptthread.
+﻿/// <summary>Marken an den Reitern eines Editorfensters: Haken am Steuerelement, der Streifen zeichnet und den Hinweis
+/// ergänzt.</summary>
+/// <remarks>
+/// Marken an den Reitern eines Editorfensters (#563), ein Haken je Steuerelement der Reiter:
+///   - Nach jedem Zeichnen der IDE (WM_PAINT) legt der Haken einen schmalen Streifen an den unteren Rand jedes Reiters
+///     mit Befunden: rot bei Fehlern, gelb bei Warnungen ohne Fehler. Die IDE zeichnet ihre Reiter unverändert; fällt
+///     der Haken weg, bleibt sie, wie sie war.
+///   - Zeigt die IDE einen Hinweis zum Reiter (CM_HINTSHOW), hängt der Haken die Zahlen an: „Fehler: 2, Warnungen: 3“.
+///   - Die Zahlen je Reiter merkt der Haken sich (Recount); neu zählt er, wenn sich der Stand der Befunde, die
+///     Einstellung oder die Reiter ändern (Sync und beim Zeichnen). Die Quelle der Zahlen reicht die Shell herein
+///     (TAtlasTabMarkerServices).
+///   - Scheitert das Zeichnen (ItemRect wirft mehrmals hintereinander), schaltet sich der Haken ab und schreibt das
+///     einmal ins Protokoll. Nach einem Fehler am Reiter-Steuerelement gibt es keine Marken, aber auch keinen Absturz.
+/// Der Haken hängt über TAtlasWndProcHook (Kettenprüfung beim Aushängen, #1976); gibt die IDE das Steuerelement frei,
+/// meldet FreeNotification das (Gone), und der Dienst räumt den Haken ab. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.TabMarkers.Hosting.Hook;
 
 interface
 
@@ -51,12 +53,19 @@ type
     FCounts: TArray<TAtlasTabCounts>;
     FMode: TAtlasTabMarkMode;
     FVersion: Integer;
+    /// <summary>Fensterprozedur des Hakens: ruft die der IDE und zeichnet danach bzw. ergänzt den Hinweis; nach einem
+    /// Fehler nur noch die der IDE.</summary>
     procedure ControlProc(var AMessage: TMessage);
+    /// <summary>Zeichnet die Streifen an die Reiter mit Befunden; zählt vorher neu, wenn sich Reiter oder Einstellung
+    /// geändert haben.</summary>
     procedure Paint;
+    /// <summary>Hängt die Zahlen der Befunde an den Hinweis des Reiters unter der Maus.</summary>
     procedure ExtendHint(const AMessage: TMessage);
     /// <summary>Zahlen neu zählen: für die Reiter, die jetzt da sind, nach AMode.</summary>
     procedure Recount(const ACaptions: TArray<string>; AMode: TAtlasTabMarkMode);
+    /// <summary>Schaltet den Haken mit dem Grund AReason im Protokoll ab (einmal).</summary>
     procedure Fail(const AReason: string);
+    /// <summary>Haben sich Beschriftungen ACaptions oder Einstellung AMode seit der letzten Zählung geändert?</summary>
     function Stale(const ACaptions: TArray<string>; AMode: TAtlasTabMarkMode): Boolean;
   protected
     procedure Notification(AComponent: TComponent; AOperation: TOperation); override;
@@ -73,11 +82,13 @@ type
     procedure Sync(AVersion: Integer; AMode: TAtlasTabMarkMode);
     /// <summary>Marke des Reiters AIndex nach dem letzten Zählen; keine ohne Zahlen oder außerhalb.</summary>
     function MarkAt(AIndex: Integer): TAtlasTabMark;
+    /// <summary>Farbe des Streifens für die Marke AMark (Fehler rot, Warnung gelb, sonst keine).</summary>
     class function ColorOf(AMark: TAtlasTabMark): TColor; static;
     /// <summary>Hat die IDE das Steuerelement freigegeben?</summary>
     property Gone: Boolean read FGone;
     /// <summary>Hat der Haken aufgegeben?</summary>
     property Failed: Boolean read FFailed;
+    /// <summary>Zugriff auf das Steuerelement der Reiter.</summary>
     property Strip: TAtlasTabStrip read FStrip;
   end;
 

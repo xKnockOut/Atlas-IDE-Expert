@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.Parts;
-
-// Teile des Moduls Build-Werkzeuge, die auf beendete Compilerläufe hören (Feature-Tabelle von Base): Error Insight
-// vergleichen (#567), Hilfe bei internen Compilerfehlern (#566), Kosten einer Änderung im interface (#2636) und Marken
-// an den Editor-Reitern (#563). Sie stehen hier, damit Atlas.IDE.Build.Shell.Composition nicht alle Shell-Units
-// des Moduls einzeln einbindet. Den Scope des Moduls liefert die Composition über einen Rückruf, denn er entsteht erst
-// bei der Anmeldung.
+﻿/// <summary>Teile des Moduls Build-Werkzeuge, die auf beendete Compilerläufe hören, für die Feature-Tabelle von
+/// Base.</summary>
+/// <remarks>
+/// Teile des Moduls Build-Werkzeuge, die auf beendete Compilerläufe hören (Feature-Tabelle von Base): Error Insight
+/// vergleichen (#567), Hilfe bei internen Compilerfehlern (#566), Kosten einer Änderung im interface (#2636) und Marken
+/// an den Editor-Reitern (#563). Sie stehen hier, damit Atlas.IDE.Build.Shell.Composition nicht alle Shell-Units
+/// des Moduls einzeln einbindet. Den Scope des Moduls liefert die Composition über einen Rückruf, denn er entsteht erst
+/// bei der Anmeldung.</remarks>
+unit Atlas.IDE.Build.Shell.Parts;
 
 interface
 
@@ -21,10 +23,13 @@ type
     class procedure FileSaved(const AFileName: string); static;
     /// <summary>Befehl „Alle Kombinationen bauen“ (#553) und ob er sichtbar ist.</summary>
     class procedure RunMatrix; static;
+    /// <summary>Baut alle Kombinationen der ganzen Projektgruppe.</summary>
     class procedure RunMatrixGroup; static;
+    /// <summary>Ist „Alle Kombinationen bauen“ angemeldet?</summary>
     class function MatrixVisible: Boolean; static;
     /// <summary>Befehl „Bau-Zwilling“ (#2303) und ob er sichtbar ist.</summary>
     class procedure RunTwin; static;
+    /// <summary>Ist der Zwilling angemeldet?</summary>
     class function TwinVisible: Boolean; static;
   end;
 

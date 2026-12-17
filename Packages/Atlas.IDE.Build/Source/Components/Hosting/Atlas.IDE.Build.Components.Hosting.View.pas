@@ -1,9 +1,12 @@
-﻿unit Atlas.IDE.Build.Components.Hosting.View;
-
-// Fenster „Atlas Components“ (#3618) ohne VCL: die Antworten des Servers lesen (atlas.server.sbomComponents und
-// atlas.server.sbomDetails), Argumente der Befehle bilden, die Liste nach Gruppe, fehlenden Angaben und Suchtext
-// filtern, Zähler für Köpfe und Statuszeile und die Aufteilung der Höhe zwischen Liste und Detailbereich. Die Unit
-// liegt in der Rolle Hosting (ohne VCL): Frame, Format und Dienst nutzen sie, Hosting darf kein Root importieren.
+﻿/// <summary>Fenster „Atlas Components“ ohne VCL: Antworten lesen, Argumente bilden, filtern, zählen und die Höhe
+/// aufteilen.</summary>
+/// <remarks>
+/// Fenster „Atlas Components“ (#3618) ohne VCL: die Antworten des Servers lesen (atlas.server.sbomComponents und
+/// atlas.server.sbomDetails), Argumente der Befehle bilden, die Liste nach Gruppe, fehlenden Angaben und Suchtext
+/// filtern, Zähler für Köpfe und Statuszeile und die Aufteilung der Höhe zwischen Liste und Detailbereich. Die Unit
+/// liegt in der Rolle Hosting (ohne VCL): Frame, Format und Dienst nutzen sie, Hosting darf kein Root importieren.
+/// </remarks>
+unit Atlas.IDE.Build.Components.Hosting.View;
 
 interface
 
@@ -39,6 +42,7 @@ type
     class function FailureText(AElapsedMs: UInt64): TAtlasComponentsTextId; static;
     /// <summary>Antwort von sbomComponents lesen; False bei unlesbarer Antwort oder "error".</summary>
     class function ParseSet(const AAnswer: TJSONValue; out ASet: TAtlasComponentsSet): Boolean; static;
+    /// <summary>Liest die Antwort von atlas.server.sbomComponents in ASet; False bei ungültigem JSON.</summary>
     class function ParseSetText(const AText: string; out ASet: TAtlasComponentsSet): Boolean; static;
     /// <summary>Antwort von sbomDetails lesen; False bei unlesbarer Antwort.</summary>
     class function ParseDetails(const AText: string; out AAnswer: TAtlasDetailsAnswer): Boolean; static;
@@ -46,7 +50,11 @@ type
     class function ParseSbom(const AText: string; out AFile: string; out AComponents: Integer): Boolean; static;
     /// <summary>Argumente der Befehle als JSON-Text; leere Konfiguration oder Plattform bleiben weg.</summary>
     class function ComponentsArguments(const AProject, AConfiguration, APlatform: string): string; static;
+    /// <summary>Argumente von atlas.server.sbomComponents für Projekt, Konfiguration und Plattform, mit AFormat auch
+    /// für die gespeicherte Stückliste.</summary>
     class function SbomArguments(const AProject, AConfiguration, APlatform, AFormat: string): string; static;
+    /// <summary>Argumente von atlas.server.sbomDetails: die Angaben ADetails und der zu schreibende Text
+    /// AText.</summary>
     class function DetailsArguments(const ADetails: TAtlasComponentDetails; const AText: string): string; static;
     /// <summary>Gruppe nach dem Namen im JSON; unbekannte Namen zählen als Bibliothek (ThirdParty).</summary>
     class function OriginOf(const AName: string): TAtlasComponentOrigin; static;

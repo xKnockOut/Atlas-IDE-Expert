@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Hosting.Service;
-
-// Startprofile in der IDE (#575), Teil mit VCL und Open Tools API. Den Ablauf (Atlas.IDE.Build.StartProfiles.
-// Coordinator) verbindet die Shell mit diesen Bausteinen:
-// - TAtlasIdeStartProfileTicker: Zeitgeber, der jede Sekunde im Hauptthread tickt, solange ein Projekt offen ist
-//   (ohne Projekt lief der Takt sonst auch auf der Willkommensseite); beim Öffnen und Schließen sofort.
-// - TAtlasIdeStartProfileWindows: Auswahlfenster (Palette über dem Statusfeld bzw. unten links), Namensabfrage
-//   und Datei im Editor öffnen.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Startprofile in der IDE, Teil mit VCL und Open Tools API: Takt, Auswahlfenster, Namensabfrage und
+/// Startoptionen.</summary>
+/// <remarks>
+/// Startprofile in der IDE (#575), Teil mit VCL und Open Tools API. Den Ablauf (Atlas.IDE.Build.StartProfiles.
+/// Coordinator) verbindet die Shell mit diesen Bausteinen:
+/// - TAtlasIdeStartProfileTicker: Zeitgeber, der jede Sekunde im Hauptthread tickt, solange ein Projekt offen ist
+///   (ohne Projekt lief der Takt sonst auch auf der Willkommensseite); beim Öffnen und Schließen sofort.
+/// - TAtlasIdeStartProfileWindows: Auswahlfenster (Palette über dem Statusfeld bzw. unten links), Namensabfrage
+///   und Datei im Editor öffnen.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Build.StartProfiles.Hosting.Service;
 
 interface
 
@@ -26,9 +28,12 @@ type
     FOnTick: TProc;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch: ohne Projekt ruht der Takt.</summary>
     FOpenHandle: Integer;
+    /// <summary>Projekt geöffnet oder geschlossen: schaltet den Takt danach und tickt sofort.</summary>
     procedure OpenChanged;
+    /// <summary>Ruft den Takt geschützt im Hauptthread.</summary>
     procedure TimerTick(Sender: TObject);
   public
+    /// <summary>Legt den Zeitgeber an, der läuft, solange ein Projekt offen ist.</summary>
     constructor Create(const AOnTick: TProc);
     destructor Destroy; override;
   end;

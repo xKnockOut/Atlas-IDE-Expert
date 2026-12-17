@@ -1,9 +1,12 @@
-﻿unit Atlas.IDE.Build.Affected.Hosting.Service;
-
-// „Betroffene bauen“ (#565): fragt den Server (atlas.server.groupAffected) nach den Projekten der geöffneten
-// Gruppe, die seit ihrem letzten erfolgreichen Build eine geänderte Unit enthalten oder von einem betroffenen Package
-// abhängen, zeigt sie mit dem Grund je Projekt zur Auswahl und baut die gewählten in der Reihenfolge des Servers
-// (Packages zuerst). Ist nichts betroffen, meldet sie „nichts zu tun“ statt eines Builds. Nur im Hauptthread.
+﻿/// <summary>Ablauf von „Betroffene bauen“: fragt den Server nach den betroffenen Projekten der Gruppe, bietet sie zur
+/// Auswahl an und baut die gewählten.</summary>
+/// <remarks>
+/// „Betroffene bauen“ (#565): fragt den Server (atlas.server.groupAffected) nach den Projekten der geöffneten
+/// Gruppe, die seit ihrem letzten erfolgreichen Build eine geänderte Unit enthalten oder von einem betroffenen Package
+/// abhängen, zeigt sie mit dem Grund je Projekt zur Auswahl und baut die gewählten in der Reihenfolge des Servers
+/// (Packages zuerst). Ist nichts betroffen, meldet sie „nichts zu tun“ statt eines Builds. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Build.Affected.Hosting.Service;
 
 interface
 
@@ -16,12 +19,21 @@ type
   TAtlasAffectedService = class
   private
     FServices: TAtlasAffectedServices;
+    /// <summary>Argumente von atlas.server.groupAffected für die Gruppe AGroup mit Compiler und Zielen der IDE als
+    /// JSON.</summary>
     function Arguments(const AGroup: string): string;
+    /// <summary>Wertet die Antwort des Servers aus: ungültig, nichts betroffen oder Projekte zur Auswahl.</summary>
     procedure Answered(const AAnswer: string);
+    /// <summary>Zeigt die betroffenen Projekte im Hauptthread zur Auswahl an (verzögert, nicht im Rückruf des Servers);
+    /// ATotal ist die Zahl der Projekte der Gruppe.</summary>
     procedure Offer(const AProjects: TArray<TAtlasAffectedProject>; ATotal: Integer);
+    /// <summary>Baut die gewählten Projekte AFiles und meldet Erfolg oder Abbruch mit ihren Namen.</summary>
     procedure BuildChosen(const AFiles: TArray<string>; ATotal: Integer);
+    /// <summary>Meldet, dass nichts zu bauen ist, oder nennt die Projekte APending, die der Server noch nicht
+    /// beurteilen kann.</summary>
     procedure ReportNothing(const APending: TArray<string>);
   public
+    /// <summary>Merkt die Dienste der IDE.</summary>
     constructor Create(const AServices: TAtlasAffectedServices);
     /// <summary>Ermittelt die betroffenen Projekte und fragt, was gebaut wird.</summary>
     procedure Run;

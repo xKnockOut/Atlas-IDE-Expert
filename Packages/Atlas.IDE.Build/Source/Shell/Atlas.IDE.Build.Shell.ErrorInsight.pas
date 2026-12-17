@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Build.Shell.ErrorInsight;
-
-// Falsche Error-Insight-Meldungen erkennen (#567) in der IDE: setzt die Dienste des Vergleichs
-// (Atlas.IDE.Build.ErrorInsight.Hosting.Service) mit allem zusammen, was nur die IDE kann:
-// - Lesen: die Fehler der Error Insight in den offenen Dateien des Projekts über Base (TAtlasIdeErrorSource, die
-//   Quelle von problems.ideErrors: Open Tools API IOTAModuleErrors des Moduls Prüfregeln, mit der Pause bei zu langem
-//   Abruf). Vorab geprüft: Error Insight lässt sich über IOTAModuleErrors.GetErrors lesen (Zeile, Spalte, Text,
-//   Severity je Fehler); das Fenster „Atlas-Prüfung“ zeigt diese Fehler seit #1819 als Quelle „IDE“.
-// - Springen, Statusfeld, Meldungsansicht, aktives Projekt.
-// - Error Insight schalten: der Wert der IDE in der Registry (TAtlasIdeStructureSwitch, #625), wirksam ab dem nächsten
-//   Start der IDE; Zurückschalten stellt den Wert wieder her.
-// - Einstellungen: build.errorInsightCheck und der Merker, dass das Angebot gemacht ist.
-// Dazu meldet der Teil den Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem Teil wird er wieder
-// gelöst (Regel 4). Nur im Hauptthread.
+﻿/// <summary>Falsche Error-Insight-Meldungen erkennen in der IDE: setzt die Dienste des Vergleichs aus Base und Open
+/// Tools API zusammen.</summary>
+/// <remarks>
+/// Falsche Error-Insight-Meldungen erkennen (#567) in der IDE: setzt die Dienste des Vergleichs
+/// (Atlas.IDE.Build.ErrorInsight.Hosting.Service) mit allem zusammen, was nur die IDE kann:
+/// - Lesen: die Fehler der Error Insight in den offenen Dateien des Projekts über Base (TAtlasIdeErrorSource, die
+///   Quelle von problems.ideErrors: Open Tools API IOTAModuleErrors des Moduls Prüfregeln, mit der Pause bei zu langem
+///   Abruf). Vorab geprüft: Error Insight lässt sich über IOTAModuleErrors.GetErrors lesen (Zeile, Spalte, Text,
+///   Severity je Fehler); das Fenster „Atlas-Prüfung“ zeigt diese Fehler seit #1819 als Quelle „IDE“.
+/// - Springen, Statusfeld, Meldungsansicht, aktives Projekt.
+/// - Error Insight schalten: der Wert der IDE in der Registry (TAtlasIdeStructureSwitch, #625), wirksam ab dem nächsten
+///   Start der IDE; Zurückschalten stellt den Wert wieder her.
+/// - Einstellungen: build.errorInsightCheck und der Merker, dass das Angebot gemacht ist.
+/// Dazu meldet der Teil den Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem Teil wird er wieder
+/// gelöst (Regel 4). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.ErrorInsight;
 
 interface
 
@@ -25,6 +27,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Hörer lösen, das Statusfeld entfernen und die Dienste zurücknehmen.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste übernommen?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Error Insight: unbestätigte Fehler …“.</summary>
     class procedure Show; static;

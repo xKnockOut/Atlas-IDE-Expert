@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service;
-
-// „Optionen suchen …“ (#792) in der IDE:
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): der modale Dialog
-//   (Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog) mit dem Suchfeld; jede Eingabe schickt
-//   atlas.server.projectOptionSearch im Hintergrund an den Server. Eine ältere Antwort nach einer neueren Anfrage
-//   fällt weg, ebenso jede Antwort nach dem Schließen.
-// - Enter schließt den Dialog, danach öffnet OpenHit die Projektoptionen der IDE auf der Seite des Treffers. Gelingt
-//   die Seitenwahl nicht (sie ist inoffiziell, die IDE kennt sie nicht), nennt eine Meldung die Seite.
-// - Query und OpenHit nutzt auch die Befehlspalette („option: range“,
-//   Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette), Query ohne Dialog.
-// - Dienste (Befehl im Hintergrund, Projekt, Seitenwahl, Zwischenablage, Meldungen) reicht die Shell als
-//   TAtlasOptionSearchServices herein und nimmt sie beim Abmelden zurück (Regel 3).
-// Nur im Hauptthread.
+﻿/// <summary>„Optionen suchen …“ in der IDE: modaler Dialog mit Suche beim Server und Öffnen der Projektoptionen auf der
+/// Seite des Treffers.</summary>
+/// <remarks>
+/// „Optionen suchen …“ (#792) in der IDE:
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): der modale Dialog
+///   (Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog) mit dem Suchfeld; jede Eingabe schickt
+///   atlas.server.projectOptionSearch im Hintergrund an den Server. Eine ältere Antwort nach einer neueren Anfrage
+///   fällt weg, ebenso jede Antwort nach dem Schließen.
+/// - Enter schließt den Dialog, danach öffnet OpenHit die Projektoptionen der IDE auf der Seite des Treffers. Gelingt
+///   die Seitenwahl nicht (sie ist inoffiziell, die IDE kennt sie nicht), nennt eine Meldung die Seite.
+/// - Query und OpenHit nutzt auch die Befehlspalette („option: range“,
+///   Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette), Query ohne Dialog.
+/// - Dienste (Befehl im Hintergrund, Projekt, Seitenwahl, Zwischenablage, Meldungen) reicht die Shell als
+///   TAtlasOptionSearchServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service;
 
 interface
 
@@ -33,13 +35,21 @@ type
     /// <summary>Der offene Dialog oder nil.</summary>
     FDialog: TObject;
   private
+    /// <summary>Gibt AText als Meldung aus.</summary>
     class procedure Message(const AText: string); static;
+    /// <summary>Schickt die Suche AQuery für das aktive Projekt an den Server; False, wenn es kein Projekt gibt oder
+    /// ein Dienst fehlt.</summary>
     class function Ask(const AQuery: string; const ADone: TProc<string>): Boolean; static;
+    /// <summary>Sucht AQuery im offenen Dialog; die Antwort kommt über SearchArrived.</summary>
     class procedure Search(const AQuery: string); static;
+    /// <summary>Zeigt die Antwort zur Anfrage ARequest im Dialog, wenn sie noch gilt.</summary>
     class procedure SearchArrived(ARequest: Integer; const AAnswer: string); static;
+    /// <summary>Zeigt den modalen Dialog für AProject mit dem Suchtext AQuery und sucht gleich.</summary>
     class procedure ShowDialog(const AProject, AQuery: string); static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasOptionSearchServices); static;
+    /// <summary>Vergisst die Dienste und den Dialog; offene Antworten bleiben wirkungslos.</summary>
     class procedure Uninstall; static;
     /// <summary>Dialog zeigen, mit AQuery im Suchfeld; wählt der Benutzer einen Treffer, öffnet die Seite.</summary>
     class procedure Execute(const AQuery: string); static;

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.RuntimeFiles.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Laufzeitdateien“ (#573) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Laufzeitdateien“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Laufzeitdateien“ (#573) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.RuntimeFiles.Hosting.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasRuntimeFilesStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasRuntimeFilesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRuntimeFilesTextId; const AArgs: array of const): string; static;

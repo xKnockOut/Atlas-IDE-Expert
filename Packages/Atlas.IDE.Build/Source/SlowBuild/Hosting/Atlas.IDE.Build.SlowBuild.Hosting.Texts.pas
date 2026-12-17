@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.SlowBuild.Hosting.Texts;
-
-// Oberflächentexte von „Build-Dauer im Blick behalten“ (#570), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte von „Build-Dauer im Blick behalten“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte von „Build-Dauer im Blick behalten“ (#570), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.SlowBuild.Hosting.Texts;
 
 interface
 
@@ -13,6 +14,7 @@ type
 
   TAtlasSlowBuildTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasSlowBuildTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSlowBuildTextId; const AArgs: array of const): string; static;

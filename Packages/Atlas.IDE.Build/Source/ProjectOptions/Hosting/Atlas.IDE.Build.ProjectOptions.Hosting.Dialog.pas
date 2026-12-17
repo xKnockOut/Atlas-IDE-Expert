@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Dialog;
-
-// Modaler Dialog „Projektoptionen“ (#525), reine VCL, im Code gebaut:
-// - Oben das Projekt, optional ein zweites zum Vergleichen (Projekte der Gruppe), „nur Abweichungen“, die Spalte
-//   „Basis“ und ein Suchfeld.
-// - Eine Tabelle: eine Zeile je Option (Gruppe, Name), eine Spalte je Konfiguration und Plattform; abweichende Zellen
-//   stehen fett in der Warnfarbe. Über einer Zelle erscheinen Wert und Herkunft (Hover und Hinweiszeile).
-// - Bearbeiten (#3875) mit Sitzung: Doppelklick oder F2 öffnet den Eingabedialog der Zelle, das Kontextmenü bietet
-//   die Aktionen des Kerns (TAtlasProjectOptionActions). Geschrieben wird über den Schreibvertrag in die IDE;
-//   ungespeicherte Zellen stehen kursiv, „Speichern“ speichert die Projekte, „Verwerfen“ stellt die Originalwerte
-//   wieder her. Ohne Sitzung oder ohne Schreibvertrag bleibt das Fenster nur lesend.
-// Die Tabelle holt der Server (atlas.server.projectOptions); beim Wechsel des Projekts oder der Basisspalte ruft der
-// Dialog OnLoad, die Antwort kommt über ShowView. Die Tabelle selbst (Zellen, Hover, Menü, Bearbeiten) steht in
-// TAtlasProjectOptionsGrid.
+﻿/// <summary>Modaler Dialog „Projektoptionen“ (VCL, im Code gebaut): Tabelle der Optionen je Konfiguration und
+/// Plattform, Vergleich und Bearbeiten.</summary>
+/// <remarks>
+/// Modaler Dialog „Projektoptionen“ (#525), reine VCL, im Code gebaut:
+/// - Oben das Projekt, optional ein zweites zum Vergleichen (Projekte der Gruppe), „nur Abweichungen“, die Spalte
+///   „Basis“ und ein Suchfeld.
+/// - Eine Tabelle: eine Zeile je Option (Gruppe, Name), eine Spalte je Konfiguration und Plattform; abweichende Zellen
+///   stehen fett in der Warnfarbe. Über einer Zelle erscheinen Wert und Herkunft (Hover und Hinweiszeile).
+/// - Bearbeiten (#3875) mit Sitzung: Doppelklick oder F2 öffnet den Eingabedialog der Zelle, das Kontextmenü bietet
+///   die Aktionen des Kerns (TAtlasProjectOptionActions). Geschrieben wird über den Schreibvertrag in die IDE;
+///   ungespeicherte Zellen stehen kursiv, „Speichern“ speichert die Projekte, „Verwerfen“ stellt die Originalwerte
+///   wieder her. Ohne Sitzung oder ohne Schreibvertrag bleibt das Fenster nur lesend.
+/// Die Tabelle holt der Server (atlas.server.projectOptions); beim Wechsel des Projekts oder der Basisspalte ruft der
+/// Dialog OnLoad, die Antwort kommt über ShowView. Die Tabelle selbst (Zellen, Hover, Menü, Bearbeiten) steht in
+/// TAtlasProjectOptionsGrid.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Hosting.Dialog;
 
 
 interface
@@ -45,15 +47,25 @@ type
     FNote: TAtlasNoteLabel;
     FSaveButton: TButton;
     FDiscardButton: TButton;
+    /// <summary>Baut die obere Zeile: Projekt und Vergleichsprojekt.</summary>
     procedure BuildTop(ARow: TWinControl);
+    /// <summary>Baut die Filterzeile: „nur Abweichungen“, Spalte „Basis“ und Suche.</summary>
     procedure BuildFilter(ARow: TWinControl);
+    /// <summary>Baut die Schaltflächen Speichern, Verwerfen und Schließen.</summary>
     procedure BuildButtons;
+    /// <summary>Füllt die Auswahllisten mit den Projekten.</summary>
     procedure FillBoxes;
+    /// <summary>Lädt die Tabelle neu für die gewählten Projekte und zeigt bis dahin „wird gelesen“.</summary>
     procedure Reload;
+    /// <summary>Projekt, Vergleich oder Spalte „Basis“ geändert: lädt neu.</summary>
     procedure SelectionChanged(Sender: TObject);
+    /// <summary>Filter geändert: wendet „nur Abweichungen“ und den Suchtext an.</summary>
     procedure FilterChanged(Sender: TObject);
+    /// <summary>Schaltet Speichern und Verwerfen frei, solange es offene Änderungen gibt.</summary>
     procedure UpdateButtons;
+    /// <summary>Speichert die offenen Änderungen.</summary>
     procedure SaveClick(Sender: TObject);
+    /// <summary>Verwirft die offenen Änderungen.</summary>
     procedure DiscardClick(Sender: TObject);
   public
     /// <summary>ASession nil: nur lesen.</summary>
@@ -76,13 +88,17 @@ type
     function SelectedProjects: TArray<string>;
     /// <summary>Speichern bzw. Verwerfen wie mit den Knöpfen.</summary>
     procedure SavePending;
+    /// <summary>Verwirft die offenen Änderungen der Sitzung; scheitert es, zeigt der Dialog den Fehler.</summary>
     procedure DiscardPending;
     /// <summary>Sitzung zurücknehmen (Modul meldet sich ab); danach nur lesen.</summary>
     procedure DetachSession;
+    /// <summary>Schaltfläche „Speichern“.</summary>
     property SaveButton: TButton read FSaveButton;
+    /// <summary>Schaltfläche „Verwerfen“.</summary>
     property DiscardButton: TButton read FDiscardButton;
     /// <summary>Die Tabelle: Ansicht, gezeigte Zeilen, Zellhinweis, Aktionen und Bearbeiten.</summary>
     property Grid: TAtlasProjectOptionsGrid read FGrid;
+    /// <summary>Lädt die Tabelle für die Projekte, auf Wunsch mit Spalte „Basis“.</summary>
     property OnLoad: TAtlasProjectOptionsLoad read FOnLoad write FOnLoad;
   end;
 

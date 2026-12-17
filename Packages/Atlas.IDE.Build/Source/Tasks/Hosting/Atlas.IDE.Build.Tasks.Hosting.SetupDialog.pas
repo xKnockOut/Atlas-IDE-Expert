@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Build.Tasks.Hosting.SetupDialog;
-
-// Dialog „Projektaufgaben einrichten“ (#2298), reine VCL: ein Haken je Kandidat mit Befehl, Gruppe, Muster und
-// Hinweis, darunter Gruppe und Muster des markierten Kandidaten zum Ändern, das Ziel (atlas.json der Gruppe oder des
-// Projekts) und „vor dem Build: warn“; „Vorschau JSON“ klappt unten das JSON auf, das geschrieben würde.
-//   Projektaufgaben einrichten · Atlas.groupproj
-//   Gefunden in Tools/ (15) und .github/workflows/package-dependencies.yml
-//   [x] pwsh Tools/Check-Delphi12.ps1        check   pwsh
-//   [ ] pwsh Tools/Update-ConfigDoc.ps1      other   pwsh
-//   Gruppe: [check v]  Muster: [pwsh v]
-//   Ziel: [atlas.json neben Atlas.groupproj v]   [x] vor dem Build: warn
-//                   [Vorschau JSON] [4 Aufgaben anlegen] [Abbrechen]
-// Den Stand führt IAtlasTaskSetupModel (Atlas.IDE.Build.Tasks.Setup.Contract); der Dialog zeigt ihn an und gibt die
-// Eingaben zurück. Die Texte kommen als TAtlasTaskSetupDialogTexts herein (Hosting kennt nur Contract). Enter legt
-// an, Esc bricht ab.
-// Anordnung ohne feste Lage: Fundzeile oben (bricht um), unten ein Block aus Gruppe/Muster, Ziel, Knöpfen und
-// Vorschau (Fließzeilen, die umbrechen), dazwischen die Liste mit der Restfläche. Die Spalte „Hinweis“ füllt die
-// Restbreite, der volle Text steht im Tooltip der Zeile. Die Größe ist änderbar; die Mindesthöhe lässt der Liste
-// immer cListMinHeight (Resize rechnet sie neu, weil die Zeilen bei schmalem Fenster umbrechen).
+﻿/// <summary>Dialog „Projektaufgaben einrichten“, reine VCL.</summary>
+/// <remarks>
+/// Dialog „Projektaufgaben einrichten“ (#2298), reine VCL: ein Haken je Kandidat mit Befehl, Gruppe, Muster und
+/// Hinweis, darunter Gruppe und Muster des markierten Kandidaten zum Ändern, das Ziel (atlas.json der Gruppe oder des
+/// Projekts) und „vor dem Build: warn“; „Vorschau JSON“ klappt unten das JSON auf, das geschrieben würde.
+///   Projektaufgaben einrichten · Atlas.groupproj
+///   Gefunden in Tools/ (15) und .github/workflows/package-dependencies.yml
+///   [x] pwsh Tools/Check-Delphi12.ps1        check   pwsh
+///   [ ] pwsh Tools/Update-ConfigDoc.ps1      other   pwsh
+///   Gruppe: [check v]  Muster: [pwsh v]
+///   Ziel: [atlas.json neben Atlas.groupproj v]   [x] vor dem Build: warn
+///                   [Vorschau JSON] [4 Aufgaben anlegen] [Abbrechen]
+/// Den Stand führt IAtlasTaskSetupModel (Atlas.IDE.Build.Tasks.Setup.Contract); der Dialog zeigt ihn an und gibt die
+/// Eingaben zurück. Die Texte kommen als TAtlasTaskSetupDialogTexts herein (Hosting kennt nur Contract). Enter legt
+/// an, Esc bricht ab.
+/// Anordnung ohne feste Lage: Fundzeile oben (bricht um), unten ein Block aus Gruppe/Muster, Ziel, Knöpfen und
+/// Vorschau (Fließzeilen, die umbrechen), dazwischen die Liste mit der Restfläche. Die Spalte „Hinweis“ füllt die
+/// Restbreite, der volle Text steht im Tooltip der Zeile. Die Größe ist änderbar; die Mindesthöhe lässt der Liste
+/// immer cListMinHeight (Resize rechnet sie neu, weil die Zeilen bei schmalem Fenster umbrechen).</remarks>
+unit Atlas.IDE.Build.Tasks.Hosting.SetupDialog;
 
 interface
 
@@ -55,6 +56,7 @@ type
     procedure BuildList;
     procedure BuildEditRow;
     procedure BuildTargetRow;
+    /// <summary>Knopfzeile mit „Vorschau JSON“, Anlegen und Abbrechen.</summary>
     procedure BuildButtons;
     procedure BuildPreview;
     procedure BuildSize;
@@ -63,24 +65,33 @@ type
     procedure ShowRow(AItem: TListItem);
     procedure UpdateRow(AIndex: Integer);
     procedure UpdateState;
+    /// <summary>Zeigt Gruppe und Muster der neu markierten Zeile.</summary>
     procedure ListSelectItem(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Übernimmt den Haken der Zeile in den Stand; ist er dort nicht möglich, wird er zurückgesetzt.</summary>
     procedure ListItemChecked(Sender: TObject; AItem: TListItem);
     procedure CandidateChange(Sender: TObject);
     procedure OptionChange(Sender: TObject);
+    /// <summary>Klappt die Vorschau des JSON auf oder zu.</summary>
     procedure PreviewClick(Sender: TObject);
   protected
     procedure Resize; override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
   public
+    /// <summary>Dialog zum Stand AModel mit Titel, Fundort und Texten.</summary>
     constructor CreateDialog(AOwner: TComponent; const AModel: IAtlasTaskSetupModel;
       const ATexts: TAtlasTaskSetupDialogTexts; const ATitle, AFound: string);
     /// <summary>Modal zeigen; True nach „Anlegen“, die Eingaben stehen dann in AModel.</summary>
     class function Execute(const AModel: IAtlasTaskSetupModel; const ATexts: TAtlasTaskSetupDialogTexts;
       const ATitle, AFound: string): Boolean; static;
+    /// <summary>Liste der Kandidaten.</summary>
     property List: TAtlasListView read FList;
+    /// <summary>Zeile mit dem Fundort.</summary>
     property Header: TAtlasWrapLabel read FHeader;
+    /// <summary>Knopf zum Anlegen.</summary>
     property ApplyButton: TButton read FApply;
+    /// <summary>Knopf „Vorschau JSON“.</summary>
     property PreviewButton: TButton read FPreviewButton;
+    /// <summary>Vorschau des JSON.</summary>
     property PreviewMemo: TMemo read FPreview;
   end;
 

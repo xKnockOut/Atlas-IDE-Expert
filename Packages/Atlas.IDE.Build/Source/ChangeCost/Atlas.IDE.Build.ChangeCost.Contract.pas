@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Build.ChangeCost.Contract;
-
-// Vertrag der Kosten einer Änderung im interface (#2636): was die Statusleiste zeigt. Der Verfolger
-// (Atlas.IDE.Build.ChangeCost.Tracking) füllt den Hinweis, die Texte (…Hosting.Texts) setzen ihn zu Feld und Tooltip
-// zusammen.
+﻿/// <summary>Vertrag der Kosten einer Änderung im interface: der Hinweis, den die Statusleiste zeigt.</summary>
+/// <remarks>
+/// Vertrag der Kosten einer Änderung im interface (#2636): was die Statusleiste zeigt. Der Verfolger
+/// (Atlas.IDE.Build.ChangeCost.Tracking) füllt den Hinweis, die Texte (…Hosting.Texts) setzen ihn zu Feld und Tooltip
+/// zusammen.</remarks>
+unit Atlas.IDE.Build.ChangeCost.Contract;
 
 interface
 

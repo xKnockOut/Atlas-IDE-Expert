@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.ChangeCost.Hosting.Texts;
-
-// Oberflächentexte der Kosten einer Änderung (#2636) auf Deutsch und Englisch: Feld in der Statusleiste und
-// sein Tooltip. Compose setzt aus dem Hinweis des Verfolgers beide Texte zusammen. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte der Kosten einer Änderung auf Deutsch und Englisch: Feld in der Statusleiste und
+/// Tooltip.</summary>
+/// <remarks>
+/// Oberflächentexte der Kosten einer Änderung (#2636) auf Deutsch und Englisch: Feld in der Statusleiste und
+/// sein Tooltip. Compose setzt aus dem Hinweis des Verfolgers beide Texte zusammen. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.ChangeCost.Hosting.Texts;
 
 interface
 
@@ -18,6 +20,7 @@ type
 
   TAtlasChangeCostStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasChangeCostTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasChangeCostTextId; const AArgs: array of const): string; static;

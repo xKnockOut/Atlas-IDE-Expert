@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.Commands;
-
-// Was hinter der Modulklasse der Build-Werkzeuge (Atlas.IDE.Build.Adapters.Module) steht: Befehle (Palette),
-// Einträge im Atlas-Menü (Untermenü „Build“ mit „Compiler-Schalter“, einem Eintrag je Aufgabe und „Projektaufgaben
-// einrichten …“), Einstellungen und Thema und für andere Module Startprofile und Projektaufgaben
-// (IAtlasBuildToolsSource). Hooks setzt daraus
-// TAtlasBuildModuleHooks zusammen. Nur im Hauptthread.
+﻿/// <summary>Was hinter der Modulklasse der Build-Werkzeuge steht: Befehle, Menüeinträge, Einstellungen, Thema,
+/// Startprofile und Projektaufgaben.</summary>
+/// <remarks>
+/// Was hinter der Modulklasse der Build-Werkzeuge (Atlas.IDE.Build.Adapters.Module) steht: Befehle (Palette),
+/// Einträge im Atlas-Menü (Untermenü „Build“ mit „Compiler-Schalter“, einem Eintrag je Aufgabe und „Projektaufgaben
+/// einrichten …“), Einstellungen und Thema und für andere Module Startprofile und Projektaufgaben
+/// (IAtlasBuildToolsSource). Hooks setzt daraus
+/// TAtlasBuildModuleHooks zusammen. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.Commands;
 
 interface
 

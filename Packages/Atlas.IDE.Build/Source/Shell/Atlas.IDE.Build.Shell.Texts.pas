@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.Texts;
-
-// Oberflächentexte des Moduls Build-Werkzeuge: Optionsseite, Befehle und Menü,
-// auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Moduls Build-Werkzeuge auf Deutsch und Englisch: Optionsseite, Befehle und
+/// Menü.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Build-Werkzeuge: Optionsseite, Befehle und Menü,
+/// auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Build.Shell.Texts;
 
 interface
 
@@ -49,6 +51,7 @@ type
 
   TAtlasBuildTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasBuildTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasBuildTextId; const AArgs: array of const): string; static;

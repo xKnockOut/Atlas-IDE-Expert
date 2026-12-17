@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.Tasks.Setup.Contract;
-
-// Projektaufgaben einrichten (#2298), Teil ohne VCL und Open Tools API: der Vorschlag (Kandidat) und der
-// Dateizugriff, den der Kern braucht. Atlas.IDE.Build.Tasks.Setup.Candidates sucht die Kandidaten,
-// Atlas.IDE.Build.Tasks.Setup.Json fügt sie in die atlas.json ein, Atlas.IDE.Build.Tasks.Setup.Flow verbindet beides.
-// In den Tests ist der Dateizugriff eine Fälschung (TAtlasTaskSetupFiles).
+﻿/// <summary>Projektaufgaben einrichten, Teil ohne VCL und Open Tools API: Kandidat, Dateizugriff und Stand des
+/// Dialogs.</summary>
+/// <remarks>
+/// Projektaufgaben einrichten (#2298), Teil ohne VCL und Open Tools API: der Vorschlag (Kandidat) und der
+/// Dateizugriff, den der Kern braucht. Atlas.IDE.Build.Tasks.Setup.Candidates sucht die Kandidaten,
+/// Atlas.IDE.Build.Tasks.Setup.Json fügt sie in die atlas.json ein, Atlas.IDE.Build.Tasks.Setup.Flow verbindet beides.
+/// In den Tests ist der Dateizugriff eine Fälschung (TAtlasTaskSetupFiles).</remarks>
+unit Atlas.IDE.Build.Tasks.Setup.Contract;
 
 interface
 
@@ -65,19 +67,24 @@ type
   /// (Hosting) zeigt ihn an und gibt die Eingaben hierher zurück; welche Kandidaten angehakt sind, ergibt sich hier.
   /// Gezählt wird ab 0.</summary>
   IAtlasTaskSetupModel = interface
+    /// <summary>Zahl der Kandidaten.</summary>
     ['{4B7AA242-341E-4824-B332-371B70CBE8A4}']
     function Count: Integer;
     /// <summary>Der Kandidat mit den im Dialog geänderten Werten.</summary>
     function Candidate(AIndex: Integer): TAtlasTaskCandidate;
     /// <summary>Gibt es den Namen noch nicht (sonst ist der Kandidat nicht wählbar)?</summary>
     function IsNew(AIndex: Integer): Boolean;
+    /// <summary>Ist der Kandidat AIndex angehakt?</summary>
     function Checked(AIndex: Integer): Boolean;
     /// <summary>Haken setzen; bei einem vorhandenen Namen wirkungslos.</summary>
     procedure SetChecked(AIndex: Integer; AValue: Boolean);
+    /// <summary>Setzt die Gruppe des Kandidaten AIndex auf AGroup.</summary>
     procedure SetGroup(AIndex: Integer; AGroup: TAtlasTaskGroup);
+    /// <summary>Setzt das Muster der Befunde des Kandidaten AIndex auf AKind.</summary>
     procedure SetMatcher(AIndex: Integer; AKind: TAtlasTaskMatcherKind);
     /// <summary>Angehakte Kandidaten mit neuem Namen.</summary>
     function Selected: TAtlasTaskCandidates;
+    /// <summary>Zahl der angehakten Kandidaten mit neuem Namen.</summary>
     function SelectedCount: Integer;
     /// <summary>Gibt es eine angehakte Aufgabe der Gruppe check (nur dann wirkt „vor dem Build: warn“)?</summary>
     function HasSelectedCheck: Boolean;
@@ -85,12 +92,17 @@ type
     function CanApply: Boolean;
     /// <summary>JSON der gewählten Aufgaben.</summary>
     function Preview: string;
+    /// <summary>Lesezugriff auf Target.</summary>
     function GetTarget: Integer;
+    /// <summary>Schreibzugriff auf Target.</summary>
     procedure SetTarget(AValue: Integer);
+    /// <summary>Lesezugriff auf BeforeBuildWarn.</summary>
     function GetBeforeBuildWarn: Boolean;
+    /// <summary>Schreibzugriff auf BeforeBuildWarn.</summary>
     procedure SetBeforeBuildWarn(AValue: Boolean);
     /// <summary>Index des Ziels (Atlas.IDE.Build.Tasks.Setup.Flow: TAtlasTaskSetupPlan.Targets); 0 = Vorgabe.</summary>
     property Target: Integer read GetTarget write SetTarget;
+    /// <summary>„vor dem Build: warn“ für die gewählten Prüfungen.</summary>
     property BeforeBuildWarn: Boolean read GetBeforeBuildWarn write SetBeforeBuildWarn;
   end;
 

@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.ProjectOptions;
-
-// Projektoptionen (#525) in der IDE: setzt die Dienste des Fensters „Projektoptionen“
-// (Atlas.IDE.Build.ProjectOptions.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die Projekte der Projektgruppe aus
-// der Open Tools API, die Meldungsansicht und den Schreibvertrag (#3875) über TAtlasIdeOptionLevels. Nur im
-// Hauptthread.
+﻿/// <summary>Projektoptionen in der IDE: setzt die Dienste aus Serverbefehl, Projekten der Gruppe, Meldungen und
+/// Schreibvertrag zusammen.</summary>
+/// <remarks>
+/// Projektoptionen (#525) in der IDE: setzt die Dienste des Fensters „Projektoptionen“
+/// (Atlas.IDE.Build.ProjectOptions.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die Projekte der Projektgruppe aus
+/// der Open Tools API, die Meldungsansicht und den Schreibvertrag (#3875) über TAtlasIdeOptionLevels. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.ProjectOptions;
 
 interface
 
@@ -18,6 +20,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Dienste zurücknehmen; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Projektoptionen vergleichen …“.</summary>
     class procedure Show; static;

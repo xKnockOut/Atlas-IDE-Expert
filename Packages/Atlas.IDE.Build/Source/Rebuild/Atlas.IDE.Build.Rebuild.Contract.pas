@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.Rebuild.Contract;
-
-// Vertrag des sauberen Neubaus (#569): die Dienste, die die Shell dem Hosting reicht. Das Hosting kennt weder den
-// Server noch die Build-Pipeline noch die Open Tools API; alles, was die IDE betrifft, kommt über diese
-// Methodenreferenzen herein (Einstellung, Server, .dcu-Dateien, Löschen, Neubau, Rückfrage, Meldung, Einreihen).
-// Nur Werte und benannte Methodenreferenzen, keine Klassen.
+﻿/// <summary>Vertrag des sauberen Neubaus: die Dienste der Shell als Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag des sauberen Neubaus (#569): die Dienste, die die Shell dem Hosting reicht. Das Hosting kennt weder den
+/// Server noch die Build-Pipeline noch die Open Tools API; alles, was die IDE betrifft, kommt über diese
+/// Methodenreferenzen herein (Einstellung, Server, .dcu-Dateien, Löschen, Neubau, Rückfrage, Meldung, Einreihen).
+/// Nur Werte und benannte Methodenreferenzen, keine Klassen.</remarks>
+unit Atlas.IDE.Build.Rebuild.Contract;
 
 interface
 

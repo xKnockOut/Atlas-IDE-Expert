@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Veraltete Aufrufe“ (#568) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Veraltete Aufrufe“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Veraltete Aufrufe“ (#568) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.DeprecatedUsages.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasDeprecatedStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasDeprecatedTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasDeprecatedTextId; const AArgs: array of const): string; static;

@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Build.PackageReload.Hosting.Service;
-
-// Design-Packages nach dem Build neu laden (#534), ohne VCL und ohne Open Tools API: Vor dem Build eines installierten
-// Packages entlädt der Dienst es (Before), danach lädt er es wieder (After), auch wenn der Build scheitert, damit die
-// Palette nicht ohne das Package bleibt.
-// - Nur geladene Packages, die nicht zur IDE gehören und deren .bpl das Projekt baut; Atlas selbst nie (ein Package
-//   kann sich nicht selbst neu laden): Nach einem erfolgreichen Build nennt der Dienst einmal den Hinweis „wird nach
-//   dem IDE-Neustart aktiv“.
-// - Nutzen offene Formulare Komponenten aus dem Package, fragt der Dienst (Ask) und schließt sie nur auf ein Ja; ein
-//   Nein, ein Auftrag ohne Benutzer oder ein Formular, das offen bleibt, heißt: kein Austausch, der Build läuft wie
-//   bisher.
-// - Schlägt das Entladen fehl, läuft der Build ohne Austausch und der Dienst nennt den Grund.
-// - Uninstall lädt, was noch entladen ist, wieder.
+﻿/// <summary>Neuladen von Design-Packages nach dem Build ohne VCL und Open Tools API: vor dem Build entladen, danach
+/// wieder laden.</summary>
+/// <remarks>
+/// Design-Packages nach dem Build neu laden (#534), ohne VCL und ohne Open Tools API: Vor dem Build eines installierten
+/// Packages entlädt der Dienst es (Before), danach lädt er es wieder (After), auch wenn der Build scheitert, damit die
+/// Palette nicht ohne das Package bleibt.
+/// - Nur geladene Packages, die nicht zur IDE gehören und deren .bpl das Projekt baut; Atlas selbst nie (ein Package
+///   kann sich nicht selbst neu laden): Nach einem erfolgreichen Build nennt der Dienst einmal den Hinweis „wird nach
+///   dem IDE-Neustart aktiv“.
+/// - Nutzen offene Formulare Komponenten aus dem Package, fragt der Dienst (Ask) und schließt sie nur auf ein Ja; ein
+///   Nein, ein Auftrag ohne Benutzer oder ein Formular, das offen bleibt, heißt: kein Austausch, der Build läuft wie
+///   bisher.
+/// - Schlägt das Entladen fehl, läuft der Build ohne Austausch und der Dienst nennt den Grund.
+/// - Uninstall lädt, was noch entladen ist, wieder.</remarks>
+unit Atlas.IDE.Build.PackageReload.Hosting.Service;
 
 interface
 

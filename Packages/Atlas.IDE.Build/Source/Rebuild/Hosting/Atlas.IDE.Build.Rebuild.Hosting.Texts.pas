@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Build.Rebuild.Hosting.Texts;
-
-// Oberflächentexte des sauberen Neubaus (#569), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung.
+﻿/// <summary>Oberflächentexte des sauberen Neubaus auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des sauberen Neubaus (#569), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung.</remarks>
+unit Atlas.IDE.Build.Rebuild.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasRebuildTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasRebuildTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRebuildTextId; const AArgs: array of const): string; static;

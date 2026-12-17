@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.Shell.VersionInfo;
-
-// Versionsinfo (#790) in der IDE: setzt die Dienste des Fensters „Versionsinfo“
-// (Atlas.IDE.Build.VersionInfo.Hosting.Service) mit allem zusammen, was nur die IDE kann: die aktive Projektdatei, den
-// Stand der Versionsoptionen aus den Projektoptionen der IDE (je Ebene der eigene Wert, auch ungespeicherte
-// Änderungen), das Schreiben und Entfernen eigener Werte je Ebene, die Einstellung dialogs.versionInfo.autoIncrement
-// und die Meldungsansicht. Dazu meldet der Teil einen Teilnehmer an den Compile-Ereignissen an, der nach jedem
-// Build des Benutzers die Buildnummer erhöhen lässt. Nur im Hauptthread.
+﻿/// <summary>Versionsinfo in der IDE: setzt die Dienste aus Projektoptionen und Einstellungen zusammen, dazu den
+/// Teilnehmer für die Buildnummer.</summary>
+/// <remarks>
+/// Versionsinfo (#790) in der IDE: setzt die Dienste des Fensters „Versionsinfo“
+/// (Atlas.IDE.Build.VersionInfo.Hosting.Service) mit allem zusammen, was nur die IDE kann: die aktive Projektdatei, den
+/// Stand der Versionsoptionen aus den Projektoptionen der IDE (je Ebene der eigene Wert, auch ungespeicherte
+/// Änderungen), das Schreiben und Entfernen eigener Werte je Ebene, die Einstellung dialogs.versionInfo.autoIncrement
+/// und die Meldungsansicht. Dazu meldet der Teil einen Teilnehmer an den Compile-Ereignissen an, der nach jedem
+/// Build des Benutzers die Buildnummer erhöhen lässt. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.VersionInfo;
 
 interface
 
@@ -16,6 +18,7 @@ type
     class procedure Start; static;
     /// <summary>Teilnehmer und Dienste zurücknehmen; spätere Ereignisse erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Versionsinfo (Atlas) …“.</summary>
     class procedure Show; static;

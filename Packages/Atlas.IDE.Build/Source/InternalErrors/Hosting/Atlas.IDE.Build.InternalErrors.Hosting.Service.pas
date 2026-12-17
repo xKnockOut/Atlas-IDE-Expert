@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Build.InternalErrors.Hosting.Service;
-
-// Hilfe bei internen Compilerfehlern (#566) in der IDE:
-// - Evaluate (über den Hörer auf beendete Compilerläufe): Meldet der Compiler eines Builds des Benutzers einen
-//   internen Fehler (F2084, „Internal error“, „Out of memory“), öffnet Atlas den Dialog mit den Schritten, die meist
-//   helfen. Endet ein Lauf nach einem gewählten Schritt ohne Fehler, merkt sich Atlas den Schritt je Projekt und
-//   bietet ihn beim nächsten Mal zuerst an (Atlas.Plugin.Build.InternalFixMemory); besteht der Fehler weiter, gilt der
-//   Schritt als gescheitert. Die Hintergrundprüfung und Builds von Assistenten lösen den Dialog nie aus.
-// - Schritte: DCUs der Unit und ihrer abhängigen Units löschen (genau diese) und neu bauen; Projekt bereinigen und
-//   vollständig neu bauen; IDE neu starten (das Projekt bleibt offen, Ungespeichertes wird vorher gespeichert).
-// - Execute (Befehl der Palette): der Dialog zum letzten internen Fehler dieser Sitzung.
-// - Die Dienste reicht die Shell als TAtlasInternalErrorServices herein und nimmt sie beim Abmelden zurück (Regel 3).
-//   Nur im Hauptthread.
+﻿/// <summary>Hilfe bei internen Compilerfehlern in der IDE: Dialog mit den Schritten, Ausführen und Merken des Schritts,
+/// der geholfen hat.</summary>
+/// <remarks>
+/// Hilfe bei internen Compilerfehlern (#566) in der IDE:
+/// - Evaluate (über den Hörer auf beendete Compilerläufe): Meldet der Compiler eines Builds des Benutzers einen
+///   internen Fehler (F2084, „Internal error“, „Out of memory“), öffnet Atlas den Dialog mit den Schritten, die meist
+///   helfen. Endet ein Lauf nach einem gewählten Schritt ohne Fehler, merkt sich Atlas den Schritt je Projekt und
+///   bietet ihn beim nächsten Mal zuerst an (Atlas.Plugin.Build.InternalFixMemory); besteht der Fehler weiter, gilt der
+///   Schritt als gescheitert. Die Hintergrundprüfung und Builds von Assistenten lösen den Dialog nie aus.
+/// - Schritte: DCUs der Unit und ihrer abhängigen Units löschen (genau diese) und neu bauen; Projekt bereinigen und
+///   vollständig neu bauen; IDE neu starten (das Projekt bleibt offen, Ungespeichertes wird vorher gespeichert).
+/// - Execute (Befehl der Palette): der Dialog zum letzten internen Fehler dieser Sitzung.
+/// - Die Dienste reicht die Shell als TAtlasInternalErrorServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+///   Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.InternalErrors.Hosting.Service;
 
 interface
 
@@ -31,25 +33,43 @@ type
     FHasError: Boolean;
     FError: TAtlasInternalError;
     FProject: TAtlasCompileProject;
+    /// <summary>Gedächtnis der Schritte je Projekt, beim ersten Zugriff geladen.</summary>
     class function Memory: TAtlasInternalFixMemory; static;
+    /// <summary>Speichert das Gedächtnis über den Dienst.</summary>
     class procedure SaveMemory; static;
+    /// <summary>Gibt AText als Meldung aus, wenn er nicht leer ist.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Name des Schritts AStep für die Meldungen.</summary>
     class function StepName(AStep: TAtlasFixStep): string; static;
+    /// <summary>Merkt AStep als gewählten Schritt des Projekts und speichert.</summary>
     class procedure Choose(AStep: TAtlasFixStep); static;
+    /// <summary>Merkt den Schritt des Projekts als gescheitert, speichert und meldet AReason.</summary>
     class procedure Fail(const AReason: string); static;
+    /// <summary>Zeigt den Dialog mit den Schritten und führt den gewählten aus oder bereitet den Bericht vor.</summary>
     class procedure OpenDialog; static;
     class function Choice(const ASteps: TArray<TAtlasFixStep>; AHasLast: Boolean; ALast: TAtlasFixStep):
       TAtlasInternalChoice; static;
+    /// <summary>Führt den Schritt AStep aus.</summary>
     class procedure Run(AStep: TAtlasFixStep); static;
+    /// <summary>Bestimmt die abhängigen Units über den Server und löscht danach die .dcu-Dateien.</summary>
     class procedure RunDelete; static;
+    /// <summary>Löscht die .dcu-Dateien der Unit und ihrer Abhängigen ADependents und baut neu; ohne Server (AKnown
+    /// False) nur die der Unit.</summary>
     class procedure DeleteDcus(const ADependents: TArray<string>; AKnown: Boolean); static;
+    /// <summary>Merkt AStep und baut das Projekt neu, mit AClean vorher bereinigt; meldet, wenn der Build nicht
+    /// startet.</summary>
     class procedure Rebuild(AClean: Boolean; AStep: TAtlasFixStep); static;
+    /// <summary>Merkt den Neustart als Schritt und startet die IDE neu; abgebrochen gilt er als gescheitert.</summary>
     class procedure RunRestart; static;
+    /// <summary>Legt den Fehlerbericht in einem Ordner an und meldet ihn.</summary>
     class procedure MakeReport; static;
     class function Counts(const AProject: TAtlasCompileProject): Boolean; static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasInternalErrorServices); static;
+    /// <summary>Vergisst Dienste, Fehler und Gedächtnis.</summary>
     class procedure Uninstall; static;
+    /// <summary>Sind die Dienste übernommen?</summary>
     class function Installed: Boolean; static;
     /// <summary>Ein Compilerlauf ist beendet (Ergebnis des Compilers in ASucceeded).</summary>
     class procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;

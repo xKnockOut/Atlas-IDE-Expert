@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.ObsoleteBranches.Contract;
-
-// Veraltete Versionszweige (#574): Vertrag zwischen der IDE-Seite (Hosting) und der Shell. Den Befehl
-// atlas.server.obsoleteBranches beantwortet der Server mit allen Dateien des Projekts, die veraltete Zweige haben,
-// und einem WorkspaceEdit, der sie auflöst; das Plugin liest weder die Projektdatei noch die Quelltexte. Die Vorschau
-// und das Anwenden (ein Rückgängig-Schritt je Datei) übernimmt IAtlasCodeEdits von Base.
+﻿/// <summary>Vertrag von „Veraltete Versionszweige auflösen“ zwischen IDE-Seite und Shell: die Dienste als
+/// Methodenreferenzen.</summary>
+/// <remarks>
+/// Veraltete Versionszweige (#574): Vertrag zwischen der IDE-Seite (Hosting) und der Shell. Den Befehl
+/// atlas.server.obsoleteBranches beantwortet der Server mit allen Dateien des Projekts, die veraltete Zweige haben,
+/// und einem WorkspaceEdit, der sie auflöst; das Plugin liest weder die Projektdatei noch die Quelltexte. Die Vorschau
+/// und das Anwenden (ein Rückgängig-Schritt je Datei) übernimmt IAtlasCodeEdits von Base.</remarks>
+unit Atlas.IDE.Build.ObsoleteBranches.Contract;
 
 interface
 

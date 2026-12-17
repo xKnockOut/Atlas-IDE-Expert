@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.OpenBuild.Hosting.Texts;
-
-// Oberflächentexte des Moduls Build-Werkzeuge: Bauen beim Öffnen (#764), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte von „Bauen beim Öffnen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Build-Werkzeuge: Bauen beim Öffnen (#764), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Build.OpenBuild.Hosting.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasOpenBuildTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasOpenBuildTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasOpenBuildTextId; const AArgs: array of const): string; static;

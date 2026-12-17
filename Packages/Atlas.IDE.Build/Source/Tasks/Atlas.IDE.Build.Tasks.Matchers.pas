@@ -1,30 +1,32 @@
-﻿unit Atlas.IDE.Build.Tasks.Matchers;
-
-// Fundstellen in der Ausgabe von Projektaufgaben (#900), ohne VCL und Open
-// Tools API. Je Zeile der Ausgabe prüft TAtlasTaskLineMatcher das Muster der
-// Aufgabe:
-// - dcc: „[dcc64 Error] Datei.pas(12): E2003 …“ (auch deutsch „[dcc32
-//   Fehler]“, „Warnung“, „Hinweis“, „Schwerer Fehler“) und die Form der
-//   Kommandozeile „Datei.pas(12) Error: E2003 …“.
-// - pwsh: „Datei.pas:12: Text“, „Datei.pas:12:5: Text“, „Datei.pas(12):
-//   Text“ und „Datei.pas: Text“ (ohne Zeile, wie Check-TestCoverage), auch
-//   eingerückt wie in den Tools/Check-*.ps1; FEHLER, WARNUNG, HINWEIS (und
-//   ERROR, WARNING, HINT, INFO) als großgeschriebenes Wort davor oder am
-//   Anfang des Texts bestimmen die Schwere, sonst error.
-// - msbuild: „Datei.pas(12,5): error E2003: Text [Projekt.dproj]“ und
-//   „Datei : error MSB1009: Text“ (ohne Zeile).
-// - generic: „Datei(Zeile[,Spalte]): Text“ und „Datei:Zeile[:Spalte]: Text“;
-//   ein Wort error, warning, info, hint (auch deutsch) am Anfang des Texts
-//   bestimmt die Schwere, sonst error.
-// - eigen: regulärer Ausdruck mit benannten Gruppen file, line, column,
-//   severity, code, message. Die Gruppen zählt Atlas selbst zu Nummern um
-//   (Delphi wirft bei Namen einer nicht beteiligten Gruppe am Ende). Die
-//   Gruppe severity geht erst durch severityMap (eigene Wörter, Groß-/
-//   Kleinschreibung egal), dann durch error/warning/info; sonst gilt
-//   severity des Musters. Ohne Gruppe message ist die ganze Zeile die Meldung.
-// TAtlasTaskPaths.Resolve macht aus relativen Pfaden Dateien: erst gegen den
-// Arbeitsordner, dann gegen die Projektdateien (Endung des Pfads) und den
-// Suchpfad (#14); sonst bleibt der Pfad gegen den Arbeitsordner.
+﻿/// <summary>Fundstellen in der Ausgabe von Projektaufgaben ohne VCL und Open Tools API: Muster je Zeile und Pfade der
+/// Fundstellen.</summary>
+/// <remarks>
+/// Fundstellen in der Ausgabe von Projektaufgaben (#900), ohne VCL und Open
+/// Tools API. Je Zeile der Ausgabe prüft TAtlasTaskLineMatcher das Muster der
+/// Aufgabe:
+/// - dcc: „[dcc64 Error] Datei.pas(12): E2003 …“ (auch deutsch „[dcc32
+///   Fehler]“, „Warnung“, „Hinweis“, „Schwerer Fehler“) und die Form der
+///   Kommandozeile „Datei.pas(12) Error: E2003 …“.
+/// - pwsh: „Datei.pas:12: Text“, „Datei.pas:12:5: Text“, „Datei.pas(12):
+///   Text“ und „Datei.pas: Text“ (ohne Zeile, wie Check-TestCoverage), auch
+///   eingerückt wie in den Tools/Check-*.ps1; FEHLER, WARNUNG, HINWEIS (und
+///   ERROR, WARNING, HINT, INFO) als großgeschriebenes Wort davor oder am
+///   Anfang des Texts bestimmen die Schwere, sonst error.
+/// - msbuild: „Datei.pas(12,5): error E2003: Text [Projekt.dproj]“ und
+///   „Datei : error MSB1009: Text“ (ohne Zeile).
+/// - generic: „Datei(Zeile[,Spalte]): Text“ und „Datei:Zeile[:Spalte]: Text“;
+///   ein Wort error, warning, info, hint (auch deutsch) am Anfang des Texts
+///   bestimmt die Schwere, sonst error.
+/// - eigen: regulärer Ausdruck mit benannten Gruppen file, line, column,
+///   severity, code, message. Die Gruppen zählt Atlas selbst zu Nummern um
+///   (Delphi wirft bei Namen einer nicht beteiligten Gruppe am Ende). Die
+///   Gruppe severity geht erst durch severityMap (eigene Wörter, Groß-/
+///   Kleinschreibung egal), dann durch error/warning/info; sonst gilt
+///   severity des Musters. Ohne Gruppe message ist die ganze Zeile die Meldung.
+/// TAtlasTaskPaths.Resolve macht aus relativen Pfaden Dateien: erst gegen den
+/// Arbeitsordner, dann gegen die Projektdateien (Endung des Pfads) und den
+/// Suchpfad (#14); sonst bleibt der Pfad gegen den Arbeitsordner.</remarks>
+unit Atlas.IDE.Build.Tasks.Matchers;
 
 interface
 
@@ -48,11 +50,17 @@ type
     FError: string;
     // Nummern der benannten Gruppen des eigenen Musters; 0 = nicht vorhanden.
     FFileGroup, FLineGroup, FColumnGroup, FSeverityGroup, FCodeGroup, FMessageGroup: Integer;
+    /// <summary>Fügt eine Regel der Form AForm mit dem Muster APattern hinzu.</summary>
     procedure AddRule(AForm: TForm; const APattern: string; AOptions: TRegExOptions);
+    /// <summary>Prüft ALine gegen die Regel ARule; True mit der Fundstelle AFinding, wenn sie passt.</summary>
     function Apply(const ARule: TRule; const ALine: string; out AFinding: TAtlasTaskFinding): Boolean;
+    /// <summary>Schwere zum Wort AText nach severityMap des Musters, sonst nach den bekannten Wörtern oder der
+    /// Vorgabe.</summary>
     function CustomSeverity(const AText: string): TAtlasTaskSeverity;
+    /// <summary>Liest Datei, Zeile, Spalte, Schwere, Code und Meldung aus den Gruppen eines eigenen Musters.</summary>
     procedure ReadCustom(const AFound: TMatch; const ALine: string; var AFinding: TAtlasTaskFinding);
   public
+    /// <summary>Legt die Regeln zum Muster AMatcher an.</summary>
     constructor Create(const AMatcher: TAtlasTaskMatcher);
     /// <summary>Fundstelle in ALine; False ohne Treffer oder ohne Muster.</summary>
     function Match(const ALine: string; out AFinding: TAtlasTaskFinding): Boolean;

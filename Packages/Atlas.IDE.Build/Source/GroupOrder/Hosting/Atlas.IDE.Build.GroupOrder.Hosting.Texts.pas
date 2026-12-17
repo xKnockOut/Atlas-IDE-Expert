@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Build.GroupOrder.Hosting.Texts;
-
-// Oberflächentexte der Prüfung der Kompilierreihenfolge (#557), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung.
+﻿/// <summary>Oberflächentexte der Prüfung der Kompilierreihenfolge auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte der Prüfung der Kompilierreihenfolge (#557), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung.</remarks>
+unit Atlas.IDE.Build.GroupOrder.Hosting.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasGroupOrderTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasGroupOrderTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasGroupOrderTextId; const AArgs: array of const): string; static;

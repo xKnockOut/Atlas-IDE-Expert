@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.Shell.SnapshotsDialog;
-
-// Auswahl der Datei zum Vergleich (#555): die seit dem letzten erfolgreichen Build geänderten Dateien mit Art der
-// Änderung, die mit Fehlern oben. Doppelklick und Enter vergleichen die gewählte Datei; Schließen wählt nichts.
+﻿/// <summary>Auswahl der Datei zum Vergleich mit dem Stand beim letzten erfolgreichen Build.</summary>
+/// <remarks>
+/// Auswahl der Datei zum Vergleich (#555): die seit dem letzten erfolgreichen Build geänderten Dateien mit Art der
+/// Änderung, die mit Fehlern oben. Doppelklick und Enter vergleichen die gewählte Datei; Schließen wählt nichts.
+/// </remarks>
+unit Atlas.IDE.Build.Shell.SnapshotsDialog;
 
 interface
 
@@ -18,10 +20,14 @@ type
     FChanges: TArray<TAtlasSnapshotChange>;
     FList: TAtlasListBox;
     FCompare: TButton;
+    /// <summary>Klick in die Liste: Schaltfläche neu freischalten.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Doppelklick vergleicht die gewählte Datei.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Schaltet „Vergleichen“ nach der Auswahl frei.</summary>
     procedure UpdateButtons;
   public
+    /// <summary>Baut die Auswahl mit den geänderten Dateien AChanges.</summary>
     constructor CreateSelection(AOwner: TComponent; const AChanges: TArray<TAtlasSnapshotChange>;
       const ATime: string);
     /// <summary>Liste füllen (braucht ein Fenster); Choose ruft es vor dem Zeigen. Wählt die erste Datei vor.
@@ -29,6 +35,7 @@ type
     procedure Fill;
     /// <summary>Pfad der gewählten Datei; '' ohne Auswahl.</summary>
     function Chosen: string;
+    /// <summary>Liste der geänderten Dateien.</summary>
     property List: TAtlasListBox read FList;
     /// <summary>Zeile der Liste zu einer Änderung: Name, Ordner, Art, bei Fehlern mit Marke.</summary>
     class function LineOf(const AChange: TAtlasSnapshotChange): string; static;

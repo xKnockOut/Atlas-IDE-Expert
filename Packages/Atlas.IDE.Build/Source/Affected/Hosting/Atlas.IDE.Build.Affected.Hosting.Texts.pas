@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.Affected.Hosting.Texts;
-
-// Oberflächentexte von „Betroffene bauen“ (#565), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte von „Betroffene bauen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte von „Betroffene bauen“ (#565), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.Affected.Hosting.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasAffectedTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasAffectedTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAffectedTextId; const AArgs: array of const): string; static;

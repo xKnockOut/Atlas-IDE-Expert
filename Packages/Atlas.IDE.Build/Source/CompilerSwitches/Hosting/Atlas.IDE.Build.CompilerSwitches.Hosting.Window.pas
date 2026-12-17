@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Build.CompilerSwitches.Hosting.Window;
-
-// Andockbares Seitenfenster „Compiler-Schalter“ (#558): verankerbar wie die
-// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasBuildSwitchesFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeCompilerSwitches ihn
-// verdrahtet und füllt.
+﻿/// <summary>Andockbares Seitenfenster „Compiler-Schalter“ mit TAtlasBuildSwitchesFrame als Inhalt.</summary>
+/// <remarks>
+/// Andockbares Seitenfenster „Compiler-Schalter“ (#558): verankerbar wie die
+/// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasBuildSwitchesFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit TAtlasIdeCompilerSwitches ihn
+/// verdrahtet und füllt.</remarks>
+unit Atlas.IDE.Build.CompilerSwitches.Hosting.Window;
 
 interface
 
@@ -24,12 +25,16 @@ type
     class function Show: TAtlasBuildSwitchesFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasBuildSwitchesFrame; static;
+    /// <summary>Ist das Fenster gezeigt?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Blendet das Fenster aus, wenn es eines gibt.</summary>
     class procedure Hide; static;
+    /// <summary>Wendet das IDE-Thema auf den Frame an, wenn es einen gibt.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert
     /// und wiederherstellt (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 

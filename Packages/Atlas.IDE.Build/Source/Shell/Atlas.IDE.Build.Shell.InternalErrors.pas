@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Build.Shell.InternalErrors;
-
-// Hilfe bei internen Compilerfehlern (#566) in der IDE: setzt die Dienste des Dialogs
-// (Atlas.IDE.Build.InternalErrors.Hosting.Service) mit allem zusammen, was nur die IDE kann:
-// - abhängige Units über den Serverbefehl atlas.unitRelations (alle Ebenen, im Hintergrund, gebunden an den Scope des
-//   Moduls),
-// - .dcu-Dateien, Löschen, Neubau, Neustart der IDE und Ordner für den Fehlerbericht (Shell.InternalActions),
-// - das Gedächtnis der Schritte je Projekt in %LOCALAPPDATA%\Atlas\internal-fixes.txt, die Einstellung
-//   build.internalErrorHelp und die Meldungsansicht.
-// Dazu meldet der Teil den Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem Teil wird er wieder
-// gelöst (Regel 4). Nur im Hauptthread.
+﻿/// <summary>Hilfe bei internen Compilerfehlern in der IDE: setzt die Dienste aus Server, Aktionen, Gedächtnis und
+/// Einstellung zusammen.</summary>
+/// <remarks>
+/// Hilfe bei internen Compilerfehlern (#566) in der IDE: setzt die Dienste des Dialogs
+/// (Atlas.IDE.Build.InternalErrors.Hosting.Service) mit allem zusammen, was nur die IDE kann:
+/// - abhängige Units über den Serverbefehl atlas.unitRelations (alle Ebenen, im Hintergrund, gebunden an den Scope des
+///   Moduls),
+/// - .dcu-Dateien, Löschen, Neubau, Neustart der IDE und Ordner für den Fehlerbericht (Shell.InternalActions),
+/// - das Gedächtnis der Schritte je Projekt in %LOCALAPPDATA%\Atlas\internal-fixes.txt, die Einstellung
+///   build.internalErrorHelp und die Meldungsansicht.
+/// Dazu meldet der Teil den Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem Teil wird er wieder
+/// gelöst (Regel 4). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.InternalErrors;
 
 interface
 
@@ -22,6 +24,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Hörer lösen und die Dienste zurücknehmen.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste übernommen?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Hilfe bei internem Compilerfehler …“.</summary>
     class procedure Show; static;

@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.ExeSize.Hosting.Dialog;
-
-// Modaler Dialog „Größe der exe“ (#559), reine VCL, im Code gebaut: oben die Zusammenfassung und die Summen je
-// Herkunft, darunter je Unit eine Zeile (Name, Größe, Herkunft, Hinweis, Änderung gegenüber dem letzten Build),
-// unten „Liste kopieren“ und „Schließen“. Klick auf einen Spaltenkopf sortiert (erneut: umgekehrt), beim Öffnen nach
-// Unit aufsteigend; die Größe zählt nach Bytes. „Liste kopieren“ nimmt die angezeigte Reihenfolge.
-// Fehlt die Map-Datei oder ist sie nicht detailliert, steht an der Stelle der Liste der Hinweis mit dem Weg zur
-// Einstellung. Die Zeilen holt der Server; der Dialog ändert nichts.
+﻿/// <summary>Modaler Dialog „Größe der exe“ (VCL, im Code gebaut): Zusammenfassung, Summen je Herkunft und eine
+/// sortierbare Zeile je Unit.</summary>
+/// <remarks>
+/// Modaler Dialog „Größe der exe“ (#559), reine VCL, im Code gebaut: oben die Zusammenfassung und die Summen je
+/// Herkunft, darunter je Unit eine Zeile (Name, Größe, Herkunft, Hinweis, Änderung gegenüber dem letzten Build),
+/// unten „Liste kopieren“ und „Schließen“. Klick auf einen Spaltenkopf sortiert (erneut: umgekehrt), beim Öffnen nach
+/// Unit aufsteigend; die Größe zählt nach Bytes. „Liste kopieren“ nimmt die angezeigte Reihenfolge.
+/// Fehlt die Map-Datei oder ist sie nicht detailliert, steht an der Stelle der Liste der Hinweis mit dem Weg zur
+/// Einstellung. Die Zeilen holt der Server; der Dialog ändert nichts.</remarks>
+unit Atlas.IDE.Build.ExeSize.Hosting.Dialog;
 
 interface
 
@@ -32,20 +34,28 @@ type
     FRows: TArray<TAtlasExeSizeRow>;
     FSortColumn: Integer;
     FSortDescending: Boolean;
+    /// <summary>Legt die Spalten an und zeigt die Zeilen.</summary>
     procedure FillRows;
+    /// <summary>Sortiert die Zeilen nach der gewählten Spalte und füllt die Liste.</summary>
     procedure ShowRows;
+    /// <summary>Kopiert die Liste in die Zwischenablage.</summary>
     procedure CopyListClick(Sender: TObject);
+    /// <summary>Sortiert nach der angeklickten Spalte; erneuter Klick kehrt die Reihenfolge um.</summary>
     procedure ListColumnClick(Sender: TObject; Column: TListColumn);
+    /// <summary>Änderung der Unit AName gegenüber dem letzten Build als Text; '' ohne Änderung.</summary>
     function ChangeOf(const AName: string): string;
+    /// <summary>Summen je Herkunft als eine Zeile.</summary>
     function GroupsText: string;
     function StateText: string;
   public
+    /// <summary>Baut den Dialog mit dem Bericht AReport und den Änderungen AChanges.</summary>
     constructor CreateDialog(AOwner: TComponent; const AReport: TAtlasExeSizeReport;
       const AChanges: TArray<TAtlasExeSizeChange>; const ALogic: TAtlasExeSizeLogic; const AListText: string);
     /// <summary>Nach Spalte AColumn sortieren (wie ein Klick auf den Spaltenkopf, ohne Umkehren).</summary>
     procedure SortBy(AColumn: Integer; ADescending: Boolean);
     /// <summary>Text für die Zwischenablage in der angezeigten Reihenfolge.</summary>
     function CopyText: string;
+    /// <summary>Liste der Units.</summary>
     property List: TAtlasListView read FList;
     /// <summary>Hinweis der Zeile einer Unit: klein, klein und initialization, sonst ''.</summary>
     class function MarkText(const AUnit: TAtlasExeSizeUnit): string; static;

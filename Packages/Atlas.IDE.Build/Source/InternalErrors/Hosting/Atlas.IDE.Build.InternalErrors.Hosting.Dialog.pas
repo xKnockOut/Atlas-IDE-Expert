@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.InternalErrors.Hosting.Dialog;
-
-// Modaler Dialog „Interner Compilerfehler“ (#566), reine VCL, im Code gebaut: oben eine Erklärung mit der betroffenen
-// Unit, darunter je Schritt, der meist hilft, ein Knopf (DCUs löschen und neu bauen, bereinigen und neu bauen, IDE neu
-// starten); der Schritt, der bei diesem Projekt zuletzt geholfen hat, steht oben und trägt den Zusatz. Darunter
-// „Fehlerbericht vorbereiten …“ und „Schließen“. Ein Schritt oder der Bericht schließt den Dialog; ausgeführt wird
-// danach vom Dienst, der Dialog ändert nichts.
+﻿/// <summary>Modaler Dialog „Interner Compilerfehler“ (VCL, im Code gebaut): Erklärung, ein Knopf je hilfreichem Schritt
+/// und Fehlerbericht.</summary>
+/// <remarks>
+/// Modaler Dialog „Interner Compilerfehler“ (#566), reine VCL, im Code gebaut: oben eine Erklärung mit der betroffenen
+/// Unit, darunter je Schritt, der meist hilft, ein Knopf (DCUs löschen und neu bauen, bereinigen und neu bauen, IDE neu
+/// starten); der Schritt, der bei diesem Projekt zuletzt geholfen hat, steht oben und trägt den Zusatz. Darunter
+/// „Fehlerbericht vorbereiten …“ und „Schließen“. Ein Schritt oder der Bericht schließt den Dialog; ausgeführt wird
+/// danach vom Dienst, der Dialog ändert nichts.</remarks>
+unit Atlas.IDE.Build.InternalErrors.Hosting.Dialog;
 
 interface
 
@@ -24,26 +26,36 @@ type
     FNote: TAtlasNoteLabel;
     FChosen: Integer;
     FReportWanted: Boolean;
+    /// <summary>Beschriftung des Schritts AStep; AIsLast hängt den Zusatz „hat zuletzt geholfen“ an.</summary>
     function StepCaption(AStep: TAtlasFixStep; AIsLast: Boolean): string;
+    /// <summary>Legt je Schritt einen Knopf an, den ersten als Vorgabe.</summary>
     procedure AddStepButtons(AHasLast: Boolean; ALast: TAtlasFixStep);
+    /// <summary>Wählt den Schritt des gedrückten Knopfs.</summary>
     procedure StepClick(Sender: TObject);
+    /// <summary>Wählt „Fehlerbericht vorbereiten …“.</summary>
     procedure ReportClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog für den Fehler AError mit den Schritten ASteps; AHasLast und ALast nennen den Schritt,
+    /// der zuletzt half.</summary>
     constructor CreateDialog(AOwner: TComponent; const AError: TAtlasInternalError;
       const ASteps: TArray<TAtlasFixStep>; AHasLast: Boolean; ALast: TAtlasFixStep);
     /// <summary>Knopf des Schritts AIndex drücken (wie ein Klick); schließt den Dialog.</summary>
     procedure PressStep(AIndex: Integer);
     /// <summary>„Fehlerbericht vorbereiten …“ drücken; schließt den Dialog.</summary>
     procedure PressReport;
+    /// <summary>Zahl der angebotenen Schritte.</summary>
     function StepCount: Integer;
+    /// <summary>Schritt an der Stelle AIndex.</summary>
     function StepAt(AIndex: Integer): TAtlasFixStep;
     /// <summary>Beschriftung des Knopfs für den Schritt AIndex.</summary>
     function CaptionAt(AIndex: Integer): string;
+    /// <summary>Ist der Knopf des Schritts AIndex freigegeben?</summary>
     function StepEnabled(AIndex: Integer): Boolean;
     /// <summary>Hat der Benutzer einen Schritt gewählt?</summary>
     function HasChoice: Boolean;
     /// <summary>Der gewählte Schritt; nur mit HasChoice.</summary>
     function Chosen: TAtlasFixStep;
+    /// <summary>Wurde der Fehlerbericht gewählt?</summary>
     function ReportWanted: Boolean;
     /// <summary>Text der Erklärung oben.</summary>
     function NoteText: string;

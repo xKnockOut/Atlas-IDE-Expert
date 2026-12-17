@@ -1,12 +1,15 @@
-﻿unit Atlas.IDE.Build.Shell.Tasks;
-
-// Projektaufgaben (#900) in der IDE: setzt den Läufer (Atlas.IDE.Build.Tasks.Runner) mit allem zusammen, was nur
-// die IDE kann: Register „Atlas-Aufgaben“ (Atlas.IDE.Build.Tasks.Hosting.Output), Starter mit Prozess
-// (Atlas.IDE.Build.Tasks.Launcher, Atlas.IDE.Build.Tasks.Providers.Process), Projektdateien, Suchpfad und
-// Variablen aus der Open Tools API, Meldungen (Gruppe Atlas), Speichern geänderter Dateien, Tasten
-// (TAtlasIdeKeyBinding), Palettenfenster, Problemspeicher und den Takt. Dazu der Teilnehmer an den
-// Compile-Ereignissen (tasks.beforeBuild), der Neubau nach bestandener Prüfung über die Builds auf Auftrag der
-// Build-Pipeline (IAtlasBuildJobs) und das Ende einer Aufgabe an jeden IAtlasTaskListener. Nur im Hauptthread.
+﻿/// <summary>Projektaufgaben in der IDE: setzt den Läufer mit Ausgabe, Starter, Projektdaten, Meldungen, Tasten und Takt
+/// zusammen.</summary>
+/// <remarks>
+/// Projektaufgaben (#900) in der IDE: setzt den Läufer (Atlas.IDE.Build.Tasks.Runner) mit allem zusammen, was nur
+/// die IDE kann: Register „Atlas-Aufgaben“ (Atlas.IDE.Build.Tasks.Hosting.Output), Starter mit Prozess
+/// (Atlas.IDE.Build.Tasks.Launcher, Atlas.IDE.Build.Tasks.Providers.Process), Projektdateien, Suchpfad und
+/// Variablen aus der Open Tools API, Meldungen (Gruppe Atlas), Speichern geänderter Dateien, Tasten
+/// (TAtlasIdeKeyBinding), Palettenfenster, Problemspeicher und den Takt. Dazu der Teilnehmer an den
+/// Compile-Ereignissen (tasks.beforeBuild), der Neubau nach bestandener Prüfung über die Builds auf Auftrag der
+/// Build-Pipeline (IAtlasBuildJobs) und das Ende einer Aufgabe an jeden IAtlasTaskListener. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Build.Shell.Tasks;
 
 interface
 

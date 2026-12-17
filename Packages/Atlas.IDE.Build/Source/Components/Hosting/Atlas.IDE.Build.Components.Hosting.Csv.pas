@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Components.Hosting.Csv;
-
-// CSV-Export des Fensters „Atlas Components“ (#3886) ohne VCL: die gezeigten Zeilen in der Reihenfolge der Liste mit
-// Kopfzeile. Spalten Herkunft (Gruppe), Name, Version, Lizenz, Lieferant und Genutzt von; Ordner bzw. Datei, PURL und
-// fehlende Angaben nur, wenn eine der Zeilen sie hat. Excel-tauglich: Zeilenende CRLF, Bytes als UTF-8 mit BOM, Felder
-// maskiert wie TTextCsv (Atlas.Text.Csv). Der Trenner kommt vom Aufrufer (Einstellung build.componentsCsvSeparator bzw.
-// Listentrennzeichen des Systems).
+﻿/// <summary>CSV-Export des Fensters „Atlas Components“ ohne VCL: die gezeigten Zeilen mit Kopfzeile,
+/// Excel-tauglich.</summary>
+/// <remarks>
+/// CSV-Export des Fensters „Atlas Components“ (#3886) ohne VCL: die gezeigten Zeilen in der Reihenfolge der Liste mit
+/// Kopfzeile. Spalten Herkunft (Gruppe), Name, Version, Lizenz, Lieferant und Genutzt von; Ordner bzw. Datei, PURL und
+/// fehlende Angaben nur, wenn eine der Zeilen sie hat. Excel-tauglich: Zeilenende CRLF, Bytes als UTF-8 mit BOM, Felder
+/// maskiert wie TTextCsv (Atlas.Text.Csv). Der Trenner kommt vom Aufrufer (Einstellung build.componentsCsvSeparator
+/// bzw. Listentrennzeichen des Systems).</remarks>
+unit Atlas.IDE.Build.Components.Hosting.Csv;
 
 interface
 

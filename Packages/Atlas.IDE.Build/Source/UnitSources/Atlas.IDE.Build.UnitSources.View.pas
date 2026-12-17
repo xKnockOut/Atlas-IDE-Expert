@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.UnitSources.View;
-
-// Suchpfad-Doktor (#2624), Kern ohne VCL und Open Tools API:
-// - TAtlasUnitSourcesReader liest die Antwort von atlas.server.unitSources in den Bericht und baut die Argumente.
-// - TAtlasUnitSourcesPaths baut die Liste des Suchpfads um (Ordner nehmen oder nach vorn oder hinten schieben), ohne
-//   etwas zu schreiben; die Shell schreibt über die Projektoptionen der IDE.
+﻿/// <summary>Suchpfad-Doktor, Kern ohne VCL und Open Tools API: Antwort des Servers lesen und Suchpfad
+/// umbauen.</summary>
+/// <remarks>
+/// Suchpfad-Doktor (#2624), Kern ohne VCL und Open Tools API:
+/// - TAtlasUnitSourcesReader liest die Antwort von atlas.server.unitSources in den Bericht und baut die Argumente.
+/// - TAtlasUnitSourcesPaths baut die Liste des Suchpfads um (Ordner nehmen oder nach vorn oder hinten schieben), ohne
+///   etwas zu schreiben; die Shell schreibt über die Projektoptionen der IDE.</remarks>
+unit Atlas.IDE.Build.UnitSources.View;
 
 interface
 

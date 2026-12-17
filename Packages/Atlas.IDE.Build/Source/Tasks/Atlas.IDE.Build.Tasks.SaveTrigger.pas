@@ -1,16 +1,19 @@
-﻿unit Atlas.IDE.Build.Tasks.SaveTrigger;
-
-// Aufgaben nach dem Speichern (#2299), Teil ohne VCL und Open Tools API: Welche Aufgaben mit runOn "save" nach
-// dem Speichern welcher Dateien starten, und wann.
-// - Saved merkt zu jeder gespeicherten Datei die Aufgaben vor, deren Masken (Atlas.IDE.Build.Tasks.Masks, relativ
-//   zum Ordner der Datei, aus der die Aufgabe stammt) auf sie passen. Dieselbe Aufgabe steht nur einmal da, mit
-//   allen passenden Dateien: „Alle speichern“ startet jede Aufgabe einmal.
-// - Take liefert die Vorgemerkten, wenn seit dem letzten Speichern cDebounceMs vergangen sind (entprellt: jedes
-//   weitere Speichern schiebt es hinaus). Ist ABlocked gesetzt (Build, Debugger, Compilerprüfung), bleibt alles
-//   vorgemerkt und läuft danach einmal.
-// - Der Takt (Uhr, Zeitgeber) gehört dem Aufrufer; hier zählen nur die Millisekunden, die er übergibt.
-// - TAtlasTaskSaveRuns verbindet das mit den Schaltern und dem Läufer: FileSaved (Speicherereignis von Base),
-//   Poll (Takt der Shell) und Discard; was die IDE und der Läufer können, reicht die Shell im Host-Record herein.
+﻿/// <summary>Aufgaben nach dem Speichern ohne VCL und Open Tools API: welche Aufgaben mit runOn "save" wann
+/// starten.</summary>
+/// <remarks>
+/// Aufgaben nach dem Speichern (#2299), Teil ohne VCL und Open Tools API: Welche Aufgaben mit runOn "save" nach
+/// dem Speichern welcher Dateien starten, und wann.
+/// - Saved merkt zu jeder gespeicherten Datei die Aufgaben vor, deren Masken (Atlas.IDE.Build.Tasks.Masks, relativ
+///   zum Ordner der Datei, aus der die Aufgabe stammt) auf sie passen. Dieselbe Aufgabe steht nur einmal da, mit
+///   allen passenden Dateien: „Alle speichern“ startet jede Aufgabe einmal.
+/// - Take liefert die Vorgemerkten, wenn seit dem letzten Speichern cDebounceMs vergangen sind (entprellt: jedes
+///   weitere Speichern schiebt es hinaus). Ist ABlocked gesetzt (Build, Debugger, Compilerprüfung), bleibt alles
+///   vorgemerkt und läuft danach einmal.
+/// - Der Takt (Uhr, Zeitgeber) gehört dem Aufrufer; hier zählen nur die Millisekunden, die er übergibt.
+/// - TAtlasTaskSaveRuns verbindet das mit den Schaltern und dem Läufer: FileSaved (Speicherereignis von Base),
+///   Poll (Takt der Shell) und Discard; was die IDE und der Läufer können, reicht die Shell im Host-Record herein.
+/// </remarks>
+unit Atlas.IDE.Build.Tasks.SaveTrigger;
 
 interface
 
@@ -58,6 +61,7 @@ type
   private
     FPending: TAtlasTaskSaveStarts;
     FLastSavedMs: UInt64;
+    /// <summary>Index der vorgemerkten Aufgabe AName im Projekt AProject; -1 ohne.</summary>
     function IndexOf(const AProject, AName: string): Integer;
   public
     /// <summary>Ordner, auf den sich die Masken von ATask beziehen: bei einer Aufgabe der Gruppe der Ordner der
@@ -82,8 +86,10 @@ type
   private
     FHost: TAtlasTaskSaveHost;
     FTrigger: TAtlasTaskSaveTrigger;
+    /// <summary>Uhr des Hosts in Millisekunden; 0 ohne Uhr.</summary>
     function ClockMs: UInt64;
   public
+    /// <summary>Merkt die Dienste AHost und legt die Vormerkung an.</summary>
     constructor Create(const AHost: TAtlasTaskSaveHost);
     destructor Destroy; override;
     /// <summary>AFileName wurde in der IDE gespeichert: Aufgaben mit runOn "save" des aktiven Projekts, deren Masken

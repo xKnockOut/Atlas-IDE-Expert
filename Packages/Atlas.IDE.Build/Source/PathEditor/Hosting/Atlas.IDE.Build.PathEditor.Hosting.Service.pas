@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.PathEditor.Hosting.Service;
-
-// Pfad-Editor (#781) in der IDE: Execute zeigt den modalen Dialog (Atlas.IDE.Build.PathEditor.Hosting.Dialog) für den
-// Suchpfad des aktiven Projekts oder den Bibliothekspfad der IDE. Die Listen liefert Load, Prüfung und Makros liefern
-// Expand und Probe; geschrieben wird erst nach Übernehmen, in einem Schritt für alle geänderten Ebenen (Store), danach
-// nennt eine Meldung, was sich geändert hat. Abbrechen und Esc verwerfen alles.
-// Dienste (Listen lesen und schreiben, Ordnerauswahl, Zwischenablage, Meldungen) reicht die Shell als
-// TAtlasPathEditorServices herein und nimmt sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.
+﻿/// <summary>Pfad-Editor in der IDE: zeigt den Dialog für den Suchpfad des Projekts oder den Bibliothekspfad und
+/// schreibt nach Übernehmen.</summary>
+/// <remarks>
+/// Pfad-Editor (#781) in der IDE: Execute zeigt den modalen Dialog (Atlas.IDE.Build.PathEditor.Hosting.Dialog) für den
+/// Suchpfad des aktiven Projekts oder den Bibliothekspfad der IDE. Die Listen liefert Load, Prüfung und Makros liefern
+/// Expand und Probe; geschrieben wird erst nach Übernehmen, in einem Schritt für alle geänderten Ebenen (Store), danach
+/// nennt eine Meldung, was sich geändert hat. Abbrechen und Esc verwerfen alles.
+/// Dienste (Listen lesen und schreiben, Ordnerauswahl, Zwischenablage, Meldungen) reicht die Shell als
+/// TAtlasPathEditorServices herein und nimmt sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.PathEditor.Hosting.Service;
 
 interface
 
@@ -24,13 +26,20 @@ type
     /// <summary>Ein Aufruf vom Öffnen bis zum Schließen; ein zweiter solange tut nichts.</summary>
     FBusy: Boolean;
   private
+    /// <summary>Gibt AText als Meldung aus.</summary>
     class procedure Message(const AText: string); static;
+    /// <summary>Liest die Liste der Art AKind in ASource; False mit Meldung, wenn es keine gibt.</summary>
     class function Load(AKind: TAtlasPathKind; out ASource: TAtlasPathSource): Boolean; static;
+    /// <summary>Zeigt den Dialog für ASource und schreibt nach Übernehmen.</summary>
     class procedure ShowEditor(const ASource: TAtlasPathSource); static;
+    /// <summary>Schreibt die geänderten Ebenen AChanged und meldet, was sich geändert hat; ohne Änderungen nur die
+    /// Meldung.</summary>
     class procedure Commit(const AEdited: TAtlasPathSource; const AChanged: TArray<Integer>;
       const ASummary: TAtlasPathSummary); static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasPathEditorServices); static;
+    /// <summary>Vergisst die Dienste.</summary>
     class procedure Uninstall; static;
     /// <summary>Dialog für die Pfadliste AKind zeigen und das Übernommene schreiben.</summary>
     class procedure Execute(AKind: TAtlasPathKind); static;

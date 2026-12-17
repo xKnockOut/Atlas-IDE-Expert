@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Build.Tasks.Plan;
-
-// Entscheidungen des Aufgabenläufers (#900), ohne VCL und Open Tools API.
-// Atlas.IDE.Build.Tasks.Hosting.Runner startet Threads, liest Einstellungen und schreibt
-// Meldungen; was dabei zu entscheiden ist, steht hier:
-// - Vor dem Build: Verhalten je Aufgabe (eigenes beforeBuild vor dem
-//   globalen tasks.beforeBuild), ob eine Aufgabe blockiert bzw. nur warnt,
-//   und die Namen für die Meldung „Prüfungen laufen: …“.
-// - Ob die Entscheidung von TAtlasTaskPreBuild den Compile abbricht und ob
-//   sie einen Lauf startet.
-// - Farbe des Statusfelds einer Aufgabe nach dem letzten Lauf (laufend und
-//   ohne Lauf neutral).
-// - Text des Eintrags im Untermenü Atlas › Aufgaben („Gruppe: Name (letzter
-//   Lauf)“, Taste nach einem Tabulator).
-// - Ende eines Laufs: Gehört er zum aktiven Projekt (Statusfeld), und wie
-//   heißt sein Projekt für die Hörer ('' ohne Projekt)?
+﻿/// <summary>Entscheidungen des Aufgabenläufers ohne VCL und Open Tools API: vor dem Build, Reihen und
+/// Meldungen.</summary>
+/// <remarks>
+/// Entscheidungen des Aufgabenläufers (#900), ohne VCL und Open Tools API.
+/// Atlas.IDE.Build.Tasks.Hosting.Runner startet Threads, liest Einstellungen und schreibt
+/// Meldungen; was dabei zu entscheiden ist, steht hier:
+/// - Vor dem Build: Verhalten je Aufgabe (eigenes beforeBuild vor dem
+///   globalen tasks.beforeBuild), ob eine Aufgabe blockiert bzw. nur warnt,
+///   und die Namen für die Meldung „Prüfungen laufen: …“.
+/// - Ob die Entscheidung von TAtlasTaskPreBuild den Compile abbricht und ob
+///   sie einen Lauf startet.
+/// - Farbe des Statusfelds einer Aufgabe nach dem letzten Lauf (laufend und
+///   ohne Lauf neutral).
+/// - Text des Eintrags im Untermenü Atlas › Aufgaben („Gruppe: Name (letzter
+///   Lauf)“, Taste nach einem Tabulator).
+/// - Ende eines Laufs: Gehört er zum aktiven Projekt (Statusfeld), und wie
+///   heißt sein Projekt für die Hörer ('' ohne Projekt)?</remarks>
+unit Atlas.IDE.Build.Tasks.Plan;
 
 {$SCOPEDENUMS ON}
 

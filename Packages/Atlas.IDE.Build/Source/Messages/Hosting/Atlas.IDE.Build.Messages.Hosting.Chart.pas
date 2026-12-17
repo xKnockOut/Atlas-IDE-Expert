@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.Messages.Hosting.Chart;
-
-// Diagramm der Build-Dauern im Verlauf der Builds (#570): ein Balken je Build, der älteste links, mit einer Linie
-// beim Median. Das Diagramm zeichnet nur; die Höhen rechnet TAtlasSlowBuild.
+﻿/// <summary>Diagramm der Build-Dauern im Verlauf: ein Balken je Build und eine Linie beim Median.</summary>
+/// <remarks>
+/// Diagramm der Build-Dauern im Verlauf der Builds (#570): ein Balken je Build, der älteste links, mit einer Linie
+/// beim Median. Das Diagramm zeichnet nur; die Höhen rechnet TAtlasSlowBuild.</remarks>
+unit Atlas.IDE.Build.Messages.Hosting.Chart;
 
 interface
 

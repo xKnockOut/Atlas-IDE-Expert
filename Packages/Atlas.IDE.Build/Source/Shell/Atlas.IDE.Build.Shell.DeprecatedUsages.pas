@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.Shell.DeprecatedUsages;
-
-// Veraltete Aufrufe ersetzen (#568) in der IDE: setzt die Dienste des Fensters „Veraltete Aufrufe“
-// (Atlas.IDE.Build.DeprecatedUsages.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die Quelltexte des aktiven
-// Projekts, die Meldungen des letzten Builds (Hörer auf bewertete Builds über den Scope des Moduls), Vorschau und
-// Anwenden der Änderung über IAtlasCodeEdits von Base (ein Rückgängig-Schritt je Datei), den Sprung zur Stelle und die
-// Meldungsansicht. Nur im Hauptthread.
+﻿/// <summary>Veraltete Aufrufe ersetzen in der IDE: setzt die Dienste aus Serverbefehl, Quelltexten, Build-Meldungen und
+/// Codeänderungen zusammen.</summary>
+/// <remarks>
+/// Veraltete Aufrufe ersetzen (#568) in der IDE: setzt die Dienste des Fensters „Veraltete Aufrufe“
+/// (Atlas.IDE.Build.DeprecatedUsages.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die Quelltexte des aktiven
+/// Projekts, die Meldungen des letzten Builds (Hörer auf bewertete Builds über den Scope des Moduls), Vorschau und
+/// Anwenden der Änderung über IAtlasCodeEdits von Base (ein Rückgängig-Schritt je Datei), den Sprung zur Stelle und die
+/// Meldungsansicht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.DeprecatedUsages;
 
 interface
 
@@ -19,6 +21,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Hörer lösen und Dienste zurücknehmen.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Veraltete Aufrufe ersetzen …“.</summary>
     class procedure Show; static;

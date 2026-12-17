@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.GroupOrder;
-
-// Kompilierreihenfolge der Projektgruppe (#557) in der IDE: setzt die Prüfung (Atlas.IDE.Build.GroupOrder.Hosting.
-// Service) mit allem zusammen, was nur die IDE kann: die geöffnete .groupproj, den Text der Dateien (geöffnete
-// Dokumente zuerst), das Schreiben der Gruppe, die Meldungsansicht und die Rückfrage. Der Teilnehmer an den
-// Compile-Ereignissen prüft vor jedem Gruppen-Build (build.checkGroupOrder) und meldet nur; der Befehl „Projektgruppe
-// prüfen“ prüft ohne Build und bietet die Korrektur an. Nur im Hauptthread.
+﻿/// <summary>Kompilierreihenfolge der Projektgruppe in der IDE: setzt die Prüfung zusammen, dazu Teilnehmer vor dem
+/// Gruppen-Build und Befehl.</summary>
+/// <remarks>
+/// Kompilierreihenfolge der Projektgruppe (#557) in der IDE: setzt die Prüfung (Atlas.IDE.Build.GroupOrder.Hosting.
+/// Service) mit allem zusammen, was nur die IDE kann: die geöffnete .groupproj, den Text der Dateien (geöffnete
+/// Dokumente zuerst), das Schreiben der Gruppe, die Meldungsansicht und die Rückfrage. Der Teilnehmer an den
+/// Compile-Ereignissen prüft vor jedem Gruppen-Build (build.checkGroupOrder) und meldet nur; der Befehl „Projektgruppe
+/// prüfen“ prüft ohne Build und bietet die Korrektur an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.GroupOrder;
 
 interface
 
@@ -18,6 +20,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Teilnehmer abmelden.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Teilnehmer angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>Der Teil der Feature-Tabelle: mit den Compile-Ereignissen; build.checkGroupOrder entscheidet je
     /// Gruppenlauf, der Befehl geht auch bei ausgeschalteter Prüfung.</summary>

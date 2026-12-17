@@ -1,14 +1,17 @@
-﻿unit Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog;
-
-// Modaler Dialog „Projektoptionen durchsuchen“ (#792), reine VCL, im Code gebaut:
-// - Oben das Suchfeld; jede Änderung stößt nach kurzer Pause (OnSearch) die Suche beim Server an, die Treffer kommen
-//   über ShowResult.
-// - Die Liste zeigt je Treffer Anzeigename, Seite in den Projektoptionen und die Werte; darunter der Wert je
-//   Konfiguration und Plattform mit Herkunft zum gewählten Treffer. Weicht der Wert ab, steht er fett in der
-//   Warnfarbe.
-// - Pfeil hoch und runter wählen den Treffer, auch im Suchfeld; Enter schließt mit mrOk („Seite öffnen“), Strg+C
-//   kopiert Name und Werte (OnCopy), Esc schließt.
-// Nur lesen: Ändern bleibt in den Projektoptionen der IDE, die der Dienst nach dem Schließen auf der Seite öffnet.
+﻿/// <summary>Modaler Dialog „Projektoptionen durchsuchen“ (VCL, im Code gebaut): Suchfeld, Treffer und ihre Werte je
+/// Konfiguration und Plattform.</summary>
+/// <remarks>
+/// Modaler Dialog „Projektoptionen durchsuchen“ (#792), reine VCL, im Code gebaut:
+/// - Oben das Suchfeld; jede Änderung stößt nach kurzer Pause (OnSearch) die Suche beim Server an, die Treffer kommen
+///   über ShowResult.
+/// - Die Liste zeigt je Treffer Anzeigename, Seite in den Projektoptionen und die Werte; darunter der Wert je
+///   Konfiguration und Plattform mit Herkunft zum gewählten Treffer. Weicht der Wert ab, steht er fett in der
+///   Warnfarbe.
+/// - Pfeil hoch und runter wählen den Treffer, auch im Suchfeld; Enter schließt mit mrOk („Seite öffnen“), Strg+C
+///   kopiert Name und Werte (OnCopy), Esc schließt.
+/// Nur lesen: Ändern bleibt in den Projektoptionen der IDE, die der Dienst nach dem Schließen auf der Seite öffnet.
+/// </remarks>
+unit Atlas.IDE.Build.ProjectOptionSearch.Hosting.Dialog;
 
 interface
 
@@ -38,20 +41,33 @@ type
     FNote: TAtlasNoteLabel;
     FTimer: TTimer;
     FPending: Boolean;
+    /// <summary>Neue Liste in AParent.</summary>
     function NewList(AParent: TWinControl): TAtlasListView;
+    /// <summary>Legt die Spalten der Trefferliste und der Wertetabelle an.</summary>
     procedure FillColumns;
+    /// <summary>Füllt die Trefferliste.</summary>
     procedure FillHits;
+    /// <summary>Füllt die Werte je Konfiguration und Plattform zum gewählten Treffer.</summary>
     procedure FillDetails;
+    /// <summary>Zeigt die Werte und die Hinweiszeile zum gewählten Treffer oder „wird gelesen“.</summary>
     procedure ShowSelection;
+    /// <summary>Suchtext geändert: startet den Zeitgeber neu.</summary>
     procedure QueryChanged(Sender: TObject);
+    /// <summary>Pause abgelaufen: sucht jetzt.</summary>
     procedure TimerElapsed(Sender: TObject);
+    /// <summary>Treffer gewählt: zeigt seine Werte.</summary>
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Tasten des Dialogs: ↑/↓ wechseln den Treffer, Strg+C kopiert ihn.</summary>
     procedure DialogKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
+    /// <summary>Zeichnet abweichende Werte fett in der Warnfarbe.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; AItem: TListItem; ASubItem: Integer;
       AState: TCustomDrawState; var ADefaultDraw: Boolean);
+    /// <summary>Wählt den Treffer ADelta Zeilen weiter, begrenzt auf die Liste.</summary>
     procedure MoveSelection(ADelta: Integer);
+    /// <summary>Stößt die Suche mit dem jetzigen Suchtext an.</summary>
     procedure SearchNow;
   public
+    /// <summary>Baut den Dialog für das Projekt AProjectName mit dem Suchtext AQuery.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjectName, AQuery: string);
     /// <summary>Treffer des Servers zeigen und den ersten wählen.</summary>
     procedure ShowResult(const AResult: TAtlasOptionSearchResult);
@@ -65,8 +81,11 @@ type
     procedure CopySelected;
     /// <summary>Zeile des Treffers wählen wie durch Klick (Reihenfolge der Anzeige).</summary>
     procedure SelectRow(ARow: Integer);
+    /// <summary>Die gezeigten Treffer.</summary>
     property Answer: TAtlasOptionSearchResult read FResult;
+    /// <summary>Sucht beim Server nach dem Suchtext.</summary>
     property OnSearch: TAtlasOptionSearchRequest read FOnSearch write FOnSearch;
+    /// <summary>Kopiert Name und Werte eines Treffers.</summary>
     property OnCopy: TAtlasOptionSearchCopyHit read FOnCopy write FOnCopy;
   end;
 

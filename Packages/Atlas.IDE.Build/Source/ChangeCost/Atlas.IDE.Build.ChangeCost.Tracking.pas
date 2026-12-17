@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Build.ChangeCost.Tracking;
-
-// Kosten der tatsächlichen Änderung beim Speichern (#2636), Kern ohne Open Tools API und VCL:
-// - Der Verfolger merkt je Datei den Fingerabdruck des interface-Teils beim Stand „zuletzt übersetzt“ (Baseline)
-//   und den jüngsten, den der Server meldete. Die Baseline einer Datei ist der Fingerabdruck beim ersten Sehen
-//   (Öffnen oder erstes Speichern) und nach jedem erfolgreichen Build der jetzige. Näher als diese Näherung an
-//   „zuletzt übersetzt“ kommt Atlas ohne Zugriff auf die .dcu nicht.
-// - Request baut das Argument des Serverbefehls atlas.interfaceChange (die gespeicherte Datei und alle noch
-//   offenen Dateien mit geändertem interface, ihre Baselines, die gemessenen Builds); Apply liest die Antwort.
-//   Die offenen Dateien sammeln sich bis zum nächsten Build; der Server vereinigt ihre Neuübersetzungen.
-// - BuildFinished setzt die Baselines auf den jüngsten Stand, leert die offenen Dateien (der Hinweis
-//   verschwindet) und merkt sich die Messung (Dauer und neu übersetzte Units), höchstens cMaxMeasures; eine
-//   Messung ohne Dauer oder ohne Units zählt nicht.
-// - Hint ist, was die Statusleiste zeigt: nur wenn mindestens eine offene Datei ein geändertes interface hat.
-//   Seit Messungen vorliegen, nennt er die geschätzte Zeit samt Grundlage; bei großer Streuung nur die Stufe.
-// Messungen lesen und schreiben (Measures, LoadMeasures) als JSON-Text; wohin, bestimmt die Shell.
+﻿/// <summary>Verfolger der Kosten einer Änderung im interface: Fingerabdrücke je Datei gegen den Stand des letzten
+/// Builds, ohne Open Tools API und VCL.</summary>
+/// <remarks>
+/// Kosten der tatsächlichen Änderung beim Speichern (#2636), Kern ohne Open Tools API und VCL:
+/// - Der Verfolger merkt je Datei den Fingerabdruck des interface-Teils beim Stand „zuletzt übersetzt“ (Baseline)
+///   und den jüngsten, den der Server meldete. Die Baseline einer Datei ist der Fingerabdruck beim ersten Sehen
+///   (Öffnen oder erstes Speichern) und nach jedem erfolgreichen Build der jetzige. Näher als diese Näherung an
+///   „zuletzt übersetzt“ kommt Atlas ohne Zugriff auf die .dcu nicht.
+/// - Request baut das Argument des Serverbefehls atlas.interfaceChange (die gespeicherte Datei und alle noch
+///   offenen Dateien mit geändertem interface, ihre Baselines, die gemessenen Builds); Apply liest die Antwort.
+///   Die offenen Dateien sammeln sich bis zum nächsten Build; der Server vereinigt ihre Neuübersetzungen.
+/// - BuildFinished setzt die Baselines auf den jüngsten Stand, leert die offenen Dateien (der Hinweis
+///   verschwindet) und merkt sich die Messung (Dauer und neu übersetzte Units), höchstens cMaxMeasures; eine
+///   Messung ohne Dauer oder ohne Units zählt nicht.
+/// - Hint ist, was die Statusleiste zeigt: nur wenn mindestens eine offene Datei ein geändertes interface hat.
+///   Seit Messungen vorliegen, nennt er die geschätzte Zeit samt Grundlage; bei großer Streuung nur die Stufe.
+/// Messungen lesen und schreiben (Measures, LoadMeasures) als JSON-Text; wohin, bestimmt die Shell.</remarks>
+unit Atlas.IDE.Build.ChangeCost.Tracking;
 
 interface
 
@@ -44,10 +46,16 @@ type
     FPending: TList<string>;
     FMeasures: TList<TMeasure>;
     FHint: TAtlasChangeHint;
+    /// <summary>Übernimmt den Fingerabdruck ASignature des interface-Teils von AFileName; ohne Fingerabdruck (Programm,
+    /// Package, Text) verfolgt er die Datei nicht.</summary>
     procedure ApplyFile(const AFileName, ASignature, AKind: string);
+    /// <summary>Liest die Antwort von atlas.interfaceChange in den Hinweis (Zahl der Dateien, Kosten, „wird
+    /// ermittelt“).</summary>
     procedure ApplyCost(AAnswer: TJSONObject);
+    /// <summary>Schlüssel einer Datei in den Wörterbüchern: der Pfad in Kleinbuchstaben.</summary>
     function PathKey(const AFileName: string): string;
   public
+    /// <summary>Legt die leeren Wörterbücher für Baselines, jüngste Fingerabdrücke, Namen und Messwerte an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Argument für atlas.interfaceChange (ein JSON-Objekt) nach dem Speichern von AFileName.</summary>
@@ -58,11 +66,15 @@ type
     procedure BuildFinished(ADurationMs: Int64; AUnits: Integer);
     /// <summary>Das Feld verwerfen (Funktion aus, Projektwechsel); Baselines und Messungen bleiben.</summary>
     procedure Clear;
+    /// <summary>Der zuletzt gelesene Hinweis für die Statusleiste.</summary>
     function Hint: TAtlasChangeHint;
     /// <summary>Gemessene Builds als JSON; LoadMeasures liest sie wieder und ersetzt die jetzigen.</summary>
     function MeasuresJson: string;
+    /// <summary>Ersetzt die Messwerte durch die aus dem JSON AJson; ungültiges JSON lässt sie leer.</summary>
     procedure LoadMeasures(const AJson: string);
+    /// <summary>Zahl der geladenen Messwerte.</summary>
     function MeasureCount: Integer;
+    /// <summary>Baseline-Fingerabdruck von AFileName; '' ohne Baseline.</summary>
     function BaselineOf(const AFileName: string): string;
   end;
 

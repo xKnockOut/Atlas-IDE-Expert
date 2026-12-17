@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Build.DeprecatedUsages.Hosting.Service;
-
-// „Veraltete Aufrufe ersetzen …“ (#568) in der IDE:
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die Quelltexte des aktiven Projekts und die
-//   Meldungen W1000/W1001/W1006 des letzten Builds an den Server geben (atlas.server.deprecatedUsages, im
-//   Hintergrund) und danach den modalen Dialog (Atlas.IDE.Build.DeprecatedUsages.Hosting.Dialog) zeigen.
-// - „Alle ersetzen“ im Dialog geht über den Dienst Replace der Shell (Vorschau und Anwenden über IAtlasCodeEdits, ein
-//   Rückgängig-Schritt je Datei). Danach prüft Execute neu, weil sich die Stellen verschoben haben.
-// - Eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
-// - Dienste reicht die Shell als TAtlasDeprecatedServices herein und nimmt sie beim Abmelden zurück (Regel 3).
-// Nur im Hauptthread.
+﻿/// <summary>„Veraltete Aufrufe ersetzen …“ in der IDE: Quelltexte und Build-Meldungen an den Server geben und den
+/// modalen Dialog zeigen.</summary>
+/// <remarks>
+/// „Veraltete Aufrufe ersetzen …“ (#568) in der IDE:
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die Quelltexte des aktiven Projekts und die
+///   Meldungen W1000/W1001/W1006 des letzten Builds an den Server geben (atlas.server.deprecatedUsages, im
+///   Hintergrund) und danach den modalen Dialog (Atlas.IDE.Build.DeprecatedUsages.Hosting.Dialog) zeigen.
+/// - „Alle ersetzen“ im Dialog geht über den Dienst Replace der Shell (Vorschau und Anwenden über IAtlasCodeEdits, ein
+///   Rückgängig-Schritt je Datei). Danach prüft Execute neu, weil sich die Stellen verschoben haben.
+/// - Eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
+/// - Dienste reicht die Shell als TAtlasDeprecatedServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.DeprecatedUsages.Hosting.Service;
 
 interface
 
@@ -26,13 +28,22 @@ type
     /// <summary>Ein Aufruf von der Anfrage bis zum Schließen; ein zweiter solange tut nichts.</summary>
     FBusy: Boolean;
   private
+    /// <summary>Beendet den Lauf und meldet AText.</summary>
     class procedure Finish(const AText: string); static;
+    /// <summary>Gibt AText als Meldung aus; False ohne Meldungsdienst.</summary>
     class function Say(const AText: string): Boolean; static;
+    /// <summary>Übernimmt die Antwort zur Anfrage ARequest, wenn sie noch gilt, und zeigt den Dialog danach im
+    /// Hauptthread.</summary>
     class procedure AnswerArrived(ARequest: Integer; const AAnswer: string); static;
+    /// <summary>Zeigt den modalen Dialog mit der Antwort AAnswer.</summary>
     class procedure ShowDialog(const AAnswer: TAtlasDeprecatedAnswer); static;
+    /// <summary>Gibt die Quelltexte des Projekts und die Meldungen des letzten Builds an den Server; ohne Quelltexte
+    /// meldet es das.</summary>
     class procedure Start; static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasDeprecatedServices); static;
+    /// <summary>Vergisst die Dienste; offene Antworten bleiben wirkungslos.</summary>
     class procedure Uninstall; static;
     /// <summary>Verwendungen suchen und den Dialog zeigen.</summary>
     class procedure Execute; static;

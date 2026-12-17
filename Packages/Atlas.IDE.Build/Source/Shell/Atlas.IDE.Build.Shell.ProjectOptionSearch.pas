@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.ProjectOptionSearch;
-
-// Optionssuche (#792) in der IDE: setzt die Dienste des Fensters „Optionen suchen“
-// (Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt, die
-// Projektoptionen der IDE auf der Seite des Treffers (Open Tools API plus inoffizielle Seitenwahl), die Zwischenablage
-// und die Meldungsansicht. Nur im Hauptthread.
+﻿/// <summary>Optionssuche in der IDE: setzt die Dienste aus Serverbefehl, Projekt, Projektoptionen, Zwischenablage und
+/// Meldungen zusammen.</summary>
+/// <remarks>
+/// Optionssuche (#792) in der IDE: setzt die Dienste des Fensters „Optionen suchen“
+/// (Atlas.IDE.Build.ProjectOptionSearch.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt, die
+/// Projektoptionen der IDE auf der Seite des Treffers (Open Tools API plus inoffizielle Seitenwahl), die Zwischenablage
+/// und die Meldungsansicht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.ProjectOptionSearch;
 
 interface
 
@@ -19,6 +21,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Dienste zurücknehmen; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Optionen suchen …“.</summary>
     class procedure Show; static;

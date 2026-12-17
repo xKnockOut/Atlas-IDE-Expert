@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.Shell.TaskFollowers;
-
-// Was dem Lauf der Projektaufgaben folgt, in der IDE: Aufgaben nach dem Speichern (#2299,
-// Atlas.IDE.Build.Shell.TaskSaves) und Aufgaben vor dem Start und nach dem Ende des Programms (#2300,
-// Atlas.IDE.Build.Shell.StartTasks). Die Shell der Aufgaben (Atlas.IDE.Build.Shell.Tasks) meldet Anfang, Takt, fertige
-// Läufe und Ende hier an einer Stelle, statt jede Folge einzeln zu kennen. Nur im Hauptthread.
+﻿/// <summary>Was dem Lauf der Projektaufgaben folgt: Aufgaben nach dem Speichern und vor dem Start bzw. nach dem Ende
+/// des Programms.</summary>
+/// <remarks>
+/// Was dem Lauf der Projektaufgaben folgt, in der IDE: Aufgaben nach dem Speichern (#2299,
+/// Atlas.IDE.Build.Shell.TaskSaves) und Aufgaben vor dem Start und nach dem Ende des Programms (#2300,
+/// Atlas.IDE.Build.Shell.StartTasks). Die Shell der Aufgaben (Atlas.IDE.Build.Shell.Tasks) meldet Anfang, Takt, fertige
+/// Läufe und Ende hier an einer Stelle, statt jede Folge einzeln zu kennen. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.TaskFollowers;
 
 interface
 
@@ -18,6 +20,7 @@ type
     /// <summary>Anlegen; AGetRunner liefert den Läufer (nil, solange der Teil Tasks nicht läuft), ASay eine leise
     /// Meldung in der Meldungsansicht.</summary>
     class procedure Start(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>); static;
+    /// <summary>Hält die Aufgaben vor dem Start und nach dem Speichern an.</summary>
     class procedure Stop; static;
     /// <summary>Takt (alle 500 ms): fällige Aufgaben nach dem Speichern starten, das Ende des Programms prüfen.
     /// </summary>

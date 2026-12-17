@@ -1,15 +1,18 @@
-﻿unit Atlas.IDE.Build.VersionInfo.View;
-
-// Fenster „Versionsinfo“ (#790), Kern ohne VCL und Open Tools API. Aus dem Stand der Projektoptionen (je Ebene die
-// eigenen Werte) wird die Tabelle gebaut: eine Zeile je Versionsoption und je Eintrag von VerInfo_Keys, eine Spalte
-// je Basis, Konfiguration und Plattform. Der wirksame Wert einer Spalte kommt aus der Kette Basis, Basis-Plattform,
-// Konfiguration, Konfigurations-Plattform; der letzte eigene Wert gewinnt. Eine Zelle ist „eigen“, wenn ihre Ebene
-// den Wert trägt (bei Schlüsseln: wenn er vom Geerbten abweicht), sonst „geerbt“.
-// Die Pläne für Bearbeiten, „Für alle setzen“ und „Abweichung entfernen“ liefern die Schreibaufträge an die Ebenen;
-// Apply wendet sie auf den Stand an, damit das Fenster ohne neues Lesen weiterzeigt. Ein Schlüssel von VerInfo_Keys
-// lässt sich nur über die ganze Liste der Ebene schreiben: Eine eigene Liste ersetzt die geerbte; eine Liste, die
-// der geerbten gleicht, wird entfernt.
-// Nach einem Build erhöht PlanIncrement die Buildnummer, wenn Atlas zählen soll und die IDE es nicht selbst tut.
+﻿/// <summary>Fenster „Versionsinfo“, Kern ohne VCL und Open Tools API: Tabelle und Pläne aus dem Stand der
+/// Projektoptionen.</summary>
+/// <remarks>
+/// Fenster „Versionsinfo“ (#790), Kern ohne VCL und Open Tools API. Aus dem Stand der Projektoptionen (je Ebene die
+/// eigenen Werte) wird die Tabelle gebaut: eine Zeile je Versionsoption und je Eintrag von VerInfo_Keys, eine Spalte
+/// je Basis, Konfiguration und Plattform. Der wirksame Wert einer Spalte kommt aus der Kette Basis, Basis-Plattform,
+/// Konfiguration, Konfigurations-Plattform; der letzte eigene Wert gewinnt. Eine Zelle ist „eigen“, wenn ihre Ebene
+/// den Wert trägt (bei Schlüsseln: wenn er vom Geerbten abweicht), sonst „geerbt“.
+/// Die Pläne für Bearbeiten, „Für alle setzen“ und „Abweichung entfernen“ liefern die Schreibaufträge an die Ebenen;
+/// Apply wendet sie auf den Stand an, damit das Fenster ohne neues Lesen weiterzeigt. Ein Schlüssel von VerInfo_Keys
+/// lässt sich nur über die ganze Liste der Ebene schreiben: Eine eigene Liste ersetzt die geerbte; eine Liste, die
+/// der geerbten gleicht, wird entfernt.
+/// Nach einem Build erhöht PlanIncrement die Buildnummer, wenn Atlas zählen soll und die IDE es nicht selbst tut.
+/// </remarks>
+unit Atlas.IDE.Build.VersionInfo.View;
 
 interface
 
@@ -40,6 +43,8 @@ type
     /// </summary>
     class function Effective(const ASnapshot: TAtlasVersionSnapshot; const ASite: TAtlasVersionSite;
       const AOption: string; out AValue: string; out AOrigin: TAtlasVersionSite): Boolean; static;
+    /// <summary>Tabelle aus dem Stand ASnapshot: eine Zeile je Versionsoption und je Schlüssel, eine Spalte je
+    /// Ebene.</summary>
     class function Table(const ASnapshot: TAtlasVersionSnapshot): TAtlasVersionTable; static;
     /// <summary>Prüft eine Eingabe für die Zeile und bringt sie in die Schreibweise der Projektdatei (Zahlen ohne
     /// Leerraum, Schalter als true/false).</summary>

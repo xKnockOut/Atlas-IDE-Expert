@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Build.Tasks.Setup.Json;
-
-// Projektaufgaben einrichten (#2298), Teil ohne VCL: neue Aufgaben in den Abschnitt tasks einer atlas.json
-// einfügen, ohne den Rest der Datei anzufassen. Es wird nur Text eingefügt: Der Text davor und dahinter bleibt Zeichen
-// für Zeichen erhalten (Einrückung, Kommentare, Reihenfolge, Zeilenenden). Neue Zeilen nehmen den Zeilenumbruch und
-// die Einrückung, die die Datei schon hat (ohne: CRLF und zwei Leerzeichen).
-// - Mit Abschnitt tasks: die neuen Einträge kommen hinter den letzten Eintrag.
-// - Ohne tasks: der Abschnitt kommt als letztes Mitglied des Wurzelobjekts.
-// - Fehlende bzw. leere Datei: eine neue Datei mit nur diesem Abschnitt.
-// Kommentare und ein Komma am Ende (wie bei den Einstellungen erlaubt) werden gelesen. Welche Namen schon in der
-// Datei stehen, liefert TaskNames.
+﻿/// <summary>Projektaufgaben einrichten, Teil ohne VCL: neue Aufgaben in den Abschnitt tasks einer atlas.json
+/// einfügen.</summary>
+/// <remarks>
+/// Projektaufgaben einrichten (#2298), Teil ohne VCL: neue Aufgaben in den Abschnitt tasks einer atlas.json
+/// einfügen, ohne den Rest der Datei anzufassen. Es wird nur Text eingefügt: Der Text davor und dahinter bleibt Zeichen
+/// für Zeichen erhalten (Einrückung, Kommentare, Reihenfolge, Zeilenenden). Neue Zeilen nehmen den Zeilenumbruch und
+/// die Einrückung, die die Datei schon hat (ohne: CRLF und zwei Leerzeichen).
+/// - Mit Abschnitt tasks: die neuen Einträge kommen hinter den letzten Eintrag.
+/// - Ohne tasks: der Abschnitt kommt als letztes Mitglied des Wurzelobjekts.
+/// - Fehlende bzw. leere Datei: eine neue Datei mit nur diesem Abschnitt.
+/// Kommentare und ein Komma am Ende (wie bei den Einstellungen erlaubt) werden gelesen. Welche Namen schon in der
+/// Datei stehen, liefert TaskNames.</remarks>
+unit Atlas.IDE.Build.Tasks.Setup.Json;
 
 interface
 

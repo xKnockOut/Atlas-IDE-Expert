@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Hosting.FastTimer;
-
-// Schneller Takt für den Wächter des Programmendes (#2300): Ein Zeitgeber im Hauptthread, der alle cTickMs ruft und
-// sich selbst ausschaltet, sobald der Aufruf False liefert. Ohne Debugger kennt die IDE kein Ereignis für den
-// Programmstart; kurz nach „Ohne Debugger starten“ fragt die Shell darum die Prozessliste im schnellen Takt, damit ein
-// Programm, das nur Millisekunden läuft, nicht entgeht (Atlas.IDE.Build.StartProfiles.AfterWatch). Den Rest der Zeit
-// ruht der Zeitgeber; den Grundtakt von 500 ms liefert Atlas.IDE.Build.Tasks.Hosting.Ticker. Nur im Hauptthread.
+﻿/// <summary>Schneller Takt für den Wächter des Programmendes, der sich ausschaltet, sobald der Aufruf False
+/// liefert.</summary>
+/// <remarks>
+/// Schneller Takt für den Wächter des Programmendes (#2300): Ein Zeitgeber im Hauptthread, der alle cTickMs ruft und
+/// sich selbst ausschaltet, sobald der Aufruf False liefert. Ohne Debugger kennt die IDE kein Ereignis für den
+/// Programmstart; kurz nach „Ohne Debugger starten“ fragt die Shell darum die Prozessliste im schnellen Takt, damit ein
+/// Programm, das nur Millisekunden läuft, nicht entgeht (Atlas.IDE.Build.StartProfiles.AfterWatch). Den Rest der Zeit
+/// ruht der Zeitgeber; den Grundtakt von 500 ms liefert Atlas.IDE.Build.Tasks.Hosting.Ticker. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Build.StartProfiles.Hosting.FastTimer;
 
 interface
 
@@ -19,6 +22,7 @@ type
   private
     FTimer: TTimer;
     FOnTick: TFunc<Boolean>;
+    /// <summary>Ruft den Aufruf und schaltet den Zeitgeber aus, wenn er fehlt oder False liefert.</summary>
     procedure TimerTick(Sender: TObject);
   public
     /// <summary>AOnTick liefert, ob der Takt weiterlaufen soll.</summary>

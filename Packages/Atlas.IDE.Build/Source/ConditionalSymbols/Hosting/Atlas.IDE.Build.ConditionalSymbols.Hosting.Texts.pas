@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Bedingte Symbole“ (#572) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Bedingte Symbole“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Bedingte Symbole“ (#572) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.ConditionalSymbols.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasConditionalStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasConditionalTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasConditionalTextId; const AArgs: array of const): string; static;

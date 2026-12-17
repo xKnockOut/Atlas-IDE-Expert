@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.Shell.RuntimeFiles;
-
-// Laufzeitdateien ermitteln (#573) in der IDE: setzt die Dienste des Fensters „Laufzeitdateien“
-// (Atlas.IDE.Build.RuntimeFiles.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (gebunden an den Scope des Moduls), das aktive Projekt mit Konfiguration und Plattform, das Kopieren
-// einer Datei und die Meldungsansicht. Dazu ein Teilnehmer an den Compile-Ereignissen: Nach einem erfolgreichen
-// Release-Build des Benutzers (build.runtimeFilesAfterRelease) meldet er in einer Zeile, was fehlt. Nur im
-// Hauptthread.
+﻿/// <summary>Laufzeitdateien ermitteln in der IDE: setzt die Dienste zusammen, dazu den Teilnehmer nach dem
+/// Release-Build.</summary>
+/// <remarks>
+/// Laufzeitdateien ermitteln (#573) in der IDE: setzt die Dienste des Fensters „Laufzeitdateien“
+/// (Atlas.IDE.Build.RuntimeFiles.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (gebunden an den Scope des Moduls), das aktive Projekt mit Konfiguration und Plattform, das Kopieren
+/// einer Datei und die Meldungsansicht. Dazu ein Teilnehmer an den Compile-Ereignissen: Nach einem erfolgreichen
+/// Release-Build des Benutzers (build.runtimeFilesAfterRelease) meldet er in einer Zeile, was fehlt. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.RuntimeFiles;
 
 interface
 
@@ -20,6 +22,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Teilnehmer und Dienste zurücknehmen; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Laufzeitdateien ermitteln …“.</summary>
     class procedure Show; static;

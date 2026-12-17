@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.Snapshots.Hosting.Service;
-
-// „Was hat den Build kaputt gemacht?“ (#555): Nach jedem erfolgreichen Build des Benutzers lässt die Unit den Server
-// den Stand der Quelltexte des Projekts merken (atlas.server.buildSnapshots, nur Geändertes, die letzten
-// build.snapshots Stände). Scheitert ein Build, fragt sie den Server nach den seither geänderten Dateien, stellt die
-// mit Fehlern nach vorn und meldet sie in der Gruppe Atlas des Meldungsfensters; der Befehl bietet sie zur Auswahl
-// an und zeigt den Unterschied einer Datei zu ihrem Stand beim letzten erfolgreichen Build. Hintergrundläufe von
-// Atlas und Builds auf Anfrage eines Assistenten zählen nicht. Nur im Hauptthread.
+﻿/// <summary>„Was hat den Build kaputt gemacht?“: Stand nach erfolgreichem Build merken lassen, nach einem Fehlschlag
+/// die Änderungen melden und vergleichen.</summary>
+/// <remarks>
+/// „Was hat den Build kaputt gemacht?“ (#555): Nach jedem erfolgreichen Build des Benutzers lässt die Unit den Server
+/// den Stand der Quelltexte des Projekts merken (atlas.server.buildSnapshots, nur Geändertes, die letzten
+/// build.snapshots Stände). Scheitert ein Build, fragt sie den Server nach den seither geänderten Dateien, stellt die
+/// mit Fehlern nach vorn und meldet sie in der Gruppe Atlas des Meldungsfensters; der Befehl bietet sie zur Auswahl
+/// an und zeigt den Unterschied einer Datei zu ihrem Stand beim letzten erfolgreichen Build. Hintergrundläufe von
+/// Atlas und Builds auf Anfrage eines Assistenten zählen nicht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Snapshots.Hosting.Service;
 
 interface
 
@@ -22,21 +24,36 @@ type
     /// <summary>Dateien mit Fehlern des letzten gescheiterten Builds von FErrorProject.</summary>
     FErrors: TArray<string>;
     FErrorProject: string;
+    /// <summary>Argumente von atlas.server.buildSnapshots für das Ziel ATarget, die Art AMode und die Datei
+    /// AFile.</summary>
     function Arguments(const ATarget: TAtlasSnapshotTarget; const AMode: string; const AFile: string): string;
+    /// <summary>Lässt den Server den Stand von ATarget merken.</summary>
     procedure Store(const ATarget: TAtlasSnapshotTarget);
+    /// <summary>Liest die Antwort auf das Merken und meldet die Änderungen weiter.</summary>
     procedure StoreAnswered(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime; const AAnswer: string);
+    /// <summary>Meldet das Merken an den Dienst Stored, wenn es ihn gibt.</summary>
     procedure NotifyStored(const ATarget: TAtlasSnapshotTarget; ATime: TDateTime; AKnown: Boolean;
       const AChanges: TArray<TAtlasSnapshotChange>);
+    /// <summary>Fragt den Server nach den Änderungen seit dem letzten erfolgreichen Build von ATarget; auf Befehl
+    /// (AInteractive) meldet es einen fehlenden Server.</summary>
     procedure Query(const ATarget: TAtlasSnapshotTarget; AInteractive: Boolean);
+    /// <summary>Liest die Antwort mit den Änderungen und meldet oder bietet sie an.</summary>
     procedure QueryAnswered(const ATarget: TAtlasSnapshotTarget; AInteractive: Boolean; const AAnswer: string);
+    /// <summary>Meldet „keine Änderung“, bietet die Änderungen auf Befehl zur Auswahl an oder schreibt sie als
+    /// Meldungen.</summary>
     procedure Report(const AChanges: TArray<TAtlasSnapshotChange>; AInteractive: Boolean;
       const ATarget: TAtlasSnapshotTarget; const ATime: string);
+    /// <summary>Bietet die Änderungen im Hauptthread zur Auswahl an und vergleicht die gewählte Datei.</summary>
     procedure Offer(const AChanges: TArray<TAtlasSnapshotChange>; const ATarget: TAtlasSnapshotTarget;
       const ATime: string);
+    /// <summary>Zeigt den Unterschied der Datei zu ihrem alten Stand; neue Dateien gegen einen leeren Text.</summary>
     procedure Compare(const AChange: TAtlasSnapshotChange; const ATarget: TAtlasSnapshotTarget);
+    /// <summary>Liest den alten Stand aus der Antwort und zeigt den Unterschied zum jetzigen Text.</summary>
     procedure OldAnswered(const AChange: TAtlasSnapshotChange; const AAnswer: string);
+    /// <summary>Dateien mit Fehlern des letzten gescheiterten Builds von AProject.</summary>
     function ErrorsOf(const AProject: string): TArray<string>;
   public
+    /// <summary>Merkt die Dienste der IDE.</summary>
     constructor Create(const AServices: TAtlasSnapshotServices);
     /// <summary>Ein Compilerlauf ist zu Ende: bei Erfolg Stand merken, sonst die geänderten Dateien melden.
     /// </summary>

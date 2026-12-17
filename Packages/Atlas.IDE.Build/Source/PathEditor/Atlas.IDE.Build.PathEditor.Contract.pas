@@ -1,9 +1,12 @@
-﻿unit Atlas.IDE.Build.PathEditor.Contract;
-
-// Pfad-Editor für Such- und Bibliothekspfade (#781): was das Fenster (Hosting) von der IDE-Seite braucht. Die Listen
-// selbst (TAtlasPathSource mit den Ebenen, Zeilen, Zusammenfassung) beschreibt Atlas.Plugin.Projects.PathList.Contract,
-// gerechnet werden sie in Atlas.Plugin.Projects.PathEditor. Wie die IDE die Listen liest und schreibt, Ordner prüft und
-// wählt und Makros einsetzt, setzt die Shell (Open Tools API, Registry, Dateisystem).
+﻿/// <summary>Vertrag des Pfad-Editors für Such- und Bibliothekspfade: was das Fenster von der IDE-Seite
+/// braucht.</summary>
+/// <remarks>
+/// Pfad-Editor für Such- und Bibliothekspfade (#781): was das Fenster (Hosting) von der IDE-Seite braucht. Die Listen
+/// selbst (TAtlasPathSource mit den Ebenen, Zeilen, Zusammenfassung) beschreibt
+/// Atlas.Plugin.Projects.PathList.Contract, gerechnet werden sie in Atlas.Plugin.Projects.PathEditor. Wie die IDE die
+/// Listen liest und schreibt, Ordner prüft und wählt und Makros einsetzt, setzt die Shell (Open Tools API, Registry,
+/// Dateisystem).</remarks>
+unit Atlas.IDE.Build.PathEditor.Contract;
 
 interface
 

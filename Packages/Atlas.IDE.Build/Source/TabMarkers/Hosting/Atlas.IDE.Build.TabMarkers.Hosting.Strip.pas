@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.TabMarkers.Hosting.Strip;
-
-// Zugriff auf das Steuerelement der Reiter im Editorfenster (#563). Die Open Tools API kennt es nicht; die IDE führt es
-// als „TabControl“ (TTabSet-Abkömmling) mit der veröffentlichten Eigenschaft „Tabs“ (siehe Atlas.ToolsApi.Editor.Tabs).
-// Wo ein Reiter liegt, sagt seine Methode ItemRect(Index). Weil weder diese Methode noch die Klasse zugesichert sind,
-// prüft Probe sie über die Laufzeit-Typinformation, bevor Atlas etwas zeichnet: Fehlt etwas, nennt Probe den Grund und
-// Atlas zeichnet nichts (die Marken schalten sich selbst ab, die Reiter bleiben unberührt).
-// Nur im Hauptthread.
+﻿/// <summary>Zugriff auf das Steuerelement der Reiter im Editorfenster, geprüft über die
+/// Laufzeit-Typinformation.</summary>
+/// <remarks>
+/// Zugriff auf das Steuerelement der Reiter im Editorfenster (#563). Die Open Tools API kennt es nicht; die IDE führt
+/// es als „TabControl“ (TTabSet-Abkömmling) mit der veröffentlichten Eigenschaft „Tabs“ (siehe
+/// Atlas.ToolsApi.Editor.Tabs). Wo ein Reiter liegt, sagt seine Methode ItemRect(Index). Weil weder diese Methode noch
+/// die Klasse zugesichert sind, prüft Probe sie über die Laufzeit-Typinformation, bevor Atlas etwas zeichnet: Fehlt
+/// etwas, nennt Probe den Grund und Atlas zeichnet nichts (die Marken schalten sich selbst ab, die Reiter bleiben
+/// unberührt). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.TabMarkers.Hosting.Strip;
 
 interface
 
@@ -23,6 +25,7 @@ type
     FItemRect: TRttiMethod;
     FFailures: Integer;
     FLastError: string;
+    /// <summary>Merkt das Steuerelement AControl und seine Methode ItemRect AItemRect.</summary>
     constructor Create(AControl: TWinControl; AItemRect: TRttiMethod);
   public
     /// <summary>Den Zugriff auf AControl aufbauen; nil mit dem Grund in AReason, wenn AControl kein Fenster ist, keine
@@ -40,6 +43,7 @@ type
     property Failures: Integer read FFailures;
     /// <summary>Meldung des letzten Fehlschlags von ItemRect; leer, wenn es nie scheiterte.</summary>
     property LastError: string read FLastError;
+    /// <summary>Das Steuerelement der Reiter.</summary>
     property Control: TWinControl read FControl;
   end;
 

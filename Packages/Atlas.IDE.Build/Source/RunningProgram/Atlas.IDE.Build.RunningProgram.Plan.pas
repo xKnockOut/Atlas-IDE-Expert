@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Build.RunningProgram.Plan;
-
-// Laufendes Programm vor dem Build beenden (#551), ohne Windows und Open Tools API:
-// Läuft die Ausgabedatei eines Projekts noch außerhalb des Debuggers, scheitert der
-// Build erst am Ende mit F2039. TAtlasRunningProgram entscheidet vor dem Compile,
-// was geschieht:
-// - build.stopRunningProgram = never: nichts (die IDE wie bisher).
-// - Prozesse im Debugger der IDE zählen nicht; deren Verhalten bleibt unverändert.
-// - Programm (.exe): ask fragt, always beendet ohne Rückfrage. Hintergrundprüfungen
-//   von Atlas fragen nie; Builds eines KI-Assistenten fragen nicht (niemand sieht die
-//   Rückfrage) und beenden nur mit always.
-// - Package (.bpl): Ist die BPL in einem anderen Prozess geladen, nennt ein Hinweis
-//   den Prozess; beendet wird nie.
-// - Syntaxprüfung und Bereinigen schreiben keine Ausgabe: nichts.
-// Die Prozessliste kommt von außen (IDE-Schicht: Toolhelp), damit die Tests ohne IDE
-// mit gefälschten Listen laufen.
+﻿/// <summary>Entscheidung, was mit einem noch laufenden Programm vor dem Build geschieht, ohne Windows und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Laufendes Programm vor dem Build beenden (#551), ohne Windows und Open Tools API:
+/// Läuft die Ausgabedatei eines Projekts noch außerhalb des Debuggers, scheitert der
+/// Build erst am Ende mit F2039. TAtlasRunningProgram entscheidet vor dem Compile,
+/// was geschieht:
+/// - build.stopRunningProgram = never: nichts (die IDE wie bisher).
+/// - Prozesse im Debugger der IDE zählen nicht; deren Verhalten bleibt unverändert.
+/// - Programm (.exe): ask fragt, always beendet ohne Rückfrage. Hintergrundprüfungen
+///   von Atlas fragen nie; Builds eines KI-Assistenten fragen nicht (niemand sieht die
+///   Rückfrage) und beenden nur mit always.
+/// - Package (.bpl): Ist die BPL in einem anderen Prozess geladen, nennt ein Hinweis
+///   den Prozess; beendet wird nie.
+/// - Syntaxprüfung und Bereinigen schreiben keine Ausgabe: nichts.
+/// Die Prozessliste kommt von außen (IDE-Schicht: Toolhelp), damit die Tests ohne IDE
+/// mit gefälschten Listen laufen.</remarks>
+unit Atlas.IDE.Build.RunningProgram.Plan;
 
 interface
 
@@ -33,6 +35,7 @@ type
     Path: string;
     /// <summary>Name des Prozesses für Hinweise, z. B. "AtlasDemo.exe".</summary>
     Name: string;
+    /// <summary>Prozess mit Kennung APid, Pfad APath und Namen AName.</summary>
     class function Create(APid: Cardinal; const APath, AName: string): TAtlasRunningProcess; static;
   end;
 

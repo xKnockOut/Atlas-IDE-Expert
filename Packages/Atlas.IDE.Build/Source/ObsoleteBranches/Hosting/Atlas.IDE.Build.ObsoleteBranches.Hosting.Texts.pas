@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.ObsoleteBranches.Hosting.Texts;
-
-// Oberflächentexte des Befehls „Veraltete Versionszweige auflösen“ (#574) auf Deutsch und Englisch. Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte von „Veraltete Versionszweige auflösen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Befehls „Veraltete Versionszweige auflösen“ (#574) auf Deutsch und Englisch. Die Sprache
+/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.ObsoleteBranches.Hosting.Texts;
 
 interface
 
@@ -13,6 +14,7 @@ type
 
   TAtlasObsoleteStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasObsoleteTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasObsoleteTextId; const AArgs: array of const): string; static;

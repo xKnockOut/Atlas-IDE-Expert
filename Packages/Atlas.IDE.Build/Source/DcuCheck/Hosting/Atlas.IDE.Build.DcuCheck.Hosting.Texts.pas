@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Build.DcuCheck.Hosting.Texts;
-
-// Oberflächentexte der Prüfung auf veraltete und fremde .dcu-Dateien (#552), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung.
+﻿/// <summary>Oberflächentexte der Prüfung auf veraltete und fremde .dcu-Dateien auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte der Prüfung auf veraltete und fremde .dcu-Dateien (#552), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung.</remarks>
+unit Atlas.IDE.Build.DcuCheck.Hosting.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasDcuTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasDcuTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasDcuTextId; const AArgs: array of const): string; static;

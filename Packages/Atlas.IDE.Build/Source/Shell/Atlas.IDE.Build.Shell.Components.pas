@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Build.Shell.Components;
-
-// Fenster „Atlas Components“ (#3618) in der IDE: setzt die Dienste des Fensters
-// (Atlas.IDE.Build.Components.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt mit
-// Konfiguration und Plattform, das Format der Stückliste (build.sbomFormat), die Einstellungsdateien (atlas.json des
-// Projekts, globale Datei) mit Lesen und atomarem Schreiben (BOM bleibt), das Schreiben der CSV-Datei und ihr
-// Trennzeichen (build.componentsCsvSeparator, #3886), den Explorer und die Meldungsansicht.
-// Nur im Hauptthread.
+﻿/// <summary>Fenster „Atlas Components“ in der IDE: setzt seine Dienste aus Serverbefehl, Projekt, Einstellungsdateien,
+/// Explorer und Meldungen zusammen.</summary>
+/// <remarks>
+/// Fenster „Atlas Components“ (#3618) in der IDE: setzt die Dienste des Fensters
+/// (Atlas.IDE.Build.Components.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt mit
+/// Konfiguration und Plattform, das Format der Stückliste (build.sbomFormat), die Einstellungsdateien (atlas.json des
+/// Projekts, globale Datei) mit Lesen und atomarem Schreiben (BOM bleibt), das Schreiben der CSV-Datei und ihr
+/// Trennzeichen (build.componentsCsvSeparator, #3886), den Explorer und die Meldungsansicht.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.Components;
 
 interface
 
@@ -20,6 +22,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Dienste zurücknehmen und das Fenster freigeben; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Atlas: Komponenten (Stückliste) …“.</summary>
     class procedure Show; static;

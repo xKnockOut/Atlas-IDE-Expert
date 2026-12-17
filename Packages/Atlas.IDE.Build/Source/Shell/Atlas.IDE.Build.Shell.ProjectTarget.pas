@@ -1,7 +1,10 @@
-﻿unit Atlas.IDE.Build.Shell.ProjectTarget;
-
-// Das aktive Projekt mit Konfiguration und Plattform (#573, #559): Die Teile der Build-Werkzeuge, die ein gebautes
-// Programm auswerten, fragen es hier, statt es jeder für sich aus der Open Tools API zu holen. Nur im Hauptthread.
+﻿/// <summary>Das aktive Projekt mit Konfiguration und Plattform für die Teile, die ein gebautes Programm
+/// auswerten.</summary>
+/// <remarks>
+/// Das aktive Projekt mit Konfiguration und Plattform (#573, #559): Die Teile der Build-Werkzeuge, die ein gebautes
+/// Programm auswerten, fragen es hier, statt es jeder für sich aus der Open Tools API zu holen. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Build.Shell.ProjectTarget;
 
 interface
 

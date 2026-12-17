@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Build.GroupOrder.Hosting.Service;
-
-// Prüfung der Kompilierreihenfolge einer Projektgruppe (#557): fragt den Server (atlas.server.groupOrder) nach den
-// Verstößen der geöffneten Gruppe und schreibt sie als Zeilen in die Gruppe Atlas des Meldungsfensters (Reihenfolge
-// und Zyklen mit Weg). Auf Befehl (AInteractive) bietet sie je falscher Reihenfolge die Korrektur an: die
-// Abhängigkeit in der .groupproj eintragen; die IDE baut dann zuerst das Package. Vor einem Gruppen-Build nur die
-// Meldungen, ohne Rückfrage. Ohne Verstöße schweigt sie, auf Befehl meldet sie das Ergebnis. Nur im Hauptthread.
+﻿/// <summary>Prüfung der Kompilierreihenfolge einer Projektgruppe: Verstöße vom Server ins Meldungsfenster, auf Befehl
+/// mit Korrektur in der .groupproj.</summary>
+/// <remarks>
+/// Prüfung der Kompilierreihenfolge einer Projektgruppe (#557): fragt den Server (atlas.server.groupOrder) nach den
+/// Verstößen der geöffneten Gruppe und schreibt sie als Zeilen in die Gruppe Atlas des Meldungsfensters (Reihenfolge
+/// und Zyklen mit Weg). Auf Befehl (AInteractive) bietet sie je falscher Reihenfolge die Korrektur an: die
+/// Abhängigkeit in der .groupproj eintragen; die IDE baut dann zuerst das Package. Vor einem Gruppen-Build nur die
+/// Meldungen, ohne Rückfrage. Ohne Verstöße schweigt sie, auf Befehl meldet sie das Ergebnis. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Build.GroupOrder.Hosting.Service;
 
 interface
 
@@ -17,13 +20,23 @@ type
   private
     FServices: TAtlasGroupOrderServices;
     FGroup: string;
+    /// <summary>Argumente von atlas.server.groupOrder für die Gruppe; mit AApply die einzutragenden Korrekturen, sonst
+    /// auf Wunsch mit Prüfung der Ausgabeordner.</summary>
     function Arguments(const AApply: string): string;
+    /// <summary>Schreibt den Befund AFinding als Meldung (falsche Reihenfolge oder Zyklus mit Weg).</summary>
     procedure Report(const AFinding: TAtlasGroupOrderFinding);
+    /// <summary>Meldet die Befunde zu den Ausgabeordnern aus AAnswer und gibt ihre Zahl zurück.</summary>
     function ReportOutputDirs(const AAnswer: string): Integer;
+    /// <summary>Wertet die Antwort aus, meldet die Befunde und bietet auf Befehl (AInteractive) Korrekturen an; ADone
+    /// erhält die Zahl der Befunde.</summary>
     procedure Answered(AInteractive: Boolean; const AAnswer: string; const ADone: TProc<Integer>);
+    /// <summary>Fragt je falscher Reihenfolge, ob die Abhängigkeit eingetragen werden soll, und lässt den Server die
+    /// gewählten eintragen.</summary>
     procedure OfferFixes(const AFindings: TArray<TAtlasGroupOrderFinding>);
+    /// <summary>Meldet die eingetragenen Korrekturen AFixes mit dem Text aus der Antwort des Servers.</summary>
     procedure Fixed(const AFixes: TArray<TAtlasGroupOrderFinding>; const AAnswer: string);
   public
+    /// <summary>Merkt die Dienste der IDE.</summary>
     constructor Create(const AServices: TAtlasGroupOrderServices);
     /// <summary>Prüft die geöffnete Projektgruppe; ADone (optional) bekommt die Zahl der Verstöße (Reihenfolge und
     /// Zyklen), -1 ohne Gruppe, ohne Server oder bei unlesbarer Gruppe. Der Aufrufer hält das Objekt bis dahin.

@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Build.VersionInfo.Hosting.Service;
-
-// „Versionsinfo (Atlas) …“ (#790) in der IDE:
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die aktive Projektdatei bestimmen, den Stand der
-//   Versionsoptionen aus den Projektoptionen der IDE holen und den modalen Dialog zeigen
-//   (Atlas.IDE.Build.VersionInfo.Hosting.Dialog). Der Dialog schreibt über den Dienst Write der Shell zurück.
-// - ProjectBuilt (Compile-Ereignis, von der Shell gerufen): Nach einem gelungenen Build erhöht Atlas die Buildnummer,
-//   wenn dialogs.versionInfo.autoIncrement es verlangt; zählt die IDE selbst, bleibt Atlas still und weist einmal je
-//   Projekt darauf hin.
-// - Dienste (aktives Projekt, Stand, Schreiben, Einstellung, Meldungen) und die Logik
-//   (Atlas.IDE.Build.VersionInfo.View) reicht die Shell als TAtlasVersionInfoServices herein und nimmt sie beim
-//   Abmelden zurück (Regel 3).
-// Nur im Hauptthread.
+﻿/// <summary>„Versionsinfo (Atlas) …“ in der IDE: Dialog zeigen und die Buildnummer nach dem Build erhöhen.</summary>
+/// <remarks>
+/// „Versionsinfo (Atlas) …“ (#790) in der IDE:
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die aktive Projektdatei bestimmen, den Stand der
+///   Versionsoptionen aus den Projektoptionen der IDE holen und den modalen Dialog zeigen
+///   (Atlas.IDE.Build.VersionInfo.Hosting.Dialog). Der Dialog schreibt über den Dienst Write der Shell zurück.
+/// - ProjectBuilt (Compile-Ereignis, von der Shell gerufen): Nach einem gelungenen Build erhöht Atlas die Buildnummer,
+///   wenn dialogs.versionInfo.autoIncrement es verlangt; zählt die IDE selbst, bleibt Atlas still und weist einmal je
+///   Projekt darauf hin.
+/// - Dienste (aktives Projekt, Stand, Schreiben, Einstellung, Meldungen) und die Logik
+///   (Atlas.IDE.Build.VersionInfo.View) reicht die Shell als TAtlasVersionInfoServices herein und nimmt sie beim
+///   Abmelden zurück (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.VersionInfo.Hosting.Service;
 
 interface
 
@@ -28,10 +29,15 @@ type
     /// <summary>Projekte (kleingeschrieben), bei denen der Hinweis „die IDE zählt selbst“ schon kam.</summary>
     FNoticed: TArray<string>;
   private
+    /// <summary>Wurde der Hinweis für AProject schon gezeigt? Merkt das Projekt beim ersten Aufruf.</summary>
     class function WasNoticed(const AProject: string): Boolean; static;
+    /// <summary>Erhöht die Buildnummer von AProject nach AWrites; zählt die IDE selbst, folgt nur einmal ein
+    /// Hinweis.</summary>
     class procedure Increment(const AProject: string; const AWrites: TAtlasVersionIncrement); static;
   public
+    /// <summary>Merkt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasVersionInfoServices); static;
+    /// <summary>Vergisst die Dienste.</summary>
     class procedure Uninstall; static;
     /// <summary>Den Dialog für die aktive Projektdatei zeigen.</summary>
     class procedure Execute; static;

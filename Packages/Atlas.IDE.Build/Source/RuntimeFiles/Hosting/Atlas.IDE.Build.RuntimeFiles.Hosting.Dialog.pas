@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog;
-
-// Modaler Dialog „Laufzeitdateien“ (#573), reine VCL, im Code gebaut: oben die Zusammenfassung, darunter je Datei
-// eine Zeile (Datei, wo sie liegt, wozu), unten „Liste kopieren“ (Zwischenablage), „Neben die exe kopieren“ (über
-// OnCopyNextToExe, mit Rückfrage des Aufrufers) und „Schließen“. Die Zeilen holt der Server; der Dialog ändert
-// nichts selbst.
+﻿/// <summary>Modaler Dialog „Laufzeitdateien“ (VCL, im Code gebaut): eine Zeile je Datei, Liste kopieren und neben die
+/// exe kopieren.</summary>
+/// <remarks>
+/// Modaler Dialog „Laufzeitdateien“ (#573), reine VCL, im Code gebaut: oben die Zusammenfassung, darunter je Datei
+/// eine Zeile (Datei, wo sie liegt, wozu), unten „Liste kopieren“ (Zwischenablage), „Neben die exe kopieren“ (über
+/// OnCopyNextToExe, mit Rückfrage des Aufrufers) und „Schließen“. Die Zeilen holt der Server; der Dialog ändert
+/// nichts selbst.</remarks>
+unit Atlas.IDE.Build.RuntimeFiles.Hosting.Dialog;
 
 interface
 
@@ -28,13 +30,19 @@ type
     FOnCopyNextToExe: TAtlasRuntimeFilesCopyRequest;
     FNote: TAtlasNoteLabel;
     FList: TAtlasListView;
+    /// <summary>Legt die Spalten an und füllt eine Zeile je Datei.</summary>
     procedure FillRows;
+    /// <summary>Kopiert die Liste in die Zwischenablage.</summary>
     procedure CopyListClick(Sender: TObject);
+    /// <summary>Kopiert die Dateien neben die exe und zeigt das Ergebnis.</summary>
     procedure CopyNextClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog mit dem Bericht AReport und dem Text AListText für die Zwischenablage.</summary>
     constructor CreateDialog(AOwner: TComponent; const AReport: TAtlasRuntimeReport; const AListText: string);
     /// <summary>Wo die Datei liegt, als Text der Spalte.</summary>
     class function LocationText(ALocation: TAtlasRuntimeLocation): string; static;
+    /// <summary>Kopiert die Dateien neben die exe (mit Rückfrage des Aufrufers) und gibt den Ergebnistext
+    /// zurück.</summary>
     property OnCopyNextToExe: TAtlasRuntimeFilesCopyRequest read FOnCopyNextToExe write FOnCopyNextToExe;
   end;
 

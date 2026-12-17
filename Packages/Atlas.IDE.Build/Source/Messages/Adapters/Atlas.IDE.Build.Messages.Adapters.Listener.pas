@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.Messages.Adapters.Listener;
-
-// Hörer auf bewertete Builds des Benutzers (#518): erfüllt IAtlasBuildVerdictListener (Atlas.Plugin.Build.Contract) und
-// reicht jeden Build mit seinen Meldungen an den Verlauf der Compilermeldungen. Die Shell meldet ihn über den Scope des
-// Moduls an und löst ihn wieder, wenn das Fenster nicht mehr gebraucht wird (Regel 4).
+﻿/// <summary>Hörer auf bewertete Builds des Benutzers: reicht jeden Build mit seinen Meldungen an den Verlauf der
+/// Compilermeldungen.</summary>
+/// <remarks>
+/// Hörer auf bewertete Builds des Benutzers (#518): erfüllt IAtlasBuildVerdictListener (Atlas.Plugin.Build.Contract)
+/// und reicht jeden Build mit seinen Meldungen an den Verlauf der Compilermeldungen. Die Shell meldet ihn über den
+/// Scope des Moduls an und löst ihn wieder, wenn das Fenster nicht mehr gebraucht wird (Regel 4).</remarks>
+unit Atlas.IDE.Build.Messages.Adapters.Listener;
 
 interface
 
@@ -16,7 +18,9 @@ type
   private
     FSink: TAtlasBuildMessagesSink;
   public
+    /// <summary>Merkt, wohin die Meldungen eines Builds gehen.</summary>
     constructor Create(const ASink: TAtlasBuildMessagesSink);
+    /// <inheritdoc/>
     procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict);
   end;

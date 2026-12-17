@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Build.Components.Hosting.Frame;
-
-// Inhalt des Fensters „Atlas Components“ (#3618), im Code gebaut. Von oben nach unten: die Befehlszeile (Stückliste
-// speichern …, CSV exportieren …, Angaben ergänzen …, Aktualisieren), die Filterzeile (Herkunft, nur fehlende
-// Angaben) mit der Suche, die Liste mit Gruppen (Embarcadero, Bibliotheken, Projektgruppe, Laufzeitdateien), der
-// Detailbereich der gewählten Zeile, die Statuszeile und die Tastenzeile. Der Detailbereich gibt bei wenig Platz
-// zuerst nach (nie unter 60, die Liste nie unter 100 logische Pixel); darunter scrollt sein Inhalt.
-// Der Frame zeigt, was die IDE-Schicht mit SetData liefert; Filter und Suche wendet er selbst an (View). Die Befehle
-// gehen als Ereignisse an die IDE-Schicht (Atlas.IDE.Build.Components.Hosting.Service).
-// Tasten in der Liste: Enter öffnet den Ordner, F2 ergänzt die Angaben, Strg+S speichert die Stückliste, Strg+E
-// exportiert die gezeigten Zeilen als CSV (#3886, auch im Kontextmenü der Liste), F5 aktualisiert. Nach dem Export
-// steht ein Hinweis (ShowNotice) hinter der Statuszeile, bis neue Daten oder ein anderer Zustand kommen.
+﻿/// <summary>Inhalt des Fensters „Atlas Components“ (VCL, im Code gebaut): Befehle, Filter, Liste mit Gruppen, Details
+/// und Statuszeile.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas Components“ (#3618), im Code gebaut. Von oben nach unten: die Befehlszeile (Stückliste
+/// speichern …, CSV exportieren …, Angaben ergänzen …, Aktualisieren), die Filterzeile (Herkunft, nur fehlende
+/// Angaben) mit der Suche, die Liste mit Gruppen (Embarcadero, Bibliotheken, Projektgruppe, Laufzeitdateien), der
+/// Detailbereich der gewählten Zeile, die Statuszeile und die Tastenzeile. Der Detailbereich gibt bei wenig Platz
+/// zuerst nach (nie unter 60, die Liste nie unter 100 logische Pixel); darunter scrollt sein Inhalt.
+/// Der Frame zeigt, was die IDE-Schicht mit SetData liefert; Filter und Suche wendet er selbst an (View). Die Befehle
+/// gehen als Ereignisse an die IDE-Schicht (Atlas.IDE.Build.Components.Hosting.Service).
+/// Tasten in der Liste: Enter öffnet den Ordner, F2 ergänzt die Angaben, Strg+S speichert die Stückliste, Strg+E
+/// exportiert die gezeigten Zeilen als CSV (#3886, auch im Kontextmenü der Liste), F5 aktualisiert. Nach dem Export
+/// steht ein Hinweis (ShowNotice) hinter der Statuszeile, bis neue Daten oder ein anderer Zustand kommen.</remarks>
+unit Atlas.IDE.Build.Components.Hosting.Frame;
 
 interface
 
@@ -71,13 +73,22 @@ type
     FParts: TParts;
     FEvents: TEvents;
     FData: TData;
+    /// <summary>Hat die Liste ein Handle (bei Bedarf angelegt)?</summary>
     function ListReady: Boolean;
+    /// <summary>Filter aus Herkunft, „nur fehlende Angaben“ und Suchtext.</summary>
     function CurrentFilter: TAtlasComponentFilter;
+    /// <summary>Füllt die Liste nach Filter neu, sobald die Daten bereit sind.</summary>
     procedure Fill;
+    /// <summary>Aktualisiert Details, Statuszeile und Schaltflächen nach Zustand und Auswahl.</summary>
     procedure UpdateDisplay;
+    /// <summary>Filter oder Suche geändert: füllt die Liste neu.</summary>
     procedure FilterChanged(Sender: TObject);
+    /// <summary>Auswahl geändert: aktualisiert die Anzeige.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Tasten der Liste: Eingabe öffnet den Ordner, F2 ergänzt die Angaben, F5 liest neu, Strg+S speichert,
+    /// Strg+E exportiert als CSV.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Doppelklick öffnet den Ordner der gewählten Zeile.</summary>
     procedure ListDoubleClick(Sender: TObject);
     /// <summary>Knopf oder Menüeintrag eines Befehls (Tag: cCommand…) meldet das Ereignis dazu.</summary>
     procedure CommandClick(Sender: TObject);
@@ -97,20 +108,35 @@ type
     function ShownRows: TAtlasComponentRows;
     /// <summary>Hinweis hinter der Statuszeile, bis neue Daten oder ein anderer Zustand kommen.</summary>
     procedure ShowNotice(const AText: string);
+    /// <summary>Suchfeld der Filterzeile.</summary>
     property Search: TAtlasFilterBar read FParts.Search;
+    /// <summary>Liste der Komponenten.</summary>
     property List: TAtlasListView read FParts.List;
+    /// <summary>Text des Detailbereichs.</summary>
     property DetailsText: TAtlasWrapLabel read FParts.DetailsText;
+    /// <summary>Statuszeile.</summary>
     property Status: TAtlasStatusLabel read FParts.Status;
+    /// <summary>Schalter „nur fehlende Angaben“.</summary>
     property MissingBox: TCheckBox read FParts.OnlyMissing;
+    /// <summary>Schaltfläche „Stückliste speichern …“.</summary>
     property SaveButton: TButton read FParts.Save;
+    /// <summary>Schaltfläche „CSV exportieren …“.</summary>
     property ExportButton: TButton read FParts.ExportCsv;
+    /// <summary>Schaltfläche „Angaben ergänzen …“.</summary>
     property CompleteButton: TButton read FParts.Complete;
+    /// <summary>Schaltfläche „Aktualisieren“.</summary>
     property RefreshButton: TButton read FParts.Refresh;
+    /// <summary>Zustand der Daten (leer, wird ermittelt, bereit, Fehler).</summary>
     property State: TAtlasComponentsState read FData.State;
+    /// <summary>Liest die Stückliste neu.</summary>
     property OnRefresh: TNotifyEvent read FEvents.Refresh write FEvents.Refresh;
+    /// <summary>Speichert die Stückliste.</summary>
     property OnSave: TNotifyEvent read FEvents.Save write FEvents.Save;
+    /// <summary>Ergänzt die Angaben der gewählten Zeile.</summary>
     property OnComplete: TNotifyEvent read FEvents.Complete write FEvents.Complete;
+    /// <summary>Öffnet den Ordner der gewählten Zeile.</summary>
     property OnOpenFolder: TNotifyEvent read FEvents.OpenFolder write FEvents.OpenFolder;
+    /// <summary>Exportiert die gezeigten Zeilen als CSV.</summary>
     property OnExportCsv: TNotifyEvent read FEvents.ExportCsv write FEvents.ExportCsv;
   end;
 

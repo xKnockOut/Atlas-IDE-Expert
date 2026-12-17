@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.PackageReload.Hosting.Texts;
-
-// Oberflächentexte für das Neuladen von Design-Packages (#534) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte für das Neuladen von Design-Packages auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte für das Neuladen von Design-Packages (#534) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.PackageReload.Hosting.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasPackageReloadStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasPackageReloadTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasPackageReloadTextId; const AArgs: array of const): string; static;

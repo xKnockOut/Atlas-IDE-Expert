@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.Messages.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Compilermeldungen“ (#518) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Compilermeldungen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Compilermeldungen“ (#518) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.Messages.Hosting.Texts;
 
 interface
 
@@ -21,6 +22,7 @@ type
 
   TAtlasMessagesStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasMessagesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMessagesTextId; const AArgs: array of const): string; static;

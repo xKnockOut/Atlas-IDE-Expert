@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.DeprecatedUsages.View;
-
-// Fenster „Veraltete Aufrufe“ (#568), Kern ohne VCL und Open Tools API: TAtlasDeprecatedUsagesReader liest die
-// Antwort von atlas.server.deprecatedUsages und baut die Argumente des Befehls (Quelltexte des Projekts, dazu die
-// Meldungen W1000, W1001 und W1006 des letzten Builds).
+﻿/// <summary>Kern des Fensters „Veraltete Aufrufe“ ohne VCL und Open Tools API: Antwort lesen und Argumente
+/// bauen.</summary>
+/// <remarks>
+/// Fenster „Veraltete Aufrufe“ (#568), Kern ohne VCL und Open Tools API: TAtlasDeprecatedUsagesReader liest die
+/// Antwort von atlas.server.deprecatedUsages und baut die Argumente des Befehls (Quelltexte des Projekts, dazu die
+/// Meldungen W1000, W1001 und W1006 des letzten Builds).</remarks>
+unit Atlas.IDE.Build.DeprecatedUsages.View;
 
 interface
 

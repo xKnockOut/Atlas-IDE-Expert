@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Build.Shell.TabMarkers;
-
-// Marken an den Editor-Reitern (#563) in der IDE: setzt den Dienst (Atlas.IDE.Build.TabMarkers.Hosting.Service)
-// mit allem zusammen, was nur die IDE und Base wissen:
-// - Steuerelement der Reiter des obersten Editorfensters (Atlas.ToolsApi.Editor.Tabs).
-// - Zählung je Reiter: Die offenen Dateien ordnet TAtlasEditorTabOrder den Beschriftungen zu (gleich benannte
-//   Dateien in verschiedenen Ordnern der Reihe nach); gezählt werden ihre Befunde im Problemspeicher von Base
-//   (IAtlasProblemStore, gefunden über die Registry), nach build.tabMarkers (Atlas.Plugin.Problems.TabMarks).
-// - Stand des Problemspeichers (wächst mit jeder Änderung) und Einstellung build.tabMarkers.
-// Nur im Hauptthread.
+﻿/// <summary>Marken an den Editor-Reitern in der IDE: setzt den Dienst aus Reitern, Zuordnung der Dateien und
+/// Problemspeicher zusammen.</summary>
+/// <remarks>
+/// Marken an den Editor-Reitern (#563) in der IDE: setzt den Dienst (Atlas.IDE.Build.TabMarkers.Hosting.Service)
+/// mit allem zusammen, was nur die IDE und Base wissen:
+/// - Steuerelement der Reiter des obersten Editorfensters (Atlas.ToolsApi.Editor.Tabs).
+/// - Zählung je Reiter: Die offenen Dateien ordnet TAtlasEditorTabOrder den Beschriftungen zu (gleich benannte
+///   Dateien in verschiedenen Ordnern der Reihe nach); gezählt werden ihre Befunde im Problemspeicher von Base
+///   (IAtlasProblemStore, gefunden über die Registry), nach build.tabMarkers (Atlas.Plugin.Problems.TabMarks).
+/// - Stand des Problemspeichers (wächst mit jeder Änderung) und Einstellung build.tabMarkers.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.TabMarkers;
 
 interface
 
@@ -18,6 +20,7 @@ type
     class procedure Start; static;
     /// <summary>Dienst beenden (die IDE zeichnet ihre Reiter wieder wie vorher) und die Dienste zurücknehmen.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Dienst gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Soll es Marken geben (build.tabMarkers nicht „Keine“)?</summary>
     class function Wanted: Boolean; static;

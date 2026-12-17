@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.ConditionalSymbols.View;
-
-// Bedingte Symbole (#572), Kern ohne VCL und Open Tools API: TAtlasConditionalReader liest die Antwort von
-// atlas.server.conditionalSymbols in den Bericht und baut die Argumente des Befehls.
+﻿/// <summary>Kern der bedingten Symbole ohne VCL und Open Tools API: liest die Antwort des Servers und baut die
+/// Argumente.</summary>
+/// <remarks>
+/// Bedingte Symbole (#572), Kern ohne VCL und Open Tools API: TAtlasConditionalReader liest die Antwort von
+/// atlas.server.conditionalSymbols in den Bericht und baut die Argumente des Befehls.</remarks>
+unit Atlas.IDE.Build.ConditionalSymbols.View;
 
 interface
 

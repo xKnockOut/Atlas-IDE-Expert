@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.DcuCheck.Hosting.Service;
-
-// Prüfung auf veraltete, doppelte und fremde .dcu-Dateien (#552): fragt den Server (atlas.server.dcuCheck) nach den
-// Dateien im Suchpfad des Projekts und schreibt jeden Befund mit Fundstellen und Datum als Zeile in die Gruppe Atlas
-// des Meldungsfensters. Auf Befehl (AInteractive) bietet sie an, die abholbaren .dcu in den Papierkorb zu verschieben
-// und neu zu bauen. Nach einem Compile mit F2051, F2063 oder F2084 (build.checkDcus) prüft sie von selbst, aber nur
-// mit Meldungen und dem Hinweis auf den Befehl. Nur im Hauptthread.
+﻿/// <summary>Prüfung auf veraltete, doppelte und fremde .dcu-Dateien: Befunde des Servers ins Meldungsfenster, auf
+/// Befehl Aufräumen und Neubau.</summary>
+/// <remarks>
+/// Prüfung auf veraltete, doppelte und fremde .dcu-Dateien (#552): fragt den Server (atlas.server.dcuCheck) nach den
+/// Dateien im Suchpfad des Projekts und schreibt jeden Befund mit Fundstellen und Datum als Zeile in die Gruppe Atlas
+/// des Meldungsfensters. Auf Befehl (AInteractive) bietet sie an, die abholbaren .dcu in den Papierkorb zu verschieben
+/// und neu zu bauen. Nach einem Compile mit F2051, F2063 oder F2084 (build.checkDcus) prüft sie von selbst, aber nur
+/// mit Meldungen und dem Hinweis auf den Befehl. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.DcuCheck.Hosting.Service;
 
 interface
 
@@ -25,13 +27,20 @@ type
   TAtlasDcuCheckService = class
   private
     FServices: TAtlasDcuServices;
+    /// <summary>Argumente von atlas.server.dcuCheck: Ausgabeordner, Such- und Bibliothekspfade, Installationsordner und
+    /// die Units AUnits.</summary>
     class function Arguments(const AContext: TAtlasDcuContext; const AUnits: TArray<string>): string; static;
+    /// <summary>Schreibt den Befund AFinding als Meldung (doppelt, veraltet, fremd).</summary>
     procedure Report(const AFinding: TAtlasDcuFinding);
+    /// <summary>Wertet die Antwort aus: Befunde melden und auf Befehl (AInteractive) das Aufräumen anbieten.</summary>
     procedure Answered(AInteractive: Boolean; const AContext: TAtlasDcuContext; const AAnswer: string;
       const ADone: TProc<Integer>);
+    /// <summary>Fragt, ob die Dateien AFiles in den Papierkorb sollen, und räumt danach auf.</summary>
     procedure Offer(const AContext: TAtlasDcuContext; const AFiles: TArray<string>);
+    /// <summary>Verschiebt die Dateien AFiles in den Papierkorb, meldet die Zahl und baut neu.</summary>
     procedure Remove(const AContext: TAtlasDcuContext; const AFiles: TArray<string>);
   public
+    /// <summary>Merkt die Dienste der IDE.</summary>
     constructor Create(const AServices: TAtlasDcuServices);
     /// <summary>Prüft AProjectFile ('' = das aktive Projekt), nur die Units AUnits (leer = alle); ADone (optional)
     /// bekommt die Zahl der Befunde, -1 ohne Projekt, ohne Server oder bei unlesbarer Antwort. Der Aufrufer hält das

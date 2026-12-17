@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.CompilerSwitches.Contract;
-
-// Fenster „Compiler-Schalter“ (#558): Vertrag zwischen dem Kern (Atlas.IDE.Build.CompilerSwitches.View: Antwort
-// lesen, Cursor entprellen) und der IDE-Seite (Hosting). Zeilen je Abschnitt mit Wert, Stand der .dproj,
-// Abweichung und Herkunft.
+﻿/// <summary>Vertrag des Fensters „Compiler-Schalter“ zwischen Kern und IDE-Seite: Zeilen, Ansicht, Entprellung und
+/// Logik.</summary>
+/// <remarks>
+/// Fenster „Compiler-Schalter“ (#558): Vertrag zwischen dem Kern (Atlas.IDE.Build.CompilerSwitches.View: Antwort
+/// lesen, Cursor entprellen) und der IDE-Seite (Hosting). Zeilen je Abschnitt mit Wert, Stand der .dproj,
+/// Abweichung und Herkunft.</remarks>
+unit Atlas.IDE.Build.CompilerSwitches.Contract;
 
 interface
 
@@ -59,11 +61,17 @@ type
     function Due(ANow: UInt64): Boolean;
     /// <summary>Beim nächsten Due sofort abfragen (Fenster geöffnet, Einstellung geändert).</summary>
     procedure Invalidate;
+    /// <summary>Datei der zuletzt gemeldeten Cursorposition.</summary>
     function GetFileName: string;
+    /// <summary>Zeile der zuletzt gemeldeten Cursorposition (-1 ohne Position).</summary>
     function GetLine: Integer;
+    /// <summary>Spalte der zuletzt gemeldeten Cursorposition (-1 ohne Position).</summary>
     function GetCharacter: Integer;
+    /// <summary>Datei der zuletzt gemeldeten Cursorposition.</summary>
     property FileName: string read GetFileName;
+    /// <summary>Zeile der zuletzt gemeldeten Cursorposition (-1 ohne Position).</summary>
     property Line: Integer read GetLine;
+    /// <summary>Spalte der zuletzt gemeldeten Cursorposition (-1 ohne Position).</summary>
     property Character: Integer read GetCharacter;
   end;
 

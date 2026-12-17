@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.VersionInfo.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Versionsinfo“ (#790) und seiner Einstellungen auf Deutsch und Englisch. Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Versionsinfo“ und seiner Einstellungen auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Versionsinfo“ (#790) und seiner Einstellungen auf Deutsch und Englisch. Die Sprache
+/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.VersionInfo.Hosting.Texts;
 
 interface
 
@@ -20,6 +21,7 @@ type
 
   TAtlasVersionInfoStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasVersionInfoTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasVersionInfoTextId; const AArgs: array of const): string; static;

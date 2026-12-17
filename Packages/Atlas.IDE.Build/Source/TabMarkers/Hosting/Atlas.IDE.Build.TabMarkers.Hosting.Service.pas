@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Build.TabMarkers.Hosting.Service;
-
-// Marken an den Editor-Reitern (#563) in der IDE: Ein Zeitgeber (alle 400 ms) sieht nach, ob das oberste Editorfenster
-// ein Reiter-Steuerelement hat, das noch keinen Haken trägt. Er prüft es einmal (TAtlasTabStrip.Probe) und hängt den
-// Haken (TAtlasTabMarkerHook) ein; erkennt er die Bauart nicht, schreibt er das einmal ins Protokoll und lässt die
-// Reiter in Ruhe. Je Takt meldet er den Haken den Stand der Befunde und die Einstellung; die Haken zählen und zeichnen
-// nur bei Änderung neu. Haken, deren Steuerelement die IDE freigegeben hat, räumt er ab.
-// Aus (build.tabMarkers = off) oder nach Release hängt der Dienst alle Haken aus und die IDE zeichnet ihre Reiter
-// wieder wie vorher. Die Dienste (Steuerelement, Zahlen, Stand, Einstellung, Protokoll) reicht die Shell als
-// TAtlasTabMarkerServices herein und nimmt sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.
+﻿/// <summary>Marken an den Editor-Reitern in der IDE: Zeitgeber, der Haken einhängt, mit dem Stand versorgt und
+/// abräumt.</summary>
+/// <remarks>
+/// Marken an den Editor-Reitern (#563) in der IDE: Ein Zeitgeber (alle 400 ms) sieht nach, ob das oberste Editorfenster
+/// ein Reiter-Steuerelement hat, das noch keinen Haken trägt. Er prüft es einmal (TAtlasTabStrip.Probe) und hängt den
+/// Haken (TAtlasTabMarkerHook) ein; erkennt er die Bauart nicht, schreibt er das einmal ins Protokoll und lässt die
+/// Reiter in Ruhe. Je Takt meldet er den Haken den Stand der Befunde und die Einstellung; die Haken zählen und zeichnen
+/// nur bei Änderung neu. Haken, deren Steuerelement die IDE freigegeben hat, räumt er ab.
+/// Aus (build.tabMarkers = off) oder nach Release hängt der Dienst alle Haken aus und die IDE zeichnet ihre Reiter
+/// wieder wie vorher. Die Dienste (Steuerelement, Zahlen, Stand, Einstellung, Protokoll) reicht die Shell als
+/// TAtlasTabMarkerServices herein und nimmt sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.TabMarkers.Hosting.Service;
 
 interface
 
@@ -30,20 +32,27 @@ type
     FHooks: TObjectList<TAtlasTabMarkerHook>;
     /// <summary>Hat Probe die Bauart des Steuerelements abgelehnt (und ins Protokoll geschrieben)?</summary>
     FUnsupported: Boolean;
+    /// <summary>Merkt die Dienste und startet den Zeitgeber.</summary>
     constructor Create(const AServices: TAtlasTabMarkerServices);
+    /// <summary>Takt: folgt dem obersten Editorfenster geschützt, solange das Feature nicht abgeschaltet ist.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Ein Takt: abräumen, Haken anlegen, Stand melden (im Hauptthread).</summary>
     procedure Follow;
     /// <summary>Haken für das Reiter-Steuerelement ACandidate anlegen, wo es noch keinen gibt.</summary>
     procedure Attach(ACandidate: TComponent);
+    /// <summary>Haken am Steuerelement AControl; nil ohne.</summary>
     function HookOf(AControl: TComponent): TAtlasTabMarkerHook;
     /// <summary>Freigegebene und aufgegebene Haken entfernen.</summary>
     procedure Reap;
+    /// <summary>Hängt alle Haken aus.</summary>
     procedure DetachAll;
   public
     destructor Destroy; override;
+    /// <summary>Legt die Instanz mit den Diensten AServices an, wenn es keine gibt.</summary>
     class procedure Start(const AServices: TAtlasTabMarkerServices); static;
+    /// <summary>Gibt die Instanz frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Instanz angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>Ein Takt, ohne auf den Zeitgeber zu warten (Tests, Einstellung).</summary>
     class procedure Poll; static;

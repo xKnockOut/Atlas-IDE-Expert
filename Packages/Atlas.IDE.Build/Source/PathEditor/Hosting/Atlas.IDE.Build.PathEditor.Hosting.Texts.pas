@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Build.PathEditor.Hosting.Texts;
-
-// Oberflächentexte des Pfad-Editors (#781) auf Deutsch und Englisch und die Texte, die aus Zeilen und Änderungen
-// entstehen (Zustand eines Eintrags, „steht in“, Zusammenfassung für die Fußzeile). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Pfad-Editors auf Deutsch und Englisch, dazu Texte aus Zeilen und Änderungen.</summary>
+/// <remarks>
+/// Oberflächentexte des Pfad-Editors (#781) auf Deutsch und Englisch und die Texte, die aus Zeilen und Änderungen
+/// entstehen (Zustand eines Eintrags, „steht in“, Zusammenfassung für die Fußzeile). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.PathEditor.Hosting.Texts;
 
 interface
 
@@ -27,6 +28,7 @@ type
     /// <summary>Trenner der Teile der Zusammenfassung.</summary>
     cPartSeparator = ', ';
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasPathEditorTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasPathEditorTextId; const AArgs: array of const): string; static;

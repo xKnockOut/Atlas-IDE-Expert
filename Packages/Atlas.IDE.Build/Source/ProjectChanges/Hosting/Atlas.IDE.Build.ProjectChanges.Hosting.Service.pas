@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Build.ProjectChanges.Hosting.Service;
-
-// „Projektänderungen anzeigen …“ (#561) in der IDE:
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die aktive Projektdatei bestimmen, den Stand davor
-//   holen (letzter Commit, sonst Stand beim Öffnen), den Server über atlas.server.projectChanges im Hintergrund die
-//   Änderungen bilden lassen und danach den modalen Dialog (Atlas.IDE.Build.ProjectChanges.Hosting.Dialog) zeigen.
-// - „Rückgängig“ im Dialog geht über den Dienst Undo der Shell (Projektoptionen der IDE).
-// - Eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
-// - Dienste (Befehl im Hintergrund, aktives Projekt, Stand davor, Rückgängig, Meldungen) reicht die Shell als
-//   TAtlasProjectChangesServices herein und nimmt sie beim Abmelden zurück (Regel 3).
-// Nur im Hauptthread.
+﻿/// <summary>„Projektänderungen anzeigen …“ in der IDE: Stand davor holen, Änderungen vom Server bilden lassen und im
+/// Dialog zeigen.</summary>
+/// <remarks>
+/// „Projektänderungen anzeigen …“ (#561) in der IDE:
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die aktive Projektdatei bestimmen, den Stand davor
+///   holen (letzter Commit, sonst Stand beim Öffnen), den Server über atlas.server.projectChanges im Hintergrund die
+///   Änderungen bilden lassen und danach den modalen Dialog (Atlas.IDE.Build.ProjectChanges.Hosting.Dialog) zeigen.
+/// - „Rückgängig“ im Dialog geht über den Dienst Undo der Shell (Projektoptionen der IDE).
+/// - Eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
+/// - Dienste (Befehl im Hintergrund, aktives Projekt, Stand davor, Rückgängig, Meldungen) reicht die Shell als
+///   TAtlasProjectChangesServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.ProjectChanges.Hosting.Service;
 
 interface
 
@@ -26,15 +28,23 @@ type
     /// <summary>Ein Aufruf vom Holen bis zum Schließen; ein zweiter solange tut nichts.</summary>
     FBusy: Boolean;
   private
+    /// <summary>Übernimmt den Stand davor zur Anfrage ARequest, wenn sie noch gilt, und fragt den Server nach den
+    /// Änderungen.</summary>
     class procedure BaselineArrived(ARequest: Integer; const AProject: string;
       const ABaseline: TAtlasProjectBaseline); static;
+    /// <summary>Übernimmt die Antwort zur Anfrage ARequest, wenn sie noch gilt, und zeigt den Dialog danach im
+    /// Hauptthread.</summary>
     class procedure AnswerArrived(ARequest: Integer; const AProject: string; ASource: TAtlasProjectBaselineSource;
       const AAnswer: string); static;
+    /// <summary>Zeigt den modalen Dialog mit den Änderungen ASet; „Rückgängig“ geht über den Dienst Undo.</summary>
     class procedure ShowDialog(const AProject: string; ASource: TAtlasProjectBaselineSource;
       const ASet: TAtlasProjectChangeSet); static;
+    /// <summary>Beendet den Lauf und meldet AText.</summary>
     class procedure Finish(const AText: string); static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasProjectChangesServices); static;
+    /// <summary>Vergisst die Dienste; offene Antworten bleiben wirkungslos.</summary>
     class procedure Uninstall; static;
     /// <summary>Änderungen der aktiven Projektdatei holen und den Dialog zeigen.</summary>
     class procedure Execute; static;

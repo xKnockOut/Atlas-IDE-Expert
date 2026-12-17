@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.Shell.ConditionalSymbols;
-
-// Bedingte Symbole (#572) in der IDE: setzt die Dienste des Fensters „Bedingte Symbole“
-// (Atlas.IDE.Build.ConditionalSymbols.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt, den Sprung zu
-// einer Stelle im Editor und die Meldungsansicht. Nur im Hauptthread.
+﻿/// <summary>Bedingte Symbole in der IDE: setzt die Dienste aus Serverbefehl, aktivem Projekt, Sprung und Meldungen
+/// zusammen.</summary>
+/// <remarks>
+/// Bedingte Symbole (#572) in der IDE: setzt die Dienste des Fensters „Bedingte Symbole“
+/// (Atlas.IDE.Build.ConditionalSymbols.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt, den Sprung zu
+/// einer Stelle im Editor und die Meldungsansicht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.ConditionalSymbols;
 
 interface
 
@@ -17,6 +19,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Dienste zurücknehmen; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Bedingte Symbole …“.</summary>
     class procedure Show; static;

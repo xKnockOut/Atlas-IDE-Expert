@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Build.Tasks.Projects;
-
-// Projektaufgaben (#900): was der Läufer (Atlas.IDE.Build.Tasks.Runner) über Projekte und Dateien wissen muss,
-// ohne die IDE:
-// - Aufgaben eines Projekts aus atlas.json neben der .dproj, atlas.json neben der .groupproj der geöffneten
-//   Projektgruppe (#2297) und der globalen %APPDATA%\Atlas\settings.json (Projekt vor Gruppe vor global) und ein
-//   Stand der drei Dateien (SignatureOf), an dem der Läufer Änderungen merkt. Welche Gruppe gilt, sagt die IDE
-//   (die gerade geöffnete, wenn sie das Projekt enthält); dieser Teil bekommt nur die .groupproj.
-// - Suchpfad eines Projekts für das Auflösen von Pfaden der Ausgabe (SearchPathOf).
-// - TAtlasTaskNames merkt sich die Namen der Aufgaben je Projekt, bis sich
-//   eine der Dateien ändert (Schnellaktion der Willkommensseite).
-// Projektdateien, Variablen und Meldungen der IDE reicht die Shell (Atlas.IDE.Build.Shell.Tasks).
+﻿/// <summary>Was der Aufgabenläufer über Projekte und Dateien wissen muss, ohne die IDE: Aufgaben aus den atlas.json und
+/// ihr Stand.</summary>
+/// <remarks>
+/// Projektaufgaben (#900): was der Läufer (Atlas.IDE.Build.Tasks.Runner) über Projekte und Dateien wissen muss,
+/// ohne die IDE:
+/// - Aufgaben eines Projekts aus atlas.json neben der .dproj, atlas.json neben der .groupproj der geöffneten
+///   Projektgruppe (#2297) und der globalen %APPDATA%\Atlas\settings.json (Projekt vor Gruppe vor global) und ein
+///   Stand der drei Dateien (SignatureOf), an dem der Läufer Änderungen merkt. Welche Gruppe gilt, sagt die IDE
+///   (die gerade geöffnete, wenn sie das Projekt enthält); dieser Teil bekommt nur die .groupproj.
+/// - Suchpfad eines Projekts für das Auflösen von Pfaden der Ausgabe (SearchPathOf).
+/// - TAtlasTaskNames merkt sich die Namen der Aufgaben je Projekt, bis sich
+///   eine der Dateien ändert (Schnellaktion der Willkommensseite).
+/// Projektdateien, Variablen und Meldungen der IDE reicht die Shell (Atlas.IDE.Build.Shell.Tasks).</remarks>
+unit Atlas.IDE.Build.Tasks.Projects;
 
 interface
 
@@ -52,8 +54,11 @@ type
     FSignatures: TDictionary<string, string>;
     FNames: TDictionary<string, TArray<string>>;
   public
+    /// <summary>Legt die leeren Merklisten an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Namen der Aufgaben von AProject mit der Gruppe AGroupFile; neu gelesen nur, wenn sich der Stand der
+    /// Dateien geändert hat.</summary>
     function NamesOf(const AProject, AGroupFile: string): TArray<string>;
   end;
 

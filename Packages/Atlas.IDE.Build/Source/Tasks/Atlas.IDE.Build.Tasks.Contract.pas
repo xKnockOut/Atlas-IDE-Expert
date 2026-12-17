@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Build.Tasks.Contract;
-
-// Verträge der Projektaufgaben (#900), die andere Teile erfüllen: die
-// Aufgabe selbst (TAtlasTaskDefinition, gelesen von TAtlasTasks in
-// Atlas.IDE.Build.Tasks.Definitions), der Prozess einer Aufgabe (IAtlasTaskProcess,
-// Atlas.IDE.Build.Tasks.Providers.Process) und der Starter der Läufe für den Ablauf
-// (IAtlasTaskLauncher, Atlas.IDE.Build.Tasks.Launcher, in den Tests eine Fälschung) und die Ausgabe
-// (IAtlasTaskOutput, Atlas.IDE.Build.Tasks.Hosting.Output).
+﻿/// <summary>Verträge der Projektaufgaben: Aufgabe, Prozess, Starter, Lauf und Ausgabe.</summary>
+/// <remarks>
+/// Verträge der Projektaufgaben (#900), die andere Teile erfüllen: die
+/// Aufgabe selbst (TAtlasTaskDefinition, gelesen von TAtlasTasks in
+/// Atlas.IDE.Build.Tasks.Definitions), der Prozess einer Aufgabe (IAtlasTaskProcess,
+/// Atlas.IDE.Build.Tasks.Providers.Process) und der Starter der Läufe für den Ablauf
+/// (IAtlasTaskLauncher, Atlas.IDE.Build.Tasks.Launcher, in den Tests eine Fälschung) und die Ausgabe
+/// (IAtlasTaskOutput, Atlas.IDE.Build.Tasks.Hosting.Output).</remarks>
+unit Atlas.IDE.Build.Tasks.Contract;
 
 interface
 
@@ -50,6 +51,7 @@ type
     SeverityValues: TArray<TAtlasTaskSeverity>;
     /// <summary>Schwere ohne erkennbares Wort (severity, Vorgabe error).</summary>
     DefaultSeverity: TAtlasTaskSeverity;
+    /// <summary>Muster der Art AKind mit Fehler als Vorgabe-Schwere.</summary>
     class function Create(AKind: TAtlasTaskMatcherKind): TAtlasTaskMatcher; static;
   end;
 
@@ -139,6 +141,7 @@ type
     Errors: Integer;
     Warnings: Integer;
     Infos: Integer;
+    /// <summary>Zahl aller Fundstellen.</summary>
     function Total: Integer;
   end;
 
@@ -158,6 +161,7 @@ type
     /// <summary>Was den Lauf ausgelöst hat („nach Speichern von X.pas“, #2299); '' = von Hand oder vor dem Build.
     /// Setzt der Ablauf beim Ende des Laufs.</summary>
     Trigger: string;
+    /// <summary>Zahl der Fundstellen je Schwere.</summary>
     function Counts: TAtlasTaskCounts;
     /// <summary>Lief und endete mit 0.</summary>
     function ExitedCleanly: Boolean;
@@ -172,12 +176,19 @@ type
 
   /// <summary>Register „Atlas-Aufgaben“ im Fenster Meldungen: Kopfzeile, Ausgabe und Fundstellen je Lauf.</summary>
   IAtlasTaskOutput = interface
+    /// <summary>Ein Lauf AId der Aufgabe AName mit Befehlszeile und Zeitlimit beginnt; AShow bringt das Register nach
+    /// vorn.</summary>
     ['{09A0B81E-768F-4AE0-9AD5-E9D622B81662}']
     procedure Started(AId: Integer; const AName, ACommandLine: string; ATimeoutSec: Integer; AShow: Boolean);
+    /// <summary>Neue Zeilen ALines des Laufs AId mit ihren Fundstellen AFindings.</summary>
     procedure Lines(AId: Integer; const ALines: TArray<string>; const AFindings: TAtlasTaskFindings);
+    /// <summary>Der Lauf AId ist mit dem Ergebnis ARun beendet.</summary>
     procedure Finished(AId: Integer; const ARun: TAtlasTaskRun);
+    /// <summary>Leert das Register.</summary>
     procedure Clear;
+    /// <summary>Liest OnlyFindings.</summary>
     function GetOnlyFindings: Boolean;
+    /// <summary>Setzt OnlyFindings.</summary>
     procedure SetOnlyFindings(AValue: Boolean);
     /// <summary>„nur Befunde“ (tasks.onlyFindings): je Lauf nur Kopfzeile und Fundstellen.</summary>
     property OnlyFindings: Boolean read GetOnlyFindings write SetOnlyFindings;

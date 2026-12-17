@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.Tasks.Hosting.SetupLayout;
-
-// Anordnung des Dialogs „Projektaufgaben einrichten“ (#2298), aus TAtlasTaskSetupDialog herausgelöst: der untere
-// Block (Fließzeilen mit Gruppen aus Beschriftung und Auswahlliste, Knöpfe, Vorschau) und die Mindesthöhe.
-// - Kein AutoSize am Block und an den Gruppen: Ohne sichtbares Fenster rechnet die VCL deren Höhe erst nach dem
-//   Ausrichten des Formulars bzw. nach ScaleForPPI nicht nach; der Block ragte unten hinaus, Labels aus ihrer
-//   Gruppe. FitBottom und FitField setzen die Maße aus den tatsächlichen Höhen.
-// - UpdateMinHeight lässt der Liste immer cListMinHeight, bei jeder Breite (Zeilen brechen um) und mit Vorschau.
+﻿/// <summary>Anordnung des Dialogs „Projektaufgaben einrichten“: unterer Block und Mindesthöhe.</summary>
+/// <remarks>
+/// Anordnung des Dialogs „Projektaufgaben einrichten“ (#2298), aus TAtlasTaskSetupDialog herausgelöst: der untere
+/// Block (Fließzeilen mit Gruppen aus Beschriftung und Auswahlliste, Knöpfe, Vorschau) und die Mindesthöhe.
+/// - Kein AutoSize am Block und an den Gruppen: Ohne sichtbares Fenster rechnet die VCL deren Höhe erst nach dem
+///   Ausrichten des Formulars bzw. nach ScaleForPPI nicht nach; der Block ragte unten hinaus, Labels aus ihrer
+///   Gruppe. FitBottom und FitField setzen die Maße aus den tatsächlichen Höhen.
+/// - UpdateMinHeight lässt der Liste immer cListMinHeight, bei jeder Breite (Zeilen brechen um) und mit Vorschau.
+/// </remarks>
+unit Atlas.IDE.Build.Tasks.Hosting.SetupLayout;
 
 interface
 
@@ -53,6 +55,7 @@ type
     procedure UpdateMinHeight(AList: TControl);
     /// <summary>AControl und allen Steuerelementen darin ein Fenster geben (der Parent hat schon eins).</summary>
     class procedure RealizeTree(AControl: TWinControl); static;
+    /// <summary>Unterer Block mit Auswahlzeilen, Knöpfen und Vorschau.</summary>
     property Bottom: TPanel read FBottom;
   end;
 

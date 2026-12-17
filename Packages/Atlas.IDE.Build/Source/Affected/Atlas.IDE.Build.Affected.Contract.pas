@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Build.Affected.Contract;
-
-// Vertrag von „Betroffene bauen“ (#565): was der Ablauf von der IDE braucht, als Methodenreferenzen. Welche Projekte
-// der Gruppe betroffen sind, entscheidet der Server (atlas.server.groupAffected, Fingerabdruck aus #569 und
-// Abhängigkeiten der Gruppe); die Shell setzt die Dienste aus der Open Tools API zusammen, Tests aus Fälschungen.
+﻿/// <summary>Vertrag von „Betroffene bauen“: Projekte mit Grund und die Dienste der IDE als
+/// Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag von „Betroffene bauen“ (#565): was der Ablauf von der IDE braucht, als Methodenreferenzen. Welche Projekte
+/// der Gruppe betroffen sind, entscheidet der Server (atlas.server.groupAffected, Fingerabdruck aus #569 und
+/// Abhängigkeiten der Gruppe); die Shell setzt die Dienste aus der Open Tools API zusammen, Tests aus Fälschungen.
+/// </remarks>
+unit Atlas.IDE.Build.Affected.Contract;
 
 interface
 

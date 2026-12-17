@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.ObsoleteBranches;
-
-// Veraltete Versionszweige (#574) in der IDE: setzt die Dienste des Befehls „Veraltete Versionszweige auflösen“
-// (Atlas.IDE.Build.ObsoleteBranches.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt, die
-// Änderungen am Code von Base (Vorschau, ein Rückgängig-Schritt je Datei) und die Meldungsansicht. Nur im
-// Hauptthread.
+﻿/// <summary>Veraltete Versionszweige in der IDE: setzt die Dienste aus Serverbefehl, Projekt, Codeänderungen und
+/// Meldungen zusammen.</summary>
+/// <remarks>
+/// Veraltete Versionszweige (#574) in der IDE: setzt die Dienste des Befehls „Veraltete Versionszweige auflösen“
+/// (Atlas.IDE.Build.ObsoleteBranches.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt, die
+/// Änderungen am Code von Base (Vorschau, ein Rückgängig-Schritt je Datei) und die Meldungsansicht. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.ObsoleteBranches;
 
 interface
 
@@ -18,6 +20,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Dienste zurücknehmen; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Veraltete Versionszweige auflösen …“.</summary>
     class procedure Show; static;

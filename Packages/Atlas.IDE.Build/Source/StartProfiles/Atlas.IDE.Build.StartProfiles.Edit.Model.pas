@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Edit.Model;
-
-// Startprofile bearbeiten (#2300), Stand des Dialogs ohne VCL und Open Tools API (IAtlasStartEditModel in
-// Atlas.IDE.Build.StartProfiles.Edit.Contract).
-// - Die Zeilen sind die Profile der Auswahl (Atlas.Plugin.StartProfiles.Store.Merge): erst die gemeinsamen aus der
-//   .atlas, nur lesbar, dann die persönlichen. Ein persönliches Profil, das ein gemeinsames gleichen Namens verdeckt,
-//   ist keine Zeile; Atlas.IDE.Build.StartProfiles.Flow.ReplacePersonal behält es.
-// - Ein Name gilt nur einmal (ohne Groß-/Kleinschreibung) über alle Zeilen, auch gegen die gemeinsamen, sonst
-//   verdeckte eines das andere. Die Umgebung ist der Text „NAME=Wert;NAME=Wert“ der .dproj.
-// - Eine Aufgabe before/after, die es im Projekt nicht gibt, bleibt in der Zeile stehen und wird als fehlend
-//   gemeldet (kein Mangel: das Profil lässt sich speichern, der Start fällt dann aus bzw. läuft ohne sie).
-// - Personal liefert die persönlichen Profile, wie sie in die lokale Datei kommen; ActiveAfter folgt dem
-//   Umbenennen des aktiven Profils.
+﻿/// <summary>Stand des Dialogs „Startprofile bearbeiten“ ohne VCL und Open Tools API: Zeilen, Felder, Namen und
+/// Mängel.</summary>
+/// <remarks>
+/// Startprofile bearbeiten (#2300), Stand des Dialogs ohne VCL und Open Tools API (IAtlasStartEditModel in
+/// Atlas.IDE.Build.StartProfiles.Edit.Contract).
+/// - Die Zeilen sind die Profile der Auswahl (Atlas.Plugin.StartProfiles.Store.Merge): erst die gemeinsamen aus der
+///   .atlas, nur lesbar, dann die persönlichen. Ein persönliches Profil, das ein gemeinsames gleichen Namens verdeckt,
+///   ist keine Zeile; Atlas.IDE.Build.StartProfiles.Flow.ReplacePersonal behält es.
+/// - Ein Name gilt nur einmal (ohne Groß-/Kleinschreibung) über alle Zeilen, auch gegen die gemeinsamen, sonst
+///   verdeckte eines das andere. Die Umgebung ist der Text „NAME=Wert;NAME=Wert“ der .dproj.
+/// - Eine Aufgabe before/after, die es im Projekt nicht gibt, bleibt in der Zeile stehen und wird als fehlend
+///   gemeldet (kein Mangel: das Profil lässt sich speichern, der Start fällt dann aus bzw. läuft ohne sie).
+/// - Personal liefert die persönlichen Profile, wie sie in die lokale Datei kommen; ActiveAfter folgt dem
+///   Umbenennen des aktiven Profils.</remarks>
+unit Atlas.IDE.Build.StartProfiles.Edit.Model;
 
 interface
 
@@ -41,26 +43,43 @@ type
     FNewName: string;
     FCopyFormat: string;
     FChanged: Boolean;
+    /// <summary>Fehlt die Aufgabe AName unter den Projektaufgaben (ein leerer Name fehlt nie)?</summary>
     function TaskMissing(const AName: string): Boolean;
+    /// <summary>Trägt eine andere Zeile als AExcept den Namen AName (ohne Groß-/Kleinschreibung)?</summary>
     function TakenBy(const AName: string; AExcept: Integer): Boolean;
+    /// <summary>Mangel der Zeile AIndex (leerer oder doppelter Name, fehlende Aufgabe); gemeinsame Zeilen haben
+    /// keinen.</summary>
     function ProblemOf(AIndex: Integer): TAtlasStartEditProblem;
+    /// <summary>ABase oder, wenn der Name vergeben ist, ABase mit der nächsten freien Nummer.</summary>
     function UniqueName(const ABase: string): string;
+    /// <summary>Hängt AItem als Zeile an, merkt die Änderung und gibt ihren Index zurück.</summary>
     function Append(const AItem: TItem): Integer;
+    /// <summary>Zeile aus dem Profil AEntry der Auswahl.</summary>
     class function ItemOf(const AEntry: TAtlasStartProfileEntry): TItem; static;
   public
     /// <summary>AEntries sind die Profile der Auswahl; ATasks die Namen der Projektaufgaben; ANewName der Name eines
     /// neuen Profils, ACopyFormat der einer Kopie (%s = Name der Vorlage).</summary>
     constructor Create(const AEntries: TArray<TAtlasStartProfileEntry>; const ATasks: TArray<string>;
       const ANewName, ACopyFormat: string);
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function Row(AIndex: Integer): TAtlasStartEditRow;
+    /// <inheritdoc/>
     function Tasks: TArray<string>;
+    /// <inheritdoc/>
     procedure SetField(AIndex: Integer; AField: TAtlasStartEditField; const AValue: string);
+    /// <inheritdoc/>
     function AddNew: Integer;
+    /// <inheritdoc/>
     function Duplicate(AIndex: Integer): Integer;
+    /// <inheritdoc/>
     function Remove(AIndex: Integer): Integer;
+    /// <inheritdoc/>
     function Problem: TAtlasStartEditProblem;
+    /// <inheritdoc/>
     function ProblemRow: Integer;
+    /// <inheritdoc/>
     function Changed: Boolean;
     /// <summary>Die persönlichen Profile in der Reihenfolge der Zeilen: Namen und Pfade getrimmt, die Umgebung als
     /// Variablen.</summary>

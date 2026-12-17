@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Coordinator;
-
-// Startprofile in der IDE (#575), Ablauf ohne VCL und Open Tools API: Auswahl, Setzen der Startoptionen des
-// Projekts, Statusfeld und Start für die Willkommensseite (#764). Lesen, Zusammenführen und die lokale Datei in
-// Atlas.Plugin.StartProfiles.Store, Profil setzen, zurücksetzen und speichern in
-// Atlas.IDE.Build.StartProfiles.Flow; diese Unit verbindet beides mit der IDE und macht aus den Ergebnissen
-// Meldungen und Einträge der Auswahl.
-// - Was die IDE kann (Projekte, Startoptionen, „Start“, Meldungsansicht, Auswahlfenster, Namensabfrage), reicht
-//   die Shell als TAtlasStartProfileHost herein: Base (Atlas.IDE.Base.Platform.StartOptions, .TeamFile) und
-//   Atlas.IDE.Build.StartProfiles.Hosting.Service.
-// - Auswahl (Befehl „Startprofil: …“, Atlas.StartProfile, und Klick auf das Statusfeld): Profile des aktiven
-//   Projekts (erst aus .atlas, dann persönliche), „Kein Startprofil“, der Dialog „Startprofile bearbeiten …“
-//   (#2300, Modell in Atlas.IDE.Build.StartProfiles.Edit.Model), „Aktuelle Startoptionen als persönliches Profil
-//   speichern …“ und die Dateien zum Bearbeiten.
-// - Setzen: Parameter, Arbeitsordner, Host-Anwendung und Umgebungsvariablen in die aktive Konfiguration für die
-//   aktive Plattform (wie Start › Parameter, #396). Die Startoptionen von vor dem ersten Profil merkt sich die
-//   lokale Datei; „Kein Startprofil“ setzt sie zurück.
-// - Tick (jede Sekunde, solange ein Projekt offen ist) prüft, ob sich aktives Projekt, Konfiguration, Plattform,
-//   .atlas oder die lokale Datei geändert haben. Dann setzt er das gemerkte aktive Profil erneut (nur wenn die
-//   Startoptionen abweichen) und meldet Text und Tooltip des Statusfelds (Text '' = kein Feld).
-// - Solange vorübergehende Startparameter gelten (Test debuggen, #585), setzt Tick das aktive Profil nicht
-//   wieder; einen liegengebliebenen Eintrag stellt er beim nächsten Mal zurück.
-// - Meldungen in der Meldungsansicht (Gruppe Atlas), nie als Dialog; das Protokoll bekommt keine Parameter oder
-//   Pfade.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Ablauf der Startprofile in der IDE ohne VCL und Open Tools API: Auswahl, Startoptionen setzen, Statusfeld
+/// und Start.</summary>
+/// <remarks>
+/// Startprofile in der IDE (#575), Ablauf ohne VCL und Open Tools API: Auswahl, Setzen der Startoptionen des
+/// Projekts, Statusfeld und Start für die Willkommensseite (#764). Lesen, Zusammenführen und die lokale Datei in
+/// Atlas.Plugin.StartProfiles.Store, Profil setzen, zurücksetzen und speichern in
+/// Atlas.IDE.Build.StartProfiles.Flow; diese Unit verbindet beides mit der IDE und macht aus den Ergebnissen
+/// Meldungen und Einträge der Auswahl.
+/// - Was die IDE kann (Projekte, Startoptionen, „Start“, Meldungsansicht, Auswahlfenster, Namensabfrage), reicht
+///   die Shell als TAtlasStartProfileHost herein: Base (Atlas.IDE.Base.Platform.StartOptions, .TeamFile) und
+///   Atlas.IDE.Build.StartProfiles.Hosting.Service.
+/// - Auswahl (Befehl „Startprofil: …“, Atlas.StartProfile, und Klick auf das Statusfeld): Profile des aktiven
+///   Projekts (erst aus .atlas, dann persönliche), „Kein Startprofil“, der Dialog „Startprofile bearbeiten …“
+///   (#2300, Modell in Atlas.IDE.Build.StartProfiles.Edit.Model), „Aktuelle Startoptionen als persönliches Profil
+///   speichern …“ und die Dateien zum Bearbeiten.
+/// - Setzen: Parameter, Arbeitsordner, Host-Anwendung und Umgebungsvariablen in die aktive Konfiguration für die
+///   aktive Plattform (wie Start › Parameter, #396). Die Startoptionen von vor dem ersten Profil merkt sich die
+///   lokale Datei; „Kein Startprofil“ setzt sie zurück.
+/// - Tick (jede Sekunde, solange ein Projekt offen ist) prüft, ob sich aktives Projekt, Konfiguration, Plattform,
+///   .atlas oder die lokale Datei geändert haben. Dann setzt er das gemerkte aktive Profil erneut (nur wenn die
+///   Startoptionen abweichen) und meldet Text und Tooltip des Statusfelds (Text '' = kein Feld).
+/// - Solange vorübergehende Startparameter gelten (Test debuggen, #585), setzt Tick das aktive Profil nicht
+///   wieder; einen liegengebliebenen Eintrag stellt er beim nächsten Mal zurück.
+/// - Meldungen in der Meldungsansicht (Gruppe Atlas), nie als Dialog; das Protokoll bekommt keine Parameter oder
+///   Pfade.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Build.StartProfiles.Coordinator;
 
 interface
 
@@ -98,18 +100,32 @@ type
     FOnStatus: TAtlasStartProfileStatusProc;
     FStarted: Boolean;
     FStamp: string;
+    /// <summary>Prüft das aktive Projekt und meldet das Statusfeld neu, wenn sich sein Stand geändert hat oder AForce
+    /// gilt.</summary>
     procedure Check(AForce: Boolean);
+    /// <summary>Meldet Text und Tooltip des Statusfelds für AProject.</summary>
     procedure Publish(const AProject: string);
+    /// <summary>Stempel des Projekts aus Datei, Konfiguration, Plattform und dem Alter der Profildateien; ändert er
+    /// sich, prüft Check neu.</summary>
     function StampOf(const AProject: TAtlasStartProject): string;
+    /// <summary>Meldung „Projekt ist nicht geöffnet“ für AProject.</summary>
     function NotOpen(const AProject: string): string;
+    /// <summary>Fragt nach einem Namen und speichert die jetzigen Startoptionen als persönliches Profil.</summary>
     procedure SaveCurrent(const AFileName: string);
+    /// <summary>Ersetzt die persönlichen Profile durch die aus dem Dialog AModel und meldet das Ergebnis.</summary>
     procedure SaveEdited(const AFileName: string; const AModel: TAtlasStartEditModel);
+    /// <summary>Öffnet die Datei der persönlichen Profile im Editor.</summary>
     procedure EditPersonal(const AFileName: string);
+    /// <summary>Öffnet die Team-Datei, wenn sie eingeschaltet ist; sonst meldet es das.</summary>
     procedure OpenTeamFile;
+    /// <summary>Setzt das Profil AName oder meldet den Grund, warum es nicht geht.</summary>
     procedure ActivateOrSay(const AFileName, AName: string);
+    /// <summary>Eintrag der Auswahl für das Profil AEntry; das aktive (AActive) ist markiert.</summary>
     function ProfileCommand(const AEntry: TAtlasStartProfileEntry; const AActive: string): TAtlasCommand;
+    /// <summary>Eintrag der Auswahl für die Aktion AId mit dem Text ATextId.</summary>
     class function ActionCommand(const AId: string; ATextId: TAtlasStartProfilesTextId): TAtlasCommand; static;
   public
+    /// <summary>Merkt den Host und legt den Ablauf an.</summary>
     constructor Create(const AHost: TAtlasStartProfileHost);
     destructor Destroy; override;
     /// <summary>Feature StartProfiles an: gleich prüfen und das Statusfeld melden.</summary>
@@ -150,6 +166,7 @@ type
     class function Failure(const AResult: TAtlasStartProfileResult; const AProject: string): string; static;
     /// <summary>Kurzbeschreibung von Startoptionen: Parameter, Ordner, Host, Umgebung.</summary>
     class function Summary(const AOptions: TAtlasStartOptions): string; static;
+    /// <summary>Ist das Feature gestartet?</summary>
     property Started: Boolean read FStarted;
   end;
 

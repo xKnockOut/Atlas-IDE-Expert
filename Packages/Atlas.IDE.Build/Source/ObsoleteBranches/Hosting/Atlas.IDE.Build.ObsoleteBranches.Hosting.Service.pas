@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Build.ObsoleteBranches.Hosting.Service;
-
-// „Veraltete Versionszweige auflösen …“ (#574) in der IDE:
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): offene Puffer an den Server, dann
-//   atlas.server.obsoleteBranches im Hintergrund für das aktive Projekt. Die Antwort nennt die Dateien mit veralteten
-//   Zweigen, die älteste unterstützte Version (versions.minimum) und den WorkspaceEdit, der sie auflöst.
-// - Die Vorschau von IAtlasCodeEdits zeigt ihn (je Datei Zeile, vorher, nachher) wie beim Umbenennen; übernommen wird
-//   er als eine Aktion mit einem Rückgängig-Schritt je Datei. Offene Dateien ändern ihren Puffer, andere öffnet die
-//   IDE im Editor.
-// - Ein zweiter Aufruf, solange einer läuft, tut nichts; eine Antwort nach dem Abmelden oder nach einer neueren
-//   Anfrage fällt weg.
-// - Dienste (Befehl im Hintergrund, Änderungen am Code, Meldungen) reicht die Shell als TAtlasObsoleteServices herein
-//   und nimmt sie beim Abmelden zurück (Regel 3).
-// Nur im Hauptthread.
+﻿/// <summary>„Veraltete Versionszweige auflösen …“ in der IDE: Antwort des Servers lesen und den WorkspaceEdit in der
+/// Vorschau anbieten.</summary>
+/// <remarks>
+/// „Veraltete Versionszweige auflösen …“ (#574) in der IDE:
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): offene Puffer an den Server, dann
+///   atlas.server.obsoleteBranches im Hintergrund für das aktive Projekt. Die Antwort nennt die Dateien mit veralteten
+///   Zweigen, die älteste unterstützte Version (versions.minimum) und den WorkspaceEdit, der sie auflöst.
+/// - Die Vorschau von IAtlasCodeEdits zeigt ihn (je Datei Zeile, vorher, nachher) wie beim Umbenennen; übernommen wird
+///   er als eine Aktion mit einem Rückgängig-Schritt je Datei. Offene Dateien ändern ihren Puffer, andere öffnet die
+///   IDE im Editor.
+/// - Ein zweiter Aufruf, solange einer läuft, tut nichts; eine Antwort nach dem Abmelden oder nach einer neueren
+///   Anfrage fällt weg.
+/// - Dienste (Befehl im Hintergrund, Änderungen am Code, Meldungen) reicht die Shell als TAtlasObsoleteServices herein
+///   und nimmt sie beim Abmelden zurück (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.ObsoleteBranches.Hosting.Service;
 
 interface
 
@@ -29,11 +31,16 @@ type
     /// <summary>Ein Lauf vom Holen bis zum Anwenden; ein zweiter Aufruf solange tut nichts.</summary>
     FBusy: Boolean;
   private
+    /// <summary>Gibt AText als Meldung aus.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Beendet den Lauf und meldet AText.</summary>
     class procedure Fail(const AText: string); static;
+    /// <summary>Übernimmt die Antwort zur Anfrage ARequest, wenn sie noch gilt, und bietet die Änderung an.</summary>
     class procedure Arrived(ARequest: Integer; const AAnswer: string); static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasObsoleteServices); static;
+    /// <summary>Vergisst die Dienste; offene Antworten bleiben wirkungslos.</summary>
     class procedure Uninstall; static;
     /// <summary>Die Zweige des aktiven Projekts holen, in der Vorschau zeigen und auf Wunsch auflösen.</summary>
     class procedure Execute; static;

@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Build.Shell.DcuCheck;
-
-// Veraltete und fremde .dcu-Dateien (#552) in der IDE: setzt die Prüfung (Atlas.IDE.Build.DcuCheck.Hosting.Service)
-// mit allem zusammen, was nur die IDE kann: die Ordner des Projekts (Suchpfade und Ausgabeordner aus den
-// Projektoptionen, Bibliothekspfade der IDE, Makros aufgelöst), den Serverbefehl im Hintergrund, den Papierkorb, den
-// Neubau, die Meldungsansicht und die Rückfrage. Dazu meldet der Teil einen Hörer auf beendete Compilerläufe über den
-// Scope des Moduls an (F2051, F2063, F2084); mit dem Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.
+﻿/// <summary>Veraltete und fremde .dcu-Dateien in der IDE: setzt die Prüfung aus Projektordnern, Server, Papierkorb,
+/// Neubau und Hörer zusammen.</summary>
+/// <remarks>
+/// Veraltete und fremde .dcu-Dateien (#552) in der IDE: setzt die Prüfung (Atlas.IDE.Build.DcuCheck.Hosting.Service)
+/// mit allem zusammen, was nur die IDE kann: die Ordner des Projekts (Suchpfade und Ausgabeordner aus den
+/// Projektoptionen, Bibliothekspfade der IDE, Makros aufgelöst), den Serverbefehl im Hintergrund, den Papierkorb, den
+/// Neubau, die Meldungsansicht und die Rückfrage. Dazu meldet der Teil einen Hörer auf beendete Compilerläufe über den
+/// Scope des Moduls an (F2051, F2063, F2084); mit dem Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Build.Shell.DcuCheck;
 
 interface
 
@@ -18,6 +21,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Hörer lösen und die Dienste zurücknehmen.</summary>
     class procedure Stop; static;
+    /// <summary>Ist die Prüfung angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>Der Teil der Feature-Tabelle; der Befehl geht auch bei ausgeschalteter Prüfung nach Fehlern
     /// (build.checkDcus).</summary>

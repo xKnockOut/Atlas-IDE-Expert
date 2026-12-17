@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Messages.Contract;
-
-// Fenster „Compilermeldungen“ (#518): Vertrag zwischen dem Kern (Atlas.IDE.Build.Messages.View: Zeilen, Zusammenfassung
-// und Verlauf aus dem Bericht von TAtlasBuildHistory) und der IDE-Seite (Hosting und Shell). Die Daten (Verlauf der
-// Builds, Bericht mit neu und behoben) liegen in Atlas.Plugin.Build.Contract.Report und ...MessageReport; hier stehen
-// die Zeilen der Listen, die Rechenschritte des Kerns (TAtlasMessagesLogic, von der Shell hereingereicht), die Dienste
-// der IDE und die Texte, die der Kern in die Zeilen setzt.
+﻿/// <summary>Vertrag des Fensters „Compilermeldungen“ zwischen Kern und IDE-Seite: Texte, Zeilen, Logik und
+/// Dienste.</summary>
+/// <remarks>
+/// Fenster „Compilermeldungen“ (#518): Vertrag zwischen dem Kern (Atlas.IDE.Build.Messages.View: Zeilen,
+/// Zusammenfassung und Verlauf aus dem Bericht von TAtlasBuildHistory) und der IDE-Seite (Hosting und Shell). Die Daten
+/// (Verlauf der Builds, Bericht mit neu und behoben) liegen in Atlas.Plugin.Build.Contract.Report und ...MessageReport;
+/// hier stehen die Zeilen der Listen, die Rechenschritte des Kerns (TAtlasMessagesLogic, von der Shell hereingereicht),
+/// die Dienste der IDE und die Texte, die der Kern in die Zeilen setzt.</remarks>
+unit Atlas.IDE.Build.Messages.Contract;
 
 interface
 
@@ -52,6 +54,7 @@ type
     HoverFollowUpIn: string;
     /// <summary>Zusatz der Zusammenfassung: Zahl der wahrscheinlichen Folgefehler.</summary>
     SummaryFollowUps: string;
+    /// <summary>Text zum Schweregrad ASeverity (Fatal, Fehler, Warnung, sonst Hinweis).</summary>
     function SeverityText(ASeverity: TAtlasCompilerSeverity): string;
   end;
 

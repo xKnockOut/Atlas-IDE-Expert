@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Build.Tasks.PreBuild;
-
-// Projektaufgaben vor dem Build (#900, tasks.beforeBuild), ohne Open Tools
-// API: entscheidet je Compile, was geschieht. Die IDE-Schicht startet die
-// Läufe und baut danach neu.
-// - Nur Make, Build und Check des Benutzers (RequestedBy '', kein
-//   Hintergrund); Builds für KI-Assistenten, Tests und Atlas-Prüfungen laufen
-//   ohne Aufgaben.
-// - Nur warn-Aufgaben: StartWarn, der Build läuft gleich weiter.
-// - Mit einer block-Aufgabe: StartAndCancel. Der Build wird abgebrochen,
-//   weil die IDE sonst bis zum Ende der Skripte stünde; die Aufgaben laufen
-//   im Hintergrund. Bestehen sie (Finish mit APassed), gilt für dieses
-//   Projekt ein Freischein für PassMs: Der erneute Build (von Atlas über den
-//   Build-Läufer oder vom Benutzer) läuft ohne zweiten Lauf durch.
-// - Laufen die Aufgaben noch, bricht ein weiterer Build mit block ab (Busy);
-//   mit nur warn läuft er ohne zweiten Lauf.
-// - Der Build mit Freischein meldet Passed (er läuft ohne zweiten Lauf durch); für die Schrittübersicht (#2302).
+﻿/// <summary>Projektaufgaben vor dem Build ohne Open Tools API: entscheidet je Compile, was geschieht.</summary>
+/// <remarks>
+/// Projektaufgaben vor dem Build (#900, tasks.beforeBuild), ohne Open Tools
+/// API: entscheidet je Compile, was geschieht. Die IDE-Schicht startet die
+/// Läufe und baut danach neu.
+/// - Nur Make, Build und Check des Benutzers (RequestedBy '', kein
+///   Hintergrund); Builds für KI-Assistenten, Tests und Atlas-Prüfungen laufen
+///   ohne Aufgaben.
+/// - Nur warn-Aufgaben: StartWarn, der Build läuft gleich weiter.
+/// - Mit einer block-Aufgabe: StartAndCancel. Der Build wird abgebrochen,
+///   weil die IDE sonst bis zum Ende der Skripte stünde; die Aufgaben laufen
+///   im Hintergrund. Bestehen sie (Finish mit APassed), gilt für dieses
+///   Projekt ein Freischein für PassMs: Der erneute Build (von Atlas über den
+///   Build-Läufer oder vom Benutzer) läuft ohne zweiten Lauf durch.
+/// - Laufen die Aufgaben noch, bricht ein weiterer Build mit block ab (Busy);
+///   mit nur warn läuft er ohne zweiten Lauf.
+/// - Der Build mit Freischein meldet Passed (er läuft ohne zweiten Lauf durch); für die Schrittübersicht (#2302).
+/// </remarks>
+unit Atlas.IDE.Build.Tasks.PreBuild;
 
 interface
 
@@ -46,8 +48,12 @@ type
     function Finish(APassed: Boolean; ANowMs: Int64): Boolean;
     /// <summary>Lauf aufgegeben (Abbruch, Entladen): kein Neubau, kein Freischein.</summary>
     procedure Abandon;
+    /// <summary>Gilt der Compile AProject für die Aufgaben vor dem Build (Make, Build oder Check des Benutzers, nicht
+    /// im Hintergrund)?</summary>
     class function Applies(const AProject: TAtlasCompileProject): Boolean; static;
+    /// <summary>Laufen die Aufgaben vor dem Build?</summary>
     property Running: Boolean read FRunning;
+    /// <summary>Hält eine der Aufgaben den Build auf (blockieren statt warnen)?</summary>
     property Blocking: Boolean read FBlocking;
     /// <summary>Projekt des laufenden bzw. letzten Laufs.</summary>
     property Project: TAtlasCompileProject read FProject;

@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.Messages;
-
-// Compilermeldungen gruppieren und vergleichen (#518) in der IDE: setzt die Dienste des Fensters „Compilermeldungen“
-// (Atlas.IDE.Build.Messages.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Sprung zur Stelle der
-// Meldung, die Erklärung der Nummer aus dem Katalog des Servers (#54, über Base), das aktive Projekt und die
-// Meldungsansicht. Dazu meldet der Teil den Hörer auf bewertete Builds über den Scope des Moduls an; mit dem Teil
-// wird er wieder gelöst, und ab dann trägt niemand mehr Builds ein. Nur im Hauptthread.
+﻿/// <summary>Compilermeldungen gruppieren und vergleichen in der IDE: setzt die Dienste zusammen und meldet den Hörer
+/// auf bewertete Builds an.</summary>
+/// <remarks>
+/// Compilermeldungen gruppieren und vergleichen (#518) in der IDE: setzt die Dienste des Fensters „Compilermeldungen“
+/// (Atlas.IDE.Build.Messages.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Sprung zur Stelle der
+/// Meldung, die Erklärung der Nummer aus dem Katalog des Servers (#54, über Base), das aktive Projekt und die
+/// Meldungsansicht. Dazu meldet der Teil den Hörer auf bewertete Builds über den Scope des Moduls an; mit dem Teil
+/// wird er wieder gelöst, und ab dann trägt niemand mehr Builds ein. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.Messages;
 
 interface
 
@@ -18,6 +20,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Hörer lösen und Dienste zurücknehmen.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste übernommen?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Compilermeldungen gruppieren und vergleichen …“.</summary>
     class procedure Show; static;

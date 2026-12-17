@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Build.Tasks.Shortcuts;
-
-// Tasten und Statuszeilen der Projektaufgaben (#900): je Aufgabe mit key eine
-// Tastenbindung (belegt die Shell über TAtlasTaskBindKey, Konflikte meldet die IDE-Seite) und je Aufgabe eine
-// Statuszeile mit dem letzten Lauf; ein Klick darauf startet sie. Der Läufer
-// (Atlas.IDE.Build.Tasks.Runner) legt beide nach jedem Neuladen neu an und meldet
-// den Text der Zeilen. Nur im Hauptthread.
+﻿/// <summary>Tasten und Statuszeilen der Projektaufgaben.</summary>
+/// <remarks>
+/// Tasten und Statuszeilen der Projektaufgaben (#900): je Aufgabe mit key eine
+/// Tastenbindung (belegt die Shell über TAtlasTaskBindKey, Konflikte meldet die IDE-Seite) und je Aufgabe eine
+/// Statuszeile mit dem letzten Lauf; ein Klick darauf startet sie. Der Läufer
+/// (Atlas.IDE.Build.Tasks.Runner) legt beide nach jedem Neuladen neu an und meldet
+/// den Text der Zeilen. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Tasks.Shortcuts;
 
 interface
 
@@ -33,6 +34,7 @@ type
     procedure Rebuild(const ATasks: TAtlasTaskDefinitions; const ARun: TProc<string>; const AAlive: TFunc<Boolean>);
     /// <summary>Statuszeile der Aufgabe AName: Text, Zustand und Kurzfassung ABrief.</summary>
     procedure Update(const AName, AText: string; AState: TAtlasStatusState; const ABrief: string);
+    /// <summary>Kennung der Statuszeile der Aufgabe AName.</summary>
     class function StatusId(const AName: string): string; static;
   end;
 

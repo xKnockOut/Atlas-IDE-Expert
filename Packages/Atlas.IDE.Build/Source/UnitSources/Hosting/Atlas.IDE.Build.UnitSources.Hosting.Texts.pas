@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.UnitSources.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Suchpfad-Doktor“ (#2624) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Suchpfad-Doktor“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Suchpfad-Doktor“ (#2624) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.UnitSources.Hosting.Texts;
 
 interface
 
@@ -17,6 +18,7 @@ type
 
   TAtlasUnitSourcesStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasUnitSourcesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasUnitSourcesTextId; const AArgs: array of const): string; static;

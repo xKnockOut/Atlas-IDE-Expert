@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Build.UnitSources.Hosting.Service;
-
-// „Suchpfad-Doktor …“ (#2624) in der IDE:
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die aktive Projektdatei bestimmen, den Server über
-//   atlas.server.unitSources im Hintergrund den Bericht bilden lassen und danach den modalen Dialog
-//   (Atlas.IDE.Build.UnitSources.Hosting.Dialog) zeigen.
-// - „Aktualisieren“ im Dialog holt den Bericht neu (auch mit Units ohne Auffälligkeit) und setzt ihn in den offenen
-//   Dialog; ein Aufruf nach dem Schließen oder eine neuere Anfrage macht eine Antwort wirkungslos.
-// - Ordner öffnen, Suchpfad ändern und Dateien löschen reicht die Shell als TAtlasUnitSourcesServices herein; die Shell
-//   nimmt sie beim Abmelden zurück (Regel 3).
-// Nur im Hauptthread.
+﻿/// <summary>„Suchpfad-Doktor …“ in der IDE: Bericht im Hintergrund holen und den Dialog zeigen.</summary>
+/// <remarks>
+/// „Suchpfad-Doktor …“ (#2624) in der IDE:
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die aktive Projektdatei bestimmen, den Server über
+///   atlas.server.unitSources im Hintergrund den Bericht bilden lassen und danach den modalen Dialog
+///   (Atlas.IDE.Build.UnitSources.Hosting.Dialog) zeigen.
+/// - „Aktualisieren“ im Dialog holt den Bericht neu (auch mit Units ohne Auffälligkeit) und setzt ihn in den offenen
+///   Dialog; ein Aufruf nach dem Schließen oder eine neuere Anfrage macht eine Antwort wirkungslos.
+/// - Ordner öffnen, Suchpfad ändern und Dateien löschen reicht die Shell als TAtlasUnitSourcesServices herein; die
+///   Shell nimmt sie beim Abmelden zurück (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.UnitSources.Hosting.Service;
 
 interface
 
@@ -29,16 +30,26 @@ type
     /// <summary>Der offene Dialog; nil außerhalb von ShowDialog.</summary>
     FDialog: TAtlasUnitSourcesDialog;
   private
+    /// <summary>Beendet die Anfrage und meldet AText.</summary>
     class procedure Finish(const AText: string); static;
+    /// <summary>Lässt den Server den Bericht für AProject bilden (AAll: auch Units ohne Auffälligkeit); ADone bekommt
+    /// ihn.</summary>
     class function Fetch(const AProject: string; AAll: Boolean; const ADone: TProc<TAtlasUnitSourcesReport>): Boolean;
       static;
+    /// <summary>Der Bericht der Anfrage ARequest ist da: im Hauptthread den Dialog zeigen; veraltete Antworten fallen
+    /// weg.</summary>
     class procedure ReportArrived(ARequest: Integer; const AProject: string;
       const AReport: TAtlasUnitSourcesReport); static;
+    /// <summary>Zeigt den modalen Dialog mit dem Bericht AReport.</summary>
     class procedure ShowDialog(const AProject: string; const AReport: TAtlasUnitSourcesReport); static;
+    /// <summary>Dienste des Dialogs aus den Diensten der Shell.</summary>
     class function DialogHooks: TAtlasUnitSourcesDialogHooks; static;
+    /// <summary>Holt den Bericht neu und setzt ihn in den offenen Dialog.</summary>
     class procedure Reload(AProject: string; AAll: Boolean); static;
   public
+    /// <summary>Merkt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasUnitSourcesServices); static;
+    /// <summary>Vergisst die Dienste; spätere Antworten bleiben wirkungslos.</summary>
     class procedure Uninstall; static;
     /// <summary>Bericht des aktiven Projekts holen und den Dialog zeigen.</summary>
     class procedure Execute; static;

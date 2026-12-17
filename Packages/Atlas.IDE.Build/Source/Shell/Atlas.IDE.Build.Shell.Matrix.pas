@@ -1,9 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.Matrix;
-
-// „Alle Kombinationen bauen“ (#553) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Matrix.Hosting.Service) mit allem
-// zusammen, was nur die IDE kann: das aktive Projekt, seine Konfigurationen und Plattformen (Open Tools API), Builds
-// auf Auftrag (IAtlasBuildRequests aus dem Modul Build-Pipeline), das Statusfeld, die Meldungsansicht und den Dialog
-// mit dem Ergebnis. Der Befehl baut nur auf Abruf; es gibt keinen Teil, der dauernd läuft. Nur im Hauptthread.
+﻿/// <summary>„Alle Kombinationen bauen“ in der IDE: setzt den Ablauf aus Projekt, Zielen, Builds auf Auftrag, Statusfeld
+/// und Dialog zusammen.</summary>
+/// <remarks>
+/// „Alle Kombinationen bauen“ (#553) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Matrix.Hosting.Service) mit allem
+/// zusammen, was nur die IDE kann: das aktive Projekt, seine Konfigurationen und Plattformen (Open Tools API), Builds
+/// auf Auftrag (IAtlasBuildRequests aus dem Modul Build-Pipeline), das Statusfeld, die Meldungsansicht und den Dialog
+/// mit dem Ergebnis. Der Befehl baut nur auf Abruf; es gibt keinen Teil, der dauernd läuft. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Build.Shell.Matrix;
 
 interface
 
@@ -20,6 +23,7 @@ type
     class procedure Start; static;
     /// <summary>Beim Abmelden des Moduls: Lauf und Statusfeld weg.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Ablauf angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Läuft in der eigenen IDE gerade ein Build (oder Auftrag)? Auch für andere Hintergrundläufe.</summary>
     class function OwnBuildRunning: Boolean; static;

@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Build.Tasks.Texts;
-
-// Texte der Projektaufgaben (#900) in der Sprache der Oberfläche, ohne
-// Fenster prüfbar:
-// - Kopfzeile je Lauf im Register „Atlas-Aufgaben“: Name, Exit-Code, Dauer,
-//   Zahl der Befunde; bei Zeitlimit, Abbruch, fehlendem Programm (mit dem
-//   Ordner, in dem gesucht wurde) und Startfehler ein eigener Text.
-// - Meldung der Prüfung vor dem Build („Delphi-12-Prüfung: 2 Fehler, Build
-//   abgebrochen“).
-// - Letztes Ergebnis für Statusfeld, Befehlspalette und Menü.
-// - Verworfene Einträge aus tasks (#1458: Core liefert Art, Stelle und Wert).
-// - Die Texte selbst stehen in TAtlasTasksTexts, auf Deutsch und Englisch (#1455); die Sprache bestimmt Base
-//   (TAtlasStrings.Language), jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Projektaufgaben in der Sprache der Oberfläche, ohne Fenster prüfbar.</summary>
+/// <remarks>
+/// Texte der Projektaufgaben (#900) in der Sprache der Oberfläche, ohne
+/// Fenster prüfbar:
+/// - Kopfzeile je Lauf im Register „Atlas-Aufgaben“: Name, Exit-Code, Dauer,
+///   Zahl der Befunde; bei Zeitlimit, Abbruch, fehlendem Programm (mit dem
+///   Ordner, in dem gesucht wurde) und Startfehler ein eigener Text.
+/// - Meldung der Prüfung vor dem Build („Delphi-12-Prüfung: 2 Fehler, Build
+///   abgebrochen“).
+/// - Letztes Ergebnis für Statusfeld, Befehlspalette und Menü.
+/// - Verworfene Einträge aus tasks (#1458: Core liefert Art, Stelle und Wert).
+/// - Die Texte selbst stehen in TAtlasTasksTexts, auf Deutsch und Englisch (#1455); die Sprache bestimmt Base
+///   (TAtlasStrings.Language), jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.Tasks.Texts;
 
 interface
 
@@ -40,6 +41,7 @@ type
 
   TAtlasTasksTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasTasksTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTasksTextId; const AArgs: array of const): string; static;
@@ -52,6 +54,7 @@ type
   public
     /// <summary>„0,4 s“, „12,3 s“, „2:05 min“.</summary>
     class function Duration(AMs: Int64): string; static;
+    /// <summary>Anzeigename der Gruppe AGroup.</summary>
     class function GroupName(AGroup: TAtlasTaskGroup): string; static;
     /// <summary>„keine Befunde“, „1 Befund“, „3 Befunde“.</summary>
     class function Findings(ACount: Integer): string; static;

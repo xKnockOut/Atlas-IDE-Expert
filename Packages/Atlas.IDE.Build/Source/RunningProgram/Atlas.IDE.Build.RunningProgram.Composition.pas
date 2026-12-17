@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Build.RunningProgram.Composition;
-
-// Laufendes Programm vor dem Build beenden (#551), Teilnehmer an den Compile-Ereignissen
-// (#527); setzt Entscheidung (Plan), Prozesse (Processes), Rückfrage und Debugger der IDE (Hosting) zusammen.
-// Vor jedem Compile entscheidet TAtlasRunningProgram nach
-// build.stopRunningProgram, den laufenden Prozessen und den Prozessen im Debugger der IDE.
-// - Rückfrage (ask): Ja beendet und baut, Nein baut wie bisher (scheitert dann mit F2039),
-//   Immer beendet und stellt die Einstellung auf always.
-// - Beenden: WM_CLOSE, nach 2 s TerminateProcess. Gelingt es nicht, bricht der Compile mit
-//   Grund ab, statt erst am Ende zu scheitern.
-// - Package: Hinweis in der Gruppe Atlas des Meldungsfensters mit den Prozessen.
-// - Schritt „Laufendes Programm“ für die Schrittübersicht (#2302), wenn ein Programm lief.
-// Nur im Hauptthread (BeforeCompile der IDE).
+﻿/// <summary>Laufendes Programm vor dem Build beenden: Teilnehmer an den Compile-Ereignissen aus Entscheidung,
+/// Prozessen, Rückfrage und Debugger.</summary>
+/// <remarks>
+/// Laufendes Programm vor dem Build beenden (#551), Teilnehmer an den Compile-Ereignissen
+/// (#527); setzt Entscheidung (Plan), Prozesse (Processes), Rückfrage und Debugger der IDE (Hosting) zusammen.
+/// Vor jedem Compile entscheidet TAtlasRunningProgram nach
+/// build.stopRunningProgram, den laufenden Prozessen und den Prozessen im Debugger der IDE.
+/// - Rückfrage (ask): Ja beendet und baut, Nein baut wie bisher (scheitert dann mit F2039),
+///   Immer beendet und stellt die Einstellung auf always.
+/// - Beenden: WM_CLOSE, nach 2 s TerminateProcess. Gelingt es nicht, bricht der Compile mit
+///   Grund ab, statt erst am Ende zu scheitern.
+/// - Package: Hinweis in der Gruppe Atlas des Meldungsfensters mit den Prozessen.
+/// - Schritt „Laufendes Programm“ für die Schrittübersicht (#2302), wenn ein Programm lief.
+/// Nur im Hauptthread (BeforeCompile der IDE).</remarks>
+unit Atlas.IDE.Build.RunningProgram.Composition;
 
 interface
 

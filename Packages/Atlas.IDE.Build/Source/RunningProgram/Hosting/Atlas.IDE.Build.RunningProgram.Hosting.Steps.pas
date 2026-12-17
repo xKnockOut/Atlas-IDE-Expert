@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.RunningProgram.Hosting.Steps;
-
-// Schritt „Laufendes Programm“ der Schrittübersicht (#2302), ohne Open Tools API: Aus dem Ausgang des Teilnehmers
-// (Atlas.IDE.Build.RunningProgram.Composition) wird der Schritt mit Name, Ergebnis und Kurztext. Ohne laufendes
-// Programm meldet der Teilnehmer keinen Schritt.
+﻿/// <summary>Schritt „Laufendes Programm“ der Schrittübersicht aus dem Ausgang des Teilnehmers, ohne Open Tools
+/// API.</summary>
+/// <remarks>
+/// Schritt „Laufendes Programm“ der Schrittübersicht (#2302), ohne Open Tools API: Aus dem Ausgang des Teilnehmers
+/// (Atlas.IDE.Build.RunningProgram.Composition) wird der Schritt mit Name, Ergebnis und Kurztext. Ohne laufendes
+/// Programm meldet der Teilnehmer keinen Schritt.</remarks>
+unit Atlas.IDE.Build.RunningProgram.Hosting.Steps;
 
 interface
 

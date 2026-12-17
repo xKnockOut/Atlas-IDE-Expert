@@ -1,46 +1,48 @@
-﻿unit Atlas.IDE.Build.Tasks.Runner;
-
-// Projektaufgaben (#900), Ablauf ohne IDE:
-// - Definitionen aus dem Abschnitt „tasks“ von atlas.json neben der .dproj, neben der .groupproj der geöffneten
-//   Projektgruppe (#2297) und der globalen %APPDATA%\Atlas\settings.json (Projekt vor Gruppe vor global). Der
-//   Takt der Shell (Tick) merkt Projektwechsel und geänderte Dateien und lädt neu; dann
-//   werden Tasten und Statuszeilen neu angelegt. Verworfene Einträge stehen
-//   einmal in der Meldungsansicht (Gruppe Atlas).
-// - Start über Befehlspalette (Choose), Menü Atlas › Aufgaben (MenuItems,
-//   RunFromMenu; das Modul Build baut daraus Einträge ohne Befehl, #1455),
-//   Taste je Aufgabe (key; Konflikte meldet TAtlasIdeKeyBinding), „Alle
-//   Prüfungen ausführen“ (Gruppe check nacheinander bzw. mit
-//   tasks.runChecksParallel gleichzeitig), „Letzte Aufgabe wiederholen“,
-//   Statuszeile und Schnellaktion der Willkommensseite (RunInProject).
-//   Vorher speichert tasks.saveBeforeRun geänderte Dateien.
-// - Läufe und Reihen führt TAtlasTaskFlow (Kern); jeder Lauf ist ein
-//   eigener Thread mit eigenem Prozess (IAtlasTaskLauncher aus der Fabrik
-//   der Shell, dort TAtlasTaskThreadLauncher mit TAtlasTaskProcess:
-//   Job-Objekt, Zeitlimit, Abbruch). Zeilen und erkannte
-//   Fundstellen kommen gesammelt alle 100 ms über TAtlasMainThread ins
-//   Register „Atlas-Aufgaben“ (IAtlasTaskOutput).
-// - Ende eines Laufs: Kopfzeile grün/rot, letzter Lauf in tasks.json
-//   (%APPDATA%\Atlas) und im Statusfeld, mit tasks.problemsFromOutput die
-//   Befunde im Problemspeicher (Quelle = Aufgabenname; ein Abbruch lässt die
-//   vorigen stehen). Ausgeblendete Aufgaben (ChooseFindings) merkt sich
-//   tasks.json je Projekt.
-// - Vor dem Build (BeforeCompile, über CreateParticipant an den
-//   Compile-Ereignissen #527): Entscheidung in TAtlasTaskPreBuild des
-//   Ablaufs. Mit block
-//   bricht Atlas den Build ab, lässt die Prüfungen im Hintergrund laufen
-//   (die IDE bleibt bedienbar) und baut nach bestandenem Lauf über OnRebuild
-//   neu; ein Verstoß meldet „Name: n Fehler, Build abgebrochen“ in der Gruppe
-//   Atlas, wie der Release-Wächter (#529). Mit warn läuft der Build sofort.
-// - Aufgaben nach dem Speichern (#2299, runOn "save"): Entscheidung und Entprellen in
-//   Atlas.IDE.Build.Tasks.SaveTrigger (TAtlasTaskSaveRuns, von der Shell geführt); der Läufer startet sie mit
-//   RunInProject und dem Auslöser. Läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet
-//   (TAtlasTaskFlow.RunTriggered); tasks.saveBeforeRun greift dann nicht.
-// - Destroy bricht laufende Aufgaben ab und wartet auf ihre Threads; was sie
-//   danach noch einreihen, prüft den Merker TAlive und tut nichts.
-// Nur im Hauptthread.
-// Projekte und Dateien: Atlas.IDE.Build.Tasks.Projects; Tasten und Statuszeilen:
-// Atlas.IDE.Build.Tasks.Shortcuts. Was nur die IDE kann (Ausgabe, Palette, Meldungen, Speichern, Tasten,
-// Problemspeicher) reicht die Shell im TAtlasTaskRunnerHost (Atlas.IDE.Build.Shell.Tasks).
+﻿/// <summary>Projektaufgaben ohne IDE: Definitionen laden, Läufe starten, Tasten, Statuszeilen und Verlauf
+/// pflegen.</summary>
+/// <remarks>
+/// Projektaufgaben (#900), Ablauf ohne IDE:
+/// - Definitionen aus dem Abschnitt „tasks“ von atlas.json neben der .dproj, neben der .groupproj der geöffneten
+///   Projektgruppe (#2297) und der globalen %APPDATA%\Atlas\settings.json (Projekt vor Gruppe vor global). Der
+///   Takt der Shell (Tick) merkt Projektwechsel und geänderte Dateien und lädt neu; dann
+///   werden Tasten und Statuszeilen neu angelegt. Verworfene Einträge stehen
+///   einmal in der Meldungsansicht (Gruppe Atlas).
+/// - Start über Befehlspalette (Choose), Menü Atlas › Aufgaben (MenuItems,
+///   RunFromMenu; das Modul Build baut daraus Einträge ohne Befehl, #1455),
+///   Taste je Aufgabe (key; Konflikte meldet TAtlasIdeKeyBinding), „Alle
+///   Prüfungen ausführen“ (Gruppe check nacheinander bzw. mit
+///   tasks.runChecksParallel gleichzeitig), „Letzte Aufgabe wiederholen“,
+///   Statuszeile und Schnellaktion der Willkommensseite (RunInProject).
+///   Vorher speichert tasks.saveBeforeRun geänderte Dateien.
+/// - Läufe und Reihen führt TAtlasTaskFlow (Kern); jeder Lauf ist ein
+///   eigener Thread mit eigenem Prozess (IAtlasTaskLauncher aus der Fabrik
+///   der Shell, dort TAtlasTaskThreadLauncher mit TAtlasTaskProcess:
+///   Job-Objekt, Zeitlimit, Abbruch). Zeilen und erkannte
+///   Fundstellen kommen gesammelt alle 100 ms über TAtlasMainThread ins
+///   Register „Atlas-Aufgaben“ (IAtlasTaskOutput).
+/// - Ende eines Laufs: Kopfzeile grün/rot, letzter Lauf in tasks.json
+///   (%APPDATA%\Atlas) und im Statusfeld, mit tasks.problemsFromOutput die
+///   Befunde im Problemspeicher (Quelle = Aufgabenname; ein Abbruch lässt die
+///   vorigen stehen). Ausgeblendete Aufgaben (ChooseFindings) merkt sich
+///   tasks.json je Projekt.
+/// - Vor dem Build (BeforeCompile, über CreateParticipant an den
+///   Compile-Ereignissen #527): Entscheidung in TAtlasTaskPreBuild des
+///   Ablaufs. Mit block
+///   bricht Atlas den Build ab, lässt die Prüfungen im Hintergrund laufen
+///   (die IDE bleibt bedienbar) und baut nach bestandenem Lauf über OnRebuild
+///   neu; ein Verstoß meldet „Name: n Fehler, Build abgebrochen“ in der Gruppe
+///   Atlas, wie der Release-Wächter (#529). Mit warn läuft der Build sofort.
+/// - Aufgaben nach dem Speichern (#2299, runOn "save"): Entscheidung und Entprellen in
+///   Atlas.IDE.Build.Tasks.SaveTrigger (TAtlasTaskSaveRuns, von der Shell geführt); der Läufer startet sie mit
+///   RunInProject und dem Auslöser. Läuft die Aufgabe schon, wird sie abgebrochen und neu gestartet
+///   (TAtlasTaskFlow.RunTriggered); tasks.saveBeforeRun greift dann nicht.
+/// - Destroy bricht laufende Aufgaben ab und wartet auf ihre Threads; was sie
+///   danach noch einreihen, prüft den Merker TAlive und tut nichts.
+/// Nur im Hauptthread.
+/// Projekte und Dateien: Atlas.IDE.Build.Tasks.Projects; Tasten und Statuszeilen:
+/// Atlas.IDE.Build.Tasks.Shortcuts. Was nur die IDE kann (Ausgabe, Palette, Meldungen, Speichern, Tasten,
+/// Problemspeicher) reicht die Shell im TAtlasTaskRunnerHost (Atlas.IDE.Build.Shell.Tasks).</remarks>
+unit Atlas.IDE.Build.Tasks.Runner;
 
 interface
 
@@ -142,16 +144,22 @@ type
     FShortcuts: TAtlasTaskShortcuts;
     FLoaded: TLoaded;
     FHandlers: THandlers;
+    /// <summary>Lädt die Aufgaben des aktiven Projekts neu, wenn sich etwas geändert hat oder AForce gesetzt
+    /// ist.</summary>
     procedure Refresh(AForce: Boolean);
     /// <summary>Die .groupproj, aus der AProject Aufgaben bekommt; '' ohne.</summary>
     function GroupFileOf(const AProject: string): string;
+    /// <summary>Aktualisiert die Statuszeile der Aufgabe AName mit dem letzten Lauf.</summary>
     procedure UpdateStatus(const AName: string);
+    /// <summary>Startet die Aufgaben ATasks von AProject als Reihe mit den Einstellungen AModes; APreBuild: Reihe vor
+    /// dem Build.</summary>
     procedure StartBatch(const AProject: string; const ATasks: TAtlasTaskDefinitions;
       const AModes: TArray<TAtlasTaskBeforeBuild>; APreBuild: Boolean);
     /// <summary>Meldung des Ablaufs: Status, Texte, Ende eines Laufs, Neubau.</summary>
     procedure Noted(const ANote: TAtlasTaskFlowNote);
     /// <summary>Lauf AId im Projekt AKey ist fertig: Ausgabe, Verlauf, Probleme, Status, OnFinished.</summary>
     procedure RunEnded(AId: Integer; const AKey: string; const ARun: TAtlasTaskRun);
+    /// <summary>Kurztext zum letzten Lauf von AName im Projekt AProject („läuft“ oder Ergebnis).</summary>
     function LastText(const AProject, AName: string): string;
   public
     /// <summary>AHost.NewLauncher legt den Starter der Läufe an (Shell: TAtlasTaskThreadLauncher).</summary>
@@ -176,8 +184,11 @@ type
     /// TAtlasTaskTrust), sonst AReason.</summary>
     function RunInProject(const AProject, AName, ATrigger: string; out AReason: string;
       AKind: TAtlasTaskTrustKind): Boolean;
+    /// <summary>Startet alle Prüfungen (Gruppe check) des aktiven Projekts.</summary>
     procedure RunChecks;
+    /// <summary>Startet die zuletzt einzeln gestartete Aufgabe erneut.</summary>
     procedure RepeatLast;
+    /// <summary>Bricht alle laufenden Aufgaben ab und meldet, wie viele es waren.</summary>
     procedure CancelAll;
     /// <summary>„nur Befunde“ / „ganze Ausgabe“ umschalten (tasks.onlyFindings).</summary>
     procedure ToggleOutput;
@@ -201,7 +212,9 @@ type
     function Busy: Boolean;
     /// <summary>Teilnehmer der Compile-Ereignisse, der an AGet() weitergibt (nil = nichts).</summary>
     class function CreateParticipant(const AGet: TFunc<TAtlasTaskRunner>): TAtlasCompileParticipant; static;
+    /// <summary>Neubau des Projekts, den eine Aufgabe anfordert.</summary>
     property OnRebuild: TAtlasTasksRebuildFunc read FHandlers.OnRebuild write FHandlers.OnRebuild;
+    /// <summary>Wird nach dem Ende jedes Laufs mit Projekt und Ergebnis gerufen.</summary>
     property OnFinished: TAtlasTasksFinishedProc read FHandlers.OnFinished write FHandlers.OnFinished;
   end;
 

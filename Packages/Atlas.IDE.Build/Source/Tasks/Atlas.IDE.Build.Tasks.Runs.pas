@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Build.Tasks.Runs;
-
-// Läufe von Projektaufgaben (#900), ohne VCL und Open Tools API:
-// - Die Zerlegung der Ausgabe in Zeilen (UTF-8, sonst Codepage der Konsole)
-//   steht in Base (TAtlasOutputLines, Atlas.Plugin.Processes.OutputLines), weil
-//   auch die angedockte Konsolenausgabe des Debuggers (#581) sie braucht.
-// - TAtlasTaskRun: Ergebnis eines Laufs mit Ausgabe, Befunden, Exit-Code,
-//   Dauer und Ausgang (fertig, Programm fehlt, Start fehlgeschlagen,
-//   Zeitlimit, abgebrochen).
-// - TAtlasTaskGate: Entscheidung vor dem Build. warn bricht nie ab; block
-//   bricht ab, wenn eine Aufgabe nicht sauber endet (Exit-Code ≠ 0, nicht
-//   gestartet, Zeitlimit, abgebrochen) oder Befunde der Schwere error hat.
-// - TAtlasTaskHistory: letzter Lauf je Aufgabe und ausgeblendete Aufgaben je
-//   Projekt, als JSON für %APPDATA%\Atlas\tasks.json (Statusfeld #591,
-//   Auswahl „Aufgabe ausführen …“, Problemliste).
+﻿/// <summary>Läufe von Projektaufgaben ohne VCL und Open Tools API: Ergebnis, Entscheidung vor dem Build und
+/// Verlauf.</summary>
+/// <remarks>
+/// Läufe von Projektaufgaben (#900), ohne VCL und Open Tools API:
+/// - Die Zerlegung der Ausgabe in Zeilen (UTF-8, sonst Codepage der Konsole)
+///   steht in Base (TAtlasOutputLines, Atlas.Plugin.Processes.OutputLines), weil
+///   auch die angedockte Konsolenausgabe des Debuggers (#581) sie braucht.
+/// - TAtlasTaskRun: Ergebnis eines Laufs mit Ausgabe, Befunden, Exit-Code,
+///   Dauer und Ausgang (fertig, Programm fehlt, Start fehlgeschlagen,
+///   Zeitlimit, abgebrochen).
+/// - TAtlasTaskGate: Entscheidung vor dem Build. warn bricht nie ab; block
+///   bricht ab, wenn eine Aufgabe nicht sauber endet (Exit-Code ≠ 0, nicht
+///   gestartet, Zeitlimit, abgebrochen) oder Befunde der Schwere error hat.
+/// - TAtlasTaskHistory: letzter Lauf je Aufgabe und ausgeblendete Aufgaben je
+///   Projekt, als JSON für %APPDATA%\Atlas\tasks.json (Statusfeld #591,
+///   Auswahl „Aufgabe ausführen …“, Problemliste).</remarks>
+unit Atlas.IDE.Build.Tasks.Runs;
 
 interface
 
@@ -41,6 +43,7 @@ type
   public
     /// <summary>Verursacht ARun bei block einen Abbruch?</summary>
     class function Fails(const ARun: TAtlasTaskRun): Boolean; static;
+    /// <summary>Entscheidet aus den Einträgen AEntries, welche Läufe den Build sperren und welche warnen.</summary>
     class function Decide(const AEntries: TArray<TAtlasTaskGateEntry>): TAtlasTaskGateDecision; static;
   end;
 
@@ -52,7 +55,9 @@ type
     Counts: TAtlasTaskCounts;
     DurationMs: Int64;
     FinishedAt: TDateTime;
+    /// <summary>Letzter Lauf aus dem Ergebnis ARun.</summary>
     class function From(const ARun: TAtlasTaskRun): TAtlasTaskLastRun; static;
+    /// <summary>Ist der Lauf fertig, mit Exit-Code 0 und ohne Fehler?</summary>
     function Passed: Boolean;
   end;
 
@@ -70,20 +75,32 @@ type
     end;
   private
     FProjects: TObjectList<TProject>;
+    /// <summary>Verlauf des Projekts AProject; nil ohne.</summary>
     function Find(const AProject: string): TProject;
+    /// <summary>Verlauf des Projekts AProject; legt ihn an und verdrängt bei voller Liste den am längsten
+    /// unbenutzten.</summary>
     function Ensure(const AProject: string): TProject;
   public
+    /// <summary>Legt einen leeren Verlauf an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Schlüssel des Projekts AProject (klein, mit Backslashes).</summary>
     class function Key(const AProject: string): string; static;
+    /// <summary>Leert den Verlauf.</summary>
     procedure Clear;
     /// <summary>Letzter Lauf von ARun.Name im Projekt AProject merken.</summary>
     procedure Remember(const AProject: string; const ARun: TAtlasTaskRun);
+    /// <summary>Letzter Lauf von AName im Projekt AProject in ARun; False ohne.</summary>
     function LastRun(const AProject, AName: string; out ARun: TAtlasTaskLastRun): Boolean;
+    /// <summary>Letzte Läufe aller Aufgaben des Projekts AProject.</summary>
     function LastRuns(const AProject: string): TArray<TAtlasTaskLastRun>;
+    /// <summary>Sind die Befunde der Aufgabe AName im Projekt AProject ausgeblendet?</summary>
     function IsHidden(const AProject, AName: string): Boolean;
+    /// <summary>Blendet die Befunde der Aufgabe AName im Projekt AProject aus (AHidden) oder ein.</summary>
     procedure SetHidden(const AProject, AName: string; AHidden: Boolean);
+    /// <summary>Namen der Aufgaben des Projekts AProject mit ausgeblendeten Befunden.</summary>
     function HiddenNames(const AProject: string): TArray<string>;
+    /// <summary>Verlauf als JSON.</summary>
     function ToJson: string;
     /// <summary>Übernimmt AText; False bei ungültigem Text (die Ablage bleibt leer).</summary>
     function FromJson(const AText: string): Boolean;

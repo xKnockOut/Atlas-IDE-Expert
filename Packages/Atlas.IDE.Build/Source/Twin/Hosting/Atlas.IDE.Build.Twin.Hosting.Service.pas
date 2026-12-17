@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Build.Twin.Hosting.Service;
-
-// Ablauf des Bau-Zwillings (#2303), ohne VCL, Open Tools API und Prozesse (alles über Atlas.IDE.Build.Twin.Contract):
-// - Start ruft das Skript Tools/Build-Ide.ps1 je Ziel (build.twin.targets, Plattform/Konfiguration; ohne Eintrag ein
-//   Aufruf mit den Werten der Bau-IDE) nacheinander; das Skript baut die Gruppe Projekt für Projekt in einer zweiten
-//   IDE im eigenen Registry-Profil und antwortet mit JSON.
-// - Läuft in der eigenen IDE ein Build, startet der Zwilling nicht (nie zwei Bauten gleichzeitig).
-// - Cancel beendet den Prozess samt Bau-IDE; die übrigen Ziele stehen dann nicht in der Tabelle.
-// - Wird der Dienst freigegeben, während der Prozess läuft, wird dessen spätere Antwort verworfen.
-// - Retrigger (Auslöser commit/idle, Atlas.IDE.Build.Twin.Hosting.Auto) startet einen automatischen Lauf; läuft schon
-//   einer, wird er abgebrochen und danach vom ersten Ziel an neu begonnen, ohne Ergebnis des abgebrochenen Laufs.
+﻿/// <summary>Ablauf des Bau-Zwillings ohne VCL, Open Tools API und Prozesse.</summary>
+/// <remarks>
+/// Ablauf des Bau-Zwillings (#2303), ohne VCL, Open Tools API und Prozesse (alles über Atlas.IDE.Build.Twin.Contract):
+/// - Start ruft das Skript Tools/Build-Ide.ps1 je Ziel (build.twin.targets, Plattform/Konfiguration; ohne Eintrag ein
+///   Aufruf mit den Werten der Bau-IDE) nacheinander; das Skript baut die Gruppe Projekt für Projekt in einer zweiten
+///   IDE im eigenen Registry-Profil und antwortet mit JSON.
+/// - Läuft in der eigenen IDE ein Build, startet der Zwilling nicht (nie zwei Bauten gleichzeitig).
+/// - Cancel beendet den Prozess samt Bau-IDE; die übrigen Ziele stehen dann nicht in der Tabelle.
+/// - Wird der Dienst freigegeben, während der Prozess läuft, wird dessen spätere Antwort verworfen.
+/// - Retrigger (Auslöser commit/idle, Atlas.IDE.Build.Twin.Hosting.Auto) startet einen automatischen Lauf; läuft schon
+///   einer, wird er abgebrochen und danach vom ersten Ziel an neu begonnen, ohne Ergebnis des abgebrochenen Laufs.
+/// </remarks>
+unit Atlas.IDE.Build.Twin.Hosting.Service;
 
 interface
 
@@ -24,6 +26,7 @@ type
   private
     FAlive: Boolean;
   public
+    /// <summary>Lebt der Dienst noch?</summary>
     property Alive: Boolean read FAlive write FAlive;
   end;
 
@@ -40,24 +43,38 @@ type
     FCancelled: Boolean;
     FAutomatic: Boolean;
     FRestart: Boolean;
+    /// <summary>Grund, warum der Zwilling nicht starten kann; '' wenn er kann. Merkt Projekt und Skript.</summary>
     function Refusal: string;
+    /// <summary>Startet einen Lauf über alle Ziele (AAutomatic: vom Auslöser); False, wenn er nicht startet.</summary>
     function StartRun(AAutomatic: Boolean): Boolean;
+    /// <summary>Bricht den Lauf ab und beendet den Prozess.</summary>
     procedure RequestStop;
+    /// <summary>Rückruf für das Ende des Ziels AIndex; wirkungslos, wenn der Dienst schon frei ist.</summary>
     function DoneProc(AIndex: Integer): TAtlasTwinDone;
+    /// <summary>Startet das Ziel AIndex oder beendet den Lauf, wenn keins mehr übrig oder abgebrochen ist.</summary>
     procedure Next(AIndex: Integer);
+    /// <summary>Startet das Skript für das Ziel AIndex.</summary>
     procedure RunTarget(AIndex: Integer);
+    /// <summary>Das Ziel AIndex ist fertig: Antwort AOutput auswerten (AError: Fehler des Prozesses), dann
+    /// weiter.</summary>
     procedure TargetDone(AIndex: Integer; const AOutput, AError: string);
+    /// <summary>Beendet den Lauf; ein vorgemerkter Neustart startet sofort.</summary>
     procedure Finish;
+    /// <summary>Gibt AText an die Meldungen weiter.</summary>
     procedure Say(const AText: string);
+    /// <summary>Name des Projekts ohne Pfad und Endung.</summary>
     function ProjectName: string;
   public
+    /// <summary>Merkt die Dienste AServices.</summary>
     constructor Create(const AServices: TAtlasTwinServices);
     destructor Destroy; override;
     /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon etwas läuft.</summary>
     function Start: Boolean;
     /// <summary>Prozess samt Bau-IDE beenden (nichts, wenn nichts läuft).</summary>
     procedure Cancel;
+    /// <summary>Läuft der Zwilling?</summary>
     function Running: Boolean;
+    /// <summary>Zeilen der Tabelle aus dem letzten Lauf.</summary>
     function Rows: TArray<TAtlasMatrixRow>;
     /// <summary>Automatischer Auslöser: Lauf beginnen; läuft schon einer, ihn abbrechen und danach neu beginnen.
     /// </summary>

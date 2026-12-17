@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.TabMarkers.Hosting.Texts;
-
-// Oberflächentexte der Marken an den Editor-Reitern (#563) auf Deutsch und Englisch: der Hinweis am Reiter.
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte der Marken an den Editor-Reitern auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte der Marken an den Editor-Reitern (#563) auf Deutsch und Englisch: der Hinweis am Reiter.
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.TabMarkers.Hosting.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasTabMarkStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasTabMarkTextId): string; static;
     /// <summary>Hinweis am Reiter: „Fehler: 2, Warnungen: 3“; nur, was nicht null ist.</summary>
     class function Tip(const ACounts: TAtlasTabCounts): string; static;

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.Twin.Hosting.Texts;
-
-// Oberflächentexte des Bau-Zwillings (#2303), auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Bau-Zwillings auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Bau-Zwillings (#2303), auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.Twin.Hosting.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasTwinStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasTwinTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTwinTextId; const AArgs: array of const): string; static;

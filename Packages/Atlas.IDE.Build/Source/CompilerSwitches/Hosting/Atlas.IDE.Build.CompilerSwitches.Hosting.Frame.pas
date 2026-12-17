@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Build.CompilerSwitches.Hosting.Frame;
-
-// Inhalt des Seitenfensters „Compiler-Schalter“ (#558), reine VCL: oben Datei
-// und Zeile der Cursorposition, darunter die Liste mit den Abschnitten
-// Schalter, Hinweise und Warnungen, Bedingte Symbole und Ziel. Spalten:
-// Schalter (mit langem Namen), Wert, Stand der .dproj, Herkunft
-// („gesetzt in Zeile 10“, „gesetzt in Optionen.inc, Zeile 3“, „Projektoption
-// DCC_RangeChecking“, „Compiler-Vorgabe“). Werte, die von der .dproj
-// abweichen, stehen fett in der Warnfarbe; unten die Kurzfassung der
-// Abweichungen. Bedienung: Doppelklick oder Enter springt zur Direktive
-// (OnJump) bzw. öffnet bei einer Projektoption die Projektoptionen
-// (OnOptions); Strg+C und das Kontextmenü kopieren alles als Text (OnCopy).
-// Ohne Datei, ohne Server oder während der Berechnung steht ein Hinweis
-// statt der Liste. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
-// Frames eine Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Seitenfensters „Compiler-Schalter“ (VCL): Cursorposition, Liste der Schalter je Abschnitt mit
+/// Wert, Stand der .dproj und Herkunft.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Compiler-Schalter“ (#558), reine VCL: oben Datei
+/// und Zeile der Cursorposition, darunter die Liste mit den Abschnitten
+/// Schalter, Hinweise und Warnungen, Bedingte Symbole und Ziel. Spalten:
+/// Schalter (mit langem Namen), Wert, Stand der .dproj, Herkunft
+/// („gesetzt in Zeile 10“, „gesetzt in Optionen.inc, Zeile 3“, „Projektoption
+/// DCC_RangeChecking“, „Compiler-Vorgabe“). Werte, die von der .dproj
+/// abweichen, stehen fett in der Warnfarbe; unten die Kurzfassung der
+/// Abweichungen. Bedienung: Doppelklick oder Enter springt zur Direktive
+/// (OnJump) bzw. öffnet bei einer Projektoption die Projektoptionen
+/// (OnOptions); Strg+C und das Kontextmenü kopieren alles als Text (OnCopy).
+/// Ohne Datei, ohne Server oder während der Berechnung steht ein Hinweis
+/// statt der Liste. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
+/// Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Build.CompilerSwitches.Hosting.Frame;
 
 interface
 
@@ -66,17 +68,29 @@ type
     FFileName: string;
     FLine: Integer;
     FMessage: string;
+    /// <summary>Füllt die Liste neu aus der Ansicht oder zeigt die Meldung, wenn es keine gibt.</summary>
     procedure Refill;
+    /// <summary>Färbt die Zeile Item ein (Abweichungen von der .dproj hervorgehoben).</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Färbt die Zelle SubItem der Zeile Item wie die ganze Zeile ein.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
+    /// <summary>Setzt Schrift und Farben von ACanvas für die Zeile AIndex, ausgewählt oder nicht; abweichende Werte
+    /// fett.</summary>
     procedure RowColors(ACanvas: TCanvas; ASelected: Boolean; AIndex: Integer);
+    /// <summary>Doppelklick: führt die Aktion der gewählten Zeile aus.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Eingabe ohne Umschalttasten: führt die Aktion der gewählten Zeile aus.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Schaltet die Einträge des Kontextmenüs nach der gewählten Zeile frei (Springen,
+    /// Projektoptionen).</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Springt zur Stelle, an der der Schalter der gewählten Zeile gesetzt ist.</summary>
     procedure JumpClick(Sender: TObject);
+    /// <summary>Öffnet die Projektoptionen über OnOptions.</summary>
     procedure OptionsClick(Sender: TObject);
+    /// <summary>Kopiert alle Zeilen als Text.</summary>
     procedure CopyClick(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -90,9 +104,11 @@ type
     function TrySelected(out ARow: TAtlasSwitchRow): Boolean;
     /// <summary>Doppelklick bzw. Enter: springen oder Projektoptionen.</summary>
     procedure ExecuteSelected;
+    /// <summary>Reicht alle Zeilen der Ansicht als Text an OnCopy.</summary>
     procedure CopyAll;
     /// <summary>Zeilen der Liste: je Abschnitt mit Zeilen ein Kopf, dann die Zeilen.</summary>
     class function Lines(const AView: TAtlasCompilerSwitchView): TAtlasSwitchLines; static;
+    /// <summary>Überschrift des Abschnitts ASection in der eingestellten Sprache.</summary>
     class function SectionText(ASection: TAtlasSwitchSection): string; static;
     /// <summary>Text der Spalten: Schalter, Wert, Projekt, Herkunft.</summary>
     class function Cells(const ARow: TAtlasSwitchRow): TArray<string>; static;
@@ -100,13 +116,21 @@ type
     class function OriginText(const ARow: TAtlasSwitchRow): string; static;
     /// <summary>Alles als Text mit Tabulatoren (Kopieren).</summary>
     class function AsText(const AView: TAtlasCompilerSwitchView): string; static;
+    /// <summary>Beschriftung mit Datei und Zeile der Cursorposition.</summary>
     property WhereLabel: TLabel read FParts.Where;
+    /// <summary>Liste der Schalter.</summary>
     property List: TListView read FParts.List;
+    /// <summary>Meldung anstelle der Liste, solange es keine Ansicht gibt.</summary>
     property EmptyLabel: TLabel read FParts.Empty;
+    /// <summary>Zusammenfassung unter der Liste.</summary>
     property SummaryLabel: TLabel read FParts.Summary;
+    /// <summary>Kontextmenü der Liste.</summary>
     property Menu: TPopupMenu read FParts.Menu;
+    /// <summary>Springt zur Stelle, an der der Schalter der Zeile gesetzt ist.</summary>
     property OnJump: TProc<TAtlasSwitchRow> read FHandlers.OnJump write FHandlers.OnJump;
+    /// <summary>Öffnet die Projektoptionen.</summary>
     property OnOptions: TProc read FHandlers.OnOptions write FHandlers.OnOptions;
+    /// <summary>Kopiert den übergebenen Text in die Zwischenablage.</summary>
     property OnCopy: TProc<string> read FHandlers.OnCopy write FHandlers.OnCopy;
   end;
 

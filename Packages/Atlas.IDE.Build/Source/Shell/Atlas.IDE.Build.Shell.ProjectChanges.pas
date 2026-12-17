@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.Shell.ProjectChanges;
-
-// Projektänderungen (#561) in der IDE: setzt die Dienste des Fensters „Projektänderungen“
-// (Atlas.IDE.Build.ProjectChanges.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die aktive Projektdatei, den
-// Stand davor aus der Versionsverwaltung (Git oder SVN; sonst der Stand beim Öffnen des Projekts, den der Teil beim
-// Öffnen festhält), den Zustand „ungespeichert“, „Rückgängig“ über die Projektoptionen der IDE und die
-// Meldungsansicht. Nur im Hauptthread.
+﻿/// <summary>Projektänderungen in der IDE: setzt die Dienste aus Serverbefehl, Versionsverwaltung, Stand beim Öffnen und
+/// Projektoptionen zusammen.</summary>
+/// <remarks>
+/// Projektänderungen (#561) in der IDE: setzt die Dienste des Fensters „Projektänderungen“
+/// (Atlas.IDE.Build.ProjectChanges.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), die aktive Projektdatei, den
+/// Stand davor aus der Versionsverwaltung (Git oder SVN; sonst der Stand beim Öffnen des Projekts, den der Teil beim
+/// Öffnen festhält), den Zustand „ungespeichert“, „Rückgängig“ über die Projektoptionen der IDE und die
+/// Meldungsansicht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.ProjectChanges;
 
 interface
 
@@ -20,6 +22,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Dienste zurücknehmen; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Projektänderungen anzeigen …“.</summary>
     class procedure Show; static;

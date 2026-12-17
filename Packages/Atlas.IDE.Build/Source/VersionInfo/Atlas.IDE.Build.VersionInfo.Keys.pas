@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.VersionInfo.Keys;
-
-// Die Schlüsselliste der Versionsinformation (#790), ohne VCL und Open Tools API: Die Option VerInfo_Keys der
-// Projektdatei ist eine Liste „Name=Wert;Name=Wert“ (CompanyName, FileDescription, FileVersion, …). Die Liste wird
-// zerlegt, ein Eintrag gesetzt oder entfernt und wieder zusammengesetzt; Reihenfolge und unbekannte Einträge
-// bleiben erhalten. Die Liste ist unveränderlich: Jede Änderung liefert eine neue Liste.
+﻿/// <summary>Die Schlüsselliste der Versionsinformation (VerInfo_Keys), ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Die Schlüsselliste der Versionsinformation (#790), ohne VCL und Open Tools API: Die Option VerInfo_Keys der
+/// Projektdatei ist eine Liste „Name=Wert;Name=Wert“ (CompanyName, FileDescription, FileVersion, …). Die Liste wird
+/// zerlegt, ein Eintrag gesetzt oder entfernt und wieder zusammengesetzt; Reihenfolge und unbekannte Einträge
+/// bleiben erhalten. Die Liste ist unveränderlich: Jede Änderung liefert eine neue Liste.</remarks>
+unit Atlas.IDE.Build.VersionInfo.Keys;
 
 interface
 
@@ -17,9 +18,11 @@ type
     class function Parse(const AText: string): TAtlasVersionKeyList; static;
     /// <summary>Setzt die Liste wieder zusammen: „Name=Wert“ mit „;“ getrennt.</summary>
     function Compose: string;
+    /// <summary>Zahl der Einträge.</summary>
     function Count: Integer;
     /// <summary>Stelle des Eintrags (Groß-/Kleinschreibung gleich); -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
+    /// <summary>Wert des Eintrags AName in AValue; False ohne.</summary>
     function TryGet(const AName: string; out AValue: string): Boolean;
     /// <summary>Neue Liste mit dem Eintrag: ein vorhandener behält seine Stelle und seine Schreibweise, ein neuer
     /// kommt ans Ende.</summary>

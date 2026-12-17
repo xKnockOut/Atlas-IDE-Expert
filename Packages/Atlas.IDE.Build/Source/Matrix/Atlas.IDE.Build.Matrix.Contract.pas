@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.Matrix.Contract;
-
-// Vertrag von „Alle Kombinationen bauen“ (#553): was der Ablauf von der IDE braucht, als Methodenreferenzen. Die
-// Shell setzt die Dienste aus Base (Builds auf Auftrag, Projektoptionen, Statusleiste) zusammen, Tests aus Fälschungen.
+﻿/// <summary>Vertrag von „Alle Kombinationen bauen“: die Dienste der IDE als Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag von „Alle Kombinationen bauen“ (#553): was der Ablauf von der IDE braucht, als Methodenreferenzen. Die
+/// Shell setzt die Dienste aus Base (Builds auf Auftrag, Projektoptionen, Statusleiste) zusammen, Tests aus
+/// Fälschungen.</remarks>
+unit Atlas.IDE.Build.Matrix.Contract;
 
 interface
 

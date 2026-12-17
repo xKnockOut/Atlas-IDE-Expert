@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Picker;
-
-// Entscheidungen der Startprofile in der IDE (#575), ohne VCL und Open Tools
-// API. Atlas.IDE.Build.StartProfiles.Hosting.Service liest und schreibt die Startoptionen
-// des Projekts; hier steht, was es dabei entscheidet:
-// - Kennungen der Einträge der Auswahl und was ein gewählter Eintrag tut
-//   (Profil setzen, kein Profil, Dialog „Startprofile bearbeiten“, aktuelle
-//   Startoptionen speichern, Dateien bearbeiten).
-// - Was das Statusfeld zeigt: nichts (kein Projekt oder keine Profile ohne
-//   aktives), „–“ (Profile, aber keins aktiv), das aktive Profil oder ein
-//   gemerktes, das es nicht mehr gibt.
-// - Der Stempel, an dem der Zeitgeber Änderungen von Projekt, Konfiguration,
-//   Plattform, .atlas und lokaler Datei merkt.
-// - Die Umgebungsvariablen in der Kurzbeschreibung eines Profils.
+﻿/// <summary>Entscheidungen der Startprofile in der IDE ohne VCL und Open Tools API: Kennungen der Auswahl, was ein
+/// Eintrag tut, Stempel.</summary>
+/// <remarks>
+/// Entscheidungen der Startprofile in der IDE (#575), ohne VCL und Open Tools
+/// API. Atlas.IDE.Build.StartProfiles.Hosting.Service liest und schreibt die Startoptionen
+/// des Projekts; hier steht, was es dabei entscheidet:
+/// - Kennungen der Einträge der Auswahl und was ein gewählter Eintrag tut
+///   (Profil setzen, kein Profil, Dialog „Startprofile bearbeiten“, aktuelle
+///   Startoptionen speichern, Dateien bearbeiten).
+/// - Was das Statusfeld zeigt: nichts (kein Projekt oder keine Profile ohne
+///   aktives), „–“ (Profile, aber keins aktiv), das aktive Profil oder ein
+///   gemerktes, das es nicht mehr gibt.
+/// - Der Stempel, an dem der Zeitgeber Änderungen von Projekt, Konfiguration,
+///   Plattform, .atlas und lokaler Datei merkt.
+/// - Die Umgebungsvariablen in der Kurzbeschreibung eines Profils.</remarks>
+unit Atlas.IDE.Build.StartProfiles.Picker;
 
 {$SCOPEDENUMS ON}
 
@@ -53,6 +55,7 @@ type
   TAtlasStartProfileFileAge = record
     Known: Boolean;
     Age: TDateTime;
+    /// <summary>Alter einer Datei: AKnown, ob es die Datei gibt, und AAge ihr Zeitstempel.</summary>
     class function Make(AKnown: Boolean; AAge: TDateTime): TAtlasStartProfileFileAge; static;
   end;
 

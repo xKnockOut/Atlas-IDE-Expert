@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Build.Shell.SettingsSection;
-
-// Abschnitt „Compiler“ des Moduls Build-Werkzeuge im Optionsdialog (#1456):
-// Modulschalter, wirksame Compiler-Schalter (#558), Startprofile (#575),
-// laufendes Programm vor dem Build beenden (#551), Bauen beim Öffnen (build.onOpen, #1293) und Projektaufgaben aus
-// atlas.json (#900). „Bauen beim Öffnen“ fasst build.onOpen und build.onOpenKind in einer Auswahl zusammen; der
-// Abschnitt liest und schreibt sie selbst.
+﻿/// <summary>Abschnitt „Compiler“ des Moduls Build-Werkzeuge im Optionsdialog.</summary>
+/// <remarks>
+/// Abschnitt „Compiler“ des Moduls Build-Werkzeuge im Optionsdialog (#1456):
+/// Modulschalter, wirksame Compiler-Schalter (#558), Startprofile (#575),
+/// laufendes Programm vor dem Build beenden (#551), Bauen beim Öffnen (build.onOpen, #1293) und Projektaufgaben aus
+/// atlas.json (#900). „Bauen beim Öffnen“ fasst build.onOpen und build.onOpenKind in einer Auswahl zusammen; der
+/// Abschnitt liest und schreibt sie selbst.</remarks>
+unit Atlas.IDE.Build.Shell.SettingsSection;
 
 interface
 
@@ -22,8 +23,11 @@ type
   private
     FOpenBuild: TAtlasChoiceBox;
     FOpenBuildExclude: TEdit;
+    /// <summary>Baut die Einstellungen zu „Bauen beim Öffnen“.</summary>
     procedure BuildOpenBuild;
+    /// <summary>Baut die Einstellungen der Projektaufgaben.</summary>
     procedure BuildTasks;
+    /// <summary>Baut die Einstellungen zu gemerkten Ständen und langsamen Builds.</summary>
     procedure BuildSnapshots;
   protected
     procedure BuildRows; override;
@@ -35,6 +39,7 @@ type
     procedure Close; override;
     /// <summary>Zum Testen: nicht bauen, prüfen, Make, Build.</summary>
     property OpenBuildChoice: TAtlasChoiceBox read FOpenBuild;
+    /// <summary>Eingabefeld der Projekte, die beim Öffnen nicht gebaut werden.</summary>
     property OpenBuildExcludeEdit: TEdit read FOpenBuildExclude;
   end;
 
