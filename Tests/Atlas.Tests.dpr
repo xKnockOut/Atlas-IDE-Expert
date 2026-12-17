@@ -3425,6 +3425,7 @@ uses
   Atlas.IDE.Build.Tasks.Reports.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Reports.Tests.pas',
   Atlas.IDE.Build.Tasks.PreBuild.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.PreBuild.Tests.pas',
   Atlas.IDE.Build.Tasks.Steps.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Steps.Tests.pas',
+  Atlas.IDE.Build.Tasks.Shortcuts.Tests in 'IDE.Expert\Atlas.IDE.Build.Tasks.Shortcuts.Tests.pas',
   Atlas.IDE.Build.Tasks.RunFlow in '..\Packages\Atlas.IDE.Build\Source\Tasks\Atlas.IDE.Build.Tasks.RunFlow.pas',
   Atlas.IDE.Search.Find.Matching in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Matching.pas',
   Atlas.IDE.Search.Find.Contract in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.Contract.pas',
