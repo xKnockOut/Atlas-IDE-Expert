@@ -24,6 +24,7 @@ uses
   Mcp.Tools.Editing,
   Mcp.Tools.Project,
   Mcp.Tools.IndexCoverage,
+  Mcp.Tools.TestCoverage,
   Mcp.Tools.UnitSources,
   Mcp.Tools.ConditionalSymbols,
   Mcp.Tools.Change,
@@ -53,6 +54,7 @@ begin
   RegisterDeadCodeTools(mContext);
   RegisterDocCoverageTools(mContext);
   RegisterIndexCoverageTools(mContext);
+  RegisterTestCoverageTool(mContext);
   RegisterUnitSourcesTools(mContext);
   RegisterConditionalSymbolsTools(mContext);
   RegisterAffectedTestsTool(mContext);

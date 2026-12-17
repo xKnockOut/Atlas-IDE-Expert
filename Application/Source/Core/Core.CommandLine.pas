@@ -137,6 +137,13 @@
 //                         Modul X.bpl bei 0089CDC2“) über --map <Datei> Segment, Offset, Routine und Zeile zu und
 //                         nennt bei ERangeError/EIntOverflow die Laufzeitprüfung; --base <Ladeadresse> (hex) für
 //                         BPLs und Win64, sonst Vorzugsbasis der Map bzw. $400000; --output; Exit-Code 0, 3 bei Fehlern
+// Testabdeckung (#4054):
+//   --coverage <Ordner>   Testabdeckung aus einem Bericht von Tools/Linux/Measure-Coverage.sh (coverage-lines.json im
+//                         Ordner): je Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand;
+//                         Repository ist --root, sonst der aktuelle Ordner. --format text (Standard) oder json,
+//                         --output; Exit-Code 0, 3 ohne Bericht oder bei unbekanntem Namen (wie get_test_coverage)
+//   --area <Bereich>      mit --coverage: die Units des Bereichs, schwächste zuerst
+//   --unit <Unit>         mit --coverage: fehlende Zeilen der Unit (Name oder Datei) je Routine
 // Doku-Server (#2429):
 //   --doc-serve <Pfad>    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
 //                         http://127.0.0.1:<Port>/ bis Strg+C; nach dem Speichern neu aufgebaut
@@ -291,6 +298,12 @@ type
     RuleGapsFile: string;
     /// <summary>--rule-gaps-store: Speicher der Regellücken (#3933); '' = keiner.</summary>
     RuleGapsStore: string;
+    /// <summary>--coverage: Ausgabeordner von Measure-Coverage.sh (#4054); '' = keine Testabdeckung.</summary>
+    CoverageFolder: string;
+    /// <summary>--area: Bereich für --coverage wie angegeben; '' = alle Bereiche.</summary>
+    CoverageArea: string;
+    /// <summary>--unit: Unit (Name oder Datei) für --coverage wie angegeben; '' = keine.</summary>
+    CoverageUnit: string;
     /// <summary>--resolve-address: Meldung oder Adresse eines Absturzes (#3856); '' = keine.</summary>
     ResolveAddress: string;
     /// <summary>--base: Ladeadresse des Moduls für --resolve-address (hex) wie angegeben; '' = Vorzugsbasis.</summary>
@@ -741,6 +754,8 @@ begin
     StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
     StringOption('--map', @AOptions.SbomMap), StringOption('--vulnerabilities', @AOptions.SbomVulnerabilities),
     StringOption('--resolve-address', @AOptions.ResolveAddress),
+    StringOption('--coverage', @AOptions.CoverageFolder), StringOption('--area', @AOptions.CoverageArea),
+    StringOption('--unit', @AOptions.CoverageUnit),
     StringOption('--base', @AOptions.ResolveBase),
     StringOption('--doc-serve', @AOptions.DocServeTarget), StringOption('--doc-port', @AOptions.DocPortText),
     StringOption('--min-pattern-size', @AOptions.MinPatternSizeText),
@@ -1044,6 +1059,10 @@ begin
   else if AOptions.ResolveAddress <> '' then
   begin
     Result := 'resolve-address';
+  end
+  else if AOptions.CoverageFolder <> '' then
+  begin
+    Result := 'coverage';
   end
   else
   begin

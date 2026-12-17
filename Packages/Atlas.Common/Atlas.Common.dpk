@@ -533,6 +533,8 @@ contains
   Atlas.Common.Testing.TestCaseTable in 'Source\Testing\Atlas.Common.Testing.TestCaseTable.pas',
   Atlas.Common.Testing.TestCaseTrivia in 'Source\Testing\Atlas.Common.Testing.TestCaseTrivia.pas',
   Atlas.Common.Testing.Branches in 'Source\Testing\Atlas.Common.Testing.Branches.pas',
+  Atlas.Common.Testing.Coverage in 'Source\Testing\Atlas.Common.Testing.Coverage.pas',
+  Atlas.Common.Testing.Coverage.Report in 'Source\Testing\Atlas.Common.Testing.Coverage.Report.pas',
   Atlas.Common.Pascal.InactiveRegions in 'Source\Pascal\Atlas.Common.Pascal.InactiveRegions.pas',
   Atlas.Common.Pascal.InactiveSyntax in 'Source\Pascal\Atlas.Common.Pascal.InactiveSyntax.pas',
   Atlas.Common.Index.Providers.DiskFileSystem in 'Source\Index\Providers\Atlas.Common.Index.Providers.DiskFileSystem.pas',

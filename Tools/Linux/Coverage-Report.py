@@ -2,6 +2,7 @@
 """Zeilenabdeckung des FPC-Testprogramms je Bereich und je Unit (#3140, Measure-Coverage.sh).
 
 Aufruf: Coverage-Report.py <Repo> <objdump.txt> <callgrind.out> <Ausgabeordner> [--exit-code N]
+        Coverage-Report.py --missing <Unit|Bereich> <Ausgabeordner> [--format text|json] [--source] [--repo <Repo>]
 
 Zeilen mit Code liefert `objdump -w --dwarf=decodedline` des ungestrippten Programms, ausgeführte Zeilen die
 Befehlsadressen von Callgrind
@@ -9,9 +10,18 @@ Befehlsadressen von Callgrind
 flach in einen Ordner; über den Dateinamen (klein) werden sie den Originalen im Repo zugeordnet. Testcode
 (Tests/) und RTL-Kopien (Tools/Linux/Compat/) zählen nicht.
 
-Schreibt coverage-areas.md, coverage-units.tsv und summary.md (für die Job-Zusammenfassung).
+Schreibt coverage-areas.md, coverage-units.tsv, coverage-lines.json und summary.md (Job-Zusammenfassung).
+
+coverage-lines.json (#4054) hält je Unit die Zeilen mit Code und die ausgeführten Zeilen (ab 1, aufsteigend):
+{"format": 1, "units": [{"unit", "area", "file", "lines": [..], "executed": [..]}]}. Damit beantworten
+--missing und das MCP-Werkzeug get_test_coverage spätere Fragen, ohne objdump oder Callgrind neu zu lesen.
+
+--missing nennt für eine Unit (Name oder Pfad) oder einen ganzen Bereich die nicht ausgeführten Zeilen, zu Spannen
+zusammengefasst (120-128, 140), schwächste Unit zuerst; --source dazu die Quelltextzeilen aus dem Repo (Standard:
+das Repo dieses Skripts), --format json als Daten. Exit-Code 1, wenn der Name nicht vorkommt, 2 ohne Zeilendaten.
 """
 import bisect
+import json
 import os
 import re
 import sys
@@ -178,6 +188,30 @@ def summarize(executable, executed, index):
     return units
 
 
+def line_data(executable, executed, index):
+    """Inhalt von coverage-lines.json: je Unit mit Zeilen Bereich, Datei, Zeilen mit Code und ausgeführte Zeilen."""
+    units = []
+    for name, lines in executable.items():
+        rel = index.get(name)
+        if not rel or not lines:
+            continue
+        units.append({'unit': os.path.splitext(os.path.basename(rel))[0], 'area': area_of(rel), 'file': rel,
+                      'lines': sorted(lines), 'executed': sorted(lines & executed.get(name, set()))})
+    units.sort(key=lambda u: (u['area'], u['unit']))
+    return {'format': 1, 'units': units}
+
+
+def spans(lines):
+    """Aufsteigende Zeilen als Spannen: [120, 121, 122, 140] → ['120-122', '140']."""
+    result = []
+    for line in sorted(lines):
+        if result and result[-1][1] == line - 1:
+            result[-1][1] = line
+        else:
+            result.append([line, line])
+    return ['%d' % a if a == b else '%d-%d' % (a, b) for a, b in result]
+
+
 def percent(hit, total):
     return '%.1f %%' % (100.0 * hit / total) if total else '–'
 
@@ -196,7 +230,82 @@ def area_table(units):
     return out
 
 
+def option(argv, name, default=None):
+    """Wert der Option name (und entfernt beide aus argv); default ohne die Option."""
+    if name not in argv:
+        return default
+    i = argv.index(name)
+    value = argv[i + 1]
+    del argv[i:i + 2]
+    return value
+
+
+def matching_units(data, name):
+    """Units mit diesem Namen, dieser Datei oder in diesem Bereich (ohne Groß-/Kleinschreibung), schwächste zuerst."""
+    key = name.replace('\\', '/').lower()
+    found = [u for u in data['units'] if key in (u['unit'].lower(), u['area'].lower(), u['file'].lower())]
+    return sorted(found, key=lambda u: (len(u['executed']) / len(u['lines']) if u['lines'] else 1.0, u['unit']))
+
+
+def source_lines(repo, rel, lines):
+    """[{'line', 'text'}] der Zeilen lines aus der Datei rel im Repo; leer, wenn sie fehlt."""
+    path = os.path.join(repo, rel)
+    if not os.path.isfile(path):
+        return []
+    with open(path, encoding='utf-8-sig', errors='replace') as f:
+        text = f.read().splitlines()
+    return [{'line': n, 'text': text[n - 1].rstrip()} for n in lines if 0 < n <= len(text)]
+
+
+def missing_entry(unit, repo, with_source):
+    missing = sorted(set(unit['lines']) - set(unit['executed']))
+    entry = {'unit': unit['unit'], 'area': unit['area'], 'file': unit['file'], 'lines': len(unit['lines']),
+             'executed': len(unit['executed']), 'missing': missing, 'spans': spans(missing)}
+    if with_source:
+        entry['source'] = source_lines(repo, unit['file'], missing)
+    return entry
+
+
+def missing_text(entries):
+    out = []
+    for e in entries:
+        out.append('%s (%s, %s): %d von %d Zeilen (%s)' % (e['unit'], e['area'], e['file'], e['executed'], e['lines'],
+                                                       percent(e['executed'], e['lines'])))
+        out.append('  fehlend: %s' % (', '.join(e['spans']) or '–'))
+        out += ['  %6d: %s' % (s['line'], s['text']) for s in e.get('source', [])]
+    return '\n'.join(out)
+
+
+def missing_main(argv):
+    """--missing <Unit|Bereich> <Ausgabeordner> [--format text|json] [--source] [--repo <Repo>]."""
+    with_source = '--source' in argv
+    argv = [a for a in argv if a != '--source']
+    fmt = option(argv, '--format', 'text')
+    here = os.path.dirname(os.path.abspath(__file__))
+    repo = option(argv, '--repo', os.path.normpath(os.path.join(here, '..', '..')))
+    name = option(argv, '--missing')
+    path = os.path.join(argv[1], 'coverage-lines.json')
+    if not os.path.isfile(path):
+        sys.stderr.write('Keine Zeilendaten %s: zuerst Tools/Linux/Measure-Coverage.sh [<Ausgabeordner>] laufen '
+                         'lassen\n' % path)
+        return 2
+    with open(path, encoding='utf-8') as f:
+        data = json.load(f)
+    units = matching_units(data, name)
+    if not units:
+        sys.stderr.write('Keine Unit und kein Bereich "%s" in %s\n' % (name, path))
+        return 1
+    entries = [missing_entry(u, repo, with_source) for u in units]
+    if fmt == 'json':
+        print(json.dumps({'format': 1, 'units': entries}, ensure_ascii=False, indent=2))
+    else:
+        print(missing_text(entries))
+    return 0
+
+
 def main(argv):
+    if '--missing' in argv:
+        return missing_main(argv)
     exit_code = None
     if '--exit-code' in argv:
         i = argv.index('--exit-code')
@@ -211,8 +320,12 @@ def main(argv):
             executable[name].add(line)
     with open(callgrind, encoding='utf-8', errors='replace') as f:
         executed = map_addresses(rows, executed_addresses(f.read()))
-    units = summarize(executable, executed, index_sources(repo))
+    index = index_sources(repo)
+    units = summarize(executable, executed, index)
     os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, 'coverage-lines.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(line_data(executable, executed, index), f, ensure_ascii=False, separators=(',', ':'))
+        f.write('\n')
     with open(os.path.join(outdir, 'coverage-units.tsv'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('Bereich\tUnit\tDatei\tZeilen\tausgeführt\tAbdeckung\n')
         for area, unit, rel, total, hit in units:
@@ -236,11 +349,12 @@ def main(argv):
     summary += ['', '### Größte Lücken (nicht ausgeführte Zeilen)', '', '| Unit | Bereich | offen | Abdeckung |',
                 '|---|---|---:|---:|']
     summary += ['| %s | %s | %d | %s |' % (u, a, t - h, percent(h, t)) for a, u, _, t, h in gaps]
-    summary += ['', 'Je Unit: Artefakt `coverage`, Datei `coverage-units.tsv`.']
+    summary += ['', 'Je Unit: Artefakt `coverage`, Dateien `coverage-units.tsv` und `coverage-lines.json` (Zeilen).']
     with open(os.path.join(outdir, 'summary.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('\n'.join(summary) + '\n')
     sys.stderr.write('%d Units ausgewertet\n' % len(units))
+    return 0
 
 
 if __name__ == '__main__':
-    main(list(sys.argv))
+    sys.exit(main(list(sys.argv)))

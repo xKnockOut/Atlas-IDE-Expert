@@ -74,6 +74,7 @@ jobs:
             ${{ runner.temp }}/coverage/summary.md
             ${{ runner.temp }}/coverage/coverage-areas.md
             ${{ runner.temp }}/coverage/coverage-units.tsv
+            ${{ runner.temp }}/coverage/coverage-lines.json
             ${{ runner.temp }}/coverage/baseline-check.md
             ${{ runner.temp }}/coverage/tests.log
           retention-days: 14

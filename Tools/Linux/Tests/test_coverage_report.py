@@ -1,5 +1,8 @@
 """Tests für Tools/Linux/Coverage-Report.py (Aufruf: python -m unittest discover Tools/Linux/Tests)."""
+import contextlib
 import importlib.util
+import io
+import json
 import os
 import tempfile
 import unittest
@@ -109,6 +112,91 @@ class CoverageReportTests(unittest.TestCase):
     def test_summarize_percent(self):
         units = cr.summarize({'a.pas': {1, 2, 3, 4}}, {'a.pas': {1, 9}}, {'a.pas': 'Packages/Atlas.Text/a.pas'})
         self.assertEqual(units, [('Atlas.Text', 'a', 'Packages/Atlas.Text/a.pas', 4, 1)])
+
+    def test_spans_join_consecutive_lines(self):
+        self.assertEqual(cr.spans([140, 120, 121, 122, 128]), ['120-122', '128', '140'])
+        self.assertEqual(cr.spans([]), [])
+
+    def test_line_data_keeps_executable_and_executed_lines(self):
+        data = cr.line_data({'a.pas': {3, 1, 2}, 'b.pas': {5}, 'x.pas': {1}}, {'a.pas': {2, 9}},
+                            {'a.pas': 'Packages/Atlas.Text/a.pas', 'b.pas': 'Application/Source/b.pas'})
+        self.assertEqual(data['format'], 1)
+        self.assertEqual(data['units'], [
+            {'unit': 'b', 'area': 'Application (Server)', 'file': 'Application/Source/b.pas', 'lines': [5],
+             'executed': []},
+            {'unit': 'a', 'area': 'Atlas.Text', 'file': 'Packages/Atlas.Text/a.pas', 'lines': [1, 2, 3],
+             'executed': [2]}])
+
+
+LINES = {'format': 1, 'units': [
+    {'unit': 'Atlas.Text.Foo', 'area': 'Atlas.Text', 'file': 'Packages/Atlas.Text/Source/Atlas.Text.Foo.pas',
+     'lines': [3, 4, 5, 7, 9], 'executed': [3, 9]},
+    {'unit': 'Atlas.Text.Bar', 'area': 'Atlas.Text', 'file': 'Packages/Atlas.Text/Source/Atlas.Text.Bar.pas',
+     'lines': [1, 2], 'executed': [1, 2]},
+    {'unit': 'Mcp.Tools', 'area': 'Application (Server)', 'file': 'Application/Source/Mcp.Tools.pas',
+     'lines': [1], 'executed': []}]}
+
+
+def write_lines(outdir):
+    with open(os.path.join(outdir, 'coverage-lines.json'), 'w', encoding='utf-8') as f:
+        json.dump(LINES, f)
+
+
+class MissingLinesTests(unittest.TestCase):
+    def run_main(self, argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = cr.main(['x'] + argv)
+        return code, out.getvalue()
+
+    def test_missing_of_a_unit_as_text(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_lines(d)
+            code, text = self.run_main(['--missing', 'atlas.text.foo', d])
+        self.assertEqual(code, 0)
+        self.assertIn('Atlas.Text.Foo', text)
+        self.assertIn('2 von 5 Zeilen (40.0 %)', text)
+        self.assertIn('fehlend: 4-5, 7', text)
+        self.assertNotIn('Atlas.Text.Bar', text)
+
+    def test_missing_of_an_area_lists_weakest_first(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_lines(d)
+            code, text = self.run_main(['--missing', 'Atlas.Text', d, '--format', 'json'])
+        self.assertEqual(code, 0)
+        data = json.loads(text)
+        self.assertEqual([u['unit'] for u in data['units']], ['Atlas.Text.Foo', 'Atlas.Text.Bar'])
+        self.assertEqual(data['units'][0]['missing'], [4, 5, 7])
+        self.assertEqual(data['units'][0]['spans'], ['4-5', '7'])
+        self.assertEqual(data['units'][1]['missing'], [])
+
+    def test_missing_with_source_lines(self):
+        with tempfile.TemporaryDirectory() as repo, tempfile.TemporaryDirectory() as d:
+            write_lines(d)
+            path = os.path.join(repo, 'Packages/Atlas.Text/Source/Atlas.Text.Foo.pas')
+            os.makedirs(os.path.dirname(path))
+            with open(path, 'w', encoding='utf-8-sig') as f:
+                f.write('\n'.join('Zeile %d' % i for i in range(1, 10)) + '\n')
+            code, text = self.run_main(['--missing', 'Atlas.Text.Foo', d, '--source', '--repo', repo])
+            self.assertEqual(code, 0)
+            self.assertIn('     7: Zeile 7', text)
+            code, text = self.run_main(['--missing', 'Atlas.Text.Foo', d, '--source', '--repo', repo,
+                                        '--format', 'json'])
+            self.assertEqual(json.loads(text)['units'][0]['source'][0], {'line': 4, 'text': 'Zeile 4'})
+
+    def test_missing_unknown_name_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            write_lines(d)
+            code, _ = self.run_main(['--missing', 'Gibtesnicht', d])
+        self.assertEqual(code, 1)
+
+    def test_missing_without_line_data_explains_how(self):
+        with tempfile.TemporaryDirectory() as d:
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                code = cr.main(['x', '--missing', 'A', d])
+        self.assertEqual(code, 2)
+        self.assertIn('Measure-Coverage.sh', err.getvalue())
 
 
 if __name__ == '__main__':
