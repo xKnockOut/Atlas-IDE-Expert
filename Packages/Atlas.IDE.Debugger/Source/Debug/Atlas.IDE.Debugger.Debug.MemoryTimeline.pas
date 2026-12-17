@@ -62,13 +62,13 @@ type
     function MaxOf(ASeries: TAtlasMemorySeries): Int64;
     /// <inheritdoc/>
     function ToCsv: string;
-    /// <summary>Anzahl der Messungen.</summary>
+    /// <inheritdoc/>
     property Count: Integer read GetCount;
-    /// <summary>Messung AIndex (ab 0, älteste zuerst).</summary>
+    /// <inheritdoc/>
     property Samples[AIndex: Integer]: TAtlasMemorySample read GetSample; default;
-    /// <summary>Anzahl der Marken.</summary>
+    /// <inheritdoc/>
     property MarkCount: Integer read GetMarkCount;
-    /// <summary>Marke AIndex (ab 0).</summary>
+    /// <inheritdoc/>
     property Marks[AIndex: Integer]: TAtlasMemoryMark read GetMark;
   end;
 
