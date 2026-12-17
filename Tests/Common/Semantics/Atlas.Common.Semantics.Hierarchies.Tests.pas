@@ -316,7 +316,8 @@ begin
   Assert.AreEqual('TFoo', mBack.Container);
   Assert.AreEqual(Ord(mItem.SymbolKind), Ord(mBack.SymbolKind));
   Assert.AreEqual(mItem.SelectionRange.StartPos.Line, mBack.SelectionRange.StartPos.Line);
-  Assert.AreEqual(cHauptFile, mBack.FileName);
+  // Die URI schreibt den Laufwerksbuchstaben wie VS Code klein (Atlas.Text.Uris); der Weg zurück behält ihn so.
+  Assert.AreEqual('c:\P\Haupt.pas', mBack.FileName);
 end;
 
 procedure THierarchiesTests.OutgoingCallsMarkInterfaceAndVirtual;

@@ -62,6 +62,14 @@ class NewFpcTestProgramTests(unittest.TestCase):
         self.assertIn('Demo.Tests', program)
         self.assertIn('Atlas.Common.Localization.Texts', program)
 
+    def test_program_compares_strings_with_case_before_the_tests(self):
+        # Wie Atlas.Tests.dpr (#4046): Assert.AreEqual(string, string) vergleicht sonst ohne Groß-/Kleinschreibung.
+        out, result = generate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        program = read(out, 'Prog.dpr')
+        self.assertIn('Assert.IgnoreCaseDefault := False;', program)
+        self.assertLess(program.index('Assert.IgnoreCaseDefault := False;'), program.index('AtlasFpcTestsPart0.Run('))
+
     def test_part_has_one_procedure_per_test_and_resets_the_language(self):
         out, _ = generate()
         part = read(out, 'AtlasFpcTestsPart0.pas')
