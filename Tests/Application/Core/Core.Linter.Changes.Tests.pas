@@ -1,0 +1,269 @@
+﻿unit Core.Linter.Changes.Tests;
+
+// Tests für die Auswahl nach Versionsverwaltung im Linter-Modus (#157, #3990) mit echtem git: --changed prüft nur
+// geänderte Dateien (auch über eine geänderte Include-Datei), --changed-lines nur Treffer in geänderten Zeilen, beim
+// Prüfen, bei der Sammelkorrektur und bei der Formatprüfung; Begleitänderungen (coChange) brauchen die Basis. Fehlt
+// git, enden die Tests ohne Prüfung. Die Auswertung der git-Ausgabe prüft Core.VersionControlChanges.Tests.
+
+interface
+
+uses
+  DUnitX.TestFramework;
+
+type
+  [TestFixture]
+  TLinterChangesTests = class
+  private
+    FFolder: string;
+    FOutput: string;
+    function Path(const AName: string): string;
+    procedure WriteFile(const AName, AText: string);
+    function Run(const AArgs: TArray<string>): Integer;
+    function RunChanged(const AArgs: TArray<string>): Integer;
+    /// <summary>Übernimmt alle Dateien von FFolder in ein neues git-Repository; False ohne git.</summary>
+    function CommitAll: Boolean;
+  public
+    [Setup]
+    procedure Setup;
+    [TearDown]
+    procedure TearDown;
+    /// <summary>Nur die geänderte Datei wird geprüft; ohne --include-uncommitted zählt die Arbeitskopie nicht.
+    /// </summary>
+    [Test]
+    procedure ChangedChecksOnlyModifiedFiles;
+    /// <summary>--changed-lines lässt nur Treffer in geänderten Zeilen stehen.</summary>
+    [Test]
+    procedure ChangedLinesKeepFindingsOfChangedLines;
+    /// <summary>Eine geänderte Include-Datei wählt die Unit, die sie einbindet.</summary>
+    [Test]
+    procedure ChangedIncludeSelectsItsUnit;
+    /// <summary>--fix mit --changed-lines korrigiert nur Treffer in geänderten Zeilen.</summary>
+    [Test]
+    procedure FixWithChangedLinesTouchesOnlyChangedLines;
+    /// <summary>--format-check mit --changed-lines meldet nur Abweichungen in geänderten Zeilen.</summary>
+    [Test]
+    procedure FormatCheckWithChangedLinesIgnoresOldDeviations;
+    /// <summary>Mit Basis meldet coChange die fehlende Begleitänderung, ohne Basis prüft es nicht.</summary>
+    [Test]
+    procedure CoChangeNeedsBase;
+  end;
+
+implementation
+
+uses
+  System.SysUtils,
+  System.IOUtils,
+  Atlas.Tests.Files,
+  Atlas.VersionControl.Repository.Contract,
+  Core.CommandLine,
+  Core.VersionControl.TestSupport,
+  Core.VersionControlChanges,
+  Shell.Composition.Platform,
+  Shell.Linter;
+
+const
+  /// <summary>Nach der Zeile "unit": unconditional-recursion (Fehler) in Zeile 4, empty-except in Zeile 8,
+  /// with-statement in Zeile 13.</summary>
+  cTwoFindings = 'interface'#10'implementation'#10'procedure P;'#10'begin'#10'  try'#10'    P;'#10'  except'#10 +
+    '  end;'#10'end;'#10'procedure Q;'#10'begin'#10'  with TObject.Create do Free;'#10'end;'#10'end.'#10;
+  cWithLine = '  with TObject.Create do Free;';
+  /// <summary>Zweimal redundant-assigned-free (sichere Korrektur), in Zeile 15 und 21.</summary>
+  cTwoFixes = 'unit Weg;'#10#10'interface'#10#10'uses'#10'  System.Classes;'#10#10 +
+    'procedure Frei(AList: TStringList);'#10'procedure Los(AList: TStringList);'#10#10'implementation'#10#10 +
+    'procedure Frei(AList: TStringList);'#10'begin'#10'  if Assigned(AList) then'#10'    AList.Free;'#10'end;'#10#10 +
+    'procedure Los(AList: TStringList);'#10'begin'#10'  if Assigned(AList) then'#10'    AList.Free;'#10'end;'#10#10 +
+    'end.'#10;
+  /// <summary>Zeile 6 ist um ein Zeichen zu weit eingerückt, Zeile 7 richtig.</summary>
+  cIndented = 'unit Schief;'#10'interface'#10'implementation'#10'procedure P;'#10'begin'#10'   P;'#10'  P;'#10 +
+    'end;'#10'end.'#10;
+
+{ TLinterChangesTests }
+
+function TLinterChangesTests.Path(const AName: string): string;
+begin
+  Result := TPath.Combine(FFolder, AName);
+end;
+
+procedure TLinterChangesTests.WriteFile(const AName, AText: string);
+begin
+  TFile.WriteAllText(Path(AName), AText);
+end;
+
+function TLinterChangesTests.Run(const AArgs: TArray<string>): Integer;
+begin
+  if TFile.Exists(FOutput) then
+  begin
+    TFile.Delete(FOutput);
+  end;
+  Result := TLinterShell.Run(TCommandLineOptions.Parse(['--check', FFolder] + AArgs + ['--output', FOutput,
+    '--no-index']));
+end;
+
+function TLinterChangesTests.RunChanged(const AArgs: TArray<string>): Integer;
+begin
+  Result := Run(['--changed', 'HEAD', '--include-uncommitted'] + AArgs);
+end;
+
+function TLinterChangesTests.CommitAll: Boolean;
+var
+  mGit: string;
+  mRunner: IAtlasVcsRunner;
+begin
+  mGit := TVcsChanges.ToolFor(TAtlasVcsKind.Git, '');
+  Result := mGit <> '';
+  if not Result then
+  begin
+    Exit;
+  end;
+  mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
+  InitGit(mRunner, mGit, FFolder, 'Atlas Test');
+  Exec(mRunner, mGit, ['add', '-A'], FFolder);
+  Exec(mRunner, mGit, ['commit', '-q', '-m', 'Start'], FFolder);
+end;
+
+procedure TLinterChangesTests.Setup;
+begin
+  FFolder := TPath.Combine(TPath.GetTempPath, 'Atlas-Changes-' + TGUID.NewGuid.ToString.Substring(1, 8));
+  ForceDirectories(FFolder);
+  // Außerhalb des Repositorys: Die Ausgabedatei soll nicht als Änderung zählen.
+  FOutput := FFolder + '-ergebnis.txt';
+end;
+
+procedure TLinterChangesTests.TearDown;
+begin
+  RemoveLinterRun(FFolder, FOutput);
+  FFolder := '';
+  FOutput := '';
+end;
+
+procedure TLinterChangesTests.ChangedChecksOnlyModifiedFiles;
+var
+  mText: string;
+begin
+  WriteFile('A.pas', 'unit A;'#10 + cTwoFindings);
+  WriteFile('B.pas', 'unit B;'#10 + cTwoFindings);
+  // Ohne git keine Prüfung. Exit statt Assert.Pass: Der Leckmonitor zählte die Meldung als Leck.
+  if not CommitAll then
+  begin
+    Exit;
+  end;
+  WriteFile('B.pas', 'unit B;'#10 + StringReplace(cTwoFindings, cWithLine, cWithLine + ' // neu', []));
+  Assert.AreEqual(1, RunChanged([]));
+  mText := TTestData.TextOrEmpty(FOutput);
+  Assert.Contains(mText, 'B.pas(8,');
+  Assert.Contains(mText, 'B.pas(13,');
+  Assert.DoesNotContain(mText, 'A.pas');
+  // Gegenüber HEAD ohne die Arbeitskopie ist nichts geändert.
+  Assert.AreEqual(0, Run(['--changed', 'HEAD']));
+  Assert.DoesNotContain(TTestData.TextOrEmpty(FOutput), 'B.pas');
+end;
+
+procedure TLinterChangesTests.ChangedLinesKeepFindingsOfChangedLines;
+var
+  mText: string;
+begin
+  WriteFile('B.pas', 'unit B;'#10 + cTwoFindings);
+  if not CommitAll then
+  begin
+    Exit;
+  end;
+  WriteFile('B.pas', 'unit B;'#10 + StringReplace(cTwoFindings, cWithLine, cWithLine + ' // neu', []));
+  Assert.AreEqual(0, RunChanged(['--changed-lines']));
+  mText := TTestData.TextOrEmpty(FOutput);
+  Assert.Contains(mText, 'B.pas(13,3)');
+  Assert.Contains(mText, 'with-statement');
+  Assert.DoesNotContain(mText, 'empty-except');
+  Assert.DoesNotContain(mText, 'B.pas(8,');
+  Assert.DoesNotContain(mText, 'B.pas(4,');
+end;
+
+procedure TLinterChangesTests.ChangedIncludeSelectsItsUnit;
+var
+  mText: string;
+begin
+  WriteFile('A.pas', 'unit A;'#10'interface'#10'implementation'#10'{$I Teil.inc}'#10'procedure Q;'#10'begin'#10 +
+    cWithLine + #10'end;'#10'end.'#10);
+  WriteFile('B.pas', 'unit B;'#10 + cTwoFindings);
+  WriteFile('Teil.inc', '// Teil'#10);
+  if not CommitAll then
+  begin
+    Exit;
+  end;
+  WriteFile('Teil.inc', '// Teil, geändert'#10);
+  Assert.AreEqual(0, RunChanged([]));
+  mText := TTestData.TextOrEmpty(FOutput);
+  Assert.Contains(mText, 'A.pas(7,3)');
+  Assert.DoesNotContain(mText, 'B.pas');
+end;
+
+procedure TLinterChangesTests.FixWithChangedLinesTouchesOnlyChangedLines;
+var
+  mText: string;
+begin
+  WriteFile('Weg.pas', cTwoFixes);
+  if not CommitAll then
+  begin
+    Exit;
+  end;
+  WriteFile('Weg.pas', StringReplace(cTwoFixes, 'procedure Los(AList: TStringList);'#10'begin'#10 +
+    '  if Assigned(AList) then', 'procedure Los(AList: TStringList);'#10'begin'#10'  if Assigned(AList) then // neu',
+    []));
+  Assert.AreEqual(0, RunChanged(['--changed-lines', '--fix', 'redundant-assigned-free', '--fix-dry-run']));
+  mText := TTestData.TextOrEmpty(FOutput);
+  Assert.Contains(mText, '-  if Assigned(AList) then // neu');
+  // Die unveränderte Stelle in Frei bleibt.
+  Assert.DoesNotContain(mText, #10'-  if Assigned(AList) then'#10);
+  // Ohne --changed-lines korrigiert die Sammelkorrektur beide Stellen.
+  Assert.AreEqual(0, RunChanged(['--fix', 'redundant-assigned-free', '--fix-dry-run']));
+  Assert.Contains(TTestData.TextOrEmpty(FOutput), #10'-  if Assigned(AList) then'#10);
+end;
+
+procedure TLinterChangesTests.FormatCheckWithChangedLinesIgnoresOldDeviations;
+var
+  mText: string;
+begin
+  WriteFile('Schief.pas', cIndented);
+  if not CommitAll then
+  begin
+    Exit;
+  end;
+  // Geändert ist nur die richtig eingerückte Zeile 7: Die alte Abweichung in Zeile 6 zählt nicht.
+  WriteFile('Schief.pas', StringReplace(cIndented, #10'  P;'#10, #10'  P; // neu'#10, []));
+  Assert.AreEqual(0, RunChanged(['--changed-lines', '--format-check']));
+  // Ohne --changed-lines prüft die Formatprüfung die ganze geänderte Datei.
+  Assert.AreEqual(1, RunChanged(['--format-check']));
+  // Jetzt ist auch Zeile 7 falsch eingerückt: nur sie wird gemeldet.
+  WriteFile('Schief.pas', StringReplace(cIndented, #10'  P;'#10, #10'    P; // neu'#10, []));
+  Assert.AreEqual(1, RunChanged(['--changed-lines', '--format-check']));
+  mText := TTestData.TextOrEmpty(FOutput);
+  Assert.Contains(mText, ' 7:');
+  Assert.DoesNotContain(mText, ' 6:');
+end;
+
+procedure TLinterChangesTests.CoChangeNeedsBase;
+begin
+  WriteFile('B.pas', 'unit B;'#10'interface'#10'implementation'#10'end.'#10);
+  WriteFile('NOTES.md', 'Notizen'#10);
+  WriteFile('atlas.json', '{"coChange":[{"when":"B.pas","then":["NOTES.md"],"why":"Notizen"}]}');
+  if not CommitAll then
+  begin
+    Exit;
+  end;
+  WriteFile('B.pas', 'unit B;'#10'interface'#10'implementation'#10'// geändert'#10'end.'#10);
+  // co-change-missing ist eine Warnung: Exit-Code 0 nach --fail-on error.
+  Assert.AreEqual(0, RunChanged(['--format', 'json']));
+  Assert.Contains(TTestData.TextOrEmpty(FOutput), '"rule":"co-change-missing"');
+  // Mit der Begleitänderung ist alles in Ordnung.
+  WriteFile('NOTES.md', 'Notizen, ergänzt'#10);
+  Assert.AreEqual(0, RunChanged(['--format', 'json']));
+  Assert.DoesNotContain(TTestData.TextOrEmpty(FOutput), 'co-change-missing');
+  // Ohne Basis gibt es keinen Vergleich und keinen Treffer (Hinweis auf stderr).
+  WriteFile('NOTES.md', 'Notizen'#10);
+  Assert.AreEqual(0, Run(['--format', 'json']));
+  Assert.DoesNotContain(TTestData.TextOrEmpty(FOutput), 'co-change-missing');
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TLinterChangesTests);
+
+end.
