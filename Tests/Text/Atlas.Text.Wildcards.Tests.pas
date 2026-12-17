@@ -30,6 +30,14 @@ type
     procedure OnlyStarMatchesEverything;
     [Test]
     procedure CaseOnlyIgnoredOnRequest;
+    [Test]
+    procedure IgnoreCaseAlsoLowersTheText;
+    [Test]
+    procedure LastPatternCharMustMatchToo;
+    [Test]
+    procedure MismatchRestartsThePartAfterTheStar;
+    [Test]
+    procedure StarPartDoesNotReuseThePrefix;
   end;
 
 implementation
@@ -94,6 +102,32 @@ begin
   Assert.IsFalse(TTextWildcards.Match('Main', 'main', False));
   Assert.IsTrue(TTextWildcards.Match('Main', 'main', True));
   Assert.IsTrue(TTextWildcards.Match('RELEASE/*', 'release/v2', True));
+end;
+
+// Die folgenden Tests schließen Lücken, die der Mutationslauf (Tools/Linux/Mutate-Fpc.py, #3990) gezeigt hat.
+
+procedure TTextWildcardsTests.IgnoreCaseAlsoLowersTheText;
+begin
+  Assert.IsTrue(TTextWildcards.Match('main', 'MAIN', True));
+end;
+
+procedure TTextWildcardsTests.LastPatternCharMustMatchToo;
+begin
+  Assert.IsFalse(TTextWildcards.Match('ab', 'a', False));
+end;
+
+/// <summary>Nach einem Teiltreffer hinter dem * beginnt der Vergleich dort neu: 'a' passt, 'x' nicht, das
+/// folgende 'b' allein ist kein Treffer für 'ab'.</summary>
+procedure TTextWildcardsTests.MismatchRestartsThePartAfterTheStar;
+begin
+  Assert.IsFalse(TTextWildcards.Match('*ab', 'axb', False));
+end;
+
+/// <summary>Der Teil hinter dem * beginnt erst hinter dem Text vor dem *: 'ab*bc' braucht mindestens vier
+/// Zeichen.</summary>
+procedure TTextWildcardsTests.StarPartDoesNotReuseThePrefix;
+begin
+  Assert.IsFalse(TTextWildcards.Match('ab*bc', 'abc', False));
 end;
 
 initialization

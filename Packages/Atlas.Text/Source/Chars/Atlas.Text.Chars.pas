@@ -40,7 +40,7 @@ type
     class function StartAfterBom(const AText: string): Integer; static;
     /// <summary>AText mit den Paaren aus APairs (Suchtext, Ersatz, Suchtext, Ersatz, …) ersetzt, jedes Paar
     /// überall und in der gegebenen Reihenfolge; ein Ersatz kann so von einem späteren Paar erfasst
-    /// werden.</summary>
+    /// werden. Ein letzter Suchtext ohne Ersatz zählt nicht.</summary>
     class function ReplaceAll(const AText: string; const APairs: array of string): string; static;
   end;
 

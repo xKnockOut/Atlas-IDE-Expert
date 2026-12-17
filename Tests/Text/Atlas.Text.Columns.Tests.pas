@@ -15,6 +15,12 @@ type
     procedure DisplayColumnAndSameDisplayLine;
     [Test]
     procedure DisplayLineWithoutTabsKeepsTheText;
+    [Test]
+    procedure TabWidthOneIsOneSpace;
+    [Test]
+    procedure RunMatchesFromTheFirstColumnOn;
+    [Test]
+    procedure ColumnOfTabAtTheEndAndBeforeATabStop;
   end;
 
 implementation
@@ -64,6 +70,27 @@ begin
   Assert.AreEqual(1, TTextColumns.DisplayColumn('ab', -1, 4));
   Assert.IsTrue(TTextColumns.SameDisplayLine(#9'x  ', '    x', 4));
   Assert.IsFalse(TTextColumns.SameDisplayLine(#9'x', '  x', 4));
+end;
+
+// Die folgenden Tests schließen Lücken, die der Mutationslauf (Tools/Linux/Mutate-Fpc.py, #3990) gezeigt hat.
+
+procedure TTextColumnsTests.TabWidthOneIsOneSpace;
+begin
+  Assert.AreEqual('a b', TTextColumns.DisplayLine('a'#9'b', 1));
+end;
+
+procedure TTextColumnsTests.RunMatchesFromTheFirstColumnOn;
+begin
+  Assert.IsTrue(TTextColumns.RunMatches('if x', 'if', 1));
+  Assert.IsFalse(TTextColumns.RunMatches('if x', 'if', 0));
+end;
+
+/// <summary>Tab als letztes Zeichen und ein Tab, der eine Spalte vor der Tabstelle steht (Spalte 4 bei Breite 4).
+/// </summary>
+procedure TTextColumnsTests.ColumnOfTabAtTheEndAndBeforeATabStop;
+begin
+  Assert.AreEqual(5, TTextColumns.ColumnOf('a'#9, 2, 4));
+  Assert.AreEqual(5, TTextColumns.ColumnOf('abc'#9'x', 4, 4));
 end;
 
 initialization
