@@ -1,14 +1,16 @@
-﻿unit Atlas.Vcl.Problems.ScopeBox;
-
-// Bereichsliste im Fenster „Atlas-Prüfung“ mit einzelnen Projekten (#1843),
-// reine VCL. Füllt die Auswahlliste aus TAtlasScopeList: „Aktuelle Datei“,
-// „Aktuelles Projekt“, „Projektgruppe“, darunter bei offener Gruppe mit
-// mehreren Projekten ein Trennstrich und je Projekt ein Eintrag („Name“,
-// beim aktiven „Name (aktiv)“). Die Liste ist selbst gezeichnet, damit der
-// Trennstrich eine Linie ist; wer ihn wählt, bleibt auf der vorigen Wahl.
-// Zeilenhöhe nach der Schrift, die Klappliste so breit wie der längste
-// Eintrag. Texte deutsch und englisch in eigener Tabelle (Atlas.Plugin.Localization.Strings
-// liegt über der Unitlänge).
+﻿/// <summary>Füllt die Bereichsliste im Fenster „Atlas-Prüfung“ mit Datei, Projekt, Gruppe und einzelnen Projekten
+/// (#1843).</summary>
+/// <remarks>
+/// Bereichsliste im Fenster „Atlas-Prüfung“ mit einzelnen Projekten (#1843),
+/// reine VCL. Füllt die Auswahlliste aus TAtlasScopeList: „Aktuelle Datei“,
+/// „Aktuelles Projekt“, „Projektgruppe“, darunter bei offener Gruppe mit
+/// mehreren Projekten ein Trennstrich und je Projekt ein Eintrag („Name“,
+/// beim aktiven „Name (aktiv)“). Die Liste ist selbst gezeichnet, damit der
+/// Trennstrich eine Linie ist; wer ihn wählt, bleibt auf der vorigen Wahl.
+/// Zeilenhöhe nach der Schrift, die Klappliste so breit wie der längste
+/// Eintrag. Texte deutsch und englisch in eigener Tabelle (Atlas.Plugin.Localization.Strings
+/// liegt über der Unitlänge).</remarks>
+unit Atlas.Vcl.Problems.ScopeBox;
 
 interface
 
@@ -45,6 +47,8 @@ type
     /// den Eintrag unter der Maus als gewählt; ein erneutes ItemIndex setzte die Markierung ständig zurück.
     /// </summary>
     FShownIndex: Integer;
+    /// <summary>Zeichnet Eintrag AIndex der selbst gezeichneten Auswahlliste; Trennstriche nie hervorgehoben, als graue
+    /// Linie auf der Fläche der Liste.</summary>
     procedure DrawItem(AControl: TWinControl; AIndex: Integer; ARect: TRect; AState: TOwnerDrawState);
     /// <summary>Text des Eintrags AIndex der Liste.</summary>
     function ItemText(AIndex: Integer): string;
@@ -56,6 +60,7 @@ type
     /// TAtlasFindingScope.</summary>
     constructor Create(AHost: TWinControl; ACombo: TComboBox; const AFixedTexts: TArray<string>);
     destructor Destroy; override;
+    /// <summary>Text AId der Bereichsliste in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasScopeBoxText): string; static;
     /// <summary>Einträge neu, wenn sich Projekte oder Schalter geändert haben (braucht ein Fenster); True, wenn
     /// dabei die Wahl auf das aktive Projekt zurückfiel (Einzelprojekt nicht mehr in der Gruppe).</summary>
@@ -69,7 +74,10 @@ type
     /// <summary>Nach OnChange: Wahl aus dem gewählten Eintrag. False, wenn nichts Neues gewählt ist (Trennstrich:
     /// die vorige Wahl bleibt markiert).</summary>
     function Pick: Boolean;
+    /// <summary>Aktuelle Wahl (fester Bereich oder einzelnes Projekt); ändert sich über Select, Pick und
+    /// Fill.</summary>
     property Choice: TAtlasScopeChoice read FChoice;
+    /// <summary>Einträge der Liste, wie Fill sie zuletzt geschrieben hat; gehört der Box.</summary>
     property List: TAtlasScopeList read FList;
   end;
 

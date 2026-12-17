@@ -1,6 +1,7 @@
-﻿unit Atlas.Windows.Pascal.SystemColors;
-
-// Aktuelle Systemfarben (clBtnFace usw.) für die Farbvorschau (#26).
+﻿/// <summary>Liest die aktuellen Systemfarben (clBtnFace usw.) für die Farbvorschau (#26).</summary>
+/// <remarks>
+/// Aktuelle Systemfarben (clBtnFace usw.) für die Farbvorschau (#26).</remarks>
+unit Atlas.Windows.Pascal.SystemColors;
 
 interface
 

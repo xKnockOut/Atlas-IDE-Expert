@@ -1,21 +1,23 @@
-﻿unit Atlas.Vcl.Controls.WndProcHook;
-
-// Eingehängte Fensterprozedur (WindowProc) eines Steuerelements mit
-// Kettenprüfung beim Aushängen (#1976).
-// - Create merkt die bisherige WindowProc und setzt WndProc des Hakens davor.
-//   Der Handler des Besitzers ruft CallOld, um die Nachricht weiterzugeben.
-// - Release setzt die gemerkte Prozedur nur zurück, wenn die aktuelle noch
-//   die des Hakens ist. Hat sich danach eine andere Erweiterung eingehängt,
-//   bliebe sie sonst ausgeschnitten und stellte später einen Zeiger auf einen
-//   freigegebenen Haken wieder her (Zugriffsverletzung beim Schließen). Dann
-//   bleibt der Haken als reiner Durchreicher in ihrer Kette.
-// - Unhook gibt den Haken frei oder legt einen Durchreicher bis zum Entladen
-//   des Packages beiseite. OrphanCount zählt diese Fälle: Nach dem Entladen
-//   zeigte die fremde Kette auf entladenen Code. Deshalb kennzeichnet Unhook
-//   das Package dann als „Entladen ohne Neustart nicht sicher“
-//   (TAtlasUnloadSafety, #1978): Es bleibt im Speicher, Protokoll und
-//   Diagnose nennen den Grund, und die IDE bittet um einen Neustart.
-// Nur im Hauptthread.
+﻿/// <summary>Hängt sich in die WindowProc eines Steuerelements und hängt sich nur aus, wenn die Kette noch intakt ist
+/// (#1976).</summary>
+/// <remarks>
+/// Eingehängte Fensterprozedur (WindowProc) eines Steuerelements mit
+/// Kettenprüfung beim Aushängen (#1976).
+/// - Create merkt die bisherige WindowProc und setzt WndProc des Hakens davor.
+///   Der Handler des Besitzers ruft CallOld, um die Nachricht weiterzugeben.
+/// - Release setzt die gemerkte Prozedur nur zurück, wenn die aktuelle noch
+///   die des Hakens ist. Hat sich danach eine andere Erweiterung eingehängt,
+///   bliebe sie sonst ausgeschnitten und stellte später einen Zeiger auf einen
+///   freigegebenen Haken wieder her (Zugriffsverletzung beim Schließen). Dann
+///   bleibt der Haken als reiner Durchreicher in ihrer Kette.
+/// - Unhook gibt den Haken frei oder legt einen Durchreicher bis zum Entladen
+///   des Packages beiseite. OrphanCount zählt diese Fälle: Nach dem Entladen
+///   zeigte die fremde Kette auf entladenen Code. Deshalb kennzeichnet Unhook
+///   das Package dann als „Entladen ohne Neustart nicht sicher“
+///   (TAtlasUnloadSafety, #1978): Es bleibt im Speicher, Protokoll und
+///   Diagnose nennen den Grund, und die IDE bittet um einen Neustart.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.Vcl.Controls.WndProcHook;
 
 interface
 
@@ -36,6 +38,8 @@ type
   public
     /// <summary>AHandler vor die aktuelle WindowProc von AControl setzen.</summary>
     constructor Create(AControl: TControl; const AHandler: TWndMethod);
+    /// <summary>Gibt beim Entladen des Packages die beiseitegelegten Haken frei, die in fremden Ketten verblieben
+    /// sind.</summary>
     class destructor Destroy;
     /// <summary>In der Kette von AControl: Handler des Besitzers, nach Release nur noch die gemerkte Prozedur.
     /// </summary>
@@ -57,6 +61,7 @@ type
     class procedure ForgetOrphansForTests; static;
     /// <summary>Handler des Besitzers wird noch gerufen.</summary>
     property Active: Boolean read FActive;
+    /// <summary>Steuerelement, in dessen WindowProc der Haken hängt; nicht im Besitz des Hakens.</summary>
     property Control: TControl read FControl;
   end;
 

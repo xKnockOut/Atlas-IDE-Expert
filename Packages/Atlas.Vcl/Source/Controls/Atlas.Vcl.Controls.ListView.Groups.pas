@@ -1,10 +1,12 @@
-﻿unit Atlas.Vcl.Controls.ListView.Groups;
-
-// Gruppenköpfe der Atlas-Liste (GroupView): Windows malt sie in seiner
-// Systemfarbe (dunkelblau) ohne den IDE-Stil, auf dunklem Grund kaum lesbar.
-// TAtlasListView bittet beim Zeichnen um die Gruppen (LVCDI_GROUP) und lässt
-// Kopf und Trennlinie hier in Grund und Schrift der Liste malen (Palette
-// ForWindow). Ausgelagert, damit TAtlasListView klein bleibt (metric-class-size).
+﻿/// <summary>Zeichnet die Gruppenköpfe von TAtlasListView in Grund- und Textfarbe des Themas statt in der dunkelblauen
+/// Systemfarbe.</summary>
+/// <remarks>
+/// Gruppenköpfe der Atlas-Liste (GroupView): Windows malt sie in seiner
+/// Systemfarbe (dunkelblau) ohne den IDE-Stil, auf dunklem Grund kaum lesbar.
+/// TAtlasListView bittet beim Zeichnen um die Gruppen (LVCDI_GROUP) und lässt
+/// Kopf und Trennlinie hier in Grund und Schrift der Liste malen (Palette
+/// ForWindow). Ausgelagert, damit TAtlasListView klein bleibt (metric-class-size).</remarks>
+unit Atlas.Vcl.Controls.ListView.Groups;
 
 interface
 

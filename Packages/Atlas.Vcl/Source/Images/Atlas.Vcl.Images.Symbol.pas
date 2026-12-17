@@ -1,16 +1,18 @@
-﻿unit Atlas.Vcl.Images.Symbol;
-
-// Atlas-Symbol G1a in der VCL (#751). Die PNG-Ressourcen aus
-// Resources\Symbol\Atlas.Symbol.rc werden mit WIC gelesen (TWICImage, ohne
-// zusätzliches Package). TAtlasSymbolImages liefert sie als Bild, als
-// HBITMAP mit vormultipliziertem Alphakanal (Startbildschirm und Info-Dialog
-// der IDE), als TImageCollection für eine TVirtualImageList (Menü) und als
-// Symbol für Fenster. TAtlasSymbolImage zeigt das Symbol in Seitenkopf,
-// Ergebnisfenster und Update-Hinweis: Größe nach der Pixeldichte des
-// Steuerelements, Variante nach der Hintergrundfarbe des aktiven Stils, beides
-// bei jedem Zeichnen neu bestimmt, sodass Monitorwechsel und Themenwechsel ohne
-// Neustart wirken. Bilder werden je Name einmal geladen und beim Entladen
-// freigegeben.
+﻿/// <summary>Atlas-Symbol G1a in der VCL (#751): liest die PNG-Ressourcen über WIC und liefert sie als Bild, Bitmap oder
+/// Symbol.</summary>
+/// <remarks>
+/// Atlas-Symbol G1a in der VCL (#751). Die PNG-Ressourcen aus
+/// Resources\Symbol\Atlas.Symbol.rc werden mit WIC gelesen (TWICImage, ohne
+/// zusätzliches Package). TAtlasSymbolImages liefert sie als Bild, als
+/// HBITMAP mit vormultipliziertem Alphakanal (Startbildschirm und Info-Dialog
+/// der IDE), als TImageCollection für eine TVirtualImageList (Menü) und als
+/// Symbol für Fenster. TAtlasSymbolImage zeigt das Symbol in Seitenkopf,
+/// Ergebnisfenster und Update-Hinweis: Größe nach der Pixeldichte des
+/// Steuerelements, Variante nach der Hintergrundfarbe des aktiven Stils, beides
+/// bei jedem Zeichnen neu bestimmt, sodass Monitorwechsel und Themenwechsel ohne
+/// Neustart wirken. Bilder werden je Name einmal geladen und beim Entladen
+/// freigegeben.</remarks>
+unit Atlas.Vcl.Images.Symbol;
 
 interface
 
@@ -53,16 +55,23 @@ type
     FLogicalSize: Integer;
     FShownVariant: TAtlasSymbolVariant;
     FShownSize: Integer;
+    /// <summary>Setzt die Größe in logischen Pixeln, passt Breite und Höhe an die DPI an und zeichnet neu; gleicher
+    /// Wert ändert nichts.</summary>
     procedure SetLogicalSize(AValue: Integer);
+    /// <summary>Setzt Breite und Höhe auf LogicalSize, umgerechnet auf die aktuelle DPI des Steuerelements.</summary>
     procedure UpdateSize;
   protected
     procedure Paint; override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Kantenlänge des quadratischen Symbols in logischen Pixeln (96 dpi); die Größe in Gerätepixeln folgt der
+    /// DPI.</summary>
     property LogicalSize: Integer read FLogicalSize write SetLogicalSize;
     /// <summary>Zuletzt gezeichnete Variante und Bildgröße (für Tests).</summary>
     property ShownVariant: TAtlasSymbolVariant read FShownVariant;
+    /// <summary>Breite des zuletzt gezeichneten Bildes in Gerätepixeln (für Tests); 0, solange nichts gezeichnet
+    /// wurde.</summary>
     property ShownSize: Integer read FShownSize;
   end;
 

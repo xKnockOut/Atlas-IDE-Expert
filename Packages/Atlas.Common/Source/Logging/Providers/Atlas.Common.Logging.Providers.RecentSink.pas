@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Logging.Providers.RecentSink;
-
-// Senke, die die letzten Logzeilen im Speicher hält (#108): Auszug für den
-// Fehlerbericht, auch ohne --log. Fester Ringpuffer, die ältesten Zeilen
-// werden verdrängt. Threadsicher. Die Zeilen behalten die Kennzeichen für
-// Namen, Pfade und fremden Text (TLogEntry.ToText, #1478): Wer sie
-// weitergibt, anonymisiert sie oder entfernt die Kennzeichen (TLogMarks.Plain).
+﻿/// <summary>Senke mit den letzten Logzeilen im Speicher für den Fehlerbericht (#108); fester Ringpuffer,
+/// threadsicher.</summary>
+/// <remarks>
+/// Senke, die die letzten Logzeilen im Speicher hält (#108): Auszug für den
+/// Fehlerbericht, auch ohne --log. Fester Ringpuffer, die ältesten Zeilen
+/// werden verdrängt. Threadsicher. Die Zeilen behalten die Kennzeichen für
+/// Namen, Pfade und fremden Text (TLogEntry.ToText, #1478): Wer sie
+/// weitergibt, anonymisiert sie oder entfernt die Kennzeichen (TLogMarks.Plain).</remarks>
+unit Atlas.Common.Logging.Providers.RecentSink;
 
 interface
 
@@ -28,12 +30,17 @@ type
     FNext: Integer;
     FCount: Integer;
   public
+    /// <summary>Ringpuffer mit cDefaultCapacity Zeilen.</summary>
     constructor Create; overload;
+    /// <summary>Ringpuffer mit ACapacity Zeilen (mindestens 1); ältere Zeilen werden verdrängt.</summary>
     constructor Create(ACapacity: Integer); overload;
     destructor Destroy; override;
     { ILogSink }
+    /// <inheritdoc/>
     procedure Write(const AEntry: TLogEntry);
     { IRecentLogLines }
+    /// <summary>Die gepufferten Zeilen, älteste zuerst, mit den Kennzeichen des Logtexts; threadsicher
+    /// (Kopie).</summary>
     function Lines: TArray<string>;
   end;
 

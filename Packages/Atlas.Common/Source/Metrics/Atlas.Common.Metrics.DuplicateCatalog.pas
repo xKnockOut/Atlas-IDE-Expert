@@ -1,14 +1,17 @@
-﻿unit Atlas.Common.Metrics.DuplicateCatalog;
-
-// Rümpfe der Units eines Projekts für die Regel duplicate-routine-body: Die Regel prüft eine Unit, braucht aber die
-// Fingerabdrücke aller anderen. Der Katalog merkt sich je Datei die Rümpfe (Prüfsumme und Länge des Textes, wie
-// TMetricsCollector) und für die zuletzt angefragte Dateiliste ein Verzeichnis Fingerabdruck → Fassungen.
-//
-// Die Regel fragt für jede Unit einer Projektgruppe dieselbe Liste an (alle Dateien der Gruppe, die geprüfte Unit
-// eingeschlossen); die Reihenfolge zählt nicht. Ein Verzeichnis gilt cFreshMs lang ab dem Ende seines Baus: Ein Lauf
-// über viele Units (--check, „Projekt prüfen“) liest die Dateien so nur einmal statt einmal je Unit. Danach liest
-// der nächste Aufruf alle Texte neu und parst nur geänderte. Im Editor sieht die Regel Änderungen an anderen Units
-// deshalb erst nach höchstens cFreshMs; die geprüfte Unit selbst kommt immer aus ihrem aktuellen Text. Threadsicher.
+﻿/// <summary>Merkt sich die Rümpfe aller Units eines Projekts für die Regel duplicate-routine-body, je Datei nach
+/// Prüfsumme und Länge.</summary>
+/// <remarks>
+/// Rümpfe der Units eines Projekts für die Regel duplicate-routine-body: Die Regel prüft eine Unit, braucht aber die
+/// Fingerabdrücke aller anderen. Der Katalog merkt sich je Datei die Rümpfe (Prüfsumme und Länge des Textes, wie
+/// TMetricsCollector) und für die zuletzt angefragte Dateiliste ein Verzeichnis Fingerabdruck → Fassungen.
+///
+/// Die Regel fragt für jede Unit einer Projektgruppe dieselbe Liste an (alle Dateien der Gruppe, die geprüfte Unit
+/// eingeschlossen); die Reihenfolge zählt nicht. Ein Verzeichnis gilt cFreshMs lang ab dem Ende seines Baus: Ein Lauf
+/// über viele Units (--check, „Projekt prüfen“) liest die Dateien so nur einmal statt einmal je Unit. Danach liest
+/// der nächste Aufruf alle Texte neu und parst nur geänderte. Im Editor sieht die Regel Änderungen an anderen Units
+/// deshalb erst nach höchstens cFreshMs; die geprüfte Unit selbst kommt immer aus ihrem aktuellen Text.
+/// Threadsicher.</remarks>
+unit Atlas.Common.Metrics.DuplicateCatalog;
 
 interface
 
@@ -46,11 +49,16 @@ type
     FIndex: IDuplicateBodyIndex;
     FIndexKey: string;
     FIndexStamp: Int64;
+    /// <summary>Rümpfe von AText; bei gleicher Länge und Prüfsumme aus FFiles, sonst neu zerlegt und gemerkt. Nur unter
+    /// FLock aufrufen.</summary>
     function BodiesOf(const AFileName, AText: string): TArray<TRoutineBody>;
+    /// <summary>Neues Verzeichnis über die lesbaren Quelltexte (.pas, .dpr, .dpk) aus AFiles; ohne AReadText bleibt es
+    /// leer. Nur unter FLock aufrufen.</summary>
     function Build(const AFiles: TArray<string>; const AReadText: TMetricsReadText): IDuplicateBodyIndex;
     /// <summary>Kurzer Schlüssel einer sortierten Dateiliste: Anzahl, Länge und Prüfsumme der Pfade.</summary>
     class function KeyOf(const AFiles: TArray<string>): string; static;
   public
+    /// <summary>Legt Sperre und leeren Dateispeicher an; die gemeinsame Instanz liefert Shared.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Verzeichnis über AFiles (.pas, .dpr, .dpk; andere fehlen); aus dem Speicher, solange es für

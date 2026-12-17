@@ -1,8 +1,9 @@
-﻿unit Atlas.Windows.Process.Instances;
-
-// Laufende Prozesse nach Programmname (#261): IdsOf nennt alle laufenden
-// Prozesse eines Programms (etwa bds.exe), Running prüft, ob ein Prozess
-// noch läuft (z. B. die IDE hinter einem Eintrag des MCP-Servers).
+﻿/// <summary>Laufende Prozesse unter Windows nach Programmname und Prüfung, ob ein Prozess noch läuft (#261).</summary>
+/// <remarks>
+/// Laufende Prozesse nach Programmname (#261): IdsOf nennt alle laufenden
+/// Prozesse eines Programms (etwa bds.exe), Running prüft, ob ein Prozess
+/// noch läuft (z. B. die IDE hinter einem Eintrag des MCP-Servers).</remarks>
+unit Atlas.Windows.Process.Instances;
 
 interface
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Checks.Contract;
-
-// Was eine Prüfung einer Datei vom Host bekommt: Projekt der Datei, Dienste des Arbeitsbereichs (Symbolindex,
-// Unit-Suche, Projekte der Gruppe, Abfragen) und die Typen der laufenden IDE. Der Arbeitsbereich füllt sie, die
-// Prüfregeln lesen sie; so kennt der Host die Regeln nicht und die Regeln nicht den Arbeitsbereich. Was die Regeln
-// für Korrekturen von Refactorings brauchen, steht in Atlas.Common.Checks.Contract.Refactorings.
+﻿/// <summary>Was eine Prüfung einer Datei vom Host bekommt: Projekt, Dienste des Arbeitsbereichs und Typen der laufenden
+/// IDE (Contract der Prüfregeln).</summary>
+/// <remarks>
+/// Was eine Prüfung einer Datei vom Host bekommt: Projekt der Datei, Dienste des Arbeitsbereichs (Symbolindex,
+/// Unit-Suche, Projekte der Gruppe, Abfragen) und die Typen der laufenden IDE. Der Arbeitsbereich füllt sie, die
+/// Prüfregeln lesen sie; so kennt der Host die Regeln nicht und die Regeln nicht den Arbeitsbereich. Was die Regeln
+/// für Korrekturen von Refactorings brauchen, steht in Atlas.Common.Checks.Contract.Refactorings.</remarks>
+unit Atlas.Common.Checks.Contract;
 
 interface
 

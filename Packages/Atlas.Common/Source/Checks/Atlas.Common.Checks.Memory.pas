@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Checks.Memory;
-
-// Gedächtnis der Prüfregeln über Prüfläufe hinweg (ICheckMemory): Eine Regel, die für eine Datei viele andere
-// Dateien liest (unused-public-member), merkt sich, was dort steht, samt einem Fingerabdruck dessen, wovon die
-// Antwort abhängt. Die nächste Prüfung derselben Datei, etwa nach jedem Tastendruck, nimmt die Antwort wieder,
-// solange der Fingerabdruck gleich ist, statt alle anderen Dateien neu zu lesen.
-//
-// Werte gehören dem Gedächtnis, solange sie darin liegen. Take nimmt einen heraus (der Aufrufer besitzt ihn dann),
-// Keep legt ihn zurück. So rechnen zwei Prüfungen derselben Datei in verschiedenen Threads nie am selben Objekt;
-// die zuletzt abgelegte Antwort gilt. Höchstens MaxEntries Werte; darüber fällt der am längsten ungenutzte weg.
-// Der Host legt das Gedächtnis einmal an und reicht es über TCheckServices.Memory weiter; ohne (Tests, einzelne
-// Prüfung) rechnen die Regeln jedes Mal. Threadsicher.
+﻿/// <summary>Gedächtnis der Prüfregeln über Prüfläufe hinweg (ICheckMemory): gemerkte Antworten mit Fingerabdruck
+/// dessen, wovon sie abhängen.</summary>
+/// <remarks>
+/// Gedächtnis der Prüfregeln über Prüfläufe hinweg (ICheckMemory): Eine Regel, die für eine Datei viele andere
+/// Dateien liest (unused-public-member), merkt sich, was dort steht, samt einem Fingerabdruck dessen, wovon die
+/// Antwort abhängt. Die nächste Prüfung derselben Datei, etwa nach jedem Tastendruck, nimmt die Antwort wieder,
+/// solange der Fingerabdruck gleich ist, statt alle anderen Dateien neu zu lesen.
+///
+/// Werte gehören dem Gedächtnis, solange sie darin liegen. Take nimmt einen heraus (der Aufrufer besitzt ihn dann),
+/// Keep legt ihn zurück. So rechnen zwei Prüfungen derselben Datei in verschiedenen Threads nie am selben Objekt;
+/// die zuletzt abgelegte Antwort gilt. Höchstens MaxEntries Werte; darüber fällt der am längsten ungenutzte weg.
+/// Der Host legt das Gedächtnis einmal an und reicht es über TCheckServices.Memory weiter; ohne (Tests, einzelne
+/// Prüfung) rechnen die Regeln jedes Mal. Threadsicher.</remarks>
+unit Atlas.Common.Checks.Memory;
 
 interface
 
@@ -37,9 +39,16 @@ type
     /// <summary>Gibt den am längsten ungenutzten Wert frei; Aufrufer hält die Sperre.</summary>
     procedure DropOldest;
   public
+    /// <summary>Gedächtnis mit höchstens AMaxEntries Werten (mindestens 1); darüber wird der am längsten ungenutzte
+    /// verdrängt.</summary>
     constructor Create(AMaxEntries: Integer = cDefaultMaxEntries);
     destructor Destroy; override;
+    /// <summary>Nimmt den Wert zu AKey heraus, wenn sein Fingerabdruck AFingerprint ist; der Aufrufer besitzt ihn dann
+    /// und legt ihn mit Keep zurück. nil ohne Eintrag oder bei anderem Fingerabdruck (der veraltete Wert wird
+    /// freigegeben). Threadsicher.</summary>
     function Take(const AKey, AFingerprint: string): TObject;
+    /// <summary>Legt AValue unter AKey mit AFingerprint ab; das Gedächtnis besitzt ihn dann. Ohne Fingerabdruck wird
+    /// AValue sofort freigegeben; ein alter Wert zu AKey ebenso. Threadsicher.</summary>
     procedure Keep(const AKey, AFingerprint: string; AValue: TObject);
     /// <summary>Zahl der abgelegten Werte (Tests, Status).</summary>
     function Count: Integer;

@@ -1,14 +1,17 @@
-﻿unit Atlas.Common.DocBrowser.Model;
-
-// Doku-Modell des Projekts (#2429) aus dem Symbolindex, als JSON für Serverbefehle und Doku-Browser:
-// - Tree: Units mit Doku-Abdeckung (Zählung wie --doc-coverage, #2428).
-// - UnitPage: Typen und freie Routinen einer Unit mit Kurzdoku.
-// - SymbolPage: Typ (Signatur, Doku, Vorfahren, Interfaces, Nachfahren, Mitglieder) oder Mitglied bzw. Routine
-//   (Signatur, Doku mit aufgelöstem inheritdoc und Herkunft, Überladungen).
-// - Search: Namen und Kurzdoku.
-// Listen und Seiten nennen die Sichtbarkeit ("visibility"); private Mitglieder nur mit ShowPrivate. Seiten ohne
-// eigene Doku tragen das Gerüst nach "///" (#88) als "skeleton" {"line", "lines"} für „Doku anlegen“ (#2430).
-// Pfade der Symbole: "TTyp", "TTyp.Mitglied" oder "Routine"; Fundorte mit Datei relativ zu Root und Zeile ab 1.
+﻿/// <summary>Doku-Modell des Projekts (#2429) aus dem Symbolindex als JSON für Serverbefehle und Doku-Browser: Baum,
+/// Unit-Seiten, Symbolseiten.</summary>
+/// <remarks>
+/// Doku-Modell des Projekts (#2429) aus dem Symbolindex, als JSON für Serverbefehle und Doku-Browser:
+/// - Tree: Units mit Doku-Abdeckung (Zählung wie --doc-coverage, #2428).
+/// - UnitPage: Typen und freie Routinen einer Unit mit Kurzdoku.
+/// - SymbolPage: Typ (Signatur, Doku, Vorfahren, Interfaces, Nachfahren, Mitglieder) oder Mitglied bzw. Routine
+///   (Signatur, Doku mit aufgelöstem inheritdoc und Herkunft, Überladungen).
+/// - Search: Namen und Kurzdoku.
+/// Listen und Seiten nennen die Sichtbarkeit ("visibility"); private Mitglieder nur mit ShowPrivate. Seiten ohne
+/// eigene Doku tragen das Gerüst nach "///" (#88) als "skeleton" {"line", "lines"} für „Doku anlegen“ (#2430).
+/// Pfade der Symbole: "TTyp", "TTyp.Mitglied" oder "Routine"; Fundorte mit Datei relativ zu Root und Zeile ab
+/// 1.</remarks>
+unit Atlas.Common.DocBrowser.Model;
 
 interface
 
@@ -45,18 +48,42 @@ type
     FFiles: TSourceFileCache;
     FResolver: TNameResolver;
     FLoader: TDocLoader;
+    /// <summary>True mit AUnit, wenn eine der gewählten Units AUnitName heißt (Groß-/Kleinschreibung egal).</summary>
     function FindUnit(const AUnitName: string; out AUnit: TUnitIndex): Boolean;
+    /// <summary>True mit ASymbol, wenn AUnit ein gezeigtes Symbol AName im Container AContainer ('' = oberste Ebene)
+    /// hat, Groß-/Kleinschreibung egal.</summary>
     function FindSymbol(const AUnit: TUnitIndex; const AContainer, AName: string; out ASymbol: TIndexSymbol): Boolean;
+    /// <summary>{"name","unit","file","line"} für einen Verweis; file relativ zu Root und line ab 1, beide nur mit
+    /// AFileName. Der Aufrufer gibt das Objekt frei bzw. hängt es an.</summary>
     function Location(const AName, AUnitName, AFileName: string; ALine: Integer): TJSONObject;
+    /// <summary>Doku des Symbols als JSON samt aufgelösten Verweisen; bei &lt;inheritdoc/&gt; ohne cref nennt
+    /// AInheritedFrom die Herkunft („Typ.Mitglied“), sonst ''. Der Aufrufer gibt das Objekt frei bzw. hängt es
+    /// an.</summary>
     function DocJson(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol; out AInheritedFrom: string): TJSONObject;
+    /// <summary>True, wenn das Symbol im interface-Teil steht und seine Sichtbarkeit gezeigt wird (private nur mit
+    /// ShowPrivate).</summary>
     function Shown(const ASymbol: TIndexSymbol): Boolean;
+    /// <summary>Listeneintrag {"name","kind","line", "signature"…} eines Mitglieds oder einer Routine; line ab 1. Der
+    /// Aufrufer gibt das Objekt frei bzw. hängt es an.</summary>
     function ListItem(const ASymbol: TIndexSymbol): TJSONObject;
+    /// <summary>Doku-Gerüst für ein undokumentiertes Symbol wie nach „///“ im Editor: {"line" (ab 1, über den
+    /// Attributen), "lines"}; nil, wenn schon Doku darüber steht oder die Zeile fehlt.</summary>
     function Skeleton(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): TJSONObject;
+    /// <summary>Hängt an AResult Signatur, Sichtbarkeit, Doku, gegebenenfalls inheritedFrom und das Doku-Gerüst
+    /// an.</summary>
     procedure AddPageHead(AResult: TJSONObject; const AUnit: TUnitIndex; const ASymbol: TIndexSymbol);
+    /// <summary>Seite eines Typs: Art, Name, Unit, Datei, Zeile, Kopf (AddPageHead), Hierarchie und die gezeigten
+    /// Mitglieder. Der Aufrufer gibt das Objekt frei.</summary>
     function TypePage(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): TJSONObject;
+    /// <summary>Seite eines Mitglieds: Art, Name, Container, Unit, Kopf und die Überladungen gleichen Namens. Der
+    /// Aufrufer gibt das Objekt frei.</summary>
     function MemberPage(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): TJSONObject;
+    /// <summary>Hängt an AResult die Vorfahren (höchstens cMaxAncestors Stufen), die umgesetzten Interfaces und die
+    /// Nachfahren aus dem Index als Verweise an.</summary>
     procedure AddHierarchy(AResult: TJSONObject; const AUnit: TUnitIndex; const ASymbol: TIndexSymbol);
   public
+    /// <summary>Modell über die Units aus AInput (Files, sonst alle außer Bibliotheken), nach Name sortiert; Dateien
+    /// werden erst bei Bedarf über ReadText gelesen.</summary>
     constructor Create(const AInput: TDocBrowserInput);
     destructor Destroy; override;
     /// <summary>{"total","documented","percent","units":[{"name","file","total","documented","percent"}]}.

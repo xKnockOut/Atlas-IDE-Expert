@@ -1,13 +1,15 @@
-﻿unit Atlas.Vcl.Documentation.View;
-
-// Zeichnet die gesetzte XMLDoc (#654, #770) in Hover-Tooltip und Detailpanel:
-// ein Ausschnitt fester Höhe, der mit dem Mausrad scrollt (rechts ein schmaler
-// Balken zeigt die Lage), Überschriften mit Linie bis zum Rand, Codeblöcke auf
-// schattierter, gerahmter Fläche, paramref als Pille, Verweise und Links
-// unterstrichen in Akzentfarbe, Markieren mit der Maus und Kopieren des
-// markierten Texts. „Mehr/Weniger anzeigen“ setzt die Doku neu (Toggle).
-// Gemessen wird mit denselben Schriften, mit denen gezeichnet wird;
-// Unterstreichungen sind Linien, damit sie die Breite nicht ändern.
+﻿/// <summary>Zeichnet gesetzte XMLDoc (#654, #770) in Hover-Tooltip und Detailpanel als scrollbaren Ausschnitt fester
+/// Höhe.</summary>
+/// <remarks>
+/// Zeichnet die gesetzte XMLDoc (#654, #770) in Hover-Tooltip und Detailpanel:
+/// ein Ausschnitt fester Höhe, der mit dem Mausrad scrollt (rechts ein schmaler
+/// Balken zeigt die Lage), Überschriften mit Linie bis zum Rand, Codeblöcke auf
+/// schattierter, gerahmter Fläche, paramref als Pille, Verweise und Links
+/// unterstrichen in Akzentfarbe, Markieren mit der Maus und Kopieren des
+/// markierten Texts. „Mehr/Weniger anzeigen“ setzt die Doku neu (Toggle).
+/// Gemessen wird mit denselben Schriften, mit denen gezeichnet wird;
+/// Unterstreichungen sind Linien, damit sie die Breite nicht ändern.</remarks>
+unit Atlas.Vcl.Documentation.View;
 
 interface
 
@@ -39,22 +41,33 @@ type
     FUIHeight: Integer;
     FSmallHeight: Integer;
     FPPI: Integer;
+    /// <summary>Gibt alle abgeleiteten Schriften (je Art, Fett, Kursiv, Kapitälchen) frei; FontOf legt sie bei Bedarf
+    /// neu an. Mono und UI bleiben.</summary>
     procedure FreeFonts;
+    /// <summary>Zeilenhöhe der Schrift zu AFace in Pixeln, gemessen an „Wg“ auf ACanvas.</summary>
     function HeightOf(ACanvas: TCanvas; const AFace: TAtlasDocFace): Integer;
   public
+    /// <summary>Leerer Satz mit Standardschriften und 96 DPI; Assign übernimmt die echten Schriften.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Übernimmt AMono und AUI für APPI und misst die Zeilenhöhen auf ACanvas.</summary>
     procedure Assign(ACanvas: TCanvas; AMono, AUI: TFont; APPI: Integer);
+    /// <summary>Schrift zu AFace (Art, Fett, Kursiv, Kapitälchen), beim ersten Bedarf aus Mono bzw. UI abgeleitet und
+    /// zwischengespeichert. Die Schrift gehört dem Satz; nicht freigeben.</summary>
     function FontOf(const AFace: TAtlasDocFace): TFont;
+    /// <summary>Zeilenhöhe zu AFace in Pixeln aus der letzten Messung: Mono, Kapitälchen oder Beschriftung.</summary>
     function FaceHeight(const AFace: TAtlasDocFace): Integer;
+    /// <summary>Breite von AText in der Schrift zu AFace auf ACanvas in Pixeln; 0 für ''.</summary>
     function TextWidth(ACanvas: TCanvas; const AText: string; const AFace: TAtlasDocFace): Integer;
     /// <summary>Messfunktion für den Satz auf ACanvas.</summary>
     function MeasureOn(ACanvas: TCanvas): TAtlasDocMeasure;
+    /// <summary>Rechnet AValue von logischen Pixeln (96 DPI) auf die DPI des Satzes um.</summary>
     function Scale(AValue: Integer): Integer;
     /// <summary>Höhe einer Textzeile in der Beschriftung samt Abstand.</summary>
     function LineStep: Integer;
+    /// <summary>DPI, für die die Schriften gelten (Standard 96, bis Assign sie setzt).</summary>
     property PPI: Integer read FPPI;
+    /// <summary>Zeilenhöhe der Editorschrift in Pixeln aus der letzten Messung.</summary>
     property MonoHeight: Integer read FMonoHeight;
   end;
 
@@ -63,6 +76,8 @@ type
     Mono: TFont;
     UI: TFont;
     PPI: Integer;
+    /// <summary>Fasst Editorschrift AMono, Beschriftung AUI und DPI APPI zusammen; die Schriften bleiben im Besitz des
+    /// Aufrufers.</summary>
     class function Create(AMono, AUI: TFont; APPI: Integer): TAtlasDocFonts; static;
   end;
 
@@ -71,6 +86,7 @@ type
     Anchor: Integer;
     Caret: Integer;
     Active: Boolean;
+    /// <summary>Keine Markierung: Anfang und Ende -1, nicht beim Ziehen.</summary>
     class function None: TAtlasDocSelection; static;
   end;
 
@@ -86,10 +102,17 @@ type
     FScroll: Integer;
     FSelection: TAtlasDocSelection;
     FHotLink: Integer;
+    /// <summary>Hält die Scrollposition zwischen 0 und Satzhöhe minus Ausschnitt.</summary>
     procedure ClampScroll;
+    /// <summary>Setzt den Inhalt für die aktuelle Breite neu; der Ausschnitt zeigt danach alles, Markierung und
+    /// hervorgehobener Link entfallen.</summary>
     procedure Relayout(ACanvas: TCanvas);
+    /// <summary>Zeichnet den schmalen Scrollbalken rechts neben dem Ausschnitt, der die Lage im Text zeigt; nichts,
+    /// wenn alles sichtbar ist.</summary>
     procedure PaintThumb(ACanvas: TCanvas; const AColors: TAtlasColors; ALeft, ATop: Integer);
   public
+    /// <summary>Leere Ansicht ohne Inhalt, ohne Markierung und ohne hervorgehobenen Link; Build setzt den
+    /// Inhalt.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Setzt AContent (Doku, Ordnung der Parameter, aufgeklappt) für die Breite AWidth; AFonts nennt
@@ -99,7 +122,10 @@ type
       const ALabels: TAtlasDocLabels);
     /// <summary>Klappt auf bzw. zu und setzt neu; liefert den neuen Zustand.</summary>
     function Toggle(ACanvas: TCanvas): Boolean;
+    /// <summary>Verwirft Inhalt, Satz, Scrollposition, Markierung und hervorgehobenen Link; danach ist IsEmpty
+    /// True.</summary>
     procedure Clear;
+    /// <summary>True, wenn der Satz nichts zu zeigen hat (vor Build, nach Clear oder bei leerer Doku).</summary>
     function IsEmpty: Boolean;
     /// <summary>Begrenzt den Ausschnitt auf höchstens AMaxLines Zeilen (0 = alle) und AMaxHeight Pixel
     /// (0 = unbegrenzt), mindestens aber drei Zeilen; liefert die Höhe.</summary>
@@ -108,25 +134,38 @@ type
     procedure Paint(ACanvas: TCanvas; const AColors: TAtlasColors; ALeft, ATop: Integer);
     /// <summary>Link unter (AX, AY) relativ zur linken oberen Ecke; -1 ohne.</summary>
     function LinkAt(AX, AY: Integer): Integer;
+    /// <summary>Link Nummer AIndex aus dem Satz, etwa aus LinkAt; AIndex muss gültig sein.</summary>
     function Link(AIndex: Integer): TAtlasDocLink;
     /// <summary>Verschiebt um ADelta Pixel; True, wenn sich etwas bewegt hat.</summary>
     function ScrollBy(ADelta: Integer): Boolean;
     /// <summary>Schritt für eine Rasterstufe des Mausrads (drei Zeilen).</summary>
     function WheelStep: Integer;
+    /// <summary>True, wenn der Satz höher ist als der Ausschnitt, es also etwas zu scrollen gibt.</summary>
     function CanScroll: Boolean;
+    /// <summary>Beginnt eine Markierung an der Textposition unter (AX, AY) relativ zum Ausschnitt; Selecting ist danach
+    /// True.</summary>
     procedure StartSelection(ACanvas: TCanvas; AX, AY: Integer);
     /// <summary>Erweitert die Markierung; über bzw. unter dem Ausschnitt scrollt sie mit.</summary>
     procedure ExtendSelection(ACanvas: TCanvas; AX, AY: Integer);
+    /// <summary>Beendet das Ziehen; die Markierung bleibt stehen.</summary>
     procedure EndSelection;
+    /// <summary>Hebt die Markierung auf.</summary>
     procedure ClearSelection;
+    /// <summary>True, wenn eine nicht leere Markierung besteht (Anfang und Ende gesetzt und verschieden).</summary>
     function HasSelection: Boolean;
+    /// <summary>Markierter Text als Klartext; '' ohne Markierung.</summary>
     function SelectedText: string;
+    /// <summary>Gesetzter Inhalt des letzten Build bzw. Toggle (Zeilen, Links, volle Höhe).</summary>
     property Layout: TAtlasDocLayout read FLayout;
+    /// <summary>True, wenn die Doku aufgeklappt ist (alle Abschnitte statt der Kurzfassung).</summary>
     property Expanded: Boolean read FContent.Expanded;
+    /// <summary>Satzbreite in Pixeln aus dem letzten Build, ohne Scrollbalken.</summary>
     property Width: Integer read FWidth;
     /// <summary>Höhe des Ausschnitts.</summary>
     property Height: Integer read FViewport;
+    /// <summary>Scrollposition in Pixeln ab oben, zwischen 0 und Satzhöhe minus Height.</summary>
     property Scroll: Integer read FScroll;
+    /// <summary>True, solange mit der Maus markiert wird (zwischen StartSelection und EndSelection).</summary>
     property Selecting: Boolean read FSelection.Active;
     /// <summary>Hervorgehobener Link (Maus darüber); -1 ohne.</summary>
     property HotLink: Integer read FHotLink write FHotLink;

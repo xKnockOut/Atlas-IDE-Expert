@@ -1,16 +1,19 @@
-﻿unit Atlas.Common.Http.Server;
-
-// Platform-Feature Http (#2429): kleiner HTTP-Server für den Doku-Browser (und #1902). Die Sockets liefert die
-// Plattform (Atlas.Windows bzw. Atlas.Linux, von der Shell erzeugt) als IHttpListener, der nur an 127.0.0.1 lauscht.
-// Ein Thread nimmt Verbindungen an und beantwortet je Verbindung eine Anfrage (GET oder HEAD, "Connection: close").
-//
-// Härtung:
-// - Host: Beantwortet werden nur Anfragen an 127.0.0.1:<Port> oder localhost:<Port>, sonst 403. Eine fremde Seite,
-//   die ihren Namen per DNS auf 127.0.0.1 umbiegt (DNS-Rebinding), liest so keine Seiten aus dem Browser.
-// - Frist: Der ganze Kopf muss binnen cHeadDeadlineMs ab Annahme da sein, sonst 408. Ein langsamer Client hält den
-//   einzigen Annahme-Thread (und das Beenden) nicht länger fest.
-// - Fehler: Eine Ausnahme im Handler wird zu 500 mit fester Meldung; Einzelheiten gehen an den Melder, nicht an den
-//   Client. Fehler beim Annehmen beenden den Thread nicht, sondern gehen ebenfalls an den Melder.
+﻿/// <summary>Kleiner HTTP-Server für den Doku-Browser (#2429) auf einem Listener der Plattform, der nur an 127.0.0.1
+/// lauscht.</summary>
+/// <remarks>
+/// Platform-Feature Http (#2429): kleiner HTTP-Server für den Doku-Browser (und #1902). Die Sockets liefert die
+/// Plattform (Atlas.Windows bzw. Atlas.Linux, von der Shell erzeugt) als IHttpListener, der nur an 127.0.0.1 lauscht.
+/// Ein Thread nimmt Verbindungen an und beantwortet je Verbindung eine Anfrage (GET oder HEAD, "Connection: close").
+///
+/// Härtung:
+/// - Host: Beantwortet werden nur Anfragen an 127.0.0.1:&lt;Port&gt; oder localhost:&lt;Port&gt;, sonst 403. Eine
+///   fremde Seite,
+///   die ihren Namen per DNS auf 127.0.0.1 umbiegt (DNS-Rebinding), liest so keine Seiten aus dem Browser.
+/// - Frist: Der ganze Kopf muss binnen cHeadDeadlineMs ab Annahme da sein, sonst 408. Ein langsamer Client hält den
+///   einzigen Annahme-Thread (und das Beenden) nicht länger fest.
+/// - Fehler: Eine Ausnahme im Handler wird zu 500 mit fester Meldung; Einzelheiten gehen an den Melder, nicht an den
+///   Client. Fehler beim Annehmen beenden den Thread nicht, sondern gehen ebenfalls an den Melder.</remarks>
+unit Atlas.Common.Http.Server;
 
 interface
 
@@ -57,6 +60,8 @@ type
       const AReport: THttpErrorReport);
     /// <summary>Hält den Thread an und schließt den Socket.</summary>
     destructor Destroy; override;
+    /// <summary>Port, an dem der Listener auf 127.0.0.1 lauscht (bei Anfrage von Port 0 der vom System
+    /// vergebene).</summary>
     function Port: Integer;
     /// <summary>Liest eine Anfrage von AConnection, beantwortet sie mit AHandler (Fehler als 400, 403, 405, 408,
     /// 431, 500).</summary>

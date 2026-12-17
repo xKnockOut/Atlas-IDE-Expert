@@ -1,28 +1,30 @@
-﻿unit Atlas.Common.Hotspots.History;
-
-// Verlauf für die Hotspots (#1354): Aufrufe und Zerlegen der Ausgaben von git
-// und svn, Verfolgen von Umbenennungen.
-//
-// Git:
-//   git log --no-merges --numstat -M --format=<Kopf> --since=<ISO>
-//   Kopf je Commit: #1E Hash #1F Zeitpunkt (Unix) #1F Autor #1F Betreff; danach je Datei
-//   "hinzugefügt<TAB>gelöscht<TAB>Pfad" ("-" bei Binärdateien). Umbenennungen
-//   stehen als "alt => neu" oder "a/{alt => neu}/b". Merges zählen nicht:
-//   Ihre Änderungen stehen schon in den Commits der Branches.
-// SVN:
-//   svn log -v --xml -r HEAD:{ISO} <Wurzel>
-//   <logentry revision="n"><author/><date/><paths><path action="A|M|D|R"
-//   kind="file" copyfrom-path="…">/trunk/…</path></paths></logentry>; Pfade
-//   im Repository, relativ gemacht über den Pfad der Arbeitskopie im
-//   Repository (svn info --show-item relative-url ohne "^"). Eine Kopie mit
-//   copyfrom-path, deren Quelle im selben Commit gelöscht wird, ist eine
-//   Umbenennung. Zeilenzahlen kennt das Log nicht (-1).
-//
-// FollowRenames schreibt die Pfade aller Commits auf den heutigen Namen um
-// (neueste zuerst durchlaufen: eine Umbenennung alt → neu leitet ältere
-// Änderungen an alt auf den heutigen Namen von neu). Wird eine Datei in
-// einem Commit neu angelegt, gehören ältere Änderungen unter demselben Pfad
-// zu einer früheren, gelöschten Datei und fallen weg.
+﻿/// <summary>Verlauf für die Hotspots (#1354): Aufrufe von git und svn, Zerlegen ihrer Ausgaben und Verfolgen von
+/// Umbenennungen.</summary>
+/// <remarks>
+/// Verlauf für die Hotspots (#1354): Aufrufe und Zerlegen der Ausgaben von git
+/// und svn, Verfolgen von Umbenennungen.
+///
+/// Git:
+///   git log --no-merges --numstat -M --format=&lt;Kopf&gt; --since=&lt;ISO&gt;
+///   Kopf je Commit: #1E Hash #1F Zeitpunkt (Unix) #1F Autor #1F Betreff; danach je Datei
+///   "hinzugefügt&lt;TAB&gt;gelöscht&lt;TAB&gt;Pfad" ("-" bei Binärdateien). Umbenennungen
+///   stehen als "alt =&gt; neu" oder "a/{alt =&gt; neu}/b". Merges zählen nicht:
+///   Ihre Änderungen stehen schon in den Commits der Branches.
+/// SVN:
+///   svn log -v --xml -r HEAD:{ISO} &lt;Wurzel&gt;
+///   &lt;logentry revision="n"&gt;&lt;author/&gt;&lt;date/&gt;&lt;paths&gt;&lt;path action="A|M|D|R"
+///   kind="file" copyfrom-path="…"&gt;/trunk/…&lt;/path&gt;&lt;/paths&gt;&lt;/logentry&gt;; Pfade
+///   im Repository, relativ gemacht über den Pfad der Arbeitskopie im
+///   Repository (svn info --show-item relative-url ohne "^"). Eine Kopie mit
+///   copyfrom-path, deren Quelle im selben Commit gelöscht wird, ist eine
+///   Umbenennung. Zeilenzahlen kennt das Log nicht (-1).
+///
+/// FollowRenames schreibt die Pfade aller Commits auf den heutigen Namen um
+/// (neueste zuerst durchlaufen: eine Umbenennung alt → neu leitet ältere
+/// Änderungen an alt auf den heutigen Namen von neu). Wird eine Datei in
+/// einem Commit neu angelegt, gehören ältere Änderungen unter demselben Pfad
+/// zu einer früheren, gelöschten Datei und fallen weg.</remarks>
+unit Atlas.Common.Hotspots.History;
 
 interface
 

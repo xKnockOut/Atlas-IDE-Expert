@@ -1,7 +1,9 @@
-﻿unit Atlas.Windows.Diagnostics.ProcessInfo;
-
-// Platform-Feature "Diagnostics": Angaben zum eigenen Prozess für die Start-
-// und Endzeile des Diagnoselogs (#647), z. B. die Zahl der Threads.
+﻿/// <summary>Angaben zum eigenen Prozess unter Windows (Threads, Rechenzeit, Speicher) für das Diagnoselog
+/// (#647).</summary>
+/// <remarks>
+/// Platform-Feature "Diagnostics": Angaben zum eigenen Prozess für die Start-
+/// und Endzeile des Diagnoselogs (#647), z. B. die Zahl der Threads.</remarks>
+unit Atlas.Windows.Diagnostics.ProcessInfo;
 
 interface
 

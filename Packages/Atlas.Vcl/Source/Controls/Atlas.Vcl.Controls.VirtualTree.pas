@@ -1,11 +1,13 @@
-﻿unit Atlas.Vcl.Controls.VirtualTree;
-
-// Virtual Trees der IDE über RTTI bedienen (#528, #3501). Die IDE zeichnet das Meldungsfenster und seit Delphi 13
-// den Navigationsbaum von Tools › Optionen mit Virtual Trees. Atlas kann deren Units nicht einbinden; die Bäume
-// sind auch keine TCustomTreeView. Öffentliche Methoden und Eigenschaften haben aber RTTI: GetFirst, GetNext,
-// GetFirstChild, GetNextSibling, GetNodeData, FullExpand, ClearSelection, AddToSelection, ScrollIntoView,
-// FocusedNode und die indizierten Text[Node, Column] und Expanded[Node]. Knoten sind Zeiger (PVirtualNode). Jede
-// Fähigkeit ist für sich optional; Capabilities nennt, welche der Baum hat (für das Protokoll).
+﻿/// <summary>Bedient die Virtual Trees der IDE (Meldungsfenster, Navigationsbaum der Optionen) über RTTI, ohne deren
+/// Units einzubinden (#528, #3501).</summary>
+/// <remarks>
+/// Virtual Trees der IDE über RTTI bedienen (#528, #3501). Die IDE zeichnet das Meldungsfenster und seit Delphi 13
+/// den Navigationsbaum von Tools › Optionen mit Virtual Trees. Atlas kann deren Units nicht einbinden; die Bäume
+/// sind auch keine TCustomTreeView. Öffentliche Methoden und Eigenschaften haben aber RTTI: GetFirst, GetNext,
+/// GetFirstChild, GetNextSibling, GetNodeData, FullExpand, ClearSelection, AddToSelection, ScrollIntoView,
+/// FocusedNode und die indizierten Text[Node, Column] und Expanded[Node]. Knoten sind Zeiger (PVirtualNode). Jede
+/// Fähigkeit ist für sich optional; Capabilities nennt, welche der Baum hat (für das Protokoll).</remarks>
+unit Atlas.Vcl.Controls.VirtualTree;
 
 interface
 
@@ -30,8 +32,14 @@ type
     FFocusedNode: TRttiProperty;
     FText: TRttiIndexedProperty;
     FExpanded: TRttiIndexedProperty;
+    /// <summary>Verpackt den Knotenzeiger ANode als Argument vom Typ des Parameters AParameter (PVirtualNode der
+    /// jeweiligen IDE-Version) für einen RTTI-Aufruf.</summary>
     class function NodeArg(AParameter: TRttiParameter; ANode: Pointer): TValue; static;
+    /// <summary>Liest den Text des Knotens über die Eigenschaft Text[Node, -1] des Baums; False, wenn der Baum sie
+    /// nicht lesbar hat.</summary>
     function TextByProperty(ANode: Pointer; out AText: string): Boolean;
+    /// <summary>Liest den Text aus dem Objekt in den Knotendaten (Caption, Text, DisplayName oder Name, erster nicht
+    /// leerer); False ohne lesbare Daten, ohne Objekt oder ohne Text.</summary>
     function TextByData(const AContext: TRttiContext; ANode: Pointer; out AText: string): Boolean;
   public
     /// <summary>Methoden und Eigenschaften von ATree suchen; fehlende bleiben nil.</summary>
@@ -47,10 +55,16 @@ type
     /// <summary>Einen Knoten allein aufklappen: Expanded[Node] schreibbar (FullExpand klappt alles darunter auf).
     /// </summary>
     function CanExpandOne: Boolean;
+    /// <summary>Erster Knoten des ganzen Baums über GetFirst; nil, wenn der Baum leer ist oder GetFirst
+    /// fehlt.</summary>
     function First: Pointer;
+    /// <summary>Nächster Knoten nach ANode im Durchlauf über alle Ebenen (GetNext); nil am Ende, bei ANode = nil oder
+    /// ohne GetNext.</summary>
     function Next(ANode: Pointer): Pointer;
     /// <summary>Erstes Kind von ANode; ANode nil = erste Wurzel.</summary>
     function FirstChild(ANode: Pointer): Pointer;
+    /// <summary>Nächster Knoten auf derselben Ebene nach ANode; nil am Ende, bei ANode = nil oder ohne
+    /// GetNextSibling.</summary>
     function NextSibling(ANode: Pointer): Pointer;
     /// <summary>Zeiger auf die Daten des Knotens; nil ohne GetNodeData.</summary>
     function DataOf(ANode: Pointer): Pointer;
@@ -67,6 +81,7 @@ type
     /// <summary>Das Objekt an APointer, wenn dort eines liegt (Klassenzeiger zeigt auf sich selbst), ohne
     /// Zugriffsfehler; sonst nil.</summary>
     class function ObjectAt(APointer: Pointer): TObject; static;
+    /// <summary>Virtual Tree der IDE, auf den die gefundenen Methoden zielen; gehört der IDE.</summary>
     property Tree: TComponent read FTree;
   end;
 

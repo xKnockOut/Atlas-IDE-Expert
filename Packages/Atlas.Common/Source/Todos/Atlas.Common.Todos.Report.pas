@@ -1,22 +1,24 @@
-﻿unit Atlas.Common.Todos.Report;
-
-// TODO-Übersicht (#68) als JSON und Markdown für das MCP-Werkzeug get_todos,
-// den Befehl atlas.server.todos, die Kommandozeile (--todos) und die
-// Projekt-Zusammenfassung der Willkommensseite (#592, Projektverlauf #758).
-//
-// JSON (Format 1, Zeilen und Spalten ab 1):
-//   {"format": 1,
-//    "summary": {"files": 2, "open": 5, "done": 1,
-//                "keywords": {"FIXME": 1, "TODO": 4}},
-//    "files": [{"file": "Source/Main.pas", "unit": "Main", "todos": [
-//      {"keyword": "TODO", "done": false, "priority": 1, "owner": "Marco",
-//       "category": "GUI", "text": "Fokus setzen", "line": 12, "character": 3,
-//       "endLine": 12}]}]}
-// "files" zählt Dateien mit offenen Einträgen, "open" die offenen, "done" die
-// erledigten Einträge, "keywords" die offenen je Marke (nach Name sortiert).
-// Die Zusammenfassung zählt, was der Aufrufer übergibt; ein Filter wirkt also
-// vorher (TTodoScanner.Filter).
-// Der Text entsteht ohne System.JSON, damit die Unit überall gleich arbeitet.
+﻿/// <summary>TODO-Übersicht (#68) als JSON und Markdown für get_todos, atlas.server.todos, --todos und die
+/// Projekt-Zusammenfassung.</summary>
+/// <remarks>
+/// TODO-Übersicht (#68) als JSON und Markdown für das MCP-Werkzeug get_todos,
+/// den Befehl atlas.server.todos, die Kommandozeile (--todos) und die
+/// Projekt-Zusammenfassung der Willkommensseite (#592, Projektverlauf #758).
+///
+/// JSON (Format 1, Zeilen und Spalten ab 1):
+///   {"format": 1,
+///    "summary": {"files": 2, "open": 5, "done": 1,
+///                "keywords": {"FIXME": 1, "TODO": 4}},
+///    "files": [{"file": "Source/Main.pas", "unit": "Main", "todos": [
+///      {"keyword": "TODO", "done": false, "priority": 1, "owner": "Marco",
+///       "category": "GUI", "text": "Fokus setzen", "line": 12, "character": 3,
+///       "endLine": 12}]}]}
+/// "files" zählt Dateien mit offenen Einträgen, "open" die offenen, "done" die
+/// erledigten Einträge, "keywords" die offenen je Marke (nach Name sortiert).
+/// Die Zusammenfassung zählt, was der Aufrufer übergibt; ein Filter wirkt also
+/// vorher (TTodoScanner.Filter).
+/// Der Text entsteht ohne System.JSON, damit die Unit überall gleich arbeitet.</remarks>
+unit Atlas.Common.Todos.Report;
 
 interface
 
@@ -41,14 +43,19 @@ type
   public const
     cFormat = 1;
   public
+    /// <summary>Zählt über alle Dateien Dateien mit offenen Einträgen, offene und erledigte Einträge sowie die offenen
+    /// je Marke (Marken nach Name sortiert).</summary>
     class function Summarize(const AFiles: TArray<TFileTodos>): TTodoSummary; static;
+    /// <summary>Zusammenfassung ASummary als JSON-Objekt.</summary>
     class function SummaryJson(const ASummary: TTodoSummary): string; static;
+    /// <summary>Ein Eintrag als JSON-Objekt (Zeilen und Spalten ab 1).</summary>
     class function EntryJson(const AEntry: TTodoEntry): string; static;
     /// <summary>{"file": …, "unit": …, "todos": […]} einer Datei.</summary>
     class function FileJson(const AFile: TFileTodos): string; static;
     /// <summary>Vollständige Daten (siehe Kopf der Unit); ARoot (absolut) erscheint als "root", wenn nicht
     /// leer.</summary>
     class function Json(const AFiles: TArray<TFileTodos>; const ARoot: string): string; overload; static;
+    /// <summary>Wie Json mit Wurzel, aber ohne „root“.</summary>
     class function Json(const AFiles: TArray<TFileTodos>): string; overload; static;
     /// <summary>Übersicht als Markdown: Zahlen, Kategorien, Personen und je Unit eine Tabelle. ATitle z. B. der
     /// Projektname.</summary>

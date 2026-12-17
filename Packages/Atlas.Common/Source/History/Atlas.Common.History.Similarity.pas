@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.History.Similarity;
-
-// Ähnlichkeit zweier Routinen für die Symbolgeschichte (#2641): Gleiche Anweisungsfolge bis auf Namen heißt
-// Vorgänger. Verglichen wird der Rumpf ohne Kopf (der Name gehört zum Kopf): Bezeichner werden zu "I",
-// Zeichenketten zu "S", Zahlen zu "N", Schlüsselwörter und Satzzeichen bleiben, Kommentare und Direktiven fallen
-// weg. Maß ist der Dice-Koeffizient über Folgen von drei Token (Trigramme mit Häufigkeit). Rümpfe unter
-// cMinTokens Token sind zu kurz für eine Aussage und haben die Ähnlichkeit 0.
+﻿/// <summary>Ähnlichkeit zweier Routinen für die Symbolgeschichte (#2641): gleiche Anweisungsfolge bis auf Namen heißt
+/// Vorgänger.</summary>
+/// <remarks>
+/// Ähnlichkeit zweier Routinen für die Symbolgeschichte (#2641): Gleiche Anweisungsfolge bis auf Namen heißt
+/// Vorgänger. Verglichen wird der Rumpf ohne Kopf (der Name gehört zum Kopf): Bezeichner werden zu "I",
+/// Zeichenketten zu "S", Zahlen zu "N", Schlüsselwörter und Satzzeichen bleiben, Kommentare und Direktiven fallen
+/// weg. Maß ist der Dice-Koeffizient über Folgen von drei Token (Trigramme mit Häufigkeit). Rümpfe unter
+/// cMinTokens Token sind zu kurz für eine Aussage und haben die Ähnlichkeit 0.</remarks>
+unit Atlas.Common.History.Similarity;
 
 interface
 

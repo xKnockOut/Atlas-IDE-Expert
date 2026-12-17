@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Logging.Providers.Logger;
-
-// Logger, der jeden Eintrag an alle registrierten Senken verteilt, deren
-// Mindeststufe er erreicht. Fehler einer Senke enden in TReporting.Quietly
-// (gezählt, sonst ohne Empfänger), damit Logging nie den Server zum Absturz
-// bringt und die übrigen Senken weiter schreiben.
+﻿/// <summary>Logger, der jeden Eintrag an alle Senken verteilt, deren Mindeststufe er erreicht, und Fehler einer Senke
+/// still schluckt.</summary>
+/// <remarks>
+/// Logger, der jeden Eintrag an alle registrierten Senken verteilt, deren
+/// Mindeststufe er erreicht. Fehler einer Senke enden in TReporting.Quietly
+/// (gezählt, sonst ohne Empfänger), damit Logging nie den Server zum Absturz
+/// bringt und die übrigen Senken weiter schreiben.</remarks>
+unit Atlas.Common.Logging.Providers.Logger;
 
 interface
 
@@ -24,15 +26,21 @@ type
     FSinks: TList<TSinkEntry>;
     FLock: TCriticalSection;
   public
+    /// <summary>Logger ohne Senken; Einträge gehen ins Leere, bis Senken angemeldet sind.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Registriert eine Senke für alle Einträge ab AMinLevel.</summary>
     procedure AddSink(const ASink: ILogSink; AMinLevel: TLogLevel);
     { ILogger }
+    /// <inheritdoc/>
     procedure Log(ALevel: TLogLevel; const AText: string);
+    /// <inheritdoc/>
     procedure Debug(const AText: string);
+    /// <inheritdoc/>
     procedure Info(const AText: string);
+    /// <inheritdoc/>
     procedure Warning(const AText: string);
+    /// <inheritdoc/>
     procedure Error(const AText: string);
   end;
 

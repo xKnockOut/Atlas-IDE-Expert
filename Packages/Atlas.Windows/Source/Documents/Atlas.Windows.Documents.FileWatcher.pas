@@ -1,13 +1,15 @@
-﻿unit Atlas.Windows.Documents.FileWatcher;
-
-// Beobachtet einzelne Dateien selbst (#227): Die RAD-Studio-IDE schickt kein
-// workspace/didChangeWatchedFiles für atlas.json und die globale
-// Benutzerdatei. Ein Hintergrund-Thread wartet über
-// FindFirstChangeNotification auf Änderungen in den Ordnern der Dateien und
-// sieht spätestens alle cPollMs nach (Ordner, die es noch nicht gibt, mehr als
-// 63 Ordner). Welche Dateien sich geändert haben, entscheidet
-// TFileChangeTracker über Änderungszeit und Größe; OnChanged läuft im
-// Beobachter-Thread.
+﻿/// <summary>Beobachtet einzelne Dateien unter Windows über FindFirstChangeNotification in einem Hintergrund-Thread
+/// (#227).</summary>
+/// <remarks>
+/// Beobachtet einzelne Dateien selbst (#227): Die RAD-Studio-IDE schickt kein
+/// workspace/didChangeWatchedFiles für atlas.json und die globale
+/// Benutzerdatei. Ein Hintergrund-Thread wartet über
+/// FindFirstChangeNotification auf Änderungen in den Ordnern der Dateien und
+/// sieht spätestens alle cPollMs nach (Ordner, die es noch nicht gibt, mehr als
+/// 63 Ordner). Welche Dateien sich geändert haben, entscheidet
+/// TFileChangeTracker über Änderungszeit und Größe; OnChanged läuft im
+/// Beobachter-Thread.</remarks>
+unit Atlas.Windows.Documents.FileWatcher;
 
 interface
 

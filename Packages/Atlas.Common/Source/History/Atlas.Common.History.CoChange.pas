@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.History.CoChange;
-
-// Begleitänderungen (#3921): Regeln aus coChange in atlas.json ("wenn A geändert, dann auch B") gegen die geänderten
-// Dateien laut Versionsverwaltung. Jede geänderte Datei, auf die "when" einer Regel passt, verlangt eine geänderte
-// Datei, auf die ein Muster aus "then" passt (match any), bzw. zu jedem Muster eine (match all). Fehlt sie, entsteht
-// der Befund co-change-missing an der geänderten Datei A, mit den fehlenden Mustern, dem Index der Regel und dem
-// Grund aus "why". Muster und Pfade gelten relativ zum Ordner der Konfiguration (Glob wie exclude: *, **, ?);
-// geänderte Dateien außerhalb dieses Ordners zählen nicht.
+﻿/// <summary>Prüft Begleitänderungen (#3921): Regeln aus coChange in atlas.json gegen die geänderten Dateien der
+/// Versionsverwaltung.</summary>
+/// <remarks>
+/// Begleitänderungen (#3921): Regeln aus coChange in atlas.json ("wenn A geändert, dann auch B") gegen die geänderten
+/// Dateien laut Versionsverwaltung. Jede geänderte Datei, auf die "when" einer Regel passt, verlangt eine geänderte
+/// Datei, auf die ein Muster aus "then" passt (match any), bzw. zu jedem Muster eine (match all). Fehlt sie, entsteht
+/// der Befund co-change-missing an der geänderten Datei A, mit den fehlenden Mustern, dem Index der Regel und dem
+/// Grund aus "why". Muster und Pfade gelten relativ zum Ordner der Konfiguration (Glob wie exclude: *, **, ?);
+/// geänderte Dateien außerhalb dieses Ordners zählen nicht.</remarks>
+unit Atlas.Common.History.CoChange;
 
 interface
 
@@ -28,8 +30,12 @@ type
 
   TCoChange = class
   private
+    /// <summary>Muster aus ARule.Partners ohne Treffer in AChanged. Ohne MatchAll genügt ein Treffer: dann nil, sonst
+    /// alle Muster.</summary>
     class function MissingOf(const ARule: TCoChangeRule; const AChanged: TArray<string>): TArray<string>; static;
+    /// <summary>Passt das Glob-Muster APattern auf mindestens einen Pfad aus AChanged?</summary>
     class function AnyMatches(const APattern: string; const AChanged: TArray<string>): Boolean; static;
+    /// <summary>Pfade relativ zu ARoot mit "/"; Pfade außerhalb von ARoot fallen weg.</summary>
     class function RelativePaths(const ARoot: string; const AFullPaths: TArray<string>): TArray<string>; static;
   public const
     cRuleId = 'co-change-missing';

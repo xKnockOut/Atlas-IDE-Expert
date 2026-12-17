@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Metrics.Collector;
-
-// Kennzahlen mehrerer Dateien für Bericht, MCP und Projekt-Zusammenfassung
-// (#66). Ein Zwischenspeicher je Datei (Prüfsumme und Länge des Textes)
-// erspart nach einem Build das erneute Parsen unveränderter Units.
-// Threadsicher: Server-Befehl und MCP können gleichzeitig fragen.
+﻿/// <summary>Kennzahlen mehrerer Dateien für Bericht, MCP und Projekt-Zusammenfassung (#66), mit Zwischenspeicher je
+/// Datei; threadsicher.</summary>
+/// <remarks>
+/// Kennzahlen mehrerer Dateien für Bericht, MCP und Projekt-Zusammenfassung
+/// (#66). Ein Zwischenspeicher je Datei (Prüfsumme und Länge des Textes)
+/// erspart nach einem Build das erneute Parsen unveränderter Units.
+/// Threadsicher: Server-Befehl und MCP können gleichzeitig fragen.</remarks>
+unit Atlas.Common.Metrics.Collector;
 
 interface
 
@@ -31,6 +33,7 @@ type
     FLock: TObject;
     FCache: TDictionary<string, TEntry>;
   public
+    /// <summary>Legt Sperre und leeren Zwischenspeicher an; das Objekt ist threadsicher.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Kennzahlen der Routinen in AText; unveränderter Text kommt aus dem Zwischenspeicher.</summary>

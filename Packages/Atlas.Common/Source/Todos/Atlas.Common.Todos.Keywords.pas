@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Todos.Keywords;
-
-// Marken offener TODO-Einträge aus den Einstellungen (#68): Option "keywords" der Regel todo-comment, z. B.
-//   "rules": { "todo-comment": { "keywords": ["TODO", "FIXME", "HACK"] } }
-// Vorgabe TODO und FIXME. Sie gilt auch, wenn die Regel aus ist: für get_todos, atlas.server.todos, --todos und
-// die Begründungen im Hover, die diese Marken nie zeigen.
+﻿/// <summary>Marken offener TODO-Einträge aus den Einstellungen (#68): Option „keywords“ der Regel todo-comment, Vorgabe
+/// TODO und FIXME.</summary>
+/// <remarks>
+/// Marken offener TODO-Einträge aus den Einstellungen (#68): Option "keywords" der Regel todo-comment, z. B.
+///   "rules": { "todo-comment": { "keywords": ["TODO", "FIXME", "HACK"] } }
+/// Vorgabe TODO und FIXME. Sie gilt auch, wenn die Regel aus ist: für get_todos, atlas.server.todos, --todos und
+/// die Begründungen im Hover, die diese Marken nie zeigen.</remarks>
+unit Atlas.Common.Todos.Keywords;
 
 interface
 

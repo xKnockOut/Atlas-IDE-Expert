@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Monitor.Results;
-
-// Ergebnisse des Prüffensters von AtlasMonitor (#1900): liest die SARIF-Ausgabe eines Laufs (Pfade über
-// originalUriBaseIds aufgelöst, Treffer aus der Baseline übergangen), filtert die Befundliste nach Text und Schwere,
-// führt die SARIF-Dateien aller Ziele zu einer zusammen (je Ziel ein Lauf in "runs") und schreibt die Befunde als
-// eigenständige HTML-Seite. Ohne VCL und Windows.
+﻿/// <summary>Ergebnisse des Prüffensters von AtlasMonitor (#1900): liest SARIF, filtert und zählt die Befunde.</summary>
+/// <remarks>
+/// Ergebnisse des Prüffensters von AtlasMonitor (#1900): liest die SARIF-Ausgabe eines Laufs (Pfade über
+/// originalUriBaseIds aufgelöst, Treffer aus der Baseline übergangen), filtert die Befundliste nach Text und Schwere,
+/// führt die SARIF-Dateien aller Ziele zu einer zusammen (je Ziel ein Lauf in "runs") und schreibt die Befunde als
+/// eigenständige HTML-Seite. Ohne VCL und Windows.</remarks>
+unit Atlas.Common.Monitor.Results;
 
 interface
 
@@ -30,6 +31,8 @@ type
     class function LevelText(const ALevel: string): string; static;
     /// <summary>Spaltenköpfe der Befundliste: Schwere, Datei, Zeile, Regel, Meldung, Ziel.</summary>
     class function ColumnTitles: TArray<string>; static;
+    /// <summary>Zellen eines Befunds in der Reihenfolge von ColumnTitles; die Schwere in der aktuellen
+    /// Sprache.</summary>
     class function Columns(const AFinding: TMonitorFinding): TArray<string>; static;
   end;
 

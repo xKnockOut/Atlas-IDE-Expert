@@ -1,14 +1,15 @@
-﻿unit Atlas.Common.Dfm.BinaryForm;
-
-// Binäre Formulardateien (#122). Wandelt das Binärformat (Signatur TPF0,
-// optional mit Ressourcen-Kopf FF 0A 00) im Speicher in Text um, so wie
-// ObjectBinaryToText aus System.Classes: zwei Leerzeichen Einzug je Ebene,
-// CRLF, Zeichen außerhalb von ASCII und das Hochkomma in Strings als #nnn,
-// lange Strings nach 64 Zeichen mit " +" umbrochen. Komponentenklassen werden
-// nicht gebraucht. Der Text-Parser (#44) liest das Ergebnis wie eine Text-DFM.
-//
-// Erhält der Server den Inhalt schon als Text (Windows-1252 bzw. UTF-8
-// dekodiert), stellt FromDecodedText die Bytes wieder her.
+﻿/// <summary>Wandelt binäre Formulardateien (TPF0) im Speicher in Text um wie ObjectBinaryToText (#122).</summary>
+/// <remarks>
+/// Binäre Formulardateien (#122). Wandelt das Binärformat (Signatur TPF0,
+/// optional mit Ressourcen-Kopf FF 0A 00) im Speicher in Text um, so wie
+/// ObjectBinaryToText aus System.Classes: zwei Leerzeichen Einzug je Ebene,
+/// CRLF, Zeichen außerhalb von ASCII und das Hochkomma in Strings als #nnn,
+/// lange Strings nach 64 Zeichen mit " +" umbrochen. Komponentenklassen werden
+/// nicht gebraucht. Der Text-Parser (#44) liest das Ergebnis wie eine Text-DFM.
+///
+/// Erhält der Server den Inhalt schon als Text (Windows-1252 bzw. UTF-8
+/// dekodiert), stellt FromDecodedText die Bytes wieder her.</remarks>
+unit Atlas.Common.Dfm.BinaryForm;
 
 interface
 

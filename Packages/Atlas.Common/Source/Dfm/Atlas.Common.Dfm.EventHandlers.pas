@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Dfm.EventHandlers;
-
-// Beim nächsten Ereignis anhalten (#856), Teil ohne Index: welche Methoden
-// einer Unit als Ereignis-Handler zugewiesen sind, mit Komponente, Ereignis
-// und der Zeile des begin im Rumpf.
-// - Aus den Formulardateien der Unit (.dfm/.fmx): jede Ereignis-Eigenschaft
-//   (OnClick = btnSpeichernClick, BeforePost = TabelleBeforePost) über
-//   TFormModel; Aktionen sind Objekte wie andere (TAction.OnExecute).
-// - Aus dem Code: Zuweisungen Komponente.OnXyz := Methode bzw.
-//   OnXyz := Methode (am Formular selbst) und Self.Methode als Wert.
-//   Container ist die Klasse der umgebenden Methode. Anonyme Methoden,
-//   nil und Methoden fremder Objekte (Form1.Tick) zählen nicht; mit
-//   AWithCleared kommen nil-Zuweisungen als Cleared dazu (Hover, #2592).
-// Den Rumpf sucht die Unit selbst (Klasse.Methode mit begin); fehlt er
-// (geerbtes Formular, Handler im Vorfahren), bleibt Line -1, und die
-// Server-Seite (Lsp.EventHandlers) sucht über den Index weiter.
-// Bei Timern steht Interval aus der Formulardatei dabei (-1 = Vorgabe 1000).
+﻿/// <summary>Welche Methoden einer Unit als Ereignis-Handler zugewiesen sind, mit Komponente, Ereignis und Zeile des
+/// begin (#856, ohne Index).</summary>
+/// <remarks>
+/// Beim nächsten Ereignis anhalten (#856), Teil ohne Index: welche Methoden
+/// einer Unit als Ereignis-Handler zugewiesen sind, mit Komponente, Ereignis
+/// und der Zeile des begin im Rumpf.
+/// - Aus den Formulardateien der Unit (.dfm/.fmx): jede Ereignis-Eigenschaft
+///   (OnClick = btnSpeichernClick, BeforePost = TabelleBeforePost) über
+///   TFormModel; Aktionen sind Objekte wie andere (TAction.OnExecute).
+/// - Aus dem Code: Zuweisungen Komponente.OnXyz := Methode bzw.
+///   OnXyz := Methode (am Formular selbst) und Self.Methode als Wert.
+///   Container ist die Klasse der umgebenden Methode. Anonyme Methoden,
+///   nil und Methoden fremder Objekte (Form1.Tick) zählen nicht; mit
+///   AWithCleared kommen nil-Zuweisungen als Cleared dazu (Hover, #2592).
+/// Den Rumpf sucht die Unit selbst (Klasse.Methode mit begin); fehlt er
+/// (geerbtes Formular, Handler im Vorfahren), bleibt Line -1, und die
+/// Server-Seite (Lsp.EventHandlers) sucht über den Index weiter.
+/// Bei Timern steht Interval aus der Formulardatei dabei (-1 = Vorgabe 1000).</remarks>
+unit Atlas.Common.Dfm.EventHandlers;
 
 interface
 

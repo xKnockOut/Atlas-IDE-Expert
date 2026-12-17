@@ -1,26 +1,27 @@
-﻿unit Atlas.Common.Metrics.Calculator;
-
-// Kennzahlen je Routine aus dem Syntaxbaum (#66); Zählweise siehe
-// Atlas.Common.Metrics.Contract. Gemessen wird jede Routine mit Rumpf
-// (begin … end), auch lokale Routinen; Routinen mit asm-Rumpf und forward-
-// bzw. external-Deklarationen nicht. Anonyme Methoden gehören zur Routine, in
-// der sie stehen (kognitiv eine Ebene tiefer).
-//
-// Einzelheiten:
-//   - else erkennt der Calculator auch ohne then-Zweig (if A then else B)
-//     am Schlüsselwort vor dem Zweig.
-//   - and/or zählen nur in Bedingungen (if, while, until, Bedingungsausdruck):
-//     dort sind sie logisch; anderswo können sie bitweise sein.
-//   - Rekursion erhöht die kognitive Komplexität nicht (dafür bräuchte es
-//     die Namensauflösung).
-//   - Implementierungen ohne Parameterliste (procedure TFoo.Bar;) nehmen die
-//     Parameter der Deklaration in derselben Datei.
-// Der Baum wird iterativ durchlaufen: Lange Ausdrucksketten ergeben sehr
-// tiefe Bäume. Structure liefert die Kennzahlen des Aufbaus (#939): Member je
-// Klasse samt den freien Routinen der Unit, die auf ihre nicht öffentlichen
-// Mitglieder zugreifen (Atlas.Common.Metrics.UnitRoutines), Zeilen der Unit
-// und Units im uses. Conditions liefert die
-// Bedingungen mit ihren Operanden für metric-boolean-operands (#980).
+﻿/// <summary>Berechnet die Kennzahlen je Routine aus dem Syntaxbaum (#66), auch für lokale Routinen.</summary>
+/// <remarks>
+/// Kennzahlen je Routine aus dem Syntaxbaum (#66); Zählweise siehe
+/// Atlas.Common.Metrics.Contract. Gemessen wird jede Routine mit Rumpf
+/// (begin … end), auch lokale Routinen; Routinen mit asm-Rumpf und forward-
+/// bzw. external-Deklarationen nicht. Anonyme Methoden gehören zur Routine, in
+/// der sie stehen (kognitiv eine Ebene tiefer).
+///
+/// Einzelheiten:
+///   - else erkennt der Calculator auch ohne then-Zweig (if A then else B)
+///     am Schlüsselwort vor dem Zweig.
+///   - and/or zählen nur in Bedingungen (if, while, until, Bedingungsausdruck):
+///     dort sind sie logisch; anderswo können sie bitweise sein.
+///   - Rekursion erhöht die kognitive Komplexität nicht (dafür bräuchte es
+///     die Namensauflösung).
+///   - Implementierungen ohne Parameterliste (procedure TFoo.Bar;) nehmen die
+///     Parameter der Deklaration in derselben Datei.
+/// Der Baum wird iterativ durchlaufen: Lange Ausdrucksketten ergeben sehr
+/// tiefe Bäume. Structure liefert die Kennzahlen des Aufbaus (#939): Member je
+/// Klasse samt den freien Routinen der Unit, die auf ihre nicht öffentlichen
+/// Mitglieder zugreifen (Atlas.Common.Metrics.UnitRoutines), Zeilen der Unit
+/// und Units im uses. Conditions liefert die
+/// Bedingungen mit ihren Operanden für metric-boolean-operands (#980).</remarks>
+unit Atlas.Common.Metrics.Calculator;
 
 interface
 

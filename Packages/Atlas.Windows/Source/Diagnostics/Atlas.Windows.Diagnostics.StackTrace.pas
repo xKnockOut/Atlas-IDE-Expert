@@ -1,11 +1,13 @@
-﻿unit Atlas.Windows.Diagnostics.StackTrace;
-
-// Platform-Feature "Diagnostics", Root: Stacktraces für Exceptions.
-// Install hängt sich in Exception.GetExceptionStackInfoProc ein; danach
-// liefert Exception.StackTrace die Aufrufkette zum Zeitpunkt des raise als
-// "Modul+$Offset" je Zeile. Liegt die .map-Datei des Builds neben der EXE
-// (Linker-Option "Map-Datei: detailliert", #282), steht dahinter Unit, Routine
-// und Zeile; die Map wird beim ersten Stacktrace gelesen.
+﻿/// <summary>Stacktraces für Exceptions unter Windows: Aufrufkette als „Modul+$Offset“, mit .map-Datei als Unit und
+/// Zeile.</summary>
+/// <remarks>
+/// Platform-Feature "Diagnostics", Root: Stacktraces für Exceptions.
+/// Install hängt sich in Exception.GetExceptionStackInfoProc ein; danach
+/// liefert Exception.StackTrace die Aufrufkette zum Zeitpunkt des raise als
+/// "Modul+$Offset" je Zeile. Liegt die .map-Datei des Builds neben der EXE
+/// (Linker-Option "Map-Datei: detailliert", #282), steht dahinter Unit, Routine
+/// und Zeile; die Map wird beim ersten Stacktrace gelesen.</remarks>
+unit Atlas.Windows.Diagnostics.StackTrace;
 
 interface
 
@@ -16,6 +18,7 @@ type
     class procedure Install; static;
     /// <summary>Stellt den vorherigen Zustand wieder her.</summary>
     class procedure Uninstall; static;
+    /// <summary>True zwischen Install und Uninstall, also solange Exceptions ihren Aufrufstapel mitbringen.</summary>
     class function Installed: Boolean; static;
     /// <summary>Aktuelle Aufrufkette ohne diese Funktion, eine Zeile je Rücksprungadresse.</summary>
     class function Current: string; static;

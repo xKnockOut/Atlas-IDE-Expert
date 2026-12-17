@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.CodeActions.Json;
-
-// Code-Aktionen als LSP-CodeAction und Änderungen als WorkspaceEdit (JSON). Sprachserver, Refactorings und
-// MCP schreiben Aktionen über diese Unit, ohne den Sprachserver einzubinden.
-// Abwählbare Teile einer Aktion (#2054) stehen in data.choices ([{title, range}]) und data.editChoices (je Edit
-// des Dokuments die Indizes der Teile, die alle gewählt sein müssen; [] gilt immer).
+﻿/// <summary>Schreibt Code-Aktionen als LSP-CodeAction und Änderungen als WorkspaceEdit (JSON), ohne den Sprachserver
+/// einzubinden.</summary>
+/// <remarks>
+/// Code-Aktionen als LSP-CodeAction und Änderungen als WorkspaceEdit (JSON). Sprachserver, Refactorings und
+/// MCP schreiben Aktionen über diese Unit, ohne den Sprachserver einzubinden.
+/// Abwählbare Teile einer Aktion (#2054) stehen in data.choices ([{title, range}]) und data.editChoices (je Edit
+/// des Dokuments die Indizes der Teile, die alle gewählt sein müssen; [] gilt immer).</remarks>
+unit Atlas.Common.CodeActions.Json;
 
 interface
 
