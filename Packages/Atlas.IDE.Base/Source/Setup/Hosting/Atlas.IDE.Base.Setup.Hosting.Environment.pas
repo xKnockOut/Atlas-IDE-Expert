@@ -56,7 +56,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
-  Atlas.Common.Documents.AtomicFile,
+  Atlas.Plugin.Files.TextFile,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Settings.Values,
@@ -290,6 +290,7 @@ var
   mModules: IOTAModuleServices;
   mModule: IOTAModule;
   mActions: IOTAActionServices;
+  mContent: TAtlasTextFileContent;
 begin
   mFileName := TPath.Combine(TPath.GetTempPath, cIndexGapsFileName);
   if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
@@ -300,7 +301,10 @@ begin
       mModule.CloseModule(True);
     end;
   end;
-  TAtomicFile.WriteText(mFileName, AText, TEncoding.UTF8);
+  mContent.Text := AText;
+  mContent.Encoding := TAtlasTextEncoding.Utf8Bom;
+  mContent.CodePage := 0;
+  TAtlasTextFile.Save(mFileName, mContent);
   if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
   begin
     mActions.OpenFile(mFileName);
