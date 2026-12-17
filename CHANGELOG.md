@@ -6,6 +6,28 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.5.0] - 2026-12-17
+
+### Neu
+- Einrichtung: Knopf „Ganze Liste“ bei „Index: N Units aus uses fehlen“ (#2993). Er zeigt wie bisher die häufigsten Lücken im Fenster und öffnet dazu den Bericht aller fehlenden Units mit Grund, Nutzern und betroffenen Prüfregeln als Markdown im Editor (neuer Serverbefehl `atlas.server.indexCoverage`, gilt auch ohne `index.coverage`).
+
+### Geändert
+- Fenster „Atlas-Doku“: „Gezeigte Mitglieder“ (`help.docBrowser.visibility`) steht jetzt auf „alle“, damit auch protected und private Mitglieder des interface-Teils mit ihrer XMLDoc erscheinen. Bestehende Installationen bekommen die neue Vorgabe ebenfalls; wer weniger sehen will, stellt es unter Allgemein › Atlas-Doku um.
+
+### Behoben
+- „Beginnen“ mit SVN und „Danach: frisch auschecken“: Atlas öffnete nach dem Auschecken zuerst das bisherige Projekt (ohne offenes Projekt das erste der Willkommensseite) und bot den neuen Ordner erst danach an. Jetzt wird nur noch das Projekt im frisch ausgecheckten Ordner angeboten.
+- Aufgaben-Zustimmung: Nach „Nicht jetzt“ oder „Für dieses Projekt nie“ baut Atlas das Projekt jetzt ohne die Aufgabe neu. Vorher blieb der erste Build abgebrochen und musste von Hand wiederholt werden.
+- `unused-public-member` liest und vergleicht die Texte der anderen Units und Formulare je Prüflauf einmal statt für jedes Mitglied ohne Verwendung erneut.
+- Atlas-Struktur: Nach dem Neuanlegen des Fensters (Themenwechsel, Umdocken) geht das Markieren der gewählten Komponente nur noch einmal durch den ganzen Baum, nicht bis zum nächsten Füllen jedes Mal.
+- AtlasUpdate (Delphi 12, Bau aus dem Quelltext): Die Map-Dateien des eigenen Baus kommen jetzt neben die BPLs, unter deren Namen. Bisher übernahm das Update nur die BPLs und löschte den Bauordner; der Einfrier-Wächter und Fehlerberichte nannten in Delphi 12 deshalb nur Adressen statt Unit, Routine und Zeile.
+
+### Tests
+- Vorgabe „alle“, alter Ablagename wird nicht mehr gelesen.
+- `TAtlasIssueStartPlanTests.OpenAndWorkAfterStart`: Nach einem frischen SVN-Checkout gilt nur der neue Ordner.
+- Bericht ohne Grenze von 50 Lücken, mit Namensräumen; Serverbefehl, Knopf und Antwort der Einrichtung.
+- Neubau nach „Nicht jetzt“ und „Nie“, ein Lesezugriff je Datei und Prüflauf, Markieren nach neuem Fenster.
+- `TCommonUpdatesTests.StagesBuiltBplsWithMaps`: BPLs und Maps ersetzen die des Release-Pakets, Map des Linkers ohne Versionsendung unter dem Namen der BPL.
+
 ## [2.5.0-rc.3] - 2026-12-16
 
 ### Geändert
