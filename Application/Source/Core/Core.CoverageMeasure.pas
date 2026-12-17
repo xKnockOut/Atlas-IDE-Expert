@@ -164,7 +164,7 @@ begin
   Result := '';
   if TFile.Exists(AFileName) then
   begin
-    Result := Trim(TFile.ReadAllText(AFileName));
+    Result := Trim(TFile.ReadAllText(AFileName, TEncoding.UTF8));
   end;
 end;
 
