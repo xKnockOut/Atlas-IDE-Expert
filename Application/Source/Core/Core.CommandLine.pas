@@ -96,6 +96,9 @@
 //                         SVN: Revision, Standard BASE); Ziel aus --check ist das Testprojekt
 //                         oder die Projektgruppe. --format text, json oder dunitx (fertiges
 //                         --run:… für die Test-exe), --output, --include-uncommitted.
+//                         Mit --units <A,B> (Unit-Namen oder Pfade) statt der Änderung die
+//                         Testunits, die diese Units direkt oder über uses einbinden (#4053);
+//                         --format fpclist gibt sie als Zeilen für Tools/Linux/FpcTests.txt aus.
 //                         Exit-Code 0; 2, wenn alle Tests nötig sind; 3 bei Fehlern oder mit
 //                         tests.affected = false
 //
@@ -609,8 +612,9 @@ begin
     AOptions.CheckFormat := mFormat;
     AOptions.FormatDiff := False;
   end
-  // dunitx gibt es nur für --affected-tests (#1353), csv nur für --query (#1351); dort wird der Wert geprüft.
-  else if not SameText(AValue, 'dunitx') and not SameText(AValue, 'csv') then
+  // dunitx und fpclist gibt es nur für --affected-tests (#1353, #4053), csv nur für --query (#1351); dort wird der
+  // Wert geprüft.
+  else if not SameText(AValue, 'dunitx') and not SameText(AValue, 'fpclist') and not SameText(AValue, 'csv') then
   begin
     AddWarning(AOptions, TCommandLineWarningKind.Format, AValue);
   end;

@@ -508,7 +508,8 @@ begin
   Result.OutputSources := OutputSources;
   Result.ImpactOptionsFor := Code.ImpactOptionsFor;
   Result.Adapters := GroupAdapters(Group);
-  Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor);
+  Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor,
+    Group.UsesGraph);
   Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, SbomHost);
   Result.Started := Now;
 end;

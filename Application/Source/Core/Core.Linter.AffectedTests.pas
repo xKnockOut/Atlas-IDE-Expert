@@ -1,7 +1,8 @@
 ﻿unit Core.Linter.AffectedTests;
 
 // Host-Rolle Core: --affected-tests (#1353). Statt der Prüfung die DUnitX-Tests, die eine Änderung gegenüber
-// der Basis betrifft; Ziel ist das Testprojekt (.dproj), die Projektgruppe (.groupproj) oder ein Ordner.
+// der Basis betrifft, mit --units die Testunits, die diese Units einbinden (#4053); Ziel ist das Testprojekt
+// (.dproj), die Projektgruppe (.groupproj) oder ein Ordner.
 
 interface
 
@@ -57,8 +58,8 @@ type
 const
   cTexts: array[TLinterAffectedText] of TAtlasText = (
     (De: '%s; einschalten mit "tests": {"affected": true}'; En: '%s; turn on with "tests": {"affected": true}'),
-    (De: '--affected-tests kennt --format text, json und dunitx, nicht "%s"';
-    En: '--affected-tests knows --format text, json and dunitx, not "%s"'));
+    (De: '--affected-tests kennt --format text, json, dunitx und fpclist, nicht "%s"';
+    En: '--affected-tests knows --format text, json, dunitx and fpclist, not "%s"'));
 
 /// <summary>Hauptdateien der Projekte der Gruppe AGroupFile.</summary>
 function GroupPrograms(const AGroupFile: string; const ASettings: TServerSettings): TArray<string>;
@@ -108,6 +109,25 @@ begin
   Result.Options.Tests := TCoreAffectedTests.TestScope(ASettings.TestUnits.Pattern, APrograms, AReadText);
 end;
 
+/// <summary>Testunits zu --units über den Uses-Graphen von AGroup, über alle Ebenen (#4053); Exception mit dem
+/// Grund bei unbekannten Units.</summary>
+function AnalyzeUnits(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget;
+  const ASettings: TServerSettings; AGroup: TCoreWorkspaceGroup): TAffectedResult;
+var
+  mReadText: TReferenceReadText;
+  mRequest: TAffectedRequest;
+  mError: string;
+begin
+  mReadText := TCoreAffectedTests.FileReader();
+  mRequest := RequestOf(AGroup, ASettings, TLinterAffectedTests.ProgramsOf(ATarget.Target, ATarget.ConfigRoot,
+    ASettings, AGroup.AllFiles, mReadText), mReadText);
+  if not TCoreAffectedTests.ForUnits(AGroup.UsesGraph, AOptions.UnitFilter, 0, ATarget.ConfigRoot,
+    mRequest.Options.Tests, Result, mError) then
+  begin
+    raise Exception.Create(mError);
+  end;
+end;
+
 /// <summary>Analyse über den Index von AGroup gegenüber --affected-base.</summary>
 function Analyze(const AOptions: TCommandLineOptions; const ATarget: TLinterTarget; const ASettings: TServerSettings;
   AGroup: TCoreWorkspaceGroup; const AHost: TCoreLinterHost): TAffectedResult;
@@ -139,7 +159,8 @@ end;
 
 /// <summary>Ausgabe und Exit-Code. Mit dunitx auf stdout nur das Argument; der Bericht mit Gründen für Menschen
 /// auf stderr (pre-commit-Hook, CI-Protokoll).</summary>
-function Finish(const AOptions: TCommandLineOptions; var AFound: TAffectedResult; AFormat: TAffectedFormat): Integer;
+function Finish(const AOptions: TCommandLineOptions; var AFound: TAffectedResult; AFormat: TAffectedFormat;
+  const ARoot: string): Integer;
 var
   mOutput, mArgument: string;
 begin
@@ -149,7 +170,14 @@ begin
     AFound.All := True;
     AFound.AllReason := TCoreAffectedTests.TooManyForRun;
   end;
-  mOutput := TAffectedReport.Render(AFound, AFormat);
+  if AFormat = TAffectedFormat.FpcList then
+  begin
+    mOutput := TAffectedReport.FpcList(AFound, TAffectedFpcLists.Load(ARoot));
+  end
+  else
+  begin
+    mOutput := TAffectedReport.Render(AFound, AFormat);
+  end;
   if AFormat = TAffectedFormat.DUnitX then
   begin
     TLinterOutput.Error(TrimRight(TAffectedReport.ToText(AFound)));
@@ -186,8 +214,15 @@ begin
   mTimings := Default(TCheckTimings);
   mGroup := TLinterIndex.Load(AOptions, ATarget.ConfigRoot, mTimings, nil, AHost);
   try
-    mFound := Analyze(AOptions, ATarget, mSettings, mGroup, AHost);
-    Result := Finish(AOptions, mFound, AFormat);
+    if AOptions.UnitFilter <> nil then
+    begin
+      mFound := AnalyzeUnits(AOptions, ATarget, mSettings, mGroup);
+    end
+    else
+    begin
+      mFound := Analyze(AOptions, ATarget, mSettings, mGroup, AHost);
+    end;
+    Result := Finish(AOptions, mFound, AFormat, ATarget.ConfigRoot);
   finally
     TLinterIndex.Release(mGroup);
   end;

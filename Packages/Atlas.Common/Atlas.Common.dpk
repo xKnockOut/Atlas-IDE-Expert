@@ -226,6 +226,7 @@ contains
   Atlas.Common.Testing.AffectedTests in 'Source\Testing\Atlas.Common.Testing.AffectedTests.pas',
   Atlas.Common.Testing.AffectedTests.Types in 'Source\Testing\Atlas.Common.Testing.AffectedTests.Types.pas',
   Atlas.Common.Testing.AffectedTests.Report in 'Source\Testing\Atlas.Common.Testing.AffectedTests.Report.pas',
+  Atlas.Common.Testing.AffectedTests.Units in 'Source\Testing\Atlas.Common.Testing.AffectedTests.Units.pas',
   Atlas.Common.Index.ImplementationSites in 'Source\Index\Atlas.Common.Index.ImplementationSites.pas',
   Atlas.Common.Metrics.Contract in 'Source\Metrics\Atlas.Common.Metrics.Contract.pas',
   Atlas.Common.Metrics.Calculator in 'Source\Metrics\Atlas.Common.Metrics.Calculator.pas',

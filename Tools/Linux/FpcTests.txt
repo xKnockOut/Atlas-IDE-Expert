@@ -1047,6 +1047,7 @@ Atlas.Common.Logging.Providers.Logger.Tests
 Atlas.Common.Logging.Providers.StreamSink.Tests
 Lsp.Adapters.LogMessageSink.Tests
 Atlas.Common.Testing.AffectedTests.Report.Tests
+Atlas.Common.Testing.AffectedTests.Units.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
 Lsp.RulePreview.Tests
@@ -1241,6 +1242,7 @@ Core.ChangedLines.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.Tests
+Mcp.Tools.Change.Tests
 Mcp.Tools.BreakingCommit.Tests
 Mcp.Tools.MergeRisks.Tests
 Core.Linter.DocCoverage.Tests

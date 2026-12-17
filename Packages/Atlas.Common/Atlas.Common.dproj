@@ -265,6 +265,7 @@
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.AffectedTests.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.AffectedTests.Types.pas"/>
         <DCCReference Include="Source\Testing\Atlas.Common.Testing.AffectedTests.Report.pas"/>
+        <DCCReference Include="Source\Testing\Atlas.Common.Testing.AffectedTests.Units.pas"/>
         <DCCReference Include="Source\Index\Atlas.Common.Index.ImplementationSites.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.Contract.pas"/>
         <DCCReference Include="Source\Metrics\Atlas.Common.Metrics.Calculator.pas"/>

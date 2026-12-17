@@ -25,12 +25,22 @@ type
     /// <summary>#1775: SinceCommit vergleicht ohne eigene Basis mit HEAD; eine eigene Basis gilt weiter.</summary>
     [Test]
     procedure SinceCommitComparesWithHead;
+    /// <summary>#4053: Testunits zu Units über den Uses-Graphen, Pfade relativ zum Arbeitsordner.</summary>
+    [Test]
+    procedure UnitsFollowTheUsesGraph;
+    [Test]
+    procedure UnknownUnitsGiveReason;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Architecture.UsesGraph.Tests,
+  Atlas.Common.Architecture.UsesService,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Semantics.Impact,
   Atlas.Common.Testing.AffectedTests.Types,
@@ -163,6 +173,52 @@ begin
   Assert.AreEqual('HEAD', TCoreAffectedTests.RefOf(mQuery));
   mQuery.Base := 'develop';
   Assert.AreEqual('develop', TCoreAffectedTests.RefOf(mQuery), 'eigene Basis gilt');
+end;
+
+/// <summary>Uses-Graph mit Kasse, Kasse.Tests und Lager.</summary>
+function NewUsesGraph: TUsesGraphService;
+var
+  mIndex: ISymbolIndex;
+begin
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UsesUnit('Kasse', nil, nil));
+  mIndex.AddUnit(UsesUnit('Kasse.Tests', nil, ['Kasse']));
+  mIndex.AddUnit(UsesUnit('Lager', nil, nil));
+  Result := TUsesGraphService.Create(mIndex, TUsesGraphOptions.Default);
+end;
+
+procedure TCoreAffectedTestsTests.UnitsFollowTheUsesGraph;
+var
+  mGraph: TUsesGraphService;
+  mFound: TAffectedResult;
+  mError: string;
+begin
+  mGraph := NewUsesGraph;
+  try
+    Assert.IsTrue(TCoreAffectedTests.ForUnits(mGraph, ['Kasse.pas', 'Lager'], 0, 'C:\Projekt',
+      TImpactTestScope.FromProgram('{unit}.Tests', ''), mFound, mError), mError);
+  finally
+    mGraph.Free;
+  end;
+  Assert.AreEqual(1, Integer(Length(mFound.Tests)));
+  Assert.AreEqual('Kasse.Tests', mFound.Tests[0].Name);
+  Assert.AreEqual('Kasse.pas,Lager', string.Join(',', mFound.Units));
+end;
+
+procedure TCoreAffectedTestsTests.UnknownUnitsGiveReason;
+var
+  mGraph: TUsesGraphService;
+  mFound: TAffectedResult;
+  mError: string;
+begin
+  mGraph := NewUsesGraph;
+  try
+    Assert.IsFalse(TCoreAffectedTests.ForUnits(mGraph, ['Fehlt', 'Kasse', 'Weg'], 1, 'C:\Projekt',
+      TImpactTestScope.FromProgram('{unit}.Tests', ''), mFound, mError));
+  finally
+    mGraph.Free;
+  end;
+  Assert.Contains(mError, 'Fehlt, Weg');
 end;
 
 initialization

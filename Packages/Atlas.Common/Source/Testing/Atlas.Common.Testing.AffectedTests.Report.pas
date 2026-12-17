@@ -1,7 +1,8 @@
 ﻿unit Atlas.Common.Testing.AffectedTests.Report;
 
 // Ausgabe der betroffenen Tests (#1353): Bericht für Menschen, JSON für atlas/affectedTests und
-// get_affected_tests (auch zurückgelesen im Plugin) und das Argument --run:… für die Test-exe.
+// get_affected_tests (auch zurückgelesen im Plugin), das Argument --run:… für die Test-exe und die Liste für
+// Tools/Linux/FpcTests.txt (fpclist, #4053).
 
 interface
 
@@ -10,9 +11,25 @@ uses
   Atlas.Common.Testing.AffectedTests.Types;
 
 type
+  /// <summary>Listen des FPC-Testlaufs für das Format fpclist (#4053): Tools/Linux/FpcTests.txt und
+  /// Tools/Linux/FpcTestsOffen.txt.</summary>
+  TAffectedFpcLists = record
+    /// <summary>Einträge aus FpcTests.txt; nil = ohne Liste (dann zählt jede Testunit).</summary>
+    Listed: TArray<string>;
+    /// <summary>Testunits aus FpcTestsOffen.txt (laufen unter FPC noch nicht).</summary>
+    Open: TArray<string>;
+    /// <summary>Grund je Eintrag von Open (zweite Spalte).</summary>
+    OpenReasons: TArray<string>;
+    /// <summary>Aus dem Text beider Listen; Leerzeilen und Kommentare (#) zählen nicht, Spalten trennt ein Tab.
+    /// </summary>
+    class function Parse(const AListed, AOpen: string): TAffectedFpcLists; static;
+    /// <summary>Beide Listen unter dem Repository ARoot, soweit vorhanden.</summary>
+    class function Load(const ARoot: string): TAffectedFpcLists; static;
+  end;
+
   TAffectedReport = class
   public
-    /// <summary>text (oder leer), json, dunitx; False sonst.</summary>
+    /// <summary>text (oder leer), json, dunitx, fpclist; False sonst.</summary>
     class function TryParseFormat(const AText: string; out AFormat: TAffectedFormat): Boolean; static;
     class function Render(const AResult: TAffectedResult; AFormat: TAffectedFormat): string; static;
     /// <summary>Bericht für Menschen.</summary>
@@ -23,6 +40,9 @@ type
     /// <summary>Argument --run:… für die Test-exe; '' bei allen Tests, ohne Tests oder wenn es zu lang wird
     /// (dann False).</summary>
     class function DUnitXArgument(const AResult: TAffectedResult; out AArgument: string): Boolean; static;
+    /// <summary>Format fpclist: je betroffene Testunit eine Zeile wie in FpcTests.txt, nach Name sortiert;
+    /// Testunits aus ALists.Open und solche außerhalb von ALists.Listed als Kommentar am Ende.</summary>
+    class function FpcList(const AResult: TAffectedResult; const ALists: TAffectedFpcLists): string; static;
     /// <summary>Gelesenes Ergebnis von atlas/affectedTests (Plugin, Tests).</summary>
     class function FromJson(const AValue: TJSONValue): TAffectedResult; static;
   end;
@@ -31,6 +51,9 @@ implementation
 
 uses
   System.SysUtils,
+  System.Classes,
+  System.IOUtils,
+  System.StrUtils,
   System.Generics.Collections,
   Atlas.Common.Documents.Uris,
   Atlas.Common.Semantics.Impact,
@@ -43,7 +66,8 @@ uses
 type
   /// <summary>Texte der Unit in beiden Sprachen (#1458).</summary>
   TAffectedReportText = (AllTestsNeeded, NoAffectedTestsComparedWith, AffectedTestsComparedWithDepth, Changed,
-    LimitsReachedCheckWithGreater, WithoutInfluenceOnTestsFiles);
+    LimitsReachedCheckWithGreater, WithoutInfluenceOnTestsFiles, NoTestUnitUses, TestUnitsUse, AllLevels,
+    UpToDepth, FpcOpen, FpcDelphiOnly);
 
 const
   cTexts: array[TAffectedReportText] of TAtlasText = (
@@ -54,9 +78,73 @@ const
     (De: 'Geändert (%d):'; En: 'Changed (%d):'),
     (De: 'Grenzen erreicht: %s; mit größerer Tiefe oder allen Tests prüfen.';
      En: 'Limits reached: %s; check with greater depth or all tests.'),
-    (De: 'Ohne Einfluss auf Tests: %d Dateien.'; En: 'Without influence on tests: %d files.'));
+    (De: 'Ohne Einfluss auf Tests: %d Dateien.'; En: 'Without influence on tests: %d files.'),
+    (De: 'Keine Testunit bindet %s ein (%s).'; En: 'No test unit uses %s (%s).'),
+    (De: '%d Testunits binden %s ein (%s):'; En: '%d test units use %s (%s):'),
+    (De: 'über alle Ebenen'; En: 'over all levels'),
+    (De: 'bis Tiefe %d'; En: 'up to depth %d'),
+    (De: 'Bindet ein, läuft unter FPC nicht (Tools/Linux/FpcTestsOffen.txt):';
+     En: 'Uses it, does not run under FPC (Tools/Linux/FpcTestsOffen.txt):'),
+    (De: 'Nur unter Delphi (nicht in Tools/Linux/FpcTests.txt):';
+     En: 'Only under Delphi (not in Tools/Linux/FpcTests.txt):'));
+
+  cFpcListFile = 'FpcTests.txt';
+  cFpcOpenFile = 'FpcTestsOffen.txt';
 
 {$SCOPEDENUMS OFF}
+
+{ TAffectedFpcLists }
+
+/// <summary>Zeilen mit Inhalt ohne Kommentare, ohne Leerraum am Rand.</summary>
+function EntryLines(const AText: string): TArray<string>;
+var
+  mLine, mText: string;
+begin
+  Result := nil;
+  for mLine in AText.Split([#10]) do
+  begin
+    mText := mLine.Replace(#$FEFF, '').Trim;
+    if (mText <> '') and not mText.StartsWith('#') then
+    begin
+      Result := Result + [mText];
+    end;
+  end;
+end;
+
+class function TAffectedFpcLists.Parse(const AListed, AOpen: string): TAffectedFpcLists;
+var
+  mLine: string;
+  mParts: TArray<string>;
+begin
+  Result := Default(TAffectedFpcLists);
+  for mLine in EntryLines(AListed) do
+  begin
+    Result.Listed := Result.Listed + [mLine.Split([#9])[0].Trim];
+  end;
+  for mLine in EntryLines(AOpen) do
+  begin
+    mParts := mLine.Split([#9]) + [''];
+    Result.Open := Result.Open + [mParts[0].Trim];
+    Result.OpenReasons := Result.OpenReasons + [mParts[1].Trim];
+  end;
+end;
+
+function ListText(const ARoot, AName: string): string;
+var
+  mFileName: string;
+begin
+  mFileName := TPath.Combine(TPath.Combine(TPath.Combine(ARoot, 'Tools'), 'Linux'), AName);
+  Result := '';
+  if TFile.Exists(mFileName) then
+  begin
+    Result := TFile.ReadAllText(mFileName, TEncoding.UTF8);
+  end;
+end;
+
+class function TAffectedFpcLists.Load(const ARoot: string): TAffectedFpcLists;
+begin
+  Result := Parse(ListText(ARoot, cFpcListFile), ListText(ARoot, cFpcOpenFile));
+end;
 
 { TAffectedReport }
 
@@ -74,6 +162,10 @@ begin
   else if SameText(AText, 'dunitx') then
   begin
     AFormat := TAffectedFormat.DUnitX;
+  end
+  else if SameText(AText, 'fpclist') then
+  begin
+    AFormat := TAffectedFormat.FpcList;
   end
   else
   begin
@@ -101,6 +193,8 @@ begin
       begin
         Result := '';
       end;
+    TAffectedFormat.FpcList:
+      Result := FpcList(AResult, Default(TAffectedFpcLists));
   else
     Result := ToText(AResult);
   end;
@@ -124,16 +218,58 @@ begin
   AArgument := '--run:' + mRun;
 end;
 
+/// <summary>Je Test der Name und darunter seine Gründe.</summary>
+function EntryLinesOf(const AResult: TAffectedResult): TArray<string>;
+var
+  mTest: TAffectedTest;
+  mReason: TAffectedReason;
+begin
+  Result := nil;
+  for mTest in AResult.Tests do
+  begin
+    Result := Result + ['  ' + mTest.Name];
+    for mReason in mTest.Reasons do
+    begin
+      Result := Result + ['    ← ' + mReason.Text];
+    end;
+  end;
+end;
+
+/// <summary>Kopf und Testunits zu gesuchten Units (#4053); Tiefe 0 = alle Ebenen.</summary>
+function UnitTestLines(const AResult: TAffectedResult): TArray<string>;
+var
+  mUnits, mDepth: string;
+begin
+  mUnits := string.Join(', ', AResult.Units);
+  if AResult.Depth > 0 then
+  begin
+    mDepth := cTexts[TAffectedReportText.UpToDepth].Fmt([AResult.Depth]);
+  end
+  else
+  begin
+    mDepth := cTexts[TAffectedReportText.AllLevels].Text;
+  end;
+  if Length(AResult.Tests) = 0 then
+  begin
+    Exit(TArray<string>.Create(cTexts[TAffectedReportText.NoTestUnitUses].Fmt([mUnits, mDepth])));
+  end;
+  Result := TArray<string>.Create(cTexts[TAffectedReportText.TestUnitsUse].Fmt([Length(AResult.Tests), mUnits,
+    mDepth])) + EntryLinesOf(AResult);
+end;
+
 /// <summary>Kopf und Tests mit Gründen.</summary>
 function TestLines(const AResult: TAffectedResult): TArray<string>;
 var
   mTest: TAffectedTest;
-  mReason: TAffectedReason;
   mFixtures: Integer;
 begin
   if AResult.All then
   begin
     Exit(TArray<string>.Create(cTexts[TAffectedReportText.AllTestsNeeded].Fmt([AResult.AllReason])));
+  end;
+  if AResult.Units <> nil then
+  begin
+    Exit(UnitTestLines(AResult));
   end;
   if Length(AResult.Tests) = 0 then
   begin
@@ -149,15 +285,7 @@ begin
     end;
   end;
   Result := TArray<string>.Create(cTexts[TAffectedReportText.AffectedTestsComparedWithDepth].Fmt([Length(AResult.Tests),
-    AResult.Base, AResult.Depth, mFixtures]));
-  for mTest in AResult.Tests do
-  begin
-    Result := Result + ['  ' + mTest.Name];
-    for mReason in mTest.Reasons do
-    begin
-      Result := Result + ['    ← ' + mReason.Text];
-    end;
-  end;
+    AResult.Base, AResult.Depth, mFixtures])) + EntryLinesOf(AResult);
 end;
 
 function ChangeLines(const AResult: TAffectedResult): TArray<string>;
@@ -208,6 +336,63 @@ begin
   if not AResult.All and (Length(AResult.Tests) > 0) then
   begin
     mLines := mLines + ['', 'run_tests tests: ' + string.Join(', ', AResult.RunNames)];
+  end;
+  Result := string.Join(sLineBreak, mLines) + sLineBreak;
+end;
+
+/// <summary>Testunits der Tests ohne Doppelte, nach Name sortiert.</summary>
+function UnitNamesOf(const AResult: TAffectedResult): TArray<string>;
+var
+  mNames: TStringList;
+  mTest: TAffectedTest;
+begin
+  mNames := TStringList.Create;
+  try
+    mNames.CaseSensitive := False;
+    mNames.Sorted := True;
+    mNames.Duplicates := dupIgnore;
+    for mTest in AResult.Tests do
+    begin
+      mNames.Add(mTest.UnitName);
+    end;
+    Result := mNames.ToStringArray;
+  finally
+    mNames.Free;
+  end;
+end;
+
+class function TAffectedReport.FpcList(const AResult: TAffectedResult; const ALists: TAffectedFpcLists): string;
+var
+  mLines, mOpen, mDelphiOnly: TArray<string>;
+  mName: string;
+  mIndex: Integer;
+begin
+  mLines := TArray<string>.Create('# ' + TestLines(AResult)[0]);
+  mOpen := nil;
+  mDelphiOnly := nil;
+  for mName in UnitNamesOf(AResult) do
+  begin
+    mIndex := IndexText(mName, ALists.Open);
+    if mIndex >= 0 then
+    begin
+      mOpen := mOpen + ['# ' + mName + #9 + ALists.OpenReasons[mIndex]];
+    end
+    else if (ALists.Listed <> nil) and (IndexText(mName, ALists.Listed) < 0) then
+    begin
+      mDelphiOnly := mDelphiOnly + ['# ' + mName];
+    end
+    else
+    begin
+      mLines := mLines + [mName];
+    end;
+  end;
+  if mOpen <> nil then
+  begin
+    mLines := mLines + ['# ' + cTexts[TAffectedReportText.FpcOpen].Text] + mOpen;
+  end;
+  if mDelphiOnly <> nil then
+  begin
+    mLines := mLines + ['# ' + cTexts[TAffectedReportText.FpcDelphiOnly].Text] + mDelphiOnly;
   end;
   Result := string.Join(sLineBreak, mLines) + sLineBreak;
 end;
@@ -275,6 +460,10 @@ var
 begin
   Result := TJSONObject.Create;
   Result.AddPair('base', AResult.Base);
+  if AResult.Units <> nil then
+  begin
+    Result.AddPair('units', TJsonBuild.Strings(AResult.Units));
+  end;
   Result.AddPair('depth', TJSONNumber.Create(AResult.Depth));
   Result.AddPair('all', TJSONBool.Create(AResult.All));
   Result.AddPair('reason', AResult.AllReason);
@@ -368,6 +557,7 @@ begin
   end;
   mRoot := TJSONObject(AValue);
   mRoot.TryGetValue<string>('base', Result.Base);
+  Result.Units := TJsonRead.Strings(mRoot, 'units');
   mRoot.TryGetValue<Integer>('depth', Result.Depth);
   mRoot.TryGetValue<Boolean>('all', Result.All);
   mRoot.TryGetValue<string>('reason', Result.AllReason);
