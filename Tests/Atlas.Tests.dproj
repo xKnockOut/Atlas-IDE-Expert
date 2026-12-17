@@ -2359,6 +2359,12 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Lists.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ListText.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.ListText.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.LeakSetupModel.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.LeakSetupModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.FromDebugStopModel.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.FromDebugStopModel.Tests.pas"/>
+        <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Hosting\Atlas.IDE.Tests.Testing.Hosting.ResultLists.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.Hosting.ResultLists.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.ListFile.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tests.Testing.ListFile.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tests\Source\Testing\Atlas.IDE.Tests.Testing.ListView.pas"/>

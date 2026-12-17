@@ -38,8 +38,6 @@ type
     cChangeColumn = 5;
     cNotesHeight = 64;
     cHintHeight = 48;
-    /// <summary>Einrückung der Zeile des früheren Stands.</summary>
-    cBeforeIndent = '    ';
   private
     FView: TAtlasBenchmarkView;
     FList: TAtlasListView;
@@ -60,7 +58,8 @@ uses
   System.SysUtils,
   System.UITypes,
   Atlas.Plugin.Style.Signal,
-  Atlas.IDE.Tests.Testing.Hosting.Texts;
+  Atlas.IDE.Tests.Testing.Hosting.Texts,
+  Atlas.IDE.Tests.Testing.Hosting.ResultLists;
 
 { TAtlasTestsBenchmarkDialog }
 
@@ -116,11 +115,7 @@ begin
     for mRow in FView.Rows do
     begin
       mItem := FList.Items.Add;
-      mItem.Caption := mRow.Caption;
-      if mRow.Before then
-      begin
-        mItem.Caption := cBeforeIndent + mRow.Caption;
-      end;
+      mItem.Caption := TAtlasTestsBenchmarkRows.Caption(mRow);
       mItem.SubItems.Add(mRow.Median);
       mItem.SubItems.Add(mRow.Spread);
       mItem.SubItems.Add(mRow.Range);
