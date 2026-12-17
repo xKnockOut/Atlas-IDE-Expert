@@ -90,6 +90,23 @@ type
     procedure SafeBranchNames;
     [Test]
     procedure ProvidersRunHistoryCommands;
+    /// <summary>#3990: unlesbare Ausgabe von git ergibt Failed und leere Ergebnisse (lokale Arbeit, Eingehendes).
+    /// </summary>
+    [Test]
+    procedure GitLocalWorkRejectsUnreadableOutput;
+    /// <summary>#3990: wie oben für Blame, Zeilenhistorie, Nachrichten, Branches und Abstand.</summary>
+    [Test]
+    procedure GitHistoryRejectsUnreadableOutput;
+    /// <summary>#3990: Open ohne Suchfunktion nimmt das Programm aus TAtlasVcsTools.Find.</summary>
+    [Test]
+    procedure OpenWithoutLocateUsesFoundTool;
+    /// <summary>#3990: SVN lehnt Pfade außerhalb der Arbeitskopie, Optionen als Revision, leere Antworten und
+    /// fehlende Befehle ab; Resolve und Fetch gibt es unter SVN nicht (Ok, leer).</summary>
+    [Test]
+    procedure SvnGuardsRejectBadArguments;
+    /// <summary>#3990: Dateiinhalt im Verlauf: neu angelegt bzw. vor der ersten Revision leer, ohne Server.</summary>
+    [Test]
+    procedure SvnContentOfWithoutFormerState;
   end;
 
 implementation
@@ -1737,6 +1754,195 @@ begin
 
   AssertSvnHistory(mRunner, mRunnerRef);
   CheckNullHistory(mRunner);
+end;
+/// <summary>Läufer, der auf jeden genannten Unterbefehl mit einer unlesbaren Zeile antwortet.</summary>
+function GarbageRunner(const ACommands: TArray<string>): TFakeRunner;
+var
+  mCommand: string;
+begin
+  Result := TFakeRunner.Create;
+  for mCommand in ACommands do
+  begin
+    Result.Answer(mCommand, 'x');
+  end;
+end;
+procedure TAtlasVcsTests.GitLocalWorkRejectsUnreadableOutput;
+var
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mLocal: IAtlasVcsLocalWork;
+  mIncoming: IAtlasVcsIncoming;
+  mBranching: IAtlasVcsBranching;
+  mBranches: TArray<TAtlasVcsBranch>;
+  mStashes: TArray<TAtlasVcsStash>;
+  mCommits: TArray<TAtlasVcsCommit>;
+  mChanges: TArray<TAtlasVcsChange>;
+  mIncomingCommits: TArray<TAtlasVcsIncomingCommit>;
+  mText, mGitDir: string;
+  mExists: Boolean;
+begin
+  mRunnerRef := GarbageRunner(['for-each-ref', 'stash', 'log', 'diff', 'rev-parse hooks']);
+  mVcs := TAtlasGitVersionControl.Create(Root, mRunnerRef, 'git.exe');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsLocalWork, mLocal));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mLocal.Branches(mBranches), 'Branches');
+  Assert.AreEqual(0, Integer(Length(mBranches)));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mLocal.Stashes(mStashes), 'Stashes');
+  Assert.AreEqual(0, Integer(Length(mStashes)));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mLocal.Outgoing('main', 'origin/main', 5, mCommits));
+  Assert.AreEqual(0, Integer(Length(mCommits)));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mLocal.ChangesIn(cHash1, mChanges), 'ChangesIn');
+  Assert.AreEqual(0, Integer(Length(mChanges)));
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsIncoming, mIncoming));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mIncoming.Incoming('origin/main', nil, 0, mIncomingCommits), 'Incoming');
+  Assert.AreEqual(0, Integer(Length(mIncomingCommits)));
+  // rev-parse ohne Ausgabe: keine Revision.
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mIncoming.Resolve('main', mText), 'Resolve');
+  Assert.AreEqual('', mText);
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsBranching, mBranching));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mBranching.HookFolders(mText, mGitDir), 'eine Zeile');
+  Assert.AreEqual('', mText);
+  // SVN-Optionen gelten unter Git nicht: dieselbe Prüfung des Namens.
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mBranching.BranchExists('a..b', TAtlasVcsSvnBranchOptions.Default, mExists));
+  Assert.IsFalse(mExists);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mBranching.SwitchBranch('a..b', TAtlasVcsSvnBranchOptions.Default));
+end;
+procedure TAtlasVcsTests.GitHistoryRejectsUnreadableOutput;
+var
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mLines: TArray<TAtlasVcsBlameLine>;
+  mLineHistory: IAtlasVcsLineHistory;
+  mLineCommits: TArray<TAtlasVcsLineCommit>;
+  mMessages: TArray<TAtlasVcsRevisionMessage>;
+  mHistory: IAtlasVcsHistory;
+  mRefs: TArray<TAtlasVcsRef>;
+  mAhead, mBehind: Integer;
+begin
+  mRunnerRef := GarbageRunner(['blame', 'log', 'for-each-ref', 'rev-list']);
+  mVcs := TAtlasGitVersionControl.Create(Root, mRunnerRef, 'git.exe');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mVcs.Blame(Under('A.pas'), mLines), 'Blame');
+  Assert.AreEqual(0, Integer(Length(mLines)));
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsLineHistory, mLineHistory));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mLineHistory.LineHistory(Under('A.pas'), 3, 4, 10, mLineCommits), 'LineHistory');
+  Assert.AreEqual(0, Integer(Length(mLineCommits)));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mLineHistory.Messages(Under('A.pas'), [cHash1, cHash2], mMessages), 'Messages');
+  Assert.AreEqual(0, Integer(Length(mMessages)));
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsHistory, mHistory));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.AllBranches(mRefs), 'AllBranches');
+  Assert.AreEqual(0, Integer(Length(mRefs)));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.Distance('feature/x', 'main', mAhead, mBehind));
+  Assert.AreEqual(-1, mAhead);
+  Assert.AreEqual(-1, mBehind);
+end;
+procedure TAtlasVcsTests.OpenWithoutLocateUsesFoundTool;
+var
+  mFolder: string;
+  mGit: TAtlasVcsToolLocation;
+  mVcs: IAtlasVersionControl;
+  mHead: TAtlasVcsHead;
+  mReported: TArray<TAtlasVcsKind>;
+  mRunnerRef: IAtlasVcsRunner;
+begin
+  mRunnerRef := TFakeRunner.Create;
+  mFolder := TempFolder('opentool');
+  ForceDirectories(mFolder + PathDelim + '.git');
+  mGit := TAtlasVcsTools.Where(TAtlasVcsKind.Git);
+  mReported := nil;
+  TAtlasVcsNotices.Reset;
+  TAtlasVcsNotices.OnToolMissing :=
+    procedure(AKind: TAtlasVcsKind)
+    begin
+      mReported := mReported + [AKind];
+    end;
+  try
+    TAtlasVcsTools.Preset(TAtlasVcsKind.Git, '');
+    mVcs := TAtlasVersionControl.Open(mFolder, TAtlasVcsProvider.Auto, mRunnerRef);
+    Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.ToolMissing, mVcs.Head(mHead), 'git nicht gefunden');
+    Assert.AreEqual(1, Integer(Length(mReported)));
+    TAtlasVcsTools.Preset(TAtlasVcsKind.Git, 'git.exe');
+    mVcs := TAtlasVersionControl.Open(mFolder, TAtlasVcsProvider.Auto, mRunnerRef);
+    Assert.AreEqual<TAtlasVcsKind>(TAtlasVcsKind.Git, mVcs.Kind);
+    Assert.AreEqual(VcsNormalizeDir(mFolder), mVcs.WorkingCopy.Root);
+  finally
+    TAtlasVcsTools.Remember(TAtlasVcsKind.Git, mGit);
+    TAtlasVcsNotices.OnToolMissing := nil;
+    TAtlasVcsNotices.Reset;
+    RemoveDir(mFolder + PathDelim + '.git');
+    RemoveDir(mFolder);
+  end;
+end;
+procedure TAtlasVcsTests.SvnGuardsRejectBadArguments;
+var
+  mRunner: TFakeRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mIncoming: IAtlasVcsIncoming;
+  mBranching: IAtlasVcsBranching;
+  mWorkingCopy: IAtlasVcsSvnWorkingCopy;
+  mLineHistory: IAtlasVcsLineHistory;
+  mContent: TBytes;
+  mLines: TArray<TAtlasVcsBlameLine>;
+  mLineCommits: TArray<TAtlasVcsLineCommit>;
+  mText: string;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunnerRef := mRunner;
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunnerRef, 'svn.exe');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mVcs.FileAt(ExtractFilePath(Root) + 'Fremd.pas', '', mContent));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mVcs.FileAt(Under('A.pas'), '-rHEAD', mContent),
+    'Option statt Revision');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mVcs.Blame(ExtractFilePath(Root) + 'Fremd.pas', mLines));
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsIncoming, mIncoming));
+  mText := 'alt';
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mIncoming.Resolve('trunk', mText));
+  Assert.AreEqual('', mText);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mIncoming.Fetch(''));
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsBranching, mBranching));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mBranching.ServerRevision('a..b', mText));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mBranching.ServerRevision('trunk', mText),
+    'keine Revision in der Antwort');
+  Assert.AreEqual('', mText);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mBranching.RunStep(TAtlasVcsBranchStep.Make(nil, False, False)), 'ohne Befehl');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsSvnWorkingCopy, mWorkingCopy));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mWorkingCopy.RepositoryRoot(mText), 'leere Antwort');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsLineHistory, mLineHistory));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed,
+    mLineHistory.LineHistory(Under('A.pas'), 5, 4, 10, mLineCommits), 'Ende vor Anfang');
+  mVcs := TAtlasSvnVersionControl.Create(Root, mRunnerRef, '');
+  Assert.IsTrue(Supports(mVcs, IAtlasVcsSvnWorkingCopy, mWorkingCopy));
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.ToolMissing, mWorkingCopy.WorkingRevisions('Packages', mText));
+end;
+procedure TAtlasVcsTests.SvnContentOfWithoutFormerState;
+var
+  mRunner: TFakeRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mHistory: IAtlasVcsHistory;
+  mFile: TAtlasVcsLogFile;
+  mContent: TBytes;
+  mEntries: TArray<TAtlasVcsLogEntry>;
+begin
+  mRunner := TFakeRunner.Create;
+  mRunnerRef := mRunner;
+  mHistory := TAtlasSvnVersionControl.Create(Root, mRunnerRef, 'svn.exe') as IAtlasVcsHistory;
+  mFile := Default(TAtlasVcsLogFile);
+  mFile.RepositoryPath := '/Kasse/trunk/A.pas';
+  mFile.Kind := TAtlasVcsChangeKind.Added;
+  mContent := TBytes.Create(1);
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.ContentOf('42', mFile, True, mContent), 'neu');
+  Assert.AreEqual(0, Integer(Length(mContent)));
+  mFile.Kind := TAtlasVcsChangeKind.Modified;
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.ContentOf('1', mFile, True, mContent),
+    'vor r1 gibt es nichts');
+  Assert.AreEqual(0, Integer(Length(mContent)));
+  Assert.AreEqual(0, Integer(Length(mRunner.Calls)), 'ohne Server');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.SearchLog(' ', 10, mEntries), 'leerer Text');
+  Assert.AreEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Failed, mHistory.SearchLog('ATL-*', 10, mEntries), 'Glob');
 end;
 initialization
   TDUnitX.RegisterTestFixture(TAtlasVcsTests);

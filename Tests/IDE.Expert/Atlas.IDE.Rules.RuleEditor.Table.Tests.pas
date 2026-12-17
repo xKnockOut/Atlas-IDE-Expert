@@ -51,6 +51,13 @@ type
     procedure SeverityChangeTouchesOnlyThatRule;
     [Test]
     procedure EntryJsonIsTheEntryOfTheRule;
+    /// <summary>Editor und Dialog schreiben über IAtlasRuleTable (Providers.Table) wie über die Tabelle (#3990).
+    /// </summary>
+    [Test]
+    procedure ProviderWritesRulesFile;
+    /// <summary>Zeilen, Filter, Optionstexte und Listen über IAtlasRuleTable (#3990).</summary>
+    [Test]
+    procedure ProviderReadsRowsAndOptions;
   end;
 
 implementation
@@ -60,6 +67,7 @@ uses
   System.Generics.Collections,
   System.JSON,
   Atlas.IDE.Rules.RuleEditor.Contract,
+  Atlas.IDE.Rules.RuleEditor.Providers.Table,
   Atlas.IDE.Rules.RuleEditor.Table;
 
 const
@@ -461,6 +469,85 @@ begin
   TAtlasRuleTable.SeverityChange('{"no-with": "error"}', 'no-with', '', mPath, mJson);
   Assert.AreEqual('rules.no-with', mPath);
   Assert.AreEqual('', mJson);
+end;
+
+procedure TAtlasRuleTableTests.ProviderWritesRulesFile;
+var
+  mTable: IAtlasRuleTable;
+  mPath, mJson: string;
+  mChanges: TArray<TPair<string, string>>;
+begin
+  mTable := TAtlasRuleTableProvider.Create;
+  mTable.SeverityChange('{"long-method": {"severity": "hint"}}', 'long-method', 'error', mPath, mJson);
+  Assert.AreEqual('rules.long-method.severity', mPath);
+  Assert.AreEqual('"error"', mJson);
+  Assert.AreEqual('{"long-method":"warning"}', mTable.WithSeverity('', 'long-method', 'warning'));
+  Assert.AreEqual('{"long-method":{"severity":"hint","max":40}}',
+    mTable.WithOption('{"long-method": "hint"}', 'long-method', 'max', '40'));
+  Assert.AreEqual('{"long-method":{"severity":"hint","exclude":["Gen/**"]}}',
+    mTable.WithExclude('{"long-method": "hint"}', 'long-method', ['Gen/**']));
+  Assert.AreEqual('{"group:naming":"off"}', mTable.WithGroup('', 'naming', False));
+  Assert.IsTrue(mTable.GroupOff('{"group:naming": "off"}', 'naming'));
+  Assert.IsFalse(mTable.GroupOff('{"group:naming": "off"}', 'style'));
+  Assert.AreEqual('{"group:naming":{"severity":"off","case":"camel"}}',
+    mTable.WithGroupOption('{"group:naming": "off"}', 'naming', 'case', 'camel'));
+  Assert.AreEqual('camel', mTable.GroupOption('{"group:naming": {"case": "camel"}}', 'naming', 'case'));
+  Assert.AreEqual('{"severity":"hint","max":40}',
+    mTable.EntryJson('{"long-method": {"severity": "hint", "max": 40}}', 'long-method'));
+  mChanges := mTable.Changes('{"long-method": "hint"}', '{"long-method": "off"}');
+  Assert.AreEqual(1, Integer(Length(mChanges)));
+  Assert.AreEqual('rules.long-method', mChanges[0].Key);
+  Assert.AreEqual('"off"', mChanges[0].Value);
+  mChanges := nil;
+end;
+
+procedure TAtlasRuleTableTests.ProviderReadsRowsAndOptions;
+var
+  mTable: IAtlasRuleTable;
+  mValue: TJSONValue;
+  mRows: TArray<TAtlasRuleRow>;
+  mJson: string;
+  mOption: TAtlasRuleOption;
+  mItems: TArray<string>;
+begin
+  mTable := TAtlasRuleTableProvider.Create;
+  mValue := Catalog;
+  try
+    mRows := mTable.Rows(mValue, '{"empty-except": "off"}', '{"magic-number": "error"}');
+  finally
+    mValue.Free;
+  end;
+  Assert.AreEqual(2, Integer(Length(mRows)));
+  Assert.AreEqual('off', mRows[1].Severity);
+  Assert.AreEqual('error', mRows[0].GlobalSeverity);
+  Assert.AreEqual(1, Integer(Length(mTable.Filter(mRows, 'exceptions', 'leer'))));
+  Assert.AreEqual(0, Integer(Length(mTable.Filter(mRows, 'style', 'leer'))));
+  Assert.AreEqual('', mTable.OverridingRule(mRows, mRows[0]));
+  Assert.AreEqual('0; 1', mTable.OptionText(mRows[0].Options[0]));
+  Assert.IsTrue(mTable.OptionJson('integer', '12', mJson));
+  Assert.AreEqual('12', mJson);
+  Assert.IsFalse(mTable.OptionJson('integer', 'zwölf', mJson));
+  mOption := Default(TAtlasRuleOption);
+  mOption.Kind := 'object-list';
+  SetLength(mOption.Columns, 1);
+  mOption.Columns[0].Name := 'name';
+  mOption.ValueJson := '[{"name": "Halt"}]';
+  Assert.AreEqual('Halt', mTable.TableCells(mOption)[0][0]);
+  Assert.AreEqual('[{"name":"Exit"}]', mTable.TableJson(mOption, [TArray<string>.Create('Exit')]));
+  Assert.AreEqual('A; B', mTable.ListText(['A', 'B']));
+  mItems := ['alt'];
+  mItems := mTable.ParseList('A; ;B');
+  Assert.AreEqual('A|B', string.Join('|', mItems));
+  mValue := TJSONObject.ParseJSONValue('{"rules": [{"id": "a", "severity": "hint", "overriddenBy": ["b"]}, ' +
+    '{"id": "b", "severity": "hint"}]}');
+  try
+    mRows := mTable.Rows(mValue, '', '');
+  finally
+    mValue.Free;
+  end;
+  Assert.AreEqual('b', mTable.OverridingRule(mRows, mRows[0]));
+  mItems := nil;
+  mRows := nil;
 end;
 
 initialization
