@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.ButtonStates;
-
-// Gemerkter Zustand der Umschaltknöpfe der Designer-Leiste, ohne VCL und
-// Windows: Die Werkzeug-Objekte (Datenbindung, Tab-Reihenfolge, Abstände
-// messen, Griffe, Schnellleiste) entstehen mit der Leiste neu, beim Start
-// der IDE ebenso wie beim Aus- und Einschalten der Leiste oder des Moduls.
-// Ihr Zustand steht darum als Text in der Zustandseinstellung
-// designer.barButtons, etwa „dataBindings=1, measure=0“:
-// - je Knopf Kennung=1 (gedrückt) oder Kennung=0, Kennungen ohne
-//   Groß-/Kleinschreibung, nach Kennung sortiert, durch „, “ getrennt;
-// - ein Knopf ohne Eintrag hat seine Vorgabe; Einträge ohne „=“, mit leerer
-//   Kennung oder anderem Wert als 0/1 zählen nicht.
+﻿/// <summary>Gemerkter Zustand der Umschaltknöpfe der Designer-Leiste als Text, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Gemerkter Zustand der Umschaltknöpfe der Designer-Leiste, ohne VCL und
+/// Windows: Die Werkzeug-Objekte (Datenbindung, Tab-Reihenfolge, Abstände
+/// messen, Griffe, Schnellleiste) entstehen mit der Leiste neu, beim Start
+/// der IDE ebenso wie beim Aus- und Einschalten der Leiste oder des Moduls.
+/// Ihr Zustand steht darum als Text in der Zustandseinstellung
+/// designer.barButtons, etwa „dataBindings=1, measure=0“:
+/// - je Knopf Kennung=1 (gedrückt) oder Kennung=0, Kennungen ohne
+///   Groß-/Kleinschreibung, nach Kennung sortiert, durch „, “ getrennt;
+/// - ein Knopf ohne Eintrag hat seine Vorgabe; Einträge ohne „=“, mit leerer
+///   Kennung oder anderem Wert als 0/1 zählen nicht.</remarks>
+unit Atlas.IDE.Designer.Forms.ButtonStates;
 
 interface
 

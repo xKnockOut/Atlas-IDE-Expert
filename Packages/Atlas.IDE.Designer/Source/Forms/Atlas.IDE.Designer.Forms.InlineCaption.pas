@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Designer.Forms.InlineCaption;
-
-// Beschriftung direkt im Designer bearbeiten (#748), reine Rechnung ohne IDE:
-// - PropertyFor: welche Eigenschaft eine Klasse bearbeitet (Caption, Text,
-//   EditLabel.Caption, Titel der Spalte bei DB-Grids); eigene Zuordnung aus
-//   designer.inlineCaption.properties („TMyEdit=Text, TMyGrid=-“).
-// - Order und Next: Tab-Reihenfolge der Komponenten mit Text nach TabOrder;
-//   Labels stehen über FocusControl vor ihrem Feld, sonst nach ihrer Lage.
-// - ColumnAt: Spalte eines Grids unter einem Punkt.
-// - CanBreak und Duplicates: mehrzeilige Captions, doppelte Tastenkürzel.
-// - TAtlasCaptionLayout: Lage des Eingabefelds über dem Text, Spaltenkante,
-//   neue Breite nach dem Übernehmen, Klick ohne Ziehen.
-// - TAtlasCaptionHistory: Übernahmen für „Beschriftung rückgängig“.
+﻿/// <summary>Beschriftung direkt im Designer bearbeiten, reine Rechnung ohne IDE.</summary>
+/// <remarks>
+/// Beschriftung direkt im Designer bearbeiten (#748), reine Rechnung ohne IDE:
+/// - PropertyFor: welche Eigenschaft eine Klasse bearbeitet (Caption, Text,
+///   EditLabel.Caption, Titel der Spalte bei DB-Grids); eigene Zuordnung aus
+///   designer.inlineCaption.properties („TMyEdit=Text, TMyGrid=-“).
+/// - Order und Next: Tab-Reihenfolge der Komponenten mit Text nach TabOrder;
+///   Labels stehen über FocusControl vor ihrem Feld, sonst nach ihrer Lage.
+/// - ColumnAt: Spalte eines Grids unter einem Punkt.
+/// - CanBreak und Duplicates: mehrzeilige Captions, doppelte Tastenkürzel.
+/// - TAtlasCaptionLayout: Lage des Eingabefelds über dem Text, Spaltenkante,
+///   neue Breite nach dem Übernehmen, Klick ohne Ziehen.
+/// - TAtlasCaptionHistory: Übernahmen für „Beschriftung rückgängig“.</remarks>
+unit Atlas.IDE.Designer.Forms.InlineCaption;
 
 interface
 
@@ -71,25 +72,39 @@ type
   /// <summary>IAtlasCaptionLayout über die Klassenmethoden von TAtlasCaptionLayout (für das Hosting).</summary>
   TAtlasCaptionLayoutService = class(TInterfacedObject, IAtlasCaptionLayout)
   public
+    /// <inheritdoc/>
     function IsColumn(const APath: string): Boolean;
+    /// <inheritdoc/>
     function ColumnLeft(const AWidths: TArray<Integer>; AStart, ALine, AIndex: Integer): Integer;
+    /// <inheritdoc/>
     function EditorBand(const ABounds: TRect; AHolder: TAtlasCaptionHolder; ABand, AIndent: Integer): TRect;
+    /// <inheritdoc/>
     function Fitted(const ABounds: TRect; AWidth: Integer; ARightAnchored: Boolean): TRect;
+    /// <inheritdoc/>
     function WithinDrag(const ADown, AUp: TPoint; ADragX, ADragY: Integer): Boolean;
   end;
 
   /// <summary>IAtlasInlineCaption über die Klassenmethoden von TAtlasInlineCaption (für das Hosting).</summary>
   TAtlasInlineCaptionService = class(TInterfacedObject, IAtlasInlineCaption)
   public
+    /// <inheritdoc/>
     function PropertyFor(const AClassChain: TArray<string>; AHasCaption: Boolean;
       const AMap: string): string;
+    /// <inheritdoc/>
     function ColumnPath(AIndex: Integer): string;
+    /// <inheritdoc/>
     function Toggled(const APath: string): string;
+    /// <inheritdoc/>
     function Order(const AStops: TArray<TAtlasCaptionStop>): TArray<string>;
+    /// <inheritdoc/>
     function Next(const AOrder: TArray<string>; const ACurrent: string; ABack: Boolean): string;
+    /// <inheritdoc/>
     function ColumnAt(AX: Integer; const AWidths: TArray<Integer>; AStart, ALine: Integer): Integer;
+    /// <inheritdoc/>
     function CanBreak(AWordWrap: Boolean; const AText: string): Boolean;
+    /// <inheritdoc/>
     function Duplicates(const ATexts: TArray<string>; AIndex: Integer): TArray<Integer>;
+    /// <inheritdoc/>
     function EditorWidth(AComponentWidth, ATextWidth, APadding: Integer): Integer;
   end;
 

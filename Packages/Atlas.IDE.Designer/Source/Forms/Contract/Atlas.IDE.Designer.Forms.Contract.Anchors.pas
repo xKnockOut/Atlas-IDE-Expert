@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.Anchors;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.Anchors (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Anchors: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Anchors (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.Anchors;
 
 interface
 
@@ -27,6 +29,8 @@ type
     Existing: TAtlasAnchorSet;
     /// <summary>Name des Felds bei einem Label mit FocusControl; leer ohne.</summary>
     FocusOf: string;
+    /// <summary>Eintrag für die Komponente AName mit Lage ABounds; AAligned: hat Align, AFill: füllende
+    /// Klasse.</summary>
     class function Create(const AName: string; const ABounds: TRect; AAligned, AFill: Boolean;
       AExisting: TAtlasAnchorSet; const AFocusOf: string): TAtlasAnchorItem; static;
   end;
@@ -40,9 +44,12 @@ type
 
   /// <summary>Logik von TAtlasAnchorSuggest für das Hosting.</summary>
   IAtlasAnchorSuggest = interface
+    /// <summary>Vorschlag je Komponente AItems im Client AClient; „am Rand“ heißt höchstens AEdge Pixel Abstand. Mit
+    /// AKeepExisting bleiben gesetzte Anchors.</summary>
     ['{2C5EB794-17D3-4689-B6DA-ACB26F074B8D}']
     function Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize; AEdge: Integer;
       AKeepExisting: Boolean): TArray<TAtlasAnchorSuggestion>;
+    /// <summary>„L T R B“ mit „-“ für fehlende Seiten.</summary>
     function Text(AAnchors: TAtlasAnchorSet): string;
   end;
 

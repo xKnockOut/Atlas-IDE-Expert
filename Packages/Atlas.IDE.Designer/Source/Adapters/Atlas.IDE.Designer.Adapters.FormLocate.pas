@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Designer.Adapters.FormLocate;
-
-// IAtlasFormLocate (Atlas.IDE.Base.Foundation.FormLocate, #2291) für die Suche: Treffer in Formulardateien im
-// Designer zeigen. Der Adapter kennt das Hosting nicht; die Komposition reicht ihm die Anzeige als Methodenreferenz
-// (Atlas.IDE.Designer.Forms.Hosting.FormHits) und meldet ihn über den Scope des Moduls an.
+﻿/// <summary>IAtlasFormLocate für die Suche: Treffer in Formulardateien im Designer zeigen.</summary>
+/// <remarks>
+/// IAtlasFormLocate (Atlas.IDE.Base.Foundation.FormLocate, #2291) für die Suche: Treffer in Formulardateien im
+/// Designer zeigen. Der Adapter kennt das Hosting nicht; die Komposition reicht ihm die Anzeige als Methodenreferenz
+/// (Atlas.IDE.Designer.Forms.Hosting.FormHits) und meldet ihn über den Scope des Moduls an.</remarks>
+unit Atlas.IDE.Designer.Adapters.FormLocate;
 
 interface
 
@@ -17,7 +18,9 @@ type
   private
     FShow: TAtlasFormHitShow;
   public
+    /// <summary>Adapter, der die Treffer über AShow zeigt.</summary>
     constructor Create(const AShow: TAtlasFormHitShow);
+    /// <inheritdoc/>
     function ShowFormHit(const AFormFile, AComponentPath, APropertyPath: string): Boolean;
   end;
 

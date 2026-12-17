@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Designer.Forms.DesktopSwitch;
-
-// Eigenes Desktop-Layout im Formular-Designer (#2079), ohne VCL und Windows:
-// entscheidet je Takt, ob die IDE ein anderes Layout laden soll. Das Laden
-// selbst (Desktop-Auswahlfeld der IDE) gehört nicht hierher.
-// - Entprellen: Erst wenn die Ansicht (Code oder Designer) Delay ms stehen
-//   bleibt, zählt sie. Schnelles Hin- und Herschalten mit F12 löst nichts aus.
-// - Designer: Das aktuelle Layout wird gemerkt, dann das Designer-Layout
-//   geladen. Ist es schon aktiv, passiert nichts. Fehlt es, gibt es einmal je
-//   Name die Meldung Missing.
-// - Code: Zurück geht es nur, solange das Designer-Layout noch aktiv ist (hat
-//   man im Designer selbst ein anderes gewählt, bleibt es), und zwar auf das
-//   gemerkte Layout (Previous) oder das Standard-Layout der IDE (IdeDefault).
-// - Während einer Debug-Sitzung (SkipWhileDebugging) und solange ein Projekt
-//   lädt, wird nicht umgeschaltet; danach wird die Ansicht neu geprüft, denn
-//   die IDE hat ihr Debug-Layout geladen und wieder verlassen.
-// - Während eines Builds (auch „Alle erzeugen“ mit seinem Fortschrittsdialog)
-//   ruht der Schalter ganz: Er erhebt nichts und vergisst nichts; danach geht
-//   es mit dem Stand von vorher weiter.
-// - Due sagt, ob ein Takt entscheiden muss; nur dann braucht Decide die
-//   Layouts (CurrentLayout, Layouts, DefaultLayout). Die Anbindung an die IDE
-//   liest das Desktop-Auswahlfeld also nicht in jedem Takt, sondern nur im
-//   Augenblick des Umschaltens.
-// - Ausgeschaltet vergisst der Schalter alles; beim Einschalten zählt die
-//   aktuelle Ansicht wie ein frischer Wechsel.
+﻿/// <summary>Eigenes Desktop-Layout im Formular-Designer, ohne VCL und Windows: entscheidet je Takt, ob ein anderes
+/// Layout geladen wird.</summary>
+/// <remarks>
+/// Eigenes Desktop-Layout im Formular-Designer (#2079), ohne VCL und Windows:
+/// entscheidet je Takt, ob die IDE ein anderes Layout laden soll. Das Laden
+/// selbst (Desktop-Auswahlfeld der IDE) gehört nicht hierher.
+/// - Entprellen: Erst wenn die Ansicht (Code oder Designer) Delay ms stehen
+///   bleibt, zählt sie. Schnelles Hin- und Herschalten mit F12 löst nichts aus.
+/// - Designer: Das aktuelle Layout wird gemerkt, dann das Designer-Layout
+///   geladen. Ist es schon aktiv, passiert nichts. Fehlt es, gibt es einmal je
+///   Name die Meldung Missing.
+/// - Code: Zurück geht es nur, solange das Designer-Layout noch aktiv ist (hat
+///   man im Designer selbst ein anderes gewählt, bleibt es), und zwar auf das
+///   gemerkte Layout (Previous) oder das Standard-Layout der IDE (IdeDefault).
+/// - Während einer Debug-Sitzung (SkipWhileDebugging) und solange ein Projekt
+///   lädt, wird nicht umgeschaltet; danach wird die Ansicht neu geprüft, denn
+///   die IDE hat ihr Debug-Layout geladen und wieder verlassen.
+/// - Während eines Builds (auch „Alle erzeugen“ mit seinem Fortschrittsdialog)
+///   ruht der Schalter ganz: Er erhebt nichts und vergisst nichts; danach geht
+///   es mit dem Stand von vorher weiter.
+/// - Due sagt, ob ein Takt entscheiden muss; nur dann braucht Decide die
+///   Layouts (CurrentLayout, Layouts, DefaultLayout). Die Anbindung an die IDE
+///   liest das Desktop-Auswahlfeld also nicht in jedem Takt, sondern nur im
+///   Augenblick des Umschaltens.
+/// - Ausgeschaltet vergisst der Schalter alles; beim Einschalten zählt die
+///   aktuelle Ansicht wie ein frischer Wechsel.</remarks>
+unit Atlas.IDE.Designer.Forms.DesktopSwitch;
 
 interface
 
@@ -39,8 +41,12 @@ type
     FRemembered: string;
     FMissing: string;
     FWasEnabled: Boolean;
+    /// <summary>Wechsel in den Designer: merkt das aktuelle Layout und lädt das Designer-Layout, wenn es das gibt und
+    /// es nicht schon gilt.</summary>
     function ToDesigner(const AOptions: TAtlasDesktopSwitchOptions;
       const AState: TAtlasDesktopState): TAtlasDesktopAction;
+    /// <summary>Wechsel in den Code: kehrt vom Designer-Layout zum gemerkten oder zum Vorgabe-Layout der IDE
+    /// zurück.</summary>
     function ToCode(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
   public
     /// <summary>Alles vergessen (gemerktes Layout, Entprellen, gemeldetes fehlendes Layout).</summary>
@@ -76,23 +82,31 @@ type
   /// <summary>IAtlasDesktopLayouts über die Klassenmethoden von TAtlasDesktopLayouts (für das Hosting).</summary>
   TAtlasDesktopLayoutsService = class(TInterfacedObject, IAtlasDesktopLayouts)
   public
+    /// <inheritdoc/>
     function Usable(const AItems: TArray<string>): TArray<string>;
+    /// <inheritdoc/>
     function DisplayName(const ALayouts: TArray<string>; const AStored: string): string;
   end;
 
   /// <summary>TAtlasDesktopSwitch als IAtlasDesktopSwitch für das Hosting.</summary>
   TAtlasDesktopSwitchInstance = class(TAtlasHeldInstance<TAtlasDesktopSwitch>, IAtlasDesktopSwitch)
   public
+    /// <inheritdoc/>
     procedure Reset;
+    /// <inheritdoc/>
     function Step(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
+    /// <inheritdoc/>
     function Due(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): Boolean;
+    /// <inheritdoc/>
     function Decide(const AOptions: TAtlasDesktopSwitchOptions; const AState: TAtlasDesktopState): TAtlasDesktopAction;
+    /// <inheritdoc/>
     function GetRemembered: string;
   end;
 
   /// <summary>IAtlasDesktopSwitches über die Klassen dieser Unit.</summary>
   TAtlasDesktopSwitchesService = class(TInterfacedObject, IAtlasDesktopSwitches)
   public
+    /// <inheritdoc/>
     function New: IAtlasDesktopSwitch;
   end;
 

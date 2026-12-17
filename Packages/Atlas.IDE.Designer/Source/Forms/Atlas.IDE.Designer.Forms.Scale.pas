@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.Scale;
-
-// Formular in einer anderen Skalierung, auf einem kleineren Bildschirm und
-// mit längeren Texten (#607), ohne VCL und Windows. Die echten Komponenten im
-// Designer werden nicht angefasst, die DFM bleibt unverändert.
-// - Skalierung nach den Regeln der VCL (ChangeScale): Left, Top, Width,
-//   Height, Margins, Padding, Constraints und Schrifthöhe werden einzeln mit
-//   PPI / PixelsPerInch gerundet; bei Scaled = False bleibt alles, nur Rahmen
-//   und Taskleiste wachsen mit der Skalierung von Windows.
-// - Lange Texte: jede Zeile um AFactor Prozent verlängert (aufgerundet), mit
-//   den eigenen Zeichen aufgefüllt („Speichern“ + 30 % = „SpeichernSpe“).
-// - Textbreiten misst der Aufrufer (GDI im Plugin, feste Breite in Tests).
-// - Befunde: alle aus TAtlasFormLayout.Problems, dazu abgeschnittene Texte
-//   (AutoSize und WordWrap aus, Text + Anteil des Steuerelements breiter als
-//   die Komponente) und ein Formular, das samt Rahmen und Taskleiste nicht
-//   auf den gewählten Bildschirm passt. AutoSize-Labels wachsen mit dem Text;
-//   ragen sie dann heraus oder überlappen, meldet das die Layoutprüfung.
+﻿/// <summary>Formular in einer anderen Skalierung, auf einem kleineren Bildschirm und mit längeren Texten, ohne VCL und
+/// Windows.</summary>
+/// <remarks>
+/// Formular in einer anderen Skalierung, auf einem kleineren Bildschirm und
+/// mit längeren Texten (#607), ohne VCL und Windows. Die echten Komponenten im
+/// Designer werden nicht angefasst, die DFM bleibt unverändert.
+/// - Skalierung nach den Regeln der VCL (ChangeScale): Left, Top, Width,
+///   Height, Margins, Padding, Constraints und Schrifthöhe werden einzeln mit
+///   PPI / PixelsPerInch gerundet; bei Scaled = False bleibt alles, nur Rahmen
+///   und Taskleiste wachsen mit der Skalierung von Windows.
+/// - Lange Texte: jede Zeile um AFactor Prozent verlängert (aufgerundet), mit
+///   den eigenen Zeichen aufgefüllt („Speichern“ + 30 % = „SpeichernSpe“).
+/// - Textbreiten misst der Aufrufer (GDI im Plugin, feste Breite in Tests).
+/// - Befunde: alle aus TAtlasFormLayout.Problems, dazu abgeschnittene Texte
+///   (AutoSize und WordWrap aus, Text + Anteil des Steuerelements breiter als
+///   die Komponente) und ein Formular, das samt Rahmen und Taskleiste nicht
+///   auf den gewählten Bildschirm passt. AutoSize-Labels wachsen mit dem Text;
+///   ragen sie dann heraus oder überlappen, meldet das die Layoutprüfung.</remarks>
+unit Atlas.IDE.Designer.Forms.Scale;
 
 interface
 
@@ -49,8 +51,11 @@ type
   /// <summary>IAtlasFormScale über die Klassenmethoden von TAtlasFormScale (für das Hosting).</summary>
   TAtlasFormScaleService = class(TInterfacedObject, IAtlasFormScale)
   public
+    /// <inheritdoc/>
     function Value(AValue, ADesignPpi, APpi: Integer): Integer;
+    /// <inheritdoc/>
     function ParseLevels(const AText: string): TArray<Integer>;
+    /// <inheritdoc/>
     function View(const ANodes: TArray<TAtlasLayoutNode>; const ATexts: TArray<TAtlasScaleText>;
       const ASetup: TAtlasScaleSetup; const AWidth: TAtlasTextWidth): TAtlasScaleView;
   end;

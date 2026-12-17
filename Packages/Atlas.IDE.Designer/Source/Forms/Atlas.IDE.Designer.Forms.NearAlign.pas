@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.NearAlign;
-
-// Fast bündige Kanten im Designer (#746), ohne VCL und Windows:
-// - Verglichen werden je Parent linke, rechte, obere und untere Kanten und
-//   die Textgrundlinie der Steuerelemente (ohne Align und ohne Klassen der
-//   Ausnahmeliste; das markiert der Aufrufer mit Skip).
-// - Zwei Steuerelemente vergleichen eine Kante nur, wenn sie quer dazu nahe
-//   sind: überlappend oder höchstens cProximity Pixel auseinander.
-// - Fast bündig: Versatz größer 0 und höchstens Toleranz. Bezug ist die
-//   Flucht, die mehr Nachbarn teilen; bei Gleichstand die des älteren
-//   Steuerelements (kleinerer Index = früher in der DFM).
-// - Ausnahmen als Schlüssel „Name.kante“ (edtFax.left); sie werden nicht
-//   gemeldet. TAtlasNearExceptions hält sie je Formulardatei als JSON.
-// - Beheben: linke und obere Kante sowie Grundlinie verschieben, rechte und
-//   untere ändern die Größe. Mit Kante oben und Grundlinie zählt nur oben.
+﻿/// <summary>Fast bündige Kanten im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Fast bündige Kanten im Designer (#746), ohne VCL und Windows:
+/// - Verglichen werden je Parent linke, rechte, obere und untere Kanten und
+///   die Textgrundlinie der Steuerelemente (ohne Align und ohne Klassen der
+///   Ausnahmeliste; das markiert der Aufrufer mit Skip).
+/// - Zwei Steuerelemente vergleichen eine Kante nur, wenn sie quer dazu nahe
+///   sind: überlappend oder höchstens cProximity Pixel auseinander.
+/// - Fast bündig: Versatz größer 0 und höchstens Toleranz. Bezug ist die
+///   Flucht, die mehr Nachbarn teilen; bei Gleichstand die des älteren
+///   Steuerelements (kleinerer Index = früher in der DFM).
+/// - Ausnahmen als Schlüssel „Name.kante“ (edtFax.left); sie werden nicht
+///   gemeldet. TAtlasNearExceptions hält sie je Formulardatei als JSON.
+/// - Beheben: linke und obere Kante sowie Grundlinie verschieben, rechte und
+///   untere ändern die Größe. Mit Kante oben und Grundlinie zählt nur oben.</remarks>
+unit Atlas.IDE.Designer.Forms.NearAlign;
 
 interface
 
@@ -27,6 +28,7 @@ type
   public const
     cProximity = 200;
   public
+    /// <summary>Name der Kante AEdge.</summary>
     class function EdgeName(AEdge: TAtlasEdge): string; static;
     /// <summary>Schlüssel der Ausnahme: „Name.kante“.</summary>
     class function KeyOf(const AName: string; AEdge: TAtlasEdge): string; static;
@@ -46,26 +48,34 @@ type
     FForms: TDictionary<string, TArray<string>>;
     FChanged: Boolean;
   public
+    /// <summary>Legt eine leere Liste der Ausnahmen an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Schlüssel der Ausnahmen des Formulars AForm.</summary>
     function Keys(const AForm: string): TArray<string>;
     /// <summary>Schlüssel hinzufügen; doppelte zählen einmal.</summary>
     procedure Add(const AForm: string; const AKeys: TArray<string>);
     /// <summary>Alle Schlüssel, die mit einem der Namen beginnen („Name.“), entfernen; Anzahl entfernter.</summary>
     function RemoveNames(const AForm: string; const ANames: TArray<string>): Integer;
+    /// <summary>Ausnahmen als JSON.</summary>
     function ToJson: string;
     /// <summary>Ersetzt den Inhalt; False bei unbrauchbarem Text (Inhalt dann leer).</summary>
     function LoadJson(const AText: string): Boolean;
+    /// <summary>Wurden die Ausnahmen seit dem letzten Speichern geändert?</summary>
     property Changed: Boolean read FChanged write FChanged;
   end;
 
   /// <summary>IAtlasNearAlign über die Klassenmethoden von TAtlasNearAlign (für das Hosting).</summary>
   TAtlasNearAlignService = class(TInterfacedObject, IAtlasNearAlign)
   public
+    /// <inheritdoc/>
     function EdgeName(AEdge: TAtlasEdge): string;
+    /// <inheritdoc/>
     function KeyOf(const AName: string; AEdge: TAtlasEdge): string;
+    /// <inheritdoc/>
     function Find(const AItems: TArray<TAtlasAlignItem>; ATolerance: Integer; ABaseline: Boolean;
       const AExceptions: TArray<string>): TArray<TAtlasNearFinding>;
+    /// <inheritdoc/>
     function FixAll(const AItems: TArray<TAtlasAlignItem>;
       const AFindings: TArray<TAtlasNearFinding>): TArray<TRect>;
   end;
@@ -73,18 +83,26 @@ type
   /// <summary>TAtlasNearExceptions als IAtlasNearExceptions für das Hosting.</summary>
   TAtlasNearExceptionsInstance = class(TAtlasHeldInstance<TAtlasNearExceptions>, IAtlasNearExceptions)
   public
+    /// <inheritdoc/>
     function Keys(const AForm: string): TArray<string>;
+    /// <inheritdoc/>
     procedure Add(const AForm: string; const AKeys: TArray<string>);
+    /// <inheritdoc/>
     function RemoveNames(const AForm: string; const ANames: TArray<string>): Integer;
+    /// <inheritdoc/>
     function ToJson: string;
+    /// <inheritdoc/>
     function LoadJson(const AText: string): Boolean;
+    /// <inheritdoc/>
     function GetChanged: Boolean;
+    /// <inheritdoc/>
     procedure SetChanged(const AValue: Boolean);
   end;
 
   /// <summary>IAtlasNearExceptionStores über die Klassen dieser Unit.</summary>
   TAtlasNearExceptionStoresService = class(TInterfacedObject, IAtlasNearExceptionStores)
   public
+    /// <inheritdoc/>
     function New: IAtlasNearExceptions;
   end;
 

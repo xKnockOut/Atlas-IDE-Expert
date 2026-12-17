@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.Similar;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.Similar (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Similar: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Similar (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.Similar;
 
 interface
 
@@ -20,6 +22,7 @@ type
     /// <summary>Zugewiesene Ereignis-Handler (Methodennamen).</summary>
     Handlers: TArray<string>;
     Selected: Boolean;
+    /// <summary>Komponente AName mit Ahnenreihe AClasses und Elternelement AParentName.</summary>
     class function Create(const AName: string; const AClasses: TArray<string>; const AParentName: string;
       AVisual: Boolean): TAtlasSimilarItem; static;
   end;
@@ -37,16 +40,23 @@ type
     /// <summary>Wert („Font.Name = 'Tahoma'“) bzw. Handler bei SameValue und SameHandler.</summary>
     Argument: string;
     Scope: TAtlasSimilarScope;
+    /// <summary>Suche der Art AKind mit dem Bezug AReference im Bereich AScope und dem Argument AArgument.</summary>
     class function Create(AKind: TAtlasSimilarKind; AReference: Integer; AScope: TAtlasSimilarScope;
       const AArgument: string): TAtlasSimilarQuery; static;
   end;
 
   /// <summary>Logik von TAtlasSimilar für das Hosting.</summary>
   IAtlasSimilar = interface
+    /// <summary>Erste gewählte Komponente; -1 ohne Auswahl.</summary>
     ['{0DA21C6F-E5B4-48C7-9E4F-B75959156E1B}']
     function Reference(const AItems: TArray<TAtlasSimilarItem>): Integer;
+    /// <summary>Nächste gemeinsame Basisklasse der gewählten Komponenten (bzw. die Klasse des Bezugs allein); '' ohne
+    /// gemeinsame.</summary>
     function CommonBase(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer): string;
+    /// <summary>Indizes der passenden Komponenten in Formularreihenfolge.</summary>
     function Find(const AItems: TArray<TAtlasSimilarItem>; const AQuery: TAtlasSimilarQuery): TArray<Integer>;
+    /// <summary>Werte von AItem für „Gleicher Eigenschaftswert“: ohne Lage, Größe und TabOrder, die bei jeder
+    /// Komponente anders sind.</summary>
     function OfferedValues(const AItem: TAtlasSimilarItem): TArray<string>;
   end;
 

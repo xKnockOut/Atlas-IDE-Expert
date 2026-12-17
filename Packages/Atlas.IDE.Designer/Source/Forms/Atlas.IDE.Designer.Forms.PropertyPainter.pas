@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.PropertyPainter;
-
-// Eigenschaften im Designer übertragen, Format-Pinsel (#726), ohne VCL und
-// Windows. Das Plugin liest die gesetzten Eigenschaften der Quelle als Pfade
-// („Font.Style“) mit Typnamen; hier stehen die Regeln:
-// - Gruppen: Schrift, Farben, Größe, Position, Layout, Text, Verhalten,
-//   Ereignisse, Übrige. Vorausgewählt sind die Gruppen aus
-//   designer.propertyPainter.defaultGroups, sonst die für die Quellklasse
-//   gemerkten Pfade.
-// - Zeilen für den Dialog: je Gruppe eine Überschrift, verschachtelte
-//   Eigenschaften unter ihrem Knoten („Font“), der alle Kinder umfasst.
-// - Übertragen wird, was das Ziel unter demselben Pfad mit demselben Typ
-//   hat; der Rest wird als übersprungen gemeldet.
-// - TAtlasPaintMemory hält die Häkchen je Quellklasse als JSON
-//   {"version":1,"classes":{"TButton":["Font.Style","Width"]}}.
+﻿/// <summary>Eigenschaften im Designer übertragen (Format-Pinsel), ohne VCL und Windows.</summary>
+/// <remarks>
+/// Eigenschaften im Designer übertragen, Format-Pinsel (#726), ohne VCL und
+/// Windows. Das Plugin liest die gesetzten Eigenschaften der Quelle als Pfade
+/// („Font.Style“) mit Typnamen; hier stehen die Regeln:
+/// - Gruppen: Schrift, Farben, Größe, Position, Layout, Text, Verhalten,
+///   Ereignisse, Übrige. Vorausgewählt sind die Gruppen aus
+///   designer.propertyPainter.defaultGroups, sonst die für die Quellklasse
+///   gemerkten Pfade.
+/// - Zeilen für den Dialog: je Gruppe eine Überschrift, verschachtelte
+///   Eigenschaften unter ihrem Knoten („Font“), der alle Kinder umfasst.
+/// - Übertragen wird, was das Ziel unter demselben Pfad mit demselben Typ
+///   hat; der Rest wird als übersprungen gemeldet.
+/// - TAtlasPaintMemory hält die Häkchen je Quellklasse als JSON
+///   {"version":1,"classes":{"TButton":["Font.Style","Width"]}}.</remarks>
+unit Atlas.IDE.Designer.Forms.PropertyPainter;
 
 interface
 
@@ -24,7 +25,9 @@ uses
 type
   TAtlasPropertyPainter = class
   public
+    /// <summary>Gruppe der Eigenschaft AProperty (Schrift, Farben, Größe, …, Ereignisse, Übrige).</summary>
     class function GroupOf(const AProperty: TAtlasPaintProperty): TAtlasPaintGroup; static;
+    /// <summary>Name der Gruppe AGroup.</summary>
     class function GroupName(AGroup: TAtlasPaintGroup): string; static;
     /// <summary>Gruppen aus „font, colors, …“; unbekannte Namen fallen weg.</summary>
     class function ParseGroups(const AText: string): TAtlasPaintGroups; static;
@@ -44,11 +47,14 @@ type
   private
     FClasses: TDictionary<string, TArray<string>>;
   public
+    /// <summary>Legt einen leeren Speicher an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Gemerkte Pfade für AClass; False ohne Eintrag.</summary>
     function TryGet(const AClass: string; out APaths: TArray<string>): Boolean;
+    /// <summary>Merkt die gewählten Pfade APaths für die Klasse AClass.</summary>
     procedure Put(const AClass: string; const APaths: TArray<string>);
+    /// <summary>Gemerkte Pfade als JSON.</summary>
     function ToJson: string;
     /// <summary>Ersetzt den Inhalt; False bei unbrauchbarem Text (Inhalt dann leer).</summary>
     function LoadJson(const AText: string): Boolean;
@@ -57,11 +63,16 @@ type
   /// <summary>IAtlasPropertyPainter über die Klassenmethoden von TAtlasPropertyPainter (für das Hosting).</summary>
   TAtlasPropertyPainterService = class(TInterfacedObject, IAtlasPropertyPainter)
   public
+    /// <inheritdoc/>
     function ParseGroups(const AText: string): TAtlasPaintGroups;
+    /// <inheritdoc/>
     function Rows(const AProperties: TArray<TAtlasPaintProperty>): TArray<TAtlasPaintRow>;
+    /// <inheritdoc/>
     function Preselect(const ARows: TArray<TAtlasPaintRow>; AGroups: TAtlasPaintGroups;
       const ARemembered: TArray<string>; AHasRemembered: Boolean): TArray<Boolean>;
+    /// <inheritdoc/>
     function Chosen(const ARows: TArray<TAtlasPaintRow>; const AChecked: TArray<Boolean>): TArray<string>;
+    /// <inheritdoc/>
     function Match(const ASource: TArray<TAtlasPaintProperty>; const AChosen: TArray<string>;
       const ATarget: TArray<TAtlasPaintProperty>; out ASkipped: TArray<string>): TArray<string>;
   end;
@@ -69,15 +80,20 @@ type
   /// <summary>TAtlasPaintMemory als IAtlasPaintMemory für das Hosting.</summary>
   TAtlasPaintMemoryInstance = class(TAtlasHeldInstance<TAtlasPaintMemory>, IAtlasPaintMemory)
   public
+    /// <inheritdoc/>
     function TryGet(const AClass: string; out APaths: TArray<string>): Boolean;
+    /// <inheritdoc/>
     procedure Put(const AClass: string; const APaths: TArray<string>);
+    /// <inheritdoc/>
     function ToJson: string;
+    /// <inheritdoc/>
     function LoadJson(const AText: string): Boolean;
   end;
 
   /// <summary>IAtlasPaintMemories über die Klassen dieser Unit.</summary>
   TAtlasPaintMemoriesService = class(TInterfacedObject, IAtlasPaintMemories)
   public
+    /// <inheritdoc/>
     function New: IAtlasPaintMemory;
   end;
 

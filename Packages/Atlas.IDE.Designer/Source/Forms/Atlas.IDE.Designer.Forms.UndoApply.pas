@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Designer.Forms.UndoApply;
-
-// Rückgängig im Designer (#1887): einen Plan von TAtlasFormUndo im offenen
-// Designer ausführen, über den Vertrag IAtlasDesignSurface (ohne VCL und
-// Open Tools API). Die ToolsAPI lädt keinen Formulartext in einen offenen
-// Designer; Atlas ändert darum Stück für Stück:
-// - Löschen über IAtlasDesignSurface.DeleteComponent (der Designer nimmt das
-//   Feld aus der Klasse), Umbenennen über Name (der Designer zieht das Feld
-//   nach).
-// - Anlegen über IAtlasDesignSurface.CreateComponent mit der registrierten
-//   Klasse (GetClass), danach Name und Werte wie beim Ändern.
-// - Werte über TReader aus dem kleinen Formulartext des Plans, wie beim
-//   Laden eines Formulars: so auch Kollektionen, Listen, Binärdaten und
-//   Verweise auf andere Komponenten. Entfernte Werte gehen per RTTI auf die
-//   Vorgabe (Kollektionen und Listen werden geleert).
-// - Ereignisse über IAtlasDesignSurface.CreateMethod, nur wenn die Methode im Code
-//   steht; sonst bleibt das Ereignis leer und Atlas meldet es (kein neuer
-//   Handler im Code).
-// Nach Löschen, Umbenennen und Anlegen vergleicht Atlas den Stand noch
-// einmal mit dem Ziel und setzt nur noch Werte. Was nicht ging, steht in
-// Failures bzw. MissingMethods; die Gründe kommen als TAtlasUndoReasons von
-// außen (Sprache der Oberfläche). Nur im Hauptthread.
+﻿/// <summary>Rückgängig im Designer: einen Plan über IAtlasDesignSurface im offenen Designer ausführen.</summary>
+/// <remarks>
+/// Rückgängig im Designer (#1887): einen Plan von TAtlasFormUndo im offenen
+/// Designer ausführen, über den Vertrag IAtlasDesignSurface (ohne VCL und
+/// Open Tools API). Die ToolsAPI lädt keinen Formulartext in einen offenen
+/// Designer; Atlas ändert darum Stück für Stück:
+/// - Löschen über IAtlasDesignSurface.DeleteComponent (der Designer nimmt das
+///   Feld aus der Klasse), Umbenennen über Name (der Designer zieht das Feld
+///   nach).
+/// - Anlegen über IAtlasDesignSurface.CreateComponent mit der registrierten
+///   Klasse (GetClass), danach Name und Werte wie beim Ändern.
+/// - Werte über TReader aus dem kleinen Formulartext des Plans, wie beim
+///   Laden eines Formulars: so auch Kollektionen, Listen, Binärdaten und
+///   Verweise auf andere Komponenten. Entfernte Werte gehen per RTTI auf die
+///   Vorgabe (Kollektionen und Listen werden geleert).
+/// - Ereignisse über IAtlasDesignSurface.CreateMethod, nur wenn die Methode im Code
+///   steht; sonst bleibt das Ereignis leer und Atlas meldet es (kein neuer
+///   Handler im Code).
+/// Nach Löschen, Umbenennen und Anlegen vergleicht Atlas den Stand noch
+/// einmal mit dem Ziel und setzt nur noch Werte. Was nicht ging, steht in
+/// Failures bzw. MissingMethods; die Gründe kommen als TAtlasUndoReasons von
+/// außen (Sprache der Oberfläche). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.UndoApply;
 
 interface
 
@@ -42,22 +43,34 @@ type
     FMissing: TArray<TAtlasUndoMissingMethod>;
     /// <summary>Meldungen von TReader für die gerade gelesene Komponente.</summary>
     FReadErrors: TArray<string>;
+    /// <summary>Merkt den Fehlschlag mit Komponente AKey und Grund AReason.</summary>
     procedure Fail(const AKey, AReason: string);
+    /// <summary>Komponente zum Schlüssel AKey; nil ohne.</summary>
     function Find(const AKey: string): TComponent;
+    /// <summary>Löscht die Komponente AKey über den Designer.</summary>
     procedure DeleteComponent(const AKey: string);
+    /// <summary>Benennt eine Komponente nach ARename um.</summary>
     procedure Rename(const ARename: TAtlasUndoRename);
+    /// <summary>Legt eine Komponente nach ACreate an.</summary>
     procedure CreateComponent(const ACreate: TAtlasUndoComponent);
+    /// <summary>Setzt die Werte und Ereignisse von AChange an AComponent.</summary>
     procedure Apply(AComponent: TComponent; const AChange: TAtlasUndoComponent);
+    /// <summary>Liest die Werte aus dem Formulartext AText in AComponent.</summary>
     procedure ReadValues(AComponent: TComponent; const AKey, AText: string);
+    /// <summary>Setzt den Wert APath von AComponent auf die Vorgabe zurück.</summary>
     procedure ResetValue(AComponent: TComponent; const AKey, APath: string);
+    /// <summary>Weist AComponent den Handler aus AEvent zu.</summary>
     procedure AssignEvent(AComponent: TComponent; const AKey: string; const AEvent: TAtlasUndoEvent);
+    /// <summary>Merkt Lesefehler und liest weiter.</summary>
     procedure ReaderError(Reader: TReader; const Message: TReaderText; var Handled: Boolean);
   public
+    /// <summary>Ausführen im Designer ASurface; AReasons: Texte der Gründe.</summary>
     constructor Create(const ASurface: IAtlasDesignSurface; const AReasons: TAtlasUndoReasons);
     /// <summary>Führt APlan aus und gleicht danach die Werte mit ATarget ab.</summary>
     procedure Run(const APlan: TAtlasUndoPlan; const ATarget: string);
     /// <summary>Nicht hergestellt: „Schlüssel (Grund)“.</summary>
     property Failures: TArray<string> read FFailures;
+    /// <summary>Handler, die im Code fehlen.</summary>
     property MissingMethods: TArray<TAtlasUndoMissingMethod> read FMissing;
   end;
 

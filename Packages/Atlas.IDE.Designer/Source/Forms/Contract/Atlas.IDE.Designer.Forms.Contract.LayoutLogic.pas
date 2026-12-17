@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.LayoutLogic;
-
-// Logik des Features Forms für das Hosting, Gruppe Layout (Anordnung und Maße; #3093): je Bereich die Schnittstelle
-// aus dem Contract. Root füllt den Record (Atlas.IDE.Designer.Forms.LayoutLogic), die Shell reicht ihn beim Anmelden
-// an TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) und nimmt ihn beim Abmelden zurück.
+﻿/// <summary>Vertrag der Logik des Features Forms für das Hosting, Gruppe Layout: je Bereich die
+/// Schnittstelle.</summary>
+/// <remarks>
+/// Logik des Features Forms für das Hosting, Gruppe Layout (Anordnung und Maße; #3093): je Bereich die Schnittstelle
+/// aus dem Contract. Root füllt den Record (Atlas.IDE.Designer.Forms.LayoutLogic), die Shell reicht ihn beim Anmelden
+/// an TAtlasLayoutLogic (Atlas.IDE.Designer.Forms.Hosting.LayoutLogic) und nimmt ihn beim Abmelden zurück.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.LayoutLogic;
 
 interface
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.DataBindings;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.DataBindings (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.DataBindings: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.DataBindings (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.DataBindings;
 
 interface
 
@@ -75,9 +77,11 @@ type
 
   /// <summary>Logik von TAtlasDataBindings für das Hosting.</summary>
   IAtlasDataBindings = interface
+    /// <summary>Glieder zur Auswahl ASelected (Name im Modul AModule) über alle Objekte AAll.</summary>
     ['{A697266C-17DE-46F9-8CA4-3728061DD36E}']
     function Trail(const AAll: TArray<TAtlasBindingObject>; const AModule, ASelected: string)
       : TAtlasBindingTrail;
+    /// <summary>Kennung der Objekte und ihrer Verweise, um Änderungen zu erkennen.</summary>
     function Signature(const AAll: TArray<TAtlasBindingObject>): string;
   end;
 

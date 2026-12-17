@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Designer.Shell.Services;
-
-// Dienste von Base für das Hosting des Designers (#3093): Die Shell holt die Änderungen am Code (IAtlasCodeEdits),
-// die Dienste des Hosts (IAtlasHostServices) und die Listen im Ergebnisfenster (IAtlasResultsItems) aus der Registry
-// von Base, reicht die laufende Serversitzung weiter, legt Leerlauf-Wächter des Compilers über
-// TAtlasIdeBuildIdleGate an und reicht den Papierkorb des Änderungsprotokolls weiter (TAtlasFormsServices). Dazu
-// reicht sie die Logik aus Root an die Zugänge des Hostings (TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic,
-// TAtlasStateLogic). Die Composition ruft Provide beim Anmelden und Revoke beim Abmelden (Modulregel 3).
+﻿/// <summary>Dienste von Base für das Hosting des Designers.</summary>
+/// <remarks>
+/// Dienste von Base für das Hosting des Designers (#3093): Die Shell holt die Änderungen am Code (IAtlasCodeEdits),
+/// die Dienste des Hosts (IAtlasHostServices) und die Listen im Ergebnisfenster (IAtlasResultsItems) aus der Registry
+/// von Base, reicht die laufende Serversitzung weiter, legt Leerlauf-Wächter des Compilers über
+/// TAtlasIdeBuildIdleGate an und reicht den Papierkorb des Änderungsprotokolls weiter (TAtlasFormsServices). Dazu
+/// reicht sie die Logik aus Root an die Zugänge des Hostings (TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic,
+/// TAtlasStateLogic). Die Composition ruft Provide beim Anmelden und Revoke beim Abmelden (Modulregel 3).</remarks>
+unit Atlas.IDE.Designer.Shell.Services;
 
 interface
 
@@ -15,6 +16,8 @@ uses
 type
   TAtlasDesignerShellServices = class
   public
+    /// <summary>Dienste von Base für das Hosting: Änderungen am Code, Host, Ergebnislisten, Sitzung, Leerlauf-Wächter
+    /// und Papierkorb.</summary>
     class function New: TAtlasDesignerServices; static;
     /// <summary>Logik und Dienste an das Hosting reichen.</summary>
     class procedure Provide; static;

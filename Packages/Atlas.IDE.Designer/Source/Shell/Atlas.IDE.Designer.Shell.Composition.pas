@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Designer.Shell.Composition;
-
-// Modul Designer (#1455): einzige Unit, die die Designer-Leiste
-// (#1442) über dem Formular-Designer erzeugt. Sie meldet in ihrer
-// Initialisierung das Modul „atlas.designer“ (Modulschalter designer, #1454)
-// bei der Registry von Base an und stellt über dessen Scope den Teil
-// DesignerBar der Feature-Tabelle und Hörer für Einstellungen und Thema
-// bereit, dazu Befehl, Menüeinträge und Taste „Im Designer zeigen“ (#511,
-// designer.showInDesigner) und „Eigenschaften suchen …“ im Atlas-Menü (#524,
-// designer.propertySearch) sowie „Verwendungen im Code“ im Atlas-Menü (#750,
-// designer.usages) und das eigene Desktop-Layout im Designer mit dem Befehl
-// „Aktuelles Layout als Designer-Layout speichern …“ (#2079, designer.layout).
-// Die andockbaren Fenster der Leiste, Atlas-Struktur (designer.structure) und
-// Ereignis-Karte (designer.eventMap), öffnen auch die Befehle
-// Atlas.DesignerStructure und Atlas.DesignerEventMap: im Untermenü Designer
-// des Atlas-Menüs und unter Ansicht › Atlas › Designer, sichtbar nur bei
-// laufender Leiste (editor.designerBar) und eingeschalteter Funktion.
-// Die Benachrichtigungen des Designers (#722, Teil Forms) bleiben in
-// Base. Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
-// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
-// Modulklasse, Befehle, Menü und Taste stehen in Atlas.IDE.Designer.Adapters.Module; was die Befehle tun, reicht die
-// Composition als Methodenreferenzen hinein. Beim Anmelden bekommt das Hosting seine Logik (TAtlasLayoutLogic,
-// TAtlasToolLogic, TAtlasModelLogic, TAtlasStateLogic) und die Dienste von Base (TAtlasFormsServices); beim Abmelden
-// nimmt die Composition beides zurück (#3093).
+﻿/// <summary>Modul Designer: meldet das Modul an und erzeugt die Designer-Leiste über dem Formular-Designer.</summary>
+/// <remarks>
+/// Modul Designer (#1455): einzige Unit, die die Designer-Leiste
+/// (#1442) über dem Formular-Designer erzeugt. Sie meldet in ihrer
+/// Initialisierung das Modul „atlas.designer“ (Modulschalter designer, #1454)
+/// bei der Registry von Base an und stellt über dessen Scope den Teil
+/// DesignerBar der Feature-Tabelle und Hörer für Einstellungen und Thema
+/// bereit, dazu Befehl, Menüeinträge und Taste „Im Designer zeigen“ (#511,
+/// designer.showInDesigner) und „Eigenschaften suchen …“ im Atlas-Menü (#524,
+/// designer.propertySearch) sowie „Verwendungen im Code“ im Atlas-Menü (#750,
+/// designer.usages) und das eigene Desktop-Layout im Designer mit dem Befehl
+/// „Aktuelles Layout als Designer-Layout speichern …“ (#2079, designer.layout).
+/// Die andockbaren Fenster der Leiste, Atlas-Struktur (designer.structure) und
+/// Ereignis-Karte (designer.eventMap), öffnen auch die Befehle
+/// Atlas.DesignerStructure und Atlas.DesignerEventMap: im Untermenü Designer
+/// des Atlas-Menüs und unter Ansicht › Atlas › Designer, sichtbar nur bei
+/// laufender Leiste (editor.designerBar) und eingeschalteter Funktion.
+/// Die Benachrichtigungen des Designers (#722, Teil Forms) bleiben in
+/// Base. Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
+/// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
+/// Modulklasse, Befehle, Menü und Taste stehen in Atlas.IDE.Designer.Adapters.Module; was die Befehle tun, reicht die
+/// Composition als Methodenreferenzen hinein. Beim Anmelden bekommt das Hosting seine Logik (TAtlasLayoutLogic,
+/// TAtlasToolLogic, TAtlasModelLogic, TAtlasStateLogic) und die Dienste von Base (TAtlasFormsServices); beim Abmelden
+/// nimmt die Composition beides zurück (#3093).</remarks>
+unit Atlas.IDE.Designer.Shell.Composition;
 
 interface
 

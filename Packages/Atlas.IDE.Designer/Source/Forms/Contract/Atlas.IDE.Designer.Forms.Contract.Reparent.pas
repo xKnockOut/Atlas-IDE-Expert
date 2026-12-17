@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.Reparent;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.Reparent (#2565): Datentypen und die Schnittstelle der Logik, mit der das
-// Hosting markierte Steuerelemente in einen vorhandenen Container umhängt. Die Logik selbst steht in Root; die Shell
-// reicht sie über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Reparent: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Reparent (#2565): Datentypen und die Schnittstelle der Logik, mit der das
+/// Hosting markierte Steuerelemente in einen vorhandenen Container umhängt. Die Logik selbst steht in Root; die Shell
+/// reicht sie über TAtlasToolLogic (Atlas.IDE.Designer.Forms.Hosting.ToolLogic) an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.Reparent;
 
 interface
 
@@ -27,6 +29,7 @@ type
     Align: TAtlasReparentAlign;
     /// <summary>-1 ohne TabOrder (kein TWinControl).</summary>
     TabOrder: Integer;
+    /// <summary>Steuerelement AName mit Lage ABounds, Anchors, Align und TabOrder.</summary>
     class function Create(const AName: string; const ABounds: TRect; AAnchors: TAtlasAnchorSet;
       AAlign: TAtlasReparentAlign; ATabOrder: Integer): TAtlasReparentItem; static;
   end;
@@ -47,8 +50,11 @@ type
 
   /// <summary>Logik von TAtlasReparent für das Hosting.</summary>
   IAtlasReparent = interface
+    /// <summary>Darf AMoving nach ATargetChain[0] (ATargetChain: Ziel, dann seine Eltern)?</summary>
     ['{6B0E2F55-3C1D-4E8A-9A57-1B7F0C3D9E21}']
     function CanTarget(const AMoving, ATargetChain: TArray<string>; const ACurrentParent: string): Boolean;
+    /// <summary>Plan für das Umhängen von AMoving in den Client ATargetClient neben AExisting; gesperrt bei zwei
+    /// Steuerelementen mit Align Client.</summary>
     function Plan(const AMoving, AExisting: TArray<TAtlasReparentItem>; const ATargetClient: TRect;
       AMargin: Integer; ARightToLeft: Boolean): TAtlasReparentPlan;
   end;

@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Designer.Forms.ExtractFrame;
-
-// Auswahl in einen Frame auslagern (#611), ohne VCL und Windows, auf dem Text
-// von Formular-DFM und Formular-Unit:
-// - Auswahl: Komponenten mit demselben Parent oder ein Container, dessen
-//   Kinder zum Frame werden (ContainerAsFrame). Der Frame übernimmt die Lage
-//   (Rechteck um die Auswahl bzw. der Container) sowie Align und Anchors, wenn
-//   es genau eine Komponente bzw. der Container ist; die Kinder rücken um die
-//   linke obere Ecke nach links oben.
-// - Formular-DFM: die erste Auswahl wird zu „inline frmAdresse: TfrmAdresse“,
-//   die übrigen entfallen. Handler, die im Formular bleiben, verbindet ein
-//   „inherited“-Block im inline-Block (wie die IDE es schreibt).
-// - Handler wandern mit (MoveHandlers), wenn nur verschobene Komponenten sie
-//   nutzen und der Formular-Code sie nicht aufruft; sonst bleiben sie mit
-//   Hinweis. Greift ein mitwandernder Handler auf ein Feld des Formulars zu,
-//   das bleibt, steht das als Problem in den Hinweisen.
-// - Formular-Unit: Felder und Handler der verschobenen Komponenten entfallen,
-//   dazu ein Feld für den Frame, die Frame-Unit in den uses; Zugriffe im Code
-//   (edtName.Text) werden zu frmAdresse.edtName.Text, ohne Zeichenketten und
-//   Kommentare.
-// - Frame-Unit: Klasse mit den Feldern und mitwandernden Handlern; uses wie
-//   im Formular, Vcl.Forms ergänzt.
+﻿/// <summary>Auswahl in einen Frame auslagern, ohne VCL und Windows, auf dem Text von Formular-DFM und
+/// Formular-Unit.</summary>
+/// <remarks>
+/// Auswahl in einen Frame auslagern (#611), ohne VCL und Windows, auf dem Text
+/// von Formular-DFM und Formular-Unit:
+/// - Auswahl: Komponenten mit demselben Parent oder ein Container, dessen
+///   Kinder zum Frame werden (ContainerAsFrame). Der Frame übernimmt die Lage
+///   (Rechteck um die Auswahl bzw. der Container) sowie Align und Anchors, wenn
+///   es genau eine Komponente bzw. der Container ist; die Kinder rücken um die
+///   linke obere Ecke nach links oben.
+/// - Formular-DFM: die erste Auswahl wird zu „inline frmAdresse: TfrmAdresse“,
+///   die übrigen entfallen. Handler, die im Formular bleiben, verbindet ein
+///   „inherited“-Block im inline-Block (wie die IDE es schreibt).
+/// - Handler wandern mit (MoveHandlers), wenn nur verschobene Komponenten sie
+///   nutzen und der Formular-Code sie nicht aufruft; sonst bleiben sie mit
+///   Hinweis. Greift ein mitwandernder Handler auf ein Feld des Formulars zu,
+///   das bleibt, steht das als Problem in den Hinweisen.
+/// - Formular-Unit: Felder und Handler der verschobenen Komponenten entfallen,
+///   dazu ein Feld für den Frame, die Frame-Unit in den uses; Zugriffe im Code
+///   (edtName.Text) werden zu frmAdresse.edtName.Text, ohne Zeichenketten und
+///   Kommentare.
+/// - Frame-Unit: Klasse mit den Feldern und mitwandernden Handlern; uses wie
+///   im Formular, Vcl.Forms ergänzt.</remarks>
+unit Atlas.IDE.Designer.Forms.ExtractFrame;
 
 interface
 
@@ -42,8 +44,10 @@ type
   /// <summary>IAtlasExtractFrame über die Klassenmethoden von TAtlasExtractFrame (für das Hosting).</summary>
   TAtlasExtractFrameService = class(TInterfacedObject, IAtlasExtractFrame)
   public
+    /// <inheritdoc/>
     function Run(const AFormDfm, AFormUnit, AFormClass: string; const AOptions: TAtlasExtractOptions)
       : TAtlasExtractResult;
+    /// <inheritdoc/>
     function Suggest(const AName: string; out AFrameClass, AFrameUnit, AInstance: string): Boolean;
   end;
 

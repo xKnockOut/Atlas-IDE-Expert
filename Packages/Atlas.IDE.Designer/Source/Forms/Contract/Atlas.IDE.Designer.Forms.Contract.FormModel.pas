@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.FormModel;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.FormModel (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.FormModel: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.FormModel (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.FormModel;
 
 interface
 
@@ -12,6 +14,7 @@ type
   TAtlasFormValue = record
     Path: string;
     Value: string;
+    /// <summary>Wert AValue der Eigenschaft APath.</summary>
     class function Create(const APath, AValue: string): TAtlasFormValue; static;
     /// <summary>„Font.Name = 'Tahoma'“.</summary>
     function Text: string;
@@ -33,8 +36,10 @@ type
 
   /// <summary>Logik von TAtlasFormModel für das Hosting.</summary>
   IAtlasFormModel = interface
+    /// <summary>Objekte des Formulartexts in Textreihenfolge, das Formular zuerst.</summary>
     ['{5ACA3DC3-874C-4361-A426-A8A85509E0DB}']
     function Parse(const AText: string): TArray<TAtlasFormObject>;
+    /// <summary>Index des Objekts AName ohne Groß-/Kleinschreibung; -1 ohne es.</summary>
     function IndexOf(const AObjects: TArray<TAtlasFormObject>; const AName: string): Integer;
   end;
 

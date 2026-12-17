@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Designer.Forms.Similar;
-
-// Gleiche Komponenten im Designer auswählen (#738), ohne VCL und Windows.
-// Bezug ist eine Komponente des Formulars (die zuerst gewählte); gesucht wird
-// nach gleicher Klasse, Klasse samt Nachfahren (bei Mehrfachauswahl ab der
-// nächsten gemeinsamen Basisklasse), gleichem Elternelement, Kindern bzw.
-// allen Nachkommen eines Containers, gleichem gespeicherten Eigenschaftswert
-// und gleichem Ereignis-Handler; dazu „Auswahl umkehren“.
-// - Bereich: ganzes Formular oder nur das Elternelement des Bezugs.
-// - Ist der Bezug ein Steuerelement, zählen nur Steuerelemente; ist er
-//   nichtvisuell, auch die nichtvisuellen.
-// - Merge setzt das Ergebnis an die Stelle der Auswahl oder ergänzt sie
-//   (Umschalt).
+﻿/// <summary>Gleiche Komponenten im Designer auswählen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Gleiche Komponenten im Designer auswählen (#738), ohne VCL und Windows.
+/// Bezug ist eine Komponente des Formulars (die zuerst gewählte); gesucht wird
+/// nach gleicher Klasse, Klasse samt Nachfahren (bei Mehrfachauswahl ab der
+/// nächsten gemeinsamen Basisklasse), gleichem Elternelement, Kindern bzw.
+/// allen Nachkommen eines Containers, gleichem gespeicherten Eigenschaftswert
+/// und gleichem Ereignis-Handler; dazu „Auswahl umkehren“.
+/// - Bereich: ganzes Formular oder nur das Elternelement des Bezugs.
+/// - Ist der Bezug ein Steuerelement, zählen nur Steuerelemente; ist er
+///   nichtvisuell, auch die nichtvisuellen.
+/// - Merge setzt das Ergebnis an die Stelle der Auswahl oder ergänzt sie
+///   (Umschalt).</remarks>
+unit Atlas.IDE.Designer.Forms.Similar;
 
 interface
 
@@ -39,9 +40,13 @@ type
   /// <summary>IAtlasSimilar über die Klassenmethoden von TAtlasSimilar (für das Hosting).</summary>
   TAtlasSimilarService = class(TInterfacedObject, IAtlasSimilar)
   public
+    /// <inheritdoc/>
     function Reference(const AItems: TArray<TAtlasSimilarItem>): Integer;
+    /// <inheritdoc/>
     function CommonBase(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer): string;
+    /// <inheritdoc/>
     function Find(const AItems: TArray<TAtlasSimilarItem>; const AQuery: TAtlasSimilarQuery): TArray<Integer>;
+    /// <inheritdoc/>
     function OfferedValues(const AItem: TAtlasSimilarItem): TArray<string>;
   end;
 

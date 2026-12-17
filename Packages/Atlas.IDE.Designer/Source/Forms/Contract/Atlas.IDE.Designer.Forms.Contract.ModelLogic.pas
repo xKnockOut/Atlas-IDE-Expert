@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.ModelLogic;
-
-// Logik des Features Forms für das Hosting, Gruppe Model (Formularmodell, Namen, Code und Suche; #3093): je Bereich
-// die Schnittstelle aus dem Contract. Root füllt den Record (Atlas.IDE.Designer.Forms.ModelLogic), die Shell reicht
-// ihn beim Anmelden an TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) und nimmt ihn beim Abmelden
-// zurück.
+﻿/// <summary>Vertrag der Logik des Features Forms für das Hosting, Gruppe Model: je Bereich die Schnittstelle.</summary>
+/// <remarks>
+/// Logik des Features Forms für das Hosting, Gruppe Model (Formularmodell, Namen, Code und Suche; #3093): je Bereich
+/// die Schnittstelle aus dem Contract. Root füllt den Record (Atlas.IDE.Designer.Forms.ModelLogic), die Shell reicht
+/// ihn beim Anmelden an TAtlasModelLogic (Atlas.IDE.Designer.Forms.Hosting.ModelLogic) und nimmt ihn beim Abmelden
+/// zurück.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.ModelLogic;
 
 interface
 

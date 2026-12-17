@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.InsertSpace;
-
-// Platz im Designer einfügen und entfernen (#740), ohne VCL und Windows. Am
-// Beispiel einer waagerechten Linie bei y (Rows; Columns entsprechend mit
-// links und rechts):
-// - Steuerelemente ohne Align mit Oberkante ≥ y rücken um den Betrag.
-// - Wer die Linie schneidet (Oberkante < y < Unterkante), wird nur mit
-//   [akTop, akBottom] länger; sonst bleibt er und steht in Untouched.
-// - Ausgerichtete Steuerelemente (Align) ordnet die VCL selbst; sie bleiben.
-//   Unten ausgerichtete (alBottom) begrenzen die nutzbare Fläche.
-// - Entfernen geht höchstens bis zum nächsten Steuerelement über der Linie
-//   (ohne eines bis zum Rand).
-// - Parent: Einfügen lässt ihn um den Betrag wachsen, wenn der Inhalt sonst
-//   nicht mehr hineinpasst. Entfernen lässt ihn schrumpfen, wenn Einfügen
-//   desselben Betrags ihn hätte wachsen lassen (der Rand unter dem Inhalt
-//   bleibt so gleich). Die Kette nach oben rechnet der Aufrufer Ebene für
-//   Ebene mit derselben Funktion: Linie an der alten Unterkante des
-//   gewachsenen Kinds, Betrag = dessen Wachstum.
+﻿/// <summary>Platz im Designer einfügen und entfernen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Platz im Designer einfügen und entfernen (#740), ohne VCL und Windows. Am
+/// Beispiel einer waagerechten Linie bei y (Rows; Columns entsprechend mit
+/// links und rechts):
+/// - Steuerelemente ohne Align mit Oberkante ≥ y rücken um den Betrag.
+/// - Wer die Linie schneidet (Oberkante &lt; y &lt; Unterkante), wird nur mit
+///   [akTop, akBottom] länger; sonst bleibt er und steht in Untouched.
+/// - Ausgerichtete Steuerelemente (Align) ordnet die VCL selbst; sie bleiben.
+///   Unten ausgerichtete (alBottom) begrenzen die nutzbare Fläche.
+/// - Entfernen geht höchstens bis zum nächsten Steuerelement über der Linie
+///   (ohne eines bis zum Rand).
+/// - Parent: Einfügen lässt ihn um den Betrag wachsen, wenn der Inhalt sonst
+///   nicht mehr hineinpasst. Entfernen lässt ihn schrumpfen, wenn Einfügen
+///   desselben Betrags ihn hätte wachsen lassen (der Rand unter dem Inhalt
+///   bleibt so gleich). Die Kette nach oben rechnet der Aufrufer Ebene für
+///   Ebene mit derselben Funktion: Linie an der alten Unterkante des
+///   gewachsenen Kinds, Betrag = dessen Wachstum.</remarks>
+unit Atlas.IDE.Designer.Forms.InsertSpace;
 
 interface
 
@@ -39,8 +40,10 @@ type
   /// <summary>IAtlasInsertSpace über die Klassenmethoden von TAtlasInsertSpace (für das Hosting).</summary>
   TAtlasInsertSpaceService = class(TInterfacedObject, IAtlasInsertSpace)
   public
+    /// <inheritdoc/>
     function Apply(const AItems: TArray<TAtlasSpaceItem>; AAxis: TAtlasSpaceAxis; ALine, AAmount: Integer;
       const AClient: TRect; AGrowParent: Boolean): TAtlasSpaceResult;
+    /// <inheritdoc/>
     function EndOf(const ARect: TRect; AAxis: TAtlasSpaceAxis): Integer;
   end;
 

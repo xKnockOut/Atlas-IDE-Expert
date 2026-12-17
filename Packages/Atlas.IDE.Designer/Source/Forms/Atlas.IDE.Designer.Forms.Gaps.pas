@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Designer.Forms.Gaps;
-
-// Abstandsgriffe im Designer (#734), ohne VCL und Windows:
-// - Detect erkennt, ob eine Auswahl eine Reihe (alle überlappen senkrecht,
-//   nebeneinander ohne Überlappung) oder eine Spalte (entsprechend
-//   waagerecht) bildet, ordnet sie nach Lage und misst die Abstände zwischen
-//   den Nachbarn. Gemischte oder überlappende Anordnungen ergeben None.
-// - Respace setzt alle Abstände auf denselben Wert; die Größen bleiben, nur
-//   Left bzw. Top ändern sich. Fester Punkt: Mitte der Gruppe, erste oder
-//   letzte Komponente.
-// - Snap rastet an den Werten aus designer.gapHandles.snapValues ein.
-// - Outside meldet Rechtecke, die aus dem Client des Parents ragen.
+﻿/// <summary>Abstandsgriffe im Designer, ohne VCL und Windows: Reihe oder Spalte erkennen und Abstände
+/// angleichen.</summary>
+/// <remarks>
+/// Abstandsgriffe im Designer (#734), ohne VCL und Windows:
+/// - Detect erkennt, ob eine Auswahl eine Reihe (alle überlappen senkrecht,
+///   nebeneinander ohne Überlappung) oder eine Spalte (entsprechend
+///   waagerecht) bildet, ordnet sie nach Lage und misst die Abstände zwischen
+///   den Nachbarn. Gemischte oder überlappende Anordnungen ergeben None.
+/// - Respace setzt alle Abstände auf denselben Wert; die Größen bleiben, nur
+///   Left bzw. Top ändern sich. Fester Punkt: Mitte der Gruppe, erste oder
+///   letzte Komponente.
+/// - Snap rastet an den Werten aus designer.gapHandles.snapValues ein.
+/// - Outside meldet Rechtecke, die aus dem Client des Parents ragen.</remarks>
+unit Atlas.IDE.Designer.Forms.Gaps;
 
 interface
 
@@ -25,6 +27,7 @@ type
     cSnapRange = TAtlasGapsConsts.cSnapRange;
     cMaxGap = TAtlasGapsConsts.cMaxGap;
   public
+    /// <summary>Erkennt, ob ARects eine Reihe oder Spalte bilden, und misst die Abstände; sonst Achse None.</summary>
     class function Detect(const ARects: TArray<TRect>): TAtlasGapLayout; static;
     /// <summary>Alle Abstände der Gruppe auf AGap; Ergebnis in der Reihenfolge von ARects.</summary>
     class function Respace(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout; AGap: Integer;
@@ -44,13 +47,20 @@ type
   /// <summary>IAtlasGaps über die Klassenmethoden von TAtlasGaps (für das Hosting).</summary>
   TAtlasGapsService = class(TInterfacedObject, IAtlasGaps)
   public
+    /// <inheritdoc/>
     function Detect(const ARects: TArray<TRect>): TAtlasGapLayout;
+    /// <inheritdoc/>
     function Respace(const ARects: TArray<TRect>; const ALayout: TAtlasGapLayout; AGap: Integer;
       AAnchor: TAtlasGapAnchor): TArray<TRect>;
+    /// <inheritdoc/>
     function Snap(AValue: Integer; const AValues: TArray<Integer>; ARange: Integer): Integer;
+    /// <inheritdoc/>
     function Deviating(const AGaps: TArray<Integer>): TArray<Boolean>;
+    /// <inheritdoc/>
     function Outside(const ARects: TArray<TRect>; const AClient: TRect): TArray<Boolean>;
+    /// <inheritdoc/>
     function ParseValues(const AText: string): TArray<Integer>;
+    /// <inheritdoc/>
     function AnchorOf(const AText: string): TAtlasGapAnchor;
   end;
 

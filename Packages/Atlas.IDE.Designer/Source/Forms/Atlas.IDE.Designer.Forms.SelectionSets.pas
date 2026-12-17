@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.SelectionSets;
-
-// Auswahlsätze im Designer (#739), ohne VCL und Windows: benannte Auswahlen
-// je Formular, die sich per Menü oder Taste wiederherstellen lassen.
-// - Je Formular (Schlüssel vom Aufrufer, z. B. der Dateipfad) eine geordnete
-//   Liste; die ersten neun Sätze haben die Tasten 1…9 in dieser Reihenfolge.
-// - Namensvorschlag aus dem gemeinsamen Wortteil der Komponentennamen
-//   (edtAdresseStrasse, edtAdressePlz → „Adresse“), sonst leer.
-// - Umbenannte Komponenten bleiben im Satz, gelöschte fallen heraus; ein
-//   leerer Satz bleibt stehen.
-// - Ablage als JSON {"version":1,"forms":{"<Schlüssel>":[{"name":…,
-//   "members":[…]}]}}; die DFM bleibt unberührt. StorePath und FormKey
-//   wählen Datei und Schlüssel (lokal je Pfad, gemeinsam je Dateiname).
-// - TAtlasSetMenu: Aktionen im Untermenü eines Satzes (Tag, gesperrt,
-//   Trennlinie), Umschalt/Strg beim Klick, Tasten 1…9 und die neue Auswahl
-//   beim Wiederherstellen, Hinzufügen und Entfernen.
+﻿/// <summary>Auswahlsätze im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Auswahlsätze im Designer (#739), ohne VCL und Windows: benannte Auswahlen
+/// je Formular, die sich per Menü oder Taste wiederherstellen lassen.
+/// - Je Formular (Schlüssel vom Aufrufer, z. B. der Dateipfad) eine geordnete
+///   Liste; die ersten neun Sätze haben die Tasten 1…9 in dieser Reihenfolge.
+/// - Namensvorschlag aus dem gemeinsamen Wortteil der Komponentennamen
+///   (edtAdresseStrasse, edtAdressePlz → „Adresse“), sonst leer.
+/// - Umbenannte Komponenten bleiben im Satz, gelöschte fallen heraus; ein
+///   leerer Satz bleibt stehen.
+/// - Ablage als JSON {"version":1,"forms":{"&lt;Schlüssel&gt;":[{"name":…,
+///   "members":[…]}]}}; die DFM bleibt unberührt. StorePath und FormKey
+///   wählen Datei und Schlüssel (lokal je Pfad, gemeinsam je Dateiname).
+/// - TAtlasSetMenu: Aktionen im Untermenü eines Satzes (Tag, gesperrt,
+///   Trennlinie), Umschalt/Strg beim Klick, Tasten 1…9 und die neue Auswahl
+///   beim Wiederherstellen, Hinzufügen und Entfernen.</remarks>
+unit Atlas.IDE.Designer.Forms.SelectionSets;
 
 interface
 
@@ -31,12 +32,17 @@ type
   private
     FForms: TDictionary<string, TArray<TAtlasSelectionSet>>;
     FChanged: Boolean;
+    /// <summary>Schlüssel des Formulars AForm (groß geschrieben).</summary>
     function Key(const AForm: string): string;
+    /// <summary>Legt die Sätze ASets für AForm ab; ohne Sätze fällt das Formular weg.</summary>
     procedure Store(const AForm: string; const ASets: TArray<TAtlasSelectionSet>);
+    /// <summary>Gibt es den Satz AIndex für AForm?</summary>
     function Valid(const AForm: string; AIndex: Integer): Boolean;
   public
+    /// <summary>Legt eine leere Ablage an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Auswahlsätze des Formulars AForm.</summary>
     function SetsOf(const AForm: string): TArray<TAtlasSelectionSet>;
     /// <summary>Neuer Satz am Ende; gibt es den Namen schon, ersetzt er dessen Mitglieder. Ergebnis: Index.
     /// </summary>
@@ -45,7 +51,9 @@ type
     procedure Replace(const AForm: string; AIndex: Integer; const AMembers: TArray<string>);
     /// <summary>Fehlende Mitglieder anhängen („Aktuelle Auswahl hinzufügen“).</summary>
     procedure Extend(const AForm: string; AIndex: Integer; const AMembers: TArray<string>);
+    /// <summary>Benennt den Satz AIndex in AName um; leere Namen wirken nicht.</summary>
     procedure Rename(const AForm: string; AIndex: Integer; const AName: string);
+    /// <summary>Löscht den Satz AIndex.</summary>
     procedure Delete(const AForm: string; AIndex: Integer);
     /// <summary>Satz um ADelta verschieben (−1 nach oben); ändert die Tasten.</summary>
     procedure Move(const AForm: string; AIndex, ADelta: Integer);
@@ -53,6 +61,7 @@ type
     procedure ComponentRenamed(const AForm, AOldName, ANewName: string);
     /// <summary>Komponente gelöscht: aus allen Sätzen des Formulars entfernen.</summary>
     procedure ComponentDeleted(const AForm, AName: string);
+    /// <summary>Auswahlsätze als JSON.</summary>
     function ToJson: string;
     /// <summary>Ersetzt den Inhalt; False bei unbrauchbarem Text (Inhalt dann leer).</summary>
     function LoadJson(const AText: string): Boolean;
@@ -98,42 +107,69 @@ type
   /// <summary>IAtlasSetMenu über die Klassenmethoden von TAtlasSetMenu (für das Hosting).</summary>
   TAtlasSetMenuService = class(TInterfacedObject, IAtlasSetMenu)
   public
+    /// <inheritdoc/>
     function TagOf(AIndex: Integer; AAction: TAtlasSetAction): Integer;
+    /// <inheritdoc/>
     function TryDecode(ATag: Integer; out AIndex: Integer; out AAction: TAtlasSetAction): Boolean;
+    /// <inheritdoc/>
     function ClickAction(AAction: TAtlasSetAction; AShift, ACtrl: Boolean): TAtlasSetAction;
+    /// <inheritdoc/>
     function Selects(AAction: TAtlasSetAction): Boolean;
+    /// <inheritdoc/>
     function Enabled(AAction: TAtlasSetAction; AMemberCount: Integer): Boolean;
+    /// <inheritdoc/>
     function BreakBefore(AAction: TAtlasSetAction): Boolean;
+    /// <inheritdoc/>
     function ShortcutIndex(AKey: Word; ACtrlShift: Boolean): Integer;
+    /// <inheritdoc/>
     function Combined(const ACurrent, ASet: TArray<TComponent>; AAction: TAtlasSetAction): TArray<TComponent>;
   end;
 
   /// <summary>TAtlasSelectionSets als IAtlasSelectionSets für das Hosting.</summary>
   TAtlasSelectionSetsInstance = class(TAtlasHeldInstance<TAtlasSelectionSets>, IAtlasSelectionSets)
   public
+    /// <inheritdoc/>
     function SetsOf(const AForm: string): TArray<TAtlasSelectionSet>;
+    /// <inheritdoc/>
     function Add(const AForm, AName: string; const AMembers: TArray<string>): Integer;
+    /// <inheritdoc/>
     procedure Replace(const AForm: string; AIndex: Integer; const AMembers: TArray<string>);
+    /// <inheritdoc/>
     procedure Extend(const AForm: string; AIndex: Integer; const AMembers: TArray<string>);
+    /// <inheritdoc/>
     procedure Rename(const AForm: string; AIndex: Integer; const AName: string);
+    /// <inheritdoc/>
     procedure Delete(const AForm: string; AIndex: Integer);
+    /// <inheritdoc/>
     procedure Move(const AForm: string; AIndex, ADelta: Integer);
+    /// <inheritdoc/>
     procedure ComponentRenamed(const AForm, AOldName, ANewName: string);
+    /// <inheritdoc/>
     procedure ComponentDeleted(const AForm, AName: string);
+    /// <inheritdoc/>
     function ToJson: string;
+    /// <inheritdoc/>
     function LoadJson(const AText: string): Boolean;
+    /// <inheritdoc/>
     function GetChanged: Boolean;
+    /// <inheritdoc/>
     procedure SetChanged(const AValue: Boolean);
   end;
 
   /// <summary>IAtlasSelectionSetStores über die Klassen dieser Unit.</summary>
   TAtlasSelectionSetStoresService = class(TInterfacedObject, IAtlasSelectionSetStores)
   public
+    /// <inheritdoc/>
     function New: IAtlasSelectionSets;
+    /// <inheritdoc/>
     function ShortcutOf(AIndex: Integer): Integer;
+    /// <inheritdoc/>
     function SuggestName(const AMembers: TArray<string>): string;
+    /// <inheritdoc/>
     function Missing(const ASet: TAtlasSelectionSet; const AExisting: TArray<string>): TArray<string>;
+    /// <inheritdoc/>
     function StorePath(const AFormFile: string; AShared: Boolean; const ALocalData, ATemp: string): string;
+    /// <inheritdoc/>
     function FormKey(const AFormFile: string; AShared: Boolean): string;
   end;
 

@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Designer.Forms.Usages;
-
-// Verwendungen einer Komponente im Code (#750), ohne IDE:
-// - KindAt ordnet einen Fundort der Referenzsuche ein: „schreibt“ bei einer
-//   Zuweisung an die Komponente oder eine Eigenschaft, „Ereignis“ bei einer
-//   Zuweisung an eine On…-Eigenschaft, „übergibt“, wenn die Komponente selbst
-//   ohne Eigenschaft dasteht (Argument, Sender-Vergleich, with, rechte Seite
-//   einer Zuweisung), sonst „liest“ (Eigenschaft gelesen, Methode gerufen).
-// - FieldLine findet die Felddeklaration in der Formular-Klasse; von dort
-//   fragt die IDE die Referenzsuche.
-// - HandlerLine findet die Implementierung eines Handlers aus der DFM.
-// - Bindings findet Eigenschaften anderer Komponenten, die in der DFM auf die
-//   Komponente zeigen (PopupMenu, Menu, Images, DataSource …).
-// - InScope filtert nach Suchbereich: Unit des Formulars, Projekt,
-//   Projektgruppe; ScopeOf liest ihn aus der Einstellung, CountInScope zählt.
-// - GroupCaption, HandlerOf, BindingOwner und FormOf bauen die Einträge des
-//   Ergebnisfensters und den Text des Zählers.
-// - TAtlasUsageWatch entprellt den Zähler im Statusfeld nach einem
-//   Auswahlwechsel.
+﻿/// <summary>Verwendungen einer Komponente im Code, ohne IDE.</summary>
+/// <remarks>
+/// Verwendungen einer Komponente im Code (#750), ohne IDE:
+/// - KindAt ordnet einen Fundort der Referenzsuche ein: „schreibt“ bei einer
+///   Zuweisung an die Komponente oder eine Eigenschaft, „Ereignis“ bei einer
+///   Zuweisung an eine On…-Eigenschaft, „übergibt“, wenn die Komponente selbst
+///   ohne Eigenschaft dasteht (Argument, Sender-Vergleich, with, rechte Seite
+///   einer Zuweisung), sonst „liest“ (Eigenschaft gelesen, Methode gerufen).
+/// - FieldLine findet die Felddeklaration in der Formular-Klasse; von dort
+///   fragt die IDE die Referenzsuche.
+/// - HandlerLine findet die Implementierung eines Handlers aus der DFM.
+/// - Bindings findet Eigenschaften anderer Komponenten, die in der DFM auf die
+///   Komponente zeigen (PopupMenu, Menu, Images, DataSource …).
+/// - InScope filtert nach Suchbereich: Unit des Formulars, Projekt,
+///   Projektgruppe; ScopeOf liest ihn aus der Einstellung, CountInScope zählt.
+/// - GroupCaption, HandlerOf, BindingOwner und FormOf bauen die Einträge des
+///   Ergebnisfensters und den Text des Zählers.
+/// - TAtlasUsageWatch entprellt den Zähler im Statusfeld nach einem
+///   Auswahlwechsel.</remarks>
+unit Atlas.IDE.Designer.Forms.Usages;
 
 interface
 
@@ -56,26 +57,39 @@ type
     class function HandlerOf(const AEvent: string): string; static;
     /// <summary>Bindende Komponente aus „Panel1.PopupMenu“.</summary>
     class function BindingOwner(const ABinding: string): string; static;
+    /// <summary>Form der Zahl ACount (keine, eine, mehrere).</summary>
     class function FormOf(ACount: Integer): TAtlasUsageForm; static;
   end;
 
   /// <summary>IAtlasDesignerUsages über die Klassenmethoden von TAtlasDesignerUsages (für das Hosting).</summary>
   TAtlasDesignerUsagesService = class(TInterfacedObject, IAtlasDesignerUsages)
   public
+    /// <inheritdoc/>
     function KindAt(const ALine: string; ACharacter: Integer): TAtlasUsageKind;
+    /// <inheritdoc/>
     function FieldLine(const ALines: TArray<string>; const AClassName, AName: string;
       out ACharacter: Integer): Integer;
+    /// <inheritdoc/>
     function HandlerLine(const ALines: TArray<string>; const AClassName, AMethod: string): Integer;
+    /// <inheritdoc/>
     function InScope(AScope: TAtlasUsageScope; const AFileName, AFormUnit: string;
       const AProjectFiles: TArray<string>): Boolean;
+    /// <inheritdoc/>
     function Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
+    /// <inheritdoc/>
     function Bindings(ARoot, ATarget: TComponent): TArray<string>;
+    /// <inheritdoc/>
     function ScopeOf(const AValue, AUnitKey, AGroupKey: string): TAtlasUsageScope;
+    /// <inheritdoc/>
     function CountInScope(AScope: TAtlasUsageScope; const AFiles: TArray<string>; const AFormUnit: string;
       const AProjectFiles: TArray<string>): Integer;
+    /// <inheritdoc/>
     function GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
+    /// <inheritdoc/>
     function HandlerOf(const AEvent: string): string;
+    /// <inheritdoc/>
     function BindingOwner(const ABinding: string): string;
+    /// <inheritdoc/>
     function FormOf(ACount: Integer): TAtlasUsageForm;
   end;
 

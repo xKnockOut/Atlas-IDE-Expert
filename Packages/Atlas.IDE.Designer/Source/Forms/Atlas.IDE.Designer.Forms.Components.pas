@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Designer.Forms.Components;
-
-// Designer-Leiste (#1442), ohne VCL und Windows:
-// - TAtlasDesignerSearch: Suche im Fenster „Komponenten suchen“ über die
-//   Komponenten des Formulars im Designer, ohne Groß-/Kleinschreibung, in
-//   Name, Caption/Text und Klasse (wählbar). Reihenfolge: gleicher Name,
-//   Name beginnt mit dem Suchwort, Wortanfang im Namen (nach „_“ oder vor
-//   einem Großbuchstaben, „OK“ in „btnOK“), irgendwo im Namen; danach Treffer
-//   nur in Caption/Text, dann nur in der Klasse. Unscharf (#539,
-//   designer.fuzzySearch): stehen die Zeichen des Suchworts nur in ihrer
-//   Reihenfolge in Name oder Caption („bspei“ in „btnSpeichern“), kommt der
-//   Treffer nach allen anderen. Bei Gleichstand nach Namen,
-//   dann nach Lage im Formular. Ohne Suchwort: alle Komponenten der Art nach
-//   Namen. Art: alle, Steuerelemente, nichtvisuelle, Container.
-// - TAtlasDesignerRowGroups: Zeilen der Liste mit Gruppenköpfen nach
-//   Elternelement (Hierarchie), nach Klasse oder flach; Gruppen in der
-//   Reihenfolge ihres besten Treffers.
-// - TAtlasDesignerAlign: Ausrichten der Auswahl (experimentell). Bezug ist die
-//   zuerst gewählte Komponente; Abstände verteilen hält die äußeren fest.
-//   StartsGroup gliedert das Menü am Pfeil.
-// - EventMethod: Methode, die „zum Ereignis springen“ im Suchfenster zeigt.
+﻿/// <summary>Designer-Leiste, ohne VCL und Windows: Suche, Zeilengruppen und Ausrichten der Komponenten.</summary>
+/// <remarks>
+/// Designer-Leiste (#1442), ohne VCL und Windows:
+/// - TAtlasDesignerSearch: Suche im Fenster „Komponenten suchen“ über die
+///   Komponenten des Formulars im Designer, ohne Groß-/Kleinschreibung, in
+///   Name, Caption/Text und Klasse (wählbar). Reihenfolge: gleicher Name,
+///   Name beginnt mit dem Suchwort, Wortanfang im Namen (nach „_“ oder vor
+///   einem Großbuchstaben, „OK“ in „btnOK“), irgendwo im Namen; danach Treffer
+///   nur in Caption/Text, dann nur in der Klasse. Unscharf (#539,
+///   designer.fuzzySearch): stehen die Zeichen des Suchworts nur in ihrer
+///   Reihenfolge in Name oder Caption („bspei“ in „btnSpeichern“), kommt der
+///   Treffer nach allen anderen. Bei Gleichstand nach Namen,
+///   dann nach Lage im Formular. Ohne Suchwort: alle Komponenten der Art nach
+///   Namen. Art: alle, Steuerelemente, nichtvisuelle, Container.
+/// - TAtlasDesignerRowGroups: Zeilen der Liste mit Gruppenköpfen nach
+///   Elternelement (Hierarchie), nach Klasse oder flach; Gruppen in der
+///   Reihenfolge ihres besten Treffers.
+/// - TAtlasDesignerAlign: Ausrichten der Auswahl (experimentell). Bezug ist die
+///   zuerst gewählte Komponente; Abstände verteilen hält die äußeren fest.
+///   StartsGroup gliedert das Menü am Pfeil.
+/// - EventMethod: Methode, die „zum Ereignis springen“ im Suchfenster zeigt.</remarks>
+unit Atlas.IDE.Designer.Forms.Components;
 
 interface
 
@@ -78,14 +79,18 @@ type
   /// <summary>IAtlasDesignerAlign über die Klassenmethoden von TAtlasDesignerAlign (für das Hosting).</summary>
   TAtlasDesignerAlignService = class(TInterfacedObject, IAtlasDesignerAlign)
   public
+    /// <inheritdoc/>
     function Apply(AKind: TAtlasAlignKind; const ARects: TArray<TRect>; const AParent: TRect): TArray<TRect>;
+    /// <inheritdoc/>
     function Applicable(AKind: TAtlasAlignKind; ACount: Integer): Boolean;
+    /// <inheritdoc/>
     function StartsGroup(AKind: TAtlasAlignKind): Boolean;
   end;
 
   /// <summary>IAtlasDesignerRowGroups über die Klassenmethoden von TAtlasDesignerRowGroups (für das Hosting).</summary>
   TAtlasDesignerRowGroupsService = class(TInterfacedObject, IAtlasDesignerRowGroups)
   public
+    /// <inheritdoc/>
     function Rows(const AItems: TArray<TAtlasDesignerItem>; const AHits: TArray<Integer>;
       AGrouping: TAtlasDesignerGrouping; const ARootName: string): TArray<TAtlasDesignerRow>;
   end;
@@ -93,10 +98,13 @@ type
   /// <summary>IAtlasDesignerSearch über die Klassenmethoden von TAtlasDesignerSearch (für das Hosting).</summary>
   TAtlasDesignerSearchService = class(TInterfacedObject, IAtlasDesignerSearch)
   public
+    /// <inheritdoc/>
     function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
       AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind; AFuzzy: Boolean): TArray<Integer>; overload;
+    /// <inheritdoc/>
     function Find(const AItems: TArray<TAtlasDesignerItem>; const APattern: string;
       AFields: TAtlasDesignerFields; AKind: TAtlasDesignerKind): TArray<Integer>; overload;
+    /// <inheritdoc/>
     function EventMethod(const AEvents: TArray<string>): string;
   end;
 

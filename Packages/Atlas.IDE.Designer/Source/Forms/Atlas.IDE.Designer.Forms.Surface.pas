@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Designer.Forms.Surface;
-
-// Formular-Designer der Werkzeuge ohne VCL und Open Tools API: Der Vertrag
-// IAtlasDesignSurface steht in Atlas.IDE.Designer.Forms.Contract, hier die
-// Benachrichtigungen des Designers (TAtlasDesignSurfaceListener) und die
-// Hilfen über einer Surface (Formulartext, Komponente zum Schlüssel).
-// Nur im Hauptthread.
+﻿/// <summary>Formular-Designer der Werkzeuge ohne VCL und Open Tools API: Benachrichtigungen und Hilfen über einer
+/// Surface.</summary>
+/// <remarks>
+/// Formular-Designer der Werkzeuge ohne VCL und Open Tools API: Der Vertrag
+/// IAtlasDesignSurface steht in Atlas.IDE.Designer.Forms.Contract, hier die
+/// Benachrichtigungen des Designers (TAtlasDesignSurfaceListener) und die
+/// Hilfen über einer Surface (Formulartext, Komponente zum Schlüssel).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Surface;
 
 interface
 
@@ -19,7 +21,9 @@ type
   public
     /// <summary>Komponente eingefügt, gelöscht oder Werte geändert.</summary>
     procedure ItemsChanged(const ASurface: IAtlasDesignSurface); virtual;
+    /// <summary>Die Auswahl im Designer hat sich geändert.</summary>
     procedure SelectionChanged(const ASurface: IAtlasDesignSurface); virtual;
+    /// <summary>Ein Formular wurde im Designer geöffnet.</summary>
     procedure Opened(const ASurface: IAtlasDesignSurface); virtual;
     /// <summary>Der Designer schließt; ASurface.Root ist noch das Formular.</summary>
     procedure Closed(const ASurface: IAtlasDesignSurface); virtual;

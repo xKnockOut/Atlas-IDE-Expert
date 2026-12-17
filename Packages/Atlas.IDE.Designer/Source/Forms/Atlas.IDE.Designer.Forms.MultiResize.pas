@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.MultiResize;
-
-// Gemeinsame Größengriffe im Designer (#737), ohne VCL und Windows: neue
-// Lage aller markierten Steuerelemente, wenn eins an einer Kante gezogen
-// wird.
-// - Kante Right/Bottom/Corner: rechte bzw. untere Kante bewegt sich;
-//   Left/Top: die linke bzw. obere, die gegenüberliegende bleibt.
-// - Modus Delta: alle ändern sich um denselben Betrag; Align: alle bekommen
-//   dieselbe Kante wie das gezogene.
-// - Mindestgröße je Steuerelement (sonst cMinSize); wer sie erreicht, bleibt
-//   stehen, die anderen ziehen weiter mit.
-// - Fixed (AutoSize, Align mit fester Größe) bleibt unverändert.
-// - Raster: die gezogene Kante rastet am Raster ein (0 = ohne).
-// - Nachbarn (Follow): nicht markierte Steuerelemente derselben Gruppe
-//   (Elternelement), die ganz hinter einer bewegten Kante liegen und sich
-//   quer mit dem Steuerelement überlappen, rücken um dessen Änderung mit; so
-//   bleibt ihr Abstand.
+﻿/// <summary>Gemeinsame Größengriffe im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Gemeinsame Größengriffe im Designer (#737), ohne VCL und Windows: neue
+/// Lage aller markierten Steuerelemente, wenn eins an einer Kante gezogen
+/// wird.
+/// - Kante Right/Bottom/Corner: rechte bzw. untere Kante bewegt sich;
+///   Left/Top: die linke bzw. obere, die gegenüberliegende bleibt.
+/// - Modus Delta: alle ändern sich um denselben Betrag; Align: alle bekommen
+///   dieselbe Kante wie das gezogene.
+/// - Mindestgröße je Steuerelement (sonst cMinSize); wer sie erreicht, bleibt
+///   stehen, die anderen ziehen weiter mit.
+/// - Fixed (AutoSize, Align mit fester Größe) bleibt unverändert.
+/// - Raster: die gezogene Kante rastet am Raster ein (0 = ohne).
+/// - Nachbarn (Follow): nicht markierte Steuerelemente derselben Gruppe
+///   (Elternelement), die ganz hinter einer bewegten Kante liegen und sich
+///   quer mit dem Steuerelement überlappen, rücken um dessen Änderung mit; so
+///   bleibt ihr Abstand.</remarks>
+unit Atlas.IDE.Designer.Forms.MultiResize;
 
 interface
 
@@ -33,20 +34,27 @@ type
       const ADrag: TAtlasResizeDrag): TAtlasResizeResult; static;
     /// <summary>Wirkt die Kante waagerecht (Breite) bzw. senkrecht (Höhe)?</summary>
     class function Horizontal(AEdge: TAtlasResizeEdge): Boolean; static;
+    /// <summary>Ändert die Kante AEdge die Höhe?</summary>
     class function Vertical(AEdge: TAtlasResizeEdge): Boolean; static;
     /// <summary>Gegenkante bei Alt: Right → Left, Bottom → Top, Corner bleibt.</summary>
     class function Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge; static;
+    /// <summary>Modus aus dem Text AText (align, sonst delta).</summary>
     class function ModeOf(const AText: string): TAtlasResizeMode; static;
   end;
 
   /// <summary>IAtlasMultiResize über die Klassenmethoden von TAtlasMultiResize (für das Hosting).</summary>
   TAtlasMultiResizeService = class(TInterfacedObject, IAtlasMultiResize)
   public
+    /// <inheritdoc/>
     function Apply(const AItems: TArray<TAtlasResizeItem>; const ANeighbours: TArray<TAtlasResizeNeighbour>;
       const ADrag: TAtlasResizeDrag): TAtlasResizeResult;
+    /// <inheritdoc/>
     function Horizontal(AEdge: TAtlasResizeEdge): Boolean;
+    /// <inheritdoc/>
     function Vertical(AEdge: TAtlasResizeEdge): Boolean;
+    /// <inheritdoc/>
     function Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge;
+    /// <inheritdoc/>
     function ModeOf(const AText: string): TAtlasResizeMode;
   end;
 

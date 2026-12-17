@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.SelectionBar;
-
-// Schnellleiste über einer Mehrfachauswahl im Designer (#735), ohne VCL und
-// Windows:
-// - Knöpfe (TAtlasBarItem) mit Schlüsseln für designer.selectionBar.items;
-//   ParseItems liest Auswahl und Reihenfolge, Unbekanntes fällt weg.
-// - Combine fasst die Werte einer Eigenschaft über alle markierten
-//   Komponenten zusammen: gemeinsam, gemischt oder bei keiner vorhanden, mit
-//   der Zahl der Komponenten, die sie haben („für 3 von 4“).
-// - Flag/SetFlag ergeben den Zustand eines Umschalters (an, aus, gemischt)
-//   für einen Wert bzw. ein Element einer Menge (Font.Style, Anchors);
-//   SetWith schaltet ein Element in einer Menge.
-// - NextFontSize: Schriftgröße in Punktschritten.
-// - Place: Lage der Leiste über (sonst unter) dem umschließenden Rechteck.
-// - Due: ob die Leiste jetzt stehen darf (Fokus, Modus, Verzögerung);
-//   TAtlasBarTracking verfolgt dafür Namen und Grenzen der Auswahl.
-// - TAtlasBarItems: Eigenschaft, Typ, Element und Beschriftung je Knopf.
-// - TAtlasBarHistory: Schritte zum Rückgängigmachen je Formulardatei.
+﻿/// <summary>Schnellleiste über einer Mehrfachauswahl im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Schnellleiste über einer Mehrfachauswahl im Designer (#735), ohne VCL und
+/// Windows:
+/// - Knöpfe (TAtlasBarItem) mit Schlüsseln für designer.selectionBar.items;
+///   ParseItems liest Auswahl und Reihenfolge, Unbekanntes fällt weg.
+/// - Combine fasst die Werte einer Eigenschaft über alle markierten
+///   Komponenten zusammen: gemeinsam, gemischt oder bei keiner vorhanden, mit
+///   der Zahl der Komponenten, die sie haben („für 3 von 4“).
+/// - Flag/SetFlag ergeben den Zustand eines Umschalters (an, aus, gemischt)
+///   für einen Wert bzw. ein Element einer Menge (Font.Style, Anchors);
+///   SetWith schaltet ein Element in einer Menge.
+/// - NextFontSize: Schriftgröße in Punktschritten.
+/// - Place: Lage der Leiste über (sonst unter) dem umschließenden Rechteck.
+/// - Due: ob die Leiste jetzt stehen darf (Fokus, Modus, Verzögerung);
+///   TAtlasBarTracking verfolgt dafür Namen und Grenzen der Auswahl.
+/// - TAtlasBarItems: Eigenschaft, Typ, Element und Beschriftung je Knopf.
+/// - TAtlasBarHistory: Schritte zum Rückgängigmachen je Formulardatei.</remarks>
+unit Atlas.IDE.Designer.Forms.SelectionBar;
 
 interface
 
@@ -95,30 +96,48 @@ type
   /// <summary>IAtlasBarItems über die Klassenmethoden von TAtlasBarItems (für das Hosting).</summary>
   TAtlasBarItemsService = class(TInterfacedObject, IAtlasBarItems)
   public
+    /// <inheritdoc/>
     function PathOf(AItem: TAtlasBarItem): string;
+    /// <inheritdoc/>
     function PropTypeOf(AItem: TAtlasBarItem): string;
+    /// <inheritdoc/>
     function ElementOf(AItem: TAtlasBarItem): string;
+    /// <inheritdoc/>
     function TextOf(AItem: TAtlasBarItem): string;
+    /// <inheritdoc/>
     function StateOf(AItem: TAtlasBarItem; const AProps: TArray<TAtlasBarProp>): TAtlasBarState;
+    /// <inheritdoc/>
     function HintArgument(AItem: TAtlasBarItem; const AFirstName: string): string;
   end;
 
   /// <summary>IAtlasSelectionBar über die Klassenmethoden von TAtlasSelectionBar (für das Hosting).</summary>
   TAtlasSelectionBarService = class(TInterfacedObject, IAtlasSelectionBar)
   public
+    /// <inheritdoc/>
     function ParseItems(const AText: string): TArray<TAtlasBarItem>;
+    /// <inheritdoc/>
     function GroupOf(AItem: TAtlasBarItem): Integer;
+    /// <inheritdoc/>
     function Combine(const AProps: TArray<TAtlasBarProp>): TAtlasBarValue;
+    /// <inheritdoc/>
     function SetHas(const ASet, AElement: string): Boolean;
+    /// <inheritdoc/>
     function SetWith(const ASet, AElement: string; AOn: Boolean): string;
+    /// <inheritdoc/>
     function Target(AState: TAtlasBarState): Boolean;
+    /// <inheritdoc/>
     function NextFontSize(ASize, AStep: Integer): Integer;
+    /// <inheritdoc/>
     function Place(const ASelection: TRect; const ASize: TSize; const AArea: TRect;
       AGap: Integer): TRect;
+    /// <inheritdoc/>
     function IsShortcut(const AMode: string): Boolean;
+    /// <inheritdoc/>
     function Due(AFocused, AShortcut, ARequested: Boolean; ANow, ASince: UInt64;
       ADelayMs: Integer): Boolean;
+    /// <inheritdoc/>
     function TryFontSize(const AText: string; out ASize: Integer): Boolean;
+    /// <inheritdoc/>
     function ColorChoices(const AUsed, AStandard: TArray<Integer>; out AUsedCount: Integer): TArray<Integer>;
   end;
 

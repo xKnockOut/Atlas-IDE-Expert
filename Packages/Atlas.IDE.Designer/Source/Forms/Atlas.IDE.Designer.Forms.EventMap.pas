@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.EventMap;
-
-// Ereignis-Karte des Formulars (#612), ohne VCL und Windows:
-// - Zuweisungen aus dem Formulartext (TAtlasFormModel, Ereignisse On… mit
-//   einem Bezeichner), Handler aus der Unit (veröffentlichte Methoden der
-//   Formularklasse vor dem ersten Sichtbarkeitsabschnitt bzw. unter
-//   „published“, mit Zeile und Zeilenzahl des Rumpfs).
-// - Befunde: leerer Handler (nur begin/end und Kommentare), Handler ohne
-//   Zuweisung (veröffentlicht, mit Parameter Sender, in keiner Zuweisung),
-//   Zuweisung auf eine Methode, die es in der Klasse nicht gibt.
-// - Gruppierung nach Komponente, Ereignis oder Handler; Filter nach Text
-//   (Komponente oder Handler), Ereignis und „nur Befunde“.
+﻿/// <summary>Ereignis-Karte des Formulars, ohne VCL und Windows: Zuweisungen, Handler und Befunde.</summary>
+/// <remarks>
+/// Ereignis-Karte des Formulars (#612), ohne VCL und Windows:
+/// - Zuweisungen aus dem Formulartext (TAtlasFormModel, Ereignisse On… mit
+///   einem Bezeichner), Handler aus der Unit (veröffentlichte Methoden der
+///   Formularklasse vor dem ersten Sichtbarkeitsabschnitt bzw. unter
+///   „published“, mit Zeile und Zeilenzahl des Rumpfs).
+/// - Befunde: leerer Handler (nur begin/end und Kommentare), Handler ohne
+///   Zuweisung (veröffentlicht, mit Parameter Sender, in keiner Zuweisung),
+///   Zuweisung auf eine Methode, die es in der Klasse nicht gibt.
+/// - Gruppierung nach Komponente, Ereignis oder Handler; Filter nach Text
+///   (Komponente oder Handler), Ereignis und „nur Befunde“.</remarks>
+unit Atlas.IDE.Designer.Forms.EventMap;
 
 interface
 
@@ -28,6 +29,7 @@ type
     /// <summary>AText in Komponente oder Handler; AEvent leer = alle Ereignisse.</summary>
     class function Filter(const ARows: TArray<TAtlasEventRow>; const AText, AEvent: string;
       AOnlyFindings: Boolean): TArray<TAtlasEventRow>; static;
+    /// <summary>Schlüssel der Zeile ARow für die Gruppierung AGroup (Ereignis, Handler oder Komponente).</summary>
     class function GroupKey(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string; static;
     /// <summary>Nach dem Schlüssel von AGroup sortiert, sonst in der Reihenfolge von ARows.</summary>
     class function Sorted(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup): TArray<TAtlasEventRow>;
@@ -52,16 +54,24 @@ type
   /// <summary>IAtlasEventMap über die Klassenmethoden von TAtlasEventMap (für das Hosting).</summary>
   TAtlasEventMapService = class(TInterfacedObject, IAtlasEventMap)
   public
+    /// <inheritdoc/>
     function Handlers(const AUnit, AFormClass: string): TArray<TAtlasEventHandler>;
+    /// <inheritdoc/>
     function Rows(const AObjects: TArray<TAtlasFormObject>;
       const AHandlers: TArray<TAtlasEventHandler>): TArray<TAtlasEventRow>;
+    /// <inheritdoc/>
     function Filter(const ARows: TArray<TAtlasEventRow>; const AText, AEvent: string;
       AOnlyFindings: Boolean): TArray<TAtlasEventRow>;
+    /// <inheritdoc/>
     function GroupKey(const ARow: TAtlasEventRow; AGroup: TAtlasEventGroup): string;
+    /// <inheritdoc/>
     function Sorted(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup): TArray<TAtlasEventRow>;
+    /// <inheritdoc/>
     function Events(const ARows: TArray<TAtlasEventRow>): TArray<string>;
+    /// <inheritdoc/>
     function Layout(const ARows: TArray<TAtlasEventRow>; AGroup: TAtlasEventGroup; const ANoGroup: string;
       out AHeaders: TArray<string>): TArray<Integer>;
+    /// <inheritdoc/>
     function HandlerRange(const AUnit, AFormClass, AHandler: string; out ADecl, AFirst, ALast: Integer): Boolean;
   end;
 

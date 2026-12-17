@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Designer.Forms.Instances;
-
-// Gemeinsamer Teil der Hüllen, mit denen zustandsbehaftete Root-Klassen des Features Forms als Contract-Schnittstelle
-// ans Hosting gehen (#3093): hält die Instanz und gibt sie frei, wenn sie der Hülle gehört.
+﻿/// <summary>Gemeinsamer Teil der Hüllen, mit denen zustandsbehaftete Root-Klassen als Contract-Schnittstelle ans
+/// Hosting gehen.</summary>
+/// <remarks>
+/// Gemeinsamer Teil der Hüllen, mit denen zustandsbehaftete Root-Klassen des Features Forms als Contract-Schnittstelle
+/// ans Hosting gehen (#3093): hält die Instanz und gibt sie frei, wenn sie der Hülle gehört.</remarks>
+unit Atlas.IDE.Designer.Forms.Instances;
 
 interface
 
@@ -12,6 +14,7 @@ type
     FImpl: T;
     FOwns: Boolean;
   public
+    /// <summary>Hülle um AImpl; mit AOwns gibt sie die Instanz frei.</summary>
     constructor Create(AImpl: T; AOwns: Boolean);
     destructor Destroy; override;
   end;

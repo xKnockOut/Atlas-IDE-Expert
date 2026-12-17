@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Designer.Forms.TabOrder;
-
-// Tab-Reihenfolge im Designer (#1442, #603), ohne VCL und Windows:
-// - TAtlasTabStop: Steuerelement mit TabOrder (TWinControl), Lage im Client
-//   der Wurzel, ob es den Fokus bekommt (TabStop) und ob es Kinder hat.
-// - TAtlasTabOrder.Issues: je Steuerelement die Auffälligkeit seiner Marke,
-//   je Elternelement: doppelte TabOrder, Lücke in der Folge und Rücksprung
-//   gegen die Lesereihenfolge (Zeile, dann links nach rechts bzw. bei
-//   rechts-nach-links rechts nach links). Rücksprünge zählen nur zwischen
-//   Steuerelementen, die Tab erreicht (TabStop oder Container).
-// - Paths: verschachtelte Reihenfolge als Pfad („2.1“ = Kind 1 im
-//   Container mit TabOrder 2); NamedPath derselbe Weg mit Namen für den
-//   Hinweis an der Marke.
-// - Groups/GroupOf: Farbgruppe je Container für die farbige Anzeige statt
-//   langer Pfade. Ein Container unterscheidet sich immer von seinem
-//   Elternelement und vom vorigen Container daneben; seine Kinder tragen
-//   seine Farbe.
-// - ReadingOrder: neue TabOrder je Steuerelement nach der Lesereihenfolge
-//   („Nach Lesereihenfolge sortieren“); Assignments: Folge von Zuweisungen,
-//   die nacheinander gesetzt genau diesen Stand ergibt (der Setter der VCL
-//   schiebt die Geschwister weiter).
-// - FromForm: Steuerelemente aus dem Formulartext (Formularmodell), für
-//   Tests auf Fixture-DFMs ohne IDE.
-// - TAtlasTabClicks: Modus „Reihenfolge klicken“: zählt je Elternelement ab
-//   0 hoch, merkt den alten Stand für Esc.
-// - TAtlasTabMarks: Marken und Rahmen für die Anzeige (Stil nach Zustand) und
-//   „Nach Lesereihenfolge sortieren“ mit dem Stand zum Rückgängigmachen.
+﻿/// <summary>Tab-Reihenfolge im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Tab-Reihenfolge im Designer (#1442, #603), ohne VCL und Windows:
+/// - TAtlasTabStop: Steuerelement mit TabOrder (TWinControl), Lage im Client
+///   der Wurzel, ob es den Fokus bekommt (TabStop) und ob es Kinder hat.
+/// - TAtlasTabOrder.Issues: je Steuerelement die Auffälligkeit seiner Marke,
+///   je Elternelement: doppelte TabOrder, Lücke in der Folge und Rücksprung
+///   gegen die Lesereihenfolge (Zeile, dann links nach rechts bzw. bei
+///   rechts-nach-links rechts nach links). Rücksprünge zählen nur zwischen
+///   Steuerelementen, die Tab erreicht (TabStop oder Container).
+/// - Paths: verschachtelte Reihenfolge als Pfad („2.1“ = Kind 1 im
+///   Container mit TabOrder 2); NamedPath derselbe Weg mit Namen für den
+///   Hinweis an der Marke.
+/// - Groups/GroupOf: Farbgruppe je Container für die farbige Anzeige statt
+///   langer Pfade. Ein Container unterscheidet sich immer von seinem
+///   Elternelement und vom vorigen Container daneben; seine Kinder tragen
+///   seine Farbe.
+/// - ReadingOrder: neue TabOrder je Steuerelement nach der Lesereihenfolge
+///   („Nach Lesereihenfolge sortieren“); Assignments: Folge von Zuweisungen,
+///   die nacheinander gesetzt genau diesen Stand ergibt (der Setter der VCL
+///   schiebt die Geschwister weiter).
+/// - FromForm: Steuerelemente aus dem Formulartext (Formularmodell), für
+///   Tests auf Fixture-DFMs ohne IDE.
+/// - TAtlasTabClicks: Modus „Reihenfolge klicken“: zählt je Elternelement ab
+///   0 hoch, merkt den alten Stand für Esc.
+/// - TAtlasTabMarks: Marken und Rahmen für die Anzeige (Stil nach Zustand) und
+///   „Nach Lesereihenfolge sortieren“ mit dem Stand zum Rückgängigmachen.</remarks>
+unit Atlas.IDE.Designer.Forms.TabOrder;
 
 interface
 
@@ -84,6 +85,7 @@ type
     FOriginal: TArray<TAtlasTabStop>;
     FActive: Boolean;
   public
+    /// <summary>Legt den Modus inaktiv an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Modus beginnen; AStops ist der Stand für Esc.</summary>
@@ -98,6 +100,7 @@ type
     function Restore: TArray<TAtlasTabAssignment>;
     /// <summary>Modus beenden (Enter bzw. nach Esc).</summary>
     procedure Reset;
+    /// <summary>Läuft der Modus „Reihenfolge klicken“?</summary>
     property Active: Boolean read FActive;
   end;
 
@@ -119,34 +122,46 @@ type
   /// <summary>IAtlasTabMarks über die Klassenmethoden von TAtlasTabMarks (für das Hosting).</summary>
   TAtlasTabMarksService = class(TInterfacedObject, IAtlasTabMarks)
   public
+    /// <inheritdoc/>
     function Marks(const AStops: TArray<TAtlasTabStop>; ARightToLeft, APaths: Boolean;
       const AGroups: TArray<Integer>; const AOffset: TPoint; const APicked: TFunc<string, Boolean>):
       TArray<TAtlasTabMark>;
+    /// <inheritdoc/>
     function Frames(const AStops: TArray<TAtlasTabStop>; const AGroups: TArray<Integer>): TArray<Integer>;
+    /// <inheritdoc/>
     function SortPlan(const AStops: TArray<TAtlasTabStop>; ARightToLeft: Boolean): TAtlasTabSortPlan;
   end;
 
   /// <summary>IAtlasTabOrder über die Klassenmethoden von TAtlasTabOrder (für das Hosting).</summary>
   TAtlasTabOrderService = class(TInterfacedObject, IAtlasTabOrder)
   public
+    /// <inheritdoc/>
     function Groups(const AStops: TArray<TAtlasTabStop>; ACount: Integer): TArray<Integer>;
   end;
 
   /// <summary>TAtlasTabClicks als IAtlasTabClicks für das Hosting.</summary>
   TAtlasTabClicksInstance = class(TAtlasHeldInstance<TAtlasTabClicks>, IAtlasTabClicks)
   public
+    /// <inheritdoc/>
     procedure Start(const AStops: TArray<TAtlasTabStop>);
+    /// <inheritdoc/>
     function Next(const AName, AParentName: string): Integer;
+    /// <inheritdoc/>
     function Clicked(const AName: string): Boolean;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function Restore: TArray<TAtlasTabAssignment>;
+    /// <inheritdoc/>
     procedure Reset;
+    /// <inheritdoc/>
     function GetActive: Boolean;
   end;
 
   /// <summary>IAtlasTabClickStates über die Klassen dieser Unit.</summary>
   TAtlasTabClickStatesService = class(TInterfacedObject, IAtlasTabClickStates)
   public
+    /// <inheritdoc/>
     function New: IAtlasTabClicks;
   end;
 

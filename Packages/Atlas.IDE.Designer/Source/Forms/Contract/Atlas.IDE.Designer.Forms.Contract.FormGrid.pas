@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.FormGrid;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.FormGrid (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.FormGrid: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.FormGrid (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.FormGrid;
 
 interface
 
@@ -24,6 +26,7 @@ type
     /// <summary>Grundlinie unter der Oberkante: beim Label der Ascent, beim Feld die Textzeile;
     /// -1 mehrzeilig.</summary>
     Baseline: Integer;
+    /// <summary>Steuerelement AName mit Lage ABounds; AIsLabel: Label, APartner: zugehöriges Feld.</summary>
     class function Create(const AName: string; const ABounds: TRect; AIsLabel: Boolean; const APartner: string;
       ABaseline: Integer): TAtlasGridItem; static;
   end;
@@ -45,6 +48,7 @@ type
 
   /// <summary>Logik von TAtlasFormGrid für das Hosting.</summary>
   IAtlasFormGrid = interface
+    /// <summary>Neue Lage der Steuerelemente AItems als Raster aus Label-Feld-Einträgen.</summary>
     ['{C2BA4182-A50D-49A5-97C1-59E1DBA411BB}']
     function Arrange(const AItems: TArray<TAtlasGridItem>;
       const AOptions: TAtlasGridOptions): TAtlasGridResult;

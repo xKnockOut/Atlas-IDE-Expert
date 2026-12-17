@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.FitContainer;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.FitContainer (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.FitContainer: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.FitContainer (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.FitContainer;
 
 interface
 
@@ -23,6 +25,7 @@ type
     Bounds: TRect;
     Align: TAtlasFitAlign;
     Anchors: TAtlasFitAnchors;
+    /// <summary>Kind mit Lage ABounds, Align AAlign und Anchors AAnchors.</summary>
     class function Create(const ABounds: TRect; AAlign: TAtlasFitAlign; AAnchors: TAtlasFitAnchors): TAtlasFitChild;
       static;
   end;
@@ -47,6 +50,8 @@ type
     AlignTopLeft: Boolean;
     /// <summary>Außenbreite vorgeben („alle auf dieselbe Breite“); 0 = rechnen.</summary>
     ForceOuterWidth: Integer;
+    /// <summary>Optionen: Modus AMode, Rand AMargin; mit AAlignTopLeft rücken die Kinder zuerst nach links
+    /// oben.</summary>
     class function Create(AMode: TAtlasFitMode; AMargin: Integer; AAlignTopLeft: Boolean): TAtlasFitOptions; static;
   end;
 
@@ -61,9 +66,11 @@ type
 
   /// <summary>Logik von TAtlasFitContainer für das Hosting.</summary>
   IAtlasFitContainer = interface
+    /// <summary>Neue Lage des Containers ABox und seiner Kinder AChildren nach den Optionen.</summary>
     ['{898BF429-B514-478E-BD90-9833918C0A37}']
     function Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
       const AOptions: TAtlasFitOptions): TAtlasFitResult;
+    /// <summary>Größte Außenbreite der Ergebnisse.</summary>
     function MaxOuterWidth(const AResults: TArray<TAtlasFitResult>): Integer;
   end;
 

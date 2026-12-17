@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Designer.Forms.Neighbours;
-
-// Räumliche Navigation im Designer (#745), ohne VCL und Windows: Nachbar
-// einer Komponente in einer Richtung, Elternelement, erstes Kind und nächster
-// Container derselben Ebene, alles auf Rechtecken im Client des Formulars.
-// - Kandidaten: Geschwister (gleiches Elternelement), deren Mittelpunkt in
-//   der Richtung jenseits der Kante des Bezugs liegt (kleine Toleranz für
-//   Überlappung).
-// - Gewichtung: Abstand in Bewegungsrichtung plus doppelt gewichteter
-//   Versatz quer dazu; wer sich quer überlappt (gleiche Zeile bzw. Spalte),
-//   geht vor.
-// - Ohne Kandidaten und mit ACross: am Rand des Elternelements in dessen
-//   Geschwister weiter, bei einem Container gleich in sein nächstes Kind.
-// - Nichtvisuelle Komponenten nur untereinander, nie mit Steuerelementen.
+﻿/// <summary>Räumliche Navigation im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Räumliche Navigation im Designer (#745), ohne VCL und Windows: Nachbar
+/// einer Komponente in einer Richtung, Elternelement, erstes Kind und nächster
+/// Container derselben Ebene, alles auf Rechtecken im Client des Formulars.
+/// - Kandidaten: Geschwister (gleiches Elternelement), deren Mittelpunkt in
+///   der Richtung jenseits der Kante des Bezugs liegt (kleine Toleranz für
+///   Überlappung).
+/// - Gewichtung: Abstand in Bewegungsrichtung plus doppelt gewichteter
+///   Versatz quer dazu; wer sich quer überlappt (gleiche Zeile bzw. Spalte),
+///   geht vor.
+/// - Ohne Kandidaten und mit ACross: am Rand des Elternelements in dessen
+///   Geschwister weiter, bei einem Container gleich in sein nächstes Kind.
+/// - Nichtvisuelle Komponenten nur untereinander, nie mit Steuerelementen.</remarks>
+unit Atlas.IDE.Designer.Forms.Neighbours;
 
 interface
 
@@ -40,11 +41,16 @@ type
   /// <summary>IAtlasNeighbours über die Klassenmethoden von TAtlasNeighbours (für das Hosting).</summary>
   TAtlasNeighboursService = class(TInterfacedObject, IAtlasNeighbours)
   public
+    /// <inheritdoc/>
     function IndexOf(const AItems: TArray<TAtlasNeighbourItem>; const AName: string): Integer;
+    /// <inheritdoc/>
     function Find(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
       ADirection: TAtlasNeighbourDirection; ACross: Boolean): Integer;
+    /// <inheritdoc/>
     function ParentOf(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer): Integer;
+    /// <inheritdoc/>
     function FirstChild(const AItems: TArray<TAtlasNeighbourItem>; AContainer: Integer): Integer;
+    /// <inheritdoc/>
     function NextContainer(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer;
       AForward: Boolean): Integer;
   end;
