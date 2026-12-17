@@ -25,6 +25,8 @@ type
     procedure RowsCollapseLibrary;
     [Test]
     procedure EnglishTitle;
+    [Test]
+    procedure NoneTextNamesKind;
   end;
 
 implementation
@@ -89,6 +91,14 @@ procedure TAtlasAsyncOriginTextsTests.EnglishTitle;
 begin
   TAtlasStrings.Language := TAtlasLanguage.English;
   Assert.AreEqual('Queued with TTask.Run from thread 7', TAtlasAsyncOriginTexts.Title(Entry(7), TAtlasAsyncKind.TaskRun));
+end;
+
+procedure TAtlasAsyncOriginTextsTests.NoneTextNamesKind;
+begin
+  Assert.IsTrue(TAtlasAsyncOriginTexts.NoneText(TAtlasAsyncKind.Queue).Contains('TThread.Queue'),
+    TAtlasAsyncOriginTexts.NoneText(TAtlasAsyncKind.Queue));
+  Assert.IsTrue(TAtlasAsyncOriginTexts.NoneText(TAtlasAsyncKind.TaskRun).Contains('TTask.Run'),
+    TAtlasAsyncOriginTexts.NoneText(TAtlasAsyncKind.TaskRun));
 end;
 
 end.

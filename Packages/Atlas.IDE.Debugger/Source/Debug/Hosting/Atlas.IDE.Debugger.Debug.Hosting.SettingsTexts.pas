@@ -39,14 +39,11 @@ type
   TAtlasDebugSettingsStrings = class
   public
     class function Text(AId: TAtlasDebugSettingsTextId): string; static;
-    /// <summary>Text mit Platzhaltern wie Format.</summary>
-    class function Fmt(AId: TAtlasDebugSettingsTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -211,11 +208,6 @@ const
 class function TAtlasDebugSettingsStrings.Text(AId: TAtlasDebugSettingsTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
-end;
-
-class function TAtlasDebugSettingsStrings.Fmt(AId: TAtlasDebugSettingsTextId; const AArgs: array of const): string;
-begin
-  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.

@@ -1,0 +1,3 @@
+﻿### Tests
+- Debugger: die Logik-Records der Composition (Haltepunkte, Aufrufstapel, Ausnahmen, Überwachungen, Ausführen, Halte ohne Quelltext, Ausgabe und Werte) sind gegen die Root-Funktionen geprüft; jede formatierte Meldung der Debugger-Texttabellen ist in beiden Sprachen geprüft, dazu weitere Befunde der Erklärung von Zugriffsverletzungen (ungültiger Zeiger, freigegebener Speicher, mehrere Ursachen, gescheiterte und abgebrochene Prüfungen), „Synchronize blockiert“ und die Herkunft ohne Eintrag (Teil von #3990)
+- Ungenutzte `Fmt` der Texttabellen für Befehle und Einstellungen entfernt (Teil von #3990)

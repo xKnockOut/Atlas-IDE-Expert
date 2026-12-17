@@ -31,8 +31,6 @@ type
   TAtlasDebugCommandsStrings = class
   public
     class function Text(AId: TAtlasDebugCommandsTextId): string; static;
-    /// <summary>Text mit Platzhaltern wie Format.</summary>
-    class function Fmt(AId: TAtlasDebugCommandsTextId; const AArgs: array of const): string; static;
     /// <summary>Name des Befehls Atlas.StepIntoTarget; der Text liegt in Base, weil ihn auch die Tastenbelegung
     /// und die Willkommensseite zeigen.</summary>
     class function StepIntoTargetCommand: string; static;
@@ -41,7 +39,6 @@ type
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -180,11 +177,6 @@ const
 class function TAtlasDebugCommandsStrings.Text(AId: TAtlasDebugCommandsTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
-end;
-
-class function TAtlasDebugCommandsStrings.Fmt(AId: TAtlasDebugCommandsTextId; const AArgs: array of const): string;
-begin
-  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 class function TAtlasDebugCommandsStrings.StepIntoTargetCommand: string;
