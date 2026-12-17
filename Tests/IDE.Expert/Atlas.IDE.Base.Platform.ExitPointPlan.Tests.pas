@@ -105,6 +105,10 @@ begin
   // Ohne Abfrage zählt auch eine Liste nicht.
   mFound := Parsed('{"query": "", "points": [{"kind": "exit", "line": 1, "character": 0, "endCharacter": 4}]}');
   Assert.IsFalse(mFound.Found);
+  // Eine unbekannte Abfrage zählt wie keine.
+  mFound := Parsed('{"query": "goto", "points": [{"kind": "exit", "line": 1, "character": 0, "endCharacter": 4}]}');
+  Assert.AreEqual(Ord(TAtlasExitPointQuery.None), Ord(mFound.Query));
+  Assert.IsFalse(mFound.Found);
   mFound := TAtlasExitPointSet.FromJson(nil);
   Assert.IsFalse(mFound.Found);
   Assert.IsFalse(mFound.HasBadge);

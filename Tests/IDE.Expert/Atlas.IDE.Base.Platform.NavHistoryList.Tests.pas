@@ -29,6 +29,14 @@ type
     procedure ListAndJumpToEntry;
     [Test]
     procedure ExcerptIsTrimmedAndShortened;
+    /// <summary>Ein Eintrag weit vorn im Vor-Verlauf: alles dazwischen wandert auf den Zurück-Stapel; ein Index
+    /// außerhalb des Verlaufs springt nicht; Clear leert alle drei Verläufe.</summary>
+    [Test]
+    procedure JumpAheadSkipsTheEntriesBetween;
+    /// <summary>Jump prüft den Index gegen den Verlauf seiner Art: ein älterer Zurück-Eintrag ohne Änderungen, eine
+    /// Änderung ohne Zurück-Verlauf, eine Änderung hinter dem Ende.</summary>
+    [Test]
+    procedure JumpChecksTheRangeOfItsOwnHistory;
   end;
 
 implementation
@@ -249,6 +257,80 @@ procedure TAtlasNavHistoryTests.ExcerptIsTrimmedAndShortened;
 begin
   Assert.AreEqual('if A then B;', TAtlasNavHistory.Excerpt(#9'  if A then B;  '));
   Assert.AreEqual(TAtlasNavHistory.cMaxExcerpt, Integer(Length(TAtlasNavHistory.Excerpt(StringOfChar('x', 200)))));
+end;
+
+procedure TAtlasNavHistoryTests.JumpAheadSkipsTheEntriesBetween;
+var
+  mHistory: TAtlasNavHistory;
+  mEntries: TArray<TAtlasNavListEntry>;
+  mTarget, mCurrent: TAtlasNavPlace;
+  mOutside: TAtlasNavListEntry;
+begin
+  mHistory := TAtlasNavHistory.Create;
+  try
+    mHistory.Jumped(At('A.pas', 1), At('B.pas', 1));
+    mHistory.Jumped(At('B.pas', 1), At('C.pas', 1));
+    mHistory.Jumped(At('C.pas', 1), At('D.pas', 1));
+    mHistory.Jumped(At('D.pas', 1), At('E.pas', 1));
+    mCurrent := At('E.pas', 1);
+    while mHistory.BackCount > 1 do
+    begin
+      Assert.IsTrue(mHistory.StepBack(mCurrent, mTarget));
+      mCurrent := mTarget;
+    end;
+    Assert.AreEqual('B.pas', mCurrent.FileName);
+    mEntries := mHistory.Entries;
+    // Vor: E (am weitesten), D, C; Zurück: A.
+    Assert.AreEqual('E.pas', mEntries[0].Place.FileName);
+    mOutside := mEntries[0];
+    mOutside.Index := 3;
+    Assert.IsFalse(mHistory.Jump(mOutside, mCurrent, mTarget), 'Index hinter dem Vor-Verlauf');
+    Assert.AreEqual(3, mHistory.ForwardCount, 'unverändert');
+    Assert.IsTrue(mHistory.Jump(mEntries[0], mCurrent, mTarget));
+    Assert.AreEqual('E.pas', mTarget.FileName);
+    Assert.AreEqual(0, mHistory.ForwardCount);
+    Assert.AreEqual(4, mHistory.BackCount, 'A, B, C und D');
+    mHistory.Edited(At('X.pas', 5));
+    Assert.IsTrue(mHistory.StepBack(mTarget, mCurrent));
+    Assert.AreEqual(1, mHistory.ForwardCount);
+    mHistory.Clear;
+    Assert.AreEqual(0, mHistory.BackCount);
+    Assert.AreEqual(0, mHistory.ForwardCount);
+    Assert.AreEqual(0, mHistory.EditCount);
+    Assert.AreEqual(0, Integer(Length(mHistory.Entries)));
+    Assert.IsFalse(mHistory.StepBack(mCurrent, mTarget), 'nach Clear kein Zurück');
+  finally
+    mHistory.Free;
+  end;
+end;
+
+procedure TAtlasNavHistoryTests.JumpChecksTheRangeOfItsOwnHistory;
+var
+  mHistory: TAtlasNavHistory;
+  mEntries: TArray<TAtlasNavListEntry>;
+  mTarget: TAtlasNavPlace;
+  mBehind: TAtlasNavListEntry;
+begin
+  mHistory := TAtlasNavHistory.Create;
+  try
+    mHistory.Jumped(At('A.pas', 1), At('B.pas', 1));
+    mHistory.Jumped(At('B.pas', 1), At('C.pas', 1));
+    mEntries := mHistory.Entries;
+    Assert.AreEqual(1, mEntries[0].Index, 'jüngster Zurück-Eintrag');
+    Assert.IsTrue(mHistory.Jump(mEntries[0], At('C.pas', 1), mTarget), 'ohne Änderungen');
+    Assert.AreEqual('B.pas', mTarget.FileName);
+    mHistory.Clear;
+    mHistory.Edited(At('X.pas', 5));
+    mEntries := mHistory.Entries;
+    Assert.AreEqual(Ord(TAtlasNavKind.Edit), Ord(mEntries[0].Kind));
+    mBehind := mEntries[0];
+    mBehind.Index := 1;
+    Assert.IsFalse(mHistory.Jump(mBehind, At('Y.pas', 1), mTarget), 'hinter der letzten Änderung');
+    Assert.IsTrue(mHistory.Jump(mEntries[0], At('Y.pas', 1), mTarget), 'ohne Zurück-Verlauf');
+    Assert.AreEqual('X.pas', mTarget.FileName);
+  finally
+    mHistory.Free;
+  end;
 end;
 
 initialization

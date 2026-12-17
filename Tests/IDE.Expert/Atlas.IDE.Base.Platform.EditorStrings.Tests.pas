@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt mehrere Argumente in ihrer Reihenfolge ein (alter, neuer Name, Stellen, Dateien).</summary>
+    [Test]
+    procedure FmtKeepsTheOrderOfArguments;
   end;
 
 implementation
@@ -75,6 +78,16 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasEditorServiceStringsTests.FmtKeepsTheOrderOfArguments;
+begin
+  AssertModuleName('Atlas: „Alt“ in „Neu“ umbenannt: 7 Stellen in 2 Dateien.',
+    'Atlas: renamed “Alt” to “Neu”: 7 places in 2 files.',
+    function: string
+    begin
+      Result := TAtlasEditorServiceStrings.Fmt(TAtlasEditorServiceTextId.RenameDone, ['Alt', 'Neu', 7, 2]);
+    end);
 end;
 
 initialization

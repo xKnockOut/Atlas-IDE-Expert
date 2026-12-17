@@ -18,6 +18,16 @@ type
     /// <summary>Liefert die Shell keine Registry, ist alles leer.</summary>
     [Test]
     procedure WithoutRegistryNothing;
+    /// <summary>Ereignisse der IDE erreichen die Hörer des Moduls; ein Fehler eines Hörers steht im Ergebnis.
+    /// </summary>
+    [Test]
+    procedure ListenersHearEveryEvent;
+    /// <summary>Menüeinträge kommen je Ort; FindMenuEntry übergeht Einträge ohne Beschriftung.</summary>
+    [Test]
+    procedure MenuEntriesByPlace;
+    /// <summary>IsVisible fragt die Bedingung des Befehls; ohne Bedingung ist er sichtbar.</summary>
+    [Test]
+    procedure IsVisibleAsksTheCommand;
   end;
 
 implementation
@@ -73,6 +83,57 @@ begin
   Result[0] := mCommand;
 end;
 
+type
+  TFakeListener = class(TInterfacedObject, IAtlasFollowsEditorView, IAtlasAppliesSettings, IAtlasFollowsTheme,
+    IAtlasFollowsSaves)
+  public
+    Log: string;
+    procedure EditorViewActivated;
+    procedure ApplySettings;
+    procedure ThemeChanged;
+    procedure FileSaved(const AFileName: string);
+  end;
+
+  TFakeMenu = class(TInterfacedObject, IAtlasMenuSource)
+  public
+    function MenuEntries: TArray<TAtlasMenuEntry>;
+  end;
+
+procedure TFakeListener.EditorViewActivated;
+begin
+  Log := Log + 'view;';
+end;
+
+procedure TFakeListener.ApplySettings;
+begin
+  raise Exception.Create('Einstellung kaputt');
+end;
+
+procedure TFakeListener.ThemeChanged;
+begin
+  Log := Log + 'theme;';
+end;
+
+procedure TFakeListener.FileSaved(const AFileName: string);
+begin
+  Log := Log + 'saved:' + AFileName + ';';
+end;
+
+function MenuEntry(const AId, ACaption: string; APlace: TAtlasMenuPlace): TAtlasMenuEntry;
+begin
+  Result := Default(TAtlasMenuEntry);
+  Result.CommandId := AId;
+  Result.Caption := ACaption;
+  Result.Place := APlace;
+end;
+
+function TFakeMenu.MenuEntries: TArray<TAtlasMenuEntry>;
+begin
+  Result := [MenuEntry('fake.run', 'Run', TAtlasMenuPlace.AtlasMenu),
+    MenuEntry('fake.context', 'Context', TAtlasMenuPlace.EditorContext),
+    MenuEntry('fake.separator', '', TAtlasMenuPlace.AtlasMenu)];
+end;
+
 function RegistryOf(const ARegistry: IAtlasModuleRegistry): TFunc<IAtlasModuleRegistry>;
 begin
   Result :=
@@ -124,6 +185,83 @@ begin
   Assert.AreEqual('', mContributions.HoverValue('x', nil, ''));
   mContributions := TAtlasModuleContributionsAdapter.Create(RegistryOf(nil));
   Assert.AreEqual(0, Integer(Length(mContributions.MenuEntries(TAtlasMenuPlace.AtlasMenu))));
+end;
+
+procedure TModuleContributionsAdapterTests.ListenersHearEveryEvent;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mListener: TFakeListener;
+  mItem: IInterface;
+  mContributions: IAtlasModuleContributions;
+  mErrors: TArray<string>;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mContributions := TAtlasModuleContributionsAdapter.Create(RegistryOf(mRegistry));
+  mScope := mRegistry.RegisterModule(TFakeModule.Create as IAtlasModule);
+  mListener := TFakeListener.Create;
+  mItem := mListener as IAtlasFollowsTheme;
+  mScope.Provide(IAtlasFollowsEditorView, mItem);
+  mScope.Provide(IAtlasAppliesSettings, mItem);
+  mScope.Provide(IAtlasFollowsTheme, mItem);
+  mScope.Provide(IAtlasFollowsSaves, mItem);
+  Assert.AreEqual(1, Integer(Length(mContributions.Active(IAtlasFollowsSaves))), 'ein aktiver Hörer');
+  Assert.AreEqual(0, Integer(Length(mContributions.EditorViewActivated)), 'Editor ohne Fehler');
+  Assert.AreEqual(0, Integer(Length(mContributions.ThemeChanged)), 'Thema ohne Fehler');
+  Assert.AreEqual(0, Integer(Length(mContributions.FileSaved('Kasse.pas'))), 'Speichern ohne Fehler');
+  Assert.AreEqual('view;theme;saved:Kasse.pas;', mListener.Log);
+  mErrors := mContributions.ApplySettings;
+  Assert.AreEqual(1, Integer(Length(mErrors)), 'der Fehler des Hörers');
+  Assert.IsTrue(mErrors[0].StartsWith('IAtlasAppliesSettings: Exception: '), mErrors[0]);
+  Assert.IsTrue(mErrors[0].Contains('Einstellung kaputt'), mErrors[0]);
+  mItem := nil;
+  mScope := nil;
+  mRegistry.UnregisterModule('atlas.fake');
+  Assert.AreEqual(0, Integer(Length(mContributions.Active(IAtlasFollowsSaves))), 'mit dem Modul weg');
+end;
+
+procedure TModuleContributionsAdapterTests.MenuEntriesByPlace;
+var
+  mRegistry: IAtlasModuleRegistry;
+  mScope: IAtlasModuleScope;
+  mContributions: IAtlasModuleContributions;
+  mEntry: TAtlasMenuEntry;
+begin
+  mRegistry := TAtlasModuleRegistry.Create;
+  mContributions := TAtlasModuleContributionsAdapter.Create(RegistryOf(mRegistry));
+  mScope := mRegistry.RegisterModule(TFakeModule.Create as IAtlasModule);
+  mScope.Provide(IAtlasMenuSource, TFakeMenu.Create as IAtlasMenuSource);
+  Assert.AreEqual(2, Integer(Length(mContributions.MenuEntries(TAtlasMenuPlace.AtlasMenu))), 'Atlas-Menü');
+  Assert.AreEqual(1, Integer(Length(mContributions.MenuEntries(TAtlasMenuPlace.EditorContext))), 'Editor');
+  Assert.AreEqual(0, Integer(Length(mContributions.MenuEntries(TAtlasMenuPlace.Gallery))), 'Galerie');
+  Assert.IsTrue(mContributions.FindMenuEntry(TAtlasMenuPlace.AtlasMenu, 'FAKE.RUN', mEntry), 'ohne Groß/klein');
+  Assert.AreEqual('Run', mEntry.Caption);
+  Assert.IsFalse(mContributions.FindMenuEntry(TAtlasMenuPlace.AtlasMenu, 'fake.separator', mEntry),
+    'ohne Beschriftung');
+  Assert.AreEqual('', mEntry.CommandId, 'nicht gefunden: leerer Eintrag');
+  Assert.IsFalse(mContributions.FindMenuEntry(TAtlasMenuPlace.AtlasMenu, 'fake.context', mEntry), 'anderer Ort');
+  mScope := nil;
+  mRegistry.UnregisterModule('atlas.fake');
+end;
+
+procedure TModuleContributionsAdapterTests.IsVisibleAsksTheCommand;
+var
+  mContributions: IAtlasModuleContributions;
+  mCommand: TAtlasModuleCommand;
+  mShown: Boolean;
+begin
+  mContributions := TAtlasModuleContributionsAdapter.Create(nil);
+  mCommand := Default(TAtlasModuleCommand);
+  Assert.IsTrue(mContributions.IsVisible(mCommand), 'ohne Bedingung');
+  mShown := False;
+  mCommand.Visible :=
+    function: Boolean
+    begin
+      Result := mShown;
+    end;
+  Assert.IsFalse(mContributions.IsVisible(mCommand), 'Bedingung falsch');
+  mShown := True;
+  Assert.IsTrue(mContributions.IsVisible(mCommand), 'Bedingung wahr');
 end;
 
 initialization
