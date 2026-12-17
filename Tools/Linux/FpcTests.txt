@@ -2224,6 +2224,7 @@ Atlas.IDE.Search.Meaning.Answer.Tests
 Atlas.IDE.Search.OutputSource.Answer.Tests
 Atlas.IDE.Search.Find.RegexSnippets.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
+Atlas.IDE.Search.Find.Contract.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests

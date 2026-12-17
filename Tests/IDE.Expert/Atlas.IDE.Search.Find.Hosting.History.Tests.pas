@@ -18,6 +18,8 @@ type
     [Test]
     procedure CapacityLimitsAndZeroTurnsHistoryOff;
     [Test]
+    procedure NegativeCapacityCountsAsOff;
+    [Test]
     procedure StepGoesOlderAndBackToTheTypedText;
     [Test]
     procedure StepSkipsTheEntryAlreadyInTheField;
@@ -241,6 +243,26 @@ begin
     mSearch.Free;
     mReplace.Free;
     mMasks.Free;
+  end;
+end;
+
+procedure TAtlasSearchHistoryTests.NegativeCapacityCountsAsOff;
+var
+  mHistory: TAtlasSearchHistory;
+begin
+  // Ein negativer Wert aus den Einstellungen schaltet den Verlauf ab wie 0, statt die Liste zu verbiegen.
+  mHistory := TAtlasSearchHistory.Create(-3);
+  try
+    Assert.AreEqual(0, mHistory.Capacity);
+    mHistory.Remember('a');
+    Assert.AreEqual('', Joined(mHistory));
+    mHistory.Capacity := 2;
+    mHistory.Remember('a');
+    mHistory.Capacity := -1;
+    Assert.AreEqual(0, mHistory.Capacity);
+    Assert.AreEqual('', Joined(mHistory), 'kürzt auf 0');
+  finally
+    mHistory.Free;
   end;
 end;
 
