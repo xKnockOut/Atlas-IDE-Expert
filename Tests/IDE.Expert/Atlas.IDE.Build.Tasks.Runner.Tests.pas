@@ -894,7 +894,7 @@ begin
   mRunner := NewRunner;
   try
     mRunner.OnRebuild :=
-      function(const AProject: TAtlasCompileProject; out AReason: string): Boolean
+      function(const AProject: TAtlasCompileProject; const ADone: TProc; out AReason: string): Boolean
       begin
         AReason := '';
         Inc(mRebuilds);
@@ -933,7 +933,7 @@ begin
   mRunner := NewRunner;
   try
     mRunner.OnRebuild :=
-      function(const AProject: TAtlasCompileProject; out AReason: string): Boolean
+      function(const AProject: TAtlasCompileProject; const ADone: TProc; out AReason: string): Boolean
       begin
         AReason := '';
         Inc(mRebuilds);

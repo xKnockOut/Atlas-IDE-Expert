@@ -54,7 +54,8 @@ uses
   Atlas.IDE.Build.Tasks.RunFlow,
   Atlas.IDE.Build.Tasks.Projects,
   Atlas.IDE.Build.Tasks.Shortcuts,
-  Atlas.IDE.Build.Tasks.Trust;
+  Atlas.IDE.Build.Tasks.Trust,
+  Atlas.IDE.Build.Tasks.TrustQueue;
 
 type
   /// <summary>Eintrag im Untermenü Atlas › Aufgaben.</summary>
@@ -63,12 +64,8 @@ type
     Caption: string;
   end;
 
-  /// <summary>Build nach bestandener Prüfung neu starten; False mit Grund.</summary>
-  TAtlasTasksRebuildFunc = reference to function(const AProject: TAtlasCompileProject; out AReason: string): Boolean;
   /// <summary>Ein Lauf ist fertig (Projekt-.dproj, '' ohne Projekt).</summary>
   TAtlasTasksFinishedProc = reference to procedure(const AProject: string; const ARun: TAtlasTaskRun);
-  /// <summary>Zeile in der Meldungsansicht (Gruppe Atlas); AShow holt die Ansicht nach vorn.</summary>
-  TAtlasTaskSay = reference to procedure(const AText: string; AShow: Boolean);
   /// <summary>Geöffnete .groupproj, die das Projekt AProject enthält; '' ohne.</summary>
   TAtlasTaskGroupFileOf = reference to function(const AProject: string): string;
   /// <summary>Zeilen einer Datei (Puffer vor Platte); False, wenn sie nicht zu lesen ist.</summary>
@@ -142,6 +139,8 @@ type
     FShortcuts: TAtlasTaskShortcuts;
     FLoaded: TLoaded;
     FHandlers: THandlers;
+    /// <summary>Offene Fragen nach der Zustimmung vor dem Build (F-16, F-26).</summary>
+    FTrustQueue: IAtlasTaskTrustQueue;
     procedure Refresh(AForce: Boolean);
     /// <summary>Die .groupproj, aus der AProject Aufgaben bekommt; '' ohne.</summary>
     function GroupFileOf(const AProject: string): string;
@@ -377,6 +376,7 @@ begin
   FHistory.Data := TAtlasTaskHistory.Create;
   FLauncher := AHost.NewLauncher(FOutput, EndedOf(Self), AliveCheck(FAlive));
   FFlow := TAtlasTaskFlow.Create(FLauncher, NotedOf(Self));
+  FTrustQueue := TAtlasTaskTrustQueue.Create(AHost.Trust, AHost.Say, AliveCheck(FAlive));
   FShortcuts := TAtlasTaskShortcuts.Create(AHost.BindKey);
   FLoaded.Names := TAtlasTaskNames.Create;
   LoadHistory(FHistory);
@@ -570,14 +570,14 @@ begin
 end;
 
 /// <summary>Die Aufgaben von ATasks mit Zustimmung für den Start vor dem Build (F-13); abgelehnte nennt ASay mit
-/// AReport leise in der Meldungsansicht. AAsk: fragen, sonst zählt nur die gemerkte Zustimmung.</summary>
+/// AReport leise in der Meldungsansicht. Gefragt wird hier nicht (DeferTrust).</summary>
 function TrustedBeforeBuild(ATrust: TAtlasTaskTrust; const ASay: TAtlasTaskSay; const AProject: string;
-  const ATasks: TAtlasTaskDefinitions; AAsk, AReport: Boolean): TAtlasTaskDefinitions;
+  const ATasks: TAtlasTaskDefinitions; AReport: Boolean): TAtlasTaskDefinitions;
 var
   mRefused: TArray<string>;
   mName: string;
 begin
-  Result := TAtlasTaskTrust.Filter(ATrust, AProject, ATasks, AAsk, mRefused);
+  Result := TAtlasTaskTrust.Filter(ATrust, AProject, ATasks, False, mRefused);
   if AReport and Assigned(ASay) then
   begin
     for mName in mRefused do
@@ -706,28 +706,22 @@ begin
 end;
 
 /// <summary>F-16: Keine modale Frage im Compile-Ereignis. Fehlt die Zustimmung zu Aufgaben vor dem Build noch,
-/// bricht der Build ab (Ergebnis: Grund für das Meldungsfenster, sonst ''; ohne ADecide immer ''). Gefragt wird
-/// über TAtlasMainThread nach dem Ereignis, und nach jeder Antwort baut ARebuild neu: Abgelehnt ist die Aufgabe,
-/// nicht der Build; BeforeCompile lässt sie dann aus, meldet sie und fragt nicht noch einmal. Wie die Rückfrage
-/// des Neubau-Dienstes (Atlas.IDE.Build.Rebuild.Contract).</summary>
-function DeferTrust(const AHost: TAtlasTaskRunnerHost; const AProject: TAtlasCompileProject;
-  const ATasks: TAtlasTaskDefinitions; const ARebuild: TAtlasTasksRebuildFunc; const AAlive: TFunc<Boolean>;
-  ADecide: Boolean): string;
+/// bricht der Build ab (Ergebnis: Grund für das Meldungsfenster, sonst ''; ohne ADecide immer ''), und AQueue
+/// fragt nach dem Ereignis und baut neu.</summary>
+function DeferTrust(const AHost: TAtlasTaskRunnerHost; const AQueue: IAtlasTaskTrustQueue;
+  const AProject: TAtlasCompileProject; const ATasks: TAtlasTaskDefinitions;
+  const ARebuild: TAtlasTasksRebuildFunc; ADecide: Boolean): string;
 var
-  mTrust: TAtlasTaskTrust;
-  mSay: TAtlasTaskSay;
   mPending: TAtlasTaskDefinitions;
   mNames: TArray<string>;
   mTask: TAtlasTaskDefinition;
 begin
   Result := '';
-  mTrust := AHost.Trust;
-  mSay := AHost.Say;
   // Ohne Neubau nicht zurückstellen: Der Build bliebe abgebrochen, ohne dass Atlas ihn wieder anstößt.
   mPending := nil;
-  if ADecide and Assigned(ARebuild) and Assigned(mSay) then
+  if ADecide and Assigned(ARebuild) and Assigned(AHost.Say) then
   begin
-    mPending := TAtlasTaskTrust.Pending(mTrust, AProject.FileName, ATasks);
+    mPending := TAtlasTaskTrust.Pending(AHost.Trust, AProject.FileName, ATasks);
   end;
   if mPending = nil then
   begin
@@ -739,26 +733,7 @@ begin
     mNames := mNames + [mTask.Name];
   end;
   Result := TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustPending, [string.Join(', ', mNames)]);
-  TAtlasMainThread.ForceQueue(TAtlasFeature.Tasks,
-    procedure
-    var
-      mReason: string;
-    begin
-      if not AAlive() then
-      begin
-        Exit;
-      end;
-      TrustedBeforeBuild(mTrust, mSay, AProject.FileName, mPending, True, False);
-      if not AAlive() then
-      begin
-        Exit;
-      end;
-      mSay(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustRebuild, [ExtractFileName(AProject.FileName)]), False);
-      if not ARebuild(AProject, mReason) then
-      begin
-        mSay(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.GateRebuild, [mReason]), True);
-      end;
-    end);
+  AQueue.Add(AProject, mPending, ARebuild);
 end;
 
 /// <summary>Bestanden: neu bauen, nicht aus dem laufenden Rückruf heraus.</summary>
@@ -776,7 +751,7 @@ begin
       end;
       ASay(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.GatePassed,
         [ExtractFileName(AProject.FileName)]), False);
-      if not ARebuild(AProject, mReason) then
+      if not ARebuild(AProject, nil, mReason) then
       begin
         ASay(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.GateRebuild, [mReason]), True);
       end;
@@ -937,12 +912,12 @@ begin
       GroupFileOf(AProject.FileName), mIssues), mGlobal);
   end;
   // F-13: Nur Aufgaben mit Zustimmung des Benutzers starten vor dem Build; F-16: gefragt wird nach dem Ereignis.
-  AReason := DeferTrust(FHost, AProject, mTasks, FHandlers.OnRebuild, AliveCheck(FAlive), ADecide);
+  AReason := DeferTrust(FHost, FTrustQueue, AProject, mTasks, FHandlers.OnRebuild, ADecide);
   if AReason <> '' then
   begin
     Exit(True);
   end;
-  mTasks := TrustedBeforeBuild(FHost.Trust, FHost.Say, AProject.FileName, mTasks, False, ADecide);
+  mTasks := TrustedBeforeBuild(FHost.Trust, FHost.Say, AProject.FileName, mTasks, ADecide);
   mPlan := TAtlasTaskPlan.PreBuild(mTasks, mGlobal);
   if not ADecide then
   begin

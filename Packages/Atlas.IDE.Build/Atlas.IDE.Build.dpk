@@ -85,6 +85,7 @@ contains
   Atlas.IDE.Build.Tasks.Masks in 'Source\Tasks\Atlas.IDE.Build.Tasks.Masks.pas',
   Atlas.IDE.Build.Tasks.SaveTrigger in 'Source\Tasks\Atlas.IDE.Build.Tasks.SaveTrigger.pas',
   Atlas.IDE.Build.Tasks.Trust in 'Source\Tasks\Atlas.IDE.Build.Tasks.Trust.pas',
+  Atlas.IDE.Build.Tasks.TrustQueue in 'Source\Tasks\Atlas.IDE.Build.Tasks.TrustQueue.pas',
   Atlas.IDE.Build.Tasks.Runs in 'Source\Tasks\Atlas.IDE.Build.Tasks.Runs.pas',
   Atlas.IDE.Build.StartProfiles.Coordinator in 'Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Coordinator.pas',
   Atlas.IDE.Build.StartProfiles.Flow in 'Source\StartProfiles\Atlas.IDE.Build.StartProfiles.Flow.pas',

@@ -4,7 +4,8 @@
 // SpdxDocument, je einem software_Package (Programm, Installationsgruppen, Bibliotheken, Packages der
 // Projektgruppe) bzw. software_File (Laufzeitdateien) und den Relationship-Elementen für Abhängigkeiten und
 // Lizenzen. Hersteller sind Organization-Elemente, ein Hash hängt als Hash in verifiedUsing am Element.
-// Lizenzen: mit SPDX-Kennung ein LicenseExpression, sonst eine CustomLicense mit dem Namen.
+// Lizenzen: mit SPDX-Kennung ein LicenseExpression, sonst eine CustomLicense mit dem Namen. Jede LicenseRef-Kennung
+// eines Ausdrucks bekommt einmal je Dokument eine CustomLicense; customIdToUri am Ausdruck verweist darauf (W-10).
 // Die Kennungen (spdxId) entstehen aus Programmname und Komponentenkennung; so bleibt die Datei bei gleichem
 // Stand gleich.
 
@@ -28,11 +29,13 @@ uses
   System.SysUtils,
   System.Generics.Collections,
   Atlas.Text.Json,
+  Atlas.Common.Licenses.SpdxExpression,
   Atlas.Common.Sbom.Components,
   Atlas.Common.Sbom.JsonWriter;
 
 const
   cCreationInfo = '_:creationInfo';
+  cLicenseRef = 'LicenseRef-';
   cLicenseText = 'See the license of the component.';
   cProfiles: array[0..3] of string = ('core', 'software', 'simpleLicensing', 'expandedLicensing');
 
@@ -44,6 +47,8 @@ type
     FProgram: string;
     FElements: TList<string>;
     FAgents: TDictionary<string, string>;
+    // LicenseRef-Kennung → spdxId ihrer CustomLicense.
+    FLicenses: TDictionary<string, string>;
     FCounter: Integer;
   public
     constructor Create(AWriter: TSbomJsonWriter; const AProgram: string);
@@ -52,6 +57,9 @@ type
     function NextId(const AKind: string): string;
     procedure OpenElement(const AType, AId: string; AInDocument: Boolean);
     function AgentFor(const AName: string): string;
+    /// <summary>spdxId der CustomLicense zu ARef; beim ersten Mal schreibt es das Element.</summary>
+    function CustomLicenseFor(const ARef: string): string;
+    procedure WriteCustomLicense(const AId, AName: string);
     property Elements: TList<string> read FElements;
   end;
 
@@ -64,10 +72,12 @@ begin
   FProgram := TSbomComponents.RefOf('urn:spdx:atlas', AProgram);
   FElements := TList<string>.Create;
   FAgents := TDictionary<string, string>.Create;
+  FLicenses := TDictionary<string, string>.Create;
 end;
 
 destructor TGraphWriter.Destroy;
 begin
+  FLicenses.Free;
   FAgents.Free;
   FElements.Free;
   inherited;
@@ -102,6 +112,24 @@ begin
   begin
     Result := IdOf('supplier-' + TSbomComponents.RefOf('org', AName));
     FAgents.Add(LowerCase(AName), Result);
+  end;
+end;
+
+procedure TGraphWriter.WriteCustomLicense(const AId, AName: string);
+begin
+  OpenElement('expandedlicensing_CustomLicense', AId, True);
+  FWriter.Text('name', AName);
+  FWriter.Text('simplelicensing_licenseText', cLicenseText);
+  FWriter.CloseObject;
+end;
+
+function TGraphWriter.CustomLicenseFor(const ARef: string): string;
+begin
+  if not FLicenses.TryGetValue(ARef, Result) then
+  begin
+    Result := NextId('license');
+    FLicenses.Add(ARef, Result);
+    WriteCustomLicense(Result, ARef);
   end;
 end;
 
@@ -186,6 +214,52 @@ begin
   AWriter.CloseObject;
 end;
 
+/// <summary>Die LicenseRef-Kennungen des Ausdrucks AExpression. Eine Kennung aus einem anderen Dokument
+/// (DocumentRef-…:LicenseRef-…) ist dort definiert, nicht hier.</summary>
+function LicenseRefsOf(const AExpression: string): TArray<string>;
+var
+  mId: string;
+begin
+  Result := nil;
+  for mId in TSpdxExpression.Identifiers(AExpression) do
+  begin
+    if mId.StartsWith(cLicenseRef, True) then
+    begin
+      Result := Result + [mId];
+    end;
+  end;
+end;
+
+/// <summary>Das LicenseExpression AId mit dem Verweis jeder LicenseRef-Kennung auf ihre CustomLicense.</summary>
+procedure WriteExpression(AWriter: TSbomJsonWriter; AGraph: TGraphWriter; const AId, AExpression: string);
+var
+  mRefs: TArray<string>;
+  mRef: string;
+begin
+  mRefs := LicenseRefsOf(AExpression);
+  // Zuerst die Definitionen: Ein Element kann nicht im anderen stehen.
+  for mRef in mRefs do
+  begin
+    AGraph.CustomLicenseFor(mRef);
+  end;
+  AGraph.OpenElement('simplelicensing_LicenseExpression', AId, True);
+  AWriter.Text('simplelicensing_licenseExpression', AExpression);
+  if mRefs <> nil then
+  begin
+    AWriter.OpenArray('simplelicensing_customIdToUri');
+    for mRef in mRefs do
+    begin
+      AWriter.OpenObject;
+      AWriter.Text('type', 'DictionaryEntry');
+      AWriter.Text('key', mRef);
+      AWriter.Text('value', AGraph.CustomLicenseFor(mRef));
+      AWriter.CloseObject;
+    end;
+    AWriter.CloseArray;
+  end;
+  AWriter.CloseObject;
+end;
+
 procedure WriteLicense(AWriter: TSbomJsonWriter; AGraph: TGraphWriter; const AComponent: TSbomComponent);
 var
   mId: string;
@@ -197,16 +271,12 @@ begin
   mId := AGraph.NextId('license');
   if AComponent.LicenseId <> '' then
   begin
-    AGraph.OpenElement('simplelicensing_LicenseExpression', mId, True);
-    AWriter.Text('simplelicensing_licenseExpression', AComponent.LicenseId);
+    WriteExpression(AWriter, AGraph, mId, AComponent.LicenseId);
   end
   else
   begin
-    AGraph.OpenElement('expandedlicensing_CustomLicense', mId, True);
-    AWriter.Text('name', AComponent.LicenseName);
-    AWriter.Text('simplelicensing_licenseText', cLicenseText);
+    AGraph.WriteCustomLicense(mId, AComponent.LicenseName);
   end;
-  AWriter.CloseObject;
   WriteRelationship(AWriter, AGraph, AGraph.IdOf(AComponent.Ref), 'hasDeclaredLicense', [mId]);
 end;
 

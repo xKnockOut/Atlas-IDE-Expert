@@ -512,9 +512,9 @@ type
     // Antworten außerhalb der eigenen Datei, aus dem Gedächtnis der Regeln oder neu; gehört dem Lauf, bis
     // Remember sie zurücklegt.
     FVerdicts: TPublicMemberVerdicts;
-    // Namen je Datei für die Suche ohne Namensauflösung, über Prüfläufe hinweg im Gedächtnis der Regeln; gehört dem
-    // Lauf, bis Remember sie zurücklegt.
-    FNames: TPublicMemberNames;
+    // Namen je Datei für die Suche ohne Namensauflösung; nur ohne Gedächtnis der Regeln, sonst gehören sie ihm und
+    // alle Läufe teilen sie.
+    FOwnNames: TPublicMemberNames;
     FFingerprint: string;
     function IsTarget(const AResolved: TResolvedSymbol; const ASymbol: TIndexSymbol; AAmbiguous: Boolean): Boolean;
     /// <summary>Deklarationen mit dem Namen in AFile: dort ist der Name keine Verwendung.</summary>
@@ -971,8 +971,16 @@ end;
 
 { TPublicMemberScan }
 
+/// <summary>Neuer Vorrat der Namen für das Gedächtnis der Regeln.</summary>
+function NewNames: TObject;
+begin
+  Result := TPublicMemberNames.Create;
+end;
+
 constructor TPublicMemberScan.Create(const AContext: TRuleContext; const AReport: IRuleReport;
   const AOptions: TPublicMemberOptions);
+var
+  mNames: TPublicMemberNames;
 begin
   inherited Create;
   FContext := AContext;
@@ -986,17 +994,16 @@ begin
     FLineBreak := sLineBreak;
   end;
   FVerdicts := TPublicMemberVerdicts.Create;
-  FNames := nil;
   if AContext.Memory <> nil then
   begin
-    FNames := AContext.Memory.Take(TPublicMemberNames.cMemoryKey, TPublicMemberNames.cMemoryPrint) as
-      TPublicMemberNames;
-  end;
-  if FNames = nil then
+    mNames := AContext.Memory.Shared(TPublicMemberNames.cMemoryKey, NewNames) as TPublicMemberNames;
+  end
+  else
   begin
-    FNames := TPublicMemberNames.Create;
+    FOwnNames := TPublicMemberNames.Create;
+    mNames := FOwnNames;
   end;
-  FArea := TSearchArea.Create(AContext, FVerdicts, FNames);
+  FArea := TSearchArea.Create(AContext, FVerdicts, mNames);
   // Optionen der Regel und deadCode.keep* aus den Einstellungen (#64) zusammen.
   FConsidered := TConsideredUsed.Create(AContext.Index, FLocal, TRuleDerived.CodeTokens(FCache, AContext),
     TRuleOptions.Strings(AContext.Options, 'keepAttributes', []) + AContext.KeepAttributes,
@@ -1010,7 +1017,7 @@ begin
   FConsidered.Free;
   FArea.Free;
   FVerdicts.Free;
-  FNames.Free;
+  FOwnNames.Free;
   inherited;
 end;
 
@@ -1383,16 +1390,7 @@ end;
 
 procedure TPublicMemberScan.Remember;
 begin
-  if FContext.Memory = nil then
-  begin
-    Exit;
-  end;
-  // Die Namen je Datei für die nächste Unit, unabhängig vom Fingerabdruck dieser Datei; zuletzt abgelegt, fallen sie
-  // im Gedächtnis nicht heraus, solange Units geprüft werden.
-  FContext.Memory.Keep(TPublicMemberNames.cMemoryKey, TPublicMemberNames.cMemoryPrint, FNames);
-  FNames := nil;
-  FreeAndNil(FArea.FNames);
-  if FFingerprint = '' then
+  if (FContext.Memory = nil) or (FFingerprint = '') then
   begin
     Exit;
   end;

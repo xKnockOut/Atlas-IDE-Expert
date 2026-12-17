@@ -86,6 +86,8 @@ type
     /// cRemoveCommand, ausgeführt von RowCommandClick.</summary>
     function AddMenuItem(const ACaption: string; ACommand: Integer): TMenuItem;
     function SelectedRow(out ARow: TAtlasEventRow): Boolean;
+    /// <summary>Hebt die Auswahl auf, wenn dort jetzt ein anderes Ereignis steht als AOld.</summary>
+    procedure DropMovedSelection(const AOld: TAtlasEventRow);
     procedure OptionsChanged(Sender: TObject);
     procedure ListDblClick(Sender: TObject);
     procedure MenuPopup(Sender: TObject);
@@ -547,18 +549,44 @@ begin
   end;
 end;
 
+/// <summary>Der Eintrag AIndex der Liste; ein neuer, wenn sie noch kürzer ist.</summary>
+function ItemFor(AList: TListView; AIndex: Integer): TListItem;
+begin
+  if AIndex < AList.Items.Count then
+  begin
+    Result := AList.Items[AIndex];
+  end
+  else
+  begin
+    Result := AList.Items.Add;
+  end;
+end;
+
+procedure TAtlasEventFrame.DropMovedSelection(const AOld: TAtlasEventRow);
+var
+  mNew: TAtlasEventRow;
+begin
+  // Andere Zeilenzahl oder anderer Handler: dasselbe Ereignis, die Auswahl bleibt.
+  if not SelectedRow(mNew) or (mNew.Component <> AOld.Component) or (mNew.Event <> AOld.Event) then
+  begin
+    FParts.List.Selected := nil;
+  end;
+end;
+
 procedure TAtlasEventFrame.ShowRows(const ARows: TArray<TAtlasEventRow>; const AEvents: TArray<string>;
   const AFinding: TFunc<TAtlasEventRow, string>);
 var
-  mHeaders, mTexts, mJoined: TArray<string>;
+  mHeaders, mTexts, mJoined, mShown: TArray<string>;
   mItemRows: TArray<Integer>;
-  mInPlace: Boolean;
+  mInPlace, mSelected: Boolean;
+  mOld: TAtlasEventRow;
   mHeader, mIndex: Integer;
 begin
   FUpdating := True;
   FParts.List.Items.BeginUpdate;
   try
     FillEvents(AEvents);
+    mSelected := SelectedRow(mOld);
     FRows := ARows;
     FLastJump := -1;
     // Überschriften in der Reihenfolge ihres ersten Auftretens, darunter ihre Zeilen; in einem Durchlauf (#3431).
@@ -571,6 +599,9 @@ begin
       FParts.List.Items.Clear;
     end;
     FItemRows := mItemRows;
+    // Bricht AFinding die Schleife ab, baut der nächste Lauf neu auf, statt halb geänderte Einträge zu behalten.
+    mShown := FShown.ItemTexts;
+    FShown.ItemTexts := nil;
     mJoined := nil;
     SetLength(mJoined, Length(mItemRows));
     mHeader := 0;
@@ -586,16 +617,16 @@ begin
         mTexts := RowTexts(ARows[mItemRows[mIndex]], AFinding(ARows[mItemRows[mIndex]]));
       end;
       mJoined[mIndex] := string.Join(#9, mTexts);
-      if not mInPlace then
+      if not mInPlace or (mJoined[mIndex] <> mShown[mIndex]) then
       begin
-        SetItemTexts(FParts.List.Items.Add, mTexts);
-      end
-      else if mJoined[mIndex] <> FShown.ItemTexts[mIndex] then
-      begin
-        SetItemTexts(FParts.List.Items[mIndex], mTexts);
+        SetItemTexts(ItemFor(FParts.List, mIndex), mTexts);
       end;
     end;
     FShown.ItemTexts := mJoined;
+    if mInPlace and mSelected then
+    begin
+      DropMovedSelection(mOld);
+    end;
   finally
     FParts.List.Items.EndUpdate;
     FUpdating := False;
