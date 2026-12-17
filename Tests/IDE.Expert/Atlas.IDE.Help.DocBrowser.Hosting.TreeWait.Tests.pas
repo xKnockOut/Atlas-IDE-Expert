@@ -25,6 +25,10 @@ type
     procedure FittingTreeIsShownAndStopsTheClock;
     [Test]
     procedure ProjectChangeRestartsTheDeadline;
+    /// <summary>Ohne eigene Uhr misst die Frist an TThread.GetTickCount64: Die erste wartende Antwort wartet.
+    /// </summary>
+    [Test]
+    procedure WithoutClockUsesTickCount;
   end;
 
 implementation
@@ -108,6 +112,21 @@ begin
     Assert.IsFalse(mWait.Unknown, 'nach dem Projektwechsel ohne Meldung');
 
     Assert.AreEqual(Ord(TAtlasDocTreeWaitStep.Wait), Ord(mWait.Step(True, False)), 'neues Projekt');
+  finally
+    mWait.Free;
+  end;
+end;
+
+procedure TAtlasDocTreeWaitTests.WithoutClockUsesTickCount;
+var
+  mWait: TAtlasDocTreeWait;
+begin
+  mWait := TAtlasDocTreeWait.Create(nil);
+  try
+    Assert.AreEqual(Ord(TAtlasDocTreeWaitStep.Wait), Ord(mWait.Step(True, False)));
+    Assert.AreEqual(Ord(TAtlasDocTreeWaitStep.Wait), Ord(mWait.Step(False, False)), 'Frist läuft noch');
+    Assert.IsFalse(mWait.Unknown);
+    Assert.AreEqual(Ord(TAtlasDocTreeWaitStep.Show), Ord(mWait.Step(False, True)));
   finally
     mWait.Free;
   end;

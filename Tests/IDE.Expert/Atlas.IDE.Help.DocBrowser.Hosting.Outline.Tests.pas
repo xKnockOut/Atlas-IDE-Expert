@@ -24,6 +24,9 @@ type
     procedure KeepsAtMostMaxEntries;
     [Test]
     procedure AddressParentAndKey;
+    /// <summary>Neues Projekt im Fenster: Clear vergisst alle Einträge, danach beginnt der Verlauf neu.</summary>
+    [Test]
+    procedure ClearForgetsEverything;
   end;
 
   [TestFixture]
@@ -61,6 +64,21 @@ type
     /// <summary>Ordneransicht mit zwei Projekten: Ordner unter jedem Projekt, Knoten je Projekt eindeutig.</summary>
     [Test]
     procedure FoldersUnderProjects;
+    /// <summary>Geladene Seiten: HasPage, PageAddresses und ClearPages (Neuladen nach Änderung der Quelle).</summary>
+    [Test]
+    procedure PagesKnownAndCleared;
+    /// <summary>published zählt nur unter „published“ und darüber; Groß-/Kleinschreibung egal.</summary>
+    [Test]
+    procedure PublishedMembersAtEveryLimit;
+    /// <summary>Verweis auf die eigene Unit und auf einen Namen, den keine geladene Unit-Seite kennt.</summary>
+    [Test]
+    procedure ResolvesOwnUnitAndUnknownName;
+    /// <summary>Filter „Nur undokumentiert“: ein Typ, dessen sichtbare Mitglieder alle dokumentiert sind, fällt weg.
+    /// </summary>
+    [Test]
+    procedure HidesTypeWithoutGaps;
+    [Test]
+    procedure UnknownUnitHasNoNode;
   end;
 
   [TestFixture]
@@ -73,6 +91,25 @@ type
     procedure MembersAreReferences;
     [Test]
     procedure UndocumentedAndInherited;
+    /// <summary>Ab zwei Überladungen je eine Zeile mit Signatur und Kurzdoku; eine allein ist die Seite selbst.
+    /// </summary>
+    [Test]
+    procedure OverloadsFromTwo;
+    /// <summary>Vorfahren, Interfaces und Nachfahren als Verweise mit Unit und Fundort (0-basiert).</summary>
+    [Test]
+    procedure RelativesAreReferences;
+    /// <summary>Mehrere Beschreibungen stehen in Absätzen getrennt hintereinander.</summary>
+    [Test]
+    procedure SummariesInParagraphs;
+    /// <summary>Fundort ohne Zeile (0) wird nicht negativ.</summary>
+    [Test]
+    procedure TargetLineNotBelowZero;
+    [Test]
+    procedure SignatureOfDeclaration;
+    /// <summary>Weitere Abschnitte der XMLDoc (Parameter, Rückgabe) folgen der Beschreibung in ihrer Reihenfolge.
+    /// </summary>
+    [Test]
+    procedure FurtherSectionsFollowDescription;
   end;
 
 implementation
@@ -240,6 +277,30 @@ begin
   Assert.AreEqual('Basis', Address('Basis', 'TBasis').Parent.UnitName);
   Assert.IsTrue(Address('Basis', '').Parent.IsEmpty, 'über der Unit nichts');
   Assert.AreEqual('basis|tbasis', Address('Basis', 'TBasis').Key);
+end;
+
+procedure TAtlasDocHistoryTests.ClearForgetsEverything;
+var
+  mHistory: TAtlasDocHistory;
+  mAddress: TAtlasDocAddress;
+begin
+  mHistory := TAtlasDocHistory.Create;
+  try
+    mHistory.Visit(Address('Basis', 'A'));
+    mHistory.Visit(Address('Basis', 'B'));
+    mHistory.GoBack(mAddress);
+    mHistory.Clear;
+    Assert.AreEqual(0, mHistory.Count);
+    Assert.IsFalse(mHistory.CanGoBack);
+    Assert.IsFalse(mHistory.CanGoForward, 'B ist weg');
+    Assert.IsTrue(mHistory.Current.IsEmpty);
+    mHistory.Visit(Address('Basis', 'C'));
+    Assert.AreEqual(1, mHistory.Count);
+    Assert.AreEqual('C', mHistory.Current.Path, 'erster Eintrag nach dem Leeren');
+    Assert.IsFalse(mHistory.CanGoBack);
+  finally
+    mHistory.Free;
+  end;
 end;
 
 { TAtlasDocOutlineTests }
@@ -483,6 +544,91 @@ begin
   Assert.AreEqual(Integer(1), Integer(Length(BranchOf(mLayout, mLayout.Roots[0].Address))), 'nur Debug');
 end;
 
+procedure TAtlasDocOutlineTests.PagesKnownAndCleared;
+var
+  mAddresses: TArray<TAtlasDocAddress>;
+begin
+  Assert.IsFalse(FOutline.HasPage(Address('Basis', '')));
+  Assert.AreEqual(Integer(0), Integer(Length(FOutline.PageAddresses)));
+  FOutline.AddPage(UnitPage);
+  FOutline.AddPage(TypePage);
+  Assert.IsTrue(FOutline.HasPage(Address('basis', '')), 'Schlüssel ohne Groß-/Kleinschreibung');
+  Assert.IsTrue(FOutline.HasPage(Address('Basis', 'TBasis')));
+  Assert.IsFalse(FOutline.HasPage(Address('Basis', 'TFarbe')), 'nicht geladen');
+  mAddresses := FOutline.PageAddresses;
+  Assert.AreEqual(Integer(2), Integer(Length(mAddresses)));
+  Assert.IsTrue(mAddresses[0].SameAs(Address('Basis', '')) or mAddresses[1].SameAs(Address('Basis', '')));
+  Assert.IsTrue(mAddresses[0].SameAs(Address('Basis', 'TBasis')) or mAddresses[1].SameAs(Address('Basis', 'TBasis')));
+  FOutline.ClearPages;
+  Assert.IsFalse(FOutline.HasPage(Address('Basis', '')));
+  Assert.AreEqual(Integer(0), Integer(Length(FOutline.PageAddresses)));
+  Assert.AreEqual(Integer(0), Integer(Length(FOutline.Children(Address('Basis', '')))), 'Kinder brauchen die Seite');
+  Assert.AreEqual(Integer(2), Integer(Length(FOutline.Units)), 'Baum bleibt');
+end;
+
+procedure TAtlasDocOutlineTests.PublishedMembersAtEveryLimit;
+var
+  mPage: TAtlasDocPage;
+  mNodes: TArray<TAtlasDocNode>;
+begin
+  mPage := TypePage;
+  mPage.Members := mPage.Members + [Item('Farbe', 'property', '', 'Published', 13)];
+  FOutline.AddPage(mPage);
+  FOutline.Visibility := TAtlasDocOutline.cVisibilityPublished;
+  mNodes := FOutline.Children(Address('Basis', 'TBasis'));
+  Assert.AreEqual(Integer(1), Integer(Length(mNodes)), 'nur published');
+  Assert.AreEqual('Farbe', mNodes[0].Name);
+  FOutline.Visibility := '';
+  Assert.AreEqual(Integer(3), Integer(Length(FOutline.Children(Address('Basis', 'TBasis')))), 'public mit published');
+  Assert.AreEqual(TAtlasDocVisibility.Rank('public'), TAtlasDocVisibility.Rank(''), 'unbekannt zählt als public');
+  Assert.AreEqual(TAtlasDocVisibility.Rank('private'), TAtlasDocVisibility.Rank('strict private'));
+  Assert.AreEqual(TAtlasDocVisibility.Rank('protected'), TAtlasDocVisibility.Rank('Strict Protected'));
+end;
+
+procedure TAtlasDocOutlineTests.ResolvesOwnUnitAndUnknownName;
+var
+  mLink: TAtlasDocAddress;
+begin
+  mLink := FOutline.ResolveLink('basis', 'Basis');
+  Assert.AreEqual('Basis', mLink.UnitName);
+  Assert.AreEqual('', mLink.Path, 'die Unit selbst, keine Seite „basis“ darin');
+  FOutline.AddPage(UnitPage);
+  FOutline.AddPage(TypePage);
+  Assert.IsTrue(FOutline.ResolveLink('TFehlt', '').IsEmpty, 'kein Typ dieses Namens');
+  mLink := FOutline.ResolveLink('hilfe', '');
+  Assert.AreEqual('Basis', mLink.UnitName, 'Routine einer geladenen Unit');
+  Assert.AreEqual('Hilfe', mLink.Path, 'Name wie vom Server');
+end;
+
+procedure TAtlasDocOutlineTests.HidesTypeWithoutGaps;
+var
+  mPage: TAtlasDocPage;
+  mNodes: TArray<TAtlasDocNode>;
+begin
+  mPage := TypePage;
+  // Nur die undokumentierten Mitglieder sind private: in der Vorgabe (public) unsichtbar.
+  mPage.Members := [Item('Lade', 'function', 'Lädt.', 'public', 9), Item('Geheim', 'procedure', '', 'private', 12)];
+  FOutline.AddPage(UnitPage);
+  FOutline.AddPage(mPage);
+  FOutline.OnlyUndocumented := True;
+  mNodes := FOutline.Children(Address('Basis', ''));
+  Assert.AreEqual(Integer(1), Integer(Length(mNodes)), 'TBasis ohne sichtbare Lücke fällt weg');
+  Assert.AreEqual('TFarbe', mNodes[0].Name);
+  FOutline.Visibility := TAtlasDocOutline.cVisibilityAll;
+  Assert.AreEqual(Integer(2), Integer(Length(FOutline.Children(Address('Basis', '')))), 'Geheim ist jetzt sichtbar');
+end;
+
+procedure TAtlasDocOutlineTests.UnknownUnitHasNoNode;
+var
+  mNode: TAtlasDocNode;
+begin
+  mNode.Name := 'alt';
+  Assert.IsFalse(FOutline.TryNode(Address('Fehlt', ''), mNode));
+  Assert.AreEqual('', mNode.Name, 'Knoten geleert');
+  Assert.IsTrue(FOutline.TryNode(Address('fertig', ''), mNode), 'ohne Groß-/Kleinschreibung');
+  Assert.AreEqual('Fertig', mNode.Name);
+end;
+
 { TAtlasDocSheetTests }
 
 function RefsOf(const ADoc: TAtlasDoc): TArray<TAtlasDocRun>;
@@ -553,6 +699,158 @@ begin
   Assert.IsTrue(mDoc.Sections[0].Runs[1].Italic, 'nicht dokumentiert');
   Assert.Contains(mDoc.Sections[0].Text, 'TUr.Lade');
   Assert.IsFalse(TAtlasDocSheet.Signature(UnitPage).Known, 'Unit ohne Signatur');
+end;
+
+function Overload(const ASignature, ASummary: string; ALine: Integer): TAtlasDocItem;
+begin
+  Result := Item('Lade', 'function', ASummary, 'public', ALine);
+  Result.Signature := ASignature;
+end;
+
+procedure TAtlasDocSheetTests.OverloadsFromTwo;
+var
+  mPage: TAtlasDocPage;
+  mDoc: TAtlasDoc;
+  mHeading: string;
+begin
+  mPage := TypePage;
+  mPage.Members := nil;
+  mPage.Overloads := [Overload('function Lade: Boolean;', '', 9)];
+  Assert.AreEqual(Integer(1), Integer(Length(TAtlasDocSheet.Compose(mPage).Sections)), 'eine ist die Seite selbst');
+  mPage.Overloads := [Overload('function Lade: Boolean;', 'Lädt alles.', 9),
+    Overload('function Lade(AName: string): Boolean;', '', 10)];
+  mDoc := TAtlasDocSheet.Compose(mPage);
+  Assert.AreEqual(Integer(3), Integer(Length(mDoc.Sections)));
+  mHeading := TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.HeadingOverloads) + ' (2)';
+  Assert.AreEqual(mHeading, mDoc.Sections[1].Heading);
+  Assert.AreEqual(mHeading, mDoc.Sections[2].Heading);
+  Assert.AreEqual('9', mDoc.Sections[1].Name, 'Zeile als Name');
+  Assert.AreEqual(Ord(TAtlasDocRunKind.Code), Ord(mDoc.Sections[1].Runs[0].Kind));
+  Assert.AreEqual('function Lade: Boolean;', mDoc.Sections[1].Runs[0].Text);
+  Assert.AreEqual(' – Lädt alles.', mDoc.Sections[1].Runs[1].Text);
+  Assert.IsFalse(mDoc.Sections[1].Runs[1].Italic);
+  Assert.AreEqual('function Lade(AName: string): Boolean;', mDoc.Sections[2].Runs[0].Text);
+  Assert.IsTrue(mDoc.Sections[2].Runs[1].Italic, 'nicht dokumentiert');
+  Assert.AreEqual(' – ' + TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.Undocumented),
+    mDoc.Sections[2].Runs[1].Text);
+end;
+
+function Location(const AName, AUnitName, AFileName: string; ALine: Integer): TAtlasDocLocation;
+begin
+  Result := Default(TAtlasDocLocation);
+  Result.Name := AName;
+  Result.UnitName := AUnitName;
+  Result.FileName := AFileName;
+  Result.Line := ALine;
+end;
+
+procedure TAtlasDocSheetTests.RelativesAreReferences;
+var
+  mPage: TAtlasDocPage;
+  mDoc: TAtlasDoc;
+  mRefs: TArray<TAtlasDocRun>;
+begin
+  mPage := TypePage;
+  mPage.Members := nil;
+  mPage.Ancestors := [Location('TUr', 'Ur', 'Ur.pas', 7), Location('TObject', 'System', '', 0)];
+  mPage.Interfaces := [Location('ILade', 'Basis', 'Basis.pas', 3)];
+  mPage.Descendants := [Location('TKind', 'Kind', 'Kind.pas', 1)];
+  mDoc := TAtlasDocSheet.Compose(mPage);
+  Assert.AreEqual(Integer(5), Integer(Length(mDoc.Sections)));
+  Assert.AreEqual(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.HeadingAncestors) + ' (2)',
+    mDoc.Sections[1].Heading);
+  Assert.AreEqual('Ur', mDoc.Sections[1].Name, 'Unit als Name');
+  Assert.AreEqual(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.HeadingInterfaces) + ' (1)',
+    mDoc.Sections[3].Heading);
+  Assert.AreEqual(TAtlasDocBrowserStrings.Text(TAtlasDocBrowserTextId.HeadingDescendants) + ' (1)',
+    mDoc.Sections[4].Heading);
+  mRefs := RefsOf(mDoc);
+  Assert.AreEqual(Integer(4), Integer(Length(mRefs)));
+  Assert.AreEqual('TUr', mRefs[0].Text);
+  Assert.AreEqual('TUr', mRefs[0].Location.Name, 'Pfad der Seite ist der Typname');
+  Assert.AreEqual('Ur', mRefs[0].Location.UnitName);
+  Assert.AreEqual('Ur.pas', mRefs[0].Location.FileName);
+  Assert.AreEqual(6, mRefs[0].Location.Line, '0-basiert');
+  Assert.IsFalse(mRefs[1].Location.HasLocation, 'ohne Fundort');
+  Assert.AreEqual('TKind', mRefs[3].Location.Name);
+end;
+
+procedure TAtlasDocSheetTests.SummariesInParagraphs;
+var
+  mPage: TAtlasDocPage;
+  mRuns: TAtlasDocRuns;
+  mFirst, mSecond: TAtlasDocSection;
+begin
+  mFirst := Default(TAtlasDocSection);
+  mFirst.Kind := TAtlasDocSectionKind.Summary;
+  mFirst.Runs := [TAtlasDocRun.Create(TAtlasDocRunKind.Text, 'Erster.')];
+  mSecond := mFirst;
+  mSecond.Runs := [TAtlasDocRun.Create(TAtlasDocRunKind.Text, 'Zweiter.')];
+  mPage := TypePage;
+  mPage.Members := nil;
+  mPage.Doc := Default(TAtlasDoc);
+  mPage.Doc.Sections := [mFirst, mSecond];
+  mRuns := TAtlasDocSheet.Compose(mPage).Sections[0].Runs;
+  Assert.AreEqual(Integer(4), Integer(Length(mRuns)), 'Signatur, Erster, Absatz, Zweiter');
+  Assert.AreEqual('Erster.', mRuns[1].Text);
+  Assert.AreEqual(Ord(TAtlasDocRunKind.Paragraph), Ord(mRuns[2].Kind));
+  Assert.AreEqual('Zweiter.', mRuns[3].Text);
+end;
+
+procedure TAtlasDocSheetTests.TargetLineNotBelowZero;
+var
+  mTarget: TAtlasDocTarget;
+begin
+  mTarget := TAtlasDocSheet.Target('Basis', 'TBasis', 'Basis.pas', 0);
+  Assert.AreEqual(0, mTarget.Line);
+  Assert.AreEqual('TBasis', mTarget.Name);
+  Assert.AreEqual('Basis', mTarget.UnitName);
+  Assert.AreEqual('Basis.pas', mTarget.FileName);
+  Assert.AreEqual(0, TAtlasDocSheet.Target('Basis', 'TBasis', 'Basis.pas', 1).Line, 'erste Zeile');
+  Assert.AreEqual(4, TAtlasDocSheet.Target('Basis', 'TBasis', 'Basis.pas', 5).Line);
+end;
+
+procedure TAtlasDocSheetTests.SignatureOfDeclaration;
+var
+  mPage: TAtlasDocPage;
+  mSignature: TAtlasDocSignature;
+begin
+  mPage := TypePage;
+  mPage.Kind := 'function';
+  mPage.Signature := 'function Lade(const AName: string; ATiefe: Integer): Boolean;';
+  mSignature := TAtlasDocSheet.Signature(mPage);
+  Assert.IsTrue(mSignature.Known);
+  Assert.AreEqual(Integer(2), Integer(Length(mSignature.Params)));
+  Assert.AreEqual(1, mSignature.IndexOf('ATiefe'));
+  mPage.Signature := '';
+  Assert.IsFalse(TAtlasDocSheet.Signature(mPage).Known, 'ohne Signatur');
+end;
+
+procedure TAtlasDocSheetTests.FurtherSectionsFollowDescription;
+var
+  mPage: TAtlasDocPage;
+  mDoc: TAtlasDoc;
+  mParam, mReturns, mSummary: TAtlasDocSection;
+begin
+  mSummary := Default(TAtlasDocSection);
+  mSummary.Kind := TAtlasDocSectionKind.Summary;
+  mSummary.Runs := [TAtlasDocRun.Create(TAtlasDocRunKind.Text, 'Lädt.')];
+  mParam := Default(TAtlasDocSection);
+  mParam.Kind := TAtlasDocSectionKind.Param;
+  mParam.Name := 'AName';
+  mReturns := Default(TAtlasDocSection);
+  mReturns.Kind := TAtlasDocSectionKind.Returns;
+  mPage := TypePage;
+  mPage.Members := nil;
+  mPage.Doc := Default(TAtlasDoc);
+  mPage.Doc.Sections := [mParam, mSummary, mReturns];
+  mDoc := TAtlasDocSheet.Compose(mPage);
+  Assert.AreEqual(Integer(3), Integer(Length(mDoc.Sections)));
+  Assert.AreEqual(Ord(TAtlasDocSectionKind.Summary), Ord(mDoc.Sections[0].Kind), 'Beschreibung vorn');
+  Assert.AreEqual('Lädt.', mDoc.Sections[0].Runs[1].Text);
+  Assert.AreEqual(Ord(TAtlasDocSectionKind.Param), Ord(mDoc.Sections[1].Kind));
+  Assert.AreEqual('AName', mDoc.Sections[1].Name);
+  Assert.AreEqual(Ord(TAtlasDocSectionKind.Returns), Ord(mDoc.Sections[2].Kind));
 end;
 
 initialization
