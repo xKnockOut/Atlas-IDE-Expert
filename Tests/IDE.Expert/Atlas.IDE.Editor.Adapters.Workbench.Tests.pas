@@ -35,6 +35,10 @@ type
     procedure WithoutLookupNoDebugValues;
     [Test]
     procedure DebugValuesComeFromLookup;
+    /// <summary>Läuft das Programm (Quelle da, aber nicht angehalten), gilt der Debugger nicht als angehalten.
+    /// </summary>
+    [Test]
+    procedure RunningProgramIsNotStopped;
     [Test]
     procedure WithoutWindowsNothingHappens;
     [Test]
@@ -106,6 +110,8 @@ type
     IAtlasDebugValueSource, IAtlasDebugValueDetails)
   public
     Calls: string;
+    /// <summary>True: das Programm läuft (Stopped liefert False).</summary>
+    Running: Boolean;
     procedure GoBack;
     procedure GoForward;
     procedure GoLastEdit;
@@ -349,7 +355,7 @@ end;
 
 function TFakeNavigation.Stopped: Boolean;
 begin
-  Result := True;
+  Result := not Running;
 end;
 
 function TFakeNavigation.Evaluate(const AExpression, AFileName: string; ALine: Integer; ASideEffects: Boolean;
@@ -679,10 +685,10 @@ procedure TAtlasWorkbenchAccessTests.WithoutLookupNoDebugValues;
 var
   mDetails: IAtlasDebugValueDetails;
 begin
-  Assert.IsTrue(TAtlasDebugValues.Current = nil);
+  Assert.IsNull(TAtlasDebugValues.Current);
   Assert.IsFalse(TAtlasDebugValues.Stopped);
   Assert.IsFalse(TAtlasDebugValues.Details(mDetails));
-  Assert.IsTrue(mDetails = nil);
+  Assert.IsNull(mDetails);
 end;
 
 procedure TAtlasWorkbenchAccessTests.DebugValuesComeFromLookup;
@@ -694,13 +700,28 @@ begin
   mFake := TFakeNavigation.Create;
   mLookup := mFake;
   TAtlasDebugValues.Use(mLookup);
-  Assert.IsTrue(TAtlasDebugValues.Current <> nil);
+  Assert.IsNotNull(TAtlasDebugValues.Current);
   Assert.IsTrue(TAtlasDebugValues.Stopped);
   Assert.IsTrue(TAtlasDebugValues.Details(mDetails));
   Assert.IsTrue(mDetails.SideEffectsAllowed);
   mDetails := nil;
   // Jeder Aufruf fragt die Quelle neu, die Fassade hält nichts davon fest.
   Assert.AreEqual('source;source;details;', mFake.Calls);
+end;
+
+procedure TAtlasWorkbenchAccessTests.RunningProgramIsNotStopped;
+var
+  mFake: TFakeNavigation;
+  mLookup: IAtlasDebugValueLookup;
+begin
+  mFake := TFakeNavigation.Create;
+  mFake.Running := True;
+  mLookup := mFake;
+  TAtlasDebugValues.Use(mLookup);
+  Assert.IsNotNull(TAtlasDebugValues.Current, 'Quelle da');
+  Assert.IsFalse(TAtlasDebugValues.Stopped, 'Programm läuft');
+  mFake.Running := False;
+  Assert.IsTrue(TAtlasDebugValues.Stopped, 'angehalten');
 end;
 
 procedure TAtlasWorkbenchAccessTests.WithoutWindowsNothingHappens;
@@ -845,12 +866,12 @@ begin
   mLookup := mFake;
   TAtlasDebugValues.Use(mLookup);
   mProxy := TAtlasDebugValues.Proxy;
-  Assert.IsTrue(mProxy.Source <> nil);
+  Assert.IsNotNull(mProxy.Source);
   Assert.IsTrue(mProxy.Details(mDetails));
   Assert.IsTrue(mDetails.SideEffectsAllowed);
   mDetails := nil;
   TAtlasDebugValues.Use(nil);
-  Assert.IsTrue(mProxy.Source = nil);
+  Assert.IsNull(mProxy.Source);
   Assert.IsFalse(mProxy.Details(mDetails));
 end;
 
@@ -860,10 +881,10 @@ var
   mProxy: IAtlasLineChangesLookup;
 begin
   mProxy := TAtlasEditorLineChanges.Proxy;
-  Assert.IsTrue(mProxy.Current = nil);
+  Assert.IsNull(mProxy.Current);
   mSource := TFakeWindows.Create;
   TAtlasEditorLineChanges.Use(mSource);
-  Assert.IsTrue(mProxy.Current <> nil);
+  Assert.IsNotNull(mProxy.Current);
   Assert.IsTrue(mProxy.Current.Enabled);
 end;
 

@@ -25,6 +25,11 @@ type
     /// <summary>Einstellungen, Thema und Befehle kommen bei den Methodenreferenzen an.</summary>
     [Test]
     procedure AdapterCallsItsHooks;
+    /// <summary>Base findet die Beiträge über die Schnittstellen des Moduls (Supports wie in
+    /// Atlas.IDE.Base.Core.Modules.Contributions); der Aufruf über sie kommt bei denselben Methodenreferenzen an.
+    /// </summary>
+    [Test]
+    procedure BaseReachesHooksThroughInterfaces;
   end;
 
 implementation
@@ -111,6 +116,39 @@ begin
   finally
     mAdapter.Free;
   end;
+end;
+
+procedure TAtlasEditorContributionsTests.BaseReachesHooksThroughInterfaces;
+var
+  mHooks: TAtlasEditorContributionHooks;
+  mItem: IInterface;
+  mSettings: IAtlasAppliesSettings;
+  mTheme: IAtlasFollowsTheme;
+  mCommands: IAtlasCommandSource;
+  mCalls: string;
+begin
+  mCalls := '';
+  mHooks := Default(TAtlasEditorContributionHooks);
+  mHooks.ApplySettings := procedure begin mCalls := mCalls + 'settings;'; end;
+  mHooks.ThemeChanged := procedure begin mCalls := mCalls + 'theme;'; end;
+  mHooks.Commands :=
+    function: TArray<TAtlasModuleCommand>
+    var
+      mList: TAtlasEditorCommandList;
+    begin
+      mCalls := mCalls + 'commands;';
+      mList := Default(TAtlasEditorCommandList);
+      mList.AddText('atlas.x', 'X', nil, nil);
+      Result := mList.Items;
+    end;
+  mItem := TAtlasEditorContributionsAdapter.Create(mHooks);
+  Assert.IsTrue(Supports(mItem, IAtlasAppliesSettings, mSettings), 'Einstellungen');
+  Assert.IsTrue(Supports(mItem, IAtlasFollowsTheme, mTheme), 'Thema');
+  Assert.IsTrue(Supports(mItem, IAtlasCommandSource, mCommands), 'Befehle');
+  mSettings.ApplySettings;
+  mTheme.ThemeChanged;
+  Assert.AreEqual('atlas.x', mCommands.Commands[0].Id);
+  Assert.AreEqual('settings;theme;commands;', mCalls);
 end;
 
 initialization
