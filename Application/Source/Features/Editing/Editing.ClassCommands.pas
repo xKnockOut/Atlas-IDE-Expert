@@ -58,7 +58,6 @@ uses
   System.StrUtils,
   System.Classes,
   Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Index.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.TokenCursor,
