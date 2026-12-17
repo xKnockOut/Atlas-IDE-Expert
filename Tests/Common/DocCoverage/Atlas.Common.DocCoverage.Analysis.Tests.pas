@@ -1,7 +1,8 @@
 ﻿unit Atlas.Common.DocCoverage.Analysis.Tests;
 
 // Tests der Doku-Abdeckung (#2428): Zählregeln wie requirePublic (override, Properties ohne Typ ausgenommen),
-// <inheritdoc/> und Doku am Rumpf zählen, Sichtbarkeit, Gruppen je Ordner und Unit, Lücken nach Verwendungen.
+// <inheritdoc/> und Doku am Rumpf zählen, Sichtbarkeit (auch all, #4023), Unit-Kopf als eigenes Mitglied (#4023),
+// Gruppen je Ordner und Unit, Lücken nach Verwendungen.
 
 interface
 
@@ -22,6 +23,12 @@ type
     /// <summary>published nur published, protected auch protected.</summary>
     [Test]
     procedure VisibilityChoosesMembers;
+    /// <summary>all zählt auch private und strict private (#4023).</summary>
+    [Test]
+    procedure AllCountsEveryVisibility;
+    /// <summary>Jede Unit zählt als Mitglied der Art unit, dokumentiert mit ///-Block über unit (#4023).</summary>
+    [Test]
+    procedure CountsUnitHeader;
     /// <summary>Lücken nach Verwendungen absteigend, bei Gleichstand nach Name; Limit und MinReferences.</summary>
     [Test]
     procedure GapsOrderedByReferences;
@@ -34,7 +41,7 @@ type
     /// <summary>Über den Index: Auswahl nach Ordner, Pfade relativ zur Wurzel.</summary>
     [Test]
     procedure FromIndexSelectsAndCounts;
-    /// <summary>"published", "public", "protected"; anderes nicht.</summary>
+    /// <summary>"published", "public", "protected", "all"; anderes nicht.</summary>
     [Test]
     procedure ParsesVisibility;
     /// <summary>Laufzeit über einen großen erzeugten Bestand.</summary>
@@ -119,6 +126,7 @@ const
     'end.';
 
   cWerkzeug =
+    '/// <summary>Werkzeuge.</summary>'#10 +
     'unit Werkzeug;'#10 +
     'interface'#10 +
     'type'#10 +
@@ -199,12 +207,12 @@ var
   mResult: TDocCoverageResult;
 begin
   mResult := TDocCoverage.Analyze(Input([Units[0]]), TDocCoverageOptions.Default);
-  // TBasis.Lade, TBasis.Speichere, TBasis.Tag, TBasis.GetTag, TKunde.NurParam, TKunde.AmRumpf, TKunde.Name,
-  // TKunde.Farbe, Frei, Offen; dokumentiert: Lade, AmRumpf (Rumpf), Frei.
-  Assert.AreEqual(10, mResult.Total);
+  // Unit Kunden, TBasis.Lade, TBasis.Speichere, TBasis.Tag, TBasis.GetTag, TKunde.NurParam, TKunde.AmRumpf,
+  // TKunde.Name, TKunde.Farbe, Frei, Offen; dokumentiert: Lade, AmRumpf (Rumpf), Frei.
+  Assert.AreEqual(11, mResult.Total);
   Assert.AreEqual(3, mResult.Documented);
-  Assert.AreEqual(7, mResult.GapCount);
-  Assert.AreEqual(30.0, mResult.Percent, 0.01);
+  Assert.AreEqual(8, mResult.GapCount);
+  Assert.AreEqual(300 / 11, mResult.Percent, 0.01);
 end;
 
 procedure TDocCoverageAnalysisTests.BodyDocCountsOnlyWhenEnabled;
@@ -224,10 +232,48 @@ begin
   mOptions := TDocCoverageOptions.Default;
   mOptions.Visibility := TDocCoverageVisibility.Published;
   mResult := TDocCoverage.Analyze(Input([Units[0]]), mOptions);
-  Assert.AreEqual(1, mResult.Total);
-  Assert.AreEqual('TKunde.Farbe', GapNames(mResult));
+  Assert.AreEqual(2, mResult.Total);
+  Assert.AreEqual('Kunden TKunde.Farbe', GapNames(mResult));
   mOptions.Visibility := TDocCoverageVisibility.Protected;
-  Assert.AreEqual(11, TDocCoverage.Analyze(Input([Units[0]]), mOptions).Total);
+  Assert.AreEqual(12, TDocCoverage.Analyze(Input([Units[0]]), mOptions).Total);
+end;
+
+procedure TDocCoverageAnalysisTests.AllCountsEveryVisibility;
+var
+  mOptions: TDocCoverageOptions;
+  mResult: TDocCoverageResult;
+begin
+  mOptions := TDocCoverageOptions.Default;
+  mOptions.Visibility := TDocCoverageVisibility.All;
+  mOptions.Limit := 0;
+  mResult := TDocCoverage.Analyze(Input([Units[0]]), mOptions);
+  // Wie protected (12) und dazu die privaten TKunde.Intern, TKunde.GetName, TKunde.GetFarbe.
+  Assert.AreEqual(15, mResult.Total);
+  Assert.AreEqual(3, mResult.Documented);
+  Assert.Contains(GapNames(mResult), 'TKunde.Intern');
+  Assert.Contains(GapNames(mResult), 'TKunde.GetFarbe');
+end;
+
+procedure TDocCoverageAnalysisTests.CountsUnitHeader;
+var
+  mInput: TDocCoverageInput;
+  mOptions: TDocCoverageOptions;
+  mResult: TDocCoverageResult;
+begin
+  mOptions := TDocCoverageOptions.Default;
+  mOptions.Limit := 0;
+  mResult := TDocCoverage.Analyze(Input(Units), mOptions);
+  Assert.AreEqual('Kunden', mResult.Gaps[3].Name);
+  Assert.AreEqual('unit', mResult.Gaps[3].Kind);
+  Assert.AreEqual('unit Kunden;', mResult.Gaps[3].Signature);
+  Assert.AreEqual('Src/Kunden.pas', mResult.Gaps[3].FileName);
+  Assert.AreEqual(1, mResult.Gaps[3].Line);
+  // Werkzeug hat seinen Block über unit und keine Lücke.
+  Assert.DoesNotContain(GapNames(mResult), 'Werkzeug');
+  // Ohne lesbaren Text zählt der Kopf nicht: 10 Mitglieder in Kunden, 1 in Werkzeug.
+  mInput := Input(Units);
+  mInput.ReadText := nil;
+  Assert.AreEqual(11, TDocCoverage.Analyze(mInput, mOptions).Total);
 end;
 
 procedure TDocCoverageAnalysisTests.GapsOrderedByReferences;
@@ -236,7 +282,7 @@ var
   mResult: TDocCoverageResult;
 begin
   mResult := TDocCoverage.Analyze(Input([Units[0]]), TDocCoverageOptions.Default);
-  Assert.AreEqual('Offen TBasis.Speichere TKunde.Name TBasis.GetTag TBasis.Tag TKunde.Farbe TKunde.NurParam',
+  Assert.AreEqual('Offen TBasis.Speichere TKunde.Name Kunden TBasis.GetTag TBasis.Tag TKunde.Farbe TKunde.NurParam',
     GapNames(mResult));
   Assert.AreEqual(5, mResult.Gaps[0].References);
   Assert.AreEqual('routine', mResult.Gaps[0].Kind);
@@ -250,7 +296,7 @@ begin
   Assert.AreEqual('Offen TBasis.Speichere', GapNames(mResult));
   Assert.AreEqual(3, mResult.GapCount);
   // Die Abdeckung zählt weiter alle.
-  Assert.AreEqual(10, mResult.Total);
+  Assert.AreEqual(11, mResult.Total);
 end;
 
 procedure TDocCoverageAnalysisTests.GroupsByFolderAndUnit;
@@ -258,15 +304,15 @@ var
   mResult: TDocCoverageResult;
 begin
   mResult := TDocCoverage.Analyze(Input(Units), TDocCoverageOptions.Default);
-  Assert.AreEqual(11, mResult.Total);
-  Assert.AreEqual(4, mResult.Documented);
+  Assert.AreEqual(13, mResult.Total);
+  Assert.AreEqual(5, mResult.Documented);
   Assert.AreEqual(2, Integer(Length(mResult.Folders)));
   Assert.AreEqual('Lib', mResult.Folders[0].Name);
-  Assert.AreEqual(1, mResult.Folders[0].Documented);
-  Assert.AreEqual(1, mResult.Folders[0].Total);
+  Assert.AreEqual(2, mResult.Folders[0].Documented);
+  Assert.AreEqual(2, mResult.Folders[0].Total);
   Assert.AreEqual('Src', mResult.Folders[1].Name);
   Assert.AreEqual(3, mResult.Folders[1].Documented);
-  Assert.AreEqual(10, mResult.Folders[1].Total);
+  Assert.AreEqual(11, mResult.Folders[1].Total);
   Assert.AreEqual(2, Integer(Length(mResult.Units)));
   Assert.AreEqual('Kunden', mResult.Units[0].Name);
   Assert.AreEqual('Werkzeug', mResult.Units[1].Name);
@@ -294,7 +340,7 @@ var
 begin
   mResult := TDocCoverage.FromIndex(TTestIndex.Build([cKunden, cKundenFile, cWerkzeug, cWerkzeugFile]), 'C:\P\Src',
     nil, cRoot, ReadText(), TDocCoverageOptions.Default);
-  Assert.AreEqual(10, mResult.Total);
+  Assert.AreEqual(11, mResult.Total);
   Assert.AreEqual(3, mResult.Documented);
   Assert.AreEqual('Src/Kunden.pas', mResult.Gaps[0].FileName);
 end;
@@ -307,6 +353,9 @@ begin
   Assert.AreEqual(Ord(TDocCoverageVisibility.Protected), Ord(mVisibility));
   Assert.IsTrue(TDocCoverageOptions.TryParseVisibility('', mVisibility));
   Assert.AreEqual(Ord(TDocCoverageVisibility.Public), Ord(mVisibility));
+  Assert.IsTrue(TDocCoverageOptions.TryParseVisibility(' ALL ', mVisibility));
+  Assert.AreEqual(Ord(TDocCoverageVisibility.All), Ord(mVisibility));
+  Assert.AreEqual('all', TDocCoverageOptions.VisibilityName(TDocCoverageVisibility.All));
   Assert.IsFalse(TDocCoverageOptions.TryParseVisibility('private', mVisibility));
 end;
 
@@ -325,7 +374,7 @@ begin
   mWatch := TStopwatch.StartNew;
   mResult := TDocCoverage.Analyze(Input(mUnits), TDocCoverageOptions.Default);
   mWatch.Stop;
-  Assert.AreEqual(4000, mResult.Total);
+  Assert.AreEqual(4400, mResult.Total);
   // 400 Units mit Rumpfsuche: großzügige Grenze, gemessen werden etwa 0,1 s.
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 5000, IntToStr(mWatch.ElapsedMilliseconds) + ' ms');
 end;
