@@ -55,6 +55,28 @@ type
     procedure UpdateFormatKeepsOverload;
   end;
 
+  /// <summary>Quelle Server des Parameter-Hints über eine gefälschte Sitzung: Anfrage im Hintergrund, Rückruf im
+  /// Hauptthread nur für die jüngste Anfrage.</summary>
+  [TestFixture]
+  [Category('Atlas.IDE.Editor')]
+  TAtlasServerSignatureSourceTests = class
+  public
+    [Test]
+    procedure AsksServerAndAnswersInMainThread;
+    [Test]
+    procedure NothingWithoutFileOrServer;
+    [Test]
+    procedure ServerErrorGivesEmptyHelp;
+    [Test]
+    procedure CancelDropsTheAnswer;
+    [Test]
+    procedure ReadsFormatProblemKinds;
+    [Test]
+    procedure FindsTextLabelInSignature;
+    [Test]
+    procedure FormatRangeEmptyOnlyWithoutText;
+  end;
+
 implementation
 
 uses
@@ -64,7 +86,10 @@ uses
   Atlas.IDE.Editor.Signature.Contract,
   Atlas.IDE.Editor.Signature.CallScanner,
   Atlas.IDE.Editor.Signature.Controller,
-  Atlas.IDE.Editor.Signature.Providers.Server;
+  Atlas.IDE.Editor.Signature.Providers.Server,
+  Atlas.Plugin.Lsp.Session,
+  Atlas.Tests.LspSessionFake,
+  Atlas.Tests.Wait;
 
 type
   TFakeSignatureView = class(TInterfacedObject, IAtlasSignatureView)
@@ -491,8 +516,172 @@ begin
   end;
 end;
 
+{ TAtlasServerSignatureSourceTests }
+
+const
+  cSignatureReply = '"result":{"signatures":[{"label":"procedure Add(const S: string)",' +
+    '"parameters":[{"label":[14,29]}]}],"activeSignature":0,"activeParameter":0}';
+
+function SignatureSource(ASession: TLspSession): IAtlasSignatureSource;
+begin
+  Result := TAtlasServerSignatureProvider.Create(
+    function: TLspSession
+    begin
+      Result := ASession;
+    end, 1000);
+end;
+
+/// <summary>Fragt ASource nach Zeile 2, Zeichen 6 von C:\P\A.pas; True, wenn binnen AWaitMs der Rückruf kam.
+/// </summary>
+function AskSignature(const ASource: IAtlasSignatureSource; AWaitMs: Cardinal; out AHelp: TAtlasSignatureHelp;
+  ACancel: Boolean = False): Boolean;
+var
+  mCalled: Boolean;
+  mHelp: TAtlasSignatureHelp;
+begin
+  mCalled := False;
+  Assert.IsTrue(ASource.Query('C:\P\A.pas', 'begin'#13#10'  Add('#13#10'end.', 1, 6,
+    procedure(const AValue: TAtlasSignatureHelp)
+    begin
+      mHelp := AValue;
+      mCalled := True;
+    end), 'Anfrage gestartet');
+  if ACancel then
+  begin
+    ASource.Cancel;
+  end;
+  Result := TTestWait.Synchronized(
+    function: Boolean
+    begin
+      Result := mCalled;
+    end, AWaitMs);
+  ASource.Shutdown;
+  AHelp := mHelp;
+end;
+
+function HelpOf(const AJson: string): TAtlasSignatureHelp;
+var
+  mResponse: TJSONValue;
+begin
+  mResponse := TJSONObject.ParseJSONValue(AJson);
+  try
+    Result := TAtlasServerSignatureProvider.HelpFromLsp(mResponse);
+  finally
+    mResponse.Free;
+  end;
+end;
+
+procedure TAtlasServerSignatureSourceTests.AsksServerAndAnswersInMainThread;
+var
+  mFake: TAtlasLspSessionFake;
+  mHelp: TAtlasSignatureHelp;
+begin
+  mFake := TAtlasLspSessionFake.Create(cSignatureReply);
+  try
+    Assert.IsTrue(AskSignature(SignatureSource(mFake.Session), TTestWait.cSynchronizedMs, mHelp), 'Rückruf kam nicht');
+    Assert.AreEqual(1, Integer(Length(mHelp.Signatures)));
+    Assert.AreEqual('procedure Add(const S: string)', mHelp.Signatures[0].Label_);
+    Assert.AreEqual(14, mHelp.Signatures[0].Parameters[0].Start);
+    Assert.Contains(mFake.Sent, 'textDocument/signatureHelp');
+    Assert.Contains(mFake.Sent, '"line":1');
+    Assert.Contains(mFake.Sent, '"character":6');
+  finally
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasServerSignatureSourceTests.NothingWithoutFileOrServer;
+var
+  mFake: TAtlasLspSessionFake;
+  mSource: IAtlasSignatureSource;
+  mCallback: TAtlasSignatureCallback;
+begin
+  mCallback :=
+    procedure(const AValue: TAtlasSignatureHelp)
+    begin
+    end;
+  mFake := TAtlasLspSessionFake.Create(cSignatureReply);
+  try
+    mSource := SignatureSource(mFake.Session);
+    Assert.IsFalse(mSource.Query('', 'begin', 0, 0, mCallback), 'ohne Datei');
+    mSource := nil;
+    Assert.AreEqual('', mFake.Sent, 'nichts gefragt');
+  finally
+    mFake.Free;
+  end;
+  Assert.IsFalse(SignatureSource(nil).Query('C:\P\A.pas', 'begin', 0, 0, mCallback), 'ohne Server');
+end;
+
+procedure TAtlasServerSignatureSourceTests.ServerErrorGivesEmptyHelp;
+var
+  mFake: TAtlasLspSessionFake;
+  mHelp: TAtlasSignatureHelp;
+begin
+  mFake := TAtlasLspSessionFake.Create('"error":{"code":-32603,"message":"kaputt"}');
+  try
+    Assert.IsTrue(AskSignature(SignatureSource(mFake.Session), TTestWait.cSynchronizedMs, mHelp), 'Rückruf kam nicht');
+    Assert.AreEqual(0, Integer(Length(mHelp.Signatures)));
+  finally
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasServerSignatureSourceTests.CancelDropsTheAnswer;
+var
+  mFake: TAtlasLspSessionFake;
+  mHelp: TAtlasSignatureHelp;
+begin
+  mFake := TAtlasLspSessionFake.Create(cSignatureReply);
+  try
+    Assert.IsFalse(AskSignature(SignatureSource(mFake.Session), 300, mHelp, True), 'abgebrochen, trotzdem Rückruf');
+  finally
+    mFake.Free;
+  end;
+end;
+
+procedure TAtlasServerSignatureSourceTests.ReadsFormatProblemKinds;
+begin
+  Assert.AreEqual(Ord(TAtlasFormatProblem.Invalid),
+    Ord(HelpOf('{"format":{"problem":{"kind":"invalid","placeholder":0}}}').Format.Problem));
+  Assert.AreEqual(Ord(TAtlasFormatProblem.TooManyArguments),
+    Ord(HelpOf('{"format":{"problem":{"kind":"tooManyArguments","argument":2}}}').Format.Problem));
+  Assert.AreEqual(2, HelpOf('{"format":{"problem":{"kind":"tooManyArguments","argument":2}}}').Format.ProblemArgument);
+  Assert.AreEqual(Ord(TAtlasFormatProblem.None),
+    Ord(HelpOf('{"format":{"problem":{"kind":"other"}}}').Format.Problem), 'unbekannte Art');
+  Assert.AreEqual(-1, HelpOf('[]').ActiveSignature, 'keine Antwort');
+end;
+
+procedure TAtlasServerSignatureSourceTests.FindsTextLabelInSignature;
+var
+  mHelp: TAtlasSignatureHelp;
+begin
+  mHelp := HelpOf('{"signatures":[{"label":"procedure Add(const S: string)",' +
+    '"parameters":[{"label":"const S: string"},{"label":"missing"}]}],"activeParameter":0}');
+  Assert.AreEqual(14, mHelp.Signatures[0].Parameters[0].Start);
+  Assert.AreEqual(29, mHelp.Signatures[0].Parameters[0].Stop);
+  Assert.AreEqual(-1, mHelp.Signatures[0].Parameters[1].Start, 'nicht im Text: ohne Bereich');
+  Assert.AreEqual(-1, mHelp.Signatures[0].Parameters[1].Stop);
+  Assert.AreEqual('const S: string', mHelp.Signatures[0].Parameters[0].Text(mHelp.Signatures[0].Label_));
+  Assert.AreEqual('', mHelp.Signatures[0].Parameters[1].Text(mHelp.Signatures[0].Label_), 'ohne Bereich kein Text');
+end;
+
+procedure TAtlasServerSignatureSourceTests.FormatRangeEmptyOnlyWithoutText;
+var
+  mRange: TAtlasFormatRange;
+begin
+  mRange := Default(TAtlasFormatRange);
+  Assert.IsTrue(mRange.IsEmpty);
+  mRange.StartCharacter := 3;
+  mRange.EndCharacter := 5;
+  Assert.IsFalse(mRange.IsEmpty, 'zwei Zeichen');
+  mRange.EndCharacter := 3;
+  mRange.EndLine := 1;
+  Assert.IsFalse(mRange.IsEmpty, 'über die Zeile hinaus');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TAtlasCallScannerTests);
   TDUnitX.RegisterTestFixture(TAtlasSignatureControllerTests);
+  TDUnitX.RegisterTestFixture(TAtlasServerSignatureSourceTests);
 
 end.

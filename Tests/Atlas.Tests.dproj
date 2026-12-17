@@ -5715,6 +5715,7 @@
         <DCCReference Include="..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.EvalSlices.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Editor\Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Expression.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Completion.Providers.Expression.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Editor.Completion.Providers.Server.Tests.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DebugEvaluatorFake.pas"/>
         <DCCReference Include="Support\Atlas.Tests.MutationShadowFake.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.EvalSlices.Tests.pas"/>

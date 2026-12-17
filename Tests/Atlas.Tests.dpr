@@ -5729,6 +5729,7 @@ uses
   Atlas.IDE.Debugger.Debug.EvalSlices in '..\Packages\Atlas.IDE.Debugger\Source\Debug\Atlas.IDE.Debugger.Debug.EvalSlices.pas',
   Atlas.IDE.Editor.Completion.Providers.Expression in '..\Packages\Atlas.IDE.Editor\Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Expression.pas',
   Atlas.IDE.Editor.Completion.Providers.Expression.Tests in 'IDE.Expert\Atlas.IDE.Editor.Completion.Providers.Expression.Tests.pas',
+  Atlas.IDE.Editor.Completion.Providers.Server.Tests in 'IDE.Expert\Atlas.IDE.Editor.Completion.Providers.Server.Tests.pas',
   Atlas.Tests.DebugEvaluatorFake in 'Support\Atlas.Tests.DebugEvaluatorFake.pas',
   Atlas.Tests.MutationShadowFake in 'Support\Atlas.Tests.MutationShadowFake.pas',
   Atlas.IDE.Debugger.Debug.EvalSlices.Tests in 'IDE.Expert\Atlas.IDE.Debugger.Debug.EvalSlices.Tests.pas',

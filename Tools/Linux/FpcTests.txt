@@ -2423,6 +2423,7 @@ Atlas.IDE.Welcome.Page.Saved.Tests
 Atlas.Plugin.Completion.History.Tests
 Atlas.Plugin.Completion.SavedFavorites.Tests
 Atlas.Core.Completion.Declare.Tests
+Atlas.Core.Completion.Tests
 Atlas.IDE.Editor.Completion.Controller.Tests
 Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.Tests
 Atlas.IDE.Welcome.Page.Search.Tests
@@ -2458,6 +2459,7 @@ Atlas.IDE.Build.StartProfiles.Edit.Model.Tests
 Atlas.IDE.Build.StartProfiles.Flow.Tests
 Atlas.IDE.Build.Tasks.Runner.Tests
 Atlas.IDE.Editor.Completion.Providers.Expression.Tests
+Atlas.IDE.Editor.Completion.Providers.Server.Tests
 Atlas.IDE.Editor.Signature.Tests
 Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests
 Atlas.IDE.Welcome.Page.AccountName.Tests
