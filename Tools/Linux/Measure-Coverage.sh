@@ -122,6 +122,14 @@ if [ "$mBackground" = 1 ]; then
   [ -z "$mTimeout" ] || mChildArgs+=(--timeout "$mTimeout")
   mChildArgs+=("$OUTDIR")
   exec 9>&-
+  # Geerbte Deskriptoren schließen (etwa die Pipes des aufrufenden Servers, die FPC nicht schließt): Hielte die
+  # Messung sie offen, wartete der Aufrufer bis zu ihrem Ende. 255 ist das Skript selbst, das bash noch liest.
+  for mFd in /proc/$$/fd/*; do
+    mFd="${mFd##*/}"
+    if [ "$mFd" -gt 2 ] && [ "$mFd" -ne 255 ]; then
+      eval "exec $mFd>&-" 2>/dev/null || true
+    fi
+  done
   setsid bash -c '"$@"; echo $? > "$0/measure.exit"' "$OUTDIR" "${BASH_SOURCE[0]}" "${mChildArgs[@]}" \
     > "$OUTDIR/measure.log" 2>&1 < /dev/null &
   echo $! > "$OUTDIR/measure.pid"

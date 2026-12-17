@@ -3,6 +3,7 @@ im Hintergrund. Ohne FPC und Valgrind: ein Beispiel-Repository mit den echten Sk
 Attrappen von objdump, strip und valgrind im PATH (Aufruf: python -m unittest discover Tools/Linux/Tests)."""
 import fcntl
 import os
+import select
 import shutil
 import subprocess
 import tempfile
@@ -170,6 +171,27 @@ class MeasureCoverageTests(unittest.TestCase):
         self.assertEqual('0', self.read('Hintergrund', 'measure.exit').strip())
         self.assertIn('Tests fertig', self.read('Hintergrund', 'measure.log'))
         self.assertTrue(os.path.isfile(os.path.join(out, 'coverage-lines.json')))
+
+    def test_background_does_not_keep_inherited_pipes_open(self):
+        # Der Server startet das Skript mit Pipes, die es erbt (FPC-TProcess schließt sie nicht): Hielte die Messung
+        # sie offen, wartete der Aufrufer bis zu ihrem Ende statt sofort zurückzukehren.
+        read_end, write_end = os.pipe()
+        env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ['PATH'], FAKE_VALGRIND_SLEEP='5')
+        process = subprocess.Popen(['bash', self.path('Tools', 'Linux', 'Measure-Coverage.sh'), '--area', 'Atlas.Foo',
+                                    '--background', self.path('Hintergrund')], env=env, cwd=self.repo,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, pass_fds=(write_end,))
+        os.close(write_end)
+        try:
+            self.assertEqual(0, process.wait(timeout=30))
+            ready, _, _ = select.select([read_end], [], [], 3)
+            self.assertEqual([read_end], ready, 'Pipe bleibt in der Messung offen')
+            self.assertEqual(b'', os.read(read_end, 1))
+            self.assertFalse(os.path.exists(self.path('Hintergrund', 'measure.exit')))
+        finally:
+            os.close(read_end)
+            deadline = time.monotonic() + 40
+            while not os.path.exists(self.path('Hintergrund', 'measure.exit')) and time.monotonic() < deadline:
+                time.sleep(0.2)
 
 
 if __name__ == '__main__':
