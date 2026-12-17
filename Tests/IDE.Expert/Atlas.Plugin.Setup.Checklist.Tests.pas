@@ -67,6 +67,9 @@ type
     /// <summary>#2993: „indexGaps“ aus atlas.server.status; ohne den Schlüssel sind die Lücken nicht erhoben.</summary>
     [Test]
     procedure StatusParsesIndexGaps;
+    /// <summary>Antwort von atlas.server.indexCoverage: der Bericht; '' bei leerer oder kaputter Antwort.</summary>
+    [Test]
+    procedure IndexCoverageAnswerGivesMarkdown;
     /// <summary>#2142: Token und laufender Aufbau je Arbeitsbereich, Prozent live über das Token.</summary>
     [Test]
     procedure StatusParsesIndexingPerWorkspace;
@@ -561,7 +564,7 @@ begin
   mCheck := TAtlasSetupChecklist.CheckIndexGaps(mInput);
   Assert.AreEqual(Ord(TAtlasSetupFinding.IndexGapsSome), Ord(mCheck.Finding));
   Assert.AreEqual(Ord(TAtlasStatusState.Green), Ord(mCheck.State), 'Nur ein Hinweis');
-  Assert.AreEqual(Ord(TAtlasSetupFix.Explain), Ord(mCheck.Fix));
+  Assert.AreEqual(Ord(TAtlasSetupFix.ShowIndexGaps), Ord(mCheck.Fix), 'Knopf „Ganze Liste“');
   Assert.AreEqual(7, Integer(Length(mCheck.Args)));
   Assert.AreEqual('3', mCheck.Args[0]);
   Assert.AreEqual('Vcl.Forms', mCheck.Args[1]);
@@ -626,6 +629,14 @@ begin
   Assert.IsFalse(TAtlasSetupServerStatus.Parse('kein json').Known);
   Assert.AreEqual(-1, TAtlasSetupServerStatus.Parse('[]').Units);
   Assert.AreEqual('Kunden', TAtlasSetupChecklist.ProjectName('C:\Projekte\Kunden\Kunden.dproj'));
+end;
+
+procedure TAtlasSetupChecklistTests.IndexCoverageAnswerGivesMarkdown;
+begin
+  Assert.AreEqual('# Index-Lücken', TAtlasSetupChecklist.IndexCoverageMarkdown('{"markdown":"# Index-Lücken"}'));
+  Assert.AreEqual('', TAtlasSetupChecklist.IndexCoverageMarkdown(''));
+  Assert.AreEqual('', TAtlasSetupChecklist.IndexCoverageMarkdown('kaputt'));
+  Assert.AreEqual('', TAtlasSetupChecklist.IndexCoverageMarkdown('{"text":"x"}'));
 end;
 
 procedure TAtlasSetupChecklistTests.StatusParsesIndexGaps;
@@ -785,6 +796,7 @@ type
     Rebuilds: Integer;
     ErrorInsight: Boolean;
     KeysOpened: Integer;
+    GapsShown: Integer;
     function Snapshot: TAtlasSetupInput;
     function ChooseServerPath(out APath: string): Boolean;
     procedure SaveServerPath(const APath: string);
@@ -792,6 +804,7 @@ type
     function RebuildIndex: Boolean;
     function SetErrorInsight(AEnabled: Boolean): Boolean;
     procedure OpenKeyConflicts;
+    function ShowIndexGaps: Boolean;
   end;
 
 { TFakeEnvironment }
@@ -856,6 +869,12 @@ end;
 procedure TFakeEnvironment.OpenKeyConflicts;
 begin
   Inc(KeysOpened);
+end;
+
+function TFakeEnvironment.ShowIndexGaps: Boolean;
+begin
+  Inc(GapsShown);
+  Result := True;
 end;
 
 { TAtlasSetupControllerTests }
@@ -964,6 +983,8 @@ begin
     Assert.AreEqual(1, mFake.Restarts);
     mController.Apply(TAtlasSetupFix.EnableErrorInsight);
     Assert.IsTrue(mFake.ErrorInsight);
+    Assert.IsTrue(mController.Apply(TAtlasSetupFix.ShowIndexGaps));
+    Assert.AreEqual(1, mFake.GapsShown);
   finally
     mController.Free;
   end;
