@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.DocBox;
-
-// Gesetzte Doku in voller Höhe (Beschreibung, Kommentar, Vorschau des
-// Kommentar-Editors, #1264): Links, Auswahl mit Strg+C und Kästchen von
-// Checklisten (#1273, TaskHint/TasksLocked). Eigene Unit, damit Issue-Ansicht
-// und Kommentar-Editor sie nutzen, ohne sich gegenseitig einzubinden (#1450).
+﻿/// <summary>Gesetzte Doku in voller Höhe: Links, Auswahl mit Strg+C und Kästchen von Checklisten.</summary>
+/// <remarks>
+/// Gesetzte Doku in voller Höhe (Beschreibung, Kommentar, Vorschau des
+/// Kommentar-Editors, #1264): Links, Auswahl mit Strg+C und Kästchen von
+/// Checklisten (#1273, TaskHint/TasksLocked). Eigene Unit, damit Issue-Ansicht
+/// und Kommentar-Editor sie nutzen, ohne sich gegenseitig einzubinden (#1450).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.DocBox;
 
 interface
 
@@ -31,9 +32,13 @@ type
     FRules: IAtlasIssueViewRules;
     FTaskHint: string;
     FTasksLocked: Boolean;
+    /// <summary>Index AIndex des Kästchens zum Ziel ATarget; False ohne.</summary>
     function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
+    /// <summary>Doku für eine geänderte Breite neu setzen.</summary>
     procedure Rebuild;
+    /// <summary>Liegt an AX, AY ein Kästchen?</summary>
     function TaskAt(AX, AY: Integer): Boolean;
+    /// <summary>Pfeiltasten selbst behandeln.</summary>
     procedure WMGetDlgCode(var AMessage: TWMGetDlgCode); message WM_GETDLGCODE;
   protected
     procedure Paint; override;
@@ -48,17 +53,22 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Doku ADoc mit Farben AColors und Schrift AMono für Code setzen.</summary>
     procedure SetDoc(const ADoc: TAtlasDoc; const AColors: TAtlasColors; AMono: TFont);
+    /// <summary>Markierter Text.</summary>
     function SelectedText: string;
     /// <summary>Enthält ein anklickbares Kästchen einer Checkliste (#1273).</summary>
     function HasTasks: Boolean;
+    /// <summary>Gesetzte Doku.</summary>
     property View: TAtlasDocView read FView;
+    /// <summary>Klick auf einen Link.</summary>
     property OnLink: TProc<string> read FOnLink write FOnLink;
     /// <summary>Erkennt die Kästchen der Checkliste; ohne gibt es keine.</summary>
     property Rules: IAtlasIssueViewRules read FRules write FRules;
     /// <summary>Tooltip über einem Kästchen; TasksLocked: Kästchen nur lesend (Pfeil statt Hand, kein Klick).
     /// </summary>
     property TaskHint: string read FTaskHint write FTaskHint;
+    /// <summary>Kästchen gesperrt?</summary>
     property TasksLocked: Boolean read FTasksLocked write FTasksLocked;
   end;
 

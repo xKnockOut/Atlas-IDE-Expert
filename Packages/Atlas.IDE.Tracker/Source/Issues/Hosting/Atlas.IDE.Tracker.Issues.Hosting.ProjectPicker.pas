@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker;
-
-// Klappliste „Tracker-Projekt“ in „Meine Issues“ (#1927),
-// reine VCL: links in der Zeile über der Liste „Projekt: Automatisch ▾“.
-//   ● Automatisch – nach dem Delphi-Projekt (Kasse)
-//     YouTrack · KASSE
-//     GitHub · xKnockOut/Atlas-IDE-Expert
-//     Alle Tracker-Projekte                 (#1928, issues.allProjects)
-//   ─────────────
-//     Tracker-Projekte bearbeiten …
-// Einträge und Wahl kommen aus der Ansicht (TAtlasIssuesView); die Wahl geht
-// über AOnSelect an die Quelle. Mit issues.projectPicker aus bzw. ohne Zeilen
-// in issues.projects bleibt die Klappliste weg.
+﻿/// <summary>Klappliste „Tracker-Projekt“ in „Meine Issues“, reine VCL.</summary>
+/// <remarks>
+/// Klappliste „Tracker-Projekt“ in „Meine Issues“ (#1927),
+/// reine VCL: links in der Zeile über der Liste „Projekt: Automatisch ▾“.
+///   ● Automatisch – nach dem Delphi-Projekt (Kasse)
+///     YouTrack · KASSE
+///     GitHub · xKnockOut/Atlas-IDE-Expert
+///     Alle Tracker-Projekte                 (#1928, issues.allProjects)
+///   ─────────────
+///     Tracker-Projekte bearbeiten …
+/// Einträge und Wahl kommen aus der Ansicht (TAtlasIssuesView); die Wahl geht
+/// über AOnSelect an die Quelle. Mit issues.projectPicker aus bzw. ohne Zeilen
+/// in issues.projects bleibt die Klappliste weg.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.ProjectPicker;
 
 interface
 
@@ -32,9 +33,13 @@ type
     FKeys: TArray<string>;
     FOnSelect: TProc<string>;
     FOnEdit: TProc;
+    /// <summary>Klick auf die Beschriftung: Menü öffnen.</summary>
     procedure LabelClick(Sender: TObject);
+    /// <summary>Projekt gewählt.</summary>
     procedure ItemClick(Sender: TObject);
+    /// <summary>Projekte bearbeiten.</summary>
     procedure EditClick(Sender: TObject);
+    /// <summary>Eintrag ACaption für AKey anlegen, auf Wunsch markiert.</summary>
     procedure AddItem(const ACaption, AKey: string; AChecked: Boolean);
   public
     /// <summary>Beschriftung links in ABar; AOnSelect bekommt den Schlüssel der Wahl, AOnEdit „bearbeiten …“.
@@ -44,12 +49,15 @@ type
     procedure Update(const AView: TAtlasIssuesView; AMeasure: Boolean);
     /// <summary>Klappliste füllen (auch für Tests).</summary>
     procedure Fill;
+    /// <summary>Ist die Klappliste sichtbar?</summary>
     function Visible: Boolean;
     /// <summary>Klappliste sichtbar: eingeschaltet und mindestens ein Tracker-Projekt.</summary>
     class function Shows(const AView: TAtlasIssuesView): Boolean; static;
     /// <summary>„Projekt: …“ ohne Pfeil.</summary>
     class function CaptionOf(const AView: TAtlasIssuesView): string; static;
+    /// <summary>Beschriftung.</summary>
     property ProjectLabel: TLabel read FLabel;
+    /// <summary>Menü.</summary>
     property Menu: TPopupMenu read FMenu;
   end;
 

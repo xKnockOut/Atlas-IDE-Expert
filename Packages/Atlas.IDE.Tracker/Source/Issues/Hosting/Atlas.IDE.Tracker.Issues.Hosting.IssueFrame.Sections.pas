@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections;
-
-// Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“ (#1264), abgelegt über TAtlasIssueLayout:
-//   Kopf als Karte: Kennung (mit Fortschritt der Checkliste, #1273), Titel, Abzeichen;
-//   Zusammenfassung mit KI als Karte (#2462): Stand, offene Fragen, nächster Schritt, Units als Links;
-//   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, „Punkt hinzufügen …“);
-//   Kommentare als Karten, ältere eingeklappt, der Anker einer Meldung (#1271) hervorgehoben;
-//   Anhänge als Liste; Verknüpfungen als Liste oder als Baum mit Knöpfen zum Anlegen und Verknüpfen (#1279).
-// Die Steuerelemente stehen danach in Content. Was ein Klick bewirkt, entscheidet der Frame; hier nur, welcher
-// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zu Anker und Checkliste.
+﻿/// <summary>Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“, abgelegt über TAtlasIssueLayout.</summary>
+/// <remarks>
+/// Abschnitte des gezeigten Issues im Fenster „Atlas-Issue“ (#1264), abgelegt über TAtlasIssueLayout:
+///   Kopf als Karte: Kennung (mit Fortschritt der Checkliste, #1273), Titel, Abzeichen;
+///   Zusammenfassung mit KI als Karte (#2462): Stand, offene Fragen, nächster Schritt, Units als Links;
+///   Beschreibung als Markdown (Bilder als Vorschau, Kästchen der Checkliste anklickbar, „Punkt hinzufügen …“);
+///   Kommentare als Karten, ältere eingeklappt, der Anker einer Meldung (#1271) hervorgehoben;
+///   Anhänge als Liste; Verknüpfungen als Liste oder als Baum mit Knöpfen zum Anlegen und Verknüpfen (#1279).
+/// Die Steuerelemente stehen danach in Content. Was ein Klick bewirkt, entscheidet der Frame; hier nur, welcher
+/// Anhang oder welche Verknüpfung gewählt ist, und Bildlauf zu Anker und Checkliste.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections;
 
 interface
 
@@ -38,31 +39,49 @@ type
     FState: TAtlasIssueViewState;
     FFlags: TAtlasIssueFlags;
     FRules: IAtlasIssueViewRules;
+    /// <summary>Doku-Feld für ASegment anlegen.</summary>
     function AddDocBox(const ASegment: TAtlasMarkdownSegment): TAtlasIssueDocBox;
+    /// <summary>Kästchen der Checkliste in ADoc vorbereiten.</summary>
     procedure PrepareTasks(ADoc: TAtlasIssueDocBox);
+    /// <summary>Bild für ASegment anlegen.</summary>
     procedure AddImage(const ASegment: TAtlasMarkdownSegment);
+    /// <summary>Markdown AText als Doku und Bilder anlegen.</summary>
     procedure AddMarkdown(const AText: string; ATasks: TAtlasMarkdownTasks);
+    /// <summary>Felder als Abzeichen anlegen.</summary>
     procedure AddBadges;
+    /// <summary>Kopf als Karte mit Fortschritt AProgress der Checkliste anlegen.</summary>
     procedure AddHeader(const AProgress: TAtlasChecklistProgress);
     /// <summary>Karte der Zusammenfassung (#2462), wenn sie zum gezeigten Issue gehört.</summary>
     procedure AddSummary;
+    /// <summary>Text der Zusammenfassung AShown anlegen; veraltet mit Hinweis.</summary>
     procedure AddSummaryText(const AShown: TAtlasIssueSummaryShown);
+    /// <summary>Beschreibung mit Fortschritt AProgress anlegen.</summary>
     procedure AddDescription(const AProgress: TAtlasChecklistProgress);
+    /// <summary>Hinweis auf ACollapsed ältere Kommentare anlegen.</summary>
     procedure AddOlder(ACollapsed: Integer);
+    /// <summary>Kopf des Kommentars AComment anlegen.</summary>
     procedure AddCommentHead(const AComment: TAtlasTrackerComment; AIndex, AAnchor: Integer);
+    /// <summary>Kommentare anlegen.</summary>
     procedure AddComments;
+    /// <summary>Anhänge anlegen.</summary>
     procedure AddAttachments;
+    /// <summary>Liste der Verknüpfungen anlegen.</summary>
     procedure AddLinkList;
+    /// <summary>Werkzeuge der Verknüpfungen anlegen.</summary>
     procedure AddLinkTools;
+    /// <summary>Baum der Verknüpfungen anlegen.</summary>
     procedure AddLinkTree;
     /// <summary>Ganze Höhe des Baums statt eigener Bildlaufleiste: die Vorschau rollt als Ganzes.</summary>
     procedure FitLinkTree;
+    /// <summary>Knoten aufgeklappt: Höhe des Baums anpassen.</summary>
     procedure LinkTreeExpanded(Sender: TObject; Node: TTreeNode);
     /// <summary>Enter in Anhängen und Verknüpfungsbaum: wie Klick.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Inhalt leeren.</summary>
     procedure ClearContent;
     /// <summary>Alle Abschnitte des Issues in FState.</summary>
     procedure BuildDetails;
+    /// <summary>In der Liste gewählte Verknüpfung ALink; False ohne.</summary>
     function SelectedListLink(out ALink: TAtlasTrackerLink): Boolean;
   public
     /// <summary>Teile gehören AOwner und liegen in ABox; Klicks gehen an AOnClick.</summary>
@@ -79,13 +98,16 @@ type
     /// <summary>Gewählte Verknüpfung in der Liste (APart = Link) bzw. im Baum (LinkTree; Gruppen zählen nicht).
     /// </summary>
     function SelectedLink(APart: TAtlasIssuePart; out ALink: TAtlasTrackerLink): Boolean;
+    /// <summary>Gewählter Anhang AAttachment; False ohne.</summary>
     function SelectedAttachment(out AAttachment: TAtlasTrackerAttachment): Boolean;
     /// <summary>Kopf des hervorgehobenen Kommentars oben ins Bild; True, wenn er der gesuchte ist (nicht nur der
     /// letzte als Ersatz): Dann hat der Anker seinen Zweck erfüllt.</summary>
     function RevealAnchor: Boolean;
     /// <summary>Zur Checkliste blättern; False ohne Checkliste.</summary>
     function ScrollToTasks: Boolean;
+    /// <summary>Inhalt des gezeigten Issues.</summary>
     property Content: TAtlasIssueFrameContent read FContent;
+    /// <summary>Ablage.</summary>
     property Layout: TAtlasIssueLayout read FLayout;
     /// <summary>Entscheidungen der Ansicht; ohne baut Build keinen Inhalt.</summary>
     property Rules: IAtlasIssueViewRules read FRules write FRules;

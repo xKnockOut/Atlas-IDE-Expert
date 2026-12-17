@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace;
-
-// Editorseite von „Issue anlegen …“ (#1268, aus Atlas.IDE.Tracker.Issues.IdeNewIssue
-// gelöst, #1455): liest Datei, Zeile, Methode und Auswahl der aktiven
-// Editoransicht und ersetzt nach dem Anlegen eine Zeile. Ob und was geschrieben
-// wird (TODO ergänzen bzw. nach Rückfrage Kommentar anhängen), entscheidet die
-// Steuerung (Atlas.IDE.Tracker.Issues.IdeNewIssue) über IAtlasNewIssueEditor.
+﻿/// <summary>Editorseite von „Issue anlegen …“: Datei, Zeile, Methode und Auswahl lesen und eine Zeile
+/// ersetzen.</summary>
+/// <remarks>
+/// Editorseite von „Issue anlegen …“ (#1268, aus Atlas.IDE.Tracker.Issues.IdeNewIssue
+/// gelöst, #1455): liest Datei, Zeile, Methode und Auswahl der aktiven
+/// Editoransicht und ersetzt nach dem Anlegen eine Zeile. Ob und was geschrieben
+/// wird (TODO ergänzen bzw. nach Rückfrage Kommentar anhängen), entscheidet die
+/// Steuerung (Atlas.IDE.Tracker.Issues.IdeNewIssue) über IAtlasNewIssueEditor.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.NewIssuePlace;
 
 interface
 
@@ -15,8 +17,11 @@ type
   /// <summary>IAtlasNewIssueEditor über die aktive Editoransicht der IDE.</summary>
   TAtlasNewIssueEditor = class(TInterfacedObject, IAtlasNewIssueEditor)
   public
+    /// <inheritdoc/>
     function Capture(out APlace: TAtlasNewIssuePlace; out AContext: TAtlasNewIssueContext): Boolean;
+    /// <inheritdoc/>
     function LineAt(const APlace: TAtlasNewIssuePlace; out ALine: string): Boolean;
+    /// <inheritdoc/>
     function WriteLine(const APlace: TAtlasNewIssuePlace; const ANew: string): Boolean;
   end;
 

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.FlowWindow;
-
-// Andockbares Fenster „Atlas-Ablauf“ (#2125): verankerbar wie „Atlas-Board“
-// (#1272) über TAtlasIdeDockWindow, Inhalt TAtlasFlowFrame, IDE-Thema,
-// Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im Desktop
-// (#879). OnFrame meldet einen neuen Frame, damit TAtlasIdeFlowMap ihn
-// verdrahtet und füllt.
+﻿/// <summary>Andockbares Fenster „Atlas-Ablauf“ in der IDE.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Ablauf“ (#2125): verankerbar wie „Atlas-Board“
+/// (#1272) über TAtlasIdeDockWindow, Inhalt TAtlasFlowFrame, IDE-Thema,
+/// Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im Desktop
+/// (#879). OnFrame meldet einen neuen Frame, damit TAtlasIdeFlowMap ihn
+/// verdrahtet und füllt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.FlowWindow;
 
 interface
 
@@ -25,25 +26,37 @@ type
     class function Show: TAtlasFlowFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasFlowFrame; static;
+    /// <summary>Ist das Fenster sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Fenster ausblenden, sofern vorhanden.</summary>
     class procedure Hide; static;
+    /// <summary>Thema der IDE auf den Inhalt anwenden.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Fenster abmelden und freigeben, sofern die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 
   /// <summary>Das Fenster als IAtlasFlowWindow für die Steuerung; die Shell legt es an.</summary>
   TAtlasFlowWindowView = class(TInterfacedObject, IAtlasFlowWindow)
   public
+    /// <inheritdoc/>
     procedure SetOnView(const AEvent: TAtlasFlowViewCreated);
+    /// <inheritdoc/>
     function Show: IAtlasFlowView;
+    /// <inheritdoc/>
     function View: IAtlasFlowView;
+    /// <inheritdoc/>
     function Visible: Boolean;
+    /// <inheritdoc/>
     procedure Hide;
+    /// <inheritdoc/>
     procedure ApplyTheme;
+    /// <inheritdoc/>
     procedure Prepare;
+    /// <inheritdoc/>
     procedure Release;
   end;
 

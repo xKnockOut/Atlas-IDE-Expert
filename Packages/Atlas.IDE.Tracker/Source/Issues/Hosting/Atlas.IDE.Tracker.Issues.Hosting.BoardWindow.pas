@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardWindow;
-
-// Andockbares Fenster „Atlas-Board“ (#1272): verankerbar wie „Atlas-Issue“
-// (#1264) über INTAServices.CreateDockableForm, Inhalt TAtlasBoardFrame,
-// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im
-// Desktop (#879). OnFrame meldet einen neuen Frame, damit TAtlasIdeBoard ihn
-// verdrahtet und füllt.
+﻿/// <summary>Andockbares Fenster „Atlas-Board“ in der IDE.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Board“ (#1272): verankerbar wie „Atlas-Issue“
+/// (#1264) über INTAServices.CreateDockableForm, Inhalt TAtlasBoardFrame,
+/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im
+/// Desktop (#879). OnFrame meldet einen neuen Frame, damit TAtlasIdeBoard ihn
+/// verdrahtet und füllt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.BoardWindow;
 
 interface
 
@@ -26,28 +27,41 @@ type
     class function Show: TAtlasBoardFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasBoardFrame; static;
+    /// <summary>Ist das Fenster sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Fenster ausblenden, sofern vorhanden.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Thema der IDE auf den Inhalt anwenden.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Fenster abmelden und freigeben, sofern die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 
   /// <summary>Das Fenster als IAtlasBoardWindow für die Steuerung; die Shell legt es an.</summary>
   TAtlasBoardWindowView = class(TInterfacedObject, IAtlasBoardWindow)
   public
+    /// <inheritdoc/>
     procedure SetOnView(const AEvent: TAtlasBoardViewCreated);
+    /// <inheritdoc/>
     function Show: IAtlasBoardView;
+    /// <inheritdoc/>
     function View: IAtlasBoardView;
+    /// <inheritdoc/>
     function Visible: Boolean;
+    /// <inheritdoc/>
     procedure Hide;
+    /// <inheritdoc/>
     procedure ApplyTheme;
+    /// <inheritdoc/>
     procedure Prepare;
+    /// <inheritdoc/>
     procedure Release;
+    /// <inheritdoc/>
     function AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
   end;
 

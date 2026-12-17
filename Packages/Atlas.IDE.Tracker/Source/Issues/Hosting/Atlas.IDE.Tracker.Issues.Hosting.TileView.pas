@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.TileView;
-
-// Grundlage der Kacheln des Trackers auf der Willkommensseite (#1455): ein
-// Panel, das die Seite in die Inhaltsfläche ihres Bereichsrahmens legt.
-// Titelzeile, Griff und Spalte gehören der Seite; die Kachel zeichnet nur
-// ihren Inhalt, nennt ihre Höhe (BodyHeight) und meldet Änderungen der Höhe
-// über OnHeightChanged. Den Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles setzt
-// die Shell des Moduls darauf um (Atlas.IDE.Tracker.Adapters.Tiles). Ohne Fenster
-// misst sie keinen Text und holt UpdateContent in CreateWnd nach.
-// Die Seite hängt die Kachel nur über ParentWindow ein (#3091), einen Parent hat
-// sie nie. Breiten deshalb über ContentWidth: ClientWidth fragt in Delphi das
-// Fenster ab und legt ohne Fenster eins an, was ohne Parent mit „Element … hat
-// kein übergeordnetes Fenster“ scheitert.
+﻿/// <summary>Grundlage der Kacheln des Trackers auf der Willkommensseite.</summary>
+/// <remarks>
+/// Grundlage der Kacheln des Trackers auf der Willkommensseite (#1455): ein
+/// Panel, das die Seite in die Inhaltsfläche ihres Bereichsrahmens legt.
+/// Titelzeile, Griff und Spalte gehören der Seite; die Kachel zeichnet nur
+/// ihren Inhalt, nennt ihre Höhe (BodyHeight) und meldet Änderungen der Höhe
+/// über OnHeightChanged. Den Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles setzt
+/// die Shell des Moduls darauf um (Atlas.IDE.Tracker.Adapters.Tiles). Ohne Fenster
+/// misst sie keinen Text und holt UpdateContent in CreateWnd nach.
+/// Die Seite hängt die Kachel nur über ParentWindow ein (#3091), einen Parent hat
+/// sie nie. Breiten deshalb über ContentWidth: ClientWidth fragt in Delphi das
+/// Fenster ab und legt ohne Fenster eins an, was ohne Parent mit „Element … hat
+/// kein übergeordnetes Fenster“ scheitert.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.TileView;
 
 interface
 

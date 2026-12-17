@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm;
-
-// Eingaben im Dialog „Issue anlegen“ für GitHub (#2137), reine VCL:
-// - TAtlasNewIssueFormPanel: die Felder einer Issue-Vorlage untereinander in
-//   einem rollbaren Bereich, je Feld die Beschriftung (Pflichtfelder mit „*“)
-//   und darunter die Eingabe: input als Eingabefeld, textarea mehrzeilig (mit
-//   render in Consolas), dropdown als Klappliste bzw. mit multiple als
-//   Kontrollkästchen, checkboxes als Kontrollkästchen, markdown als
-//   schreibgeschützter Hinweistext. Beschreibung und Platzhalter der Vorlage
-//   stehen im Tooltip.
-// - TAtlasNewIssueFieldRows: die Issue-Felder des Repositorys (Text, Zahl,
-//   Datum, Einfachauswahl) als Zeilen wie die übrigen des Dialogs.
-// Lesen, Vorbelegen, Prüfen und Beschreibung macht IAtlasNewIssueRules (Issues.Contract.NewIssue);
-// hier stehen nur Aufbau, Werte setzen und Werte lesen. Die Steuerelemente
-// brauchen beim Aufbau kein Fenster (Klapplisten über TAtlasNewIssueBox).
+﻿/// <summary>Eingaben im Dialog „Issue anlegen“ für GitHub: Felder einer Issue-Vorlage und weitere Felder, reine
+/// VCL.</summary>
+/// <remarks>
+/// Eingaben im Dialog „Issue anlegen“ für GitHub (#2137), reine VCL:
+/// - TAtlasNewIssueFormPanel: die Felder einer Issue-Vorlage untereinander in
+///   einem rollbaren Bereich, je Feld die Beschriftung (Pflichtfelder mit „*“)
+///   und darunter die Eingabe: input als Eingabefeld, textarea mehrzeilig (mit
+///   render in Consolas), dropdown als Klappliste bzw. mit multiple als
+///   Kontrollkästchen, checkboxes als Kontrollkästchen, markdown als
+///   schreibgeschützter Hinweistext. Beschreibung und Platzhalter der Vorlage
+///   stehen im Tooltip.
+/// - TAtlasNewIssueFieldRows: die Issue-Felder des Repositorys (Text, Zahl,
+///   Datum, Einfachauswahl) als Zeilen wie die übrigen des Dialogs.
+/// Lesen, Vorbelegen, Prüfen und Beschreibung macht IAtlasNewIssueRules (Issues.Contract.NewIssue);
+/// hier stehen nur Aufbau, Werte setzen und Werte lesen. Die Steuerelemente
+/// brauchen beim Aufbau kein Fenster (Klapplisten über TAtlasNewIssueBox).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.NewIssueForm;
 
 interface
 
@@ -47,17 +49,27 @@ type
     FHost: TPanel;
     FInputs: TArray<TAtlasNewIssueFormInput>;
     FNote: TMemo;
+    /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
+    /// <summary>Zeile der Höhe AHeight anlegen.</summary>
     function AddRow(AHeight: Integer): TPanel;
+    /// <summary>Beschriftung des Feldes AField in ARow anlegen, Pflichtfelder mit Stern; liefert ihre Höhe.</summary>
     function AddCaption(ARow: TPanel; const AField: TAtlasIssueFormField): Integer;
+    /// <summary>Ein- oder mehrzeilige Eingabe in ARow bei ATop anlegen.</summary>
     function AddText(ARow: TPanel; ATop, AHeight: Integer; AMultiLine: Boolean): TCustomEdit;
+    /// <summary>Häkchen der Optionen AOptions in ARow bei ATop anlegen.</summary>
     procedure AddChecks(ARow: TPanel; ATop: Integer; const AOptions: TArray<string>;
       var AInput: TAtlasNewIssueFormInput);
+    /// <summary>Klappliste des Feldes AField in ARow bei ATop anlegen.</summary>
     procedure AddChoice(ARow: TPanel; ATop: Integer; const AField: TAtlasIssueFormField;
       var AInput: TAtlasNewIssueFormInput);
+    /// <summary>Eingabe für das Feld AField anlegen.</summary>
     function BuildField(const AField: TAtlasIssueFormField): TAtlasNewIssueFormInput;
+    /// <summary>Antwort AAnswer in die Eingabe AInput übernehmen.</summary>
     procedure SetAnswer(const AInput: TAtlasNewIssueFormInput; const AAnswer: TAtlasIssueFormAnswer);
+    /// <summary>Antwort aus der Eingabe AInput.</summary>
     function AnswerOf(const AInput: TAtlasNewIssueFormInput): TAtlasIssueFormAnswer;
+    /// <summary>Bereich leeren.</summary>
     procedure ClearHost;
   public
     constructor Create(AOwner: TComponent); override;
@@ -70,7 +82,9 @@ type
     function Answers: TAtlasIssueFormAnswers;
     /// <summary>Fokus auf das erste Feld mit der Beschriftung bzw. Option ACaption.</summary>
     procedure FocusCaption(const ACaption: string);
+    /// <summary>Gezeigte Vorlage.</summary>
     property Form: TAtlasIssueForm read FForm;
+    /// <summary>Eingaben je Feld.</summary>
     property Inputs: TArray<TAtlasNewIssueFormInput> read FInputs;
     /// <summary>Zeile über den Feldern (Labels, Zuständige, Projekte der Vorlage bzw. Hinweis).</summary>
     property Note: TMemo read FNote;
@@ -82,6 +96,7 @@ type
     FFields: TArray<TAtlasGitHubIssueField>;
     FEdits: TArray<TEdit>;
     FBoxes: TArray<TAtlasNewIssueBox>;
+    /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
   public
     destructor Destroy; override;
@@ -92,8 +107,11 @@ type
     /// <summary>Name des ersten Felds, dessen Wert nach ARules nicht zu seiner Art passt; '' wenn alle passen.
     /// </summary>
     function InvalidField(const ARules: IAtlasNewIssueRules): string;
+    /// <summary>Felder.</summary>
     property Fields: TArray<TAtlasGitHubIssueField> read FFields;
+    /// <summary>Eingaben der Textfelder.</summary>
     property Edits: TArray<TEdit> read FEdits;
+    /// <summary>Klapplisten der Auswahlfelder.</summary>
     property Boxes: TArray<TAtlasNewIssueBox> read FBoxes;
   end;
 

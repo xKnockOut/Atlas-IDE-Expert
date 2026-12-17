@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs;
-
-// Dialoge zu Abhängigkeiten und Unteraufgaben (#1279), reine VCL ohne Open
-// Tools API:
-// - TAtlasSubtaskDialog „Unteraufgabe zu ATL-12 anlegen“: Projekt
-//   (vorbelegt, das des übergeordneten Issues), Titel, Beschreibung als
-//   Markdown; „Anlegen“ erst mit Titel. Gesendet wird vom Aufrufer.
-// - TAtlasIssueLinkDialog „ATL-12 verknüpfen“: Art („ATL-12 hängt ab von …“
-//   bzw. „ATL-12 blockiert …“) und Kennung des anderen Issues; „Verknüpfen“
-//   erst mit gültiger Kennung, die nicht das Issue selbst ist.
-// - TAtlasBlockedPrompt: Rückfrage beim Beginnen „ATL-129 blockiert dieses
-//   Issue und ist noch offen“ mit „Trotzdem beginnen“, „ATL-129 ansehen“ und
-//   Abbrechen.
-// Die Suche nach Issues (#1270) ersetzt später das Kennungsfeld; bis dahin
-// nimmt es Kennung oder Adresse wie „Issue anzeigen …“.
+﻿/// <summary>Dialoge zu Abhängigkeiten und Unteraufgaben, reine VCL ohne Open Tools API.</summary>
+/// <remarks>
+/// Dialoge zu Abhängigkeiten und Unteraufgaben (#1279), reine VCL ohne Open
+/// Tools API:
+/// - TAtlasSubtaskDialog „Unteraufgabe zu ATL-12 anlegen“: Projekt
+///   (vorbelegt, das des übergeordneten Issues), Titel, Beschreibung als
+///   Markdown; „Anlegen“ erst mit Titel. Gesendet wird vom Aufrufer.
+/// - TAtlasIssueLinkDialog „ATL-12 verknüpfen“: Art („ATL-12 hängt ab von …“
+///   bzw. „ATL-12 blockiert …“) und Kennung des anderen Issues; „Verknüpfen“
+///   erst mit gültiger Kennung, die nicht das Issue selbst ist.
+/// - TAtlasBlockedPrompt: Rückfrage beim Beginnen „ATL-129 blockiert dieses
+///   Issue und ist noch offen“ mit „Trotzdem beginnen“, „ATL-129 ansehen“ und
+///   Abbrechen.
+/// Die Suche nach Issues (#1270) ersetzt später das Kennungsfeld; bis dahin
+/// nimmt es Kennung oder Adresse wie „Issue anzeigen …“.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs;
 
 interface
 
@@ -37,23 +38,34 @@ type
     FDescription: TMemo;
     FOk: TButton;
     FCancel: TButton;
+    /// <summary>Schalter ACaption mit Klick AClick in AParent anlegen.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AClick: TNotifyEvent): TButton;
+    /// <summary>Beschriftung ACaption bei ATop anlegen.</summary>
     function AddLabel(const ACaption: string; ATop: Integer): TLabel;
+    /// <summary>Titel geändert: OK nur mit Titel.</summary>
     procedure TitleChange(Sender: TObject);
+    /// <summary>Anlegen, sofern ein Titel eingetragen ist.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Abbrechen.</summary>
     procedure CancelClick(Sender: TObject);
   public
     /// <summary>AParentKey: übergeordnetes Issue; AProject: Projekt, in dem die Unteraufgabe entsteht.</summary>
     constructor CreateDialog(AOwner: TComponent; const AParentKey, AProject: string);
     /// <summary>Titel ohne Leerraum am Rand.</summary>
     function IssueTitle: string;
+    /// <summary>Eingetragene Beschreibung.</summary>
     function Description: string;
     /// <summary>Zeigt den Dialog modal; True mit Titel und Beschreibung.</summary>
     class function Execute(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean; static;
+    /// <summary>Beschriftung des Projekts.</summary>
     property ProjectLabel: TLabel read FProject;
+    /// <summary>Eingabe des Titels.</summary>
     property TitleEdit: TEdit read FTitle;
+    /// <summary>Eingabe der Beschreibung.</summary>
     property DescriptionMemo: TMemo read FDescription;
+    /// <summary>Schalter OK.</summary>
     property OkButton: TButton read FOk;
+    /// <summary>Schalter Abbrechen.</summary>
     property CancelButton: TButton read FCancel;
   end;
 
@@ -67,9 +79,13 @@ type
     FOther: TEdit;
     FOk: TButton;
     FCancel: TButton;
+    /// <summary>Schalter ACaption mit Klick AClick in AParent anlegen.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AClick: TNotifyEvent): TButton;
+    /// <summary>Kennung geändert: OK nur mit Kennung.</summary>
     procedure OtherChange(Sender: TObject);
+    /// <summary>Verknüpfen, sofern eine Kennung eingetragen ist.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Abbrechen.</summary>
     procedure CancelClick(Sender: TObject);
   public
     /// <summary>AKey: das gezeigte Issue; AProvider: "github" bzw. "youtrack" (Form der Kennung).</summary>
@@ -81,9 +97,13 @@ type
     /// <summary>Zeigt den Dialog modal; True mit Art und Kennung.</summary>
     class function Execute(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
       out AOtherKey: string): Boolean; static;
+    /// <summary>Wahl „hängt ab von“.</summary>
     property DependsOnButton: TRadioButton read FDependsOn;
+    /// <summary>Wahl „blockiert“.</summary>
     property BlocksButton: TRadioButton read FBlocks;
+    /// <summary>Eingabe der anderen Kennung.</summary>
     property OtherEdit: TEdit read FOther;
+    /// <summary>Schalter OK.</summary>
     property OkButton: TButton read FOk;
   end;
 
@@ -99,10 +119,14 @@ type
   /// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint als Fenster (IAtlasLinkDialogs).</summary>
   TAtlasLinkDialogs = class(TInterfacedObject, IAtlasLinkDialogs)
   public
+    /// <inheritdoc/>
     function Subtask(const AParentKey, AProject: string; out ATitle, ADescription: string): Boolean;
+    /// <inheritdoc/>
     function LinkIssue(const AKey, AProvider: string; out AKind: TAtlasTrackerLinkKind;
       out AOtherKey: string): Boolean;
+    /// <inheritdoc/>
     function AskBlocked(const ABlockers: TArray<TAtlasTrackerLink>): TAtlasBlockedChoice;
+    /// <inheritdoc/>
     function AskSprint(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
       out ADontAsk: Boolean): TAtlasSprintAnswer;
   end;

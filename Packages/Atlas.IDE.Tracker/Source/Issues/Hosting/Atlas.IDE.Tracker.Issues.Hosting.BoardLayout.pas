@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardLayout;
-
-// Anordnung des Boards (#1272) ohne Fenster, VCL und Open Tools API:
-// - Breit stehen die Spalten nebeneinander, gleichmäßig breit und mindestens
-//   ColumnWidth; schmaler als NarrowWidth untereinander als einklappbare
-//   Gruppen. Leere Spalten behalten Platz zum Ablegen.
-// - Hat das Board Swimlanes (TAtlasBoardLanes), steht breit links eine Spalte
-//   mit einer Zeile je Wert; die Karten stehen in den Zellen. Eingeklappte
-//   Swimlanes zeigen nur ihren Namen. Sind nicht alle Karten sichtbar
-//   (Filter), entfallen Swimlanes ohne sichtbare Karte.
-// - TAtlasBoardFolds merkt eingeklappte Spalten und Swimlanes.
+﻿/// <summary>Anordnung des Boards ohne Fenster, VCL und Open Tools API.</summary>
+/// <remarks>
+/// Anordnung des Boards (#1272) ohne Fenster, VCL und Open Tools API:
+/// - Breit stehen die Spalten nebeneinander, gleichmäßig breit und mindestens
+///   ColumnWidth; schmaler als NarrowWidth untereinander als einklappbare
+///   Gruppen. Leere Spalten behalten Platz zum Ablegen.
+/// - Hat das Board Swimlanes (TAtlasBoardLanes), steht breit links eine Spalte
+///   mit einer Zeile je Wert; die Karten stehen in den Zellen. Eingeklappte
+///   Swimlanes zeigen nur ihren Namen. Sind nicht alle Karten sichtbar
+///   (Filter), entfallen Swimlanes ohne sichtbare Karte.
+/// - TAtlasBoardFolds merkt eingeklappte Spalten und Swimlanes.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.BoardLayout;
 
 interface
 
@@ -101,11 +102,15 @@ type
     destructor Destroy; override;
     /// <summary>Spalte AColumn ein- bzw. ausklappen.</summary>
     procedure ToggleColumn(AColumn: Integer);
+    /// <summary>Ist die Spalte AColumn eingeklappt?</summary>
     function Collapsed(AColumn: Integer): Boolean;
     /// <summary>Swimlane mit dem Schlüssel AKey ein- bzw. ausklappen.</summary>
     procedure ToggleLane(const AKey: string);
+    /// <summary>Ist die Swimlane AKey eingeklappt?</summary>
     function LaneCollapsed(const AKey: string): Boolean;
+    /// <summary>Eingeklappte Spalten.</summary>
     property Columns: TArray<Integer> read FColumns;
+    /// <summary>Eingeklappte Swimlanes.</summary>
     property Lanes: TArray<string> read FLanes;
   end;
 

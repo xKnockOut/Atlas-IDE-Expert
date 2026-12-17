@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.EndPullRows;
-
-// Abschnitt „Pull Request anlegen“ im Beenden-Dialog (#2136, nur GitHub mit
-// Git): Häkchen (Vorgabe issues.github.createPr), „Von → nach“ (Branch des
-// Issues → issues.github.prBase, leer = Standard-Branch), Titel (Titel des
-// Issues), Text (issues.github.prBody, ausgefüllt), „Labels und Meilenstein
-// des Issues übernehmen“, Prüfer aus der Benutzerliste des Repositorys und
-// „als Entwurf“ (issues.github.prDraft).
-// - Ist für den Branch schon ein Pull Request offen, nennt der Abschnitt ihn
-//   und das Häkchen ist aus; angehakt pusht „Senden“ dann nur (kein zweiter).
-// - Spec liefert, was angelegt werden soll; ohne Häkchen Wanted = False.
-// - Nach dem Anlegen bleibt der Abschnitt gesperrt (Lock), ein erneutes
-//   Senden überspringt ihn (TAtlasTrackerEndSteps).
-// - OnToggle meldet das Häkchen, damit der Dialog den Abschluss („Schließt
-//   der Merge“) und die Beschriftung von „Senden“ anpasst.
+﻿/// <summary>Abschnitt „Pull Request anlegen“ im Beenden-Dialog, nur GitHub mit Git.</summary>
+/// <remarks>
+/// Abschnitt „Pull Request anlegen“ im Beenden-Dialog (#2136, nur GitHub mit
+/// Git): Häkchen (Vorgabe issues.github.createPr), „Von → nach“ (Branch des
+/// Issues → issues.github.prBase, leer = Standard-Branch), Titel (Titel des
+/// Issues), Text (issues.github.prBody, ausgefüllt), „Labels und Meilenstein
+/// des Issues übernehmen“, Prüfer aus der Benutzerliste des Repositorys und
+/// „als Entwurf“ (issues.github.prDraft).
+/// - Ist für den Branch schon ein Pull Request offen, nennt der Abschnitt ihn
+///   und das Häkchen ist aus; angehakt pusht „Senden“ dann nur (kein zweiter).
+/// - Spec liefert, was angelegt werden soll; ohne Häkchen Wanted = False.
+/// - Nach dem Anlegen bleibt der Abschnitt gesperrt (Lock), ein erneutes
+///   Senden überspringt ihn (TAtlasTrackerEndSteps).
+/// - OnToggle meldet das Häkchen, damit der Dialog den Abschluss („Schließt
+///   der Merge“) und die Beschriftung von „Senden“ anpasst.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.EndPullRows;
 
 interface
 
@@ -46,14 +47,20 @@ type
     FParts: TAtlasEndPullParts;
     FOnToggle: TNotifyEvent;
     FTitleTouched: Boolean;
+    /// <summary>Zeilen des Abschnitts anlegen.</summary>
     procedure AddRows;
+    /// <summary>Zeile der Höhe AHeight96 mit Beschriftung ACaption anlegen.</summary>
     function AddCaptionRow(AHeight96: Integer; const ACaption: string): TPanel;
+    /// <summary>Häkchen geändert: Zeilen freigeben und OnToggle melden.</summary>
     procedure CheckClick(Sender: TObject);
+    /// <summary>Titel geändert: vom Benutzer berührt?</summary>
     procedure TitleChange(Sender: TObject);
+    /// <summary>Vorhandenen Pull Request zeigen.</summary>
     procedure ShowOpen;
     /// <summary>AValue96 in Pixeln des Dialogs.</summary>
     function Px(AValue96: Integer): Integer;
   public
+    /// <summary>Zeilen im Dialog ADialog für das Angebot AOffer.</summary>
     constructor CreateRows(ADialog: TAtlasDialog; const AOffer: TAtlasEndPullOffer);
     /// <summary>Häkchen gesetzt (und angeboten).</summary>
     function Wanted: Boolean;
@@ -65,8 +72,11 @@ type
     procedure SetUsers(const AUsers: TArray<string>);
     /// <summary>Sperren beim Senden bzw. für immer, sobald ein Pull Request steht (ADone).</summary>
     procedure Lock(ABusy, ADone: Boolean);
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasEndPullParts read FParts;
+    /// <summary>Angebot.</summary>
     property Offer: TAtlasEndPullOffer read FOffer;
+    /// <summary>Meldet das Umschalten des Häkchens.</summary>
     property OnToggle: TNotifyEvent read FOnToggle write FOnToggle;
   end;
 

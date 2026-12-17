@@ -1,6 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
-
-// Darstellung der Karten im Board: Kürzel, Stufe der Priorität, Karten einer Spalte (ohne Fenster prüfbar).
+﻿/// <summary>Darstellung der Karten im Board: Kürzel, Stufe der Priorität und Karten einer Spalte, ohne Fenster
+/// prüfbar.</summary>
+/// <remarks>
+/// Darstellung der Karten im Board: Kürzel, Stufe der Priorität, Karten einer Spalte (ohne Fenster prüfbar).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.BoardCards;
 
 interface
 

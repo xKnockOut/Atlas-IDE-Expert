@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.MoveDialog;
-
-// Rückfrage beim Ziehen einer Karte im „Atlas-Board“ (#1272), reine VCL:
-//   ATL-123 → Zur Prüfung?
-//   Kommentar (optional, Markdown):
-//   [                                   ]
-//   [ ] Nicht mehr fragen
-//                          [Verschieben] [Abbrechen]
-// Wie der Dialog „Beenden …“ (#1266) mit Kommentarfeld; geschrieben wird erst
-// nach „Verschieben“ in der IDE-Schicht, Fehlertexte kommen aus
-// TAtlasTrackerEndDialog.ErrorText. Strg+Enter verschiebt.
+﻿/// <summary>Rückfrage beim Ziehen einer Karte im „Atlas-Board“, reine VCL.</summary>
+/// <remarks>
+/// Rückfrage beim Ziehen einer Karte im „Atlas-Board“ (#1272), reine VCL:
+///   ATL-123 → Zur Prüfung?
+///   Kommentar (optional, Markdown):
+///   [                                   ]
+///   [ ] Nicht mehr fragen
+///                          [Verschieben] [Abbrechen]
+/// Wie der Dialog „Beenden …“ (#1266) mit Kommentarfeld; geschrieben wird erst
+/// nach „Verschieben“ in der IDE-Schicht, Fehlertexte kommen aus
+/// TAtlasTrackerEndDialog.ErrorText. Strg+Enter verschiebt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.MoveDialog;
 
 interface
 
@@ -32,20 +33,29 @@ type
     FDontAsk: TCheckBox;
     FMove: TButton;
     FCancel: TButton;
+    /// <summary>Strg+Enter verschiebt; im Kommentar ist Enter ein Zeilenumbruch.</summary>
     procedure DialogKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Schalter ACaption in AParent anlegen.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string): TButton;
+    /// <summary>Schalter bei ATop anlegen.</summary>
     procedure AddButtons(ATop: Integer);
   public
+    /// <summary>Rückfrage zum Verschieben von AKey in die Spalte AColumn.</summary>
     constructor CreateDialog(AOwner: TComponent; const AKey, AColumn: string);
     /// <summary>Kommentar ohne Leerzeilen am Ende; '' = keiner.</summary>
     function Comment: string;
     /// <summary>Modal zeigen; True nach „Verschieben“ mit Kommentar und „Nicht mehr fragen“.</summary>
     class function Execute(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;
       static;
+    /// <summary>Frage.</summary>
     property QuestionLabel: TLabel read FQuestion;
+    /// <summary>Kommentar.</summary>
     property CommentMemo: TMemo read FComment;
+    /// <summary>Haken „Nicht mehr fragen“.</summary>
     property DontAskCheck: TCheckBox read FDontAsk;
+    /// <summary>Schalter Verschieben.</summary>
     property MoveButton: TButton read FMove;
+    /// <summary>Schalter Abbrechen.</summary>
     property CancelButton: TButton read FCancel;
   end;
 

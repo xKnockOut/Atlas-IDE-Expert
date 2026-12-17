@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
-
-// Wünsche im Fenster „Atlas-Issue“ (#1264), die erst nach dem auslösenden Klick laufen dürfen: Neuaufbau (ältere
-// Kommentare aufklappen), verknüpftes Issue öffnen, Kästchen der Checkliste melden und „Punkt hinzufügen …“ melden
-// (#1273) und „Neu zusammenfassen“ melden (#2462). Sie ersetzen den Inhalt samt dem Steuerelement des Klicks;
-// deshalb merken, eine Nachricht an das Fenster schicken und in deren Handler mit Run ausführen. Mit dem Fenster
-// verfällt die Nachricht.
+﻿/// <summary>Wünsche im Fenster „Atlas-Issue“, die erst nach dem auslösenden Klick laufen dürfen.</summary>
+/// <remarks>
+/// Wünsche im Fenster „Atlas-Issue“ (#1264), die erst nach dem auslösenden Klick laufen dürfen: Neuaufbau (ältere
+/// Kommentare aufklappen), verknüpftes Issue öffnen, Kästchen der Checkliste melden und „Punkt hinzufügen …“ melden
+/// (#1273) und „Neu zusammenfassen“ melden (#2462). Sie ersetzen den Inhalt samt dem Steuerelement des Klicks;
+/// deshalb merken, eine Nachricht an das Fenster schicken und in deren Handler mit Run ausführen. Mit dem Fenster
+/// verfällt die Nachricht.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Deferred;
 
 interface
 
@@ -30,6 +31,7 @@ type
     /// <summary>Nachricht schicken; ohne Fenster bleibt der Wunsch bis zur nächsten.</summary>
     procedure Post;
   public
+    /// <summary>Wünsche über die Nachricht AMessage an das Fenster AWindow.</summary>
     constructor Create(AWindow: TWinControl; AMessage: Cardinal); reintroduce;
     /// <summary>Inhalt neu aufbauen.</summary>
     procedure Rebuild;

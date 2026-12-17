@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
-
-// Texte rund um eine Issue-Kennung ohne Fenster (#1265): der Hover über einer
-// Kennung im Editor (Kennung oben, darunter Titel, Zustand, Zuständig,
-// Aktualisiert und die Fußzeile mit Strg+Klick), dazu Zeitabstand („vor 3
-// Std.“) und Fehlertext, die auch die Issue-Vorschau (#1264) nutzt.
-// - Lädt: „Wird geladen …“; nicht gefunden (404): „Issue ATL-7 nicht
-//   gefunden.“; andere Fehler: Grund wie in der Vorschau.
-// - Fußzeile mit issues.preview: „Strg+Klick: Vorschau · Strg+Umschalt+Klick:
-//   Browser“, ohne: „Strg+Klick: im Browser öffnen“.
-// Für die Zeilenhistorie (#1275): je Kennung eine Zeile „ATL-97 · Titel ·
-// Zustand“ im Hover, der Link „Issues zu dieser Methode (3)“ und die Zeilen
-// des Ergebnisfensters („ATL-97 · Titel · Zustand · vor 3 Tagen · 4 Commits“,
-// darunter je Commit „abc1234 · anna · 12.10.2026 · Betreff“).
+﻿/// <summary>Texte rund um eine Issue-Kennung ohne Fenster: Hover im Editor und Zeitabstand.</summary>
+/// <remarks>
+/// Texte rund um eine Issue-Kennung ohne Fenster (#1265): der Hover über einer
+/// Kennung im Editor (Kennung oben, darunter Titel, Zustand, Zuständig,
+/// Aktualisiert und die Fußzeile mit Strg+Klick), dazu Zeitabstand („vor 3
+/// Std.“) und Fehlertext, die auch die Issue-Vorschau (#1264) nutzt.
+/// - Lädt: „Wird geladen …“; nicht gefunden (404): „Issue ATL-7 nicht
+///   gefunden.“; andere Fehler: Grund wie in der Vorschau.
+/// - Fußzeile mit issues.preview: „Strg+Klick: Vorschau · Strg+Umschalt+Klick:
+///   Browser“, ohne: „Strg+Klick: im Browser öffnen“.
+/// Für die Zeilenhistorie (#1275): je Kennung eine Zeile „ATL-97 · Titel ·
+/// Zustand“ im Hover, der Link „Issues zu dieser Methode (3)“ und die Zeilen
+/// des Ergebnisfensters („ATL-97 · Titel · Zustand · vor 3 Tagen · 4 Commits“,
+/// darunter je Commit „abc1234 · anna · 12.10.2026 · Betreff“).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueTip;
 
 interface
 

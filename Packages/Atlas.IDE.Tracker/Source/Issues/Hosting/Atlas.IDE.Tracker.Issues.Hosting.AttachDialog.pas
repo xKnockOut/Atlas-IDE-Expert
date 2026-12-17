@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.AttachDialog;
-
-// Dialog „An Issue anhängen“ (#1276), reine VCL ohne Open Tools API:
-//   Issue: [ATL-123 Titel            ▼]
-//   (Hinweis: hochladen bzw. GitHub-Rückfall über Zwischenablage und Kommentar)
-//   Was anhängen?   (TAtlasAttachSources: Bildschirmfoto, Formular, Logdatei, Notizen)
-//   [ ] Kommentar mit Verweis auf die Anhänge:
-//       [                                                       ]
-//   Wird erst mit „Senden“ übertragen:  Name | Größe
-//                                                  [Senden] [Abbrechen]
-// - Die Liste zeigt genau die Dateien, die gesendet werden; sie liegen
-//   zugleich im Ordner des Laufs (IAtlasAttachTemp), Doppelklick öffnet eine
-//   zur Kontrolle. Gesendet wird nichts im Dialog: Die IDE-Schicht liest nach
-//   „Senden“ Key, Files, Comment und WithComment.
-// - Text im Kommentar setzt den Haken davor.
+﻿/// <summary>Dialog „An Issue anhängen“, reine VCL ohne Open Tools API.</summary>
+/// <remarks>
+/// Dialog „An Issue anhängen“ (#1276), reine VCL ohne Open Tools API:
+///   Issue: [ATL-123 Titel            ▼]
+///   (Hinweis: hochladen bzw. GitHub-Rückfall über Zwischenablage und Kommentar)
+///   Was anhängen?   (TAtlasAttachSources: Bildschirmfoto, Formular, Logdatei, Notizen)
+///   [ ] Kommentar mit Verweis auf die Anhänge:
+///       [                                                       ]
+///   Wird erst mit „Senden“ übertragen:  Name | Größe
+///                                                  [Senden] [Abbrechen]
+/// - Die Liste zeigt genau die Dateien, die gesendet werden; sie liegen
+///   zugleich im Ordner des Laufs (IAtlasAttachTemp), Doppelklick öffnet eine
+///   zur Kontrolle. Gesendet wird nichts im Dialog: Die IDE-Schicht liest nach
+///   „Senden“ Key, Files, Comment und WithComment.
+/// - Text im Kommentar setzt den Haken davor.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.AttachDialog;
 
 interface
 
@@ -46,6 +47,7 @@ type
     Sources: TAtlasAttachSourcesInput;
     /// <summary>Datei mit dem zugeordneten Programm öffnen; nil = nichts.</summary>
     OpenFile: TProc<string>;
+    /// <summary>Leere Eingabe mit leeren Quellen.</summary>
     class function Empty: TAtlasAttachDialogInput; static;
   end;
 
@@ -73,6 +75,7 @@ type
     FFilled: Boolean;
     /// <summary>BuildControls ist durch; vorher kann CreateWnd schon laufen (ClientWidth im Konstruktor).</summary>
     FBuilt: Boolean;
+    /// <summary>Steuerelemente des Dialogs anlegen.</summary>
     procedure BuildControls;
     /// <summary>Eingabe des Issues und Hinweis zum Hochladen.</summary>
     procedure AddIssueRows(var ATop: Integer);
@@ -87,10 +90,15 @@ type
     procedure FillLists;
     /// <summary>Quellen oder Kommentar-Haken geändert: Liste neu.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Text geändert: Senden neu freigeben.</summary>
     procedure TextChanged(Sender: TObject);
+    /// <summary>Kommentar geändert: mit Text den Haken „Kommentar“ setzen.</summary>
     procedure CommentChanged(Sender: TObject);
+    /// <summary>Doppelklick in der Liste: gewählte Datei zur Kontrolle öffnen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Liste der Anhänge aus den Quellen neu aufbauen.</summary>
     procedure Rebuild;
+    /// <summary>Schalter „Senden“ freigeben, wenn gesendet werden kann.</summary>
     procedure UpdateSend;
   protected
     procedure CreateWnd; override;
@@ -104,7 +112,9 @@ type
     function Key: string;
     /// <summary>Dateien, die gesendet werden (Namen eindeutig).</summary>
     function Files: TAtlasAttachFiles;
+    /// <summary>Text des Kommentars; '' ohne Haken.</summary>
     function CommentText: string;
+    /// <summary>Kommentar mitsenden?</summary>
     function WithComment: Boolean;
     /// <summary>Kann gesendet werden (gültige Kennung und etwas zu senden)?</summary>
     function CanSend: Boolean;
@@ -126,13 +136,17 @@ type
   private
     FReport: TFunc<IAtlasDebugReportSource>;
     FDesignerImage: TAtlasDesignerImageFunc;
+    /// <summary>Bericht des Debuggers; nil ohne.</summary>
     function DebugReport: IAtlasDebugReportSource;
   public
     /// <summary>AReport liefert den Bericht des Debuggers (#1455) oder nil, solange kein Modul eine Debug-Sitzung
     /// kennt; ADesignerImage das Bild des Formulars im Designer (nil = keins).</summary>
     constructor Create(const AReport: TFunc<IAtlasDebugReportSource>; const ADesignerImage: TAtlasDesignerImageFunc);
+    /// <inheritdoc/>
     function LaunchProject: string;
+    /// <inheritdoc/>
     function Ask(const AAsk: TAtlasAttachAsk; out AAnswer: TAtlasAttachAnswer): Boolean;
+    /// <inheritdoc/>
     function CopyImages(const AImages: TAtlasAttachFiles; AGap: Integer): Integer;
   end;
 

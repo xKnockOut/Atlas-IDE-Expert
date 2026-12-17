@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardLanes;
-
-// Swimlanes des Boards (Zeilen je Wert eines Feldes, z. B. je Zuständigem),
-// ohne VCL und Open Tools API.
-// - Reihenfolge wie auf dem Board des Servers: zuerst die Werte des Boards
-//   (TAtlasBoardSwimlanes.Values), dahinter weitere Werte der Karten nach dem
-//   Alphabet. Die Zeile der Karten ohne Wert steht oben oder unten
-//   (OrphansAtTop) und fehlt mit HideOrphans; sonst gibt es sie nur, wenn
-//   Karten ohne Wert da sind.
-// - Ein Wert des Boards passt zu einer Karte über Anzeige oder Kennung
-//   (Anmeldename); die Zeile zeigt dann die Anzeige der Karte.
-// - Mit Filter („Nur meine“, Suche) entfallen Zeilen ohne sichtbare Karte.
+﻿/// <summary>Swimlanes des Boards, Zeilen je Wert eines Feldes, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Swimlanes des Boards (Zeilen je Wert eines Feldes, z. B. je Zuständigem),
+/// ohne VCL und Open Tools API.
+/// - Reihenfolge wie auf dem Board des Servers: zuerst die Werte des Boards
+///   (TAtlasBoardSwimlanes.Values), dahinter weitere Werte der Karten nach dem
+///   Alphabet. Die Zeile der Karten ohne Wert steht oben oder unten
+///   (OrphansAtTop) und fehlt mit HideOrphans; sonst gibt es sie nur, wenn
+///   Karten ohne Wert da sind.
+/// - Ein Wert des Boards passt zu einer Karte über Anzeige oder Kennung
+///   (Anmeldename); die Zeile zeigt dann die Anzeige der Karte.
+/// - Mit Filter („Nur meine“, Suche) entfallen Zeilen ohne sichtbare Karte.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.BoardLanes;
 
 interface
 

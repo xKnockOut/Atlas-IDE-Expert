@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.BlameScope;
-
-// „Issues zu dieser Methode“ (#1275): listet im Ergebnisfenster alle Issues,
-// deren Commits die Methode am Cursor (außerhalb einer Methode die Unit)
-// geändert haben; Klick öffnet die Vorschau, Doppelklick zeigt den Commit.
-// - Teil der Issues in der Zeilenhistorie (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks); von
-//   hier kommen auch die gemeinsamen Abfragen (Schalter, Muster, Vorschau,
-//   Zeilen des Puffers).
-// - Die Commits des Bereichs liest ein Hintergrundlauf (IAtlasBlameRules.Run);
-//   danach fragt die Liste die Titel nach, die der Zwischenspeicher nicht
-//   frisch hat.
-// Gesichert über TAtlasFeature.BlameIssues (#493). Nur im Hauptthread.
+﻿/// <summary>„Issues zu dieser Methode“: Issues aus den Commits der Methode am Cursor im Ergebnisfenster.</summary>
+/// <remarks>
+/// „Issues zu dieser Methode“ (#1275): listet im Ergebnisfenster alle Issues,
+/// deren Commits die Methode am Cursor (außerhalb einer Methode die Unit)
+/// geändert haben; Klick öffnet die Vorschau, Doppelklick zeigt den Commit.
+/// - Teil der Issues in der Zeilenhistorie (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks); von
+///   hier kommen auch die gemeinsamen Abfragen (Schalter, Muster, Vorschau,
+///   Zeilen des Puffers).
+/// - Die Commits des Bereichs liest ein Hintergrundlauf (IAtlasBlameRules.Run);
+///   danach fragt die Liste die Titel nach, die der Zwischenspeicher nicht
+///   frisch hat.
+/// Gesichert über TAtlasFeature.BlameIssues (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.BlameScope;
 
 interface
 
@@ -37,12 +38,18 @@ type
     FListTarget: TAtlasTrackerTarget;
     FListKind: TAtlasVcsKind;
     FListResult: TAtlasBlameIssueList;
+    /// <summary>Issues der Historie AHistory als Liste AList unter AName zeigen, sonst das Problem melden.</summary>
     procedure ShowList(AList: Integer; const AName: string; const AHistory: TAtlasBlameHistory;
       const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern; AKind: TAtlasVcsKind);
+    /// <summary>Zeile des Issues AIssue mit Einzelheiten ADetails, sofern AKnown.</summary>
     function IssueText(AIssue: Integer; AKnown: Boolean; const ADetails: TAtlasTrackerDetails): string;
+    /// <summary>Einzelheiten der Zeile AId der Liste AList beim Tracker abfragen.</summary>
     procedure AskRow(const ALookups: IAtlasIssueLookups; AList, AId: Integer);
+    /// <summary>Issue AId der Liste AList in der Vorschau öffnen.</summary>
     procedure IssueOpen(AList, AId: Integer);
+    /// <summary>Commit des Issues AId der Liste AList zeigen.</summary>
     procedure IssueCommit(AList, AId: Integer);
+    /// <summary>Issues AIssues als Liste AList mit Titel ATitle zeigen.</summary>
     procedure ShowIssues(const ATitle: string; AList: Integer; const AIssues: TArray<TAtlasResultIssue>);
   public
     /// <summary>AHooks wie für die Kennungen im Code (Tracker, Vorschau, Anzeigen, Browser).</summary>

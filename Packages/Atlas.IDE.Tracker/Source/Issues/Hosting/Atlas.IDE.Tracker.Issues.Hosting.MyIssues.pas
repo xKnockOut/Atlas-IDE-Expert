@@ -1,43 +1,44 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.MyIssues;
-
-// Bereich „Meine Issues“ der Willkommensseite (#765), ohne
-// Open Tools API. Selbst gezeichnet, je Issue zwei Zeilen im Raster:
-//   #753     Atlas-Bereiche und Layout der Willkommens…   [Beginnen]
-//            (plugin) (welcome) (PR #760 · CI grün)
-//   ─────────────────────────────────────────────────────────────────
-//   ATL-123  Tracker im Bereich                           [Beginnen]
-//            (In Arbeit) (Hoch) (Sprint 12) (aktuell)
-//   „Beginnen“ legt den Branch an und öffnet das Projekt.
-// Kennung grau in Festbreitenschrift (Klick öffnet das Issue im Browser; mit
-// issues.preview zeigt ein Klick auf Zeile oder Kennung das Issue im Fenster
-// „Atlas-Issue“ und Strg+Klick öffnet den Browser, #1264),
-// Titel abgeschnitten, darunter Felder als Chips mit Rahmen (GitHub: Labels
-// und der Pull Request mit CI-Ampel, Klick öffnet ihn; YouTrack: Zustand,
-// Priorität, Sprint). Rechts „Beginnen“ über beide Zeilen. Über der Liste nur
-// bei Bedarf eine Zeile zum Stand (wird abgefragt, Fehler, „Stand vom …“),
-// darunter die Fußzeile bzw. der Hinweis nach „Beginnen“. Kontextmenü: Im
-// Browser öffnen, Pull-Request im Browser, Beginnen, Nur merken, Tracker jetzt
-// abfragen, Zugang hinterlegen, Aktuelles Issue beenden.
-// Ohne Tracker (weder .atlas noch Zuordnung, #1261) ist die Fußzeile der Link
-// „Kein Tracker für dieses Projekt – zuordnen …“ (AssignProject).
-// Abfragen (#1262): rechts in der ersten Zeile die Klappliste „Mir zugewiesen
-// (3) ▾“ mit den passenden Abfragen samt Trefferzahl der letzten Abfrage und
-// „Abfragen bearbeiten …“ (issues.queryPicker aus: keine Klappliste). Unter
-// der Fußzeile eine Zeile mit Verbindung, Tracker-Projekt und der gesendeten
-// Abfrage. Links in derselben Zeile die Klappliste „Projekt: … ▾“ (#1927,
-// TAtlasTrackerProjectPicker). Bei „Alle Tracker-Projekte“ (#1928) steht vor
-// jeder Gruppe eine Kopfzeile „YouTrack · KASSE (7)“ mit „+ N weitere“ bzw.
-// dem Hinweis der Gruppe (kein Zugang, Fehler, keine Issues).
-// Wieder geöffnet (#2127): Marke „wieder offen“ vorn in der Chip-Zeile,
-// darunter der Grund (neuester Kommentar seit dem Beenden, Klick öffnet die
-// Vorschau dort) und die Knöpfe „Weiterarbeiten auf <Branch>“ und „Gelesen“:
-//   ATL-2052 Arbeitsstand je Issue merken                    [Beginnen]
-//            (wieder offen) (In Bearbeitung)
-//            Jana, vor 20 min: „Lesezeichen fehlen.“
-//            [Weiterarbeiten auf issue/ATL-2052] [Gelesen]
-// Daten und Aktionen kommen über IAtlasIssuesSource aus der IDE-Schicht;
-// Aktionen gehen über die Nachrichtenschleife, weil die Quelle den Bereich
-// daraufhin neu füllt.
+﻿/// <summary>Bereich „Meine Issues“ der Willkommensseite, selbst gezeichnet, ohne Open Tools API.</summary>
+/// <remarks>
+/// Bereich „Meine Issues“ der Willkommensseite (#765), ohne
+/// Open Tools API. Selbst gezeichnet, je Issue zwei Zeilen im Raster:
+///   #753     Atlas-Bereiche und Layout der Willkommens…   [Beginnen]
+///            (plugin) (welcome) (PR #760 · CI grün)
+///   ─────────────────────────────────────────────────────────────────
+///   ATL-123  Tracker im Bereich                           [Beginnen]
+///            (In Arbeit) (Hoch) (Sprint 12) (aktuell)
+///   „Beginnen“ legt den Branch an und öffnet das Projekt.
+/// Kennung grau in Festbreitenschrift (Klick öffnet das Issue im Browser; mit
+/// issues.preview zeigt ein Klick auf Zeile oder Kennung das Issue im Fenster
+/// „Atlas-Issue“ und Strg+Klick öffnet den Browser, #1264),
+/// Titel abgeschnitten, darunter Felder als Chips mit Rahmen (GitHub: Labels
+/// und der Pull Request mit CI-Ampel, Klick öffnet ihn; YouTrack: Zustand,
+/// Priorität, Sprint). Rechts „Beginnen“ über beide Zeilen. Über der Liste nur
+/// bei Bedarf eine Zeile zum Stand (wird abgefragt, Fehler, „Stand vom …“),
+/// darunter die Fußzeile bzw. der Hinweis nach „Beginnen“. Kontextmenü: Im
+/// Browser öffnen, Pull-Request im Browser, Beginnen, Nur merken, Tracker jetzt
+/// abfragen, Zugang hinterlegen, Aktuelles Issue beenden.
+/// Ohne Tracker (weder .atlas noch Zuordnung, #1261) ist die Fußzeile der Link
+/// „Kein Tracker für dieses Projekt – zuordnen …“ (AssignProject).
+/// Abfragen (#1262): rechts in der ersten Zeile die Klappliste „Mir zugewiesen
+/// (3) ▾“ mit den passenden Abfragen samt Trefferzahl der letzten Abfrage und
+/// „Abfragen bearbeiten …“ (issues.queryPicker aus: keine Klappliste). Unter
+/// der Fußzeile eine Zeile mit Verbindung, Tracker-Projekt und der gesendeten
+/// Abfrage. Links in derselben Zeile die Klappliste „Projekt: … ▾“ (#1927,
+/// TAtlasTrackerProjectPicker). Bei „Alle Tracker-Projekte“ (#1928) steht vor
+/// jeder Gruppe eine Kopfzeile „YouTrack · KASSE (7)“ mit „+ N weitere“ bzw.
+/// dem Hinweis der Gruppe (kein Zugang, Fehler, keine Issues).
+/// Wieder geöffnet (#2127): Marke „wieder offen“ vorn in der Chip-Zeile,
+/// darunter der Grund (neuester Kommentar seit dem Beenden, Klick öffnet die
+/// Vorschau dort) und die Knöpfe „Weiterarbeiten auf &lt;Branch&gt;“ und „Gelesen“:
+///   ATL-2052 Arbeitsstand je Issue merken                    [Beginnen]
+///            (wieder offen) (In Bearbeitung)
+///            Jana, vor 20 min: „Lesezeichen fehlen.“
+///            [Weiterarbeiten auf issue/ATL-2052] [Gelesen]
+/// Daten und Aktionen kommen über IAtlasIssuesSource aus der IDE-Schicht;
+/// Aktionen gehen über die Nachrichtenschleife, weil die Quelle den Bereich
+/// daraufhin neu füllt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.MyIssues;
 
 interface
 
@@ -85,42 +86,64 @@ type
     FAssignRect: TRect;
     /// <summary>Zeile „Gefiltert: … · alle zeigen“ (#1277); leer ohne Filter.</summary>
     FFilterRect: TRect;
+    /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
+    /// <summary>Textfläche ab ATop mit der Höhe AHeight.</summary>
     function TextArea(ATop, AHeight: Integer): TRect;
+    /// <summary>Fläche des Links AText ab ATop.</summary>
     function LinkArea(ACanvas: TCanvas; ATop: Integer; const AText: string): TRect;
+    /// <summary>Breite des Chips mit Text AText.</summary>
     function ChipWidth(ACanvas: TCanvas; const AText: string): Integer;
+    /// <summary>Chip AText mit Farbe AColor in die Zeile ALine zeichnen; ARect erhält seine Fläche.</summary>
     procedure PaintChip(var ALine: TAtlasIssuesChipLine; const AText: string; AColor: TColor; AFilled: Boolean;
       out ARect: TRect);
+    /// <summary>Schalter „Beginnen“ der Zeile AIndex bis ARight zeichnen.</summary>
     procedure PaintStart(ACanvas: TCanvas; AIndex: Integer; ARight: Integer);
+    /// <summary>Kennung der Zeile AIndex grau in Festbreitenschrift zeichnen.</summary>
     procedure PaintKey(ACanvas: TCanvas; AIndex, ATop, ALimit: Integer);
+    /// <summary>Zweite Zeile: Felder als Chips, dann Pull Request mit CI-Ampel.</summary>
     procedure PaintChips(ACanvas: TCanvas; AIndex: Integer; const ALine: TAtlasIssuesChipLine);
+    /// <summary>Zeile AIndex zeichnen.</summary>
     procedure PaintRow(ACanvas: TCanvas; AIndex: Integer);
     /// <summary>Knopf mit Rahmen ab ALeft auf ATop; leer, wenn er nicht bis ALimit passt.</summary>
     function PaintButton(ACanvas: TCanvas; const AText: string; ALeft, ATop, ALimit: Integer): TRect;
     /// <summary>Grund und Knöpfe eines wieder geöffneten Issues (#2127) ab ATop.</summary>
     procedure PaintReopened(ACanvas: TCanvas; AIndex, ALeft, ATop, ALimit: Integer;
       const AReopen: TAtlasTrackerReopen);
+    /// <summary>Stand über der Liste zeichnen.</summary>
     procedure PaintStatus(ACanvas: TCanvas);
+    /// <summary>Filter der Sprint-Kachel als Link zeichnen, der ihn aufhebt.</summary>
     procedure PaintFilter(ACanvas: TCanvas);
+    /// <summary>Herkunft der Liste zeichnen: Verbindung, Tracker-Projekt und Abfrage.</summary>
     procedure PaintSource(ACanvas: TCanvas);
+    /// <summary>Fußzeile zeichnen.</summary>
     procedure PaintFooter(ACanvas: TCanvas);
     /// <summary>Kopfzeilen der Gruppen bei „Alle“ (#1928).</summary>
     procedure PaintGroups(ACanvas: TCanvas);
     /// <summary>Kopfzeilen über Zeile AIndex und davor (Gruppen mit First höchstens AIndex).</summary>
     function GroupsAbove(AIndex: Integer): Integer;
+    /// <summary>Treffer in der Zeile AIndex an APoint.</summary>
     function HitRow(AIndex: Integer; const APoint: TPoint): TAtlasIssuesHit;
   public
+    /// <summary>Zeichnet den Bereich AOwner.</summary>
     constructor Create(AOwner: TAtlasTrackerIssuesView);
     /// <summary>Trefferflächen für ACount Zeilen leeren.</summary>
     procedure Reset(ACount: Integer);
+    /// <summary>Bereich auf ACanvas zeichnen.</summary>
     procedure Paint(ACanvas: TCanvas);
+    /// <summary>Treffer an AX, AY.</summary>
     function HitTest(AX, AY: Integer): TAtlasIssuesHit;
     /// <summary>Oberkante der Filterzeile bzw. der Liste (unter Stand- und Filterzeile).</summary>
     function FilterTop: Integer;
+    /// <summary>Oberkante der Liste.</summary>
     function ListTop: Integer;
+    /// <summary>Oberkante der Zeile AIndex.</summary>
     function RowTop(AIndex: Integer): Integer;
+    /// <summary>Höhe der Zeile AIndex.</summary>
     function RowHeight(AIndex: Integer): Integer;
+    /// <summary>Oberkante der Fußzeile.</summary>
     function FooterTop: Integer;
+    /// <summary>Oberkante der Herkunft.</summary>
     function SourceTop: Integer;
     /// <summary>Höhe der Liste samt Stand-, Filter-, Fuß- und Quellzeile.</summary>
     function Height: Integer;
@@ -141,30 +164,52 @@ type
     FCredentialsItem: TMenuItem;
     FEndItem: TMenuItem;
     FMenuRow: Integer;
+    /// <summary>Eintrag ACaption mit Klick AClick anlegen.</summary>
     function AddItem(const ACaption: string; const AClick: TNotifyEvent): TMenuItem;
+    /// <summary>Issue AIssue der Zeile des Menüs; False ohne.</summary>
     function MenuIssue(out AIssue: TAtlasTrackerIssue): Boolean;
+    /// <summary>Issue der Zeile des Menüs in der Art AMode beginnen.</summary>
     procedure StartFromMenu(AMode: TAtlasIssueStart);
+    /// <summary>Menü öffnet sich: Zeile unter der Maus merken.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Vorschau des Issues zeigen.</summary>
     procedure PreviewClick(Sender: TObject);
+    /// <summary>Issue im Browser öffnen.</summary>
     procedure BrowseClick(Sender: TObject);
+    /// <summary>Pull Request im Browser öffnen.</summary>
     procedure BrowsePullClick(Sender: TObject);
+    /// <summary>Mit eigenem Branch beginnen.</summary>
     procedure StartBranchClick(Sender: TObject);
+    /// <summary>Beginnen und nur merken.</summary>
     procedure StartRememberClick(Sender: TObject);
+    /// <summary>Issue prüfen.</summary>
     procedure ReviewClick(Sender: TObject);
+    /// <summary>Abfrage jetzt ausführen.</summary>
     procedure QueryClick(Sender: TObject);
+    /// <summary>Zugang eintragen.</summary>
     procedure CredentialsClick(Sender: TObject);
+    /// <summary>Aktuelles Issue beenden.</summary>
     procedure EndClick(Sender: TObject);
   public
+    /// <summary>Kontextmenü des Bereichs AOwner.</summary>
     constructor Create(AOwner: TAtlasTrackerIssuesView);
+    /// <summary>Menü.</summary>
     property Menu: TPopupMenu read FMenu;
+    /// <summary>Eintrag Vorschau.</summary>
     property PreviewItem: TMenuItem read FPreviewItem;
+    /// <summary>Eintrag Im Browser öffnen.</summary>
     property BrowseItem: TMenuItem read FBrowseItem;
+    /// <summary>Eintrag Beginnen und merken.</summary>
     property StartRememberItem: TMenuItem read FStartRememberItem;
     /// <summary>„Prüfen …“ (#2126): für jede Zeile mit Git oder SVN, auch außerhalb der Prüfzustände.</summary>
     property ReviewItem: TMenuItem read FReviewItem;
+    /// <summary>Eintrag Abfrage.</summary>
     property QueryItem: TMenuItem read FQueryItem;
+    /// <summary>Eintrag Zugang.</summary>
     property CredentialsItem: TMenuItem read FCredentialsItem;
+    /// <summary>Eintrag Beenden.</summary>
     property EndItem: TMenuItem read FEndItem;
+    /// <summary>Zeile, zu der das Menü gehört.</summary>
     property MenuRow: Integer read FMenuRow write FMenuRow;
   end;
 
@@ -176,10 +221,14 @@ type
     FLabel: TLabel;
     FMenu: TPopupMenu;
     FProjects: TAtlasTrackerProjectPicker;
+    /// <summary>Klick auf die Beschriftung: Menü der Abfragen öffnen.</summary>
     procedure LabelClick(Sender: TObject);
+    /// <summary>Abfrage gewählt.</summary>
     procedure ItemClick(Sender: TObject);
+    /// <summary>Abfragen bearbeiten.</summary>
     procedure EditClick(Sender: TObject);
   public
+    /// <summary>Wahl der Abfrage im Bereich AOwner.</summary>
     constructor Create(AOwner: TAtlasTrackerIssuesView);
     destructor Destroy; override;
     /// <summary>Sichtbarkeit und Beschriftung nach dem Stand der Ansicht.</summary>
@@ -187,8 +236,11 @@ type
     /// <summary>Klappliste füllen (auch für Tests): passende Abfragen, die gewählte mit Haken, dann
     /// „Abfragen bearbeiten …“.</summary>
     procedure Fill;
+    /// <summary>Zeile über der Liste.</summary>
     property Bar: TPanel read FBar;
+    /// <summary>Beschriftung der Abfrage.</summary>
     property QueryLabel: TLabel read FLabel;
+    /// <summary>Menü der Abfragen.</summary>
     property QueryMenu: TPopupMenu read FMenu;
     /// <summary>Klappliste „Tracker-Projekt“ (#1927) links in derselben Zeile.</summary>
     property Projects: TAtlasTrackerProjectPicker read FProjects;
@@ -234,18 +286,26 @@ type
     FMenus: TAtlasTrackerIssuesMenu;
     FQueries: TAtlasTrackerIssuesQueries;
     FHintKey: string;
+    /// <summary>Quelle AValue setzen.</summary>
     procedure SetSource(const AValue: IAtlasIssuesSource);
+    /// <summary>Bereich zeichnen.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Maus bewegt: Zeiger und Hinweis nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Linksklick ausführen, mit Strg im Browser.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Klick auf ein Issue: Vorschau oder mit ABrowse im Browser.</summary>
     procedure ClickIssue(const AHit: TAtlasIssuesHit; ABrowse: Boolean);
+    /// <summary>Klick in die Zeile eines wieder geöffneten Issues.</summary>
     procedure ClickReopened(const AHit: TAtlasIssuesHit);
+    /// <summary>AAction später im Hauptthread ausführen, nicht im eigenen Ereignis.</summary>
     class procedure Post(const AAction: TThreadProcedure); static;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     function BodyHeight: Integer; override;
     procedure UpdateContent; override;
+    /// <summary>Treffer an AX, AY.</summary>
     function HitTest(AX, AY: Integer): TAtlasIssuesHit;
     /// <summary>Klick wie mit der Maus (auch für Tests): Kennung und Pull Request öffnen den Browser, „Beginnen“
     /// beginnt mit der Einstellung issues.start.</summary>
@@ -262,13 +322,19 @@ type
     procedure Send(const AAction: TAtlasIssuesAction);
     /// <summary>AAction mit der Quelle und dem Issue der Zeile AIndex.</summary>
     procedure SendIssue(AIndex: Integer; const AAction: TAtlasIssuesItemAction);
+    /// <summary>Quelle der Issues.</summary>
     property Source: IAtlasIssuesSource read FSource write SetSource;
     /// <summary>Regeln der Quelle; nil ohne Quelle.</summary>
     property Rules: IAtlasMyIssuesRules read FRules;
+    /// <summary>Gezeigter Stand.</summary>
     property View: TAtlasIssuesView read FView;
+    /// <summary>Zeichenfläche.</summary>
     property PaintBox: TAtlasStyledCanvas read FBox;
+    /// <summary>Zeichnen.</summary>
     property Painter: TAtlasTrackerIssuesPainter read FPainter;
+    /// <summary>Kontextmenü.</summary>
     property Menus: TAtlasTrackerIssuesMenu read FMenus;
+    /// <summary>Wahl der Abfrage.</summary>
     property Queries: TAtlasTrackerIssuesQueries read FQueries;
   end;
 
