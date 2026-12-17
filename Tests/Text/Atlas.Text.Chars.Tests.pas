@@ -33,6 +33,18 @@ type
     procedure StringBytesAndBom;
     [Test]
     procedure ReplaceAllInOrder;
+    [Test]
+    procedure ReplaceAllIgnoresAnUnpairedLastEntry;
+    [Test]
+    procedure IdentStartIncludesTheLetterBounds;
+    [Test]
+    procedure IdentCharIncludesTheDigitBounds;
+    [Test]
+    procedure AsciiIdentCharIncludesTheBounds;
+    [Test]
+    procedure CharAtFirstAndLast;
+    [Test]
+    procedure RunEndReachesTheEnd;
   end;
 
 implementation
@@ -143,6 +155,60 @@ begin
   Assert.AreEqual('x y z', TTextChars.ReplaceAll('x'#13#10'y'#10'z', [#13#10, ' ', #13, ' ', #10, ' ']));
   Assert.AreEqual('&amp;lt;', TTextChars.ReplaceAll('&lt;', ['&', '&amp;']));
   Assert.AreEqual('abc', TTextChars.ReplaceAll('abc', []));
+end;
+
+// Die folgenden Tests schließen Lücken, die der Mutationslauf (Tools/Linux/Mutate-Fpc.py, #3990) gezeigt hat:
+// Grenzen der Zeichenbereiche (>= statt >), erster und letzter Index, Lauf bis zum Textende.
+
+procedure TTextCharsTests.ReplaceAllIgnoresAnUnpairedLastEntry;
+begin
+  Assert.AreEqual('xb', TTextChars.ReplaceAll('ab', ['a', 'x', 'b']));
+end;
+
+procedure TTextCharsTests.IdentStartIncludesTheLetterBounds;
+begin
+  Assert.IsTrue(TTextChars.IsIdentStart('A'));
+  Assert.IsTrue(TTextChars.IsIdentStart('Z'));
+  Assert.IsTrue(TTextChars.IsIdentStart('a'));
+  Assert.IsTrue(TTextChars.IsIdentStart('z'));
+  Assert.IsFalse(TTextChars.IsIdentStart('@'));
+  Assert.IsFalse(TTextChars.IsIdentStart('['));
+  Assert.IsFalse(TTextChars.IsIdentStart('`'));
+  Assert.IsFalse(TTextChars.IsIdentStart('{'));
+  Assert.IsFalse(TTextChars.IsIdentStart(#127));
+end;
+
+procedure TTextCharsTests.IdentCharIncludesTheDigitBounds;
+begin
+  Assert.IsTrue(TTextChars.IsIdentChar('0'));
+  Assert.IsTrue(TTextChars.IsIdentChar('9'));
+  Assert.IsFalse(TTextChars.IsIdentChar('/'));
+  Assert.IsFalse(TTextChars.IsIdentChar(':'));
+end;
+
+procedure TTextCharsTests.AsciiIdentCharIncludesTheBounds;
+var
+  mChar: Char;
+begin
+  for mChar in 'AZaz09' do
+  begin
+    Assert.IsTrue(TTextChars.IsAsciiIdentChar(mChar), mChar);
+  end;
+  for mChar in '@[`{/:' do
+  begin
+    Assert.IsFalse(TTextChars.IsAsciiIdentChar(mChar), mChar);
+  end;
+end;
+
+procedure TTextCharsTests.CharAtFirstAndLast;
+begin
+  Assert.AreEqual<Char>('a', TTextChars.CharAt('abc', 1));
+  Assert.AreEqual<Char>('c', TTextChars.CharAt('abc', 3));
+end;
+
+procedure TTextCharsTests.RunEndReachesTheEnd;
+begin
+  Assert.AreEqual(4, TTextChars.RunEnd('a  ', 2, [' ']));
 end;
 
 initialization

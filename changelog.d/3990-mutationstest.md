@@ -1,0 +1,2 @@
+﻿### Tests
+- Mutationslauf für FPC-Testunits: `Tools/Linux/Mutate-Fpc.py <Unit.pas> <Testunits>` erzeugt die Mutanten einer Unit über `AtlasServer --mutate`, baut und testet je Mutant und berichtet getötete, überlebende und nicht übersetzbare Mutanten mit Zeile und Operator; Werkzeug für Läufe von Hand, nicht Teil der CI. Erster Lauf über Atlas.Text.Chars, .Columns, .Wildcards und .Csv; die überlebenden Mutanten mit Wirkung sind durch neue Tests geschlossen (Zeichengrenzen, erste und letzte Spalte, Rücksprung hinter den *, einzelnes LF/CR im CSV-Feld) (#3990)

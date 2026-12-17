@@ -25,6 +25,10 @@ type
     /// <summary>Gespeicherter Trenner: ein Zeichen oder \t, sonst leer (Vorgabe).</summary>
     [Test]
     procedure NormalizedSeparatorKeepsOneCharacter;
+    /// <summary>Ein einzelnes LF oder CR genügt für Anführungszeichen, nicht erst CR LF (Mutationslauf, #3990).
+    /// </summary>
+    [Test]
+    procedure QuotesALoneLineFeedOrCarriageReturn;
   end;
 
 implementation
@@ -78,6 +82,12 @@ begin
   Assert.AreEqual('', TTextCsv.NormalizedSeparator('ab'));
   Assert.AreEqual('', TTextCsv.NormalizedSeparator('"'));
   Assert.AreEqual('\t', TTextCsv.NormalizedSeparator(' \T '));
+end;
+
+procedure TTextCsvTests.QuotesALoneLineFeedOrCarriageReturn;
+begin
+  Assert.AreEqual('"a'#10'b"', TTextCsv.Cell('a'#10'b'));
+  Assert.AreEqual('"a'#13'b"', TTextCsv.Cell('a'#13'b'));
 end;
 
 initialization
