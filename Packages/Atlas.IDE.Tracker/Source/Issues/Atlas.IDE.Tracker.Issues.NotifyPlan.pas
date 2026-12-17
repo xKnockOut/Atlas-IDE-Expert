@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.NotifyPlan;
-
-// Entscheidungen der Meldungen zu meinen Issues (#1271) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.IdeNotify) ruft nur noch Takt, Hintergrundarbeiter, Benachrichtigungszentrale und
-// Einblendung:
-// - Fälligkeit einer Verbindung (Takt bzw. beim Öffnen von „Meine Issues“), Anmeldename einmal je Verbindung, ob ein
-//   Fehler gemeldet wird.
-// - Ein- und Ausschalten: Was vorher geschah, ist nicht neu; Punkte verschwinden.
-// - Tracker und Sprungstelle einer Meldung (GitHub: Repository der Meldung; wieder geöffnet, #2127: der Kommentar).
-// - Punkte und Sprungstelle je Tracker.
+﻿/// <summary>Entscheidungen der Meldungen zu meinen Issues, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der Meldungen zu meinen Issues (#1271) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.IdeNotify) ruft nur noch Takt, Hintergrundarbeiter, Benachrichtigungszentrale und
+/// Einblendung:
+/// - Fälligkeit einer Verbindung (Takt bzw. beim Öffnen von „Meine Issues“), Anmeldename einmal je Verbindung, ob ein
+///   Fehler gemeldet wird.
+/// - Ein- und Ausschalten: Was vorher geschah, ist nicht neu; Punkte verschwinden.
+/// - Tracker und Sprungstelle einer Meldung (GitHub: Repository der Meldung; wieder geöffnet, #2127: der Kommentar).
+/// - Punkte und Sprungstelle je Tracker.</remarks>
+unit Atlas.IDE.Tracker.Issues.NotifyPlan;
 
 interface
 

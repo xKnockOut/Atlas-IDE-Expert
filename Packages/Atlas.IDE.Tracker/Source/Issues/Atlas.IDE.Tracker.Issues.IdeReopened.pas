@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeReopened;
-
-// Wieder geöffnete Issues in „Meine Issues“ (#2127, issues.reopened), Teil
-// des Trackers. Die Regeln stehen in Atlas.IDE.Tracker.Issues.Reopened; hier die
-// Verbindung zu Abfrage, Meldungen, Beenden und Vorschau:
-// - Beenden (EndedIssue): Kennung, Branch, Zeitpunkt und geschriebener
-//   Zustand kommen in den Abschnitt "issues" des Projekts.
-// - Liste geladen (ListRecorded): erledigt gesehene, beendete Issues, die
-//   jetzt offen in der Liste stehen, bekommen die Marke.
-// - Meldung (FromNotice, Hook der Meldungen #1271): ein fremder
-//   Zustandswechsel von erledigt bzw. Prüfung nach offen an einem Issue, das
-//   ich beendet habe oder das in meiner Liste steht, setzt die Marke in jedem
-//   gezeigten Projekt dieses Trackers; die Meldung nennt dann den Grund.
-// - Grund: der neueste Kommentar seit dem Beenden aus der Meldung, sonst aus
-//   dem Zwischenspeicher der Vorschau (#1264, ohne eigene Abfrage).
-// - „Gelesen“ (Dismiss) entfernt die Marke, „Weiterarbeiten“ beginnt das
-//   Issue auf dem alten Branch (TAtlasIdeIssueStart.Resume); beides nimmt die
-//   Marke weg (TAtlasMyIssues.Started).
-// Ohne issues.reopened: nichts gemerkt, keine Marke, Meldungen wie bisher.
-// Hauptthread. Protokoll ohne Kennung, Titel oder Text.
+﻿/// <summary>Wieder geöffnete Issues in „Meine Issues“: Verbindung zu Abfrage, Meldungen, Beenden und
+/// Vorschau.</summary>
+/// <remarks>
+/// Wieder geöffnete Issues in „Meine Issues“ (#2127, issues.reopened), Teil
+/// des Trackers. Die Regeln stehen in Atlas.IDE.Tracker.Issues.Reopened; hier die
+/// Verbindung zu Abfrage, Meldungen, Beenden und Vorschau:
+/// - Beenden (EndedIssue): Kennung, Branch, Zeitpunkt und geschriebener
+///   Zustand kommen in den Abschnitt "issues" des Projekts.
+/// - Liste geladen (ListRecorded): erledigt gesehene, beendete Issues, die
+///   jetzt offen in der Liste stehen, bekommen die Marke.
+/// - Meldung (FromNotice, Hook der Meldungen #1271): ein fremder
+///   Zustandswechsel von erledigt bzw. Prüfung nach offen an einem Issue, das
+///   ich beendet habe oder das in meiner Liste steht, setzt die Marke in jedem
+///   gezeigten Projekt dieses Trackers; die Meldung nennt dann den Grund.
+/// - Grund: der neueste Kommentar seit dem Beenden aus der Meldung, sonst aus
+///   dem Zwischenspeicher der Vorschau (#1264, ohne eigene Abfrage).
+/// - „Gelesen“ (Dismiss) entfernt die Marke, „Weiterarbeiten“ beginnt das
+///   Issue auf dem alten Branch (TAtlasIdeIssueStart.Resume); beides nimmt die
+///   Marke weg (TAtlasMyIssues.Started).
+/// Ohne issues.reopened: nichts gemerkt, keine Marke, Meldungen wie bisher.
+/// Hauptthread. Protokoll ohne Kennung, Titel oder Text.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeReopened;
 
 interface
 

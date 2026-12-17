@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueComments;
-
-// Kommentar im Fenster „Atlas-Issue“:
-// - Tracker nachführen (#1266): Mit issues.syncState und einem Tracker, der
-//   schreiben kann (Hook CanWrite), gibt es unten „Kommentar schreiben …“
-//   (Strg+Enter sendet, danach wird das Issue neu geladen) und für das
-//   aktuelle Issue (Hook IsActive) den Knopf „Beenden …“.
-// - Kommentar-Editor (#1278): Das Kommentarfeld wird je gezeigtem Issue an
-//   Hook CommentAssist gebunden (Vorschläge, Textbausteine, Entwurf des Felds
-//   "preview"); beim Wechsel des Issues bleibt der Entwurf gespeichert und das
-//   Feld wird leer. Kommt das Senden zurück, wenn schon ein anderes Issue
-//   gezeigt wird, löscht Hook CommentSent den Entwurf des gesendeten.
+﻿/// <summary>Kommentar im Fenster „Atlas-Issue“: schreiben, Entwurf und Hinweise.</summary>
+/// <remarks>
+/// Kommentar im Fenster „Atlas-Issue“:
+/// - Tracker nachführen (#1266): Mit issues.syncState und einem Tracker, der
+///   schreiben kann (Hook CanWrite), gibt es unten „Kommentar schreiben …“
+///   (Strg+Enter sendet, danach wird das Issue neu geladen) und für das
+///   aktuelle Issue (Hook IsActive) den Knopf „Beenden …“.
+/// - Kommentar-Editor (#1278): Das Kommentarfeld wird je gezeigtem Issue an
+///   Hook CommentAssist gebunden (Vorschläge, Textbausteine, Entwurf des Felds
+///   "preview"); beim Wechsel des Issues bleibt der Entwurf gespeichert und das
+///   Feld wird leer. Kommt das Senden zurück, wenn schon ein anderes Issue
+///   gezeigt wird, löscht Hook CommentSent den Entwurf des gesendeten.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueComments;
 
 interface
 
@@ -51,6 +52,7 @@ type
     FBoundKey: string;
     FBoundActive: Boolean;
   public
+    /// <summary>Kommentare über den Kontext AContext und die Haken AHooks.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext; const AHooks: TAtlasIssueCommentHooks;
       const ARefresh: TProc);
     destructor Destroy; override;

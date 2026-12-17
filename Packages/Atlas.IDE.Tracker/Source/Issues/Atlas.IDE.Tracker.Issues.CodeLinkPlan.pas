@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.CodeLinkPlan;
-
-// Entscheidungen der Issue-Kennungen im Editor (#1265) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.Hosting.CodeLinks) ruft sie über IAtlasCodeLinkRules und selbst nur Editor, Zeitgeber,
-// Maus und Menü:
-// - welche Dateien Kennungen zeigen und wann ein Stand neu gerechnet wird (Datei, Pufferstand, Muster);
-// - welche Zeile des Stands eine gezeichnete Zeile des Editors ist;
-// - welche Klicks Atlas vor dem Editor abfängt und welcher Befehl ein Strg+Klick ist.
+﻿/// <summary>Entscheidungen der Issue-Kennungen im Editor, ohne IDE prüfbar; Regeln über IAtlasCodeLinkRules.</summary>
+/// <remarks>
+/// Entscheidungen der Issue-Kennungen im Editor (#1265) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.Hosting.CodeLinks) ruft sie über IAtlasCodeLinkRules und selbst nur Editor, Zeitgeber,
+/// Maus und Menü:
+/// - welche Dateien Kennungen zeigen und wann ein Stand neu gerechnet wird (Datei, Pufferstand, Muster);
+/// - welche Zeile des Stands eine gezeichnete Zeile des Editors ist;
+/// - welche Klicks Atlas vor dem Editor abfängt und welcher Befehl ein Strg+Klick ist.</remarks>
+unit Atlas.IDE.Tracker.Issues.CodeLinkPlan;
 
 interface
 
@@ -44,16 +45,25 @@ type
   /// TAtlasCodeLinkPlan; ohne Zustand.</summary>
   TAtlasCodeLinkRules = class(TInterfacedObject, IAtlasCodeLinkRules)
   public
+    /// <inheritdoc/>
     function PatternFor(const ATarget: TAtlasTrackerTarget): TAtlasIssueKeyPattern;
+    /// <inheritdoc/>
     function States(const ALines: TArray<string>): TArray<TAtlasCodeLinkState>;
+    /// <inheritdoc/>
     function LineMatches(const APattern: TAtlasIssueKeyPattern; const ALine: string; AState: TAtlasCodeLinkState;
       const ACommitPattern: string): TArray<TAtlasIssueKeyMatch>;
+    /// <inheritdoc/>
     function PatternKey(const ATarget: TAtlasTrackerTarget; const ACommit: string): string;
+    /// <inheritdoc/>
     function IsPascal(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Unchanged(ASnapshotVersion: Cardinal; const ASnapshotFile, AKey: string; AVersion: Cardinal;
       const AFileName, APatternKey: string): Boolean;
+    /// <inheritdoc/>
     function PaintedLine(ALineNum: Integer; const AText: string; const ALines: TArray<string>): Integer;
+    /// <inheritdoc/>
     function Catches(ALeft, ARight, ACtrl, AShift: Boolean): Boolean;
+    /// <inheritdoc/>
     function ClickCommand(AShift: Boolean): Integer;
   end;
 

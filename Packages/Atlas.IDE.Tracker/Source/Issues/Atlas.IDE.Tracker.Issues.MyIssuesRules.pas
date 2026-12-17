@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.MyIssuesRules;
-
-// Regeln der Ansicht „Meine Issues“ (#765, #3093): „Prüfen …“ statt „Beginnen“
-// (#2126), Felder einer Zeile und Branch für „Beginnen“. Die Ansicht in
-// Hosting sieht sie nur über IAtlasMyIssuesRules (Contract.MyIssuesView);
-// gerechnet wird hier mit TAtlasTrackerReview und TAtlasMyIssues.
+﻿/// <summary>Regeln der Ansicht „Meine Issues“ (IAtlasMyIssuesRules): „Prüfen …“, Felder einer Zeile, Branch für
+/// „Beginnen“.</summary>
+/// <remarks>
+/// Regeln der Ansicht „Meine Issues“ (#765, #3093): „Prüfen …“ statt „Beginnen“
+/// (#2126), Felder einer Zeile und Branch für „Beginnen“. Die Ansicht in
+/// Hosting sieht sie nur über IAtlasMyIssuesRules (Contract.MyIssuesView);
+/// gerechnet wird hier mit TAtlasTrackerReview und TAtlasMyIssues.</remarks>
+unit Atlas.IDE.Tracker.Issues.MyIssuesRules;
 
 interface
 
@@ -15,8 +17,11 @@ uses
 type
   TAtlasMyIssuesRules = class(TInterfacedObject, IAtlasMyIssuesRules)
   public
+    /// <inheritdoc/>
     function Reviews(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): Boolean;
+    /// <inheritdoc/>
     function Fields(const AIssue: TAtlasTrackerIssue): TArray<string>;
+    /// <inheritdoc/>
     function StartBranch(const AView: TAtlasIssuesView; const AIssue: TAtlasTrackerIssue): string;
   end;
 

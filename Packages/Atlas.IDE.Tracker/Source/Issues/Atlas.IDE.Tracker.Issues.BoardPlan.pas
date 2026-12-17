@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Issues.BoardPlan;
-
-// Entscheidungen des Fensters „Atlas-Board“ (#1272) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.IdeBoard) ruft nur noch Fenster, Dialog und Hintergrundarbeiter:
-// - Was nach dem Laden erscheint: frischer Stand (bei GitHub ohne Recht auf Projekte mit Hinweis), der letzte Stand
-//   aus dem Zwischenspeicher, nur ein Hinweis oder nichts (abgebrochen), und welcher Grund genannt wird.
-// - Karten aus einem anderen Repository (GitHub „owner/repo#12“) öffnen nur im Browser; Beginnen, Prüfen und
-//   Zuweisen gehen nur mit eigener Kennung.
-// - Ob gezogen werden darf (ohne Verbindung gesperrt, Workflow von YouTrack) und ob die Fehlermeldung die
-//   erlaubten Übergänge nennt. Nach der Rückfrage findet Relocate Karte und Spalte über Kennung und Namen im
-//   dann gezeigten Stand wieder.
-// - Stand des Ladens (TAtlasBoardLoadRun): Jedes Laden beginnt mit einer neuen Generation und ohne
-//   Ladezustand; nur die Antwort der jüngsten Generation zählt und beendet ihn.
+﻿/// <summary>Entscheidungen des Fensters „Atlas-Board“, ohne IDE prüfbar: Laden, Hinweise und Verschieben.</summary>
+/// <remarks>
+/// Entscheidungen des Fensters „Atlas-Board“ (#1272) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.IdeBoard) ruft nur noch Fenster, Dialog und Hintergrundarbeiter:
+/// - Was nach dem Laden erscheint: frischer Stand (bei GitHub ohne Recht auf Projekte mit Hinweis), der letzte Stand
+///   aus dem Zwischenspeicher, nur ein Hinweis oder nichts (abgebrochen), und welcher Grund genannt wird.
+/// - Karten aus einem anderen Repository (GitHub „owner/repo#12“) öffnen nur im Browser; Beginnen, Prüfen und
+///   Zuweisen gehen nur mit eigener Kennung.
+/// - Ob gezogen werden darf (ohne Verbindung gesperrt, Workflow von YouTrack) und ob die Fehlermeldung die
+///   erlaubten Übergänge nennt. Nach der Rückfrage findet Relocate Karte und Spalte über Kennung und Namen im
+///   dann gezeigten Stand wieder.
+/// - Stand des Ladens (TAtlasBoardLoadRun): Jedes Laden beginnt mit einer neuen Generation und ohne
+///   Ladezustand; nur die Antwort der jüngsten Generation zählt und beendet ihn.</remarks>
+unit Atlas.IDE.Tracker.Issues.BoardPlan;
 
 interface
 
@@ -47,7 +48,9 @@ type
     procedure Started;
     /// <summary>Antwort des Ladens AGeneration: True, wenn sie zählt; dann endet der Ladezustand.</summary>
     function Answered(AGeneration: Integer): Boolean;
+    /// <summary>Generation des jüngsten Ladens.</summary>
     property Generation: Integer read FGeneration;
+    /// <summary>Läuft das Laden der jüngsten Generation?</summary>
     property Loading: Boolean read FLoading;
   end;
 

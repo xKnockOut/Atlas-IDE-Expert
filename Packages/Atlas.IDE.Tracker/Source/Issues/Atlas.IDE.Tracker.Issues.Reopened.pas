@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Tracker.Issues.Reopened;
-
-// Wieder geöffnete Issues (#2127), ohne VCL und Open Tools API. Kommt ein
-// Issue, das ich beendet habe oder das mir zugewiesen ist, aus einem
-// erledigten Zustand oder aus der Prüfung (issues.reviewStates) zurück in
-// einen offenen, trägt es in „Meine Issues“ die Marke „wieder offen“ mit dem
-// neuesten Kommentar seit dem Beenden und „Weiterarbeiten auf <Branch>“.
-// - Erledigt: TAtlasTrackerIssueStates.IsResolvedState (GitHub „closed …“,
-//   issues.endStates, übliche englische Namen) oder ein Zustand aus
-//   issues.reviewStates (TAtlasTrackerDoneStates).
-// - Beenden über Atlas merkt Kennung, Branch, Zeitpunkt und den geschriebenen
-//   Zustand (TAtlasTrackerEnded, Abschnitt "issues" der
-//   Projekt-Zusammenfassung, "ended"). Zeigt die Liste das Issue später in
-//   einem erledigten Zustand, gilt es als erledigt gesehen (Done).
-// - Erkennen: aus den Meldungen (#1271, FromNotice: ein fremder
-//   Zustandswechsel von erledigt nach offen) oder beim Laden der Liste
-//   (FromList: ein erledigt gesehenes, beendetes Issue steht offen in der
-//   Liste). Eigene Änderungen melden die Meldungen ohnehin nicht.
-// - Die Marke (TAtlasTrackerReopen, "reopened") bleibt bis „Weiterarbeiten“
-//   oder „Gelesen“; der Eintrag in "ended" geht mit der Erkennung in die
-//   Marke über, damit dieselbe Rückkehr nicht zweimal meldet.
-// Je Liste höchstens cMaxEntries Einträge; die ältesten fallen heraus.
+﻿/// <summary>Wieder geöffnete Issues ohne VCL: aus erledigtem Zustand oder Prüfung zurück, merken und melden.</summary>
+/// <remarks>
+/// Wieder geöffnete Issues (#2127), ohne VCL und Open Tools API. Kommt ein
+/// Issue, das ich beendet habe oder das mir zugewiesen ist, aus einem
+/// erledigten Zustand oder aus der Prüfung (issues.reviewStates) zurück in
+/// einen offenen, trägt es in „Meine Issues“ die Marke „wieder offen“ mit dem
+/// neuesten Kommentar seit dem Beenden und „Weiterarbeiten auf &lt;Branch&gt;“.
+/// - Erledigt: TAtlasTrackerIssueStates.IsResolvedState (GitHub „closed …“,
+///   issues.endStates, übliche englische Namen) oder ein Zustand aus
+///   issues.reviewStates (TAtlasTrackerDoneStates).
+/// - Beenden über Atlas merkt Kennung, Branch, Zeitpunkt und den geschriebenen
+///   Zustand (TAtlasTrackerEnded, Abschnitt "issues" der
+///   Projekt-Zusammenfassung, "ended"). Zeigt die Liste das Issue später in
+///   einem erledigten Zustand, gilt es als erledigt gesehen (Done).
+/// - Erkennen: aus den Meldungen (#1271, FromNotice: ein fremder
+///   Zustandswechsel von erledigt nach offen) oder beim Laden der Liste
+///   (FromList: ein erledigt gesehenes, beendetes Issue steht offen in der
+///   Liste). Eigene Änderungen melden die Meldungen ohnehin nicht.
+/// - Die Marke (TAtlasTrackerReopen, "reopened") bleibt bis „Weiterarbeiten“
+///   oder „Gelesen“; der Eintrag in "ended" geht mit der Erkennung in die
+///   Marke über, damit dieselbe Rückkehr nicht zweimal meldet.
+/// Je Liste höchstens cMaxEntries Einträge; die ältesten fallen heraus.</remarks>
+unit Atlas.IDE.Tracker.Issues.Reopened;
 
 interface
 
@@ -51,6 +52,7 @@ type
     EndStates: TArray<string>;
     /// <summary>issues.reviewStates (je Verbindung überschreibbar).</summary>
     ReviewStates: TArray<string>;
+    /// <summary>Erledigte und Prüfzustände des Anbieters AProvider.</summary>
     class function Create(const AProvider: string; const AEndStates, AReviewStates: TArray<string>):
       TAtlasTrackerDoneStates; static;
     /// <summary>AState ist erledigt oder ein Prüfzustand.</summary>
@@ -86,11 +88,14 @@ type
     class procedure TakeEnded(var AEnded: TArray<TAtlasTrackerEnded>; var AReopen: TAtlasTrackerReopen); static;
     /// <summary>Beenden merken: ersetzt einen Eintrag derselben Kennung, die ältesten fallen heraus.</summary>
     class procedure AddEnded(var AEnded: TArray<TAtlasTrackerEnded>; const AEntry: TAtlasTrackerEnded); static;
+    /// <summary>Index des beendeten Issues AKey; -1 ohne.</summary>
     class function IndexOfEnded(const AEnded: TArray<TAtlasTrackerEnded>; const AKey: string): Integer; static;
     /// <summary>Marke setzen: ersetzt eine derselben Kennung (ein Kommentar der alten bleibt, wenn die neue keinen
     /// hat); die ältesten fallen heraus.</summary>
     class procedure Mark(var AReopened: TArray<TAtlasTrackerReopen>; const AReopen: TAtlasTrackerReopen); static;
+    /// <summary>Index des wieder geöffneten Issues AKey; -1 ohne.</summary>
     class function IndexOf(const AReopened: TArray<TAtlasTrackerReopen>; const AKey: string): Integer; static;
+    /// <summary>Wieder geöffnetes Issue AKey; False ohne.</summary>
     class function Find(const AReopened: TArray<TAtlasTrackerReopen>; const AKey: string;
       out AReopen: TAtlasTrackerReopen): Boolean; static;
     /// <summary>„Weiterarbeiten“ oder „Gelesen“: Marke entfernen; True, wenn es eine gab.</summary>

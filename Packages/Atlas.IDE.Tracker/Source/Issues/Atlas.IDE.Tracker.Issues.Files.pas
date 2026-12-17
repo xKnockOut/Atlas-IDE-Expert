@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.Files;
-
-// Anmeldung des Datei- und Shellzugriffs des Trackers (#1455 Paket 2d), ohne
-// VCL und Open Tools API. Atlas.IDE.Tracker.Shell.Composition meldet beim Anmelden
-// des Moduls die echten Umsetzungen an (Install) und beim Abmelden wieder ab
-// (Uninstall); die Tests melden die lokale Umsetzung bzw. eine Attrappe an.
-// Ohne Anmeldung (vor dem Start, nach dem Abmelden) liefern Files und Shell
-// leere Umsetzungen: Nichts wird gelesen, geschrieben oder geöffnet, damit
-// nach dem Abmelden nichts mehr Platte oder Shell im Namen des Moduls
-// erreicht (Regel 3). Zugriff aus Hintergrund-Threads ist erlaubt;
-// Files und Shell geben einen eigenen Verweis zurück.
+﻿/// <summary>Anmeldung des Datei- und Shellzugriffs des Trackers; ohne Anmeldung gelten stille Fassungen.</summary>
+/// <remarks>
+/// Anmeldung des Datei- und Shellzugriffs des Trackers (#1455 Paket 2d), ohne
+/// VCL und Open Tools API. Atlas.IDE.Tracker.Shell.Composition meldet beim Anmelden
+/// des Moduls die echten Umsetzungen an (Install) und beim Abmelden wieder ab
+/// (Uninstall); die Tests melden die lokale Umsetzung bzw. eine Attrappe an.
+/// Ohne Anmeldung (vor dem Start, nach dem Abmelden) liefern Files und Shell
+/// leere Umsetzungen: Nichts wird gelesen, geschrieben oder geöffnet, damit
+/// nach dem Abmelden nichts mehr Platte oder Shell im Namen des Moduls
+/// erreicht (Regel 3). Zugriff aus Hintergrund-Threads ist erlaubt;
+/// Files und Shell geben einen eigenen Verweis zurück.</remarks>
+unit Atlas.IDE.Tracker.Issues.Files;
 
 interface
 
@@ -23,7 +24,9 @@ type
     class procedure Install(const AFiles: IAtlasTrackerFiles; const AShell: IAtlasTrackerShell); static;
     /// <summary>Wieder abmelden; danach liefern Files und Shell die leeren Umsetzungen.</summary>
     class procedure Uninstall; static;
+    /// <summary>Angemeldeter Dateizugriff.</summary>
     class function Files: IAtlasTrackerFiles; static;
+    /// <summary>Angemeldeter Shellzugriff.</summary>
     class function Shell: IAtlasTrackerShell; static;
     /// <summary>AName in AFolder (nur Text, ohne Plattenzugriff); ohne AFolder AName.</summary>
     class function Join(const AFolder, AName: string): string; static;

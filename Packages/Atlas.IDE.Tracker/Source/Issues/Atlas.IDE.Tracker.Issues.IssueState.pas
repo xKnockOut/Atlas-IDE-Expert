@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueState;
-
-// Zustand des aktuellen Issues im Statusfeld (#2124, issues.statusState):
-// - Ein Feld für Zustand und Zeit: „ATL-2052 · In Bearbeitung · 1:25“, ohne
-//   Zeiterfassung „ATL-2052 · In Bearbeitung“, mit issues.statusState aus nur
-//   „ATL-2052 · 1:25“ wie bisher (TAtlasIssueStatus.Text). Der Zustand kommt
-//   aus „Meine Issues“ (SetIssue) und nach jedem Lesen vom Tracker; lange
-//   Namen gekürzt, der volle im Hinweis.
-// - Klick: die erlaubten Übergänge, beim Öffnen frisch gelesen (ohne
-//   Zustandsmaschine die Werte des Zustandsfeldes), „Mit Kommentar …“
-//   (IAtlasWorkflowDialogs.AskState mit Kommentar-Editor #1278), „Beenden …“ wie die
-//   Zeile atlas.issue, darunter die Einträge der Zeiterfassung.
-// - Befehlspalette: dieselben Übergänge als „ATL-2052: Zur Prüfung geben“
-//   (PaletteRows, PaletteRun) aus dem zuletzt gelesenen Stand; gelesen wird
-//   beim Wechsel des Issues, beim Öffnen des Menüs und nach jedem Übergang.
-// - Geschrieben wird über TAtlasIdeTrackerSync.Apply; das Ergebnis steht als
-//   Zeile in der Meldungsansicht.
-// Zustand nur mit issues.syncState und einem Anbieter, der schreiben kann.
-// Nach Stop erreicht nichts mehr das Feld: Lesen läuft über einen eigenen
-// TAtlasBackgroundJobs, Klicks und Antworten prüfen FStopped.
+﻿/// <summary>Zustand des aktuellen Issues im Statusfeld: Anzeige, Menü mit Übergängen, Kommentar und Beenden.</summary>
+/// <remarks>
+/// Zustand des aktuellen Issues im Statusfeld (#2124, issues.statusState):
+/// - Ein Feld für Zustand und Zeit: „ATL-2052 · In Bearbeitung · 1:25“, ohne
+///   Zeiterfassung „ATL-2052 · In Bearbeitung“, mit issues.statusState aus nur
+///   „ATL-2052 · 1:25“ wie bisher (TAtlasIssueStatus.Text). Der Zustand kommt
+///   aus „Meine Issues“ (SetIssue) und nach jedem Lesen vom Tracker; lange
+///   Namen gekürzt, der volle im Hinweis.
+/// - Klick: die erlaubten Übergänge, beim Öffnen frisch gelesen (ohne
+///   Zustandsmaschine die Werte des Zustandsfeldes), „Mit Kommentar …“
+///   (IAtlasWorkflowDialogs.AskState mit Kommentar-Editor #1278), „Beenden …“ wie die
+///   Zeile atlas.issue, darunter die Einträge der Zeiterfassung.
+/// - Befehlspalette: dieselben Übergänge als „ATL-2052: Zur Prüfung geben“
+///   (PaletteRows, PaletteRun) aus dem zuletzt gelesenen Stand; gelesen wird
+///   beim Wechsel des Issues, beim Öffnen des Menüs und nach jedem Übergang.
+/// - Geschrieben wird über TAtlasIdeTrackerSync.Apply; das Ergebnis steht als
+///   Zeile in der Meldungsansicht.
+/// Zustand nur mit issues.syncState und einem Anbieter, der schreiben kann.
+/// Nach Stop erreicht nichts mehr das Feld: Lesen läuft über einen eigenen
+/// TAtlasBackgroundJobs, Klicks und Antworten prüfen FStopped.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueState;
 
 interface
 
@@ -75,22 +76,36 @@ type
     // Zuletzt gesetzter Text und Hinweis; '' = kein Feld.
     FShown: string;
     FStopped: Boolean;
+    /// <summary>Feld mit Kennung, Zustand und Zeit zeichnen.</summary>
     procedure Render;
+    /// <summary>Zeigt das Feld den Zustand (an und Tracker kann schreiben)?</summary>
     function ShowsState: Boolean;
+    /// <summary>Anbieter und Tracker des Issues, wenn er schreiben kann.</summary>
     function Writable(out AProvider: IAtlasTrackerProvider; out ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Zustand und Übergänge im Hintergrund lesen; ADone danach.</summary>
     procedure Read(const ADone: TProc);
+    /// <summary>Gelesenen Zustand übernehmen, wenn er noch zum Issue gehört.</summary>
     procedure Readed(const ARead: TAtlasIssueStateRead);
+    /// <summary>Klick auf das Feld: Übergänge frisch lesen, dann das Menü an APoint zeigen; ohne Zustand gleich das
+    /// Menü.</summary>
     procedure Clicked(const APoint: TPoint);
+    /// <summary>Menü an APoint zeigen (Übergänge, Kommentar, Beenden).</summary>
     procedure ShowMenu(const APoint: TPoint);
+    /// <summary>Menüeinträge der Übergänge bzw. Hinweis.</summary>
     function StateEntries: TAtlasTrackerMenuEntries;
     /// <summary>Übergang bzw. Wert AIndex aus FEntries.</summary>
     procedure EntryClick(AIndex: Integer);
+    /// <summary>„Kommentar …“: Kommentar abfragen und schreiben.</summary>
     procedure CommentClick;
+    /// <summary>„Beenden …“ über den Haken EndIssue.</summary>
     procedure EndClick;
+    /// <summary>Übergang AEntry mit Kommentar AComment schreiben.</summary>
     procedure Run(const AEntry: TAtlasIssueStateEntry; const AComment: string);
+    /// <summary>Ergebnis des Schreibens melden und das Feld nachziehen.</summary>
     procedure Applied(const AKey: string; const AChange: TAtlasTrackerWrite; const AAfter: string;
       const AResult: TAtlasTrackerWriteResult);
   public
+    /// <summary>Über die Nachführung ASync und die Haken AHooks.</summary>
     constructor Create(ASync: TAtlasIdeTrackerSync; const AHooks: TAtlasIdeIssueStateHooks);
     destructor Destroy; override;
     /// <summary>Feld weg, kein Lesen und kein Menü mehr; danach wirkungslos (beim Entladen).</summary>

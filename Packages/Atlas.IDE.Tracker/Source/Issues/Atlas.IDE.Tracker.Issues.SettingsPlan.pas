@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.SettingsPlan;
-
-// Entscheidungen des Abschnitts „Issue-Tracker“ im Optionsdialog ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Shell.SettingsProvider) ruft nur noch Hintergrund, Anmeldespeicher, .atlas und den Abschnitt:
-// - Schlüssel und Stand einer geprüften Verbindung (ohne Token „fehlt“, geprüft gilt bis zum Entladen);
-// - Ziel für „Werte vom Tracker laden“ (mit dem Projekt aus der .atlas bei gleichem Server) und Name der Verbindung
-//   aus der .atlas;
-// - das anonyme Protokoll (Anbieter, Zustand und Anzahl; nie Adresse, Abfrage oder Token).
+﻿/// <summary>Entscheidungen des Abschnitts „Issue-Tracker“ im Optionsdialog, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen des Abschnitts „Issue-Tracker“ im Optionsdialog ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Shell.SettingsProvider) ruft nur noch Hintergrund, Anmeldespeicher, .atlas und den Abschnitt:
+/// - Schlüssel und Stand einer geprüften Verbindung (ohne Token „fehlt“, geprüft gilt bis zum Entladen);
+/// - Ziel für „Werte vom Tracker laden“ (mit dem Projekt aus der .atlas bei gleichem Server) und Name der Verbindung
+///   aus der .atlas;
+/// - das anonyme Protokoll (Anbieter, Zustand und Anzahl; nie Adresse, Abfrage oder Token).</remarks>
+unit Atlas.IDE.Tracker.Issues.SettingsPlan;
 
 interface
 
@@ -30,11 +31,15 @@ type
       const ATeam: TAtlasTrackerTarget): TAtlasTrackerTarget; static;
     /// <summary>Name der Verbindung aus der .atlas: Dateiname des Projekts AProject ohne Endung.</summary>
     class function TeamName(const AProject: string): string; static;
+    /// <summary>Schlüssel des Tokenstands AState.</summary>
     class function TokenStateKey(AState: TAtlasTrackerTokenState): string; static;
+    /// <summary>Schlüssel des Ergebnisses AOutcome einer Testabfrage.</summary>
     class function OutcomeKey(AOutcome: TAtlasTrackerQueryOutcome): string; static;
     /// <summary>Protokollzeilen: Verbindung geprüft, Werte geladen, Abfrage getestet.</summary>
     class function CheckedLog(AState: TAtlasTrackerTokenState): string; static;
+    /// <summary>Protokollzeile nach dem Laden der Werte: Fehler AError und Anzahl AStates der Zustände.</summary>
     class function ValuesLog(AError: TAtlasCiFetchError; AStates: Integer): string; static;
+    /// <summary>Protokollzeile nach der Testabfrage beim Anbieter AProvider mit Ergebnis AOutcome.</summary>
     class function QueryLog(const AProvider: string; AOutcome: TAtlasTrackerQueryOutcome): string; static;
   end;
 

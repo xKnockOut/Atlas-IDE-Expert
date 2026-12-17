@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch;
-
-// Abfrage der Issue-Suche in der Befehlspalette (#1270) beim Tracker. Die
-// Anzeige in der Palette steht in Atlas.IDE.Tracker.Issues.IdePaletteSearch.
-// - Entprellt um 300 ms (TAtlasIssueSearchDebounce); ein Takt der IDE (IAtlasTrackerHost)
-//   fragt, solange die Palette offen ist, alle 50 ms, ob die Anfrage fällig ist.
-// - Eine Anfrage zur Zeit im Hintergrund; eine neue Eingabe bricht die
-//   laufende ab (IAtlasCiCancel), Zeitgrenze 5 s. Die Antwort kommt über
-//   TAtlasMainThread zurück und zählt nur, solange keine neuere Eingabe kam.
-// - Die letzte Antwort bleibt bis zum nächsten Öffnen: dieselbe Eingabe noch
-//   einmal (Rücktaste und neu getippt) braucht kein Netz.
-// - Protokoll anonym: Anbieter, Anzahl und Fehlerart, nie Suchtext, Kennung
-//   oder Adresse.
+﻿/// <summary>Abfrage der Issue-Suche in der Befehlspalette beim Tracker: entprellt, im Hintergrund, mit
+/// Abbruch.</summary>
+/// <remarks>
+/// Abfrage der Issue-Suche in der Befehlspalette (#1270) beim Tracker. Die
+/// Anzeige in der Palette steht in Atlas.IDE.Tracker.Issues.IdePaletteSearch.
+/// - Entprellt um 300 ms (TAtlasIssueSearchDebounce); ein Takt der IDE (IAtlasTrackerHost)
+///   fragt, solange die Palette offen ist, alle 50 ms, ob die Anfrage fällig ist.
+/// - Eine Anfrage zur Zeit im Hintergrund; eine neue Eingabe bricht die
+///   laufende ab (IAtlasCiCancel), Zeitgrenze 5 s. Die Antwort kommt über
+///   TAtlasMainThread zurück und zählt nur, solange keine neuere Eingabe kam.
+/// - Die letzte Antwort bleibt bis zum nächsten Öffnen: dieselbe Eingabe noch
+///   einmal (Rücktaste und neu getippt) braucht kein Netz.
+/// - Protokoll anonym: Anbieter, Anzahl und Fehlerart, nie Suchtext, Kennung
+///   oder Adresse.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch;
 
 interface
 
@@ -59,16 +61,21 @@ type
     FCancel: IAtlasCiCancel;
     FGeneration: Integer;
     FWorkers: TAtlasWorkerSlot;
+    /// <summary>Takt: nach Ablauf der Entprellung die wartende Suche abschicken.</summary>
     procedure Tick;
     /// <summary>Takt für die offene Palette; nie im eigenen Takt lösen.</summary>
     procedure StartTicker;
+    /// <summary>Suche AQuery im Hintergrund schicken; eine laufende wird abgebrochen.</summary>
     procedure Request(const AQuery: TAtlasIssueSearchQuery);
     /// <summary>Arbeit des Hintergrundthreads; die Antwort geht über den Hauptthread an Answered, solange AKeep
     /// das Objekt hält.</summary>
     function Worker(const AKeep: IInterface; const AJob: TSearchJob): TProc;
+    /// <summary>Antwort der Suche AGeneration weitergeben, wenn sie noch zählt.</summary>
     procedure Answered(AGeneration: Integer; const AQuery: TAtlasIssueSearchQuery; ASucceeded: Boolean;
       const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError);
+    /// <summary>Laufende Anfrage abbrechen; ihre Antwort zählt nicht mehr.</summary>
     procedure CancelRequest;
+    /// <summary>Millisekunden seit dem Systemstart.</summary>
     class function NowMs: UInt64; static;
   public
     /// <summary>ATransport: Transport mit dem Token aus dem Anmeldespeicher, ohne Dialog; AAnswered bekommt die
@@ -90,6 +97,7 @@ type
     procedure Stop;
     /// <summary>Tracker seit dem letzten Öffnen; nil ohne.</summary>
     property Provider: IAtlasTrackerProvider read FProvider;
+    /// <summary>Tracker der laufenden Suche.</summary>
     property Target: TAtlasTrackerTarget read FTarget;
   end;
 

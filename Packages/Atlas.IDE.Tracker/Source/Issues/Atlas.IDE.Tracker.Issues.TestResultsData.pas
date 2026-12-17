@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.TestResultsData;
-
-// Daten der Kachel „Testergebnisse“ (#763): Projekte der Willkommensseite,
-// ihre Zusammenfassungen aus Base samt Branch (#571; beides über
-// IAtlasTrackerWelcome) und die Jobs aus der .atlas (#486, über TeamOf);
-// liest beides höchstens alle cCacheMs neu. Eigene Unit neben
-// Atlas.IDE.Tracker.Issues.IdeTestResults (Quelle und Abfrage). Hauptthread.
+﻿/// <summary>Daten der Kachel „Testergebnisse“: Projekte, Zusammenfassungen und Jobs, zwischengespeichert.</summary>
+/// <remarks>
+/// Daten der Kachel „Testergebnisse“ (#763): Projekte der Willkommensseite,
+/// ihre Zusammenfassungen aus Base samt Branch (#571; beides über
+/// IAtlasTrackerWelcome) und die Jobs aus der .atlas (#486, über TeamOf);
+/// liest beides höchstens alle cCacheMs neu. Eigene Unit neben
+/// Atlas.IDE.Tracker.Issues.IdeTestResults (Quelle und Abfrage). Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.TestResultsData;
 
 interface
 
@@ -42,10 +43,14 @@ type
     FJobs: TDictionary<string, TCachedJob>;
     FSummaries: TDictionary<string, TCachedSummary>;
     FSelected: string;
+    /// <summary>Zusammenfassung des Projekts AProject, zwischengespeichert.</summary>
     function SummaryOf(const AProject: string): TAtlasProjectSummary;
+    /// <summary>Job des Build-Servers für AProject und ABranch, zwischengespeichert.</summary>
     function JobOf(const AProject, ABranch: string): TAtlasCiJob;
+    /// <summary>Job für AProject und ABranch aus der .atlas lesen.</summary>
     function ReadJob(const AProject, ABranch: string): TAtlasCiJob;
   public
+    /// <summary>Daten über ALink und ATeamOf.</summary>
     constructor Create(const ALink: IAtlasTrackerWelcome; const ATeamOf: TAtlasTestResultsTeamLookup);
     destructor Destroy; override;
     /// <summary>Normierter Pfad als Schlüssel.</summary>
@@ -58,6 +63,7 @@ type
     procedure SetQuerying(const AProjects: TArray<string>; AQuerying: Boolean);
     /// <summary>Verbindung zur Willkommensseite und .atlas loslassen (Stop); danach keine Projekte.</summary>
     procedure Release;
+    /// <summary>Gewähltes Projekt.</summary>
     property Selected: string read FSelected write FSelected;
   end;
 

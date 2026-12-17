@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Issues.BoardMove;
-
-// Verschieben im Fenster „Atlas-Board“ (#1272): Prüfen, ob die Karte in die
-// Spalte darf (ohne Verbindung gesperrt, Workflow von YouTrack nennt die
-// erlaubten Übergänge), Rückfrage (issues.board.confirmMove; „Nicht mehr
-// fragen“ schaltet sie aus), die Karte sofort in der Zielspalte zeigen und im
-// Hintergrund über IAtlasTrackerBoards.MoveCard schreiben. Moving sperrt schon
-// während der Rückfrage Aktualisieren und weiteres Ziehen; danach werden Karte
-// und Spalte über Kennung und Namen im gezeigten Stand wiedergefunden
-// (TAtlasBoardPlan.Relocate). Bei einem Fehler
-// springt sie zurück und die Statuszeile nennt den Grund; nach dem Erfolg lädt
-// das Board neu (der Tracker kann mehr geändert haben).
+﻿/// <summary>Verschieben im Fenster „Atlas-Board“: Prüfen, Rückfrage, sofort zeigen, im Hintergrund schreiben,
+/// zurückspringen.</summary>
+/// <remarks>
+/// Verschieben im Fenster „Atlas-Board“ (#1272): Prüfen, ob die Karte in die
+/// Spalte darf (ohne Verbindung gesperrt, Workflow von YouTrack nennt die
+/// erlaubten Übergänge), Rückfrage (issues.board.confirmMove; „Nicht mehr
+/// fragen“ schaltet sie aus), die Karte sofort in der Zielspalte zeigen und im
+/// Hintergrund über IAtlasTrackerBoards.MoveCard schreiben. Moving sperrt schon
+/// während der Rückfrage Aktualisieren und weiteres Ziehen; danach werden Karte
+/// und Spalte über Kennung und Namen im gezeigten Stand wiedergefunden
+/// (TAtlasBoardPlan.Relocate). Bei einem Fehler
+/// springt sie zurück und die Statuszeile nennt den Grund; nach dem Erfolg lädt
+/// das Board neu (der Tracker kann mehr geändert haben).</remarks>
+unit Atlas.IDE.Tracker.Issues.BoardMove;
 
 interface
 
@@ -47,10 +49,16 @@ type
     FWorker: TAtlasBackgroundJobs;
     FStopped: Boolean;
     FMoving: Boolean;
+    /// <summary>Darf die Karte ACard in die Spalte AColumn? Sonst Grund in der Statuszeile; AJob mit Karte und
+    /// Spalte.</summary>
     function Allowed(const AFrame: IAtlasBoardView; ACard, AColumn: Integer; out AJob: TMoveJob): Boolean;
+    /// <summary>Anbieter, Board-Zugriff und Transport in AJob; False ohne.</summary>
     function Prepare(const AFrame: IAtlasBoardView; var AJob: TMoveJob): Boolean;
+    /// <summary>Karte im aktuellen Stand wiederfinden; False mit Hinweis, wenn sie inzwischen fehlt.</summary>
     function Relocated(const AFrame: IAtlasBoardView; var AJob: TMoveJob; out ACard: Integer): Boolean;
+    /// <summary>Verschieben AJob im Hintergrund schreiben.</summary>
     procedure Run(const AJob: TMoveJob);
+    /// <summary>Ergebnis des Verschiebens: bei Fehler zurückspringen mit Meldung, sonst neu laden.</summary>
     procedure Moved(const ACard: TAtlasBoardCard; const AColumn, AOldState: string;
       const AResult: TAtlasTrackerWriteResult);
   public

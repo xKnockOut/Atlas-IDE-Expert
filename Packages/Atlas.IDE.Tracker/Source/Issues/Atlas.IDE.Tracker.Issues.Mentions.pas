@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Tracker.Issues.Mentions;
-
-// Nennungen von Units und Symbolen in Issue-Texten (#2139), ohne VCL, Open
-// Tools API und Netz. Umgekehrter Weg zu den Codeverweisen (#1265): hier
-// Issue-Text → Code.
-// - Erkannt werden Unit-Namen (gegen den Index der Projekt-Units, ganzes Wort,
-//   mit und ohne „.pas“; Namen ohne Punkt wie „Kasse“ nur mit „.pas“, damit
-//   Wörter in Prosa nicht treffen), „Datei.pas:Zeile“ und „Datei.pas#L10-L20“,
-//   GitHub-Blob-Permalinks („/blob/<commit>/…/Datei.pas#L10“, Commit bleibt
-//   erhalten, denn nur damit lassen sich Zeilen später auf heute umrechnen)
-//   sowie „TKlasse.Methode“ und „TKlasse“ über den Symbolindex.
-// - Symbole zählen nur, wenn der Index sie eindeutig einer Unit zuordnet;
-//   RTL-Klassen und Beispiele stehen nicht im Index und bleiben stumm. Ist die
-//   Methode unbekannt, die Klasse aber bekannt, zählt die Klasse.
-// - Feste Filter: Textbaustein-Units („*.Strings“) nennt fast jedes Issue aus
-//   der Vorlage, ohne sie ändern zu wollen; Codeblöcke unter einer Überschrift
-//   mit dem Wort aus cMockupHeading zeigen Entwürfe mit erfundenen Dateien und
-//   Zeilen. Beide würden sonst an vielen Units dauerhaft Hinweise erzeugen.
-// - Je Issue wird jede Nennung nur einmal geliefert. ForUnit, IssueKeys und
-//   Marks ordnen die Nennungen einer Unit bzw. ihren Zeilen zu.
+﻿/// <summary>Nennungen von Units und Symbolen in Issue-Texten, ohne VCL und Netz.</summary>
+/// <remarks>
+/// Nennungen von Units und Symbolen in Issue-Texten (#2139), ohne VCL, Open
+/// Tools API und Netz. Umgekehrter Weg zu den Codeverweisen (#1265): hier
+/// Issue-Text → Code.
+/// - Erkannt werden Unit-Namen (gegen den Index der Projekt-Units, ganzes Wort,
+///   mit und ohne „.pas“; Namen ohne Punkt wie „Kasse“ nur mit „.pas“, damit
+///   Wörter in Prosa nicht treffen), „Datei.pas:Zeile“ und „Datei.pas#L10-L20“,
+///   GitHub-Blob-Permalinks („/blob/&lt;commit&gt;/…/Datei.pas#L10“, Commit bleibt
+///   erhalten, denn nur damit lassen sich Zeilen später auf heute umrechnen)
+///   sowie „TKlasse.Methode“ und „TKlasse“ über den Symbolindex.
+/// - Symbole zählen nur, wenn der Index sie eindeutig einer Unit zuordnet;
+///   RTL-Klassen und Beispiele stehen nicht im Index und bleiben stumm. Ist die
+///   Methode unbekannt, die Klasse aber bekannt, zählt die Klasse.
+/// - Feste Filter: Textbaustein-Units („*.Strings“) nennt fast jedes Issue aus
+///   der Vorlage, ohne sie ändern zu wollen; Codeblöcke unter einer Überschrift
+///   mit dem Wort aus cMockupHeading zeigen Entwürfe mit erfundenen Dateien und
+///   Zeilen. Beide würden sonst an vielen Units dauerhaft Hinweise erzeugen.
+/// - Je Issue wird jede Nennung nur einmal geliefert. ForUnit, IssueKeys und
+///   Marks ordnen die Nennungen einer Unit bzw. ihren Zeilen zu.</remarks>
+unit Atlas.IDE.Tracker.Issues.Mentions;
 
 interface
 
@@ -38,6 +39,7 @@ type
     Key: string;
     Title: string;
     Body: string;
+    /// <summary>Issue-Text mit Kennung, Titel und Beschreibung.</summary>
     class function Create(const AKey, ATitle, ABody: string): TAtlasIssueText; static;
   end;
 
@@ -73,8 +75,10 @@ type
     FUnits: TDictionary<string, string>;
     FSymbols: TDictionary<string, TAtlasMentionSymbol>;
   public
+    /// <summary>Leerer Index.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Unit AUnitName in den Index aufnehmen.</summary>
     procedure AddUnit(const AUnitName: string);
     /// <summary>ASymbol ist „TKlasse“ oder „TKlasse.Methode“, ALine die Zeile der Deklaration bzw. des
     /// Implementierungskopfs.</summary>
@@ -90,6 +94,7 @@ type
     /// <summary>Nennungen in Titel und Beschreibung von AIssue, je Nennung einmal.</summary>
     class function Find(AIndex: TAtlasMentionIndex; const AIssue: TAtlasIssueText): TArray<TAtlasIssueMention>;
       static;
+    /// <summary>Alle Nennungen in AIssues ab der Genauigkeit AMinimum.</summary>
     class function FindAll(AIndex: TAtlasMentionIndex; const AIssues: TArray<TAtlasIssueText>):
       TArray<TAtlasIssueMention>; static;
     /// <summary>Nennungen der Unit AUnitName.</summary>
@@ -101,6 +106,7 @@ type
     /// </summary>
     class function Marks(const AMentions: TArray<TAtlasIssueMention>; const AUnitName: string;
       AMinimum: TAtlasMentionPrecision): TArray<TAtlasMentionMark>; static;
+    /// <summary>Genauigkeit einer Nennung der Art AKind.</summary>
     class function PrecisionOf(AKind: TAtlasMentionKind): TAtlasMentionPrecision; static;
   end;
 

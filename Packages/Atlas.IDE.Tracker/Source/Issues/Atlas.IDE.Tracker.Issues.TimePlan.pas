@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.TimePlan;
-
-// Entscheidungen der Zeiterfassung (#1267) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.TimeTracking)
-// ruft nur noch Takt, Statusfeld, Dialoge und die Datei time.json:
-// - Welche Eingabe zählt (nur neue Eingaben, nur bei IDE vorn) und wann sie war.
-// - Summe des aktuellen Issues aus Datei, ungeschriebener Uhr und Spannen, die noch nicht in der Datei sind.
-// - Wann gespeichert, beim Wechsel angeboten und nach dem Beenden angeboten wird; wie viel Zeit mindestens.
-// - Von Hand korrigierte Dauer („0“ ist erlaubt) und der Kommentar für GitHub.
-// - Welches Issue Uhr und Statusfeld zählen: das aktuelle Issue eines Projekts mit dem Tracker des Projekts.
+﻿/// <summary>Entscheidungen der Zeiterfassung, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der Zeiterfassung (#1267) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.TimeTracking)
+/// ruft nur noch Takt, Statusfeld, Dialoge und die Datei time.json:
+/// - Welche Eingabe zählt (nur neue Eingaben, nur bei IDE vorn) und wann sie war.
+/// - Summe des aktuellen Issues aus Datei, ungeschriebener Uhr und Spannen, die noch nicht in der Datei sind.
+/// - Wann gespeichert, beim Wechsel angeboten und nach dem Beenden angeboten wird; wie viel Zeit mindestens.
+/// - Von Hand korrigierte Dauer („0“ ist erlaubt) und der Kommentar für GitHub.
+/// - Welches Issue Uhr und Statusfeld zählen: das aktuelle Issue eines Projekts mit dem Tracker des Projekts.</remarks>
+unit Atlas.IDE.Tracker.Issues.TimePlan;
 
 interface
 

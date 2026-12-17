@@ -1,38 +1,39 @@
-﻿unit Atlas.IDE.Tracker.Issues.Projects;
-
-// Delphi-Projekte einem Tracker-Projekt zuordnen (#1261), ohne VCL und Open
-// Tools API.
-// - TAtlasTrackerProjectMapping: „Gilt für“ (Pfad einer .dproj, einer
-//   .groupproj oder eines Ordners), Verbindung (Name aus issues.connections,
-//   #1260) und Tracker-Projekt (YouTrack "KASSE", GitHub "owner/repo").
-//   Persönliche Zeilen stehen in %APPDATA%\Atlas\settings.json unter
-//   issues.projects (TAtlasPluginSettings.IssuesProjects, JSON-Text); die
-//   Zeile aus dem Abschnitt tracker der .atlas (#486) kommt schreibgeschützt
-//   dazu.
-// - Resolve: welcher Tracker für ein Projekt gilt (Auflösung gemeinsam mit
-//   der Versionsverwaltung je Projekt in Atlas.Plugin.Projects.Matching, #1286),
-//   in dieser Reihenfolge:
-//   1. tracker aus der .atlas (Team, Vorrang),
-//   2. Zeile für genau diese .dproj,
-//   3. Zeile für die geöffnete .groupproj (wenn das Projekt darin ist),
-//   4. längster passender Ordner.
-//   Pfade vergleicht NormalizedPath ohne Groß-/Kleinschreibung, mit „/“ wie
-//   „\“, mit Laufwerk (C:\) und UNC (\\server\freigabe). Eine Zeile, deren
-//   Verbindung es nicht (mehr) gibt, zählt nicht; die nächste passende gilt.
-// - Covered: Eine persönliche Zeile, die für das Projekt gälte, das schon
-//   eine .atlas mit tracker hat, ist „von .atlas überdeckt“.
-// - Arbeitskopien (#1926): Eine Zeile kann unter "paths" die Ordner nennen, in
-//   denen das Projekt in Git bzw. SVN liegt; der erste ist die
-//   Haupt-Arbeitskopie („Beginnen“, Branch, Entwicklung). Ohne "paths" gilt
-//   der Ordner der .dproj/.groupproj bzw. der Ordner aus „Gilt für“.
-// - Wahl in „Meine Issues“ (#1927): Choices listet je Paar aus Verbindung und
-//   Tracker-Projekt die erste Zeile; ChoiceKey „projekt@verbindung“ merkt
-//   die Wahl (issues.welcomeProject). Als „Projekt“ gilt dann der Pfad aus
-//   „Gilt für“ der Zeile; Resolve nimmt für genau diesen Pfad genau diese Zeile.
-// - TAtlasTrackerProjectPick (#1967, ohne IDE testbar): welche Wahl gilt,
-//   welches Projekt daraus folgt („Alle“ #1928: die zuletzt bediente Gruppe),
-//   die Ziele aller Verbindungen mit Server.
-// Ohne Netz, ohne Dateizugriff.
+﻿/// <summary>Delphi-Projekte einem Tracker-Projekt zuordnen, ohne VCL: Zuordnungen, Auflösung und Teamdatei.</summary>
+/// <remarks>
+/// Delphi-Projekte einem Tracker-Projekt zuordnen (#1261), ohne VCL und Open
+/// Tools API.
+/// - TAtlasTrackerProjectMapping: „Gilt für“ (Pfad einer .dproj, einer
+///   .groupproj oder eines Ordners), Verbindung (Name aus issues.connections,
+///   #1260) und Tracker-Projekt (YouTrack "KASSE", GitHub "owner/repo").
+///   Persönliche Zeilen stehen in %APPDATA%\Atlas\settings.json unter
+///   issues.projects (TAtlasPluginSettings.IssuesProjects, JSON-Text); die
+///   Zeile aus dem Abschnitt tracker der .atlas (#486) kommt schreibgeschützt
+///   dazu.
+/// - Resolve: welcher Tracker für ein Projekt gilt (Auflösung gemeinsam mit
+///   der Versionsverwaltung je Projekt in Atlas.Plugin.Projects.Matching, #1286),
+///   in dieser Reihenfolge:
+///   1. tracker aus der .atlas (Team, Vorrang),
+///   2. Zeile für genau diese .dproj,
+///   3. Zeile für die geöffnete .groupproj (wenn das Projekt darin ist),
+///   4. längster passender Ordner.
+///   Pfade vergleicht NormalizedPath ohne Groß-/Kleinschreibung, mit „/“ wie
+///   „\“, mit Laufwerk (C:\) und UNC (\\server\freigabe). Eine Zeile, deren
+///   Verbindung es nicht (mehr) gibt, zählt nicht; die nächste passende gilt.
+/// - Covered: Eine persönliche Zeile, die für das Projekt gälte, das schon
+///   eine .atlas mit tracker hat, ist „von .atlas überdeckt“.
+/// - Arbeitskopien (#1926): Eine Zeile kann unter "paths" die Ordner nennen, in
+///   denen das Projekt in Git bzw. SVN liegt; der erste ist die
+///   Haupt-Arbeitskopie („Beginnen“, Branch, Entwicklung). Ohne "paths" gilt
+///   der Ordner der .dproj/.groupproj bzw. der Ordner aus „Gilt für“.
+/// - Wahl in „Meine Issues“ (#1927): Choices listet je Paar aus Verbindung und
+///   Tracker-Projekt die erste Zeile; ChoiceKey „projekt@verbindung“ merkt
+///   die Wahl (issues.welcomeProject). Als „Projekt“ gilt dann der Pfad aus
+///   „Gilt für“ der Zeile; Resolve nimmt für genau diesen Pfad genau diese Zeile.
+/// - TAtlasTrackerProjectPick (#1967, ohne IDE testbar): welche Wahl gilt,
+///   welches Projekt daraus folgt („Alle“ #1928: die zuletzt bediente Gruppe),
+///   die Ziele aller Verbindungen mit Server.
+/// Ohne Netz, ohne Dateizugriff.</remarks>
+unit Atlas.IDE.Tracker.Issues.Projects;
 
 interface
 
@@ -59,12 +60,14 @@ type
     /// „Gilt für“.</summary>
     Paths: TArray<string>;
     Source: TAtlasTrackerConnectionSource;
+    /// <summary>Zuordnung ohne Leerraum am Rand.</summary>
     class function Create(const AMatch, AConnection, AProject: string): TAtlasTrackerProjectMapping; static;
     /// <summary>Zeile aus dem Abschnitt tracker der .atlas des Projekts AProjectFile (schreibgeschützt).</summary>
     class function FromTeamFile(const AProjectFile, AConnection, AProject: string): TAtlasTrackerProjectMapping;
       static;
     /// <summary>Project bei .dproj, Group bei .groupproj, sonst Folder; None ohne Pfad.</summary>
     function Kind: TAtlasTrackerMatch;
+    /// <summary>Stammt die Zuordnung aus der Teamdatei (nicht änderbar)?</summary>
     function ReadOnly: Boolean;
     /// <summary>Ordner aus „Gilt für“: bei .dproj und .groupproj deren Ordner, sonst der Pfad selbst (wie
     /// eingegeben, ohne „\“ am Ende).</summary>
@@ -82,7 +85,9 @@ type
     Index: Integer;
     Connection: TAtlasTrackerConnection;
     Project: string;
+    /// <summary>Keine Zuordnung gefunden.</summary>
     class function Empty: TAtlasTrackerResolution; static;
+    /// <summary>Wurde eine Zuordnung gefunden?</summary>
     function Found: Boolean;
     /// <summary>Ziel mit Anbieter und Adresse der Verbindung; leer ohne Treffer.</summary>
     function Target(const AQuery: string): TAtlasTrackerTarget;
@@ -95,7 +100,9 @@ type
     GroupFile: string;
     /// <summary>Zeilen aus der .atlas (schreibgeschützt); leer ohne tracker.</summary>
     Team: TArray<TAtlasTrackerProjectMapping>;
+    /// <summary>Leerer Kontext ohne Teamdatei.</summary>
     class function Empty: TAtlasTrackerProjectContext; static;
+    /// <summary>Gibt es Zuordnungen aus der Teamdatei?</summary>
     function HasTeam: Boolean;
   end;
 

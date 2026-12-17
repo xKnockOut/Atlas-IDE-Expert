@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueCache;
-
-// Zwischenspeicher der Issue-Vorschau (#1264), ohne VCL und Open Tools API.
-// - Im Speicher je Tracker und Kennung, höchstens MaxMemory Einträge (der am
-//   längsten nicht benutzte fällt heraus).
-// - Auf der Platte unter %LOCALAPPDATA%\Atlas\issues\<Tracker>\<Kennung>.json
-//   (Ordner von außen), höchstens MaxAgeDays alt; Älteres gilt als fehlend und
-//   wird beim Aufräumen gelöscht. <Tracker> ist ein Prüfwert aus Server und
-//   Projekt, damit weder Adresse noch Projekt im Dateinamen stehen.
-// - Ohne Netz zeigt das Fenster den letzten Stand („Stand vom …“, Fetched).
-// - Nie ein Token: TAtlasTrackerDetails hat keins. Signierte Adressen von
-//   Anhängen (YouTrack "?sign=…") kommen ohne Abfrageteil auf die Platte.
-// - Version 2 (#1279): Verknüpfungen mit Art und Zustand; Einträge der
-//   Version 1 gelten als fehlend (ihnen fehlt die Art für den Baum).
-// Nur im Hauptthread benutzen.
+﻿/// <summary>Zwischenspeicher der Issue-Vorschau ohne VCL: im Speicher je Tracker und Kennung, dazu Dateien im
+/// Ordner.</summary>
+/// <remarks>
+/// Zwischenspeicher der Issue-Vorschau (#1264), ohne VCL und Open Tools API.
+/// - Im Speicher je Tracker und Kennung, höchstens MaxMemory Einträge (der am
+///   längsten nicht benutzte fällt heraus).
+/// - Auf der Platte unter %LOCALAPPDATA%\Atlas\issues\&lt;Tracker&gt;\&lt;Kennung&gt;.json
+///   (Ordner von außen), höchstens MaxAgeDays alt; Älteres gilt als fehlend und
+///   wird beim Aufräumen gelöscht. &lt;Tracker&gt; ist ein Prüfwert aus Server und
+///   Projekt, damit weder Adresse noch Projekt im Dateinamen stehen.
+/// - Ohne Netz zeigt das Fenster den letzten Stand („Stand vom …“, Fetched).
+/// - Nie ein Token: TAtlasTrackerDetails hat keins. Signierte Adressen von
+///   Anhängen (YouTrack "?sign=…") kommen ohne Abfrageteil auf die Platte.
+/// - Version 2 (#1279): Verknüpfungen mit Art und Zustand; Einträge der
+///   Version 1 gelten als fehlend (ihnen fehlt die Art für den Baum).
+/// Nur im Hauptthread benutzen.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueCache;
 
 interface
 
@@ -36,7 +38,9 @@ type
     FFolder: string;
     FEntries: TDictionary<string, TEntry>;
     FClock: Int64;
+    /// <summary>Datei für das Issue AKey von ATarget; '' ohne Ordner oder mit ungültigem Namen.</summary>
     function FileOf(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+    /// <summary>Älteste Einträge entfernen, bis höchstens cMaxMemory im Speicher sind.</summary>
     procedure Shrink;
   public
     /// <summary>AFolder: Ordner auf der Platte; '' = nur im Speicher.</summary>
@@ -49,14 +53,17 @@ type
       out ADetails: TAtlasTrackerDetails): Boolean;
     /// <summary>Löscht Dateien, die älter als MaxAgeDays sind.</summary>
     procedure Prune(ANow: TDateTime);
+    /// <summary>Anzahl der Einträge im Speicher.</summary>
     function Count: Integer;
     /// <summary>Schlüssel des Trackers: Prüfwert aus Server und Projekt (8 Hexziffern).</summary>
     class function TrackerId(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Kennung als Dateiname ("ATL-12", "#753" → "753").</summary>
     class function SafeName(const AKey: string): string; static;
+    /// <summary>Details ADetails als JSON für die Datei.</summary>
     class function ToJson(const ADetails: TAtlasTrackerDetails): string; static;
     /// <summary>False bei ungültigem JSON, anderer Version oder ohne Kennung.</summary>
     class function FromJson(const AJson: string; out ADetails: TAtlasTrackerDetails): Boolean; static;
+    /// <summary>Ordner der Dateien ('' = nur im Speicher).</summary>
     property Folder: string read FFolder;
   end;
 

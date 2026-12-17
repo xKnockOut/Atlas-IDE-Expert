@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueLookups;
-
-// Kurzabfrage für den Hover über Kennungen im Editor (#1265): Peek liest nur
-// den Zwischenspeicher (kein Netz), Lookup fragt im Hintergrund ohne
-// Kommentare; gleiche Wünsche laufen einmal, nicht gefundene Kennungen fragt
-// Atlas MissingMs lang nicht erneut. Vorhandene Kommentare im
-// Zwischenspeicher bleiben erhalten. Protokoll anonym (nie Kennung oder Titel).
+﻿/// <summary>Kurzabfrage für den Hover über Kennungen im Editor: Zwischenspeicher, Abfrage ohne Kommentare.</summary>
+/// <remarks>
+/// Kurzabfrage für den Hover über Kennungen im Editor (#1265): Peek liest nur
+/// den Zwischenspeicher (kein Netz), Lookup fragt im Hintergrund ohne
+/// Kommentare; gleiche Wünsche laufen einmal, nicht gefundene Kennungen fragt
+/// Atlas MissingMs lang nicht erneut. Vorhandene Kommentare im
+/// Zwischenspeicher bleiben erhalten. Protokoll anonym (nie Kennung oder Titel).</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueLookups;
 
 interface
 
@@ -28,9 +29,11 @@ type
     // Laufende Kurzabfragen (Tracker|Kennung → Rückrufe) und nicht gefundene Kennungen (→ Zeitpunkt).
     FLookups: TDictionary<string, TArray<TAtlasIssueLookupDone>>;
     FMissing: TDictionary<string, UInt64>;
+    /// <summary>Antwort der Kurzabfrage AId an alle Wartenden; nicht gefundene merken.</summary>
     procedure LookedUp(const AId: string; const ATarget: TAtlasTrackerTarget; ASucceeded: Boolean;
       const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError);
   public
+    /// <summary>Kurzabfrage über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext);
     destructor Destroy; override;
     /// <summary>Letzter Stand von AKey aus dem Zwischenspeicher (#1265); ohne Netz.</summary>
@@ -51,9 +54,13 @@ type
   private
     FLookups: TAtlasIdeIssueLookups;
   public
+    /// <summary>Zugriff über ALookups.</summary>
     constructor Create(ALookups: TAtlasIdeIssueLookups);
+    /// <inheritdoc/>
     function Peek(const ATarget: TAtlasTrackerTarget; const AKey: string; out ADetails: TAtlasTrackerDetails): Boolean;
+    /// <inheritdoc/>
     function Fresh(const ADetails: TAtlasTrackerDetails): Boolean;
+    /// <inheritdoc/>
     procedure Lookup(const ATarget: TAtlasTrackerTarget; const AKey: string; const ADone: TAtlasIssueLookupDone);
   end;
 

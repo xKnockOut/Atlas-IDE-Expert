@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeAttach;
-
-// „An Issue anhängen …“ (#1276) in der IDE: sammelt, was der Dialog anbieten
-// kann, zeigt den Dialog (IAtlasAttachDialogs) und sendet nach „Senden“ im Hintergrund.
-// - Quellen: Fenster des debuggten Prozesses (IOTAProcess.ProcessId), das
-//   Formular des aktiven Moduls im Designer (Bild über GetFormImage bzw.
-//   PaintTo), Logdateien aus issues.attach.logFiles ($(ProjectDir) aus dem
-//   Projekt des Debuggers, sonst dem aktiven), die Debug-Notiz (#582: Ort,
-//   Ausschnitt, Aufrufstapel, letzte Exception; nur bei angehaltenem
-//   Programm) und der Exception-Verlauf (#517, höchstens MaxExceptions);
-//   gesammelt vom Dialog (IAtlasAttachDialogs).
-// - Senden: TAtlasAttachSender.Send im Hintergrund-Thread mit TimeoutMs,
-//   Rückkehr über TAtlasMainThread; Stop bricht über IAtlasCiCancel ab.
-//   Eine Sendung zur Zeit.
-// - GitHub (kein Hochladen): Bilder untereinander in die Zwischenablage,
-//   Hinweis „In GitHub mit Strg+V einfügen“, dann öffnet der Browser die Seite
-//   des Issues (nur http/https ohne Benutzer).
-// - Temporäre Dateien unter %TEMP%\Atlas\attach\<Lauf>: gelöscht nach Senden
-//   oder Abbrechen; Reste abgestürzter Läufe räumt Start weg.
-// - Meldungen in die Meldungsansicht; das Protokoll bleibt anonym (Anbieter,
-//   Anzahl, Ergebnis, Fehlerart; nie Kennung, Adresse oder Inhalt).
-// Anbieter, Transport, Vorschläge und Projekt kommen über Hooks („Meine
-// Issues“ bzw. die Komposition).
+﻿/// <summary>„An Issue anhängen …“ in der IDE: sammelt, zeigt den Dialog und sendet im Hintergrund.</summary>
+/// <remarks>
+/// „An Issue anhängen …“ (#1276) in der IDE: sammelt, was der Dialog anbieten
+/// kann, zeigt den Dialog (IAtlasAttachDialogs) und sendet nach „Senden“ im Hintergrund.
+/// - Quellen: Fenster des debuggten Prozesses (IOTAProcess.ProcessId), das
+///   Formular des aktiven Moduls im Designer (Bild über GetFormImage bzw.
+///   PaintTo), Logdateien aus issues.attach.logFiles ($(ProjectDir) aus dem
+///   Projekt des Debuggers, sonst dem aktiven), die Debug-Notiz (#582: Ort,
+///   Ausschnitt, Aufrufstapel, letzte Exception; nur bei angehaltenem
+///   Programm) und der Exception-Verlauf (#517, höchstens MaxExceptions);
+///   gesammelt vom Dialog (IAtlasAttachDialogs).
+/// - Senden: TAtlasAttachSender.Send im Hintergrund-Thread mit TimeoutMs,
+///   Rückkehr über TAtlasMainThread; Stop bricht über IAtlasCiCancel ab.
+///   Eine Sendung zur Zeit.
+/// - GitHub (kein Hochladen): Bilder untereinander in die Zwischenablage,
+///   Hinweis „In GitHub mit Strg+V einfügen“, dann öffnet der Browser die Seite
+///   des Issues (nur http/https ohne Benutzer).
+/// - Temporäre Dateien unter %TEMP%\Atlas\attach\&lt;Lauf&gt;: gelöscht nach Senden
+///   oder Abbrechen; Reste abgestürzter Läufe räumt Start weg.
+/// - Meldungen in die Meldungsansicht; das Protokoll bleibt anonym (Anbieter,
+///   Anzahl, Ergebnis, Fehlerart; nie Kennung, Adresse oder Inhalt).
+/// Anbieter, Transport, Vorschläge und Projekt kommen über Hooks („Meine
+/// Issues“ bzw. die Komposition).</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeAttach;
 
 interface
 
@@ -61,13 +62,19 @@ type
     FWorker: TAtlasWorkerSlot;
     FCancel: IAtlasCiCancel;
     FTemp: IAtlasAttachTemp;
+    /// <summary>Anfrage ARequest im Hintergrund senden; ohne Arbeit nur aufräumen.</summary>
     procedure Send(const AProvider: IAtlasTrackerProvider; const ARequest: TAtlasAttachRequest);
+    /// <summary>Ergebnis des Sendens melden bzw. den Rückfall anbieten und aufräumen.</summary>
     procedure Sent(const AProvider: IAtlasTrackerProvider; const ARequest: TAtlasAttachRequest;
       const AOutcome: TAtlasAttachOutcome);
+    /// <summary>Rückfall ohne Hochladen: Bilder in die Zwischenablage, Hinweis, dann die Seite im Browser.</summary>
     procedure Fallback(const ARequest: TAtlasAttachRequest; const AOutcome: TAtlasAttachOutcome);
+    /// <summary>Temporären Ordner des Laufs löschen.</summary>
     procedure DropTemp;
+    /// <summary>Projektdatei: beim Debuggen das gestartete Projekt, sonst das aktive.</summary>
     function ProjectFile: string;
   public
+    /// <summary>Steuerung mit den Haken AHooks.</summary>
     constructor Create(const AHooks: TAtlasIssueAttachHooks);
     destructor Destroy; override;
     /// <summary>Reste früherer Läufe aufräumen.</summary>

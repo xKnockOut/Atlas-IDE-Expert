@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Tracker.Issues.StatusState;
-
-// Zustand des aktuellen Issues im Statusfeld (#2124, issues.statusState),
-// ohne VCL und Open Tools API:
-// - Feldtext „ATL-2052 · In Bearbeitung · 1:25“ (Text): Teile ohne Wert
-//   entfallen; lange Zustände kürzt Short auf cMaxState Zeichen mit „…“, der
-//   volle Name steht im Hinweis.
-// - Einträge des Menüs (Entries): unter einer Zustandsmaschine die erlaubten
-//   Übergänge („Zur Prüfung geben → Zur Prüfung“, wenn das Ziel unter den
-//   Werten des Feldes bekannt ist), sonst die Werte des Zustandsfeldes außer
-//   dem aktuellen.
-// - Einträge der Befehlspalette (Matching, RowCaption): „ATL-2052: Zur
-//   Prüfung geben“, sobald jedes Wort der Eingabe im Eintrag vorkommt;
-//   Kennung „atlas.issueState:<n>“ (RowId, IndexOf). Leere Eingabe zeigt
-//   nichts, damit die Befehle vorn bleiben.
-// - Änderung zu einem Eintrag (Change) mit optionalem Kommentar und der
-//   danach bekannte Zustand (After).
+﻿/// <summary>Zustand des aktuellen Issues im Statusfeld, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Zustand des aktuellen Issues im Statusfeld (#2124, issues.statusState),
+/// ohne VCL und Open Tools API:
+/// - Feldtext „ATL-2052 · In Bearbeitung · 1:25“ (Text): Teile ohne Wert
+///   entfallen; lange Zustände kürzt Short auf cMaxState Zeichen mit „…“, der
+///   volle Name steht im Hinweis.
+/// - Einträge des Menüs (Entries): unter einer Zustandsmaschine die erlaubten
+///   Übergänge („Zur Prüfung geben → Zur Prüfung“, wenn das Ziel unter den
+///   Werten des Feldes bekannt ist), sonst die Werte des Zustandsfeldes außer
+///   dem aktuellen.
+/// - Einträge der Befehlspalette (Matching, RowCaption): „ATL-2052: Zur
+///   Prüfung geben“, sobald jedes Wort der Eingabe im Eintrag vorkommt;
+///   Kennung „atlas.issueState:&lt;n&gt;“ (RowId, IndexOf). Leere Eingabe zeigt
+///   nichts, damit die Befehle vorn bleiben.
+/// - Änderung zu einem Eintrag (Change) mit optionalem Kommentar und der
+///   danach bekannte Zustand (After).</remarks>
+unit Atlas.IDE.Tracker.Issues.StatusState;
 
 interface
 
@@ -36,8 +37,10 @@ type
     Caption: string;
     Transition: TAtlasTrackerTransition;
     State: string;
+    /// <summary>Eintrag für den Übergang ATransition.</summary>
     class function ForTransition(const ATransition: TAtlasTrackerTransition;
       const AStates: TArray<string>): TAtlasIssueStateEntry; static;
+    /// <summary>Eintrag für den Zustand AState ohne Übergang.</summary>
     class function ForState(const AState: string): TAtlasIssueStateEntry; static;
   end;
 

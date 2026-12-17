@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.EndPull;
-
-// „Beenden“ mit Pull Request (#2136, issues.github.createPr), ohne VCL und
-// Open Tools API; aus einem Hintergrund-Thread aufrufen.
-// - Nur Git und ein Tracker, der IAtlasTrackerPullRequests kann (GitHub).
-// - Zeigt origin nicht auf das Repository des Trackers (Fork): Foreign, nichts
-//   gepusht.
-// - Hat die Arbeitskopie ungesicherte Änderungen (unversionierte Dateien
-//   zählen nicht, dieselbe Regel wie vor einem Pull): Dirty, nichts gepusht;
-//   erst committen.
-// - Sonst git push --set-upstream origin <Branch>, dann legt der Tracker den
-//   Pull Request an bzw. nennt den schon offenen (Existing). Der Push läuft
-//   auch bei einem offenen Pull Request: Er bringt ihn auf den Stand.
+﻿/// <summary>„Beenden“ mit Pull Request ohne VCL, aus einem Hintergrund-Thread: nur Git und Tracker mit Pull
+/// Requests.</summary>
+/// <remarks>
+/// „Beenden“ mit Pull Request (#2136, issues.github.createPr), ohne VCL und
+/// Open Tools API; aus einem Hintergrund-Thread aufrufen.
+/// - Nur Git und ein Tracker, der IAtlasTrackerPullRequests kann (GitHub).
+/// - Zeigt origin nicht auf das Repository des Trackers (Fork): Foreign, nichts
+///   gepusht.
+/// - Hat die Arbeitskopie ungesicherte Änderungen (unversionierte Dateien
+///   zählen nicht, dieselbe Regel wie vor einem Pull): Dirty, nichts gepusht;
+///   erst committen.
+/// - Sonst git push --set-upstream origin &lt;Branch&gt;, dann legt der Tracker den
+///   Pull Request an bzw. nennt den schon offenen (Existing). Der Push läuft
+///   auch bei einem offenen Pull Request: Er bringt ihn auf den Stand.</remarks>
+unit Atlas.IDE.Tracker.Issues.EndPull;
 
 interface
 

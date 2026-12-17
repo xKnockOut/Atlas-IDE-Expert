@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeEndPull;
-
-// Pull Request beim „Beenden“ in der IDE (#2136), für
-// Atlas.IDE.Tracker.Issues.IdeWorkflow:
-// - Offer im Hauptthread: Abschnitt „Pull Request anlegen“ nur mit einem
-//   Tracker, der IAtlasTrackerPullRequests kann (GitHub), und einem Branch;
-//   vorab angehakt mit issues.github.createPr, solange kein Pull Request für
-//   das Issue offen ist. Ziel issues.github.prBase (auch je Verbindung), Text
-//   aus issues.github.prBody mit denselben Platzhaltern wie der Kommentar.
-// - Runner für den Hintergrund: Versionsverwaltung des Ordners, origin aus
-//   .git/config, dann TAtlasEndPull (Push und Anlegen).
+﻿/// <summary>Pull Request beim „Beenden“ in der IDE: Angebot im Hauptthread, Anlegen im Hintergrund.</summary>
+/// <remarks>
+/// Pull Request beim „Beenden“ in der IDE (#2136), für
+/// Atlas.IDE.Tracker.Issues.IdeWorkflow:
+/// - Offer im Hauptthread: Abschnitt „Pull Request anlegen“ nur mit einem
+///   Tracker, der IAtlasTrackerPullRequests kann (GitHub), und einem Branch;
+///   vorab angehakt mit issues.github.createPr, solange kein Pull Request für
+///   das Issue offen ist. Ziel issues.github.prBase (auch je Verbindung), Text
+///   aus issues.github.prBody mit denselben Platzhaltern wie der Kommentar.
+/// - Runner für den Hintergrund: Versionsverwaltung des Ordners, origin aus
+///   .git/config, dann TAtlasEndPull (Push und Anlegen).</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeEndPull;
 
 interface
 

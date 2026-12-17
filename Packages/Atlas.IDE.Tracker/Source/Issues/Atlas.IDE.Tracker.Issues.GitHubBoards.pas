@@ -1,4 +1,5 @@
-﻿unit Atlas.IDE.Tracker.Issues.GitHubBoards;
+﻿/// <summary>Boards von GitHub (Projekte und Labels) lesen und Karten verschieben.</summary>
+unit Atlas.IDE.Tracker.Issues.GitHubBoards;
 
 interface
 
@@ -60,8 +61,10 @@ type
     class function ParseIssues(const AJson: string; const ATarget: TAtlasTrackerTarget;
       var ASnapshot: TAtlasBoardSnapshot): Boolean; static;
     { IAtlasTrackerBoards }
+    /// <inheritdoc/>
     function LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function MoveCard(const AMove: TAtlasBoardMove; const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
   end;
 

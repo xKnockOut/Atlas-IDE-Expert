@@ -1,52 +1,54 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeWorkflow;
-
-// Tracker nachführen in der IDE (#1266):
-// - Nach „Beginnen“ (Branch angelegt, gewechselt oder Kennung gemerkt):
-//   Zustand issues.startState, mit issues.assignOnStart mir zuweisen,
-//   Kommentar issues.startComment; das Ergebnis als eine Zeile in der
-//   Meldungsansicht, bei Fehler mit Grund (der Branch bleibt).
-// - „Beenden“: {commits} im Hintergrund über IAtlasVcsLocalWork.Outgoing,
-//   dann der Dialog „ATL-123 beenden“ (IAtlasWorkflowDialogs.EndIssue) mit Benutzern
-//   und Zuständen vom Tracker; geschrieben wird nur mit „Senden“.
-// - Zustandsmaschine (#2122): Bietet der Anbieter IAtlasTrackerStateRules,
-//   liest „Beginnen“ zuerst die erlaubten Übergänge des Issues und löst den
-//   Übergang nach issues.startState aus (TAtlasTrackerWorkflow.FitStart);
-//   führt keiner dorthin, bleibt der Zustand, und die Zeile nennt die ab hier
-//   erlaubten Übergänge. Nach einem Übergang liest Atlas den neuen Zustand
-//   einmal (benannte Ereignisse verraten ihr Ziel nicht). Der
-//   Beenden-Dialog bekommt die Regeln mit den übrigen Werten (SetRules).
-// - Sprint beim Beginnen (#2128): Ein mitgegebener Sprint geht im selben
-//   Befehl wie Zustand und Zuweisung hinaus (TAtlasTrackerWrite.Sprint) und
-//   steht in derselben Zeile; nach dem Schreiben lädt AWritten Board und
-//   Sprint-Kachel neu.
-// - Ablauf-Reihenfolge (#2123): Mit issues.endTime und Zeiterfassung steht
-//   die erfasste Zeit (Hook TimeSeconds) im Dialog, mit issues.endFields je
-//   Feld eine Zeile mit Werten vom Tracker (IAtlasTrackerFields). „Senden“
-//   schreibt über TAtlasTrackerEndSteps Zeit → Felder → Kommentar → Zustand
-//   bzw. Übergang und hält beim ersten Fehler an; gebuchte Zeit meldet der
-//   Hook TimeBooked an die Zeiterfassung (auch nach Abbrechen), damit sie
-//   nicht noch einmal angeboten wird. Ohne Zeitbuchung des Anbieters bzw.
-//   ohne Felder (GitHub) bleiben die Abschnitte weg.
-// - Schließgrund (#2135): Unter GitHub zeigt der Dialog den Abschnitt
-//   „Abschluss“ (Request.CloseReasons); das Original eines Duplikats prüft
-//   der Lauf über den Anbieter (TAtlasTrackerEndCall.Provider).
-// - Pull Request (#2136): Unter GitHub zeigt der Dialog den Abschnitt „Pull
-//   Request anlegen“ (Atlas.IDE.Tracker.Issues.IdeEndPull); der Lauf pusht und legt
-//   ihn vor dem Kommentar an, die Meldung nennt ihn mit Adresse.
-// - Kommentar aus der Vorschau (SendComment).
-// - Zustände und Übergänge eines Issues für „Prüfen“ (#2126, ReadStates).
-// - Zeit buchen (#1267, BookTime, TimeSettings) für die Zeiterfassung
-//   (Atlas.IDE.Tracker.Issues.TimeTracking); unabhängig von issues.syncState.
-// - Kommentarfeld des Dialogs als Kommentar-Editor (#1278, Hook
-//   CommentAssist, Feld "end"); ohne Hook bzw. mit issues.commentEditor aus
-//   ein einfaches Textfeld.
-// Nur mit issues.syncState und einem Anbieter, der IAtlasTrackerWriter
-// umsetzt (Enabled); sonst bleibt „Beenden“ die Rückfrage von „Meine Issues“.
-// Einstellungen je Verbindung (issues.connections) vor den globalen. Netz im
-// Hintergrund über TAtlasBackgroundJobs (Stop beim Entladen), je Schreiben
-// höchstens TAtlasTrackerWorkflow.cWriteTimeoutMs; nichts wird wiederholt.
-// Protokoll anonym: Anbieter, Art und Ergebnis, nie Adresse, Kennung,
-// Kommentar oder Token.
+﻿/// <summary>Tracker nachführen in der IDE: Zustand, Zuständigkeit und Kommentar nach „Beginnen“ und beim
+/// „Beenden“.</summary>
+/// <remarks>
+/// Tracker nachführen in der IDE (#1266):
+/// - Nach „Beginnen“ (Branch angelegt, gewechselt oder Kennung gemerkt):
+///   Zustand issues.startState, mit issues.assignOnStart mir zuweisen,
+///   Kommentar issues.startComment; das Ergebnis als eine Zeile in der
+///   Meldungsansicht, bei Fehler mit Grund (der Branch bleibt).
+/// - „Beenden“: {commits} im Hintergrund über IAtlasVcsLocalWork.Outgoing,
+///   dann der Dialog „ATL-123 beenden“ (IAtlasWorkflowDialogs.EndIssue) mit Benutzern
+///   und Zuständen vom Tracker; geschrieben wird nur mit „Senden“.
+/// - Zustandsmaschine (#2122): Bietet der Anbieter IAtlasTrackerStateRules,
+///   liest „Beginnen“ zuerst die erlaubten Übergänge des Issues und löst den
+///   Übergang nach issues.startState aus (TAtlasTrackerWorkflow.FitStart);
+///   führt keiner dorthin, bleibt der Zustand, und die Zeile nennt die ab hier
+///   erlaubten Übergänge. Nach einem Übergang liest Atlas den neuen Zustand
+///   einmal (benannte Ereignisse verraten ihr Ziel nicht). Der
+///   Beenden-Dialog bekommt die Regeln mit den übrigen Werten (SetRules).
+/// - Sprint beim Beginnen (#2128): Ein mitgegebener Sprint geht im selben
+///   Befehl wie Zustand und Zuweisung hinaus (TAtlasTrackerWrite.Sprint) und
+///   steht in derselben Zeile; nach dem Schreiben lädt AWritten Board und
+///   Sprint-Kachel neu.
+/// - Ablauf-Reihenfolge (#2123): Mit issues.endTime und Zeiterfassung steht
+///   die erfasste Zeit (Hook TimeSeconds) im Dialog, mit issues.endFields je
+///   Feld eine Zeile mit Werten vom Tracker (IAtlasTrackerFields). „Senden“
+///   schreibt über TAtlasTrackerEndSteps Zeit → Felder → Kommentar → Zustand
+///   bzw. Übergang und hält beim ersten Fehler an; gebuchte Zeit meldet der
+///   Hook TimeBooked an die Zeiterfassung (auch nach Abbrechen), damit sie
+///   nicht noch einmal angeboten wird. Ohne Zeitbuchung des Anbieters bzw.
+///   ohne Felder (GitHub) bleiben die Abschnitte weg.
+/// - Schließgrund (#2135): Unter GitHub zeigt der Dialog den Abschnitt
+///   „Abschluss“ (Request.CloseReasons); das Original eines Duplikats prüft
+///   der Lauf über den Anbieter (TAtlasTrackerEndCall.Provider).
+/// - Pull Request (#2136): Unter GitHub zeigt der Dialog den Abschnitt „Pull
+///   Request anlegen“ (Atlas.IDE.Tracker.Issues.IdeEndPull); der Lauf pusht und legt
+///   ihn vor dem Kommentar an, die Meldung nennt ihn mit Adresse.
+/// - Kommentar aus der Vorschau (SendComment).
+/// - Zustände und Übergänge eines Issues für „Prüfen“ (#2126, ReadStates).
+/// - Zeit buchen (#1267, BookTime, TimeSettings) für die Zeiterfassung
+///   (Atlas.IDE.Tracker.Issues.TimeTracking); unabhängig von issues.syncState.
+/// - Kommentarfeld des Dialogs als Kommentar-Editor (#1278, Hook
+///   CommentAssist, Feld "end"); ohne Hook bzw. mit issues.commentEditor aus
+///   ein einfaches Textfeld.
+/// Nur mit issues.syncState und einem Anbieter, der IAtlasTrackerWriter
+/// umsetzt (Enabled); sonst bleibt „Beenden“ die Rückfrage von „Meine Issues“.
+/// Einstellungen je Verbindung (issues.connections) vor den globalen. Netz im
+/// Hintergrund über TAtlasBackgroundJobs (Stop beim Entladen), je Schreiben
+/// höchstens TAtlasTrackerWorkflow.cWriteTimeoutMs; nichts wird wiederholt.
+/// Protokoll anonym: Anbieter, Art und Ergebnis, nie Adresse, Kennung,
+/// Kommentar oder Token.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeWorkflow;
 
 interface
 
@@ -86,6 +88,7 @@ type
     PullRequest: string;
     /// <summary>Titel des Issues für den Pull Request (#2136); '' unbekannt.</summary>
     Title: string;
+    /// <summary>Angaben zum Beenden: Issue, Branch, Ordner, Basis und Pull Request.</summary>
     class function Create(const AKey, ABranch, AFolder, ABase, APullRequest: string): TAtlasIdeTrackerEnd; static;
   end;
 
@@ -115,26 +118,37 @@ type
     FTimeBooked: TAtlasIdeTrackerTimeBooked;
     FCommentAssist: TAtlasIdeTrackerAssist;
     FStopped: Boolean;
+    /// <summary>Beenden-Dialog zeigen; AEnded bekommt die geschriebene Änderung.</summary>
     procedure ShowEnd(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AInput: TAtlasIdeTrackerEnd; const AOptions: TAtlasTrackerSyncOptions; const ACommits: string;
       const AEnded: TProc<TAtlasTrackerWrite>);
+    /// <summary>Anfrage für den Beenden-Dialog mit Vorlage, Zeit, Abschluss und Pull Request.</summary>
     function EndRequest(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AInput: TAtlasIdeTrackerEnd; const AOptions: TAtlasTrackerSyncOptions;
       const ACommits: string): TAtlasTrackerEndRequest;
+    /// <summary>Ende des Dialogs: gebuchte Zeit melden und AEnded aufrufen.</summary>
     procedure Finished(const AKey: string; const AOutcome: TAtlasTrackerEndOutcome;
       const AEnded: TProc<TAtlasTrackerWrite>);
+    /// <summary>Ereignis „Senden“ des Dialogs für AKey.</summary>
     function SendHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey, AFolder: string): TAtlasTrackerEndSendEvent;
+    /// <summary>Plan APlan im Hintergrund schreiben, ab AProgress; ADone im Hauptthread.</summary>
     procedure RunEnd(const AScope: TAtlasIdeEndScope; const APlan: TAtlasTrackerEndPlan;
       const AProgress: TAtlasTrackerEndProgress; const ADone: TAtlasTrackerEndDone);
+    /// <summary>Ereignis „Dialog offen“: Kommentarfeld binden und Werte vom Tracker nachladen.</summary>
     function PrepareHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey, AStateField: string; const ASession: IInterface): TAtlasEndPrepared;
+    /// <summary>Kommentarfeld des Dialogs an den Kommentar-Editor binden.</summary>
     procedure BindComment(const AView: IAtlasEndView; const ATarget: TAtlasTrackerTarget; const AKey: string);
+    /// <summary>Werte für den Dialog (Benutzer, Zustände, Felder, Zeit) im Hintergrund laden.</summary>
     procedure LoadEndValues(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey, AStateField: string; const ASession: IInterface);
+    /// <summary>Nach „Beginnen“ die Regeln des Zustandsfeldes lesen und AChange schreiben; AWritten danach.</summary>
     procedure StartWithRules(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey: string; const AChange: TAtlasTrackerWrite; const AField: string; const AWritten: TProc);
+    /// <summary>Ergebnis von „Beginnen“ melden.</summary>
     procedure ReportStart(const AKey: string; const AStarted: TAtlasTrackerStarted);
+    /// <summary>Schreiben beim Anbieter protokollieren.</summary>
     class procedure Logged(const AProvider: IAtlasTrackerProvider; const AWhat: string;
       const AResult: TAtlasTrackerWriteResult); static;
   public

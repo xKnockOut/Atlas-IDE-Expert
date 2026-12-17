@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueContext;
-
-// Gemeinsamer Stand der Teile des Fensters „Atlas-Issue“ (#1264): Anbieter und
-// Transport aus den Hooks, Zwischenspeicher, gezeigtes Issue, Generation der
-// Abfragen, zuletzt geöffnete Issues (#1270) und die Hintergrundthreads, die
-// beim Anhalten abgewartet werden. TAtlasIdeIssuePreview legt ihn an und gibt
-// ihn den Teilen (Kurzabfrage, Checklisten, Verknüpfungen, Bilder, Kommentar).
+﻿/// <summary>Gemeinsamer Stand der Teile des Fensters „Atlas-Issue“: Anbieter, Transport, Zwischenspeicher, gezeigtes
+/// Issue.</summary>
+/// <remarks>
+/// Gemeinsamer Stand der Teile des Fensters „Atlas-Issue“ (#1264): Anbieter und
+/// Transport aus den Hooks, Zwischenspeicher, gezeigtes Issue, Generation der
+/// Abfragen, zuletzt geöffnete Issues (#1270) und die Hintergrundthreads, die
+/// beim Anhalten abgewartet werden. TAtlasIdeIssuePreview legt ihn an und gibt
+/// ihn den Teilen (Kurzabfrage, Checklisten, Verknüpfungen, Bilder, Kommentar).</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueContext;
 
 interface
 
@@ -49,11 +51,13 @@ type
     function Keep: IInterface;
     /// <summary>Inhalt des Fensters, falls es existiert; sonst nil.</summary>
     class function View: IAtlasIssueView; static;
+    /// <summary>Anbieter des Trackers ATarget; nil ohne.</summary>
     function ProviderOf(const ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
     /// <summary>Es gibt einen Transport-Hook.</summary>
     function CanTransport: Boolean;
     /// <summary>Transport für AProvider und ATarget; nil ohne Hook oder ohne Token.</summary>
     function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
+    /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
     /// <summary>Ergebnis eines Abrufs fürs Log: "geladen" oder "nicht geladen (Fehlerkennung)".</summary>
     class function LoadState(ASucceeded: Boolean; AError: TAtlasCiFetchError): string; static;
@@ -71,11 +75,17 @@ type
     procedure ReleaseThreads(AWait: Boolean);
     /// <summary>AIssue zuerst unter „zuletzt geöffnet“ und speichern.</summary>
     procedure Remember(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
+    /// <summary>Zuletzt geöffnete Issues des Trackers ATarget.</summary>
     function RecentIssues(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
+    /// <summary>Zwischenspeicher der Vorschau.</summary>
     property Cache: TAtlasTrackerIssueCache read FCache;
+    /// <summary>Läuft die Vorschau?</summary>
     property Started: Boolean read FStarted;
+    /// <summary>Gezeigtes Issue (Tracker und Kennung).</summary>
     property Current: TAtlasIssueHistoryEntry read FCurrent;
+    /// <summary>Wird ein Issue gezeigt?</summary>
     property HasCurrent: Boolean read FHasCurrent;
+    /// <summary>Generation der jüngsten Abfrage; ältere Antworten zählen nicht.</summary>
     property Generation: Integer read FGeneration;
   end;
 

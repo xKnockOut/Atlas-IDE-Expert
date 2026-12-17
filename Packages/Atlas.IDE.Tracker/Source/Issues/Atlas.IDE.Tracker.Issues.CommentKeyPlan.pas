@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.CommentKeyPlan;
-
-// Tasten im Kommentarfeld von Atlas (#1278), ohne VCL und Open Tools API:
-// - Strg+Enter sendet, auch im einfachen Feld (issues.commentEditor aus).
-// - Mit offener Vorschlagsliste: Pfeile und Bild auf/ab wählen, Enter oder Tab
-//   ohne Umschalter fügen ein, Esc schließt die Liste; Pfeil links/rechts,
-//   Pos1 und Ende verlassen das Wort und schließen sie ebenfalls, die Taste
-//   bewegt die Schreibmarke trotzdem.
-// - Sonst: Esc bricht ab, Strg+Leer öffnet die Textbausteine, Strg+B fett,
-//   Strg+I kursiv, Strg+Umschalt+K Code-Block.
+﻿/// <summary>Tasten im Kommentarfeld von Atlas ohne VCL: Senden, Vorschlagsliste und Formatieren.</summary>
+/// <remarks>
+/// Tasten im Kommentarfeld von Atlas (#1278), ohne VCL und Open Tools API:
+/// - Strg+Enter sendet, auch im einfachen Feld (issues.commentEditor aus).
+/// - Mit offener Vorschlagsliste: Pfeile und Bild auf/ab wählen, Enter oder Tab
+///   ohne Umschalter fügen ein, Esc schließt die Liste; Pfeil links/rechts,
+///   Pos1 und Ende verlassen das Wort und schließen sie ebenfalls, die Taste
+///   bewegt die Schreibmarke trotzdem.
+/// - Sonst: Esc bricht ab, Strg+Leer öffnet die Textbausteine, Strg+B fett,
+///   Strg+I kursiv, Strg+Umschalt+K Code-Block.</remarks>
+unit Atlas.IDE.Tracker.Issues.CommentKeyPlan;
 
 interface
 

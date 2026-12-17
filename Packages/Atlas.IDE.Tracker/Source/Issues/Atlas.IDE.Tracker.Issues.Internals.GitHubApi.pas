@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.GitHubApi;
-
-// Adressen und Anfragen der GitHub-REST-API (#765, #1268), ohne Netz und daher
-// testbar: github.com → https://api.github.com, GitHub Enterprise →
-// <Server>/api/v3. Der Anbieter (Providers.GitHub), sein Board
-// (GitHubBoards) und „Issue anlegen“ (NewIssue) bauen ihre Adressen
-// alle hierauf, damit Enterprise überall gleich behandelt wird. Dazu die
-// Inhalte schreibender Anfragen (Kommentar, Beschreibung, Labels und
-// Zuständige) und die Zuordnung von HTTP-Status zu Fehlern.
+﻿/// <summary>Adressen und Anfragen der GitHub-REST-API ohne Netz (github.com und GitHub Enterprise).</summary>
+/// <remarks>
+/// Adressen und Anfragen der GitHub-REST-API (#765, #1268), ohne Netz und daher
+/// testbar: github.com → https://api.github.com, GitHub Enterprise →
+/// &lt;Server&gt;/api/v3. Der Anbieter (Providers.GitHub), sein Board
+/// (GitHubBoards) und „Issue anlegen“ (NewIssue) bauen ihre Adressen
+/// alle hierauf, damit Enterprise überall gleich behandelt wird. Dazu die
+/// Inhalte schreibender Anfragen (Kommentar, Beschreibung, Labels und
+/// Zuständige) und die Zuordnung von HTTP-Status zu Fehlern.</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.GitHubApi;
 
 interface
 
@@ -39,20 +40,27 @@ type
       AText: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>Suchtext, wie er an /search/issues geht (mit repo: und is:issue).</summary>
     class function SearchText(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Adresse der Issue-Suche mit höchstens AMax Treffern; '' ohne Server oder Repository.</summary>
     class function SearchUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string; static;
     /// <summary>Freitextsuche der Palette (#1270); '' ohne Server, Projekt oder Text.</summary>
     class function TextSearchUrl(const ATarget: TAtlasTrackerTarget; const AText: string; AMax: Integer): string;
       static;
+    /// <summary>Adresse der offenen Pull Requests; '' ohne Server oder Repository.</summary>
     class function PullsUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Adresse der Check Runs zum Commit ASha; '' ohne Server, Repository oder gültigen Hash.</summary>
     class function CheckRunsUrl(const ATarget: TAtlasTrackerTarget; const ASha: string): string; static;
+    /// <summary>Adresse des kombinierten Status zum Commit ASha; '' ohne Server, Repository oder gültigen
+    /// Hash.</summary>
     class function StatusUrl(const ATarget: TAtlasTrackerTarget; const ASha: string): string; static;
     /// <summary>Alle Pull Requests, zuletzt geänderte zuerst (#1269).</summary>
     class function AllPullsUrl(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Fehler zu einem HTTP-Status außer 200.</summary>
     class function ErrorOfStatus(AStatus: Integer): TAtlasCiFetchError; static;
+    /// <summary>Nummer aus der Kennung AKey ("#42" oder "42"); 0, wenn keine gültig ist.</summary>
     class function NumberOfKey(const AKey: string): Integer; static;
     /// <summary>Adresse eines Issues in der API (ohne Anhang wie /comments); '' bei ungültiger Kennung.</summary>
     class function IssueApiUrl(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
+    /// <summary>Verbleibende Millisekunden bis ATimeoutMs, gemessen mit AWatch.</summary>
     class function Remaining(const AWatch: TStopwatch; ATimeoutMs: Integer): Integer; static;
     /// <summary>Ergebnis eines Schreibzugriffs: Fehler ohne Antwort (ASent = False) bzw. mit Status außerhalb
     /// von Answered, sonst Ok.</summary>
@@ -80,6 +88,7 @@ type
     class function AssigneesUrl(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Fehlertext ("message") einer Antwort; '' ohne.</summary>
     class function ErrorMessage(const AJson: string): string; static;
+    /// <summary>Erfolgreiche Antwort (2xx)?</summary>
     class function Answered(AStatus: Integer): Boolean; static;
     /// <summary>Inhalt des PATCH: {"body": AText}.</summary>
     class function BodyJson(const AText: string): string; static;

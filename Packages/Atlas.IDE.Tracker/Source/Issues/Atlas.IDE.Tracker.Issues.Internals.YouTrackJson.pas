@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
-
-// Einzelne Werte aus Antworten der YouTrack-API (#765) lesen, ohne Netz und
-// daher testbar. Gemeinsam für den Anbieter (Providers.YouTrack), sein Board
-// (YouTrackBoards), Adressen (YouTrackApi) und das Lesen der Antworten
-// (YouTrackParse).
+﻿/// <summary>Einzelne Werte aus Antworten der YouTrack-API lesen, ohne Netz.</summary>
+/// <remarks>
+/// Einzelne Werte aus Antworten der YouTrack-API (#765) lesen, ohne Netz und
+/// daher testbar. Gemeinsam für den Anbieter (Providers.YouTrack), sein Board
+/// (YouTrackBoards), Adressen (YouTrackApi) und das Lesen der Antworten
+/// (YouTrackParse).</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.YouTrackJson;
 
 interface
 
@@ -13,15 +14,21 @@ uses
 type
   TAtlasYouTrackJson = class
   public
+    /// <summary>AText auf höchstens AMax Zeichen kürzen (eine Zeile).</summary>
     class function Shorten(const AText: string; AMax: Integer): string; static;
     /// <summary>Name eines Werts: "name", sonst "presentation"; bei einer Liste die Namen mit ", ".</summary>
     class function ValueText(AValue: TJSONValue): string; static;
+    /// <summary>Ist AName einer von ANames (ohne Groß- und Kleinschreibung)?</summary>
     class function IsOneOf(const AName: string; const ANames: array of string): Boolean; static;
+    /// <summary>Besteht AKey nur aus Buchstaben, Ziffern, '-' und '_'?</summary>
     class function ValidKey(const AKey: string): Boolean; static;
     /// <summary>Millisekunden seit 1970 (YouTrack) als UTC; 0 ohne.</summary>
     class function TimeOf(AObject: TJSONObject; const AName: string): TDateTime; static;
+    /// <summary>AText auf die Höchstlänge der Vorschau kürzen.</summary>
     class function Limited(const AText: string): string; static;
+    /// <summary>Text des Feldes AName von AObject; AFallback, wenn er leer ist.</summary>
     class function FirstText(AObject: TJSONObject; const AName, AFallback: string): string; static;
+    /// <summary>Besteht AId nur aus Buchstaben, Ziffern, '-', '_' und '.'?</summary>
     class function ValidId(const AId: string): Boolean; static;
     /// <summary>Millisekunden seit 1970 zu einer UTC-Zeit.</summary>
     class function MsOf(ATime: TDateTime): Int64; static;

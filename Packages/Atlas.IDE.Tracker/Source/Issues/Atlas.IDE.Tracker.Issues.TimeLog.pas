@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.TimeLog;
-
-// Erfasste Zeit je Issue und Tag (#1267), ohne VCL und Open Tools API.
-// - TAtlasTimeIssue: Issue mit Anbieter, Adresse und Projekt des Trackers, damit
-//   eine offene Buchung auch nach einem Projektwechsel ihr Ziel kennt.
-// - TAtlasTimeLog: Einträge je Issue und Tag mit Sekunden und dem Zeitpunkt,
-//   bis zu dem gezählt ist ("last"). Add verteilt eine Spanne auf die Tage und
-//   zählt nur, was nach "last" liegt: Zwei IDE-Instanzen, die dieselbe Zeit
-//   melden, addieren sie nicht doppelt. Subtract zieht gebuchte bzw.
-//   verworfene Zeit vom ältesten Tag an ab; SetTotal korrigiert die Summe.
-// - Datei %LOCALAPPDATA%\Atlas\time.json (JSON, "version": 1); TAtlasTimeFile
-//   liest und ändert sie nur unter der Sperrdatei time.json.lock (exklusiv
-//   geöffnet, bis LockWaitMs wiederholt). Eine unlesbare Datei wird nie
-//   überschrieben.
-// - TAtlasTimeRounding: Rundung der vorgeschlagenen Dauer, Anzeige "1:25",
-//   Dauer für YouTrack ("1h 25m") und Eingabe der Dauer ("1:25", "85",
-//   "1 h 25 min", "1,5 h").
-// Zeiten sind lokale Zeit der IDE; ein Tag ist Trunc(Zeit).
+﻿/// <summary>Erfasste Zeit je Issue und Tag, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Erfasste Zeit je Issue und Tag (#1267), ohne VCL und Open Tools API.
+/// - TAtlasTimeIssue: Issue mit Anbieter, Adresse und Projekt des Trackers, damit
+///   eine offene Buchung auch nach einem Projektwechsel ihr Ziel kennt.
+/// - TAtlasTimeLog: Einträge je Issue und Tag mit Sekunden und dem Zeitpunkt,
+///   bis zu dem gezählt ist ("last"). Add verteilt eine Spanne auf die Tage und
+///   zählt nur, was nach "last" liegt: Zwei IDE-Instanzen, die dieselbe Zeit
+///   melden, addieren sie nicht doppelt. Subtract zieht gebuchte bzw.
+///   verworfene Zeit vom ältesten Tag an ab; SetTotal korrigiert die Summe.
+/// - Datei %LOCALAPPDATA%\Atlas\time.json (JSON, "version": 1); TAtlasTimeFile
+///   liest und ändert sie nur unter der Sperrdatei time.json.lock (exklusiv
+///   geöffnet, bis LockWaitMs wiederholt). Eine unlesbare Datei wird nie
+///   überschrieben.
+/// - TAtlasTimeRounding: Rundung der vorgeschlagenen Dauer, Anzeige "1:25",
+///   Dauer für YouTrack ("1h 25m") und Eingabe der Dauer ("1:25", "85",
+///   "1 h 25 min", "1,5 h").
+/// Zeiten sind lokale Zeit der IDE; ein Tag ist Trunc(Zeit).</remarks>
+unit Atlas.IDE.Tracker.Issues.TimeLog;
 
 interface
 
@@ -30,7 +31,9 @@ type
     Issue: TAtlasTimeIssue;
     StartAt: TDateTime;
     EndAt: TDateTime;
+    /// <summary>Spanne von AStartAt bis AEndAt für AIssue.</summary>
     class function Create(const AIssue: TAtlasTimeIssue; AStartAt, AEndAt: TDateTime): TAtlasTimeSpan; static;
+    /// <summary>Dauer in Sekunden; 0, wenn das Ende nicht nach dem Anfang liegt.</summary>
     function Seconds: Int64;
   end;
 
@@ -49,9 +52,11 @@ type
     cVersion = 1;
   public
     Entries: TArray<TAtlasTimeEntry>;
+    /// <summary>Leeres Protokoll.</summary>
     class function Empty: TAtlasTimeLog; static;
     /// <summary>False bei ungültigem JSON oder fremder Version (die Datei bleibt dann unangetastet).</summary>
     class function Parse(const AJson: string; out ALog: TAtlasTimeLog): Boolean; static;
+    /// <summary>Protokoll als JSON-Text.</summary>
     function ToJson: string;
     /// <summary>ASpan auf die Tage verteilen; Zeit vor "last" des Tages zählt nicht noch einmal.</summary>
     procedure Add(const ASpan: TAtlasTimeSpan);
@@ -64,8 +69,11 @@ type
     /// <summary>Issues mit Zeit, zuletzt bearbeitete zuerst.</summary>
     function Open: TArray<TAtlasTimeOpen>;
   private
+    /// <summary>Index des Eintrags für AIssue am Tag ADay; -1 ohne.</summary>
     function IndexOf(const AIssue: TAtlasTimeIssue; ADay: Integer): Integer;
+    /// <summary>Index des Eintrags für AIssue am Tag ADay, bei Bedarf neu angelegt.</summary>
     function AddEntry(const AIssue: TAtlasTimeIssue; ADay: Integer): Integer;
+    /// <summary>Leere Tage von AIssue entfernen; der jüngste bleibt.</summary>
     procedure Prune(const AIssue: TAtlasTimeIssue);
   end;
 

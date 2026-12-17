@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Views;
-
-// Fenster des Trackers für die Steuerung (#3093): Die Shell legt sie in Hosting an und setzt sie beim Anmelden
-// über Use, beim Abmelden leert sie sie wieder. Ohne Fenster (Tests, Server) liefern die Abfragen nil.
+﻿/// <summary>Fenster des Trackers für die Steuerung; ohne Fenster liefern die Abfragen nil.</summary>
+/// <remarks>
+/// Fenster des Trackers für die Steuerung (#3093): Die Shell legt sie in Hosting an und setzt sie beim Anmelden
+/// über Use, beim Abmelden leert sie sie wieder. Ohne Fenster (Tests, Server) liefern die Abfragen nil.</remarks>
+unit Atlas.IDE.Tracker.Issues.Views;
 
 interface
 

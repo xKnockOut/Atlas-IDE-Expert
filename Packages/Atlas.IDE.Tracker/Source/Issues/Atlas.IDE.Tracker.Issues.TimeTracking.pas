@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Tracker.Issues.TimeTracking;
-
-// Zeit je Issue erfassen (#1267), nur mit issues.timeTracking (Vorgabe aus:
-// weder Anzeige noch Datei noch Dialog).
-// - Uhr (TAtlasTimeClock) für das aktuelle Issue aus „Meine Issues“
-//   (SetIssue): Alle TickMs zählt eine Eingabe in der IDE (GetLastInputInfo,
-//   solange die IDE vorn ist) und ein laufender Debugger-Prozess als aktiv;
-//   Leerlauf über issues.idleMinutes hält die Uhr an.
-// - Jede Minute, beim Wechsel und beim Beenden in die Datei
-//   %LOCALAPPDATA%\Atlas\time.json (TAtlasTimeStore, Sperrdatei; mehrere
-//   IDE-Instanzen zählen nicht doppelt). Scheitert das Schreiben, bleiben die
-//   Spannen im Speicher und gehen beim nächsten Mal mit.
-// - Zeit für das Statusfeld (OnStatus): Kennung, „1:25“ bzw. „1:25 (Pause)“,
-//   Hinweis und die Einträge des Menüs (Pause/Weiter, Zurücksetzen, Zeit
-//   korrigieren, Jetzt buchen, Offene Zeitbuchungen); das Feld zeigt
-//   Atlas.IDE.Tracker.Issues.IssueState zusammen mit dem Zustand (#2124).
-// - Buchen anbieten: beim Beenden (Ended) und beim Wechsel auf ein anderes
-//   Issue (beim nächsten Takt); den Dialog zeigt Atlas.IDE.Tracker.Issues.TimeBooking.
-// - Takt, Zustand der IDE und Rückfragen über TAtlasTrackerViews (Host, Prompts).
-// - {time} für den Beenden-Dialog (#1266) über TimeText, die Zeit im Dialog
-//   selbst (#2123) über Seconds und Booked.
-// Protokoll anonym: nie Kennung, Adresse oder Beschreibung.
+﻿/// <summary>Zeit je Issue in der IDE erfassen, nur mit issues.timeTracking.</summary>
+/// <remarks>
+/// Zeit je Issue erfassen (#1267), nur mit issues.timeTracking (Vorgabe aus:
+/// weder Anzeige noch Datei noch Dialog).
+/// - Uhr (TAtlasTimeClock) für das aktuelle Issue aus „Meine Issues“
+///   (SetIssue): Alle TickMs zählt eine Eingabe in der IDE (GetLastInputInfo,
+///   solange die IDE vorn ist) und ein laufender Debugger-Prozess als aktiv;
+///   Leerlauf über issues.idleMinutes hält die Uhr an.
+/// - Jede Minute, beim Wechsel und beim Beenden in die Datei
+///   %LOCALAPPDATA%\Atlas\time.json (TAtlasTimeStore, Sperrdatei; mehrere
+///   IDE-Instanzen zählen nicht doppelt). Scheitert das Schreiben, bleiben die
+///   Spannen im Speicher und gehen beim nächsten Mal mit.
+/// - Zeit für das Statusfeld (OnStatus): Kennung, „1:25“ bzw. „1:25 (Pause)“,
+///   Hinweis und die Einträge des Menüs (Pause/Weiter, Zurücksetzen, Zeit
+///   korrigieren, Jetzt buchen, Offene Zeitbuchungen); das Feld zeigt
+///   Atlas.IDE.Tracker.Issues.IssueState zusammen mit dem Zustand (#2124).
+/// - Buchen anbieten: beim Beenden (Ended) und beim Wechsel auf ein anderes
+///   Issue (beim nächsten Takt); den Dialog zeigt Atlas.IDE.Tracker.Issues.TimeBooking.
+/// - Takt, Zustand der IDE und Rückfragen über TAtlasTrackerViews (Host, Prompts).
+/// - {time} für den Beenden-Dialog (#1266) über TimeText, die Zeit im Dialog
+///   selbst (#2123) über Seconds und Booked.
+/// Protokoll anonym: nie Kennung, Adresse oder Beschreibung.</remarks>
+unit Atlas.IDE.Tracker.Issues.TimeTracking;
 
 interface
 
@@ -46,6 +47,7 @@ type
     /// <summary>Einträge der Uhr fürs Menü am Feld (Pause, Zurücksetzen, Korrigieren, Buchen, Offene
     /// Zeitbuchungen); nil = keine.</summary>
     Menu: TFunc<TAtlasTrackerMenuEntries>;
+    /// <summary>Feld ohne Inhalt: nichts anzeigen.</summary>
     class function None: TAtlasIdeTimeField; static;
   end;
 
@@ -72,9 +74,13 @@ type
     FBookedOnEnd: string;
     FStatusShown: Boolean;
     FStopped: Boolean;
+    /// <summary>Takt: Aktivität erkennen und das Statusfeld nachführen.</summary>
     procedure Tick;
+    /// <summary>Aktivität erkennen: Debugger-Lauf oder neue Eingabe bei IDE vorn.</summary>
     procedure Detect;
+    /// <summary>Statusfeld mit der Zeit des aktuellen Issues nachführen.</summary>
     procedure UpdateStatus;
+    /// <summary>Statusfeld ausblenden.</summary>
     procedure HideStatus;
     /// <summary>Einträge der Uhr (das Menü zeigt das Statusfeld).</summary>
     function MenuEntries: TAtlasTrackerMenuEntries;
@@ -116,6 +122,7 @@ type
     /// <summary>Der Beenden-Dialog hat ASeconds der Zeit von AKey gebucht (#2123): genau diese Zeit abziehen; das
     /// folgende Ended bietet nichts mehr an.</summary>
     procedure Booked(const AKey: string; ASeconds: Int64);
+    /// <summary>Meldet geänderten Inhalt des Statusfelds.</summary>
     property OnStatus: TAtlasIdeTimeChanged read FStatus write FStatus;
   end;
 

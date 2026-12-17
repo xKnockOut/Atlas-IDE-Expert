@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Tracker.Issues.Markdown;
-
-// Markdown aus YouTrack und GitHub für das Fenster „Atlas-Issue“ (#1264),
-// ohne VCL und Open Tools API.
-// - Blocks zerlegt den Text in Blöcke: Absatz, Überschrift (#…), Listenpunkt
-//   (-, *, +, 1. mit Ebene und Aufgabenkästchen), Zitat (>), Codeblock
-//   (```lang bzw. ~~~ und vier Leerzeichen Einzug), Tabelle (Kopfzeile mit
-//   |---|), Trennlinie und alleinstehendes Bild (![alt](url), <img src=…>).
-//   Einfache Zeilenumbrüche bleiben Umbrüche, wie in Issues bei GitHub und
-//   YouTrack.
-// - InlineRuns setzt einen Absatz in Doku-Läufe; den Fließtext liest
-//   Atlas.IDE.Tracker.Issues.Markdown.Spans.
-// - Segments liefert Doku-Abschnitte und dazwischen die alleinstehenden
-//   Bilder, damit das Fenster sie als Vorschau zeigen kann. Codeblöcke tragen
-//   die Sprache (TAtlasDocRun.Target); Delphi und ohne Angabe werden
-//   eingefärbt.
-// - Links liefert alle Link-Ziele (für Dateien in GitHub-Issues als Anhänge).
-// - Aufgabenlisten (#1273): "- [ ]", "* [x]", "+ [ ]" und nummeriert "1. [ ]",
-//   auch eingerückt; nie in Codeblöcken oder Zitaten. Jeder Punkt trägt seine
-//   Zeile im Text (Line, LastLine), darauf baut Atlas.IDE.Tracker.Issues.Checklist
-//   auf. TAtlasMarkdownTasks wählt die Darstellung: Kästchen (Kommentare),
-//   als Text wie geschrieben (issues.preview.checklists aus) oder anklickbar
-//   mit dem Ziel "atlas-task:<n>" an der Marke (Beschreibung).
-// Kein vollständiges CommonMark: Es geht um eine lesbare Vorschau. Adressen aus
-// dem Text werden hier nicht geprüft; das tut, wer sie öffnet.
+﻿/// <summary>Markdown aus YouTrack und GitHub für das Fenster „Atlas-Issue“ ohne VCL: Blöcke, Fließtext und
+/// Doku.</summary>
+/// <remarks>
+/// Markdown aus YouTrack und GitHub für das Fenster „Atlas-Issue“ (#1264),
+/// ohne VCL und Open Tools API.
+/// - Blocks zerlegt den Text in Blöcke: Absatz, Überschrift (#…), Listenpunkt
+///   (-, *, +, 1. mit Ebene und Aufgabenkästchen), Zitat (&gt;), Codeblock
+///   (```lang bzw. ~~~ und vier Leerzeichen Einzug), Tabelle (Kopfzeile mit
+///   |---|), Trennlinie und alleinstehendes Bild (![alt](url), &lt;img src=…&gt;).
+///   Einfache Zeilenumbrüche bleiben Umbrüche, wie in Issues bei GitHub und
+///   YouTrack.
+/// - InlineRuns setzt einen Absatz in Doku-Läufe; den Fließtext liest
+///   Atlas.IDE.Tracker.Issues.Markdown.Spans.
+/// - Segments liefert Doku-Abschnitte und dazwischen die alleinstehenden
+///   Bilder, damit das Fenster sie als Vorschau zeigen kann. Codeblöcke tragen
+///   die Sprache (TAtlasDocRun.Target); Delphi und ohne Angabe werden
+///   eingefärbt.
+/// - Links liefert alle Link-Ziele (für Dateien in GitHub-Issues als Anhänge).
+/// - Aufgabenlisten (#1273): "- [ ]", "* [x]", "+ [ ]" und nummeriert "1. [ ]",
+///   auch eingerückt; nie in Codeblöcken oder Zitaten. Jeder Punkt trägt seine
+///   Zeile im Text (Line, LastLine), darauf baut Atlas.IDE.Tracker.Issues.Checklist
+///   auf. TAtlasMarkdownTasks wählt die Darstellung: Kästchen (Kommentare),
+///   als Text wie geschrieben (issues.preview.checklists aus) oder anklickbar
+///   mit dem Ziel "atlas-task:&lt;n&gt;" an der Marke (Beschreibung).
+/// Kein vollständiges CommonMark: Es geht um eine lesbare Vorschau. Adressen aus
+/// dem Text werden hier nicht geprüft; das tut, wer sie öffnet.</remarks>
+unit Atlas.IDE.Tracker.Issues.Markdown;
 
 interface
 
@@ -40,13 +42,16 @@ type
     /// </summary>
     cTaskPrefix = 'atlas-task:';
   public
+    /// <summary>Text AText in Blöcke zerlegen (Absatz, Überschrift, Listenpunkt, Code, Zitat …).</summary>
     class function Blocks(const AText: string): TArray<TAtlasMarkdownBlock>; static;
     /// <summary>Läufe eines Absatzes (Markdown im Fließtext); ABold: alles fett (Überschrift, Kopfzeile),
     /// AItalic: alles kursiv (Zitat).</summary>
     class function InlineRuns(const AText: string; ABold, AItalic: Boolean): TAtlasDocRuns; overload; static;
+    /// <summary>Fließtext AText als Doku-Läufe, ohne Fett und Kursiv vorab.</summary>
     class function InlineRuns(const AText: string): TAtlasDocRuns; overload; static;
     /// <summary>Alles als eine Doku (Abschnitt Summary); alleinstehende Bilder als Link.</summary>
     class function ToDoc(const AText: string): TAtlasDoc; overload; static;
+    /// <summary>Text AText als Doku; ATasks bestimmt die Darstellung der Aufgabenpunkte.</summary>
     class function ToDoc(const AText: string; ATasks: TAtlasMarkdownTasks): TAtlasDoc; overload; static;
     /// <summary>Doku-Stücke, getrennt durch alleinstehende Bilder; Aufgaben als Kästchen.</summary>
     class function Segments(const AText: string): TArray<TAtlasMarkdownSegment>; overload; static;

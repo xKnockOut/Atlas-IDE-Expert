@@ -1,48 +1,50 @@
-﻿unit Atlas.IDE.Tracker.Issues.MyIssues;
-
-// Bereich „Meine Issues“ der Willkommensseite (#765), Teil ohne VCL und Open
-// Tools API: was abgefragt wird, wann, was der Bereich zeigt, welches Issue
-// aktiv ist und was „Beginnen“ tut.
-// - Ziel: Anbieter, Adresse und Projekt aus .atlas (Abschnitt "tracker");
-//   issues.tracker ersetzt den Anbieter. Ohne tracker in der .atlas gilt die
-//   persönliche Zuordnung (#1261, issues.projects): Verbindung und
-//   Tracker-Projekt der passenden Zeile.
-// - Abfrage (#1262): die je Projekt gewählte aus issues.queries
-//   (TAtlasTrackerQueries); gemerkt wird ihr Name ("selected") und je Name
-//   die Trefferzahl der letzten Abfrage ("counts") für die Klappliste.
-// - Abfrage beim Anzeigen, höchstens alle DueMinutes Minuten, Zeitlimit
-//   FetchTimeoutMs; ohne Netz bleibt der letzte Stand („Stand vom …“).
-// - Aktives Issue: mit „Beginnen“ gemerkt (Branch oder nur gemerkt); sonst
-//   aus dem Namen des aktuellen Branchs (Branch → Ticket). Ein mit Branch
-//   begonnenes Issue gilt nur auf diesem Branch. „Beenden“ merkt den Branch,
-//   damit er das Issue nicht gleich wieder aktiviert.
-// - Gespeichert wird im Abschnitt "issues" der Projekt-Zusammenfassung
-//   (#592), damit die Seite sofort den letzten Stand zeigt:
-//     "issues": {"provider": "github", "server": "https://github.com",
-//                "project": "owner/repo", "query": "",
-//                "selected": "Mir zugewiesen", "counts": {"Mir zugewiesen": 3},
-//                "attempt": "…", "error": "network", "at": "…",
-//                "items": [{"key": "#753", "number": 753, "title": "…",
-//                           "labels": ["plugin"], "state": "", "priority": "",
-//                           "sprint": "", "pr": 760, "checks": "success",
-//                           "draft": false}, …],
-//                "active": {"key": "#753", "title": "…", "mode": "branch",
-//                           "branch": "feature/753-…", "started": "…"},
-//                "endedBranch": "feature/612-…", "hook": "yes|no|foreign",
-//                "gitDir": "C:\\…\\.git",
-//                "ended": [{"key": "#753", "branch": "…", "at": "…",
-//                           "state": "Fixed", "done": true}],
-//                "reopened": [{"key": "#753", "title": "…", "state": "Open",
-//                              "previous": "Fixed", "at": "…", "endedAt": "…",
-//                              "branch": "…", "commentBy": "…",
-//                              "commentAt": "…", "comment": "…"}]}
-//   (#2127, Atlas.IDE.Tracker.Issues.Reopened).
-//   Unbekannte Felder im Abschnitt gehen beim Schreiben verloren; die übrige
-//   Datei bleibt unverändert (Format 1). Nie Zugangsdaten.
-// - Tracker-Projekt wählen (#1927) und „Alle Tracker-Projekte“ (#1928): Die
-//   IDE legt die Wahl in die Ansicht (ProjectChoices, ProjectKey); bei „Alle“
-//   hängt AddGroup je Tracker-Projekt höchstens PerGroup Zeilen an Items und
-//   merkt Kopf, Trefferzahl und Zustand der Gruppe in Groups.
+﻿/// <summary>Bereich „Meine Issues“ ohne VCL: was abgefragt wird, wann, was der Bereich zeigt und was „Beginnen“
+/// tut.</summary>
+/// <remarks>
+/// Bereich „Meine Issues“ der Willkommensseite (#765), Teil ohne VCL und Open
+/// Tools API: was abgefragt wird, wann, was der Bereich zeigt, welches Issue
+/// aktiv ist und was „Beginnen“ tut.
+/// - Ziel: Anbieter, Adresse und Projekt aus .atlas (Abschnitt "tracker");
+///   issues.tracker ersetzt den Anbieter. Ohne tracker in der .atlas gilt die
+///   persönliche Zuordnung (#1261, issues.projects): Verbindung und
+///   Tracker-Projekt der passenden Zeile.
+/// - Abfrage (#1262): die je Projekt gewählte aus issues.queries
+///   (TAtlasTrackerQueries); gemerkt wird ihr Name ("selected") und je Name
+///   die Trefferzahl der letzten Abfrage ("counts") für die Klappliste.
+/// - Abfrage beim Anzeigen, höchstens alle DueMinutes Minuten, Zeitlimit
+///   FetchTimeoutMs; ohne Netz bleibt der letzte Stand („Stand vom …“).
+/// - Aktives Issue: mit „Beginnen“ gemerkt (Branch oder nur gemerkt); sonst
+///   aus dem Namen des aktuellen Branchs (Branch → Ticket). Ein mit Branch
+///   begonnenes Issue gilt nur auf diesem Branch. „Beenden“ merkt den Branch,
+///   damit er das Issue nicht gleich wieder aktiviert.
+/// - Gespeichert wird im Abschnitt "issues" der Projekt-Zusammenfassung
+///   (#592), damit die Seite sofort den letzten Stand zeigt:
+///     "issues": {"provider": "github", "server": "https://github.com",
+///                "project": "owner/repo", "query": "",
+///                "selected": "Mir zugewiesen", "counts": {"Mir zugewiesen": 3},
+///                "attempt": "…", "error": "network", "at": "…",
+///                "items": [{"key": "#753", "number": 753, "title": "…",
+///                           "labels": ["plugin"], "state": "", "priority": "",
+///                           "sprint": "", "pr": 760, "checks": "success",
+///                           "draft": false}, …],
+///                "active": {"key": "#753", "title": "…", "mode": "branch",
+///                           "branch": "feature/753-…", "started": "…"},
+///                "endedBranch": "feature/612-…", "hook": "yes|no|foreign",
+///                "gitDir": "C:\\…\\.git",
+///                "ended": [{"key": "#753", "branch": "…", "at": "…",
+///                           "state": "Fixed", "done": true}],
+///                "reopened": [{"key": "#753", "title": "…", "state": "Open",
+///                              "previous": "Fixed", "at": "…", "endedAt": "…",
+///                              "branch": "…", "commentBy": "…",
+///                              "commentAt": "…", "comment": "…"}]}
+///   (#2127, Atlas.IDE.Tracker.Issues.Reopened).
+///   Unbekannte Felder im Abschnitt gehen beim Schreiben verloren; die übrige
+///   Datei bleibt unverändert (Format 1). Nie Zugangsdaten.
+/// - Tracker-Projekt wählen (#1927) und „Alle Tracker-Projekte“ (#1928): Die
+///   IDE legt die Wahl in die Ansicht (ProjectChoices, ProjectKey); bei „Alle“
+///   hängt AddGroup je Tracker-Projekt höchstens PerGroup Zeilen an Items und
+///   merkt Kopf, Trefferzahl und Zustand der Gruppe in Groups.</remarks>
+unit Atlas.IDE.Tracker.Issues.MyIssues;
 
 interface
 
@@ -103,12 +105,15 @@ type
     /// <summary>Mit Atlas beendete Issues und Marken „wieder offen“ (#2127).</summary>
     Ended: TArray<TAtlasTrackerEnded>;
     Reopened: TArray<TAtlasTrackerReopen>;
+    /// <summary>Leerer Zustand ohne Issues.</summary>
     class function Empty: TAtlasIssuesState; static;
     /// <summary>Die Liste gehört zu ATarget (Anbieter, Server, Projekt und Abfrage gleich).</summary>
     function Matches(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Issue AKey in den gemerkten Issues; False ohne.</summary>
     function Find(const AKey: string; out AIssue: TAtlasTrackerIssue): Boolean;
     /// <summary>Trefferzahl der letzten Abfrage AName; -1 = noch keine.</summary>
     function CountOf(const AName: string): Integer;
+    /// <summary>Anzahl ACount der Abfrage AName merken; ohne Namen nichts.</summary>
     procedure SetCount(const AName: string; ACount: Integer);
   end;
 
@@ -163,6 +168,7 @@ type
     Folder: string;
     /// <summary>Den Ordner für den worktree gab es schon: nichts angelegt (Outcome Failed).</summary>
     FolderTaken: Boolean;
+    /// <summary>Begonnen, gewechselt oder gemerkt?</summary>
     function Succeeded: Boolean;
   end;
 
@@ -224,6 +230,7 @@ type
     cAttachStatusId = 'atlas.issue.attach';
     cAttachStatusOrder = 31;
   public
+    /// <summary>Name der Art von „Beginnen“ AStart für die Einstellungen.</summary>
     class function StartName(AStart: TAtlasIssueStart): string; static;
     /// <summary>Versionsverwaltung aus der Projekt-Zusammenfassung ("git", "svn", sonst None).</summary>
     class function VcsKindOf(const AText: string): TAtlasVcsKind; static;
@@ -248,6 +255,7 @@ type
     /// EndedBranch); Titel aus der Liste.</summary>
     class function Effective(const AState: TAtlasIssuesState; const AProvider, AProject,
       ABranch: string): TAtlasActiveIssue; static;
+    /// <summary>Was der Bereich für ATarget aus AState zeigt.</summary>
     class function View(const AState: TAtlasIssuesState; const ATarget: TAtlasTrackerTarget;
       const ABranch: string): TAtlasIssuesView; static;
     /// <summary>„Alle Tracker-Projekte“ (#1928): höchstens APerGroup Zeilen aus AGroup an AView.Items hängen und
@@ -310,7 +318,9 @@ type
     /// <summary>Abschnitt "issues" in die Zusammenfassung (über Raw; TAtlasProjectSummaries.ToJson behält ihn).
     /// </summary>
     class procedure Write(var ASummary: TAtlasProjectSummary; const AState: TAtlasIssuesState); static;
+    /// <summary>Zustand AState als JSON.</summary>
     class function ToJson(const AState: TAtlasIssuesState): string; static;
+    /// <summary>Zustand aus AJson; False bei ungültigem Text.</summary>
     class function FromJson(const AJson: string; out AState: TAtlasIssuesState): Boolean; static;
   end;
 

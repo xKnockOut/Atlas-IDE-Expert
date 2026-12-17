@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.BlamePlan;
-
-// Entscheidungen der Issues in der Zeilenhistorie (#1275) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks) ruft sie über IAtlasBlameRules (TAtlasBlameRules in
-// Atlas.IDE.Tracker.Issues.BlameLinks) und selbst nur Editor, Menü,
-// Versionsverwaltung und Vorschau:
-// - Stand je Kennung im Hover: nach der Antwort des Trackers (gefunden, nicht gefunden, Fehler) und was der Hover
-//   zeigt (ohne Netz bleibt ein vorhandener Stand stehen).
-// - Schlüssel der Stände und der Zählung je Bereich und Stand der Arbeitskopie.
-// - Menüeinträge als Zahl (Kennung und Befehl) und welche Klicks auf die Randanzeige Atlas abfängt.
+﻿/// <summary>Entscheidungen der Issues in der Zeilenhistorie, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der Issues in der Zeilenhistorie (#1275) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.Hosting.BlameLinks) ruft sie über IAtlasBlameRules (TAtlasBlameRules in
+/// Atlas.IDE.Tracker.Issues.BlameLinks) und selbst nur Editor, Menü,
+/// Versionsverwaltung und Vorschau:
+/// - Stand je Kennung im Hover: nach der Antwort des Trackers (gefunden, nicht gefunden, Fehler) und was der Hover
+///   zeigt (ohne Netz bleibt ein vorhandener Stand stehen).
+/// - Schlüssel der Stände und der Zählung je Bereich und Stand der Arbeitskopie.
+/// - Menüeinträge als Zahl (Kennung und Befehl) und welche Klicks auf die Randanzeige Atlas abfängt.</remarks>
+unit Atlas.IDE.Tracker.Issues.BlamePlan;
 
 interface
 
@@ -40,8 +41,11 @@ type
       static;
     /// <summary>Fehler zur Anzeige: nur bei „nicht gefunden“ und Fehler der gemerkte AError.</summary>
     class function ShownError(AShown: TAtlasBlameKeyState; AError: TAtlasCiFetchError): TAtlasCiFetchError; static;
+    /// <summary>Menüeintrag aus Kennung (Index) AKey und Befehl ACommand.</summary>
     class function MenuTag(AKey, ACommand: Integer): Integer; static;
+    /// <summary>Befehl aus dem Menüeintrag ATag (Umkehrung von MenuTag).</summary>
     class function MenuCommand(ATag: Integer): Integer; static;
+    /// <summary>Kennung (Index) aus dem Menüeintrag ATag (Umkehrung von MenuTag).</summary>
     class function MenuKey(ATag: Integer): Integer; static;
     /// <summary>Fängt Atlas den Klick ab? Wie bei den Kennungen im Code (TAtlasCodeLinkPlan.Catches).</summary>
     class function Catches(ALeft, ARight, ACtrl, AShift: Boolean): Boolean; static;

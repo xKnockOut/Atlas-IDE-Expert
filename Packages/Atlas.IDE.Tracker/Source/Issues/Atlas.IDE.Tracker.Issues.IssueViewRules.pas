@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueViewRules;
-
-// Entscheidungen der Ansicht „Atlas-Issue“ (#1264, #3093): IAtlasIssueViewRules über die Logik der Vorschau,
-// des Markdowns, der Checklisten, der Verknüpfungen und der Zusammenfassung. Die Steuerung (TAtlasIdeIssuePreview)
-// gibt sie dem Fenster mit SetRules.
+﻿/// <summary>Entscheidungen der Ansicht „Atlas-Issue“ (IAtlasIssueViewRules) über Vorschau, Markdown, Checklisten und
+/// mehr.</summary>
+/// <remarks>
+/// Entscheidungen der Ansicht „Atlas-Issue“ (#1264, #3093): IAtlasIssueViewRules über die Logik der Vorschau,
+/// des Markdowns, der Checklisten, der Verknüpfungen und der Zusammenfassung. Die Steuerung (TAtlasIdeIssuePreview)
+/// gibt sie dem Fenster mit SetRules.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueViewRules;
 
 interface
 
@@ -21,19 +23,33 @@ type
   private
     FComment: IAtlasCommentRules;
   public
+    /// <summary>Regeln mit den Regeln des Kommentarfelds.</summary>
     constructor Create;
+    /// <inheritdoc/>
     function Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>;
+    /// <inheritdoc/>
     function CollapsedComments(ACount: Integer; AExpanded: Boolean): Integer;
+    /// <inheritdoc/>
     function CommentAt(const AComments: TArray<TAtlasTrackerComment>; AAnchor: TDateTime): Integer;
+    /// <inheritdoc/>
     function IsNew(const AComment: TAtlasTrackerComment; AAnchor: TDateTime): Boolean;
+    /// <inheritdoc/>
     function ImageUrl(const ADetails: TAtlasTrackerDetails; const AUrl: string): string;
+    /// <inheritdoc/>
     function Segments(const AText: string; ATasks: TAtlasMarkdownTasks): TArray<TAtlasMarkdownSegment>;
+    /// <inheritdoc/>
     function TaskIndexOf(const ATarget: string; out AIndex: Integer): Boolean;
+    /// <inheritdoc/>
     function ChecklistProgress(const AText: string): TAtlasChecklistProgress;
+    /// <inheritdoc/>
     function LinkGroups(const ALinks: TArray<TAtlasTrackerLink>): TArray<TAtlasTrackerLinkGroup>;
+    /// <inheritdoc/>
     function LinkMark(const ALink: TAtlasTrackerLink): TAtlasTrackerLinkMark;
+    /// <inheritdoc/>
     function LinkProgressText(ADone, ATotal: Integer): string;
+    /// <inheritdoc/>
     function SummaryAsComment(const ASummary: TAtlasIssueSummary; const AHeads: TAtlasIssueSummaryHeads): string;
+    /// <inheritdoc/>
     function Comment: IAtlasCommentRules;
   end;
 

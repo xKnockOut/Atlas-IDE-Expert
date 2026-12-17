@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.TimeClock;
-
-// Uhr für die Zeit des aktuellen Issues (#1267), ohne VCL und Open Tools API.
-// - Activity meldet aktive Arbeit (Eingabe in der IDE, Debugger-Lauf) zum
-//   Zeitpunkt AAt. Zwischen zwei Meldungen mit höchstens IdleMinutes Abstand
-//   läuft die Uhr; ein längerer Abstand ist Leerlauf: Die Spanne endet bei der
-//   letzten Meldung, der Leerlauf zählt nicht.
-// - Tick schließt die offene Spanne, sobald der Leerlauf überschritten ist;
-//   Pause schließt sie und hält die Uhr an, bis Resume.
-// - Take gibt die Spannen für die Datei (TAtlasTimeLog.Add) ab, die offene
-//   bis zur letzten Meldung; die Uhr läuft danach weiter.
-// - SetIssue wechselt das Issue (die offene Spanne gehört dem alten).
-// Die Zeitquelle kommt von außen (Tests mit fester Uhr). Nur in einem Thread
-// benutzen.
+﻿/// <summary>Uhr für die Zeit des aktuellen Issues, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Uhr für die Zeit des aktuellen Issues (#1267), ohne VCL und Open Tools API.
+/// - Activity meldet aktive Arbeit (Eingabe in der IDE, Debugger-Lauf) zum
+///   Zeitpunkt AAt. Zwischen zwei Meldungen mit höchstens IdleMinutes Abstand
+///   läuft die Uhr; ein längerer Abstand ist Leerlauf: Die Spanne endet bei der
+///   letzten Meldung, der Leerlauf zählt nicht.
+/// - Tick schließt die offene Spanne, sobald der Leerlauf überschritten ist;
+///   Pause schließt sie und hält die Uhr an, bis Resume.
+/// - Take gibt die Spannen für die Datei (TAtlasTimeLog.Add) ab, die offene
+///   bis zur letzten Meldung; die Uhr läuft danach weiter.
+/// - SetIssue wechselt das Issue (die offene Spanne gehört dem alten).
+/// Die Zeitquelle kommt von außen (Tests mit fester Uhr). Nur in einem Thread
+/// benutzen.</remarks>
+unit Atlas.IDE.Tracker.Issues.TimeClock;
 
 interface
 
@@ -37,8 +38,10 @@ type
     FStart: TDateTime;
     FLast: TDateTime;
     FDone: TArray<TAtlasTimeSpan>;
+    /// <summary>Offene Spanne bis zur letzten Aktivität abschließen.</summary>
     procedure Close;
   public
+    /// <summary>Uhr mit Zeitquelle ANow; nach AIdleMinutes ohne Aktivität gilt die Arbeit als unterbrochen.</summary>
     constructor Create(const ANow: TAtlasTimeNow; AIdleMinutes: Integer);
     /// <summary>issues.idleMinutes (auf MinIdleMinutes..MaxIdleMinutes begrenzt).</summary>
     procedure SetIdleMinutes(AMinutes: Integer);
@@ -51,7 +54,9 @@ type
     procedure Activity(AAt: TDateTime); overload;
     /// <summary>Offene Spanne nach Leerlauf schließen.</summary>
     procedure Tick;
+    /// <summary>Anhalten und die offene Spanne abschließen.</summary>
     procedure Pause;
+    /// <summary>Wieder zählen.</summary>
     procedure Resume;
     /// <summary>Gezählte Spannen seit dem letzten Take; die offene bis zur letzten Meldung.</summary>
     function Take: TArray<TAtlasTimeSpan>;
@@ -61,7 +66,9 @@ type
     procedure Discard;
     /// <summary>Die Uhr zählt gerade: Issue, nicht angehalten, letzte Meldung innerhalb des Leerlaufs.</summary>
     function Running: Boolean;
+    /// <summary>Issue, für das die Uhr läuft.</summary>
     property Issue: TAtlasTimeIssue read FIssue;
+    /// <summary>Angehalten?</summary>
     property Paused: Boolean read FPaused;
   end;
 

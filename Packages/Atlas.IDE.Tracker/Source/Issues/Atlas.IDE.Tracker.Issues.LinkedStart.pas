@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.LinkedStart;
-
-// „Beginnen“ mit einem verknüpften Branch (#2138, issues.github.linkBranch),
-// ohne VCL und Open Tools API; aus einem Hintergrund-Thread aufrufen.
-// - Nur Git und ein Tracker, der IAtlasTrackerBranchLinker kann (GitHub).
-// - Zeigt origin nicht auf das Repository des Trackers: Foreign. Kennt der
-//   lokale Stand origin/<Branch> schon: Exists. Sonst legt der Tracker den
-//   Branch an und verknüpft ihn (bzw. nennt den schon verknüpften).
-// - Liegt der Branch auf dem Server: fetch origin und auschecken; Git legt
-//   den lokalen Branch mit Upstream an (checkout mit Rateregel für Remotes).
-// - Alles andere geht den lokalen Weg wie bisher; Run meldet, warum.
+﻿/// <summary>„Beginnen“ mit einem verknüpften Branch ohne VCL, aus einem Hintergrund-Thread: nur Git und
+/// GitHub.</summary>
+/// <remarks>
+/// „Beginnen“ mit einem verknüpften Branch (#2138, issues.github.linkBranch),
+/// ohne VCL und Open Tools API; aus einem Hintergrund-Thread aufrufen.
+/// - Nur Git und ein Tracker, der IAtlasTrackerBranchLinker kann (GitHub).
+/// - Zeigt origin nicht auf das Repository des Trackers: Foreign. Kennt der
+///   lokale Stand origin/&lt;Branch&gt; schon: Exists. Sonst legt der Tracker den
+///   Branch an und verknüpft ihn (bzw. nennt den schon verknüpften).
+/// - Liegt der Branch auf dem Server: fetch origin und auschecken; Git legt
+///   den lokalen Branch mit Upstream an (checkout mit Rateregel für Remotes).
+/// - Alles andere geht den lokalen Weg wie bisher; Run meldet, warum.</remarks>
+unit Atlas.IDE.Tracker.Issues.LinkedStart;
 
 interface
 
@@ -36,6 +38,7 @@ type
     /// <summary>Nach dem Auschecken: Hook-Ordner und Verwaltungsordner; sonst ''.</summary>
     Hooks: string;
     GitDir: string;
+    /// <summary>Ergebnis AOutcome für den Branch ABranch; Abruf ohne Fehler.</summary>
     class function Make(AOutcome: TAtlasTrackerBranchLinkOutcome; const ABranch: string): TAtlasLinkedStartResult;
       static;
     /// <summary>Vom Server ausgecheckt; sonst den lokalen Weg gehen.</summary>

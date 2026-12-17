@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.YouTrackFlow;
-
-// Daten der Ablauf-Karte (#2125) aus YouTrack, ohne VCL; Adressen und Lesen
-// der Antworten ohne Netz und daher testbar.
-// - Zustandswechsel: GET <url>/api/activitiesPage?categories=
-//   CustomFieldCategory&issueQuery=project: <Kürzel>&start=<ms> liefert alle
-//   Feldänderungen des Projekts seit start, älteste zuerst, seitenweise über
-//   afterCursor/hasAfter. Auf ein Feld filtern kann die Abfrage nicht; das
-//   Zustandsfeld wählt Atlas aus: per Name (Einstellung bzw. Verbindung),
-//   sonst am Feldtyp "state[…]", sonst an den üblichen Namen. Aus target
-//   kommen Kennung, Titel und Anlage des Issues, aus added/removed die Werte
-//   samt isResolved.
-// - Offene Issues: /api/issues?query=project: <Kürzel> #Unresolved mit
-//   Zustand, Zuständig und Anlage; meine dazu über "for: me".
-// - Grenzen: höchstens cMaxPages Seiten zu cPageSize bzw. cMaxOpen offene
-//   Issues und die Zeitgrenze des Auftrags; was danach fehlt, meldet
-//   Truncated. Scheitert schon die erste Abfrage, gibt es keine Daten.
-// Rechte: Leserecht auf die Issues; Aktivitäten verborgener Issues fehlen.
+﻿/// <summary>Daten der Ablauf-Karte aus YouTrack, ohne VCL; Adressen und Lesen der Antworten testbar.</summary>
+/// <remarks>
+/// Daten der Ablauf-Karte (#2125) aus YouTrack, ohne VCL; Adressen und Lesen
+/// der Antworten ohne Netz und daher testbar.
+/// - Zustandswechsel: GET &lt;url&gt;/api/activitiesPage?categories=
+///   CustomFieldCategory&amp;issueQuery=project: &lt;Kürzel&gt;&amp;start=&lt;ms&gt; liefert alle
+///   Feldänderungen des Projekts seit start, älteste zuerst, seitenweise über
+///   afterCursor/hasAfter. Auf ein Feld filtern kann die Abfrage nicht; das
+///   Zustandsfeld wählt Atlas aus: per Name (Einstellung bzw. Verbindung),
+///   sonst am Feldtyp "state[…]", sonst an den üblichen Namen. Aus target
+///   kommen Kennung, Titel und Anlage des Issues, aus added/removed die Werte
+///   samt isResolved.
+/// - Offene Issues: /api/issues?query=project: &lt;Kürzel&gt; #Unresolved mit
+///   Zustand, Zuständig und Anlage; meine dazu über "for: me".
+/// - Grenzen: höchstens cMaxPages Seiten zu cPageSize bzw. cMaxOpen offene
+///   Issues und die Zeitgrenze des Auftrags; was danach fehlt, meldet
+///   Truncated. Scheitert schon die erste Abfrage, gibt es keine Daten.
+/// Rechte: Leserecht auf die Issues; Aktivitäten verborgener Issues fehlen.</remarks>
+unit Atlas.IDE.Tracker.Issues.YouTrackFlow;
 
 interface
 
@@ -71,6 +72,7 @@ type
     /// <summary>Kennungen aus einer Liste von Issues; False bei ungültigem JSON.</summary>
     class function ParseKeys(const AJson: string; out AKeys: TArray<string>): Boolean; static;
     { IAtlasTrackerFlow }
+    /// <inheritdoc/>
     function LoadFlow(const ARequest: TAtlasFlowRequest; out AData: TAtlasFlowData;
       out AError: TAtlasCiFetchError): Boolean;
   end;

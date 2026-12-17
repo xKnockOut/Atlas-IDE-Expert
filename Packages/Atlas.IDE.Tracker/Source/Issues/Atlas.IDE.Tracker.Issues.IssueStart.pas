@@ -1,42 +1,43 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueStart;
-
-// „Beginnen“ und „Beenden“ von „Meine Issues“ (#765, aus
-// Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
-// - Warnung beim Beginnen (#1279, issues.warnBlocked): vorher liest die
-//   Vorschau die Verknüpfungen; ist ein „hängt ab von“-Issue offen, fragt
-//   Atlas mit „Trotzdem beginnen“ und „ATL-129 ansehen“.
-// - Git legt den Branch nach Muster von der Basis an (main, sonst master) und
-//   checkt ihn aus, SVN kopiert ^/trunk nach ^/branches/<Name>; ein
-//   vorhandener Branch wird nur ausgecheckt. Fehlt der Branch noch, zeigt
-//   Atlas mit vcs.branch.confirm den Dialog „Branch anlegen“ (#1288); ohne
-//   Dialog gelten vcs.branch.git.* (#1289). Bei lokalen Änderungen fragt Atlas
-//   vorher. Mit worktree gilt das Issue für das Projekt im neuen Ordner.
-// - Danach Git-Hook für das Präfix (nach Zustimmung), Tracker nachführen
-//   (#1266) und das Projekt öffnen.
-// - Sprint (#2128, issues.sprintOnStart): Mit Tracker nachführen und einem
-//   laufenden Sprint des Boards im Zwischenspeicher (Sprint-Kachel, sonst
-//   Board), in dem das Issue fehlt, fragt „Beginnen“ vorher (ask) bzw. nimmt
-//   ohne Frage auf (always); Abbrechen bricht das Beginnen ab. Aufgenommen
-//   wird mit dem Nachführen; danach laden Board und Sprint-Kachel neu.
-// - „Beenden“: mit issues.syncState der Dialog „ATL-123 beenden“, sonst die
-//   Rückfrage; danach die Zeiterfassung (#1267).
-// - „Weiterarbeiten“ an einem wieder geöffneten Issue (#2127): wie
-//   „Beginnen“, aber auf dem gemerkten Branch statt nach Muster, ohne Warnung
-//   und ohne den Tracker nachzuführen (der Zustand kam von dort); fehlt der
-//   Branch, fragt Atlas, ob er neu angelegt werden soll. Danach den
-//   Arbeitsstand ohne Rückfrage wiederherstellen (IAtlasIssueWork.Restore).
-// - Verknüpfter Branch (#2138, issues.github.linkBranch, nur Git und GitHub):
-//   Fehlt der Branch noch, legt GitHub ihn an und verknüpft ihn mit dem Issue
-//   (bzw. nennt den schon verknüpften); danach Abruf und Auschecken mit
-//   Upstream, ohne den Dialog „Branch anlegen“. Gibt es ihn schon, fehlt das
-//   Recht oder zeigt origin woandershin, der lokale Weg wie bisher; eine Zeile
-//   in den Meldungen sagt, was geschah (TAtlasLinkedStart).
-// - Weitere Arbeitskopien (#3410, issues.projects[].paths ab dem zweiten
-//   Eintrag): Steht die Haupt-Arbeitskopie danach auf dem Branch, bekommen sie
-//   denselben (TAtlasMyIssues.Follow, ohne Dialog); je Arbeitskopie eine Zeile
-//   in den Meldungen.
-// Arbeit mit der Versionsverwaltung im Hintergrund (TAtlasTrackerVcs.Run), Dialoge
-// im Hauptthread. Protokoll anonym: Art und Ergebnis.
+﻿/// <summary>„Beginnen“ und „Beenden“ von „Meine Issues“: Warnungen, Branch, Sprint, Tracker, Commit-Hook.</summary>
+/// <remarks>
+/// „Beginnen“ und „Beenden“ von „Meine Issues“ (#765, aus
+/// Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
+/// - Warnung beim Beginnen (#1279, issues.warnBlocked): vorher liest die
+///   Vorschau die Verknüpfungen; ist ein „hängt ab von“-Issue offen, fragt
+///   Atlas mit „Trotzdem beginnen“ und „ATL-129 ansehen“.
+/// - Git legt den Branch nach Muster von der Basis an (main, sonst master) und
+///   checkt ihn aus, SVN kopiert ^/trunk nach ^/branches/&lt;Name&gt;; ein
+///   vorhandener Branch wird nur ausgecheckt. Fehlt der Branch noch, zeigt
+///   Atlas mit vcs.branch.confirm den Dialog „Branch anlegen“ (#1288); ohne
+///   Dialog gelten vcs.branch.git.* (#1289). Bei lokalen Änderungen fragt Atlas
+///   vorher. Mit worktree gilt das Issue für das Projekt im neuen Ordner.
+/// - Danach Git-Hook für das Präfix (nach Zustimmung), Tracker nachführen
+///   (#1266) und das Projekt öffnen.
+/// - Sprint (#2128, issues.sprintOnStart): Mit Tracker nachführen und einem
+///   laufenden Sprint des Boards im Zwischenspeicher (Sprint-Kachel, sonst
+///   Board), in dem das Issue fehlt, fragt „Beginnen“ vorher (ask) bzw. nimmt
+///   ohne Frage auf (always); Abbrechen bricht das Beginnen ab. Aufgenommen
+///   wird mit dem Nachführen; danach laden Board und Sprint-Kachel neu.
+/// - „Beenden“: mit issues.syncState der Dialog „ATL-123 beenden“, sonst die
+///   Rückfrage; danach die Zeiterfassung (#1267).
+/// - „Weiterarbeiten“ an einem wieder geöffneten Issue (#2127): wie
+///   „Beginnen“, aber auf dem gemerkten Branch statt nach Muster, ohne Warnung
+///   und ohne den Tracker nachzuführen (der Zustand kam von dort); fehlt der
+///   Branch, fragt Atlas, ob er neu angelegt werden soll. Danach den
+///   Arbeitsstand ohne Rückfrage wiederherstellen (IAtlasIssueWork.Restore).
+/// - Verknüpfter Branch (#2138, issues.github.linkBranch, nur Git und GitHub):
+///   Fehlt der Branch noch, legt GitHub ihn an und verknüpft ihn mit dem Issue
+///   (bzw. nennt den schon verknüpften); danach Abruf und Auschecken mit
+///   Upstream, ohne den Dialog „Branch anlegen“. Gibt es ihn schon, fehlt das
+///   Recht oder zeigt origin woandershin, der lokale Weg wie bisher; eine Zeile
+///   in den Meldungen sagt, was geschah (TAtlasLinkedStart).
+/// - Weitere Arbeitskopien (#3410, issues.projects[].paths ab dem zweiten
+///   Eintrag): Steht die Haupt-Arbeitskopie danach auf dem Branch, bekommen sie
+///   denselben (TAtlasMyIssues.Follow, ohne Dialog); je Arbeitskopie eine Zeile
+///   in den Meldungen.
+/// Arbeit mit der Versionsverwaltung im Hintergrund (TAtlasTrackerVcs.Run), Dialoge
+/// im Hauptthread. Protokoll anonym: Art und Ergebnis.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueStart;
 
 interface
 
@@ -92,43 +93,64 @@ type
     FContext: TAtlasIdeIssuesContext;
     FServices: TAtlasIdeIssuesServices;
     FStatus: TAtlasIdeIssuesStatus;
+    /// <summary>Vor dem Beginnen blockierende Issues im Hintergrund lesen.</summary>
     procedure CheckBlocked(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+    /// <summary>Ergebnis der Prüfung: bei Blockern warnen, sonst weiter.</summary>
     procedure Blocked(const AProject: string; const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue;
       AMode: TAtlasIssueStart; AKnown: Boolean; const ADetails: TAtlasTrackerDetails);
+    /// <summary>Nach der Prüfung: Sprint fragen und beginnen.</summary>
     procedure StartChecked(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
     /// <summary>Sprint für „Beginnen“ (#2128): ASprint gesetzt = aufnehmen; False = abgebrochen.</summary>
     function AskSprint(const AIssue: TAtlasTrackerIssue; out ASprint: TAtlasTrackerSprintRef): Boolean;
     /// <summary>Laufender Sprint ohne AKey im Zwischenspeicher von Sprint-Kachel bzw. Board.</summary>
     class function CachedSprint(const ATarget: TAtlasTrackerTarget; const AKey: string;
       out ASprint: TAtlasTrackerSprintRef): Boolean; static;
+    /// <summary>Beginnen als Auftrag; ohne Dialoge der Versionsverwaltung nicht.</summary>
     procedure StartJob(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart; const AResumeBranch: string;
       const ASprint: TAtlasTrackerSprintRef);
     /// <summary>Nach dem Nachführen: Board und Sprint-Kachel neu laden.</summary>
     function SprintWritten: TProc;
     /// <summary>„Weiterarbeiten“, Branch fehlt: neu anlegen? (sonst abbrechen)</summary>
     class function RecreateGone(const AJob: TAtlasIssueStartJob): Boolean; static;
+    /// <summary>Arbeitskopie für AJob im Hintergrund untersuchen.</summary>
     procedure Inspect(const AJob: TAtlasIssueStartJob; const AOptions: TAtlasIssuesOptions);
+    /// <summary>Nicht begonnen: Hinweis zeigen.</summary>
     procedure NotStarted(const AJob: TAtlasIssueStartJob);
+    /// <summary>Abgebrochen: Hinweis für AProject zeigen.</summary>
     procedure Cancelled(const AProject: string);
+    /// <summary>Untersuchung fertig: Dialog bzw. Vorgabe wählen und ausführen.</summary>
     procedure Prepared(const AJob: TAtlasIssueStartJob);
+    /// <summary>Ohne Dialog die Vorgabe wählen; AAsked: ob schon gefragt wurde.</summary>
     class function DefaultChoice(var AJob: TAtlasIssueStartJob; var AAsked: Boolean): Boolean; static;
+    /// <summary>Dialog der Versionsverwaltung zeigen, wenn nötig; False bei Abbruch.</summary>
     class function DialogChoice(var AJob: TAtlasIssueStartJob): Boolean; static;
+    /// <summary>Bei lokalen Änderungen fragen, sofern noch nicht entschieden.</summary>
     function ConfirmChanges(const AJob: TAtlasIssueStartJob; AAsked: Boolean): Boolean;
+    /// <summary>Branch für AJob im Hintergrund anlegen bzw. wechseln.</summary>
     procedure Run(const AJob: TAtlasIssueStartJob);
+    /// <summary>Ergebnis ausführen: bei gescheitertem Abruf vom lokalen Stand anbieten, sonst abschließen.</summary>
     procedure Executed(const AJob: TAtlasIssueStartJob);
+    /// <summary>Abschluss: Fehler melden, merken, Tracker nachführen, Projekt öffnen.</summary>
     procedure Finished(const AJob: TAtlasIssueStartJob);
+    /// <summary>Fehlschlag melden; True, wenn es einen gab.</summary>
     function ReportFailure(const AJob: TAtlasIssueStartJob): Boolean;
+    /// <summary>Begonnenes Issue im Zustand des Projekts merken.</summary>
     procedure Remember(const AJob: TAtlasIssueStartJob);
+    /// <summary>Tracker nachführen (Zustand, Zuständigkeit); nicht bei „Weiterarbeiten“.</summary>
     procedure Track(const AJob: TAtlasIssueStartJob);
     /// <summary>Je weiterer Arbeitskopie eine Zeile in den Meldungen (#3410).</summary>
     procedure ReportFollowed(const AJob: TAtlasIssueStartJob);
+    /// <summary>Danach das Projekt öffnen; im worktree bzw. frischen Checkout nur nach Rückfrage.</summary>
     procedure OpenAfter(const AJob: TAtlasIssueStartJob);
+    /// <summary>Commit-Hook einmal je Projekt anbieten; ein fremder bleibt unangetastet.</summary>
     procedure AskHook(var AState: TAtlasIssuesState; const AHooks: string);
     /// <summary>Beendet: AWritten ist der in den Tracker geschriebene Zustand ('' = nicht geändert).</summary>
     procedure EndedLocally(const AProject, ABranch, AKey, AWritten: string; AAbandoned: Boolean);
+    /// <summary>Beenden mit Tracker: Dialog zeigen und danach lokal beenden.</summary>
     procedure EndWithTracker(const AProject, ABranch, AKey: string; const AProvider: IAtlasTrackerProvider;
       const ATarget: TAtlasTrackerTarget; const AState: TAtlasIssuesState);
   public
+    /// <summary>Über Kontext, Dienste und Zustand der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
       AStatus: TAtlasIdeIssuesStatus);
     /// <summary>„Beginnen“ für AIssue (Bereich an, kein Beginnen läuft, Projekt vorhanden).</summary>

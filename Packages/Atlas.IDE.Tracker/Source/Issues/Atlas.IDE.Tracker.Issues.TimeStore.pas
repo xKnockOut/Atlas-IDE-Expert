@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.TimeStore;
-
-// Ablage der erfassten Zeit (#1267) ohne VCL und Open Tools API: die Spannen
-// der Uhr (TAtlasTimeClock) in time.json (TAtlasTimeFile, mit Sperrdatei).
-// - Jede Änderung nimmt die noch nicht geschriebenen Spannen mit. Scheitert
-//   das Schreiben (gesperrt, unlesbar), bleiben sie im Speicher und gehen
-//   beim nächsten Mal mit; der Aufrufer erfährt nur den ersten Fehlschlag
-//   einer Reihe (OnFailed).
-// - Die Summe des aktuellen Issues ist der Stand der Datei plus die Zeit, die
-//   noch nicht dort steht.
-// Nur in einem Thread benutzen.
+﻿/// <summary>Ablage der erfassten Zeit in time.json, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Ablage der erfassten Zeit (#1267) ohne VCL und Open Tools API: die Spannen
+/// der Uhr (TAtlasTimeClock) in time.json (TAtlasTimeFile, mit Sperrdatei).
+/// - Jede Änderung nimmt die noch nicht geschriebenen Spannen mit. Scheitert
+///   das Schreiben (gesperrt, unlesbar), bleiben sie im Speicher und gehen
+///   beim nächsten Mal mit; der Aufrufer erfährt nur den ersten Fehlschlag
+///   einer Reihe (OnFailed).
+/// - Die Summe des aktuellen Issues ist der Stand der Datei plus die Zeit, die
+///   noch nicht dort steht.
+/// Nur in einem Thread benutzen.</remarks>
+unit Atlas.IDE.Tracker.Issues.TimeStore;
 
 interface
 
@@ -51,6 +52,7 @@ type
     function Read(out ALog: TAtlasTimeLog): Boolean;
     /// <summary>Keine Meldung mehr über OnFailed (beim Abmelden).</summary>
     procedure Detach;
+    /// <summary>Pfad der Datei time.json.</summary>
     property Path: string read FPath;
   end;
 

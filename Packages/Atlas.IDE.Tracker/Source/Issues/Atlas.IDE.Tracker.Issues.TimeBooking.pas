@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Issues.TimeBooking;
-
-// Erfasste Zeit buchen (#1267), nur mit issues.timeTracking. Die Uhr und das
-// Statusfeld stehen in Atlas.IDE.Tracker.Issues.TimeTracking, die Ablage in
-// Atlas.IDE.Tracker.Issues.TimeStore, die Dialoge hinter IAtlasTimeDialogs.
-// - Der Dialog „… buchen?“ mit Dauer, Arbeitstyp
-//   (YouTrack, nachgeladen) bzw. Kommentar (GitHub) und Beschreibung aus den
-//   Commit-Betreffen (Versionsverwaltung im Hintergrund). „Buchen“ und
-//   „Verwerfen“ ziehen die angezeigte Zeit ab, „Später“ behält sie.
-// - „Offene Zeitbuchungen …“: Liste aus time.json, buchen oder verwerfen.
-// Gebucht wird nur nach Klick, im Hintergrund über TAtlasIdeTrackerSync.
-// Protokoll anonym: Anbieter und Entscheidung, nie Kennung, Adresse oder
-// Beschreibung.
+﻿/// <summary>Erfasste Zeit buchen, nur mit issues.timeTracking.</summary>
+/// <remarks>
+/// Erfasste Zeit buchen (#1267), nur mit issues.timeTracking. Die Uhr und das
+/// Statusfeld stehen in Atlas.IDE.Tracker.Issues.TimeTracking, die Ablage in
+/// Atlas.IDE.Tracker.Issues.TimeStore, die Dialoge hinter IAtlasTimeDialogs.
+/// - Der Dialog „… buchen?“ mit Dauer, Arbeitstyp
+///   (YouTrack, nachgeladen) bzw. Kommentar (GitHub) und Beschreibung aus den
+///   Commit-Betreffen (Versionsverwaltung im Hintergrund). „Buchen“ und
+///   „Verwerfen“ ziehen die angezeigte Zeit ab, „Später“ behält sie.
+/// - „Offene Zeitbuchungen …“: Liste aus time.json, buchen oder verwerfen.
+/// Gebucht wird nur nach Klick, im Hintergrund über TAtlasIdeTrackerSync.
+/// Protokoll anonym: Anbieter und Entscheidung, nie Kennung, Adresse oder
+/// Beschreibung.</remarks>
+unit Atlas.IDE.Tracker.Issues.TimeBooking;
 
 interface
 
@@ -40,6 +41,7 @@ type
     /// <summary>Bindet den Dialog an die Sitzung und lädt Arbeitstypen und „Zeiterfassung aus“ nach.</summary>
     function PrepareHandler(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget;
       const AKey: string; const ASession: IInterface): TAtlasTimeBookPrepared;
+    /// <summary>Buchung für AIssue anbieten, mit Hinweis AText.</summary>
     procedure ShowBook(const AIssue: TAtlasTimeIssue; const AText: string);
     /// <summary>Gebucht oder verworfen: genau die gezeigte Zeit abziehen; was währenddessen dazukam, bleibt.
     /// </summary>

@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssuesContext;
-
-// Gemeinsamer Stand von „Meine Issues“ (#765, aus Atlas.IDE.Tracker.Issues.IdeMyIssues
-// gelöst, #1455): Projekt des Bereichs, Tracker je Projekt (.atlas, sonst
-// persönliche Zuordnung #1261, 5 s zwischengespeichert), Abschnitt "issues"
-// der Projekt-Zusammenfassung, Hinweis, Filter der Sprint-Kachel und die Hooks
-// der Komposition. Die Teile (Dienste, Abfrage, Beginnen, Statusfeld, Befehle)
-// lesen und schreiben hier; was sie beim Besitzer auslösen, geht über
-// IAtlasIdeIssuesActions.
+﻿/// <summary>Gemeinsamer Stand von „Meine Issues“: Projekt, Tracker je Projekt, Zustand und Hooks.</summary>
+/// <remarks>
+/// Gemeinsamer Stand von „Meine Issues“ (#765, aus Atlas.IDE.Tracker.Issues.IdeMyIssues
+/// gelöst, #1455): Projekt des Bereichs, Tracker je Projekt (.atlas, sonst
+/// persönliche Zuordnung #1261, 5 s zwischengespeichert), Abschnitt "issues"
+/// der Projekt-Zusammenfassung, Hinweis, Filter der Sprint-Kachel und die Hooks
+/// der Komposition. Die Teile (Dienste, Abfrage, Beginnen, Statusfeld, Befehle)
+/// lesen und schreiben hier; was sie beim Besitzer auslösen, geht über
+/// IAtlasIdeIssuesActions.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssuesContext;
 
 interface
 
@@ -71,6 +72,7 @@ type
     Project: string;
     Text: string;
     Failed: Boolean;
+    /// <summary>Hinweis AText zum Projekt AProject; AFailed bei Fehlern.</summary>
     class function Create(const AProject, AText: string; AFailed: Boolean): TAtlasIssuesNotice; static;
   end;
 
@@ -109,6 +111,7 @@ type
     /// <summary>Tracker des Projekts AProject mit dem Namen der Verbindung in AConnection ('' ohne bzw. aus der
     /// .atlas); für „Issue anlegen …“ (#1268). Ohne Netz.</summary>
     class function TrackerOf(const AProject: string; out AConnection: string): TAtlasTrackerTarget; static;
+    /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
     /// <summary>%LOCALAPPDATA%\Atlas\issues: Zwischenspeicher der Vorschau, des Boards, Entwürfe der Kommentare
     /// (#1278) und notify.json (#1271).</summary>
@@ -136,6 +139,7 @@ type
     // Bei „Alle Tracker-Projekte“ (#1928): Projekt der zuletzt bedienten Zeile.
     FFocus: string;
   public
+    /// <summary>Auswahl von AOwner.</summary>
     constructor Create(AOwner: TAtlasIdeIssuesContext);
     destructor Destroy; override;
     /// <summary>Projekt des Bereichs: bei fest gewähltem Tracker-Projekt (#1927) dessen „Gilt für“, sonst
@@ -198,7 +202,9 @@ type
     destructor Destroy; override;
     /// <summary>Inhalt der Kachel geändert: der Willkommensseite melden.</summary>
     procedure Changed;
+    /// <summary>Anzeigename des Projekts AProject; '' ohne Willkommensseite.</summary>
     function ProjectName(const AProject: string): string;
+    /// <summary>Tracker des Projekts AProject.</summary>
     function TargetOf(const AProject: string): TAtlasTrackerTarget;
     /// <summary>Ziel und Verbindung für AProject (#1261), cTargetCacheMs zwischengespeichert.</summary>
     function CachedTargetOf(const AProject: string): TAtlasIssuesCachedTarget;
@@ -212,8 +218,11 @@ type
     /// </summary>
     function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget):
       IAtlasCiTransport;
+    /// <summary>Gemerkter Zustand des Projekts AProject.</summary>
     function StateOf(const AProject: string): TAtlasIssuesState;
+    /// <summary>Zustand AState des Projekts AProject speichern.</summary>
     procedure SaveState(const AProject: string; const AState: TAtlasIssuesState);
+    /// <summary>Branch des Projekts AProject; '' ohne Versionsverwaltung.</summary>
     function BranchOf(const AProject: string): string;
     /// <summary>Kennung des aktuellen Issues im Projekt des Bereichs; '' ohne.</summary>
     function ActiveKey: string;
@@ -221,13 +230,19 @@ type
     function ActiveTarget(out ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
     /// <summary>„Beginnen“ gerade möglich (Bereich an, kein Beginnen läuft, Projekt vorhanden)?</summary>
     function CanStart: Boolean;
+    /// <summary>Kann der Benutzer das Token hinterlegen (Einstellung an, Haken gesetzt)?</summary>
     function CanEnterCredentials: Boolean;
+    /// <summary>Kann der Benutzer dem Projekt einen Tracker zuordnen?</summary>
     function CanAssign: Boolean;
     /// <summary>Gehört dem Aufrufer; Stop setzt nil.</summary>
     property Welcome: IAtlasTrackerWelcome read FWelcome write FWelcome;
+    /// <summary>Ist „Meine Issues“ gestartet?</summary>
     property Started: Boolean read FStarted write FStarted;
+    /// <summary>Haken der Komposition.</summary>
     property Hooks: TAtlasIdeIssuesHooks read FHooks write FHooks;
+    /// <summary>Hinweis der Kachel.</summary>
     property Notice: TAtlasIssuesNotice read FNotice write FNotice;
+    /// <summary>Filter der Kachel.</summary>
     property Filter: TAtlasIssuesFilter read FFilter write FFilter;
     /// <summary>Projekt, in dem „Beginnen“ läuft; sperrt ein zweites.</summary>
     property StartProject: string read FStartProject write FStartProject;

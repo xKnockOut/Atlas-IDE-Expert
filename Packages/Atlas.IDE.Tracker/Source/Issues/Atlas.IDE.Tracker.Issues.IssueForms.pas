@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueForms;
-
-// Issue-Vorlagen von GitHub für „Issue anlegen …“ (#2137), ohne VCL und Open
-// Tools API: Formulare (.github/ISSUE_TEMPLATE/*.yml) und Markdown-Vorlagen
-// (*.md mit Kopf) lesen, config.yml (blank_issues_enabled), Vorbelegung aus
-// dem Wissen von Atlas, Pflichtprüfung, Beschreibung und Adresse für „Im
-// Browser fortsetzen“.
-// - Felder: markdown (Hinweistext), input, textarea (mit render), dropdown
-//   (auch multiple, default) und checkboxes (je Option required). Titel-Präfix
-//   (title), labels, assignees, type und projects der Vorlage werden
-//   übernommen.
-// - Vorbelegung: Zuordnung Feld-Id → Text mit Platzhaltern {version}, {ide},
-//   {code}, {finding} und {log} (issues.github.templateFields, .atlas
-//   tracker.templateFields). Ohne zugeordnetes Feld für Code bzw. Befund geht
-//   {log} in das erste textarea mit render, sonst in das erste textarea. In
-//   einem Feld mit render (Codeblock) stehen Code und Text roh, sonst als
-//   Markdown mit Codeblock.
-// - Beschreibung wie GitHub sie aus Formularen baut: „### <label>“, Leerzeile,
-//   Wert; leere Felder „_No response_“, render als Codeblock, checkboxes als
-//   „- [X] …“. So sehen Issues aus der IDE und aus dem Browser gleich aus.
-// - Eine Vorlage mit Konstrukten, die der YAML-Leser nicht kennt, bleibt in der
-//   Liste (Unsupported) und geht nur im Browser.
+﻿/// <summary>Issue-Vorlagen von GitHub für „Issue anlegen …“ ohne VCL: Formulare, Markdown-Vorlagen, config.yml,
+/// Vorbelegung.</summary>
+/// <remarks>
+/// Issue-Vorlagen von GitHub für „Issue anlegen …“ (#2137), ohne VCL und Open
+/// Tools API: Formulare (.github/ISSUE_TEMPLATE/*.yml) und Markdown-Vorlagen
+/// (*.md mit Kopf) lesen, config.yml (blank_issues_enabled), Vorbelegung aus
+/// dem Wissen von Atlas, Pflichtprüfung, Beschreibung und Adresse für „Im
+/// Browser fortsetzen“.
+/// - Felder: markdown (Hinweistext), input, textarea (mit render), dropdown
+///   (auch multiple, default) und checkboxes (je Option required). Titel-Präfix
+///   (title), labels, assignees, type und projects der Vorlage werden
+///   übernommen.
+/// - Vorbelegung: Zuordnung Feld-Id → Text mit Platzhaltern {version}, {ide},
+///   {code}, {finding} und {log} (issues.github.templateFields, .atlas
+///   tracker.templateFields). Ohne zugeordnetes Feld für Code bzw. Befund geht
+///   {log} in das erste textarea mit render, sonst in das erste textarea. In
+///   einem Feld mit render (Codeblock) stehen Code und Text roh, sonst als
+///   Markdown mit Codeblock.
+/// - Beschreibung wie GitHub sie aus Formularen baut: „### &lt;label&gt;“, Leerzeile,
+///   Wert; leere Felder „_No response_“, render als Codeblock, checkboxes als
+///   „- [X] …“. So sehen Issues aus der IDE und aus dem Browser gleich aus.
+/// - Eine Vorlage mit Konstrukten, die der YAML-Leser nicht kennt, bleibt in der
+///   Liste (Unsupported) und geht nur im Browser.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueForms;
 
 interface
 
@@ -51,6 +53,7 @@ type
     class function FactsOf(ACompilerVersion: Double; AIdeBits: Integer): TAtlasIssueFormFacts; static;
     /// <summary>Vorlage nach Endung (.yml, .yaml, .md), nicht config.yml.</summary>
     class function IsFormFile(const AName: string): Boolean; static;
+    /// <summary>Ist AName die Datei config.yml (bzw. config.yaml)?</summary>
     class function IsConfigFile(const AName: string): Boolean; static;
     /// <summary>Eine Vorlage lesen; False, wenn AFile keine Vorlage ist (andere Endung, Formular ohne body).
     /// Nicht lesbares YAML gibt True mit Unsupported.</summary>

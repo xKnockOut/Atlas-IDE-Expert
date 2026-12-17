@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Tracker.Issues.Links;
-
-// Abhängigkeiten und Unteraufgaben eines Issues (#1279), ohne VCL und Open
-// Tools API, damit alles ohne Fenster und ohne Server testbar ist:
-// - YouTrackKind: Art eines YouTrack-Links aus Linktyp und Richtung. Erkannt
-//   am Namen (englisch und deutsch: Depend/Abhängigkeit, Subtask/
-//   Unteraufgabe, Duplicate/Duplikat, Relates/Bezieht sich auf), an
-//   „aggregation“ (Eltern-Kind-Typ) oder an den Beschriftungen („depends on“,
-//   „hängt ab von“, „is required for“, „ist erforderlich für“ …). Richtung
-//   OUTWARD = das gezeigte Issue ist die Quelle (sourceToTarget), INWARD = das
-//   Ziel; Typen mit vertauschten Beschriftungen werden umgedreht.
-// - Groups: der Baum der Vorschau in fester Reihenfolge (hängt ab von,
-//   blockiert, Unteraufgaben, übergeordnet, Duplikat von, dupliziert durch,
-//   bezieht sich auf, erwähnt in, Pull Requests, sonstige); Duplikate,
-//   „bezieht sich auf“ und Erwähnungen eingeklappt.
-// - Progress: erledigte und alle Unteraufgaben („2/3“).
-// - OpenBlockers, WarnOnStart: offene „hängt ab von“-Issues; Grundlage der
-//   Warnung beim Beginnen (issues.warnBlocked) und des Schlosses auf der
-//   Board-Karte (Locked, #1272). Ein Issue mit unbekanntem Zustand warnt nicht.
-// - TextDependencies: GitHub ohne „blocked by“-Beziehungen; Nummern aus
-//   „depends on #12“, „blocked by #12“, „hängt ab von #12“ im Text bzw. am
-//   Zeilenanfang „Benötigt: #12, #13“ (wie in den Issues von Atlas selbst).
+﻿/// <summary>Abhängigkeiten und Unteraufgaben eines Issues ohne VCL: Arten, Gruppen, Fortschritt und Erwähnungen im
+/// Text.</summary>
+/// <remarks>
+/// Abhängigkeiten und Unteraufgaben eines Issues (#1279), ohne VCL und Open
+/// Tools API, damit alles ohne Fenster und ohne Server testbar ist:
+/// - YouTrackKind: Art eines YouTrack-Links aus Linktyp und Richtung. Erkannt
+///   am Namen (englisch und deutsch: Depend/Abhängigkeit, Subtask/
+///   Unteraufgabe, Duplicate/Duplikat, Relates/Bezieht sich auf), an
+///   „aggregation“ (Eltern-Kind-Typ) oder an den Beschriftungen („depends on“,
+///   „hängt ab von“, „is required for“, „ist erforderlich für“ …). Richtung
+///   OUTWARD = das gezeigte Issue ist die Quelle (sourceToTarget), INWARD = das
+///   Ziel; Typen mit vertauschten Beschriftungen werden umgedreht.
+/// - Groups: der Baum der Vorschau in fester Reihenfolge (hängt ab von,
+///   blockiert, Unteraufgaben, übergeordnet, Duplikat von, dupliziert durch,
+///   bezieht sich auf, erwähnt in, Pull Requests, sonstige); Duplikate,
+///   „bezieht sich auf“ und Erwähnungen eingeklappt.
+/// - Progress: erledigte und alle Unteraufgaben („2/3“).
+/// - OpenBlockers, WarnOnStart: offene „hängt ab von“-Issues; Grundlage der
+///   Warnung beim Beginnen (issues.warnBlocked) und des Schlosses auf der
+///   Board-Karte (Locked, #1272). Ein Issue mit unbekanntem Zustand warnt nicht.
+/// - TextDependencies: GitHub ohne „blocked by“-Beziehungen; Nummern aus
+///   „depends on #12“, „blocked by #12“, „hängt ab von #12“ im Text bzw. am
+///   Zeilenanfang „Benötigt: #12, #13“ (wie in den Issues von Atlas selbst).</remarks>
+unit Atlas.IDE.Tracker.Issues.Links;
 
 interface
 

@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Tracker.Issues.Queries;
-
-// Benannte Abfragen für „Meine Issues“ (#1262), ohne VCL und Open Tools API.
-// - TAtlasTrackerQuery: Name, Abfrage in der Syntax des Trackers (ohne
-//   "project: …", das setzt der Anbieter davor), optional Verbindung (Name aus
-//   issues.connections, #1260) und Tracker-Projekt. Persönlich in
-//   %APPDATA%\Atlas\settings.json unter issues.queries
-//   (TAtlasPluginSettings.IssuesQueries, JSON-Text).
-// - Available: die Abfragen, die zum Tracker eines Projekts passen. Ohne
-//   Verbindung gilt eine Abfrage überall; mit Verbindung nur, wo diese
-//   Verbindung gilt (gleicher Name oder gleicher Anbieter und Server, damit
-//   auch der Tracker aus der .atlas passt); mit Projekt nur für dieses
-//   Tracker-Projekt. Passt keine, gilt die Vorgabe des Anbieters
-//   („Mir zugewiesen“, Abfrage leer = IAtlasTrackerProvider.DefaultQuery).
-// - Choose: die gewählte Abfrage je Projekt (gemerkt in der
-//   Projekt-Zusammenfassung); ohne Klappliste (issues.queryPicker aus) oder
-//   wenn es die gewählte nicht mehr gibt, die erste passende.
-// Die Übernahme des früheren issues.query als „Standard“ liegt bei den
-// Einstellungen (Atlas.Plugin.Settings.QueryMigration).
-// Ohne Netz, ohne Dateizugriff.
+﻿/// <summary>Benannte Abfragen für „Meine Issues“ ohne VCL: Name, Abfrage, Verbindung und Tracker-Projekt.</summary>
+/// <remarks>
+/// Benannte Abfragen für „Meine Issues“ (#1262), ohne VCL und Open Tools API.
+/// - TAtlasTrackerQuery: Name, Abfrage in der Syntax des Trackers (ohne
+///   "project: …", das setzt der Anbieter davor), optional Verbindung (Name aus
+///   issues.connections, #1260) und Tracker-Projekt. Persönlich in
+///   %APPDATA%\Atlas\settings.json unter issues.queries
+///   (TAtlasPluginSettings.IssuesQueries, JSON-Text).
+/// - Available: die Abfragen, die zum Tracker eines Projekts passen. Ohne
+///   Verbindung gilt eine Abfrage überall; mit Verbindung nur, wo diese
+///   Verbindung gilt (gleicher Name oder gleicher Anbieter und Server, damit
+///   auch der Tracker aus der .atlas passt); mit Projekt nur für dieses
+///   Tracker-Projekt. Passt keine, gilt die Vorgabe des Anbieters
+///   („Mir zugewiesen“, Abfrage leer = IAtlasTrackerProvider.DefaultQuery).
+/// - Choose: die gewählte Abfrage je Projekt (gemerkt in der
+///   Projekt-Zusammenfassung); ohne Klappliste (issues.queryPicker aus) oder
+///   wenn es die gewählte nicht mehr gibt, die erste passende.
+/// Die Übernahme des früheren issues.query als „Standard“ liegt bei den
+/// Einstellungen (Atlas.Plugin.Settings.QueryMigration).
+/// Ohne Netz, ohne Dateizugriff.</remarks>
+unit Atlas.IDE.Tracker.Issues.Queries;
 
 interface
 
@@ -34,6 +35,7 @@ type
     class function Read(const AJson: string): TArray<TAtlasTrackerQuery>; static;
     /// <summary>JSON-Text für issues.queries; Vorgaben (Builtin) fallen weg.</summary>
     class function ToJson(const AItems: TArray<TAtlasTrackerQuery>): string; static;
+    /// <summary>Index der Abfrage mit dem Namen AName (ohne Groß- und Kleinschreibung); -1 ohne.</summary>
     class function IndexOfName(const AItems: TArray<TAtlasTrackerQuery>; const AName: string): Integer; static;
     /// <summary>Gilt AQuery für ATarget mit der Verbindung AConnectionName ('' bei .atlas ohne Namen)?</summary>
     class function Applies(const AQuery: TAtlasTrackerQuery; const ATarget: TAtlasTrackerTarget;
