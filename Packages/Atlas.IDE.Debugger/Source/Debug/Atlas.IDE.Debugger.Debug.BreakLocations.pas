@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakLocations;
-
-// Haltestellen vorübergehender Haltepunkte, gemeinsam für „Beim nächsten
-// Ereignis anhalten“ (#856) und „Anhalten bei Datenzugriff“ (#870): je Datei
-// und Zeile ein Haltepunkt, dazu die Indizes der Einträge (Handler bzw.
-// Aufrufstellen), die dort liegen.
+﻿/// <summary>Haltestellen vorübergehender Haltepunkte für „Beim nächsten Ereignis anhalten“ und „Anhalten bei
+/// Datenzugriff“.</summary>
+/// <remarks>
+/// Haltestellen vorübergehender Haltepunkte, gemeinsam für „Beim nächsten
+/// Ereignis anhalten“ (#856) und „Anhalten bei Datenzugriff“ (#870): je Datei
+/// und Zeile ein Haltepunkt, dazu die Indizes der Einträge (Handler bzw.
+/// Aufrufstellen), die dort liegen.</remarks>
+unit Atlas.IDE.Debugger.Debug.BreakLocations;
 
 interface
 

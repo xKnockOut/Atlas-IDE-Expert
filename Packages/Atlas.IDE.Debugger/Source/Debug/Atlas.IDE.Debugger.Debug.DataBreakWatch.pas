@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.DataBreakWatch;
-
-// Ablauf von „Anhalten bei Datenzugriff“ (#870) ohne IDE, prüfbar: ob ein Halt
-// neu ist, was Atlas an einer Haltestelle auswertet und wie es entscheidet.
-// Atlas.IDE.Debugger.Debug.Hosting.DataBreak fragt Debugger und Server.
-// - Neuer Halt: Das Programm lief seit dem letzten Weiterlaufen, steht an
-//   einer anderen Stelle, oder steht nach dem Weiterlaufen noch eine Weile an
-//   derselben (dieselbe Zeile in einer Schleife, ohne dass der Takt das Laufen
-//   gesehen hat). Wo Atlas angehalten hat oder der Benutzer steht, ist nie neu,
-//   bis das Programm wieder läuft.
-// - Auswertung: Text (SQL bzw. URL) als Zeichenkette, HTTP-Methode aus dem
-//   Namen des Aufrufs oder dem Ausdruck der Klasse, SQL-Parameter als
-//   „Name=Wert“. Was sich nicht auswerten lässt, zählt als Treffer.
+﻿/// <summary>Ablauf von „Anhalten bei Datenzugriff“ ohne IDE: neuer Halt, Auswertung an der Haltestelle und
+/// Entscheidung.</summary>
+/// <remarks>
+/// Ablauf von „Anhalten bei Datenzugriff“ (#870) ohne IDE, prüfbar: ob ein Halt
+/// neu ist, was Atlas an einer Haltestelle auswertet und wie es entscheidet.
+/// Atlas.IDE.Debugger.Debug.Hosting.DataBreak fragt Debugger und Server.
+/// - Neuer Halt: Das Programm lief seit dem letzten Weiterlaufen, steht an
+///   einer anderen Stelle, oder steht nach dem Weiterlaufen noch eine Weile an
+///   derselben (dieselbe Zeile in einer Schleife, ohne dass der Takt das Laufen
+///   gesehen hat). Wo Atlas angehalten hat oder der Benutzer steht, ist nie neu,
+///   bis das Programm wieder läuft.
+/// - Auswertung: Text (SQL bzw. URL) als Zeichenkette, HTTP-Methode aus dem
+///   Namen des Aufrufs oder dem Ausdruck der Klasse, SQL-Parameter als
+///   „Name=Wert“. Was sich nicht auswerten lässt, zählt als Treffer.</remarks>
+unit Atlas.IDE.Debugger.Debug.DataBreakWatch;
 
 interface
 
@@ -34,7 +36,9 @@ type
     procedure Resumed(const AFileName: string; ALine: Integer; ANow: UInt64);
     /// <summary>Programm steht an AFileName/ALine und bleibt dort, bis es wieder läuft.</summary>
     procedure Held(const AFileName: string; ALine: Integer);
+    /// <summary>Das Programm läuft wieder: der nächste Halt ist neu, ein Festhalten endet.</summary>
     procedure Running;
+    /// <summary>Ist der Halt in AFileName an ALine neu (seit dem letzten Lauf oder an anderer Stelle)?</summary>
     function StoppedAnew(const AFileName: string; ALine: Integer; ANow: UInt64): Boolean;
   end;
 
@@ -44,10 +48,14 @@ type
     /// </summary>
     cSameStopMs = 500;
   private
+    /// <summary>Wertet AExpression aus und liest den Wert als Zeichenkette; False ohne Ausdruck oder wenn das nicht
+    /// geht.</summary>
     class function Text(const AExpression: string; const AEvaluate: TAtlasDataEvaluate; out AText: string): Boolean;
       static;
+    /// <summary>HTTP-Verb des Aufrufs an ASite: ausgewertet, sonst aus der Stelle selbst.</summary>
     class function HttpMethod(const ASite: TAtlasDataSite; const AClass: TAtlasDataClass;
       const AEvaluate: TAtlasDataEvaluate): string; static;
+    /// <summary>Parameter des Aufrufs an ASite als Name=Wert; leer, wenn ihre Zahl nicht auszuwerten ist.</summary>
     class function Params(const ASite: TAtlasDataSite; const AClass: TAtlasDataClass;
       const AEvaluate: TAtlasDataEvaluate): TArray<string>; static;
   public

@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointRules;
-
-// Abhängige Haltepunkte und Trefferbedingungen (#864), Kern ohne IDE.
-// Eine Regel hängt an einem Quelltext-Haltepunkt (Datei, Zeile ab 0) und hat
-// vier Teile, die alle zutreffen müssen (die Bedingung der IDE prüft die IDE
-// selbst, bevor sie hält):
-// - Thread-Filter: Name enthält ein Muster (ohne Groß-/Kleinschreibung),
-//   genau eine Thread-ID oder nur der Hauptthread. Ein Halt in einem anderen
-//   Thread zählt nicht als Treffer.
-// - Trefferbedingung: genau beim n-ten, ab dem n-ten oder bei jedem n-ten
-//   Treffer; gezählt wird je Debug-Sitzung.
-// - Abhängigkeit: Der Haltepunkt ist erst scharf, nachdem der auslösende
-//   (Datei, Zeile) gehalten hat; „bis zum Ende“ bleibt er scharf, „einmal“
-//   wird er nach seinem Halt wieder unscharf, bis der auslösende erneut hält.
-// - Aufrufer (#2548): Nur wenn eine Routine nach TAtlasRoutinePattern im
-//   Aufrufstapel steht; „nur direkter Aufrufer“ prüft nur den Rahmen direkt
-//   unter dem Haltepunkt. Ein Halt ohne passenden Aufrufer zählt nicht als
-//   Treffer, damit „beim 2. Treffer“ nur passende Aufrufe zählt.
-// Decide sagt bei einem Halt an der Zeile der Regel, ob Atlas anhält oder
-// weiterlaufen lässt, und führt Zählung und Scharfschaltung im Zustand nach.
-// JSON: {"format": 1, "rules": [{"file", "line" (ab 1), "hit", "hitCount",
-// "thread", "threadText", "threadId", "triggerFile", "triggerLine" (ab 1),
-// "depend", "caller", "callerDirect"}]}; Namen der Aufzählungen klein wie
-// unten. Dateien ohne "caller" (vor #2548) bleiben lesbar.
+﻿/// <summary>Abhängige Haltepunkte und Trefferbedingungen ohne IDE: Regeln je Haltepunkt und Entscheidung beim
+/// Treffer.</summary>
+/// <remarks>
+/// Abhängige Haltepunkte und Trefferbedingungen (#864), Kern ohne IDE.
+/// Eine Regel hängt an einem Quelltext-Haltepunkt (Datei, Zeile ab 0) und hat
+/// vier Teile, die alle zutreffen müssen (die Bedingung der IDE prüft die IDE
+/// selbst, bevor sie hält):
+/// - Thread-Filter: Name enthält ein Muster (ohne Groß-/Kleinschreibung),
+///   genau eine Thread-ID oder nur der Hauptthread. Ein Halt in einem anderen
+///   Thread zählt nicht als Treffer.
+/// - Trefferbedingung: genau beim n-ten, ab dem n-ten oder bei jedem n-ten
+///   Treffer; gezählt wird je Debug-Sitzung.
+/// - Abhängigkeit: Der Haltepunkt ist erst scharf, nachdem der auslösende
+///   (Datei, Zeile) gehalten hat; „bis zum Ende“ bleibt er scharf, „einmal“
+///   wird er nach seinem Halt wieder unscharf, bis der auslösende erneut hält.
+/// - Aufrufer (#2548): Nur wenn eine Routine nach TAtlasRoutinePattern im
+///   Aufrufstapel steht; „nur direkter Aufrufer“ prüft nur den Rahmen direkt
+///   unter dem Haltepunkt. Ein Halt ohne passenden Aufrufer zählt nicht als
+///   Treffer, damit „beim 2. Treffer“ nur passende Aufrufe zählt.
+/// Decide sagt bei einem Halt an der Zeile der Regel, ob Atlas anhält oder
+/// weiterlaufen lässt, und führt Zählung und Scharfschaltung im Zustand nach.
+/// JSON: {"format": 1, "rules": [{"file", "line" (ab 1), "hit", "hitCount",
+/// "thread", "threadText", "threadId", "triggerFile", "triggerLine" (ab 1),
+/// "depend", "caller", "callerDirect"}]}; Namen der Aufzählungen klein wie
+/// unten. Dateien ohne "caller" (vor #2548) bleiben lesbar.</remarks>
+unit Atlas.IDE.Debugger.Debug.BreakpointRules;
 
 interface
 
@@ -36,6 +38,8 @@ type
   public
     /// <summary>Trifft die Bedingung beim Treffer Nummer AHit (ab 1) zu? Zahlen unter 1 gelten als 1.</summary>
     class function HitMatches(AMode: TAtlasHitMode; ACount, AHit: Integer): Boolean; static;
+    /// <summary>Passt der Thread des Halts AThread zum Thread-Filter der Regel (Name enthält, Haupt- oder anderer
+    /// Thread)?</summary>
     class function ThreadMatches(const ARule: TAtlasBreakpointRule; const AThread: TAtlasStopThread): Boolean;
       static;
     /// <summary>Steht der Aufrufer der Regel in ARoutines (Index 0 = Routine des Haltepunkts selbst)? Ohne
@@ -54,6 +58,7 @@ type
       static;
     /// <summary>Schlüssel für Datei und Zeile (ohne Groß-/Kleinschreibung).</summary>
     class function Key(const AFileName: string; ALine: Integer): string; static;
+    /// <summary>Regeln als JSON-Text zum Speichern, mit Formatnummer.</summary>
     class function ToJson(const ARules: TAtlasBreakpointRuleList): string; static;
     /// <summary>False bei fremdem Format; leere Regeln fallen weg.</summary>
     class function Parse(const AJson: string; out ARules: TAtlasBreakpointRuleList): Boolean; static;
@@ -65,8 +70,11 @@ type
     /// <summary>Haltepunkt verschoben (#841): Regel und Verweise als Auslöser ziehen mit.</summary>
     class procedure Moved(var ARules: TAtlasBreakpointRuleList; const AFileName: string; AFromLine, AToLine: Integer);
       static;
+    /// <summary>Name der Trefferbedingung AMode in der Ablage.</summary>
     class function HitName(AMode: TAtlasHitMode): string; static;
+    /// <summary>Name des Thread-Filters AFilter in der Ablage.</summary>
     class function ThreadName(AFilter: TAtlasThreadFilter): string; static;
+    /// <summary>Name der Abhängigkeit AMode in der Ablage.</summary>
     class function DependName(AMode: TAtlasDependMode): string; static;
   end;
 

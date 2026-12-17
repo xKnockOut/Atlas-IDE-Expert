@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Debugger.Debug.DialogCompletion;
-
-// Vervollständigung in den Debugger-Dialogen (#538), ohne Fenster und ohne IDE:
-//   - TAtlasDebugDialogs erkennt den Dialog an Fensterklasse und Titel
-//     (deutsch und englisch: „Auswerten/Ändern“, „Überwachung …“,
-//     „… Haltepunkt …“) und das Feld an der Beschriftung davor (Label mit
-//     FocusControl): Ausdruck, Bedingung, Log-Ausdruck („Ausdruck auswerten“
-//     bzw. „Eval expression“), dazu Dateiname und Zeilennummer eines
-//     Haltepunkts für den Gültigkeitsbereich. Die IDE-Schicht liest Klasse,
-//     Titel und Beschriftungen und protokolliert sie, damit sich die Erkennung
-//     in neuen Delphi-Versionen nachziehen lässt.
-//   - TAtlasExpressionEdit: Präfix vor der Schreibmarke, wann die Liste von
-//     selbst aufgeht (Buchstabe am Wortanfang oder „.“), und der Text nach dem
-//     Übernehmen.
-//   - TAtlasExpressionHistory: die letzten 20 Ausdrücke je Projekt, neuester
-//     zuerst, ohne Doppelte; als JSON { "projects": { Projekt: [ … ] } }.
-// Die Datenquelle für das Popup steht in Atlas.IDE.Editor.Completion.Providers.Expression.
+﻿/// <summary>Vervollständigung in den Debugger-Dialogen ohne Fenster und IDE: Dialog, Feld, Eingabe und
+/// Verlauf.</summary>
+/// <remarks>
+/// Vervollständigung in den Debugger-Dialogen (#538), ohne Fenster und ohne IDE:
+///   - TAtlasDebugDialogs erkennt den Dialog an Fensterklasse und Titel
+///     (deutsch und englisch: „Auswerten/Ändern“, „Überwachung …“,
+///     „… Haltepunkt …“) und das Feld an der Beschriftung davor (Label mit
+///     FocusControl): Ausdruck, Bedingung, Log-Ausdruck („Ausdruck auswerten“
+///     bzw. „Eval expression“), dazu Dateiname und Zeilennummer eines
+///     Haltepunkts für den Gültigkeitsbereich. Die IDE-Schicht liest Klasse,
+///     Titel und Beschriftungen und protokolliert sie, damit sich die Erkennung
+///     in neuen Delphi-Versionen nachziehen lässt.
+///   - TAtlasExpressionEdit: Präfix vor der Schreibmarke, wann die Liste von
+///     selbst aufgeht (Buchstabe am Wortanfang oder „.“), und der Text nach dem
+///     Übernehmen.
+///   - TAtlasExpressionHistory: die letzten 20 Ausdrücke je Projekt, neuester
+///     zuerst, ohne Doppelte; als JSON { "projects": { Projekt: [ … ] } }.
+/// Die Datenquelle für das Popup steht in Atlas.IDE.Editor.Completion.Providers.Expression.</remarks>
+unit Atlas.IDE.Debugger.Debug.DialogCompletion;
 
 interface
 
@@ -60,6 +62,8 @@ type
   private
     FProjects: TDictionary<string, TArray<string>>;
     FMax: Integer;
+    /// <summary>Schlüssel des Projekts AProject im Verlauf (Pfad ohne Groß-/Kleinschreibung; '' für ohne
+    /// Projekt).</summary>
     class function KeyOf(const AProject: string): string; static;
   public
     /// <summary>Höchstens MaxPerProject Einträge je Projekt.</summary>
@@ -75,9 +79,11 @@ type
     function Remove(const AProject, AExpression: string): Boolean;
     /// <inheritdoc/>
     function GetLimit: Integer;
+    /// <inheritdoc/>
     procedure Clear;
     /// <inheritdoc/>
     function LoadFromText(const AText: string): Boolean;
+    /// <inheritdoc/>
     function ToText: string;
   end;
 

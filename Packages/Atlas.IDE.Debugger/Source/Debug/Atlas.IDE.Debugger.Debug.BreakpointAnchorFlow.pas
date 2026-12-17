@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow;
-
-// Entscheidungen der mitwandernden Haltepunkte (#841) außerhalb von Anker und Suche, ohne IDE prüfbar (#1967): ob sich
-// eine Datei geändert hat, was mit dem Haltepunkt einer Zeile geschieht, was nach dem Nachziehen gilt, wann gespeichert
-// wird und welche alten Verwaisten bleiben. Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors fragt Debugger und
-// Editor.
+﻿/// <summary>Entscheidungen der mitwandernden Haltepunkte außerhalb von Anker und Suche, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der mitwandernden Haltepunkte (#841) außerhalb von Anker und Suche, ohne IDE prüfbar (#1967): ob sich
+/// eine Datei geändert hat, was mit dem Haltepunkt einer Zeile geschieht, was nach dem Nachziehen gilt, wann
+/// gespeichert wird und welche alten Verwaisten bleiben. Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchors fragt
+/// Debugger und Editor.</remarks>
+unit Atlas.IDE.Debugger.Debug.BreakpointAnchorFlow;
 
 interface
 

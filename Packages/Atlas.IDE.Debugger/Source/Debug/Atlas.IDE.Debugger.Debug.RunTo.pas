@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.RunTo;
-
-// Bis hier ausführen per Klick (#851), Kern ohne IDE:
-// - CodeLine: Steht an einer Zeile ausführbarer Code? Näherung aus dem Text:
-//   nur zwischen begin (bzw. asm) und end des Rumpfs einer Routine oder einer
-//   lokalen Routine, ohne Leer- und Kommentarzeilen und ohne Zeilen, die nur
-//   aus begin, end, try, finally, except, else, repeat, then oder do
-//   bestehen. begin und end eines Rumpfs selbst zählen (dort setzt auch die
-//   IDE ihre blauen Punkte).
-// - Haltepunkte überspringen: ToDisable nennt die aktiven Haltepunkte außer
-//   am Ziel. Was Atlas für einen Lauf ändert (Ziel angelegt oder
-//   eingeschaltet, andere ausgeschaltet), hält TAtlasRunToState fest; als JSON
-//   (ToJson/Parse) übersteht es einen Absturz der IDE und wird beim nächsten
-//   Start zurückgesetzt.
-// - Einmaliger Haltepunkt: gewöhnlicher Haltepunkt in der Gruppe cOnceGroup.
+﻿/// <summary>Bis hier ausführen per Klick, Kern ohne IDE: Codezeilen erkennen und Haltepunkte zwischenzeitlich
+/// abschalten.</summary>
+/// <remarks>
+/// Bis hier ausführen per Klick (#851), Kern ohne IDE:
+/// - CodeLine: Steht an einer Zeile ausführbarer Code? Näherung aus dem Text:
+///   nur zwischen begin (bzw. asm) und end des Rumpfs einer Routine oder einer
+///   lokalen Routine, ohne Leer- und Kommentarzeilen und ohne Zeilen, die nur
+///   aus begin, end, try, finally, except, else, repeat, then oder do
+///   bestehen. begin und end eines Rumpfs selbst zählen (dort setzt auch die
+///   IDE ihre blauen Punkte).
+/// - Haltepunkte überspringen: ToDisable nennt die aktiven Haltepunkte außer
+///   am Ziel. Was Atlas für einen Lauf ändert (Ziel angelegt oder
+///   eingeschaltet, andere ausgeschaltet), hält TAtlasRunToState fest; als JSON
+///   (ToJson/Parse) übersteht es einen Absturz der IDE und wird beim nächsten
+///   Start zurückgesetzt.
+/// - Einmaliger Haltepunkt: gewöhnlicher Haltepunkt in der Gruppe cOnceGroup.</remarks>
+unit Atlas.IDE.Debugger.Debug.RunTo;
 
 interface
 
@@ -32,6 +34,7 @@ type
     /// <summary>Ausführbarer Code an ALine (ab 0)? ALines: Zeilen des Textes, APlaces: seine Routinen.</summary>
     class function CodeLine(const ALines: TArray<string>; const APlaces: TArray<TAtlasMethodPlace>;
       ALine: Integer): Boolean; overload; static;
+    /// <summary>Steht an ALine (ab 0) ausführbarer Code im Rumpf einer Routine? Näherung aus dem Text.</summary>
     class function CodeLine(const AText: string; ALine: Integer): Boolean; overload; static;
     /// <summary>Wörter der Zeilen AFirst..ALast, je Zeile: klein, ohne Kommentare und ohne Inhalt von Strings;
     /// Namen nach einem Punkt und &amp;Namen zählen nicht. Für „Nächste Anweisung hier“ (#871).</summary>
@@ -44,6 +47,7 @@ type
       ALine: Integer): TAtlasBreakpointStates; static;
     /// <summary>AStates ohne die Einträge an den Stellen in ADone.</summary>
     class function Without(const AStates, ADone: TAtlasBreakpointStates): TAtlasBreakpointStates; static;
+    /// <summary>Zustand als JSON-Text zum Ablegen.</summary>
     class function ToJson(const AState: TAtlasRunToState): string; static;
     /// <summary>False bei fremdem Format oder ohne Ziel.</summary>
     class function Parse(const AJson: string; out AState: TAtlasRunToState): Boolean; static;
@@ -55,6 +59,7 @@ type
     FLines: TArray<string>;
     FPlaces: TArray<TAtlasMethodPlace>;
   public
+    /// <summary>Codezeilen des Texts AText; Zeilen und Rümpfe werden einmal zerlegt.</summary>
     constructor Create(const AText: string);
     /// <inheritdoc/>
     function IsCode(ALine: Integer): Boolean;

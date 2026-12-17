@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.CallStackParams;
-
-// Parameter eines Rahmens im Fenster „Aufrufstapel“ (#843), ohne VCL und Open Tools API:
-//   - SplitArguments: Werte aus dem Rahmentext der IDE („Unit1.TForm1.Import(5,'a, b',$2A3F2C0)“ → 5, 'a, b',
-//     $2A3F2C0). Kommas in Strings, Klammern und eckigen Klammern trennen nicht; „Name=Wert“ (LLDB) liefert den
-//     Namen mit.
-//   - Namen und Typen kommen vom Server (atlas.server.routineParameters, ReadAnswer); Combine ordnet sie den Werten
-//     zu, wenn die Anzahl passt (bei Methoden darf vorn Self stehen). Sonst bleiben die Werte ohne Namen.
-//   - Auswertung: Was Atlas für einen Parameter auswertet (ExpressionFor) und wie das Ergebnis aussieht
-//     (ObjectText, ValueText). Strings stehen in Anführungszeichen, Objekte mit Klasse und Namensfeld.
+﻿/// <summary>Parameter eines Rahmens im Fenster „Aufrufstapel“ ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Parameter eines Rahmens im Fenster „Aufrufstapel“ (#843), ohne VCL und Open Tools API:
+///   - SplitArguments: Werte aus dem Rahmentext der IDE („Unit1.TForm1.Import(5,'a, b',$2A3F2C0)“ → 5, 'a, b',
+///     $2A3F2C0). Kommas in Strings, Klammern und eckigen Klammern trennen nicht; „Name=Wert“ (LLDB) liefert den
+///     Namen mit.
+///   - Namen und Typen kommen vom Server (atlas.server.routineParameters, ReadAnswer); Combine ordnet sie den Werten
+///     zu, wenn die Anzahl passt (bei Methoden darf vorn Self stehen). Sonst bleiben die Werte ohne Namen.
+///   - Auswertung: Was Atlas für einen Parameter auswertet (ExpressionFor) und wie das Ergebnis aussieht
+///     (ObjectText, ValueText). Strings stehen in Anführungszeichen, Objekte mit Klasse und Namensfeld.</remarks>
+unit Atlas.IDE.Debugger.Debug.CallStackParams;
 
 interface
 

@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.NoSource;
-
-// Fenster „Kein Quelltext“ (#869), ohne IDE: Hält der Debugger in einer
-// Routine ohne Quelltext, ermittelt Atlas den Grund und die Auswege.
-// - TAtlasNoSourcePlace liest die Kopfzeile des obersten Rahmens, wie das
-//   Fenster Aufrufstack der IDE sie zeigt: ":76F3A2B0 KERNELBASE.RaiseException
-//   + 0x62" (Adresse, Modul, Routine) oder "System.SysUtils.FormatFloat(…)".
-//   UnitCandidates nennt die möglichen Units, die längste zuerst
-//   ("Vcl.Forms.TCustomForm.Show" → "Vcl.Forms.TCustomForm", "Vcl.Forms", "Vcl").
-// - TAtlasNoSourceFacts sammelt, was die IDE-Schicht findet: Modul im
-//   Windows-Ordner, DCU und PAS in Such- und Bibliothekspfaden, DCU aus der
-//   Bibliothek von Delphi, Debug-DCUs, {$D-} im Quelltext.
-// - Decide wählt den Grund, Ways die Auswege dazu.
-// - Liste der Units ohne Fenster (debug.noSourcePage.ignoredUnits): durch „;“
-//   oder „,“ getrennt, Groß-/Kleinschreibung egal.
+﻿/// <summary>Fenster „Kein Quelltext“ ohne IDE: Ort, Grund und Auswege beim Halt in einer Routine ohne
+/// Quelltext.</summary>
+/// <remarks>
+/// Fenster „Kein Quelltext“ (#869), ohne IDE: Hält der Debugger in einer
+/// Routine ohne Quelltext, ermittelt Atlas den Grund und die Auswege.
+/// - TAtlasNoSourcePlace liest die Kopfzeile des obersten Rahmens, wie das
+///   Fenster Aufrufstack der IDE sie zeigt: ":76F3A2B0 KERNELBASE.RaiseException
+///   + 0x62" (Adresse, Modul, Routine) oder "System.SysUtils.FormatFloat(…)".
+///   UnitCandidates nennt die möglichen Units, die längste zuerst
+///   ("Vcl.Forms.TCustomForm.Show" → "Vcl.Forms.TCustomForm", "Vcl.Forms", "Vcl").
+/// - TAtlasNoSourceFacts sammelt, was die IDE-Schicht findet: Modul im
+///   Windows-Ordner, DCU und PAS in Such- und Bibliothekspfaden, DCU aus der
+///   Bibliothek von Delphi, Debug-DCUs, {$D-} im Quelltext.
+/// - Decide wählt den Grund, Ways die Auswege dazu.
+/// - Liste der Units ohne Fenster (debug.noSourcePage.ignoredUnits): durch „;“
+///   oder „,“ getrennt, Groß-/Kleinschreibung egal.</remarks>
+unit Atlas.IDE.Debugger.Debug.NoSource;
 
 interface
 
@@ -29,6 +31,7 @@ type
 
   /// <summary>Logik zu TAtlasNoSourcePlace (der Record steht im Vertrag).</summary>
   TAtlasNoSourcePlaceHelper = record helper for TAtlasNoSourcePlace
+    /// <summary>Liest Adresse, Modul und Routine aus der Kopfzeile des obersten Rahmens.</summary>
     class function Parse(const AHeader: string): TAtlasNoSourcePlace; static;
     /// <summary>Mögliche Units der Routine, die längste zuerst; ohne Punkt keine.</summary>
     function UnitCandidates: TArray<string>;
@@ -40,6 +43,7 @@ type
   public const
     cListSeparators: array[0..1] of Char = (';', ',');
   public
+    /// <summary>Grund, warum der Quelltext fehlt (Systemcode, ohne Debug-Infos, Datei nicht gefunden …).</summary>
     class function Decide(const AFacts: TAtlasNoSourceFacts): TAtlasNoSourceReason; static;
     /// <summary>Auswege zu AReason; AHasOwnFrame: weiter unten im Stapel steht eigener Code; ADebugConfiguration:
     /// das Projekt hat eine Konfiguration „Debug“.</summary>
@@ -58,6 +62,8 @@ type
     class function IsUnder(const AFileName: string; const AFolders: TArray<string>): Boolean; static;
     /// <summary>Einträge der Liste, getrimmt, ohne leere.</summary>
     class function Units(const AList: string): TArray<string>; static;
+    /// <summary>Steht die Unit AUnit in der Liste AList (durch Semikolon getrennt, Groß-/Kleinschreibung
+    /// egal)?</summary>
     class function IsIgnored(const AUnit, AList: string): Boolean; static;
     /// <summary>AList mit AUnit (falls noch nicht enthalten), durch „; “ getrennt.</summary>
     class function AddIgnored(const AList, AUnit: string): string; static;

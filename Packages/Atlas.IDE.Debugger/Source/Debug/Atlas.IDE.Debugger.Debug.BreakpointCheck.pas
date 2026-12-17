@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointCheck;
-
-// Haltepunkte, die nicht greifen werden (#577), Kern ohne IDE:
-// - Anfrage an atlas.server.breakpointCheck: die Zeilen der aktiven
-//   Quelltext-Haltepunkte je Datei (Arguments), Antwort lesen (ReadAnswer).
-//   Der Server ordnet ein: Zeile ohne Code (mit nächster Codezeile), inaktiver
-//   Zweig der bedingten Kompilierung, {$D-} aus Unit oder Projekt.
-// - „Gehört nicht zum gestarteten Projekt“ entscheidet die IDE-Seite mit
-//   NotInProject: Die Datei ist Modul eines anderen Projekts der Gruppe, nicht
-//   des gestarteten, und liegt nicht unter dessen Ordner. Units aus Packages
-//   und Bibliotheken (RTL, VCL mit Debug-DCUs) meldet Atlas nicht, weil sie zur
-//   Laufzeit dazukommen können.
-// - Sortiert nach Datei und Zeile; Movable zählt, was sich auf die nächste
-//   Codezeile verschieben lässt.
+﻿/// <summary>Haltepunkte, die nicht greifen werden, ohne IDE: Anfrage an den Server, Antwort und Einordnung.</summary>
+/// <remarks>
+/// Haltepunkte, die nicht greifen werden (#577), Kern ohne IDE:
+/// - Anfrage an atlas.server.breakpointCheck: die Zeilen der aktiven
+///   Quelltext-Haltepunkte je Datei (Arguments), Antwort lesen (ReadAnswer).
+///   Der Server ordnet ein: Zeile ohne Code (mit nächster Codezeile), inaktiver
+///   Zweig der bedingten Kompilierung, {$D-} aus Unit oder Projekt.
+/// - „Gehört nicht zum gestarteten Projekt“ entscheidet die IDE-Seite mit
+///   NotInProject: Die Datei ist Modul eines anderen Projekts der Gruppe, nicht
+///   des gestarteten, und liegt nicht unter dessen Ordner. Units aus Packages
+///   und Bibliotheken (RTL, VCL mit Debug-DCUs) meldet Atlas nicht, weil sie zur
+///   Laufzeit dazukommen können.
+/// - Sortiert nach Datei und Zeile; Movable zählt, was sich auf die nächste
+///   Codezeile verschieben lässt.</remarks>
+unit Atlas.IDE.Debugger.Debug.BreakpointCheck;
 
 interface
 

@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Note;
-
-// Debug-Notiz als Markdown (#582, genutzt von „An Issue anhängen“ #1276), ohne
-// VCL und Open Tools API. Die IDE-Schicht sammelt den Zustand des Halts
-// (TAtlasDebugNoteData); hier entsteht daraus der Text:
-//   # Debug-Notiz
-//   Projekt, Konfiguration, Plattform, Zeit, Thread
-//   ## Ort – Datei:Zeile, Routine, Codeausschnitt (±ContextLines) mit Marke
-//   ## Aufrufstapel – eigener Code (#578) fett
-//   ## Lokale Variablen, ## Überwachte Ausdrücke – Name = Wert, Teile
-//      strukturierter Werte eine Stufe tiefer (aus TAtlasEvalList)
-//   ## Letzte Exception (#517) – Klasse, Meldung, Ort, Anzahl
-//   ## Ereignisprotokoll (#580) – die letzten Zeilen
-// Werte, die wie Geheimnisse aussehen (Name enthält Password, Passwort, Pwd,
-// Secret, Token, ApiKey, Credential), erscheinen als ***: in den
-// Codezeilen, bei Variablen (auch Teile unter einem solchen Namen), im
-// Ereignisprotokoll und in der Meldung der Exception (Redact).
-// Die Überschriften kommen in der Sprache der Oberfläche von außen
-// (TAtlasDebugNoteTexts), Core kennt Atlas.Plugin.Localization.Strings nicht und hat keine
-// eigenen Texte.
+﻿/// <summary>Debug-Notiz als Markdown ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Debug-Notiz als Markdown (#582, genutzt von „An Issue anhängen“ #1276), ohne
+/// VCL und Open Tools API. Die IDE-Schicht sammelt den Zustand des Halts
+/// (TAtlasDebugNoteData); hier entsteht daraus der Text:
+///   # Debug-Notiz
+///   Projekt, Konfiguration, Plattform, Zeit, Thread
+///   ## Ort – Datei:Zeile, Routine, Codeausschnitt (±ContextLines) mit Marke
+///   ## Aufrufstapel – eigener Code (#578) fett
+///   ## Lokale Variablen, ## Überwachte Ausdrücke – Name = Wert, Teile
+///      strukturierter Werte eine Stufe tiefer (aus TAtlasEvalList)
+///   ## Letzte Exception (#517) – Klasse, Meldung, Ort, Anzahl
+///   ## Ereignisprotokoll (#580) – die letzten Zeilen
+/// Werte, die wie Geheimnisse aussehen (Name enthält Password, Passwort, Pwd,
+/// Secret, Token, ApiKey, Credential), erscheinen als ***: in den
+/// Codezeilen, bei Variablen (auch Teile unter einem solchen Namen), im
+/// Ereignisprotokoll und in der Meldung der Exception (Redact).
+/// Die Überschriften kommen in der Sprache der Oberfläche von außen
+/// (TAtlasDebugNoteTexts), Core kennt Atlas.Plugin.Localization.Strings nicht und hat keine
+/// eigenen Texte.</remarks>
+unit Atlas.IDE.Debugger.Debug.Note;
 
 interface
 
@@ -34,6 +35,7 @@ type
 
   /// <summary>Logik zu TAtlasDebugNoteValue (der Record steht im Vertrag).</summary>
   TAtlasDebugNoteValueHelper = record helper for TAtlasDebugNoteValue
+    /// <summary>Wert AName = AValue auf Ebene ALevel; ASecret blendet den Wert in der Notiz aus.</summary>
     class function Create(const AName, AValue: string; ALevel: Integer; ASecret: Boolean): TAtlasDebugNoteValue;
       static;
   end;
@@ -44,6 +46,7 @@ type
 
   /// <summary>Logik zu TAtlasDebugNoteData (der Record steht im Vertrag).</summary>
   TAtlasDebugNoteDataHelper = record helper for TAtlasDebugNoteData
+    /// <summary>Daten ohne Halt, Werte und Exceptions.</summary>
     class function Empty: TAtlasDebugNoteData; static;
   end;
 

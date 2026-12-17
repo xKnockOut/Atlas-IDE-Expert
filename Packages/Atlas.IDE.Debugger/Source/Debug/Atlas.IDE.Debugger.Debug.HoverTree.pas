@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.HoverTree;
-
-// Aufklappbarer Wert im Debug-Hover (#895) ohne IDE:
-//   - TAtlasValueChanges merkt sich je Ausdruck den Wert früherer Halte, getrennt nach Kontext (Thread und
-//     Methode). Observe meldet den alten Wert, wenn er sich seitdem geändert hat. Das Variablenfenster (#853)
-//     kann denselben Kern nutzen.
-//   - TAtlasHoverTree ist der Baum zum Ausdruck im Hover. Die Wurzel wird beim Aufklappen mit Feldnamen
-//     ausgewertet („Ausdruck,r“); ihre Kinder sind die Teile des Ergebnisses (Felder bzw. Elemente „[0]“).
-//     Ein Kind mit zusammengesetztem Wert klappt aus seinen Teilen auf, ein Zeiger oder Objekt („$1A2B“) über
-//     eine eigene Auswertung. Ist der Wert zu lang für den Debugger (gekürzt, etwa ein Array mit 1000 Elementen),
-//     fragt der Baum „Length(Ausdruck)“ und wertet die sichtbaren Elemente einzeln aus. Eigenschaften kommen aus
-//     dem Atlas-Index und sind Getter: erst „auswerten“, dann mit erlaubten Nebenwirkungen ausgewertet.
-//     Höchstens MaxChildren Kinder je Ebene, dann „weitere N …“.
-//   - Auswertungen holt die IDE-Schicht der Reihe nach über NextRequest und gibt das Ergebnis mit SetResult bzw.
-//     SetProperties zurück; Rows liefert die sichtbaren Zeilen für den Tooltip.
-//   - Aufgeklappte Ausdrücke bleiben über Halte aufgeklappt, bis Clear (Ende der Sitzung) sie vergisst.
-//   - AllowCalls (#3110): Der Wert im Hover kam aus einem Ausdruck mit Aufruf (FieldByName('Name').AsString), der
-//     mit Erlaubnis ausgewertet wurde; Kinder, deren Ausdruck den Aufruf enthält, werten dann ebenfalls mit
-//     Nebenwirkungen aus.
+﻿/// <summary>Aufklappbarer Wert im Debug-Hover ohne IDE: Änderungen seit früheren Halten und Baum der Felder.</summary>
+/// <remarks>
+/// Aufklappbarer Wert im Debug-Hover (#895) ohne IDE:
+///   - TAtlasValueChanges merkt sich je Ausdruck den Wert früherer Halte, getrennt nach Kontext (Thread und
+///     Methode). Observe meldet den alten Wert, wenn er sich seitdem geändert hat. Das Variablenfenster (#853)
+///     kann denselben Kern nutzen.
+///   - TAtlasHoverTree ist der Baum zum Ausdruck im Hover. Die Wurzel wird beim Aufklappen mit Feldnamen
+///     ausgewertet („Ausdruck,r“); ihre Kinder sind die Teile des Ergebnisses (Felder bzw. Elemente „[0]“).
+///     Ein Kind mit zusammengesetztem Wert klappt aus seinen Teilen auf, ein Zeiger oder Objekt („$1A2B“) über
+///     eine eigene Auswertung. Ist der Wert zu lang für den Debugger (gekürzt, etwa ein Array mit 1000 Elementen),
+///     fragt der Baum „Length(Ausdruck)“ und wertet die sichtbaren Elemente einzeln aus. Eigenschaften kommen aus
+///     dem Atlas-Index und sind Getter: erst „auswerten“, dann mit erlaubten Nebenwirkungen ausgewertet.
+///     Höchstens MaxChildren Kinder je Ebene, dann „weitere N …“.
+///   - Auswertungen holt die IDE-Schicht der Reihe nach über NextRequest und gibt das Ergebnis mit SetResult bzw.
+///     SetProperties zurück; Rows liefert die sichtbaren Zeilen für den Tooltip.
+///   - Aufgeklappte Ausdrücke bleiben über Halte aufgeklappt, bis Clear (Ende der Sitzung) sie vergisst.
+///   - AllowCalls (#3110): Der Wert im Hover kam aus einem Ausdruck mit Aufruf (FieldByName('Name').AsString), der
+///     mit Erlaubnis ausgewertet wurde; Kinder, deren Ausdruck den Aufruf enthält, werten dann ebenfalls mit
+///     Nebenwirkungen aus.</remarks>
+unit Atlas.IDE.Debugger.Debug.HoverTree;
 
 interface
 
@@ -38,6 +39,7 @@ type
     /// <summary>Werte dieses Halts.</summary>
     FCurrent: TDictionary<string, string>;
   public
+    /// <summary>Leere Ablage früherer Werte.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
@@ -69,32 +71,49 @@ type
     FWantsProperties: Boolean;
     FWantsLength: Boolean;
     FLimit: Integer;
+    /// <summary>Lesezugriff für Children.</summary>
     function GetChild(AIndex: Integer): TAtlasHoverTreeNode;
+    /// <summary>Lesezugriff für ChildCount.</summary>
     function GetChildCount: Integer;
   public
+    /// <summary>Knoten unter AParent (nil an der Wurzel) mit Namen und Ausdruck; Tiefe aus dem Elternknoten.</summary>
     constructor Create(AParent: TAtlasHoverTreeNode; const AName, AExpression: string);
     destructor Destroy; override;
+    /// <summary>Neues Kind mit Namen und Ausdruck; gehört dem Knoten.</summary>
     function AddChild(const AName, AExpression: string): TAtlasHoverTreeNode;
+    /// <summary>Gibt alle Kinder frei.</summary>
     procedure ClearChildren;
     /// <summary>Lässt sich aufklappen: Wert steht fest und ist weder Zahl, String, nil noch Aufzählungswert;
     /// geladen mit mindestens einem Kind.</summary>
     function CanExpand: Boolean;
     /// <summary>Hat ein Kind mit Namen AName.</summary>
     function HasChild(const AName: string): Boolean;
+    /// <summary>Elternknoten; nil an der Wurzel.</summary>
     property Parent: TAtlasHoverTreeNode read FParent;
+    /// <summary>Angezeigter Name (Ausdruck an der Wurzel, Feldname darunter).</summary>
     property Name: string read FName;
+    /// <summary>Ausdruck, mit dem der Wert ausgewertet wird.</summary>
     property Expression: string read FExpression;
+    /// <summary>Tiefe im Baum; 0 an der Wurzel.</summary>
     property Depth: Integer read FDepth;
+    /// <summary>Anzahl der Kinder.</summary>
     property ChildCount: Integer read GetChildCount;
+    /// <summary>Kind AIndex (ab 0).</summary>
     property Children[AIndex: Integer]: TAtlasHoverTreeNode read GetChild;
+    /// <summary>Wert als Text, wie der Debugger ihn liefert.</summary>
     property Text: string read FText write FText;
+    /// <summary>Wert beim früheren Halt, wenn er sich geändert hat; '' sonst.</summary>
     property OldText: string read FOldText write FOldText;
+    /// <summary>Stand des Knotens (offen, ausgewertet, Fehler).</summary>
     property State: TAtlasHoverTreeState read FState write FState;
+    /// <summary>Im Hover aufgeklappt.</summary>
     property Expanded: Boolean read FExpanded write FExpanded;
     /// <summary>Kinder geholt; ohne Kinder ist der Knoten danach ein Blatt.</summary>
     property Loaded: Boolean read FLoaded write FLoaded;
     /// <summary>Auswertung für die Kinder läuft bzw. steht an (Wert mit Feldnamen, dann Eigenschaften).</summary>
     property WantsValue: Boolean read FWantsValue write FWantsValue;
+    /// <summary>Sollen zum Typ die Eigenschaften aus dem Index geholt werden (zusätzlich zu den Feldern des
+    /// Debuggers)?</summary>
     property WantsProperties: Boolean read FWantsProperties write FWantsProperties;
     /// <summary>Wert zu lang (gekürzt): Anzahl der Elemente erfragen, dann einzeln auswerten.</summary>
     property WantsLength: Boolean read FWantsLength write FWantsLength;
@@ -117,13 +136,17 @@ type
     /// <summary>Knoten je Zeile aus Rows; More: Zeile „weitere …“ dieses Knotens.</summary>
     FRowNodes: TArray<TAtlasHoverTreeNode>;
     FRowMore: TArray<Boolean>;
+    /// <summary>Setzt den Wert AText an ANode und den Stand auf ausgewertet.</summary>
     procedure SetValue(ANode: TAtlasHoverTreeNode; const AText: string);
+    /// <summary>Klappt ANode auf oder zu; beim Aufklappen werden die Kinder bei Bedarf angefordert.</summary>
     procedure SetExpanded(ANode: TAtlasHoverTreeNode; AExpanded: Boolean);
     /// <summary>Kinder aus den Teilen von AText; False, wenn AText keine hat.</summary>
     function LoadParts(ANode: TAtlasHoverTreeNode; const AText: string): Boolean;
     /// <summary>Beim Aufklappen: Kinder aus Teilen oder eine Auswertung anfordern.</summary>
     procedure Load(ANode: TAtlasHoverTreeNode);
+    /// <summary>Knoten mit dem Ausdruck AKey unter ANode (einschließlich); nil ohne.</summary>
     function FindNode(ANode: TAtlasHoverTreeNode; const AKey: string): TAtlasHoverTreeNode;
+    /// <summary>Nächste offene Anfrage unter ANode; False, wenn alles ausgewertet ist.</summary>
     function FindRequest(ANode: TAtlasHoverTreeNode; out ARequest: TAtlasHoverTreeRequest): Boolean;
     /// <summary>Anfrage für die Kinder von ANode selbst (Wert, Anzahl, Eigenschaften); False ohne.</summary>
     class function OwnRequest(ANode: TAtlasHoverTreeNode; var ARequest: TAtlasHoverTreeRequest): Boolean; static;
@@ -131,12 +154,14 @@ type
     procedure SetCount(ANode: TAtlasHoverTreeNode; AOk: Boolean; const AText: string);
     /// <summary>Antwort für ein Kind selbst (Getter, Element).</summary>
     procedure SetOwnValue(ANode: TAtlasHoverTreeNode; AOk: Boolean; const AText: string);
+    /// <summary>Hängt die Zeilen der aufgeklappten Kinder von ANode an ARows an.</summary>
     procedure AddRows(ANode: TAtlasHoverTreeNode; var ARows: TArray<TAtlasDebugValueRow>);
     /// <summary>Zeile ARow für ANode anhängen; AMore: „weitere …“ von ANode.</summary>
     procedure AddRow(var ARows: TArray<TAtlasDebugValueRow>; const ARow: TAtlasDebugValueRow;
       ANode: TAtlasHoverTreeNode; AMore: Boolean);
     /// <summary>Zeile ohne Knoten („…“, „weitere …“) unter ANode.</summary>
     class function PlainRow(ANode: TAtlasHoverTreeNode; const AText: string): TAtlasDebugValueRow; static;
+    /// <summary>Zeile des Hovers zu ANode (Ausdruck, Name, Wert, Tiefe, Zustand).</summary>
     function RowOf(ANode: TAtlasHoverTreeNode): TAtlasDebugValueRow;
   public
     /// <summary>AChanges vergleicht mit früheren Halten (nil = ohne).</summary>

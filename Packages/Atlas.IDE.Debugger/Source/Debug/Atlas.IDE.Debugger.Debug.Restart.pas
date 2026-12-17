@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Restart;
-
-// Neu starten mit einem Griff (#872), ohne IDE: Ablaufsteuerung.
-// - TAtlasRestartRun plant die Schritte (Beenden nur bei laufendem Programm,
-//   Bauen nur bei Änderungen, Starten, Zurück an die Stelle im Editor), führt
-//   Buch über Beginn, Ende und Erfolg jedes Schritts und bricht nach einem
-//   Fehler ab. Text liefert die Zeile für die Leiste:
-//   "Beenden 0,3 s ✓ · Bauen 2,1 s ✓ · Starten …".
-// - TAtlasRestartBreakpoints: Haltepunkte, die beim Start der Sitzung an
-//   waren und jetzt aus sind (debug.restart.reenableBreakpoints).
-// Zeiten in Millisekunden von außen, damit sich der Ablauf ohne Uhr testen
-// lässt.
+﻿/// <summary>Neu starten mit einem Griff ohne IDE: Schritte planen, Buch führen und Haltepunkte wieder
+/// einschalten.</summary>
+/// <remarks>
+/// Neu starten mit einem Griff (#872), ohne IDE: Ablaufsteuerung.
+/// - TAtlasRestartRun plant die Schritte (Beenden nur bei laufendem Programm,
+///   Bauen nur bei Änderungen, Starten, Zurück an die Stelle im Editor), führt
+///   Buch über Beginn, Ende und Erfolg jedes Schritts und bricht nach einem
+///   Fehler ab. Text liefert die Zeile für die Leiste:
+///   "Beenden 0,3 s ✓ · Bauen 2,1 s ✓ · Starten …".
+/// - TAtlasRestartBreakpoints: Haltepunkte, die beim Start der Sitzung an
+///   waren und jetzt aus sind (debug.restart.reenableBreakpoints).
+/// Zeiten in Millisekunden von außen, damit sich der Ablauf ohne Uhr testen
+/// lässt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Restart;
 
 interface
 
@@ -25,6 +27,7 @@ type
     FCurrent: Integer;
     FFailed: Boolean;
     FFormat: TFormatSettings;
+    /// <summary>Index des Schritts AStep im Plan; -1, wenn er nicht vorkommt.</summary>
     function IndexOf(AStep: TAtlasRestartStep): Integer;
   public
     /// <summary>Schritte für ARunning (Programm läuft) und AChanged (seit dem letzten Build geändert).</summary>
@@ -35,10 +38,15 @@ type
     procedure Finish(AOk: Boolean; ANowMs: UInt64);
     /// <inheritdoc/>
     function Has(AStep: TAtlasRestartStep): Boolean;
+    /// <inheritdoc/>
     function Current: TAtlasRestartStep;
+    /// <inheritdoc/>
     function Running: Boolean;
+    /// <inheritdoc/>
     function Done: Boolean;
+    /// <inheritdoc/>
     function Failed: Boolean;
+    /// <inheritdoc/>
     function Steps: TArray<TAtlasRestartStepInfo>;
     /// <inheritdoc/>
     function Text(const ACaptions: TAtlasRestartCaptions; const ADone, AFailed: string): string;

@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Debugger.Debug.OpenedFiles;
-
-// Buchführung „vom Debugger geöffnete Dateien“ (#842), ohne VCL und Open Tools
-// API:
-//   - BeginSession merkt die Dateien, die vor der Sitzung offen waren; sie
-//     werden nie geschlossen.
-//   - Eine Datei, die während der Sitzung aufgeht, zählt als vom Debugger
-//     geöffnet, wenn sie die Stelle des Halts ist (F7 in eine Unit der RTL)
-//     oder ein Halt in ihr kurz darauf folgt (cStopWindowMs: Die IDE öffnet
-//     die Datei manchmal, bevor sie den Halt meldet). Was der Benutzer im
-//     Halt selbst öffnet (andere Datei), zählt nicht.
-//   - Fest (Pin) wird eine Datei, an der der Benutzer etwas getan hat (Tippen,
-//     Haltepunkt, Lesezeichen, Anheften); sie bleibt offen.
-//   - ToClose nennt nach der Sitzung, was noch offen und nicht fest ist; die
-//     IDE-Schicht prüft dabei über AKeep, was sich nur dort sehen lässt.
-//   - Vorschau (debug.previewTab): PreviewToClose nennt die vorige vom
-//     Debugger geöffnete Datei, sobald er eine neue öffnet.
-// Dateinamen ohne Unterschied von Groß-/Kleinschreibung und „/“ bzw. „\“.
+﻿/// <summary>Buchführung „vom Debugger geöffnete Dateien“ ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Buchführung „vom Debugger geöffnete Dateien“ (#842), ohne VCL und Open Tools
+/// API:
+///   - BeginSession merkt die Dateien, die vor der Sitzung offen waren; sie
+///     werden nie geschlossen.
+///   - Eine Datei, die während der Sitzung aufgeht, zählt als vom Debugger
+///     geöffnet, wenn sie die Stelle des Halts ist (F7 in eine Unit der RTL)
+///     oder ein Halt in ihr kurz darauf folgt (cStopWindowMs: Die IDE öffnet
+///     die Datei manchmal, bevor sie den Halt meldet). Was der Benutzer im
+///     Halt selbst öffnet (andere Datei), zählt nicht.
+///   - Fest (Pin) wird eine Datei, an der der Benutzer etwas getan hat (Tippen,
+///     Haltepunkt, Lesezeichen, Anheften); sie bleibt offen.
+///   - ToClose nennt nach der Sitzung, was noch offen und nicht fest ist; die
+///     IDE-Schicht prüft dabei über AKeep, was sich nur dort sehen lässt.
+///   - Vorschau (debug.previewTab): PreviewToClose nennt die vorige vom
+///     Debugger geöffnete Datei, sobald er eine neue öffnet.
+/// Dateinamen ohne Unterschied von Groß-/Kleinschreibung und „/“ bzw. „\“.</remarks>
+unit Atlas.IDE.Debugger.Debug.OpenedFiles;
 
 interface
 
@@ -40,10 +41,14 @@ type
     FPending: TDictionary<string, UInt64>;
     FOpened: TList<string>;
     FPreview: string;
+    /// <summary>Index von AFileName unter den vom Debugger geöffneten Dateien; -1 ohne.</summary>
     function IndexOfOpened(const AFileName: string): Integer;
+    /// <summary>Merkt AFileName als vom Debugger geöffnet, wenn sie es noch nicht ist.</summary>
     procedure AddOpened(const AFileName: string);
+    /// <inheritdoc/>
     function GetActive: Boolean;
   public
+    /// <summary>Buchführung ohne Sitzung.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
@@ -59,6 +64,7 @@ type
     procedure Closed(const AFileName: string);
     /// <inheritdoc/>
     procedure Pin(const AFileName: string);
+    /// <inheritdoc/>
     function IsPinned(const AFileName: string): Boolean;
     /// <inheritdoc/>
     function IsOpenedByDebugger(const AFileName: string): Boolean;
@@ -74,7 +80,9 @@ type
     class function NameOf(AMode: TAtlasCloseOpenedFiles): string; static;
     /// <summary>Schlüssel einer Datei: groß, „/“ als „\“.</summary>
     class function KeyOf(const AFileName: string): string; static;
+    /// <inheritdoc/>
     property Active: Boolean read FActive;
+    /// <summary>Zuletzt vom Debugger geöffnete Datei der Vorschau; '' ohne.</summary>
     property Preview: string read FPreview;
   end;
 

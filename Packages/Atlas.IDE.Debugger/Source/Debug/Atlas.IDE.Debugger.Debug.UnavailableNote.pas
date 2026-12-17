@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.UnavailableNote;
-
-// Entscheidungen von „kein Zugriff auf Wert“ (#840) rund um den Hinweis, ohne IDE prüfbar (#1967): ob ein Wert
-// erklärt wird, ob Atlas dafür den Server fragt, welche Projektoption und welcher Ursprung zur Ursache gehören,
-// welche Korrektur ein Klick meint und ob sie zur letzten Erklärung passt. Atlas.IDE.Debugger.Debug.Hosting.Unavailable
-// fragt Debugger, Editor und Server und schreibt die Texte.
+﻿/// <summary>Entscheidungen von „kein Zugriff auf Wert“ rund um den Hinweis, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen von „kein Zugriff auf Wert“ (#840) rund um den Hinweis, ohne IDE prüfbar (#1967): ob ein Wert
+/// erklärt wird, ob Atlas dafür den Server fragt, welche Projektoption und welcher Ursprung zur Ursache gehören,
+/// welche Korrektur ein Klick meint und ob sie zur letzten Erklärung passt.
+/// Atlas.IDE.Debugger.Debug.Hosting.Unavailable fragt Debugger, Editor und Server und schreibt die Texte.</remarks>
+unit Atlas.IDE.Debugger.Debug.UnavailableNote;
 
 interface
 
@@ -30,6 +31,7 @@ type
     class function OptionOf(ACause: TAtlasUnavailableCause): string; static;
     /// <summary>Ursache mit Lage zur Verwendung der Variablen („noch nicht“, „nicht mehr“).</summary>
     class function WithLifetime(ACause: TAtlasUnavailableCause): Boolean; static;
+    /// <summary>Woher der Schalter kommt: Projektoption, Compilerdirektive in der Unit oder unbekannt.</summary>
     class function OriginOf(const ASwitch: TAtlasUnavailableSwitch): TAtlasUnavailableOrigin; static;
     /// <summary>Zwei Sätze mit Leerzeichen; ohne zweiten nur der erste.</summary>
     class function Joined(const AFirst, ASecond: string): string; static;

@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Debugger.Debug.DisplayRules;
-
-// Eigene Wertdarstellung je Typ beim Debuggen (#854), Teil ohne VCL und Open
-// Tools API:
-// - Regeln: aus der Antwort von atlas.server.debugDisplayRules (Kommentar
-//   // atlas-debug: und Attribut [AtlasDebugDisplay] über der Typdeklaration,
-//   dazu die Erben ohne eigene Regel) und aus der Projektdatei .atlas
-//   (debugDisplayRules, für fremde Klassen wie TFDConnection). Eine Regel im
-//   Quelltext schlägt eine gleichnamige aus der Projektdatei.
-// - Suche: zuerst der volle Name (Kunden.TKunde), dann der kurze (TKunde),
-//   dann über die Erben des Servers; FindChain nimmt das erste Glied einer
-//   Vererbungskette (Typ zuerst), das eine Regel hat.
-// - Ersatztext: Jeder Platzhalter wird einzeln als „(Ausdruck).Platzhalter“
-//   ausgewertet. Ohne debug.displayRules.allowCalls nur ohne Nebenwirkungen
-//   (Felder und Eigenschaften mit direktem Feldzugriff); ein Platzhalter mit
-//   Aufruf zeigt dann gleich {?Platzhalter}, ebenso jede gescheiterte
-//   Auswertung. Zeichenketten ohne Anführungszeichen, Zahlen mit Format
-//   ({Betrag:0.00}) über FormatFloat.
-// - Ansicht: Tabelle mit den Unterelementen aus atlas-debug-children, dazu
-//   „Alle Felder“ (AllRows) aus der Feldliste des Debuggers.
+﻿/// <summary>Eigene Wertdarstellung je Typ beim Debuggen ohne VCL und Open Tools API: Regeln und ihre
+/// Anwendung.</summary>
+/// <remarks>
+/// Eigene Wertdarstellung je Typ beim Debuggen (#854), Teil ohne VCL und Open
+/// Tools API:
+/// - Regeln: aus der Antwort von atlas.server.debugDisplayRules (Kommentar
+///   // atlas-debug: und Attribut [AtlasDebugDisplay] über der Typdeklaration,
+///   dazu die Erben ohne eigene Regel) und aus der Projektdatei .atlas
+///   (debugDisplayRules, für fremde Klassen wie TFDConnection). Eine Regel im
+///   Quelltext schlägt eine gleichnamige aus der Projektdatei.
+/// - Suche: zuerst der volle Name (Kunden.TKunde), dann der kurze (TKunde),
+///   dann über die Erben des Servers; FindChain nimmt das erste Glied einer
+///   Vererbungskette (Typ zuerst), das eine Regel hat.
+/// - Ersatztext: Jeder Platzhalter wird einzeln als „(Ausdruck).Platzhalter“
+///   ausgewertet. Ohne debug.displayRules.allowCalls nur ohne Nebenwirkungen
+///   (Felder und Eigenschaften mit direktem Feldzugriff); ein Platzhalter mit
+///   Aufruf zeigt dann gleich {?Platzhalter}, ebenso jede gescheiterte
+///   Auswertung. Zeichenketten ohne Anführungszeichen, Zahlen mit Format
+///   ({Betrag:0.00}) über FormatFloat.
+/// - Ansicht: Tabelle mit den Unterelementen aus atlas-debug-children, dazu
+///   „Alle Felder“ (AllRows) aus der Feldliste des Debuggers.</remarks>
+unit Atlas.IDE.Debugger.Debug.DisplayRules;
 
 interface
 
@@ -40,25 +42,36 @@ type
     FInherits: TDictionary<string, string>;
     /// <summary>Erbe klein → Schreibweise für die Anmeldung beim Debugger.</summary>
     FInheritNames: TDictionary<string, string>;
+    /// <summary>Index der Regel zum Namen AName, voll oder ohne Unit; False ohne.</summary>
     function Lookup(const AName: string; out AIndex: Integer): Boolean;
+    /// <summary>Ordnet den Schlüssel AKey der Regel AIndex zu, sofern er noch frei ist (die erste Regel eines Namens
+    /// gilt).</summary>
     procedure MapName(const AKey: string; AIndex: Integer);
     /// <summary>Regeln aus "rules" (Array) hinzufügen.</summary>
     procedure AddRules(ARules: TJSONValue);
     /// <summary>Erben aus "inherits" (Array) hinzufügen.</summary>
     procedure AddInherits(AInherits: TJSONValue);
   public
+    /// <summary>Leere Regelsammlung.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     procedure Add(const ARule: TAtlasDisplayRule);
+    /// <inheritdoc/>
     procedure AddInherit(const ATypeName, AFrom: string);
     /// <inheritdoc/>
     function LoadJson(const AJson: string): Boolean;
+    /// <inheritdoc/>
     function Find(const ATypeName: string; out ARule: TAtlasDisplayRule): Boolean;
+    /// <inheritdoc/>
     function FindChain(const AChain: array of string; out ARule: TAtlasDisplayRule): Boolean;
     /// <inheritdoc/>
     function TypeNames: TArray<string>;
+    /// <inheritdoc/>
     function Rules: TArray<TAtlasDisplayRule>;
+    /// <inheritdoc/>
     function Count: Integer;
     /// <inheritdoc/>
     function ProjectNames: TArray<string>;

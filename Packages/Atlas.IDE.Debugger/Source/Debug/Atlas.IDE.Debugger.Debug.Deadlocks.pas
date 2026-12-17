@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Deadlocks;
-
-// „Was wartet worauf?“ (#587), ohne VCL und Open Tools API: Wartepunkte aller Threads und bekannte Muster.
-//   - MainWaitsForSynchronize: Der Hauptthread wartet in TThread.WaitFor (etwa im Destruktor eines Threads), ein
-//     anderer Thread wartet in TThread.Synchronize auf den Hauptthread. Keiner kommt weiter; die statische Seite ist
-//     die Regel synchronize-in-destructor.
-//   - SynchronizeBlocked: Ein Thread wartet in Synchronize, der Hauptthread hängt an einer Sperre bzw. einem Ereignis
-//     und arbeitet die Warteschlange nicht ab.
-//   - SameLock: Mehrere Threads warten an derselben Stelle auf TMonitor.Enter bzw. eine Critical Section. Wer die
-//     Sperre hält, liest Atlas nicht (siehe Atlas.IDE.Debugger.Debug.Threads).
-//   - AllBlocked: Jeder Thread mit lesbarem Stapel wartet; keiner läuft (Sleep und die Nachrichtenschleife zählen
-//     nicht als Warten).
+﻿/// <summary>„Was wartet worauf?“ ohne VCL und Open Tools API: Wartepunkte aller Threads und bekannte Muster.</summary>
+/// <remarks>
+/// „Was wartet worauf?“ (#587), ohne VCL und Open Tools API: Wartepunkte aller Threads und bekannte Muster.
+///   - MainWaitsForSynchronize: Der Hauptthread wartet in TThread.WaitFor (etwa im Destruktor eines Threads), ein
+///     anderer Thread wartet in TThread.Synchronize auf den Hauptthread. Keiner kommt weiter; die statische Seite ist
+///     die Regel synchronize-in-destructor.
+///   - SynchronizeBlocked: Ein Thread wartet in Synchronize, der Hauptthread hängt an einer Sperre bzw. einem Ereignis
+///     und arbeitet die Warteschlange nicht ab.
+///   - SameLock: Mehrere Threads warten an derselben Stelle auf TMonitor.Enter bzw. eine Critical Section. Wer die
+///     Sperre hält, liest Atlas nicht (siehe Atlas.IDE.Debugger.Debug.Threads).
+///   - AllBlocked: Jeder Thread mit lesbarem Stapel wartet; keiner läuft (Sleep und die Nachrichtenschleife zählen
+///     nicht als Warten).</remarks>
+unit Atlas.IDE.Debugger.Debug.Deadlocks;
 
 interface
 
@@ -28,6 +29,7 @@ type
 
   /// <summary>Logik zu TAtlasDebugWaitReport (der Record steht im Vertrag).</summary>
   TAtlasDebugWaitReportHelper = record helper for TAtlasDebugWaitReport
+    /// <summary>Wartepunkte aller Threads aus AStacks und die erkannten Muster von Verklemmungen.</summary>
     class function Analyze(const AStacks: TAtlasDebugThreadStacks): TAtlasDebugWaitReport; static;
     /// <summary>Steht der Hauptthread im Destruktor eines Threads (TThread.Destroy im Stapel)?</summary>
     function MainInThreadDestructor: Boolean;

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.EvaluateRows;
-
-// Entscheidungen des Fensters „Auswerten“ (#784) über die Zeilen, ohne IDE prüfbar (#1967): Ergebnis eines
-// Auswerters an einen Knoten, Fehlertext „kein Zugriff“ (#840), Knoten neu auswerten, Felder aus dem Index beim
-// Umschalten der Nebenwirkungen neu holen, Antwort der Feldanfrage, festgeheftete Zeilen beim Projektwechsel.
-// Die IDE (Atlas.IDE.Debugger.Debug.Hosting.Evaluate) wertet aus, zeigt an und führt die Zeitscheiben.
+﻿/// <summary>Entscheidungen des Fensters „Auswerten“ über die Zeilen, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen des Fensters „Auswerten“ (#784) über die Zeilen, ohne IDE prüfbar (#1967): Ergebnis eines
+/// Auswerters an einen Knoten, Fehlertext „kein Zugriff“ (#840), Knoten neu auswerten, Felder aus dem Index beim
+/// Umschalten der Nebenwirkungen neu holen, Antwort der Feldanfrage, festgeheftete Zeilen beim Projektwechsel.
+/// Die IDE (Atlas.IDE.Debugger.Debug.Hosting.Evaluate) wertet aus, zeigt an und führt die Zeitscheiben.</remarks>
+unit Atlas.IDE.Debugger.Debug.EvaluateRows;
 
 interface
 

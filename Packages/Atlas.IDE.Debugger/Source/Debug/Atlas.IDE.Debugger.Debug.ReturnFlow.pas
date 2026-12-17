@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.ReturnFlow;
-
-// Ablauf beim Abholen der Rückgabewerte (#844) ohne IDE. Vor dem Schritt des Benutzers stehen vorübergehende
-// Haltepunkte auf den end-Zeilen der beobachteten Funktionen (TAtlasReturnWatch); dann läuft der Schritt der IDE.
-// Jeder Halt kommt hier an und bekommt eine Aktion:
-// - StepOver (F8 über eine Zeile, Tiefe D): Halt an einer beobachteten end-Zeile auf Tiefe D+1: Result auswerten
-//   (Evaluate), danach „Bis zur Rückkehr“ (Return) zurück in die Aufrufzeile; dort den Schritt mit „Gesamte Routine“
-//   fortsetzen (StepOver), denn die Zeile kann weitere Funktionen aufrufen. Tiefer (Rekursion): weiterlaufen
-//   (Resume), bis der Rahmen des Schritts zurückkehrt.
-// - RunUntilReturn (Umschalt+F8 in einer Funktion, Tiefe D): Halt an ihrer end-Zeile auf Tiefe D: auswerten, dann
-//   „Bis zur Rückkehr“; der nächste Halt (in der Aufrufzeile) beendet den Ablauf. Tiefer: weiterlaufen.
-// Jeder andere Halt (Ende des Schritts, Haltepunkt des Benutzers, unbekannte Tiefe, zu viele Runden) beendet den
-// Ablauf und gehört dem Benutzer (Pass). Zeilen ab 0. Nur im Hauptthread verwenden.
+﻿/// <summary>Ablauf beim Abholen der Rückgabewerte ohne IDE: Aktion je Halt während eines Schritts.</summary>
+/// <remarks>
+/// Ablauf beim Abholen der Rückgabewerte (#844) ohne IDE. Vor dem Schritt des Benutzers stehen vorübergehende
+/// Haltepunkte auf den end-Zeilen der beobachteten Funktionen (TAtlasReturnWatch); dann läuft der Schritt der IDE.
+/// Jeder Halt kommt hier an und bekommt eine Aktion:
+/// - StepOver (F8 über eine Zeile, Tiefe D): Halt an einer beobachteten end-Zeile auf Tiefe D+1: Result auswerten
+///   (Evaluate), danach „Bis zur Rückkehr“ (Return) zurück in die Aufrufzeile; dort den Schritt mit „Gesamte Routine“
+///   fortsetzen (StepOver), denn die Zeile kann weitere Funktionen aufrufen. Tiefer (Rekursion): weiterlaufen
+///   (Resume), bis der Rahmen des Schritts zurückkehrt.
+/// - RunUntilReturn (Umschalt+F8 in einer Funktion, Tiefe D): Halt an ihrer end-Zeile auf Tiefe D: auswerten, dann
+///   „Bis zur Rückkehr“; der nächste Halt (in der Aufrufzeile) beendet den Ablauf. Tiefer: weiterlaufen.
+/// Jeder andere Halt (Ende des Schritts, Haltepunkt des Benutzers, unbekannte Tiefe, zu viele Runden) beendet den
+/// Ablauf und gehört dem Benutzer (Pass). Zeilen ab 0. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.ReturnFlow;
 
 interface
 
@@ -30,13 +31,23 @@ type
     FWatches: TArray<TAtlasReturnWatch>;
     FCurrent: TAtlasReturnWatch;
     FRounds: Integer;
+    /// <summary>Erwartete Stapeltiefe des Halts an einer end-Zeile: einen Rahmen tiefer bei F8, sonst der
+    /// eigene.</summary>
     function ExpectedDepth: Integer;
+    /// <summary>Beobachtete Funktion, deren end-Zeile der Halt AStop trifft; False ohne.</summary>
     function FindWatch(const AStop: TAtlasReturnStop; out AWatch: TAtlasReturnWatch): Boolean;
+    /// <summary>Aktion für einen Halt an einer beobachteten end-Zeile: Result auswerten, bei Rekursion weiterlaufen
+    /// oder Ablauf beenden.</summary>
     function AtWatch(const AStop: TAtlasReturnStop): TAtlasReturnAction;
+    /// <summary>Aktion nach der Rückkehr: Schritt fortsetzen (zurück in der Aufrufzeile) oder beenden.</summary>
     function AfterReturn(const AStop: TAtlasReturnStop): TAtlasReturnAction;
+    /// <summary>Beendet den Ablauf; der Halt geht an die IDE.</summary>
     function Finish: TAtlasReturnAction;
+    /// <inheritdoc/>
     function GetMode: TAtlasReturnMode;
+    /// <inheritdoc/>
     function GetOrigin: TAtlasReturnStop;
+    /// <inheritdoc/>
     function GetCurrent: TAtlasReturnWatch;
   public
     /// <inheritdoc/>
@@ -48,12 +59,17 @@ type
     function Returned: TAtlasReturnAction;
     /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
     function Active: Boolean;
+    /// <summary>Art des laufenden Schritts.</summary>
     property Mode: TAtlasReturnMode read FMode;
+    /// <summary>Phase des Ablaufs (ruht, läuft, wertet aus).</summary>
     property Phase: TAtlasReturnPhase read FPhase;
+    /// <summary>Halt, an dem der Ablauf begann.</summary>
     property Origin: TAtlasReturnStop read FOrigin;
     /// <inheritdoc/>
     property Current: TAtlasReturnWatch read FCurrent;
+    /// <summary>Beobachtete Funktionen des laufenden Schritts.</summary>
     property Watches: TArray<TAtlasReturnWatch> read FWatches;
   end;
 

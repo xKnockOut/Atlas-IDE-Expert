@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Debugger.Debug.IgnoreList;
-
-// Exceptions, die Atlas beim Debuggen still fortsetzt (#517, #783), ohne VCL
-// und Open Tools API:
-//   - Klassen („Klasse künftig ignorieren“ im Exception-Verlauf, #517):
-//     gelten für alle Projekte, Groß-/Kleinschreibung egal.
-//   - Orte („Nur an dieser Stelle ignorieren“ in der Exception-Leiste, #783):
-//     Klasse + Datei + Zeile je Projekt.
-//   - Regeln (TAtlasExceptionRule, #2549): Klasse mit Muster für die Meldung
-//     und Aktion; sie gehen Klassen und Orten vor.
-// Die Liste der IDE („Diese Exception-Klasse ignorieren“ in den
-// Debugger-Optionen) bleibt unberührt; Atlas setzt still fort, indem es den
-// Dialog der IDE mit „Fortsetzen“ schließt (Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog).
-// Ablage %LOCALAPPDATA%\Atlas\debug-ignore.json über TAtlasDataFile (atomar,
-// unbrauchbare Datei als .defekt daneben), Format 1:
-//   {"format": 1, "classes": ["EConvertError"],
-//    "locations": [{"project": "C:\\App\\App.dproj", "class": "EConvertError",
-//                   "file": "C:\\App\\Unit1.pas", "line": 42}],
-//    "rules": [ … siehe Atlas.IDE.Debugger.Debug.ExceptionRules … ]}
-// Dateien ohne "rules" bleiben lesbar und werden beim Speichern ergänzt.
+﻿/// <summary>Exceptions, die Atlas beim Debuggen still fortsetzt, ohne VCL und Open Tools API: Klassen, Stellen und
+/// Regeln.</summary>
+/// <remarks>
+/// Exceptions, die Atlas beim Debuggen still fortsetzt (#517, #783), ohne VCL
+/// und Open Tools API:
+///   - Klassen („Klasse künftig ignorieren“ im Exception-Verlauf, #517):
+///     gelten für alle Projekte, Groß-/Kleinschreibung egal.
+///   - Orte („Nur an dieser Stelle ignorieren“ in der Exception-Leiste, #783):
+///     Klasse + Datei + Zeile je Projekt.
+///   - Regeln (TAtlasExceptionRule, #2549): Klasse mit Muster für die Meldung
+///     und Aktion; sie gehen Klassen und Orten vor.
+/// Die Liste der IDE („Diese Exception-Klasse ignorieren“ in den
+/// Debugger-Optionen) bleibt unberührt; Atlas setzt still fort, indem es den
+/// Dialog der IDE mit „Fortsetzen“ schließt (Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog).
+/// Ablage %LOCALAPPDATA%\Atlas\debug-ignore.json über TAtlasDataFile (atomar,
+/// unbrauchbare Datei als .defekt daneben), Format 1:
+///   {"format": 1, "classes": ["EConvertError"],
+///    "locations": [{"project": "C:\\App\\App.dproj", "class": "EConvertError",
+///                   "file": "C:\\App\\Unit1.pas", "line": 42}],
+///    "rules": [ … siehe Atlas.IDE.Debugger.Debug.ExceptionRules … ]}
+/// Dateien ohne "rules" bleiben lesbar und werden beim Speichern ergänzt.</remarks>
+unit Atlas.IDE.Debugger.Debug.IgnoreList;
 
 interface
 
@@ -30,6 +32,8 @@ type
 
   /// <summary>Logik zu TAtlasDebugIgnoredLocation (der Record steht im Vertrag).</summary>
   TAtlasDebugIgnoredLocationHelper = record helper for TAtlasDebugIgnoredLocation
+    /// <summary>Gehört die Stelle zu Projekt, Klasse, Datei und Zeile (Klasse und Pfade ohne
+    /// Groß-/Kleinschreibung)?</summary>
     function Matches(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
   end;
 
@@ -37,13 +41,17 @@ type
 
   /// <summary>Logik zu TAtlasDebugIgnoreList (der Record steht im Vertrag).</summary>
   TAtlasDebugIgnoreListHelper = record helper for TAtlasDebugIgnoreList
+    /// <summary>Wird die Klasse AClass ignoriert (Groß-/Kleinschreibung egal)?</summary>
     function IgnoresClass(const AClass: string): Boolean;
     /// <summary>True, wenn die Klasse neu dazukam.</summary>
     function AddClass(const AClass: string): Boolean;
     /// <summary>True, wenn die Klasse in der Liste stand.</summary>
     function RemoveClass(const AClass: string): Boolean;
+    /// <summary>Wird die Exception AClass an dieser Stelle ignoriert?</summary>
     function IgnoresLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
+    /// <summary>Nimmt die Stelle auf; False, wenn sie unvollständig ist oder schon ignoriert wird.</summary>
     function AddLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
+    /// <summary>Entfernt die Stelle; False, wenn sie nicht ignoriert wurde.</summary>
     function RemoveLocation(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
     /// <summary>Wird die Exception still fortgesetzt (Klasse oder Ort)?</summary>
     function Ignores(const AProject, AClass, AFileName: string; ALine: Integer): Boolean;
@@ -55,10 +63,13 @@ type
     function HasMessageRules(const AClass: string): Boolean;
     /// <summary>Orte eines Projekts.</summary>
     function LocationsOf(const AProject: string): TArray<TAtlasDebugIgnoredLocation>;
+    /// <summary>Liste als JSON-Text mit Formatnummer.</summary>
     function ToJson: string;
     /// <summary>Liest das Format; AValid False bei unbrauchbarem Text. Unbrauchbare Einträge entfallen.</summary>
     class function Parse(const AText: string; out AValid: Boolean): TAtlasDebugIgnoreList; static;
+    /// <summary>Liest die Liste aus AFolder; ohne Ordner, ohne Datei oder bei unbrauchbarer Datei leer.</summary>
     class function Load(const AFolder: string): TAtlasDebugIgnoreList; static;
+    /// <summary>Schreibt AList nach AFolder; False ohne Ordner oder wenn das Schreiben scheitert.</summary>
     class function Save(const AFolder: string; const AList: TAtlasDebugIgnoreList): Boolean; static;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.WhyHereFlow;
-
-// Entscheidungen von „Warum bin ich hier?“ (#1878) und der Vorhersage (#2169) außerhalb der Blöcke, ohne IDE
-// prüfbar (#1967): welcher Teil als Nächstes ausgewertet wird, was am Zeilenende steht und was ein Klick auf den
-// Text tut. Atlas.IDE.Debugger.Debug.Hosting.WhyHere fragt Debugger, Server und Editor.
+﻿/// <summary>Entscheidungen von „Warum bin ich hier?“ und der Vorhersage außerhalb der Blöcke, ohne IDE
+/// prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen von „Warum bin ich hier?“ (#1878) und der Vorhersage (#2169) außerhalb der Blöcke, ohne IDE
+/// prüfbar (#1967): welcher Teil als Nächstes ausgewertet wird, was am Zeilenende steht und was ein Klick auf den
+/// Text tut. Atlas.IDE.Debugger.Debug.Hosting.WhyHere fragt Debugger, Server und Editor.</remarks>
+unit Atlas.IDE.Debugger.Debug.WhyHereFlow;
 
 interface
 

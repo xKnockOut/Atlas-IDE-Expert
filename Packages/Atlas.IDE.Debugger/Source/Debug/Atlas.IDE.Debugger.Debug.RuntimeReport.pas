@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.RuntimeReport;
-
-// Leck- und Absturzberichte im Editor (#74), ohne VCL und Open Tools API: Argumente für die Befehle
-// atlas.server.runtimeReport und .clear und die Antwort als Records. Der Server löst den Bericht auf und hängt
-// die Diagnosen an; das Plugin zeigt die Stapel in der Meldungsansicht mit anklickbaren Zeilen.
-//
-// Antwort des Servers (Lsp.RuntimeReport):
-//   { kind: "leaks" | "crash" | "none", source, title, mapStatus, map, diagnostics,
-//     crash?: {exceptionClass, message, address, module},
-//     groups?: [{name, kind, count, size, site, frames}], threads?: [{name, crashed, site, frames}] }
-//   frame = {address, module, unit, routine, line, uri?, file?}
+﻿/// <summary>Leck- und Absturzberichte im Editor ohne VCL und Open Tools API: Argumente und Antwort der
+/// Serverbefehle.</summary>
+/// <remarks>
+/// Leck- und Absturzberichte im Editor (#74), ohne VCL und Open Tools API: Argumente für die Befehle
+/// atlas.server.runtimeReport und .clear und die Antwort als Records. Der Server löst den Bericht auf und hängt
+/// die Diagnosen an; das Plugin zeigt die Stapel in der Meldungsansicht mit anklickbaren Zeilen.
+///
+/// Antwort des Servers (Lsp.RuntimeReport):
+///   { kind: "leaks" | "crash" | "none", source, title, mapStatus, map, diagnostics,
+///     crash?: {exceptionClass, message, address, module},
+///     groups?: [{name, kind, count, size, site, frames}], threads?: [{name, crashed, site, frames}] }
+///   frame = {address, module, unit, routine, line, uri?, file?}</remarks>
+unit Atlas.IDE.Debugger.Debug.RuntimeReport;
 
 interface
 

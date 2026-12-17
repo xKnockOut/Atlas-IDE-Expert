@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.DataBreakPatterns;
-
-// Anhalten bei Datenzugriff (#870), Kern ohne IDE: Musterabgleich für SQL-Texte
-// und HTTP-Aufrufe sowie das Lesen von Zeichenketten aus der Auswertung des
-// Debuggers.
-// - Muster mit * als Platzhalter für beliebig viele Zeichen; das Muster muss den
-//   ganzen Text treffen („UPDATE Kunden*“ trifft „UPDATE Kunden SET …“, nicht
-//   „SELECT … FROM Kunden“). Leerraum (auch Zeilenumbrüche) zählt in Text und
-//   Muster als ein Leerzeichen, vorn und hinten gar nicht. Leeres Muster trifft
-//   alles.
-// - HTTP-Muster: wahlweise vorn Methoden („POST */api/auftrag*“,
-//   „GET,PUT *“), dann das Muster für die URL. Ohne Methoden gilt jede.
-// - Zeichenketten des Debuggers: 'It''s', 'Zeile 1'#13#10'Zeile 2',
-//   #$D#$A, auch Teile ohne Anführungszeichen dazwischen.
+﻿/// <summary>Musterabgleich für SQL-Texte und HTTP-Aufrufe und Lesen von Zeichenketten aus der Auswertung, ohne
+/// IDE.</summary>
+/// <remarks>
+/// Anhalten bei Datenzugriff (#870), Kern ohne IDE: Musterabgleich für SQL-Texte
+/// und HTTP-Aufrufe sowie das Lesen von Zeichenketten aus der Auswertung des
+/// Debuggers.
+/// - Muster mit * als Platzhalter für beliebig viele Zeichen; das Muster muss den
+///   ganzen Text treffen („UPDATE Kunden*“ trifft „UPDATE Kunden SET …“, nicht
+///   „SELECT … FROM Kunden“). Leerraum (auch Zeilenumbrüche) zählt in Text und
+///   Muster als ein Leerzeichen, vorn und hinten gar nicht. Leeres Muster trifft
+///   alles.
+/// - HTTP-Muster: wahlweise vorn Methoden („POST */api/auftrag*“,
+///   „GET,PUT *“), dann das Muster für die URL. Ohne Methoden gilt jede.
+/// - Zeichenketten des Debuggers: 'It''s', 'Zeile 1'#13#10'Zeile 2',
+///   #$D#$A, auch Teile ohne Anführungszeichen dazwischen.</remarks>
+unit Atlas.IDE.Debugger.Debug.DataBreakPatterns;
 
 interface
 
@@ -31,9 +33,16 @@ type
     /// <summary>Vorsilbe der Werte von TRESTRequestMethod (rmGET, rmPOST …).</summary>
     cRestPrefix = 'rm';
   private
+    /// <summary>Passt AText zum Muster APattern? * steht für beliebig viele Zeichen, Groß-/Kleinschreibung
+    /// egal.</summary>
     class function Matches(const APattern, AText: string): Boolean; static;
+    /// <summary>Ist AText ein bekanntes HTTP-Verb (GET, POST …)?</summary>
     class function IsHttpMethod(const AText: string): Boolean; static;
+    /// <summary>Liest ein Zeichen in #-Schreibweise (#13, #$D) ab AIndex nach AResult; False bei ungültiger
+    /// Zahl.</summary>
     class function ReadChar(const AValue: string; var AIndex: Integer; AResult: TStringBuilder): Boolean; static;
+    /// <summary>Liest eine Zeichenkette in Hochkommas ab AIndex nach AResult; AIndex steht danach hinter dem
+    /// schließenden.</summary>
     class function ReadQuoted(const AValue: string; var AIndex: Integer; AResult: TStringBuilder): Boolean; static;
   public
     /// <summary>Leerraum zusammengefasst und außen entfernt.</summary>

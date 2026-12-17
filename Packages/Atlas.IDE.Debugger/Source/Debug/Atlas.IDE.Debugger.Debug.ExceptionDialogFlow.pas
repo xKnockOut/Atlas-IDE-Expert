@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.ExceptionDialogFlow;
-
-// Entscheidungen beim Exception-Dialog der IDE (#517) außerhalb des Erkennens, ohne IDE prüfbar (#1967): welche
-// Formulare Atlas durchsucht, wann es einen Dialog vor dem Zeigen ausblendet, wann das Warten abläuft und welcher
-// Knopf gedrückt werden kann. Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog liest die Formulare der VCL.
+﻿/// <summary>Entscheidungen beim Exception-Dialog der IDE außerhalb des Erkennens, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen beim Exception-Dialog der IDE (#517) außerhalb des Erkennens, ohne IDE prüfbar (#1967): welche
+/// Formulare Atlas durchsucht, wann es einen Dialog vor dem Zeigen ausblendet, wann das Warten abläuft und welcher
+/// Knopf gedrückt werden kann. Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog liest die Formulare der VCL.</remarks>
+unit Atlas.IDE.Debugger.Debug.ExceptionDialogFlow;
 
 interface
 

@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.ObjectMarks;
-
-// Objekte beim Debuggen markieren (#839), Kern ohne IDE:
-// - Tabelle Adresse → Etikett für die laufende Debug-Sitzung: Klasse beim Markieren, Farbe (eine von
-//   cColorCount, die erste freie, änderbar), zuletzt gesehen (Ausdruck und Datei:Zeile).
-// - „Vermutlich freigegeben“: Steht an der Adresse beim Halt eine andere Klasse, gilt die Markierung als frei;
-//   ihr Etikett erscheint dann nirgends mehr, das Fenster zeigt den Zustand.
-// - Klassenname aus dem Speicher des Programms (VMT), ohne Auswertung im Programm: Zeiger auf die VMT am Anfang des
-//   Objekts, dort bei vmtClassName der Zeiger auf den ShortString. Lesen übernimmt ein Rückruf.
-// - Vorschlag fürs Etikett aus Klasse und Namensfeld („TKunde“, „Meier“ → „Kunde Meier“).
+﻿/// <summary>Objekte beim Debuggen markieren, Kern ohne IDE: Etiketten je Adresse und „vermutlich
+/// freigegeben“.</summary>
+/// <remarks>
+/// Objekte beim Debuggen markieren (#839), Kern ohne IDE:
+/// - Tabelle Adresse → Etikett für die laufende Debug-Sitzung: Klasse beim Markieren, Farbe (eine von
+///   cColorCount, die erste freie, änderbar), zuletzt gesehen (Ausdruck und Datei:Zeile).
+/// - „Vermutlich freigegeben“: Steht an der Adresse beim Halt eine andere Klasse, gilt die Markierung als frei;
+///   ihr Etikett erscheint dann nirgends mehr, das Fenster zeigt den Zustand.
+/// - Klassenname aus dem Speicher des Programms (VMT), ohne Auswertung im Programm: Zeiger auf die VMT am Anfang des
+///   Objekts, dort bei vmtClassName der Zeiger auf den ShortString. Lesen übernimmt ein Rückruf.
+/// - Vorschlag fürs Etikett aus Klasse und Namensfeld („TKunde“, „Meier“ → „Kunde Meier“).</remarks>
+unit Atlas.IDE.Debugger.Debug.ObjectMarks;
 
 interface
 
@@ -29,7 +31,9 @@ type
     cAddressExpression = cAtlasObjectAddressExpression;
   private
     FItems: TArray<TAtlasObjectMark>;
+    /// <summary>Index der Markierung an AAddress; -1 ohne.</summary>
     function IndexOf(AAddress: UInt64): Integer;
+    /// <summary>Erste Farbe, die keine Markierung trägt; sind alle vergeben, die nächste reihum.</summary>
     function FreeColor: Integer;
   public
     /// <inheritdoc/>
@@ -50,7 +54,9 @@ type
     function Items: TArray<TAtlasObjectMark>;
     /// <summary>Etiketten für die Anzeige der Haltepunkte nur für ein Objekt (#857), ohne freigegebene.</summary>
     function Labels: TArray<TAtlasObjectLabel>;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     procedure Clear;
     /// <summary>Etikett zum Vorschlagen: Klasse ohne Unit und ohne führendes T vor einem Großbuchstaben, dahinter
     /// ANameValue ohne Anführungszeichen („TKunde“, „'Meier'“ → „Kunde Meier“).</summary>

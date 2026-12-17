@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointAnchors;
-
-// Haltepunkte wandern mit dem Code (#841), Kern ohne IDE: Zu jedem
-// Haltepunkt merkt sich Atlas einen Anker (TAtlasMethodAnchor, derselbe wie
-// bei den Haltepunkt-Sätzen #586). Ändert sich der Text einer Datei, sagt
-// Follow je Haltepunkt:
-// - Keep: Zeile und Umfeld stehen noch an der Stelle des Haltepunkts (auch,
-//   wenn die IDE ihn beim Bearbeiten selbst mitgenommen hat), oder die Suche
-//   findet ihn dort.
-// - Move: Die Suche über Methode und Zeilentext (TAtlasMethodAnchors.Find)
-//   findet die Zeile woanders. Ist die Methode umbenannt, zählt ein Treffer
-//   in der ganzen Datei mit gleichem Inhalt und Umfeld.
-// - Orphan: nicht eindeutig; Line ist dann der Vorschlag (gleicher Abstand im
-//   Rumpf der Methode, sonst die bisherige Zeile). Atlas löscht nichts still.
-// JSON: {"format": 1, "breakpoints": [{"file", "at" (Zeile des Haltepunkts ab
-// 1) und die Felder des Ankers}]}.
+﻿/// <summary>Haltepunkte wandern mit dem Code: Anker je Haltepunkt und Nachziehen nach Textänderungen, ohne
+/// IDE.</summary>
+/// <remarks>
+/// Haltepunkte wandern mit dem Code (#841), Kern ohne IDE: Zu jedem
+/// Haltepunkt merkt sich Atlas einen Anker (TAtlasMethodAnchor, derselbe wie
+/// bei den Haltepunkt-Sätzen #586). Ändert sich der Text einer Datei, sagt
+/// Follow je Haltepunkt:
+/// - Keep: Zeile und Umfeld stehen noch an der Stelle des Haltepunkts (auch,
+///   wenn die IDE ihn beim Bearbeiten selbst mitgenommen hat), oder die Suche
+///   findet ihn dort.
+/// - Move: Die Suche über Methode und Zeilentext (TAtlasMethodAnchors.Find)
+///   findet die Zeile woanders. Ist die Methode umbenannt, zählt ein Treffer
+///   in der ganzen Datei mit gleichem Inhalt und Umfeld.
+/// - Orphan: nicht eindeutig; Line ist dann der Vorschlag (gleicher Abstand im
+///   Rumpf der Methode, sonst die bisherige Zeile). Atlas löscht nichts still.
+/// JSON: {"format": 1, "breakpoints": [{"file", "at" (Zeile des Haltepunkts ab
+/// 1) und die Felder des Ankers}]}.</remarks>
+unit Atlas.IDE.Debugger.Debug.BreakpointAnchors;
 
 interface
 
@@ -44,10 +46,12 @@ type
     /// <summary>Wohin gehört AItem im Text AText (Ablauf oben)?</summary>
     class function Follow(const AText: TAtlasMethodAnchorText;
       const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult; overload; static;
+    /// <summary>Wo der Haltepunkt AItem im neuen Text AText steht: unverändert, verschoben oder verwaist.</summary>
     class function Follow(const AText: string; const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;
       overload; static;
     /// <summary>Schlüssel für Datei und Zeile (ohne Groß-/Kleinschreibung).</summary>
     class function Key(const AFileName: string; ALine: Integer): string; static;
+    /// <summary>Verankerte Haltepunkte als JSON-Text zum Speichern.</summary>
     class function ToJson(const AItems: TAtlasAnchoredBreakpoints): string; static;
     /// <summary>False bei fremdem Format.</summary>
     class function Parse(const AJson: string; out AItems: TAtlasAnchoredBreakpoints): Boolean; static;
@@ -58,6 +62,7 @@ type
   private
     FText: TAtlasMethodAnchorText;
   public
+    /// <summary>Text AText, in dem Anker gesucht werden; Zeilen werden beim ersten Bedarf zerlegt.</summary>
     constructor Create(const AText: string);
     /// <inheritdoc/>
     function Follow(const AItem: TAtlasAnchoredBreakpoint): TAtlasAnchorResult;

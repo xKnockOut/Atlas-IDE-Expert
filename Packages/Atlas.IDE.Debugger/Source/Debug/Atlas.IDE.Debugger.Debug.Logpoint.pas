@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.Logpoint;
-
-// Logpunkte (#583), ohne IDE: Ein Logpunkt ist ein Haltepunkt der IDE ohne
-// Anhalten, der einen Text ins Ereignisprotokoll schreibt.
-// - TAtlasLogpointTemplate zerlegt den Text mit Platzhaltern:
-//   „Kunde {Kunde.Name}, Summe {Summe:0.00}“; „{{“ und „}}“ stehen für
-//   geschweifte Klammern, die Formatangabe folgt dem letzten „:“ außerhalb
-//   von Klammern und Anführungszeichen. Eine fehlende Klammer ist ein Fehler
-//   mit Stelle.
-// - TAtlasLogpointPlan übersetzt in die Eigenschaften des Haltepunkts
-//   (vorher geprüft: ein Haltepunkt der IDE wertet genau einen Ausdruck aus
-//   und schreibt ihn hinter die Meldung ins Ereignisprotokoll):
-//   ohne Platzhalter nur die Meldung; mit genau einem Platzhalter ohne
-//   Formatangabe wertet die IDE ihn aus (jeder Typ), Atlas setzt den Wert an
-//   die Stelle von „{0}“ in der Meldung; sonst setzt ein Pascal-Ausdruck die
-//   Teile zusammen (d = IntToStr, x = IntToHex, Muster mit 0 oder # =
-//   FormatFloat, sonst Format), Platzhalter ohne Angabe gehen unverändert ein
-//   und müssen Strings sein.
-// - TAtlasLogpointMerger führt im Ereignisprotokoll Meldung und Wert zu einer
-//   Zeile der Art Logpunkt zusammen.
-// Die Meldung endet mit dem Ort („· Datei.pas:12“), damit das Protokoll zur
-// Zeile springt.
+﻿/// <summary>Logpunkte ohne IDE: Vorlage zerlegen, Haltepunkt planen und Meldungen zusammenführen.</summary>
+/// <remarks>
+/// Logpunkte (#583), ohne IDE: Ein Logpunkt ist ein Haltepunkt der IDE ohne
+/// Anhalten, der einen Text ins Ereignisprotokoll schreibt.
+/// - TAtlasLogpointTemplate zerlegt den Text mit Platzhaltern:
+///   „Kunde {Kunde.Name}, Summe {Summe:0.00}“; „{{“ und „}}“ stehen für
+///   geschweifte Klammern, die Formatangabe folgt dem letzten „:“ außerhalb
+///   von Klammern und Anführungszeichen. Eine fehlende Klammer ist ein Fehler
+///   mit Stelle.
+/// - TAtlasLogpointPlan übersetzt in die Eigenschaften des Haltepunkts
+///   (vorher geprüft: ein Haltepunkt der IDE wertet genau einen Ausdruck aus
+///   und schreibt ihn hinter die Meldung ins Ereignisprotokoll):
+///   ohne Platzhalter nur die Meldung; mit genau einem Platzhalter ohne
+///   Formatangabe wertet die IDE ihn aus (jeder Typ), Atlas setzt den Wert an
+///   die Stelle von „{0}“ in der Meldung; sonst setzt ein Pascal-Ausdruck die
+///   Teile zusammen (d = IntToStr, x = IntToHex, Muster mit 0 oder # =
+///   FormatFloat, sonst Format), Platzhalter ohne Angabe gehen unverändert ein
+///   und müssen Strings sein.
+/// - TAtlasLogpointMerger führt im Ereignisprotokoll Meldung und Wert zu einer
+///   Zeile der Art Logpunkt zusammen.
+/// Die Meldung endet mit dem Ort („· Datei.pas:12“), damit das Protokoll zur
+/// Zeile springt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Logpoint;
 
 interface
 
@@ -48,6 +49,7 @@ type
     FPrefix: string;
     FPending: string;
   public
+    /// <summary>Führt Meldungen mit dem Präfix APrefix zusammen.</summary>
     constructor Create(const APrefix: string);
     /// <inheritdoc/>
     function Feed(const AText: string; out AOutput: string; out AIsLogpoint: Boolean): Boolean;

@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.ValueSeries;
-
-// Werteverlauf aus Logpunkten (#2552), Kern ohne VCL und ohne IDE:
-// - TAtlasLogpointNumber liest eine Zahl in deutscher oder englischer
-//   Schreibweise („48“, „-3,5“, „1.234,5“, „1,234.5“, „2.5E3“); alles andere
-//   ist keine Zahl und wird im Verlauf eine Lücke, keine 0.
-// - TAtlasLogpointValue holt den Wert aus der zusammengeführten Zeile im
-//   Ereignisprotokoll: Präfix und Ort („ · Datei.pas:12“) ab, dann den Text
-//   vor und hinter dem einzigen Platzhalter der Vorlage.
-// - TAtlasValueSeries hält je Logpunkt Zeit seit Sitzungsbeginn, Thread, Wert
-//   und Zeile, höchstens Limit Treffer (Ring: die ältesten fallen heraus),
-//   dazu Threads, Kennzahlen und CSV je Thread.
-// - TAtlasValueSeriesSet hält die Reihen der Sitzung je Ort.
-// Treffer, Kennzahlen und die Interfaces stehen in Atlas.IDE.Debugger.Debug.Contract.ValueSeries.
+﻿/// <summary>Werteverlauf aus Logpunkten, Kern ohne VCL und ohne IDE: Zahlen lesen, Reihen und Kennzahlen.</summary>
+/// <remarks>
+/// Werteverlauf aus Logpunkten (#2552), Kern ohne VCL und ohne IDE:
+/// - TAtlasLogpointNumber liest eine Zahl in deutscher oder englischer
+///   Schreibweise („48“, „-3,5“, „1.234,5“, „1,234.5“, „2.5E3“); alles andere
+///   ist keine Zahl und wird im Verlauf eine Lücke, keine 0.
+/// - TAtlasLogpointValue holt den Wert aus der zusammengeführten Zeile im
+///   Ereignisprotokoll: Präfix und Ort („ · Datei.pas:12“) ab, dann den Text
+///   vor und hinter dem einzigen Platzhalter der Vorlage.
+/// - TAtlasValueSeries hält je Logpunkt Zeit seit Sitzungsbeginn, Thread, Wert
+///   und Zeile, höchstens Limit Treffer (Ring: die ältesten fallen heraus),
+///   dazu Threads, Kennzahlen und CSV je Thread.
+/// - TAtlasValueSeriesSet hält die Reihen der Sitzung je Ort.
+/// Treffer, Kennzahlen und die Interfaces stehen in Atlas.IDE.Debugger.Debug.Contract.ValueSeries.</remarks>
+unit Atlas.IDE.Debugger.Debug.ValueSeries;
 
 interface
 
@@ -59,17 +60,22 @@ type
     FStart: Integer;
     FCount: Integer;
   public
+    /// <summary>Reihe AName des Logpunkts an APlace mit höchstens ALimit Treffern (in festen
+    /// Grenzen gehalten).</summary>
     constructor Create(const AName, APlace: string; ALimit: Integer);
     /// <inheritdoc/>
     function GetPoint(AIndex: Integer): TAtlasValuePoint;
+    /// <inheritdoc/>
     procedure Add(const APoint: TAtlasValuePoint);
     /// <inheritdoc/>
     procedure SetLimit(ALimit: Integer);
+    /// <inheritdoc/>
     function Limit: Integer;
     /// <inheritdoc/>
     function Threads: TArray<string>;
     /// <inheritdoc/>
     function PointsOf(const AThread: string): TArray<TAtlasValuePoint>;
+    /// <inheritdoc/>
     function Stats(const AThread: string): TAtlasValueStats;
     /// <inheritdoc/>
     function ToCsv(const AThread: string): string;
@@ -81,9 +87,13 @@ type
     function GetPlace: string;
     /// <inheritdoc/>
     function GetCount: Integer;
+    /// <summary>Anzeigename der Reihe.</summary>
     property Name: string read FName write FName;
+    /// <summary>Stelle des Logpunkts als Text.</summary>
     property Place: string read FPlace;
+    /// <summary>Anzahl der Treffer.</summary>
     property Count: Integer read FCount;
+    /// <summary>Treffer AIndex (ab 0, ältester zuerst).</summary>
     property Points[AIndex: Integer]: TAtlasValuePoint read GetPoint; default;
   end;
 
@@ -91,8 +101,10 @@ type
   private
     FItems: TList<IAtlasValueSeries>;
   public
+    /// <summary>Leere Menge von Reihen.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Clear;
     /// <inheritdoc/>
     function Find(const APlace: string): IAtlasValueSeries;
@@ -102,13 +114,16 @@ type
     function GetCount: Integer;
     /// <inheritdoc/>
     function GetItem(AIndex: Integer): IAtlasValueSeries;
+    /// <summary>Anzahl der Reihen.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Reihe AIndex (ab 0).</summary>
     property Items[AIndex: Integer]: IAtlasValueSeries read GetItem; default;
   end;
 
   /// <summary>Kurzer Text eines Werts: ganze Zahlen ohne Nachkommastellen, sonst bis zu 4 Stellen.</summary>
   TAtlasValueText = record
   public
+    /// <summary>Zahl als Text: Ganzzahl ohne Nachkommastellen, sonst mit Dezimaltrenner aus AFormat.</summary>
     class function Text(AValue: Double; const AFormat: TFormatSettings): string; static;
   end;
 

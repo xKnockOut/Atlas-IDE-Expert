@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.ReturnValues;
-
-// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) ohne IDE:
-// - Betroffene Funktionen einer Zeile: aus der Antwort von atlas.server.stepTargets (Aufrufe mit den begin-Zeilen
-//   ihrer Rümpfe). Je Ziel in eigenem Code (Rückruf) die Routine, deren Anweisungsteil die begin-Zeile enthält, auch
-//   lokale Routinen (TAtlasMethodToggle zählt sie zur umgebenden; die Rümpfe hier zählt ein eigener Durchlauf über
-//   die Blöcke). Nur Funktionen und Operatoren (Kopf mit function bzw. operator), keine Prozeduren, Konstruktoren und
-//   Destruktoren. Beobachtet wird das abschließende end des Anweisungsteils, je Datei und Zeile einmal, in
-//   Aufrufreihenfolge.
-// - Anzeige: die Ergebnisse eines Schritts am Ende der Aufrufzeile, „→ BerechneNetto = 109,16“, mehrere in der
-//   Reihenfolge, in der die Funktionen zurückkehrten.
-// - Verlauf „Zuletzt zurückgegeben“: die letzten 20 mit Funktion, Ergebnis, verlassener end-Zeile und Zeitpunkt.
-// Zeilen ab 0. Nur im Hauptthread verwenden.
+﻿/// <summary>Rückgabewerte nach dem Verlassen eigener Funktionen ohne IDE: betroffene Funktionen und Verlauf.</summary>
+/// <remarks>
+/// Rückgabewerte nach dem Verlassen eigener Funktionen (#844) ohne IDE:
+/// - Betroffene Funktionen einer Zeile: aus der Antwort von atlas.server.stepTargets (Aufrufe mit den begin-Zeilen
+///   ihrer Rümpfe). Je Ziel in eigenem Code (Rückruf) die Routine, deren Anweisungsteil die begin-Zeile enthält, auch
+///   lokale Routinen (TAtlasMethodToggle zählt sie zur umgebenden; die Rümpfe hier zählt ein eigener Durchlauf über
+///   die Blöcke). Nur Funktionen und Operatoren (Kopf mit function bzw. operator), keine Prozeduren, Konstruktoren und
+///   Destruktoren. Beobachtet wird das abschließende end des Anweisungsteils, je Datei und Zeile einmal, in
+///   Aufrufreihenfolge.
+/// - Anzeige: die Ergebnisse eines Schritts am Ende der Aufrufzeile, „→ BerechneNetto = 109,16“, mehrere in der
+///   Reihenfolge, in der die Funktionen zurückkehrten.
+/// - Verlauf „Zuletzt zurückgegeben“: die letzten 20 mit Funktion, Ergebnis, verlassener end-Zeile und Zeitpunkt.
+/// Zeilen ab 0. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.ReturnValues;
 
 interface
 
@@ -33,6 +34,7 @@ type
     FLine: Integer;
     FVisible: Boolean;
   public
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     /// <inheritdoc/>
     procedure Clear;
@@ -50,6 +52,7 @@ type
     function Shown(out AFileName: string; out ALine: Integer): Boolean;
     /// <inheritdoc/>
     function Entries: TArray<TAtlasReturnEntry>;
+    /// <inheritdoc/>
     function Count: Integer;
     /// <summary>„→ BerechneNetto = 109,16“.</summary>
     class function Note(const AEntry: TAtlasReturnEntry): string; static;

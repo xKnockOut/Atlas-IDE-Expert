@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.AccessViolation;
-
-// Zugriffsverletzung erklären (#865), ohne VCL und Open Tools API:
-//   - TAtlasAvMessage liest aus Klasse und Meldung, ob es eine Zugriffsverletzung ist, und die Adresse, auf die
-//     zugegriffen wurde („Lesen von Adresse 0000001C“, „Read of address 0000001C“, auch Schreiben und
-//     Ausführen, 8 oder 16 Stellen).
-//   - Zugriffsketten der Anweisung am Halt kommen von atlas/accessChains (Atlas.Plugin.Lsp.AccessChains).
-//   - TAtlasAvAnalysis führt die Auswertung als Folge von Anfragen an den Debugger: Glieder jeder Kette von
-//     links als Pointer(Ausdruck); das erste nil-Glied beendet die Kette. Ein Wert aus einem Füllmuster des
-//     Speichermanagers ($80808080 FastMM, $FEEEFEEE Windows-Heap) heißt „freigegeben“, ein Wert unter $10000
-//     „zeigt ins Leere“. Ohne nil prüft Atlas den Kopf jedes Objekts auf ein Füllmuster: das erste Wort (VMT-Zeiger,
-//     Windows-Heap) und, wenn es keines trägt, das zweite (FastMM FullDebugMode ersetzt den VMT-Zeiger durch den
-//     von TFreedObject und füllt den Rest), und bei
-//     dynamischen Arrays den Index gegen Length. Glieder, die etwas aufrufen, bleiben ohne AAllowCalls
-//     „nicht ausgewertet“. Zum nil-Glied einer Klasse sucht Atlas das Feld, dessen Versatz die Adresse ist:
-//     geschätzt vom Server, nachgeprüft über NativeInt(@TKlasse(nil).FFeld).
-//   - Ergebnis: genau eine Ursache, sonst „nicht eindeutig“ mit allen geprüften Gliedern.
-//   - TAtlasAvStop: Ablauf am Halt ohne IDE (#1967): Ort und Kopfzeile, nur das Modul der Fehleradresse (#1820),
-//     Warten auf das Ende des Dialogs der IDE, Fehlschlag der Zerlegung, unterstrichener Bereich.
+﻿/// <summary>Erklärung einer Zugriffsverletzung ohne VCL und Open Tools API: Meldung lesen, Ketten prüfen, Ursache
+/// finden.</summary>
+/// <remarks>
+/// Zugriffsverletzung erklären (#865), ohne VCL und Open Tools API:
+///   - TAtlasAvMessage liest aus Klasse und Meldung, ob es eine Zugriffsverletzung ist, und die Adresse, auf die
+///     zugegriffen wurde („Lesen von Adresse 0000001C“, „Read of address 0000001C“, auch Schreiben und
+///     Ausführen, 8 oder 16 Stellen).
+///   - Zugriffsketten der Anweisung am Halt kommen von atlas/accessChains (Atlas.Plugin.Lsp.AccessChains).
+///   - TAtlasAvAnalysis führt die Auswertung als Folge von Anfragen an den Debugger: Glieder jeder Kette von
+///     links als Pointer(Ausdruck); das erste nil-Glied beendet die Kette. Ein Wert aus einem Füllmuster des
+///     Speichermanagers ($80808080 FastMM, $FEEEFEEE Windows-Heap) heißt „freigegeben“, ein Wert unter $10000
+///     „zeigt ins Leere“. Ohne nil prüft Atlas den Kopf jedes Objekts auf ein Füllmuster: das erste Wort (VMT-Zeiger,
+///     Windows-Heap) und, wenn es keines trägt, das zweite (FastMM FullDebugMode ersetzt den VMT-Zeiger durch den
+///     von TFreedObject und füllt den Rest), und bei
+///     dynamischen Arrays den Index gegen Length. Glieder, die etwas aufrufen, bleiben ohne AAllowCalls
+///     „nicht ausgewertet“. Zum nil-Glied einer Klasse sucht Atlas das Feld, dessen Versatz die Adresse ist:
+///     geschätzt vom Server, nachgeprüft über NativeInt(@TKlasse(nil).FFeld).
+///   - Ergebnis: genau eine Ursache, sonst „nicht eindeutig“ mit allen geprüften Gliedern.
+///   - TAtlasAvStop: Ablauf am Halt ohne IDE (#1967): Ort und Kopfzeile, nur das Modul der Fehleradresse (#1820),
+///     Warten auf das Ende des Dialogs der IDE, Fehlschlag der Zerlegung, unterstrichener Bereich.</remarks>
+unit Atlas.IDE.Debugger.Debug.AccessViolation;
 
 interface
 
@@ -82,23 +84,44 @@ type
     FCauses: TArray<Integer>;
     FVerdict: TAtlasAvVerdict;
     FOffsets: TOffsetSearch;
+    /// <summary>Setzt die noch offenen Prüfungen nach ACheck in derselben Kette auf AState (nicht mehr erreicht bzw.
+    /// übersprungen).</summary>
     procedure SkipRestOfChain(ACheck: Integer; AState: TAtlasAvCheckState);
+    /// <summary>Nächste Frage nach dem Wert eines Glieds der Ketten; False, wenn keine Prüfung mehr offen
+    /// ist.</summary>
     function NextLinkRequest(out ARequest: TAtlasAvRequest): Boolean;
+    /// <summary>Nächste Frage nach dem Klassenkopf eines Objekts, um freigegebenen Speicher zu erkennen; False
+    /// ohne.</summary>
     function NextHeaderRequest(out ARequest: TAtlasAvRequest): Boolean;
+    /// <summary>Nächste Frage nach dem Versatz eines Felds, das an der Zugriffsadresse liegen könnte; False, wenn alle
+    /// Kandidaten gefragt sind.</summary>
     function NextOffsetRequest(out ARequest: TAtlasAvRequest): Boolean;
+    /// <summary>Merkt AExpression mit dem Zweck APurpose als offene Frage an den Debugger.</summary>
     procedure Ask(const AExpression: string; APurpose: TAtlasAvPurpose);
     /// <summary>Antwort auf den Wert eines Glieds; True, wenn eine Folgefrage gestellt ist.</summary>
     function AnswerValue(AOk: Boolean; const AText: string; const ALink: TAtlasAvLink): Boolean;
+    /// <summary>Antwort auf die Frage nach einem Index: ergänzt den Wert der Prüfung um Index und Länge.</summary>
     procedure AnswerIndex(AOk: Boolean; const AText: string; const ALink: TAtlasAvLink);
+    /// <summary>Antwort auf die Frage nach dem Wert eines Glieds: setzt den Stand der Prüfung und merkt eine
+    /// Ursache.</summary>
     procedure AnswerLink(AOk: Boolean; const AText: string);
     /// <summary>Frage der aktuellen Phase; False wechselt die Phase.</summary>
     function PhaseRequest(out ARequest: TAtlasAvRequest): Boolean;
+    /// <summary>Antwort auf die Frage nach dem Klassenkopf: Muster freigegebenen Speichers markiert die Prüfung als
+    /// freigegeben.</summary>
     procedure AnswerHeader(AOk: Boolean; const AText: string);
+    /// <summary>Antwort auf die Frage nach einem Feldversatz: bestätigt oder verwirft die Schätzung des
+    /// Felds.</summary>
     procedure AnswerOffset(AOk: Boolean; const AText: string);
+    /// <summary>Merkt die Prüfung ACheck als Ursache der Zugriffsverletzung.</summary>
     procedure AddCause(ACheck: Integer);
+    /// <summary>Sammelt die Felder, deren Versatz zur Zugriffsadresse passen könnte; nur bei genau einer
+    /// nil-Ursache.</summary>
     procedure StartOffsets;
+    /// <summary>Schließt die Analyse ab und bildet das Ergebnis; ein zweiter Aufruf ändert nichts.</summary>
     procedure Finish;
   public
+    /// <summary>Analyse der Ketten AChains zur Meldung AMessage; APointerSize in Bytes (4 bzw. 8).</summary>
     constructor Create(const AChains: TAtlasAvChains; const AMessage: TAtlasAvMessage; APointerSize: Integer;
       AAllowCalls: Boolean);
     /// <inheritdoc/>
@@ -107,14 +130,21 @@ type
     procedure Answer(AOk: Boolean; const AText: string);
     /// <inheritdoc/>
     procedure Abort;
+    /// <inheritdoc/>
     function Done: Boolean;
+    /// <inheritdoc/>
     function Verdict: TAtlasAvVerdict;
     /// <inheritdoc/>
     function LinkOf(ACheck: Integer): TAtlasAvLink;
+    /// <inheritdoc/>
     function GetChecks: TArray<TAtlasAvCheck>;
+    /// <inheritdoc/>
     function GetChains: TAtlasAvChains;
+    /// <inheritdoc/>
     function GetAllowCalls: Boolean;
+    /// <inheritdoc/>
     function GetAccessMessage: TAtlasAvMessage;
+    /// <summary>Prüfungen der Analyse in der Reihenfolge, in der sie gefragt werden.</summary>
     property Checks: TArray<TAtlasAvCheck> read FChecks;
   end;
 
@@ -123,11 +153,14 @@ type
   public
     /// <summary>Adresse aus 'nil', '$1C', '0x1c', '28' bzw. '($1C)'; False sonst.</summary>
     class function ParseAddress(const AText: string; out AValue: UInt64): Boolean; static;
+    /// <summary>Liest eine ganze Zahl aus der Antwort des Debuggers, auch als Adresse; False, wenn AText keine
+    /// ist.</summary>
     class function ParseInteger(const AText: string; out AValue: Int64): Boolean; static;
     /// <summary>Füllmuster freigegebenen Speichers ($80808080, $FEEEFEEE, je nach Zeigergröße).</summary>
     class function IsFreedPattern(AValue: UInt64; APointerSize: Integer): Boolean; static;
     /// <summary>Liegt AValue nahe hinter einem Füllmuster (Feld eines freigegebenen Objekts)?</summary>
     class function NearFreedPattern(AValue: UInt64; APointerSize: Integer): Boolean; static;
+    /// <summary>Adresse als Hex-Text mit 8 Stellen bis $FFFFFFFF, sonst 16.</summary>
     class function HexText(AValue: UInt64): string; static;
   end;
 

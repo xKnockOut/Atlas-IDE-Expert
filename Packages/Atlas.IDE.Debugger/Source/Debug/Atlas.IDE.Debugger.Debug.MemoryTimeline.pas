@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.MemoryTimeline;
-
-// Speicherverlauf beim Debuggen (#858), Kern ohne VCL und ohne Windows:
-// - TAtlasMemoryTimeline hält die Messwerte der Sitzung (privater Speicher, Arbeitssatz, Handles, GDI- und
-//   USER-Objekte, je mit Zeit seit Sitzungsbeginn) und die Marken (Halt, Exception, eigene Marke mit Namen).
-//   Höchstens cMaxSamples Werte; ältere fallen weg, Marken davor ebenso.
-// - Growth rechnet den Zuwachs je Wert zwischen zwei Zeitpunkten (gewählter Bereich im Fenster).
-// - ToCsv liefert den Verlauf zum Kopieren; Marken stehen bei der ersten Messung danach.
-// Die Abbildung auf die Zeichenfläche teilt der Verlauf mit dem Logpunkt-Verlauf (#2552):
-// TAtlasTimeChartScale in Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.
-// Gemessen wird in Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline, gezeichnet in
-// Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame.
+﻿/// <summary>Speicherverlauf beim Debuggen, Kern ohne VCL und ohne Windows: Messwerte, Marken und Formate.</summary>
+/// <remarks>
+/// Speicherverlauf beim Debuggen (#858), Kern ohne VCL und ohne Windows:
+/// - TAtlasMemoryTimeline hält die Messwerte der Sitzung (privater Speicher, Arbeitssatz, Handles, GDI- und
+///   USER-Objekte, je mit Zeit seit Sitzungsbeginn) und die Marken (Halt, Exception, eigene Marke mit Namen).
+///   Höchstens cMaxSamples Werte; ältere fallen weg, Marken davor ebenso.
+/// - Growth rechnet den Zuwachs je Wert zwischen zwei Zeitpunkten (gewählter Bereich im Fenster).
+/// - ToCsv liefert den Verlauf zum Kopieren; Marken stehen bei der ersten Messung danach.
+/// Die Abbildung auf die Zeichenfläche teilt der Verlauf mit dem Logpunkt-Verlauf (#2552):
+/// TAtlasTimeChartScale in Atlas.IDE.Debugger.Debug.Hosting.TimeChartScale.
+/// Gemessen wird in Atlas.IDE.Debugger.Debug.Hosting.MemoryTimeline, gezeichnet in
+/// Atlas.IDE.Debugger.Debug.Hosting.MemoryFrame.</remarks>
+unit Atlas.IDE.Debugger.Debug.MemoryTimeline;
 
 interface
 
@@ -27,22 +28,33 @@ type
     FSamples: TList<TAtlasMemorySample>;
     FMarks: TList<TAtlasMemoryMark>;
     FMaxSamples: Integer;
+    /// <inheritdoc/>
     function GetCount: Integer;
+    /// <inheritdoc/>
     function GetSample(AIndex: Integer): TAtlasMemorySample;
+    /// <inheritdoc/>
     function GetMarkCount: Integer;
+    /// <inheritdoc/>
     function GetMark(AIndex: Integer): TAtlasMemoryMark;
+    /// <summary>Wirft die ältesten Messungen über der Höchstzahl weg, mit den Marken davor.</summary>
     procedure DropOldest;
     /// <summary>Index der ersten Messung ab AAtMs; Count, wenn keine.</summary>
     function FirstAtOrAfter(AAtMs: Int64): Integer;
     /// <summary>Index der letzten Messung bis AAtMs; -1, wenn keine.</summary>
     function LastAtOrBefore(AAtMs: Int64): Integer;
+    /// <summary>Namen der Marken nach AFromMs bis einschließlich AToMs, durch „ / “ getrennt.</summary>
     function MarksText(AFromMs, AToMs: Int64): string;
   public
+    /// <summary>Höchstens cMaxSamples Messungen.</summary>
     constructor Create; overload;
+    /// <summary>Höchstens AMaxSamples Messungen.</summary>
     constructor Create(AMaxSamples: Integer); overload;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     procedure AddSample(const ASample: TAtlasMemorySample);
+    /// <inheritdoc/>
     procedure AddMark(AAtMs: Int64; AKind: TAtlasMemoryMarkKind; const AName: string);
     /// <inheritdoc/>
     function Growth(AFromMs, AToMs: Int64): TAtlasMemoryGrowth;
@@ -50,9 +62,13 @@ type
     function MaxOf(ASeries: TAtlasMemorySeries): Int64;
     /// <inheritdoc/>
     function ToCsv: string;
+    /// <summary>Anzahl der Messungen.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Messung AIndex (ab 0, älteste zuerst).</summary>
     property Samples[AIndex: Integer]: TAtlasMemorySample read GetSample; default;
+    /// <summary>Anzahl der Marken.</summary>
     property MarkCount: Integer read GetMarkCount;
+    /// <summary>Marke AIndex (ab 0).</summary>
     property Marks[AIndex: Integer]: TAtlasMemoryMark read GetMark;
   end;
 
@@ -66,6 +82,7 @@ type
     /// <summary>Wie Value, mit Vorzeichen („+38,0 MB“, „-3“, „+0“).</summary>
     class function Signed(ASeries: TAtlasMemorySeries; AValue: Int64; const AFormat: TFormatSettings): string;
       static;
+    /// <summary>Zählt die Reihe in Bytes (privater Speicher, Arbeitssatz) statt in Stück?</summary>
     class function IsBytes(ASeries: TAtlasMemorySeries): Boolean; static;
   end;
 

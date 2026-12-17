@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.StepInto;
-
-// Gezielt hineinspringen (#836), Kern ohne IDE: liest die Antwort von
-// atlas.server.stepTargets und baut daraus die Zeilen des Popups.
-// - Je Aufruf eine Zeile: Nummer, Routine mit Klasse, Art (Getter, Setter,
-//   Konstruktor, inherited), Datei:Zeile des Haltepunkts.
-// - Virtuelle Methoden und Interface-Methoden: Der Laufzeittyp des Empfängers
-//   entscheidet (Empfänger.ClassName, bei Interfaces (Empfänger as
-//   TObject).ClassName, dann ClassParent für Klassen ohne eigene
-//   Überschreibung). Ausgewertet wird nur, wenn der Empfänger selbst nichts
-//   aufruft (receiverSimple). Geht das nicht, steht jede bekannte
-//   Überschreibung als eigene Zeile da.
-// - Nicht wählbar (ausgegraut): ohne Quelltext (kein Rumpf bekannt) und
-//   Bibliothekscode, an dem kein Haltepunkt greift (RTL/VCL ohne Debug-DCUs);
-//   das prüft der Aufrufer über ACanBreak.
-// Die Auswertung und die Prüfung der Haltepunkte kommen als Rückrufe, damit
-// alles ohne IDE testbar ist.
+﻿/// <summary>Gezielt hineinspringen, Kern ohne IDE: Antwort lesen und Zeilen des Popups bauen.</summary>
+/// <remarks>
+/// Gezielt hineinspringen (#836), Kern ohne IDE: liest die Antwort von
+/// atlas.server.stepTargets und baut daraus die Zeilen des Popups.
+/// - Je Aufruf eine Zeile: Nummer, Routine mit Klasse, Art (Getter, Setter,
+///   Konstruktor, inherited), Datei:Zeile des Haltepunkts.
+/// - Virtuelle Methoden und Interface-Methoden: Der Laufzeittyp des Empfängers
+///   entscheidet (Empfänger.ClassName, bei Interfaces (Empfänger as
+///   TObject).ClassName, dann ClassParent für Klassen ohne eigene
+///   Überschreibung). Ausgewertet wird nur, wenn der Empfänger selbst nichts
+///   aufruft (receiverSimple). Geht das nicht, steht jede bekannte
+///   Überschreibung als eigene Zeile da.
+/// - Nicht wählbar (ausgegraut): ohne Quelltext (kein Rumpf bekannt) und
+///   Bibliothekscode, an dem kein Haltepunkt greift (RTL/VCL ohne Debug-DCUs);
+///   das prüft der Aufrufer über ACanBreak.
+/// Die Auswertung und die Prüfung der Haltepunkte kommen als Rückrufe, damit
+/// alles ohne IDE testbar ist.</remarks>
+unit Atlas.IDE.Debugger.Debug.StepInto;
 
 interface
 
@@ -33,6 +34,7 @@ type
     /// <summary>Mit 1–9 direkt wählbar.</summary>
     cMaxDigit = cAtlasStepMaxDigit;
   private
+    /// <summary>Art des Aufrufs zum Namen AText (Getter, Setter, Konstruktor, inherited); sonst Aufruf.</summary>
     class function KindOf(const AText: string): TAtlasStepKind; static;
     /// <summary>Ziele eines Aufrufs aus "targets"; ohne Datei oder Zeile fällt ein Eintrag weg.</summary>
     class function ReadTargets(AItem: TJSONObject): TArray<TAtlasStepTarget>; static;
@@ -41,6 +43,7 @@ type
     /// <summary>Das Ziel aus ACall.Targets, dessen Klasse AName heißt.</summary>
     class function MatchTarget(const ACall: TAtlasStepCall; const AName: string;
       out ATarget: TAtlasStepTarget): Boolean; static;
+    /// <summary>Zeile des Popups für den Aufruf ACall mit dem Ziel ATarget.</summary>
     class function RowOf(const AAnswer: TAtlasStepAnswer; ACall: Integer; const ATarget: TAtlasStepTarget;
       AHasTarget: Boolean; const ACanBreak: TAtlasStepCanBreak): TAtlasStepRow; static;
   public

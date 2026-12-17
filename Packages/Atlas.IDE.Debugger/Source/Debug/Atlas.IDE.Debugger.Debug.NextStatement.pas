@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.NextStatement;
-
-// Ausführungspfeil ziehen bzw. „Nächste Anweisung hier“ (#871), Kern ohne IDE:
-// - Check: Darf die nächste Anweisung von Zeile AFrom auf Zeile ATo (ab 0) gesetzt werden? Erlaubt sind nur Zeilen
-//   mit ausführbarem Code (TAtlasRunTo.CodeLine) im selben innersten Rumpf einer Routine, im selben Teil derselben
-//   try-Blöcke (nicht in einen try-, finally- oder except-Teil hinein oder heraus), nicht in den Rumpf einer
-//   anonymen Methode hinein oder heraus und nicht in den Kopf einer for-Schleife mit Zähler (to/downto).
-// - Effect: Welche Zeilen laufen erneut (Ziel davor) bzw. werden übersprungen (Ziel dahinter)?
-// - FindAddress: Adresse der Zielzeile nahe beim Befehlszähler; die IDE beantwortet nur „welche Zeile hat diese
-//   Adresse“, deshalb sucht Atlas von der aktuellen Adresse aus in beide Richtungen, bis die Adressen die Routine
-//   verlassen, und nimmt die kleinste Adresse der Zielzeile (Beginn ihres ersten Codestücks).
-// Die Blöcke liest eine Näherung über die Wörter des Textes (Kommentare und Zeichenketten übersprungen): begin,
-// try, case (außer im Record), asm und record öffnen, end schließt; finally und except wechseln den Teil des
-// innersten try.
+﻿/// <summary>Ausführungspfeil ziehen bzw. „Nächste Anweisung hier“, Kern ohne IDE: erlaubte Ziele und Folgen.</summary>
+/// <remarks>
+/// Ausführungspfeil ziehen bzw. „Nächste Anweisung hier“ (#871), Kern ohne IDE:
+/// - Check: Darf die nächste Anweisung von Zeile AFrom auf Zeile ATo (ab 0) gesetzt werden? Erlaubt sind nur Zeilen
+///   mit ausführbarem Code (TAtlasRunTo.CodeLine) im selben innersten Rumpf einer Routine, im selben Teil derselben
+///   try-Blöcke (nicht in einen try-, finally- oder except-Teil hinein oder heraus), nicht in den Rumpf einer
+///   anonymen Methode hinein oder heraus und nicht in den Kopf einer for-Schleife mit Zähler (to/downto).
+/// - Effect: Welche Zeilen laufen erneut (Ziel davor) bzw. werden übersprungen (Ziel dahinter)?
+/// - FindAddress: Adresse der Zielzeile nahe beim Befehlszähler; die IDE beantwortet nur „welche Zeile hat diese
+///   Adresse“, deshalb sucht Atlas von der aktuellen Adresse aus in beide Richtungen, bis die Adressen die Routine
+///   verlassen, und nimmt die kleinste Adresse der Zielzeile (Beginn ihres ersten Codestücks).
+/// Die Blöcke liest eine Näherung über die Wörter des Textes (Kommentare und Zeichenketten übersprungen): begin,
+/// try, case (außer im Record), asm und record öffnen, end schließt; finally und except wechseln den Teil des
+/// innersten try.</remarks>
+unit Atlas.IDE.Debugger.Debug.NextStatement;
 
 interface
 
@@ -40,9 +41,13 @@ type
     FBlocks: TArray<string>;
     /// <summary>Je Zeile des Rumpfs ab FFirst: Teil des Kopfs einer for-Schleife mit Zähler?</summary>
     FForHeads: TArray<Boolean>;
+    /// <summary>Liest den Rumpf der Routine an APlace: Block je Zeile und Köpfe von for-Schleifen.</summary>
     procedure ReadBody(const APlace: TAtlasMethodPlace);
+    /// <summary>Markiert die Zeilen des for-Kopfs ab dem Wort AIndex.</summary>
     procedure MarkForHead(const AWords: TArray<TAtlasNextStatementWord>; AIndex: Integer);
+    /// <summary>Kennung des innersten Blocks der Zeile ALine.</summary>
     function BlockOf(ALine: Integer): string;
+    /// <summary>Gehört ALine zum Kopf einer for-Schleife?</summary>
     function IsForHead(ALine: Integer): Boolean;
   public
     /// <summary>Text der Datei mit dem Ausführungspunkt.</summary>

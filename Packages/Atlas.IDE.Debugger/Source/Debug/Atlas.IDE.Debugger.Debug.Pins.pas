@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Pins;
-
-// Angeheftete Debug-Werte (#526), ohne VCL und Open Tools API:
-//   - Ein Eintrag ist Projekt, Datei, Zeile (1-basiert) und Ausdruck. Je
-//     Projekt höchstens cLimit; derselbe Ausdruck an derselben Zeile nur einmal.
-//   - Die Einträge überdauern Debug-Sitzungen: gespeichert als JSON
-//     {"format":1,"pins":[{"project","file","line","expression"}]}; die IDE-Seite
-//     schreibt die Datei.
-//   - Werte gelten je Halt. Ein Wert ist geändert, wenn sein Text sich vom
-//     vorigen Halt unterscheidet (wie die Werte im Editor, #508). Das Ende der
-//     Sitzung vergisst die Werte, nicht die Einträge.
-//   - Ausgewertet wird ohne Nebenwirkungen (eseNone): Ausdrücke mit Aufrufen
-//     bleiben ohne Wert.
+﻿/// <summary>Angeheftete Debug-Werte ohne VCL und Open Tools API: Einträge je Projekt, Ablage als JSON.</summary>
+/// <remarks>
+/// Angeheftete Debug-Werte (#526), ohne VCL und Open Tools API:
+///   - Ein Eintrag ist Projekt, Datei, Zeile (1-basiert) und Ausdruck. Je
+///     Projekt höchstens cLimit; derselbe Ausdruck an derselben Zeile nur einmal.
+///   - Die Einträge überdauern Debug-Sitzungen: gespeichert als JSON
+///     {"format":1,"pins":[{"project","file","line","expression"}]}; die IDE-Seite
+///     schreibt die Datei.
+///   - Werte gelten je Halt. Ein Wert ist geändert, wenn sein Text sich vom
+///     vorigen Halt unterscheidet (wie die Werte im Editor, #508). Das Ende der
+///     Sitzung vergisst die Werte, nicht die Einträge.
+///   - Ausgewertet wird ohne Nebenwirkungen (eseNone): Ausdrücke mit Aufrufen
+///     bleiben ohne Wert.</remarks>
+unit Atlas.IDE.Debugger.Debug.Pins;
 
 interface
 
@@ -30,19 +31,25 @@ type
     FItems: TList<TAtlasDebugPin>;
     FValues: TDictionary<string, TAtlasInlineValueItem>;
     FPrevious: TDictionary<string, string>;
+    /// <summary>Index von APin (gleiches Projekt, gleiche Datei, Zeile und Ausdruck); -1 ohne.</summary>
     function IndexOf(const APin: TAtlasDebugPin): Integer;
+    /// <summary>Anzahl der angehefteten Werte im Projekt AProject.</summary>
     function CountIn(const AProject: string): Integer;
   public
+    /// <summary>Leere Ablage.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
     function Add(const APin: TAtlasDebugPin): Boolean;
+    /// <inheritdoc/>
     function Remove(const APin: TAtlasDebugPin): Boolean;
     /// <inheritdoc/>
     function InFile(const AProject, AFileName: string): TAtlasDebugPinList;
     /// <inheritdoc/>
     function All(const AProject: string): TAtlasDebugPinList;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function ToText: string;
     /// <inheritdoc/>
     function LoadFromText(const AText: string): Boolean;

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.StopProgress;
-
-// Ablauf je Halt für Anzeigen im Editor, die Werte des Halts auswerten (Werte im Editor #508, „Warum bin ich
-// hier?“ #1878), ohne IDE prüfbar (#1967): Phase, Nachfragen bis Aufrufstapel und Editor da sind, nur die jüngste
-// Antwort des Servers und ob derselbe Halt noch besteht. Next entscheidet, was ein Takt der Anzeige tut
-// (TAtlasIdeDebugStopView).
+﻿/// <summary>Ablauf je Halt für Anzeigen im Editor, die Werte des Halts auswerten, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Ablauf je Halt für Anzeigen im Editor, die Werte des Halts auswerten (Werte im Editor #508, „Warum bin ich
+/// hier?“ #1878), ohne IDE prüfbar (#1967): Phase, Nachfragen bis Aufrufstapel und Editor da sind, nur die jüngste
+/// Antwort des Servers und ob derselbe Halt noch besteht. Next entscheidet, was ein Takt der Anzeige tut
+/// (TAtlasIdeDebugStopView).</remarks>
+unit Atlas.IDE.Debugger.Debug.StopProgress;
 
 interface
 

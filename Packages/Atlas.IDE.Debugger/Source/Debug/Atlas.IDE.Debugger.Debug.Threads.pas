@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Threads;
-
-// Aufrufstapel aller Threads eines angehaltenen Programms (#587, #837), ohne VCL und Open Tools API:
-//   - TAtlasDebugThreadStack: Kennung, Name, Rahmen (oberster zuerst, eigener Code markiert).
-//   - TAtlasDebugWaits: Wartepunkt eines Threads. Atlas sucht im Stapel oberhalb des ersten eigenen Rahmens die
-//     tiefste bekannte Warte-Routine: Im Stapel „NtWaitForSingleObject ← WaitForSingleObjectEx ← TThread.WaitFor ←
-//     TForm1.FormDestroy“ ist das TThread.WaitFor, nicht der Kernaufruf darüber. Ohne eigenen Rahmen zählt der ganze
-//     Stapel. Routinen vergleicht Atlas mit dem Ende des Namens an einer Punktgrenze („TMonitor.Enter“ passt auf
-//     „System.TMonitor.Enter“), ohne Groß-/Kleinschreibung.
-//   - Hauptthread: der Thread, dessen Stapel in der Projektdatei (.dpr) beginnt; sonst der erste der Liste.
-// Was sich nicht lesen lässt: welcher Thread eine Sperre (TMonitor, Critical Section) hält. Die IDE nennt nur Rahmen;
-// den Besitzer müsste Atlas aus dem Speicher des Programms auswerten.
+﻿/// <summary>Aufrufstapel aller Threads eines angehaltenen Programms ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Aufrufstapel aller Threads eines angehaltenen Programms (#587, #837), ohne VCL und Open Tools API:
+///   - TAtlasDebugThreadStack: Kennung, Name, Rahmen (oberster zuerst, eigener Code markiert).
+///   - TAtlasDebugWaits: Wartepunkt eines Threads. Atlas sucht im Stapel oberhalb des ersten eigenen Rahmens die
+///     tiefste bekannte Warte-Routine: Im Stapel „NtWaitForSingleObject ← WaitForSingleObjectEx ← TThread.WaitFor ←
+///     TForm1.FormDestroy“ ist das TThread.WaitFor, nicht der Kernaufruf darüber. Ohne eigenen Rahmen zählt der ganze
+///     Stapel. Routinen vergleicht Atlas mit dem Ende des Namens an einer Punktgrenze („TMonitor.Enter“ passt auf
+///     „System.TMonitor.Enter“), ohne Groß-/Kleinschreibung.
+///   - Hauptthread: der Thread, dessen Stapel in der Projektdatei (.dpr) beginnt; sonst der erste der Liste.
+/// Was sich nicht lesen lässt: welcher Thread eine Sperre (TMonitor, Critical Section) hält. Die IDE nennt nur Rahmen;
+/// den Besitzer müsste Atlas aus dem Speicher des Programms auswerten.</remarks>
+unit Atlas.IDE.Debugger.Debug.Threads;
 
 interface
 

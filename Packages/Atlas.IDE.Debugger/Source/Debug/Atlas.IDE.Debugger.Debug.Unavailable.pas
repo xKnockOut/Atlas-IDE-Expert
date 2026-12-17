@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Debugger.Debug.Unavailable;
-
-// Erklärung „kein Zugriff auf Wert“ beim Debuggen (#840), ohne VCL und Open
-// Tools API:
-//   - Erkennen: Fehlertext des Debuggers gegen die bekannten Texte der IDE
-//     (KnownTexts, deutsch und englisch; Teiltexte ohne Groß-/Kleinschreibung,
-//     „*“ steht für beliebig viel). Die Liste wird hier gepflegt; eigene
-//     Ergänzungen liest die IDE-Schicht aus
-//     %LOCALAPPDATA%\Atlas\debug-unavailable.txt (eine je Zeile, „#“ leitet
-//     einen Kommentar ein).
-//   - Tatsachen: Startkonfiguration (Name, Debug-Informationen, lokale
-//     Symbole, Optimierung, Debug-DCUs, beim Start festgehalten), ob der Halt
-//     in Bibliothekscode liegt, und die Antwort von atlas/debugUnavailable
-//     (Schalter D, L, O mit Herkunft, Routine, Lebensdauer, Korrekturen).
-//     Stammt ein Schalter aus der .dproj oder der Vorgabe, gilt der Wert der
-//     Startkonfiguration: Der Server kennt nur die aktive Konfiguration.
-//   - Ursache in fester Reihenfolge, die erste zutreffende gewinnt:
-//       1. Startkonfiguration ohne Debug-Informationen (Release),
-//       2. $D- bzw. $L- an der Stelle,
-//       3. $O+ (Variable vermutlich in einem Register; mit Hinweis, wenn sie
-//          am Halt noch nicht oder nicht mehr gebraucht wird),
-//       4. Lebensdauer überschritten oder noch nicht begonnen (vermutlich),
-//       5. Routine ist inline,
-//       6. Bibliotheksrahmen (RTL, VCL) ohne Debug-DCUs.
-//     Ohne Treffer „Ursache unbekannt“ mit den geprüften Punkten.
-//   - Korrekturen je Ursache: mit Debug neu starten, {$OPTIMIZATION OFF/ON}
-//     um die Routine, {$O-} am Unit-Anfang, Debug-DCUs einschalten, zur
-//     Direktive springen.
-//   - Werttypen und Projektoptionen stehen in Atlas.IDE.Debugger.Debug.Contract.Unavailable.
+﻿/// <summary>Erklärung „kein Zugriff auf Wert“ beim Debuggen ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Erklärung „kein Zugriff auf Wert“ beim Debuggen (#840), ohne VCL und Open
+/// Tools API:
+///   - Erkennen: Fehlertext des Debuggers gegen die bekannten Texte der IDE
+///     (KnownTexts, deutsch und englisch; Teiltexte ohne Groß-/Kleinschreibung,
+///     „*“ steht für beliebig viel). Die Liste wird hier gepflegt; eigene
+///     Ergänzungen liest die IDE-Schicht aus
+///     %LOCALAPPDATA%\Atlas\debug-unavailable.txt (eine je Zeile, „#“ leitet
+///     einen Kommentar ein).
+///   - Tatsachen: Startkonfiguration (Name, Debug-Informationen, lokale
+///     Symbole, Optimierung, Debug-DCUs, beim Start festgehalten), ob der Halt
+///     in Bibliothekscode liegt, und die Antwort von atlas/debugUnavailable
+///     (Schalter D, L, O mit Herkunft, Routine, Lebensdauer, Korrekturen).
+///     Stammt ein Schalter aus der .dproj oder der Vorgabe, gilt der Wert der
+///     Startkonfiguration: Der Server kennt nur die aktive Konfiguration.
+///   - Ursache in fester Reihenfolge, die erste zutreffende gewinnt:
+///       1. Startkonfiguration ohne Debug-Informationen (Release),
+///       2. $D- bzw. $L- an der Stelle,
+///       3. $O+ (Variable vermutlich in einem Register; mit Hinweis, wenn sie
+///          am Halt noch nicht oder nicht mehr gebraucht wird),
+///       4. Lebensdauer überschritten oder noch nicht begonnen (vermutlich),
+///       5. Routine ist inline,
+///       6. Bibliotheksrahmen (RTL, VCL) ohne Debug-DCUs.
+///     Ohne Treffer „Ursache unbekannt“ mit den geprüften Punkten.
+///   - Korrekturen je Ursache: mit Debug neu starten, {$OPTIMIZATION OFF/ON}
+///     um die Routine, {$O-} am Unit-Anfang, Debug-DCUs einschalten, zur
+///     Direktive springen.
+///   - Werttypen und Projektoptionen stehen in Atlas.IDE.Debugger.Debug.Contract.Unavailable.</remarks>
+unit Atlas.IDE.Debugger.Debug.Unavailable;
 
 interface
 

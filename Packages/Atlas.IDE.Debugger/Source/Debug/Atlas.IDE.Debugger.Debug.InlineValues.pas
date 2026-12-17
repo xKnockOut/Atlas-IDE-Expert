@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Debugger.Debug.InlineValues;
-
-// Werte im Editor beim Debuggen (#508), ohne VCL und Open Tools API:
-//   - Start: Bezeichner aus textDocument/inlineValue des Servers (lokale
-//     Variablen, Parameter, Schleifenvariablen, Felder von Self) je Zeile,
-//     jeder Name einmal je Zeile, höchstens debug.inlineValuesPerLine.
-//     Nur schlichte Bezeichner kommen in die Auswertung (kein Punkt, keine
-//     Klammer, kein reserviertes Wort): Ein Aufruf ist so ausgeschlossen,
-//     auch wenn der Server sich irrt.
-//   - Reihenfolge der Auswertung: die Zeile des Halts zuerst, dann die Zeilen
-//     darüber, die nächste zuerst; jeder Name nur einmal.
-//   - Put: Wert des Debuggers lesbar machen (TDateTime, TDate, TTime als Datum
-//     bzw. Uhrzeit), lange Werte kürzen. Mengen, Aufzählungen und nil zeigt
-//     der Debugger der IDE schon lesbar an.
-//   - Geändert: Wert anders als beim letzten Halt in derselben Routine.
-//     Clear (Fortsetzen) und Start merken die fertigen Werte dafür.
-//   - Kein Zugriff (#840): Ein Fehlertext, den TAtlasDebugUnavailable als
-//     „kein Zugriff“ erkennt, erscheint mit SetUnavailable als
-//     „Name = ‹kein Zugriff›“; andere Fehler und ohne SetUnavailable fehlt
-//     der Name wie bisher. Die Ursache nennt der Hover über dem Namen.
+﻿/// <summary>Werte im Editor beim Debuggen ohne VCL und Open Tools API: Bezeichner je Zeile, Werte und
+/// Anzeige.</summary>
+/// <remarks>
+/// Werte im Editor beim Debuggen (#508), ohne VCL und Open Tools API:
+///   - Start: Bezeichner aus textDocument/inlineValue des Servers (lokale
+///     Variablen, Parameter, Schleifenvariablen, Felder von Self) je Zeile,
+///     jeder Name einmal je Zeile, höchstens debug.inlineValuesPerLine.
+///     Nur schlichte Bezeichner kommen in die Auswertung (kein Punkt, keine
+///     Klammer, kein reserviertes Wort): Ein Aufruf ist so ausgeschlossen,
+///     auch wenn der Server sich irrt.
+///   - Reihenfolge der Auswertung: die Zeile des Halts zuerst, dann die Zeilen
+///     darüber, die nächste zuerst; jeder Name nur einmal.
+///   - Put: Wert des Debuggers lesbar machen (TDateTime, TDate, TTime als Datum
+///     bzw. Uhrzeit), lange Werte kürzen. Mengen, Aufzählungen und nil zeigt
+///     der Debugger der IDE schon lesbar an.
+///   - Geändert: Wert anders als beim letzten Halt in derselben Routine.
+///     Clear (Fortsetzen) und Start merken die fertigen Werte dafür.
+///   - Kein Zugriff (#840): Ein Fehlertext, den TAtlasDebugUnavailable als
+///     „kein Zugriff“ erkennt, erscheint mit SetUnavailable als
+///     „Name = ‹kein Zugriff›“; andere Fehler und ohne SetUnavailable fehlt
+///     der Name wie bisher. Die Ursache nennt der Hover über dem Namen.</remarks>
+unit Atlas.IDE.Debugger.Debug.InlineValues;
 
 interface
 
@@ -56,8 +58,10 @@ type
     procedure Remember;
     /// <summary>Höchstens APerLine verschiedene Namen je Zeile übernehmen.</summary>
     procedure AddRefs(const ARefs: TAtlasInlineValueRefs; APerLine: Integer);
+    /// <summary>Schlüssel des Bezeichners AName (klein geschrieben).</summary>
     class function KeyOf(const AName: string): string; static;
   public
+    /// <summary>Leere Werte ohne Halt.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
@@ -83,7 +87,9 @@ type
     function GetFileName: string;
     /// <inheritdoc/>
     function GetStoppedLine: Integer;
+    /// <inheritdoc/>
     property FileName: string read FFileName;
+    /// <inheritdoc/>
     property StoppedLine: Integer read FStoppedLine;
     /// <summary>Darf AName ausgewertet werden? Nur schlichte Bezeichner, keine reservierten Wörter.</summary>
     class function IsPlainIdentifier(const AName: string): Boolean; static;

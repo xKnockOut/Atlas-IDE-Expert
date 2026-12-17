@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.InstanceBreakpoint;
-
-// Haltepunkt nur für ein bestimmtes Objekt (#857), Kern ohne IDE:
-// - Adressbedingung „Pointer(Self) = Pointer($0A3F1C20)“ (für den
-//   Win64-Debugger wahlweise „NativeUInt(Self) = $0A3F1C20“) bzw.
-//   Feldbedingung „Nr = 4711“ an eine vorhandene Bedingung mit „and“ hängen.
-//   Die vorhandene Bedingung bleibt erhalten; jeder Teil steht in Klammern,
-//   sobald er mit einem anderen verknüpft ist.
-// - Adressbedingungen erkennen, entfernen und durch eine Feldbedingung
-//   ersetzen (Adressen gelten nur in einer Sitzung).
-// - Anzeige: Adressteile durch das Etikett des Objekts ersetzen.
-// - Auswahl der Felder von Self für „Nur wenn …“: einfache Werte aus dem
-//   Ergebnis von „Self“, keine Zeiger (die gelten auch nur in einer Sitzung).
-// - Hat die Routine an einer Zeile ein Self? Textprüfung am Kopf der
-//   umgebenden Routine auf oberster Ebene: qualifizierter Name, keine
-//   Klassenmethode.
+﻿/// <summary>Haltepunkt nur für ein bestimmtes Objekt, Kern ohne IDE: Bedingungen bauen und lesen.</summary>
+/// <remarks>
+/// Haltepunkt nur für ein bestimmtes Objekt (#857), Kern ohne IDE:
+/// - Adressbedingung „Pointer(Self) = Pointer($0A3F1C20)“ (für den
+///   Win64-Debugger wahlweise „NativeUInt(Self) = $0A3F1C20“) bzw.
+///   Feldbedingung „Nr = 4711“ an eine vorhandene Bedingung mit „and“ hängen.
+///   Die vorhandene Bedingung bleibt erhalten; jeder Teil steht in Klammern,
+///   sobald er mit einem anderen verknüpft ist.
+/// - Adressbedingungen erkennen, entfernen und durch eine Feldbedingung
+///   ersetzen (Adressen gelten nur in einer Sitzung).
+/// - Anzeige: Adressteile durch das Etikett des Objekts ersetzen.
+/// - Auswahl der Felder von Self für „Nur wenn …“: einfache Werte aus dem
+///   Ergebnis von „Self“, keine Zeiger (die gelten auch nur in einer Sitzung).
+/// - Hat die Routine an einer Zeile ein Self? Textprüfung am Kopf der
+///   umgebenden Routine auf oberster Ebene: qualifizierter Name, keine
+///   Klassenmethode.</remarks>
+unit Atlas.IDE.Debugger.Debug.InstanceBreakpoint;
 
 interface
 

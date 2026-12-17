@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.ThreadMarks;
-
-// Threads im Quelltext (#852), ohne VCL und Open Tools API:
-//   - TAtlasDebugThreadSet: Menge von Thread-Kennungen für die Sitzung, je für markierte und eingefrorene Threads.
-//     Die Einträge folgen der Kennung, nicht der Stelle in der Liste der IDE.
-//   - TAtlasDebugThreadMarks: je Zeile im Quelltext die Threads, deren oberster eigener Rahmen dort steht (ohne den
-//     aktuellen Thread, dessen Zeile die IDE selbst zeigt). Markierte Threads stehen in jeder Liste oben, sonst gilt
-//     die Reihenfolge der IDE.
-// Dateien vergleicht Atlas ohne Groß-/Kleinschreibung und mit \ und / gleich.
+﻿/// <summary>Threads im Quelltext ohne VCL und Open Tools API: Mengen von Threads und Marken je Zeile.</summary>
+/// <remarks>
+/// Threads im Quelltext (#852), ohne VCL und Open Tools API:
+///   - TAtlasDebugThreadSet: Menge von Thread-Kennungen für die Sitzung, je für markierte und eingefrorene Threads.
+///     Die Einträge folgen der Kennung, nicht der Stelle in der Liste der IDE.
+///   - TAtlasDebugThreadMarks: je Zeile im Quelltext die Threads, deren oberster eigener Rahmen dort steht (ohne den
+///     aktuellen Thread, dessen Zeile die IDE selbst zeigt). Markierte Threads stehen in jeder Liste oben, sonst gilt
+///     die Reihenfolge der IDE.
+/// Dateien vergleicht Atlas ohne Groß-/Kleinschreibung und mit \ und / gleich.</remarks>
+unit Atlas.IDE.Debugger.Debug.ThreadMarks;
 
 interface
 
@@ -33,6 +34,7 @@ type
     class function SameFile(const A, B: string): Boolean; static;
     /// <summary>Index der Markierung an ALine (1-basiert) in AFileName; -1 ohne.</summary>
     function IndexAt(const AFileName: string; ALine: Integer): Integer;
+    /// <summary>Gibt es Marken in der Datei AFileName?</summary>
     function HasFile(const AFileName: string): Boolean;
   end;
 

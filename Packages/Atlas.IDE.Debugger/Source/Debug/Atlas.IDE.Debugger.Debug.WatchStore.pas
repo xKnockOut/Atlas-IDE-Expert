@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.WatchStore;
-
-// Ablage der Überwachungsliste des Fensters „Variablen“ (#853) mit Bindung an Klasse oder Unit (#2550), ohne IDE:
-// höchstens Limit Ausdrücke je Projekt, jeder einmal, als JSON { "projects": { Projekt: [ … ] } }, jüngster
-// zuerst. Ein Eintrag ohne Bindung ist ein String wie bisher, mit Bindung
-// {"expression": "FFilter", "scope": "class:TAuftragsLauf"}. Dateien ohne scope bleiben lesbar; alle Einträge
-// gelten dann überall. Ältere Atlas-Fassungen lesen aus einer neuen Datei nur die ungebundenen Einträge.
+﻿/// <summary>Ablage der Überwachungsliste des Fensters „Variablen“ mit Bindung ohne IDE.</summary>
+/// <remarks>
+/// Ablage der Überwachungsliste des Fensters „Variablen“ (#853) mit Bindung an Klasse oder Unit (#2550), ohne IDE:
+/// höchstens Limit Ausdrücke je Projekt, jeder einmal, als JSON { "projects": { Projekt: [ … ] } }, jüngster
+/// zuerst. Ein Eintrag ohne Bindung ist ein String wie bisher, mit Bindung
+/// {"expression": "FFilter", "scope": "class:TAuftragsLauf"}. Dateien ohne scope bleiben lesbar; alle Einträge
+/// gelten dann überall. Ältere Atlas-Fassungen lesen aus einer neuen Datei nur die ungebundenen Einträge.</remarks>
+unit Atlas.IDE.Debugger.Debug.WatchStore;
 
 interface
 
@@ -18,11 +19,16 @@ type
   private
     FProjects: TDictionary<string, TAtlasScopedWatches>;
     FLimit: Integer;
+    /// <summary>Liste des Projekts AProject; leer ohne.</summary>
     function ListOf(const AProject: string): TAtlasScopedWatches;
+    /// <summary>Legt AList als Liste von AProject ab; eine leere Liste entfernt das Projekt.</summary>
     procedure Store(const AProject: string; const AList: TAtlasScopedWatches);
+    /// <summary>Schlüssel des Projekts (getrimmt, klein); ohne Projekt eine eigene Liste.</summary>
     class function KeyOf(const AProject: string): string; static;
+    /// <summary>Index von AExpression in AList; -1 ohne.</summary>
     class function IndexIn(const AList: TAtlasScopedWatches; const AExpression: string): Integer; static;
   public
+    /// <summary>Leere Ablage mit höchstens ALimit Ausdrücken je Projekt.</summary>
     constructor Create(ALimit: Integer);
     destructor Destroy; override;
     /// <inheritdoc/>
@@ -33,9 +39,11 @@ type
     function SetScope(const AProject, AExpression: string; const AScope: TAtlasWatchScope): Boolean;
     /// <inheritdoc/>
     function Items(const AProject: string): TAtlasScopedWatches;
+    /// <inheritdoc/>
     procedure Clear;
     /// <inheritdoc/>
     function LoadFromText(const AText: string): Boolean;
+    /// <inheritdoc/>
     function ToText: string;
     /// <inheritdoc/>
     function GetLimit: Integer;

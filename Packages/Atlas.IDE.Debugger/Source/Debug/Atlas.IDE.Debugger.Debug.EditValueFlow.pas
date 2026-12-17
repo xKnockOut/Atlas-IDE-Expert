@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.EditValueFlow;
-
-// Entscheidungen beim Ändern von Werten (#868) außerhalb von Prüfung und Ablage, ohne IDE prüfbar (#1967): Stelle des
-// Werts, welche Aktion hierher gehört, ob eine Antwort noch zählt, welcher Text gesetzt wird, was „Rückgängig“ setzt
-// und was gemerkt wird. Atlas.IDE.Debugger.Debug.Hosting.EditValue fragt Editor, Debugger und Server.
+﻿/// <summary>Entscheidungen beim Ändern von Werten außerhalb von Prüfung und Ablage, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen beim Ändern von Werten (#868) außerhalb von Prüfung und Ablage, ohne IDE prüfbar (#1967): Stelle des
+/// Werts, welche Aktion hierher gehört, ob eine Antwort noch zählt, welcher Text gesetzt wird, was „Rückgängig“ setzt
+/// und was gemerkt wird. Atlas.IDE.Debugger.Debug.Hosting.EditValue fragt Editor, Debugger und Server.</remarks>
+unit Atlas.IDE.Debugger.Debug.EditValueFlow;
 
 interface
 

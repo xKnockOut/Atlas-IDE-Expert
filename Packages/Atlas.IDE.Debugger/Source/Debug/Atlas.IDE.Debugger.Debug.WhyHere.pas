@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Debugger.Debug.WhyHere;
-
-// „Warum bin ich hier?“ (#1878), ohne VCL und Open Tools API:
-//   - Antwort des Servers (atlas.server.enclosingConditions) lesen: die
-//     umgebenden Steueranweisungen mit dem Baum ihrer Bedingung.
-//   - Reihenfolge der Auswertung: Block für Block, im Baum von links nach
-//     rechts. Ausgewertet werden Werte (value) und Vergleiche (compare), die
-//     keinen Aufruf enthalten; Vergleiche als Ganzes (Wahrheitswert) und ihre
-//     beiden Seiten (für die Anzeige). and, or, xor und not rechnet Atlas
-//     selbst aus.
-//   - Kurzschluss: Bei A and B mit A = False (bzw. A or B mit A = True) ist B
-//     „nicht nötig“ und wird nicht ausgewertet.
-//   - Aufrufe (auch Getter) bleiben „nicht ausgewertet“, bis der Benutzer sie
-//     freigibt (Allow); dann wertet das Plugin sie mit Nebenwirkungen aus.
-//   - Text je Kopfzeile: „True and (1200 > 1000) → True“, „I = 3 von 7“,
-//     „Art = paRabatt → paRabatt“. Die Wörter liefert die Oberfläche
-//     (TAtlasWhyHereTexts), damit dieser Teil ohne Texttabellen auskommt.
+﻿/// <summary>„Warum bin ich hier?“ ohne VCL und Open Tools API: Antwort lesen, Teile auswerten und Texte
+/// bilden.</summary>
+/// <remarks>
+/// „Warum bin ich hier?“ (#1878), ohne VCL und Open Tools API:
+///   - Antwort des Servers (atlas.server.enclosingConditions) lesen: die
+///     umgebenden Steueranweisungen mit dem Baum ihrer Bedingung.
+///   - Reihenfolge der Auswertung: Block für Block, im Baum von links nach
+///     rechts. Ausgewertet werden Werte (value) und Vergleiche (compare), die
+///     keinen Aufruf enthalten; Vergleiche als Ganzes (Wahrheitswert) und ihre
+///     beiden Seiten (für die Anzeige). and, or, xor und not rechnet Atlas
+///     selbst aus.
+///   - Kurzschluss: Bei A and B mit A = False (bzw. A or B mit A = True) ist B
+///     „nicht nötig“ und wird nicht ausgewertet.
+///   - Aufrufe (auch Getter) bleiben „nicht ausgewertet“, bis der Benutzer sie
+///     freigibt (Allow); dann wertet das Plugin sie mit Nebenwirkungen aus.
+///   - Text je Kopfzeile: „True and (1200 &gt; 1000) → True“, „I = 3 von 7“,
+///     „Art = paRabatt → paRabatt“. Die Wörter liefert die Oberfläche
+///     (TAtlasWhyHereTexts), damit dieser Teil ohne Texttabellen auskommt.</remarks>
+unit Atlas.IDE.Debugger.Debug.WhyHere;
 
 interface
 
@@ -45,17 +47,27 @@ type
   private
     FFileName: string;
     FBlocks: TAtlasWhyHereBlocks;
+    /// <summary>Wertet Atlas den Teil APart über den Debugger aus (Werte und Vergleiche, nicht and/or/xor)?</summary>
     function Evaluable(ABlock, APart: Integer): Boolean;
+    /// <summary>Teil APart mit Wert als Text; nicht gebrauchte Teile erhalten den Hinweis „nicht gebraucht“.</summary>
     function Render(ABlock, APart: Integer; const ATexts: TAtlasWhyHereTexts): string;
+    /// <summary>Wert des Teils APart nach seinem Stand (Wert, Fehler, offen, Aufruf nicht erlaubt).</summary>
     function RenderValue(ABlock, APart: Integer; const ATexts: TAtlasWhyHereTexts): string;
+    /// <summary>Text für den Wahrheitswert ATruth (wahr, falsch, unbekannt).</summary>
     class function TruthText(ATruth: TAtlasWhyHereTruth; const ATexts: TAtlasWhyHereTexts): string; static;
+    /// <summary>Wahrheitswert einer Verknüpfung: and entscheidet ein False, or ein True, xor braucht alle
+    /// Teile.</summary>
     function LogicalTruth(ABlock, APart: Integer): TAtlasWhyHereTruth;
     /// <summary>Hat in der and/or-Verknüpfung AParent ein Geschwister vor AChild das Ergebnis schon entschieden?
     /// </summary>
     function ShortCircuited(ABlock, AParent, AChild: Integer): Boolean;
+    /// <summary>with-Block als Text aus seinen Teilen.</summary>
     class function WithText(const ABlock: TAtlasWhyHereBlock): string; static;
+    /// <summary>Text eines case-Blocks: Selektor mit Wert und gewählter Zweig.</summary>
     function CaseText(ABlock: Integer; const ATexts: TAtlasWhyHereTexts): string;
+    /// <summary>Bedingung von if, while und repeat mit Werten und Ergebnis.</summary>
     function ConditionText(ABlock: Integer; const ATexts: TAtlasWhyHereTexts): string;
+    /// <summary>Text eines Blocks am Zeilenende je nach Art.</summary>
     function BlockText(ABlock: Integer; const ATexts: TAtlasWhyHereTexts): string;
   public
     /// <summary>Teil der Antwort lesen (auch für die Vorhersage, #2169).</summary>
@@ -72,7 +84,9 @@ type
     class function ReadAnswerText(const AText: string; out ABlocks: TAtlasWhyHereBlocks): Boolean; static;
     /// <inheritdoc/>
     procedure Start(const AFileName: string; const ABlocks: TAtlasWhyHereBlocks);
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function Active: Boolean;
     /// <inheritdoc/>
     function NextPending(out ARef: TAtlasWhyHereRef): Boolean;
@@ -84,10 +98,13 @@ type
     procedure AllowCalls(ALine: Integer);
     /// <summary>Wird der Teil gebraucht? False, wenn ein Kurzschluss vorher entschieden hat.</summary>
     function Needed(ABlock, APart: Integer): Boolean;
+    /// <summary>Wahrheitswert des Teils APart von Block ABlock (Verknüpfungen aus ihren Teilen gerechnet).</summary>
     function Truth(ABlock, APart: Integer): TAtlasWhyHereTruth;
     /// <inheritdoc/>
     function LineText(const AFileName: string; ALine: Integer; const ATexts: TAtlasWhyHereTexts): string;
+    /// <summary>Datei des Halts.</summary>
     property FileName: string read FFileName;
+    /// <summary>Blöcke der Antwort des Servers für den Halt.</summary>
     property Blocks: TAtlasWhyHereBlocks read FBlocks;
   end;
 

@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.LeakCapture;
-
-// Leckbericht am Ende einer Debug-Sitzung (#1875), ohne VCL und Open Tools API:
-//   - Welche Fenstertexte des Programms sind ein Leckbericht (Meldungsfenster
-//     von ReportMemoryLeaksOnShutdown)?
-//   - Welche Logdatei schreibt FastMM4/FastMM5 neben die EXE, und zählt sie
-//     (jünger als der Start)?
-//   - Welcher Bericht gilt: die Logdatei mit Aufrufstapeln vor dem
-//     Meldungsfenster, sonst das Meldungsfenster, sonst die Logdatei.
-//   - Vergleich mit dem letzten Lauf je Projekt und Konfiguration: neue
-//     Klassen und gestiegene Zahlen markiert, „bekannt“ zum Ausblenden.
-// Der Stand des letzten Laufs ist eine kleine Textdatei (Zeilen „count:Name=n“
-// und „known:Name“), damit der Kern ohne JSON auskommt. Lesen und Schreiben
-// der Dateien übernimmt die IDE-Schicht.
+﻿/// <summary>Leckbericht am Ende einer Debug-Sitzung ohne VCL und Open Tools API: Fenstertexte und Logdateien.</summary>
+/// <remarks>
+/// Leckbericht am Ende einer Debug-Sitzung (#1875), ohne VCL und Open Tools API:
+///   - Welche Fenstertexte des Programms sind ein Leckbericht (Meldungsfenster
+///     von ReportMemoryLeaksOnShutdown)?
+///   - Welche Logdatei schreibt FastMM4/FastMM5 neben die EXE, und zählt sie
+///     (jünger als der Start)?
+///   - Welcher Bericht gilt: die Logdatei mit Aufrufstapeln vor dem
+///     Meldungsfenster, sonst das Meldungsfenster, sonst die Logdatei.
+///   - Vergleich mit dem letzten Lauf je Projekt und Konfiguration: neue
+///     Klassen und gestiegene Zahlen markiert, „bekannt“ zum Ausblenden.
+/// Der Stand des letzten Laufs ist eine kleine Textdatei (Zeilen „count:Name=n“
+/// und „known:Name“), damit der Kern ohne JSON auskommt. Lesen und Schreiben
+/// der Dateien übernimmt die IDE-Schicht.</remarks>
+unit Atlas.IDE.Debugger.Debug.LeakCapture;
 
 interface
 
@@ -44,6 +45,7 @@ type
     /// <summary>AName als bekannt markieren oder die Markierung aufheben.</summary>
     class function MarkKnown(const AHistory: TAtlasLeakHistory; const AName: string; AKnown: Boolean):
       TAtlasLeakHistory; static;
+    /// <summary>Vorgeschichte der Lecks als Text zum Speichern.</summary>
     class function HistoryToText(const AHistory: TAtlasLeakHistory): string; static;
     /// <summary>Stand aus dem Text; unbekannte Zeilen zählen nicht.</summary>
     class function HistoryFromText(const AText: string): TAtlasLeakHistory; static;

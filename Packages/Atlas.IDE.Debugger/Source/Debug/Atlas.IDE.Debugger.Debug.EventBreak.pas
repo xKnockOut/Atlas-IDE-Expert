@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.EventBreak;
-
-// Beim nächsten Ereignis anhalten (#856), Kern ohne IDE: liest die Antwort
-// von atlas.server.eventHandlers und entscheidet, auf welchen Handlern
-// vorübergehende Haltepunkte stehen.
-// - Ereignisarten nach dem Namen des Ereignisses (und Before/After bei
-//   Datenmengen): Maus, Tastatur, Timer, Fenster, Datenbank, Aktionen,
-//   Sonstige.
-// - Häufig feuernde Ereignisse (debug.breakOnNextEvent.excluded, Liste aus
-//   Atlas.Plugin.Settings.EventBreakNames, dazu Timer unter 100 ms) nur, wenn
-//   man sie ausdrücklich einschließt.
-// - Einschränkung auf ein Formular oder die gerade sichtbaren (deren Klassen
-//   ermittelt die IDE-Seite über Screen.Forms).
-// - Je Stelle (Datei und Zeile der ersten Anweisung, bodyLine) ein
-//   Haltepunkt; teilen sich
-//   mehrere Komponenten einen Handler, entscheidet beim Halt Sender.Name.
+﻿/// <summary>Beim nächsten Ereignis anhalten, Kern ohne IDE: Antwort lesen und Handler wählen.</summary>
+/// <remarks>
+/// Beim nächsten Ereignis anhalten (#856), Kern ohne IDE: liest die Antwort
+/// von atlas.server.eventHandlers und entscheidet, auf welchen Handlern
+/// vorübergehende Haltepunkte stehen.
+/// - Ereignisarten nach dem Namen des Ereignisses (und Before/After bei
+///   Datenmengen): Maus, Tastatur, Timer, Fenster, Datenbank, Aktionen,
+///   Sonstige.
+/// - Häufig feuernde Ereignisse (debug.breakOnNextEvent.excluded, Liste aus
+///   Atlas.Plugin.Settings.EventBreakNames, dazu Timer unter 100 ms) nur, wenn
+///   man sie ausdrücklich einschließt.
+/// - Einschränkung auf ein Formular oder die gerade sichtbaren (deren Klassen
+///   ermittelt die IDE-Seite über Screen.Forms).
+/// - Je Stelle (Datei und Zeile der ersten Anweisung, bodyLine) ein
+///   Haltepunkt; teilen sich
+///   mehrere Komponenten einen Handler, entscheidet beim Halt Sender.Name.</remarks>
+unit Atlas.IDE.Debugger.Debug.EventBreak;
 
 interface
 
@@ -36,7 +37,10 @@ type
   public
     /// <summary>Argumente für den Befehl: ["uri"] bzw. [null] ohne Projekt.</summary>
     class function Arguments(const AProjectUri: string): string; static;
+    /// <summary>Liest die Antwort von atlas.server.eventHandlers; False, wenn sie kein Objekt mit Handlern
+    /// ist.</summary>
     class function ReadAnswer(AJson: TJSONValue; out AAnswer: TAtlasEventAnswer): Boolean; static;
+    /// <summary>Art des Ereignisses AEvent nach seinem Namen (Maus, Tastatur, Fokus …).</summary>
     class function CategoryOf(const AEvent: string): TAtlasEventCategory; static;
     /// <summary>Ausgenommenes Ereignis oder Timer unter FastTimerMs.</summary>
     class function IsFrequent(const AHandler: TAtlasEventHandler; const AExcluded: TArray<string>): Boolean;
@@ -63,7 +67,9 @@ type
     /// <summary>Ausdrücke für die sichtbaren Formulare: Anzahl, Klasse und Sichtbarkeit des Formulars AIndex.
     /// </summary>
     class function FormCountExpression: string; static;
+    /// <summary>Ausdruck für die Klasse des Formulars Screen.Forms[AIndex].</summary>
     class function FormClassExpression(AIndex: Integer): string; static;
+    /// <summary>Ausdruck für die Sichtbarkeit des Formulars Screen.Forms[AIndex].</summary>
     class function FormVisibleExpression(AIndex: Integer): string; static;
     /// <summary>'TKunde' bzw. TKunde → TKunde.</summary>
     class function Unquote(const AValue: string): string; static;

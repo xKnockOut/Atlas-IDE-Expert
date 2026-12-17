@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.Visualizers.Format;
-
-// Formatierung der Visualisierer (#835) ohne Debugger, einzeln getestet: Text des Debuggers lesen (Felder,
-// Zahlen, Adressen, Bytes), kürzen, Hex-Zeilen, JSON kompakt und als Baum, Farben (VCL, System, Web, Alpha),
-// TGUID, Geometrie, Pixel aus einem DIB und die Ersatztexte für Listen und Dictionaries.
+﻿/// <summary>Formatierung der Visualisierer ohne Debugger: Text lesen, kürzen, Hex, JSON, Farben, Geometrie und
+/// Pixel.</summary>
+/// <remarks>
+/// Formatierung der Visualisierer (#835) ohne Debugger, einzeln getestet: Text des Debuggers lesen (Felder,
+/// Zahlen, Adressen, Bytes), kürzen, Hex-Zeilen, JSON kompakt und als Baum, Farben (VCL, System, Web, Alpha),
+/// TGUID, Geometrie, Pixel aus einem DIB und die Ersatztexte für Listen und Dictionaries.</remarks>
+unit Atlas.IDE.Debugger.Debug.Visualizers.Format;
 
 interface
 
@@ -27,6 +29,7 @@ type
     WidthBytes: Integer;
     /// <summary>Zeilen von unten nach oben (positive Höhe im DIB).</summary>
     BottomUp: Boolean;
+    /// <summary>Lage eines DIB: Breite, Höhe, Bits je Pixel und Bytes je Zeile.</summary>
     class function Create(AWidth, AHeight, ABitsPerPixel, AWidthBytes: Integer;
       ABottomUp: Boolean): TAtlasDibLayout; static;
   end;
@@ -74,6 +77,7 @@ type
     class function HexLine(const ABytes: TBytes; AOffset: Integer): string; static;
     /// <summary>Zeile ALine (ab 0) der Hex-Ansicht.</summary>
     class function HexLineAt(const ABytes: TBytes; ALine: Integer): string; static;
+    /// <summary>Anzahl der Hex-Zeilen für ALength Bytes.</summary>
     class function HexLineCount(ALength: Integer): Integer; static;
     /// <summary>JSON-Text kompakt (ohne Leerraum außerhalb von Zeichenketten).</summary>
     class function CompactJson(const AText: string): string; static;

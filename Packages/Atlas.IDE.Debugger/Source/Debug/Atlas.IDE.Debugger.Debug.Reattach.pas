@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.Reattach;
-
-// Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten
-// (#2171), ohne IDE und ohne Windows:
-// - TAtlasReattach.Decide wählt aus der Prozessliste: genau ein Prozess mit
-//   dem gemerkten Pfad wird ohne Rückfrage angehängt; mehrere mit dem Pfad
-//   oder nur gleiche Namen (etwa eine andere Version an anderem Ort) gehen in
-//   die Auswahl; ohne Treffer bietet Atlas das Warten an. Ist kein Pfad
-//   bekannt, zählt der Name wie der Pfad.
-// - Arrival findet beim Warten den ersten passenden Prozess, der beim Beginn
-//   des Wartens noch nicht lief.
-// - Cells und Row liefern die Zeile der Auswahl: Kennung, Startzeit,
-//   Befehlszeile.
+﻿/// <summary>Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten, ohne IDE und ohne
+/// Windows.</summary>
+/// <remarks>
+/// Erneut an einen Prozess anhängen und auf den Start eines Prozesses warten
+/// (#2171), ohne IDE und ohne Windows:
+/// - TAtlasReattach.Decide wählt aus der Prozessliste: genau ein Prozess mit
+///   dem gemerkten Pfad wird ohne Rückfrage angehängt; mehrere mit dem Pfad
+///   oder nur gleiche Namen (etwa eine andere Version an anderem Ort) gehen in
+///   die Auswahl; ohne Treffer bietet Atlas das Warten an. Ist kein Pfad
+///   bekannt, zählt der Name wie der Pfad.
+/// - Arrival findet beim Warten den ersten passenden Prozess, der beim Beginn
+///   des Wartens noch nicht lief.
+/// - Cells und Row liefern die Zeile der Auswahl: Kennung, Startzeit,
+///   Befehlszeile.</remarks>
+unit Atlas.IDE.Debugger.Debug.Reattach;
 
 interface
 
@@ -26,6 +28,7 @@ type
     class function NameOf(const APath: string): string; static;
     /// <summary>Passt AProcess zum gemerkten ATarget (Pfad; ohne Pfad nur Name)?</summary>
     class function SamePath(const ATarget: string; const AProcess: TAtlasReattachProcess): Boolean; static;
+    /// <summary>Hat AProcess den Programmnamen von ATarget (ohne Pfad, Groß-/Kleinschreibung egal)?</summary>
     class function SameName(const ATarget: string; const AProcess: TAtlasReattachProcess): Boolean; static;
     /// <summary>Entscheidung für ATarget (Pfad der EXE); ACandidates sind die Prozesse zum Anhängen bzw. für die
     /// Auswahl (erst gleicher Pfad, sonst gleicher Name).</summary>

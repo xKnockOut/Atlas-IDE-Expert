@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.VisualizerFlow;
-
-// Entscheidungen der Debug-Visualisierer (#835) außerhalb von Erkennung und Text, ohne IDE prüfbar (#1967): welche
-// Arten ein Ansichtsfenster haben, Optionen aus den Einstellungen, wann neu angemeldet wird, wann eine Art greift
-// und welcher Text in der Liste der IDE steht. Atlas.IDE.Debugger.Debug.Hosting.Visualizers meldet bei der IDE an
-// und wertet aus.
+﻿/// <summary>Entscheidungen der Debug-Visualisierer außerhalb von Erkennung und Text, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der Debug-Visualisierer (#835) außerhalb von Erkennung und Text, ohne IDE prüfbar (#1967): welche
+/// Arten ein Ansichtsfenster haben, Optionen aus den Einstellungen, wann neu angemeldet wird, wann eine Art greift
+/// und welcher Text in der Liste der IDE steht. Atlas.IDE.Debugger.Debug.Hosting.Visualizers meldet bei der IDE an
+/// und wertet aus.</remarks>
+unit Atlas.IDE.Debugger.Debug.VisualizerFlow;
 
 interface
 

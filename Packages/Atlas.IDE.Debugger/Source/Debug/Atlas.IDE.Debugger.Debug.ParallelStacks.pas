@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.ParallelStacks;
-
-// Parallele Aufrufstapel (#837), ohne VCL und Open Tools API: die Aufrufstapel aller Threads zusammengeführt als
-// Baum, von unten (Thread-Start) nach oben (aktueller Rahmen).
-//   - Gleiche Rahmen (gleiche Routine an gleicher Stelle: Routine, Datei, Zeile) stehen einmal da, mit den Threads,
-//     die durch sie laufen; der Baum verzweigt dort, wo sich die Stapel trennen.
-//   - Wartend ist ein Thread, wenn über seinem ersten eigenen Rahmen (ohne eigenen Rahmen: im ganzen Stapel) eine
-//     der Warte-Routinen steht (debug.parallelStacks.waitRoutines, Vergleich wie TAtlasDebugWaits.Matches).
-//   - Filter „Nur eigener Code“ lässt Rahmen außerhalb des eigenen Codes weg (#578), „Wartend“ nimmt nur wartende
-//     Threads auf.
-// Threads mit unlesbarem Stapel fehlen im Baum.
+﻿/// <summary>Parallele Aufrufstapel ohne VCL und Open Tools API: die Stapel aller Threads als Baum.</summary>
+/// <remarks>
+/// Parallele Aufrufstapel (#837), ohne VCL und Open Tools API: die Aufrufstapel aller Threads zusammengeführt als
+/// Baum, von unten (Thread-Start) nach oben (aktueller Rahmen).
+///   - Gleiche Rahmen (gleiche Routine an gleicher Stelle: Routine, Datei, Zeile) stehen einmal da, mit den Threads,
+///     die durch sie laufen; der Baum verzweigt dort, wo sich die Stapel trennen.
+///   - Wartend ist ein Thread, wenn über seinem ersten eigenen Rahmen (ohne eigenen Rahmen: im ganzen Stapel) eine
+///     der Warte-Routinen steht (debug.parallelStacks.waitRoutines, Vergleich wie TAtlasDebugWaits.Matches).
+///   - Filter „Nur eigener Code“ lässt Rahmen außerhalb des eigenen Codes weg (#578), „Wartend“ nimmt nur wartende
+///     Threads auf.
+/// Threads mit unlesbarem Stapel fehlen im Baum.</remarks>
+unit Atlas.IDE.Debugger.Debug.ParallelStacks;
 
 interface
 
