@@ -14,14 +14,11 @@ type
   TAtlasTodosViewTexts = class
   public
     class function Text(AId: TAtlasTodosViewTextId): string; static;
-    /// <summary>Text mit Platzhaltern wie Format.</summary>
-    class function Fmt(AId: TAtlasTodosViewTextId; const AArgs: array of const): string; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   Atlas.Plugin.Localization.Strings;
 
 const
@@ -52,11 +49,6 @@ const
 class function TAtlasTodosViewTexts.Text(AId: TAtlasTodosViewTextId): string;
 begin
   Result := cTexts[TAtlasStrings.Language, AId];
-end;
-
-class function TAtlasTodosViewTexts.Fmt(AId: TAtlasTodosViewTextId; const AArgs: array of const): string;
-begin
-  Result := Format(cTexts[TAtlasStrings.Language, AId], AArgs);
 end;
 
 end.
