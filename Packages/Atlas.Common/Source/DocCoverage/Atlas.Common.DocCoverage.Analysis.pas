@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.DocCoverage.Analysis;
-
-// Doku-Abdeckung (#2428) für das MCP-Werkzeug get_doc_coverage und die Kommandozeile (--doc-coverage).
-// Gezählt werden aus dem Index Methoden, Konstruktoren und Properties von Typen im interface-Teil in der gewählten
-// Sichtbarkeit (diese und sichtbarere; all: jede Sichtbarkeit bis strict private, #4023) und freie Routinen im
-// interface-Teil. Wie requirePublic der Regel xmldoc-mismatch zählen override und Properties ohne Typ (geerbte Doku)
-// nicht. Dazu zählt jede Unit selbst als Mitglied der Art unit (#4023), wenn ihr Text lesbar ist und mit
-// "unit Name;" beginnt; dokumentiert ist sie mit einem ///-Block über diesem Kopf.
-// Dokumentiert ist ein Mitglied mit einem ///-Block mit nichtleerem <summary> oder mit <inheritdoc/>; mit BodyDocs
-// (hints.xmlDocAtBody, #2426) auch mit einem solchen Block über dem Rumpf, gefunden nach Name und Parametertypen wie
-// im Hover. Lücken stehen nach Verwendungen (Zählung des Index nach Name, wie die Spalte „Verwendungen“ der
-// Abfragen) absteigend, bei Gleichstand nach Name. Den Quelltext liest die Auswertung je Unit einmal für den Kopf,
-// den Baum nur für die Suche am Rumpf.
+﻿/// <summary>Zählt dokumentierte und undokumentierte Mitglieder aus dem Index für get_doc_coverage und --doc-coverage,
+/// samt Lücken nach Verwendungen.</summary>
+/// <remarks>
+/// Doku-Abdeckung (#2428) für das MCP-Werkzeug get_doc_coverage und die Kommandozeile (--doc-coverage).
+/// Gezählt werden aus dem Index Methoden, Konstruktoren und Properties von Typen im interface-Teil in der gewählten
+/// Sichtbarkeit (diese und sichtbarere; all: jede Sichtbarkeit bis strict private, #4023) und freie Routinen im
+/// interface-Teil. Wie requirePublic der Regel xmldoc-mismatch zählen override und Properties ohne Typ (geerbte Doku)
+/// nicht. Dazu zählt jede Unit selbst als Mitglied der Art unit (#4023), wenn ihr Text lesbar ist und mit
+/// "unit Name;" beginnt; dokumentiert ist sie mit einem ///-Block über diesem Kopf.
+/// Dokumentiert ist ein Mitglied mit einem ///-Block mit nichtleerem &lt;summary&gt; oder mit &lt;inheritdoc/&gt;; mit
+/// BodyDocs (hints.xmlDocAtBody, #2426) auch mit einem solchen Block über dem Rumpf, gefunden nach Name und
+/// Parametertypen wie im Hover. Lücken stehen nach Verwendungen (Zählung des Index nach Name, wie die Spalte
+/// „Verwendungen“ der Abfragen) absteigend, bei Gleichstand nach Name. Den Quelltext liest die Auswertung je Unit
+/// einmal für den Kopf, den Baum nur für die Suche am Rumpf.</remarks>
+unit Atlas.Common.DocCoverage.Analysis;
 
 interface
 
@@ -44,6 +46,8 @@ type
     /// <summary>"published", "public", "protected" oder "all" ('' = public); False bei anderem Text.</summary>
     class function TryParseVisibility(const AText: string; out AVisibility: TDocCoverageVisibility): Boolean;
       static;
+    /// <summary>Name der Sichtbarkeit wie in TryParseVisibility und im JSON: published, public, protected oder
+    /// all.</summary>
     class function VisibilityName(AVisibility: TDocCoverageVisibility): string; static;
   end;
 
@@ -81,6 +85,7 @@ type
     Gaps: TArray<TDocGap>;
     /// <summary>Alle Lücken mit mindestens MinReferences Verwendungen (auch über Limit hinaus).</summary>
     GapCount: Integer;
+    /// <summary>Prozent dokumentiert über alle Mitglieder; 100 ohne Mitglieder.</summary>
     function Percent: Double;
   end;
 
@@ -97,6 +102,9 @@ type
 
   TDocCoverage = class
   public
+    /// <summary>Zählt je Unit von AInput den Unit-Kopf und die Mitglieder in der Sichtbarkeit von AOptions, je Ordner
+    /// und Unit, und sammelt die Lücken. Den Quelltext hält die Auswertung nur für die laufende Unit; bricht Cancelled
+    /// ab, ist das Ergebnis unvollständig.</summary>
     class function Analyze(const AInput: TDocCoverageInput; const AOptions: TDocCoverageOptions):
       TDocCoverageResult; static;
     /// <summary>Analyze über die Units von AIndex, ausgewählt wie Select, mit den Verwendungen des Index.</summary>

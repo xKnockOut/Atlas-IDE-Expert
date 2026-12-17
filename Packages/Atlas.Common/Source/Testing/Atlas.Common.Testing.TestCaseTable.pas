@@ -1,22 +1,24 @@
-﻿unit Atlas.Common.Testing.TestCaseTable;
-
-// [TestCase]-Attribute einer Testmethode als Tabelle (#1879): lesen und zurückschreiben.
-//   - Lesen: Je Testmethode mit [TestCase] eine Tabelle mit einer Spalte je Parameter (Name, Typ, Art wie
-//     dunitx-testcase-mismatch) und einer Zeile je Fall (Name, Werte, Trennzeichen, Form). Werte und Trennzeichen
-//     liest TDUnitXTestCases.Read wie die Regel, die Prüfung einer Zelle ist dieselbe wie dort (Fits).
-//   - Schreiben: Die Zeilen werden als je ein Attribut in einer eigenen Zeile mit der Einrückung des ersten
-//     [TestCase] geschrieben; ein Edit ersetzt alles vom ersten bis zum letzten [TestCase]-Attribut (ein
-//     Rückgängig-Schritt im Editor). Jede Zeile behält Form (TestCase('Name', 'Werte'), TestCase('Werte'),
-//     NamedTestCase), Attributnamen, Trennzeichen und weitere Argumente (Trim); neue Zeilen übernehmen sie von
-//     der letzten Zeile.
-//   - Kommentare zwischen, über und hinter den Fällen gehören zu einem Attribut und wandern mit ihm, ebenso
-//     bedingte Direktiven, die genau einen Fall umschließen (Atlas.Common.Testing.TestCaseTrivia).
-//   - Bearbeitbar ist die Tabelle nur, wenn jedes [TestCase] allein in seinen Klammern steht, die Attribute
-//     lesbar sind (Literale) und zwischen ihnen nur Leerraum, Kommentare, solche Direktiven und andere ganze
-//     Attribute stehen; andere Attribute dazwischen ([Test], [Category]) wandern beim Schreiben mit ihren
-//     Kommentaren vor die Fälle. Sonst nennt Reason den Grund.
-// DUnitX kennt in den Werten keine Anführung: Ein Wert mit einem Zeichen des Trennzeichens ist ein Fehler der
-// Zelle und lässt sich nicht schreiben.
+﻿/// <summary>Liest die [TestCase]-Attribute einer Testmethode als Tabelle und schreibt geänderte Zeilen als ein Edit
+/// zurück.</summary>
+/// <remarks>
+/// [TestCase]-Attribute einer Testmethode als Tabelle (#1879): lesen und zurückschreiben.
+///   - Lesen: Je Testmethode mit [TestCase] eine Tabelle mit einer Spalte je Parameter (Name, Typ, Art wie
+///     dunitx-testcase-mismatch) und einer Zeile je Fall (Name, Werte, Trennzeichen, Form). Werte und Trennzeichen
+///     liest TDUnitXTestCases.Read wie die Regel, die Prüfung einer Zelle ist dieselbe wie dort (Fits).
+///   - Schreiben: Die Zeilen werden als je ein Attribut in einer eigenen Zeile mit der Einrückung des ersten
+///     [TestCase] geschrieben; ein Edit ersetzt alles vom ersten bis zum letzten [TestCase]-Attribut (ein
+///     Rückgängig-Schritt im Editor). Jede Zeile behält Form (TestCase('Name', 'Werte'), TestCase('Werte'),
+///     NamedTestCase), Attributnamen, Trennzeichen und weitere Argumente (Trim); neue Zeilen übernehmen sie von
+///     der letzten Zeile.
+///   - Kommentare zwischen, über und hinter den Fällen gehören zu einem Attribut und wandern mit ihm, ebenso
+///     bedingte Direktiven, die genau einen Fall umschließen (Atlas.Common.Testing.TestCaseTrivia).
+///   - Bearbeitbar ist die Tabelle nur, wenn jedes [TestCase] allein in seinen Klammern steht, die Attribute
+///     lesbar sind (Literale) und zwischen ihnen nur Leerraum, Kommentare, solche Direktiven und andere ganze
+///     Attribute stehen; andere Attribute dazwischen ([Test], [Category]) wandern beim Schreiben mit ihren
+///     Kommentaren vor die Fälle. Sonst nennt Reason den Grund.
+/// DUnitX kennt in den Werten keine Anführung: Ein Wert mit einem Zeichen des Trennzeichens ist ein Fehler der
+/// Zelle und lässt sich nicht schreiben.</remarks>
+unit Atlas.Common.Testing.TestCaseTable;
 
 interface
 

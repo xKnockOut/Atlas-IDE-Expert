@@ -1,21 +1,23 @@
-﻿unit Atlas.Common.Testing.TestCaseTrivia;
-
-// Kommentare und bedingte Direktiven um die [TestCase]-Attribute einer Testmethode, damit die TestCase-Tabelle
-// (Atlas.Common.Testing.TestCaseTable) sie beim Schreiben mitnimmt.
-//   - Jedes Attribut vom ersten bis zum letzten [TestCase] bekommt, was um es herum steht: eigene Zeilen davor
-//     (Leading), Text in seiner Zeile davor (Prefix) und dahinter (Trailing) und eigene Zeilen danach (After).
-//     Zwischen zwei Attributen gehört, was in der Zeile des ersten steht, zu diesem (Kommentar am Zeilenende);
-//     alle übrigen Zeilen gehören zum zweiten, nur Zeilen bis zum letzten {$ENDIF} gehören noch zum ersten.
-//   - Über dem ersten [TestCase] gehören die Zeilen dazu, die direkt darüber stehen und nur Kommentare
-//     enthalten; hinter dem letzten der Rest seiner Zeile, wenn er nur aus Kommentaren besteht. Ein
-//     Doku-Kommentar /// beendet den Weg nach oben: Er gehört zur Methode und bleibt beim Löschen und
-//     Verschieben der Fälle stehen.
-//   - Bedingte Direktiven ({$IFDEF}, {$IF}, {$IFNDEF}, {$IFOPT} … {$ENDIF}, {$IFEND}) sind erlaubt, wenn jede
-//     genau ein Attribut umschließt: Sie wandern dann mit ihm. Die öffnende Direktive darf über dem ersten
-//     bzw. die schließende unter dem letzten Fall stehen. Alles andere ({$ELSE}, eine Bedingung über mehreren
-//     Fällen, Schalter wie {$R+}) lässt sich nicht sicher erhalten: Problem nennt dann den Grund, und die
-//     Tabelle bleibt nur lesbar. Der Baum enthält auch die Attribute inaktiver Zweige; ein Fall in
-//     {$IFDEF NIE} … {$ENDIF} ist deshalb ein Fall mit seiner Bedingung wie jeder andere.
+﻿/// <summary>Ordnet Kommentare und bedingte Direktiven um die [TestCase]-Attribute je einem Attribut zu, damit die
+/// TestCase-Tabelle sie beim Schreiben mitnimmt.</summary>
+/// <remarks>
+/// Kommentare und bedingte Direktiven um die [TestCase]-Attribute einer Testmethode, damit die TestCase-Tabelle
+/// (Atlas.Common.Testing.TestCaseTable) sie beim Schreiben mitnimmt.
+///   - Jedes Attribut vom ersten bis zum letzten [TestCase] bekommt, was um es herum steht: eigene Zeilen davor
+///     (Leading), Text in seiner Zeile davor (Prefix) und dahinter (Trailing) und eigene Zeilen danach (After).
+///     Zwischen zwei Attributen gehört, was in der Zeile des ersten steht, zu diesem (Kommentar am Zeilenende);
+///     alle übrigen Zeilen gehören zum zweiten, nur Zeilen bis zum letzten {$ENDIF} gehören noch zum ersten.
+///   - Über dem ersten [TestCase] gehören die Zeilen dazu, die direkt darüber stehen und nur Kommentare
+///     enthalten; hinter dem letzten der Rest seiner Zeile, wenn er nur aus Kommentaren besteht. Ein
+///     Doku-Kommentar /// beendet den Weg nach oben: Er gehört zur Methode und bleibt beim Löschen und
+///     Verschieben der Fälle stehen.
+///   - Bedingte Direktiven ({$IFDEF}, {$IF}, {$IFNDEF}, {$IFOPT} … {$ENDIF}, {$IFEND}) sind erlaubt, wenn jede
+///     genau ein Attribut umschließt: Sie wandern dann mit ihm. Die öffnende Direktive darf über dem ersten
+///     bzw. die schließende unter dem letzten Fall stehen. Alles andere ({$ELSE}, eine Bedingung über mehreren
+///     Fällen, Schalter wie {$R+}) lässt sich nicht sicher erhalten: Problem nennt dann den Grund, und die
+///     Tabelle bleibt nur lesbar. Der Baum enthält auch die Attribute inaktiver Zweige; ein Fall in
+///     {$IFDEF NIE} … {$ENDIF} ist deshalb ein Fall mit seiner Bedingung wie jeder andere.</remarks>
+unit Atlas.Common.Testing.TestCaseTrivia;
 
 interface
 

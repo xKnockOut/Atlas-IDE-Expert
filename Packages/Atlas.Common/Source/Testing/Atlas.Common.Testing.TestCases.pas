@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Testing.TestCases;
-
-// [TestCase]-Attribute einer DUnitX-Testmethode lesen (#1882): Einträge, Parameter der Methode, Art der
-// Parametertypen und ob ein Wert zu ihr passt. Die Regel dunitx-testcase-mismatch und die TestCase-Tabelle
-// (#1879) lesen die Werte auf dieselbe Weise.
-//
-// Werte wie DUnitX: Der Werte-Text wird an jedem Zeichen des Trennzeichens geteilt (System.StrUtils.SplitString,
-// Vorgabe Komma, keine Anführungszeichen), ein leerer Text ergibt keinen Wert. Typen: Ganzzahlen dezimal oder hex
-// ($FF, 0xFF), Gleitkomma mit Punkt (DUnitX macht aus Komma einen Punkt), Boolean als True/False, Aufzählungen der
-// Datei über ihre Namen; andere Typen (string, Datum, Typen anderer Units) prüft die Regel nicht.
-// Formen: TestCase('Name', 'Werte'[, 'Trenner'[, Trim]]) wie bisher, TestCase('Werte'[, 'Trenner'[, Trim]]) und
-// NamedTestCase('Name', 'Werte'[, …]) aus neueren DUnitX-Ständen. Mit zwei oder mehr Argumenten gilt die alte Form,
-// außer das zweite ist ein Trennzeichen ohne Buchstaben und Ziffern oder das dritte True/False. Bei genau zwei
-// Argumenten ist das mehrdeutig (ältere DUnitX-Stände kennen nur TestCase('Name', 'Werte'); Werte wie '],{,}'
-// oder '/' sehen dann wie ein Trenner aus): Passt die Zahl der Werte nur in der alten Lesart, gilt diese.
+﻿/// <summary>Liest die [TestCase]-Attribute einer DUnitX-Testmethode wie DUnitX und prüft, ob die Werte zu den
+/// Parametern passen.</summary>
+/// <remarks>
+/// [TestCase]-Attribute einer DUnitX-Testmethode lesen (#1882): Einträge, Parameter der Methode, Art der
+/// Parametertypen und ob ein Wert zu ihr passt. Die Regel dunitx-testcase-mismatch und die TestCase-Tabelle
+/// (#1879) lesen die Werte auf dieselbe Weise.
+///
+/// Werte wie DUnitX: Der Werte-Text wird an jedem Zeichen des Trennzeichens geteilt (System.StrUtils.SplitString,
+/// Vorgabe Komma, keine Anführungszeichen), ein leerer Text ergibt keinen Wert. Typen: Ganzzahlen dezimal oder hex
+/// ($FF, 0xFF), Gleitkomma mit Punkt (DUnitX macht aus Komma einen Punkt), Boolean als True/False, Aufzählungen der
+/// Datei über ihre Namen; andere Typen (string, Datum, Typen anderer Units) prüft die Regel nicht.
+/// Formen: TestCase('Name', 'Werte'[, 'Trenner'[, Trim]]) wie bisher, TestCase('Werte'[, 'Trenner'[, Trim]]) und
+/// NamedTestCase('Name', 'Werte'[, …]) aus neueren DUnitX-Ständen. Mit zwei oder mehr Argumenten gilt die alte Form,
+/// außer das zweite ist ein Trennzeichen ohne Buchstaben und Ziffern oder das dritte True/False. Bei genau zwei
+/// Argumenten ist das mehrdeutig (ältere DUnitX-Stände kennen nur TestCase('Name', 'Werte'); Werte wie '],{,}'
+/// oder '/' sehen dann wie ein Trenner aus): Passt die Zahl der Werte nur in der alten Lesart, gilt diese.</remarks>
+unit Atlas.Common.Testing.TestCases;
 
 interface
 

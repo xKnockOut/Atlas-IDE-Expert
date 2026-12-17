@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Testing.AffectedTests.Report;
-
-// Ausgabe der betroffenen Tests (#1353): Bericht für Menschen, JSON für atlas/affectedTests und
-// get_affected_tests (auch zurückgelesen im Plugin), das Argument --run:… für die Test-exe und die Liste für
-// Tools/Linux/FpcTests.txt (fpclist, #4053).
+﻿/// <summary>Gibt die betroffenen Tests aus: als Bericht für Menschen, als JSON für atlas/affectedTests und
+/// get_affected_tests, als Argument --run für die Test-exe und als Liste für FpcTests.txt.</summary>
+/// <remarks>
+/// Ausgabe der betroffenen Tests (#1353): Bericht für Menschen, JSON für atlas/affectedTests und
+/// get_affected_tests (auch zurückgelesen im Plugin), das Argument --run:… für die Test-exe und die Liste für
+/// Tools/Linux/FpcTests.txt (fpclist, #4053).</remarks>
+unit Atlas.Common.Testing.AffectedTests.Report;
 
 interface
 
@@ -31,6 +33,8 @@ type
   public
     /// <summary>text (oder leer), json, dunitx, fpclist; False sonst.</summary>
     class function TryParseFormat(const AText: string; out AFormat: TAffectedFormat): Boolean; static;
+    /// <summary>Ergebnis als Text im gewählten Format: json über ToJson, dunitx über DUnitXArgument ('' wenn das
+    /// Argument zu lang wird), fpclist über FpcList ohne Listen, sonst ToText.</summary>
     class function Render(const AResult: TAffectedResult; AFormat: TAffectedFormat): string; static;
     /// <summary>Bericht für Menschen.</summary>
     class function ToText(const AResult: TAffectedResult): string; static;
