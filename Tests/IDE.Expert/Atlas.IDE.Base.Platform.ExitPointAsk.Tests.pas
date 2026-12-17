@@ -24,6 +24,10 @@ type
     procedure NewWordStartsOver;
     [Test]
     procedure ResetAllowsTheSameWordAgain;
+    /// <summary>Nach einer verworfenen Antwort fragt dasselbe Wort beim nächsten Takt wieder, ohne erneut zu
+    /// warten; ein anderes Wort beginnt trotzdem von vorn.</summary>
+    [Test]
+    procedure ForgetAskedAsksTheSameWordAgain;
     [Test]
     procedure KeyIgnoresTheCaretInsideTheWord;
     [Test]
@@ -69,6 +73,18 @@ begin
   FAsk.Reset;
   FAsk.Due('a', 1);
   Assert.IsTrue(FAsk.Due('a', 1));
+end;
+
+procedure TAtlasExitPointAskTests.ForgetAskedAsksTheSameWordAgain;
+begin
+  FAsk.Due('a', 2);
+  FAsk.Due('a', 2);
+  Assert.IsTrue(FAsk.Due('a', 2), 'erste Anfrage');
+  Assert.IsFalse(FAsk.Due('a', 2), 'schon gefragt');
+  FAsk.ForgetAsked;
+  Assert.IsTrue(FAsk.Due('a', 2), 'Takte bleiben gezählt');
+  FAsk.ForgetAsked;
+  Assert.IsFalse(FAsk.Due('b', 2), 'neues Wort wartet');
 end;
 
 procedure TAtlasExitPointAskTests.KeyIgnoresTheCaretInsideTheWord;

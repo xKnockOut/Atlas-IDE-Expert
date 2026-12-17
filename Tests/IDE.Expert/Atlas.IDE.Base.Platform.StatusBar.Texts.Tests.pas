@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt das Alter der Prüfung an die Stelle, die die Sprache verlangt.</summary>
+    [Test]
+    procedure FmtPlacesTheAgeByLanguage;
   end;
 
 implementation
@@ -75,6 +78,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasStatusBarStringsTests.FmtPlacesTheAgeByLanguage;
+begin
+  AssertModuleName('geprüft vor 5 min', 'checked 5 min ago',
+    function: string
+    begin
+      Result := TAtlasStatusBarStrings.Fmt(TAtlasStatusBarTextId.StatusBarCheckedAgo, ['5 min']);
+    end);
 end;
 
 initialization
