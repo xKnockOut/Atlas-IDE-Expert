@@ -33,6 +33,10 @@ type
     procedure OutsideRange;
     [Test]
     procedure HitTexts;
+    [Test]
+    procedure BinaryDataSpansLines;
+    [Test]
+    procedure ServiceAnswersLikeClass;
   end;
 
 implementation
@@ -203,6 +207,52 @@ begin
   Assert.AreEqual('pnlKopf · object pnlKopf: TPanel',
     TAtlasFormPlaces.HitText(TAtlasFormPlaces.PlaceAt(mLines, 3), mLines[2]));
   Assert.AreEqual('Kein Formular', TAtlasFormPlaces.HitText(Default(TAtlasFormPlace), '  Kein Formular'));
+end;
+
+function Bild: TArray<string>;
+begin
+  Result := TArray<string>.Create(
+    'object frmBild: TfrmBild',                 // 1
+    '  object imgLogo: TImage',                 // 2
+    '    Picture.Data = {',                     // 3
+    '      0954506E67496D616765}',              // 4
+    '    Stretch = True',                       // 5
+    '    Hint = {00}',                          // 6
+    '    Tag = 7',                              // 7
+    '  end',                                    // 8
+    'end');                                     // 9
+end;
+
+procedure TAtlasFormPlacesTests.BinaryDataSpansLines;
+var
+  mPlace: TAtlasFormPlace;
+begin
+  mPlace := TAtlasFormPlaces.PlaceAt(Bild, 4);
+  Assert.AreEqual('imgLogo', mPlace.ComponentPath);
+  Assert.AreEqual('Picture.Data', mPlace.PropertyPath, 'Binärdaten bis zur schließenden Klammer');
+  mPlace := TAtlasFormPlaces.PlaceAt(Bild, 5);
+  Assert.AreEqual('Stretch', mPlace.PropertyPath, 'nach } wieder Eigenschaften');
+  mPlace := TAtlasFormPlaces.PlaceAt(Bild, 7);
+  Assert.AreEqual('Tag', mPlace.PropertyPath, 'Binärdaten in einer Zeile lassen nichts offen');
+  mPlace := TAtlasFormPlaces.PlaceAt(Bild, 8);
+  Assert.AreEqual('imgLogo', mPlace.ComponentPath);
+  Assert.AreEqual('', mPlace.PropertyPath);
+end;
+
+procedure TAtlasFormPlacesTests.ServiceAnswersLikeClass;
+var
+  mService: IAtlasFormPlaces;
+  mLines: TArray<string>;
+  mPlace: TAtlasFormPlace;
+begin
+  mService := TAtlasFormPlacesService.Create;
+  mLines := Kunden;
+  Assert.IsTrue(mService.IsFormFile('Kunden.dfm'));
+  Assert.IsFalse(mService.IsFormFile('Kunden.pas'));
+  mPlace := mService.PlaceAt(mLines, 14);
+  Assert.AreEqual('grdDaten', mPlace.ComponentPath);
+  Assert.AreEqual('Columns[0].FieldName', mPlace.PropertyPath);
+  Assert.AreEqual('grdDaten · Columns[0].FieldName = ''Nummer''', mService.HitText(mPlace, mLines[13]));
 end;
 
 end.

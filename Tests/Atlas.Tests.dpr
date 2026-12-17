@@ -3462,6 +3462,7 @@ uses
   Atlas.IDE.Search.Find.BookmarkPlaces in '..\Packages\Atlas.IDE.Search\Source\Find\Atlas.IDE.Search.Find.BookmarkPlaces.pas',
   Atlas.IDE.Search.Find.BookmarkPlaces.Tests in 'IDE.Expert\Atlas.IDE.Search.Find.BookmarkPlaces.Tests.pas',
   Atlas.IDE.Search.Find.FormPlaces.Tests in 'IDE.Expert\Atlas.IDE.Search.Find.FormPlaces.Tests.pas',
+  Atlas.IDE.Search.Find.Contract.Tests in 'IDE.Expert\Atlas.IDE.Search.Find.Contract.Tests.pas',
   Atlas.IDE.Designer.Adapters.FormLocate in '..\Packages\Atlas.IDE.Designer\Source\Adapters\Atlas.IDE.Designer.Adapters.FormLocate.pas',
   Atlas.IDE.Designer.Adapters.FormLocate.Tests in 'IDE.Expert\Atlas.IDE.Designer.Adapters.FormLocate.Tests.pas',
   Atlas.IDE.Search.Find.Matching.Tests in 'IDE.Expert\Atlas.IDE.Search.Find.Matching.Tests.pas',
