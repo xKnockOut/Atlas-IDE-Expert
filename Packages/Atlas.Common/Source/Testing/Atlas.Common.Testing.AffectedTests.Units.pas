@@ -15,9 +15,10 @@ uses
 type
   TAffectedUnits = class
   public
-    /// <summary>Testunits laut ATests, die eine der Units AUnits (Unit-Name oder Pfad ihrer Datei) einbinden: direkt
-    /// oder über uses, höchstens ADepth Ebenen (0 = alle; eine gesuchte Testunit zählt selbst). Testprogramme
-    /// zählen nicht. Namen ohne Knoten im Graphen stehen in AUnknown. Tests nach Name sortiert.</summary>
+    /// <summary>Testunits (Name nach dem Muster von ATests; die übrigen Units aus den uses der Testprogramme
+    /// sind getestete Units), die eine der Units AUnits (Unit-Name oder Pfad ihrer Datei) einbinden: direkt oder
+    /// über uses, höchstens ADepth Ebenen (0 = alle; eine gesuchte Testunit zählt selbst). Testprogramme zählen
+    /// nicht. Namen ohne Knoten im Graphen stehen in AUnknown. Tests nach Name sortiert.</summary>
     class function Determine(AGraph: TUsesGraph; const AUnits: TArray<string>; ADepth: Integer;
       const ATests: TImpactTestScope; out AUnknown: TArray<string>): TAffectedResult; static;
   end;
@@ -27,7 +28,8 @@ implementation
 uses
   System.SysUtils,
   System.Generics.Defaults,
-  System.Generics.Collections;
+  System.Generics.Collections,
+  Atlas.Text.DUnitX.UnitNames;
 
 /// <summary>Knoten zu einem Namen oder Pfad; ein Pfad, der keine Datei des Graphen ist, zählt mit dem Dateinamen
 /// als Unit-Name. -1 ohne Knoten.</summary>
@@ -113,6 +115,14 @@ begin
   end;
 end;
 
+/// <summary>Testunit nach dem Muster (testUnits.pattern; leer = Vorgabe).</summary>
+function IsTestUnit(const ATests: TImpactTestScope; const AUnitName: string): Boolean;
+var
+  mTested: string;
+begin
+  Result := TTestUnitNames.TestedUnitName(AUnitName, ATests.Pattern, mTested);
+end;
+
 { TAffectedUnits }
 
 class function TAffectedUnits.Determine(AGraph: TUsesGraph; const AUnits: TArray<string>; ADepth: Integer;
@@ -144,7 +154,7 @@ begin
     end;
     for mNode in Reached(AGraph, ADepth, mVia) do
     begin
-      if not AGraph.Node(mNode).IsProgram and ATests.Contains(AGraph.Node(mNode).UnitName) then
+      if not AGraph.Node(mNode).IsProgram and IsTestUnit(ATests, AGraph.Node(mNode).UnitName) then
       begin
         mTests.Add(TestOf(AGraph, mNode, mVia));
       end;

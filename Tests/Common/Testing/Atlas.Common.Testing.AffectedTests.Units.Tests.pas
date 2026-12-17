@@ -22,6 +22,9 @@ type
     procedure UnknownNamesAreReported;
     [Test]
     procedure TestUnitItselfCountsButNotTheProgram;
+    /// <summary>Units aus den uses des Testprogramms, die nicht zum Muster passen, sind keine Testunits.</summary>
+    [Test]
+    procedure OnlyNamesOfThePatternAreTestUnits;
   end;
 
 implementation
@@ -130,6 +133,22 @@ begin
   mResult := Find(['Basis.Tests'], 0, mUnknown);
   Assert.AreEqual('Basis.Tests', Names(mResult));
   Assert.AreEqual('Basis.Tests', mResult.Tests[0].Reasons[0].Text);
+end;
+
+procedure TAffectedUnitsTests.OnlyNamesOfThePatternAreTestUnits;
+var
+  mGraph: TUsesGraph;
+  mUnknown: TArray<string>;
+  mResult: TAffectedResult;
+begin
+  mGraph := NewGraph;
+  try
+    mResult := TAffectedUnits.Determine(mGraph, ['Basis'], 1, TImpactTestScope.FromProgram('{unit}.Tests',
+      'program Prog;'#10'uses'#10'  Mitte, Basis.Tests;'#10'begin'#10'end.'), mUnknown);
+  finally
+    mGraph.Free;
+  end;
+  Assert.AreEqual('Basis.Tests', Names(mResult));
 end;
 
 initialization

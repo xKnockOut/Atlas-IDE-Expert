@@ -34,7 +34,8 @@ uses
 type
 {$SCOPEDENUMS ON}
   TMcpChangeText = (GetAffectedTestsTool, GetAffectedTestsBase, GetAffectedTestsIncludeUncommitted,
-    GetAffectedTestsDepth, GetAffectedTestsFormat, GetAffectedTestsUnits, UnitsOrBase, GetHotspotsTool, GetHotspotsLevel, GetHotspotsLimit,
+    GetAffectedTestsDepth, GetAffectedTestsFormat, GetAffectedTestsUnits, UnitsOrBase, GetHotspotsTool,
+    GetHotspotsLevel, GetHotspotsLimit,
     GetHotspotsMonths, GetHotspotsSection, GetHotspotsFormat, LimitInvalid, HotspotsOff,
     NoHotspots);
 {$SCOPEDENUMS OFF}
