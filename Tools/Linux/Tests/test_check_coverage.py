@@ -164,11 +164,27 @@ class CheckCoverageTests(unittest.TestCase):
             with open(path, encoding='utf-8') as f:
                 self.assertEqual(f.read(), before)
 
-    def test_area_without_update_is_an_error(self):
+    def test_area_without_update_checks_only_that_area(self):
+        # Teilmessung (#4052): B, C und Gesamt fehlen in der Messung, geprüft wird nur A.
         with tempfile.TemporaryDirectory() as d:
             path = self.canonical_baseline(d)
+            summary = os.path.join(d, 'summary.md')
             units = units_file(d, [('A', 100, 80)])
-            self.assertEqual(cc.main(['x', units, path, '--area', 'A']), 2)
+            self.assertEqual(cc.main(['x', units, path, '--area', 'A', '--summary', summary]), 0)
+            with open(summary, encoding='utf-8') as f:
+                rows = [line for line in f.read().splitlines() if line.startswith('| ') and '%' in line]
+        self.assertEqual(rows, ['| A | 60.0 % | 80.0 % | Untergrenze anheben |'])
+
+    def test_area_without_update_fails_below_its_floor(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.canonical_baseline(d)
+            units = units_file(d, [('A', 100, 50), ('B', 100, 10), ('N', 100, 5)])
+            self.assertEqual(cc.main(['x', units, path, '--area', 'A']), 1)
+            # C hat eine Untergrenze, Z keine: beide fehlen in der Messung.
+            self.assertEqual(cc.main(['x', units, path, '--area', 'C']), 1)
+            self.assertEqual(cc.main(['x', units, path, '--area', 'Z']), 1)
+            # N ist neu (ohne Untergrenze, aber gemessen).
+            self.assertEqual(cc.main(['x', units, path, '--area', 'N']), 0)
 
 
 if __name__ == '__main__':

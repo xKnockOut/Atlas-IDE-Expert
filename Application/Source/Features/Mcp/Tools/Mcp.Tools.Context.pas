@@ -27,6 +27,7 @@ uses
   Mcp.Contract.BreakingCommit,
   Mcp.Contract.MergeRisks,
   Mcp.Contract.BoundaryCases,
+  Mcp.Contract.CoverageMeasure,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Architecture.Report,
   Atlas.Common.Semantics.SymbolPath.Search,
@@ -75,6 +76,8 @@ type
     BreakingCommits: IMcpBreakingCommits;
     /// <summary>Fehler erst nach dem Zusammenführen zweier Branches (get_merge_risks, #3637).</summary>
     MergeRisks: IMcpMergeRisks;
+    /// <summary>Teilmessung der Testabdeckung im Hintergrund (measure_test_coverage, #4052).</summary>
+    CoverageMeasure: IMcpCoverageMeasure;
     /// <summary>Git-Verzeichnis des Ordners ('' ohne Git).</summary>
     GitDir: TFunc<string, string>;
     /// <summary>Sichere Korrekturen zu Compilermeldungen (explain_compiler_message).</summary>

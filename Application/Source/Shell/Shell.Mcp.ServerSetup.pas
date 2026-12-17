@@ -38,6 +38,7 @@ uses
   Mcp.BatchTool,
   Atlas.Common.Localization.Texts,
   Core.Workspace,
+  Core.CoverageMeasure,
   Mcp.Tools.Context,
   Shell.Mcp.RefactorSources,
   Mcp.Tools,
@@ -88,11 +89,19 @@ begin
 end;
 
 function DisabledToolsOf(AWorkspace: TCoreWorkspace): TFunc<TArray<string>>;
+var
+  mPlatformOff: TArray<string>;
 begin
+  // Plattformabhängige Werkzeuge: die Teilmessung der Testabdeckung (#4052) nur unter Linux mit Valgrind.
+  mPlatformOff := nil;
+  if not TCoverageMeasure.Supported then
+  begin
+    mPlatformOff := ['measure_test_coverage'];
+  end;
   Result :=
     function: TArray<string>
     begin
-      Result := DisabledTools(AWorkspace.Configuration.Settings);
+      Result := DisabledTools(AWorkspace.Configuration.Settings) + mPlatformOff;
     end;
 end;
 

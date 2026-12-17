@@ -155,6 +155,11 @@
 //                         --output; Exit-Code 0, 3 ohne Bericht oder bei unbekanntem Namen (wie get_test_coverage)
 //   --area <Bereich>      mit --coverage: die Units des Bereichs, schwächste zuerst
 //   --unit <Unit>         mit --coverage: fehlende Zeilen der Unit (Name oder Datei) je Routine
+// Teilmessung der Testabdeckung (#4052, Linux mit FPC und Valgrind):
+//   --measure-coverage    mit --area <Bereich>: misst nur die Testunits des Bereichs mit
+//                         Tools/Linux/Measure-Coverage.sh im Vordergrund (Ausgabeordner Output/Linux64/Coverage-Teil)
+//                         und gibt danach seine Units aus wie --coverage; Repository ist --root, sonst der aktuelle
+//                         Ordner. Exit-Code 0, 1 unter der Untergrenze, 3 ohne --area oder wenn die Messung scheitert
 // Doku-Server (#2429):
 //   --doc-serve <Pfad>    Doku des Ziels (Package, Ordner oder Unit wie bei --check) als Webseiten unter
 //                         http://127.0.0.1:<Port>/ bis Strg+C; nach dem Speichern neu aufgebaut
@@ -315,6 +320,8 @@ type
     CoverageArea: string;
     /// <summary>--unit: Unit (Name oder Datei) für --coverage wie angegeben; '' = keine.</summary>
     CoverageUnit: string;
+    /// <summary>--measure-coverage (#4052): Teilmessung des Bereichs aus --area.</summary>
+    MeasureCoverage: Boolean;
     /// <summary>--resolve-address: Meldung oder Adresse eines Absturzes (#3856); '' = keine.</summary>
     ResolveAddress: string;
     /// <summary>--base: Ladeadresse des Moduls für --resolve-address (hex) wie angegeben; '' = Vorzugsbasis.</summary>
@@ -792,7 +799,7 @@ begin
     FlagOption('--no-findings-cache', @AOptions.NoFindingsCache),
     FlagOption('--fix-dry-run', @AOptions.FixDryRun), FlagOption('--fail-on-match', @AOptions.FailOnMatch),
     FlagOption('--format-check', @AOptions.FormatCheck), FlagOption('--format-write', @AOptions.FormatWrite),
-    FlagOption('--check-ci', @AOptions.CheckCi),
+    FlagOption('--check-ci', @AOptions.CheckCi), FlagOption('--measure-coverage', @AOptions.MeasureCoverage),
     FlagOption('--write-instructions', @AOptions.WriteInstructions),
     FlagOption('--check-instructions', @AOptions.CheckInstructions)];
   Result.Values := [ValueOption('--log-level', ApplyLogLevel), ValueOption('--format', ApplyFormat),
@@ -1104,6 +1111,10 @@ begin
   else if AOptions.CoverageFolder <> '' then
   begin
     Result := 'coverage';
+  end
+  else if AOptions.MeasureCoverage then
+  begin
+    Result := 'measure-coverage';
   end
   else
   begin

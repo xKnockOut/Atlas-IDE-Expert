@@ -2,7 +2,7 @@
 """Prüft die gemessene Testabdeckung gegen die Untergrenze je Bereich (#3140, Measure-Coverage.sh).
 
 Aufruf: Check-Coverage.py <coverage-units.tsv> <CoverageBaseline.json> [--summary <Datei.md>]
-        [--update [--margin <Punkte>] [--area <Bereich> ...]]
+        [--update [--margin <Punkte>]] [--area <Bereich> ...]
 
 coverage-units.tsv schreibt Coverage-Report.py (je Unit: Bereich, Zeilen, ausgeführte Zeilen). Die Basisdatei
 nennt je Bereich die Untergrenze in Prozent und eine Toleranz in Prozentpunkten (Messrauschen durch zeitabhängige
@@ -15,6 +15,10 @@ Mit --area (mehrfach, nur mit --update, #4054) hebt --update nur diese Bereiche 
 nie senken, Gesamtwert und alle anderen Einträge bleiben Byte für Byte, wie sie sind. Ein neuer Bereich wird
 eingefügt (dann schreibt das Skript die Datei im Format von --update). Fehlt ein genannter Bereich in der Messung,
 ändert es nichts und endet mit Exit-Code 2.
+
+Mit --area ohne --update (#4052, Measure-Coverage.sh --area) prüft es nur die genannten Bereiche: Die Tabelle nennt
+nur sie, die übrigen Bereiche und der Gesamtwert fehlen in einer Teilmessung zwangsläufig. Ein genannter Bereich, der
+in der Messung fehlt, gilt als fehlend, auch ohne Untergrenze (Exit-Code 1).
 
 Ohne --update ändert das Skript nichts. --summary schreibt die Tabelle als Markdown (für die Job-Zusammenfassung).
 """
@@ -81,6 +85,12 @@ def evaluate(baseline, values):
             status = 'ok'
         rows.append((name, floor, value, status))
     return rows
+
+
+def only_areas(rows, names):
+    """Zeilen der Bereiche names (Teilmessung, #4052); ein genannter Bereich ohne Zeile fehlt in der Messung."""
+    known = {r[0]: r for r in rows}
+    return [known.get(name, (name, None, None, 'fehlt')) for name in names]
 
 
 def failed(rows):
@@ -189,9 +199,6 @@ def main(argv):
         i = args.index('--area')
         names.append(args[i + 1])
         del args[i:i + 2]
-    if names and not do_update:
-        sys.stderr.write('--area gibt es nur mit --update\n')
-        return 2
     for name in options:
         if name in args:
             i = args.index(name)
@@ -201,9 +208,11 @@ def main(argv):
     baseline = read_baseline(baseline_path)
     values = measured(read_areas(units_path))
     rows = evaluate(baseline, values)
+    if names and not do_update:
+        rows = only_areas(rows, names)
     lines = summary_lines(rows, float(baseline.get('tolerance', 0.0)))
     bad = failed(rows)
-    if names:
+    if names and do_update:
         code = update_areas(baseline_path, baseline, values, names, float(options['--margin']))
         if code:
             return code

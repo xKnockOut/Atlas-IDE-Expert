@@ -56,6 +56,7 @@ begin
   RegisterDocCoverageTools(mContext);
   RegisterIndexCoverageTools(mContext);
   RegisterTestCoverageTool(mContext);
+  RegisterMeasureCoverageTool(mContext);
   RegisterUnitSourcesTools(mContext);
   RegisterConditionalSymbolsTools(mContext);
   RegisterAffectedTestsTool(mContext);

@@ -1,12 +1,14 @@
 ﻿unit Mcp.Tools.TestCoverage.Tests;
 
 // Tests des Werkzeugs get_test_coverage (#4054) auf einem kleinen Bericht im Temp-Ordner: Ordner relativ zum
-// Arbeitsordner, Hinweis ohne Bericht, Routinen aus dem Index des Servers und Fehler bei unbekannten Namen.
+// Arbeitsordner, Hinweis ohne Bericht, Routinen aus dem Index des Servers und Fehler bei unbekannten Namen. Dazu
+// measure_test_coverage (#4052) mit einem nachgestellten Host: Argumente, Vorgaben und Fehler.
 
 interface
 
 uses
-  DUnitX.TestFramework;
+  DUnitX.TestFramework,
+  Mcp.Contract.CoverageMeasure;
 
 type
   [TestFixture]
@@ -33,6 +35,23 @@ type
     procedure RejectsUnknownNames;
   end;
 
+  [TestFixture]
+  TMcpMeasureCoverageToolTests = class
+  private
+    FQueries: TArray<TMcpCoverageMeasureQuery>;
+    FFailed: Boolean;
+    function Invoke(const AArguments: string; out AText: string): Boolean;
+  public
+    /// <summary>area, timeoutMinutes, status und format kommen beim Host an; ohne timeoutMinutes 60 Minuten;
+    /// tests als Liste.</summary>
+    [Test]
+    procedure PassesQueryToHost;
+    /// <summary>timeoutMinutes außerhalb von 1 bis 240, area und tests zugleich, Fehler des Hosts: Fehler des
+    /// Werkzeugs.</summary>
+    [Test]
+    procedure RejectsBadArguments;
+  end;
+
 implementation
 
 uses
@@ -46,6 +65,16 @@ uses
   Mcp.Server,
   Mcp.Tools.Context,
   Mcp.Tools.TestCoverage;
+
+type
+  /// <summary>Host von measure_test_coverage, der die Anfragen sammelt.</summary>
+  TFakeCoverageMeasure = class(TInterfacedObject, IMcpCoverageMeasure)
+  private
+    FTests: TMcpMeasureCoverageToolTests;
+  public
+    constructor Create(ATests: TMcpMeasureCoverageToolTests);
+    function Run(const AQuery: TMcpCoverageMeasureQuery; out AFailed: Boolean): string;
+  end;
 
 const
   cLines =
@@ -153,7 +182,80 @@ begin
   Assert.IsFalse(Invoke('{"folder": "Bericht", "format": "xml"}', mText), mText);
 end;
 
+{ TFakeCoverageMeasure }
+
+constructor TFakeCoverageMeasure.Create(ATests: TMcpMeasureCoverageToolTests);
+begin
+  inherited Create;
+  FTests := ATests;
+end;
+
+function TFakeCoverageMeasure.Run(const AQuery: TMcpCoverageMeasureQuery; out AFailed: Boolean): string;
+begin
+  FTests.FQueries := FTests.FQueries + [AQuery];
+  AFailed := FTests.FFailed;
+  Result := 'Antwort des Hosts';
+end;
+
+{ TMcpMeasureCoverageToolTests }
+
+function TMcpMeasureCoverageToolTests.Invoke(const AArguments: string; out AText: string): Boolean;
+var
+  mServer: TMcpServer;
+  mContext: TMcpToolContext;
+  mArguments: TJSONObject;
+begin
+  mServer := TMcpServer.Create('Atlas', '0');
+  try
+    mContext := Default(TMcpToolContext);
+    mContext.Server := mServer;
+    mContext.Root := '/repo';
+    mContext.Adapters.CoverageMeasure := TFakeCoverageMeasure.Create(Self);
+    RegisterMeasureCoverageTool(mContext);
+    mArguments := TJSONObject.ParseJSONValue(AArguments) as TJSONObject;
+    try
+      Result := mServer.InvokeTool('measure_test_coverage', mArguments, AText);
+    finally
+      mArguments.Free;
+    end;
+  finally
+    mServer.Free;
+  end;
+end;
+
+procedure TMcpMeasureCoverageToolTests.PassesQueryToHost;
+var
+  mText: string;
+begin
+  Assert.IsTrue(Invoke('{"area": "Atlas.Text", "timeoutMinutes": 30, "format": "json"}', mText), mText);
+  Assert.AreEqual('Antwort des Hosts', mText);
+  Assert.AreEqual('/repo', FQueries[0].Root);
+  Assert.AreEqual('Atlas.Text', FQueries[0].Area);
+  Assert.AreEqual(30, FQueries[0].TimeoutMinutes);
+  Assert.IsTrue(FQueries[0].Json);
+  Assert.IsFalse(FQueries[0].StatusOnly);
+  Assert.IsTrue(Invoke('{"tests": ["A.Tests", "B.Tests"], "status": true}', mText), mText);
+  Assert.AreEqual('A.Tests|B.Tests', string.Join('|', FQueries[1].Tests));
+  Assert.AreEqual(60, FQueries[1].TimeoutMinutes);
+  Assert.IsTrue(FQueries[1].StatusOnly);
+  Assert.IsFalse(FQueries[1].Json);
+end;
+
+procedure TMcpMeasureCoverageToolTests.RejectsBadArguments;
+var
+  mText: string;
+begin
+  Assert.IsFalse(Invoke('{"area": "Atlas.Text", "timeoutMinutes": 0}', mText), mText);
+  Assert.IsFalse(Invoke('{"area": "Atlas.Text", "timeoutMinutes": 241}', mText), mText);
+  Assert.IsFalse(Invoke('{"area": "Atlas.Text", "tests": ["A.Tests"]}', mText), mText);
+  Assert.AreEqual(0, Integer(Length(FQueries)));
+  FFailed := True;
+  Assert.IsFalse(Invoke('{"area": "Atlas.Gibtsnicht"}', mText), mText);
+  Assert.Contains(mText, 'Antwort des Hosts');
+end;
+
 initialization
   TDUnitX.RegisterTestFixture(TMcpTestCoverageToolTests);
+  TDUnitX.RegisterTestFixture(TMcpMeasureCoverageToolTests);
 
 end.
