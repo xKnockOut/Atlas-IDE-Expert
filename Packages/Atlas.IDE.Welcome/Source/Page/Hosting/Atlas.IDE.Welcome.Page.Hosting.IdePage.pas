@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.IdePage;
-
-// Atlas-Bereiche auf der Willkommensseite der IDE (#753) über
-// ToolsAPI.WelcomePage (RAD Studio 12 und 13): Jeder Bereich ist ein
-// Inhalts-Plugin (INTAWelcomePagePlugin + INTAWelcomePageContentPluginCreator).
-// Die IDE bekommt einen Rahmen mit Titelzeile
-// (WelcomePagePluginService.CreateCaptionFrame), in den der Atlas-Frame als
-// Client gesetzt wird (INTAWelcomePageCaptionFrame.SetClientFrame). So lassen
-// sich die Atlas-Bereiche wie die eingebauten verschieben, ein- und
-// ausblenden. Der Client folgt dem IDE-Thema (IOTAIDEThemingServices).
-// Register ersetzt ein Plugin mit derselben Kennung; RemoveAll meldet beim
-// Entladen alle ab.
-// Beim Beenden baut die IDE ihre Willkommensseite vor dem Entladen von Atlas
-// ab und gibt dabei die Plugins frei, obwohl sie noch angemeldet sind. Ein
-// freigegebenes Plugin trägt sich deshalb selbst aus Plugins aus, und danach
-// ruft Atlas den Dienst nicht mehr auf (#1091: „Welcome: EAccessViolation“
-// beim Entladen). Den Rahmen gibt die IDE mit ihrer
-// Seite frei; ein Wächter (FreeNotification) vergisst ihn dann, damit
-// DestroyView ihn nicht ein zweites Mal freigibt.
-// Die Plugins sind abschaltbar mit welcomePage.ideWelcomePage (#761). RemoveAll gibt vor dem Abmelden
-// die Atlas-Inhalte in den Rahmen der IDE frei: Kein Objekt einer Atlas-Klasse
-// soll in einem Fenster der IDE stehen bleiben, das die IDE erst nach dem
-// Entladen von Atlas abbaut (vgl. #1233, Spalten der Zeilenleiste).
+﻿/// <summary>Atlas-Bereiche auf der Willkommensseite der IDE als Inhalts-Plugins von ToolsAPI.WelcomePage.</summary>
+/// <remarks>
+/// Atlas-Bereiche auf der Willkommensseite der IDE (#753) über
+/// ToolsAPI.WelcomePage (RAD Studio 12 und 13): Jeder Bereich ist ein
+/// Inhalts-Plugin (INTAWelcomePagePlugin + INTAWelcomePageContentPluginCreator).
+/// Die IDE bekommt einen Rahmen mit Titelzeile
+/// (WelcomePagePluginService.CreateCaptionFrame), in den der Atlas-Frame als
+/// Client gesetzt wird (INTAWelcomePageCaptionFrame.SetClientFrame). So lassen
+/// sich die Atlas-Bereiche wie die eingebauten verschieben, ein- und
+/// ausblenden. Der Client folgt dem IDE-Thema (IOTAIDEThemingServices).
+/// Register ersetzt ein Plugin mit derselben Kennung; RemoveAll meldet beim
+/// Entladen alle ab.
+/// Beim Beenden baut die IDE ihre Willkommensseite vor dem Entladen von Atlas
+/// ab und gibt dabei die Plugins frei, obwohl sie noch angemeldet sind. Ein
+/// freigegebenes Plugin trägt sich deshalb selbst aus Plugins aus, und danach
+/// ruft Atlas den Dienst nicht mehr auf (#1091: „Welcome: EAccessViolation“
+/// beim Entladen). Den Rahmen gibt die IDE mit ihrer
+/// Seite frei; ein Wächter (FreeNotification) vergisst ihn dann, damit
+/// DestroyView ihn nicht ein zweites Mal freigibt.
+/// Die Plugins sind abschaltbar mit welcomePage.ideWelcomePage (#761). RemoveAll gibt vor dem Abmelden
+/// die Atlas-Inhalte in den Rahmen der IDE frei: Kein Objekt einer Atlas-Klasse
+/// soll in einem Fenster der IDE stehen bleiben, das die IDE erst nach dem
+/// Entladen von Atlas abbaut (vgl. #1233, Spalten der Zeilenleiste).</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.IdePage;
 
 interface
 
@@ -40,7 +41,9 @@ type
     /// <summary>Plugin APluginId mit Titel ACaption anmelden; AFactory erzeugt den Inhalt, wenn die IDE ihn
     /// zeigt.</summary>
     class procedure Register(const APluginId, ACaption: string; const AFactory: TAtlasWelcomeClientFactory); static;
+    /// <summary>Meldet das Plugin APluginId bei der IDE ab, solange der Dienst noch da ist.</summary>
     class procedure Unregister(const APluginId: string); static;
+    /// <summary>Gibt die Inhalte aller Plugins frei und meldet sie ab; die Rahmen gehören der IDE.</summary>
     class procedure RemoveAll; static;
     /// <summary>Angemeldete Kennungen.</summary>
     class function Registered: TArray<string>; static;

@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Welcome.Page.Saved;
-
-// Bereich „Weiterarbeiten“ der Willkommensseite (#755), Reiter „Gemerkt“,
-// Teil ohne VCL und Open Tools API: persönliche Notizen (#545), benannte
-// Lesezeichen (#622) und angeheftete Favoriten (#458) aller Projekte in einer
-// Liste mit Art, Text bzw. Name, Datei und Zeile sowie Projekt, dazu Filter
-// und das Sprungziel eines Favoriten.
-// - Notizen und Lesezeichen liefert das Modul Lesezeichen über den Vertrag
-//   IAtlasSavedPlacesSource (#1456); fehlt es, bleiben die Favoriten aus
-//   %APPDATA%\Atlas\favorites.json (TAtlasFavorites.LoadFromFile).
-// - Reihenfolge: je Projekt (nach Name) erst die Notizen, dann die
-//   Lesezeichen, jeweils nach Datei und Zeile; Favoriten gelten für alle
-//   Projekte und stehen am Ende in der Reihenfolge des Anheftens.
-// - Ein Favorit kennt nur Typ, Member und Unit. Sein Sprungziel ist die
-//   Deklaration in der Unit (DeclarationLine); die Datei der Unit kommt aus
-//   dem Index-Cache auf der Platte (FindUnit, #760).
-// - Lesezeichen liegen je Projektordner. Zu einer Projektgruppe in der Liste
-//   der IDE zählen auch die Ordner ihrer Projekte (GroupProjects).
+﻿/// <summary>Bereich „Weiterarbeiten“, Reiter „Gemerkt“: Notizen, Lesezeichen und Favoriten aller Projekte.</summary>
+/// <remarks>
+/// Bereich „Weiterarbeiten“ der Willkommensseite (#755), Reiter „Gemerkt“,
+/// Teil ohne VCL und Open Tools API: persönliche Notizen (#545), benannte
+/// Lesezeichen (#622) und angeheftete Favoriten (#458) aller Projekte in einer
+/// Liste mit Art, Text bzw. Name, Datei und Zeile sowie Projekt, dazu Filter
+/// und das Sprungziel eines Favoriten.
+/// - Notizen und Lesezeichen liefert das Modul Lesezeichen über den Vertrag
+///   IAtlasSavedPlacesSource (#1456); fehlt es, bleiben die Favoriten aus
+///   %APPDATA%\Atlas\favorites.json (TAtlasFavorites.LoadFromFile).
+/// - Reihenfolge: je Projekt (nach Name) erst die Notizen, dann die
+///   Lesezeichen, jeweils nach Datei und Zeile; Favoriten gelten für alle
+///   Projekte und stehen am Ende in der Reihenfolge des Anheftens.
+/// - Ein Favorit kennt nur Typ, Member und Unit. Sein Sprungziel ist die
+///   Deklaration in der Unit (DeclarationLine); die Datei der Unit kommt aus
+///   dem Index-Cache auf der Platte (FindUnit, #760).
+/// - Lesezeichen liegen je Projektordner. Zu einer Projektgruppe in der Liste
+///   der IDE zählen auch die Ordner ihrer Projekte (GroupProjects).</remarks>
+unit Atlas.IDE.Welcome.Page.Saved;
 
 interface
 
@@ -42,6 +43,7 @@ type
   public
     /// <summary>Notizen und Lesezeichen des Moduls Lesezeichen als Einträge.</summary>
     class function FromPlaces(const APlaces: TAtlasSavedPlaces): TAtlasSavedItems; static;
+    /// <summary>Einträge der Art Favorit aus AFavorites, ohne Zeile.</summary>
     class function FromFavorites(const AFavorites: TArray<TAtlasFavorite>): TAtlasSavedItems; static;
     /// <summary>Alle Einträge in der Reihenfolge der Liste (siehe Kopf der Unit).</summary>
     class function Collect(const APlaces: TAtlasSavedPlaces; const AFavorites: TArray<TAtlasFavorite>):

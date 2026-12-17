@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Scroll;
-
-// Scrollen der Atlas-Willkommensseite (#1440), ohne VCL und Windows: wie weit
-// ein Mausrad-Schritt, eine Taste (Bild auf/ab, Pos1/Ende) oder das Ziehen am
-// Rand im Bearbeitungsmodus (#767) die Seite bewegt. Die UI-Schicht
-// (TAtlasWelcomeBoardFrame) leitet das Mausrad über allen Bereichen an die
-// innerste Fläche weiter, die in die Richtung noch scrollen kann, sonst an
-// die Seite, und setzt die hier gerechneten Positionen.
+﻿/// <summary>Scrollen der Atlas-Willkommensseite: Schritte für Mausrad, Tasten und Ziehen am Rand.</summary>
+/// <remarks>
+/// Scrollen der Atlas-Willkommensseite (#1440), ohne VCL und Windows: wie weit
+/// ein Mausrad-Schritt, eine Taste (Bild auf/ab, Pos1/Ende) oder das Ziehen am
+/// Rand im Bearbeitungsmodus (#767) die Seite bewegt. Die UI-Schicht
+/// (TAtlasWelcomeBoardFrame) leitet das Mausrad über allen Bereichen an die
+/// innerste Fläche weiter, die in die Richtung noch scrollen kann, sonst an
+/// die Seite, und setzt die hier gerechneten Positionen.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Scroll;
 
 interface
 

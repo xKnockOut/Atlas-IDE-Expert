@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Welcome.Shell.Continue.Editor;
-
-// Zugriff des Bereichs „Weiterarbeiten“ (#755) auf Editor und Projekte der
-// IDE: offene Reiter in der Reihenfolge des Editorfensters mit Cursorstelle
-// und Methode, Ziel eines Projekts (gespeicherte Projektgruppe, sonst das
-// Projekt), Öffnen von Projekt und Reiter, Text einer Datei (Puffer oder
-// Platte). Abgeteilt aus Atlas.IDE.Welcome.Shell.Continue (Atlas-Befunde).
+﻿/// <summary>Zugriff von „Weiterarbeiten“ auf Editor und Projekte der IDE.</summary>
+/// <remarks>
+/// Zugriff des Bereichs „Weiterarbeiten“ (#755) auf Editor und Projekte der
+/// IDE: offene Reiter in der Reihenfolge des Editorfensters mit Cursorstelle
+/// und Methode, Ziel eines Projekts (gespeicherte Projektgruppe, sonst das
+/// Projekt), Öffnen von Projekt und Reiter, Text einer Datei (Puffer oder
+/// Platte). Abgeteilt aus Atlas.IDE.Welcome.Shell.Continue (Atlas-Befunde).</remarks>
+unit Atlas.IDE.Welcome.Shell.Continue.Editor;
 
 interface
 
@@ -21,6 +22,7 @@ type
     /// <summary>Offene Reiter festhalten; AChanges (großgeschriebener Pfad → letzte Änderung) bekommt die
     /// Methode an der Änderungsstelle.</summary>
     class function TakeSnapshot(AChanges: TDictionary<string, TAtlasWorkTab>): TAtlasContinueSnapshot; static;
+    /// <summary>Ist das Projekt AFileName in der IDE geöffnet?</summary>
     class function ProjectOpen(const AFileName: string): Boolean; static;
     /// <summary>Gespeicherte Projektgruppe, zu der das Projekt AFileName gehört, sonst das Projekt.</summary>
     class function TargetOf(const AFileName: string): string; static;

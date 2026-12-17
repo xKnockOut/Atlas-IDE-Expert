@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Welcome.Shell.Neighbors;
-
-// Andere Module für die Willkommensseite (#1455, Modulregel 6): Builds
-// auf Auftrag (Build-Pipeline), Testprojekte (Tests), Startprofile und
-// Projektaufgaben (Build-Werkzeuge) und die Baseline (Prüfregeln) erreicht
-// die Seite nur über deren Verträge in Base (Atlas.IDE.Base.Foundation.*) und fragt bei
-// jedem Aufruf neu (Regel 2): Fehlt ein Modul oder ist es aus, meldet die
-// Schnellaktion den Grund, statt etwas zu tun. Vorher klebte die
-// Kompositionswurzel diese Verbindungen. Die Einrichtung (#759) bekommt hier
-// die Baseline und „Neu mit Atlas“ (Dateivorlagen von Base). Notizen und
-// Lesezeichen für den Reiter „Gemerkt“ (#755) kommen vom Modul Lesezeichen
-// (#1456), aktives Issue und Zustand der Issues für den Reiter „Issues“
-// (#2052) vom Tracker.
+﻿/// <summary>Andere Module für die Willkommensseite, erreicht nur über ihre Verträge in Base.</summary>
+/// <remarks>
+/// Andere Module für die Willkommensseite (#1455, Modulregel 6): Builds
+/// auf Auftrag (Build-Pipeline), Testprojekte (Tests), Startprofile und
+/// Projektaufgaben (Build-Werkzeuge) und die Baseline (Prüfregeln) erreicht
+/// die Seite nur über deren Verträge in Base (Atlas.IDE.Base.Foundation.*) und fragt bei
+/// jedem Aufruf neu (Regel 2): Fehlt ein Modul oder ist es aus, meldet die
+/// Schnellaktion den Grund, statt etwas zu tun. Vorher klebte die
+/// Kompositionswurzel diese Verbindungen. Die Einrichtung (#759) bekommt hier
+/// die Baseline und „Neu mit Atlas“ (Dateivorlagen von Base). Notizen und
+/// Lesezeichen für den Reiter „Gemerkt“ (#755) kommen vom Modul Lesezeichen
+/// (#1456), aktives Issue und Zustand der Issues für den Reiter „Issues“
+/// (#2052) vom Tracker.</remarks>
+unit Atlas.IDE.Welcome.Shell.Neighbors;
 
 interface
 

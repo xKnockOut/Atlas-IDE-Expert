@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Welcome.Shell.SettingsSection.Layouts;
-
-// Benannte Layouts der Willkommensseite im Optionsdialog (#767, Modul
-// Willkommensseite, #1456). Zeile mit Auswahl des aktiven
-// Layouts und den Knöpfen „Neu …“, „Umbenennen …“ und „Löschen“; die Spalten
-// stehen als gebundene Zahl darüber. Beim Wechsel behält das bisherige Layout
-// Spalten und Sichtbarkeit der Bereiche, das neue setzt die Schalter der
-// Bereiche (Switches) und die Spalten. Sichtbar heißt bei „Neu in Atlas“: nicht
-// „aus“. Gespeichert werden Layouts, aktives Layout und Spalten in Save.
+﻿/// <summary>Benannte Layouts der Willkommensseite im Optionsdialog: Auswahl, Neu, Umbenennen und Löschen.</summary>
+/// <remarks>
+/// Benannte Layouts der Willkommensseite im Optionsdialog (#767, Modul
+/// Willkommensseite, #1456). Zeile mit Auswahl des aktiven
+/// Layouts und den Knöpfen „Neu …“, „Umbenennen …“ und „Löschen“; die Spalten
+/// stehen als gebundene Zahl darüber. Beim Wechsel behält das bisherige Layout
+/// Spalten und Sichtbarkeit der Bereiche, das neue setzt die Schalter der
+/// Bereiche (Switches) und die Spalten. Sichtbar heißt bei „Neu in Atlas“: nicht
+/// „aus“. Gespeichert werden Layouts, aktives Layout und Spalten in Save.</remarks>
+unit Atlas.IDE.Welcome.Shell.SettingsSection.Layouts;
 
 interface
 
@@ -53,18 +54,30 @@ type
     /// <summary>Knopf in AParent rechts neben AAfter, mit dem Abstand cButtonGap (logische Pixel).</summary>
     function AddButton(AParent: TWinControl; AOwner: TComponent; AAfter: TControl; const ACaption: string;
       AClick: TNotifyEvent): TButton;
+    /// <summary>Schalter des Bereichs AId im Abschnitt; nil ohne.</summary>
     function SwitchOf(const AId: string): TCheckBox;
+    /// <summary>Ist der Bereich AId laut Abschnitt sichtbar? False, wenn der Abschnitt ihn nicht kennt.</summary>
     function SectionShown(const AId: string; out AShown: Boolean): Boolean;
+    /// <summary>Setzt die Sichtbarkeit des Bereichs AId im Abschnitt.</summary>
     procedure ShowSection(const AId: string; AShown: Boolean);
+    /// <summary>Übernimmt Spalten und Sichtbarkeit aus dem Abschnitt in das aktive Layout.</summary>
     procedure Keep;
+    /// <summary>Zeigt die Layouts in der Auswahl; AVisibility: auch die Sichtbarkeit der Bereiche setzen.</summary>
     procedure ShowLayouts(AVisibility: Boolean);
+    /// <summary>Fragt einen Layoutnamen ab; OnAskName ersetzt den Dialog.</summary>
     function AskName(var AName: string): Boolean;
+    /// <summary>Zeigt AText als Frage (AQuestion) oder Hinweis; OnConfirm ersetzt den Dialog.</summary>
     function Confirm(const AText: string; AQuestion: Boolean): Boolean;
+    /// <summary>Anderes Layout gewählt.</summary>
     procedure ChoiceChange(Sender: TObject);
+    /// <summary>„Neu“: Namen erfragen und eine Kopie des aktiven Layouts anlegen.</summary>
     procedure NewClick(Sender: TObject);
+    /// <summary>„Umbenennen“: neuen Namen erfragen und das aktive Layout umbenennen.</summary>
     procedure RenameClick(Sender: TObject);
+    /// <summary>„Löschen“: nach Rückfrage das aktive Layout löschen, nicht das letzte.</summary>
     procedure DeleteClick(Sender: TObject);
   public
+    /// <summary>Startet mit den vorgegebenen Layouts.</summary>
     constructor Create;
     /// <summary>Zeile der Auswahl über AHost; AOwner besitzt Auswahl und Knöpfe, AColumns ist die gebundene Zahl.
     /// ALeft ist die Lage der Auswahl in Gerätepixeln (bündig mit einem vorhandenen Feld).</summary>
@@ -73,15 +86,23 @@ type
     /// <summary>Bereichsschalter, deren Häkchen zum aktiven Layout gehören; AWhatsNew die Auswahl „Neu in Atlas“.
     /// </summary>
     procedure Track(const ASwitches: TArray<TAtlasWelcomeSwitch>; AWhatsNew: TAtlasChoiceBox);
+    /// <summary>Liest Layouts und aktives Layout aus AValues.</summary>
     procedure Load(const AValues: IAtlasSettingsValues);
+    /// <summary>Schreibt Layouts, aktives Layout und Spalten nach AValues.</summary>
     procedure Save(const AValues: IAtlasSettingsValues);
     /// <summary>Layout AIndex aktiv machen; das bisherige behält Spalten und Sichtbarkeit.</summary>
     procedure Select(AIndex: Integer);
+    /// <summary>Löst die Verweise auf Auswahl und Knöpfe; freigeben tut sie der Abschnitt.</summary>
     procedure Close;
+    /// <summary>Layouts im Abschnitt.</summary>
     property Layouts: TAtlasWelcomeLayouts read FLayouts;
+    /// <summary>Auswahl des aktiven Layouts.</summary>
     property Choice: TAtlasChoiceBox read FChoice;
+    /// <summary>Knopf „Neu“.</summary>
     property NewButton: TButton read FNew;
+    /// <summary>Knopf „Umbenennen“.</summary>
     property RenameButton: TButton read FRename;
+    /// <summary>Knopf „Löschen“.</summary>
     property DeleteButton: TButton read FDelete;
     /// <summary>Statt InputQuery (Tests).</summary>
     property OnAskName: TAtlasWelcomeAskName read FOnAskName write FOnAskName;

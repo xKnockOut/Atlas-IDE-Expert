@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Welcome.Shell.Composition;
-
-// Modul Willkommensseite (#1455): einzige Unit, die die
-// Willkommensseite (#753) erzeugt. Sie meldet in ihrer Initialisierung das
-// Modul „atlas.welcome“ (Modulschalter welcome) bei der Registry von Base an
-// und stellt über dessen Scope bereit:
-// - den Teil Welcome der Feature-Tabelle (Aufbau in
-//   TAtlasIdeWelcomeStartup); er läuft auch im abgesicherten Start, sobald
-//   die Zeilen des Statusfelds laufen, die die Zustandskachel (#754) zeigt,
-// - die Befehle der Seite (Palette und Atlas-Menü): Atlas-Start, Layout
-//   anwenden und zurücksetzen, Seite anpassen (#767), „Neu in Atlas“ (#756),
-//   Projekt einrichten (#759) und Weiterarbeiten (#755); der Zugang zum
-//   Build-Server (#763) gehört mit der Kachel „Testergebnisse“
-//   zum Modul Tracker,
-// - die Einträge im Atlas-Menü und unter Ansicht › Atlas,
-// - Einstellungen und Thema an die laufende Seite,
-// - den Abschnitt der Optionsseite (Atlas.IDE.Welcome.Shell.SettingsSection.Provider).
-// Modulklasse, Befehle und Menüeinträge stehen in Atlas.IDE.Welcome.Adapters.Module.
-// Andere Module erreicht die Seite nur über Verträge (TAtlasWelcomeNeighbors,
-// Kacheln über Atlas.IDE.Base.Foundation.WelcomeTiles). Abmelden in der
-// Finalisierung, solange Base läuft (Regel 5); passt die Vertragsversion von
-// Base nicht, meldet sich das Modul nicht an (Regel 7).
+﻿/// <summary>Modul Willkommensseite: meldet das Modul atlas.welcome an und erzeugt die Willkommensseite.</summary>
+/// <remarks>
+/// Modul Willkommensseite (#1455): einzige Unit, die die
+/// Willkommensseite (#753) erzeugt. Sie meldet in ihrer Initialisierung das
+/// Modul „atlas.welcome“ (Modulschalter welcome) bei der Registry von Base an
+/// und stellt über dessen Scope bereit:
+/// - den Teil Welcome der Feature-Tabelle (Aufbau in
+///   TAtlasIdeWelcomeStartup); er läuft auch im abgesicherten Start, sobald
+///   die Zeilen des Statusfelds laufen, die die Zustandskachel (#754) zeigt,
+/// - die Befehle der Seite (Palette und Atlas-Menü): Atlas-Start, Layout
+///   anwenden und zurücksetzen, Seite anpassen (#767), „Neu in Atlas“ (#756),
+///   Projekt einrichten (#759) und Weiterarbeiten (#755); der Zugang zum
+///   Build-Server (#763) gehört mit der Kachel „Testergebnisse“
+///   zum Modul Tracker,
+/// - die Einträge im Atlas-Menü und unter Ansicht › Atlas,
+/// - Einstellungen und Thema an die laufende Seite,
+/// - den Abschnitt der Optionsseite (Atlas.IDE.Welcome.Shell.SettingsSection.Provider).
+/// Modulklasse, Befehle und Menüeinträge stehen in Atlas.IDE.Welcome.Adapters.Module.
+/// Andere Module erreicht die Seite nur über Verträge (TAtlasWelcomeNeighbors,
+/// Kacheln über Atlas.IDE.Base.Foundation.WelcomeTiles). Abmelden in der
+/// Finalisierung, solange Base läuft (Regel 5); passt die Vertragsversion von
+/// Base nicht, meldet sich das Modul nicht an (Regel 7).</remarks>
+unit Atlas.IDE.Welcome.Shell.Composition;
 
 interface
 

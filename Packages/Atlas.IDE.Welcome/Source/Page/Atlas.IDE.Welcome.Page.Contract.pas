@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Welcome.Page.Contract;
-
-// Datentypen der Willkommensseite als Vertrag (#1443): Was die Quellen der Bereiche
-// (Atlas.IDE.Welcome.Page.Contract.Sources) in ihren Signaturen tragen, und der Zugriff auf die Registry für die
-// Sicherung des Layouts. Die Units des Features führen die Namen als Alias weiter und behalten die Logik
-// (Berechnung, JSON).
+﻿/// <summary>Datentypen der Willkommensseite als Vertrag, dazu der Zugriff auf die Registry für die Sicherung des
+/// Layouts.</summary>
+/// <remarks>
+/// Datentypen der Willkommensseite als Vertrag (#1443): Was die Quellen der Bereiche
+/// (Atlas.IDE.Welcome.Page.Contract.Sources) in ihren Signaturen tragen, und der Zugriff auf die Registry für die
+/// Sicherung des Layouts. Die Units des Features führen die Namen als Alias weiter und behalten die Logik
+/// (Berechnung, JSON).</remarks>
+unit Atlas.IDE.Welcome.Page.Contract;
 
 interface
 
@@ -34,7 +36,9 @@ type
     /// <summary>Ein Satz für „Seite anpassen“ (#767), wenn TAtlasIdeWelcomeLayouts den Bereich nicht kennt
     /// (Kacheln anderer Module, #1455); '' = keiner.</summary>
     Description: string;
+    /// <summary>Ist der Bereich eingeschaltet? Ohne Abfrage immer.</summary>
     function IsEnabled: Boolean;
+    /// <summary>Bereich mit Kennung, Titel, Reihenfolge, Vorgabespalte und Abfrage seines Schalters.</summary>
     class function Create(const AId, ATitle: string; AOrder: Integer; AColumn: TAtlasWelcomeColumn;
       const AEnabled: TFunc<Boolean>): TAtlasWelcomeSection; static;
   end;
@@ -47,7 +51,9 @@ type
     Width: Integer;
     /// <summary>Sichtbar? Spiegel der Einstellung des Bereichs im aktiven Layout (#767).</summary>
     Visible: Boolean;
+    /// <summary>Sichtbarer Platz einfacher Breite für AId in Spalte AColumn.</summary>
     class function Create(const AId: string; AColumn: Integer): TAtlasWelcomeSlot; overload; static;
+    /// <summary>Platz für AId in Spalte AColumn mit Breite AWidth und Sichtbarkeit AVisible.</summary>
     class function Create(const AId: string; AColumn, AWidth: Integer; AVisible: Boolean): TAtlasWelcomeSlot;
       overload; static;
   end;
@@ -61,6 +67,7 @@ type
   TAtlasWelcomeCell = record
     Id: string;
     Span: Integer;
+    /// <summary>Zelle des Bereichs AId über ASpan Spalten.</summary>
     class function Create(const AId: string; ASpan: Integer): TAtlasWelcomeCell; static;
   end;
 
@@ -98,6 +105,7 @@ type
     Changed: Boolean;
     /// <summary>Zeitpunkt der Änderung (UTC); 0 = unbekannt.</summary>
     ChangedAt: TDateTime;
+    /// <summary>Reiter der Datei AFileName mit Zeile und Spalte.</summary>
     class function Create(const AFileName: string; ALine, AColumn: Integer): TAtlasWorkTab; static;
   end;
 
@@ -120,7 +128,9 @@ type
     Upstream: string;
     /// <summary>Commit des verfolgten Branchs beim Schließen; '' unbekannt.</summary>
     UpstreamRevision: string;
+    /// <summary>Leerer Arbeitsstand ohne aktiven Reiter.</summary>
     class function Empty: TAtlasWorkState; static;
+    /// <summary>Anzahl der Reiter.</summary>
     function TabCount: Integer;
     /// <summary>Reiter mit der jüngsten Änderung, sonst der aktive, sonst der erste; -1 ohne Reiter.</summary>
     function LastIndex: Integer;
@@ -132,6 +142,7 @@ type
     State: TAtlasWorkState;
     /// <summary>Dateiname ohne Endung.</summary>
     function Name: string;
+    /// <summary>Ist der Eintrag eine Projektgruppe (.groupproj)?</summary>
     function IsGroup: Boolean;
     /// <summary>Zuletzt bearbeitete Datei (siehe TAtlasWorkState.LastIndex); leer ohne Reiter.</summary>
     function LastTab: TAtlasWorkTab;
@@ -192,6 +203,7 @@ type
     /// <summary>Branch des Issues; '' ohne.</summary>
     Branch: string;
     State: TAtlasWorkState;
+    /// <summary>Arbeitsstand AState des Issues AKey mit Titel und Branch; Kennung und Branch getrimmt.</summary>
     class function Create(const AKey, ATitle, ABranch: string; const AState: TAtlasWorkState): TAtlasIssueWorkEntry;
       static;
   end;
@@ -219,6 +231,7 @@ type
     Kind: TAtlasDiscoverAgeKind;
     /// <summary>Anzahl Tage, Wochen, Monate bzw. Jahre.</summary>
     Count: Integer;
+    /// <summary>Zeitangabe der Art AKind mit der Zahl ACount.</summary>
     class function Create(AKind: TAtlasDiscoverAgeKind; ACount: Integer): TAtlasDiscoverAge; static;
   end;
 
@@ -247,7 +260,9 @@ type
     VcsFresh: Boolean;
     /// <summary>Die Abfrage der Versionsverwaltung läuft gerade.</summary>
     VcsQuerying: Boolean;
+    /// <summary>Projektdatei aus der Zusammenfassung.</summary>
     function Project: string;
+    /// <summary>Name des Projekts aus der Zusammenfassung.</summary>
     function Name: string;
     /// <summary>Branch bzw. SVN-Pfad; bei losgelöstem HEAD die Kurzform des Commits; '' ohne Arbeitskopie.</summary>
     function Branch: string;
@@ -305,8 +320,11 @@ type
     Passed: Integer;
     Failed: Integer;
     Pull: TAtlasPullOutcome;
+    /// <summary>Stand ohne laufende Aktion.</summary>
     class function Idle: TAtlasQuickActionState; static;
+    /// <summary>Stand für die gerade gestartete Aktion AAction ab ANowMs.</summary>
     class function Started(AAction: TAtlasQuickAction; ANowMs: UInt64): TAtlasQuickActionState; static;
+    /// <summary>Läuft gerade eine Aktion?</summary>
     function Running: Boolean;
     /// <summary>Ganze Sekunden seit dem Beginn; 0 vor dem Beginn.</summary>
     function ElapsedSeconds(ANowMs: UInt64): Integer;
@@ -392,6 +410,7 @@ type
     PathsError: string;
     /// <summary>Hinweis zur Edition der IDE (#1822), etwa ohne Kommandozeilen-Compiler; '' ohne.</summary>
     Edition: string;
+    /// <summary>Leere Karte ohne Funde; neue Regeltreffer unbekannt (-1).</summary>
     class function Empty: TAtlasSetupCard; static;
     /// <summary>Bereich zeigen (Karte oder Knöpfe).</summary>
     function Visible: Boolean;
@@ -434,6 +453,7 @@ type
     Top: Integer;
     /// <summary>Der letzte Punkt hat einen Wert.</summary>
     function HasLast: Boolean;
+    /// <summary>Letzter Wert der Reihe; 0 ohne Wert.</summary>
     function Last: Integer;
     /// <summary>Letzter bekannter Wert vor dem letzten Punkt; False ohne.</summary>
     function Previous(out AValue: Integer): Boolean;
@@ -448,6 +468,7 @@ type
     Tiles: TArray<TAtlasTrendTile>;
     /// <summary>Höchstens so viele Builds (welcomePage.trends.points).</summary>
     Limit: Integer;
+    /// <summary>Name des Projekts.</summary>
     function Name: string;
   end;
 
@@ -465,6 +486,7 @@ type
     /// <summary>Ordner relativ zur Wurzel mit "/" ('' = Wurzel).</summary>
     Path: string;
     Count: Integer;
+    /// <summary>Ort APath mit ACount Änderungen.</summary>
     class function Create(const APath: string; ACount: Integer): TAtlasUnsavedPlace; static;
   end;
 
@@ -488,6 +510,7 @@ type
     /// <summary>Nur Changes und Conflicts mit vcs.externals.show (#1292): Anteile, wenn sich die Dateien auf
     /// mehr als eine Arbeitskopie verteilen (Wurzel und Externals bzw. Submodule); sonst leer.</summary>
     Places: TArray<TAtlasUnsavedPlace>;
+    /// <summary>Eintrag der Art AKind mit ACount; Commits unbekannt (-1).</summary>
     class function Create(AKind: TAtlasUnsavedKind; ACount: Integer): TAtlasUnsavedItem; static;
     /// <summary>„Push …“ statt „Ansehen“.</summary>
     function CanPush: Boolean;
@@ -560,7 +583,9 @@ type
     Data: string;
     /// <summary>Nur MultiText.</summary>
     Lines: TArray<string>;
+    /// <summary>Registry-Wert mit Name, Art und Daten, ohne Zeilen.</summary>
     class function Create(const AName: string; AKind: TAtlasRegKind; const AData: string): TAtlasRegValue; static;
+    /// <summary>Gleicher Name (Groß/klein egal), gleiche Art, gleiche Daten und Zeilen?</summary>
     class function Same(const ALeft, ARight: TAtlasRegValue): Boolean; static;
   end;
 
@@ -630,10 +655,12 @@ type
   /// <summary>Was „Weiterarbeiten“ (TAtlasContinueWork) von der IDE braucht: Einstellungen, Uhr, Editor,
   /// Projekt-Zusammenfassungen, Versionsverwaltung im Hintergrund und Meldungen.</summary>
   IAtlasContinueHost = interface
+    /// <summary>Einstellungen von „Weiterarbeiten“.</summary>
     ['{22678DF1-04FE-4B7B-AAFF-98CB160E92EC}']
     function Settings: TAtlasContinueSettings;
     /// <summary>Millisekunden seit dem Start (GetTickCount64).</summary>
     function Ticks: UInt64;
+    /// <summary>Aktuelle Zeit in UTC.</summary>
     function NowUtc: TDateTime;
     /// <summary>Ziel des offenen Projekts bzw. der offenen Gruppe; '' ohne.</summary>
     function CurrentTarget: string;
@@ -644,7 +671,9 @@ type
     function TakeSnapshot(AChanges: TDictionary<string, TAtlasWorkTab>): TAtlasContinueSnapshot;
     /// <summary>Zuletzt geschlossene Projekte, neueste zuerst; leer, wenn die Liste nicht lesbar ist.</summary>
     function RecentProjects: TArray<string>;
+    /// <summary>Lädt die Projekt-Zusammenfassung von ATarget; False, wenn es keine gibt.</summary>
     function LoadSummary(const ATarget: string; out ASummary: TAtlasProjectSummary): Boolean;
+    /// <summary>Ändert die Projekt-Zusammenfassung von ATarget mit AChange und speichert sie.</summary>
     procedure UpdateSummary(const ATarget: string; const AChange: TAtlasContinueSummaryChange);
     /// <summary>HEAD des Ordners im Hintergrund abfragen; False, wenn die Abfrage nicht startet (ADone kommt
     /// dann nicht).</summary>
@@ -654,11 +683,13 @@ type
       const ADone: TAtlasContinueIncomingDone): Boolean;
     /// <summary>Hauptbranch des Projekts für Branches ohne verfolgten Branch (#1286).</summary>
     function MainBranchOf(const AProject: string): string;
+    /// <summary>Gibt es die Datei AFileName?</summary>
     function FileExists(const AFileName: string): Boolean;
     /// <summary>Projekt öffnen, wenn es existiert und noch nicht offen ist.</summary>
     procedure EnsureProject(const AProject: string);
     /// <summary>Datei öffnen, Cursor an Zeile und Spalte des Reiters (ab 1).</summary>
     procedure OpenTab(const ATab: TAtlasWorkTab);
+    /// <summary>Text der Meldung AText mit dem Argument AArgument in der Sprache der Oberfläche.</summary>
     function Text(AText: TAtlasContinueText; const AArgument: string): string;
     /// <summary>Zeile in die Meldungsansicht.</summary>
     procedure Say(const AText: string);

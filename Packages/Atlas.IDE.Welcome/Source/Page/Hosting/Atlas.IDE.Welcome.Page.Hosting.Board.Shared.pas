@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Board.Shared;
-
-// Gemeinsamer Stand der Tafel (#753, #3096): TAtlasWelcomeBoardBase hält Kopf,
-// Scrollbox, Bereichs-Frames, Layout, Quelle und Verteilung, die Scroller, Menüs
-// und Arranger lesen, und reicht Aufrufe zwischen ihnen weiter (abstrakte
-// Methoden, die TAtlasWelcomeBoardFrame an seine Teile gibt). So kennen die
-// Teile nur diese Unit und nicht einander.
+﻿/// <summary>Gemeinsamer Stand der Tafel, den Scroller, Menüs und Arranger lesen und über den sie sich
+/// aufrufen.</summary>
+/// <remarks>
+/// Gemeinsamer Stand der Tafel (#753, #3096): TAtlasWelcomeBoardBase hält Kopf,
+/// Scrollbox, Bereichs-Frames, Layout, Quelle und Verteilung, die Scroller, Menüs
+/// und Arranger lesen, und reicht Aufrufe zwischen ihnen weiter (abstrakte
+/// Methoden, die TAtlasWelcomeBoardFrame an seine Teile gibt). So kennen die
+/// Teile nur diese Unit und nicht einander.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Board.Shared;
 
 interface
 
@@ -65,6 +67,7 @@ type
     FState: TAtlasWelcomeBoardSourceState;
     FPlacement: TAtlasWelcomeBoardPlacement;
   public
+    /// <summary>Frame des Bereichs AId (Groß/klein egal); nil ohne.</summary>
     function View(const AId: string): TAtlasWelcomeSectionFrame;
     /// <summary>Alle Bereichs-Frames (ohne Reihenfolge).</summary>
     function Views: TArray<TAtlasWelcomeSectionFrame>;
@@ -72,6 +75,7 @@ type
     function ViewSections: TArray<TAtlasWelcomeSection>;
     /// <summary>Griff bzw. Werkzeuge eines Bereichs im Bearbeitungsmodus; nil ohne.</summary>
     function GripOf(const AId: string): TAtlasWelcomeGrip;
+    /// <summary>Werkzeuge im Titel des Bereichs AId; nil ohne.</summary>
     function ToolsOf(const AId: string): TAtlasWelcomeSectionTools;
     /// <summary>Liegt AControl in der Tafel (Kopf, Leisten, Bereiche)?</summary>
     function Contains(AControl: TControl): Boolean;
@@ -79,6 +83,7 @@ type
     function CatalogIndex(const AId: string): Integer;
     /// <summary>AProc mit der Quelle über die Nachrichtenschleife; ohne Quelle nichts.</summary>
     procedure Later(const AProc: TProc<IAtlasWelcomeArrangeSource>);
+    /// <summary>Schaltet den Bearbeitungsmodus über die Nachrichtenschleife ein oder aus.</summary>
     procedure SetEditingLater(AOn: Boolean);
     /// <summary>„Bereich AId zeigen“ an der Einfügelinie; danach wieder die Vorgabe.</summary>
     procedure ShowAtTarget(const AId: string);
@@ -92,6 +97,7 @@ type
     procedure DragMove(const AScreen: TPoint); virtual; abstract;
     /// <summary>Beim Ziehen am oberen und unteren Rand scrollen bzw. damit aufhören.</summary>
     procedure EdgeScroll(const AScreen: TPoint); virtual; abstract;
+    /// <summary>Hält das Scrollen am Rand beim Ziehen an.</summary>
     procedure StopEdgeScroll; virtual; abstract;
     /// <summary>Kontextmenü an Titel und Fläche von AFrame; AOn = False nimmt es ab.</summary>
     procedure AttachSectionMenu(AFrame: TAtlasWelcomeSectionFrame; AOn: Boolean); virtual; abstract;
@@ -99,8 +105,11 @@ type
     procedure PopupBarMenu(ALayoutMenu: Boolean; const AWhere: TPoint); virtual; abstract;
     /// <summary>Kennungen je Spalte, wie zuletzt verteilt.</summary>
     property Columns: TArray<TArray<string>> read FPlacement.Columns;
+    /// <summary>Zellen der aktuellen Verteilung.</summary>
     property Cells: TAtlasWelcomeCells read FPlacement.Cells;
+    /// <summary>Lage der Bereiche in der aktuellen Verteilung.</summary>
     property Placed: TArray<TAtlasWelcomePlaced> read FPlacement.Placed;
+    /// <summary>Kopf der Tafel.</summary>
     property Header: TAtlasWelcomeHeaderFrame read FHeader;
     /// <summary>Layout, wie zuletzt gesetzt bzw. lokal bearbeitet.</summary>
     property Layout: TAtlasWelcomeLayout read FLayout;
@@ -108,6 +117,7 @@ type
     property Source: IAtlasWelcomeArrangeSource read FSource write FSource;
     /// <summary>Stand der Quelle beim letzten Rebuild.</summary>
     property State: TAtlasWelcomeBoardSourceState read FState;
+    /// <summary>Bearbeitungsmodus an?</summary>
     property Editing: Boolean read FState.Editing;
     /// <summary>Scrollbare Fläche unter Kopf und Leiste.</summary>
     property ScrollBox: TScrollBox read FScroll;

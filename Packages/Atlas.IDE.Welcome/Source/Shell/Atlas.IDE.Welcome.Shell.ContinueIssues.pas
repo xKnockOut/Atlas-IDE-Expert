@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Welcome.Shell.ContinueIssues;
-
-// Reiter „Issues“ von „Weiterarbeiten“ in der IDE (#2052): Arbeitsstand je
-// Issue mitschreiben, auflisten und fortsetzen.
-// - Speichern (nur mit welcomePage.continue.issues): beim Schließen eines
-//   Projekts und beim Beenden der IDE derselbe Stand wie „Zuletzt“ zusätzlich
-//   unter dem aktiven Issue; beim Wechsel des aktiven Issues („Beginnen“,
-//   „Beenden“) meldet der Tracker das bisherige Issue (SaveIssue) und der
-//   aktuelle Stand des offenen Projekts geht unter diese Kennung. Änderungen
-//   vor dem Wechsel gehören zum vorigen Issue. Behobene Issues fallen dabei
-//   heraus.
-// - Aktives Issue und Zustand kommen vom Tracker über den Vertrag
-//   Atlas.IDE.Base.Foundation.IssueWork (TAtlasWelcomeNeighbors); ohne Tracker gibt
-//   es weder Reiter noch Speichern.
-// - Fortsetzen: Branch nur nach Rückfrage wechseln (Abfrage im Hintergrund);
-//   fehlt der Branch, nur die Reiter mit Hinweis. Dann Projekt öffnen, Reiter
-//   in ihrer Reihenfolge, Cursor an die letzte Änderung.
-// - Nach „Beginnen“ bietet OfferRestore „Arbeitsstand wiederherstellen“ an;
-//   Restore stellt ohne Rückfrage wieder her (#2127, „Weiterarbeiten“);
-//   Forget verwirft den Stand eines als „nicht geplant“ oder „Duplikat“
-//   beendeten Issues (#2135).
-// TAtlasWelcomeIssueWork bietet das anderen Modulen über den Vertrag
-// Atlas.IDE.Base.Foundation.IssueWork an (#2052): Das Modul stellt IAtlasIssueWork über seinen Scope bereit; der
-// Tracker meldet darüber den Wechsel des aktiven Issues und bietet nach „Beginnen“ das Wiederherstellen an.
-// Das Objekt fragt bei jedem Aufruf neu nach dem Arbeitsstand der laufenden Seite und tut ohne sie nichts
-// (Regel 3).
+﻿/// <summary>Reiter „Issues“ von „Weiterarbeiten“ in der IDE: Arbeitsstand je Issue mitschreiben, auflisten und
+/// fortsetzen.</summary>
+/// <remarks>
+/// Reiter „Issues“ von „Weiterarbeiten“ in der IDE (#2052): Arbeitsstand je
+/// Issue mitschreiben, auflisten und fortsetzen.
+/// - Speichern (nur mit welcomePage.continue.issues): beim Schließen eines
+///   Projekts und beim Beenden der IDE derselbe Stand wie „Zuletzt“ zusätzlich
+///   unter dem aktiven Issue; beim Wechsel des aktiven Issues („Beginnen“,
+///   „Beenden“) meldet der Tracker das bisherige Issue (SaveIssue) und der
+///   aktuelle Stand des offenen Projekts geht unter diese Kennung. Änderungen
+///   vor dem Wechsel gehören zum vorigen Issue. Behobene Issues fallen dabei
+///   heraus.
+/// - Aktives Issue und Zustand kommen vom Tracker über den Vertrag
+///   Atlas.IDE.Base.Foundation.IssueWork (TAtlasWelcomeNeighbors); ohne Tracker gibt
+///   es weder Reiter noch Speichern.
+/// - Fortsetzen: Branch nur nach Rückfrage wechseln (Abfrage im Hintergrund);
+///   fehlt der Branch, nur die Reiter mit Hinweis. Dann Projekt öffnen, Reiter
+///   in ihrer Reihenfolge, Cursor an die letzte Änderung.
+/// - Nach „Beginnen“ bietet OfferRestore „Arbeitsstand wiederherstellen“ an;
+///   Restore stellt ohne Rückfrage wieder her (#2127, „Weiterarbeiten“);
+///   Forget verwirft den Stand eines als „nicht geplant“ oder „Duplikat“
+///   beendeten Issues (#2135).
+/// TAtlasWelcomeIssueWork bietet das anderen Modulen über den Vertrag
+/// Atlas.IDE.Base.Foundation.IssueWork an (#2052): Das Modul stellt IAtlasIssueWork über seinen Scope bereit; der
+/// Tracker meldet darüber den Wechsel des aktiven Issues und bietet nach „Beginnen“ das Wiederherstellen an.
+/// Das Objekt fragt bei jedem Aufruf neu nach dem Arbeitsstand der laufenden Seite und tut ohne sie nichts
+/// (Regel 3).</remarks>
+unit Atlas.IDE.Welcome.Shell.ContinueIssues;
 
 interface
 
@@ -51,14 +53,23 @@ type
     FNotice: string;
     // Beginn des aktiven Issues (UTC); ältere Änderungen gehören zum vorigen.
     FSince: TDateTime;
+    /// <summary>Lässt den Reiter neu zeichnen, solange nicht angehalten.</summary>
     procedure Changed;
+    /// <summary>Änderungsstellen seit dem letzten Wechsel des Issues.</summary>
     function SinceChanges: TArray<TAtlasWorkTab>;
+    /// <summary>Zustand der Issues AKeys von AProject im Tracker; unbekannt ohne Tracker.</summary>
     function StatesOf(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueStateKind>;
+    /// <summary>Gespeicherter Stand des Issues AKey zu AProject; ATarget: Gruppe oder Projekt, unter dem er
+    /// liegt.</summary>
     function FindEntry(const AProject, AKey: string; out ATarget: string; out AEntry: TAtlasIssueWorkEntry): Boolean;
+    /// <summary>Speichert ASnapshot unter dem Issue AIssue in der Zusammenfassung von ATarget.</summary>
     procedure Store(const ATarget: string; const AIssue: TAtlasIssueWorkIssue; const ASnapshot: TAtlasContinueSnapshot);
+    /// <summary>Ergebnis der Prüfung des Branches: wechseln, Reiter öffnen oder Hinweis melden.</summary>
     procedure BranchChecked(const AProject: string; const AEntry: TAtlasIssueWorkEntry; AStep: TAtlasIssueBranchStep;
       const ACurrent: string);
+    /// <summary>Wechselt im Hintergrund auf den Branch des Issues und öffnet danach die Reiter.</summary>
     procedure SwitchThenOpen(const AProject: string; const AEntry: TAtlasIssueWorkEntry);
+    /// <summary>Öffnet Projekt und Reiter des Arbeitsstands AEntry.</summary>
     procedure OpenPlan(const AProject: string; const AEntry: TAtlasIssueWorkEntry);
   public
     /// <summary>AMessage: Zeile in die Meldungsansicht; AChanges: Änderungsstellen von „Weiterarbeiten“
@@ -73,19 +84,27 @@ type
     procedure ProjectWritten(const ATarget: string; const ASnapshot: TAtlasContinueSnapshot); override;
     function Source: IAtlasContinueIssuesSource; override;
     { IAtlasIssueWork (über TAtlasWelcomeIssueWork weiter unten) }
+    /// <summary>Sichert den Stand des offenen Projekts unter dem bisherigen Issue AIssue.</summary>
     procedure SaveIssue(const AProject: string; const AIssue: TAtlasIssueWorkIssue);
+    /// <summary>Gibt es einen gespeicherten Stand des Issues AKey zu AProject?</summary>
     function HasState(const AProject, AKey: string): Boolean;
+    /// <summary>Fragt, ob der gespeicherte Stand des Issues AKey fortgesetzt werden soll.</summary>
     procedure OfferRestore(const AProject, AKey: string);
     /// <summary>Ohne Rückfrage wiederherstellen (#2127, „Weiterarbeiten“ an einem wieder geöffneten Issue).</summary>
     procedure Restore(const AProject, AKey: string);
     /// <summary>Gespeicherten Arbeitsstand von AKey verwerfen (#2135, Beenden als „nicht geplant“ oder
     /// „Duplikat“).</summary>
     procedure Forget(const AProject, AKey: string);
+    /// <summary>Zustände im Tracker geändert: neu zeichnen.</summary>
     procedure StatusesChanged;
     { IAtlasContinueIssuesSource }
+    /// <inheritdoc/>
     function IssuesEnabled: Boolean;
+    /// <inheritdoc/>
     function IssueRows: TAtlasIssueWorkRows;
+    /// <inheritdoc/>
     function IssuesNotice: string;
+    /// <inheritdoc/>
     procedure ResumeIssue(const AProject, AKey: string);
   end;
 
@@ -100,12 +119,19 @@ type
     /// <summary>Über AScope als IAtlasIssueWork bereitstellen.</summary>
     class function Provide(const AScope: IAtlasModuleScope;
       const AIssues: TFunc<TAtlasIdeContinueIssues>): IAtlasRegistration; static;
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     procedure SaveIssue(const AProject: string; const AIssue: TAtlasIssueWorkIssue);
+    /// <inheritdoc/>
     function HasState(const AProject, AKey: string): Boolean;
+    /// <inheritdoc/>
     procedure OfferRestore(const AProject, AKey: string);
+    /// <inheritdoc/>
     procedure Restore(const AProject, AKey: string);
+    /// <inheritdoc/>
     procedure Forget(const AProject, AKey: string);
+    /// <inheritdoc/>
     procedure StatusesChanged;
   end;
 

@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Welcome.Shell.IdeLayout;
-
-// Layout der Willkommensseite der IDE (#753, #761, #1114) für die Steuerung
-// (Atlas.IDE.Welcome.Shell.Commands):
-// - Place sichert den Registry-Schlüssel WelcomePage der IDE nach
-//   %LOCALAPPDATA%\Atlas\welcomepage-layout-backup.json (nur, wenn noch keine
-//   Sicherung existiert) und setzt „Atlas“ oben über alle Spalten.
-//   Unplace schreibt die Sicherung exakt zurück.
-// - Retire nimmt Atlas von der Willkommensseite der IDE: Gibt es die
-//   Sicherung, schreibt es sie zurück und löscht sie; sonst nimmt es seine
-//   Kennungen aus dem Schlüssel.
-// - Hält die IDE ihr Layout im Speicher und schreibt es beim Beenden zurück,
-//   wiederholt CheckPending beim nächsten Start den gewünschten Stand (Marke
-//   …-pending: "atlas" oder der Schlüssel als JSON).
-// Abgeteilt aus Atlas.IDE.Welcome.Shell.Commands (Atlas-Befunde).
+﻿/// <summary>Layout der Willkommensseite der IDE: Atlas oben einsetzen, Sicherung zurückschreiben, Atlas
+/// entfernen.</summary>
+/// <remarks>
+/// Layout der Willkommensseite der IDE (#753, #761, #1114) für die Steuerung
+/// (Atlas.IDE.Welcome.Shell.Commands):
+/// - Place sichert den Registry-Schlüssel WelcomePage der IDE nach
+///   %LOCALAPPDATA%\Atlas\welcomepage-layout-backup.json (nur, wenn noch keine
+///   Sicherung existiert) und setzt „Atlas“ oben über alle Spalten.
+///   Unplace schreibt die Sicherung exakt zurück.
+/// - Retire nimmt Atlas von der Willkommensseite der IDE: Gibt es die
+///   Sicherung, schreibt es sie zurück und löscht sie; sonst nimmt es seine
+///   Kennungen aus dem Schlüssel.
+/// - Hält die IDE ihr Layout im Speicher und schreibt es beim Beenden zurück,
+///   wiederholt CheckPending beim nächsten Start den gewünschten Stand (Marke
+///   …-pending: "atlas" oder der Schlüssel als JSON).
+/// Abgeteilt aus Atlas.IDE.Welcome.Shell.Commands (Atlas-Befunde).</remarks>
+unit Atlas.IDE.Welcome.Shell.IdeLayout;
 
 interface
 
@@ -26,8 +28,12 @@ type
   private
     FAccess: IAtlasRegistryAccess;
     FMessage: TProc<string>;
+    /// <summary>Registry-Schlüssel WelcomePage der IDE.</summary>
     class function WelcomeKey: string; static;
+    /// <summary>Steht der Bereich „Atlas“ oben über alle Spalten?</summary>
     function BoardPlaced: Boolean;
+    /// <summary>Setzt den Bereich „Atlas“ oben über alle Spalten; ohne Raster ausgehend von der Vorgabe der
+    /// IDE.</summary>
     function PlaceBoard: Boolean;
   public
     /// <summary>AAccess: Registry der IDE (aus der Composition); AMessage: Zeile in die Meldungsansicht.</summary>

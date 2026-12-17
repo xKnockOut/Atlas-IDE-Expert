@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Welcome.Shell.SettingsSection;
-
-// Abschnitt „Willkommensseite“ des Moduls im Optionsdialog (#1456). Die Seite von Base
-// baut ihn über IAtlasSettingsSectionHost in den Bereich „welcome“, unter den
-// Modulschalter, der bei Base bleibt. Schalter, Zahlen, Texte und Auswahlen
-// hängen an ihrem Schlüssel und lädt und speichert die Seite selbst. Eigene
-// Zeilen liest und schreibt der Abschnitt in Load und Save:
-// - Layout der IDE („atlas“/„off“ als Häkchen), die drei Tasten als Text wie
-//   im Menü, Reihen des Projektverlaufs und Knöpfe der Schnellaktionen als
-//   Häkchen je Eintrag, Programm der Konsole bereinigt.
-// - Benannte Layouts (#767): TAtlasWelcomeSettingsLayouts.
-// - Knöpfe ohne Schlüssel: Weg zur Seite Issue-Tracker, „Zählung
-//   zurücksetzen“ und „Gesperrte Tipps wieder zeigen“ (#757, über Hooks; ohne
-//   Haken nichts), Ordnerauswahl der Hilfe.
-// Close gibt eigene Steuerelemente und Haken frei; danach erreicht den
-// Abschnitt nichts mehr (Regel 3). Für die Seite von Base hüllt ihn
-// Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper in IAtlasSettingsSection.
+﻿/// <summary>Abschnitt „Willkommensseite“ des Moduls im Optionsdialog: Schalter, Zahlen, Texte und Layouts.</summary>
+/// <remarks>
+/// Abschnitt „Willkommensseite“ des Moduls im Optionsdialog (#1456). Die Seite von Base
+/// baut ihn über IAtlasSettingsSectionHost in den Bereich „welcome“, unter den
+/// Modulschalter, der bei Base bleibt. Schalter, Zahlen, Texte und Auswahlen
+/// hängen an ihrem Schlüssel und lädt und speichert die Seite selbst. Eigene
+/// Zeilen liest und schreibt der Abschnitt in Load und Save:
+/// - Layout der IDE („atlas“/„off“ als Häkchen), die drei Tasten als Text wie
+///   im Menü, Reihen des Projektverlaufs und Knöpfe der Schnellaktionen als
+///   Häkchen je Eintrag, Programm der Konsole bereinigt.
+/// - Benannte Layouts (#767): TAtlasWelcomeSettingsLayouts.
+/// - Knöpfe ohne Schlüssel: Weg zur Seite Issue-Tracker, „Zählung
+///   zurücksetzen“ und „Gesperrte Tipps wieder zeigen“ (#757, über Hooks; ohne
+///   Haken nichts), Ordnerauswahl der Hilfe.
+/// Close gibt eigene Steuerelemente und Haken frei; danach erreicht den
+/// Abschnitt nichts mehr (Regel 3). Für die Seite von Base hüllt ihn
+/// Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper in IAtlasSettingsSection.</remarks>
+unit Atlas.IDE.Welcome.Shell.SettingsSection;
 
 interface
 
@@ -50,17 +51,21 @@ type
     FHost: IAtlasSettingsSectionHost;
     FFolder: TEdit;
     FTileSwitches: TArray<TAtlasWelcomeTileSwitch>;
+    /// <summary>Ordnerauswahl ab AFolder; leer bei Abbruch.</summary>
     function BrowseFolder(const AFolder: string): string;
   public
     /// <summary>Seite und Ordnerfeld der Hilfe für die Knöpfe; Detach beim Schließen.</summary>
     procedure Attach(const AHost: IAtlasSettingsSectionHost; AFolder: TEdit);
+    /// <summary>Löst die Verweise auf Seite und Ordnerfeld.</summary>
     procedure Detach;
     /// <summary>„Einstellungen …“ einer Kachel (Tag = Index in TileSwitches): zeigt deren SettingsKey.</summary>
     procedure TileLinkClick(Sender: TObject);
     /// <summary>Ruft OnResetUsage bzw. OnUnblockTips; danach ist der Knopf bis zum nächsten Öffnen gesperrt.
     /// </summary>
     procedure ResetUsageClick(Sender: TObject);
+    /// <summary>„Tipps wieder zeigen“: gesperrte Tipps freigeben und den Knopf sperren.</summary>
     procedure UnblockTipsClick(Sender: TObject);
+    /// <summary>„…“ neben dem Ordner der ZIP: Ordner wählen.</summary>
     procedure HelpFolderBrowseClick(Sender: TObject);
     /// <summary>„Zählung zurücksetzen“ (#757).</summary>
     property OnResetUsage: TProc read FOnResetUsage write FOnResetUsage;
@@ -157,37 +162,64 @@ type
     FMore: TAtlasWelcomeMoreView;
     FFieldLeft: Integer;
     FClosed: Boolean;
+    /// <summary>Schalter für die Einstellung AKey mit dem Text AText.</summary>
     function Check(const AKey: string; AText: TAtlasWelcomeShellTextId): TCheckBox;
+    /// <summary>Zahlenfeld für die Einstellung AKey mit dem Text AText.</summary>
     function Number(const AKey: string; AText: TAtlasWelcomeShellTextId): TEdit;
+    /// <summary>Textfeld für die Einstellung AKey mit dem Text AText.</summary>
     function Line(const AKey: string; AText: TAtlasWelcomeShellTextId): TEdit;
+    /// <summary>Eigener Schalter in einer Zeile für AKey, den der Abschnitt selbst liest und schreibt.</summary>
     function OwnCheck(const AKey, ACaption: string): TCheckBox;
+    /// <summary>Eigenes Feld für eine Taste (Text wie im Menü) in einer Zeile für AKey.</summary>
     function KeyEdit(const AKey, ACaption: string): TEdit;
     /// <summary>Knopf in AParent; ALeft und AWidth in logischen Pixeln (96 dpi).</summary>
     function AddButton(AParent: TWinControl; ALeft, AWidth: Integer; const ACaption: string;
       AClick: TNotifyEvent): TButton;
+    /// <summary>Baut Schalter für Willkommensseite, Fenster „Atlas-Start“, Atlas-Layout und Suchfeld.</summary>
     procedure BuildStart;
+    /// <summary>Baut die Einstellungen von „Weiterarbeiten“.</summary>
     procedure BuildContinue;
+    /// <summary>Baut die Einstellungen von „Testergebnisse“.</summary>
     procedure BuildTests;
+    /// <summary>Baut die Einstellungen der Schnellaktionen.</summary>
     procedure BuildQuickActions;
+    /// <summary>Baut die Einstellungen von „Nicht gesichert“ und weiteren Bereichen.</summary>
     procedure BuildMore;
+    /// <summary>Baut die Einstellungen von „Atlas entdecken“ und der Nutzungszählung.</summary>
     procedure BuildDiscover;
+    /// <summary>Baut die Einstellungen von „Hilfe und Rückmeldung“.</summary>
     procedure BuildHelp;
+    /// <summary>Baut die Schalter der Kacheln anderer Module.</summary>
     procedure BuildModuleTiles;
+    /// <summary>Verbindet die Schalter der Bereiche mit den Layouts.</summary>
     procedure TrackLayouts;
   public
+    /// <summary>Legt Haken und Layouts des Abschnitts an.</summary>
     constructor Create;
     destructor Destroy; override;
     { wie IAtlasSettingsSection }
+    /// <summary>Baut den Abschnitt einmal über AHost.</summary>
     procedure Build(const AHost: IAtlasSettingsSectionHost);
+    /// <summary>Liest die eigenen Felder aus AValues.</summary>
     procedure Load(const AValues: IAtlasSettingsValues);
+    /// <summary>Schreibt die eigenen Felder nach AValues.</summary>
     procedure Save(const AValues: IAtlasSettingsValues);
+    /// <summary>Alle Abschnitte gebaut: „Einstellungen …“ einer Kachel nur, wenn es die Einstellung im Dialog
+    /// gibt.</summary>
     procedure WindowReady;
+    /// <summary>Schließt den Abschnitt und gibt seine Steuerelemente frei.</summary>
     procedure Close;
+    /// <summary>Abschnitt geschlossen?</summary>
     property Closed: Boolean read FClosed;
+    /// <summary>Haken für Klicks und Dialoge.</summary>
     property Hooks: TAtlasWelcomeSettingsHooks read FHooks;
+    /// <summary>Benannte Layouts.</summary>
     property Layouts: TAtlasWelcomeSettingsLayouts read FLayouts;
+    /// <summary>Felder für Start, Layout und Suchfeld.</summary>
     property Start: TAtlasWelcomeStartView read FStart;
+    /// <summary>Felder der Bereiche.</summary>
     property Tiles: TAtlasWelcomeTilesView read FTiles;
+    /// <summary>Felder für Schnellaktionen und weitere Bereiche.</summary>
     property More: TAtlasWelcomeMoreView read FMore;
   end;
 
