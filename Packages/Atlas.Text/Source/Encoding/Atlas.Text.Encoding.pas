@@ -45,6 +45,9 @@ type
     class function IsValidUtf8(const ABytes: TBytes; AStart: Integer; out AHasNonAscii: Boolean): Boolean;
       overload; static;
     class function IsValidUtf8(const ABytes: TBytes; AStart: Integer): Boolean; overload; static;
+    /// <summary>Stelle (ab 0) des ersten Bytes der ersten ungültigen UTF-8-Folge ab AStart, strikt wie IsValidUtf8;
+    /// -1, wenn alles gültig ist (#4055).</summary>
+    class function FirstInvalidUtf8(const ABytes: TBytes; AStart: Integer): Integer; static;
     /// <summary>Zahl der Bytes am Ende von ABytes, die eine angefangene UTF-8-Folge bilden (Leitbyte mit zu wenigen
     /// Folgebytes, 0 bis 3); 0, wenn das Ende vollständig oder kein UTF-8 ist. Für Text, der stückweise ankommt.
     /// </summary>
@@ -225,8 +228,8 @@ begin
   Result := IsAllowedCodePoint(ACount, mCodePoint);
 end;
 
-class function TTextEncodingProbe.IsValidUtf8(const ABytes: TBytes; AStart: Integer;
-  out AHasNonAscii: Boolean): Boolean;
+/// <summary>Erste ungültige Folge ab AStart, -1 ohne; AHasNonAscii: bis dahin ein Byte ab $80.</summary>
+function ScanUtf8(const ABytes: TBytes; AStart: Integer; out AHasNonAscii: Boolean): Integer;
 var
   mIndex, mCount: Integer;
 begin
@@ -234,7 +237,7 @@ begin
   mIndex := AStart;
   while mIndex < Length(ABytes) do
   begin
-    if ABytes[mIndex] < cFirstNonAscii then
+    if ABytes[mIndex] < TTextEncodingProbe.cFirstNonAscii then
     begin
       Inc(mIndex);
       Continue;
@@ -242,11 +245,24 @@ begin
     AHasNonAscii := True;
     if not IsUtf8Sequence(ABytes, mIndex, mCount) then
     begin
-      Exit(False);
+      Exit(mIndex);
     end;
     Inc(mIndex, mCount + 1);
   end;
-  Result := True;
+  Result := -1;
+end;
+
+class function TTextEncodingProbe.IsValidUtf8(const ABytes: TBytes; AStart: Integer;
+  out AHasNonAscii: Boolean): Boolean;
+begin
+  Result := ScanUtf8(ABytes, AStart, AHasNonAscii) < 0;
+end;
+
+class function TTextEncodingProbe.FirstInvalidUtf8(const ABytes: TBytes; AStart: Integer): Integer;
+var
+  mHasNonAscii: Boolean;
+begin
+  Result := ScanUtf8(ABytes, AStart, mHasNonAscii);
 end;
 
 class function TTextEncodingProbe.IncompleteUtf8Tail(const ABytes: TBytes): Integer;

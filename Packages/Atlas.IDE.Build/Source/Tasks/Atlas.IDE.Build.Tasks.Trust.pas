@@ -86,7 +86,8 @@ type
     /// <summary>AStore: Ablage; AAsk: Frage der Shell (fehlt sie, startet ohne Zustimmung nichts).</summary>
     constructor Create(const AStore: IAtlasTaskTrustStore; const AAsk: TAtlasTaskTrustAsk);
     destructor Destroy; override;
-    /// <summary>Datei der Ablage im Benutzerprofil (%APPDATA%\Atlas).</summary>
+    /// <summary>Datei der Ablage im Benutzerprofil (%APPDATA%\Atlas; ohne APPDATA TPath.GetHomePath), immer
+    /// absolut.</summary>
     class function StoreFile: string; static;
     /// <summary>Ist die Umgebungsvariable ATLAS_TASK_TRUST=allow gesetzt (unbeaufsichtigter Lauf)?</summary>
     class function UnattendedFromEnvironment: Boolean; static;
@@ -288,8 +289,17 @@ begin
 end;
 
 class function TAtlasTaskTrust.StoreFile: string;
+var
+  mProfile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('APPDATA'), 'Atlas'), cFileName);
+  // Ohne APPDATA wäre der Pfad relativ und die Ablage läge im aktuellen Ordner (in der IDE oft der
+  // Projektordner); dann gilt der Ordner des Benutzerprofils laut System.
+  mProfile := GetEnvironmentVariable('APPDATA');
+  if mProfile = '' then
+  begin
+    mProfile := TPath.GetHomePath;
+  end;
+  Result := TPath.Combine(TPath.Combine(mProfile, 'Atlas'), cFileName);
 end;
 
 class function TAtlasTaskTrust.UnattendedFromEnvironment: Boolean;

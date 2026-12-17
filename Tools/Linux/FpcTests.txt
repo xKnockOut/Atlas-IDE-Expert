@@ -1202,6 +1202,7 @@ Adapters.Mcp.BoundaryCases.Tests
 Editing.Providers.BoundaryCases.Tests
 Editing.BoundaryCases.Report.Tests
 Atlas.Common.Projects.EditorConfig.Tests
+Atlas.Common.Projects.FileFormat.Tests
 Editing.Providers.CompilerFixes.Tests
 Adapters.Mcp.CompilerFixes.Tests
 Adapters.Mcp.BulkFix.Tests
@@ -1241,6 +1242,7 @@ Core.SymbolHistory.Tests
 Core.ChangedLines.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
+Mcp.Tools.FileFormat.Tests
 Mcp.Tools.Tests
 Mcp.Tools.Change.Tests
 Mcp.Tools.BreakingCommit.Tests
@@ -1250,6 +1252,7 @@ Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
 Core.Linter.Sbom.Tests
+Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
 Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
@@ -2480,6 +2483,8 @@ Atlas.IDE.Build.StartProfiles.Coordinator.Tests
 Atlas.IDE.Build.StartProfiles.Edit.Model.Tests
 Atlas.IDE.Build.StartProfiles.Flow.Tests
 Atlas.IDE.Build.Tasks.Runner.Tests
+Atlas.IDE.Build.Tasks.Trust.Tests
+Atlas.IDE.Build.Tasks.Shortcuts.Tests
 Atlas.IDE.Editor.Completion.Providers.Expression.Tests
 Atlas.IDE.Editor.Completion.Providers.Server.Tests
 Atlas.IDE.Editor.Signature.Tests
