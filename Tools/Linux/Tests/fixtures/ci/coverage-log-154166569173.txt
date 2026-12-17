@@ -1,0 +1,44 @@
+﻿2026-12-17T08:43:04.0380236Z Current runner version: '2.338.2'
+2026-12-17T08:43:56.4277170Z ##[group]Run python3 -I -m unittest discover Tools/Linux/Tests
+2026-12-17T08:43:56.4277977Z [36;1mpython3 -I -m unittest discover Tools/Linux/Tests[0m
+2026-12-17T08:43:56.4306839Z shell: /usr/bin/bash -e {0}
+2026-12-17T08:43:56.4307129Z ##[endgroup]
+2026-12-17T08:43:56.5454422Z .....Abdeckung A: sinkt, Untergrenze 85.0 %, gemessen 80.0 %
+2026-12-17T08:43:56.5455092Z 1 Bereiche unter der Untergrenze (Tools/Linux/CoverageBaseline.json)
+2026-12-17T08:43:56.5458505Z .Untergrenzen angehoben: /tmp/tmp27nf181c/CoverageBaseline.json
+2026-12-17T08:43:56.5461071Z ..Keine Basisdatei /tmp/tmp3qda24n8/fehlt.json: mit --update anlegen
+2026-12-17T08:43:56.5461776Z Keine Basisdatei /tmp/tmp3qda24n8/fehlt.json: mit --update anlegen
+2026-12-17T08:43:56.5462433Z Untergrenzen angehoben: /tmp/tmp3qda24n8/fehlt.json
+2026-12-17T08:43:56.9422064Z ..............................
+2026-12-17T08:43:56.9422740Z ----------------------------------------------------------------------
+2026-12-17T08:43:56.9423644Z Ran 38 tests in 0.398s
+2026-12-17T08:43:56.9423911Z 
+2026-12-17T08:43:56.9424144Z OK
+2026-12-17T08:43:56.9516094Z ##[group]Run Tools/Linux/Measure-Coverage.sh "$RUNNER_TEMP/coverage"
+2026-12-17T08:43:56.9516530Z [36;1mTools/Linux/Measure-Coverage.sh "$RUNNER_TEMP/coverage"[0m
+2026-12-17T08:43:56.9546790Z shell: /usr/bin/bash -e {0}
+2026-12-17T08:43:56.9547104Z ##[endgroup]
+2026-12-17T08:43:57.2448820Z 2284 Testunits, 22027 Tests in 45 Teilen
+2026-12-17T08:45:48.4188038Z 5767 Units, 1 Windows-Units ausgelassen: atlas.winbase.files
+2026-12-17T08:45:48.4317186Z [Test-Fpc] Übersetze Regex-Units und System.JSON der RTL ohne Prüfungen
+2026-12-17T08:45:49.4751095Z [Test-Fpc] Übersetze AtlasFpcTests
+2026-12-17T08:53:13.7785899Z [Test-Fpc] Nur übersetzt: /home/runner/work/Atlas-IDE-Expert/Atlas-IDE-Expert/Output/Linux64/FpcTests/Bin/AtlasFpcTests
+2026-12-17T08:53:13.7795196Z [Measure-Coverage] Lese Zeilen mit Code (objdump)
+2026-12-17T08:53:17.5732485Z [Measure-Coverage] Starte Tests unter Callgrind
+2026-12-17T09:58:14.1742545Z ==4257== 
+2026-12-17T09:58:14.1742832Z ==4257== Events    : Ir
+2026-12-17T09:58:14.1743145Z ==4257== Collected : 706880103552
+2026-12-17T09:58:14.1743354Z ==4257== 
+2026-12-17T09:58:14.1743517Z ==4257== I   refs:      706,880,103,552
+2026-12-17T09:58:14.1743761Z [Measure-Coverage] Testprogramm endete mit 1
+2026-12-17T09:58:34.7676321Z 3137 Units ausgewertet
+2026-12-17T09:58:35.0725616Z Abdeckung Atlas.IDE.Build: sinkt, Untergrenze 93.3 %, gemessen 92.8 %
+2026-12-17T09:58:35.0726193Z 1 Bereiche unter der Untergrenze (Tools/Linux/CoverageBaseline.json)
+2026-12-17T09:58:35.0753824Z [Measure-Coverage] Einzelne Tests scheiterten unter Valgrind (Verlangsamung); die Abdeckung gilt trotzdem
+2026-12-17T09:58:35.0782856Z ##[error]Process completed with exit code 4.
+2026-12-17T09:58:35.0849858Z ##[group]Run cat "$RUNNER_TEMP/coverage/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "Kein Bericht" >> "$GITHUB_STEP_SUMMARY"
+2026-12-17T09:58:35.0850575Z [36;1mcat "$RUNNER_TEMP/coverage/summary.md" >> "$GITHUB_STEP_SUMMARY" || echo "Kein Bericht" >> "$GITHUB_STEP_SUMMARY"[0m
+2026-12-17T09:58:35.0851038Z [36;1mprintf '\n' >> "$GITHUB_STEP_SUMMARY"[0m
+2026-12-17T09:58:35.0851391Z [36;1mcat "$RUNNER_TEMP/coverage/baseline-check.md" >> "$GITHUB_STEP_SUMMARY" || true[0m
+2026-12-17T09:58:35.1508136Z shell: /usr/bin/bash -e {0}
+2026-12-17T09:58:35.1508382Z ##[endgroup]

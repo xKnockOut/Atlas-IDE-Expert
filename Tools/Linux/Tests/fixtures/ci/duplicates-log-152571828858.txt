@@ -1,0 +1,37 @@
+﻿2026-12-15T13:37:37.2802157Z Current runner version: '2.338.2'
+2026-12-15T13:38:06.7404751Z ##[group]Run Output/Linux64/Bin/AtlasServer --check . --no-index --profile metriken \
+2026-12-15T13:38:06.7405298Z [36;1mOutput/Linux64/Bin/AtlasServer --check . --no-index --profile metriken \[0m
+2026-12-15T13:38:06.7406329Z [36;1m  --rules metric-method-length,metric-cyclomatic-complexity,syntax --format json --fail-on never \[0m
+2026-12-15T13:38:06.7406965Z [36;1m  --output "$RUNNER_TEMP/metriken.json"[0m
+2026-12-15T13:38:06.7407340Z [36;1mpython3 - "$RUNNER_TEMP/metriken.json" <<'PY'[0m
+2026-12-15T13:38:06.7407662Z [36;1mimport json, sys[0m
+2026-12-15T13:38:06.7407956Z [36;1mdata = json.load(open(sys.argv[1], encoding='utf-8'))[0m
+2026-12-15T13:38:06.7408290Z [36;1mcount = 0[0m
+2026-12-15T13:38:06.7408509Z [36;1mfor item in data['files']:[0m
+2026-12-15T13:38:06.7408800Z [36;1m    for finding in item['findings']:[0m
+2026-12-15T13:38:06.7409097Z [36;1m        count += 1[0m
+2026-12-15T13:38:06.7409456Z [36;1m        line = finding['range']['start']['line'] + 1[0m
+2026-12-15T13:38:06.7409864Z [36;1m        print(f"::error file={item['path']},line={line}::{finding['rule']}: {finding['message']}")[0m
+2026-12-15T13:38:06.7410317Z [36;1mprint(f"{count} neue Treffer in {data['summary']['files']} Dateien")[0m
+2026-12-15T13:38:06.7410666Z [36;1msys.exit(1 if count else 0)[0m
+2026-12-15T13:38:06.7410930Z [36;1mPY[0m
+2026-12-15T13:38:06.7431758Z shell: /usr/bin/bash -e {0}
+2026-12-15T13:38:06.7432092Z env:
+2026-12-15T13:38:06.7432458Z   ATLAS_CLOUD_ROOT: /home/user/Atlas-IDE-Expert
+2026-12-15T13:38:06.7432790Z ##[endgroup]
+2026-12-15T13:44:55.4137258Z 0 neue Treffer in 8504 Dateien
+2026-12-15T13:44:55.4210822Z ##[group]Run Output/Linux64/Bin/AtlasServer --check . --check-duplicates
+2026-12-15T13:44:55.4211223Z [36;1mOutput/Linux64/Bin/AtlasServer --check . --check-duplicates[0m
+2026-12-15T13:44:55.4238876Z shell: /usr/bin/bash -e {0}
+2026-12-15T13:44:55.4239083Z env:
+2026-12-15T13:44:55.4239272Z   ATLAS_CLOUD_ROOT: /home/user/Atlas-IDE-Expert
+2026-12-15T13:44:55.4239491Z ##[endgroup]
+2026-12-15T13:45:15.4561773Z New copy: 12 lines, 2 versions
+2026-12-15T13:45:15.4562326Z   Packages/Atlas.Common/Source/Findings/Atlas.Common.Findings.Baseline.pas:316 Fnv1a (new)
+2026-12-15T13:45:15.4562917Z   Packages/Atlas.Common/Source/Findings/Atlas.Common.Findings.Output.Ci.pas:119 Fnv1a (new)
+2026-12-15T13:45:15.4563507Z 1 groups of identical bodies, 0 known; 1 with new copies, 0 dead baseline entries
+2026-12-15T13:45:15.4563985Z Merge new copies into a shared routine instead of adding them to the baseline.
+2026-12-15T13:45:15.5713262Z ##[error]Process completed with exit code 1.
+2026-12-15T13:45:15.5814120Z Post job cleanup.
+2026-12-15T13:45:15.6481127Z [command]/usr/bin/git version
+2026-12-15T13:45:15.6510464Z git version 2.56.1

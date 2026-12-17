@@ -1,0 +1,45 @@
+﻿2026-12-15T14:04:30.8706230Z Current runner version: '2.338.2'
+2026-12-15T14:04:30.8724663Z ##[group]Runner Image Provisioner
+2026-12-15T14:04:30.8725357Z Hosted Compute Agent
+2026-12-15T14:04:30.8725828Z Version: 20261111.635
+2026-12-15T14:04:30.8726293Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-15T14:04:30.8726854Z Build Date: 2026-11-11T01:49:01Z
+2026-12-15T14:04:30.8727341Z Worker ID: {7a89b100-040c-4cce-a246-6c853aa51bf9}
+2026-12-15T14:04:30.8727830Z Region: us-west-2
+2026-12-15T14:04:30.8728198Z Cloud: AWS
+2026-12-15T14:04:30.8728601Z ##[endgroup]
+2026-12-15T14:04:30.8729452Z ##[group]Operating System
+2026-12-15T14:04:30.8729871Z Ubuntu
+2026-12-15T14:04:30.8730237Z 24.04.5
+2026-12-15T14:04:30.8730604Z LTS
+2026-12-15T14:04:30.8731004Z ##[endgroup]
+2026-12-15T14:04:30.8731373Z ##[group]Runner Image
+2026-12-15T14:04:30.8731793Z Image: ubuntu-24.04
+2026-12-15T14:04:30.8732187Z Version: 20261129.29.1
+2026-12-15T14:04:30.8733310Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-15T14:04:30.8734421Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-15T14:04:30.8735097Z ##[endgroup]
+2026-12-15T14:04:30.8735888Z ##[group]GITHUB_TOKEN Permissions
+2026-12-15T14:04:30.8737637Z Contents: write
+2026-12-15T14:04:30.8738073Z Metadata: read
+2026-12-15T14:04:30.8738451Z ##[endgroup]
+2026-12-15T14:04:30.8739947Z Secret source: Actions
+2026-12-15T14:04:30.8740597Z Cache mode: write
+2026-12-15T14:04:30.8741085Z Prepare workflow directory
+2026-12-15T14:04:30.9100634Z Prepare all required actions
+2026-12-15T14:04:30.9153475Z Getting action download info
+2026-12-15T14:04:31.4474673Z Download action repository 'actions/download-artifact@v4' (SHA:d3f86a106a0bac45b974a628896c90dbdf5c8093)
+2026-12-15T14:04:32.2506912Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-15T14:04:32.3709387Z Complete job name: bauen
+2026-12-15T14:04:32.4227949Z ##[group]Run echo "server: $SERVER, pruefen: $PRUEFEN"
+2026-12-15T14:04:32.4228729Z [36;1mecho "server: $SERVER, pruefen: $PRUEFEN"[0m
+2026-12-15T14:04:32.4229359Z [36;1m[ "$SERVER" = success ] && [ "$PRUEFEN" = success ][0m
+2026-12-15T14:04:32.5927498Z shell: /usr/bin/bash -e {0}
+2026-12-15T14:04:32.5928392Z env:
+2026-12-15T14:04:32.5929112Z   ATLAS_CLOUD_ROOT: /home/user/Atlas-IDE-Expert
+2026-12-15T14:04:32.5929722Z   SERVER: success
+2026-12-15T14:04:32.5930151Z   PRUEFEN: failure
+2026-12-15T14:04:32.5930594Z ##[endgroup]
+2026-12-15T14:04:32.6050784Z server: success, pruefen: failure
+2026-12-15T14:04:32.6060429Z ##[error]Process completed with exit code 1.
+2026-12-15T14:04:32.6235384Z Cleaning up orphan processes

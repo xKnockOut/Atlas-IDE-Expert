@@ -1,0 +1,29 @@
+﻿2026-12-17T14:43:31.5997338Z Current runner version: '2.338.2'
+2026-12-17T14:44:39.1698958Z ##[group]Run Tools/Linux/Test-Fpc.sh
+2026-12-17T14:44:39.1699297Z [36;1mTools/Linux/Test-Fpc.sh[0m
+2026-12-17T14:44:39.1728692Z shell: /usr/bin/bash -e {0}
+2026-12-17T14:44:39.1729067Z env:
+2026-12-17T14:44:39.1729362Z   ATLAS_CLOUD_ROOT: /home/user/Atlas-IDE-Expert
+2026-12-17T14:44:39.1729648Z ##[endgroup]
+2026-12-17T14:44:39.4778684Z 2442 Testunits, 24006 Tests in 49 Teilen
+2026-12-17T14:46:45.3987495Z 6042 Units, 1 Windows-Units ausgelassen: atlas.winbase.files
+2026-12-17T14:46:45.4121820Z [Test-Fpc] Übersetze Regex-Units und System.JSON der RTL ohne Prüfungen
+2026-12-17T14:46:46.4070640Z [Test-Fpc] Übersetze AtlasFpcTests
+2026-12-17T14:54:30.6536052Z [Test-Fpc] Starte Tests
+2026-12-17T14:54:45.4676392Z TreeUnits: 830 Routinen, 243 ms
+2026-12-17T14:55:12.2214849Z FAIL Core.CommandLine.Tests.TCommandLineOptionsTests.MonitorKnowsEverySwitch: ETestFailure: IsTrue --doc-visibility fehlt in TMonitorCommands (CoveredSwitches oder SkippedSwitches)
+2026-12-17T14:55:13.6012258Z Ziel "/tmp/atlas-linter-parts-{129415E7-20D1-4BB1-8B96-D331687E43D4}/Fehlt" nicht gefunden
+2026-12-17T14:55:13.6036459Z /tmp/atlas-linter-parts-{4EC14E6A-4C8E-42F0-A9E5-D5983D166830}/Fehlt.pas: Unable to open file "/tmp/atlas-linter-parts-{4EC14E6A-4C8E-42F0-A9E5-D5983D166830}/Fehlt.pas": No such file or directory
+2026-12-17T14:56:43.1252205Z Befund-Cache: 2 Abweichung(en) in der Stichprobe; der Lauf verwendet die neu geprüften Befunde
+2026-12-17T14:56:43.1288487Z Symbolindex: 2 Units in 0.0 s (2 aus dem Cache)
+2026-12-17T14:56:43.1309715Z Kein Projekt gefunden; Prüfung ohne Symbolindex
+2026-12-17T14:56:43.1325160Z Kein Projekt gefunden; Prüfung ohne Symbolindex
+2026-12-17T14:56:43.3358611Z --doc-port erwartet einen Port von 0 (frei) bis 65535, nicht "acht"
+2026-12-17T14:56:43.3363569Z Port 33891 an 127.0.0.1 lässt sich nicht öffnen (belegt?)
+2026-12-17T14:57:09.6532861Z No baseline found (atlas-baseline.json next to atlas.json or --baseline)
+2026-12-17T14:57:17.4121827Z passed 24005 failed 1
+2026-12-17T14:57:17.4429596Z ##[error]Process completed with exit code 1.
+2026-12-17T14:57:17.4657254Z Post job cleanup.
+2026-12-17T14:57:17.5722886Z [command]/usr/bin/git version
+2026-12-17T14:57:17.5751839Z git version 2.56.1
+2026-12-17T14:57:17.5775510Z Temporarily overriding HOME='/home/runner/work/_temp/c99dd8c3-a091-4577-ae14-a68b62fbcd09' before making global git config changes

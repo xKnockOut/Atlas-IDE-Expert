@@ -1,0 +1,886 @@
+{
+  "jobs": [
+    {
+      "id": 154502857306,
+      "run_id": 50108401111,
+      "name": "fpc-tests",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154502857306",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Erzeugte Dateien erzeugen (Pull Requests nach und Pushes auf Prepare/**)",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stand von FPC trunk",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "FPC trunk aus dem Zwischenspeicher",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Startcompiler FPC 3.2.2",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "FPC trunk bauen (nur ohne Zwischenspeicher)",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Tests unter Free Pascal",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Tests der Linux-Skripte",
+          "number": 9,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 18,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 19,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 154502857984,
+      "run_id": 50108401111,
+      "name": "server",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154502857984",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Erzeugte Dateien erzeugen (Pull Requests nach und Pushes auf Prepare/**)",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stand von FPC trunk",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "FPC trunk aus dem Zwischenspeicher",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Startcompiler FPC 3.2.2",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "AtlasServer bauen",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Startprobe (MCP initialize und tools/list)",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Server für die Prüfjobs",
+          "number": 9,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Paket für das Release cloud-linux",
+          "number": 10,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post FPC trunk aus dem Zwischenspeicher",
+          "number": 19,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 20,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 21,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 154510342419,
+      "run_id": 50108401111,
+      "name": "pruefen (2/3)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154510342419",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Laufzeitbibliothek",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Server ausführbar",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Pfad wie in Cloud-Sitzungen",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Formatversion des Index-Caches",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Cache wiederherstellen",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Selbstprüfung je Plugin-Package, Teil 2/3",
+          "number": 9,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Regeln über Application und Atlas.Common",
+          "number": 10,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Cache aufräumen",
+          "number": 11,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Cache speichern",
+          "number": 12,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index für Cloud-Umgebungen",
+          "number": 13,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Metrikregeln und Syntax außerhalb der Plugin-Packages",
+          "number": 14,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Wortgleiche Rümpfe über Units hinweg",
+          "number": 15,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Dateiformat der Delphi-Dateien (#4055)",
+          "number": 16,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Regex zählt Zeichen (#1751)",
+          "number": 17,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 34,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 35,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 154510342452,
+      "run_id": 50108401111,
+      "name": "pruefen (3/3)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154510342452",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Laufzeitbibliothek",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Server ausführbar",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Pfad wie in Cloud-Sitzungen",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Formatversion des Index-Caches",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Cache wiederherstellen",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Selbstprüfung je Plugin-Package, Teil 3/3",
+          "number": 9,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Regeln über Application und Atlas.Common",
+          "number": 10,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Cache aufräumen",
+          "number": 11,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Cache speichern",
+          "number": 12,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index für Cloud-Umgebungen",
+          "number": 13,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Metrikregeln und Syntax außerhalb der Plugin-Packages",
+          "number": 14,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Wortgleiche Rümpfe über Units hinweg",
+          "number": 15,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Dateiformat der Delphi-Dateien (#4055)",
+          "number": 16,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Regex zählt Zeichen (#1751)",
+          "number": 17,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 34,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 35,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 154510342483,
+      "run_id": 50108401111,
+      "name": "pruefen (kern)",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154510342483",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Laufzeitbibliothek",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Server ausführbar",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Pfad wie in Cloud-Sitzungen",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Formatversion des Index-Caches",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Cache wiederherstellen",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Selbstprüfung je Plugin-Package, Teil kern",
+          "number": 9,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Regeln über Application und Atlas.Common",
+          "number": 10,
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Index-Cache aufräumen",
+          "number": 11,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Cache speichern",
+          "number": 12,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index für Cloud-Umgebungen",
+          "number": 13,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Metrikregeln und Syntax außerhalb der Plugin-Packages",
+          "number": 14,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Wortgleiche Rümpfe über Units hinweg",
+          "number": 15,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Dateiformat der Delphi-Dateien (#4055)",
+          "number": 16,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Regex zählt Zeichen (#1751)",
+          "number": 17,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 34,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 35,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 154510342515,
+      "run_id": 50108401111,
+      "name": "pruefen (1/3)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154510342515",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Laufzeitbibliothek",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Server ausführbar",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Pfad wie in Cloud-Sitzungen",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Formatversion des Index-Caches",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Cache wiederherstellen",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Selbstprüfung je Plugin-Package, Teil 1/3",
+          "number": 9,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Regeln über Application und Atlas.Common",
+          "number": 10,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Cache aufräumen",
+          "number": 11,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index-Cache speichern",
+          "number": 12,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Index für Cloud-Umgebungen",
+          "number": 13,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Metrikregeln und Syntax außerhalb der Plugin-Packages",
+          "number": 14,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Wortgleiche Rümpfe über Units hinweg",
+          "number": 15,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Dateiformat der Delphi-Dateien (#4055)",
+          "number": 16,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Regex zählt Zeichen (#1751)",
+          "number": 17,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 34,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 35,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 154510342612,
+      "run_id": 50108401111,
+      "name": "pruefen (repo)",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154510342612",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Laufzeitbibliothek",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/download-artifact@v4",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Server ausführbar",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Pfad wie in Cloud-Sitzungen",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Formatversion des Index-Caches",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Cache wiederherstellen",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Selbstprüfung je Plugin-Package, Teil repo",
+          "number": 9,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Regeln über Application und Atlas.Common",
+          "number": 10,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Cache aufräumen",
+          "number": 11,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Cache speichern",
+          "number": 12,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index für Cloud-Umgebungen",
+          "number": 13,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Metrikregeln und Syntax außerhalb der Plugin-Packages",
+          "number": 14,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Wortgleiche Rümpfe über Units hinweg",
+          "number": 15,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Dateiformat der Delphi-Dateien (#4055)",
+          "number": 16,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Regex zählt Zeichen (#1751)",
+          "number": 17,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 34,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 35,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 154529606839,
+      "run_id": 50108401111,
+      "name": "bauen",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154529606839",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Ergebnisse",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "failure"
+        },
+        {
+          "name": "Paket holen",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 4,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index holen",
+          "number": 5,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Index-Cache packen",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Release cloud-linux aktualisieren",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "skipped"
+        },
+        {
+          "name": "Complete job",
+          "number": 8,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 154529685135,
+      "run_id": 50108401111,
+      "name": "melden",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111/job/154529685135",
+      "steps": [
+        {
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "number": 2,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Stand des Branches melden",
+          "number": 3,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "number": 6,
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "number": 7,
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

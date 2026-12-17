@@ -1,0 +1,41 @@
+{
+  "total_count": 3,
+  "workflow_runs": [
+    {
+      "id": 50108401172,
+      "name": "Erzeugte Dateien",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_branch": "Prepare/v2.6.0",
+      "head_sha": "1bea9c856b4593905f3d28e1590893550dd4daff",
+      "created_at": "2026-12-17T17:01:43Z",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401172",
+      "run_attempt": 1
+    },
+    {
+      "id": 50108401111,
+      "name": "AtlasServer für Linux",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "failure",
+      "head_branch": "Prepare/v2.6.0",
+      "head_sha": "1bea9c856b4593905f3d28e1590893550dd4daff",
+      "created_at": "2026-12-17T17:01:43Z",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401111",
+      "run_attempt": 1
+    },
+    {
+      "id": 50108401175,
+      "name": "Package-Abhängigkeiten",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "head_branch": "Prepare/v2.6.0",
+      "head_sha": "1bea9c856b4593905f3d28e1590893550dd4daff",
+      "created_at": "2026-12-17T17:01:43Z",
+      "html_url": "https://github.com/xKnockOut/Atlas-IDE-Expert/actions/runs/50108401175",
+      "run_attempt": 1
+    }
+  ]
+}

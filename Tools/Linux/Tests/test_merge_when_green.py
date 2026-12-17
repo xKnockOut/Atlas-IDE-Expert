@@ -1,0 +1,178 @@
+"""Tests für Tools/CI/Merge-WhenGreen.py (#4056) mit aufgezeichneten Antworten der GitHub-API (fixtures/ci), ohne Netz.
+
+Grundlage ist der aufgezeichnete PR #4082 (inzwischen gemergt); Zustand und mergeable_state setzt der Test je Fall."""
+import io
+import unittest
+
+from ci_fixtures import REPO, FakeApi, fixture_json, load_script
+
+mwg = load_script('Merge-WhenGreen.py', 'merge_when_green')
+
+PULL = REPO + '/pulls/4082'
+SHA = fixture_json('merge-pull-4082.json')['head']['sha']
+CHECKS = REPO + '/commits/%s/check-runs?per_page=100' % SHA
+STATUS = REPO + '/commits/%s/status' % SHA
+MERGE = 'PUT ' + PULL + '/merge'
+
+
+def pull(state):
+    data = fixture_json('merge-pull-4082.json')
+    data.update({'state': 'open', 'merged': False, 'mergeable_state': state})
+    return data
+
+
+def answers(*states):
+    return {
+        PULL: [pull(s) for s in states],
+        CHECKS: 'merge-check-runs-4082.json',
+        STATUS: 'merge-status-4082.json',
+        REPO: {'default_branch': 'main'},
+        PULL + '/files?per_page=100': 'merge-files-4082.json',
+    }
+
+
+def check(name, conclusion, status='completed', ident=1):
+    return {'id': ident, 'name': name, 'status': status, 'conclusion': conclusion}
+
+
+class Runner:
+    def __init__(self, api):
+        self.api = api
+        self.sleeps = []
+
+    def run(self, *argv):
+        out = io.StringIO()
+        code = mwg.main(['Merge-WhenGreen.py', '--repo', 'xknockout/atlas-ide-expert', '--pr', '4082'] + list(argv),
+                        api=self.api, out=out, sleep=self.sleeps.append)
+        return code, out.getvalue()
+
+
+class CheckRunTests(unittest.TestCase):
+    def test_recorded_green_pull_request_has_no_problems(self):
+        runs = fixture_json('merge-check-runs-4082.json')['check_runs']
+        self.assertEqual(mwg.check_problems(runs, mwg.NEUTRAL_ALLOWED), [])
+
+    def test_running_checks_block(self):
+        runs = fixture_json('merge-check-runs-4084.json')['check_runs']
+        problems = mwg.check_problems(runs, mwg.NEUTRAL_ALLOWED)
+        self.assertIn('fpc-tests: in_progress', problems)
+        self.assertEqual(len(problems), 6)
+
+    def test_neutral_only_for_the_delphi_build(self):
+        problems = mwg.check_problems([check('Delphi-Bau und Tests', 'neutral'), check('bauen', 'neutral', ident=2)],
+                                      mwg.NEUTRAL_ALLOWED)
+        self.assertEqual(problems, ['bauen: neutral'])
+
+    def test_failure_blocks(self):
+        self.assertEqual(mwg.check_problems([check('check', 'failure')], mwg.NEUTRAL_ALLOWED), ['check: failure'])
+
+    def test_rerun_replaces_older_result(self):
+        runs = [check('bauen', 'failure', ident=1), check('bauen', 'success', ident=2)]
+        self.assertEqual(mwg.check_problems(runs, mwg.NEUTRAL_ALLOWED), [])
+
+    def test_no_checks_at_all_block(self):
+        self.assertEqual(mwg.check_problems([], mwg.NEUTRAL_ALLOWED), ['keine Check-Runs am Head-Commit'])
+
+
+class MergeTests(unittest.TestCase):
+    def test_without_merge_switch_nothing_is_merged(self):
+        runner = Runner(FakeApi(answers('unknown', 'clean')))
+        code, text = runner.run()
+        self.assertEqual(code, 0)
+        self.assertEqual(runner.api.sent, [])
+        self.assertEqual(len(runner.sleeps), 1)
+        self.assertIn('--merge', text)
+
+    def test_merge_is_squash_with_fixed_sha(self):
+        api = FakeApi(answers('clean'))
+        api.answers[MERGE] = {'merged': True, 'sha': 'abc1234567', 'message': 'Pull Request successfully merged'}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 0)
+        self.assertEqual(api.sent, [('PUT', PULL + '/merge', {'merge_method': 'squash', 'sha': SHA})])
+        self.assertIn('abc12345', text)
+
+    def test_red_checks_stop_before_polling(self):
+        api = FakeApi(answers('clean'))
+        api.answers[CHECKS] = {'total_count': 1, 'check_runs': [check('fpc-tests', 'failure')]}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertEqual(api.sent, [])
+        self.assertIn('fpc-tests: failure', text)
+
+    def test_failed_commit_status_blocks(self):
+        api = FakeApi(answers('clean'))
+        api.answers[STATUS] = {'state': 'failure', 'total_count': 1, 'statuses': [
+            {'context': 'extern', 'state': 'failure'}]}
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 1)
+        self.assertIn('extern: failure', text)
+
+    def test_conflict_asks_to_merge_the_base(self):
+        api = FakeApi(answers('dirty'))
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 2)
+        self.assertEqual(api.sent, [])
+        self.assertIn('Basis einmergen', text)
+
+    def test_unknown_state_times_out(self):
+        runner = Runner(FakeApi(answers('unknown')))
+        code, text = runner.run('--merge', '--wait', '30', '--interval', '10')
+        self.assertEqual(code, 2)
+        self.assertEqual(runner.api.sent, [])
+        self.assertEqual(runner.sleeps, [10, 10, 10])
+        self.assertIn('unknown', text)
+
+    def test_new_head_while_waiting_stops(self):
+        api = FakeApi(answers('unknown'))
+        moved = pull('clean')
+        moved['head']['sha'] = '0' * 40
+        api.answers[PULL] = [pull('unknown'), moved]
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 2)
+        self.assertEqual(api.sent, [])
+        self.assertIn('Head', text)
+
+    def test_closed_pull_request_is_not_touched(self):
+        api = FakeApi(answers('clean'))
+        api.answers[PULL] = fixture_json('merge-pull-4082.json')
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 2)
+        self.assertIn('nicht offen', text)
+
+    def test_refused_merge_exits_three(self):
+        api = FakeApi(answers('clean'))
+        api.answers[MERGE] = mwg.github.ApiError('Head branch was modified')
+        code, text = Runner(api).run('--merge')
+        self.assertEqual(code, 3)
+        self.assertIn('Head branch was modified', text)
+
+
+class HintTests(unittest.TestCase):
+    def test_closes_against_other_base_needs_manual_close(self):
+        hints = mwg.hints({'body': 'Closes #4056\nfixes #12', 'base': {'ref': 'Prepare/v2.6.0'}, 'labels': []},
+                          'main', [])
+        self.assertIn('#4056', hints[0])
+        self.assertIn('#12', hints[0])
+
+    def test_german_keyword_never_closes_by_itself(self):
+        # GitHub kennt nur englische Schlüsselwörter; „Löst #N“ schließt auch gegen den Standardbranch nichts.
+        hints = mwg.hints({'body': 'Löst #4083', 'base': {'ref': 'main'}, 'labels': []}, 'main', [])
+        self.assertEqual(len(hints), 1)
+        self.assertIn('#4083', hints[0])
+
+    def test_closes_against_default_branch_closes_itself(self):
+        self.assertEqual(mwg.hints({'body': 'Closes #4056', 'base': {'ref': 'main'}, 'labels': []}, 'main', []), [])
+
+    def test_delphi_files_without_label_get_a_hint(self):
+        hints = mwg.hints({'body': '', 'base': {'ref': 'main'}, 'labels': []}, 'main',
+                          [{'filename': 'Application/Source/A.pas'}])
+        self.assertEqual(len(hints), 1)
+        self.assertIn(mwg.FPC_ONLY_LABEL, hints[0])
+
+    def test_recorded_pull_request_has_the_label(self):
+        data = fixture_json('merge-pull-4082.json')
+        self.assertEqual(mwg.hints(data, 'Prepare/v2.6.0', fixture_json('merge-files-4082.json')), [])
+
+
+if __name__ == '__main__':
+    unittest.main()
