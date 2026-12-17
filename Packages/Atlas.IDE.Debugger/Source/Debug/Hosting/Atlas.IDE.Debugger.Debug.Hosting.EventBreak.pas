@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EventBreak;
-
-// Beim nächsten Ereignis anhalten (#856) im Debugger der IDE. Welche Handler
-// das Projekt hat, rechnet der Server (atlas.server.eventHandlers: Formulare
-// und Zuweisungen im Code); die Auswahl trifft Atlas.IDE.Debugger.Debug.EventBreak,
-// Dialog und Leiste zeichnet Atlas.IDE.Debugger.Debug.Hosting.EventBreakView. Hier bleiben:
-// - Eintrag „Beim nächsten Ereignis anhalten…“ im Menü Start (RunMenu) und
-//   der Befehl Atlas.BreakOnNextEvent; sichtbar nach debug.breakOnNextEvent.
-//   Nur mit laufendem oder angehaltenem Programm.
-// - Ein zweiter Aufruf während der Beobachtung beendet sie.
-// - Je Stelle (erste Anweisung des Handlers) ein vorübergehender Haltepunkt
-//   in der Gruppe Atlas.Ereignis;
-//   Haltepunkte des Benutzers bleiben, wie sie sind. Ab 500 Stellen eine
-//   Meldung, dass das Setzen dauern kann.
-// - „Nur sichtbare Formulare“: Atlas hält das Programm kurz an (Pause), liest
-//   Screen.Forms über Auswertungen und lässt es weiterlaufen. Geht das nicht,
-//   gelten alle Formulare (Meldung).
-// - Beim ersten Halt entfernt Atlas alle eigenen Haltepunkte. Hält das
-//   Programm an einem Handler, nennt die Leiste Komponente, Ereignis und
-//   Handler; teilen sich mehrere Komponenten den Handler, entscheidet
-//   Sender.Name. „Weiter beobachten“ setzt dieselben Stellen neu und lässt das
-//   Programm weiterlaufen. Hält es woanders, endet die Beobachtung mit einer
-//   Meldung.
-// - Die Wahl im Dialog gilt bis zum Neustart der IDE.
-// Gesichert über TAtlasFeature.Debugger (#493). Nur im Hauptthread.
+﻿/// <summary>Beim nächsten Ereignis anhalten in der IDE: Handler beim Server erfragen, Halte setzen und beim Treffer
+/// anhalten.</summary>
+/// <remarks>
+/// Beim nächsten Ereignis anhalten (#856) im Debugger der IDE. Welche Handler
+/// das Projekt hat, rechnet der Server (atlas.server.eventHandlers: Formulare
+/// und Zuweisungen im Code); die Auswahl trifft Atlas.IDE.Debugger.Debug.EventBreak,
+/// Dialog und Leiste zeichnet Atlas.IDE.Debugger.Debug.Hosting.EventBreakView. Hier bleiben:
+/// - Eintrag „Beim nächsten Ereignis anhalten…“ im Menü Start (RunMenu) und
+///   der Befehl Atlas.BreakOnNextEvent; sichtbar nach debug.breakOnNextEvent.
+///   Nur mit laufendem oder angehaltenem Programm.
+/// - Ein zweiter Aufruf während der Beobachtung beendet sie.
+/// - Je Stelle (erste Anweisung des Handlers) ein vorübergehender Haltepunkt
+///   in der Gruppe Atlas.Ereignis;
+///   Haltepunkte des Benutzers bleiben, wie sie sind. Ab 500 Stellen eine
+///   Meldung, dass das Setzen dauern kann.
+/// - „Nur sichtbare Formulare“: Atlas hält das Programm kurz an (Pause), liest
+///   Screen.Forms über Auswertungen und lässt es weiterlaufen. Geht das nicht,
+///   gelten alle Formulare (Meldung).
+/// - Beim ersten Halt entfernt Atlas alle eigenen Haltepunkte. Hält das
+///   Programm an einem Handler, nennt die Leiste Komponente, Ereignis und
+///   Handler; teilen sich mehrere Komponenten den Handler, entscheidet
+///   Sender.Name. „Weiter beobachten“ setzt dieselben Stellen neu und lässt das
+///   Programm weiterlaufen. Hält es woanders, endet die Beobachtung mit einer
+///   Meldung.
+/// - Die Wahl im Dialog gilt bis zum Neustart der IDE.
+/// Gesichert über TAtlasFeature.Debugger (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EventBreak;
 
 interface
 
@@ -67,35 +69,55 @@ type
     FAnswer: TAtlasEventAnswer;
     FWatch: TAtlasEventWatch;
     FArmed: TArmedState;
+    /// <summary>Menüeintrag „Beim nächsten Ereignis anhalten …“.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Startet die Beobachtung nach dem Dialog; ein zweiter Aufruf beendet sie.</summary>
     procedure Execute;
     /// <summary>Server fragen und Auswahl im Dialog; False bei Abbruch oder ohne Prozess.</summary>
     function Choose(out AProcess: IOTAProcess): Boolean;
     /// <summary>Haltepunkte nach FChoice setzen; laufendes Programm erst anhalten.</summary>
     procedure ArmFor(const AProcess: IOTAProcess);
+    /// <summary>Setzt Halte nur in den sichtbaren Formularen; geht das nicht, in allen.</summary>
     procedure ArmVisibleForms;
+    /// <summary>Folgt dem Prozess und räumt nach dem Ende auf.</summary>
     procedure Step;
+    /// <summary>Zeigt die Leiste mit dem Text ACaption.</summary>
     procedure ShowBar(const ACaption: string);
+    /// <summary>Fragt den Server nach den Handlern; False ohne Server oder Antwort.</summary>
     function Query: Boolean;
+    /// <summary>Text zur Wahl AChoice: Zahl der Handler und Haltestellen.</summary>
     function CountText(const AChoice: TAtlasEventChoice): string;
+    /// <summary>Namen der sichtbaren Formulare im Programm; False, wenn die Auswertung scheitert.</summary>
     class function VisibleForms(out AForms: TArray<string>): Boolean; static;
+    /// <summary>Wählt die Handler nach AChoice und AVisibleForms und merkt ihre Haltestellen.</summary>
     procedure Arm(const AChoice: TAtlasEventChoice; const AVisibleForms: TArray<string>);
     /// <summary>Sichtbare Formulare unbekannt: Meldung, dann alle Formulare.</summary>
     procedure ArmAllForms;
+    /// <summary>Setzt die Halte auf die gemerkten Stellen.</summary>
     procedure Watch;
+    /// <summary>Halt im Prozess AProcess: entfernt die Halte und zeigt die Leiste, wenn er an einer der Stellen
+    /// steht.</summary>
     procedure Stopped(const AProcess: IOTAProcess);
+    /// <summary>Weiter beobachten: Leiste zu und Halte neu setzen.</summary>
     procedure KeepWatching;
+    /// <summary>Beendet die Beobachtung und entfernt die Halte.</summary>
     procedure Finish;
+    /// <summary>Schließt die Leiste.</summary>
     procedure HideBar;
+    /// <summary>Legt den Menüeintrag an.</summary>
     procedure InstallMenu;
+    /// <summary>Zeigt den Menüeintrag nur, wenn die Funktion an ist.</summary>
     procedure UpdateMenu;
+    /// <summary>Wertet AExpression mit Aufrufen und Zeitgrenze aus; False ohne Wert.</summary>
     class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
   public
+    /// <summary>Legt die Funktion mit der Sitzungsquelle ASession und der Meldungsausgabe AMessage an.</summary>
     constructor Create(const ASession: TAtlasEventBreakSessionFunc; const AMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>ASession liefert die laufende Sitzung (nil ohne), AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
     class procedure Install(const ASession: TAtlasEventBreakSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Gibt die Instanz frei.</summary>
     class procedure Uninstall; static;
     /// <summary>debug.breakOnNextEvent an und Atlas an?</summary>
     class function Enabled: Boolean; static;

@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView;
-
-// Exception-Leiste beim Debuggen (#783), Darstellung: drei Zeilen oben im
-// Editor, im Atlas-Stil (#410, #411: Akzentrahmen, runde Ecken, Farben nach
-// IDE-Thema über SetColors).
-//   1. Klasse (fett, Fehlerfarbe) und Meldung; rechts „n× an dieser Stelle“.
-//   2. Thread, „n Ebenen ausgeblendet“ und die erste eigene Zeile (Routine,
-//      Unit:Zeile; Klick springt hin, OnAction Open).
-//   3. Knöpfe Anhalten, Fortsetzen, Klasse ignorieren, Nur an dieser Stelle
-//      ignorieren (nur mit TAtlasDebugBannerInfo.CanIgnoreLocation),
-//      Meldung … (#2549, nur mit CanMessageRule), Meldung kopieren, Test
-//      daraus anlegen (#1873, nur mit CanCreateTest); rechts die
-//      Tastenhinweise als Fußzeile.
-// Erklärung einer Zugriffsverletzung (#865, SetExplanation): zwischen Zeile 2
-// und den Knöpfen eine Zeile mit dem Ergebnis („Auftrag.Kunde ist nil“ und
-// Feld bzw. Versatz), darunter die geprüften Glieder mit ✓/✗ (höchstens
-// MaxExplanationLines, dann „… n weitere“) und eine Zeile mit den Knöpfen
-// „Wo wird X zugewiesen?“, „Ausdruck auswerten“, „Erklärung kopieren“. Die
-// Höhe wächst mit den Zeilen. Während Atlas prüft, steht nur die Ergebniszeile
-// („Atlas prüft …“) da.
-// Bekannte Fehler aus dem Tracker (#2460, SetKnown): darunter je Treffer eine
-// Zeile und die Knöpfe zum besten Treffer; „Neues Issue …“ in der letzten
-// Zeile. Ohne Treffer bleibt die Leiste, wie sie ist.
-// Gezeichnet wird alles selbst (kein Fokus, keine Fenster für Knöpfe), damit
-// der Editor die Tasten behält; die Tasten F8, F9 und Esc fängt die IDE-Schicht.
-// Wo Zeilen und Knöpfe liegen, rechnet TAtlasDebugBarLayout (Kern), gezeichnet
-// wird mit TAtlasDebugBarPainter; die Leiste selbst hält Maus und Zustand.
-// Ausgelöst wird beim Loslassen auf demselben Knopf. Was ein Knopf tut,
-// entscheidet der Aufrufer (Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar).
+﻿/// <summary>Darstellung der Exception-Leiste oben im Editor.</summary>
+/// <remarks>
+/// Exception-Leiste beim Debuggen (#783), Darstellung: drei Zeilen oben im
+/// Editor, im Atlas-Stil (#410, #411: Akzentrahmen, runde Ecken, Farben nach
+/// IDE-Thema über SetColors).
+///   1. Klasse (fett, Fehlerfarbe) und Meldung; rechts „n× an dieser Stelle“.
+///   2. Thread, „n Ebenen ausgeblendet“ und die erste eigene Zeile (Routine,
+///      Unit:Zeile; Klick springt hin, OnAction Open).
+///   3. Knöpfe Anhalten, Fortsetzen, Klasse ignorieren, Nur an dieser Stelle
+///      ignorieren (nur mit TAtlasDebugBannerInfo.CanIgnoreLocation),
+///      Meldung … (#2549, nur mit CanMessageRule), Meldung kopieren, Test
+///      daraus anlegen (#1873, nur mit CanCreateTest); rechts die
+///      Tastenhinweise als Fußzeile.
+/// Erklärung einer Zugriffsverletzung (#865, SetExplanation): zwischen Zeile 2
+/// und den Knöpfen eine Zeile mit dem Ergebnis („Auftrag.Kunde ist nil“ und
+/// Feld bzw. Versatz), darunter die geprüften Glieder mit ✓/✗ (höchstens
+/// MaxExplanationLines, dann „… n weitere“) und eine Zeile mit den Knöpfen
+/// „Wo wird X zugewiesen?“, „Ausdruck auswerten“, „Erklärung kopieren“. Die
+/// Höhe wächst mit den Zeilen. Während Atlas prüft, steht nur die Ergebniszeile
+/// („Atlas prüft …“) da.
+/// Bekannte Fehler aus dem Tracker (#2460, SetKnown): darunter je Treffer eine
+/// Zeile und die Knöpfe zum besten Treffer; „Neues Issue …“ in der letzten
+/// Zeile. Ohne Treffer bleibt die Leiste, wie sie ist.
+/// Gezeichnet wird alles selbst (kein Fokus, keine Fenster für Knöpfe), damit
+/// der Editor die Tasten behält; die Tasten F8, F9 und Esc fängt die IDE-Schicht.
+/// Wo Zeilen und Knöpfe liegen, rechnet TAtlasDebugBarLayout (Kern), gezeichnet
+/// wird mit TAtlasDebugBarPainter; die Leiste selbst hält Maus und Zustand.
+/// Ausgelöst wird beim Loslassen auf demselben Knopf. Was ein Knopf tut,
+/// entscheidet der Aufrufer (Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarView;
 
 interface
 
@@ -50,13 +51,21 @@ type
     FDown: TAtlasDebugBarAction;
     FLaidOut: Boolean;
     FOnAction: TAtlasDebugBarActionEvent;
+    /// <summary>Text der Ortszeile.</summary>
     function DetailText: string;
+    /// <summary>Angaben zur Exception.</summary>
     function GetInfo: TAtlasDebugBannerInfo;
+    /// <summary>Erklärung einer Zugriffsverletzung.</summary>
     function GetExplanation: TAtlasDebugBannerExplanation;
+    /// <summary>Bekannte Fehler.</summary>
     function GetKnown: TAtlasDebugBannerKnown;
+    /// <summary>Setzt die Höhe fest nach Anzahl der Zeilen.</summary>
     procedure ApplyHeight;
+    /// <summary>Teilt die Leiste neu auf, wenn nötig.</summary>
     procedure Layout;
+    /// <summary>Maus hat die Leiste verlassen: Hervorhebung weg.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    /// <summary>Schrift geändert: neu aufteilen.</summary>
     procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
   protected
     procedure Paint; override;
@@ -68,11 +77,13 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Zeigt die Angaben AInfo.</summary>
     procedure SetInfo(const AInfo: TAtlasDebugBannerInfo);
     /// <summary>Erklärung zeigen bzw. mit Active = False entfernen; die Höhe passt sich an.</summary>
     procedure SetExplanation(const AExplanation: TAtlasDebugBannerExplanation);
     /// <summary>Bekannte Fehler zeigen bzw. leer entfernen; die Höhe passt sich an.</summary>
     procedure SetKnown(const AKnown: TAtlasDebugBannerKnown);
+    /// <summary>Übernimmt die Farben AColors.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Höhe der Leiste bei APPI (drei Zeilen, 78 px bei 96 DPI).</summary>
     class function BarHeight(APPI: Integer): Integer; overload; static;
@@ -88,9 +99,13 @@ type
     procedure Trigger(AAction: TAtlasDebugBarAction);
     /// <summary>Zeile 2 als Text (für Tests und Tooltip).</summary>
     property Detail: string read DetailText;
+    /// <summary>Angaben zur Exception.</summary>
     property Info: TAtlasDebugBannerInfo read GetInfo;
+    /// <summary>Erklärung einer Zugriffsverletzung.</summary>
     property Explanation: TAtlasDebugBannerExplanation read GetExplanation;
+    /// <summary>Bekannte Fehler.</summary>
     property Known: TAtlasDebugBannerKnown read GetKnown;
+    /// <summary>Knopf oder Ortszeile angeklickt.</summary>
     property OnAction: TAtlasDebugBarActionEvent read FOnAction write FOnAction;
   end;
 

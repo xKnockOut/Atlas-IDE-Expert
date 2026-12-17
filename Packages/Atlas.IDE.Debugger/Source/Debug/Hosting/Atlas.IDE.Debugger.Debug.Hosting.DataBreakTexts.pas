@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DataBreakTexts;
-
-// Texte von „Anhalten bei Datenzugriff“ (#870), auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte von „Anhalten bei Datenzugriff“.</summary>
+/// <remarks>
+/// Texte von „Anhalten bei Datenzugriff“ (#870), auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DataBreakTexts;
 
 interface
 
@@ -18,6 +19,7 @@ type
 
   TAtlasDataBreakStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasDataBreakTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasDataBreakTextId; const AArgs: array of const): string; static;

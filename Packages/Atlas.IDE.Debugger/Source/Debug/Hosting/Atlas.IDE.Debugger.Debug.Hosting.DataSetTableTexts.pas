@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts;
-
-// Texte des Fensters „Datenmenge als Tabelle“ (#3024) und des Knopfs „Tabelle“ im Fenster „Auswerten“, auf Deutsch
-// und Englisch. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte des Fensters „Datenmenge als Tabelle“.</summary>
+/// <remarks>
+/// Texte des Fensters „Datenmenge als Tabelle“ (#3024) und des Knopfs „Tabelle“ im Fenster „Auswerten“, auf Deutsch
+/// und Englisch. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DataSetTableTexts;
 
 interface
 
@@ -18,6 +19,7 @@ type
 
   TAtlasDataSetTableStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasDataSetTableTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasDataSetTableTextId; const AArgs: array of const): string; static;

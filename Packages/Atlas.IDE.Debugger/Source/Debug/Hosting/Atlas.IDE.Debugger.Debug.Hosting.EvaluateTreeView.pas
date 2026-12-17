@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView;
-
-// Baum der Ausdrücke in den Fenstern „Auswerten“ (#784) und „Variablen“
-// (#853), reine VCL: hält den TTreeView, seinen Abgleich mit der Liste
-// (TAtlasEvalTreeSync) und die Liste selbst. Aufklappen holt beim ersten Mal
-// die Felder über OnExpand (der Knoten klappt erst auf, wenn sie da sind und
-// der Frame neu abgleicht), Zuklappen merkt sich die Liste. Gezeichnet wird in
-// den Farben des Stils des Baums: seit dem letzten Halt geänderte Werte in der
-// Warnfarbe, Fehler und Platzhalter grau, fett, was TAtlasEvalTreeSync.Emphasis
-// sagt. Tasten, Auswahl und Kontextmenü bleiben beim Frame.
+﻿/// <summary>Baum der Ausdrücke in den Fenstern „Auswerten“ und „Variablen“ mit Abgleich und Liste.</summary>
+/// <remarks>
+/// Baum der Ausdrücke in den Fenstern „Auswerten“ (#784) und „Variablen“
+/// (#853), reine VCL: hält den TTreeView, seinen Abgleich mit der Liste
+/// (TAtlasEvalTreeSync) und die Liste selbst. Aufklappen holt beim ersten Mal
+/// die Felder über OnExpand (der Knoten klappt erst auf, wenn sie da sind und
+/// der Frame neu abgleicht), Zuklappen merkt sich die Liste. Gezeichnet wird in
+/// den Farben des Stils des Baums: seit dem letzten Halt geänderte Werte in der
+/// Warnfarbe, Fehler und Platzhalter grau, fett, was TAtlasEvalTreeSync.Emphasis
+/// sagt. Tasten, Auswahl und Kontextmenü bleiben beim Frame.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateTreeView;
 
 interface
 
@@ -32,8 +33,11 @@ type
     FList: IAtlasEvalList;
     FFilling: Boolean;
     FOnExpand: TAtlasEvalNodeProc;
+    /// <summary>Aufklappen: merkt es in der Liste und holt beim ersten Mal die Felder.</summary>
     procedure TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
+    /// <summary>Zuklappen: merkt es in der Liste.</summary>
     procedure TreeCollapsing(Sender: TObject; Node: TTreeNode; var AllowCollapse: Boolean);
+    /// <summary>Zeichnet einen Eintrag nach seinem Aussehen.</summary>
     procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       var DefaultDraw: Boolean);
     /// <summary>Systemfarbe im Stil des Baums, nicht im globalen: Die IDE themt ihre Fenster je Formular.</summary>
@@ -52,7 +56,9 @@ type
     function SelectedNode: IAtlasEvalNode;
     /// <summary>Knoten mit AKey wählen. Der Baum braucht ein Fenster.</summary>
     procedure Select(const AKey: string);
+    /// <summary>Baum.</summary>
     property Tree: TTreeView read FTree;
+    /// <summary>Abgleich mit der Liste.</summary>
     property Sync: TAtlasEvalTreeSync read FSync;
     /// <summary>Liste, die der Baum zeigt; gehört der IDE-Schicht (nil: leer).</summary>
     property List: IAtlasEvalList read FList write FList;

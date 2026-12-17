@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EventBreakView;
-
-// Beim nächsten Ereignis anhalten (#856), Fensterteil (nur VCL):
-// - TAtlasEventBreakDialog: Wahl der Ereignisarten, häufige Ereignisse und
-//   Formulare (alle, die gerade sichtbaren, eines), darunter die Zahl der
-//   Handler und Haltestellen zur aktuellen Wahl.
-// - TAtlasEventBreakBar: Leiste nach dem Halt (TAtlasStopBar)
-//     Angehalten: btnSpeichern.OnClick → TfrmKunde.btnSpeichernClick
-//     Weiter beobachten   Schließen
-// Der Dialog erbt von TAtlasDialog (IDE-Thema, Dialogschrift, Knopfleiste);
-// Zeilen in logischen Pixeln, Breiten nach dem Text.
+﻿/// <summary>Dialog und Leiste von „Beim nächsten Ereignis anhalten“.</summary>
+/// <remarks>
+/// Beim nächsten Ereignis anhalten (#856), Fensterteil (nur VCL):
+/// - TAtlasEventBreakDialog: Wahl der Ereignisarten, häufige Ereignisse und
+///   Formulare (alle, die gerade sichtbaren, eines), darunter die Zahl der
+///   Handler und Haltestellen zur aktuellen Wahl.
+/// - TAtlasEventBreakBar: Leiste nach dem Halt (TAtlasStopBar)
+///     Angehalten: btnSpeichern.OnClick → TfrmKunde.btnSpeichernClick
+///     Weiter beobachten   Schließen
+/// Der Dialog erbt von TAtlasDialog (IDE-Thema, Dialogschrift, Knopfleiste);
+/// Zeilen in logischen Pixeln, Breiten nach dem Text.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EventBreakView;
 
 interface
 
@@ -44,14 +45,20 @@ type
     FChoice: TAtlasEventChoice;
     FCountText: TAtlasEventBreakCount;
     FPrepared: Boolean;
+    /// <summary>Neues Kontrollkästchen in AParent.</summary>
     function AddCheck(AParent: TWinControl; const ACaption: string): TCheckBox;
+    /// <summary>Neue Optionsschaltfläche, eingerückt.</summary>
     function AddRadio(AParent: TWinControl; const ACaption: string): TRadioButton;
+    /// <summary>Wahl geändert: Formularwahl anpassen und Zahlen neu zeigen.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Schließt mit OK, wenn mindestens eine Art gewählt ist.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Schließt ohne Übernahme.</summary>
     procedure CancelClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog mit der Wahl AChoice, den Formularen AForms und dem Zähltext ACount an.</summary>
     constructor CreateDialog(AOwner: TComponent; const AChoice: TAtlasEventChoice; const AForms: TArray<string>;
       const AExcluded: string; const ACount: TAtlasEventBreakCount);
     /// <summary>Füllt die Formularliste und setzt die Wahl in die Controls (braucht ein Fenster); einmal.</summary>
@@ -61,13 +68,21 @@ type
     /// <summary>Zeigt den Dialog modal; True mit der Wahl in AChoice.</summary>
     class function Execute(var AChoice: TAtlasEventChoice; const AForms: TArray<string>; const AExcluded: string;
       const ACount: TAtlasEventBreakCount): Boolean; static;
+    /// <summary>Kontrollkästchen der Art ACategory.</summary>
     function CategoryCheck(ACategory: TAtlasEventCategory): TCheckBox;
+    /// <summary>Häufige Ereignisse einbeziehen.</summary>
     property FrequentCheck: TCheckBox read FFrequent;
+    /// <summary>Alle Formulare.</summary>
     property AllRadio: TRadioButton read FAll;
+    /// <summary>Nur sichtbare Formulare.</summary>
     property VisibleRadio: TRadioButton read FVisible;
+    /// <summary>Nur ein Formular.</summary>
     property OneRadio: TRadioButton read FOne;
+    /// <summary>Auswahl des Formulars.</summary>
     property FormCombo: TComboBox read FForm;
+    /// <summary>Zahl der Handler und Haltestellen.</summary>
     property CountLabel: TAtlasNoteLabel read FCount;
+    /// <summary>OK-Knopf.</summary>
     property OkButton: TButton read FOk;
   end;
 
@@ -79,6 +94,7 @@ type
     FText: string;
     FOnContinue: TProc;
     FOnClose: TProc;
+    /// <summary>Verweis AIndex angeklickt: weiter beobachten oder schließen.</summary>
     procedure LinkClicked(AIndex: Integer);
   public
     constructor Create(AOwner: TComponent); override;
@@ -86,11 +102,17 @@ type
     procedure ShowFor(const ACaption: string; const APoint: TPoint);
     /// <summary>Wie ein Klick auf „Weiter beobachten“ bzw. „Schließen“.</summary>
     procedure KeepWatching;
+    /// <summary>Schließt die Leiste wie der Verweis „Schließen“.</summary>
     procedure CloseBar;
+    /// <summary>Fläche des Verweises „Weiter beobachten“.</summary>
     function ContinueRect: TRect;
+    /// <summary>Fläche des Verweises „Schließen“.</summary>
     function CloseRect: TRect;
+    /// <summary>Text der Leiste.</summary>
     property Text: string read FText;
+    /// <summary>Weiter beobachten.</summary>
     property OnContinue: TProc read FOnContinue write FOnContinue;
+    /// <summary>Leiste schließen.</summary>
     property OnClose: TProc read FOnClose write FOnClose;
   end;
 

@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.AccessViolation;
-
-// Zugriffsverletzung erklären (#865) in der IDE:
-//   - Auslöser: Halt wegen einer Exception aus dem Exception-Verlauf (#517). Atlas prüft nur
-//     EAccessViolation bzw. EExternalException mit C0000005 (TAtlasAvMessage) und nur, wenn der oberste
-//     Rahmen eigener Code mit Quelltext ist (#578): Dort steht der Ausführungspunkt, und dort wertet der
-//     Debugger aus. Liegt der Fehler in der RTL oder ohne Quelltext, bleibt es bei der Meldung.
-//   - Warten: wie die Exception-Leiste, bis kein modales Fenster (Dialog der IDE) mehr offen ist und der Prozess
-//     noch am selben Halt steht; ShowWaitMs höchstens.
-//   - Zerlegen: atlas/accessChains (TLspSession.AccessChains) im Hintergrund-Thread; den Text der Datei gleicht
-//     Atlas vorher im Hauptthread ab. Startet keinen Server.
-//   - Auswerten: TAtlasAvAnalysis fragt, Atlas antwortet über TAtlasIdeDebugThreadValues im Hauptthread in
-//     Zeitscheiben von höchstens SliceMs (wie die Werte im Editor, #508); verzögerte Antworten (LLDB)
-//     höchstens DeferredTimeoutMs. Ohne debug.explainAccessViolation.allowCalls ohne Nebenwirkungen (eseNone):
-//     Glieder mit Getter oder Aufruf bleiben „nicht ausgewertet“.
-//   - Ergebnis: in der Exception-Leiste (TAtlasIdeDebugExceptionBar.Explain), sonst (debug.exceptionBanner aus)
-//     als Zeilen in den Meldungen. Das schuldige Glied unterstreicht Atlas im Editor, bis weitergelaufen wird.
-//   - Knöpfe der Leiste: „Wo wird X zugewiesen?“ (OnWhereAssigned, #690), „Ausdruck auswerten“ (OnEvaluate,
-//     #784), „Erklärung kopieren“. Was die ersten beiden tun, setzt die Zusammensetzung.
-//   - Modul der Fehleradresse (#1820, debug.moduleOfAddress): beim Halt die geladenen Module lesen
-//     (TAtlasIdeDebugModules) und das Modul der Adresse hinter der Erklärung nennen. Liegt der Halt nicht in
-//     eigenem Code, ist das Modul die ganze Erklärung („Adresse liegt in vcl290.bpl (RTL/VCL)“ mit der letzten
-//     eigenen Stelle); gezeigt wird sie wie sonst erst, wenn der Dialog der IDE zu ist.
-//   - Fortsetzen, neuer Halt, Ende der Sitzung verwerfen Ergebnis, Unterstreichung und laufende Arbeit.
-// Ohne debug.explainAccessViolation ist nichts angemeldet. Nur im Hauptthread verwenden.
+﻿/// <summary>Zugriffsverletzung erklären in der IDE: Halt auswerten, Ketten beim Server erfragen, Glieder prüfen und die
+/// Erklärung zeigen.</summary>
+/// <remarks>
+/// Zugriffsverletzung erklären (#865) in der IDE:
+///   - Auslöser: Halt wegen einer Exception aus dem Exception-Verlauf (#517). Atlas prüft nur
+///     EAccessViolation bzw. EExternalException mit C0000005 (TAtlasAvMessage) und nur, wenn der oberste
+///     Rahmen eigener Code mit Quelltext ist (#578): Dort steht der Ausführungspunkt, und dort wertet der
+///     Debugger aus. Liegt der Fehler in der RTL oder ohne Quelltext, bleibt es bei der Meldung.
+///   - Warten: wie die Exception-Leiste, bis kein modales Fenster (Dialog der IDE) mehr offen ist und der Prozess
+///     noch am selben Halt steht; ShowWaitMs höchstens.
+///   - Zerlegen: atlas/accessChains (TLspSession.AccessChains) im Hintergrund-Thread; den Text der Datei gleicht
+///     Atlas vorher im Hauptthread ab. Startet keinen Server.
+///   - Auswerten: TAtlasAvAnalysis fragt, Atlas antwortet über TAtlasIdeDebugThreadValues im Hauptthread in
+///     Zeitscheiben von höchstens SliceMs (wie die Werte im Editor, #508); verzögerte Antworten (LLDB)
+///     höchstens DeferredTimeoutMs. Ohne debug.explainAccessViolation.allowCalls ohne Nebenwirkungen (eseNone):
+///     Glieder mit Getter oder Aufruf bleiben „nicht ausgewertet“.
+///   - Ergebnis: in der Exception-Leiste (TAtlasIdeDebugExceptionBar.Explain), sonst (debug.exceptionBanner aus)
+///     als Zeilen in den Meldungen. Das schuldige Glied unterstreicht Atlas im Editor, bis weitergelaufen wird.
+///   - Knöpfe der Leiste: „Wo wird X zugewiesen?“ (OnWhereAssigned, #690), „Ausdruck auswerten“ (OnEvaluate,
+///     #784), „Erklärung kopieren“. Was die ersten beiden tun, setzt die Zusammensetzung.
+///   - Modul der Fehleradresse (#1820, debug.moduleOfAddress): beim Halt die geladenen Module lesen
+///     (TAtlasIdeDebugModules) und das Modul der Adresse hinter der Erklärung nennen. Liegt der Halt nicht in
+///     eigenem Code, ist das Modul die ganze Erklärung („Adresse liegt in vcl290.bpl (RTL/VCL)“ mit der letzten
+///     eigenen Stelle); gezeigt wird sie wie sonst erst, wenn der Dialog der IDE zu ist.
+///   - Fortsetzen, neuer Halt, Ende der Sitzung verwerfen Ergebnis, Unterstreichung und laufende Arbeit.
+/// Ohne debug.explainAccessViolation ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.AccessViolation;
 
 interface
 
@@ -135,29 +137,55 @@ type
     FFacts: TStopFacts;
     FOutcome: TOutcome;
     FUnderline: TAtlasIdeAvUnderline;
+    /// <summary>Legt den Ablauf mit der Sitzungsquelle ASession und der Meldungsausgabe AMessage an; Start ruft ihn
+    /// auf.</summary>
     constructor Create(const ASession: TAtlasAvSessionFunc; const AMessage: TProc<string>);
+    /// <summary>Neuer Exception-Halt AStop: verwirft eine laufende Erklärung und beginnt eine neue, wenn sie
+    /// passt.</summary>
     procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop);
+    /// <summary>Bricht die laufende Erklärung ab: Anfrage ungültig, Zeitgeber aus, verzögerte Auswertung
+    /// abgebrochen.</summary>
     procedure Drop;
 
+    /// <summary>Zeitgeber: führt die aktuelle Phase der Erklärung einen Schritt weiter.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Wartet, bis der Halt steht; bricht ab, wenn der Debugger weiterläuft oder die Wartezeit um
+    /// ist.</summary>
     procedure CheckWait;
+    /// <summary>Fragt den Server nach den Ketten an der Zugriffsstelle; ohne Server sofort mit Fehlermeldung.</summary>
     procedure Ask;
+    /// <summary>Antwort ARequest des Servers mit den Ketten AChains: startet die Analyse, wenn die Anfrage noch gilt
+    /// und der Halt steht.</summary>
     procedure Accept(ARequest: Integer; const AChains: TAtlasAvChains);
+    /// <summary>Wertet einen Teil der offenen Fragen der Analyse aus; bricht ab, wenn der Halt nicht mehr
+    /// steht.</summary>
     procedure EvaluateSlice;
     /// <summary>Wartet Atlas noch auf den verzögerten Wert? Nach DeferredTimeoutMs als Fehler weiter.</summary>
     function DeferredPending: Boolean;
+    /// <summary>Wertet die Frage ARequest im angehaltenen Thread aus; das Ergebnis sagt, ob es weitergeht oder gewartet
+    /// wird.</summary>
     function EvaluateOne(const ARequest: TAtlasAvRequest): TSliceStep;
     /// <summary>atlas/accessChains im Hintergrund; die Antwort geht an Accept.</summary>
     procedure Fetch(ASession: TLspSession);
+    /// <summary>Verzögerter Wert AValue ist da: gibt ihn als Antwort an die Analyse.</summary>
     procedure DeferredDone(const AValue: TAtlasDebugValue);
+    /// <summary>Schließt die Analyse ab, merkt die Ursache und zeigt die Erklärung.</summary>
     procedure Finish;
+    /// <summary>Zeigt die Erklärung AExplanation in der Exception-Leiste, mit dem Modul der Fehleradresse als
+    /// Zusatz.</summary>
     procedure Publish(const AExplanation: TAtlasDebugBannerExplanation);
+    /// <summary>Führt den Knopf AAction der Exception-Leiste aus, solange eine fertige Erklärung steht.</summary>
     procedure RunAction(AAction: TAtlasDebugBarAction);
+    /// <summary>Steht noch derselbe Halt, mit dem die Erklärung begann?</summary>
     function StillStopped: Boolean;
   public
     destructor Destroy; override;
+    /// <summary>Legt die einzige Instanz an und meldet sie bei Sitzung und Exception-Verlauf an; ASession liefert die
+    /// Server-Sitzung.</summary>
     class procedure Start(const ASession: TAtlasAvSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Meldet die Instanz ab und gibt sie frei; ohne Instanz nichts.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Instanz angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.explainAccessViolation an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

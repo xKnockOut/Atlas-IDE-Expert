@@ -1,42 +1,44 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar;
-
-// Exception-Leiste beim Debuggen (#783) in der IDE. Baut auf dem
-// Exception-Verlauf auf (#517: Klasse und Meldung aus dem Dialog der IDE,
-// Aufrufstapel, Ignorier-Liste) und meldet sich dort als Empfänger jedes
-// aufgenommenen Halts an.
-//   - Ersetzen: In Delphi 12 und 13 (TAtlasDebugExceptionBarSlot.Get.KnownIdeVersion)
-//     schließt Atlas den erkannten Exception-Dialog über seinen Knopf
-//     „Anhalten“; der Prozess bleibt stehen, und statt des Dialogs steht die
-//     Leiste oben im Editor. Einen Code-Hook in die IDE (wie GExperts) setzt
-//     Atlas nicht: Der Dialog erscheint kurz (bis zu
-//     TAtlasIdeExceptionDialog.cIntervalMs), dann schließt Atlas ihn.
-//   - Rückfall: unbekannte IDE-Version, Dialog nicht erkannt oder ohne beide
-//     Knöpfe, Befehl Atlas.DebugExceptionIdeDialog für die laufende Sitzung:
-//     Der Dialog bleibt unverändert; schließt der Benutzer ihn mit
-//     „Anhalten“, kommt die Leiste dazu. Bei unbekannter Version steht ein
-//     gelber Hinweis im Atlas-Statusfeld.
-//   - Leiste: erst wenn kein modales Fenster mehr offen ist und der Prozess
-//     noch am selben Halt steht. Atlas springt zur gezeigten Zeile (erste
-//     eigene, #578) und markiert sie; die Leiste kommt in das oberste
-//     Editorfenster über Brotkrumen und Editorleiste.
-//   - Knöpfe: Anhalten (Leiste zu, Prozess bleibt stehen), Fortsetzen,
-//     Klasse ignorieren bzw. Nur an dieser Stelle ignorieren (merken, dann
-//     fortsetzen), Meldung … (#2549: Regel nach Meldungstext im Dialog;
-//     setzt die neue Regel diese Exception fort, geht es weiter), Meldung
-//     kopieren. Solange die Leiste im aktiven Fenster
-//     steht, gehören F9 (Fortsetzen), F8 und Esc (Anhalten) ihr
-//     (TAtlasKeyHook); sonst berührt Atlas keine Taste.
-//   - Fortsetzen von anderer Stelle, neuer Halt, Ende der Sitzung schließen
-//     die Leiste.
-//   - Erklärung (#865): Atlas.IDE.Debugger.Debug.Hosting.AccessViolation reicht über Explain
-//     die Erklärung einer Zugriffsverletzung je Halt herein; sie erscheint
-//     unter der Meldung, sobald die Leiste für diesen Halt steht. Die Knöpfe
-//     der Erklärung meldet die Leiste an SetExplanationHandler.
-//   - Bekannte Fehler (#2460): Atlas.IDE.Debugger.Debug.Hosting.KnownErrors reicht über Known
-//     die Treffer aus dem Tracker je Halt herein, wie die Erklärung; ihre
-//     Knöpfe meldet die Leiste an SetKnownHandler.
-// Ohne debug.exceptionBanner ist nichts angemeldet, der Dialog der IDE bleibt
-// unverändert. Nur im Hauptthread verwenden.
+﻿/// <summary>Exception-Leiste beim Debuggen in der IDE: ersetzt oder ergänzt den Exception-Dialog durch eine Leiste im
+/// Editor.</summary>
+/// <remarks>
+/// Exception-Leiste beim Debuggen (#783) in der IDE. Baut auf dem
+/// Exception-Verlauf auf (#517: Klasse und Meldung aus dem Dialog der IDE,
+/// Aufrufstapel, Ignorier-Liste) und meldet sich dort als Empfänger jedes
+/// aufgenommenen Halts an.
+///   - Ersetzen: In Delphi 12 und 13 (TAtlasDebugExceptionBarSlot.Get.KnownIdeVersion)
+///     schließt Atlas den erkannten Exception-Dialog über seinen Knopf
+///     „Anhalten“; der Prozess bleibt stehen, und statt des Dialogs steht die
+///     Leiste oben im Editor. Einen Code-Hook in die IDE (wie GExperts) setzt
+///     Atlas nicht: Der Dialog erscheint kurz (bis zu
+///     TAtlasIdeExceptionDialog.cIntervalMs), dann schließt Atlas ihn.
+///   - Rückfall: unbekannte IDE-Version, Dialog nicht erkannt oder ohne beide
+///     Knöpfe, Befehl Atlas.DebugExceptionIdeDialog für die laufende Sitzung:
+///     Der Dialog bleibt unverändert; schließt der Benutzer ihn mit
+///     „Anhalten“, kommt die Leiste dazu. Bei unbekannter Version steht ein
+///     gelber Hinweis im Atlas-Statusfeld.
+///   - Leiste: erst wenn kein modales Fenster mehr offen ist und der Prozess
+///     noch am selben Halt steht. Atlas springt zur gezeigten Zeile (erste
+///     eigene, #578) und markiert sie; die Leiste kommt in das oberste
+///     Editorfenster über Brotkrumen und Editorleiste.
+///   - Knöpfe: Anhalten (Leiste zu, Prozess bleibt stehen), Fortsetzen,
+///     Klasse ignorieren bzw. Nur an dieser Stelle ignorieren (merken, dann
+///     fortsetzen), Meldung … (#2549: Regel nach Meldungstext im Dialog;
+///     setzt die neue Regel diese Exception fort, geht es weiter), Meldung
+///     kopieren. Solange die Leiste im aktiven Fenster
+///     steht, gehören F9 (Fortsetzen), F8 und Esc (Anhalten) ihr
+///     (TAtlasKeyHook); sonst berührt Atlas keine Taste.
+///   - Fortsetzen von anderer Stelle, neuer Halt, Ende der Sitzung schließen
+///     die Leiste.
+///   - Erklärung (#865): Atlas.IDE.Debugger.Debug.Hosting.AccessViolation reicht über Explain
+///     die Erklärung einer Zugriffsverletzung je Halt herein; sie erscheint
+///     unter der Meldung, sobald die Leiste für diesen Halt steht. Die Knöpfe
+///     der Erklärung meldet die Leiste an SetExplanationHandler.
+///   - Bekannte Fehler (#2460): Atlas.IDE.Debugger.Debug.Hosting.KnownErrors reicht über Known
+///     die Treffer aus dem Tracker je Halt herein, wie die Erklärung; ihre
+///     Knöpfe meldet die Leiste an SetKnownHandler.
+/// Ohne debug.exceptionBanner ist nichts angemeldet, der Dialog der IDE bleibt
+/// unverändert. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar;
 
 interface
 
@@ -80,6 +82,7 @@ type
     protected
       procedure Notification(AComponent: TComponent; Operation: TOperation); override;
     public
+      /// <summary>Zeitgeber: prüft, ob die Leiste jetzt erscheinen kann.</summary>
       procedure Tick(Sender: TObject);
     end;
     /// <summary>Inhalte anderer Teile für einen Halt und die Empfänger ihrer Knöpfe.</summary>
@@ -112,20 +115,35 @@ type
     FShownStop: Integer;
     /// <summary>Was andere Teile je Halt hereinreichen: Erklärung (#865) und bekannte Fehler (#2460).</summary>
     FExtras: TExtras;
+    /// <summary>Neuer Exception-Halt AStop: schließt bei Bedarf den Dialog der IDE und merkt den Halt für die Leiste
+    /// vor.</summary>
     class procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop); static;
+    /// <summary>Zeigt die vorgemerkte Leiste, sobald kein Dialog mehr offen ist; verwirft sie bei neuem Halt oder zu
+    /// langem Warten.</summary>
     class procedure CheckShow; static;
+    /// <summary>Zeigt die Leiste zum vorgemerkten Halt über dem obersten Editor.</summary>
     class procedure ShowBar; static;
     /// <summary>Leiste in AHost anlegen bzw. aus einem anderen Editorfenster herüberholen.</summary>
     class procedure EnsureBar(AHost: TWinControl); static;
+    /// <summary>Führt den Knopf AAction der Leiste aus.</summary>
     class procedure RunAction(AAction: TAtlasDebugBarAction); static;
+    /// <summary>Schließt die Leiste und lässt das Programm weiterlaufen.</summary>
     class procedure ResumeProcess; static;
+    /// <summary>Elternfenster des obersten Editors; nil ohne.</summary>
     class function HostOfTopEditor: TWinControl; static;
+    /// <summary>Zeigt den Hinweis in der Statusleiste, wenn die Leiste in dieser IDE-Version nur als Rückfall
+    /// wirkt.</summary>
     class procedure UpdateStatus; static;
   public
+    /// <summary>Startet die Leiste mit der Meldungsausgabe AMessage und der Statusleiste ARegistry.</summary>
     class procedure Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry); static;
+    /// <summary>Verbirgt die Leiste, meldet ab und gibt alles frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Leiste gestartet?</summary>
     class function Started: Boolean; static;
+    /// <summary>Wendet die Einstellungen an; ausgeschaltet wird die Leiste verborgen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Leiste schließen; der Prozess bleibt, wie er ist.</summary>
     class procedure Hide; static;
@@ -134,6 +152,7 @@ type
     class procedure ToggleIdeDialog; static;
     /// <summary>Kennt Atlas die IDE-Version, für die es übersetzt ist?</summary>
     class function KnownVersion: Boolean; static;
+    /// <summary>Ist die Leiste zu sehen?</summary>
     class function Visible: Boolean; static;
     /// <summary>Erklärung für den Halt AStop (#865); erscheint, sobald die Leiste für ihn steht.</summary>
     class procedure Explain(AStop: Integer; const AExplanation: TAtlasDebugBannerExplanation); static;

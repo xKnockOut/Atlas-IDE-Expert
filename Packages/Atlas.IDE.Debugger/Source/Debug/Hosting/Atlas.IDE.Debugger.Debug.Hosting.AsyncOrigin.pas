@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin;
-
-// Herkunft eingereihter Methoden (#859, experimentell): woher eine anonyme Methode kam, die über TThread.Queue,
-// Synchronize, ForceQueue, TTask.Run, TTask.Create oder TParallel.For gestartet wurde.
-//   - Beim Start der Sitzung (oder beim Einschalten während einer) sucht Atlas in den Units des gestarteten Projekts
-//     die Aufrufstellen (Atlas.IDE.Debugger.Debug.AsyncOrigin) und setzt auf jede einen Haltepunkt der Gruppe
-//     Atlas.Herkunft. Steht dort schon ein Haltepunkt des Benutzers, bleibt er, wie er ist.
-//   - Hält das Programm an einer Aufrufstelle, merkt Atlas Thread und Aufrufstapel und setzt sofort fort; die übrigen
-//     Funktionen des Debuggers erfahren davon nichts (Filter in TAtlasIdeDebugSession). Am Haltepunkt des Benutzers
-//     merkt Atlas ebenso, hält aber.
-//   - Hält das Programm später in der anonymen Methode einer Aufrufstelle, ordnet Atlas die Einreihung zu (die älteste
-//     offene der Stelle). Im Fenster „Atlas-Aufrufstapel“ (#843) steht sie hinter dem Rahmen der anonymen Methode:
-//     „Eingereiht mit TThread.Queue von Thread 4120“, darunter der damalige Stapel (kursiv), mit Suche, Kopieren und
-//     Sprung zur Zeile. Ist das Fenster nicht offen, zeigt Atlas sie im Ergebnisfenster. Weitere Halte desselben
-//     Threads in derselben Methode (Schritte) behalten die Zuordnung.
-//   - Gemerkt wird über einen Haltepunkt mit sofortigem Fortsetzen, nicht über einen Logpunkt (#583): Logpunkte
-//     schreiben nur Text ins Ereignisprotokoll und liefern keinen Aufrufstapel.
-//   - Die Statusleiste von Atlas zeigt, solange Haltepunkte gesetzt sind, „Herkunft: 12 Aufrufstellen“ in Gelb: Das
-//     Anhalten an jeder Stelle bremst das Programm.
-// Die Adresse der übergebenen Methode liest Atlas nicht (am Haltepunkt ist sie noch nicht gebaut); die Zuordnung
-// folgt deshalb der Reihenfolge je Aufrufstelle.
-// Teil „DebugAsyncOrigin“ (debug.asyncOrigin); Release entfernt Haltepunkte, Filter, Zuhörer, Statuszeile und die
-// Liste im Ergebnisfenster (Regel 3). Nur im Hauptthread verwenden.
+﻿/// <summary>Herkunft eingereihter Methoden in der IDE: Halte an den Aufrufstellen, Stapel merken und beim Halt
+/// zeigen.</summary>
+/// <remarks>
+/// Herkunft eingereihter Methoden (#859, experimentell): woher eine anonyme Methode kam, die über TThread.Queue,
+/// Synchronize, ForceQueue, TTask.Run, TTask.Create oder TParallel.For gestartet wurde.
+///   - Beim Start der Sitzung (oder beim Einschalten während einer) sucht Atlas in den Units des gestarteten Projekts
+///     die Aufrufstellen (Atlas.IDE.Debugger.Debug.AsyncOrigin) und setzt auf jede einen Haltepunkt der Gruppe
+///     Atlas.Herkunft. Steht dort schon ein Haltepunkt des Benutzers, bleibt er, wie er ist.
+///   - Hält das Programm an einer Aufrufstelle, merkt Atlas Thread und Aufrufstapel und setzt sofort fort; die übrigen
+///     Funktionen des Debuggers erfahren davon nichts (Filter in TAtlasIdeDebugSession). Am Haltepunkt des Benutzers
+///     merkt Atlas ebenso, hält aber.
+///   - Hält das Programm später in der anonymen Methode einer Aufrufstelle, ordnet Atlas die Einreihung zu (die älteste
+///     offene der Stelle). Im Fenster „Atlas-Aufrufstapel“ (#843) steht sie hinter dem Rahmen der anonymen Methode:
+///     „Eingereiht mit TThread.Queue von Thread 4120“, darunter der damalige Stapel (kursiv), mit Suche, Kopieren und
+///     Sprung zur Zeile. Ist das Fenster nicht offen, zeigt Atlas sie im Ergebnisfenster. Weitere Halte desselben
+///     Threads in derselben Methode (Schritte) behalten die Zuordnung.
+///   - Gemerkt wird über einen Haltepunkt mit sofortigem Fortsetzen, nicht über einen Logpunkt (#583): Logpunkte
+///     schreiben nur Text ins Ereignisprotokoll und liefern keinen Aufrufstapel.
+///   - Die Statusleiste von Atlas zeigt, solange Haltepunkte gesetzt sind, „Herkunft: 12 Aufrufstellen“ in Gelb: Das
+///     Anhalten an jeder Stelle bremst das Programm.
+/// Die Adresse der übergebenen Methode liest Atlas nicht (am Haltepunkt ist sie noch nicht gebaut); die Zuordnung
+/// folgt deshalb der Reihenfolge je Aufrufstelle.
+/// Teil „DebugAsyncOrigin“ (debug.asyncOrigin); Release entfernt Haltepunkte, Filter, Zuhörer, Statuszeile und die
+/// Liste im Ergebnisfenster (Regel 3). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.AsyncOrigin;
 
 interface
 
@@ -56,6 +58,7 @@ type
     end;
     TTicker = class
     public
+      /// <summary>Zeitgeber: versucht die Herkunft zu zeigen und hält an, sobald das gelang.</summary>
       procedure Tick(Sender: TObject);
     end;
     /// <summary>Letzte Zuordnung: gilt weiter, solange derselbe Thread in derselben Methode hält.</summary>
@@ -82,7 +85,9 @@ type
     FOrigins: IAtlasAsyncOrigins;
     FShown: TShown;
     FStarted: Boolean;
+    /// <summary>Sucht die Aufrufstellen in den Units des gestarteten Projekts und setzt auf jede einen Halt.</summary>
     class procedure Arm; static;
+    /// <summary>Entfernt die Halte und vergisst Aufrufstellen und gemerkte Stapel.</summary>
     class procedure Disarm; static;
     /// <summary>Halt an einer Aufrufstelle: merken; True, wenn es ein Haltepunkt von Atlas war (dann fortgesetzt).
     /// </summary>
@@ -100,16 +105,23 @@ type
     class procedure Report; static;
     /// <summary>Ergänzung des Fensters Atlas-Aufrufstapel (TAtlasIdeDebugCallStack.SetOrigin).</summary>
     class procedure AddOrigin(var AStack: TAtlasDebugStackView); static;
+    /// <summary>Zeigt die Herkunft des aktuellen Eintrags als Liste im Ergebnisfenster.</summary>
     class procedure Show; static;
+    /// <summary>Öffnet den Rahmen zum Eintrag AItemId der Liste im Editor, wenn er Quelltext hat.</summary>
     class procedure Open(const AItemId: string); static;
+    /// <summary>Zeigt den Eintrag der Statusleiste, solange Halte gesetzt sind, sonst entfernt es ihn.</summary>
     class procedure UpdateStatus; static;
     /// <summary>Gemerkte Stapel; beim ersten Zugriff angelegt.</summary>
     class function Origins: IAtlasAsyncOrigins; static;
+    /// <summary>Datei AFileName und Zeile ALine, an der AThread steht; False ohne Position.</summary>
     class function CurrentPosition(const AThread: IOTAThread; out AFileName: string; out ALine: Integer): Boolean;
       static;
   public
+    /// <summary>Startet die Herkunft mit der Meldungsausgabe AMessage und der Statusleiste ARegistry.</summary>
     class procedure Start(const AMessage: TProc<string>; const ARegistry: IAtlasStatusRegistry); static;
+    /// <summary>Beendet die Herkunft: Filter und Empfänger abmelden, Halte entfernen.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Herkunft gestartet?</summary>
     class function Started: Boolean; static;
   end;
 

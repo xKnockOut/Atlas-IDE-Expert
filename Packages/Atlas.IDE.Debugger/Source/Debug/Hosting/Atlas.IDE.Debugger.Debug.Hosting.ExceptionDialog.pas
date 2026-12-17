@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog;
-
-// Den Exception-Dialog der IDE beobachten (#517, #783). Die Open Tools API
-// meldet beim Halt wegen einer Exception weder Klasse noch Meldung; der Dialog
-// der IDE hat beides. Watch startet nach einem Halt wegen einer Exception
-// einen Zeitgeber (100 ms), der höchstens WatchMs lang die sichtbaren Fenster
-// der IDE (Screen.CustomForms) durchsieht: Texte von Beschriftungen und
-// Feldern, Beschriftungen der Knöpfe. Ob es der Exception-Dialog ist,
-// entscheidet TAtlasDebugExceptionDialog (Kern). Erkannt meldet OnFound
-// einmal je Halt mit dem Ergebnis; ContinueFound schließt den Dialog über
-// seinen Knopf „Fortsetzen“ (still fortsetzen, Ignorier-Liste), BreakFound
-// über „Anhalten“ (die Exception-Leiste ersetzt ihn, #783).
-// Fortsetzen, Ende der Sitzung oder Cancel beenden die Suche.
-// Für die Studie aus #783 steht im Protokoll einmal je Sitzung die Klasse des
-// erkannten Fensters und seine Knöpfe, nie die Meldung (sie kann Daten des
-// Programms enthalten). Nur im Hauptthread verwenden.
+﻿/// <summary>Beobachtet den Exception-Dialog der IDE und liest Klasse und Meldung daraus.</summary>
+/// <remarks>
+/// Den Exception-Dialog der IDE beobachten (#517, #783). Die Open Tools API
+/// meldet beim Halt wegen einer Exception weder Klasse noch Meldung; der Dialog
+/// der IDE hat beides. Watch startet nach einem Halt wegen einer Exception
+/// einen Zeitgeber (100 ms), der höchstens WatchMs lang die sichtbaren Fenster
+/// der IDE (Screen.CustomForms) durchsieht: Texte von Beschriftungen und
+/// Feldern, Beschriftungen der Knöpfe. Ob es der Exception-Dialog ist,
+/// entscheidet TAtlasDebugExceptionDialog (Kern). Erkannt meldet OnFound
+/// einmal je Halt mit dem Ergebnis; ContinueFound schließt den Dialog über
+/// seinen Knopf „Fortsetzen“ (still fortsetzen, Ignorier-Liste), BreakFound
+/// über „Anhalten“ (die Exception-Leiste ersetzt ihn, #783).
+/// Fortsetzen, Ende der Sitzung oder Cancel beenden die Suche.
+/// Für die Studie aus #783 steht im Protokoll einmal je Sitzung die Klasse des
+/// erkannten Fensters und seine Knöpfe, nie die Meldung (sie kann Daten des
+/// Programms enthalten). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionDialog;
 
 interface
 
@@ -55,21 +56,30 @@ type
     FLogged: Boolean;
     // Bereit, während das Programm läuft: ohne Zeitlimit, nur modale Fenster (Arm).
     FArmed: Boolean;
+    /// <summary>Modales Fenster öffnet sich: macht den erkannten Exception-Dialog unsichtbar, wenn er verborgen werden
+    /// darf.</summary>
     procedure ModalBegin(Sender: TObject);
+    /// <summary>Modales Fenster geschlossen: Dialog wieder sichtbar machen.</summary>
     procedure ModalEnd(Sender: TObject);
+    /// <summary>Sicherung: blieb der verborgene Dialog offen, wird er wieder sichtbar.</summary>
     procedure SafetyTick(Sender: TObject);
+    /// <summary>Macht den verborgenen Dialog wieder sichtbar, wenn er noch besteht.</summary>
     procedure Unhide;
+    /// <summary>Zeitgeber: sieht die offenen Fenster durch; ohne Fund nach der Wartezeit OnTimeout.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Gefunden: Takt anhalten und OnFound rufen.</summary>
     procedure NotifyFound;
     /// <summary>Offene Fenster durchsuchen; True, wenn der Dialog gefunden und gemeldet ist.</summary>
     function ScanOpenForms: Boolean;
+    /// <summary>Sucht im Formular AForm nach den Merkmalen des Exception-Dialogs; True bei Fund.</summary>
     function ScanForm(AForm: TCustomForm): Boolean;
+    /// <summary>Sammelt Texte, Beschriftungen der Knöpfe und Steuerelemente unter AControl.</summary>
     procedure Collect(AControl: TWinControl; var ATexts, AButtons: TArray<string>;
       var AButtonControls: TArray<TControl>);
     /// <summary>Knopf AIndex des erkannten Dialogs drücken, solange er noch sichtbar ist.</summary>
     function ClickFound(AIndex: Integer): Boolean;
   public
+    /// <summary>Legt den Zeitgeber an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Nach einem Halt wegen einer Exception: Dialog suchen. AOnFound kommt höchstens einmal,
@@ -79,7 +89,9 @@ type
     /// Behandlung des Halts, bevor Atlas den Halt gemeldet bekommt; nur so lässt er sich ersetzen (#783).
     /// </summary>
     procedure Arm(const AOnFound: TAtlasDebugDialogFound);
+    /// <summary>Läuft die Beobachtung?</summary>
     function Armed: Boolean;
+    /// <summary>Beendet die Beobachtung und vergisst die Rückmeldungen.</summary>
     procedure Cancel;
     /// <summary>Den erkannten Dialog mit „Fortsetzen“ schließen; False, wenn er nicht mehr da ist oder keinen
     /// solchen Knopf hat.</summary>

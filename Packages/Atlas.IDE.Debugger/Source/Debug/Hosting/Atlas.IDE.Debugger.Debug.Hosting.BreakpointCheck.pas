@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck;
-
-// Haltepunkte, die nicht greifen werden (#577), im Debugger der IDE:
-// - Vor dem Start einer Debug-Sitzung (BeforeProgramLaunch über
-//   IAtlasIdeDebugLaunchCheck, nach dem Bauen) schickt Atlas die Zeilen aller
-//   aktiven Quelltext-Haltepunkte an atlas.server.breakpointCheck; offene
-//   Dateien vorher mit dem Stand im Editor. Antwortet der Server nicht
-//   rechtzeitig (3 s) oder gibt es keinen, startet die IDE ohne Meldung.
-// - Dazu Haltepunkte in Units, die zu einem anderen Projekt der Gruppe
-//   gehören, nicht zum gestarteten, und nicht unter dessen Ordner liegen.
-// - Gibt es Funde, zeigt der Dialog sie einmal vor dem Start: Doppelklick
-//   springt zur Stelle; „Trotzdem starten“, „Auf nächste Codezeile
-//   verschieben“ (verschiebt und startet) oder „Abbrechen“ (die IDE startet
-//   nicht).
-// - Startet ein KI-Assistent (debug_start, #2895), zeigt Atlas keinen Dialog,
-//   der auf den Benutzer wartet: QuietLaunch meldet den nächsten Start des
-//   Projekts an (gilt cQuietMs), die IDE startet wie mit „Trotzdem starten“,
-//   und TakeQuietProblems liefert die Funde einmal für die Antwort an den
-//   Assistenten.
-// - Befehl „Haltepunkte prüfen“ (Atlas.CheckBreakpoints) für das aktive
-//   Projekt, mit Verschieben und Schließen; ohne Funde eine Zeile in den
-//   Meldungen.
-// Ein Teil der Feature-Tabelle (debug.checkBreakpoints): aus = kein Zuhörer,
-// der Start bleibt, wie er ist. Nur im Hauptthread.
+﻿/// <summary>Prüfung vor dem Start in der IDE: Haltepunkte, die nicht greifen werden, beim Server erfragen und
+/// melden.</summary>
+/// <remarks>
+/// Haltepunkte, die nicht greifen werden (#577), im Debugger der IDE:
+/// - Vor dem Start einer Debug-Sitzung (BeforeProgramLaunch über
+///   IAtlasIdeDebugLaunchCheck, nach dem Bauen) schickt Atlas die Zeilen aller
+///   aktiven Quelltext-Haltepunkte an atlas.server.breakpointCheck; offene
+///   Dateien vorher mit dem Stand im Editor. Antwortet der Server nicht
+///   rechtzeitig (3 s) oder gibt es keinen, startet die IDE ohne Meldung.
+/// - Dazu Haltepunkte in Units, die zu einem anderen Projekt der Gruppe
+///   gehören, nicht zum gestarteten, und nicht unter dessen Ordner liegen.
+/// - Gibt es Funde, zeigt der Dialog sie einmal vor dem Start: Doppelklick
+///   springt zur Stelle; „Trotzdem starten“, „Auf nächste Codezeile
+///   verschieben“ (verschiebt und startet) oder „Abbrechen“ (die IDE startet
+///   nicht).
+/// - Startet ein KI-Assistent (debug_start, #2895), zeigt Atlas keinen Dialog,
+///   der auf den Benutzer wartet: QuietLaunch meldet den nächsten Start des
+///   Projekts an (gilt cQuietMs), die IDE startet wie mit „Trotzdem starten“,
+///   und TakeQuietProblems liefert die Funde einmal für die Antwort an den
+///   Assistenten.
+/// - Befehl „Haltepunkte prüfen“ (Atlas.CheckBreakpoints) für das aktive
+///   Projekt, mit Verschieben und Schließen; ohne Funde eine Zeile in den
+///   Meldungen.
+/// Ein Teil der Feature-Tabelle (debug.checkBreakpoints): aus = kein Zuhörer,
+/// der Start bleibt, wie er ist. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointCheck;
 
 interface
 
@@ -47,6 +49,7 @@ type
   private type
     TListener = class(TAtlasDebugListener, IAtlasIdeDebugLaunchCheck)
     public
+      /// <inheritdoc/>
       function AllowLaunch(const AProject: IOTAProject): Boolean;
     end;
   private class var
@@ -58,22 +61,31 @@ type
     FQuietProject: string;
     FQuietUntil: UInt64;
     FQuietProblems: TAtlasBreakpointProblems;
+    /// <summary>Orte aller aktiven Quelltext-Haltepunkte; leer ohne Debugger.</summary>
     class function Spots: TAtlasBreakpointSpots; static;
     /// <summary>Kommt dieser Start von AProject vom Assistenten? Verbraucht die Anmeldung.</summary>
     class function TakeQuiet(const AProject: IOTAProject): Boolean; static;
+    /// <summary>Schickt dem Server den Editorstand der offenen Dateien unter ASpots, jede Datei einmal.</summary>
     class procedure SyncOpenFiles(const ASession: TLspSession; const ASpots: TAtlasBreakpointSpots); static;
+    /// <summary>Befunde aus Projektsicht: Haltepunkte in Dateien, die nicht zum Projekt AProject gehören.</summary>
     class function ProjectProblems(const AProject: IOTAProject;
       const ASpots: TAtlasBreakpointSpots): TAtlasBreakpointProblems; static;
     /// <summary>Server fragen und Funde sammeln; False ohne Server oder bei Fehler (AError).</summary>
     class function Check(const AProject: IOTAProject; const ASpots: TAtlasBreakpointSpots;
       out AProblems: TAtlasBreakpointProblems; out AError: string): Boolean; static;
+    /// <summary>Verschiebt die Haltepunkte der verschiebbaren Befunde AProblems; Ergebnis: Anzahl
+    /// verschobener.</summary>
     class function MoveProblems(const AProblems: TAtlasBreakpointProblems): Integer; static;
+    /// <summary>Prüft die Haltepunkte vor dem Start von AProject und fragt bei Befunden; False bricht den Start
+    /// ab.</summary>
     class function LaunchAllowed(const AProject: IOTAProject): Boolean; static;
   public
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung anmelden. ASession liefert die laufende Sitzung (nil
     /// ohne), AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class procedure Start(const ASession: TAtlasBreakpointCheckSessionFunc; const AMessage: TProc<string>); static;
+    /// <summary>Meldet den Empfänger ab und vergisst gemerkte Befunde.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Prüfung gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl Atlas.CheckBreakpoints: Haltepunkte des aktiven Projekts jetzt prüfen.</summary>
     class procedure Run; static;

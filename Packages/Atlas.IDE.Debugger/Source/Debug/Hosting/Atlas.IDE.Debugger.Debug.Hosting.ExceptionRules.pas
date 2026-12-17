@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules;
-
-// Exception-Regeln beim Debuggen in der IDE (#2549 nach Meldung, #838 nach
-// Klasse und Ort):
-// - Persönliche Regeln liegen mit der Ignorier-Liste in debug-ignore.json,
-//   die des Projekts in der Projektdatei .atlas ("exceptionRules",
-//   TAtlasDebugHost.Team). Persönliche gelten vor denen des Projekts; die erste passende gewinnt.
-// - Regeln mit Meldung wirken mit debug.exceptionMessageRules, die übrigen
-//   (und alle des Projekts ohne Meldung) mit debug.exceptionRules.
-// - Treffer je Regel zählt Atlas für die laufende Sitzung (Fenster
-//   „Exception-Regeln“).
-// - „Nur an dieser Stelle ignorieren“ legt mit debug.exceptionRules eine
-//   Regel für die erste eigene Methode an (IgnoreHere).
-// - Regeln „mit Nachfahren“: Die Vorfahren der Klasse fragt Atlas beim Server
-//   (workspace/symbol, dann typeHierarchy/supertypes), nur wenn eine solche
-//   Regel sie braucht, und merkt sie je Klasse bis zur nächsten Debug-Sitzung.
-//   Ohne Server oder ohne die Klasse im Index passt nur die Klasse selbst.
-// - Im Fenster geänderte Regeln des Projekts schreibt Atlas in die .atlas
-//   (TAtlasDebugHost.TeamTargetFile); Kommentare und übrige Schlüssel bleiben.
-// - Die persönlichen Regeln liest und speichert TAtlasIdeDebugExceptions; es
-//   meldet dafür beim Start seinen Speicher an (Bind), damit diese Unit es
-//   nicht einbinden muss.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Exception-Regeln beim Debuggen in der IDE: persönliche und die der Projektdatei.</summary>
+/// <remarks>
+/// Exception-Regeln beim Debuggen in der IDE (#2549 nach Meldung, #838 nach
+/// Klasse und Ort):
+/// - Persönliche Regeln liegen mit der Ignorier-Liste in debug-ignore.json,
+///   die des Projekts in der Projektdatei .atlas ("exceptionRules",
+///   TAtlasDebugHost.Team). Persönliche gelten vor denen des Projekts; die erste passende gewinnt.
+/// - Regeln mit Meldung wirken mit debug.exceptionMessageRules, die übrigen
+///   (und alle des Projekts ohne Meldung) mit debug.exceptionRules.
+/// - Treffer je Regel zählt Atlas für die laufende Sitzung (Fenster
+///   „Exception-Regeln“).
+/// - „Nur an dieser Stelle ignorieren“ legt mit debug.exceptionRules eine
+///   Regel für die erste eigene Methode an (IgnoreHere).
+/// - Regeln „mit Nachfahren“: Die Vorfahren der Klasse fragt Atlas beim Server
+///   (workspace/symbol, dann typeHierarchy/supertypes), nur wenn eine solche
+///   Regel sie braucht, und merkt sie je Klasse bis zur nächsten Debug-Sitzung.
+///   Ohne Server oder ohne die Klasse im Index passt nur die Klasse selbst.
+/// - Im Fenster geänderte Regeln des Projekts schreibt Atlas in die .atlas
+///   (TAtlasDebugHost.TeamTargetFile); Kommentare und übrige Schlüssel bleiben.
+/// - Die persönlichen Regeln liest und speichert TAtlasIdeDebugExceptions; es
+///   meldet dafür beim Start seinen Speicher an (Bind), damit diese Unit es
+///   nicht einbinden muss.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules;
 
 interface
 
@@ -50,7 +51,9 @@ type
     /// <summary>Gefragte Klassen und ihre Vorfahren (je Sitzung).</summary>
     FAncestorClasses: TArray<string>;
     FAncestorLists: TArray<TArray<string>>;
+    /// <summary>Persönliche Regeln; leer ohne Ablage.</summary>
     class function Personal: TAtlasExceptionRuleList; static;
+    /// <summary>Speichert die persönlichen Regeln ARules; ASaid ist die Meldung dazu.</summary>
     class procedure SavePersonal(const ARules: TAtlasExceptionRuleList; const ASaid: string); static;
     /// <summary>Vorfahren von AClass, nächster zuerst; aus dem Zwischenspeicher oder vom Server.</summary>
     class function AncestorsOf(const AClass: string): TArray<string>; static;

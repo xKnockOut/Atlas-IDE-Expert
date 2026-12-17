@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleFrame;
-
-// Inhalt des Seitenfensters „Konsolenausgabe“ (#581), reine VCL: oben der
-// Zustand (läuft, Debugger hängt sich an, beendet mit Exit-Code) mit
-// „Beenden“ und „Leeren“, darunter die virtuelle Liste der Zeilen aus dem
-// IAtlasConsoleBuffer der IDE-Schicht in fester Schrift (stderr rot,
-// Eingaben blau, Hinweise grau; Farben aus TAtlasConsoleColors), unten das
-// Eingabefeld mit „Senden“ (Enter) und „Eingabe beenden“ (Ende der Datei für
-// Readln). Fundstellen wie „Datei.pas(12)“ sind unterstrichen; ein Klick darauf
-// meldet OnOpen. Neue Zeilen rollen die Liste mit, solange die letzte Zeile zu
-// sehen ist. Strg+C kopiert die gewählte Zeile, das Kontextmenü auch alles.
-// Die Liste ist ein eigenes Steuerelement (TAtlasConsoleList). Virtuell wird
-// sie erst in CreateWnd des Frames: SetStyle leert die Einträge per
-// LB_RESETCONTENT und legt dafür ein Fenster an, das im Konstruktor ohne
-// Parent fehlt (die IDE hängt den Frame erst nach dem Anlegen ein).
-// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
-// Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Seitenfensters „Konsolenausgabe“: Zustand, Zeilen der Ausgabe und Eingabefeld.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Konsolenausgabe“ (#581), reine VCL: oben der
+/// Zustand (läuft, Debugger hängt sich an, beendet mit Exit-Code) mit
+/// „Beenden“ und „Leeren“, darunter die virtuelle Liste der Zeilen aus dem
+/// IAtlasConsoleBuffer der IDE-Schicht in fester Schrift (stderr rot,
+/// Eingaben blau, Hinweise grau; Farben aus TAtlasConsoleColors), unten das
+/// Eingabefeld mit „Senden“ (Enter) und „Eingabe beenden“ (Ende der Datei für
+/// Readln). Fundstellen wie „Datei.pas(12)“ sind unterstrichen; ein Klick darauf
+/// meldet OnOpen. Neue Zeilen rollen die Liste mit, solange die letzte Zeile zu
+/// sehen ist. Strg+C kopiert die gewählte Zeile, das Kontextmenü auch alles.
+/// Die Liste ist ein eigenes Steuerelement (TAtlasConsoleList). Virtuell wird
+/// sie erst in CreateWnd des Frames: SetStyle leert die Einträge per
+/// LB_RESETCONTENT und legt dafür ein Fenster an, das im Konstruktor ohne
+/// Parent fehlt (die IDE hängt den Frame erst nach dem Anlegen ein).
+/// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
+/// Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ConsoleFrame;
 
 interface
 
@@ -40,14 +41,21 @@ type
   private
     FBuffer: IAtlasConsoleBuffer;
     FOnOpen: TProc<TAtlasConsoleLocation>;
+    /// <summary>Anzahl der Zeilen samt noch offener.</summary>
     function RowCount: Integer;
+    /// <summary>Linker Rand des Texts in Pixeln.</summary>
     function TextLeft: Integer;
+    /// <summary>Fundstelle in der Zeile an AX, AY; False, wenn dort keine steht.</summary>
     function LocationAt(AX, AY: Integer; out ALocation: TAtlasConsoleLocation): Boolean;
+    /// <summary>Passt die Zeilenhöhe an die Schrift an.</summary>
     procedure UpdateItemHeight;
+    /// <summary>Ist die Liste virtuell?</summary>
     function IsVirtual: Boolean;
+    /// <summary>Meldet die Fundstelle ALocation an OnOpen.</summary>
     procedure Open(const ALocation: TAtlasConsoleLocation);
   protected
     procedure CreateWnd; override;
+    /// <summary>Schrift geändert: Zeilenhöhe anpassen.</summary>
     procedure CMFontChanged(var AMessage: TMessage); message CM_FONTCHANGED;
     procedure DrawItem(AIndex: Integer; ARect: TRect; AState: TOwnerDrawState); override;
     procedure MouseMove(AShift: TShiftState; AX, AY: Integer); override;
@@ -59,12 +67,17 @@ type
     function RowAt(AIndex: Integer; out ALine: TAtlasConsoleLine): Boolean;
     /// <summary>Fundstelle der gewählten Zeile.</summary>
     function SelectedLocation(out ALocation: TAtlasConsoleLocation): Boolean;
+    /// <summary>Zeigt den Puffer ABuffer.</summary>
     procedure SetBuffer(ABuffer: IAtlasConsoleBuffer);
     /// <summary>Zeilenzahl neu lesen und neu zeichnen; rollt mit, wenn die letzte Zeile zu sehen war.</summary>
     procedure Refill;
+    /// <summary>Kopiert die gewählte Zeile.</summary>
     procedure CopyLine;
+    /// <summary>Kopiert die ganze Ausgabe.</summary>
     procedure CopyAll;
+    /// <summary>Öffnet die Fundstelle der gewählten Zeile.</summary>
     procedure OpenSelected;
+    /// <summary>Fundstelle öffnen.</summary>
     property OnOpen: TProc<TAtlasConsoleLocation> read FOnOpen write FOnOpen;
   end;
 
@@ -89,22 +102,39 @@ type
     FOpenItem: TMenuItem;
     FRunning: Boolean;
     FEvents: TEvents;
+    /// <summary>Legt die Zustandsleiste mit „Beenden“ und „Leeren“ an.</summary>
     procedure CreateStateBar;
+    /// <summary>Legt das Eingabefeld mit „Senden“ und „Eingabe beenden“ an.</summary>
     procedure CreateInputBar;
+    /// <summary>Legt die Liste der Zeilen an.</summary>
     procedure CreateList;
+    /// <summary>Legt das Kontextmenü der Liste an.</summary>
     procedure CreateMenu;
+    /// <summary>Neuer Knopf in AParent mit Beschriftung ACaption und Klick AClick.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AClick: TNotifyEvent): TButton;
+    /// <summary>Gibt Knöpfe und Eingabe nur frei, solange das Programm läuft.</summary>
     procedure UpdateButtons;
+    /// <summary>Fundstelle öffnen, wie bei der Liste.</summary>
     function GetOnOpen: TProc<TAtlasConsoleLocation>;
+    /// <summary>Setzt das Öffnen der Fundstelle an der Liste.</summary>
     procedure SetOnOpen(const AValue: TProc<TAtlasConsoleLocation>);
+    /// <summary>Eingabetaste schickt die Eingabe.</summary>
     procedure InputKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>Schickt den Text des Eingabefelds und leert es.</summary>
     procedure SendClick(Sender: TObject);
+    /// <summary>Schließt die Eingabe.</summary>
     procedure EndInputClick(Sender: TObject);
+    /// <summary>Beendet das Programm.</summary>
     procedure StopClick(Sender: TObject);
+    /// <summary>Leert die Ausgabe.</summary>
     procedure ClearClick(Sender: TObject);
+    /// <summary>Kopiert die gewählte Zeile.</summary>
     procedure CopyLineClick(Sender: TObject);
+    /// <summary>Kopiert die ganze Ausgabe.</summary>
     procedure CopyAllClick(Sender: TObject);
+    /// <summary>Öffnet die Fundstelle der gewählten Zeile.</summary>
     procedure OpenClick(Sender: TObject);
+    /// <summary>Gibt „Öffnen“ nur frei, wenn die gewählte Zeile eine Fundstelle hat.</summary>
     procedure MenuPopup(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -119,11 +149,17 @@ type
     /// <summary>Eingabefeld fokussieren, wenn das Programm läuft und das Fenster samt Formular den Fokus nehmen kann;
     /// True, wenn fokussiert.</summary>
     function FocusInput: Boolean;
+    /// <summary>Liste der Zeilen.</summary>
     property List: TAtlasConsoleList read FList;
+    /// <summary>Eingabe schicken.</summary>
     property OnSend: TProc<string> read FEvents.Send write FEvents.Send;
+    /// <summary>Eingabe schließen.</summary>
     property OnCloseInput: TProc read FEvents.CloseInput write FEvents.CloseInput;
+    /// <summary>Programm beenden.</summary>
     property OnStop: TProc read FEvents.Stop write FEvents.Stop;
+    /// <summary>Ausgabe leeren.</summary>
     property OnClear: TProc read FEvents.Clear write FEvents.Clear;
+    /// <summary>Fundstelle öffnen.</summary>
     property OnOpen: TProc<TAtlasConsoleLocation> read GetOnOpen write SetOnOpen;
   end;
 

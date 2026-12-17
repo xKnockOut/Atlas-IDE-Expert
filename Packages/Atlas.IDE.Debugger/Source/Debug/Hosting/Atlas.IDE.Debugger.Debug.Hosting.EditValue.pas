@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EditValue;
-
-// Werte ändern beim Debuggen (#868) in der IDE:
-//   - Im Debug-Hover: „Ändern …“, bei True/False zusätzlich „Auf False setzen“
-//     und nach einer Änderung „Rückgängig (vorher 125)“ (Actions/Act, von der
-//     zusammen mit „Anheften“ #526 über IAtlasDebugValueDetails im Hover).
-//   - Im Editor: F2 bzw. „Atlas: Wert ändern“ für den Bezeichner an der
-//     Schreibmarke, nur im angehaltenen Zustand; sonst geht F2 an die IDE.
-//     „Atlas: Geänderten Wert zurücksetzen“ setzt den alten Wert.
-//   - Ablauf: Typ und Art der Eingabe vom Server (atlas.server.valueEdit; ohne
-//     Server freie Eingabe), Dialog TAtlasEditValueDialog, bei einem Setter
-//     Rückfrage; dann IOTAThread.Modify über TAtlasIdeDebugValues. Eine
-//     Eigenschaft mit Setter ändert Atlas über den Aufruf des Setters
-//     („K.SetBetrag(150)“, ausgewertet mit Nebenwirkungen).
-//   - Geänderte Werte stehen bis zum nächsten Schritt am Zeilenende
-//     („Betrag = 150 (vorher 125)“, Warnfarbe); Werte im Editor und
-//     angeheftete Werte werten danach im selben Halt neu aus (AChanged).
-//     Fortsetzen und Ende der Sitzung vergessen die Änderungen.
-// Ohne debug.editValues ist nichts angemeldet. Nur im Hauptthread verwenden.
+﻿/// <summary>Werte ändern beim Debuggen in der IDE: Eingabe, Zuweisung, Rückgängig und Markierung geänderter Werte im
+/// Editor.</summary>
+/// <remarks>
+/// Werte ändern beim Debuggen (#868) in der IDE:
+///   - Im Debug-Hover: „Ändern …“, bei True/False zusätzlich „Auf False setzen“
+///     und nach einer Änderung „Rückgängig (vorher 125)“ (Actions/Act, von der
+///     zusammen mit „Anheften“ #526 über IAtlasDebugValueDetails im Hover).
+///   - Im Editor: F2 bzw. „Atlas: Wert ändern“ für den Bezeichner an der
+///     Schreibmarke, nur im angehaltenen Zustand; sonst geht F2 an die IDE.
+///     „Atlas: Geänderten Wert zurücksetzen“ setzt den alten Wert.
+///   - Ablauf: Typ und Art der Eingabe vom Server (atlas.server.valueEdit; ohne
+///     Server freie Eingabe), Dialog TAtlasEditValueDialog, bei einem Setter
+///     Rückfrage; dann IOTAThread.Modify über TAtlasIdeDebugValues. Eine
+///     Eigenschaft mit Setter ändert Atlas über den Aufruf des Setters
+///     („K.SetBetrag(150)“, ausgewertet mit Nebenwirkungen).
+///   - Geänderte Werte stehen bis zum nächsten Schritt am Zeilenende
+///     („Betrag = 150 (vorher 125)“, Warnfarbe); Werte im Editor und
+///     angeheftete Werte werten danach im selben Halt neu aus (AChanged).
+///     Fortsetzen und Ende der Sitzung vergessen die Änderungen.
+/// Ohne debug.editValues ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EditValue;
 
 interface
 
@@ -67,13 +69,22 @@ type
     FStyle: TAtlasInlineValuePainter;
     /// <summary>Nummer der letzten Anfrage an den Server; ältere Antworten zählen nicht.</summary>
     FRequest: Integer;
+    /// <summary>Legt die Funktion mit dem Ausführer ARun, der Meldungsausgabe AMessage und der Rückmeldung AChanged
+    /// an.</summary>
     constructor Create(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>; const AChanged: TProc);
+    /// <summary>Fragt den Server nach Art und Werten des Ausdrucks an APlace; ohne Server gleich als einfacher
+    /// Text.</summary>
     procedure Ask(const APlace: TPlace);
+    /// <summary>Antwort AAnswer zur Anfrage ARequest: öffnet die Eingabe, wenn die Anfrage noch gilt und der Halt
+    /// steht.</summary>
     procedure Answered(ARequest: Integer; const APlace: TPlace; const AAnswer: string);
+    /// <summary>Fragt den neuen Wert ab (außer bei direktem Wert), prüft ihn und weist ihn zu.</summary>
     procedure Edit(const APlace: TPlace; const AInfo: TAtlasEditInfo);
     /// <summary>ANew setzen (bei einem Setter über dessen Aufruf), Änderung merken; False mit Meldung.</summary>
     function Apply(const APlace: TPlace; const AInfo: TAtlasEditInfo; const ANew: string): Boolean;
+    /// <summary>Vergisst die gemerkten Änderungen und die laufende Anfrage.</summary>
     procedure Forget;
+    /// <summary>Zeichnet hinter geänderte Zeilen die Markierung mit dem alten Wert.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Stelle an der Schreibmarke des aktiven Editors; False ohne Bezeichner.</summary>
@@ -84,7 +95,9 @@ type
     /// Meldungsansicht, AChanged läuft nach jeder Änderung (Werte im Editor neu auswerten).</summary>
     class procedure Start(const ARun: TAtlasDebugHostRunner; const AMessage: TProc<string>;
       const AChanged: TProc); static;
+    /// <summary>Weiter beobachten: Leiste zu und Halte neu setzen.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Funktion gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.editValues an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

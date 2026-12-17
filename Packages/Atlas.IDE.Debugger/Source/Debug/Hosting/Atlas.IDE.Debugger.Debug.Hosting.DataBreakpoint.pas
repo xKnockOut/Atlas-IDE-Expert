@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint;
-
-// Anhalten, wenn sich ein Feld ändert (#584) im Debugger der IDE:
-// - Befehl Atlas.BreakOnFieldChange „Anhalten, wenn sich FKunde.FSumme
-//   ändert“ (Kontextmenü des Editors, nur im angehaltenen Programm): Atlas
-//   wertet „Pointer(@FKunde.FSumme)“, „SizeOf(FKunde.FSumme)“ und
-//   „SizeOf(Pointer)“ aus und legt mit IOTADebuggerServices.NewAddressBreakpoint
-//   einen Datenhaltepunkt (Schreiben) an. Plan und Grenzen kommen aus dem Kern
-//   (Atlas.IDE.Debugger.Debug.DataBreakpoint): vier Plätze, 4 Byte unter Win32, 8 unter
-//   Win64, ausgerichtet. Ist das Feld größer, fragt Atlas, ob nur der erste Teil
-//   überwacht werden soll; bei Strings überwacht der Platz den Zeiger.
-// - Belegte Plätze zählt Atlas selbst: aktive Adresshaltepunkte der IDE, die
-//   nicht auf Ausführen stehen. Sind alle belegt, kommt eine Meldung statt
-//   eines Haltepunkts.
-// - Hinweis beim Setzen: gilt nur für dieses eine Objekt; am Ende der Sitzung
-//   entfernt Atlas seine Datenhaltepunkte, weil die Adresse beim nächsten Lauf
-//   nicht mehr stimmt.
-// - Bei jedem Halt liest Atlas die überwachten Bytes neu. Haben sie sich
-//   geändert, stehen alter und neuer Wert in der Meldungsansicht und bis zum
-//   Weiterlaufen im Atlas-Statusfeld.
-// Ein Teil der Feature-Tabelle (debug.dataBreakpoints): aus = kein Zuhörer,
-// Befehl unsichtbar. Nur im Hauptthread.
+﻿/// <summary>Anhalten, wenn sich ein Feld ändert: Datenhaltepunkt auf die Adresse eines Felds in der IDE.</summary>
+/// <remarks>
+/// Anhalten, wenn sich ein Feld ändert (#584) im Debugger der IDE:
+/// - Befehl Atlas.BreakOnFieldChange „Anhalten, wenn sich FKunde.FSumme
+///   ändert“ (Kontextmenü des Editors, nur im angehaltenen Programm): Atlas
+///   wertet „Pointer(@FKunde.FSumme)“, „SizeOf(FKunde.FSumme)“ und
+///   „SizeOf(Pointer)“ aus und legt mit IOTADebuggerServices.NewAddressBreakpoint
+///   einen Datenhaltepunkt (Schreiben) an. Plan und Grenzen kommen aus dem Kern
+///   (Atlas.IDE.Debugger.Debug.DataBreakpoint): vier Plätze, 4 Byte unter Win32, 8 unter
+///   Win64, ausgerichtet. Ist das Feld größer, fragt Atlas, ob nur der erste Teil
+///   überwacht werden soll; bei Strings überwacht der Platz den Zeiger.
+/// - Belegte Plätze zählt Atlas selbst: aktive Adresshaltepunkte der IDE, die
+///   nicht auf Ausführen stehen. Sind alle belegt, kommt eine Meldung statt
+///   eines Haltepunkts.
+/// - Hinweis beim Setzen: gilt nur für dieses eine Objekt; am Ende der Sitzung
+///   entfernt Atlas seine Datenhaltepunkte, weil die Adresse beim nächsten Lauf
+///   nicht mehr stimmt.
+/// - Bei jedem Halt liest Atlas die überwachten Bytes neu. Haben sie sich
+///   geändert, stehen alter und neuer Wert in der Meldungsansicht und bis zum
+///   Weiterlaufen im Atlas-Statusfeld.
+/// Ein Teil der Feature-Tabelle (debug.dataBreakpoints): aus = kein Zuhörer,
+/// Befehl unsichtbar. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DataBreakpoint;
 
 interface
 
@@ -59,6 +60,7 @@ type
     FMessage: TAtlasMessageSink;
     FListener: IAtlasDebugListener;
     FWatches: TList<TWatch>;
+    /// <summary>Wertet AExpression intern mit Zeitgrenze aus; False ohne Wert.</summary>
     class function Evaluate(const AExpression: string; out AValue: string): Boolean; static;
     /// <summary>Ausdruck unter der Schreibmarke des obersten Editors; '' ohne.</summary>
     class function CursorExpression: string; static;
@@ -74,11 +76,15 @@ type
     class function PlanFor(const AExpression: string; out APlan: TAtlasDataWatchPlan): Boolean; static;
     /// <summary>Nur einen Teil überwachen? Fragt bei zu großen Feldern; True ohne Frage sonst.</summary>
     class function AcceptPlan(const AExpression: string; const APlan: TAtlasDataWatchPlan): Boolean; static;
+    /// <summary>Legt den Adresshaltepunkt nach APlan an; nil ohne Debugger oder bei Fehler.</summary>
     class function CreateBreakpoint(const APlan: TAtlasDataWatchPlan): IOTABreakpoint; static;
     /// <summary>Anzeigetext des Werts nach einer Änderung.</summary>
     class function NewValue(const AWatch: TWatch; const ABytes: TBytes): string; static;
+    /// <summary>Prüft die beobachteten Felder auf Änderungen und zeigt die letzte in der Statusleiste.</summary>
     class procedure CheckChanges; static;
+    /// <summary>Leert den Eintrag in der Statusleiste.</summary>
     class procedure ClearStatus; static;
+    /// <summary>Entfernt alle Datenhaltepunkte; AReport meldet das.</summary>
     class procedure RemoveWatches(AReport: Boolean); static;
   public
     /// <summary>Teil starten: Zuhörer bei der Debug-Sitzung anmelden. AMessage schreibt eine Zeile in die
@@ -86,6 +92,7 @@ type
     class procedure Start(const AMessage: TProc<string>); static;
     /// <summary>Zuhörer abmelden, eigene Datenhaltepunkte entfernen.</summary>
     class procedure Release; static;
+    /// <summary>Ist die Funktion gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Text des Befehls: mit dem Ausdruck unter der Schreibmarke, solange das Programm angehalten ist.
     /// </summary>

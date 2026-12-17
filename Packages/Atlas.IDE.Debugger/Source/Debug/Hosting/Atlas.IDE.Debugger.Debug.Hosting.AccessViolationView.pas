@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView;
-
-// Zugriffsverletzung erklären (#865), Texte: aus dem Ergebnis von TAtlasAvAnalysis die Erklärung für die
-// Exception-Leiste (Ergebniszeile, Feld bzw. Füllmuster, geprüfte Glieder mit ✓/✗), den Text für „Erklärung
-// kopieren“ und die Zeilen für die Meldungen, wenn keine Leiste steht (debug.exceptionBanner aus).
-// Modul der Fehleradresse (#1820): „Adresse liegt in vcl290.bpl (RTL/VCL)“ als Zusatz zur Erklärung bzw. als
-// eigene Erklärung, wenn der Fehler nicht in eigenem Code liegt, dann mit der letzten eigenen Stelle.
+﻿/// <summary>Texte der Erklärung einer Zugriffsverletzung für Exception-Leiste, Zwischenablage und Meldungen.</summary>
+/// <remarks>
+/// Zugriffsverletzung erklären (#865), Texte: aus dem Ergebnis von TAtlasAvAnalysis die Erklärung für die
+/// Exception-Leiste (Ergebniszeile, Feld bzw. Füllmuster, geprüfte Glieder mit ✓/✗), den Text für „Erklärung
+/// kopieren“ und die Zeilen für die Meldungen, wenn keine Leiste steht (debug.exceptionBanner aus).
+/// Modul der Fehleradresse (#1820): „Adresse liegt in vcl290.bpl (RTL/VCL)“ als Zusatz zur Erklärung bzw. als
+/// eigene Erklärung, wenn der Fehler nicht in eigenem Code liegt, dann mit der letzten eigenen Stelle.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.AccessViolationView;
 
 interface
 

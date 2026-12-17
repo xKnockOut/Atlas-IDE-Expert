@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel;
-
-// Haltepunktfenster (#863), ohne VCL und Open Tools API: Zeilen, Suche,
-// Filterchips, Gruppierung, Trefferzahlen und Spaltenanordnung.
-//
-// - TAtlasBreakpointRow: ein Quelltext-Haltepunkt, wie ihn die IDE-Schicht aus
-//   IOTADebuggerServices liest, ergänzt um Methode, Trefferzahl dieser
-//   Sitzung, Etiketten (Atlas.IDE.Debugger.Debug.BreakpointTags), „greift nicht“
-//   (#577) und Satz (#586).
-// - TAtlasBreakpointView.Filter: Suchtext und Filterchips. Der Suchtext wird
-//   an Leerzeichen geteilt; jedes Wort muss im Dateinamen, in der Methode, in
-//   der Bedingung oder in einem Etikett vorkommen (Groß-/Kleinschreibung
-//   egal). Mehrere Chips gelten zusammen („aktiv“ und „mit Bedingung“).
-// - TAtlasBreakpointView.Group: Gruppen nach Etikett, Datei oder
-//   Haltepunktgruppe der IDE. Ein Haltepunkt mit zwei Etiketten steht in
-//   beiden Gruppen; ohne Etikett bzw. Gruppe in der Gruppe mit leerer
-//   Überschrift, die immer zuletzt kommt. Gruppen nach Überschrift, Zeilen
-//   nach Datei und Zeile sortiert (eindeutig, da TArray.Sort nicht stabil ist).
-// - TAtlasBreakpointHits: Trefferzahl je Datei und Zeile in dieser Sitzung.
-//   Start (Beginn einer Sitzung) und Reset („Zähler zurücksetzen“) setzen auf
-//   0; HasRun sagt, ob „nie getroffen“ schon etwas bedeutet.
-// - TAtlasBreakpointColumns: Reihenfolge, Sichtbarkeit und Breite der
-//   Spalten als Text, z. B. "enabled:24,location:260,-group:90" (Minus:
-//   ausgeblendet). Unbekannte und doppelte Spalten entfallen, fehlende kommen
-//   hinten mit ihrer Vorgabe dazu.
-// Zeilen zählen ab 1 (wie im Editor).
+﻿/// <summary>Haltepunktfenster ohne VCL und Open Tools API: Zeilen, Suche, Filter, Gruppen, Trefferzahlen und
+/// Spalten.</summary>
+/// <remarks>
+/// Haltepunktfenster (#863), ohne VCL und Open Tools API: Zeilen, Suche,
+/// Filterchips, Gruppierung, Trefferzahlen und Spaltenanordnung.
+///
+/// - TAtlasBreakpointRow: ein Quelltext-Haltepunkt, wie ihn die IDE-Schicht aus
+///   IOTADebuggerServices liest, ergänzt um Methode, Trefferzahl dieser
+///   Sitzung, Etiketten (Atlas.IDE.Debugger.Debug.BreakpointTags), „greift nicht“
+///   (#577) und Satz (#586).
+/// - TAtlasBreakpointView.Filter: Suchtext und Filterchips. Der Suchtext wird
+///   an Leerzeichen geteilt; jedes Wort muss im Dateinamen, in der Methode, in
+///   der Bedingung oder in einem Etikett vorkommen (Groß-/Kleinschreibung
+///   egal). Mehrere Chips gelten zusammen („aktiv“ und „mit Bedingung“).
+/// - TAtlasBreakpointView.Group: Gruppen nach Etikett, Datei oder
+///   Haltepunktgruppe der IDE. Ein Haltepunkt mit zwei Etiketten steht in
+///   beiden Gruppen; ohne Etikett bzw. Gruppe in der Gruppe mit leerer
+///   Überschrift, die immer zuletzt kommt. Gruppen nach Überschrift, Zeilen
+///   nach Datei und Zeile sortiert (eindeutig, da TArray.Sort nicht stabil ist).
+/// - TAtlasBreakpointHits: Trefferzahl je Datei und Zeile in dieser Sitzung.
+///   Start (Beginn einer Sitzung) und Reset („Zähler zurücksetzen“) setzen auf
+///   0; HasRun sagt, ob „nie getroffen“ schon etwas bedeutet.
+/// - TAtlasBreakpointColumns: Reihenfolge, Sichtbarkeit und Breite der
+///   Spalten als Text, z. B. "enabled:24,location:260,-group:90" (Minus:
+///   ausgeblendet). Unbekannte und doppelte Spalten entfallen, fehlende kommen
+///   hinten mit ihrer Vorgabe dazu.
+/// Zeilen zählen ab 1 (wie im Editor).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel;
 
 interface
 
@@ -61,11 +63,13 @@ type
     /// <summary>Trefferzahl dieser Sitzung.</summary>
     Hits: Integer;
     Tags: TArray<string>;
+    /// <summary>Neue Zeile für AFileName, Zeile ALine, eingeschaltet.</summary>
     class function Create(const AFileName: string; ALine: Integer): TAtlasBreakpointRow; static;
     /// <summary>Datei ohne Pfad und Endung, wie die Unit heißt.</summary>
     function UnitName: string;
     /// <summary>Unit, Methode und Zeile, etwa "Kunde · TKunde.Speichern · 42".</summary>
     function Location: string;
+    /// <summary>Trägt die Zeile das Etikett ATag (ohne Groß- und Kleinschreibung)?</summary>
     function HasTag(const ATag: string): Boolean;
   end;
 
@@ -78,6 +82,7 @@ type
 
   TAtlasBreakpointView = record
   public
+    /// <summary>Passt ARow zu Filtern AFilters und Suchtext ASearch?</summary>
     class function Matches(const ARow: TAtlasBreakpointRow; const ASearch: string;
       AFilters: TAtlasBreakpointFilters): Boolean; static;
     /// <summary>Indizes der passenden Zeilen in der Reihenfolge von ARows.</summary>
@@ -93,8 +98,10 @@ type
   private
     FCounts: TDictionary<string, Integer>;
     FHasRun: Boolean;
+    /// <summary>Schlüssel aus Datei und Zeile, unabhängig von Schrägstrich und Schreibweise.</summary>
     class function Key(const AFileName: string; ALine: Integer): string; static;
   public
+    /// <summary>Legt die leere Zählung an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neue Debug-Sitzung: alle Zähler auf 0.</summary>
@@ -103,6 +110,7 @@ type
     procedure Reset;
     /// <summary>Halt an AFileName/ALine (ab 1); liefert die neue Zahl.</summary>
     function Hit(const AFileName: string; ALine: Integer): Integer;
+    /// <summary>Treffer des Haltepunkts in AFileName, Zeile ALine; 0 ohne.</summary>
     function Count(const AFileName: string; ALine: Integer): Integer;
     /// <summary>Ein Haltepunkt ist an eine andere Zeile gewandert: Zahl mitnehmen.</summary>
     procedure Move(const AFromFile: string; AFromLine: Integer; const AToFile: string; AToLine: Integer);
@@ -124,15 +132,23 @@ type
     Items: TArray<TAtlasBreakpointColumnInfo>;
     /// <summary>Alle Spalten sichtbar in der Reihenfolge der Aufzählung mit ihrer Vorgabebreite.</summary>
     class function Default: TAtlasBreakpointColumns; static;
+    /// <summary>Breite der Spalte AColumn ohne gespeicherte Anordnung.</summary>
     class function DefaultWidth(AColumn: TAtlasBreakpointColumn): Integer; static;
+    /// <summary>Name der Spalte AColumn in der Ablage.</summary>
     class function Name(AColumn: TAtlasBreakpointColumn): string; static;
+    /// <summary>Spalte zum Namen AName (ohne Groß- und Kleinschreibung); False, wenn es keine gibt.</summary>
     class function TryColumn(const AName: string; out AColumn: TAtlasBreakpointColumn): Boolean; static;
     /// <summary>Liest den Text von ToText; Unbrauchbares entfällt, fehlende Spalten hinten mit Vorgabe.</summary>
     class function Parse(const AText: string): TAtlasBreakpointColumns; static;
+    /// <summary>Anordnung als Text zum Speichern: Name und Breite je Spalte, ausgeblendete markiert.</summary>
     function ToText: string;
+    /// <summary>Position der Spalte AColumn in der Anordnung; -1 ohne.</summary>
     function IndexOf(AColumn: TAtlasBreakpointColumn): Integer;
+    /// <summary>Ist die Spalte AColumn sichtbar?</summary>
     function IsVisible(AColumn: TAtlasBreakpointColumn): Boolean;
+    /// <summary>Blendet die Spalte AColumn ein oder aus.</summary>
     procedure SetVisible(AColumn: TAtlasBreakpointColumn; AVisible: Boolean);
+    /// <summary>Setzt die Breite der Spalte AColumn, begrenzt auf den erlaubten Bereich.</summary>
     procedure SetWidth(AColumn: TAtlasBreakpointColumn; AWidth: Integer);
     /// <summary>AColumn an die Stelle AIndex schieben (die übrigen rücken nach).</summary>
     procedure MoveTo(AColumn: TAtlasBreakpointColumn; AIndex: Integer);

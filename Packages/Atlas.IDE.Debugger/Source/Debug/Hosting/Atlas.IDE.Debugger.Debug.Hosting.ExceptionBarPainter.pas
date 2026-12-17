@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarPainter;
-
-// Zeichnet die Exception-Leiste (#783, #865) im Atlas-Stil (#410, #411): die
-// Leiste als Karte mit Akzentrahmen und runden Ecken auf der Fläche des
-// Editors, darin
-//   1. Klasse (fett, Fehlerfarbe) und Meldung; rechts „n× an dieser Stelle“.
-//   2. Thread, „n Ebenen ausgeblendet“ und die erste eigene Zeile; unter der
-//      Maus unterstrichen in der Akzentfarbe.
-//   (Erklärung: Trennlinie, Ergebniszeile, geprüfte Glieder mit ✓/✗ in der
-//   Farbe ihres Zustands, „… n weitere“, Knöpfe der Erklärung.)
-//   (Bekannte Fehler, #2460: Trennlinie, je Treffer „⚑ Bekannter Fehler: KEY
-//   Titel · Zustand · Bearbeiter“ bzw. gedämpft „Erledigt: … – wieder
-//   aufgetreten?“, Knöpfe zum besten Treffer.)
-//   3. Knöpfe, „Fortsetzen“ als Hauptknopf im Akzent, rechts die
-//      Tastenhinweise, wenn Platz ist.
-// Wo was liegt, sagt TAtlasDebugBarLayout; Texte und Farben kommen von hier.
+﻿/// <summary>Zeichnet die Exception-Leiste im Atlas-Stil.</summary>
+/// <remarks>
+/// Zeichnet die Exception-Leiste (#783, #865) im Atlas-Stil (#410, #411): die
+/// Leiste als Karte mit Akzentrahmen und runden Ecken auf der Fläche des
+/// Editors, darin
+///   1. Klasse (fett, Fehlerfarbe) und Meldung; rechts „n× an dieser Stelle“.
+///   2. Thread, „n Ebenen ausgeblendet“ und die erste eigene Zeile; unter der
+///      Maus unterstrichen in der Akzentfarbe.
+///   (Erklärung: Trennlinie, Ergebniszeile, geprüfte Glieder mit ✓/✗ in der
+///   Farbe ihres Zustands, „… n weitere“, Knöpfe der Erklärung.)
+///   (Bekannte Fehler, #2460: Trennlinie, je Treffer „⚑ Bekannter Fehler: KEY
+///   Titel · Zustand · Bearbeiter“ bzw. gedämpft „Erledigt: … – wieder
+///   aufgetreten?“, Knöpfe zum besten Treffer.)
+///   3. Knöpfe, „Fortsetzen“ als Hauptknopf im Akzent, rechts die
+///      Tastenhinweise, wenn Platz ist.
+/// Wo was liegt, sagt TAtlasDebugBarLayout; Texte und Farben kommen von hier.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionBarPainter;
 
 interface
 
@@ -34,15 +35,23 @@ type
     FLayout: TAtlasDebugBarLayout;
     FColors: TAtlasColors;
     FHot: TAtlasDebugBarAction;
+    /// <summary>Zeichnet die erste Zeile: Klasse, Meldung und Anzahl.</summary>
     procedure PaintTitle(const AFrame: TRect);
+    /// <summary>Zeichnet die Ortszeile, unter der Maus unterstrichen.</summary>
     procedure PaintDetail(const AFrame: TRect);
+    /// <summary>Zeichnet die Erklärung mit Trennlinie, Ergebnis und geprüften Gliedern.</summary>
     procedure PaintExplanation(const AFrame: TRect);
+    /// <summary>Zeichnet die Ergebniszeile der Erklärung, während der Prüfung mit Hinweis.</summary>
     procedure PaintVerdict(const AFrame: TRect);
+    /// <summary>Zeichnet die geprüften Glieder mit Zeichen für gut und schlecht.</summary>
     procedure PaintChecks(const AFrame: TRect);
+    /// <summary>Zeichnet die bekannten Fehler mit Trennlinie.</summary>
     procedure PaintKnown(const AFrame: TRect);
     /// <summary>Waagrechte Trennlinie am oberen Rand der Zeile ARow.</summary>
     procedure PaintSeparator(const AFrame: TRect; ARow: Integer);
+    /// <summary>Zeichnet die Tastenhinweise.</summary>
     procedure PaintKeys(const AFrame: TRect);
+    /// <summary>Zeichnet den Knopf zu AAction; der Knopf „Fortsetzen“ hervorgehoben.</summary>
     procedure DrawButton(AAction: TAtlasDebugBarAction);
   public
     /// <summary>ACanvas und AFont gehören der Leiste; AHot: Knopf bzw. Ortszeile unter der Maus.</summary>

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EventBreakTexts;
-
-// Texte von „Beim nächsten Ereignis anhalten“, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte von „Beim nächsten Ereignis anhalten“.</summary>
+/// <remarks>
+/// Texte von „Beim nächsten Ereignis anhalten“, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EventBreakTexts;
 
 interface
 
@@ -18,6 +19,7 @@ type
 
   TAtlasEventBreakStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasEventBreakTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasEventBreakTextId; const AArgs: array of const): string; static;

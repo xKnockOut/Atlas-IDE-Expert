@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.AssistantControlAdapter;
-
-// Steuerung des Debuggers für KI-Assistenten (#1874): stellt IAtlasDebugControl bereit. Das Modul KI-Assistenten
-// nimmt die Aufträge der MCP-Werkzeuge an und fragt den Vertrag über die Registry; den Debugger kennt es nicht.
-//   - Launch: Projekt (sonst das aktive) aktiv machen, ist es nicht offen, zur Projektgruppe hinzu öffnen (der
-//     MCP-Server hat vorher nach mcp.openProjects gefragt, #2895), Konfiguration und Plattform umstellen und „Start“
-//     der IDE auslösen. Eigene Argumente oder ein Test gelten nur für diesen Lauf
-//     (TAtlasDebugHost.RunTemporary); am Ende der Sitzung stellt der Hörer sie zurück. Die Haltepunkt-Prüfung
-//     zeigt bei diesem Start keinen Dialog (TAtlasIdeBreakpointCheck.QuietLaunch); ihre Funde stehen einmal im
-//     nächsten Zustand (Warnings).
-//   - Schritte über TAtlasIdeDebugSession.RunMode, „Bis Zeile“ über TAtlasIdeRunTo (Zeilen dort 0-basiert).
-//   - Zustand: Aufrufstapel mit eigenem Code (#578), Exception aus dem Exception-Verlauf (#517), lokale Namen aus
-//     dem Fenster Variablen (ohne das Fenster keine), Threads des Prozesses.
-//   - Haltepunkte nur in der Gruppe cAtlasDebugControlGroup; die Kennungen vergibt diese Klasse. Haltepunkte des
-//     Benutzers fasst sie nie an.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Steuerung des Debuggers für KI-Assistenten: Umsetzung von IAtlasDebugControl in der IDE.</summary>
+/// <remarks>
+/// Steuerung des Debuggers für KI-Assistenten (#1874): stellt IAtlasDebugControl bereit. Das Modul KI-Assistenten
+/// nimmt die Aufträge der MCP-Werkzeuge an und fragt den Vertrag über die Registry; den Debugger kennt es nicht.
+///   - Launch: Projekt (sonst das aktive) aktiv machen, ist es nicht offen, zur Projektgruppe hinzu öffnen (der
+///     MCP-Server hat vorher nach mcp.openProjects gefragt, #2895), Konfiguration und Plattform umstellen und „Start“
+///     der IDE auslösen. Eigene Argumente oder ein Test gelten nur für diesen Lauf
+///     (TAtlasDebugHost.RunTemporary); am Ende der Sitzung stellt der Hörer sie zurück. Die Haltepunkt-Prüfung
+///     zeigt bei diesem Start keinen Dialog (TAtlasIdeBreakpointCheck.QuietLaunch); ihre Funde stehen einmal im
+///     nächsten Zustand (Warnings).
+///   - Schritte über TAtlasIdeDebugSession.RunMode, „Bis Zeile“ über TAtlasIdeRunTo (Zeilen dort 0-basiert).
+///   - Zustand: Aufrufstapel mit eigenem Code (#578), Exception aus dem Exception-Verlauf (#517), lokale Namen aus
+///     dem Fenster Variablen (ohne das Fenster keine), Threads des Prozesses.
+///   - Haltepunkte nur in der Gruppe cAtlasDebugControlGroup; die Kennungen vergibt diese Klasse. Haltepunkte des
+///     Benutzers fasst sie nie an.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.AssistantControlAdapter;
 
 interface
 
@@ -40,7 +41,9 @@ type
     FLast: TAtlasDebugExceptionStop;
     /// <summary>Projekt mit vorübergehenden Parametern dieses Laufs; '' ohne.</summary>
     FTemporary: string;
+    /// <summary>Merkt den letzten Exception-Halt AStop, um den Grund des Halts zu nennen.</summary>
     class procedure ExceptionTaken(const AStop: TAtlasDebugExceptionStop); static;
+    /// <summary>Beendet die vorübergehende Konfiguration des Starts, falls eine gesetzt ist.</summary>
     class procedure EndTemporary; static;
   private
     FHandler: Integer;
@@ -49,27 +52,46 @@ type
     FNextId: Integer;
     /// <summary>Halt vor dem letzten Schritt; -1 ohne Schritt.</summary>
     FStepFrom: Integer;
+    /// <summary>Macht das Projekt aus ALaunch aktiv (sonst das aktive) und startet es; False mit Grund
+    /// AReason.</summary>
     function StartProject(const ALaunch: TAtlasDebugControlLaunch; out AReason: string): Boolean;
+    /// <summary>Name des Grunds für den aktuellen Halt an AFileName, Zeile ALine (1-basiert): Exception, Haltepunkt,
+    /// Schritt oder Pause.</summary>
     function StopReason(const AFileName: string; ALine: Integer): string;
+    /// <summary>Liest die lokalen Variablen mit Werten in AState.</summary>
     procedure ReadLocals(var AState: TAtlasDebugControlState);
+    /// <summary>Liest die Threads des Prozesses in AState; ohne Prozess nichts.</summary>
     procedure ReadThreads(var AState: TAtlasDebugControlState);
+    /// <summary>Übernimmt die stillen Warnungen der Haltepunktprüfung in AState.</summary>
     procedure ReadWarnings(var AState: TAtlasDebugControlState);
   public
+    /// <summary>Legt die Steuerung an und meldet sie beim Exception-Verlauf an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Phase: TAtlasDebugControlPhase;
+    /// <inheritdoc/>
     function StopCount: Integer;
+    /// <inheritdoc/>
     function Launch(const ALaunch: TAtlasDebugControlLaunch; out AReason: string): Boolean;
+    /// <inheritdoc/>
     procedure Terminate;
+    /// <inheritdoc/>
     function Resume(out AReason: string): Boolean;
+    /// <inheritdoc/>
     function Step(AKind: TAtlasDebugControlStep; const AFileName: string; ALine: Integer;
       out AReason: string): Boolean;
+    /// <inheritdoc/>
     function ReadState(AFrames: Integer; ALocals: Boolean; out AState: TAtlasDebugControlState): Boolean;
+    /// <inheritdoc/>
     function Evaluate(const AExpression: string; ASideEffects: Boolean; out AValue, ATypeName,
       AReason: string): Boolean;
+    /// <inheritdoc/>
     function AddBreakpoint(const AFileName: string; ALine: Integer; const ACondition: string; APassCount: Integer;
       out ABreakpoint: TAtlasDebugControlBreakpoint; out AReason: string): Boolean;
+    /// <inheritdoc/>
     function RemoveBreakpoint(AId: Integer): Boolean;
+    /// <inheritdoc/>
     function RemoveAllBreakpoints: Integer;
   end;
 

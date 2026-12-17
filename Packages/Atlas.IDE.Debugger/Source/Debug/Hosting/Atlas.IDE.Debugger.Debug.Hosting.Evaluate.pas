@@ -1,47 +1,49 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.Evaluate;
-
-// Fenster „Auswerten“ (#784) in der IDE:
-//   - Zeilen: TAtlasEvalList, angezeigt in TAtlasDebugEvaluateFrame
-//     (andockbar, TAtlasIdeDebugEvaluateWindow). Enter im Eingabefeld fügt
-//     einen Ausdruck an, Entf entfernt eine Zeile.
-//   - Auswerten: bei jedem Halt der Debug-Sitzung alle Zeilen und die
-//     aufgeklappten Felder neu, über TAtlasIdeDebugValues im Hauptthread in
-//     Zeitscheiben von höchstens SliceMs (wie die Werte im Editor, #508);
-//     verzögerte Antworten (LLDB) höchstens DeferredTimeoutMs. Gültigkeits-
-//     bereich ist der Ausführungspunkt (oberster Rahmen mit Quelltext).
-//     Geänderte Werte markiert TAtlasEvalList gegenüber dem letzten Halt.
-//     Ohne „Nebenwirkungen erlauben“ (Vorgabe aus) wertet Atlas mit eseNone
-//     aus: keine Funktionsaufrufe, keine Getter.
-//   - Aufklappen: Felder aus dem Atlas-Index über atlas/expressionCompletion
-//     auf „Ausdruck.“ (Felder; mit Nebenwirkungen auch Eigenschaften), jedes
-//     einzeln ausgewertet. Ohne Server oder ohne Felder zerlegt Atlas den
-//     Ergebnis-String (TAtlasEvalList.SetParts). Die Anfrage läuft im
-//     Hintergrund; der Text der Datei wird vorher im Hauptthread abgeglichen.
-//   - Ansicht Zeilen: wertet „Ausdruck.Text“ aus (TStrings).
-//   - „Ändern …“ (F2): neuer Wert über InputQuery, IOTAThread.Modify, danach
-//     wird die Zeile neu ausgewertet.
-//   - Festheften (Strg+Enter): Die ToolsAPI bietet keinen Zugriff auf die
-//     Überwachungsliste der IDE; Atlas heftet den Ausdruck daher im Fenster
-//     fest. Festgeheftete Zeilen stehen je Projekt in
-//     %LOCALAPPDATA%\Atlas\debug-evaluate-pinned.json und kommen mit dem
-//     Projekt wieder.
-//   - Verlauf (TAtlasIdeEvaluateStore): die letzten HistoryLimit Ausdrücke je Projekt in
-//     %LOCALAPPDATA%\Atlas\debug-evaluate-history.json; Pfeil nach unten im
-//     leeren Eingabefeld zeigt sie. Die Vervollständigung (#538) gilt auch im
-//     Eingabefeld (OwnField).
-//   - Strg+F7 (debug.evaluateWindow.replaceCtrlF7): Atlas hängt sich in die
-//     Aktion „Auswerten/Ändern“ der IDE (TAtlasIdeEvaluateHook, sonst die Aktion
-//     mit Strg+F7) und öffnet stattdessen das Fenster mit dem Ausdruck unter
-//     dem Cursor bzw. der einzeiligen Markierung. Mit gedrückter
-//     Umschalttaste (auch beim Klick im Menü), mit dem Befehl
-//     Atlas.DebugEvaluateIdeDialog und ausgeschaltet öffnet die IDE ihren
-//     Dialog.
-//   - Tabelle (#3024, debug.evaluateWindow.dataSetTable): Knopf „Tabelle …“
-//     zeigt die Datenmenge der Zeile (TAtlasIdeDebugDataSetTable.ShowFor); nach
-//     Springen oder Ändern dort wertet das Fenster neu aus.
-//   - Kein Zugriff (#840): Scheitert eine Auswertung mit einem bekannten Text,
-//     steht „‹kein Zugriff›“ vor der Meldung (TAtlasIdeDebugUnavailable).
-// Ohne debug.evaluateWindow ist nichts angemeldet. Nur im Hauptthread verwenden.
+﻿/// <summary>Fenster „Auswerten“ in der IDE: Zeilen bei jedem Halt auswerten, Felder holen, festheften und Werte
+/// ändern.</summary>
+/// <remarks>
+/// Fenster „Auswerten“ (#784) in der IDE:
+///   - Zeilen: TAtlasEvalList, angezeigt in TAtlasDebugEvaluateFrame
+///     (andockbar, TAtlasIdeDebugEvaluateWindow). Enter im Eingabefeld fügt
+///     einen Ausdruck an, Entf entfernt eine Zeile.
+///   - Auswerten: bei jedem Halt der Debug-Sitzung alle Zeilen und die
+///     aufgeklappten Felder neu, über TAtlasIdeDebugValues im Hauptthread in
+///     Zeitscheiben von höchstens SliceMs (wie die Werte im Editor, #508);
+///     verzögerte Antworten (LLDB) höchstens DeferredTimeoutMs. Gültigkeits-
+///     bereich ist der Ausführungspunkt (oberster Rahmen mit Quelltext).
+///     Geänderte Werte markiert TAtlasEvalList gegenüber dem letzten Halt.
+///     Ohne „Nebenwirkungen erlauben“ (Vorgabe aus) wertet Atlas mit eseNone
+///     aus: keine Funktionsaufrufe, keine Getter.
+///   - Aufklappen: Felder aus dem Atlas-Index über atlas/expressionCompletion
+///     auf „Ausdruck.“ (Felder; mit Nebenwirkungen auch Eigenschaften), jedes
+///     einzeln ausgewertet. Ohne Server oder ohne Felder zerlegt Atlas den
+///     Ergebnis-String (TAtlasEvalList.SetParts). Die Anfrage läuft im
+///     Hintergrund; der Text der Datei wird vorher im Hauptthread abgeglichen.
+///   - Ansicht Zeilen: wertet „Ausdruck.Text“ aus (TStrings).
+///   - „Ändern …“ (F2): neuer Wert über InputQuery, IOTAThread.Modify, danach
+///     wird die Zeile neu ausgewertet.
+///   - Festheften (Strg+Enter): Die ToolsAPI bietet keinen Zugriff auf die
+///     Überwachungsliste der IDE; Atlas heftet den Ausdruck daher im Fenster
+///     fest. Festgeheftete Zeilen stehen je Projekt in
+///     %LOCALAPPDATA%\Atlas\debug-evaluate-pinned.json und kommen mit dem
+///     Projekt wieder.
+///   - Verlauf (TAtlasIdeEvaluateStore): die letzten HistoryLimit Ausdrücke je Projekt in
+///     %LOCALAPPDATA%\Atlas\debug-evaluate-history.json; Pfeil nach unten im
+///     leeren Eingabefeld zeigt sie. Die Vervollständigung (#538) gilt auch im
+///     Eingabefeld (OwnField).
+///   - Strg+F7 (debug.evaluateWindow.replaceCtrlF7): Atlas hängt sich in die
+///     Aktion „Auswerten/Ändern“ der IDE (TAtlasIdeEvaluateHook, sonst die Aktion
+///     mit Strg+F7) und öffnet stattdessen das Fenster mit dem Ausdruck unter
+///     dem Cursor bzw. der einzeiligen Markierung. Mit gedrückter
+///     Umschalttaste (auch beim Klick im Menü), mit dem Befehl
+///     Atlas.DebugEvaluateIdeDialog und ausgeschaltet öffnet die IDE ihren
+///     Dialog.
+///   - Tabelle (#3024, debug.evaluateWindow.dataSetTable): Knopf „Tabelle …“
+///     zeigt die Datenmenge der Zeile (TAtlasIdeDebugDataSetTable.ShowFor); nach
+///     Springen oder Ändern dort wertet das Fenster neu aus.
+///   - Kein Zugriff (#840): Scheitert eine Auswertung mit einem bekannten Text,
+///     steht „‹kein Zugriff›“ vor der Meldung (TAtlasIdeDebugUnavailable).
+/// Ohne debug.evaluateWindow ist nichts angemeldet. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.Evaluate;
 
 interface
 
@@ -105,11 +107,15 @@ type
     private
       FEvaluator: IAtlasDebugEvaluator;
       FKey: string;
+      /// <summary>Wert ist da: zeigt seine Zeilen in der Detailansicht.</summary>
       procedure Done(const AValue: TAtlasDebugValue);
     public
+      /// <summary>Legt den Auswerter für die Detailansicht an.</summary>
       constructor Create;
       destructor Destroy; override;
+      /// <summary>Wertet ANode für die Detailansicht aus; ASideEffects erlaubt Aufrufe.</summary>
       procedure Fetch(ANode: IAtlasEvalNode; const APlace: TPlace; ASideEffects: Boolean);
+      /// <summary>Bricht die Auswertung der Detailansicht ab.</summary>
       procedure Cancel;
     end;
   private class var
@@ -127,16 +133,28 @@ type
     FPlace: TPlace;
     FSideEffects: Boolean;
     FStore: TAtlasIdeEvaluateStore;
+    /// <summary>Legt das Fenster mit der Sitzungsquelle ASession an.</summary>
     constructor Create(const ASession: TAtlasEvaluateSessionFunc);
+    /// <summary>Bricht laufende Auswertungen und Anfragen ab.</summary>
     procedure CancelWork;
+    /// <summary>Beginnt die Auswertung, wenn der Halt steht.</summary>
     procedure StartEvaluate;
+    /// <summary>Fügt AExpression als Zeile an und merkt ihn im Verlauf; APinned heftet ihn fest.</summary>
     procedure Add(const AExpression: string; APinned: Boolean);
+    /// <summary>Entfernt die Zeile ANode; festgeheftete werden gelöst.</summary>
     procedure Delete(ANode: IAtlasEvalNode);
+    /// <summary>Heftet ANode fest oder löst ihn; ein Feld wird als eigene Zeile festgeheftet.</summary>
     procedure TogglePin(ANode: IAtlasEvalNode);
+    /// <summary>Klappt die Zeile AKey auf und fragt beim ersten Mal den Server nach den Feldern.</summary>
     procedure Expand(const AKey: string);
+    /// <summary>Antwort ARequest mit den Feldern AFields der Zeile AKey: übernimmt sie, wenn die Anfrage noch
+    /// gilt.</summary>
     procedure AcceptFields(ARequest: Integer; const AKey: string; const AFields: TArray<string>);
+    /// <summary>Weist der Zeile ANode den eingegebenen Wert zu, nur bei angehaltenem Programm.</summary>
     procedure Modify(ANode: IAtlasEvalNode);
+    /// <summary>Erlaubt oder verbietet Aufrufe beim Auswerten und wertet neu aus.</summary>
     procedure SetSideEffects(AValue: Boolean);
+    /// <summary>Übernimmt die festgehefteten Ausdrücke des aktuellen Projekts, wenn es gewechselt hat.</summary>
     procedure SyncPinned;
     /// <summary>Strg+F7 über die Aktion der IDE an Atlas (AValue) bzw. wieder an die IDE.</summary>
     procedure SetHooked(AValue: Boolean);
@@ -153,12 +171,17 @@ type
     procedure EvaluateSlice; override;
   public
     destructor Destroy; override;
+    /// <summary>Legt die Instanz an, meldet sie an und verdrahtet das Fenster.</summary>
     class procedure Start(const ASession: TAtlasEvaluateSessionFunc); static;
+    /// <summary>Meldet die Instanz ab und gibt sie frei.</summary>
     class procedure Release; static;
+    /// <summary>Ist das Fenster gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.evaluateWindow an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Wendet die Einstellungen an: Strg+F7 und Tabelle der Datenmenge.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Fenster zeigen und den Ausdruck unter dem Cursor bzw. die Markierung gleich auswerten wie
     /// „Auswerten/Ändern“ der IDE (Befehl Atlas.DebugEvaluate, Strg+F7); ohne Ausdruck nur das Eingabefeld.</summary>

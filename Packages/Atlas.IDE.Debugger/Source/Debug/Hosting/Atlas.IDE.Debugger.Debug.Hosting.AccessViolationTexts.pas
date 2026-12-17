@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts;
-
-// Texte der Erklärung von Zugriffsverletzungen, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte der Erklärung von Zugriffsverletzungen.</summary>
+/// <remarks>
+/// Texte der Erklärung von Zugriffsverletzungen, auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.AccessViolationTexts;
 
 interface
 
@@ -20,6 +21,7 @@ type
 
   TAtlasAccessViolationStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasAccessViolationTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAccessViolationTextId; const AArgs: array of const): string; static;

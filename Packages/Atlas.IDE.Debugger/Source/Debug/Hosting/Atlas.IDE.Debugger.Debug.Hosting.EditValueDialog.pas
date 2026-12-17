@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog;
-
-// Eingabe eines neuen Werts beim Debuggen (#868), reine VCL:
-//   - Oben der jetzige Wert und der Typ.
-//   - Eingabe nach Art (TAtlasEditInfo): Aufzählungen und Booleans als
-//     Auswahlliste, Mengen mit einem Häkchen je Wert (bis cMaxSetBoxes Werte,
-//     darüber als Text), Farben als Text mit „Farbe wählen …“, sonst Text.
-//   - Jede Änderung prüft die Logik (Check): Ungültige Eingaben stehen rot
-//     unter dem Feld, der Grund auch im Tooltip; „Ändern“ ist dann aus.
-//   - Ruft das Ändern einen Setter auf, steht das als Warnung darunter.
-//   - Enter übernimmt, Esc bricht ab. Aufgebaut im Code (keine DFM).
+﻿/// <summary>Dialog zur Eingabe eines neuen Werts beim Debuggen, mit Eingabe nach Art und Prüfung bei jeder
+/// Änderung.</summary>
+/// <remarks>
+/// Eingabe eines neuen Werts beim Debuggen (#868), reine VCL:
+///   - Oben der jetzige Wert und der Typ.
+///   - Eingabe nach Art (TAtlasEditInfo): Aufzählungen und Booleans als
+///     Auswahlliste, Mengen mit einem Häkchen je Wert (bis cMaxSetBoxes Werte,
+///     darüber als Text), Farben als Text mit „Farbe wählen …“, sonst Text.
+///   - Jede Änderung prüft die Logik (Check): Ungültige Eingaben stehen rot
+///     unter dem Feld, der Grund auch im Tooltip; „Ändern“ ist dann aus.
+///   - Ruft das Ändern einen Setter auf, steht das als Warnung darunter.
+///   - Enter übernimmt, Esc bricht ab. Aufgebaut im Code (keine DFM).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EditValueDialog;
 
 interface
 
@@ -36,16 +38,25 @@ type
     FNote: TAtlasNoteLabel;
     FApply: TButton;
     FCheck: TAtlasEditCheck;
+    /// <summary>Eingabe geändert: prüft sie, zeigt Fehler oder Hinweis und gibt „Übernehmen“ nur bei gültigem Wert
+    /// frei.</summary>
     procedure InputChange(Sender: TObject);
+    /// <summary>Übernimmt den Wert, wenn er gültig ist.</summary>
     procedure ApplyClick(Sender: TObject);
+    /// <summary>Öffnet die Farbauswahl mit der aktuellen Farbe und übernimmt die gewählte.</summary>
     procedure ColorClick(Sender: TObject);
+    /// <summary>Werte der Auswahlliste bei Booleans und Aufzählungen; sonst leer.</summary>
     function Choices: TArray<string>;
+    /// <summary>Eingegebener Wert aus Auswahlliste, Textfeld oder Häkchen der Menge.</summary>
     function Input: string;
+    /// <summary>Legt die Eingabe nach Art an: Häkchen, Auswahlliste oder Text.</summary>
     procedure AddInput;
+    /// <summary>Legt ein Häkchen je Wert der Menge an, gesetzt nach dem alten Wert.</summary>
     procedure AddBoxes;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog für AInfo mit dem bisherigen Wert AOldValue an.</summary>
     constructor CreateFor(AOwner: TComponent; const AInfo: TAtlasEditInfo; const AOldValue: string);
     /// <summary>Text zum Problem in ACheck; '' ohne.</summary>
     class function ProblemText(const ACheck: TAtlasEditCheck): string; static;

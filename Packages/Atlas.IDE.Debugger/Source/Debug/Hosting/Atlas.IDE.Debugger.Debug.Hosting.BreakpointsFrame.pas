@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame;
-
-// Inhalt des Haltepunktfensters (#863): oben die Suche über die ganze Breite,
-// darunter Gruppierung, Filterchips und „Zähler zurücksetzen“, dann die Zeile
-// für Etiketten (mit Vervollständigung der schon benutzten), dann die Liste mit
-// auf- und zuklappbaren Gruppen, unten die Zusammenfassung.
-// Die beiden mittleren Leisten fließen: Bei schmalem Fenster brechen ihre
-// Bedienelemente in weitere Zeilen um, statt rechts abgeschnitten zu werden;
-// Knöpfe und Chips sind so breit wie ihr Text.
-// Die Liste zeigt, was die IDE-Schicht mit SetRows liefert; Suche, Chips und
-// Gruppierung wendet der Frame selbst an (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel).
-// Befehle gehen mit den gewählten Zeilen an die IDE-Schicht (On…), die die
-// Haltepunkte der IDE ändert und danach SetRows mit dem neuen Stand ruft.
-// Tasten in der Liste: Enter Eigenschaften der IDE, Leertaste ein/aus, Entf
-// löschen, Strg+Z rückgängig; Doppelklick springt zur Stelle.
-// Spalten: ein- und ausblendbar (Kontextmenü „Spalten“), Breite und
-// Reihenfolge (Kopf ziehen) liest Columns für die IDE-Schicht zurück.
+﻿/// <summary>Inhalt des Haltepunktfensters: Suche, Gruppierung, Filter, Etiketten, Liste und Zusammenfassung.</summary>
+/// <remarks>
+/// Inhalt des Haltepunktfensters (#863): oben die Suche über die ganze Breite,
+/// darunter Gruppierung, Filterchips und „Zähler zurücksetzen“, dann die Zeile
+/// für Etiketten (mit Vervollständigung der schon benutzten), dann die Liste mit
+/// auf- und zuklappbaren Gruppen, unten die Zusammenfassung.
+/// Die beiden mittleren Leisten fließen: Bei schmalem Fenster brechen ihre
+/// Bedienelemente in weitere Zeilen um, statt rechts abgeschnitten zu werden;
+/// Knöpfe und Chips sind so breit wie ihr Text.
+/// Die Liste zeigt, was die IDE-Schicht mit SetRows liefert; Suche, Chips und
+/// Gruppierung wendet der Frame selbst an (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel).
+/// Befehle gehen mit den gewählten Zeilen an die IDE-Schicht (On…), die die
+/// Haltepunkte der IDE ändert und danach SetRows mit dem neuen Stand ruft.
+/// Tasten in der Liste: Enter Eigenschaften der IDE, Leertaste ein/aus, Entf
+/// löschen, Strg+Z rückgängig; Doppelklick springt zur Stelle.
+/// Spalten: ein- und ausblendbar (Kontextmenü „Spalten“), Breite und
+/// Reihenfolge (Kopf ziehen) liest Columns für die IDE-Schicht zurück.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointsFrame;
 
 interface
 
@@ -39,8 +40,10 @@ type
   /// <summary>Texte der Zellen und Gruppen, ohne Steuerelemente (testbar).</summary>
   TAtlasBreakpointTexts = class
   public
+    /// <summary>Text der Zelle in Spalte AColumn für ARow; AHasRun sagt, ob die Sitzung schon lief.</summary>
     class function Cell(const ARow: TAtlasBreakpointRow; AColumn: TAtlasBreakpointColumn; AHasRun: Boolean): string;
       static;
+    /// <summary>Überschrift der Spalte AColumn.</summary>
     class function ColumnCaption(AColumn: TAtlasBreakpointColumn): string; static;
     /// <summary>Regel (#864) als kurzer Text wie „ab 3. Treffer · Hauptthread · nach Kunde.pas:42“;
     /// ATriggerText ist die Stelle des auslösenden Haltepunkts.</summary>
@@ -48,6 +51,7 @@ type
     /// <summary>Überschrift einer Gruppe; leere Überschrift als „(ohne Etikett)“ bzw. „(ohne Gruppe)“.</summary>
     class function GroupCaption(const ACaption: string; AGrouping: TAtlasBreakpointGrouping; ACount: Integer): string;
       static;
+    /// <summary>Zusammenfassung „AShown von ATotal“, ohne Sitzung mit Hinweis auf fehlende Trefferzahlen.</summary>
     class function Summary(AShown, ATotal: Integer; AHasRun: Boolean): string; static;
   end;
 
@@ -63,12 +67,19 @@ type
     FUndo: TProc;
     FResetHits: TProc;
   public
+    /// <summary>Haltepunkt ein- oder ausschalten.</summary>
     property OnToggle: TAtlasBreakpointToggleEvent read FToggle write FToggle;
+    /// <summary>Haltepunkte löschen.</summary>
     property OnDelete: TAtlasBreakpointRowsEvent read FDelete write FDelete;
+    /// <summary>Haltepunkt im Editor öffnen.</summary>
     property OnOpen: TAtlasBreakpointRowsEvent read FOpen write FOpen;
+    /// <summary>Eigenschaften eines Haltepunkts zeigen.</summary>
     property OnProperties: TAtlasBreakpointRowsEvent read FProperties write FProperties;
+    /// <summary>Etikett hinzufügen oder entfernen.</summary>
     property OnTag: TAtlasBreakpointTagEvent read FTag write FTag;
+    /// <summary>Letztes Löschen rückgängig machen.</summary>
     property OnUndo: TProc read FUndo write FUndo;
+    /// <summary>Trefferzahlen zurücksetzen.</summary>
     property OnResetHits: TProc read FResetHits write FResetHits;
   end;
 
@@ -99,18 +110,32 @@ type
     FControls: TControls;
     FEvents: TAtlasBreakpointsFrameEvents;
     FState: TState;
+    /// <summary>Legt die Spalten nach der Anordnung neu an.</summary>
     procedure BuildColumns;
+    /// <summary>Merkt Reihenfolge und Breite der Spalten aus der Liste.</summary>
     procedure CaptureColumns;
+    /// <summary>Hat die Liste ein Fensterhandle? Legt es bei Bedarf an.</summary>
     function ListReady: Boolean;
+    /// <summary>Füllt die Liste neu und behält die Auswahl.</summary>
     procedure Fill;
+    /// <summary>Füllt die Liste neu und wählt die Zeilen mit den Schlüsseln ASelected wieder; gibt ASelected
+    /// frei.</summary>
     procedure FillKeeping(ASelected: TStrings);
+    /// <summary>Fügt die Zeilen von AEntry in die Gruppe AGroupId ein und wählt die aus ASelected.</summary>
     procedure AddItems(const AEntry: TAtlasBreakpointGroupEntry; AGroupId: Integer; ASelected: TStrings);
+    /// <summary>Gibt die Etikett-Knöpfe nur bei Auswahl frei.</summary>
     procedure UpdateCommands;
+    /// <summary>Schlüssel der gewählten Zeilen, sortiert; der Aufrufer gibt die Liste frei.</summary>
     function SelectedKeys: TStrings;
+    /// <summary>Eingeschaltete Filterchips.</summary>
     function CurrentFilters: TAtlasBreakpointFilters;
+    /// <summary>Filter oder Gruppierung geändert: neu füllen.</summary>
     procedure FilterChanged(Sender: TObject);
+    /// <summary>Auswahl geändert: Knöpfe anpassen, außer beim Füllen.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Aktuelle Anordnung der Spalten.</summary>
     function GetColumns: TAtlasBreakpointColumns;
+    /// <summary>Übernimmt die Anordnung AValue und füllt neu.</summary>
     procedure SetColumns(const AValue: TAtlasBreakpointColumns);
   protected
     procedure CreateWnd; override;
@@ -128,19 +153,27 @@ type
     function SelectedRows: TArray<TAtlasBreakpointRow>;
     /// <summary>Zeilen, die Suche und Chips gerade zeigen (in der Reihenfolge von SetRows).</summary>
     function ShownRows: TArray<Integer>;
+    /// <summary>Gewählte Gruppierung.</summary>
     function CurrentGrouping: TAtlasBreakpointGrouping;
+    /// <summary>Stellt die Gruppierung AGrouping ein und füllt neu.</summary>
     procedure SetGrouping(AGrouping: TAtlasBreakpointGrouping);
     /// <summary>Etikett aus dem Feld an den gewählten Haltepunkten setzen (AAdd) bzw. entfernen.</summary>
     procedure TagSelected(AAdd: Boolean);
     /// <summary>Filterchip ein- oder ausschalten; die Liste folgt sofort.</summary>
     procedure SetChip(AFilter: TAtlasBreakpointFilter; AChecked: Boolean);
+    /// <summary>Suchfeld.</summary>
     property Search: TEdit read FControls.Search;
+    /// <summary>Auswahl der Gruppierung.</summary>
     property Grouping: TComboBox read FControls.Grouping;
+    /// <summary>Feld für Etiketten.</summary>
     property TagBox: TComboBox read FControls.Tag;
+    /// <summary>Liste der Haltepunkte.</summary>
     property List: TListView read FControls.List;
+    /// <summary>Zeile mit der Zusammenfassung.</summary>
     property SummaryLabel: TLabel read FControls.Summary;
     /// <summary>Spalten mit Breite und Reihenfolge, wie sie gerade stehen.</summary>
     property Columns: TAtlasBreakpointColumns read GetColumns write SetColumns;
+    /// <summary>Ereignisse an die IDE-Schicht.</summary>
     property Events: TAtlasBreakpointsFrameEvents read FEvents;
   end;
 

@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules;
-
-// Abhängige Haltepunkte und Trefferbedingungen (#864) im Debugger der IDE:
-// - Befehl „Haltepunkt-Regeln …“ (Kontextmenü des Editors unter Atlas ›
-//   Debuggen, Menü Atlas, Befehlspalette) für den Haltepunkt an der
-//   Cursorzeile bzw. der angeklickten Randzeile.
-// - Start der Sitzung: Zählung und Scharfschaltung beginnen neu; abhängige
-//   Haltepunkte schaltet Atlas aus. Fehlt der auslösende Haltepunkt, bleibt
-//   der abhängige normal an (Zeile in den Meldungen).
-// - Halt: Steht der Prozess an einem Auslöser, schaltet Atlas die abhängigen
-//   ein. Steht er an einem Haltepunkt mit Regel, entscheidet
-//   TAtlasBreakpointRules.Decide; „weiter“ setzt sofort fort (ormRun), „nur
-//   einmal“ schaltet den Haltepunkt nach dem Halt wieder aus.
-// - Aufrufer (#2548): Nennt die Regel einen Aufrufer, liest Atlas beim Halt
-//   den Aufrufstapel (TAtlasIdeDebugSession.ReadStack). Ist er nicht lesbar,
-//   hält Atlas lieber an, als einen Halt zu verschlucken. Nach cCallerSkipWarn
-//   übergangenen Halten in einer Sitzung steht einmal ein Hinweis auf die
-//   Laufzeit in den Meldungen.
-// - Ende der Sitzung: abhängige Haltepunkte wieder an, wie der Benutzer sie
-//   gesetzt hat.
-// - Regeln liegen in %LOCALAPPDATA%\Atlas\breakpoint-rules.json und ziehen
-//   mit, wenn #841 einen Haltepunkt verschiebt (Moved).
-// Ein Teil der Feature-Tabelle. Nur im Hauptthread.
+﻿/// <summary>Abhängige Haltepunkte und Trefferbedingungen in der IDE: Regeln speichern, bei jedem Halt anwenden und
+/// Halte freigeben.</summary>
+/// <remarks>
+/// Abhängige Haltepunkte und Trefferbedingungen (#864) im Debugger der IDE:
+/// - Befehl „Haltepunkt-Regeln …“ (Kontextmenü des Editors unter Atlas ›
+///   Debuggen, Menü Atlas, Befehlspalette) für den Haltepunkt an der
+///   Cursorzeile bzw. der angeklickten Randzeile.
+/// - Start der Sitzung: Zählung und Scharfschaltung beginnen neu; abhängige
+///   Haltepunkte schaltet Atlas aus. Fehlt der auslösende Haltepunkt, bleibt
+///   der abhängige normal an (Zeile in den Meldungen).
+/// - Halt: Steht der Prozess an einem Auslöser, schaltet Atlas die abhängigen
+///   ein. Steht er an einem Haltepunkt mit Regel, entscheidet
+///   TAtlasBreakpointRules.Decide; „weiter“ setzt sofort fort (ormRun), „nur
+///   einmal“ schaltet den Haltepunkt nach dem Halt wieder aus.
+/// - Aufrufer (#2548): Nennt die Regel einen Aufrufer, liest Atlas beim Halt
+///   den Aufrufstapel (TAtlasIdeDebugSession.ReadStack). Ist er nicht lesbar,
+///   hält Atlas lieber an, als einen Halt zu verschlucken. Nach cCallerSkipWarn
+///   übergangenen Halten in einer Sitzung steht einmal ein Hinweis auf die
+///   Laufzeit in den Meldungen.
+/// - Ende der Sitzung: abhängige Haltepunkte wieder an, wie der Benutzer sie
+///   gesetzt hat.
+/// - Regeln liegen in %LOCALAPPDATA%\Atlas\breakpoint-rules.json und ziehen
+///   mit, wenn #841 einen Haltepunkt verschiebt (Moved).
+/// Ein Teil der Feature-Tabelle. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointRules;
 
 interface
 
@@ -53,29 +55,46 @@ type
     FMessage: TAtlasMessageSink;
     FRules: TAtlasBreakpointRuleList;
     FStates: TDictionary<string, TAtlasRuleState>;
+    /// <summary>Datei der Regeln unter %LOCALAPPDATA%\Atlas.</summary>
     class function StateFile: string; static;
+    /// <summary>Liest die gespeicherten Regeln; ohne lesbare Datei keine.</summary>
     class procedure Load; static;
+    /// <summary>Schreibt die Regeln in die Datei.</summary>
     class procedure Save; static;
+    /// <summary>Zustand der Regel ARule in dieser Sitzung; ohne Eintrag der Anfangszustand.</summary>
     class function StateOf(const ARule: TAtlasBreakpointRule): TAtlasRuleState; static;
+    /// <summary>Merkt den Zustand AState der Regel ARule.</summary>
     class procedure SetState(const ARule: TAtlasBreakpointRule; const AState: TAtlasRuleState); static;
+    /// <summary>Schaltet den Haltepunkt der Regel ARule ein oder aus, wenn er besteht.</summary>
     class procedure SetEnabled(const ARule: TAtlasBreakpointRule; AEnabled: Boolean); static;
+    /// <summary>Ort „Datei:Zeile“ zum Haltepunkt in AFileName, Zeile ALine (0-basiert).</summary>
     class function PlaceText(const AFileName: string; ALine: Integer): string; static;
+    /// <summary>Thread des Halts AThread mit Name, Kennung und Kennung des Hauptthreads aus AProcess.</summary>
     class function StopThread(const AProcess: IOTAProcess; const AThread: IOTAThread): TAtlasStopThread; static;
+    /// <summary>Neue Sitzung: Zählungen zurücksetzen und abhängige Haltepunkte ausschalten.</summary>
     class procedure SessionStarted; static;
+    /// <summary>Halt: wendet die Regel des Haltepunkts an und läuft weiter, wenn sie nicht anhalten will.</summary>
     class procedure Stopped; static;
+    /// <summary>Schaltet die Haltepunkte scharf, die vom Haltepunkt in AFileName, Zeile ALine abhängen.</summary>
     class procedure ArmTriggered(const AFileName: string; ALine: Integer); static;
+    /// <summary>Entscheidung der Regel am Haltepunkt AFileName, Zeile ALine: anhalten oder weiterlaufen.</summary>
     class function DecideHere(const AFileName: string; ALine: Integer; const AProcess: IOTAProcess;
       const AThread: IOTAThread): TAtlasRuleDecision; static;
     /// <summary>Routinen des Stapels von AThread (die des Halts zuerst); False, wenn er nicht lesbar ist.
     /// </summary>
     class function ReadRoutines(const AThread: IOTAThread; out ARoutines: TArray<string>): Boolean; static;
+    /// <summary>Zählt übersprungene Halte wegen der Aufrufer-Bedingung von ARule und warnt einmal, wenn es viele
+    /// werden.</summary>
     class procedure CountCallerSkip(const ARule: TAtlasBreakpointRule); static;
+    /// <summary>Sitzung zu Ende: abhängige Haltepunkte wieder einschalten, Zustände vergessen.</summary>
     class procedure SessionEnded; static;
   public
     /// <summary>Teil starten: Zuhörer der Debug-Sitzung, Regeln laden. AMessage schreibt eine Zeile in die
     /// Meldungsansicht.</summary>
     class procedure Start(const AMessage: TProc<string>); static;
+    /// <summary>Meldet den Empfänger ab und stellt die Haltepunkte wieder her.</summary>
     class procedure Release; static;
+    /// <summary>Sind die Regeln gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>debug.breakpointRules an und Teil gestartet?</summary>
     class function Enabled: Boolean; static;

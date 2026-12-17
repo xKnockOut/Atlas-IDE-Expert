@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule;
-
-// Exception-Regel nach Meldungstext anlegen (#2549), reine VCL:
-//   Klasse:  EKonfigFehler
-//   [Nur bei Meldungen wie dieser anhalten ▾]
-//   Muster:  [Schlüssel unbekannt: *          ] [ ] regulärer Ausdruck
-//   Unit:    [beliebig                        ▾]
-//   * steht für beliebigen Text …  bzw. der Fehler im Ausdruck
-//                                          [Anlegen] [Abbrechen]
-// Das Muster ist aus der Meldung vorbelegt (TAtlasExceptionRules.
-// SuggestPattern). „Anlegen“ geht nur mit gültigem Muster. „Nur bei Meldungen
-// wie dieser anhalten“ wird eine Regel „Meldung passt nicht → fortsetzen“,
-// „Meldungen wie diese ignorieren“ eine Regel „Meldung passt → fortsetzen“;
-// beide zählen den Halt im Verlauf (Aktion Log). Die Unit schränkt den Ort ein
-// (erster eigener Rahmen). Aufgebaut im Code (keine DFM).
+﻿/// <summary>Dialog „Exception-Regel nach Meldungstext anlegen“.</summary>
+/// <remarks>
+/// Exception-Regel nach Meldungstext anlegen (#2549), reine VCL:
+///   Klasse:  EKonfigFehler
+///   [Nur bei Meldungen wie dieser anhalten ▾]
+///   Muster:  [Schlüssel unbekannt: *          ] [ ] regulärer Ausdruck
+///   Unit:    [beliebig                        ▾]
+///   * steht für beliebigen Text …  bzw. der Fehler im Ausdruck
+///                                          [Anlegen] [Abbrechen]
+/// Das Muster ist aus der Meldung vorbelegt (TAtlasExceptionRules.
+/// SuggestPattern). „Anlegen“ geht nur mit gültigem Muster. „Nur bei Meldungen
+/// wie dieser anhalten“ wird eine Regel „Meldung passt nicht → fortsetzen“,
+/// „Meldungen wie diese ignorieren“ eine Regel „Meldung passt → fortsetzen“;
+/// beide zählen den Halt im Verlauf (Aktion Log). Die Unit schränkt den Ort ein
+/// (erster eigener Rahmen). Aufgebaut im Code (keine DFM).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionMessageRule;
 
 interface
 
@@ -38,6 +39,7 @@ type
     /// <summary>Unit des ersten eigenen Rahmens; '' ohne.</summary>
     UnitName: string;
     Mode: TAtlasMessageRuleMode;
+    /// <summary>Eingaben des Dialogs: Klasse AClass, Meldung AMessage, Unit AUnitName und Art AMode.</summary>
     class function Create(const AClass, AMessage, AUnitName: string;
       AMode: TAtlasMessageRuleMode): TAtlasMessageRuleInput; static;
   end;
@@ -52,12 +54,16 @@ type
     FNote: TAtlasNoteLabel;
     FCreate: TButton;
     FFilled: Boolean;
+    /// <summary>Neue Zeile mit Beschriftung ACaption.</summary>
     function AddField(const ACaption: string): TPanel;
+    /// <summary>Eingabe geändert: prüft das Muster, zeigt Hinweis oder Fehler und gibt „Anlegen“ frei.</summary>
     procedure InputChange(Sender: TObject);
+    /// <summary>Legt die Regel an, wenn das Muster gültig ist.</summary>
     procedure CreateClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Legt den Dialog für AInput an.</summary>
     constructor CreateFor(AOwner: TComponent; const AInput: TAtlasMessageRuleInput);
     /// <summary>Auswahlfelder füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded). Einmal.</summary>
     procedure Fill;
@@ -68,11 +74,17 @@ type
       const AUnitName: string): TAtlasExceptionRule; static;
     /// <summary>Modal zeigen; True mit der angelegten Regel.</summary>
     class function Execute(const AInput: TAtlasMessageRuleInput; out ARule: TAtlasExceptionRule): Boolean; static;
+    /// <summary>Auswahl der Art.</summary>
     property ModeBox: TComboBox read FMode;
+    /// <summary>Muster der Meldung.</summary>
     property PatternEdit: TEdit read FPattern;
+    /// <summary>Regulärer Ausdruck.</summary>
     property RegexBox: TCheckBox read FRegex;
+    /// <summary>Auswahl der Unit.</summary>
     property UnitBox: TComboBox read FUnit;
+    /// <summary>Hinweis oder Fehler im Muster.</summary>
     property Note: TAtlasNoteLabel read FNote;
+    /// <summary>Knopf „Anlegen“.</summary>
     property CreateButton: TButton read FCreate;
   end;
 

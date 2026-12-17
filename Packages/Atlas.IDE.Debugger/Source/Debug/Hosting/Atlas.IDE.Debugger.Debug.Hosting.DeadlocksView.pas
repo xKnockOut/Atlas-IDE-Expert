@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView;
-
-// „Was wartet worauf?“ (#587), Texte für das Ergebnisfenster: Titel, je Thread „Thread 1234 „Worker“: wartet in
-// TThread.Synchronize, bei TWorker.Execute (Unit2.pas:30)“ und je Muster ein Satz mit den beteiligten Threads.
-// Sprungziel eines Musters ist der erste beteiligte Thread (bei Synchronize-Mustern der Hauptthread).
+﻿/// <summary>Texte von „Was wartet worauf?“ für das Ergebnisfenster.</summary>
+/// <remarks>
+/// „Was wartet worauf?“ (#587), Texte für das Ergebnisfenster: Titel, je Thread „Thread 1234 „Worker“: wartet in
+/// TThread.Synchronize, bei TWorker.Execute (Unit2.pas:30)“ und je Muster ein Satz mit den beteiligten Threads.
+/// Sprungziel eines Musters ist der erste beteiligte Thread (bei Synchronize-Mustern der Hauptthread).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DeadlocksView;
 
 interface
 
@@ -12,6 +13,7 @@ uses
 type
   TAtlasDebugWaitTexts = class
   public
+    /// <summary>Titel mit der Zahl der Threads in AReport.</summary>
     class function Title(const AReport: TAtlasDebugWaitReport): string; static;
     /// <summary>Routine ohne Unit: „System.Classes.TThread.WaitFor“ → „TThread.WaitFor“.</summary>
     class function ShortRoutine(const ARoutine: string): string; static;

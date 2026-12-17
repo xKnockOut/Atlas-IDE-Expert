@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView;
-
-// Abhängige Haltepunkte und Trefferbedingungen (#864), Fensterteil (nur VCL):
-//   Haltepunkt-Regeln: Kunden.pas:42
-//   Erst aktiv nach:  [(sofort aktiv)              ▾] [bis zum Ende ▾]
-//   Anhalten:         [bei jedem Treffer           ▾] [  5]
-//   Thread:           [alle Threads                ▾] [Import     ]
-//   Nur im Stapel:    [TKundenImport.LeseZeile     ▾]
-//                     [ ] nur direkter Aufrufer
-//   Trefferbedingung und Thread-Filter halten kurz an und setzen fort …
-//                         [Übernehmen] [Regeln entfernen] [Abbrechen]
-// Die Auswahlfelder füllt erst Fill (brauchen ein Fenster). Zeilen zeigt der
-// Dialog ab 1. Das Feld für den Aufrufer (#2548) nimmt ein Muster nach
-// TAtlasRoutinePattern; die Liste schlägt die Routinen des aktuellen
-// Aufrufstapels vor, wenn das Programm angehalten ist.
+﻿/// <summary>Dialog „Haltepunkt-Regeln“: auslösender Haltepunkt, Trefferbedingung, Thread-Filter und Aufrufer.</summary>
+/// <remarks>
+/// Abhängige Haltepunkte und Trefferbedingungen (#864), Fensterteil (nur VCL):
+///   Haltepunkt-Regeln: Kunden.pas:42
+///   Erst aktiv nach:  [(sofort aktiv)              ▾] [bis zum Ende ▾]
+///   Anhalten:         [bei jedem Treffer           ▾] [  5]
+///   Thread:           [alle Threads                ▾] [Import     ]
+///   Nur im Stapel:    [TKundenImport.LeseZeile     ▾]
+///                     [ ] nur direkter Aufrufer
+///   Trefferbedingung und Thread-Filter halten kurz an und setzen fort …
+///                         [Übernehmen] [Regeln entfernen] [Abbrechen]
+/// Die Auswahlfelder füllt erst Fill (brauchen ein Fenster). Zeilen zeigt der
+/// Dialog ab 1. Das Feld für den Aufrufer (#2548) nimmt ein Muster nach
+/// TAtlasRoutinePattern; die Liste schlägt die Routinen des aktuellen
+/// Aufrufstapels vor, wenn das Programm angehalten ist.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView;
 
 interface
 
@@ -31,6 +32,7 @@ type
   TAtlasRuleTrigger = record
     FileName: string;
     Line: Integer;
+    /// <summary>Auslöser für den Haltepunkt in AFileName, Zeile ALine.</summary>
     class function Create(const AFileName: string; ALine: Integer): TAtlasRuleTrigger; static;
   end;
 
@@ -50,17 +52,29 @@ type
     FCaller: TComboBox;
     FCallerDirect: TCheckBox;
     FFilled: Boolean;
+    /// <summary>Neue Auswahlliste in ARow ab ALeft96 mit Breite AWidth96 (Pixel bei 96 dpi).</summary>
     function AddCombo(ARow: TPanel; ALeft96, AWidth96: Integer): TComboBox;
+    /// <summary>Neues Eingabefeld in ARow ab ALeft96 (Pixel bei 96 dpi).</summary>
     function AddEdit(ARow: TPanel; ALeft96: Integer): TEdit;
+    /// <summary>Legt die Zeilen für Auslöser, Treffer und Thread an.</summary>
     procedure CreateRows;
+    /// <summary>Legt die Zeilen für den Aufrufer an.</summary>
     procedure CreateCallerRows;
+    /// <summary>Füllt die Vorschläge für den Aufrufer, ohne leere und doppelte.</summary>
     procedure FillCallers;
+    /// <summary>Legt die Knöpfe „OK“, „Regel entfernen“ und „Abbrechen“ an.</summary>
     procedure CreateButtons;
+    /// <summary>Füllt die Liste der möglichen Auslöser, zuerst „sofort aktiv“.</summary>
     procedure FillTriggers;
+    /// <summary>Füllt die Auswahllisten und stellt die Werte der Regel ein.</summary>
     procedure FillChoices;
+    /// <summary>Eine Auswahl hat sich geändert: Felder anpassen.</summary>
     procedure ChoiceChange(Sender: TObject);
+    /// <summary>Gibt die Felder nur frei, wenn ihre Auswahl sie braucht.</summary>
     procedure UpdateFields;
+    /// <summary>Übernimmt die Regel.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Entfernt die Regel.</summary>
     procedure ClearClick(Sender: TObject);
   protected
     procedure DoShow; override;
@@ -72,17 +86,26 @@ type
     procedure Fill;
     /// <summary>Regel aus den Feldern (Datei und Zeile wie übergeben).</summary>
     function ChosenRule: TAtlasBreakpointRule;
+    /// <summary>Ort des Auslösers ATrigger als „Datei:Zeile“ mit 1-basierter Zeile.</summary>
     class function TriggerText(const ATrigger: TAtlasRuleTrigger): string; static;
     /// <summary>Zeigt den Dialog modal; False bei Abbrechen. „Regeln entfernen“ liefert eine leere Regel.</summary>
     class function Execute(const ARule: TAtlasBreakpointRule; const ATriggers: TAtlasRuleTriggers;
       const ACallers: TArray<string>; out AChosen: TAtlasBreakpointRule): Boolean; static;
+    /// <summary>Auswahl des Auslösers.</summary>
     property TriggerBox: TComboBox read FTrigger;
+    /// <summary>Auswahl, wie lange die Abhängigkeit gilt.</summary>
     property DependBox: TComboBox read FDepend;
+    /// <summary>Auswahl der Trefferbedingung.</summary>
     property HitBox: TComboBox read FHit;
+    /// <summary>Anzahl der Trefferbedingung.</summary>
     property HitCountEdit: TEdit read FHitCount;
+    /// <summary>Auswahl des Thread-Filters.</summary>
     property ThreadBox: TComboBox read FThread;
+    /// <summary>Name oder Kennung des Thread-Filters.</summary>
     property ThreadTextEdit: TEdit read FThreadText;
+    /// <summary>Methode, die im Stapel stehen muss.</summary>
     property CallerBox: TComboBox read FCaller;
+    /// <summary>„Nur direkter Aufrufer“.</summary>
     property CallerDirectBox: TCheckBox read FCallerDirect;
   end;
 

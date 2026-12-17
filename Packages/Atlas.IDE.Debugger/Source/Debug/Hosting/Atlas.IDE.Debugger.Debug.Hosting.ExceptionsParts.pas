@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionsParts;
-
-// Teile des Fensters „Exception-Verlauf“ (#517) neben Liste und Stapel, reine
-// VCL:
-//   - TAtlasDebugExceptionsHooks: was der Frame an die IDE-Schicht meldet; ein
-//     Objekt, das sich Frame und Kontextmenü teilen.
-//   - TAtlasDebugExceptionsFilterBar: Leiste oben mit der Auswahl der Klasse
-//     („Alle Klassen“ oder eine aus dem Verlauf) und dem Textfilter. Sie merkt
-//     sich die Klassen, die die Auswahl zeigt, damit die gewählte Klasse auch
-//     nach einem neuen Verlauf stimmt.
+﻿/// <summary>Teile des Fensters „Exception-Verlauf“ neben Liste und Stapel: Meldungen an die IDE-Schicht und
+/// Filterleiste.</summary>
+/// <remarks>
+/// Teile des Fensters „Exception-Verlauf“ (#517) neben Liste und Stapel, reine
+/// VCL:
+///   - TAtlasDebugExceptionsHooks: was der Frame an die IDE-Schicht meldet; ein
+///     Objekt, das sich Frame und Kontextmenü teilen.
+///   - TAtlasDebugExceptionsFilterBar: Leiste oben mit der Auswahl der Klasse
+///     („Alle Klassen“ oder eine aus dem Verlauf) und dem Textfilter. Sie merkt
+///     sich die Klassen, die die Auswahl zeigt, damit die gewählte Klasse auch
+///     nach einem neuen Verlauf stimmt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionsParts;
 
 interface
 
@@ -36,6 +38,7 @@ type
   public
     /// <summary>Zur Stelle springen; nur für Einträge mit Quelltext.</summary>
     property Open: TProc<TAtlasDebugException> read FOpen write FOpen;
+    /// <summary>Eintrag kopieren.</summary>
     property Copy: TProc<TAtlasDebugException> read FCopy write FCopy;
     /// <summary>Klasse und True = künftig ignorieren, False = wieder anhalten.</summary>
     property IgnoreClass: TProc<string, Boolean> read FIgnoreClass write FIgnoreClass;
@@ -73,7 +76,9 @@ type
     procedure FillClasses(const AClasses: TArray<string>);
     /// <summary>Gewählte Klasse; '' für „Alle Klassen“.</summary>
     function SelectedClass: string;
+    /// <summary>Auswahl der Klasse.</summary>
     property ClassBox: TComboBox read FClassBox;
+    /// <summary>Textfilter.</summary>
     property Filter: TEdit read FFilter;
   end;
 

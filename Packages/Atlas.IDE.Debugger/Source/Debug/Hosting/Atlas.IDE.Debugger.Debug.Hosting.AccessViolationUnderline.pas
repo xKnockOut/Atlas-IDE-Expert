@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.AccessViolationUnderline;
-
-// Unterstreichung des schuldigen Glieds einer Zugriffsverletzung (#865) im Editor:
-//   - Show merkt Datei, Zeile, Spalten und den abgeglichenen Text der Zeile; gezeichnet wird nur, wenn die Zeile
-//     im Editor noch diesem Text entspricht.
-//   - Fehlerfarbe zum Hintergrund, doppelt so dick wie eine Wellenlinie der Diagnosen.
-//   - Der Notifier der Editorereignisse ist vom Erzeugen bis zur Freigabe angemeldet (#493).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Unterstreichung des schuldigen Glieds einer Zugriffsverletzung im Editor.</summary>
+/// <remarks>
+/// Unterstreichung des schuldigen Glieds einer Zugriffsverletzung (#865) im Editor:
+///   - Show merkt Datei, Zeile, Spalten und den abgeglichenen Text der Zeile; gezeichnet wird nur, wenn die Zeile
+///     im Editor noch diesem Text entspricht.
+///   - Fehlerfarbe zum Hintergrund, doppelt so dick wie eine Wellenlinie der Diagnosen.
+///   - Der Notifier der Editorereignisse ist vom Erzeugen bis zur Freigabe angemeldet (#493).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.AccessViolationUnderline;
 
 interface
 
@@ -33,9 +34,11 @@ type
     FStored: string;
     /// <summary>Linke Kanten der ersten und der letzten Spalte; False, wenn die Zeile nicht passt.</summary>
     function Span(const AContext: INTACodeEditorPaintContext; out AFirst, ALast: Integer): Boolean;
+    /// <summary>Zeichnet nach dem Malen einer Zeile die Unterstreichung, wenn sie zur gemerkten Zeile passt.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
   public
+    /// <summary>Legt den Empfänger der Editorereignisse an und meldet ihn an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>In AFileName Zeile ALine (0-basiert, Text AStored) von Zeichen AStart bis AEnd unterstreichen.

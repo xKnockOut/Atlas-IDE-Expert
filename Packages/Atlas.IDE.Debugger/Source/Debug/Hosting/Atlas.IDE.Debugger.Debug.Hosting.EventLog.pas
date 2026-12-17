@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EventLog;
-
-// Ereignisprotokoll beim Debuggen (#580), IDE-Schicht:
-// - Quelle (vorher geprüft): Die Open Tools API meldet Ausgaben von
-//   OutputDebugString und Haltepunkt-Meldungen nicht. Atlas liest sie deshalb
-//   aus dem Fenster „Ereignisprotokoll“ der IDE mit: Formular, dessen Name
-//   oder Klasse „EventLog“ enthält, darin die erste Liste (TCustomListBox bzw.
-//   TCustomListView); neue Zeilen holt ein Zeitgeber alle cPollMs. Was Atlas
-//   findet (oder nicht), steht einmal je Sitzung im Diagnoseprotokoll.
-//   Module und Threads meldet ein IOTAProcessNotifier am Prozess der Sitzung;
-//   gleiche Zeilen aus dem Fenster der IDE fallen dann weg.
-// - Start und Ende der Sitzung (TAtlasIdeDebugSession) als Zeile „Prozess“;
-//   die Zeit zählt ab dem Start. Der Inhalt bleibt bis „Leeren“.
-// - Logpunkte (#583) und andere Teile schreiben über AddEntry; den Werteverlauf
-//   (#2552) meldet OnLogpoint, ShowEntry springt zu einem Treffer.
-// - Gemerkte Filter je Projekt in %LOCALAPPDATA%\Atlas\debug-eventlog-filters.json.
-// - Sprung: Datei mit Zeile über TAtlasIdeDebugSources.Resolve, Unit.Routine
-//   über die Arbeitsbereichssymbole des Servers (nur, wenn er läuft).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Ereignisprotokoll beim Debuggen in der IDE: Zeilen aus dem Fenster der IDE mitlesen und eigenes Fenster
+/// füllen.</summary>
+/// <remarks>
+/// Ereignisprotokoll beim Debuggen (#580), IDE-Schicht:
+/// - Quelle (vorher geprüft): Die Open Tools API meldet Ausgaben von
+///   OutputDebugString und Haltepunkt-Meldungen nicht. Atlas liest sie deshalb
+///   aus dem Fenster „Ereignisprotokoll“ der IDE mit: Formular, dessen Name
+///   oder Klasse „EventLog“ enthält, darin die erste Liste (TCustomListBox bzw.
+///   TCustomListView); neue Zeilen holt ein Zeitgeber alle cPollMs. Was Atlas
+///   findet (oder nicht), steht einmal je Sitzung im Diagnoseprotokoll.
+///   Module und Threads meldet ein IOTAProcessNotifier am Prozess der Sitzung;
+///   gleiche Zeilen aus dem Fenster der IDE fallen dann weg.
+/// - Start und Ende der Sitzung (TAtlasIdeDebugSession) als Zeile „Prozess“;
+///   die Zeit zählt ab dem Start. Der Inhalt bleibt bis „Leeren“.
+/// - Logpunkte (#583) und andere Teile schreiben über AddEntry; den Werteverlauf
+///   (#2552) meldet OnLogpoint, ShowEntry springt zu einem Treffer.
+/// - Gemerkte Filter je Projekt in %LOCALAPPDATA%\Atlas\debug-eventlog-filters.json.
+/// - Sprung: Datei mit Zeile über TAtlasIdeDebugSources.Resolve, Unit.Routine
+///   über die Arbeitsbereichssymbole des Servers (nur, wenn er läuft).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EventLog;
 
 interface
 
@@ -53,6 +55,7 @@ type
     end;
     TTicker = class
     public
+      /// <summary>Zeitgeber: liest neue Zeilen während der Sitzung und aktualisiert das Fenster.</summary>
       procedure Tick(Sender: TObject);
     end;
   private class var
@@ -67,25 +70,40 @@ type
     FStartTick: UInt64;
     FDirty: Boolean;
     FMerger: IAtlasLogpointMerger;
+    /// <summary>Liest die neuen Zeilen aus dem Ereignisprotokoll der IDE und ordnet sie ein.</summary>
     class procedure Poll; static;
     /// <summary>Logpunkt-Zeilen zusammenführen; True, wenn die Zeile auf ihren Wert wartet (nicht anfügen).
     /// </summary>
     class function MergeLogpoint(var AKind: TAtlasEventKind; var AText: string): Boolean; static;
+    /// <summary>Aktualisiert das Fenster, wenn sich etwas geändert hat; nach der Sitzung hält der Zeitgeber
+    /// an.</summary>
     class procedure Refresh; static;
+    /// <summary>Verdrahtet die Ereignisse des Frames AFrame.</summary>
     class procedure WireFrame(AFrame: TAtlasDebugEventLogFrame); static;
+    /// <summary>Springt zur Stelle des Eintrags AEntry: Datei und Zeile oder Methode.</summary>
     class procedure OpenEntry(const AEntry: TAtlasEventEntry); static;
+    /// <summary>Speichert das Protokoll nach Rückfrage als Textdatei.</summary>
     class procedure SaveToFile; static;
+    /// <summary>Gemerkte Filter des aktuellen Projekts; beim ersten Mal geladen.</summary>
     class function SavedFilters: TArray<string>; static;
+    /// <summary>Merkt den Filter AText (ARemember) oder vergisst ihn und speichert.</summary>
     class procedure ChangeFilter(const AText: string; ARemember: Boolean); static;
   public class var
     /// <summary>Jeder neue Logpunkt-Eintrag; setzt der Logpunkt-Verlauf (#2552).</summary>
     OnLogpoint: TProc<TAtlasEventEntry>;
   public
+    /// <summary>Startet das Protokoll mit den Diensten AServices.</summary>
     class procedure Start(const AServices: TAtlasEventLogServices); static;
+    /// <summary>Meldet ab, beendet das Mitlesen und gibt das Fenster frei.</summary>
     class procedure Release; static;
+    /// <summary>Halt im Prozess AProcess: entfernt die Halte und zeigt die Leiste, wenn er an einer der Stellen
+    /// steht.</summary>
     class function Started: Boolean; static;
+    /// <summary>Weiter beobachten: Leiste zu und Halte neu setzen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
+    /// <summary>Zeigt das Fenster und verdrahtet es.</summary>
     class procedure ShowWindow; static;
     /// <summary>Eintrag anfügen (Logpunkte #583 und andere); ohne laufendes Teil nichts.</summary>
     class procedure AddEntry(AKind: TAtlasEventKind; const AThread, AText: string); static;

@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror;
-
-// Ereignisprotokoll (#580): liest neue Zeilen aus dem Fenster
-// „Ereignisprotokoll“ der IDE mit. Die Open Tools API meldet Ausgaben von
-// OutputDebugString und Haltepunkt-Meldungen nicht; das Fenster der IDE hat
-// sie. Gesucht wird ein Formular, dessen Name oder Klasse „EventLog“ enthält,
-// darin die erste Liste (TCustomListBox bzw. TCustomListView). Atlas-eigene
-// Dockfenster zählen nicht: Das Atlas-Fenster „Ereignisprotokoll“ heißt nach
-// seiner Kennung AtlasDebugEventLog; mitgelesen schrieb es jede eigene Zeile
-// als neuen Eintrag zurück (Rückkopplung, der Text wuchs um die Zeitstempel der
-// Vorgänger). StartSession
-// merkt die Zeilenzahl, NewLines liefert nur Zeilen danach; wird die Liste
-// kürzer (geleert), beginnt es vorn. Was gefunden wurde, steht einmal je
-// Sitzung im Diagnoseprotokoll, damit sich eine abweichende IDE erkennen
-// lässt. Nur im Hauptthread verwenden.
+﻿/// <summary>Liest neue Zeilen aus dem Fenster „Ereignisprotokoll“ der IDE mit.</summary>
+/// <remarks>
+/// Ereignisprotokoll (#580): liest neue Zeilen aus dem Fenster
+/// „Ereignisprotokoll“ der IDE mit. Die Open Tools API meldet Ausgaben von
+/// OutputDebugString und Haltepunkt-Meldungen nicht; das Fenster der IDE hat
+/// sie. Gesucht wird ein Formular, dessen Name oder Klasse „EventLog“ enthält,
+/// darin die erste Liste (TCustomListBox bzw. TCustomListView). Atlas-eigene
+/// Dockfenster zählen nicht: Das Atlas-Fenster „Ereignisprotokoll“ heißt nach
+/// seiner Kennung AtlasDebugEventLog; mitgelesen schrieb es jede eigene Zeile
+/// als neuen Eintrag zurück (Rückkopplung, der Text wuchs um die Zeitstempel der
+/// Vorgänger). StartSession
+/// merkt die Zeilenzahl, NewLines liefert nur Zeilen danach; wird die Liste
+/// kürzer (geleert), beginnt es vorn. Was gefunden wurde, steht einmal je
+/// Sitzung im Diagnoseprotokoll, damit sich eine abweichende IDE erkennen
+/// lässt. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EventLogMirror;
 
 interface
 
@@ -28,9 +29,13 @@ type
   private
     FList: TWinControl;
     FRead: Integer;
+    /// <summary>Liste im Ereignisprotokoll der IDE; ADetails beschreibt die Suche, nil ohne Treffer.</summary>
     function Find(out ADetails: string): TWinControl;
+    /// <summary>Anzahl der Zeilen der Liste.</summary>
     function LineCount: Integer;
+    /// <summary>Text der Zeile AIndex.</summary>
     function Line(AIndex: Integer): string;
+    /// <summary>Folgt der Liste AList und meldet sich für ihre Freigabe an.</summary>
     procedure Follow(AList: TWinControl);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;

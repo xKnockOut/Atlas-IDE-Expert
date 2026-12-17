@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit;
-
-// Eine Exception-Regel anlegen oder bearbeiten (#838), reine VCL:
-//   Klasse:   [EConvertError                    ] [ ] mit Nachfahren
-//   Ort:      [Bericht.Druck.*                  ]
-//             Unit, Klasse oder Unit.Klasse.Methode; * als Platzhalter; leer = überall
-//   Meldung:  [                                 ] [ ] regulärer Ausdruck
-//             [Meldung passt ▾]
-//   Aktion:   [Weiterlaufen ▾]                    [x] eingeschaltet
-//   Gilt für: [nur für mich ▾]  (oder alle im Projekt, .atlas)
-//                                           [Übernehmen] [Abbrechen]
-// „Übernehmen“ geht nur mit Klasse und gültigem Muster. „Gilt für“ ist mit
-// der Herkunft der Regel vorbelegt. Aufgebaut im Code (keine DFM).
+﻿/// <summary>Dialog zum Anlegen oder Bearbeiten einer Exception-Regel.</summary>
+/// <remarks>
+/// Eine Exception-Regel anlegen oder bearbeiten (#838), reine VCL:
+///   Klasse:   [EConvertError                    ] [ ] mit Nachfahren
+///   Ort:      [Bericht.Druck.*                  ]
+///             Unit, Klasse oder Unit.Klasse.Methode; * als Platzhalter; leer = überall
+///   Meldung:  [                                 ] [ ] regulärer Ausdruck
+///             [Meldung passt ▾]
+///   Aktion:   [Weiterlaufen ▾]                    [x] eingeschaltet
+///   Gilt für: [nur für mich ▾]  (oder alle im Projekt, .atlas)
+///                                           [Übernehmen] [Abbrechen]
+/// „Übernehmen“ geht nur mit Klasse und gültigem Muster. „Gilt für“ ist mit
+/// der Herkunft der Regel vorbelegt. Aufgebaut im Code (keine DFM).</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionRuleEdit;
 
 interface
 
@@ -41,12 +42,19 @@ type
     FNote: TAtlasNoteLabel;
     FSave: TButton;
     FFilled: Boolean;
+    /// <summary>Neue Zeile mit Beschriftung ACaption.</summary>
     function AddField(const ACaption: string): TPanel;
+    /// <summary>Neues Eingabefeld in ARow mit Text AText.</summary>
     function AddEdit(ARow: TPanel; const AText: string): TEdit;
+    /// <summary>Neue Auswahlliste in ARow.</summary>
     function AddCombo(ARow: TPanel): TComboBox;
+    /// <summary>Neues Kontrollkästchen rechts in ARow mit Text AText.</summary>
     function AddCheck(ARow: TPanel; AText: TAtlasExceptionsTextId; AChecked: Boolean): TCheckBox;
+    /// <summary>Legt die Zeilen für die Meldung an.</summary>
     procedure CreateMessageRows;
+    /// <summary>Eingabe geändert: prüft Klasse und Muster und gibt „Speichern“ frei.</summary>
     procedure InputChange(Sender: TObject);
+    /// <summary>Speichert, wenn die Eingaben gültig sind.</summary>
     procedure SaveClick(Sender: TObject);
   protected
     procedure DoShow; override;
@@ -61,16 +69,27 @@ type
     class function Execute(var ARule: TAtlasExceptionRule; ANew: Boolean): Boolean; static;
     /// <summary>Text der Aktion für Listen und Auswahl.</summary>
     class function ActionText(AAction: TAtlasExceptionAction): string; static;
+    /// <summary>Klasse.</summary>
     property ClassEdit: TEdit read FClass;
+    /// <summary>Mit Nachfahren.</summary>
     property DescendantsBox: TCheckBox read FDescendants;
+    /// <summary>Herkunft der Regel.</summary>
     property OriginBox: TComboBox read FOrigin;
+    /// <summary>Ort.</summary>
     property PlaceEdit: TEdit read FPlace;
+    /// <summary>Meldung.</summary>
     property MessageEdit: TEdit read FMessage;
+    /// <summary>Regulärer Ausdruck.</summary>
     property RegexBox: TCheckBox read FRegex;
+    /// <summary>Art des Vergleichs mit der Meldung.</summary>
     property MatchBox: TComboBox read FMatch;
+    /// <summary>Aktion.</summary>
     property ActionBox: TComboBox read FAction;
+    /// <summary>Regel eingeschaltet.</summary>
     property EnabledBox: TCheckBox read FEnabled;
+    /// <summary>Hinweis oder Fehler.</summary>
     property Note: TAtlasNoteLabel read FNote;
+    /// <summary>Knopf „Speichern“.</summary>
     property SaveButton: TButton read FSave;
   end;
 

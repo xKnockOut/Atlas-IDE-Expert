@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.DataSetTable;
-
-// Datenmenge als Tabelle (#3024) in der IDE: Knopf „Tabelle …“ im Fenster
-// „Auswerten“ öffnet TAtlasDebugDataSetForm für den gewählten Ausdruck.
-// - Lesen: Probe und Seiten über den Kern (Atlas.IDE.Debugger.Debug.DataSetTable) mit
-//   den Auswertungen von TAtlasIdeDebugEvaluator; je Takt ein Schritt
-//   (eine Zeile bzw. ein Block der Hilfs-Unit), die IDE bleibt bedienbar.
-// - Standardmäßig nur anzeigen: Ohne die Unit Atlas.Debug.DataSets im Programm
-//   liest Atlas nur den aktuellen Datensatz; mehr nur, wenn der Cursor wandern
-//   darf (debug.evaluateWindow.dataSetTable.moveCursor: never, ask = Hinweis
-//   mit Knopf, always). Die Zustimmung gilt bis zum nächsten Halt.
-// - „Zum Datensatz springen“ und „Wert ändern …“ fragen immer nach; danach
-//   wertet das Fenster „Auswerten“ neu aus (AOnChanged) und die Tabelle liest
-//   neu.
-// - Bei jedem Halt liest die Tabelle im nächsten Takt neu; läuft das Programm,
-//   bricht sie das Lesen ab und graut aus.
-// - Ein Fenster für alle: ShowFor legt die Tabelle beim ersten Mal an,
-//   Release (Einstellung aus, Entladen) schließt sie und gibt sie frei.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Datenmenge als Tabelle in der IDE: liest Probe und Seiten im angehaltenen Programm und füllt das
+/// Fenster.</summary>
+/// <remarks>
+/// Datenmenge als Tabelle (#3024) in der IDE: Knopf „Tabelle …“ im Fenster
+/// „Auswerten“ öffnet TAtlasDebugDataSetForm für den gewählten Ausdruck.
+/// - Lesen: Probe und Seiten über den Kern (Atlas.IDE.Debugger.Debug.DataSetTable) mit
+///   den Auswertungen von TAtlasIdeDebugEvaluator; je Takt ein Schritt
+///   (eine Zeile bzw. ein Block der Hilfs-Unit), die IDE bleibt bedienbar.
+/// - Standardmäßig nur anzeigen: Ohne die Unit Atlas.Debug.DataSets im Programm
+///   liest Atlas nur den aktuellen Datensatz; mehr nur, wenn der Cursor wandern
+///   darf (debug.evaluateWindow.dataSetTable.moveCursor: never, ask = Hinweis
+///   mit Knopf, always). Die Zustimmung gilt bis zum nächsten Halt.
+/// - „Zum Datensatz springen“ und „Wert ändern …“ fragen immer nach; danach
+///   wertet das Fenster „Auswerten“ neu aus (AOnChanged) und die Tabelle liest
+///   neu.
+/// - Bei jedem Halt liest die Tabelle im nächsten Takt neu; läuft das Programm,
+///   bricht sie das Lesen ab und graut aus.
+/// - Ein Fenster für alle: ShowFor legt die Tabelle beim ersten Mal an,
+///   Release (Einstellung aus, Entladen) schließt sie und gibt sie frei.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.DataSetTable;
 
 interface
 
@@ -49,17 +51,27 @@ type
     FRows: TArray<TAtlasDataSetRow>;
     FConsented: Boolean;
     FReloadPending: Boolean;
+    /// <summary>Fenster geschlossen: vergessen und Lesen beenden.</summary>
     procedure FormClosed;
+    /// <summary>Verdrahtet die Ereignisse des Fensters.</summary>
     procedure WireForm;
+    /// <summary>Liest die Datenmenge neu; läuft das Programm, wird das Fenster als nicht verfügbar markiert.</summary>
     procedure Reload;
+    /// <summary>Zeigt Kopfzeile mit Ausdruck, Zustand und Position.</summary>
     procedure ShowInfo;
     /// <summary>Seite ab AFirst lesen (Weg nach Einstellung und Zustimmung).</summary>
     procedure Load(AFirst: Int64);
+    /// <summary>Leser fertig: übernimmt die Zeilen und zeigt sie.</summary>
     procedure ReaderDone;
+    /// <summary>Beendet das Lesen.</summary>
     procedure StopReading;
+    /// <summary>Zeigt die Frage nach der Erlaubnis, den Cursor zu bewegen, wenn der Weg AWay sie braucht.</summary>
     procedure ShowConsentFor(AWay: TAtlasDataSetWay);
+    /// <summary>Statuszeile zum Weg AWay; AAtEnd sagt, ob das Ende erreicht ist.</summary>
     function StatusText(AWay: TAtlasDataSetWay; AAtEnd: Boolean): string;
+    /// <summary>Setzt den Cursor nach Rückfrage auf den Datensatz ARecNo.</summary>
     procedure GoToRecord(ARecNo: Int64);
+    /// <summary>Ändert nach Rückfrage den Wert des Felds AField im Datensatz ARecNo.</summary>
     procedure EditValue(ARecNo: Int64; AField: Integer);
     /// <summary>Rückfrage vor dem Ändern; im Bearbeiten (dsEdit) mit Hinweis auf den Puffer.</summary>
     function EditQuestion(ARecNo: Int64; AField: Integer; const AValue: string): string;
@@ -82,6 +94,7 @@ type
     procedure Show(const AExpression, AFileName: string; ALine: Integer);
     /// <summary>Fenster schließen (Einstellung aus, Entladen).</summary>
     procedure CloseForm;
+    /// <summary>Fenster; nil, solange keins offen ist.</summary>
     property Form: TAtlasDebugDataSetForm read FForm;
     /// <summary>Die Tabelle für AExpression zeigen (legt sie beim ersten Mal an); AOnChanged wie bei Create.
     /// </summary>

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
-
-// Namen der Befehle des Debuggers und ihrer Menügruppen im Editor-Kontextmenü und im Hauptmenü Atlas, auf Deutsch und
-// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Namen der Befehle des Debuggers und ihrer Menügruppen.</summary>
+/// <remarks>
+/// Namen der Befehle des Debuggers und ihrer Menügruppen im Editor-Kontextmenü und im Hauptmenü Atlas, auf Deutsch und
+/// Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.CommandsTexts;
 
 interface
 
@@ -30,6 +31,7 @@ type
 
   TAtlasDebugCommandsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasDebugCommandsTextId): string; static;
     /// <summary>Name des Befehls Atlas.StepIntoTarget; der Text liegt in Base, weil ihn auch die Tastenbelegung
     /// und die Willkommensseite zeigen.</summary>

@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionStack;
-
-// Aufrufstapel des gewählten Eintrags im Seitenfenster „Exception-Verlauf“
-// (#517, #578), reine VCL: Liste mit Rahmen und Ort, darüber ein Teiler. Mit
-// JustMyCode sind Bibliotheksrahmen grau, zwei und mehr in Folge stehen als
-// „… n Bibliotheksrahmen“ (Doppelklick oder Enter klappt auf); Doppelklick
-// oder Enter auf einem Rahmen mit Quelltext springt (OnOpenFrame).
-// TAtlasDebugExceptionsFrame legt den Stapel an und zeigt ihn mit ShowFor.
+﻿/// <summary>Aufrufstapel des gewählten Eintrags im Seitenfenster „Exception-Verlauf“.</summary>
+/// <remarks>
+/// Aufrufstapel des gewählten Eintrags im Seitenfenster „Exception-Verlauf“
+/// (#517, #578), reine VCL: Liste mit Rahmen und Ort, darüber ein Teiler. Mit
+/// JustMyCode sind Bibliotheksrahmen grau, zwei und mehr in Folge stehen als
+/// „… n Bibliotheksrahmen“ (Doppelklick oder Enter klappt auf); Doppelklick
+/// oder Enter auf einem Rahmen mit Quelltext springt (OnOpenFrame).
+/// TAtlasDebugExceptionsFrame legt den Stapel an und zeigt ihn mit ShowFor.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionStack;
 
 interface
 
@@ -30,14 +31,22 @@ type
     FKey: string;
     FJustMyCode: Boolean;
     FOnOpenFrame: TProc<TAtlasDebugFrame>;
+    /// <summary>Füllt die Liste mit den Rahmen, Bibliotheksrahmen zusammengefasst.</summary>
     procedure Fill;
+    /// <summary>Schaltet „nur eigener Code“ und füllt neu.</summary>
     procedure SetJustMyCode(AValue: Boolean);
+    /// <summary>Ist die Zeile zu AItem ein Bibliotheksrahmen?</summary>
     function RowFaded(AItem: TListItem): Boolean;
+    /// <summary>Doppelklick öffnet die Zeile.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Passt die Breite der ersten Spalte an die Liste an.</summary>
     procedure ListResize(Sender: TObject);
+    /// <summary>Enter öffnet die Zeile.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Zeichnet eine Zeile, Bibliotheksrahmen grau.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Zeichnet eine Teilzelle, Bibliotheksrahmen grau.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
   public
@@ -52,10 +61,13 @@ type
     /// <summary>Text einer Stapelzeile: Kopf bzw. „… n Bibliotheksrahmen“ und Ort.</summary>
     class function Cells(const AFrames: TAtlasDebugFrames; const ARow: TAtlasDebugStackRow): TArray<string>;
       static;
+    /// <summary>Liste der Rahmen.</summary>
     property List: TListView read FList;
+    /// <summary>Angezeigte Zeilen.</summary>
     property Rows: TAtlasDebugStackRows read FRows;
     /// <summary>Bibliotheksrahmen abgeschwächt und zusammengefasst (debug.justMyCode, #578).</summary>
     property JustMyCode: Boolean read FJustMyCode write SetJustMyCode;
+    /// <summary>Rahmen mit Quelltext öffnen.</summary>
     property OnOpenFrame: TProc<TAtlasDebugFrame> read FOnOpenFrame write FOnOpenFrame;
   end;
 

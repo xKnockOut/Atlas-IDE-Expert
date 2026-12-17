@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
-
-// Texte des Auswertungsfensters (Auswerten/Ändern von Atlas) und des Ausdrucksverlaufs, auf Deutsch und Englisch
-// (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte des Fensters „Auswerten“ und des Ausdrucksverlaufs.</summary>
+/// <remarks>
+/// Texte des Auswertungsfensters (Auswerten/Ändern von Atlas) und des Ausdrucksverlaufs, auf Deutsch und Englisch
+/// (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.EvaluateTexts;
 
 interface
 
@@ -18,6 +19,7 @@ type
 
   TAtlasEvaluateStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasEvaluateTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasEvaluateTextId; const AArgs: array of const): string; static;

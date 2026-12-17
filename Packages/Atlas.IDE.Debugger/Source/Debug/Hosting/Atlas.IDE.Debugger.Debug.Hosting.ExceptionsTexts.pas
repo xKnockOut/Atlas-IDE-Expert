@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
-
-// Texte zu Exceptions: Fenster „Exceptions“, Exception-Leiste im Editor, nur eigener Code und Debug-Notiz, auf
-// Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Deutsche und englische Texte zu Exceptions.</summary>
+/// <remarks>
+/// Texte zu Exceptions: Fenster „Exceptions“, Exception-Leiste im Editor, nur eigener Code und Debug-Notiz, auf
+/// Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
 
 interface
 
@@ -79,6 +81,7 @@ type
 
   TAtlasExceptionsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasExceptionsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasExceptionsTextId; const AArgs: array of const): string; static;
