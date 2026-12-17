@@ -657,6 +657,7 @@
         <DCCReference Include="Source\Core\Core.Linter.Mutation.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Formatting.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Duplicates.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.FileFormat.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Instructions.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
@@ -1181,6 +1182,7 @@
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.ConditionalSymbols.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Change.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Sbom.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.FileFormat.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.CheckCi.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.MergeRisks.pas"/>

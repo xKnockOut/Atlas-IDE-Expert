@@ -374,7 +374,7 @@ begin
   // Dauerlauf im Browser, Stückliste für CI und KI-Assistenten, Index-Lücken für CI und KI-Assistenten:
   // get_index_coverage, auch mit --section; Vergleich mit der Compiler-XML: --index-verify; CI-Prüfungen der
   // Plugin-Packages für Entwickler von Atlas und KI-Assistenten: --check-ci; Befund-Cache abschalten und
-  // nachprüfen für CI und Fehlersuche, #3957).
+  // nachprüfen für CI und Fehlersuche, #3957; Dateiformat für CI und KI-Assistenten: --check-file-format, #4055).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
     '--suppression-patterns', '--baseline-report', '--prune-baseline', '--min-pattern-size', '--fail-on-match',
@@ -384,7 +384,8 @@ begin
     '--packages',
     '--sbom', '--sbom-format', '--config', '--platform', '--map', '--vulnerabilities', '--index-coverage',
     '--section',
-    '--index-verify', '--index-verify-report', '--no-findings-cache', '--verify-findings-cache');
+    '--index-verify', '--index-verify-report', '--no-findings-cache', '--verify-findings-cache',
+    '--check-file-format');
 end;
 
 initialization

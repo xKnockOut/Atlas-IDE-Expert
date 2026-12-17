@@ -4,7 +4,8 @@
 // werden alle .editorconfig gelesen, bis eine "root = true" enthält. Nähere
 // Dateien und spätere Abschnitte gewinnen. Ausgewertet werden indent_style,
 // indent_size, tab_width, end_of_line, trim_trailing_whitespace,
-// insert_final_newline und max_line_length (Zahl oder off). Abschnittsmuster: *, *.ext, *.{a,b}, Dateiname.
+// insert_final_newline, max_line_length (Zahl oder off) und charset (für die Dateiformat-Prüfung, #4055).
+// Abschnittsmuster: *, *.ext, *.{a,b}, Dateiname.
 // TFormatStyles legt Editor-Optionen, globale Vorgaben aus settings.json, .editorconfig und atlas.json
 // übereinander (Editor, Kommandozeile, MCP).
 
@@ -197,6 +198,16 @@ begin
   end;
 end;
 
+/// <summary>charset (#4055); False bei anderen Schlüsseln.</summary>
+function ApplyEncoding(const AKey, AValue: string; var ASettings: TFormatStyle): Boolean;
+begin
+  Result := AKey = 'charset';
+  if Result then
+  begin
+    ASettings.Charset := AValue;
+  end;
+end;
+
 /// <summary>end_of_line, trim_trailing_whitespace, insert_final_newline, max_line_length.</summary>
 procedure ApplyLayout(const AKey, AValue: string; var ASettings: TFormatStyle);
 var
@@ -267,7 +278,8 @@ begin
     begin
       ARoot := ARoot or ((mKey = 'root') and (mValue = 'true'));
     end
-    else if mActive and not ApplyIndent(mKey, mValue, ASettings, mTabs) then
+    else if mActive and not ApplyIndent(mKey, mValue, ASettings, mTabs) and
+      not ApplyEncoding(mKey, mValue, ASettings) then
     begin
       ApplyLayout(mKey, mValue, ASettings);
     end;

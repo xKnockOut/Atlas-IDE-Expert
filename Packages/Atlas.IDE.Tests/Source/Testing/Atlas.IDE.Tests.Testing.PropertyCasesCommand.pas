@@ -1,4 +1,4 @@
-unit Atlas.IDE.Tests.Testing.PropertyCasesCommand;
+﻿unit Atlas.IDE.Tests.Testing.PropertyCasesCommand;
 
 // Verkleinerten Fall einer Eigenschaftsprüfung als festen Test übernehmen (#2629):
 // - Schlägt ein Test mit der Vorlage Atlas.Testing.Properties fehl, endet seine Meldung mit der Zeile

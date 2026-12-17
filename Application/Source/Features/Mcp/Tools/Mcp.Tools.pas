@@ -28,6 +28,7 @@ uses
   Mcp.Tools.ConditionalSymbols,
   Mcp.Tools.Change,
   Mcp.Tools.Sbom,
+  Mcp.Tools.FileFormat,
   Mcp.Tools.CheckCi,
   Mcp.Tools.BreakingCommit,
   Mcp.Tools.MergeRisks,
@@ -57,6 +58,7 @@ begin
   RegisterConditionalSymbolsTools(mContext);
   RegisterAffectedTestsTool(mContext);
   RegisterSbomTool(mContext);
+  RegisterFileFormatTool(mContext);
   RegisterCheckCiTool(mContext);
   RegisterBreakingCommitTool(mContext);
   RegisterMergeRisksTool(mContext);
