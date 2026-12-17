@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Editor.Completion.Contract;
-
-// Datenquelle der Vervollständigung (#408): Die Oberfläche (Popup, #410) kennt
-// nur IAtlasCompletionProvider und weiß nicht, woher die Einträge kommen.
-// Standardquelle ist der Atlas-Server; weitere Quellen
-// (Snippets #51, DelphiLSP #63, Testdaten) werden über TAtlasCompletionProviders
-// zusammengeführt. Die Daten (Kontext, Einträge, Details) stehen in
-// Atlas.Plugin.Completion.Contract.
-//
-// Ablauf: Query kehrt sofort zurück. Die Quelle liefert ihre Einträge in
-// beliebig vielen Teilmengen über AddItems und meldet zum Schluss genau einmal
-// Complete, auch wenn sie nichts gefunden hat oder ein Fehler auftrat. Beides
-// darf aus jedem Thread kommen; die Oberfläche leitet es selbst in den
-// Hauptthread. Nach Cancel oder einem neuen Query ruft die Quelle die Senke
-// des alten Query nicht mehr auf.
+﻿/// <summary>Verträge der Vervollständigung: Datenquellen, Senke, Ansicht, Ablauf der Liste und
+/// Platzhalter-Modus.</summary>
+/// <remarks>
+/// Datenquelle der Vervollständigung (#408): Die Oberfläche (Popup, #410) kennt
+/// nur IAtlasCompletionProvider und weiß nicht, woher die Einträge kommen.
+/// Standardquelle ist der Atlas-Server; weitere Quellen
+/// (Snippets #51, DelphiLSP #63, Testdaten) werden über TAtlasCompletionProviders
+/// zusammengeführt. Die Daten (Kontext, Einträge, Details) stehen in
+/// Atlas.Plugin.Completion.Contract.
+///
+/// Ablauf: Query kehrt sofort zurück. Die Quelle liefert ihre Einträge in
+/// beliebig vielen Teilmengen über AddItems und meldet zum Schluss genau einmal
+/// Complete, auch wenn sie nichts gefunden hat oder ein Fehler auftrat. Beides
+/// darf aus jedem Thread kommen; die Oberfläche leitet es selbst in den
+/// Hauptthread. Nach Cancel oder einem neuen Query ruft die Quelle die Senke
+/// des alten Query nicht mehr auf.</remarks>
+unit Atlas.IDE.Editor.Completion.Contract;
 
 interface
 
@@ -34,6 +36,7 @@ type
   end;
 
   IAtlasCompletionSink = interface
+    /// <summary>Liefert eine Teilmenge der Einträge; beliebig oft vor Complete, aus jedem Thread.</summary>
     ['{5B0E6F3A-2C47-4D8E-9A1F-7E3C2B9D4A61}']
     procedure AddItems(const AItems: TAtlasCompletionItems);
     /// <summary>Die Liste ist gekürzt (LSP isIncomplete): Beim Weitertippen neu fragen (#431).
@@ -55,6 +58,7 @@ type
 
   /// <summary>Quelle mit Namen (#493): Die Sicherung zählt ihre Fehler getrennt und schaltet nur sie ab.</summary>
   IAtlasNamedProvider = interface
+    /// <summary>Name der Quelle für Sicherung und Protokoll.</summary>
     ['{4E7B2C19-8D3A-4F6E-B1C5-9A0D7E3F2B68}']
     function ProviderName: string;
   end;
@@ -70,6 +74,7 @@ type
     /// ASelected: Position in AOrder; APattern: getippter Anfang, zum Hervorheben der Treffer.</summary>
     procedure ShowList(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>; ASelected: Integer;
       const APattern: string);
+    /// <summary>Blendet die Liste aus.</summary>
     procedure HideList;
     /// <summary>Leerer Zustand (#423): keine Treffer für APrefix unter ATotal Einträgen.</summary>
     procedure ShowEmpty(const APrefix: string; ATotal: Integer);
@@ -101,6 +106,7 @@ type
   /// <summary>Mehrere Quellen als eine (#408, TAtlasCompletionProviders): fragt alle, je Quelle mit Zeitlimit.
   /// </summary>
   IAtlasCompletionProviders = interface(IAtlasCompletionProvider)
+    /// <summary>Meldet AProvider als weitere Quelle an.</summary>
     ['{14775F1C-46A3-4141-8CF5-B43BEDA33C39}']
     procedure Add(const AProvider: IAtlasCompletionProvider);
   end;
@@ -122,45 +128,82 @@ type
   /// <summary>Ablauf der offenen Liste (TAtlasCompletionController) für Editor und Eingabefelder: Anfrage,
   /// Filtern beim Weitertippen, Auswahl, Chips, Favoriten und Übernehmen. Nur im Hauptthread.</summary>
   IAtlasCompletionController = interface
+    /// <summary>Lesezugriff für Active.</summary>
     ['{E54AEED2-3D0E-467C-A8B5-B10741F6AB34}']
     function GetActive: Boolean;
+    /// <summary>Lesezugriff für Visible.</summary>
     function GetVisible: Boolean;
+    /// <summary>Lesezugriff für Empty.</summary>
     function GetEmpty: Boolean;
+    /// <summary>Lesezugriff für Passive.</summary>
     function GetPassive: Boolean;
+    /// <summary>Lesezugriff für Prefix.</summary>
     function GetPrefix: string;
+    /// <summary>Lesezugriff für Options.</summary>
     function GetOptions: TAtlasCompletionListOptions;
+    /// <summary>Schreibzugriff für Options.</summary>
     procedure SetOptions(const AValue: TAtlasCompletionListOptions);
+    /// <summary>Lesezugriff für OnCommit.</summary>
     function GetOnCommit: TAtlasCommitEvent;
+    /// <summary>Schreibzugriff für OnCommit.</summary>
     procedure SetOnCommit(const AValue: TAtlasCommitEvent);
+    /// <summary>Lesezugriff für OnInaccessible.</summary>
     function GetOnInaccessible: TAtlasCommitEvent;
+    /// <summary>Schreibzugriff für OnInaccessible.</summary>
     procedure SetOnInaccessible(const AValue: TAtlasCommitEvent);
     /// <summary>Neue Liste für AContext.</summary>
     procedure Start(const AContext: TAtlasContext);
     /// <summary>Wurde die Liste an diesem Wort gerade mit Esc geschlossen?</summary>
     function Dismissed(const AContext: TAtlasContext): Boolean;
+    /// <summary>Filtert die Liste nach dem neuen Präfix APrefix, ohne die Quellen erneut zu fragen.</summary>
     procedure UpdatePrefix(const APrefix: string);
+    /// <summary>Fragt die Quellen für AContext neu und behält die offene Liste bei.</summary>
     procedure Requery(const AContext: TAtlasContext);
+    /// <summary>Schließt die Liste und bricht den laufenden Query ab.</summary>
     procedure Close;
+    /// <summary>Wertet eine Navigationstaste aus; True, wenn die Liste sie verbraucht hat.</summary>
     function HandleKey(AKey: TAtlasNavigationKey): Boolean;
+    /// <summary>Wählt den Eintrag an Position APosition der Anzeige.</summary>
     procedure Select(APosition: Integer);
+    /// <summary>Übernimmt den gewählten Eintrag (OnCommit).</summary>
     procedure CommitSelected;
+    /// <summary>Filtert die Liste auf den Chip AChip.</summary>
     procedure SelectChip(AChip: TAtlasChip);
+    /// <summary>Wählt den Chip an Index AIndex der Leiste.</summary>
     procedure SelectChipAt(AIndex: Integer);
+    /// <summary>Schaltet den Favoriten-Status des Eintrags an APosition um; AItem ist der Eintrag.</summary>
     function ToggleFavorite(APosition: Integer; out AItem: TAtlasCompletionItem): TAtlasFavoriteToggle;
+    /// <summary>Schaltet den Favoriten-Status des gewählten Eintrags um; AItem ist der Eintrag.</summary>
     function ToggleSelectedFavorite(out AItem: TAtlasCompletionItem): TAtlasFavoriteToggle;
+    /// <summary>Gibt es nur wegen der Sichtbarkeit fehlende Treffer, die sich zeigen lassen (#2108)?</summary>
     function CanRevealInaccessible: Boolean;
+    /// <summary>Zeigt die nur wegen der Sichtbarkeit fehlenden Treffer; False, wenn es keine gibt.</summary>
     function RevealInaccessible: Boolean;
+    /// <summary>Gewählter Eintrag in AItem; False ohne Auswahl.</summary>
     function SelectedItem(out AItem: TAtlasCompletionItem): Boolean;
+    /// <summary>Darf ein getipptes Commit-Zeichen (#429) den gewählten Eintrag übernehmen?</summary>
     function CanCommitOnCharacter: Boolean;
+    /// <summary>Muss für APrefix neu gefragt statt lokal gefiltert werden (Liste gekürzt oder anderes Präfix der
+    /// Anfrage, #616)?</summary>
     function NeedsQuery(const APrefix: string): Boolean;
+    /// <summary>Ist die Liste im Mengenmodus (#448), mit Kontrollkästchen statt einfacher Auswahl?</summary>
     function SetMode: Boolean;
+    /// <summary>Ist eine Vervollständigung gestartet und noch nicht geschlossen?</summary>
     property Active: Boolean read GetActive;
+    /// <summary>Ist die Liste offen und hat Treffer?</summary>
     property Visible: Boolean read GetVisible;
+    /// <summary>Zeigt die Liste den leeren Zustand (keine Treffer)?</summary>
     property Empty: Boolean read GetEmpty;
+    /// <summary>Ist nichts gewählt, weil nur Deklarationen eines unbekannten Namens passen (#471)? Enter gehört dann
+    /// dem Editor.</summary>
     property Passive: Boolean read GetPassive;
+    /// <summary>Getippter Anfang des Worts, nach dem gefiltert wird.</summary>
     property Prefix: string read GetPrefix;
+    /// <summary>Einstellungen der Liste, vor dem Öffnen zu setzen.</summary>
     property Options: TAtlasCompletionListOptions read GetOptions write SetOptions;
+    /// <summary>Aufruf beim Übernehmen eines Eintrags.</summary>
     property OnCommit: TAtlasCommitEvent read GetOnCommit write SetOnCommit;
+    /// <summary>Aufruf bei Enter auf einem nur wegen der Sichtbarkeit fehlenden Mitglied (#2108).</summary>
     property OnInaccessible: TAtlasCommitEvent read GetOnInaccessible write SetOnInaccessible;
   end;
 
@@ -173,21 +216,39 @@ type
   /// <summary>Platzhalter-Modus nach dem Einsetzen einer Vorlage (#51, TAtlasPlaceholderSession), ohne Editor.
   /// </summary>
   IAtlasPlaceholderSession = interface
+    /// <summary>Verknüpft den weiteren Platzhalter AField außerhalb der Vorlage (#473) mit den gleich
+    /// nummerierten.</summary>
     ['{A5166CDB-E1C0-4C95-91F8-66ABCBBD3933}']
     procedure Link(const AField: TAtlasPlaceholderField);
+    /// <summary>Nummer des aktuellen Platzhalters.</summary>
     function CurrentNumber: Integer;
+    /// <summary>Stelle des aktuellen Platzhalters ab 1, für die Fußzeile.</summary>
     function Position: Integer;
+    /// <summary>Zahl der nummerierten Platzhalter, für die Fußzeile.</summary>
     function Count: Integer;
+    /// <summary>Aktueller Platzhalter.</summary>
     function Current: TAtlasPlaceholderField;
+    /// <summary>Alle Platzhalter mit ihrer Lage im Dokument.</summary>
     function Fields: TArray<TAtlasPlaceholderField>;
+    /// <summary>Offset der Endposition ($0 bzw. Ende der Vorlage).</summary>
     function FinalOffset: Integer;
+    /// <summary>Springt zum nächsten Platzhalter; False, wenn danach nur noch die Endposition kommt.</summary>
     function Next: Boolean;
+    /// <summary>Springt zum vorigen Platzhalter; am ersten bleibt der Cursor dort.</summary>
     procedure Previous;
+    /// <summary>Übernimmt den geänderten Text ADocument; False, wenn die Änderung außerhalb der aktuellen Platzhalter
+    /// liegt.</summary>
     function Update(const ADocument: string): Boolean;
+    /// <summary>Änderungen, die verknüpfte Platzhalter an den Text des aktuellen angleichen.</summary>
     function MirrorEdits: TAtlasPlaceholderEdits;
+    /// <summary>Die Änderungen AEdits aus MirrorEdits sind geschrieben; verschiebt die Platzhalter
+    /// entsprechend.</summary>
     procedure Applied(const AEdits: TAtlasPlaceholderEdits);
+    /// <summary>Text des Platzhalters AField im aktuellen Dokument.</summary>
     function FieldText(const AField: TAtlasPlaceholderField): string;
+    /// <summary>Lesezugriff für Text.</summary>
     function GetText: string;
+    /// <summary>Dokumenttext, auf den sich die Lage der Platzhalter bezieht.</summary>
     property Text: string read GetText;
   end;
 

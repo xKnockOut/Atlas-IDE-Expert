@@ -1,58 +1,59 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.Editor;
-
-// Hover-Tooltip im Editor (#442) über die Code-Editor-API (ToolsAPI.Editor):
-//   - Mausbewegung im Editor → Bezeichner unter der Maus (Zeile, Wortgrenzen).
-//   - Nach 500 ms Verweilen auf demselben Bezeichner: textDocument/hover (im Hintergrund; die IDE wartet nie auf den
-//   Server)
-//     (TLspSession.HoverResponseAt) und Tooltip unter dem Wort (Kurzform).
-//   - Schließen 300 ms nachdem die Maus Bezeichner und Tooltip verlassen hat;
-//     sofort bei Taste (außer Umschalt, Strg, Alt allein), Mausklick, Scrollen,
-//     Größenänderung, IDE inaktiv (ein Wächter prüft das, solange der Tooltip
-//     offen ist, #414).
-// Navigation über Typen (#588):
-//   - Klick auf einen Typ (Deklaration, Kette, Pfad) zeigt dessen Inhalt im
-//     selben Fenster (Hover über den Fundort, TAtlasHoverHistory) und heftet
-//     den Tooltip an: Dann schließt er nur mit Esc oder Klick in den Editor.
-//   - Strg+Klick springt zur Deklaration und schließt.
-//   - Tasten über den gemeinsamen Hook, solange der Tooltip sichtbar ist:
-//     Esc schließt; angeheftet Rücktaste bzw. Alt+← zurück; angeheftet oder mit
-//     der Maus über dem Tooltip F12, Umschalt+F12, Strg+C und F1 für den
-//     angezeigten Typ.
-// Probleme (#398): Liegt unter der Maus ein Problem, zeigt der Tooltip es oben
-// an, auch ohne Bezeichner (dann nur das Problem). Aktionen unter einem
-// uses-Hinweis (#621) gehen über OnProblemAction mit der Kennung der
-// Code-Aktion (uses.remove, uses.removeAll, uses.move) an die Befehle.
-// Befund-Hover (#909): Die Aktionszeile unter Regelbefunden
-// (hover.problemActions) meldet rule.fix, rule.suppressLine und
-// rule.configure (öffnet die Einstellungsseite auf der Regel). Angeheftet oder
-// mit der Maus über dem Tooltip wendet Alt+Enter die Korrektur an, Tab und
-// Umschalt+Tab markieren die Aktionen, Enter löst die markierte aus.
-// Debuggen (#891): Ist der Prozess angehalten, wertet Atlas den Ausdruck unter
-// der Maus über den Debugger der IDE aus (IAtlasDebugValueSource des Moduls Debugger) und zeigt den
-// Wert ganz oben; ohne Antwort des Servers nur den Wert. Antwortet der Debugger
-// verzögert, steht dort „wird ausgewertet …“, bis der Wert kommt. Schalter
-// debug.hoverValues (DebugHoverValues). Für Listen, Datenmengen, Farben und
-// die anderen Arten aus debug.visualizers.types bereiten die Visualisierer
-// (#835) den Wert auf, sobald der Server den Typ gemeldet hat; das gilt auch
-// unter Win64, wo die Visualisierer der IDE nicht laufen. Den Ersatztext gibt
-// OnVisualize (die Debug-Schicht setzt es, der Tooltip kennt sie nicht).
-// Aufklappen (#895): OnDebugTree liefert Zeilen und alten Wert, OnDebugRow
-// klappt eine Zeile; mit der Maus über dem Tooltip wählen ↑/↓ eine Zeile,
-// → klappt auf, ← zu; Rechtsklick bietet die Aktionen der Zeile an.
-// debug.hoverValues (DebugHoverValues). Scheitert die Auswertung mit „kein
-// Zugriff“, erklärt OnExplain die Ursache (#840; die Debug-Schicht setzt es,
-// der Tooltip kennt sie nicht), Klicks auf ihre Korrekturen gehen an
-// OnDebugFix.
-// Die IDE zeigt dann keinen eigenen Tooltip: GetHintText und GetHelpInsightHtml
-// liefern '' (Manager). Bedient Atlas die Datei nicht (Hauptschalter, Server
-// fehlt, Sicherung), übernimmt die IDE und der Atlas-Tooltip bleibt zu.
-// Mitlaufender Kopf: Er verdeckt die obersten Zeilen. Steht die Maus auf ihm,
-// gilt der Quelltext, den er zeigt (Bezeichner im Kopf), nie die verdeckte
-// Zeile darunter; wo er keinen zeigt (Zusammenfassung „A › B“, Einrückung,
-// gekürzte Parameterliste), kommt kein Tooltip.
-// Delphi 12 (#281): Tastatur-Ereignisse des Code-Editors gibt es erst ab
-// Delphi 13 (INTACodeEditorEvents370). Dort schließt der Tooltip über den
-// Tastatur-Hook, solange er sichtbar ist.
+﻿/// <summary>Hover-Tooltip im Editor: Maus, Tasten, Zeitgeber und Anfrage an den Server im Hintergrund.</summary>
+/// <remarks>
+/// Hover-Tooltip im Editor (#442) über die Code-Editor-API (ToolsAPI.Editor):
+///   - Mausbewegung im Editor → Bezeichner unter der Maus (Zeile, Wortgrenzen).
+///   - Nach 500 ms Verweilen auf demselben Bezeichner: textDocument/hover (im Hintergrund; die IDE wartet nie auf den
+///   Server)
+///     (TLspSession.HoverResponseAt) und Tooltip unter dem Wort (Kurzform).
+///   - Schließen 300 ms nachdem die Maus Bezeichner und Tooltip verlassen hat;
+///     sofort bei Taste (außer Umschalt, Strg, Alt allein), Mausklick, Scrollen,
+///     Größenänderung, IDE inaktiv (ein Wächter prüft das, solange der Tooltip
+///     offen ist, #414).
+/// Navigation über Typen (#588):
+///   - Klick auf einen Typ (Deklaration, Kette, Pfad) zeigt dessen Inhalt im
+///     selben Fenster (Hover über den Fundort, TAtlasHoverHistory) und heftet
+///     den Tooltip an: Dann schließt er nur mit Esc oder Klick in den Editor.
+///   - Strg+Klick springt zur Deklaration und schließt.
+///   - Tasten über den gemeinsamen Hook, solange der Tooltip sichtbar ist:
+///     Esc schließt; angeheftet Rücktaste bzw. Alt+← zurück; angeheftet oder mit
+///     der Maus über dem Tooltip F12, Umschalt+F12, Strg+C und F1 für den
+///     angezeigten Typ.
+/// Probleme (#398): Liegt unter der Maus ein Problem, zeigt der Tooltip es oben
+/// an, auch ohne Bezeichner (dann nur das Problem). Aktionen unter einem
+/// uses-Hinweis (#621) gehen über OnProblemAction mit der Kennung der
+/// Code-Aktion (uses.remove, uses.removeAll, uses.move) an die Befehle.
+/// Befund-Hover (#909): Die Aktionszeile unter Regelbefunden
+/// (hover.problemActions) meldet rule.fix, rule.suppressLine und
+/// rule.configure (öffnet die Einstellungsseite auf der Regel). Angeheftet oder
+/// mit der Maus über dem Tooltip wendet Alt+Enter die Korrektur an, Tab und
+/// Umschalt+Tab markieren die Aktionen, Enter löst die markierte aus.
+/// Debuggen (#891): Ist der Prozess angehalten, wertet Atlas den Ausdruck unter
+/// der Maus über den Debugger der IDE aus (IAtlasDebugValueSource des Moduls Debugger) und zeigt den
+/// Wert ganz oben; ohne Antwort des Servers nur den Wert. Antwortet der Debugger
+/// verzögert, steht dort „wird ausgewertet …“, bis der Wert kommt. Schalter
+/// debug.hoverValues (DebugHoverValues). Für Listen, Datenmengen, Farben und
+/// die anderen Arten aus debug.visualizers.types bereiten die Visualisierer
+/// (#835) den Wert auf, sobald der Server den Typ gemeldet hat; das gilt auch
+/// unter Win64, wo die Visualisierer der IDE nicht laufen. Den Ersatztext gibt
+/// OnVisualize (die Debug-Schicht setzt es, der Tooltip kennt sie nicht).
+/// Aufklappen (#895): OnDebugTree liefert Zeilen und alten Wert, OnDebugRow
+/// klappt eine Zeile; mit der Maus über dem Tooltip wählen ↑/↓ eine Zeile,
+/// → klappt auf, ← zu; Rechtsklick bietet die Aktionen der Zeile an.
+/// debug.hoverValues (DebugHoverValues). Scheitert die Auswertung mit „kein
+/// Zugriff“, erklärt OnExplain die Ursache (#840; die Debug-Schicht setzt es,
+/// der Tooltip kennt sie nicht), Klicks auf ihre Korrekturen gehen an
+/// OnDebugFix.
+/// Die IDE zeigt dann keinen eigenen Tooltip: GetHintText und GetHelpInsightHtml
+/// liefern '' (Manager). Bedient Atlas die Datei nicht (Hauptschalter, Server
+/// fehlt, Sicherung), übernimmt die IDE und der Atlas-Tooltip bleibt zu.
+/// Mitlaufender Kopf: Er verdeckt die obersten Zeilen. Steht die Maus auf ihm,
+/// gilt der Quelltext, den er zeigt (Bezeichner im Kopf), nie die verdeckte
+/// Zeile darunter; wo er keinen zeigt (Zusammenfassung „A › B“, Einrückung,
+/// gekürzte Parameterliste), kommt kein Tooltip.
+/// Delphi 12 (#281): Tastatur-Ereignisse des Code-Editors gibt es erst ab
+/// Delphi 13 (INTACodeEditorEvents370). Dort schließt der Tooltip über den
+/// Tastatur-Hook, solange er sichtbar ist.</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.Editor;
 interface
 
 uses
@@ -97,6 +98,7 @@ type
   TAtlasHoverStickySource = reference to function(const AView: IOTAEditView; AX, AY, AColumn: Integer;
     out ALine, AIndex: Integer): TAtlasHoverStickyHit;
 
+  /// <summary>Hover-Tooltip im Editor: Editor-Ereignisse, Tasten und Zeitgeber.</summary>
   TAtlasEditorHover = class(TAtlasEditorHoverActions)
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -111,6 +113,7 @@ type
       function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
       procedure HandleKey(AKey: Word; AShift: TShiftState); override;
     public
+      /// <summary>Tasten des Tooltips für AOwner; nach Vervollständigung und Parameter-Hint an der Reihe.</summary>
       constructor Create(AOwner: TAtlasEditorHover);
     end;
   public const
@@ -133,9 +136,11 @@ type
     // Blendet Help Insight der IDE aus, solange der Atlas-Tooltip gilt (Delphi 12 merkt sich den Schalter nicht).
     FHelpInsight: TAtlasIdeHelpInsightGuard;
     FStickySource: TAtlasHoverStickySource;
+    /// <summary>Fokus, Datei und oberste Zeile des oberen Editors, zum Vergleich mit dem Stand beim Anzeigen.</summary>
     function WindowState: TAtlasEditorWindowState;
     /// <summary>Wächter für Help Insight der IDE anlegen.</summary>
     procedure CreateHelpInsightGuard;
+    /// <summary>Maus im Editor: Wort oder Problem unter ihr bestimmen und den Tooltip zeigen bzw. schließen.</summary>
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
     /// <summary>Stelle unter der Maus in einer Datei, die Atlas bedient; False sonst.</summary>
     function MousePos(const AEditor: TWinControl; AX, AY: Integer; out APos: TAtlasHoverMousePos): Boolean;
@@ -146,23 +151,37 @@ type
     function ProblemKey(const APos: TAtlasHoverMousePos): string;
     /// <summary>Zeitgeber nach dem Schlüssel unter der Maus: anzeigen, offen lassen oder schließen.</summary>
     procedure TrackKey(const AKey: string);
+    /// <summary>Mausklick im Editor schließt den Tooltip.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
     {$IF CompilerVersion >= 37.0}
+    /// <summary>Taste im Editor schließt den Tooltip; Umschalt, Strg und Alt allein nicht.</summary>
     procedure EditorKeyDown(const Editor: TWinControl; Key: Word; Shift: TShiftState; var Handled: Boolean);
     {$ENDIF}
+    /// <summary>Scrollen im Editor schließt den Tooltip.</summary>
     procedure EditorScrolled(const Editor: TWinControl; const Direction: TCodeEditorScrollDirection);
+    /// <summary>Größenänderung des Editors schließt den Tooltip.</summary>
     procedure EditorResized(const Editor: TWinControl);
+    /// <summary>Zeigt die Antwort AData samt Problemen und Debug-Wert, solange die Maus noch über dem Editor
+    /// steht.</summary>
     procedure ShowData(const AData: TAtlasHoverData);
+    /// <summary>Pause vorbei: Probleme und Debug-Wert holen und den Hover beim Server anfragen bzw. nur die Probleme
+    /// zeigen.</summary>
     procedure ShowTimerTick(Sender: TObject);
     /// <summary>textDocument/hover im Hintergrund; das Ergebnis zeigt ShowData im Hauptthread.</summary>
     procedure RequestHover(ASession: TLspSession);
+    /// <summary>Schließt den Tooltip, wenn die Maus Wort und Tooltip verlassen hat und er nicht angeheftet
+    /// ist.</summary>
     procedure HideTimerTick(Sender: TObject);
+    /// <summary>Schließt den Tooltip, wenn Anwendung, Editor-Tab, Fokus oder Scrollstand sich geändert haben.</summary>
     procedure WatchTimerTick(Sender: TObject);
     /// <summary>Zustand des Tooltips für die Tastenauswahl (TAtlasHoverKeys).</summary>
     function KeyState: TAtlasHoverKeyState;
+    /// <summary>Will der Tooltip die Taste? Ohne Tastatur-Ereignisse des Editors schließen andere Tasten
+    /// danach.</summary>
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean;
     /// <summary>Pfeile im aufgeklappten Debug-Wert (#895): wählen, → auf-, ← zuklappen.</summary>
     procedure DebugTreeKey(ACommand: TAtlasHoverKeyCommand);
+    /// <summary>Gibt die Taste an den Tooltip; Fehler gehen an die Sicherung.</summary>
     procedure HandleKey(AKey: Word; AShift: TShiftState);
   public
     /// <summary>ARules: Entscheidungen ohne Fenster (Atlas.IDE.Editor.Hover.Providers.Rules).</summary>

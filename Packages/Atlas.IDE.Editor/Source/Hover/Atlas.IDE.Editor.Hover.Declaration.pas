@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Hover.Declaration;
-
-// Deklaration im Hover lesen (#835, #1455): Der Tooltip rechnet den Typ aus
-// der Deklaration selbst und gibt ihn den Modulen (Visualisierer des
-// Debuggers) als ersten Eintrag der Typkette. Liegt in Base, weil Base das
-// Debugger-Modul nicht kennen darf.
+﻿/// <summary>Deklaration im Hover lesen: Typ aus der Deklaration für Visualisierer und Module.</summary>
+/// <remarks>
+/// Deklaration im Hover lesen (#835, #1455): Der Tooltip rechnet den Typ aus
+/// der Deklaration selbst und gibt ihn den Modulen (Visualisierer des
+/// Debuggers) als ersten Eintrag der Typkette. Liegt in Base, weil Base das
+/// Debugger-Modul nicht kennen darf.</remarks>
+unit Atlas.IDE.Editor.Hover.Declaration;
 
 interface
 

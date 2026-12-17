@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.EditorCommit;
-
-// Vervollständigung im Editor (#410), Stufe Übernehmen: ein Undo-Schritt (CreateUndoableWriter) für Name,
-// uses-Ergänzung und weitere Änderungen des Eintrags, Klammern (#430), Befehl des Eintrags (#473); Code-Vorlagen
-// (#51) mit Einrückung der Zeile und Platzhalter-Modus (Atlas.IDE.Editor.Completion.Hosting.Placeholders). Ein nicht
-// sichtbares Mitglied (#2108) setzt nichts ein, sondern bietet die Aktionen seines Befehls an. Kette:
-// Atlas.IDE.Editor.Completion.Hosting.EditorState.
+﻿/// <summary>Vervollständigung im Editor, Stufe Übernehmen: Name, uses, Klammern, Befehl und Code-Vorlagen in einem
+/// Undo-Schritt.</summary>
+/// <remarks>
+/// Vervollständigung im Editor (#410), Stufe Übernehmen: ein Undo-Schritt (CreateUndoableWriter) für Name,
+/// uses-Ergänzung und weitere Änderungen des Eintrags, Klammern (#430), Befehl des Eintrags (#473); Code-Vorlagen
+/// (#51) mit Einrückung der Zeile und Platzhalter-Modus (Atlas.IDE.Editor.Completion.Hosting.Placeholders). Ein nicht
+/// sichtbares Mitglied (#2108) setzt nichts ein, sondern bietet die Aktionen seines Befehls an. Kette:
+/// Atlas.IDE.Editor.Completion.Hosting.EditorState.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.EditorCommit;
 
 interface
 
@@ -22,6 +24,7 @@ type
   /// <summary>Code-Aktionen zur Wahl anbieten wie bei der Glühbirne; setzt die Kompositionswurzel ein.</summary>
   TAtlasOfferActionsProc = reference to procedure(const AActions: TArray<TLspCodeAction>);
 
+  /// <summary>Stufe Übernehmen der Vervollständigung im Editor.</summary>
   TAtlasEditorCompletionCommit = class(TAtlasEditorCompletionOpen)
   private
     FOnOfferActions: TAtlasOfferActionsProc;
@@ -32,6 +35,8 @@ type
     procedure WriteEdits(const AView: IOTAEditView; const AEdits: TAtlasCommitEdits;
       const AContext: TAtlasCommitContext);
   protected
+    /// <summary>Übernimmt AItem an der offenen Stelle; Vorlagen mit Platzhaltern, sonst Name und Änderungen als ein
+    /// Undo-Schritt.</summary>
     procedure Commit(const AItem: TAtlasCompletionItem);
     /// <summary>Setzt die Vorlage von AItem statt des Worts bis AEnd (0-basiert) ein.</summary>
     procedure CommitSnippet(const AView: IOTAEditView; const AItem: TAtlasCompletionItem; const AText,

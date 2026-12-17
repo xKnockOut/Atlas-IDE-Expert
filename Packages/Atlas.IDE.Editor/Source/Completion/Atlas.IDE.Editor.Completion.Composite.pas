@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Editor.Completion.Composite;
-
-// Führt mehrere Datenquellen der Vervollständigung zusammen (#408). Ein Query
-// geht an alle Quellen; ihre Teilmengen werden sofort weitergereicht, Complete
-// kommt einmal, wenn alle Quellen fertig sind. Nach Cancel oder einem neuen
-// Query gelangt nichts mehr aus dem alten Query an dessen Senke, auch wenn sich
-// eine Quelle nicht daran hält.
-// Absturzsicherheit (#493): Jede Quelle läuft mit Zeitlimit (TAtlasTimeLimit,
-// Standard 200 ms) und über die Sicherung je Quelle. Wirft eine Quelle, hängt
-// sie oder ist sie abgeschaltet, gilt ihr Teil als fertig; die übrigen Quellen
-// liefern weiter. Nach 3 Fehlern in 5 Minuten fällt nur diese Quelle aus.
-// Eine Zeitüberschreitung ist kein Fehler: Sie zählt nicht zur Sicherung,
-// sondern steht als „langsam“ im Protokoll (ReportProviderSlow). Früher
-// schaltete ein beschäftigter Rechner so nach drei langsamen Anfragen die
-// Quelle ab. Damit eine Quelle, die länger braucht, nicht bei jedem Tastendruck
-// einen weiteren Arbeiter belegt, wird sie übersprungen, solange ihr voriger
-// Aufruf noch läuft. Jeder Eintrag merkt sich das Package, in dem der Code der
-// Quelle liegt: Hängt ihr Aufruf, wenn sich das Modul dieses Packages abmeldet,
-// hält TAtlasOverdueThreads dieses Package fest und nicht nur Base.
-// Diagnosemodus (#479): Ist die Messung an, meldet jede Teilsenke beim ersten
-// Complete Name, Dauer seit ihrem Query und Zahl ihrer Einträge an
-// TAtlasQueryTimings (auch bei Fehler oder Zeitlimit); aus nimmt sie keinen
-// Zeitstempel.
+﻿/// <summary>Sammlung der Datenquellen der Vervollständigung: ein Query an alle Quellen, je Quelle mit Zeitlimit und
+/// Sicherung.</summary>
+/// <remarks>
+/// Führt mehrere Datenquellen der Vervollständigung zusammen (#408). Ein Query
+/// geht an alle Quellen; ihre Teilmengen werden sofort weitergereicht, Complete
+/// kommt einmal, wenn alle Quellen fertig sind. Nach Cancel oder einem neuen
+/// Query gelangt nichts mehr aus dem alten Query an dessen Senke, auch wenn sich
+/// eine Quelle nicht daran hält.
+/// Absturzsicherheit (#493): Jede Quelle läuft mit Zeitlimit (TAtlasTimeLimit,
+/// Standard 200 ms) und über die Sicherung je Quelle. Wirft eine Quelle, hängt
+/// sie oder ist sie abgeschaltet, gilt ihr Teil als fertig; die übrigen Quellen
+/// liefern weiter. Nach 3 Fehlern in 5 Minuten fällt nur diese Quelle aus.
+/// Eine Zeitüberschreitung ist kein Fehler: Sie zählt nicht zur Sicherung,
+/// sondern steht als „langsam“ im Protokoll (ReportProviderSlow). Früher
+/// schaltete ein beschäftigter Rechner so nach drei langsamen Anfragen die
+/// Quelle ab. Damit eine Quelle, die länger braucht, nicht bei jedem Tastendruck
+/// einen weiteren Arbeiter belegt, wird sie übersprungen, solange ihr voriger
+/// Aufruf noch läuft. Jeder Eintrag merkt sich das Package, in dem der Code der
+/// Quelle liegt: Hängt ihr Aufruf, wenn sich das Modul dieses Packages abmeldet,
+/// hält TAtlasOverdueThreads dieses Package fest und nicht nur Base.
+/// Diagnosemodus (#479): Ist die Messung an, meldet jede Teilsenke beim ersten
+/// Complete Name, Dauer seit ihrem Query und Zahl ihrer Einträge an
+/// TAtlasQueryTimings (auch bei Fehler oder Zeitlimit); aus nimmt sie keinen
+/// Zeitstempel.</remarks>
+unit Atlas.IDE.Editor.Completion.Composite;
 
 interface
 
@@ -42,12 +44,20 @@ type
       FSink: IAtlasCompletionSink;
       FRemaining: Integer;
     public
+      /// <summary>Zustand für ASink; ACount Quellen müssen fertig melden, bevor Complete an ASink geht.</summary>
       constructor Create(const ASink: IAtlasCompletionSink; ACount: Integer);
       destructor Destroy; override;
+      /// <summary>Reicht AItems an die Senke weiter, solange der Query nicht abgebrochen ist; leere Mengen
+      /// nicht.</summary>
       procedure Add(const AItems: TAtlasCompletionItems);
+      /// <summary>Meldet der Senke eine gekürzte Liste; eine gekürzte Quelle kürzt die ganze Liste.</summary>
       procedure Incomplete;
+      /// <summary>Reicht den Hinweis bei unvollständigem Code an die Senke weiter.</summary>
       procedure Syntax(const ANotice: TAtlasSyntaxNotice);
+      /// <summary>Eine Quelle ist fertig; nach der letzten geht Complete einmal an die Senke, danach nichts
+      /// mehr.</summary>
       procedure PartDone;
+      /// <summary>Trennt die Senke ab; danach erreicht sie nichts mehr aus diesem Query.</summary>
       procedure Cancel;
     end;
 
@@ -63,10 +73,16 @@ type
       FStarted: Int64;
       FCount: Integer;
     public
+      /// <summary>Teilsenke der Quelle AName für AState; ATimingId &gt; 0 misst ihre Dauer im
+      /// Diagnosemodus.</summary>
       constructor Create(AState: TQueryState; const AName: string; ATimingId: Integer);
+      /// <inheritdoc/>
       procedure AddItems(const AItems: TAtlasCompletionItems);
+      /// <inheritdoc/>
       procedure MarkIncomplete;
+      /// <inheritdoc/>
       procedure MarkSyntax(const ANotice: TAtlasSyntaxNotice);
+      /// <inheritdoc/>
       procedure Complete;
     end;
     /// <summary>Läuft der vorige Aufruf einer Quelle noch (nach dem Zeitlimit aufgegeben)? Lebt, solange ein
@@ -92,6 +108,8 @@ type
     FTimeLimitMs: Integer;
     /// <summary>Quelle antwortet nicht in der Zeit: Teil abschließen, Abbruch anfordern, melden.</summary>
     procedure Abandon(const AEntry: TEntry; const APart: IAtlasCompletionSink);
+    /// <summary>Fragt die Quelle AEntry mit Zeitlimit; abgeschaltet oder noch beschäftigt gilt ihr Teil APart sofort
+    /// als fertig.</summary>
     procedure QueryOne(const AEntry: TEntry; const AContext: TAtlasContext; const APart: IAtlasCompletionSink);
     /// <summary>Arbeit eines Arbeiters für AEntry: fragt die Quelle, misst sie und gibt Running wieder frei.
     /// </summary>
@@ -100,6 +118,7 @@ type
   public
     /// <summary>Name einer Quelle ohne IAtlasNamedProvider, in der Sprache der Oberfläche.</summary>
     class function DefaultName: string; static;
+    /// <summary>Leere Sammlung mit dem Standard-Zeitlimit.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Quelle anmelden; ihr Name (IAtlasNamedProvider) gilt für die Sicherung je Quelle.</summary>
@@ -107,7 +126,9 @@ type
     /// <summary>Zeitlimit je Quelle im aufrufenden Thread; -1 (Standard) = TAtlasTimeLimit.LimitMs.</summary>
     property TimeLimitMs: Integer read FTimeLimitMs write FTimeLimitMs;
     { IAtlasCompletionProvider }
+    /// <inheritdoc/>
     procedure Query(const AContext: TAtlasContext; const ASink: IAtlasCompletionSink);
+    /// <inheritdoc/>
     procedure Cancel;
   end;
 

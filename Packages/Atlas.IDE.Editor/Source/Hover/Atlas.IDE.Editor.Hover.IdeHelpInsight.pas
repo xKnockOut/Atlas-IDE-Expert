@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Editor.Hover.IdeHelpInsight;
-
-// Help Insight der IDE neben dem Atlas-Tooltip: Delphi 12 merkt sich den
-// Schalter „Symbolbeschreibung“ für einen fremden Code-Insight-Manager nicht
-// (nicht in der Registry, nach jedem Start wieder an), und die IDE öffnet ihr
-// Fenster auch, wenn der Manager leeres HTML liefert. Atlas blendet das
-// Fenster deshalb aus, sobald es erscheint. Hier steht nur die Entscheidung;
-// Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight beobachtet die Fenster.
-// - Welche Datei zählt: die im Editor unter der Maus (Help Insight erscheint
-//   beim Zeigen); ist keine bekannt, die im obersten Editor.
-// - Der Wächter hängt am internen Klassennamen. Hat er in einer Sitzung, in
-//   der Atlas den Tooltip zeigte, nie ein solches Fenster gesehen, steht das
-//   im Protokoll: Dann hat die IDE die Klasse umbenannt oder Help Insight ist
-//   aus.
-// - Delphi 13: Ob die IDE die Schalter dort behält und der Umweg entfallen
-//   kann, ist nicht geprüft; er gilt für beide Fassungen.
+﻿/// <summary>Entscheidung, ob Atlas das Fenster von Help Insight neben dem eigenen Tooltip ausblendet.</summary>
+/// <remarks>
+/// Help Insight der IDE neben dem Atlas-Tooltip: Delphi 12 merkt sich den
+/// Schalter „Symbolbeschreibung“ für einen fremden Code-Insight-Manager nicht
+/// (nicht in der Registry, nach jedem Start wieder an), und die IDE öffnet ihr
+/// Fenster auch, wenn der Manager leeres HTML liefert. Atlas blendet das
+/// Fenster deshalb aus, sobald es erscheint. Hier steht nur die Entscheidung;
+/// Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight beobachtet die Fenster.
+/// - Welche Datei zählt: die im Editor unter der Maus (Help Insight erscheint
+///   beim Zeigen); ist keine bekannt, die im obersten Editor.
+/// - Der Wächter hängt am internen Klassennamen. Hat er in einer Sitzung, in
+///   der Atlas den Tooltip zeigte, nie ein solches Fenster gesehen, steht das
+///   im Protokoll: Dann hat die IDE die Klasse umbenannt oder Help Insight ist
+///   aus.
+/// - Delphi 13: Ob die IDE die Schalter dort behält und der Umweg entfallen
+///   kann, ist nicht geprüft; er gilt für beide Fassungen.</remarks>
+unit Atlas.IDE.Editor.Hover.IdeHelpInsight;
 
 interface
 

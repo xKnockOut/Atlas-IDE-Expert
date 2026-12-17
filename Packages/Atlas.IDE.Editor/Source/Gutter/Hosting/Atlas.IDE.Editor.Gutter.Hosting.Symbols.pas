@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Gutter.Hosting.Symbols;
-
-// Zeichnet die Symbole der Atlas-Spalte (TAtlasIdeGutterColumn) in ihre Zelle:
-// ✕ Fehler, ▲ Warnung, ● Hinweis, ◆ Code-Aktion, ↑/↓ Überschreibungen. Größe
-// aus der Zelle, Farbe aus TAtlasGutterPanel.SymbolColor passend zum Grund der
-// Rinne. Nur im Hauptthread.
+﻿/// <summary>Zeichnet die Symbole der Atlas-Spalte in ihre Zelle, in Größe und Farbe passend zum Grund.</summary>
+/// <remarks>
+/// Zeichnet die Symbole der Atlas-Spalte (TAtlasIdeGutterColumn) in ihre Zelle:
+/// ✕ Fehler, ▲ Warnung, ● Hinweis, ◆ Code-Aktion, ↑/↓ Überschreibungen. Größe
+/// aus der Zelle, Farbe aus TAtlasGutterPanel.SymbolColor passend zum Grund der
+/// Rinne. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Gutter.Hosting.Symbols;
 
 interface
 

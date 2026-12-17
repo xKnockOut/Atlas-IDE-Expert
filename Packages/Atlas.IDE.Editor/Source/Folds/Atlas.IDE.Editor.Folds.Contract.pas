@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Folds.Contract;
-
-// Vertrag des Features Faltungen (#1814, editor.regionFolds): Typen der Regionen, die Rechnung als Interface für
-// das Hosting (IAtlasRegionFolds) und die Befehle als Methodenreferenzen für Menü und Befehle
-// (TAtlasRegionFoldActions). Die Rechnung steht in Atlas.IDE.Editor.Folds.Regions, die Composition des Features
-// reicht sie dem Hosting.
+﻿/// <summary>Vertrag des Features Faltungen: Regionen, Rechnung für das Hosting und Befehle für Menü und
+/// Befehlspalette.</summary>
+/// <remarks>
+/// Vertrag des Features Faltungen (#1814, editor.regionFolds): Typen der Regionen, die Rechnung als Interface für
+/// das Hosting (IAtlasRegionFolds) und die Befehle als Methodenreferenzen für Menü und Befehle
+/// (TAtlasRegionFoldActions). Die Rechnung steht in Atlas.IDE.Editor.Folds.Regions, die Composition des Features
+/// reicht sie dem Hosting.</remarks>
+unit Atlas.IDE.Editor.Folds.Contract;
 
 interface
 
@@ -23,6 +25,7 @@ type
     StartLine: Integer;
     EndLine: Integer;
     Depth: Integer;
+    /// <summary>Region von Zeile AStartLine bis AEndLine in Schachteltiefe ADepth.</summary>
     class function Create(AStartLine, AEndLine, ADepth: Integer): TAtlasRegion; static;
     /// <summary>Liegt ALine in der Region (Kopf- und Schlusszeile eingeschlossen)?</summary>
     function Contains(ALine: Integer): Boolean;

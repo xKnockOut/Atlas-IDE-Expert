@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.View;
-
-// Inhalt des Hover-Tooltips ohne VCL: was er zeigt (TAtlasHoverView), die
-// Schalter der published-Mitglieder (#110), die Aktionen unter Problemen
-// (#621, #896) und die Erklärungen zu Compilermeldungen (#54). Den Satz
-// rechnet Atlas.IDE.Editor.Hover.Hosting.Layout.
-// Beispiele aus dem Regelkatalog (#145): Examples hat je Problem den Katalogtext;
-// ist seine Id gesetzt, zeigt der Satz Beschreibung und Beispiel falsch/richtig
-// über der Aktionszeile und der Link heißt „Beispiel ausblenden“.
+﻿/// <summary>Inhalt des Hover-Tooltips ohne VCL: gezeigte Daten, Schalter, Aktionen unter Problemen und
+/// Erklärungen.</summary>
+/// <remarks>
+/// Inhalt des Hover-Tooltips ohne VCL: was er zeigt (TAtlasHoverView), die
+/// Schalter der published-Mitglieder (#110), die Aktionen unter Problemen
+/// (#621, #896) und die Erklärungen zu Compilermeldungen (#54). Den Satz
+/// rechnet Atlas.IDE.Editor.Hover.Hosting.Layout.
+/// Beispiele aus dem Regelkatalog (#145): Examples hat je Problem den Katalogtext;
+/// ist seine Id gesetzt, zeigt der Satz Beschreibung und Beispiel falsch/richtig
+/// über der Aktionszeile und der Link heißt „Beispiel ausblenden“.</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.View;
 
 interface
 
@@ -36,11 +38,15 @@ type
     const
       /// <summary>Höchstens so viele weitere Stellen je Problem im Hover (#896).</summary>
       cMaxRelated = 64;
+    /// <summary>Index der Klickfläche zu Problem AProblem, Aktion AAction und weiterer Stelle AItem.</summary>
     class function Encode(AProblem: Integer; AAction: TAtlasHoverProblemAction; AItem: Integer): Integer; overload;
       static;
+    /// <summary>Index der Klickfläche zu Problem AProblem und Aktion AAction, ohne weitere Stelle.</summary>
     class function Encode(AProblem: Integer; AAction: TAtlasHoverProblemAction): Integer; overload; static;
+    /// <summary>Zerlegt den Index ACode in Problem, Aktion und weitere Stelle.</summary>
     class procedure Decode(ACode: Integer; out AProblem: Integer; out AAction: TAtlasHoverProblemAction;
       out AItem: Integer); overload; static;
+    /// <summary>Zerlegt den Index ACode in Problem und Aktion.</summary>
     class procedure Decode(ACode: Integer; out AProblem: Integer; out AAction: TAtlasHoverProblemAction); overload;
       static;
   end;
@@ -52,7 +58,9 @@ type
   private class var
     FSource: TFunc<Boolean>;
   public
+    /// <summary>Wird „Fehlalarm melden …“ gerade angeboten? Ohne Quelle nicht.</summary>
     class function Offered: Boolean; static;
+    /// <summary>Frage der Komposition; nil = nie angeboten.</summary>
     class property Source: TFunc<Boolean> read FSource write FSource;
   end;
 
@@ -101,6 +109,7 @@ type
     AllMembersView: Boolean;
     TypeMethodsOpen: Boolean;
     AllTypeMembers: Boolean;
+    /// <summary>Inhalt zu AData ohne Probleme und Debug-Wert; Verwendungen noch unbekannt.</summary>
     class function Create(const AData: TAtlasHoverData): TAtlasHoverView; static;
     /// <summary>Schaltet den Schalter AToggle der published-Mitglieder um (#110).</summary>
     procedure Toggle(AToggle: TAtlasHoverPublishedToggle);

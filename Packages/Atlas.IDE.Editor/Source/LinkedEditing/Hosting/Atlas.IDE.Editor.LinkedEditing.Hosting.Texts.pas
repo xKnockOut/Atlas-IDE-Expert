@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Hosting.Texts;
-
-// Texte von „Bezeichner mitziehen“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Texte von „Bezeichner mitziehen“ im Editor auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte von „Bezeichner mitziehen“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Hosting.Texts;
 
 interface
 
@@ -13,6 +14,7 @@ type
 
   TAtlasLinkedEditingUiTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasLinkedEditingUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasLinkedEditingUiTextId; const AArgs: array of const): string; static;

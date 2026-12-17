@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Adapters.ProblemFixes;
-
-// Code-Aktionen an einem Befund als IAtlasProblemFixes für das Fenster „Atlas-Prüfung“ in Base (#909, #2935). Die
-// Shell reicht das Anwenden (TAtlasIdeEditorCommands.ApplyTagged) als Methodenreferenz herein und meldet den Adapter
-// an und ab. Nur im Hauptthread.
+﻿/// <summary>Code-Aktionen an einem Befund als IAtlasProblemFixes für das Fenster „Atlas-Prüfung“.</summary>
+/// <remarks>
+/// Code-Aktionen an einem Befund als IAtlasProblemFixes für das Fenster „Atlas-Prüfung“ in Base (#909, #2935). Die
+/// Shell reicht das Anwenden (TAtlasIdeEditorCommands.ApplyTagged) als Methodenreferenz herein und meldet den Adapter
+/// an und ab. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Adapters.ProblemFixes;
 
 interface
 
@@ -18,7 +19,9 @@ type
   private
     FApply: TAtlasApplyTaggedProc;
   public
+    /// <summary>Adapter über AApply, das die Aktion mit Marke an einer Stelle ausführt.</summary>
     constructor Create(const AApply: TAtlasApplyTaggedProc);
+    /// <inheritdoc/>
     procedure ApplyTagged(const AProblem: TAtlasProblem; const ATag: string);
   end;
 

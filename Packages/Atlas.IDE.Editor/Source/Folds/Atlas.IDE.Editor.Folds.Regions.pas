@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Editor.Folds.Regions;
-
-// Regionen ({$REGION} … {$ENDREGION}) beim Öffnen einer Datei auf- oder
-// zuklappen (editor.regionFolds), ohne Open Tools API: Werte der Einstellung,
-// Regionen im Text und die Reihenfolge, in der die IDE-Seite sie faltet.
-// Die IDE kennt keinen Befehl „alle Regionen zuklappen“, nur „nächsten Block
-// zu- bzw. aufklappen“ an der Schreibmarke (IOTAElideActions). Deshalb setzt
-// die IDE-Seite die Marke nacheinander auf die Kopfzeile jeder Region:
-// - Zuklappen innen zuerst, damit eine äußere Region ihre inneren schon
-//   gefaltet einschließt; beim Öffnen bleibt die Region mit der Schreibmarke
-//   (und alle um sie herum) offen, sonst müsste die Marke in eine gefaltete
-//   Zeile zurück.
-// - Aufklappen außen zuerst, damit die Kopfzeilen innerer Regionen sichtbar
-//   sind, bevor die Marke dorthin springt.
-// Zeilen 1-basiert wie im Editor. Eine Region zählt nur, wenn {$REGION} bzw.
-// (*$REGION*) am Zeilenanfang steht (Leerraum davor erlaubt), ein passendes
-// {$ENDREGION} folgt und sie mehr als eine Zeile umfasst.
+﻿/// <summary>Regionen beim Öffnen auf- oder zuklappen, ohne Open Tools API: Einstellung, Regionen im Text,
+/// Reihenfolge.</summary>
+/// <remarks>
+/// Regionen ({$REGION} … {$ENDREGION}) beim Öffnen einer Datei auf- oder
+/// zuklappen (editor.regionFolds), ohne Open Tools API: Werte der Einstellung,
+/// Regionen im Text und die Reihenfolge, in der die IDE-Seite sie faltet.
+/// Die IDE kennt keinen Befehl „alle Regionen zuklappen“, nur „nächsten Block
+/// zu- bzw. aufklappen“ an der Schreibmarke (IOTAElideActions). Deshalb setzt
+/// die IDE-Seite die Marke nacheinander auf die Kopfzeile jeder Region:
+/// - Zuklappen innen zuerst, damit eine äußere Region ihre inneren schon
+///   gefaltet einschließt; beim Öffnen bleibt die Region mit der Schreibmarke
+///   (und alle um sie herum) offen, sonst müsste die Marke in eine gefaltete
+///   Zeile zurück.
+/// - Aufklappen außen zuerst, damit die Kopfzeilen innerer Regionen sichtbar
+///   sind, bevor die Marke dorthin springt.
+/// Zeilen 1-basiert wie im Editor. Eine Region zählt nur, wenn {$REGION} bzw.
+/// (*$REGION*) am Zeilenanfang steht (Leerraum davor erlaubt), ein passendes
+/// {$ENDREGION} folgt und sie mehr als eine Zeile umfasst.</remarks>
+unit Atlas.IDE.Editor.Folds.Regions;
 
 interface
 

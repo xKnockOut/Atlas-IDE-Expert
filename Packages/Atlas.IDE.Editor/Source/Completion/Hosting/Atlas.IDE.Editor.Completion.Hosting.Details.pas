@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.Details;
-
-// Detailpanel der Vervollständigung (#424, #426, #427): kein eigenes Fenster,
-// sondern der rechte (bzw. linke) Bereich des Popups, wie im Entwurf ein
-// Rahmen mit Trennlinie. Inhalt von oben nach unten:
-//   1. Tags: Sichtbarkeit und Direktiven als umrandete Marken, deprecated in Warnfarbe
-//   2. Deklaration in der Editorschrift, eingefärbt, umbrechend
-//   3. Unit · Klasse, gedämpft; bei Units im uses-Abschnitt (#469) Pfad, exportierte Typen, Zirkelbezug in
-//      Fehlerfarbe und der Abschnitt, in dem die Unit schon steht
-//   4. Trennlinie
-//   5. bei deprecated "Veraltet: …" in Warnfarbe
-//   6. XMLDoc formatiert (#654, #770) wie im Hover-Tooltip: Beschreibung, dann
-//      unter Überschriften Parameter in der Reihenfolge der Signatur,
-//      Typparameter, Rückgabe, Wert, Ausnahmen, Hinweise, Beispiel, Siehe auch.
-//      Zugeklappt (hints.xmlDocExpand) nur die Beschreibung mit „Mehr anzeigen ▾“;
-//      der Klick klappt auf, „wie zuletzt“ gilt getrennt vom Tooltip. Ist das
-//      Panel höher als das Popup, scrollt nur die Doku mit dem Mausrad. Text
-//      lässt sich markieren; Verweise mit Strg+Klick und Links sind anklickbar.
-// Bei Überladungen (#425) steht oben "Überladung ‹ 2 / 3 ›"; die Pfeile sind
-// klickbar. Leere Abschnitte entfallen. Ohne Details (z. B. Schlüsselwort) steht
-// ein gedämpfter Hinweis, damit das Popup beim Blättern nicht schmaler wird.
+﻿/// <summary>Detailpanel der Vervollständigung im Popup: Marken, Deklaration, Überladungen und rollbare Doku.</summary>
+/// <remarks>
+/// Detailpanel der Vervollständigung (#424, #426, #427): kein eigenes Fenster,
+/// sondern der rechte (bzw. linke) Bereich des Popups, wie im Entwurf ein
+/// Rahmen mit Trennlinie. Inhalt von oben nach unten:
+///   1. Tags: Sichtbarkeit und Direktiven als umrandete Marken, deprecated in Warnfarbe
+///   2. Deklaration in der Editorschrift, eingefärbt, umbrechend
+///   3. Unit · Klasse, gedämpft; bei Units im uses-Abschnitt (#469) Pfad, exportierte Typen, Zirkelbezug in
+///      Fehlerfarbe und der Abschnitt, in dem die Unit schon steht
+///   4. Trennlinie
+///   5. bei deprecated "Veraltet: …" in Warnfarbe
+///   6. XMLDoc formatiert (#654, #770) wie im Hover-Tooltip: Beschreibung, dann
+///      unter Überschriften Parameter in der Reihenfolge der Signatur,
+///      Typparameter, Rückgabe, Wert, Ausnahmen, Hinweise, Beispiel, Siehe auch.
+///      Zugeklappt (hints.xmlDocExpand) nur die Beschreibung mit „Mehr anzeigen ▾“;
+///      der Klick klappt auf, „wie zuletzt“ gilt getrennt vom Tooltip. Ist das
+///      Panel höher als das Popup, scrollt nur die Doku mit dem Mausrad. Text
+///      lässt sich markieren; Verweise mit Strg+Klick und Links sind anklickbar.
+/// Bei Überladungen (#425) steht oben "Überladung ‹ 2 / 3 ›"; die Pfeile sind
+/// klickbar. Leere Abschnitte entfallen. Ohne Details (z. B. Schlüsselwort) steht
+/// ein gedämpfter Hinweis, damit das Popup beim Blättern nicht schmaler wird.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.Details;
 
 interface
 
@@ -42,10 +43,12 @@ type
     Font: TFont;
     UIFont: TFont;
     PPI: Integer;
+    /// <summary>Fläche aus ACanvas, AColors, Editorschrift AFont, Beschriftungsschrift AUIFont und APPI.</summary>
     class function Create(ACanvas: TCanvas; const AColors: TAtlasColors; AFont, AUIFont: TFont;
       APPI: Integer): TAtlasDetailSurface; static;
   end;
 
+  /// <summary>Inhalt des Detailpanels: misst und zeichnet die Details des gewählten Eintrags.</summary>
   TAtlasDetailView = class
   private
     FDetails: TAtlasItemDetails;
@@ -64,8 +67,11 @@ type
     FDecl: TAtlasStyledText;
     FDeclLines: TArray<TPoint>;
     FDeclKey: string;
+    /// <summary>Schreibzugriff für Details: setzt Doku und Deklaration neu, der Umbruch folgt beim nächsten
+    /// Zeichnen.</summary>
     procedure SetDetails(const AValue: TAtlasItemDetails);
   public
+    /// <summary>Leeres Panel mit eigener Doku-Ansicht.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Doku der Details; bei fremden Servern aus Summary, Params, Returns, Exceptions, Remarks.</summary>
@@ -74,23 +80,30 @@ type
     function InDoc(AX, AY: Integer): Boolean;
     /// <summary>Link der Doku unter (AX, AY) in Fensterkoordinaten; -1 ohne.</summary>
     function DocLinkAt(AX, AY: Integer): Integer;
+    /// <summary>Rollt die Doku um ASteps Mausrad-Schritte; False, wenn sie schon am Rand steht.</summary>
     function ScrollDoc(ASteps: Integer): Boolean;
     /// <summary>„Mehr/Weniger anzeigen“ (#770): klappt um und merkt den Zustand; True = aufgeklappt.</summary>
     function ToggleDoc(ACanvas: TCanvas): Boolean;
+    /// <summary>Doku-Ansicht des Panels; gehört dem Panel.</summary>
     property Doc: TAtlasDocView read FDoc;
+    /// <summary>Linker Rand der Doku nach dem letzten Zeichnen (Fensterkoordinaten).</summary>
     property DocLeft: Integer read FDocLeft;
+    /// <summary>Oberer Rand der Doku nach dem letzten Zeichnen (Fensterkoordinaten).</summary>
     property DocTop: Integer read FDocTop;
     /// <summary>Höchste Höhe des Panels; darüber scrollt die Doku (0 = unbegrenzt).</summary>
     property MaxHeight: Integer read FMaxHeight write FMaxHeight;
     /// <summary>Zeichnet (ADraw) bzw. misst den Inhalt in ABounds auf ASurface; liefert die benötigte Höhe.
     /// </summary>
     function Render(const ASurface: TAtlasDetailSurface; const ABounds: TRect; ADraw: Boolean): Integer;
+    /// <summary>Gezeigte Details des gewählten Eintrags.</summary>
     property Details: TAtlasItemDetails read FDetails write SetDetails;
     /// <summary>Gezeigte Überladung (0-basiert) und Anzahl; Anzahl 1 = keine Kopfzeile.</summary>
     property OverloadIndex: Integer read FOverloadIndex write FOverloadIndex;
+    /// <summary>Zahl der Überladungen; 1 = keine Kopfzeile.</summary>
     property OverloadCount: Integer read FOverloadCount write FOverloadCount;
     /// <summary>Klickflächen der Pfeile nach dem letzten Zeichnen (Fensterkoordinaten).</summary>
     property PreviousRect: TRect read FPreviousRect;
+    /// <summary>Klickfläche des Pfeils zur nächsten Überladung.</summary>
     property NextRect: TRect read FNextRect;
   end;
 

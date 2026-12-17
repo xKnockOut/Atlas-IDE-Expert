@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.InlayHints.Providers.Rules;
-
-// Umsetzung des Vertrags der Inlay-Hints (#3093): reicht an die Logik ohne Fenster weiter (TAtlasInlayPlan,
-// TAtlasInlayPillHits, TAtlasInlayHintStore). Die Komposition des Moduls legt TAtlasInlayRules an und gibt sie dem
-// Zeichner im Editor; Speicher und Klickflächen entstehen über NewStore und NewHits.
+﻿/// <summary>Umsetzung des Vertrags der Inlay-Hints über die Logik ohne Fenster.</summary>
+/// <remarks>
+/// Umsetzung des Vertrags der Inlay-Hints (#3093): reicht an die Logik ohne Fenster weiter (TAtlasInlayPlan,
+/// TAtlasInlayPillHits, TAtlasInlayHintStore). Die Komposition des Moduls legt TAtlasInlayRules an und gibt sie dem
+/// Zeichner im Editor; Speicher und Klickflächen entstehen über NewStore und NewHits.</remarks>
+unit Atlas.IDE.Editor.InlayHints.Providers.Rules;
 
 interface
 
@@ -13,18 +14,29 @@ uses
 type
   TAtlasInlayRules = class(TInterfacedObject, IAtlasInlayRules)
   public
+    /// <inheritdoc/>
     function IsSource(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function FetchDue(AHasView, AChanged: Boolean; AQuietMs: UInt64; ARetryReached, ACodeInFront: Boolean): Boolean;
+    /// <inheritdoc/>
     procedure VisibleLines(ATopRow, ARows: Integer; out AFirst, ALast: Integer);
+    /// <inheritdoc/>
     function KeepShown(var AHints: TAtlasInlayLine; AOn: TAtlasInlayKinds; AEndOn: Boolean;
       const AHidden: TAtlasInlayHiddenFunc): Boolean;
+    /// <inheritdoc/>
     function SameLine(const AEditorLine, AStored: string; ATabWidth: Integer): Boolean;
+    /// <inheritdoc/>
     function TailColumn(const AStored: string; ATabWidth: Integer): Integer;
+    /// <inheritdoc/>
     function FontSize(AEditorSize: Integer): Integer;
+    /// <inheritdoc/>
     function CountsAsClick(ALeft: Boolean; AShift: TShiftState): Boolean;
+    /// <inheritdoc/>
     function HitStillShown(const AHit: TAtlasInlayPillHit; AEndOn, AMethodOn, AMethodStored: Boolean;
       AMethodCharacter: Integer): Boolean;
+    /// <inheritdoc/>
     function NewStore: IAtlasInlayHintStore;
+    /// <inheritdoc/>
     function NewHits: IAtlasInlayPillHits;
   end;
 

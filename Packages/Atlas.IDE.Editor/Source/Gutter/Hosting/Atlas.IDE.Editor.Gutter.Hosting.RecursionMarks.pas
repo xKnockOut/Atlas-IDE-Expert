@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks;
-
-// Rekursionssymbole im Editorrand (#623), ohne VCL und Open Tools API:
-// - FromJson liest die Antwort von atlas.server.recursion
-//   ({"calls": [{"line", "character", "endCharacter", "text", "chain": [{"name", "line", "character"}]}]},
-//   Zeilen ab 0).
-// - CallsAt: Aufrufe einer Zeile; Symbol nur, solange die Zeile im Editor noch
-//   denselben Text hat wie beim Abruf (LineMatches).
-// - TipText: Überschrift „Rekursion“ bzw. „Rekursion über n Methoden“, Text die
-//   Kette; Links: je Methode der Kette einmal ihr Name, ein Klick springt zu ihr.
+﻿/// <summary>Rekursionssymbole im Editorrand, ohne VCL und Open Tools API: Antwort lesen und Symbole je Zeile.</summary>
+/// <remarks>
+/// Rekursionssymbole im Editorrand (#623), ohne VCL und Open Tools API:
+/// - FromJson liest die Antwort von atlas.server.recursion
+///   ({"calls": [{"line", "character", "endCharacter", "text", "chain": [{"name", "line", "character"}]}]},
+///   Zeilen ab 0).
+/// - CallsAt: Aufrufe einer Zeile; Symbol nur, solange die Zeile im Editor noch
+///   denselben Text hat wie beim Abruf (LineMatches).
+/// - TipText: Überschrift „Rekursion“ bzw. „Rekursion über n Methoden“, Text die
+///   Kette; Links: je Methode der Kette einmal ihr Name, ein Klick springt zu ihr.</remarks>
+unit Atlas.IDE.Editor.Gutter.Hosting.RecursionMarks;
 
 interface
 
@@ -43,6 +44,7 @@ type
     class function FromJson(AValue: TJSONValue): TAtlasFileRecursion; static;
     /// <summary>Aufrufe in ALine (0-basiert), von links nach rechts.</summary>
     function CallsAt(ALine: Integer): TArray<TAtlasRecursionCall>;
+    /// <summary>Hat die Datei rekursive Aufrufe?</summary>
     function HasCalls: Boolean;
   end;
 

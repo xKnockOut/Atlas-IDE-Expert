@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Adapters.EditorMenu;
-
-// Editorbefehle des Hauptmenüs als IAtlasEditorMenu für das Menü in Base (#227, #2935). Die Shell reicht die
-// Befehle (TAtlasEditorMenuActions) als Methodenreferenzen herein und meldet den Adapter mit den Bearbeitungshilfen
-// an und ab. Nur im Hauptthread.
+﻿/// <summary>Editorbefehle des Hauptmenüs als IAtlasEditorMenu für das Menü in Base.</summary>
+/// <remarks>
+/// Editorbefehle des Hauptmenüs als IAtlasEditorMenu für das Menü in Base (#227, #2935). Die Shell reicht die
+/// Befehle (TAtlasEditorMenuActions) als Methodenreferenzen herein und meldet den Adapter mit den Bearbeitungshilfen
+/// an und ab. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Adapters.EditorMenu;
 
 interface
 
@@ -25,9 +26,13 @@ type
   private
     FParts: TAtlasEditorMenuParts;
   public
+    /// <summary>Adapter über Ausführen, Beschriftung und Sichtbarkeit aus AParts.</summary>
     constructor Create(const AParts: TAtlasEditorMenuParts);
+    /// <inheritdoc/>
     procedure Run(ACommand: TAtlasEditorMenuCommand);
+    /// <inheritdoc/>
     function Caption(ACommand: TAtlasEditorMenuCommand): string;
+    /// <inheritdoc/>
     function Shown(ACommand: TAtlasEditorMenuCommand): Boolean;
   end;
 

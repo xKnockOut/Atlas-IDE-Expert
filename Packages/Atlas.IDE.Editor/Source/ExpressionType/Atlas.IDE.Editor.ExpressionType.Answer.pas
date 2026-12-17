@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Editor.ExpressionType.Answer;
-
-// Typ des markierten Ausdrucks (#689), Kern im Plugin ohne VCL und ToolsAPI:
-// Argumente für atlas.server.expressionType, die Antwort als Datensatz, die
-// Zeilen des Tooltips und die Entscheidung, ob ein erneutes Drücken des
-// Kürzels auf den umschließenden Ausdruck erweitert.
-// - Erweitern: Steht der Tooltip noch, ist die Datei dieselbe, ihr Text
-//   unverändert und die Markierung bzw. Schreibmarke dieselbe wie beim
-//   Zeigen, fragt das Plugin mit dem Bereich der letzten Antwort und
-//   expand = true. Sonst gilt die aktuelle Markierung.
-// - Gibt es beim Erweitern keinen größeren Ausdruck (noExpression), bleibt der
-//   Tooltip, wie er ist.
-// Tooltip-Zeilen:
-//   Price * Count + Shipping          (Ausdruck)
-//   TPreis = Currency                 (Typ; Klick springt zur Deklaration)
-//   = 48 · $30 · %0011_0000           (Wert konstanter Ausdrücke, mit hints.expressionType.radix auch
-//                                      hexadezimal und binär; #2561; Gleitkomma, Text und Mengen als Text)
-//   Wert einsetzen · Als Kommentar anhängen   (Aktionen, #2561; ein Klick auf eine Schreibweise kopiert sie)
-//   Count: Integer wird zu Currency erweitert
-//   Überladung: function Max(A, B: Double): Double;
-//   Kein Typ: unbekannter Name Nichts (statt Typ)
-//   Strg+Umschalt+T erneut: umschließender Ausdruck
+﻿/// <summary>Typ des markierten Ausdrucks, Kern ohne VCL: Argumente, Antwort, Zeilen des Tooltips und
+/// Erweitern.</summary>
+/// <remarks>
+/// Typ des markierten Ausdrucks (#689), Kern im Plugin ohne VCL und ToolsAPI:
+/// Argumente für atlas.server.expressionType, die Antwort als Datensatz, die
+/// Zeilen des Tooltips und die Entscheidung, ob ein erneutes Drücken des
+/// Kürzels auf den umschließenden Ausdruck erweitert.
+/// - Erweitern: Steht der Tooltip noch, ist die Datei dieselbe, ihr Text
+///   unverändert und die Markierung bzw. Schreibmarke dieselbe wie beim
+///   Zeigen, fragt das Plugin mit dem Bereich der letzten Antwort und
+///   expand = true. Sonst gilt die aktuelle Markierung.
+/// - Gibt es beim Erweitern keinen größeren Ausdruck (noExpression), bleibt der
+///   Tooltip, wie er ist.
+/// Tooltip-Zeilen:
+///   Price * Count + Shipping          (Ausdruck)
+///   TPreis = Currency                 (Typ; Klick springt zur Deklaration)
+///   = 48 · $30 · %0011_0000           (Wert konstanter Ausdrücke, mit hints.expressionType.radix auch
+///                                      hexadezimal und binär; #2561; Gleitkomma, Text und Mengen als Text)
+///   Wert einsetzen · Als Kommentar anhängen   (Aktionen, #2561; ein Klick auf eine Schreibweise kopiert sie)
+///   Count: Integer wird zu Currency erweitert
+///   Überladung: function Max(A, B: Double): Double;
+///   Kein Typ: unbekannter Name Nichts (statt Typ)
+///   Strg+Umschalt+T erneut: umschließender Ausdruck</remarks>
+unit Atlas.IDE.Editor.ExpressionType.Answer;
 
 interface
 

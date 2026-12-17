@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Completion.Providers.Controller;
-
-// Der Ablauf der offenen Liste (TAtlasCompletionController) als IAtlasCompletionController für Editor und
-// Eingabefelder. Hält den Controller und gibt ihn mit der letzten Referenz frei; Lerngewichtung (#418) und Favoriten
-// (#458) schaltet er über die Ablagen der IDE (TAtlasIdeHistory, TAtlasIdeFavorites). Nur im Hauptthread.
+﻿/// <summary>Ablauf der offenen Liste als IAtlasCompletionController für Editor und Eingabefelder.</summary>
+/// <remarks>
+/// Der Ablauf der offenen Liste (TAtlasCompletionController) als IAtlasCompletionController für Editor und
+/// Eingabefelder. Hält den Controller und gibt ihn mit der letzten Referenz frei; Lerngewichtung (#418) und Favoriten
+/// (#458) schaltet er über die Ablagen der IDE (TAtlasIdeHistory, TAtlasIdeFavorites). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Completion.Providers.Controller;
 
 interface
 
@@ -19,34 +20,63 @@ type
     /// <summary>Liste über AProvider, gezeigt in AView.</summary>
     constructor Create(const AProvider: IAtlasCompletionProvider; const AView: IAtlasCompletionView);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function GetActive: Boolean;
+    /// <inheritdoc/>
     function GetVisible: Boolean;
+    /// <inheritdoc/>
     function GetEmpty: Boolean;
+    /// <inheritdoc/>
     function GetPassive: Boolean;
+    /// <inheritdoc/>
     function GetPrefix: string;
+    /// <inheritdoc/>
     function GetOptions: TAtlasCompletionListOptions;
+    /// <inheritdoc/>
     procedure SetOptions(const AValue: TAtlasCompletionListOptions);
+    /// <inheritdoc/>
     function GetOnCommit: TAtlasCommitEvent;
+    /// <inheritdoc/>
     procedure SetOnCommit(const AValue: TAtlasCommitEvent);
+    /// <inheritdoc/>
     function GetOnInaccessible: TAtlasCommitEvent;
+    /// <inheritdoc/>
     procedure SetOnInaccessible(const AValue: TAtlasCommitEvent);
+    /// <inheritdoc/>
     procedure Start(const AContext: TAtlasContext);
+    /// <inheritdoc/>
     function Dismissed(const AContext: TAtlasContext): Boolean;
+    /// <inheritdoc/>
     procedure UpdatePrefix(const APrefix: string);
+    /// <inheritdoc/>
     procedure Requery(const AContext: TAtlasContext);
+    /// <inheritdoc/>
     procedure Close;
+    /// <inheritdoc/>
     function HandleKey(AKey: TAtlasNavigationKey): Boolean;
+    /// <inheritdoc/>
     procedure Select(APosition: Integer);
+    /// <inheritdoc/>
     procedure CommitSelected;
+    /// <inheritdoc/>
     procedure SelectChip(AChip: TAtlasChip);
+    /// <inheritdoc/>
     procedure SelectChipAt(AIndex: Integer);
+    /// <inheritdoc/>
     function ToggleFavorite(APosition: Integer; out AItem: TAtlasCompletionItem): TAtlasFavoriteToggle;
+    /// <inheritdoc/>
     function ToggleSelectedFavorite(out AItem: TAtlasCompletionItem): TAtlasFavoriteToggle;
+    /// <inheritdoc/>
     function CanRevealInaccessible: Boolean;
+    /// <inheritdoc/>
     function RevealInaccessible: Boolean;
+    /// <inheritdoc/>
     function SelectedItem(out AItem: TAtlasCompletionItem): Boolean;
+    /// <inheritdoc/>
     function CanCommitOnCharacter: Boolean;
+    /// <inheritdoc/>
     function NeedsQuery(const APrefix: string): Boolean;
+    /// <inheritdoc/>
     function SetMode: Boolean;
   end;
 

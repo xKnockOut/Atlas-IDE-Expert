@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight;
-
-// Blendet das Help-Insight-Fenster der IDE aus, solange Atlas den Tooltip
-// selbst zeigt (Entscheidung in Atlas.IDE.Editor.Hover.IdeHelpInsight). Ein
-// WinEvent-Haken nur für diesen Prozess meldet jedes Fenster, das sichtbar
-// wird; ist es THelpInsightWindowImpl, wird es wieder versteckt. Die IDE
-// zeigt es beim nächsten Hinweis erneut, der Haken versteckt es dann wieder.
-// Über die Registry geht es nicht: Delphi 12 merkt sich die Code-Insight-
-// Schalter eines fremden Managers nicht und beginnt jeden Start mit „an“.
-// Es gibt nur einen Wächter; der Haken endet mit Destroy, danach erreicht
-// kein Ereignis mehr Atlas.
-// Grenzen: Der Haken läuft außerhalb des Kontexts, das Fenster wird also erst
-// nach dem Anzeigen versteckt und kann kurz aufblitzen. Entschieden wird nach
-// der Datei im Editor unter der Maus (MouseOver aus dem Hover), sonst nach dem
-// obersten Editor. Scheitert SetWinEventHook, oder erscheint das Fenster in
-// einer Sitzung mit Atlas-Tooltip nie (Klasse umbenannt), steht das im
-// Protokoll; der Wächter wirkt dann nicht.
+﻿/// <summary>Blendet das Help-Insight-Fenster der IDE aus, solange Atlas den Tooltip selbst zeigt.</summary>
+/// <remarks>
+/// Blendet das Help-Insight-Fenster der IDE aus, solange Atlas den Tooltip
+/// selbst zeigt (Entscheidung in Atlas.IDE.Editor.Hover.IdeHelpInsight). Ein
+/// WinEvent-Haken nur für diesen Prozess meldet jedes Fenster, das sichtbar
+/// wird; ist es THelpInsightWindowImpl, wird es wieder versteckt. Die IDE
+/// zeigt es beim nächsten Hinweis erneut, der Haken versteckt es dann wieder.
+/// Über die Registry geht es nicht: Delphi 12 merkt sich die Code-Insight-
+/// Schalter eines fremden Managers nicht und beginnt jeden Start mit „an“.
+/// Es gibt nur einen Wächter; der Haken endet mit Destroy, danach erreicht
+/// kein Ereignis mehr Atlas.
+/// Grenzen: Der Haken läuft außerhalb des Kontexts, das Fenster wird also erst
+/// nach dem Anzeigen versteckt und kann kurz aufblitzen. Entschieden wird nach
+/// der Datei im Editor unter der Maus (MouseOver aus dem Hover), sonst nach dem
+/// obersten Editor. Scheitert SetWinEventHook, oder erscheint das Fenster in
+/// einer Sitzung mit Atlas-Tooltip nie (Klasse umbenannt), steht das im
+/// Protokoll; der Wächter wirkt dann nicht.</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.IdeHelpInsight;
 
 interface
 

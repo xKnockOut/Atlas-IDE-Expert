@@ -1,31 +1,33 @@
-﻿unit Atlas.IDE.Editor.Gutter.Hosting.Column;
-
-// Atlas-Spalte in der Zeilenleiste (#768): eine eigene Spalte der Rinne über
-// INTACodeEditorServices280.RequestGutterColumn rechts neben den
-// Zeilennummern (gclAfterLineNumbers). Haltepunkte, Lesezeichen, Faltung und
-// die Marken von TAtlasIdeGutterMarks behalten ihre Plätze; aus = Spalte weg.
-// - Symbol je Zeile nach Vorrang (TAtlasGutterColumn.Choose): Problem aus
-//   TAtlasProblemsController (✕ Fehler, ▲ Warnung, ● Hinweis), Glühbirne ◆
-//   für Code-Aktionen der Cursorzeile (nach einer Tipp-Pause beim Server
-//   erfragt, kurze Wartezeit), ↑ überschreibt bzw. ↓ wird überschrieben aus
-//   atlas.server.overrideMarks (nur, wenn der Server ohnehin läuft, je Datei
-//   und Textstand gemerkt). Zeigt das vorderste Editorfenster den Designer
-//   oder die Willkommensseite statt Code, fragt die Spalte den Server nicht
-//   (TAtlasIdeGutterColumnState.FetchDue).
-// - Farben aus dem Grund der Rinne (hell/dunkel), Breite aus der Zeilenhöhe:
-//   Ändert sich die Schrift oder die Skalierung, fordert der Zeitgeber die
-//   Spalte in der neuen Breite an.
-// - Überfahren zeigt nach HoverMs die Tafel des Symbols (TAtlasTitledTip). Sie
-//   bleibt wie der Hover im Text kurz stehen, wenn die Maus Symbol und Tafel
-//   verlässt (TAtlasSymbolTipLeave), damit sie die Links erreicht. Ein
-//   Klick auf ✕/▲/● zeigt Meldung, Code und die Korrekturen des Servers als
-//   Links („Alle Code-Aktionen …“ dahinter), auf ◆ öffnet er die
-//   Code-Aktionen der Zeile, auf ↑/↓ springt er zur Methode bzw. listet bei
-//   mehreren die Methoden mit Datei und Zeile.
-// Abschaltbar über editor.gutterColumn (auch als Schnellschalter) und je Art
-// über editor.gutterColumn.problems, .codeActions, .overrides; ausblendbar am
-// Element (#628). Sicherung über TAtlasFeature.GutterColumn (#493). Nur im
-// Hauptthread.
+﻿/// <summary>Atlas-Spalte in der Zeilenleiste: Symbole für Probleme, Code-Aktionen und Überschreibungen mit Tafel und
+/// Klick.</summary>
+/// <remarks>
+/// Atlas-Spalte in der Zeilenleiste (#768): eine eigene Spalte der Rinne über
+/// INTACodeEditorServices280.RequestGutterColumn rechts neben den
+/// Zeilennummern (gclAfterLineNumbers). Haltepunkte, Lesezeichen, Faltung und
+/// die Marken von TAtlasIdeGutterMarks behalten ihre Plätze; aus = Spalte weg.
+/// - Symbol je Zeile nach Vorrang (TAtlasGutterColumn.Choose): Problem aus
+///   TAtlasProblemsController (✕ Fehler, ▲ Warnung, ● Hinweis), Glühbirne ◆
+///   für Code-Aktionen der Cursorzeile (nach einer Tipp-Pause beim Server
+///   erfragt, kurze Wartezeit), ↑ überschreibt bzw. ↓ wird überschrieben aus
+///   atlas.server.overrideMarks (nur, wenn der Server ohnehin läuft, je Datei
+///   und Textstand gemerkt). Zeigt das vorderste Editorfenster den Designer
+///   oder die Willkommensseite statt Code, fragt die Spalte den Server nicht
+///   (TAtlasIdeGutterColumnState.FetchDue).
+/// - Farben aus dem Grund der Rinne (hell/dunkel), Breite aus der Zeilenhöhe:
+///   Ändert sich die Schrift oder die Skalierung, fordert der Zeitgeber die
+///   Spalte in der neuen Breite an.
+/// - Überfahren zeigt nach HoverMs die Tafel des Symbols (TAtlasTitledTip). Sie
+///   bleibt wie der Hover im Text kurz stehen, wenn die Maus Symbol und Tafel
+///   verlässt (TAtlasSymbolTipLeave), damit sie die Links erreicht. Ein
+///   Klick auf ✕/▲/● zeigt Meldung, Code und die Korrekturen des Servers als
+///   Links („Alle Code-Aktionen …“ dahinter), auf ◆ öffnet er die
+///   Code-Aktionen der Zeile, auf ↑/↓ springt er zur Methode bzw. listet bei
+///   mehreren die Methoden mit Datei und Zeile.
+/// Abschaltbar über editor.gutterColumn (auch als Schnellschalter) und je Art
+/// über editor.gutterColumn.problems, .codeActions, .overrides; ausblendbar am
+/// Element (#628). Sicherung über TAtlasFeature.GutterColumn (#493). Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Gutter.Hosting.Column;
 
 interface
 
@@ -73,6 +75,7 @@ type
       Links: TArray<TProc>;
       /// <summary>Zeile an den Text hängen.</summary>
       procedure AddLine(const ALine: string);
+      /// <summary>Hängt einen Verweis ACaption an die Tafel; ein Klick darauf ruft AAction.</summary>
       procedure AddLink(const ACaption: string; const AAction: TProc);
     end;
   private const
@@ -102,28 +105,44 @@ type
     FHoverScreen: TRect;
     /// <summary>Frist, in der die Maus vom Symbol in die Tafel fahren darf.</summary>
     FHoverLeave: TAtlasSymbolTipLeave;
+    /// <summary>Ist die Spalte angefordert, eingeschaltet und nicht von der Sicherung abgeschaltet?</summary>
     function Active: Boolean;
+    /// <summary>Fordert die Spalte in der passenden Breite an bzw. neu, wenn sich die Breite geändert hat.</summary>
     procedure EnsureColumn;
+    /// <summary>Gibt die Spalte zurück und vergisst die gezeichneten Zeilen.</summary>
     procedure DropColumn;
+    /// <summary>Takt: Spalte an- oder abmelden, Einstellungen und oberen Editor verfolgen, Maus über dem Symbol
+    /// prüfen.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Zeile von AContext mit ihrem Symbol; ALineText: Text der Zeile im Editor.</summary>
     function RowOf(const AContext: INTACodeEditorPaintContext; out ALineText: string): TRow;
+    /// <summary>Gezeichnete Zeile unter (AX, AY) im oberen Editor in ARow; False ohne Symbol dort.</summary>
     function RowAt(AX, AY: Integer; out ARow: TRow): Boolean;
+    /// <summary>Zeichnet die Symbole der Zeilen in die Spalte und merkt ihre Lage.</summary>
     procedure PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Maus über einem Symbol: Tafel nach kurzer Pause zeigen, sonst ausblenden.</summary>
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Linksklick auf ein Symbol: Tafel ausblenden und Click ausführen.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Schließt die Tafel, wenn die Maus Symbol und Tafel verlassen hat.</summary>
     procedure CheckHover;
+    /// <summary>Blendet die Tafel aus.</summary>
     procedure HideTip;
+    /// <summary>Zeigt die Tafel zu ARow; AFetchFixes fragt bei Problemen die Korrekturen des Servers nach.</summary>
     procedure ShowPanel(const ARow: TRow; AFetchFixes: Boolean);
     /// <summary>Tafel zu ✕/▲/●: Meldungen, mit AFetchFixes die Korrekturen des Servers; False ohne Problem.</summary>
     function ProblemPanel(const ARow: TRow; AFetchFixes: Boolean; var APanel: TPanel): Boolean;
     /// <summary>Tafel zu ↑/↓: die Methoden als Links; False ohne Überschreibung.</summary>
     function OverridesPanel(const ARow: TRow; var APanel: TPanel): Boolean;
+    /// <summary>Klick auf ARow: Code-Aktionen öffnen, zum Ziel springen, Ziele listen oder die Tafel zeigen.</summary>
     procedure Click(const ARow: TRow);
     /// <summary>Click(ARow) für TAtlasIdeNavigation.AfterClick: erst nach dem Loslassen der Maustaste.</summary>
     function ClickAction(const ARow: TRow): TProc;
+    /// <summary>Setzt den Cursor an den Code der Zeile von ARow und öffnet die Code-Aktionen wie das
+    /// Kontextmenü.</summary>
     procedure OpenActions(const ARow: TRow);
+    /// <summary>Verweis, der die Code-Aktionen der Zeile von ARow öffnet.</summary>
     function ActionsAction(const ARow: TRow): TProc;
   public
     /// <summary>AState: Stand der Spalte (Sitzung und Befunde; die Spalte gibt ihn frei); AOpenActions: Code-Aktionen

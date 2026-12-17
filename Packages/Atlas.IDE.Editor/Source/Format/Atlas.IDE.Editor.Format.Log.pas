@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Format.Log;
-
-// Protokollzeilen des Befehls „Formatieren“ (#43), ohne Open Tools API: Welche
-// Markierung die IDE gemeldet hat, ob die ganze Datei oder nur ein Bereich an
-// den Server ging und welche Zeilen die Antwort ändert. Damit lässt sich im
-// Protokoll prüfen, ob trotz Markierung die ganze Unit formatiert wurde.
-// Anonym: nur Zahlen, weder Dateiname noch Quelltext. Zeilen 1-basiert wie im
-// Editor; ein Bereich, der am Anfang einer Zeile endet, schließt diese Zeile
-// nicht ein (wie beim Server, Editing.Formatting.Protocol).
+﻿/// <summary>Protokollzeilen des Befehls „Formatieren“: gesendeter Bereich und geänderte Zeilen, nur Zahlen.</summary>
+/// <remarks>
+/// Protokollzeilen des Befehls „Formatieren“ (#43), ohne Open Tools API: Welche
+/// Markierung die IDE gemeldet hat, ob die ganze Datei oder nur ein Bereich an
+/// den Server ging und welche Zeilen die Antwort ändert. Damit lässt sich im
+/// Protokoll prüfen, ob trotz Markierung die ganze Unit formatiert wurde.
+/// Anonym: nur Zahlen, weder Dateiname noch Quelltext. Zeilen 1-basiert wie im
+/// Editor; ein Bereich, der am Anfang einer Zeile endet, schließt diese Zeile
+/// nicht ein (wie beim Server, Editing.Formatting.Protocol).</remarks>
+unit Atlas.IDE.Editor.Format.Log;
 
 interface
 

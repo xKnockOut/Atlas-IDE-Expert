@@ -1,34 +1,35 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Hosting.Editor;
-
-// Bezeichner live mitziehen (#658, experimentell) im Editor. Was eine Taste
-// aus dem Namen macht und wie er in alle Vorkommen kommt, rechnet
-// Atlas.IDE.Editor.LinkedEditing.Ranges; den Ablauf der Sitzung im Puffer führt
-// Atlas.IDE.Editor.LinkedEditing.Session über Atlas.ToolsApi.Editor.Surfaces. Hier
-// bleiben Anfrage, Tasten, Takt, Statusfeld und Zeichnen.
-// - Ruht der Cursor auf einem Bezeichner, fragt Atlas im Hintergrund den
-//   Server nach den Vorkommen (linkedEditingRange mit "atlasLocals"). Nur
-//   lokale Variablen, Parameter, lokale Konstanten, Inline- und
-//   Schleifenvariablen bekommen eine Antwort.
-// - Tippt man dann ein Zeichen eines Bezeichners, Rücktaste oder Entf im
-//   Namen und gilt die Antwort noch für den Text, beginnt die Sitzung:
-//   Application.OnMessage fängt die Taste ab, Atlas schreibt den neuen Namen
-//   in alle Vorkommen (ein Schreiber, nur die Namen, damit Haltepunkte und
-//   Lesezeichen bleiben). Folgt die nächste Taste, nimmt Atlas den eigenen
-//   Schritt zurück und schreibt die ganze Umbenennung neu: Strg+Z nimmt die
-//   Sitzung auf einmal zurück (wie Zeilen verschieben, #634).
-// - Ändert die IDE den Namen selbst (Einfügen, Vorschlag übernommen), zieht
-//   Atlas die übrigen Vorkommen nach; das ist ein eigener Rückgängig-Schritt.
-// - Ende: Enter (ohne Zeilenumbruch), Esc, ein Zeichen, das kein Bezeichner
-//   ist, Rücktaste am Anfang bzw. Entf am Ende des Namens, Cursor verlässt den
-//   Namen, Datei- oder Formularwechsel, Einstellung aus.
-// - Konflikt (reserviertes Wort, Name in der Routine schon sichtbar): Rahmen
-//   und Marke rot, Hinweis an der Marke und im Statusfeld; Esc stellt den
-//   alten Namen wieder her.
-// - Zeichnen per PaintLine (plsEndPaint): das bearbeitete Vorkommen
-//   durchgezogen, die übrigen gestrichelt, dahinter „4 Vorkommen“.
-// - Nie bei offener Vervollständigung, im Platzhalter-Modus oder mit
-//   mehreren Einfügemarken (#589).
-// Nur im Hauptthread.
+﻿/// <summary>Bezeichner live mitziehen im Editor: Tasten, Zeichen, Takt, Marken und Statusfeld.</summary>
+/// <remarks>
+/// Bezeichner live mitziehen (#658, experimentell) im Editor. Was eine Taste
+/// aus dem Namen macht und wie er in alle Vorkommen kommt, rechnet
+/// Atlas.IDE.Editor.LinkedEditing.Ranges; den Ablauf der Sitzung im Puffer führt
+/// Atlas.IDE.Editor.LinkedEditing.Session über Atlas.ToolsApi.Editor.Surfaces. Hier
+/// bleiben Anfrage, Tasten, Takt, Statusfeld und Zeichnen.
+/// - Ruht der Cursor auf einem Bezeichner, fragt Atlas im Hintergrund den
+///   Server nach den Vorkommen (linkedEditingRange mit "atlasLocals"). Nur
+///   lokale Variablen, Parameter, lokale Konstanten, Inline- und
+///   Schleifenvariablen bekommen eine Antwort.
+/// - Tippt man dann ein Zeichen eines Bezeichners, Rücktaste oder Entf im
+///   Namen und gilt die Antwort noch für den Text, beginnt die Sitzung:
+///   Application.OnMessage fängt die Taste ab, Atlas schreibt den neuen Namen
+///   in alle Vorkommen (ein Schreiber, nur die Namen, damit Haltepunkte und
+///   Lesezeichen bleiben). Folgt die nächste Taste, nimmt Atlas den eigenen
+///   Schritt zurück und schreibt die ganze Umbenennung neu: Strg+Z nimmt die
+///   Sitzung auf einmal zurück (wie Zeilen verschieben, #634).
+/// - Ändert die IDE den Namen selbst (Einfügen, Vorschlag übernommen), zieht
+///   Atlas die übrigen Vorkommen nach; das ist ein eigener Rückgängig-Schritt.
+/// - Ende: Enter (ohne Zeilenumbruch), Esc, ein Zeichen, das kein Bezeichner
+///   ist, Rücktaste am Anfang bzw. Entf am Ende des Namens, Cursor verlässt den
+///   Namen, Datei- oder Formularwechsel, Einstellung aus.
+/// - Konflikt (reserviertes Wort, Name in der Routine schon sichtbar): Rahmen
+///   und Marke rot, Hinweis an der Marke und im Statusfeld; Esc stellt den
+///   alten Namen wieder her.
+/// - Zeichnen per PaintLine (plsEndPaint): das bearbeitete Vorkommen
+///   durchgezogen, die übrigen gestrichelt, dahinter „4 Vorkommen“.
+/// - Nie bei offener Vervollständigung, im Platzhalter-Modus oder mit
+///   mehreren Einfügemarken (#589).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Hosting.Editor;
 
 interface
 
@@ -50,6 +51,7 @@ type
   /// <summary>Statusfeld setzen; AText '' entfernt es.</summary>
   TAtlasLinkedStatusProc = reference to procedure(const AText, AHint: string);
 
+  /// <summary>„Bezeichner live mitziehen“ im Editor der IDE.</summary>
   TAtlasIdeLinkedEditing = class
   private const
     cTickMs = 100;
@@ -73,17 +75,24 @@ type
     FSession: IAtlasLinkedSession;
     FRules: IAtlasLinkedEditingRules;
     FHighSurrogate: Char;
+    /// <summary>Ist die Vervollständigung offen, der Platzhalter-Modus aktiv oder gibt es mehrere
+    /// Einfügemarken?</summary>
     function IsBusy: Boolean;
+    /// <summary>Nachrichten der Anwendung: Tasten und Zeichen im Editor an KeyDown bzw. CharTyped.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Taste im Editor: nach KeyStep durchlassen, beenden, wiederherstellen oder im Namen löschen.</summary>
     procedure KeyDown(const AMsg: TMsg; var AHandled: Boolean);
+    /// <summary>Zeichen im Editor: Bezeichnerzeichen in den Namen schreiben, andere beenden die Sitzung.</summary>
     procedure CharTyped(const AMsg: TMsg; var AHandled: Boolean);
     /// <summary>Tiefe Hälfte ATyped eines Zeichens außerhalb der Grundebene zur wartenden hohen einfügen.</summary>
     procedure InsertSurrogates(ATyped: Char; var AHandled: Boolean);
+    /// <summary>Takt: Sitzung prüfen bzw. bei ruhendem Cursor den Server fragen.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Takt mit Sitzung: beenden, wenn sie nicht mehr gilt; ausstehende Änderung nachziehen.</summary>
     procedure CheckRun;
     /// <summary>Datei gewechselt, Formular angezeigt oder abgeschaltet?</summary>
     function Lost(const AView: IOTAEditView): Boolean;
+    /// <summary>Markiert die Vorkommen der Zeile, außer unter dem mitlaufenden Kopf.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Sitzung mit der letzten Antwort beginnen; False, wenn sie nicht mehr gilt.</summary>
@@ -94,11 +103,14 @@ type
     function ProblemText: string;
     /// <summary>Marke und Statusfeld: Konflikt oder Anzahl der Vorkommen.</summary>
     function Caption: string;
+    /// <summary>Zeigt Marke und Statusfeld zum Stand der Sitzung und zeichnet neu.</summary>
     procedure Refresh;
     /// <summary>Sitzung ist zu Ende: Statusfeld leeren, neu zeichnen.</summary>
     procedure Finished;
+    /// <summary>Beendet die Sitzung und vergisst ein wartendes Surrogat.</summary>
     procedure Finish;
   public
+    /// <summary>Mitziehen mit ABusy, ASession, AStatus und ARules (siehe Install).</summary>
     constructor Create(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
       const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules);
     destructor Destroy; override;
@@ -107,6 +119,7 @@ type
     /// Tasten aus und legt die Sitzung an.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ASession: TAtlasLinkedSessionFunc;
       const AStatus: TAtlasLinkedStatusProc; const ARules: IAtlasLinkedEditingRules); static;
+    /// <summary>Meldet das Mitziehen ab und gibt es frei.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.linkedEditing an (experimentell, also nur mit experimental.enabled) und Atlas an?</summary>
     class function Enabled: Boolean; static;

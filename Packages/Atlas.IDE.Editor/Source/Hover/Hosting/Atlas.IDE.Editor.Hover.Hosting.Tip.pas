@@ -1,42 +1,44 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.Tip;
-
-// Hover-Tooltip auf Bezeichnern (#442) im Stil von Hint und Panel, mit
-// Navigation über Typen (#588):
-//   - Pfadzeile (nur angeheftet) auf Randfläche: Zurück-Knopf, besuchte Typen,
-//     rechts „angeheftet“.
-//   - Kopfzeile: Badge, Art und Herkunft, rechts der Fundort.
-//   - Eingefärbte Deklaration; Typnamen darin in Akzentfarbe unterstrichen
-//     und anklickbar.
-//   - Unter einer Linie: Wert, Veraltung und die XMLDoc (#654, #770) formatiert:
-//     Abschnitte unter Überschriften, Parameter dreispaltig in der Reihenfolge der
-//     Signatur, Rückgabe, Ausnahmen, Hinweise, Beispiel mit Code, Listen,
-//     Tabellen. Zugeklappt nur die Beschreibung mit „Mehr anzeigen ▾“ (Einstellung
-//     hints.xmlDocExpand); mit hover.signatureParams (#1919) stehen PARAMETER und
-//     RÜCKGABE aus der Deklaration auch zugeklappt und ohne XMLDoc da. Der Klick klappt auf, das Fenster wächst nach
-//     unten (ohne Platz dort nach oben), „Weniger anzeigen ▴“ klappt wieder zu. Ist sie höher als der Platz auf dem
-//     Bildschirm bzw. als hints.xmlDocMaxLines, scrollt nur sie mit dem
-//     Mausrad; Deklaration und Aktionsleiste bleiben stehen. Verweise (cref)
-//     zeigen den Typ im Tooltip, mit Strg zur Deklaration; Links öffnen den
-//     Browser. Text lässt sich markieren, Strg+C kopiert dann die Markierung.
-//   - published-Mitglieder großer Komponenten (#110): Die Tabellen scrollen mit dem
-//     Mausrad, wenn sie höher sind als hover.membersMaxLines Zeilen bzw. als der Platz
-//     auf dem Bildschirm; Zusammenfassung, Schalter und Aktionsleiste bleiben stehen.
-//   - Vererbung bzw. Zieltyp auf Randfläche: Glieder als Kästchen, das
-//     angezeigte in Akzentfarbe; mehr als fünf als erste vier, „…“, letztes.
-//   - Aktionsleiste auf Randfläche am unteren Rand: Gehe zu, Verwendungen,
-//     Deklaration kopieren, Hilfe; Tasten in Akzentfarbe.
-// Probleme an der Mausposition (#398) stehen ganz oben, je mit Farbbalken nach
-// Schweregrad, Meldung, Regel-ID bzw. Meldungsnummer und Herkunft; ohne
-// Bezeichner zeigt der Tooltip nur sie.
-// Im angehaltenen Debugger steht darüber der Wert des Ausdrucks unter der Maus
-// (#891): Akzentbalken, Ausdruck, Wert bzw. „wird ausgewertet …“; bei „kein
-// Zugriff“ die Ursache mit Korrekturen als Verweise (#840, OnDebugFix).
-// Ohne Fokus wie alle Atlas-Fenster; Klicks kommen trotzdem an (MA_NOACTIVATE).
-// Beim Wechsel des Inhalts bleibt die Position, das Fenster wächst höchstens.
-// Satz: Positionen, Klickflächen und Bausteine rechnet
-// Atlas.IDE.Editor.Hover.Hosting.Layout ohne VCL einmal je Inhalt, Breite und Doku-Höhe;
-// Paint zeichnet nur die Bausteine und färbt den Hot-Zustand. Gemessen wird über
-// Atlas.IDE.Editor.Hover.Hosting.TipMeasure (TAtlasHoverMeasures.Factory, eingesetzt von der Kompositionswurzel).
+﻿/// <summary>Hover-Tooltip auf Bezeichnern: Satz, Doku, Zeichnen, Maus, Tastatur und Navigation über Typen.</summary>
+/// <remarks>
+/// Hover-Tooltip auf Bezeichnern (#442) im Stil von Hint und Panel, mit
+/// Navigation über Typen (#588):
+///   - Pfadzeile (nur angeheftet) auf Randfläche: Zurück-Knopf, besuchte Typen,
+///     rechts „angeheftet“.
+///   - Kopfzeile: Badge, Art und Herkunft, rechts der Fundort.
+///   - Eingefärbte Deklaration; Typnamen darin in Akzentfarbe unterstrichen
+///     und anklickbar.
+///   - Unter einer Linie: Wert, Veraltung und die XMLDoc (#654, #770) formatiert:
+///     Abschnitte unter Überschriften, Parameter dreispaltig in der Reihenfolge der
+///     Signatur, Rückgabe, Ausnahmen, Hinweise, Beispiel mit Code, Listen,
+///     Tabellen. Zugeklappt nur die Beschreibung mit „Mehr anzeigen ▾“ (Einstellung
+///     hints.xmlDocExpand); mit hover.signatureParams (#1919) stehen PARAMETER und
+///     RÜCKGABE aus der Deklaration auch zugeklappt und ohne XMLDoc da. Der Klick klappt auf, das Fenster wächst nach
+///     unten (ohne Platz dort nach oben), „Weniger anzeigen ▴“ klappt wieder zu. Ist sie höher als der Platz auf dem
+///     Bildschirm bzw. als hints.xmlDocMaxLines, scrollt nur sie mit dem
+///     Mausrad; Deklaration und Aktionsleiste bleiben stehen. Verweise (cref)
+///     zeigen den Typ im Tooltip, mit Strg zur Deklaration; Links öffnen den
+///     Browser. Text lässt sich markieren, Strg+C kopiert dann die Markierung.
+///   - published-Mitglieder großer Komponenten (#110): Die Tabellen scrollen mit dem
+///     Mausrad, wenn sie höher sind als hover.membersMaxLines Zeilen bzw. als der Platz
+///     auf dem Bildschirm; Zusammenfassung, Schalter und Aktionsleiste bleiben stehen.
+///   - Vererbung bzw. Zieltyp auf Randfläche: Glieder als Kästchen, das
+///     angezeigte in Akzentfarbe; mehr als fünf als erste vier, „…“, letztes.
+///   - Aktionsleiste auf Randfläche am unteren Rand: Gehe zu, Verwendungen,
+///     Deklaration kopieren, Hilfe; Tasten in Akzentfarbe.
+/// Probleme an der Mausposition (#398) stehen ganz oben, je mit Farbbalken nach
+/// Schweregrad, Meldung, Regel-ID bzw. Meldungsnummer und Herkunft; ohne
+/// Bezeichner zeigt der Tooltip nur sie.
+/// Im angehaltenen Debugger steht darüber der Wert des Ausdrucks unter der Maus
+/// (#891): Akzentbalken, Ausdruck, Wert bzw. „wird ausgewertet …“; bei „kein
+/// Zugriff“ die Ursache mit Korrekturen als Verweise (#840, OnDebugFix).
+/// Ohne Fokus wie alle Atlas-Fenster; Klicks kommen trotzdem an (MA_NOACTIVATE).
+/// Beim Wechsel des Inhalts bleibt die Position, das Fenster wächst höchstens.
+/// Satz: Positionen, Klickflächen und Bausteine rechnet
+/// Atlas.IDE.Editor.Hover.Hosting.Layout ohne VCL einmal je Inhalt, Breite und Doku-Höhe;
+/// Paint zeichnet nur die Bausteine und färbt den Hot-Zustand. Gemessen wird über
+/// Atlas.IDE.Editor.Hover.Hosting.TipMeasure (TAtlasHoverMeasures.Factory, eingesetzt von der Kompositionswurzel).
+/// </remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.Tip;
 
 interface
 
@@ -95,6 +97,7 @@ type
     /// <summary>Messung über ACanvas; löst EInvalidOpException aus, solange keine Fabrik eingesetzt ist.</summary>
     class function Measure(ACanvas: TCanvas; AFont, AUIFont: TFont;
       const ADeclaration: TAtlasStyledText): IAtlasHoverMeasure; static;
+    /// <summary>Fabrik der Messung; setzt die Kompositionswurzel.</summary>
     class property Factory: TAtlasHoverMeasureFactory read FFactory write FFactory;
   end;
 
@@ -119,14 +122,22 @@ type
     procedure PrepareDoc(AWidth: Integer);
     /// <summary>Höhe für AWidth mit höchstens AAvailable Pixeln: begrenzt die Doku (scrollt dann).</summary>
     function FitHeight(AWidth, AAvailable: Integer): Integer;
+    /// <summary>Schreibzugriff für ProblemActions: setzt den Satz neu.</summary>
     procedure SetProblemActions(AValue: Boolean);
+    /// <summary>Schreibzugriff für HideCompilerCode: setzt den Satz neu und zeichnet.</summary>
     procedure SetHideCompilerCode(AValue: Boolean);
+    /// <summary>Schlüssel, für den der Satz gilt: Breite AWidth, Doku, Schalter, Schrift, Farben und
+    /// Rollstand.</summary>
     function LayoutKey(AWidth: Integer): string;
     /// <summary>Setzt FLayout für die Fensterbreite AWidth mit der jetzigen Doku-Höhe.</summary>
     procedure BuildLayout(AWidth: Integer);
+    /// <summary>Zeichnet den Text von AItem in Schrift AFace und Farbe AColor.</summary>
     procedure PaintText(const AItem: TAtlasHoverItem; const AFace: TAtlasHoverFace; AColor: TAtlasColor);
+    /// <summary>Zeichnet den Text von AItem zentriert in seinem Rechteck.</summary>
     procedure PaintCenterText(const AItem: TAtlasHoverItem; const AFace: TAtlasHoverFace; AColor: TAtlasColor);
+    /// <summary>Zeichnet den Baustein AItem, unter der Maus in seiner Hervorhebungsfarbe.</summary>
     procedure PaintItem(const AItem: TAtlasHoverItem);
+    /// <summary>Breite des Fensters: Deklaration in einer Zeile, höchstens die Höchstbreite.</summary>
     function PreferredWidth: Integer;
   protected
     FView: TAtlasHoverView;
@@ -135,7 +146,9 @@ type
     FLayoutKey: string;
     FHot: Integer;
     FDoc: TAtlasDocView;
+    /// <summary>Liegt (AX, AY) in der Doku?</summary>
     function InDoc(AX, AY: Integer): Boolean;
+    /// <summary>Verweis der Doku unter (AX, AY); -1 ohne.</summary>
     function DocLinkAt(AX, AY: Integer): Integer;
     /// <summary>„Mehr/Weniger anzeigen“ (#770): klappt um, merkt den Zustand und passt die Höhe an.</summary>
     procedure ToggleDoc;
@@ -147,6 +160,7 @@ type
     destructor Destroy; override;
     /// <summary>Markierter Text der Doku (#654); '' ohne Markierung.</summary>
     function SelectedText: string;
+    /// <summary>Ist in der Doku Text markiert?</summary>
     function HasSelection: Boolean;
     /// <summary>Scrollt die Doku um ASteps Rasterstufen des Mausrads (negativ nach oben).</summary>
     function ScrollDoc(ASteps: Integer): Boolean;
@@ -157,6 +171,7 @@ type
     procedure ShowContent(const AView: TAtlasHoverView; const AWord: TRect);
     /// <summary>Tauscht den Inhalt; Position bleibt, Breite und Höhe wachsen höchstens.</summary>
     procedure UpdateContent(const AView: TAtlasHoverView);
+    /// <summary>Gezeigter Inhalt.</summary>
     property View: TAtlasHoverView read FView;
     /// <summary>Aktionszeile unter Regelbefunden (hover.problemActions, #909).</summary>
     property ProblemActions: Boolean read FOptions.ProblemActions write SetProblemActions;
@@ -202,6 +217,7 @@ type
     /// <summary>Klickflächen mit Index: Pfad, Zeilenangabe (#3331), Korrektur, Aktion und Zeile am Debug-Wert.
     /// </summary>
     procedure FireIndexHit(const AHit: TAtlasHoverHit);
+    /// <summary>Maus verlässt den Tooltip: Hervorhebung von Klickfläche und Verweis aufheben.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
@@ -223,8 +239,11 @@ type
     /// APinned: Zustand „angeheftet“. Breite bleibt, die Höhe folgt dem Inhalt, eine per Tab markierte Aktion
     /// bleibt markiert.</summary>
     procedure SetExample(AProblem: Integer; const AExample: TAtlasRuleExplanation; APinned: Boolean);
+    /// <summary>Gibt es Aktionen unter einem Problem?</summary>
     function HasProblemActions: Boolean;
+    /// <summary>Hat ein Befund eine Schnellkorrektur?</summary>
     function HasFix: Boolean;
+    /// <summary>Ist per Tab eine Aktion unter einem Problem markiert?</summary>
     function ProblemActionMarked: Boolean;
     /// <summary>Aufklappbarer Debug-Wert (#895), wenn View.DebugValue.Expandable: Pfeile wählen Zeilen, → klappt
     /// auf, ← zu. Gewählte Zeile um ADelta verschieben (-1 = der Wert selbst); False ohne Zeilen.</summary>
@@ -233,11 +252,15 @@ type
     function ToggleDebugSelection(AExpand: Boolean): Boolean;
     /// <summary>Index der gewählten Zeile in View.DebugValue.Rows; -1: der Wert selbst.</summary>
     function DebugSelectedIndex: Integer;
+    /// <summary>Klick auf einen Typ; mit Strg zur Deklaration.</summary>
     property OnLink: TAtlasHoverRefEvent read FEvents.Link write FEvents.Link;
+    /// <summary>Klick auf einen Eintrag der Pfadzeile.</summary>
     property OnPath: TAtlasHoverIndexEvent read FEvents.Path write FEvents.Path;
+    /// <summary>Klick auf „Zurück“.</summary>
     property OnBack: TNotifyEvent read FEvents.Back write FEvents.Back;
     /// <summary>Klick auf eine Zeilenangabe (#3331); Index ist die Zeile (0-basiert).</summary>
     property OnSourceLine: TAtlasHoverIndexEvent read FEvents.SourceLine write FEvents.SourceLine;
+    /// <summary>Klick auf eine Aktion der Leiste.</summary>
     property OnAction: TAtlasHoverActionEvent read FEvents.Action write FEvents.Action;
     /// <summary>Klick auf einen Link (href) in der Doku.</summary>
     property OnUrl: TAtlasHoverUrlEvent read FEvents.Url write FEvents.Url;

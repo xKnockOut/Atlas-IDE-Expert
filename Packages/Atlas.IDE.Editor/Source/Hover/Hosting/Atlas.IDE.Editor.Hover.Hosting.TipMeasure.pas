@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.TipMeasure;
-
-// Die Zeichenfläche des Tooltips als Messung für den Satz (IAtlasHoverMeasure aus
-// Atlas.IDE.Editor.Hover.Contract): Textbreiten und -höhen in den Schriften des Tooltips, Absatzhöhe in der
-// UI-Schrift, Breite und Umbruch der eingefärbten Deklaration in der Editorschrift. Die Kompositionswurzel setzt
-// ihn über TAtlasHoverMeasures.Factory ein; der Tooltip legt ihn je Satz an.
+﻿/// <summary>Zeichenfläche des Hover-Tooltips als Messung für den Satz.</summary>
+/// <remarks>
+/// Die Zeichenfläche des Tooltips als Messung für den Satz (IAtlasHoverMeasure aus
+/// Atlas.IDE.Editor.Hover.Contract): Textbreiten und -höhen in den Schriften des Tooltips, Absatzhöhe in der
+/// UI-Schrift, Breite und Umbruch der eingefärbten Deklaration in der Editorschrift. Die Kompositionswurzel setzt
+/// ihn über TAtlasHoverMeasures.Factory ein; der Tooltip legt ihn je Satz an.</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.TipMeasure;
 
 interface
 
@@ -23,10 +24,15 @@ type
   public
     /// <summary>ACanvas und die Schriften gehören dem Tooltip und leben länger als der Satz.</summary>
     constructor Create(ACanvas: TCanvas; AFont, AUIFont: TFont; const ADeclaration: TAtlasStyledText);
+    /// <inheritdoc/>
     function TextWidth(const AFace: TAtlasHoverFace; const AText: string): Integer;
+    /// <inheritdoc/>
     function TextHeight(const AFace: TAtlasHoverFace): Integer;
+    /// <inheritdoc/>
     function BlockHeight(const AText: string; AWidth: Integer): Integer;
+    /// <inheritdoc/>
     function DeclarationWidth(AFrom, ATill: Integer): Integer;
+    /// <inheritdoc/>
     function DeclarationLines(AWidth, AIndent: Integer): TArray<TPoint>;
   end;
 

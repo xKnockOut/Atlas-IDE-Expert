@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Folds.Composition;
-
-// Setzt das Feature Faltungen zusammen: Die Rechnung (Providers) geht ins Hosting; die Befehle des Hostings
-// (TAtlasRegionFoldActions) setzt die Shell für Menü und Befehle des Moduls.
+﻿/// <summary>Setzt das Feature Faltungen zusammen: Rechnung ins Hosting, Befehle an die Shell.</summary>
+/// <remarks>
+/// Setzt das Feature Faltungen zusammen: Die Rechnung (Providers) geht ins Hosting; die Befehle des Hostings
+/// (TAtlasRegionFoldActions) setzt die Shell für Menü und Befehle des Moduls.</remarks>
+unit Atlas.IDE.Editor.Folds.Composition;
 
 interface
 
@@ -13,6 +14,7 @@ type
   public
     /// <summary>Notifier und Zeitgeber für „Regionen beim Öffnen“ anlegen.</summary>
     class procedure Install; static;
+    /// <summary>Gibt Notifier und Zeitgeber wieder frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Befehle des Hostings für Menü und Befehle.</summary>
     class function Actions: TAtlasRegionFoldActions; static;

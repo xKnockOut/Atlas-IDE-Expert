@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.Items;
-
-// Bausteine und Klickflächen des Hover-Satzes ohne VCL: Atlas.IDE.Editor.Hover.Hosting.Layout
-// legt sie an, Atlas.IDE.Editor.Hover.Hosting.Tip zeichnet sie. Dazu der Rollbereich (#1841), in dem
-// die published-Mitglieder großer Komponenten scrollen: Fit begrenzt ihn auf
-// MaxLines Tabellenzeilen bzw. den Platz auf dem Bildschirm (mindestens MinRows
-// Zeilen), Shift verschiebt Bausteine und Klickflächen um den Versatz und streicht
-// verdeckte Klickflächen, Thumb liefert den Daumen am rechten Rand.
+﻿/// <summary>Bausteine, Klickflächen und Rollbereiche des Hover-Satzes, ohne VCL.</summary>
+/// <remarks>
+/// Bausteine und Klickflächen des Hover-Satzes ohne VCL: Atlas.IDE.Editor.Hover.Hosting.Layout
+/// legt sie an, Atlas.IDE.Editor.Hover.Hosting.Tip zeichnet sie. Dazu der Rollbereich (#1841), in dem
+/// die published-Mitglieder großer Komponenten scrollen: Fit begrenzt ihn auf
+/// MaxLines Tabellenzeilen bzw. den Platz auf dem Bildschirm (mindestens MinRows
+/// Zeilen), Shift verschiebt Bausteine und Klickflächen um den Versatz und streicht
+/// verdeckte Klickflächen, Thumb liefert den Daumen am rechten Rand.</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.Items;
 
 interface
 
@@ -83,6 +84,7 @@ type
     Row: Integer;
     ClipFrom: Integer;
     ClipTill: Integer;
+    /// <summary>Kein Rollbereich: leer, ohne Beschneidung.</summary>
     class function None: TAtlasHoverScroll; static;
     /// <summary>Höchsthöhe aus ARequest bei Zeilenhöhe ARow; 0 = unbegrenzt.</summary>
     class function LimitOf(const ARequest: TAtlasHoverScrollRequest; ARow: Integer): Integer; static;
@@ -97,6 +99,7 @@ type
     /// <summary>Daumen am rechten Rand: mindestens AMinHeight hoch, von AInset bis AEdge Pixel vor dem rechten
     /// Rand.</summary>
     function Thumb(AMinHeight, AInset, AEdge: Integer): TRect;
+    /// <summary>Ist der Inhalt höher als der sichtbare Bereich?</summary>
     function Scrollable: Boolean;
     /// <summary>Größter Versatz; 0, wenn der Bereich nicht scrollt.</summary>
     function MaxScroll: Integer;

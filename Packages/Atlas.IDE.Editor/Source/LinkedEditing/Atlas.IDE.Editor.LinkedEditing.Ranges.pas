@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Ranges;
-
-// Bezeichner live mitziehen (#658), ohne Open Tools API. Der Server liefert
-// für lokale Bezeichner die Vorkommen in der Routine samt der dort sichtbaren
-// Namen (textDocument/linkedEditingRange mit "atlasLocals"); hier steht, was
-// eine Taste im bearbeiteten Vorkommen aus dem Namen macht, wie der neue Name
-// in alle Vorkommen kommt und ob er mit etwas zusammenstößt.
-// - Bereiche liegen in einer Zeile (Zeile, Zeichen, Länge; 0-basiert).
-// - Key rechnet Tippen, Rücktaste und Entf im Namen; False, wenn die Taste den
-//   Namen verließe (Rücktaste am Anfang, Entf am Ende) oder kein Bezeichner
-//   mehr entstünde. Leer ist erlaubt (Löschen bis zur Länge 0).
-// - Follow erkennt eine Änderung, die die IDE selbst am Namen gemacht hat
-//   (Einfügen aus der Zwischenablage, Vorschlag übernommen): Text vor und
-//   hinter dem Bereich unverändert.
-// - Rename ersetzt alle Bereiche im ganzen Text; die IDE schreibt den
-//   Unterschied in einem Schritt.
-// Für out-Parameter nie dieselbe Variable wie für die Eingabe übergeben.
+﻿/// <summary>Bezeichner live mitziehen, ohne Open Tools API: Vorkommen aus der Antwort, Namen und Konflikte.</summary>
+/// <remarks>
+/// Bezeichner live mitziehen (#658), ohne Open Tools API. Der Server liefert
+/// für lokale Bezeichner die Vorkommen in der Routine samt der dort sichtbaren
+/// Namen (textDocument/linkedEditingRange mit "atlasLocals"); hier steht, was
+/// eine Taste im bearbeiteten Vorkommen aus dem Namen macht, wie der neue Name
+/// in alle Vorkommen kommt und ob er mit etwas zusammenstößt.
+/// - Bereiche liegen in einer Zeile (Zeile, Zeichen, Länge; 0-basiert).
+/// - Key rechnet Tippen, Rücktaste und Entf im Namen; False, wenn die Taste den
+///   Namen verließe (Rücktaste am Anfang, Entf am Ende) oder kein Bezeichner
+///   mehr entstünde. Leer ist erlaubt (Löschen bis zur Länge 0).
+/// - Follow erkennt eine Änderung, die die IDE selbst am Namen gemacht hat
+///   (Einfügen aus der Zwischenablage, Vorschlag übernommen): Text vor und
+///   hinter dem Bereich unverändert.
+/// - Rename ersetzt alle Bereiche im ganzen Text; die IDE schreibt den
+///   Unterschied in einem Schritt.
+/// Für out-Parameter nie dieselbe Variable wie für die Eingabe übergeben.</remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Ranges;
 
 interface
 

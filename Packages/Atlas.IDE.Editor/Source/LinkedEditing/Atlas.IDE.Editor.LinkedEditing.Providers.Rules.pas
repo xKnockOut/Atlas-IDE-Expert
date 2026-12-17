@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Providers.Rules;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.LinkedEditing.Ranges und .Keys und die Sitzung
-// (Atlas.IDE.Editor.LinkedEditing.Session) als IAtlasLinkedEditingRules bzw. IAtlasLinkedSession für den Editorteil
-// bereit (#658); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.LinkedEditing.Hosting.Editor.
+﻿/// <summary>Rechnungen und Sitzung von „Bezeichner live mitziehen“ als IAtlasLinkedEditingRules.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.LinkedEditing.Ranges und .Keys und die Sitzung
+/// (Atlas.IDE.Editor.LinkedEditing.Session) als IAtlasLinkedEditingRules bzw. IAtlasLinkedSession für den Editorteil
+/// bereit (#658); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.LinkedEditing.Hosting.Editor.</remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Providers.Rules;
 
 interface
 
@@ -14,11 +15,16 @@ uses
 type
   TAtlasLinkedEditingRules = class(TInterfacedObject, IAtlasLinkedEditingRules)
   public
+    /// <inheritdoc/>
     function FromJson(const AValue: TJSONValue; out ARanges: TAtlasLinkedRanges;
       out AConflicts: TAtlasLinkedConflicts): Boolean;
+    /// <inheritdoc/>
     function IndexAt(const ARanges: TAtlasLinkedRanges; ALine, ACharacter: Integer): Integer;
+    /// <inheritdoc/>
     function KeyStep(AKey: Word; AModified, AActive, AProblem: Boolean): TAtlasLinkedKeyStep;
+    /// <inheritdoc/>
     function CharStep(ATyped: Char; AHighPending: Boolean): TAtlasLinkedCharStep;
+    /// <inheritdoc/>
     function NewSession(const AOnRefresh, AOnFinish: TProc): IAtlasLinkedSession;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasLinkedEditingRules; static;

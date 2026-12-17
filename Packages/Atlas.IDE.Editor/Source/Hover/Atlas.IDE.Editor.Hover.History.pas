@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.Hover.History;
-
-// Verlauf im Hover-Tooltip (#588): Der erste Inhalt ist die Kurzform. Ein Klick
-// auf einen Typ heftet den Tooltip an; seinen Inhalt holt der Aufrufer über den
-// Fundort im Hintergrund und hängt ihn mit FinishOpen an (der Hauptthread wartet
-// nie auf den Server). Zurück und Sprung auf einen Eintrag im Pfad kürzen den
-// Verlauf; höchstens zehn Schritte, die ältesten fallen weg. Ein Klick auf den
-// gerade angezeigten Typ erzeugt keinen neuen Eintrag. Stamp zählt jede Änderung
-// der Einträge: Eine Antwort, die nach Zurück, Sprung, neuem Tooltip oder einem
-// anderen Klick ankommt, verwirft FinishOpen.
+﻿/// <summary>Verlauf im Hover-Tooltip: Kurzform, angeheftete Typen, Zurück und Pfadzeile.</summary>
+/// <remarks>
+/// Verlauf im Hover-Tooltip (#588): Der erste Inhalt ist die Kurzform. Ein Klick
+/// auf einen Typ heftet den Tooltip an; seinen Inhalt holt der Aufrufer über den
+/// Fundort im Hintergrund und hängt ihn mit FinishOpen an (der Hauptthread wartet
+/// nie auf den Server). Zurück und Sprung auf einen Eintrag im Pfad kürzen den
+/// Verlauf; höchstens zehn Schritte, die ältesten fallen weg. Ein Klick auf den
+/// gerade angezeigten Typ erzeugt keinen neuen Eintrag. Stamp zählt jede Änderung
+/// der Einträge: Eine Antwort, die nach Zurück, Sprung, neuem Tooltip oder einem
+/// anderen Klick ankommt, verwirft FinishOpen.</remarks>
+unit Atlas.IDE.Editor.Hover.History;
 
 interface
 
@@ -25,16 +26,24 @@ type
     FItems: TArray<TAtlasHoverData>;
     FPinned: Boolean;
     FStamp: Integer;
+    /// <summary>Zählt Stamp weiter.</summary>
     procedure Changed;
+    /// <inheritdoc/>
     function GetCurrent: TAtlasHoverData;
+    /// <inheritdoc/>
     function GetCount: Integer;
+    /// <summary>Lesezugriff für Items.</summary>
     function GetItem(AIndex: Integer): TAtlasHoverData;
+    /// <inheritdoc/>
     function GetPinned: Boolean;
+    /// <inheritdoc/>
     procedure SetPinned(AValue: Boolean);
+    /// <inheritdoc/>
     function GetStamp: Integer;
   public
     /// <inheritdoc/>
     procedure Start(const AData: TAtlasHoverData);
+    /// <inheritdoc/>
     procedure Clear;
     /// <summary>Klick auf den Typ ARef: None ohne Verlauf oder Fundort; Shown bei demselben Typ (angeheftet, kein
     /// neuer Eintrag); Fetch heftet an, der Aufrufer holt den Inhalt und ruft FinishOpen mit dem jetzigen
@@ -47,12 +56,17 @@ type
     function Back: Boolean;
     /// <inheritdoc/>
     function JumpTo(AIndex: Integer): Boolean;
+    /// <inheritdoc/>
     function CanGoBack: Boolean;
     /// <summary>Einträge der Pfadzeile, höchstens MaxPathShown; bei mehr zuerst "…" und die letzten.</summary>
     function Path: TArray<TAtlasHoverPathItem>;
+    /// <inheritdoc/>
     property Current: TAtlasHoverData read GetCurrent;
+    /// <inheritdoc/>
     property Count: Integer read GetCount;
+    /// <summary>Eintrag AIndex, der älteste zuerst.</summary>
     property Items[AIndex: Integer]: TAtlasHoverData read GetItem;
+    /// <inheritdoc/>
     property Pinned: Boolean read GetPinned write SetPinned;
     /// <inheritdoc/>
     property Stamp: Integer read GetStamp;

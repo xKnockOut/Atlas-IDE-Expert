@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Editor.Adapters.Workbench;
-
-// Befehle von Base für die Editor-Funktionen (#2929): Rückgängig/Wiederholen (IAtlasUndoCommands), Suchen im
-// Ergebnisfenster (IAtlasResultsCommands), das Fenster „Atlas-Prüfung“ (IAtlasProblemsCommands) und die Befunde
-// der Dateien (IAtlasProblemStore), Sprünge im Verlauf und zwischen Austrittspunkten (IAtlasNavigationCommands) und
-// die Debugwerte im Hover (IAtlasDebugValueLookup), Fenster zum Navigieren (IAtlasNavigationWindows) und die
-// Änderungsmarken (IAtlasLineChangesLookup) und die Lage des Kontextmenüs samt Tipps und Erzeugen-Menü
-// (IAtlasEditorMenuState).
-// Atlas.IDE.Editor.Shell.Composition.Start setzt die Quellen beim Start (Use) und nimmt sie beim Abbau zurück.
-// Ohne Quelle tun die Befehle nichts, Abfragen liefern False bzw. nichts. Nur im Hauptthread.
+﻿/// <summary>Befehle von Base für die Editor-Funktionen: Rückgängig, Ergebnisse, Probleme, Navigation, Debugwerte und
+/// Menü.</summary>
+/// <remarks>
+/// Befehle von Base für die Editor-Funktionen (#2929): Rückgängig/Wiederholen (IAtlasUndoCommands), Suchen im
+/// Ergebnisfenster (IAtlasResultsCommands), das Fenster „Atlas-Prüfung“ (IAtlasProblemsCommands) und die Befunde
+/// der Dateien (IAtlasProblemStore), Sprünge im Verlauf und zwischen Austrittspunkten (IAtlasNavigationCommands) und
+/// die Debugwerte im Hover (IAtlasDebugValueLookup), Fenster zum Navigieren (IAtlasNavigationWindows) und die
+/// Änderungsmarken (IAtlasLineChangesLookup) und die Lage des Kontextmenüs samt Tipps und Erzeugen-Menü
+/// (IAtlasEditorMenuState).
+/// Atlas.IDE.Editor.Shell.Composition.Start setzt die Quellen beim Start (Use) und nimmt sie beim Abbau zurück.
+/// Ohne Quelle tun die Befehle nichts, Abfragen liefern False bzw. nichts. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Adapters.Workbench;
 
 interface
 

@@ -1,9 +1,12 @@
-﻿unit Atlas.IDE.Editor.Adapters.Sources;
-
-// Parameter-Hint der Editor-Features (TAtlasEditorFeatureSet) als Quelle für den CodeInsight-Manager
-// (Atlas.IDE.Base.Foundation.CodeInsight) und das Ende der Sitzung an die Features (IAtlasCodeInsightSessionClient).
-// Composition.Sources meldet beides an, die Anbindungen nehmen das vor ihrem Abbau zurück. Die Vervollständigung
-// stellt ihre Schnittstellen selbst bereit (Atlas.IDE.Editor.Completion.Hosting.Feature). Nur im Hauptthread.
+﻿/// <summary>Parameter-Hint und Sitzungsereignisse der Editor-Features als Quellen für den
+/// CodeInsight-Manager.</summary>
+/// <remarks>
+/// Parameter-Hint der Editor-Features (TAtlasEditorFeatureSet) als Quelle für den CodeInsight-Manager
+/// (Atlas.IDE.Base.Foundation.CodeInsight) und das Ende der Sitzung an die Features (IAtlasCodeInsightSessionClient).
+/// Composition.Sources meldet beides an, die Anbindungen nehmen das vor ihrem Abbau zurück. Die Vervollständigung
+/// stellt ihre Schnittstellen selbst bereit (Atlas.IDE.Editor.Completion.Hosting.Feature). Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Adapters.Sources;
 
 interface
 
@@ -17,7 +20,9 @@ type
   private
     FOpen: TFunc<Boolean>;
   public
+    /// <summary>Adapter über AOpen, das den Parameter-Hint öffnet.</summary>
     constructor Create(const AOpen: TFunc<Boolean>);
+    /// <inheritdoc/>
     function Open: Boolean;
   end;
 
@@ -27,8 +32,11 @@ type
     FClosing: TProc;
     FClosed: TProc;
   public
+    /// <summary>Adapter über AClosing und AClosed, gerufen vor und nach dem Ende der Sitzung.</summary>
     constructor Create(const AClosing, AClosed: TProc);
+    /// <inheritdoc/>
     procedure SessionClosing;
+    /// <inheritdoc/>
     procedure SessionClosed;
   end;
 

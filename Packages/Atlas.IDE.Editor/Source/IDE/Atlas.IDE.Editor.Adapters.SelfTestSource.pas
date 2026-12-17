@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Adapters.SelfTestSource;
-
-// Prüfpunkte des Moduls Editor für den Selbsttest (#3638): was die Vervollständigung, der Hover und der
-// Parameter-Hint gerade zeigen. Die Ansichten melden ihren Stand über Publisher; die Quelle hält je Prüfpunkt den
-// letzten Wert und gibt ihn auf Anfrage zurück. Ohne das Modul Selbsttest kostet das einen Eintrag in der Registry
-// und je Anzeige einen Wertetausch. Nach Detach (Abmelden des Moduls, Modulregel 3) nimmt die Quelle nichts mehr an
-// und liefert „nicht bereit“. Nur im Hauptthread. Setzt IAtlasSelfTestSource von Base um, daher Adapters.
+﻿/// <summary>Prüfpunkte des Moduls Editor für den Selbsttest und ihre Meldewege.</summary>
+/// <remarks>
+/// Prüfpunkte des Moduls Editor für den Selbsttest (#3638): was die Vervollständigung, der Hover und der
+/// Parameter-Hint gerade zeigen. Die Ansichten melden ihren Stand über Publisher; die Quelle hält je Prüfpunkt den
+/// letzten Wert und gibt ihn auf Anfrage zurück. Ohne das Modul Selbsttest kostet das einen Eintrag in der Registry
+/// und je Anzeige einen Wertetausch. Nach Detach (Abmelden des Moduls, Modulregel 3) nimmt die Quelle nichts mehr an
+/// und liefert „nicht bereit“. Nur im Hauptthread. Setzt IAtlasSelfTestSource von Base um, daher Adapters.</remarks>
+unit Atlas.IDE.Editor.Adapters.SelfTestSource;
 
 interface
 
@@ -37,20 +38,29 @@ type
     procedure Detach;
   end;
 
+  /// <summary>Quelle der Prüfpunkte des Editors; hält den zuletzt gemeldeten Wert je Prüfpunkt.</summary>
   TAtlasEditorSelfTestSource = class(TInterfacedObject, IAtlasSelfTestSource, IAtlasEditorSelfTestSource)
   private
     FValues: TArray<TAtlasSelfTestValue>;
     FDetached: Boolean;
+    /// <summary>Index des Prüfpunkts AId; -1 bei unbekannter Kennung.</summary>
     class function IndexOf(const AId: string): Integer; static;
+    /// <summary>Leser für den Prüfpunkt AIndex: liefert dessen zuletzt gemeldeten Wert.</summary>
     function ReaderOf(AIndex: Integer): TAtlasSelfTestReader;
   public
+    /// <summary>Quelle mit „nicht bereit“ für alle Prüfpunkte.</summary>
     constructor Create;
     { IAtlasSelfTestSource }
+    /// <inheritdoc/>
     function Probes: TArray<TAtlasSelfTestProbe>;
     { IAtlasEditorSelfTestSource }
+    /// <inheritdoc/>
     function Publisher(const AId: string): TAtlasSelfTestPublish;
+    /// <inheritdoc/>
     procedure Publish(const AId: string; const AValue: TAtlasSelfTestValue);
+    /// <inheritdoc/>
     function ValueOf(const AId: string): TAtlasSelfTestValue;
+    /// <inheritdoc/>
     procedure Detach;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.PopupTexts;
-
-// Texte des Vervollständigungs-Popups (#410) in der Sprache der IDE: Marken, Detail, Art für die Sprachausgabe,
-// Überschriften der Gruppen, Fußzeile und Warnleiste. Reine Funktionen über Einträge und Anzeigereihenfolge,
-// ohne Fenster; das Popup (Atlas.IDE.Editor.Completion.Hosting.Popup) zeichnet sie nur.
+﻿/// <summary>Texte des Vervollständigungs-Popups in der Sprache der IDE: Marken, Überschriften, Fußzeile,
+/// Warnleiste.</summary>
+/// <remarks>
+/// Texte des Vervollständigungs-Popups (#410) in der Sprache der IDE: Marken, Detail, Art für die Sprachausgabe,
+/// Überschriften der Gruppen, Fußzeile und Warnleiste. Reine Funktionen über Einträge und Anzeigereihenfolge,
+/// ohne Fenster; das Popup (Atlas.IDE.Editor.Completion.Hosting.Popup) zeichnet sie nur.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.PopupTexts;
 
 interface
 
@@ -54,6 +56,7 @@ type
     class function HiddenText(const AItems: TAtlasCompletionItems): string; static;
     /// <summary>Die Tasten, oder das Ziel, sobald Einträge an Bedingungen hängen (#476).</summary>
     class function KeysText(const AList: TAtlasCompletionList): string; static;
+    /// <summary>Hängt ein gezeigter Eintrag an einer Bedingung (#476)?</summary>
     class function HasCondition(const AList: TAtlasCompletionList): Boolean; static;
     /// <summary>Einträge, die zum erwarteten Typ passen (#417), ohne Aktionen.</summary>
     class function FittingCount(const AList: TAtlasCompletionList): Integer; static;

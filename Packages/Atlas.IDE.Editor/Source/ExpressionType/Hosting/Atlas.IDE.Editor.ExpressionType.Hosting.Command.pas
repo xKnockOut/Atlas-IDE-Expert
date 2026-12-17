@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Editor.ExpressionType.Hosting.Command;
-
-// Typ des markierten Ausdrucks (#689) im Editor. Den Typ rechnet der Server
-// (atlas.server.expressionType), Antwort, Zeilen und das Erweitern regelt
-// Atlas.IDE.Editor.ExpressionType.Answer, den Tooltip zeichnet
-// Atlas.IDE.Editor.ExpressionType.Hosting.Tip; hier bleiben Anfrage, Tasten, Hervorhebung
-// und der Sprung.
-// - Strg+Umschalt+T (keys.expressionType) schickt den Puffer und die
-//   Markierung (ohne Markierung die Schreibmarke) an den Server und zeigt den
-//   Tooltip unter der Schreibmarke. Der beschriebene Ausdruck ist im Editor
-//   dezent hinterlegt (PaintLine, plsEndPaint).
-// - Erneutes Drücken bei unveränderter Markierung erweitert auf den
-//   umschließenden Ausdruck; ohne größeren Ausdruck bleibt der Tooltip.
-// - Klick auf den Typ springt zu seiner Deklaration (TAtlasIdeNavigation).
-// - Wert (#2561): mit hints.expressionType.radix auch hexadezimal und binär;
-//   ein Klick auf eine Schreibweise kopiert sie, „Wert einsetzen“ ersetzt den
-//   Ausdruck durch den Wert, „Als Kommentar anhängen“ setzt { = Wert }
-//   dahinter, beides ein Rückgängig-Schritt und nur, solange der Puffer dem
-//   gefragten Stand entspricht.
-// - Esc, jede andere Taste, ein Klick daneben, eine Änderung oder ein Wechsel
-//   der Ansicht schließt den Tooltip.
-// - hints.expressionType aus oder Atlas aus: kein Kürzel, kein Menüeintrag;
-//   hints.expressionType.conversions bzw. .constValue gehen als Schalter an
-//   den Server.
-// Gesichert über TAtlasFeature.ExpressionType (#493). Nur im Hauptthread.
+﻿/// <summary>Typ des markierten Ausdrucks im Editor: Anfrage an den Server, Tasten, Hervorhebung und Sprung zum
+/// Typ.</summary>
+/// <remarks>
+/// Typ des markierten Ausdrucks (#689) im Editor. Den Typ rechnet der Server
+/// (atlas.server.expressionType), Antwort, Zeilen und das Erweitern regelt
+/// Atlas.IDE.Editor.ExpressionType.Answer, den Tooltip zeichnet
+/// Atlas.IDE.Editor.ExpressionType.Hosting.Tip; hier bleiben Anfrage, Tasten, Hervorhebung
+/// und der Sprung.
+/// - Strg+Umschalt+T (keys.expressionType) schickt den Puffer und die
+///   Markierung (ohne Markierung die Schreibmarke) an den Server und zeigt den
+///   Tooltip unter der Schreibmarke. Der beschriebene Ausdruck ist im Editor
+///   dezent hinterlegt (PaintLine, plsEndPaint).
+/// - Erneutes Drücken bei unveränderter Markierung erweitert auf den
+///   umschließenden Ausdruck; ohne größeren Ausdruck bleibt der Tooltip.
+/// - Klick auf den Typ springt zu seiner Deklaration (TAtlasIdeNavigation).
+/// - Wert (#2561): mit hints.expressionType.radix auch hexadezimal und binär;
+///   ein Klick auf eine Schreibweise kopiert sie, „Wert einsetzen“ ersetzt den
+///   Ausdruck durch den Wert, „Als Kommentar anhängen“ setzt { = Wert }
+///   dahinter, beides ein Rückgängig-Schritt und nur, solange der Puffer dem
+///   gefragten Stand entspricht.
+/// - Esc, jede andere Taste, ein Klick daneben, eine Änderung oder ein Wechsel
+///   der Ansicht schließt den Tooltip.
+/// - hints.expressionType aus oder Atlas aus: kein Kürzel, kein Menüeintrag;
+///   hints.expressionType.conversions bzw. .constValue gehen als Schalter an
+///   den Server.
+/// Gesichert über TAtlasFeature.ExpressionType (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.ExpressionType.Hosting.Command;
 
 interface
 
@@ -40,8 +42,10 @@ uses
   Atlas.ToolsApi.Editor.CaretPopup;
 
 type
+  /// <summary>Liefert die laufende Sitzung; nil ohne Server.</summary>
   TAtlasExpressionTypeSessionFunc = reference to function: TLspSession;
 
+  /// <summary>Befehl „Typ des Ausdrucks“ am Cursor: fragt, zeigt den Tooltip und hebt den Ausdruck hervor.</summary>
   TAtlasIdeExpressionType = class(TAtlasIdeCaretCommand)
   private const
     /// <summary>Die Namensauflösung kann Units nachladen: etwas länger als eine einfache Anfrage.</summary>
@@ -61,11 +65,18 @@ type
     FInfo: TAtlasExpressionTypeInfo;
     FLines: TArray<string>;
     FTabWidth: Integer;
+    /// <summary>Taste bei offenem Tooltip: Esc schließt, das eigene Kürzel erweitert, jede andere Taste
+    /// schließt.</summary>
     procedure KeyDown(AKey: Word; var AHandled: Boolean);
+    /// <summary>Aktive Ansicht mit Pascal-Datei in AView und laufende Sitzung in ASession; ohne Server eine
+    /// Meldung.</summary>
     function Ready(out AView: IOTAEditView; out ASession: TLspSession): Boolean;
+    /// <summary>Gleicht den Text ab und fragt den Server; AInfo ist die gelesene Antwort, False bei Fehler.</summary>
     function Ask(ASession: TLspSession; const AFileName, AText, AArguments: string;
       out AInfo: TAtlasExpressionTypeInfo): Boolean;
+    /// <summary>Zeigt den Tooltip zu AInfo unter der Schreibmarke und merkt den Stand für die Hervorhebung.</summary>
     procedure Show(const AInfo: TAtlasExpressionTypeInfo);
+    /// <summary>Schließt den Tooltip und springt zur Deklaration des Typs.</summary>
     procedure Navigate;
     /// <summary>Aktion einer Zeile (#2561): einsetzen bzw. Kommentar anhängen (kopieren erledigt der Tooltip).
     /// </summary>
@@ -74,14 +85,17 @@ type
     /// geändert hat.</summary>
     function ReplaceShown(const AShown: TAtlasExpressionTypeShown; const AStart, AStop: TLspTextPosition;
       const AText: string): Boolean;
+    /// <summary>Hebt den gezeigten Ausdruck in der Zeile hervor, wenn sie dem gefragten Stand entspricht.</summary>
     procedure PaintLine(const ARect: TRect; const AStage: TPaintLineStage; ABeforeEvent: Boolean;
       const AContext: INTACodeEditorPaintContext);
+    /// <summary>Kürzel des Befehls als Text.</summary>
     class function KeyText: string; static;
   protected
     procedure Execute; override;
     function Allowed: Boolean; override;
     procedure Close; override;
   public
+    /// <summary>Befehl über die Sitzung ASession; AMessage schreibt in die Meldungsansicht, AAnswers rechnet.</summary>
     constructor Create(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>;
       const AAnswers: IAtlasExpressionTypeAnswers);
     destructor Destroy; override;
@@ -89,6 +103,7 @@ type
     /// Meldungsansicht, AAnswers liest Antworten und rechnet Zeilen und Bereiche.</summary>
     class procedure Install(const ASession: TAtlasExpressionTypeSessionFunc; const AMessage: TProc<string>;
       const AAnswers: IAtlasExpressionTypeAnswers); static;
+    /// <summary>Meldet den Befehl ab und gibt ihn frei.</summary>
     class procedure Uninstall; static;
     /// <summary>hints.expressionType an und Atlas an?</summary>
     class function Enabled: Boolean; static;

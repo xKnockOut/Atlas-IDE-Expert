@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Adapters.EditorCommands;
-
-// Befehle am oberen Editor als IAtlasEditorCommands für andere Module (#2929). Die Shell reicht die Befehle
-// (TAtlasIdeEditorCommands) als Methodenreferenzen herein und meldet den Adapter an. Nur im Hauptthread.
+﻿/// <summary>Befehle am oberen Editor als IAtlasEditorCommands für andere Module.</summary>
+/// <remarks>
+/// Befehle am oberen Editor als IAtlasEditorCommands für andere Module (#2929). Die Shell reicht die Befehle
+/// (TAtlasIdeEditorCommands) als Methodenreferenzen herein und meldet den Adapter an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Adapters.EditorCommands;
 
 interface
 
@@ -24,9 +25,13 @@ type
   private
     FActions: TAtlasEditorCommandsActions;
   public
+    /// <summary>Adapter über die Befehle AActions, die die Shell einsetzt.</summary>
     constructor Create(const AActions: TAtlasEditorCommandsActions);
+    /// <inheritdoc/>
     function QualifiedNameHere(out AName: string): Boolean;
+    /// <inheritdoc/>
     function TryFindSelection(ABackward: Boolean): Boolean;
+    /// <inheritdoc/>
     procedure OpenTestUnitFor(const AFileName: string);
   end;
 
