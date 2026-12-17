@@ -29,6 +29,8 @@ type
     procedure CompilerStatus(var AStatus: TServerStatus);
     procedure CheckStatus(var AStatus: TServerStatus; out AQueue: TWorkspaceCheckQueue);
     function IndexQueue: TIndexSchedulerQueue;
+    /// <summary>Markdown des Befehls atlas.server.indexCoverage von AReports.</summary>
+    function ReportOf(AReports: TShellStatusReports): string;
   public
     [TearDown]
     procedure TearDown;
@@ -42,6 +44,10 @@ type
     /// ohne index.coverage.</summary>
     [Test]
     procedure IndexCoverageCommandListsGaps;
+    /// <summary>atlas.server.indexCoverage löst Unit-Namen über die Namespaces der Arbeitsbereiche auf: Ganz ist mit
+    /// dem Namespace Fehlt keine Lücke.</summary>
+    [Test]
+    procedure IndexCoverageUsesWorkspaceNamespaces;
   end;
 
 implementation
@@ -49,6 +55,7 @@ implementation
 uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
+  System.Classes,
   System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.RecentSink,
@@ -60,7 +67,12 @@ uses
   Atlas.Common.Diagnostics.Anonymizer,
   Atlas.Common.Diagnostics.BugReport,
   Atlas.Common.Product.Version,
-  Lsp.Commands;
+  Atlas.Common.Logging.Providers.Logger,
+  Atlas.Common.JsonRpc.StreamTransport,
+  Lsp.Commands,
+  Core.Workspace.Setup,
+  Core.Workspace.State,
+  Shell.Composition.Platform;
 
 type
   TLogLineProc = reference to procedure(const AText: string);
@@ -173,6 +185,31 @@ begin
   Result := Default(TIndexSchedulerQueue);
 end;
 
+function TShellStatusReportsTests.ReportOf(AReports: TShellStatusReports): string;
+var
+  mCommands: TLspCommands;
+  mArguments: TJSONArray;
+  mAnswer: TJSONValue;
+begin
+  mCommands := nil;
+  mArguments := nil;
+  try
+    mCommands := TLspCommands.Create;
+    mArguments := TJSONArray.Create;
+    AReports.RegisterCommands(mCommands);
+    mAnswer := mCommands.Execute(TShellStatusReports.cIndexCoverageCommand, mArguments);
+    try
+      Assert.IsTrue(mAnswer is TJSONObject);
+      Result := TJSONObject(mAnswer).GetValue<string>('markdown', '');
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mArguments.Free;
+    mCommands.Free;
+  end;
+end;
+
 procedure TShellStatusReportsTests.TearDown;
 begin
   FLog := nil;
@@ -242,9 +279,6 @@ var
   mServices: TShellStatusServices;
   mUnit: TUnitIndex;
   mReports: TShellStatusReports;
-  mCommands: TLspCommands;
-  mArguments: TJSONArray;
-  mAnswer: TJSONValue;
   mText: string;
 begin
   mServices := NewServices;
@@ -253,27 +287,54 @@ begin
   mUnit.FileName := 'C:\X\Haupt.pas';
   mUnit.InterfaceUses := TArray<string>.Create('Fehlt.Ganz');
   mServices.Index.AddUnit(mUnit);
-  mReports := nil;
-  mCommands := nil;
-  mArguments := nil;
+  mReports := TShellStatusReports.Create(mServices);
   try
-    mReports := TShellStatusReports.Create(mServices);
-    mCommands := TLspCommands.Create;
-    mArguments := TJSONArray.Create;
-    mReports.RegisterCommands(mCommands);
-    mAnswer := mCommands.Execute(TShellStatusReports.cIndexCoverageCommand, mArguments);
-    try
-      Assert.IsTrue(mAnswer is TJSONObject);
-      mText := TJSONObject(mAnswer).GetValue<string>('markdown', '');
-    finally
-      mAnswer.Free;
-    end;
+    mText := ReportOf(mReports);
   finally
-    mArguments.Free;
-    mCommands.Free;
     mReports.Free;
   end;
   Assert.IsTrue(Pos('`Fehlt.Ganz`', mText) > 0, mText);
+end;
+
+procedure TShellStatusReportsTests.IndexCoverageUsesWorkspaceNamespaces;
+var
+  mServices: TShellStatusServices;
+  mWorkspace: TCoreWorkspace;
+  mFiles: TCoreIndexedFiles;
+  mUnit: TUnitIndex;
+  mReports: TShellStatusReports;
+  mText: string;
+begin
+  mServices := NewServices;
+  mUnit := Default(TUnitIndex);
+  mUnit.UnitName := 'Haupt';
+  mUnit.FileName := 'C:\X\Haupt.pas';
+  mUnit.InterfaceUses := TArray<string>.Create('Ganz');
+  mServices.Index.AddUnit(mUnit);
+  mUnit := Default(TUnitIndex);
+  mUnit.UnitName := 'Fehlt.Ganz';
+  mUnit.FileName := 'C:\X\Fehlt.Ganz.pas';
+  mServices.Index.AddUnit(mUnit);
+  mWorkspace := TCoreWorkspace.Create('', 'Ordner', TCoreWorkspaceServices.Create(mServices.Documents,
+    TJsonRpcStreamTransport.Create(nil, TBytesStream.Create, True), TLogger.Create, mServices.Index,
+    'atlas-test-index', TShellPlatformAdapters.WorkspaceFactories));
+  mReports := nil;
+  try
+    mFiles := Default(TCoreIndexedFiles);
+    mFiles.Namespaces := TArray<string>.Create('Fehlt');
+    mWorkspace.State.SetIndexedFiles(mFiles);
+    mServices.VisitWorkspaces :=
+      procedure(const AVisit: TShellWorkspacesProc)
+      begin
+        AVisit(TArray<TCoreWorkspace>.Create(mWorkspace));
+      end;
+    mReports := TShellStatusReports.Create(mServices);
+    mText := ReportOf(mReports);
+  finally
+    mReports.Free;
+    mWorkspace.Free;
+  end;
+  Assert.IsFalse(Pos('`Ganz`', mText) > 0, mText);
 end;
 
 initialization
