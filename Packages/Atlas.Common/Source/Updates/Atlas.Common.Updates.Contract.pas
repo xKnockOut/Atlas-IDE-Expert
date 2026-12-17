@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Updates.Contract;
-
-// Platform-Feature "Updates" (#1519), Contract: alles, was AtlasUpdate.exe vom
-// System braucht (Registry des Benutzers, Dateien, laufende Prozesse,
-// Prüfsummen und Signaturen, Netz, ZIP, Compiler), als Schnittstellen. Die
-// Logik in Atlas.Common.Updates.* kennt weder Windows noch Netz und ist so
-// mit Attrappen testbar; die echten Umsetzungen stehen in
-// Atlas.Windows.Updates.Adapters.*. Pfade sind Windows-Pfade.
+﻿/// <summary>Contract des Platform-Features Updates (#1519): alle Systemzugriffe von AtlasUpdate.exe als Schnittstellen,
+/// damit die Logik ohne Windows testbar ist.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Contract: alles, was AtlasUpdate.exe vom
+/// System braucht (Registry des Benutzers, Dateien, laufende Prozesse,
+/// Prüfsummen und Signaturen, Netz, ZIP, Compiler), als Schnittstellen. Die
+/// Logik in Atlas.Common.Updates.* kennt weder Windows noch Netz und ist so
+/// mit Attrappen testbar; die echten Umsetzungen stehen in
+/// Atlas.Windows.Updates.Adapters.*. Pfade sind Windows-Pfade.</remarks>
+unit Atlas.Common.Updates.Contract;
 
 interface
 
@@ -25,7 +27,10 @@ type
   /// <summary>Registry unter HKEY_CURRENT_USER; RootDir einer Delphi-Version aus HKEY_LOCAL_MACHINE.</summary>
   IUpdateRegistry = interface
     ['{5C0F6B1E-3A2D-4E8B-9F71-2D6A8C4B1E07}']
+    /// <summary>Namen der Unterschlüssel von AKey unter HKEY_CURRENT_USER; leer, wenn der Schlüssel fehlt.</summary>
     function SubKeys(const AKey: string): TArray<string>;
+    /// <summary>Alle Werte von AKey unter HKEY_CURRENT_USER mit Name und Inhalt als Text; leer, wenn der Schlüssel
+    /// fehlt.</summary>
     function Values(const AKey: string): TArray<TUpdateRegistryValue>;
     /// <summary>Legt den Schlüssel bei Bedarf an.</summary>
     procedure WriteValue(const AKey, AName, AData: string);
@@ -37,7 +42,9 @@ type
 
   IUpdateFiles = interface
     ['{8E2A4C6D-1B3F-4A57-8C9E-0F2D4B6A8C13}']
+    /// <summary>True, wenn die Datei existiert (Windows-Pfad).</summary>
     function FileExists(const AFileName: string): Boolean;
+    /// <summary>True, wenn der Ordner existiert (Windows-Pfad).</summary>
     function DirectoryExists(const ADirectory: string): Boolean;
     /// <summary>Alle Dateien unter ADirectory mit Unterordnern, relativ zu ADirectory; leer ohne Ordner.</summary>
     function FilesIn(const ADirectory: string): TArray<string>;
@@ -49,11 +56,14 @@ type
     procedure DeleteFile(const AFileName: string);
     /// <summary>Mit Inhalt; ein fehlender Ordner ist kein Fehler.</summary>
     procedure DeleteDirectory(const ADirectory: string);
+    /// <summary>Legt den Ordner samt fehlender Oberordner an; ein vorhandener Ordner ist kein Fehler.</summary>
     procedure ForceDirectories(const ADirectory: string);
     /// <summary>UTF-8; '' ohne Datei.</summary>
     function ReadText(const AFileName: string): string;
     /// <summary>UTF-8 ohne BOM, atomar, legt den Ordner an.</summary>
     procedure WriteText(const AFileName, AText: string);
+    /// <summary>Hängt AText als UTF-8 ohne BOM an die Datei an (Protokoll); Datei und Ordner werden bei Bedarf
+    /// angelegt.</summary>
     procedure AppendText(const AFileName, AText: string);
     /// <summary>In ADirectory lassen sich Dateien anlegen (sonst Adminrechte nötig).</summary>
     function CanWrite(const ADirectory: string): Boolean;
@@ -68,7 +78,10 @@ type
     ['{2F6B8D0A-4C1E-4B39-A75D-6E8C0A2F4B91}']
     /// <summary>Prozesse, die ein Package (.bpl) aus AFolder oder einem Unterordner geladen haben.</summary>
     function UsingPackages(const AFolder: string): TArray<TUpdateProcess>;
+    /// <summary>True, solange der Prozess APid läuft; False, wenn er beendet ist oder sich nicht öffnen
+    /// lässt.</summary>
     function IsRunning(APid: Cardinal): Boolean;
+    /// <summary>Wartet AMilliseconds Millisekunden (in Tests ohne echtes Warten).</summary>
     procedure Sleep(AMilliseconds: Integer);
     /// <summary>Abbruch durch den Benutzer (Strg+C, Fenster geschlossen), solange noch nichts getauscht ist.
     /// </summary>
@@ -96,6 +109,8 @@ type
     ['{7A9C1E3B-5D2F-4C68-B04A-1E3C5A7B9D26}']
     /// <summary>SHA-256 als 64 kleine Hexziffern.</summary>
     function Sha256(const AFileName: string): string;
+    /// <summary>Authenticode-Signatur der Datei mit Herausgeber und Fingerabdruck des Schlüssels; ohne Signatur Valid =
+    /// False und leere Angaben.</summary>
     function Signature(const AFileName: string): TUpdateSignature;
     /// <summary>AManifest (Bytes der Versionsdatei) ist mit einem der öffentlichen Schlüssel APublicKeys signiert:
     /// ECDSA P-256 über SHA-256, ASignature mit r und s je 32 Byte, ein Schlüssel als X und Y je 32 Byte in
@@ -151,7 +166,9 @@ type
   public
     /// <summary>ACode aus TUpdateErrors, ADetail ohne Adressen.</summary>
     constructor CreateCode(const ACode, ADetail: string);
+    /// <summary>Fehlercode aus TUpdateErrors, wie er in result.json als reason steht.</summary>
     property Code: string read FCode;
+    /// <summary>Einzelheit zum Fehler (Datei, Meldung) ohne Adressen; kann '' sein.</summary>
     property Detail: string read FDetail;
   end;
 

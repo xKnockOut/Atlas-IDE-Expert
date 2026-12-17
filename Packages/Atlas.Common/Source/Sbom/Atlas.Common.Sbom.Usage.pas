@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Sbom.Usage;
-
-// Welche Units des Projekts eine Komponente der Stückliste einbinden (#3618, Einzelheiten im Fenster „Atlas
-// Components“): Das Programm (.dpr bzw. .dpk), die Units des Projekts und die der Projektgruppe nennen in ihren
-// uses-Listen Units; jede, die zu einer Bibliothek, einer Bibliotheksgruppe der Installation oder einem Package der
-// Projektgruppe gehört, ordnet die Nutzung deren Komponente zu. Es zählen die Einträge, wie sie dastehen (bedingte
-// Zweige und Namensräume werden nicht ausgewertet); die Hülle der Stückliste (TSbomHull) bleibt unberührt. Hat die
-// Hülle die uses-Listen einer Unit schon gelesen (TSbomUnit.UsesKnown, #3618), zählen diese (aktive Zweige) und die
-// Datei wird nicht noch einmal gelesen.
+﻿/// <summary>Ermittelt, welche Units des Projekts eine Komponente der Stückliste einbinden (#3618), für das Fenster
+/// „Atlas Components“.</summary>
+/// <remarks>
+/// Welche Units des Projekts eine Komponente der Stückliste einbinden (#3618, Einzelheiten im Fenster „Atlas
+/// Components“): Das Programm (.dpr bzw. .dpk), die Units des Projekts und die der Projektgruppe nennen in ihren
+/// uses-Listen Units; jede, die zu einer Bibliothek, einer Bibliotheksgruppe der Installation oder einem Package der
+/// Projektgruppe gehört, ordnet die Nutzung deren Komponente zu. Es zählen die Einträge, wie sie dastehen (bedingte
+/// Zweige und Namensräume werden nicht ausgewertet); die Hülle der Stückliste (TSbomHull) bleibt unberührt. Hat die
+/// Hülle die uses-Listen einer Unit schon gelesen (TSbomUnit.UsesKnown, #3618), zählen diese (aktive Zweige) und die
+/// Datei wird nicht noch einmal gelesen.</remarks>
+unit Atlas.Common.Sbom.Usage;
 
 interface
 

@@ -47,6 +47,10 @@ type
     procedure AutomatedSection;
     [Test]
     procedure SilentWithoutIndex;
+    /// <summary>{$UNSAFECODE} gibt es nur für .NET: Meldung wie W1002 mit Korrektur, still unter
+    /// {$WARN SYMBOL_PLATFORM OFF}, Fehler unter ERROR (#3990).</summary>
+    [Test]
+    procedure DotNetSwitchFollowsPlatformWarning;
     [Test]
     procedure SwitchableViaRules;
     [Test]
@@ -77,6 +81,7 @@ uses
   Lsp.DiagnosticItems,
   Atlas.Tests.LspRules,
   Atlas.Tests.RuleAssert,
+  Atlas.Common.Documents.TextChanges,
   Atlas.Common.Findings.Contract;
 
 const
@@ -521,6 +526,24 @@ begin
   Assert.AreEqual(4, mFindings[0].Range.EndPos.Line);
   Assert.AreEqual(11, mFindings[0].Range.EndPos.Character);
   Assert.AreEqual(0, Integer(Length(Run(cSource, KindsConfig('"platform"'), False))));
+end;
+
+procedure TDeprecatedRulesTests.DotNetSwitchFollowsPlatformWarning;
+const
+  cSource = 'unit Netz;'#10'interface'#10'{$UNSAFECODE ON}'#10'implementation'#10'{$WARN SYMBOL_PLATFORM OFF}'#10 +
+    '{$UNSAFECODE OFF}'#10'{$WARN SYMBOL_PLATFORM ERROR}'#10'{$UNSAFECODE ON}'#10'end.';
+var
+  mFindings: TArray<TRuleFinding>;
+begin
+  mFindings := Run(cSource, '', False);
+  Assert.AreEqual('2:0 Den Schalter UNSAFECODE gibt es nur für .NET; er ist plattformspezifisch und wirkt hier nicht ' +
+    '(wie W1002).|7:0 Den Schalter UNSAFECODE gibt es nur für .NET; er ist plattformspezifisch und wirkt hier nicht ' +
+    '(wie W1002).|', TRuleAssert.PositionMessages(mFindings));
+  Assert.AreEqual(Ord(TRuleSeverity.Error), Ord(mFindings[1].Severity));
+  Assert.AreEqual(1, Integer(Length(mFindings[0].Fixes)));
+  Assert.AreEqual('Schalter UNSAFECODE entfernen', mFindings[0].Fixes[0].Title);
+  Assert.AreEqual('unit Netz;'#10'interface'#10#10'implementation', Copy(TTextChanges.Apply(cSource,
+    mFindings[0].Fixes[0].Edits), 1, 36));
 end;
 
 procedure TDeprecatedRulesTests.SilentWithoutIndex;

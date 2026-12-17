@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.Updates.FileSwap;
-
-// Platform-Feature "Updates" (#1519), Root: Dateien des Atlas-Ordners
-// tauschen und bei einem Fehler genau zurücknehmen.
-// - Vor dem Überschreiben oder Löschen kommt die alte Datei in den
-//   Sicherungsordner; der Rückfall kopiert sie zurück und löscht neu
-//   hinzugekommene Dateien.
-// - Eine laufende EXE (z. B. AtlasServer.exe für KI-Assistenten (MCP)) lässt sich nicht
-//   überschreiben, aber umbenennen: Sie wird als <Name>.atlas-old
-//   beiseitegelegt; aufgeräumt wird beim nächsten Update. Läuft eine solche
-//   Datei von einem früheren Update noch (MCP-Server), lässt sie sich nicht
-//   ersetzen; dann bekommt die alte EXE einen freien Namen <Name>.<n>.atlas-old,
-//   statt dass der ganze Tausch zurückgenommen wird (#3164).
+﻿/// <summary>Tauscht die Dateien des Atlas-Ordners mit Sicherung und nimmt bei einem Fehler alles genau zurück
+/// (#1519).</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: Dateien des Atlas-Ordners
+/// tauschen und bei einem Fehler genau zurücknehmen.
+/// - Vor dem Überschreiben oder Löschen kommt die alte Datei in den
+///   Sicherungsordner; der Rückfall kopiert sie zurück und löscht neu
+///   hinzugekommene Dateien.
+/// - Eine laufende EXE (z. B. AtlasServer.exe für KI-Assistenten (MCP)) lässt sich nicht
+///   überschreiben, aber umbenennen: Sie wird als &lt;Name&gt;.atlas-old
+///   beiseitegelegt; aufgeräumt wird beim nächsten Update. Läuft eine solche
+///   Datei von einem früheren Update noch (MCP-Server), lässt sie sich nicht
+///   ersetzen; dann bekommt die alte EXE einen freien Namen &lt;Name&gt;.&lt;n&gt;.atlas-old,
+///   statt dass der ganze Tausch zurückgenommen wird (#3164).</remarks>
+unit Atlas.Common.Updates.FileSwap;
 
 interface
 
@@ -34,10 +36,18 @@ type
     FTarget: string;
     FBackup: string;
     FSteps: TList<TUpdateFileStep>;
+    /// <summary>Kopiert die vorhandene Zieldatei APath (relativ) in den Sicherungsordner; False, wenn es sie noch nicht
+    /// gibt (neue Datei).</summary>
     function Backup(const APath: string): Boolean;
+    /// <summary>Name, unter den eine gesperrte Zieldatei beiseitegelegt wird: ATarget mit Endung .old; ist dieser Name
+    /// belegt und nicht löschbar (läuft noch, #3164), der erste freie Name ATarget.n.old.</summary>
     function AsideName(const ATarget: string): string;
+    /// <summary>Kopiert ASource nach ATarget; ist das Ziel gesperrt (laufende EXE), wird es erst beiseite umbenannt und
+    /// dann neu geschrieben.</summary>
     procedure Replace(const ASource, ATarget: string);
   public
+    /// <summary>ATarget ist der Atlas-Ordner, ABackup der Sicherungsordner; AFiles bleibt beim Aufrufer. Ändert noch
+    /// nichts.</summary>
     constructor Create(const AFiles: IUpdateFiles; const ATarget, ABackup: string);
     destructor Destroy; override;
     /// <summary>ASource nach Atlas-Ordner\APath (mit Sicherung).</summary>
@@ -49,6 +59,8 @@ type
     /// <summary>Beiseitegelegte EXE-Dateien (*.atlas-old, auch nummerierte wie *.1.atlas-old) im Atlas-Ordner
     /// löschen, soweit nicht mehr gesperrt.</summary>
     class procedure CleanupOld(const AFiles: IUpdateFiles; const ATarget: string; const ALog: TUpdateLog); static;
+    /// <summary>Bisher ausgeführte Schritte (Kopie bzw. Löschung je relativem Pfad) in Reihenfolge; Grundlage für
+    /// Prüfung und Rückfall.</summary>
     function Steps: TArray<TUpdateFileStep>;
   end;
 

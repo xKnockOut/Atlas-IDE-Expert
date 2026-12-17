@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Compiler.RuleGaps;
-
-// Regellücken (#3933): Compilermeldungen eines Delphi-Baus, zu denen der letzte Prüflauf keinen passenden
-// Atlas-Befund hat. Eine Meldung gilt als gedeckt, wenn ein Befund derselben Datei (verglichen wird der Dateiname
-// ohne Pfad, ohne Groß- und Kleinschreibung) von einer Regel stammt, die die Meldung vorwegnimmt
-// (TCompilerExplanation.Rules: Fallen und "compilerCodes" des Regelkatalogs, dieselbe Abbildung wie
-// explain_compiler_message), und höchstens cLineWindow Zeilen von der Meldung entfernt liegt; ist die Stelle seit
-// dem Bau verschoben (LineNow), zählt auch die neue Zeile. Codes ohne Regel sind immer Lücken. Keine Lücken:
-// Folgefehler, Meldungen ohne Datei und die Codes in cExemptCodes, aus denen nie eine Regel werden kann (fehlende
-// Dateien, Units und Packages im Suchpfad, Ausgabe nicht schreibbar).
-//
-// Der Speicher hält Lücken cKeepDays Tage; Merge ersetzt eine Lücke an derselben Stelle (Code, Datei, Zeile, Text)
-// durch die neue. Groups fasst je Code zusammen (Dialog „Atlas-Regellücken“). Datumsangaben in UTC. Die Unit liest
-// weder Dateien noch sendet sie etwas; Befunde und Erklärungen liefert der Aufrufer.
+﻿/// <summary>Findet Regellücken (#3933): Compilermeldungen, zu denen der letzte Prüflauf keinen passenden Atlas-Befund
+/// hat.</summary>
+/// <remarks>
+/// Regellücken (#3933): Compilermeldungen eines Delphi-Baus, zu denen der letzte Prüflauf keinen passenden
+/// Atlas-Befund hat. Eine Meldung gilt als gedeckt, wenn ein Befund derselben Datei (verglichen wird der Dateiname
+/// ohne Pfad, ohne Groß- und Kleinschreibung) von einer Regel stammt, die die Meldung vorwegnimmt
+/// (TCompilerExplanation.Rules: Fallen und "compilerCodes" des Regelkatalogs, dieselbe Abbildung wie
+/// explain_compiler_message), und höchstens cLineWindow Zeilen von der Meldung entfernt liegt; ist die Stelle seit
+/// dem Bau verschoben (LineNow), zählt auch die neue Zeile. Codes ohne Regel sind immer Lücken. Keine Lücken:
+/// Folgefehler, Meldungen ohne Datei und die Codes in cExemptCodes, aus denen nie eine Regel werden kann (fehlende
+/// Dateien, Units und Packages im Suchpfad, Ausgabe nicht schreibbar).
+///
+/// Der Speicher hält Lücken cKeepDays Tage; Merge ersetzt eine Lücke an derselben Stelle (Code, Datei, Zeile, Text)
+/// durch die neue. Groups fasst je Code zusammen (Dialog „Atlas-Regellücken“). Datumsangaben in UTC. Die Unit liest
+/// weder Dateien noch sendet sie etwas; Befunde und Erklärungen liefert der Aufrufer.</remarks>
+unit Atlas.Common.Compiler.RuleGaps;
 
 interface
 

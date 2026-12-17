@@ -1,27 +1,28 @@
-﻿unit Atlas.Common.Query.Engine;
-
-// Auswertung der Code-Abfragen (#1351) über vorhandene Dienste:
-//
-// - Elemente und einfache Felder aus dem Symbolindex (Units im Umfang ohne
-//   Bibliothek und ohne Packages; Vorwärtsdeklarationen zählen einmal).
-// - Metriken je Routine aus TMetricsCollector (dieselben Zahlen wie
-//   get_metrics); Überladungen ordnet die Parameterzahl zu.
-// - uses und usedBy aus dem Uses-Graphen (#268) über die Units im Umfang.
-// - inherits über TAncestry wie die Prüfregeln, implements über die
-//   Interfaces der Vorfahrenkette samt abgeleiteter Interfaces.
-// - callers, callees und calls über die Aufrufhierarchie (TQuerySource.Calls,
-//   #1119/#1122); erschlossene Aufrufe zählen mit, die Zeile ist dann als
-//   erschlossen markiert.
-//
-// Felder werden erst berechnet, wenn eine Bedingung sie braucht; in einer
-// and-Kette laufen billige Glieder zuerst (das Ergebnis bleibt gleich).
-// Sortiert wird nach dem Feld aus order by, bei Gleichstand eindeutig nach
-// Unit, Zeile, Name und Pfad; ohne order by nach Unit und Zeile.
-//
-// usages (#3924): die Stellen des Symbols aus der Bedingung symbol = Name je Unit
-// im Umfang über die Token (Query.Engine.Usages). group by fasst die Zeilen nach
-// der Sortierung nach Unit und Zeile zusammen (Query.Engine.Grouping); das
-// Beispiel jeder Gruppe ist so die erste Stelle.
+﻿/// <summary>Auswertung der Code-Abfragen (#1351) über Symbolindex, Metriken und Aufrufgraph.</summary>
+/// <remarks>
+/// Auswertung der Code-Abfragen (#1351) über vorhandene Dienste:
+///
+/// - Elemente und einfache Felder aus dem Symbolindex (Units im Umfang ohne
+///   Bibliothek und ohne Packages; Vorwärtsdeklarationen zählen einmal).
+/// - Metriken je Routine aus TMetricsCollector (dieselben Zahlen wie
+///   get_metrics); Überladungen ordnet die Parameterzahl zu.
+/// - uses und usedBy aus dem Uses-Graphen (#268) über die Units im Umfang.
+/// - inherits über TAncestry wie die Prüfregeln, implements über die
+///   Interfaces der Vorfahrenkette samt abgeleiteter Interfaces.
+/// - callers, callees und calls über die Aufrufhierarchie (TQuerySource.Calls,
+///   #1119/#1122); erschlossene Aufrufe zählen mit, die Zeile ist dann als
+///   erschlossen markiert.
+///
+/// Felder werden erst berechnet, wenn eine Bedingung sie braucht; in einer
+/// and-Kette laufen billige Glieder zuerst (das Ergebnis bleibt gleich).
+/// Sortiert wird nach dem Feld aus order by, bei Gleichstand eindeutig nach
+/// Unit, Zeile, Name und Pfad; ohne order by nach Unit und Zeile.
+///
+/// usages (#3924): die Stellen des Symbols aus der Bedingung symbol = Name je Unit
+/// im Umfang über die Token (Query.Engine.Usages). group by fasst die Zeilen nach
+/// der Sortierung nach Unit und Zeile zusammen (Query.Engine.Grouping); das
+/// Beispiel jeder Gruppe ist so die erste Stelle.</remarks>
+unit Atlas.Common.Query.Engine;
 
 interface
 

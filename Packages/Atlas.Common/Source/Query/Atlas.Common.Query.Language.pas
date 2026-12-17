@@ -1,30 +1,31 @@
-﻿unit Atlas.Common.Query.Language;
-
-// Lexer und Parser der Abfragesprache (#1351), bewusst klein und kein SQL:
-//
-//   abfrage    = menge [where ausdruck] [group by feld]
-//                [order by (feld | count) [asc|desc]] [limit zahl]
-//              | "@examples" name        (Kurzform, #3924)
-//   ausdruck   = glied {or glied}
-//   glied      = faktor {and faktor}
-//   faktor     = not faktor | "(" ausdruck ")" | prädikat | vergleich
-//   prädikat   = inherits wert | implements wert | uses wert | calls wert
-//              | has attribute wert | signature matches 'fn(…): Typ' (#2610)
-//   vergleich  = feld ("=" | "<>" | "<" | ">" | "<=" | ">=") wert
-//              | feld [not] like wert
-//   wert       = zahl | 'text' | "text" | name | true | false
-//
-// Schlüsselwörter ohne Groß-/Kleinschreibung. Namen dürfen Punkte, * und ?
-// enthalten (Vcl.Forms, Get*). "uses" ist bei Units auch ein Feld: Folgt ein
-// Vergleich, ist es das Feld, sonst das Prädikat.
-//
-// group by (#3924) fasst die Treffer je Wert des Felds zusammen; danach sortiert
-// order by nur nach dem Feld oder nach count (Vorgabe count desc). usages braucht
-// eine Bedingung symbol = Name, die für jede Stelle gilt (nicht unter or/not).
-//
-// Der Parser prüft gegen den Katalog: Menge, Felder je Menge, Art des Werts
-// und Prädikate je Menge. Fehler kommen als EQueryError mit Spalte (ab 1)
-// und, wo möglich, einem Vorschlag („meintest du methods?“).
+﻿/// <summary>Lexer und Parser der kleinen Abfragesprache der Code-Abfragen (#1351).</summary>
+/// <remarks>
+/// Lexer und Parser der Abfragesprache (#1351), bewusst klein und kein SQL:
+///
+///   abfrage    = menge [where ausdruck] [group by feld]
+///                [order by (feld | count) [asc|desc]] [limit zahl]
+///              | "@examples" name        (Kurzform, #3924)
+///   ausdruck   = glied {or glied}
+///   glied      = faktor {and faktor}
+///   faktor     = not faktor | "(" ausdruck ")" | prädikat | vergleich
+///   prädikat   = inherits wert | implements wert | uses wert | calls wert
+///              | has attribute wert | signature matches 'fn(…): Typ' (#2610)
+///   vergleich  = feld ("=" | "&lt;&gt;" | "&lt;" | "&gt;" | "&lt;=" | "&gt;=") wert
+///              | feld [not] like wert
+///   wert       = zahl | 'text' | "text" | name | true | false
+///
+/// Schlüsselwörter ohne Groß-/Kleinschreibung. Namen dürfen Punkte, * und ?
+/// enthalten (Vcl.Forms, Get*). "uses" ist bei Units auch ein Feld: Folgt ein
+/// Vergleich, ist es das Feld, sonst das Prädikat.
+///
+/// group by (#3924) fasst die Treffer je Wert des Felds zusammen; danach sortiert
+/// order by nur nach dem Feld oder nach count (Vorgabe count desc). usages braucht
+/// eine Bedingung symbol = Name, die für jede Stelle gilt (nicht unter or/not).
+///
+/// Der Parser prüft gegen den Katalog: Menge, Felder je Menge, Art des Werts
+/// und Prädikate je Menge. Fehler kommen als EQueryError mit Spalte (ab 1)
+/// und, wo möglich, einem Vorschlag („meintest du methods?“).</remarks>
+unit Atlas.Common.Query.Language;
 
 interface
 
@@ -43,9 +44,12 @@ type
     FColumn: Integer;
     FSuggestion: string;
   public
+    /// <summary>Syntax- oder Prüffehler der Abfrage mit Meldung, Spalte ab 1 und Vorschlag ('' ohne).</summary>
     constructor Create(const AMessage: string; AColumn: Integer; const ASuggestion: string);
     /// <summary>Spalte in der Abfrage ab 1.</summary>
     property Column: Integer read FColumn;
+    /// <summary>Vorschlag zum Fehler, etwa der gemeinte Feld- oder Mengenname oder das fehlende Schlüsselwort; ''
+    /// ohne.</summary>
     property Suggestion: string read FSuggestion;
   end;
 
@@ -76,8 +80,10 @@ type
     FItems: TObjectList<TQueryNode>;
   public
     Logic: TQueryLogic;
+    /// <summary>Leere and- bzw. or-Verknüpfung; besitzt die Glieder in Items.</summary>
     constructor Create(ALogic: TQueryLogic);
     destructor Destroy; override;
+    /// <summary>Glieder der Verknüpfung in Reihenfolge der Abfrage; die Liste besitzt und gibt sie frei.</summary>
     property Items: TObjectList<TQueryNode> read FItems;
   end;
 
@@ -134,30 +140,58 @@ type
     FTokens: TArray<TQueryToken>;
     FPosition: Integer;
     FEntity: TQueryEntity;
+    /// <summary>Aktuelles Token, ohne weiterzugehen; am Ende EndOfQuery.</summary>
     function Current: TQueryToken;
+    /// <summary>Liefert das aktuelle Token und geht weiter; am EndOfQuery bleibt die Position stehen.</summary>
     function Next: TQueryToken;
+    /// <summary>Löst EQueryError mit Meldung und Spalte ohne Vorschlag aus.</summary>
     procedure Fail(const AMessage: string; AColumn: Integer); overload;
+    /// <summary>Löst EQueryError mit Meldung, Spalte und Vorschlag aus.</summary>
     procedure Fail(const AMessage: string; AColumn: Integer; const ASuggestion: string); overload;
+    /// <summary>Liest or-verknüpfte Terme; ein einzelner Term kommt ohne Verknüpfungsknoten zurück. Der Aufrufer
+    /// besitzt den Knoten.</summary>
     function ParseExpression: TQueryNode;
+    /// <summary>Liest and-verknüpfte Faktoren; ein einzelner Faktor kommt ohne Verknüpfungsknoten zurück.</summary>
     function ParseTerm: TQueryNode;
+    /// <summary>Liest not, eine Klammer, ein Prädikat oder einen Vergleich, je nach aktuellem Token.</summary>
     function ParseFactor: TQueryNode;
+    /// <summary>Liest das Argument (Name oder Text) eines Prädikats; EQueryError, wenn das Prädikat für die Menge nicht
+    /// gilt oder das Argument fehlt.</summary>
     function ParsePredicate(AKind: TQueryPredicateKind; AColumn: Integer): TQueryNode;
     /// <summary>signature matches 'fn(…)' (#2610): prüft das Muster schon beim Lesen.</summary>
     function ParseSignature(AColumn: Integer): TQueryNode;
+    /// <summary>Liest Feld, Operator (=, &lt;&gt;, &lt;, &gt;, &lt;=, &gt;=, like, not like) und Wert; EQueryError bei
+    /// unbekanntem Feld oder Operator und bei anderem Vergleich als = oder &lt;&gt; für Wahrheitswerte.</summary>
     function ParseComparison: TQueryNode;
+    /// <summary>Liest den Vergleichswert passend zur Feldart: Zahl, Text oder true/false; bei like nur für Textfelder.
+    /// EQueryError bei falscher Art.</summary>
     function ParseValue(const AField: TQueryFieldInfo; ALike: Boolean): TQueryValue;
+    /// <summary>Feld zum Namen im Token, das es für die Menge geben muss; EQueryError mit dem nächstliegenden Feldnamen
+    /// als Vorschlag bzw. der Liste der Felder.</summary>
     function FieldFor(const AToken: TQueryToken): TQueryFieldInfo;
+    /// <summary>True, wenn AToken einen Vergleich fortsetzen kann (Operatorzeichen, like oder not); unterscheidet bei
+    /// units das Feld uses vom Prädikat uses.</summary>
     function IsComparisonStart(const AToken: TQueryToken): Boolean;
+    /// <summary>Liest not und den folgenden Faktor als Verneinung.</summary>
     function ParseNot: TQueryNode;
+    /// <summary>Liest eine Bedingung in Klammern; EQueryError ohne schließende Klammer.</summary>
     function ParseGroup: TQueryNode;
     /// <summary>Beginnt mit AToken ein Prädikat (inherits, implements, calls, has attribute, uses)?</summary>
     function IsPredicateStart(const AToken: TQueryToken; out AKind: TQueryPredicateKind): Boolean;
+    /// <summary>Liest ein Prädikat ab seinem Schlüsselwort; has verlangt danach attribute, signature geht an
+    /// ParseSignature.</summary>
     function ParseKeywordPredicate(AKind: TQueryPredicateKind): TQueryNode;
+    /// <summary>Liest die Menge am Anfang der Abfrage; EQueryError mit Vorschlag bzw. der Liste aller Mengen bei
+    /// unbekanntem Namen.</summary>
     function ParseEntity: TQueryEntity;
+    /// <summary>Liest group by und das Feld, nach dessen Wert zusammengefasst wird; EQueryError ohne by.</summary>
     procedure ParseGroupBy(AAst: TQueryAst);
+    /// <summary>Liest order by, das Feld (nach group by nur das Gruppenfeld oder count) und optional asc oder
+    /// desc.</summary>
     procedure ParseOrder(AAst: TQueryAst);
     /// <summary>group by, order by und limit nach der Bedingung; danach die Pflicht von usages.</summary>
     procedure ParseClauses(AAst: TQueryAst);
+    /// <summary>Liest limit und eine nicht negative ganze Zahl; sonst EQueryError.</summary>
     procedure ParseLimit(AAst: TQueryAst);
     /// <summary>Meldet, was nach der Abfrage noch steht.</summary>
     procedure CheckEnd(AAst: TQueryAst);

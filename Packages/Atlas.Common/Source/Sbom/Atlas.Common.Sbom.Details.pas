@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Sbom.Details;
-
-// Version, Lizenz und weitere Angaben der Bibliotheken der Stückliste (#3614). Je Bibliothekswurzel gilt, erster
-// Treffer gewinnt:
-//
-//   1. Eintrag aus sbom.components in atlas.json, dessen Maske auf den Ordner passt (Projekt vor global; was der
-//      Eintrag nicht nennt, bleibt der Erkennung)
-//   2. Lizenz: Datei LICENSE*, LICENCE* oder COPYING* im Ordner, Text gegen die SPDX-Lizenzen
-//      (TLicenseTextMatch); mehrere Dateien mit verschiedenen Lizenzen ergeben nur dann "A OR B", wenn eine README
-//      es so schreibt, sonst keine Kennung und einen Hinweis
-//   3. Version: Git-Tag genau am ausgecheckten Stand, sonst der Commit (ISbomRepository); ohne Arbeitskopie keine
-//      Version. Geraten wird nie.
-//
-// Die Erkennung liest nur den Ordner der Bibliothek und startet je Bibliothek höchstens die Abfrage der Version.
-// Hinweise (TSbomNotes) sagen, was fehlt und woher eine Angabe kommt.
+﻿/// <summary>Ermittelt Version, Lizenz und weitere Angaben der Bibliotheken einer Stückliste (#3614) aus atlas.json,
+/// Lizenzdateien und Paketbeschreibungen.</summary>
+/// <remarks>
+/// Version, Lizenz und weitere Angaben der Bibliotheken der Stückliste (#3614). Je Bibliothekswurzel gilt, erster
+/// Treffer gewinnt:
+///
+///   1. Eintrag aus sbom.components in atlas.json, dessen Maske auf den Ordner passt (Projekt vor global; was der
+///      Eintrag nicht nennt, bleibt der Erkennung)
+///   2. Lizenz: Datei LICENSE*, LICENCE* oder COPYING* im Ordner, Text gegen die SPDX-Lizenzen
+///      (TLicenseTextMatch); mehrere Dateien mit verschiedenen Lizenzen ergeben nur dann "A OR B", wenn eine README
+///      es so schreibt, sonst keine Kennung und einen Hinweis
+///   3. Version: Git-Tag genau am ausgecheckten Stand, sonst der Commit (ISbomRepository); ohne Arbeitskopie keine
+///      Version. Geraten wird nie.
+///
+/// Die Erkennung liest nur den Ordner der Bibliothek und startet je Bibliothek höchstens die Abfrage der Version.
+/// Hinweise (TSbomNotes) sagen, was fehlt und woher eine Angabe kommt.</remarks>
+unit Atlas.Common.Sbom.Details;
 
 interface
 

@@ -1,6 +1,7 @@
-﻿unit Atlas.Common.Compiler.MessageTexts;
-
-// Aufbau der Meldungstexte von dcc (deutsche und englische Ausgabe): Namen stehen in Hochkommas.
+﻿/// <summary>Liest Namen in Hochkommas aus den Meldungstexten von dcc (deutsche und englische Ausgabe).</summary>
+/// <remarks>
+/// Aufbau der Meldungstexte von dcc (deutsche und englische Ausgabe): Namen stehen in Hochkommas.</remarks>
+unit Atlas.Common.Compiler.MessageTexts;
 
 interface
 

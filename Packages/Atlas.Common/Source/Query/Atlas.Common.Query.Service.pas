@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Query.Service;
-
-// Code-Abfragen je Arbeitsbereich (#1351) für IDE-Fenster, MCP query_code,
-// --query und die Regeln query:<name>: ein Dienst, dieselben Zahlen.
-//
-// Ein Ergebnis gilt, solange Index-Generation, Umfang und Anfrage gleich
-// bleiben; so rechnet eine gespeicherte Abfrage mit failIfAny einmal je
-// Index-Stand, nicht je geprüfter Datei. Abgebrochene Läufe merkt der Dienst
-// sich nicht. Rechnen läuft ohne Sperre im Thread des Aufrufers; die Sperre
-// schützt nur den Zwischenspeicher. Die Metriken unveränderter Dateien hält
-// ein TMetricsCollector über alle Abfragen.
+﻿/// <summary>Dienst der Code-Abfragen je Arbeitsbereich (#1351) für IDE-Fenster, MCP, Kommandozeile und Regeln, mit
+/// Zwischenspeicher der Ergebnisse.</summary>
+/// <remarks>
+/// Code-Abfragen je Arbeitsbereich (#1351) für IDE-Fenster, MCP query_code,
+/// --query und die Regeln query:&lt;name&gt;: ein Dienst, dieselben Zahlen.
+///
+/// Ein Ergebnis gilt, solange Index-Generation, Umfang und Anfrage gleich
+/// bleiben; so rechnet eine gespeicherte Abfrage mit failIfAny einmal je
+/// Index-Stand, nicht je geprüfter Datei. Abgebrochene Läufe merkt der Dienst
+/// sich nicht. Rechnen läuft ohne Sperre im Thread des Aufrufers; die Sperre
+/// schützt nur den Zwischenspeicher. Die Metriken unveränderter Dateien hält
+/// ein TMetricsCollector über alle Abfragen.</remarks>
+unit Atlas.Common.Query.Service;
 
 interface
 
@@ -40,8 +42,12 @@ type
     FCache: TDictionary<string, TEntry>;
     FComputations: Integer;
   public
+    /// <summary>ASourceOf liefert bei jedem Aufruf die aktuelle Datenquelle; der Dienst legt Metriksammler und
+    /// Ergebnisspeicher an.</summary>
     constructor Create(const ASourceOf: TQuerySourceFunc);
     destructor Destroy; override;
+    /// <inheritdoc/>
+    /// <remarks>Ohne Datenquelle ein Fehlerergebnis; abgebrochene Läufe werden nicht gemerkt.</remarks>
     function Execute(const ARequest: TQueryRequest): TQueryResult;
     /// <summary>Wie oft wirklich gerechnet wurde (Tests, Diagnoselog).</summary>
     function Computations: Integer;
