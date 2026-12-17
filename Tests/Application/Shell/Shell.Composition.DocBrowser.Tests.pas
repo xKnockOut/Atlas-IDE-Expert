@@ -76,7 +76,7 @@ uses
 
 const
   cFile = 'C:\P\Farben.pas';
-  cUnit = 'unit Farben;'#10'interface'#10'type'#10'  /// <summary>Eine Farbe.</summary>'#10 +
+  cUnit = '/// <summary>Farben.</summary>'#10'unit Farben;'#10'interface'#10'type'#10'  /// <summary>Eine Farbe.</summary>'#10 +
     '  TFarbe = class'#10'  private'#10'    procedure Geheim;'#10'  public'#10'    procedure Mische;'#10'  end;'#10 +
     'implementation'#10'procedure TFarbe.Geheim;'#10'begin'#10'end;'#10 +
     'procedure TFarbe.Mische;'#10'begin'#10'end;'#10'end.'#10;
@@ -209,7 +209,7 @@ end;
 procedure TShellDocBrowserRequestTests.TreeCoversProjectFiles;
 begin
   Assert.Contains(Answer(FServices, TShellDocBrowserRequest.cTreeMethod, '{}'),
-    '"name":"Farben","file":"C:/P/Farben.pas","total":1,"documented":0');
+    '"name":"Farben","file":"C:/P/Farben.pas","total":2,"documented":1');
 end;
 
 /// <summary>Antwort von ATree auf AJson als Text.</summary>
@@ -240,7 +240,7 @@ begin
     Assert.AreEqual('{"pending":true}', TreeAnswer(mTree, '{}'));
     mTree.WaitIdle;
     mText := TreeAnswer(mTree, '{}');
-    Assert.Contains(mText, '"name":"Farben","file":"C:/P/Farben.pas","total":1,"documented":0');
+    Assert.Contains(mText, '"name":"Farben","file":"C:/P/Farben.pas","total":2,"documented":1');
     Assert.IsFalse(Pos('stale', mText) > 0, mText);
     // Neuer Stand des Index: der alte Baum, markiert, bis der neue fertig ist.
     FServices.Index.AddUnit(TIndexExtractor.ExtractText(cUnit, cFile, nil));

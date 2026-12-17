@@ -762,8 +762,9 @@ var
   mUnit: string;
 begin
   mUnit := TJsonRead.Text(APage, 'name');
+  // Doku der Unit (#4023) zwischen Fundort und Typen.
   Result := '<h1>unit ' + Escape(mUnit) + '</h1><p class="loc">' + Escape(TJsonRead.Text(APage, 'file')) + '</p>' +
-    ItemTable(cTexts[TDocServePageText.Types].Text, TJsonRead.Objects(APage, 'types'), mUnit, '') +
+    DocHtml(TJsonRead.Obj(APage, 'doc')) + ItemTable(cTexts[TDocServePageText.Types].Text, TJsonRead.Objects(APage, 'types'), mUnit, '') +
     ItemTable(cTexts[TDocServePageText.Routines].Text, TJsonRead.Objects(APage, 'routines'), mUnit, '');
 end;
 
