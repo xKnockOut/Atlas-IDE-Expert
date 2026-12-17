@@ -24,6 +24,9 @@ type
     procedure PullsDiagnosticsAgainstServer;
     [Test]
     procedure CompilerMessagesReachPulledDiagnostics;
+    /// <summary>Die Vervollständigung (#408) fragt den echten Server und liefert die Felder der Klasse.</summary>
+    [Test]
+    procedure CompletionAgainstServer;
     /// <summary>Scheitert der Start, bleiben keine Handles offen.</summary>
     [Test]
     procedure StartFailureLeavesNoHandles;
@@ -56,6 +59,10 @@ uses
   System.JSON,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.WorkerSlot,
+  Atlas.Plugin.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Contract,
+  Atlas.IDE.Editor.Completion.Providers.Server,
+  Atlas.Core.Completion.TestSupport,
   Atlas.Plugin.Lsp.Contract,
   Atlas.Plugin.Lsp.Crashes,
   Atlas.Plugin.Lsp.Session,
@@ -303,6 +310,78 @@ begin
     mServer.Free;
   end;
 end;
+
+const
+  cCompletesMembersUnitText =
+    'unit Probe;'#13#10 +
+    'interface'#13#10 +
+    'type'#13#10 +
+    '  TFoo = class'#13#10 +
+    '    FWert: Integer;'#13#10 +
+    '    FWeite: Integer;'#13#10 +
+    '    procedure Setze;'#13#10 +
+    '  end;'#13#10 +
+    'implementation'#13#10 +
+    'procedure TFoo.Setze;'#13#10 +
+    'begin'#13#10 +
+    '  Self.FWe'#13#10 +
+    'end;'#13#10 +
+    'end.';
+
+procedure TLspServerProcessTests.CompletionAgainstServer;
+var
+  mServerExe: string;
+  mServer: TLspServerProcess;
+  mClient: TLspClient;
+  mSession: TLspSession;
+  mProvider: TAtlasServerCompletionProvider;
+  mProviderRef: IAtlasCompletionProvider;
+  mSink: TCollectingSink;
+  mSinkRef: IAtlasCompletionSink;
+  mQuery: TAtlasContext;
+begin
+  mServerExe := TPath.Combine(ExtractFilePath(ParamStr(0)), 'AtlasServer.exe');
+  if not FileExists(mServerExe) then
+  begin
+    // Server nicht neben dem Testprogramm gebaut
+    Exit;
+  end;
+  mServer := StartLspServer(mServerExe, '', mClient);
+  try
+    mSession := TLspSession.Create(mClient, 5000);
+    try
+      mSession.Initialize;
+      mProvider := TAtlasServerCompletionProvider.Create(
+        function: TLspSession
+        begin
+          Result := mSession;
+        end, 5000);
+      mProviderRef := mProvider;
+      mQuery := Default(TAtlasContext);
+      mQuery.FileName := TPath.Combine(TPath.GetTempPath, 'AtlasCompletionProbe.pas');
+      mQuery.Text := cCompletesMembersUnitText;
+      mQuery.Line := 11;
+      // Hinter "  Self.FWe".
+      mQuery.Character := 10;
+      mQuery.Prefix := 'FWe';
+      mQuery.Kind := TAtlasContextKind.MemberAccess;
+      mSink := TCollectingSink.Create;
+      mSinkRef := mSink;
+      mProviderRef.Query(mQuery, mSinkRef);
+      Assert.IsTrue(mSink.WaitDone(10000), 'Keine Antwort vom Server');
+      Assert.Contains(mSink.Names, 'FWeite');
+      Assert.Contains(mSink.Names, 'FWert');
+      // Vor dem Freigeben der Sitzung auf laufende Anfragen warten.
+      mProvider.Shutdown;
+      mProviderRef := nil;
+    finally
+      mSession.Free;
+    end;
+  finally
+    mServer.Free;
+  end;
+end;
+
 procedure TLspServerProcessTests.StartFailureLeavesNoHandles;
 const
   cMissing = 'C:\nicht\vorhanden\AtlasServer.exe';

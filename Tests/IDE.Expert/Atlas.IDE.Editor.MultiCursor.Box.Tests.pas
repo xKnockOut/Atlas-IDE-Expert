@@ -13,6 +13,10 @@ type
   [Category('Atlas.IDE.Editor')]
   TAtlasCaretBoxesTests = class
   public
+    /// <summary>Ohne laufendes Feature (leere Befehle) behält die IDE die Tasten; gesetzte Befehle bekommen
+    /// Richtung und Schritt.</summary>
+    [Test]
+    procedure ActionsAnswerOnlyWhenSet;
     [Test]
     procedure BoxSelectsSameColumnsInEachLine;
     [Test]
@@ -166,6 +170,43 @@ begin
   Assert.AreEqual(0, mBox.StartLine, 'Start bleibt');
   Assert.AreEqual(0, mBox.TopLine);
   Assert.AreEqual(2, mBox.BottomLine);
+end;
+
+procedure TAtlasCaretBoxesTests.ActionsAnswerOnlyWhenSet;
+var
+  mActions: TAtlasMultiCursorActions;
+  mUp: Boolean;
+  mMove: TAtlasCaretMove;
+begin
+  mActions := Default(TAtlasMultiCursorActions);
+  Assert.IsFalse(mActions.RunVertical(True));
+  Assert.IsFalse(mActions.RunBox(TAtlasCaretMove.Left));
+  Assert.IsFalse(mActions.RunSequence);
+  mUp := False;
+  mMove := TAtlasCaretMove.Left;
+  mActions.TryVertical :=
+    function(AUp: Boolean): Boolean
+    begin
+      mUp := AUp;
+      Result := True;
+    end;
+  mActions.TryBox :=
+    function(AMove: TAtlasCaretMove): Boolean
+    begin
+      mMove := AMove;
+      Result := AMove <> TAtlasCaretMove.Up;
+    end;
+  mActions.TrySequence :=
+    function: Boolean
+    begin
+      Result := True;
+    end;
+  Assert.IsTrue(mActions.RunVertical(True));
+  Assert.IsTrue(mUp, 'Richtung');
+  Assert.IsTrue(mActions.RunBox(TAtlasCaretMove.WordRight));
+  Assert.AreEqual(Ord(TAtlasCaretMove.WordRight), Ord(mMove));
+  Assert.IsFalse(mActions.RunBox(TAtlasCaretMove.Up), 'Antwort des Befehls');
+  Assert.IsTrue(mActions.RunSequence);
 end;
 
 initialization
