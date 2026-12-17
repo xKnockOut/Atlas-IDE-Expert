@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Projects.GroupReader;
-
-// Liest die Projekte einer Projektgruppe (.groupproj, #648). Die Datei ist ein
-// MSBuild-Projekt; jedes Projekt steht als <Projects Include="…"> in einer
-// ItemGroup, relativ zum Ordner der Gruppe. Übernommen werden nur
-// Delphi-Projekte (.dproj), in Dateireihenfolge und ohne Duplikate.
+﻿/// <summary>Liest die Delphi-Projekte einer Projektgruppe (.groupproj, #648).</summary>
+/// <remarks>
+/// Liest die Projekte einer Projektgruppe (.groupproj, #648). Die Datei ist ein
+/// MSBuild-Projekt; jedes Projekt steht als &lt;Projects Include="…"&gt; in einer
+/// ItemGroup, relativ zum Ordner der Gruppe. Übernommen werden nur
+/// Delphi-Projekte (.dproj), in Dateireihenfolge und ohne Duplikate.</remarks>
+unit Atlas.Common.Projects.GroupReader;
 
 interface
 

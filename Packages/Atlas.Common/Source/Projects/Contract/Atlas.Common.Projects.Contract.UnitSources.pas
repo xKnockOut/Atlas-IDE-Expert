@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Projects.Contract.UnitSources;
-
-// Alle Fundorte einer Unit in der Suchreihenfolge des Compilers und der Bericht „Suchpfad-Doktor“ (#2624). Eigene
-// Unit, damit Aufrufer den Bericht lesen können, ohne die Suche (TUnitLookup) zu importieren.
+﻿/// <summary>Contract der Fundorte einer Unit in Suchreihenfolge und des Berichts „Suchpfad-Doktor“ (#2624).</summary>
+/// <remarks>
+/// Alle Fundorte einer Unit in der Suchreihenfolge des Compilers und der Bericht „Suchpfad-Doktor“ (#2624). Eigene
+/// Unit, damit Aufrufer den Bericht lesen können, ohne die Suche (TUnitLookup) zu importieren.</remarks>
+unit Atlas.Common.Projects.Contract.UnitSources;
 
 interface
 
@@ -29,6 +30,7 @@ type
     Known: Boolean;
     Stamp: TDateTime;
     Size: Int64;
+    /// <summary>Diese Fassung gibt es am Fundort (FileName nicht leer).</summary>
     function Exists: Boolean;
   end;
 
@@ -87,6 +89,7 @@ type
     OpenFolders: TArray<string>;
     /// <summary>Zahl der Units mit mindestens einer Auffälligkeit.</summary>
     IssueCount: Integer;
+    /// <summary>Der Bericht ist unsicher, weil Ordner mit offenem Makro vorkommen.</summary>
     function IsUncertain: Boolean;
   end;
 

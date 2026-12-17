@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Projects.Options;
-
-// Optionen eines Projekts über alle Konfigurationen und Plattformen nebeneinander (#525).
-//
-// Quelle ist die .dproj über TDprojReader: Jede Spalte ist die Datei, ausgewertet für eine Konfiguration und
-// Plattform (mit der Vererbung Basis > Konfiguration > Plattform), je Zeile eine Option der PropertyGroups.
-// Die Zelle trägt den wirksamen Wert und die Ebene, die ihn zuletzt gesetzt hat. Zeilen, deren Zellen
-// auseinandergehen, sind Abweichungen; bei Listen (Symbole, Suchpfade) steht in OnlyHere, welche Einträge nicht in
-// allen Spalten vorkommen. Mehrere Projekte teilen sich eine Tabelle (Vergleich zweier Projekte der Gruppe).
-// Makros der Installation ($(BDS)) bleiben im Wert stehen, $(Config) und $(Platform) setzt die Spalte ein.
+﻿/// <summary>Tabelle der Projektoptionen über alle Konfigurationen und Plattformen nebeneinander (#525).</summary>
+/// <remarks>
+/// Optionen eines Projekts über alle Konfigurationen und Plattformen nebeneinander (#525).
+///
+/// Quelle ist die .dproj über TDprojReader: Jede Spalte ist die Datei, ausgewertet für eine Konfiguration und
+/// Plattform (mit der Vererbung Basis &gt; Konfiguration &gt; Plattform), je Zeile eine Option der PropertyGroups.
+/// Die Zelle trägt den wirksamen Wert und die Ebene, die ihn zuletzt gesetzt hat. Zeilen, deren Zellen
+/// auseinandergehen, sind Abweichungen; bei Listen (Symbole, Suchpfade) steht in OnlyHere, welche Einträge nicht in
+/// allen Spalten vorkommen. Mehrere Projekte teilen sich eine Tabelle (Vergleich zweier Projekte der Gruppe).
+/// Makros der Installation ($(BDS)) bleiben im Wert stehen, $(Config) und $(Platform) setzt die Spalte ein.</remarks>
+unit Atlas.Common.Projects.Options;
 
 interface
 
@@ -77,6 +78,8 @@ type
     class function ReadAll(const AFileName, AText: string; AWithBase: Boolean): TArray<TProjectInfo>; static;
     /// <summary>Die Optionen aller AInfos nebeneinander; je Eintrag eine Spalte.</summary>
     class function Table(const AInfos: TArray<TProjectInfo>): TProjectOptionsTable; static;
+    /// <summary>Gruppe der Option AName: Defines (DCC_Define), Suchpfade, Ausgabe (DCC_…Output), Linker (ILINK_…),
+    /// Versionsinfo (VerInfo_…), Compiler (übrige DCC_, BRCC_, TASM_), sonst Other.</summary>
     class function GroupOf(const AName: string): TProjectOptionGroup; static;
     /// <summary>Namen aller Optionen der AInfos in der Reihenfolge, in der sie zuerst auftreten; ohne den Aufbau
     /// der Ebenen (Config, Base_*, Cfg_* …).</summary>

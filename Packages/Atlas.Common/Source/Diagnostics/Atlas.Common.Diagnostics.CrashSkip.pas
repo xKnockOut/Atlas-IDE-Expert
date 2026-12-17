@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Diagnostics.CrashSkip;
-
-// Sicherheitsnetz nach Abstürzen (#1355), ausdrücklich zusätzlich zur
-// Behebung der Ursache, nicht statt ihr: Merkt sich je (Methode, Datei,
-// Prüfsumme des Inhalts) die Abstürze. Ab dem zweiten Absturz derselben
-// Kombination (Threshold) beantwortet der Server diese Anfrage für diese Datei
-// mit „Übersprungen nach Absturz“, bis sich der Inhalt der Datei ändert
-// (andere Prüfsumme) oder der Benutzer „Erneut versuchen“ wählt (Retry).
-// Den Fall zum Absturz (TCrashCases) nennt der Eintrag, damit Log, Statusleiste
-// und Prüffenster auf ihn verweisen.
-// Watched prüft ohne Prüfsumme, ob für Methode und Datei überhaupt etwas
-// gemerkt ist; erst dann rechnet der Aufrufer die Prüfsumme (FNV-1a, 64 Bit)
-// über den Text. Nur Anfragen mit Dokument (textDocument.uri) zählen: Ohne
-// Datei gäbe es keine Änderung, die das Überspringen beendet.
-// ToJson/Load halten den Merker über einen Neustart des Servers hinweg.
-// Threadsicher: Abstürze melden Worker-Threads, die Prüfung läuft im Thread
-// der Nachrichtenschleife.
+﻿/// <summary>Merkt Abstürze je Methode, Datei und Inhalt und überspringt die Anfrage ab dem zweiten Absturz
+/// (#1355).</summary>
+/// <remarks>
+/// Sicherheitsnetz nach Abstürzen (#1355), ausdrücklich zusätzlich zur
+/// Behebung der Ursache, nicht statt ihr: Merkt sich je (Methode, Datei,
+/// Prüfsumme des Inhalts) die Abstürze. Ab dem zweiten Absturz derselben
+/// Kombination (Threshold) beantwortet der Server diese Anfrage für diese Datei
+/// mit „Übersprungen nach Absturz“, bis sich der Inhalt der Datei ändert
+/// (andere Prüfsumme) oder der Benutzer „Erneut versuchen“ wählt (Retry).
+/// Den Fall zum Absturz (TCrashCases) nennt der Eintrag, damit Log, Statusleiste
+/// und Prüffenster auf ihn verweisen.
+/// Watched prüft ohne Prüfsumme, ob für Methode und Datei überhaupt etwas
+/// gemerkt ist; erst dann rechnet der Aufrufer die Prüfsumme (FNV-1a, 64 Bit)
+/// über den Text. Nur Anfragen mit Dokument (textDocument.uri) zählen: Ohne
+/// Datei gäbe es keine Änderung, die das Überspringen beendet.
+/// ToJson/Load halten den Merker über einen Neustart des Servers hinweg.
+/// Threadsicher: Abstürze melden Worker-Threads, die Prüfung läuft im Thread
+/// der Nachrichtenschleife.</remarks>
+unit Atlas.Common.Diagnostics.CrashSkip;
 
 interface
 
@@ -44,8 +46,11 @@ type
   private
     FLock: TObject;
     FEntries: TList<TCrashSkipEntry>;
+    /// <summary>Stelle des Eintrags zu AMethod und AUri (URI ohne Groß-/Kleinschreibung); -1 ohne. Unter
+    /// FLock.</summary>
     function IndexOf(const AMethod, AUri: string): Integer;
   public
+    /// <summary>Leere Liste.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ein Absturz von AMethod an AUri mit Inhalt AChecksum. True, wenn die Kombination ab jetzt
@@ -67,6 +72,7 @@ type
     function Retry(const AUri: string): TArray<TCrashSkipEntry>;
     /// <summary>Alle Einträge, die gerade übersprungen werden.</summary>
     function Skipped: TArray<TCrashSkipEntry>;
+    /// <summary>Zahl der gemerkten Einträge (auch noch nicht übersprungener).</summary>
     function Count: Integer;
     /// <summary>Alle Einträge als JSON-Array.</summary>
     function ToJson: string;

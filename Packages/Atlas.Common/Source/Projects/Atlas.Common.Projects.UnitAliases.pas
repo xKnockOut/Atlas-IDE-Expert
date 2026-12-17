@@ -1,14 +1,15 @@
-﻿unit Atlas.Common.Projects.UnitAliases;
-
-// Unit-Aliase wie beim Compiler (Projektoptionen „Unit-Aliase“, dcc -A,
-// DCC_UnitAlias): Ein Name im uses wie WinTypes steht für eine andere Unit
-// (Winapi.Windows). Delphi gibt die Aliase der alten Units aus Delphi 1 vor
-// (WinTypes, WinProcs → Winapi.Windows; DbiTypes, DbiProcs, DbiErrs → BDE),
-// auch wenn die .dproj keine eigenen nennt. Eigene Aliase der .dproj gelten
-// zusätzlich und haben bei gleichem Namen Vorrang.
-//
-// Gebraucht von der Unit-Suche (uses-unit-not-found), dem Nachladen über die
-// Suchpfade und dem Index, damit ein Alias überall auf dieselbe Unit führt.
+﻿/// <summary>Unit-Aliase wie beim Compiler (DCC_UnitAlias, dcc -A) samt der Vorgaben aus Delphi 1.</summary>
+/// <remarks>
+/// Unit-Aliase wie beim Compiler (Projektoptionen „Unit-Aliase“, dcc -A,
+/// DCC_UnitAlias): Ein Name im uses wie WinTypes steht für eine andere Unit
+/// (Winapi.Windows). Delphi gibt die Aliase der alten Units aus Delphi 1 vor
+/// (WinTypes, WinProcs → Winapi.Windows; DbiTypes, DbiProcs, DbiErrs → BDE),
+/// auch wenn die .dproj keine eigenen nennt. Eigene Aliase der .dproj gelten
+/// zusätzlich und haben bei gleichem Namen Vorrang.
+///
+/// Gebraucht von der Unit-Suche (uses-unit-not-found), dem Nachladen über die
+/// Suchpfade und dem Index, damit ein Alias überall auf dieselbe Unit führt.</remarks>
+unit Atlas.Common.Projects.UnitAliases;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Projects.GroupProjects;
-
-// Ein Projekt der Gruppe als Wert (TGroupProject, #1102) aus Projektdatei, Hauptquelltext und Units: Art aus dem
-// Hauptquelltext (program, library, package), Testprojekt, wenn er ein Test-Framework einbindet, und die
-// Formulardateien neben den Units. Komposition, Linter und MCP-Werkzeuge setzen Projekte gleich zusammen.
+﻿/// <summary>Bildet ein Projekt der Gruppe als Wert (#1102) aus Projektdatei, Hauptquelltext und Units.</summary>
+/// <remarks>
+/// Ein Projekt der Gruppe als Wert (TGroupProject, #1102) aus Projektdatei, Hauptquelltext und Units: Art aus dem
+/// Hauptquelltext (program, library, package), Testprojekt, wenn er ein Test-Framework einbindet, und die
+/// Formulardateien neben den Units. Komposition, Linter und MCP-Werkzeuge setzen Projekte gleich zusammen.</remarks>
+unit Atlas.Common.Projects.GroupProjects;
 
 interface
 

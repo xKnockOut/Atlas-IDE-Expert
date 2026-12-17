@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Diagnostics.CrashAddress;
-
-// Absturzadresse einer Delphi-Meldung zur Quelltextzeile (#3856): liest aus dem Text des Fehlerdialogs
-// („Exception ERangeError in Modul X.bpl bei 0089CDC2.“, „Access violation at address … in module '…'“) oder aus
-// einer bloßen Adresse bzw. „Modul+$Offset“ Adresse, Modul und Exception-Klasse und ordnet die Adresse über die
-// Map-Datei (Atlas.Text.MapFile) Segment, Offset, Routine und Zeile zu. Bei ERangeError und EIntOverflow nennt die
-// Antwort die Laufzeitprüfung, hinter deren Aufruf (System.@BoundErr bzw. @IntOver) die Adresse liegt. Gemeinsame
-// Grundlage des MCP-Werkzeugs resolve_address (Argument message) und der Kommandozeile --resolve-address.
+﻿/// <summary>Ordnet die Absturzadresse einer Delphi-Fehlermeldung über die Map-Datei Routine und Zeile zu
+/// (#3856).</summary>
+/// <remarks>
+/// Absturzadresse einer Delphi-Meldung zur Quelltextzeile (#3856): liest aus dem Text des Fehlerdialogs
+/// („Exception ERangeError in Modul X.bpl bei 0089CDC2.“, „Access violation at address … in module '…'“) oder aus
+/// einer bloßen Adresse bzw. „Modul+$Offset“ Adresse, Modul und Exception-Klasse und ordnet die Adresse über die
+/// Map-Datei (Atlas.Text.MapFile) Segment, Offset, Routine und Zeile zu. Bei ERangeError und EIntOverflow nennt die
+/// Antwort die Laufzeitprüfung, hinter deren Aufruf (System.@BoundErr bzw. @IntOver) die Adresse liegt. Gemeinsame
+/// Grundlage des MCP-Werkzeugs resolve_address (Argument message) und der Kommandozeile --resolve-address.</remarks>
+unit Atlas.Common.Diagnostics.CrashAddress;
 
 interface
 
@@ -27,6 +29,8 @@ type
     Module: string;
     /// <summary>Exception-Klasse aus der Meldung; '' ohne.</summary>
     ExceptionClass: string;
+    /// <summary>Laufzeitprüfung zur Exception-Klasse: Range bei ERangeError, Overflow bei EIntOverflow, sonst
+    /// None.</summary>
     function Check: TRuntimeCheck;
   end;
 

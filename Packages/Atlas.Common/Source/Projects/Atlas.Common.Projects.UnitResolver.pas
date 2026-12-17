@@ -1,20 +1,21 @@
-﻿unit Atlas.Common.Projects.UnitResolver;
-
-// Findet zu einem Unit-Namen die Quelldatei, so wie der Compiler sucht:
-//
-//   1. Units, die im Projekt mit Pfad eingetragen sind
-//   2. Ordner der verwendenden Datei, dann Projektordner
-//   3. Suchpfade des Projekts, dann Bibliotheks- und Quellpfade der Installation
-//
-// In jedem Ordner wird zuerst der Name selbst gesucht, danach mit jedem
-// Unit-Namespace als Präfix (SysUtils → System.SysUtils), für einen Unit-Alias
-// danach seine Unit (WinTypes → Winapi.Windows). Ergebnisse werden
-// zwischengespeichert; Invalidate leert den Speicher, z. B. nach
-// Dateiänderungen. Die Klasse ist threadsicher.
-//
-// Mit ListUnits wird jeder Ordner einmal aufgelistet statt für jeden Namen und
-// Namespace einzeln nach Dateien zu fragen: Bei Hunderten Suchordnern kostete
-// das Auflösen beim Start sonst über 10 s je Projekt.
+﻿/// <summary>Findet zu einem Unit-Namen die Quelldatei in der Suchreihenfolge des Compilers.</summary>
+/// <remarks>
+/// Findet zu einem Unit-Namen die Quelldatei, so wie der Compiler sucht:
+///
+///   1. Units, die im Projekt mit Pfad eingetragen sind
+///   2. Ordner der verwendenden Datei, dann Projektordner
+///   3. Suchpfade des Projekts, dann Bibliotheks- und Quellpfade der Installation
+///
+/// In jedem Ordner wird zuerst der Name selbst gesucht, danach mit jedem
+/// Unit-Namespace als Präfix (SysUtils → System.SysUtils), für einen Unit-Alias
+/// danach seine Unit (WinTypes → Winapi.Windows). Ergebnisse werden
+/// zwischengespeichert; Invalidate leert den Speicher, z. B. nach
+/// Dateiänderungen. Die Klasse ist threadsicher.
+///
+/// Mit ListUnits wird jeder Ordner einmal aufgelistet statt für jeden Namen und
+/// Namespace einzeln nach Dateien zu fragen: Bei Hunderten Suchordnern kostete
+/// das Auflösen beim Start sonst über 10 s je Projekt.</remarks>
+unit Atlas.Common.Projects.UnitResolver;
 
 interface
 
@@ -39,8 +40,12 @@ type
     FListings: TObjectDictionary<string, TDictionary<string, string>>;
     /// <summary>Pfad von AName.pas in ADirectory, über die Auflistung oder FFileExists.</summary>
     function FileIn(const ADirectory, AName: string; out APath: string): Boolean;
+    /// <summary>Pfad der ersten Form aus ANames, die als .pas in ADirectory liegt.</summary>
     function FileInAny(const ADirectory: string; const ANames: TArray<string>; out APath: string): Boolean;
+    /// <summary>Formen des Namens: AUnitName, mit jedem Namensraum davor, dann das Alias-Ziel ebenso.</summary>
     function Candidates(const AUnitName: string): TArray<string>;
+    /// <summary>Datei der Unit ohne Zwischenspeicher: Projekt-Units, dann AFromDirectory, dann die Such- und
+    /// Bibliotheksordner; '' ohne Treffer.</summary>
     function Search(const AUnitName, AFromDirectory: string): string;
   public
     /// <summary>
@@ -58,6 +63,7 @@ type
     /// Namespaces und Alias sucht; '' ohne. Für den Grund „nur kompiliert vorhanden“ (#2993), wenn Resolve nichts
     /// findet; nicht zwischengespeichert.</summary>
     function CompiledUnit(const AUnitName: string): string;
+    /// <summary>Vergisst gefundene Pfade und Ordnerlisten (nach Änderungen im Dateisystem).</summary>
     procedure Invalidate;
     /// <summary>Optional: alle .pas-Dateien eines Ordners (vollständige Pfade). Gesetzt, ersetzt es
     /// die Einzelabfragen per FileExists.</summary>

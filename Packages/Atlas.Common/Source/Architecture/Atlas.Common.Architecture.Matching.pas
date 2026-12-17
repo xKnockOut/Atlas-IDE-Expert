@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Architecture.Matching;
-
-// Zuordnung der Teilsysteme zweier Architekturstände über ihre Units, eine
-// Routine für den Vergleich (#1121) und die Angleichung (#1367):
-// - Überschneidung (Vergleich): größte Überschneidung zuerst, bei Gleichstand
-//   derselbe Name, dann nach Namen; je altes zu höchstens einem neuen. Übrige
-//   ohne gemeinsame Units mit gleichem Namen danach.
-// - Mehrheit (Angleichung): nur Paare, die mehr als die Hälfte der Units des
-//   neuen und des alten Teilsystems teilen (strikte Mehrheit beider Seiten),
-//   ohne Rückfall auf den Namen. Solche Paare sind von selbst eindeutig.
-// Units vergleichen ohne Groß-/Kleinschreibung; Teilsysteme ohne Eintrag in
-// Subsystems zählen über das Feld Subsystem ihrer Units mit.
+﻿/// <summary>Ordnet die Teilsysteme zweier Architekturstände über ihre Units einander zu (#1121, #1367).</summary>
+/// <remarks>
+/// Zuordnung der Teilsysteme zweier Architekturstände über ihre Units, eine
+/// Routine für den Vergleich (#1121) und die Angleichung (#1367):
+/// - Überschneidung (Vergleich): größte Überschneidung zuerst, bei Gleichstand
+///   derselbe Name, dann nach Namen; je altes zu höchstens einem neuen. Übrige
+///   ohne gemeinsame Units mit gleichem Namen danach.
+/// - Mehrheit (Angleichung): nur Paare, die mehr als die Hälfte der Units des
+///   neuen und des alten Teilsystems teilen (strikte Mehrheit beider Seiten),
+///   ohne Rückfall auf den Namen. Solche Paare sind von selbst eindeutig.
+/// Units vergleichen ohne Groß-/Kleinschreibung; Teilsysteme ohne Eintrag in
+/// Subsystems zählen über das Feld Subsystem ihrer Units mit.</remarks>
+unit Atlas.Common.Architecture.Matching;
 
 interface
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Projects.Facts;
-
-// Was Prüfungen über ein Projekt aus seinen Dateien wissen: Anwendungsart aus Hauptquelltext und .dproj (#943,
-// #1060), automatisch erzeugte Formulare der .dpr (#956), das Package, das eine Unit enthält, und Warnschalter der
-// .dproj (#1378). Der Arbeitsbereich und der Linter tragen damit TCheckProject und TCheckServices zusammen, einzelne
-// Prüfregeln lesen die Art auch selbst aus dem Text.
+﻿/// <summary>Was Prüfungen aus den Dateien eines Projekts wissen: Anwendungsart, automatisch erzeugte Formulare, Package
+/// einer Unit, Warnschalter.</summary>
+/// <remarks>
+/// Was Prüfungen über ein Projekt aus seinen Dateien wissen: Anwendungsart aus Hauptquelltext und .dproj (#943,
+/// #1060), automatisch erzeugte Formulare der .dpr (#956), das Package, das eine Unit enthält, und Warnschalter der
+/// .dproj (#1378). Der Arbeitsbereich und der Linter tragen damit TCheckProject und TCheckServices zusammen, einzelne
+/// Prüfregeln lesen die Art auch selbst aus dem Text.</remarks>
+unit Atlas.Common.Projects.Facts;
 
 interface
 

@@ -1,55 +1,56 @@
-﻿unit Atlas.Common.Architecture.Report;
-
-// Architekturübersicht (#1118) als Markdown, JSON, HTML-Seite und kompakter
-// Text für das MCP-Werkzeug get_architecture. Alle Ausgaben lesen dieselbe
-// TArchitectureOverview; Pfade relativ zu ihrem Root, Zeilen und Spalten
-// ab 1.
-//
-// JSON (Format 1; Nummern beziehen sich auf "units" bzw. "subsystems"):
-//   {"format": 1, "title": "Projekt", "created": "2026-10-23T10:00:00",
-//    "generation": 7, "durationMs": 12, "scope": "projectGroup",
-//    "includeLibrary": false,
-//    "grouping": {"resolution": 1, "maxShare": 0.25, "minCohesion": 0.3,
-//                 "foundations": "separate"},
-//    "excludes": ["Tests/**"],
-//    "summary": {"units": 3, "edges": 2, "subsystems": 1, "cycles": 0,
-//                "interfaceCycles": 0, "crossLinks": 0, "outliers": 0},
-//    "units": [{"name": "A", "file": "Source/A.pas", "subsystem": 0,
-//               "direct": 1, "total": 2, "uses": 0, "role": "foundation",
-//               "library": false, "x": 0, "y": 0,
-//               "assignment": [[0, 3, 2], [1, 2, 2], [2, 1, 0, 0]],
-//               "close": 3}],
-//    ("assignment" und "explanation" nur mit architecture.explainAssignment,
-//     #1368: je Teilsystem [Nummer, interface-Kanten, implementation-Kanten],
-//     nach gewichteter Summe absteigend; vierte Stelle 0 = zählt nicht, Kanten
-//     zum Fundament. "close" nur bei knapper Zuordnung: fehlende gewichtete
-//     Kanten zum Wechsel.)
-//    "explanation": "Atlas bildet die Teilsysteme …",
-//    "aligned": {"source": "baseline", "at": "2026-10-29T14:23:00", "kept": 5},
-//    ("aligned" nur, wenn Farben und Namen an einen vorigen Stand angeglichen
-//     wurden, #1367: "baseline" = architecture.baseline, "last" = zuletzt
-//     berechneter Stand; "at" = Zeitpunkt des Stands, "kept" = Teilsysteme,
-//     die Farbe und Namen behielten.)
-//    "edges": [[0, 1, "i"], [1, 2, "m"]],            (i = interface, m = implementation)
-//    "central": [0, 1],
-//    "subsystems": [{"name": "Kern", "units": [0, 1], "central": 0,
-//                    "inner": 2, "outer": 0, "cohesion": 1, "isolated": false,
-//                    "color": 0, "shade": 0, "foundation": true, "parent": "Common",
-//                    "x": 0, "y": 0, "r": 70}],         ("parent" nur bei nachgeteilten, #1364;
-//                                                        "foundation" nur am Teilsystem „Fundament“, #1365)
-//    "outliers": [{"unit": 3, "suggested": 1, "reason": "namespace",
-//                  "inside": 2, "toward": 0}],
-//    "cycles": [{"interfaceOnly": true, "units": [0, 1], "component": [0, 1],
-//                "edges": [{"source": 0, "target": 1, "section": "interface",
-//                           "file": "A.pas", "line": 3, "character": 6}]}],
-//    "crossLinks": [{"source": 0, "target": 4, "section": "implementation",
-//                    "from": 0, "to": 1, "reason": "rare", "forward": 1,
-//                    "backward": 0, "file": "A.pas", "line": 9, "character": 3}]}
-// "file"/"line"/"character" fehlen bei Kanten ohne Fundstelle.
-// Mit Vergleich (#1121) steht zusätzlich "comparison" mit den Daten aus
-// TArchitectureComparer.Json da; Markdown und HTML bekommen den Abschnitt
-// „Vergleich“, die HTML-Karte zeigt neue Kanten grün und entfernte rot
-// gestrichelt.
+﻿/// <summary>Gibt die Architekturübersicht (#1118) als Markdown, JSON, HTML-Seite und kompakten Text aus.</summary>
+/// <remarks>
+/// Architekturübersicht (#1118) als Markdown, JSON, HTML-Seite und kompakter
+/// Text für das MCP-Werkzeug get_architecture. Alle Ausgaben lesen dieselbe
+/// TArchitectureOverview; Pfade relativ zu ihrem Root, Zeilen und Spalten
+/// ab 1.
+///
+/// JSON (Format 1; Nummern beziehen sich auf "units" bzw. "subsystems"):
+///   {"format": 1, "title": "Projekt", "created": "2026-10-23T10:00:00",
+///    "generation": 7, "durationMs": 12, "scope": "projectGroup",
+///    "includeLibrary": false,
+///    "grouping": {"resolution": 1, "maxShare": 0.25, "minCohesion": 0.3,
+///                 "foundations": "separate"},
+///    "excludes": ["Tests/**"],
+///    "summary": {"units": 3, "edges": 2, "subsystems": 1, "cycles": 0,
+///                "interfaceCycles": 0, "crossLinks": 0, "outliers": 0},
+///    "units": [{"name": "A", "file": "Source/A.pas", "subsystem": 0,
+///               "direct": 1, "total": 2, "uses": 0, "role": "foundation",
+///               "library": false, "x": 0, "y": 0,
+///               "assignment": [[0, 3, 2], [1, 2, 2], [2, 1, 0, 0]],
+///               "close": 3}],
+///    ("assignment" und "explanation" nur mit architecture.explainAssignment,
+///     #1368: je Teilsystem [Nummer, interface-Kanten, implementation-Kanten],
+///     nach gewichteter Summe absteigend; vierte Stelle 0 = zählt nicht, Kanten
+///     zum Fundament. "close" nur bei knapper Zuordnung: fehlende gewichtete
+///     Kanten zum Wechsel.)
+///    "explanation": "Atlas bildet die Teilsysteme …",
+///    "aligned": {"source": "baseline", "at": "2026-10-29T14:23:00", "kept": 5},
+///    ("aligned" nur, wenn Farben und Namen an einen vorigen Stand angeglichen
+///     wurden, #1367: "baseline" = architecture.baseline, "last" = zuletzt
+///     berechneter Stand; "at" = Zeitpunkt des Stands, "kept" = Teilsysteme,
+///     die Farbe und Namen behielten.)
+///    "edges": [[0, 1, "i"], [1, 2, "m"]],            (i = interface, m = implementation)
+///    "central": [0, 1],
+///    "subsystems": [{"name": "Kern", "units": [0, 1], "central": 0,
+///                    "inner": 2, "outer": 0, "cohesion": 1, "isolated": false,
+///                    "color": 0, "shade": 0, "foundation": true, "parent": "Common",
+///                    "x": 0, "y": 0, "r": 70}],         ("parent" nur bei nachgeteilten, #1364;
+///                                                        "foundation" nur am Teilsystem „Fundament“, #1365)
+///    "outliers": [{"unit": 3, "suggested": 1, "reason": "namespace",
+///                  "inside": 2, "toward": 0}],
+///    "cycles": [{"interfaceOnly": true, "units": [0, 1], "component": [0, 1],
+///                "edges": [{"source": 0, "target": 1, "section": "interface",
+///                           "file": "A.pas", "line": 3, "character": 6}]}],
+///    "crossLinks": [{"source": 0, "target": 4, "section": "implementation",
+///                    "from": 0, "to": 1, "reason": "rare", "forward": 1,
+///                    "backward": 0, "file": "A.pas", "line": 9, "character": 3}]}
+/// "file"/"line"/"character" fehlen bei Kanten ohne Fundstelle.
+/// Mit Vergleich (#1121) steht zusätzlich "comparison" mit den Daten aus
+/// TArchitectureComparer.Json da; Markdown und HTML bekommen den Abschnitt
+/// „Vergleich“, die HTML-Karte zeigt neue Kanten grün und entfernte rot
+/// gestrichelt.</remarks>
+unit Atlas.Common.Architecture.Report;
 
 interface
 
@@ -71,6 +72,8 @@ type
     /// <summary>Höchstzahl der Einträge je Liste in der MCP-Ausgabe.</summary>
     cTextLimit = 30;
   public
+    /// <summary>Name des Abschnitts in Anfragen und JSON: "central", "subsystems", "cycles", "crossLinks", sonst
+    /// "overview".</summary>
     class function SectionName(ASection: TArchitectureSection): string; static;
     /// <summary>overview, central, subsystems, cycles, crossLinks (ohne Groß-/Kleinschreibung); '' =
     /// overview.</summary>
@@ -81,6 +84,7 @@ type
     /// <summary>Wie oben mit "comparison" (#1121).</summary>
     class function Json(const AOverview: TArchitectureOverview; const ALayout: TArchitectureLayout;
       const AComparison: TArchitectureComparison; AFailOn: TArchitectureFailKinds): string; overload; static;
+    /// <summary>Übersicht als Markdown ohne Abschnitt zum Vergleich mit dem gespeicherten Stand.</summary>
     class function Markdown(const AOverview: TArchitectureOverview): string; overload; static;
     /// <summary>Wie oben, am Ende der Abschnitt „Vergleich“ (#1121).</summary>
     class function Markdown(const AOverview: TArchitectureOverview;
@@ -107,7 +111,11 @@ type
     class function EdgeText(const AOverview: TArchitectureOverview; const AEdge: TOverviewEdge): string; static;
     /// <summary>"Source/A.pas:12:3" oder '' ohne Fundstelle.</summary>
     class function LocationText(const AOverview: TArchitectureOverview; const AEdge: TOverviewEdge): string; static;
+    /// <summary>Lokalisierte Beschriftung des Grunds einer Querverbindung: selten oder gegen die
+    /// Hauptrichtung.</summary>
     class function CrossReasonCaption(AReason: TOverviewCrossReason): string; static;
+    /// <summary>Lokalisierte Beschriftung des Grunds eines Ausreißers: Namensraum passt zu einem anderen Teilsystem,
+    /// sonst mehr Kanten in ein anderes.</summary>
     class function OutlierReasonCaption(AReason: TOverviewOutlierReason): string; static;
     /// <summary>"Zyklus nur über interface (Compilerfehler F2047)" bzw. "Zyklus über implementation".</summary>
     class function CycleCaption(const ACycle: TOverviewCycle): string; static;
@@ -124,8 +132,12 @@ type
     /// <summary>Block „Zuordnung“ einer Unit (get_architecture mit unit); '' ohne explainAssignment.</summary>
     class function AssignmentText(const AOverview: TArchitectureOverview; AUnit: Integer): string; static;
   private
+    /// <summary>Daten der Übersicht als JSON mit Lage; AExtra steht vor der schließenden Klammer (z. B.
+    /// ',"comparison":…').</summary>
     class function JsonWith(const AOverview: TArchitectureOverview; const ALayout: TArchitectureLayout;
       const AExtra: string): string; static;
+    /// <summary>Übersicht als Markdown (Kopf, zentrale Units, Teilsysteme, Ausreißer, Zyklen, Querverbindungen);
+    /// AWithComparison nennt im Kopf den Vergleich.</summary>
     class function MarkdownWith(const AOverview: TArchitectureOverview; AWithComparison: Boolean): string; static;
   end;
 
@@ -973,7 +985,6 @@ begin
   end;
 end;
 
-/// <summary>Daten der Übersicht; AExtra steht vor der schließenden Klammer (z. B. ',"comparison":…').</summary>
 class function TArchitectureReport.JsonWith(const AOverview: TArchitectureOverview; const ALayout: TArchitectureLayout;
   const AExtra: string): string;
 var

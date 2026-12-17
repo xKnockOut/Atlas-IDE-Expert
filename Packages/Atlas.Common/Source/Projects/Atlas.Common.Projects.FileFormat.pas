@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Projects.FileFormat;
-
-// Dateiformat der Delphi-Dateien prüfen und korrigieren (#4055): .pas, .dpr, .dpk und .dproj sind UTF-8 mit BOM und
-// CRLF, .inc und .dfm UTF-8 (BOM freigestellt) mit CRLF; andere Endungen (Baseline-JSONs mit LF ohne BOM, Skripte)
-// prüft die Unit nicht. .editorconfig geht den Vorgaben vor: charset = utf-8 verlangt keinen BOM, ein anderer
-// Zeichensatz (latin1, utf-16…) schaltet die Prüfung der Kodierung ab, end_of_line = lf bzw. crlf setzt die
-// Zeilenenden. Gemeldet werden fehlender BOM, falsche oder gemischte Zeilenenden, ungültiges UTF-8 (mit Zeile) und
-// UTF-16/UTF-32.
-//
-// Die Korrektur arbeitet auf den Bytes: Sie ergänzt den BOM und setzt jeden Umbruch (CRLF, LF, CR) auf die Vorgabe,
-// sonst bleibt jedes Byte. Ungültiges UTF-8 und UTF-16/UTF-32 meldet sie nur; einer Datei mit ungültigem UTF-8
-// ergänzt sie keinen BOM, weil der Compiler sie dann anders läse (ohne BOM als ANSI).
-//
-// TFileFormatScan ist der gemeinsame Lauf von AtlasServer --check-file-format und dem MCP-Werkzeug
-// check_file_format: Dateien und Ordner (rekursiv, ohne versteckte Ordner und Sicherungen der IDE mit "__" am
-// Anfang), Ausschlüsse relativ zu Root, Schreiben atomar über TAtomicFile, Ausgabe als Text oder JSON.
+﻿/// <summary>Prüft und korrigiert Kodierung und Zeilenenden der Delphi-Dateien (#4055) unter Beachtung von
+/// .editorconfig.</summary>
+/// <remarks>
+/// Dateiformat der Delphi-Dateien prüfen und korrigieren (#4055): .pas, .dpr, .dpk und .dproj sind UTF-8 mit BOM und
+/// CRLF, .inc und .dfm UTF-8 (BOM freigestellt) mit CRLF; andere Endungen (Baseline-JSONs mit LF ohne BOM, Skripte)
+/// prüft die Unit nicht. .editorconfig geht den Vorgaben vor: charset = utf-8 verlangt keinen BOM, ein anderer
+/// Zeichensatz (latin1, utf-16…) schaltet die Prüfung der Kodierung ab, end_of_line = lf bzw. crlf setzt die
+/// Zeilenenden. Gemeldet werden fehlender BOM, falsche oder gemischte Zeilenenden, ungültiges UTF-8 (mit Zeile) und
+/// UTF-16/UTF-32.
+///
+/// Die Korrektur arbeitet auf den Bytes: Sie ergänzt den BOM und setzt jeden Umbruch (CRLF, LF, CR) auf die Vorgabe,
+/// sonst bleibt jedes Byte. Ungültiges UTF-8 und UTF-16/UTF-32 meldet sie nur; einer Datei mit ungültigem UTF-8
+/// ergänzt sie keinen BOM, weil der Compiler sie dann anders läse (ohne BOM als ANSI).
+///
+/// TFileFormatScan ist der gemeinsame Lauf von AtlasServer --check-file-format und dem MCP-Werkzeug
+/// check_file_format: Dateien und Ordner (rekursiv, ohne versteckte Ordner und Sicherungen der IDE mit "__" am
+/// Anfang), Ausschlüsse relativ zu Root, Schreiben atomar über TAtomicFile, Ausgabe als Text oder JSON.</remarks>
+unit Atlas.Common.Projects.FileFormat;
 
 interface
 
@@ -60,6 +62,8 @@ type
 
   TFileFormatCheck = class
   public
+    /// <summary>Prüft ABytes gegen AExpect: BOM, gültiges UTF-8 (mit erster ungültiger Stelle) und Zeilenenden;
+    /// UTF-16/32 meldet nur NotUtf8, wenn UTF-8 verlangt ist.</summary>
     class function Check(const ABytes: TBytes; const AExpect: TFileFormatExpectation): TFileFormatResult; static;
     /// <summary>AFixed: ABytes mit BOM und Zeilenenden nach AExpect; False (AFixed = ABytes), wenn nichts zu
     /// korrigieren ist.</summary>
@@ -95,6 +99,7 @@ type
     Fixed: TFileFormatIssues;
     /// <summary>Fehler beim Lesen oder Schreiben; '' ohne.</summary>
     Error: string;
+    /// <summary>Befunde, die nach dem Beheben noch offen sind.</summary>
     function Remaining: TFileFormatIssues;
   end;
 
@@ -104,6 +109,7 @@ type
     Entries: TArray<TFileFormatEntry>;
     /// <summary>Dateien mit verbliebenem Befund oder Fehler.</summary>
     function Remaining: Integer;
+    /// <summary>Zahl der Dateien, bei denen etwas behoben wurde.</summary>
     function FixedFiles: Integer;
   end;
 
@@ -114,6 +120,7 @@ type
       static;
     /// <summary>Je Befund eine Zeile "Pfad[:Zeile]: Meldung", am Ende die Zusammenfassung.</summary>
     class function Text(const AReport: TFileFormatReport): string; static;
+    /// <summary>Bericht als JSON-Text mit files, remaining, fixedFiles und findings (je Datei ein Eintrag).</summary>
     class function Json(const AReport: TFileFormatReport): string; static;
     /// <summary>Ausschlüsse ("exclude") aus ASettings, Pfade relativ zum Ordner der atlas.json.</summary>
     class function ExcludedBy(const ASettings: TServerSettings): TFileFormatExcluded; static;

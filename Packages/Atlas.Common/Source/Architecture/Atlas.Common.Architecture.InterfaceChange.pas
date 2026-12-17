@@ -1,23 +1,25 @@
-﻿unit Atlas.Common.Architecture.InterfaceChange;
-
-// Kosten der tatsächlichen Änderung beim Speichern (#2636), Kern ohne Server und IDE:
-// - Signature bildet aus dem Text einer Unit einen Fingerabdruck "A.B.C" (je 16 Hexziffern): A über die
-//   Token des interface-Teils (vom Schlüsselwort interface bis vor implementation, mit Direktiven, ohne
-//   Kommentare und Leerraum; Bezeichner und Schlüsselwörter ohne Groß-/Kleinschreibung), B über den
-//   implementation-Teil, wenn die Schnittstelle inline-Routinen oder generische Typen enthält (deren Rümpfe
-//   bettet der Compiler in andere Units ein, jede Änderung dort gilt also als interface-wirksam; bewusst
-//   grob), sonst 0, C über den ganzen implementation-Teil. Programme, Packages und Bibliotheken haben
-//   keinen Fingerabdruck (''), ebenso Text ohne interface/implementation.
-// - Compare vergleicht den Fingerabdruck beim letzten Übersetzen (Baseline) mit dem jetzigen: nichts
-//   geändert, nur implementation oder interface. Ohne Baseline ist der Stand unbekannt (Unknown).
-//   Grenze: Include-Dateien ({$I x.inc}) im interface sieht der Vergleich nicht.
-// - Cost vereinigt die Neuübersetzungen mehrerer geänderter Units (jede Unit einmal, auch wenn mehrere
-//   geänderte sie auslösen; eine geänderte Unit zählt nur, wenn eine andere geänderte sie neu übersetzen
-//   lässt) und nennt die ersten Namen; AllFiles enthält zusätzlich die geänderten selbst.
-// - TRecompileEstimate schätzt die Zeit aus gemessenen Builds (Dauer, neu übersetzte Units, deren Zeilen):
-//   Zeit je Zeile, wenn Messungen und Menge Zeilen kennen, sonst Zeit je Unit. Bei großer Streuung der
-//   Messwerte (Variationskoeffizient über cMaxSpread) nennt sie nur die Stufe (Level), keine Sekunden.
-//   Ohne Messung gibt es keine Zeit.
+﻿/// <summary>Kosten der tatsächlichen Änderung beim Speichern (#2636): Fingerabdruck des interface-Teils und Vergleich
+/// zweier Stände.</summary>
+/// <remarks>
+/// Kosten der tatsächlichen Änderung beim Speichern (#2636), Kern ohne Server und IDE:
+/// - Signature bildet aus dem Text einer Unit einen Fingerabdruck "A.B.C" (je 16 Hexziffern): A über die
+///   Token des interface-Teils (vom Schlüsselwort interface bis vor implementation, mit Direktiven, ohne
+///   Kommentare und Leerraum; Bezeichner und Schlüsselwörter ohne Groß-/Kleinschreibung), B über den
+///   implementation-Teil, wenn die Schnittstelle inline-Routinen oder generische Typen enthält (deren Rümpfe
+///   bettet der Compiler in andere Units ein, jede Änderung dort gilt also als interface-wirksam; bewusst
+///   grob), sonst 0, C über den ganzen implementation-Teil. Programme, Packages und Bibliotheken haben
+///   keinen Fingerabdruck (''), ebenso Text ohne interface/implementation.
+/// - Compare vergleicht den Fingerabdruck beim letzten Übersetzen (Baseline) mit dem jetzigen: nichts
+///   geändert, nur implementation oder interface. Ohne Baseline ist der Stand unbekannt (Unknown).
+///   Grenze: Include-Dateien ({$I x.inc}) im interface sieht der Vergleich nicht.
+/// - Cost vereinigt die Neuübersetzungen mehrerer geänderter Units (jede Unit einmal, auch wenn mehrere
+///   geänderte sie auslösen; eine geänderte Unit zählt nur, wenn eine andere geänderte sie neu übersetzen
+///   lässt) und nennt die ersten Namen; AllFiles enthält zusätzlich die geänderten selbst.
+/// - TRecompileEstimate schätzt die Zeit aus gemessenen Builds (Dauer, neu übersetzte Units, deren Zeilen):
+///   Zeit je Zeile, wenn Messungen und Menge Zeilen kennen, sonst Zeit je Unit. Bei großer Streuung der
+///   Messwerte (Variationskoeffizient über cMaxSpread) nennt sie nur die Stufe (Level), keine Sekunden.
+///   Ohne Messung gibt es keine Zeit.</remarks>
+unit Atlas.Common.Architecture.InterfaceChange;
 
 interface
 
@@ -77,6 +79,9 @@ type
     /// <summary>Fingerabdruck der Unit in AText; '' für Programme, Packages, Bibliotheken und Text ohne Teile.
     /// </summary>
     class function Signature(const AText: string): string; static;
+    /// <summary>Art der Änderung zwischen zwei Fingerabdrücken aus Signature: Unknown, wenn einer leer oder nicht
+    /// dreiteilig ist; InterfaceChanged bei anderem interface-Teil, ImplementationOnly bei nur anderer implementation,
+    /// sonst Unchanged.</summary>
     class function Compare(const ABaseline, ACurrent: string): TInterfaceChangeKind; static;
     /// <summary>Vereinigte Neuübersetzungen der Dateien in AFiles (je Datei aus dem Graphen; unbekannte werden
     /// übergangen); höchstens ALimit Namen.</summary>
@@ -85,9 +90,14 @@ type
     /// <summary>Zeit für ACount Units mit ALines Zeilen (0 = unbekannt) aus den Messungen.</summary>
     class function Estimate(const AMeasures: TArray<TRecompileMeasure>; ACount: Integer; ALines: Int64):
       TRecompileEstimate; static;
+    /// <summary>Stufe zu AMilliseconds: unter cLowMs niedrig, unter cMediumMs mittel, sonst hoch.</summary>
     class function LevelOf(AMilliseconds: Int64): TRecompileLevel; static;
+    /// <summary>JSON-Name der Stufe: "low", "medium" oder "high".</summary>
     class function LevelName(ALevel: TRecompileLevel): string; static;
+    /// <summary>JSON-Name der Änderungsart: "unknown", "unchanged", "implementation" oder "interface".</summary>
     class function KindName(AKind: TInterfaceChangeKind): string; static;
+    /// <summary>Schätzung als neues JSON-Objekt (gehört dem Aufrufer): nur "known" ohne Messungen, sonst Stufe, Zahl
+    /// der Messungen und Grundlage; "milliseconds" nur bei verlässlicher Schätzung.</summary>
     class function EstimateToJson(const AEstimate: TRecompileEstimate): TJSONObject; static;
     /// <summary>Messungen aus [{"durationMs", "units", "lines"}]; ungültige Einträge entfallen.</summary>
     class function MeasuresFromJson(const AValue: TJSONValue): TArray<TRecompileMeasure>; static;

@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Projects.PackageReader;
-
-// Liest requires und contains einer Package-Datei (.dpk, #46). Die Listen sind
-// Teil des Quelltexts: "requires rtl, vcl;" und "contains A in 'A.pas', B;".
-// Bei Programmen und Bibliotheken (.dpr) ist es die uses-Liste der
-// Projekteinträge "A in 'A.pas' {frmA}" samt Formular-Kommentar (#3125).
-// contains und requires sind am Anweisungsanfang gemeint; Kommentare und
-// Direktiven zwischen den Einträgen werden übergangen. Für die Prüfung an der
-// .dpk (implicit-package-import) behält jeder Eintrag seine Stelle, und das
-// abschließende Semikolon von contains ist der Ort für neue Einträge.
+﻿/// <summary>Liest requires und contains einer .dpk bzw. die Projekteinträge einer .dpr (#46, #3125).</summary>
+/// <remarks>
+/// Liest requires und contains einer Package-Datei (.dpk, #46). Die Listen sind
+/// Teil des Quelltexts: "requires rtl, vcl;" und "contains A in 'A.pas', B;".
+/// Bei Programmen und Bibliotheken (.dpr) ist es die uses-Liste der
+/// Projekteinträge "A in 'A.pas' {frmA}" samt Formular-Kommentar (#3125).
+/// contains und requires sind am Anweisungsanfang gemeint; Kommentare und
+/// Direktiven zwischen den Einträgen werden übergangen. Für die Prüfung an der
+/// .dpk (implicit-package-import) behält jeder Eintrag seine Stelle, und das
+/// abschließende Semikolon von contains ist der Ort für neue Einträge.</remarks>
+unit Atlas.Common.Projects.PackageReader;
 
 interface
 

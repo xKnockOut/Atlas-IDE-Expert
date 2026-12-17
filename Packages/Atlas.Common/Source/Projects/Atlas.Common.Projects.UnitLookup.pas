@@ -1,40 +1,42 @@
-﻿unit Atlas.Common.Projects.UnitLookup;
-
-// Unit-Suche wie beim Compiler für uses-unit-not-found (#1016). Anders als
-// TUnitResolver, der Quelltexte für den Index sucht, zählt hier auch die
-// übersetzte Unit (.dcu): Viele Units der Installation und fremder Bibliotheken
-// gibt es nur so.
-//
-// Quelle Project (Vorgabe, so sucht dcc):
-//   1. mit "in 'Pfad'" nur diese Datei, relativ zur verwendenden Datei (F1026)
-//   2. Units des Projekts (DCCReference); System und SysInit werden wie jede
-//      Unit gesucht: Fehlt System, fehlt der Bibliothekspfad (F1027)
-//   3. Ordner der verwendenden Datei, Projektordner, Suchpfade der .dproj,
-//      DCU-Ausgabeordner, Bibliothekspfade der Installation; je Ordner Name.pas
-//      oder Name.dcu, auch mit jedem Unit-Namespace davor (SysUtils →
-//      System.SysUtils); ein Unit-Alias (WinTypes → Winapi.Windows,
-//      TUnitAliases) wird ebenso gesucht
-//   3a. Units, die ein anderes Projekt der Projektgruppe in einen dieser Ordner
-//      übersetzt (DCC_DcuOutput): Die Gruppe baut es vorher, auch wenn die .dcu
-//      für Plattform oder Konfiguration noch fehlt
-//   4. bei Packages die Units der requires-Packages (.dpk bzw. .dcp), auch über
-//      deren requires: dcc lädt mit Atlas.Common.dcp auch das davon verlangte
-//      Atlas.Text.dcp, dessen Units damit ebenso sichtbar sind
-// requires (FindPackage): ein Projekt der Projektgruppe gleichen Namens gilt
-// als vorhanden, die Gruppe baut es vor diesem
-// Quelle Atlas: Units im Index und in den Quellpfaden (Browsing Path).
-//
-// Dateien aus {$I} und {$R} (FindFile, #1379): Ordner der einbindenden Datei,
-// dann die Ordner aus 3. samt DCC_IncludePath und DCC_ResourcePath.
-//
-// Sicher fehlend (Missing) ist eine Unit nur, wenn die Bibliothekspfade der
-// Installation bekannt sind, kein Suchpfad ein offenes Makro "$(…)" enthält und
-// kein requires-Package unbekannt ist; sonst Unknown, die Regel schweigt.
-// Dateizugriffe kommen von außen (Tests ohne Platte, im Server geteilte
-// Ordnerlisten). Die Klasse ist threadsicher.
-//
-// Die Suchreihenfolge (Ordner, Namespaces, Aliase) liegt in Atlas.Common.Projects.UnitSearchOrder; dieselbe
-// Schleife liefert dem Suchpfad-Doktor (#2624, IUnitHits) alle Fundorte einer Unit, der erste ist der, den Find findet.
+﻿/// <summary>Unit-Suche wie beim Compiler für uses-unit-not-found (#1016), auch mit übersetzten Units (.dcu).</summary>
+/// <remarks>
+/// Unit-Suche wie beim Compiler für uses-unit-not-found (#1016). Anders als
+/// TUnitResolver, der Quelltexte für den Index sucht, zählt hier auch die
+/// übersetzte Unit (.dcu): Viele Units der Installation und fremder Bibliotheken
+/// gibt es nur so.
+///
+/// Quelle Project (Vorgabe, so sucht dcc):
+///   1. mit "in 'Pfad'" nur diese Datei, relativ zur verwendenden Datei (F1026)
+///   2. Units des Projekts (DCCReference); System und SysInit werden wie jede
+///      Unit gesucht: Fehlt System, fehlt der Bibliothekspfad (F1027)
+///   3. Ordner der verwendenden Datei, Projektordner, Suchpfade der .dproj,
+///      DCU-Ausgabeordner, Bibliothekspfade der Installation; je Ordner Name.pas
+///      oder Name.dcu, auch mit jedem Unit-Namespace davor (SysUtils →
+///      System.SysUtils); ein Unit-Alias (WinTypes → Winapi.Windows,
+///      TUnitAliases) wird ebenso gesucht
+///   3a. Units, die ein anderes Projekt der Projektgruppe in einen dieser Ordner
+///      übersetzt (DCC_DcuOutput): Die Gruppe baut es vorher, auch wenn die .dcu
+///      für Plattform oder Konfiguration noch fehlt
+///   4. bei Packages die Units der requires-Packages (.dpk bzw. .dcp), auch über
+///      deren requires: dcc lädt mit Atlas.Common.dcp auch das davon verlangte
+///      Atlas.Text.dcp, dessen Units damit ebenso sichtbar sind
+/// requires (FindPackage): ein Projekt der Projektgruppe gleichen Namens gilt
+/// als vorhanden, die Gruppe baut es vor diesem
+/// Quelle Atlas: Units im Index und in den Quellpfaden (Browsing Path).
+///
+/// Dateien aus {$I} und {$R} (FindFile, #1379): Ordner der einbindenden Datei,
+/// dann die Ordner aus 3. samt DCC_IncludePath und DCC_ResourcePath.
+///
+/// Sicher fehlend (Missing) ist eine Unit nur, wenn die Bibliothekspfade der
+/// Installation bekannt sind, kein Suchpfad ein offenes Makro "$(…)" enthält und
+/// kein requires-Package unbekannt ist; sonst Unknown, die Regel schweigt.
+/// Dateizugriffe kommen von außen (Tests ohne Platte, im Server geteilte
+/// Ordnerlisten). Die Klasse ist threadsicher.
+///
+/// Die Suchreihenfolge (Ordner, Namespaces, Aliase) liegt in Atlas.Common.Projects.UnitSearchOrder; dieselbe
+/// Schleife liefert dem Suchpfad-Doktor (#2624, IUnitHits) alle Fundorte einer Unit, der erste ist der, den Find
+/// findet.</remarks>
+unit Atlas.Common.Projects.UnitLookup;
 
 interface
 
@@ -71,27 +73,46 @@ type
     // Wie FGroupUnits für GroupOutputsOf: neu gebaut, wenn der Rückruf eine andere Liste liefert. Unter FLock.
     FLateOutputs: TArray<TUnitLookupGroupOutput>;
     FLateUnits: TDictionary<string, Boolean>;
+    /// <summary>Eine der Formen ANames liegt in einem Projektordner; je Unit gemerkt.</summary>
     function InProjectFolders(const AUnitName: string; const ANames: TArray<string>): Boolean;
+    /// <summary>Die Unit gehört zum Projekt: Projekt-Unit, neben AFromFile, in einem Projektordner, von der Gruppe
+    /// übersetzt oder aus einem requires-Package. AUnsure: Packages ließen sich nicht prüfen.</summary>
     function FindInProject(const AUnitName, AFromFile: string; out AUnsure: Boolean): Boolean;
+    /// <summary>Der Index oder einer der Browsing-Pfade kennt eine Form des Namens.</summary>
     function FindInAtlas(const AUnitName: string): Boolean;
+    /// <summary>Ein Projekt der Gruppe übersetzt eine der Formen ANames in einen der Projektordner (auch über den
+    /// späten Rückruf GroupOutputsOf).</summary>
     function BuiltByGroup(const ANames: TArray<string>): Boolean;
     /// <summary>Ist APackage ein Projekt der Gruppe (requires eines Packages derselben Projektgruppe)?</summary>
     function PackageInGroup(const APackage: string): Boolean;
+    /// <summary>Eine der Formen ANames liegt in AFolder.</summary>
     function InFolderAny(const AFolder: string; const ANames: TArray<string>): Boolean;
     /// <summary>Gibt es die Datei neben AFromFile oder in einem der Ordner für FindFile?</summary>
     function ExistsInFileFolders(const AFileName, AFromFile: string): Boolean;
   public
+    /// <summary>Bereitet Ordnerlisten, Suchreihenfolge, Projekt-Units, Gruppenausgaben und die Ordner für FindFile aus
+    /// ASetup vor.</summary>
     constructor Create(const ASetup: TUnitLookupSetup);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Find(const AUnitName, AInPath, AFromFile: string; ASources: TUnitSources): TUnitAnswer;
+    /// <inheritdoc/>
     function FindPackage(const APackage: string): TUnitAnswer;
+    /// <inheritdoc/>
     function FindFile(const AFileName, AFromFile: string): TUnitAnswer;
+    /// <inheritdoc/>
     function KnownUnits(ASources: TUnitSources): TArray<string>;
+    /// <inheritdoc/>
     function FolderOutsidePaths(const AUnitName: string): string;
+    /// <inheritdoc/>
     function ReadProject(out AFileName, AText: string): Boolean;
+    /// <inheritdoc/>
     function Hits(const AUnitName: string): TUnitHits;
+    /// <inheritdoc/>
     function IsOwnUnit(const AUnitName: string): Boolean;
+    /// <inheritdoc/>
     function OpenFolders: TArray<string>;
+    /// <inheritdoc/>
     function Project: TProjectInfo;
   end;
 

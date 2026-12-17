@@ -1,26 +1,28 @@
-﻿unit Atlas.Common.Architecture.UsesGraph;
-
-// Gemeinsamer Uses-Graph-Dienst (#268): Units als Knoten, uses-Einträge als
-// Kanten mit Abschnitt (interface/implementation) und Reihenfolge.
-//
-// - Quelle ist der Symbolindex. Er liest jede Datei mit den aktiven Defines
-//   der gewählten Konfiguration (inaktive {$IFDEF}-Zweige sind ausgeblendet),
-//   bedingte uses-Einträge gelten also genau dann, wenn ihr Zweig gilt.
-// - Kanten nur zwischen Knoten des Graphen: Bibliotheks-Units nur mit
-//   IncludeLibrary, Units aus Exclude (Glob auf Unit-Name oder Pfad relativ
-//   zu Root) nie. Namen ohne Namensraum (SysUtils) werden über Namespaces
-//   aufgelöst (System.SysUtils).
-// - Update/Remove ändern nur die Kanten der betroffenen Unit (inkrementell,
-//   #22); Knoten behalten ihre Nummer, entfernte bleiben als Lücke stehen.
-// - Abfragen: Zyklen (stark zusammenhängende Komponenten nach Tarjan, je
-//   Komponente der kürzeste Rundweg), Weg zwischen zwei Units, transitive
-//   Hülle in beide Richtungen, neu zu übersetzende Units und
-//   Initialisierungsreihenfolge.
-// - Alle Ergebnisse sind deterministisch: Knoten in Namensreihenfolge,
-//   Kanten in Quelltextreihenfolge (erst interface, dann implementation).
-//
-// Fundstellen der Kanten (Zeile und Spalte) liefert TUsesLocator bei Bedarf;
-// der Graph selbst hält keine Positionen.
+﻿/// <summary>Gemeinsamer Uses-Graph (#268): Units als Knoten, uses-Einträge als Kanten mit Abschnitt und
+/// Reihenfolge.</summary>
+/// <remarks>
+/// Gemeinsamer Uses-Graph-Dienst (#268): Units als Knoten, uses-Einträge als
+/// Kanten mit Abschnitt (interface/implementation) und Reihenfolge.
+///
+/// - Quelle ist der Symbolindex. Er liest jede Datei mit den aktiven Defines
+///   der gewählten Konfiguration (inaktive {$IFDEF}-Zweige sind ausgeblendet),
+///   bedingte uses-Einträge gelten also genau dann, wenn ihr Zweig gilt.
+/// - Kanten nur zwischen Knoten des Graphen: Bibliotheks-Units nur mit
+///   IncludeLibrary, Units aus Exclude (Glob auf Unit-Name oder Pfad relativ
+///   zu Root) nie. Namen ohne Namensraum (SysUtils) werden über Namespaces
+///   aufgelöst (System.SysUtils).
+/// - Update/Remove ändern nur die Kanten der betroffenen Unit (inkrementell,
+///   #22); Knoten behalten ihre Nummer, entfernte bleiben als Lücke stehen.
+/// - Abfragen: Zyklen (stark zusammenhängende Komponenten nach Tarjan, je
+///   Komponente der kürzeste Rundweg), Weg zwischen zwei Units, transitive
+///   Hülle in beide Richtungen, neu zu übersetzende Units und
+///   Initialisierungsreihenfolge.
+/// - Alle Ergebnisse sind deterministisch: Knoten in Namensreihenfolge,
+///   Kanten in Quelltextreihenfolge (erst interface, dann implementation).
+///
+/// Fundstellen der Kanten (Zeile und Spalte) liefert TUsesLocator bei Bedarf;
+/// der Graph selbst hält keine Positionen.</remarks>
+unit Atlas.Common.Architecture.UsesGraph;
 
 interface
 
@@ -90,6 +92,7 @@ type
     Root: string;
     /// <summary>Namensräume des Projekts für Namen ohne Präfix (System, Vcl, Winapi …).</summary>
     Namespaces: TArray<string>;
+    /// <summary>Ohne Bibliotheks-Units, ohne Ausschlüsse, ohne Root und ohne Namensräume.</summary>
     class function Default: TUsesGraphOptions; static;
   end;
 
@@ -108,24 +111,38 @@ type
     FInterfaceNames: TUsesNameLists;
     FImplementationNames: TUsesNameLists;
     FUnresolved: TUsesWaiting;
+    /// <summary>Die Unit gehört in den Graphen: hat einen Namen, ist keine Bibliotheks-Unit (außer mit IncludeLibrary)
+    /// und trifft keinen Exclude-Glob auf Name oder Pfad relativ zu Root.</summary>
     function Accepts(const AUnit: TUnitIndex): Boolean;
+    /// <summary>Aktiver Knoten zum Namen, sonst über die Namensräume aus den Optionen; -1 ohne Treffer.</summary>
     function Resolve(const AName: string): Integer;
     /// <summary>Ausgehende Kanten von ANode; offene Namen warten in FUnresolved. Incoming der Ziele bleibt.
     /// </summary>
     procedure LinkOutgoing(ANode: Integer);
+    /// <summary>Verknüpft die ausgehenden Kanten von ANode und trägt sie bei den Zielen in Incoming ein.</summary>
     procedure Link(ANode: Integer);
+    /// <summary>Nimmt die Kanten von ANode aus Incoming ihrer Ziele.</summary>
     procedure Unlink(ANode: Integer);
+    /// <summary>Streicht ANode aus den Wartelisten aller seiner uses-Namen; leere Listen entfallen.</summary>
     procedure ForgetUnresolved(ANode: Integer);
+    /// <summary>Verknüpft alle aktiven Knoten neu, die in FUnresolved auf einen der Namen in ANames warten.</summary>
     procedure Relink(const ANames: TArray<string>);
+    /// <summary>Alle uses-Namen von ANode, erst interface, dann implementation.</summary>
     function NamesOf(ANode: Integer): TArray<string>;
+    /// <summary>Je Knoten, ob er bei einer interface-Änderung von ANode neu übersetzt wird (ohne ANode); ACount: Zahl
+    /// der markierten. Neues Feld je Aufruf.</summary>
     function RecompileMarks(ANode: Integer; out ACount: Integer): TArray<Boolean>;
     /// <summary>Synchronize in einen leeren Graphen: alle Knoten anlegen, dann jeden einmal verknüpfen.</summary>
     procedure LoadNode(const AUnit: TUnitIndex);
     /// <summary>Incoming aller Knoten aus ihren ausgehenden Kanten, ein Feld je Ziel.</summary>
     procedure LinkAllIncoming;
+    /// <summary>Legt alle passenden Units in einen leeren Graphen und verknüpft jede einmal; liefert die Zahl der
+    /// Knoten.</summary>
     function Load(const AUnits: TArray<TUnitIndex>): Integer;
   public
+    /// <summary>Leerer Graph mit den Optionen AOptions.</summary>
     constructor Create(const AOptions: TUsesGraphOptions); overload;
+    /// <summary>Graph mit den Optionen AOptions über die Units aus AUnits (über Synchronize).</summary>
     constructor Create(const AUnits: TArray<TUnitIndex>; const AOptions: TUsesGraphOptions); overload;
     destructor Destroy; override;
     /// <summary>Nimmt die Unit auf oder ersetzt ihre Kanten; unveränderte Units (gleicher Hash und Zeitstempel)
@@ -138,11 +155,15 @@ type
     function Synchronize(const AUnits: TArray<TUnitIndex>): Integer;
     /// <summary>Zahl der Knotennummern einschließlich entfernter.</summary>
     function NodeCount: Integer;
+    /// <summary>Zahl der aktiven (nicht entfernten) Knoten.</summary>
     function ActiveCount: Integer;
+    /// <summary>Zahl der ausgehenden Kanten aller aktiven Knoten.</summary>
     function EdgeCount: Integer;
+    /// <summary>Knoten AIndex als Kopie (auch ein entfernter); AIndex muss unter NodeCount liegen.</summary>
     function Node(AIndex: Integer): TUsesNode;
     /// <summary>Knoten zum Unit-Namen (auch über Namespaces); -1 ohne Treffer.</summary>
     function IndexOf(const AUnitName: string): Integer;
+    /// <summary>Knoten zur Datei (Pfad normalisiert); -1 ohne Treffer.</summary>
     function IndexOfFile(const AFileName: string): Integer;
     /// <summary>Aktive Knoten nach Unit-Name sortiert.</summary>
     function SortedNodes: TArray<Integer>;
@@ -176,6 +197,7 @@ type
     function InitializationOrder(ARoot: Integer; AOnlyWithInitialization: Boolean): TArray<Integer>;
     /// <summary>Text eines Wegs oder Zyklus: "A → B → C" (bei Zyklen mit A am Ende).</summary>
     function Describe(const AEdges: TUsesEdges): string;
+    /// <summary>Die Optionen, mit denen der Graph angelegt wurde.</summary>
     property Options: TUsesGraphOptions read FOptions;
   end;
 

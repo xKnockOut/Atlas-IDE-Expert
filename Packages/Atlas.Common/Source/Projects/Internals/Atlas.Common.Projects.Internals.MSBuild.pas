@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Projects.Internals.MSBuild;
-
-// Auswertung der MSBuild-Teile, die in .dproj-Dateien vorkommen:
-// Eigenschaften mit $(Name)-Verweisen und Bedingungen wie
-//   '$(Config)'=='Debug' or '$(Cfg_1)'!=''
-//   ('$(Platform)'=='Win64' and '$(Base)'=='true')
-//   Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')
-// Namen sind wie in MSBuild ohne Beachtung der Groß-/Kleinschreibung.
-// Unbekannte Eigenschaften sind leer. Unbekannte Funktionen gelten als
-// falsch, damit ein unbekannter Zweig nichts überschreibt.
+﻿/// <summary>Wertet Eigenschaften mit $(Name)-Verweisen und Bedingungen aus MSBuild-Teilen von .dproj-Dateien
+/// aus.</summary>
+/// <remarks>
+/// Auswertung der MSBuild-Teile, die in .dproj-Dateien vorkommen:
+/// Eigenschaften mit $(Name)-Verweisen und Bedingungen wie
+///   '$(Config)'=='Debug' or '$(Cfg_1)'!=''
+///   ('$(Platform)'=='Win64' and '$(Base)'=='true')
+///   Exists('$(BDS)\Bin\CodeGear.Delphi.Targets')
+/// Namen sind wie in MSBuild ohne Beachtung der Groß-/Kleinschreibung.
+/// Unbekannte Eigenschaften sind leer. Unbekannte Funktionen gelten als
+/// falsch, damit ein unbekannter Zweig nichts überschreibt.</remarks>
+unit Atlas.Common.Projects.Internals.MSBuild;
 
 interface
 
@@ -27,8 +29,11 @@ type
     /// <summary>Wie oben mit AFileExists = nil.</summary>
     constructor Create; overload;
     destructor Destroy; override;
+    /// <summary>Wert der Eigenschaft (Name ohne Groß-/Kleinschreibung); '' wenn sie fehlt.</summary>
     function Get(const AName: string): string;
+    /// <summary>Setzt oder ersetzt die Eigenschaft; neue Namen kommen ans Ende der Reihenfolge.</summary>
     procedure SetValue(const AName, AValue: string);
+    /// <summary>Die Eigenschaft ist gesetzt (auch mit leerem Wert).</summary>
     function Has(const AName: string): Boolean;
     /// <summary>Ersetzt $(Name) durch den Wert; unbekannte Namen durch ''.</summary>
     function Expand(const AText: string): string;
