@@ -59,7 +59,6 @@ type
     cCommandId = 'Atlas.KeyOverview';
     /// <summary>Wartezeit nach dem Laden, bis die übrigen Packages ihre Tasten angemeldet haben.</summary>
     cStartDelayMs = 3000;
-    cExportFileName = 'Tastenkuerzel.html';
   private class var
     FInstance: TAtlasIdeKeyMap;
   private
@@ -88,8 +87,6 @@ type
     /// Konflikte einmal auswerten, dann nur nachschlagen. Die ganze Palette fragte sonst je Befehl alle
     /// Einstellungen und Aktionen der IDE ab (die Willkommensseite brauchte so 60 s zum Start).</summary>
     class function AtlasShortCuts: TFunc<string, string>; static;
-    /// <summary>Ziel des HTML-Exports.</summary>
-    class function ExportFile: string; static;
     /// <summary>Fenster zeigen und neu einlesen; Suche und Filter bleiben.</summary>
     procedure ShowWindow; overload;
     /// <summary>Fenster zeigen und nach AQuery suchen (Taste oder Text).</summary>
@@ -129,8 +126,7 @@ uses
   Atlas.IDE.Base.Foundation.Modules,
   Atlas.IDE.Base.Commands.Hosting.Services,
   Atlas.Plugin.Commands.Palette,
-  Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog,
-  Atlas.Text.AppData;
+  Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog;
 
 type
   /// <summary>Herkunft je Modul, einmal ermittelt.</summary>
@@ -681,7 +677,7 @@ begin
   begin
     Exit;
   end;
-  mFileName := ExportFile;
+  mFileName := TAtlasKeyMap.ExportFile;
   try
     mHtml := FWindow.ExportHtml(FormatDateTime('ddddd t', Now));
     ForceDirectories(ExtractFileDir(mFileName));
@@ -845,19 +841,6 @@ begin
     mOwners.Free;
   end;
   Result := ShortCutLookup(mIds, mKeys);
-end;
-
-class function TAtlasIdeKeyMap.ExportFile: string;
-var
-  mFolder: string;
-begin
-  mFolder := TAppData.Local;
-  if mFolder = '' then
-  begin
-    mFolder := GetEnvironmentVariable('TEMP');
-  end;
-  // Ohne System.IOUtils: die Unit liegt sonst über der Grenze von metric-uses-count.
-  Result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(mFolder) + 'Atlas') + cExportFileName;
 end;
 
 procedure TAtlasIdeKeyMap.ShowWindow;

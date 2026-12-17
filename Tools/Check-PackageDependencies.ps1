@@ -1545,11 +1545,14 @@ $AllowedAppDataLocal = @{
     'Shell.Linter.Tests' = 'setzt APPDATA für den Test und stellt den alten Wert wieder her'
 }
 $appDataFound = @{}
+$appDataScanned = @{}
+$appDataAllFolders = $true
 foreach ($folder in @('Packages', 'Application', 'Tests')) {
     $path = Join-Path $Root $folder
-    if (-not (Test-Path $path)) { continue }
+    if (-not (Test-Path $path)) { $appDataAllFolders = $false; continue }
     foreach ($file in Get-ChildItem -Path $path -Recurse -File -Include '*.pas') {
         $ownUnit = [IO.Path]::GetFileNameWithoutExtension($file.Name)
+        $appDataScanned[$ownUnit] = $true
         if ($ownUnit -eq $AppDataHome) { continue }
         # Nur Kommentare und Direktiven ausblenden: der Name der Variablen steht in einem String.
         $text = [regex]::Replace([IO.File]::ReadAllText($file.FullName),
@@ -1568,6 +1571,8 @@ foreach ($folder in @('Packages', 'Application', 'Tests')) {
     }
 }
 foreach ($key in $AllowedAppDataLocal.Keys) {
+    # Eine Teilkopie ohne Tests (Selbsttest Test-PackageDependencies.ps1) kann eine Ausnahme nicht beurteilen.
+    if (-not $appDataScanned.ContainsKey($key) -and -not $appDataAllFolders) { continue }
     if (-not $appDataFound.ContainsKey($key)) {
         $violations += "Tools/Check-PackageDependencies.ps1: `$AllowedAppDataLocal nennt $key, dort liest niemand mehr LOCALAPPDATA/APPDATA; Zeile streichen"
     }
