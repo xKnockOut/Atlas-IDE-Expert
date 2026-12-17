@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Architecture.UnitSplit.Companions;
-
-// Unit aufteilen (#3851): Begleitdateien der Ausgangsunit. Andere Projektdateien (.dpr, .dpk, .dproj von
-// Testprojekten und Servern) und Listen (.txt, .tsv) führen die Ausgangsunit zeilenweise. Für jede neue Unit
-// bildet der Schreiber die Zeile nach: gleiche Form, Name ersetzt (alle Vorkommen der Zeile, auch im Dateipfad).
-//
-// - Projektdatei: Zeile mit der Unit als ganzem Wort, die ein Eintrag ist (DCCReference, "Name in 'Pfad'" oder
-//   Zeile, die mit dem Namen beginnt). Endet die Zeile mit ";" (letzter Eintrag der uses-Liste), wird das Zeichen
-//   in der Vorlage zu "," und die letzte Kopie behält das ";".
-// - Liste: nur Zeilen, die genau den Namen enthalten (getrimmt).
-// - Ganzes Wort: kein Buchstabe, keine Ziffer, kein "_" oder "." davor und kein Buchstabe, keine Ziffer, kein "_"
-//   dahinter; ein Punkt dahinter gehört nur zur Unit, wenn ein weiterer Namensteil folgt, der nicht "pas" ist
-//   (Probe.Tests ist eine andere Unit als Probe, Probe.pas ist die Datei von Probe).
-// - Steht schon eine der neuen Units in der Datei, ändert der Schreiber sie nicht (wiederholtes Anwenden).
-// - Zeilenenden der Datei bleiben erhalten. Dateien anderer Art (Doku, JSON) bekommen keine Änderung; wie oft sie
-//   die Unit nennen, zählt Mentions für einen Hinweis.
+﻿/// <summary>Führt beim Aufteilen einer Unit (#3851) Begleitdateien wie Projektdateien und Listen für die neuen Units
+/// nach.</summary>
+/// <remarks>
+/// Unit aufteilen (#3851): Begleitdateien der Ausgangsunit. Andere Projektdateien (.dpr, .dpk, .dproj von
+/// Testprojekten und Servern) und Listen (.txt, .tsv) führen die Ausgangsunit zeilenweise. Für jede neue Unit
+/// bildet der Schreiber die Zeile nach: gleiche Form, Name ersetzt (alle Vorkommen der Zeile, auch im Dateipfad).
+///
+/// - Projektdatei: Zeile mit der Unit als ganzem Wort, die ein Eintrag ist (DCCReference, "Name in 'Pfad'" oder
+///   Zeile, die mit dem Namen beginnt). Endet die Zeile mit ";" (letzter Eintrag der uses-Liste), wird das Zeichen
+///   in der Vorlage zu "," und die letzte Kopie behält das ";".
+/// - Liste: nur Zeilen, die genau den Namen enthalten (getrimmt).
+/// - Ganzes Wort: kein Buchstabe, keine Ziffer, kein "_" oder "." davor und kein Buchstabe, keine Ziffer, kein "_"
+///   dahinter; ein Punkt dahinter gehört nur zur Unit, wenn ein weiterer Namensteil folgt, der nicht "pas" ist
+///   (Probe.Tests ist eine andere Unit als Probe, Probe.pas ist die Datei von Probe).
+/// - Steht schon eine der neuen Units in der Datei, ändert der Schreiber sie nicht (wiederholtes Anwenden).
+/// - Zeilenenden der Datei bleiben erhalten. Dateien anderer Art (Doku, JSON) bekommen keine Änderung; wie oft sie
+///   die Unit nennen, zählt Mentions für einen Hinweis.</remarks>
+unit Atlas.Common.Architecture.UnitSplit.Companions;
 
 interface
 

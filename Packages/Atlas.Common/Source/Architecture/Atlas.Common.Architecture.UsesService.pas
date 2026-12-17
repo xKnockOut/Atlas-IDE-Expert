@@ -1,29 +1,31 @@
-﻿unit Atlas.Common.Architecture.UsesService;
-
-// Uses-Graph je Symbolindex (#268), für alle Nutzer derselbe: Architektur
-// (#1118), Zyklen (#64), Unit-Beziehungen (#593), Kosten einer Änderung
-// (#554), Export (#65).
-//
-// - Der Graph folgt dem Index: Hat sich dessen Generation geändert, gleicht
-//   Read ihn vor dem Lesen ab und baut nur die geänderten Units neu ein
-//   (inkrementell, #22).
-// - Je Optionssatz (Wurzel, Namensräume, Ausschlüsse) ein eigener Graph, die
-//   zuletzt benutzten ACapacity Stück bleiben stehen (#3075, Vorgabe einer):
-//   Wer zwischen Projekten einer Gruppe wechselt, bekommt seinen Graphen
-//   zurück und gleicht ihn nur ab, statt ihn mit allen Units samt Bibliothek
-//   neu aufzubauen. SetOptions wählt nur den Satz für Read ohne Optionen;
-//   der alte Graph weicht, sobald ein neuer über ACapacity hinaus entsteht.
-// - Lesen und Abgleichen laufen unter einer Sperre; ein Leser hält sie nur
-//   für seine Abfrage. Abfragen dauern auch bei einigen tausend Units nur
-//   Millisekunden. Aus dem Hauptthread der IDE wird nie gelesen: der Server
-//   rechnet im Arbeitsthread der Anfrage.
-// - TryRead wartet nie: Fehlt der Graph, ist er veraltet oder hält ein anderer
-//   die Sperre, baut bzw. gleicht ein eigener Thread im Hintergrund ab und
-//   TryRead meldet Pending (veraltet: liest den alten Stand und meldet
-//   Stale). Für Anfragen, die beim Tippen kommen (Statusleiste).
-// - Derived hält Auswertungen über den ganzen Graphen (Feature-Zyklen) je
-//   Schlüssel, bis sich der Graph ändert: Jede Datei einer Prüfung fragt
-//   dieselbe Auswertung, gerechnet wird sie einmal.
+﻿/// <summary>Uses-Graph je Symbolindex (#268) für Architektur, Zyklen, Unit-Beziehungen, Änderungskosten und
+/// Export.</summary>
+/// <remarks>
+/// Uses-Graph je Symbolindex (#268), für alle Nutzer derselbe: Architektur
+/// (#1118), Zyklen (#64), Unit-Beziehungen (#593), Kosten einer Änderung
+/// (#554), Export (#65).
+///
+/// - Der Graph folgt dem Index: Hat sich dessen Generation geändert, gleicht
+///   Read ihn vor dem Lesen ab und baut nur die geänderten Units neu ein
+///   (inkrementell, #22).
+/// - Je Optionssatz (Wurzel, Namensräume, Ausschlüsse) ein eigener Graph, die
+///   zuletzt benutzten ACapacity Stück bleiben stehen (#3075, Vorgabe einer):
+///   Wer zwischen Projekten einer Gruppe wechselt, bekommt seinen Graphen
+///   zurück und gleicht ihn nur ab, statt ihn mit allen Units samt Bibliothek
+///   neu aufzubauen. SetOptions wählt nur den Satz für Read ohne Optionen;
+///   der alte Graph weicht, sobald ein neuer über ACapacity hinaus entsteht.
+/// - Lesen und Abgleichen laufen unter einer Sperre; ein Leser hält sie nur
+///   für seine Abfrage. Abfragen dauern auch bei einigen tausend Units nur
+///   Millisekunden. Aus dem Hauptthread der IDE wird nie gelesen: der Server
+///   rechnet im Arbeitsthread der Anfrage.
+/// - TryRead wartet nie: Fehlt der Graph, ist er veraltet oder hält ein anderer
+///   die Sperre, baut bzw. gleicht ein eigener Thread im Hintergrund ab und
+///   TryRead meldet Pending (veraltet: liest den alten Stand und meldet
+///   Stale). Für Anfragen, die beim Tippen kommen (Statusleiste).
+/// - Derived hält Auswertungen über den ganzen Graphen (Feature-Zyklen) je
+///   Schlüssel, bis sich der Graph ändert: Jede Datei einer Prüfung fragt
+///   dieselbe Auswertung, gerechnet wird sie einmal.</remarks>
+unit Atlas.Common.Architecture.UsesService;
 
 interface
 
@@ -74,6 +76,7 @@ type
       Generation: Int64;
       /// <summary>Abgeleitete Werte je Schlüssel zur Generation Generation.</summary>
       Derived: TDictionary<string, IInterface>;
+      /// <summary>Eintrag zu AOptions; übernimmt AGraph, der Stand ist AGeneration.</summary>
       constructor Create(const AOptions: TUsesGraphOptions; AGraph: TUsesGraph; AGeneration: Int64);
       destructor Destroy; override;
     end;
@@ -95,15 +98,31 @@ type
     /// beim Aufrufer an).</summary>
     FWorkerFailed: Boolean;
     FWorkerError: string;
+    /// <summary>Stelle des Eintrags mit gleichen Optionen in FEntries; -1 ohne.</summary>
     function IndexOf(const AOptions: TUsesGraphOptions): Integer;
+    /// <summary>Rückt den Eintrag AIndex nach vorn (zuletzt benutzt).</summary>
     procedure Touch(AIndex: Integer);
+    /// <summary>Fügt AEntry vorn ein und gibt die ältesten Einträge über FCapacity frei.</summary>
     procedure Add(AEntry: TEntry);
+    /// <summary>Eintrag zu AOptions, abgeglichen oder (mit Verdrängung des ältesten) neu aufgebaut; AKind sagt, was
+    /// geschah. Unter der Sperre.</summary>
     function Entry(const AOptions: TUsesGraphOptions; out AKind: TUsesGraphReadKind): TEntry;
+    /// <summary>Gleicht den Graphen von AEntry mit dem Index ab, wenn dessen Generation weiter ist, und verwirft dann
+    /// die abgeleiteten Werte; Current oder Updated.</summary>
     function Refresh(AEntry: TEntry): TUsesGraphReadKind;
+    /// <summary>Der Graph von AEntry steht auf der Generation des Index.</summary>
     function Current(AEntry: TEntry): Boolean;
+    /// <summary>Merkt AOptions für den Hintergrund vor (ohne Doppel) und startet den Arbeits-Thread, wenn er nicht
+    /// läuft. Unter der Sperre.</summary>
     procedure Want(const AOptions: TUsesGraphOptions);
+    /// <summary>Im Hintergrund-Thread: gleicht den Graphen zu AOptions unter der Sperre ab oder baut ihn ohne Sperre
+    /// neu und legt ihn dann ab.</summary>
     procedure Prepare(const AOptions: TUsesGraphOptions);
+    /// <summary>Nimmt den nächsten vorgemerkten Optionssatz; False (und der Thread gilt als frei), wenn nichts mehr
+    /// ansteht oder der Dienst endet.</summary>
     function NextWanted(out AOptions: TUsesGraphOptions): Boolean;
+    /// <summary>Hält den Fehler des Hintergrundlaufs als "Klasse: Meldung" fest und verwirft die
+    /// Vormerkungen.</summary>
     procedure WorkerFailed(const AError: Exception);
   public
     /// <summary>ACapacity: so viele Optionssätze behalten ihren Graphen (mindestens einer).</summary>
@@ -114,6 +133,7 @@ type
     class function SameOptions(const A, B: TUsesGraphOptions): Boolean; static;
     /// <summary>Optionen für Read ohne Optionssatz; der Graph der bisherigen bleibt im Zwischenspeicher.</summary>
     procedure SetOptions(const AOptions: TUsesGraphOptions);
+    /// <summary>Optionen aus SetOptions (unter der Sperre gelesen).</summary>
     function Options: TUsesGraphOptions;
     /// <summary>Gleicht den Graphen der Optionen von SetOptions mit dem Index ab und ruft AReader unter der
     /// Sperre auf.</summary>
@@ -132,6 +152,7 @@ type
     /// <summary>Wie oft ein Graph ganz neu aufgebaut bzw. inkrementell abgeglichen wurde (für Tests und das
     /// Diagnoselog).</summary>
     function Rebuilds: Integer;
+    /// <summary>Wie oft ein Graph inkrementell abgeglichen wurde.</summary>
     function Updates: Integer;
     /// <summary>Wurzeln der Optionssätze mit Graph im Zwischenspeicher, zuletzt benutzter zuerst.</summary>
     function CachedRoots: TArray<string>;

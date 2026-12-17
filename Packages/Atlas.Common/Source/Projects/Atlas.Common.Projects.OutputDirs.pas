@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Projects.OutputDirs;
-
-// Ausgabeordner der Projekte einer Gruppe prüfen (#562): Schreiben zwei Kombinationen aus Projekt, Konfiguration und
-// Plattform ihre .dcu in denselben Ordner, obwohl sie sich in bedingten Symbolen, der Plattform oder codewirksamen
-// Schaltern unterscheiden, überschreiben sie sich gegenseitig die Units. Ebenso, wenn zwei Projekte dieselbe
-// Ausgabedatei (exe, bpl, dcp) schreiben. Verglichen wird nach dem Einsetzen von $(Platform) und $(Config) (Atlas.
-// Common.Projects.Paths); die Projekte liest AReadText, ohne IDE.
+﻿/// <summary>Prüft die Ausgabeordner der Projekte einer Gruppe (#562) auf Kombinationen, die sich gegenseitig .dcu oder
+/// Binärdateien überschreiben.</summary>
+/// <remarks>
+/// Ausgabeordner der Projekte einer Gruppe prüfen (#562): Schreiben zwei Kombinationen aus Projekt, Konfiguration und
+/// Plattform ihre .dcu in denselben Ordner, obwohl sie sich in bedingten Symbolen, der Plattform oder codewirksamen
+/// Schaltern unterscheiden, überschreiben sie sich gegenseitig die Units. Ebenso, wenn zwei Projekte dieselbe
+/// Ausgabedatei (exe, bpl, dcp) schreiben. Verglichen wird nach dem Einsetzen von $(Platform) und $(Config) (Atlas.
+/// Common.Projects.Paths); die Projekte liest AReadText, ohne IDE.</remarks>
+unit Atlas.Common.Projects.OutputDirs;
 
 interface
 

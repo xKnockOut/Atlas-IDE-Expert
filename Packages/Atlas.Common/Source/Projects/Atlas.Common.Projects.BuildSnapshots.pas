@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Projects.BuildSnapshots;
-
-// Schnappschüsse erfolgreicher Builds (#555): Bei jedem erfolgreichen Build merkt sich Atlas je Datei des Projekts
-// den Inhalt (als Hash); nur Dateien, deren Inhalt neu ist, werden gespeichert. Nach einem fehlgeschlagenen Build
-// zeigt der Vergleich des heutigen Stands mit dem letzten Schnappschuss, was sich seither geändert hat. Hier steht die
-// Rechnung ohne Dateizugriff:
-// - Changes: geänderte, neue und entfernte Dateien gegenüber einem Schnappschuss, nach Pfad sortiert.
-// - Expired: welche Schnappschüsse bei einer Obergrenze wegfallen (die ältesten).
-// - Unreferenced: welche gespeicherten Inhalte kein bleibender Schnappschuss mehr braucht.
-// - ToJson und FromJson: der Schnappschuss als Text (Format 1).
+﻿/// <summary>Schnappschüsse erfolgreicher Builds (#555) als Hashes je Datei und Vergleich mit dem heutigen
+/// Stand.</summary>
+/// <remarks>
+/// Schnappschüsse erfolgreicher Builds (#555): Bei jedem erfolgreichen Build merkt sich Atlas je Datei des Projekts
+/// den Inhalt (als Hash); nur Dateien, deren Inhalt neu ist, werden gespeichert. Nach einem fehlgeschlagenen Build
+/// zeigt der Vergleich des heutigen Stands mit dem letzten Schnappschuss, was sich seither geändert hat. Hier steht die
+/// Rechnung ohne Dateizugriff:
+/// - Changes: geänderte, neue und entfernte Dateien gegenüber einem Schnappschuss, nach Pfad sortiert.
+/// - Expired: welche Schnappschüsse bei einer Obergrenze wegfallen (die ältesten).
+/// - Unreferenced: welche gespeicherten Inhalte kein bleibender Schnappschuss mehr braucht.
+/// - ToJson und FromJson: der Schnappschuss als Text (Format 1).</remarks>
+unit Atlas.Common.Projects.BuildSnapshots;
 
 interface
 
@@ -51,6 +53,8 @@ type
     /// <summary>Hashes, die kein Schnappschuss in AKept braucht, aus AStored (den gespeicherten Inhalten).</summary>
     class function Unreferenced(const AKept: TArray<TBuildSnapshot>; const AStored: TArray<string>):
       TArray<string>; static;
+    /// <summary>Schnappschuss als JSON-Text mit Formatnummer, Nummer, Zeit und Dateien; Gegenstück zu
+    /// FromJson.</summary>
     class function ToJson(const ASnapshot: TBuildSnapshot): string; static;
     /// <summary>False bei ungültigem Text oder fremdem Format.</summary>
     class function FromJson(const AJson: string; out ASnapshot: TBuildSnapshot): Boolean; static;

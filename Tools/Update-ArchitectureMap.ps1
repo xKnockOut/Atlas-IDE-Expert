@@ -38,13 +38,16 @@ $ErrorActionPreference = 'Stop'
 $Templates = @(
     @{ Folder = 'Packages/Atlas.Common/Source/Architecture'; Source = 'Architekturkarte.html';
        Unit = 'Atlas.Common.Architecture.MapTemplate'; Function = 'ArchitectureMapHtml';
-       Purpose = 'Vorlage des HTML-Berichts der Architekturübersicht (#1118).' },
+       Purpose = 'Vorlage des HTML-Berichts der Architekturübersicht (#1118).';
+       Summary = 'Eingebettete HTML-Vorlage der Architekturkarte (#1118).' },
     @{ Folder = 'Packages/Atlas.Common/Source/Architecture'; Source = 'Architekturkarte.en.html';
        Unit = 'Atlas.Common.Architecture.MapTemplateEn'; Function = 'ArchitectureMapHtmlEn';
-       Purpose = 'Englische Vorlage des HTML-Berichts der Architekturübersicht (#1118, #1458).' },
+       Purpose = 'Englische Vorlage des HTML-Berichts der Architekturübersicht (#1118, #1458).';
+       Summary = 'Eingebettete englische HTML-Vorlage der Architekturkarte (#1118, #1458).' },
     @{ Folder = 'Packages/Atlas.Plugin/Source/Results'; Source = 'Aufrufdiagramm.html';
        Unit = 'Atlas.Plugin.Results.CallDiagramTemplate'; Function = 'CallDiagramHtml';
-       Purpose = 'Vorlage des Aufrufdiagramms als HTML (#1122).' }
+       Purpose = 'Vorlage des Aufrufdiagramms als HTML (#1122).';
+       Summary = 'Eingebettete HTML-Vorlage des Aufrufdiagramms (#1122).' }
 )
 $Problems = New-Object System.Collections.Generic.List[string]
 
@@ -61,9 +64,11 @@ if ($Source -match '(src|href)\s*=\s*"(https?:)?//') { $Problems.Add("$($Templat
 $Lines = $Source.Replace("`r`n", "`n").TrimEnd("`n").Split("`n")
 $Text = New-Object System.Collections.Generic.List[string]
 foreach ($Line in @(
+    "/// <summary>$($Template.Summary)</summary>",
+    '/// <remarks>',
+    "/// Erzeugt von Tools/Update-ArchitectureMap.ps1 aus $($Template.Source);",
+    "/// nicht von Hand ändern. $($Template.Purpose)</remarks>",
     "unit $($Template.Unit);", '',
-    "// Erzeugt von Tools/Update-ArchitectureMap.ps1 aus $($Template.Source);",
-    "// nicht von Hand ändern. $($Template.Purpose)", '',
     'interface', '',
     "/// <summary>Inhalt von $($Template.Source) mit den Platzhaltern {{TITLE}} und {{DATA}}.</summary>",
     "function $($Template.Function): string;", '',

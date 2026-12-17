@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Diagnostics.CrashReserve;
-
-// Vorher reservierter Puffer für Absturzfälle nach einem Stapelüberlauf
-// (#1355). Nach EStackOverflow ist der Stapel des abgestürzten Threads bis zur
-// Wiederherstellung der Schutzseite (TStackGuard) ungeschützt, und knapper
-// Speicher ist oft die Folge desselben Fehlers. Deshalb schreibt der Server
-// einen solchen Fall nicht auf dem erschöpften Stapel, sondern
-// - in einem Thread, der beim Start mit eigenem Stapel (StackBytes) angelegt
-//   wurde und nur darauf wartet, und
-// - nachdem er eine beim Start belegte Speicherreserve (ReserveBytes)
-//   freigegeben hat; danach wird sie neu belegt.
-// Run wartet höchstens TimeoutMs; hängt das Schreiben, kehrt der Aufrufer
-// trotzdem zurück (False). Eine Arbeit zur Zeit; weitere warten auf die
-// laufende.
+﻿/// <summary>Vorab reservierter Puffer, damit nach einem Stapelüberlauf noch ein Absturzfall geschrieben werden kann
+/// (#1355).</summary>
+/// <remarks>
+/// Vorher reservierter Puffer für Absturzfälle nach einem Stapelüberlauf
+/// (#1355). Nach EStackOverflow ist der Stapel des abgestürzten Threads bis zur
+/// Wiederherstellung der Schutzseite (TStackGuard) ungeschützt, und knapper
+/// Speicher ist oft die Folge desselben Fehlers. Deshalb schreibt der Server
+/// einen solchen Fall nicht auf dem erschöpften Stapel, sondern
+/// - in einem Thread, der beim Start mit eigenem Stapel (StackBytes) angelegt
+///   wurde und nur darauf wartet, und
+/// - nachdem er eine beim Start belegte Speicherreserve (ReserveBytes)
+///   freigegeben hat; danach wird sie neu belegt.
+/// Run wartet höchstens TimeoutMs; hängt das Schreiben, kehrt der Aufrufer
+/// trotzdem zurück (False). Eine Arbeit zur Zeit; weitere warten auf die
+/// laufende.</remarks>
+unit Atlas.Common.Diagnostics.CrashReserve;
 
 interface
 
@@ -33,6 +35,8 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Angehaltener Thread mit eigenem Stapel von cStackBytes für AOwner; gibt sich nicht selbst
+      /// frei.</summary>
       constructor Create(AOwner: TCrashReserve);
     end;
   private
@@ -49,6 +53,7 @@ type
     FFinished: Integer;
     FReserve: TBytes;
   public
+    /// <summary>Belegt die Speicherreserve und startet den reservierten Thread.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Führt AWork im reservierten Thread aus und wartet höchstens TimeoutMs. False, wenn die Zeit

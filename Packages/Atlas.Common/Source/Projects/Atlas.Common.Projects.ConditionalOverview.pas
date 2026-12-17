@@ -1,9 +1,12 @@
-﻿unit Atlas.Common.Projects.ConditionalOverview;
-
-// Übersicht über die bedingten Symbole eines Projekts (#572), gesammelt von der Platte: die Projektoptionen der .dproj
-// (DCC_Define je Konfiguration und Plattform), die Dateien des Projekts (Hauptdatei und Units mit Pfad) mit ihren
-// Include-Dateien und die Symbole von außen (conditionals.external). Das Ergebnis ist TConditionalOverview aus
-// Atlas.Common.Projects.ConditionalSymbols; den Bericht daraus bildet Atlas.Common.Projects.ConditionalReport.
+﻿/// <summary>Sammelt die bedingten Symbole eines Projekts von der Platte (#572): Projektoptionen, Quelldateien,
+/// Include-Dateien.</summary>
+/// <remarks>
+/// Übersicht über die bedingten Symbole eines Projekts (#572), gesammelt von der Platte: die Projektoptionen der .dproj
+/// (DCC_Define je Konfiguration und Plattform), die Dateien des Projekts (Hauptdatei und Units mit Pfad) mit ihren
+/// Include-Dateien und die Symbole von außen (conditionals.external). Das Ergebnis ist TConditionalOverview aus
+/// Atlas.Common.Projects.ConditionalSymbols; den Bericht daraus bildet
+/// Atlas.Common.Projects.ConditionalReport.</remarks>
+unit Atlas.Common.Projects.ConditionalOverview;
 
 interface
 

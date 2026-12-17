@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Projects.Selection;
-
-// Gemerkte Projektwahl über Neustarts (#46): je Projekt die per
-// atlas.server.selectBuild gewählte Konfiguration und Plattform, je
-// Arbeitsbereich (Projektgruppe oder Ordner) das per
-// atlas.server.selectProject gewählte Projekt. Abgelegt als JSON je Benutzer
-// (die Komposition wählt %LOCALAPPDATA%\Atlas\projektauswahl.json):
-//   {"builds": {"C:\P\App.dproj": {"config": "Debug", "platform": "Win64"}},
-//    "projects": {"<Arbeitsbereich>": "C:\P\App.dproj"}}
-// Schlüssel ohne Groß-/Kleinschreibung. Jede Änderung schreibt die Datei;
-// fehlt sie oder ist sie kaputt, beginnt die Auswahl leer. Threadsicher.
+﻿/// <summary>Merkt die gewählte Konfiguration, Plattform und das gewählte Projekt über Neustarts (#46) als JSON je
+/// Benutzer.</summary>
+/// <remarks>
+/// Gemerkte Projektwahl über Neustarts (#46): je Projekt die per
+/// atlas.server.selectBuild gewählte Konfiguration und Plattform, je
+/// Arbeitsbereich (Projektgruppe oder Ordner) das per
+/// atlas.server.selectProject gewählte Projekt. Abgelegt als JSON je Benutzer
+/// (die Komposition wählt %LOCALAPPDATA%\Atlas\projektauswahl.json):
+///   {"builds": {"C:\P\App.dproj": {"config": "Debug", "platform": "Win64"}},
+///    "projects": {"&lt;Arbeitsbereich&gt;": "C:\P\App.dproj"}}
+/// Schlüssel ohne Groß-/Kleinschreibung. Jede Änderung schreibt die Datei;
+/// fehlt sie oder ist sie kaputt, beginnt die Auswahl leer. Threadsicher.</remarks>
+unit Atlas.Common.Projects.Selection;
 
 interface
 
@@ -31,8 +33,14 @@ type
     FProjects: TDictionary<string, string>;
     FBuildKeys: TDictionary<string, string>;
     FScopeKeys: TDictionary<string, string>;
+    /// <summary>Schreibt die Auswahl atomar in die Datei; ohne Datei oder Schreibrecht nichts (die Wahl gilt dann bis
+    /// zum Neustart).</summary>
     procedure Save;
+    /// <summary>Übernimmt die Einträge aus "builds" (je Projekt config und platform); andere Werte werden
+    /// übergangen.</summary>
     procedure LoadBuilds(ABuilds: TJSONObject);
+    /// <summary>Übernimmt die Einträge aus "projects" (je Arbeitsbereich ein Projekt); leere und nicht-Text-Werte
+    /// werden übergangen.</summary>
     procedure LoadProjects(AProjects: TJSONObject);
   public
     /// <summary>AFileName '' = nur im Speicher (Tests, CLI).</summary>
@@ -40,6 +48,8 @@ type
     destructor Destroy; override;
     /// <summary>Liest den Inhalt einer Datei wie oben; ungültiger Text ergibt eine leere Auswahl.</summary>
     procedure LoadText(const AText: string);
+    /// <summary>Auswahl als JSON-Text mit "builds" und "projects" in fester Reihenfolge, damit die Datei bei gleicher
+    /// Auswahl gleich bleibt.</summary>
     function ToText: string;
     /// <summary>Gemerkte Konfiguration und Plattform; False ohne.</summary>
     function Build(const AProject: string; out AChoice: TProjectBuildChoice): Boolean;
@@ -49,6 +59,7 @@ type
     function Project(const AScope: string): string;
     /// <summary>AProject '' hebt die Wahl auf.</summary>
     procedure SetProject(const AScope, AProject: string);
+    /// <summary>Datei der Auswahl; '' = nur im Speicher.</summary>
     property FileName: string read FFileName;
   end;
 

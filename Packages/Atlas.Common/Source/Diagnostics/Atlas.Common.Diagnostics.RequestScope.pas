@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Diagnostics.RequestScope;
-
-// Angaben einer laufenden Anfrage für das Diagnoselog (#647). Der Dispatcher
-// öffnet je Anfrage einen Bereich im Thread des Handlers; Features melden
-// darin, warum ein Ergebnis leer bleibt (Reason), an welcher Stufe die
-// Namensauflösung scheiterte (Resolve) und Kontext als Schlüssel=Wert.
-// Ohne offenen Bereich sind alle Aufrufe wirkungslos und kosten fast nichts.
-//
-// Gemeldet werden nur feste Codes und Zahlen, nie Bezeichner oder Pfade.
-//
-// Gegenstand und Regel (#1094): Wer mehrere Units prüft, nennt vor jeder Unit
-// ihr anonymes Kennzeichen (Subject, z. B. "unit#12"), die Regel-Engine vor
-// jeder Regel deren Kennung (CurrentRule). Endet die Anfrage mit einem Fehler,
-// stehen beide noch im Ergebnis und gehen als unit=/rule= ins Diagnoselog.
-// Scheitert nur eine Regel oder eine Unit und läuft die Anfrage weiter, halten
-// RuleFailed und UnitFailed das als failRule=/failUnit= fest.
+﻿/// <summary>Angaben einer laufenden Anfrage für das Diagnoselog (#647): Grund leerer Ergebnisse, Stufe der
+/// Namensauflösung, Kontext.</summary>
+/// <remarks>
+/// Angaben einer laufenden Anfrage für das Diagnoselog (#647). Der Dispatcher
+/// öffnet je Anfrage einen Bereich im Thread des Handlers; Features melden
+/// darin, warum ein Ergebnis leer bleibt (Reason), an welcher Stufe die
+/// Namensauflösung scheiterte (Resolve) und Kontext als Schlüssel=Wert.
+/// Ohne offenen Bereich sind alle Aufrufe wirkungslos und kosten fast nichts.
+///
+/// Gemeldet werden nur feste Codes und Zahlen, nie Bezeichner oder Pfade.
+///
+/// Gegenstand und Regel (#1094): Wer mehrere Units prüft, nennt vor jeder Unit
+/// ihr anonymes Kennzeichen (Subject, z. B. "unit#12"), die Regel-Engine vor
+/// jeder Regel deren Kennung (CurrentRule). Endet die Anfrage mit einem Fehler,
+/// stehen beide noch im Ergebnis und gehen als unit=/rule= ins Diagnoselog.
+/// Scheitert nur eine Regel oder eine Unit und läuft die Anfrage weiter, halten
+/// RuleFailed und UnitFailed das als failRule=/failUnit= fest.</remarks>
+unit Atlas.Common.Diagnostics.RequestScope;
 
 interface
 
@@ -39,6 +41,7 @@ type
     class procedure Open; static;
     /// <summary>Schließt den Bereich und liefert das Gesammelte.</summary>
     class function Close: TRequestNotes; static;
+    /// <summary>Im aktuellen Thread ist ein Bereich offen.</summary>
     class function IsOpen: Boolean; static;
     /// <summary>Grundcode eines leeren Ergebnisses, z. B. "unitNotFound"; der letzte gilt.</summary>
     class procedure Reason(const ACode: string); static;
@@ -48,7 +51,9 @@ type
     class procedure ResolveFailed(const AStep: string); static;
     /// <summary>Kontext als Schlüssel=Wert, z. B. Note('ctx', 'memberAccess'); gleiche Schlüssel ersetzen.</summary>
     class procedure Note(const AKey, AValue: string); overload; static;
+    /// <summary>Wie oben mit der Zahl als Text.</summary>
     class procedure Note(const AKey: string; AValue: Integer); overload; static;
+    /// <summary>Wie oben mit "true" oder "false".</summary>
     class procedure Note(const AKey: string; AValue: Boolean); overload; static;
     /// <summary>Zahl der Ergebnisse, wenn die Antwort sie nicht vollständig enthält (Teilergebnisse).</summary>
     class procedure ResultCount(ACount: Integer); static;

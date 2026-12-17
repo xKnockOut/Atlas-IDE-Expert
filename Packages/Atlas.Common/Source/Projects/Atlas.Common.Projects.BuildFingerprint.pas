@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Projects.BuildFingerprint;
-
-// Fingerabdruck eines Builds (#569): Was beim letzten erfolgreichen Build galt (Inhalt aller Units und Include-
-// Dateien, bedingte Symbole, codewirksame Schalter, Suchpfade, Ausgabeordner, Compilerversion) und der Vergleich mit
-// dem heutigen Stand. Der Make der IDE vergleicht nur Zeitstempel; nach einem Branch-Wechsel, einem Zurücksetzen oder
-// geänderten Projektoptionen übersetzt er zu wenig. Der Vergleich beruht auf dem Inhalt, nicht auf Zeitstempeln, und
-// geht ohne Versionsverwaltung. Aus den Unterschieden folgt, was neu zu übersetzen ist: Änderte sich eine
-// Projektoption, der Compiler oder ein Suchpfad, das ganze Projekt; sonst die geänderten Units, die Units, die eine
-// geänderte Include-Datei einbinden, und alle Units, die davon abhängen. Reine Funktionen ohne Dateizugriff (die
-// Hashes kommen vom Aufrufer), damit alles ohne IDE testbar ist.
+﻿/// <summary>Fingerabdruck eines Builds (#569) aus Inhalten und Optionen und Vergleich mit dem heutigen Stand,
+/// unabhängig von Zeitstempeln.</summary>
+/// <remarks>
+/// Fingerabdruck eines Builds (#569): Was beim letzten erfolgreichen Build galt (Inhalt aller Units und Include-
+/// Dateien, bedingte Symbole, codewirksame Schalter, Suchpfade, Ausgabeordner, Compilerversion) und der Vergleich mit
+/// dem heutigen Stand. Der Make der IDE vergleicht nur Zeitstempel; nach einem Branch-Wechsel, einem Zurücksetzen oder
+/// geänderten Projektoptionen übersetzt er zu wenig. Der Vergleich beruht auf dem Inhalt, nicht auf Zeitstempeln, und
+/// geht ohne Versionsverwaltung. Aus den Unterschieden folgt, was neu zu übersetzen ist: Änderte sich eine
+/// Projektoption, der Compiler oder ein Suchpfad, das ganze Projekt; sonst die geänderten Units, die Units, die eine
+/// geänderte Include-Datei einbinden, und alle Units, die davon abhängen. Reine Funktionen ohne Dateizugriff (die
+/// Hashes kommen vom Aufrufer), damit alles ohne IDE testbar ist.</remarks>
+unit Atlas.Common.Projects.BuildFingerprint;
 
 interface
 
@@ -85,6 +87,8 @@ type
     /// <summary>Was neu zu übersetzen ist; ohne gespeicherten Stand (not ABefore.Known) nichts.</summary>
     class function Plan(const ABefore, AAfter: TBuildFingerprint; const ADependents: TFingerprintDependents):
       TFingerprintPlan; static;
+    /// <summary>Fingerabdruck als JSON-Text mit Formatnummer, Compiler, Symbolen, Suchpfaden, Einstellungen und
+    /// Dateien; Gegenstück zu FromJson.</summary>
     class function ToJson(const AFingerprint: TBuildFingerprint): string; static;
     /// <summary>False bei leerem, unlesbarem oder fremdem Text (AFingerprint dann leer).</summary>
     class function FromJson(const AText: string; out AFingerprint: TBuildFingerprint): Boolean; static;

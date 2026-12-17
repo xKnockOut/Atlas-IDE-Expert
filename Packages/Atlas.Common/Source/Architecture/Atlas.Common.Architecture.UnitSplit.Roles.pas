@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Architecture.UnitSplit.Roles;
-
-// Rollenvorschlag beim Aufteilen einer Unit (#3851, Stufe B): Jede Gruppe des Vorschlags bekommt eine Rolle
-// des Rollenkonzepts und einen Unit-Namen nach Ausgabeartefakt.Feature.Rolle.Sache.
-//
-// - Contract: nur Interfaces, Records, Enums (und Konstanten) im interface. Providers: Klassen, die ein
-//   Interface einer Contract-Gruppe umsetzen. Hosting: Klassen von Formularen, Frames, Datenmodulen. Internals:
-//   die gemeinsam genutzte Gruppe. Alles andere: Root (kein Rollenbezeichner im Namen).
-// - Importregeln eines Hosted-Features (nur das eigene Feature): Contract → Contract; Internals → Contract,
-//   Internals; Providers und Root → Contract, Internals, Root; Hosting → Contract, Hosting. Braucht eine
-//   Contract-Gruppe eine andere Rolle, wird sie Root (dort erlaubt); jede übrige verbotene uses-Kante ist eine
-//   Warnung.
-// - Der Name behält den Teil vor dem ersten Rollenbezeichner (sonst den ganzen Namen der Unit), fügt die
-//   Rolle ein und hängt die Sache an: die größte Deklaration der Gruppe ohne Präfix T/I/E. Die Gruppe, die
-//   den Namen der Ausgangsunit behält, behält ihn auch hier.
+﻿/// <summary>Schlägt beim Aufteilen einer Unit (#3851) je Gruppe eine Rolle und einen Unit-Namen nach dem Rollenkonzept
+/// vor.</summary>
+/// <remarks>
+/// Rollenvorschlag beim Aufteilen einer Unit (#3851, Stufe B): Jede Gruppe des Vorschlags bekommt eine Rolle
+/// des Rollenkonzepts und einen Unit-Namen nach Ausgabeartefakt.Feature.Rolle.Sache.
+///
+/// - Contract: nur Interfaces, Records, Enums (und Konstanten) im interface. Providers: Klassen, die ein
+///   Interface einer Contract-Gruppe umsetzen. Hosting: Klassen von Formularen, Frames, Datenmodulen. Internals:
+///   die gemeinsam genutzte Gruppe. Alles andere: Root (kein Rollenbezeichner im Namen).
+/// - Importregeln eines Hosted-Features (nur das eigene Feature): Contract → Contract; Internals → Contract,
+///   Internals; Providers und Root → Contract, Internals, Root; Hosting → Contract, Hosting. Braucht eine
+///   Contract-Gruppe eine andere Rolle, wird sie Root (dort erlaubt); jede übrige verbotene uses-Kante ist eine
+///   Warnung.
+/// - Der Name behält den Teil vor dem ersten Rollenbezeichner (sonst den ganzen Namen der Unit), fügt die
+///   Rolle ein und hängt die Sache an: die größte Deklaration der Gruppe ohne Präfix T/I/E. Die Gruppe, die
+///   den Namen der Ausgangsunit behält, behält ihn auch hier.</remarks>
+unit Atlas.Common.Architecture.UnitSplit.Roles;
 
 interface
 

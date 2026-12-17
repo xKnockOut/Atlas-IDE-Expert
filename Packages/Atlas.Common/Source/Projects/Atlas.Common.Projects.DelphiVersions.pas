@@ -1,18 +1,19 @@
-﻿unit Atlas.Common.Projects.DelphiVersions;
-
-// Auswahl der Delphi-Version je Projekt (#47).
-//
-// Reihenfolge: "delphiVersion" aus der Konfiguration, wenn sie installiert ist,
-// sonst die zur <ProjectVersion> der .dproj passende Installation, sonst die
-// nächsthöhere, sonst die neueste. Eine konfigurierte, aber fehlende Version
-// ergibt eine Warnung an "delphiVersion" in atlas.json (ConfigurationIssues).
-// Ohne jede Installation (Linux, CI, Cloud) gilt die Version, die das Projekt
-// erwartet: die konfigurierte, sonst die zur ProjectVersion, sonst die neueste
-// bekannte. Sie bestimmt dann nur CompilerVersion, RTLVersion und VERxxx, damit
-// {$IF CompilerVersion ...} wie in der IDE ausgewertet wird (#1321).
-// Die Zuordnung ProjectVersion -> BDS-Version ist eine Näherung: Die IDE
-// schreibt beim Speichern ihre eigene ProjectVersion, Zwischenstände einer
-// Hauptversion liegen in einem Bereich.
+﻿/// <summary>Wählt die Delphi-Version eines Projekts (#47) aus Konfiguration, .dproj und Installationen.</summary>
+/// <remarks>
+/// Auswahl der Delphi-Version je Projekt (#47).
+///
+/// Reihenfolge: "delphiVersion" aus der Konfiguration, wenn sie installiert ist,
+/// sonst die zur &lt;ProjectVersion&gt; der .dproj passende Installation, sonst die
+/// nächsthöhere, sonst die neueste. Eine konfigurierte, aber fehlende Version
+/// ergibt eine Warnung an "delphiVersion" in atlas.json (ConfigurationIssues).
+/// Ohne jede Installation (Linux, CI, Cloud) gilt die Version, die das Projekt
+/// erwartet: die konfigurierte, sonst die zur ProjectVersion, sonst die neueste
+/// bekannte. Sie bestimmt dann nur CompilerVersion, RTLVersion und VERxxx, damit
+/// {$IF CompilerVersion ...} wie in der IDE ausgewertet wird (#1321).
+/// Die Zuordnung ProjectVersion -&gt; BDS-Version ist eine Näherung: Die IDE
+/// schreibt beim Speichern ihre eigene ProjectVersion, Zwischenstände einer
+/// Hauptversion liegen in einem Bereich.</remarks>
+unit Atlas.Common.Projects.DelphiVersions;
 
 interface
 

@@ -1,23 +1,25 @@
-﻿unit Atlas.Common.Architecture.Adapters.GroupFiles;
-
-// Projekte der Gruppe für projektweite Auswertungen (#1102, unused-public-member):
-// Umsetzung von IProjectGroupFiles über den Symbolindex.
-//
-// - NameIn fragt zuerst die Verwendungen des Index (#492, index.usages, über
-//   TIndexUsages). Kann der Index es nicht sagen (index.usages aus, ausgelagert,
-//   Unit noch nicht im Index, Wort, das er nicht als Verwendung zählt), sucht
-//   NameIn im Text.
-// - Units mit Include-Dateien: Was im Text der Unit nicht steht, kann in einer
-//   Include-Datei stehen; ist eine davon nicht lesbar, ist die Antwort Unknown.
-// - Die Projekte selbst setzt TGroupProjects (Atlas.Common.Projects.GroupProjects)
-//   zusammen; die Komposition erzeugt diese Umsetzung über die Fabrik des
-//   Arbeitsbereichs (TCoreWorkspaceFactories.GroupFiles).
-// - UsesPath und UsedBy fragen den gemeinsamen Uses-Graph-Dienst (#268, für
-//   uses-cycle und unused-unit, #64). Die Komposition reicht ihren
-//   langlebigen Dienst herein; ohne ihn baut die Instanz bei Bedarf einen
-//   eigenen über den Index (Tests, einmalige Läufe).
-// - UsesDerived reicht die Kanten zwischen Units (ohne Programme und
-//   Packages, deren contains alles verbindet) an eine Ableitung des Dienstes.
+﻿/// <summary>Setzt IProjectGroupFiles über den Symbolindex um (#1102): Projekte der Gruppe für projektweite Auswertungen
+/// wie unused-public-member.</summary>
+/// <remarks>
+/// Projekte der Gruppe für projektweite Auswertungen (#1102, unused-public-member):
+/// Umsetzung von IProjectGroupFiles über den Symbolindex.
+///
+/// - NameIn fragt zuerst die Verwendungen des Index (#492, index.usages, über
+///   TIndexUsages). Kann der Index es nicht sagen (index.usages aus, ausgelagert,
+///   Unit noch nicht im Index, Wort, das er nicht als Verwendung zählt), sucht
+///   NameIn im Text.
+/// - Units mit Include-Dateien: Was im Text der Unit nicht steht, kann in einer
+///   Include-Datei stehen; ist eine davon nicht lesbar, ist die Antwort Unknown.
+/// - Die Projekte selbst setzt TGroupProjects (Atlas.Common.Projects.GroupProjects)
+///   zusammen; die Komposition erzeugt diese Umsetzung über die Fabrik des
+///   Arbeitsbereichs (TCoreWorkspaceFactories.GroupFiles).
+/// - UsesPath und UsedBy fragen den gemeinsamen Uses-Graph-Dienst (#268, für
+///   uses-cycle und unused-unit, #64). Die Komposition reicht ihren
+///   langlebigen Dienst herein; ohne ihn baut die Instanz bei Bedarf einen
+///   eigenen über den Index (Tests, einmalige Läufe).
+/// - UsesDerived reicht die Kanten zwischen Units (ohne Programme und
+///   Packages, deren contains alles verbindet) an eine Ableitung des Dienstes.</remarks>
+unit Atlas.Common.Architecture.Adapters.GroupFiles;
 
 interface
 
@@ -36,8 +38,11 @@ type
     FLock: TObject;
     /// <summary>Kleingeschriebene Bezeichner je gelesener Datei (Schlüssel in Großbuchstaben).</summary>
     FNames: TObjectDictionary<string, TDictionary<string, Boolean>>;
+    /// <summary>Bezeichner der Datei, beim ersten Aufruf gelesen und gemerkt (threadsicher); nil, wenn sie nicht lesbar
+    /// ist (wird dann nicht gemerkt). Das Ergebnis gehört dem Speicher.</summary>
     function NamesOf(const AFileName: string; const AReadText: TProjectReadText): TDictionary<string, Boolean>;
   public
+    /// <summary>Leerer Speicher; Dateien werden erst bei Bedarf gelesen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Bezeichner von AText ohne führendes &amp;, kleingeschrieben.</summary>
@@ -68,12 +73,19 @@ type
       const AReadText: TProjectReadText; const AComplete: TProjectGroupComplete;
       AUsesGraph: TUsesGraphService); overload;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Complete(out AReason: string): Boolean;
+    /// <inheritdoc/>
     function ProjectsOf(const AFileName: string; AWholeGroup: Boolean): TArray<TGroupProject>;
+    /// <inheritdoc/>
     function NameIn(const AFileName, AName: string): TNameAnswer;
+    /// <inheritdoc/>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function UsesPath(const AFromUnit, AToFile: string; AInterfaceOnly: Boolean): TArray<TGroupUsesStep>;
+    /// <inheritdoc/>
     function UsedBy(const AFileName: string; out AUsers: TArray<TGroupUsesStep>): Boolean;
+    /// <inheritdoc/>
     function UsesDerived(const AKey: string; const ADerive: TGroupUsesDerive): IInterface;
   end;
 
