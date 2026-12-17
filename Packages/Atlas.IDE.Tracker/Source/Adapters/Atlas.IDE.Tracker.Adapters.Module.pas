@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Adapters.Module;
-
-// Modulklasse des Trackers (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Tracker.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle, Menüeinträge, Taste,
-// übernommene Einstellungen und die Issues in der Befehlspalette. Befehle, Menü und Tasten bauen die Teile der
-// Feature-Tabelle (Atlas.IDE.Tracker.Shell.Parts); die Composition reicht sie als TAtlasTrackerModuleSources
-// herein, weil ein Adapter die Composition nicht einbindet.
+﻿/// <summary>Modulklasse des Trackers: IAtlasModule und die Beiträge Befehle, Menü, Taste, Einstellungen und
+/// Befehlspalette.</summary>
+/// <remarks>
+/// Modulklasse des Trackers (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Tracker.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle, Menüeinträge, Taste,
+/// übernommene Einstellungen und die Issues in der Befehlspalette. Befehle, Menü und Tasten bauen die Teile der
+/// Feature-Tabelle (Atlas.IDE.Tracker.Shell.Parts); die Composition reicht sie als TAtlasTrackerModuleSources
+/// herein, weil ein Adapter die Composition nicht einbindet.</remarks>
+unit Atlas.IDE.Tracker.Adapters.Module;
 
 interface
 
@@ -36,12 +38,19 @@ type
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
     /// </summary>
     constructor Create(const AName: string; const ASources: TAtlasTrackerModuleSources);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     function Keys: TArray<TAtlasModuleKey>;
     /// <summary>Geänderte Einstellungen an „Meine Issues“, Sprint und „Testergebnisse“.</summary>
     procedure ApplySettings;

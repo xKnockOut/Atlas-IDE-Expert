@@ -1,82 +1,84 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.GitHub;
-
-// Issue-Tracker GitHub (#765), ohne VCL und Open Tools API: Adressen der
-// REST-API, Lesen der Antworten und Ablauf einer Abfrage. Das Netz kommt über
-// IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
-// - Schnittstelle: github.com → https://api.github.com, GitHub Enterprise →
-//   <Server>/api/v3. Das Token geht nur dorthin (ApiServer).
-// - Issues: GET /search/issues?q=<Abfrage> repo:<owner/repo> is:issue
-//   &per_page=<Max>&sort=updated&order=desc (Vorgabe der Abfrage
-//   "assignee:@me state:open"). Einträge mit "pull_request" sind Pull
-//   Requests und entfallen.
-// - Pull Requests: GET /repos/<owner/repo>/pulls?state=open&per_page=50. Ein
-//   PR gehört zu Issue N, wenn sein Branch N als eigenes Stück enthält
-//   („feature/753-…“, wie Atlas ihn anlegt) oder Titel bzw. Beschreibung
-//   „closes/fixes/resolves #N“ sagen.
-// - CI-Ampel: GET /repos/<owner/repo>/commits/<sha>/check-runs; ohne Check
-//   Runs der kombinierte Status /commits/<sha>/status. Höchstens MaxChecks
-//   Pull Requests je Abfrage.
-// - Verbindung prüfen (#1260): GET /user (angemeldeter Benutzer).
-// - Vorschau (#1264): GET /repos/<owner/repo>/issues/<n> (Felder, Beschreibung,
-//   Labels, Zuständige, Meilenstein, Typ), mit AComments …/comments (die
-//   neuesten MaxComments; sonst nicht abgefragt) und …/timeline für Verweise
-//   aus anderen Issues und Pull Requests ("cross-referenced"; im selben
-//   Repository öffnen sie im Fenster, sonst im Browser). GitHub kennt keine
-//   Anhangsliste: Dateien (/user-attachments/files/…) aus Beschreibung und
-//   Kommentaren gelten als Anhänge und öffnen im Browser, weil das Token nur
-//   an die API geht.
-// - Zustand und Kommentar (#1266, IAtlasTrackerWriter): Kommentar mit POST
-//   …/issues/<n>/comments, danach Labels, Zuständige und Zustand in einem
-//   PATCH …/issues/<n> (Zustand = Label; das Label aus „Beginnen“ entfällt;
-//   ein Erledigt-Zustand schließt das Issue mit state_reason "completed").
-//   Schließgrund beim Beenden (#2135): "completed", "not_planned" oder
-//   "duplicate" mit duplicate_issue_id (die interne ID des Originals aus
-//   …/issues/<m>, vor jedem Schreiben gelesen); lehnt der Server
-//   "duplicate" ab (422), schließt Atlas als "not_planned" mit Kommentar.
-//   „Mir zuweisen“ fragt vorher /user. Werte für die Klapplisten: Labels
-//   (…/labels) und mögliche Zuständige (…/assignees).
-// - Checklisten (#1273, IAtlasTrackerDescriptions): Beschreibung ungekürzt aus
-//   GET …/issues/<n> ("body"), zurück mit PATCH …/issues/<n> und {"body": …}.
-// - Verknüpfungen (#1279): …/sub_issues (Unteraufgaben),
-//   …/dependencies/blocked_by (hängt ab von) und …/dependencies/blocking
-//   (blockiert); abgefragt nur, wenn sub_issues_summary bzw.
-//   issue_dependencies_summary des Issues Einträge melden (fehlen die
-//   Zusammenfassungen, wird gefragt; 404 heißt: kennt der Server nicht). Ohne
-//   „blocked by“ gelten Erwähnungen wie „depends on #12“ oder „Benötigt: #12“
-//   im Text (TAtlasTrackerLinks.TextDependencies); deren Zustand liest
-//   …/issues/<n>, höchstens TAtlasTrackerLinks.cMaxTextDependencies.
-// - Unteraufgabe anlegen (#1279): POST /repos/<owner/repo>/issues, dann
-//   POST …/issues/<Eltern>/sub_issues mit {"sub_issue_id": <id>};
-//   Verknüpfen: POST …/issues/<n>/dependencies/blocked_by mit
-//   {"issue_id": <id>} (die interne ID aus …/issues/<m>).
-// - Palettensuche (#1270): GET /search/issues?q=repo:<owner/repo> is:issue
-//   <Text>&per_page=<Max> ohne Sortierung (beste Treffer zuerst), ohne Pull
-//   Requests und Ampeln; eine Kennung ("#42") liest Lookup direkt über
-//   /repos/<owner/repo>/issues/42.
-// - Benutzer für @-Erwähnungen (#1278, IAtlasTrackerPeople): die möglichen
-//   Zuständigen des Repositorys (…/assignees, eine Seite), gefiltert nach
-//   dem getippten Text; GitHub liefert dort keine Anzeigenamen.
-// - Entwicklung (#1269): GET /repos/<owner/repo>/pulls?state=all&per_page=100
-//   &sort=updated&direction=desc; zum Issue N gehören die Pull Requests, die
-//   PullMentions erkennt oder die „#N“ im Titel tragen (PullRefersTo), mit
-//   Zustand (offen, Entwurf, gemergt, geschlossen) und CI-Ampel wie oben,
-//   höchstens MaxChecks Ampeln.
-// - Änderungen (#1271): GET /notifications?since=<Stand> über alle
-//   Repositories, bedingt mit If-Modified-Since (IAtlasCiConditional; 304 =
-//   nichts Neues), X-Poll-Interval wird zum kleinsten Abstand. Nur Issues;
-//   der Grund ("assign", "author", sonst beobachtet) entscheidet über den
-//   Umfang. Je Issue …/comments?since=<Stand> (neue Kommentare) und …/events
-//   (assigned, closed, reopened); ohne erkennbare Einzelheit bleibt eine
-//   allgemeine Änderung. Eigene Aktionen meldet GitHub ohnehin nicht.
-// - Anhängen (#1276, IAtlasTrackerAttach): GitHub nimmt über die API keine
-//   Dateien an (CanUpload = False). Texte (Protokoll, Debug-Notiz,
-//   Exception-Verlauf) gehen als Kommentar POST /repos/<owner/repo>/issues/
-//   <n>/comments mit {"body": …}, Protokolle als Codeblock; Bilder legt die
-//   IDE-Schicht in die Zwischenablage und öffnet das Issue im Browser.
-// - Pull Request beim Beenden (#2136, IAtlasTrackerPullRequests): siehe
-//   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.
-// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
-// mehr für Pull Requests und Ampeln, bleiben diese unbekannt.
+﻿/// <summary>Issue-Tracker GitHub ohne VCL: Adressen der REST-API, Lesen der Antworten und Ablauf einer
+/// Abfrage.</summary>
+/// <remarks>
+/// Issue-Tracker GitHub (#765), ohne VCL und Open Tools API: Adressen der
+/// REST-API, Lesen der Antworten und Ablauf einer Abfrage. Das Netz kommt über
+/// IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
+/// - Schnittstelle: github.com → https://api.github.com, GitHub Enterprise →
+///   &lt;Server&gt;/api/v3. Das Token geht nur dorthin (ApiServer).
+/// - Issues: GET /search/issues?q=&lt;Abfrage&gt; repo:&lt;owner/repo&gt; is:issue
+///   &amp;per_page=&lt;Max&gt;&amp;sort=updated&amp;order=desc (Vorgabe der Abfrage
+///   "assignee:@me state:open"). Einträge mit "pull_request" sind Pull
+///   Requests und entfallen.
+/// - Pull Requests: GET /repos/&lt;owner/repo&gt;/pulls?state=open&amp;per_page=50. Ein
+///   PR gehört zu Issue N, wenn sein Branch N als eigenes Stück enthält
+///   („feature/753-…“, wie Atlas ihn anlegt) oder Titel bzw. Beschreibung
+///   „closes/fixes/resolves #N“ sagen.
+/// - CI-Ampel: GET /repos/&lt;owner/repo&gt;/commits/&lt;sha&gt;/check-runs; ohne Check
+///   Runs der kombinierte Status /commits/&lt;sha&gt;/status. Höchstens MaxChecks
+///   Pull Requests je Abfrage.
+/// - Verbindung prüfen (#1260): GET /user (angemeldeter Benutzer).
+/// - Vorschau (#1264): GET /repos/&lt;owner/repo&gt;/issues/&lt;n&gt; (Felder, Beschreibung,
+///   Labels, Zuständige, Meilenstein, Typ), mit AComments …/comments (die
+///   neuesten MaxComments; sonst nicht abgefragt) und …/timeline für Verweise
+///   aus anderen Issues und Pull Requests ("cross-referenced"; im selben
+///   Repository öffnen sie im Fenster, sonst im Browser). GitHub kennt keine
+///   Anhangsliste: Dateien (/user-attachments/files/…) aus Beschreibung und
+///   Kommentaren gelten als Anhänge und öffnen im Browser, weil das Token nur
+///   an die API geht.
+/// - Zustand und Kommentar (#1266, IAtlasTrackerWriter): Kommentar mit POST
+///   …/issues/&lt;n&gt;/comments, danach Labels, Zuständige und Zustand in einem
+///   PATCH …/issues/&lt;n&gt; (Zustand = Label; das Label aus „Beginnen“ entfällt;
+///   ein Erledigt-Zustand schließt das Issue mit state_reason "completed").
+///   Schließgrund beim Beenden (#2135): "completed", "not_planned" oder
+///   "duplicate" mit duplicate_issue_id (die interne ID des Originals aus
+///   …/issues/&lt;m&gt;, vor jedem Schreiben gelesen); lehnt der Server
+///   "duplicate" ab (422), schließt Atlas als "not_planned" mit Kommentar.
+///   „Mir zuweisen“ fragt vorher /user. Werte für die Klapplisten: Labels
+///   (…/labels) und mögliche Zuständige (…/assignees).
+/// - Checklisten (#1273, IAtlasTrackerDescriptions): Beschreibung ungekürzt aus
+///   GET …/issues/&lt;n&gt; ("body"), zurück mit PATCH …/issues/&lt;n&gt; und {"body": …}.
+/// - Verknüpfungen (#1279): …/sub_issues (Unteraufgaben),
+///   …/dependencies/blocked_by (hängt ab von) und …/dependencies/blocking
+///   (blockiert); abgefragt nur, wenn sub_issues_summary bzw.
+///   issue_dependencies_summary des Issues Einträge melden (fehlen die
+///   Zusammenfassungen, wird gefragt; 404 heißt: kennt der Server nicht). Ohne
+///   „blocked by“ gelten Erwähnungen wie „depends on #12“ oder „Benötigt: #12“
+///   im Text (TAtlasTrackerLinks.TextDependencies); deren Zustand liest
+///   …/issues/&lt;n&gt;, höchstens TAtlasTrackerLinks.cMaxTextDependencies.
+/// - Unteraufgabe anlegen (#1279): POST /repos/&lt;owner/repo&gt;/issues, dann
+///   POST …/issues/&lt;Eltern&gt;/sub_issues mit {"sub_issue_id": &lt;id&gt;};
+///   Verknüpfen: POST …/issues/&lt;n&gt;/dependencies/blocked_by mit
+///   {"issue_id": &lt;id&gt;} (die interne ID aus …/issues/&lt;m&gt;).
+/// - Palettensuche (#1270): GET /search/issues?q=repo:&lt;owner/repo&gt; is:issue
+///   &lt;Text&gt;&amp;per_page=&lt;Max&gt; ohne Sortierung (beste Treffer zuerst), ohne Pull
+///   Requests und Ampeln; eine Kennung ("#42") liest Lookup direkt über
+///   /repos/&lt;owner/repo&gt;/issues/42.
+/// - Benutzer für @-Erwähnungen (#1278, IAtlasTrackerPeople): die möglichen
+///   Zuständigen des Repositorys (…/assignees, eine Seite), gefiltert nach
+///   dem getippten Text; GitHub liefert dort keine Anzeigenamen.
+/// - Entwicklung (#1269): GET /repos/&lt;owner/repo&gt;/pulls?state=all&amp;per_page=100
+///   &amp;sort=updated&amp;direction=desc; zum Issue N gehören die Pull Requests, die
+///   PullMentions erkennt oder die „#N“ im Titel tragen (PullRefersTo), mit
+///   Zustand (offen, Entwurf, gemergt, geschlossen) und CI-Ampel wie oben,
+///   höchstens MaxChecks Ampeln.
+/// - Änderungen (#1271): GET /notifications?since=&lt;Stand&gt; über alle
+///   Repositories, bedingt mit If-Modified-Since (IAtlasCiConditional; 304 =
+///   nichts Neues), X-Poll-Interval wird zum kleinsten Abstand. Nur Issues;
+///   der Grund ("assign", "author", sonst beobachtet) entscheidet über den
+///   Umfang. Je Issue …/comments?since=&lt;Stand&gt; (neue Kommentare) und …/events
+///   (assigned, closed, reopened); ohne erkennbare Einzelheit bleibt eine
+///   allgemeine Änderung. Eigene Aktionen meldet GitHub ohnehin nicht.
+/// - Anhängen (#1276, IAtlasTrackerAttach): GitHub nimmt über die API keine
+///   Dateien an (CanUpload = False). Texte (Protokoll, Debug-Notiz,
+///   Exception-Verlauf) gehen als Kommentar POST /repos/&lt;owner/repo&gt;/issues/
+///   &lt;n&gt;/comments mit {"body": …}, Protokolle als Codeblock; Bilder legt die
+///   IDE-Schicht in die Zwischenablage und öffnet das Issue im Browser.
+/// - Pull Request beim Beenden (#2136, IAtlasTrackerPullRequests): siehe
+///   Atlas.IDE.Tracker.Issues.Internals.GitHubPulls.
+/// Die Zeitgrenze gilt für die ganze Abfrage; reicht sie nach der Liste nicht
+/// mehr für Pull Requests und Ampeln, bleiben diese unbekannt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.GitHub;
 
 
 interface
@@ -111,67 +113,100 @@ type
     cMaxChangedIssues = 20;
   public
     { IAtlasTrackerProvider }
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Caption: string;
+    /// <inheritdoc/>
     function DefaultQuery: string;
+    /// <inheritdoc/>
     function ApiServer(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function Fetch(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs, AMax: Integer;
       out AIssues: TArray<TAtlasTrackerIssue>; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function IssuePage(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+    /// <inheritdoc/>
     function PullRequestPage(const ATarget: TAtlasTrackerTarget; ANumber: Integer): string;
+    /// <inheritdoc/>
     function ProbeUrl(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function ListUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string;
+    /// <inheritdoc/>
     function SentQuery(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function ParseList(const AText: string; AMax: Integer; out AIssues: TArray<TAtlasTrackerIssue>): Boolean;
+    /// <inheritdoc/>
     function LocaleUrl(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function Details(const ACall: TAtlasTrackerCall; const AKey: string; AComments: Boolean;
       out ADetails: TAtlasTrackerDetails; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerWriter }
+    /// <inheritdoc/>
     function Apply(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
     function Values(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       AKind: TAtlasTrackerValueKind; const AField: string; ATimeoutMs: Integer;
       out AValues: TArray<string>): TAtlasTrackerWriteResult;
     { IAtlasTrackerDescriptions }
+    /// <inheritdoc/>
     function Description(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       ATimeoutMs: Integer; out AText: string; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function UpdateDescription(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AKey, AText: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerLinkWriter }
+    /// <inheritdoc/>
     function CreateSubtask(const ACall: TAtlasTrackerCall; const AParentKey, ATitle,
       ADescription: string; out AKey: string; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function AddLink(const ACall: TAtlasTrackerCall; const AKey: string; AKind: TAtlasTrackerLinkKind;
       const AOtherKey: string; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerBoards (#1272): über TAtlasGitHubBoards }
+    /// <inheritdoc/>
     function LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function MoveCard(const AMove: TAtlasBoardMove; const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
     { IAtlasTrackerProvider: Suche und einzelnes Issue (#1270) }
+    /// <inheritdoc/>
     function Search(const ACall: TAtlasTrackerCall; const AText: string; AMax: Integer;
       out AIssues: TArray<TAtlasTrackerIssue>; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Lookup(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AKey: string; ATimeoutMs: Integer; out AIssue: TAtlasTrackerIssue; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerPeople }
+    /// <inheritdoc/>
     function Users(const ACall: TAtlasTrackerCall; const AText: string; AMax: Integer;
       out AUsers: TArray<TAtlasTrackerUser>; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Development(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AKey: string; ATimeoutMs: Integer; out ADevelopment: TAtlasTrackerDevelopment;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       ATimeoutMs: Integer; var APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>;
       out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerAttach (#1276) }
+    /// <inheritdoc/>
     function CanUpload: Boolean;
+    /// <inheritdoc/>
     function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost;
       const AKey: string; const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey,
       AMarkdown: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
     { IAtlasTrackerBranchLinker (#2138): über TAtlasGitHubLinkedBranches }
+    /// <inheritdoc/>
     function SameRepository(const ATarget: TAtlasTrackerTarget; const AOriginUrl: string): Boolean;
+    /// <inheritdoc/>
     function LinkBranch(const ACall: TAtlasTrackerCall; const AKey, ABranch, ABase: string): TAtlasTrackerBranchLink;
     { IAtlasTrackerPullRequests (#2136): über TAtlasGitHubPulls; SameRepository wie oben }
+    /// <inheritdoc/>
     function CreatePull(const ACall: TAtlasTrackerCall; const AKey: string;
       const ASpec: TAtlasTrackerPullSpec): TAtlasTrackerPullResult;
   end;

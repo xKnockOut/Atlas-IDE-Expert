@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
-
-// Vertrag des Kommentar-Editors (#1278, #1443): was ein Kommentarfeld der
-// Oberfläche von der IDE bekommt (IAtlasCommentAssist; Benutzer und Issues im
-// Hintergrund, Werte der Platzhalter, Textbausteine, Entwurf). Umgesetzt in
-// Atlas.IDE.Tracker.Issues.IdeCommentAssist; die Logik des Editors steht in
-// Atlas.IDE.Tracker.Issues.CommentEditor.
+﻿/// <summary>Vertrag des Kommentar-Editors mit der IDE: Benutzer, Issues, Platzhalter, Textbausteine und
+/// Entwurf.</summary>
+/// <remarks>
+/// Vertrag des Kommentar-Editors (#1278, #1443): was ein Kommentarfeld der
+/// Oberfläche von der IDE bekommt (IAtlasCommentAssist; Benutzer und Issues im
+/// Hintergrund, Werte der Platzhalter, Textbausteine, Entwurf). Umgesetzt in
+/// Atlas.IDE.Tracker.Issues.IdeCommentAssist; die Logik des Editors steht in
+/// Atlas.IDE.Tracker.Issues.CommentEditor.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.CommentAssist;
 
 interface
 
@@ -22,12 +24,14 @@ type
     Commit: string;
     /// <summary>Version des aktiven Projekts ("1.2.0.0").</summary>
     Version: string;
+    /// <summary>Werte der Platzhalter, jeweils ohne Leerraum am Rand.</summary>
     class function Create(const AIssue, ABranch, ACommit, AVersion: string): TAtlasCommentValues; static;
   end;
 
   TAtlasCommentSnippet = record
     Name: string;
     Text: string;
+    /// <summary>Textbaustein mit Namen AName und Text AText.</summary>
     class function Create(const AName, AText: string): TAtlasCommentSnippet; static;
   end;
 
@@ -51,9 +55,11 @@ type
     procedure Values(const ADone: TAtlasCommentValuesDone);
     /// <summary>Offene Anfragen verwerfen.</summary>
     procedure Cancel;
+    /// <summary>Gespeicherten Entwurf lesen; False ohne Entwurf. ASaved: Zeitpunkt des Speicherns.</summary>
     function LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
     /// <summary>Entwurf speichern; nur Leerraum löscht ihn.</summary>
     procedure SaveDraft(const AText: string);
+    /// <summary>Gespeicherten Entwurf löschen.</summary>
     procedure DeleteDraft;
   end;
 

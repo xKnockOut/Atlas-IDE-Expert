@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Host;
-
-// Was die Steuerung des Trackers von der IDE braucht, ohne VCL und Open Tools API: Takt, ob die IDE vorn ist, laufender
-// Debugger-Prozess, ein Kontextmenü an einem Punkt und das Nachrichtenfeld des Commit-Dialogs. In der IDE liefert es
-// das Hosting (Atlas.IDE.Tracker.Issues.Hosting.Host), ohne IDE ist es still.
+﻿/// <summary>Was die Steuerung des Trackers von der IDE braucht (Takt, Vordergrund, Debugger, Kontextmenü,
+/// Commit-Nachricht).</summary>
+/// <remarks>
+/// Was die Steuerung des Trackers von der IDE braucht, ohne VCL und Open Tools API: Takt, ob die IDE vorn ist,
+/// laufender Debugger-Prozess, ein Kontextmenü an einem Punkt und das Nachrichtenfeld des Commit-Dialogs. In der IDE
+/// liefert es das Hosting (Atlas.IDE.Tracker.Issues.Hosting.Host), ohne IDE ist es still.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Host;
 
 interface
 
@@ -16,8 +18,11 @@ type
   TAtlasTrackerMenuEntry = record
     Caption: string;
     OnClick: TProc;
+    /// <summary>Eintrag mit Text ACaption und Klick AOnClick.</summary>
     class function Make(const ACaption: string; const AOnClick: TProc): TAtlasTrackerMenuEntry; static;
+    /// <summary>Trennlinie.</summary>
     class function Line: TAtlasTrackerMenuEntry; static;
+    /// <summary>Ist der Eintrag eine Trennlinie?</summary>
     function IsLine: Boolean;
   end;
 

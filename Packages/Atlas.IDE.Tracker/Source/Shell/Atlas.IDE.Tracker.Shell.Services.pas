@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Shell.Services;
-
-// Dienste von Base und der IDE für die Steuerung des Trackers (TAtlasTrackerServices), Rolle Shell: bereiter
-// KI-Anbieter (#2462), Registry, Teamdatei, Projekt-Zusammenfassungen, Dateien und Projekte der Projektgruppe,
-// Versionsverwaltung (#1891; ohne Modul das Null-Objekt von Base) und Projektversion. Dazu kommen die Dienste
-// für „Prüfen“ und „Issue anlegen“ aus Atlas.IDE.Tracker.Shell.IssueServices.
+﻿/// <summary>Dienste von Base und der IDE für die Steuerung des Trackers (TAtlasTrackerServices).</summary>
+/// <remarks>
+/// Dienste von Base und der IDE für die Steuerung des Trackers (TAtlasTrackerServices), Rolle Shell: bereiter
+/// KI-Anbieter (#2462), Registry, Teamdatei, Projekt-Zusammenfassungen, Dateien und Projekte der Projektgruppe,
+/// Versionsverwaltung (#1891; ohne Modul das Null-Objekt von Base) und Projektversion. Dazu kommen die Dienste
+/// für „Prüfen“ und „Issue anlegen“ aus Atlas.IDE.Tracker.Shell.IssueServices.</remarks>
+unit Atlas.IDE.Tracker.Shell.Services;
 
 interface
 

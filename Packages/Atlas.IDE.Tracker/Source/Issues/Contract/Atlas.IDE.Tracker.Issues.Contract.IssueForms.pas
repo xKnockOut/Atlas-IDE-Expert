@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.IssueForms;
-
-// Issue-Vorlagen von GitHub (#2137) als Datentypen zwischen Logik (Atlas.IDE.Tracker.Issues.IssueForms) und dem
-// Dialog „Issue anlegen“: Formular, Felder, Antworten, Vorbelegung und Adresse für „Im Browser fortsetzen“.
+﻿/// <summary>Issue-Vorlagen von GitHub als Datentypen: Formular, Felder, Antworten, Vorbelegung und Adresse für den
+/// Browser.</summary>
+/// <remarks>
+/// Issue-Vorlagen von GitHub (#2137) als Datentypen zwischen Logik (Atlas.IDE.Tracker.Issues.IssueForms) und dem
+/// Dialog „Issue anlegen“: Formular, Felder, Antworten, Vorbelegung und Adresse für „Im Browser fortsetzen“.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.IssueForms;
 
 interface
 
@@ -36,6 +38,7 @@ type
     Multiple: Boolean;
     /// <summary>dropdown: attributes.default; -1 ohne.</summary>
     DefaultIndex: Integer;
+    /// <summary>Leeres Feld der Art AKind ohne Auswahlwerte.</summary>
     class function Create(AKind: TAtlasIssueFormKind): TAtlasIssueFormField; static;
     /// <summary>Feld nimmt eine Eingabe (alles außer markdown).</summary>
     function Editable: Boolean;
@@ -63,6 +66,7 @@ type
     Body: string;
     /// <summary>Text, den Atlas nicht lesen kann: nur „Im Browser fortsetzen“.</summary>
     Unsupported: Boolean;
+    /// <summary>Leeres Formular ohne Felder, Labels und Zuständige.</summary>
     class function Empty: TAtlasIssueForm; static;
   end;
 
@@ -71,6 +75,7 @@ type
   TAtlasIssueFormAnswer = record
     Text: string;
     Chosen: TArray<Integer>;
+    /// <summary>Ist die Auswahl AIndex angekreuzt bzw. gewählt?</summary>
     function Has(AIndex: Integer): Boolean;
   end;
 
@@ -92,6 +97,7 @@ type
   TAtlasIssueFormMapping = record
     Id: string;
     Value: string;
+    /// <summary>Zuordnung des Werts AValue zum Feld AId.</summary>
     class function Create(const AId, AValue: string): TAtlasIssueFormMapping; static;
   end;
 
@@ -101,6 +107,7 @@ type
   TAtlasIssueFormFile = record
     Name: string;
     Text: string;
+    /// <summary>Datei mit Namen AName und Inhalt AText.</summary>
     class function Create(const AName, AText: string): TAtlasIssueFormFile; static;
   end;
 
@@ -121,6 +128,7 @@ type
     IssueType: string;
     /// <summary>Werte der Formularfelder nach Id.</summary>
     Fields: TAtlasIssueFormMappings;
+    /// <summary>Leere Adresse ohne Labels, Zuständige und Felder.</summary>
     class function Empty: TAtlasIssueFormLink; static;
   end;
 

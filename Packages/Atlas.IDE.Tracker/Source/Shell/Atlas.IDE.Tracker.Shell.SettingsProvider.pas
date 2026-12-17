@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsProvider;
-
-// Abschnitt „Issue-Tracker“ im Optionsdialog, IDE-Teil des Moduls Tracker
-// (#1455), Rolle Adapters für IAtlasSettingsSectionProvider aus
-// Atlas.IDE.Base.Foundation.SettingsSections. TAtlasIdeTrackerSettings meldet die Composition
-// des Moduls über seinen Scope an: Für jede Optionsseite entsteht ein
-// TAtlasTrackerSettingsSection mit den Haken dazu (Hooks).
-// TAtlasIdeTrackerBranchSettings legt den Unterpunkt „Versionsverwaltung“
-// (TAtlasTrackerBranchSection, #1903) nur an, solange es sie gibt.
-// - Anbieter, Token und Transport kommen über IAtlasTrackerAccess aus der
-//   Registry (stellt die Komposition des Moduls ab der Anmeldung bereit); ohne ihn keine Token und keine
-//   Prüfung, die Seite bleibt bedienbar.
-// - „Verbindung prüfen“ (#1260), „Testen“ einer Abfrage (#1263) und „Werte vom
-//   Tracker laden“ (#1266) laufen im Hintergrund (höchstens 5 s,
-//   TAtlasTrackerChecks); das Ergebnis geht nur an einen Abschnitt, der noch
-//   offen ist. Das Ergebnis der Prüfung gilt je Server bis zum Entladen;
-//   Release wartet auf laufende Prüfungen. Das Protokoll nennt nur Anbieter
-//   und Zustand, nie Adresse, Abfrage oder Token.
-// - Verbindung und Projekt aus der .atlas des aktiven Projekts (#486, #1261)
-//   über TAtlasIdeTeamFile von Base.
-// - Arbeitskopien einer Zeile „Prüfen“ (#1926) und „Vorschlagen …“ (#1929,
-//   nur mit issues.suggestPaths) über TAtlasIdeTrackerPathSuggestions.
+﻿/// <summary>Abschnitt „Issue-Tracker“ und Unterpunkt „Versionsverwaltung“ im Optionsdialog über
+/// IAtlasSettingsSectionProvider.</summary>
+/// <remarks>
+/// Abschnitt „Issue-Tracker“ im Optionsdialog, IDE-Teil des Moduls Tracker
+/// (#1455), Rolle Adapters für IAtlasSettingsSectionProvider aus
+/// Atlas.IDE.Base.Foundation.SettingsSections. TAtlasIdeTrackerSettings meldet die Composition
+/// des Moduls über seinen Scope an: Für jede Optionsseite entsteht ein
+/// TAtlasTrackerSettingsSection mit den Haken dazu (Hooks).
+/// TAtlasIdeTrackerBranchSettings legt den Unterpunkt „Versionsverwaltung“
+/// (TAtlasTrackerBranchSection, #1903) nur an, solange es sie gibt.
+/// - Anbieter, Token und Transport kommen über IAtlasTrackerAccess aus der
+///   Registry (stellt die Komposition des Moduls ab der Anmeldung bereit); ohne ihn keine Token und keine
+///   Prüfung, die Seite bleibt bedienbar.
+/// - „Verbindung prüfen“ (#1260), „Testen“ einer Abfrage (#1263) und „Werte vom
+///   Tracker laden“ (#1266) laufen im Hintergrund (höchstens 5 s,
+///   TAtlasTrackerChecks); das Ergebnis geht nur an einen Abschnitt, der noch
+///   offen ist. Das Ergebnis der Prüfung gilt je Server bis zum Entladen;
+///   Release wartet auf laufende Prüfungen. Das Protokoll nennt nur Anbieter
+///   und Zustand, nie Adresse, Abfrage oder Token.
+/// - Verbindung und Projekt aus der .atlas des aktiven Projekts (#486, #1261)
+///   über TAtlasIdeTeamFile von Base.
+/// - Arbeitskopien einer Zeile „Prüfen“ (#1926) und „Vorschlagen …“ (#1929,
+///   nur mit issues.suggestPaths) über TAtlasIdeTrackerPathSuggestions.</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsProvider;
 
 interface
 
@@ -30,6 +32,7 @@ uses
 type
   TAtlasIdeTrackerSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
   public
+    /// <inheritdoc/>
     function CreateSection: IAtlasSettingsSection;
     /// <summary>Beim Abmelden des Moduls: auf laufende Prüfungen warten, Ergebnisse freigeben.</summary>
     class procedure Release; static;
@@ -39,6 +42,7 @@ type
   /// Versionsverwaltung (TAtlasTrackerBranchSection.Available).</summary>
   TAtlasIdeTrackerBranchSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
   public
+    /// <inheritdoc/>
     function CreateSection: IAtlasSettingsSection;
   end;
 

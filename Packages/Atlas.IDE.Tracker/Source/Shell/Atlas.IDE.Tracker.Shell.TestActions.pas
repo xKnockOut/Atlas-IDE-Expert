@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Shell.TestActions;
-
-// Aktionen der Kachel „Testergebnisse“ (#763), Umsetzung von
-// IAtlasTestResultsActions in der Shell (#3093): Projekt öffnen (Willkommensseite), Test öffnen (für
-// Fehlschläge vom Server über die Testunit im Projekt gesucht),
-// „Fehlgeschlagene erneut ausführen“ (#69) und „Im Debugger“ (#585) über das
-// Modul Tests aus der Registry (IAtlasTestRunner, IAtlasTestsSource),
-// „Vergleichen“ (#1779) über IAtlasTestValues desselben Moduls, „Im
-// Browser“ die Seite des Builds. Ohne Modul Tests meldet „erneut ausführen“,
-// dass die Tests aus sind. Hauptthread.
+﻿/// <summary>Aktionen der Kachel „Testergebnisse“: Projekt und Test öffnen, erneut ausführen, debuggen, vergleichen,
+/// Build-Seite.</summary>
+/// <remarks>
+/// Aktionen der Kachel „Testergebnisse“ (#763), Umsetzung von
+/// IAtlasTestResultsActions in der Shell (#3093): Projekt öffnen (Willkommensseite), Test öffnen (für
+/// Fehlschläge vom Server über die Testunit im Projekt gesucht),
+/// „Fehlgeschlagene erneut ausführen“ (#69) und „Im Debugger“ (#585) über das
+/// Modul Tests aus der Registry (IAtlasTestRunner, IAtlasTestsSource),
+/// „Vergleichen“ (#1779) über IAtlasTestValues desselben Moduls, „Im
+/// Browser“ die Seite des Builds. Ohne Modul Tests meldet „erneut ausführen“,
+/// dass die Tests aus sind. Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Shell.TestActions;
 
 interface
 
@@ -26,23 +28,33 @@ type
     FLink: TAtlasTrackerWelcomeLink;
     FAccess: IAtlasCiAccess;
     FMessage: TAtlasMessageSink;
+    /// <summary>Projekt AProject öffnen, falls nötig; False mit Meldung, wenn es fehlt.</summary>
     function EnsureOpen(const AProject: string): Boolean;
+    /// <summary>Datei und Zeile des Tests AItem; vom Server über die Testunit im Projekt gesucht.</summary>
     function Locate(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem; out AFileName: string;
       out ALine: Integer): Boolean;
+    /// <summary>Testprojekt der Zeile; ohne eigenes das Projekt.</summary>
     class function TestProjectOf(const ARow: TAtlasTestRow): string; static;
+    /// <summary>Ist die Datei AFileName in der IDE geöffnet?</summary>
     class function ProjectIsOpen(const AFileName: string): Boolean; static;
   public
+    /// <summary>Aktionen mit Verbindung zur Willkommensseite, Zugang zum Build-Server und Meldungen über
+    /// AMessage.</summary>
     constructor Create(ALink: TAtlasTrackerWelcomeLink; const AAccess: IAtlasCiAccess; const AMessage: TProc<string>);
     /// <summary>Beim Stoppen: die Verbindung zur Willkommensseite loslassen; „Projekt öffnen“ ist danach
     /// wirkungslos.</summary>
     procedure Detach;
+    /// <inheritdoc/>
     procedure OpenTest(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
+    /// <inheritdoc/>
     procedure RerunFailed(const ARow: TAtlasTestRow; const ATests: TArray<string>);
+    /// <inheritdoc/>
     procedure Debug(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
     /// <inheritdoc/>
     function CanCompare(const AItem: TAtlasTestFailureItem): Boolean;
     /// <inheritdoc/>
     procedure Compare(const AItem: TAtlasTestFailureItem);
+    /// <inheritdoc/>
     procedure OpenProject(const ARow: TAtlasTestRow);
     /// <inheritdoc/>
     procedure OpenBuildPage(const AJob: TAtlasCiJob; ANumber: Integer);

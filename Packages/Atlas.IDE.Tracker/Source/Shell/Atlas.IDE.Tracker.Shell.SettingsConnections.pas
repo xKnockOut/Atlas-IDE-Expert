@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsConnections;
-
-// Tabelle Verbindungen der Seite Issue-Tracker (#1260): Name,
-// Anbieter, Adresse und Zustand des Tokens, darunter die gewählte Zeile mit
-// Zustand und Zuständigkeit je Verbindung (#1266) und die Knöpfe. Die Zeilen
-// und alle Prüfungen hält TAtlasTrackerConnectionTable; hier steht nur, was
-// die Oberfläche zeigt. Nach jeder Änderung der Verbindungen meldet OnChanged,
-// damit Projekte und Abfragen ihre Auswahl neu aufbauen.
+﻿/// <summary>Tabelle Verbindungen der Seite Issue-Tracker: Name, Anbieter, Adresse, Token, Zustand und Knöpfe.</summary>
+/// <remarks>
+/// Tabelle Verbindungen der Seite Issue-Tracker (#1260): Name,
+/// Anbieter, Adresse und Zustand des Tokens, darunter die gewählte Zeile mit
+/// Zustand und Zuständigkeit je Verbindung (#1266) und die Knöpfe. Die Zeilen
+/// und alle Prüfungen hält TAtlasTrackerConnectionTable; hier steht nur, was
+/// die Oberfläche zeigt. Nach jeder Änderung der Verbindungen meldet OnChanged,
+/// damit Projekte und Abfragen ihre Auswahl neu aufbauen.</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsConnections;
 
 interface
 
@@ -52,31 +53,58 @@ type
     FAnchor: TWinControl;
     /// <summary>Der Teil füllt die Felder selbst: OnChange übernimmt nichts.</summary>
     FOnChanged: TAtlasTrackerTableChanged;
+    /// <summary>Zeilen und Prüfungen der Verbindungen.</summary>
     function Table: TAtlasTrackerConnectionTable;
+    /// <summary>Überschrift und Liste der Verbindungen anlegen.</summary>
     procedure BuildList;
+    /// <summary>Felder der gewählten Verbindung (Name, Anbieter, Adresse) anlegen.</summary>
     procedure BuildFields;
+    /// <summary>Felder je Verbindung anlegen: Zustands- und Benutzerfeld, Zustände beim Beginnen und Beenden, Felder,
+    /// Prüfzustände.</summary>
     procedure BuildWorkflow;
+    /// <summary>Knöpfe Hinzufügen, Entfernen, Token und Prüfen anlegen.</summary>
     procedure BuildButtons;
+    /// <summary>Zustand des Tokens der Verbindung AConnection als Text (wird geprüft, hinterlegt, fehlt).</summary>
     function StateText(const AConnection: TAtlasTrackerConnection): string;
+    /// <summary>Name der Verbindung in der Liste; Verbindungen aus der Teamdatei mit Hinweis.</summary>
     class function RowCaption(const AConnection: TAtlasTrackerConnection): string; static;
+    /// <summary>Liste der Verbindungen aus der Tabelle füllen.</summary>
     procedure FillList;
+    /// <summary>Felder aus der gewählten Zeile füllen.</summary>
     procedure FillFields;
+    /// <summary>Werte der Verbindung AConnection in die Felder setzen.</summary>
     procedure ShowValues(const AConnection: TAtlasTrackerConnection);
+    /// <summary>Felder nach der gewählten Zeile freigeben bzw. sperren.</summary>
     procedure AllowFields;
+    /// <summary>Zeilen Zustands- und Benutzerfeld nur zeigen, wenn der Anbieter der gewählten Zeile Felder
+    /// nutzt.</summary>
     procedure ShowFields;
+    /// <summary>Hat die Liste ein Fenster und eine Zeile zur gewählten Verbindung?</summary>
     function ItemReady: Boolean;
+    /// <summary>Gewählte Zeile der Liste übernehmen.</summary>
     procedure SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Neuen Namen in die gewählte Verbindung übernehmen.</summary>
     procedure NameChange(Sender: TObject);
+    /// <summary>Neuen Anbieter in die gewählte Verbindung übernehmen.</summary>
     procedure ProviderChange(Sender: TObject);
+    /// <summary>Neue Adresse übernehmen; ungültige Adressen werden mit Grund abgewiesen.</summary>
     procedure UrlChange(Sender: TObject);
+    /// <summary>Felder zu Zustand, Zuständigkeit, Zuständen und Prüfzuständen in die gewählte Verbindung
+    /// übernehmen.</summary>
     procedure WorkflowChange(Sender: TObject);
+    /// <summary>Neue Verbindung ohne Adresse anlegen.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>Gewählte Verbindung entfernen.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Token der gewählten Verbindung über den Haken OnToken hinterlegen.</summary>
     procedure TokenClick(Sender: TObject);
+    /// <summary>Verbindung der gewählten Zeile über den Haken OnCheck prüfen.</summary>
     procedure CheckClick(Sender: TObject);
   public
+    /// <summary>Teil über Zeilen, Haken und Tabellen; AOnChanged meldet jede Änderung der Verbindungen.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
       ATables: TAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
+    /// <summary>Liste, Felder, Klapplisten und Knöpfe anlegen.</summary>
     procedure Build;
     /// <summary>Verbindungen aus der .atlas holen, Tabelle und Felder neu; meldet OnChanged.</summary>
     procedure Refresh;
@@ -84,6 +112,7 @@ type
     procedure ProvidersChanged;
     /// <summary>Vorschläge für Zustandsfeld, Benutzerfeld und Startzustand (#1266).</summary>
     procedure ValuesLoaded(const AValues: TAtlasTrackerValueSet);
+    /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerConnectionsView read FView;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Blame;
-
-// Issues in der Zeilenhistorie (#1275): Typen, die Editor und Auswertung teilen, und die Regeln der Auswertung für
-// den Editor (IAtlasBlameRules). Die Auswertung (Atlas.IDE.Tracker.Issues.BlameLinks,
-// Atlas.IDE.Tracker.Issues.BlamePlan) setzt die Regeln um, die Shell reicht sie dem Editor.
+﻿/// <summary>Vertrag der Issues in der Zeilenhistorie: gemeinsame Typen und die Regeln der Auswertung für den
+/// Editor.</summary>
+/// <remarks>
+/// Issues in der Zeilenhistorie (#1275): Typen, die Editor und Auswertung teilen, und die Regeln der Auswertung für
+/// den Editor (IAtlasBlameRules). Die Auswertung (Atlas.IDE.Tracker.Issues.BlameLinks,
+/// Atlas.IDE.Tracker.Issues.BlamePlan) setzt die Regeln um, die Shell reicht sie dem Editor.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Blame;
 
 interface
 
@@ -95,7 +97,9 @@ type
     function ShownError(AShown: TAtlasBlameKeyState; AError: TAtlasCiFetchError): TAtlasCiFetchError;
     /// <summary>Menüeintrag aus Kennung (Index) und Befehl, und zurück.</summary>
     function MenuTag(AKey, ACommand: Integer): Integer;
+    /// <summary>Befehl aus dem Menüeintrag ATag (Umkehrung von MenuTag).</summary>
     function MenuCommand(ATag: Integer): Integer;
+    /// <summary>Kennung (Index) aus dem Menüeintrag ATag (Umkehrung von MenuTag).</summary>
     function MenuKey(ATag: Integer): Integer;
     /// <summary>Fängt Atlas den Klick ab? Wie bei den Kennungen im Code.</summary>
     function Catches(ALeft, ARight, ACtrl, AShift: Boolean): Boolean;

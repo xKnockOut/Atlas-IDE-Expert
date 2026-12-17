@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Board;
-
-// Typen der Boards (Spalten, Karten, Stand, Verschieben), gemeinsam für Logik und Fenster.
+﻿/// <summary>Vertrag der Boards: Spalten, Karten, Stand, Verschieben, Ansicht und Fenster „Atlas-Board“.</summary>
+/// <remarks>
+/// Typen der Boards (Spalten, Karten, Stand, Verschieben), gemeinsam für Logik und Fenster.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Board;
 
 interface
 
@@ -29,6 +30,7 @@ type
     OptionId: string;
     /// <summary>Spalte für erledigte Issues.</summary>
     Resolved: Boolean;
+    /// <summary>Spalte mit Beschriftung, Werten, Option (GitHub-Projekt) und Kennzeichen „erledigt“.</summary>
     class function Create(const AName: string; const AValues: TArray<string>; const AOptionId: string;
       AResolved: Boolean): TAtlasBoardColumn; static;
   end;
@@ -47,6 +49,7 @@ type
   TAtlasBoardRef = record
     Id: string;
     Name: string;
+    /// <summary>Verweis auf das Board mit Kennung AId und Namen AName.</summary>
     class function Create(const AId, AName: string): TAtlasBoardRef; static;
   end;
 
@@ -64,6 +67,7 @@ type
     OrphansAtTop: Boolean;
     /// <summary>Karten ohne Wert werden nicht gezeigt.</summary>
     HideOrphans: Boolean;
+    /// <summary>Sind Schwimmbahnen eingestellt (mindestens ein Feld)?</summary>
     function Active: Boolean;
   end;
 
@@ -148,6 +152,7 @@ type
     ProjectsDenied: Boolean;
     /// <summary>Zeitpunkt der Abfrage (UTC); für „Stand vom …“.</summary>
     Fetched: TDateTime;
+    /// <summary>Leerer Stand ohne Spalten und Karten.</summary>
     class function Empty: TAtlasBoardSnapshot; static;
     /// <summary>Spalte, in die AState fällt; -1 ohne.</summary>
     function ColumnOf(const AState: string): Integer;
@@ -165,6 +170,7 @@ type
     BoardId: string;
     SprintId: string;
     TimeoutMs: Integer;
+    /// <summary>Anfrage nach Board ABoardId und Sprint ASprintId beim Tracker ATarget, höchstens ATimeoutMs.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const ABoardId, ASprintId: string; ATimeoutMs: Integer): TAtlasBoardRequest; static;
   end;
@@ -178,6 +184,8 @@ type
     Column: Integer;
     Comment: string;
     TimeoutMs: Integer;
+    /// <summary>Auftrag: Karte ACard in die Spalte AColumn, mit Kommentar AComment ('' = keiner), höchstens
+    /// ATimeoutMs.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const ACard: TAtlasBoardCard; AColumn: Integer; const AComment: string; ATimeoutMs: Integer): TAtlasBoardMove;
       static;
@@ -236,8 +244,10 @@ type
   /// <summary>Inhalt des Fensters „Atlas-Board“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.IdeBoard) sieht.
   /// </summary>
   IAtlasBoardView = interface
+    /// <summary>Regeln der Darstellung setzen.</summary>
     ['{5FB1CEC5-2739-43CA-B84F-B33C719CEFA9}']
     procedure SetRules(const ARules: IAtlasBoardRules);
+    /// <summary>Ereignisse des Inhalts setzen.</summary>
     procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
     /// <summary>Farben des IDE-Themas (issues.ideColors) oder die eigenen.</summary>
     procedure UseIdeColors(AEnabled: Boolean);
@@ -245,7 +255,9 @@ type
     procedure SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
     /// <summary>Kein Board zu zeigen (kein Tracker, kein Board): Text in der Mitte.</summary>
     procedure ShowNotice(const AText: string);
+    /// <summary>Statuszeile über den Karten setzen; '' blendet sie aus.</summary>
     procedure SetStatus(const AText: string);
+    /// <summary>Laden an: „Aktualisieren“ gesperrt und Ladehinweis in der Statuszeile; aus: wieder frei.</summary>
     procedure SetLoading(AValue: Boolean);
     /// <summary>Karte ACard steht sofort in Spalte AColumn (vor dem Schreiben); liefert den alten Wert.</summary>
     function MoveCard(ACard, AColumn: Integer): string;
@@ -257,12 +269,17 @@ type
     procedure SetCanDrag(AValue: Boolean);
     /// <summary>Umschalter „Nur meine“/„Alle“ ohne OnlyMine-Ereignis.</summary>
     procedure SetOnlyMine(AValue: Boolean);
+    /// <summary>Karte mit dem Index AIndex im gezeigten Stand.</summary>
     function Card(AIndex: Integer): TAtlasBoardCard;
     /// <summary>Beschriftung der Spalte AColumn (-1 = „Ohne Spalte“; GitHub ohne Projekt übersetzt).</summary>
     function ColumnCaption(AColumn: Integer): string;
+    /// <summary>Lesezugriff für Snapshot.</summary>
     function GetSnapshot: TAtlasBoardSnapshot;
+    /// <summary>Lesezugriff für HasSnapshot.</summary>
     function GetHasSnapshot: Boolean;
+    /// <summary>Zuletzt gezeigter Stand.</summary>
     property Snapshot: TAtlasBoardSnapshot read GetSnapshot;
+    /// <summary>Wird ein Stand gezeigt?</summary>
     property HasSnapshot: Boolean read GetHasSnapshot;
   end;
 
@@ -271,17 +288,22 @@ type
 
   /// <summary>Fenster „Atlas-Board“: andockbar, im Desktop der IDE gespeichert (#879).</summary>
   IAtlasBoardWindow = interface
+    /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
     ['{9AA2C4FA-4763-4F90-BCD4-3E82E2C8859F}']
     procedure SetOnView(const AEvent: TAtlasBoardViewCreated);
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     function Show: IAtlasBoardView;
     /// <summary>Inhalt, falls das Fenster existiert; legt nichts an.</summary>
     function View: IAtlasBoardView;
+    /// <summary>Ist das Fenster sichtbar?</summary>
     function Visible: Boolean;
+    /// <summary>Fenster ausblenden.</summary>
     procedure Hide;
+    /// <summary>Farben des IDE-Themas neu übernehmen.</summary>
     procedure ApplyTheme;
     /// <summary>Früh bei der IDE anmelden, damit der Desktop das Fenster wiederherstellt (#879).</summary>
     procedure Prepare;
+    /// <summary>Fenster abmelden und freigeben (Entladen des Moduls).</summary>
     procedure Release;
     /// <summary>Rückfrage vor dem Verschieben von AKey nach AColumn mit Kommentar und „Nicht mehr fragen“.</summary>
     function AskMove(const AKey, AColumn: string; out AComment: string; out ADontAsk: Boolean): Boolean;

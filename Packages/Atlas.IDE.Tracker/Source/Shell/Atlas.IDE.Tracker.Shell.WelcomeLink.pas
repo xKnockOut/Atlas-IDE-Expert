@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Shell.WelcomeLink;
-
-// Verbindung der Kacheln des Trackers zur Willkommensseite (#1455,
-// Modulregeln 2 und 6), Umsetzung von IAtlasTrackerWelcome (#3093) in der Shell,
-// über Atlas.IDE.Base.Foundation.WelcomeTiles: Projekte und gewähltes
-// Projekt (IAtlasWelcomeProjects), geänderte Kacheln (IAtlasWelcomeBoard).
-// Beide fragt die Verbindung bei jedem Gebrauch neu über die Haken der
-// Komposition; fehlt die Willkommensseite, ist die Liste leer, „Öffnen“ geht
-// direkt an die IDE und Meldungen entfallen. Branch und Versionsverwaltung
-// kommen aus den Projekt-Zusammenfassungen von Base, auch ohne
-// Willkommensseite; dort liest und schreibt die Verbindung auch die
-// Zusammenfassung eines Projekts. Alles im Hauptthread.
+﻿/// <summary>Verbindung der Kacheln des Trackers zur Willkommensseite (IAtlasTrackerWelcome) über die Haken der
+/// Komposition.</summary>
+/// <remarks>
+/// Verbindung der Kacheln des Trackers zur Willkommensseite (#1455,
+/// Modulregeln 2 und 6), Umsetzung von IAtlasTrackerWelcome (#3093) in der Shell,
+/// über Atlas.IDE.Base.Foundation.WelcomeTiles: Projekte und gewähltes
+/// Projekt (IAtlasWelcomeProjects), geänderte Kacheln (IAtlasWelcomeBoard).
+/// Beide fragt die Verbindung bei jedem Gebrauch neu über die Haken der
+/// Komposition; fehlt die Willkommensseite, ist die Liste leer, „Öffnen“ geht
+/// direkt an die IDE und Meldungen entfallen. Branch und Versionsverwaltung
+/// kommen aus den Projekt-Zusammenfassungen von Base, auch ohne
+/// Willkommensseite; dort liest und schreibt die Verbindung auch die
+/// Zusammenfassung eines Projekts. Alles im Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Shell.WelcomeLink;
 
 interface
 
@@ -29,9 +31,12 @@ type
   TAtlasTrackerWelcomeLink = class(TInterfacedObject, IAtlasTrackerWelcome)
   private
     FLookup: TAtlasTrackerWelcomeLookup;
+    /// <summary>Dienst Projekte der Willkommensseite; nil ohne.</summary>
     function ProjectsService: IAtlasWelcomeProjects;
+    /// <summary>Dienst Board der Willkommensseite; nil ohne.</summary>
     function BoardService: IAtlasWelcomeBoard;
   public
+    /// <summary>Verbindung über die Haken ALookup.</summary>
     constructor Create(const ALookup: TAtlasTrackerWelcomeLookup);
     /// <inheritdoc/>
     function Projects: TArray<TAtlasWelcomeProject>;

@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Files;
-
-// Datei- und Prozesszugriff des Tracker-Moduls (#1455 Paket 2d), ohne VCL und
-// Open Tools API. Die Units in Core (Meldungen, Board, Issue-Cache,
-// Zeiterfassung, Commit-Hook, Anhänge) und die Oberfläche des Trackers
-// erreichen Platte, Umgebung und Shell nur über diese Schnittstellen:
-// - IAtlasTrackerFiles: Dateien und Ordner lesen, schreiben, auflisten und
-//   löschen, Sperrdatei, Umgebungsvariable, Temp-Ordner. Keine Methode wirft;
-//   Fehler kommen als False, leeres Ergebnis bzw. nil zurück.
-// - IAtlasTrackerShell: Adresse oder Datei mit dem zugeordneten Programm
-//   öffnen, Datei im Explorer zeigen.
-// Die echten Umsetzungen liegen in Atlas.IDE.Tracker.Issues.Providers.LocalFiles und
-// Atlas.IDE.Tracker.Issues.Providers.Shell; nur Atlas.IDE.Tracker.Shell.Composition (und
-// die Tests) erzeugt sie und meldet sie bei Atlas.IDE.Tracker.Issues.Files an.
+﻿/// <summary>Datei- und Prozesszugriff des Tracker-Moduls ohne VCL und Open Tools API (Platte, Umgebung,
+/// Shell).</summary>
+/// <remarks>
+/// Datei- und Prozesszugriff des Tracker-Moduls (#1455 Paket 2d), ohne VCL und
+/// Open Tools API. Die Units in Core (Meldungen, Board, Issue-Cache,
+/// Zeiterfassung, Commit-Hook, Anhänge) und die Oberfläche des Trackers
+/// erreichen Platte, Umgebung und Shell nur über diese Schnittstellen:
+/// - IAtlasTrackerFiles: Dateien und Ordner lesen, schreiben, auflisten und
+///   löschen, Sperrdatei, Umgebungsvariable, Temp-Ordner. Keine Methode wirft;
+///   Fehler kommen als False, leeres Ergebnis bzw. nil zurück.
+/// - IAtlasTrackerShell: Adresse oder Datei mit dem zugeordneten Programm
+///   öffnen, Datei im Explorer zeigen.
+/// Die echten Umsetzungen liegen in Atlas.IDE.Tracker.Issues.Providers.LocalFiles und
+/// Atlas.IDE.Tracker.Issues.Providers.Shell; nur Atlas.IDE.Tracker.Shell.Composition (und
+/// die Tests) erzeugt sie und meldet sie bei Atlas.IDE.Tracker.Issues.Files an.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Files;
 
 interface
 
@@ -21,8 +23,10 @@ uses
 type
   /// <summary>Dateizugriff des Trackers; Text immer UTF-8.</summary>
   IAtlasTrackerFiles = interface
+    /// <summary>Gibt es die Datei AFileName?</summary>
     ['{7740BA78-E5EE-4595-9EB6-3651942FB78C}']
     function FileExists(const AFileName: string): Boolean;
+    /// <summary>Gibt es den Ordner AFolder?</summary>
     function FolderExists(const AFolder: string): Boolean;
     /// <summary>Ganze Datei als UTF-8 (BOM wird übergangen); False, wenn sie fehlt oder nicht lesbar ist.
     /// </summary>

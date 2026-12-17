@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsPaths;
-
-// Feld „Arbeitskopien“ der Tabelle Projekte auf der Seite Issue-Tracker
-// (#1926): ein Ordner je Zeile, der erste ist die
-// Haupt-Arbeitskopie. Darunter „Ordner hinzufügen …“, „Prüfen“ (Art und
-// Branch je Ordner über den Haken OnCheckPaths) und „Vorschlagen …“ (#1929,
-// nur mit dem Haken OnSuggestPaths). Die Zeile selbst hält
-// TAtlasTrackerProjectTable; Änderungen meldet OnChanged mit der neuen Liste.
+﻿/// <summary>Feld „Arbeitskopien“ der Tabelle Projekte: ein Ordner je Zeile, dazu Hinzufügen, Prüfen und
+/// Vorschlagen.</summary>
+/// <remarks>
+/// Feld „Arbeitskopien“ der Tabelle Projekte auf der Seite Issue-Tracker
+/// (#1926): ein Ordner je Zeile, der erste ist die
+/// Haupt-Arbeitskopie. Darunter „Ordner hinzufügen …“, „Prüfen“ (Art und
+/// Branch je Ordner über den Haken OnCheckPaths) und „Vorschlagen …“ (#1929,
+/// nur mit dem Haken OnSuggestPaths). Die Zeile selbst hält
+/// TAtlasTrackerProjectTable; Änderungen meldet OnChanged mit der neuen Liste.</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsPaths;
 
 interface
 
@@ -44,18 +46,25 @@ type
     FGeneration: Integer;
     FBrowse: TAtlasTrackerFolderBrowse;
     FOnChanged: TProc<TArray<string>>;
+    /// <summary>Geänderten Text als Ordnerliste übernehmen und melden.</summary>
     procedure PathsChange(Sender: TObject);
+    /// <summary>Ordner über ABrowse wählen und anhängen.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>Ordner über den Haken OnCheckPaths prüfen (Art und Branch).</summary>
     procedure CheckClick(Sender: TObject);
+    /// <summary>Vorschläge über den Haken OnSuggestPaths holen und anhängen.</summary>
     procedure SuggestClick(Sender: TObject);
+    /// <summary>Ordner APaths an das Feld anhängen.</summary>
     procedure Append(const APaths: TArray<string>);
   public const
     cPathsRow = 64;
     cAddWidth = 140;
   public
+    /// <summary>Teil unter AAnchor; ABrowse wählt einen Ordner, AOnChanged meldet die neue Liste.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks; AAnchor: TWinControl;
       const ABrowse: TAtlasTrackerFolderBrowse; const AOnChanged: TProc<TArray<string>>);
     destructor Destroy; override;
+    /// <summary>Feld und Knöpfe anlegen.</summary>
     procedure Build;
     /// <summary>Zeile ARow zeigen; AEditable: persönliche Zeile.</summary>
     procedure Show(const ARow: TAtlasTrackerProjectMapping; AEditable: Boolean);
@@ -63,6 +72,7 @@ type
     class function Caption(const ARow: TAtlasTrackerProjectMapping): string; static;
     /// <summary>Zeilen des Feldes als Liste (getrimmt, ohne leere und doppelte).</summary>
     class function PathsOf(const AText: string): TArray<string>; static;
+    /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerPathsView read FView;
   end;
 

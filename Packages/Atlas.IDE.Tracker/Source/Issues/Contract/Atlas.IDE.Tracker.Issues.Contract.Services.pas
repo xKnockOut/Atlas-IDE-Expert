@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Services;
-
-// Dienste von Base, die die Steuerung des Trackers braucht. Die Shell füllt sie beim Anmelden
-// (TAtlasTrackerViews.Use) und leert sie beim Abmelden; ein leeres Feld heißt „nicht verfügbar“.
+﻿/// <summary>Dienste von Base für die Steuerung des Trackers; ein leeres Feld heißt „nicht verfügbar“.</summary>
+/// <remarks>
+/// Dienste von Base, die die Steuerung des Trackers braucht. Die Shell füllt sie beim Anmelden
+/// (TAtlasTrackerViews.Use) und leert sie beim Abmelden; ein leeres Feld heißt „nicht verfügbar“.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Services;
 
 interface
 

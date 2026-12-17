@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Tracker.Shell.Parts;
-
-// Teile, Befehle und Menüeinträge des Moduls Tracker (#1455), eigene
-// Unit neben Atlas.IDE.Tracker.Shell.Composition, damit die Komposition nur
-// anmeldet und die Adapter baut (Rolle Composition). Die Komposition übergibt
-// Scope und Zugänge (Install) und reicht Teile, Befehle, Menü, Tasten,
-// Einstellungen und Palette ihres Moduls hierher weiter. Die Adapter der Teile
-// (Kacheln, Zuhörer, Palette, Kommentar-Hilfe) legt
-// Atlas.IDE.Tracker.Shell.HostAdapters an.
-// - MyIssues: „Meine Issues“ (#765) in Atlas.IDE.Tracker.Shell.MyIssues; hier
-//   die Befehle der Sitzung.
-// - IssueLinks und BlameIssues: Issue-Kennungen im Code (#1265) und in der
-//   Zeilenhistorie (#1275) mit den Haken aus Atlas.IDE.Tracker.Shell.CodeLinkHooks;
-//   Base hält die Haken nur, solange BlameIssues läuft (Regel 3).
-// - TestResults: Kachel „Testergebnisse“ (#763) in
-//   Atlas.IDE.Tracker.Shell.TestResults.
-// Ohne MyIssues sind die Befehle des Trackers unsichtbar. Alle Anmeldungen
-// laufen über den Scope des Moduls (Regel 4). Hauptthread; nur der Transport
-// des Trackers läuft auch im Hintergrund.
+﻿/// <summary>Teile, Befehle, Menüeinträge, Tasten, Einstellungen und Palette des Moduls Tracker.</summary>
+/// <remarks>
+/// Teile, Befehle und Menüeinträge des Moduls Tracker (#1455), eigene
+/// Unit neben Atlas.IDE.Tracker.Shell.Composition, damit die Komposition nur
+/// anmeldet und die Adapter baut (Rolle Composition). Die Komposition übergibt
+/// Scope und Zugänge (Install) und reicht Teile, Befehle, Menü, Tasten,
+/// Einstellungen und Palette ihres Moduls hierher weiter. Die Adapter der Teile
+/// (Kacheln, Zuhörer, Palette, Kommentar-Hilfe) legt
+/// Atlas.IDE.Tracker.Shell.HostAdapters an.
+/// - MyIssues: „Meine Issues“ (#765) in Atlas.IDE.Tracker.Shell.MyIssues; hier
+///   die Befehle der Sitzung.
+/// - IssueLinks und BlameIssues: Issue-Kennungen im Code (#1265) und in der
+///   Zeilenhistorie (#1275) mit den Haken aus Atlas.IDE.Tracker.Shell.CodeLinkHooks;
+///   Base hält die Haken nur, solange BlameIssues läuft (Regel 3).
+/// - TestResults: Kachel „Testergebnisse“ (#763) in
+///   Atlas.IDE.Tracker.Shell.TestResults.
+/// Ohne MyIssues sind die Befehle des Trackers unsichtbar. Alle Anmeldungen
+/// laufen über den Scope des Moduls (Regel 4). Hauptthread; nur der Transport
+/// des Trackers läuft auch im Hintergrund.</remarks>
+unit Atlas.IDE.Tracker.Shell.Parts;
 
 interface
 
@@ -37,9 +38,15 @@ type
       const ACiAccess: IAtlasCiAccess); static;
     /// <summary>Nach dem Abmelden (alle Teile gestoppt): Scope und Zugänge loslassen.</summary>
     class procedure Uninstall; static;
+    /// <summary>Teile der Feature-Tabelle: zuerst „Meine Issues“, danach die Teile, die es brauchen.</summary>
     class function Parts: TArray<IAtlasFeaturePart>; static;
+    /// <summary>Befehle des Moduls: Issue anlegen, Anmelden, Issue zeigen, Zeilenhistorie, offene Zeit, Board, Ablauf,
+    /// Anhängen.</summary>
     class function Commands: TArray<TAtlasModuleCommand>; static;
+    /// <summary>Menüeinträge: Board und Ablauf unter Ansicht › Atlas, „Issue anlegen“ im Kontextmenü des
+    /// Editors.</summary>
     class function MenuEntries: TArray<TAtlasMenuEntry>; static;
+    /// <summary>Tasten des Moduls; „Issue anlegen“ ohne Vorgabe.</summary>
     class function Keys: TArray<TAtlasModuleKey>; static;
     /// <summary>Geänderte Einstellungen an „Meine Issues“, Sprint und „Testergebnisse“.</summary>
     class procedure ApplySettings; static;

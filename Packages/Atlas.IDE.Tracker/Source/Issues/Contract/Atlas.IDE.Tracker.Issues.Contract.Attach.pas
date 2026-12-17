@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Attach;
-
-// „An Issue anhängen“ (#1276) zwischen Steuerung und Dialog, ohne VCL: Dateien, Bildgröße, Ordner des Laufs und
-// die Dialoge (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.AttachDialog, ohne Fenster still).
+﻿/// <summary>Vertrag von „An Issue anhängen“ ohne VCL: Dateien, Bilder, Ordner des Laufs und Dialoge.</summary>
+/// <remarks>
+/// „An Issue anhängen“ (#1276) zwischen Steuerung und Dialog, ohne VCL: Dateien, Bildgröße, Ordner des Laufs und
+/// die Dialoge (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.AttachDialog, ohne Fenster still).</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Attach;
 
 interface
 
@@ -27,10 +28,15 @@ type
       static;
     /// <summary>Text als UTF-8; MIME-Typ nach der Endung (.md = text/markdown, sonst text/plain).</summary>
     class function CreateText(AKind: TAtlasAttachKind; const AName, AText: string): TAtlasAttachFile; static;
+    /// <summary>Größe des Inhalts in Byte.</summary>
     function Size: Int64;
+    /// <summary>Ist die Datei ein Bild (MIME-Typ image/…)?</summary>
     function IsImage: Boolean;
+    /// <summary>Ist die Datei Markdown (MIME-Typ text/markdown)?</summary>
     function IsMarkdown: Boolean;
+    /// <summary>Inhalt als UTF-8-Text; '' bei Bildern.</summary>
     function Text: string;
+    /// <summary>Name für die Anzeige: die Beschriftung, ohne sie der Dateiname.</summary>
     function DisplayName: string;
     /// <summary>Gleiche Namen (ohne Groß/klein) bekommen -2, -3 … vor der Endung; unzulässige Zeichen werden „_“.
     /// </summary>

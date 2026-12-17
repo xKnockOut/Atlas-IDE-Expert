@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Shell.CodeLinkHooks;
-
-// Haken der Issue-Kennungen im Code (#1265) und der Zeilenhistorie (#1275), Rolle Shell: alles über „Meine Issues“
-// (Tracker wie dort, Zwischenspeicher der Vorschau), Änderungsmarken und Ergebnisfenster von Base. Ohne
-// „Meine Issues“ wirkungslos.
+﻿/// <summary>Haken der Issue-Kennungen im Code und der Zeilenhistorie über „Meine Issues“, Änderungsmarken und
+/// Ergebnisfenster.</summary>
+/// <remarks>
+/// Haken der Issue-Kennungen im Code (#1265) und der Zeilenhistorie (#1275), Rolle Shell: alles über „Meine Issues“
+/// (Tracker wie dort, Zwischenspeicher der Vorschau), Änderungsmarken und Ergebnisfenster von Base. Ohne
+/// „Meine Issues“ wirkungslos.</remarks>
+unit Atlas.IDE.Tracker.Shell.CodeLinkHooks;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Keys;
-
-// Kennungen von Issues aus Eingaben (#1279, #2135): „ATL-12“, „#753“, „753“ oder die Adresse eines Issues;
-// ohne VCL und ohne Netz.
+﻿/// <summary>Kennungen von Issues aus Eingaben („ATL-12“, „#753“, „753“, Adresse), ohne VCL und Netz.</summary>
+/// <remarks>
+/// Kennungen von Issues aus Eingaben (#1279, #2135): „ATL-12“, „#753“, „753“ oder die Adresse eines Issues;
+/// ohne VCL und ohne Netz.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Keys;
 
 interface
 

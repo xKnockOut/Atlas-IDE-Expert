@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Adapters.Review;
-
-// „Prüfen“ (#2126), Rolle Adapters: TAtlasReviewTestsListener erfüllt
-// IAtlasTestsListener aus Atlas.IDE.Base.Foundation.Tests und meldet das Ende der
-// betroffenen Tests an IAtlasReviewTests (Atlas.IDE.Tracker.Issues.Contract.Review).
-// Anlegen und Anmelden nur in der Komposition des Moduls. Hauptthread.
+﻿/// <summary>Adapter: meldet das Ende der Tests aus Base an „Prüfen“ (IAtlasReviewTests).</summary>
+/// <remarks>
+/// „Prüfen“ (#2126), Rolle Adapters: TAtlasReviewTestsListener erfüllt
+/// IAtlasTestsListener aus Atlas.IDE.Base.Foundation.Tests und meldet das Ende der
+/// betroffenen Tests an IAtlasReviewTests (Atlas.IDE.Tracker.Issues.Contract.Review).
+/// Anlegen und Anmelden nur in der Komposition des Moduls. Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Adapters.Review;
 
 interface
 
@@ -17,7 +18,9 @@ type
   private
     FReview: IAtlasReviewTests;
   public
+    /// <summary>Hörer, der an AReview meldet.</summary>
     constructor Create(const AReview: IAtlasReviewTests);
+    /// <inheritdoc/>
     procedure TestsFinished(const ATestProject: string; APassed, AFailed: Integer);
   end;
 

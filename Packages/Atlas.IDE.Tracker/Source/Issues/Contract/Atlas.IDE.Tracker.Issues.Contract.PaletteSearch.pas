@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.PaletteSearch;
-
-// Issue-Suche der Befehlspalette (#1270): was die Zusatzquelle der Palette von der Steuerung
-// (Atlas.IDE.Tracker.Issues.IdePaletteSearch) braucht. Den Vertrag der Palette erfüllt
-// Atlas.IDE.Tracker.Adapters.PaletteSearch über diese Schnittstelle.
+﻿/// <summary>Issue-Suche der Befehlspalette: was die Zusatzquelle der Palette von der Steuerung braucht.</summary>
+/// <remarks>
+/// Issue-Suche der Befehlspalette (#1270): was die Zusatzquelle der Palette von der Steuerung
+/// (Atlas.IDE.Tracker.Issues.IdePaletteSearch) braucht. Den Vertrag der Palette erfüllt
+/// Atlas.IDE.Tracker.Adapters.PaletteSearch über diese Schnittstelle.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.PaletteSearch;
 
 interface
 

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Shell.CiProviders;
-
-// CI-Anbieter zum Namen aus .atlas (#763, #1435): Jenkins, GitHub Actions,
-// GitLab CI und TeamCity, je Aufruf neu. Rolle Shell, weil nur sie die
-// Anbieter (Rolle Providers) kennen darf; nur die Komposition
-// (Atlas.IDE.Tracker.Shell.Composition) nutzt diese Unit, die Kachel kennt
-// keinen Anbieter.
+﻿/// <summary>CI-Anbieter zum Namen aus .atlas (Jenkins, GitHub Actions, GitLab CI, TeamCity), je Aufruf neu.</summary>
+/// <remarks>
+/// CI-Anbieter zum Namen aus .atlas (#763, #1435): Jenkins, GitHub Actions,
+/// GitLab CI und TeamCity, je Aufruf neu. Rolle Shell, weil nur sie die
+/// Anbieter (Rolle Providers) kennen darf; nur die Komposition
+/// (Atlas.IDE.Tracker.Shell.Composition) nutzt diese Unit, die Kachel kennt
+/// keinen Anbieter.</remarks>
+unit Atlas.IDE.Tracker.Shell.CiProviders;
 
 interface
 

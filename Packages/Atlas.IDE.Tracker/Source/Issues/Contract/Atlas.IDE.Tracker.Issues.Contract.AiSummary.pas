@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.AiSummary;
-
-// Zusammenfassung eines Issues mit KI (#2462): Inhalt, Units im Projekt und Überschriften des Kommentars.
+﻿/// <summary>Vertrag der KI-Zusammenfassung eines Issues: Frage, Antwort, Units im Projekt und Überschriften.</summary>
+/// <remarks>
+/// Zusammenfassung eines Issues mit KI (#2462): Inhalt, Units im Projekt und Überschriften des Kommentars.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.AiSummary;
 
 interface
 

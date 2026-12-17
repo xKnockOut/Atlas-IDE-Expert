@@ -1,6 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Paths;
-
-// Vorschläge für die Ordner einer Projektzuordnung (#1926) als Daten zwischen Steuerung und Dialog, ohne VCL.
+﻿/// <summary>Vorschläge für die Ordner einer Projektzuordnung als Daten zwischen Steuerung und Dialog, ohne
+/// VCL.</summary>
+/// <remarks>
+/// Vorschläge für die Ordner einer Projektzuordnung (#1926) als Daten zwischen Steuerung und Dialog, ohne VCL.
+/// </remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Paths;
 
 interface
 

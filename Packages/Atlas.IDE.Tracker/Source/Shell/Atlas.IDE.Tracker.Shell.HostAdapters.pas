@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Shell.HostAdapters;
-
-// Adapter der Teile des Moduls Tracker (#1443): legt die Adapter
-// (Atlas.IDE.Tracker.Adapters.*) zu den Klassen der Wurzel an, hört für die Testergebnisse auf die
-// Zusammenfassungen von Base und meldet sie
-// über den Scope des Moduls an, damit Atlas.IDE.Tracker.Shell.Parts
-// nur die Teile startet und stoppt (Regel 4: alles über den Scope).
-// Hauptthread.
+﻿/// <summary>Legt die Adapter der Teile des Moduls Tracker an und meldet sie über den Scope des Moduls an.</summary>
+/// <remarks>
+/// Adapter der Teile des Moduls Tracker (#1443): legt die Adapter
+/// (Atlas.IDE.Tracker.Adapters.*) zu den Klassen der Wurzel an, hört für die Testergebnisse auf die
+/// Zusammenfassungen von Base und meldet sie
+/// über den Scope des Moduls an, damit Atlas.IDE.Tracker.Shell.Parts
+/// nur die Teile startet und stoppt (Regel 4: alles über den Scope).
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Shell.HostAdapters;
 
 interface
 

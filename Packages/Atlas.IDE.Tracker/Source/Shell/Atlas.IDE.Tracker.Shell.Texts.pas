@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Shell.Texts;
-
-// Texte der Shell des Trackers: Optionsseiten „Issue-Tracker“ und Befehlsnamen, auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Shell des Trackers (Optionsseiten und Befehlsnamen) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Shell des Trackers: Optionsseiten „Issue-Tracker“ und Befehlsnamen, auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Tracker.Shell.Texts;
 
 interface
 
@@ -57,6 +58,7 @@ type
 
   TAtlasOptionsStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasOptionsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasOptionsTextId; const AArgs: array of const): string; static;
@@ -67,6 +69,7 @@ type
 
   TAtlasCommandsStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasCommandsTextId): string; static;
   end;
 

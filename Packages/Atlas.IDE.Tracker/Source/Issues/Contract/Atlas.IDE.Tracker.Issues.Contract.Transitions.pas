@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Transitions;
-
-// Übergänge einer Zustandsmaschine zuordnen (#1569, #2122), ohne VCL und
-// Open Tools API; gemeinsam für Board, Beginnen, Beenden und Statusfeld.
-// - Ein Übergang führt in einen Zustand, wenn seine Kennung oder sein Name
-//   dem Zustand gleicht (ohne Groß- und Kleinschreibung, '-' und '_' wie
-//   Leerzeichen). Benannte Ereignisse ("Beginnen") verraten ihr Ziel nicht.
-// - Into: erster Übergang in einen von mehreren Werten (Spalte des Boards).
-// - Preferred: Übergang in den ersten erreichbaren Wunschzustand
-//   (issues.startState, issues.endStates; Reihenfolge = Vorliebe).
-// - TargetOf: bekanntes Ziel eines Übergangs unter bekannten Zuständen
-//   („Zur Prüfung geben → Zur Prüfung“).
+﻿/// <summary>Übergänge einer Zustandsmaschine zuordnen (Board, Beginnen, Beenden, Statusfeld), ohne VCL.</summary>
+/// <remarks>
+/// Übergänge einer Zustandsmaschine zuordnen (#1569, #2122), ohne VCL und
+/// Open Tools API; gemeinsam für Board, Beginnen, Beenden und Statusfeld.
+/// - Ein Übergang führt in einen Zustand, wenn seine Kennung oder sein Name
+///   dem Zustand gleicht (ohne Groß- und Kleinschreibung, '-' und '_' wie
+///   Leerzeichen). Benannte Ereignisse ("Beginnen") verraten ihr Ziel nicht.
+/// - Into: erster Übergang in einen von mehreren Werten (Spalte des Boards).
+/// - Preferred: Übergang in den ersten erreichbaren Wunschzustand
+///   (issues.startState, issues.endStates; Reihenfolge = Vorliebe).
+/// - TargetOf: bekanntes Ziel eines Übergangs unter bekannten Zuständen
+///   („Zur Prüfung geben → Zur Prüfung“).</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Transitions;
 
 interface
 

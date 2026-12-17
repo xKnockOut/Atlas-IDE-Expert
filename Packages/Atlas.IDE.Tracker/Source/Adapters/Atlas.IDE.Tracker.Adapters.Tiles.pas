@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Adapters.Tiles;
-
-// Kacheln des Trackers auf der Willkommensseite (#1455), Rolle Adapters für
-// den Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles: „Meine Issues“ (#765),
-// „Sprint“ (#1277) und „Testergebnisse“ (#763). Die Shell stellt sie über den
-// Scope des Moduls bereit und reicht je Kachel Angaben, Schalter und das
-// Anlegen der Ansicht (Atlas.IDE.Tracker.Issues.Hosting.TileView) herein; die
-// Willkommensseite zeigt sie mit Titelzeile, Griff und Spalte. Kennungen wie
-// früher als Bereiche (atlas.issues, atlas.sprint, atlas.tests), damit
-// gespeicherte Layouts gelten. Hauptthread.
+﻿/// <summary>Kacheln des Trackers auf der Willkommensseite („Meine Issues“, „Sprint“, „Testergebnisse“) über ihre
+/// Teile.</summary>
+/// <remarks>
+/// Kacheln des Trackers auf der Willkommensseite (#1455), Rolle Adapters für
+/// den Vertrag Atlas.IDE.Base.Foundation.WelcomeTiles: „Meine Issues“ (#765),
+/// „Sprint“ (#1277) und „Testergebnisse“ (#763). Die Shell stellt sie über den
+/// Scope des Moduls bereit und reicht je Kachel Angaben, Schalter und das
+/// Anlegen der Ansicht (Atlas.IDE.Tracker.Issues.Hosting.TileView) herein; die
+/// Willkommensseite zeigt sie mit Titelzeile, Griff und Spalte. Kennungen wie
+/// früher als Bereiche (atlas.issues, atlas.sprint, atlas.tests), damit
+/// gespeicherte Layouts gelten. Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Adapters.Tiles;
 
 interface
 
@@ -31,9 +33,13 @@ type
   private
     FParts: TAtlasTrackerTileParts;
   public
+    /// <summary>Kachel aus den Teilen AParts.</summary>
     constructor Create(const AParts: TAtlasTrackerTileParts);
+    /// <inheritdoc/>
     function Info: TAtlasWelcomeTileInfo;
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     function CreateView(const AHost: IAtlasWelcomeTileHost): IAtlasWelcomeTileView;
   end;
 

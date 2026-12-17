@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Shell.IssueServices;
-
-// Dienste der IDE für „Prüfen“ (#2126, Atlas.IDE.Tracker.Issues.IdeReview) und „Issue anlegen“ (#1268,
-// Atlas.IDE.Tracker.Issues.IdeNewIssue), Rolle Shell: Builds des Moduls Build-Pipeline über die Registry,
-// Befehle der Palette, aktives Projekt und tracker.templateFields der .atlas. Atlas.IDE.Tracker.Shell.Parts trägt
-// sie in TAtlasTrackerServices ein.
+﻿/// <summary>Dienste der IDE für „Prüfen“ und „Issue anlegen“: Builds, Befehle der Palette, aktives Projekt,
+/// Vorlagenfelder.</summary>
+/// <remarks>
+/// Dienste der IDE für „Prüfen“ (#2126, Atlas.IDE.Tracker.Issues.IdeReview) und „Issue anlegen“ (#1268,
+/// Atlas.IDE.Tracker.Issues.IdeNewIssue), Rolle Shell: Builds des Moduls Build-Pipeline über die Registry,
+/// Befehle der Palette, aktives Projekt und tracker.templateFields der .atlas. Atlas.IDE.Tracker.Shell.Parts trägt
+/// sie in TAtlasTrackerServices ein.</remarks>
+unit Atlas.IDE.Tracker.Shell.IssueServices;
 
 interface
 
