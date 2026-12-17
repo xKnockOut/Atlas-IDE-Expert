@@ -112,6 +112,64 @@ class CheckCoverageTests(unittest.TestCase):
             self.assertEqual(data['areas']['A'], 80.0)
             self.assertEqual(data['total'], 80.0)
 
+    def canonical_baseline(self, directory):
+        """Basisdatei im Format von --update (indent 2, LF) mit drei Bereichen."""
+        path = os.path.join(directory, 'CoverageBaseline.json')
+        cc.write_baseline(path, cc.updated({'tolerance': 0.3, 'total': 70.0,
+                                             'areas': {'A': 60.0, 'B': 50.0, 'C': 40.0}}, {'total': 0.0}))
+        return path
+
+    def test_update_area_raises_only_that_area(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.canonical_baseline(d)
+            with open(path, encoding='utf-8') as f:
+                before = f.read().splitlines()
+            units = units_file(d, [('A', 100, 80), ('B', 100, 90), ('C', 100, 10)])
+            self.assertEqual(cc.main(['x', units, path, '--update', '--area', 'A', '--area', 'C']), 0)
+            with open(path, encoding='utf-8') as f:
+                after = f.read().splitlines()
+        changed = [(a, b) for a, b in zip(before, after) if a != b]
+        # A steigt auf 80, C bleibt (gemessen 10 < 40, nie senken), B und Gesamt bleiben unberührt.
+        self.assertEqual(changed, [('    "A": 60.0,', '    "A": 80.0,')])
+        self.assertEqual(len(before), len(after))
+
+    def test_update_area_keeps_hand_written_format(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'CoverageBaseline.json')
+            text = '{\n  "tolerance": 0.3,\n  "total": 70,\n  "areas": {"A (Hosting)": 60, "B": 50.25}\n}\n'
+            with open(path, 'w', encoding='utf-8', newline='\n') as f:
+                f.write(text)
+            units = units_file(d, [('A (Hosting)', 100, 75), ('B', 100, 90)])
+            self.assertEqual(cc.main(['x', units, path, '--update', '--area', 'A (Hosting)', '--margin', '1']), 0)
+            with open(path, encoding='utf-8') as f:
+                self.assertEqual(f.read(), text.replace('"A (Hosting)": 60', '"A (Hosting)": 74.0'))
+
+    def test_update_area_adds_a_new_area(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.canonical_baseline(d)
+            units = units_file(d, [('N', 100, 55)])
+            self.assertEqual(cc.main(['x', units, path, '--update', '--area', 'N']), 0)
+            with open(path, encoding='utf-8') as f:
+                data = json.load(f)
+        self.assertEqual(data['areas'], {'A': 60.0, 'B': 50.0, 'C': 40.0, 'N': 55.0})
+        self.assertEqual(data['total'], 70.0)
+
+    def test_update_area_not_measured_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.canonical_baseline(d)
+            with open(path, encoding='utf-8') as f:
+                before = f.read()
+            units = units_file(d, [('A', 100, 80)])
+            self.assertEqual(cc.main(['x', units, path, '--update', '--area', 'Fehlt']), 2)
+            with open(path, encoding='utf-8') as f:
+                self.assertEqual(f.read(), before)
+
+    def test_area_without_update_is_an_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.canonical_baseline(d)
+            units = units_file(d, [('A', 100, 80)])
+            self.assertEqual(cc.main(['x', units, path, '--area', 'A']), 2)
+
 
 if __name__ == '__main__':
     unittest.main()

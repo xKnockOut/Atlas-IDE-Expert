@@ -85,6 +85,11 @@ begin
   begin
     AResult := TLinterShell.ResolveAddress(AOptions);
   end
+  // Testabdeckung (#4054): nur der Ausgabeordner von Measure-Coverage.sh.
+  else if AOptions.CoverageFolder <> '' then
+  begin
+    AResult := TLinterShell.TestCoverage(AOptions);
+  end
   else
   begin
     Result := False;

@@ -85,6 +85,7 @@ uses
   Mcp.Tools,
   Mcp.Tools.Navigation,
   Mcp.Tools.Sbom,
+  Mcp.Tools.TestCoverage,
   Mcp.Tools.CheckCi,
   Mcp.Tools.BreakingCommit,
   Mcp.Tools.MergeRisks,
@@ -142,7 +143,7 @@ end;
 const
   cNavigationTools = 14;
   cCheckTools = 9;
-  cContextTools = 72;
+  cContextTools = 73;
 
 /// <summary>Deutsche Spuren in einem englischen Text: Umlaute oder häufige deutsche Wörter.</summary>
 function LooksGerman(const AText: string): Boolean;
@@ -249,6 +250,7 @@ begin
   Assert.AreEqual(' find_unused_code get_unit_dependencies ', Joined(NamesOf(RegisterDeadCodeTools)));
   Assert.AreEqual(' get_doc_coverage ', Joined(NamesOf(RegisterDocCoverageTools)));
   Assert.AreEqual(' get_index_coverage ', Joined(NamesOf(RegisterIndexCoverageTools)));
+  Assert.AreEqual(' get_test_coverage ', Joined(NamesOf(RegisterTestCoverageTool)));
   Assert.AreEqual(' get_unit_sources ', Joined(NamesOf(RegisterUnitSourcesTools)));
   Assert.AreEqual(' get_conditional_symbols ', Joined(NamesOf(RegisterConditionalSymbolsTools)));
   Assert.AreEqual(' get_server_status ', Joined(NamesOf(RegisterStatusTools)));
