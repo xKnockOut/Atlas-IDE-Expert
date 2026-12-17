@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.Platform.Results.PathChain;
-
-// Gezeichnete Kette eines Wegs zwischen Symbolen (#1117), reine VCL:
-// Knoten als Kästen mit Symbol und „Unit · Datei:Zeile“, dazwischen ein Pfeil
-// nach unten mit der Kantenart („ruft auf“, „setzt um“ …) und ihrer
-// Fundstelle; nur erschlossene Kanten (#1119) gestrichelt mit
-// „[erschlossen]“. Bei mehreren gleich langen Wegen je Weg eine Überschrift,
-// bei mehrdeutiger Angabe die Treffer als Kästen. Klick wählt eine Zeile,
-// Doppelklick oder Enter springt über OnOpen zur Fundstelle, ↑/↓ wählt.
-// Die Zeilen legt TAtlasSymbolPathAnswer.Rows fest; Texte in der Sprache der
-// Oberfläche (Kantenarten auch englisch). Das Steuerelement wächst mit
-// seinem Inhalt und steht in einer TScrollBox.
+﻿/// <summary>Gezeichnete Kette eines Wegs zwischen Symbolen: Knoten als Kästen, dazwischen Pfeile mit der
+/// Kantenart.</summary>
+/// <remarks>
+/// Gezeichnete Kette eines Wegs zwischen Symbolen (#1117), reine VCL:
+/// Knoten als Kästen mit Symbol und „Unit · Datei:Zeile“, dazwischen ein Pfeil
+/// nach unten mit der Kantenart („ruft auf“, „setzt um“ …) und ihrer
+/// Fundstelle; nur erschlossene Kanten (#1119) gestrichelt mit
+/// „[erschlossen]“. Bei mehreren gleich langen Wegen je Weg eine Überschrift,
+/// bei mehrdeutiger Angabe die Treffer als Kästen. Klick wählt eine Zeile,
+/// Doppelklick oder Enter springt über OnOpen zur Fundstelle, ↑/↓ wählt.
+/// Die Zeilen legt TAtlasSymbolPathAnswer.Rows fest; Texte in der Sprache der
+/// Oberfläche (Kantenarten auch englisch). Das Steuerelement wächst mit
+/// seinem Inhalt und steht in einer TScrollBox.</remarks>
+unit Atlas.IDE.Base.Platform.Results.PathChain;
 
 interface
 
@@ -33,13 +35,20 @@ type
     FHeights: TArray<Integer>;
     FSelected: Integer;
     FOnOpen: TAtlasSymbolPathOpen;
+    /// <summary>AValue bei 96 dpi in Pixeln der Anzeige.</summary>
     function Px(AValue: Integer): Integer;
+    /// <summary>Rechnet Lage und Höhe jeder Zeile.</summary>
     procedure Layout;
+    /// <summary>Schreibzugriff auf Selected; außerhalb -1.</summary>
     procedure SetSelected(AValue: Integer);
+    /// <summary>Springt zur gewählten Zeile.</summary>
     procedure OpenSelected;
+    /// <summary>Zeichnet eine Kopfzeile AMain in ABox.</summary>
     procedure DrawHeader(const ABox: TRect; const AMain: string; const AColors: TAtlasColors);
+    /// <summary>Zeichnet einen Knoten als Kasten; gewählt mit Auswahlfläche und Akzentrand.</summary>
     procedure DrawNode(const ABox: TRect; const AMain, ADetail: string; const AColors: TAtlasColors;
       ASelected: Boolean);
+    /// <summary>Zeichnet einen Schritt als Pfeil nach unten; erschlossene Kanten gestrichelt.</summary>
     procedure DrawStep(const ABox: TRect; const AMain, ADetail: string; const AColors: TAtlasColors;
       AInferred, ASelected: Boolean);
   protected
@@ -51,6 +60,7 @@ type
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Zeigt die Antwort AAnswer und wählt die erste anspringbare Zeile.</summary>
     procedure SetAnswer(const AAnswer: TAtlasSymbolPathAnswer);
     /// <summary>Zeile unter dem Punkt (Client-Koordinaten), -1 ohne.</summary>
     function RowAt(AY: Integer): Integer;
@@ -70,9 +80,13 @@ type
     /// <summary>Statuszeile über der Kette: Schritte, Knoten und Dauer; kein Weg; Abbruch; Mehrdeutigkeit.
     /// </summary>
     class function StatusText(const AAnswer: TAtlasSymbolPathAnswer): string; static;
+    /// <summary>Gezeigte Antwort.</summary>
     property Answer: TAtlasSymbolPathAnswer read FAnswer;
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasSymbolPathRow> read FRows;
+    /// <summary>Gewählte Zeile, -1 ohne.</summary>
     property Selected: Integer read FSelected write SetSelected;
+    /// <summary>Springt zu einer Zeile.</summary>
     property OnOpen: TAtlasSymbolPathOpen read FOnOpen write FOnOpen;
     property Font;
     property TabStop default True;

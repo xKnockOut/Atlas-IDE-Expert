@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.PathPaint;
-
-// Marken des Wegs zu einem Datenflussbefund (#2574) in einer Editorzeile: unter dem Bereich jedes Schritts eine
-// durchgezogene Linie in der Farbe seiner Art (der gezeigte Schritt kräftiger), hinter dem Zeilenende die Nummer
-// ①②③ mit der Beschriftung. Gezeichnet wird im DC des Editors zwischen SaveDC und RestoreDC, im Zeichner der
-// Befunde (TAtlasProblemsPainter, nach dem Fehlertext), und den Platz hinter dem Zeilenende teilt die Beschriftung
-// mit Inlay-Hints, Blockende-Beschriftungen und dem Fehlertext (TAtlasLineTail). Nur im Hauptthread.
+﻿/// <summary>Marken des Wegs zu einem Datenflussbefund in einer Editorzeile: Linien und Nummern der Schritte.</summary>
+/// <remarks>
+/// Marken des Wegs zu einem Datenflussbefund (#2574) in einer Editorzeile: unter dem Bereich jedes Schritts eine
+/// durchgezogene Linie in der Farbe seiner Art (der gezeigte Schritt kräftiger), hinter dem Zeilenende die Nummer
+/// ①②③ mit der Beschriftung. Gezeichnet wird im DC des Editors zwischen SaveDC und RestoreDC, im Zeichner der
+/// Befunde (TAtlasProblemsPainter, nach dem Fehlertext), und den Platz hinter dem Zeilenende teilt die Beschriftung
+/// mit Inlay-Hints, Blockende-Beschriftungen und dem Fehlertext (TAtlasLineTail). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.PathPaint;
 
 interface
 
@@ -25,6 +26,7 @@ type
     procedure PaintCaption(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
       const AMarks: TArray<TAtlasPathMark>; const AText: string; ATabWidth: Integer);
   public
+    /// <summary>Zeichner mit kursiver Schrift des Editors.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Marken AMarks der Zeile ARect: AText ist ihr Text im Speicher, ATabWidth die Tabulatorweite.

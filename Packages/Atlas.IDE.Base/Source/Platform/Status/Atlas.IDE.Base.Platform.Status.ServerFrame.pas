@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Base.Platform.Status.ServerFrame;
-
-// Inhalt des Fensters „Atlas-Server“ (#1356), reine VCL:
-//   Prozess 4711 · Version 1.2.0 · läuft seit 1 h 05 min · bereit · Neustarts …
-//   Warteschlange … · Cache-Treffer …
-//   Letzter Prüflauf 14:30: 120 Units in 8 s
-//   Speicher: je Bereich ein Balken gegen den Maßstab (Budget bzw. darüber
-//   der Prozessspeicher), senkrechter Strich beim Budget, darunter „Prozess
-//   gesamt“; über dem Budget in Warnfarbe mit dem Hinweis „Verwendungen
-//   werden ausgelagert“.
-//   Tabellen: langsamste Units (ms), Regeln (ms, Aufrufe), Anfragen (Anzahl,
-//   Mittel, Maximum, Fehler). Doppelklick auf eine Unit meldet OnOpenUnit,
-//   auf eine Regel OnOpenRule.
-//   [Aktualisieren] [Index neu aufbauen] [Diagnosepaket erstellen …]  Stand …
-// Zwei Reiter: „Server“ (alles oben) und „KI-Assistenten“ (#2611, TAtlasServerAssistants): je laufendem
-// MCP-Prozess eine Zeile mit Client, Beginn und Summen, darunter Werkzeuge, Ressourcen und Prompts aller
-// Sitzungen mit Aufrufen, Fehlern, Dauer, Antwortgröße und letztem fehlgeschlagenem Aufruf; auffällige
-// Fehlerquoten in Fehlerfarbe. Die Sitzungen liest die IDE-Schicht aus den Statusdateien (TMcpAssistantSessions);
-// die Knopfleiste gilt für beide Reiter.
-// Die Zahlen kommen als TAtlasServerSnapshot (Core); abgefragt wird nicht
-// hier, sondern in der IDE-Schicht. Speicherbalken (TAtlasServerMemoryChart),
-// Tabellen (TAtlasServerTables) und Knopfleiste (TAtlasServerButtons) sind
-// eigene Steuerelemente; der Frame setzt sie zusammen. Die Listen sind virtuell (OwnerData),
-// damit sie auch ohne Fenster gefüllt werden können. Die DFM ist leer, weil
-// TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
-// aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Fensters „Atlas-Server“: Prozess, Warteschlange, Speicher, langsame Units und Regeln,
+/// Knöpfe.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Server“ (#1356), reine VCL:
+///   Prozess 4711 · Version 1.2.0 · läuft seit 1 h 05 min · bereit · Neustarts …
+///   Warteschlange … · Cache-Treffer …
+///   Letzter Prüflauf 14:30: 120 Units in 8 s
+///   Speicher: je Bereich ein Balken gegen den Maßstab (Budget bzw. darüber
+///   der Prozessspeicher), senkrechter Strich beim Budget, darunter „Prozess
+///   gesamt“; über dem Budget in Warnfarbe mit dem Hinweis „Verwendungen
+///   werden ausgelagert“.
+///   Tabellen: langsamste Units (ms), Regeln (ms, Aufrufe), Anfragen (Anzahl,
+///   Mittel, Maximum, Fehler). Doppelklick auf eine Unit meldet OnOpenUnit,
+///   auf eine Regel OnOpenRule.
+///   [Aktualisieren] [Index neu aufbauen] [Diagnosepaket erstellen …]  Stand …
+/// Zwei Reiter: „Server“ (alles oben) und „KI-Assistenten“ (#2611, TAtlasServerAssistants): je laufendem
+/// MCP-Prozess eine Zeile mit Client, Beginn und Summen, darunter Werkzeuge, Ressourcen und Prompts aller
+/// Sitzungen mit Aufrufen, Fehlern, Dauer, Antwortgröße und letztem fehlgeschlagenem Aufruf; auffällige
+/// Fehlerquoten in Fehlerfarbe. Die Sitzungen liest die IDE-Schicht aus den Statusdateien (TMcpAssistantSessions);
+/// die Knopfleiste gilt für beide Reiter.
+/// Die Zahlen kommen als TAtlasServerSnapshot (Core); abgefragt wird nicht
+/// hier, sondern in der IDE-Schicht. Speicherbalken (TAtlasServerMemoryChart),
+/// Tabellen (TAtlasServerTables) und Knopfleiste (TAtlasServerButtons) sind
+/// eigene Steuerelemente; der Frame setzt sie zusammen. Die Listen sind virtuell (OwnerData),
+/// damit sie auch ohne Fenster gefüllt werden können. Die DFM ist leer, weil
+/// TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
+/// aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Base.Platform.Status.ServerFrame;
 
 interface
 
@@ -52,18 +54,25 @@ type
     FKey: string;
     FLabelWidth: Integer;
     FValueWidth: Integer;
+    /// <summary>AValue bei 96 dpi in Pixeln der Anzeige.</summary>
     function Px(AValue: Integer): Integer;
+    /// <summary>Höhe einer Zeile des Diagramms.</summary>
     function RowHeight: Integer;
+    /// <summary>Text des Gesamtspeichers, mit Budget, falls gesetzt.</summary>
     function TotalText: string;
     /// <summary>Alles, was Paint zeigt, als Text: gleicher Schlüssel, kein Neuzeichnen.</summary>
     function DisplayKey: string;
+    /// <summary>Zeichnet einen Balken mit dem Anteil AFraction, mit AWarnColor in der Warnfarbe.</summary>
     procedure DrawBar(const ABar: TRect; AFraction: Double; AWarnColor: Boolean);
+    /// <summary>Zeichnet die Zeile AIndex mit Beschriftung, Wert und Balken.</summary>
     procedure DrawRow(AIndex: Integer; const ACaption, AValue: string; AFraction: Double; AWarnColor: Boolean);
   protected
     procedure Paint; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Zeigt den Stand ASnapshot; zeichnet nur neu, wenn sich Sichtbares geändert hat.</summary>
     procedure Display(const ASnapshot: TAtlasServerSnapshot; ARunning: Boolean);
+    /// <summary>Übernimmt die Farben AColors.</summary>
     procedure SetColors(const AColors: TAtlasColors);
   end;
 
@@ -78,16 +87,22 @@ type
     FKey: string;
     FOnOpenUnit: TProc<TAtlasServerSlowUnit>;
     FOnOpenRule: TProc<string>;
+    /// <summary>AValue bei 96 dpi in Pixeln der Anzeige.</summary>
     function Px(AValue: Integer): Integer;
     /// <summary>Tabelle mit den Spalten AColumns; AWidths in logischen Pixeln (96 dpi), skaliert über die Liste.
     /// </summary>
     function NewList(const AColumns: array of string; const AWidths: array of Integer): TListView;
     /// <summary>Alle Zellen als Text: gleicher Schlüssel, kein Neuzeichnen.</summary>
     function DisplayKey: string;
+    /// <summary>Liefert der virtuellen Liste die Spalten einer langsamen Unit.</summary>
     procedure UnitsData(Sender: TObject; Item: TListItem);
+    /// <summary>Liefert der virtuellen Liste die Spalten einer langsamen Regel.</summary>
     procedure RulesData(Sender: TObject; Item: TListItem);
+    /// <summary>Liefert der virtuellen Liste die Spalten einer Anfrage.</summary>
     procedure RequestsData(Sender: TObject; Item: TListItem);
+    /// <summary>Doppelklick: öffnet die gewählte Unit.</summary>
     procedure UnitsDblClick(Sender: TObject);
+    /// <summary>Doppelklick: öffnet die gewählte Regel.</summary>
     procedure RulesDblClick(Sender: TObject);
   protected
     procedure Resize; override;
@@ -98,11 +113,17 @@ type
     procedure Display(const ASnapshot: TAtlasServerSnapshot; AWithWindow: Boolean);
     /// <summary>Wie ein Doppelklick auf Zeile AIndex der Units bzw. Regeln (für Tests und Tastatur).</summary>
     procedure OpenUnit(AIndex: Integer);
+    /// <summary>Reicht die Kennung der Regel AIndex an OnOpenRule.</summary>
     procedure OpenRule(AIndex: Integer);
+    /// <summary>Liste der langsamen Units.</summary>
     property Units: TListView read FUnits;
+    /// <summary>Liste der langsamen Regeln.</summary>
     property Rules: TListView read FRules;
+    /// <summary>Liste der Anfragen.</summary>
     property Requests: TListView read FRequests;
+    /// <summary>Öffnet eine langsame Unit.</summary>
     property OnOpenUnit: TProc<TAtlasServerSlowUnit> read FOnOpenUnit write FOnOpenUnit;
+    /// <summary>Öffnet eine Regel über ihre Kennung.</summary>
     property OnOpenRule: TProc<string> read FOnOpenRule write FOnOpenRule;
   end;
 
@@ -117,10 +138,14 @@ type
     FRows: TArray<TMcpAssistantRow>;
     FKey: string;
     FColors: TAtlasColors;
+    /// <summary>Liefert der virtuellen Liste die Spalten der Zeile Item.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
+    /// <summary>Zeichnet auffällige Zeilen in der Fehlerfarbe.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Zeile gewählt: Einzelheiten zeigen.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Zeigt die Einzelheiten der gewählten Zeile.</summary>
     procedure UpdateDetail;
   public
     constructor Create(AOwner: TComponent); override;
@@ -128,13 +153,17 @@ type
     /// <summary>Sitzungen zeigen; AWithWindow False: Die Anzahl der virtuellen Liste setzt der nächste Aufruf mit
     /// Fenster.</summary>
     procedure Display(const ASessions: TArray<TMcpAssistantSession>; AWithWindow: Boolean);
+    /// <summary>Übernimmt die Farben AColors.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Zellen der Zeile AIndex (für Tests); nil bei ungültigem Index.</summary>
     function Cells(AIndex: Integer): TArray<string>;
     /// <summary>Zeile AIndex ist auffällig (Fehlerfarbe).</summary>
     function Conspicuous(AIndex: Integer): Boolean;
+    /// <summary>Zusammenfassung über der Liste.</summary>
     property Summary: TLabel read FSummary;
+    /// <summary>Liste der Assistenten.</summary>
     property List: TListView read FList;
+    /// <summary>Einzelheiten der gewählten Zeile.</summary>
     property Detail: TLabel read FDetail;
   end;
 
@@ -150,15 +179,23 @@ type
     FOnPackage: TProc;
     /// <summary>Knopf mit der Breite AWidth in logischen Pixeln (96 dpi).</summary>
     function NewButton(const ACaption: string; AWidth: Integer): TButton;
+    /// <summary>Knopf geklickt: ruft die passende Aktion.</summary>
     procedure ButtonClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Knopf zum Auffrischen.</summary>
     property RefreshButton: TButton read FRefresh;
+    /// <summary>Knopf zum Neuaufbau.</summary>
     property RebuildButton: TButton read FRebuild;
+    /// <summary>Knopf für das Diagnosepaket.</summary>
     property PackageButton: TButton read FPackage;
+    /// <summary>Hinweiszeile.</summary>
     property Note: TLabel read FNote;
+    /// <summary>Auffrischen.</summary>
     property OnRefresh: TProc read FOnRefresh write FOnRefresh;
+    /// <summary>Neu aufbauen.</summary>
     property OnRebuild: TProc read FOnRebuild write FOnRebuild;
+    /// <summary>Diagnosepaket erstellen.</summary>
     property OnPackage: TProc read FOnPackage write FOnPackage;
   end;
 
@@ -184,8 +221,11 @@ type
     function NewLine(APrevious: TControl): TLabel;
     /// <summary>ALabel als Zeile unter APrevious setzen.</summary>
     function PlaceLine(ALabel: TLabel; APrevious: TControl): TLabel;
+    /// <summary>Schreibt die Zeilen nach dem Stand; ohne laufenden Server leer. Gleiche Texte bleiben stehen.</summary>
     procedure UpdateTexts;
+    /// <summary>Richtet „Leiste anpassen“ für Knöpfe und Hinweiszeile ein.</summary>
     procedure CustomizeBar;
+    /// <summary>Schreibt die Kopfzeile mit Prozess, Version, Laufzeit, Zustand und Neustarts.</summary>
     procedure UpdateServerTexts;
     /// <summary>Reiter in FPages, zunächst verborgen (ohne Fenster scheitert ein sichtbarer Reiter).</summary>
     function NewTab(const ACaption: string): TTabSheet;
@@ -199,18 +239,29 @@ type
     /// <summary>Stand zeigen. ARunning False: Server läuft nicht (Snapshot leer); ARestarts aus der IDE-Schicht.
     /// </summary>
     procedure SetSnapshot(const ASnapshot: TAtlasServerSnapshot; ARunning: Boolean; ARestarts: Integer);
+    /// <summary>Übernimmt die Farben AColors in alle Teile.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Hinweis neben den Knöpfen, z. B. „Stand 14:30:05“.</summary>
     procedure ShowNote(const AText: string);
+    /// <summary>Gezeigter Stand.</summary>
     property Snapshot: TAtlasServerSnapshot read FSnapshot;
+    /// <summary>Kopfzeile.</summary>
     property Header: TLabel read FHeader;
+    /// <summary>Zeile der Warteschlange.</summary>
     property QueueLine: TLabel read FQueue;
+    /// <summary>Zeile des letzten Prüflaufs.</summary>
     property CheckRunLine: TLabel read FCheckRun;
+    /// <summary>Hinweis bei überschrittenem Speicherbudget.</summary>
     property OverBudget: TLabel read FOverBudget;
+    /// <summary>Tabellen der langsamen Units, Regeln und Anfragen.</summary>
     property Tables: TAtlasServerTables read FTables;
+    /// <summary>Leiste mit den Knöpfen.</summary>
     property Buttons: TAtlasServerButtons read FButtons;
+    /// <summary>Reiter.</summary>
     property Pages: TPageControl read FPages;
+    /// <summary>Reiter der Assistenten.</summary>
     property AssistantsTab: TTabSheet read FAssistantsTab;
+    /// <summary>Inhalt des Reiters der Assistenten.</summary>
     property Assistants: TAtlasServerAssistants read FAssistants;
   end;
 

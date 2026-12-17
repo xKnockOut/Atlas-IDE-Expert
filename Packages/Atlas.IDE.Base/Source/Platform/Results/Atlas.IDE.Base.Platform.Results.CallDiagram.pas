@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Base.Platform.Results.CallDiagram;
-
-// Diagrammansicht der Aufrufhierarchie (#1122), reine VCL: zeichnet das
-// Layout von TAtlasCallDiagram mit TAtlasCallView in den Farben des
-// IDE-Themas (TAtlasColors). Kästen mit Methodenname und Fundstelle; Kanten
-// als Bogen von Spalte zu Spalte, über ein Interface oder eine virtuelle
-// Methode gestrichelt mit der Zahl der Umsetzungen; Rekursion als Bogen
-// zurück zum Vorfahren in Warnfarbe; „+ N …“ fasst weitere Kinder zusammen.
-// Bedienung wie die HTML-Datei: Klick auf einen Kasten lädt die nächste
-// Ebene über OnLoad (die vorhandenen Anfragen der Aufrufhierarchie) bzw.
-// klappt zu und auf, Klick auf „+ N …“ zeigt alle, Doppelklick oder Enter
-// springt über OnOpen in den Code, Leertaste klappt auf und zu, Ziehen
-// verschiebt, Mausrad zoomt um den Mauszeiger, + und − zoomen, 0 passt ein.
-// OnLoad antwortet später (aus dem Hintergrund) oder gleich; solange ein Knoten lädt, fragt ein zweiter Klick nicht
-// erneut, und nach ShowRoots verfällt die Antwort für die vorigen Wurzeln.
-// Text wird erst mit Fenster gemessen (Paint), nie im Konstruktor.
+﻿/// <summary>Diagrammansicht der Aufrufhierarchie in den Farben des IDE-Themas.</summary>
+/// <remarks>
+/// Diagrammansicht der Aufrufhierarchie (#1122), reine VCL: zeichnet das
+/// Layout von TAtlasCallDiagram mit TAtlasCallView in den Farben des
+/// IDE-Themas (TAtlasColors). Kästen mit Methodenname und Fundstelle; Kanten
+/// als Bogen von Spalte zu Spalte, über ein Interface oder eine virtuelle
+/// Methode gestrichelt mit der Zahl der Umsetzungen; Rekursion als Bogen
+/// zurück zum Vorfahren in Warnfarbe; „+ N …“ fasst weitere Kinder zusammen.
+/// Bedienung wie die HTML-Datei: Klick auf einen Kasten lädt die nächste
+/// Ebene über OnLoad (die vorhandenen Anfragen der Aufrufhierarchie) bzw.
+/// klappt zu und auf, Klick auf „+ N …“ zeigt alle, Doppelklick oder Enter
+/// springt über OnOpen in den Code, Leertaste klappt auf und zu, Ziehen
+/// verschiebt, Mausrad zoomt um den Mauszeiger, + und − zoomen, 0 passt ein.
+/// OnLoad antwortet später (aus dem Hintergrund) oder gleich; solange ein Knoten lädt, fragt ein zweiter Klick nicht
+/// erneut, und nach ShowRoots verfällt die Antwort für die vorigen Wurzeln.
+/// Text wird erst mit Fenster gemessen (Paint), nie im Konstruktor.</remarks>
+unit Atlas.IDE.Base.Platform.Results.CallDiagram;
 
 interface
 
@@ -61,12 +62,19 @@ type
     FHintBox: Integer;
     FDrag: TDrag;
     FHandlers: THandlers;
+    /// <summary>Übernimmt die nachgeladenen Kinder AChildren des Kastens ANode, wenn ATicket noch gilt.</summary>
     procedure ChildrenLoaded(ATicket, ANode: Integer; const AChildren: TArray<TAtlasHierarchyItem>);
+    /// <summary>Bildschirmrechteck des Kastens ABox.</summary>
     function BoxRect(ABox: Integer): TRect;
+    /// <summary>Lesezugriff auf ProjectOnly.</summary>
     function GetProjectOnly: Boolean;
+    /// <summary>Schreibzugriff auf IsProjectFile.</summary>
     procedure SetIsProjectFile(const AValue: TFunc<string, Boolean>);
+    /// <summary>Schreibzugriff auf ProjectOnly; baut das Layout neu.</summary>
     procedure SetProjectOnly(AValue: Boolean);
+    /// <summary>Holt das Layout neu und zeichnet.</summary>
     procedure Relayout;
+    /// <summary>Tooltip zum Kasten ABox; außerhalb ein allgemeiner Hinweis.</summary>
     function BoxHint(ABox: Integer): string;
   protected
     procedure Paint; override;
@@ -86,21 +94,30 @@ type
     procedure ToggleNode(ANode: Integer);
     /// <summary>Wie ein Klick auf einen Kasten des Layouts (Aufruf oder „+ N …“).</summary>
     procedure ClickBox(ABox: Integer);
+    /// <summary>Passt die Ansicht in die Fläche ein.</summary>
     procedure FitView;
     /// <summary>Gewählte Stelle über OnOpen öffnen (Doppelklick, Enter).</summary>
     procedure OpenSelected;
+    /// <summary>Zoomt um AFactor um die Mitte.</summary>
     procedure ZoomBy(AFactor: Double);
     /// <summary>Eigenständige HTML-Datei mit den geladenen Ebenen (TAtlasCallDiagram.Html).</summary>
     function Html(const ATitle: string): string;
+    /// <summary>Diagramm mit Kästen und Kanten.</summary>
     property Diagram: TAtlasCallDiagram read FDiagram;
+    /// <summary>Aktuelles Layout.</summary>
     property Layout: TAtlasCallLayout read FLayout;
+    /// <summary>Ausschnitt und Zoom.</summary>
     property View: TAtlasCallView read FView;
+    /// <summary>Gewählter Kasten.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Nur Aufrufe im Projekt zeigen.</summary>
     property ProjectOnly: Boolean read GetProjectOnly write SetProjectOnly;
     /// <summary>Gehört die Datei zu einem Projekt der Gruppe? Vor ShowRoots setzen; nil: alle.</summary>
     // lsp-ignore: write-only-property -- reicht nur an das Diagramm weiter
     property IsProjectFile: TFunc<string, Boolean> write SetIsProjectFile;
+    /// <summary>Lädt die Kinder eines Kastens nach.</summary>
     property OnLoad: TAtlasCallLoad read FHandlers.OnLoad write FHandlers.OnLoad;
+    /// <summary>Öffnet die Fundstelle eines Kastens.</summary>
     property OnOpen: TAtlasCallOpen read FHandlers.OnOpen write FHandlers.OnOpen;
   end;
 

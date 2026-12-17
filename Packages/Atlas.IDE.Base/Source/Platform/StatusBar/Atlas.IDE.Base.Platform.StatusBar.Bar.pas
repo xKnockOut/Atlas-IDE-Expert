@@ -1,38 +1,39 @@
-﻿unit Atlas.IDE.Base.Platform.StatusBar.Bar;
-
-// Atlas-Statusleiste (#1155), Darstellung: eine Zeile unten am Editor, über der
-// Statuszeile der IDE. Die Höhe hängt nur von der DPI ab, nie vom Inhalt.
-// - SetView setzt den Inhalt (TAtlasStatusBarView); gleicher Inhalt zeichnet
-//   nicht neu. Elemente in der Reihenfolge von View.Items:
-//   status: Punkt in Zustandsfarbe und Text („Atlas · bereit“), dahinter bei
-//   eingeschalteten Benachrichtigungen immer deren Plakette mit der Zahl der
-//   ungelesenen, auch 0 (#1234, Klick: OnBadge), und die Zusatzfelder der
-//   Module (View.Extras, z. B. „interface-Änderung“ der Unit-Beziehungen;
-//   Klick: OnExtra mit ihrer Kennung; mit Zustand ein Punkt in dessen Farbe
-//   davor, #1777);
-//   findings: Zähler je Art mit den Symbolen aus „Atlas-Prüfung“;
-//   liveCheck: „live · geprüft vor 2 s“, „prüft …“, „beim Speichern“;
-//   method: „ƒ TFoo.Bar · 4 Zeilen · CC 2“, über der Grenze in Warnfarbe.
-//   Rechts außen steht immer das Zahnrad.
-// - Passt nicht alles, verteilt TAtlasStatusBarLayout die Breite: Die Methode
-//   kürzt ihren Namen zuerst (mit „…“), die Kennzahlen bleiben; nichts bricht
-//   um.
-// - Klick (beim Loslassen über dem Element; das Verlassen der Leiste zwischen
-//   Drücken und Loslassen bricht nicht ab, siehe Editorleiste #1101): Status
-//   meldet OnStatus, ein Zähler OnFinding mit seiner Art, die Live-Prüfung
-//   OnLiveCheck (alle Units neu prüfen, #1231), die Methode OnMethod, das
-//   Zahnrad öffnet das Menü „Leiste anpassen“. Doppelklick auf
-//   die Zähler meldet OnFindingsOpen, auf den Status OnStatusOpen (Fenster
-//   „Atlas-Server“, #1356). Rechtsklick auf den Status meldet
-//   OnStatusContext, auf ein Zusatzfeld mit HasContext OnExtra mit AContext (#1777),
-//   sonst öffnet er das Menü. WM_CONTEXTMENU behandelt die
-//   Leiste selbst; es geht nicht an das Editorfenster der IDE weiter.
-// - Menü „Leiste anpassen“: jedes Element mit Haken (OnToggleItem), darunter
-//   „Statusleiste ausblenden“ (OnHide).
-// - Tooltip je Element (View); das Zahnrad nennt „Leiste anpassen …“.
-// - Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü und
-//   OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248). Teil im Vorfahr:
-//   Ord(Element) * SubSlots + Unterteil + 1 (Zähler bzw. Zusatzfeld, sonst -1).
+﻿/// <summary>Atlas-Statusleiste: eine Zeile unten am Editor, über der Statuszeile der IDE.</summary>
+/// <remarks>
+/// Atlas-Statusleiste (#1155), Darstellung: eine Zeile unten am Editor, über der
+/// Statuszeile der IDE. Die Höhe hängt nur von der DPI ab, nie vom Inhalt.
+/// - SetView setzt den Inhalt (TAtlasStatusBarView); gleicher Inhalt zeichnet
+///   nicht neu. Elemente in der Reihenfolge von View.Items:
+///   status: Punkt in Zustandsfarbe und Text („Atlas · bereit“), dahinter bei
+///   eingeschalteten Benachrichtigungen immer deren Plakette mit der Zahl der
+///   ungelesenen, auch 0 (#1234, Klick: OnBadge), und die Zusatzfelder der
+///   Module (View.Extras, z. B. „interface-Änderung“ der Unit-Beziehungen;
+///   Klick: OnExtra mit ihrer Kennung; mit Zustand ein Punkt in dessen Farbe
+///   davor, #1777);
+///   findings: Zähler je Art mit den Symbolen aus „Atlas-Prüfung“;
+///   liveCheck: „live · geprüft vor 2 s“, „prüft …“, „beim Speichern“;
+///   method: „ƒ TFoo.Bar · 4 Zeilen · CC 2“, über der Grenze in Warnfarbe.
+///   Rechts außen steht immer das Zahnrad.
+/// - Passt nicht alles, verteilt TAtlasStatusBarLayout die Breite: Die Methode
+///   kürzt ihren Namen zuerst (mit „…“), die Kennzahlen bleiben; nichts bricht
+///   um.
+/// - Klick (beim Loslassen über dem Element; das Verlassen der Leiste zwischen
+///   Drücken und Loslassen bricht nicht ab, siehe Editorleiste #1101): Status
+///   meldet OnStatus, ein Zähler OnFinding mit seiner Art, die Live-Prüfung
+///   OnLiveCheck (alle Units neu prüfen, #1231), die Methode OnMethod, das
+///   Zahnrad öffnet das Menü „Leiste anpassen“. Doppelklick auf
+///   die Zähler meldet OnFindingsOpen, auf den Status OnStatusOpen (Fenster
+///   „Atlas-Server“, #1356). Rechtsklick auf den Status meldet
+///   OnStatusContext, auf ein Zusatzfeld mit HasContext OnExtra mit AContext (#1777),
+///   sonst öffnet er das Menü. WM_CONTEXTMENU behandelt die
+///   Leiste selbst; es geht nicht an das Editorfenster der IDE weiter.
+/// - Menü „Leiste anpassen“: jedes Element mit Haken (OnToggleItem), darunter
+///   „Statusleiste ausblenden“ (OnHide).
+/// - Tooltip je Element (View); das Zahnrad nennt „Leiste anpassen …“.
+/// - Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü und
+///   OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248). Teil im Vorfahr:
+///   Ord(Element) * SubSlots + Unterteil + 1 (Zähler bzw. Zusatzfeld, sonst -1).</remarks>
+unit Atlas.IDE.Base.Platform.StatusBar.Bar;
 
 interface
 
@@ -101,7 +102,9 @@ type
     MethodDetail: string;
     MethodHint: string;
     MethodOver: Boolean;
+    /// <summary>True, wenn AOther denselben Inhalt hat.</summary>
     function SameAs(const AOther: TAtlasStatusBarView): Boolean;
+    /// <summary>True, wenn AOther dieselben Zusatzfelder hat.</summary>
     function SameExtras(const AOther: TAtlasStatusBarView): Boolean;
     /// <summary>Zahl auf der Plakette: bis 99, darüber „99+“.</summary>
     function BadgeText: string;
@@ -125,6 +128,7 @@ type
     Gear: TRect;
     /// <summary>Fläche des Elements bei Höhe AHeight; leer, wenn es nicht in der Leiste steht.</summary>
     function PartRect(APart: TAtlasStatusBarPart; AHeight: Integer): TRect;
+    /// <summary>Rechteck der Zahl für die Art AKind bei der Höhe AHeight.</summary>
     function KindRect(AKind: TAtlasFindingKind; AHeight: Integer): TRect;
     /// <summary>Fläche des Zusatzfelds AIndex (View.Extras); leer, wenn es nicht in der Leiste steht.</summary>
     function ExtraRect(AIndex, AHeight: Integer): TRect;
@@ -144,6 +148,7 @@ type
     ItemCaptions: TArray<string>;
     Customize: string;
     Hide: string;
+    /// <summary>Texte mit den Namen der Elemente AItemCaptions und den Menütexten ACustomize und AHide.</summary>
     class function Create(const AItemCaptions: TArray<string>; const ACustomize, AHide: string): TAtlasStatusBarTexts;
       static;
   end;
@@ -173,8 +178,11 @@ type
     FMenu: TPopupMenu;
     FTexts: TAtlasStatusBarTexts;
     FEvents: TAtlasStatusBarEvents;
+    /// <summary>Rechnet die Lage der Elemente, einmal je Inhalt und Schrift.</summary>
     procedure Layout;
+    /// <summary>Element am Punkt AX, AY.</summary>
     function ElementAt(AX, AY: Integer): TAtlasStatusBarPart;
+    /// <summary>Schrift geändert: Lage neu rechnen.</summary>
     procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
   protected
     function PartAt(X, Y: Integer): Integer; override;
@@ -189,6 +197,7 @@ type
     procedure DblClick; override;
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
   public
+    /// <summary>Zeigt den Inhalt AView; gleicher Inhalt zeichnet nicht neu.</summary>
     procedure SetView(const AView: TAtlasStatusBarView);
     /// <summary>Fläche des Elements (Client); leer, wenn es nicht in der Leiste steht.</summary>
     function PartRect(APart: TAtlasStatusBarPart): TRect;
@@ -204,24 +213,32 @@ type
     procedure DoubleClickAt(AX, AY: Integer);
     /// <summary>Menü „Leiste anpassen“ aufbauen, ohne es zu zeigen (für Tests und Popup).</summary>
     function BuildMenu: TPopupMenu;
+    /// <summary>Gezeigter Inhalt.</summary>
     property View: TAtlasStatusBarView read FView;
     /// <summary>Menütexte und Tooltip des Zahnrads.</summary>
     property Texts: TAtlasStatusBarTexts read FTexts write FTexts;
+    /// <summary>Klick auf den Status.</summary>
     property OnStatus: TProc<TPoint> read FEvents.Status write FEvents.Status;
+    /// <summary>Rechtsklick auf den Status.</summary>
     property OnStatusContext: TProc<TPoint> read FEvents.StatusContext write FEvents.StatusContext;
     /// <summary>Klick auf die Plakette (#1234): linke Oberkante der Plakette (Bildschirm).</summary>
     property OnBadge: TProc<TPoint> read FEvents.Badge write FEvents.Badge;
     /// <summary>Klick auf ein Zusatzfeld (Kennung, linke Oberkante); Rechtsklick nur bei HasContext (AContext).
     /// </summary>
     property OnExtra: TAtlasStatusBarExtraEvent read FEvents.Extra write FEvents.Extra;
+    /// <summary>Klick auf die Zahl einer Art.</summary>
     property OnFinding: TAtlasStatusBarKindEvent read FEvents.Finding write FEvents.Finding;
+    /// <summary>Öffnet die Liste der Befunde.</summary>
     property OnFindingsOpen: TProc read FEvents.FindingsOpen write FEvents.FindingsOpen;
     /// <summary>Doppelklick auf den Status (#1356); nil = nichts.</summary>
     property OnStatusOpen: TProc read FEvents.StatusOpen write FEvents.StatusOpen;
     /// <summary>Klick auf die Live-Prüfung: alle Units neu prüfen (#1231).</summary>
     property OnLiveCheck: TProc read FEvents.LiveCheck write FEvents.LiveCheck;
+    /// <summary>Klick auf die Methode.</summary>
     property OnMethod: TProc read FEvents.Method write FEvents.Method;
+    /// <summary>Blendet ein Element ein oder aus.</summary>
     property OnToggleItem: TAtlasStatusBarItemEvent read FEvents.ToggleItem write FEvents.ToggleItem;
+    /// <summary>Blendet die Leiste aus.</summary>
     property OnHide: TProc read FEvents.Hide write FEvents.Hide;
   end;
 

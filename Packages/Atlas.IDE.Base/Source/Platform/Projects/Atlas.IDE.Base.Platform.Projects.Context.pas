@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Base.Platform.Projects.Context;
-
-// Projektkontext aus der laufenden IDE (#396): Konfiguration und Plattform
-// des Projekts, bedingte Symbole, Suchpfade und Unit-Namespaces aus den
-// Optionen der aktiven Konfiguration für die aktive Plattform (mit geerbten
-// Werten, auch ungespeicherte Änderungen), Bibliothekspfade aus den
-// Bibliotheksoptionen der laufenden IDE (auch mit eigenem Profil -r) und ihre
-// Version. Nur im Hauptthread aufrufen.
-//
-// Ob GetValue(…, True) die geerbten Werte wirklich einsetzt, ist nur in der
-// IDE prüfbar. Deshalb: Steht danach noch $(DCC_Define) im Wert, setzt das
-// Plugin die Elternkonfigurationen selbst ein; fehlt die
-// Konfigurationsschnittstelle oder wirft sie, gelten die Projektoptionen
-// (IOTAProjectOptions.Values). Welcher Weg galt, steht in Source und mit
-// Diagnose=1 im Protokoll.
-//
-// Macros (#759): Werte für $(…) in Such- und Bibliothekspfaden wie die IDE
-// sie kennt; berechnet in Atlas.IDE.Base.Platform.Projects.Macros.
-//
-// Präfixe (#452): Read übernimmt die Vorgaben unter "naming" aus der
-// Projektdatei .atlas (#486, nur wenn sie eingeschaltet und gültig ist),
-// ebenso die eigenen Formatroutinen unter "formatFunctions" (#451).
+﻿/// <summary>Projektkontext aus der laufenden IDE: Konfiguration, Plattform, Symbole, Suchpfade und
+/// Namespaces.</summary>
+/// <remarks>
+/// Projektkontext aus der laufenden IDE (#396): Konfiguration und Plattform
+/// des Projekts, bedingte Symbole, Suchpfade und Unit-Namespaces aus den
+/// Optionen der aktiven Konfiguration für die aktive Plattform (mit geerbten
+/// Werten, auch ungespeicherte Änderungen), Bibliothekspfade aus den
+/// Bibliotheksoptionen der laufenden IDE (auch mit eigenem Profil -r) und ihre
+/// Version. Nur im Hauptthread aufrufen.
+///
+/// Ob GetValue(…, True) die geerbten Werte wirklich einsetzt, ist nur in der
+/// IDE prüfbar. Deshalb: Steht danach noch $(DCC_Define) im Wert, setzt das
+/// Plugin die Elternkonfigurationen selbst ein; fehlt die
+/// Konfigurationsschnittstelle oder wirft sie, gelten die Projektoptionen
+/// (IOTAProjectOptions.Values). Welcher Weg galt, steht in Source und mit
+/// Diagnose=1 im Protokoll.
+///
+/// Macros (#759): Werte für $(…) in Such- und Bibliothekspfaden wie die IDE
+/// sie kennt; berechnet in Atlas.IDE.Base.Platform.Projects.Macros.
+///
+/// Präfixe (#452): Read übernimmt die Vorgaben unter "naming" aus der
+/// Projektdatei .atlas (#486, nur wenn sie eingeschaltet und gültig ist),
+/// ebenso die eigenen Formatroutinen unter "formatFunctions" (#451).</remarks>
+unit Atlas.IDE.Base.Platform.Projects.Context;
 
 interface
 

@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Commands;
-
-// Befehle des Ergebnisfensters (#400) im Menü Atlas und in der
-// Befehlspalette: Referenzen (samt Fundstellen in .dfm) und
-// Implementierungen des Symbols am Cursor, Aufrufer und Aufrufe, Vorfahren und
-// Nachfahren als Baum, dessen Ebenen beim Aufklappen nachgeladen werden, und
-// die projektweite Symbolsuche in einem Fenster wie die Befehlspalette. Das
-// Aufrufdiagramm (#1122) zeigt die Aufrufhierarchie gleich als Diagramm,
-// ausgehend; nur solange callHierarchy.diagram an ist.
-// Vor jeder Anfrage bekommt der Server den aktuellen Text der offenen Dateien; Text und Abgleich der Puffer reicht die
-// Shell als TAtlasResultsEditing herein (UseEditing).
-// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.
-// Alle Anfragen an den Server laufen im Hintergrund (TAtlasBackgroundQueue), die Suchen gehen über das ganze
-// Projekt und dürfen die IDE nicht anhalten: Referenzen (Befehl, Brotkrumen, „Verwendungen“ im Tooltip),
-// Implementierungen, Hierarchien, Datenfluss und das Aufklappen ihrer Bäume. Ein Befehl während eines laufenden
-// ersetzt ihn (nur der jüngste zeigt sein Ergebnis); Aufklappen reiht sich ein. Einträge und Ergebnisfenster
-// entstehen im Hauptthread.
-// Datenfluss (#690): „Woher kommt der Wert?“ und „Wohin geht der Wert?“ als Baum; jede aufgeklappte Quelle
-// fragt mit dem Pfad ihrer Vorfahren und den Filtern der ersten Anfrage nach (navigation.dataFlow).
+﻿/// <summary>Befehle des Ergebnisfensters: Referenzen, Implementierungen, Hierarchien, Datenfluss und
+/// Symbolsuche.</summary>
+/// <remarks>
+/// Befehle des Ergebnisfensters (#400) im Menü Atlas und in der
+/// Befehlspalette: Referenzen (samt Fundstellen in .dfm) und
+/// Implementierungen des Symbols am Cursor, Aufrufer und Aufrufe, Vorfahren und
+/// Nachfahren als Baum, dessen Ebenen beim Aufklappen nachgeladen werden, und
+/// die projektweite Symbolsuche in einem Fenster wie die Befehlspalette. Das
+/// Aufrufdiagramm (#1122) zeigt die Aufrufhierarchie gleich als Diagramm,
+/// ausgehend; nur solange callHierarchy.diagram an ist.
+/// Vor jeder Anfrage bekommt der Server den aktuellen Text der offenen Dateien; Text und Abgleich der Puffer reicht die
+/// Shell als TAtlasResultsEditing herein (UseEditing).
+/// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.
+/// Alle Anfragen an den Server laufen im Hintergrund (TAtlasBackgroundQueue), die Suchen gehen über das ganze
+/// Projekt und dürfen die IDE nicht anhalten: Referenzen (Befehl, Brotkrumen, „Verwendungen“ im Tooltip),
+/// Implementierungen, Hierarchien, Datenfluss und das Aufklappen ihrer Bäume. Ein Befehl während eines laufenden
+/// ersetzt ihn (nur der jüngste zeigt sein Ergebnis); Aufklappen reiht sich ein. Einträge und Ergebnisfenster
+/// entstehen im Hauptthread.
+/// Datenfluss (#690): „Woher kommt der Wert?“ und „Wohin geht der Wert?“ als Baum; jede aufgeklappte Quelle
+/// fragt mit dem Pfad ihrer Vorfahren und den Filtern der ersten Anfrage nach (navigation.dataFlow).</remarks>
+unit Atlas.IDE.Base.Platform.Results.Commands;
 
 interface
 
@@ -56,23 +58,33 @@ type
     /// <summary>Befehl: AWork im Hintergrund, danach AShow im Hauptthread; ersetzt einen laufenden Befehl. Scheitert
     /// die Anfrage, nur eine Zeile in der Meldungsansicht und AFailed (darf nil sein).</summary>
     class procedure RunCommand(const AWork, AShow, AFailed: TProc); static;
+    /// <summary>Zeigt die Fundstellen ALocations des Symbols AName als Referenzen; danach ADone mit der
+    /// Anzahl.</summary>
     class procedure ShowReferenceList(const AName: string; const ALocations: TArray<TLspLocation>;
       const ADone: TAtlasReferencesDone); static;
+    /// <summary>Zeigt die Implementierungen ALocations von AName; bei genau einer springt es gleich hin.</summary>
     class procedure ShowImplementationList(const AName: string; const ALocations: TArray<TLspLocation>); static;
+    /// <summary>Zeigt die erste Ebene ARoots der Hierarchie, mit AAsDiagram gleich als Diagramm; ohne Treffer eine
+    /// Meldung.</summary>
     class procedure ShowHierarchyRoots(ADirection: TAtlasHierarchyDirection; const ARoots: TArray<TAtlasHierarchyItem>;
       AAsDiagram: Boolean); static;
+    /// <summary>Zeigt den Datenfluss AFound; nach einem Filterwechsel bleibt der Baum auch leer stehen.</summary>
     class procedure ShowFlow(const AFound: TAtlasDataFlowResult; AFromFilter: Boolean); static;
     /// <summary>Nächste Ebene einer Hierarchie im Hintergrund; ADone bekommt sie, leer bei Fehler.</summary>
     class procedure ExpandHierarchy(ADirection: TAtlasHierarchyDirection; const AItem: TAtlasHierarchyItem;
       const ADone: TAtlasCallLoaded); static;
+    /// <summary>Einträge des Ergebnisfensters zu den Fundstellen ALocations.</summary>
     class function Entries(const ALocations: TArray<TLspLocation>): TArray<TAtlasResultEntry>; static;
     /// <summary>Erste Ebene holen und zeigen; AFromFilter: kein „nichts gefunden“, der Baum leert sich nur.</summary>
     class procedure RunDataFlow(AFromFilter: Boolean); static;
+    /// <summary>Holt im Hintergrund die nächste Ebene des Datenflusses von ASource; ADone bekommt sie, leer ohne
+    /// Server.</summary>
     class procedure ExpandDataFlow(ADirection: TAtlasDataFlowDirection; const ASource: TAtlasDataFlowSymbol;
       const APath: TArray<string>; const ADone: TAtlasDataFlowLoaded); static;
   public
     /// <summary>ASessionOf: laufende Sitzung oder nil; AMessage: Zeile für die Meldungsansicht.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>); static;
+    /// <summary>Vergisst Sitzung, Meldungsziel und Datenfluss.</summary>
     class procedure Uninstall; static;
     /// <summary>Text und Abgleich der Puffer; setzt die Shell, nil-Felder lassen beides aus.</summary>
     class procedure UseEditing(const AEditing: TAtlasResultsEditing); static;
@@ -88,8 +100,11 @@ type
     /// <summary>Symbol am Cursor: Datei, Position und Name; False (mit Meldung) ohne Server oder Editor. Gleicht
     /// vorher alle offenen Puffer mit dem Server ab.</summary>
     class function AtCursor(out AFileName: string; out ALine, ACharacter: Integer; out AName: string): Boolean; static;
+    /// <summary>Befehl: Referenzen des Symbols am Cursor.</summary>
     class procedure FindReferences; static;
+    /// <summary>Befehl: Implementierungen des Symbols am Cursor.</summary>
     class procedure FindImplementations; static;
+    /// <summary>Befehl: Hierarchie in Richtung ADirection als Liste.</summary>
     class procedure ShowHierarchy(ADirection: TAtlasHierarchyDirection); overload; static;
     /// <summary>Wie oben; AAsDiagram: gleich als Aufrufdiagramm (#1122).</summary>
     class procedure ShowHierarchy(ADirection: TAtlasHierarchyDirection; AAsDiagram: Boolean); overload; static;
@@ -103,6 +118,7 @@ type
     /// zugewiesen?“ aus der Exception-Leiste (#865).</summary>
     class procedure ShowDataFlow(ADirection: TAtlasDataFlowDirection; const AFileName: string; ALine,
       ACharacter: Integer; const AName: string); overload; static;
+    /// <summary>Befehl: Symbol im Index suchen; ohne Server eine Meldung.</summary>
     class procedure SearchSymbol; static;
     /// <summary>Referenzen auf ein Symbol an einem Fundort (z. B. aus dem Tooltip) im Ergebnisfenster; die Suche
     /// läuft im Hintergrund, danach ADone (darf nil sein) mit der Anzahl der Fundstellen.</summary>
@@ -110,6 +126,7 @@ type
       const ADone: TAtlasReferencesDone); static;
     /// <summary>Ergebnisfenster zeigen.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Springt zu AFileName an ALine, ACharacter.</summary>
     class procedure Open(const AFileName: string; ALine, ACharacter: Integer); static;
   end;
 

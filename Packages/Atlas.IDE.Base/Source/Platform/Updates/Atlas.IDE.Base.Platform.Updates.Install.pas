@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Base.Platform.Updates.Install;
-
-// Update installieren in der IDE (#1519), gesteuert von TAtlasIdeUpdates:
-// - Prepare startet „AtlasUpdate.exe prepare“ unsichtbar (ohne Konsole);
-//   ein Takt liest state.json, bis das Update bereit oder gescheitert ist,
-//   und meldet den Stand für die Zeile „Version“. Danach eine Zeile in der
-//   Meldungsansicht. Der Stand eines früheren Laufs wird vor dem Start
-//   gelöscht, damit der Takt ihn nicht für den neuen hält. Wartet „prepare“
-//   auf die Bestätigung, aus dem Quelltext zu bauen, sagt die Zeile, wo
-//   man entscheidet; ein gebautes Update nennt, dass es nicht an den
-//   Herausgeber gebunden ist.
-// - ApplyOnExit startet beim Schließen der IDE „apply“ aus dem
-//   vorbereiteten Ordner (die neue AtlasUpdate.exe) in einer sichtbaren
-//   Konsole; sie wartet, bis die IDE beendet ist.
-// - ReportOutcome meldet beim nächsten Start result.json und räumt die
-//   Ordner alter Updates weg.
-// - Discard löscht ein vorbereitetes Update, Choose speichert die Auswahl
-//   der Module in state.json.
-// Läuft beim Entladen noch eine Vorbereitung, läuft sie zu Ende; das Ergebnis
-// liest der nächste Start.
+﻿/// <summary>Update installieren in der IDE: Vorbereitung im Hintergrund, Auswahl der Module, Installation beim
+/// Schließen.</summary>
+/// <remarks>
+/// Update installieren in der IDE (#1519), gesteuert von TAtlasIdeUpdates:
+/// - Prepare startet „AtlasUpdate.exe prepare“ unsichtbar (ohne Konsole);
+///   ein Takt liest state.json, bis das Update bereit oder gescheitert ist,
+///   und meldet den Stand für die Zeile „Version“. Danach eine Zeile in der
+///   Meldungsansicht. Der Stand eines früheren Laufs wird vor dem Start
+///   gelöscht, damit der Takt ihn nicht für den neuen hält. Wartet „prepare“
+///   auf die Bestätigung, aus dem Quelltext zu bauen, sagt die Zeile, wo
+///   man entscheidet; ein gebautes Update nennt, dass es nicht an den
+///   Herausgeber gebunden ist.
+/// - ApplyOnExit startet beim Schließen der IDE „apply“ aus dem
+///   vorbereiteten Ordner (die neue AtlasUpdate.exe) in einer sichtbaren
+///   Konsole; sie wartet, bis die IDE beendet ist.
+/// - ReportOutcome meldet beim nächsten Start result.json und räumt die
+///   Ordner alter Updates weg.
+/// - Discard löscht ein vorbereitetes Update, Choose speichert die Auswahl
+///   der Module in state.json.
+/// Läuft beim Entladen noch eine Vorbereitung, läuft sie zu Ende; das Ergebnis
+/// liest der nächste Start.</remarks>
+unit Atlas.IDE.Base.Platform.Updates.Install;
 
 interface
 
@@ -41,13 +43,21 @@ type
     FOnChange: TProc;
     FOnMessage: TProc<string>;
     FOnLog: TProc<string>;
+    /// <summary>Takt: liest den Stand der Vorbereitung, bis sie fertig oder gescheitert ist.</summary>
     procedure Poll(Sender: TObject);
+    /// <summary>Vorbereitung fertig: Warnungen protokollieren und den Stand AStage melden.</summary>
     procedure Prepared(const AStage: TUpdateStage);
+    /// <summary>Hält den Takt an und schließt das Handle des Prozesses.</summary>
     procedure ClosePreparation;
+    /// <summary>Startet AExe mit AArgs, sichtbar mit AVisible; 0, wenn das scheitert.</summary>
     function Launch(const AExe: string; const AArgs: TUpdateArguments; AVisible: Boolean): THandle;
+    /// <summary>Meldet AText im Meldungsfenster.</summary>
     procedure Say(const AText: string);
+    /// <summary>Löscht den Ordner ADir; gesperrte Dateien beim nächsten Start.</summary>
     procedure DeleteFolder(const ADir: string);
+    /// <summary>Gibt AText an das Protokoll.</summary>
     procedure Log(const AText: string);
+    /// <summary>Pfad der Datei state.json zur Version AVersion.</summary>
     function StateFile(const AVersion: string): string;
   public
     constructor Create(AOwner: TComponent); override;
@@ -56,20 +66,26 @@ type
     /// </summary>
     procedure Start(const AEnvironment: TAtlasUpdateEnvironment; const ARoot: string; const AMessage,
       ALog: TProc<string>; const AChange: TProc);
+    /// <summary>Grund, warum das Plugin nicht selbst installiert; None, wenn es darf.</summary>
     function Blocked: TAtlasUpdateBlock;
     /// <summary>Stand der Vorbereitung von AVersion; False ohne.</summary>
     function TryStage(const AVersion: string; out AStage: TUpdateStage): Boolean;
+    /// <summary>True, solange eine Vorbereitung läuft.</summary>
     function Preparing: Boolean;
     /// <summary>AAllowSource: Bauen aus dem Quelltext bestätigt (sonst wartet „prepare“ auf die Bestätigung).
     /// </summary>
     procedure Prepare(const AVersion, AManifestUrl, ANewModules: string; AAllowSource: Boolean);
+    /// <summary>Schreibt die gewählten Module AChosen in den Stand der vorbereiteten Version AVersion.</summary>
     procedure Choose(const AVersion: string; const AChosen: TArray<string>);
+    /// <summary>Verwirft die vorbereitete Version AVersion; nicht die gerade laufende.</summary>
     procedure Discard(const AVersion: string);
     /// <summary>Beim Schließen der IDE: „apply“ starten, wenn AVersion bereit ist.</summary>
     procedure ApplyOnExit(const AVersion: string);
     /// <summary>Ergebnis des letzten „apply“ melden; danach result.json und Ordner alter Updates weg.</summary>
     procedure ReportOutcome;
+    /// <summary>Lässt die Vorbereitung laufen, gibt aber Handle, Takt und Rückrufe frei.</summary>
     procedure Stop;
+    /// <summary>Umgebung des Plugins für die Installation.</summary>
     property Environment: TAtlasUpdateEnvironment read FEnvironment;
   end;
 

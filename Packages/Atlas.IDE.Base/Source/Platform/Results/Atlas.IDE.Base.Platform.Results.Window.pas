@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Window;
-
-// Andockbares Ergebnisfenster „Atlas-Ergebnisse“ (#400): ein IDE-Fenster
-// über INTAServices.CreateDockableForm, das den Frame TAtlasResultsFrame
-// enthält. Es entsteht beim ersten Gebrauch, folgt dem IDE-Thema und lässt
-// sich wie die Fenster der IDE andocken. Beim Entladen des Packages gibt
-// Release es frei. Das Fenster trägt das Atlas-Symbol (#751) zum IDE-Thema;
-// ApplyTheme färbt nach einem Themenwechsel um, samt Symbol. Das
-// Aufrufdiagramm (#1122) ist nur erlaubt, solange DiagramAllowed True liefert
-// (callHierarchy.diagram); ApplySettings überträgt das nach einer Änderung.
-// ShowDataFlow zeigt den Baum des Datenflusses (#690); OnFlowExpand und OnFlowFilter holen die nächste Ebene
-// bzw. die erste neu. ShowIssues zeigt Issues zu einer Methode (#1275); OnIssueOpen und OnIssueCommit setzt, wer
-// die Liste zeigt.
+﻿/// <summary>Andockbares Ergebnisfenster „Atlas-Ergebnisse“ in der IDE.</summary>
+/// <remarks>
+/// Andockbares Ergebnisfenster „Atlas-Ergebnisse“ (#400): ein IDE-Fenster
+/// über INTAServices.CreateDockableForm, das den Frame TAtlasResultsFrame
+/// enthält. Es entsteht beim ersten Gebrauch, folgt dem IDE-Thema und lässt
+/// sich wie die Fenster der IDE andocken. Beim Entladen des Packages gibt
+/// Release es frei. Das Fenster trägt das Atlas-Symbol (#751) zum IDE-Thema;
+/// ApplyTheme färbt nach einem Themenwechsel um, samt Symbol. Das
+/// Aufrufdiagramm (#1122) ist nur erlaubt, solange DiagramAllowed True liefert
+/// (callHierarchy.diagram); ApplySettings überträgt das nach einer Änderung.
+/// ShowDataFlow zeigt den Baum des Datenflusses (#690); OnFlowExpand und OnFlowFilter holen die nächste Ebene
+/// bzw. die erste neu. ShowIssues zeigt Issues zu einer Methode (#1275); OnIssueOpen und OnIssueCommit setzt, wer
+/// die Liste zeigt.</remarks>
+unit Atlas.IDE.Base.Platform.Results.Window;
 
 interface
 
@@ -62,6 +63,7 @@ type
   public
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     class function Frame: TAtlasResultsFrame; static;
+    /// <summary>Zeigt die Fundstellen AEntries unter dem Titel ATitle.</summary>
     class procedure ShowEntries(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>); static;
     /// <summary>Verwendungen getrennt nach Treffersicherheit (#1119): „Sicher“ und „Erschlossen“.</summary>
     class procedure ShowReferences(const ATitle: string; const AEntries: TArray<TAtlasResultEntry>); static;

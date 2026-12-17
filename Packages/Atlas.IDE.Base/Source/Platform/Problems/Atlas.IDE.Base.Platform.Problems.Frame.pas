@@ -1,49 +1,50 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.Frame;
-
-// Inhalt des Fensters „Atlas-Prüfung“ (#909), reine VCL. Oben die
-// Werkzeugleiste: Bereich (aktuelle Datei, aktuelles Projekt, Projektgruppe,
-// bei offener Gruppe darunter die einzelnen Projekte, #1843), je Art ein
-// Umschalter mit Anzahl, Kategorie, Gruppierung, Textfilter und rechts die
-// Anzeige „Live“ bzw. „Angehalten“. Darunter die Liste (virtuell, ohne
-// Flackern) mit den Spalten aus TAtlasFindingColumn: Icon (rotes Kreuz,
-// gelb-oranges Dreieck, blauer Kreis), Art, Kategorie, Meldung, Zeile (gekürzt,
-// Tooltip mit ganzer Zeile), Stelle, Regel und Compiler (#1024: Code, bei
-// bestätigten Befunden „Atlas + dcc“). Reihenfolge (Spaltenkopf ziehen),
-// Breite und Sichtbarkeit (Kontextmenü „Spalten“, nur Meldung, Regel und
-// Compiler) liefert ColumnsText für problems.window.columns. Mit
-// ShowCompilerCode aus (problems.showCompilerCode) fehlt die Spalte Compiler,
-// und die Meldungen stehen ohne „(wie E2035)“. Klick auf den
-// Spaltenkopf sortiert, ein zweiter kehrt um. Gruppenzeilen (▾/▸ Name, Anzahl)
-// klappen per Klick, Leertaste oder ←/→. Unten die Statuszeile.
-// Bedienung: Doppelklick oder Enter springt (OnOpen), Alt+Enter wendet die
-// Schnellkorrektur an (OnFix), Strg+C kopiert die Auswahl. Kontextmenü:
-// Gehe zu, Schnellkorrektur, „Alle sicheren Treffer von <Regel> korrigieren …“
-// (#1352, OnFixAll; nur mit CanFixAll, fix.bulk), „Für diese Zeile
-// unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Regel erklären“, Kopieren, „Als Auftrag für
-// KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom Server in die Zwischenablage), Spalten,
-// Sortierung zurücksetzen. Neue Einträge werden kurz hervorgehoben.
-// Den Inhalt (SetFindings) und die Statuszeile setzt die IDE-Schicht; Auswahl,
-// Aufklappzustand und Bildlauf bleiben dabei erhalten (TAtlasFindingsView).
-// Offene Units zuerst (#1108): Umschaltknopf „Offene zuerst“ (Nadel) neben
-// der Gruppierung; die Gruppe bzw. die Zeilen der aktiven Unit hinterlegt in
-// Akzentfarbe mit Nadel und „aktiver Editor“, Trennzeilen „Geöffnet“ und
-// „Nicht geöffnet“ über die ganze Zeile, nicht geöffnete Units ausgegraut
-// (Text mit mindestens 4,5 : 1, Symbole aufgehellt in gleicher Form) und
-// voll bedienbar. Trennzeilen lassen sich nicht wählen; ↑/↓ springen über sie.
-// Wechselt die aktive Unit, bleibt die Auswahl sichtbar, ohne Auswahl steht
-// die oberste Zeile oben.
-// Fehler der IDE (#1819, problems.ideErrors): Mit ShowIdeErrors gibt es die
-// Spalte „Quelle“ (Atlas, Atlas + IDE, IDE) und rechts neben dem Textfilter
-// die Auswahl „Atlas und IDE“, „nur Atlas“, „nur IDE“; ohne fehlen beide.
-// Ereignisse, Steuerelemente und die virtuelle Liste mit Spalten und Zellen stehen in
-// Atlas.IDE.Base.Platform.Problems.FrameList, das Kontextmenü in Atlas.IDE.Base.Platform.Problems.FrameMenu; hier
-// Aufbau, Leiste und Tasten.
-// Leiste anpassen (#3541, problems.window.hiddenControls): Rechtsklick auf Leiste, Statuszeile oder Liste blendet
-// einzelne Elemente aus; Menü und Wirkung in Atlas.IDE.Base.Platform.Problems.FrameBar.
-// Nur neuer Code (#2374): Rechts neben dem Bereich der Schalter „Nur neu“ mit Klappmenü der Basis
-// (Atlas.IDE.Base.Platform.Problems.NewCodeBar); die geänderten Zeilen setzt TAtlasIdeNewCode in den Filter.
-// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
-// Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Fensters „Atlas-Prüfung“: Werkzeugleiste, Liste der Befunde und Statuszeile.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Prüfung“ (#909), reine VCL. Oben die
+/// Werkzeugleiste: Bereich (aktuelle Datei, aktuelles Projekt, Projektgruppe,
+/// bei offener Gruppe darunter die einzelnen Projekte, #1843), je Art ein
+/// Umschalter mit Anzahl, Kategorie, Gruppierung, Textfilter und rechts die
+/// Anzeige „Live“ bzw. „Angehalten“. Darunter die Liste (virtuell, ohne
+/// Flackern) mit den Spalten aus TAtlasFindingColumn: Icon (rotes Kreuz,
+/// gelb-oranges Dreieck, blauer Kreis), Art, Kategorie, Meldung, Zeile (gekürzt,
+/// Tooltip mit ganzer Zeile), Stelle, Regel und Compiler (#1024: Code, bei
+/// bestätigten Befunden „Atlas + dcc“). Reihenfolge (Spaltenkopf ziehen),
+/// Breite und Sichtbarkeit (Kontextmenü „Spalten“, nur Meldung, Regel und
+/// Compiler) liefert ColumnsText für problems.window.columns. Mit
+/// ShowCompilerCode aus (problems.showCompilerCode) fehlt die Spalte Compiler,
+/// und die Meldungen stehen ohne „(wie E2035)“. Klick auf den
+/// Spaltenkopf sortiert, ein zweiter kehrt um. Gruppenzeilen (▾/▸ Name, Anzahl)
+/// klappen per Klick, Leertaste oder ←/→. Unten die Statuszeile.
+/// Bedienung: Doppelklick oder Enter springt (OnOpen), Alt+Enter wendet die
+/// Schnellkorrektur an (OnFix), Strg+C kopiert die Auswahl. Kontextmenü:
+/// Gehe zu, Schnellkorrektur, „Alle sicheren Treffer von &lt;Regel&gt; korrigieren …“
+/// (#1352, OnFixAll; nur mit CanFixAll, fix.bulk), „Für diese Zeile
+/// unterdrücken“, „Regel einstellen…“, „Regel abschalten“, „Regel erklären“, Kopieren, „Als Auftrag für
+/// KI-Assistenten kopieren“ (#2570, OnCopyPrompt, auch mehrere; Text vom Server in die Zwischenablage), Spalten,
+/// Sortierung zurücksetzen. Neue Einträge werden kurz hervorgehoben.
+/// Den Inhalt (SetFindings) und die Statuszeile setzt die IDE-Schicht; Auswahl,
+/// Aufklappzustand und Bildlauf bleiben dabei erhalten (TAtlasFindingsView).
+/// Offene Units zuerst (#1108): Umschaltknopf „Offene zuerst“ (Nadel) neben
+/// der Gruppierung; die Gruppe bzw. die Zeilen der aktiven Unit hinterlegt in
+/// Akzentfarbe mit Nadel und „aktiver Editor“, Trennzeilen „Geöffnet“ und
+/// „Nicht geöffnet“ über die ganze Zeile, nicht geöffnete Units ausgegraut
+/// (Text mit mindestens 4,5 : 1, Symbole aufgehellt in gleicher Form) und
+/// voll bedienbar. Trennzeilen lassen sich nicht wählen; ↑/↓ springen über sie.
+/// Wechselt die aktive Unit, bleibt die Auswahl sichtbar, ohne Auswahl steht
+/// die oberste Zeile oben.
+/// Fehler der IDE (#1819, problems.ideErrors): Mit ShowIdeErrors gibt es die
+/// Spalte „Quelle“ (Atlas, Atlas + IDE, IDE) und rechts neben dem Textfilter
+/// die Auswahl „Atlas und IDE“, „nur Atlas“, „nur IDE“; ohne fehlen beide.
+/// Ereignisse, Steuerelemente und die virtuelle Liste mit Spalten und Zellen stehen in
+/// Atlas.IDE.Base.Platform.Problems.FrameList, das Kontextmenü in Atlas.IDE.Base.Platform.Problems.FrameMenu; hier
+/// Aufbau, Leiste und Tasten.
+/// Leiste anpassen (#3541, problems.window.hiddenControls): Rechtsklick auf Leiste, Statuszeile oder Liste blendet
+/// einzelne Elemente aus; Menü und Wirkung in Atlas.IDE.Base.Platform.Problems.FrameBar.
+/// Nur neuer Code (#2374): Rechts neben dem Bereich der Schalter „Nur neu“ mit Klappmenü der Basis
+/// (Atlas.IDE.Base.Platform.Problems.NewCodeBar); die geänderten Zeilen setzt TAtlasIdeNewCode in den Filter.
+/// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
+/// Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.Frame;
 
 interface
 
@@ -78,19 +79,29 @@ type
     procedure BuildTools;
     /// <summary>Statuszeile, Symbole, Kontextmenü, Liste und Hinweis ohne Befunde.</summary>
     procedure BuildList;
+    /// <summary>Filter aus dem Stand der Steuerelemente der Leiste.</summary>
     function FilterFromControls: TAtlasFindingFilter;
     /// <summary>Nach neuen Befunden: Hervorhebung neu starten, Liste neu füllen.</summary>
     procedure FindingsChanged;
     /// <summary>Hat die aktive Unit seit ABefore gewechselt: Auswahl bzw. oberste Zeile sichtbar halten.</summary>
     procedure KeepInView(const ABefore: string);
+    /// <summary>Ein Steuerelement der Leiste wurde geändert: Filter übernehmen.</summary>
     procedure ControlsChanged(Sender: TObject);
+    /// <summary>Anderer Bereich gewählt: Filter übernehmen und den Bereich melden.</summary>
     procedure ScopeChange(Sender: TObject);
+    /// <summary>Andere Gruppierung gewählt.</summary>
     procedure GroupingChange(Sender: TObject);
+    /// <summary>Umschalter geklickt, ob der erste Befund gleich geöffnet wird.</summary>
     procedure OpenFirstClick(Sender: TObject);
+    /// <summary>Pfeil nach unten im Textfilter: Fokus in die Liste.</summary>
     procedure FilterKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Zeile gewählt: Befund in der Ansicht auswählen; Trennzeilen nicht.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Klick in die Liste: wählt die Zeile in der Ansicht.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Doppelklick: öffnet den Befund; Gruppen-, Trenn- und Unterzeilen nicht.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Tasten in der Liste: bewegen oder eine Aktion auslösen.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>↑/↓ über Trennzeilen hinweg; True, wenn die Taste verarbeitet ist.</summary>
     function MoveKey(AKey: Word; AShift: TShiftState): Boolean;
@@ -101,8 +112,12 @@ type
     function ArrowKey(const ARow: TAtlasFindingRow; AKey: Word): Boolean;
     /// <summary>Enter, Leertaste, Links/Rechts und Strg+C; True, wenn die Taste verarbeitet ist.</summary>
     function ActionKey(AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>Klick auf einen Spaltenkopf: nach dieser Spalte sortieren.</summary>
     procedure ListColumnClick(Sender: TObject; Column: TListColumn);
+    /// <summary>Maustaste losgelassen: klappt Gruppen und weitere Stellen oder springt zu einer weiteren
+    /// Stelle.</summary>
     procedure ListMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Zeitgeber abgelaufen: Befunde gelten nicht mehr als neu.</summary>
     procedure NewTimerTick(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -135,6 +150,7 @@ type
     /// drei. Wirkt wie SetFindings und danach SetOpenFiles(ACurrentFile, AOpen, AActiveChecked).</summary>
     procedure SetFindings(const AFindings: TArray<TAtlasFinding>; const ACurrentFile: string;
       const AFiles, AOpen: TArray<string>; AActiveChecked: Boolean); overload;
+    /// <summary>Text der Statuszeile.</summary>
     procedure SetStatus(const AText: string);
     /// <summary>Anzeige nach problems.update: „Live“, „Beim Speichern“ oder „Manuell“; ohne Live-Prüfung mit dem
     /// Knopf „Datei jetzt prüfen“.</summary>
@@ -143,6 +159,7 @@ type
     procedure FollowCursor(const AFileName: string; ALine: Integer);
     /// <summary>F8/Umschalt+F8 aus dem Editor: nächster bzw. vorheriger Befund der gefilterten Liste.</summary>
     function Step(AForward: Boolean; out AFinding: TAtlasFinding): Boolean;
+    /// <summary>Schalter „Nur neu“ mit Klappmenü der Basis.</summary>
     property NewCodeBar: TAtlasProblemsNewCodeBar read FNewCodeBar;
   end;
 

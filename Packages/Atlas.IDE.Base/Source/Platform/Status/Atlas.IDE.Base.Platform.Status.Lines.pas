@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Base.Platform.Status.Lines;
-
-// Feste Zeilen des Atlas-Statusfelds (#591) in der IDE:
-// - „Server“: Phase, mittlere Antwortzeit der letzten 50 Anfragen und Version
-//   vom Code Insight-Manager. Mit server.statusWindow öffnet ein Klick auf
-//   die Zeile das Fenster „Atlas-Server“ (#1356); QueryNow fragt für dessen
-//   Knopf „Aktualisieren“ sofort ab.
-// - „Index“: Fortschritt aus $/progress, Anzahl Units aus atlas.server.status.
-//   Alle 5 s fragt ein Hintergrund-Thread den Status ab (einzige Abfrage im
-//   Zeitgeber, liefert nebenbei die Antwortzeit), nur solange der Server läuft.
-//   Die letzte Antwort hält StatusJson für die Einrichtung (#625: Index je
-//   Projekt, Bibliotheks-Cache), damit sie den Server nicht selbst abfragt.
-//   Für die Zustandskachel (#754): Server mit „seit“ bzw. Zeitpunkt des
-//   Absturzes, Index mit Zeitpunkt der letzten vollständigen Indizierung;
-//   den letzten Index-Stand hält TAtlasIndexTracker in
-//   %LOCALAPPDATA%\Atlas\index-state.json, damit die Zeile ohne laufenden
-//   Server „Stand vom …“ zeigt.
-// - „Datei“: Kodierung und Zeilenende der aktiven Datei (#121), gelesen von
-//   der Platte, solange sie sich nicht ändert aus dem Zwischenspeicher. Ein
-//   Klick öffnet die Auswahl (UTF-8 mit/ohne BOM, ANSI; CRLF/LF). Die Wahl
-//   markiert die Datei als geändert; nach jedem Speichern schreibt Atlas sie
-//   im gewählten Format und setzt den Zeitstempel der IDE wieder, damit diese
-//   nicht nach Neuladen fragt. Die Wahl gilt bis zum Ende der Sitzung.
-//   Gelesen wird mit TAtlasTextFile.ReadAllBytes, das Löschen teilt: Ersetzt
-//   Atlas die Datei gerade (Umbenennen, Ausblenden), scheitert das nicht an
-//   dieser Zeile.
+﻿/// <summary>Feste Zeilen des Atlas-Statusfelds in der IDE: Server, Index, Datei und weitere.</summary>
+/// <remarks>
+/// Feste Zeilen des Atlas-Statusfelds (#591) in der IDE:
+/// - „Server“: Phase, mittlere Antwortzeit der letzten 50 Anfragen und Version
+///   vom Code Insight-Manager. Mit server.statusWindow öffnet ein Klick auf
+///   die Zeile das Fenster „Atlas-Server“ (#1356); QueryNow fragt für dessen
+///   Knopf „Aktualisieren“ sofort ab.
+/// - „Index“: Fortschritt aus $/progress, Anzahl Units aus atlas.server.status.
+///   Alle 5 s fragt ein Hintergrund-Thread den Status ab (einzige Abfrage im
+///   Zeitgeber, liefert nebenbei die Antwortzeit), nur solange der Server läuft.
+///   Die letzte Antwort hält StatusJson für die Einrichtung (#625: Index je
+///   Projekt, Bibliotheks-Cache), damit sie den Server nicht selbst abfragt.
+///   Für die Zustandskachel (#754): Server mit „seit“ bzw. Zeitpunkt des
+///   Absturzes, Index mit Zeitpunkt der letzten vollständigen Indizierung;
+///   den letzten Index-Stand hält TAtlasIndexTracker in
+///   %LOCALAPPDATA%\Atlas\index-state.json, damit die Zeile ohne laufenden
+///   Server „Stand vom …“ zeigt.
+/// - „Datei“: Kodierung und Zeilenende der aktiven Datei (#121), gelesen von
+///   der Platte, solange sie sich nicht ändert aus dem Zwischenspeicher. Ein
+///   Klick öffnet die Auswahl (UTF-8 mit/ohne BOM, ANSI; CRLF/LF). Die Wahl
+///   markiert die Datei als geändert; nach jedem Speichern schreibt Atlas sie
+///   im gewählten Format und setzt den Zeitstempel der IDE wieder, damit diese
+///   nicht nach Neuladen fragt. Die Wahl gilt bis zum Ende der Sitzung.
+///   Gelesen wird mit TAtlasTextFile.ReadAllBytes, das Löschen teilt: Ersetzt
+///   Atlas die Datei gerade (Umbenennen, Ausblenden), scheitert das nicht an
+///   dieser Zeile.</remarks>
+unit Atlas.IDE.Base.Platform.Status.Lines;
 
 interface
 
@@ -90,20 +91,31 @@ type
     FMenu: TPopupMenu;
     FMenuFile: string;
     FActiveFile: string;
+    /// <summary>Takt: fragt Antwortzeit und Units ab, ohne einen Server zu starten.</summary>
     procedure PollTick(Sender: TObject);
     /// <summary>atlas.server.status im Hintergrund; ADone (oder nil) danach im Hauptthread. False ohne Abfrage.
     /// </summary>
     function StartQuery(const ADone: TProc): Boolean;
+    /// <summary>Frischt die Zeile „Server“ auf.</summary>
     procedure RefreshServer;
+    /// <summary>Frischt die Zeile des Index auf; ohne laufenden Server mit dem gespeicherten Stand.</summary>
     procedure RefreshIndex;
+    /// <summary>Frischt die Zeile der Datei vorn auf: Name, Format auf der Platte und gewähltes Ziel.</summary>
     procedure RefreshFile;
+    /// <summary>Datei des aktuellen Editors; leer ohne.</summary>
     class function ActiveFile: string; static;
+    /// <summary>Format der Datei AFileName auf der Platte; False, wenn sie fehlt.</summary>
     function DiskFormat(const AFileName: string; out AFormat: TAtlasFileFormat): Boolean;
+    /// <summary>Zeigt das Menü der Formate für die Datei vorn.</summary>
     procedure ShowFormatMenu;
+    /// <summary>Format gewählt: setzt es als Ziel der Datei.</summary>
     procedure FormatClick(Sender: TObject);
+    /// <summary>Markiert die offene Datei AFileName als geändert.</summary>
     class procedure MarkModified(const AFileName: string); static;
+    /// <summary>Schlüssel für AFileName, ohne Unterschied der Schreibweise.</summary>
     class function Key(const AFileName: string): string; static;
   public
+    /// <summary>Zeilen in ARegistry, mit Daten aus ASources.</summary>
     constructor Create(const ARegistry: IAtlasStatusRegistry; const ASources: TAtlasStatusLineSources);
     destructor Destroy; override;
     /// <summary>Alle Zeilen nachführen (Hauptthread, vor jedem Zeichnen des Felds).</summary>

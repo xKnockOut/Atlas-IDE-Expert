@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Updates.Offer;
-
-// Angebot eines Updates (#1519): „Jetzt aktualisieren“ fragt, ob
-// Atlas das Update im Hintergrund vorbereiten und beim Schließen der IDE
-// installieren soll. Bei einer neuen Hauptversion steht ein Hinweis auf die
-// Änderungen dabei. Ist das Update schon vorbereitet, bietet derselbe Weg
-// die Auswahl der Module und „Nicht installieren“ an. Fehlt ein Paket für die
-// IDE, fragt er, ob Atlas aus dem Quelltext bauen soll, und sagt, dass ein so
-// gebautes Update nicht an den Herausgeber gebunden ist; ein gebautes Update
-// trägt diesen Hinweis auch im Dialog „vorbereitet“.
+﻿/// <summary>Angebot eines Updates: Vorbereitung im Hintergrund und Installation beim Schließen der IDE.</summary>
+/// <remarks>
+/// Angebot eines Updates (#1519): „Jetzt aktualisieren“ fragt, ob
+/// Atlas das Update im Hintergrund vorbereiten und beim Schließen der IDE
+/// installieren soll. Bei einer neuen Hauptversion steht ein Hinweis auf die
+/// Änderungen dabei. Ist das Update schon vorbereitet, bietet derselbe Weg
+/// die Auswahl der Module und „Nicht installieren“ an. Fehlt ein Paket für die
+/// IDE, fragt er, ob Atlas aus dem Quelltext bauen soll, und sagt, dass ein so
+/// gebautes Update nicht an den Herausgeber gebunden ist; ein gebautes Update
+/// trägt diesen Hinweis auch im Dialog „vorbereitet“.</remarks>
+unit Atlas.IDE.Base.Platform.Updates.Offer;
 
 interface
 

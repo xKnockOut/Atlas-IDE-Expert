@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Base.Platform.Status.Window;
-
-// Fenster des Atlas-Statusfelds (#591) im Stil der Atlas-Popups (#411):
-// oben „Atlas“ mit dem Punkt des Gesamtzustands, darunter je Zeile der
-// Registry ein farbiger Punkt und ihr Text, unten die Knöpfe „Protokoll
-// öffnen“ und „Server neu starten“. Zeilen mit Aktion sind anklickbar (Hand-
-// Cursor, Hervorhebung unter der Maus). Das Fenster öffnet über dem Feld in
-// der Statusleiste, nimmt den Fokus (eigene Knöpfe) und schließt mit Esc oder
-// einem Klick daneben. Es zeigt, was SetItems bekommt; neue Zeilen brauchen
-// hier keine Änderung.
-// Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten und Dialogschrift,
-// IDE-Thema an den Knöpfen (ThemedControls) und neue Farben bei jedem
-// Themenwechsel, solange das Fenster offen ist.
+﻿/// <summary>Fenster des Atlas-Statusfelds im Stil der Atlas-Popups: Gesamtzustand, Zeilen und Knöpfe.</summary>
+/// <remarks>
+/// Fenster des Atlas-Statusfelds (#591) im Stil der Atlas-Popups (#411):
+/// oben „Atlas“ mit dem Punkt des Gesamtzustands, darunter je Zeile der
+/// Registry ein farbiger Punkt und ihr Text, unten die Knöpfe „Protokoll
+/// öffnen“ und „Server neu starten“. Zeilen mit Aktion sind anklickbar (Hand-
+/// Cursor, Hervorhebung unter der Maus). Das Fenster öffnet über dem Feld in
+/// der Statusleiste, nimmt den Fokus (eigene Knöpfe) und schließt mit Esc oder
+/// einem Klick daneben. Es zeigt, was SetItems bekommt; neue Zeilen brauchen
+/// hier keine Änderung.
+/// Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten und Dialogschrift,
+/// IDE-Thema an den Knöpfen (ThemedControls) und neue Farben bei jedem
+/// Themenwechsel, solange das Fenster offen ist.</remarks>
+unit Atlas.IDE.Base.Platform.Status.Window;
 
 interface
 
@@ -39,17 +40,29 @@ type
     FOnRestart: TProc;
     FOnItem: TProc<IAtlasStatusItem>;
     FAnchor: TPoint;
+    /// <summary>Höhe einer Zeile.</summary>
     function RowHeight: Integer;
+    /// <summary>Höhe der Kopfzeile.</summary>
     function HeaderHeight: Integer;
+    /// <summary>Höhe der Knopfleiste.</summary>
     function ButtonsHeight: Integer;
+    /// <summary>Rechteck der Zeile AIndex.</summary>
     function RowRect(AIndex: Integer): TRect;
+    /// <summary>Zeile am Punkt APoint oder -1.</summary>
     function RowAt(const APoint: TPoint): Integer;
+    /// <summary>Rechnet Breite und Höhe nach dem Inhalt.</summary>
     procedure Layout;
+    /// <summary>Zeichnet den Punkt des Zustands AState um ACenter.</summary>
     procedure DrawDot(const ACenter: TPoint; AState: TAtlasStatusState);
+    /// <summary>Fenster verliert den Fokus: schließen.</summary>
     procedure FormDeactivate(Sender: TObject);
+    /// <summary>Knopf: Protokoll öffnen.</summary>
     procedure LogClick(Sender: TObject);
+    /// <summary>Knopf: Server neu starten.</summary>
     procedure RestartClick(Sender: TObject);
+    /// <summary>Schließt das Fenster und führt danach AProc aus.</summary>
     procedure CloseAndRun(const AProc: TProc);
+    /// <summary>Maus hat das Fenster verlassen: keine Zeile mehr hervorgehoben.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -57,18 +70,23 @@ type
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
+    /// <summary>Fenster in den Farben AColors.</summary>
     constructor CreateStatus(AOwner: TComponent; const AColors: TAtlasColors);
     /// <summary>Zeilen neu setzen (auch bei offenem Fenster); Größe und Lage folgen.</summary>
     procedure SetItems(const AItems: TArray<IAtlasStatusItem>);
     /// <summary>Zeigt das Fenster mit der linken unteren Ecke an AAnchor (Bildschirm, Oberkante des Felds).</summary>
     procedure ShowAbove(const AAnchor: TPoint);
+    /// <summary>Gezeigte Zeilen.</summary>
     property Items: TArray<IAtlasStatusItem> read FItems;
     /// <summary>Zum Testen: die Knöpfe.</summary>
     property LogButton: TButton read FLogButton;
+    /// <summary>Knopf zum Neustart des Servers.</summary>
     property RestartButton: TButton read FRestartButton;
     /// <summary>Aktionen; laufen nach dem Schließen des Fensters.</summary>
     property OnOpenLog: TProc read FOnOpenLog write FOnOpenLog;
+    /// <summary>Startet den Server neu.</summary>
     property OnRestart: TProc read FOnRestart write FOnRestart;
+    /// <summary>Klick auf eine Zeile.</summary>
     property OnItem: TProc<IAtlasStatusItem> read FOnItem write FOnItem;
   end;
 

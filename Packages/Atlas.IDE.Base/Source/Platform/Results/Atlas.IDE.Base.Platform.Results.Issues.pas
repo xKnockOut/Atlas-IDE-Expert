@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Issues;
-
-// Issues zu einer Methode (#1275) im Ergebnisfenster: je Issue eine Zeile, die Commits zugeklappt darunter. Klick
-// (oder Enter) auf ein Issue meldet OnOpen, Doppelklick (oder Enter) auf einen Commit OnCommit. SetText ersetzt den
-// Text eines Issues, sobald Titel und Zustand geladen sind.
+﻿/// <summary>Issues zu einer Methode im Ergebnisfenster, die Commits zugeklappt darunter.</summary>
+/// <remarks>
+/// Issues zu einer Methode (#1275) im Ergebnisfenster: je Issue eine Zeile, die Commits zugeklappt darunter. Klick
+/// (oder Enter) auf ein Issue meldet OnOpen, Doppelklick (oder Enter) auf einen Commit OnCommit. SetText ersetzt den
+/// Text eines Issues, sobald Titel und Zustand geladen sind.</remarks>
+unit Atlas.IDE.Base.Platform.Results.Issues;
 
 interface
 
@@ -40,8 +41,11 @@ type
     procedure OpenSelected;
     /// <summary>Zeigt gerade Issues zu einer Methode.</summary>
     property Shows: Boolean read FShows;
+    /// <summary>Liste, zu der die gezeigten Issues gehören.</summary>
     property List: Integer read FList;
+    /// <summary>Öffnet ein Issue.</summary>
     property OnOpen: TAtlasResultsIssueAction read FHandlers.OnOpen write FHandlers.OnOpen;
+    /// <summary>Öffnet einen Commit.</summary>
     property OnCommit: TAtlasResultsIssueAction read FHandlers.OnCommit write FHandlers.OnCommit;
   end;
 

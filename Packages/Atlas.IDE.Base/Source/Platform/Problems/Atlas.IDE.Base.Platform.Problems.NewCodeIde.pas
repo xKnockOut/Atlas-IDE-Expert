@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.NewCodeIde;
-
-// „Nur neuer Code“ (#2374), IDE-Seite: Zugang der Quelle TAtlasNewCodeSource zu Dateisystem und Arbeitskopie
-// (TAtlasVcsDetection, Zeiten der Ablage und der gespeicherten Datei, URIs), die Einstellungen eines Takts
-// (problems.newCode, .base, .days, vcs.provider), das Merken von Schalter und Basis aus dem Fenster und der Stand des
-// Schalters im Fenster „Atlas-Prüfung“ (gedrückt, Basis, gesperrt mit Grund). Hält die eine Quelle des Plugins:
-// Start legt sie mit Anfrage an den Server und Änderungsmarken aus der Composition an, Release gibt sie frei; Takt
-// (Update), Statuszeile (Status) und Atlas-Statusleiste (Lines) lesen sie. Nur im Hauptthread.
+﻿/// <summary>„Nur neuer Code“, IDE-Seite: Zugang der Quelle zu Dateisystem, Arbeitskopie und Einstellungen.</summary>
+/// <remarks>
+/// „Nur neuer Code“ (#2374), IDE-Seite: Zugang der Quelle TAtlasNewCodeSource zu Dateisystem und Arbeitskopie
+/// (TAtlasVcsDetection, Zeiten der Ablage und der gespeicherten Datei, URIs), die Einstellungen eines Takts
+/// (problems.newCode, .base, .days, vcs.provider), das Merken von Schalter und Basis aus dem Fenster und der Stand des
+/// Schalters im Fenster „Atlas-Prüfung“ (gedrückt, Basis, gesperrt mit Grund). Hält die eine Quelle des Plugins:
+/// Start legt sie mit Anfrage an den Server und Änderungsmarken aus der Composition an, Release gibt sie frei; Takt
+/// (Update), Statuszeile (Status) und Atlas-Statusleiste (Lines) lesen sie. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.NewCodeIde;
 
 interface
 

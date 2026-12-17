@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.Texts;
-
-// Oberflächentexte des Features Problemliste auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
-// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+﻿/// <summary>Oberflächentexte des Features Problemliste auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Features Problemliste auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
+/// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+/// </remarks>
+unit Atlas.IDE.Base.Platform.Problems.Texts;
 
 interface
 
@@ -60,6 +62,7 @@ type
 
   TAtlasProblemsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasProblemsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasProblemsTextId; const AArgs: array of const): string; static;

@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.FrameBar;
-
-// Fenster „Atlas-Prüfung“: Leiste anpassen (#3541) über den gemeinsamen Baustein TAtlasBarCustomizer (#3546).
-// Rechtsklick auf die Leiste oder die Statuszeile öffnet das Untermenü „Leiste anpassen“; dasselbe steht im
-// Kontextmenü der Liste neben „Spalten“, damit man auch ohne sichtbare Leiste zurückkommt. Je Element ein Häkchen
-// (Bereich, Error, Warnung, Info, Kategorien, Gruppierung, Offene zuerst, Filter, Quelle, Live-Anzeige,
-// Statuszeile), darunter „Alle zeigen“. „Quelle“ ist gesperrt, solange die IDE-Fehler aus sind (es gibt das Element
-// dann nicht).
-// Ein ausgeblendeter Filter wirkt neutral (TAtlasProblemsHiddenControls.Effective) und steht auf seiner Vorgabe,
-// damit er beim Einblenden zeigt, was gilt. Die Liste der ausgeblendeten Elemente ist die eigene Einstellung
-// problems.window.hiddenControls (TAtlasProblemsBar); eine Änderung im Menü meldet OnLayout zum Speichern.
+﻿/// <summary>Fenster „Atlas-Prüfung“: „Leiste anpassen“ über den gemeinsamen Baustein.</summary>
+/// <remarks>
+/// Fenster „Atlas-Prüfung“: Leiste anpassen (#3541) über den gemeinsamen Baustein TAtlasBarCustomizer (#3546).
+/// Rechtsklick auf die Leiste oder die Statuszeile öffnet das Untermenü „Leiste anpassen“; dasselbe steht im
+/// Kontextmenü der Liste neben „Spalten“, damit man auch ohne sichtbare Leiste zurückkommt. Je Element ein Häkchen
+/// (Bereich, Error, Warnung, Info, Kategorien, Gruppierung, Offene zuerst, Filter, Quelle, Live-Anzeige,
+/// Statuszeile), darunter „Alle zeigen“. „Quelle“ ist gesperrt, solange die IDE-Fehler aus sind (es gibt das Element
+/// dann nicht).
+/// Ein ausgeblendeter Filter wirkt neutral (TAtlasProblemsHiddenControls.Effective) und steht auf seiner Vorgabe,
+/// damit er beim Einblenden zeigt, was gilt. Die Liste der ausgeblendeten Elemente ist die eigene Einstellung
+/// problems.window.hiddenControls (TAtlasProblemsBar); eine Änderung im Menü meldet OnLayout zum Speichern.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.FrameBar;
 
 interface
 
@@ -29,6 +30,7 @@ type
     FListBarSubItem: TMenuItem;
     /// <summary>Zuletzt übernommene Einstellung; Quelle für TAtlasBarCustomizer.Load.</summary>
     FSettingText: string;
+    /// <summary>Anzeigetext des Steuerelements AId der Leiste.</summary>
     class function BarCaption(const AId: string): string; static;
     /// <summary>Element AId melden; ein Filter bekommt AReset für seine Vorgabe.</summary>
     procedure AddBarItem(const AId: string; AControl: TControl; const AReset: TProc);
@@ -46,12 +48,14 @@ type
     /// <summary>Elemente beim Baustein melden, Menü an Leiste und Statuszeile, Untermenü im Kontextmenü der Liste.
     /// Nach Leiste, Statuszeile und Kontextmenü.</summary>
     procedure BuildBarMenu;
+    /// <summary>True, wenn das Steuerelement AId ausgeblendet ist.</summary>
     function IsHidden(const AId: string): Boolean;
   public
     /// <summary>problems.window.hiddenControls übernehmen.</summary>
     procedure ApplyBarSettings(const AHidden: string);
     /// <summary>Ausblendliste für problems.window.hiddenControls.</summary>
     function HiddenControlsText: string;
+    /// <summary>Untermenü „Leiste anpassen“.</summary>
     function BarMenu: TPopupMenu;
     /// <summary>Untermenü „Leiste anpassen“ im Kontextmenü der Liste.</summary>
     property ListBarItem: TMenuItem read FListBarSubItem;

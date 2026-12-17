@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Frame;
-
-// Inhalt des Ergebnisfensters (#400), reine VCL: oben eine Titelzeile mit dem Atlas-Symbol (#751), darunter ein
-// Baum. Doppelklick oder Enter springt über OnOpen zur Stelle. Was der Baum zeigt, liefern die Teile, je einer pro
-// Darstellung: Entries (Fundstellen, erschlossene Treffer #1119), Hierarchy (Hierarchien und Aufrufdiagramm #1122),
-// Changes („Atlas-Änderungen“ #721), Items (Listen mit Kennungen #1455, etwa Notizen #545), Path (Weg zwischen
-// Symbolen #1117), Impact (Auswirkungsanalyse #1120), Flow (Datenfluss #690) und Issues (#1275). Ereignisse des
-// Baums gehen über TAtlasResultsView an die Teile. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames
-// eine Ressource verlangt; aufgebaut wird im Code. Die IDE-Schicht bettet den Frame in ein andockbares Fenster ein.
+﻿/// <summary>Inhalt des Ergebnisfensters: Titelzeile mit Atlas-Symbol und Baum, gefüllt von den Teilen.</summary>
+/// <remarks>
+/// Inhalt des Ergebnisfensters (#400), reine VCL: oben eine Titelzeile mit dem Atlas-Symbol (#751), darunter ein
+/// Baum. Doppelklick oder Enter springt über OnOpen zur Stelle. Was der Baum zeigt, liefern die Teile, je einer pro
+/// Darstellung: Entries (Fundstellen, erschlossene Treffer #1119), Hierarchy (Hierarchien und Aufrufdiagramm #1122),
+/// Changes („Atlas-Änderungen“ #721), Items (Listen mit Kennungen #1455, etwa Notizen #545), Path (Weg zwischen
+/// Symbolen #1117), Impact (Auswirkungsanalyse #1120), Flow (Datenfluss #690) und Issues (#1275). Ereignisse des
+/// Baums gehen über TAtlasResultsView an die Teile. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames
+/// eine Ressource verlangt; aufgebaut wird im Code. Die IDE-Schicht bettet den Frame in ein andockbares Fenster ein.
+/// </remarks>
+unit Atlas.IDE.Base.Platform.Results.Frame;
 
 interface
 
@@ -46,25 +48,42 @@ type
     FSymbol: TAtlasSymbolImage;
     FView: TAtlasResultsView;
     FParts: TParts;
+    /// <summary>Legt die Titelzeile an.</summary>
     function CreateHeader: TPanel;
+    /// <summary>Legt den Baum an.</summary>
     function CreateTree: TTreeView;
+    /// <summary>Legt die Teile in der Reihenfolge der Schalter an.</summary>
     procedure CreateParts;
+    /// <summary>Lesezugriff auf Tree.</summary>
     function GetTree: TTreeView;
+    /// <summary>Lesezugriff auf Menu.</summary>
     function GetMenu: TPopupMenu;
+    /// <summary>Lesezugriff auf OnOpen.</summary>
     function GetOnOpen: TAtlasResultsOpen;
+    /// <summary>Schreibzugriff auf OnOpen.</summary>
     procedure SetOnOpen(const AValue: TAtlasResultsOpen);
+    /// <summary>Klick auf die schon gewählte Zeile: öffnet sie; das Aufklappzeichen nicht.</summary>
     procedure TreeClick(Sender: TObject);
+    /// <summary>Doppelklick: öffnet die Zeile; Issues hat schon der Klick geöffnet.</summary>
     procedure TreeDblClick(Sender: TObject);
+    /// <summary>Enter öffnet die gewählte Zeile.</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Knoten klappt auf: lädt die nächste Ebene nach.</summary>
     procedure TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
+    /// <summary>Maus bewegt: Tooltip zur Zeile.</summary>
     procedure TreeMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Kontextmenü öffnet sich: Einträge nach der Zeile zeigen.</summary>
     procedure MenuPopup(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Baum der Ergebnisse.</summary>
     property Tree: TTreeView read GetTree;
+    /// <summary>Kontextmenü des Baums.</summary>
     property Menu: TPopupMenu read GetMenu;
+    /// <summary>Atlas-Symbol in der Titelzeile.</summary>
     property Symbol: TAtlasSymbolImage read FSymbol;
+    /// <summary>Springt zu einer Stelle.</summary>
     property OnOpen: TAtlasResultsOpen read GetOnOpen write SetOnOpen;
     /// <summary>Fundstellen, auch nach Treffersicherheit (#1119).</summary>
     property Entries: TAtlasResultsEntriesPart read FParts.Entries;

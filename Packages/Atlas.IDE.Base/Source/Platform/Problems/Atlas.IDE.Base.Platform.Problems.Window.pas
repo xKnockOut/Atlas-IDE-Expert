@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.Window;
-
-// Andockbares Fenster „Atlas-Prüfung“ (#909): verankerbar wie das
-// Lesezeichen-Fenster (#622) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasProblemsFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// Die IDE speichert Lage und Andockung im Desktop; beim Speichern des
-// Desktops meldet OnSave, damit die Spalten in problems.window.columns
-// landen. OnFrame meldet einen neuen Frame, damit TAtlasIdeProblems ihn
-// verdrahtet und füllt.
-// F1 (#1886): mit gewähltem Atlas-Befund die Seite seiner Regel, sonst die Seite des Fensters.
+﻿/// <summary>Andockbares Fenster „Atlas-Prüfung“ in der IDE.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Prüfung“ (#909): verankerbar wie das
+/// Lesezeichen-Fenster (#622) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasProblemsFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// Die IDE speichert Lage und Andockung im Desktop; beim Speichern des
+/// Desktops meldet OnSave, damit die Spalten in problems.window.columns
+/// landen. OnFrame meldet einen neuen Frame, damit TAtlasIdeProblems ihn
+/// verdrahtet und füllt.
+/// F1 (#1886): mit gewähltem Atlas-Befund die Seite seiner Regel, sonst die Seite des Fensters.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.Window;
 
 interface
 
@@ -30,14 +31,18 @@ type
     class function Show: TAtlasProblemsFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasProblemsFrame; static;
+    /// <summary>True, wenn das Fenster zu sehen ist.</summary>
     class function Visible: Boolean; static;
+    /// <summary>Blendet das Fenster aus, falls angelegt.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in den Inhalt.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Meldet das Fenster ab und gibt es frei, falls die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
     /// <summary>Regel des ersten markierten Atlas-Befunds (#1886); False ohne Fenster oder ohne solchen Befund
     /// (Compilermeldungen haben keine Regelseite). Die Shell meldet sie als F1 des Fensters an.</summary>

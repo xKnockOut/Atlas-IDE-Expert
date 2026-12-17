@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Impact;
-
-// Befehl „Auswirkungen anzeigen“ (#1120): Was ist betroffen, wenn sich das
-// Symbol am Cursor ändert? Der Server (atlas/impact) sammelt Aufrufer und
-// Verweise, Overrides, Interface-Umsetzungen, Formularbindungen und Tests über
-// mehrere Ebenen; das Ergebnisfenster zeigt sie als Baum.
-// Die Anfrage kann über viele Units laufen. Sie geht deshalb in einen eigenen
-// Thread; die IDE bleibt bedienbar, das Fenster zeigt bis dahin „Ermittle …“.
-// Nur die jüngste Anfrage kommt an. Eine andere Tiefe im Fenster fragt mit
-// derselben Stelle neu, „Betroffene Tests ausführen“ übergibt die Testnamen an
-// den Testläufer (#69). Mit navigation.impact = false gibt es den Befehl nicht.
+﻿/// <summary>Befehl „Auswirkungen anzeigen“: was betroffen ist, wenn sich das Symbol am Cursor ändert.</summary>
+/// <remarks>
+/// Befehl „Auswirkungen anzeigen“ (#1120): Was ist betroffen, wenn sich das
+/// Symbol am Cursor ändert? Der Server (atlas/impact) sammelt Aufrufer und
+/// Verweise, Overrides, Interface-Umsetzungen, Formularbindungen und Tests über
+/// mehrere Ebenen; das Ergebnisfenster zeigt sie als Baum.
+/// Die Anfrage kann über viele Units laufen. Sie geht deshalb in einen eigenen
+/// Thread; die IDE bleibt bedienbar, das Fenster zeigt bis dahin „Ermittle …“.
+/// Nur die jüngste Anfrage kommt an. Eine andere Tiefe im Fenster fragt mit
+/// derselben Stelle neu, „Betroffene Tests ausführen“ übergibt die Testnamen an
+/// den Testläufer (#69). Mit navigation.impact = false gibt es den Befehl nicht.</remarks>
+unit Atlas.IDE.Base.Platform.Results.Impact;
 
 interface
 
@@ -32,9 +33,13 @@ type
     FCharacter: Integer;
     FRunTests: TAtlasImpactTestRun;
   private
+    /// <summary>Legt den Platz für die Hintergrundanfrage an.</summary>
     class constructor Create;
+    /// <summary>Gibt den Platz der Hintergrundanfrage frei.</summary>
     class destructor Destroy;
+    /// <summary>Fragt den Server im Hintergrund bis zur Tiefe ADepth; ohne Server eine Meldung.</summary>
     class procedure Start(ADepth: Integer); static;
+    /// <summary>Zeigt die Antwort AImpact oder den Fehler AError, wenn ARequest die jüngste Anfrage ist.</summary>
     class procedure Show(ARequest: Integer; const AImpact: TAtlasImpact; const AError: string); static;
   public
     /// <summary>Verdrahtet das Ergebnisfenster; ARunTests startet den Testläufer.</summary>

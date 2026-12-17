@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Base.Platform.Updates.Service;
-
-// Update-Prüfung in der IDE (#495):
-// - Erster Start ohne Antwort und ohne updates.check: einige Sekunden nach
-//   dem Laden fragt ein nicht modales Fenster (TAtlasUpdateConsent). „Ja“
-//   schaltet updates.check ein, beide Antworten werden gemerkt; ohne Antwort
-//   fragt Atlas beim nächsten Start wieder. Bis dahin keine Abfrage.
-// - Mit updates.check höchstens einmal täglich, in einem Hintergrund-Thread
-//   (TAtlasHttpVersionSource); das Ergebnis kommt im Hauptthread an.
-//   Eine neuere Version meldet eine Zeile in der Meldungsansicht mit
-//   Versionsnummer und Link zu den Änderungen. Scheitert die Abfrage, zeigt
-//   die Zeile „Version“ das statt „aktuell“, und die Meldungsansicht nennt
-//   die Fehlerart einmal, solange sie sich nicht ändert; sonst bleibt es still.
-// - Ins Plugin-Protokoll nur Ergebnis und Fehlerart, keine Adresse.
-// - Aus: kein Fenster, keine Abfrage, kein Thread.
-// - Zeile atlas.version im Atlas-Statusfeld (#591) und damit in der
-//   Zustandskachel der Willkommensseite (#754): installierte Version, gelb
-//   mit Versionsnummer, solange ein gefundenes Update nicht installiert ist.
-//   Klick auf die Zeile bzw. „Jetzt aktualisieren“ (OpenUpdate) bietet das
-//   Update zur Installation an (#1519, TAtlasIdeUpdateInstaller): vorbereiten
-//   im Hintergrund, einspielen beim Schließen der IDE. Mit updates.install =
-//   auto beginnt die Vorbereitung ohne Frage (nicht bei einer neuen
-//   Hauptversion). Mit off, über GetIt, ohne AtlasUpdate.exe oder außerhalb
-//   eines Release-Ordners öffnet sie wie bisher (#495) die Änderungen samt
-//   Download im Browser.
-// - Abgefragt wird der Kanal aus updates.channel (#1519). Ein Wechsel des
-//   Kanals in den Optionen prüft sofort, nicht erst nach Ablauf des Tages.
-// Zustand (gefragt, letzte Prüfung, gefundene Version) in
-// %LOCALAPPDATA%\Atlas\updates.json.
+﻿/// <summary>Update-Prüfung in der IDE: Rückfrage beim ersten Start, Abfrage, Angebot und Vorbereitung.</summary>
+/// <remarks>
+/// Update-Prüfung in der IDE (#495):
+/// - Erster Start ohne Antwort und ohne updates.check: einige Sekunden nach
+///   dem Laden fragt ein nicht modales Fenster (TAtlasUpdateConsent). „Ja“
+///   schaltet updates.check ein, beide Antworten werden gemerkt; ohne Antwort
+///   fragt Atlas beim nächsten Start wieder. Bis dahin keine Abfrage.
+/// - Mit updates.check höchstens einmal täglich, in einem Hintergrund-Thread
+///   (TAtlasHttpVersionSource); das Ergebnis kommt im Hauptthread an.
+///   Eine neuere Version meldet eine Zeile in der Meldungsansicht mit
+///   Versionsnummer und Link zu den Änderungen. Scheitert die Abfrage, zeigt
+///   die Zeile „Version“ das statt „aktuell“, und die Meldungsansicht nennt
+///   die Fehlerart einmal, solange sie sich nicht ändert; sonst bleibt es still.
+/// - Ins Plugin-Protokoll nur Ergebnis und Fehlerart, keine Adresse.
+/// - Aus: kein Fenster, keine Abfrage, kein Thread.
+/// - Zeile atlas.version im Atlas-Statusfeld (#591) und damit in der
+///   Zustandskachel der Willkommensseite (#754): installierte Version, gelb
+///   mit Versionsnummer, solange ein gefundenes Update nicht installiert ist.
+///   Klick auf die Zeile bzw. „Jetzt aktualisieren“ (OpenUpdate) bietet das
+///   Update zur Installation an (#1519, TAtlasIdeUpdateInstaller): vorbereiten
+///   im Hintergrund, einspielen beim Schließen der IDE. Mit updates.install =
+///   auto beginnt die Vorbereitung ohne Frage (nicht bei einer neuen
+///   Hauptversion). Mit off, über GetIt, ohne AtlasUpdate.exe oder außerhalb
+///   eines Release-Ordners öffnet sie wie bisher (#495) die Änderungen samt
+///   Download im Browser.
+/// - Abgefragt wird der Kanal aus updates.channel (#1519). Ein Wechsel des
+///   Kanals in den Optionen prüft sofort, nicht erst nach Ablauf des Tages.
+/// Zustand (gefragt, letzte Prüfung, gefundene Version) in
+/// %LOCALAPPDATA%\Atlas\updates.json.</remarks>
+unit Atlas.IDE.Base.Platform.Updates.Service;
 
 interface
 
@@ -73,19 +74,36 @@ type
     FLineAction: Boolean;
     FInstaller: TAtlasIdeUpdateInstaller;
     FHost: TAtlasIdeUpdateHost;
+    /// <summary>Legt den Installer mit der Umgebung des Plugins an.</summary>
     procedure StartInstaller;
+    /// <summary>Bereitet das Update ARelease im Hintergrund vor; AAllowSource erlaubt das Bauen aus dem
+    /// Quelltext.</summary>
     procedure PrepareUpdate(const ARelease: TAtlasRelease; AAllowSource: Boolean);
+    /// <summary>Bereitet bei automatischer Installation ohne Frage vor; eine neue Hauptversion nur nach
+    /// Frage.</summary>
     procedure AutoPrepare;
+    /// <summary>Bietet das Update ARelease an oder fragt nach Modulen oder Bestätigung, je nach Stand der
+    /// Vorbereitung.</summary>
     procedure OfferUpdate(const ARelease: TAtlasRelease);
+    /// <summary>Öffnet die Änderungen von ARelease im Browser.</summary>
     procedure OpenChanges(const ARelease: TAtlasRelease);
+    /// <summary>Art der Installation; Off, wenn das Plugin nicht selbst installieren darf.</summary>
     function InstallMode: TAtlasUpdateInstallMode;
+    /// <summary>Frischt die Zeile „Version“ im Statusfeld auf.</summary>
     procedure UpdateLine;
+    /// <summary>Liest den gemerkten Stand; fehlt er oder ist er unbrauchbar, wie beim ersten Start.</summary>
     procedure LoadState;
+    /// <summary>Schreibt den Stand atomar.</summary>
     procedure SaveState;
+    /// <summary>Takt: beim ersten Start fragen, sonst prüfen, wenn es fällig ist.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Zeigt die Rückfrage zur Update-Prüfung, falls noch nicht offen.</summary>
     procedure ShowConsent;
+    /// <summary>Merkt die Antwort AYes; ja schaltet die Prüfung ein.</summary>
     procedure Answer(AYes: Boolean);
+    /// <summary>Prüfung fertig: übernimmt Ergebnis AResult und Stand AState.</summary>
     procedure Finished(const AResult: TAtlasUpdateResult; const AState: TAtlasUpdateState);
+    /// <summary>Gibt AText an das Protokoll.</summary>
     procedure Log(const AText: string);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -110,8 +128,11 @@ type
     /// <summary>„Jetzt aktualisieren“ (#754): Änderungen und Download des Updates im Browser öffnen (Ablauf aus
     /// #495); ohne Update nichts.</summary>
     procedure OpenUpdate;
+    /// <summary>Gemerkter Stand der Prüfung.</summary>
     property State: TAtlasUpdateState read FState;
+    /// <summary>Offene Rückfrage oder nil.</summary>
     property Consent: TAtlasUpdateConsent read FConsent;
+    /// <summary>Laufende Prüfung oder nil.</summary>
     property Busy: TThread read FThread;
   end;
 

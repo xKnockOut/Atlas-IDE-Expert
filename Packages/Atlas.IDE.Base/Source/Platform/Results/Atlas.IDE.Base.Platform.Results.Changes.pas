@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Platform.Results.Changes;
-
-// Liste „Atlas-Änderungen“ (#721) im Ergebnisfenster: die Sätze des Änderungsprotokolls mit ihren Dateien.
-// Doppelklick oder Enter zeigt den Unterschied (OnDiff), das Kontextmenü nimmt einen Satz zurück oder stellt ihn
-// wieder her.
+﻿/// <summary>Liste „Atlas-Änderungen“ im Ergebnisfenster: Sätze des Änderungsprotokolls mit ihren Dateien.</summary>
+/// <remarks>
+/// Liste „Atlas-Änderungen“ (#721) im Ergebnisfenster: die Sätze des Änderungsprotokolls mit ihren Dateien.
+/// Doppelklick oder Enter zeigt den Unterschied (OnDiff), das Kontextmenü nimmt einen Satz zurück oder stellt ihn
+/// wieder her.</remarks>
+unit Atlas.IDE.Base.Platform.Results.Changes;
 
 interface
 
@@ -33,15 +34,20 @@ type
     FItems: TItems;
     FHandlers: THandlers;
     FShows: Boolean;
+    /// <summary>Gewählter Satz oder seine Datei; sonst leer.</summary>
     function SelectedSet: TAtlasResultsNode;
+    /// <summary>Menüeintrag: nimmt den gewählten Satz zurück.</summary>
     procedure UndoClick(Sender: TObject);
+    /// <summary>Menüeintrag: stellt den gewählten Satz wieder her.</summary>
     procedure RedoClick(Sender: TObject);
+    /// <summary>Menüeintrag: zeigt den Unterschied des gewählten Satzes.</summary>
     procedure DiffClick(Sender: TObject);
   protected
     procedure Reset; override;
     function Open(const AData: TAtlasResultsNode): Boolean; override;
     procedure Popup; override;
   public
+    /// <summary>Teil der Ansicht AView mit den Einträgen des Kontextmenüs.</summary>
     constructor Create(AView: TAtlasResultsView);
     /// <summary>Neueste Sätze zuerst, je Satz seine Dateien (zugeklappt). AKeepSelection: den bisher gewählten Satz
     /// wieder wählen (nach Zurücknehmen).</summary>
@@ -50,12 +56,17 @@ type
     /// <summary>Unterschied, Zurücknehmen und Wiederherstellen für den gewählten Satz bzw. die gewählte Datei.
     /// </summary>
     procedure ShowSelectedDiff;
+    /// <summary>Nimmt den gewählten Satz über OnUndo zurück.</summary>
     procedure UndoSelected;
+    /// <summary>Stellt den gewählten Satz über OnRedo wieder her.</summary>
     procedure RedoSelected;
     /// <summary>Zeigt gerade die Liste „Atlas-Änderungen“.</summary>
     property Shows: Boolean read FShows;
+    /// <summary>Nimmt einen Satz zurück.</summary>
     property OnUndo: TAtlasChangeSetAction read FHandlers.OnUndo write FHandlers.OnUndo;
+    /// <summary>Stellt einen Satz wieder her.</summary>
     property OnRedo: TAtlasChangeSetAction read FHandlers.OnRedo write FHandlers.OnRedo;
+    /// <summary>Zeigt den Unterschied eines Satzes.</summary>
     property OnDiff: TAtlasChangeDiff read FHandlers.OnDiff write FHandlers.OnDiff;
   end;
 

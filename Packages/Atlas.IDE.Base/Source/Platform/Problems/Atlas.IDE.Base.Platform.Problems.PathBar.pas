@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.PathBar;
-
-// Leiste des Wegs zu einem Datenflussbefund (#2574) im Editorfenster: links „Schritt n von m“ und die Beschriftung
-// des Schritts, rechts ◀ (voriger Schritt), ▶ (nächster) und ✕ (ausblenden). Gezeichnet wie die übrigen
-// Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
-// Atlas.IDE.Base.Platform.Problems.PathBarHost.
+﻿/// <summary>Leiste des Wegs zu einem Datenflussbefund im Editorfenster: Schritt, Beschriftung und Knöpfe.</summary>
+/// <remarks>
+/// Leiste des Wegs zu einem Datenflussbefund (#2574) im Editorfenster: links „Schritt n von m“ und die Beschriftung
+/// des Schritts, rechts ◀ (voriger Schritt), ▶ (nächster) und ✕ (ausblenden). Gezeichnet wie die übrigen
+/// Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
+/// Atlas.IDE.Base.Platform.Problems.PathBarHost.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.PathBar;
 
 interface
 
@@ -32,7 +33,9 @@ type
     FView: TAtlasPathBarView;
     FButtons: array[TAtlasPathBarButton] of TRect;
     FOnButton: TProc<TAtlasPathBarButton>;
+    /// <summary>Verteilt Text und Knöpfe; ohne Fenster holen Resize und Paint das nach.</summary>
     procedure Layout;
+    /// <summary>Zeichnet „Schritt n von m“ und die Beschriftung bis vor ARight.</summary>
     procedure PaintText(ARight: Integer);
   protected
     function PartAt(AX, AY: Integer): Integer; override;
@@ -42,6 +45,7 @@ type
     procedure Paint; override;
     procedure Resize; override;
   public
+    /// <summary>Zeigt den Stand AView.</summary>
     procedure SetView(const AView: TAtlasPathBarView);
     /// <summary>Zeichen auf dem Knopf: ◀ ▶ ✕.</summary>
     class function Caption(AButton: TAtlasPathBarButton): string; static;
@@ -57,7 +61,9 @@ type
     function ButtonRect(AButton: TAtlasPathBarButton): TRect;
     /// <summary>Wie ein Klick am Punkt (Client): meldet OnButton, wenn dort ein freigegebener Knopf ist.</summary>
     procedure ClickAt(AX, AY: Integer);
+    /// <summary>Gezeigter Stand.</summary>
     property View: TAtlasPathBarView read FView;
+    /// <summary>Klick auf einen Knopf der Leiste.</summary>
     property OnButton: TProc<TAtlasPathBarButton> read FOnButton write FOnButton;
   end;
 

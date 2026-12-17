@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.PathBarHost;
-
-// Leiste des Wegs zu einem Datenflussbefund (#2574) über TAtlasEscapeBar: oben im Code-Editor jedes
-// Editorfensters, solange ein Weg gezeigt wird. Show zeigt bzw. frischt sie auf, Hide entfernt sie. Klicks gehen
-// eingereiht an den Rückruf (der Klick kann die Leiste entfernen, sie steht aber noch in ihrem MouseUp). Solange
-// die Leiste im aktiven Fenster steht, gehört Esc ihr (blendet den Weg aus); sonst berührt sie keine Taste.
+﻿/// <summary>Leiste des Wegs zu einem Datenflussbefund oben im Code-Editor jedes Editorfensters.</summary>
+/// <remarks>
+/// Leiste des Wegs zu einem Datenflussbefund (#2574) über TAtlasEscapeBar: oben im Code-Editor jedes
+/// Editorfensters, solange ein Weg gezeigt wird. Show zeigt bzw. frischt sie auf, Hide entfernt sie. Klicks gehen
+/// eingereiht an den Rückruf (der Klick kann die Leiste entfernen, sie steht aber noch in ihrem MouseUp). Solange
+/// die Leiste im aktiven Fenster steht, gehört Esc ihr (blendet den Weg aus); sonst berührt sie keine Taste.</remarks>
+unit Atlas.IDE.Base.Platform.Problems.PathBarHost;
 
 interface
 
@@ -20,13 +21,19 @@ type
     FBar: TAtlasEscapeBar;
     FView: TAtlasPathBarView;
     FOnButton: TProc<TAtlasPathBarButton>;
+    /// <summary>Neue Leiste mit Farben und Stand für ein Editorfenster.</summary>
     function CreateBar: TControl;
+    /// <summary>Reicht den Klick auf AButton eingereiht an den Rückruf weiter.</summary>
     procedure Clicked(AButton: TAtlasPathBarButton);
   public
+    /// <summary>Leiste, noch nicht gezeigt.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Zeigt die Leiste mit AView oder frischt sie auf; Klicks gehen an AOnButton.</summary>
     procedure Show(const AView: TAtlasPathBarView; const AOnButton: TProc<TAtlasPathBarButton>);
+    /// <summary>Entfernt die Leiste und vergisst den Rückruf.</summary>
     procedure Hide;
+    /// <summary>True, solange die Leiste gezeigt wird.</summary>
     function Showing: Boolean;
   end;
 

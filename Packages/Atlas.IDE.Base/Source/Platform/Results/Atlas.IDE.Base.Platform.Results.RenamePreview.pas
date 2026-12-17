@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Results.RenamePreview;
-
-// Vorschau vor dem Umbenennen (#400), reine VCL: alle betroffenen Zeilen
-// nach Unit gruppiert, je Zeile vorher und nachher („alt  →  neu“). Erst
-// „Umbenennen“ übernimmt die Änderungen; Doppelklick zeigt die Stelle im
-// Editor, ohne den Dialog zu schließen. Andere Befehle mit WorkspaceEdit
-// (Eigenschaftsregeln anwenden, #309) nennen ihren eigenen Knopf.
-// Nennt der Server erschlossene Stellen, die er nicht ändert (#1119), stehen
-// sie unter „Nicht geändert, bitte prüfen“, die Änderungen unter „Wird geändert“.
+﻿/// <summary>Vorschau vor dem Umbenennen: alle betroffenen Zeilen nach Unit gruppiert, vorher und nachher.</summary>
+/// <remarks>
+/// Vorschau vor dem Umbenennen (#400), reine VCL: alle betroffenen Zeilen
+/// nach Unit gruppiert, je Zeile vorher und nachher („alt  →  neu“). Erst
+/// „Umbenennen“ übernimmt die Änderungen; Doppelklick zeigt die Stelle im
+/// Editor, ohne den Dialog zu schließen. Andere Befehle mit WorkspaceEdit
+/// (Eigenschaftsregeln anwenden, #309) nennen ihren eigenen Knopf.
+/// Nennt der Server erschlossene Stellen, die er nicht ändert (#1119), stehen
+/// sie unter „Nicht geändert, bitte prüfen“, die Änderungen unter „Wird geändert“.</remarks>
+unit Atlas.IDE.Base.Platform.Results.RenamePreview;
 
 interface
 

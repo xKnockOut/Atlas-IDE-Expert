@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Updates.Selection;
-
-// Auswahl der Module eines Updates (#1519): eine Liste mit
-// Häkchen. Kern und Verträge sind gewählt und nicht abwählbar, neue Module
-// tragen „(neu)“. Vorgewählt ist der Vorschlag von AtlasUpdate.exe
-// (bisherige Module ja, neue nach updates.newModules).
+﻿/// <summary>Auswahl der Module eines Updates: Liste mit Häkchen; Kern und Verträge sind fest gewählt.</summary>
+/// <remarks>
+/// Auswahl der Module eines Updates (#1519): eine Liste mit
+/// Häkchen. Kern und Verträge sind gewählt und nicht abwählbar, neue Module
+/// tragen „(neu)“. Vorgewählt ist der Vorschlag von AtlasUpdate.exe
+/// (bisherige Module ja, neue nach updates.newModules).</remarks>
+unit Atlas.IDE.Base.Platform.Updates.Selection;
 
 interface
 
@@ -23,16 +24,21 @@ type
     FApply: TButton;
     FCancel: TButton;
     FCandidates: TArray<TUpdateCandidate>;
+    /// <summary>Häkchen geändert: Pflicht-Packages bleiben gewählt.</summary>
     procedure ListClickCheck(Sender: TObject);
   public
+    /// <summary>Dialog zur Version AVersion mit den Modulen ACandidates.</summary>
     constructor CreateSelection(AOwner: TComponent; const AVersion: string;
       const ACandidates: TArray<TUpdateCandidate>);
     /// <summary>Liste füllen (braucht ein Fenster); Choose ruft es vor dem Zeigen.</summary>
     procedure Fill;
     /// <summary>Gewählte Namen in der Reihenfolge der Kandidaten.</summary>
     function Chosen: TArray<string>;
+    /// <summary>Liste der Module.</summary>
     property List: TCheckListBox read FList;
+    /// <summary>Knopf zum Übernehmen.</summary>
     property ApplyButton: TButton read FApply;
+    /// <summary>Knopf zum Abbrechen.</summary>
     property CancelButton: TButton read FCancel;
     /// <summary>Modal fragen; False bei Abbrechen.</summary>
     class function Choose(const AVersion: string; const ACandidates: TArray<TUpdateCandidate>;

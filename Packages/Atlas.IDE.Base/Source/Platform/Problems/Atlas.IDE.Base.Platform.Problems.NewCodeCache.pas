@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.Base.Platform.Problems.NewCodeCache;
-
-// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ (#2374), ohne VCL: hält die Antwort von atlas/changedLines zwischen
-// und sagt, wann neu gefragt wird: beim ersten Mal, wenn Basis, Tage oder Arbeitskopie wechseln, wenn sich der Stand
-// ändert (Query.Stamp: Ablage bei Commit und Branchwechsel, Stamp; dazu die gespeicherte Datei) und spätestens alle
-// cRefreshMs. Eine Antwort gilt nur für die letzte Anfrage; schlägt sie fehl, bleibt die alte, und ohne Antwort
-// wird erst nach cRetryMs wieder gefragt. Ungespeicherte und nicht übertragene Zeilen offener Puffer kommen aus den
-// Änderungsmarken dazu (WithBuffer): Die Bereiche des Servers gelten für den Stand auf der Platte, die Marken für den
-// Puffer. Gelöschte Blöcke zählen nicht. NewOnly filtert die Befunde einer Datei für die Statusleiste.
-// Die Zeit kommt als Millisekunden-Zähler herein (TThread.GetTickCount64 im Aufrufer), damit Tests sie setzen.
+﻿/// <summary>„Nur neuer Code“ ohne VCL: hält die Antwort von atlas/changedLines und sagt, wann neu gefragt
+/// wird.</summary>
+/// <remarks>
+/// „Nur neuer Code“ im Fenster „Atlas-Prüfung“ (#2374), ohne VCL: hält die Antwort von atlas/changedLines zwischen
+/// und sagt, wann neu gefragt wird: beim ersten Mal, wenn Basis, Tage oder Arbeitskopie wechseln, wenn sich der Stand
+/// ändert (Query.Stamp: Ablage bei Commit und Branchwechsel, Stamp; dazu die gespeicherte Datei) und spätestens alle
+/// cRefreshMs. Eine Antwort gilt nur für die letzte Anfrage; schlägt sie fehl, bleibt die alte, und ohne Antwort
+/// wird erst nach cRetryMs wieder gefragt. Ungespeicherte und nicht übertragene Zeilen offener Puffer kommen aus den
+/// Änderungsmarken dazu (WithBuffer): Die Bereiche des Servers gelten für den Stand auf der Platte, die Marken für den
+/// Puffer. Gelöschte Blöcke zählen nicht. NewOnly filtert die Befunde einer Datei für die Statusleiste.
+/// Die Zeit kommt als Millisekunden-Zähler herein (TThread.GetTickCount64 im Aufrufer), damit Tests sie setzen.
+/// </remarks>
+unit Atlas.IDE.Base.Platform.Problems.NewCodeCache;
 
 interface
 
@@ -73,9 +76,11 @@ type
     /// <summary>Stand der Ablage aus den Zeiten der Dateien, die Commit und Branchwechsel schreiben (Git: HEAD und
     /// logs/HEAD, SVN: wc.db); AAge liefert die Zeit einer Datei (-1 ohne). '' ohne Arbeitskopie.</summary>
     class function Stamp(const ACopy: TAtlasVcsWorkingCopy; const AAge: TFunc<string, Int64>): string; static;
+    /// <summary>Letzte gültige Antwort.</summary>
     property Answer: TAtlasChangedAnswer read FAnswer;
     /// <summary>Es gibt eine Antwort.</summary>
     property Have: Boolean read FHave;
+    /// <summary>True, solange eine Anfrage läuft.</summary>
     property Pending: Boolean read FPending;
     /// <summary>Die letzte Anfrage schlug fehl.</summary>
     property Failed: Boolean read FFailed;
