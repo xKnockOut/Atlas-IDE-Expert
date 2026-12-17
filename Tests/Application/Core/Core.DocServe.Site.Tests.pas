@@ -58,7 +58,7 @@ uses
 
 const
   cFile = 'C:\P\Lager.pas';
-  cUnit = 'unit Lager;'#10'interface'#10'type'#10'  /// <summary>Ein Lagerplatz.</summary>'#10 +
+  cUnit = '/// <summary>Lagerverwaltung.</summary>'#10'unit Lager;'#10'interface'#10'type'#10'  /// <summary>Ein Lagerplatz.</summary>'#10 +
     '  TPlatz = class'#10'  public'#10'    /// <summary>Räumt den Platz.</summary>'#10'    procedure Raeume;'#10 +
     '  end;'#10'implementation'#10'procedure TPlatz.Raeume;'#10'begin'#10'end;'#10'end.'#10;
 
@@ -137,6 +137,8 @@ begin
   mHtml := Get('/doc/Lager', mStatus);
   Assert.AreEqual(200, mStatus);
   Assert.IsTrue(mHtml.Contains('<h1>unit Lager</h1>'), mHtml);
+  // Doku der Unit aus dem ///-Block über unit (#4023).
+  Assert.IsTrue(mHtml.Contains('Lagerverwaltung.'), mHtml);
   mHtml := Get('/doc/Lager/TPlatz', mStatus);
   Assert.AreEqual(200, mStatus);
   Assert.IsTrue(mHtml.Contains('Ein Lagerplatz.'), mHtml);
