@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Designer.Shell.Surfaces;
-
-// Modul Designer, Teil der Komposition: die Surface des Formular-Designers für die Werkzeuge. Hier läuft zusammen,
-// was die Adapter nicht voneinander wissen dürfen: der Adapter zur IDE (TAtlasIdeDesignSurface) und das Platzieren
-// neuer Komponenten aus dem Hosting (TAtlasDuplicateRow.PlaceIn). Atlas.IDE.Designer.Shell.Composition ruft
-// nur Provide und beim Abmelden Revoke auf.
+﻿/// <summary>Modul Designer, Teil der Komposition: die Surface des Formular-Designers für die Werkzeuge.</summary>
+/// <remarks>
+/// Modul Designer, Teil der Komposition: die Surface des Formular-Designers für die Werkzeuge. Hier läuft zusammen,
+/// was die Adapter nicht voneinander wissen dürfen: der Adapter zur IDE (TAtlasIdeDesignSurface) und das Platzieren
+/// neuer Komponenten aus dem Hosting (TAtlasDuplicateRow.PlaceIn). Atlas.IDE.Designer.Shell.Composition ruft
+/// nur Provide und beim Abmelden Revoke auf.</remarks>
+unit Atlas.IDE.Designer.Shell.Surfaces;
 
 interface
 

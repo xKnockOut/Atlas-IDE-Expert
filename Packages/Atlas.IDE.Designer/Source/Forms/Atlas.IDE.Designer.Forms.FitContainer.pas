@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Designer.Forms.FitContainer;
-
-// Container im Designer an seinen Inhalt anpassen (#742), ohne VCL und
-// Windows. Gerechnet wird im Client des Containers; Rahmen, Beschriftung
-// (TGroupBox) und Padding stecken im Unterschied Außen- gegen Clientgröße
-// bzw. in Inset (Fläche für ausgerichtete Kinder):
-// - Kinder ohne Align: rechte bzw. untere Kante + Rand (designer.
-//   fitContainer.padding). Mit alignTopLeft rücken sie vorher so, dass der
-//   kleinste Abstand links und oben der Rand ist.
-// - Ausgerichtete Kinder zählen in der freien Richtung: alTop/alBottom mit
-//   ihrer Höhe (gestapelt, plus Inset), alLeft/alRight mit ihrer Breite;
-//   unten bzw. rechts ausgerichtete schieben den übrigen Inhalt davor.
-//   alClient zählt nicht; sind nur solche da, bleibt alles (OnlyClient).
-// - Kinder nur mit akRight bzw. akBottom stehen danach um den Rand vom
-//   rechten bzw. unteren Rand; alle Kinder ohne Align bekommen ihre Lage
-//   ausdrücklich, damit Anker sie beim Ändern der Größe nicht mitziehen.
-// - Nur freie Richtungen (Align des Containers, Modus) ändern sich;
-//   Constraints gelten für die Außengröße.
-// - Mehrfachauswahl „alle auf dieselbe Breite“: MaxOuterWidth über alle
-//   Ergebnisse, dann jeder Container mit ForceOuterWidth noch einmal.
+﻿/// <summary>Container im Designer an seinen Inhalt anpassen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Container im Designer an seinen Inhalt anpassen (#742), ohne VCL und
+/// Windows. Gerechnet wird im Client des Containers; Rahmen, Beschriftung
+/// (TGroupBox) und Padding stecken im Unterschied Außen- gegen Clientgröße
+/// bzw. in Inset (Fläche für ausgerichtete Kinder):
+/// - Kinder ohne Align: rechte bzw. untere Kante + Rand (designer.
+///   fitContainer.padding). Mit alignTopLeft rücken sie vorher so, dass der
+///   kleinste Abstand links und oben der Rand ist.
+/// - Ausgerichtete Kinder zählen in der freien Richtung: alTop/alBottom mit
+///   ihrer Höhe (gestapelt, plus Inset), alLeft/alRight mit ihrer Breite;
+///   unten bzw. rechts ausgerichtete schieben den übrigen Inhalt davor.
+///   alClient zählt nicht; sind nur solche da, bleibt alles (OnlyClient).
+/// - Kinder nur mit akRight bzw. akBottom stehen danach um den Rand vom
+///   rechten bzw. unteren Rand; alle Kinder ohne Align bekommen ihre Lage
+///   ausdrücklich, damit Anker sie beim Ändern der Größe nicht mitziehen.
+/// - Nur freie Richtungen (Align des Containers, Modus) ändern sich;
+///   Constraints gelten für die Außengröße.
+/// - Mehrfachauswahl „alle auf dieselbe Breite“: MaxOuterWidth über alle
+///   Ergebnisse, dann jeder Container mit ForceOuterWidth noch einmal.</remarks>
+unit Atlas.IDE.Designer.Forms.FitContainer;
 
 interface
 
@@ -28,6 +29,7 @@ uses
 type
   TAtlasFitContainer = class
   public
+    /// <summary>Neue Lage des Containers ABox und seiner Kinder AChildren nach den Optionen.</summary>
     class function Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
       const AOptions: TAtlasFitOptions): TAtlasFitResult; static;
     /// <summary>Größte Außenbreite der Ergebnisse.</summary>
@@ -37,8 +39,10 @@ type
   /// <summary>IAtlasFitContainer über die Klassenmethoden von TAtlasFitContainer (für das Hosting).</summary>
   TAtlasFitContainerService = class(TInterfacedObject, IAtlasFitContainer)
   public
+    /// <inheritdoc/>
     function Fit(const ABox: TAtlasFitBox; const AChildren: TArray<TAtlasFitChild>;
       const AOptions: TAtlasFitOptions): TAtlasFitResult;
+    /// <inheritdoc/>
     function MaxOuterWidth(const AResults: TArray<TAtlasFitResult>): Integer;
   end;
 

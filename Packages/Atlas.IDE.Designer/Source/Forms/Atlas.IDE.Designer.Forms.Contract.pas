@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract;
-
-// Formular-Designer als schmaler Vertrag des Moduls Designer, ohne VCL und
-// Open Tools API: genau das, was die Werkzeuge vom Designer der IDE
-// brauchen (Formular, Ändern melden, Komponenten löschen und anlegen,
-// Ereignis-Handler). In der IDE steht dahinter IDesigner samt
-// Formular-Editor (Atlas.IDE.Designer.Adapters.Surface), in den Tests eine
-// Fälschung mit echten Komponenten auf einem unsichtbaren Formular. So lassen
-// sich Abläufe prüfen, die sonst nur in der IDE prüfbar sind: Komponente wird
-// während eines Schritts gelöscht, Formular wird geschlossen, mehrere
-// Werkzeuge ändern nacheinander. Nur im Hauptthread.
+﻿/// <summary>Formular-Designer als schmaler Vertrag des Moduls Designer, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Formular-Designer als schmaler Vertrag des Moduls Designer, ohne VCL und
+/// Open Tools API: genau das, was die Werkzeuge vom Designer der IDE
+/// brauchen (Formular, Ändern melden, Komponenten löschen und anlegen,
+/// Ereignis-Handler). In der IDE steht dahinter IDesigner samt
+/// Formular-Editor (Atlas.IDE.Designer.Adapters.Surface), in den Tests eine
+/// Fälschung mit echten Komponenten auf einem unsichtbaren Formular. So lassen
+/// sich Abläufe prüfen, die sonst nur in der IDE prüfbar sind: Komponente wird
+/// während eines Schritts gelöscht, Formular wird geschlossen, mehrere
+/// Werkzeuge ändern nacheinander. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract;
 
 interface
 

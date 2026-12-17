@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Designer.Forms.Undo;
-
-// Rückgängig im Formular-Designer (#1887, experimentell), Teil ohne VCL und
-// Open Tools API. Nach jeder Änderung im Designer merkt sich Atlas den
-// Formulartext (wie beim Speichern) in TAtlasFormUndoHistory, höchstens
-// designer.undoSteps Schritte je Formular, nur im Speicher.
-// - Zurückladen: Die ToolsAPI kann keinen Formulartext in einen offenen
-//   Designer laden. TAtlasFormUndo.Plan vergleicht darum den aktuellen mit
-//   dem gewünschten Stand und plant die Schritte für die IDE-Schicht:
-//   Komponenten löschen, umbenennen und neu anlegen (je Objekt mit Klasse,
-//   Elternelement und eigenen Werten, Eltern vor Kindern), dann je
-//   Komponente Werte setzen (als kleiner Formulartext „object … end“ für
-//   TReader, so gehen auch Kollektionen, Listen und Binärdaten), auf die
-//   Vorgabe zurücksetzen und Ereignisse zuordnen.
-// - Geerbte Komponenten und Komponenten in eingebetteten Frames lassen sich
-//   nicht löschen oder anlegen; der Plan nennt sie unter Skipped.
-// - Describe liefert den lesbaren Text eines Schritts („Panel1.Align:
-//   alNone → alClient“, „btnOK verschoben (312, 410) → (296, 410)“); die
-//   Wörter kommen von außen (Sprache der Oberfläche).
+﻿/// <summary>Rückgängig im Formular-Designer, Teil ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Rückgängig im Formular-Designer (#1887, experimentell), Teil ohne VCL und
+/// Open Tools API. Nach jeder Änderung im Designer merkt sich Atlas den
+/// Formulartext (wie beim Speichern) in TAtlasFormUndoHistory, höchstens
+/// designer.undoSteps Schritte je Formular, nur im Speicher.
+/// - Zurückladen: Die ToolsAPI kann keinen Formulartext in einen offenen
+///   Designer laden. TAtlasFormUndo.Plan vergleicht darum den aktuellen mit
+///   dem gewünschten Stand und plant die Schritte für die IDE-Schicht:
+///   Komponenten löschen, umbenennen und neu anlegen (je Objekt mit Klasse,
+///   Elternelement und eigenen Werten, Eltern vor Kindern), dann je
+///   Komponente Werte setzen (als kleiner Formulartext „object … end“ für
+///   TReader, so gehen auch Kollektionen, Listen und Binärdaten), auf die
+///   Vorgabe zurücksetzen und Ereignisse zuordnen.
+/// - Geerbte Komponenten und Komponenten in eingebetteten Frames lassen sich
+///   nicht löschen oder anlegen; der Plan nennt sie unter Skipped.
+/// - Describe liefert den lesbaren Text eines Schritts („Panel1.Align:
+///   alNone → alClient“, „btnOK verschoben (312, 410) → (296, 410)“); die
+///   Wörter kommen von außen (Sprache der Oberfläche).</remarks>
+unit Atlas.IDE.Designer.Forms.Undo;
 
 interface
 
@@ -92,6 +93,7 @@ type
     Changes: TArray<TAtlasUndoComponent>;
     /// <summary>Was sich nicht herstellen lässt (geerbt, in einem Frame).</summary>
     Skipped: TArray<string>;
+    /// <summary>Enthält der Plan nichts?</summary>
     function IsEmpty: Boolean;
     /// <summary>Wird gelöscht, umbenannt oder angelegt?</summary>
     function Structural: Boolean;
@@ -118,21 +120,30 @@ type
     FStates: TArray<TAtlasUndoState>;
     FIndex: Integer;
     FMaxSteps: Integer;
+    /// <summary>Wirft die ältesten Stände über der Höchstzahl weg.</summary>
     procedure Shrink;
+    /// <summary>Schreibzugriff auf MaxSteps; begrenzt auf cMinSteps bis cMaxSteps.</summary>
     procedure SetMaxSteps(AValue: Integer);
   public
+    /// <summary>Leerer Verlauf mit höchstens AMaxSteps Schritten.</summary>
     constructor Create(AMaxSteps: Integer);
     /// <summary>Neuen Stand anhängen (der erste ist der Ausgangsstand); Schritte nach dem aktuellen fallen weg.
     /// False, wenn sich der Text nicht vom aktuellen unterscheidet.</summary>
     function Add(const AText, ACaption: string): Boolean;
+    /// <summary>Gibt es einen Stand vor dem aktuellen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Gibt es einen Stand nach dem aktuellen?</summary>
     function CanRedo: Boolean;
+    /// <summary>Zahl der Stände.</summary>
     function Count: Integer;
+    /// <summary>Stand AIndex.</summary>
     function State(AIndex: Integer): TAtlasUndoState;
     /// <summary>Nach dem Zurückladen: AIndex ist aktuell; weicht AActualText ab (nicht alles herstellbar),
     /// gilt er als Text dieses Stands.</summary>
     procedure MoveTo(AIndex: Integer; const AActualText: string);
+    /// <summary>Vergisst alle Stände.</summary>
     procedure Clear;
+    /// <summary>Index des aktuellen Stands; -1 ohne.</summary>
     property Index: Integer read FIndex;
     /// <summary>Höchstzahl der Schritte ohne den Ausgangsstand (cMinSteps bis cMaxSteps).</summary>
     property MaxSteps: Integer read FMaxSteps write SetMaxSteps;
@@ -141,15 +152,25 @@ type
   /// <summary>TAtlasFormUndoHistory als IAtlasFormUndoHistory für das Hosting.</summary>
   TAtlasFormUndoHistoryInstance = class(TAtlasHeldInstance<TAtlasFormUndoHistory>, IAtlasFormUndoHistory)
   public
+    /// <inheritdoc/>
     function Add(const AText, ACaption: string): Boolean;
+    /// <inheritdoc/>
     function CanUndo: Boolean;
+    /// <inheritdoc/>
     function CanRedo: Boolean;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function State(AIndex: Integer): TAtlasUndoState;
+    /// <inheritdoc/>
     procedure MoveTo(AIndex: Integer; const AActualText: string);
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function GetIndex: Integer;
+    /// <inheritdoc/>
     function GetMaxSteps: Integer;
+    /// <inheritdoc/>
     procedure SetMaxSteps(const AValue: Integer);
   end;
 

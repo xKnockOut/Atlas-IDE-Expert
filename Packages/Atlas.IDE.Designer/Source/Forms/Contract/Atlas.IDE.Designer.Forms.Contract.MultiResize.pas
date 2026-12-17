@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.MultiResize;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.MultiResize (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.MultiResize: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.MultiResize (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.MultiResize;
 
 interface
 
@@ -24,6 +26,7 @@ type
     Fixed: Boolean;
     /// <summary>Elternelement; Nachbarn nur in derselben Gruppe.</summary>
     Group: Integer;
+    /// <summary>Steuerelement mit Lage ABounds, Mindestgrößen und AFixed (nicht änderbar).</summary>
     class function Create(const ABounds: TRect; AMinWidth, AMinHeight: Integer; AFixed: Boolean;
       AGroup: Integer): TAtlasResizeItem; static;
   end;
@@ -31,6 +34,7 @@ type
   TAtlasResizeNeighbour = record
     Bounds: TRect;
     Group: Integer;
+    /// <summary>Nachbar mit Lage ABounds in der Gruppe AGroup.</summary>
     class function Create(const ABounds: TRect; AGroup: Integer): TAtlasResizeNeighbour; static;
   end;
 
@@ -54,12 +58,17 @@ type
 
   /// <summary>Logik von TAtlasMultiResize für das Hosting.</summary>
   IAtlasMultiResize = interface
+    /// <summary>Neue Lagen nach dem Zug ADrag.</summary>
     ['{4880DE17-A151-443F-8A58-5D9BAE9DE62E}']
     function Apply(const AItems: TArray<TAtlasResizeItem>; const ANeighbours: TArray<TAtlasResizeNeighbour>;
       const ADrag: TAtlasResizeDrag): TAtlasResizeResult;
+    /// <summary>Wirkt die Kante waagerecht (Breite) bzw. senkrecht (Höhe)?</summary>
     function Horizontal(AEdge: TAtlasResizeEdge): Boolean;
+    /// <summary>Ändert die Kante AEdge die Höhe?</summary>
     function Vertical(AEdge: TAtlasResizeEdge): Boolean;
+    /// <summary>Gegenkante bei Alt: Right → Left, Bottom → Top, Corner bleibt.</summary>
     function Opposite(AEdge: TAtlasResizeEdge): TAtlasResizeEdge;
+    /// <summary>Modus aus dem Text AText (align, sonst delta).</summary>
     function ModeOf(const AText: string): TAtlasResizeMode;
   end;
 

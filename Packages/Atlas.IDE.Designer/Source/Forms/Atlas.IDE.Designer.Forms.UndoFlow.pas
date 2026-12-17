@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Designer.Forms.UndoFlow;
-
-// Ablauf von Rückgängig im Formular-Designer (#1887), ohne VCL und Open
-// Tools API: Erfassen, Verlauf je Formular, Zurückladen. Die IDE-Schicht
-// (TAtlasIdeDesignerUndo) reicht die Benachrichtigungen des Designers als
-// TAtlasDesignSurfaceListener herein und reiht das Erfassen ein.
-// - Eingefügt, gelöscht, geändert, geöffnet: Erfassen nach dem laufenden
-//   Ereignis (OnQueue; dann stehen Lage, Größe und Werte fest). Mehrere
-//   Ereignisse vor dem Erfassen ergeben einen Schritt; es gilt der zuletzt
-//   gemeldete Designer.
-// - Auswahl: nur vor der ersten Änderung, damit der Ausgangsstand bekannt
-//   ist.
-// - Geschlossen: Verlauf des Formulars weg, ein noch ausstehendes Erfassen
-//   für dieses Formular entfällt.
-// - Zurückladen (Restore): Plan aus aktuellem und gewünschtem Stand, dann
-//   TAtlasDesignerUndoApply; eigene Änderungen dabei erfasst Atlas nicht.
-//   Der tatsächlich erreichte Stand gilt, auch wenn nicht alles herstellbar
-//   war.
-// Nur im Hauptthread.
+﻿/// <summary>Ablauf von Rückgängig im Formular-Designer, ohne VCL und Open Tools API: Erfassen, Verlauf,
+/// Zurückladen.</summary>
+/// <remarks>
+/// Ablauf von Rückgängig im Formular-Designer (#1887), ohne VCL und Open
+/// Tools API: Erfassen, Verlauf je Formular, Zurückladen. Die IDE-Schicht
+/// (TAtlasIdeDesignerUndo) reicht die Benachrichtigungen des Designers als
+/// TAtlasDesignSurfaceListener herein und reiht das Erfassen ein.
+/// - Eingefügt, gelöscht, geändert, geöffnet: Erfassen nach dem laufenden
+///   Ereignis (OnQueue; dann stehen Lage, Größe und Werte fest). Mehrere
+///   Ereignisse vor dem Erfassen ergeben einen Schritt; es gilt der zuletzt
+///   gemeldete Designer.
+/// - Auswahl: nur vor der ersten Änderung, damit der Ausgangsstand bekannt
+///   ist.
+/// - Geschlossen: Verlauf des Formulars weg, ein noch ausstehendes Erfassen
+///   für dieses Formular entfällt.
+/// - Zurückladen (Restore): Plan aus aktuellem und gewünschtem Stand, dann
+///   TAtlasDesignerUndoApply; eigene Änderungen dabei erfasst Atlas nicht.
+///   Der tatsächlich erreichte Stand gilt, auch wenn nicht alles herstellbar
+///   war.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.UndoFlow;
 
 interface
 
@@ -47,8 +49,11 @@ type
     FWords: TAtlasUndoWords;
     FReasons: TAtlasUndoReasons;
     FOnQueue: TProc;
+    /// <summary>Merkt ASurface zum Erfassen nach dem laufenden Ereignis vor.</summary>
     procedure Queue(const ASurface: IAtlasDesignSurface);
+    /// <summary>Verlauf des Formulars ARoot; legt ihn bei Bedarf an.</summary>
     function HistoryOf(ARoot: TComponent): TAtlasFormUndoHistory;
+    /// <summary>Schreibzugriff auf Enabled; aus vergisst alle Verläufe.</summary>
     procedure SetEnabled(AValue: Boolean);
   public
     /// <summary>AWords: Texte der Schritte, AReasons: Gründe beim Zurückladen.</summary>
@@ -62,7 +67,9 @@ type
     procedure Capture;
     /// <summary>Verlauf des Formulars in ASurface; False ohne Designer, ohne Formular oder ohne Verlauf.</summary>
     function Active(const ASurface: IAtlasDesignSurface; out AHistory: TAtlasFormUndoHistory): Boolean;
+    /// <summary>Gibt es einen Stand vor dem aktuellen?</summary>
     function CanUndo(const ASurface: IAtlasDesignSurface): Boolean;
+    /// <summary>Gibt es einen Stand nach dem aktuellen?</summary>
     function CanRedo(const ASurface: IAtlasDesignSurface): Boolean;
     /// <summary>Lädt den Stand AIndex des Verlaufs in den Designer; False, wenn es ihn nicht gibt.</summary>
     function Restore(const ASurface: IAtlasDesignSurface; AIndex: Integer; out AOutcome: TAtlasUndoOutcome): Boolean;
@@ -81,28 +88,46 @@ type
   /// <summary>TAtlasDesignerUndoFlow als IAtlasDesignerUndoFlow für das Hosting.</summary>
   TAtlasDesignerUndoFlowInstance = class(TAtlasHeldInstance<TAtlasDesignerUndoFlow>, IAtlasDesignerUndoFlow)
   public
+    /// <inheritdoc/>
     procedure ItemsChanged(const ASurface: IAtlasDesignSurface);
+    /// <inheritdoc/>
     procedure SelectionChanged(const ASurface: IAtlasDesignSurface);
+    /// <inheritdoc/>
     procedure Opened(const ASurface: IAtlasDesignSurface);
+    /// <inheritdoc/>
     procedure Closed(const ASurface: IAtlasDesignSurface);
+    /// <inheritdoc/>
     procedure Capture;
+    /// <inheritdoc/>
     function Active(const ASurface: IAtlasDesignSurface; out AHistory: IAtlasFormUndoHistory): Boolean;
+    /// <inheritdoc/>
     function CanUndo(const ASurface: IAtlasDesignSurface): Boolean;
+    /// <inheritdoc/>
     function CanRedo(const ASurface: IAtlasDesignSurface): Boolean;
+    /// <inheritdoc/>
     function Restore(const ASurface: IAtlasDesignSurface; AIndex: Integer; out AOutcome: TAtlasUndoOutcome): Boolean;
+    /// <inheritdoc/>
     procedure Reset(const ASurface: IAtlasDesignSurface);
+    /// <inheritdoc/>
     function FormCount: Integer;
+    /// <inheritdoc/>
     function GetEnabled: Boolean;
+    /// <inheritdoc/>
     procedure SetEnabled(const AValue: Boolean);
+    /// <inheritdoc/>
     function GetMaxSteps: Integer;
+    /// <inheritdoc/>
     procedure SetMaxSteps(const AValue: Integer);
+    /// <inheritdoc/>
     function GetOnQueue: TProc;
+    /// <inheritdoc/>
     procedure SetOnQueue(const AValue: TProc);
   end;
 
   /// <summary>IAtlasUndoFlows über die Klassen dieser Unit.</summary>
   TAtlasUndoFlowsService = class(TInterfacedObject, IAtlasUndoFlows)
   public
+    /// <inheritdoc/>
     function New(const AWords: TAtlasUndoWords; const AReasons: TAtlasUndoReasons): IAtlasDesignerUndoFlow;
   end;
 

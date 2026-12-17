@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.Usages;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.Usages (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Usages: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Usages (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.Usages;
 
 interface
 
@@ -41,31 +43,49 @@ type
     Since: UInt64;
     /// <summary>Auswahl, für die der Zähler gefragt ist bzw. steht.</summary>
     Asked: string;
+    /// <summary>Schlüssel der Auswahl aus Unit-Datei AUnitFile und Komponente AComponent.</summary>
     class function KeyOf(const AUnitFile, AComponent: string): string; static;
     /// <summary>Auswahl AKey zur Zeit ANow gesehen; True, wenn jetzt zu fragen ist (merkt sie als gefragt).</summary>
     function Ask(const AKey: string; ANow: UInt64): Boolean;
     /// <summary>Unit der gefragten Auswahl.</summary>
     function AskedUnit: string;
+    /// <summary>Vergisst die beobachtete und die gefragte Auswahl.</summary>
     procedure Clear;
   end;
 
   /// <summary>Logik von TAtlasDesignerUsages für das Hosting.</summary>
   IAtlasDesignerUsages = interface
+    /// <summary>Art des Zugriffs auf den Namen, der in ALine an ACharacter (0-basiert) beginnt.</summary>
     ['{C767718C-17B4-407A-9BB3-F06236E0D294}']
     function KindAt(const ALine: string; ACharacter: Integer): TAtlasUsageKind;
+    /// <summary>Zeile (0-basiert) der Felddeklaration AName in der Klasse AClassName; -1 ohne. ACharacter: Beginn des
+    /// Namens (0-basiert).</summary>
     function FieldLine(const ALines: TArray<string>; const AClassName, AName: string;
       out ACharacter: Integer): Integer;
+    /// <summary>Zeile (0-basiert) von „procedure AClassName.AMethod“ im Implementierungsteil; -1 ohne.</summary>
     function HandlerLine(const ALines: TArray<string>; const AClassName, AMethod: string): Integer;
+    /// <summary>Gehört AFileName zum Bereich? AProjectFiles: Dateien des aktiven Projekts.</summary>
     function InScope(AScope: TAtlasUsageScope; const AFileName, AFormUnit: string;
       const AProjectFiles: TArray<string>): Boolean;
+    /// <summary>Nach Komponente, Datei und Zeile geordnet.</summary>
     function Sorted(const AUsages: TArray<TAtlasUsage>): TArray<TAtlasUsage>;
+    /// <summary>Bindungen aus der DFM: Eigenschaften von ARoot und seinen Komponenten, die auf ATarget zeigen
+    /// („Panel1.PopupMenu“, „Form1.Menu“); nur Eigenschaften, die direkt ein Feld lesen.</summary>
     function Bindings(ARoot, ATarget: TComponent): TArray<string>;
+    /// <summary>Suchbereich aus dem Wert der Einstellung; AUnitKey und AGroupKey: Werte für Unit bzw. Projektgruppe,
+    /// alles andere ist Projekt.</summary>
     function ScopeOf(const AValue, AUnitKey, AGroupKey: string): TAtlasUsageScope;
+    /// <summary>Zahl der Dateien aus AFiles im Bereich (je Fundort ein Eintrag).</summary>
     function CountInScope(AScope: TAtlasUsageScope; const AFiles: TArray<string>; const AFormUnit: string;
       const AProjectFiles: TArray<string>): Integer;
+    /// <summary>Überschrift der Gruppe „Komponente · Datei · Methode“; AOutside für Fundorte außerhalb einer
+    /// Methode.</summary>
     function GroupCaption(const AUsage: TAtlasUsage; const AOutside: string): string;
+    /// <summary>Methode aus „OnClick = Klick“.</summary>
     function HandlerOf(const AEvent: string): string;
+    /// <summary>Bindende Komponente aus „Panel1.PopupMenu“.</summary>
     function BindingOwner(const ABinding: string): string;
+    /// <summary>Form der Zahl ACount (keine, eine, mehrere).</summary>
     function FormOf(ACount: Integer): TAtlasUsageForm;
   end;
 

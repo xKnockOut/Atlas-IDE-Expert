@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.Layout;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.Layout (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Layout: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Layout (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.Layout;
 
 interface
 
@@ -44,6 +46,8 @@ type
     MaxWidth: Integer;
     MaxHeight: Integer;
     Visible: Boolean;
+    /// <summary>Knoten AName der Klasse AClassName unter dem Parent AParent mit Lage ABounds, links oben verankert und
+    /// sichtbar.</summary>
     class function Create(const AName, AClassName: string; AParent: Integer; const ABounds: TRect): TAtlasLayoutNode;
       static;
   end;
@@ -60,13 +64,21 @@ type
 
   /// <summary>Logik von TAtlasFormLayout für das Hosting.</summary>
   IAtlasFormLayout = interface
+    /// <summary>Neue Lagen aller Knoten, wenn der Client des Formulars von AOldClient auf ANewClient
+    /// wechselt.</summary>
     ['{4B4328DC-DFC7-43F5-A650-EF01EB87F311}']
     function Arrange(const ANodes: TArray<TAtlasLayoutNode>; const AOldClient, ANewClient: TSize): TArray<TRect>;
+    /// <summary>Befunde in den neuen Lagen ANew (aus Arrange); Bezug für Überlappung sind die Lagen der
+    /// Knoten.</summary>
     function Problems(const ANodes: TArray<TAtlasLayoutNode>; const ANew: TArray<TRect>;
       const ANewClient: TSize): TArray<TAtlasLayoutFinding>;
+    /// <summary>Client des Formulars nach den Constraints des Formulars (AMin*, AMax*; 0 = ohne Grenze), bezogen auf
+    /// den Client: Rahmen und Titel zählt der Aufrufer heraus.</summary>
     function Constrain(const AClient: TSize; AMinWidth, AMinHeight, AMaxWidth, AMaxHeight: Integer): TSize;
+    /// <summary>Lage von Knoten AIndex im Client des Formulars (Lagen der Parents aufaddiert).</summary>
     function InForm(const ANodes: TArray<TAtlasLayoutNode>; const ABounds: TArray<TRect>;
       AIndex: Integer): TRect;
+    /// <summary>Größen aus „1366x768, 1920x1080“ (auch mit ×); Unbrauchbares entfällt.</summary>
     function ParseSizes(const AText: string): TArray<TSize>;
   end;
 

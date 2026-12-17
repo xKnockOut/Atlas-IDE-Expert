@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.Anchors;
-
-// Anchors im Designer vorschlagen (#727), ohne VCL und Windows. Je Parent
-// mit seiner Clientgröße; „am Rand“ heißt höchstens AEdge Pixel Abstand.
-// - Füllende Klassen (designer.suggestAnchors.fillClasses): alle vier.
-// - Links, rechts und unten am Rand: links, rechts, unten.
-// - Links und rechts am Rand: links, oben, rechts.
-// - Rechts und unten am Rand: rechts, unten; nur rechts: oben, rechts; nur
-//   unten: links, unten. Sonst die Vorgabe links, oben.
-// - Align <> alNone: übergangen („durch Align geregelt“). Vorhandene, von
-//   links/oben abweichende Anchors bleiben mit AKeepExisting („vorhanden“).
-// - Reihe (gleiche Oberkante ± cRowTolerance, Lücken bis AEdge): alle
-//   bekommen die Anchors der äußersten; rechts verankert zählt die rechte,
-//   sonst die linke.
-// - Ein Label mit FocusControl folgt den senkrechten Anchors seines Felds,
-//   waagerecht nur links.
+﻿/// <summary>Anchors im Designer vorschlagen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Anchors im Designer vorschlagen (#727), ohne VCL und Windows. Je Parent
+/// mit seiner Clientgröße; „am Rand“ heißt höchstens AEdge Pixel Abstand.
+/// - Füllende Klassen (designer.suggestAnchors.fillClasses): alle vier.
+/// - Links, rechts und unten am Rand: links, rechts, unten.
+/// - Links und rechts am Rand: links, oben, rechts.
+/// - Rechts und unten am Rand: rechts, unten; nur rechts: oben, rechts; nur
+///   unten: links, unten. Sonst die Vorgabe links, oben.
+/// - Align &lt;&gt; alNone: übergangen („durch Align geregelt“). Vorhandene, von
+///   links/oben abweichende Anchors bleiben mit AKeepExisting („vorhanden“).
+/// - Reihe (gleiche Oberkante ± cRowTolerance, Lücken bis AEdge): alle
+///   bekommen die Anchors der äußersten; rechts verankert zählt die rechte,
+///   sonst die linke.
+/// - Ein Label mit FocusControl folgt den senkrechten Anchors seines Felds,
+///   waagerecht nur links.</remarks>
+unit Atlas.IDE.Designer.Forms.Anchors;
 
 interface
 
@@ -29,6 +30,8 @@ type
       TAtlasAnchorSide.Bottom];
     cRowTolerance = 4;
   public
+    /// <summary>Vorschlag je Komponente AItems im Client AClient; „am Rand“ heißt höchstens AEdge Pixel Abstand. Mit
+    /// AKeepExisting bleiben gesetzte Anchors.</summary>
     class function Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize; AEdge: Integer;
       AKeepExisting: Boolean): TArray<TAtlasAnchorSuggestion>; static;
     /// <summary>„L T R B“ mit „-“ für fehlende Seiten.</summary>
@@ -38,8 +41,10 @@ type
   /// <summary>IAtlasAnchorSuggest über die Klassenmethoden von TAtlasAnchorSuggest (für das Hosting).</summary>
   TAtlasAnchorSuggestService = class(TInterfacedObject, IAtlasAnchorSuggest)
   public
+    /// <inheritdoc/>
     function Suggest(const AItems: TArray<TAtlasAnchorItem>; const AClient: TSize; AEdge: Integer;
       AKeepExisting: Boolean): TArray<TAtlasAnchorSuggestion>;
+    /// <inheritdoc/>
     function Text(AAnchors: TAtlasAnchorSet): string;
   end;
 

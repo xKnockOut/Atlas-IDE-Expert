@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.Groups;
-
-// Gruppen ohne Container im Designer (#744), ohne VCL und Windows.
-// - Je Formular (Schlüssel vom Aufrufer) benannte Gruppen mit mindestens
-//   zwei Mitgliedern; ein Mitglied gehört höchstens zu einer Gruppe, keine
-//   Verschachtelung. Wer neu gruppiert wird, verlässt seine alte Gruppe.
-// - Auswahl erweitern: jede berührte Gruppe kommt ganz dazu.
-// - Umbenannte Mitglieder ziehen mit; gelöschte fallen heraus, eine Gruppe
-//   mit weniger als zwei Mitgliedern löst sich auf.
-// - Kopie erkennen: gleich viele neue Komponenten mit denselben Klassen und
-//   derselben Lage zueinander wie eine Gruppe werden eine neue Gruppe.
-// - Ablage und Namensvorschlag wie die Auswahlsätze (#739,
-//   TAtlasSelectionSets); die DFM bleibt unberührt.
-// - TAtlasGroupRules: Ablagedatei und Schlüssel des Formulars, zweiter Klick
-//   auf ein Mitglied, Rahmen um die Mitglieder.
+﻿/// <summary>Gruppen ohne Container im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Gruppen ohne Container im Designer (#744), ohne VCL und Windows.
+/// - Je Formular (Schlüssel vom Aufrufer) benannte Gruppen mit mindestens
+///   zwei Mitgliedern; ein Mitglied gehört höchstens zu einer Gruppe, keine
+///   Verschachtelung. Wer neu gruppiert wird, verlässt seine alte Gruppe.
+/// - Auswahl erweitern: jede berührte Gruppe kommt ganz dazu.
+/// - Umbenannte Mitglieder ziehen mit; gelöschte fallen heraus, eine Gruppe
+///   mit weniger als zwei Mitgliedern löst sich auf.
+/// - Kopie erkennen: gleich viele neue Komponenten mit denselben Klassen und
+///   derselben Lage zueinander wie eine Gruppe werden eine neue Gruppe.
+/// - Ablage und Namensvorschlag wie die Auswahlsätze (#739,
+///   TAtlasSelectionSets); die DFM bleibt unberührt.
+/// - TAtlasGroupRules: Ablagedatei und Schlüssel des Formulars, zweiter Klick
+///   auf ein Mitglied, Rahmen um die Mitglieder.</remarks>
+unit Atlas.IDE.Designer.Forms.Groups;
 
 interface
 
@@ -29,13 +30,19 @@ type
     cMinMembers = TAtlasDesignerGroupsConsts.cMinMembers;
   private
     FSets: TAtlasSelectionSets;
+    /// <summary>Lesezugriff auf Changed.</summary>
     function GetChanged: Boolean;
+    /// <summary>Schreibzugriff auf Changed.</summary>
     procedure SetChanged(AValue: Boolean);
+    /// <summary>Löst die Gruppen des Formulars AForm mit zu wenigen Mitgliedern auf.</summary>
     procedure Prune(const AForm: string);
+    /// <summary>AName, bei Bedarf mit Nummer, sodass keine Gruppe des Formulars AForm so heißt.</summary>
     function UniqueName(const AForm, AName: string): string;
   public
+    /// <summary>Legt die Ablage der Gruppen an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Gruppen des Formulars AForm.</summary>
     function GroupsOf(const AForm: string): TArray<TAtlasSelectionSet>;
     /// <summary>Neue Gruppe aus AMembers (mindestens zwei); Ergebnis: Index oder -1.</summary>
     function Add(const AForm, AName: string; const AMembers: TArray<string>): Integer;
@@ -45,15 +52,20 @@ type
     function IndexOf(const AForm, AMember: string): Integer;
     /// <summary>ASelection plus alle Mitglieder der berührten Gruppen, ohne Doppelte.</summary>
     function Expand(const AForm: string; const ASelection: TArray<string>): TArray<string>;
+    /// <summary>Das Mitglied AOldName heißt jetzt ANewName.</summary>
     procedure ComponentRenamed(const AForm, AOldName, ANewName: string);
+    /// <summary>Das Mitglied AName ist gelöscht; Gruppen mit zu wenigen Mitgliedern fallen weg.</summary>
     procedure ComponentDeleted(const AForm, AName: string);
     /// <summary>Alle Gruppen des Formulars ersetzen (Rückgängig).</summary>
     procedure Restore(const AForm: string; const AGroups: TArray<TAtlasSelectionSet>);
     /// <summary>Ist ANew eine Kopie einer Gruppe? Dann neue Gruppe; Ergebnis: Index oder -1.</summary>
     function AddCopy(const AForm: string; const AGroupShapes: TArray<TArray<TAtlasGroupShape>>;
       const ANew: TArray<TAtlasGroupShape>): Integer;
+    /// <summary>Gruppen als JSON.</summary>
     function ToJson: string;
+    /// <summary>Ersetzt die Gruppen aus JSON; False bei unbrauchbarem Text.</summary>
     function LoadJson(const AText: string): Boolean;
+    /// <summary>Wurden die Gruppen seit dem letzten Speichern geändert?</summary>
     property Changed: Boolean read GetChanged write SetChanged;
     /// <summary>Alle Parents gleich (mindestens ein Eintrag)?</summary>
     class function SameParent(const AParents: TArray<string>): Boolean; static;
@@ -91,40 +103,63 @@ type
   /// <summary>IAtlasGroupRules über die Klassenmethoden von TAtlasGroupRules (für das Hosting).</summary>
   TAtlasGroupRulesService = class(TInterfacedObject, IAtlasGroupRules)
   public
+    /// <inheritdoc/>
     function FormKey(const AFormFile: string; AShared: Boolean): string;
+    /// <inheritdoc/>
     function StorePath(const AFormFile: string; AShared: Boolean; const ALocalData, ATemp: string): string;
+    /// <inheritdoc/>
     function Touches(const AMembers, ASelected: TArray<string>): Boolean;
+    /// <inheritdoc/>
     function SecondClick(ADoubleClickMode: Boolean; const ANames: TArray<string>; const ASingle: string;
       AElapsedMs, ADoubleClickMs: UInt64): Boolean;
+    /// <inheritdoc/>
     function Frame(const ABounds: TArray<TRect>; AGap: Integer): TRect;
+    /// <inheritdoc/>
     function TopLeft(const ABounds: TArray<TRect>): Integer;
   end;
 
   /// <summary>TAtlasDesignerGroups als IAtlasDesignerGroups für das Hosting.</summary>
   TAtlasDesignerGroupsInstance = class(TAtlasHeldInstance<TAtlasDesignerGroups>, IAtlasDesignerGroups)
   public
+    /// <inheritdoc/>
     function GroupsOf(const AForm: string): TArray<TAtlasSelectionSet>;
+    /// <inheritdoc/>
     function Add(const AForm, AName: string; const AMembers: TArray<string>): Integer;
+    /// <inheritdoc/>
     function Ungroup(const AForm, AMember: string): Boolean;
+    /// <inheritdoc/>
     function IndexOf(const AForm, AMember: string): Integer;
+    /// <inheritdoc/>
     function Expand(const AForm: string; const ASelection: TArray<string>): TArray<string>;
+    /// <inheritdoc/>
     procedure ComponentRenamed(const AForm, AOldName, ANewName: string);
+    /// <inheritdoc/>
     procedure ComponentDeleted(const AForm, AName: string);
+    /// <inheritdoc/>
     procedure Restore(const AForm: string; const AGroups: TArray<TAtlasSelectionSet>);
+    /// <inheritdoc/>
     function AddCopy(const AForm: string; const AGroupShapes: TArray<TArray<TAtlasGroupShape>>;
       const ANew: TArray<TAtlasGroupShape>): Integer;
+    /// <inheritdoc/>
     function ToJson: string;
+    /// <inheritdoc/>
     function LoadJson(const AText: string): Boolean;
+    /// <inheritdoc/>
     function GetChanged: Boolean;
+    /// <inheritdoc/>
     procedure SetChanged(const AValue: Boolean);
   end;
 
   /// <summary>IAtlasGroupStores über die Klassen dieser Unit.</summary>
   TAtlasGroupStoresService = class(TInterfacedObject, IAtlasGroupStores)
   public
+    /// <inheritdoc/>
     function New: IAtlasDesignerGroups;
+    /// <inheritdoc/>
     function SameParent(const AParents: TArray<string>): Boolean;
+    /// <inheritdoc/>
     function SuggestName(const AMembers: TArray<string>; const AFirstLabel: string): string;
+    /// <inheritdoc/>
     function IsCopy(const AGroup, ANew: TArray<TAtlasGroupShape>): Boolean;
   end;
 

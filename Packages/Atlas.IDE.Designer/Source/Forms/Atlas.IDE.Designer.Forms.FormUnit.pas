@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.FormUnit;
-
-// Unit eines Formulars als Zeilen, ohne VCL und Windows, für die Designer-
-// Funktionen, die Felder und Handler im Text suchen (In Frame auslagern #611,
-// Ereignis-Karte #612). Erwartet die Form, die die IDE schreibt: Klasse
-// „TfrmKunden = class(TForm)“ bis „end;“, Methoden im Implementierungsteil
-// ab Spalte 1 mit „procedure TfrmKunden.X(“.
+﻿/// <summary>Unit eines Formulars als Zeilen, ohne VCL und Windows: Felder und Handler im Text finden.</summary>
+/// <remarks>
+/// Unit eines Formulars als Zeilen, ohne VCL und Windows, für die Designer-
+/// Funktionen, die Felder und Handler im Text suchen (In Frame auslagern #611,
+/// Ereignis-Karte #612). Erwartet die Form, die die IDE schreibt: Klasse
+/// „TfrmKunden = class(TForm)“ bis „end;“, Methoden im Implementierungsteil
+/// ab Spalte 1 mit „procedure TfrmKunden.X(“.</remarks>
+unit Atlas.IDE.Designer.Forms.FormUnit;
 
 interface
 

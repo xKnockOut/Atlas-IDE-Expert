@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.FormModel;
-
-// Formulartext im Designer als Liste der Komponenten (#738), ohne VCL und
-// Windows. Der Text kommt von TAtlasFormText (wie beim Speichern der .dfm),
-// darum stehen darin nur gespeicherte Werte, also keine Vorgaben: genau die
-// Eigenschaften, die „gleicher Eigenschaftswert“, die Textliste und die
-// Vereinheitlichung brauchen.
-// - Einzeilige Werte mit Pfad („Font.Name = 'Tahoma'“), mit + fortgesetzte
-//   Strings als ein Wert ('a' + 'b').
-// - Ereignisse: Eigenschaft On… mit einem Bezeichner als Wert.
-// - Listen ( … ), Kollektionen < … > und Binärdaten { … } überspringt
-//   TAtlasFormModel, sie bilden keinen einzelnen Wert.
+﻿/// <summary>Formulartext im Designer als Liste der Komponenten, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Formulartext im Designer als Liste der Komponenten (#738), ohne VCL und
+/// Windows. Der Text kommt von TAtlasFormText (wie beim Speichern der .dfm),
+/// darum stehen darin nur gespeicherte Werte, also keine Vorgaben: genau die
+/// Eigenschaften, die „gleicher Eigenschaftswert“, die Textliste und die
+/// Vereinheitlichung brauchen.
+/// - Einzeilige Werte mit Pfad („Font.Name = 'Tahoma'“), mit + fortgesetzte
+///   Strings als ein Wert ('a' + 'b').
+/// - Ereignisse: Eigenschaft On… mit einem Bezeichner als Wert.
+/// - Listen ( … ), Kollektionen &lt; … &gt; und Binärdaten { … } überspringt
+///   TAtlasFormModel, sie bilden keinen einzelnen Wert.</remarks>
+unit Atlas.IDE.Designer.Forms.FormModel;
 
 interface
 
@@ -30,7 +31,9 @@ type
   /// <summary>IAtlasFormModel über die Klassenmethoden von TAtlasFormModel (für das Hosting).</summary>
   TAtlasFormModelService = class(TInterfacedObject, IAtlasFormModel)
   public
+    /// <inheritdoc/>
     function Parse(const AText: string): TArray<TAtlasFormObject>;
+    /// <inheritdoc/>
     function IndexOf(const AObjects: TArray<TAtlasFormObject>; const AName: string): Integer;
   end;
 

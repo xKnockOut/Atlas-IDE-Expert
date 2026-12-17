@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.Magnifier;
-
-// Lupe für den Designer (#743), ohne VCL und Windows:
-// - ToDesign rechnet Bildschirmpixel über die aktuelle Skalierung in Pixel
-//   der DFM um (PixelsPerInch des Formulars).
-// - Stufen 2×, 4× und 8×: NormalizeZoom, NextZoom (Mausrad).
-// - SourceRect: Bildschirmausschnitt für eine Ansicht der Größe AView um
-//   einen Mittelpunkt; ToView bildet Bildschirmkoordinaten in die Ansicht ab
-//   (Kanten der Auswahl einzeichnen).
-// - Farben: HexOf (#RRGGBB) und StandardName (VCL-Name der festen Farben
-//   wie clWhite); NamesOf sucht in einer Liste (Systemfarben, die die IDE zur
-//   Laufzeit ermittelt). Farben hier immer als $RRGGBB.
-// - RefreshDue: neu holen nur bei Mausbewegung oder nach cRefreshMs; Crosses
-//   wählt die Kanten, die den Ausschnitt schneiden; Zooms listet die Stufen
-//   fürs Menü.
+﻿/// <summary>Lupe für den Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Lupe für den Designer (#743), ohne VCL und Windows:
+/// - ToDesign rechnet Bildschirmpixel über die aktuelle Skalierung in Pixel
+///   der DFM um (PixelsPerInch des Formulars).
+/// - Stufen 2×, 4× und 8×: NormalizeZoom, NextZoom (Mausrad).
+/// - SourceRect: Bildschirmausschnitt für eine Ansicht der Größe AView um
+///   einen Mittelpunkt; ToView bildet Bildschirmkoordinaten in die Ansicht ab
+///   (Kanten der Auswahl einzeichnen).
+/// - Farben: HexOf (#RRGGBB) und StandardName (VCL-Name der festen Farben
+///   wie clWhite); NamesOf sucht in einer Liste (Systemfarben, die die IDE zur
+///   Laufzeit ermittelt). Farben hier immer als $RRGGBB.
+/// - RefreshDue: neu holen nur bei Mausbewegung oder nach cRefreshMs; Crosses
+///   wählt die Kanten, die den Ausschnitt schneiden; Zooms listet die Stufen
+///   fürs Menü.</remarks>
+unit Atlas.IDE.Designer.Forms.Magnifier;
 
 interface
 
@@ -41,6 +42,7 @@ type
     class function SourceRect(const ACenter: TPoint; const AView: TSize; AZoom: Integer): TRect; static;
     /// <summary>Bildschirmkoordinate in die Ansicht (linke bzw. obere Kante des Pixels).</summary>
     class function ToView(AValue, ASourceOrigin, AZoom: Integer): Integer; static;
+    /// <summary>Farbe ARgb als „#RRGGBB“.</summary>
     class function HexOf(ARgb: Cardinal): string; static;
     /// <summary>VCL-Name einer festen Farbe (clWhite, clMoneyGreen …); leer ohne.</summary>
     class function StandardName(ARgb: Cardinal): string; static;
@@ -60,17 +62,29 @@ type
   /// <summary>IAtlasMagnifier über die Klassenmethoden von TAtlasMagnifier (für das Hosting).</summary>
   TAtlasMagnifierService = class(TInterfacedObject, IAtlasMagnifier)
   public
+    /// <inheritdoc/>
     function ToDesign(AValue, ACurrentPpi, ADesignPpi: Integer): Integer;
+    /// <inheritdoc/>
     function NormalizeZoom(AZoom: Integer): Integer;
+    /// <inheritdoc/>
     function NextZoom(AZoom, ADelta: Integer): Integer;
+    /// <inheritdoc/>
     function SourceRect(const ACenter: TPoint; const AView: TSize; AZoom: Integer): TRect;
+    /// <inheritdoc/>
     function ToView(AValue, ASourceOrigin, AZoom: Integer): Integer;
+    /// <inheritdoc/>
     function HexOf(ARgb: Cardinal): string;
+    /// <inheritdoc/>
     function StandardName(ARgb: Cardinal): string;
+    /// <inheritdoc/>
     function NamesOf(ARgb: Cardinal; const AColors: TArray<TAtlasNamedColor>): TArray<string>;
+    /// <inheritdoc/>
     function RgbOf(ARed, AGreen, ABlue: Byte): Cardinal;
+    /// <inheritdoc/>
     function RefreshDue(AForce, AMoved: Boolean; ANow, ALast: UInt64): Boolean;
+    /// <inheritdoc/>
     function Crosses(const ARect, ASource: TRect): Boolean;
+    /// <inheritdoc/>
     function Zooms: TArray<Integer>;
   end;
 

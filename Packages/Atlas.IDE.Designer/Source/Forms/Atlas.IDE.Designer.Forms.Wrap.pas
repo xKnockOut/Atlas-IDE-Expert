@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Designer.Forms.Wrap;
-
-// Controls in einen Container einpacken und Container auflösen (#733), ohne
-// VCL und Windows.
-// - Rechteck: umschließendes Rechteck der Auswahl plus Innenrand, oben dazu
-//   die Höhe der Beschriftung (GroupBox).
-// - Koordinaten: im Container = im Parent minus Lage des Containers und
-//   Abstand seines Clients; beim Auflösen umgekehrt.
-// - TabOrder: Kinder behalten ihre Reihenfolge untereinander; beim Auflösen
-//   kommen sie an der Stelle des Containers in die Reihe des Parents.
-// - Anchors des Containers: die Seiten, an denen alle Kinder verankert sind;
-//   ohne gemeinsame links und oben.
-// - GridPanel: Zeilen nach Oberkante (± halbe Höhe), Spalten = längste Zeile,
-//   Reihenfolge zeilenweise von links nach rechts.
-// - Verweise im Code: Zeilen mit dem Namen als ganzem Wort, ohne die
-//   Felddeklaration „Name: TKlasse;“ und ohne Kommentarzeilen.
-// - Namenspräfix je Containerklasse (pnl, gbx, …); unbekannte Klassen: die
-//   ersten drei Buchstaben ohne „T“, klein.
-// - TAtlasWrapOrder: freie Namen, Z-Reihenfolge nach Einpacken und Auflösen,
-//   TabOrder des Containers, Menü der Klassen und Text der Verweise.
+﻿/// <summary>Controls in einen Container einpacken und Container auflösen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Controls in einen Container einpacken und Container auflösen (#733), ohne
+/// VCL und Windows.
+/// - Rechteck: umschließendes Rechteck der Auswahl plus Innenrand, oben dazu
+///   die Höhe der Beschriftung (GroupBox).
+/// - Koordinaten: im Container = im Parent minus Lage des Containers und
+///   Abstand seines Clients; beim Auflösen umgekehrt.
+/// - TabOrder: Kinder behalten ihre Reihenfolge untereinander; beim Auflösen
+///   kommen sie an der Stelle des Containers in die Reihe des Parents.
+/// - Anchors des Containers: die Seiten, an denen alle Kinder verankert sind;
+///   ohne gemeinsame links und oben.
+/// - GridPanel: Zeilen nach Oberkante (± halbe Höhe), Spalten = längste Zeile,
+///   Reihenfolge zeilenweise von links nach rechts.
+/// - Verweise im Code: Zeilen mit dem Namen als ganzem Wort, ohne die
+///   Felddeklaration „Name: TKlasse;“ und ohne Kommentarzeilen.
+/// - Namenspräfix je Containerklasse (pnl, gbx, …); unbekannte Klassen: die
+///   ersten drei Buchstaben ohne „T“, klein.
+/// - TAtlasWrapOrder: freie Namen, Z-Reihenfolge nach Einpacken und Auflösen,
+///   TabOrder des Containers, Menü der Klassen und Text der Verweise.</remarks>
+unit Atlas.IDE.Designer.Forms.Wrap;
 
 interface
 
@@ -30,6 +31,7 @@ uses
 type
   TAtlasContainerWrap = class
   public
+    /// <summary>Umschließendes Rechteck von ABounds; leer ohne.</summary>
     class function Enclosing(const ABounds: TArray<TRect>): TRect; static;
     /// <summary>Lage des neuen Containers im Parent.</summary>
     class function ContainerBounds(const ABounds: TArray<TRect>; APadding, ACaptionHeight: Integer): TRect; static;
@@ -42,7 +44,10 @@ type
     /// <summary>Neue TabOrder der Kinder beim Auflösen: ab der des Containers, in ihrer Reihenfolge.</summary>
     class function UnwrapTabOrders(AContainerTabOrder: Integer;
       const AChildOrders: TArray<Integer>): TArray<Integer>; static;
+    /// <summary>Anchors des Containers: was alle Kinder gemeinsam haben, mindestens links oder rechts und oben oder
+    /// unten.</summary>
     class function ContainerAnchors(const AChildAnchors: TArray<TAtlasAnchorSet>): TAtlasAnchorSet; static;
+    /// <summary>Zeilen, Spalten und Reihenfolge der Rechtecke ABounds als Raster.</summary>
     class function GridCells(const ABounds: TArray<TRect>): TAtlasGridCells; static;
     /// <summary>Zeilen (ab 1) im Quelltext, die AName als Wort nennen, ohne Deklaration und Kommentar.</summary>
     class function References(const ASource, AName: string): TArray<Integer>; static;
@@ -81,29 +86,46 @@ type
   /// <summary>IAtlasContainerWrap über die Klassenmethoden von TAtlasContainerWrap (für das Hosting).</summary>
   TAtlasContainerWrapService = class(TInterfacedObject, IAtlasContainerWrap)
   public
+    /// <inheritdoc/>
     function ContainerBounds(const ABounds: TArray<TRect>; APadding, ACaptionHeight: Integer): TRect;
+    /// <inheritdoc/>
     function IntoContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect;
+    /// <inheritdoc/>
     function OutOfContainer(const ABounds, AContainer: TRect; const AClientOffset: TPoint): TRect;
+    /// <inheritdoc/>
     function ByTabOrder(const ATabOrders: TArray<Integer>): TArray<Integer>;
+    /// <inheritdoc/>
     function UnwrapTabOrders(AContainerTabOrder: Integer;
       const AChildOrders: TArray<Integer>): TArray<Integer>;
+    /// <inheritdoc/>
     function ContainerAnchors(const AChildAnchors: TArray<TAtlasAnchorSet>): TAtlasAnchorSet;
+    /// <inheritdoc/>
     function GridCells(const ABounds: TArray<TRect>): TAtlasGridCells;
+    /// <inheritdoc/>
     function References(const ASource, AName: string): TArray<Integer>;
+    /// <inheritdoc/>
     function PrefixFor(const AClassName: string): string;
   end;
 
   /// <summary>IAtlasWrapOrder über die Klassenmethoden von TAtlasWrapOrder (für das Hosting).</summary>
   TAtlasWrapOrderService = class(TInterfacedObject, IAtlasWrapOrder)
   public
+    /// <inheritdoc/>
     function UniqueName(const AName: string; const AExists: TFunc<string, Boolean>): string;
+    /// <inheritdoc/>
     function SheetName(const AContainerName, AContainerClass: string): string;
+    /// <inheritdoc/>
     function ClassNames(const ABuiltIn: array of string; const AExtra: string): TArray<string>;
+    /// <inheritdoc/>
     function WrapStack(const AStack, AChildren: TArray<string>; const AContainer: string): TArray<string>;
+    /// <inheritdoc/>
     function UnwrapStack(const AStack, AChildren: TArray<string>; const AContainer: string): TArray<string>;
+    /// <inheritdoc/>
     function ContainerTabOrder(const AChildTabs: TArray<Integer>): Integer;
+    /// <inheritdoc/>
     procedure TabbedChildren(const ANames: TArray<string>; const ATabs: TArray<Integer>;
       out ATabbedNames: TArray<string>; out ATabbedTabs: TArray<Integer>);
+    /// <inheritdoc/>
     function ReferenceText(const ASource: string; const ALines: TArray<Integer>; AMax: Integer): string;
   end;
 

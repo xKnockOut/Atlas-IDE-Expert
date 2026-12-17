@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Designer.Forms.ModelLogic;
-
-// Logik des Features Forms für das Hosting, Gruppe Model (#3093): erzeugt je Bereich die Schnittstelle über die
-// Root-Units. Die Shell übergibt das Ergebnis an TAtlasModelLogic.
+﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe Model.</summary>
+/// <remarks>
+/// Logik des Features Forms für das Hosting, Gruppe Model (#3093): erzeugt je Bereich die Schnittstelle über die
+/// Root-Units. Die Shell übergibt das Ergebnis an TAtlasModelLogic.</remarks>
+unit Atlas.IDE.Designer.Forms.ModelLogic;
 
 interface
 
@@ -11,6 +12,7 @@ uses
 type
   TAtlasDesignerModelLogics = class
   public
+    /// <summary>Schnittstellen der Gruppe Model über die Root-Units.</summary>
     class function New: TAtlasDesignerModelLogic; static;
   end;
 

@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Designer.Forms.DataBindings;
-
-// Datenkonstrukt der Auswahl für die Brotkrumenleiste der Datenbindung
-// (#610), ohne VCL und Windows.
-// - Eingabe: Objekte des Formulars und der geöffneten Datenmodule mit ihren
-//   Verweisen (Connection, SQLConnection, DataSet, ProviderName,
-//   MasterSource, DataSource, ListSource), Feldern (DataField, ListField,
-//   KeyField) und, bei Datenmengen, den Namen der persistenten Felder.
-//   ObjectsOf liest sie aus dem Formulartext (TAtlasFormModel), die IDE aus
-//   den Komponenten im Designer. Ein Verweis „dmDaten.dsKunden“ zeigt in das
-//   Datenmodul dmDaten.
-// - Kanten laufen in Richtung der Daten: Verbindung → Datenmenge →
-//   DataSource bzw. Provider → ClientDataSet (über ProviderName) →
-//   DataSource → Steuerelemente und Detail-Datenmengen (MasterSource).
-// - Konstrukt: alle Objekte, die über Kanten mit der Auswahl verbunden sind.
-//   Stufe eines Objekts = längster Weg von einem Anfang des Konstrukts
-//   (Kreise zählen nicht). Je Stufe ein Glied: die Auswahl, sonst das erste
-//   Objekt auf dem Weg der Auswahl (Vorgänger und Nachfolger); Stufen ohne
-//   Objekt auf dem Weg fallen weg. Mehrere Nachfolger auf dem Weg ergeben ein
-//   Sammelglied („10 Verbraucher“). Jedes Glied kennt alle Objekte seiner
-//   Stufe für die Liste am Pfeil.
-// - Befunde: DataField ohne DataSource, Feld fehlt in der Datenmenge (nur,
-//   wenn sie persistente Felder hat; ohne sie ist nichts bekannt und nichts
-//   rot).
+﻿/// <summary>Datenkonstrukt der Auswahl für die Brotkrumenleiste der Datenbindung, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Datenkonstrukt der Auswahl für die Brotkrumenleiste der Datenbindung
+/// (#610), ohne VCL und Windows.
+/// - Eingabe: Objekte des Formulars und der geöffneten Datenmodule mit ihren
+///   Verweisen (Connection, SQLConnection, DataSet, ProviderName,
+///   MasterSource, DataSource, ListSource), Feldern (DataField, ListField,
+///   KeyField) und, bei Datenmengen, den Namen der persistenten Felder.
+///   ObjectsOf liest sie aus dem Formulartext (TAtlasFormModel), die IDE aus
+///   den Komponenten im Designer. Ein Verweis „dmDaten.dsKunden“ zeigt in das
+///   Datenmodul dmDaten.
+/// - Kanten laufen in Richtung der Daten: Verbindung → Datenmenge →
+///   DataSource bzw. Provider → ClientDataSet (über ProviderName) →
+///   DataSource → Steuerelemente und Detail-Datenmengen (MasterSource).
+/// - Konstrukt: alle Objekte, die über Kanten mit der Auswahl verbunden sind.
+///   Stufe eines Objekts = längster Weg von einem Anfang des Konstrukts
+///   (Kreise zählen nicht). Je Stufe ein Glied: die Auswahl, sonst das erste
+///   Objekt auf dem Weg der Auswahl (Vorgänger und Nachfolger); Stufen ohne
+///   Objekt auf dem Weg fallen weg. Mehrere Nachfolger auf dem Weg ergeben ein
+///   Sammelglied („10 Verbraucher“). Jedes Glied kennt alle Objekte seiner
+///   Stufe für die Liste am Pfeil.
+/// - Befunde: DataField ohne DataSource, Feld fehlt in der Datenmenge (nur,
+///   wenn sie persistente Felder hat; ohne sie ist nichts bekannt und nichts
+///   rot).</remarks>
+unit Atlas.IDE.Designer.Forms.DataBindings;
 
 interface
 
@@ -46,8 +47,10 @@ type
   /// <summary>IAtlasDataBindings über die Klassenmethoden von TAtlasDataBindings (für das Hosting).</summary>
   TAtlasDataBindingsService = class(TInterfacedObject, IAtlasDataBindings)
   public
+    /// <inheritdoc/>
     function Trail(const AAll: TArray<TAtlasBindingObject>; const AModule, ASelected: string)
       : TAtlasBindingTrail;
+    /// <inheritdoc/>
     function Signature(const AAll: TArray<TAtlasBindingObject>): string;
   end;
 

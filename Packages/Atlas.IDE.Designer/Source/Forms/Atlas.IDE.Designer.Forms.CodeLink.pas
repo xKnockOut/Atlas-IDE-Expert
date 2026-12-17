@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Designer.Forms.CodeLink;
-
-// Vom Code zur Komponente im Designer (#511), ohne VCL und Windows:
-// - ChainAt: Bezeichnerkette unter dem Cursor bis einschließlich des Teils,
-//   auf dem er steht („Self.btnOk.Caption“ mit dem Cursor auf btnOk ergibt
-//   Self, btnOk).
-// - MethodAt: Methode, in deren Kopf oder Rumpf eine Zeile liegt (Name ohne
-//   Klasse), für „Cursor in einem Handler“.
-// - Targets: Komponenten des Formulars zur Stelle. Zuerst ein Teil der Kette,
-//   der eine Komponente benennt (Feld oder Feldnutzung); sonst alle
-//   Komponenten, deren Ereignis den Bezeichner unter dem Cursor oder die
-//   umschließende Methode als Handler hat, je Ereignis ein Ziel.
+﻿/// <summary>Vom Code zur Komponente im Designer, ohne VCL und Windows: Bezeichnerkette, Methode und Ziele im
+/// Designer.</summary>
+/// <remarks>
+/// Vom Code zur Komponente im Designer (#511), ohne VCL und Windows:
+/// - ChainAt: Bezeichnerkette unter dem Cursor bis einschließlich des Teils,
+///   auf dem er steht („Self.btnOk.Caption“ mit dem Cursor auf btnOk ergibt
+///   Self, btnOk).
+/// - MethodAt: Methode, in deren Kopf oder Rumpf eine Zeile liegt (Name ohne
+///   Klasse), für „Cursor in einem Handler“.
+/// - Targets: Komponenten des Formulars zur Stelle. Zuerst ein Teil der Kette,
+///   der eine Komponente benennt (Feld oder Feldnutzung); sonst alle
+///   Komponenten, deren Ereignis den Bezeichner unter dem Cursor oder die
+///   umschließende Methode als Handler hat, je Ereignis ein Ziel.</remarks>
+unit Atlas.IDE.Designer.Forms.CodeLink;
 
 interface
 
@@ -33,8 +35,11 @@ type
   /// <summary>IAtlasDesignerLink über die Klassenmethoden von TAtlasDesignerLink (für das Hosting).</summary>
   TAtlasDesignerLinkService = class(TInterfacedObject, IAtlasDesignerLink)
   public
+    /// <inheritdoc/>
     function ChainAt(const ALine: string; ACharacter: Integer): TArray<string>;
+    /// <inheritdoc/>
     function MethodAt(const ALines: TArray<string>; ALine: Integer): string;
+    /// <inheritdoc/>
     function Targets(const AItems: TArray<TAtlasDesignerItem>; const AChain: TArray<string>;
       const AMethod: string): TArray<TAtlasDesignerTarget>;
   end;

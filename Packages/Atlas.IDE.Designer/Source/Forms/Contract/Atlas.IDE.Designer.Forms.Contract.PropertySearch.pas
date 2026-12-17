@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.PropertySearch;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.PropertySearch (#3093): Datentypen und die Schnittstelle der Logik, über die
-// das Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.PropertySearch: Datentypen und die Schnittstelle der Logik, über die
+/// das Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.PropertySearch (#3093): Datentypen und die Schnittstelle der Logik, über die
+/// das Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.PropertySearch;
 
 interface
 
@@ -27,6 +29,7 @@ type
     Conditions: TArray<TAtlasPropertyCondition>;
     /// <summary>Teil, der sich nicht lesen ließ; '' bei Erfolg.</summary>
     Invalid: string;
+    /// <summary>Ist die Abfrage lesbar und hat mindestens eine Bedingung?</summary>
     function Valid: Boolean;
   end;
 
@@ -41,10 +44,14 @@ type
 
   /// <summary>Logik von TAtlasPropertySearch für das Hosting.</summary>
   IAtlasPropertySearch = interface
+    /// <summary>Abfrage aus dem Text des Suchfelds; Invalid nennt den Teil, der sich nicht lesen ließ.</summary>
     ['{6CD531D8-3075-4FD9-80D8-FEDFA8DE7B21}']
     function ParseQuery(const AText: string): TAtlasPropertyQuery;
+    /// <summary>Treffer in einem Formular; AChain[0] ist das Formular, danach seine Vorfahren
+    /// (Formularmodell).</summary>
     function Search(const AQuery: TAtlasPropertyQuery;
       const AChain: TArray<TArray<TAtlasFormObject>>): TArray<TAtlasPropertyHit>;
+    /// <summary>Vorfahrklasse von AClassName im Quelltext AUnitText („TfrmA = class(TfrmBasis)“); '' ohne.</summary>
     function AncestorOf(const AUnitText, AClassName: string): string;
   end;
 

@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Designer.Forms.NameSuggest;
-
-// Sprechende Komponentennamen vorschlagen (#608), ohne VCL und Windows.
-// - Standardname: Klasse ohne „T“ plus Ziffern (Button1, Edit3).
-// - Vorschlag = Präfix der Klasse + ein Wort in PascalCase aus der ersten
-//   Quelle mit Text, in der eingestellten Reihenfolge: Caption/Text,
-//   zugeordnetes Label, sprechender Handler, DataField.
-// - Präfix: eingebaute Tabelle (btn, edt, lbl …), überschreibbar mit
-//   „TMyButton=btn, TEdit=ed“; gesucht wird die Klasse, dann ihre Vorfahren,
-//   sonst die ersten drei Buchstaben der Klasse ohne „T“.
-// - Wort: „&“ der Tastenkürzel entfällt, Trennzeichen trennen Wörter, höchstens
-//   drei Wörter; ganz großgeschriebene Wörter werden zu „Plz“. Umlaute
-//   ersetzt (ä → ae, ß → ss) oder entfernt, andere Zeichen außerhalb von
-//   A–Z, a–z, 0–9 entfallen.
-// - Label: zuerst eines mit FocusControl auf die Komponente, sonst im selben
-//   Parent links in derselben Zeile oder direkt darüber, das nächste.
-// - Kollision mit einem vorhandenen oder schon vergebenen Namen: Nummer ab 2.
-// - Umbenennen im Code: Handler mit Standardnamen ziehen mit
-//   (Button1Click → btnSpeichernClick); Stellen eines Bezeichners im Text ohne
-//   Zeichenketten und Kommentare.
+﻿/// <summary>Sprechende Komponentennamen vorschlagen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Sprechende Komponentennamen vorschlagen (#608), ohne VCL und Windows.
+/// - Standardname: Klasse ohne „T“ plus Ziffern (Button1, Edit3).
+/// - Vorschlag = Präfix der Klasse + ein Wort in PascalCase aus der ersten
+///   Quelle mit Text, in der eingestellten Reihenfolge: Caption/Text,
+///   zugeordnetes Label, sprechender Handler, DataField.
+/// - Präfix: eingebaute Tabelle (btn, edt, lbl …), überschreibbar mit
+///   „TMyButton=btn, TEdit=ed“; gesucht wird die Klasse, dann ihre Vorfahren,
+///   sonst die ersten drei Buchstaben der Klasse ohne „T“.
+/// - Wort: „&amp;“ der Tastenkürzel entfällt, Trennzeichen trennen Wörter, höchstens
+///   drei Wörter; ganz großgeschriebene Wörter werden zu „Plz“. Umlaute
+///   ersetzt (ä → ae, ß → ss) oder entfernt, andere Zeichen außerhalb von
+///   A–Z, a–z, 0–9 entfallen.
+/// - Label: zuerst eines mit FocusControl auf die Komponente, sonst im selben
+///   Parent links in derselben Zeile oder direkt darüber, das nächste.
+/// - Kollision mit einem vorhandenen oder schon vergebenen Namen: Nummer ab 2.
+/// - Umbenennen im Code: Handler mit Standardnamen ziehen mit
+///   (Button1Click → btnSpeichernClick); Stellen eines Bezeichners im Text ohne
+///   Zeichenketten und Kommentare.</remarks>
+unit Atlas.IDE.Designer.Forms.NameSuggest;
 
 interface
 
@@ -62,13 +63,19 @@ type
   /// <summary>IAtlasNameSuggest über die Klassenmethoden von TAtlasNameSuggest (für das Hosting).</summary>
   TAtlasNameSuggestService = class(TInterfacedObject, IAtlasNameSuggest)
   public
+    /// <inheritdoc/>
     function IsDefaultName(const AName, AClassName: string): Boolean;
+    /// <inheritdoc/>
     function ParseSources(const AText: string): TArray<TAtlasNameSource>;
+    /// <inheritdoc/>
     function LabelFor(const AName, AParent: string; const ABounds: TRect;
       const ALabels: TArray<TAtlasNameLabel>): string;
+    /// <inheritdoc/>
     function Propose(const AInputs: TArray<TAtlasNameInput>; const AOptions: TAtlasNameOptions;
       const ATaken: TArray<string>): TArray<TAtlasNameProposal>;
+    /// <inheritdoc/>
     function HandlerName(const AHandler, AOldName, ANewName: string): string;
+    /// <inheritdoc/>
     function Places(const AText, AName: string): TArray<TAtlasNamePlace>;
   end;
 

@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.FitText;
-
-// Breite im Designer nach dem längsten Text angleichen (#730), ohne VCL und
-// Windows. Die Textbreiten misst das Plugin in der Schrift der Komponente
-// und übergibt sie; hier stehen die Regeln:
-// - Breite = Textbreite + Innenabstand (links und rechts zusammen) + Anteil
-//   des Steuerelements (Kästchen, Pfeil, Glyph); das Maximum über alle
-//   markierten, mindestens die Mindestbreite.
-// - Reihe (gleiche Oberkante ± cRowTolerance): Abstände bleiben; die rechte
-//   Kante der Reihe bleibt stehen, wenn die rechteste Komponente akRight hat
-//   oder am rechten Rand des Elternelements liegt, sonst die linke.
-// - Sonst (untereinander): je Komponente bleibt die linke Kante, bei akRight
-//   die rechte.
-// - AutoSize und Align ohne freie Breite (alTop, alBottom, alClient): zählen
-//   beim Maximum mit, behalten aber ihre Breite.
-// - Text: „&“ für Tastenkürzel zählt nicht („&&“ ist ein „&“), mehrzeilig
-//   zählt die längste Zeile (Lines).
+﻿/// <summary>Breite im Designer nach dem längsten Text angleichen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Breite im Designer nach dem längsten Text angleichen (#730), ohne VCL und
+/// Windows. Die Textbreiten misst das Plugin in der Schrift der Komponente
+/// und übergibt sie; hier stehen die Regeln:
+/// - Breite = Textbreite + Innenabstand (links und rechts zusammen) + Anteil
+///   des Steuerelements (Kästchen, Pfeil, Glyph); das Maximum über alle
+///   markierten, mindestens die Mindestbreite.
+/// - Reihe (gleiche Oberkante ± cRowTolerance): Abstände bleiben; die rechte
+///   Kante der Reihe bleibt stehen, wenn die rechteste Komponente akRight hat
+///   oder am rechten Rand des Elternelements liegt, sonst die linke.
+/// - Sonst (untereinander): je Komponente bleibt die linke Kante, bei akRight
+///   die rechte.
+/// - AutoSize und Align ohne freie Breite (alTop, alBottom, alClient): zählen
+///   beim Maximum mit, behalten aber ihre Breite.
+/// - Text: „&amp;“ für Tastenkürzel zählt nicht („&amp;&amp;“ ist ein „&amp;“), mehrzeilig
+///   zählt die längste Zeile (Lines).</remarks>
+unit Atlas.IDE.Designer.Forms.FitText;
 
 interface
 
@@ -44,8 +45,11 @@ type
   /// <summary>IAtlasFitText über die Klassenmethoden von TAtlasFitText (für das Hosting).</summary>
   TAtlasFitTextService = class(TInterfacedObject, IAtlasFitText)
   public
+    /// <inheritdoc/>
     function Width(const AItems: TArray<TAtlasFitItem>; APadding, AMinWidth: Integer): Integer;
+    /// <inheritdoc/>
     function Apply(const AItems: TArray<TAtlasFitItem>; AWidth, AParentWidth: Integer): TArray<TRect>;
+    /// <inheritdoc/>
     function Lines(const AText: string): TArray<string>;
   end;
 
