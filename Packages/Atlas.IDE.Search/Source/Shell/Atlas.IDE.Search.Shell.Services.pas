@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Shell.Services;
-
-// Setzt die Dienste der Atlas-Suche (#877, #878, Ersetzen #893) und von „Units suchen“ (#777) zusammen: Logik der
-// Features hinter ihren Verträgen und die Änderungen in Puffern bzw. Dateien über TAtlasIdeWorkspaceEdit. Nur die
-// Composition ruft diese Unit; Fenster und Befehle bekommen die Dienste als Record.
+﻿/// <summary>Setzt die Dienste der Atlas-Suche und von „Units suchen“ zusammen.</summary>
+/// <remarks>
+/// Setzt die Dienste der Atlas-Suche (#877, #878, Ersetzen #893) und von „Units suchen“ (#777) zusammen: Logik der
+/// Features hinter ihren Verträgen und die Änderungen in Puffern bzw. Dateien über TAtlasIdeWorkspaceEdit. Nur die
+/// Composition ruft diese Unit; Fenster und Befehle bekommen die Dienste als Record.</remarks>
+unit Atlas.IDE.Search.Shell.Services;
 
 interface
 

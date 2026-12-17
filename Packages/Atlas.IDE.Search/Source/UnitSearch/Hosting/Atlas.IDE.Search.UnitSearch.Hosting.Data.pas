@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Hosting.Data;
-
-// Zustand des Fensters „Units suchen“ (#777) ohne Zeichnen: Optionen,
-// Einträge, Filter (getippte Chips, Herkunft, Art), Zeilen mit Gruppen,
-// Auswahl, Bildlauf, Markierungen, „Unit verwenden“ (#786) und Vorschau.
-// TAtlasUnitSearchWindow verarbeitet die Eingaben, TAtlasUnitSearchPainter
-// zeichnet aus diesem Zustand.
+﻿/// <summary>Zustand des Fensters „Units suchen“ ohne Zeichnen.</summary>
+/// <remarks>
+/// Zustand des Fensters „Units suchen“ (#777) ohne Zeichnen: Optionen,
+/// Einträge, Filter (getippte Chips, Herkunft, Art), Zeilen mit Gruppen,
+/// Auswahl, Bildlauf, Markierungen, „Unit verwenden“ (#786) und Vorschau.
+/// TAtlasUnitSearchWindow verarbeitet die Eingaben, TAtlasUnitSearchPainter
+/// zeichnet aus diesem Zustand.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Hosting.Data;
 
 interface
 
@@ -81,14 +82,23 @@ type
     Actions: Boolean;
     /// <summary>AValue (bei 96 dpi) skaliert.</summary>
     function S(AValue: Integer): Integer;
+    /// <summary>Höhe des Kopfs mit dem Suchfeld.</summary>
     function HeaderHeight: Integer;
+    /// <summary>Höhe der Moduszeile; 0 im Modus Suchen.</summary>
     function ModeHeight: Integer;
+    /// <summary>Höhe der Zeile mit den Filterchips; 0 ohne Filter.</summary>
     function ChipHeight: Integer;
+    /// <summary>Höhe eines Gruppenkopfs.</summary>
     function GroupHeight: Integer;
+    /// <summary>Höhe eines Eintrags (zwei Zeilen).</summary>
     function EntryHeight: Integer;
+    /// <summary>Höhe der Fußzeile.</summary>
     function FooterHeight: Integer;
+    /// <summary>Höhe der Aktionsleiste; 0 ohne Aktionen.</summary>
     function ActionHeight: Integer;
+    /// <summary>Höhe der Überschrift eines Abschnitts der Vorschau.</summary>
     function SectionHeadHeight: Integer;
+    /// <summary>Abstand zwischen Abschnitten der Vorschau.</summary>
     function SectionGap: Integer;
   end;
 
@@ -123,10 +133,13 @@ type
     function CommitTyped: Boolean;
     /// <summary>Rücktaste: letztes Zeichen (AWord: ganzen Suchtext) bzw. letzten Chip entfernen; False ohne.</summary>
     function RemoveLast(AWord: Boolean): Boolean;
+    /// <summary>Suchtext ohne die Filter.</summary>
     property Pattern: string read FPattern write FPattern;
     /// <summary>Getippte Filter, die zu Chips im Feld geworden sind.</summary>
     property Typed: TArray<string> read FTyped;
+    /// <summary>Gewählte Herkünfte.</summary>
     property Origins: TAtlasUnitOrigins read FOrigins;
+    /// <summary>Gewählte Arten.</summary>
     property Kinds: TAtlasUnitKinds read FKinds;
     /// <summary>Indizes der passenden Einträge in der Reihenfolge der Liste.</summary>
     property Order: TArray<Integer> read FOrder;
@@ -169,13 +182,17 @@ type
   public
     /// <summary>Daten der Unit AFileName zeigen; '' leert die Vorschau.</summary>
     procedure Show(const AFileName: string; const AData: TAtlasUnitPreview);
+    /// <summary>Ist die Vorschau sichtbar?</summary>
     property Visible: Boolean read FVisible write FVisible;
     /// <summary>Breite bei 96 dpi.</summary>
     property Width: Integer read FWidth write FWidth;
+    /// <summary>Gezeigte Daten der Vorschau.</summary>
     property Data: TAtlasUnitPreview read FData;
+    /// <summary>Datei der gezeigten Vorschau.</summary>
     property FileName: string read FFileName;
     /// <summary>Zustand der Abschnitte beim letzten Zeichnen (#876).</summary>
     property Sections: TAtlasSectionStates read FSections write FSections;
+    /// <summary>Fläche der Vorschau im Fenster.</summary>
     property Rect: TRect read FRect write FRect;
   end;
 
@@ -191,8 +208,10 @@ type
     FUse: TAtlasUnitSearchUse;
     FPreview: TAtlasUnitSearchPreview;
   public
+    /// <summary>Legt den Zustand mit den Optionen AOptions und dem gemerkten Zustand AState an.</summary>
     constructor Create(const AOptions: TAtlasUnitSearchOptions; const AState: IAtlasUnitSearchState);
     destructor Destroy; override;
+    /// <summary>Schlüssel des Eintrags AIndex: seine Datei in Kleinschrift.</summary>
     function EntryKey(AIndex: Integer): string;
     /// <summary>Eintrag der gewählten Zeile; False auf einem Gruppenkopf oder ohne Auswahl.</summary>
     function CurrentEntry(out AIndex: Integer): Boolean;
@@ -200,6 +219,7 @@ type
     function SelectedEntries: TArray<TAtlasUnitEntry>;
     /// <summary>Einträge neu filtern und ordnen; AKeepSelection: auf derselben Unit bleiben.</summary>
     procedure Refilter(AKeepSelection: Boolean);
+    /// <summary>Baut die Zeilen aus Reihenfolge und Gruppierung neu und berechnet ihre Lage.</summary>
     procedure RebuildRows;
     /// <summary>Zeile ARow (begrenzt) wählen und zeigen; False ohne Zeilen.</summary>
     function Select(ARow: Integer): Boolean;
@@ -211,10 +231,14 @@ type
     function ToggleGroup(ARow: Integer; ACollapse: Boolean): Boolean;
     /// <summary>Gruppe der gewählten Zeile klappen; False ohne Auswahl.</summary>
     function ToggleSelectedGroup(ACollapse: Boolean): Boolean;
+    /// <summary>Schaltet die Markierung der Zeile ARow um; False ohne Mehrfachauswahl oder auf einem
+    /// Gruppenkopf.</summary>
     function ToggleMark(ARow: Integer): Boolean;
     /// <summary>Alle markieren; sind schon alle markiert, Markierung aufheben. False ohne Mehrfachauswahl.</summary>
     function MarkAll: Boolean;
+    /// <summary>Übernimmt die Einträge, sortiert sie nach Name und filtert neu.</summary>
     procedure SetEntries(const AEntries: TAtlasUnitEntries);
+    /// <summary>Übernimmt die Antwort für „Unit verwenden“ und markiert die Zeilen.</summary>
     procedure SetUseInfo(const AInfo: TAtlasUseUnitInfo);
     /// <summary>interface / implementation umschalten; False außerhalb von „Unit verwenden“.</summary>
     function ToggleUseSection: Boolean;
@@ -224,19 +248,27 @@ type
     procedure SaveState(const ABounds: TRect);
     /// <summary>Liste und Vorschau in der Client-Fläche AWidth x AHeight anordnen.</summary>
     procedure Layout(AWidth, AHeight: Integer);
+    /// <summary>Optionen des Fensters.</summary>
     property Options: TAtlasUnitSearchOptions read FOptions;
     /// <summary>Gehört dem Aufrufer; nimmt Lage und Wahl auf.</summary>
     property State: IAtlasUnitSearchState read FState;
     /// <summary>Logik von „Units suchen“ (aus den Optionen).</summary>
     property Logic: IAtlasUnitSearchLogic read FOptions.Logic;
+    /// <summary>Maße der Teile bei der aktuellen Auflösung.</summary>
     property Metrics: TAtlasUnitSearchMetrics read FMetrics;
     /// <summary>Bildschirmauflösung, für die Metrics misst.</summary>
     property PPI: Integer read FMetrics.PPI write FMetrics.PPI;
+    /// <summary>Alle Einträge.</summary>
     property Entries: TAtlasUnitEntries read FEntries;
+    /// <summary>Filter und Ergebnis der letzten Anfrage.</summary>
     property Filter: TAtlasUnitSearchFilter read FFilter;
+    /// <summary>Zeilen, Auswahl und Bildlauf der Liste.</summary>
     property List: TAtlasUnitSearchList read FList;
+    /// <summary>Markierte Einträge (Schlüssel aus EntryKey).</summary>
     property Marked: TDictionary<string, Boolean> read FMarked;
+    /// <summary>Stand von „Unit verwenden“.</summary>
     property Use: TAtlasUnitSearchUse read FUse;
+    /// <summary>Vorschau.</summary>
     property Preview: TAtlasUnitSearchPreview read FPreview;
   end;
 

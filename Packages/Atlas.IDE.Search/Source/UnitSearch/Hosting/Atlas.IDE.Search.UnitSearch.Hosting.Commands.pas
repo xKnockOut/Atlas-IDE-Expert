@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Hosting.Commands;
-
-// Fenster „Units suchen“ (#777) in der IDE:
-// - Zeigen: Lage und Wahl aus %LOCALAPPDATA%\Atlas\unitsearch.json; Einträge,
-//   Vorschau und Aktionen (Öffnen, In uses aufnehmen, Testunits …) laufen
-//   über Atlas.IDE.Search.UnitSearch.Hosting.Actions.
-// - Strg+F12: Die IDE-Aktion „Units“ (ViewUnitCommand, ersatzweise die Aktion
-//   mit Strg+F12) ruft das Atlas-Fenster auf, solange unitSearch.enabled und
-//   unitSearch.replaceIdeDialog an sind. Mit gedrückter Umschalttaste, ohne
-//   Server und über den Befehl „IDE-Dialog Units suchen“ kommt der IDE-Dialog.
-//   Die Einstellungen gelten ohne Neustart; Uninstall stellt die Aktion zurück.
-//   Die Tastenkürzel-Übersicht (#520) fragt die übernommene Aktion über
-//   HookedAction ab und zeigt Strg+F12 dann als Atlas-Taste.
-// - Alt+F11 und Umschalt+F12 (#786): Derselbe Baustein übernimmt die
-//   IDE-Aktionen „Unit verwenden“ (FileUseUnitCommand) und „Formulare“
-//   (ViewFormCommand, ersatzweise die Aktion mit der Taste) nach
-//   unitSearch.replaceUseUnitDialog bzw. unitSearch.replaceFormsDialog. Das
-//   Fenster öffnet dann im Modus „Unit verwenden in <Unit>“ (Kreise und
-//   „schon in uses“ über atlas.useUnitInfo, Einfügen in den gewählten
-//   Abschnitt über atlas.server.addUses mit {"section"}, ein
-//   Rückgängig-Schritt) bzw. „Formulare suchen“ (Filter t:form|frame|dm,
-//   Enter öffnet den Designer). Umschalt, ohne Server und die Befehle
-//   „IDE-Dialog Unit verwenden“ / „IDE-Dialog Formulare“ holen die Dialoge
-//   der IDE.
-// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.
+﻿/// <summary>Fenster „Units suchen“ in der IDE: zeigen und die Aktionen der IDE übernehmen.</summary>
+/// <remarks>
+/// Fenster „Units suchen“ (#777) in der IDE:
+/// - Zeigen: Lage und Wahl aus %LOCALAPPDATA%\Atlas\unitsearch.json; Einträge,
+///   Vorschau und Aktionen (Öffnen, In uses aufnehmen, Testunits …) laufen
+///   über Atlas.IDE.Search.UnitSearch.Hosting.Actions.
+/// - Strg+F12: Die IDE-Aktion „Units“ (ViewUnitCommand, ersatzweise die Aktion
+///   mit Strg+F12) ruft das Atlas-Fenster auf, solange unitSearch.enabled und
+///   unitSearch.replaceIdeDialog an sind. Mit gedrückter Umschalttaste, ohne
+///   Server und über den Befehl „IDE-Dialog Units suchen“ kommt der IDE-Dialog.
+///   Die Einstellungen gelten ohne Neustart; Uninstall stellt die Aktion zurück.
+///   Die Tastenkürzel-Übersicht (#520) fragt die übernommene Aktion über
+///   HookedAction ab und zeigt Strg+F12 dann als Atlas-Taste.
+/// - Alt+F11 und Umschalt+F12 (#786): Derselbe Baustein übernimmt die
+///   IDE-Aktionen „Unit verwenden“ (FileUseUnitCommand) und „Formulare“
+///   (ViewFormCommand, ersatzweise die Aktion mit der Taste) nach
+///   unitSearch.replaceUseUnitDialog bzw. unitSearch.replaceFormsDialog. Das
+///   Fenster öffnet dann im Modus „Unit verwenden in &lt;Unit&gt;“ (Kreise und
+///   „schon in uses“ über atlas.useUnitInfo, Einfügen in den gewählten
+///   Abschnitt über atlas.server.addUses mit {"section"}, ein
+///   Rückgängig-Schritt) bzw. „Formulare suchen“ (Filter t:form|frame|dm,
+///   Enter öffnet den Designer). Umschalt, ohne Server und die Befehle
+///   „IDE-Dialog Unit verwenden“ / „IDE-Dialog Formulare“ holen die Dialoge
+///   der IDE.
+/// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Hosting.Commands;
 
 interface
 
@@ -38,14 +39,18 @@ type
   private class var
     FHooks: array[TAtlasUnitSearchMode] of TComponent;
   private
+    /// <summary>Sitzung des Servers.</summary>
     class function Session: TLspSession; static;
+    /// <summary>Gibt AText in der Meldungszeile aus.</summary>
     class procedure Say(const AText: string); static;
   public
     /// <summary>Dienste und Logik von der Komposition. Hängt sich an die IDE-Aktion für Strg+F12.</summary>
     class procedure Install(const AServices: TAtlasUnitSearchServices); static;
+    /// <summary>Schließt das Fenster und stellt die Aktionen der IDE wieder her.</summary>
     class procedure Uninstall; static;
     /// <summary>Atlas-Fenster zeigen; abgeschaltet den IDE-Dialog, ohne Server mit AFallback ebenso.</summary>
     class procedure Show(AFallback: Boolean); overload; static;
+    /// <summary>Zeigt das Atlas-Fenster ohne Rückfall auf den Dialog der IDE.</summary>
     class procedure Show; overload; static;
     /// <summary>Fenster im Modus AMode (#786); abgeschaltet oder ohne Server mit AFallback der IDE-Dialog.</summary>
     class procedure Show(AMode: TAtlasUnitSearchMode; AFallback: Boolean); overload; static;
@@ -55,6 +60,7 @@ type
     class procedure ShowForms; static;
     /// <summary>Den Dialog der IDE (Ansicht › Units) ohne Umweg über Atlas.</summary>
     class procedure ShowIdeDialog; overload; static;
+    /// <summary>Dialog der IDE für den Modus AMode, ohne Umweg über Atlas.</summary>
     class procedure ShowIdeDialog(AMode: TAtlasUnitSearchMode); overload; static;
     /// <summary>Datei › Unit verwenden der IDE (#786).</summary>
     class procedure ShowUseUnitIdeDialog; static;

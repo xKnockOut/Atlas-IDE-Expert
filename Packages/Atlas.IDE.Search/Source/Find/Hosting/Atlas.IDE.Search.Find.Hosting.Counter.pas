@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Counter;
-
-// Atlas-Suche im Editor (#877, #893): Zähler „n von m“ bzw. „n Treffer in m Dateien“ und die Vorschau der
-// Ersetzung (nur mit Regex und offener Ersetzen-Zeile) in der offenen Leiste. Nur im Hauptthread.
+﻿/// <summary>Zähler und Vorschau der Ersetzung in der offenen Suchleiste.</summary>
+/// <remarks>
+/// Atlas-Suche im Editor (#877, #893): Zähler „n von m“ bzw. „n Treffer in m Dateien“ und die Vorschau der
+/// Ersetzung (nur mit Regex und offener Ersetzen-Zeile) in der offenen Leiste. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Counter;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Search.Shell.Activity;
-
-// Modul Search, Teil der Komposition: die Suchleiste als Eintrag „Suche“ der Aktivitätsleisten (#3055). Ein Klick
-// öffnet bzw. schließt die Leiste; sie liegt im Editor und dockt nicht an. Die Plakette zeigt die Treffer der
-// letzten Suche über Dateien. Atlas.IDE.Search.Shell.Composition meldet den Eintrag über den Scope des Moduls an.
+﻿/// <summary>Die Suchleiste als Eintrag „Suche“ der Aktivitätsleisten.</summary>
+/// <remarks>
+/// Modul Search, Teil der Komposition: die Suchleiste als Eintrag „Suche“ der Aktivitätsleisten (#3055). Ein Klick
+/// öffnet bzw. schließt die Leiste; sie liegt im Editor und dockt nicht an. Die Plakette zeigt die Treffer der
+/// letzten Suche über Dateien. Atlas.IDE.Search.Shell.Composition meldet den Eintrag über den Scope des Moduls
+/// an.</remarks>
+unit Atlas.IDE.Search.Shell.Activity;
 
 interface
 

@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Search.Find.Matching;
-
-// Atlas-Suche (#877, #878), Teil ohne VCL und Open Tools API: Treffer in
-// Zeilen eines Textes suchen und zum nächsten bzw. vorigen springen.
-// - Textmodus: Teilstring je Zeile, ohne Überlappung; wahlweise mit Groß- und
-//   Kleinschreibung und nur ganze Wörter (davor und dahinter kein Buchstabe,
-//   keine Ziffer, kein „_“).
-// - Bezeichner-Modus: ein kleiner Lexer überspringt Kommentare ({ }, (* *),
-//   //), Direktiven, Strings (auch mehrzeilige ''' … ''' ab Delphi 12),
-//   Zeichenkonstanten (#13) und Zahlen ($FF); Treffer sind nur Bezeichner mit
-//   dem Namen, ohne Rücksicht auf Groß-/Kleinschreibung wie in Pascal.
-//   Reservierte Wörter zählen nur escapt (&begin). Mitglieder gleichen Namens
-//   hinter "." zählen mit: Der Lexer kennt keine Symbole.
-// - Regex (#893): Ausdruck nach System.RegularExpressions (PCRE) je Zeile;
-//   leere Treffer zählen nicht. Mit „ganzes Wort“ muss der Treffer an
-//   Wortgrenzen stehen, mit „Bezeichner statt Text“ ganz außerhalb von
-//   Kommentaren und Strings liegen (CodeOnly, derselbe Lexer wie der
-//   Bezeichner-Modus). Ein ungültiger Ausdruck findet nichts; den Fehlertext
-//   liefert TAtlasSearchRegex.Check.
-// - Bereich: Nur Treffer, die ganz im Bereich liegen (Routine, Unit, Auswahl;
-//   siehe Atlas.IDE.Search.Find.Scopes).
-// - Weitersuchen (F3/Umschalt+F3): vorwärts der erste Treffer ab der
-//   Position, rückwärts der letzte davor; am Ende bzw. Anfang geht es von der
-//   anderen Seite weiter (Umlauf).
-// Zeilen und Zeichen sind 0-basiert; ein #13 am Zeilenende zählt nicht.
+﻿/// <summary>Atlas-Suche: Treffer in Zeilen eines Textes suchen und zum nächsten bzw. vorigen springen.</summary>
+/// <remarks>
+/// Atlas-Suche (#877, #878), Teil ohne VCL und Open Tools API: Treffer in
+/// Zeilen eines Textes suchen und zum nächsten bzw. vorigen springen.
+/// - Textmodus: Teilstring je Zeile, ohne Überlappung; wahlweise mit Groß- und
+///   Kleinschreibung und nur ganze Wörter (davor und dahinter kein Buchstabe,
+///   keine Ziffer, kein „_“).
+/// - Bezeichner-Modus: ein kleiner Lexer überspringt Kommentare ({ }, (* *),
+///   //), Direktiven, Strings (auch mehrzeilige ''' … ''' ab Delphi 12),
+///   Zeichenkonstanten (#13) und Zahlen ($FF); Treffer sind nur Bezeichner mit
+///   dem Namen, ohne Rücksicht auf Groß-/Kleinschreibung wie in Pascal.
+///   Reservierte Wörter zählen nur escapt (&amp;begin). Mitglieder gleichen Namens
+///   hinter "." zählen mit: Der Lexer kennt keine Symbole.
+/// - Regex (#893): Ausdruck nach System.RegularExpressions (PCRE) je Zeile;
+///   leere Treffer zählen nicht. Mit „ganzes Wort“ muss der Treffer an
+///   Wortgrenzen stehen, mit „Bezeichner statt Text“ ganz außerhalb von
+///   Kommentaren und Strings liegen (CodeOnly, derselbe Lexer wie der
+///   Bezeichner-Modus). Ein ungültiger Ausdruck findet nichts; den Fehlertext
+///   liefert TAtlasSearchRegex.Check.
+/// - Bereich: Nur Treffer, die ganz im Bereich liegen (Routine, Unit, Auswahl;
+///   siehe Atlas.IDE.Search.Find.Scopes).
+/// - Weitersuchen (F3/Umschalt+F3): vorwärts der erste Treffer ab der
+///   Position, rückwärts der letzte davor; am Ende bzw. Anfang geht es von der
+///   anderen Seite weiter (Umlauf).
+/// Zeilen und Zeichen sind 0-basiert; ein #13 am Zeilenende zählt nicht.</remarks>
+unit Atlas.IDE.Search.Find.Matching;
 
 interface
 

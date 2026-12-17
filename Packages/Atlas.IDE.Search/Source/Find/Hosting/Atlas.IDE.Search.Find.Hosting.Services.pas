@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Services;
-
-// Atlas-Suche: Logik (IAtlasFindLogic) und Dienste von Base für die Teile des
-// Fensters. Die Komposition setzt sie beim Start der Suche und nimmt sie beim
-// Stopp zurück; Leiste, Editor, Trefferliste und Ersetzen fragen sie hier ab.
+﻿/// <summary>Logik und Dienste der Atlas-Suche für die Teile des Fensters.</summary>
+/// <remarks>
+/// Atlas-Suche: Logik (IAtlasFindLogic) und Dienste von Base für die Teile des
+/// Fensters. Die Komposition setzt sie beim Start der Suche und nimmt sie beim
+/// Stopp zurück; Leiste, Editor, Trefferliste und Ersetzen fragen sie hier ab.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Services;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Texts;
-
-// Texte der Atlas-Suche im Editor und über Dateien (#877, #878, #893), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte der Atlas-Suche auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Atlas-Suche im Editor und über Dateien (#877, #878, #893), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Texts;
 
 interface
 
@@ -42,6 +43,7 @@ type
 
   TAtlasFindStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasFindTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasFindTextId; const AArgs: array of const): string; static;

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Query.Contract;
-
-// Vertrag des Features Atlas-Abfrage (#1351): Antwort und Katalog als reine Daten und die Logik, die das Fenster
-// (Hosting) braucht, als IAtlasQueryModel. Die Umsetzung (Atlas.IDE.Search.Query.Model) erzeugt die Shell und
-// reicht sie über TAtlasIdeCodeQuery.Install hinein.
+﻿/// <summary>Vertrag der Atlas-Abfrage: Antwort, Katalog und die Logik für das Fenster.</summary>
+/// <remarks>
+/// Vertrag des Features Atlas-Abfrage (#1351): Antwort und Katalog als reine Daten und die Logik, die das Fenster
+/// (Hosting) braucht, als IAtlasQueryModel. Die Umsetzung (Atlas.IDE.Search.Query.Model) erzeugt die Shell und
+/// reicht sie über TAtlasIdeCodeQuery.Install hinein.</remarks>
+unit Atlas.IDE.Search.Query.Contract;
 
 interface
 

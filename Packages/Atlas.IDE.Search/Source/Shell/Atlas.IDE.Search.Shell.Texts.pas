@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Search.Shell.Texts;
-
-// Texte des Moduls Suche, die Modulklasse und Einstellungsabschnitte brauchen: Befehle, Menü, Einstellungen,
-// auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte des Moduls Suche für Befehle, Menü und Einstellungen auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte des Moduls Suche, die Modulklasse und Einstellungsabschnitte brauchen: Befehle, Menü, Einstellungen,
+/// auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Search.Shell.Texts;
 
 interface
 
@@ -39,6 +40,7 @@ type
 
   TAtlasSearchStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasSearchTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSearchTextId; const AArgs: array of const): string; static;

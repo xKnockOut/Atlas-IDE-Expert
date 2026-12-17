@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.AcrossFiles;
-
-// Atlas-Suche über Dateien (#893): Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“. Nach einer Pause im
-// Tippen sucht TAtlasIdeFileSearch im Hintergrund; die Ergebnisse stehen in TAtlasIdeSearchSession.Files, auf
-// Wunsch nach und nach im Reiter „Atlas-Suche“ und im Fenster „Atlas-Suche: Ersetzen“. F3 springt über Dateien
-// (aktive Datei mit ihrem aktuellen Text). Nur im Hauptthread.
+﻿/// <summary>Atlas-Suche über Dateien: Hintergrundsuche, Trefferliste, Meldungen, Ersetzen-Fenster und F3 über
+/// Dateien.</summary>
+/// <remarks>
+/// Atlas-Suche über Dateien (#893): Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“. Nach einer Pause im
+/// Tippen sucht TAtlasIdeFileSearch im Hintergrund; die Ergebnisse stehen in TAtlasIdeSearchSession.Files, auf
+/// Wunsch nach und nach im Reiter „Atlas-Suche“ und im Fenster „Atlas-Suche: Ersetzen“. F3 springt über Dateien
+/// (aktive Datei mit ihrem aktuellen Text). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.AcrossFiles;
 
 interface
 
@@ -14,9 +16,13 @@ uses
 type
   TAtlasIdeSearchAcrossFiles = class
   private
+    /// <summary>Nimmt die Treffer einer Datei in die Liste auf und zeigt sie, wenn die Liste im Reiter steht.</summary>
     class procedure FileFound(const AHits: TAtlasFileHits); static;
+    /// <summary>Schließt die Suche über Dateien ab: Liste fertig, Leiste nicht mehr suchend, Zähler und Fenster
+    /// neu.</summary>
     class procedure Done(const ASummary: TAtlasFileSearchSummary); static;
     class procedure NoFiles; static;
+    /// <summary>Beginnt die Trefferliste im Reiter „Atlas-Suche“ mit dem Titel der letzten Suche.</summary>
     class procedure StartListing; static;
   public
     /// <summary>Takt nach der Pause im Tippen: beginnt die Suche, wenn die Leiste noch über Dateien sucht.</summary>
@@ -29,6 +35,8 @@ type
     class procedure List; static;
     /// <summary>Suche über Dateien beenden und vergessen (Thread beendet, Fenster leer).</summary>
     class procedure Drop; static;
+    /// <summary>Zeigt die aktuelle Liste und den Ersetzen-Text im offenen Ersetzen-Fenster, mit ANotice als
+    /// Hinweis.</summary>
     class procedure RefreshReplaceWindow(const ANotice: string); static;
     /// <summary>F3 über Dateien; ohne Suche beginnt sie und springt danach.</summary>
     class function Next(ABackward: Boolean): Boolean; static;

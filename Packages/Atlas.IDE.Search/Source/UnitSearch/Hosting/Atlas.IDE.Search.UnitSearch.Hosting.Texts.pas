@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Hosting.Texts;
-
-// Texte von „Units suchen“, „Unit verwenden“ und „Formulare“ (#777, #786), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte von „Units suchen“, „Unit verwenden“ und „Formulare“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte von „Units suchen“, „Unit verwenden“ und „Formulare“ (#777, #786), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Hosting.Texts;
 
 interface
 
@@ -27,6 +28,7 @@ type
 
   TAtlasUnitSearchStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasUnitSearchTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasUnitSearchTextId; const AArgs: array of const): string; static;

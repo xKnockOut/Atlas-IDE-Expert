@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Search.Adapters.Module;
-
-// Modulklasse der Suche (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Search.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle und Menüeinträge von
-// Units suchen (#777, #786), Atlas-Suche (#877, #878, #893) und Atlas-Abfrage (#1351), ihre Tasten, übernommene
-// Einstellungen, das Thema, die übernommene IDE-Aktion von Strg+F12 und die Zusatzquelle der Palette mit „?“ für die
-// Suche nach Bedeutung (#2294) sowie der Befehl „Herkunft einer Ausgabe“ (#2613).
-// Was die Beiträge tun, reicht die Shell (Atlas.IDE.Search.Shell.Composition) als Methodenreferenzen im Konstruktor
-// (TAtlasSearchModuleParts); die Modulklasse kennt keine Unit der Features.
+﻿/// <summary>Modulklasse der Suche: Befehle, Menüs, Tasten, Einstellungen, Thema und Zusatzquelle der Palette.</summary>
+/// <remarks>
+/// Modulklasse der Suche (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Search.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle und Menüeinträge von
+/// Units suchen (#777, #786), Atlas-Suche (#877, #878, #893) und Atlas-Abfrage (#1351), ihre Tasten, übernommene
+/// Einstellungen, das Thema, die übernommene IDE-Aktion von Strg+F12 und die Zusatzquelle der Palette mit „?“ für die
+/// Suche nach Bedeutung (#2294) sowie der Befehl „Herkunft einer Ausgabe“ (#2613).
+/// Was die Beiträge tun, reicht die Shell (Atlas.IDE.Search.Shell.Composition) als Methodenreferenzen im Konstruktor
+/// (TAtlasSearchModuleParts); die Modulklasse kennt keine Unit der Features.</remarks>
+unit Atlas.IDE.Search.Adapters.Module;
 
 interface
 
@@ -86,16 +87,27 @@ type
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
     /// </summary>
     constructor Create(const AName: string; const AParts: TAtlasSearchModuleParts);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     function Keys: TArray<TAtlasModuleKey>;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
+    /// <inheritdoc/>
     function TakenActions: TArray<TAtlasTakenAction>;
+    /// <inheritdoc/>
     function PaletteSource: IAtlasPaletteSource;
   end;
 

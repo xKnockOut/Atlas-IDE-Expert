@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.FormHitMessage;
-
-// Meldung eines Suchtreffers in einer Formulardatei (.dfm/.fmx) im Fenster Meldungen. Die IDE öffnet eine
-// Formulardatei aus einer Werkzeugmeldung nicht (Doppelklick tat nichts); diese Meldung springt über die Navigation
-// von Atlas. Mit Ort im Formular (#2291, search.formHitsInDesigner) zeigt der Doppelklick die Komponente im Designer
-// über IAtlasFormLocate; Umschalt+Doppelklick, ohne Modul Designer oder wenn er sie nicht findet: den Text an der
-// Zeile. Nur im Hauptthread.
+﻿/// <summary>Meldung eines Suchtreffers in einer Formulardatei, die per Doppelklick in den Designer oder zur Zeile
+/// führt.</summary>
+/// <remarks>
+/// Meldung eines Suchtreffers in einer Formulardatei (.dfm/.fmx) im Fenster Meldungen. Die IDE öffnet eine
+/// Formulardatei aus einer Werkzeugmeldung nicht (Doppelklick tat nichts); diese Meldung springt über die Navigation
+/// von Atlas. Mit Ort im Formular (#2291, search.formHitsInDesigner) zeigt der Doppelklick die Komponente im Designer
+/// über IAtlasFormLocate; Umschalt+Doppelklick, ohne Modul Designer oder wenn er sie nicht findet: den Text an der
+/// Zeile. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.FormHitMessage;
 
 interface
 
@@ -22,6 +24,8 @@ type
     FText: string;
     FPlace: TAtlasFormPlace;
     FInDesigner: Boolean;
+    /// <summary>Zeigt den Treffer im Designer; False ohne Umschalt-Taste, ohne Designer oder wenn er ihn nicht
+    /// findet.</summary>
     function ShowInDesigner: Boolean;
   public
     /// <summary>Treffer an ALine/AColumn (1-basiert); Doppelklick öffnet den Text an der Zeile.</summary>
@@ -32,17 +36,27 @@ type
     /// <summary>Text der Meldung „Kunden.dfm(17): AText“; die IDE zeigt bei eigenen Meldungen nur ihn.</summary>
     class function Caption(const AFileName: string; ALine: Integer; const AText: string): string; static;
     { IOTACustomMessage }
+    /// <summary>Spalte des Treffers (1-basiert).</summary>
     function GetColumnNumber: Integer;
+    /// <summary>Formulardatei des Treffers.</summary>
     function GetFileName: string;
+    /// <summary>Zeile des Treffers (1-basiert).</summary>
     function GetLineNumber: Integer;
+    /// <summary>Text der Meldung.</summary>
     function GetLineText: string;
+    /// <summary>Keine Hilfe zu einem Suchtreffer.</summary>
     procedure ShowHelp;
     { IOTACustomMessage50 }
+    /// <summary>Ein Suchtreffer hat keine Untermeldungen.</summary>
     function GetChildCount: Integer;
+    /// <summary>Ein Suchtreffer hat keine Untermeldungen; liefert nil.</summary>
     function GetChild(Index: Integer): IOTACustomMessage50;
     { IOTACustomMessage100 }
+    /// <summary>Die Meldung kann immer springen; die IDE soll es nicht selbst tun.</summary>
     function CanGotoSource(var DefaultHandling: Boolean): Boolean;
+    /// <summary>Einfacher Klick: wie eine Werkzeugmeldung der IDE.</summary>
     procedure TrackSource(var DefaultHandling: Boolean);
+    /// <summary>Doppelklick: zeigt den Treffer im Designer, sonst den Text an der Zeile.</summary>
     procedure GotoSource(var DefaultHandling: Boolean);
   end;
 

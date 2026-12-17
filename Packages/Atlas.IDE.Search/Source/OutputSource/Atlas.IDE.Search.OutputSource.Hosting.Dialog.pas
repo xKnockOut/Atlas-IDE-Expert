@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Search.OutputSource.Hosting.Dialog;
-
-// Eingabe für „Herkunft einer Ausgabe“ (#2613): Hinweis, mehrzeiliges Textfeld für die eingefügte Ausgabe
-// (Logzeilen, Fehlermeldung) und die Knöpfe „Suchen“ und „Abbrechen“. Enter beginnt eine neue Zeile, Strg+Enter
-// sucht, Esc bricht ab; ohne Text sucht „Suchen“ nicht. Reine VCL; die Texte reicht der Aufrufer herein, die
-// Suche macht er selbst.
+﻿/// <summary>Eingabedialog für „Herkunft einer Ausgabe“ mit mehrzeiligem Textfeld.</summary>
+/// <remarks>
+/// Eingabe für „Herkunft einer Ausgabe“ (#2613): Hinweis, mehrzeiliges Textfeld für die eingefügte Ausgabe
+/// (Logzeilen, Fehlermeldung) und die Knöpfe „Suchen“ und „Abbrechen“. Enter beginnt eine neue Zeile, Strg+Enter
+/// sucht, Esc bricht ab; ohne Text sucht „Suchen“ nicht. Reine VCL; die Texte reicht der Aufrufer herein, die
+/// Suche macht er selbst.</remarks>
+unit Atlas.IDE.Search.OutputSource.Hosting.Dialog;
 
 interface
 
@@ -31,9 +32,12 @@ type
     FMemo: TMemo;
     FSearch: TButton;
     FCancel: TButton;
+    /// <summary>Klick auf „Suchen“: übernimmt den Text.</summary>
     procedure SearchClick(Sender: TObject);
+    /// <summary>Klick auf „Abbrechen“: schließt den Dialog.</summary>
     procedure CancelClick(Sender: TObject);
   public
+    /// <summary>Legt den Dialog mit den Texten ATexts und dem Anfangstext AText an.</summary>
     constructor CreateDialog(AOwner: TComponent; const ATexts: TAtlasOutputDialogTexts; const AText: string);
     /// <summary>Wie „Suchen“: schließt mit mrOk, solange Text da ist.</summary>
     procedure Accept;
@@ -42,9 +46,13 @@ type
     /// <summary>Zeigt den Dialog modal, vorbelegt mit AText; True mit dem Text in AText, False bei Abbrechen.
     /// </summary>
     class function Execute(const ATexts: TAtlasOutputDialogTexts; var AText: string): Boolean; static;
+    /// <summary>Mehrzeiliges Feld für die eingefügte Ausgabe.</summary>
     property Memo: TMemo read FMemo;
+    /// <summary>Hinweis über dem Feld.</summary>
     property HintLabel: TLabel read FHint;
+    /// <summary>Knopf „Suchen“.</summary>
     property SearchButton: TButton read FSearch;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
   end;
 

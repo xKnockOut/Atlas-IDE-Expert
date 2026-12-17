@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.FileSearch;
-
-// Suche der Atlas-Suchleiste über mehrere Dateien (#893, search.multiFile):
-// - FilesOf: Dateien der Bereiche „Offene Dateien“ (alle Module der IDE mit
-//   ihren Dateien, also auch .dfm und .dpr), „Projekt“ (aktives Projekt:
-//   .dpr/.dpk und seine Units mit Formularen) und „Projektgruppe“ (alle
-//   Projekte der Gruppe).
-// - Start: liest im Hauptthread die Puffer aller offenen Dateien (Vorrang vor
-//   der Platte, auch ungespeichert) und sucht in einem eigenen Thread
-//   (TAtlasFileSearch.Run). Jede Datei mit Treffern und das Ende kommen über
-//   TAtlasMainThread in den Hauptthread; die IDE bleibt bedienbar
-//   (Einfrier-Wächter #501). Ein neuer Start, Cancel oder Stop beendet die
-//   laufende Suche; Meldungen einer beendeten Suche fallen weg (Nummer des
-//   Laufs). Stop wartet auf den Thread (beim Entladen).
-// - Dateimasken (#2287): Start filtert die Dateien mit AQuery.FileMasks (Pfadmasken
-//   relativ zu BaseDirOf); die ausgelassenen zählt MaskSkipped der Zusammenfassung.
-// Nur im Hauptthread aufrufen.
+﻿/// <summary>Suche über mehrere Dateien: Dateien der Bereiche, Puffer lesen, Suche im eigenen Thread.</summary>
+/// <remarks>
+/// Suche der Atlas-Suchleiste über mehrere Dateien (#893, search.multiFile):
+/// - FilesOf: Dateien der Bereiche „Offene Dateien“ (alle Module der IDE mit
+///   ihren Dateien, also auch .dfm und .dpr), „Projekt“ (aktives Projekt:
+///   .dpr/.dpk und seine Units mit Formularen) und „Projektgruppe“ (alle
+///   Projekte der Gruppe).
+/// - Start: liest im Hauptthread die Puffer aller offenen Dateien (Vorrang vor
+///   der Platte, auch ungespeichert) und sucht in einem eigenen Thread
+///   (TAtlasFileSearch.Run). Jede Datei mit Treffern und das Ende kommen über
+///   TAtlasMainThread in den Hauptthread; die IDE bleibt bedienbar
+///   (Einfrier-Wächter #501). Ein neuer Start, Cancel oder Stop beendet die
+///   laufende Suche; Meldungen einer beendeten Suche fallen weg (Nummer des
+///   Laufs). Stop wartet auf den Thread (beim Entladen).
+/// - Dateimasken (#2287): Start filtert die Dateien mit AQuery.FileMasks (Pfadmasken
+///   relativ zu BaseDirOf); die ausgelassenen zählt MaskSkipped der Zusammenfassung.
+/// Nur im Hauptthread aufrufen.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.FileSearch;
 
 interface
 
@@ -35,6 +36,8 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Arbeiter für den Lauf ARun mit den Quellen ASources, der Suche AQuery und AMaskSkipped
+      /// Dateien.</summary>
       constructor Create(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
         ARun, AMaskSkipped: Integer);
     end;
@@ -43,7 +46,9 @@ type
     FRun: Integer;
     FOnFound: TProc<TAtlasFileHits>;
     FOnDone: TProc<TAtlasFileSearchSummary>;
+    /// <summary>Treffer einer Datei aus dem Lauf ARun; ältere Läufe werden verworfen.</summary>
     class procedure Found(ARun: Integer; const AHits: TAtlasFileHits); static;
+    /// <summary>Ende des Laufs ARun mit der Zusammenfassung ASummary; ältere Läufe werden verworfen.</summary>
     class procedure Done(ARun: Integer; const ASummary: TAtlasFileSearchSummary); static;
     class procedure Finish; static;
   public
@@ -61,6 +66,7 @@ type
     class procedure Cancel; static;
     /// <summary>Abbrechen, auf den Thread warten, keine Meldungen mehr (Entladen, Einstellung aus).</summary>
     class procedure Stop; static;
+    /// <summary>Läuft gerade eine Suche über Dateien?</summary>
     class function Running: Boolean; static;
   end;
 

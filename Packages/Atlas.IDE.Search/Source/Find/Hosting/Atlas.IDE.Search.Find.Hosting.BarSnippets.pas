@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.BarSnippets;
-
-// Regex-Bausteine (#2293) an der Suchleiste, reine VCL: verbindet das Menü (TAtlasSearchSnippetMenu) mit den Feldern
-// der Leiste. Öffnet es über die Pfeile am Schalter „.*“ und am Ersetzen-Feld, Rechtsklick und Alt+↓ auf „.*“;
-// meldet ungültige eigene Bausteine in der Hinweiszeile; nach dem Einfügen Regex an, Suche bzw. Vorschau neu und
-// die Schreibmarke hinter den Baustein. Gehört der Leiste (Owner); Find liefert es zu ihr.
+﻿/// <summary>Regex-Bausteine an der Suchleiste: Menü öffnen, einfügen, ungültige Bausteine melden.</summary>
+/// <remarks>
+/// Regex-Bausteine (#2293) an der Suchleiste, reine VCL: verbindet das Menü (TAtlasSearchSnippetMenu) mit den Feldern
+/// der Leiste. Öffnet es über die Pfeile am Schalter „.*“ und am Ersetzen-Feld, Rechtsklick und Alt+↓ auf „.*“;
+/// meldet ungültige eigene Bausteine in der Hinweiszeile; nach dem Einfügen Regex an, Suche bzw. Vorschau neu und
+/// die Schreibmarke hinter den Baustein. Gehört der Leiste (Owner); Find liefert es zu ihr.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.BarSnippets;
 
 interface
 
@@ -24,8 +25,11 @@ type
     FNotice: TProc<string>;
     /// <summary>Tastendruck auf „.*“, wie ihn die Leiste vorher behandelte.</summary>
     FRegexKeyDown: TKeyEvent;
+    /// <summary>Pfeil am Schalter „.*“ oder am Ersetzen-Feld: öffnet das Menü für das jeweilige Feld.</summary>
     procedure MenuButtonClick(Sender: TObject);
+    /// <summary>Rechtsklick auf „.*“: öffnet das Menü, wenn Regex erlaubt ist.</summary>
     procedure RegexContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    /// <summary>Alt+↓ auf „.*“ öffnet das Menü; andere Tasten gehen an den bisherigen Handler.</summary>
     procedure RegexKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>Baustein eingefügt: Regex an, Suche bzw. Vorschau neu, Fokus ins Feld.</summary>
     procedure Inserted(ABox: TComboBox);
@@ -41,6 +45,7 @@ type
     procedure Show(AReplace: Boolean);
     /// <summary>Bausteine der Leiste AOwner; nil, wenn sie keine hat.</summary>
     class function Find(AOwner: TComponent): TAtlasSearchBarSnippets; static;
+    /// <summary>Menü der Regex-Bausteine.</summary>
     property Menu: TAtlasSearchSnippetMenu read FMenu;
   end;
 

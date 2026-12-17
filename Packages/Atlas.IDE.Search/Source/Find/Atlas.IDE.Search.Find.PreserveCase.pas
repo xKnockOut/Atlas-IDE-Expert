@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Search.Find.PreserveCase;
-
-// Schreibweise beim Ersetzen erhalten (#2285, Schalter „AB“ der Suchleiste), ohne VCL und Open Tools API.
-// Der Ersatz übernimmt die Schreibweise des Treffers:
-// - Treffer ganz groß (mindestens zwei Buchstaben, `PAINTER`) → Ersatz ganz groß (`RENDERER`),
-// - Treffer beginnt groß (`Painter`, auch ein einzelner großer Buchstabe) → Ersatz beginnt groß,
-// - sonst bleibt der Ersatz, wie er getippt wurde.
-// Haben Treffer und Ersatz gleich viele Teile, getrennt durch `-` oder `_`, gilt die Regel je Teil
-// (`PAINTER_margin` mit `renderer_edge` → `RENDERER_edge`). CamelCase innerhalb eines Teils bleibt
-// unberührt, wie in Visual Studio. Buchstaben sind Zeichen mit Groß- und Kleinform (auch Umlaute).
+﻿/// <summary>Schreibweise beim Ersetzen erhalten: Der Ersatz übernimmt die Schreibweise des Treffers.</summary>
+/// <remarks>
+/// Schreibweise beim Ersetzen erhalten (#2285, Schalter „AB“ der Suchleiste), ohne VCL und Open Tools API.
+/// Der Ersatz übernimmt die Schreibweise des Treffers:
+/// - Treffer ganz groß (mindestens zwei Buchstaben, `PAINTER`) → Ersatz ganz groß (`RENDERER`),
+/// - Treffer beginnt groß (`Painter`, auch ein einzelner großer Buchstabe) → Ersatz beginnt groß,
+/// - sonst bleibt der Ersatz, wie er getippt wurde.
+/// Haben Treffer und Ersatz gleich viele Teile, getrennt durch `-` oder `_`, gilt die Regel je Teil
+/// (`PAINTER_margin` mit `renderer_edge` → `RENDERER_edge`). CamelCase innerhalb eines Teils bleibt
+/// unberührt, wie in Visual Studio. Buchstaben sind Zeichen mit Groß- und Kleinform (auch Umlaute).</remarks>
+unit Atlas.IDE.Search.Find.PreserveCase;
 
 interface
 
