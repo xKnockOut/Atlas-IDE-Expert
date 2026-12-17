@@ -82,6 +82,7 @@ uses
   System.IOUtils,
   System.JSON,
   Atlas.Text.Json,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Testing.Coverage,
   Atlas.Common.Testing.Coverage.Report,
@@ -280,7 +281,7 @@ begin
   begin
     TDirectory.CreateDirectory(mFolder);
     mList := TPath.Combine(mFolder, 'request.txt');
-    TFile.WriteAllText(mList, string.Join(#10, ARequest.Tests) + #10);
+    TAtomicFile.WriteBytes(mList, TEncoding.UTF8.GetBytes(string.Join(#10, ARequest.Tests) + #10));
     Result.Arguments := Result.Arguments + ['--list', mList];
   end;
   Result.Arguments := Result.Arguments + [mFolder];
