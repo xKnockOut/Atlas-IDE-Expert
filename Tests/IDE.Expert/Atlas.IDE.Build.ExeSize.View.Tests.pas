@@ -40,6 +40,37 @@ type
     procedure SortTieFallsBackToUnit;
     [Test]
     procedure SortTextColumnsIgnoreCase;
+    /// <summary>Spalte 4 sortiert nach dem Text der Änderung.</summary>
+    [Test]
+    procedure SortByChangeColumn;
+    /// <summary>Gleiche Unit ohne Groß-/Kleinschreibung: erst Schreibweise, dann Index entscheidet.</summary>
+    [Test]
+    procedure SortSameNameFallsBackToCaseThenIndex;
+    /// <summary>Unterschiede über 2 GiB kippen die Reihenfolge nicht (kein Überlauf im Vergleich).</summary>
+    [Test]
+    procedure CompareHugeGrowthStaysFirst;
+    /// <summary>Der Kern für die IDE-Seite reicht jede Funktion an den Leser weiter.</summary>
+    [Test]
+    procedure LogicDelegatesToReader;
+    /// <summary>Jedes Feld des Eintrags, der Gruppen und der Units wird gelesen.</summary>
+    [Test]
+    procedure ReadsEveryField;
+    /// <summary>Fehlende Felder: 0, False, '' bzw. Herkunft „unknown“.</summary>
+    [Test]
+    procedure MissingFieldsUseDefaults;
+    /// <summary>Leere oder falsche Einträge: False und ein leerer Bericht, auch wenn vorher einer gefüllt war.
+    /// </summary>
+    [Test]
+    procedure EmptyEntriesFailAndClearTheReport;
+    /// <summary>Entfernte Units behalten ihre alte Größe; Abnahmen hinter Zunahmen; Gleichstand nach Name.</summary>
+    [Test]
+    procedure CompareOrdersShrinkLastAndTiesByName;
+    /// <summary>Spalte 2 sortiert nach Herkunft.</summary>
+    [Test]
+    procedure SortByOriginColumn;
+    /// <summary>ListText trägt die Änderung einer Unit nicht in die nächste Zeile.</summary>
+    [Test]
+    procedure ListTextDeltaOnlyForChangedUnit;
   end;
 
 implementation
@@ -107,6 +138,17 @@ begin
   for mRow in ARows do
   begin
     Result := Result + mRow.Name + ';';
+  end;
+end;
+
+function IndexesOf(const ARows: TArray<TAtlasExeSizeRow>): string;
+var
+  mRow: TAtlasExeSizeRow;
+begin
+  Result := '';
+  for mRow in ARows do
+  begin
+    Result := Result + IntToStr(mRow.Index) + ';';
   end;
 end;
 
@@ -192,6 +234,7 @@ end;
 procedure TAtlasExeSizeViewTests.DeltaTextHasSign;
 begin
   Assert.AreEqual('+2 KB', TAtlasExeSizeReader.DeltaText(2048));
+  Assert.AreEqual('+0 KB', TAtlasExeSizeReader.DeltaText(0), 'ohne Änderung mit Plus');
   Assert.AreEqual('-1 KB', TAtlasExeSizeReader.DeltaText(-1024));
 end;
 
@@ -258,6 +301,184 @@ begin
   Assert.AreEqual('C;B;A;', NamesOf(TAtlasExeSizeReader.SortRows(mRows, 3, False)));
   Assert.AreEqual(2, TAtlasExeSizeReader.SortRows(mRows, 3, False)[0].Index);
   mRows := nil;
+end;
+
+procedure TAtlasExeSizeViewTests.SortByChangeColumn;
+var
+  mRows: TArray<TAtlasExeSizeRow>;
+begin
+  mRows := SampleRows;
+  mRows[0].Change := '+2 KB';
+  mRows[1].Change := '';
+  mRows[2].Change := '-1 KB';
+  Assert.AreEqual('MainForm;Vcl.Forms;app.Tools;', NamesOf(TAtlasExeSizeReader.SortRows(mRows, 4, False)));
+  Assert.AreEqual('app.Tools;Vcl.Forms;MainForm;', NamesOf(TAtlasExeSizeReader.SortRows(mRows, 4, True)));
+  mRows := nil;
+end;
+
+procedure TAtlasExeSizeViewTests.SortSameNameFallsBackToCaseThenIndex;
+var
+  mRows, mSorted: TArray<TAtlasExeSizeRow>;
+begin
+  mRows := TArray<TAtlasExeSizeRow>.Create(
+    RowOf(4, 'abc', 1, 'project', ''),
+    RowOf(3, 'abc', 1, 'project', ''),
+    RowOf(5, 'ABC', 1, 'project', ''),
+    RowOf(2, 'abc', 1, 'project', ''),
+    RowOf(1, 'abc', 1, 'project', ''),
+    RowOf(0, 'abc', 1, 'project', ''));
+  mSorted := TAtlasExeSizeReader.SortRows(mRows, 0, False);
+  Assert.AreEqual(5, mSorted[0].Index, 'Großschreibung zuerst (CompareStr)');
+  Assert.AreEqual('0;1;2;3;4;', IndexesOf(Copy(mSorted, 1, 5)), 'dann nach Index');
+  mSorted := TAtlasExeSizeReader.SortRows(mRows, 0, True);
+  Assert.AreEqual(5, mSorted[0].Index, 'absteigend ändert den Gleichstand nicht');
+  Assert.AreEqual('0;1;2;3;4;', IndexesOf(Copy(mSorted, 1, 5)));
+  mRows := nil;
+  mSorted := nil;
+end;
+
+procedure TAtlasExeSizeViewTests.CompareHugeGrowthStaysFirst;
+const
+  cGiB = Int64(1024) * 1024 * 1024;
+var
+  mChanges: TArray<TAtlasExeSizeChange>;
+begin
+  mChanges := TAtlasExeSizeReader.Compare(
+    ReportOf([UnitOf('Big', 1000), UnitOf('Small', 3 * cGiB)]),
+    ReportOf([UnitOf('Big', 3 * cGiB), UnitOf('Small', 1000)]));
+  Assert.AreEqual(2, Integer(Length(mChanges)));
+  Assert.AreEqual('Big', mChanges[0].Name, 'größte Zunahme zuerst');
+  Assert.AreEqual('Small', mChanges[1].Name);
+  mChanges := nil;
+end;
+
+procedure TAtlasExeSizeViewTests.LogicDelegatesToReader;
+var
+  mLogic: TAtlasExeSizeLogic;
+  mReport, mNone: TAtlasExeSizeReport;
+begin
+  mLogic := TAtlasExeSizeReader.Logic;
+  Assert.IsFalse(mLogic.Read('null', mNone));
+  Assert.IsTrue(mLogic.Read(cAnswer, mReport));
+  Assert.AreEqual(Int64(3000000), mReport.Total);
+  Assert.AreEqual(TAtlasExeSizeReader.Arguments('App.dproj', 'Release', 'Win32'),
+    mLogic.Arguments('App.dproj', 'Release', 'Win32'));
+  Assert.AreEqual(1, Integer(Length(mLogic.Compare(ReportOf([UnitOf('A', 1)]), ReportOf([UnitOf('A', 2)])))));
+  Assert.IsTrue(mLogic.Same(ReportOf([UnitOf('A', 1)]), ReportOf([UnitOf('A', 1)])));
+  Assert.IsFalse(mLogic.Same(ReportOf([UnitOf('A', 1)]), ReportOf([UnitOf('A', 2)])));
+  Assert.AreEqual('MainForm' + #9 + '2000000' + #9 + 'project' + #9 + sLineBreak + 'System' + #9 + '1000000' + #9 +
+    'installation' + #9, mLogic.ListText(mReport, nil));
+  Assert.AreEqual('2 KB', mLogic.SizeText(2048));
+  Assert.AreEqual('-2 KB', mLogic.DeltaText(-2048));
+  Assert.AreEqual('app.Tools;MainForm;Vcl.Forms;', NamesOf(mLogic.SortRows(SampleRows, 1, False)));
+end;
+
+procedure TAtlasExeSizeViewTests.ReadsEveryField;
+var
+  mReport: TAtlasExeSizeReport;
+begin
+  Assert.IsTrue(TAtlasExeSizeReader.FromText(cAnswer, mReport));
+  Assert.AreEqual('C:\p\App.dproj', mReport.Project);
+  Assert.AreEqual('Win32', mReport.Platform);
+  Assert.IsFalse(mReport.Stale);
+  Assert.AreEqual('C:\p\App.map', mReport.MapFile);
+  Assert.AreEqual(Int64(64), mReport.Threshold);
+  Assert.AreEqual(1, mReport.Groups[0].Units);
+  Assert.AreEqual(Int64(2000000), mReport.Groups[0].Total);
+  Assert.AreEqual('project', mReport.Groups[0].Origin);
+  Assert.AreEqual(Int64(400000), mReport.Units[0].Data);
+  Assert.AreEqual(Int64(50000), mReport.Units[0].Bss);
+  Assert.AreEqual(Int64(0), mReport.Units[0].Tls);
+  Assert.AreEqual(Int64(2000000), mReport.Units[0].Total);
+  Assert.AreEqual('project', mReport.Units[0].Origin);
+  Assert.IsFalse(mReport.Units[0].InitOnly);
+end;
+
+procedure TAtlasExeSizeViewTests.MissingFieldsUseDefaults;
+var
+  mReport: TAtlasExeSizeReport;
+begin
+  Assert.IsTrue(TAtlasExeSizeReader.FromText('{"entries":[{"stale":true,"groups":[{},2],' +
+    '"units":[{"name":"X","small":true,"initOnly":true},"kein Objekt",{"name":"Y","tls":7}]}]}', mReport));
+  Assert.IsTrue(mReport.Stale);
+  Assert.AreEqual('', mReport.Project);
+  Assert.AreEqual('', mReport.Platform);
+  Assert.AreEqual('', mReport.MapFile);
+  Assert.AreEqual(Int64(0), mReport.Total);
+  Assert.AreEqual(Int64(0), mReport.Threshold);
+  Assert.AreEqual(1, Integer(Length(mReport.Groups)), 'nur Objekte');
+  Assert.AreEqual('unknown', mReport.Groups[0].Origin);
+  Assert.AreEqual(0, mReport.Groups[0].Units);
+  Assert.AreEqual(Int64(0), mReport.Groups[0].Total);
+  Assert.AreEqual(2, Integer(Length(mReport.Units)), 'nur Objekte');
+  Assert.AreEqual('unknown', mReport.Units[0].Origin);
+  Assert.AreEqual(Int64(0), mReport.Units[0].Code);
+  Assert.AreEqual(Int64(0), mReport.Units[0].Data);
+  Assert.AreEqual(Int64(0), mReport.Units[0].Bss);
+  Assert.AreEqual(Int64(0), mReport.Units[0].Tls);
+  Assert.AreEqual(Int64(0), mReport.Units[0].Total);
+  Assert.IsTrue(mReport.Units[0].Small);
+  Assert.IsTrue(mReport.Units[0].InitOnly);
+  Assert.AreEqual(Int64(7), mReport.Units[1].Tls);
+  Assert.IsFalse(mReport.Units[1].Small, 'fehlt: False');
+  Assert.IsFalse(mReport.Units[1].InitOnly, 'fehlt: False');
+  Assert.IsTrue(TAtlasExeSizeReader.FromText('{"entries":[{}]}', mReport));
+  Assert.IsFalse(mReport.Stale, 'fehlt: False');
+  Assert.AreEqual(0, Integer(Length(mReport.Units)));
+end;
+
+procedure TAtlasExeSizeViewTests.EmptyEntriesFailAndClearTheReport;
+var
+  mReport: TAtlasExeSizeReport;
+begin
+  Assert.IsTrue(TAtlasExeSizeReader.FromText(cAnswer, mReport));
+  Assert.IsFalse(TAtlasExeSizeReader.FromText('{"entries":[]}', mReport), 'leere Liste');
+  Assert.AreEqual(0, Integer(Length(mReport.Units)), 'geleert');
+  Assert.AreEqual('', mReport.State);
+  Assert.IsTrue(TAtlasExeSizeReader.FromText(cAnswer, mReport));
+  Assert.IsFalse(TAtlasExeSizeReader.FromText('{"entries":[1]}', mReport), 'Eintrag ohne Objekt');
+  Assert.AreEqual(Int64(0), mReport.Total, 'geleert');
+  Assert.IsFalse(TAtlasExeSizeReader.FromText('kein json', mReport));
+end;
+
+procedure TAtlasExeSizeViewTests.CompareOrdersShrinkLastAndTiesByName;
+var
+  mChanges: TArray<TAtlasExeSizeChange>;
+begin
+  mChanges := TAtlasExeSizeReader.Compare(
+    ReportOf([UnitOf('Gone', 1000), UnitOf('b', 100), UnitOf('a', 200), UnitOf('Shrink', 900)]),
+    ReportOf([UnitOf('b', 400), UnitOf('a', 500), UnitOf('Shrink', 850)]));
+  Assert.AreEqual(4, Integer(Length(mChanges)));
+  Assert.AreEqual('a', mChanges[0].Name, 'gleiche Zunahme: nach Name');
+  Assert.AreEqual('b', mChanges[1].Name);
+  Assert.AreEqual('Shrink', mChanges[2].Name, 'kleine Abnahme vor großer');
+  Assert.AreEqual('Gone', mChanges[3].Name);
+  Assert.AreEqual(Int64(1000), mChanges[3].Before, 'entfernte Unit mit alter Größe');
+  Assert.AreEqual(Int64(0), mChanges[3].Now);
+  mChanges := nil;
+end;
+
+procedure TAtlasExeSizeViewTests.SortByOriginColumn;
+begin
+  Assert.AreEqual('Vcl.Forms;app.Tools;MainForm;', NamesOf(TAtlasExeSizeReader.SortRows(SampleRows, 2, False)));
+end;
+
+procedure TAtlasExeSizeViewTests.ListTextDeltaOnlyForChangedUnit;
+var
+  mReport: TAtlasExeSizeReport;
+  mChanges: TArray<TAtlasExeSizeChange>;
+  mLines: TArray<string>;
+begin
+  mReport := ReportOf([UnitOf('A', 3000), UnitOf('B', 2000)]);
+  mChanges := TArray<TAtlasExeSizeChange>.Create(Default(TAtlasExeSizeChange));
+  mChanges[0].Name := 'a';
+  mChanges[0].Before := 1000;
+  mChanges[0].Now := 3048;
+  mLines := TAtlasExeSizeReader.ListText(mReport, mChanges).Split([sLineBreak]);
+  Assert.AreEqual(2, Integer(Length(mLines)));
+  Assert.AreEqual('A' + #9 + '3000' + #9 + 'project' + #9 + '+2 KB', mLines[0]);
+  Assert.AreEqual('B' + #9 + '2000' + #9 + 'project' + #9, mLines[1], 'keine Änderung übernommen');
+  mChanges := nil;
 end;
 
 initialization

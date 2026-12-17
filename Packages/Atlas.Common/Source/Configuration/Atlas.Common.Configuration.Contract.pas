@@ -397,6 +397,9 @@ type
     SpaceAfterComma: Boolean;
     /// <summary>'' = beibehalten, sonst #10 oder #13#10.</summary>
     EndOfLine: string;
+    /// <summary>charset aus .editorconfig in Kleinschrift (utf-8-bom, utf-8, latin1 …); '' = nicht angegeben. Nur
+    /// die Dateiformat-Prüfung wertet es aus (#4055).</summary>
+    Charset: string;
     /// <summary>Einrückung aus der Blockstruktur statt aus der vorhandenen Zeile (#43).</summary>
     Reindent: Boolean;
     /// <summary>begin nach then, else und do (#43).</summary>
@@ -1417,6 +1420,7 @@ begin
   Result.SpaceAroundAssignment := True;
   Result.SpaceAfterComma := True;
   Result.EndOfLine := '';
+  Result.Charset := '';
   Result.Reindent := True;
   Result.BeginPlacement := TBlockPlacement.Preserve;
   Result.ElsePlacement := TBlockPlacement.Preserve;

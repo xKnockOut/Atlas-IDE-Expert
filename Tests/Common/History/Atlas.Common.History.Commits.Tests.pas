@@ -74,7 +74,8 @@ begin
   Assert.AreEqual('Src/A.pas', TSymbolCommits.PatchPath(mIntro));
   Assert.AreEqual('Neu.pas', TSymbolCommits.PatchPath(mChange));
   Assert.IsTrue(TSymbolCommits.IsIntroduction(mIntro));
-  Assert.IsFalse(TSymbolCommits.IsIntroduction(mChange));  Assert.IsTrue(TSymbolCommits.IsIntroduction(TArray<string>.Create('@@ -57,0 +58,2 @@', '+a', '+b')),
+  Assert.IsFalse(TSymbolCommits.IsIntroduction(mChange));
+  Assert.IsTrue(TSymbolCommits.IsIntroduction(TArray<string>.Create('@@ -57,0 +58,2 @@', '+a', '+b')),
     'eingefügt in eine bestehende Datei');
   Assert.IsFalse(TSymbolCommits.IsIntroduction(TArray<string>.Create('@@ -57,10 +58,2 @@', '+a', '+b')));
   Assert.AreEqual('', TSymbolCommits.PatchPath(nil));

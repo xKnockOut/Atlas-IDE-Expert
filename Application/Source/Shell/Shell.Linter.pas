@@ -72,6 +72,7 @@
 // bleiben, außer format.endOfLine verlangt andere. Exit-Codes in
 // Atlas.Common.Formatting.Output.
 // Wortgleiche Rümpfe (Kopien-Prüfung): --check-duplicates statt der Regeln, siehe Core.Linter.Duplicates.
+// Dateiformat (#4055): --check-file-format[=fix] statt der Regeln, siehe Core.Linter.FileFormat.
 // CI-Prüfungen lokal (#3854): --check-ci, siehe Core.CheckCi.
 
 interface
@@ -177,6 +178,7 @@ uses
   Core.Linter.Mutation,
   Core.Linter.Formatting,
   Core.Linter.Duplicates,
+  Core.Linter.FileFormat,
   Core.Linter.AffectedTests,
   Core.Linter.Instructions,
   Atlas.Common.Localization.Texts,
@@ -308,6 +310,10 @@ begin
   else if AOptions.CheckDuplicates then
   begin
     Result := TLinterDuplicates.Run(AOptions, Host);
+  end
+  else if AOptions.CheckFileFormat then
+  begin
+    Result := TLinterFileFormat.Run(AOptions);
   end
   else
   begin
