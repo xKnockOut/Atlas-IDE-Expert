@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Anchors;
-
-// Befehl „Anchors vorschlagen …“ (#727) im Menü „Anordnen“ in der IDE: für
-// die markierten Steuerelemente, ohne Auswahl für alle des Formulars. Je
-// Parent rechnet TAtlasAnchorSuggest mit allen Geschwistern (für Reihen und
-// Labels mit FocusControl); der Dialog (TAtlasAnchorDialog) zeigt die
-// Vorschläge, solange er offen ist, auch als Umrisse mit „L T R B“ im
-// Designer. „Übernehmen“ setzt die angehakten, „Anchors rückgängig“ stellt
-// die alten Werte her.
-// Füllend sind Steuerelemente, deren Klasse oder eine Vorfahrklasse in
-// designer.suggestAnchors.fillClasses steht. Nur im Hauptthread.
+﻿/// <summary>Befehl „Anchors vorschlagen …“ im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>
+/// Befehl „Anchors vorschlagen …“ (#727) im Menü „Anordnen“ in der IDE: für
+/// die markierten Steuerelemente, ohne Auswahl für alle des Formulars. Je
+/// Parent rechnet TAtlasAnchorSuggest mit allen Geschwistern (für Reihen und
+/// Labels mit FocusControl); der Dialog (TAtlasAnchorDialog) zeigt die
+/// Vorschläge, solange er offen ist, auch als Umrisse mit „L T R B“ im
+/// Designer. „Übernehmen“ setzt die angehakten, „Anchors rückgängig“ stellt
+/// die alten Werte her.
+/// Füllend sind Steuerelemente, deren Klasse oder eine Vorfahrklasse in
+/// designer.suggestAnchors.fillClasses steht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Anchors;
 
 interface
 
@@ -28,10 +29,15 @@ type
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>Zeigt den Dialog mit den Vorschlägen und setzt die gewählten Anchors.</summary>
     procedure Execute;
+    /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Setzt die Anchors des letzten Schritts zurück.</summary>
     procedure Undo;
+    /// <summary>Anchors der VCL als Menge des Vertrags.</summary>
     class function ToSet(AAnchors: TAnchors): TAtlasAnchorSet; static;
+    /// <summary>Menge des Vertrags als Anchors der VCL.</summary>
     class function ToAnchors(ASet: TAtlasAnchorSet): TAnchors; static;
   end;
 

@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Usages;
-
-// „Verwendungen im Code“ aus dem Designer (#750, designer.usages):
-// - Knopf der Designer-Leiste, Befehl im Atlas-Menü und Taste
-//   designer.usages.key (Vorgabe Umschalt+Alt+F7), solange der Designer den
-//   Fokus hat. Für jede markierte Komponente fragt Atlas die Referenzsuche an
-//   ihrer Felddeklaration in der Formular-Klasse (offene Puffer vorher
-//   abgeglichen), behält die Fundorte im Bereich designer.usages.scope und
-//   ordnet jeden ein (TAtlasDesignerUsages). Ergebnisfenster: je Komponente,
-//   Unit und Methode eine Gruppe, je Fundort Zeile, Art und Vorschau; die
-//   Handler aus der DFM in der Gruppe „Ereignisse (DFM)“. Doppelklick
-//   springt zur Stelle.
-// - Zähler im Atlas-Statusfeld (designer.usages.statusCount) für genau eine
-//   markierte Komponente: nach einem Auswahlwechsel entprellt im Hintergrund
-//   über die laufende Sitzung (ohne Abgleich der Puffer und ohne den Server
-//   zu starten); bis zur Antwort „…“. Klick öffnet die Liste.
-// Nur im Hauptthread.
+﻿/// <summary>„Verwendungen im Code“ aus dem Designer.</summary>
+/// <remarks>
+/// „Verwendungen im Code“ aus dem Designer (#750, designer.usages):
+/// - Knopf der Designer-Leiste, Befehl im Atlas-Menü und Taste
+///   designer.usages.key (Vorgabe Umschalt+Alt+F7), solange der Designer den
+///   Fokus hat. Für jede markierte Komponente fragt Atlas die Referenzsuche an
+///   ihrer Felddeklaration in der Formular-Klasse (offene Puffer vorher
+///   abgeglichen), behält die Fundorte im Bereich designer.usages.scope und
+///   ordnet jeden ein (TAtlasDesignerUsages). Ergebnisfenster: je Komponente,
+///   Unit und Methode eine Gruppe, je Fundort Zeile, Art und Vorschau; die
+///   Handler aus der DFM in der Gruppe „Ereignisse (DFM)“. Doppelklick
+///   springt zur Stelle.
+/// - Zähler im Atlas-Statusfeld (designer.usages.statusCount) für genau eine
+///   markierte Komponente: nach einem Auswahlwechsel entprellt im Hintergrund
+///   über die laufende Sitzung (ohne Abgleich der Puffer und ohne den Server
+///   zu starten); bis zur Antwort „…“. Klick öffnet die Liste.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Usages;
 
 interface
 
@@ -47,10 +48,15 @@ type
     FChanges: TAtlasDesignerChanges;
     /// <summary>Einzige markierte Komponente beim letzten Lesen der Auswahl; nil bei keiner oder mehreren.</summary>
     FSingle: TComponent;
+    /// <summary>Zeile in der Meldungsansicht, zusätzlich im Protokoll.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Antwort des Zählers für AName: zeigt die Zahlen in der Statuszeile; überholte Antworten (AGeneration)
+    /// fallen weg.</summary>
     class procedure ShowCount(const AName: string; const AJson: string; AEvents, ABindings, AGeneration: Integer);
       static;
+    /// <summary>Leert das Feld in der Statuszeile.</summary>
     class procedure ClearStatus; static;
+    /// <summary>Meldet die Taste nach ASettings an oder ab.</summary>
     class procedure UpdateKeys(const ASettings: TAtlasPluginSettings); static;
     /// <summary>Zähler für AComponent im Hintergrund erfragen; bis zur Antwort „…“.</summary>
     class procedure AskCount(const AEditor: IOTAFormEditor; ARoot, AComponent: TComponent); static;
@@ -58,8 +64,11 @@ type
     /// <summary>AScopeOf: Scope des Moduls für Anfragen im Hintergrund; AOnMessage: Zeile in der
     /// Meldungsansicht.</summary>
     class procedure Install(const AScopeOf: TFunc<IAtlasModuleScope>; const AOnMessage: TProc<string>); static;
+    /// <summary>Meldet die Taste ab und gibt sie frei.</summary>
     class procedure Uninstall; static;
+    /// <summary>Ist „Verwendungen im Code“ eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
+    /// <summary>Knopf der Leiste; der Hinweis nennt die Taste.</summary>
     class function Button: TAtlasDesignerButton; static;
     /// <summary>Verwendungen der markierten Komponenten ins Ergebnisfenster.</summary>
     class procedure Run; static;

@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.PropertyPainter;
-
-// Format-Pinsel (#726) in der IDE: Untermenü „Eigenschaften übertragen“ im
-// Menü „Anordnen“ und Strg+Umschalt+C/V, solange der Designer den Fokus hat.
-// - Aufnehmen: genau eine markierte Komponente ist die Quelle. Der Dialog
-//   (TAtlasPaintDialog) zeigt ihre gesetzten Eigenschaften (gespeichert und
-//   nicht auf dem Standardwert) nach Gruppen; verschachtelte (Font, Margins)
-//   als Knoten mit Kindern. Die Häkchen merkt Atlas je Quellklasse in
-//   property-painter.json neben der globalen Einstellungsdatei.
-// - Übertragen: auf alle markierten Komponenten außer der Quelle, im selben
-//   Formular. Übertragen wird über RTTI, was das Ziel unter demselben Pfad
-//   mit demselben Typ veröffentlicht; Ereignisse bekommen denselben Handler.
-//   Was fehlt, steht in der Meldungsansicht („lblName: BevelKind
-//   übersprungen“). Verweise auf Komponenten und TStrings werden übertragen,
-//   andere Objekte nur über ihre Eigenschaften.
-// - „Übertragen rückgängig“ setzt alle Werte des letzten Strichs zurück.
-// Nur im Hauptthread.
+﻿/// <summary>Format-Pinsel in der IDE.</summary>
+/// <remarks>
+/// Format-Pinsel (#726) in der IDE: Untermenü „Eigenschaften übertragen“ im
+/// Menü „Anordnen“ und Strg+Umschalt+C/V, solange der Designer den Fokus hat.
+/// - Aufnehmen: genau eine markierte Komponente ist die Quelle. Der Dialog
+///   (TAtlasPaintDialog) zeigt ihre gesetzten Eigenschaften (gespeichert und
+///   nicht auf dem Standardwert) nach Gruppen; verschachtelte (Font, Margins)
+///   als Knoten mit Kindern. Die Häkchen merkt Atlas je Quellklasse in
+///   property-painter.json neben der globalen Einstellungsdatei.
+/// - Übertragen: auf alle markierten Komponenten außer der Quelle, im selben
+///   Formular. Übertragen wird über RTTI, was das Ziel unter demselben Pfad
+///   mit demselben Typ veröffentlicht; Ereignisse bekommen denselben Handler.
+///   Was fehlt, steht in der Meldungsansicht („lblName: BevelKind
+///   übersprungen“). Verweise auf Komponenten und TStrings werden übertragen,
+///   andere Objekte nur über ihre Eigenschaften.
+/// - „Übertragen rückgängig“ setzt alle Werte des letzten Strichs zurück.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.PropertyPainter;
 
 interface
 
@@ -62,16 +63,22 @@ type
     FChosen: TArray<string>;
     FUndoFile: string;
     FUndo: TArray<TAtlasPaintOld>;
+    /// <summary>Nimmt die Eigenschaften der markierten Komponente auf.</summary>
     procedure PickUp;
+    /// <summary>Überträgt die aufgenommenen Eigenschaften auf die Auswahl.</summary>
     procedure Apply;
+    /// <summary>Stellt die Werte vor dem letzten Übertragen wieder her.</summary>
     procedure Undo;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>Meldet die Tasten an (AWanted), wenn eingestellt, sonst ab.</summary>
     procedure UpdateKeys(AWanted: Boolean);
+    /// <summary>Führt den Befehl ACommand aus.</summary>
     procedure Execute(ACommand: TAtlasPaintCommand);
     /// <summary>Gibt es aufgenommene Eigenschaften für das aktive Formular?</summary>
     function CanApply: Boolean;
+    /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
     function CanUndo: Boolean;
   end;
 

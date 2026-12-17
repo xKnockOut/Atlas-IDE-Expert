@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Commands;
-
-// Befehle der Designer-Leiste für Auswahl und Anordnen in der IDE, an einer
-// Stelle für die Leiste (Atlas.IDE.Designer.Forms.Hosting.Bar):
-// - Menüknöpfe „Gleiche auswählen“ (#738, mit den Auswahlsätzen #739,
-//   TAtlasIdeDesignerSelect) und „Anordnen“ (#730 ff.,
-//   TAtlasIdeDesignerArrange); Symbol und Pfeil öffnen das Menü.
-// - Tasten im Designer: Auswahlsätze und räumliche Navigation (#745,
-//   TAtlasIdeDesignerNavigate), angemeldet nur, solange ein Designer gezeigt
-//   wird.
-// - Werkzeuge mit eigenem Knopf (#734 ff., TAtlasIdeDesignerTools): Symbol
-//   schaltet ein und aus, Pfeil öffnet das Menü; sie folgen dem Takt der
-//   Leiste (Tick).
-// - Designer-Ansichten mit eigenem Knopf ohne Menü (#605 ff.,
-//   TAtlasIdeDesignerViews): Abstände messen, Größe ausprobieren, Skalierung
-//   und Texte; ein Klick schaltet bzw. öffnet.
-// Nur im Hauptthread.
+﻿/// <summary>Befehle der Designer-Leiste für Auswahl und Anordnen in der IDE.</summary>
+/// <remarks>
+/// Befehle der Designer-Leiste für Auswahl und Anordnen in der IDE, an einer
+/// Stelle für die Leiste (Atlas.IDE.Designer.Forms.Hosting.Bar):
+/// - Menüknöpfe „Gleiche auswählen“ (#738, mit den Auswahlsätzen #739,
+///   TAtlasIdeDesignerSelect) und „Anordnen“ (#730 ff.,
+///   TAtlasIdeDesignerArrange); Symbol und Pfeil öffnen das Menü.
+/// - Tasten im Designer: Auswahlsätze und räumliche Navigation (#745,
+///   TAtlasIdeDesignerNavigate), angemeldet nur, solange ein Designer gezeigt
+///   wird.
+/// - Werkzeuge mit eigenem Knopf (#734 ff., TAtlasIdeDesignerTools): Symbol
+///   schaltet ein und aus, Pfeil öffnet das Menü; sie folgen dem Takt der
+///   Leiste (Tick).
+/// - Designer-Ansichten mit eigenem Knopf ohne Menü (#605 ff.,
+///   TAtlasIdeDesignerViews): Abstände messen, Größe ausprobieren, Skalierung
+///   und Texte; ein Klick schaltet bzw. öffnet.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Commands;
 
 interface
 
@@ -64,6 +65,7 @@ type
     procedure Popup(const AId: string; const APoint: TPoint);
     /// <summary>Tasten an- oder abmelden (Designer gezeigt).</summary>
     procedure UpdateKeys(AWanted: Boolean);
+    /// <summary>Übernimmt das IDE-Thema in die Werkzeuge und Ansichten.</summary>
     procedure ApplyTheme;
     /// <summary>Wie ApplyTheme, aber ohne die andockbaren Fenster (Atlas-Struktur, Ereignis-Karte …): für geänderte
     /// Einstellungen, die deren Thema nicht berühren.</summary>

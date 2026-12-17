@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.TextsDialog;
-
-// Dialog „Texte des Formulars“ (#728), reine VCL:
-//   [Filter          ] [ ] Nur mit Hinweisen              12 Texte, 2 mit Hinweis
-//   Komponente  Klasse   Eigenschaft  Text        Länge  Hinweise
-//   btnSave     TButton  Caption      &Speichern  10     Tastenkürzel doppelt (&S: btnSearch)
-//   [Text der markierten Zeile                         ] [Übernehmen] [Schließen]
-// Klick auf eine Spalte sortiert, ein Klick auf eine Zeile meldet die
-// Komponente (Auswahl im Designer). F2 oder Lostippen in der Liste bearbeitet
-// den Text; Enter übernimmt und springt zur nächsten Zeile, Esc schließt.
+﻿/// <summary>Dialog „Texte des Formulars“.</summary>
+/// <remarks>
+/// Dialog „Texte des Formulars“ (#728), reine VCL:
+///   [Filter          ] [ ] Nur mit Hinweisen              12 Texte, 2 mit Hinweis
+///   Komponente  Klasse   Eigenschaft  Text        Länge  Hinweise
+///   btnSave     TButton  Caption      &amp;Speichern  10     Tastenkürzel doppelt (&amp;S: btnSearch)
+///   [Text der markierten Zeile                         ] [Übernehmen] [Schließen]
+/// Klick auf eine Spalte sortiert, ein Klick auf eine Zeile meldet die
+/// Komponente (Auswahl im Designer). F2 oder Lostippen in der Liste bearbeitet
+/// den Text; Enter übernimmt und springt zur nächsten Zeile, Esc schließt.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.TextsDialog;
 
 interface
 
@@ -42,20 +43,35 @@ type
     FText: TEdit;
     FOnSelect: TProc<string>;
     FOnChange: TAtlasTextsChange;
+    /// <summary>Legt die obere Zeile an: Filter, Kästchen „Nur mit Hinweisen“ und Zähler.</summary>
     procedure AddTop;
+    /// <summary>Legt die Liste der Texte an.</summary>
     procedure AddList;
+    /// <summary>Legt die untere Zeile mit dem Eingabefeld an.</summary>
     procedure AddBottom;
+    /// <summary>Füllt die Liste nach Filter und Sortierung neu und wählt den Eintrag ASelect.</summary>
     procedure Fill(ASelect: Integer);
+    /// <summary>Sortiert die Zeilen nach der gewählten Spalte.</summary>
     procedure SortRows;
+    /// <summary>Index des gewählten Eintrags; -1 ohne Auswahl.</summary>
     function CurrentEntry: Integer;
+    /// <summary>Filter geändert: füllt die Liste neu.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>Zeile gewählt: zeigt den Text im Eingabefeld und meldet die Komponente.</summary>
     procedure ListSelect(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Klick auf den Spaltenkopf: sortiert nach der Spalte, beim zweiten Klick absteigend.</summary>
     procedure ListColumnClick(Sender: TObject; AColumn: TListColumn);
+    /// <summary>F2 in der Liste: springt ins Eingabefeld.</summary>
     procedure ListKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
+    /// <summary>Tippen in der Liste: beginnt den Text im Eingabefeld neu.</summary>
     procedure ListKeyPress(Sender: TObject; var AKey: Char);
+    /// <summary>Enter im Eingabefeld: übernimmt den Text.</summary>
     procedure TextKeyPress(Sender: TObject; var AKey: Char);
+    /// <summary>Übernimmt den Text für den gewählten Eintrag und geht zur nächsten Zeile.</summary>
     procedure ApplyClick(Sender: TObject);
   public
+    /// <summary>Dialog für das Formular AForm mit AEntries; AOnSelect meldet die gewählte Komponente, AOnChange
+    /// übernimmt einen Text.</summary>
     constructor CreateDialog(AOwner: TComponent; const AForm: string; const AEntries: TArray<TAtlasTextEntry>;
       const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange);
     /// <summary>Text der Spalte AColumn (0 Komponente … 5 Hinweise).</summary>
@@ -65,9 +81,13 @@ type
     /// <summary>Modal zeigen.</summary>
     class procedure Execute(const AForm: string; const AEntries: TArray<TAtlasTextEntry>;
       const AOnSelect: TProc<string>; const AOnChange: TAtlasTextsChange); static;
+    /// <summary>Liste der Texte.</summary>
     property List: TListView read FList;
+    /// <summary>Filterfeld.</summary>
     property Filter: TEdit read FFilter;
+    /// <summary>Kästchen „Nur mit Hinweisen“.</summary>
     property OnlyFindings: TCheckBox read FOnlyFindings;
+    /// <summary>Eingabefeld für den Text.</summary>
     property TextEdit: TEdit read FText;
   end;
 

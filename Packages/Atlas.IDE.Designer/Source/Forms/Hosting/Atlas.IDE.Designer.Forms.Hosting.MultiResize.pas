@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.MultiResize;
-
-// Gemeinsame Größengriffe im Designer (#737, designer.multiResize) in der
-// IDE: Bei mindestens zwei markierten Steuerelementen zeichnet ein
-// durchsichtiges Fenster über dem Formular (TAtlasDesignerHandles) an jedem
-// eigene Griffe in der Akzentfarbe: rechte und untere Kante (Mitte) und rechte
-// untere Ecke, mit designer.multiResize.leftTopHandles auch linke und obere
-// Kante. Steuerelemente mit AutoSize oder Align sind gestrichelt umrandet und
-// bleiben unverändert.
-// - Ziehen ändert alle markierten Steuerelemente (TAtlasMultiResize): um
-//   denselben Betrag (designer.multiResize.mode = delta) oder auf dieselbe
-//   Kante wie das gezogene (align). Mindestgröße Constraints.MinWidth/
-//   MinHeight, sonst 8 px.
-// - Ohne eigene Griffe links und oben wirkt Alt beim Drücken auf die
-//   Gegenkante (rechts → links, unten → oben). Die gezogene Kante rastet am
-//   Raster des Designers ein; mit Alt während des Ziehens ohne Raster.
-// - Mit Umschalt rücken Nachbarn im selben Elternelement mit, ihr Abstand
-//   bleibt.
-// - Eine Beschriftung zeigt „180 → 260 px (3×)“.
-// - Jeder Zug ist ein Schritt für „Größen rückgängig“ (TAtlasIdeHandleTool).
-// - Auswahl, Elternelemente und Nachbarn sind über den Zug gemerkt
-//   (TAtlasDesignerKept); lädt währenddessen etwas das Formular neu oder
-//   löscht eine Komponente, bricht der Zug vor dem nächsten Schreiben ab.
-//   Nachbarn, die nicht über Components am Formular hängen, rücken nicht mit.
-// Nur im Hauptthread.
+﻿/// <summary>Gemeinsame Größengriffe im Designer in der IDE.</summary>
+/// <remarks>
+/// Gemeinsame Größengriffe im Designer (#737, designer.multiResize) in der
+/// IDE: Bei mindestens zwei markierten Steuerelementen zeichnet ein
+/// durchsichtiges Fenster über dem Formular (TAtlasDesignerHandles) an jedem
+/// eigene Griffe in der Akzentfarbe: rechte und untere Kante (Mitte) und rechte
+/// untere Ecke, mit designer.multiResize.leftTopHandles auch linke und obere
+/// Kante. Steuerelemente mit AutoSize oder Align sind gestrichelt umrandet und
+/// bleiben unverändert.
+/// - Ziehen ändert alle markierten Steuerelemente (TAtlasMultiResize): um
+///   denselben Betrag (designer.multiResize.mode = delta) oder auf dieselbe
+///   Kante wie das gezogene (align). Mindestgröße Constraints.MinWidth/
+///   MinHeight, sonst 8 px.
+/// - Ohne eigene Griffe links und oben wirkt Alt beim Drücken auf die
+///   Gegenkante (rechts → links, unten → oben). Die gezogene Kante rastet am
+///   Raster des Designers ein; mit Alt während des Ziehens ohne Raster.
+/// - Mit Umschalt rücken Nachbarn im selben Elternelement mit, ihr Abstand
+///   bleibt.
+/// - Eine Beschriftung zeigt „180 → 260 px (3×)“.
+/// - Jeder Zug ist ein Schritt für „Größen rückgängig“ (TAtlasIdeHandleTool).
+/// - Auswahl, Elternelemente und Nachbarn sind über den Zug gemerkt
+///   (TAtlasDesignerKept); lädt währenddessen etwas das Formular neu oder
+///   löscht eine Komponente, bricht der Zug vor dem nächsten Schreiben ab.
+///   Nachbarn, die nicht über Components am Formular hängen, rücken nicht mit.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.MultiResize;
 
 interface
 
@@ -62,11 +63,16 @@ type
     FShownVisible: TRect;
     FShownLabel: string;
     function FindItems: Boolean;
+    /// <summary>Index des Parents AParent; -1 ohne.</summary>
     function GroupOf(AParent: TWinControl): Integer;
     procedure CollectNeighbours;
+    /// <summary>Griffe aller Steuerelemente; AOrigin rechnet in den Client des Fensters.</summary>
     function HandlesOf(const AOrigin: TPoint): TArray<TAtlasHandle>;
+    /// <summary>Rahmen um alle Steuerelemente.</summary>
     function FramesOf(const AOrigin: TPoint): TArray<TAtlasHandleFrame>;
+    /// <summary>Zeigt Griffe und Rahmen.</summary>
     procedure ShowItems;
+    /// <summary>Beschriftung beim Ziehen: alte und neue Größe und Zahl der Steuerelemente.</summary>
     function SizeText(const AOld, ANew: TRect; ACount: Integer): string;
   protected
     procedure Down(AIndex: Integer; AShift: TShiftState); override;
@@ -76,6 +82,7 @@ type
     function UndoCaption: string; override;
     function UndoneText: string; override;
   public
+    /// <summary>Ist das Werkzeug eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Knopf der Designer-Leiste: gedrückt, solange die Griffe gezeigt werden.</summary>
     function Button: TAtlasDesignerButton;

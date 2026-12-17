@@ -1,50 +1,52 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Arrange;
-
-// Knopf „Anordnen“ der Designer-Leiste (#730 ff.) in der IDE: Menü mit den
-// Befehlen, die Größe und Lage der markierten Steuerelemente ändern. Jeder
-// Befehl hat eine eigene Einstellung; ist keiner an, fehlt der Knopf.
-// - Breite nach Text (#730, designer.fitToText, TAtlasIdeFitText).
-// - Knopfleiste anordnen (#732, designer.buttonBar, TAtlasIdeButtonBar).
-// - In Reihe duplizieren … und dessen Rückgängig (#736, designer.duplicateRow,
-//   TAtlasIdeDuplicateRow).
-// - Platz einfügen …, Platz entfernen … und dessen Rückgängig (#740,
-//   designer.insertSpace, TAtlasIdeInsertSpace).
-// - An Inhalt anpassen (Untermenü: beide, nur Breite, nur Höhe, alle auf
-//   dieselbe Breite) und dessen Rückgängig (#742, designer.fitContainer,
-//   TAtlasIdeFitContainer).
-// - Fast bündige Kanten (Untermenü: anzeigen, alle angleichen, Auswahl als
-//   gewollt markieren, deren Ausnahmen entfernen) und Angleichen rückgängig
-//   (#746, designer.nearAlignment, TAtlasIdeNearAlign).
-// - Standardgröße (Untermenü: setzen, Tabelle aus Formular übernehmen,
-//   Abweichungen anzeigen) und Standardgröße rückgängig (#747,
-//   designer.defaultSizes, TAtlasIdeDefaultSizes).
-// - Ebene (Untermenü: eine Ebene nach vorn/hinten, ganz nach vorn/hinten,
-//   Stapel unter dem markierten Steuerelement zum Auswählen) und Ebene
-//   rückgängig (#749, designer.zOrder, TAtlasIdeDesignerLayers).
-// - Eigenschaften übertragen (Untermenü: aufnehmen …, auf Auswahl
-//   übertragen) und Übertragen rückgängig (#726, designer.propertyPainter,
-//   TAtlasIdePropertyPainter).
-// - Anchors vorschlagen … und Anchors rückgängig (#727,
-//   designer.suggestAnchors, TAtlasIdeAnchors).
-// - Texte des Formulars … und Text rückgängig (#728, designer.textTable,
-//   TAtlasIdeFormTexts).
-// - Label und Feld (Untermenü: Labels an Feldern ausrichten, Label erzeugen,
-//   Paar lösen, Paar verbinden) und Label rückgängig (#729,
-//   designer.labelPairs, TAtlasIdeLabelPairs).
-// - Als Formularraster anordnen … und Raster rückgängig (#731,
-//   designer.arrangeForm, TAtlasIdeFormGrid).
-// - Einpacken in (Untermenü der Containerklassen, Vorgabe fett), Container
-//   auflösen und Einpacken rückgängig (#733, designer.wrapInContainer,
-//   TAtlasIdeWrap).
-// - In Container verschieben … (#2565, designer.structureReparent, TAtlasIdeReparent; Rückgängig über das des
-//   Designers).
-// - Schriften und Farben … und Schriften rückgängig (#741,
-//   designer.fontsColors, TAtlasIdeFontsColors).
-// - Gruppieren, Gruppe auflösen und Gruppen rückgängig (#744,
-//   designer.groups, TAtlasIdeDesignerGroups).
-// - Beschriftung bearbeiten (F2) und Beschriftung rückgängig (#748,
-//   designer.inlineCaption, TAtlasIdeInlineCaption).
-// Gesperrt sind Einträge, für die die Auswahl nicht passt. Nur im Hauptthread.
+﻿/// <summary>Knopf „Anordnen“ der Designer-Leiste in der IDE: Menü mit den Befehlen für Größe und Lage der
+/// Auswahl.</summary>
+/// <remarks>
+/// Knopf „Anordnen“ der Designer-Leiste (#730 ff.) in der IDE: Menü mit den
+/// Befehlen, die Größe und Lage der markierten Steuerelemente ändern. Jeder
+/// Befehl hat eine eigene Einstellung; ist keiner an, fehlt der Knopf.
+/// - Breite nach Text (#730, designer.fitToText, TAtlasIdeFitText).
+/// - Knopfleiste anordnen (#732, designer.buttonBar, TAtlasIdeButtonBar).
+/// - In Reihe duplizieren … und dessen Rückgängig (#736, designer.duplicateRow,
+///   TAtlasIdeDuplicateRow).
+/// - Platz einfügen …, Platz entfernen … und dessen Rückgängig (#740,
+///   designer.insertSpace, TAtlasIdeInsertSpace).
+/// - An Inhalt anpassen (Untermenü: beide, nur Breite, nur Höhe, alle auf
+///   dieselbe Breite) und dessen Rückgängig (#742, designer.fitContainer,
+///   TAtlasIdeFitContainer).
+/// - Fast bündige Kanten (Untermenü: anzeigen, alle angleichen, Auswahl als
+///   gewollt markieren, deren Ausnahmen entfernen) und Angleichen rückgängig
+///   (#746, designer.nearAlignment, TAtlasIdeNearAlign).
+/// - Standardgröße (Untermenü: setzen, Tabelle aus Formular übernehmen,
+///   Abweichungen anzeigen) und Standardgröße rückgängig (#747,
+///   designer.defaultSizes, TAtlasIdeDefaultSizes).
+/// - Ebene (Untermenü: eine Ebene nach vorn/hinten, ganz nach vorn/hinten,
+///   Stapel unter dem markierten Steuerelement zum Auswählen) und Ebene
+///   rückgängig (#749, designer.zOrder, TAtlasIdeDesignerLayers).
+/// - Eigenschaften übertragen (Untermenü: aufnehmen …, auf Auswahl
+///   übertragen) und Übertragen rückgängig (#726, designer.propertyPainter,
+///   TAtlasIdePropertyPainter).
+/// - Anchors vorschlagen … und Anchors rückgängig (#727,
+///   designer.suggestAnchors, TAtlasIdeAnchors).
+/// - Texte des Formulars … und Text rückgängig (#728, designer.textTable,
+///   TAtlasIdeFormTexts).
+/// - Label und Feld (Untermenü: Labels an Feldern ausrichten, Label erzeugen,
+///   Paar lösen, Paar verbinden) und Label rückgängig (#729,
+///   designer.labelPairs, TAtlasIdeLabelPairs).
+/// - Als Formularraster anordnen … und Raster rückgängig (#731,
+///   designer.arrangeForm, TAtlasIdeFormGrid).
+/// - Einpacken in (Untermenü der Containerklassen, Vorgabe fett), Container
+///   auflösen und Einpacken rückgängig (#733, designer.wrapInContainer,
+///   TAtlasIdeWrap).
+/// - In Container verschieben … (#2565, designer.structureReparent, TAtlasIdeReparent; Rückgängig über das des
+///   Designers).
+/// - Schriften und Farben … und Schriften rückgängig (#741,
+///   designer.fontsColors, TAtlasIdeFontsColors).
+/// - Gruppieren, Gruppe auflösen und Gruppen rückgängig (#744,
+///   designer.groups, TAtlasIdeDesignerGroups).
+/// - Beschriftung bearbeiten (F2) und Beschriftung rückgängig (#748,
+///   designer.inlineCaption, TAtlasIdeInlineCaption).
+/// Gesperrt sind Einträge, für die die Auswahl nicht passt. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Arrange;
 
 interface
 
@@ -102,24 +104,35 @@ type
     FWrapClasses: TArray<string>;
     /// <summary>Namen der Stapel-Einträge im zuletzt gezeigten Menü.</summary>
     FStackNames: TArray<string>;
+    /// <summary>Hängt einen Eintrag mit ACaption und ATag unter AParent an.</summary>
     function AddItem(AParent: TMenuItem; const ACaption: string; ATag: Integer; AEnabled: Boolean): TMenuItem;
+    /// <summary>Untermenü „Container anpassen“.</summary>
     procedure AddFitItems(AEnabled, AMany: Boolean);
+    /// <summary>Untermenü „Fast bündige Kanten“.</summary>
     procedure AddNearItems(ASelection: Boolean);
+    /// <summary>Untermenü „Standardgröße“.</summary>
     procedure AddSizeItems(const ASettings: TAtlasPluginSettings);
+    /// <summary>Untermenü „Ebene“.</summary>
     procedure AddLayerItems;
+    /// <summary>Untermenü „Format-Pinsel“.</summary>
     procedure AddPaintItems;
+    /// <summary>Untermenü „Label und Feld“.</summary>
     procedure AddPairItems;
+    /// <summary>Untermenü „Einpacken in“.</summary>
     procedure AddWrapItems(const ASettings: TAtlasPluginSettings);
     /// <summary>Einpacken (#733): 0 auflösen, 1 rückgängig, ab 2 Klasse aus FWrapClasses.</summary>
     procedure RunWrap(ACommand: Integer);
+    /// <summary>Weitere Einträge je nach Einstellungen (Schriften und Farben, Gruppen, …).</summary>
     procedure AddExtraItems(const ASettings: TAtlasPluginSettings; ASelection: Boolean);
     /// <summary>TAtlasArrangeExtras: ACommand ist cFontsOpen … cCaptionUndo.</summary>
     procedure RunExtra(ACommand: Integer);
     /// <summary>Untermenüs ab „Fast bündige Kanten“ (#746 ff.).</summary>
     procedure AddFormItems(const ASettings: TAtlasPluginSettings; ASelection: Boolean);
+    /// <summary>Klick auf einen Eintrag: führt den Befehl geschützt aus.</summary>
     procedure ItemClick(Sender: TObject);
     /// <summary>Befehl zum Menü-Tag ATag ausführen.</summary>
     procedure Run(ATag: Integer);
+    /// <summary>Führt den Befehl zum Tag ATag aus.</summary>
     procedure RunArrange(ATag: Integer);
     /// <summary>Anchors (#727), Texte des Formulars (#728) und Formularraster (#731).</summary>
     procedure RunTools(ATag: Integer);
@@ -131,6 +144,7 @@ type
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Menü für die Auswahl im aktiven Designer an APoint (Bildschirm).</summary>
     procedure Popup(const APoint: TPoint);
+    /// <summary>Übernimmt das IDE-Thema in die Fenster der Befehle.</summary>
     procedure ApplyTheme;
     /// <summary>Tasten an- oder abmelden (Designer gezeigt).</summary>
     procedure UpdateKeys(AWanted: Boolean);

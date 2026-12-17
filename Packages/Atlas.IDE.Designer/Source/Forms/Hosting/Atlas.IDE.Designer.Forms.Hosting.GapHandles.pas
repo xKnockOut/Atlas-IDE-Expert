@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.GapHandles;
-
-// Abstandsgriffe im Designer (#734, designer.gapHandles) in der IDE: Bilden
-// mindestens zwei markierte Steuerelemente im selben Elternelement eine Reihe
-// oder Spalte (TAtlasLayoutLogic.Gaps.Detect), zeigt ein durchsichtiges Fenster
-// (TAtlasDesignerHandles) zwischen je zwei Nachbarn eine Pille mit dem
-// Abstand; abweichende Abstände gedämpft.
-// - Ziehen einer Pille setzt alle Abstände auf denselben Wert, die Controls
-//   rücken sofort nach; Einrasten an designer.gapHandles.snapValues, mit Alt
-//   ohne. Pfeiltasten bei gehaltener Pille ändern um 1 px.
-// - Fester Punkt: designer.gapHandles.anchor, mit Umschalt die erste, mit
-//   Strg die letzte Komponente.
-// - Doppelklick auf eine Pille (oder „Abstände setzen …“ im Menü) fragt den
-//   Wert ab.
-// - Ragt danach ein Control aus dem Elternelement, ist es rot umrandet und
-//   die Änderung gilt erst nach Rückfrage.
-// - Jeder Zug bzw. jede Eingabe ist ein Schritt für „Abstände rückgängig“
-//   (TAtlasIdeHandleTool).
-// - Die Gruppe ist über Zug und Dialoge gemerkt (TAtlasDesignerKept): Nach
-//   der Eingabe des Werts wird sie neu ermittelt und muss dieselbe sein, vor
-//   jedem Schreiben und nach der Rückfrage muss sie noch leben; sonst bricht
-//   der Schritt ab (Lost). Solange ein eigener Dialog offen ist, lässt Tick
-//   die Gruppe in Ruhe.
-// Knopf der Designer-Leiste: Klick auf das Symbol blendet die Griffe ein und
-// aus, der Pfeil öffnet das Menü. Nur im Hauptthread.
+﻿/// <summary>Abstandsgriffe im Designer in der IDE.</summary>
+/// <remarks>
+/// Abstandsgriffe im Designer (#734, designer.gapHandles) in der IDE: Bilden
+/// mindestens zwei markierte Steuerelemente im selben Elternelement eine Reihe
+/// oder Spalte (TAtlasLayoutLogic.Gaps.Detect), zeigt ein durchsichtiges Fenster
+/// (TAtlasDesignerHandles) zwischen je zwei Nachbarn eine Pille mit dem
+/// Abstand; abweichende Abstände gedämpft.
+/// - Ziehen einer Pille setzt alle Abstände auf denselben Wert, die Controls
+///   rücken sofort nach; Einrasten an designer.gapHandles.snapValues, mit Alt
+///   ohne. Pfeiltasten bei gehaltener Pille ändern um 1 px.
+/// - Fester Punkt: designer.gapHandles.anchor, mit Umschalt die erste, mit
+///   Strg die letzte Komponente.
+/// - Doppelklick auf eine Pille (oder „Abstände setzen …“ im Menü) fragt den
+///   Wert ab.
+/// - Ragt danach ein Control aus dem Elternelement, ist es rot umrandet und
+///   die Änderung gilt erst nach Rückfrage.
+/// - Jeder Zug bzw. jede Eingabe ist ein Schritt für „Abstände rückgängig“
+///   (TAtlasIdeHandleTool).
+/// - Die Gruppe ist über Zug und Dialoge gemerkt (TAtlasDesignerKept): Nach
+///   der Eingabe des Werts wird sie neu ermittelt und muss dieselbe sein, vor
+///   jedem Schreiben und nach der Rückfrage muss sie noch leben; sonst bricht
+///   der Schritt ab (Lost). Solange ein eigener Dialog offen ist, lässt Tick
+///   die Gruppe in Ruhe.
+/// Knopf der Designer-Leiste: Klick auf das Symbol blendet die Griffe ein und
+/// aus, der Pfeil öffnet das Menü. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.GapHandles;
 
 interface
 
@@ -67,12 +68,16 @@ type
     FKeyOffset: Integer;
     FShift: TShiftState;
     function FindGroup: Boolean;
+    /// <summary>Anker für den Zug nach den Umschalttasten AShift (Umschalt: erster, Strg: letzter, sonst
+    /// Mitte).</summary>
     function AnchorFor(AShift: TShiftState): TAtlasGapAnchor;
+    /// <summary>Abstand jetzt: Anfang plus Zug und Tasten, ohne Alt am Raster eingerastet.</summary>
     function GapNow: Integer;
     procedure ShowGroup(const ARects: TArray<TRect>; ABad: Boolean);
     function Pills(const ARects: TArray<TRect>; const AOrigin: TPoint): TArray<TAtlasHandle>;
     procedure Place(AGap: Integer; AAnchor: TAtlasGapAnchor);
     procedure FinishStep;
+    /// <summary>Fragt den Abstand für die Lücke AIndex ab und setzt ihn.</summary>
     procedure Ask(AIndex: Integer; AShift: TShiftState);
     function Regroup(const ABefore: TAtlasDesignerKept): Boolean;
     function AskValue(var AText: string): Boolean;
@@ -89,8 +94,10 @@ type
     function UndoCaption: string; override;
     function UndoneText: string; override;
   public
+    /// <summary>Legt das Werkzeug an; AOnMessage bekommt die Meldungen.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Ist das Werkzeug eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Knopf der Designer-Leiste: gedrückt, solange die Griffe gezeigt werden.</summary>
     function Button: TAtlasDesignerButton;
@@ -98,6 +105,7 @@ type
     procedure Hide; override;
     /// <summary>Pfeiltaste bei gehaltener Pille: Abstand um ADelta ändern.</summary>
     procedure Nudge(ADelta: Integer);
+    /// <summary>Erkannte Reihe oder Spalte.</summary>
     property Layout: TAtlasGapLayout read FLayout;
   end;
 

@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.DuplicateRow;
-
-// Befehl „In Reihe duplizieren …“ (#736) im Menü „Anordnen“ in der IDE: die
-// markierten Steuerelemente (Geschwister der ersten Auswahl) werden mehrmals
-// nach unten oder rechts kopiert. Lage, Namen, Captions, TabOrder und
-// Verweise rechnet TAtlasDuplicateRow; hier entstehen die Kopien über
-// IAtlasDesignSurface.CreateComponent (der Designer legt die Felder an).
-// - Eigenschaften: alle gespeicherten veröffentlichten außer Name, Lage und
-//   TabOrder; Ereignis-Handler nur mit „Ereignis-Handler teilen“. Kinder von
-//   Containern werden mitkopiert.
-// - Verweise auf ein anderes Steuerelement der Auswahl (FocusControl) zeigen
-//   in der Kopie auf dessen Kopie.
-// - Vorschau: Umrisse der Kopien über dem Elternelement, live beim Ändern im
-//   Dialog (TAtlasDesignerOutlines).
-// - Rückgängig: „Duplizieren rückgängig“ entfernt die noch vorhandenen Kopien
-//   des letzten Laufs (TAtlasDesignerCreated, auch umbenannte) und schiebt
-//   verschobene Steuerelemente zurück.
-// Nur im Hauptthread.
+﻿/// <summary>Befehl „In Reihe duplizieren …“ im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>
+/// Befehl „In Reihe duplizieren …“ (#736) im Menü „Anordnen“ in der IDE: die
+/// markierten Steuerelemente (Geschwister der ersten Auswahl) werden mehrmals
+/// nach unten oder rechts kopiert. Lage, Namen, Captions, TabOrder und
+/// Verweise rechnet TAtlasDuplicateRow; hier entstehen die Kopien über
+/// IAtlasDesignSurface.CreateComponent (der Designer legt die Felder an).
+/// - Eigenschaften: alle gespeicherten veröffentlichten außer Name, Lage und
+///   TabOrder; Ereignis-Handler nur mit „Ereignis-Handler teilen“. Kinder von
+///   Containern werden mitkopiert.
+/// - Verweise auf ein anderes Steuerelement der Auswahl (FocusControl) zeigen
+///   in der Kopie auf dessen Kopie.
+/// - Vorschau: Umrisse der Kopien über dem Elternelement, live beim Ändern im
+///   Dialog (TAtlasDesignerOutlines).
+/// - Rückgängig: „Duplizieren rückgängig“ entfernt die noch vorhandenen Kopien
+///   des letzten Laufs (TAtlasDesignerCreated, auch umbenannte) und schiebt
+///   verschobene Steuerelemente zurück.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.DuplicateRow;
 
 interface
 
@@ -35,6 +36,7 @@ type
     FCreated: TAtlasDesignerCreated;
     FMoved: TArray<string>;
     FMovedFrom: TArray<TRect>;
+    /// <summary>Zeigt die Umrisse AOutlines der Kopien über AParent.</summary>
     procedure ShowOutlines(AParent: TWinControl; const AOutlines: TArray<TAtlasOutline>);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>

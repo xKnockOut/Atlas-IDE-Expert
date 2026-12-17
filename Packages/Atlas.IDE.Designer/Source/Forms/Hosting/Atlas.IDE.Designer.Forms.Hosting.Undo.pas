@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Undo;
-
-// Rückgängig im Formular-Designer (#1887, designer.undo, experimentell) in
-// der IDE. Den Ablauf (Erfassen, Verlauf je Formular, Zurückladen) hält
-// TAtlasDesignerUndoFlow über IAtlasDesignSurface; hier stehen nur die
-// Anbindung an die Benachrichtigungen des Designers, das Einreihen in den
-// Hauptthread, Tasten, Menü und Knopf.
-// - Erfassen: IDesignNotification (eingefügt, gelöscht, geändert) reiht nach
-//   dem laufenden Ereignis ein Erfassen ein; dann schreibt Atlas den
-//   Formulartext wie beim Speichern und hängt ihn mit lesbarem Text an den
-//   Verlauf dieses Formulars (höchstens designer.undoSteps Schritte, nur im
-//   Speicher). Den Ausgangsstand nimmt Atlas beim Öffnen des Designers bzw.
-//   bei der ersten Auswahl. Speichern leert den Verlauf nicht, Schließen
-//   des Formulars schon.
-// - Nie während eines Builds: Beim Bauen einer Gruppe entlädt die IDE
-//   Packages und lädt sie neu und lässt dabei über den Fortschrittsdialog
-//   Nachrichten laufen. Ein dann eingereihtes Erfassen (etwa nach einem
-//   Sprung zu einem Lesezeichen) schriebe ein Formular, dessen Klassen und
-//   RTTI gerade wechseln (Zugriffsverletzung in TWriter). Das Erfassen
-//   wartet darum auf Ruhe nach dem Build (TAtlasIdeBuildIdleGate).
-// - Strg+Z und Strg+Umschalt+Z, solange der Designer den Fokus hat und es
-//   einen Schritt gibt; sonst bleibt die Taste bei der IDE (ihr „Löschen
-//   rückgängig“).
-// - Knopf der Designer-Leiste: Symbol nimmt den letzten Schritt zurück, der
-//   Pfeil öffnet die Liste aller Schritte („Panel1.Align: alNone →
-//   alClient“); ein Klick springt auf diesen Stand.
-// Nur im Hauptthread.
+﻿/// <summary>Rückgängig im Formular-Designer in der IDE.</summary>
+/// <remarks>
+/// Rückgängig im Formular-Designer (#1887, designer.undo, experimentell) in
+/// der IDE. Den Ablauf (Erfassen, Verlauf je Formular, Zurückladen) hält
+/// TAtlasDesignerUndoFlow über IAtlasDesignSurface; hier stehen nur die
+/// Anbindung an die Benachrichtigungen des Designers, das Einreihen in den
+/// Hauptthread, Tasten, Menü und Knopf.
+/// - Erfassen: IDesignNotification (eingefügt, gelöscht, geändert) reiht nach
+///   dem laufenden Ereignis ein Erfassen ein; dann schreibt Atlas den
+///   Formulartext wie beim Speichern und hängt ihn mit lesbarem Text an den
+///   Verlauf dieses Formulars (höchstens designer.undoSteps Schritte, nur im
+///   Speicher). Den Ausgangsstand nimmt Atlas beim Öffnen des Designers bzw.
+///   bei der ersten Auswahl. Speichern leert den Verlauf nicht, Schließen
+///   des Formulars schon.
+/// - Nie während eines Builds: Beim Bauen einer Gruppe entlädt die IDE
+///   Packages und lädt sie neu und lässt dabei über den Fortschrittsdialog
+///   Nachrichten laufen. Ein dann eingereihtes Erfassen (etwa nach einem
+///   Sprung zu einem Lesezeichen) schriebe ein Formular, dessen Klassen und
+///   RTTI gerade wechseln (Zugriffsverletzung in TWriter). Das Erfassen
+///   wartet darum auf Ruhe nach dem Build (TAtlasIdeBuildIdleGate).
+/// - Strg+Z und Strg+Umschalt+Z, solange der Designer den Fokus hat und es
+///   einen Schritt gibt; sonst bleibt die Taste bei der IDE (ihr „Löschen
+///   rückgängig“).
+/// - Knopf der Designer-Leiste: Symbol nimmt den letzten Schritt zurück, der
+///   Pfeil öffnet die Liste aller Schritte („Panel1.Align: alNone →
+///   alClient“); ein Klick springt auf diesen Stand.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Undo;
 
 interface
 
@@ -53,11 +54,17 @@ type
     private
       FOwner: TAtlasIdeDesignerUndo;
     public
+      /// <summary>Komponente gelöscht: meldet die Änderung an den Ablauf.</summary>
       procedure ItemDeleted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>Komponente eingefügt: meldet die Änderung an den Ablauf.</summary>
       procedure ItemInserted(const ADesigner: IDesigner; AItem: TPersistent);
+      /// <summary>Komponenten geändert: meldet die Änderung an den Ablauf.</summary>
       procedure ItemsModified(const ADesigner: IDesigner);
+      /// <summary>Auswahl geändert: meldet sie an den Ablauf.</summary>
       procedure SelectionChanged(const ADesigner: IDesigner; const ASelection: IDesignerSelections);
+      /// <summary>Designer geöffnet: meldet ihn an den Ablauf.</summary>
       procedure DesignerOpened(const ADesigner: IDesigner; AResurrecting: Boolean);
+      /// <summary>Designer geschlossen: meldet ihn an den Ablauf.</summary>
       procedure DesignerClosed(const ADesigner: IDesigner; AGoingDormant: Boolean);
     end;
 
@@ -86,10 +93,15 @@ type
     procedure CaptureWhenIdle;
     /// <summary>Verlauf des Formulars im aktiven Designer; False ohne Designer oder ohne Verlauf.</summary>
     function Active(out ASurface: IAtlasDesignSurface; out AHistory: IAtlasFormUndoHistory): Boolean;
+    /// <summary>Lädt den Schritt AIndex zurück und meldet das Ergebnis.</summary>
     procedure Restore(AIndex: Integer);
+    /// <summary>Eintrag ACaption mit ATag und Haken AChecked am Ende des Menüs.</summary>
     procedure AddItem(const ACaption: string; ATag: Integer; AChecked: Boolean);
+    /// <summary>Baut die Liste der Schritte neu.</summary>
     procedure BuildMenu;
+    /// <summary>Menü öffnet sich: baut die Liste neu.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Klick im Menü: führt den Befehl geschützt aus.</summary>
     procedure MenuClick(Sender: TObject);
   protected
     /// <summary>Zeile in der Meldungsansicht, zusätzlich im Protokoll.</summary>
@@ -101,20 +113,27 @@ type
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Ist Rückgängig im Designer eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Formate der Änderungstexte in der Sprache der Oberfläche.</summary>
     class function Words: TAtlasUndoWords; static;
     /// <summary>Gründe beim Zurückladen in der Sprache der Oberfläche.</summary>
     class function Reasons: TAtlasUndoReasons; static;
+    /// <summary>Knopf der Leiste; der Hinweis nennt den nächsten Schritt.</summary>
     function Button: TAtlasDesignerButton;
+    /// <summary>Lässt sich im aktiven Designer ein Schritt zurückgehen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Lässt sich im aktiven Designer ein Schritt wiederholen?</summary>
     function CanRedo: Boolean;
+    /// <summary>Geht einen Schritt zurück.</summary>
     procedure Undo;
+    /// <summary>Wiederholt den nächsten Schritt.</summary>
     procedure Redo;
     /// <summary>Liste der Schritte an APoint (Bildschirm).</summary>
     procedure Popup(const APoint: TPoint);
     /// <summary>Takt der Leiste: Tasten nach den Einstellungen an- und abmelden.</summary>
     procedure Tick;
+    /// <summary>Meldet die Tasten ab.</summary>
     procedure Hide;
   end;
 

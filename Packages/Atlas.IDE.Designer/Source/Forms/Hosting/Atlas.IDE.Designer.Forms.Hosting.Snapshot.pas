@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Snapshot;
-
-// Stand von Lage und Größe im Designer für „… rückgängig“ der Befehle im Menü
-// „Anordnen“, die nur Lage und Größe ändern (#740, #742): Datei, alle
-// Steuerelemente des Formulars mit BoundsRect und der Client des Formulars.
-// Zurück geht es nur im selben Formular. Nur im Hauptthread.
+﻿/// <summary>Stand von Lage und Größe im Designer für „… rückgängig“ der Befehle im Menü „Anordnen“.</summary>
+/// <remarks>
+/// Stand von Lage und Größe im Designer für „… rückgängig“ der Befehle im Menü
+/// „Anordnen“, die nur Lage und Größe ändern (#740, #742): Datei, alle
+/// Steuerelemente des Formulars mit BoundsRect und der Client des Formulars.
+/// Zurück geht es nur im selben Formular. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Snapshot;
 
 interface
 

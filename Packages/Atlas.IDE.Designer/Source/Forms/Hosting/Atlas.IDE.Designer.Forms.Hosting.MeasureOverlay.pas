@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.MeasureOverlay;
-
-// Maßlinien über dem Designer (#605): Linien mit Endstrichen und einer Marke
-// mit dem Abstand in Pixeln; gleiche Abstände in der Akzentfarbe, die übrigen
-// in der Fehlerfarbe (rot wie die Maßlinien gängiger Entwurfswerkzeuge), dazu
-// freie Marken (Breite × Höhe). Durchsichtiges Fenster wie die Umrisse
-// (TAtlasDesignerOutlines): gehört dem Hauptfenster der IDE, nimmt nie den
-// Fokus, alle Klicks gehen durch (WS_EX_TRANSPARENT).
+﻿/// <summary>Maßlinien über dem Designer.</summary>
+/// <remarks>
+/// Maßlinien über dem Designer (#605): Linien mit Endstrichen und einer Marke
+/// mit dem Abstand in Pixeln; gleiche Abstände in der Akzentfarbe, die übrigen
+/// in der Fehlerfarbe (rot wie die Maßlinien gängiger Entwurfswerkzeuge), dazu
+/// freie Marken (Breite × Höhe). Durchsichtiges Fenster wie die Umrisse
+/// (TAtlasDesignerOutlines): gehört dem Hauptfenster der IDE, nimmt nie den
+/// Fokus, alle Klicks gehen durch (WS_EX_TRANSPARENT).</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.MeasureOverlay;
 
 interface
 
@@ -29,15 +30,19 @@ type
     Caption: string;
     /// <summary>Hervorgehoben: gleicher Abstand bzw. gleiche Größe wie anderswo.</summary>
     Accent: Boolean;
+    /// <summary>Linie von AFrom nach ATo mit der Beschriftung ACaption; AAccent: gleicher Abstand.</summary>
     class function Line(const AFrom, ATo: TPoint; const ACaption: string; AAccent: Boolean): TAtlasMeasureMark;
       static;
+    /// <summary>Marke ohne Linie an AAt.</summary>
     class function Badge(const AAt: TPoint; const ACaption: string; AAccent: Boolean): TAtlasMeasureMark; static;
+    /// <summary>Gleicht die Marke AOther?</summary>
     function SameAs(const AOther: TAtlasMeasureMark): Boolean;
   end;
 
   TAtlasMeasureOverlay = class(TAtlasDesignerOverlay)
   private
     FMarks: TArray<TAtlasMeasureMark>;
+    /// <summary>Zeichnet die Linie AMark.</summary>
     procedure DrawLine(const AMark: TAtlasMeasureMark);
     procedure DrawBadge(const AAt: TPoint; const ACaption: string; AColor: TColor);
   protected
@@ -48,8 +53,11 @@ type
     /// <summary>Marken über AScreen (Bildschirm) zeigen, ohne den Fokus zu nehmen; gleiche Marken an gleicher
     /// Stelle zeichnen nicht neu.</summary>
     procedure ShowMarks(const AScreen: TRect; const AMarks: TArray<TAtlasMeasureMark>);
+    /// <summary>Blendet die Linien aus.</summary>
     procedure HideMarks;
+    /// <summary>Ist das Fenster zu sehen?</summary>
     function Shown: Boolean;
+    /// <summary>Gezeigte Marken.</summary>
     property Marks: TArray<TAtlasMeasureMark> read FMarks;
   end;
 

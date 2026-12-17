@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.FormTextProps;
-
-// Texte der Komponenten eines Formulars für „Texte des Formulars“ (#728)
-// über RTTI lesen und schreiben. Ein Text hat einen Pfad ab der Komponente:
-//   Caption, Text, Hint, TextHint, Title          String-Eigenschaften
-//   Items[3], Lines[0]                            Zeilen von TStrings
-//   EditLabel.Caption                             Unterobjekt
-//   Columns[2].Title.Caption, Panels[0].Text      Sammlungen
-// Leere Texte und ausgeschlossene Eigenschaften (designer.textTable.
-// excludeProperties) fehlen. „Text“ entfällt neben „Lines“ (Memo).
-// Abgeschnitten misst die Textbreite mit der Schrift der Komponente bei
-// Labels ohne AutoSize und WordWrap, Knöpfen, Check- und RadioBoxen.
+﻿/// <summary>Texte der Komponenten eines Formulars über RTTI lesen und schreiben.</summary>
+/// <remarks>
+/// Texte der Komponenten eines Formulars für „Texte des Formulars“ (#728)
+/// über RTTI lesen und schreiben. Ein Text hat einen Pfad ab der Komponente:
+///   Caption, Text, Hint, TextHint, Title          String-Eigenschaften
+///   Items[3], Lines[0]                            Zeilen von TStrings
+///   EditLabel.Caption                             Unterobjekt
+///   Columns[2].Title.Caption, Panels[0].Text      Sammlungen
+/// Leere Texte und ausgeschlossene Eigenschaften (designer.textTable.
+/// excludeProperties) fehlen. „Text“ entfällt neben „Lines“ (Memo).
+/// Abgeschnitten misst die Textbreite mit der Schrift der Komponente bei
+/// Labels ohne AutoSize und WordWrap, Knöpfen, Check- und RadioBoxen.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.FormTextProps;
 
 interface
 

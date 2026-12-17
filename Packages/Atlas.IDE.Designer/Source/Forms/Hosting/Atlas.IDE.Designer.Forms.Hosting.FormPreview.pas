@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.FormPreview;
-
-// Fenster „Größe ausprobieren“ (#606), reine VCL. Zeigt das Formular als
-// Abbild bei einer Probegröße; die echten Komponenten im Designer bleiben,
-// wo sie sind, die DFM unverändert.
-//   Größe: [ 600] × [ 400]  [Minimum] [Design] [1366 × 768] [1920 × 1080]
-//   ┌──────────────── Abbild ────────────────┐
-//   │ Rechtecke mit Namen, Align getönt,     │
-//   │ Nadeln an verankerten Kanten, rot =    │
-//   │ Befund                              ◢  │  ← Ziehgriff
-//   └────────────────────────────────────────┘
-//   3 Befunde bei 600 × 400 …
-// - Die Lagen rechnet TAtlasFormLayout aus den Knoten (Pixel der DFM); das
-//   Abbild ist 1:1 in Pixeln der DFM, auf die DPI des Fensters skaliert.
-// - Maus über einer Komponente: Name, Klasse, Align, Anchors und die Befunde
-//   als Tooltip und in der Fußzeile.
-// - Esc schließt; OnClosed meldet es dem Aufrufer.
-// - Basis ist TAtlasDialog: Dialogschrift und IDE-Thema an der Wurzel, bei
-//   einem Wechsel des Themas neue Farben für das Abbild. Anfangs 900 × 640
-//   logische Pixel, höchstens TAtlasDialog.MaxInitialSize; die Leiste ist eine
-//   TAtlasButtonRow (Knöpfe so breit wie ihr Text, bricht in schmalen Fenstern
-//   um).
+﻿/// <summary>Fenster „Größe ausprobieren“, reine VCL: das Formular als Abbild bei einer Probegröße.</summary>
+/// <remarks>
+/// Fenster „Größe ausprobieren“ (#606), reine VCL. Zeigt das Formular als
+/// Abbild bei einer Probegröße; die echten Komponenten im Designer bleiben,
+/// wo sie sind, die DFM unverändert.
+///   Größe: [ 600] × [ 400]  [Minimum] [Design] [1366 × 768] [1920 × 1080]
+///   ┌──────────────── Abbild ────────────────┐
+///   │ Rechtecke mit Namen, Align getönt,     │
+///   │ Nadeln an verankerten Kanten, rot =    │
+///   │ Befund                              ◢  │  ← Ziehgriff
+///   └────────────────────────────────────────┘
+///   3 Befunde bei 600 × 400 …
+/// - Die Lagen rechnet TAtlasFormLayout aus den Knoten (Pixel der DFM); das
+///   Abbild ist 1:1 in Pixeln der DFM, auf die DPI des Fensters skaliert.
+/// - Maus über einer Komponente: Name, Klasse, Align, Anchors und die Befunde
+///   als Tooltip und in der Fußzeile.
+/// - Esc schließt; OnClosed meldet es dem Aufrufer.
+/// - Basis ist TAtlasDialog: Dialogschrift und IDE-Thema an der Wurzel, bei
+///   einem Wechsel des Themas neue Farben für das Abbild. Anfangs 900 × 640
+///   logische Pixel, höchstens TAtlasDialog.MaxInitialSize; die Leiste ist eine
+///   TAtlasButtonRow (Knöpfe so breit wie ihr Text, bricht in schmalen Fenstern
+///   um).</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.FormPreview;
 
 interface
 
@@ -90,18 +91,31 @@ type
   private
     FDrag: TAtlasFormPreviewDrag;
     FOnClosed: TProc;
+    /// <summary>Lage des Formulars im Fenster.</summary>
     function FormRect: TRect;
+    /// <summary>Griff zum Ziehen der Größe.</summary>
     function GripRect: TRect;
+    /// <summary>Oberster sichtbarer Knoten unter APoint; -1 ohne.</summary>
     function NodeAt(const APoint: TPoint): Integer;
+    /// <summary>Hat der Knoten AIndex einen Befund?</summary>
     function HasFinding(AIndex: Integer): Boolean;
+    /// <summary>Knopf ACaption mit ATag in der Leiste.</summary>
     function AddButton(const ACaption: string; ATag: Integer): TButton;
+    /// <summary>Klick auf einen Knopf der Leiste: Probegröße setzen.</summary>
     procedure QuickClick(Sender: TObject);
+    /// <summary>Breite oder Höhe eingegeben: Probegröße setzen.</summary>
     procedure SizeEdited(Sender: TObject);
+    /// <summary>Zeichnet das Abbild des Formulars.</summary>
     procedure PaintPreview(Sender: TObject);
+    /// <summary>Maus gedrückt: Ziehen am Griff beginnt.</summary>
     procedure PreviewMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Maus bewegt: beim Ziehen Probegröße setzen, sonst Hinweis zum Knoten.</summary>
     procedure PreviewMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Maus losgelassen: Ziehen endet.</summary>
     procedure PreviewMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Esc schließt das Fenster.</summary>
     procedure FormKey(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Fenster geschlossen: verbergen und melden.</summary>
     procedure FormClosed(Sender: TObject; var Action: TCloseAction);
   protected
     FParts: TAtlasFormPreviewParts;
@@ -113,7 +127,9 @@ type
     FFindings: TArray<TAtlasLayoutFinding>;
     /// <summary>AValue bei 96 dpi in Pixeln des Fensters (Leiste, Ränder).</summary>
     function S(AValue: Integer): Integer;
+    /// <summary>Linke obere Ecke des Formulars im Fenster.</summary>
     function Origin: TPoint;
+    /// <summary>Lage des Knotens AIndex im Fenster.</summary>
     function NodeRect(AIndex: Integer): TRect;
     /// <summary>Pixel der Knoten in Pixeln des Fensters; hier Pixel der DFM, auf die DPI des Fensters skaliert.
     /// </summary>
@@ -122,20 +138,27 @@ type
     function NodeText(AIndex: Integer): string; virtual;
     /// <summary>Ziehgriff und Größenfelder aktiv?</summary>
     function GripResizes: Boolean; virtual;
+    /// <summary>Beschreibung des Knotens AIndex: Name, Klasse und Größe.</summary>
     function Describe(AIndex: Integer): string; virtual;
+    /// <summary>Legt die Leiste mit Größe und Knöpfen an.</summary>
     procedure BuildBar; virtual;
+    /// <summary>Rechnet Lagen und Befunde für die Probegröße neu.</summary>
     procedure Recalculate; virtual;
     /// <summary>Nach den Knoten zeichnen (Grenzen, Markierungen).</summary>
     procedure PaintOver; virtual;
     procedure ThemeChanged; override;
   public
+    /// <summary>Fenster zum Formular AData mit den Farben AColors.</summary>
     constructor CreatePreview(AOwner: TComponent; const AData: TAtlasFormPreviewData; const AColors: TAtlasColors);
     /// <summary>Probegröße setzen (Client, Pixel der DFM); Constraints des Formulars gelten.</summary>
     procedure SetProbe(const ASize: TSize);
     /// <summary>Text eines Befunds für die Fußzeile und den Tooltip.</summary>
     class function FindingText(const AFinding: TAtlasLayoutFinding; const ANode: TAtlasLayoutNode): string; static;
+    /// <summary>Probegröße des Clients.</summary>
     property Probe: TSize read FProbe;
+    /// <summary>Befunde bei der Probegröße.</summary>
     property Findings: TArray<TAtlasLayoutFinding> read FFindings;
+    /// <summary>Wird nach dem Schließen gerufen.</summary>
     property OnClosed: TProc read FOnClosed write FOnClosed;
   end;
 

@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ClassProps;
-
-// Veröffentlichte Eigenschaften je Klasse für Takte, die alle Komponenten
-// eines Formulars lesen (Atlas-Struktur #609, Datenbindung #610), ohne VCL
-// und Windows.
-// - Ein Formular hat oft tausende Komponenten, aber nur wenige Klassen.
-//   GetPropList bzw. GetPropInfo je Komponente legte in jedem Takt die ganze
-//   Eigenschaftsliste an bzw. suchte sie nach Namen ab; hier geschieht das
-//   einmal je Klasse.
-// - Chain: Klasse und Vorfahren bis TPersistent (ausschließlich).
-// - ComponentRefs: veröffentlichte Eigenschaften, deren Typ eine Komponente
-//   ist (PopupMenu, DataSource, Images …); Referenced liest ihre Werte ohne
-//   Unterkomponenten (EditLabel …).
-// - Named: die beim Anlegen genannten Eigenschaften (nil, wo die Klasse sie
-//   nicht hat), in der Reihenfolge der Namen.
-// - Nur für einen Durchlauf anlegen und danach freigeben: Die Einträge zeigen
-//   in die RTTI des Packages der Klasse. Wird es zwischen zwei Takten entladen
-//   (Komponenten-Package neu übersetzt), zeigten gemerkte Einträge in fremden
-//   Speicher, und eine neue Klasse kann an derselben Adresse liegen.
+﻿/// <summary>Veröffentlichte Eigenschaften je Klasse für Takte, die alle Komponenten eines Formulars lesen.</summary>
+/// <remarks>
+/// Veröffentlichte Eigenschaften je Klasse für Takte, die alle Komponenten
+/// eines Formulars lesen (Atlas-Struktur #609, Datenbindung #610), ohne VCL
+/// und Windows.
+/// - Ein Formular hat oft tausende Komponenten, aber nur wenige Klassen.
+///   GetPropList bzw. GetPropInfo je Komponente legte in jedem Takt die ganze
+///   Eigenschaftsliste an bzw. suchte sie nach Namen ab; hier geschieht das
+///   einmal je Klasse.
+/// - Chain: Klasse und Vorfahren bis TPersistent (ausschließlich).
+/// - ComponentRefs: veröffentlichte Eigenschaften, deren Typ eine Komponente
+///   ist (PopupMenu, DataSource, Images …); Referenced liest ihre Werte ohne
+///   Unterkomponenten (EditLabel …).
+/// - Named: die beim Anlegen genannten Eigenschaften (nil, wo die Klasse sie
+///   nicht hat), in der Reihenfolge der Namen.
+/// - Nur für einen Durchlauf anlegen und danach freigeben: Die Einträge zeigen
+///   in die RTTI des Packages der Klasse. Wird es zwischen zwei Takten entladen
+///   (Komponenten-Package neu übersetzt), zeigten gemerkte Einträge in fremden
+///   Speicher, und eine neue Klasse kann an derselben Adresse liegen.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ClassProps;
 
 interface
 

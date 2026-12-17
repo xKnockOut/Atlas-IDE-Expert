@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Navigate;
-
-// Räumliche Navigation im Designer (#745) in der IDE, solange der Designer den
-// Fokus hat (TAtlasKeyHook, angemeldet nur, solange ein Designer gezeigt wird):
-// - Alt+Pfeil wählt den Nachbarn in dieser Richtung, Alt+Umschalt+Pfeil fügt
-//   ihn hinzu (vom zuletzt hinzugefügten aus).
-// - Alt+Pos1 wählt das Elternelement (auf dem Formular das Formular),
-//   Alt+Ende das Kind oben links eines Containers.
-// - Alt+Bild auf/ab wechselt in den vorherigen bzw. nächsten Container
-//   derselben Ebene.
-// Die Lage kommt aus dem Designer (Steuerelemente im Client des Formulars,
-// nichtvisuelle über DesignInfo), die Suche aus TAtlasNeighbours. Nach dem
-// Sprung rollt der Designer das Ziel in den sichtbaren Bereich, ein kurzer
-// Rahmen (TAtlasDesignerFlash) zeigt es. Ohne designer.spatialNavigation
-// sind die Tasten frei. Nur im Hauptthread.
+﻿/// <summary>Räumliche Navigation im Designer in der IDE.</summary>
+/// <remarks>
+/// Räumliche Navigation im Designer (#745) in der IDE, solange der Designer den
+/// Fokus hat (TAtlasKeyHook, angemeldet nur, solange ein Designer gezeigt wird):
+/// - Alt+Pfeil wählt den Nachbarn in dieser Richtung, Alt+Umschalt+Pfeil fügt
+///   ihn hinzu (vom zuletzt hinzugefügten aus).
+/// - Alt+Pos1 wählt das Elternelement (auf dem Formular das Formular),
+///   Alt+Ende das Kind oben links eines Containers.
+/// - Alt+Bild auf/ab wechselt in den vorherigen bzw. nächsten Container
+///   derselben Ebene.
+/// Die Lage kommt aus dem Designer (Steuerelemente im Client des Formulars,
+/// nichtvisuelle über DesignInfo), die Suche aus TAtlasNeighbours. Nach dem
+/// Sprung rollt der Designer das Ziel in den sichtbaren Bereich, ein kurzer
+/// Rahmen (TAtlasDesignerFlash) zeigt es. Ohne designer.spatialNavigation
+/// sind die Tasten frei. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Navigate;
 
 interface
 
@@ -40,13 +41,16 @@ type
     FFlash: TAtlasDesignerFlash;
     /// <summary>Zuletzt mit Alt+Umschalt+Pfeil hinzugefügt: Ausgang des nächsten Schritts.</summary>
     FLast: string;
+    /// <summary>Ziel der Taste AKey von AFrom aus; -1 ohne.</summary>
     function Target(const AItems: TArray<TAtlasNeighbourItem>; AFrom: Integer; AKey: Word): Integer;
     procedure Show(AComponent: TComponent; ARoot: TComponent);
   public
+    /// <summary>Legt das Werkzeug mit seinen Tasten an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Tasten an- oder abmelden (Designer gezeigt).</summary>
     procedure UpdateKeys(AWanted: Boolean);
+    /// <summary>Übernimmt die Farben des IDE-Themas.</summary>
     procedure ApplyTheme;
     /// <summary>Taste AKey mit Alt (und AShift) im aktiven Designer ausführen.</summary>
     procedure Navigate(AKey: Word; AShift: TShiftState);

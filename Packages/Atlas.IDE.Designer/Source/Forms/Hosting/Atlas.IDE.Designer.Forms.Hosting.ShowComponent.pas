@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ShowComponent;
-
-// „Im Designer zeigen“ (#511) in der IDE: vom Code-Editor zur Komponente im
-// Formular-Designer, die Umkehrung des Doppelklicks.
-// - Auslöser: Cursor auf einem Formularfeld (btnOk), einer Feldnutzung
-//   (btnOk.Caption, frmMain.btnOk) oder in bzw. auf einem Handler, der im
-//   Formular zugewiesen ist (TAtlasDesignerLink).
-// - Wechselt auf das Register „Design“, aktiviert die Registerseiten der
-//   TPageControls auf dem Weg zur Komponente und wählt sie aus; der
-//   Objektinspektor zeigt sie. Ein Handler mehrerer Komponenten bietet sie
-//   in einem Menü am Cursor zur Auswahl an.
-// - Geerbte Komponenten stehen im Formular selbst; in einem Frame zeigt der
-//   Befehl in der Unit des Frames dessen Designer. Reveal und FindComponent
-//   nutzt auch die Komponentensuche (#539).
-// Nur im Hauptthread.
+﻿/// <summary>„Im Designer zeigen“ in der IDE: vom Code-Editor zur Komponente im Formular-Designer.</summary>
+/// <remarks>
+/// „Im Designer zeigen“ (#511) in der IDE: vom Code-Editor zur Komponente im
+/// Formular-Designer, die Umkehrung des Doppelklicks.
+/// - Auslöser: Cursor auf einem Formularfeld (btnOk), einer Feldnutzung
+///   (btnOk.Caption, frmMain.btnOk) oder in bzw. auf einem Handler, der im
+///   Formular zugewiesen ist (TAtlasDesignerLink).
+/// - Wechselt auf das Register „Design“, aktiviert die Registerseiten der
+///   TPageControls auf dem Weg zur Komponente und wählt sie aus; der
+///   Objektinspektor zeigt sie. Ein Handler mehrerer Komponenten bietet sie
+///   in einem Menü am Cursor zur Auswahl an.
+/// - Geerbte Komponenten stehen im Formular selbst; in einem Frame zeigt der
+///   Befehl in der Unit des Frames dessen Designer. Reveal und FindComponent
+///   nutzt auch die Komponentensuche (#539).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ShowComponent;
 
 interface
 
@@ -27,6 +28,7 @@ type
   private class var
     FMenu: TComponent;
     FOnMessage: TProc<string>;
+    /// <summary>Menü zur Wahl unter mehreren Zielen ATargets.</summary>
     class procedure PickTarget(const AEditor: IOTAFormEditor; const ATargets: TArray<TAtlasDesignerTarget>); static;
   public
     /// <summary>Komponente unter dem Cursor des aktiven Code-Editors im Designer zeigen.</summary>
@@ -39,6 +41,7 @@ type
     class function FindComponent(ARoot: TComponent; const AName: string): TComponent; static;
     /// <summary>Meldungen gehen an AOnMessage (Meldungsansicht).</summary>
     class procedure Install(const AOnMessage: TProc<string>); static;
+    /// <summary>Gibt das Menü frei und vergisst den Empfänger der Meldungen.</summary>
     class procedure Uninstall; static;
     /// <summary>Meldung in der Meldungsansicht (und im Log).</summary>
     class procedure Say(const AText: string); static;

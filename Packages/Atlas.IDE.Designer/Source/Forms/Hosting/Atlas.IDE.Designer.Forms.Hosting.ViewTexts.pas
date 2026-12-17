@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ViewTexts;
-
-// Oberflächentexte der eigenen Knöpfe der Designer-Leiste (#605 ff.: Abstände
-// messen, Probegröße, Vorschau in Skalierungen, sprechende Namen, Atlas-Struktur,
-// Datenbindungen, In Frame auslagern,
-// Ereignis-Karte, eigenes Desktop-Layout im Designer #2079) auf Deutsch und Englisch. Eigene Tabelle neben
-// Atlas.IDE.Designer.Forms.Hosting.Texts, damit die Befehle im Menü „Anordnen“ und diese
-// Funktionen sich nicht in die Quere kommen. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte der eigenen Knöpfe der Designer-Leiste.</summary>
+/// <remarks>
+/// Oberflächentexte der eigenen Knöpfe der Designer-Leiste (#605 ff.: Abstände
+/// messen, Probegröße, Vorschau in Skalierungen, sprechende Namen, Atlas-Struktur,
+/// Datenbindungen, In Frame auslagern,
+/// Ereignis-Karte, eigenes Desktop-Layout im Designer #2079) auf Deutsch und Englisch. Eigene Tabelle neben
+/// Atlas.IDE.Designer.Forms.Hosting.Texts, damit die Befehle im Menü „Anordnen“ und diese
+/// Funktionen sich nicht in die Quere kommen. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ViewTexts;
 
 interface
 

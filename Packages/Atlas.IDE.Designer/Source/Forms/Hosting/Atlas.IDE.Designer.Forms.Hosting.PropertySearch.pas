@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.PropertySearch;
-
-// Formularweite Eigenschaftssuche (#524) in der IDE:
-// - Dialog mit Bedingung und Bereich (aktuelles Formular, Projekt,
-//   Projektgruppe); Knopf in der Designer-Leiste und Befehl im Atlas-Menü
-//   (designer.propertySearch).
-// - Offene Formulare liest Atlas aus dem Designer (ungespeicherter Stand),
-//   die anderen aus der .dfm; binäre Formulare überspringt die Suche und
-//   sagt es. Vorfahrformulare findet sie über die Klasse im Quelltext unter
-//   den Formularen der Projektgruppe.
-// - Treffer im Ergebnisfenster je Formular: Komponente, Klasse, gefundener
-//   Wert, „geerbt“. Doppelklick bzw. Enter öffnet das Formular und wählt die
-//   Komponente (TAtlasIdeShowComponent, #511).
-// Nur im Hauptthread.
+﻿/// <summary>Formularweite Eigenschaftssuche in der IDE.</summary>
+/// <remarks>
+/// Formularweite Eigenschaftssuche (#524) in der IDE:
+/// - Dialog mit Bedingung und Bereich (aktuelles Formular, Projekt,
+///   Projektgruppe); Knopf in der Designer-Leiste und Befehl im Atlas-Menü
+///   (designer.propertySearch).
+/// - Offene Formulare liest Atlas aus dem Designer (ungespeicherter Stand),
+///   die anderen aus der .dfm; binäre Formulare überspringt die Suche und
+///   sagt es. Vorfahrformulare findet sie über die Klasse im Quelltext unter
+///   den Formularen der Projektgruppe.
+/// - Treffer im Ergebnisfenster je Formular: Komponente, Klasse, gefundener
+///   Wert, „geerbt“. Doppelklick bzw. Enter öffnet das Formular und wählt die
+///   Komponente (TAtlasIdeShowComponent, #511).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.PropertySearch;
 
 interface
 
@@ -27,12 +28,16 @@ type
     cOwner = 'propertySearch';
   private class var
     FOnMessage: TProc<string>;
+    /// <summary>Meldet AText im Protokoll und an den Aufrufer.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Öffnet den Treffer AItemId.</summary>
     class procedure OpenHit(const AItemId: string); static;
   public
     /// <summary>Meldungen gehen an AOnMessage (Meldungsansicht).</summary>
     class procedure Install(const AOnMessage: TProc<string>); static;
+    /// <summary>Gibt die Treffer im Ergebnisfenster frei und vergisst alles.</summary>
     class procedure Uninstall; static;
+    /// <summary>Ist die Suche eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Knopf der Designer-Leiste.</summary>
     class function Button: TAtlasDesignerButton; static;

@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Select;
-
-// Knopf „Gleiche auswählen“ der Designer-Leiste (#738) in der IDE: Menü mit
-// gleicher Klasse, Klasse und Nachfahren, gleichem Elternelement, Kindern,
-// allen Nachkommen, gleichem Eigenschaftswert und Handler (Untermenüs mit den
-// Werten des Bezugs) und „Auswahl umkehren“; jeder Eintrag nennt die
-// Trefferzahl. Bezug ist die zuerst gewählte Komponente. Die Komponenten
-// kommen aus dem Designer (Klassenkette über RTTI, Elternelement), Werte und
-// Handler aus dem Formulartext (nur gespeicherte, also keine Vorgaben). Die
-// Treffer merkt sich das Menü als Namen: Beim Klick sucht Atlas die
-// Komponenten neu, mit Umschalt ergänzt das Ergebnis die Auswahl. Darunter
-// die Auswahlsätze des Formulars (#739, TAtlasIdeSelectionSets); sie stehen
-// auch ohne Auswahl und ohne designer.selectSimilar im Menü.
-// Nur im Hauptthread.
+﻿/// <summary>Knopf „Gleiche auswählen“ der Designer-Leiste in der IDE.</summary>
+/// <remarks>
+/// Knopf „Gleiche auswählen“ der Designer-Leiste (#738) in der IDE: Menü mit
+/// gleicher Klasse, Klasse und Nachfahren, gleichem Elternelement, Kindern,
+/// allen Nachkommen, gleichem Eigenschaftswert und Handler (Untermenüs mit den
+/// Werten des Bezugs) und „Auswahl umkehren“; jeder Eintrag nennt die
+/// Trefferzahl. Bezug ist die zuerst gewählte Komponente. Die Komponenten
+/// kommen aus dem Designer (Klassenkette über RTTI, Elternelement), Werte und
+/// Handler aus dem Formulartext (nur gespeicherte, also keine Vorgaben). Die
+/// Treffer merkt sich das Menü als Namen: Beim Klick sucht Atlas die
+/// Komponenten neu, mit Umschalt ergänzt das Ergebnis die Auswahl. Darunter
+/// die Auswahlsätze des Formulars (#739, TAtlasIdeSelectionSets); sie stehen
+/// auch ohne Auswahl und ohne designer.selectSimilar im Menü.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Select;
 
 interface
 
@@ -32,15 +33,21 @@ type
     /// <summary>Treffer je Menüeintrag (Tag) als Komponentennamen.</summary>
     FHits: TArray<TArray<string>>;
     FSets: TAtlasIdeSelectionSets;
+    /// <summary>Eintrag ACaption unter AParent mit den Treffern der Abfrage.</summary>
     procedure Add(AParent: TMenuItem; const ACaption: string; const AItems: TArray<TAtlasSimilarItem>;
       const AQuery: TAtlasSimilarQuery);
+    /// <summary>Untermenü für gleiche Eigenschaftswerte zum Bezug AReference.</summary>
     procedure AddValues(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer; AScope: TAtlasSimilarScope);
+    /// <summary>Untermenü für gleiche Ereignis-Handler zum Bezug AReference.</summary>
     procedure AddHandlers(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer;
       AScope: TAtlasSimilarScope);
     procedure AddSimilar(const AItems: TArray<TAtlasSimilarItem>; AReference: Integer;
       const ASettings: TAtlasPluginSettings);
+    /// <summary>Hinweis zum Erweitern der Auswahl am Ende des Menüs.</summary>
     procedure AddNote;
+    /// <summary>Klick auf einen Eintrag: wählt die Treffer, mit Umschalt zusätzlich.</summary>
     procedure ItemClick(Sender: TObject);
+    /// <summary>Wählt die Komponenten ANames im Designer; AExtend: zur Auswahl hinzu.</summary>
     procedure Apply(const ANames: TArray<string>; AExtend: Boolean);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>

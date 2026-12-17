@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Reparent;
-
-// Steuerelemente in einen vorhandenen Container verschieben (#2565, designer.structureReparent) in der IDE: per
-// Ziehen im Fenster „Atlas-Struktur“ und über „In Container verschieben …“ im Menü „Anordnen“. Lage, Anker-Befunde,
-// alClient und TabOrder rechnet TAtlasReparent (über TAtlasLayoutLogic.Reparent); hier geht es um den Designer:
-// - Was wandert: Gehört das gezogene Steuerelement zur Auswahl des Designers, die ganze Auswahl im selben Parent,
-//   sonst nur es. Geerbte (csAncestor) und solche aus Frame-Instanzen (Owner ist nicht das Formular) sind gesperrt.
-// - Ziel: ein TWinControl des Formulars (oder das Formular), das Steuerelemente aufnimmt (csAcceptsControls), keine
-//   Frame-Instanz, nicht geerbt gesperrt, nicht das bisherige Parent, keins der Steuerelemente und keins ihrer Kinder.
-//   Ein TPageControl selbst nimmt nichts auf, seine Registerseiten schon.
-// - Umhängen: Parent setzen (nicht Ausschneiden und Einfügen), dann die Lage aus dem Plan; Name, Ereignisse und
-//   Verweise (FocusControl, ActiveControl) bleiben damit erhalten. Ein alTop-Steuerelement reiht sich über seine neue
-//   Lage ein. Danach die TabOrder im Ziel aufsteigend; die Lücke im alten Parent schließt die VCL.
-// - Ein Designer.Modified am Ende: Das Rückgängig des Designers (#1887) nimmt das Verschieben als einen Schritt.
-// Lagen werden über den Bildschirm verglichen (Client-Ursprung), damit Rahmen und Beschriftung einer GroupBox
-// mitzählen. Nur im Hauptthread.
+﻿/// <summary>Steuerelemente in einen vorhandenen Container verschieben in der IDE.</summary>
+/// <remarks>
+/// Steuerelemente in einen vorhandenen Container verschieben (#2565, designer.structureReparent) in der IDE: per
+/// Ziehen im Fenster „Atlas-Struktur“ und über „In Container verschieben …“ im Menü „Anordnen“. Lage, Anker-Befunde,
+/// alClient und TabOrder rechnet TAtlasReparent (über TAtlasLayoutLogic.Reparent); hier geht es um den Designer:
+/// - Was wandert: Gehört das gezogene Steuerelement zur Auswahl des Designers, die ganze Auswahl im selben Parent,
+///   sonst nur es. Geerbte (csAncestor) und solche aus Frame-Instanzen (Owner ist nicht das Formular) sind gesperrt.
+/// - Ziel: ein TWinControl des Formulars (oder das Formular), das Steuerelemente aufnimmt (csAcceptsControls), keine
+///   Frame-Instanz, nicht geerbt gesperrt, nicht das bisherige Parent, keins der Steuerelemente und keins ihrer Kinder.
+///   Ein TPageControl selbst nimmt nichts auf, seine Registerseiten schon.
+/// - Umhängen: Parent setzen (nicht Ausschneiden und Einfügen), dann die Lage aus dem Plan; Name, Ereignisse und
+///   Verweise (FocusControl, ActiveControl) bleiben damit erhalten. Ein alTop-Steuerelement reiht sich über seine neue
+///   Lage ein. Danach die TabOrder im Ziel aufsteigend; die Lücke im alten Parent schließt die VCL.
+/// - Ein Designer.Modified am Ende: Das Rückgängig des Designers (#1887) nimmt das Verschieben als einen Schritt.
+/// Lagen werden über den Bildschirm verglichen (Client-Ursprung), damit Rahmen und Beschriftung einer GroupBox
+/// mitzählen. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Reparent;
 
 interface
 
@@ -30,13 +31,18 @@ type
     /// <summary>Steuerelemente zu AStart (Auswahl oder nur AStart); leer, wenn gesperrt.</summary>
     class function Moving(const AEditor: IOTAFormEditor; ARoot: TComponent; const AStart: string): TArray<TControl>;
       static;
+    /// <summary>Container AName in ARoot; nil, wenn es keinen gibt.</summary>
     class function TargetOf(ARoot: TComponent; const AName: string): TWinControl; static;
+    /// <summary>Dürfen AControls nach ATarget (Container des Formulars, kein eingebetteter Frame, kein
+    /// TPageControl)?</summary>
     class function Fits(ARoot: TComponent; const AControls: TArray<TControl>; ATarget: TWinControl): Boolean; static;
     /// <summary>Container des Formulars, die AControls aufnehmen können.</summary>
     class function Targets(ARoot: TComponent; const AControls: TArray<TControl>): TArray<TWinControl>; static;
+    /// <summary>Hängt AControls nach dem Plan in den Container um.</summary>
     procedure Apply(const AEditor: IOTAFormEditor; ARoot: TComponent; const AControls: TArray<TControl>;
       ATarget: TWinControl);
   public
+    /// <summary>Ist das Umhängen eingeschaltet?</summary>
     class function Enabled: Boolean; static;
     /// <summary>Darf AStart (samt Auswahl) nach ATarget?</summary>
     class function CanMove(const AStart, ATarget: string): Boolean; static;

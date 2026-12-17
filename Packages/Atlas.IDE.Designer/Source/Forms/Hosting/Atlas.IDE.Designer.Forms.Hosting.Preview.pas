@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Preview;
-
-// Gemeinsame Grundlage der Vorschaufenster in der Designer-Leiste (#606,
-// #607): ein Knopf, der gedrückt ist, solange das Fenster offen ist; ein
-// zweiter Klick oder Esc schließt es. Gelesen wird das Formular des aktiven
-// Designers; die Komponenten werden nicht verschoben, die DFM bleibt
-// unverändert, das Formular wird nicht als geändert markiert.
-// - FormData: Knoten, Client, Constraints (auf den Client umgerechnet) und
-//   die Einstellungen der Probegröße, alles in Pixeln der DFM.
-// Nur im Hauptthread.
+﻿/// <summary>Gemeinsame Grundlage der Vorschaufenster in der Designer-Leiste.</summary>
+/// <remarks>
+/// Gemeinsame Grundlage der Vorschaufenster in der Designer-Leiste (#606,
+/// #607): ein Knopf, der gedrückt ist, solange das Fenster offen ist; ein
+/// zweiter Klick oder Esc schließt es. Gelesen wird das Formular des aktiven
+/// Designers; die Komponenten werden nicht verschoben, die DFM bleibt
+/// unverändert, das Formular wird nicht als geändert markiert.
+/// - FormData: Knoten, Client, Constraints (auf den Client umgerechnet) und
+///   die Einstellungen der Probegröße, alles in Pixeln der DFM.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Preview;
 
 interface
 
@@ -25,12 +26,18 @@ type
   private
     FOnMessage: TProc<string>;
     FWindow: TAtlasFormPreviewWindow;
+    /// <summary>Öffnet das Fenster für das aktuelle Formular.</summary>
     procedure Open;
+    /// <summary>Schließt das Fenster.</summary>
     procedure CloseWindow;
   protected
+    /// <summary>Kennung des Knopfs.</summary>
     function Id: string; virtual; abstract;
+    /// <summary>Symbol des Knopfs.</summary>
     function Icon: TAtlasToolbarIcon; virtual; abstract;
+    /// <summary>Hinweis des Knopfs.</summary>
     function HintText: string; virtual; abstract;
+    /// <summary>Ist das Werkzeug nach ASettings eingeschaltet?</summary>
     function Enabled(const ASettings: TAtlasPluginSettings): Boolean; virtual; abstract;
     /// <summary>Fenster für das Formular ARoot (Besitzer nil, wird hier freigegeben).</summary>
     function CreateWindow(ARoot: TWinControl): TAtlasFormPreviewWindow; virtual; abstract;

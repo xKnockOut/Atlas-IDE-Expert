@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.SelectionSets;
-
-// Auswahlsätze im Designer (#739) in der IDE:
-// - Ablage: lokal in %LOCALAPPDATA%\Atlas\designer-selection-sets.json je
-//   Formulardatei (Pfad) oder, mit designer.selectionSets.storage = shared,
-//   in .atlas-selection-sets.json im Ordner des Formulars je Dateiname (für
-//   die Versionsverwaltung). Die DFM bleibt unberührt.
-// - Menü im Knopf „Gleiche auswählen“: „Auswahl speichern …“ (Name mit
-//   Vorschlag aus dem gemeinsamen Wortteil) und je Satz ein Untermenü
-//   (wiederherstellen, hinzufügen, entfernen, überschreiben, umbenennen,
-//   verschieben, löschen). Leere Sätze sind grau, fehlende Mitglieder stehen
-//   in der Beschriftung.
-// - Tasten, solange der Designer den Fokus hat: designer.selectionSets.saveKey
-//   (Vorgabe Strg+Umschalt+S, dort statt „Alles speichern“ der IDE) und, mit
-//   designer.selectionSets.shortcuts, Strg+Umschalt+1…9 für die ersten neun
-//   Sätze. Beim Klick auf einen Satz fügt Umschalt hinzu, Strg entfernt.
-// - Umbenennen und Löschen: Atlas merkt sich die Mitglieder als Komponenten
-//   (FreeNotification). Hat eine den Namen gewechselt, zieht der Satz mit;
-//   wird sie gelöscht, fällt sie heraus. Schließt das Formular, bleibt alles.
-// Nur im Hauptthread.
+﻿/// <summary>Auswahlsätze im Designer in der IDE.</summary>
+/// <remarks>
+/// Auswahlsätze im Designer (#739) in der IDE:
+/// - Ablage: lokal in %LOCALAPPDATA%\Atlas\designer-selection-sets.json je
+///   Formulardatei (Pfad) oder, mit designer.selectionSets.storage = shared,
+///   in .atlas-selection-sets.json im Ordner des Formulars je Dateiname (für
+///   die Versionsverwaltung). Die DFM bleibt unberührt.
+/// - Menü im Knopf „Gleiche auswählen“: „Auswahl speichern …“ (Name mit
+///   Vorschlag aus dem gemeinsamen Wortteil) und je Satz ein Untermenü
+///   (wiederherstellen, hinzufügen, entfernen, überschreiben, umbenennen,
+///   verschieben, löschen). Leere Sätze sind grau, fehlende Mitglieder stehen
+///   in der Beschriftung.
+/// - Tasten, solange der Designer den Fokus hat: designer.selectionSets.saveKey
+///   (Vorgabe Strg+Umschalt+S, dort statt „Alles speichern“ der IDE) und, mit
+///   designer.selectionSets.shortcuts, Strg+Umschalt+1…9 für die ersten neun
+///   Sätze. Beim Klick auf einen Satz fügt Umschalt hinzu, Strg entfernt.
+/// - Umbenennen und Löschen: Atlas merkt sich die Mitglieder als Komponenten
+///   (FreeNotification). Hat eine den Namen gewechselt, zieht der Satz mit;
+///   wird sie gelöscht, fällt sie heraus. Schließt das Formular, bleibt alles.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.SelectionSets;
 
 interface
 
@@ -60,16 +61,24 @@ type
     FSeen: TDictionary<TComponent, TPair<string, string>>;
     FWatch: TAtlasSelectionSetWatch;
     FKeys: TAtlasSelectionSetKeys;
+    /// <summary>Ablage der Sätze zur Formulardatei AFormFile (gemerkt je Datei).</summary>
     function Store(const AFormFile: string): IAtlasSelectionSets;
+    /// <summary>Speichert die Sätze von AFormFile, wenn sie geändert sind.</summary>
     procedure Save(const AFormFile: string);
     procedure Watch(ARoot: TComponent; const AFormFile: string);
     procedure Reconcile(ARoot: TComponent; const AFormFile: string);
+    /// <summary>Komponente AComponent gelöscht: aus den Sätzen nehmen.</summary>
     procedure Deleted(AComponent: TComponent);
+    /// <summary>Text des Eintrags für den Satz ASet mit Zahl der Mitglieder und Taste.</summary>
     function SetCaption(const ASet: TAtlasSelectionSet; AIndex: Integer; ARoot: TComponent): string;
+    /// <summary>Untermenü für den Satz ASet unter AParent.</summary>
     procedure AddSetMenu(AParent: TMenuItem; const ASet: TAtlasSelectionSet; AIndex: Integer; ARoot: TComponent);
+    /// <summary>Klick im Menü: führt die Aktion geschützt aus.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Führt die Aktion AAction mit dem Satz AIndex aus.</summary>
     procedure Run(AAction: TAtlasSetAction; AIndex: Integer);
   public
+    /// <summary>Legt das Werkzeug an; AOnMessage bekommt die Meldungen.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
     /// <summary>Einträge der Sätze für das aktive Formular an AParent anhängen.</summary>

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
-
-// Zugang des Hostings zur Logik des Features, Gruppe Tool (Werkzeuge der Leiste; #3093): Die Shell setzt sie mit Use
-// beim Anmelden des Moduls und nimmt sie beim Abmelden zurück (Modulregel 3). Das Hosting ruft die Logik nur über
-// diese Schnittstellen auf, nie die Root-Units direkt. Nur im Hauptthread.
+﻿/// <summary>Zugang des Hostings zur Logik des Features, Gruppe Tool.</summary>
+/// <remarks>
+/// Zugang des Hostings zur Logik des Features, Gruppe Tool (Werkzeuge der Leiste; #3093): Die Shell setzt sie mit Use
+/// beim Anmelden des Moduls und nimmt sie beim Abmelden zurück (Modulregel 3). Das Hosting ruft die Logik nur über
+/// diese Schnittstellen auf, nie die Root-Units direkt. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ToolLogic;
 
 interface
 
@@ -44,25 +45,45 @@ type
     FPropertyPainter: IAtlasPropertyPainter;
     FPaintMemories: IAtlasPaintMemories;
   public
+    /// <summary>Übernimmt die Logik ALogic.</summary>
     class procedure Use(const ALogic: TAtlasDesignerToolLogic); static;
+    /// <summary>Logik BarItems (IAtlasBarItems); gesetzt mit Use.</summary>
     class property BarItems: IAtlasBarItems read FBarItems;
+    /// <summary>Logik SelectionBar (IAtlasSelectionBar); gesetzt mit Use.</summary>
     class property SelectionBar: IAtlasSelectionBar read FSelectionBar;
+    /// <summary>Logik CaptionLayout (IAtlasCaptionLayout); gesetzt mit Use.</summary>
     class property CaptionLayout: IAtlasCaptionLayout read FCaptionLayout;
+    /// <summary>Logik InlineCaption (IAtlasInlineCaption); gesetzt mit Use.</summary>
     class property InlineCaption: IAtlasInlineCaption read FInlineCaption;
+    /// <summary>Logik ContainerWrap (IAtlasContainerWrap); gesetzt mit Use.</summary>
     class property ContainerWrap: IAtlasContainerWrap read FContainerWrap;
+    /// <summary>Logik WrapOrder (IAtlasWrapOrder); gesetzt mit Use.</summary>
     class property WrapOrder: IAtlasWrapOrder read FWrapOrder;
+    /// <summary>Logik DuplicateRow (IAtlasDuplicateRow); gesetzt mit Use.</summary>
     class property DuplicateRow: IAtlasDuplicateRow read FDuplicateRow;
+    /// <summary>Logik LabelPairs (IAtlasLabelPairs); gesetzt mit Use.</summary>
     class property LabelPairs: IAtlasLabelPairs read FLabelPairs;
+    /// <summary>Logik NearAlign (IAtlasNearAlign); gesetzt mit Use.</summary>
     class property NearAlign: IAtlasNearAlign read FNearAlign;
+    /// <summary>Logik NearExceptionStores (IAtlasNearExceptionStores); gesetzt mit Use.</summary>
     class property NearExceptionStores: IAtlasNearExceptionStores read FNearExceptionStores;
+    /// <summary>Logik Magnifier (IAtlasMagnifier); gesetzt mit Use.</summary>
     class property Magnifier: IAtlasMagnifier read FMagnifier;
+    /// <summary>Logik Measure (IAtlasMeasure); gesetzt mit Use.</summary>
     class property Measure: IAtlasMeasure read FMeasure;
+    /// <summary>Logik Layers (IAtlasLayers); gesetzt mit Use.</summary>
     class property Layers: IAtlasLayers read FLayers;
+    /// <summary>Logik TabMarks (IAtlasTabMarks); gesetzt mit Use.</summary>
     class property TabMarks: IAtlasTabMarks read FTabMarks;
+    /// <summary>Logik TabOrder (IAtlasTabOrder); gesetzt mit Use.</summary>
     class property TabOrder: IAtlasTabOrder read FTabOrder;
+    /// <summary>Logik TabClickStates (IAtlasTabClickStates); gesetzt mit Use.</summary>
     class property TabClickStates: IAtlasTabClickStates read FTabClickStates;
+    /// <summary>Logik IconAlpha (IAtlasIconAlpha); gesetzt mit Use.</summary>
     class property IconAlpha: IAtlasIconAlpha read FIconAlpha;
+    /// <summary>Logik PropertyPainter (IAtlasPropertyPainter); gesetzt mit Use.</summary>
     class property PropertyPainter: IAtlasPropertyPainter read FPropertyPainter;
+    /// <summary>Logik PaintMemories (IAtlasPaintMemories); gesetzt mit Use.</summary>
     class property PaintMemories: IAtlasPaintMemories read FPaintMemories;
   end;
 

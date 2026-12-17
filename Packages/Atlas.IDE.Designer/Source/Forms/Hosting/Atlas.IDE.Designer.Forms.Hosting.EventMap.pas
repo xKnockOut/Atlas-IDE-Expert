@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.EventMap;
-
-// Ereignis-Karte (#612, designer.eventMap): Knopf der Designer-Leiste öffnet
-// bzw. schließt ein andockbares Fenster mit TAtlasEventFrame für das Formular
-// im aktiven Designer.
-// - Daten: Formulartext (TAtlasDesignerAccess.FormText) und aktueller Text der
-//   Unit (Puffer), gerechnet von TAtlasEventMap. Der Takt (1 s) liest den
-//   Text der Unit; den Formulartext schreibt er nur, wenn der Designer eine
-//   Änderung gemeldet hat (TAtlasDesignerOpenWatch.Revision), das Formular
-//   gewechselt hat oder seit dem letzten Mal 5 s vergangen sind: Bei großen
-//   Formularen kostete das Schreiben in jedem Takt spürbar Zeit. Die Liste
-//   wird nur bei geändertem Text neu gefüllt, damit Auswahl und Bildlauf
-//   bleiben. Ohne aktiven Designer bleibt das letzte Formular stehen.
-//   Ist das Fenster nicht zu sehen (Reiter im Hintergrund, eingeklappte
-//   Leiste, Desktop-Wechsel, X), ruht der Takt; er wacht auf, sobald die
-//   Liste wieder gezeichnet wird (OnPainted).
-// - Doppelklick springt zum Handler (TAtlasIdeNavigation), ein zweiter wählt
-//   die Komponente im Designer aus.
-// - „Handler umbenennen“: IDesigner.RenameMethod (Deklaration, Rumpf und alle
-//   Zuweisungen); Aufrufe im Code ändert die IDE dabei nicht.
-// - „Leeren Handler entfernen“ (leer oder ohne Zuweisung): Zuweisungen im
-//   Designer auf nil, dann Deklaration und Rumpf als Atlas-Änderung
-//   (TAtlasIdeWorkspaceEdit, ein Schritt im Änderungsprotokoll).
-// - Auch über Ansicht › Atlas › Designer und Atlas › Designer zu öffnen
-//   (Present: öffnet oder holt nach vorn, schließt nie).
-// Nur im Hauptthread.
+﻿/// <summary>Ereignis-Karte in der IDE: Knopf der Designer-Leiste und andockbares Fenster.</summary>
+/// <remarks>
+/// Ereignis-Karte (#612, designer.eventMap): Knopf der Designer-Leiste öffnet
+/// bzw. schließt ein andockbares Fenster mit TAtlasEventFrame für das Formular
+/// im aktiven Designer.
+/// - Daten: Formulartext (TAtlasDesignerAccess.FormText) und aktueller Text der
+///   Unit (Puffer), gerechnet von TAtlasEventMap. Der Takt (1 s) liest den
+///   Text der Unit; den Formulartext schreibt er nur, wenn der Designer eine
+///   Änderung gemeldet hat (TAtlasDesignerOpenWatch.Revision), das Formular
+///   gewechselt hat oder seit dem letzten Mal 5 s vergangen sind: Bei großen
+///   Formularen kostete das Schreiben in jedem Takt spürbar Zeit. Die Liste
+///   wird nur bei geändertem Text neu gefüllt, damit Auswahl und Bildlauf
+///   bleiben. Ohne aktiven Designer bleibt das letzte Formular stehen.
+///   Ist das Fenster nicht zu sehen (Reiter im Hintergrund, eingeklappte
+///   Leiste, Desktop-Wechsel, X), ruht der Takt; er wacht auf, sobald die
+///   Liste wieder gezeichnet wird (OnPainted).
+/// - Doppelklick springt zum Handler (TAtlasIdeNavigation), ein zweiter wählt
+///   die Komponente im Designer aus.
+/// - „Handler umbenennen“: IDesigner.RenameMethod (Deklaration, Rumpf und alle
+///   Zuweisungen); Aufrufe im Code ändert die IDE dabei nicht.
+/// - „Leeren Handler entfernen“ (leer oder ohne Zuweisung): Zuweisungen im
+///   Designer auf nil, dann Deklaration und Rumpf als Atlas-Änderung
+///   (TAtlasIdeWorkspaceEdit, ein Schritt im Änderungsprotokoll).
+/// - Auch über Ansicht › Atlas › Designer und Atlas › Designer zu öffnen
+///   (Present: öffnet oder holt nach vorn, schließt nie).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.EventMap;
 
 interface
 
@@ -56,23 +57,32 @@ type
     /// <summary>Meldungen des Designers: Formulartext nur bei neuem Stand schreiben.</summary>
     FChanges: TAtlasDesignerChanges;
     FRows: TArray<TAtlasEventRow>;
+    /// <summary>Takt: liest das Formular neu, solange das Fenster sichtbar ist.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Die Liste wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
     /// <summary>Neuer Frame, auch vom Desktop beim Start angelegt: verdrahten und dem Formular folgen.</summary>
     procedure FrameArrived;
+    /// <summary>Liest Zuweisungen und Handler des aktuellen Formulars neu; AForce auch ohne Änderung.</summary>
     procedure Reload(AForce: Boolean);
+    /// <summary>Füllt die Liste im Fenster.</summary>
     procedure FillList;
     function ClearAssignments(ARoot: TComponent; const AHandler: string): Integer;
+    /// <summary>Verbindet die Ereignisse des Frames AFrame.</summary>
     procedure Wire(AFrame: TAtlasEventFrame);
+    /// <summary>Springt zum Handler der Zeile ARow im Code.</summary>
     procedure Jump(const ARow: TAtlasEventRow);
+    /// <summary>Zeigt die Komponente der Zeile ARow im Designer.</summary>
     procedure ShowComponent(const ARow: TAtlasEventRow);
+    /// <summary>Benennt den Handler der Zeile ARow um.</summary>
     procedure Rename(const ARow: TAtlasEventRow);
+    /// <summary>Entfernt die Zuweisungen des Handlers der Zeile ARow.</summary>
     procedure Remove(const ARow: TAtlasEventRow);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Knopf der Designer-Leiste; leer, wenn abgeschaltet.</summary>
     function Button(const ASettings: TAtlasPluginSettings): TAtlasDesignerButton;
     /// <summary>Klick: Fenster öffnen bzw. schließen.</summary>
     procedure Toggle;
@@ -84,6 +94,7 @@ type
     procedure HideWindow;
     /// <summary>Auf der Seite ASide einer Aktivitätsleiste andocken; nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Übernimmt das IDE-Thema in das Fenster.</summary>
     procedure ApplyTheme;
     /// <summary>Text des Befunds für die Liste.</summary>
     class function FindingText(const ARow: TAtlasEventRow): string; static;

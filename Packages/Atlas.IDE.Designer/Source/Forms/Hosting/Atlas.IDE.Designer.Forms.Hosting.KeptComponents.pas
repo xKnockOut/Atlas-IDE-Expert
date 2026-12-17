@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.KeptComponents;
-
-// Gemerkte Komponenten eines Formulars über einen modalen Dialog oder einen
-// Zug mit der Maus hinweg, ohne VCL und Windows. Während ein Dialog offen ist
-// oder die Maus gezogen wird, laufen Takte und eingereihte Aufrufe weiter;
-// lädt dabei etwas das Formular neu (Datei-Neulader, Versionsverwaltung,
-// MCP-Auftrag) oder löscht eine Komponente, zeigen gemerkte Verweise auf
-// freigegebene Objekte.
-// - Take merkt Formular und Komponenten als Zeiger mit Namen.
-// - Alive prüft am aktuellen Formular, ob es dasselbe ist und jede gemerkte
-//   Komponente noch darin lebt (über Components erreichbar, gleicher Zeiger,
-//   gleicher Name). Die gemerkten Zeiger werden dabei nie dereferenziert,
-//   nur mit lebenden Komponenten verglichen.
-// - SameAs vergleicht zwei Merkzettel (dieselbe Gruppe vor und nach einem
-//   Dialog), ebenfalls nur über Zeiger und Namen.
-// - Reachable sagt vorab, ob eine Komponente sich so prüfen lässt; was nicht
-//   über Components erreichbar ist, merkt sich ein Werkzeug besser nicht.
-// - Große Auswahl (#3504, Strg+A über 1 500 Steuerelementen): Add wächst in
-//   Stufen statt je Eintrag zu kopieren, Alive sammelt die lebenden
-//   Komponenten einmal in einem Wörterbuch statt je gemerkter Komponente das
-//   ganze Formular zu durchsuchen.
+﻿/// <summary>Gemerkte Komponenten eines Formulars über einen Dialog oder einen Zug mit der Maus hinweg, ohne VCL und
+/// Windows.</summary>
+/// <remarks>
+/// Gemerkte Komponenten eines Formulars über einen modalen Dialog oder einen
+/// Zug mit der Maus hinweg, ohne VCL und Windows. Während ein Dialog offen ist
+/// oder die Maus gezogen wird, laufen Takte und eingereihte Aufrufe weiter;
+/// lädt dabei etwas das Formular neu (Datei-Neulader, Versionsverwaltung,
+/// MCP-Auftrag) oder löscht eine Komponente, zeigen gemerkte Verweise auf
+/// freigegebene Objekte.
+/// - Take merkt Formular und Komponenten als Zeiger mit Namen.
+/// - Alive prüft am aktuellen Formular, ob es dasselbe ist und jede gemerkte
+///   Komponente noch darin lebt (über Components erreichbar, gleicher Zeiger,
+///   gleicher Name). Die gemerkten Zeiger werden dabei nie dereferenziert,
+///   nur mit lebenden Komponenten verglichen.
+/// - SameAs vergleicht zwei Merkzettel (dieselbe Gruppe vor und nach einem
+///   Dialog), ebenfalls nur über Zeiger und Namen.
+/// - Reachable sagt vorab, ob eine Komponente sich so prüfen lässt; was nicht
+///   über Components erreichbar ist, merkt sich ein Werkzeug besser nicht.
+/// - Große Auswahl (#3504, Strg+A über 1 500 Steuerelementen): Add wächst in
+///   Stufen statt je Eintrag zu kopieren, Alive sammelt die lebenden
+///   Komponenten einmal in einem Wörterbuch statt je gemerkter Komponente das
+///   ganze Formular zu durchsuchen.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.KeptComponents;
 
 interface
 

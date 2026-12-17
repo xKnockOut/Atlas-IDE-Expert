@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.StructureHide;
-
-// Symbole nichtvisueller Komponenten auf der Formularfläche für das Fenster „Atlas-Struktur“ (#609,
-// designer.structureHideOnForm) aus- und wieder einblenden: über den Befehl der IDE „Nichtvisuelle Komponenten
-// ausblenden“ (ToggleNonVisualComponentVisibilityCommand). Der Befehl schaltet eine Umgebungsoption für jeden
-// Designer; mit einem Datenmodul oder einem halb auf- bzw. abgebauten Designer stürzt die IDE dabei ab. Want merkt
-// daher nur den Wunsch, Apply führt ihn im Takt aus, sobald ein visuelles Formular seit dem vorigen Takt
-// unverändert im Designer steht (Schritte in TAtlasModelLogic.StructureHide). Nur im Hauptthread.
+﻿/// <summary>Symbole nichtvisueller Komponenten auf der Formularfläche für das Fenster „Atlas-Struktur“ aus- und
+/// einblenden.</summary>
+/// <remarks>
+/// Symbole nichtvisueller Komponenten auf der Formularfläche für das Fenster „Atlas-Struktur“ (#609,
+/// designer.structureHideOnForm) aus- und wieder einblenden: über den Befehl der IDE „Nichtvisuelle Komponenten
+/// ausblenden“ (ToggleNonVisualComponentVisibilityCommand). Der Befehl schaltet eine Umgebungsoption für jeden
+/// Designer; mit einem Datenmodul oder einem halb auf- bzw. abgebauten Designer stürzt die IDE dabei ab. Want merkt
+/// daher nur den Wunsch, Apply führt ihn im Takt aus, sobald ein visuelles Formular seit dem vorigen Takt
+/// unverändert im Designer steht (Schritte in TAtlasModelLogic.StructureHide). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.StructureHide;
 
 interface
 

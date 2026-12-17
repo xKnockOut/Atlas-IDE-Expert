@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.BarActions;
-
-// Befehle der Designer-Leiste (#1442), die direkt auf der Auswahl im Designer arbeiten: Elternelement wählen,
-// Auswahl ausrichten (designer.align), Aktion aus der Komponentensuche (#539) und der Hinweis des Suchknopfs.
-// Meldungen gehen an ASay (Zeile in Protokoll und Meldungsansicht). Nur im Hauptthread.
+﻿/// <summary>Befehle der Designer-Leiste, die direkt auf der Auswahl im Designer arbeiten.</summary>
+/// <remarks>
+/// Befehle der Designer-Leiste (#1442), die direkt auf der Auswahl im Designer arbeiten: Elternelement wählen,
+/// Auswahl ausrichten (designer.align), Aktion aus der Komponentensuche (#539) und der Hinweis des Suchknopfs.
+/// Meldungen gehen an ASay (Zeile in Protokoll und Meldungsansicht). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.BarActions;
 
 interface
 
