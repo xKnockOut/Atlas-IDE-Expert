@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.PatternContinuation;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.PatternContinuation als IAtlasPatternContinuationRules für den
-// Editorteil bereit (#671); die Composition reicht sie beim Anmelden an
-// Atlas.IDE.Editor.Typing.Hosting.PatternContinuation.
+﻿/// <summary>Stellt die Rechnungen von „Muster fortsetzen“ als IAtlasPatternContinuationRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.PatternContinuation als IAtlasPatternContinuationRules für den
+/// Editorteil bereit (#671); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.Typing.Hosting.PatternContinuation.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.PatternContinuation;
 
 interface
 
@@ -13,9 +14,12 @@ uses
 type
   TAtlasPatternContinuationRules = class(TInterfacedObject, IAtlasPatternContinuationRules)
   public
+    /// <inheritdoc/>
     function Suggest(const ALines: TArray<string>; ALine, AMinLines: Integer; const AEnums: TAtlasEnumLookup;
       const AExists: TAtlasNameExists; out ASuggestion: TAtlasPatternSuggestion): Boolean;
+    /// <inheritdoc/>
     function LocalEnumValues(const AText, AMember: string): TArray<string>;
+    /// <inheritdoc/>
     function ContainsWord(const AText, AName: string): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasPatternContinuationRules; static;

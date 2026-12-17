@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Editor.Signature.Contract;
-
-// Daten des Parameter-Hints (#436): Signaturen eines Aufrufs mit der Lage der
-// Parameter im Text, aktiver Signatur und aktivem Parameter, wie sie der
-// Server über textDocument/signatureHelp liefert (#32).
-// Platzhalter (#451): Bei Format und anderen Formatroutinen ordnet der Server
-// unter "format" jedem Platzhalter sein Argument in der Liste [...] zu, mit der
-// Lage im Dokument und einem erkannten Problem.
-// Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, eine Menge darüber oder Boolean, liefert der
-// Server je Signatur in data.values die Werte; der Hint zeigt sie in einer Zeile, ein Klick setzt einen ein.
+﻿/// <summary>Daten und Verträge des Parameter-Hints: Signaturen, Platzhalter, Quelle, Ansicht, Ablauf und
+/// Entscheidungen.</summary>
+/// <remarks>
+/// Daten des Parameter-Hints (#436): Signaturen eines Aufrufs mit der Lage der
+/// Parameter im Text, aktiver Signatur und aktivem Parameter, wie sie der
+/// Server über textDocument/signatureHelp liefert (#32).
+/// Platzhalter (#451): Bei Format und anderen Formatroutinen ordnet der Server
+/// unter "format" jedem Platzhalter sein Argument in der Liste [...] zu, mit der
+/// Lage im Dokument und einem erkannten Problem.
+/// Erlaubte Werte (#2584): Ist der aktive Parameter eine Aufzählung, eine Menge darüber oder Boolean, liefert der
+/// Server je Signatur in data.values die Werte; der Hint zeigt sie in einer Zeile, ein Klick setzt einen ein.</remarks>
+unit Atlas.IDE.Editor.Signature.Contract;
 
 interface
 
@@ -40,6 +42,7 @@ type
     DefaultValue: string;
     /// <summary>Aktiver Parameter der Antwort (0-basiert), für den die Werte gelten; -1 unbekannt.</summary>
     Parameter: Integer;
+    /// <summary>Gibt es erlaubte Werte?</summary>
     function Found: Boolean;
   end;
 
@@ -75,6 +78,7 @@ type
     StartCharacter: Integer;
     EndLine: Integer;
     EndCharacter: Integer;
+    /// <summary>Leerer Bereich?</summary>
     function IsEmpty: Boolean;
   end;
 
@@ -122,6 +126,7 @@ type
     ActiveParameter: Integer;
     /// <summary>Platzhalter einer Formatroutine (#451).</summary>
     Format: TAtlasSignatureFormat;
+    /// <summary>Ohne Signaturen?</summary>
     function IsEmpty: Boolean;
   end;
 
@@ -133,6 +138,7 @@ type
     /// <summary>Fragt im Hintergrund; ACallback im Hauptthread. False, wenn nichts gestartet wurde.</summary>
     function Query(const AFileName, AText: string; ALine, ACharacter: Integer;
       const ACallback: TAtlasSignatureCallback): Boolean;
+    /// <summary>Laufende Anfragen abbrechen, ohne zu warten; ihre Antworten verfallen.</summary>
     procedure Cancel;
     /// <summary>Bricht laufende Anfragen ab und wartet auf sie.</summary>
     procedure Shutdown;
@@ -143,6 +149,7 @@ type
     /// <summary>Zeigt bzw. aktualisiert den Hint. AParameter kann über die Parameter der Signatur
     /// hinausgehen (dann ist keiner hervorgehoben).</summary>
     procedure ShowSignature(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer);
+    /// <summary>Hint ausblenden.</summary>
     procedure HideSignature;
   end;
 
@@ -219,6 +226,7 @@ type
     Problem: TAtlasFormatProblem;
     /// <summary>Art des Literals beim Typkonflikt.</summary>
     ProblemKind: string;
+    /// <summary>Meldet die Zeile ein Problem oder einen unbenutzten Platzhalter?</summary>
     function IsError: Boolean;
   end;
 
@@ -233,8 +241,10 @@ type
   /// <summary>Ablauf des offenen Hints (TAtlasSignatureController): Signaturen, aktiver Parameter, gezeigte
   /// Überladung.</summary>
   IAtlasSignatureController = interface
+    /// <summary>Ist der Hint offen?</summary>
     ['{9295D627-0606-4145-AE59-3C47138A67DD}']
     function GetActive: Boolean;
+    /// <summary>Signaturen des offenen Hints.</summary>
     function GetHelp: TAtlasSignatureHelp;
     /// <summary>Zeigt AHelp; AParameter ist der lokal gezählte aktive Parameter.</summary>
     procedure Show(const AHelp: TAtlasSignatureHelp; AParameter: Integer);
@@ -242,12 +252,17 @@ type
     procedure UpdateParameter(AParameter: Integer);
     /// <summary>Neue Platzhalter-Zuordnung zum selben Aufruf (#451).</summary>
     procedure UpdateFormat(const AFormat: TAtlasSignatureFormat);
+    /// <summary>Nächste Überladung zeigen, nach der letzten wieder die erste.</summary>
     procedure NextOverload;
+    /// <summary>Vorige Überladung zeigen, vor der ersten die letzte.</summary>
     procedure PreviousOverload;
     /// <summary>Wählt die Überladung AIndex (Klick im Hint).</summary>
     procedure SelectOverload(AIndex: Integer);
+    /// <summary>Hint schließen und die Signaturen vergessen.</summary>
     procedure Close;
+    /// <summary>Ist der Hint offen?</summary>
     property Active: Boolean read GetActive;
+    /// <summary>Signaturen des offenen Hints.</summary>
     property Help: TAtlasSignatureHelp read GetHelp;
   end;
 

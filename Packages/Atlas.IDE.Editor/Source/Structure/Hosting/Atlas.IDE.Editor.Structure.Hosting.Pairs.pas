@@ -1,47 +1,48 @@
-﻿unit Atlas.IDE.Editor.Structure.Hosting.Pairs;
-
-// Klammer- und Blockpaare farbig (#514). Die Analyse (TAtlasPairs) läuft je
-// Datei einmal, wenn sich der Puffer geändert hat; geprüft wird zu Beginn
-// jedes Zeichnens. Gezeichnet wird über OnEditorPaintText: Enthält ein
-// Textlauf eine Klammer oder ein Blockwort, zeichnet Atlas den Lauf selbst
-// (Pinsel und Schrift hat die IDE vorbereitet), die Paare in der Farbe ihrer
-// Tiefe, unpaarige in der Fehlerfarbe. Markierter Text bleibt der IDE.
-// Strings und Kommentare zählen nicht (eigener Lexer). Abschaltbar.
-// Blocklinien (eigene Einstellung): Nach dem Zeichnen jeder Zeile senkrechte
-// Linien der Blöcke über mehrere Zeilen in den Paarfarben, mit Haken an Öffner
-// und Schließer; die Strukturhervorhebung der IDE ist dann aus
-// (Atlas.IDE.Base.Platform.StructureSwitch).
-// Inaktive {$IFDEF}-Zweige (#615): Text darin zeichnet Atlas in einer
-// Farbe zwischen Text und Hintergrund, ganze Zeilen und Teile von Zeilen
-// ({$IFDEF X} a {$ENDIF}); die Direktiven selbst bleiben normal. Die Bereiche
-// liefert der Server mit den Diagnosen (Tag Unnecessary). Hier statt in einem
-// eigenen Notifier, damit nicht zwei Zeichner denselben Lauf übermalen.
-// #653: Besitzer-Schlüsselwörter (if, then, else, for, do, procedure …) in der
-// Farbe ihres Blocks und Blocklinien ab der Anweisung (Einstellung
-// PairOwners); Linienbreite PairGuideWidth (1–3 px bei 100 %, skaliert mit
-// Monitor und Zoom). Hell oder dunkel nach dem Hintergrund, den die IDE für
-// den Lauf vorbereitet hat (Editor-Farbschema), nicht nach dem IDE-Thema.
-// Ausblenden am Element (#628): Klammerfarben, Blocklinien, mitgefärbte
-// Anweisungen und ausgegraute Zweige lassen sich je Datei über .atlas
-// abschalten („In dieser Datei ausblenden“); was gezeichnet ist, meldet sich
-// je Zeile bei IAtlasEditorElements.
-// Ungenutzte uses-Einträge (#621, DimUnusedUses) dimmen wie inaktive Zweige,
-// mit eigenem Schalter und eigenem Element.
-// uses-Einträge im interface, die nur die implementation braucht (#2465,
-// HighlightMovableUses), erscheinen in einer Mischung aus Schrift- und
-// Akzentfarbe; eigener Schalter und eigenes Element.
-// Lokale Routinen (#1788, NestedRoutines): Farbe aus Tiefe und Verschachtelung der Routine
-// (TAtlasRoutineNesting), gestrichelte Linien in eigener Farbe; mit NestedRoutineBand werden die Zeilen
-// lokaler Routinen nach dem Zeichnen schwach in ihrer Farbe überblendet.
-// Einstellungen: je Zeichnen einmal gelesen (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder.
-// TAtlasEditorSettings.Current liefert den ganzen Record als Kopie; je Textlauf wären das mehrere Kopien.
-// Nachholen (TAtlasPairsCatchUp): Passt ein Lauf oder eine Zeile nicht zur Analyse, bleibt sie ungefärbt; danach
-// wird der Editor einmal je Stand der Analyse neu gezeichnet. Sonst blieben z. B. per /helper eingefügte Zeilen bis
-// zum nächsten Bildlauf ohne Paarfarben und Blocklinien.
-// Ränder beim Bildlauf: Wo eine Linie am unteren Rand oder unter dem Kopf spitz ausläuft (oder im Rest darunter
-// fehlt), hängt der Strich an der Position im Fenster. Verschiebt der Editor beim Bildlauf die gemalten Pixel
-// (ScrollDC), wanderten diese Zeilen als Bruchstücke mit. Solche Zeilen werden gemerkt und nach einem Bildlauf
-// neu gezeichnet.
+﻿/// <summary>Klammer- und Blockpaare farbig, Blocklinien und Abblenden inaktiver Teile im Editor.</summary>
+/// <remarks>
+/// Klammer- und Blockpaare farbig (#514). Die Analyse (TAtlasPairs) läuft je
+/// Datei einmal, wenn sich der Puffer geändert hat; geprüft wird zu Beginn
+/// jedes Zeichnens. Gezeichnet wird über OnEditorPaintText: Enthält ein
+/// Textlauf eine Klammer oder ein Blockwort, zeichnet Atlas den Lauf selbst
+/// (Pinsel und Schrift hat die IDE vorbereitet), die Paare in der Farbe ihrer
+/// Tiefe, unpaarige in der Fehlerfarbe. Markierter Text bleibt der IDE.
+/// Strings und Kommentare zählen nicht (eigener Lexer). Abschaltbar.
+/// Blocklinien (eigene Einstellung): Nach dem Zeichnen jeder Zeile senkrechte
+/// Linien der Blöcke über mehrere Zeilen in den Paarfarben, mit Haken an Öffner
+/// und Schließer; die Strukturhervorhebung der IDE ist dann aus
+/// (Atlas.IDE.Base.Platform.StructureSwitch).
+/// Inaktive {$IFDEF}-Zweige (#615): Text darin zeichnet Atlas in einer
+/// Farbe zwischen Text und Hintergrund, ganze Zeilen und Teile von Zeilen
+/// ({$IFDEF X} a {$ENDIF}); die Direktiven selbst bleiben normal. Die Bereiche
+/// liefert der Server mit den Diagnosen (Tag Unnecessary). Hier statt in einem
+/// eigenen Notifier, damit nicht zwei Zeichner denselben Lauf übermalen.
+/// #653: Besitzer-Schlüsselwörter (if, then, else, for, do, procedure …) in der
+/// Farbe ihres Blocks und Blocklinien ab der Anweisung (Einstellung
+/// PairOwners); Linienbreite PairGuideWidth (1–3 px bei 100 %, skaliert mit
+/// Monitor und Zoom). Hell oder dunkel nach dem Hintergrund, den die IDE für
+/// den Lauf vorbereitet hat (Editor-Farbschema), nicht nach dem IDE-Thema.
+/// Ausblenden am Element (#628): Klammerfarben, Blocklinien, mitgefärbte
+/// Anweisungen und ausgegraute Zweige lassen sich je Datei über .atlas
+/// abschalten („In dieser Datei ausblenden“); was gezeichnet ist, meldet sich
+/// je Zeile bei IAtlasEditorElements.
+/// Ungenutzte uses-Einträge (#621, DimUnusedUses) dimmen wie inaktive Zweige,
+/// mit eigenem Schalter und eigenem Element.
+/// uses-Einträge im interface, die nur die implementation braucht (#2465,
+/// HighlightMovableUses), erscheinen in einer Mischung aus Schrift- und
+/// Akzentfarbe; eigener Schalter und eigenes Element.
+/// Lokale Routinen (#1788, NestedRoutines): Farbe aus Tiefe und Verschachtelung der Routine
+/// (TAtlasRoutineNesting), gestrichelte Linien in eigener Farbe; mit NestedRoutineBand werden die Zeilen
+/// lokaler Routinen nach dem Zeichnen schwach in ihrer Farbe überblendet.
+/// Einstellungen: je Zeichnen einmal gelesen (BeginPaint, FPaint), die Läufe und Zeilen lesen nur noch Felder.
+/// TAtlasEditorSettings.Current liefert den ganzen Record als Kopie; je Textlauf wären das mehrere Kopien.
+/// Nachholen (TAtlasPairsCatchUp): Passt ein Lauf oder eine Zeile nicht zur Analyse, bleibt sie ungefärbt; danach
+/// wird der Editor einmal je Stand der Analyse neu gezeichnet. Sonst blieben z. B. per /helper eingefügte Zeilen bis
+/// zum nächsten Bildlauf ohne Paarfarben und Blocklinien.
+/// Ränder beim Bildlauf: Wo eine Linie am unteren Rand oder unter dem Kopf spitz ausläuft (oder im Rest darunter
+/// fehlt), hängt der Strich an der Position im Fenster. Verschiebt der Editor beim Bildlauf die gemalten Pixel
+/// (ScrollDC), wanderten diese Zeilen als Bruchstücke mit. Solche Zeilen werden gemerkt und nach einem Bildlauf
+/// neu gezeichnet.</remarks>
+unit Atlas.IDE.Editor.Structure.Hosting.Pairs;
 
 interface
 
@@ -97,6 +98,7 @@ type
       Tinted: Boolean;
       Colored: Boolean;
       OwnerColored: Boolean;
+      /// <summary>Lauf ARect ab Spalte AColumn mit dem Text AText in der Zeile von AContext.</summary>
       constructor Create(const ARect: TRect; AColumn: Integer; const AText: string;
         const AContext: INTACodeEditorPaintContext);
       /// <summary>Alle Zeichen in AColor.</summary>
@@ -106,6 +108,7 @@ type
         const ANesting: TAtlasRoutineNesting);
       /// <summary>Paarfarben mit zu wenig Kontrast zum Hintergrund weichen der Schriftfarbe (#1244).</summary>
       procedure KeepContrast;
+      /// <summary>Ist ein Zeichen des Laufs abgeblendet?</summary>
       function AnyDimmed: Boolean;
       /// <summary>True, wenn der Lauf im Text der Diagnosen an seiner Stelle steht (für Teile einer Zeile);
       /// ATabWidth wie beim Abblenden.</summary>
@@ -176,12 +179,16 @@ type
     // Texthöhe der Editorschrift bei 100 %, für die Linienbreite.
     FBaseTextHeight: Integer;
     FEdges: TEdges;
+    /// <summary>Vor dem Zeichnen: Einstellungen einmal lesen und die Analyse prüfen lassen.</summary>
     procedure BeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
+    /// <summary>Vor jedem Textlauf: Klammern und Blockwörter färben bzw. inaktive Teile abblenden.</summary>
     procedure PaintText(const Rect: TRect; const ColNum: SmallInt; const Text: string;
       const SyntaxCode: TOTASyntaxCode; const Hilight, BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Am Ende einer Zeile: Blocklinien und Bänder lokaler Routinen zeichnen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Analyse neu rechnen, wenn sich Text, Datei oder Einstellungen geändert haben.</summary>
     procedure Refresh(const AContext: INTACodeEditorPaintContext);
     /// <summary>Paare je Zeile aus ATokens, Spalten wie in der IDE.</summary>
     procedure AddTokens(const ALines: TArray<string>; const ATokens: TArray<TAtlasPairToken>);
@@ -207,6 +214,7 @@ type
     /// <summary>True, wenn in der Zeile von AContext Blocklinien zu zeichnen sind; ALine und ACode der Zeile.</summary>
     function GuidesLine(const ARect: TRect; const AContext: INTACodeEditorPaintContext; out ALine: Integer;
       out ACode: TRect): Boolean;
+    /// <summary>Blocklinien der Zeile ALine im Codebereich ACode zeichnen.</summary>
     procedure PaintGuides(const ARect: TRect; const AContext: INTACodeEditorPaintContext; ALine: Integer;
       const ACode: TRect);
     /// <summary>Zeile einer lokalen Routine schwach in ihrer Farbe überblenden (#1788).</summary>

@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.PatternContinuation;
-
-// Muster fortsetzen (#671) im Editor: Nach Enter am Ende einer Zeile schlägt
-// Atlas die nächste Zeile eines erkannten Musters als Schattentext vor. Was
-// vorgeschlagen wird, rechnet Atlas.IDE.Editor.Typing.PatternContinuation aus; hier
-// bleiben Auslöser, Anzeige, Tab und Puffer.
-// - Auslöser ist Atlas.IDE.Editor.Typing.Hosting.EnterWatch (nach „Kommentar fortsetzen“).
-//   Kein Vorschlag, solange die Vervollständigung offen ist.
-// - Aufzählungswerte: erst aus der Datei selbst, sonst vom Server
-//   (atlas.server.enumValues, kurzes Zeitlimit, je Datei und Wert gemerkt).
-//   Nummerierte Bezeichner gelten, wenn der neue Name in der Datei vorkommt.
-// - Anzeige über die Vorschau aus Base (IAtlasEditorPreview, Element PatternPreview), nur solange der
-//   Cursor in der Zeile steht.
-// - Tab ist nur belegt, solange ein Vorschlag sichtbar ist und der Cursor an
-//   seiner Stelle steht: Atlas schreibt die Zeile als einen Rückgängig-Schritt
-//   und setzt den Cursor ins erste freie Feld (zwischen leere Hochkommas),
-//   sonst ans Zeilenende. Jede andere Änderung und jeder Wechsel der Ansicht
-//   verwirft den Vorschlag; das Zeichen wird normal getippt.
-// Nur im Hauptthread.
+﻿/// <summary>Muster fortsetzen im Editor: Auslöser, Anzeige, Tab und Puffer.</summary>
+/// <remarks>
+/// Muster fortsetzen (#671) im Editor: Nach Enter am Ende einer Zeile schlägt
+/// Atlas die nächste Zeile eines erkannten Musters als Schattentext vor. Was
+/// vorgeschlagen wird, rechnet Atlas.IDE.Editor.Typing.PatternContinuation aus; hier
+/// bleiben Auslöser, Anzeige, Tab und Puffer.
+/// - Auslöser ist Atlas.IDE.Editor.Typing.Hosting.EnterWatch (nach „Kommentar fortsetzen“).
+///   Kein Vorschlag, solange die Vervollständigung offen ist.
+/// - Aufzählungswerte: erst aus der Datei selbst, sonst vom Server
+///   (atlas.server.enumValues, kurzes Zeitlimit, je Datei und Wert gemerkt).
+///   Nummerierte Bezeichner gelten, wenn der neue Name in der Datei vorkommt.
+/// - Anzeige über die Vorschau aus Base (IAtlasEditorPreview, Element PatternPreview), nur solange der
+///   Cursor in der Zeile steht.
+/// - Tab ist nur belegt, solange ein Vorschlag sichtbar ist und der Cursor an
+///   seiner Stelle steht: Atlas schreibt die Zeile als einen Rückgängig-Schritt
+///   und setzt den Cursor ins erste freie Feld (zwischen leere Hochkommas),
+///   sonst ans Zeilenende. Jede andere Änderung und jeder Wechsel der Ansicht
+///   verwirft den Vorschlag; das Zeichen wird normal getippt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.PatternContinuation;
 
 interface
 
@@ -57,7 +58,11 @@ type
     FLine: Integer;
     FColumn: Integer;
     FSuggestion: TAtlasPatternSuggestion;
+    /// <summary>Nach Enter: nächste Zeile eines erkannten Musters als Schattentext zeigen; True, wenn ein Vorschlag
+    /// steht.</summary>
     class function Run(const AView: IOTAEditView): Boolean; static;
+    /// <summary>Werte des Aufzählungstyps von AMember: zuerst aus AText, dann zwischengespeichert, sonst vom
+    /// Server.</summary>
     class function EnumValues(const AFileName, AText, AMember: string; ALine, ACharacter: Integer): TArray<string>;
       static;
     /// <summary>Steht der Cursor der oberen Ansicht noch dort, wo der Vorschlag gezeigt wird?</summary>
@@ -68,15 +73,18 @@ type
     /// neue, noch leere Zeile.</summary>
     class procedure ShowGhost(const AFileName: string; const ACursor: TOTAEditPos; const ACurrent: string;
       const ASuggestion: TAtlasPatternSuggestion); static;
+    /// <summary>Tab: Vorschlag schreiben, wenn die Schreibmarke noch dort steht; sonst nur verwerfen.</summary>
     class procedure Accept; static;
   public
     /// <summary>ASessionOf liefert die Sitzung oder nil; ACompletionVisible: ist die Vervollständigung offen?
     /// ARules erkennt die Muster; APreview zeigt den Vorschlag (nil: keine Vorschläge).</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const ACompletionVisible: TFunc<Boolean>;
       const ARules: IAtlasPatternContinuationRules; const APreview: IAtlasEditorPreview); static;
+    /// <summary>Meldet Handler und Tasten ab und verwirft den Vorschlag.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.continuePattern an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Steht gerade ein Vorschlag?</summary>
     class function Visible: Boolean; static;
     /// <summary>Vorschlag verwerfen.</summary>
     class procedure Dismiss; static;

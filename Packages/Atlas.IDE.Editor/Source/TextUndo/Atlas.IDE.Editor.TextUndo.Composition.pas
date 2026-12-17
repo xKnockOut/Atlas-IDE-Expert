@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.TextUndo.Composition;
-
-// Setzt „Strg+Z nur für Textänderungen“ (#3412) zusammen: Install meldet das Hosting mit der Rechnung aus den
-// Providers an, Actions liefert die Befehle für die Tasten, Uninstall meldet ab. Die Tasten setzt die Shell.
+﻿/// <summary>Setzt „Strg+Z nur für Textänderungen“ zusammen und meldet es an und ab.</summary>
+/// <remarks>
+/// Setzt „Strg+Z nur für Textänderungen“ (#3412) zusammen: Install meldet das Hosting mit der Rechnung aus den
+/// Providers an, Actions liefert die Befehle für die Tasten, Uninstall meldet ab. Die Tasten setzt die Shell.</remarks>
+unit Atlas.IDE.Editor.TextUndo.Composition;
 
 interface
 

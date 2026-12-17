@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Editor.TextUndo.Hosting.Editor;
-
-// „Strg+Z nur für Textänderungen“ (#3412) im Editor: Strg+Z bzw. Umschalt+Strg+Z rufen TryUndo bzw. TryRedo. Ist
-// editor.undoSingleStep an, nimmt Atlas am Puffer der obersten Ansicht (IOTAEditBuffer.Undo/Redo) so viele Schritte
-// zurück, bis sich der Text geändert hat (IAtlasTextUndoRules), höchstens cMaxSteps; reine Cursorsprünge der IDE
-// überspringt das. Aus, im Formular-Designer, ohne Ansicht oder während eine andere Bearbeitungshilfe läuft
-// (ABusy: Vervollständigung, Platzhalter, mehrere Einfügemarken, Mitziehen) bleibt die Taste der IDE. Nur im
-// Hauptthread.
+﻿/// <summary>„Strg+Z nur für Textänderungen“ im Editor: Strg+Z und Umschalt+Strg+Z am Puffer der obersten
+/// Ansicht.</summary>
+/// <remarks>
+/// „Strg+Z nur für Textänderungen“ (#3412) im Editor: Strg+Z bzw. Umschalt+Strg+Z rufen TryUndo bzw. TryRedo. Ist
+/// editor.undoSingleStep an, nimmt Atlas am Puffer der obersten Ansicht (IOTAEditBuffer.Undo/Redo) so viele Schritte
+/// zurück, bis sich der Text geändert hat (IAtlasTextUndoRules), höchstens cMaxSteps; reine Cursorsprünge der IDE
+/// überspringt das. Aus, im Formular-Designer, ohne Ansicht oder während eine andere Bearbeitungshilfe läuft
+/// (ABusy: Vervollständigung, Platzhalter, mehrere Einfügemarken, Mitziehen) bleibt die Taste der IDE. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Editor.TextUndo.Hosting.Editor;
 
 interface
 
@@ -22,6 +24,8 @@ type
     FRules: IAtlasTextUndoRules;
     FBusy: TFunc<Boolean>;
   private
+    /// <summary>Zurücknehmen bzw. wiederherstellen (ARedo), bis sich der Text geändert hat; False gibt die Taste an die
+    /// IDE.</summary>
     class function Attempt(ARedo: Boolean): Boolean; static;
   public
     /// <summary>Anmelden (ARules: Rechnung, ABusy: andere Bearbeitungshilfe läuft).</summary>

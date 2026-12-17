@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Contract;
-
-// Vertrag des Features Editorleiste (#1101): Typen der Entscheidungen, die Rechnung (IAtlasToolbarPlan) und die
-// Rücksprungpunkte (IAtlasReturnPoints) als Interfaces für das Hosting, die Dienste des Moduls für die Leiste
-// (TAtlasToolbarHooks) und die Befehle als Methodenreferenzen für Menü, Tasten und Befehlspalette
-// (TAtlasToolbarActions). Die Rechnung steht in Atlas.IDE.Editor.Toolbar.Plan und .ReturnPoint; die Composition des
-// Features reicht sie dem Hosting.
+﻿/// <summary>Vertrag des Features Editorleiste: Entscheidungen, Rücksprungpunkte, Dienste und Befehle.</summary>
+/// <remarks>
+/// Vertrag des Features Editorleiste (#1101): Typen der Entscheidungen, die Rechnung (IAtlasToolbarPlan) und die
+/// Rücksprungpunkte (IAtlasReturnPoints) als Interfaces für das Hosting, die Dienste des Moduls für die Leiste
+/// (TAtlasToolbarHooks) und die Befehle als Methodenreferenzen für Menü, Tasten und Befehlspalette
+/// (TAtlasToolbarActions). Die Rechnung steht in Atlas.IDE.Editor.Toolbar.Plan und .ReturnPoint; die Composition des
+/// Features reicht sie dem Hosting.</remarks>
+unit Atlas.IDE.Editor.Toolbar.Contract;
 
 interface
 
@@ -47,6 +48,7 @@ type
     ['{7B013240-2454-469B-9C9F-784520253781}']
     /// <summary>Was ein Takt tut; AIdle zählt die Takte ohne aktiven Editor (Run setzt ihn auf 0).</summary>
     function Tick(AOn: Boolean; APointCount: Integer; AEditorActive: Boolean; var AIdle: Integer): TAtlasToolbarTick;
+    /// <summary>Lage der Leiste nach editor.toolbar.position; in der Brotkrumenzeile nur, wenn es sie gibt.</summary>
     function PlacementOf(const APosition: string; AHasCrumbs: Boolean): TAtlasToolbarPlacement;
     /// <summary>Breite in der Brotkrumenzeile: so breit wie nötig, höchstens die halbe Zeile.</summary>
     function InlineWidth(APreferred, AMinWidth, ACrumbsWidth: Integer): Integer;
@@ -54,11 +56,16 @@ type
     /// steht.</summary>
     function ReorderTop(APlacement: TAtlasToolbarPlacement; ABarTop, ACrumbsTop, ACrumbsHeight: Integer;
       out ATop: Integer): Boolean;
+    /// <summary>ACaption ohne das Präfix „Atlas: “.</summary>
     function PlainCaption(const ACaption: string): string;
     /// <summary>Sprungziel eines Abschnittsbefehls; False für andere Kennungen.</summary>
     function SectionTargetOf(const AId: string; out ATarget: TAtlasSectionTarget): Boolean;
+    /// <summary>Knopf des Abschnitts ATarget gedrückt zeigen, weil der Cursor in ASection steht?</summary>
     function SectionPressed(ATarget: TAtlasSectionTarget; ASection: TAtlasCodeSection): Boolean;
+    /// <summary>Tooltip des gesperrten Abschnittsknopfs ATarget: ohne interface/implementation bzw. ohne
+    /// Abschnitt.</summary>
     function SectionHint(ATarget: TAtlasSectionTarget): TAtlasToolbarSectionHint;
+    /// <summary>Eigener Knopf zur Befehlskennung AId (Befunde, Zurück, Vor); None für andere.</summary>
     function HookOf(const AId: string): TAtlasToolbarHook;
     /// <summary>Oberste Zeile (1-basiert) für das Sprungziel AMarkLine (0-basiert) bei ARows sichtbaren Zeilen.
     /// </summary>
@@ -75,15 +82,19 @@ type
     /// <summary>Abschnittssprung in AFileName von AFromLine nach ATargetLine; der erste Ausgangspunkt bleibt.
     /// </summary>
     procedure Jumped(const AFileName: string; AFromLine, ATargetLine: Integer; const AContext: string);
+    /// <summary>Rücksprungpunkt von AFileName; False ohne.</summary>
     function Find(const AFileName: string; out APoint: TAtlasReturnPoint): Boolean;
     /// <summary>ADelta Zeilen an AAnchor eingefügt (positiv) oder gelöscht (negativ).</summary>
     procedure LinesChanged(const AFileName: string; AAnchor, ADelta: Integer);
     /// <summary>Cursor in AFileName auf ALine; True, wenn der Rücksprung damit erledigt ist.</summary>
     function Caret(const AFileName: string; ALine: Integer): Boolean;
+    /// <summary>Rücksprungpunkt von AFileName vergessen.</summary>
     procedure Forget(const AFileName: string);
     /// <summary>Punkte geschlossener Dateien vergessen.</summary>
     procedure KeepOnly(const AOpenFiles: TArray<string>);
+    /// <summary>Alle Rücksprungpunkte vergessen.</summary>
     procedure Clear;
+    /// <summary>Zahl der Rücksprungpunkte.</summary>
     function Count: Integer;
     /// <summary>Innerste Methode oder Routine, deren Bereich ALine enthält („TFoo.Bar“); leer außerhalb.</summary>
     function ContextAt(const ANodes: TAtlasOutlineNodes; ALine: Integer): string;

@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Editor.Templates.Hosting.Scripts;
-
-// Code-Vorlagen mit Atlas-Platzhaltern (#2656) im Editor:
-// - TAtlasIdeTemplateScripts erfüllt IAtlasCodeTemplateScripts für die Engine „atlas“ von Base: Datum, begonnenes
-//   Issue (über die Shell aus dem Modul Tracker) und, wenn das Skript sie braucht, Ort der Schreibmarke, Präfixe der
-//   Namensregel und Benutzer vom Server (atlas.server.templateContext, kurze Wartezeit). Ohne Server oder Tracker
-//   bleiben diese Werte leer; die Vorlage bricht nicht ab. Unbekannte Ausdrücke landen im Protokoll.
-// - Mitgelieferte Vorlagen (atodo, atest, afield): mit editor.templateScripts.builtins als XML in
-//   %LOCALAPPDATA%\Atlas\codetemplates und über LoadTemplates geladen; aus nimmt sie wieder heraus
-//   (RemoveTemplate). Kopien des Nutzers in seinem Vorlagenordner bleiben, wie sie sind.
-// - „Atlas-Vorlage einfügen …“: Auswahl der geladenen Vorlagen mit Skript „atlas“, eingefügt über InsertCode.
-// Nur im Hauptthread.
+﻿/// <summary>Code-Vorlagen mit Atlas-Platzhaltern im Editor: Skripte für die Engine „atlas“ und mitgelieferte
+/// Vorlagen.</summary>
+/// <remarks>
+/// Code-Vorlagen mit Atlas-Platzhaltern (#2656) im Editor:
+/// - TAtlasIdeTemplateScripts erfüllt IAtlasCodeTemplateScripts für die Engine „atlas“ von Base: Datum, begonnenes
+///   Issue (über die Shell aus dem Modul Tracker) und, wenn das Skript sie braucht, Ort der Schreibmarke, Präfixe der
+///   Namensregel und Benutzer vom Server (atlas.server.templateContext, kurze Wartezeit). Ohne Server oder Tracker
+///   bleiben diese Werte leer; die Vorlage bricht nicht ab. Unbekannte Ausdrücke landen im Protokoll.
+/// - Mitgelieferte Vorlagen (atodo, atest, afield): mit editor.templateScripts.builtins als XML in
+///   %LOCALAPPDATA%\Atlas\codetemplates und über LoadTemplates geladen; aus nimmt sie wieder heraus
+///   (RemoveTemplate). Kopien des Nutzers in seinem Vorlagenordner bleiben, wie sie sind.
+/// - „Atlas-Vorlage einfügen …“: Auswahl der geladenen Vorlagen mit Skript „atlas“, eingefügt über InsertCode.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Templates.Hosting.Scripts;
 
 interface
 
@@ -33,13 +35,21 @@ type
     FIssue: TAtlasTemplateIssueFunc;
     FMessage: TProc<string>;
   private
+    /// <summary>Werte für AScript: Platzhalter ACurrent, Datum, begonnenes Issue und, wenn nötig, die Antwort des
+    /// Servers.</summary>
     class function Values(const AScript: string;
       const ACurrent: TArray<TAtlasCodeTemplatePoint>): TAtlasTemplateValues; static;
+    /// <summary>Unit-Name und die Werte des Servers am Cursor der obersten Ansicht in AValues; ohne Server nur den
+    /// Namen.</summary>
     class procedure AskServer(var AValues: TAtlasTemplateValues); static;
+    /// <summary>Ordner der mitgelieferten Vorlagen in den lokalen Anwendungsdaten.</summary>
     class function BuiltinFolder: string; static;
+    /// <summary>Mitgelieferte Vorlagen in ihren Ordner schreiben und bei der IDE laden.</summary>
     class procedure LoadBuiltins; static;
+    /// <summary>Aus dem Ordner geladene Vorlagen aus der IDE nehmen.</summary>
     class procedure RemoveBuiltins; static;
   public
+    /// <inheritdoc/>
     function Run(const AScript: string; const ACurrent: TArray<TAtlasCodeTemplatePoint>):
       TArray<TAtlasCodeTemplatePoint>;
     /// <summary>Anmelden: ARules rechnet, ASession liefert die laufende Sitzung (nil ohne), AIssue das begonnene

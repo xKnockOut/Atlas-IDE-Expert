@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.TextUndo.Providers.Rules;
-
-// Stellt die Rechnung von Atlas.IDE.Editor.TextUndo.Steps als IAtlasTextUndoRules für den Editorteil bereit (#3412);
-// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.TextUndo.Hosting.Editor.
+﻿/// <summary>Stellt die Rechnung von Atlas.IDE.Editor.TextUndo.Steps als IAtlasTextUndoRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnung von Atlas.IDE.Editor.TextUndo.Steps als IAtlasTextUndoRules für den Editorteil bereit (#3412);
+/// die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.TextUndo.Hosting.Editor.</remarks>
+unit Atlas.IDE.Editor.TextUndo.Providers.Rules;
 
 interface
 
@@ -11,6 +12,7 @@ uses
 type
   TAtlasTextUndoRules = class(TInterfacedObject, IAtlasTextUndoRules)
   public
+    /// <inheritdoc/>
     function Run(const ASurface: IAtlasTextUndoSurface; ARedo: Boolean; AMaxSteps: Integer): TAtlasTextUndoResult;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasTextUndoRules; static;

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Typing.Texts;
-
-// Texte der Tipphilfen, die Befehle und Palette selbst brauchen: der Menübefehl der gelernten Vorschläge (#1890),
-// deutsch und englisch. Die Texte der Liste stehen in Atlas.IDE.Editor.Typing.Hosting.LearnedList.
+﻿/// <summary>Texte der Tipphilfen für Befehle und Palette, deutsch und englisch.</summary>
+/// <remarks>
+/// Texte der Tipphilfen, die Befehle und Palette selbst brauchen: der Menübefehl der gelernten Vorschläge (#1890),
+/// deutsch und englisch. Die Texte der Liste stehen in Atlas.IDE.Editor.Typing.Hosting.LearnedList.</remarks>
+unit Atlas.IDE.Editor.Typing.Texts;
 
 interface
 

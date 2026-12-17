@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.TextUndo.Steps;
-
-// „Strg+Z nur für Textänderungen“ (#3412), ohne Fenster und ohne Open Tools API: nimmt an einem Puffer Schritte
-// zurück bzw. stellt sie wieder her, bis sich der Text geändert hat. Reine Cursorsprünge im Rückgängig-Puffer der IDE
-// werden so übersprungen.
+﻿/// <summary>„Strg+Z nur für Textänderungen“ ohne Fenster: Schritte zurücknehmen, bis sich der Text geändert
+/// hat.</summary>
+/// <remarks>
+/// „Strg+Z nur für Textänderungen“ (#3412), ohne Fenster und ohne Open Tools API: nimmt an einem Puffer Schritte
+/// zurück bzw. stellt sie wieder her, bis sich der Text geändert hat. Reine Cursorsprünge im Rückgängig-Puffer der IDE
+/// werden so übersprungen.</remarks>
+unit Atlas.IDE.Editor.TextUndo.Steps;
 
 interface
 

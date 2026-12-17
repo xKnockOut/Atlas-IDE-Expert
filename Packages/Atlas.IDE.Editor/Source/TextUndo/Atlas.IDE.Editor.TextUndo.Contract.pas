@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.TextUndo.Contract;
-
-// Vertrag von „Strg+Z nur für Textänderungen“ (#3412): Der Rückgängig-Puffer der IDE enthält auch reine
-// Cursorsprünge. Ist editor.undoSingleStep an, nimmt Atlas so viele Schritte zurück (bzw. stellt sie wieder her), bis
-// sich der Text geändert hat. Gerechnet wird in Atlas.IDE.Editor.TextUndo.Steps über IAtlasTextUndoSurface;
-// Atlas.IDE.Editor.TextUndo.Providers.Rules stellt das als IAtlasTextUndoRules für den Editorteil
-// (Atlas.IDE.Editor.TextUndo.Hosting.Editor) bereit.
+﻿/// <summary>Vertrag von „Strg+Z nur für Textänderungen“: Puffer, Ergebnis, Rechnung und Befehle.</summary>
+/// <remarks>
+/// Vertrag von „Strg+Z nur für Textänderungen“ (#3412): Der Rückgängig-Puffer der IDE enthält auch reine
+/// Cursorsprünge. Ist editor.undoSingleStep an, nimmt Atlas so viele Schritte zurück (bzw. stellt sie wieder her), bis
+/// sich der Text geändert hat. Gerechnet wird in Atlas.IDE.Editor.TextUndo.Steps über IAtlasTextUndoSurface;
+/// Atlas.IDE.Editor.TextUndo.Providers.Rules stellt das als IAtlasTextUndoRules für den Editorteil
+/// (Atlas.IDE.Editor.TextUndo.Hosting.Editor) bereit.</remarks>
+unit Atlas.IDE.Editor.TextUndo.Contract;
 
 interface
 

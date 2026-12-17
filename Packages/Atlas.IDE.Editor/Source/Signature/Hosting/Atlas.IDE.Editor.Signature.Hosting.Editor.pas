@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Editor.Signature.Hosting.Editor;
-
-// Parameter-Hint im Editor der IDE (#436, #437, #440): verbindet die Signaturen
-// des Servers, den Ablauf (IAtlasSignatureController) und das Hint-Fenster mit
-// dem Editor. Der Code Insight-Manager ruft Invoke bei "(", "," und
-// Strg+Umschalt+Leer statt der eingebauten Parameterhilfe.
-//   - Start: Aufruf am Caret lokal suchen (IAtlasSignatureRules.Scan), Signaturen beim
-//     Server anfragen, Hint an der öffnenden Klammer zeigen.
-//   - Weitertippen: EditorViewModified und ein Zeitgeber zählen den aktiven
-//     Parameter lokal neu; der Hint wechselt bei Bedarf die Überladung.
-//   - Verschachtelt (#438): Pfadzeile mit den äußeren Aufrufen; verlässt der Caret
-//     den inneren Aufruf nach vorn (Klammer davor), zeigt der Hint den äußeren.
-//   - Schließen (#414): Caret verlässt den Aufruf (auch durch ")"), Esc,
-//     Fokusverlust, IDE inaktiv, Scrollen, Tab-Wechsel.
-//   - Wieder öffnen: Wird die schließende Klammer entfernt (Rücktaste, Entf) und
-//     steht der Caret danach in einem Aufruf, erscheint der Hint erneut; nicht für
-//     einen Aufruf, dessen Hint mit Esc geschlossen wurde. Dazu merkt sich jede
-//     Änderung die Zeile vorher.
-//   - Alle Überladungen stehen untereinander; Klick wählt eine. Tasten über den
-//     gemeinsamen Hook: Esc schließt, Alt+↑/↓ wechselt die gewählte Überladung;
-//     nach der Vervollständigung, die Esc zuerst bekommt.
-//   - Platzhalter (#451): Bei Format und anderen Formatroutinen zeigt der Hint, welchen Platzhalter der Eintrag
-//     am Cursor füllt, und TAtlasIdeFormatMarks färbt Platzhalter und Argumente im Editor. Ändern sich Text oder
-//     Cursor, fragt der Zeitgeber nach kurzer Ruhe neu; UpdateFormat übernimmt nur die neue Zuordnung.
-//     Abschaltbar mit completion.formatPlaceholders.
-//   - Erlaubte Werte (#2584): Ein Klick auf einen Wert der Wertezeile setzt ihn an der Schreibmarke ein (ein
-//     Rückgängig-Schritt), die Schreibmarke steht dahinter. Abschaltbar mit completion.parameterValues.
+﻿/// <summary>Parameter-Hint im Editor der IDE: verbindet Server, Ablauf und Hint-Fenster mit dem Editor.</summary>
+/// <remarks>
+/// Parameter-Hint im Editor der IDE (#436, #437, #440): verbindet die Signaturen
+/// des Servers, den Ablauf (IAtlasSignatureController) und das Hint-Fenster mit
+/// dem Editor. Der Code Insight-Manager ruft Invoke bei "(", "," und
+/// Strg+Umschalt+Leer statt der eingebauten Parameterhilfe.
+///   - Start: Aufruf am Caret lokal suchen (IAtlasSignatureRules.Scan), Signaturen beim
+///     Server anfragen, Hint an der öffnenden Klammer zeigen.
+///   - Weitertippen: EditorViewModified und ein Zeitgeber zählen den aktiven
+///     Parameter lokal neu; der Hint wechselt bei Bedarf die Überladung.
+///   - Verschachtelt (#438): Pfadzeile mit den äußeren Aufrufen; verlässt der Caret
+///     den inneren Aufruf nach vorn (Klammer davor), zeigt der Hint den äußeren.
+///   - Schließen (#414): Caret verlässt den Aufruf (auch durch ")"), Esc,
+///     Fokusverlust, IDE inaktiv, Scrollen, Tab-Wechsel.
+///   - Wieder öffnen: Wird die schließende Klammer entfernt (Rücktaste, Entf) und
+///     steht der Caret danach in einem Aufruf, erscheint der Hint erneut; nicht für
+///     einen Aufruf, dessen Hint mit Esc geschlossen wurde. Dazu merkt sich jede
+///     Änderung die Zeile vorher.
+///   - Alle Überladungen stehen untereinander; Klick wählt eine. Tasten über den
+///     gemeinsamen Hook: Esc schließt, Alt+↑/↓ wechselt die gewählte Überladung;
+///     nach der Vervollständigung, die Esc zuerst bekommt.
+///   - Platzhalter (#451): Bei Format und anderen Formatroutinen zeigt der Hint, welchen Platzhalter der Eintrag
+///     am Cursor füllt, und TAtlasIdeFormatMarks färbt Platzhalter und Argumente im Editor. Ändern sich Text oder
+///     Cursor, fragt der Zeitgeber nach kurzer Ruhe neu; UpdateFormat übernimmt nur die neue Zuordnung.
+///     Abschaltbar mit completion.formatPlaceholders.
+///   - Erlaubte Werte (#2584): Ein Klick auf einen Wert der Wertezeile setzt ihn an der Schreibmarke ein (ein
+///     Rückgängig-Schritt), die Schreibmarke steht dahinter. Abschaltbar mit completion.parameterValues.</remarks>
+unit Atlas.IDE.Editor.Signature.Hosting.Editor;
 
 interface
 
@@ -71,17 +72,27 @@ type
     // Platzhalter (#451): Färbung und Stand der letzten Anfrage.
     FMarks: TAtlasIdeFormatMarks;
     FFormat: TAtlasSignatureFormatState;
+    /// <summary>Platzhalter von AFormat im Editor färben, wenn eingeschaltet; sonst die Färbung entfernen.</summary>
     procedure ShowFormat(const AFormat: TAtlasSignatureFormat; const AText: string);
+    /// <summary>Nach dem Tippen die Platzhalter beim Server neu erfragen, wenn es fällig ist.</summary>
     procedure CheckFormat(const AText: string; ALine, ACharacter, ACaret: Integer);
+    /// <summary>Hint nach einer entfernten Klammer wieder öffnen, wenn der Aufruf am Cursor es verlangt.</summary>
     procedure Reopen(const AView: IOTAEditView);
     /// <summary>Antwort des Servers auf die Anfrage aus Invoke; AText: Text zur Zeit der Anfrage.</summary>
     procedure HelpArrived(const AHelp: TAtlasSignatureHelp; const AText: string);
+    /// <summary>AMessage ins Protokoll schreiben.</summary>
     procedure Log(const AMessage: string);
+    /// <summary>Takt: Recheck, Fehler gehen an den Wächter.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Lage prüfen: schließen, mitwandern, äußeren Aufruf zeigen oder den Parameter nachziehen.</summary>
     procedure Recheck;
+    /// <summary>Stil der IDE auf den Hint an ACaret anwenden.</summary>
     procedure ApplyStyle(const ACaret: TRect);
+    /// <summary>Takt und Tastenhaken an den Zustand anpassen; geschlossen den Zustand vergessen.</summary>
     procedure ActiveChanged;
+    /// <summary>Nimmt der Hint die Taste AKey mit AShift?</summary>
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>Taste AKey mit AShift im Hint ausführen; Fehler gehen an den Wächter.</summary>
     procedure HandleKey(AKey: Word; AShift: TShiftState);
   private class var
     FPreferredName: string;
@@ -96,10 +107,13 @@ type
     destructor Destroy; override;
     /// <summary>Öffnet den Hint für den Aufruf am Cursor von AView; False ohne Aufruf.</summary>
     function Invoke(const AView: IOTAEditView): Boolean;
+    /// <summary>Hint schließen, Anfrage abbrechen und die Färbung entfernen.</summary>
     procedure Close;
+    /// <summary>Puffer geändert: Lage prüfen und den Hint nach einer entfernten Klammer wieder öffnen.</summary>
     procedure EditorModified(const AView: IOTAEditView);
     /// <summary>Bricht laufende Serveranfragen ab und wartet auf sie; vor dem Freigeben der Sitzung.</summary>
     procedure Shutdown;
+    /// <summary>Ist der Hint offen oder eine Anfrage unterwegs?</summary>
     function Active: Boolean;
   end;
 

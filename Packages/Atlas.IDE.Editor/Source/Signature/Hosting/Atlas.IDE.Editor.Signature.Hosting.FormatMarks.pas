@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.Signature.Hosting.FormatMarks;
-
-// Farbige Platzhalter im Editor (#451): Solange der Parameter-Hint einer Formatroutine offen ist, bekommen jeder
-// Platzhalter im Formatstring und sein Argument in der Liste [...] dieselbe Farbe (Palette Placeholders). Welche
-// Stellen welche Farbe bekommen, rechnet IAtlasSignatureRules.FormatMarks aus; hier bleibt das Zeichnen.
-// - Show übernimmt die Stellen mit dem Text, auf den sie sich beziehen; Clear nimmt sie weg (Hint zu).
-// - PaintLine (plsEndPaint) überzieht die Stellen halb durchsichtig, aber nur in Zeilen, die im Editor noch dem
-//   angefragten Stand entsprechen. Nach einer Änderung bleibt die Zeile ungefärbt, bis die neue Antwort da ist.
-// - completion.formatPlaceholders aus: Der Editor ruft Show nicht auf.
-// Gesichert über TAtlasFeature.Signature (#493). Nur im Hauptthread.
+﻿/// <summary>Farbige Platzhalter im Editor, solange der Parameter-Hint einer Formatroutine offen ist.</summary>
+/// <remarks>
+/// Farbige Platzhalter im Editor (#451): Solange der Parameter-Hint einer Formatroutine offen ist, bekommen jeder
+/// Platzhalter im Formatstring und sein Argument in der Liste [...] dieselbe Farbe (Palette Placeholders). Welche
+/// Stellen welche Farbe bekommen, rechnet IAtlasSignatureRules.FormatMarks aus; hier bleibt das Zeichnen.
+/// - Show übernimmt die Stellen mit dem Text, auf den sie sich beziehen; Clear nimmt sie weg (Hint zu).
+/// - PaintLine (plsEndPaint) überzieht die Stellen halb durchsichtig, aber nur in Zeilen, die im Editor noch dem
+///   angefragten Stand entsprechen. Nach einer Änderung bleibt die Zeile ungefärbt, bis die neue Antwort da ist.
+/// - completion.formatPlaceholders aus: Der Editor ruft Show nicht auf.
+/// Gesichert über TAtlasFeature.Signature (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Signature.Hosting.FormatMarks;
 
 interface
 
@@ -41,16 +42,21 @@ type
     FLines: TArray<string>;
     FTabWidth: Integer;
     FByLine: TDictionary<Integer, TArray<TAtlasFormatMark>>;
+    /// <summary>Platzhalter AMarks der Zeile AText farbig hinterlegen.</summary>
     procedure PaintMarks(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const AText: string;
       const AMarks: TArray<TAtlasFormatMark>; ABack: TAtlasColor);
+    /// <summary>Am Ende einer Zeile ihre Platzhalter färben.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Aktuellen Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
   public
+    /// <summary>Meldet die Ereignisse des Editors an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Färbt AMarks in AFileName; AText ist der Stand des Puffers, zu dem sie gehören.</summary>
     procedure Show(const AFileName, AText: string; ATabWidth: Integer; const AMarks: TArray<TAtlasFormatMark>);
+    /// <summary>Färbung entfernen.</summary>
     procedure Clear;
   end;
 

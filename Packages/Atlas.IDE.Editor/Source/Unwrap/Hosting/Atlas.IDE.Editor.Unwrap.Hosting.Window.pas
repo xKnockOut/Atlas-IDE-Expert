@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Editor.Unwrap.Hosting.Window;
-
-// Umschließung entfernen (#657), Fensterteil (nur VCL): kleine Liste an der
-// Schreibmarke, das innerste Konstrukt zuerst.
-//   Umschließung entfernen
-//   › try … finally … end – finally-Teil behalten   Zeile 12
-//     try … finally … end – finally-Teil verwerfen  Zeile 12
-//     for … do                                      Zeile 10
-//       Bezüge auf die Schleifenvariable I bleiben stehen.
-//   Entfernen (Enter)  ·  Abbrechen (Esc)
-// Überfahren mit der Maus oder ↑/↓ wählt einen Eintrag und meldet ihn über
-// OnSelect (Vorschau im Editor); die IDE-Seite leitet die Tasten weiter, das
-// Fenster bekommt nie den Fokus. Nicht übernehmbare Einträge (with nicht
-// auflösbar) stehen gedämpft mit Grund da und lassen sich nicht wählen. Bei
-// nur einem Eintrag entfällt die Liste: Überschrift ist dann das Konstrukt.
+﻿/// <summary>Umschließung entfernen, Fensterteil: kleine Liste an der Schreibmarke, das innerste Konstrukt
+/// zuerst.</summary>
+/// <remarks>
+/// Umschließung entfernen (#657), Fensterteil (nur VCL): kleine Liste an der
+/// Schreibmarke, das innerste Konstrukt zuerst.
+///   Umschließung entfernen
+///   › try … finally … end – finally-Teil behalten   Zeile 12
+///     try … finally … end – finally-Teil verwerfen  Zeile 12
+///     for … do                                      Zeile 10
+///       Bezüge auf die Schleifenvariable I bleiben stehen.
+///   Entfernen (Enter)  ·  Abbrechen (Esc)
+/// Überfahren mit der Maus oder ↑/↓ wählt einen Eintrag und meldet ihn über
+/// OnSelect (Vorschau im Editor); die IDE-Seite leitet die Tasten weiter, das
+/// Fenster bekommt nie den Fokus. Nicht übernehmbare Einträge (with nicht
+/// auflösbar) stehen gedämpft mit Grund da und lassen sich nicht wählen. Bei
+/// nur einem Eintrag entfällt die Liste: Überschrift ist dann das Konstrukt.</remarks>
+unit Atlas.IDE.Editor.Unwrap.Hosting.Window;
 
 interface
 
@@ -46,6 +48,7 @@ type
     procedure LayoutRow(ADraw: Boolean; AIndex, ATextHeight: Integer; var AY, AWidth: Integer);
     procedure LayoutEntry(ADraw: Boolean; AIndex, ATextHeight: Integer; var AY, AWidth: Integer);
     procedure LayoutFooter(ADraw: Boolean; AY, ATextHeight: Integer; var AWidth: Integer);
+    /// <summary>Titel: in der Kurzform der Befehl mit dem einzigen Eintrag, sonst der Befehl.</summary>
     function Title: string;
   protected
     function Layout(ADraw: Boolean): TSize; override;
@@ -63,15 +66,21 @@ type
     function MoveRow(ADelta: Integer): Boolean;
     /// <summary>Eintrag AIndex wählen und melden; nicht übernehmbare bleiben ohne Wirkung.</summary>
     procedure Select(AIndex: Integer);
+    /// <summary>Fläche des Links „Übernehmen“.</summary>
     function AcceptRect: TRect;
     /// <summary>Gewählten Eintrag übernehmen (OnAccept); ohne Wahl nichts.</summary>
     procedure Accept;
+    /// <summary>Gezeigte Einträge.</summary>
     property Entries: TArray<TAtlasUnwrapEntry> read FEntries;
+    /// <summary>Gewählter Eintrag.</summary>
     property Row: Integer read FRow;
     /// <summary>Nur ein Eintrag: ohne Liste.</summary>
     property Compact: Boolean read FCompact;
+    /// <summary>Titel des Fensters.</summary>
     property Caption: string read Title;
+    /// <summary>Ein Eintrag wurde gewählt.</summary>
     property OnSelect: TAtlasUnwrapIndexEvent read FOnSelect write FOnSelect;
+    /// <summary>Ein Eintrag soll übernommen werden.</summary>
     property OnAccept: TAtlasUnwrapIndexEvent read FOnAccept write FOnAccept;
     /// <summary>Rechnungen für Wahl und Liste; vor ShowFor setzen.</summary>
     property Answers: IAtlasUnwrapAnswers read FAnswers write FAnswers;

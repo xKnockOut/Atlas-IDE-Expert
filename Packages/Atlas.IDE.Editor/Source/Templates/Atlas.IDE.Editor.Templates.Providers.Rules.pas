@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Templates.Providers.Rules;
-
-// Stellt die Rechnungen der Code-Vorlagen (#2656) als IAtlasTemplateRules für den Editorteil bereit: Ausdrücke
-// (Atlas.IDE.Editor.Templates.Expressions), Abfrage beim Server (.Answer) und mitgelieferte Vorlagen (.Builtins).
-// Die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Templates.Hosting.Scripts.
+﻿/// <summary>Stellt die Rechnungen der Code-Vorlagen als IAtlasTemplateRules für den Editorteil bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen der Code-Vorlagen (#2656) als IAtlasTemplateRules für den Editorteil bereit: Ausdrücke
+/// (Atlas.IDE.Editor.Templates.Expressions), Abfrage beim Server (.Answer) und mitgelieferte Vorlagen (.Builtins).
+/// Die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Templates.Hosting.Scripts.</remarks>
+unit Atlas.IDE.Editor.Templates.Providers.Rules;
 
 interface
 
@@ -13,12 +14,19 @@ uses
 type
   TAtlasTemplateRules = class(TInterfacedObject, IAtlasTemplateRules)
   public
+    /// <inheritdoc/>
     function Run(const AScript: string; const AValues: TAtlasTemplateValues): TAtlasTemplateRun;
+    /// <inheritdoc/>
     function NeedsServer(const AScript: string): Boolean;
+    /// <inheritdoc/>
     function Arguments(const AUri: string; ALine, ACharacter: Integer): string;
+    /// <inheritdoc/>
     function ReadAnswer(const AAnswer: TJSONValue; var AValues: TAtlasTemplateValues): Boolean;
+    /// <inheritdoc/>
     function IssueKey(const AKey: string): string;
+    /// <inheritdoc/>
     function Builtins(const ALanguage: string): TArray<TAtlasTemplateFile>;
+    /// <inheritdoc/>
     function UsesAtlas(const AScriptLanguages: TArray<string>): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasTemplateRules; static;

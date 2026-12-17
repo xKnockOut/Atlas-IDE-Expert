@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.Ghost;
-
-// Stellt Tasten, Schattentext und Prüfungen aus Atlas.IDE.Editor.Typing.GhostKeys, .LearnedSuggestions und
-// .SmartIndent als IAtlasGhostRules für den Editorteil bereit (#1890); die Composition reicht sie beim Anmelden an
-// Atlas.IDE.Editor.Typing.Hosting.Ghost.
+﻿/// <summary>Stellt Tasten, Schattentext und Prüfungen des Schattentexts als IAtlasGhostRules bereit.</summary>
+/// <remarks>
+/// Stellt Tasten, Schattentext und Prüfungen aus Atlas.IDE.Editor.Typing.GhostKeys, .LearnedSuggestions und
+/// .SmartIndent als IAtlasGhostRules für den Editorteil bereit (#1890); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.Typing.Hosting.Ghost.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.Ghost;
 
 interface
 
@@ -13,11 +14,17 @@ uses
 type
   TAtlasGhostRules = class(TInterfacedObject, IAtlasGhostRules)
   public
+    /// <inheritdoc/>
     function KeyOf(AKey: Word; AShift: TShiftState): TAtlasGhostKey;
+    /// <inheritdoc/>
     function NewText(const ABlock: string; AWritten: Integer): IAtlasGhostText;
+    /// <inheritdoc/>
     function Written(const ABlock, ACurrent: string): Integer;
+    /// <inheritdoc/>
     function EvidenceText(const AFileName: string; ALine: Integer): string;
+    /// <inheritdoc/>
     function Applies(const APreviousText: string): Boolean;
+    /// <inheritdoc/>
     function IsSource(const AFileName: string): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasGhostRules; static;

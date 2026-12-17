@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.CommentContinuation;
-
-// Kommentar beim Enter fortsetzen (#696) im Editor. Was sich ändert, rechnet
-// Atlas.IDE.Editor.Typing.CommentContinuation aus; hier bleiben Puffer und Cursor.
-// - Den Zeilenumbruch erkennt Atlas.IDE.Editor.Typing.Hosting.EnterWatch, ohne Enter zu
-//   binden; dieser Handler läuft dort als erster.
-// - Atlas schreibt das Präfix als eigenen Schreiber (CreateUndoableWriter):
-//   Strg+Z nimmt nur das Präfix zurück, der Zeilenumbruch bleibt.
-// Nur im Hauptthread.
+﻿/// <summary>Kommentar beim Enter fortsetzen im Editor: Puffer und Cursor.</summary>
+/// <remarks>
+/// Kommentar beim Enter fortsetzen (#696) im Editor. Was sich ändert, rechnet
+/// Atlas.IDE.Editor.Typing.CommentContinuation aus; hier bleiben Puffer und Cursor.
+/// - Den Zeilenumbruch erkennt Atlas.IDE.Editor.Typing.Hosting.EnterWatch, ohne Enter zu
+///   binden; dieser Handler läuft dort als erster.
+/// - Atlas schreibt das Präfix als eigenen Schreiber (CreateUndoableWriter):
+///   Strg+Z nimmt nur das Präfix zurück, der Zeilenumbruch bleibt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.CommentContinuation;
 
 interface
 
@@ -24,6 +25,7 @@ type
   public
     /// <summary>ARules rechnet die Fortsetzung.</summary>
     class procedure Install(const ARules: IAtlasCommentContinuationRules); static;
+    /// <summary>Meldet den Handler nach Enter ab und vergisst die Regeln.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.continueComments an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

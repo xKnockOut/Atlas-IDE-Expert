@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Typing.Adapters.GuardGhost;
-
-// Freigabe absichern als Anbieter des Schattentexts (#3254, IAtlasGhostProvider aus
-// Atlas.IDE.Base.Foundation.GhostSuggestions): fragt nach Enter hinter "X := TKlasse.Create;" die Vervollständigung
-// des Servers mit dem Auslöser Zeilenende und zeigt deren Absicherung als Block. Die Sitzung reicht die Composition
-// herein; nur sie erzeugt den Anbieter. Prepare im Hauptthread, die Anfrage danach im Hintergrund.
+﻿/// <summary>Freigabe absichern als Anbieter des Schattentexts: schlägt nach X := TKlasse.Create; den try-Block
+/// vor.</summary>
+/// <remarks>
+/// Freigabe absichern als Anbieter des Schattentexts (#3254, IAtlasGhostProvider aus
+/// Atlas.IDE.Base.Foundation.GhostSuggestions): fragt nach Enter hinter "X := TKlasse.Create;" die Vervollständigung
+/// des Servers mit dem Auslöser Zeilenende und zeigt deren Absicherung als Block. Die Sitzung reicht die Composition
+/// herein; nur sie erzeugt den Anbieter. Prepare im Hauptthread, die Anfrage danach im Hintergrund.</remarks>
+unit Atlas.IDE.Editor.Typing.Adapters.GuardGhost;
 
 interface
 
@@ -19,9 +21,13 @@ type
   public
     /// <summary>ASession liefert die laufende Sitzung oder nil.</summary>
     constructor Create(const ASession: TFunc<TLspSession>);
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     function Prepare(const AContext: TAtlasGhostContext): TAtlasGhostWork;
+    /// <inheritdoc/>
     procedure Accepted(const AProposal: TAtlasGhostProposal);
+    /// <inheritdoc/>
     procedure Rejected(const AProposal: TAtlasGhostProposal);
   end;
 
