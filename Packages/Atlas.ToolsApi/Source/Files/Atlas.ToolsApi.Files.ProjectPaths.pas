@@ -1,15 +1,18 @@
-﻿unit Atlas.ToolsApi.Files.ProjectPaths;
-
-// Pfadlisten der IDE für den Pfad-Editor (#781) über die Open Tools API und die Registry. Foundation des Plugins:
-// importiert kein Atlas.IDE-Feature. Nur im Hauptthread.
-// - TAtlasIdeProjectPaths: der Suchpfad (DCC_UnitSearchPath) je Ebene des Projekts: Basis, Basis je Plattform, jede
-//   Konfiguration und je Konfiguration die Plattformen. Gelesen und geschrieben wird der Wert, den die Ebene selbst
-//   trägt (mit dem Verweis $(DCC_UnitSearchPath) auf die Ebene darüber), über TAtlasIdeOptionLevels; das Projekt gilt
-//   danach als geändert.
-// - TAtlasIdeLibraryPaths: der Bibliothekspfad je Plattform steht in der Registry der IDE (HKCU\<Basisschlüssel>\
-//   Library\<Plattform>\Search Path); IOTAEnvironmentOptions liefert ihn nicht zuverlässig für jede Plattform.
-//   Schreiben geht in die Registry; hat die IDE denselben Wert noch im Speicher (Tools › Optionen), setzt Write ihn
-//   dort mit, sonst würde die IDE die Änderung beim Beenden überschreiben.
+﻿/// <summary>Pfadlisten der IDE für den Pfad-Editor (#781): Suchpfad je Ebene des Projekts und Bibliothekspfade aus der
+/// Registry.</summary>
+/// <remarks>
+/// Pfadlisten der IDE für den Pfad-Editor (#781) über die Open Tools API und die Registry. Foundation des Plugins:
+/// importiert kein Atlas.IDE-Feature. Nur im Hauptthread.
+/// - TAtlasIdeProjectPaths: der Suchpfad (DCC_UnitSearchPath) je Ebene des Projekts: Basis, Basis je Plattform, jede
+///   Konfiguration und je Konfiguration die Plattformen. Gelesen und geschrieben wird der Wert, den die Ebene selbst
+///   trägt (mit dem Verweis $(DCC_UnitSearchPath) auf die Ebene darüber), über TAtlasIdeOptionLevels; das Projekt gilt
+///   danach als geändert.
+/// - TAtlasIdeLibraryPaths: der Bibliothekspfad je Plattform steht in der Registry der IDE
+///   (HKCU\&lt;Basisschlüssel&gt;\
+///   Library\&lt;Plattform&gt;\Search Path); IOTAEnvironmentOptions liefert ihn nicht zuverlässig für jede Plattform.
+///   Schreiben geht in die Registry; hat die IDE denselben Wert noch im Speicher (Tools › Optionen), setzt Write ihn
+///   dort mit, sonst würde die IDE die Änderung beim Beenden überschreiben.</remarks>
+unit Atlas.ToolsApi.Files.ProjectPaths;
 
 interface
 

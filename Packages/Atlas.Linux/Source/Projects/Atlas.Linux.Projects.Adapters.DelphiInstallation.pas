@@ -1,10 +1,12 @@
-﻿unit Atlas.Linux.Projects.Adapters.DelphiInstallation;
-
-// Platform-Feature "Projects" für Linux (#1109): Gegenstück zu
-// Atlas.Windows.Projects.Adapters.DelphiInstallation. Unter Linux gibt es kein RAD
-// Studio und keine Registry; Versions ist leer, Latest nil, und Create meldet
-// wie unter Windows für eine fehlende Version EProjectError. Der Server
-// indiziert dann nur das Projekt selbst (ohne RTL und VCL der Installation).
+﻿/// <summary>Delphi-Installationen unter Linux: keine; der Server indiziert dann nur das Projekt (Platform-Feature
+/// Projects, #1109).</summary>
+/// <remarks>
+/// Platform-Feature "Projects" für Linux (#1109): Gegenstück zu
+/// Atlas.Windows.Projects.Adapters.DelphiInstallation. Unter Linux gibt es kein RAD
+/// Studio und keine Registry; Versions ist leer, Latest nil, und Create meldet
+/// wie unter Windows für eine fehlende Version EProjectError. Der Server
+/// indiziert dann nur das Projekt selbst (ohne RTL und VCL der Installation).</remarks>
+unit Atlas.Linux.Projects.Adapters.DelphiInstallation;
 
 interface
 
@@ -25,9 +27,14 @@ type
     /// <summary>Löst EProjectError aus: Unter Linux ist keine Version installiert.</summary>
     constructor Create(const AVersion: string);
     { ILibraryPathProvider }
+    /// <inheritdoc/>
     function LibraryPaths(const APlatform: string): TArray<string>;
+    /// <inheritdoc/>
     function BrowsingPaths(const APlatform: string): TArray<string>;
+    /// <inheritdoc/>
     function Variables: TArray<TPair<string, string>>;
+    /// <summary>Verlangte Delphi-Version (BDS-Version wie „23.0“); unter Linux nie nutzbar, weil Create immer mit
+    /// EProjectError endet.</summary>
     property Version: string read FVersion;
   end;
 

@@ -1,11 +1,13 @@
-﻿unit Atlas.Text.Defines;
-
-// Bedingte Symbole des Delphi-Compilers, gemeinsam für Server und Plugin
-//: welche Symbole der Compiler für Plattform und Version selbst
-// setzt, die Compilerversion zur BDS-Version der Registry und ob ein Name
-// überhaupt ein Symbol des Compilers ist (auf irgendeiner Plattform, in
-// irgendeiner Version). Der Server wertet damit $IFDEF aus (Präprozessor),
-// das Plugin prüft damit Defines ohne Quelle (#759).
+﻿/// <summary>Bedingte Symbole des Delphi-Compilers: welche er je Plattform und Version selbst setzt und ob ein Name
+/// überhaupt eines ist.</summary>
+/// <remarks>
+/// Bedingte Symbole des Delphi-Compilers, gemeinsam für Server und Plugin:
+/// welche Symbole der Compiler für Plattform und Version selbst
+/// setzt, die Compilerversion zur BDS-Version der Registry und ob ein Name
+/// überhaupt ein Symbol des Compilers ist (auf irgendeiner Plattform, in
+/// irgendeiner Version). Der Server wertet damit $IFDEF aus (Präprozessor),
+/// das Plugin prüft damit Defines ohne Quelle (#759).</remarks>
+unit Atlas.Text.Defines;
 
 interface
 

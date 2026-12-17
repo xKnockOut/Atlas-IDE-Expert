@@ -1,13 +1,15 @@
-﻿unit Atlas.Linux.Process.ExitCodes;
-
-// Ende eines TProcess unter Linux (#4033), gemeinsam für den Compiler-Läufer
-// (Atlas.Linux.Compiler.Adapters.ProcessRunner) und den Läufer für git und svn (Adapters.VersionControl.LinuxRunner).
-// TProcess legt in FExitCode je nach Weg verschiedene Dinge ab: Running (PeekExitStatus) den rohen Status von
-// waitpid, WaitOnExit (WaitProcess) den schon ausgewerteten Code oder nach einem Signal dessen negative Nummer.
-// ExitCode wertet beides als rohen Status aus und liefert nach WaitOnExit für jeden Code mit gesetzten unteren sieben
-// Bits 0 (#3990); ExitStatus allein ist mehrdeutig (15 = Code 15 oder SIGTERM). Terminate mischt beide Wege. Deshalb
-// holt WaitFor den Prozess immer über Running ab und wertet den rohen Status selbst aus, und Kill beendet ihn, ohne
-// ihn abzuholen.
+﻿/// <summary>Liest den Exit-Code eines TProcess unter Linux eindeutig, gleich ob er über Running, WaitOnExit oder
+/// Terminate endete (#4033).</summary>
+/// <remarks>
+/// Ende eines TProcess unter Linux (#4033), gemeinsam für den Compiler-Läufer
+/// (Atlas.Linux.Compiler.Adapters.ProcessRunner) und den Läufer für git und svn (Adapters.VersionControl.LinuxRunner).
+/// TProcess legt in FExitCode je nach Weg verschiedene Dinge ab: Running (PeekExitStatus) den rohen Status von
+/// waitpid, WaitOnExit (WaitProcess) den schon ausgewerteten Code oder nach einem Signal dessen negative Nummer.
+/// ExitCode wertet beides als rohen Status aus und liefert nach WaitOnExit für jeden Code mit gesetzten unteren sieben
+/// Bits 0 (#3990); ExitStatus allein ist mehrdeutig (15 = Code 15 oder SIGTERM). Terminate mischt beide Wege. Deshalb
+/// holt WaitFor den Prozess immer über Running ab und wertet den rohen Status selbst aus, und Kill beendet ihn, ohne
+/// ihn abzuholen.</remarks>
+unit Atlas.Linux.Process.ExitCodes;
 
 interface
 

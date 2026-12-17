@@ -16,7 +16,9 @@ type
     StatusBarLiveOnHint, StatusBarLiveOffHint, StatusBarLastCheck, StatusBarMethodJump, StatusBarNoMethod,
     StatusBarNoFindingOfKind, StatusBarStatusClicks, StatusBarReady, StatusBarRecheckClick, StatusBarRechecking,
     StatusBarProjectProgress, StatusBarPausedDebugger, StatusBarProjectDone, StatusBarProjectPaused,
-    StatusBarStatusServer, StatusBarManual, StatusBarLiveManualHint, StatusBarCheckFileClick);
+    StatusBarStatusServer, StatusBarManual, StatusBarLiveManualHint, StatusBarCheckFileClick,
+    // Nur neuer Code (#2374): Die Zähler zählen nur Befunde in geänderten Zeilen.
+    StatusBarNewCodeHint);
 
   TAtlasStatusBarStrings = class
   public
@@ -68,7 +70,8 @@ const
      'Doppelklick: Fenster „Atlas-Server“',
      'manuell',
      'Prüft nur auf Anforderung (problems.update manual).',
-     'Klick: Datei jetzt prüfen'),
+     'Klick: Datei jetzt prüfen',
+     '◉ Nur neuer Code: gezählt sind nur Befunde in geänderten Zeilen. '),
     ('Customize bar …',
      'Server status',
      'Findings in this unit',
@@ -104,7 +107,8 @@ const
      'Double-click: “Atlas server” window',
      'manual',
      'Checks only on request (problems.update manual).',
-     'Click: check this file now'));
+     'Click: check this file now',
+     '◉ New code only: only findings in changed lines are counted. '));
 
 { TAtlasStatusBarStrings }
 

@@ -1,19 +1,21 @@
-﻿unit Atlas.Text.Anonymize;
-
-// Anonymisierung für Fehlerberichte (#108), gemeinsam für Server und Plugin
-//, damit beide Teile eines Berichts dieselben Regeln haben:
-// - Gekennzeichnete Werte (Atlas.Text.LogMarks, #1478): Name zu <name>, Text
-//   zu <text>, Pfad wie unten bzw. ohne erkennbaren Ort zu <datei> mit Endung.
-// - Pfade unter einem Arbeitsbereich werden zu <ws>/<datei> mit der Endung
-//   (ohne Unterordner und Dateiname), alle anderen
-//   absoluten Pfade und Datei-URIs zu <pfad>.
-// - Benutzer- und Rechnername zu <benutzer>; in Protokollzeilen zusätzlich
-//   Text in Anführungszeichen zu <wert>.
-// - Einstellungen als JSON (AnonymizeJsonValues, #1478): Schlüssel, Zahlen und
-//   Wahrheitswerte bleiben, Textwerte nur, wenn sie wie ein Schlüsselwort
-//   aussehen (Regelkennung, Stufe, Aufzählungswert wie "warning" oder
-//   "unused-unit", Standardkonfiguration und -plattform); Unit-Namen, Muster,
-//   Adressen und Pfade werden <wert>.
+﻿/// <summary>Anonymisiert Fehlerberichte (#108) für Server und Plugin nach denselben Regeln: gekennzeichnete Werte,
+/// Pfade, Benutzer- und Rechnernamen sowie Textwerte in Einstellungen.</summary>
+/// <remarks>
+/// Anonymisierung für Fehlerberichte (#108), gemeinsam für Server und Plugin,
+/// damit beide Teile eines Berichts dieselben Regeln haben:
+/// - Gekennzeichnete Werte (Atlas.Text.LogMarks, #1478): Name zu &lt;name&gt;, Text
+///   zu &lt;text&gt;, Pfad wie unten bzw. ohne erkennbaren Ort zu &lt;datei&gt; mit Endung.
+/// - Pfade unter einem Arbeitsbereich werden zu &lt;ws&gt;/&lt;datei&gt; mit der Endung
+///   (ohne Unterordner und Dateiname), alle anderen
+///   absoluten Pfade und Datei-URIs zu &lt;pfad&gt;.
+/// - Benutzer- und Rechnername zu &lt;benutzer&gt;; in Protokollzeilen zusätzlich
+///   Text in Anführungszeichen zu &lt;wert&gt;.
+/// - Einstellungen als JSON (AnonymizeJsonValues, #1478): Schlüssel, Zahlen und
+///   Wahrheitswerte bleiben, Textwerte nur, wenn sie wie ein Schlüsselwort
+///   aussehen (Regelkennung, Stufe, Aufzählungswert wie "warning" oder
+///   "unused-unit", Standardkonfiguration und -plattform); Unit-Namen, Muster,
+///   Adressen und Pfade werden &lt;wert&gt;.</remarks>
+unit Atlas.Text.Anonymize;
 
 interface
 

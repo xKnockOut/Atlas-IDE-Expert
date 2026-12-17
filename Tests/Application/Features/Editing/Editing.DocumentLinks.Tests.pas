@@ -47,8 +47,16 @@ uses
   Atlas.Tests.Lists;
 
 const
-  cDir = 'C:\Proj\';
+  // Ordner der Unit und Suchpfad mit der Wurzel der Plattform: Die Verweise laufen auch unter FPC/Linux.
+  cDir = {$IFDEF MSWINDOWS}'C:\Proj\'{$ELSE}'/Proj/'{$ENDIF};
+  cLib = {$IFDEF MSWINDOWS}'D:\Lib'{$ELSE}'/Lib'{$ENDIF};
   cUnitFile = cDir + 'Main.pas';
+
+/// <summary>Relativer Pfad mit dem Trenner der Plattform ('Sub Dir\A.inc').</summary>
+function Native(const APath: string): string;
+begin
+  Result := StringReplace(APath, '\', PathDelim, [rfReplaceAll]);
+end;
 
 function Exists(const AFiles: array of string): TFileExistsFunc;
 var
@@ -97,9 +105,9 @@ procedure TDocumentLinksTests.IncludeWithQuotesAndLongForm;
 var
   mFound: TArray<TDocumentLink>;
 begin
-  mFound := Links('{$INCLUDE ''Sub Dir\A.inc''} (*$I B.inc*)', [cDir + 'Sub Dir\A.inc', cDir + 'B.inc']);
+  mFound := Links('{$INCLUDE ''Sub Dir\A.inc''} (*$I B.inc*)', [cDir + Native('Sub Dir\A.inc'), cDir + 'B.inc']);
   Assert.AreEqual<NativeInt>(2, Length(mFound));
-  Assert.AreEqual(cDir + 'Sub Dir\A.inc', mFound[0].Target);
+  Assert.AreEqual(cDir + Native('Sub Dir\A.inc'), mFound[0].Target);
   AssertRange(mFound[0], 0, 11, 24);
   Assert.AreEqual(cDir + 'B.inc', mFound[1].Target);
   AssertRange(mFound[1], 0, 32, 37);
@@ -109,9 +117,9 @@ procedure TDocumentLinksTests.IncludeFromSearchPath;
 var
   mFound: TArray<TDocumentLink>;
 begin
-  mFound := Links('{$I Shared.inc}', ['D:\Lib\Shared.inc'], ['D:\Lib']);
+  mFound := Links('{$I Shared.inc}', [cLib + PathDelim + 'Shared.inc'], [cLib]);
   Assert.AreEqual<NativeInt>(1, Length(mFound));
-  Assert.AreEqual('D:\Lib\Shared.inc', mFound[0].Target);
+  Assert.AreEqual(cLib + PathDelim + 'Shared.inc', mFound[0].Target);
 end;
 
 procedure TDocumentLinksTests.ResourceWithStarUsesUnitName;
@@ -158,10 +166,10 @@ procedure TDocumentLinksTests.UrlAndFileInString;
 var
   mFound: TArray<TDocumentLink>;
 begin
-  mFound := Links('S := ''https://x.de''; T := ''Daten\Liste.txt'';', [cDir + 'Daten\Liste.txt']);
+  mFound := Links('S := ''https://x.de''; T := ''Daten\Liste.txt'';', [cDir + Native('Daten\Liste.txt')]);
   Assert.AreEqual<NativeInt>(2, Length(mFound));
   Assert.AreEqual('https://x.de', mFound[0].Target);
-  Assert.AreEqual(cDir + 'Daten\Liste.txt', mFound[1].Target);
+  Assert.AreEqual(cDir + Native('Daten\Liste.txt'), mFound[1].Target);
   AssertRange(mFound[1], 0, 27, 42);
 end;
 

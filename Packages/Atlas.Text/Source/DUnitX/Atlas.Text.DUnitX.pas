@@ -1,35 +1,37 @@
-﻿unit Atlas.Text.DUnitX;
-
-// DUnitX-Tests im Quelltext erkennen, gemeinsam für Server und Plugin
-// (#69, #154, #585): Attribute nach dem Namen ([TestFixture],
-// [DUnitX.Attributes.TestFixture], [TestFixtureAttribute], [Test],
-// [TestCase('Name', '1,2')], [Ignore('Grund')], [Category('Langsam')],
-// [Setup] …), Fixtures und Testmethoden einer Unit mit ihren Zeilen.
-//
-// Die Erkennung braucht keine Namensauflösung: Sie liest die Tokens der Unit
-// (Kommentare, Direktiven und Zeichenketten überspringt sie) und erkennt
-// - Fixtures: Klassen mit [TestFixture] oder einem Aufruf
-//   RegisterTestFixture(TKlasse) in der Unit,
-// - Tests: Methoden einer Fixture mit [Test] oder [TestCase] sowie
-//   published-Methoden ohne Attribut (DUnitX behandelt sie wie DUnit als Test);
-//   [Test(False)] und die Methoden mit [Setup], [TearDown], [SetupFixture]
-//   oder [TearDownFixture] sind keine Tests,
-// - die Zeile des Methodenkopfs im implementation-Teil, die der ersten
-//   Anweisung (Haltepunkt beim Test-Debuggen, #585) und die des
-//   abschließenden end (lokale Routinen, Typen mit end und asm-Blöcke
-//   werden übersprungen),
-// - die Zeile jedes [TestCase] (einzelne Fälle ausführen, #585).
-// Zeilen sind 0-basiert. Der volle Name eines Tests in DUnitX ist
-// Unit.Fixture.Methode, bei [TestCase] Unit.Fixture.Methode.Fall (beginnt der
-// Fall mit „(“, ohne Punkt). --run (TNameFilter von DUnitX) trifft einen Test,
-// wenn ein Name ein Anfang des vollen Namens seiner Fixture oder genau sein
-// voller Name ist; Unit.Fixture.Methode trifft die Fälle eines [TestCase]
-// darum nicht. Die Befehlszeile bildet Atlas.Text.DUnitX.CommandLine.
-// Für „veraltete“ Testergebnisse (#1770) liefert die Unit eine Prüfsumme
-// über Zeilen ohne Kommentare und Leerraum und die Units der uses-Klauseln.
-// Kategorien aus [Category('A,B')] an Fixture und Test (Testlisten, #2167):
-// nur als Zeichenkette geschrieben; eine Konstante als Argument erkennt das
-// Lesen ohne Namensauflösung nicht.
+﻿/// <summary>Erkennt DUnitX-Fixtures und Testmethoden im Quelltext ohne Namensauflösung, mit ihren Zeilen (#69, #154,
+/// #585).</summary>
+/// <remarks>
+/// DUnitX-Tests im Quelltext erkennen, gemeinsam für Server und Plugin
+/// (#69, #154, #585): Attribute nach dem Namen ([TestFixture],
+/// [DUnitX.Attributes.TestFixture], [TestFixtureAttribute], [Test],
+/// [TestCase('Name', '1,2')], [Ignore('Grund')], [Category('Langsam')],
+/// [Setup] …), Fixtures und Testmethoden einer Unit mit ihren Zeilen.
+///
+/// Die Erkennung braucht keine Namensauflösung: Sie liest die Tokens der Unit
+/// (Kommentare, Direktiven und Zeichenketten überspringt sie) und erkennt
+/// - Fixtures: Klassen mit [TestFixture] oder einem Aufruf
+///   RegisterTestFixture(TKlasse) in der Unit,
+/// - Tests: Methoden einer Fixture mit [Test] oder [TestCase] sowie
+///   published-Methoden ohne Attribut (DUnitX behandelt sie wie DUnit als Test);
+///   [Test(False)] und die Methoden mit [Setup], [TearDown], [SetupFixture]
+///   oder [TearDownFixture] sind keine Tests,
+/// - die Zeile des Methodenkopfs im implementation-Teil, die der ersten
+///   Anweisung (Haltepunkt beim Test-Debuggen, #585) und die des
+///   abschließenden end (lokale Routinen, Typen mit end und asm-Blöcke
+///   werden übersprungen),
+/// - die Zeile jedes [TestCase] (einzelne Fälle ausführen, #585).
+/// Zeilen sind 0-basiert. Der volle Name eines Tests in DUnitX ist
+/// Unit.Fixture.Methode, bei [TestCase] Unit.Fixture.Methode.Fall (beginnt der
+/// Fall mit „(“, ohne Punkt). --run (TNameFilter von DUnitX) trifft einen Test,
+/// wenn ein Name ein Anfang des vollen Namens seiner Fixture oder genau sein
+/// voller Name ist; Unit.Fixture.Methode trifft die Fälle eines [TestCase]
+/// darum nicht. Die Befehlszeile bildet Atlas.Text.DUnitX.CommandLine.
+/// Für „veraltete“ Testergebnisse (#1770) liefert die Unit eine Prüfsumme
+/// über Zeilen ohne Kommentare und Leerraum und die Units der uses-Klauseln.
+/// Kategorien aus [Category('A,B')] an Fixture und Test (Testlisten, #2167):
+/// nur als Zeichenkette geschrieben; eine Konstante als Argument erkennt das
+/// Lesen ohne Namensauflösung nicht.</remarks>
+unit Atlas.Text.DUnitX;
 
 interface
 

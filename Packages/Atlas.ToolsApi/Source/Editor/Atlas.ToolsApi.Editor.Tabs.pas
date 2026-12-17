@@ -1,9 +1,8 @@
-﻿unit Atlas.ToolsApi.Editor.Tabs;
-
-// Reiter des obersten Editorfensters der IDE: Die Open Tools API nennt keine Reihenfolge der Reiter. Das
-// Editorfenster führt sie in einem Steuerelement „TabControl“ (TTabSet-Abkömmling) mit der veröffentlichten
-// Eigenschaft „Tabs“; deren Beschriftungen ordnet TAtlasEditorTabOrder den offenen Dateien zu. Genutzt von
-// „Fortsetzen“ der Willkommensseite und vom IDE-Zustand für KI-Assistenten (#2050). Nur im Hauptthread.
+﻿/// <summary>Reiter des obersten Editorfensters der IDE: Die Open Tools API nennt keine Reihenfolge der Reiter. Das
+/// Editorfenster führt sie in einem Steuerelement „TabControl“ (TTabSet-Abkömmling) mit der veröffentlichten
+/// Eigenschaft „Tabs“; deren Beschriftungen ordnet TAtlasEditorTabOrder den offenen Dateien zu. Genutzt von
+/// „Fortsetzen“ der Willkommensseite und vom IDE-Zustand für KI-Assistenten (#2050). Nur im Hauptthread.</summary>
+unit Atlas.ToolsApi.Editor.Tabs;
 
 interface
 

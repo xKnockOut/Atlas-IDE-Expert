@@ -1,7 +1,6 @@
-﻿unit Atlas.ToolsApi.Debugger.Services;
-
-// Debugger der IDE (IOTADebuggerServices) für Base und Module: eine Stelle, die den Dienst holt, statt einer
-// eigenen Abfrage in jeder Unit. Nur im Hauptthread.
+﻿/// <summary>Debugger der IDE (IOTADebuggerServices) für Base und Module: eine Stelle, die den Dienst holt, statt einer
+/// eigenen Abfrage in jeder Unit. Nur im Hauptthread.</summary>
+unit Atlas.ToolsApi.Debugger.Services;
 
 interface
 

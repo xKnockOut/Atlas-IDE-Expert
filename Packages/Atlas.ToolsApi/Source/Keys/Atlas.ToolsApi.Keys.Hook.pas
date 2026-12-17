@@ -1,14 +1,16 @@
-﻿unit Atlas.ToolsApi.Keys.Hook;
-
-// Tastatur-Hook des Hauptthreads für die Fenster von Atlas (#410, #436). Er ist
-// nur installiert, solange mindestens ein Fenster offen ist und Tasten braucht;
-// sonst berührt Atlas keine Taste. Keine Tastaturbindung der IDE: Eine Bindung für
-// Pfeile, Enter, Tab, Pos1, Ende oder Esc nimmt sie dem Editor auch bei
-// geschlossenem Fenster weg, weil er sie ohne eigenen Handler verarbeitet.
-// Die Clients werden nach Priorität gefragt (kleiner zuerst): Esc schließt zuerst
-// die Vervollständigung, dann den Parameter-Hint. Gewollte Tasten erreichen den
-// Editor nicht (Drücken und Loslassen) und werden per ForceQueue nach der
-// Nachrichtenverarbeitung ausgeführt, nicht im Hook.
+﻿/// <summary>Tastatur-Hook des Hauptthreads für die Atlas-Fenster, nur installiert, solange ein Fenster Tasten braucht
+/// (#410, #436).</summary>
+/// <remarks>
+/// Tastatur-Hook des Hauptthreads für die Fenster von Atlas (#410, #436). Er ist
+/// nur installiert, solange mindestens ein Fenster offen ist und Tasten braucht;
+/// sonst berührt Atlas keine Taste. Keine Tastaturbindung der IDE: Eine Bindung für
+/// Pfeile, Enter, Tab, Pos1, Ende oder Esc nimmt sie dem Editor auch bei
+/// geschlossenem Fenster weg, weil er sie ohne eigenen Handler verarbeitet.
+/// Die Clients werden nach Priorität gefragt (kleiner zuerst): Esc schließt zuerst
+/// die Vervollständigung, dann den Parameter-Hint. Gewollte Tasten erreichen den
+/// Editor nicht (Drücken und Loslassen) und werden per ForceQueue nach der
+/// Nachrichtenverarbeitung ausgeführt, nicht im Hook.</remarks>
+unit Atlas.ToolsApi.Keys.Hook;
 
 interface
 
@@ -27,7 +29,9 @@ type
     /// <summary>Führt die Taste aus; im Hauptthread nach der Nachrichtenverarbeitung.</summary>
     procedure HandleKey(AKey: Word; AShift: TShiftState); virtual; abstract;
   public
+    /// <summary>Client mit der Priorität APriority; kleiner wird zuerst gefragt.</summary>
     constructor Create(APriority: Integer);
+    /// <summary>Reihenfolge der Abfrage im Hook; kleiner zuerst.</summary>
     property Priority: Integer read FPriority;
   end;
 
@@ -37,7 +41,9 @@ type
     class procedure Add(AClient: TAtlasKeyClient); static;
     /// <summary>Meldet AClient ab; entfernt den Hook beim letzten. Vor dem Freigeben aufrufen.</summary>
     class procedure Remove(AClient: TAtlasKeyClient); static;
+    /// <summary>Ist AClient gerade angemeldet?</summary>
     class function Contains(AClient: TAtlasKeyClient): Boolean; static;
+    /// <summary>Ist der Tastatur-Hook gerade installiert (mindestens ein Client angemeldet)?</summary>
     class function Installed: Boolean; static;
     /// <summary>Gedrückte Umschalt-, Strg- und Alt-Taste (ohne Maustasten).</summary>
     class function CurrentShift: TShiftState; static;

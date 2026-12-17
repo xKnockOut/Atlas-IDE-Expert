@@ -16,6 +16,8 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    [Test]
+    procedure FormattedTextsFollowLanguage;
   end;
 
 implementation
@@ -73,6 +75,20 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasQueryStringsTests.FormattedTextsFollowLanguage;
+begin
+  AssertInBothLanguages('7 Zeilen als CSV in die Zwischenablage kopiert.', 'Copied 7 rows as CSV to the clipboard.',
+    function: string
+    begin
+      Result := TAtlasQueryStrings.Fmt(TAtlasQueryTextId.QueryCopied, [7]);
+    end);
+  AssertInBothLanguages('In atlas.json als Regel query:gross gespeichert.', 'Saved in atlas.json as rule query:gross.',
+    function: string
+    begin
+      Result := TAtlasQueryStrings.Fmt(TAtlasQueryTextId.QueryRuleSaved, ['atlas.json', 'gross']);
+    end);
 end;
 
 initialization

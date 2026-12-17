@@ -34,6 +34,18 @@ type
     procedure SavedQueryReplacesSameName;
     [Test]
     procedure RequestParams;
+    [Test]
+    procedure BooleanCellsAsText;
+    [Test]
+    procedure RowWithoutObjectHasEmptyCells;
+    [Test]
+    procedure TiesBreakByCharacterThenServerOrder;
+    [Test]
+    procedure UnknownEntityIsNotFound;
+    [Test]
+    procedure ModelReadsAnswerAndCatalog;
+    [Test]
+    procedure ModelCompletesSavesAndBuildsRequests;
   end;
 
 /// <summary>Beispielantwort von atlas/query bzw. atlas/queryCatalog (auch für die Tests des Fensters).</summary>
@@ -312,6 +324,107 @@ begin
   Assert.AreEqual('{"uri":"file:///C:/P/A.dproj","query":"units where usedBy = 0","limit":500,"format":"json"}',
     TAtlasQueryRequest.Params('file:///C:/P/A.dproj', 'units where usedBy = 0', 500));
   Assert.AreEqual('{"uri":"file:///C:/P/A.dproj"}', TAtlasQueryRequest.CatalogParams('file:///C:/P/A.dproj'));
+end;
+
+procedure TAtlasQueryModelTests.BooleanCellsAsText;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  Assert.IsTrue(TAtlasQueryAnswer.Parse('{"enabled": true, "data": {"columns": ["abstract"], "rows": [' +
+    '{"path": "A.pas", "values": {"abstract": true}}, {"path": "B.pas", "values": {"abstract": false}}]}}',
+    mAnswer));
+  Assert.AreEqual('ja', mAnswer.Rows[0].Cells[0].Text);
+  Assert.AreEqual('nein', mAnswer.Rows[1].Cells[0].Text);
+  Assert.IsTrue(mAnswer.Rows[1].Cells[0].HasValue, 'false ist ein Wert');
+  Assert.IsFalse(mAnswer.Rows[1].Cells[0].IsNumber);
+end;
+
+procedure TAtlasQueryModelTests.RowWithoutObjectHasEmptyCells;
+var
+  mAnswer: TAtlasQueryAnswer;
+  mLines: TArray<string>;
+begin
+  // Eine Zeile, die kein Objekt ist, bleibt leer, verschiebt aber keine Spalten der CSV.
+  Assert.IsTrue(TAtlasQueryAnswer.Parse('{"enabled": true, "data": {"columns": ["name", "line"], "rows": [42, ' +
+    '{"path": "A.pas", "values": {"name": "TA", "line": 3}}]}}', mAnswer));
+  Assert.AreEqual(Integer(2), Integer(Length(mAnswer.Rows)));
+  Assert.AreEqual(Integer(0), Integer(Length(mAnswer.Rows[0].Cells)));
+  Assert.AreEqual('', mAnswer.Rows[0].Path);
+  mLines := mAnswer.Csv.Split([sLineBreak]);
+  Assert.AreEqual(';;;', mLines[1]);
+  Assert.AreEqual('TA;3;A.pas;', mLines[2]);
+end;
+
+procedure TAtlasQueryModelTests.TiesBreakByCharacterThenServerOrder;
+var
+  mAnswer: TAtlasQueryAnswer;
+begin
+  // Gleicher Wert, Pfad und Zeile: erst die Spalte, dann die Reihenfolge des Servers entscheidet.
+  Assert.IsTrue(TAtlasQueryAnswer.Parse('{"enabled": true, "data": {"columns": ["name", "kind"], "rows": [' +
+    '{"path": "U.pas", "line": 5, "character": 9, "values": {"name": "B", "kind": "x"}}, ' +
+    '{"path": "U.pas", "line": 5, "character": 2, "values": {"name": "C", "kind": "x"}}, ' +
+    '{"path": "U.pas", "line": 5, "character": 2, "values": {"name": "A", "kind": "x"}}]}}', mAnswer));
+  // Erst nach Namen, damit A vor C steht: Die Reihenfolge des Servers muss C wieder nach vorn holen.
+  mAnswer.Sort(0, False);
+  Assert.AreEqual('A,B,C', Names(mAnswer));
+  mAnswer.Sort(1, False);
+  Assert.AreEqual('C,A,B', Names(mAnswer));
+  mAnswer.Sort(1, True);
+  Assert.AreEqual('C,A,B', Names(mAnswer), 'Gleichstand bleibt aufsteigend nach Ort');
+end;
+
+procedure TAtlasQueryModelTests.UnknownEntityIsNotFound;
+var
+  mEntity: TAtlasQueryEntity;
+begin
+  Assert.IsFalse(Catalog.TryEntity('methods', mEntity));
+  Assert.AreEqual('', mEntity.Name);
+  Assert.AreEqual(Integer(0), Integer(Length(mEntity.Fields)));
+end;
+
+procedure TAtlasQueryModelTests.ModelReadsAnswerAndCatalog;
+var
+  mModel: IAtlasQueryModel;
+  mAnswer: TAtlasQueryAnswer;
+  mCatalog: TAtlasQueryCatalog;
+begin
+  mModel := TAtlasQueryModel.Create;
+  Assert.IsTrue(mModel.ParseAnswer(cAnswer, mAnswer));
+  Assert.AreEqual(Integer(3), Integer(Length(mAnswer.Rows)));
+  Assert.IsFalse(mModel.ParseAnswer('kein json', mAnswer));
+  Assert.IsTrue(mModel.ParseAnswer(cAnswer, mAnswer));
+  mModel.SortAnswer(mAnswer, 3, True);
+  Assert.AreEqual('TA,TB,TC;x', Names(mAnswer));
+  Assert.AreEqual('name;unit;line;methods;path;inferred', mModel.AnswerCsv(mAnswer).Split([sLineBreak])[0]);
+  Assert.IsTrue(mModel.ParseCatalog(cCatalog, mCatalog));
+  Assert.AreEqual(Integer(2), Integer(Length(mCatalog.Entities)));
+  Assert.IsFalse(mModel.ParseCatalog('[]', mCatalog));
+end;
+
+procedure TAtlasQueryModelTests.ModelCompletesSavesAndBuildsRequests;
+var
+  mModel: IAtlasQueryModel;
+  mStart: Integer;
+  mPrefix, mPredicate: string;
+  mQuery: TAtlasSavedQuery;
+begin
+  mModel := TAtlasQueryModel.Create;
+  Assert.AreEqual('classes', Texts(mModel.Suggest(Catalog, 'cl', 2, mStart)));
+  Assert.AreEqual(0, mStart);
+  Assert.IsTrue(mModel.SymbolPredicate('classes where implements IF', 27, mStart, mPrefix, mPredicate));
+  Assert.AreEqual('implements', mPredicate);
+  Assert.AreEqual('IF', mPrefix);
+  Assert.AreEqual(25, mStart);
+  Assert.IsTrue(mModel.ValidName('gross'));
+  Assert.IsFalse(mModel.ValidName('gross klein'));
+  mQuery := Default(TAtlasSavedQuery);
+  mQuery.Name := 'leer';
+  mQuery.Query := 'units where usedBy = 0';
+  Assert.AreEqual('[{"name":"leer","query":"units where usedBy = 0","severity":"hint"}]',
+    mModel.WithQuery('', mQuery, 'hint', ''));
+  Assert.AreEqual('{"uri":"file:///P.dproj","query":"units","limit":5,"format":"json"}',
+    mModel.QueryParams('file:///P.dproj', 'units', 5));
+  Assert.AreEqual('{"uri":"file:///P.dproj"}', mModel.CatalogParams('file:///P.dproj'));
 end;
 
 initialization

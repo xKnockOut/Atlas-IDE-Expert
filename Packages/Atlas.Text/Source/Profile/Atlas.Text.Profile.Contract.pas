@@ -1,8 +1,7 @@
-﻿unit Atlas.Text.Profile.Contract;
-
-// Profil eines Laufs (#2057) als Werttypen für Verträge (#3093): Rahmen, Stapel und Profil führen Contracts des
-// Debuggers in ihren Signaturen. Sammeln, Lesen, Schreiben und Ablage bleiben in Atlas.Text.Profile (dort auch als
-// Alias).
+﻿/// <summary>Profil eines Laufs (#2057) als Werttypen für Verträge (#3093): Rahmen, Stapel und Profil führen Contracts
+/// des Debuggers in ihren Signaturen. Sammeln, Lesen, Schreiben und Ablage bleiben in Atlas.Text.Profile (dort auch als
+/// Alias).</summary>
+unit Atlas.Text.Profile.Contract;
 
 interface
 

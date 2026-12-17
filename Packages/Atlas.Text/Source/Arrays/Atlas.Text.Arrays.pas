@@ -1,8 +1,7 @@
-﻿unit Atlas.Text.Arrays;
-
-// Kleine Helfer für dynamische Arrays, gemeinsam für Server und Plugin: Vergleich zweier Arrays, Suchen und Listen
-// von Texten ohne Dubletten. Ob ein String in einer Liste steht, sagen MatchText (ohne Groß-/Kleinschreibung) und
-// MatchStr (genau) aus System.StrUtils, die Stelle IndexText bzw. IndexStr.
+﻿/// <summary>Kleine Helfer für dynamische Arrays, gemeinsam für Server und Plugin: Vergleich zweier Arrays, Suchen und
+/// Listen von Texten ohne Dubletten. Ob ein String in einer Liste steht, sagen MatchText (ohne Groß-/Kleinschreibung)
+/// und MatchStr (genau) aus System.StrUtils, die Stelle IndexText bzw. IndexStr.</summary>
+unit Atlas.Text.Arrays;
 
 interface
 

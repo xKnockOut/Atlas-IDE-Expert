@@ -1,20 +1,22 @@
-﻿unit Atlas.Linux.Documents.AtomicReplace;
-
-// Platform-Feature "Documents" für Linux: Gegenstück zu
-// Atlas.Windows.Documents.AtomicReplace. Ersetzt wird unter Linux mit rename(2)
-// (Rückfallweg von TAtomicFile); hier steht, was dabei von der alten Datei
-// bleiben soll. Install trägt Keep in TAtomicFile.Keeper ein:
-// - Zugriffsrechte (Modus), Besitzer und Gruppe sowie erweiterte Attribute
-//   (darin ACLs) gehen von der alten Datei auf die Nachbardatei über. Eine neue
-//   Datei bekäme sonst die Rechte nach umask und den Besitzer des Schreibers.
-//   Was dem Schreiber nicht erlaubt ist (fremder Besitzer ohne root), bleibt
-//   still aus.
-// - Schreibgeschützt ist eine Datei, in die der Prozess nicht schreiben darf
-//   oder für die niemand ein Schreibrecht hat. rename(2) fragt nur das Recht am
-//   Ordner und überginge das.
-// - Hat die Datei weitere Namen (Hardlinks), meldet Keep das: TAtomicFile
-//   schreibt dann an Ort und Stelle, sonst zeigten die anderen Namen weiter auf
-//   den alten Inhalt.
+﻿/// <summary>Behält beim atomaren Ersetzen unter Linux Rechte, Besitzer und Attribute der alten Datei (Platform-Feature
+/// Documents).</summary>
+/// <remarks>
+/// Platform-Feature "Documents" für Linux: Gegenstück zu
+/// Atlas.Windows.Documents.AtomicReplace. Ersetzt wird unter Linux mit rename(2)
+/// (Rückfallweg von TAtomicFile); hier steht, was dabei von der alten Datei
+/// bleiben soll. Install trägt Keep in TAtomicFile.Keeper ein:
+/// - Zugriffsrechte (Modus), Besitzer und Gruppe sowie erweiterte Attribute
+///   (darin ACLs) gehen von der alten Datei auf die Nachbardatei über. Eine neue
+///   Datei bekäme sonst die Rechte nach umask und den Besitzer des Schreibers.
+///   Was dem Schreiber nicht erlaubt ist (fremder Besitzer ohne root), bleibt
+///   still aus.
+/// - Schreibgeschützt ist eine Datei, in die der Prozess nicht schreiben darf
+///   oder für die niemand ein Schreibrecht hat. rename(2) fragt nur das Recht am
+///   Ordner und überginge das.
+/// - Hat die Datei weitere Namen (Hardlinks), meldet Keep das: TAtomicFile
+///   schreibt dann an Ort und Stelle, sonst zeigten die anderen Namen weiter auf
+///   den alten Inhalt.</remarks>
+unit Atlas.Linux.Documents.AtomicReplace;
 
 interface
 
