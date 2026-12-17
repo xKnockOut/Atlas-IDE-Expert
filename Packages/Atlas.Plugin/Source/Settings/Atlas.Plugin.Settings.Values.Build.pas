@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Settings.Values.Build;
-
-// Einstellungen des IDE-Plugins, Bereich Build (build.*, tests.*, taskRunner.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
-// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
+﻿/// <summary>Einstellungen des Plugins, Bereich Build (build.*, tests.*, taskRunner.*).</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins, Bereich Build (build.*, tests.*, taskRunner.*) (#227):
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
+/// </remarks>
+unit Atlas.Plugin.Settings.Values.Build;
 
 interface
 

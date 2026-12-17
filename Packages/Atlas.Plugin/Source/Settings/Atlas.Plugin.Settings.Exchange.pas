@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Settings.Exchange;
-
-// Ablage der Plugin-Einstellungen (#227): Lese- und Schreibschnittstelle, der gemeinsame Weg von Laden und
-// Speichern (TAtlasSettingsExchange) und Hilfen, die mehrere Bereiche brauchen. Die Ablage selbst kommt als
-// TAtlasSettingsIo (Methodenreferenzen); Base baut sie aus IAtlasSettingsStore (#2929).
+﻿/// <summary>Ablage der Plugin-Einstellungen: gemeinsamer Weg von Laden und Speichern und Hilfen für mehrere
+/// Bereiche.</summary>
+/// <remarks>
+/// Ablage der Plugin-Einstellungen (#227): Lese- und Schreibschnittstelle, der gemeinsame Weg von Laden und
+/// Speichern (TAtlasSettingsExchange) und Hilfen, die mehrere Bereiche brauchen. Die Ablage selbst kommt als
+/// TAtlasSettingsIo (Methodenreferenzen); Base baut sie aus IAtlasSettingsStore (#2929).
+/// </remarks>
+unit Atlas.Plugin.Settings.Exchange;
 
 interface
 

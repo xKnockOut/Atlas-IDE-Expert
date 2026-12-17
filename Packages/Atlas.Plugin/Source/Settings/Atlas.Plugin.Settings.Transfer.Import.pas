@@ -1,6 +1,8 @@
-﻿unit Atlas.Plugin.Settings.Transfer.Import;
-
-// Import der Einstellungen (#723): Datei lesen, Migration, Vorschau und Prüfung.
+﻿/// <summary>Import der Einstellungen: Datei lesen, Migration, Vorschau und Prüfung.</summary>
+/// <remarks>
+/// Import der Einstellungen (#723): Datei lesen, Migration, Vorschau und Prüfung.
+/// </remarks>
+unit Atlas.Plugin.Settings.Transfer.Import;
 
 interface
 
@@ -20,26 +22,36 @@ type
     Folders: TUserFolders;
   end;
 
+/// <summary>Schlüssel und Werte (als JSON-Text) aus ASettings an AFile anhängen.</summary>
 procedure AddSettingPairs(ASettings: TJSONObject; var AFile: TAtlasSettingsFile);
 
+/// <summary>Kopf der Datei (Version, Name, Beschreibung, Modus, Bereiche) aus ARoot in AFile lesen.</summary>
 procedure ReadFileHeader(ARoot: TJSONObject; var AFile: TAtlasSettingsFile);
 
+/// <summary>Fehler im Aufbau der Datei; '' ohne Fehler.</summary>
 function FileError(ARoot: TJSONObject; ASettings: TJSONValue): string;
 
+/// <summary>Bereiche der Vorschau: die gewählten AAreas, ohne Wahl die der Datei, ohne beides alle.</summary>
 function PreviewAreas(ACatalog: TAtlasSettingsCatalog; const AFile: TAtlasSettingsFile;
   const AAreas: TArray<string>): TArray<string>;
 
+/// <summary>Eintrag der Vorschau für den Schlüssel AKeyIndex der Datei; False, wenn er nicht dazugehört.</summary>
 function FileItem(const AContext: TPreviewContext; const AFile: TAtlasSettingsFile; AKeyIndex: Integer;
   out AItem: TAtlasImportItem): Boolean;
 
+/// <summary>Einträge zum Zurücksetzen: geänderte Einstellungen der Bereiche AAreas, die die Datei nicht
+/// enthält.</summary>
 function ResetItems(ACatalog: TAtlasSettingsCatalog; AValues: TStateValues; const ASeen: TArray<Boolean>;
   const AAreas: TArray<string>): TArray<TAtlasImportItem>;
 
+/// <summary>Einträge markieren, die atlas.json des Projekts oder die Projektdatei .atlas überdeckt.</summary>
 procedure MarkCovered(ACatalog: TAtlasSettingsCatalog; const AProjectText, ATeamText: string;
   var AItems: TArray<TAtlasImportItem>);
 
+/// <summary>Meldungen zum Kopf der Datei: Format- und Schemaversion, Modus, unbekannte Bereiche.</summary>
 function HeaderIssues(ACatalog: TAtlasSettingsCatalog; const ASource: TAtlasSettingsFile): TArray<string>;
 
+/// <summary>Meldungen zu einem Schlüssel: unbekannt, veraltet oder ungültiger Wert.</summary>
 function KeyIssues(ACatalog: TAtlasSettingsCatalog; const AKey, AValue: string): TArray<string>;
 
 implementation

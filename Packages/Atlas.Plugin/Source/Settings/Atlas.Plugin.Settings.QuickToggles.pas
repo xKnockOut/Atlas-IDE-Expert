@@ -1,21 +1,23 @@
-﻿unit Atlas.Plugin.Settings.QuickToggles;
-
-// Schnellschalter für Atlas-Funktionen (#604), Teil ohne VCL und ohne Open
-// Tools API. Die Liste der Schalter kommt aus dem Einstellungskatalog: jede
-// boolesche Einstellung mit "x-quickToggle": true erscheint, gruppiert nach
-// ihrer Seite (x-page). Zwei Kataloge im Format des JSON-Schemas:
-// - PluginCatalog: Einstellungen des Plugins (Registry), erzeugt aus
-//   schemas/atlas-plugin.schema.json (#723); Schlüssel = Name in
-//   TAtlasPluginSettings.Load/Save. "x-drawing" kennzeichnet, was „Alles aus
-//   für diese Sitzung“ abschaltet (Zeichnungen im Editor).
-// - atlas.schema.json: Einstellungen mit "x-plugin" (Name der Plugin-
-//   Einstellung). Nur Projekt-Schlüssel (x-scope, #227) haben einen Wert in
-//   atlas.json; der Schalter zeigt dann „Projekt“, wenn atlas.json ihn setzt.
-//   Globale Schlüssel (z. B. hints.xmlDocFull) stehen nur in settings.json,
-//   dorthin schreibt die Plugin-Einstellung selbst.
-// Ein Schalter schreibt dieselbe globale Einstellung wie die Optionsseite.
-// Sitzungswerte (nur für diese Sitzung oder „Alles aus“) liegen in
-// TAtlasToggleSession und ändern die gespeicherten Werte nie.
+﻿/// <summary>Schnellschalter für Atlas-Funktionen aus dem Einstellungskatalog, gruppiert nach Seite.</summary>
+/// <remarks>
+/// Schnellschalter für Atlas-Funktionen (#604), Teil ohne VCL und ohne Open
+/// Tools API. Die Liste der Schalter kommt aus dem Einstellungskatalog: jede
+/// boolesche Einstellung mit "x-quickToggle": true erscheint, gruppiert nach
+/// ihrer Seite (x-page). Zwei Kataloge im Format des JSON-Schemas:
+/// - PluginCatalog: Einstellungen des Plugins (Registry), erzeugt aus
+///   schemas/atlas-plugin.schema.json (#723); Schlüssel = Name in
+///   TAtlasPluginSettings.Load/Save. "x-drawing" kennzeichnet, was „Alles aus
+///   für diese Sitzung“ abschaltet (Zeichnungen im Editor).
+/// - atlas.schema.json: Einstellungen mit "x-plugin" (Name der Plugin-
+///   Einstellung). Nur Projekt-Schlüssel (x-scope, #227) haben einen Wert in
+///   atlas.json; der Schalter zeigt dann „Projekt“, wenn atlas.json ihn setzt.
+///   Globale Schlüssel (z. B. hints.xmlDocFull) stehen nur in settings.json,
+///   dorthin schreibt die Plugin-Einstellung selbst.
+/// Ein Schalter schreibt dieselbe globale Einstellung wie die Optionsseite.
+/// Sitzungswerte (nur für diese Sitzung oder „Alles aus“) liegen in
+/// TAtlasToggleSession und ändern die gespeicherten Werte nie.
+/// </remarks>
+unit Atlas.Plugin.Settings.QuickToggles;
 
 interface
 
@@ -57,8 +59,11 @@ type
     Overrides: TArray<TPair<string, Boolean>>;
     /// <summary>„Alles aus für diese Sitzung“: alle Zeichnungen aus.</summary>
     AllOff: Boolean;
+    /// <summary>Wert AValue für Schlüssel AKey für diese Sitzung merken.</summary>
     procedure Put(const AKey: string; AValue: Boolean);
+    /// <summary>Gemerkten Wert für Schlüssel AKey vergessen.</summary>
     procedure Drop(const AKey: string);
+    /// <summary>Gemerkter Wert für Schlüssel AKey; False ohne.</summary>
     function TryGet(const AKey: string; out AValue: Boolean): Boolean;
     /// <summary>Wirksame Einstellungen: gespeicherte Werte, darüber Sitzungswerte, bei AllOff Zeichnungen
     /// aus.</summary>
@@ -86,8 +91,11 @@ type
     /// Plugin-Katalog, ergänzt der Eintrag nur den Pfad in atlas.json.</summary>
     class function Build(const APluginCatalog, AProjectSchema: string; AEnglish: Boolean): TArray<TAtlasQuickToggle>;
       overload; static;
+    /// <summary>Schnellschalter aus dem Plugin-Katalog APluginCatalog und dem Projektschema AProjectSchema.</summary>
     class function Build(const APluginCatalog, AProjectSchema: string): TArray<TAtlasQuickToggle>; overload; static;
+    /// <summary>Schalter AToggles nach ihrer Seite gruppiert, in Reihenfolge des ersten Auftretens.</summary>
     class function Groups(const AToggles: TArray<TAtlasQuickToggle>): TArray<TAtlasQuickToggleGroup>; static;
+    /// <summary>Schalter mit Schlüssel AKey (ohne Groß-/Kleinschreibung) in AToggles; False ohne.</summary>
     class function Find(const AToggles: TArray<TAtlasQuickToggle>; const AKey: string;
       out AToggle: TAtlasQuickToggle): Boolean; static;
     /// <summary>Wahrheitswert AKey aus ASettings; False, wenn es den Namen nicht gibt.</summary>

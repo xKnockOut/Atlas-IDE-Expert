@@ -1,17 +1,19 @@
-﻿unit Atlas.Plugin.Settings.StatusBarItems;
-
-// Atlas-Statusleiste (#1155), Belegung ohne VCL und OTA. Gehört zu den
-// Einstellungen, weil der Parser (Atlas.Plugin.Settings.StoreIo) die Liste
-// bereinigt.
-// - editor.statusBar.items ist die Liste der sichtbaren Elemente in
-//   Reihenfolge, durch Komma getrennt: status, findings, liveCheck, method.
-// - Parse liest nur bekannte Elemente (ohne Groß-/Kleinschreibung, in der
-//   Schreibweise oben), jedes höchstens einmal; Normalize schreibt die Liste in
-//   dieser Form. Eine leere Liste bleibt leer (alle Elemente aus).
-// - Toggle ist der Schritt im Menü „Leiste anpassen“: Ein sichtbares Element
-//   verschwindet, ein ausgeblendetes kommt an seine Stelle nach der Vorgabe
-//   zurück (vor das erste vorhandene, das in der Vorgabe nach ihm steht).
-// Die Listenlogik teilt sie mit der Leiste der Atlas-Prüfung: Atlas.Plugin.Settings.ItemList (#3541).
+﻿/// <summary>Belegung der Atlas-Statusleiste (editor.statusBar.items) lesen und schreiben.</summary>
+/// <remarks>
+/// Atlas-Statusleiste (#1155), Belegung ohne VCL und OTA. Gehört zu den
+/// Einstellungen, weil der Parser (Atlas.Plugin.Settings.StoreIo) die Liste
+/// bereinigt.
+/// - editor.statusBar.items ist die Liste der sichtbaren Elemente in
+///   Reihenfolge, durch Komma getrennt: status, findings, liveCheck, method.
+/// - Parse liest nur bekannte Elemente (ohne Groß-/Kleinschreibung, in der
+///   Schreibweise oben), jedes höchstens einmal; Normalize schreibt die Liste in
+///   dieser Form. Eine leere Liste bleibt leer (alle Elemente aus).
+/// - Toggle ist der Schritt im Menü „Leiste anpassen“: Ein sichtbares Element
+///   verschwindet, ein ausgeblendetes kommt an seine Stelle nach der Vorgabe
+///   zurück (vor das erste vorhandene, das in der Vorgabe nach ihm steht).
+/// Die Listenlogik teilt sie mit der Leiste der Atlas-Prüfung: Atlas.Plugin.Settings.ItemList (#3541).
+/// </remarks>
+unit Atlas.Plugin.Settings.StatusBarItems;
 
 interface
 
@@ -35,9 +37,11 @@ type
     class function Canonical(const AId: string): string; static;
     /// <summary>Bekannte Elemente in Reihenfolge, jedes einmal; Unbekanntes und Leerraum fallen weg.</summary>
     class function Parse(const AText: string): TArray<string>; static;
+    /// <summary>Elemente AItems als kommagetrennter Text.</summary>
     class function Format(const AItems: TArray<string>): string; static;
     /// <summary>Format über Parse.</summary>
     class function Normalize(const AText: string): string; static;
+    /// <summary>Steht AId in AItems (ohne Groß-/Kleinschreibung)?</summary>
     class function Contains(const AItems: TArray<string>; const AId: string): Boolean; static;
     /// <summary>AId aus- bzw. an seiner Vorgabe-Stelle wieder einblenden.</summary>
     class function Toggle(const AItems: TArray<string>; const AId: string): TArray<string>; static;

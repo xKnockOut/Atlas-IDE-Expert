@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Settings.Values.Welcome;
-
-// Einstellungen des IDE-Plugins, Bereich Willkommensseite (welcomePage.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
-// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
+﻿/// <summary>Einstellungen des Plugins, Bereich Willkommensseite (welcomePage.*).</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins, Bereich Willkommensseite (welcomePage.*) (#227):
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
+/// </remarks>
+unit Atlas.Plugin.Settings.Values.Welcome;
 
 interface
 

@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Settings.DataBreakClasses;
-
-// Liste der beobachteten Klassen für debug.dataBreaks.classes (#870):
-// Vorgabe, Zerlegen und Normalisieren. Liegt bei den Einstellungen, damit
-// der Parser ohne den Debug-Kern auskommt (wie
-// Atlas.Plugin.Settings.EventBreakNames); welche Methoden und Ausdrücke zu einer
-// Klasse gehören, weiß Atlas.IDE.Debugger.Debug.DataBreak.
-// Ein Eintrag ist ein Klassenname (TFDQuery) oder ein Klassenname mit Art
-// (TMeineAbfrage=sql, TMeinClient=http) für Klassen, die der Kern nicht kennt.
-// Getrennt wird an Komma, Semikolon und Zeilenumbruch.
+﻿/// <summary>Beobachtete Klassen für debug.dataBreaks.classes: Vorgabe, Zerlegen und Normalisieren.</summary>
+/// <remarks>
+/// Liste der beobachteten Klassen für debug.dataBreaks.classes (#870):
+/// Vorgabe, Zerlegen und Normalisieren. Liegt bei den Einstellungen, damit
+/// der Parser ohne den Debug-Kern auskommt (wie
+/// Atlas.Plugin.Settings.EventBreakNames); welche Methoden und Ausdrücke zu einer
+/// Klasse gehören, weiß Atlas.IDE.Debugger.Debug.DataBreak.
+/// Ein Eintrag ist ein Klassenname (TFDQuery) oder ein Klassenname mit Art
+/// (TMeineAbfrage=sql, TMeinClient=http) für Klassen, die der Kern nicht kennt.
+/// Getrennt wird an Komma, Semikolon und Zeilenumbruch.
+/// </remarks>
+unit Atlas.Plugin.Settings.DataBreakClasses;
 
 interface
 
@@ -29,6 +31,8 @@ type
       'TSQLConnection, TADOQuery, TADOCommand, TADOConnection, TADODataSet, TZQuery, TZReadOnlyQuery, ' +
       'TZConnection, THTTPClient, TNetHTTPClient, TRESTRequest, TIdHTTP';
   private
+    /// <summary>Einen Listeneintrag APart in Klassenname und Art zerlegen; False, wenn er kein gültiger Eintrag
+    /// ist.</summary>
     class function EntryOf(const APart: string; out AEntry: TAtlasDataBreakClassEntry): Boolean; static;
   public
     /// <summary>Einträge aus AText: getrimmt, ohne Leere und Doppelte (Name ohne Rücksicht auf

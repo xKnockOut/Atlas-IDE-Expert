@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Settings.Memory;
-
-// Einstellungen im Arbeitsspeicher (#722, #2929): Werte unter den Namen, die TAtlasPluginSettings.SaveTo schreibt,
-// ohne Groß-/Kleinschreibung wie in der Registry, Namen in der Reihenfolge des ersten Schreibens. Grundlage von
-// TAtlasMemorySettingsStore (Atlas.Plugin.Settings.History) und von Teilen ohne Base, die eine Einstellung über ihren
-// Namen lesen oder umschalten (Atlas.Plugin.Editor.Hide).
+﻿/// <summary>Einstellungen im Arbeitsspeicher unter ihren Registry-Namen, ohne Groß-/Kleinschreibung.</summary>
+/// <remarks>
+/// Einstellungen im Arbeitsspeicher (#722, #2929): Werte unter den Namen, die TAtlasPluginSettings.SaveTo schreibt,
+/// ohne Groß-/Kleinschreibung wie in der Registry, Namen in der Reihenfolge des ersten Schreibens. Grundlage von
+/// TAtlasMemorySettingsStore (Atlas.Plugin.Settings.History) und von Teilen ohne Base, die eine Einstellung über ihren
+/// Namen lesen oder umschalten (Atlas.Plugin.Editor.Hide).
+/// </remarks>
+unit Atlas.Plugin.Settings.Memory;
 
 interface
 
@@ -25,16 +27,22 @@ type
     /// <summary>AName (mit ALower klein geschrieben) beim ersten Schreiben in die Liste der Namen.</summary>
     procedure Remember(const AName, ALower: string);
   public
+    /// <summary>Leerer Speicher.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Speicher mit den Werten von ASettings; der Aufrufer gibt ihn frei.</summary>
     class function FromSettings(const ASettings: TAtlasPluginSettings): TAtlasSettingsMemory; static;
     /// <summary>Werte von ASettings als eingerücktes JSON (Fehlerbericht, Diagnosemodus).</summary>
     class function JsonOf(const ASettings: TAtlasPluginSettings): string; static;
+    /// <summary>Zahl unter AName; ADefault ohne Zahl.</summary>
     function ReadInteger(const AName: string; ADefault: Integer): Integer;
+    /// <summary>Zahl AValue unter AName speichern.</summary>
     procedure WriteInteger(const AName: string; AValue: Integer);
+    /// <summary>Text unter AName; ADefault ohne Text.</summary>
     function ReadString(const AName, ADefault: string): string;
+    /// <summary>Text AValue unter AName speichern.</summary>
     procedure WriteString(const AName, AValue: string);
+    /// <summary>Steht unter AName eine Zahl?</summary>
     function HasInteger(const AName: string): Boolean;
     /// <summary>Alle Namen in der Reihenfolge des ersten Schreibens.</summary>
     function Names: TArray<string>;
@@ -44,7 +52,9 @@ type
     function ToJson: TJSONObject;
     /// <summary>Werte aus ToJson; Unbekanntes wird übersprungen.</summary>
     procedure FromJson(AValues: TJSONObject);
+    /// <summary>Steht unter AName ein Wert (Zahl oder Text)?</summary>
     function Contains(const AName: string): Boolean;
+    /// <summary>Wert unter AName entfernen; ohne Wert nichts.</summary>
     procedure Remove(const AName: string);
     /// <summary>Lesen und Schreiben für TAtlasPluginSettings.LoadFrom/SaveTo; gilt, solange der Speicher lebt.
     /// </summary>

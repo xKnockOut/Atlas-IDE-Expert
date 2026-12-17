@@ -1,21 +1,24 @@
-﻿unit Atlas.Plugin.Settings.Parts;
-
-// Zentrale Stelle der Einstellungen in Base (#1455):
-// Module melden ihren Teil an (Schlüssel mit Vorgaben, Schema-Teil, Seite,
-// Umbenennungen); Base hält eine Ablage für alle.
-// - AtlasSettingsParts besteht ab der Unit-Initialisierung (Regel 1); bis
-//   Base mit UseStorage seine Ablage setzt, liegen die Werte im
-//   Arbeitsspeicher und ziehen dann um.
-// - Werte fremder und fehlender Module bleiben erhalten: Abmelden eines Teils
-//   entfernt keinen Wert. Welche Schlüssel ein Modul je angemeldet hat, steht
-//   unter „$parts.{Modul-Id}.keys“ in der Ablage; ForgetOwner entfernt damit
-//   alle Werte eines Moduls, das der Benutzer aus der Liste der bekannten
-//   entfernt, auch wenn das Modul nicht mehr installiert ist.
-// - Umbenennungen wie x-renamedFrom (#1280): Der Wert unter dem alten
-//   Schlüssel zieht um, solange der neue keinen hat; der alte wird entfernt.
-//   Angewandt beim Anmelden und beim Wechsel der Ablage.
-// - Änderungsmeldung außerhalb der Sperre; ein gelöster Hörer wird nicht mehr
-//   gerufen (Regel 3).
+﻿/// <summary>Zentrale Stelle der Einstellungen in Base: Einstellungsteile der Module, eine Ablage und Hörer auf
+/// Änderungen.</summary>
+/// <remarks>
+/// Zentrale Stelle der Einstellungen in Base (#1455):
+/// Module melden ihren Teil an (Schlüssel mit Vorgaben, Schema-Teil, Seite,
+/// Umbenennungen); Base hält eine Ablage für alle.
+/// - AtlasSettingsParts besteht ab der Unit-Initialisierung (Regel 1); bis
+///   Base mit UseStorage seine Ablage setzt, liegen die Werte im
+///   Arbeitsspeicher und ziehen dann um.
+/// - Werte fremder und fehlender Module bleiben erhalten: Abmelden eines Teils
+///   entfernt keinen Wert. Welche Schlüssel ein Modul je angemeldet hat, steht
+///   unter „$parts.{Modul-Id}.keys“ in der Ablage; ForgetOwner entfernt damit
+///   alle Werte eines Moduls, das der Benutzer aus der Liste der bekannten
+///   entfernt, auch wenn das Modul nicht mehr installiert ist.
+/// - Umbenennungen wie x-renamedFrom (#1280): Der Wert unter dem alten
+///   Schlüssel zieht um, solange der neue keinen hat; der alte wird entfernt.
+///   Angewandt beim Anmelden und beim Wechsel der Ablage.
+/// - Änderungsmeldung außerhalb der Sperre; ein gelöster Hörer wird nicht mehr
+///   gerufen (Regel 3).
+/// </remarks>
+unit Atlas.Plugin.Settings.Parts;
 
 interface
 
@@ -39,12 +42,18 @@ type
     FLock: TCriticalSection;
     FValues: TDictionary<string, string>;
   public
+    /// <summary>Leere Ablage.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Contains(const AName: string): Boolean;
+    /// <inheritdoc/>
     function ReadText(const AName: string): string;
+    /// <inheritdoc/>
     procedure WriteText(const AName, AValue: string);
+    /// <inheritdoc/>
     procedure Remove(const AName: string);
+    /// <inheritdoc/>
     function Names: TArray<string>;
   end;
 
@@ -71,41 +80,70 @@ type
     FParts: TList<TPartEntry>;
     FKeys: TDictionary<string, TKeyEntry>;
     FListeners: TAtlasListenerList<IAtlasSettingsListener>;
+    /// <summary>Angemeldeten Schlüssel AKey der Art AKind; EAtlasSettingsKey, wenn er fehlt oder die Art nicht
+    /// passt.</summary>
     function KeyOf(const AKey: string; AKind: TAtlasSettingsValueKind): TKeyEntry;
+    /// <summary>Gespeicherter Text des Schlüssels, sonst seine Vorgabe.</summary>
     function TextOf(const AEntry: TKeyEntry): string;
+    /// <summary>Text AText unter dem Schlüssel speichern und die Hörer benachrichtigen.</summary>
     procedure WriteValue(const AEntry: TKeyEntry; const AText: string);
+    /// <summary>Umbenennungen des Teils in der Ablage anwenden; Ergebnis: die Änderungen für die Hörer.</summary>
     function ApplyRenames(const AEntry: TPartEntry): TArray<TAtlasSettingsChange>;
+    /// <summary>Schlüssel des Besitzers in der Ablage festhalten, damit ForgetOwner sie auch ohne angemeldeten Teil
+    /// findet.</summary>
     procedure RecordOwnerKeys(const AEntry: TPartEntry);
+    /// <summary>AChanges an alle Hörer melden; Fehler der Hörer sammeln und danach gemeinsam melden.</summary>
     procedure Notify(const AChanges: TArray<TAtlasSettingsChange>);
     /// <summary>AChange an alle Hörer; Ergebnis: ihre Fehler.</summary>
     function NotifyChange(const AChange: TAtlasSettingsChange): TArray<string>;
+    /// <summary>Den Teil von AItem abmelden und die Hörer benachrichtigen.</summary>
     procedure RemovePart(AItem: TAtlasRegistration);
+    /// <summary>Den Hörer von AItem abmelden.</summary>
     procedure RemoveListener(AItem: TAtlasRegistration);
+    /// <summary>Änderung der Art AKind für Besitzer AOwnerId und Schlüssel AKey (AOldKey bei Umbenennung).</summary>
     class function ChangeOf(AKind: TAtlasSettingsChangeKind; const AOwnerId, AKey,
       AOldKey: string): TAtlasSettingsChange; static;
+    /// <summary>Name des Verwaltungseintrags mit den Schlüsseln des Besitzers AOwnerId in der Ablage.</summary>
     class function OwnerKeysName(const AOwnerId: string): string; static;
   public
     /// <summary>Mit einer Ablage im Arbeitsspeicher.</summary>
     constructor Create; overload;
+    /// <summary>Mit der Ablage AStorage.</summary>
     constructor Create(const AStorage: IAtlasSettingsStorage); overload;
     destructor Destroy; override;
     { IAtlasSettingsParts }
+    /// <inheritdoc/>
     function Add(const APart: IAtlasSettingsPart): IAtlasRegistration;
+    /// <inheritdoc/>
     function Parts: TArray<IAtlasSettingsPart>;
+    /// <inheritdoc/>
     function FindKey(const AKey: string; out AEntry: TAtlasSettingsKey): Boolean;
+    /// <inheritdoc/>
     function Values: IAtlasSettingsValues;
+    /// <inheritdoc/>
     procedure UseStorage(const AStorage: IAtlasSettingsStorage);
+    /// <inheritdoc/>
     function ForgetOwner(const AOwnerId: string): Integer;
+    /// <inheritdoc/>
     function Subscribe(const AListener: IAtlasSettingsListener): IAtlasRegistration;
     { IAtlasSettingsValues }
+    /// <inheritdoc/>
     function Contains(const AKey: string): Boolean;
+    /// <inheritdoc/>
     function ReadBoolean(const AKey: string): Boolean;
+    /// <inheritdoc/>
     function ReadInteger(const AKey: string): Integer;
+    /// <inheritdoc/>
     function ReadString(const AKey: string): string;
+    /// <inheritdoc/>
     procedure WriteBoolean(const AKey: string; AValue: Boolean);
+    /// <inheritdoc/>
     procedure WriteInteger(const AKey: string; AValue: Integer);
+    /// <inheritdoc/>
     procedure WriteString(const AKey, AValue: string);
+    /// <inheritdoc/>
     procedure Reset(const AKey: string);
+    /// <inheritdoc/>
     function StoredKeys: TArray<string>;
   end;
 

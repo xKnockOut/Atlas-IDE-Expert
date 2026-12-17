@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Settings.JsonText;
-
-// atlas.json gezielt ändern (#227): Werte setzen und entfernen, ohne die
-// übrige Datei anzufassen. Kommentare (// und /* */), unbekannte Schlüssel,
-// Reihenfolge, Einrückung und "$schema" bleiben erhalten; geändert wird nur der
-// Text des betroffenen Werts. Neue Schlüssel kommen ans Ende ihres Objekts,
-// eingerückt wie ihre Geschwister. Pfade mit Punkt: "compiler.onSave".
-// Werte werden als JSON-Text übergeben ("true", "12", "\"de\"", "[\"a\"]").
-// Leerraum, Kommentare und Strings überspringt TJsoncScanner aus Atlas.Text,
-// derselbe wie beim Server: // endet an LF oder CR.
+﻿/// <summary>atlas.json gezielt ändern: Werte setzen und entfernen, der übrige Text bleibt unverändert.</summary>
+/// <remarks>
+/// atlas.json gezielt ändern (#227): Werte setzen und entfernen, ohne die
+/// übrige Datei anzufassen. Kommentare (// und /* */), unbekannte Schlüssel,
+/// Reihenfolge, Einrückung und "$schema" bleiben erhalten; geändert wird nur der
+/// Text des betroffenen Werts. Neue Schlüssel kommen ans Ende ihres Objekts,
+/// eingerückt wie ihre Geschwister. Pfade mit Punkt: "compiler.onSave".
+/// Werte werden als JSON-Text übergeben ("true", "12", "\"de\"", "[\"a\"]").
+/// Leerraum, Kommentare und Strings überspringt TJsoncScanner aus Atlas.Text,
+/// derselbe wie beim Server: // endet an LF oder CR.
+/// </remarks>
+unit Atlas.Plugin.Settings.JsonText;
 
 interface
 

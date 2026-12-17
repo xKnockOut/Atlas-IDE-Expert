@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Settings.Layers;
-
-// Ebenen der Einstellungen im Dialog (#227): Standard aus dem Schema, globale
-// Datei %APPDATA%\Atlas\settings.json und atlas.json des Projekts. Vorrang wie
-// im Server: Projekt vor global vor Standard. Bearbeitet wird genau eine Datei
-// (global oder Projekt); im Projekt zeigt das Modell, was global gilt, und
-// „Auf global zurücksetzen“ entfernt den Schlüssel aus atlas.json.
-// Geschrieben wird als Textersetzung (TAtlasJsonText): Kommentare, Reihenfolge,
-// Einrückung und unbekannte Schlüssel bleiben; ohne Änderung bleibt der Text
-// gleich.
+﻿/// <summary>Ebenen der Einstellungen im Dialog: Standard, globale settings.json und atlas.json des Projekts.</summary>
+/// <remarks>
+/// Ebenen der Einstellungen im Dialog (#227): Standard aus dem Schema, globale
+/// Datei %APPDATA%\Atlas\settings.json und atlas.json des Projekts. Vorrang wie
+/// im Server: Projekt vor global vor Standard. Bearbeitet wird genau eine Datei
+/// (global oder Projekt); im Projekt zeigt das Modell, was global gilt, und
+/// „Auf global zurücksetzen“ entfernt den Schlüssel aus atlas.json.
+/// Geschrieben wird als Textersetzung (TAtlasJsonText): Kommentare, Reihenfolge,
+/// Einrückung und unbekannte Schlüssel bleiben; ohne Änderung bleibt der Text
+/// gleich.
+/// </remarks>
+unit Atlas.Plugin.Settings.Layers;
 
 interface
 
@@ -33,7 +35,9 @@ type
     FInherited: TArray<string>;
     // Änderungen unterhalb eines Felds (einzelne Regel in "rules"), in Reihenfolge; die letzte gilt.
     FPaths: TArray<TPair<string, string>>;
+    /// <summary>Anzahl der Felder.</summary>
     function GetCount: Integer;
+    /// <summary>Feld AIndex.</summary>
     function GetField(AIndex: Integer): TAtlasSettingField;
   public
     /// <summary>AText: Inhalt der bearbeiteten Datei ('' wenn es sie nicht gibt). AGlobalText: Inhalt der
@@ -44,6 +48,7 @@ type
     function IndexOf(const APath: string): Integer;
     /// <summary>Wert in der bearbeiteten Datei beim Öffnen bzw. jetzt; '' = nicht gesetzt.</summary>
     function Original(AIndex: Integer): string;
+    /// <summary>Eigener Wert des Felds AIndex in der bearbeiteten Datei jetzt; '' = nicht gesetzt.</summary>
     function Current(AIndex: Integer): string;
     /// <summary>Wert der globalen Datei (Projektmodus); '' im globalen Modus.</summary>
     function Inherited_(AIndex: Integer): string;
@@ -51,6 +56,7 @@ type
     function Fallback(AIndex: Integer): string;
     /// <summary>Wirksamer Wert: eigener, sonst Fallback.</summary>
     function Effective(AIndex: Integer): string;
+    /// <summary>Woher der wirksame Wert des Felds AIndex kommt: eigene Datei, globale Datei oder Standard.</summary>
     function Origin(AIndex: Integer): TAtlasSettingOrigin;
     /// <summary>Bedienelement nach der Art des Felds (Kontrollkästchen, Zahl, Auswahl, Liste); False für
     /// Complex und für Werte, die nicht zur Art passen (z. B. profile als Objekt): Die bearbeitet der Dialog
@@ -65,13 +71,19 @@ type
     procedure SetPath(const APath, AJson: string);
     /// <summary>Geänderte Pfade mit JSON-Text, '' = entfernen.</summary>
     function Changes: TArray<TPair<string, string>>;
+    /// <summary>Gibt es eine Änderung gegenüber dem Stand beim Öffnen?</summary>
     function Modified: Boolean;
     /// <summary>Neuer Inhalt der Datei; ohne Änderung genau der alte Text.</summary>
     function ResultText: string;
+    /// <summary>Anzahl der Felder.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Feld AIndex.</summary>
     property Fields[AIndex: Integer]: TAtlasSettingField read GetField;
+    /// <summary>Alle Felder in Schemareihenfolge.</summary>
     property AllFields: TArray<TAtlasSettingField> read FFields;
+    /// <summary>Bearbeitet das Modell die globale Datei (sonst atlas.json des Projekts)?</summary>
     property Global: Boolean read FGlobal;
+    /// <summary>Inhalt der bearbeiteten Datei beim Öffnen.</summary>
     property Text: string read FText;
   end;
 

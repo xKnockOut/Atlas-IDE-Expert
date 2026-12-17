@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Settings.FolderList;
-
-// Ordnerliste als Wert einer Einstellung (#1455), etwa debug.ownCode.folders:
-// Ordner durch „;“ oder Zeilenumbruch getrennt, ohne Leerraum, mit „\“, ohne
-// Trenner am Ende, jeder einmal (Groß-/Kleinschreibung egal, der erste
-// gewinnt). Der Optionsdialog (Base) bereinigt den Text beim Speichern, die
-// Module lesen die Liste mit Parse; keiner muss den anderen kennen.
+﻿/// <summary>Ordnerliste als Wert einer Einstellung: zerlegen und bereinigen.</summary>
+/// <remarks>
+/// Ordnerliste als Wert einer Einstellung (#1455), etwa debug.ownCode.folders:
+/// Ordner durch „;“ oder Zeilenumbruch getrennt, ohne Leerraum, mit „\“, ohne
+/// Trenner am Ende, jeder einmal (Groß-/Kleinschreibung egal, der erste
+/// gewinnt). Der Optionsdialog (Base) bereinigt den Text beim Speichern, die
+/// Module lesen die Liste mit Parse; keiner muss den anderen kennen.
+/// </remarks>
+unit Atlas.Plugin.Settings.FolderList;
 
 interface
 

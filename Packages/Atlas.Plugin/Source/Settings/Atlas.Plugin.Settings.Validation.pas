@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Settings.Validation;
-
-// Prüfung der Einstellungen vor dem Speichern (#227): Der Server prüft den
-// Text mit demselben Parser wie beim Laden (atlas.server.checkSettings);
-// FromAnswer liest seine Antwort. Ohne Server bleibt nur die Syntaxprüfung
-// (Syntax), und der Dialog sagt, dass die Inhalte ungeprüft sind.
+﻿/// <summary>Prüfung der Einstellungen vor dem Speichern, mit dem Server oder nur auf Syntax.</summary>
+/// <remarks>
+/// Prüfung der Einstellungen vor dem Speichern (#227): Der Server prüft den
+/// Text mit demselben Parser wie beim Laden (atlas.server.checkSettings);
+/// FromAnswer liest seine Antwort. Ohne Server bleibt nur die Syntaxprüfung
+/// (Syntax), und der Dialog sagt, dass die Inhalte ungeprüft sind.
+/// </remarks>
+unit Atlas.Plugin.Settings.Validation;
 
 interface
 

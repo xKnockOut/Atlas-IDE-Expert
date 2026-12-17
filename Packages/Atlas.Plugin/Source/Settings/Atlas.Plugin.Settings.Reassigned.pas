@@ -1,14 +1,16 @@
-﻿unit Atlas.Plugin.Settings.Reassigned;
-
-// Einstellungen der Unterstreichung neu zugewiesener Variablen (#712):
-// - highlight.reassigned.targets: kommagetrennte Arten (locals, loopVars,
-//   valueParams, varParams, fields; Vorgabe "locals,valueParams"); unbekannte
-//   fallen weg, die Reihenfolge ist fest. Dieselben Namen versteht der Server
-//   (atlas.server.reassigned).
-// - highlight.reassigned.style: dotted, solid oder wavy.
-// - highlight.reassigned.color: theme (Akzentfarbe des Themas) oder #RRGGBB.
-// Liegt bei den Einstellungen, damit der Parser ohne den Editor-Kern auskommt;
-// Antwort und Zeichnen rechnet Atlas.IDE.Editor.Reassigned.Marks.
+﻿/// <summary>Einstellungen der Unterstreichung neu zugewiesener Variablen: Arten, Linienstil und Farbe.</summary>
+/// <remarks>
+/// Einstellungen der Unterstreichung neu zugewiesener Variablen (#712):
+/// - highlight.reassigned.targets: kommagetrennte Arten (locals, loopVars,
+///   valueParams, varParams, fields; Vorgabe "locals,valueParams"); unbekannte
+///   fallen weg, die Reihenfolge ist fest. Dieselben Namen versteht der Server
+///   (atlas.server.reassigned).
+/// - highlight.reassigned.style: dotted, solid oder wavy.
+/// - highlight.reassigned.color: theme (Akzentfarbe des Themas) oder #RRGGBB.
+/// Liegt bei den Einstellungen, damit der Parser ohne den Editor-Kern auskommt;
+/// Antwort und Zeichnen rechnet Atlas.IDE.Editor.Reassigned.Marks.
+/// </remarks>
+unit Atlas.Plugin.Settings.Reassigned;
 
 interface
 
@@ -28,9 +30,13 @@ type
     cStyles: array[TAtlasReassignedStyle] of string = ('dotted', 'solid', 'wavy');
     cThemeColor = 'theme';
   public
+    /// <summary>Name der Art ATarget, wie er in der Einstellung steht.</summary>
     class function TargetName(ATarget: TAtlasReassignedTarget): string; static;
+    /// <summary>Art zum Namen AName (ohne Groß-/Kleinschreibung); False, wenn der Name unbekannt ist.</summary>
     class function TryTarget(const AName: string; out ATarget: TAtlasReassignedTarget): Boolean; static;
+    /// <summary>Arten aus dem kommagetrennten Text AText; unbekannte Namen fallen weg.</summary>
     class function ParseTargets(const AText: string): TAtlasReassignedTargets; static;
+    /// <summary>Arten ATargets als kommagetrennter Text in fester Reihenfolge.</summary>
     class function TargetsText(ATargets: TAtlasReassignedTargets): string; static;
     /// <summary>Bekannte Namen in fester Reihenfolge, ohne Doppelte.</summary>
     class function NormalizeTargets(const AText: string): string; static;

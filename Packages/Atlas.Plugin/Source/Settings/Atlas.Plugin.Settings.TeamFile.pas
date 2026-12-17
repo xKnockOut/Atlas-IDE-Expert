@@ -1,55 +1,58 @@
-﻿unit Atlas.Plugin.Settings.TeamFile;
-
-// Projektdatei .atlas (#486): Einstellungen des Plugins für alle im Team, im
-// Repository eingecheckt. Persönliche Einstellungen (Registry) bleiben davon
-// getrennt; die Einstellungen des Servers stehen in atlas.json (#403). Teil
-// ohne VCL und Open Tools API: Datei finden, lesen, prüfen und den Vorrang vor
-// den persönlichen Einstellungen bestimmen.
-// - Ort: der nächste Ordner mit .atlas ab dem Ordner der .dproj aufwärts bis
-//   zur Wurzel des Repositorys (nächster Ordner mit .git oder .svn); ohne
-//   Repository bis zum Ordner der geöffneten .groupproj, wenn sie darüber
-//   liegt, sonst nur der Ordner der .dproj. Danach der Ordner der .groupproj
-//   (etwa eine Gruppe außerhalb des Repositorys). Relative Pfade gelten ab
-//   dem Ordner der Datei.
-// - Format: JSON mit Kommentaren (// und /* */) und Schema-Version:
-//     {"version": 1,
-//      "naming": {"field": "F", "parameter": "A", "local": "L",         #452
-//                 "constant": "c"},                                   #1111
-//      "snippets": "Vorlagen\\Snippets",                               #51
-//      "formatFunctions": [{"name": "Log", "formatIndex": 0}],         #451
-//      "sqlTargets": ["TMyQuery.SQL"],                                  #462
-//      "fileMethods": ["TDateien.Laden"],                               #478
-//      "mainThreadExceptions": ["TLogger.Write"],                       #484
-//      "startProfiles": [{"name": "Demo", "parameters": "-demo",        #575
-//        "workingDir": "Bin", "host": "", "environment": {"MODUS": "demo"},
-//        "before": "Testdaten laden", "after": "Protokolle einsammeln"}],   #2300
-//      "ci": {"provider": "jenkins", "url": "https://ci.firma.de",      #763
-//             "job": "kasse", "multibranch": true},
-//      "tracker": {"provider": "youtrack",                              #765
-//                  "url": "https://firma.youtrack.cloud", "project": "ATL",
-//                  "templateFields": {"version": "{version}"}},           #2137
-//      "vcs": {"provider": "svn", "mainBranch": "trunk"},              #1286
-//      "hidden": [{"setting": "BlockEndLabels", "file": "Source/Kunde.pas", #628
-//                  "anchor": "TKunde.Speichern"}],
-//      "launchGroups": [{"name": "Server + Client", "items": [          #867
-//        {"project": "Server\\Server.dproj", "wait": "port", "value": 8080}]}],
-//      "exceptionRules": [{"class": "EConvertError",                    #838
-//        "location": "Bericht.Druck.*", "action": "continue"}],
-//      "debugDisplayRules": {                                            #854
-//        "FireDAC.Comp.Client.TFDConnection": "{ConnectionName} ({DriverName})",
-//        "TKunde": {"template": "{Name}, {Ort}", "children": ["Name", "Ort"]}}}
-// - Verboten und beim Lesen ignoriert (mit Meldung, Atlas.Text.Checkin):
-//   Zugangsdaten (Schlüssel wie token oder password auf jeder Ebene, Adressen
-//   mit Benutzer oder Token, Umgebungsvariablen wie DB_PASSWORD), absolute
-//   Pfade und relative Pfade, die aus der Wurzel herausführen. Ein Startprofil
-//   mit solchem Inhalt entfällt ganz. Benutzer und Token für CI und Tracker
-//   gehören in den Anmeldespeicher von Windows.
-// - Fehlerhafte Datei (kein JSON oder kein Objekt): Valid ist False, es gelten
-//   nur die persönlichen Einstellungen. Unbekannte Schlüssel und falsche Typen
-//   werden gemeldet und übergangen; der Rest gilt.
-// - Vorrang: ein Wert aus .atlas schlägt die persönliche Einstellung (Präfixe,
-//   Format-Index und Startprofil gleichen Namens); Listen ergänzen sich, die
-//   Einträge der Projektdatei zuerst.
+﻿/// <summary>Projektdatei .atlas: Teameinstellungen des Plugins finden, lesen, prüfen und vor die persönlichen
+/// setzen.</summary>
+/// <remarks>
+/// Projektdatei .atlas (#486): Einstellungen des Plugins für alle im Team, im
+/// Repository eingecheckt. Persönliche Einstellungen (Registry) bleiben davon
+/// getrennt; die Einstellungen des Servers stehen in atlas.json (#403). Teil
+/// ohne VCL und Open Tools API: Datei finden, lesen, prüfen und den Vorrang vor
+/// den persönlichen Einstellungen bestimmen.
+/// - Ort: der nächste Ordner mit .atlas ab dem Ordner der .dproj aufwärts bis
+///   zur Wurzel des Repositorys (nächster Ordner mit .git oder .svn); ohne
+///   Repository bis zum Ordner der geöffneten .groupproj, wenn sie darüber
+///   liegt, sonst nur der Ordner der .dproj. Danach der Ordner der .groupproj
+///   (etwa eine Gruppe außerhalb des Repositorys). Relative Pfade gelten ab
+///   dem Ordner der Datei.
+/// - Format: JSON mit Kommentaren (// und /* */) und Schema-Version:
+///     {"version": 1,
+///      "naming": {"field": "F", "parameter": "A", "local": "L",         #452
+///                 "constant": "c"},                                   #1111
+///      "snippets": "Vorlagen\\Snippets",                               #51
+///      "formatFunctions": [{"name": "Log", "formatIndex": 0}],         #451
+///      "sqlTargets": ["TMyQuery.SQL"],                                  #462
+///      "fileMethods": ["TDateien.Laden"],                               #478
+///      "mainThreadExceptions": ["TLogger.Write"],                       #484
+///      "startProfiles": [{"name": "Demo", "parameters": "-demo",        #575
+///        "workingDir": "Bin", "host": "", "environment": {"MODUS": "demo"},
+///        "before": "Testdaten laden", "after": "Protokolle einsammeln"}],   #2300
+///      "ci": {"provider": "jenkins", "url": "https://ci.firma.de",      #763
+///             "job": "kasse", "multibranch": true},
+///      "tracker": {"provider": "youtrack",                              #765
+///                  "url": "https://firma.youtrack.cloud", "project": "ATL",
+///                  "templateFields": {"version": "{version}"}},           #2137
+///      "vcs": {"provider": "svn", "mainBranch": "trunk"},              #1286
+///      "hidden": [{"setting": "BlockEndLabels", "file": "Source/Kunde.pas", #628
+///                  "anchor": "TKunde.Speichern"}],
+///      "launchGroups": [{"name": "Server + Client", "items": [          #867
+///        {"project": "Server\\Server.dproj", "wait": "port", "value": 8080}]}],
+///      "exceptionRules": [{"class": "EConvertError",                    #838
+///        "location": "Bericht.Druck.*", "action": "continue"}],
+///      "debugDisplayRules": {                                            #854
+///        "FireDAC.Comp.Client.TFDConnection": "{ConnectionName} ({DriverName})",
+///        "TKunde": {"template": "{Name}, {Ort}", "children": ["Name", "Ort"]}}}
+/// - Verboten und beim Lesen ignoriert (mit Meldung, Atlas.Text.Checkin):
+///   Zugangsdaten (Schlüssel wie token oder password auf jeder Ebene, Adressen
+///   mit Benutzer oder Token, Umgebungsvariablen wie DB_PASSWORD), absolute
+///   Pfade und relative Pfade, die aus der Wurzel herausführen. Ein Startprofil
+///   mit solchem Inhalt entfällt ganz. Benutzer und Token für CI und Tracker
+///   gehören in den Anmeldespeicher von Windows.
+/// - Fehlerhafte Datei (kein JSON oder kein Objekt): Valid ist False, es gelten
+///   nur die persönlichen Einstellungen. Unbekannte Schlüssel und falsche Typen
+///   werden gemeldet und übergangen; der Rest gilt.
+/// - Vorrang: ein Wert aus .atlas schlägt die persönliche Einstellung (Präfixe,
+///   Format-Index und Startprofil gleichen Namens); Listen ergänzen sich, die
+///   Einträge der Projektdatei zuerst.
+/// </remarks>
+unit Atlas.Plugin.Settings.TeamFile;
 
 interface
 
@@ -85,6 +88,7 @@ type
     /// <summary>Bei Syntax: Zeile und Spalte (ab 1) der ersten fehlerhaften Stelle; 0, wenn unbekannt.</summary>
     Line: Integer;
     Column: Integer;
+    /// <summary>Meldung der Art AKind am JSON-Pfad APath.</summary>
     class function Create(AKind: TAtlasTeamIssueKind; const APath: string): TAtlasTeamIssue; static;
   end;
 
@@ -92,6 +96,7 @@ type
   TAtlasFormatFunction = record
     Name: string;
     FormatIndex: Integer;
+    /// <summary>Formatfunktion AName mit Formatindex AFormatIndex.</summary>
     class function Create(const AName: string; AFormatIndex: Integer): TAtlasFormatFunction; static;
   end;
 
@@ -124,6 +129,7 @@ type
     Job: string;
     /// <summary>Multibranch-Job: es gilt der Job des aktuellen Branches.</summary>
     Multibranch: Boolean;
+    /// <summary>Ist ein Build-Server eingetragen?</summary>
     function Configured: Boolean;
   end;
 
@@ -137,6 +143,7 @@ type
     /// <summary>Vorbelegung der Felder von GitHub-Issue-Vorlagen (#2137): Feld-Id → Text mit Platzhaltern; geht
     /// vor issues.github.templateFields.</summary>
     TemplateFields: TArray<TAtlasTeamVariable>;
+    /// <summary>Ist ein Issue-Tracker eingetragen?</summary>
     function Configured: Boolean;
   end;
 
@@ -147,6 +154,7 @@ type
     Provider: string;
     /// <summary>Hauptbranch, z. B. "develop" bzw. SVN "trunk"; '' = nicht gesetzt.</summary>
     MainBranch: string;
+    /// <summary>Ist für die Versionsverwaltung etwas eingetragen?</summary>
     function Configured: Boolean;
   end;
 
@@ -208,6 +216,7 @@ type
     function SnippetFolder: string;
     /// <summary>Die Datei setzt mindestens einen Wert.</summary>
     function HasValues: Boolean;
+    /// <summary>Index des Startprofils AName; -1 ohne.</summary>
     function IndexOfProfile(const AName: string): Integer;
   end;
 

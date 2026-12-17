@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Settings.Values.Debug;
-
-// Einstellungen des IDE-Plugins, Bereich Debuggen (debug.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
-// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
+﻿/// <summary>Einstellungen des Plugins, Bereich Debuggen (debug.*).</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins, Bereich Debuggen (debug.*) (#227):
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
+/// </remarks>
+unit Atlas.Plugin.Settings.Values.Debug;
 
 interface
 

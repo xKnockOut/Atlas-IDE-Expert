@@ -1,15 +1,18 @@
-﻿unit Atlas.Plugin.Settings.Choices;
-
-// Auswahllisten des Einstellungsdialogs (#227), die nicht im Schema stehen:
-//   - delphiVersion: installierte Versionen als „Delphi 12 (23.0)“, gespeichert
-//     wird die Registry-Nummer ("23.0").
-//   - minDelphiVersion (#1126): alle bekannten Versionen, auch nicht installierte,
-//     denn das Projekt muss mit ihnen übersetzen, nicht diese IDE.
-//   - config und platform: aus der .dproj des Projekts (BuildConfiguration,
-//     Platforms).
-//   - profile und testProfile: eingebaute Profile und die eigenen aus "profiles".
-// Ohne VCL und ohne Registry: Die IDE-Schicht liefert installierte Versionen
-// und den Text der .dproj.
+﻿/// <summary>Auswahllisten des Einstellungsdialogs, die nicht im Schema stehen (Delphi-Version, Konfiguration,
+/// Plattform).</summary>
+/// <remarks>
+/// Auswahllisten des Einstellungsdialogs (#227), die nicht im Schema stehen:
+///   - delphiVersion: installierte Versionen als „Delphi 12 (23.0)“, gespeichert
+///     wird die Registry-Nummer ("23.0").
+///   - minDelphiVersion (#1126): alle bekannten Versionen, auch nicht installierte,
+///     denn das Projekt muss mit ihnen übersetzen, nicht diese IDE.
+///   - config und platform: aus der .dproj des Projekts (BuildConfiguration,
+///     Platforms).
+///   - profile und testProfile: eingebaute Profile und die eigenen aus "profiles".
+/// Ohne VCL und ohne Registry: Die IDE-Schicht liefert installierte Versionen
+/// und den Text der .dproj.
+/// </remarks>
+unit Atlas.Plugin.Settings.Choices;
 
 interface
 
@@ -22,6 +25,7 @@ type
   TAtlasSettingChoice = record
     Caption: string;
     Json: string;
+    /// <summary>Auswahl mit Beschriftung ACaption und gespeichertem JSON-Wert AJson.</summary>
     class function Create(const ACaption, AJson: string): TAtlasSettingChoice; static;
   end;
 

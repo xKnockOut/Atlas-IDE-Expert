@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Settings.ContextMenuGroups;
-
-// Untermenüs von Atlas im Kontextmenü des Editors für
-// commands.editorContextMenu.groups: kommagetrennte feste Kennungen
-// ("navigation,edit,analysis,findings,debug,tests,notes"); unbekannte fallen
-// weg, die Reihenfolge ist fest. Liegt bei den Einstellungen, damit der Parser
-// ohne das Kontextmenü auskommt. Die Kennungen debug, tests und notes setzen
-// die Module an ihren Einträgen (TAtlasMenuEntry.Group).
+﻿/// <summary>Untermenüs von Atlas im Kontextmenü des Editors (commands.editorContextMenu.groups) lesen und
+/// schreiben.</summary>
+/// <remarks>
+/// Untermenüs von Atlas im Kontextmenü des Editors für
+/// commands.editorContextMenu.groups: kommagetrennte feste Kennungen
+/// ("navigation,edit,analysis,findings,debug,tests,notes"); unbekannte fallen
+/// weg, die Reihenfolge ist fest. Liegt bei den Einstellungen, damit der Parser
+/// ohne das Kontextmenü auskommt. Die Kennungen debug, tests und notes setzen
+/// die Module an ihren Einträgen (TAtlasMenuEntry.Group).
+/// </remarks>
+unit Atlas.Plugin.Settings.ContextMenuGroups;
 
 interface
 
@@ -21,8 +24,11 @@ type
       TAtlasContextMenuGroup.Findings, TAtlasContextMenuGroup.Debug, TAtlasContextMenuGroup.Tests,
       TAtlasContextMenuGroup.Notes];
   public
+    /// <summary>Feste Kennung der Gruppe AGroup, wie sie in der Einstellung steht.</summary>
     class function Name(AGroup: TAtlasContextMenuGroup): string; static;
+    /// <summary>Gruppen aus dem kommagetrennten Text AText; unbekannte Kennungen fallen weg.</summary>
     class function Parse(const AText: string): TAtlasContextMenuGroups; static;
+    /// <summary>Gruppen AGroups als kommagetrennter Text in fester Reihenfolge.</summary>
     class function Text(AGroups: TAtlasContextMenuGroups): string; static;
     /// <summary>Bekannte Namen in fester Reihenfolge, ohne Doppelte.</summary>
     class function Normalize(const AText: string): string; static;

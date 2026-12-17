@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Settings.ProblemsUpdate;
-
-// Werte der Einstellungen problems.update (live, save, manual) und
-// problems.liveDelayMs (100 bis 10000 ms), ohne VCL und Open Tools API.
-// Vor problems.update gab es nur problems.live (an = live, aus = save).
-// Wann geprüft wird, entscheidet Atlas.Plugin.Problems.Refresh.
+﻿/// <summary>Werte von problems.update und problems.liveDelayMs: wann die Atlas-Prüfung neu prüft.</summary>
+/// <remarks>
+/// Werte der Einstellungen problems.update (live, save, manual) und
+/// problems.liveDelayMs (100 bis 10000 ms), ohne VCL und Open Tools API.
+/// Vor problems.update gab es nur problems.live (an = live, aus = save).
+/// Wann geprüft wird, entscheidet Atlas.Plugin.Problems.Refresh.
+/// </remarks>
+unit Atlas.Plugin.Settings.ProblemsUpdate;
 
 interface
 

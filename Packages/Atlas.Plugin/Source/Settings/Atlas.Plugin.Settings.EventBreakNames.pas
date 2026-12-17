@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Settings.EventBreakNames;
-
-// Liste der häufigen Ereignisse für debug.breakOnNextEvent.excluded (#856):
-// Vorgabe, Zerlegen und Normalisieren. Liegt bei den Einstellungen, damit
-// der Parser ohne den Debug-Kern auskommt (wie
-// Atlas.Plugin.Settings.VisualizerKinds); die Auswahl der Handler rechnet
-// Atlas.IDE.Debugger.Debug.EventBreak.
+﻿/// <summary>Häufige Ereignisse für debug.breakOnNextEvent.excluded: Vorgabe, Zerlegen und Normalisieren.</summary>
+/// <remarks>
+/// Liste der häufigen Ereignisse für debug.breakOnNextEvent.excluded (#856):
+/// Vorgabe, Zerlegen und Normalisieren. Liegt bei den Einstellungen, damit
+/// der Parser ohne den Debug-Kern auskommt (wie
+/// Atlas.Plugin.Settings.VisualizerKinds); die Auswahl der Handler rechnet
+/// Atlas.IDE.Debugger.Debug.EventBreak.
+/// </remarks>
+unit Atlas.Plugin.Settings.EventBreakNames;
 
 interface
 

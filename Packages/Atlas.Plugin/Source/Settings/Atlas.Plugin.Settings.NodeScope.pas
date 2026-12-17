@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Settings.NodeScope;
-
-// Optionen je Package (#1903): Unter Tools › Optionen › Atlas › Module hat jedes
-// Package einen eigenen Knoten. Jeder Knoten zeigt dieselbe Seite, gefiltert auf
-// seinen Besitzer:
-// - TAtlasSettingsNodeScope: Wem gehört ein Element? Einstellungen über ihren
-//   Modulschalter (x-module, '' = Base), Abschnitte der Module über deren Id.
-//   Elemente ohne beides gehören Base.
-// - TAtlasSettingsMerge: Jeder Knoten hat seinen eigenen Stand. Beim Speichern
-//   gehen nur die Werte, die der Knoten geändert hat, in den gespeicherten Stand;
-//   so überschreibt ein zweiter Knoten die Änderungen des ersten nicht.
-// - TAtlasSettingsBatch: Die Änderungen aller Knoten eines Dialogs zusammen
-//   (#2372). Nach OK wird einmal gespeichert und einmal gemeldet, nicht je
-//   Knoten; ohne Änderung gar nicht.
-// Die Suche über die Einstellungen steht in Atlas.Plugin.Settings.Search (#1884).
-// Ohne VCL und ohne Registry.
+﻿/// <summary>Optionen je Package: Besitzer der Elemente eines Knotens und Zusammenführen der Änderungen aller
+/// Knoten.</summary>
+/// <remarks>
+/// Optionen je Package (#1903): Unter Tools › Optionen › Atlas › Module hat jedes
+/// Package einen eigenen Knoten. Jeder Knoten zeigt dieselbe Seite, gefiltert auf
+/// seinen Besitzer:
+/// - TAtlasSettingsNodeScope: Wem gehört ein Element? Einstellungen über ihren
+///   Modulschalter (x-module, '' = Base), Abschnitte der Module über deren Id.
+///   Elemente ohne beides gehören Base.
+/// - TAtlasSettingsMerge: Jeder Knoten hat seinen eigenen Stand. Beim Speichern
+///   gehen nur die Werte, die der Knoten geändert hat, in den gespeicherten Stand;
+///   so überschreibt ein zweiter Knoten die Änderungen des ersten nicht.
+/// - TAtlasSettingsBatch: Die Änderungen aller Knoten eines Dialogs zusammen
+///   (#2372). Nach OK wird einmal gespeichert und einmal gemeldet, nicht je
+///   Knoten; ohne Änderung gar nicht.
+/// Die Suche über die Einstellungen steht in Atlas.Plugin.Settings.Search (#1884).
+/// Ohne VCL und ohne Registry.
+/// </remarks>
+unit Atlas.Plugin.Settings.NodeScope;
 
 interface
 
@@ -34,8 +37,11 @@ type
     ModuleId: string;
     /// <summary>Modulschalter (x-module) des Moduls, z. B. „tests“; '' ohne.</summary>
     Switch: string;
+    /// <summary>Bereich von Base (Einstellungen ohne Modulschalter).</summary>
     class function Base: TAtlasSettingsNodeScope; static;
+    /// <summary>Bereich des Moduls AModuleId mit Modulschalter ASwitch.</summary>
     class function Module(const AModuleId, ASwitch: string): TAtlasSettingsNodeScope; static;
+    /// <summary>Ist das der Bereich von Base?</summary>
     function IsBase: Boolean;
     /// <summary>Gehört ein Element in diesen Knoten? AOwners: Knoten der Abschnitte, aus denen es stammt (Modul-Id
     /// des Besitzers bzw. Gastgebers); sie entscheiden allein. Sonst ASwitches, die Modulschalter seiner
@@ -68,10 +74,12 @@ type
     /// <summary>Trägt jeden Wert ein, der in AAfter anders ist als in ABefore (Stand beim Öffnen des Knotens);
     /// liefert die Namen. Ein späterer Knoten überschreibt denselben Wert eines früheren.</summary>
     function Add(const ABefore, AAfter: TAtlasPluginSettings): TArray<string>;
+    /// <summary>Gibt es gesammelte Änderungen?</summary>
     function HasChanges: Boolean;
     /// <summary>ASettings mit allen eingetragenen Änderungen, normalisiert; die übrigen Werte bleiben, wie sie in
     /// ASettings stehen (auch, was seit dem Öffnen anderswo gespeichert wurde).</summary>
     function ApplyTo(const ASettings: TAtlasPluginSettings): TAtlasPluginSettings;
+    /// <summary>Gesammelte Änderungen verwerfen.</summary>
     procedure Clear;
   end;
 

@@ -1,7 +1,9 @@
-﻿unit Atlas.Plugin.Settings.Contract;
-
-// Aufzählungen der Einstellungen, die Contracts anderer Features in ihren Typen führen (#3093): Contracts dürfen
-// fremde Features nur über deren Contract sehen. Die Root-Units der Einstellungen führen sie als Alias weiter.
+﻿/// <summary>Aufzählungen der Einstellungen, die Verträge anderer Features in ihren Typen führen.</summary>
+/// <remarks>
+/// Aufzählungen der Einstellungen, die Contracts anderer Features in ihren Typen führen (#3093): Contracts dürfen
+/// fremde Features nur über deren Contract sehen. Die Root-Units der Einstellungen führen sie als Alias weiter.
+/// </remarks>
+unit Atlas.Plugin.Settings.Contract;
 
 interface
 

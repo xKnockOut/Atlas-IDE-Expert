@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Settings.PageNames;
-
-// Englische Namen der Seiten aus den Schemas (#1458): x-page in
-// schemas/atlas.schema.json (Dialog der Server- und Projekt-Einstellungen) und
-// schemas/atlas-plugin.schema.json (Überschriften der Schnellschalter). Das
-// Schema nennt die Seite deutsch, weil sie zugleich Schlüssel ist (Zuordnung
-// der Felder, Sprung „Einstellung öffnen“); angezeigt wird der Name hier.
-// Der Test prüft, dass jede x-page beider Schemas einen Eintrag hat.
+﻿/// <summary>Englische Namen der Seiten (x-page) aus beiden Schemata.</summary>
+/// <remarks>
+/// Englische Namen der Seiten aus den Schemas (#1458): x-page in
+/// schemas/atlas.schema.json (Dialog der Server- und Projekt-Einstellungen) und
+/// schemas/atlas-plugin.schema.json (Überschriften der Schnellschalter). Das
+/// Schema nennt die Seite deutsch, weil sie zugleich Schlüssel ist (Zuordnung
+/// der Felder, Sprung „Einstellung öffnen“); angezeigt wird der Name hier.
+/// Der Test prüft, dass jede x-page beider Schemas einen Eintrag hat.
+/// </remarks>
+unit Atlas.Plugin.Settings.PageNames;
 
 interface
 

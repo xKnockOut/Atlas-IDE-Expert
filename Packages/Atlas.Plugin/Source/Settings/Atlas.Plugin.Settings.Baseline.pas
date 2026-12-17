@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Settings.Baseline;
-
-// Abschnitt Baseline der Optionsseite (#227, #97, #147): Anzahl der Einträge
-// in atlas-baseline.json und die Übersicht der Unterdrückungen je Regel aus
-// der Ausgabe von AtlasServer.exe --suppression-stats --format json. Das
-// Plugin ruft dafür den Server als Prozess auf und liest hier nur das Ergebnis.
+﻿/// <summary>Abschnitt Baseline der Optionsseite: Einträge in atlas-baseline.json und Unterdrückungen je
+/// Regel.</summary>
+/// <remarks>
+/// Abschnitt Baseline der Optionsseite (#227, #97, #147): Anzahl der Einträge
+/// in atlas-baseline.json und die Übersicht der Unterdrückungen je Regel aus
+/// der Ausgabe von AtlasServer.exe --suppression-stats --format json. Das
+/// Plugin ruft dafür den Server als Prozess auf und liest hier nur das Ergebnis.
+/// </remarks>
+unit Atlas.Plugin.Settings.Baseline;
 
 interface
 

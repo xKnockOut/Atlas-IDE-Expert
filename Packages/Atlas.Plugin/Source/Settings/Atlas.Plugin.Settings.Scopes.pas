@@ -1,22 +1,25 @@
-﻿unit Atlas.Plugin.Settings.Scopes;
-
-// Jeder Schlüssel hat genau einen Ort, wie im Server (TConfigurationScopes):
-// globale Schlüssel in %APPDATA%\Atlas\settings.json, Projekt-Schlüssel in
-// atlas.json (x-scope im Schema).
-// Ein Teil der globalen Server-Einstellungen steht auf den Reitern der
-// Optionsseite: Index, Speicher, XMLDoc, Inlay-Hints, Code-Metriken, Schnellbefehle,
-// Kompilieren nach dem Speichern, die Treffersicherheit der Verwendungen, der Weg
-// zwischen Symbolen und die Auswirkungsanalyse. Sie gehören zu TAtlasPluginSettings, liegen
-// aber in settings.json statt in der Registry; TAtlasRoutedSettingsStore leitet
-// sie dorthin um. So lesen Plugin und Server denselben Wert, und der Dialog
-// „Weitere globale Einstellungen“ blendet sie aus (IdeManagedPaths).
-// Werte aus der Registry (bis zu dieser Änderung lagen sie dort) übernimmt
-// Migrate einmal; danach gilt nur noch settings.json.
-// Listen wie issues.connections (#1260) stehen als JSON in settings.json; das
-// Plugin liest und schreibt sie als JSON-Text (ReadString/WriteString). Eine
-// leere Liste wird nicht eigens eingetragen.
-// delphiVersion bestimmt in der IDE die laufende IDE selbst (Projektkontext,
-// #396); der Dialog zeigt den Schlüssel deshalb nicht.
+﻿/// <summary>Ort jedes Einstellungsschlüssels und Umleitung der globalen Server-Einstellungen nach
+/// settings.json.</summary>
+/// <remarks>
+/// Jeder Schlüssel hat genau einen Ort, wie im Server (TConfigurationScopes):
+/// globale Schlüssel in %APPDATA%\Atlas\settings.json, Projekt-Schlüssel in
+/// atlas.json (x-scope im Schema).
+/// Ein Teil der globalen Server-Einstellungen steht auf den Reitern der
+/// Optionsseite: Index, Speicher, XMLDoc, Inlay-Hints, Code-Metriken, Schnellbefehle,
+/// Kompilieren nach dem Speichern, die Treffersicherheit der Verwendungen, der Weg
+/// zwischen Symbolen und die Auswirkungsanalyse. Sie gehören zu TAtlasPluginSettings, liegen
+/// aber in settings.json statt in der Registry; TAtlasRoutedSettingsStore leitet
+/// sie dorthin um. So lesen Plugin und Server denselben Wert, und der Dialog
+/// „Weitere globale Einstellungen“ blendet sie aus (IdeManagedPaths).
+/// Werte aus der Registry (bis zu dieser Änderung lagen sie dort) übernimmt
+/// Migrate einmal; danach gilt nur noch settings.json.
+/// Listen wie issues.connections (#1260) stehen als JSON in settings.json; das
+/// Plugin liest und schreibt sie als JSON-Text (ReadString/WriteString). Eine
+/// leere Liste wird nicht eigens eingetragen.
+/// delphiVersion bestimmt in der IDE die laufende IDE selbst (Projektkontext,
+/// #396); der Dialog zeigt den Schlüssel deshalb nicht.
+/// </remarks>
+unit Atlas.Plugin.Settings.Scopes;
 
 interface
 
@@ -53,6 +56,8 @@ type
   public
     /// <summary>Plugin-Einstellungen, die in settings.json liegen.</summary>
     class function Routed: TArray<TAtlasRoutedSetting>; static;
+    /// <summary>Umgeleitete Einstellung mit Registry-Namen AName; False, wenn sie nicht in settings.json
+    /// liegt.</summary>
     class function TryRouted(const AName: string; out ASetting: TAtlasRoutedSetting): Boolean; static;
     /// <summary>Pfade, die in der IDE anderswo eingestellt werden (Reiter der Optionsseite) oder die die IDE
     /// selbst bestimmt (delphiVersion); der Dialog der globalen Einstellungen zeigt sie nicht.</summary>
@@ -65,16 +70,28 @@ type
   private
     FInner: IAtlasSettingsStore;
     FText: string;
+    /// <summary>Wert unter dem Pfad APath in settings.json als JSON-Text; '' ohne Wert oder bei kaputter
+    /// Datei.</summary>
     function JsonValue(const APath: string): string;
+    /// <summary>Darf settings.json geschrieben werden? False bei kaputter Datei; leer ist schreibbar.</summary>
     function Writable: Boolean;
+    /// <summary>Wert AValue (JSON-Text) unter dem Pfad APath in den Text von settings.json schreiben.</summary>
     procedure WriteJson(const APath, AValue: string);
+    /// <summary>Wert von ARouted aus der inneren Ablage nach settings.json übernehmen, wenn er dort noch
+    /// fehlt.</summary>
     procedure MigrateOne(const ARouted: TAtlasRoutedSetting);
+    /// <summary>Früheren Schlüssel ARouted auf seinen Nachfolger übernehmen und aus settings.json entfernen.</summary>
     procedure MigrateFormer(const ARouted: TAtlasRoutedSetting);
   public
+    /// <summary>Über der Ablage AInner (Registry) und dem Text AGlobalText von settings.json.</summary>
     constructor Create(const AInner: IAtlasSettingsStore; const AGlobalText: string);
+    /// <inheritdoc/>
     function ReadInteger(const AName: string; ADefault: Integer): Integer;
+    /// <inheritdoc/>
     procedure WriteInteger(const AName: string; AValue: Integer);
+    /// <inheritdoc/>
     function ReadString(const AName, ADefault: string): string;
+    /// <inheritdoc/>
     procedure WriteString(const AName, AValue: string);
     /// <summary>Werte aus AInner übernehmen, die settings.json noch nicht hat; True, wenn sich Text ändert.</summary>
     function Migrate: Boolean;
@@ -83,6 +100,7 @@ type
     function MigrateFormerKeys: Boolean;
     /// <summary>AText von settings.json nach MigrateFormerKeys; unverändert bei kaputter Datei.</summary>
     class function FormerKeysMigrated(const AText: string): string; static;
+    /// <summary>Neuer Inhalt von settings.json.</summary>
     property Text: string read FText;
   end;
 

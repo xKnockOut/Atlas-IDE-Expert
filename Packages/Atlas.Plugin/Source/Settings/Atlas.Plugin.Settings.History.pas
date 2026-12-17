@@ -1,18 +1,21 @@
-﻿unit Atlas.Plugin.Settings.History;
-
-// Gemerkte Stände der Plugin-Einstellungen (#722): Vor jeder gespeicherten
-// Änderung kommt der alte Stand in die Liste (neuester zuerst, höchstens
-// safeMode.keepSettingsHistory Einträge). Im abgesicherten Start lässt sich
-// so „Einstellungen auf den Stand vor … zurücksetzen“ anbieten, und die
-// zuletzt geänderten Einstellungen sind bekannt (Vorschlag, womit man beim
-// Wiedereinschalten anfängt). Ohne VCL und ohne Registry; die IDE-Schicht
-// legt die Liste als JSON unter %APPDATA%\Atlas ab.
-// TAtlasMemorySettingsStore hält Einstellungen im Arbeitsspeicher, mit den
-// Namen, die TAtlasPluginSettings.Save schreibt (TAtlasSettingsMemory als
-// IAtlasSettingsStore).
-// Zustände (x-state, z. B. gemerkte Knöpfe und Breiten, #2546) zählen nicht
-// als Änderung (Ignored): Ein Klick soll keinen echten Stand verdrängen und
-// nicht als zuletzt geänderte Einstellung erscheinen.
+﻿/// <summary>Gemerkte Stände der Plugin-Einstellungen für den abgesicherten Start und die zuletzt geänderten
+/// Einstellungen.</summary>
+/// <remarks>
+/// Gemerkte Stände der Plugin-Einstellungen (#722): Vor jeder gespeicherten
+/// Änderung kommt der alte Stand in die Liste (neuester zuerst, höchstens
+/// safeMode.keepSettingsHistory Einträge). Im abgesicherten Start lässt sich
+/// so „Einstellungen auf den Stand vor … zurücksetzen“ anbieten, und die
+/// zuletzt geänderten Einstellungen sind bekannt (Vorschlag, womit man beim
+/// Wiedereinschalten anfängt). Ohne VCL und ohne Registry; die IDE-Schicht
+/// legt die Liste als JSON unter %APPDATA%\Atlas ab.
+/// TAtlasMemorySettingsStore hält Einstellungen im Arbeitsspeicher, mit den
+/// Namen, die TAtlasPluginSettings.Save schreibt (TAtlasSettingsMemory als
+/// IAtlasSettingsStore).
+/// Zustände (x-state, z. B. gemerkte Knöpfe und Breiten, #2546) zählen nicht
+/// als Änderung (Ignored): Ein Klick soll keinen echten Stand verdrängen und
+/// nicht als zuletzt geänderte Einstellung erscheinen.
+/// </remarks>
+unit Atlas.Plugin.Settings.History;
 
 interface
 
@@ -29,6 +32,7 @@ type
   /// <summary>Einstellungen im Arbeitsspeicher; Namen ohne Groß-/Kleinschreibung wie in der Registry.</summary>
   IAtlasMemorySettingsStore = interface(IAtlasSettingsStore)
     ['{8E1F4C62-3A7D-4B95-9C20-5D6E7F8A1B34}']
+    /// <summary>Steht unter AName eine Zahl?</summary>
     function HasInteger(const AName: string): Boolean;
     /// <summary>Alle Namen in der Reihenfolge des ersten Schreibens.</summary>
     function Names: TArray<string>;
@@ -45,18 +49,30 @@ type
   private
     FMemory: TAtlasSettingsMemory;
   public
+    /// <summary>Leerer Speicher.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function ReadInteger(const AName: string; ADefault: Integer): Integer;
+    /// <inheritdoc/>
     procedure WriteInteger(const AName: string; AValue: Integer);
+    /// <inheritdoc/>
     function ReadString(const AName, ADefault: string): string;
+    /// <inheritdoc/>
     procedure WriteString(const AName, AValue: string);
+    /// <inheritdoc/>
     function HasInteger(const AName: string): Boolean;
+    /// <inheritdoc/>
     function Names: TArray<string>;
+    /// <inheritdoc/>
     function Text(const AName: string): string;
+    /// <inheritdoc/>
     function ToJson: TJSONObject;
+    /// <inheritdoc/>
     procedure FromJson(AValues: TJSONObject);
+    /// <inheritdoc/>
     function Contains(const AName: string): Boolean;
+    /// <inheritdoc/>
     procedure Remove(const AName: string);
     /// <summary>Speicher mit den Werten von ASettings.</summary>
     class function FromSettings(const ASettings: TAtlasPluginSettings): IAtlasMemorySettingsStore; static;
@@ -74,11 +90,14 @@ type
   private
     FSnapshots: TList<TAtlasSettingsSnapshot>;
     FIgnored: TArray<string>;
+    /// <summary>Anzahl der gemerkten Stände.</summary>
     function GetCount: Integer;
     /// <summary>Differences ohne die Namen in Ignored.</summary>
     function Changes(const ALeft, ARight: TAtlasPluginSettings): TArray<string>;
+    /// <summary>Stand AIndex; 0 = neuester.</summary>
     function GetSnapshot(AIndex: Integer): TAtlasSettingsSnapshot;
   public
+    /// <summary>Leere Liste.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>ABefore merken, bevor AAfter gespeichert wird; nichts, wenn sich nichts ändert oder AKeep 0
@@ -88,11 +107,14 @@ type
     function ChangedKeys(AIndex: Integer; const ACurrent: TAtlasPluginSettings): TArray<string>;
     /// <summary>Namen, die die letzte Änderung (Stand 0 gegen ACurrent) betraf; leer ohne Stand.</summary>
     function LastChangedKeys(const ACurrent: TAtlasPluginSettings): TArray<string>;
+    /// <summary>Alle gemerkten Stände verwerfen.</summary>
     procedure Clear;
+    /// <summary>Alle Stände als JSON-Liste, neuester zuerst.</summary>
     function ToJson: string;
     /// <summary>Liste aus ToJson; ungültige Einträge fallen weg. False (und leer), wenn AText keine Liste ist.
     /// </summary>
     function LoadJson(const AText: string): Boolean;
+    /// <summary>Anzahl der gemerkten Stände.</summary>
     property Count: Integer read GetCount;
     /// <summary>0 = neuester Stand.</summary>
     property Snapshots[AIndex: Integer]: TAtlasSettingsSnapshot read GetSnapshot; default;

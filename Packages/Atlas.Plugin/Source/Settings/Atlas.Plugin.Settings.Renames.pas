@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Settings.Renames;
-
-// Umbenannte Plugin-Einstellungen übernehmen (#1280), ohne VCL und ohne
-// Registry. Grundlage ist x-renamedFrom im Plugin-Katalog: frühere Namen in
-// TAtlasPluginSettings.Load/Save (Registry), unter denen derselbe Wert
-// unverändert gespeichert war. Anders als x-formerKeys, das auch umgerechnete
-// Werte meint (hints.xmlDocFull → hints.xmlDocExpand) und nur der Import
-// auswertet, darf hier ohne Sondercode kopiert werden. Je früherem Namen mit
-// Wert:
-// - neuer Name ohne Wert: Wert übernehmen, alten entfernen (Übernommen);
-// - neuer Name mit Wert: der neue gilt, der alte wird entfernt (Verworfen);
-// - Wert der falschen Art (Text statt Zahl o. ä.): alten entfernen (Ungültig).
-// Danach steht kein früherer Name mehr in der Ablage, ein zweiter Start findet
-// nichts. Die Ergebnisse protokolliert der Aufrufer, eine Zeile je Übernahme.
+﻿/// <summary>Umbenannte Plugin-Einstellungen übernehmen: Werte unter früheren Namen (x-renamedFrom) auf den neuen Namen
+/// kopieren.</summary>
+/// <remarks>
+/// Umbenannte Plugin-Einstellungen übernehmen (#1280), ohne VCL und ohne
+/// Registry. Grundlage ist x-renamedFrom im Plugin-Katalog: frühere Namen in
+/// TAtlasPluginSettings.Load/Save (Registry), unter denen derselbe Wert
+/// unverändert gespeichert war. Anders als x-formerKeys, das auch umgerechnete
+/// Werte meint (hints.xmlDocFull → hints.xmlDocExpand) und nur der Import
+/// auswertet, darf hier ohne Sondercode kopiert werden. Je früherem Namen mit
+/// Wert:
+/// - neuer Name ohne Wert: Wert übernehmen, alten entfernen (Übernommen);
+/// - neuer Name mit Wert: der neue gilt, der alte wird entfernt (Verworfen);
+/// - Wert der falschen Art (Text statt Zahl o. ä.): alten entfernen (Ungültig).
+/// Danach steht kein früherer Name mehr in der Ablage, ein zweiter Start findet
+/// nichts. Die Ergebnisse protokolliert der Aufrufer, eine Zeile je Übernahme.
+/// </remarks>
+unit Atlas.Plugin.Settings.Renames;
 
 interface
 
