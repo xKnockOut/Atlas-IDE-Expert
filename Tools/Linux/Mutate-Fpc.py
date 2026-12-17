@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Mutationslauf für eine Unit unter Free Pascal (#3990): zeigt, ob die Tests eine Stelle wirklich prüfen.
 
-Aufruf: Mutate-Fpc.py <Unit.pas> <Testliste> [--server <AtlasServer>] [--operators a,b] [--routine <Name>]
+Aufruf: Mutate-Fpc.py <Unit.pas> [<Testliste>] [--server <AtlasServer>] [--operators a,b] [--routine <Name>]
                       [--only 3,7] [--lock <Datei>] [--timeout <Sekunden>] [--report <Datei.md>] [--list]
 
 <Testliste> ist eine Datei im Format von Tools/Linux/FpcTests.txt oder eine Komma-Liste von Testunits
-("Atlas.Text.Chars.Tests"). Nur eine kleine Teilliste nennen: jeder Mutant baut das Testprogramm neu.
+("Atlas.Text.Chars.Tests"). Nur eine kleine Teilliste nennen: jeder Mutant baut das Testprogramm neu. Ohne
+<Testliste> nimmt das Skript die Testunits aus FpcTests.txt, die die Unit direkt einbinden (Tools/Linux/Tests-For.py
+--direct, #4053).
 
 Ablauf: Die Mutanten erzeugt der Server selbst (AtlasServer --mutate <Unit> --format json, Generator
 Atlas.Common.Mutation.Generator, derselbe wie im MCP-Werkzeug get_mutants): Vergleiche und Grenzen
@@ -36,6 +38,7 @@ Nicht Teil von CI oder Build: ein Werkzeug für gezielte Läufe von Hand. Exit-C
 import argparse
 import contextlib
 import fcntl
+import importlib.util
 import json
 import os
 import re
@@ -55,6 +58,10 @@ SKIPPED = 'übersprungen'
 
 _BOM = b'\xef\xbb\xbf'
 _FAIL = re.compile(r'^\s*FAIL\s+(\S+?):', re.M)
+
+
+class NoTests(Exception):
+    """Ohne Testliste bindet kein Eintrag aus FpcTests.txt die Unit direkt ein."""
 
 
 class MutantMismatch(Exception):
@@ -109,13 +116,28 @@ def failed_tests(output):
     return ['.'.join(name.split('.')[-2:]) for name in _FAIL.findall(output)]
 
 
-def test_list(value, directory):
-    """Pfad einer Testliste: eine vorhandene Datei oder eine aus der Komma-Liste erzeugte."""
-    if os.path.isfile(value):
+def direct_tests(unit):
+    """Testunits aus FpcTests.txt, die die Unit (Pfad) direkt einbinden, über Tools/Linux/Tests-For.py."""
+    spec = importlib.util.spec_from_file_location('tests_for', os.path.join(REPO, 'Tools', 'Linux', 'Tests-For.py'))
+    tests_for = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tests_for)
+    project = tests_for.Project(REPO)
+    return project.tests_for(project.targets([unit]), True)[0]
+
+
+def test_list(value, directory, unit='', finder=direct_tests):
+    """Pfad einer Testliste: eine vorhandene Datei, eine aus der Komma-Liste erzeugte oder ohne value die Tests,
+    die unit direkt einbinden (NoTests, wenn es keine gibt)."""
+    if value and os.path.isfile(value):
         return value
+    names = [s.strip() for s in value.split(',') if s.strip()]
+    if not value:
+        names = finder(unit)
+        if not names:
+            raise NoTests('Keine Testunit in FpcTests.txt bindet %s direkt ein: Testliste angeben' % unit)
     path = os.path.join(directory, 'tests.txt')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write('\n'.join(s.strip() for s in value.split(',') if s.strip()) + '\n')
+        f.write('\n'.join(names) + '\n')
     return path
 
 
@@ -220,7 +242,7 @@ def server_mutants(server, unit, operators, routine):
 def _arguments(argv):
     parser = argparse.ArgumentParser(description='Mutationslauf für eine Unit unter FPC (#3990).')
     parser.add_argument('unit')
-    parser.add_argument('tests')
+    parser.add_argument('tests', nargs='?', default='')
     parser.add_argument('--server', default=os.path.join(REPO, 'Output', 'Linux64', 'Bin', 'AtlasServer'))
     parser.add_argument('--operators', default='')
     parser.add_argument('--routine', default='')
@@ -249,7 +271,11 @@ def main(argv):
     runner = fpc_runner(timeout)
     with _locked(args.lock, log), tempfile.TemporaryDirectory() as directory:
         started = time.monotonic()
-        list_path = test_list(args.tests, directory)
+        try:
+            list_path = test_list(args.tests, directory, unit)
+        except NoTests as e:
+            log(str(e))
+            return 2
         code, _, output = runner(list_path)
         if code != 0:
             log(output[-3000:])

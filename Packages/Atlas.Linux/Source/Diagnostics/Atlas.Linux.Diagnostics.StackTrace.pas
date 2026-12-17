@@ -1,11 +1,13 @@
-﻿unit Atlas.Linux.Diagnostics.StackTrace;
-
-// Platform-Feature "Diagnostics" für Linux (#1109): Gegenstück zu
-// Atlas.Windows.Diagnostics.StackTrace. Free Pascal hält zu jeder Exception die
-// Rücksprungadressen bis zum raise bereit (ExceptAddr, ExceptFrames);
-// BackTraceStrFunc formatiert sie, mit Zeilennummern, wenn der Server mit
-// -gl übersetzt ist (Build-AtlasServer.sh). Install und Uninstall gibt es nur
-// der gleichen Form halber: Die Laufzeit sammelt die Adressen von sich aus.
+﻿/// <summary>Aufrufstapel einer Exception unter Free Pascal für das Protokoll (Platform-Feature Diagnostics,
+/// #1109).</summary>
+/// <remarks>
+/// Platform-Feature "Diagnostics" für Linux (#1109): Gegenstück zu
+/// Atlas.Windows.Diagnostics.StackTrace. Free Pascal hält zu jeder Exception die
+/// Rücksprungadressen bis zum raise bereit (ExceptAddr, ExceptFrames);
+/// BackTraceStrFunc formatiert sie, mit Zeilennummern, wenn der Server mit
+/// -gl übersetzt ist (Build-AtlasServer.sh). Install und Uninstall gibt es nur
+/// der gleichen Form halber: Die Laufzeit sammelt die Adressen von sich aus.</remarks>
+unit Atlas.Linux.Diagnostics.StackTrace;
 
 interface
 
@@ -15,8 +17,12 @@ uses
 type
   TStackTrace = record
   public
+    /// <summary>Merkt nur, dass Aufrufstapel gewünscht sind: Free Pascal sammelt die Adressen ohnehin. Gegenstück zur
+    /// gleichnamigen Methode unter Windows.</summary>
     class procedure Install; static;
+    /// <summary>Nimmt die Markierung von Install zurück; an den gesammelten Adressen ändert das nichts.</summary>
     class procedure Uninstall; static;
+    /// <summary>Wurde Install ohne folgendes Uninstall aufgerufen?</summary>
     class function Installed: Boolean; static;
     /// <summary>Aktuelle Aufrufkette, eine Zeile je Rücksprungadresse.</summary>
     class function Current: string; static;

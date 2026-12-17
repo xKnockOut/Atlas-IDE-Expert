@@ -1,10 +1,12 @@
-﻿unit Atlas.Linux.Diagnostics.ProcessInfo;
-
-// Platform-Feature "Diagnostics" für Linux (#1109): Gegenstück zu
-// Atlas.Windows.Diagnostics.ProcessInfo (#647). Die Zahl der Threads steht in
-// /proc/self/status, die Rechenzeit des Threads liefert clock_gettime mit
-// CLOCK_THREAD_CPUTIME_ID. Den belegten Speicher des Prozesses (#1480) liefert
-// VmRSS in /proc/self/status: Der Heap von Free Pascal zählt je Thread.
+﻿/// <summary>Threads, Rechenzeit und belegter Speicher des eigenen Prozesses unter Linux aus /proc und clock_gettime
+/// (Platform-Feature Diagnostics, #1109).</summary>
+/// <remarks>
+/// Platform-Feature "Diagnostics" für Linux (#1109): Gegenstück zu
+/// Atlas.Windows.Diagnostics.ProcessInfo (#647). Die Zahl der Threads steht in
+/// /proc/self/status, die Rechenzeit des Threads liefert clock_gettime mit
+/// CLOCK_THREAD_CPUTIME_ID. Den belegten Speicher des Prozesses (#1480) liefert
+/// VmRSS in /proc/self/status: Der Heap von Free Pascal zählt je Thread.</remarks>
+unit Atlas.Linux.Diagnostics.ProcessInfo;
 
 interface
 

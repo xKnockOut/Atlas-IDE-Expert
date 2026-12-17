@@ -1,27 +1,29 @@
-﻿unit Atlas.WinBase.Process;
-
-// Startet Kindprozesse so, dass sie genau ihre Standard-Handles erben und
-// sonst nichts. Einziger Ort mit CreateProcess im
-// Produktivcode (forbidden-symbol in atlas.json).
-//
-// Warum: CreateProcess mit bInheritHandles = True vererbt alle gerade
-// vererbbaren Handles des Prozesses, nicht nur die drei aus TStartupInfo. In
-// einem Prozess mit vielen Arbeiter-Threads (Plugin: Versionsverwaltung,
-// Aufgaben, Serverstart; Server: Compilerlauf) erbt ein gleichzeitig
-// gestarteter Prozess sonst das Schreib-Ende einer fremden Pipe, und deren
-// Leser sieht sein Dateiende erst, wenn auch dieser Prozess endet.
-//
-// Wie:
-// - STARTUPINFOEX mit PROC_THREAD_ATTRIBUTE_HANDLE_LIST: Vererbt werden nur die
-//   Handles der Liste (ohne 0, INVALID_HANDLE_VALUE und Doppelte).
-// - Die Aufrufer legen Pipes und Dateien NICHT vererbbar an. Launch macht die
-//   Handles der Liste erst unmittelbar vor CreateProcess vererbbar und danach
-//   wieder nicht. So erben auch Starter fremden Codes (IDE, andere Plugins), die
-//   ohne Liste starten, die Atlas-Pipes höchstens in diesem kurzen Fenster.
-// - Ohne Standard-Handles startet der Prozess ganz ohne Vererbung.
-// - Eigene Deklarationen für STARTUPINFOEX und die drei Funktionen aus
-//   kernel32 (ab Vista): unabhängig davon, was Winapi.Windows der jeweiligen
-//   Delphi-Version mitbringt.
+﻿/// <summary>Startet Kindprozesse so, dass sie genau ihre Standard-Handles erben; einziger Ort mit CreateProcess im
+/// Produktivcode.</summary>
+/// <remarks>
+/// Startet Kindprozesse so, dass sie genau ihre Standard-Handles erben und
+/// sonst nichts. Einziger Ort mit CreateProcess im
+/// Produktivcode (forbidden-symbol in atlas.json).
+///
+/// Warum: CreateProcess mit bInheritHandles = True vererbt alle gerade
+/// vererbbaren Handles des Prozesses, nicht nur die drei aus TStartupInfo. In
+/// einem Prozess mit vielen Arbeiter-Threads (Plugin: Versionsverwaltung,
+/// Aufgaben, Serverstart; Server: Compilerlauf) erbt ein gleichzeitig
+/// gestarteter Prozess sonst das Schreib-Ende einer fremden Pipe, und deren
+/// Leser sieht sein Dateiende erst, wenn auch dieser Prozess endet.
+///
+/// Wie:
+/// - STARTUPINFOEX mit PROC_THREAD_ATTRIBUTE_HANDLE_LIST: Vererbt werden nur die
+///   Handles der Liste (ohne 0, INVALID_HANDLE_VALUE und Doppelte).
+/// - Die Aufrufer legen Pipes und Dateien NICHT vererbbar an. Launch macht die
+///   Handles der Liste erst unmittelbar vor CreateProcess vererbbar und danach
+///   wieder nicht. So erben auch Starter fremden Codes (IDE, andere Plugins), die
+///   ohne Liste starten, die Atlas-Pipes höchstens in diesem kurzen Fenster.
+/// - Ohne Standard-Handles startet der Prozess ganz ohne Vererbung.
+/// - Eigene Deklarationen für STARTUPINFOEX und die drei Funktionen aus
+///   kernel32 (ab Vista): unabhängig davon, was Winapi.Windows der jeweiligen
+///   Delphi-Version mitbringt.</remarks>
+unit Atlas.WinBase.Process;
 
 interface
 

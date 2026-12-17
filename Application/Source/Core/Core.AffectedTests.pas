@@ -16,6 +16,7 @@ interface
 
 uses
   System.SysUtils,
+  Atlas.Common.Architecture.UsesService,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Index.Contract,
   Atlas.Common.JsonRpc.Contract,
@@ -89,11 +90,20 @@ type
     class function Run(const AAccess: TCoreVcsAccess; const ASettings: TServerSettings;
       const AQuery: TCoreAffectedQuery; const ASources: TCoreAffectedSources; const ARequest: TAffectedRequest;
       const ACancellation: IJsonRpcCancellationToken): TAffectedResult; static;
+    /// <summary>Testunits laut ATests, die eine der Units AUnits (Name oder Pfad, relativ zu ARoot) direkt oder
+    /// über uses einbinden, höchstens ADepth Ebenen (0 = alle; #4053). False mit dem Grund in AError, wenn eine
+    /// Unit nicht im Uses-Graphen steht.</summary>
+    class function ForUnits(AGraph: TUsesGraphService; const AUnits: TArray<string>; ADepth: Integer;
+      const ARoot: string; const ATests: TImpactTestScope; out AFound: TAffectedResult; out AError: string): Boolean;
+      static;
   end;
 
 implementation
 
 uses
+  System.IOUtils,
+  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Testing.AffectedTests.Units,
   Atlas.Common.History.ChangedFiles,
   Atlas.Text.Lines,
   Atlas.Text.DUnitX,
@@ -102,14 +112,15 @@ uses
 
 type
 {$SCOPEDENUMS ON}
-  TCoreAffectedText = (Off, TooManyForRun);
+  TCoreAffectedText = (Off, TooManyForRun, UnknownUnits);
 {$SCOPEDENUMS OFF}
 
 const
   cTexts: array[TCoreAffectedText] of TAtlasText = (
     (De: 'Betroffene Tests sind ausgeschaltet (tests.affected)';
     En: 'Affected tests are turned off (tests.affected)'),
-    (De: 'zu viele Tests für ein --run-Argument'; En: 'too many tests for one --run argument'));
+    (De: 'zu viele Tests für ein --run-Argument'; En: 'too many tests for one --run argument'),
+    (De: 'Nicht im Uses-Graphen der Projekte: %s'; En: 'Not in the uses graph of the projects: %s'));
 
 { TCoreAffectedTests }
 
@@ -275,6 +286,48 @@ begin
       ASources.ReadText, ACancellation);
   finally
     mChanges.Free;
+  end;
+end;
+
+/// <summary>Pfade (mit Trenner oder Endung .pas) relativ zu ARoot werden absolut; Namen bleiben.</summary>
+function RootedUnits(const AUnits: TArray<string>; const ARoot: string): TArray<string>;
+var
+  mUnit: string;
+begin
+  Result := nil;
+  for mUnit in AUnits do
+  begin
+    if (ARoot <> '') and ((mUnit.IndexOfAny(['/', '\']) >= 0) or mUnit.EndsWith('.pas', True)) and
+      not TPath.IsPathRooted(mUnit) then
+    begin
+      Result := Result + [TPath.Combine(ARoot, mUnit)];
+    end
+    else
+    begin
+      Result := Result + [mUnit];
+    end;
+  end;
+end;
+
+class function TCoreAffectedTests.ForUnits(AGraph: TUsesGraphService; const AUnits: TArray<string>; ADepth: Integer;
+  const ARoot: string; const ATests: TImpactTestScope; out AFound: TAffectedResult; out AError: string): Boolean;
+var
+  mFound: TAffectedResult;
+  mUnknown: TArray<string>;
+begin
+  AGraph.Read(
+    procedure(const AUses: TUsesGraph)
+    begin
+      mFound := TAffectedUnits.Determine(AUses, RootedUnits(AUnits, ARoot), ADepth, ATests, mUnknown);
+    end);
+  // Im Bericht die Namen wie angegeben.
+  mFound.Units := AUnits;
+  AFound := mFound;
+  AError := '';
+  Result := mUnknown = nil;
+  if not Result then
+  begin
+    AError := cTexts[TCoreAffectedText.UnknownUnits].Fmt([string.Join(', ', mUnknown)]);
   end;
 end;
 

@@ -1,8 +1,7 @@
-﻿unit Atlas.ToolsApi.EditorLines.LensSession;
-
-// Abgleich der Code Lenses (TAtlasLensPoll) mit der laufenden Sitzung: Der Abruf in Atlas.ToolsApi kennt keine
-// Sitzung und bekommt den Abgleich als Rückruf. Server indexiert (#874) oder Fehler beim Abgleich: beschäftigt,
-// später noch einmal. Nur im Hauptthread (die Sitzung führt ihre Dokumentstände nicht threadsicher).
+﻿/// <summary>Abgleich der Code Lenses (TAtlasLensPoll) mit der laufenden Sitzung: Der Abruf in Atlas.ToolsApi kennt
+/// keine Sitzung und bekommt den Abgleich als Rückruf. Server indexiert (#874) oder Fehler beim Abgleich: beschäftigt,
+/// später noch einmal. Nur im Hauptthread (die Sitzung führt ihre Dokumentstände nicht threadsicher).</summary>
+unit Atlas.ToolsApi.EditorLines.LensSession;
 
 interface
 

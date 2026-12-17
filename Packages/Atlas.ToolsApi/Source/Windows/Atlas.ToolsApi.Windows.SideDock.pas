@@ -1,13 +1,15 @@
-﻿unit Atlas.ToolsApi.Windows.SideDock;
-
-// Fenster auf der Seite einer Aktivitätsleiste andocken (#3055): im linken bzw. rechten Dockbereich des
-// Editorfensters (DockLeftPanel/DockRightPanel in EditWindow_0, Probe im Issue). Ob das Fenster schon dort liegt,
-// entscheidet TAtlasActivityDocking aus den Namen seiner Gastgeber. Liegt im Bereich schon ein Reiterfenster, kommt
-// das Fenster als weiterer Reiter dazu (wie TAtlasIdeDockWindow.PresentBesideProjectManager); sonst unter das erste
-// Fenster des Bereichs bzw. allein hinein. Danach gilt der Desktop der IDE: Wohin der Nutzer das Fenster zieht, dort
-// bleibt es. Gilt für Fenster der IDE (Objektinspektor, Projekte …) wie für Atlas-Fenster. Fehler beim Andocken
-// landen im Protokoll; das Fenster bleibt dann, wo es war. Ein Fenster, das der Nutzer als nicht andockbar
-// eingestellt hat (Fenstermenü „Andockbar“), wird nie angedockt. Nur im Hauptthread.
+﻿/// <summary>Dockt ein Fenster auf der Seite einer Aktivitätsleiste im linken oder rechten Dockbereich des
+/// Editorfensters an (#3055).</summary>
+/// <remarks>
+/// Fenster auf der Seite einer Aktivitätsleiste andocken (#3055): im linken bzw. rechten Dockbereich des
+/// Editorfensters (DockLeftPanel/DockRightPanel in EditWindow_0, Probe im Issue). Ob das Fenster schon dort liegt,
+/// entscheidet TAtlasActivityDocking aus den Namen seiner Gastgeber. Liegt im Bereich schon ein Reiterfenster, kommt
+/// das Fenster als weiterer Reiter dazu (wie TAtlasIdeDockWindow.PresentBesideProjectManager); sonst unter das erste
+/// Fenster des Bereichs bzw. allein hinein. Danach gilt der Desktop der IDE: Wohin der Nutzer das Fenster zieht, dort
+/// bleibt es. Gilt für Fenster der IDE (Objektinspektor, Projekte …) wie für Atlas-Fenster. Fehler beim Andocken
+/// landen im Protokoll; das Fenster bleibt dann, wo es war. Ein Fenster, das der Nutzer als nicht andockbar
+/// eingestellt hat (Fenstermenü „Andockbar“), wird nie angedockt. Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Windows.SideDock;
 
 interface
 

@@ -1047,6 +1047,7 @@ Atlas.Common.Logging.Providers.Logger.Tests
 Atlas.Common.Logging.Providers.StreamSink.Tests
 Lsp.Adapters.LogMessageSink.Tests
 Atlas.Common.Testing.AffectedTests.Report.Tests
+Atlas.Common.Testing.AffectedTests.Units.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
 Lsp.RulePreview.Tests
@@ -1243,6 +1244,7 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.FileFormat.Tests
 Mcp.Tools.Tests
+Mcp.Tools.Change.Tests
 Mcp.Tools.BreakingCommit.Tests
 Mcp.Tools.MergeRisks.Tests
 Mcp.Tools.TestCoverage.Tests
@@ -2011,6 +2013,8 @@ Atlas.Plugin.Notifications.Strings.Tests
 Atlas.Plugin.Notifications.Texts.Tests
 Atlas.IDE.Base.Platform.Problems.Texts.Tests
 Atlas.IDE.Base.Platform.Problems.NewCodeStatus.Tests
+Atlas.IDE.Base.Platform.Problems.NewCodeCache.Tests
+Atlas.IDE.Base.Platform.Problems.NewCodeSource.Tests
 Atlas.Plugin.Results.Strings.Tests
 Atlas.IDE.Search.Find.Hosting.Texts.Tests
 Atlas.IDE.Search.Shell.Texts.Tests

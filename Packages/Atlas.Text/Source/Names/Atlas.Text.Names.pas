@@ -1,10 +1,12 @@
-﻿unit Atlas.Text.Names;
-
-// Namen in Delphi-Quelltext und Units zu Dateinamen (gemeinsam für Server und
-// Plugin): letzter Teil eines qualifizierten Namens, Name mit Container,
-// Unit-Name einer .pas-Datei, Quelltextdateien (.pas, .dpr, .dpk), Namen ohne
-// Typparameter, &-Präfix oder T-Präfix, Namenslisten mit Kommas, Kennungen ohne
-// führendes "#", Ordnerschlüssel und Pfade relativ zu einem Wurzelordner.
+﻿/// <summary>Hilfen für Namen in Delphi-Quelltext: qualifizierte Namen zerlegen, Unit- und Dateinamen zuordnen, Präfixe
+/// und Typparameter entfernen.</summary>
+/// <remarks>
+/// Namen in Delphi-Quelltext und Units zu Dateinamen (gemeinsam für Server und
+/// Plugin): letzter Teil eines qualifizierten Namens, Name mit Container,
+/// Unit-Name einer .pas-Datei, Quelltextdateien (.pas, .dpr, .dpk), Namen ohne
+/// Typparameter, &amp;-Präfix oder T-Präfix, Namenslisten mit Kommas, Kennungen ohne
+/// führendes "#", Ordnerschlüssel und Pfade relativ zu einem Wurzelordner.</remarks>
+unit Atlas.Text.Names;
 
 interface
 

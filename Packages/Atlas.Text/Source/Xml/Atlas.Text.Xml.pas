@@ -1,12 +1,13 @@
-﻿unit Atlas.Text.Xml;
-
-// Kleiner XML-Leser für Berichte fremder Werkzeuge, gemeinsam für Server und
-// Plugin: DUnitX-Berichte (Atlas.Text.TestResults, #69) und Berichte der
-// Testabdeckung (Atlas.Text.Coverage, #275). Kein DOM: Der Cursor liefert
-// Start-, End- und Textknoten nacheinander, mit Attributen; Entitäten
-// werden entschlüsselt, CDATA bleibt wörtlich, Kommentare, Deklarationen und
-// Verarbeitungsanweisungen werden übersprungen. Namensräume, DTDs und
-// Prüfung auf Wohlgeformtheit gibt es nicht.
+﻿/// <summary>Kleiner XML-Leser ohne DOM für Berichte fremder Werkzeuge (DUnitX, Testabdeckung).</summary>
+/// <remarks>
+/// Kleiner XML-Leser für Berichte fremder Werkzeuge, gemeinsam für Server und
+/// Plugin: DUnitX-Berichte (Atlas.Text.TestResults, #69) und Berichte der
+/// Testabdeckung (Atlas.Text.Coverage, #275). Kein DOM: Der Cursor liefert
+/// Start-, End- und Textknoten nacheinander, mit Attributen; Entitäten
+/// werden entschlüsselt, CDATA bleibt wörtlich, Kommentare, Deklarationen und
+/// Verarbeitungsanweisungen werden übersprungen. Namensräume, DTDs und
+/// Prüfung auf Wohlgeformtheit gibt es nicht.</remarks>
+unit Atlas.Text.Xml;
 
 interface
 
@@ -40,14 +41,24 @@ type
     function Attribute(const AName: string): string;
     /// <summary>Steht an Position ein Zeichen aus AChars?</summary>
     function CharIs(const AChars: TSysCharSet): Boolean;
+    /// <summary>Rückt Position über alle Zeichen aus AChars vor; bleibt am ersten anderen Zeichen oder hinter dem Ende
+    /// stehen.</summary>
     procedure SkipWhile(const AChars: TSysCharSet);
     /// <summary>Text ab Position bis vor das erste Zeichen aus AStops (oder bis zum Ende).</summary>
     function TakeUntil(const AStops: TSysCharSet): string;
+    /// <summary>Sucht AClose ab AFrom und setzt Position dahinter (Skipped); ohne Fund bleibt Position unverändert
+    /// (Unclosed).</summary>
     function SkipPast(const AClose: string; AFrom: Integer): TXmlSkip;
     /// <summary>Kommentar, Verarbeitungsanweisung oder Deklaration ab Position überspringen.</summary>
     function SkipDeclaration: TXmlSkip;
+    /// <summary>Liest den CDATA-Abschnitt ab Position als Textknoten mit wörtlichem Inhalt; ohne "]]&gt;" reicht er bis
+    /// zum Ende.</summary>
     procedure ReadCData;
+    /// <summary>Liest ein Attribut name="wert" (auch mit einfachen Anführungszeichen) ab Position und hängt Name und
+    /// entschlüsselten Wert an die Attributlisten; ohne "=" oder Anführungszeichen wird nichts angehängt.</summary>
     procedure ReadAttribute;
+    /// <summary>Liest Start- oder Endtag ab "&lt;" samt Attributen bis hinter "&gt;" und setzt Kind, Name und
+    /// SelfClosing ("/&gt;").</summary>
     procedure ReadTag;
   end;
 

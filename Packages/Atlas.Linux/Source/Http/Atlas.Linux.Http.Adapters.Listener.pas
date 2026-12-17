@@ -1,7 +1,7 @@
-﻿unit Atlas.Linux.Http.Adapters.Listener;
-
-// Platform-Feature "Http" für Linux (#2429): Gegenstück zu Atlas.Windows.Http.Adapters.Listener. Lauschender TCP-Socket nur an
-// 127.0.0.1 für THttpServer (Contract in Atlas.Common.Http.Contract); Warten mit poll, Senden ohne SIGPIPE.
+﻿/// <summary>Platform-Feature "Http" für Linux (#2429): Gegenstück zu Atlas.Windows.Http.Adapters.Listener. Lauschender
+/// TCP-Socket nur an 127.0.0.1 für THttpServer (Contract in Atlas.Common.Http.Contract); Warten mit poll, Senden ohne
+/// SIGPIPE.</summary>
+unit Atlas.Linux.Http.Adapters.Listener;
 
 interface
 

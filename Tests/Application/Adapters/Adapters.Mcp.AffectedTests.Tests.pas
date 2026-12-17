@@ -1,7 +1,8 @@
 ﻿unit Adapters.Mcp.AffectedTests.Tests;
 
 // Tests für den Host-Adapter zwischen get_affected_tests und dem Host: Mit tests.affected = false, unbekanntem
-// Format und ohne Arbeitskopie kommt der Grund statt eines Berichts.
+// Format und ohne Arbeitskopie kommt der Grund statt eines Berichts. Mit units (#4053) die Testunits über den
+// Uses-Graphen ohne Versionsverwaltung, auch als fpclist.
 
 interface
 
@@ -26,6 +27,10 @@ type
     procedure UnknownFormatGivesChoice;
     [Test]
     procedure WithoutWorkingCopyGivesReason;
+    [Test]
+    procedure UnitsNeedNoWorkingCopy;
+    [Test]
+    procedure UnknownUnitGivesReason;
   end;
 
 implementation
@@ -33,6 +38,11 @@ implementation
 uses
   System.SysUtils,
   System.IOUtils,
+  Atlas.Common.Index.Contract,
+  Atlas.Common.Index.SymbolIndex,
+  Atlas.Common.Architecture.UsesGraph,
+  Atlas.Common.Architecture.UsesGraph.Tests,
+  Atlas.Common.Architecture.UsesService,
   Atlas.Common.Semantics.Impact,
   Mcp.Contract.AffectedTests,
   Mcp.Contract.Workspace,
@@ -75,7 +85,7 @@ var
   mText: string;
 begin
   mWorkspace := TFakeMcpWorkspace.Create(ASettings);
-  mTests := TMcpAffectedTestsAdapter.New(mWorkspace, PlatformAccess, DefaultImpactOptions);
+  mTests := TMcpAffectedTestsAdapter.New(mWorkspace, PlatformAccess, DefaultImpactOptions, nil);
   mQuery := Default(TMcpAffectedQuery);
   mQuery.Root := FFolder;
   mQuery.IncludeUncommitted := True;
@@ -115,6 +125,50 @@ begin
   mSettings.Tests.Affected := True;
   Assert.IsFalse(Report(mSettings, 'json', mError));
   Assert.Contains(mError, 'SVN');
+end;
+
+/// <summary>get_affected_tests mit units über einen Uses-Graphen mit Kasse und Kasse.Tests.</summary>
+function UnitsReport(const ARoot, AFormat: string; const AUnits: TArray<string>; out AText, AError: string): Boolean;
+var
+  mSettings: TServerSettings;
+  mIndex: ISymbolIndex;
+  mGraph: TUsesGraphService;
+  mQuery: TMcpAffectedQuery;
+begin
+  mSettings := TServerSettings.Default;
+  mSettings.Tests.Affected := True;
+  mIndex := TSymbolIndex.Create;
+  mIndex.AddUnit(UsesUnit('Kasse', nil, nil));
+  mIndex.AddUnit(UsesUnit('Kasse.Tests', nil, ['Kasse']));
+  mGraph := TUsesGraphService.Create(mIndex, TUsesGraphOptions.Default);
+  try
+    mQuery := Default(TMcpAffectedQuery);
+    mQuery.Root := ARoot;
+    mQuery.Units := AUnits;
+    mQuery.Format := AFormat;
+    Result := TMcpAffectedTestsAdapter.New(TFakeMcpWorkspace.Create(mSettings), PlatformAccess, DefaultImpactOptions,
+      mGraph).Report(mQuery, AText, AError);
+  finally
+    mGraph.Free;
+  end;
+end;
+
+procedure TMcpAffectedTestsAdapterTests.UnitsNeedNoWorkingCopy;
+var
+  mText, mError: string;
+begin
+  Assert.IsTrue(UnitsReport(FFolder, 'fpclist', ['Kasse'], mText, mError), mError);
+  Assert.Contains(mText, sLineBreak + 'Kasse.Tests' + sLineBreak);
+  Assert.IsTrue(UnitsReport(FFolder, 'dunitx', ['Kasse'], mText, mError), mError);
+  Assert.AreEqual('--run:Kasse.Tests', mText);
+end;
+
+procedure TMcpAffectedTestsAdapterTests.UnknownUnitGivesReason;
+var
+  mText, mError: string;
+begin
+  Assert.IsFalse(UnitsReport(FFolder, 'text', ['Fehlt'], mText, mError));
+  Assert.Contains(mError, 'Fehlt');
 end;
 
 initialization

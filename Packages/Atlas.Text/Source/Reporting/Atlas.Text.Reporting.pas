@@ -1,13 +1,15 @@
-﻿unit Atlas.Text.Reporting;
-
-// Melder aufrufen, deren eigener Fehler keinen Empfänger mehr hat (gemeinsam für Server und Plugin): Protokoll-
-// senken, Warnungen an die Oberfläche, Beobachter des Diagnoselogs, Rückrufe beim Fehlschlag. Scheitert so ein
-// Aufruf, darf das die eigentliche Arbeit (Antwort, Entladen, nächste Senke) nicht aufhalten, und melden ließe
-// sich der Fehler nur über denselben Weg, der gerade gescheitert ist.
-// Das ist die eine benannte Stelle, an der eine Ausnahme ohne Meldung endet; Aufrufer brauchen dafür kein eigenes
-// pauschales except mehr. Die Zahl der verlorenen Meldungen bleibt über Lost sichtbar (Diagnose, Tests).
-// Failed gibt Fehler von Bausteinen unterhalb der Fehlergrenze (Beobachterlisten) an die Senke, die die
-// Fehlergrenze beim Start einträgt; ohne Senke zählen sie in Lost.
+﻿/// <summary>Ruft Melder auf, deren eigener Fehler keinen Empfänger mehr hat, und zählt verlorene Meldungen; die eine
+/// Stelle, an der eine Ausnahme ohne Meldung endet.</summary>
+/// <remarks>
+/// Melder aufrufen, deren eigener Fehler keinen Empfänger mehr hat (gemeinsam für Server und Plugin): Protokoll-
+/// senken, Warnungen an die Oberfläche, Beobachter des Diagnoselogs, Rückrufe beim Fehlschlag. Scheitert so ein
+/// Aufruf, darf das die eigentliche Arbeit (Antwort, Entladen, nächste Senke) nicht aufhalten, und melden ließe
+/// sich der Fehler nur über denselben Weg, der gerade gescheitert ist.
+/// Das ist die eine benannte Stelle, an der eine Ausnahme ohne Meldung endet; Aufrufer brauchen dafür kein eigenes
+/// pauschales except mehr. Die Zahl der verlorenen Meldungen bleibt über Lost sichtbar (Diagnose, Tests).
+/// Failed gibt Fehler von Bausteinen unterhalb der Fehlergrenze (Beobachterlisten) an die Senke, die die
+/// Fehlergrenze beim Start einträgt; ohne Senke zählen sie in Lost.</remarks>
+unit Atlas.Text.Reporting;
 
 interface
 
@@ -22,6 +24,7 @@ type
   private
     class var FLost: Integer;
     class var FSink: TReportingSink;
+    /// <summary>Die eingetragene Senke unter Sperre gelesen (Failed läuft aus beliebigen Threads); nil ohne.</summary>
     class function Sink: TReportingSink; static;
   public
     /// <summary>Ruft AReport auf; eine Ausnahme daraus endet hier und zählt in Lost.</summary>

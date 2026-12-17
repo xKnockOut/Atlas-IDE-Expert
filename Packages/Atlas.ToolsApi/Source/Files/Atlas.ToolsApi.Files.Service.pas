@@ -1,8 +1,7 @@
-﻿unit Atlas.ToolsApi.Files.Service;
-
-// Dateien aus Sicht der IDE (#397, #121, #721): offener Puffer, geladenes Projekt, Kodierung auf der Platte.
-// Foundation des Plugins: importiert kein Atlas.IDE-Feature, nur Open Tools API und Atlas.Core.
-// Bis S-03b Teil von TAtlasIdeWorkspaceEdit. Nur im Hauptthread.
+﻿/// <summary>Dateien aus Sicht der IDE (#397, #121, #721): offener Puffer, geladenes Projekt, Kodierung auf der Platte.
+/// Foundation des Plugins: importiert kein Atlas.IDE-Feature, nur Open Tools API und Atlas.Core.
+/// Bis S-03b Teil von TAtlasIdeWorkspaceEdit. Nur im Hauptthread.</summary>
+unit Atlas.ToolsApi.Files.Service;
 
 interface
 

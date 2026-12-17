@@ -1,16 +1,19 @@
-﻿unit Atlas.Text.SelfTestFile;
-
-// Ergebnis eines Selbsttests der IDE (#3638, MCP-Werkzeug get_last_selftest), gemeinsam für Plugin und Server. Nach
-// jedem Lauf schreibt das Modul Selbsttest im Plugin den Bericht, der MCP-Server liest den jüngsten, ohne den Test
-// erneut zu starten:
-//   %LOCALAPPDATA%\Atlas\selftest\<jjjjmmtt-hhmmss>.json   (UTF-8, atomar ersetzt; der Name ist die Endzeit in UTC)
-//   {"format": 1, "set": Kennung des Satzes, "setTitle": …, "atlasVersion": …, "startedAt"/"finishedAt": ISO 8601 in
-//    UTC, "durationMs": …, "summary": {"total", "passed", "failed", "invalid", "manual", "notRun"},
-//    "scenarios": [{"id", "title", "area", "outcome": "passed"|"failed"|"invalid"|"manual"|"notRun", "durationMs",
-//                   dazu nur, wenn vorhanden: "file"/"line" (Szenariodatei, Zeile 1-basiert), "step":
-//                   {"number", "count", "text"} (wo das Szenario stand), "failure": {"kind", "probe", "compare",
-//                   "expected", "actual", "elapsedMs", "maxMs", "message", "stepNumber"}, "log": [Zeilen]}]}
-// Die Werte sind Texte und Zahlen, damit der Server die Szenarien des Plugins nicht kennen muss.
+﻿/// <summary>Datei mit dem Ergebnis des letzten Selbsttests der IDE (#3638, get_last_selftest): Format, Schreiben im
+/// Plugin, Lesen im Server.</summary>
+/// <remarks>
+/// Ergebnis eines Selbsttests der IDE (#3638, MCP-Werkzeug get_last_selftest), gemeinsam für Plugin und Server. Nach
+/// jedem Lauf schreibt das Modul Selbsttest im Plugin den Bericht, der MCP-Server liest den jüngsten, ohne den Test
+/// erneut zu starten:
+///   %LOCALAPPDATA%\Atlas\selftest\&lt;jjjjmmtt-hhmmss&gt;.json   (UTF-8, atomar ersetzt; der Name ist die Endzeit in
+///   UTC)
+///   {"format": 1, "set": Kennung des Satzes, "setTitle": …, "atlasVersion": …, "startedAt"/"finishedAt": ISO 8601 in
+///    UTC, "durationMs": …, "summary": {"total", "passed", "failed", "invalid", "manual", "notRun"},
+///    "scenarios": [{"id", "title", "area", "outcome": "passed"|"failed"|"invalid"|"manual"|"notRun", "durationMs",
+///                   dazu nur, wenn vorhanden: "file"/"line" (Szenariodatei, Zeile 1-basiert), "step":
+///                   {"number", "count", "text"} (wo das Szenario stand), "failure": {"kind", "probe", "compare",
+///                   "expected", "actual", "elapsedMs", "maxMs", "message", "stepNumber"}, "log": [Zeilen]}]}
+/// Die Werte sind Texte und Zahlen, damit der Server die Szenarien des Plugins nicht kennen muss.</remarks>
+unit Atlas.Text.SelfTestFile;
 
 interface
 
@@ -49,6 +52,8 @@ type
     Failure: TSelfTestFailure;
     /// <summary>Auszug aus atlas.log bei einer Ausnahme im Protokoll.</summary>
     Log: TArray<string>;
+    /// <summary>Gilt das Szenario als Fehlschlag (Outcome failed oder invalid)? manual und notRun zählen
+    /// nicht.</summary>
     function IsFailure: Boolean;
   end;
 
@@ -62,7 +67,10 @@ type
     FinishedAtLocal: TDateTime;
     DurationMs: Int64;
     Cases: TArray<TSelfTestCase>;
+    /// <summary>Zahl der Szenarien mit genau diesem Outcome (TSelfTestFiles.cOutcome…, Groß-/Kleinschreibung
+    /// zählt).</summary>
     function Count(const AOutcome: string): Integer;
+    /// <summary>Zahl aller Szenarien des Laufs.</summary>
     function Total: Integer;
     /// <summary>Fehlgeschlagene und ungültige Szenarien.</summary>
     function Failed: Integer;
