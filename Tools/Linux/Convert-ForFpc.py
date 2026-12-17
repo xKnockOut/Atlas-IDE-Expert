@@ -36,8 +36,10 @@ import os
 import re
 import sys
 
-REPO, OUT = sys.argv[1], sys.argv[2]
-OPTIONS = sys.argv[3:]
+# Beim Import (Tools/Linux/Tests-For.py nutzt uses_of und windows_only) ohne Argumente.
+_ARGS = sys.argv[1:] if __name__ == '__main__' else ['', '']
+REPO, OUT = _ARGS[0], _ARGS[1]
+OPTIONS = _ARGS[2:]
 WITH_TESTS = '--tests' in OPTIONS
 if '--root' in OPTIONS:
     ROOT = os.path.abspath(OPTIONS[OPTIONS.index('--root') + 1])
@@ -495,4 +497,5 @@ def main():
     print(len(order), 'Units,', len(dropped), 'Windows-Units ausgelassen:', ', '.join(sorted(dropped)))
 
 
-main()
+if __name__ == '__main__':
+    main()

@@ -120,6 +120,23 @@ class TestListTests(unittest.TestCase):
                 f.write('A.Tests\n')
             self.assertEqual(path, mf.test_list(path, directory))
 
+    def test_without_list_the_tests_that_use_the_unit_directly(self):
+        asked = []
+
+        def finder(unit):
+            asked.append(unit)
+            return ['U.Tests']
+        with tempfile.TemporaryDirectory() as directory:
+            path = mf.test_list('', directory, '/x/U.pas', finder)
+            with open(path, encoding='utf-8') as f:
+                self.assertEqual(['U.Tests'], f.read().split())
+        self.assertEqual(['/x/U.pas'], asked)
+
+    def test_without_list_and_without_tests_is_an_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(mf.NoTests):
+                mf.test_list('', directory, '/x/U.pas', lambda unit: [])
+
 
 class RunTests(unittest.TestCase):
     def run_with(self, exit_codes, mutants):
