@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Rules.Shell.Commands;
-
-// Befehle des Moduls Prüfregeln (#1455) für die Palette, die die Modulklasse (Atlas.IDE.Rules.Adapters.Module)
-// als Methodenreferenz bekommt: Baseline des Projekts aktualisieren (#97, Atlas.IDE.Rules.Shell.BaselineUpdate),
-// Compilermeldungen in die Baseline (#530), Eigenschaftsregeln anwenden (#309,
-// Atlas.IDE.Rules.DfmRules.Hosting.Apply) und den Assistenten „Eigene Prüfregel“ (#1821,
-// Atlas.IDE.Rules.CustomRule.Command), auch in Datei › Neu › Weitere, „Regel daraus …“ (#2609,
-// Atlas.IDE.Rules.Shell.RuleFromExample), auch im Kontextmenü des Editors, und die Ansicht „Baseline“ (#2606,
-// Atlas.IDE.Rules.Shell.BaselineViewServices; Atlas-Menü, Ansicht und Palette).
+﻿/// <summary>Befehle des Moduls Prüfregeln für die Palette.</summary>
+/// <remarks>
+/// Befehle des Moduls Prüfregeln (#1455) für die Palette, die die Modulklasse (Atlas.IDE.Rules.Adapters.Module)
+/// als Methodenreferenz bekommt: Baseline des Projekts aktualisieren (#97, Atlas.IDE.Rules.Shell.BaselineUpdate),
+/// Compilermeldungen in die Baseline (#530), Eigenschaftsregeln anwenden (#309,
+/// Atlas.IDE.Rules.DfmRules.Hosting.Apply) und den Assistenten „Eigene Prüfregel“ (#1821,
+/// Atlas.IDE.Rules.CustomRule.Command), auch in Datei › Neu › Weitere, „Regel daraus …“ (#2609,
+/// Atlas.IDE.Rules.Shell.RuleFromExample), auch im Kontextmenü des Editors, und die Ansicht „Baseline“ (#2606,
+/// Atlas.IDE.Rules.Shell.BaselineViewServices; Atlas-Menü, Ansicht und Palette).</remarks>
+unit Atlas.IDE.Rules.Shell.Commands;
 
 interface
 

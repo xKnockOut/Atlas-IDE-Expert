@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.RuleFromExample.Contract;
-
-// Vertrag von „Regel daraus …“ (#2609): was der Server an einer Stelle im Code als Regel vorschlägt
-// (TAtlasRuleExample), der Entwurf der Regel im Dialog (TAtlasRuleDraft), IAtlasRuleDraftRun, über die der Dialog den
-// Probelauf des Entwurfs startet, abbricht und liest, die Wahl am Ende und die Dienste, die die Shell des Moduls
-// hereinreicht. Der Probelauf selbst gehört zur Regel-Vorschau (#2602); die Shell verbindet beide.
+﻿/// <summary>Vertrag von „Regel daraus …“: Vorschlag des Servers, Entwurf, Probelauf, Wahl und Dienste.</summary>
+/// <remarks>
+/// Vertrag von „Regel daraus …“ (#2609): was der Server an einer Stelle im Code als Regel vorschlägt
+/// (TAtlasRuleExample), der Entwurf der Regel im Dialog (TAtlasRuleDraft), IAtlasRuleDraftRun, über die der Dialog den
+/// Probelauf des Entwurfs startet, abbricht und liest, die Wahl am Ende und die Dienste, die die Shell des Moduls
+/// hereinreicht. Der Probelauf selbst gehört zur Regel-Vorschau (#2602); die Shell verbindet beide.</remarks>
+unit Atlas.IDE.Rules.RuleFromExample.Contract;
 
 interface
 
@@ -103,8 +104,11 @@ type
   /// </summary>
   IAtlasRuleDraftRun = interface
     ['{2E6A9C41-7D35-4B80-A1F2-9C4D0E7B5A18}']
+    /// <summary>Treffer des Entwurfs im letzten Stand des Probelaufs.</summary>
     function GetOutcome: TAtlasRuleDraftHits;
+    /// <summary>Hörer auf Änderungen des Probelaufs.</summary>
     function GetOnChanged: TProc;
+    /// <summary>Hörer auf Änderungen des Probelaufs setzen; nil meldet ab.</summary>
     procedure SetOnChanged(const AValue: TProc);
     /// <summary>Erste Scheibe anfragen; ohne Projekt gleich NoProject. Nur einmal wirksam.</summary>
     procedure Start;
@@ -112,7 +116,9 @@ type
     procedure Cancel;
     /// <summary>Zu einer der Stellen springen.</summary>
     procedure Open(const ASample: TAtlasRuleDraftSample);
+    /// <summary>Treffer des Entwurfs im letzten Stand des Probelaufs.</summary>
     property Outcome: TAtlasRuleDraftHits read GetOutcome;
+    /// <summary>Hörer auf Änderungen des Probelaufs.</summary>
     property OnChanged: TProc read GetOnChanged write SetOnChanged;
   end;
 

@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.Rules.RuleFromExample.Draft;
-
-// Entwurf einer Regel aus dem Code (#2609), ohne VCL und Open Tools API: aus dem Vorschlag des Servers wird der Entwurf
-// (FromExample), aus dem Entwurf der Eintrag für "rules" in atlas.json.
-// - Symbol: ein Eintrag in "symbols" von forbidden-symbol (name, kind, firstArgument, units, message, replacement,
-//   severity).
-// - UsedUnit: eine Schicht in "layers" von forbidden-uses (from, deny, allow).
-// ProbeEntry ist der Eintrag der Regel für den Probelauf: nur der Entwurf, damit die Treffer ihm allein gehören.
-// Merge hängt den Entwurf an die vorhandene Regel (Schweregrad und übrige Optionen bleiben) und schaltet eine
-// abgeschaltete Regel ein; Pfad und JSON sind für TAtlasProjectSettings.WriteValue.
+﻿/// <summary>Entwurf einer Regel aus dem Code ohne VCL und Open Tools API: aus dem Vorschlag der Entwurf, daraus der
+/// Eintrag für "rules".</summary>
+/// <remarks>
+/// Entwurf einer Regel aus dem Code (#2609), ohne VCL und Open Tools API: aus dem Vorschlag des Servers wird der
+/// Entwurf
+/// (FromExample), aus dem Entwurf der Eintrag für "rules" in atlas.json.
+/// - Symbol: ein Eintrag in "symbols" von forbidden-symbol (name, kind, firstArgument, units, message, replacement,
+///   severity).
+/// - UsedUnit: eine Schicht in "layers" von forbidden-uses (from, deny, allow).
+/// ProbeEntry ist der Eintrag der Regel für den Probelauf: nur der Entwurf, damit die Treffer ihm allein gehören.
+/// Merge hängt den Entwurf an die vorhandene Regel (Schweregrad und übrige Optionen bleiben) und schaltet eine
+/// abgeschaltete Regel ein; Pfad und JSON sind für TAtlasProjectSettings.WriteValue.</remarks>
+unit Atlas.IDE.Rules.RuleFromExample.Draft;
 
 interface
 

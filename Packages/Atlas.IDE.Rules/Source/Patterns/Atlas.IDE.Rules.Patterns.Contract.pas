@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Rules.Patterns.Contract;
-
-// Verträge für „Muster in Unterdrückungen“ (#2614) im Modul Prüfregeln; nur Typen, kein Code und kein VCL. Der Server
-// gruppiert die Stellen, an denen eine Regel unterdrückt oder in die Baseline gelegt wurde (AtlasServer
-// --suppression-patterns); das Modul liest die Antwort als TAtlasPatternResult und reicht sie dem Dialog. Der Dialog
-// zeigt nur an: Texte kommen über IAtlasPatternText, „Übernehmen“, Zwischenablage und „Muster als Fehlalarm melden“
-// führt die Shell über TAtlasPatternActions aus.
+﻿/// <summary>Verträge für „Muster in Unterdrückungen“ im Modul Prüfregeln; nur Typen.</summary>
+/// <remarks>
+/// Verträge für „Muster in Unterdrückungen“ (#2614) im Modul Prüfregeln; nur Typen, kein Code und kein VCL. Der Server
+/// gruppiert die Stellen, an denen eine Regel unterdrückt oder in die Baseline gelegt wurde (AtlasServer
+/// --suppression-patterns); das Modul liest die Antwort als TAtlasPatternResult und reicht sie dem Dialog. Der Dialog
+/// zeigt nur an: Texte kommen über IAtlasPatternText, „Übernehmen“, Zwischenablage und „Muster als Fehlalarm melden“
+/// führt die Shell über TAtlasPatternActions aus.</remarks>
+unit Atlas.IDE.Rules.Patterns.Contract;
 
 interface
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Rules.BaselineView.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Ansicht „Baseline“ (#2606), die Meldungen,
-// die Zeilen der Tabelle, die Schätzung des Aufwands, der Text für Aufgaben und der Verlauf; die Texte des Fensters
-// stehen in `Atlas.IDE.Rules.BaselineView.Hosting.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
-// Aufruf liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte der Ansicht „Baseline“ (Meldungen, Zeilen, Aufwand, Aufgaben, Verlauf) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Ansicht „Baseline“ (#2606), die Meldungen,
+/// die Zeilen der Tabelle, die Schätzung des Aufwands, der Text für Aufgaben und der Verlauf; die Texte des Fensters
+/// stehen in `Atlas.IDE.Rules.BaselineView.Hosting.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Aufruf liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Rules.BaselineView.Texts;
 
 interface
 
@@ -26,6 +28,7 @@ type
 
   TAtlasRulesBaselineViewStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRulesBaselineViewTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRulesBaselineViewTextId; const AArgs: array of const): string; static;

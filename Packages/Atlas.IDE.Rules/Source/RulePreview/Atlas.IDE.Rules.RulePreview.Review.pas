@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Rules.RulePreview.Review;
-
-// Ablauf von „Folgen prüfen“ im Regel-Editor (#2602), ohne VCL und Open Tools API: Der Lauf (Atlas.IDE.Rules.
-// RulePreview.Run) geht an den Dialog, der ihn startet und die Wahl zurückgibt.
-// - Abbrechen: nichts ändert sich, der Lauf endet.
-// - Einschalten: die Regel mit ihrem Eintrag in den Regel-Editor übernehmen (AEnable).
-// - Einschalten und Baseline anlegen: wie Einschalten, danach schreibt der Server die Baseline nur für diese Regel
-//   (atlas.baselineRule, im Hintergrund); die Meldung steht danach in der Meldungsansicht. Ohne Projekt gibt es
-//   keine Baseline, es bleibt beim Einschalten.
-// Die Antwort des Servers erreicht das Modul nur, solange es angemeldet ist (Regel 3, Ask der Shell).
+﻿/// <summary>Ablauf von „Folgen prüfen“ im Regel-Editor ohne VCL und Open Tools API: Lauf, Dialog und Wahl.</summary>
+/// <remarks>
+/// Ablauf von „Folgen prüfen“ im Regel-Editor (#2602), ohne VCL und Open Tools API: Der Lauf (Atlas.IDE.Rules.
+/// RulePreview.Run) geht an den Dialog, der ihn startet und die Wahl zurückgibt.
+/// - Abbrechen: nichts ändert sich, der Lauf endet.
+/// - Einschalten: die Regel mit ihrem Eintrag in den Regel-Editor übernehmen (AEnable).
+/// - Einschalten und Baseline anlegen: wie Einschalten, danach schreibt der Server die Baseline nur für diese Regel
+///   (atlas.baselineRule, im Hintergrund); die Meldung steht danach in der Meldungsansicht. Ohne Projekt gibt es
+///   keine Baseline, es bleibt beim Einschalten.
+/// Die Antwort des Servers erreicht das Modul nur, solange es angemeldet ist (Regel 3, Ask der Shell).</remarks>
+unit Atlas.IDE.Rules.RulePreview.Review;
 
 interface
 

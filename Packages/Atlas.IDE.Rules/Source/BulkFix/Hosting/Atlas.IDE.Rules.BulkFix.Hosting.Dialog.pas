@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Rules.BulkFix.Hosting.Dialog;
-
-// Vorschau der Sammelkorrektur (#1352) aus dem Fenster „Atlas-Prüfung“:
-// oben die Zusammenfassung des Servers, links die Dateien mit Anzahl der
-// Korrekturen (abwählbar; verworfene Dateien grau und nicht wählbar), rechts
-// der Diff der markierten Datei in Festbreitenschrift, unten die Auswahl
-// („n Korrekturen in m Dateien gewählt“), „Korrigieren“ und „Abbrechen“.
-// „Korrigieren“ ist nur mit mindestens einer gewählten Datei möglich. Reine
-// VCL; die Vorschau (IAtlasBulkFixPreview) liefert der Aufrufer.
+﻿/// <summary>Dialog mit der Vorschau der Sammelkorrektur: Dateien abwählbar, Diff der markierten Datei.</summary>
+/// <remarks>
+/// Vorschau der Sammelkorrektur (#1352) aus dem Fenster „Atlas-Prüfung“:
+/// oben die Zusammenfassung des Servers, links die Dateien mit Anzahl der
+/// Korrekturen (abwählbar; verworfene Dateien grau und nicht wählbar), rechts
+/// der Diff der markierten Datei in Festbreitenschrift, unten die Auswahl
+/// („n Korrekturen in m Dateien gewählt“), „Korrigieren“ und „Abbrechen“.
+/// „Korrigieren“ ist nur mit mindestens einer gewählten Datei möglich. Reine
+/// VCL; die Vorschau (IAtlasBulkFixPreview) liefert der Aufrufer.</remarks>
+unit Atlas.IDE.Rules.BulkFix.Hosting.Dialog;
 
 interface
 
@@ -32,28 +33,44 @@ type
     FApply: TButton;
     FCancel: TButton;
     FUpdating: Boolean;
+    /// <summary>Kopfzeile mit der Zusammenfassung des Servers anlegen.</summary>
     procedure CreateSummary;
+    /// <summary>Fußzeile mit Auswahl, „Korrigieren“ und „Abbrechen“ anlegen.</summary>
     procedure CreateButtons;
+    /// <summary>Liste der Dateien und Diff anlegen.</summary>
     procedure CreateLists;
+    /// <summary>Beschriftung der Datei AIndex mit Anzahl der Korrekturen bzw. Grund der Ablehnung.</summary>
     function FileCaption(AIndex: Integer): string;
+    /// <summary>Diff der markierten Datei zeigen.</summary>
     procedure ShowDiff;
+    /// <summary>Zeile der Auswahl nachführen und „Korrigieren“ nur mit gewählter Datei freigeben.</summary>
     procedure UpdateSelection;
+    /// <summary>Datei markiert: ihren Diff zeigen.</summary>
     procedure FilesClick(Sender: TObject);
+    /// <summary>Haken geändert: Auswahl an die Vorschau geben.</summary>
     procedure FilesClickCheck(Sender: TObject);
+    /// <summary>Knopf „Korrigieren“.</summary>
     procedure ApplyClick(Sender: TObject);
+    /// <summary>Knopf „Abbrechen“.</summary>
     procedure CancelClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog zur Vorschau APreview.</summary>
     constructor CreateDialog(AOwner: TComponent; const APreview: IAtlasBulkFixPreview);
     /// <summary>Liste füllen; braucht ein Fenster (DoShow, Tests nach HandleNeeded).</summary>
     procedure Fill;
     /// <summary>True mit „Korrigieren“; die Auswahl steht dann in APreview.</summary>
     class function Execute(const APreview: IAtlasBulkFixPreview): Boolean; static;
+    /// <summary>Zusammenfassung des Servers.</summary>
     property SummaryLabel: TLabel read FSummary;
+    /// <summary>Liste der Dateien.</summary>
     property FileList: TCheckListBox read FFiles;
+    /// <summary>Diff der markierten Datei.</summary>
     property DiffMemo: TMemo read FDiff;
+    /// <summary>Zeile der Auswahl.</summary>
     property SelectionLabel: TLabel read FSelection;
+    /// <summary>Knopf „Korrigieren“.</summary>
     property ApplyButton: TButton read FApply;
   end;
 

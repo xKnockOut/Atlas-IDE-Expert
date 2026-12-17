@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Rules.BaselineView.Contract;
-
-// Verträge für die Ansicht „Baseline“ (#2606) im Modul Prüfregeln; nur Typen, kein Code und kein VCL. Der Server
-// bewertet die Baseline des Projekts (AtlasServer --baseline-report): Einträge je Regel, Datei und Routine, davon
-// automatisch behebbar und welche zu keinem Treffer mehr passen. Das Modul liest die Antwort als
-// TAtlasBaselineReport, macht daraus über IAtlasBaselineView die Zeilen der Tabelle, die Schätzung des Aufwands, den
-// Text für Aufgaben und den Verlauf und reicht beides dem Fenster. Das Fenster zeigt nur an: Texte kommen aus
-// IAtlasBaselineView, was ein Klick auslöst, führt die Shell über TAtlasBaselineViewActions aus.
+﻿/// <summary>Verträge für die Ansicht „Baseline“ im Modul Prüfregeln; nur Typen, kein Code und kein VCL.</summary>
+/// <remarks>
+/// Verträge für die Ansicht „Baseline“ (#2606) im Modul Prüfregeln; nur Typen, kein Code und kein VCL. Der Server
+/// bewertet die Baseline des Projekts (AtlasServer --baseline-report): Einträge je Regel, Datei und Routine, davon
+/// automatisch behebbar und welche zu keinem Treffer mehr passen. Das Modul liest die Antwort als
+/// TAtlasBaselineReport, macht daraus über IAtlasBaselineView die Zeilen der Tabelle, die Schätzung des Aufwands, den
+/// Text für Aufgaben und den Verlauf und reicht beides dem Fenster. Das Fenster zeigt nur an: Texte kommen aus
+/// IAtlasBaselineView, was ein Klick auslöst, führt die Shell über TAtlasBaselineViewActions aus.</remarks>
+unit Atlas.IDE.Rules.BaselineView.Contract;
 
 interface
 
@@ -107,14 +108,19 @@ type
   /// Fenster liest nur.</summary>
   IAtlasBaselineView = interface
     ['{2D6A9B41-7C03-4E58-9A1F-B5E83D70C246}']
+    /// <summary>Summen über die ganze Baseline.</summary>
     function Totals: TAtlasBaselineTotals;
     /// <summary>Zeile über der Tabelle: Einträge, Regeln, Dateien, davon automatisch behebbar.</summary>
     function Summary: string;
+    /// <summary>Anzahl der sichtbaren Zeilen der Tabelle.</summary>
     function RowCount: Integer;
+    /// <summary>Sichtbare Zeile AIndex der Tabelle.</summary>
     function Row(AIndex: Integer): TAtlasBaselineRow;
     /// <summary>Zeile auf- oder zuklappen; nichts bei einer Zeile ohne Untergeordnetes.</summary>
     procedure Toggle(AIndex: Integer);
+    /// <summary>Alle Zeilen aufklappen.</summary>
     procedure ExpandAll;
+    /// <summary>Alle Zeilen zuklappen.</summary>
     procedure CollapseAll;
     /// <summary>Einzelheiten der Zeile für das Feld unter der Tabelle: die Schätzung in Zahlen.</summary>
     function Detail(AIndex: Integer): string;

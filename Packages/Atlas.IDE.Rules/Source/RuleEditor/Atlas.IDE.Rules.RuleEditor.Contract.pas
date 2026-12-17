@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.RuleEditor.Contract;
-
-// Vertrag des Regel-Editors (#909, #1755): Zeilen der Regeltabelle (Katalog des Servers und Wert von "rules") und
-// IAtlasRuleTable, über die der Regel-Editor, der Dialog der Einstellungsdateien und die Regel-Aktionen am Befund
-// die Logik der Tabelle (Atlas.IDE.Rules.RuleEditor.Table) erreichen. Die Shell des Moduls erzeugt die
-// Implementierung (Atlas.IDE.Rules.RuleEditor.Providers.Table) und reicht sie hinein.
+﻿/// <summary>Vertrag des Regel-Editors: Zeilen der Regeltabelle und die Logik der Tabelle für die Oberfläche.</summary>
+/// <remarks>
+/// Vertrag des Regel-Editors (#909, #1755): Zeilen der Regeltabelle (Katalog des Servers und Wert von "rules") und
+/// IAtlasRuleTable, über die der Regel-Editor, der Dialog der Einstellungsdateien und die Regel-Aktionen am Befund
+/// die Logik der Tabelle (Atlas.IDE.Rules.RuleEditor.Table) erreichen. Die Shell des Moduls erzeugt die
+/// Implementierung (Atlas.IDE.Rules.RuleEditor.Providers.Table) und reicht sie hinein.</remarks>
+unit Atlas.IDE.Rules.RuleEditor.Contract;
 
 interface
 
@@ -97,6 +98,7 @@ type
     SuggestedJson: string;
     /// <summary>Der Wert zum Anzeigen in „Option = Wert setzen“.</summary>
     SuggestedText: string;
+    /// <summary>Gibt es einen Widerspruch?</summary>
     function Present: Boolean;
   end;
 
@@ -112,20 +114,38 @@ type
     function Rows(ACatalog: TJSONValue; const ARulesJson, AGlobalRulesJson: string): TArray<TAtlasRuleRow>;
     /// <summary>Pfad und JSON-Text, um ASeverity für AId zu setzen ('' = entfernen).</summary>
     procedure SeverityChange(const ARulesJson, AId, ASeverity: string; out APath, AJson: string);
+    /// <summary>Neuer Wert von "rules" mit ASeverity für AId; '' entfernt die Regel (bei Optionen nur
+    /// "severity").</summary>
     function WithSeverity(const ARulesJson, AId, ASeverity: string): string;
+    /// <summary>Neuer Wert von "rules" mit Option AOption = AValueJson (JSON-Text) für AId; '' entfernt die
+    /// Option.</summary>
     function WithOption(const ARulesJson, AId, AOption, AValueJson: string): string;
+    /// <summary>Neuer Wert von "rules" mit den Mustern AExclude in "exclude" von AId; leer entfernt sie.</summary>
     function WithExclude(const ARulesJson, AId: string; const AExclude: TArray<string>): string;
+    /// <summary>Ist die Gruppe AGroup in "rules" abgeschaltet?</summary>
     function GroupOff(const ARulesJson, AGroup: string): Boolean;
+    /// <summary>Neuer Wert von "rules" mit dem Hauptschalter der Gruppe AGroup an (AOn) oder aus.</summary>
     function WithGroup(const ARulesJson, AGroup: string; AOn: Boolean): string;
+    /// <summary>Option AOption der Gruppe als Text; '' = nicht gesetzt.</summary>
     function GroupOption(const ARulesJson, AGroup, AOption: string): string;
+    /// <summary>Neuer Wert von "rules" mit Option AOption = AValue (Text) der Gruppe; '' entfernt sie.</summary>
     function WithGroupOption(const ARulesJson, AGroup, AOption, AValue: string): string;
+    /// <summary>Indizes der Zeilen, die zu AGroup gehören ('' = alle) und auf AText passen.</summary>
     function Filter(const ARows: TArray<TAtlasRuleRow>; const AGroup, AText: string): TArray<Integer>;
+    /// <summary>Wert der Option als Feldtext: eingestellt, sonst Vorgabe.</summary>
     function OptionText(const AOption: TAtlasRuleOption): string;
+    /// <summary>Feldtext AText einer Option der Art AKind als JSON-Text; '' = Vorgabe. False bei ungültiger
+    /// Eingabe.</summary>
     function OptionJson(const AKind, AText: string; out AJson: string): Boolean;
+    /// <summary>Zellen einer Option der Art "object-list": je Objekt eine Zeile mit den Spalten der Option.</summary>
     function TableCells(const AOption: TAtlasRuleOption): TArray<TArray<string>>;
+    /// <summary>JSON-Text zu den Zellen ACells mit den Spalten von AOption; "[]" ohne Zeile.</summary>
     function TableJson(const AOption: TAtlasRuleOption; const ACells: TArray<TArray<string>>): string;
+    /// <summary>Kennung der eingeschalteten Regel, die ARow übersteuert; '' ohne.</summary>
     function OverridingRule(const ARows: TArray<TAtlasRuleRow>; const ARow: TAtlasRuleRow): string;
+    /// <summary>Muster als Feldtext, mit "; " getrennt.</summary>
     function ListText(const AItems: TArray<string>): string;
+    /// <summary>Feldtext an ";" geteilt, ohne Leerraum und leere Einträge.</summary>
     function ParseList(const AText: string): TArray<string>;
     /// <summary>Änderungen von "rules" zwischen AOldJson und ANewJson je Regel als Pfad und JSON-Text.</summary>
     function Changes(const AOldJson, ANewJson: string): TArray<TPair<string, string>>;

@@ -1,53 +1,54 @@
-﻿unit Atlas.IDE.Rules.Shell.Composition;
-
-// Modul Prüfregeln (#1455): einzige Unit, die die Werkzeuge der
-// Prüfregeln in der IDE einbindet: Baseline des Projekts aktualisieren (#97)
-// und Compilermeldungen in die Baseline (#530) (Atlas.IDE.Rules.Shell.BaselineUpdate),
-// Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply) und
-// die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und
-// „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und
-// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Runner) und
-// die Ansicht „Baseline“ (#2606, Atlas.IDE.Rules.Shell.BaselineViewServices).
-// Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die
-// Befehle in Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die
-// Features in Atlas.IDE.Rules.Shell.Services.
-// Sie meldet in ihrer Initialisierung das Modul „atlas.rules“
-// (Modulschalter ruleChecks, #1454) bei der Registry von Base an und stellt
-// über dessen Scope bereit:
-// - Befehle (Palette),
-// - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“ und die sichere Korrektur einer
-//   Compilermeldung (IAtlasCompilerFixer, #2618) für den Dialog „Erklären“,
-// - „Folgen prüfen …“ im Regel-Editor der Einstellungsdateien (#2602): Dienste ab der Anmeldung, zurückgenommen beim
-//   Abmelden (TAtlasRulesServices),
-// - „Regel daraus …“ im Kontextmenü des Editors und in der Palette (#2609): ebenso (TAtlasRulesServices,
-//   Atlas.IDE.Rules.Shell.RuleFromExample),
-// - Regel einstellen, unterdrücken und abschalten am Befund
-//   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
-// - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
-// - den Dialog der Einstellungsdateien mit Regel-Editor
-//   (IAtlasSettingsDialogProvider, #1755),
-// - die Abschnitte „Prüfregeln“ (mit Wegen zu den Regeln, Baseline,
-//   Unterdrückungen, „Muster erkennen …“ und der Baseline-Ansicht) und „Editor“ im Optionsdialog,
-// - das Fenster „Atlas-Baseline“ (#2606): Befehl, Atlas-Menü, Ansicht und das IDE-Thema,
-// - das Aktualisieren der Baseline (IAtlasBaselineSource) für die
-//   Einrichtung der Willkommensseite (#759),
-// - die Fehler der IDE aus Error Insight (IAtlasIdeErrors, #1819,
-//   Atlas.IDE.Rules.IdeErrors.Hosting.Reader) für das Fenster „Atlas-Prüfung“,
-// - den Assistenten „Eigene Prüfregel“ in Datei › Neu › Weitere (#1821):
-//   neue Schicht in forbidden-uses der Projektdatei
-//   (Atlas.IDE.Rules.CustomRule.Command), danach der Regel-Editor bei der Regel,
-// - die Marke „Wer gibt das frei?“ an jedem Create (#1877,
-//   Atlas.IDE.Rules.Ownership.Hosting.Hints) als Teil „OwnershipHints“ der
-//   Feature-Tabelle,
-// - den Abschnitt „Befunde“ des Reiters „Atlas“ unter dem Editor (#2654,
-//   IAtlasUnitProfileSection, Atlas.IDE.Rules.UnitProfile.Adapters.Section).
-// Prüfen selbst, Fenster „Atlas-Prüfung“ mit Erklären, Inline-Hinweise,
-// Übersichtsleiste, der Hinweis bei abgeschaltetem Modul (#1454) sowie Stand
-// und Format der Baseline-Datei bleiben in Base: Sie zeigen auch
-// Syntaxfehler und Compilermeldungen (ohne Prüfregeln gibt es nur keine
-// Regeltreffer). Abmelden in der Finalisierung, solange Base läuft (Regel 5);
-// passt die Vertragsversion von Base nicht, meldet sich das Modul nicht an
-// (Regel 7).
+﻿/// <summary>Modul Prüfregeln: einzige Unit, die die Werkzeuge der Prüfregeln in der IDE einbindet.</summary>
+/// <remarks>
+/// Modul Prüfregeln (#1455): einzige Unit, die die Werkzeuge der
+/// Prüfregeln in der IDE einbindet: Baseline des Projekts aktualisieren (#97)
+/// und Compilermeldungen in die Baseline (#530) (Atlas.IDE.Rules.Shell.BaselineUpdate),
+/// Eigenschaftsregeln anwenden (#309, Atlas.IDE.Rules.DfmRules.Hosting.Apply) und
+/// die Sammelkorrektur in „Atlas-Prüfung“ (#1352, Atlas.IDE.Rules.BulkFix.Adapters.Fixer) und
+/// „Fehlalarm melden …“ (#2604, Atlas.IDE.Rules.FalseAlarm.Adapters.Reporter) und
+/// „Muster erkennen …“ auf der Seite Prüfregeln (#2614, Atlas.IDE.Rules.Patterns.Runner) und
+/// die Ansicht „Baseline“ (#2606, Atlas.IDE.Rules.Shell.BaselineViewServices).
+/// Modulklasse und Menüeintrag stehen in Atlas.IDE.Rules.Adapters.Module, die
+/// Befehle in Atlas.IDE.Rules.Shell.Commands, die Dienste von Base für die
+/// Features in Atlas.IDE.Rules.Shell.Services.
+/// Sie meldet in ihrer Initialisierung das Modul „atlas.rules“
+/// (Modulschalter ruleChecks, #1454) bei der Registry von Base an und stellt
+/// über dessen Scope bereit:
+/// - Befehle (Palette),
+/// - die Sammelkorrektur (IAtlasBulkFixer) für das Fenster „Atlas-Prüfung“ und die sichere Korrektur einer
+///   Compilermeldung (IAtlasCompilerFixer, #2618) für den Dialog „Erklären“,
+/// - „Folgen prüfen …“ im Regel-Editor der Einstellungsdateien (#2602): Dienste ab der Anmeldung, zurückgenommen beim
+///   Abmelden (TAtlasRulesServices),
+/// - „Regel daraus …“ im Kontextmenü des Editors und in der Palette (#2609): ebenso (TAtlasRulesServices,
+///   Atlas.IDE.Rules.Shell.RuleFromExample),
+/// - Regel einstellen, unterdrücken und abschalten am Befund
+///   (IAtlasRuleActions, #1755) für Fenster, Befund-Hover und Serverfenster,
+/// - „Fehlalarm melden …“ (IAtlasFalseAlarmReporter, #2604) an derselben Stelle,
+/// - den Dialog der Einstellungsdateien mit Regel-Editor
+///   (IAtlasSettingsDialogProvider, #1755),
+/// - die Abschnitte „Prüfregeln“ (mit Wegen zu den Regeln, Baseline,
+///   Unterdrückungen, „Muster erkennen …“ und der Baseline-Ansicht) und „Editor“ im Optionsdialog,
+/// - das Fenster „Atlas-Baseline“ (#2606): Befehl, Atlas-Menü, Ansicht und das IDE-Thema,
+/// - das Aktualisieren der Baseline (IAtlasBaselineSource) für die
+///   Einrichtung der Willkommensseite (#759),
+/// - die Fehler der IDE aus Error Insight (IAtlasIdeErrors, #1819,
+///   Atlas.IDE.Rules.IdeErrors.Hosting.Reader) für das Fenster „Atlas-Prüfung“,
+/// - den Assistenten „Eigene Prüfregel“ in Datei › Neu › Weitere (#1821):
+///   neue Schicht in forbidden-uses der Projektdatei
+///   (Atlas.IDE.Rules.CustomRule.Command), danach der Regel-Editor bei der Regel,
+/// - die Marke „Wer gibt das frei?“ an jedem Create (#1877,
+///   Atlas.IDE.Rules.Ownership.Hosting.Hints) als Teil „OwnershipHints“ der
+///   Feature-Tabelle,
+/// - den Abschnitt „Befunde“ des Reiters „Atlas“ unter dem Editor (#2654,
+///   IAtlasUnitProfileSection, Atlas.IDE.Rules.UnitProfile.Adapters.Section).
+/// Prüfen selbst, Fenster „Atlas-Prüfung“ mit Erklären, Inline-Hinweise,
+/// Übersichtsleiste, der Hinweis bei abgeschaltetem Modul (#1454) sowie Stand
+/// und Format der Baseline-Datei bleiben in Base: Sie zeigen auch
+/// Syntaxfehler und Compilermeldungen (ohne Prüfregeln gibt es nur keine
+/// Regeltreffer). Abmelden in der Finalisierung, solange Base läuft (Regel 5);
+/// passt die Vertragsversion von Base nicht, meldet sich das Modul nicht an
+/// (Regel 7).</remarks>
+unit Atlas.IDE.Rules.Shell.Composition;
 
 interface
 

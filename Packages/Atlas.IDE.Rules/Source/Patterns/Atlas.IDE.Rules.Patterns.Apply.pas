@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Rules.Patterns.Apply;
-
-// „Übernehmen“ im Dialog „Muster in Unterdrückungen“ (#2614) im Modul Prüfregeln: den Vorschlag einer Gruppe in
-// rules der Datei atlas.json des Projekts schreiben, und nur dort, wo die Regel die Option schon hat (Applicable).
-// - Option: die Zahlen der Gruppe kommen zu dem, was atlas.json für die Option setzt (sonst zur Vorgabe des Katalogs)
-//   hinzu, jede einmal.
-// - Pfadausnahme: die Muster kommen zu exclude der Regel hinzu.
-// Geschrieben wird nur der Wert der Regel (Kommentare und andere Schlüssel bleiben). Datei, Regeln und die Handgriffe
-// an der Regeltabelle des Regel-Editors reicht die Shell des Moduls als TAtlasPatternApplyServices herein; Features
-// sehen einander nicht.
+﻿/// <summary>„Übernehmen“ im Dialog „Muster in Unterdrückungen“: Vorschlag einer Gruppe in atlas.json
+/// schreiben.</summary>
+/// <remarks>
+/// „Übernehmen“ im Dialog „Muster in Unterdrückungen“ (#2614) im Modul Prüfregeln: den Vorschlag einer Gruppe in
+/// rules der Datei atlas.json des Projekts schreiben, und nur dort, wo die Regel die Option schon hat (Applicable).
+/// - Option: die Zahlen der Gruppe kommen zu dem, was atlas.json für die Option setzt (sonst zur Vorgabe des Katalogs)
+///   hinzu, jede einmal.
+/// - Pfadausnahme: die Muster kommen zu exclude der Regel hinzu.
+/// Geschrieben wird nur der Wert der Regel (Kommentare und andere Schlüssel bleiben). Datei, Regeln und die Handgriffe
+/// an der Regeltabelle des Regel-Editors reicht die Shell des Moduls als TAtlasPatternApplyServices herein; Features
+/// sehen einander nicht.</remarks>
+unit Atlas.IDE.Rules.Patterns.Apply;
 
 interface
 

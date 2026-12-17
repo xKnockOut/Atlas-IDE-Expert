@@ -1,9 +1,13 @@
-﻿unit Atlas.IDE.Rules.Shell.RulePreview;
-
-// Regel-Vorschau „Folgen prüfen“ im Dialog der Einstellungsdateien (#2602), Verbindung zwischen dem Dialog
-// (Atlas.IDE.Rules.Shell.SettingsDialog) und dem Ablauf (Atlas.IDE.Rules.RulePreview.Review): Die Composition des
-// Moduls setzt die Dienste beim Anmelden (Server, Meldungsansicht, Projekt, Dialog, Sprung in den Editor) und nimmt sie
-// beim Abmelden zurück. Ohne Dienste oder mit abgeschaltetem rules.preview zeigt der Regel-Editor den Knopf nicht.
+﻿/// <summary>Regel-Vorschau „Folgen prüfen“: Verbindung zwischen dem Dialog der Einstellungsdateien und dem
+/// Ablauf.</summary>
+/// <remarks>
+/// Regel-Vorschau „Folgen prüfen“ im Dialog der Einstellungsdateien (#2602), Verbindung zwischen dem Dialog
+/// (Atlas.IDE.Rules.Shell.SettingsDialog) und dem Ablauf (Atlas.IDE.Rules.RulePreview.Review): Die Composition des
+/// Moduls setzt die Dienste beim Anmelden (Server, Meldungsansicht, Projekt, Dialog, Sprung in den Editor) und nimmt
+/// sie
+/// beim Abmelden zurück. Ohne Dienste oder mit abgeschaltetem rules.preview zeigt der Regel-Editor den Knopf
+/// nicht.</remarks>
+unit Atlas.IDE.Rules.Shell.RulePreview;
 
 interface
 

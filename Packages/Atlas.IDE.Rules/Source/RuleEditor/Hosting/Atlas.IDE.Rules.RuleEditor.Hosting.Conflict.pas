@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Rules.RuleEditor.Hosting.Conflict;
-
-// Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor (#2612), reine VCL: ein Rahmen unter der Beschreibung
-// der Regel mit dem Widerspruch (Option der Regel, Einstellung des Editors, was daraus folgt) und zwei Knöpfen:
-// „<Option> = <Wert> setzen“ gleicht die Option an (OnSetValue), „Ignorieren“ merkt sich die Entscheidung (OnIgnore,
-// je Einstellungsdatei). PresentRule fragt den Finder nach dem Widerspruch einer Regel und zeigt ihn bzw. blendet den
-// Hinweis aus. Der Editor kennt weder die Tabelle der Widersprüche noch die Einstellungen: Er bekommt den
-// Widerspruch von seinem Besitzer.
+﻿/// <summary>Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor, reine VCL.</summary>
+/// <remarks>
+/// Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor (#2612), reine VCL: ein Rahmen unter der Beschreibung
+/// der Regel mit dem Widerspruch (Option der Regel, Einstellung des Editors, was daraus folgt) und zwei Knöpfen:
+/// „&lt;Option&gt; = &lt;Wert&gt; setzen“ gleicht die Option an (OnSetValue), „Ignorieren“ merkt sich die Entscheidung
+/// (OnIgnore,
+/// je Einstellungsdatei). PresentRule fragt den Finder nach dem Widerspruch einer Regel und zeigt ihn bzw. blendet den
+/// Hinweis aus. Der Editor kennt weder die Tabelle der Widersprüche noch die Einstellungen: Er bekommt den
+/// Widerspruch von seinem Besitzer.</remarks>
+unit Atlas.IDE.Rules.RuleEditor.Hosting.Conflict;
 
 interface
 
@@ -34,10 +36,15 @@ type
     FOnIgnore: TAtlasRuleConflictEvent;
     FFinder: TAtlasRuleConflictFinder;
     FOnVisibleChanged: TProc;
+    /// <summary>Beschriftung in AParent mit der Ausrichtung AAlign anlegen.</summary>
     function AddLine(AParent: TWinControl; AAlign: TAlign): TLabel;
+    /// <summary>Knopf mit ACaption und AClick rechts in der Knopfzeile anlegen.</summary>
     function AddButton(const ACaption: string; AClick: TNotifyEvent): TButton;
+    /// <summary>Beschriftungen und Knöpfe aus dem Widerspruch setzen.</summary>
     procedure ShowConflict;
+    /// <summary>Knopf „Setzen“: Option an die Einstellung angleichen lassen.</summary>
     procedure SetClick(Sender: TObject);
+    /// <summary>Knopf „Ignorieren“: Entscheidung melden und den Hinweis verbergen.</summary>
     procedure IgnoreClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
@@ -46,12 +53,19 @@ type
     /// <summary>Zeigt den Widerspruch, den Finder für die Regel ARuleId meldet (APresent False: keine Regel markiert,
     /// ohne Finder gibt es keinen Hinweis).</summary>
     procedure PresentRule(const ARuleId: string; APresent: Boolean);
+    /// <summary>Angezeigter Widerspruch.</summary>
     property Conflict: TAtlasRuleConflict read FConflict;
+    /// <summary>Überschrift.</summary>
     property TitleLabel: TLabel read FTitle;
+    /// <summary>Zeile mit Option und Wert der Regel.</summary>
     property RuleLine: TLabel read FRuleLine;
+    /// <summary>Zeile mit Einstellung und ihrem Wert.</summary>
     property SettingLine: TLabel read FSettingLine;
+    /// <summary>Was aus dem Widerspruch folgt.</summary>
     property ConsequenceLabel: TLabel read FConsequence;
+    /// <summary>Knopf „Setzen“.</summary>
     property SetButton: TButton read FSetButton;
+    /// <summary>Knopf „Ignorieren“.</summary>
     property IgnoreButton: TButton read FIgnoreButton;
     /// <summary>„… setzen“ geklickt: Die Option der Regel soll den Wert der Einstellung bekommen.</summary>
     property OnSetValue: TAtlasRuleConflictEvent read FOnSetValue write FOnSetValue;

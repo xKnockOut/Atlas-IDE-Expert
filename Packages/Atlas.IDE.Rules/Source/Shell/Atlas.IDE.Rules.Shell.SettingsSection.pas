@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Rules.Shell.SettingsSection;
-
-// Abschnitte des Moduls Prüfregeln im Optionsdialog (#1456) auf den Seiten „Prüfregeln“ und
-// „Editor“. Fenster „Atlas-Prüfung“, Prüfen beim Speichern und deren Einstellungen bleiben in Base.
-// - „Prüfregeln“: Modulschalter, „Folgen prüfen“ im Regel-Editor (#2602), „Regel daraus …“ im Kontextmenü des
-//   Editors (#2609), Sammelkorrektur im Kontextmenü des Fensters (#1352), der Weg zu den Regeln (sie stehen in den
-//   Dialogen der Einstellungsdateien, Projekt und global), Profile, Stand der Baseline mit „neu erzeugen“ und
-//   „löschen“ und die Unterdrückungen je Regel (#909, #97, #147, #1755). Was dafür Dateien oder den Server braucht,
-//   kommt über Hooks (Atlas.IDE.Rules.Shell.SettingsProvider).
-// - „Editor“: Basislinie aktualisieren, DFM-Eigenschaftsregeln anwenden und die Marke „Wer gibt das frei?“
-//   (#1877) samt „nur Problemfälle“.
+﻿/// <summary>Abschnitte des Moduls Prüfregeln im Optionsdialog auf den Seiten „Prüfregeln“ und „Editor“.</summary>
+/// <remarks>
+/// Abschnitte des Moduls Prüfregeln im Optionsdialog (#1456) auf den Seiten „Prüfregeln“ und
+/// „Editor“. Fenster „Atlas-Prüfung“, Prüfen beim Speichern und deren Einstellungen bleiben in Base.
+/// - „Prüfregeln“: Modulschalter, „Folgen prüfen“ im Regel-Editor (#2602), „Regel daraus …“ im Kontextmenü des
+///   Editors (#2609), Sammelkorrektur im Kontextmenü des Fensters (#1352), der Weg zu den Regeln (sie stehen in den
+///   Dialogen der Einstellungsdateien, Projekt und global), Profile, Stand der Baseline mit „neu erzeugen“ und
+///   „löschen“ und die Unterdrückungen je Regel (#909, #97, #147, #1755). Was dafür Dateien oder den Server braucht,
+///   kommt über Hooks (Atlas.IDE.Rules.Shell.SettingsProvider).
+/// - „Editor“: Basislinie aktualisieren, DFM-Eigenschaftsregeln anwenden und die Marke „Wer gibt das frei?“
+///   (#1877) samt „nur Problemfälle“.</remarks>
+unit Atlas.IDE.Rules.Shell.SettingsSection;
 
 interface
 
@@ -61,13 +62,21 @@ type
     function AddRow(AHeight: Integer): TWinControl;
     /// <summary>Knopf in ARow an ALeft (logische Pixel, 96 dpi).</summary>
     function AddButton(ARow: TWinControl; const ACaption: string; ALeft: Integer; AClick: TNotifyEvent): TButton;
+    /// <summary>Hinweis und Knöpfe zu den Regeln des Projekts und den globalen Regeln anlegen.</summary>
     procedure AddRulesLinks;
+    /// <summary>Profile und Baseline mit Stand und Knöpfen anlegen.</summary>
     procedure AddBaseline;
+    /// <summary>Liste der Unterdrückungen je Regel mit Knopf zum Füllen anlegen.</summary>
     procedure AddSuppressions;
+    /// <summary>Knopf zu den Regeln: Einstellungen des Projekts bzw. die globalen öffnen.</summary>
     procedure RulesLinkClick(Sender: TObject);
+    /// <summary>Knopf der Baseline: aktualisieren bzw. nach Rückfrage löschen.</summary>
     procedure BaselineClick(Sender: TObject);
+    /// <summary>Unterdrückungen je Regel auswerten und anzeigen.</summary>
     procedure SuppressionsClick(Sender: TObject);
+    /// <summary>Knopf „Muster erkennen …“.</summary>
     procedure PatternsClick(Sender: TObject);
+    /// <summary>Knopf der Ansicht „Baseline“.</summary>
     procedure BaselineViewClick(Sender: TObject);
   protected
     procedure BuildRows; override;
@@ -76,15 +85,25 @@ type
     function AreaId: string; override;
     destructor Destroy; override;
     procedure Close; override;
+    /// <summary>Rückrufe der Knöpfe.</summary>
     property Hooks: TAtlasRulesChecksHooks read FHooks write FHooks;
+    /// <summary>Knopf zu den Regeln des Projekts.</summary>
     property RulesProjectButton: TButton read FRulesProject;
+    /// <summary>Knopf zu den globalen Regeln.</summary>
     property RulesGlobalButton: TButton read FRulesGlobal;
+    /// <summary>Stand der Baseline.</summary>
     property BaselineInfoLabel: TLabel read FBaselineInfo;
+    /// <summary>Knopf zum Aktualisieren der Baseline.</summary>
     property BaselineUpdateButton: TButton read FBaselineUpdate;
+    /// <summary>Knopf zum Löschen der Baseline.</summary>
     property BaselineDeleteButton: TButton read FBaselineDelete;
+    /// <summary>Unterdrückungen je Regel.</summary>
     property SuppressionsList: TListBox read FSuppressions;
+    /// <summary>Knopf zum Auswerten der Unterdrückungen.</summary>
     property SuppressionsRefreshButton: TButton read FSuppressionsRefresh;
+    /// <summary>Knopf „Muster erkennen …“.</summary>
     property PatternsButton: TButton read FPatterns;
+    /// <summary>Knopf der Ansicht „Baseline“.</summary>
     property BaselineViewButton: TButton read FBaselineView;
   end;
 

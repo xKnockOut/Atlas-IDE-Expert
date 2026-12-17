@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.Shell.PatternServices;
-
-// Dienste für „Muster erkennen …“ (#2614) im Modul Prüfregeln: die Auswertung über AtlasServer
-// (--suppression-patterns), der Dialog mit „Übernehmen“ (atlas.json des Projekts), Zwischenablage und „Muster als
-// Fehlalarm melden“. Features sehen einander nicht: Die Handgriffe an der Regeltabelle des Regel-Editors (Option und
-// Ausnahmen setzen) und der Dialog aus „Fehlalarm melden …“ (#2604) kommen erst hier zusammen.
+﻿/// <summary>Dienste für „Muster erkennen …“ im Modul Prüfregeln.</summary>
+/// <remarks>
+/// Dienste für „Muster erkennen …“ (#2614) im Modul Prüfregeln: die Auswertung über AtlasServer
+/// (--suppression-patterns), der Dialog mit „Übernehmen“ (atlas.json des Projekts), Zwischenablage und „Muster als
+/// Fehlalarm melden“. Features sehen einander nicht: Die Handgriffe an der Regeltabelle des Regel-Editors (Option und
+/// Ausnahmen setzen) und der Dialog aus „Fehlalarm melden …“ (#2604) kommen erst hier zusammen.</remarks>
+unit Atlas.IDE.Rules.Shell.PatternServices;
 
 interface
 

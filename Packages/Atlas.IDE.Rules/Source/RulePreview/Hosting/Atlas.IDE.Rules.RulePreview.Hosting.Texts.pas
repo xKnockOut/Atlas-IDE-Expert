@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Rules.RulePreview.Hosting.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Dialog „Folgen prüfen“ der Regel-
-// Vorschau (#2602). Der Knopf im Regel-Editor steht in dessen Texten. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Dialogs „Folgen prüfen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Dialog „Folgen prüfen“ der Regel-
+/// Vorschau (#2602). Der Knopf im Regel-Editor steht in dessen Texten. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Rules.RulePreview.Hosting.Texts;
 
 interface
 
@@ -15,6 +17,7 @@ type
 
   TAtlasRulesPreviewDialogStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRulesPreviewDialogTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRulesPreviewDialogTextId; const AArgs: array of const): string; static;

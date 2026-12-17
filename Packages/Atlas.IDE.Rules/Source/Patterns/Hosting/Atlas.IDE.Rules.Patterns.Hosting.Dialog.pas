@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Rules.Patterns.Hosting.Dialog;
-
-// Dialog „Muster in Unterdrückungen und Baseline“ (#2614), reine VCL und modal:
-//   Hinweis: Nichts wird geändert oder gesendet, bevor Sie eine Schaltfläche drücken.
-//   Zeile: wie viele Regeln mit Mustern in wie vielen Dateien
-//   Gruppen (Regel · Fälle · Merkmale)      | Einzelheiten und Vorschlag [Memo, schreibgeschützt]
-//   Statuszeile
-//   [Übernehmen] [Als Issue-Text kopieren] [Muster als Fehlalarm melden …]                  [Schließen]
-// „Übernehmen“ gibt es nur, wo die Regel die Option des Vorschlags schon hat (Applicable); sonst bleibt der Issue-Text.
-// Die Texte zu den Gruppen baut IAtlasPatternText der Sitzung; „Übernehmen“, Zwischenablage und „Muster als Fehlalarm
-// melden“ kommen über TAtlasPatternActions von der Shell des Moduls (Tests setzen eigene).
+﻿/// <summary>Dialog „Muster in Unterdrückungen und Baseline“, reine VCL und modal.</summary>
+/// <remarks>
+/// Dialog „Muster in Unterdrückungen und Baseline“ (#2614), reine VCL und modal:
+///   Hinweis: Nichts wird geändert oder gesendet, bevor Sie eine Schaltfläche drücken.
+///   Zeile: wie viele Regeln mit Mustern in wie vielen Dateien
+///   Gruppen (Regel · Fälle · Merkmale)      | Einzelheiten und Vorschlag [Memo, schreibgeschützt]
+///   Statuszeile
+///   [Übernehmen] [Als Issue-Text kopieren] [Muster als Fehlalarm melden …]                  [Schließen]
+/// „Übernehmen“ gibt es nur, wo die Regel die Option des Vorschlags schon hat (Applicable); sonst bleibt der
+/// Issue-Text.
+/// Die Texte zu den Gruppen baut IAtlasPatternText der Sitzung; „Übernehmen“, Zwischenablage und „Muster als Fehlalarm
+/// melden“ kommen über TAtlasPatternActions von der Shell des Moduls (Tests setzen eigene).</remarks>
+unit Atlas.IDE.Rules.Patterns.Hosting.Dialog;
 
 interface
 
@@ -37,21 +39,32 @@ type
     FCopy: TButton;
     FReport: TButton;
     FClose: TButton;
+    /// <summary>Hinweis und Zeile mit der Zusammenfassung anlegen.</summary>
     procedure CreateHead;
+    /// <summary>Liste der Gruppen und Feld der Einzelheiten anlegen.</summary>
     procedure CreateBody;
+    /// <summary>Statuszeile und Knöpfe unten anlegen.</summary>
     procedure CreateFoot;
+    /// <summary>Text AText in die Statuszeile setzen.</summary>
     procedure SetStatus(const AText: string);
     /// <summary>„Übernehmen“ ist für die Gruppe möglich: eine Option oder Ausnahme, die die Regel schon hat.</summary>
     function CanApply(const AGroup: TAtlasPatternGroup): Boolean;
+    /// <summary>Einzelheiten der gewählten Gruppe zeigen; ohne passende Option der Regel einen Hinweis.</summary>
     procedure ShowSelected;
+    /// <summary>Knöpfe nach der Auswahl und den vorhandenen Aktionen freigeben.</summary>
     procedure UpdateButtons;
+    /// <summary>Gruppe gewählt: Einzelheiten zeigen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Knopf „Übernehmen“: Vorschlag in atlas.json schreiben.</summary>
     procedure ApplyClick(Sender: TObject);
+    /// <summary>Knopf „Als Issue-Text kopieren“.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Knopf „Muster als Fehlalarm melden …“.</summary>
     procedure ReportClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog zur Sitzung ASession mit den Aktionen AActions.</summary>
     constructor CreateDialog(AOwner: TComponent; const ASession: TAtlasPatternSession;
       const AActions: TAtlasPatternActions);
     destructor Destroy; override;
@@ -59,14 +72,23 @@ type
     procedure Fill;
     /// <summary>Die gewählte Gruppe; False ohne Wahl.</summary>
     function Selected(out AGroup: TAtlasPatternGroup): Boolean;
+    /// <summary>Dialog modal zeigen und danach freigeben.</summary>
     class procedure Execute(const ASession: TAtlasPatternSession; const AActions: TAtlasPatternActions); static;
+    /// <summary>Hinweis oben.</summary>
     property NoteLabel: TLabel read FNote;
+    /// <summary>Zeile mit der Zusammenfassung.</summary>
     property InfoLabel: TAtlasNoteLabel read FInfo;
+    /// <summary>Liste der Gruppen.</summary>
     property GroupList: TListBox read FGroupList;
+    /// <summary>Einzelheiten der gewählten Gruppe.</summary>
     property DetailMemo: TMemo read FDetail;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FStatus;
+    /// <summary>Knopf „Übernehmen“.</summary>
     property ApplyButton: TButton read FApply;
+    /// <summary>Knopf „Als Issue-Text kopieren“.</summary>
     property CopyButton: TButton read FCopy;
+    /// <summary>Knopf „Muster als Fehlalarm melden …“.</summary>
     property ReportButton: TButton read FReport;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Rules.FalseAlarm.Hosting.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Dialog „Fehlalarm melden …“ (#2604).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`; Meldungen und der Text des Issues stehen in `Atlas.IDE.Rules.FalseAlarm.Texts`.
+﻿/// <summary>Oberflächentexte des Dialogs „Fehlalarm melden …“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): Dialog „Fehlalarm melden …“ (#2604).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`; Meldungen und der Text des Issues stehen in
+/// `Atlas.IDE.Rules.FalseAlarm.Texts`.</remarks>
+unit Atlas.IDE.Rules.FalseAlarm.Hosting.Texts;
 
 interface
 
@@ -15,6 +17,7 @@ type
 
   TAtlasRulesFalseAlarmDialogStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRulesFalseAlarmDialogTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRulesFalseAlarmDialogTextId; const AArgs: array of const): string; static;

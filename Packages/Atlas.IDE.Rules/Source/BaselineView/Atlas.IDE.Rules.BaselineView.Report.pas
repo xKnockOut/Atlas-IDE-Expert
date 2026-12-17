@@ -1,17 +1,20 @@
-﻿unit Atlas.IDE.Rules.BaselineView.Report;
-
-// Ansicht „Baseline“ (#2606), ohne VCL und Open Tools API: die Antwort des Servers lesen, die Zeilen der Tabelle
-// (Regel, darunter Datei, darunter Routine), die Schätzung des Aufwands, der Text für Aufgaben je Regel und Package
-// und der Verlauf der Größe je Regel.
-// - Antwort: Ausgabe von AtlasServer --baseline-report --format json ({"entries", "fixable", "absent", "compiler",
-//   "files", "rules": [{"rule", "entries", "fixable", "withFix", "absent", "files", "groups": [{"path", "routine",
-//   "line", "count", "fixable", "withFix", "absent"}]}]}).
-// - Schätzung: von den Einträgen mit Treffer sind „fixable“ sichere Korrekturen (das, was --fix allein täte),
-//   „withFix“ minus „fixable“ Korrekturen mit Auswahl, der Rest hat keine Korrektur. Das ist eine Schätzung, kein
-//   Versprechen: Die Zeile nennt die überwiegende Art, die Einzelheiten die Zahlen.
-// - Verlauf: die Punkte des Projektverlaufs mit der Größe der Baseline; ältere Punkte kennen nur die Gesamtzahl und
-//   erscheinen als Gesamtzeile.
-// Nichts davon schreibt oder startet etwas; Anzeige, Korrektur und Datei sind Sache des Fensters und der Shell.
+﻿/// <summary>Ansicht „Baseline“ ohne VCL und Open Tools API: Antwort des Servers lesen, Zeilen, Aufwand, Aufgaben und
+/// Verlauf.</summary>
+/// <remarks>
+/// Ansicht „Baseline“ (#2606), ohne VCL und Open Tools API: die Antwort des Servers lesen, die Zeilen der Tabelle
+/// (Regel, darunter Datei, darunter Routine), die Schätzung des Aufwands, der Text für Aufgaben je Regel und Package
+/// und der Verlauf der Größe je Regel.
+/// - Antwort: Ausgabe von AtlasServer --baseline-report --format json ({"entries", "fixable", "absent", "compiler",
+///   "files", "rules": [{"rule", "entries", "fixable", "withFix", "absent", "files", "groups": [{"path", "routine",
+///   "line", "count", "fixable", "withFix", "absent"}]}]}).
+/// - Schätzung: von den Einträgen mit Treffer sind „fixable“ sichere Korrekturen (das, was --fix allein täte),
+///   „withFix“ minus „fixable“ Korrekturen mit Auswahl, der Rest hat keine Korrektur. Das ist eine Schätzung, kein
+///   Versprechen: Die Zeile nennt die überwiegende Art, die Einzelheiten die Zahlen.
+/// - Verlauf: die Punkte des Projektverlaufs mit der Größe der Baseline; ältere Punkte kennen nur die Gesamtzahl und
+///   erscheinen als Gesamtzeile.
+/// Nichts davon schreibt oder startet etwas; Anzeige, Korrektur und Datei sind Sache des Fensters und der
+/// Shell.</remarks>
+unit Atlas.IDE.Rules.BaselineView.Report;
 
 interface
 
@@ -77,23 +80,39 @@ type
     FOpen: TDictionary<string, Boolean>;
     FRows: TArray<TAtlasBaselineRow>;
     FDetails: TArray<string>;
+    /// <summary>Dateien je Regel aus den Gruppen der Antwort zusammenfassen.</summary>
     procedure BuildFiles;
+    /// <summary>Sichtbare Zeilen nach dem Stand des Aufklappens neu bilden.</summary>
     procedure BuildRows;
+    /// <summary>Ist die Zeile mit dem Schlüssel AKey aufgeklappt?</summary>
     function IsOpen(const AKey: string): Boolean;
+    /// <summary>Zeile mit dem Schlüssel AKey auf- oder zuklappen.</summary>
     procedure SetOpen(const AKey: string; AValue: Boolean);
   public
+    /// <summary>Modell zur Antwort AReport mit dem Verlauf AHistory; alle Zeilen zugeklappt.</summary>
     constructor Create(const AReport: TAtlasBaselineReport; const AHistory: TArray<TAtlasBaselineHistoryPoint>);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Totals: TAtlasBaselineTotals;
+    /// <inheritdoc/>
     function Summary: string;
+    /// <inheritdoc/>
     function RowCount: Integer;
+    /// <inheritdoc/>
     function Row(AIndex: Integer): TAtlasBaselineRow;
+    /// <inheritdoc/>
     procedure Toggle(AIndex: Integer);
+    /// <inheritdoc/>
     procedure ExpandAll;
+    /// <inheritdoc/>
     procedure CollapseAll;
+    /// <inheritdoc/>
     function Detail(AIndex: Integer): string;
+    /// <inheritdoc/>
     function History(const ARule: string): TArray<string>;
+    /// <inheritdoc/>
     function Tasks(const ARules: TArray<string>): string;
+    /// <summary>Gelesene Antwort des Servers.</summary>
     property Report: TAtlasBaselineReport read FReport;
   end;
 

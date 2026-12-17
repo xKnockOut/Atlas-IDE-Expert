@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.BaselineView.Hosting.Window;
-
-// Andockbares Fenster „Atlas-Baseline“ (#2606): verankerbar wie die Lesezeichen (#622) über
-// INTAServices.CreateDockableForm, Inhalt TAtlasBaselineFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. Show
-// legt das Fenster bei Bedarf an und reicht ihm die Auswertung; wo es liegt, merkt sich der Desktop der IDE. Prepare
-// meldet es früh bei der IDE an, damit der Desktop es speichert und wiederherstellt (#879).
+﻿/// <summary>Andockbares Fenster „Atlas-Baseline“ mit Inhalt TAtlasBaselineFrame.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Baseline“ (#2606): verankerbar wie die Lesezeichen (#622) über
+/// INTAServices.CreateDockableForm, Inhalt TAtlasBaselineFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. Show
+/// legt das Fenster bei Bedarf an und reicht ihm die Auswertung; wo es liegt, merkt sich der Desktop der IDE. Prepare
+/// meldet es früh bei der IDE an, damit der Desktop es speichert und wiederherstellt (#879).</remarks>
+unit Atlas.IDE.Rules.BaselineView.Hosting.Window;
 
 interface
 
@@ -26,12 +27,16 @@ type
     class function Show(const ASession: TAtlasBaselineSession): Boolean; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasBaselineFrame; static;
+    /// <summary>Ist das Fenster gezeigt?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Fenster verbergen, falls es eines gibt.</summary>
     class procedure Hide; static;
+    /// <summary>IDE-Thema an Inhalt und Symbol des Fensters geben.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Wartende Auswertung verwerfen, Fenster abmelden und freigeben.</summary>
     class procedure Release; static;
   end;
 

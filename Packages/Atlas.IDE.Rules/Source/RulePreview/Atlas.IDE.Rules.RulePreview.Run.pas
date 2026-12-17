@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Rules.RulePreview.Run;
-
-// Probelauf einer Regel für „Folgen prüfen“ im Regel-Editor (#2602), ohne VCL und Open Tools API.
-// - Anfrage: atlas.server.rulePreview mit der Regel, dem Projekt und dem Eintrag der Regel, wie er nach dem
-//   Einschalten in "rules" stünde; der Server prüft die Dateien des Arbeitsbereichs einmal mit den bisherigen
-//   Einstellungen und einmal mit diesem Eintrag.
-// - Scheiben: Jede Antwort deckt nur so viele Dateien ab, wie in die Zeitgrenze des Servers passen (next, done);
-//   der Lauf rechnet die Summen zusammen, behält die ersten drei Stellen und fragt die nächste Scheibe an. So
-//   bleibt jede Anfrage unter dem Zeitlimit des Servers, und der Abbruch wirkt nach der laufenden Scheibe.
-// - Ende: Done, Failed (keine oder unlesbare Antwort, kein Fortschritt), Cancelled; ohne Projekt gleich NoProject.
-// Eine späte Antwort nach dem Abbruch bleibt ohne Wirkung. Die Anfrage selbst reicht die Shell des Moduls herein
-// (Ask): Die Antwort kommt im Hauptthread und nur, solange das Modul angemeldet ist.
+﻿/// <summary>Probelauf einer Regel für „Folgen prüfen“ ohne VCL und Open Tools API, in Scheiben über den
+/// Server.</summary>
+/// <remarks>
+/// Probelauf einer Regel für „Folgen prüfen“ im Regel-Editor (#2602), ohne VCL und Open Tools API.
+/// - Anfrage: atlas.server.rulePreview mit der Regel, dem Projekt und dem Eintrag der Regel, wie er nach dem
+///   Einschalten in "rules" stünde; der Server prüft die Dateien des Arbeitsbereichs einmal mit den bisherigen
+///   Einstellungen und einmal mit diesem Eintrag.
+/// - Scheiben: Jede Antwort deckt nur so viele Dateien ab, wie in die Zeitgrenze des Servers passen (next, done);
+///   der Lauf rechnet die Summen zusammen, behält die ersten drei Stellen und fragt die nächste Scheibe an. So
+///   bleibt jede Anfrage unter dem Zeitlimit des Servers, und der Abbruch wirkt nach der laufenden Scheibe.
+/// - Ende: Done, Failed (keine oder unlesbare Antwort, kein Fortschritt), Cancelled; ohne Projekt gleich NoProject.
+/// Eine späte Antwort nach dem Abbruch bleibt ohne Wirkung. Die Anfrage selbst reicht die Shell des Moduls herein
+/// (Ask): Die Antwort kommt im Hauptthread und nur, solange das Modul angemeldet ist.</remarks>
+unit Atlas.IDE.Rules.RulePreview.Run;
 
 interface
 
@@ -22,6 +24,7 @@ type
   /// <summary>Wohin die Antwort einer Scheibe geht; hält den Lauf bis dahin am Leben.</summary>
   IAtlasRulePreviewSink = interface
     ['{A5E03B78-62D1-4C94-8E17-0F3B9D4A2C65}']
+    /// <summary>Antwort AAnswer des Servers zur Scheibe ab der Datei AFrom übernehmen.</summary>
     procedure Accept(AFrom: Integer; const AAnswer: string);
   end;
 
@@ -42,10 +45,15 @@ type
     FOutcome: TAtlasRulePreviewResult;
     FOnChanged: TProc;
     FStarted: Boolean;
+    /// <inheritdoc/>
     function GetRule: string;
+    /// <inheritdoc/>
     function GetOutcome: TAtlasRulePreviewResult;
+    /// <inheritdoc/>
     function GetOnChanged: TProc;
+    /// <inheritdoc/>
     procedure SetOnChanged(const AValue: TProc);
+    /// <summary>Änderung an den Hörer melden; er darf sich dabei abmelden.</summary>
     procedure Changed;
     /// <summary>Lauf beenden: AState, bei Failed mit AError.</summary>
     procedure Finish(AState: TAtlasRulePreviewState; const AError: string);
@@ -53,6 +61,7 @@ type
     procedure Request(AFrom: Integer);
     /// <summary>Summen einer Antwort übernehmen; False, wenn sie sich nicht lesen lässt.</summary>
     function Merge(const AAnswer: TJSONObject): Boolean;
+    /// <inheritdoc/>
     procedure Accept(AFrom: Integer; const AAnswer: string);
   public
     /// <summary>ARule: Regel, AProjectFile: Projekt ('' = keins), AEntryJson: Eintrag der Regel wie unter "rules" als
@@ -64,8 +73,11 @@ type
       static;
     /// <summary>Argumente für atlas.baselineRule als JSON-Text (ohne Scheibe).</summary>
     class function BaselineArgumentsJson(const ARule, AProjectFile, AEntryJson: string): string; static;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
     procedure Open(const ASample: TAtlasRulePreviewSample);
   end;
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.Shell.RulePreviewServices;
-
-// Dienste der Regel-Vorschau „Folgen prüfen“ (#2602) und von „Regel daraus …“ (#2609): Server (Befehle über den
-// Scope des Moduls), Meldungsansicht, aktives Projekt, Dialoge und Sprung in den Editor. Die Composition des Moduls
-// setzt sie beim Anmelden und nimmt sie beim Abmelden zurück; Atlas.IDE.Rules.Shell.RulePreview hält die der
-// Vorschau für den Regel-Editor, Atlas.IDE.Rules.Shell.RuleFromExample die von „Regel daraus …“.
+﻿/// <summary>Dienste der Regel-Vorschau „Folgen prüfen“ und von „Regel daraus …“.</summary>
+/// <remarks>
+/// Dienste der Regel-Vorschau „Folgen prüfen“ (#2602) und von „Regel daraus …“ (#2609): Server (Befehle über den
+/// Scope des Moduls), Meldungsansicht, aktives Projekt, Dialoge und Sprung in den Editor. Die Composition des Moduls
+/// setzt sie beim Anmelden und nimmt sie beim Abmelden zurück; Atlas.IDE.Rules.Shell.RulePreview hält die der
+/// Vorschau für den Regel-Editor, Atlas.IDE.Rules.Shell.RuleFromExample die von „Regel daraus …“.</remarks>
+unit Atlas.IDE.Rules.Shell.RulePreviewServices;
 
 interface
 

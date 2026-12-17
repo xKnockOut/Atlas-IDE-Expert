@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.Shell.Services;
-
-// Dienste von Base für die Features des Moduls Prüfregeln (#3093): Die Features sehen von Base nur die Verträge
-// (Atlas.IDE.Base.Foundation.*) und Platform; was sie darüber hinaus an Einstellungsdateien, Meldungen und
-// Werkzeugen brauchen, setzt diese Unit als Records aus Methodenreferenzen zusammen. Dienste mit Befehlen an den
-// Server stehen in Atlas.IDE.Rules.Shell.ServerServices.
+﻿/// <summary>Dienste von Base für die Features des Moduls Prüfregeln als Records aus Methodenreferenzen.</summary>
+/// <remarks>
+/// Dienste von Base für die Features des Moduls Prüfregeln (#3093): Die Features sehen von Base nur die Verträge
+/// (Atlas.IDE.Base.Foundation.*) und Platform; was sie darüber hinaus an Einstellungsdateien, Meldungen und
+/// Werkzeugen brauchen, setzt diese Unit als Records aus Methodenreferenzen zusammen. Dienste mit Befehlen an den
+/// Server stehen in Atlas.IDE.Rules.Shell.ServerServices.</remarks>
+unit Atlas.IDE.Rules.Shell.Services;
 
 interface
 
@@ -24,6 +25,7 @@ type
     class function Maintenance: TAtlasBaselineMaintenanceServices; static;
     /// <summary>Dienste der Wartung beim Anmelden einsetzen und beim Abmelden wieder lösen.</summary>
     class procedure UseMaintenance; static;
+    /// <summary>Dienste der Wartung der Baseline zurücknehmen.</summary>
     class procedure ReleaseMaintenance; static;
     /// <summary>Regel einstellen, unterdrücken und abschalten am Befund (#1755).</summary>
     class function RuleActions: TAtlasRuleActionServices; static;

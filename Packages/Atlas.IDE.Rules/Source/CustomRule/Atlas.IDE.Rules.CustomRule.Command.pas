@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.CustomRule.Command;
-
-// Assistent „Eigene Prüfregel“ (#1821) in Datei › Neu › Weitere und in der Palette: hängt an forbidden-uses der
-// Projektdatei eine neue Schicht für den Namensraum der Unit im Editor an (Atlas.IDE.Rules.CustomRule.Layer) und
-// öffnet danach den Regel-Editor bei der Regel. Projektdatei, Unit im Editor, Schreiben, Regel-Editor und Meldung
-// reicht die Shell des Moduls als TAtlasCustomRuleServices herein.
+﻿/// <summary>Assistent „Eigene Prüfregel“: neue Schicht in forbidden-uses anlegen und den Regel-Editor öffnen.</summary>
+/// <remarks>
+/// Assistent „Eigene Prüfregel“ (#1821) in Datei › Neu › Weitere und in der Palette: hängt an forbidden-uses der
+/// Projektdatei eine neue Schicht für den Namensraum der Unit im Editor an (Atlas.IDE.Rules.CustomRule.Layer) und
+/// öffnet danach den Regel-Editor bei der Regel. Projektdatei, Unit im Editor, Schreiben, Regel-Editor und Meldung
+/// reicht die Shell des Moduls als TAtlasCustomRuleServices herein.</remarks>
+unit Atlas.IDE.Rules.CustomRule.Command;
 
 interface
 
