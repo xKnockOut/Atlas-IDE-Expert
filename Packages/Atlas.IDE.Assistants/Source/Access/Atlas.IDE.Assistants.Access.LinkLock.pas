@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Access.LinkLock;
-
-// Assistenten-Kopplung (#2377): Anmeldung der IDE beim Kommandozeilen-Assistenten. Die IDE legt eine Lock-Datei
-// <Port>.lock in den Ordner, den der Client durchsucht, mit Prozess, Arbeitsordnern, Name der IDE, Transport und
-// Token. Nur hier stehen die Namen, die der Client technisch erwartet (Ordner der Lock-Dateien, Umgebungsvariable
-// des Konfigurationsordners, Kopf mit dem Token); ändert der Client sie, betrifft das nur diese Unit.
-// Ohne Dateisystem: Pfad, Inhalt und Token sind reine Funktionen, das Schreiben macht die IDE.
+﻿/// <summary>Assistenten-Kopplung: Anmeldung der IDE beim Kommandozeilen-Assistenten über eine Lock-Datei.</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377): Anmeldung der IDE beim Kommandozeilen-Assistenten. Die IDE legt eine Lock-Datei
+/// &lt;Port&gt;.lock in den Ordner, den der Client durchsucht, mit Prozess, Arbeitsordnern, Name der IDE, Transport und
+/// Token. Nur hier stehen die Namen, die der Client technisch erwartet (Ordner der Lock-Dateien, Umgebungsvariable
+/// des Konfigurationsordners, Kopf mit dem Token); ändert der Client sie, betrifft das nur diese Unit.
+/// Ohne Dateisystem: Pfad, Inhalt und Token sind reine Funktionen, das Schreiben macht die IDE.</remarks>
+unit Atlas.IDE.Assistants.Access.LinkLock;
 
 interface
 

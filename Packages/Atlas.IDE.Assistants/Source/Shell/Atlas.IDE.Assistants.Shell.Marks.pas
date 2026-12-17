@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Assistants.Shell.Marks;
-
-// Assistenten dieser Sitzung und Randmarken geänderter Zeilen (#2616), aus Atlas.IDE.Assistants.Shell.Composition
-// gelöst: TAtlasAssistantSessions vergibt die Nummern, aus denen KI-Protokoll und Randmarken die Farbe wählen; die
-// Marken (TAtlasEditMarks) zeichnet die Schicht der Rinne TAtlasIdeEditMarks, die zugleich aufs Speichern hört. Beide
-// leben von der Anmeldung bis nach dem Abmelden des Moduls, wie das Protokoll.
+﻿/// <summary>Assistenten dieser Sitzung und Randmarken geänderter Zeilen.</summary>
+/// <remarks>
+/// Assistenten dieser Sitzung und Randmarken geänderter Zeilen (#2616), aus Atlas.IDE.Assistants.Shell.Composition
+/// gelöst: TAtlasAssistantSessions vergibt die Nummern, aus denen KI-Protokoll und Randmarken die Farbe wählen; die
+/// Marken (TAtlasEditMarks) zeichnet die Schicht der Rinne TAtlasIdeEditMarks, die zugleich aufs Speichern hört. Beide
+/// leben von der Anmeldung bis nach dem Abmelden des Moduls, wie das Protokoll.</remarks>
+unit Atlas.IDE.Assistants.Shell.Marks;
 
 interface
 

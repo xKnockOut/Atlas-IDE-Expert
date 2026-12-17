@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.LinkDiffView;
-
-// Assistenten-Kopplung (#2377): Vorschlag des verbundenen Assistenten als Vergleich (openDiff). Ein nicht modales
-// Fenster zeigt den vereinigten Unterschied zwischen dem jetzigen Stand der Datei und dem Vorschlag in fester
-// Schrift; „Annehmen“, „Ablehnen“ und „Annehmen und öffnen“ melden die Entscheidung über OnDecide. Schließen über
-// das Kreuz oder Esc gilt als Ablehnen. Das Fenster entscheidet nur einmal; was dann geschieht (Anwenden, Antwort
-// an den Assistenten, Freigeben), macht die Kopplung. Titel, Zeilen und die Sperre nach der Entscheidung kommen aus
-// Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel. TAtlasLinkDiffWindow gibt es der Kopplung als
-// IAtlasLinkDiffWindow.
+﻿/// <summary>Assistenten-Kopplung: Vorschlag des verbundenen Assistenten als nicht modales Vergleichsfenster.</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377): Vorschlag des verbundenen Assistenten als Vergleich (openDiff). Ein nicht modales
+/// Fenster zeigt den vereinigten Unterschied zwischen dem jetzigen Stand der Datei und dem Vorschlag in fester
+/// Schrift; „Annehmen“, „Ablehnen“ und „Annehmen und öffnen“ melden die Entscheidung über OnDecide. Schließen über
+/// das Kreuz oder Esc gilt als Ablehnen. Das Fenster entscheidet nur einmal; was dann geschieht (Anwenden, Antwort
+/// an den Assistenten, Freigeben), macht die Kopplung. Titel, Zeilen und die Sperre nach der Entscheidung kommen aus
+/// Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel. TAtlasLinkDiffWindow gibt es der Kopplung als
+/// IAtlasLinkDiffWindow.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.LinkDiffView;
 
 interface
 
@@ -31,11 +32,17 @@ type
     FEdit: TButton;
     FGate: TAtlasLinkDecisionGate;
     FOnDecide: TAtlasLinkDecided;
+    /// <summary>Ist schon entschieden?</summary>
     function GetDecided: Boolean;
+    /// <summary>Entscheidung ADecision melden und die Knöpfe sperren; nur einmal bis zur Freigabe.</summary>
     procedure Decide(ADecision: TAtlasLinkDecision);
+    /// <summary>Knopf „Annehmen“.</summary>
     procedure AcceptClick(Sender: TObject);
+    /// <summary>Knopf „Ablehnen“.</summary>
     procedure RejectClick(Sender: TObject);
+    /// <summary>Knopf „Annehmen und öffnen“.</summary>
     procedure EditClick(Sender: TObject);
+    /// <summary>Schließen: nur verbergen und als Ablehnen werten.</summary>
     procedure ViewClose(Sender: TObject; var AAction: TCloseAction);
     /// <summary>Knopf an Stelle AIndex (0 = links) der unteren Leiste.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AIndex: Integer;
@@ -49,12 +56,19 @@ type
     procedure Reopen;
     /// <summary>Zeilen des Unterschieds ersetzen (die Datei hat sich inzwischen geändert).</summary>
     procedure ShowLines(const ALines: TArray<string>);
+    /// <summary>Nummer des Vorschlags.</summary>
     property Id: Integer read FId;
+    /// <summary>Ist schon entschieden?</summary>
     property Decided: Boolean read GetDecided;
+    /// <summary>Entscheidung des Benutzers.</summary>
     property OnDecide: TAtlasLinkDecided read FOnDecide write FOnDecide;
+    /// <summary>Zeilen des Unterschieds.</summary>
     property Lines: TMemo read FLines;
+    /// <summary>Knopf „Annehmen“.</summary>
     property AcceptButton: TButton read FAccept;
+    /// <summary>Knopf „Ablehnen“.</summary>
     property RejectButton: TButton read FReject;
+    /// <summary>Knopf „Annehmen und öffnen“.</summary>
     property EditButton: TButton read FEdit;
   end;
 
@@ -63,11 +77,17 @@ type
     FView: TAtlasLinkDiffView;
     FFileName: string;
   public
+    /// <summary>Fenster für den Vorschlag AId zur Datei AFileName mit altem und neuem Text; Entscheidungen gehen an
+    /// AOnDecide.</summary>
     constructor Create(AId: Integer; const AFileName, AOld, ANew: string; const AOnDecide: TAtlasLinkDecided);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Present;
+    /// <inheritdoc/>
     procedure Dismiss;
+    /// <inheritdoc/>
     procedure Reopen;
+    /// <inheritdoc/>
     procedure ShowDiff(const AOld, ANew: string);
     /// <summary>Fabrik für die Kopplung.</summary>
     class function Factory: TAtlasLinkDiffWindowFactory; static;

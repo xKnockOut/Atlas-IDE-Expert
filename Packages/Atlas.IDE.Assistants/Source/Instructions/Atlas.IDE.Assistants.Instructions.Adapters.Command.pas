@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Assistants.Instructions.Adapters.Command;
-
-// Anweisungsdateien für KI-Assistenten im Modul KI-Assistenten (#2615): Befehl „Anweisungen für KI-Assistenten
-// aktualisieren“ (Atlas-Menü und Befehlspalette) lässt den Server den Abschnitt aus atlas.json in jede Datei aus
-// assistants.instructions.file schreiben und zeigt danach je Datei den Vergleich alt/neu in der Meldungsansicht.
-// Nach dem Speichern einer atlas.json fragt das Modul den Stand ab und weist auf veraltete Abschnitte hin
-// (assistants.instructionsHint). Serverbefehle und Meldungen über TAtlasInstructionsServices, die die Shell füllt;
-// Antworten nur, solange der Scope des Moduls offen ist (Regel 3).
+﻿/// <summary>Befehl „Anweisungen für KI-Assistenten aktualisieren“ und Abfrage nach dem Speichern einer
+/// atlas.json.</summary>
+/// <remarks>
+/// Anweisungsdateien für KI-Assistenten im Modul KI-Assistenten (#2615): Befehl „Anweisungen für KI-Assistenten
+/// aktualisieren“ (Atlas-Menü und Befehlspalette) lässt den Server den Abschnitt aus atlas.json in jede Datei aus
+/// assistants.instructions.file schreiben und zeigt danach je Datei den Vergleich alt/neu in der Meldungsansicht.
+/// Nach dem Speichern einer atlas.json fragt das Modul den Stand ab und weist auf veraltete Abschnitte hin
+/// (assistants.instructionsHint). Serverbefehle und Meldungen über TAtlasInstructionsServices, die die Shell füllt;
+/// Antworten nur, solange der Scope des Moduls offen ist (Regel 3).</remarks>
+unit Atlas.IDE.Assistants.Instructions.Adapters.Command;
 
 interface
 
@@ -44,8 +46,11 @@ type
     /// <summary>AScope liefert den Scope des Moduls (nil nach dem Abmelden); AServices: Dienste der IDE.</summary>
     constructor Create(const AScope: TAtlasModuleScopeFunc; const AServices: TAtlasInstructionsServices);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     procedure FileSaved(const AFileName: string);
   end;
 

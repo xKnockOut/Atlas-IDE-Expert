@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Assistants.Access.ContextExport;
-
-// Zustand der IDE für KI-Assistenten (#2050, MCP-Werkzeug get_ide_context): Bei jedem Takt der Shell (cTickMs) liest
-// das Modul über ARead, wo der Entwickler gerade ist (Datei, Cursor, Methode aus dem vorhandenen Gliederungsstand,
-// Auswahl, aktives Projekt, Reiter; liest die Shell aus der IDE), ergänzt den letzten Build und schreibt den Stand
-// nach %LOCALAPPDATA%\Atlas\ide-context-<pid>.json, sobald ein neuer Stand cQuietMs ruht (TAtlasContextPace).
-// Tippen in derselben Methode schreibt nicht. Den letzten Build meldet das Modul über BuildRemembered
-// (IAtlasBuildVerdictListener). Beim Beenden löscht es die Datei; Reste abgestürzter Prozesse räumt Base beim Start
-// weg. Nur im Hauptthread.
+﻿/// <summary>Zustand der IDE für KI-Assistenten (MCP-Werkzeug get_ide_context): schreibt bei jedem Wechsel
+/// ide-context-&lt;pid&gt;.json.</summary>
+/// <remarks>
+/// Zustand der IDE für KI-Assistenten (#2050, MCP-Werkzeug get_ide_context): Bei jedem Takt der Shell (cTickMs) liest
+/// das Modul über ARead, wo der Entwickler gerade ist (Datei, Cursor, Methode aus dem vorhandenen Gliederungsstand,
+/// Auswahl, aktives Projekt, Reiter; liest die Shell aus der IDE), ergänzt den letzten Build und schreibt den Stand
+/// nach %LOCALAPPDATA%\Atlas\ide-context-&lt;pid&gt;.json, sobald ein neuer Stand cQuietMs ruht (TAtlasContextPace).
+/// Tippen in derselben Methode schreibt nicht. Den letzten Build meldet das Modul über BuildRemembered
+/// (IAtlasBuildVerdictListener). Beim Beenden löscht es die Datei; Reste abgestürzter Prozesse räumt Base beim Start
+/// weg. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Assistants.Access.ContextExport;
 
 interface
 
@@ -31,7 +33,10 @@ type
     FPace: TAtlasContextPace;
     FBuild: TIdeContextBuild;
     FWritten: Boolean;
+    /// <summary>Aktuellen Stand der IDE lesen, mit Prozessnummer und letztem Build ergänzt.</summary>
     function Collect: TIdeContext;
+    /// <summary>Stand mit Zeitpunkt atomar in die Datei schreiben; scheitert das, steht der Grund im Protokoll und der
+    /// nächste Wechsel versucht es erneut.</summary>
     procedure WriteState(var AContext: TIdeContext);
   public
     /// <summary>ARead liest den Stand der IDE (setzt die Shell).</summary>

@@ -1,18 +1,21 @@
-﻿unit Atlas.IDE.Assistants.Access.HeldOffers;
-
-// Zurückgehaltene Änderungen von KI-Assistenten in der IDE (#2605, Liste und Plan in
-// Atlas.IDE.Assistants.Access.HeldEdits): Der Bearbeitungseingang legt eine Änderung an einer ungespeichert geänderten
-// Datei hier ab, statt sie abzulehnen. Der Mensch sieht
-// - einen Eintrag in der Benachrichtigungszentrale (nur Text, Quelle „assistants“),
-// - im Verhalten „einblenden“ einen Hinweis unten rechts mit „Speichern und übernehmen“, „Als Vergleich öffnen“ und
-//   „Verwerfen“,
-// - „KI: n Änderungen warten“ im Statusfeld; ein Klick zeigt den Hinweis für die älteste wieder.
-// Speichern und übernehmen wendet die Änderung als einen Rückgängig-Schritt an (auf den aktuellen Stand übertragen,
-// solange sich die Bereiche nicht überschneiden) und speichert; danach kommt die nächste Änderung an derselben Datei.
-// Überschneiden sie sich, bleibt nur der Vergleich. Hinweis und Protokoll nennen den Assistenten (Client und Sitzung,
-// #2616); eine übernommene Änderung geht an OnEdited (Randmarken).
-// Die Aktionen liegen nur im Hinweis und im Statusfeld, die dem
-// Modul gehören, nicht in der Zentrale: Nach dem Abmelden erreicht so nichts mehr das Modul (ADR 0017, Regel 3).
+﻿/// <summary>Zurückgehaltene Änderungen von KI-Assistenten in der IDE: Benachrichtigung, Hinweis und Entscheidung des
+/// Menschen.</summary>
+/// <remarks>
+/// Zurückgehaltene Änderungen von KI-Assistenten in der IDE (#2605, Liste und Plan in
+/// Atlas.IDE.Assistants.Access.HeldEdits): Der Bearbeitungseingang legt eine Änderung an einer ungespeichert geänderten
+/// Datei hier ab, statt sie abzulehnen. Der Mensch sieht
+/// - einen Eintrag in der Benachrichtigungszentrale (nur Text, Quelle „assistants“),
+/// - im Verhalten „einblenden“ einen Hinweis unten rechts mit „Speichern und übernehmen“, „Als Vergleich öffnen“ und
+///   „Verwerfen“,
+/// - „KI: n Änderungen warten“ im Statusfeld; ein Klick zeigt den Hinweis für die älteste wieder.
+/// Speichern und übernehmen wendet die Änderung als einen Rückgängig-Schritt an (auf den aktuellen Stand übertragen,
+/// solange sich die Bereiche nicht überschneiden) und speichert; danach kommt die nächste Änderung an derselben Datei.
+/// Überschneiden sie sich, bleibt nur der Vergleich. Hinweis und Protokoll nennen den Assistenten (Client und Sitzung,
+/// #2616); eine übernommene Änderung geht an OnEdited (Randmarken).
+/// Die Aktionen liegen nur im Hinweis und im Statusfeld, die dem
+/// Modul gehören, nicht in der Zentrale: Nach dem Abmelden erreicht so nichts mehr das Modul (ADR 0017, Regel
+/// 3).</remarks>
+unit Atlas.IDE.Assistants.Access.HeldOffers;
 
 interface
 
@@ -44,9 +47,14 @@ type
     FToast: TAtlasNoticeWindow;
     FToastId: Integer;
     FOnEdited: TAtlasEditedProc;
+    /// <summary>Zurückgehaltene Änderung anbieten: mit ANotify über die Benachrichtigungszentrale, sonst gleich als
+    /// Hinweis.</summary>
     procedure Offer(const AEdit: TAtlasHeldEdit; ANotify: Boolean);
+    /// <summary>Hinweis unten rechts mit „Speichern und übernehmen“, „Vergleichen“ und „Verwerfen“ zeigen.</summary>
     procedure ShowToast(const AEdit: TAtlasHeldEdit);
+    /// <summary>Knopf AIndex im Hinweis gedrückt: speichern und übernehmen, vergleichen oder verwerfen.</summary>
     procedure ToastAction(AIndex: Integer);
+    /// <summary>Klick auf das Statusfeld: die erste zurückgehaltene Änderung erneut anbieten.</summary>
     procedure StatusClicked(APoint: TPoint);
     /// <summary>Nach dem Ende von AEdit: die nächste an derselben Datei anbieten, sonst den Hinweis schließen.
     /// </summary>
@@ -69,7 +77,9 @@ type
     procedure RefreshStatus;
     /// <summary>Statusfeld „KI: n Änderungen warten“; '' ohne wartende.</summary>
     class function StatusText(ACount: Integer): string; static;
+    /// <summary>Liste der zurückgehaltenen Änderungen.</summary>
     property Edits: TAtlasHeldEdits read FEdits;
+    /// <summary>Hinweisfenster; nil, solange keines gezeigt wurde.</summary>
     property Toast: TAtlasNoticeWindow read FToast;
     /// <summary>Nach „Speichern und übernehmen“ (#2616, Randmarken); nil = ohne.</summary>
     property OnEdited: TAtlasEditedProc read FOnEdited write FOnEdited;

@@ -1,14 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Access.QuestionIntake;
-
-// Eingang für Rückfragen von KI-Assistenten (#2620, MCP-Werkzeug ask_user; Protokoll und Warteschlange in
-// Atlas.IDE.Assistants.Access.Questions): Sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms
-// abgefragt, aufgelistet nur nach einem Signal oder alle zwei Sekunden, wie die anderen Eingänge), übernimmt das Plugin
-// eine Frage, meldet sie in der Benachrichtigungszentrale (nur Text) und zeigt sie im nicht modalen Fenster
-// „KI-Assistent fragt“. Weitere Fragen warten in der Reihenfolge ihres Eingangs; „Später“ stellt eine zurück. Das
-// Statusfeld zeigt „KI: n Fragen offen“, ein Klick holt alle zurückgestellten wieder nach vorn. Läuft die Frist ab,
-// antwortet der Eingang „timeout“; bei „Pause für KI“ (#1906) lehnt er neue Fragen gleich ab. Beim Stoppen beantwortet
-// er alle offenen mit „declined“; Fenster und Statusfeld gehen mit ihm (ADR 0017, Regel 3). Jede Frage landet im
-// KI-Protokoll (#2049).
+﻿/// <summary>Eingang für Rückfragen von KI-Assistenten (MCP-Werkzeug ask_user): Frage übernehmen, zeigen und die Antwort
+/// zurückgeben.</summary>
+/// <remarks>
+/// Eingang für Rückfragen von KI-Assistenten (#2620, MCP-Werkzeug ask_user; Protokoll und Warteschlange in
+/// Atlas.IDE.Assistants.Access.Questions): Sobald der Ordner sich ändert (Signal bei jedem Takt der Shell alle 100 ms
+/// abgefragt, aufgelistet nur nach einem Signal oder alle zwei Sekunden, wie die anderen Eingänge), übernimmt das
+/// Plugin
+/// eine Frage, meldet sie in der Benachrichtigungszentrale (nur Text) und zeigt sie im nicht modalen Fenster
+/// „KI-Assistent fragt“. Weitere Fragen warten in der Reihenfolge ihres Eingangs; „Später“ stellt eine zurück. Das
+/// Statusfeld zeigt „KI: n Fragen offen“, ein Klick holt alle zurückgestellten wieder nach vorn. Läuft die Frist ab,
+/// antwortet der Eingang „timeout“; bei „Pause für KI“ (#1906) lehnt er neue Fragen gleich ab. Beim Stoppen beantwortet
+/// er alle offenen mit „declined“; Fenster und Statusfeld gehen mit ihm (ADR 0017, Regel 3). Jede Frage landet im
+/// KI-Protokoll (#2049).</remarks>
+unit Atlas.IDE.Assistants.Access.QuestionIntake;
 
 interface
 
@@ -38,13 +41,21 @@ type
     FStatusItem: TAtlasAccessStatusItem;
     FActivity: TAtlasAssistantsActivity;
     FLog: TAtlasAssistantsLog;
+    /// <summary>Frage aus ARequestFile übernehmen und einreihen; eine ungültige Frage gilt als abgelehnt.</summary>
     procedure Process(const ARequestFile: string);
+    /// <summary>Abgelaufene Fragen als „Zeit abgelaufen“ beantworten und die Anzeige nachführen.</summary>
     procedure Expire;
+    /// <summary>Antwort mit Status AStatus zur Frage AQuestion schreiben und im Protokoll eintragen.</summary>
     procedure Reply(const AQuestion: TAtlasQuestion; AStatus: TAtlasQuestionStatus; const AAnswer: string);
+    /// <summary>Benutzer hat die Frage AId mit AAnswer beantwortet.</summary>
     procedure Answered(const AId, AAnswer: string);
+    /// <summary>Benutzer stellt die Frage AId zurück.</summary>
     procedure Later(const AId: string);
+    /// <summary>Benutzer lehnt die Frage AId ab.</summary>
     procedure Cancelled(const AId: string);
+    /// <summary>Klick auf das Statusfeld: zurückgestellte Fragen wieder zeigen.</summary>
     procedure StatusClicked(APoint: TPoint);
+    /// <summary>Anzeige der Fragen anlegen, falls es sie noch nicht gibt.</summary>
     procedure EnsureView;
   public
     /// <summary>AActivity: Pause für KI-Assistenten; ALog: KI-Protokoll, darf nil sein; beide gehören der
@@ -63,8 +74,11 @@ type
     class function Texts: TAtlasQuestionTexts; static;
     /// <summary>Titel für eine Frage von AClient ('' unbekannt).</summary>
     class function CaptionFor(const AClient: string): string; static;
+    /// <summary>Eingangsordner dieses Prozesses.</summary>
     property Folder: string read FFolder;
+    /// <summary>Warteschlange der offenen Fragen.</summary>
     property Queue: TAtlasQuestionQueue read FQueue;
+    /// <summary>Anzeige der Fragen; nil, solange keine angelegt ist.</summary>
     property View: IAtlasQuestionView read FView;
   end;
 

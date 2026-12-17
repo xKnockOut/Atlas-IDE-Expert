@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Assistants.Access.Inbox;
-
-// Eingang des Plugins für Aufträge des MCP-Servers, ohne Open Tools API. Der
-// Server legt je Auftrag <id>.json in einen Ordner (Bearbeiten:
-// Atlas.IDE.Assistants.Access.EditInbox, Bauen: Atlas.IDE.Assistants.Access.BuildInbox);
-// das Plugin übernimmt ihn durch Umbenennen in <id>.taken (wer das Umbenennen
-// gewinnt, hat ihn; der Server zieht ihn nach seiner Frist sonst zurück) und
-// antwortet mit <id>.result.json. Hier steht, was beide Eingänge gleich tun:
-// wartende Aufträge finden, übernehmen und die Antwort schreiben. Was im
-// Auftrag und in der Antwort steht, regeln die beiden Eingänge selbst.
+﻿/// <summary>Eingang des Plugins für Aufträge des MCP-Servers: übernehmen durch Umbenennen und antworten, ohne Open
+/// Tools API.</summary>
+/// <remarks>
+/// Eingang des Plugins für Aufträge des MCP-Servers, ohne Open Tools API. Der
+/// Server legt je Auftrag &lt;id&gt;.json in einen Ordner (Bearbeiten:
+/// Atlas.IDE.Assistants.Access.EditInbox, Bauen: Atlas.IDE.Assistants.Access.BuildInbox);
+/// das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken (wer das Umbenennen
+/// gewinnt, hat ihn; der Server zieht ihn nach seiner Frist sonst zurück) und
+/// antwortet mit &lt;id&gt;.result.json. Hier steht, was beide Eingänge gleich tun:
+/// wartende Aufträge finden, übernehmen und die Antwort schreiben. Was im
+/// Auftrag und in der Antwort steht, regeln die beiden Eingänge selbst.</remarks>
+unit Atlas.IDE.Assistants.Access.Inbox;
 
 interface
 

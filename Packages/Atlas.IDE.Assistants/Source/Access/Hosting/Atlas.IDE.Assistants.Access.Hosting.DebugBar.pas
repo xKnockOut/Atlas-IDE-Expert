@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.DebugBar;
-
-// Leiste „KI-Assistent debuggt“ im Editorfenster (#1874) über TAtlasEditorBarHost: oben neben dem Code-Editor,
-// solange ein KI-Assistent eine Sitzung steuert oder „Pause für KI“ gilt und debug.mcp.banner an ist
-// (IAtlasDebugBarSource.Shown). Stand und Knöpfe gehen über die Quelle an den Eingang. Refresh ruft der Eingang bei
-// jeder Änderung, das Modul nach Einstellungen und Thema.
+﻿/// <summary>Leiste „KI-Assistent debuggt“ im Editorfenster über TAtlasEditorBarHost.</summary>
+/// <remarks>
+/// Leiste „KI-Assistent debuggt“ im Editorfenster (#1874) über TAtlasEditorBarHost: oben neben dem Code-Editor,
+/// solange ein KI-Assistent eine Sitzung steuert oder „Pause für KI“ gilt und debug.mcp.banner an ist
+/// (IAtlasDebugBarSource.Shown). Stand und Knöpfe gehen über die Quelle an den Eingang. Refresh ruft der Eingang bei
+/// jeder Änderung, das Modul nach Einstellungen und Thema.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.DebugBar;
 
 interface
 
@@ -19,7 +20,9 @@ type
     FHost: TAtlasEditorBarHost;
     FSource: IAtlasDebugBarSource;
     FBanner: TFunc<Boolean>;
+    /// <summary>Neue Leiste mit Farben, Stand und Knöpfen der Quelle anlegen.</summary>
     function CreateBar: TControl;
+    /// <summary>Knopf AButton gedrückt: an die Quelle melden, eingereiht nach dem Klick.</summary>
     procedure Clicked(AButton: TAtlasAssistantDebugButton);
   public
     /// <summary>ASource liefert Stand und nimmt Klicks (Eingang), ABanner die Einstellung debug.mcp.banner.
@@ -28,6 +31,7 @@ type
     destructor Destroy; override;
     /// <summary>Leisten zeigen, auffrischen oder entfernen.</summary>
     procedure Refresh;
+    /// <summary>Farben des IDE-Themas an alle Leisten geben und neu zeichnen.</summary>
     procedure ApplyTheme;
   end;
 

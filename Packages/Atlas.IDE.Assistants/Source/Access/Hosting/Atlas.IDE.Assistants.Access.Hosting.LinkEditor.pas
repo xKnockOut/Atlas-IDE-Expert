@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.LinkEditor;
-
-// Assistenten-Kopplung (#2377), Editor der IDE über die Open Tools API (IAtlasLinkEditor): was die Werkzeuge des
-// verbundenen Assistenten über die IDE wissen und in ihr tun. Arbeitsordner (Ordner der Projekte der Gruppe), offene
-// Reiter in ihrer Reihenfolge, Auswahl bzw. Schreibmarke im Editor (Spalten des Editors in Zeichen umgerechnet, Tabs
-// beachtet), Datei zeigen und einen Bereich markieren, Zustand und Speichern einer Datei, Befunde der Atlas-Prüfung
-// und Compilermeldungen aus dem Problemspeicher (#909) und der aktuelle Text einer Datei (Puffer, sonst Platte) für
-// den Vergleich. Was dafür von Base kommt (offene und geänderte Dateien, Problemspeicher, Text), reicht die Shell
-// als TAtlasLinkEditorServices herein. Nur im Hauptthread.
+﻿/// <summary>Assistenten-Kopplung, Editor der IDE über die Open Tools API: was die Werkzeuge des Assistenten über die
+/// IDE wissen und in ihr tun.</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377), Editor der IDE über die Open Tools API (IAtlasLinkEditor): was die Werkzeuge des
+/// verbundenen Assistenten über die IDE wissen und in ihr tun. Arbeitsordner (Ordner der Projekte der Gruppe), offene
+/// Reiter in ihrer Reihenfolge, Auswahl bzw. Schreibmarke im Editor (Spalten des Editors in Zeichen umgerechnet, Tabs
+/// beachtet), Datei zeigen und einen Bereich markieren, Zustand und Speichern einer Datei, Befunde der Atlas-Prüfung
+/// und Compilermeldungen aus dem Problemspeicher (#909) und der aktuelle Text einer Datei (Puffer, sonst Platte) für
+/// den Vergleich. Was dafür von Base kommt (offene und geänderte Dateien, Problemspeicher, Text), reicht die Shell
+/// als TAtlasLinkEditorServices herein. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.LinkEditor;
 
 interface
 
@@ -37,15 +39,25 @@ type
   private
     FServices: TAtlasLinkEditorServices;
   public
+    /// <summary>Editor mit den Diensten AServices der IDE.</summary>
     constructor Create(const AServices: TAtlasLinkEditorServices);
+    /// <inheritdoc/>
     function Folders: TArray<string>;
+    /// <inheritdoc/>
     function Tabs: TArray<TAtlasLinkTab>;
+    /// <inheritdoc/>
     function Selection(var ACacheKey, ACacheText: string): TAtlasLinkSelection;
+    /// <inheritdoc/>
     function ShowFile(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     procedure SelectRange(const AFileName, AText: string; const ARange: TAtlasLinkRange);
+    /// <inheritdoc/>
     function Document(const AFileName: string): TAtlasLinkDocument;
+    /// <inheritdoc/>
     function Save(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Diagnostics(const AFileName: string): TArray<TAtlasLinkDiagnostic>;
+    /// <inheritdoc/>
     function CurrentText(const AFileName: string): string;
   end;
 

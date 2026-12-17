@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.QuestionModel;
-
-// Auswahl im Fenster „KI-Assistent fragt“ (#2620) ohne Steuerelemente (#3990): welche Antwort gewählt ist, wann das
-// Eingabefeld bedienbar ist, dass Tippen die eigene Antwort wählt, und die Zeile der wartenden Fragen. Das Fenster
-// (Atlas.IDE.Assistants.Access.Hosting.QuestionDialog) füllt den Stand aus seinen Optionsfeldern und liest ab.
+﻿/// <summary>Auswahl im Fenster „KI-Assistent fragt“ ohne Steuerelemente.</summary>
+/// <remarks>
+/// Auswahl im Fenster „KI-Assistent fragt“ (#2620) ohne Steuerelemente (#3990): welche Antwort gewählt ist, wann das
+/// Eingabefeld bedienbar ist, dass Tippen die eigene Antwort wählt, und die Zeile der wartenden Fragen. Das Fenster
+/// (Atlas.IDE.Assistants.Access.Hosting.QuestionDialog) füllt den Stand aus seinen Optionsfeldern und liest
+/// ab.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.QuestionModel;
 
 interface
 
