@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Foundation.MultiCarets;
-
-// Vertrag zwischen den Modulen (Modulregel 6, #2284): Mehrfachmarken in der vorderen Datei setzen. Das Modul Editor
-// stellt IAtlasMultiCarets mit seinen Mehrfachmarken (#589) bereit; die Suchleiste setzt darüber an jeden Treffer
-// eine Marke, ohne das Modul Editor zu kennen. Fehlt der Vertrag (Modul Editor nicht geladen), gibt es keine Marken.
-// Nur Typen, kein Code.
+﻿/// <summary>Vertrag zwischen den Modulen: Mehrfachmarken in der vorderen Datei setzen.</summary>
+/// <remarks>
+/// Vertrag zwischen den Modulen (Modulregel 6, #2284): Mehrfachmarken in der vorderen Datei setzen. Das Modul Editor
+/// stellt IAtlasMultiCarets mit seinen Mehrfachmarken (#589) bereit; die Suchleiste setzt darüber an jeden Treffer
+/// eine Marke, ohne das Modul Editor zu kennen. Fehlt der Vertrag (Modul Editor nicht geladen), gibt es keine Marken.
+/// Nur Typen, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.MultiCarets;
 
 interface
 

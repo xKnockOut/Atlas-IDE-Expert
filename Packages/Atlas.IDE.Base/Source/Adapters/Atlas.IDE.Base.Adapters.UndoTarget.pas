@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Base.Adapters.UndoTarget;
-
-// Ziel des Änderungsprotokolls in der IDE (#721): schreibt beim Zurücknehmen
-// und Wiederherstellen dorthin, wo der aktuelle Stand liegt.
-//   - Offene Dateien: über ihren Editorpuffer, ein Schreiber für den ganzen
-//     geänderten Bereich, also ein Rückgängig-Schritt je Puffer; danach geht
-//     Strg+Z dort wie gewohnt.
-//   - Formulare im Designer (#402): über den Designer (Ereignis-Zuordnungen
-//     wie beim Umbenennen); andere Änderungen lehnt der Designer ab. Den Designer
-//     reicht die Kompositionswurzel als Haken herein (FormHooks).
-//   - Projektdateien (.dproj, .groupproj): auf die Platte und das Projekt neu
-//     laden; mit ungespeicherten Projektänderungen nicht.
-//   - Sonst die Platte in der Kodierung der Datei (TAtlasUndoDiskTarget).
-// Neue Dateien trägt es aus dem Projekt aus, schließt sie und verschiebt sie in
-// den Papierkorb (TAtlasIdeUndo.Recycle) oder löscht sie; wiederhergestellte trägt es wieder ins Projekt ein.
-// Erzeugt nur die Kompositionswurzel (TAtlasIdeUndo.TargetFactory). Nur im Hauptthread.
+﻿/// <summary>Ziel des Änderungsprotokolls in der IDE: schreibt über Editorpuffer, Formulare oder die Platte
+/// zurück.</summary>
+/// <remarks>
+/// Ziel des Änderungsprotokolls in der IDE (#721): schreibt beim Zurücknehmen
+/// und Wiederherstellen dorthin, wo der aktuelle Stand liegt.
+///   - Offene Dateien: über ihren Editorpuffer, ein Schreiber für den ganzen
+///     geänderten Bereich, also ein Rückgängig-Schritt je Puffer; danach geht
+///     Strg+Z dort wie gewohnt.
+///   - Formulare im Designer (#402): über den Designer (Ereignis-Zuordnungen
+///     wie beim Umbenennen); andere Änderungen lehnt der Designer ab. Den Designer
+///     reicht die Kompositionswurzel als Haken herein (FormHooks).
+///   - Projektdateien (.dproj, .groupproj): auf die Platte und das Projekt neu
+///     laden; mit ungespeicherten Projektänderungen nicht.
+///   - Sonst die Platte in der Kodierung der Datei (TAtlasUndoDiskTarget).
+/// Neue Dateien trägt es aus dem Projekt aus, schließt sie und verschiebt sie in
+/// den Papierkorb (TAtlasIdeUndo.Recycle) oder löscht sie; wiederhergestellte trägt es wieder ins Projekt ein.
+/// Erzeugt nur die Kompositionswurzel (TAtlasIdeUndo.TargetFactory). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Adapters.UndoTarget;
 
 interface
 
@@ -30,14 +32,23 @@ type
     FFormHooks: TAtlasUndoFormHooks;
   private
     FDisk: IAtlasUndoTarget;
+    /// <summary>Ersetzt im Puffer ABuffer nur den geänderten Bereich zwischen AOld und ANew, als ein
+    /// Rückgängig-Schritt.</summary>
     class procedure WriteBuffer(const ABuffer: IOTAEditBuffer; const AOld, ANew: string); static;
+    /// <summary>Projekt der Datei AProject in der IDE; nil, wenn es nicht geladen ist.</summary>
     class function ProjectOf(const AProject: string): IOTAProject; static;
+    /// <summary>Schließt das Modul der Datei AFileName in der IDE, falls offen.</summary>
     class procedure CloseFile(const AFileName: string); static;
   public
+    /// <summary>Ziel mit Zugriff auf die Platte; Dateien kommen über die IDE ins Projekt und wieder heraus.</summary>
     constructor Create;
+    /// <inheritdoc/>
     function Read(const AFileName: string; out AContent: TAtlasTextFileContent): Boolean;
+    /// <inheritdoc/>
     procedure Write(const AFileName: string; const AContent: TAtlasTextFileContent);
+    /// <inheritdoc/>
     procedure CreateFile(const AFileName, AProject: string; const AContent: TAtlasTextFileContent);
+    /// <inheritdoc/>
     procedure RemoveFile(const AFileName, AProject: string; AMode: TAtlasNewFilesMode);
     /// <summary>Legt das Plattenziel an; setzt die Kompositionswurzel (TAtlasUndoDiskTarget).</summary>
     class property DiskFactory: TAtlasUndoDiskFactory read FDiskFactory write FDiskFactory;

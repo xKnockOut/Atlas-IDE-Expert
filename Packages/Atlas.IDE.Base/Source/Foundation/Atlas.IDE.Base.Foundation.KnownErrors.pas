@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Base.Foundation.KnownErrors;
-
-// Vertrag zwischen Modulen (#2460, Modulregeln 6 und 9): bekannte Fehler beim
-// Exception-Halt. Der Debugger kennt den Halt und zeigt die Exception-Leiste,
-// der Tracker kennt die Issues. Der Tracker stellt über seinen Scope
-// IAtlasKnownErrors bereit: Er sucht zu einem Halt im Hintergrund passende
-// Issues, merkt sich das Ergebnis je Signatur und führt die Knöpfe aus
-// (Öffnen, als Kommentar anhängen, wieder öffnen, neues Issue). Der Debugger stellt
-// IAtlasKnownErrorsView bereit und erfährt dort, dass ein Ergebnis nachkommt.
-// Fehlt eines der Module, fragt das andere ins Leere und tut nichts. Nur
-// Interfaces, kein Code; die Records stehen in Atlas.Plugin.KnownErrors.Contract.
-// Alle Aufrufe im Hauptthread der IDE.
+﻿/// <summary>Vertrag zwischen Modulen: bekannte Fehler beim Exception-Halt.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#2460, Modulregeln 6 und 9): bekannte Fehler beim
+/// Exception-Halt. Der Debugger kennt den Halt und zeigt die Exception-Leiste,
+/// der Tracker kennt die Issues. Der Tracker stellt über seinen Scope
+/// IAtlasKnownErrors bereit: Er sucht zu einem Halt im Hintergrund passende
+/// Issues, merkt sich das Ergebnis je Signatur und führt die Knöpfe aus
+/// (Öffnen, als Kommentar anhängen, wieder öffnen, neues Issue). Der Debugger stellt
+/// IAtlasKnownErrorsView bereit und erfährt dort, dass ein Ergebnis nachkommt.
+/// Fehlt eines der Module, fragt das andere ins Leere und tut nichts. Nur
+/// Interfaces, kein Code; die Records stehen in Atlas.Plugin.KnownErrors.Contract.
+/// Alle Aufrufe im Hauptthread der IDE.</remarks>
+unit Atlas.IDE.Base.Foundation.KnownErrors;
 
 interface
 

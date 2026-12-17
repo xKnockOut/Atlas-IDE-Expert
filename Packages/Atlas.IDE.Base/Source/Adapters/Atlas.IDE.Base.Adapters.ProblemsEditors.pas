@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Base.Adapters.ProblemsEditors;
-
-// Die IDE für den Ablauf der Probleme (IAtlasProblemsEditors, #398): oberer
-// Editor mit gemeinsamem Pufferstand (TAtlasEditorSnapshots), geöffnete
-// Module, Text angeforderter Dateien aus Puffer oder Platte (#1817),
-// Debugger (#1241) und Fehler der IDE über das Modul Prüfregeln (#1819);
-// den Hinweis auf deren Pause gibt AReport aus der Shell weiter.
-// Nur die Kompositionswurzel legt den Adapter an
-// (Atlas.IDE.Base.Shell.Composition.IdeAdapters). Nur im Hauptthread.
+﻿/// <summary>Die IDE für den Ablauf der Probleme: oberer Editor, offene Module, Dateitexte, Debugger und Fehler der
+/// IDE.</summary>
+/// <remarks>
+/// Die IDE für den Ablauf der Probleme (IAtlasProblemsEditors, #398): oberer
+/// Editor mit gemeinsamem Pufferstand (TAtlasEditorSnapshots), geöffnete
+/// Module, Text angeforderter Dateien aus Puffer oder Platte (#1817),
+/// Debugger (#1241) und Fehler der IDE über das Modul Prüfregeln (#1819);
+/// den Hinweis auf deren Pause gibt AReport aus der Shell weiter.
+/// Nur die Kompositionswurzel legt den Adapter an
+/// (Atlas.IDE.Base.Shell.Composition.IdeAdapters). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Adapters.ProblemsEditors;
 
 interface
 
@@ -22,12 +24,19 @@ type
   public
     /// <summary>AReport erhält Hinweise für das Meldungsfenster (Pause der Fehler der IDE).</summary>
     constructor Create(const AReport: TProc<string>);
+    /// <inheritdoc/>
     function ActiveEditor(out AEditor: TAtlasProblemsEditor): Boolean;
+    /// <inheritdoc/>
     function IsOpen(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function Debugging: Boolean;
+    /// <inheritdoc/>
     function IdeErrorsEnabled: Boolean;
+    /// <inheritdoc/>
     function IdeErrors(const AFileName: string; out AErrors: TArray<TAtlasProblem>): Boolean;
+    /// <inheritdoc/>
     function RoutineAt(const AFileName, AText: string; ALine: Integer): TAtlasLineRange;
   end;
 

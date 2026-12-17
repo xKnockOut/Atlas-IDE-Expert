@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Base.Foundation.Navigation;
-
-// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): im Code springen über den Verlauf der
-// Sprünge (#1102, Zurück, Vor, letzte Änderung) und zwischen den Austrittspunkten einer Routine (#1011). Base
-// stellt IAtlasNavigationCommands ab der Unit-Initialisierung bereit (TAtlasIdeNavHistory, TAtlasIdeExitPoints);
-// dazu IAtlasNavigationWindows für Schnellöffnen, Vorschau, Meldungen, Brotkrumenleiste und Gegenstück. Tasten und
-// Editorleiste der Editor-Funktionen rufen darüber, ohne die Units von Base einzubinden. Nur Interfaces, kein Code.
+﻿/// <summary>Vertrag zwischen Base und den Editor-Funktionen: im Code springen über den Verlauf und die
+/// Austrittspunkte.</summary>
+/// <remarks>
+/// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): im Code springen über den Verlauf der
+/// Sprünge (#1102, Zurück, Vor, letzte Änderung) und zwischen den Austrittspunkten einer Routine (#1011). Base
+/// stellt IAtlasNavigationCommands ab der Unit-Initialisierung bereit (TAtlasIdeNavHistory, TAtlasIdeExitPoints);
+/// dazu IAtlasNavigationWindows für Schnellöffnen, Vorschau, Meldungen, Brotkrumenleiste und Gegenstück. Tasten und
+/// Editorleiste der Editor-Funktionen rufen darüber, ohne die Units von Base einzubinden. Nur Interfaces, kein Code.
+/// </remarks>
+unit Atlas.IDE.Base.Foundation.Navigation;
 
 interface
 

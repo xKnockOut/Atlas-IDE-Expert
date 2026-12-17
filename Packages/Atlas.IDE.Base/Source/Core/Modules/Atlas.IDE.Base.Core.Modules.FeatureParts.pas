@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Base.Core.Modules.FeatureParts;
-
-// Teile der Feature-Tabelle als IAtlasFeaturePart (#1455): Ein Modul baut
-// seine Teile aus Methodenreferenzen und stellt sie über seinen Scope bereit;
-// Base (TAtlasModuleHosting) trägt sie in die Tabelle ein.
+﻿/// <summary>Teile der Feature-Tabelle als IAtlasFeaturePart, gebaut aus Methodenreferenzen.</summary>
+/// <remarks>
+/// Teile der Feature-Tabelle als IAtlasFeaturePart (#1455): Ein Modul baut
+/// seine Teile aus Methodenreferenzen und stellt sie über seinen Scope bereit;
+/// Base (TAtlasModuleHosting) trägt sie in die Tabelle ein.</remarks>
+unit Atlas.IDE.Base.Core.Modules.FeatureParts;
 
 interface
 
@@ -18,8 +19,10 @@ type
     FIsActive: TFunc<Boolean>;
     FStart: TProc;
     FStop: TProc;
+    /// <summary>Bedingung: gewünscht bis zur Stufe AMinLevel des abgesicherten Starts.</summary>
     class function AtLevelWanted(AMinLevel: TAtlasSafeLevel): TAtlasFeatureWanted; static;
   public
+    /// <summary>Teil AName mit Bedingung AWanted, Abfrage AIsActive sowie Start und Stop.</summary>
     constructor Create(const AName: string; const AWanted: TAtlasFeatureWanted; const AIsActive: TFunc<Boolean>;
       const AStart, AStop: TProc);
     /// <summary>Teil, das ab Stufe AMinLevel läuft: Normal = nur normal, Safe = nicht minimal, Minimal = immer.
@@ -30,10 +33,15 @@ type
     /// <summary>Teil nach AWanted.</summary>
     class function When(const AName: string; const AWanted: TAtlasFeatureWanted; const AIsActive: TFunc<Boolean>;
       const AStart, AStop: TProc): IAtlasFeaturePart; static;
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Wanted(ALevel: TAtlasSafeLevel): Boolean;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
   end;
 

@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.ActivityBar.Hosting.Items;
-
-// Einträge der Aktivitätsleisten (#3055) für die Fenster der IDE (Atlas-Fenster bauen Base und Module mit
-// TAtlasActivityItem aus Atlas.IDE.Base.Core.Modules.ActivityItem):
-// - TAtlasIdeWindowItem ist ein Fenster der IDE (Projekte, Struktur, Objektinspektor, Tool-Palette). Gezeigt wird
-//   es über die Aktion der IDE (ViewPrjMgrCommand …), wie im Menü Ansicht: Sie legt das Fenster an, klappt
-//   eingeklappte Reiter aus und holt es nach vorn. Zustand und Ausblenden laufen über die Form (Name aus der Probe
-//   im Issue) und ihre Gastgeberkette: Ein Gastgeber unsichtbar oder die Form ohne Fläche (eingeklappt in
-//   LeftDockTabSet/RightTabDock) zählt als ausgeblendet. Form und Aktion werden bei jedem Aufruf neu gesucht, weil
-//   die IDE Fenster beim Desktop-Wechsel neu anlegt. DockTo legt die Form in den Dockbereich der Seite
-//   (TAtlasIdeSideDock), wenn sie nicht schon dort liegt.
-// Nur im Hauptthread.
+﻿/// <summary>Einträge der Aktivitätsleisten für die IDE-eigenen Fenster wie Projekte, Struktur und
+/// Objektinspektor.</summary>
+/// <remarks>
+/// Einträge der Aktivitätsleisten (#3055) für die Fenster der IDE (Atlas-Fenster bauen Base und Module mit
+/// TAtlasActivityItem aus Atlas.IDE.Base.Core.Modules.ActivityItem):
+/// - TAtlasIdeWindowItem ist ein Fenster der IDE (Projekte, Struktur, Objektinspektor, Tool-Palette). Gezeigt wird
+///   es über die Aktion der IDE (ViewPrjMgrCommand …), wie im Menü Ansicht: Sie legt das Fenster an, klappt
+///   eingeklappte Reiter aus und holt es nach vorn. Zustand und Ausblenden laufen über die Form (Name aus der Probe
+///   im Issue) und ihre Gastgeberkette: Ein Gastgeber unsichtbar oder die Form ohne Fläche (eingeklappt in
+///   LeftDockTabSet/RightTabDock) zählt als ausgeblendet. Form und Aktion werden bei jedem Aufruf neu gesucht, weil
+///   die IDE Fenster beim Desktop-Wechsel neu anlegt. DockTo legt die Form in den Dockbereich der Seite
+///   (TAtlasIdeSideDock), wenn sie nicht schon dort liegt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.ActivityBar.Hosting.Items;
 
 interface
 
@@ -29,12 +31,19 @@ type
     FFormName: string;
     FActionName: string;
   public
+    /// <summary>Eintrag AInfo für die IDE-Form AFormName, gezeigt über die IDE-Aktion AActionName.</summary>
     constructor Create(const AInfo: TAtlasActivityItemInfo; const AFormName, AActionName: string);
+    /// <inheritdoc/>
     function Info: TAtlasActivityItemInfo;
+    /// <inheritdoc/>
     function IsShown: Boolean;
+    /// <inheritdoc/>
     procedure Show;
+    /// <inheritdoc/>
     procedure Hide;
+    /// <inheritdoc/>
     procedure DockTo(ASide: TAtlasActivitySide);
+    /// <inheritdoc/>
     function Badge: Integer;
     /// <summary>Die vier Fenster der IDE aus der Vorgabe des Issues: links Objektinspektor und Struktur, rechts
     /// Projekte und Tool-Palette. Die Struktur der IDE ist in jedem Kontext nur wählbar: Den Knopf „Struktur“

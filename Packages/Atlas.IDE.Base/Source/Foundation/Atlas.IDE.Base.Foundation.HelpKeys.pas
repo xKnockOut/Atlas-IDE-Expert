@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Foundation.HelpKeys;
-
-// Vertrag zwischen den Features von Base (#3093): F1 zu Atlas-Elementen (#1886) an einen Frame oder ein Dockfenster
-// hängen, ohne das Feature ElementHelp von Base (Atlas.IDE.Base.ElementHelp.Hosting.Keys) einzubinden. Die Hilfe
-// selbst zeigt der Anbieter von IAtlasHelpProvider (Atlas.IDE.Base.Foundation.Help, Modul Hilfe).
-// Base stellt IAtlasHelpKeys ab der Unit-Initialisierung in der Registry bereit; die Shell holt es und reicht es den
-// Features.
-// Nur Interfaces und Typen, kein Code. Nur im Hauptthread verwenden.
+﻿/// <summary>Vertrag zwischen den Features von Base: F1 zu Atlas-Elementen an einen Frame oder ein Dockfenster
+/// hängen.</summary>
+/// <remarks>
+/// Vertrag zwischen den Features von Base (#3093): F1 zu Atlas-Elementen (#1886) an einen Frame oder ein Dockfenster
+/// hängen, ohne das Feature ElementHelp von Base (Atlas.IDE.Base.ElementHelp.Hosting.Keys) einzubinden. Die Hilfe
+/// selbst zeigt der Anbieter von IAtlasHelpProvider (Atlas.IDE.Base.Foundation.Help, Modul Hilfe).
+/// Base stellt IAtlasHelpKeys ab der Unit-Initialisierung in der Registry bereit; die Shell holt es und reicht es den
+/// Features.
+/// Nur Interfaces und Typen, kein Code. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Foundation.HelpKeys;
 
 interface
 

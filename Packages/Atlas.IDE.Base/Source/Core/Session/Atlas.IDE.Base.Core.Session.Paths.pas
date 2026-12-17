@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Core.Session.Paths;
-
-// Pfade und Protokoll des Code Insight-Managers: Server aus HKCU\Software\Atlas\IdePlugin (ServerPath,
-// ServerArguments), ersatzweise aus dem früheren Schlüssel HKCU\Software\BetterDelphiLSP\IdePlugin (#403). Ohne
-// Eintrag (DefaultServerPathIn): im Release-Ordner (BPL in <Ziel>\Win32 bzw. \Win64) der Server in <Ziel>, den
-// auch das Update ersetzt; eine Kopie neben der BPL verdeckt ihn nicht (#3164). Sonst AtlasServer.exe neben dem
-// Plugin, eine Ebene darüber, zuletzt der Ausgabeordner des Repos in derselben Konfiguration wie die BPL
-// (Output\Win32\Release\Bpl → Output\Win64\Release\Bin), dann Debug.
-// Diagnose = 1 (DWORD) im selben Schlüssel protokolliert die Aufrufe der IDE in Atlas.IDE.Expert<Version>.log neben
-// dem Plugin (Name der BPL bis 1.x).
+﻿/// <summary>Pfade und Protokoll des Code-Insight-Managers: Server und Argumente aus der Registry.</summary>
+/// <remarks>
+/// Pfade und Protokoll des Code Insight-Managers: Server aus HKCU\Software\Atlas\IdePlugin (ServerPath,
+/// ServerArguments), ersatzweise aus dem früheren Schlüssel HKCU\Software\BetterDelphiLSP\IdePlugin (#403). Ohne
+/// Eintrag (DefaultServerPathIn): im Release-Ordner (BPL in &lt;Ziel&gt;\Win32 bzw. \Win64) der Server in &lt;Ziel&gt;,
+/// den auch das Update ersetzt; eine Kopie neben der BPL verdeckt ihn nicht (#3164). Sonst AtlasServer.exe neben dem
+/// Plugin, eine Ebene darüber, zuletzt der Ausgabeordner des Repos in derselben Konfiguration wie die BPL
+/// (Output\Win32\Release\Bpl → Output\Win64\Release\Bin), dann Debug.
+/// Diagnose = 1 (DWORD) im selben Schlüssel protokolliert die Aufrufe der IDE in Atlas.IDE.Expert&lt;Version&gt;.log
+/// neben dem Plugin (Name der BPL bis 1.x).</remarks>
+unit Atlas.IDE.Base.Core.Session.Paths;
 
 interface
 

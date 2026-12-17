@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Adapters.HostIde;
-
-// Zugang der Host-Rolle Core zur IDE über die Open Tools API (TAtlasHostIde in Atlas.IDE.Base.Core.Host):
-// Installationsordner, offene Projektgruppe und ein Beobachter für geöffnete und geschlossene Dateien. Den Rest
-// des Records (Meldungsansicht, Registrierungsschlüssel) setzt die Kompositionswurzel aus Atlas.ToolsApi.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Zugang der Host-Rolle zur IDE: Installationsordner, offene Projektgruppe und Beobachter für
+/// Dateien.</summary>
+/// <remarks>
+/// Zugang der Host-Rolle Core zur IDE über die Open Tools API (TAtlasHostIde in Atlas.IDE.Base.Core.Host):
+/// Installationsordner, offene Projektgruppe und ein Beobachter für geöffnete und geschlossene Dateien. Den Rest
+/// des Records (Meldungsansicht, Registrierungsschlüssel) setzt die Kompositionswurzel aus Atlas.ToolsApi.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Adapters.HostIde;
 
 interface
 

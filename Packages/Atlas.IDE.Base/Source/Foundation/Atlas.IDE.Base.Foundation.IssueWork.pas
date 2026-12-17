@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Foundation.IssueWork;
-
-// Vertrag zwischen Modulen (#2052, Modulregeln 6 und 9): Arbeitsstand je Issue. Der Tracker kennt das aktive Issue
-// eines Projekts und den Zustand der Issues (offen, behoben) und stellt dafür über seinen Scope eine
-// IAtlasIssueWorkSource bereit. Die Willkommensseite merkt sich den Arbeitsstand („Weiterarbeiten“, #755) zusätzlich
-// je Issue und stellt dafür IAtlasIssueWork bereit: Der Tracker meldet vor dem Wechsel des aktiven Issues
-// („Beginnen“, „Beenden“) das bisherige Issue und bietet nach „Beginnen“ das Wiederherstellen an. So kennen sich
-// Tracker und Willkommensseite nicht; fehlt eines der Module, fragt das andere ins Leere und tut nichts. Nur Typen
-// und Interfaces, kein Code; alle Aufrufe im Hauptthread der IDE.
+﻿/// <summary>Vertrag zwischen Modulen: Arbeitsstand je Issue.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#2052, Modulregeln 6 und 9): Arbeitsstand je Issue. Der Tracker kennt das aktive Issue
+/// eines Projekts und den Zustand der Issues (offen, behoben) und stellt dafür über seinen Scope eine
+/// IAtlasIssueWorkSource bereit. Die Willkommensseite merkt sich den Arbeitsstand („Weiterarbeiten“, #755) zusätzlich
+/// je Issue und stellt dafür IAtlasIssueWork bereit: Der Tracker meldet vor dem Wechsel des aktiven Issues
+/// („Beginnen“, „Beenden“) das bisherige Issue und bietet nach „Beginnen“ das Wiederherstellen an. So kennen sich
+/// Tracker und Willkommensseite nicht; fehlt eines der Module, fragt das andere ins Leere und tut nichts. Nur Typen
+/// und Interfaces, kein Code; alle Aufrufe im Hauptthread der IDE.</remarks>
+unit Atlas.IDE.Base.Foundation.IssueWork;
 
 interface
 

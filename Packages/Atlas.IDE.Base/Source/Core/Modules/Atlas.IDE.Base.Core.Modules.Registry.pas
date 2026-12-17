@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Base.Core.Modules.Registry;
-
-// Modul-Registry von Base (#1455, Regeln 1–5, 8, 9):
-// - AtlasModuleRegistry besteht ab der Unit-Initialisierung (verzögert
-//   erzeugt); nach dem Abbau in der Finalisierung liefert es nil, damit Module
-//   sich in ihrer Finalisierung nur abmelden, solange Base läuft (Regel 5).
-// - Die Modulliste entsteht nur aus Anmeldungen (Regel 9). Jedes Modul, das
-//   sich einmal angemeldet hat, bleibt mit Id, Name und Version bekannt und
-//   steht unter „$modules.known“ in der Ablage der Einstellungen, sobald Base
-//   sie mit UseStorage setzt.
-// - Abmelden stoppt ein aktives Modul und löst seinen Scope rückwärts; ein
-//   Fehler hält den Abbau nicht an (wie TAtlasFeatureTable.StopAll, #886).
-//   Zuerst ruft es OnModuleClosing mit Info.Handle (TAtlasModuleHost.ConnectRegistry
-//   verbindet es mit TAtlasMainThread.CloseModule und TAtlasTimeLimit.ReleaseModule:
-//   wartende Einträge und hängende Zeitlimit-Arbeiter des Moduls liefen sonst nach
-//   dem Entladen seines Packages in nicht mehr geladenem Code),
-//   Anmelden ruft OnModuleOpened. Als Haken, damit Core.Modules nicht von
-//   Core.Diagnostics abhängt (sonst ein Feature-Zyklus).
-// - Objekte nach Interface-GUID (Provide/FindAll); die Registry versteht
-//   nicht, was dahinter steckt.
-// - Änderungsmeldung außerhalb der Sperre; ein gelöster Hörer wird auch
-//   mitten in einer Meldung nicht mehr gerufen (Regel 3). Wirft ein Hörer,
-//   erfahren die übrigen die Änderung trotzdem; danach meldet die Registry den
-//   Fehler (EAtlasModuleRegistry), beim Abmelden im Ergebnis.
+﻿/// <summary>Modul-Registry von Base: Module, Bereitstellungen und Hörer, mit gemerkter Liste bekannter
+/// Module.</summary>
+/// <remarks>
+/// Modul-Registry von Base (#1455, Regeln 1–5, 8, 9):
+/// - AtlasModuleRegistry besteht ab der Unit-Initialisierung (verzögert
+///   erzeugt); nach dem Abbau in der Finalisierung liefert es nil, damit Module
+///   sich in ihrer Finalisierung nur abmelden, solange Base läuft (Regel 5).
+/// - Die Modulliste entsteht nur aus Anmeldungen (Regel 9). Jedes Modul, das
+///   sich einmal angemeldet hat, bleibt mit Id, Name und Version bekannt und
+///   steht unter „$modules.known“ in der Ablage der Einstellungen, sobald Base
+///   sie mit UseStorage setzt.
+/// - Abmelden stoppt ein aktives Modul und löst seinen Scope rückwärts; ein
+///   Fehler hält den Abbau nicht an (wie TAtlasFeatureTable.StopAll, #886).
+///   Zuerst ruft es OnModuleClosing mit Info.Handle (TAtlasModuleHost.ConnectRegistry
+///   verbindet es mit TAtlasMainThread.CloseModule und TAtlasTimeLimit.ReleaseModule:
+///   wartende Einträge und hängende Zeitlimit-Arbeiter des Moduls liefen sonst nach
+///   dem Entladen seines Packages in nicht mehr geladenem Code),
+///   Anmelden ruft OnModuleOpened. Als Haken, damit Core.Modules nicht von
+///   Core.Diagnostics abhängt (sonst ein Feature-Zyklus).
+/// - Objekte nach Interface-GUID (Provide/FindAll); die Registry versteht
+///   nicht, was dahinter steckt.
+/// - Änderungsmeldung außerhalb der Sperre; ein gelöster Hörer wird auch
+///   mitten in einer Meldung nicht mehr gerufen (Regel 3). Wirft ein Hörer,
+///   erfahren die übrigen die Änderung trotzdem; danach meldet die Registry den
+///   Fehler (EAtlasModuleRegistry), beim Abmelden im Ergebnis.</remarks>
+unit Atlas.IDE.Base.Core.Modules.Registry;
 
 interface
 
@@ -43,6 +45,7 @@ type
   TAtlasKnownModulesStore = record
     ReadText: TFunc<string>;
     WriteText: TProc<string>;
+    /// <summary>True, wenn Lesen und Schreiben gesetzt sind.</summary>
     function Assigned: Boolean;
   end;
 
@@ -51,6 +54,7 @@ type
   /// Zeilenumbrüche in den Angaben werden zu Leerzeichen.</summary>
   TAtlasKnownModulesText = class
   public
+    /// <summary>Text der bekannten Module AModules für die Ablage.</summary>
     class function Encode(const AModules: TArray<TAtlasModuleInfo>): string; static;
     /// <summary>Zeilen ohne Id und doppelte Ids werden übergangen; Handle ist immer 0.</summary>
     class function Decode(const AText: string): TArray<TAtlasModuleInfo>; static;
@@ -82,33 +86,56 @@ type
     FKnown: TList<TAtlasModuleInfo>;
     FStore: TAtlasKnownModulesStore;
     FShutDown: Boolean;
+    /// <summary>Index des angemeldeten Moduls AModuleId; -1, wenn nicht da.</summary>
     function IndexOfModule(const AModuleId: string): Integer;
+    /// <summary>Index des bekannten Moduls AModuleId; -1, wenn nicht da.</summary>
     function IndexOfKnown(const AModuleId: string): Integer;
+    /// <summary>Merkt AInfo in der Liste der bekannten Module und speichert sie.</summary>
     procedure RememberModule(const AInfo: TAtlasModuleInfo);
+    /// <summary>Schreibt die bekannten Module in die Ablage, falls gesetzt.</summary>
     procedure SaveKnown;
+    /// <summary>Meldet die Änderung AKind zu Modul AModuleId und Schnittstelle AIID an alle Hörer; Fehler stehen im
+    /// Ergebnis.</summary>
     function Notify(AKind: TAtlasRegistryChangeKind; const AModuleId: string; const AIID: TGUID): TArray<string>;
+    /// <summary>Meldet die Änderung AKind zum Modul AModuleId ohne Schnittstelle.</summary>
     function NotifyModule(AKind: TAtlasRegistryChangeKind; const AModuleId: string): TArray<string>;
     /// <summary>Stellt AObject bereit und meldet es den Hörern; deren Fehler in AFailures, nicht geworfen: Der
     /// Aufrufer übernimmt die Anmeldung erst und wirft dann (ein Scope muss sie auch bei Fehlern besitzen).</summary>
     function AddProvision(const AOwnerId: string; const AIID: TGUID; const AObject: IInterface;
       out AFailures: TArray<string>): IAtlasRegistration;
+    /// <summary>Meldet den Hörer AListener für das Modul AOwnerId an; nil löst eine Ausnahme aus.</summary>
     function AddListener(const AOwnerId: string; const AListener: IAtlasRegistryListener): IAtlasRegistration;
+    /// <summary>Entfernt die Bereitstellung AItem und meldet das den Hörern.</summary>
     procedure RemoveProvision(AItem: TAtlasRegistration);
+    /// <summary>Entfernt den Hörer AItem.</summary>
     procedure RemoveListener(AItem: TAtlasRegistration);
+    /// <summary>Löst eine Ausnahme mit allen Fehlern AFailures aus; ohne Fehler nichts.</summary>
     class procedure RaiseFailures(const AFailures: TArray<string>); static;
   public
+    /// <summary>Leere Registry ohne Ablage.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function RegisterModule(const AModule: IAtlasModule): IAtlasModuleScope;
+    /// <inheritdoc/>
     function UnregisterModule(const AModuleId: string): TArray<string>;
+    /// <inheritdoc/>
     function Modules: TArray<IAtlasModule>;
+    /// <inheritdoc/>
     function FindModule(const AModuleId: string; out AModule: IAtlasModule): Boolean;
+    /// <inheritdoc/>
     function Known: TArray<TAtlasKnownModule>;
+    /// <inheritdoc/>
     function ForgetModule(const AModuleId: string): Boolean;
+    /// <inheritdoc/>
     function IsModuleHandle(AHandle: NativeUInt): Boolean;
+    /// <inheritdoc/>
     function Provide(const AIID: TGUID; const AObject: IInterface): IAtlasRegistration;
+    /// <inheritdoc/>
     function FindAll(const AIID: TGUID): TArray<IInterface>;
+    /// <inheritdoc/>
     function Provisions(const AIID: TGUID): TArray<TAtlasProvided>;
+    /// <inheritdoc/>
     function Subscribe(const AListener: IAtlasRegistryListener): IAtlasRegistration;
     /// <summary>Ablage der Einstellungen setzen (Base beim Laden): Die dort gespeicherte Liste bekannter Module
     /// kommt zuerst, bisher bekannte, die dort fehlen, folgen; das Ergebnis wird zurückgeschrieben.</summary>

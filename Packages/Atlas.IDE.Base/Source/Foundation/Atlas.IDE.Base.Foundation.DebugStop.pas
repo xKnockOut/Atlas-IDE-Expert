@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Foundation.DebugStop;
-
-// Vertrag zwischen Modulen (#1873, Modulregel 6): Das Modul, das die
-// Debug-Sitzung kennt (der Debugger), stellt über seinen Scope eine
-// IAtlasDebugStopSource bereit: den Rahmen des Halts in eigenem Code und
-// Auswerten ohne Nebenwirkungen. Das Modul Tests fragt sie über die Registry
-// für „Test daraus anlegen …“ und kommt ohne Debugger aus; die
-// Exception-Leiste des Debuggers ruft den Befehl über seine Kennung auf. Nur
-// Records, Interfaces und Konstanten, kein Code.
+﻿/// <summary>Vertrag zwischen Modulen: Rahmen des aktuellen Halts im Debugger.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1873, Modulregel 6): Das Modul, das die
+/// Debug-Sitzung kennt (der Debugger), stellt über seinen Scope eine
+/// IAtlasDebugStopSource bereit: den Rahmen des Halts in eigenem Code und
+/// Auswerten ohne Nebenwirkungen. Das Modul Tests fragt sie über die Registry
+/// für „Test daraus anlegen …“ und kommt ohne Debugger aus; die
+/// Exception-Leiste des Debuggers ruft den Befehl über seine Kennung auf. Nur
+/// Records, Interfaces und Konstanten, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.DebugStop;
 
 interface
 
