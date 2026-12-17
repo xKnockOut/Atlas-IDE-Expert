@@ -33,6 +33,10 @@ type
     /// <summary>Senden an eine geschlossene Gegenseite ist EHttpListenError, kein SIGPIPE.</summary>
     [Test]
     procedure SendToClosedPeerRaises;
+    /// <summary>Ohne freien Deskriptor scheitert schon socket: EHttpListenError, kein Listener mit Deskriptor -1.
+    /// </summary>
+    [Test]
+    procedure NoFreeDescriptorRaises;
   end;
 {$ENDIF}
 
@@ -42,7 +46,8 @@ implementation
 uses
   System.SysUtils,
   Atlas.Common.Http.Contract,
-  Atlas.Linux.Http.Adapters.Listener;
+  Atlas.Linux.Http.Adapters.Listener,
+  Atlas.Linux.Tests.Descriptors;
 
 const
   cWaitMs = 2000;
@@ -173,6 +178,38 @@ begin
     Sleep(10);
   end;
   Assert.IsTrue(mRaised);
+end;
+
+procedure TLinuxHttpLoopbackTests.NoFreeDescriptorRaises;
+var
+  mListener: IHttpListener;
+  mPort: Integer;
+  mNoFds: TNoFreeDescriptors;
+  mOpenError, mConnectError: string;
+begin
+  mListener := THttpLoopback.Open(0);
+  mPort := mListener.Port;
+  mOpenError := '';
+  mConnectError := '';
+  mNoFds := TNoFreeDescriptors.Take;
+  try
+    try
+      THttpLoopback.Open(0);
+    except
+      on E: EHttpListenError do
+        mOpenError := E.Message;
+    end;
+    try
+      THttpLoopback.Connect(mPort);
+    except
+      on E: EHttpListenError do
+        mConnectError := E.Message;
+    end;
+  finally
+    mNoFds.Restore;
+  end;
+  Assert.IsTrue(mOpenError.StartsWith('socket:'), mOpenError);
+  Assert.IsTrue(mConnectError.StartsWith('socket:'), mConnectError);
 end;
 {$ENDIF}
 

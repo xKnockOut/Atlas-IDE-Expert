@@ -40,6 +40,10 @@ type
     /// <summary>Cancel aus einem anderen Thread beendet den laufenden Prozess; Run meldet ECompilerCancelled.</summary>
     [Test]
     procedure CancelStopsRunningChild;
+    /// <summary>Nach Cancel startet Run keinen Prozess mehr, sondern meldet sofort ECompilerCancelled, auch beim
+    /// zweiten Aufruf und für ein Programm, das es nicht gibt (kein Startfehler).</summary>
+    [Test]
+    procedure RunAfterCancelStartsNothing;
   end;
 {$ENDIF}
 
@@ -182,6 +186,38 @@ begin
   end;
   Assert.IsTrue(mCancelled);
   Assert.IsTrue(mWatch.ElapsedMilliseconds < 10000, IntToStr(mWatch.ElapsedMilliseconds));
+end;
+
+procedure TLinuxProcessRunnerTests.RunAfterCancelStartsNothing;
+var
+  mRunner: ICompilerProcess;
+  mRequest: TCompilerRequest;
+  mMarker, mRaised: string;
+  mAttempt: Integer;
+begin
+  mMarker := TPath.Combine(TPath.GetTempPath, 'atlas-runner-' + TGUID.NewGuid.ToString + '.txt');
+  mRunner := TProcessRunner.Create;
+  mRunner.Cancel;
+  mRequest := Default(TCompilerRequest);
+  mRequest.Executable := '/bin/sh';
+  mRequest.Arguments := ['-c', 'touch "' + mMarker + '"'];
+  for mAttempt := 1 to 2 do
+  begin
+    if mAttempt = 2 then
+    begin
+      mRequest.Executable := '/gibt-es-nicht/sh';
+    end;
+    mRaised := '';
+    try
+      mRunner.Run(mRequest, nil);
+    except
+      on E: ECompilerCancelled do
+        mRaised := E.Message;
+    end;
+    // Die Meldung nennt das Programm.
+    Assert.IsTrue(mRaised.StartsWith('sh:'), 'Aufruf ' + IntToStr(mAttempt) + ': ' + mRaised);
+  end;
+  Assert.IsFalse(FileExists(mMarker), 'Der Prozess darf nicht gestartet sein');
 end;
 {$ENDIF}
 
