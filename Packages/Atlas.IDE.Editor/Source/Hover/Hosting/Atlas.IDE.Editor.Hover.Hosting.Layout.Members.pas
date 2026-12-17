@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Members;
-
-// published-Mitglieder einer Komponentenklasse im Hover (#110): Übersicht „published: n Properties · m Ereignisse“
-// mit den Schaltern „geerbte“ und „nur mit default“, die Tabellen PROPERTIES und EREIGNISSE (auf- und zuklappbar,
-// gekürzt mit „+ n weitere …“), die Standard-Property und der Rollbereich mit Daumen (#1841).
+﻿/// <summary>published-Mitglieder einer Komponentenklasse im Hover: Übersicht, Schalter und Tabellen, ohne
+/// VCL.</summary>
+/// <remarks>
+/// published-Mitglieder einer Komponentenklasse im Hover (#110): Übersicht „published: n Properties · m Ereignisse“
+/// mit den Schaltern „geerbte“ und „nur mit default“, die Tabellen PROPERTIES und EREIGNISSE (auf- und zuklappbar,
+/// gekürzt mit „+ n weitere …“), die Standard-Property und der Rollbereich mit Daumen (#1841).</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.Layout.Members;
 
 interface
 
@@ -40,15 +42,25 @@ type
   private
     /// <summary>Gerahmte Marke in kleiner Schrift ab FX; liefert ihr Rechteck.</summary>
     function Tag(const ACaption: string; ALineColor, ATextColor: TAtlasColor): TRect;
+    /// <summary>Titel, Format für „weitere“ und Zustand des Abschnitts Properties bzw. AEvents Ereignisse.</summary>
     function SectionOf(AEvents: Boolean): TMemberSection;
+    /// <summary>Setzt den Titel des Abschnitts mit ▾ bzw. ▸ und der Klickfläche zum Umklappen.</summary>
     procedure SectionHead(const ASection: TMemberSection);
+    /// <summary>Spalten der Tabelle nach den breitesten der ersten AShown Zeilen ARows.</summary>
     function MemberColumns(const ARows: TArray<Integer>; AShown: Integer): TMemberColumns;
     /// <summary>Vorgabe ab AX bis höchstens ALimit (dahinter steht „deklariert in“).</summary>
     procedure MemberDefault(const AMember: TAtlasHoverMember; AX, ALimit: Integer);
+    /// <summary>Setzt eine Zeile der Tabelle: Name, Typ bzw. Handler, Vorgabe und „deklariert in“.</summary>
     procedure MemberRow(const AMember: TAtlasHoverMember; const AColumns: TMemberColumns; AEvents: Boolean);
+    /// <summary>Setzt „+ n weitere …“ für AHidden verborgene Zeilen, bei Ereignissen mit Hinweis zur
+    /// Erkennung.</summary>
     procedure MoreLinks(const ASection: TMemberSection; AHidden: Integer);
+    /// <summary>Setzt den Abschnitt Properties bzw. AEvents Ereignisse mit Titel, Zeilen und Verweisen.</summary>
     procedure MemberSection(AEvents: Boolean);
+    /// <summary>Setzt „published: n Properties · m Ereignisse“ mit den Schaltern „geerbte“ und „nur mit
+    /// default“.</summary>
     procedure PublishedSummary;
+    /// <summary>Setzt die Zeile der Standard-Property.</summary>
     procedure DefaultPropertyRow;
   protected
     /// <summary>Rollbereich der published-Mitglieder (#1841).</summary>
@@ -62,6 +74,7 @@ type
     /// <summary>published-Mitglieder mit Übersicht, Tabellen und Standard-Property.</summary>
     procedure PublishedMembers;
   public
+    /// <summary>Satz für AInput, gemessen über AMeasure; ohne Rollbereich der Mitglieder.</summary>
     constructor Create(const AInput: TAtlasHoverInput; const AMeasure: IAtlasHoverMeasure);
   end;
 

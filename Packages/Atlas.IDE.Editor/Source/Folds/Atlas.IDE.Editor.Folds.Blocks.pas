@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Editor.Folds.Blocks;
-
-// Große Anweisungsblöcke einklappen (#2795, editor.blockFolds), ohne Open Tools API.
-// Der Delphi-Editor faltet keine Anweisungsblöcke und die ToolsAPI kann keine
-// Faltbereiche anmelden. Deshalb setzt Atlas eine Region in dieselben Zeilen:
-//   if X then begin(*$REGION 'if X then'*)
-//     …
-//   end(*$ENDREGION*);
-// Zeilennummern und Haltepunkte bleiben, die IDE faltet die Region. Die
-// Klammerform (*$…*) schreibt kaum jemand von Hand; daran erkennt Atlas seine
-// Marken und nimmt sie beim Aufklappen und vor dem Speichern wieder heraus.
-// Die Blöcke liefert der Server (atlas/blockFolds): je Block die Stelle hinter
-// dem öffnenden und dem schließenden Token. Zeilen 0-basiert wie im LSP.
+﻿/// <summary>Große Anweisungsblöcke einklappen über Regionen in denselben Zeilen, ohne Open Tools API.</summary>
+/// <remarks>
+/// Große Anweisungsblöcke einklappen (#2795, editor.blockFolds), ohne Open Tools API.
+/// Der Delphi-Editor faltet keine Anweisungsblöcke und die ToolsAPI kann keine
+/// Faltbereiche anmelden. Deshalb setzt Atlas eine Region in dieselben Zeilen:
+///   if X then begin(*$REGION 'if X then'*)
+///     …
+///   end(*$ENDREGION*);
+/// Zeilennummern und Haltepunkte bleiben, die IDE faltet die Region. Die
+/// Klammerform (*$…*) schreibt kaum jemand von Hand; daran erkennt Atlas seine
+/// Marken und nimmt sie beim Aufklappen und vor dem Speichern wieder heraus.
+/// Die Blöcke liefert der Server (atlas/blockFolds): je Block die Stelle hinter
+/// dem öffnenden und dem schließenden Token. Zeilen 0-basiert wie im LSP.</remarks>
+unit Atlas.IDE.Editor.Folds.Blocks;
 
 interface
 
@@ -30,6 +31,7 @@ type
     OpenPos: TTextPosition;
     /// <summary>Hinter dem schließenden Token: hier endet die Region.</summary>
     ClosePos: TTextPosition;
+    /// <summary>Zahl der Zeilen des Blocks, Kopf- und Schlusszeile eingeschlossen.</summary>
     function LineCount: Integer;
     /// <summary>Liegt ALine (0-basiert) im Block, Kopf- und Schlusszeile eingeschlossen?</summary>
     function Contains(ALine: Integer): Boolean;
@@ -50,6 +52,7 @@ type
   TAtlasFoldedBlock = record
     Open: TAtlasBlockMarker;
     Close: TAtlasBlockMarker;
+    /// <summary>Liegt ALine (0-basiert) zwischen Anfangs- und Schlussmarke?</summary>
     function Contains(ALine: Integer): Boolean;
   end;
 

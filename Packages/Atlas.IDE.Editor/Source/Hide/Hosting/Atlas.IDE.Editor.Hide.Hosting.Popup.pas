@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Editor.Hide.Hosting.Popup;
-
-// „Ausblenden“ direkt am Element (#628), Fensterteil (nur VCL):
-// - TAtlasHideMenu baut das Menü zum Element: „Nur hier ausblenden“, „In
-//   dieser Datei ausblenden“, „<Elemente> überall ausblenden“, Trennlinie,
-//   „Einstellungen dazu …“. Ein Bereich steht nur da, wenn das Element ihn
-//   anbietet (TAtlasHideTarget.Offers). Liegen an der Stelle mehrere Elemente
-//   (etwa Befund und Inlay-Hint), bekommt jedes ein Untermenü mit seinem Namen.
-//   Ob ein Bereich wirklich geht (Projektordner, .atlas an), prüft erst die
-//   Ausführung und meldet den Grund; so bleibt kein Eintrag ohne Erklärung grau.
-// - TAtlasHideNoticeWindow ist der kurze Hinweis danach: „Ausgeblendet ·
-//   Rückgängig“ und darunter, was geschehen ist. Er nimmt dem Editor nie den
-//   Fokus, steht unter dem Element und verschwindet nach VisibleMs von selbst,
-//   solange die Maus nicht darüber steht.
-// Die Namen der Elemente (Einzahl und Mehrzahl) stehen hier, damit Menü,
-// Hinweis und Befehlspalette dieselben verwenden.
+﻿/// <summary>Fensterteil von „Ausblenden“: Menü zum Element und Hinweis mit „Rückgängig“.</summary>
+/// <remarks>
+/// „Ausblenden“ direkt am Element (#628), Fensterteil (nur VCL):
+/// - TAtlasHideMenu baut das Menü zum Element: „Nur hier ausblenden“, „In
+///   dieser Datei ausblenden“, „&lt;Elemente&gt; überall ausblenden“, Trennlinie,
+///   „Einstellungen dazu …“. Ein Bereich steht nur da, wenn das Element ihn
+///   anbietet (TAtlasHideTarget.Offers). Liegen an der Stelle mehrere Elemente
+///   (etwa Befund und Inlay-Hint), bekommt jedes ein Untermenü mit seinem Namen.
+///   Ob ein Bereich wirklich geht (Projektordner, .atlas an), prüft erst die
+///   Ausführung und meldet den Grund; so bleibt kein Eintrag ohne Erklärung grau.
+/// - TAtlasHideNoticeWindow ist der kurze Hinweis danach: „Ausgeblendet ·
+///   Rückgängig“ und darunter, was geschehen ist. Er nimmt dem Editor nie den
+///   Fokus, steht unter dem Element und verschwindet nach VisibleMs von selbst,
+///   solange die Maus nicht darüber steht.
+/// Die Namen der Elemente (Einzahl und Mehrzahl) stehen hier, damit Menü,
+/// Hinweis und Befehlspalette dieselben verwenden.</remarks>
+unit Atlas.IDE.Editor.Hide.Hosting.Popup;
 
 interface
 
@@ -40,14 +41,19 @@ type
     Settings: Boolean;
   end;
 
+  /// <summary>Menü „Ausblenden“ zu den Elementen an einer Stelle.</summary>
   TAtlasHideMenu = class(TComponent)
   private
     FMenu: TPopupMenu;
     FChoices: TArray<TAtlasHideChoice>;
     FOnChoose: TProc<TAtlasHideChoice>;
+    /// <summary>Klick auf einen Eintrag: wählt die Wahl mit seiner Nummer; Fehler gehen an die Sicherung.</summary>
     procedure ItemClick(Sender: TObject);
+    /// <summary>Neuer Menüeintrag ACaption unter AOwner; „&amp;“ im Namen bleibt sichtbar.</summary>
     function NewItem(AOwner: TMenuItem; const ACaption: string): TMenuItem;
+    /// <summary>Neuer Eintrag ACaption unter AParent für die Wahl AChoice.</summary>
     procedure AddChoice(AParent: TMenuItem; const ACaption: string; const AChoice: TAtlasHideChoice);
+    /// <summary>Einträge für jeden Bereich, den ATarget anbietet, unter AParent.</summary>
     procedure AddTarget(AParent: TMenuItem; const ATarget: TAtlasHideTarget);
   public
     constructor Create(AOwner: TComponent); override;
@@ -61,12 +67,16 @@ type
     class function ElementName(AElement: TAtlasDrawnElement; APlural: Boolean): string; static;
     /// <summary>Beschriftung des Eintrags für AScope (Überall mit dem Namen in der Mehrzahl).</summary>
     class function ScopeCaption(AElement: TAtlasDrawnElement; AScope: TAtlasHideScope): string; static;
+    /// <summary>Das gebaute Kontextmenü.</summary>
     property Menu: TPopupMenu read FMenu;
     /// <summary>Alle wählbaren Einträge in der Reihenfolge des Menüs.</summary>
     property Choices: TArray<TAtlasHideChoice> read FChoices;
+    /// <summary>Aufruf mit der gewählten Wahl.</summary>
     property OnChoose: TProc<TAtlasHideChoice> read FOnChoose write FOnChoose;
   end;
 
+  /// <summary>Hinweis unter dem Element nach dem Ausblenden, wahlweise mit „Rückgängig“; schließt nach einigen
+  /// Sekunden.</summary>
   TAtlasHideNoticeWindow = class(TAtlasLayoutPopupWindow)
   public const
     cVisibleMs = 6000;
@@ -80,9 +90,11 @@ type
     FCanUndo: Boolean;
     FTimer: TTimer;
     FOnUndo: TNotifyEvent;
+    /// <summary>Zeit abgelaufen: schließt, außer die Maus steht auf dem Hinweis.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>„  ·  Rückgängig“ ab AX in der Zeile AY (nur mit FCanUndo); merkt FUndoRect.</summary>
     procedure LayoutUndo(ADraw: Boolean; var AX: Integer; AY, ATextHeight: Integer);
+    /// <summary>Maus verlässt den Hinweis: „Rückgängig“ nicht mehr hervorheben.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     function Layout(ADraw: Boolean): TSize; override;
@@ -93,17 +105,24 @@ type
     /// <summary>Zeigt den Hinweis unter APoint (Bildschirm): ATitle fett (leer: nur ADetail), dahinter
     /// „Rückgängig“, sofern ACanUndo, darunter ADetail.</summary>
     procedure ShowNotice(const ATitle, ADetail: string; ACanUndo: Boolean; const APoint: TPoint);
+    /// <summary>Blendet den Hinweis aus und hält den Zeitgeber an.</summary>
     procedure Dismiss;
     /// <summary>Wie ein Klick auf „Rückgängig“.</summary>
     procedure ClickUndo;
+    /// <summary>Fläche von „Rückgängig“ nach dem letzten Layout; leer ohne.</summary>
     function UndoRect: TRect;
     /// <summary>Lage für AWidth × AHeight unter APoint, ganz in AWorkArea.</summary>
     class function PlaceBelow(const APoint: TPoint; AWidth, AHeight, AGap: Integer;
       const AWorkArea: TRect): TRect; static;
+    /// <summary>Fette Überschrift; leer ohne.</summary>
     property Title: string read FTitle;
+    /// <summary>Text unter der Überschrift.</summary>
     property Detail: string read FDetail;
+    /// <summary>Zeigt der Hinweis „Rückgängig“?</summary>
     property CanUndo: Boolean read FCanUndo;
+    /// <summary>Zeitgeber, der den Hinweis schließt.</summary>
     property Timer: TTimer read FTimer;
+    /// <summary>Klick auf „Rückgängig“.</summary>
     property OnUndo: TNotifyEvent read FOnUndo write FOnUndo;
   end;
 

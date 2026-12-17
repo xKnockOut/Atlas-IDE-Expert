@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.PopupLayout;
-
-// Vervollständigungs-Popup (#410), Stufe Lage: wo Liste, Zeilen, Chips, Warnleiste und Detailpanel liegen, wie
-// breit die Liste wird (#416) und wohin das Fenster kommt (darunter, sonst darüber; nie über den Monitorrand).
-// Dazu die Schnittstelle des Detailpanels (#424, #425, #428, #654). Kette und Aussehen:
-// Atlas.IDE.Editor.Completion.Hosting.Popup.
+﻿/// <summary>Vervollständigungs-Popup, Stufe Lage: Bereiche, Breite der Liste, Platz des Fensters und
+/// Detailpanel.</summary>
+/// <remarks>
+/// Vervollständigungs-Popup (#410), Stufe Lage: wo Liste, Zeilen, Chips, Warnleiste und Detailpanel liegen, wie
+/// breit die Liste wird (#416) und wohin das Fenster kommt (darunter, sonst darüber; nie über den Monitorrand).
+/// Dazu die Schnittstelle des Detailpanels (#424, #425, #428, #654). Kette und Aussehen:
+/// Atlas.IDE.Editor.Completion.Hosting.Popup.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.PopupLayout;
 
 interface
 
@@ -15,38 +17,61 @@ uses
   Atlas.IDE.Editor.Completion.Hosting.PopupState;
 
 type
+  /// <summary>Stufe Lage des Vervollständigungs-Popups.</summary>
   TAtlasCompletionPopupLayout = class(TAtlasCompletionPopupState)
   protected
+    /// <summary>Ist das Panel eingeklappt, von Hand oder mangels Platz?</summary>
     function Collapsed: Boolean;
+    /// <summary>APixels des Fensters in logischen Pixeln (96 DPI).</summary>
     function Logical(APixels: Integer): Integer;
+    /// <summary>Breite der Liste: gezogene Breite, sonst die gewachsene der Sitzung.</summary>
     function ListWidth: Integer;
+    /// <summary>Breite des Panelbereichs; 0 ohne Panel, schmal, wenn eingeklappt.</summary>
     function PanelWidth: Integer;
+    /// <summary>Höhe der Chip-Leiste; 0 ohne Chips und im leeren Zustand.</summary>
     function ChipsHeight: Integer;
     /// <summary>Höhe der Warnleiste (#457); 0 ohne Hinweis.</summary>
     function SyntaxHeight: Integer;
+    /// <summary>Oberkante der ersten Zeile unter Chips und Warnleiste.</summary>
     function ListTop: Integer;
     /// <summary>Linker Rand der Listenspalte im Fenster.</summary>
     function ListLeft: Integer;
+    /// <summary>Rechter Rand der Listenspalte im Fenster.</summary>
     function ListRight: Integer;
+    /// <summary>Höhe der Listenspalte mit Chips, Warnleiste, Zeilen und Fußzeile.</summary>
     function ListHeight: Integer;
+    /// <summary>Benötigte Höhe des Panels für die Details; 0 ohne Panel oder eingeklappt.</summary>
     function PanelHeight: Integer;
+    /// <summary>Panelbereich im Fenster, links oder rechts der Liste.</summary>
     function PanelRect: TRect;
     /// <summary>Höchste Höhe des Panels: größerer Platz unter bzw. über dem Wort, mindestens die Liste.</summary>
     function PanelCap: Integer;
+    /// <summary>Zeigt das Panel Doku (aufgeklappt, mit Inhalt)?</summary>
     function DocActive: Boolean;
+    /// <summary>Setzt die Höhe neu (mit Panel nur wachsend) und ordnet Liste und Panel an.</summary>
     procedure Relayout;
+    /// <summary>Position (Anzeigereihenfolge) der Zeile unter (AX, AY); -1 außerhalb der Zeilen.</summary>
     function RowAt(AX, AY: Integer): Integer;
+    /// <summary>Rechteck der sichtbaren Zeile ARow im Fenster.</summary>
     function RowRect(ARow: Integer): TRect;
+    /// <summary>Rollt die Liste so, dass die Auswahl sichtbar ist.</summary>
     procedure EnsureSelectedVisible;
+    /// <summary>Setzt das Fenster mit Listenbreite AListWidth und Höhe AHeight an den Anker, ohne über den
+    /// Monitorrand.</summary>
     procedure PlaceAt(AListWidth, AHeight: Integer);
+    /// <summary>Bereich unter (AX, AY): Griff, Rand, Splitter oder keiner, für Ziehen und Mauszeiger.</summary>
     function HitArea(AX, AY: Integer): TAtlasHitArea;
     /// <summary>Position (Anzeigereihenfolge) des Sterns unter (AX, AY); -1 ohne.</summary>
     function StarAt(AX, AY: Integer): Integer;
+    /// <summary>Breite der breitesten unter den ersten Zeilen.</summary>
     function MeasureWidth: Integer;
+    /// <summary>Breite der Marke ATag in Pixeln.</summary>
     function TagWidth(const ATag: TAtlasTag): Integer;
     /// <summary>Tags der Zeile; ohne ShowVariantBranch fehlt „Zweig 0“ (#846).</summary>
     function ItemTags(const AItem: TAtlasCompletionItem): TAtlasTags;
+    /// <summary>Lässt die Breite wachsen, ordnet an und zeigt das Fenster.</summary>
     procedure PlaceAndShow;
+    /// <summary>Meldet die Breiten von Liste und Panel an OnWidthsChanged.</summary>
     procedure WidthsChanged;
     /// <summary>Gezeigte Liste für die Texte der Fußzeile.</summary>
     function ListState: TAtlasCompletionList;
@@ -63,9 +88,11 @@ type
     procedure SetOverload(AIndex, ACount: Integer);
     /// <summary>Im Panel markierter Doku-Text (#654); '' ohne Markierung.</summary>
     function SelectedDocText: string;
+    /// <summary>Zahl der sichtbaren Zeilen für Bild auf/ab.</summary>
     function PageSize: Integer;
     /// <summary>Caret-Rechteck in Bildschirmkoordinaten; vor dem ersten ShowList setzen.</summary>
     property Anchor: TRect read FAnchor write FAnchor;
+    /// <summary>Zahl der Zeilen, die die Liste höchstens zeigt.</summary>
     property VisibleRows: Integer read FVisibleRows write FVisibleRows;
     /// <summary>Geerbte Member abgeschwächt zeichnen (#419).</summary>
     property DimInherited: Boolean read FOptions.DimInherited write FOptions.DimInherited;

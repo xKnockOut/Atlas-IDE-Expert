@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Completion.Placeholders;
-
-// Platzhalter-Modus nach dem Einsetzen einer Vorlage (#51), ohne Editor: Lage
-// der Platzhalter im Dokument, Tab-Reihenfolge und verknüpfte Platzhalter.
-//
-// Positionen sind 0-basierte Offsets in UTF-16-Einheiten im ganzen Text. Nach
-// jeder Änderung bekommt Update den neuen Text. Liegt die Änderung ganz in
-// einem Platzhalter der aktuellen Nummer, wächst oder schrumpft dieser und
-// alles dahinter verschiebt sich; sonst endet der Modus. MirrorEdits liefert
-// danach die Änderungen, die die verknüpften Platzhalter angleichen; nach dem
-// Schreiben meldet Applied sie zurück.
+﻿/// <summary>Platzhalter-Modus nach dem Einsetzen einer Vorlage, ohne Editor: Lage, Tab-Reihenfolge, verknüpfte
+/// Platzhalter.</summary>
+/// <remarks>
+/// Platzhalter-Modus nach dem Einsetzen einer Vorlage (#51), ohne Editor: Lage
+/// der Platzhalter im Dokument, Tab-Reihenfolge und verknüpfte Platzhalter.
+///
+/// Positionen sind 0-basierte Offsets in UTF-16-Einheiten im ganzen Text. Nach
+/// jeder Änderung bekommt Update den neuen Text. Liegt die Änderung ganz in
+/// einem Platzhalter der aktuellen Nummer, wächst oder schrumpft dieser und
+/// alles dahinter verschiebt sich; sonst endet der Modus. MirrorEdits liefert
+/// danach die Änderungen, die die verknüpften Platzhalter angleichen; nach dem
+/// Schreiben meldet Applied sie zurück.</remarks>
+unit Atlas.IDE.Editor.Completion.Placeholders;
 
 interface
 
@@ -26,6 +28,7 @@ type
 
   TAtlasPlaceholderEdits = Atlas.Plugin.Completion.Contract.TAtlasPlaceholderEdits;
 
+  /// <summary>Platzhalter-Modus einer eingesetzten Vorlage über ihrem Dokumenttext.</summary>
   TAtlasPlaceholderSession = class(TInterfacedObject, IAtlasPlaceholderSession)
   private
     FText: string;
@@ -35,7 +38,9 @@ type
     FCurrent: Integer;
     /// <summary>Zuletzt bearbeiteter Platzhalter der aktuellen Nummer; Vorlage für die verknüpften.</summary>
     FPrimary: Integer;
+    /// <summary>Verschiebt alle Platzhalter ab Offset AFrom um ADelta, außer dem an Index AExcept.</summary>
     procedure Shift(AFrom, ADelta, AExcept: Integer);
+    /// <summary>Index des ersten Platzhalters mit der Nummer ANumber; -1 ohne.</summary>
     function FirstOf(ANumber: Integer): Integer;
   public
     /// <summary>ADocument: Text nach dem Einsetzen; AOffset: Anfang des eingesetzten Texts darin.
@@ -49,6 +54,7 @@ type
     function CurrentNumber: Integer;
     /// <summary>Stelle des aktuellen Platzhalters ab 1 und Zahl der nummerierten, für die Fußzeile.</summary>
     function Position: Integer;
+    /// <inheritdoc/>
     function Count: Integer;
     /// <summary>Der Platzhalter, in dem der Cursor steht (zuletzt bearbeitet bzw. erster der Nummer).</summary>
     function Current: TAtlasPlaceholderField;
@@ -67,8 +73,11 @@ type
     function MirrorEdits: TAtlasPlaceholderEdits;
     /// <summary>Die Änderungen aus MirrorEdits sind geschrieben.</summary>
     procedure Applied(const AEdits: TAtlasPlaceholderEdits);
+    /// <inheritdoc/>
     function FieldText(const AField: TAtlasPlaceholderField): string;
+    /// <inheritdoc/>
     function GetText: string;
+    /// <summary>Dokumenttext mit den bisherigen Änderungen in den Platzhaltern.</summary>
     property Text: string read FText;
   end;
 

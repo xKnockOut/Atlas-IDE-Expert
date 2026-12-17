@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Editor.Completion.Providers.Server;
-
-// Standardquelle der Vervollständigung (#408): der Atlas-Server über die
-// LSP-Sitzung des Plugins. Prepare gleicht im aufrufenden Thread
-// (Zeitlimit-Arbeiter, #493) den Editortext ab (Sync ist threadsicher), Fetch
-// fragt textDocument/completion im Hintergrund an
-// und übersetzt die LSP-Einträge. Details für das Detailpanel (#405, #424)
-// fragt Resolve über completionItem/resolve nach; der Server liefert sie
-// strukturiert in data.atlas.
-//
-// Gestaffelt (#616): Fetch fragt mit partialResultToken; der Server schickt zuerst den eigenen
-// Gültigkeitsbereich, dann die Units aus uses, die Antwort bringt den Rest (Importe). Jedes Teilergebnis
-// geht sofort ans Popup. Rank zählt über alle Teile fort.
-//
-// Lebensdauer: Die Sitzung gehört dem Aufrufer. Bevor er sie freigibt (Neustart
-// des Servers, Entladen), muss er Shutdown aufrufen; das wartet auf laufende Anfragen.
+﻿/// <summary>Standardquelle der Vervollständigung: der Atlas-Server über textDocument/completion und
+/// completionItem/resolve.</summary>
+/// <remarks>
+/// Standardquelle der Vervollständigung (#408): der Atlas-Server über die
+/// LSP-Sitzung des Plugins. Prepare gleicht im aufrufenden Thread
+/// (Zeitlimit-Arbeiter, #493) den Editortext ab (Sync ist threadsicher), Fetch
+/// fragt textDocument/completion im Hintergrund an
+/// und übersetzt die LSP-Einträge. Details für das Detailpanel (#405, #424)
+/// fragt Resolve über completionItem/resolve nach; der Server liefert sie
+/// strukturiert in data.atlas.
+///
+/// Gestaffelt (#616): Fetch fragt mit partialResultToken; der Server schickt zuerst den eigenen
+/// Gültigkeitsbereich, dann die Units aus uses, die Antwort bringt den Rest (Importe). Jedes Teilergebnis
+/// geht sofort ans Popup. Rank zählt über alle Teile fort.
+///
+/// Lebensdauer: Die Sitzung gehört dem Aufrufer. Bevor er sie freigibt (Neustart
+/// des Servers, Entladen), muss er Shutdown aufrufen; das wartet auf laufende Anfragen.</remarks>
+unit Atlas.IDE.Editor.Completion.Providers.Server;
 
 interface
 
@@ -47,6 +49,7 @@ type
     FResolveGeneration: Integer;
     FOnLog: TAtlasProviderLog;
     FSnippets: Boolean;
+    /// <summary>Gibt AMessage an OnLog, wenn gesetzt.</summary>
     procedure Log(const AMessage: string);
   protected
     /// <summary>Server weg oder Zeitlimit des Servers zählt nicht als Fehler der Quelle (#393 startet neu).</summary>
@@ -55,6 +58,7 @@ type
     function Fetch(const AContext: TAtlasContext; AData: TObject; const ACancelled: TAtlasCancelledFunc;
       const AEmit: TAtlasEmitProc; out AState: TAtlasFetchState): TAtlasCompletionItems; override;
   public
+    /// <summary>Quelle über die Sitzung ASession; ATimeoutMs begrenzt das Warten auf den Server.</summary>
     constructor Create(const ASession: TAtlasSessionFunc; ATimeoutMs: Cardinal); overload;
     /// <summary>Wie oben mit ATimeoutMs = DefaultTimeoutMs.</summary>
     constructor Create(const ASession: TAtlasSessionFunc); overload;
@@ -78,6 +82,7 @@ type
     /// <summary>Details aus der Antwort auf completionItem/resolve (data.atlas, sonst detail/documentation).</summary>
     class function DetailsFromLsp(AResponse: TJSONValue): TAtlasItemDetails; static;
     { IAtlasCompletionResolver }
+    /// <inheritdoc/>
     function Resolve(const AItem: TAtlasCompletionItem; const ACallback: TAtlasDetailsCallback): Boolean;
     /// <summary>Warum die Liste leer bleibt (kein Server, keine Antwort) und wie lange der Server brauchte.</summary>
     property OnLog: TAtlasProviderLog read FOnLog write FOnLog;

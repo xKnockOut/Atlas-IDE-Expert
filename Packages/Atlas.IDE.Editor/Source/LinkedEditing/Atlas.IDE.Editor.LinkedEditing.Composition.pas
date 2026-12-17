@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Composition;
-
-// Setzt die Befehle des Features „Bezeichner mitziehen“ (#658) aus dem Hosting zusammen (TAtlasLinkedEditingActions);
-// Install meldet das Hosting mit der Sitzung aus der Shell an, Uninstall meldet es ab. Die Befehle setzt die Shell.
+﻿/// <summary>Setzt die Befehle von „Bezeichner live mitziehen“ aus dem Hosting zusammen.</summary>
+/// <remarks>
+/// Setzt die Befehle des Features „Bezeichner mitziehen“ (#658) aus dem Hosting zusammen (TAtlasLinkedEditingActions);
+/// Install meldet das Hosting mit der Sitzung aus der Shell an, Uninstall meldet es ab. Die Befehle setzt die Shell.
+/// </remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Composition;
 
 interface
 

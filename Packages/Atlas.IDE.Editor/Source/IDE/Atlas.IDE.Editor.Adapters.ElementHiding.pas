@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Adapters.ElementHiding;
-
-// „Ausblenden …“ an einer Einstellung (#628) als IAtlasElementHiding für TAtlasIdeHost.HideSetting (#2935), über
-// die Befehle des Features Ausblenden (TAtlasHideActions). Composition.EditorDrawing meldet sie an, solange das
-// Ausblenden läuft. Nur im Hauptthread.
+﻿/// <summary>„Ausblenden …“ an einer Einstellung als IAtlasElementHiding für den Host.</summary>
+/// <remarks>
+/// „Ausblenden …“ an einer Einstellung (#628) als IAtlasElementHiding für TAtlasIdeHost.HideSetting (#2935), über
+/// die Befehle des Features Ausblenden (TAtlasHideActions). Composition.EditorDrawing meldet sie an, solange das
+/// Ausblenden läuft. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Adapters.ElementHiding;
 
 interface
 
@@ -16,7 +17,9 @@ type
   private
     FActions: TAtlasHideActions;
   public
+    /// <summary>Adapter über die Befehle AActions des Features Ausblenden.</summary>
     constructor Create(const AActions: TAtlasHideActions);
+    /// <inheritdoc/>
     function HideSetting(const AKey: string; const APoint: TPoint): Boolean;
   end;
 

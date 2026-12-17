@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Gutter.Hosting.Texts;
-
-// Oberflächentexte der Atlas-Spalte (#768) und der Rekursionssymbole (#623) auf Deutsch und Englisch. Die Sprache
-// bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte der Atlas-Spalte und der Rekursionssymbole auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte der Atlas-Spalte (#768) und der Rekursionssymbole (#623) auf Deutsch und Englisch. Die Sprache
+/// bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Editor.Gutter.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasGutterTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasGutterTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasGutterTextId; const AArgs: array of const): string; static;

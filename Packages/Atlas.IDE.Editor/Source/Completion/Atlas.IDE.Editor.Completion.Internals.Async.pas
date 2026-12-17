@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Completion.Internals.Async;
-
-// Basis für Datenquellen der Vervollständigung, die im Hintergrund arbeiten
-// (#408). Query ruft Prepare im aufrufenden Thread – meist ein
-// Arbeiter von TAtlasTimeLimit (Composite.QueryOne), nicht der Hauptthread –
-// und Fetch in einem eigenen Thread; dessen Ergebnis geht nur an die Senke,
-// wenn der Query noch aktuell ist. Mehrere Threads dürfen gleichzeitig laufen,
-// damit ein neuer Query nie auf einen langsamen alten warten muss. Beim
-// Freigeben wartet die Quelle auf alle Threads (Entladen des Packages, #493).
-// Fehler in Fetch und in RunInBackground zählt die Sicherung je Quelle
-// (ProviderName, #493); IsFailure nimmt erwartbare Fälle aus (Server weg).
+﻿/// <summary>Basis für Datenquellen der Vervollständigung, die im Hintergrund-Thread suchen.</summary>
+/// <remarks>
+/// Basis für Datenquellen der Vervollständigung, die im Hintergrund arbeiten
+/// (#408). Query ruft Prepare im aufrufenden Thread – meist ein
+/// Arbeiter von TAtlasTimeLimit (Composite.QueryOne), nicht der Hauptthread –
+/// und Fetch in einem eigenen Thread; dessen Ergebnis geht nur an die Senke,
+/// wenn der Query noch aktuell ist. Mehrere Threads dürfen gleichzeitig laufen,
+/// damit ein neuer Query nie auf einen langsamen alten warten muss. Beim
+/// Freigeben wartet die Quelle auf alle Threads (Entladen des Packages, #493).
+/// Fehler in Fetch und in RunInBackground zählt die Sicherung je Quelle
+/// (ProviderName, #493); IsFailure nimmt erwartbare Fälle aus (Server weg).</remarks>
+unit Atlas.IDE.Editor.Completion.Internals.Async;
 
 interface
 
@@ -33,9 +34,12 @@ type
   private
     FAlive: Boolean;
   public
+    /// <summary>Lebt die Quelle noch? Nach Shutdown False.</summary>
     property Alive: Boolean read FAlive write FAlive;
   end;
 
+  /// <summary>Datenquelle der Vervollständigung, die Prepare im aufrufenden Thread und Fetch im Hintergrund
+  /// ausführt.</summary>
   TAtlasAsyncCompletionProvider = class(TInterfacedObject, IAtlasCompletionProvider, IAtlasNamedProvider)
   private
     FName: string;
@@ -43,7 +47,9 @@ type
     FTokenRef: IInterface;
     FGeneration: Integer;
     FWorkers: TAtlasThreadList;
+    /// <summary>Ist AGeneration noch die laufende Abfrage?</summary>
     function IsCurrent(AGeneration: Integer): Boolean;
+    /// <summary>Meldet AE der Sicherung, wenn IsFailure es als Fehler zählt; wirft nie.</summary>
     procedure Failed(AE: Exception);
     /// <summary>Arbeit eines Hintergrund-Threads von Query: Fetch mit Teilergebnissen, dann das Ergebnis an
     /// ASink, solange AGeneration aktuell ist.</summary>
@@ -66,16 +72,21 @@ type
     procedure RunInBackground(const AWork: TProc);
     /// <summary>Für Aufrufe per TAtlasMainThread.Queue: nur ausführen, solange Token.Alive gilt.</summary>
     property Token: TAtlasAliveToken read FToken;
+    /// <summary>Verweis, der Token am Leben hält; für eingereihte Aufrufe.</summary>
     property TokenRef: IInterface read FTokenRef;
   public
+    /// <summary>Quelle mit lebendem Token und leerer Liste der Hintergrund-Threads.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Bricht ab und wartet auf alle laufenden Threads.</summary>
     procedure Shutdown;
     { IAtlasCompletionProvider }
+    /// <inheritdoc/>
     procedure Query(const AContext: TAtlasContext; const ASink: IAtlasCompletionSink);
+    /// <inheritdoc/>
     procedure Cancel;
     { IAtlasNamedProvider }
+    /// <inheritdoc/>
     function ProviderName: string;
     /// <summary>Name für Sicherung, Meldungen und Einstellungsseite; '' = Klassenname.</summary>
     property Name: string read FName write FName;

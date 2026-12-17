@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.ExpressionType.Contract;
-
-// Vertrag von „Typ des markierten Ausdrucks“ (#689): Daten der Antwort, Zeilen und Texte des Tooltips, gezeigter
-// Stand und die Rechnungen, die der Editorteil (Atlas.IDE.Editor.ExpressionType.Hosting.Command) braucht.
-// Gerechnet wird in Atlas.IDE.Editor.ExpressionType.Answer; Atlas.IDE.Editor.ExpressionType.Providers.Answer stellt
-// das als IAtlasExpressionTypeAnswers bereit.
+﻿/// <summary>Vertrag von „Typ des markierten Ausdrucks“: Antwort, Zeilen und Texte des Tooltips, gezeigter Stand,
+/// Rechnungen.</summary>
+/// <remarks>
+/// Vertrag von „Typ des markierten Ausdrucks“ (#689): Daten der Antwort, Zeilen und Texte des Tooltips, gezeigter
+/// Stand und die Rechnungen, die der Editorteil (Atlas.IDE.Editor.ExpressionType.Hosting.Command) braucht.
+/// Gerechnet wird in Atlas.IDE.Editor.ExpressionType.Answer; Atlas.IDE.Editor.ExpressionType.Providers.Answer stellt
+/// das als IAtlasExpressionTypeAnswers bereit.</remarks>
+unit Atlas.IDE.Editor.ExpressionType.Contract;
 
 interface
 
@@ -26,6 +28,7 @@ type
     Convert: Boolean;
   end;
 
+  /// <summary>Antwort des Servers auf atlas.server.expressionType.</summary>
   TAtlasExpressionTypeInfo = record
     /// <summary>Bereich des beschriebenen Ausdrucks (Zeilen und Zeichen ab 0).</summary>
     Range: TLspRange;
@@ -48,6 +51,7 @@ type
     /// <summary>noExpression, unknownName, operator, noResult, unknown; '' ohne Fehler.</summary>
     Error: string;
     ErrorDetail: string;
+    /// <summary>Ist die Deklaration des Typs bekannt (FileName nicht leer)?</summary>
     function HasLocation: Boolean;
     /// <summary>Typ oder Fehler vorhanden: verwertbare Antwort.</summary>
     function Usable: Boolean;

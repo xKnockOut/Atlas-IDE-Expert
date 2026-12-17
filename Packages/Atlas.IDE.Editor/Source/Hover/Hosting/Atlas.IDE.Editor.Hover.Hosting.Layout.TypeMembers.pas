@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers;
-
-// Mitgliedertabelle im Hover über Records, Klassen und Interfaces (#3076) ohne VCL, aus Data.Facts.TypeMembers:
-//   - Kopf „MITGLIEDER“ mit dem Schalter „geerbte“ (derselbe wie bei den published-Mitgliedern).
-//   - Felder und Properties je Zeile: Name (Verweis zur Deklaration), Typ, dahinter klein Zugriff, Zweig des
-//     varianten Teils, class und Direktiven, rechts der deklarierende Typ bei geerbten; die ersten cFieldRows Zeilen,
-//     „+ n weitere …“ zeigt alle.
-//   - „Methoden (n) ▸“ zugeklappt; aufgeklappt je Methode, Konstruktor, Destruktor und Operator die Signatur.
-//   - Darunter umgesetzte Interfaces und was der Server nicht mehr geschickt hat.
-// Tabelle und Methoden scrollen im Rollbereich der published-Mitglieder (Members, hover.membersMaxLines).
-// Komponenten zeigen zuerst die published-Ansicht mit dem Link „Alle Mitglieder (n)“; die Tabelle hat dann den Link
-// zurück. Beide schalten über die Klickfläche Published mit Ord(TAtlasHoverPublishedToggle.TypeMembers).
+﻿/// <summary>Mitgliedertabelle im Hover über Records, Klassen und Interfaces, ohne VCL.</summary>
+/// <remarks>
+/// Mitgliedertabelle im Hover über Records, Klassen und Interfaces (#3076) ohne VCL, aus Data.Facts.TypeMembers:
+///   - Kopf „MITGLIEDER“ mit dem Schalter „geerbte“ (derselbe wie bei den published-Mitgliedern).
+///   - Felder und Properties je Zeile: Name (Verweis zur Deklaration), Typ, dahinter klein Zugriff, Zweig des
+///     varianten Teils, class und Direktiven, rechts der deklarierende Typ bei geerbten; die ersten cFieldRows Zeilen,
+///     „+ n weitere …“ zeigt alle.
+///   - „Methoden (n) ▸“ zugeklappt; aufgeklappt je Methode, Konstruktor, Destruktor und Operator die Signatur.
+///   - Darunter umgesetzte Interfaces und was der Server nicht mehr geschickt hat.
+/// Tabelle und Methoden scrollen im Rollbereich der published-Mitglieder (Members, hover.membersMaxLines).
+/// Komponenten zeigen zuerst die published-Ansicht mit dem Link „Alle Mitglieder (n)“; die Tabelle hat dann den Link
+/// zurück. Beide schalten über die Klickfläche Published mit Ord(TAtlasHoverPublishedToggle.TypeMembers).</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers;
 
 interface
 
@@ -20,10 +21,12 @@ uses
   Atlas.IDE.Editor.Hover.Hosting.Layout.Facts;
 
 type
+  /// <summary>Satzstufe für die Mitglieder von Records, Klassen und Interfaces.</summary>
   TAtlasHoverTypeMembersPainter = class(TAtlasHoverFactsPainter)
   private
     /// <summary>Kleiner Link, der den Schalter Ord(AToggle) umlegt.</summary>
     procedure ToggleLink(const ACaption: string; AToggle: Integer);
+    /// <summary>Setzt den Kopf „MITGLIEDER“ mit dem Schalter „geerbte“.</summary>
     procedure MembersHead;
     /// <summary>Text AText ab AX in AFace, als Verweis auf AJump (wenn ≥ 0).</summary>
     procedure JumpCell(AX: Integer; const AText: string; const AFace: TAtlasHoverFace; AColor: TAtlasColor;
@@ -31,9 +34,14 @@ type
     /// <summary>Deklarierender Typ rechtsbündig, wenn er nicht der gezeigte Typ ist; liefert die linke Kante.
     /// </summary>
     function DeclaringCell(const AMember: TAtlasHoverTypeMember; ARowHeight: Integer): Integer;
+    /// <summary>Setzt eine Feldzeile: Name mit Sprung, Typ ab ATypeX und „deklariert in“.</summary>
     procedure FieldRow(const AMember: TAtlasHoverTypeMember; ATypeX: Integer);
+    /// <summary>Setzt die Felder, ohne „alle“ nur die ersten Zeilen.</summary>
     procedure FieldRows;
+    /// <summary>Setzt „Methoden (n)“, zugeklappt bzw. mit den Zeilen.</summary>
     procedure MethodRows;
+    /// <summary>Setzt den Fuß: umgesetzte Interfaces, Zahl der ausgelassenen Mitglieder und den Verweis auf die
+    /// published-Mitglieder.</summary>
     procedure MembersFoot;
   protected
     /// <summary>Mitgliedertabelle bzw. bei Komponenten der Link dorthin.</summary>

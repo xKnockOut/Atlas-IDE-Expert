@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Keys;
-
-// Tasten beim Mitziehen eines Bezeichners (#658), ohne Open Tools API und VCL: was eine Taste bzw. ein Zeichen in
-// der Sitzung auslöst. Was die Taste aus dem Namen macht, rechnet Atlas.IDE.Editor.LinkedEditing.Ranges.
-// - Mit Strg, Alt oder Umschalt (Wort löschen, Rückgängig …) arbeitet die IDE; Follow bzw. der Takt ziehen nach.
-// - Esc beendet eine laufende Sitzung und stellt bei einem Konflikt den alten Namen wieder her; Enter beendet sie
-//   ohne Zeilenumbruch. Rücktaste und Entf bearbeiten den Namen.
-// - Zeichen eines Bezeichners bearbeiten den Namen; jedes andere Zeichen (Leerzeichen, Punkt, Klammer …) beendet
-//   die Sitzung, das Zeichen schreibt die IDE. Zeichen außerhalb der Grundebene kommen als zwei WM_CHAR.
+﻿/// <summary>Tasten beim Mitziehen eines Bezeichners, ohne Open Tools API und VCL.</summary>
+/// <remarks>
+/// Tasten beim Mitziehen eines Bezeichners (#658), ohne Open Tools API und VCL: was eine Taste bzw. ein Zeichen in
+/// der Sitzung auslöst. Was die Taste aus dem Namen macht, rechnet Atlas.IDE.Editor.LinkedEditing.Ranges.
+/// - Mit Strg, Alt oder Umschalt (Wort löschen, Rückgängig …) arbeitet die IDE; Follow bzw. der Takt ziehen nach.
+/// - Esc beendet eine laufende Sitzung und stellt bei einem Konflikt den alten Namen wieder her; Enter beendet sie
+///   ohne Zeilenumbruch. Rücktaste und Entf bearbeiten den Namen.
+/// - Zeichen eines Bezeichners bearbeiten den Namen; jedes andere Zeichen (Leerzeichen, Punkt, Klammer …) beendet
+///   die Sitzung, das Zeichen schreibt die IDE. Zeichen außerhalb der Grundebene kommen als zwei WM_CHAR.</remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Keys;
 
 {$SCOPEDENUMS ON}
 

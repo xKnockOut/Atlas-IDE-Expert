@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Input;
-
-// Eingabe des Hover-Satzes: Inhalt, Breite, Farben, Texte und Schalter. Den Satz rechnet
-// Atlas.IDE.Editor.Hover.Hosting.Layout; den Mess-Rückruf der Oberfläche (IAtlasHoverMeasure) führt
-// Atlas.IDE.Editor.Hover.Contract.
+﻿/// <summary>Eingabe des Hover-Satzes: Inhalt, Breite, Farben, Texte und Schalter.</summary>
+/// <remarks>
+/// Eingabe des Hover-Satzes: Inhalt, Breite, Farben, Texte und Schalter. Den Satz rechnet
+/// Atlas.IDE.Editor.Hover.Hosting.Layout; den Mess-Rückruf der Oberfläche (IAtlasHoverMeasure) führt
+/// Atlas.IDE.Editor.Hover.Contract.</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.Layout.Input;
 
 interface
 

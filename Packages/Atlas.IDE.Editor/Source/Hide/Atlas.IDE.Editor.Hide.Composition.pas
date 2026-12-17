@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.Hide.Composition;
-
-// Setzt das Feature Ausblenden zusammen: Die Teamdatei (Providers) geht ins Hosting, die Befehle des Hostings
-// gehen als TAtlasHideActions an Menü, Tasten und IAtlasElementHiding.
+﻿/// <summary>Setzt das Feature Ausblenden zusammen: Teamdatei ins Hosting, Befehle an Menü, Tasten und
+/// Elemente.</summary>
+/// <remarks>
+/// Setzt das Feature Ausblenden zusammen: Die Teamdatei (Providers) geht ins Hosting, die Befehle des Hostings
+/// gehen als TAtlasHideActions an Menü, Tasten und IAtlasElementHiding.</remarks>
+unit Atlas.IDE.Editor.Hide.Composition;
 
 interface
 
@@ -18,6 +20,7 @@ type
     /// die gezeichneten Elemente, AProject ist die Teamdatei des aktiven Projekts.</summary>
     class procedure Start(const AShowSetting: TProc<string>; const AElements: IAtlasEditorElements;
       const AProject: TAtlasHideProjectFile); static;
+    /// <summary>Beendet das Ausblenden und gibt Menü und Hinweis frei.</summary>
     class procedure Stop; static;
     /// <summary>Befehle des Hostings.</summary>
     class function Actions: TAtlasHideActions; static;

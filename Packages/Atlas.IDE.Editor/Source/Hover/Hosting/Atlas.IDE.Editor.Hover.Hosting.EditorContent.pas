@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.EditorContent;
-
-// Inhalt des Hover-Tooltips im Editor (#442), ohne Editor-Ereignisse, Zeitgeber und Tastatur (die stehen in
-// Atlas.IDE.Editor.Hover.Hosting.Editor):
-//   - TAtlasEditorHoverContent: Tooltip, Verlauf der angeklickten Typen (#588), Sitzung, Probleme an der
-//     Mausposition (#398) und das Wort unter der Maus.
-//   - TAtlasEditorHoverDebug: Wert im angehaltenen Debugger (#891), Erklärung „kein Zugriff“ (#840) und
-//     Ersatztext der Visualisierer (#835); Zeilen und Änderungen des aufgeklappten Werts (#895) kommen über
-//     IAtlasDebugValueDetails des Debuggers, die Aktionen wirken auf die gewählte Zeile. Ausdrücke mit
-//     Aufrufen (Getter, Funktionen, #3110) wertet er nur aus, wenn der Debugger es erlaubt; sonst zeigt er den
-//     Hinweis „braucht Aufrufe“, ein Klick darauf wertet für dieses Wort einmal mit Nebenwirkungen aus.
-//   - TAtlasEditorHoverActions: Klicks im Tooltip (Typen, Pfad, Zurück, Aktionsleiste, Aktionen unter
-//     Problemen #621/#909, Links der XMLDoc #654). „Beispiel zeigen“ (#145) holt den Katalogtext über
-//     OnRuleExample, klappt ihn im Tooltip auf und heftet ihn an; ein neuer Hover beginnt zugeklappt.
-//     Ein Klick auf einen Typ holt dessen Inhalt im Hintergrund (TAtlasBackgroundRequest); der Hauptthread
-//     wartet nie auf den Server. Bleibt die Antwort aus (Zeitlimit, Server weg), bleibt der Tooltip, wie er
-//     ist, und das Protokoll bekommt eine Zeile, kein Fehlerbericht.
-// Die Stufen bauen aufeinander auf; TAtlasEditorHover ist die oberste.
+﻿/// <summary>Inhalt und Aktionen des Hover-Tooltips im Editor: Verlauf, Probleme, Debug-Wert, Klicks und
+/// Aktionen.</summary>
+/// <remarks>
+/// Inhalt des Hover-Tooltips im Editor (#442), ohne Editor-Ereignisse, Zeitgeber und Tastatur (die stehen in
+/// Atlas.IDE.Editor.Hover.Hosting.Editor):
+///   - TAtlasEditorHoverContent: Tooltip, Verlauf der angeklickten Typen (#588), Sitzung, Probleme an der
+///     Mausposition (#398) und das Wort unter der Maus.
+///   - TAtlasEditorHoverDebug: Wert im angehaltenen Debugger (#891), Erklärung „kein Zugriff“ (#840) und
+///     Ersatztext der Visualisierer (#835); Zeilen und Änderungen des aufgeklappten Werts (#895) kommen über
+///     IAtlasDebugValueDetails des Debuggers, die Aktionen wirken auf die gewählte Zeile. Ausdrücke mit
+///     Aufrufen (Getter, Funktionen, #3110) wertet er nur aus, wenn der Debugger es erlaubt; sonst zeigt er den
+///     Hinweis „braucht Aufrufe“, ein Klick darauf wertet für dieses Wort einmal mit Nebenwirkungen aus.
+///   - TAtlasEditorHoverActions: Klicks im Tooltip (Typen, Pfad, Zurück, Aktionsleiste, Aktionen unter
+///     Problemen #621/#909, Links der XMLDoc #654). „Beispiel zeigen“ (#145) holt den Katalogtext über
+///     OnRuleExample, klappt ihn im Tooltip auf und heftet ihn an; ein neuer Hover beginnt zugeklappt.
+///     Ein Klick auf einen Typ holt dessen Inhalt im Hintergrund (TAtlasBackgroundRequest); der Hauptthread
+///     wartet nie auf den Server. Bleibt die Antwort aus (Zeitlimit, Server weg), bleibt der Tooltip, wie er
+///     ist, und das Protokoll bekommt eine Zeile, kein Fehlerbericht.
+/// Die Stufen bauen aufeinander auf; TAtlasEditorHover ist die oberste.</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.EditorContent;
 
 interface
 
@@ -65,6 +67,7 @@ type
   private
     FAlive: Boolean;
   public
+    /// <summary>Lebt der Tooltip noch?</summary>
     property Alive: Boolean read FAlive write FAlive;
   end;
 
@@ -109,8 +112,11 @@ type
     FWordRect: TRect;
     FKey: string;
     FShownKey: string;
+    /// <summary>Schreibt AMessage ins Protokoll.</summary>
     procedure Log(const AMessage: string);
+    /// <summary>Bedient Atlas die Datei AFileName? Ohne Prüfung jede.</summary>
     function Handles(const AFileName: string): Boolean;
+    /// <summary>Laufende Sitzung; nil ohne Server.</summary>
     function CurrentSession: TLspSession;
     /// <summary>Inhalt für den Tooltip aus Verlauf, Einstellungen und Problemen.</summary>
     function CurrentView: TAtlasHoverView; virtual;
@@ -118,7 +124,9 @@ type
     class function Explanations(const AProblems: TArray<TAtlasProblem>): TArray<TAtlasHoverExplanation>; static;
     /// <summary>„Vergleichen“ je Problem (#1779); nil ohne Zuweisung.</summary>
     class function Comparisons(const AProblems: TArray<TAtlasProblem>): TArray<Boolean>; static;
+    /// <summary>Übernimmt die Einstellungen in den Tooltip und zeigt den aktuellen Inhalt neu.</summary>
     procedure Refresh;
+    /// <summary>Steht die Maus über dem gezeigten Tooltip?</summary>
     function MouseOverTip: Boolean;
     /// <summary>Liegt der Editor unter der Maus (kein anderes Fenster davor)?</summary>
     function MouseOverEditor: Boolean;
@@ -128,6 +136,7 @@ type
       const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
       const AHandles: TAtlasHoverHandlesFunc);
     destructor Destroy; override;
+    /// <summary>Blendet den Tooltip aus und vergisst Verlauf, Probleme und Wort.</summary>
     procedure Hide; virtual;
     /// <summary>Erklärungen zu Compilermeldungen und Regeln (#54, hover.explainMessages); setzt die
     /// Kompositionswurzel, ohne Zuweisung keine.</summary>
@@ -155,17 +164,24 @@ type
     /// „braucht Aufrufe“.</summary>
     FCallsKey: string;
     FCallsHint: Boolean;
+    /// <summary>Wert AValue zum Wort AKey ist da: im offenen Tooltip zeigen oder schließen, wenn nichts
+    /// bleibt.</summary>
     procedure DebugValueDone(const AKey: string; const AValue: TAtlasDebugValue);
     /// <summary>AValue mit Erklärung „kein Zugriff“ (#840), wenn der Debugger sie gibt; die fertige an
     /// DebugValueDone.</summary>
     function Explain(const AKey: string; const AValue: TAtlasDebugValue): TAtlasDebugValue;
     /// <summary>FDebugValue, aufbereitet von den Visualisierern (#835), sobald Wert und Typ bekannt sind.</summary>
     function VisualizedDebugValue: TAtlasDebugValue;
+    /// <summary>Klick auf die Korrektur des Debug-Werts, etwa „Mit Aufrufen auswerten“.</summary>
     procedure TipDebugFix(Sender: TObject; AIndex: Integer);
+    /// <summary>Aktion AIndex der gewählten Zeile des Debug-Werts ausführen.</summary>
     procedure TipDebugAction(Sender: TObject; AIndex: Integer);
+    /// <summary>Klick auf Zeile AIndex des Debug-Werts: wählen, auf- bzw. zuklappen; AMenu öffnet das
+    /// Kontextmenü.</summary>
     procedure TipDebugRow(Sender: TObject; AIndex: Integer; AMenu: Boolean);
     /// <summary>Aktionen der gewählten Zeile als Kontextmenü (#895).</summary>
     procedure DebugRowMenu;
+    /// <summary>Eintrag des Kontextmenüs einer Zeile: dessen Aktion ausführen.</summary>
     procedure DebugMenuClick(Sender: TObject);
     /// <summary>Refresh, solange derselbe Bezeichner im Tooltip steht (nachgereichte Kinder, #895).</summary>
     function DebugTreeRefresh: TProc;
@@ -182,6 +198,8 @@ type
     procedure EvaluateDebugValue;
     function CurrentView: TAtlasHoverView; override;
   public
+    /// <summary>Inhalt mit Sitzung ASession, Regeln ARules, Protokoll ALog, Problemen AProblemsAt und Dateiprüfung
+    /// AHandles.</summary>
     constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
       const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
       const AHandles: TAtlasHoverHandlesFunc);
@@ -202,17 +220,24 @@ type
     /// <summary>Katalogtext ist da: aufklappen, wenn derselbe Tooltip (AKey) noch dasselbe Problem zeigt.</summary>
     procedure ExampleDone(const AKey: string; AProblem: Integer; const ARule: string;
       const AExplanation: TAtlasRuleExplanation);
+    /// <summary>Merkt das Beispiel AExample zu Problem AProblem und zeigt es im Tooltip.</summary>
     procedure SetExample(AProblem: Integer; const AExample: TAtlasRuleExplanation);
+    /// <summary>Klick auf einen Typ: anheften und Inhalt holen; mit Strg zur Deklaration springen.</summary>
     procedure TipLink(Sender: TObject; const ARef: TAtlasHoverTypeRef; AControl: Boolean);
+    /// <summary>Klick in der Pfadzeile: springt auf Eintrag AIndex des Verlaufs.</summary>
     procedure TipPath(Sender: TObject; AIndex: Integer);
     /// <summary>Zeilenangabe angeklickt (#3331): Sprung zur Zeile ALine (0-basiert) in der Datei des Hovers.
     /// </summary>
     procedure TipSourceLine(Sender: TObject; ALine: Integer);
+    /// <summary>Aktion AAction der Leiste ausführen; Fehler gehen an die Sicherung.</summary>
     procedure TipAction(Sender: TObject; AAction: TAtlasHoverAction);
     /// <summary>Link (href) in der XMLDoc (#654): im Browser öffnen.</summary>
     procedure TipUrl(Sender: TObject; const AUrl: string);
+    /// <summary>Aktion AAction zu Problem AProblem: Beispiel umschalten oder an OnProblemAction geben.</summary>
     procedure TipProblemAction(Sender: TObject; AProblem: Integer; AAction: TAtlasHoverProblemAction;
       AItem: Integer);
+    /// <summary>Zeigt die Verwendungen des gezeigten Symbols im Ergebnisfenster; ihre Anzahl kommt danach in den
+    /// Tooltip.</summary>
     procedure ShowUsages;
     /// <summary>Referenzsuche fertig: Anzahl in den Tooltip, wenn er noch denselben Verlauf (AStamp) zeigt.
     /// </summary>
@@ -230,9 +255,13 @@ type
     FLinkRequest: TAtlasBackgroundRequest;
     FPendingLink: TAtlasHoverTypeRef;
     FHasPendingLink: Boolean;
+    /// <summary>Zurück im Verlauf des Tooltips.</summary>
     procedure TipBack(Sender: TObject);
+    /// <summary>Führt AAction aus: springen, Verwendungen, kopieren oder Hilfe.</summary>
     procedure Execute(AAction: TAtlasHoverAction);
   public
+    /// <summary>Tooltip mit Sitzung ASession, Regeln ARules, Protokoll ALog, Problemen AProblemsAt und Dateiprüfung
+    /// AHandles.</summary>
     constructor Create(const ASession: TAtlasHoverSessionFunc; const ARules: IAtlasHoverRules;
       const ALog: TAtlasHoverLogFunc; const AProblemsAt: TAtlasHoverProblemsFunc;
       const AHandles: TAtlasHoverHandlesFunc);

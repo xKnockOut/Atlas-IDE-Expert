@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.EditorOpen;
-
-// Vervollständigung im Editor (#410), Stufe Öffnen: Wort vor dem Cursor als Präfix, Caret-Rechteck als Anker des
-// Popups, Einstellungen ins Popup, verzögertes automatisches Öffnen (ARG-046). Kette:
-// Atlas.IDE.Editor.Completion.Hosting.EditorState.
+﻿/// <summary>Vervollständigung im Editor, Stufe Öffnen: Präfix, Anker des Popups, Einstellungen, verzögertes
+/// Öffnen.</summary>
+/// <remarks>
+/// Vervollständigung im Editor (#410), Stufe Öffnen: Wort vor dem Cursor als Präfix, Caret-Rechteck als Anker des
+/// Popups, Einstellungen ins Popup, verzögertes automatisches Öffnen (ARG-046). Kette:
+/// Atlas.IDE.Editor.Completion.Hosting.EditorState.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.EditorOpen;
 
 interface
 
@@ -14,13 +16,16 @@ uses
   Atlas.IDE.Editor.Completion.Hosting.EditorSnippets;
 
 type
+  /// <summary>Stufe Öffnen der Vervollständigung im Editor.</summary>
   TAtlasEditorCompletionOpen = class(TAtlasEditorCompletionSnippets)
   protected
+    /// <summary>Verzögerung abgelaufen: öffnet, wenn der Cursor noch in derselben Zeile steht.</summary>
     procedure DelayTimerTick(Sender: TObject);
     /// <summary>Kontext an der Cursorstelle; ALine ab 1, ACharacter und AWordStart 0-basiert.</summary>
     class function ContextAt(const AView: IOTAEditView; const ALineText: string; ALine, ACharacter,
       AWordStart: Integer): TAtlasContext; static;
   private
+    /// <summary>Farben, Schrift, DPI und Zoom aus der IDE ins Popup; ACaret: Caret-Rechteck.</summary>
     procedure ApplyStyle(const ACaret: TRect);
     /// <summary>Einstellungen der Liste in Popup und Ablauf übernehmen (vor jedem Öffnen).</summary>
     procedure ApplyOptions;

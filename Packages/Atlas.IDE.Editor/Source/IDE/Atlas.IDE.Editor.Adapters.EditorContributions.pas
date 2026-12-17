@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Adapters.EditorContributions;
-
-// Beiträge der Editor-Funktionen zu den Abläufen von Base (#2935): nach geänderten Einstellungen
-// (IAtlasAppliesSettings), nach gewechseltem IDE-Thema (IAtlasFollowsTheme) und Befehle für Palette und Tasten
-// (IAtlasCommandSource). Mit #2929 übernimmt die Modulklasse des Editor-Moduls diese Rolle. Was zu tun ist,
-// reicht Composition.Editor als Methodenreferenzen herein; ein Adapter bindet keine Composition ein. Nur im
-// Hauptthread.
+﻿/// <summary>Beiträge der Editor-Funktionen zu Einstellungen, Thema und Befehlspalette von Base.</summary>
+/// <remarks>
+/// Beiträge der Editor-Funktionen zu den Abläufen von Base (#2935): nach geänderten Einstellungen
+/// (IAtlasAppliesSettings), nach gewechseltem IDE-Thema (IAtlasFollowsTheme) und Befehle für Palette und Tasten
+/// (IAtlasCommandSource). Mit #2929 übernimmt die Modulklasse des Editor-Moduls diese Rolle. Was zu tun ist,
+/// reicht Composition.Editor als Methodenreferenzen herein; ein Adapter bindet keine Composition ein. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Adapters.EditorContributions;
 
 interface
 
@@ -28,6 +29,7 @@ type
     /// <summary>Befehl AId mit dem Text ACaption (Texte des Moduls); nur sichtbar, solange AVisible True liefert.
     /// </summary>
     procedure AddText(const AId, ACaption: string; const ARun: TProc; const AVisible: TFunc<Boolean>);
+    /// <summary>Gesammelte Befehle in der Reihenfolge des Hinzufügens.</summary>
     function Items: TArray<TAtlasModuleCommand>;
   end;
 
@@ -46,9 +48,13 @@ type
   private
     FHooks: TAtlasEditorContributionHooks;
   public
+    /// <summary>Adapter über die Rückrufe AHooks der Shell.</summary>
     constructor Create(const AHooks: TAtlasEditorContributionHooks);
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
   end;
 

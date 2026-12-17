@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Editor.LineMove.Hosting.Editor;
-
-// Zeilen und Blöcke verschieben und duplizieren (#634) im Editor: Alt+↑/↓
-// verschiebt die Cursorzeile bzw. alle von der Markierung berührten Zeilen,
-// Umschalt+Alt+↑/↓ dupliziert sie darüber bzw. darunter. Auf einem
-// Methodenkopf ohne Markierung wandert die ganze Methode. Was sich ändert,
-// berechnet Atlas.Plugin.Editor.LineMove; hier bleiben Puffer, Cursor und
-// Markierung.
-// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
-//   Rückgängig-Schritt. Folgt ein Tastendruck direkt auf den vorigen (dieselbe
-//   Datei, seither nichts geändert, Cursor noch dort, wo Atlas ihn hingesetzt
-//   hat), nimmt Atlas den vorigen Schritt zurück und schreibt die ganze Folge
-//   neu: Strg+Z nimmt sie auf einmal zurück. Stimmt der Text nach dem
-//   Zurücknehmen nicht, stellt Atlas ihn wieder her und schreibt einen eigenen
-//   Schritt.
-// - Cursor und Markierung wandern mit dem Block, um den geänderten Einzug
-//   verschoben; Einrückungsweite ist der Blockeinzug der IDE.
-// Nur im Hauptthread.
+﻿/// <summary>Zeilen und Blöcke im Editor verschieben und duplizieren.</summary>
+/// <remarks>
+/// Zeilen und Blöcke verschieben und duplizieren (#634) im Editor: Alt+↑/↓
+/// verschiebt die Cursorzeile bzw. alle von der Markierung berührten Zeilen,
+/// Umschalt+Alt+↑/↓ dupliziert sie darüber bzw. darunter. Auf einem
+/// Methodenkopf ohne Markierung wandert die ganze Methode. Was sich ändert,
+/// berechnet Atlas.Plugin.Editor.LineMove; hier bleiben Puffer, Cursor und
+/// Markierung.
+/// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
+///   Rückgängig-Schritt. Folgt ein Tastendruck direkt auf den vorigen (dieselbe
+///   Datei, seither nichts geändert, Cursor noch dort, wo Atlas ihn hingesetzt
+///   hat), nimmt Atlas den vorigen Schritt zurück und schreibt die ganze Folge
+///   neu: Strg+Z nimmt sie auf einmal zurück. Stimmt der Text nach dem
+///   Zurücknehmen nicht, stellt Atlas ihn wieder her und schreibt einen eigenen
+///   Schritt.
+/// - Cursor und Markierung wandern mit dem Block, um den geänderten Einzug
+///   verschoben; Einrückungsweite ist der Blockeinzug der IDE.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.LineMove.Hosting.Editor;
 
 interface
 
@@ -36,6 +37,7 @@ type
   public
     /// <summary>AMessage zeigt eine Zeile in der Meldungsansicht.</summary>
     class procedure Install(const AMessage: TProc<string>); static;
+    /// <summary>Vergisst den Meldungsweg und die laufende Folge.</summary>
     class procedure Uninstall; static;
     /// <summary>keys.moveLines an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;

@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Editor.Gutter.Hosting.ColumnState;
-
-// Stand der Atlas-Spalte (#768): oberer Editor und Tipp-Pause, die
-// Überschreibungen vom Server (atlas.server.overrideMarks, je Datei und
-// Textstand gemerkt), die Glühbirne der Cursorzeile und die Probleme der
-// Datei. Fragt den Server nur, wenn er ohnehin läuft, und nach einer
-// Tipp-Pause; ist er beschäftigt oder weg, erst nach RetryMs wieder, nach
-// jedem weiteren Fehlschlag doppelt so lange (höchstens MaxRetryMs). Die
-// Glühbirne derselben Zeile fragt sie nach ActionTries Fehlschlägen erst
-// wieder, wenn sich Datei, Zeile oder Zeilentext ändern: Sonst lief eine
-// Zeile, die der Server nicht in der Frist beantwortet, im Leerlauf alle
-// paar Sekunden erneut ins Zeitlimit. Neue Antworten zeichnen den oberen
-// Editor neu. Nur im Hauptthread.
-// Überschreibungen und Glühbirne fragt eine Anfrage im Hintergrund
-// (TAtlasBackgroundRequest), höchstens eine zugleich. Wartete der
-// Hauptthread (etwa bis zu 800 ms), käme bei beschäftigtem Server keine Antwort
-// an, und die IDE hinge bei jedem Zeilenwechsel.
+﻿/// <summary>Stand der Atlas-Spalte: oberer Editor, Überschreibungen vom Server, Glühbirne der Cursorzeile,
+/// Probleme.</summary>
+/// <remarks>
+/// Stand der Atlas-Spalte (#768): oberer Editor und Tipp-Pause, die
+/// Überschreibungen vom Server (atlas.server.overrideMarks, je Datei und
+/// Textstand gemerkt), die Glühbirne der Cursorzeile und die Probleme der
+/// Datei. Fragt den Server nur, wenn er ohnehin läuft, und nach einer
+/// Tipp-Pause; ist er beschäftigt oder weg, erst nach RetryMs wieder, nach
+/// jedem weiteren Fehlschlag doppelt so lange (höchstens MaxRetryMs). Die
+/// Glühbirne derselben Zeile fragt sie nach ActionTries Fehlschlägen erst
+/// wieder, wenn sich Datei, Zeile oder Zeilentext ändern: Sonst lief eine
+/// Zeile, die der Server nicht in der Frist beantwortet, im Leerlauf alle
+/// paar Sekunden erneut ins Zeitlimit. Neue Antworten zeichnen den oberen
+/// Editor neu. Nur im Hauptthread.
+/// Überschreibungen und Glühbirne fragt eine Anfrage im Hintergrund
+/// (TAtlasBackgroundRequest), höchstens eine zugleich. Wartete der
+/// Hauptthread (etwa bis zu 800 ms), käme bei beschäftigtem Server keine Antwort
+/// an, und die IDE hinge bei jedem Zeilenwechsel.</remarks>
+unit Atlas.IDE.Editor.Gutter.Hosting.ColumnState;
 
 interface
 
@@ -72,6 +74,7 @@ type
     FProblemsFile: string;
     FProblemsVersion: Integer;
     FProblems: TArray<TAtlasProblem>;
+    /// <summary>Laufende Sitzung; nil ohne Server.</summary>
     function Session: TLspSession;
     /// <summary>Merkt Datei, Text und Cursorzeile von AView; True, wenn sich etwas geändert hat.</summary>
     function Changed(const AView: IOTAEditView): Boolean;
@@ -82,9 +85,11 @@ type
     /// <summary>Was fehlt, beim Server erfragen: Überschreibungen, sonst die Glühbirne; eine Anfrage
     /// zugleich.</summary>
     procedure FetchDue(ASession: TLspSession);
+    /// <summary>Fragt die Überschreibungen der Datei beim Server an (atlas.server.overrideMarks).</summary>
     procedure FetchOverrides(ASession: TLspSession);
     /// <summary>Antwort auf FetchOverrides im Hauptthread; AOk = False: später neu versuchen.</summary>
     procedure OverridesFetched(AOk: Boolean; const AFileName, AText: string; const AOverrides: TAtlasFileOverrides);
+    /// <summary>Fragt die Code-Aktionen der Cursorzeile an, ob sie eine Glühbirne bekommt.</summary>
     procedure FetchAction(ASession: TLspSession);
     /// <summary>Antwort auf FetchAction im Hauptthread; gilt nur, solange Datei, Zeile und Text gleich sind.</summary>
     procedure ActionFetched(AOk: Boolean; const AFileName, ALineText: string; ALine: Integer;
@@ -100,6 +105,8 @@ type
     /// <summary>Nach jedem Takt mit der obersten Ansicht: Änderungen merken, nach der Tipp-Pause den Server
     /// fragen.</summary>
     procedure Track(const AView: IOTAEditView);
+    /// <summary>Probleme der Datei AFileName aus dem Problemspeicher; nur nach einer neuen Version neu
+    /// gelesen.</summary>
     function ProblemsOf(const AFileName: string): TArray<TAtlasProblem>;
     /// <summary>Symbol des Befunds, der jetzt in Zeile ALine steht (#1818, verfolgte Zeilen).</summary>
     function ProblemSymbolAt(const AFileName: string; ALine: Integer): TAtlasGutterSymbol;
@@ -113,6 +120,7 @@ type
     function TargetsOf(const AFileName: string; ALine: Integer): TArray<TAtlasGutterTarget>;
     /// <summary>Korrekturen des Servers für AProblem; AError: Meldung, wenn der Server nicht antwortet.</summary>
     function Fixes(const AFileName: string; const AProblem: TAtlasProblem; out AError: string): TArray<TLspCodeAction>;
+    /// <summary>Einstellungen der Spalte.</summary>
     property Options: TAtlasGutterColumnOptions read FOptions;
     /// <summary>Datei des oberen Editors.</summary>
     property FileName: string read FFileName;

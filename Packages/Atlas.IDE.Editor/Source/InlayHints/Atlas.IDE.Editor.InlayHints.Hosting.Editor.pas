@@ -1,50 +1,52 @@
-﻿unit Atlas.IDE.Editor.InlayHints.Hosting.Editor;
-
-// Inlay-Hints im Editor (#401, ARG-040): Parameternamen vor Literal-Argumenten,
-// standardmäßig aus (Einstellung „Inlay-Hints“).
-// - Abruf: Ein Zeitgeber prüft den oberen Editor. 300 ms nach der letzten
-//   Änderung gilt der neue Text; dann holt er textDocument/inlayHint nur für
-//   die sichtbaren Zeilen (mit Rand), die im Zwischenspeicher noch fehlen
-//   (IAtlasInlayHintStore, je Datei und Textstand). Startet keinen Server.
-//   Der Abruf läuft im Hintergrund (TAtlasBackgroundRequest), höchstens einer
-//   zugleich; nach einem Fehler wartet er einige Sekunden. Wartete der
-//   Hauptthread (etwa bis zu 800 ms), hinge die IDE bei beschäftigtem Server
-//   alle paar Sekunden, und keine Antwort käme je an.
-// - Zeichnen: nach dem Zeichnen jeder Zeile (plsEndPaint) kleine Marken mit
-//   den Namen hinter dem Zeilenende, in der Reihenfolge der Argumente. Der
-//   Editor kennt keinen eingeschobenen Text; so bleiben Datei, Undo und
-//   Cursor unberührt. Gezeichnet wird nur, wenn die Zeile im Editor der im
-//   Speicher entspricht.
-// - Zeichnen ohne Objektkopien: reines GDI zwischen SaveDC und
-//   RestoreDC wie im Problem-Zeichner; Schrift, Stift und Pinsel sind Felder
-//   und werden nur bei geänderter Editorschrift bzw. geändertem Hintergrund
-//   neu gebaut. Die Einstellung wird erst geprüft, wenn die Zeile Hinweise hat.
-// - Pufferstand: über TAtlasEditorSnapshots, gelesen nur nach einer
-//   Änderung; bei inaktiver IDE wird der Puffer nicht geprüft.
-// - Blockende-Beschriftungen (#620, Einstellung BlockEndLabels): Die
-//   Endmarkierungen des Servers (inlayHints.endMarkers, „// if …“) stehen
-//   hinter dem end langer Blöcke als gedämpfter Text wie ein Kommentar, nicht
-//   als Marke. Abgerufen wird, solange Inlay-Hints oder Beschriftungen an
-//   sind; jede Art zeichnet nur mit ihrer Einstellung. Die Mindestlänge
-//   (BlockEndLabelsMinLines, editor.blockEndLabels.minLines) geht mit jeder
-//   Anfrage an den Server; ändert sie sich, wird neu geholt. Ein Linksklick
-//   auf die Beschriftung springt zum Blockanfang.
-// - Ausblenden am Element (#628): Inlay-Hints je Codezeile, Beschriftungen je
-//   Text der Beschriftung (oder je Datei) über .atlas; jede gezeichnete Marke
-//   meldet sich bei IAtlasEditorElements.
-// - Typmarken (#453, Einstellung InlayTypeHints): der abgeleitete Typ von
-//   var X := …, const X = … und for var X in … als „: TStringList“ in derselben
-//   Pille wie die Parameternamen, hinter ihnen; ausblendbar je Codezeile.
-// - Include-Symbole (#860, Einstellung InlayDefineHints): hinter {$I datei.inc}
-//   „definiert COMPLIB_VCL“ in einer Pille; ausblendbar je Codezeile.
-// - Steuerzeichen (#862, Einstellung InlayCharHints): hinter ^C in einer
-//   Konstanten der Code „#3“ in einer Pille; ausblendbar je Codezeile.
-// - Methoden ohne Self (#686, Einstellung InlayMethodHints): hinter dem Kopf
-//   der Implementierung „braucht kein Self“ in einer Pille; ausblendbar je
-//   Codezeile. Ein Linksklick auf die Pille setzt den Cursor ans Ende des
-//   Kopfs und öffnet dort die Code-Aktionen wie Strg+. (die Umwandlungen).
-// - Platz hinter dem Zeilenende (#509): teilt sich der Zeichner über
-//   TAtlasLineTail mit dem Fehlertext am Zeilenende.
+﻿/// <summary>Inlay-Hints im Editor: holt die Marken im Hintergrund und zeichnet sie als Pillen hinter die
+/// Zeilen.</summary>
+/// <remarks>
+/// Inlay-Hints im Editor (#401, ARG-040): Parameternamen vor Literal-Argumenten,
+/// standardmäßig aus (Einstellung „Inlay-Hints“).
+/// - Abruf: Ein Zeitgeber prüft den oberen Editor. 300 ms nach der letzten
+///   Änderung gilt der neue Text; dann holt er textDocument/inlayHint nur für
+///   die sichtbaren Zeilen (mit Rand), die im Zwischenspeicher noch fehlen
+///   (IAtlasInlayHintStore, je Datei und Textstand). Startet keinen Server.
+///   Der Abruf läuft im Hintergrund (TAtlasBackgroundRequest), höchstens einer
+///   zugleich; nach einem Fehler wartet er einige Sekunden. Wartete der
+///   Hauptthread (etwa bis zu 800 ms), hinge die IDE bei beschäftigtem Server
+///   alle paar Sekunden, und keine Antwort käme je an.
+/// - Zeichnen: nach dem Zeichnen jeder Zeile (plsEndPaint) kleine Marken mit
+///   den Namen hinter dem Zeilenende, in der Reihenfolge der Argumente. Der
+///   Editor kennt keinen eingeschobenen Text; so bleiben Datei, Undo und
+///   Cursor unberührt. Gezeichnet wird nur, wenn die Zeile im Editor der im
+///   Speicher entspricht.
+/// - Zeichnen ohne Objektkopien: reines GDI zwischen SaveDC und
+///   RestoreDC wie im Problem-Zeichner; Schrift, Stift und Pinsel sind Felder
+///   und werden nur bei geänderter Editorschrift bzw. geändertem Hintergrund
+///   neu gebaut. Die Einstellung wird erst geprüft, wenn die Zeile Hinweise hat.
+/// - Pufferstand: über TAtlasEditorSnapshots, gelesen nur nach einer
+///   Änderung; bei inaktiver IDE wird der Puffer nicht geprüft.
+/// - Blockende-Beschriftungen (#620, Einstellung BlockEndLabels): Die
+///   Endmarkierungen des Servers (inlayHints.endMarkers, „// if …“) stehen
+///   hinter dem end langer Blöcke als gedämpfter Text wie ein Kommentar, nicht
+///   als Marke. Abgerufen wird, solange Inlay-Hints oder Beschriftungen an
+///   sind; jede Art zeichnet nur mit ihrer Einstellung. Die Mindestlänge
+///   (BlockEndLabelsMinLines, editor.blockEndLabels.minLines) geht mit jeder
+///   Anfrage an den Server; ändert sie sich, wird neu geholt. Ein Linksklick
+///   auf die Beschriftung springt zum Blockanfang.
+/// - Ausblenden am Element (#628): Inlay-Hints je Codezeile, Beschriftungen je
+///   Text der Beschriftung (oder je Datei) über .atlas; jede gezeichnete Marke
+///   meldet sich bei IAtlasEditorElements.
+/// - Typmarken (#453, Einstellung InlayTypeHints): der abgeleitete Typ von
+///   var X := …, const X = … und for var X in … als „: TStringList“ in derselben
+///   Pille wie die Parameternamen, hinter ihnen; ausblendbar je Codezeile.
+/// - Include-Symbole (#860, Einstellung InlayDefineHints): hinter {$I datei.inc}
+///   „definiert COMPLIB_VCL“ in einer Pille; ausblendbar je Codezeile.
+/// - Steuerzeichen (#862, Einstellung InlayCharHints): hinter ^C in einer
+///   Konstanten der Code „#3“ in einer Pille; ausblendbar je Codezeile.
+/// - Methoden ohne Self (#686, Einstellung InlayMethodHints): hinter dem Kopf
+///   der Implementierung „braucht kein Self“ in einer Pille; ausblendbar je
+///   Codezeile. Ein Linksklick auf die Pille setzt den Cursor ans Ende des
+///   Kopfs und öffnet dort die Code-Aktionen wie Strg+. (die Umwandlungen).
+/// - Platz hinter dem Zeilenende (#509): teilt sich der Zeichner über
+///   TAtlasLineTail mit dem Fehlertext am Zeilenende.</remarks>
+unit Atlas.IDE.Editor.InlayHints.Hosting.Editor;
 
 interface
 
@@ -88,12 +90,15 @@ type
     /// der Schreibmarke öffnen (wie Strg+.); nil = nur der Sprung.</summary>
     constructor Create(const ARules: IAtlasInlayRules; const AStore: IAtlasInlayHintStore;
       const AMethodActions: TProc);
+    /// <summary>Merkt die gezeichnete Fläche AHit für Klicks.</summary>
     procedure Remember(const AHit: TAtlasInlayPillHit);
+    /// <summary>Vergisst alle gemerkten Flächen.</summary>
     procedure Clear;
     /// <summary>Mausklick im Editor an X, Y; nur ein Linksklick ohne Umschalt, Strg und Alt zählt.</summary>
     procedure Click(AButton: TMouseButton; AShift: TShiftState; AX, AY: Integer);
   end;
 
+  /// <summary>Inlay-Hints im Editor: Abruf beim Server, Zeichnen und Klicks.</summary>
   TAtlasEditorInlayHints = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -133,7 +138,9 @@ type
     procedure EnsureHintFont(const AEditorFont: TFont);
     /// <summary>Stift, Pinsel und Textfarbe nur neu, wenn sich der Hintergrund geändert hat.</summary>
     procedure EnsureColors(ABack: COLORREF);
+    /// <summary>Gibt Stift und Pinsel der Pillen frei.</summary>
     procedure FreeColors;
+    /// <summary>Takt: Marken ausblenden, wenn alle Arten aus sind, sonst nach der Tipp-Pause holen.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Alle Marken weg, wenn alle Arten aus sind.</summary>
     procedure ClearShown;
@@ -141,17 +148,22 @@ type
     procedure SyncMinLines;
     /// <summary>Neuer Pufferstand in AView: merken und True (erst nach der Tipp-Pause holen).</summary>
     function SnapshotChanged(const AView: IOTAEditView): Boolean;
+    /// <summary>Holt fehlende Marken für die sichtbaren Zeilen von AView im Hintergrund beim Server.</summary>
     procedure Fetch(const AView: IOTAEditView);
     /// <summary>Antwort des Abrufs im Hauptthread übernehmen; AOk = False: später neu versuchen.</summary>
     procedure Fetched(AOk: Boolean; const AFileName, AText: string; AFrom, ATill: Integer;
       const AHints: TArray<TAtlasInlayHint>);
     /// <summary>Stift, Pinsel, Schrift und Textfarbe der Pillen in ADC wählen.</summary>
     procedure SelectHintStyle(ADC: HDC);
+    /// <summary>Zeichnet die Marken AHints als Pillen hinter das Zeilenende in ARect.</summary>
     procedure DrawHints(const ARect: TRect; const AContext: INTACodeEditorPaintContext;
       const AHints: TAtlasInlayLine);
+    /// <summary>Zeichnet die Marken der Zeile, außer unter dem mitlaufenden Kopf.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Mausklick im Editor an die Klicks weitergeben; Fehler gehen an die Sicherung.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Zeichnet den aktuellen Editor neu.</summary>
     class procedure Invalidate; static;
   public
     /// <summary>ARules: Entscheidungen ohne Fenster, eingesetzt von der Komposition. AMethodActions: Code-Aktionen an

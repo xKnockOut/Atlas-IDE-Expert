@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Editor.Gutter.Hosting.Panel;
-
-// Tafel und Klick der Atlas-Spalte in der Zeilenleiste (#768), ohne Open Tools API und VCL.
-// - Ein Klick auf ◆ öffnet die Code-Aktionen der Zeile, auf ↑/↓ springt er bei einem Ziel gleich hin und listet
-//   sonst die Ziele; auf ✕/▲/● zeigt er die Tafel samt Korrekturen des Servers.
-// - Die Tafel eines Problems zeigt bei mehreren Meldungen in der Zeile den Code vor jeder.
-// - Weist eine Methode in beide Richtungen (überschreibt und wird überschrieben), stehen Pfeile vor den Zielen.
-// - Farbe des Symbols: Fehler, Warnung, Aktion und Pfeile fast deckend über dem Grund, Hinweise etwas blasser.
+﻿/// <summary>Tafel und Klick der Atlas-Spalte in der Zeilenleiste, ohne Open Tools API und VCL.</summary>
+/// <remarks>
+/// Tafel und Klick der Atlas-Spalte in der Zeilenleiste (#768), ohne Open Tools API und VCL.
+/// - Ein Klick auf ◆ öffnet die Code-Aktionen der Zeile, auf ↑/↓ springt er bei einem Ziel gleich hin und listet
+///   sonst die Ziele; auf ✕/▲/● zeigt er die Tafel samt Korrekturen des Servers.
+/// - Die Tafel eines Problems zeigt bei mehreren Meldungen in der Zeile den Code vor jeder.
+/// - Weist eine Methode in beide Richtungen (überschreibt und wird überschrieben), stehen Pfeile vor den Zielen.
+/// - Farbe des Symbols: Fehler, Warnung, Aktion und Pfeile fast deckend über dem Grund, Hinweise etwas blasser.
+/// </remarks>
+unit Atlas.IDE.Editor.Gutter.Hosting.Panel;
 
 {$SCOPEDENUMS ON}
 

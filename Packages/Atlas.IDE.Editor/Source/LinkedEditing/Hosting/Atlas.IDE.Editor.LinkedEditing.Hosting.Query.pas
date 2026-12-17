@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Hosting.Query;
-
-// Anfrage für „Bezeichner live mitziehen“ (#658): Ruht der Cursor auf einem
-// Bezeichner (IdleTicks Takte ohne Bewegung), fragt Atlas im Hintergrund den
-// Server nach den Vorkommen (linkedEditingRange mit "atlasLocals"). Die
-// Antwort kommt über ADeliver im Hauptthread zurück; nur die jüngste zählt
-// und gilt für den Text, mit dem gefragt wurde. Laufende Anfragen halten die
-// Sitzung als rohen Zeiger: Der Destruktor wartet sie ab. Nur im Hauptthread.
+﻿/// <summary>Anfrage für „Bezeichner live mitziehen“: fragt den Server, wenn der Cursor auf einem Bezeichner
+/// ruht.</summary>
+/// <remarks>
+/// Anfrage für „Bezeichner live mitziehen“ (#658): Ruht der Cursor auf einem
+/// Bezeichner (IdleTicks Takte ohne Bewegung), fragt Atlas im Hintergrund den
+/// Server nach den Vorkommen (linkedEditingRange mit "atlasLocals"). Die
+/// Antwort kommt über ADeliver im Hauptthread zurück; nur die jüngste zählt
+/// und gilt für den Text, mit dem gefragt wurde. Laufende Anfragen halten die
+/// Sitzung als rohen Zeiger: Der Destruktor wartet sie ab. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Hosting.Query;
 
 interface
 
@@ -49,6 +51,7 @@ type
     FCandidate: TAtlasLinkedCandidate;
     /// <summary>Deckt die letzte Antwort die Stelle noch ab?</summary>
     function Covers(const AFileName: string; ALine, ACharacter: Integer): Boolean;
+    /// <summary>Fragt den Server im Hintergrund nach den Vorkommen an der Stelle ALine, ACharacter in AView.</summary>
     procedure Ask(const AView: IOTAEditView; ALine, ACharacter: Integer);
   public
     /// <summary>ASession: laufende Sitzung oder nil; ADeliver: Antwort übergeben (prüft selbst, ob die Funktion
@@ -69,6 +72,7 @@ type
     procedure Drop;
     /// <summary>Text geändert: Antwort verwerfen, beim nächsten Ruhen neu fragen.</summary>
     procedure Forget;
+    /// <summary>Letzte gültige Antwort.</summary>
     property Candidate: TAtlasLinkedCandidate read FCandidate;
   end;
 

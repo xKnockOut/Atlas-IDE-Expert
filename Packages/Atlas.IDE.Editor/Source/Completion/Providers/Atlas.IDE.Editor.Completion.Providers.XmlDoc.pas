@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Completion.Providers.XmlDoc;
-
-// XMLDoc-Tags in ///-Kommentaren (#435): Nach "/// <" schlägt Atlas die Tags
-// vor, bei <param> je Parameter der folgenden Deklaration einen Eintrag,
-// <returns> nur bei Funktionen. Lokal, ohne Server. Der Einfügetext markiert
-// mit "$0", wo der Cursor danach steht (zwischen den Tags).
+﻿/// <summary>XMLDoc-Tags in ///-Kommentaren als Datenquelle der Vervollständigung, lokal ohne Server.</summary>
+/// <remarks>
+/// XMLDoc-Tags in ///-Kommentaren (#435): Nach "/// &lt;" schlägt Atlas die Tags
+/// vor, bei &lt;param&gt; je Parameter der folgenden Deklaration einen Eintrag,
+/// &lt;returns&gt; nur bei Funktionen. Lokal, ohne Server. Der Einfügetext markiert
+/// mit "$0", wo der Cursor danach steht (zwischen den Tags).</remarks>
+unit Atlas.IDE.Editor.Completion.Providers.XmlDoc;
 
 interface
 
@@ -32,6 +33,7 @@ type
     /// <summary>Name der Quelle für die Sicherung (#493) und ihre Meldungen, in der Sprache der Oberfläche.
     /// </summary>
     class function ProviderTitle: string; static;
+    /// <summary>Quelle mit dem Namen ProviderTitle.</summary>
     constructor Create;
   protected
     function Fetch(const AContext: TAtlasContext; AData: TObject; const ACancelled: TAtlasCancelledFunc;

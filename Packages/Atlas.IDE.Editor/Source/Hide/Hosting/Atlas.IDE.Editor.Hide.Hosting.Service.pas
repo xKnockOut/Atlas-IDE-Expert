@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Editor.Hide.Hosting.Service;
-
-// „Ausblenden“ direkt am Element (#628) in der IDE.
-// - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
-//   Blockende-Beschriftung) öffnet statt des Kontextmenüs der IDE das Menü
-//   zum Element (IAtlasEditorElements.SetOverlayMenu). Für Elemente im Text und in
-//   der Rinne (Befund, Klammerfarben, Notiz …) bleibt das Kontextmenü der IDE;
-//   dort steht im Atlas-Untermenü „Element ausblenden …“ für die Stelle des
-//   Rechtsklicks. Strg+. (Einstellung HideElementKey) öffnet das Menü für die
-//   Elemente der Zeile mit der Schreibmarke; ohne Element geht die Taste an
-//   die IDE weiter (IDE Insight).
-// - Ausführen (Plan aus Atlas.Plugin.Editor.Hide): Unterdrückungskommentar in den
-//   Puffer (ein Rückgängig-Schritt der IDE), Eintrag "hidden" in .atlas
-//   (angelegt mit Gerüst, wenn es noch keine gibt) oder die Einstellung aus
-//   (gespeichert; ein Sitzungswert der Schnellschalter fällt dabei weg).
-// - Danach „Ausgeblendet · Rückgängig“ (TAtlasHideNoticeWindow) unter dem
-//   Element, über die Benachrichtigungszentrale (#601, Quelle "hidden"):
-//   „nur sammeln“ zeigt nichts, die Meldung mit „Rückgängig“ steht in der
-//   Liste. Rückgängig nimmt genau diesen Schritt zurück.
-// - „Einstellungen dazu …“ ruft OnShowSetting (setzt die Komposition:
-//   Tools › Optionen › Atlas mit markierter Zeile).
-// - HideSetting und ShowSetting nehmen nur einen Schlüssel: So nutzen auch
-//   Bereiche der Willkommensseite (#767) denselben Weg.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>„Ausblenden“ direkt am Element in der IDE: Menü, Ausführen über Kommentar, Teamdatei oder Einstellung,
+/// Rückgängig.</summary>
+/// <remarks>
+/// „Ausblenden“ direkt am Element (#628) in der IDE.
+/// - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
+///   Blockende-Beschriftung) öffnet statt des Kontextmenüs der IDE das Menü
+///   zum Element (IAtlasEditorElements.SetOverlayMenu). Für Elemente im Text und in
+///   der Rinne (Befund, Klammerfarben, Notiz …) bleibt das Kontextmenü der IDE;
+///   dort steht im Atlas-Untermenü „Element ausblenden …“ für die Stelle des
+///   Rechtsklicks. Strg+. (Einstellung HideElementKey) öffnet das Menü für die
+///   Elemente der Zeile mit der Schreibmarke; ohne Element geht die Taste an
+///   die IDE weiter (IDE Insight).
+/// - Ausführen (Plan aus Atlas.Plugin.Editor.Hide): Unterdrückungskommentar in den
+///   Puffer (ein Rückgängig-Schritt der IDE), Eintrag "hidden" in .atlas
+///   (angelegt mit Gerüst, wenn es noch keine gibt) oder die Einstellung aus
+///   (gespeichert; ein Sitzungswert der Schnellschalter fällt dabei weg).
+/// - Danach „Ausgeblendet · Rückgängig“ (TAtlasHideNoticeWindow) unter dem
+///   Element, über die Benachrichtigungszentrale (#601, Quelle "hidden"):
+///   „nur sammeln“ zeigt nichts, die Meldung mit „Rückgängig“ steht in der
+///   Liste. Rückgängig nimmt genau diesen Schritt zurück.
+/// - „Einstellungen dazu …“ ruft OnShowSetting (setzt die Komposition:
+///   Tools › Optionen › Atlas mit markierter Zeile).
+/// - HideSetting und ShowSetting nehmen nur einen Schlüssel: So nutzen auch
+///   Bereiche der Willkommensseite (#767) denselben Weg.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Editor.Hide.Hosting.Service;
 
 interface
 
@@ -36,6 +38,7 @@ uses
   Atlas.IDE.Editor.Hide.Hosting.Popup;
 
 type
+  /// <summary>Ausblenden am Element in der IDE: Menü, Ausführen und Rückgängig.</summary>
   TAtlasIdeHide = class
   private type
     /// <summary>Der letzte ausgeführte Schritt, für „Rückgängig“.</summary>
@@ -61,28 +64,45 @@ type
     FNotice: TAtlasHideNoticeWindow;
     FStep: TStep;
     FWhere: TPoint;
+    /// <summary>Führt die Wahl AChoice aus bzw. öffnet die Einstellung dazu; meldet Erfolg oder Ablehnung.</summary>
     procedure Choose(AChoice: TAtlasHideChoice);
+    /// <summary>„Rückgängig“ im Hinweis: nimmt den gemerkten Schritt zurück.</summary>
     procedure NoticeUndo(Sender: TObject);
+    /// <summary>Merkt AStep für „Rückgängig“ und meldet das Ausblenden mit ADetail.</summary>
     procedure Done(const AStep: TStep; const ADetail: string);
+    /// <summary>Meldet die Ablehnung AText als Benachrichtigung bzw. Hinweis; leer nichts.</summary>
     procedure Refused(const AText: string);
+    /// <summary>Zeigt den Hinweis mit ATitle und ADetail in der Editorschrift an der gemerkten Stelle.</summary>
     procedure Notice(const ATitle, ADetail: string; ACanUndo: Boolean);
+    /// <summary>Führt die Wahl AChoice nach dem Plan aus; AStep ist der Schritt, ADetail der Text für den
+    /// Hinweis.</summary>
     function Run(const AChoice: TAtlasHideChoice; out AStep: TStep; out ADetail: string): Boolean;
+    /// <summary>Schreibt den Unterdrückungskommentar nach APlan in den Puffer; False, wenn die Datei nicht oben oder
+    /// schreibgeschützt ist.</summary>
     function RunText(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
+    /// <summary>Trägt die Stelle aus APlan in die Teamdatei ein; ADetail nennt bei Fehlschlag den Grund.</summary>
     class function RunTeamFile(const APlan: TAtlasHidePlan; out AStep: TStep; out ADetail: string): Boolean;
       static;
+    /// <summary>Schaltet die Einstellung AKey aus und merkt den alten Wert in AStep.</summary>
     class function RunSetting(const AKey: string; out AStep: TStep; out ADetail: string): Boolean; static;
+    /// <summary>Nimmt AStep zurück (Kommentar, Teameintrag oder Einstellung); False, wenn es nicht mehr geht.</summary>
     function UndoStep(const AStep: TStep): Boolean;
+    /// <summary>Text zur Ablehnung ARefusal (kein Projekt, außerhalb, schon ausgeblendet).</summary>
     class function RefusalText(ARefusal: TAtlasHideRefusal): string; static;
     /// <summary>Begründung, warum der Eintrag in die Teamdatei nicht ging.</summary>
     class function TeamFileFailureText(AFailure: TAtlasHideTeamFileFailure; const AError: string): string; static;
+    /// <summary>Beschriftung der Einstellung AKey; ohne Beschriftung der Schlüssel.</summary>
     class function SettingCaption(const AKey: string): string; static;
+    /// <summary>Gleicht nach einer Änderung die IDE ab, vergisst die Elemente und zeichnet neu.</summary>
     class procedure Applied; static;
   public
+    /// <summary>Menü, dessen Wahl nach dem Schließen ausgeführt wird.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Startet das Ausblenden; ATeamFile schreibt die Einträge der Teamdatei .atlas, AElements kennt die
     /// gezeichneten Elemente.</summary>
     class procedure Start(const ATeamFile: IAtlasHideTeamFile; const AElements: IAtlasEditorElements); static;
+    /// <summary>Meldet das Overlay-Menü ab und gibt alles frei.</summary>
     class procedure Stop; static;
     /// <summary>Menü zu ATargets an der Bildschirmstelle APoint.</summary>
     class procedure ShowMenu(const ATargets: TArray<TAtlasHideTarget>; const APoint: TPoint); static;
@@ -98,6 +118,7 @@ type
     class procedure ShowSetting(const AKey: string); static;
     /// <summary>Letzten Schritt zurücknehmen.</summary>
     class procedure Undo; static;
+    /// <summary>Öffnet eine Einstellung auf der Optionsseite; setzt die Komposition.</summary>
     class property OnShowSetting: TProc<string> read FOnShowSetting write FOnShowSetting;
   end;
 

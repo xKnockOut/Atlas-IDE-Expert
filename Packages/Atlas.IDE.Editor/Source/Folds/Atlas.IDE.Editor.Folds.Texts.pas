@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Folds.Texts;
-
-// Texte zu „Regionen beim Öffnen“ (#1814, editor.regionFolds): Befehle zum Zu- und Aufklappen aller Regionen,
-// deutsch und englisch. Dazu „Große Blöcke einklappen“ (#2795, editor.blockFolds): Befehle und Meldungen. Die Texte
-// der Optionsseite stehen in Atlas.IDE.Editor.Shell.Texts (Abschnitt des Moduls). Eigene Tabelle, weil
-// Atlas.Plugin.Localization.Strings über der Grenze der Unitlänge liegt.
+﻿/// <summary>Texte zu „Regionen beim Öffnen“ und „Große Blöcke einklappen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte zu „Regionen beim Öffnen“ (#1814, editor.regionFolds): Befehle zum Zu- und Aufklappen aller Regionen,
+/// deutsch und englisch. Dazu „Große Blöcke einklappen“ (#2795, editor.blockFolds): Befehle und Meldungen. Die Texte
+/// der Optionsseite stehen in Atlas.IDE.Editor.Shell.Texts (Abschnitt des Moduls). Eigene Tabelle, weil
+/// Atlas.Plugin.Localization.Strings über der Grenze der Unitlänge liegt.</remarks>
+unit Atlas.IDE.Editor.Folds.Texts;
 
 interface
 

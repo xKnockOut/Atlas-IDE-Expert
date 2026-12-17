@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree;
-
-// Aufgeklappter Wert im Debug-Hover (#895) ohne VCL: je sichtbarer Zeile (TAtlasDebugValueRow) eingerückt
-// „▸ Name = Wert“, aufklappbare mit ▸ bzw. ▾, Getter („auswerten“) und „weitere …“ in der Akzentfarbe, geänderte
-// Zeilen hinterlegt mit dem alten Wert gedimmt dahinter („← 980,00“), die gewählte Zeile in der Auswahlfarbe.
-// Jede Zeile ist eine Klickfläche DebugRow mit ihrem Index. Sind es mehr als Input.DebugRows.MaxLines Zeilen,
-// scrollen sie in einem eigenen Rollbereich mit Daumen (TAtlasHoverScroll wie die published-Mitglieder).
+﻿/// <summary>Aufgeklappter Wert im Debug-Hover als eingerückte Zeilen mit Auf- und Zuklappen, ohne VCL.</summary>
+/// <remarks>
+/// Aufgeklappter Wert im Debug-Hover (#895) ohne VCL: je sichtbarer Zeile (TAtlasDebugValueRow) eingerückt
+/// „▸ Name = Wert“, aufklappbare mit ▸ bzw. ▾, Getter („auswerten“) und „weitere …“ in der Akzentfarbe, geänderte
+/// Zeilen hinterlegt mit dem alten Wert gedimmt dahinter („← 980,00“), die gewählte Zeile in der Auswahlfarbe.
+/// Jede Zeile ist eine Klickfläche DebugRow mit ihrem Index. Sind es mehr als Input.DebugRows.MaxLines Zeilen,
+/// scrollen sie in einem eigenen Rollbereich mit Daumen (TAtlasHoverScroll wie die published-Mitglieder).</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.Layout.DebugTree;
 
 interface
 
@@ -17,8 +18,11 @@ uses
   Atlas.IDE.Editor.Hover.Contract;
 
 type
+  /// <summary>Satzstufe für den aufgeklappten Debug-Wert.</summary>
   TAtlasHoverDebugPainter = class(TAtlasHoverMembersPainter)
   private
+    /// <summary>Setzt die sichtbare Zeile ARow des Werts an Position AIndex mit Einrückung, Marke und
+    /// Klickfläche.</summary>
     procedure DebugRow(const ARow: TAtlasDebugValueRow; AIndex: Integer);
     /// <summary>Fläche hinter einer Zeile ab ATop bis FY: gewählt bzw. geändert.</summary>
     procedure RowBack(ATop, AFirstItem: Integer; ASelected, AChanged: Boolean);
@@ -32,6 +36,7 @@ type
     /// <summary>Zeilen von AValue (nur aufgeklappt) samt Rollbereich.</summary>
     procedure DebugRows(const AValue: TAtlasDebugValue);
   public
+    /// <summary>Satz für AInput, gemessen über AMeasure; ohne Rollbereich des Debug-Werts.</summary>
     constructor Create(const AInput: TAtlasHoverInput; const AMeasure: IAtlasHoverMeasure);
   end;
 

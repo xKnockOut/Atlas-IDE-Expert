@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Completion.Composition.Parts;
-
-// Setzt die Vervollständigung zusammen (#410): die Logik hinter den Verträgen des Features (Sammlung der Quellen,
-// Ablauf der Liste, Platzhalter-Modus) für das Hosting, dazu die Vervollständigung einer Editor-Sitzung für die
-// Editor-Features. Aufgerufen aus der Komposition des Moduls.
+﻿/// <summary>Zusammenbau der Vervollständigung: Quellen, Ablauf der Liste, Platzhalter-Modus und Vervollständigung der
+/// Sitzung.</summary>
+/// <remarks>
+/// Setzt die Vervollständigung zusammen (#410): die Logik hinter den Verträgen des Features (Sammlung der Quellen,
+/// Ablauf der Liste, Platzhalter-Modus) für das Hosting, dazu die Vervollständigung einer Editor-Sitzung für die
+/// Editor-Features. Aufgerufen aus der Komposition des Moduls.</remarks>
+unit Atlas.IDE.Editor.Completion.Composition.Parts;
 
 interface
 

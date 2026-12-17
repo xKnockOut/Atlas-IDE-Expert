@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.EditorSnippets;
-
-// Vervollständigung im Editor (#410), Stufe Code-Vorlagen (#51): übernimmt die Vorlagen aus der Vorlagenbibliothek
-// (TAtlasCompletionSnippetLibrary, von der Shell eingesetzt) in die Liste, sobald sie neu gelesen hat; eigene
-// Postfix-Vorlagen (#188) gehen an den Server. Kette: Atlas.IDE.Editor.Completion.Hosting.EditorState.
+﻿/// <summary>Vervollständigung im Editor, Stufe Code-Vorlagen: Vorlagen aus der Bibliothek in die Liste, Postfix an den
+/// Server.</summary>
+/// <remarks>
+/// Vervollständigung im Editor (#410), Stufe Code-Vorlagen (#51): übernimmt die Vorlagen aus der Vorlagenbibliothek
+/// (TAtlasCompletionSnippetLibrary, von der Shell eingesetzt) in die Liste, sobald sie neu gelesen hat; eigene
+/// Postfix-Vorlagen (#188) gehen an den Server. Kette: Atlas.IDE.Editor.Completion.Hosting.EditorState.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.EditorSnippets;
 
 interface
 

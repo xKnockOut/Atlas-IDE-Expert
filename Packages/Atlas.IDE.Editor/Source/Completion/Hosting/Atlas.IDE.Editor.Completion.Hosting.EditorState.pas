@@ -1,11 +1,14 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.EditorState;
-
-// Vervollständigung im Editor (#410), unterste Stufe: Verträge zur Kompositionswurzel, Zustand der offenen Liste
-// und Schließen. Die Klasse ist nach Aufgaben in eine Kette geteilt, damit jede Stufe überschaubar bleibt:
-//   TAtlasEditorCompletionState (Zustand, Schließen, Tastatur-Hook) → TAtlasEditorCompletionSnippets (Code-Vorlagen
-//   lesen, Postfix-Vorlagen) → TAtlasEditorCompletionOpen (Öffnen, Verzögerung) → TAtlasEditorCompletionCommit
-//   (Übernehmen, Vorlagen einsetzen) → TAtlasEditorCompletion (Atlas.IDE.Editor.Completion.Hosting.Editor: Tasten,
-//   Weitertippen, Detailpanel, Vorschau). Aufrufer verwenden nur TAtlasEditorCompletion; Beschreibung des Ablaufs dort.
+﻿/// <summary>Vervollständigung im Editor, unterste Stufe: Verträge zur Kompositionswurzel, Zustand der Liste und
+/// Schließen.</summary>
+/// <remarks>
+/// Vervollständigung im Editor (#410), unterste Stufe: Verträge zur Kompositionswurzel, Zustand der offenen Liste
+/// und Schließen. Die Klasse ist nach Aufgaben in eine Kette geteilt, damit jede Stufe überschaubar bleibt:
+///   TAtlasEditorCompletionState (Zustand, Schließen, Tastatur-Hook) → TAtlasEditorCompletionSnippets (Code-Vorlagen
+///   lesen, Postfix-Vorlagen) → TAtlasEditorCompletionOpen (Öffnen, Verzögerung) → TAtlasEditorCompletionCommit
+///   (Übernehmen, Vorlagen einsetzen) → TAtlasEditorCompletion (Atlas.IDE.Editor.Completion.Hosting.Editor: Tasten,
+///   Weitertippen, Detailpanel, Vorschau). Aufrufer verwenden nur TAtlasEditorCompletion; Beschreibung des Ablaufs
+///   dort.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.EditorState;
 
 interface
 
@@ -122,6 +125,7 @@ type
   /// hinter einem Konstruktor (#489) oder "%" im Formatstring (#2579).</summary>
   TAtlasPendingTrigger = (Call, Guard, FormatString);
 
+  /// <summary>Unterste Stufe der Vervollständigung im Editor: Zustand, Schließen und Tastatur-Hook.</summary>
   TAtlasEditorCompletionState = class
   protected
     FSession: TAtlasSessionFunc;
@@ -150,11 +154,17 @@ type
     FFormat: TAtlasEditorCall;
     /// <summary>Ereignisse des Popups, die nur Ablauf, Einstellungen und Navigation brauchen.</summary>
     procedure WirePopup;
+    /// <summary>Schreibt AMessage ins Protokoll.</summary>
     procedure Log(const AMessage: string);
+    /// <summary>Bricht das verzögerte Öffnen ab.</summary>
     procedure CancelDelay;
+    /// <summary>Gleicht Takt, Vorschau und Tastatur-Hook an, ob die Liste aktiv ist.</summary>
     procedure ActiveChanged;
+    /// <summary>Blendet die Details im Popup aus und vergisst den angefragten Eintrag.</summary>
     procedure HideDetails;
+    /// <summary>Meldet die Tasten der Liste beim Tastatur-Hook an; Fehler ins Protokoll.</summary>
     procedure InstallKeyHook;
+    /// <summary>Meldet die Tasten der Liste beim Tastatur-Hook ab.</summary>
     procedure RemoveKeyHook;
     /// <summary>Indiziert der Server gerade (#492)?</summary>
     function IndexingNow: Boolean;
@@ -163,11 +173,13 @@ type
     constructor Create(const ASession: TAtlasSessionFunc; const ALog: TAtlasLogProc;
       const ASources: TAtlasCompletionSourcesFactory);
     destructor Destroy; override;
+    /// <summary>Schließt die Liste und die Vorschau und bricht das verzögerte Öffnen ab.</summary>
     procedure Close;
     /// <summary>Andere Ansicht im Editor: Popup schließen und Platzhalter-Modus beenden.</summary>
     procedure ViewChanged;
     /// <summary>Bricht laufende Serveranfragen ab und wartet auf sie; vor dem Freigeben der Sitzung.</summary>
     procedure Shutdown;
+    /// <summary>Ist die Liste offen, mit Treffern oder im leeren Zustand?</summary>
     function Visible: Boolean;
     /// <summary>Läuft gerade der Platzhalter-Modus einer Vorlage (#51)?</summary>
     function PlaceholdersActive: Boolean;

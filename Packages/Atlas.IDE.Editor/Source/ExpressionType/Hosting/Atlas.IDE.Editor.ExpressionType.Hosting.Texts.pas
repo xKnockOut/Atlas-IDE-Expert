@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.ExpressionType.Hosting.Texts;
-
-// Texte von „Ausdruckstyp“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`;
-// jeder Aufruf liest sie neu.
+﻿/// <summary>Texte von „Typ des Ausdrucks“ im Editor auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte von „Ausdruckstyp“ im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt `TAtlasStrings.Language`;
+/// jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Editor.ExpressionType.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasExpressionTypeUiTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasExpressionTypeUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasExpressionTypeUiTextId; const AArgs: array of const): string; static;

@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Completion.Providers.Snippets;
-
-// Code-Vorlagen als Datenquelle der Vervollständigung (#51, #408): lokal,
-// ohne Server. Vorlagen stehen nur am Anfang einer Anweisung bzw. Deklaration
-// (vor dem getippten Wort nur Einrückung), nicht hinter einem Punkt, nicht in
-// Kommentaren oder Strings und nicht in Listen mit Auslösezeichen ("[", ";").
-// Die Liste filtert über das Kürzel; Detail ist der Name, das Detailpanel
-// zeigt Beschreibung und Text.
+﻿/// <summary>Code-Vorlagen als Datenquelle der Vervollständigung, lokal ohne Server.</summary>
+/// <remarks>
+/// Code-Vorlagen als Datenquelle der Vervollständigung (#51, #408): lokal,
+/// ohne Server. Vorlagen stehen nur am Anfang einer Anweisung bzw. Deklaration
+/// (vor dem getippten Wort nur Einrückung), nicht hinter einem Punkt, nicht in
+/// Kommentaren oder Strings und nicht in Listen mit Auslösezeichen ("[", ";").
+/// Die Liste filtert über das Kürzel; Detail ist der Name, das Detailpanel
+/// zeigt Beschreibung und Text.</remarks>
+unit Atlas.IDE.Editor.Completion.Providers.Snippets;
 
 interface
 
@@ -28,8 +29,10 @@ type
     function Fetch(const AContext: TAtlasContext; AData: TObject; const ACancelled: TAtlasCancelledFunc;
       const AEmit: TAtlasEmitProc; out AState: TAtlasFetchState): TAtlasCompletionItems; override;
   public
+    /// <summary>Quelle über die Vorlagen ASnippets, eingeschaltet.</summary>
     constructor Create(const ASnippets: TAtlasSnippetList);
     destructor Destroy; override;
+    /// <summary>Ersetzt die Vorlagen durch ASnippets; threadsicher.</summary>
     procedure SetSnippets(const ASnippets: TAtlasSnippetList);
     /// <summary>Alle Vorlagen der Quelle (Erzeugen-Menü, #719); threadsicher.</summary>
     function Snippets: TAtlasSnippetList;
@@ -37,6 +40,8 @@ type
     property Enabled: Boolean read FEnabled write FEnabled;
     /// <summary>Passt die Stelle? ALineBefore: Zeile bis zum Cursor, APrefix: getipptes Wort davor.</summary>
     class function IsSnippetContext(const ALineBefore, APrefix: string): Boolean; static;
+    /// <summary>Einträge der Liste zu ASnippets: Kürzel als Name, Name als Signatur, Beschreibung und Text als
+    /// Doku.</summary>
     class function Items(const ASnippets: TAtlasSnippetList): TAtlasCompletionItems; static;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.PopupPainter;
-
-// Vervollständigungs-Popup (#410), Stufe Zeichnen: Chips, Warnleiste, Überschriften, Zeilen mit Badge, Name,
-// Tags und Detail, Scrollleiste, Fußzeile, leerer Zustand, Detailpanel und Griff; dazu der Tooltip für gekürzte
-// Zeilen (#420). Kette und Aussehen: Atlas.IDE.Editor.Completion.Hosting.Popup.
+﻿/// <summary>Vervollständigungs-Popup, Stufe Zeichnen: Zeilen, Chips, Warnleiste, Fußzeile, Panel und Tooltip.</summary>
+/// <remarks>
+/// Vervollständigungs-Popup (#410), Stufe Zeichnen: Chips, Warnleiste, Überschriften, Zeilen mit Badge, Name,
+/// Tags und Detail, Scrollleiste, Fußzeile, leerer Zustand, Detailpanel und Griff; dazu der Tooltip für gekürzte
+/// Zeilen (#420). Kette und Aussehen: Atlas.IDE.Editor.Completion.Hosting.Popup.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.PopupPainter;
 
 interface
 
@@ -18,20 +19,31 @@ uses
   Atlas.IDE.Editor.Completion.Hosting.PopupLayout;
 
 type
+  /// <summary>Stufe Zeichnen des Vervollständigungs-Popups.</summary>
   TAtlasCompletionPopupPainter = class(TAtlasCompletionPopupLayout)
   protected
+    /// <summary>AColor gedämpft, wenn die laufende Zeile abgeschwächt wird; sonst unverändert.</summary>
     function Dim(AColor: TAtlasColor): TAtlasColor;
+    /// <summary>Zeichnet die Chip-Leiste und merkt die Klickflächen.</summary>
     procedure DrawChips;
+    /// <summary>Zeichnet die Warnleiste bei unvollständigem Code und merkt die Fläche der Zeilenangabe.</summary>
     procedure DrawSyntax;
+    /// <summary>Zeichnet die Gruppenüberschrift an APosition in der sichtbaren Zeile ARow.</summary>
     procedure DrawHeader(ARow, APosition: Integer);
     /// <summary>Marke ▸ links in der gewählten Zeile (#447).</summary>
     procedure DrawMarker(const ARow: TRect);
+    /// <summary>Zeichnet das Badge der Art von AItem; ARight ist sein rechter Rand.</summary>
     procedure DrawBadge(const ARow: TRect; const AItem: TAtlasCompletionItem; out ARight: Integer);
+    /// <summary>Zeichnet das Kontrollkästchen des Mengenmodus, angehakt mit AChecked.</summary>
     procedure DrawCheck(const ARow: TRect; AChecked: Boolean);
     /// <summary>Stern der Favoriten (#458) links in ARow: gefüllt = angeheftet, sonst nur der Umriss.</summary>
     procedure DrawStar(const ARow: TRect; AFilled: Boolean);
+    /// <summary>Zeichnet AName zwischen ALeft und ARight mit hervorgehobenen Treffern; gekürzt ohne
+    /// Hervorhebung.</summary>
     procedure DrawName(const AName: string; ALeft, ARight: Integer; const ARow: TRect; ATruncated: Boolean);
+    /// <summary>Zeichnet die umrandete Marke ATag ab ALeft in ARow.</summary>
     procedure DrawTag(const ATag: TAtlasTag; ALeft: Integer; const ARow: TRect);
+    /// <summary>Zeichnet den Eintrag an APosition in der sichtbaren Zeile ARow.</summary>
     procedure DrawRow(ARow, APosition: Integer);
     /// <summary>Auswahl (#447), Stern (#458) und Kontrollkästchen (#448) links; ARow.Left rückt dahinter.
     /// </summary>
@@ -42,18 +54,26 @@ type
       out ATruncated: Boolean): Integer;
     /// <summary>Merkt für den Tooltip (#420), ob die sichtbare Zeile ARow gekürzt ist.</summary>
     procedure MarkTruncated(ARow: Integer; ATruncated: Boolean);
+    /// <summary>Zeichnet die Scrollleiste, wenn nicht alle Zeilen passen.</summary>
     procedure DrawScrollBar;
+    /// <summary>Zeichnet die Fußzeile unter der Liste mit ALeft links und ARight rechts.</summary>
     procedure DrawFooter(const ALeft, ARight: string);
     /// <summary>Chips, Warnleiste, sichtbare Zeilen, Scrollleiste und Fußzeile.</summary>
     procedure DrawList;
+    /// <summary>Zeichnet den leeren Zustand.</summary>
     procedure PaintEmpty;
+    /// <summary>Zeichnet den Panelbereich mit den Details.</summary>
     procedure PaintPanel;
+    /// <summary>Zeichnet den Griff zum Ziehen der Breite unten rechts.</summary>
     procedure DrawGrip;
     procedure Paint; override;
     /// <summary>Sichtbare Zeile unter der Maus, wenn sie ein gekürzter Eintrag ist.</summary>
     function TipRow(out ARow: Integer): Boolean;
+    /// <summary>Zeigt nach kurzer Ruhe den Tooltip zur gekürzten Zeile unter der Maus.</summary>
     procedure TipTimer(Sender: TObject);
+    /// <summary>Blendet den Tooltip aus.</summary>
     procedure HideTip;
+    /// <summary>Maus verlässt das Fenster: Tooltip und Stern beim Überfahren ausblenden.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   public
     constructor Create(AOwner: TComponent); override;
@@ -69,8 +89,11 @@ type
     property ManualListWidth: Integer read FManualListWidth write FManualListWidth;
     /// <summary>Breite des Panels in logischen Pixeln (#416).</summary>
     property PanelWidthSetting: Integer read FPanel.Width write FPanel.Width;
+    /// <summary>Panel eingeklappt (#428).</summary>
     property PanelCollapsed: Boolean read FPanel.Collapsed write FPanel.Collapsed;
+    /// <summary>Breite von Liste oder Panel geändert; der Aufrufer speichert sie.</summary>
     property OnWidthsChanged: TAtlasWidthsEvent read FEvents.OnWidthsChanged write FEvents.OnWidthsChanged;
+    /// <summary>Panel ein- oder ausgeklappt; der Aufrufer speichert den Zustand.</summary>
     property OnPanelToggled: TAtlasPanelEvent read FEvents.OnPanelToggled write FEvents.OnPanelToggled;
   end;
 

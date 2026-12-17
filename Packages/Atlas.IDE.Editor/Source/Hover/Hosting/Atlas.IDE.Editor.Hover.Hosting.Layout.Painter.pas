@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.Layout.Painter;
-
-// Grundlage des Hover-Satzes ohne VCL: Zeichenbausteine und Klickflächen sammeln, Schriften und Maße über den
-// Mess-Rückruf, Linien, Balken, umbrochener Block und Fließtext mit Verweisen und Hervorhebung unter der Maus.
-// Die Abschnitte setzt Atlas.IDE.Editor.Hover.Hosting.Layout, die published-Mitglieder
-// Atlas.IDE.Editor.Hover.Hosting.Layout.Members.
+﻿/// <summary>Grundlage des Hover-Satzes ohne VCL: Bausteine, Klickflächen, Maße, Linien, Block und Fließtext.</summary>
+/// <remarks>
+/// Grundlage des Hover-Satzes ohne VCL: Zeichenbausteine und Klickflächen sammeln, Schriften und Maße über den
+/// Mess-Rückruf, Linien, Balken, umbrochener Block und Fließtext mit Verweisen und Hervorhebung unter der Maus.
+/// Die Abschnitte setzt Atlas.IDE.Editor.Hover.Hosting.Layout, die published-Mitglieder
+/// Atlas.IDE.Editor.Hover.Hosting.Layout.Members.</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.Layout.Painter;
 
 interface
 
@@ -65,29 +66,44 @@ type
     FLeft, FRight, FY, FX, FRowHeight, FLineHeight: Integer;
     FFlowFont: TAtlasHoverFont;
     FNoWrap: Boolean;
+    /// <summary>AValue logische Pixel in Gerätepixeln der Eingabe.</summary>
     function Scale(AValue: Integer): Integer;
+    /// <summary>Zeilenhöhe der Schrift AFace.</summary>
     function Height(const AFace: TAtlasHoverFace): Integer;
+    /// <summary>Breite von AText in der Schrift AFace.</summary>
     function Width(const AFace: TAtlasHoverFace; const AText: string): Integer;
+    /// <summary>Neuer Baustein der Art AKind in ARect mit Farbe AColor.</summary>
     class function NewItem(AKind: TAtlasHoverItemKind; const ARect: TRect; AColor: TAtlasColor): TAtlasHoverItem;
       static;
+    /// <summary>Hängt AItem an die Bausteine an.</summary>
     procedure Add(const AItem: TAtlasHoverItem);
+    /// <summary>Fügt AItem an Stelle AAt in die Bausteine ein.</summary>
     procedure Insert(AAt: Integer; const AItem: TAtlasHoverItem);
+    /// <summary>Hängt eine Klickfläche AKind mit Index AIndex in ARect an.</summary>
     procedure AddHit(AKind: TAtlasHoverHitKind; AIndex: Integer; const ARect: TRect);
+    /// <summary>Hängt den Text AText bei (AX, AY) in Schrift AFace und Farbe AColor an.</summary>
     procedure AddText(AX, AY: Integer; const AText: string; const AFace: TAtlasHoverFace; AColor: TAtlasColor);
     /// <summary>Text in kleiner UI-Schrift eine Zeile tiefer; '' ohne Wirkung.</summary>
     procedure AddSmallLine(const AText: string);
+    /// <summary>Hängt eine waagrechte Linie von ALeft bis ARight bei ATop an.</summary>
     procedure AddLine(ALeft, ATop, ARight: Integer; AColor: TAtlasColor);
+    /// <summary>Trennlinie über die ganze Breite bei ATop.</summary>
     procedure HorizontalLine(ATop: Integer);
     /// <summary>Senkrechter Farbbalken links neben einem Abschnitt ab ATop.</summary>
     procedure SideBar(ATop: Integer; AColor: TAtlasColor);
+    /// <summary>Setzt AText als umbrochenen Block; AMaxLines &gt; 0 kürzt auf so viele Zeilen.</summary>
     procedure Block(const AText: string; AColor: TAtlasColor; AMaxLines: Integer);
+    /// <summary>Setzt AText als Fließtext mit Umbruch; AHot gibt Klickfläche und Hervorhebung unter der Maus.</summary>
     procedure Flow(const AText: string; AColor: TAtlasColor; ABold: Boolean; const AHot: TAtlasHoverHotSpot); overload;
+    /// <summary>Setzt AText als Fließtext mit Umbruch, ohne Klickfläche.</summary>
     procedure Flow(const AText: string; AColor: TAtlasColor; ABold: Boolean); overload;
     /// <summary>Fließtext als Verweis mit Klickfläche ACode in AColor.</summary>
     procedure FlowLink(const AText: string; AColor: TAtlasColor; AKind: TAtlasHoverHitKind; ACode: Integer);
+    /// <summary>Beendet die Fließtextzeile: nächste Zeile, links beginnend.</summary>
     procedure EndFlow;
     /// <summary>Zeile mit kleinen Verweisen beginnen; liefert die bisherige Schrift für EndLinkRow.</summary>
     function BeginLinkRow: TAtlasHoverFont;
+    /// <summary>Beendet die Verweiszeile und stellt die Schrift AOldFont wieder her.</summary>
     procedure EndLinkRow(AOldFont: TAtlasHoverFont);
     /// <summary>AText, auf AMax Pixel gekürzt (mit „…“); '' ohne Platz.</summary>
     function Clipped(const AFace: TAtlasHoverFace; const AText: string; AMax: Integer): string;
@@ -101,6 +117,7 @@ type
     class procedure MakeHot(var AItem: TAtlasHoverItem; AKind: TAtlasHoverHitKind; AIndex: Integer;
       AColor: TAtlasColor); static;
   public
+    /// <summary>Satz für AInput, gemessen über AMeasure.</summary>
     constructor Create(const AInput: TAtlasHoverInput; const AMeasure: IAtlasHoverMeasure);
   end;
 
