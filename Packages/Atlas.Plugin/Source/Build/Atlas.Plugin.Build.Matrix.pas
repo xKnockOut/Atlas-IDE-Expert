@@ -1,12 +1,16 @@
-﻿unit Atlas.Plugin.Build.Matrix;
-
-// Alle Konfigurationen und Plattformen bauen (#553), Rechnung ohne VCL und Open Tools API:
-// - Kombinationen aus Konfiguration und Plattform („Debug|Win32“), die Einstellung build.matrix als Text („Debug|Win32,
-//   Release|Win64“; leer = alle Kombinationen des Projekts), Auswahl aus dem, was das Projekt kennt.
-// - Zeilen des Ergebnisses: Zustand, Dauer, Zahl der Fehler, Warnungen und Hinweise und die Meldungen des Laufs.
-// - Meldungen, die nur in einer Kombination vorkommen („nur hier“): Zwei Meldungen gelten als dieselbe, wenn Nummer,
-//   Dateiname (ohne Ordner), Zeile und Text gleich sind. Verglichen werden nur Zeilen, die tatsächlich gebaut wurden,
-//   und nur, wenn es mindestens zwei sind.
+﻿/// <summary>Rechnung von „Alle Konfigurationen und Plattformen bauen“: Kombinationen, Auswahl und
+/// Ergebniszeilen.</summary>
+/// <remarks>
+/// Alle Konfigurationen und Plattformen bauen (#553), Rechnung ohne VCL und Open Tools API:
+/// - Kombinationen aus Konfiguration und Plattform („Debug|Win32“), die Einstellung build.matrix als Text
+/// („Debug|Win32,
+///   Release|Win64“; leer = alle Kombinationen des Projekts), Auswahl aus dem, was das Projekt kennt.
+/// - Zeilen des Ergebnisses: Zustand, Dauer, Zahl der Fehler, Warnungen und Hinweise und die Meldungen des Laufs.
+/// - Meldungen, die nur in einer Kombination vorkommen („nur hier“): Zwei Meldungen gelten als dieselbe, wenn Nummer,
+///   Dateiname (ohne Ordner), Zeile und Text gleich sind. Verglichen werden nur Zeilen, die tatsächlich gebaut wurden,
+///   und nur, wenn es mindestens zwei sind.
+/// </remarks>
+unit Atlas.Plugin.Build.Matrix;
 
 interface
 

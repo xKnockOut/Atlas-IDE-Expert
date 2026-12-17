@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.Build.Messages;
-
-// Compilermeldungen der IDE (#528), ohne Open Tools API: Modell, Zerlegung
-// von "E2003 Undeklarierter Bezeichner …" in Code und Text, Schweregrad aus
-// der Art der IDE (msgError, msgWarning …) bzw. ersatzweise aus dem Code, und
-// die Parameter der Benachrichtigung atlas/compilerMessages an den Server.
-// Der Code ist der Schlüssel, nicht der (deutsche oder englische) Text.
-// Die IDE nennt Dateien teils ohne Pfad ("Gallery.Main.pas"); Resolve macht
-// daraus volle Pfade, damit der Server die Meldung der Datei zuordnet (#398).
+﻿/// <summary>Compilermeldungen der IDE: Modell, Zerlegung in Code und Text, Schweregrad und Meldung an den
+/// Server.</summary>
+/// <remarks>
+/// Compilermeldungen der IDE (#528), ohne Open Tools API: Modell, Zerlegung
+/// von "E2003 Undeklarierter Bezeichner …" in Code und Text, Schweregrad aus
+/// der Art der IDE (msgError, msgWarning …) bzw. ersatzweise aus dem Code, und
+/// die Parameter der Benachrichtigung atlas/compilerMessages an den Server.
+/// Der Code ist der Schlüssel, nicht der (deutsche oder englische) Text.
+/// Die IDE nennt Dateien teils ohne Pfad ("Gallery.Main.pas"); Resolve macht
+/// daraus volle Pfade, damit der Server die Meldung der Datei zuordnet (#398).
+/// </remarks>
+unit Atlas.Plugin.Build.Messages;
 
 interface
 
@@ -27,6 +30,7 @@ type
     /// <summary>Meldung aus den Feldern einer Zeile des Meldungsfensters.</summary>
     class function FromIde(const AKind, AMessage, AFileName: string; ALine, AColumn: Integer): TAtlasCompilerMessage;
       static;
+    /// <summary>Schweregrad ASeverity als Text für den Server.</summary>
     class function SeverityText(ASeverity: TAtlasCompilerSeverity): string; static;
     /// <summary>Dateiname ohne Ordner; trennt an \ und /, gleich auf welchem System.</summary>
     class function PlainFileName(const AFileName: string): string; static;

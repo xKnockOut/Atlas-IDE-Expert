@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Calls.Optional;
-
-// Rückrufe, die gesetzt sein können oder nicht: Ereignisse von Fenstern und Leisten (TProc) und das Meldungsziel
-// eines Dienstes (TProc<string>), das ein Modul beim Start setzt und beim Stoppen wieder leert. Nicht gesetzt
-// heißt: nichts tun. Base und Module rufen solche Rückrufe nur hierüber auf, statt die Prüfung je Unit zu
-// wiederholen.
+﻿/// <summary>Rückrufe, die gesetzt sein können oder nicht; nicht gesetzt heißt nichts tun.</summary>
+/// <remarks>
+/// Rückrufe, die gesetzt sein können oder nicht: Ereignisse von Fenstern und Leisten (TProc) und das Meldungsziel
+/// eines Dienstes (TProc&lt;string&gt;), das ein Modul beim Start setzt und beim Stoppen wieder leert. Nicht gesetzt
+/// heißt: nichts tun. Base und Module rufen solche Rückrufe nur hierüber auf, statt die Prüfung je Unit zu
+/// wiederholen.
+/// </remarks>
+unit Atlas.Plugin.Calls.Optional;
 
 interface
 

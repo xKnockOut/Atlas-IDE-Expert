@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Diagnostics.UserIdle;
-
-// Zeit seit der letzten Eingabe in Windows (Maus oder Tastatur, auch in
-// anderen Programmen). LASTINPUTINFO.dwTime ist ein Stand des 32-Bit-
-// Tickzählers; deshalb rechnet nur diese Unit mit GetTickCount, über den
-// Überlauf nach 49,7 Tagen hinweg. Sonst gilt TAtlasTicks (64 Bit).
+﻿/// <summary>Zeit seit der letzten Eingabe in Windows, auch in anderen Programmen.</summary>
+/// <remarks>
+/// Zeit seit der letzten Eingabe in Windows (Maus oder Tastatur, auch in
+/// anderen Programmen). LASTINPUTINFO.dwTime ist ein Stand des 32-Bit-
+/// Tickzählers; deshalb rechnet nur diese Unit mit GetTickCount, über den
+/// Überlauf nach 49,7 Tagen hinweg. Sonst gilt TAtlasTicks (64 Bit).
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.UserIdle;
 
 interface
 

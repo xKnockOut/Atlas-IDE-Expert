@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Diagnostics.Shutdown;
-
-// Gemeinsames Abbruchsignal aller Hintergrund-Threads des Plugins (#493).
-// Beim Schließen der IDE und beim Entladen des Packages setzt die Komposition
-// das Signal als Erstes; jedes Warten in einem Hintergrund-Thread (Antwort
-// des Servers, Takt eines Wächters, Zeitlimit-Arbeiter) wartet über WaitFor
-// bzw. Wait und kehrt dann sofort zurück. So enden alle Threads innerhalb von
-// StopMs, auch wenn eine Anfrage an den Server noch Sekunden Zeitlimit hätte.
+﻿/// <summary>Gemeinsames Abbruchsignal aller Hintergrund-Threads des Plugins.</summary>
+/// <remarks>
+/// Gemeinsames Abbruchsignal aller Hintergrund-Threads des Plugins (#493).
+/// Beim Schließen der IDE und beim Entladen des Packages setzt die Komposition
+/// das Signal als Erstes; jedes Warten in einem Hintergrund-Thread (Antwort
+/// des Servers, Takt eines Wächters, Zeitlimit-Arbeiter) wartet über WaitFor
+/// bzw. Wait und kehrt dann sofort zurück. So enden alle Threads innerhalb von
+/// StopMs, auch wenn eine Anfrage an den Server noch Sekunden Zeitlimit hätte.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Shutdown;
 
 interface
 
@@ -24,12 +26,15 @@ type
   private class var
     FEvent: TEvent;
   public
+    /// <summary>Ereignis des Signals anlegen.</summary>
     class constructor Create;
+    /// <summary>Ereignis des Signals freigeben.</summary>
     class destructor Destroy;
     /// <summary>Abbruch für alle Threads auslösen (Entladen, IDE schließen).</summary>
     class procedure Signal; static;
     /// <summary>Nach dem Laden: Signal zurücknehmen.</summary>
     class procedure Reset; static;
+    /// <summary>Wurde das Abbruchsignal gegeben?</summary>
     class function Signalled: Boolean; static;
     /// <summary>Bis zu AMs warten; True, wenn dabei das Abbruchsignal kam.</summary>
     class function Wait(AMs: Cardinal): Boolean; static;

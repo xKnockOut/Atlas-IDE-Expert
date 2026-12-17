@@ -1,16 +1,18 @@
-﻿unit Atlas.Plugin.Diagnostics.LogRedaction;
-
-// Anonymes Plugin-Protokoll (atlas.log, #1478), ohne VCL und Open Tools API.
-// Die Stelle, an der eine Zeile entsteht, kennzeichnet Namen, Pfade und
-// fremden Text (Atlas.Text.LogMarks); Redact ersetzt sie vor dem Schreiben:
-// - Name zu name#N, Pfad zu datei#N mit Endung, Text zu text#N. Gleiche Werte
-//   bekommen im Lauf dieselbe Nummer, damit Zeilen zusammen lesbar bleiben.
-//   Nach MaxLabels verschiedenen Werten gibt es nur noch <name>, <datei> und
-//   <text> (der Speicher wächst nicht ohne Grenze).
-// - Danach als Netz für Zeilen ohne Kennzeichen: absolute Pfade zu <pfad>,
-//   Benutzer-, Rechner- und Domänenname zu <benutzer> (Atlas.Text.Anonymize).
-// Mit Names (Einstellung diagnostics.log.names, Vorgabe aus) schreibt das
-// Protokoll Klarnamen; dann entfallen nur die Kennzeichen. Threadsicher.
+﻿/// <summary>Anonymes Plugin-Protokoll: gekennzeichnete Namen, Pfade und Texte vor dem Schreiben ersetzen.</summary>
+/// <remarks>
+/// Anonymes Plugin-Protokoll (atlas.log, #1478), ohne VCL und Open Tools API.
+/// Die Stelle, an der eine Zeile entsteht, kennzeichnet Namen, Pfade und
+/// fremden Text (Atlas.Text.LogMarks); Redact ersetzt sie vor dem Schreiben:
+/// - Name zu name#N, Pfad zu datei#N mit Endung, Text zu text#N. Gleiche Werte
+///   bekommen im Lauf dieselbe Nummer, damit Zeilen zusammen lesbar bleiben.
+///   Nach MaxLabels verschiedenen Werten gibt es nur noch &lt;name&gt;, &lt;datei&gt; und
+///   &lt;text&gt; (der Speicher wächst nicht ohne Grenze).
+/// - Danach als Netz für Zeilen ohne Kennzeichen: absolute Pfade zu &lt;pfad&gt;,
+///   Benutzer-, Rechner- und Domänenname zu &lt;benutzer&gt; (Atlas.Text.Anonymize).
+/// Mit Names (Einstellung diagnostics.log.names, Vorgabe aus) schreibt das
+/// Protokoll Klarnamen; dann entfallen nur die Kennzeichen. Threadsicher.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.LogRedaction;
 
 interface
 
@@ -29,8 +31,11 @@ type
     FLabels: TDictionary<string, Integer>;
     FIdentity: TArray<string>;
     FNames: Boolean;
+    /// <summary>Ersatz für AValue der Art AKind; gleiche Werte bekommen dieselbe Nummer.</summary>
     function LabelOf(AKind: TLogMarkKind; const AValue: string): string;
+    /// <summary>Werden Klarnamen geschrieben?</summary>
     function GetNames: Boolean;
+    /// <summary>Klarnamen schreiben bzw. ersetzen.</summary>
     procedure SetNames(AValue: Boolean);
   public
     /// <summary>AIdentity: Benutzer-, Rechner- und Domänenname; Einträge unter drei Zeichen zählen nicht.</summary>

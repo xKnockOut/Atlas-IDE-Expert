@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Build.LongBuild;
-
-// Entscheidung der Benachrichtigung „langer Build fertig“ (#535), ohne VCL und Open Tools API: Ein Build des
-// Benutzers, der länger als build.notifyAfterSeconds gedauert hat, meldet sein Ende außerhalb der IDE, wenn die IDE
-// beim Ende nicht im Vordergrund ist (blinkende Taskleiste, Windows-Benachrichtigung). Atlas' eigene
-// Hintergrundprüfungen (#548) lösen nie etwas aus; die Kompilierungen der Code Insight erreichen die Ereignisse
-// nicht. Schwelle 0 schaltet die Funktion ab.
+﻿/// <summary>Entscheidung über die Benachrichtigung „langer Build fertig“ außerhalb der IDE.</summary>
+/// <remarks>
+/// Entscheidung der Benachrichtigung „langer Build fertig“ (#535), ohne VCL und Open Tools API: Ein Build des
+/// Benutzers, der länger als build.notifyAfterSeconds gedauert hat, meldet sein Ende außerhalb der IDE, wenn die IDE
+/// beim Ende nicht im Vordergrund ist (blinkende Taskleiste, Windows-Benachrichtigung). Atlas' eigene
+/// Hintergrundprüfungen (#548) lösen nie etwas aus; die Kompilierungen der Code Insight erreichen die Ereignisse
+/// nicht. Schwelle 0 schaltet die Funktion ab.
+/// </remarks>
+unit Atlas.Plugin.Build.LongBuild;
 
 interface
 

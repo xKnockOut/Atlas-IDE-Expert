@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.Completion.SavedFavorites;
-
-// Angeheftete Favoriten (#458) für die IDE: eine Instanz für das ganze Plugin, gelesen aus
-// %APPDATA%\Atlas\favorites.json beim ersten Zugriff (neben usage.json der lernenden Gewichtung, #418) und
-// nach jeder Änderung sofort gespeichert, damit ein Absturz der IDE keinen Favoriten kostet. Eine unbrauchbare
-// Datei legt TAtlasDataFile als favorites.json.defekt beiseite, eine gesperrte bleibt unverändert. Die
-// Einstellungsseite listet und entfernt sie über Items und Remove. Andere Teile des Plugins (etwa der Reiter
-// „Gemerkt“ der Willkommensseite, #755) lesen die Datei über FileName und TAtlasFavorites.LoadFromFile, ohne
-// Server.
+﻿/// <summary>Angeheftete Favoriten für die IDE: eine Instanz, gelesen aus favorites.json und nach jeder Änderung
+/// gespeichert.</summary>
+/// <remarks>
+/// Angeheftete Favoriten (#458) für die IDE: eine Instanz für das ganze Plugin, gelesen aus
+/// %APPDATA%\Atlas\favorites.json beim ersten Zugriff (neben usage.json der lernenden Gewichtung, #418) und
+/// nach jeder Änderung sofort gespeichert, damit ein Absturz der IDE keinen Favoriten kostet. Eine unbrauchbare
+/// Datei legt TAtlasDataFile als favorites.json.defekt beiseite, eine gesperrte bleibt unverändert. Die
+/// Einstellungsseite listet und entfernt sie über Items und Remove. Andere Teile des Plugins (etwa der Reiter
+/// „Gemerkt“ der Willkommensseite, #755) lesen die Datei über FileName und TAtlasFavorites.LoadFromFile, ohne
+/// Server.
+/// </remarks>
+unit Atlas.Plugin.Completion.SavedFavorites;
 
 interface
 
@@ -20,6 +23,7 @@ type
   public
     /// <summary>%APPDATA%\Atlas\favorites.json.</summary>
     class function FileName: string; static;
+    /// <summary>Die Instanz der Favoriten; beim ersten Zugriff aus der Datei gelesen.</summary>
     class function Instance: TAtlasFavorites; static;
     /// <summary>Speichert, wenn sich etwas geändert hat; Fehler stören die IDE nie.</summary>
     class procedure Save; static;
@@ -27,6 +31,7 @@ type
     class function Items: TArray<TAtlasFavorite>; static;
     /// <summary>Löst die Favoriten mit den Schlüsseln AKeys und speichert.</summary>
     class procedure Remove(const AKeys: TArray<string>); static;
+    /// <summary>Die Instanz freigeben (beim Entladen).</summary>
     class procedure Release; static;
   end;
 

@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Completion.Width;
-
-// Breite des Vervollständigungs-Popups (#416) ohne Fenster: Die Liste wird so
-// breit wie ihr breitester sichtbarer Eintrag, innerhalb fester Grenzen. Sie
-// wächst sofort, schrumpft während einer Sitzung aber nicht (sonst springt
-// das Popup beim Filtern von "A" zu "Add"). Eine von Hand gezogene Breite hat
-// Vorrang vor der Automatik; 0 heißt automatisch. Liste und Detailpanel haben
-// eigene Grenzen. Alle Werte in logischen Pixeln, Skalieren macht das Fenster.
+﻿/// <summary>Breite des Vervollständigungs-Popups aus dem breitesten sichtbaren Eintrag, innerhalb fester
+/// Grenzen.</summary>
+/// <remarks>
+/// Breite des Vervollständigungs-Popups (#416) ohne Fenster: Die Liste wird so
+/// breit wie ihr breitester sichtbarer Eintrag, innerhalb fester Grenzen. Sie
+/// wächst sofort, schrumpft während einer Sitzung aber nicht (sonst springt
+/// das Popup beim Filtern von "A" zu "Add"). Eine von Hand gezogene Breite hat
+/// Vorrang vor der Automatik; 0 heißt automatisch. Liste und Detailpanel haben
+/// eigene Grenzen. Alle Werte in logischen Pixeln, Skalieren macht das Fenster.
+/// </remarks>
+unit Atlas.Plugin.Completion.Width;
 
 interface
 

@@ -1,16 +1,18 @@
-﻿unit Atlas.Plugin.Commands.CustomKeys;
-
-// Frei zugewiesene Tastenkürzel für Befehle der Befehlspalette (#2938), Teil
-// ohne VCL und Open Tools API. Die Einstellung keys.commands (Registry
-// CommandKeys) hält je Befehl „Befehlskennung=Taste“, durch „;“ getrennt, die
-// Taste als TShortCut-Zahl wie die übrigen Tasten (#494), etwa
-// „Atlas.FindMethod=16452“. Befehle mit eigener Einstellung keys.* stehen hier
-// nicht. Beim Lesen fallen leere Kennungen, Taste 0 und unlesbare Einträge
-// weg; eine Kennung gilt einmal (die letzte, Groß-/Kleinschreibung egal).
-// Format schreibt in der Reihenfolge der Liste.
-// Capture entscheidet im Zuweisungsdialog, welcher Tastendruck als Taste gilt:
-// Umschalttasten allein nie, Buchstaben, Ziffern und Zeichen nur mit Strg oder
-// Alt (sonst ginge das Tippen im Editor verloren), F1–F24 auch allein.
+﻿/// <summary>Frei zugewiesene Tastenkürzel für Befehle der Befehlspalette (keys.commands).</summary>
+/// <remarks>
+/// Frei zugewiesene Tastenkürzel für Befehle der Befehlspalette (#2938), Teil
+/// ohne VCL und Open Tools API. Die Einstellung keys.commands (Registry
+/// CommandKeys) hält je Befehl „Befehlskennung=Taste“, durch „;“ getrennt, die
+/// Taste als TShortCut-Zahl wie die übrigen Tasten (#494), etwa
+/// „Atlas.FindMethod=16452“. Befehle mit eigener Einstellung keys.* stehen hier
+/// nicht. Beim Lesen fallen leere Kennungen, Taste 0 und unlesbare Einträge
+/// weg; eine Kennung gilt einmal (die letzte, Groß-/Kleinschreibung egal).
+/// Format schreibt in der Reihenfolge der Liste.
+/// Capture entscheidet im Zuweisungsdialog, welcher Tastendruck als Taste gilt:
+/// Umschalttasten allein nie, Buchstaben, Ziffern und Zeichen nur mit Strg oder
+/// Alt (sonst ginge das Tippen im Editor verloren), F1–F24 auch allein.
+/// </remarks>
+unit Atlas.Plugin.Commands.CustomKeys;
 
 interface
 
@@ -20,6 +22,7 @@ type
     CommandId: string;
     /// <summary>TShortCut; 0 = keine Taste.</summary>
     Key: Word;
+    /// <summary>Zuordnung des Befehls ACommandId zur Taste AKey (TShortCut).</summary>
     class function Create(const ACommandId: string; AKey: Word): TAtlasCommandKey; static;
   end;
 

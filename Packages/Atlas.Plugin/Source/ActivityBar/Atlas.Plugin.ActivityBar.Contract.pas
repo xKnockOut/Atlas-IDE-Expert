@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.ActivityBar.Contract;
-
-// Contract des Plugin-Features ActivityBar (#3055): Seite einer Aktivitätsleiste, Klickverhalten und Kontext der
-// Belegung. Der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.ActivityBar) nennt damit Vorgabe-Seite und
-// Vorgabe-Kontexte eines Eintrags; Belegung und Klickentscheidung (Atlas.Plugin.ActivityBar.Layout) rechnen damit.
+﻿/// <summary>Vertrag der Aktivitätsleisten: Seite einer Leiste, Klickverhalten und Kontext der Belegung.</summary>
+/// <remarks>
+/// Contract des Plugin-Features ActivityBar (#3055): Seite einer Aktivitätsleiste, Klickverhalten und Kontext der
+/// Belegung. Der Vertrag zwischen Modulen (Atlas.IDE.Base.Foundation.ActivityBar) nennt damit Vorgabe-Seite und
+/// Vorgabe-Kontexte eines Eintrags; Belegung und Klickentscheidung (Atlas.Plugin.ActivityBar.Layout) rechnen damit.
+/// </remarks>
+unit Atlas.Plugin.ActivityBar.Contract;
 
 interface
 

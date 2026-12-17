@@ -1,32 +1,34 @@
-﻿unit Atlas.Plugin.Diagnostics.Hangs;
-
-// Einfrier-Wächter (#501), Teil ohne Windows und Open Tools API:
-// - TAtlasActivity: Atlas-Arbeit im Hauptthread meldet sich mit Scope an; der
-//   Wächter liest den Namen aus seinem Thread (threadsicher, ohne zu warten).
-//   Während des Starts zählt TimeInto die Dauer jeder äußersten Aktion zu den
-//   Startanteilen. Running ergänzt die laufende Funktion
-//   aus TAtlasGuard.Run, wenn keine Aktion angemeldet ist (#1988).
-// - TAtlasHangMonitor: Schwelle, Statistik je Sitzung und Bericht.
-// - TAtlasStackScan: ordnet Adressen eines rohen Stapelabzugs Modulen zu
-//   (Modul+Offset), ohne Symbole; der Bericht zeigt so, ob Atlas beteiligt ist.
-//   Angezeigt werden die obersten 24 Rahmen; ob Atlas beteiligt ist, sucht
-//   FirstIn über den ganzen Abzug (#1989). Vorher zählte ein Hänger ohne
-//   Atlas-Rahmen unter den obersten 24 als „ohne Atlas“, etwa wenn Atlas eine
-//   lange Arbeit der IDE aufrief und deren Stapel tiefer war.
-//   Der Abzug ist roh: Neben Rücksprungadressen liegen dort Zeiger auf Daten
-//   (Klassen, Konstanten, Modul-Handles). Zählen dürfen nur Adressen im Code
-//   eines Moduls (CodeStart/CodeSize); sonst hieß „Atlas im Aufrufstapel“ oft
-//   nur, dass ein Zeiger in die Daten von Atlas auf dem Stapel lag.
-//   Ebenso wenig zählen Bereiche, die nur durchreichen (AIgnore, etwa der Hook
-//   der Nachrichtenschleifen aus den Plugin-Zeiten): Er läuft bei jeder
-//   gesendeten Nachricht, und seine Rücksprungadressen bleiben in Stapelresten
-//   liegen; ein Hänger der IDE beim Öffnen eines großen Formulars hieß so
-//   „Atlas im Aufrufstapel“ (#3504).
-// - Das Protokoll muss sich weitergeben lassen: Vom Vordergrundfenster steht
-//   nur die Art darin (TAtlasHangWindow), nie der Titel; der nannte Projekt-
-//   und Formularnamen oder den Titel eines fremden Programms. Module außerhalb
-//   von IDE und Windows (Packages aus Nutzerprojekten, Fremdkomponenten)
-//   heißen in Rahmen cOtherModule (TAtlasStackScan.PublicName).
+﻿/// <summary>Einfrier-Wächter: laufende Atlas-Arbeit im Hauptthread und Auswertung von Hängern.</summary>
+/// <remarks>
+/// Einfrier-Wächter (#501), Teil ohne Windows und Open Tools API:
+/// - TAtlasActivity: Atlas-Arbeit im Hauptthread meldet sich mit Scope an; der
+///   Wächter liest den Namen aus seinem Thread (threadsicher, ohne zu warten).
+///   Während des Starts zählt TimeInto die Dauer jeder äußersten Aktion zu den
+///   Startanteilen. Running ergänzt die laufende Funktion
+///   aus TAtlasGuard.Run, wenn keine Aktion angemeldet ist (#1988).
+/// - TAtlasHangMonitor: Schwelle, Statistik je Sitzung und Bericht.
+/// - TAtlasStackScan: ordnet Adressen eines rohen Stapelabzugs Modulen zu
+///   (Modul+Offset), ohne Symbole; der Bericht zeigt so, ob Atlas beteiligt ist.
+///   Angezeigt werden die obersten 24 Rahmen; ob Atlas beteiligt ist, sucht
+///   FirstIn über den ganzen Abzug (#1989). Vorher zählte ein Hänger ohne
+///   Atlas-Rahmen unter den obersten 24 als „ohne Atlas“, etwa wenn Atlas eine
+///   lange Arbeit der IDE aufrief und deren Stapel tiefer war.
+///   Der Abzug ist roh: Neben Rücksprungadressen liegen dort Zeiger auf Daten
+///   (Klassen, Konstanten, Modul-Handles). Zählen dürfen nur Adressen im Code
+///   eines Moduls (CodeStart/CodeSize); sonst hieß „Atlas im Aufrufstapel“ oft
+///   nur, dass ein Zeiger in die Daten von Atlas auf dem Stapel lag.
+///   Ebenso wenig zählen Bereiche, die nur durchreichen (AIgnore, etwa der Hook
+///   der Nachrichtenschleifen aus den Plugin-Zeiten): Er läuft bei jeder
+///   gesendeten Nachricht, und seine Rücksprungadressen bleiben in Stapelresten
+///   liegen; ein Hänger der IDE beim Öffnen eines großen Formulars hieß so
+///   „Atlas im Aufrufstapel“ (#3504).
+/// - Das Protokoll muss sich weitergeben lassen: Vom Vordergrundfenster steht
+///   nur die Art darin (TAtlasHangWindow), nie der Titel; der nannte Projekt-
+///   und Formularnamen oder den Titel eines fremden Programms. Module außerhalb
+///   von IDE und Windows (Packages aus Nutzerprojekten, Fremdkomponenten)
+///   heißen in Rahmen cOtherModule (TAtlasStackScan.PublicName).
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Hangs;
 
 interface
 
@@ -51,7 +53,9 @@ type
     /// <summary>ATimed: äußerste Aktion, begonnen bei AStarted (Uhr der Startanteile).</summary>
     class procedure Leave(const AName: string; ATimed: Boolean; AStarted: Int64); static;
   public
+    /// <summary>Sperre der angemeldeten Aktionen anlegen.</summary>
     class constructor Create;
+    /// <summary>Sperre der angemeldeten Aktionen freigeben.</summary>
     class destructor Destroy;
     /// <summary>Meldet AName an, bis das Ergebnis freigegeben wird (Ende der Routine).</summary>
     class function Scope(const AName: string): IInterface; static;
@@ -74,6 +78,7 @@ type
   TAtlasCodeRange = record
     Start: UInt64;
     Size: UInt64;
+    /// <summary>Liegt AAddress im Bereich?</summary>
     function Holds(AAddress: UInt64): Boolean;
   end;
 
@@ -162,6 +167,7 @@ type
     FWithAtlas: Integer;
     FLongestMs: Int64;
   public
+    /// <summary>Wächter mit der Schwelle AThresholdMs für einen Hänger.</summary>
     constructor Create(AThresholdMs: Integer); overload;
     /// <summary>Wie oben mit AThresholdMs = 500.</summary>
     constructor Create; overload;
@@ -174,8 +180,11 @@ type
     /// <summary>Atlas-Teil des Stapels für den Diagnosebericht (#3291): die Atlas-Rahmen aus Frames (höchstens
     /// cReportFrames), ohne einen darin AtlasFrame, und die Zahl der Rahmen anderer Module darüber.</summary>
     class function AtlasPart(const AHang: TAtlasHang): TAtlasHangFrames; static;
+    /// <summary>Ab so vielen ms gilt ein Stillstand als Hänger.</summary>
     property ThresholdMs: Integer read FThresholdMs write FThresholdMs;
+    /// <summary>Anzahl der Hänger in dieser Sitzung.</summary>
     property Count: Integer read FCount;
+    /// <summary>Anzahl der Hänger, an denen Atlas beteiligt war.</summary>
     property WithAtlas: Integer read FWithAtlas;
   end;
 

@@ -1,43 +1,45 @@
-﻿unit Atlas.Plugin.Commands.Usage;
-
-// Nutzung je Befehl (#600, #757), ohne VCL und Open Tools API: wie oft ein
-// Befehl der IDE oder von Atlas per Maus (Hauptmenü, Kontextmenü,
-// Werkzeugleiste, Befehlspalette, Willkommensseite) und wie oft über sein
-// Tastenkürzel aufgerufen wurde und wann zuletzt, dazu der letzte
-// Tastenkürzel-Tipp und „Nicht mehr zeigen“. Die Tastenkürzel-Tipps (#600)
-// entscheiden damit, die Tastenkürzel-Übersicht (#520) zeigt „selten per
-// Tastatur genutzt“, und die Karte „Atlas entdecken“ (#757) wählt danach
-// ihren Tipp. Beide teilen sich diese eine Zählung.
-//
-// Zwei Dateien, nur lokal, nichts wird versendet:
-// - %LOCALAPPDATA%\Atlas\usage.json (#757): die Zählung, nur Befehlskennung,
-//   Zähler und Datum (CountsToJson, ParseCounts):
-//     {"format": 1, "commands": {"Atlas.CodeActions":
-//       {"mouse": 2, "keyboard": 1, "lastUsed": "2026-10-15T09:30:00"}}}
-//   Mit tips.usageTracking aus (Tracking = False) zählt Count nichts.
-// - %LOCALAPPDATA%\Atlas\shortcut-tips.json (#600): Zustand der Tipps je
-//   Befehl (ToJson, Parse) und weitere Abschnitte oberster Ebene, z. B.
-//   "discover" der Karte „Atlas entdecken“ (Section, SetSection):
-//     {"format": 1, "commands": {"ecClassCompletion":
-//       {"lastTip": "2026-10-15T09:31:00", "never": true}},
-//      "discover": {"blocked": ["rename"], "last": "codeActions"}}
-//   Ältere Fassungen von #600 schrieben die Zähler mit hinein: Parse liest
-//   sie noch, LoadFromFiles übernimmt sie, solange es usage.json nicht gibt,
-//   und der nächste Save schreibt sie nach usage.json.
-// Nicht zu verwechseln mit %APPDATA%\Atlas\usage.json (lernende Gewichtung
-// der Vervollständigung, #418, Roaming); die bleibt unberührt.
-//
-// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt (kein
-// Löschen und Umbenennen), eine unbrauchbare Datei liegt danach als .defekt
-// daneben, eine gesperrte bleibt unverändert und wird nicht überschrieben.
-// UTF-8 ohne BOM; Zeiten in Ortszeit als "2026-10-15T09:30:00". Schlüssel
-// sind die Namen der Aktionen der IDE bzw. die Befehle der Befehlspalette von
-// Atlas („Atlas.…“, TAtlasShortcutTips.AtlasCommandId); Groß- und
-// Kleinschreibung zählt nicht. Fehlende Zeiten = nie.
-// Erweitern: "format" steigt nur bei einer inkompatiblen Änderung; eine Datei
-// mit höherem "format" liest und überschreibt diese Fassung nicht. In
-// shortcut-tips.json bleiben unbekannte Felder oberster Ebene erhalten; in
-// usage.json schreibt Atlas bewusst nur Kennung, Zähler und Datum.
+﻿/// <summary>Nutzung je Befehl: Aufrufe per Maus und per Tastenkürzel, letzter Aufruf und Zustand der Tipps.</summary>
+/// <remarks>
+/// Nutzung je Befehl (#600, #757), ohne VCL und Open Tools API: wie oft ein
+/// Befehl der IDE oder von Atlas per Maus (Hauptmenü, Kontextmenü,
+/// Werkzeugleiste, Befehlspalette, Willkommensseite) und wie oft über sein
+/// Tastenkürzel aufgerufen wurde und wann zuletzt, dazu der letzte
+/// Tastenkürzel-Tipp und „Nicht mehr zeigen“. Die Tastenkürzel-Tipps (#600)
+/// entscheiden damit, die Tastenkürzel-Übersicht (#520) zeigt „selten per
+/// Tastatur genutzt“, und die Karte „Atlas entdecken“ (#757) wählt danach
+/// ihren Tipp. Beide teilen sich diese eine Zählung.
+///
+/// Zwei Dateien, nur lokal, nichts wird versendet:
+/// - %LOCALAPPDATA%\Atlas\usage.json (#757): die Zählung, nur Befehlskennung,
+///   Zähler und Datum (CountsToJson, ParseCounts):
+///     {"format": 1, "commands": {"Atlas.CodeActions":
+///       {"mouse": 2, "keyboard": 1, "lastUsed": "2026-10-15T09:30:00"}}}
+///   Mit tips.usageTracking aus (Tracking = False) zählt Count nichts.
+/// - %LOCALAPPDATA%\Atlas\shortcut-tips.json (#600): Zustand der Tipps je
+///   Befehl (ToJson, Parse) und weitere Abschnitte oberster Ebene, z. B.
+///   "discover" der Karte „Atlas entdecken“ (Section, SetSection):
+///     {"format": 1, "commands": {"ecClassCompletion":
+///       {"lastTip": "2026-10-15T09:31:00", "never": true}},
+///      "discover": {"blocked": ["rename"], "last": "codeActions"}}
+///   Ältere Fassungen von #600 schrieben die Zähler mit hinein: Parse liest
+///   sie noch, LoadFromFiles übernimmt sie, solange es usage.json nicht gibt,
+///   und der nächste Save schreibt sie nach usage.json.
+/// Nicht zu verwechseln mit %APPDATA%\Atlas\usage.json (lernende Gewichtung
+/// der Vervollständigung, #418, Roaming); die bleibt unberührt.
+///
+/// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt (kein
+/// Löschen und Umbenennen), eine unbrauchbare Datei liegt danach als .defekt
+/// daneben, eine gesperrte bleibt unverändert und wird nicht überschrieben.
+/// UTF-8 ohne BOM; Zeiten in Ortszeit als "2026-10-15T09:30:00". Schlüssel
+/// sind die Namen der Aktionen der IDE bzw. die Befehle der Befehlspalette von
+/// Atlas („Atlas.…“, TAtlasShortcutTips.AtlasCommandId); Groß- und
+/// Kleinschreibung zählt nicht. Fehlende Zeiten = nie.
+/// Erweitern: "format" steigt nur bei einer inkompatiblen Änderung; eine Datei
+/// mit höherem "format" liest und überschreibt diese Fassung nicht. In
+/// shortcut-tips.json bleiben unbekannte Felder oberster Ebene erhalten; in
+/// usage.json schreibt Atlas bewusst nur Kennung, Zähler und Datum.
+/// </remarks>
+unit Atlas.Plugin.Commands.Usage;
 
 interface
 
@@ -67,6 +69,7 @@ type
     LastTip: TDateTime;
     /// <summary>„Nicht mehr zeigen“: für diesen Befehl kein Tipp mehr.</summary>
     Never: Boolean;
+    /// <summary>Leerer Eintrag für den Befehl AId.</summary>
     class function Create(const AId: string): TAtlasCommandUsageEntry; static;
     /// <summary>Alle Aufrufe.</summary>
     function Total: Integer;
@@ -117,11 +120,16 @@ type
     FTipsChanged: Boolean;
     FCountsChanged: Boolean;
     FTracking: Boolean;
+    /// <summary>Haben sich Tipp-Zustand oder Zähler seit dem Laden oder Speichern geändert?</summary>
     function GetChanged: Boolean;
+    /// <summary>Merker für Tipp-Zustand und Zähler gemeinsam setzen.</summary>
     procedure SetChanged(AValue: Boolean);
+    /// <summary>Alle Zähler und letzten Aufrufe löschen; der Tipp-Zustand bleibt.</summary>
     procedure ClearCounts;
+    /// <summary>Hat irgendein Befehl einen Zähler?</summary>
     function HasAnyCounts: Boolean;
   public
+    /// <summary>Leere Nutzung.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Alles leeren (Tracking bleibt).</summary>
@@ -152,9 +160,11 @@ type
     function SaveCountsToFile(const AFileName: string): Boolean;
     /// <summary>Schreibt, was sich geändert hat: Tipp-Zustand nach ATipsFile, Zähler nach AUsageFile.</summary>
     procedure SaveToFiles(const ATipsFile, AUsageFile: string);
+    /// <summary>Eintrag zum Befehl AId; False ohne.</summary>
     function Find(const AId: string; out AEntry: TAtlasCommandUsageEntry): Boolean;
     /// <summary>Eintrag zu AId; ohne Eintrag ein leerer mit dieser Id.</summary>
     function Entry(const AId: string): TAtlasCommandUsageEntry;
+    /// <summary>Eintrag AEntry unter seiner Kennung speichern.</summary>
     procedure Put(const AEntry: TAtlasCommandUsageEntry);
     /// <summary>Einen Aufruf zählen und den Zeitpunkt merken; ohne Tracking nichts.</summary>
     procedure Count(const AId: string; AInput: TAtlasCommandInput; ANow: TDateTime);

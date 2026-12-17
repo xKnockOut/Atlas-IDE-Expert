@@ -1,10 +1,14 @@
-﻿unit Atlas.Plugin.Build.InternalFixMemory;
-
-// Gedächtnis der Hilfe bei internen Compilerfehlern (#566), ohne VCL und Open Tools API: je Projekt der Schritt, der
-// zuletzt geholfen hat (er steht beim nächsten Mal oben), und der Schritt, den der Benutzer gerade gewählt hat und
-// dessen Erfolg noch aussteht (er überlebt den Neustart der IDE). Als Text mit einer Zeile je Eintrag:
-// "last<TAB>Projekt<TAB>Schritt" bzw. "pending<TAB>Projekt<TAB>Schritt". Das Projekt ist der Pfad der .dproj in
-// Kleinschreibung. Gelesen und geschrieben wird der Text; wo er liegt, entscheidet der Aufrufer.
+﻿/// <summary>Gedächtnis der Hilfe bei internen Compilerfehlern: zuletzt hilfreicher und ausstehender Schritt je
+/// Projekt.</summary>
+/// <remarks>
+/// Gedächtnis der Hilfe bei internen Compilerfehlern (#566), ohne VCL und Open Tools API: je Projekt der Schritt, der
+/// zuletzt geholfen hat (er steht beim nächsten Mal oben), und der Schritt, den der Benutzer gerade gewählt hat und
+/// dessen Erfolg noch aussteht (er überlebt den Neustart der IDE). Als Text mit einer Zeile je Eintrag:
+/// "last&lt;TAB&gt;Projekt&lt;TAB&gt;Schritt" bzw. "pending&lt;TAB&gt;Projekt&lt;TAB&gt;Schritt". Das Projekt ist der
+/// Pfad der .dproj in
+/// Kleinschreibung. Gelesen und geschrieben wird der Text; wo er liegt, entscheidet der Aufrufer.
+/// </remarks>
+unit Atlas.Plugin.Build.InternalFixMemory;
 
 interface
 
@@ -18,9 +22,12 @@ type
   private
     FLast: TDictionary<string, TAtlasFixStep>;
     FPending: TDictionary<string, TAtlasFixStep>;
+    /// <summary>Schlüssel des Projekts AProject: getrimmt, mit „\“ und klein geschrieben.</summary>
     class function KeyOf(const AProject: string): string; static;
+    /// <summary>Eine Zeile des gespeicherten Texts lesen; ungültige Zeilen fallen weg.</summary>
     procedure AddLine(const ALine: string);
   public
+    /// <summary>Leeres Gedächtnis.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ersetzt den Inhalt durch den gespeicherten Text; unlesbare Zeilen werden übergangen.</summary>

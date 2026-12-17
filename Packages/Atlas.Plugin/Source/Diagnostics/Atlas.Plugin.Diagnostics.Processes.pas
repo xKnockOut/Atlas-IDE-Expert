@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Diagnostics.Processes;
-
-// „Atlas › Hilfe und Diagnose › Prozesse am Projekt“ (#62): liest die Antwort
-// von atlas.server.processes (Index-Cache, Sperre, Stand, angemeldete LSP- und
-// MCP-Prozesse, Protokoll) in Datensätze für das Fenster. Dazu die Namen der
-// ungespeicherten Dateien: Was die IDE geändert, aber nicht gespeichert hat,
-// sieht nur dieser Prozess; ein MCP-Prozess (KI-Assistent) arbeitet mit dem
-// gespeicherten Stand, bis die IDE speichert.
+﻿/// <summary>Prozesse am Projekt: Antwort von atlas.server.processes als Datensätze für das Fenster.</summary>
+/// <remarks>
+/// „Atlas › Hilfe und Diagnose › Prozesse am Projekt“ (#62): liest die Antwort
+/// von atlas.server.processes (Index-Cache, Sperre, Stand, angemeldete LSP- und
+/// MCP-Prozesse, Protokoll) in Datensätze für das Fenster. Dazu die Namen der
+/// ungespeicherten Dateien: Was die IDE geändert, aber nicht gespeichert hat,
+/// sieht nur dieser Prozess; ein MCP-Prozess (KI-Assistent) arbeitet mit dem
+/// gespeicherten Stand, bis die IDE speichert.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Processes;
 
 interface
 
@@ -57,8 +59,11 @@ type
     /// <summary>Befehl des Servers (Lsp.Processes).</summary>
     cCommand = 'atlas.server.processes';
   private
+    /// <summary>Zeilen der Prozesse aus AList.</summary>
     class function ParseRows(const AList: TJSONValue): TArray<TAtlasProcessRow>; static;
+    /// <summary>Zeilen des Protokolls aus AList.</summary>
     class function ParseEvents(const AList: TJSONValue): TArray<TAtlasProcessLogLine>; static;
+    /// <summary>Stand des Arbeitsbereichs aus AItem.</summary>
     class function ParseWorkspace(const AItem: TJSONObject): TAtlasProcessWorkspace; static;
   public
     /// <summary>Arbeitsbereiche aus der Antwort; leer bei nil oder unbekanntem Format.</summary>

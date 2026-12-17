@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Diagnostics.Edition;
-
-// Kommandozeilen-Compiler der IDE (#1822), ohne VCL und Open Tools API. RAD Studio Starter (und je nach Version
-// Community) liefert weder dcc32/dcc64 noch die Ziele für MSBuild; was über die Kommandozeile baut, scheitert dort
-// erst beim Lauf. Detect sieht im Ordner der Installation ($(BDS)) unter bin und bin64 nach; das ist die eigentliche
-// Frage, unabhängig vom Namen der Edition. NeedsCommandLine erkennt Aufrufe, die einen solchen Compiler brauchen
-// (Projektaufgaben). Mit diagnostics.editionCheck aus gilt der Compiler immer als vorhanden (Verhalten wie vorher).
+﻿/// <summary>Kommandozeilen-Compiler der IDE: ob die Installation dcc32 und dcc64 mitbringt.</summary>
+/// <remarks>
+/// Kommandozeilen-Compiler der IDE (#1822), ohne VCL und Open Tools API. RAD Studio Starter (und je nach Version
+/// Community) liefert weder dcc32/dcc64 noch die Ziele für MSBuild; was über die Kommandozeile baut, scheitert dort
+/// erst beim Lauf. Detect sieht im Ordner der Installation ($(BDS)) unter bin und bin64 nach; das ist die eigentliche
+/// Frage, unabhängig vom Namen der Edition. NeedsCommandLine erkennt Aufrufe, die einen solchen Compiler brauchen
+/// (Projektaufgaben). Mit diagnostics.editionCheck aus gilt der Compiler immer als vorhanden (Verhalten wie vorher).
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Edition;
 
 interface
 

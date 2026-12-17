@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Diagnostics.PluginReport;
-
-// Zeilen und Bericht der Plugin-Zeiten (Diagnose-Fenster), ohne
-// VCL: ordnet den Stand von TAtlasPluginTimings für die Reiter „Hauptthread“,
-// „Server“, „Hintergrund“ und „Hänger“ und baut den Abschnitt für „Bericht
-// kopieren“ und die letzten Diagnosedaten. Der Bericht enthält nur Namen von
-// Funktionen, Aktionen, Anfragen und Quellen, Zeiten und Anzahlen, bei Hängern
-// die Rahmen aus Atlas-Modulen (#3291).
-// Reihenfolgen sind eindeutig (TArray.Sort ist nicht stabil): bei Gleichstand
-// nach Namen.
+﻿/// <summary>Zeilen und Bericht der Plugin-Zeiten für das Diagnose-Fenster.</summary>
+/// <remarks>
+/// Zeilen und Bericht der Plugin-Zeiten (Diagnose-Fenster), ohne
+/// VCL: ordnet den Stand von TAtlasPluginTimings für die Reiter „Hauptthread“,
+/// „Server“, „Hintergrund“ und „Hänger“ und baut den Abschnitt für „Bericht
+/// kopieren“ und die letzten Diagnosedaten. Der Bericht enthält nur Namen von
+/// Funktionen, Aktionen, Anfragen und Quellen, Zeiten und Anzahlen, bei Hängern
+/// die Rahmen aus Atlas-Modulen (#3291).
+/// Reihenfolgen sind eindeutig (TArray.Sort ist nicht stabil): bei Gleichstand
+/// nach Namen.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.PluginReport;
 
 interface
 

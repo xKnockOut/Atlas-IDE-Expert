@@ -1,28 +1,30 @@
-﻿unit Atlas.Plugin.Diagnostics.MainThread;
-
-// Einreihen in den Hauptthread der IDE, ohne dass ein Eintrag das Entladen des
-// Packages überlebt. TThread.Queue(nil, …) und
-// ForceQueue(nil, …) gehören keinem Thread: Nichts räumt sie beim Entladen
-// weg, und CheckSynchronize ruft sie danach in nicht mehr geladenem Code auf.
-// Hier gehört jeder Eintrag einem eigenen, ruhenden Besitzer-Thread. Stop (die
-// Komposition ruft es direkt nach TAtlasShutdown.Signal) entfernt alle noch
-// wartenden Einträge und nimmt keine neuen mehr an.
-// Nicht an den aufrufenden Arbeiter gebunden: Hover und Vervollständigung geben
-// fertige Arbeiter frei, bevor CheckSynchronize ihre Einträge
-// ausführt; TThread.Destroy würde die Ergebnisse dann entfernen.
-// Jeder Eintrag läuft unter der Sicherung (#493): Eine Ausnahme zählt für das
-// angegebene Feature und erreicht nie TApplication.HandleException.
-// Queue führt im Hauptthread sofort aus (wie TThread.Queue), ForceQueue reiht
-// immer ein. Beide sind aus jedem Thread aufrufbar.
-// Einträge je Modul: Base bleibt geladen, wenn ein Modul-Package einzeln
-// entladen wird; Stop läuft dann nicht. Ein Eintrag, dessen Code im Modul liegt,
-// liefe danach in nicht mehr geladenem Code (Zugriffsverletzung in
-// Guarded). Jeder Eintrag merkt sich daher das Modul seines Codes
-// (FindHInstance der anonymen Methode). Die Registry ruft beim Abmelden
-// CloseModule (wartende Einträge verwerfen, keine neuen annehmen), beim Anmelden
-// OpenModule; beim Entladen jedes Packages verwirft ModuleUnloaded (über
-// AddModuleUnloadProc) als Sicherheitsnetz, was noch wartet. Nicht erfasst:
-// Einträge, deren Code in Base liegt, die aber Objekte eines Moduls einfangen.
+﻿/// <summary>Einreihen in den Hauptthread der IDE, ohne dass ein Eintrag das Entladen des Packages überlebt.</summary>
+/// <remarks>
+/// Einreihen in den Hauptthread der IDE, ohne dass ein Eintrag das Entladen des
+/// Packages überlebt. TThread.Queue(nil, …) und
+/// ForceQueue(nil, …) gehören keinem Thread: Nichts räumt sie beim Entladen
+/// weg, und CheckSynchronize ruft sie danach in nicht mehr geladenem Code auf.
+/// Hier gehört jeder Eintrag einem eigenen, ruhenden Besitzer-Thread. Stop (die
+/// Komposition ruft es direkt nach TAtlasShutdown.Signal) entfernt alle noch
+/// wartenden Einträge und nimmt keine neuen mehr an.
+/// Nicht an den aufrufenden Arbeiter gebunden: Hover und Vervollständigung geben
+/// fertige Arbeiter frei, bevor CheckSynchronize ihre Einträge
+/// ausführt; TThread.Destroy würde die Ergebnisse dann entfernen.
+/// Jeder Eintrag läuft unter der Sicherung (#493): Eine Ausnahme zählt für das
+/// angegebene Feature und erreicht nie TApplication.HandleException.
+/// Queue führt im Hauptthread sofort aus (wie TThread.Queue), ForceQueue reiht
+/// immer ein. Beide sind aus jedem Thread aufrufbar.
+/// Einträge je Modul: Base bleibt geladen, wenn ein Modul-Package einzeln
+/// entladen wird; Stop läuft dann nicht. Ein Eintrag, dessen Code im Modul liegt,
+/// liefe danach in nicht mehr geladenem Code (Zugriffsverletzung in
+/// Guarded). Jeder Eintrag merkt sich daher das Modul seines Codes
+/// (FindHInstance der anonymen Methode). Die Registry ruft beim Abmelden
+/// CloseModule (wartende Einträge verwerfen, keine neuen annehmen), beim Anmelden
+/// OpenModule; beim Entladen jedes Packages verwirft ModuleUnloaded (über
+/// AddModuleUnloadProc) als Sicherheitsnetz, was noch wartet. Nicht erfasst:
+/// Einträge, deren Code in Base liegt, die aber Objekte eines Moduls einfangen.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.MainThread;
 
 interface
 
@@ -44,6 +46,7 @@ type
       procedure Execute; override;
       procedure TerminatedSet; override;
     public
+      /// <summary>Ruhender Besitzer-Thread, gleich gestartet.</summary>
       constructor Create;
       destructor Destroy; override;
     end;
@@ -61,7 +64,9 @@ type
     FNextId: UInt64;
     /// <summary>Abgemeldete Module: Einträge mit Code darin werden nicht mehr angenommen.</summary>
     FClosed: TList<NativeUInt>;
+    /// <summary>AProc als Prozedur, die über TAtlasGuard.Run für AFeature geschützt läuft.</summary>
     class function Guarded(AFeature: TAtlasFeature; const AProc: TThreadProcedure): TThreadProcedure; static;
+    /// <summary>AProc einreihen (AForce: auch aus dem Hauptthread), dem Modul seines Codes zugeordnet.</summary>
     class procedure Post(AFeature: TAtlasFeature; const AProc: TThreadProcedure; AForce: Boolean); static;
     /// <summary>Unter FLock: AProc als wartenden Eintrag führen; Ergebnis die Prozedur, die ihn ausführt.</summary>
     class function AddPending(AModule: NativeUInt; const AProc: TThreadProcedure): TThreadProcedure; static;
@@ -70,9 +75,12 @@ type
     /// <summary>Wartende Einträge von AModule (0 = alle) aus der Liste nehmen; Ergebnis ihre Prozeduren, die der
     /// Aufrufer außerhalb von FLock freigibt.</summary>
     class function TakePending(AModule: NativeUInt): TArray<TThreadProcedure>; static;
+    /// <summary>Wartende Einträge mit Code in AModule verwerfen; AClose: auch keine neuen mehr annehmen.</summary>
     class procedure DropModule(AModule: NativeUInt; AClose: Boolean); static;
   public
+    /// <summary>Sperre, Besitzer-Thread und Listen anlegen.</summary>
     class constructor Create;
+    /// <summary>Einreihen beenden und Listen und Sperre freigeben.</summary>
     class destructor Destroy;
     /// <summary>Im Hauptthread sofort, aus anderen Threads eingereiht. Ausnahmen zählen für AFeature.</summary>
     class procedure Queue(AFeature: TAtlasFeature; const AProc: TThreadProcedure); static;

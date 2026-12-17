@@ -1,7 +1,9 @@
-﻿unit Atlas.Plugin.Calls.Contract;
-
-// Verträge für Base und Module ohne eigenes Feature: Quellen von Bereichen (Willkommensseite, Tracker-Kacheln), die
-// erfahren, dass ihr Bereich gezeigt wird. TAtlasCalls.ShowSource ruft sie.
+﻿/// <summary>Verträge für Quellen von Bereichen, die erfahren, dass ihr Bereich gezeigt wird.</summary>
+/// <remarks>
+/// Verträge für Base und Module ohne eigenes Feature: Quellen von Bereichen (Willkommensseite, Tracker-Kacheln), die
+/// erfahren, dass ihr Bereich gezeigt wird. TAtlasCalls.ShowSource ruft sie.
+/// </remarks>
+unit Atlas.Plugin.Calls.Contract;
 
 interface
 

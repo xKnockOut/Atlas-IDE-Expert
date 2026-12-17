@@ -1,12 +1,14 @@
-﻿unit Atlas.Plugin.CiBuild.Contract;
-
-// Stand des Build-Servers (CI, #763) als Daten, ohne VCL, Open Tools API und
-// Netz: Ergebnis und Testbericht des letzten Builds (TAtlasCiBuild), Fehlerart
-// einer Abfrage und der abgefragte Job (TAtlasCiJob, aus der .atlas #486 und
-// der Versionsverwaltung #571; nie Zugangsdaten). Liegt in Base, weil die
-// Projekt-Zusammenfassung (Atlas.Plugin.Projects.Summary) den Stand speichert
-// (#1455); Abfrage, Anbieter und Transport
-// bleiben im Modul Tracker (Atlas.IDE.Tracker.Issues.Contract.Ci).
+﻿/// <summary>Stand des Build-Servers als Daten: letzter Build, Testbericht, Fehlerart einer Abfrage und Job.</summary>
+/// <remarks>
+/// Stand des Build-Servers (CI, #763) als Daten, ohne VCL, Open Tools API und
+/// Netz: Ergebnis und Testbericht des letzten Builds (TAtlasCiBuild), Fehlerart
+/// einer Abfrage und der abgefragte Job (TAtlasCiJob, aus der .atlas #486 und
+/// der Versionsverwaltung #571; nie Zugangsdaten). Liegt in Base, weil die
+/// Projekt-Zusammenfassung (Atlas.Plugin.Projects.Summary) den Stand speichert
+/// (#1455); Abfrage, Anbieter und Transport
+/// bleiben im Modul Tracker (Atlas.IDE.Tracker.Issues.Contract.Ci).
+/// </remarks>
+unit Atlas.Plugin.CiBuild.Contract;
 
 interface
 
@@ -52,6 +54,7 @@ type
     Failed: Integer;
     Skipped: Integer;
     Failures: TArray<TAtlasCiFailure>;
+    /// <summary>Leerer Stand: kein Build bekannt.</summary>
     class function Empty: TAtlasCiBuild; static;
     /// <summary>"success", "unstable", "failure", "aborted", "notBuilt" bzw. "unknown".</summary>
     class function OutcomeKey(AOutcome: TAtlasCiOutcome): string; static;
@@ -59,6 +62,7 @@ type
     class function OutcomeOf(const AKey: string): TAtlasCiOutcome; static;
     /// <summary>Kennung für Datei und Protokoll ("timeout", "unauthorized" …); '' für None.</summary>
     class function ErrorKey(AError: TAtlasCiFetchError): string; static;
+    /// <summary>Fehlerart zur Kennung AKey (ohne Groß-/Kleinschreibung); None für leere oder fremde Texte.</summary>
     class function ErrorOf(const AKey: string): TAtlasCiFetchError; static;
   end;
 
@@ -74,6 +78,8 @@ type
     Multibranch: Boolean;
     /// <summary>Aktueller Branch des Projekts (#571); nur bei Multibranch Teil der Adresse.</summary>
     Branch: string;
+    /// <summary>Job AJob des Anbieters AProvider unter AUrl, bereinigt (ohne „/“ am Rand); AMultibranch mit Branch
+    /// ABranch.</summary>
     class function Create(const AProvider, AUrl, AJob: string; AMultibranch: Boolean;
       const ABranch: string): TAtlasCiJob; static;
     /// <summary>Server, Job und (bei Multibranch) Branch bekannt.</summary>

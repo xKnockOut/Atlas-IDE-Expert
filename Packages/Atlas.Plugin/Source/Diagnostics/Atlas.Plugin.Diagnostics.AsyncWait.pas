@@ -1,19 +1,21 @@
-﻿unit Atlas.Plugin.Diagnostics.AsyncWait;
-
-// Warten auf eine asynchrone Anfrage aus einem Hintergrund-Thread, gemeinsam
-// für die Versionsabfrage und die CI-Abfragen. Das
-// Warten endet, sobald die Anfrage fertig ist, das Abbruchsignal des Plugins
-// kommt (TAtlasShutdown), der Aufrufer abbricht oder die Frist erreicht ist.
-// Ohne Erfolg bricht es die Anfrage ab. Await meldet dann, ob sie schon
-// beendet ist (Completed); solange nicht, benutzt der Task der RTL Client und
-// Streams noch, und der Aufrufer darf sie nicht freigeben
-// (eine feste Frist wie 500 ms gäbe sie frei, während die Anfrage noch läuft).
-// AwaitSettled wartet deshalb nach dem Abbruch ohne Frist auf das Ende. Bleibt
-// eine Anfrage hängen, wird der wartende Arbeiter-Thread überfällig und geht an
-// TAtlasOverdueThreads, die sein Package beim Abmelden festhalten. Damit das
-// selten und kurz ist, begrenzt cConnectMs den Verbindungsaufbau.
-// Die Anfrage kommt als zwei Funktionen (fertig? und abbrechen), nicht als
-// IAsyncResult: So bleibt die Unit ohne HTTP-Bibliothek und testbar.
+﻿/// <summary>Warten auf eine asynchrone Anfrage aus einem Hintergrund-Thread, mit Abbruch und Frist.</summary>
+/// <remarks>
+/// Warten auf eine asynchrone Anfrage aus einem Hintergrund-Thread, gemeinsam
+/// für die Versionsabfrage und die CI-Abfragen. Das
+/// Warten endet, sobald die Anfrage fertig ist, das Abbruchsignal des Plugins
+/// kommt (TAtlasShutdown), der Aufrufer abbricht oder die Frist erreicht ist.
+/// Ohne Erfolg bricht es die Anfrage ab. Await meldet dann, ob sie schon
+/// beendet ist (Completed); solange nicht, benutzt der Task der RTL Client und
+/// Streams noch, und der Aufrufer darf sie nicht freigeben
+/// (eine feste Frist wie 500 ms gäbe sie frei, während die Anfrage noch läuft).
+/// AwaitSettled wartet deshalb nach dem Abbruch ohne Frist auf das Ende. Bleibt
+/// eine Anfrage hängen, wird der wartende Arbeiter-Thread überfällig und geht an
+/// TAtlasOverdueThreads, die sein Package beim Abmelden festhalten. Damit das
+/// selten und kurz ist, begrenzt cConnectMs den Verbindungsaufbau.
+/// Die Anfrage kommt als zwei Funktionen (fertig? und abbrechen), nicht als
+/// IAsyncResult: So bleibt die Unit ohne HTTP-Bibliothek und testbar.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.AsyncWait;
 
 interface
 

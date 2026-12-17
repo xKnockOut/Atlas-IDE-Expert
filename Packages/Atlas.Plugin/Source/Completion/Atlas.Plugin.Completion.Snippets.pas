@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Completion.Snippets;
-
-// Daten der Code-Vorlagen (#51): Vorlage, Liste und eingesetzter Text mit Platzhaltern. Die Records gehen über
-// Package-Grenzen (#2935) und stehen deshalb im Contract (Atlas.Plugin.Completion.Contract); hier als Alias. Lesen,
-// Schreiben und Einsetzen bleiben in Atlas.Plugin.Completion.SnippetFormat.
+﻿/// <summary>Daten der Code-Vorlagen als Alias der Typen aus dem Vertrag der Vervollständigung.</summary>
+/// <remarks>
+/// Daten der Code-Vorlagen (#51): Vorlage, Liste und eingesetzter Text mit Platzhaltern. Die Records gehen über
+/// Package-Grenzen (#2935) und stehen deshalb im Contract (Atlas.Plugin.Completion.Contract); hier als Alias. Lesen,
+/// Schreiben und Einsetzen bleiben in Atlas.Plugin.Completion.SnippetFormat.
+/// </remarks>
+unit Atlas.Plugin.Completion.Snippets;
 
 interface
 

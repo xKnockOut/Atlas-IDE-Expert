@@ -1,12 +1,14 @@
-﻿unit Atlas.Plugin.Diagnostics.BoundedStream;
-
-// Antwort-Stream mit Größengrenze für HTTP-Anfragen:
-// Vorher lag die ganze Antwort im Speicher, bevor ihre Größe geprüft wurde;
-// eine sehr große oder endlose Antwort eines frei eingetragenen Servers wurde
-// bis zur Zeitgrenze in der IDE gepuffert. Dieser Stream bricht schon beim
-// Schreiben ab: Write löst EAtlasStreamLimit aus, sobald die Grenze
-// überschritten würde, und Exceeded bleibt gesetzt. Die Anfrage endet damit
-// mit einem Fehler, den der Aufrufer über Exceeded erkennt.
+﻿/// <summary>Antwort-Stream mit Größengrenze für HTTP-Anfragen, der schon beim Schreiben abbricht.</summary>
+/// <remarks>
+/// Antwort-Stream mit Größengrenze für HTTP-Anfragen:
+/// Vorher lag die ganze Antwort im Speicher, bevor ihre Größe geprüft wurde;
+/// eine sehr große oder endlose Antwort eines frei eingetragenen Servers wurde
+/// bis zur Zeitgrenze in der IDE gepuffert. Dieser Stream bricht schon beim
+/// Schreiben ab: Write löst EAtlasStreamLimit aus, sobald die Grenze
+/// überschritten würde, und Exceeded bleibt gesetzt. Die Anfrage endet damit
+/// mit einem Fehler, den der Aufrufer über Exceeded erkennt.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.BoundedStream;
 
 interface
 
@@ -36,6 +38,7 @@ type
     function Write(const ABuffer; ACount: NativeInt): NativeInt; overload; override;
   {$IFEND}
 {$IFEND}{$ENDIF}
+    /// <summary>Größte erlaubte Größe in Bytes.</summary>
     property MaxBytes: Int64 read FMaxBytes;
     /// <summary>Wurde versucht, mehr als MaxBytes zu schreiben?</summary>
     property Exceeded: Boolean read FExceeded;

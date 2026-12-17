@@ -1,24 +1,26 @@
-﻿unit Atlas.Plugin.Diagnostics.Timing;
-
-// Diagnosemodus (#479), Teil ohne VCL und Open Tools API: misst je Abfrage der
-// Vervollständigung die Dauer der Schritte, für die #409 ein Zeitbudget
-// festlegt, und hält die letzten 50 Abfragen vor.
-// - Eine Abfrage beginnt mit TAtlasCompletionController.Start (Kontext: vom
-//   auslösenden Ereignis bis zur Anfrage). Danach melden sich die Quellen
-//   (TAtlasCompletionProviders, Zeit bis Complete samt Anzahl ihrer Einträge),
-//   jedes Filtern und Sortieren (Refresh), das erste Zeigen einer Liste (bis
-//   zu den ersten Einträgen) und jedes Zeichnen des Popups.
-// - Ausgeschaltet (Enabled = False, Vorgabe) prüfen die Messpunkte nur diese
-//   Klassenvariable: kein Zeitstempel, keine Sperre, keine Liste.
-// - Anonym: Gespeichert werden Art des Kontexts, Name der Quelle, Zeiten und
-//   Anzahlen, dazu nur der Dateiname ohne Ordner. Präfix, Zeile und Quelltext
-//   kommen nie hinein; der Bericht nennt Dateinamen nur auf Wunsch und kürzt
-//   Pfade in den Einstellungen wie der Fehlerbericht (#108).
-// - TAtlasTimingRows bereitet die Zeilen des Diagnosefensters auf (letzte
-//   Abfrage, Mittelwert und Maximum, Überschreitung je Wert), TAtlasTimingReport
-//   den Text für „Bericht kopieren“ und für die letzten Diagnosedaten (#766).
-// Threads: Quellen melden sich aus Hintergrund-Threads; alle Methoden des
-// Rekorders sind threadsicher.
+﻿/// <summary>Diagnosemodus der Vervollständigung: Dauer der Schritte je Abfrage gegen das Zeitbudget.</summary>
+/// <remarks>
+/// Diagnosemodus (#479), Teil ohne VCL und Open Tools API: misst je Abfrage der
+/// Vervollständigung die Dauer der Schritte, für die #409 ein Zeitbudget
+/// festlegt, und hält die letzten 50 Abfragen vor.
+/// - Eine Abfrage beginnt mit TAtlasCompletionController.Start (Kontext: vom
+///   auslösenden Ereignis bis zur Anfrage). Danach melden sich die Quellen
+///   (TAtlasCompletionProviders, Zeit bis Complete samt Anzahl ihrer Einträge),
+///   jedes Filtern und Sortieren (Refresh), das erste Zeigen einer Liste (bis
+///   zu den ersten Einträgen) und jedes Zeichnen des Popups.
+/// - Ausgeschaltet (Enabled = False, Vorgabe) prüfen die Messpunkte nur diese
+///   Klassenvariable: kein Zeitstempel, keine Sperre, keine Liste.
+/// - Anonym: Gespeichert werden Art des Kontexts, Name der Quelle, Zeiten und
+///   Anzahlen, dazu nur der Dateiname ohne Ordner. Präfix, Zeile und Quelltext
+///   kommen nie hinein; der Bericht nennt Dateinamen nur auf Wunsch und kürzt
+///   Pfade in den Einstellungen wie der Fehlerbericht (#108).
+/// - TAtlasTimingRows bereitet die Zeilen des Diagnosefensters auf (letzte
+///   Abfrage, Mittelwert und Maximum, Überschreitung je Wert), TAtlasTimingReport
+///   den Text für „Bericht kopieren“ und für die letzten Diagnosedaten (#766).
+/// Threads: Quellen melden sich aus Hintergrund-Threads; alle Methoden des
+/// Rekorders sind threadsicher.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Timing;
 
 interface
 
@@ -44,6 +46,7 @@ type
     cDrawMs = 10;
     cFirstVisibleMs = 50;
   public
+    /// <summary>Budget des Schritts AStep in ms.</summary>
     class function LimitMs(AStep: TAtlasTimingStep): Double; static;
     /// <summary>Liegt AMs über dem Budget von AStep? Nicht gemessene Werte (&lt; 0) nie.</summary>
     class function Exceeded(AStep: TAtlasTimingStep; AMs: Double): Boolean; static;
@@ -79,6 +82,7 @@ type
     Shown: Integer;
     /// <summary>Wert eines Schritts; Provider = langsamste Quelle.</summary>
     function Value(AStep: TAtlasTimingStep): Double;
+    /// <summary>Index der Quelle AName in Providers; -1 ohne.</summary>
     function ProviderIndex(const AName: string): Integer;
     /// <summary>Liegt irgendein Schritt über dem Budget?</summary>
     function Exceeded: Boolean;
@@ -88,6 +92,7 @@ type
     Count: Integer;
     Sum: Double;
     Maximum: Double;
+    /// <summary>Wert AValue zählen.</summary>
     procedure Add(AValue: Double);
     /// <summary>Mittelwert; -1 ohne Werte.</summary>
     function Mean: Double;
@@ -103,7 +108,9 @@ type
     /// <summary>Quellen in der Reihenfolge ihres ersten Auftretens.</summary>
     ProviderNames: TArray<string>;
     Providers: TArray<TAtlasTimingStat>;
+    /// <summary>Mittelwert und Maximum über AQueries.</summary>
     class function From(const AQueries: TArray<TAtlasQueryTiming>): TAtlasTimingStats; static;
+    /// <summary>Werte der Quelle AName; leer ohne.</summary>
     function Provider(const AName: string): TAtlasTimingStat;
   end;
 
@@ -148,8 +155,10 @@ type
     FCurrent: Integer;
     FCurrentStart: Int64;
     FVersion: Integer;
+    /// <summary>Index der Abfrage AId in der Liste; -1 ohne.</summary>
     function IndexOf(AId: Integer): Integer;
   public
+    /// <summary>Leere Liste.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Gemeinsame Instanz der Messpunkte; lebt bis zum Entladen des Packages.</summary>
@@ -158,6 +167,7 @@ type
     class property Enabled: Boolean read FEnabled write FEnabled;
     /// <summary>Hochauflösender Zeitstempel für MsSince.</summary>
     class function Stamp: Int64; static;
+    /// <summary>Millisekunden seit AStamp.</summary>
     class function MsSince(AStamp: Int64): Double; static;
     /// <summary>Neue Abfrage; Kontext = Zeit seit AStart (0 = nicht gemessen). Ergebnis: Kennung.</summary>
     function BeginQuery(AStart: Int64; const AKind, AFileName: string): Integer;
@@ -165,10 +175,13 @@ type
     function Current: Integer;
     /// <summary>Quelle AName der Abfrage AId ist fertig (auch abgebrochen oder über dem Zeitlimit).</summary>
     procedure ProviderDone(AId: Integer; const AName: string; AMs: Double; ACount: Integer);
+    /// <summary>Die laufende Abfrage hat in AMs gefiltert und sortiert: ACount Einträge, AShown sichtbar.</summary>
     procedure FilterSorted(AMs: Double; ACount, AShown: Integer);
     /// <summary>Die laufende Abfrage zeigt ihre erste Liste; zählt nur einmal je Abfrage.</summary>
     procedure ListShown;
+    /// <summary>Die laufende Abfrage hat in AMs gezeichnet.</summary>
     procedure Drawn(AMs: Double);
+    /// <summary>Alle Abfragen verwerfen.</summary>
     procedure Clear;
     /// <summary>Kopie der letzten Abfragen, älteste zuerst.</summary>
     function Snapshot: TArray<TAtlasQueryTiming>;

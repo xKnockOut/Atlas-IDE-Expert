@@ -1,17 +1,19 @@
-﻿unit Atlas.Plugin.Build.GateBranches;
-
-// Stufe der Prüfung vor dem Compile je Branch (#2634), ohne VCL und Open Tools API: Die Einstellung
-// build.gateByBranch ordnet Branch-Mustern eine Stufe (off, warn, block) zu; Prüfung (#529) und Release-Wächter
-// (#533) nutzen dieselbe ermittelte Stufe. Reine Funktionen, der Compile fragt nie selbst git oder svn.
-// - Textform: „Muster=Stufe“ durch Semikolon, Komma oder Zeilenwechsel getrennt, etwa
-//   „main=block; release/*=block; claude/*=off“. Muster mit * wie bei issues.branchPattern (Groß-/Kleinschreibung
-//   egal); ohne * muss der ganze Name passen. Zeilen mit unbekannter Stufe oder leerem Muster entfallen.
-// - Die erste passende Zeile gilt, nicht die genaueste. Ohne Treffer, ohne Branch (abgehängter HEAD, keine
-//   Versionsverwaltung) gilt build.gate.
-// - Branch-Name: Git unverändert; SVN der Ordner unter branches/ bzw. tags/, sonst der Pfad („trunk“), damit
-//   dieselbe Zuordnung für beide gilt.
-// - Team: In atlas.json des Projekts unter build.gateByBranch als Objekt Muster → Stufe in der Reihenfolge der
-//   Datei; hat das Projekt eine gültige Zuordnung, überdeckt sie die persönliche ganz.
+﻿/// <summary>Stufe der Prüfung vor dem Compile je Branch (build.gateByBranch).</summary>
+/// <remarks>
+/// Stufe der Prüfung vor dem Compile je Branch (#2634), ohne VCL und Open Tools API: Die Einstellung
+/// build.gateByBranch ordnet Branch-Mustern eine Stufe (off, warn, block) zu; Prüfung (#529) und Release-Wächter
+/// (#533) nutzen dieselbe ermittelte Stufe. Reine Funktionen, der Compile fragt nie selbst git oder svn.
+/// - Textform: „Muster=Stufe“ durch Semikolon, Komma oder Zeilenwechsel getrennt, etwa
+///   „main=block; release/*=block; claude/*=off“. Muster mit * wie bei issues.branchPattern (Groß-/Kleinschreibung
+///   egal); ohne * muss der ganze Name passen. Zeilen mit unbekannter Stufe oder leerem Muster entfallen.
+/// - Die erste passende Zeile gilt, nicht die genaueste. Ohne Treffer, ohne Branch (abgehängter HEAD, keine
+///   Versionsverwaltung) gilt build.gate.
+/// - Branch-Name: Git unverändert; SVN der Ordner unter branches/ bzw. tags/, sonst der Pfad („trunk“), damit
+///   dieselbe Zuordnung für beide gilt.
+/// - Team: In atlas.json des Projekts unter build.gateByBranch als Objekt Muster → Stufe in der Reihenfolge der
+///   Datei; hat das Projekt eine gültige Zuordnung, überdeckt sie die persönliche ganz.
+/// </remarks>
+unit Atlas.Plugin.Build.GateBranches;
 
 interface
 

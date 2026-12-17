@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Build.LastMessages;
-
-// Compilermeldungen des letzten Builds je Projekt (#530, #1455): Base merkt
-// sie sich nach jedem Build des Benutzers mit lesbaren Meldungen, auch ohne
-// das Modul Build-Pipeline. Der Befehl „Aktuelle Compilermeldungen in die
-// Basislinie“ (Modul Prüfregeln) fragt Current. Nur im Hauptthread.
+﻿/// <summary>Compilermeldungen des letzten Builds je Projekt, gemerkt von Base.</summary>
+/// <remarks>
+/// Compilermeldungen des letzten Builds je Projekt (#530, #1455): Base merkt
+/// sie sich nach jedem Build des Benutzers mit lesbaren Meldungen, auch ohne
+/// das Modul Build-Pipeline. Der Befehl „Aktuelle Compilermeldungen in die
+/// Basislinie“ (Modul Prüfregeln) fragt Current. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.Plugin.Build.LastMessages;
 
 interface
 
@@ -22,6 +24,7 @@ type
     /// <summary>Der laufende Speicher (der zuletzt angelegte, bis zu seiner Freigabe); nil ohne. Module fragen ihn
     /// bei jedem Aufruf neu.</summary>
     class function Current: TAtlasIdeLastBuildMessages; static;
+    /// <summary>Leere Liste.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Meldungen des letzten Builds von AProject merken.</summary>

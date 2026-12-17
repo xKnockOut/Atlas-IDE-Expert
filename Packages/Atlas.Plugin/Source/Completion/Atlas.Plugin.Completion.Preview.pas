@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Completion.Preview;
-
-// Vorschau im Editor (#434): Welcher Rest des gewählten Eintrags gedämpft
-// hinter dem Cursor steht. Nur wenn der Name mit dem Getippten beginnt und
-// hinter dem Cursor nichts mehr steht, sonst würde die Vorschau Text verdecken.
+﻿/// <summary>Vorschau im Editor: welcher Rest des gewählten Eintrags gedämpft hinter dem Cursor steht.</summary>
+/// <remarks>
+/// Vorschau im Editor (#434): Welcher Rest des gewählten Eintrags gedämpft
+/// hinter dem Cursor steht. Nur wenn der Name mit dem Getippten beginnt und
+/// hinter dem Cursor nichts mehr steht, sonst würde die Vorschau Text verdecken.
+/// </remarks>
+unit Atlas.Plugin.Completion.Preview;
 
 interface
 

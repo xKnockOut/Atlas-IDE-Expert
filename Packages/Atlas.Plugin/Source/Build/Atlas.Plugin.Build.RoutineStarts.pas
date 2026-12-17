@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Build.RoutineStarts;
-
-// Anfang der Routine zu einer Zeile (#560), ohne VCL und Open Tools API. Der Folgefehler-Vergleich
-// (Atlas.Plugin.Build.FollowUps) braucht nur, ob zwei Zeilen in derselben Routine liegen. Als Anfang einer Routine
-// gilt eine Zeile, die ohne Einrückung mit procedure, function, constructor, destructor, operator oder class
-// (procedure, function, constructor, destructor, operator) beginnt, wie Delphi sie schreibt und die IDE formatiert;
-// verschachtelte Routinen sind eingerückt und gehören zur äußeren. Eine Datei liest der Cache einmal.
+﻿/// <summary>Anfang der Routine zu einer Zeile, für den Vergleich der Folgefehler.</summary>
+/// <remarks>
+/// Anfang der Routine zu einer Zeile (#560), ohne VCL und Open Tools API. Der Folgefehler-Vergleich
+/// (Atlas.Plugin.Build.FollowUps) braucht nur, ob zwei Zeilen in derselben Routine liegen. Als Anfang einer Routine
+/// gilt eine Zeile, die ohne Einrückung mit procedure, function, constructor, destructor, operator oder class
+/// (procedure, function, constructor, destructor, operator) beginnt, wie Delphi sie schreibt und die IDE formatiert;
+/// verschachtelte Routinen sind eingerückt und gehören zur äußeren. Eine Datei liest der Cache einmal.
+/// </remarks>
+unit Atlas.Plugin.Build.RoutineStarts;
 
 interface
 
@@ -18,6 +20,7 @@ type
   private
     FReadText: TAtlasRoutineText;
     FStarts: TDictionary<string, TArray<Integer>>;
+    /// <summary>Zeilen der Routinenanfänge in AFileName, aufsteigend; einmal gelesen und dann gemerkt.</summary>
     function StartsOf(const AFileName: string): TArray<Integer>;
   public
     /// <summary>AReadText liefert den Text einer Datei, wie der Compiler ihn sah.</summary>

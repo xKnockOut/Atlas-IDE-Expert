@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Build.Contract.Matrix;
-
-// Daten von „Alle Konfigurationen und Plattformen bauen“ (#553): Kombination aus Konfiguration und Plattform und eine
-// Ergebniszeile je Kombination. Die Rechnung darauf steht in Atlas.Plugin.Build.Matrix, der Vertrag des Moduls
-// (Atlas.IDE.Build.Matrix.Contract) kennt nur diese Daten.
+﻿/// <summary>Daten von „Alle Konfigurationen und Plattformen bauen“: Kombination und Ergebniszeile.</summary>
+/// <remarks>
+/// Daten von „Alle Konfigurationen und Plattformen bauen“ (#553): Kombination aus Konfiguration und Plattform und eine
+/// Ergebniszeile je Kombination. Die Rechnung darauf steht in Atlas.Plugin.Build.Matrix, der Vertrag des Moduls
+/// (Atlas.IDE.Build.Matrix.Contract) kennt nur diese Daten.
+/// </remarks>
+unit Atlas.Plugin.Build.Contract.Matrix;
 
 interface
 

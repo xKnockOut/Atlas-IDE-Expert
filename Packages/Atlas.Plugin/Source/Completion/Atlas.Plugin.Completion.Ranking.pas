@@ -1,57 +1,59 @@
-﻿unit Atlas.Plugin.Completion.Ranking;
-
-// Reihenfolge der Liste (#229, #418, #419, #422), ohne Fenster:
-//   - Treffer nach Güte (TAtlasCompletionMatcher), dazu ein Lernzuschlag unter
-//     100 Punkten, damit ein besserer Treffer immer vor einem gelernten bleibt.
-//   - Ohne getipptes Präfix und mit GroupInherited: eigene Member zuerst, dann
-//     je Vorfahr eine Gruppe mit Überschrift (in der Reihenfolge ein -1 vor dem
-//     ersten Eintrag der Gruppe). Mit Präfix keine Überschriften; bei gleicher
-//     Güte steht der eigene Member vor dem geerbten.
-//   - Chips: Einschränkung auf eine Art (Methoden, Eigenschaften, ...).
-//   - Erwarteter Typ (#417, #444): passende Einträge oben, darunter die
-//     übrigen, je mit Überschrift, auch mit Präfix. Innerhalb der Gruppe wie
-//     oben. Aktionen („Neue Methode …“) passen immer und stehen zuletzt.
-//   - Werte einer erwarteten Aufzählung (#448) stehen in der passenden Gruppe
-//     zuerst, ohne Präfix in Deklarationsreihenfolge (Ordinal), auch vor
-//     Gelerntem.
-//   - Angeheftete Einträge („Alle Werte einfügen“, #449) passen immer. Ohne
-//     Präfix stehen sie ganz oben; mit Präfix hinter den Treffern, damit Enter
-//     nach "skC" den Wert übernimmt und nicht alle Zweige.
-//   - Deklarationen eines unbekannten Namens (#471) stehen als Aktionen am
-//     Ende, unter der Überschrift UnknownHeader („Name ist unbekannt“).
-//   - Hinweise „n Methoden von I fehlen“ (#466) passen immer und stehen ganz oben, auch mit Präfix; der
-//     Controller wählt sie nicht vor.
-//   - Komponenten aus dem Formular (#455) stehen als eigene Gruppe mit Überschrift („Formular frmMain“) vor allen
-//     übrigen Bezeichnern. Passt eine nur über ihren Typ ("button" → btnSave: TButton), hat der Server sie schon
-//     gefiltert; sie bleibt sichtbar und steht hinter den Namenstreffern.
-//   - Sender mit Typumwandlung (#480): eine Überschrift „Sender ist TButton · btnSave, btnLoad“ über der Liste.
-//   - Typprüfungen (#2107): Mitglieder des geprüften Typs bzw. Nachfahren des Typs vor is stehen wie die
-//     Formularkomponenten als eigene Gruppe mit Überschrift oben, die übrigen darunter unter „Weitere“.
-//   - Nicht sichtbare Mitglieder (#2108, Item.Inaccessible) fehlen, bis ShowInaccessible sie zeigt; dann stehen sie
-//     ganz am Ende mit einer Überschrift. Inaccessible nennt die passenden für die Fußzeile.
-//   - uses-Abschnitt (#469, Item.UsesGroup): Projekt-Units vor RTL/VCL vor Drittanbietern, je Gruppe eine
-//     Überschrift.
-//   - Favoriten (#458, Item.Favorite): vor allen anderen Gruppen, auch vor Hinweisen und Formularkomponenten,
-//     unabhängig von Lernen und Rang, aber nur, wenn sie zum getippten Präfix passen. Ohne Überschrift; die
-//     Gruppen danach beginnen wie am Anfang der Liste.
-//   - Typkonvertierung (#490): Ein Umwandlungseintrag (Conversion) steht direkt über seinem Original
-//     (ConvertFrom) und nur, wenn das Original sichtbar ist; er zählt weder zu Gruppen noch zum Rest.
-//   - Nachrangig bei gleicher Güte (ohne Präfix innerhalb der Gruppe einer Vererbungstiefe): Getter, Setter und
-//     Felder einer Property, die ebenfalls in der Liste steht (AccessorOf), dann geschützte Mitglieder eines
-//     fremden Objekts (Restricted), dann Einträge, die nur über Familie oder Vererbung zum erwarteten Typ passen
-//     (FitsLoosely). Als deprecated markierte stehen am Ende ihrer Gruppe.
-//   - Rest der Liste (#497, TAtlasListMode): Filter zeigt nur Treffer. All hängt mit Präfix die übrigen Einträge
-//     des Kontexts ohne Überschrift hinter die Treffer, Rest unter der Überschrift RestHeader („Weitere
-//     Einträge“, gedämpft). Beide in Rang- und Namensfolge, ohne Aktionen, Hinweise und Tippfehler-Treffer,
-//     vor der Gruppe des unbekannten Namens.
-//   - Erwarteter Typ T (#3233, abschaltbar über ExpectedTypeGroups): „Passt zu T“, dann „Enthält T“ (Einträge mit
-//     ContainsVia wie Memo1.Lines), dann „Weitere“. Ein Enthält-Eintrag hält die Gruppen auch ohne Passendes.
-//     Nicht passende Formulareinträge stehen dann als Formularblock vor „Weitere“, passende bleiben oben.
-//     Typ-Einträge, die nicht passen, blendet das Popup ab (UnfitType).
-//   - Innerhalb von „Passt zu“ (#3248, FitRank): die bei Result := angelegte Variable (CreatedHere) und der
-//     vorgeschlagene Owner (PreferredOwner) zuerst, ohne Präfix dann die zuletzt verwendeten Werte (RecentUse),
-//     dann die übrigen, abstrakte Typen (AbstractType), freigegebene Werte (Released) und zuletzt Typen mit
-//     .Create für ein schon belegtes Ziel (FitsLate). Mit Präfix ordnet RecentUse nur bei gleicher Güte.
+﻿/// <summary>Reihenfolge der Liste: Güte des Treffers, Lernzuschlag und Gruppen der Vorfahren.</summary>
+/// <remarks>
+/// Reihenfolge der Liste (#229, #418, #419, #422), ohne Fenster:
+///   - Treffer nach Güte (TAtlasCompletionMatcher), dazu ein Lernzuschlag unter
+///     100 Punkten, damit ein besserer Treffer immer vor einem gelernten bleibt.
+///   - Ohne getipptes Präfix und mit GroupInherited: eigene Member zuerst, dann
+///     je Vorfahr eine Gruppe mit Überschrift (in der Reihenfolge ein -1 vor dem
+///     ersten Eintrag der Gruppe). Mit Präfix keine Überschriften; bei gleicher
+///     Güte steht der eigene Member vor dem geerbten.
+///   - Chips: Einschränkung auf eine Art (Methoden, Eigenschaften, ...).
+///   - Erwarteter Typ (#417, #444): passende Einträge oben, darunter die
+///     übrigen, je mit Überschrift, auch mit Präfix. Innerhalb der Gruppe wie
+///     oben. Aktionen („Neue Methode …“) passen immer und stehen zuletzt.
+///   - Werte einer erwarteten Aufzählung (#448) stehen in der passenden Gruppe
+///     zuerst, ohne Präfix in Deklarationsreihenfolge (Ordinal), auch vor
+///     Gelerntem.
+///   - Angeheftete Einträge („Alle Werte einfügen“, #449) passen immer. Ohne
+///     Präfix stehen sie ganz oben; mit Präfix hinter den Treffern, damit Enter
+///     nach "skC" den Wert übernimmt und nicht alle Zweige.
+///   - Deklarationen eines unbekannten Namens (#471) stehen als Aktionen am
+///     Ende, unter der Überschrift UnknownHeader („Name ist unbekannt“).
+///   - Hinweise „n Methoden von I fehlen“ (#466) passen immer und stehen ganz oben, auch mit Präfix; der
+///     Controller wählt sie nicht vor.
+///   - Komponenten aus dem Formular (#455) stehen als eigene Gruppe mit Überschrift („Formular frmMain“) vor allen
+///     übrigen Bezeichnern. Passt eine nur über ihren Typ ("button" → btnSave: TButton), hat der Server sie schon
+///     gefiltert; sie bleibt sichtbar und steht hinter den Namenstreffern.
+///   - Sender mit Typumwandlung (#480): eine Überschrift „Sender ist TButton · btnSave, btnLoad“ über der Liste.
+///   - Typprüfungen (#2107): Mitglieder des geprüften Typs bzw. Nachfahren des Typs vor is stehen wie die
+///     Formularkomponenten als eigene Gruppe mit Überschrift oben, die übrigen darunter unter „Weitere“.
+///   - Nicht sichtbare Mitglieder (#2108, Item.Inaccessible) fehlen, bis ShowInaccessible sie zeigt; dann stehen sie
+///     ganz am Ende mit einer Überschrift. Inaccessible nennt die passenden für die Fußzeile.
+///   - uses-Abschnitt (#469, Item.UsesGroup): Projekt-Units vor RTL/VCL vor Drittanbietern, je Gruppe eine
+///     Überschrift.
+///   - Favoriten (#458, Item.Favorite): vor allen anderen Gruppen, auch vor Hinweisen und Formularkomponenten,
+///     unabhängig von Lernen und Rang, aber nur, wenn sie zum getippten Präfix passen. Ohne Überschrift; die
+///     Gruppen danach beginnen wie am Anfang der Liste.
+///   - Typkonvertierung (#490): Ein Umwandlungseintrag (Conversion) steht direkt über seinem Original
+///     (ConvertFrom) und nur, wenn das Original sichtbar ist; er zählt weder zu Gruppen noch zum Rest.
+///   - Nachrangig bei gleicher Güte (ohne Präfix innerhalb der Gruppe einer Vererbungstiefe): Getter, Setter und
+///     Felder einer Property, die ebenfalls in der Liste steht (AccessorOf), dann geschützte Mitglieder eines
+///     fremden Objekts (Restricted), dann Einträge, die nur über Familie oder Vererbung zum erwarteten Typ passen
+///     (FitsLoosely). Als deprecated markierte stehen am Ende ihrer Gruppe.
+///   - Rest der Liste (#497, TAtlasListMode): Filter zeigt nur Treffer. All hängt mit Präfix die übrigen Einträge
+///     des Kontexts ohne Überschrift hinter die Treffer, Rest unter der Überschrift RestHeader („Weitere
+///     Einträge“, gedämpft). Beide in Rang- und Namensfolge, ohne Aktionen, Hinweise und Tippfehler-Treffer,
+///     vor der Gruppe des unbekannten Namens.
+///   - Erwarteter Typ T (#3233, abschaltbar über ExpectedTypeGroups): „Passt zu T“, dann „Enthält T“ (Einträge mit
+///     ContainsVia wie Memo1.Lines), dann „Weitere“. Ein Enthält-Eintrag hält die Gruppen auch ohne Passendes.
+///     Nicht passende Formulareinträge stehen dann als Formularblock vor „Weitere“, passende bleiben oben.
+///     Typ-Einträge, die nicht passen, blendet das Popup ab (UnfitType).
+///   - Innerhalb von „Passt zu“ (#3248, FitRank): die bei Result := angelegte Variable (CreatedHere) und der
+///     vorgeschlagene Owner (PreferredOwner) zuerst, ohne Präfix dann die zuletzt verwendeten Werte (RecentUse),
+///     dann die übrigen, abstrakte Typen (AbstractType), freigegebene Werte (Released) und zuletzt Typen mit
+///     .Create für ein schon belegtes Ziel (FitsLate). Mit Präfix ordnet RecentUse nur bei gleicher Güte.
+/// </remarks>
+unit Atlas.Plugin.Completion.Ranking;
 
 interface
 
@@ -96,6 +98,7 @@ type
     /// <summary>Gruppe „Enthält“, Formularblock, Reihenfolge nach dem Verlauf der Routine (#3233, #3248); Vorgabe
     /// an. Aus: Einträge mit ContainsVia fehlen, die Felder des Verlaufs zählen nicht.</summary>
     ExpectedTypeGroups: Boolean;
+    /// <summary>Vorgaben der Rangfolge.</summary>
     class function Defaults: TAtlasRankOptions; static;
   end;
 
@@ -120,6 +123,7 @@ type
   public
     /// <summary>Art des Eintrags für die Chips; nie All.</summary>
     class function ChipOf(const AItem: TAtlasCompletionItem): TAtlasChip; static;
+    /// <summary>Gehört AItem zum Filter AChip? All passt immer.</summary>
     class function Matches(const AItem: TAtlasCompletionItem; AChip: TAtlasChip): Boolean; static;
     /// <summary>Ähnliche Namen zu APattern als TypoHeader + Indizes (#485); leer ohne.</summary>
     class function Typos(const AItems: TAtlasCompletionItems; const APattern: string;

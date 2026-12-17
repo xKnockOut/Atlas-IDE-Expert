@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Completion.SnippetCatalog;
-
-// Datenmodell der Seite „Snippets“ in den Einstellungen (#51, #227): alle
-// Code-Vorlagen mit Herkunft, eigene bearbeitbar. Mitgelieferte und IDE-
-// Vorlagen sind schreibgeschützt; „Als eigene kopieren“ legt eine eigene mit
-// demselben Kürzel an, die sie ersetzt. Speichern schreibt nur geänderte
-// eigene Vorlagen als *.atlas-snippet und löscht die Dateien gelöschter.
-// Ohne VCL und Open Tools API, damit es sich testen lässt.
+﻿/// <summary>Datenmodell der Seite „Snippets“ in den Einstellungen: alle Code-Vorlagen mit Herkunft.</summary>
+/// <remarks>
+/// Datenmodell der Seite „Snippets“ in den Einstellungen (#51, #227): alle
+/// Code-Vorlagen mit Herkunft, eigene bearbeitbar. Mitgelieferte und IDE-
+/// Vorlagen sind schreibgeschützt; „Als eigene kopieren“ legt eine eigene mit
+/// demselben Kürzel an, die sie ersetzt. Speichern schreibt nur geänderte
+/// eigene Vorlagen als *.atlas-snippet und löscht die Dateien gelöschter.
+/// Ohne VCL und Open Tools API, damit es sich testen lässt.
+/// </remarks>
+unit Atlas.Plugin.Completion.SnippetCatalog;
 
 interface
 
@@ -37,7 +39,9 @@ type
     FEntries: TList<TAtlasSnippetEntry>;
     FRemovedFiles: TList<string>;
     FModified: Boolean;
+    /// <summary>Freies Kürzel auf Grundlage von ABase: ABase, sonst mit angehängter Nummer.</summary>
     function UniquePrefix(const ABase: string): string;
+    /// <summary>Zieldatei der Vorlage AIndex in AFolder; vorhandene Dateien behalten ihren Namen.</summary>
     function TargetFile(const AFolder: string; AIndex: Integer): string;
     /// <summary>Hat eine eigene Vorlage vor AIndex das Kürzel APrefix?</summary>
     function HasEarlierPrefix(AIndex: Integer; const APrefix: string): Boolean;
@@ -45,8 +49,11 @@ type
     /// <summary>Reihenfolge der Liste: eigene, dann IDE, dann mitgelieferte.</summary>
     constructor Create(const ABuiltIn, AIde, AOwn: TAtlasSnippetList);
     destructor Destroy; override;
+    /// <summary>Anzahl der Vorlagen.</summary>
     function Count: Integer;
+    /// <summary>Vorlage AIndex.</summary>
     function Entry(AIndex: Integer): TAtlasSnippetEntry;
+    /// <summary>Ist die Vorlage AIndex eine eigene und damit bearbeitbar?</summary>
     function Editable(AIndex: Integer): Boolean;
     /// <summary>Wird die Vorlage von einer mit demselben Kürzel und höherem Vorrang ersetzt?</summary>
     function Replaced(AIndex: Integer): Boolean;
@@ -63,6 +70,7 @@ type
     /// <summary>Schreibt geänderte eigene Vorlagen nach AFolder (UTF-8, CRLF) und löscht die Dateien
     /// gelöschter. Danach gilt nichts mehr als geändert.</summary>
     procedure Save(const AFolder: string);
+    /// <summary>Wurde seit dem Laden oder Speichern etwas geändert?</summary>
     property Modified: Boolean read FModified;
   end;
 

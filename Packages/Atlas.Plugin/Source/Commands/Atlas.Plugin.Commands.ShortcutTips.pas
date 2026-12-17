@@ -1,24 +1,27 @@
-﻿unit Atlas.Plugin.Commands.ShortcutTips;
-
-// Tastenkürzel-Tipps (#600), Teil ohne VCL und Open Tools API: Regeln, wann
-// nach einem Aufruf per Maus (Hauptmenü, Kontextmenü, Werkzeugleiste,
-// Befehlspalette) ein Tipp mit dem Kürzel erscheint, und die Darstellung des
-// Kürzels als Tastenkappen.
-// Ein Tipp erscheint nur, wenn
-// - shortcutTips.enabled an ist und der Befehl in shortcutTips.scope liegt
-//   (atlas = nur Befehle von Atlas, all = auch die der IDE und anderer
-//   Erweiterungen),
-// - der Befehl in der aktuellen Tastenbelegung ein Kürzel hat (immer frisch
-//   abgefragt, so zeigt der Tipp nach einer Neubelegung sofort das neue),
-// - er nicht über das Kürzel aufgerufen wurde,
-// - „Nicht mehr zeigen“ für ihn nicht gewählt ist,
-// - das Kürzel selbst noch keine drei Mal benutzt wurde (LearnedAfter),
-// - für ihn heute noch kein Tipp kam (höchstens einer je Befehl und Tag),
-// - keine Debug-Sitzung angehalten ist und kein modaler Dialog offen ist,
-// - der letzte Tipp mindestens 30 s her ist (MinGapSeconds).
-// Kürzel mit zwei Schritten („Strg+K, Strg+D“) zeigt der Tipp mit beiden
-// Schritten; Steps zerlegt den Text der IDE in Schritte und Tasten.
-// Die Zählung je Befehl liegt in Atlas.Plugin.Commands.Usage.
+﻿/// <summary>Tastenkürzel-Tipps: wann nach einem Aufruf per Maus ein Tipp erscheint und wie das Kürzel
+/// aussieht.</summary>
+/// <remarks>
+/// Tastenkürzel-Tipps (#600), Teil ohne VCL und Open Tools API: Regeln, wann
+/// nach einem Aufruf per Maus (Hauptmenü, Kontextmenü, Werkzeugleiste,
+/// Befehlspalette) ein Tipp mit dem Kürzel erscheint, und die Darstellung des
+/// Kürzels als Tastenkappen.
+/// Ein Tipp erscheint nur, wenn
+/// - shortcutTips.enabled an ist und der Befehl in shortcutTips.scope liegt
+///   (atlas = nur Befehle von Atlas, all = auch die der IDE und anderer
+///   Erweiterungen),
+/// - der Befehl in der aktuellen Tastenbelegung ein Kürzel hat (immer frisch
+///   abgefragt, so zeigt der Tipp nach einer Neubelegung sofort das neue),
+/// - er nicht über das Kürzel aufgerufen wurde,
+/// - „Nicht mehr zeigen“ für ihn nicht gewählt ist,
+/// - das Kürzel selbst noch keine drei Mal benutzt wurde (LearnedAfter),
+/// - für ihn heute noch kein Tipp kam (höchstens einer je Befehl und Tag),
+/// - keine Debug-Sitzung angehalten ist und kein modaler Dialog offen ist,
+/// - der letzte Tipp mindestens 30 s her ist (MinGapSeconds).
+/// Kürzel mit zwei Schritten („Strg+K, Strg+D“) zeigt der Tipp mit beiden
+/// Schritten; Steps zerlegt den Text der IDE in Schritte und Tasten.
+/// Die Zählung je Befehl liegt in Atlas.Plugin.Commands.Usage.
+/// </remarks>
+unit Atlas.Plugin.Commands.ShortcutTips;
 
 interface
 
@@ -55,6 +58,7 @@ type
     Now: TDateTime;
     /// <summary>Letzter Tipp der Sitzung, gleich für welchen Befehl; 0 = noch keiner.</summary>
     LastTipAt: TDateTime;
+    /// <summary>Lage zum Zeitpunkt ANow: Tipps an, Umfang, Befehl von Atlas und sein Kürzel.</summary>
     class function Create(AEnabled: Boolean; AScope: TAtlasTipScope; AIsAtlas: Boolean; const AKeyText: string;
       ANow: TDateTime): TAtlasTipSituation; static;
   end;
@@ -67,6 +71,7 @@ type
     Command: string;
     /// <summary>Link „Alle Kürzel“ zeigen (Tastenkürzel-Übersicht #520 eingeschaltet).</summary>
     ShowAllKeys: Boolean;
+    /// <summary>Ansicht des Tipps für das Kürzel AKeyText und den Befehl ACommand.</summary>
     class function Create(const AKeyText, ACommand: string; AShowAllKeys: Boolean): TAtlasShortcutTipView; static;
     /// <summary>Kürzel als ein Text: „Strg+K, Strg+D“.</summary>
     function KeyText: string;
@@ -89,6 +94,7 @@ type
   public
     /// <summary>shortcutTips.scope als Wert; Unbekanntes gilt als all.</summary>
     class function ScopeOf(const AText: string): TAtlasTipScope; static;
+    /// <summary>Umfang AScope als Text von shortcutTips.scope.</summary>
     class function ScopeName(AScope: TAtlasTipScope): string; static;
     /// <summary>Die Regeln in fester Reihenfolge; Show oder der erste Grund dagegen.</summary>
     class function Decide(const AEntry: TAtlasCommandUsageEntry;

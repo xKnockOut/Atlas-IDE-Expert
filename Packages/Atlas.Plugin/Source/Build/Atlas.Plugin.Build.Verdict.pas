@@ -1,22 +1,24 @@
-﻿unit Atlas.Plugin.Build.Verdict;
-
-// Schranke für Hinweise und Warnungen (#530), ohne VCL und Open Tools API:
-// die eine Bewertung eines Builds aus seinen Compilermeldungen (#528). Die
-// IDE meldet einen Build mit Warnungen und Hinweisen als erfolgreich; Atlas
-// zählt nach und kann ihn als gescheitert werten (0/0/0-Regel):
-// - Zählung: Fehler, Warnungen und Hinweise; Meldungen in der Basislinie
-//   (#97, atlas-baseline.json) zählen nicht, sondern nur als "Baselined".
-// - build.warningsAsErrors: Codes (W…, H…), die als Fehler zählen.
-// - build.zeroHints: jede gezählte Warnung und jeder Hinweis lässt den Build
-//   scheitern.
-// Zusammenfassung, Eintrag der Benachrichtigungszentrale und Tests nach dem
-// Build (#69) richten sich alle nach dieser Bewertung (Effective); Module
-// hören über IAtlasBuildVerdictListener darauf (#1455).
-//
-// Welche Meldungen in der Basislinie stehen, weiß der Server
-// (atlas.classifyCompilerMessages, Lsp.CompilerBaseline). Run
-// fragt ihn über AClassify und bewertet ohne Server oder bei Fehler mit allen
-// Meldungen. In die Basislinie übernimmt atlas.baselineCompilerMessages.
+﻿/// <summary>Bewertung eines Builds aus seinen Compilermeldungen (0/0/0-Regel).</summary>
+/// <remarks>
+/// Schranke für Hinweise und Warnungen (#530), ohne VCL und Open Tools API:
+/// die eine Bewertung eines Builds aus seinen Compilermeldungen (#528). Die
+/// IDE meldet einen Build mit Warnungen und Hinweisen als erfolgreich; Atlas
+/// zählt nach und kann ihn als gescheitert werten (0/0/0-Regel):
+/// - Zählung: Fehler, Warnungen und Hinweise; Meldungen in der Basislinie
+///   (#97, atlas-baseline.json) zählen nicht, sondern nur als "Baselined".
+/// - build.warningsAsErrors: Codes (W…, H…), die als Fehler zählen.
+/// - build.zeroHints: jede gezählte Warnung und jeder Hinweis lässt den Build
+///   scheitern.
+/// Zusammenfassung, Eintrag der Benachrichtigungszentrale und Tests nach dem
+/// Build (#69) richten sich alle nach dieser Bewertung (Effective); Module
+/// hören über IAtlasBuildVerdictListener darauf (#1455).
+///
+/// Welche Meldungen in der Basislinie stehen, weiß der Server
+/// (atlas.classifyCompilerMessages, Lsp.CompilerBaseline). Run
+/// fragt ihn über AClassify und bewertet ohne Server oder bei Fehler mit allen
+/// Meldungen. In die Basislinie übernimmt atlas.baselineCompilerMessages.
+/// </remarks>
+unit Atlas.Plugin.Build.Verdict;
 
 interface
 
@@ -35,6 +37,7 @@ type
     ZeroHints: Boolean;
     /// <summary>build.warningsAsErrors, groß geschrieben (ParseCodes).</summary>
     WarningsAsErrors: TArray<string>;
+    /// <summary>Einstellungen mit AZeroHints und den Warnungscodes AWarningsAsErrors, die als Fehler zählen.</summary>
     class function Create(AZeroHints: Boolean; const AWarningsAsErrors: string): TAtlasBuildVerdictSettings; static;
   end;
 

@@ -1,35 +1,38 @@
-﻿unit Atlas.Plugin.Commands.KeyMap;
-
-// Tastenkürzel-Übersicht mit Konflikterkennung (#520), Teil ohne VCL und Open
-// Tools API. Die IDE-Schicht sammelt alle Belegungen als TAtlasKeyItem:
-// Aktionen der IDE und anderer Erweiterungen (INTAServices.ActionList),
-// Tastaturbelegungen des Editors (IOTAKeyboardServices, soweit auslesbar) und
-// die Tasten von Atlas (TAtlasKeyEntry.AllFromSettings, #399, #494, #502).
-// Hier entsteht daraus die Übersicht:
-// - Konflikt: dieselbe Taste, sich überschneidender Kontext (global
-//   überschneidet sich mit allem) und verschiedene Besitzer (Herkunft, bei
-//   Atlas die Funktion, bei Erweiterungen der Package-Name). Doppelte
-//   Belegungen innerhalb der IDE sind ihre eigene Sache und kein Konflikt.
-// - Wer gewinnt, entscheidet der Kontext, in dem sich die Belegungen treffen:
-//   auf der Willkommensseite das Suchfeld von Atlas; im Editor eine
-//   Tastaturbelegung vor einem Menübefehl, unter mehreren die wirksame
-//   (zuletzt angemeldete); Atlas mit Vorrang vor der fremden Belegung; ohne
-//   Vorrang überlässt Atlas die Taste (#494); unter Aktionen die erste der
-//   Aktionsliste.
-// - Suche nach Taste („Strg+Umschalt+P“, auch englisch „Ctrl+Shift+P“, nur
-//   Umschalttasten „Strg+Alt“) oder nach Text in Taste, Befehl, Kategorie und
-//   Herkunft.
-// - Export als druckbare HTML-Seite (Zeilen mit Konflikt rot).
-// - AtlasConflicts liefert die Atlas-Tasten mit offenem Konflikt für die
-//   Meldung beim Start und die Einrichtung (#625).
-// - „Units suchen“ übernimmt Strg+F12 (#777): Die Taste bleibt bei der Aktion
-//   der IDE; die Übersicht zeigt die Aktion als Atlas-Zeile (Quelle Action,
-//   Kontext global), solange die Übernahme an ist.
-// - Tasten zuweisen (#2938): Atlas-Zeilen nennen ihren Palettenbefehl
-//   (CommandId). KeylessItems liefert die Atlas-Befehle der Palette ohne Taste
-//   als Zeilen ohne Kürzel; Assign schreibt eine neue Taste in die eigene
-//   Einstellung keys.* der Funktion oder, ohne solche, nach keys.commands;
-//   HoldersOf nennt, wer die gewählte Taste schon hat.
+﻿/// <summary>Tastenkürzel-Übersicht mit Konflikterkennung über die Belegungen von IDE, Erweiterungen und
+/// Atlas.</summary>
+/// <remarks>
+/// Tastenkürzel-Übersicht mit Konflikterkennung (#520), Teil ohne VCL und Open
+/// Tools API. Die IDE-Schicht sammelt alle Belegungen als TAtlasKeyItem:
+/// Aktionen der IDE und anderer Erweiterungen (INTAServices.ActionList),
+/// Tastaturbelegungen des Editors (IOTAKeyboardServices, soweit auslesbar) und
+/// die Tasten von Atlas (TAtlasKeyEntry.AllFromSettings, #399, #494, #502).
+/// Hier entsteht daraus die Übersicht:
+/// - Konflikt: dieselbe Taste, sich überschneidender Kontext (global
+///   überschneidet sich mit allem) und verschiedene Besitzer (Herkunft, bei
+///   Atlas die Funktion, bei Erweiterungen der Package-Name). Doppelte
+///   Belegungen innerhalb der IDE sind ihre eigene Sache und kein Konflikt.
+/// - Wer gewinnt, entscheidet der Kontext, in dem sich die Belegungen treffen:
+///   auf der Willkommensseite das Suchfeld von Atlas; im Editor eine
+///   Tastaturbelegung vor einem Menübefehl, unter mehreren die wirksame
+///   (zuletzt angemeldete); Atlas mit Vorrang vor der fremden Belegung; ohne
+///   Vorrang überlässt Atlas die Taste (#494); unter Aktionen die erste der
+///   Aktionsliste.
+/// - Suche nach Taste („Strg+Umschalt+P“, auch englisch „Ctrl+Shift+P“, nur
+///   Umschalttasten „Strg+Alt“) oder nach Text in Taste, Befehl, Kategorie und
+///   Herkunft.
+/// - Export als druckbare HTML-Seite (Zeilen mit Konflikt rot).
+/// - AtlasConflicts liefert die Atlas-Tasten mit offenem Konflikt für die
+///   Meldung beim Start und die Einrichtung (#625).
+/// - „Units suchen“ übernimmt Strg+F12 (#777): Die Taste bleibt bei der Aktion
+///   der IDE; die Übersicht zeigt die Aktion als Atlas-Zeile (Quelle Action,
+///   Kontext global), solange die Übernahme an ist.
+/// - Tasten zuweisen (#2938): Atlas-Zeilen nennen ihren Palettenbefehl
+///   (CommandId). KeylessItems liefert die Atlas-Befehle der Palette ohne Taste
+///   als Zeilen ohne Kürzel; Assign schreibt eine neue Taste in die eigene
+///   Einstellung keys.* der Funktion oder, ohne solche, nach keys.commands;
+///   HoldersOf nennt, wer die gewählte Taste schon hat.
+/// </remarks>
+unit Atlas.Plugin.Commands.KeyMap;
 
 interface
 
@@ -66,6 +69,7 @@ type
     Id: string;
     /// <summary>Reihenfolge in der Quelle (Aktionsliste, Anmeldung).</summary>
     Order: Integer;
+    /// <summary>Herkunft einer Belegung: Ursprung, Name, Kontext, Quelle, Kennung und Reihenfolge.</summary>
     class function Create(AOrigin: TAtlasKeyOrigin; const AOriginName: string; AContext: TAtlasKeyContext;
       ASource: TAtlasKeySource; const AId: string; AOrder: Integer): TAtlasKeyProvenance; static;
   end;
@@ -109,6 +113,7 @@ type
     CommandId: string;
     /// <summary>Taste aus keys.commands bzw. Palettenbefehl ohne eigene Tasten-Einstellung (#2938).</summary>
     Custom: Boolean;
+    /// <summary>Zeile für die Taste AShortCut mit Text AKeyText, Befehl ACommand und Herkunft AOwner.</summary>
     class function Create(AShortCut: Word; const AKeyText, ACommand: string;
       const AOwner: TAtlasKeyProvenance): TAtlasKeyItem; static;
     /// <summary>„Befehl (Herkunft)“ für Meldungen.</summary>
@@ -128,8 +133,12 @@ type
     ShortCut: Word;
     /// <summary>Nur Umschalttasten erkannt („Strg+Umschalt“); 0 = keine.</summary>
     Modifiers: Word;
+    /// <summary>Suche aus dem eingegebenen Text AText: Taste, nur Umschalttasten oder Text.</summary>
     class function Parse(const AText: string): TAtlasKeyQuery; static;
+    /// <summary>Ist die Suche leer?</summary>
     function IsEmpty: Boolean;
+    /// <summary>Passt AItem zur Suche: gleiche Taste, gleiche Umschalttasten oder Text in Befehl und
+    /// Herkunft?</summary>
     function Matches(const AItem: TAtlasKeyItem): Boolean;
   end;
 
@@ -137,6 +146,7 @@ type
   TAtlasKeyHtmlRow = record
     Cells: TArray<string>;
     Conflict: Boolean;
+    /// <summary>Zeile mit den Zellen ACells; AConflict färbt sie als Konflikt.</summary>
     class function Create(const ACells: TArray<string>; AConflict: Boolean): TAtlasKeyHtmlRow; static;
   end;
 
@@ -170,6 +180,7 @@ type
     /// eine andere Erweiterung; AName ist dann der Package-Name ohne Pfad und Endung.</summary>
     class function OriginOfModule(const AModule, AIdeFolder, AAtlasModule: string;
       out AName: string): TAtlasKeyOrigin; static;
+    /// <summary>Überschneiden sich die Kontexte A und B? Gleich oder einer ist global.</summary>
     class function Overlaps(A, B: TAtlasKeyContext): Boolean; static;
     /// <summary>A und B belegen dieselbe Taste in sich überschneidendem Kontext und gehören verschiedenen
     /// Besitzern.</summary>
@@ -209,6 +220,7 @@ type
     /// <summary>Druckbare HTML-Seite: Titel, Unterzeile, Knopf „Drucken“, Tabelle; Zeilen mit Konflikt rot.</summary>
     class function Html(const ALanguage, ATitle, ASubtitle, APrint: string; const AHeaders: TArray<string>;
       const ARows: TArray<TAtlasKeyHtmlRow>): string; static;
+    /// <summary>AText für HTML maskiert.</summary>
     class function HtmlEscape(const AText: string): string; static;
     /// <summary>Ziel des HTML-Exports: TAppData.Local\Atlas\Tastenkuerzel.html, immer absolut (#4068).</summary>
     class function ExportFile: string; static;

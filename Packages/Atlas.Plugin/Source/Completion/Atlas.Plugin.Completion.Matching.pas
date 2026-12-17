@@ -1,12 +1,14 @@
-﻿unit Atlas.Plugin.Completion.Matching;
-
-// Filtern und Sortieren der Vervollständigung im Plugin (#409, #229): Beim
-// Weitertippen fragt das Popup nicht den Server, sondern filtert die vorhandene
-// Liste. Rangfolge: genauer Name, Anfang mit gleicher Schreibweise, Anfang,
-// Wortanfänge (CamelCase, "TSL" → TStringList), Teilstring, Teilfolge. Bei
-// gleicher Stufe gilt die Reihenfolge der Quelle (Rank), dann der Name.
-// Ob ein Name passt (Wortanfänge, Teilfolge), entscheidet TTextFuzzy aus
-// Atlas.Text, dieselbe Regel wie beim Server.
+﻿/// <summary>Filtern und Sortieren der Vervollständigung im Plugin beim Weitertippen.</summary>
+/// <remarks>
+/// Filtern und Sortieren der Vervollständigung im Plugin (#409, #229): Beim
+/// Weitertippen fragt das Popup nicht den Server, sondern filtert die vorhandene
+/// Liste. Rangfolge: genauer Name, Anfang mit gleicher Schreibweise, Anfang,
+/// Wortanfänge (CamelCase, "TSL" → TStringList), Teilstring, Teilfolge. Bei
+/// gleicher Stufe gilt die Reihenfolge der Quelle (Rank), dann der Name.
+/// Ob ein Name passt (Wortanfänge, Teilfolge), entscheidet TTextFuzzy aus
+/// Atlas.Text, dieselbe Regel wie beim Server.
+/// </remarks>
+unit Atlas.Plugin.Completion.Matching;
 
 interface
 

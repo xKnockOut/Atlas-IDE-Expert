@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Completion.Sets;
-
-// Mengenmodus der Vervollständigung (#448), ohne Fenster: In einem Mengenkonstruktor
-// ("Anchors := [akLeft, ") liefert der Server alle Werte des Elementtyps mit SetOf,
-// Checked (steht schon in der Klammer) und SetRange (von "[" bis hinter "]"). Die
-// Liste zeigt Kontrollkästchen, die Leertaste schaltet um, Enter schreibt die ganze
-// Klammer neu: angehakte Werte in Deklarationsreihenfolge, bei {$SCOPEDENUMS ON} mit
-// Typpräfix (InsertText). Esc verwirft.
-//
-// Interface implementieren (#466) nutzt dieselbe Liste: Batch-Einträge sind fehlende Methoden, alle angehakt.
-// Enter entfernt das getippte Wort (SetRange) und übernimmt die AdditionalEdits der angehakten Einträge in
-// Ordinal-Reihenfolge. Einfügungen an derselben Stelle (Abschnitt, Kommentar je Interface, Deklarationen bzw.
-// Rümpfe) werden zu einer zusammengefasst, gleiche Texte nur einmal.
-//
-// Alle Felder zuweisen (#491) mit mehr als 15 Feldern: Übernehmen des Eintrags macht aus seinen Assignments
-// dieselbe Liste (AssignItems), alle angehakt; Enter entfernt den Ausdruck und setzt die angehakten Zeilen ein.
+﻿/// <summary>Mengenmodus der Vervollständigung: Werte eines Mengenkonstruktors anhaken und die Klammer neu
+/// schreiben.</summary>
+/// <remarks>
+/// Mengenmodus der Vervollständigung (#448), ohne Fenster: In einem Mengenkonstruktor
+/// ("Anchors := [akLeft, ") liefert der Server alle Werte des Elementtyps mit SetOf,
+/// Checked (steht schon in der Klammer) und SetRange (von "[" bis hinter "]"). Die
+/// Liste zeigt Kontrollkästchen, die Leertaste schaltet um, Enter schreibt die ganze
+/// Klammer neu: angehakte Werte in Deklarationsreihenfolge, bei {$SCOPEDENUMS ON} mit
+/// Typpräfix (InsertText). Esc verwirft.
+///
+/// Interface implementieren (#466) nutzt dieselbe Liste: Batch-Einträge sind fehlende Methoden, alle angehakt.
+/// Enter entfernt das getippte Wort (SetRange) und übernimmt die AdditionalEdits der angehakten Einträge in
+/// Ordinal-Reihenfolge. Einfügungen an derselben Stelle (Abschnitt, Kommentar je Interface, Deklarationen bzw.
+/// Rümpfe) werden zu einer zusammengefasst, gleiche Texte nur einmal.
+///
+/// Alle Felder zuweisen (#491) mit mehr als 15 Feldern: Übernehmen des Eintrags macht aus seinen Assignments
+/// dieselbe Liste (AssignItems), alle angehakt; Enter entfernt den Ausdruck und setzt die angehakten Zeilen ein.
+/// </remarks>
+unit Atlas.Plugin.Completion.Sets;
 
 interface
 
@@ -25,6 +28,7 @@ type
   public
     /// <summary>Die Liste ist im Mengenmodus.</summary>
     class function Active(const AItems: TAtlasCompletionItems): Boolean; static;
+    /// <summary>Anzahl der angehakten Werte in AItems.</summary>
     class function CheckedCount(const AItems: TAtlasCompletionItems): Integer; static;
     /// <summary>Neuer Klammerinhalt, z. B. "[akLeft, akTop]"; "[]" ohne angehakte Werte.</summary>
     class function Text(const AItems: TAtlasCompletionItems): string; static;

@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.ActivityBar.Docking;
-
-// Aktivitätsleisten (#3055), Andocken auf der Seite einer Leiste ohne VCL und OTA: Wo ein Fenster gerade liegt,
-// ergibt sich aus den Namen seiner Gastgeber von innen nach außen (Probe im Issue): Der linke Dockbereich des
-// Editorfensters heißt DockLeftPanel (eingeklappt als Reiter in LeftDockTabSet), der rechte DockRightPanel bzw.
-// RightTabDock. Liegt EditWindow_0 in der Kette ohne einen der beiden, ist das Fenster anderswo im Hauptfenster
-// angedockt (unten, in der Mitte); fehlt EditWindow_0 (auch ohne Gastgeber), schwebt es. Ohne Fenster ist die Lage
-// None. Andocken muss ein Fenster nur, wenn es nicht schon
-// auf der gewünschten Seite liegt.
+﻿/// <summary>Andocken auf der Seite einer Aktivitätsleiste: wo ein Fenster liegt, aus den Namen seiner
+/// Gastgeber.</summary>
+/// <remarks>
+/// Aktivitätsleisten (#3055), Andocken auf der Seite einer Leiste ohne VCL und OTA: Wo ein Fenster gerade liegt,
+/// ergibt sich aus den Namen seiner Gastgeber von innen nach außen (Probe im Issue): Der linke Dockbereich des
+/// Editorfensters heißt DockLeftPanel (eingeklappt als Reiter in LeftDockTabSet), der rechte DockRightPanel bzw.
+/// RightTabDock. Liegt EditWindow_0 in der Kette ohne einen der beiden, ist das Fenster anderswo im Hauptfenster
+/// angedockt (unten, in der Mitte); fehlt EditWindow_0 (auch ohne Gastgeber), schwebt es. Ohne Fenster ist die Lage
+/// None. Andocken muss ein Fenster nur, wenn es nicht schon
+/// auf der gewünschten Seite liegt.
+/// </remarks>
+unit Atlas.Plugin.ActivityBar.Docking;
 
 interface
 

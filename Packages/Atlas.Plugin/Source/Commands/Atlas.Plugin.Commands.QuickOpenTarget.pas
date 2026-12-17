@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Commands.QuickOpenTarget;
-
-// Ziel eines Eintrags von „Datei und Symbol schnell öffnen“ (#503, #1967), ohne VCL und Open Tools API. Der
-// Eintrag trägt sein Ziel selbst: Datei in Description, „Zeile:Zeichen“ (0-basiert, Zeile -1 = nur öffnen) in Id.
-// So braucht das Ausführen keinen Zustand des Fensters, das sich dabei schon freigibt.
+﻿/// <summary>Ziel eines Eintrags von „Datei und Symbol schnell öffnen“, im Eintrag selbst gespeichert.</summary>
+/// <remarks>
+/// Ziel eines Eintrags von „Datei und Symbol schnell öffnen“ (#503, #1967), ohne VCL und Open Tools API. Der
+/// Eintrag trägt sein Ziel selbst: Datei in Description, „Zeile:Zeichen“ (0-basiert, Zeile -1 = nur öffnen) in Id.
+/// So braucht das Ausführen keinen Zustand des Fensters, das sich dabei schon freigibt.
+/// </remarks>
+unit Atlas.Plugin.Commands.QuickOpenTarget;
 
 interface
 

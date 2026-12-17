@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Diagnostics.Contract;
-
-// Contract des Plugin-Features Diagnostics: die Funktionen, denen die Absturzsicherheit (#493) Fehler anrechnet.
-// Verträge zwischen Modulen (Atlas.IDE.Base.Foundation.EditorKeys) nennen damit die Funktion einer Taste; die
-// Root-Unit Atlas.Plugin.Diagnostics.Guard führt die Typen als Alias weiter.
+﻿/// <summary>Vertrag des Features Diagnostics: Funktionen, denen die Absturzsicherheit Fehler anrechnet.</summary>
+/// <remarks>
+/// Contract des Plugin-Features Diagnostics: die Funktionen, denen die Absturzsicherheit (#493) Fehler anrechnet.
+/// Verträge zwischen Modulen (Atlas.IDE.Base.Foundation.EditorKeys) nennen damit die Funktion einer Taste; die
+/// Root-Unit Atlas.Plugin.Diagnostics.Guard führt die Typen als Alias weiter.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Contract;
 
 interface
 

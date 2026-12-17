@@ -1,16 +1,18 @@
-﻿unit Atlas.Plugin.Commands.KeyFallback;
-
-// Rückfall einer Atlas-Taste an die IDE. Tasten mit Rückfall (AddAttemptKey,
-// etwa F9 und Strg+F2 der Startverbünde) geben einen Tastendruck, mit dem
-// Atlas nichts anfängt, an die nächste Bindung weiter (krNextProc). Das
-// erreicht nur Tastaturbindungen der IDE (Klassennavigation, „Erneut
-// suchen“), nicht die Aktionen des Hauptmenüs: Ohne weitere Bindung ging die
-// Taste verloren, F9 setzte das angehaltene Programm nicht mehr fort und
-// Strg+F2 beendete es nicht. Deshalb sucht die Bindung zuerst eine Aktion
-// der IDE mit dieser Taste und führt die erste freigegebene aus; nur ohne
-// solche Aktion bleibt es bei krNextProc. Eigene Aktionen von Atlas
-// (Kategorie „Atlas“) zählen nicht, sonst liefe derselbe Befehl im Kreis.
-// Hier nur die Auswahl, ohne VCL und Open Tools API.
+﻿/// <summary>Rückfall einer Atlas-Taste an die IDE, wenn Atlas mit dem Tastendruck nichts anfängt.</summary>
+/// <remarks>
+/// Rückfall einer Atlas-Taste an die IDE. Tasten mit Rückfall (AddAttemptKey,
+/// etwa F9 und Strg+F2 der Startverbünde) geben einen Tastendruck, mit dem
+/// Atlas nichts anfängt, an die nächste Bindung weiter (krNextProc). Das
+/// erreicht nur Tastaturbindungen der IDE (Klassennavigation, „Erneut
+/// suchen“), nicht die Aktionen des Hauptmenüs: Ohne weitere Bindung ging die
+/// Taste verloren, F9 setzte das angehaltene Programm nicht mehr fort und
+/// Strg+F2 beendete es nicht. Deshalb sucht die Bindung zuerst eine Aktion
+/// der IDE mit dieser Taste und führt die erste freigegebene aus; nur ohne
+/// solche Aktion bleibt es bei krNextProc. Eigene Aktionen von Atlas
+/// (Kategorie „Atlas“) zählen nicht, sonst liefe derselbe Befehl im Kreis.
+/// Hier nur die Auswahl, ohne VCL und Open Tools API.
+/// </remarks>
+unit Atlas.Plugin.Commands.KeyFallback;
 
 interface
 

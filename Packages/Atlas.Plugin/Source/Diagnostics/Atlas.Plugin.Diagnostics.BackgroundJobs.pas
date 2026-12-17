@@ -1,30 +1,33 @@
-﻿unit Atlas.Plugin.Diagnostics.BackgroundJobs;
-
-// Aufträge im Hintergrund mit Ergebnis im Hauptthread, vor allem Aufrufe der
-// Versionsverwaltung (#571): Run startet die Arbeit in einem eigenen Thread und
-// reicht das Ergebnis über TThread.Queue in den Hauptthread. Der Prozessläufer
-// prüft TThread.CheckTerminated; Stop beendet darum laufende git- bzw.
-// svn-Prozesse sofort, entfernt noch nicht zugestellte Ergebnisse und wartet
-// höchstens AMs auf die Threads.
-// Nutzung (Willkommensseite, Projektzustand …):
-//   Jobs.Run(
-//     procedure begin Outcome := Vcs.Head(Head); end,     // Hintergrund
-//     procedure begin Zeigen(Outcome, Head); end);         // Hauptthread
-// Die Arbeit fängt ihre Fehler selbst; eine Ausnahme verwirft der Auftrag und
-// ruft ADone trotzdem. ADone läuft unter der Sicherung (TAtlasGuard) des
-// Features aus dem Konstruktor: Eine Ausnahme darin zählt für dieses Feature
-// und erreicht nie die IDE (wie bei TAtlasMainThread).
-// Threads, die nach Stop noch laufen, gehen an TAtlasOverdueThreads, zusammen
-// mit dem Package, in dem der Code der Arbeit liegt (AModule, im Package
-// HInstance): Die Liste gibt sie nach ihrem Ende frei, und die Modulverwaltung
-// hält das Package fest, solange sie laufen. Ein Ergebnis, das ein solcher
-// Thread noch einreiht, verwirft IAtlasBackgroundJobsAlive, ohne das Objekt
-// oder den Aufrufer zu berühren.
-// Anders als TAtlasThreadList gibt Run beendete Threads nicht frei: Ihr
-// Ergebnis steht womöglich noch in der Warteschlange, und Freigeben entfernt
-// es. Freigegeben wird nach der Zustellung oder in Stop.
-// Liegt unter Diagnostics, nicht unter VersionControl: Atlas.Core.VersionControl.*
-// übersetzt auch der Server mit, und der kennt weder Hauptthread noch Module.
+﻿/// <summary>Aufträge im Hintergrund mit Ergebnis im Hauptthread, die sich beim Entladen sofort beenden
+/// lassen.</summary>
+/// <remarks>
+/// Aufträge im Hintergrund mit Ergebnis im Hauptthread, vor allem Aufrufe der
+/// Versionsverwaltung (#571): Run startet die Arbeit in einem eigenen Thread und
+/// reicht das Ergebnis über TThread.Queue in den Hauptthread. Der Prozessläufer
+/// prüft TThread.CheckTerminated; Stop beendet darum laufende git- bzw.
+/// svn-Prozesse sofort, entfernt noch nicht zugestellte Ergebnisse und wartet
+/// höchstens AMs auf die Threads.
+/// Nutzung (Willkommensseite, Projektzustand …):
+///   Jobs.Run(
+///     procedure begin Outcome := Vcs.Head(Head); end,     // Hintergrund
+///     procedure begin Zeigen(Outcome, Head); end);         // Hauptthread
+/// Die Arbeit fängt ihre Fehler selbst; eine Ausnahme verwirft der Auftrag und
+/// ruft ADone trotzdem. ADone läuft unter der Sicherung (TAtlasGuard) des
+/// Features aus dem Konstruktor: Eine Ausnahme darin zählt für dieses Feature
+/// und erreicht nie die IDE (wie bei TAtlasMainThread).
+/// Threads, die nach Stop noch laufen, gehen an TAtlasOverdueThreads, zusammen
+/// mit dem Package, in dem der Code der Arbeit liegt (AModule, im Package
+/// HInstance): Die Liste gibt sie nach ihrem Ende frei, und die Modulverwaltung
+/// hält das Package fest, solange sie laufen. Ein Ergebnis, das ein solcher
+/// Thread noch einreiht, verwirft IAtlasBackgroundJobsAlive, ohne das Objekt
+/// oder den Aufrufer zu berühren.
+/// Anders als TAtlasThreadList gibt Run beendete Threads nicht frei: Ihr
+/// Ergebnis steht womöglich noch in der Warteschlange, und Freigeben entfernt
+/// es. Freigegeben wird nach der Zustellung oder in Stop.
+/// Liegt unter Diagnostics, nicht unter VersionControl: Atlas.Core.VersionControl.*
+/// übersetzt auch der Server mit, und der kennt weder Hauptthread noch Module.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.BackgroundJobs;
 
 interface
 
@@ -39,7 +42,9 @@ type
   /// <summary>Merker, ob die Aufträge noch Ergebnisse zustellen; eingereihte Ergebnisse halten ihn selbst.</summary>
   IAtlasBackgroundJobsAlive = interface
     ['{206DF1A8-5D82-40D8-AA37-2CC34C747183}']
+    /// <summary>Stellen die Aufträge noch Ergebnisse zu?</summary>
     function Alive: Boolean;
+    /// <summary>Zustellung beenden; danach eingereihte Ergebnisse werden verworfen.</summary>
     procedure Kill;
   end;
 
@@ -54,6 +59,8 @@ type
     FThreads: TList<TThread>;
     FStopped: Boolean;
     FAlive: IAtlasBackgroundJobsAlive;
+    /// <summary>Im Hauptthread nach dem Zustellen: AThread aus der Liste nehmen, auf sein Ende warten und
+    /// freigeben.</summary>
     procedure Finished(AThread: TThread);
     /// <summary>Thread aus der Liste nehmen; False, wenn er nicht (mehr) darin steht.</summary>
     function Take(AThread: TThread): Boolean;

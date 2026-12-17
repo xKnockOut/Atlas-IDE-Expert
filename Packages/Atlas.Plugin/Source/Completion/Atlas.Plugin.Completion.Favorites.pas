@@ -1,21 +1,23 @@
-﻿unit Atlas.Plugin.Completion.Favorites;
-
-// Angeheftete Favoriten der Vervollständigung (#458), ohne Fenster und ohne IDE.
-//   - Schlüssel wie bei der lernenden Gewichtung (#418): Paar (Typ, Member), Typ = deklarierende Klasse, auf
-//     Unit-Ebene die Unit (TAtlasUsage.KeyOf). Ein Favorit von TDataSet.Open gilt damit für jede Datenmenge.
-//   - Höchstens MaxPerType Favoriten je Typ. Ein weiterer ersetzt keinen: Toggle meldet Full, die Liste zeigt
-//     einen Hinweis in der Fußzeile.
-//   - Die Rangfolge (TAtlasRanking) stellt Favoriten vor alle anderen Gruppen, unabhängig von Lernen und Rang,
-//     aber nur, wenn sie zum getippten Präfix passen. Der Controller setzt dafür TAtlasCompletionItem.Favorite.
-//   - Ablage als JSON (UTF-8), Pfad von der IDE-Schicht (%APPDATA%\Atlas\favorites.json,
-//     TAtlasIdeFavorites.FileName). Lesbar ohne Server und ohne IDE über LoadFromFile bzw. Parse, etwa für den
-//     Reiter „Gemerkt“ der Willkommensseite (#755):
-//       {"version": 1, "favorites": [{"type": "TDataSet", "member": "Open", "kind": "method",
-//         "unit": "Data.DB", "signature": "procedure Open", "added": "2026-10-15T09:30:00"}]}
-//     Reihenfolge der Einträge = Reihenfolge des Anheftens; "type" ist leer bei Einträgen ohne Typ und Unit
-//     (etwa Code-Vorlagen); "added" ist Ortszeit ohne Zeitzone.
-//   - Lesen und Schreiben über TAtlasDataFile: atomar ersetzt; eine unbrauchbare Datei liegt danach
-//     als favorites.json.defekt daneben, eine gesperrte bleibt unverändert und wird nicht überschrieben.
+﻿/// <summary>Angeheftete Favoriten der Vervollständigung je Typ und Member.</summary>
+/// <remarks>
+/// Angeheftete Favoriten der Vervollständigung (#458), ohne Fenster und ohne IDE.
+///   - Schlüssel wie bei der lernenden Gewichtung (#418): Paar (Typ, Member), Typ = deklarierende Klasse, auf
+///     Unit-Ebene die Unit (TAtlasUsage.KeyOf). Ein Favorit von TDataSet.Open gilt damit für jede Datenmenge.
+///   - Höchstens MaxPerType Favoriten je Typ. Ein weiterer ersetzt keinen: Toggle meldet Full, die Liste zeigt
+///     einen Hinweis in der Fußzeile.
+///   - Die Rangfolge (TAtlasRanking) stellt Favoriten vor alle anderen Gruppen, unabhängig von Lernen und Rang,
+///     aber nur, wenn sie zum getippten Präfix passen. Der Controller setzt dafür TAtlasCompletionItem.Favorite.
+///   - Ablage als JSON (UTF-8), Pfad von der IDE-Schicht (%APPDATA%\Atlas\favorites.json,
+///     TAtlasIdeFavorites.FileName). Lesbar ohne Server und ohne IDE über LoadFromFile bzw. Parse, etwa für den
+///     Reiter „Gemerkt“ der Willkommensseite (#755):
+///       {"version": 1, "favorites": [{"type": "TDataSet", "member": "Open", "kind": "method",
+///         "unit": "Data.DB", "signature": "procedure Open", "added": "2026-10-15T09:30:00"}]}
+///     Reihenfolge der Einträge = Reihenfolge des Anheftens; "type" ist leer bei Einträgen ohne Typ und Unit
+///     (etwa Code-Vorlagen); "added" ist Ortszeit ohne Zeitzone.
+///   - Lesen und Schreiben über TAtlasDataFile: atomar ersetzt; eine unbrauchbare Datei liegt danach
+///     als favorites.json.defekt daneben, eine gesperrte bleibt unverändert und wird nicht überschrieben.
+/// </remarks>
+unit Atlas.Plugin.Completion.Favorites;
 
 interface
 
@@ -56,35 +58,46 @@ type
     FChanged: Boolean;
     /// <summary>Vorhandene Datei, die LoadFromFile nicht lesen konnte: SaveToFile überschreibt sie nicht.</summary>
     FKept: string;
+    /// <summary>Index des Favoriten mit Schlüssel AKey; -1 ohne.</summary>
     function IndexOf(const AKey: string): Integer;
+    /// <summary>Anzahl der Favoriten beim Typ ATypeKey (klein geschrieben).</summary>
     function TypeCount(const ATypeKey: string): Integer;
     /// <summary>Hängt AFavorite an, wenn der Schlüssel neu ist und der Typ Platz hat.</summary>
     function TryAdd(const AFavorite: TAtlasFavorite): Boolean;
   public
+    /// <summary>Leere Liste.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Typ von AItem wie angezeigt: deklarierende Klasse, sonst Unit.</summary>
     class function TypeNameOf(const AItem: TAtlasCompletionItem): string; static;
+    /// <summary>Schlüssel von AItem wie bei der lernenden Gewichtung (TAtlasUsage.KeyOf).</summary>
     class function KeyOf(const AItem: TAtlasCompletionItem): string; static;
     /// <summary>Lässt sich AItem anheften? Nicht: Aktionen, Hinweise, „Alle Werte einfügen“, Freigabe
     /// absichern, Interface-Stapel, Deklarationen unbekannter Namen und Einträge ohne Namen.</summary>
     class function CanPin(const AItem: TAtlasCompletionItem): Boolean; static;
     /// <summary>Art als Text der Ablage ("method", "property", …).</summary>
     class function KindName(AKind: TAtlasItemKind): string; static;
+    /// <summary>Art zum Text AName der Ablage (ohne Groß-/Kleinschreibung); unbekannt = Unknown.</summary>
     class function KindFromName(const AName: string): TAtlasItemKind; static;
+    /// <summary>Ist AItem angeheftet?</summary>
     function IsFavorite(const AItem: TAtlasCompletionItem): Boolean;
+    /// <summary>Gibt es einen Favoriten mit Schlüssel AKey?</summary>
     function Contains(const AKey: string): Boolean;
     /// <summary>Favoriten beim Typ ATypeName (Groß-/Kleinschreibung egal).</summary>
     function CountOf(const ATypeName: string): Integer;
     /// <summary>Anheften bzw. lösen; angeheftet wird mit dem aktuellen Zeitpunkt.</summary>
     function Toggle(const AItem: TAtlasCompletionItem): TAtlasFavoriteToggle; overload;
+    /// <summary>Anheften bzw. lösen; angeheftet wird mit dem Zeitpunkt AAdded.</summary>
     function Toggle(const AItem: TAtlasCompletionItem; AAdded: TDateTime): TAtlasFavoriteToggle; overload;
     /// <summary>Löst den Favoriten mit AKey; False, wenn es ihn nicht gibt.</summary>
     function Remove(const AKey: string): Boolean;
+    /// <summary>Alle Favoriten lösen.</summary>
     procedure Clear;
+    /// <summary>Anzahl der Favoriten.</summary>
     function Count: Integer;
     /// <summary>Alle Favoriten in der Reihenfolge des Anheftens.</summary>
     function Items: TArray<TAtlasFavorite>;
+    /// <summary>Alle Favoriten als JSON mit Formatversion.</summary>
     function ToJson: string;
     /// <summary>Ersetzt den Inhalt durch AJson; ungültige Einträge, doppelte und solche über MaxPerType je Typ
     /// fallen weg. False (und leer), wenn AJson kein Objekt mit der Liste "favorites" ist.</summary>

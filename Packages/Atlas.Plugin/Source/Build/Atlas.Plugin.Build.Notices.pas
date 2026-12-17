@@ -1,19 +1,21 @@
-﻿unit Atlas.Plugin.Build.Notices;
-
-// Einträge der Quellen „Build fertig“ (#535) und „Hintergrundprüfung“ (#548)
-// für die Benachrichtigungszentrale (#601), ohne VCL und Open Tools API: aus
-// den Compilermeldungen eines Laufs (#528) Zahlen, Schwere, Art des Eintrags
-// und die erste Fehlermeldung als Ziel für „Zum Fehler“. Die Texte setzt die
-// IDE-Schicht in der Sprache der Oberfläche zusammen.
-// - Build des Benutzers: immer ein Eintrag (Fehler rot, Warnungen gelb, sonst
-//   Info); ohne lesbare Meldungen „fehlgeschlagen“ bzw. „erfolgreich“.
-// - Build des Benutzers mit lesbaren Meldungen nach der Bewertung von #530
-//   (FromVerdict, Atlas.Plugin.Build.Verdict): Meldungen in der Basislinie
-//   zählen nicht; lassen build.zeroHints oder build.warningsAsErrors den
-//   Build scheitern, ist der Eintrag rot (Rejected) mit „Zur Meldung“.
-// - Hintergrundprüfung: nur bei Fehlern, und einmal „wieder fehlerfrei“, wenn
-//   die vorige Prüfung desselben Projekts Fehler hatte; sonst nichts (sie
-//   läuft nach jedem Speichern).
+﻿/// <summary>Einträge „Build fertig“ und „Hintergrundprüfung“ für die Benachrichtigungszentrale.</summary>
+/// <remarks>
+/// Einträge der Quellen „Build fertig“ (#535) und „Hintergrundprüfung“ (#548)
+/// für die Benachrichtigungszentrale (#601), ohne VCL und Open Tools API: aus
+/// den Compilermeldungen eines Laufs (#528) Zahlen, Schwere, Art des Eintrags
+/// und die erste Fehlermeldung als Ziel für „Zum Fehler“. Die Texte setzt die
+/// IDE-Schicht in der Sprache der Oberfläche zusammen.
+/// - Build des Benutzers: immer ein Eintrag (Fehler rot, Warnungen gelb, sonst
+///   Info); ohne lesbare Meldungen „fehlgeschlagen“ bzw. „erfolgreich“.
+/// - Build des Benutzers mit lesbaren Meldungen nach der Bewertung von #530
+///   (FromVerdict, Atlas.Plugin.Build.Verdict): Meldungen in der Basislinie
+///   zählen nicht; lassen build.zeroHints oder build.warningsAsErrors den
+///   Build scheitern, ist der Eintrag rot (Rejected) mit „Zur Meldung“.
+/// - Hintergrundprüfung: nur bei Fehlern, und einmal „wieder fehlerfrei“, wenn
+///   die vorige Prüfung desselben Projekts Fehler hatte; sonst nichts (sie
+///   läuft nach jedem Speichern).
+/// </remarks>
+unit Atlas.Plugin.Build.Notices;
 
 interface
 

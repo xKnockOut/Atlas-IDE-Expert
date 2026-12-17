@@ -1,14 +1,16 @@
-﻿unit Atlas.Plugin.Completion.Usage;
-
-// Lernende Gewichtung (#418): Wie oft und wann zuletzt ein Eintrag übernommen
-// wurde, je Paar (Typ, Member). Daraus ein Zuschlag unter 100 Punkten für die
-// Rangfolge (TAtlasRanking) und die Marken „zuletzt“ (letzte Übernahme bei
-// diesem Typ) und „häufig“ (ab 5 Übernahmen). Gespeichert als JSON
-// (%APPDATA%\Atlas\usage.json, Pfad von der IDE-Schicht), höchstens 5.000
-// Paare; die am längsten nicht genutzten werden verdrängt. Lesen und
-// Schreiben über TAtlasDataFile: atomar ersetzt, eine
-// unbrauchbare Datei liegt danach als usage.json.defekt daneben, eine
-// gesperrte bleibt unverändert und wird nicht überschrieben.
+﻿/// <summary>Lernende Gewichtung der Vervollständigung: Übernahmen je Typ und Member, Zuschlag und Marken.</summary>
+/// <remarks>
+/// Lernende Gewichtung (#418): Wie oft und wann zuletzt ein Eintrag übernommen
+/// wurde, je Paar (Typ, Member). Daraus ein Zuschlag unter 100 Punkten für die
+/// Rangfolge (TAtlasRanking) und die Marken „zuletzt“ (letzte Übernahme bei
+/// diesem Typ) und „häufig“ (ab 5 Übernahmen). Gespeichert als JSON
+/// (%APPDATA%\Atlas\usage.json, Pfad von der IDE-Schicht), höchstens 5.000
+/// Paare; die am längsten nicht genutzten werden verdrängt. Lesen und
+/// Schreiben über TAtlasDataFile: atomar ersetzt, eine
+/// unbrauchbare Datei liegt danach als usage.json.defekt daneben, eine
+/// gesperrte bleibt unverändert und wird nicht überschrieben.
+/// </remarks>
+unit Atlas.Plugin.Completion.Usage;
 
 interface
 
@@ -25,6 +27,7 @@ type
     cMaxEntries = 5000;
     cFrequentCount = 5;
   private type
+    /// <summary>Anzahl der Übernahmen und laufende Nummer der letzten.</summary>
     TEntry = record
       Count: Integer;
       /// <summary>Laufende Nummer der letzten Übernahme (größer = jünger).</summary>
@@ -38,25 +41,33 @@ type
     FChanged: Boolean;
     /// <summary>Vorhandene Datei, die LoadFromFile nicht lesen konnte: SaveToFile überschreibt sie nicht.</summary>
     FKept: string;
+    /// <summary>Die am längsten nicht genutzten Paare entfernen, bis wieder Platz ist.</summary>
     procedure Evict;
     /// <summary>Übernimmt AText; False, wenn es kein Objekt ist oder "entries"/"recent" die falsche Form haben.
     /// </summary>
     function Parse(const AText: string): Boolean;
+    /// <summary>Einträge aus der Liste AItems lesen; ungültige fallen weg.</summary>
     procedure ReadEntries(AItems: TJSONArray);
+    /// <summary>Zuletzt übernommene Member je Typ aus ARecent lesen.</summary>
     procedure ReadRecent(ARecent: TJSONObject);
   public
     /// <summary>Schlüssel "typ|member" in Kleinbuchstaben; auch für die Favoriten (#458).</summary>
     class function KeyOf(const AItem: TAtlasCompletionItem): string; static;
     /// <summary>Typ in Kleinbuchstaben: deklarierende Klasse, auf Unit-Ebene die Unit, sonst leer.</summary>
     class function TypeOf(const AItem: TAtlasCompletionItem): string; static;
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Übernahme von AItem merken.</summary>
     procedure Record_(const AItem: TAtlasCompletionItem);
     /// <summary>Zuschlag 0..90 für die Rangfolge.</summary>
     function Boost(const AItem: TAtlasCompletionItem): Integer;
+    /// <summary>Marke von AItem: zuletzt (letzte Übernahme bei seinem Typ), häufig (ab cFrequentCount) oder
+    /// keine.</summary>
     function Mark(const AItem: TAtlasCompletionItem): TAtlasUsageMark;
+    /// <summary>Anzahl der gemerkten Paare.</summary>
     function Count: Integer;
+    /// <summary>Verlauf leeren.</summary>
     procedure Clear;
     /// <summary>Liest über TAtlasDataFile.Load; fehlt die Datei oder ist sie unbrauchbar, beginnt der Verlauf
     /// leer. Ergebnis Kept: Die Datei bleibt unverändert, SaveToFile schreibt sie nicht.</summary>

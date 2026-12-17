@@ -1,31 +1,33 @@
-﻿unit Atlas.Plugin.Commands.KeyConflicts;
-
-// Verträglichkeit mit anderen Erweiterungen (#494), Teil ohne Open Tools API:
-// - Tastenkürzel von Atlas gegen bekannte Belegungen prüfen (Aktionen der IDE
-//   und anderer Erweiterungen, Editor-Belegungen der Standard-Tastaturbelegung).
-//   Bei Konflikt belegt Atlas die Taste nur mit ausdrücklichem Vorrang; sonst
-//   bleibt die fremde Belegung aktiv.
-// - Erweiterungen mit eigener Vervollständigung an ihren Packages erkennen;
-//   Atlas weist nur darauf hin und schaltet fremde Erweiterungen nie ab.
-// - Seite „Tastenkonflikte“: je Atlas-Taste (Befehlspalette, Syntaxprüfung,
-//   Vervollständigung, Parameter-Hint, Schnellschalter #604, Diagnosemodus #479) Taste, fremde Belegung und die Wahl
-//   „Atlas verwenden“, „anderer Belegung überlassen“ oder „andere Taste für
-//   Atlas“ (TAtlasKeyEntry).
-// - Alle Atlas-Tasten für die Tastenkürzel-Übersicht (#520) und die Einrichtung
-//   (#625): AllFromSettings ergänzt die Seite „Tastenkonflikte“ um die Tasten
-//   der Editorbefehle (#399), des Änderungsprotokolls (#721), des Suchfelds
-//   der Willkommensseite (#760), des Wechsels Deklaration ⇄ Implementierung
-//   (#775), des Wechsels Unit ⇄ Testunit (#189), des Fensters „Units
-//   suchen“ (#777, eigene Taste und Übernahme von Strg+F12) und von
-//   „Lesezeichen setzen…“ (#622, Strg+Alt+K) und des Erzeugen-Menüs (#719,
-//   Alt+Einfg) und von „Element ausblenden …“ (#628, Strg+.) und von Zeilen
-//   verschieben und duplizieren (#634, Alt+↑/↓, Umschalt+Alt+↑/↓) und der Mehrfachmarken (#589, Strg+D,
-//   Strg+K Strg+D, Alt+Umschalt+I, Strg+Alt+↑/↓) und der schnellen
-//   Lesezeichen (#1104: Strg+Umschalt+K, Strg+Umschalt+1…9, Strg+1…9 auch auf
-//   der Seite „Tastenkonflikte“, dazu nächstes/voriges Lesezeichen). Ist eine Funktion
-//   abgeschaltet, steht ihr Eintrag mit Disabled in der Liste: Atlas belegt die
-//   Taste dann nicht, also ist sie auch kein Konflikt.
-// Kürzel sind TShortCut-Werte (Word) wie in Vcl.Menus.
+﻿/// <summary>Verträglichkeit mit anderen Erweiterungen: Tastenkürzel von Atlas gegen fremde Belegungen prüfen.</summary>
+/// <remarks>
+/// Verträglichkeit mit anderen Erweiterungen (#494), Teil ohne Open Tools API:
+/// - Tastenkürzel von Atlas gegen bekannte Belegungen prüfen (Aktionen der IDE
+///   und anderer Erweiterungen, Editor-Belegungen der Standard-Tastaturbelegung).
+///   Bei Konflikt belegt Atlas die Taste nur mit ausdrücklichem Vorrang; sonst
+///   bleibt die fremde Belegung aktiv.
+/// - Erweiterungen mit eigener Vervollständigung an ihren Packages erkennen;
+///   Atlas weist nur darauf hin und schaltet fremde Erweiterungen nie ab.
+/// - Seite „Tastenkonflikte“: je Atlas-Taste (Befehlspalette, Syntaxprüfung,
+///   Vervollständigung, Parameter-Hint, Schnellschalter #604, Diagnosemodus #479) Taste, fremde Belegung und die Wahl
+///   „Atlas verwenden“, „anderer Belegung überlassen“ oder „andere Taste für
+///   Atlas“ (TAtlasKeyEntry).
+/// - Alle Atlas-Tasten für die Tastenkürzel-Übersicht (#520) und die Einrichtung
+///   (#625): AllFromSettings ergänzt die Seite „Tastenkonflikte“ um die Tasten
+///   der Editorbefehle (#399), des Änderungsprotokolls (#721), des Suchfelds
+///   der Willkommensseite (#760), des Wechsels Deklaration ⇄ Implementierung
+///   (#775), des Wechsels Unit ⇄ Testunit (#189), des Fensters „Units
+///   suchen“ (#777, eigene Taste und Übernahme von Strg+F12) und von
+///   „Lesezeichen setzen…“ (#622, Strg+Alt+K) und des Erzeugen-Menüs (#719,
+///   Alt+Einfg) und von „Element ausblenden …“ (#628, Strg+.) und von Zeilen
+///   verschieben und duplizieren (#634, Alt+↑/↓, Umschalt+Alt+↑/↓) und der Mehrfachmarken (#589, Strg+D,
+///   Strg+K Strg+D, Alt+Umschalt+I, Strg+Alt+↑/↓) und der schnellen
+///   Lesezeichen (#1104: Strg+Umschalt+K, Strg+Umschalt+1…9, Strg+1…9 auch auf
+///   der Seite „Tastenkonflikte“, dazu nächstes/voriges Lesezeichen). Ist eine Funktion
+///   abgeschaltet, steht ihr Eintrag mit Disabled in der Liste: Atlas belegt die
+///   Taste dann nicht, also ist sie auch kein Konflikt.
+/// Kürzel sind TShortCut-Werte (Word) wie in Vcl.Menus.
+/// </remarks>
+unit Atlas.Plugin.Commands.KeyConflicts;
 
 interface
 
@@ -53,7 +55,9 @@ type
     /// <summary>Funktion abgeschaltet (etwa Deklaration ⇄ Implementierung aus, „Units suchen“ aus): Atlas belegt
     /// die Taste nicht, sie ist kein Konflikt (Status NoKey). Key behält den eingestellten Wert.</summary>
     Disabled: Boolean;
+    /// <summary>Taste AKey der Funktion AFunc mit Vorrang APriority, eingeschaltet.</summary>
     class function Create(AFunc: TAtlasKeyFunction; AKey: Word; APriority: Boolean): TAtlasKeyEntry; overload; static;
+    /// <summary>Taste AKey der Funktion AFunc mit Vorrang APriority; AEnabled False schaltet die Funktion ab.</summary>
     class function Create(AFunc: TAtlasKeyFunction; AKey: Word; APriority, AEnabled: Boolean): TAtlasKeyEntry;
       overload; static;
     /// <summary>Alle Atlas-Tasten aus den Einstellungen, in fester Reihenfolge.</summary>
@@ -73,6 +77,8 @@ type
     class procedure ToSettings(const AEntries: TArray<TAtlasKeyEntry>; var ASettings: TAtlasPluginSettings); static;
     /// <summary>Taste der IDE, über die Code Insight Atlas aufruft (Strg+Leer, Strg+Umschalt+Leer); sonst 0.</summary>
     function IdeKey: Word;
+    /// <summary>Gewählter Umgang mit fremder Belegung: Vorrang = Atlas verwenden, sonst die fremde Belegung
+    /// lassen.</summary>
     function Choice: TAtlasKeyChoice;
     /// <summary>Wahl übernehmen: Atlas verwenden = Vorrang; sonst ohne Vorrang. Atlas verwenden ohne eigene
     /// Taste bei Vervollständigung und Parameter-Hint: Atlas belegt die Taste der IDE selbst.</summary>
@@ -84,6 +90,7 @@ type
   TAtlasKeyOwner = record
     ShortCut: Word;
     Owner: string;
+    /// <summary>Fremde Belegung der Taste AShortCut durch AOwner.</summary>
     class function Create(AShortCut: Word; const AOwner: string): TAtlasKeyOwner; static;
   end;
 

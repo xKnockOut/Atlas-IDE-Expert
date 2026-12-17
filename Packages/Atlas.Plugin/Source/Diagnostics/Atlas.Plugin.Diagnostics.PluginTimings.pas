@@ -1,45 +1,47 @@
-﻿unit Atlas.Plugin.Diagnostics.PluginTimings;
-
-// Zeiten des ganzen Plugins für das Diagnose-Fenster, Teil ohne VCL und Open
-// Tools API:
-// - Hauptthread je Funktion: TAtlasGuard.Run meldet jeden Aufruf über
-//   TAtlasGuardTiming (Enter/Leave). Gezählt wird die eigene Zeit eines
-//   Aufrufs, also ohne die darin verschachtelten Aufrufe anderer Funktionen,
-//   damit die Summe nicht doppelt zählt und der Verursacher oben steht.
-//   Aufrufe aus anderen Threads zählen hier nicht (dort hält niemand die IDE
-//   auf).
-// - Langsame Aufrufe: ab ThresholdMs eigener Zeit ein Eintrag im Ring der
-//   letzten 200, mit der längsten Atlas-Aktion (TAtlasActivity) des
-//   Aufrufs. Wartet der Hauptthread auf den Server, zählt die Anfrage als
-//   Aktion („atlas.server.testUnit“), damit der Verursacher dabeisteht.
-// - Modale Dialoge: Zwischen ModalBegin und ModalEnd verarbeitet die IDE
-//   Nachrichten, sie hängt nicht. Diese Zeit zählt nicht als eigene Zeit des
-//   Aufrufs, der den Dialog öffnete, und nicht zur Belegung (sonst
-//   stehen etwa 34 s beim Tracker, obwohl nichts hängt).
-//   Ebenso Arbeit der IDE in einem Atlas-Aufruf (TAtlasGuard.RunIde, etwa
-//   das Laden eines Projekts, #1987): Sie gehört nicht Atlas; Aufrufe von
-//   Atlas darin (Notifier) zählen für sich.
-// - Eigene Nachrichtenschleifen von Windows: Ein Kontextmenü (TrackPopupMenu,
-//   TPopupMenu.Popup) und Verschieben oder Größe ändern eines Fensters
-//   blockieren den Aufruf ebenso, ohne dass die IDE hängt; die IDE meldet sie
-//   wie einen modalen Dialog (TAtlasMessageLoop.Change ordnet die Nachrichten
-//   zu). Vorher zählte die Zeit eines offenen Menüs als Atlas-Zeit (#1986:
-//   Designer-Leiste 5,9 s).
-// - Belegung: Wie viel jeder Sekunde der äußerste Atlas-Aufruf den Hauptthread
-//   hielt, für die letzten 60 Sekunden (TAtlasBusyMeter).
-// - Server: Dauer, Zeitüberschreitung und Abbruch je Anfrage (TLspClient) und
-//   die Zeit, die dabei der Hauptthread wartete: Anzahl und Mittel je
-//   wartender Anfrage (#1990; die Summe neben Mittel und Maximum läse sich
-//   wie eine Wartezeit je Anfrage).
-// - Hintergrund: Dauer je Quelle (Vervollständigung u. a.) und wie oft sie zu
-//   langsam war (TAtlasGuard.ReportProviderSlow).
-// - Hänger: die Meldungen des Einfrier-Wächters (#501) dieser Sitzung.
-// Aus (Vorgabe) ist TAtlasGuard.Timing nil, und die übrigen Messpunkte prüfen
-// nur Enabled: kein Zeitstempel, keine Sperre. Anonym: gespeichert werden nur
-// Namen von Funktionen, Aktionen, Anfragen und Quellen, Zeiten und Anzahlen,
-// bei Hängern dazu die Rahmen aus Atlas-Modulen (#3291), nie die anderer.
-// Threads: Enter, Leave und ActivityDone kommen aus dem Hauptthread (der
-// Stapel der laufenden Aufrufe gehört ihm); alles Übrige ist threadsicher.
+﻿/// <summary>Zeiten des ganzen Plugins für das Diagnose-Fenster: Hauptthread, Server, Hintergrund und Hänger.</summary>
+/// <remarks>
+/// Zeiten des ganzen Plugins für das Diagnose-Fenster, Teil ohne VCL und Open
+/// Tools API:
+/// - Hauptthread je Funktion: TAtlasGuard.Run meldet jeden Aufruf über
+///   TAtlasGuardTiming (Enter/Leave). Gezählt wird die eigene Zeit eines
+///   Aufrufs, also ohne die darin verschachtelten Aufrufe anderer Funktionen,
+///   damit die Summe nicht doppelt zählt und der Verursacher oben steht.
+///   Aufrufe aus anderen Threads zählen hier nicht (dort hält niemand die IDE
+///   auf).
+/// - Langsame Aufrufe: ab ThresholdMs eigener Zeit ein Eintrag im Ring der
+///   letzten 200, mit der längsten Atlas-Aktion (TAtlasActivity) des
+///   Aufrufs. Wartet der Hauptthread auf den Server, zählt die Anfrage als
+///   Aktion („atlas.server.testUnit“), damit der Verursacher dabeisteht.
+/// - Modale Dialoge: Zwischen ModalBegin und ModalEnd verarbeitet die IDE
+///   Nachrichten, sie hängt nicht. Diese Zeit zählt nicht als eigene Zeit des
+///   Aufrufs, der den Dialog öffnete, und nicht zur Belegung (sonst
+///   stehen etwa 34 s beim Tracker, obwohl nichts hängt).
+///   Ebenso Arbeit der IDE in einem Atlas-Aufruf (TAtlasGuard.RunIde, etwa
+///   das Laden eines Projekts, #1987): Sie gehört nicht Atlas; Aufrufe von
+///   Atlas darin (Notifier) zählen für sich.
+/// - Eigene Nachrichtenschleifen von Windows: Ein Kontextmenü (TrackPopupMenu,
+///   TPopupMenu.Popup) und Verschieben oder Größe ändern eines Fensters
+///   blockieren den Aufruf ebenso, ohne dass die IDE hängt; die IDE meldet sie
+///   wie einen modalen Dialog (TAtlasMessageLoop.Change ordnet die Nachrichten
+///   zu). Vorher zählte die Zeit eines offenen Menüs als Atlas-Zeit (#1986:
+///   Designer-Leiste 5,9 s).
+/// - Belegung: Wie viel jeder Sekunde der äußerste Atlas-Aufruf den Hauptthread
+///   hielt, für die letzten 60 Sekunden (TAtlasBusyMeter).
+/// - Server: Dauer, Zeitüberschreitung und Abbruch je Anfrage (TLspClient) und
+///   die Zeit, die dabei der Hauptthread wartete: Anzahl und Mittel je
+///   wartender Anfrage (#1990; die Summe neben Mittel und Maximum läse sich
+///   wie eine Wartezeit je Anfrage).
+/// - Hintergrund: Dauer je Quelle (Vervollständigung u. a.) und wie oft sie zu
+///   langsam war (TAtlasGuard.ReportProviderSlow).
+/// - Hänger: die Meldungen des Einfrier-Wächters (#501) dieser Sitzung.
+/// Aus (Vorgabe) ist TAtlasGuard.Timing nil, und die übrigen Messpunkte prüfen
+/// nur Enabled: kein Zeitstempel, keine Sperre. Anonym: gespeichert werden nur
+/// Namen von Funktionen, Aktionen, Anfragen und Quellen, Zeiten und Anzahlen,
+/// bei Hängern dazu die Rahmen aus Atlas-Modulen (#3291), nie die anderer.
+/// Threads: Enter, Leave und ActivityDone kommen aus dem Hauptthread (der
+/// Stapel der laufenden Aufrufe gehört ihm); alles Übrige ist threadsicher.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.PluginTimings;
 
 interface
 
@@ -60,6 +62,7 @@ type
     TotalMs: Double;
     MaxMs: Double;
     SlowCalls: Integer;
+    /// <summary>Einen Aufruf von AMs zählen; ASlow: ab der Schwelle.</summary>
     procedure Add(AMs: Double; ASlow: Boolean);
     /// <summary>Mittelwert; 0 ohne Aufrufe.</summary>
     function MeanMs: Double;
@@ -148,6 +151,7 @@ type
     FUs: array[0..cSeconds - 1] of Int64;
     FSecond: array[0..cSeconds - 1] of Int64;
     FStartSecond: Int64;
+    /// <summary>AUs µs zur Sekunde ASecond zählen; ältere Sekunden im Ring werden überschrieben.</summary>
     procedure AddSecond(ASecond, AUs: Int64);
   public
     /// <summary>Alles verwerfen; gezählt wird ab der Sekunde von ANowUs.</summary>
@@ -189,6 +193,7 @@ type
     /// <summary>Im obersten Aufruf stand AUs µs ein modaler Dialog offen; vorher hatte er AChildUsBefore
     /// verschachtelte Zeit. Danach zählt die ganze Dialogzeit als verschachtelt, nicht als eigene.</summary>
     procedure Waited(AChildUsBefore, AUs: Int64);
+    /// <summary>Anzahl der laufenden Aufrufe auf dem Stapel.</summary>
     property Depth: Integer read FDepth;
   end;
 
@@ -205,6 +210,7 @@ type
     /// <summary>Ein Dialog schließt sich bei ANowUs: Steht noch derselbe Aufruf oben, zählt die Dialogzeit
     /// nicht als seine eigene.</summary>
     procedure Closed(var AStack: TAtlasCallStack; ANowUs: Int64);
+    /// <summary>Keinen Dialog mehr verfolgen.</summary>
     procedure Reset;
   end;
 
@@ -245,10 +251,14 @@ type
     FPaused: Boolean;
     FVersion: Integer;
     FModal: TAtlasModalWatch;
+    /// <summary>Langsamen Aufruf von AFeature mit Aktion AActivity in die Liste aufnehmen.</summary>
     procedure AddSlow(AFeature: TAtlasFeature; const AActivity: string; AMs: Double);
+    /// <summary>Beendeten Aufruf von AFeature mit eigener Zeit AOwnUs zählen.</summary>
     procedure RecordCall(AFeature: TAtlasFeature; const AFrame: TAtlasCallFrame; AOwnUs, AStop: Int64;
       AOuter: Boolean);
+    /// <summary>Schwelle setzen, auf cMinThresholdMs bis cMaxThresholdMs begrenzt.</summary>
     procedure SetThresholdMs(AValue: Integer);
+    /// <summary>Anhalten bzw. fortsetzen.</summary>
     procedure SetPaused(AValue: Boolean);
     /// <summary>Werte von ADictionary als Array, ohne die Wertesammlung (Values) des Wörterbuchs anzulegen: Die
     /// bliebe bis zu dessen Freigabe stehen, beim gemeinsamen Rekorder also bis zum Entladen.</summary>
@@ -276,6 +286,7 @@ type
       AMainThread: Boolean);
     /// <summary>Quelle AName hat AMs gearbeitet (aus jedem Thread).</summary>
     procedure SourceDone(const AName: string; AMs: Double);
+    /// <summary>Hänger AHang in die Liste aufnehmen.</summary>
     procedure HangDone(const AHang: TAtlasHangEntry);
     /// <summary>Ein modaler Dialog, eine eigene Nachrichtenschleife (Menü, Verschieben; Application.OnModalBegin,
     /// TAtlasMessageLoop) oder Arbeit der IDE (TAtlasGuard.RunIde) beginnt; nur im Hauptthread.</summary>
@@ -284,6 +295,7 @@ type
     procedure ModalEnd; override;
     /// <summary>Alle Werte verwerfen; „Messung seit“ beginnt neu.</summary>
     procedure Reset;
+    /// <summary>Kopie aller Werte für das Fenster.</summary>
     function Snapshot: TAtlasPluginSnapshot;
     /// <summary>Zählt jede Änderung; das Fenster zeichnet nur bei neuem Stand neu.</summary>
     function Version: Integer;
@@ -298,11 +310,13 @@ type
   private class var
     FShared: TAtlasPluginRecorder;
     FEnabled: Boolean;
+    /// <summary>Messung an- bzw. ausschalten: TAtlasGuard.Timing auf Shared setzen bzw. lösen.</summary>
     class procedure SetEnabled(AValue: Boolean); static;
   public
     /// <summary>Legt den gemeinsamen Rekorder mit dem Laden des Packages an: Erst beim ersten Messpunkt angelegt,
     /// könnten zwei Threads gleichzeitig je einen anlegen, und die Belegung fiele mitten in die Arbeit.</summary>
     class constructor CreateShared;
+    /// <summary>Messung aus und den gemeinsamen Rekorder freigeben.</summary>
     class destructor DestroyShared;
     /// <summary>Gemeinsamer Rekorder; lebt vom Laden bis zum Entladen des Packages.</summary>
     class function Shared: TAtlasPluginRecorder; static;

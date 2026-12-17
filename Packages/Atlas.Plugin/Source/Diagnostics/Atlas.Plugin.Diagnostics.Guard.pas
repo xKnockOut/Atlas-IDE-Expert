@@ -1,73 +1,76 @@
-﻿unit Atlas.Plugin.Diagnostics.Guard;
-
-// Absturzsicherheit (#493), Teil ohne Windows und Open Tools API:
-// - TAtlasGuard.Run: jeder Einstiegspunkt aus der IDE (Timer, Notifier,
-//   Zeichnen, Tasten) läuft hierüber. Exceptions verlassen Atlas nie in
-//   Richtung IDE; sie werden protokolliert und dem Feature angerechnet.
-// - Sicherung: 3 Fehler eines Features innerhalb von 5 Minuten schalten nur
-//   dieses Feature ab (Run tut dann nichts mehr), mit einer Warnung über
-//   OnWarning und OnTripped (Eintrag in der Benachrichtigungszentrale).
-//   Wieder einschalten über Reset (Menü Atlas).
-// - Ein Feature je sichtbarer Funktion: Eine gemeinsame Sicherung für viele
-//   Units würde bei einem Zeichenfehler der Minimap auch Gliederung,
-//   Brotkrumen und Sticky Scroll abschalten. EditorCommands gilt nur für
-//   ausdrücklich aufgerufene Editorbefehle.
-// - Derselbe Fehler (Klasse und Stelle) eines Features innerhalb von RepeatMs
-//   nach dem zuletzt gezählten zählt nicht erneut und steht nicht einzeln im
-//   Protokoll: Ein Zeichendurchlauf meldet einen Fehler sonst für jede Zeile
-//   und löste die Sicherung in einer Millisekunde aus. Die nächste gezählte
-//   Zeile nennt, wie oft er seit der letzten Meldung übergangen wurde.
-// - Sicherung je Quelle (Provider): ReportProvider zählt Fehler einer
-//   einzelnen Datenquelle, etwa der Vervollständigung vom Server; nach 3
-//   Fehlern in 5 Minuten fällt nur diese Quelle aus, die übrigen laufen weiter.
-// - Langsame Quelle: Eine Zeitüberschreitung ist kein Fehler und zählt nicht
-//   zur Sicherung (sonst schaltete ein beschäftigter Rechner Quellen ab).
-//   ReportProviderSlow schreibt je Quelle höchstens eine Zeile je
-//   SlowLogSeconds mit der Zahl der übergangenen Meldungen.
-// - Zeitmessung (Diagnose-Fenster, Reiter „Hauptthread“): Ist Timing gesetzt,
-//   meldet Run Beginn und Ende jedes Aufrufs, ReportProviderSlow jede langsame
-//   Quelle. Ohne Diagnosemodus ist Timing nil, und Run prüft nur dieses Feld.
-//   Timing ist eine abstrakte Klasse, damit diese Unit den Rekorder
-//   (Atlas.Plugin.Diagnostics.PluginTimings) nicht kennen muss.
-// - RunIde: Arbeit der IDE innerhalb eines Atlas-Aufrufs (Projekt öffnen).
-//   Ihre Zeit zählt wie ein modaler Dialog nicht als Zeit von Atlas; sonst
-//   stünde das Projektladen als Zeit der Willkommensseite da (#1987).
-//   Exceptions laufen unverändert zum äußeren Run.
-// - Laufende Funktion für den Einfrier-Wächter (#1988): Run legt das Feature
-//   im Hauptthread auf einen kleinen Stapel fester Größe (ohne Sperre und
-//   ohne Speicher), RunIde einen Eintrag „IDE“. CurrentFeatureName liest ihn
-//   aus dem Wächter-Thread; so nennt ein Hänger auch Einstiegspunkte ohne
-//   TAtlasActivity.Scope (Zeichnen, Timer, Notifier) statt „ohne Atlas“.
-// - Disable schaltet ein Feature wie die Sicherung ab, auf Wunsch aus dem
-//   Diagnose-Fenster; wieder an wie nach der Sicherung (Menü Atlas).
-// - TAtlasRotatingLog: Protokoll unter %LOCALAPPDATA%\Atlas\Logs, höchstens
-//   5 Dateien à 1 MB. Jede Fehlerzeile nennt Atlas-Version, Feature bzw.
-//   Quelle, Fehlerklasse, Meldung (eine Zeile, gekürzt) und den Stack-Trace;
-//   nie Quelltext aus dem Editor. Den Stack-Trace liefert Exception.StackTrace
-//   (falls ein Anbieter installiert ist), sonst der Haken StackOf
-//   (Atlas.IDE.Base.Platform.Diagnostics.StackCapture: Mitschnitt beim Auslösen).
-// - Schreibfehler des Protokolls: Ein Fehler beim Rotieren darf das Anhängen
-//   nicht verhindern, und kein Fehler darf still verschwinden. Ein
-//   benannter Mutex je Ordner sperrt Rotieren und Schreiben über alle IDE-Prozesse
-//   (die IDE des Benutzers und eine Bau-IDE teilen den Ordner;
-//   ohne Sperre öffneten zwei Schreiber dieselbe Datei exklusiv). Scheitert
-//   das Rotieren, wird trotzdem angehängt und der Grund einmal vermerkt.
-//   Scheitert das Anhängen, zählt Add die verlorenen Zeilen, meldet den
-//   ersten Fehler (und jeden neuen Grund) über OnError und schreibt beim
-//   nächsten Gelingen eine Zeile über die Lücke.
-// - Anonym (#1478): Jede Zeile läuft vor dem Schreiben durch
-//   TAtlasLogRedactor (Atlas.Plugin.Diagnostics.LogRedaction). Namen, Pfade und
-//   fremder Text sind an der Stelle gekennzeichnet, an der die Zeile entsteht
-//   (Atlas.Text.LogMarks); die Meldung einer Exception kennzeichnet ErrorText
-//   bzw. ErrorLine. Klarnamen nur mit diagnostics.log.names (Redactor.Names).
-//   Warnungen an die Oberfläche gehen ohne Kennzeichen im Klartext.
-// - Befehle des Benutzers (TAtlasCommandScope): Für Hintergrundfunktionen ist
-//   Schweigen richtig, ein Fehler beim Zeichnen soll die IDE nicht mit Meldungen
-//   fluten. Ein Befehl, den der Benutzer gerade ausgelöst hat (Menü, Palette,
-//   Taste, Antwort des Servers darauf), darf dagegen nicht still scheitern: Sein
-//   erster Fehler und ein Aufruf unter einer abgeschalteten Funktion stehen
-//   sofort in der Meldungsansicht. Die Verteiler setzen den Merker; kein
-//   Aufrufer von Run muss sein Ergebnis auswerten. Die Zählung bleibt gleich.
+﻿/// <summary>Absturzsicherheit: geschützte Einstiegspunkte, Sicherung je Feature und Quelle, rotierendes
+/// Protokoll.</summary>
+/// <remarks>
+/// Absturzsicherheit (#493), Teil ohne Windows und Open Tools API:
+/// - TAtlasGuard.Run: jeder Einstiegspunkt aus der IDE (Timer, Notifier,
+///   Zeichnen, Tasten) läuft hierüber. Exceptions verlassen Atlas nie in
+///   Richtung IDE; sie werden protokolliert und dem Feature angerechnet.
+/// - Sicherung: 3 Fehler eines Features innerhalb von 5 Minuten schalten nur
+///   dieses Feature ab (Run tut dann nichts mehr), mit einer Warnung über
+///   OnWarning und OnTripped (Eintrag in der Benachrichtigungszentrale).
+///   Wieder einschalten über Reset (Menü Atlas).
+/// - Ein Feature je sichtbarer Funktion: Eine gemeinsame Sicherung für viele
+///   Units würde bei einem Zeichenfehler der Minimap auch Gliederung,
+///   Brotkrumen und Sticky Scroll abschalten. EditorCommands gilt nur für
+///   ausdrücklich aufgerufene Editorbefehle.
+/// - Derselbe Fehler (Klasse und Stelle) eines Features innerhalb von RepeatMs
+///   nach dem zuletzt gezählten zählt nicht erneut und steht nicht einzeln im
+///   Protokoll: Ein Zeichendurchlauf meldet einen Fehler sonst für jede Zeile
+///   und löste die Sicherung in einer Millisekunde aus. Die nächste gezählte
+///   Zeile nennt, wie oft er seit der letzten Meldung übergangen wurde.
+/// - Sicherung je Quelle (Provider): ReportProvider zählt Fehler einer
+///   einzelnen Datenquelle, etwa der Vervollständigung vom Server; nach 3
+///   Fehlern in 5 Minuten fällt nur diese Quelle aus, die übrigen laufen weiter.
+/// - Langsame Quelle: Eine Zeitüberschreitung ist kein Fehler und zählt nicht
+///   zur Sicherung (sonst schaltete ein beschäftigter Rechner Quellen ab).
+///   ReportProviderSlow schreibt je Quelle höchstens eine Zeile je
+///   SlowLogSeconds mit der Zahl der übergangenen Meldungen.
+/// - Zeitmessung (Diagnose-Fenster, Reiter „Hauptthread“): Ist Timing gesetzt,
+///   meldet Run Beginn und Ende jedes Aufrufs, ReportProviderSlow jede langsame
+///   Quelle. Ohne Diagnosemodus ist Timing nil, und Run prüft nur dieses Feld.
+///   Timing ist eine abstrakte Klasse, damit diese Unit den Rekorder
+///   (Atlas.Plugin.Diagnostics.PluginTimings) nicht kennen muss.
+/// - RunIde: Arbeit der IDE innerhalb eines Atlas-Aufrufs (Projekt öffnen).
+///   Ihre Zeit zählt wie ein modaler Dialog nicht als Zeit von Atlas; sonst
+///   stünde das Projektladen als Zeit der Willkommensseite da (#1987).
+///   Exceptions laufen unverändert zum äußeren Run.
+/// - Laufende Funktion für den Einfrier-Wächter (#1988): Run legt das Feature
+///   im Hauptthread auf einen kleinen Stapel fester Größe (ohne Sperre und
+///   ohne Speicher), RunIde einen Eintrag „IDE“. CurrentFeatureName liest ihn
+///   aus dem Wächter-Thread; so nennt ein Hänger auch Einstiegspunkte ohne
+///   TAtlasActivity.Scope (Zeichnen, Timer, Notifier) statt „ohne Atlas“.
+/// - Disable schaltet ein Feature wie die Sicherung ab, auf Wunsch aus dem
+///   Diagnose-Fenster; wieder an wie nach der Sicherung (Menü Atlas).
+/// - TAtlasRotatingLog: Protokoll unter %LOCALAPPDATA%\Atlas\Logs, höchstens
+///   5 Dateien à 1 MB. Jede Fehlerzeile nennt Atlas-Version, Feature bzw.
+///   Quelle, Fehlerklasse, Meldung (eine Zeile, gekürzt) und den Stack-Trace;
+///   nie Quelltext aus dem Editor. Den Stack-Trace liefert Exception.StackTrace
+///   (falls ein Anbieter installiert ist), sonst der Haken StackOf
+///   (Atlas.IDE.Base.Platform.Diagnostics.StackCapture: Mitschnitt beim Auslösen).
+/// - Schreibfehler des Protokolls: Ein Fehler beim Rotieren darf das Anhängen
+///   nicht verhindern, und kein Fehler darf still verschwinden. Ein
+///   benannter Mutex je Ordner sperrt Rotieren und Schreiben über alle IDE-Prozesse
+///   (die IDE des Benutzers und eine Bau-IDE teilen den Ordner;
+///   ohne Sperre öffneten zwei Schreiber dieselbe Datei exklusiv). Scheitert
+///   das Rotieren, wird trotzdem angehängt und der Grund einmal vermerkt.
+///   Scheitert das Anhängen, zählt Add die verlorenen Zeilen, meldet den
+///   ersten Fehler (und jeden neuen Grund) über OnError und schreibt beim
+///   nächsten Gelingen eine Zeile über die Lücke.
+/// - Anonym (#1478): Jede Zeile läuft vor dem Schreiben durch
+///   TAtlasLogRedactor (Atlas.Plugin.Diagnostics.LogRedaction). Namen, Pfade und
+///   fremder Text sind an der Stelle gekennzeichnet, an der die Zeile entsteht
+///   (Atlas.Text.LogMarks); die Meldung einer Exception kennzeichnet ErrorText
+///   bzw. ErrorLine. Klarnamen nur mit diagnostics.log.names (Redactor.Names).
+///   Warnungen an die Oberfläche gehen ohne Kennzeichen im Klartext.
+/// - Befehle des Benutzers (TAtlasCommandScope): Für Hintergrundfunktionen ist
+///   Schweigen richtig, ein Fehler beim Zeichnen soll die IDE nicht mit Meldungen
+///   fluten. Ein Befehl, den der Benutzer gerade ausgelöst hat (Menü, Palette,
+///   Taste, Antwort des Servers darauf), darf dagegen nicht still scheitern: Sein
+///   erster Fehler und ein Aufruf unter einer abgeschalteten Funktion stehen
+///   sofort in der Meldungsansicht. Die Verteiler setzen den Merker; kein
+///   Aufrufer von Run muss sein Ergebnis auswerten. Die Zählung bleibt gleich.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Guard;
 
 interface
 
@@ -100,17 +103,20 @@ type
     FRotateError: string;
     FOnError: TAtlasLogError;
     FRedactor: TAtlasLogRedactor;
+    /// <summary>atlas.log zu atlas.1.log usw. weiterreichen; die älteste Datei fällt weg.</summary>
     procedure Rotate;
     /// <summary>Rotiert eine volle Datei; Zeile über ein gescheitertes Rotieren oder ''.</summary>
     function RotateIfFull(const AStamp: string): string;
     /// <summary>Schreibt ALine samt ausstehender Meldungen; die Sperre hält der Aufrufer.</summary>
     procedure WriteLocked(const ALine: string);
+    /// <summary>ALine an atlas.log anhängen, über Prozesse hinweg gesperrt; Ergebnis: Fehlertext oder ''.</summary>
     function AppendLine(const ALine: string): string;
     function Clean(const AText: string): string;
   public
     /// <summary>So lange wartet Add auf einen anderen Prozess, der gerade schreibt; danach schreibt es trotzdem.
     /// </summary>
     const cLockTimeoutMs = 2000;
+    /// <summary>Protokoll in AFolder, je Datei höchstens AMaxBytes, höchstens AMaxFiles Dateien.</summary>
     constructor Create(const AFolder: string; AMaxBytes: Int64; AMaxFiles: Integer); overload;
     /// <summary>Wie oben mit AMaxFiles = 5.</summary>
     constructor Create(const AFolder: string; AMaxBytes: Int64); overload;
@@ -166,6 +172,7 @@ type
     /// <summary>Zählt einen Fehler zu AStamps; True, wenn es Limit Fehler im Zeitfenster sind.</summary>
     function Count(var AStamps: TArray<TDateTime>): Boolean;
   public
+    /// <summary>Sicherung mit der Uhr AClock; nil = Now.</summary>
     constructor Create(const AClock: TFunc<TDateTime>); overload;
     /// <summary>Wie oben mit AClock = nil.</summary>
     constructor Create; overload;
@@ -177,15 +184,21 @@ type
     /// zuletzt gezählten Fehlers wurden seitdem übergangen.</summary>
     function Failed(AFeature: TAtlasFeature; const AKey: string; out ARepeat: Boolean;
       out ASkipped: Integer): Boolean; overload;
+    /// <summary>Hat die Sicherung für AFeature ausgelöst?</summary>
     function Tripped(AFeature: TAtlasFeature): Boolean;
+    /// <summary>Alle Features, deren Sicherung ausgelöst hat.</summary>
     function TrippedSet: TAtlasFeatures;
+    /// <summary>Sicherung von AFeature zurücksetzen; das Feature läuft wieder.</summary>
     procedure Reset(AFeature: TAtlasFeature);
     /// <summary>Feature abschalten wie nach dem Auslösen, ohne Fehler zu zählen.</summary>
     procedure Trip(AFeature: TAtlasFeature);
     /// <summary>Wie Failed, für eine einzelne Quelle (Name ohne Groß-/Kleinschreibung).</summary>
     function ProviderFailed(const AName: string): Boolean;
+    /// <summary>Hat die Sicherung für die Quelle AName ausgelöst?</summary>
     function ProviderTripped(const AName: string): Boolean;
+    /// <summary>Namen aller Quellen, deren Sicherung ausgelöst hat.</summary>
     function TrippedProviders: TArray<string>;
+    /// <summary>Sicherung der Quelle AName zurücksetzen.</summary>
     procedure ResetProvider(const AName: string);
     /// <summary>Langsame Antwort der Quelle AName, kein Fehler: True, wenn eine Protokollzeile fällig ist (die
     /// erste, danach höchstens eine je SlowLogSeconds). ASkipped: seit der letzten Zeile übergangene Meldungen.
@@ -227,11 +240,14 @@ type
     FStackOf: TAtlasGuardStackFunc;
     FOnTripped: TAtlasGuardTripped;
     FTiming: TAtlasGuardTiming;
+    /// <summary>Protokollzeile zum Fehler AE an der Stelle AWhere, mit Version und Stacktrace.</summary>
     class function ErrorLine(const AWhere: string; AE: Exception): string; static;
   public
     /// <summary>Höchstlänge einer Fehlermeldung im Protokoll; mehr könnte Quelltext enthalten.</summary>
     const cMaxMessageLength = 300;
+    /// <summary>Sicherung und rotierendes Protokoll anlegen.</summary>
     class constructor Create;
+    /// <summary>Rückrufe lösen, Protokoll und Sicherung freigeben.</summary>
     class destructor Destroy;
     /// <summary>Führt AProc geschützt aus; False bei Fehler oder abgeschaltetem Feature.</summary>
     class function Run(AFeature: TAtlasFeature; const AProc: TProc): Boolean; static;
@@ -249,11 +265,14 @@ type
     class procedure Report(AFeature: TAtlasFeature; AE: Exception); static;
     /// <summary>Feature durch die Sicherung abgeschaltet?</summary>
     class function Disabled(AFeature: TAtlasFeature): Boolean; static;
+    /// <summary>AFeature wieder einschalten.</summary>
     class procedure Enable(AFeature: TAtlasFeature); static;
+    /// <summary>Alle Features und Quellen wieder einschalten.</summary>
     class procedure EnableAll; static;
     /// <summary>Feature bis zum Neustart (oder bis Enable) abschalten, ohne Fehler; aus dem Diagnose-Fenster.
     /// </summary>
     class procedure Disable(AFeature: TAtlasFeature); static;
+    /// <summary>Alle abgeschalteten Features.</summary>
     class function DisabledSet: TAtlasFeatures; static;
     /// <summary>Protokolliert eine Zeile ins rotierende Protokoll.</summary>
     class procedure Log(const AText: string); static;
@@ -264,17 +283,22 @@ type
     class function MessageText(const AText: string): string; static;
     /// <summary>Klarnamen im Protokoll (diagnostics.log.names); Vorgabe aus.</summary>
     class procedure SetLogNames(AValue: Boolean); static;
+    /// <summary>Name von AFeature für Protokoll und Diagnose-Fenster.</summary>
     class function FeatureName(AFeature: TAtlasFeature): string; static;
     /// <summary>Fehler der Quelle AName melden; nach 3 in 5 Minuten fällt nur sie aus.</summary>
     class procedure ReportProvider(const AName: string; AE: Exception); overload; static;
+    /// <summary>Fehler AMessage der Quelle AName melden; nach 3 in 5 Minuten fällt nur sie aus.</summary>
     class procedure ReportProvider(const AName, AMessage: string); overload; static;
     /// <summary>Quelle AName war zu langsam (Zeitlimit überschritten oder vorige Anfrage läuft noch): zählt nicht
     /// zur Sicherung; eine Protokollzeile je Quelle und SlowLogSeconds mit der Zahl der übergangenen.</summary>
     class procedure ReportProviderSlow(const AName, AText: string); static;
     /// <summary>Führt AProc für die Quelle AName geschützt aus; False bei Fehler oder abgeschalteter Quelle.</summary>
     class function RunProvider(const AName: string; const AProc: TProc): Boolean; static;
+    /// <summary>Ist die Quelle AName abgeschaltet?</summary>
     class function ProviderDisabled(const AName: string): Boolean; static;
+    /// <summary>Quelle AName wieder einschalten.</summary>
     class procedure EnableProvider(const AName: string); static;
+    /// <summary>Namen aller abgeschalteten Quellen.</summary>
     class function DisabledProviders: TArray<string>; static;
     /// <summary>Meldung einzeilig und gekürzt, damit kein Quelltext ins Protokoll gelangt.</summary>
     class function SafeMessage(const AText: string): string; static;
@@ -288,9 +312,11 @@ type
     /// <summary>Nach dem Auslösen der Sicherung eines Features (Benachrichtigungszentrale), im Thread des Fehlers.
     /// </summary>
     class property OnTripped: TAtlasGuardTripped read FOnTripped write FOnTripped;
+    /// <summary>Sicherung der Features und Quellen.</summary>
     class property Fuse: TAtlasFuse read FFuse;
     /// <summary>Messpunkte des Diagnose-Fensters; nil (Vorgabe) misst nichts. Gehört dem Setzenden.</summary>
     class property Timing: TAtlasGuardTiming read FTiming write FTiming;
+    /// <summary>Rotierendes Protokoll atlas.log.</summary>
     class property RotatingLog: TAtlasRotatingLog read FLog;
   end;
 
@@ -305,10 +331,12 @@ type
     FReported: Boolean;
     FOnFailed: TProc;
   public
+    /// <summary>Rückruf und Namen lösen.</summary>
     class destructor Destroy;
     /// <summary>Beginn des Befehls AName (Text aus Menü, Palette oder Taste; Kürzel-&amp; und Auslassungspunkte
     /// fallen weg).</summary>
     class procedure Enter(const AName: string); static;
+    /// <summary>Ende des Befehls (Gegenstück zu Enter); nur im Hauptthread.</summary>
     class procedure Leave; static;
     /// <summary>Name des laufenden Befehls; '' ohne Befehl oder außerhalb des Hauptthreads.</summary>
     class function Current: string; static;

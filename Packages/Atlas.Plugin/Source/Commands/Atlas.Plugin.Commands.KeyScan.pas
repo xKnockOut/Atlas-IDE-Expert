@@ -1,17 +1,19 @@
-﻿unit Atlas.Plugin.Commands.KeyScan;
-
-// Entscheidungen beim Einsammeln der Tastenkürzel (#520, #1967), ohne VCL und
-// Open Tools API. Atlas.IDE.Base.Commands.Hosting.KeyMap liest Aktionen, Tastaturbelegungen
-// und Einstellungen der IDE und fragt hier:
-// - welche Atlas-Tasten eine Zeile bekommen, an welchem Platz der Anmeldung
-//   und ob Atlas die Taste hält (#494);
-// - ob eine Aktion nach ihrer Kategorie zu Atlas gehört und ob „Units suchen“
-//   die Aktion „Units“ übernimmt (#777);
-// - welche Tasten bei der Tastaturbelegung des Editors abzufragen sind und wie
-//   eine gefundene Belegung die Zeilen markiert;
-// - unter welchem Befehl eine Zeile gezählt wird (#600);
-// - was die Einrichtung (#625), die Befehlspalette (#502) und die Prüfung beim
-//   Start aus den ausgewerteten Zeilen nehmen.
+﻿/// <summary>Entscheidungen beim Einsammeln der Tastenkürzel von IDE, Erweiterungen und Atlas.</summary>
+/// <remarks>
+/// Entscheidungen beim Einsammeln der Tastenkürzel (#520, #1967), ohne VCL und
+/// Open Tools API. Atlas.IDE.Base.Commands.Hosting.KeyMap liest Aktionen, Tastaturbelegungen
+/// und Einstellungen der IDE und fragt hier:
+/// - welche Atlas-Tasten eine Zeile bekommen, an welchem Platz der Anmeldung
+///   und ob Atlas die Taste hält (#494);
+/// - ob eine Aktion nach ihrer Kategorie zu Atlas gehört und ob „Units suchen“
+///   die Aktion „Units“ übernimmt (#777);
+/// - welche Tasten bei der Tastaturbelegung des Editors abzufragen sind und wie
+///   eine gefundene Belegung die Zeilen markiert;
+/// - unter welchem Befehl eine Zeile gezählt wird (#600);
+/// - was die Einrichtung (#625), die Befehlspalette (#502) und die Prüfung beim
+///   Start aus den ausgewerteten Zeilen nehmen.
+/// </remarks>
+unit Atlas.Plugin.Commands.KeyScan;
 
 interface
 

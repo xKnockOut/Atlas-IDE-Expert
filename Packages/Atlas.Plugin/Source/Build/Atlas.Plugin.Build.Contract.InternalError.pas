@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Build.Contract.InternalError;
-
-// Werte der Hilfe bei internen Compilerfehlern (#566), ohne VCL und Open Tools API: die erkannte Meldung und die
-// Schritte, die meist helfen. Erkennung, Reihenfolge und Auswahl der Dateien stehen in
-// Atlas.Plugin.Build.InternalError.
+﻿/// <summary>Werte der Hilfe bei internen Compilerfehlern: erkannte Meldung und Schritte, die meist helfen.</summary>
+/// <remarks>
+/// Werte der Hilfe bei internen Compilerfehlern (#566), ohne VCL und Open Tools API: die erkannte Meldung und die
+/// Schritte, die meist helfen. Erkennung, Reihenfolge und Auswahl der Dateien stehen in
+/// Atlas.Plugin.Build.InternalError.
+/// </remarks>
+unit Atlas.Plugin.Build.Contract.InternalError;
 
 interface
 

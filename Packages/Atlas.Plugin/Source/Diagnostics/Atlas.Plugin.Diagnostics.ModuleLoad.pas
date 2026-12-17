@@ -1,17 +1,19 @@
-﻿unit Atlas.Plugin.Diagnostics.ModuleLoad;
-
-// Hauptthread-Zeit je Modul (#3925), Teil ohne VCL und Open Tools API: Die
-// Messpunkte (Einträge von TAtlasMainThread, Timer und Notifier eines
-// Modul-Scopes) melden je Eintrag Modul, Namen der Methode, Ende und Dauer in
-// µs. Gesammelt wird je Modul über die letzten 60 Sekunden (ein Fach je
-// Sekunde, nach dem Ende des Eintrags) und seit Start: Summe, Anzahl, Spitzen
-// ab der Schwelle, längster Eintrag, dazu je Name des Eintrags Anzahl, Summe
-// und Maximum für den häufigsten und den teuersten Eintrag.
-// Modulregel 3: CloseModule verwirft alles zum Modul und nimmt danach keine
-// Einträge mehr an, bis OpenModule es wieder anmeldet.
-// Die Uhr gehört dem Aufrufer (Add und Snapshot nennen die Zeit), damit Tests
-// sie fälschen können. Nur aus dem Hauptthread aufrufen: Die Messpunkte liegen
-// dort, und Reiter und Diagnosepaket lesen dort; deshalb keine Sperre.
+﻿/// <summary>Hauptthread-Zeit je Modul über die letzten 60 Sekunden und seit dem Start.</summary>
+/// <remarks>
+/// Hauptthread-Zeit je Modul (#3925), Teil ohne VCL und Open Tools API: Die
+/// Messpunkte (Einträge von TAtlasMainThread, Timer und Notifier eines
+/// Modul-Scopes) melden je Eintrag Modul, Namen der Methode, Ende und Dauer in
+/// µs. Gesammelt wird je Modul über die letzten 60 Sekunden (ein Fach je
+/// Sekunde, nach dem Ende des Eintrags) und seit Start: Summe, Anzahl, Spitzen
+/// ab der Schwelle, längster Eintrag, dazu je Name des Eintrags Anzahl, Summe
+/// und Maximum für den häufigsten und den teuersten Eintrag.
+/// Modulregel 3: CloseModule verwirft alles zum Modul und nimmt danach keine
+/// Einträge mehr an, bis OpenModule es wieder anmeldet.
+/// Die Uhr gehört dem Aufrufer (Add und Snapshot nennen die Zeit), damit Tests
+/// sie fälschen können. Nur aus dem Hauptthread aufrufen: Die Messpunkte liegen
+/// dort, und Reiter und Diagnosepaket lesen dort; deshalb keine Sperre.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.ModuleLoad;
 
 interface
 
@@ -74,9 +76,12 @@ type
       FMaxUs: Int64;
       FEntries: TDictionary<string, TAtlasEntryLoad>;
     public
+      /// <summary>Leere Zählung des Moduls.</summary>
       constructor Create;
       destructor Destroy; override;
+      /// <summary>Eintrag AEntry mit Ende AStopUs und Dauer ADurationUs zählen; ASlow: über der Schwelle.</summary>
       procedure Add(const AEntry: string; AStopUs, ADurationUs: Int64; ASlow: Boolean);
+      /// <summary>Zeile des Moduls AName zum Zeitpunkt ANowUs.</summary>
       function Row(const AName: string; ANowUs: Int64): TAtlasModuleLoadRow;
     end;
   private

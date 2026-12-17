@@ -1,25 +1,27 @@
-﻿unit Atlas.Plugin.Diagnostics.Package;
-
-// Diagnosepaket für „Problem melden“ (#766), ohne VCL und Open Tools API.
-// Build stellt die gewählten Teile anonymisiert zusammen, genau so, wie sie in
-// die ZIP-Datei kommen; die Vorschau zeigt dieselben Dateien mit Größe und
-// Inhalt. Teile:
-// - Logs: Ende von atlas.log des Plugins (schon beim Schreiben anonym, #1478:
-//   name#N, datei#N, text#N; dazu Pfade unter einem Projekt zu <ws>,
-//   andere Pfade zu <pfad>, Benutzer- und Rechnername zu <benutzer>, Text in
-//   Anführungszeichen zu <wert>, wie der Fehlerbericht #108) und die
-//   Diagnoselogs des Servers (#647, schon beim Schreiben anonym; zur
-//   Sicherheit noch einmal über die Pfadregeln).
-// - Versionen: atlas-info.txt mit Atlas, RAD Studio, Windows und Plattform;
-//   dazu, ob atlas.log mit Klarnamen geschrieben ist (diagnostics.log.names).
-// - Einstellungen: einstellungen.json, jeder Wert, der wie ein Pfad aussieht,
-//   wird zu "<pfad>", jeder andere Text außer festen Werten zu "<wert>"
-//   (#1478); Benutzer- und Rechnername werden ersetzt.
-// - Letzte Diagnosedaten (#479): atlas-diagnosemodus.txt, ohne Dateinamen
-//   geschrieben; zur Sicherheit über die Pfadregeln.
-// Die Kurzbeschreibung steht nicht in der ZIP, sondern nur in der
-// Issue-Vorlage, die der Nutzer selbst in die Zwischenablage legt. Atlas
-// sendet nichts; WriteZip schreibt nur die lokale Datei.
+﻿/// <summary>Diagnosepaket für „Problem melden“: gewählte Teile anonymisiert, mit Vorschau.</summary>
+/// <remarks>
+/// Diagnosepaket für „Problem melden“ (#766), ohne VCL und Open Tools API.
+/// Build stellt die gewählten Teile anonymisiert zusammen, genau so, wie sie in
+/// die ZIP-Datei kommen; die Vorschau zeigt dieselben Dateien mit Größe und
+/// Inhalt. Teile:
+/// - Logs: Ende von atlas.log des Plugins (schon beim Schreiben anonym, #1478:
+///   name#N, datei#N, text#N; dazu Pfade unter einem Projekt zu &lt;ws&gt;,
+///   andere Pfade zu &lt;pfad&gt;, Benutzer- und Rechnername zu &lt;benutzer&gt;, Text in
+///   Anführungszeichen zu &lt;wert&gt;, wie der Fehlerbericht #108) und die
+///   Diagnoselogs des Servers (#647, schon beim Schreiben anonym; zur
+///   Sicherheit noch einmal über die Pfadregeln).
+/// - Versionen: atlas-info.txt mit Atlas, RAD Studio, Windows und Plattform;
+///   dazu, ob atlas.log mit Klarnamen geschrieben ist (diagnostics.log.names).
+/// - Einstellungen: einstellungen.json, jeder Wert, der wie ein Pfad aussieht,
+///   wird zu "&lt;pfad&gt;", jeder andere Text außer festen Werten zu "&lt;wert&gt;"
+///   (#1478); Benutzer- und Rechnername werden ersetzt.
+/// - Letzte Diagnosedaten (#479): atlas-diagnosemodus.txt, ohne Dateinamen
+///   geschrieben; zur Sicherheit über die Pfadregeln.
+/// Die Kurzbeschreibung steht nicht in der ZIP, sondern nur in der
+/// Issue-Vorlage, die der Nutzer selbst in die Zwischenablage legt. Atlas
+/// sendet nichts; WriteZip schreibt nur die lokale Datei.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Package;
 
 interface
 
@@ -39,8 +41,11 @@ type
     Part: TAtlasPackagePart;
     /// <summary>Anonymisierter Inhalt (UTF-8), so wie er in die ZIP kommt.</summary>
     Content: TBytes;
+    /// <summary>Größe des Inhalts in Bytes.</summary>
     function Size: Int64;
+    /// <summary>Inhalt als Text (UTF-8).</summary>
     function Text: string;
+    /// <summary>Datei AName des Teils APart mit Inhalt AText.</summary>
     class function Create(const AName: string; APart: TAtlasPackagePart; const AText: string): TAtlasPackageFile;
       static;
   end;
@@ -85,6 +90,7 @@ type
     cAllParts = [TAtlasPackagePart.Logs, TAtlasPackagePart.Versions, TAtlasPackagePart.Settings,
       TAtlasPackagePart.LastData];
   private
+    /// <summary>Ist AValue ein Laufwerk („C:“ allein oder mit Trenner danach)?</summary>
     class function IsDrive(const AValue: string): Boolean; static;
     /// <summary>Escape-Folge ab AIndex (Backslash) entschlüsseln; AIndex danach hinter der Folge.</summary>
     class function DecodeEscape(const AJson: string; var AIndex: Integer): string; static;
@@ -92,9 +98,12 @@ type
     class function DecodeString(const AJson: string; AStart: Integer; out AStop: Integer): string; static;
     /// <summary>Folgt ab AIndex nach Leerraum ein Doppelpunkt?</summary>
     class function ColonFollows(const AJson: string; AIndex: Integer): Boolean; static;
+    /// <summary>AEnglishText oder AGermanText nach der Sprache.</summary>
     class function Pick(AEnglish: Boolean; const AEnglishText, AGermanText: string): string; static;
+    /// <summary>Abschnitt mit den Versionen anhängen.</summary>
     class procedure AppendVersions(ABuilder: TStringBuilder; const AInput: TAtlasPackageInput;
       AParts: TAtlasPackageParts; AEnglish: Boolean); static;
+    /// <summary>Hinweis auf die ZIP-Datei AZipName anhängen.</summary>
     class procedure AppendZip(ABuilder: TStringBuilder; const AZipName: string; AEnglish: Boolean); static;
   public
     /// <summary>Die Dateien der Teile AParts, anonymisiert, in fester Reihenfolge (Versionen, Einstellungen,

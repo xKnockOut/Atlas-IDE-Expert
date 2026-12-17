@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Completion.Contract;
-
-// Daten der Vervollständigung (#408): Kontext an der Cursorstelle, Einträge,
-// Details und Hinweise bei unvollständigem Code. Ohne VCL und Open Tools API,
-// damit Matching und Darstellung (Atlas.Plugin.Completion.Matching,
-// .Presentation) und andere Module (Watch-Fenster des Debuggers, Suche) sie
-// ohne die Vervollständigung selbst nutzen. Quellen, Senken und Ansichten
-// stehen im Contract des Features (Atlas.IDE.Editor.Completion.Contract).
+﻿/// <summary>Daten der Vervollständigung: Kontext an der Cursorstelle, Einträge, Details und Hinweise.</summary>
+/// <remarks>
+/// Daten der Vervollständigung (#408): Kontext an der Cursorstelle, Einträge,
+/// Details und Hinweise bei unvollständigem Code. Ohne VCL und Open Tools API,
+/// damit Matching und Darstellung (Atlas.Plugin.Completion.Matching,
+/// .Presentation) und andere Module (Watch-Fenster des Debuggers, Suche) sie
+/// ohne die Vervollständigung selbst nutzen. Quellen, Senken und Ansichten
+/// stehen im Contract des Features (Atlas.IDE.Editor.Completion.Contract).
+/// </remarks>
+unit Atlas.Plugin.Completion.Contract;
 
 interface
 
@@ -358,6 +360,7 @@ type
     Number: Integer;
     Start: Integer;
     Length: Integer;
+    /// <summary>Index hinter dem Platzhalter (Start + Length).</summary>
     function Stop: Integer;
   end;
 
@@ -426,6 +429,7 @@ type
     SameNameHidden: TArray<string>;
     SameNameThis: string;
     SameNameInsert: string;
+    /// <summary>Sind alle Angaben der Details leer?</summary>
     function IsEmpty: Boolean;
   end;
 

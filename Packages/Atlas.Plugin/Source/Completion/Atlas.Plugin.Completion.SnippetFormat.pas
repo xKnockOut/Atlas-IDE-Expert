@@ -1,34 +1,37 @@
-﻿unit Atlas.Plugin.Completion.SnippetFormat;
-
-// Code-Vorlagen (#51): Format der Dateien *.atlas-snippet, mitgelieferte
-// Vorlagen und das Einsetzen mit Platzhaltern, ohne Editor.
-//
-// Dateiformat: Kopfzeilen "Schlüssel: Wert" (name, prefix, description), dann
-// eine Zeile "---" und der Text der Vorlage. Zeilen mit "#" im Kopf sind
-// Kommentare. Postfix-Vorlagen (#188) haben dazu "postfix: true" und optional
-// "type: …" (Merkmal wie class, string, boolean, enumerable, reference,
-// constructor, function, any oder ein Typname); im Text steht $expr für den
-// Ausdruck vor dem Punkt. Sie erscheinen nicht am Anweisungsanfang, sondern
-// gehen an den Server, der sie hinter passenden Ausdrücken anbietet. Platzhalter im Text:
-//   ${1:List}  Platzhalter 1 mit Vorgabetext
-//   ${2}       Platzhalter 2 ohne Vorgabe
-//   $0, ${0}   Cursor nach dem letzten Platzhalter
-// Wiederholte Nummern sind verknüpft und zeigen denselben Text. Ein "$" vor
-// etwas anderem bleibt stehen, auch "$0F" oder "$FF": Hexzahlen im Delphi-Code
-// sind keine Platzhalter. "$$" steht für ein einzelnes "$" (für Text wie
-// "$1;", der sonst wie ein Platzhalter aussähe; so übernimmt Atlas die Live
-// Templates der IDE).
-// Optional "context: …" (#719, Kontext aus #665): wo die Vorlage im
-// Erzeugen-Menü erscheint, kommagetrennt: statement (in einer Routine),
-// declaration (Typ- und Klassenebene), any (überall, wie ohne Angabe) oder
-// die Orte des Servers routine, class, record, interfaceType, interface,
-// implementation, program. Die Vervollständigung beachtet ihn nicht.
-// Optional "file: unit|form|test" (#759): Dateivorlage für „Neu mit Atlas“
-// auf der Willkommensseite (Unit, Formular, Testklasse). Der Text ist dann
-// die ganze neue Datei; %Unit% steht für den Namen der Unit, %Form% für den
-// des Formulars, %Ancestor% für die Basisklasse des Formulars ohne T und
-// %Name% für den Namen der Unit ohne Namespace. Dateivorlagen erscheinen
-// weder in der Vervollständigung noch im normalen Erzeugen-Menü.
+﻿/// <summary>Code-Vorlagen: Format der Dateien *.atlas-snippet, mitgelieferte Vorlagen und Einsetzen mit
+/// Platzhaltern.</summary>
+/// <remarks>
+/// Code-Vorlagen (#51): Format der Dateien *.atlas-snippet, mitgelieferte
+/// Vorlagen und das Einsetzen mit Platzhaltern, ohne Editor.
+///
+/// Dateiformat: Kopfzeilen "Schlüssel: Wert" (name, prefix, description), dann
+/// eine Zeile "---" und der Text der Vorlage. Zeilen mit "#" im Kopf sind
+/// Kommentare. Postfix-Vorlagen (#188) haben dazu "postfix: true" und optional
+/// "type: …" (Merkmal wie class, string, boolean, enumerable, reference,
+/// constructor, function, any oder ein Typname); im Text steht $expr für den
+/// Ausdruck vor dem Punkt. Sie erscheinen nicht am Anweisungsanfang, sondern
+/// gehen an den Server, der sie hinter passenden Ausdrücken anbietet. Platzhalter im Text:
+///   ${1:List}  Platzhalter 1 mit Vorgabetext
+///   ${2}       Platzhalter 2 ohne Vorgabe
+///   $0, ${0}   Cursor nach dem letzten Platzhalter
+/// Wiederholte Nummern sind verknüpft und zeigen denselben Text. Ein "$" vor
+/// etwas anderem bleibt stehen, auch "$0F" oder "$FF": Hexzahlen im Delphi-Code
+/// sind keine Platzhalter. "$$" steht für ein einzelnes "$" (für Text wie
+/// "$1;", der sonst wie ein Platzhalter aussähe; so übernimmt Atlas die Live
+/// Templates der IDE).
+/// Optional "context: …" (#719, Kontext aus #665): wo die Vorlage im
+/// Erzeugen-Menü erscheint, kommagetrennt: statement (in einer Routine),
+/// declaration (Typ- und Klassenebene), any (überall, wie ohne Angabe) oder
+/// die Orte des Servers routine, class, record, interfaceType, interface,
+/// implementation, program. Die Vervollständigung beachtet ihn nicht.
+/// Optional "file: unit|form|test" (#759): Dateivorlage für „Neu mit Atlas“
+/// auf der Willkommensseite (Unit, Formular, Testklasse). Der Text ist dann
+/// die ganze neue Datei; %Unit% steht für den Namen der Unit, %Form% für den
+/// des Formulars, %Ancestor% für die Basisklasse des Formulars ohne T und
+/// %Name% für den Namen der Unit ohne Namespace. Dateivorlagen erscheinen
+/// weder in der Vervollständigung noch im normalen Erzeugen-Menü.
+/// </remarks>
+unit Atlas.Plugin.Completion.SnippetFormat;
 
 interface
 
@@ -77,6 +80,7 @@ type
     class function LoadFolder(const APath: string; out AErrors: TArray<string>): TAtlasSnippetList; static;
     /// <summary>Nur die Postfix-Vorlagen (#188) bzw. alle anderen.</summary>
     class function Postfixes(const AList: TAtlasSnippetList): TAtlasSnippetList; static;
+    /// <summary>AList ohne Postfix-Vorlagen.</summary>
     class function WithoutPostfix(const AList: TAtlasSnippetList): TAtlasSnippetList; static;
     /// <summary>Parameter für atlas/postfixTemplates: {"templates": [{"key", "description", "body", "type"}]}.
     /// Gehört dem Aufrufer.</summary>
@@ -87,6 +91,7 @@ type
     class function FileKinds: TArray<string>; static;
     /// <summary>Nur die Dateivorlagen (#759) bzw. alle anderen.</summary>
     class function FileTemplates(const AList: TAtlasSnippetList): TAtlasSnippetList; static;
+    /// <summary>AList ohne Dateivorlagen.</summary>
     class function WithoutFileTemplates(const AList: TAtlasSnippetList): TAtlasSnippetList; static;
     /// <summary>Passt der Kontext AContext zu den Orten APlaces des Servers (routine, class, …)? '' und any immer;
     /// statement = routine; declaration = class, record, interfaceType, interface, implementation, program

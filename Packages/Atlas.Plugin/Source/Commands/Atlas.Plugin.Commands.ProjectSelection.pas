@@ -1,25 +1,27 @@
-﻿unit Atlas.Plugin.Commands.ProjectSelection;
-
-// Auswahl im Kontextmenü der Projektverwaltung (#1817), ohne VCL und Open
-// Tools API. Die IDE nennt beim Aufbau des Menüs nur die Art der gewählten
-// Knoten (Datei, Ordner, Projekt) und das Projekt; die Dateien selbst erst
-// beim Ausführen (je Knoten eine Kennung: Datei, Ordner oder Projektdatei).
-// - Resolve macht aus den Kennungen die Units der Auswahl: eine .pas bleibt,
-//   eine Formulardatei (.dfm, .fmx) wird zu ihrer Unit, sofern die zum
-//   Projekt gehört, ein Ordner zu den Units des Projekts darin, das Projekt zu
-//   allen seinen Units. Doppelte fallen weg (ohne Rücksicht auf Groß- und
-//   Kleinschreibung), die Reihenfolge der Auswahl bleibt. Die Doppelten
-//   erkennt eine Menge der Schlüssel: Ein Projekt mit über 2000 Units
-//   verglich sonst jede neue Unit mit allen bisherigen, und der Rechtsklick
-//   auf Projekt oder Ordner hielt die IDE spürbar an.
-// - OfKinds beschreibt die Auswahl beim Aufbau des Menüs: Kennt die IDE nur
-//   die Art, gilt die Auswahl als ungeklärt (Resolved = False); ein einzelnes
-//   Projekt ist schon geklärt (seine Units sind bekannt).
-// - TAtlasProjectMenuContext hält die Auswahl, solange Atlas das Menü aufbaut
-//   bzw. einen Eintrag ausführt. Befehle der Module lesen sie dort (Text,
-//   Sichtbarkeit, Ausführen); außerhalb ist sie leer und Active False, so
-//   bleiben die Befehle des Menüs in der Befehlspalette unsichtbar.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Auswahl im Kontextmenü der Projektverwaltung: gewählte Knoten und die Units dahinter.</summary>
+/// <remarks>
+/// Auswahl im Kontextmenü der Projektverwaltung (#1817), ohne VCL und Open
+/// Tools API. Die IDE nennt beim Aufbau des Menüs nur die Art der gewählten
+/// Knoten (Datei, Ordner, Projekt) und das Projekt; die Dateien selbst erst
+/// beim Ausführen (je Knoten eine Kennung: Datei, Ordner oder Projektdatei).
+/// - Resolve macht aus den Kennungen die Units der Auswahl: eine .pas bleibt,
+///   eine Formulardatei (.dfm, .fmx) wird zu ihrer Unit, sofern die zum
+///   Projekt gehört, ein Ordner zu den Units des Projekts darin, das Projekt zu
+///   allen seinen Units. Doppelte fallen weg (ohne Rücksicht auf Groß- und
+///   Kleinschreibung), die Reihenfolge der Auswahl bleibt. Die Doppelten
+///   erkennt eine Menge der Schlüssel: Ein Projekt mit über 2000 Units
+///   verglich sonst jede neue Unit mit allen bisherigen, und der Rechtsklick
+///   auf Projekt oder Ordner hielt die IDE spürbar an.
+/// - OfKinds beschreibt die Auswahl beim Aufbau des Menüs: Kennt die IDE nur
+///   die Art, gilt die Auswahl als ungeklärt (Resolved = False); ein einzelnes
+///   Projekt ist schon geklärt (seine Units sind bekannt).
+/// - TAtlasProjectMenuContext hält die Auswahl, solange Atlas das Menü aufbaut
+///   bzw. einen Eintrag ausführt. Befehle der Module lesen sie dort (Text,
+///   Sichtbarkeit, Ausführen); außerhalb ist sie leer und Active False, so
+///   bleiben die Befehle des Menüs in der Befehlspalette unsichtbar.
+/// Nur im Hauptthread verwenden.
+/// </remarks>
+unit Atlas.Plugin.Commands.ProjectSelection;
 
 interface
 
@@ -36,16 +38,24 @@ type
   /// <summary>Auswahl in der Projektverwaltung.</summary>
   TAtlasProjectSelection = record
   private
+    /// <summary>Vergleichsschlüssel des Dateinamens: „\“ als Trenner, groß geschrieben.</summary>
     class function KeyOf(const AFileName: string): string; static;
+    /// <summary>Ist AFileName eine Unit (.pas)?</summary>
     class function IsUnit(const AFileName: string): Boolean; static;
+    /// <summary>AFileName an AUnits anhängen, wenn der Schlüssel noch nicht in AKeys steht.</summary>
     class procedure AddUnique(var AUnits: TArray<string>; AKeys: TDictionary<string, Boolean>;
       const AFileName: string); static;
+    /// <summary>Alle Units aus AProjectFiles unter dem Ordner AFolder an AUnits anhängen, ohne Doppelte.</summary>
     class procedure AddFolder(var AUnits: TArray<string>; AKeys: TDictionary<string, Boolean>;
       const AFolder: string; const AProjectFiles: TArray<string>); static;
+    /// <summary>Enthält AProjectFiles mindestens eine Unit?</summary>
     class function AnyUnit(const AProjectFiles: TArray<string>): Boolean; static;
+    /// <summary>Schlüssel aller Units in AUnits.</summary>
     class function KeysOf(const AUnits: TArray<string>): TDictionary<string, Boolean>; static;
+    /// <summary>Kennungen AIdents nach ihrer Art in Units von ASelection auflösen, ohne Doppelte.</summary>
     class procedure ResolveInto(var ASelection: TAtlasProjectSelection; AKeys: TDictionary<string, Boolean>;
       const AIdents, AProjectFiles: TArray<string>); static;
+    /// <summary>Datei aus AProjectFiles mit demselben Schlüssel wie AFileName; False ohne.</summary>
     class function FindIn(const AFileName: string; const AProjectFiles: TArray<string>;
       out AFound: string): Boolean; static;
   public
@@ -85,6 +95,7 @@ type
   public
     /// <summary>Auswahl setzen; je Enter ein Leave, das die vorige Auswahl wiederherstellt.</summary>
     class procedure Enter(const ASelection: TAtlasProjectSelection); static;
+    /// <summary>Vorige Auswahl wiederherstellen (Gegenstück zu Enter).</summary>
     class procedure Leave; static;
     /// <summary>Wird das Menü gerade aufgebaut bzw. ein Eintrag ausgeführt?</summary>
     class function Active: Boolean; static;

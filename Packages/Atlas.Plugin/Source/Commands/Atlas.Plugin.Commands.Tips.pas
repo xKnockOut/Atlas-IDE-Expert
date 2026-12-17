@@ -1,29 +1,31 @@
-﻿unit Atlas.Plugin.Commands.Tips;
-
-// Tippquelle von Atlas (#757), ohne VCL und Open Tools API: tips.json aus dem
-// Installationsordner (Quelle im Repository: Setup/tips.json, Bilder in
-// Setup/Tipps). Die Karte „Atlas entdecken“ (#757) schlägt daraus je Start
-// eine Funktion vor; die Tastenkürzel-Tipps im Editor (#600) nehmen von dort
-// den Titel eines Befehls. Kein Netzabruf.
-//
-//   {"format": 1, "tips": [{
-//     "id": "codeActions",              Kennung („Nicht mehr zeigen“); sonst command
-//     "command": "Atlas.CodeActions",   Befehl der Befehlspalette: Kürzel, Ausprobieren
-//     "usage": ["Atlas.CodeActions"],   Befehle, deren Nutzung zählt; sonst [command]
-//     "setting": "UndoMultiFile",       Plugin-Einstellung (Registry-Name); aus = Tipp aus
-//     "try": "Atlas.ChangeList",        Befehl für „Ausprobieren“ ohne Beispiel; sonst command
-//     "title": "…", "titleEn": "…",     Titel deutsch und englisch
-//     "text": "…", "textEn": "…",       ein bis zwei Sätze
-//     "image": "Tipps\\code-aktionen.png",   PNG relativ zum Installationsordner (320 × 180,
-//                                             daneben code-aktionen@2x.png mit 640 × 360)
-//     "sample": "Beispiele\\Entdecken.pas",  Beispieldatei für „Ausprobieren“
-//     "line": 12, "column": 5}]}              Stelle darin ab 1
-// Pflicht sind title und command oder id. Unbekannte Felder werden
-// übergangen; doppelte Kennungen zählen einmal (die erste).
-// Bilder: Die Karte zeigt sie in ImageWidth × ImageHeight (logische Pixel);
-// breiter als ImageWidth Pixel (ab 125 % Skalierung) nimmt sie die Datei mit
-// @2x, wenn es sie gibt (ImageFor). Erzeugt werden beide aus HTML-Vorlagen
-// mit Tools/Tipps/Render-Tips.mjs.
+﻿/// <summary>Tippquelle von Atlas: tips.json aus dem Installationsordner, ohne Netzabruf.</summary>
+/// <remarks>
+/// Tippquelle von Atlas (#757), ohne VCL und Open Tools API: tips.json aus dem
+/// Installationsordner (Quelle im Repository: Setup/tips.json, Bilder in
+/// Setup/Tipps). Die Karte „Atlas entdecken“ (#757) schlägt daraus je Start
+/// eine Funktion vor; die Tastenkürzel-Tipps im Editor (#600) nehmen von dort
+/// den Titel eines Befehls. Kein Netzabruf.
+///
+///   {"format": 1, "tips": [{
+///     "id": "codeActions",              Kennung („Nicht mehr zeigen“); sonst command
+///     "command": "Atlas.CodeActions",   Befehl der Befehlspalette: Kürzel, Ausprobieren
+///     "usage": ["Atlas.CodeActions"],   Befehle, deren Nutzung zählt; sonst [command]
+///     "setting": "UndoMultiFile",       Plugin-Einstellung (Registry-Name); aus = Tipp aus
+///     "try": "Atlas.ChangeList",        Befehl für „Ausprobieren“ ohne Beispiel; sonst command
+///     "title": "…", "titleEn": "…",     Titel deutsch und englisch
+///     "text": "…", "textEn": "…",       ein bis zwei Sätze
+///     "image": "Tipps\\code-aktionen.png",   PNG relativ zum Installationsordner (320 × 180,
+///                                             daneben code-aktionen@2x.png mit 640 × 360)
+///     "sample": "Beispiele\\Entdecken.pas",  Beispieldatei für „Ausprobieren“
+///     "line": 12, "column": 5}]}              Stelle darin ab 1
+/// Pflicht sind title und command oder id. Unbekannte Felder werden
+/// übergangen; doppelte Kennungen zählen einmal (die erste).
+/// Bilder: Die Karte zeigt sie in ImageWidth × ImageHeight (logische Pixel);
+/// breiter als ImageWidth Pixel (ab 125 % Skalierung) nimmt sie die Datei mit
+/// @2x, wenn es sie gibt (ImageFor). Erzeugt werden beide aus HTML-Vorlagen
+/// mit Tools/Tipps/Render-Tips.mjs.
+/// </remarks>
+unit Atlas.Plugin.Commands.Tips;
 
 interface
 
@@ -58,6 +60,7 @@ type
     function TryId: string;
     /// <summary>Titel in der Sprache; ohne englischen der deutsche.</summary>
     function TitleIn(AEnglish: Boolean): string;
+    /// <summary>Text des Tipps in der gewünschten Sprache.</summary>
     function TextIn(AEnglish: Boolean): string;
   end;
 

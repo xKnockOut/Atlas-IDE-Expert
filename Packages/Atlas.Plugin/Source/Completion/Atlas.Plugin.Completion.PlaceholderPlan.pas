@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Completion.PlaceholderPlan;
-
-// Entscheidungen des Platzhalter-Modus im Editor (#51, Atlas.IDE.Editor.Completion.Hosting.Placeholders), ohne VCL
-// und Open Tools API: welche Taste der Modus nimmt und was sie tut, die Verschiebung des Cursors durch angeglichene
-// Platzhalter, der gemeinsame Anfang und das gemeinsame Ende für den einen Undo-Schritt, Art und Spalten der Rahmen in
-// einer Zeile und die Stelle der Fußzeile.
+﻿/// <summary>Entscheidungen des Platzhalter-Modus im Editor: Tasten, Cursor, Undo-Schritt, Rahmen und
+/// Fußzeile.</summary>
+/// <remarks>
+/// Entscheidungen des Platzhalter-Modus im Editor (#51, Atlas.IDE.Editor.Completion.Hosting.Placeholders), ohne VCL
+/// und Open Tools API: welche Taste der Modus nimmt und was sie tut, die Verschiebung des Cursors durch angeglichene
+/// Platzhalter, der gemeinsame Anfang und das gemeinsame Ende für den einen Undo-Schritt, Art und Spalten der Rahmen in
+/// einer Zeile und die Stelle der Fußzeile.
+/// </remarks>
+unit Atlas.Plugin.Completion.PlaceholderPlan;
 
 {$SCOPEDENUMS ON}
 

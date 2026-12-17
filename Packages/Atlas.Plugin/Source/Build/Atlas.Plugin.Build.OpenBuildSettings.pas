@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Build.OpenBuildSettings;
-
-// Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…, #1293): Art, Umfang, Wartezeit, Ausschlussliste,
-// Konfiguration und Plattform. Im Kern, weil Einstellungen und Optionsdialog sie ohne das Modul Build lesen und
-// schreiben (#1455); der Lauf selbst (`Atlas.IDE.Build.OpenBuild.Plan`) gehört zum Modul.
+﻿/// <summary>Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…).</summary>
+/// <remarks>
+/// Werte der Einstellungen „Bauen beim Öffnen“ (build.onOpen…, #1293): Art, Umfang, Wartezeit, Ausschlussliste,
+/// Konfiguration und Plattform. Im Kern, weil Einstellungen und Optionsdialog sie ohne das Modul Build lesen und
+/// schreiben (#1455); der Lauf selbst (`Atlas.IDE.Build.OpenBuild.Plan`) gehört zum Modul.
+/// </remarks>
+unit Atlas.Plugin.Build.OpenBuildSettings;
 
 interface
 
@@ -29,11 +31,14 @@ type
     class function NameOf(const AFileName: string): string; static;
     /// <summary>check, make oder build; sonst Make.</summary>
     class function KindOf(const AName: string): TAtlasCompileKind; static;
+    /// <summary>Art AKind als Text der Einstellung.</summary>
     class function KindName(AKind: TAtlasCompileKind): string; static;
+    /// <summary>Umfang zum Text AName: active, sonst All.</summary>
     class function ScopeOf(const AName: string): TAtlasOpenBuildScope; static;
     /// <summary>Namen aus build.onOpenExclude (Komma, Semikolon oder Zeilenumbruch), ohne Endung und Leerraum.
     /// </summary>
     class function ParseExclude(const AText: string): TArray<string>; static;
+    /// <summary>Ausschlussliste AText zerlegt und mit „, “ wieder zusammengesetzt.</summary>
     class function NormalizedExclude(const AText: string): string; static;
     /// <summary>Vorgabe AWanted (Konfiguration oder Plattform, #1293) in der Schreibweise aus AAvailable; '' ohne
     /// Vorgabe oder wenn das Projekt sie nicht kennt (dann gilt die Einstellung des Projekts).</summary>

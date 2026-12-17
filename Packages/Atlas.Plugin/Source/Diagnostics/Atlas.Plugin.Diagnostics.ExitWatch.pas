@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Diagnostics.ExitWatch;
-
-// Meldet, wenn eine Komponente zerstört wird. Base hängt sich so an das Hauptfenster der IDE: Mit installierten
-// Modulen ruft die IDE die finalization von Base beim Beenden nicht mehr auf; ohne diesen Schritt fehlte der ganze
-// Abbau, und der nächste Start meldete einen Absturz.
+﻿/// <summary>Meldet, wenn eine Komponente zerstört wird; damit erkennt Base das Ende der IDE.</summary>
+/// <remarks>
+/// Meldet, wenn eine Komponente zerstört wird. Base hängt sich so an das Hauptfenster der IDE: Mit installierten
+/// Modulen ruft die IDE die finalization von Base beim Beenden nicht mehr auf; ohne diesen Schritt fehlte der ganze
+/// Abbau, und der nächste Start meldete einen Absturz.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.ExitWatch;
 
 interface
 

@@ -1,27 +1,30 @@
-﻿unit Atlas.Plugin.ActivityBar.Layout;
-
-// Aktivitätsleisten (#3055), Belegung und Klickentscheidung ohne VCL und OTA:
-// - ui.activityBar.items ist die Liste der Einträge, die der Nutzer gelegt hat, durch Komma getrennt, je Eintrag
-//   „Kennung:Seite“ bzw. „Kennung:Seite:hidden“ (Seite left oder right). Die Reihenfolge in der Liste ist die
-//   Reihenfolge in der Leiste. Parse liest nur gültige Einträge, jede Kennung einmal (ohne Groß-/Kleinschreibung,
-//   der erste gilt); Format schreibt sie in dieser Form zurück.
-// - Resolve legt die Einträge der Liste über die bekannten Einträge (Vorgabe-Seite und Reihenfolge der Beiträge):
-//   zuerst die gelisteten in ihrer Reihenfolge, auch solche, deren Modul gerade fehlt (sie bleiben beim
-//   Zurückschreiben erhalten), dahinter die übrigen bekannten nach Vorgabe (Reihenfolge, dann Kennung). Ein neues
-//   Modul hängt seine Einträge so hinten an.
-// - Verschieben, Ausblenden und Einblenden arbeiten auf der aufgelösten Liste und liefern sie ganz zurück; danach
-//   steht jeder bekannte Eintrag in der Einstellung. MoveToSide hängt den Eintrag ans Ende der anderen Leiste,
-//   MoveBy tauscht ihn mit dem sichtbaren Nachbarn derselben Leiste, MoveTo legt ihn beim Ziehen an eine Stelle
-//   einer Leiste.
-// - Click entscheidet, was ein Klick auf einen Eintrag tut (Modus Toggle bzw. Switch) und ob das Fenster auf der
-//   Seite der Leiste andockt: Im Modus Toggle nur beim ersten Zeigen über die Leiste je Seite und Sitzung (DockKey),
-//   danach bleibt es, wohin der Nutzer es zieht; im Modus Switch immer, weil alle Fenster einer Seite sich dort einen
-//   Bereich teilen. SwitchExtras nennt beim Wechsel nach Switch die Fenster, die ausgehen.
-// - Kontexte: Designer, Editor und Debugger (ContextOf, Debugger vor Designer) haben je eine eigene Liste. In
-//   ui.activityBar.items stehen sie als Abschnitte „designer=Liste;editor=Liste;debugger=Liste“. Ein Text ohne „=“
-//   (Form vor den Kontexten) gilt für jeden Kontext ohne eigenen Abschnitt; WithContext schreibt immer alle drei
-//   Abschnitte aus und übernimmt so die alte Belegung. Ein leerer Abschnitt ist die Vorgabe des Kontexts. Ein
-//   bekannter Eintrag trägt mit Hidden seine Vorgabe im Kontext (Resolve hängt ihn so an).
+﻿/// <summary>Belegung der Aktivitätsleisten (ui.activityBar.items) und Entscheidung, was ein Klick auf einen Eintrag
+/// tut.</summary>
+/// <remarks>
+/// Aktivitätsleisten (#3055), Belegung und Klickentscheidung ohne VCL und OTA:
+/// - ui.activityBar.items ist die Liste der Einträge, die der Nutzer gelegt hat, durch Komma getrennt, je Eintrag
+///   „Kennung:Seite“ bzw. „Kennung:Seite:hidden“ (Seite left oder right). Die Reihenfolge in der Liste ist die
+///   Reihenfolge in der Leiste. Parse liest nur gültige Einträge, jede Kennung einmal (ohne Groß-/Kleinschreibung,
+///   der erste gilt); Format schreibt sie in dieser Form zurück.
+/// - Resolve legt die Einträge der Liste über die bekannten Einträge (Vorgabe-Seite und Reihenfolge der Beiträge):
+///   zuerst die gelisteten in ihrer Reihenfolge, auch solche, deren Modul gerade fehlt (sie bleiben beim
+///   Zurückschreiben erhalten), dahinter die übrigen bekannten nach Vorgabe (Reihenfolge, dann Kennung). Ein neues
+///   Modul hängt seine Einträge so hinten an.
+/// - Verschieben, Ausblenden und Einblenden arbeiten auf der aufgelösten Liste und liefern sie ganz zurück; danach
+///   steht jeder bekannte Eintrag in der Einstellung. MoveToSide hängt den Eintrag ans Ende der anderen Leiste,
+///   MoveBy tauscht ihn mit dem sichtbaren Nachbarn derselben Leiste, MoveTo legt ihn beim Ziehen an eine Stelle
+///   einer Leiste.
+/// - Click entscheidet, was ein Klick auf einen Eintrag tut (Modus Toggle bzw. Switch) und ob das Fenster auf der
+///   Seite der Leiste andockt: Im Modus Toggle nur beim ersten Zeigen über die Leiste je Seite und Sitzung (DockKey),
+///   danach bleibt es, wohin der Nutzer es zieht; im Modus Switch immer, weil alle Fenster einer Seite sich dort einen
+///   Bereich teilen. SwitchExtras nennt beim Wechsel nach Switch die Fenster, die ausgehen.
+/// - Kontexte: Designer, Editor und Debugger (ContextOf, Debugger vor Designer) haben je eine eigene Liste. In
+///   ui.activityBar.items stehen sie als Abschnitte „designer=Liste;editor=Liste;debugger=Liste“. Ein Text ohne „=“
+///   (Form vor den Kontexten) gilt für jeden Kontext ohne eigenen Abschnitt; WithContext schreibt immer alle drei
+///   Abschnitte aus und übernimmt so die alte Belegung. Ein leerer Abschnitt ist die Vorgabe des Kontexts. Ein
+///   bekannter Eintrag trägt mit Hidden seine Vorgabe im Kontext (Resolve hängt ihn so an).
+/// </remarks>
+unit Atlas.Plugin.ActivityBar.Layout;
 
 interface
 
@@ -37,8 +40,10 @@ type
     Order: Integer;
     /// <summary>Ohne Wahl des Nutzers im aktuellen Kontext ausgeblendet.</summary>
     Hidden: Boolean;
+    /// <summary>Sichtbarer Eintrag AId auf Seite ASide an Stelle AOrder.</summary>
     class function Create(const AId: string; ASide: TAtlasActivitySide; AOrder: Integer): TAtlasActivityEntry;
       static;
+    /// <summary>Eintrag AId auf Seite ASide an Stelle AOrder, ausgeblendet nach AHidden.</summary>
     class function CreateHidden(const AId: string; ASide: TAtlasActivitySide; AOrder: Integer;
       AHidden: Boolean): TAtlasActivityEntry; static;
   end;
@@ -50,6 +55,7 @@ type
     Id: string;
     Side: TAtlasActivitySide;
     Hidden: Boolean;
+    /// <summary>Lage des Eintrags AId: Seite ASide, ausgeblendet nach AHidden.</summary>
     class function Create(const AId: string; ASide: TAtlasActivitySide; AHidden: Boolean): TAtlasActivityPlacement;
       static;
   end;
@@ -71,7 +77,9 @@ type
   private
     FKeys: TArray<string>;
   public
+    /// <summary>Wurde das Fenster mit Schlüssel AKey in dieser Sitzung schon über die Leiste angedockt?</summary>
     function Has(const AKey: string): Boolean;
+    /// <summary>Schlüssel AKey als angedockt merken.</summary>
     procedure Add(const AKey: string);
   end;
 
@@ -89,9 +97,12 @@ type
     /// <summary>Höchste Zahl auf einer Plakette; darüber „99+“.</summary>
     cMaxBadge = 99;
   public
+    /// <summary>Seite ASide als Text der Einstellung (left oder right).</summary>
     class function SideText(ASide: TAtlasActivitySide): string; static;
     /// <summary>Gültige Einträge in Reihenfolge, jede Kennung einmal.</summary>
     class function Parse(const AText: string): TAtlasActivityPlacements; static;
+    /// <summary>Lagen APlacements als Text der Einstellung, je Eintrag „Kennung:Seite“ bzw.
+    /// „Kennung:Seite:hidden“.</summary>
     class function Format(const APlacements: TAtlasActivityPlacements): string; static;
     /// <summary>Format über Parse; mit Abschnitten je Kontext alle drei Abschnitte in fester Reihenfolge.</summary>
     class function Normalize(const AText: string): string; static;
@@ -148,6 +159,7 @@ type
     class function SwitchExtras(const AShownOnSide: TArray<string>): TArray<string>; static;
     /// <summary>ui.activityBar.mode lesen; Unbekanntes ist Toggle.</summary>
     class function ModeOf(const AText: string): TAtlasActivityMode; static;
+    /// <summary>Klickverhalten AMode als Text von ui.activityBar.mode (toggle oder switch).</summary>
     class function ModeText(AMode: TAtlasActivityMode): string; static;
     /// <summary>Text der Plakette: '' bei 0 oder weniger, bis 99 die Zahl, darüber „99+“.</summary>
     class function BadgeText(ACount: Integer): string; static;
