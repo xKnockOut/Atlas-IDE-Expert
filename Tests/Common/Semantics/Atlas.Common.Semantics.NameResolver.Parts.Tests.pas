@@ -40,6 +40,10 @@ type
     procedure LookupFindsNamesThroughUses;
     [Test]
     procedure TypingKnowsMethodClassAndAncestor;
+    /// <summary>Helfer der eigenen Unit und aus dem interface einer Unit der uses-Liste gelten für ihren Typ, für
+    /// andere nicht.</summary>
+    [Test]
+    procedure TypingFindsHelperOfUsedUnit;
     [Test]
     procedure MembersIncludeInheritedOnes;
     [Test]
@@ -108,10 +112,14 @@ const
     '    FName: string;'#10 +
     '    procedure Melde;'#10 +
     '  end;'#10 +
+    '  TBasisHilfe = class helper for TBasis'#10 +
+    '    function Doppelt: Integer;'#10 +
+    '  end;'#10 +
     'function Wert: Integer;'#10 +
     'implementation'#10 +
     'function Wert: Integer; begin Result := 1; end;'#10 +
     'procedure TBasis.Melde; begin end;'#10 +
+    'function TBasisHilfe.Doppelt: Integer; begin Result := 2; end;'#10 +
     'end.';
 
   cUnitMain =
@@ -128,6 +136,8 @@ const
     '  end;'#10 +
     '  TZaehler = class(TInterfacedObject, IZaehler)'#10 +
     '    procedure Zaehle;'#10 +
+    '  end;'#10 +
+    '  TKundeHilfe = class helper for TKunde'#10 +
     '  end;'#10 +
     'var G: TKunde;'#10 +
     'implementation'#10 +
@@ -260,6 +270,23 @@ begin
   Assert.AreEqual('TKunde', mClass.Name);
   Assert.IsTrue(FCore.Typing.AncestorOf(mClass, mAncestor));
   Assert.AreEqual('TBasis', mAncestor.Name);
+end;
+
+procedure TResolverPartsTests.TypingFindsHelperOfUsedUnit;
+var
+  mType, mHelper: TResolvedSymbol;
+begin
+  MoveTo('{M}');
+  Assert.IsTrue(FCore.Lookup.LookupGlobal(FCore.Place.Current, 'TBasis', True, True, mType));
+  Assert.IsTrue(FCore.Typing.HelperFor(mType, mHelper));
+  Assert.AreEqual('TBasisHilfe', mHelper.Name);
+  Assert.AreEqual('Basis', mHelper.UnitName);
+  Assert.IsTrue(FCore.Lookup.LookupGlobal(FCore.Place.Current, 'TKunde', True, True, mType));
+  Assert.IsTrue(FCore.Typing.HelperFor(mType, mHelper), 'Helfer der eigenen Unit');
+  Assert.AreEqual('TKundeHilfe', mHelper.Name);
+  Assert.IsTrue(FCore.Lookup.LookupGlobal(FCore.Place.Current, 'IZaehler', True, True, mType));
+  Assert.IsFalse(FCore.Typing.HelperFor(mType, mHelper), 'IZaehler hat keinen Helfer');
+  Assert.IsFalse(mHelper.Found);
 end;
 
 procedure TResolverPartsTests.MembersIncludeInheritedOnes;

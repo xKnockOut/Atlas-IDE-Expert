@@ -1,47 +1,49 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.StructureFrame;
-
-// Inhalt des Fensters „Atlas-Struktur“ (#609), reine VCL:
-//   [+] [−] | [Nach Klasse] [Nach Art]          [x] Bilder
-//   [Filter nach Name oder Klasse        ]
-//   ▾ Steuerelemente (7)
-//     ▾ MainForm: TMainForm
-//         CenterPanel: TPanel
-//   ▾ Nichtvisuelle Komponenten (6)
-//     ▾ TPopupMenu (3)
-//       ▸ PopupMenu2
-//           ← PopupMenu: SchemaCombo
-//   Klick: wählen · Doppelklick: Editor · Rechtsklick: Befehle
-// - Filter und Gruppierung meldet OnChanged (Filtertext, nach Art).
-// - Zeilen aus TAtlasModelLogic.Structure.Nodes; Symbole über Images (setzt die
-//   IDE-Seite) und die Funktion an ShowNodes. Bereiche, Gruppen und
-//   Steuerelemente sind anfangs offen, die Verknüpfungen einer Komponente
-//   zu. Was der Benutzer auf- oder zuklappt, bleibt über ShowNodes hinweg
-//   erhalten (nach dem Schlüssel der Zeile).
-// - ShowNodes passt den Baum an, statt ihn zu leeren und neu zu füllen
-//   (TAtlasStructurePatch): bleibende Zeilen behalten ihren Knoten, nur
-//   gelöschte und neue Zeilen kosten Arbeit. Bei über 1 500 Komponenten war
-//   das Neufüllen bei jeder Änderung spürbar.
-// - Symbole erst beim Zeichnen (OnGetImageIndex): Beim Neufüllen kostete das
-//   Setzen je Knoten zwei Nachrichten an den Baum, bei vielen Komponenten
-//   Sekunden; gezeichnet werden nur die sichtbaren Zeilen.
-// - Neufüllen klappt mit einer Nachricht je offener Elternzeile auf
-//   (ExpandQuietly), ohne Rückfragen und Meldungen des Baums: Jede Nachricht
-//   läuft durch die Hooks aller Module der IDE.
-// - Befunde (leerer Pflichtverweis, unbenutzt) rot, Verknüpfungen grau.
-// - Klick auf eine Komponente meldet OnSelect mit ihrem Namen, auf eine
-//   Verknüpfung mit dem Ziel; Doppelklick OnOpen, Rechtsklick OnMenu (mit
-//   Bildschirmpunkt). Ziehen auf den Baum meldet Drops.OnDrop, wenn
-//   Drops.OnCanDrop zustimmt (Komponente aus der Palette).
-// - Ziehen eines Steuerelements auf ein anderes im Baum (#2565) meldet
-//   Drops.OnMove (gezogenes, Ziel), wenn Drops.OnCanMove zustimmt; sonst
-//   zeigt der Mauszeiger das Verbotszeichen. Ohne OnCanMove beginnt kein
-//   Ziehen (TAtlasStructureDrops).
-// - OnPainted: Der Baum wird gezeichnet, das Fenster ist also zu sehen (Reiter
-//   gewählt, Leiste aufgeklappt, vom Desktop wieder gezeigt). Daran wacht der
-//   ruhende Takt der IDE-Seite wieder auf.
-// - Pfeiltasten (#3466): Solange eine Taste zum Wandern gedrückt ist, meldet
-//   der Baum kein OnSelect; beim Loslassen (oder wenn der Baum den Fokus
-//   verliert) einmal für die Zeile, auf der er steht (TAtlasStructureWalk).
+﻿/// <summary>Inhalt des Fensters „Atlas-Struktur“ in der VCL: Leiste, Filter und Baum mit Auf- und Zuklappen, Auswahl,
+/// Ziehen und Ablegen.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Struktur“ (#609), reine VCL:
+///   [+] [−] | [Nach Klasse] [Nach Art]          [x] Bilder
+///   [Filter nach Name oder Klasse        ]
+///   ▾ Steuerelemente (7)
+///     ▾ MainForm: TMainForm
+///         CenterPanel: TPanel
+///   ▾ Nichtvisuelle Komponenten (6)
+///     ▾ TPopupMenu (3)
+///       ▸ PopupMenu2
+///           ← PopupMenu: SchemaCombo
+///   Klick: wählen · Doppelklick: Editor · Rechtsklick: Befehle
+/// - Filter und Gruppierung meldet OnChanged (Filtertext, nach Art).
+/// - Zeilen aus TAtlasModelLogic.Structure.Nodes; Symbole über Images (setzt die
+///   IDE-Seite) und die Funktion an ShowNodes. Bereiche, Gruppen und
+///   Steuerelemente sind anfangs offen, die Verknüpfungen einer Komponente
+///   zu. Was der Benutzer auf- oder zuklappt, bleibt über ShowNodes hinweg
+///   erhalten (nach dem Schlüssel der Zeile).
+/// - ShowNodes passt den Baum an, statt ihn zu leeren und neu zu füllen
+///   (TAtlasStructurePatch): bleibende Zeilen behalten ihren Knoten, nur
+///   gelöschte und neue Zeilen kosten Arbeit. Bei über 1 500 Komponenten war
+///   das Neufüllen bei jeder Änderung spürbar.
+/// - Symbole erst beim Zeichnen (OnGetImageIndex): Beim Neufüllen kostete das
+///   Setzen je Knoten zwei Nachrichten an den Baum, bei vielen Komponenten
+///   Sekunden; gezeichnet werden nur die sichtbaren Zeilen.
+/// - Neufüllen klappt mit einer Nachricht je offener Elternzeile auf
+///   (ExpandQuietly), ohne Rückfragen und Meldungen des Baums: Jede Nachricht
+///   läuft durch die Hooks aller Module der IDE.
+/// - Befunde (leerer Pflichtverweis, unbenutzt) rot, Verknüpfungen grau.
+/// - Klick auf eine Komponente meldet OnSelect mit ihrem Namen, auf eine
+///   Verknüpfung mit dem Ziel; Doppelklick OnOpen, Rechtsklick OnMenu (mit
+///   Bildschirmpunkt). Ziehen auf den Baum meldet Drops.OnDrop, wenn
+///   Drops.OnCanDrop zustimmt (Komponente aus der Palette).
+/// - Ziehen eines Steuerelements auf ein anderes im Baum (#2565) meldet
+///   Drops.OnMove (gezogenes, Ziel), wenn Drops.OnCanMove zustimmt; sonst
+///   zeigt der Mauszeiger das Verbotszeichen. Ohne OnCanMove beginnt kein
+///   Ziehen (TAtlasStructureDrops).
+/// - OnPainted: Der Baum wird gezeichnet, das Fenster ist also zu sehen (Reiter
+///   gewählt, Leiste aufgeklappt, vom Desktop wieder gezeigt). Daran wacht der
+///   ruhende Takt der IDE-Seite wieder auf.
+/// - Pfeiltasten (#3466): Solange eine Taste zum Wandern gedrückt ist, meldet
+///   der Baum kein OnSelect; beim Loslassen (oder wenn der Baum den Fokus
+///   verliert) einmal für die Zeile, auf der er steht (TAtlasStructureWalk).</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.StructureFrame;
 
 interface
 
@@ -73,20 +75,27 @@ type
     FOnDrop: TProc;
     FOnCanMove: TFunc<string, string, Boolean>;
     FOnMove: TProc<string, string>;
+    /// <summary>Linke Maustaste auf einem Steuerelement: Name merken, Ziehen erst nach Bewegung.</summary>
     procedure TreeMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
   public
+    /// <summary>Hängt sich an OnMouseDown von ATree; AControlAt nennt das Steuerelement unter einem Punkt im Baum.
+    /// </summary>
     constructor Create(ATree: TTreeView; const AControlAt: TFunc<Integer, Integer, string>);
     destructor Destroy; override;
     /// <summary>Darf ASource an AX, AY abgelegt werden?</summary>
     function Accepts(ASource: TObject; AX, AY: Integer): Boolean;
+    /// <summary>ASource an AX, AY abgelegt: ein Steuerelement aus dem Baum meldet OnMove (gezogenes, Ziel), sonst
+    /// OnDrop.</summary>
     procedure Dropped(ASource: TObject; AX, AY: Integer);
     /// <summary>Alle Rückrufe lösen.</summary>
     procedure Clear;
     /// <summary>Komponente aus der Palette: ablegen erlaubt?</summary>
     property OnCanDrop: TFunc<Boolean> read FOnCanDrop write FOnCanDrop;
+    /// <summary>Komponente aus der Palette abgelegt.</summary>
     property OnDrop: TProc read FOnDrop write FOnDrop;
     /// <summary>Steuerelement (erstes Argument) auf ein anderes ziehen: erlaubt?</summary>
     property OnCanMove: TFunc<string, string, Boolean> read FOnCanMove write FOnCanMove;
+    /// <summary>Steuerelement (erstes Argument) auf ein anderes (zweites) gezogen.</summary>
     property OnMove: TProc<string, string> read FOnMove write FOnMove;
   end;
 
@@ -101,9 +110,13 @@ type
     FHeld: Boolean;
     FPending: string;
     FOnSelect: TProc<string>;
+    /// <summary>Zeile gewählt: meldet OnSelect sofort oder hält die Auswahl beim Wandern zurück.</summary>
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
+    /// <summary>Taste im Baum gedrückt (KeyDown).</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Taste im Baum losgelassen (KeyUp).</summary>
     procedure TreeKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Der Baum verliert den Fokus: zurückgehaltene Auswahl melden (Flush).</summary>
     procedure TreeExit(Sender: TObject);
   public
     /// <summary>Hängt sich an OnChange, OnKeyDown, OnKeyUp und OnExit von ATree (nil: nur die Methoden).
@@ -112,12 +125,15 @@ type
     destructor Destroy; override;
     /// <summary>Taste zum Wandern (Pfeile, Pos1, Ende, Bild auf/ab)?</summary>
     class function IsWalkKey(AKey: Word): Boolean; static;
+    /// <summary>Taste AKey gedrückt; eine Taste zum Wandern hält die Auswahl zurück.</summary>
     procedure KeyDown(AKey: Word);
+    /// <summary>Taste AKey losgelassen; eine Taste zum Wandern meldet die zurückgehaltene Auswahl.</summary>
     procedure KeyUp(AKey: Word);
     /// <summary>Zeile AName gewählt; True: zurückgehalten, bis die Taste losgelassen wird.</summary>
     function Changed(const AName: string): Boolean;
     /// <summary>Zurückgehaltene Auswahl jetzt melden (Fokus verloren).</summary>
     procedure Flush;
+    /// <summary>Gewählte Zeile (Name der Komponente), beim Wandern erst nach dem Loslassen.</summary>
     property OnSelect: TProc<string> read FOnSelect write FOnSelect;
   end;
 
@@ -133,6 +149,7 @@ type
     FNodes: TArray<TTreeNode>;
     /// <summary>Fenster des Baums, zu dem FNodes gehört.</summary>
     FNodesWindow: THandle;
+    /// <summary>Der Baum hat einen Knoten gelöscht: Node geht beim nächsten Mal durch den Baum.</summary>
     procedure TreeDeletion(Sender: TObject; Node: TTreeNode);
   public
     /// <summary>Hängt sich an OnDeletion von ATree.</summary>
@@ -172,25 +189,40 @@ type
     FEvents: TEvents;
     FDrops: TAtlasStructureDrops;
     FWalk: TAtlasStructureWalk;
+    /// <summary>Zeile in FNodes zum Knoten ATreeNode (Data); -1 ohne.</summary>
     function NodeOf(ATreeNode: TTreeNode): Integer;
+    /// <summary>Name der Komponente bzw. des Ziels einer Verknüpfung; '' bei Bereichen und Gruppen.</summary>
     function NameOf(ATreeNode: TTreeNode): string;
+    /// <summary>Bildliste setzen (mit Freigabemeldung); im Baum nur, solange „Bilder“ angehakt ist.</summary>
     procedure SetImages(AImages: TCustomImageList);
     /// <summary>Baum anlegen und seine Ereignisse verdrahten.</summary>
     procedure CreateTree;
+    /// <summary>Knoten mit Kindern so auf- oder zuklappen, wie es FRows für seine Zeile vorgibt.</summary>
     procedure RestoreOpenOf(ATreeNode: TTreeNode);
     procedure FillAll(const ANodes: TArray<TAtlasStructureNode>);
+    /// <summary>Filter oder Gruppierung geändert: meldet OnChanged.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Knopf [+] (Tag 1) klappt alle Zeilen auf, [−] alle zu.</summary>
     procedure ExpandClick(Sender: TObject);
+    /// <summary>Häkchen „Bilder“: Symbole im Baum zeigen oder ausblenden.</summary>
     procedure ImagesClick(Sender: TObject);
+    /// <summary>Der Benutzer hat eine Zeile auf- oder zugeklappt: in FRows merken (nicht beim Füllen).</summary>
     procedure TreeToggled(Sender: TObject; Node: TTreeNode);
     /// <summary>Symbol einer Zeile erst, wenn der Baum sie zeichnet.</summary>
     procedure TreeGetImage(Sender: TObject; Node: TTreeNode);
+    /// <summary>Doppelklick: meldet OnOpen für die gewählte Komponente.</summary>
     procedure TreeDblClick(Sender: TObject);
+    /// <summary>Rechtsklick oder Menütaste: meldet OnMenu mit Name und Bildschirmpunkt; auf leerer Fläche bleibt das
+    /// Menü des Andockfensters.</summary>
     procedure TreeContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    /// <summary>Farben einer Zeile über den Stil: Befunde rot, Verknüpfungen grau.</summary>
     procedure TreeCustomDraw(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>Der Baum wird gezeichnet: meldet OnPainted.</summary>
     procedure TreePaint(Sender: TCustomTreeView; const ARect: TRect; var DefaultDraw: Boolean);
+    /// <summary>Ziehen über dem Baum: erlaubt, wenn Drops zustimmt.</summary>
     procedure TreeDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
+    /// <summary>Abgelegt im Baum: an Drops weitergeben.</summary>
     procedure TreeDragDrop(Sender, Source: TObject; X, Y: Integer);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -203,9 +235,13 @@ type
       const AImageIndex: TFunc<TAtlasStructureNode, Integer>);
     /// <summary>Markiert die Komponente AName ohne OnSelect; '' hebt die Markierung auf.</summary>
     procedure MarkName(const AName: string);
+    /// <summary>Symbole der Zeilen; setzt die IDE-Seite.</summary>
     property Images: TCustomImageList read FImages write SetImages;
+    /// <summary>Klick auf eine Komponente (ihr Name) oder eine Verknüpfung (das Ziel).</summary>
     property OnSelect: TProc<string> read FEvents.OnSelect write FEvents.OnSelect;
+    /// <summary>Doppelklick auf eine Zeile (Name der Komponente).</summary>
     property OnOpen: TProc<string> read FEvents.OnOpen write FEvents.OnOpen;
+    /// <summary>Rechtsklick auf eine Zeile (Name der Komponente, Bildschirmpunkt).</summary>
     property OnMenu: TProc<string, TPoint> read FEvents.OnMenu write FEvents.OnMenu;
     /// <summary>Ziehen auf den Baum (Palette, Steuerelemente umhängen).</summary>
     property Drops: TAtlasStructureDrops read FDrops;

@@ -1,21 +1,24 @@
-﻿unit Rules.Builtin.PublicMembers.Files;
-
-// Welche Dateien des Suchbereichs muss unused-public-member für ein Symbol ansehen, und welche Syntaxbäume hat sie
-// schon? Gemessen (08.12.2026, 150 Units, kalter Lauf): Die Regel fragte für jedes öffentliche Symbol jede Datei
-// des Projekts einzeln, ob der Name darin vorkommt, und parste jede Datei mit Treffer für jedes Symbol neu. Beides
-// zusammen war fast die ganze Laufzeit der Regel.
-//
-// Der Wortindex des Index (ISymbolIndex.UsageFiles) nennt die Dateien mit dem Namen direkt. Dateien, über die er
-// nichts sagt (nicht im Index, ohne gezählte Verwendungen, mit Include-Dateien), bleiben immer Kandidaten; der
-// Aufrufer prüft jeden Kandidaten weiter wie bisher. Die Bäume hält TPublicMemberTrees für einen Lauf, höchstens
-// cMaxTrees Stück (zuletzt gebrauchte bleiben).
-//
-// Was die Regel ohne Namensauflösung in anderen Dateien sucht (String-Literale 'Name', Objekt- und Ereignisnamen in
-// Formularen), liefert TPublicMemberNames je Datei einmal ausgewertet; der Vorrat liegt zwischen den Prüfläufen im
-// Gedächtnis der Regeln (ICheckMemory), so teilen ihn die Units eines Projektprüflaufs. Gemessen
-// (15.12.2026, Nachbau mit 800 Formularen): Vorher durchsuchte die Regel für jedes Mitglied, das außerhalb seiner
-// Unit nicht vorkam, den ganzen Text jeder Unit und jedes Formulars des Projekts mit ContainsText (eine Kopie je
-// Datei in Großbuchstaben) und baute bei Treffern das Formularmodell neu; das war über die Hälfte der Zeit der Regel.
+﻿/// <summary>Dateien und Syntaxbäume für unused-public-member: Kandidaten nach dem Wortindex, Bäume je Lauf und Namen je
+/// Datei für die Suche ohne Namensauflösung.</summary>
+/// <remarks>
+/// Welche Dateien des Suchbereichs muss unused-public-member für ein Symbol ansehen, und welche Syntaxbäume hat sie
+/// schon? Gemessen (08.12.2026, 150 Units, kalter Lauf): Die Regel fragte für jedes öffentliche Symbol jede Datei
+/// des Projekts einzeln, ob der Name darin vorkommt, und parste jede Datei mit Treffer für jedes Symbol neu. Beides
+/// zusammen war fast die ganze Laufzeit der Regel.
+///
+/// Der Wortindex des Index (ISymbolIndex.UsageFiles) nennt die Dateien mit dem Namen direkt. Dateien, über die er
+/// nichts sagt (nicht im Index, ohne gezählte Verwendungen, mit Include-Dateien), bleiben immer Kandidaten; der
+/// Aufrufer prüft jeden Kandidaten weiter wie bisher. Die Bäume hält TPublicMemberTrees für einen Lauf, höchstens
+/// cMaxTrees Stück (zuletzt gebrauchte bleiben).
+///
+/// Was die Regel ohne Namensauflösung in anderen Dateien sucht (String-Literale 'Name', Objekt- und Ereignisnamen in
+/// Formularen), liefert TPublicMemberNames je Datei einmal ausgewertet; der Vorrat liegt zwischen den Prüfläufen im
+/// Gedächtnis der Regeln (ICheckMemory), so teilen ihn die Units eines Projektprüflaufs. Gemessen
+/// (15.12.2026, Nachbau mit 800 Formularen): Vorher durchsuchte die Regel für jedes Mitglied, das außerhalb seiner
+/// Unit nicht vorkam, den ganzen Text jeder Unit und jedes Formulars des Projekts mit ContainsText (eine Kopie je
+/// Datei in Großbuchstaben) und baute bei Treffern das Formularmodell neu; das war über die Hälfte der Zeit der
+/// Regel.</remarks>
+unit Rules.Builtin.PublicMembers.Files;
 
 interface
 
@@ -26,6 +29,8 @@ uses
   Atlas.Common.Pascal.SyntaxTree;
 
 type
+  /// <summary>Welche Dateien des Suchbereichs unused-public-member für ein Symbol ansehen muss, nach dem Wortindex.
+  /// </summary>
   TPublicMemberFiles = class
   private
     FIndex: ISymbolIndex;
@@ -34,7 +39,9 @@ type
     FByKey: TDictionary<string, Integer>;
     // Plätze der Dateien, über die der Wortindex nichts sagt.
     FUncertain: TArray<Integer>;
+    /// <summary>Plätze der Dateien nach Schlüssel und die Dateien, über die der Wortindex nichts sagt.</summary>
     procedure Prepare;
+    /// <summary>Plätze der Dateien, in denen der Wortindex AName nennt, in ASeen eintragen.</summary>
     procedure AddFilesOf(const AName: string; ASeen: TDictionary<Integer, Boolean>);
   public
     /// <summary>AIndex nil: Candidates sagt immer False (alle Dateien ansehen).</summary>
@@ -46,24 +53,29 @@ type
     function Candidates(const ANames: TArray<string>; out AIndexes: TArray<Integer>): Boolean;
   end;
 
+  /// <summary>Syntaxbäume eines Laufs, höchstens cMaxTrees Stück; zuletzt gebrauchte bleiben.</summary>
   TPublicMemberTrees = class
   public const
+    /// <summary>Höchstzahl gehaltener Syntaxbäume.</summary>
     cMaxTrees = 32;
   private
     FTrees: TObjectDictionary<string, TSyntaxTree>;
     // Schlüssel in der Reihenfolge des letzten Gebrauchs, ältester zuerst.
     FOrder: TList<string>;
   public
+    /// <summary>Leere Liste ohne Syntaxbäume.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Syntaxbaum zu AText der Datei AFile, je Lauf einmal geparst; gehört dieser Liste.</summary>
     function Get(const AFile, AText: string): TSyntaxTree;
+    /// <summary>Zahl der gehaltenen Syntaxbäume.</summary>
     function Count: Integer;
   end;
 
   /// <summary>Namen einer Datei in Großbuchstaben (UpperCase), nur lesen.</summary>
   IPublicMemberNames = interface
     ['{8B1D4E72-3C5A-4F09-9E61-D2A7B0C4F815}']
+    /// <summary>Steht AUpperName (Großbuchstaben) unter den Namen der Datei?</summary>
     function Contains(const AUpperName: string): Boolean;
   end;
 
@@ -72,9 +84,11 @@ type
   /// Ein Lauf nimmt den Vorrat aus dem Gedächtnis der Regeln (Take) und legt ihn danach zurück (Keep).</summary>
   TPublicMemberNames = class
   public const
+    /// <summary>Höchstzahl gehaltener Dateien, bevor der Vorrat von vorn beginnt.</summary>
     cMaxFiles = 8192;
-    /// <summary>Schlüssel und Fingerabdruck im Gedächtnis der Regeln.</summary>
+    /// <summary>Schlüssel im Gedächtnis der Regeln.</summary>
     cMemoryKey = 'unused-public-member:names';
+    /// <summary>Fingerabdruck des Vorrats; ein anderer Wert verwirft einen alten Vorrat.</summary>
     cMemoryPrint = '1';
   private type
     TEntry = record
@@ -84,8 +98,10 @@ type
     TBuild = reference to function(const AText: string): IPublicMemberNames;
   private
     FFiles: TDictionary<string, TEntry>;
+    /// <summary>Namen zum Schlüssel AKey, neu gebaut mit ABuild nur, wenn sich der Text AText geändert hat.</summary>
     function Shared(const AKey, AText: string; const ABuild: TBuild): IPublicMemberNames;
   public
+    /// <summary>Leerer Vorrat.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>String-Literale (samt Hochkommas) der Unit AFile mit dem Text AText.</summary>
@@ -110,6 +126,7 @@ type
     FLiterals: TDictionary<string, IPublicMemberNames>;
     FForms: TDictionary<string, IPublicMemberNames>;
   public
+    /// <summary>Lauf über den Vorrat ANames (gehört dem Aufrufer); ARead liest den Text einer Datei.</summary>
     constructor Create(ANames: TPublicMemberNames; const ARead: TPublicMemberRead);
     destructor Destroy; override;
     /// <summary>Steht das String-Literal AUpperName (samt Hochkommas, Großbuchstaben) in der Unit AFile?</summary>

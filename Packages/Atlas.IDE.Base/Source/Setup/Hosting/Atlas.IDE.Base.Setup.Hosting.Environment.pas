@@ -1,14 +1,17 @@
-﻿unit Atlas.IDE.Base.Setup.Hosting.Environment;
-
-// Zustand und Knöpfe der Einrichtung (#625) in der IDE (IAtlasSetupEnvironment aus Atlas.Plugin.Setup.Contract):
-// Snapshot sammelt im Hauptthread Pfad und Phase des Servers, Version der IDE, Plattform und Projekte der Gruppe,
-// Error Insight, Atlas-Probleme und die Belegung der Atlas-Tasten; die Knöpfe wählen und speichern den
-// Server-Pfad, starten den Server, bauen den Index neu auf, schalten Error Insight, öffnen die Tastenkonflikte und
-// holen für „Ganze Liste“ den Bericht aller Index-Lücken (#2993), den sie als Markdown-Datei im Temp-Ordner im Editor
-// öffnen.
-// Ein gewählter Pfad, der der mitgelieferte Server ist, wird nicht fest gespeichert: Sonst bliebe das Plugin nach
-// einem Update am alten Ort, falls er sich ändert (#3164).
-// Erzeugt nur die Kompositionswurzel; Atlas.IDE.Base.Setup.Hosting.Checklist bekommt es über die Schnittstelle.
+﻿/// <summary>Zustand und Knöpfe der Einrichtung in der IDE: IAtlasSetupEnvironment über Open Tools API und
+/// VCL.</summary>
+/// <remarks>
+/// Zustand und Knöpfe der Einrichtung (#625) in der IDE (IAtlasSetupEnvironment aus Atlas.Plugin.Setup.Contract):
+/// Snapshot sammelt im Hauptthread Pfad und Phase des Servers, Version der IDE, Plattform und Projekte der Gruppe,
+/// Error Insight, Atlas-Probleme und die Belegung der Atlas-Tasten; die Knöpfe wählen und speichern den
+/// Server-Pfad, starten den Server, bauen den Index neu auf, schalten Error Insight, öffnen die Tastenkonflikte und
+/// holen für „Ganze Liste“ den Bericht aller Index-Lücken (#2993), den sie als Markdown-Datei im Temp-Ordner im Editor
+/// öffnen.
+/// Ein gewählter Pfad, der der mitgelieferte Server ist, wird nicht fest gespeichert: Sonst bliebe das Plugin nach
+/// einem Update am alten Ort, falls er sich ändert (#3164).
+/// Erzeugt nur die Kompositionswurzel; Atlas.IDE.Base.Setup.Hosting.Checklist bekommt es über die
+/// Schnittstelle.</remarks>
+unit Atlas.IDE.Base.Setup.Hosting.Environment;
 
 interface
 
@@ -28,21 +31,32 @@ type
     FModules: TArray<string>;
     FModulesAt: UInt64;
     FModulesRead: Boolean;
+    /// <summary>Belegung der Atlas-Tasten aus FHooks.Keys; höchstens alle cKeysMaxAgeMs neu gelesen.</summary>
     function Keys: TArray<TAtlasSetupKey>;
     /// <summary>Geladene Module der IDE; wie die Tasten höchstens alle cKeysMaxAgeMs neu gelesen.</summary>
     function Modules: TArray<string>;
+    /// <summary>Pfad des mitgelieferten Servers aus FHooks.DefaultServerPath; '' ohne Rückruf.</summary>
     function DefaultServerPath: string;
   public
+    /// <summary>Knöpfe und Zustand über die Rückrufe AHooks; ein fehlender Rückruf heißt „nicht möglich“.</summary>
     constructor Create(const AHooks: TAtlasSetupHooks);
     /// <summary>Tasten beim nächsten Snapshot neu lesen („Erneut prüfen“, nach den Tastenkonflikten).</summary>
     procedure ForgetKeys;
+    /// <inheritdoc/>
     function Snapshot: TAtlasSetupInput;
+    /// <inheritdoc/>
     function ChooseServerPath(out APath: string): Boolean;
+    /// <inheritdoc/>
     procedure SaveServerPath(const APath: string);
+    /// <inheritdoc/>
     function StartServer(ARestart: Boolean): Boolean;
+    /// <inheritdoc/>
     function RebuildIndex: Boolean;
+    /// <inheritdoc/>
     function SetErrorInsight(AEnabled: Boolean): Boolean;
+    /// <inheritdoc/>
     procedure OpenKeyConflicts;
+    /// <inheritdoc/>
     function ShowIndexGaps: Boolean;
   end;
 

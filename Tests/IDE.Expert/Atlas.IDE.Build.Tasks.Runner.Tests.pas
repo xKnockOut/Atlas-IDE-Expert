@@ -124,6 +124,9 @@ type
     /// <summary>F-16: Keine Frage im Compile-Ereignis; nach „Erlauben“ baut Atlas neu.</summary>
     [Test]
     procedure BeforeCompileAsksAfterTheEventAndRebuilds;
+    /// <summary>F-16: Scheitert der Neubau nach der Antwort, meldet Atlas den Grund.</summary>
+    [Test]
+    procedure FailedRebuildAfterTheAnswerSaysWhy;
     [Test]
     procedure ParticipantWithoutRunnerDoesNothing;
     [Test]
@@ -951,6 +954,38 @@ begin
     Assert.IsFalse(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep), 'warn');
     Assert.IsTrue(FFake.CallText.Contains(':' + cTask + ':'), 'mit Zustimmung gestartet: ' + FFake.CallText);
     Assert.AreEqual(1, FAsks, 'nicht noch einmal gefragt');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.FailedRebuildAfterTheAnswerSaysWhy;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+  mStep: TAtlasBuildStep;
+  mRebuilds: Integer;
+begin
+  WriteTask('check', 'warn');
+  FTrustAnswer := TAtlasTaskTrustAnswer.Allow;
+  mRebuilds := 0;
+  mRunner := NewRunner;
+  try
+    mRunner.OnRebuild :=
+      function(const AProject: TAtlasCompileProject; out AReason: string): Boolean
+      begin
+        AReason := 'busy';
+        Inc(mRebuilds);
+        Result := False;
+      end;
+    Assert.IsTrue(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep));
+    Assert.IsTrue(Synchronized(
+      function: Boolean
+      begin
+        Result := mRebuilds = 1;
+      end), 'nach der Antwort Neubau versucht');
+    Assert.AreEqual(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.GateRebuild, ['busy']), FSaid[High(FSaid)]);
+    Assert.AreEqual('', FFake.CallText, 'nichts gestartet');
   finally
     mRunner.Free;
   end;

@@ -86,6 +86,10 @@ type
     procedure ServiceBuildsTreeForHosting;
     [Test]
     procedure ServiceHidesAndModelsForHosting;
+    /// <summary>Der Dienst für das Hosting liefert Zeilen mit Kindern und Zeilen nach Namen wie TAtlasStructure.
+    /// </summary>
+    [Test]
+    procedure ServiceFindsRowsForHosting;
   end;
 
 implementation
@@ -757,6 +761,21 @@ begin
   mPoint := mModel.PositionOf($00300078);
   Assert.AreEqual(120, mPoint.X);
   Assert.AreEqual(48, mPoint.Y);
+end;
+
+procedure TAtlasStructureTests.ServiceFindsRowsForHosting;
+var
+  mStructure: IAtlasStructure;
+  mRows: TArray<TAtlasStructureNode>;
+begin
+  mStructure := TAtlasStructureService.Create;
+  mRows := Rows('A0 B1 C2 B0');
+  mRows[1].Kind := TAtlasStructureNodeKind.Link;
+  Assert.AreEqual('0,1', TRecordText.Ints(mStructure.RowsWithChildren(mRows)));
+  Assert.AreEqual('', TRecordText.Ints(mStructure.RowsWithChildren(nil)), 'leer');
+  Assert.AreEqual(3, mStructure.IndexOfName(mRows, 'b'), 'B als Verknüpfung zählt nicht');
+  Assert.AreEqual(-1, mStructure.IndexOfName(mRows, 'X'));
+  mRows := nil;
 end;
 
 initialization

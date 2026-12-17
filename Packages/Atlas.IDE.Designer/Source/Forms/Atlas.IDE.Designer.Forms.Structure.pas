@@ -1,46 +1,48 @@
-﻿unit Atlas.IDE.Designer.Forms.Structure;
-
-// Inhalt des Fensters „Atlas-Struktur“ (#609), ohne VCL und Windows.
-// - Zeilen als flache Liste mit Ebene (Level), die Oberfläche baut daraus
-//   den Baum:
-//     Steuerelemente (n)               Ebene 0
-//       Formular, darunter nach Parent  Ebene 1 ff.
-//     Nichtvisuelle Komponenten (n)    Ebene 0
-//       Gruppe „TSQLQuery (2)“          Ebene 1
-//         SQLQuery1                     Ebene 2
-//           → SQLConnection (leer)      Ebene 3
-//           ← DataSet dsKunden          Ebene 3
-// - Gruppen nach Klasse (sortiert nach Klassennamen) oder nach Art: Daten
-//   (TDataSet-Nachfahren, TDataSource, Verbindungen), Aktionen und Menüs,
-//   Dialoge, Bilder, Sonstiges. Gesucht wird die Klasse, dann ihre Vorfahren;
-//   bekannte Klassen (TFDQuery, TOpenDialog …) stehen auch ohne Vorfahren in
-//   der Tabelle. In der Gruppe nach Namen.
-// - Verknüpfungen einer nichtvisuellen Komponente: → ihre Verweise auf andere
-//   Komponenten (Eigenschaft und Ziel), ← Verweise anderer Komponenten auf
-//   sie. Ein leerer Verweis erscheint nur bei Pflichtverweisen (Connection,
-//   SQLConnection, DataSet, DataSource) und trägt den Befund Empty. Popup-
-//   Menüs, Bildlisten und DataSources, auf die nichts verweist, tragen den
-//   Befund Unused.
-// - Filter: Name oder Klasse enthält den Text, ohne Groß-/Kleinschreibung;
-//   gefilterte Steuerelemente stehen ohne Baum direkt unter dem Bereich.
-// - Freie Stelle für ein neues Symbol: am unteren Rand des Formulars von
-//   links, dann Reihe für Reihe darüber; belegt ist eine Stelle, deren Symbol
-//   ein vorhandenes überdeckt. Alles in Pixeln der DFM (Left/Top).
-// - Symbole auf der Formularfläche ausblenden (TAtlasStructureHide): Der
-//   Befehl der IDE schaltet eine Umgebungsoption für alle Designer um. Er
-//   läuft nur, solange ein visuelles Formular fertig im Designer steht; sonst
-//   wartet der Schritt (Wait). Hat der Benutzer selbst ausgeblendet, bleibt
-//   es dabei; hat er selbst wieder eingeblendet, gibt Atlas nichts zurück.
-// - Baum anpassen statt neu aufbauen (TAtlasStructurePatch): Bei über 1 500
-//   Komponenten kostete das Leeren und Neufüllen des Baums bei jeder Änderung
-//   spürbar Zeit. Eine Zeile bleibt stehen, wenn es sie vorher mit gleichem
-//   Schlüssel, gleicher Ebene, gleicher Art und gleicher Elternzeile gab, ihre
-//   Elternzeile bleibt und sie in der Reihenfolge der bleibenden Zeilen nicht
-//   springt (längste aufsteigende Folge der alten Positionen). Gelöscht wird
-//   nur die oberste nicht bleibende Zeile (ihre Kinder gehen mit), neue Zeilen
-//   kommen vor ihr nächstes Geschwister oder ans Ende ihrer Elternzeile.
-//   Eine Änderung trifft oft zwei Stellen (Steuerelement und Verknüpfung unter
-//   seinem Popup-Menü); beide bleiben klein.
+﻿/// <summary>Inhalt des Fensters „Atlas-Struktur“ ohne VCL und Windows: Zeilen, Gruppen, Verknüpfungen, Befunde, freie
+/// Stellen, Ausblenden der Symbole und Abgleich des Baums.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Struktur“ (#609), ohne VCL und Windows.
+/// - Zeilen als flache Liste mit Ebene (Level), die Oberfläche baut daraus
+///   den Baum:
+///     Steuerelemente (n)               Ebene 0
+///       Formular, darunter nach Parent  Ebene 1 ff.
+///     Nichtvisuelle Komponenten (n)    Ebene 0
+///       Gruppe „TSQLQuery (2)“          Ebene 1
+///         SQLQuery1                     Ebene 2
+///           → SQLConnection (leer)      Ebene 3
+///           ← DataSet dsKunden          Ebene 3
+/// - Gruppen nach Klasse (sortiert nach Klassennamen) oder nach Art: Daten
+///   (TDataSet-Nachfahren, TDataSource, Verbindungen), Aktionen und Menüs,
+///   Dialoge, Bilder, Sonstiges. Gesucht wird die Klasse, dann ihre Vorfahren;
+///   bekannte Klassen (TFDQuery, TOpenDialog …) stehen auch ohne Vorfahren in
+///   der Tabelle. In der Gruppe nach Namen.
+/// - Verknüpfungen einer nichtvisuellen Komponente: → ihre Verweise auf andere
+///   Komponenten (Eigenschaft und Ziel), ← Verweise anderer Komponenten auf
+///   sie. Ein leerer Verweis erscheint nur bei Pflichtverweisen (Connection,
+///   SQLConnection, DataSet, DataSource) und trägt den Befund Empty. Popup-
+///   Menüs, Bildlisten und DataSources, auf die nichts verweist, tragen den
+///   Befund Unused.
+/// - Filter: Name oder Klasse enthält den Text, ohne Groß-/Kleinschreibung;
+///   gefilterte Steuerelemente stehen ohne Baum direkt unter dem Bereich.
+/// - Freie Stelle für ein neues Symbol: am unteren Rand des Formulars von
+///   links, dann Reihe für Reihe darüber; belegt ist eine Stelle, deren Symbol
+///   ein vorhandenes überdeckt. Alles in Pixeln der DFM (Left/Top).
+/// - Symbole auf der Formularfläche ausblenden (TAtlasStructureHide): Der
+///   Befehl der IDE schaltet eine Umgebungsoption für alle Designer um. Er
+///   läuft nur, solange ein visuelles Formular fertig im Designer steht; sonst
+///   wartet der Schritt (Wait). Hat der Benutzer selbst ausgeblendet, bleibt
+///   es dabei; hat er selbst wieder eingeblendet, gibt Atlas nichts zurück.
+/// - Baum anpassen statt neu aufbauen (TAtlasStructurePatch): Bei über 1 500
+///   Komponenten kostete das Leeren und Neufüllen des Baums bei jeder Änderung
+///   spürbar Zeit. Eine Zeile bleibt stehen, wenn es sie vorher mit gleichem
+///   Schlüssel, gleicher Ebene, gleicher Art und gleicher Elternzeile gab, ihre
+///   Elternzeile bleibt und sie in der Reihenfolge der bleibenden Zeilen nicht
+///   springt (längste aufsteigende Folge der alten Positionen). Gelöscht wird
+///   nur die oberste nicht bleibende Zeile (ihre Kinder gehen mit), neue Zeilen
+///   kommen vor ihr nächstes Geschwister oder ans Ende ihrer Elternzeile.
+///   Eine Änderung trifft oft zwei Stellen (Steuerelement und Verknüpfung unter
+///   seinem Popup-Menü); beide bleiben klein.</remarks>
+unit Atlas.IDE.Designer.Forms.Structure;
 
 interface
 
@@ -49,16 +51,19 @@ uses
   Atlas.IDE.Designer.Forms.Contract.Structure;
 
 type
+  /// <summary>Wann Atlas die Symbole auf der Formularfläche ausblendet oder wieder einblendet.</summary>
   TAtlasStructureHide = class
   public
     /// <summary>Schritt für den Stand AState; ohne Settled nie Execute.</summary>
     class function Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep; static;
   end;
 
+  /// <summary>Zeilen, Verknüpfungen, Befunde und freie Stellen des Fensters „Atlas-Struktur“.</summary>
   TAtlasStructure = class
   public const
     /// <summary>Kantenlänge eines Symbols im Designer in Pixeln der DFM.</summary>
     cIconSize = 28;
+    /// <summary>Abstand zwischen zwei Symbolen bei der Suche nach einer freien Stelle, in Pixeln der DFM.</summary>
     cGap = 8;
   public
     /// <summary>Art nach Klasse und Vorfahren.</summary>
@@ -106,27 +111,38 @@ type
   /// <summary>IAtlasStructure über die Klassenmethoden von TAtlasStructure (für das Hosting).</summary>
   TAtlasStructureService = class(TInterfacedObject, IAtlasStructure)
   public
+    /// <inheritdoc/>
     function Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string; AByKind: Boolean;
       const AFilter: string): TArray<TAtlasStructureNode>;
+    /// <inheritdoc/>
     function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
+    /// <inheritdoc/>
     function PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
+    /// <inheritdoc/>
     function RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
+    /// <inheritdoc/>
     function IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
   end;
 
   /// <summary>IAtlasStructureHide über die Klassenmethoden von TAtlasStructureHide (für das Hosting).</summary>
   TAtlasStructureHideService = class(TInterfacedObject, IAtlasStructureHide)
   public
+    /// <inheritdoc/>
     function Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
   end;
 
   /// <summary>IAtlasStructureModel über die Klassenmethoden von TAtlasStructureModel (für das Hosting).</summary>
   TAtlasStructureModelService = class(TInterfacedObject, IAtlasStructureModel)
   public
+    /// <inheritdoc/>
     function Signature(const AItems: TArray<TAtlasStructureItem>; const ARootName: string): string;
+    /// <inheritdoc/>
     function QualifiedName(const AName, AOwnerName: string; AForeign: Boolean): string;
+    /// <inheritdoc/>
     function Occupied(const AItems: TArray<TAtlasStructureItem>): TArray<TPoint>;
+    /// <inheritdoc/>
     function PositionOf(ADesignInfo: Integer): TPoint;
+    /// <inheritdoc/>
     function DesignInfoOf(const APoint: TPoint): Integer;
   end;
 
