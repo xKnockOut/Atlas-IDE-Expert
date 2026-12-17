@@ -1011,6 +1011,7 @@ uses
   Atlas.IDE.Editor.Completion.Providers.Fixed in '..\Packages\Atlas.IDE.Editor\Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Fixed.pas',
   Atlas.IDE.Editor.Completion.Providers.Server in '..\Packages\Atlas.IDE.Editor\Source\Completion\Providers\Atlas.IDE.Editor.Completion.Providers.Server.pas',
   Atlas.Core.Completion.Tests in 'IDE.Expert\Atlas.Core.Completion.Tests.pas',
+  Atlas.Plugin.Completion.Budget.Tests in 'IDE.Expert\Atlas.Plugin.Completion.Budget.Tests.pas',
   Atlas.Core.Completion.TestSupport in 'IDE.Expert\Atlas.Core.Completion.TestSupport.pas',
   Atlas.Plugin.Completion.Matching in '..\Packages\Atlas.Plugin\Source\Completion\Atlas.Plugin.Completion.Matching.pas',
   Atlas.IDE.Editor.Completion.Controller in '..\Packages\Atlas.IDE.Editor\Source\Completion\Atlas.IDE.Editor.Completion.Controller.pas',
