@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Core;
-
-// Kern der Namensauflösung: legt die Teile von TNameResolver an, verbindet sie (der Typ von Inline-Variablen
-// kommt aus den Ausdrücken) und gibt sie rückwärts frei. TNameResolver reicht seine Aufrufe an diese Teile weiter.
+﻿/// <summary>Kern der Namensauflösung: legt die Teile von TNameResolver an, verbindet sie und gibt sie frei.</summary>
+/// <remarks>
+/// Kern der Namensauflösung: legt die Teile von TNameResolver an, verbindet sie (der Typ von Inline-Variablen
+/// kommt aus den Ausdrücken) und gibt sie rückwärts frei. TNameResolver reicht seine Aufrufe an diese Teile
+/// weiter.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Core;
 
 interface
 
@@ -31,17 +33,30 @@ type
     /// <summary>Typ eines Ausdrucks für TResolverTyping (Inline-Variablen ohne Typangabe).</summary>
     function InferFunc: TResolverInferFunc;
   public
+    /// <summary>Legt alle Teile über AIndex an und verbindet sie; AEnsureUnit lädt fehlende Units nach (nil: nur der
+    /// Index), ATreeUnits teilt die Auswertung des Baums (darf nil sein).</summary>
     constructor Create(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc; const ATreeUnits: ITreeUnits);
     destructor Destroy; override;
+    /// <summary>Ort der Auflösung (Baum, Stelle, Unit); gehört dem Kern.</summary>
     property Place: TResolverPlace read FParts.Place;
+    /// <summary>Suche nach Units und uses; gehört dem Kern.</summary>
     property Units: TResolverUnits read FParts.Units;
+    /// <summary>Namenssuche auf Unit-Ebene samt uses; gehört dem Kern.</summary>
     property Lookup: TResolverLookup read FParts.Lookup;
+    /// <summary>Typen von Symbolen und Vorfahren; gehört dem Kern.</summary>
     property Typing: TResolverTyping read FParts.Typing;
+    /// <summary>Mitglieder von Typen; gehört dem Kern.</summary>
     property Members: TResolverMembers read FParts.Members;
+    /// <summary>Lokale Namen der umgebenden Routinen (Parameter, Variablen, lokale Routinen); gehört dem
+    /// Kern.</summary>
     property Locals: TResolverLocals read FParts.Locals;
+    /// <summary>Auflösung von Ausdrücken; gehört dem Kern.</summary>
     property Expressions: TResolverExpressions read FExpressions;
+    /// <summary>Auflösung von Namensketten (A.B.C); gehört dem Kern.</summary>
     property Chains: TResolverChains read FChains;
+    /// <summary>Kandidaten für die Vervollständigung, innerster Bereich zuerst; gehört dem Kern.</summary>
     property Candidates: TResolverCandidates read FCandidates;
+    /// <summary>Abfragen für Prüfregeln, Codeaktionen und Navigation; gehören dem Kern.</summary>
     property Queries: TResolverQueries read FQueries;
   end;
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Semantics.SymbolPath.Request;
-
-// Anfrage der Pfadsuche (#1117) aus JSON: from, to, via, maxSteps und all, wie
-// sie atlas/symbolPath (Lsp.SymbolPath) und das MCP-Werkzeug
-// find_path übergeben. Ungültige Werte lehnt EJsonRpcError mit
-// cInvalidParams ab.
+﻿/// <summary>Liest die Anfrage der Pfadsuche aus JSON und prüft ihre Werte.</summary>
+/// <remarks>
+/// Anfrage der Pfadsuche (#1117) aus JSON: from, to, via, maxSteps und all, wie
+/// sie atlas/symbolPath (Lsp.SymbolPath) und das MCP-Werkzeug
+/// find_path übergeben. Ungültige Werte lehnt EJsonRpcError mit
+/// cInvalidParams ab.</remarks>
+unit Atlas.Common.Semantics.SymbolPath.Request;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.ControlFlow.Access;
-
-// Welche Namen eine Anweisung des Kontrollflusses (Semantics.ControlFlow) liest, möglicherweise liest oder
-// unsicher ändert ("berührt", #143): var- und out-Argumente, Adressen, Teilzuweisungen, Methoden auf einer
-// Variablen, with und Erwähnungen in anonymen Methoden. Der Graph legt das Ergebnis an jedem Knoten ab.
+﻿/// <summary>Welche Namen eine Anweisung des Kontrollflusses liest, möglicherweise liest oder unsicher ändert.</summary>
+/// <remarks>
+/// Welche Namen eine Anweisung des Kontrollflusses (Semantics.ControlFlow) liest, möglicherweise liest oder
+/// unsicher ändert ("berührt", #143): var- und out-Argumente, Adressen, Teilzuweisungen, Methoden auf einer
+/// Variablen, with und Erwähnungen in anonymen Methoden. Der Graph legt das Ergebnis an jedem Knoten ab.</remarks>
+unit Atlas.Common.Semantics.ControlFlow.Access;
 
 interface
 

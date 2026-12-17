@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Queries;
-
-// Abfragen der Namensauflösung für Prüfregeln, Codeaktionen und Navigation: Typen und Namen aus Sicht einer
-// Unit, Verweise in Doku-Kommentaren (cref), Mitglieder für Accessoren, Überschreibungen und inherited, fehlende
-// Interface-Methoden, Attribut- und Exception-Klassen, Mitglieder von with-Ausdrücken und Helfer an einer Stelle.
+﻿/// <summary>Abfragen der Namensauflösung für Prüfregeln, Codeaktionen und Navigation.</summary>
+/// <remarks>
+/// Abfragen der Namensauflösung für Prüfregeln, Codeaktionen und Navigation: Typen und Namen aus Sicht einer
+/// Unit, Verweise in Doku-Kommentaren (cref), Mitglieder für Accessoren, Überschreibungen und inherited, fehlende
+/// Interface-Methoden, Attribut- und Exception-Klassen, Mitglieder von with-Ausdrücken und Helfer an einer
+/// Stelle.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Queries;
 
 interface
 
@@ -23,13 +25,23 @@ type
     FParts: TResolverParts;
     FExpressions: TResolverExpressions;
     FChains: TResolverChains;
+    /// <summary>Löst den cref AName von AFromUnit aus auf: Typ.Mitglied als Mitglied des genannten Typs (nicht
+    /// eingebaut), sonst als Mitglied der eigenen Klasse AContainer ('': keine). Auch geerbte Mitglieder, ohne
+    /// Rücksicht auf die Sichtbarkeit.</summary>
     function MemberCref(const AFromUnit: TUnitIndex; const AContainer, AName: string;
       out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Klassentyp zum Typsymbol ASymbol; False, wenn es keine Klasse ist.</summary>
     function ClassTypeOf(const ASymbol: TResolvedSymbol; out AClass: TResolvedSymbol): Boolean;
+    /// <summary>Erreicht die Vorfahrenkette von AClass den Typ ARoot? AOpenAncestor ist der erste nicht auflösbare
+    /// Vorfahr, '' wenn die Kette bei TObject endet.</summary>
     function ChainReaches(const AClass: TResolvedSymbol; const ARoot: string; out AOpenAncestor: string): Boolean;
+    /// <summary>Sucht den Zugriff AName der Eigenschaft AProperty als Feld oder Methode in deren eigenem Typ in
+    /// AFromUnit, auch private; AReadsField meldet, ob es ein Feld ist.</summary>
     function OwnAccessor(const AFromUnit: TUnitIndex; const AProperty: TResolvedSymbol; const AName: string;
       out AReadsField: Boolean): Boolean;
   public
+    /// <summary>Abfragen über die gemeinsamen Teile AParts; AExpressions und AChains gehören weiter dem
+    /// Aufrufer.</summary>
     constructor Create(const AParts: TResolverParts; AExpressions: TResolverExpressions; AChains: TResolverChains);
     /// <summary>Besucht die Vorfahren von AOwn, nächster zuerst, bis keiner mehr aufzulösen ist.</summary>
     procedure WalkAncestors(const AOwn: TResolvedSymbol; const AVisit: TResolverAncestorVisit);

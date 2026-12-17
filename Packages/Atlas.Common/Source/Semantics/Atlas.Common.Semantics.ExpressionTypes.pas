@@ -1,31 +1,32 @@
-﻿unit Atlas.Common.Semantics.ExpressionTypes;
-
-// Typ eines Ausdrucks (#689): zu einer Markierung bzw. dem Cursor der
-// kleinste vollständige Ausdruck im Syntaxbaum (wiederholt: der umschließende)
-// und sein Typ.
-//   - Blätter (Bezeichner, Ketten A.B.C, Aufrufe, Indizes, Dereferenzierung,
-//     inherited) über die Namensauflösung: Variablen, Felder, Properties,
-//     Funktionsergebnisse, Konstruktoren, Typumwandlungen, Aufzählungswerte;
-//     generische Typparameter eingesetzt (FList.First: TKunde statt T),
-//     Aliase mit Grundtyp (TKundenGruppen = TDictionary<…>). Dazu Literale,
-//     nil, True/False und die Intrinsics der Unit System (Length, SizeOf,
-//     Round …), Arrays (array of T, TArray<T>) und Zeiger (^T, PChar).
-//   - Operatoren: Arithmetik nach Delphis Regeln (die breitere Ganzzahl, Int64
-//     bei Cardinal mit Vorzeichen, Gleitkomma vor Ganzzahl, Currency mit
-//     Ganzzahl bleibt Currency, / immer Extended), div/mod, Logik bitweise
-//     oder Boolean, Vergleiche, in, is, as, Strings (+), Mengen, Zeiger ± Zahl,
-//     Mengenkonstruktoren, anonyme Methoden (reference to …) und if-Ausdrücke.
-//   - Implizite Umwandlungen: Operanden einer Rechnung, die erweitert werden
-//     (Count: Integer → Currency), Variant und Char, die umgewandelt werden,
-//     und Argumente, deren Typ nicht dem Parameter der gewählten Überladung
-//     entspricht; bei mehreren Überladungen deren Kopf.
-//   - Wert konstanter Ganzzahl-Ausdrücke über TConstantValues, SizeOf auch für
-//     Records derselben Unit mit Feldern fester Größe (Ausrichtung wie {$A8}
-//     bzw. packed); Gleitkomma, Texte und Mengen als Text über TConstantTexts
-//     (#2561).
-//   - Fehler statt Typ: kein Ausdruck, unbekannter Name, Operator passt nicht,
-//     Prozedur ohne Ergebnis, Typ nicht bestimmbar.
-// Rekursion nur entlang der Ausdrucksstruktur mit Tiefenschranke.
+﻿/// <summary>Typ eines Ausdrucks: kleinster vollständiger Ausdruck an Markierung oder Cursor und sein Typ.</summary>
+/// <remarks>
+/// Typ eines Ausdrucks (#689): zu einer Markierung bzw. dem Cursor der
+/// kleinste vollständige Ausdruck im Syntaxbaum (wiederholt: der umschließende)
+/// und sein Typ.
+///   - Blätter (Bezeichner, Ketten A.B.C, Aufrufe, Indizes, Dereferenzierung,
+///     inherited) über die Namensauflösung: Variablen, Felder, Properties,
+///     Funktionsergebnisse, Konstruktoren, Typumwandlungen, Aufzählungswerte;
+///     generische Typparameter eingesetzt (FList.First: TKunde statt T),
+///     Aliase mit Grundtyp (TKundenGruppen = TDictionary&lt;…&gt;). Dazu Literale,
+///     nil, True/False und die Intrinsics der Unit System (Length, SizeOf,
+///     Round …), Arrays (array of T, TArray&lt;T&gt;) und Zeiger (^T, PChar).
+///   - Operatoren: Arithmetik nach Delphis Regeln (die breitere Ganzzahl, Int64
+///     bei Cardinal mit Vorzeichen, Gleitkomma vor Ganzzahl, Currency mit
+///     Ganzzahl bleibt Currency, / immer Extended), div/mod, Logik bitweise
+///     oder Boolean, Vergleiche, in, is, as, Strings (+), Mengen, Zeiger ± Zahl,
+///     Mengenkonstruktoren, anonyme Methoden (reference to …) und if-Ausdrücke.
+///   - Implizite Umwandlungen: Operanden einer Rechnung, die erweitert werden
+///     (Count: Integer → Currency), Variant und Char, die umgewandelt werden,
+///     und Argumente, deren Typ nicht dem Parameter der gewählten Überladung
+///     entspricht; bei mehreren Überladungen deren Kopf.
+///   - Wert konstanter Ganzzahl-Ausdrücke über TConstantValues, SizeOf auch für
+///     Records derselben Unit mit Feldern fester Größe (Ausrichtung wie {$A8}
+///     bzw. packed); Gleitkomma, Texte und Mengen als Text über TConstantTexts
+///     (#2561).
+///   - Fehler statt Typ: kein Ausdruck, unbekannter Name, Operator passt nicht,
+///     Prozedur ohne Ergebnis, Typ nicht bestimmbar.
+/// Rekursion nur entlang der Ausdrucksstruktur mit Tiefenschranke.</remarks>
+unit Atlas.Common.Semantics.ExpressionTypes;
 
 interface
 
@@ -53,26 +54,63 @@ type
     FConversions: TArray<TExpressionConversion>;
     FOverload: string;
     FDepth: Integer;
+    /// <summary>Typ des Ausdrucks ANode nach seiner Art (Klammer, Operator, Menge, anonyme Methode, if-Ausdruck, @, ^,
+    /// sonst als Blatt); jenseits der Tiefengrenze ein Fehler, bei nil leer.</summary>
     function TypeNode(ANode: TSyntaxNode): TTyped;
+    /// <summary>Typ eines Blatts: Konstante, Intrinsic, aufgelöster Name, Element oder Mitglied; sonst Fehler
+    /// unbekannter Name bzw. unbestimmbar.</summary>
     function TypeLeaf(ANode: TSyntaxNode): TTyped;
+    /// <summary>Typ über die Namensauflösung; untypisierte Konstanten über ihren Ausdruck oder Wert. Merkt bei Aufrufen
+    /// Argumente und Überladung. False ohne Auflösung oder bei Unit-Namen.</summary>
     function LeafResolved(ANode: TSyntaxNode; out ATyped: TTyped): Boolean;
+    /// <summary>Mitglied ANode.Name am Typ AOwner; False, wenn es fehlt oder keinen Typ und keinen Fehler
+    /// liefert.</summary>
     function MemberOf(ANode: TSyntaxNode; const AOwner: TTyped; out ATyped: TTyped): Boolean;
+    /// <summary>X.Name mit selbst bestimmtem Typ von X (P^.Name und Verwandte); ein Standardkonstruktor ohne eigenen
+    /// Eintrag liefert den Typ von X.</summary>
     function LeafMember(ANode: TSyntaxNode; out ATyped: TTyped): Boolean;
+    /// <summary>Typ eines binären Ausdrucks: Vergleich, as-Cast oder Rechenoperation.</summary>
     function TypeBinary(ANode: TSyntaxNode): TTyped;
+    /// <summary>Boolean für Vergleiche; ein unbekannter Name in einem Operanden bleibt als Fehler (bei is nur links
+    /// geprüft).</summary>
     function TypeComparison(ANode: TSyntaxNode; const AOperator: string): TTyped;
+    /// <summary>Ergebnistyp der Rechenoperation AOperator; merkt nötige Umwandlungen der Operanden. Ein unbekannter
+    /// Operand liefert dessen Fehler.</summary>
     function TypeOperation(ANode: TSyntaxNode; const AOperator: string): TTyped;
+    /// <summary>Typ eines unären Ausdrucks (not, -, +) aus dem seines Operanden.</summary>
     function TypeUnary(ANode: TSyntaxNode): TTyped;
+    /// <summary>Mengentyp nach dem ersten Element (Zahlen als Byte); leere Menge als "set of ()".</summary>
     function TypeSet(ANode: TSyntaxNode): TTyped;
+    /// <summary>Typ eines Aufrufs einer Intrinsic aus System, sofern der Name nicht anders deklariert ist; False
+    /// sonst.</summary>
     function TypeIntrinsic(ANode: TSyntaxNode; out ATyped: TTyped): Boolean;
+    /// <summary>Typtext des Arrays ASymbol mit eingesetzten Typargumenten; für lokale Symbole aus dem Baum, für eigene
+    /// Array-Typen aus deren Deklaration.</summary>
     function ArrayText(const ASymbol, ATypeInfo: TResolvedSymbol; ATypeFound: Boolean): string;
+    /// <summary>Elementtyp von X[I] über den Array-Typ von X; False, wenn er nicht bestimmbar ist.</summary>
     function TypeElement(ANode: TSyntaxNode; out ATyped: TTyped): Boolean;
+    /// <summary>Typ von P^: Ziel des Zeigertyps; bei Objekten oder unbekannten Zielen ein Fehler.</summary>
     function TypeDereference(ANode: TSyntaxNode): TTyped;
+    /// <summary>Typ aus dem Typtext ATypeText ohne Unit-Präfixe; deklarierte Typen werden aus der Unit von AOwner
+    /// aufgelöst (samt Alias-Basis).</summary>
     function FromText(const ATypeText: string; const AOwner: TResolvedSymbol): TTyped;
+    /// <summary>Typ zum Symbol ASymbol: Typ selbst, Klasse eines Konstruktors, Aufzählung eines Werts, sonst sein
+    /// Typtext; Fehler NoResult bei Prozeduren.</summary>
     function FromSymbol(const ASymbol, AType: TResolvedSymbol; ATypeFound: Boolean): TTyped;
+    /// <summary>Merkt bei mehreren Überladungen den Kopf der gewählten und die Umwandlungen der Argumente in die
+    /// Parametertypen.</summary>
     procedure NoteArguments(ANode: TSyntaxNode; const ARoutine: TResolvedSymbol);
+    /// <summary>Merkt eine implizite Umwandlung von AOperand nach AResult am Ausdruck ANode, höchstens cMaxConversions;
+    /// Aliasse desselben Typs nicht.</summary>
     procedure NoteOperand(ANode: TSyntaxNode; const AOperand, AResult: TTyped; AWhole: Boolean);
+    /// <summary>Werte beider Operanden einer Rechenoperation; False, wenn ANode keine ist oder ein Wert nicht konstant
+    /// ist.</summary>
     function BinaryOperands(ANode: TSyntaxNode; out ALeft, ARight: Int64): Boolean;
+    /// <summary>Ganzzahlwert eines konstanten Ausdrucks, auch SizeOf eines Records derselben Unit; False, wenn er nicht
+    /// bestimmbar ist.</summary>
     function Evaluate(ANode: TSyntaxNode; out AValue: Int64): Boolean;
+    /// <summary>Füllt AInfo aus dem gefundenen Typ: Name, Basis, Fundstelle, Umwandlungen (auch in das Ziel einer
+    /// Zuweisung), Überladung und, wenn gewünscht, den konstanten Wert.</summary>
     procedure DescribeFound(ANode: TSyntaxNode; const AFound: TTyped; var AInfo: TExpressionTypeInfo);
   public
     /// <summary>AResolver muss ATree (AFileName) gepinnt haben; AText ist der Text des Baums. AIndex darf nil sein
@@ -82,6 +120,8 @@ type
     /// <summary>Kleinster vollständiger Ausdruck, der AStart..AEnd (Offsets) umfasst; mit AExpand der kleinste,
     /// der echt größer ist. nil ohne Ausdruck.</summary>
     class function FindExpression(ATree: TSyntaxTree; AStart, AEnd: Integer; AExpand: Boolean): TSyntaxNode; static;
+    /// <summary>Ist ANode ein eigener Ausdruck (Art aus cExpressionKinds)? Knoten in Typargumenten und Typangaben
+    /// nicht.</summary>
     class function IsExpression(ANode: TSyntaxNode): Boolean; static;
     /// <summary>Kategorie, Breite und Vorzeichen eines eingebauten Typnamens.</summary>
     class function CategoryOf(const ATypeName: string; out AWidth: Integer; out ASigned: Boolean):

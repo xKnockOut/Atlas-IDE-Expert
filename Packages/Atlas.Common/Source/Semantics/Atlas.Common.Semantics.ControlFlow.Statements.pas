@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Semantics.ControlFlow.Statements;
-
-// Was der Kontrollfluss (Semantics.ControlFlow) an den Knoten einer Anweisung abliest: ob ein Knoten eine
-// Anweisung ist, ob eine Schleife eine konstante Bedingung hat (while True, until False, #1109) und ob eine
-// for-Schleife sicher einmal läuft (for I := 0 to 64, auch for I := 1 to cVersuche mit cVersuche = 3 in
-// derselben Unit oder for I := Low(cTabelle) to High(cTabelle)), wie Delphi es für W1035 und W1036 wertet.
+﻿/// <summary>Was der Kontrollfluss an den Knoten einer Anweisung abliest: Anweisung, konstante Schleifenbedingung,
+/// sicherer Durchlauf.</summary>
+/// <remarks>
+/// Was der Kontrollfluss (Semantics.ControlFlow) an den Knoten einer Anweisung abliest: ob ein Knoten eine
+/// Anweisung ist, ob eine Schleife eine konstante Bedingung hat (while True, until False, #1109) und ob eine
+/// for-Schleife sicher einmal läuft (for I := 0 to 64, auch for I := 1 to cVersuche mit cVersuche = 3 in
+/// derselben Unit oder for I := Low(cTabelle) to High(cTabelle)), wie Delphi es für W1035 und W1036 wertet.</remarks>
+unit Atlas.Common.Semantics.ControlFlow.Statements;
 
 interface
 

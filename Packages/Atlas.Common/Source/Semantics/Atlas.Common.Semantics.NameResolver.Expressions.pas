@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Expressions;
-
-// Ausdrücke der Namensauflösung: der erste Name einer Kette (lokal, Mitglied der Methodenklasse, Unit, global,
-// with-Mitglied), Werte von Ausdrücken (Aufruf, Index, Typumwandlung, Literal) und die Auswahl passender
-// Überladungen nach Zahl und Typ der Argumente.
+﻿/// <summary>Ausdrücke der Namensauflösung: erster Name einer Kette, Werte von Ausdrücken und Auswahl von
+/// Überladungen.</summary>
+/// <remarks>
+/// Ausdrücke der Namensauflösung: der erste Name einer Kette (lokal, Mitglied der Methodenklasse, Unit, global,
+/// with-Mitglied), Werte von Ausdrücken (Aufruf, Index, Typumwandlung, Literal) und die Auswahl passender
+/// Überladungen nach Zahl und Typ der Argumente.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Expressions;
 
 interface
 
@@ -36,28 +38,61 @@ type
     FTyping: TResolverTyping;
     FMembers: TResolverMembers;
     FLocals: TResolverLocals;
+    /// <summary>Mitglied AName der Klasse der umgebenden Methode, innerster Typ zuerst; Self ist die Klasse selbst.
+    /// False außerhalb von Methoden oder ohne Treffer.</summary>
     function ClassMember(const AName: string; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Längstes Präfix von ANames (mindestens zwei Namen), das eine Unit ist (System.SysUtils.Foo); AConsumed
+    /// zählt seine Namen.</summary>
     function UnitPrefix(const ANames: TArray<string>; out AConsumed: Integer; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>AName auf Unit-Ebene der aktuellen Unit samt uses, sonst als Unit-Name; False ohne Treffer.</summary>
     function GlobalName(const AName: string; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Überladungen zum ersten Treffer AFirst: lokale Routinen der umgebenden Routine, Methoden der eigenen
+    /// Klasse oder freie Routinen derselben Unit; sonst nur AFirst.</summary>
     function Overloads(const AName: string; AConsumed: Integer; const AFirst: TResolvedSymbol): TArray<TResolvedSymbol>;
+    /// <summary>Alle Kandidaten für den Bezeichner ANode, aufgelöst an seiner eigenen Stelle; leer ohne
+    /// Treffer.</summary>
     function IdentifierCandidates(ANode: TSyntaxNode): TArray<TResolvedSymbol>;
+    /// <summary>Kandidaten für X.Name: Routinen einer Unit oder Mitglieder des Typs von X; leer, wenn X nicht
+    /// auflöst.</summary>
     function AccessCandidates(ANode: TSyntaxNode): TArray<TResolvedSymbol>;
+    /// <summary>Symbole AName in der Unit AOwner samt gleichnamiger Routinen; leer ohne Treffer.</summary>
     function UnitMemberCandidates(const AOwner: TResolvedSymbol; const AName: string): TArray<TResolvedSymbol>;
+    /// <summary>Mitglieder AName des Typs AType; bei einem Wert (AIsValue) einer Klassenreferenz die der Zielklasse.
+    /// Konstruktoren liefern den Typ, über den sie gerufen werden.</summary>
     function TypeMemberCandidates(const AType: TResolvedSymbol; const AName: string;
       AIsValue: Boolean): TArray<TResolvedSymbol>;
+    /// <summary>Symbol des Ausdrucks ANode nach seiner Art (Name, Mitglied, Aufruf, Index, Klammer, as-Cast,
+    /// if-Ausdruck, Literal); False bei anderen Ausdrücken oder ohne Treffer.</summary>
     function NodeSymbol(ANode: TSyntaxNode; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Erster Kandidat für ANode; False ohne Kandidaten.</summary>
     function FirstCandidate(ANode: TSyntaxNode; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Symbol eines Mitgliedszugriffs; mit generischen Argumenten (X.Foo&lt;T&gt;) über
+    /// GenericMemberSymbol.</summary>
     function MemberSymbol(ANode: TSyntaxNode; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Generische Methode zu X.Foo&lt;T&gt;: bindet die Typargumente AArgs an ihre Typparameter. False, wenn
+    /// keine generische Überladung da ist.</summary>
     function GenericMemberSymbol(ANode, AArgs: TSyntaxNode; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Symbol eines Aufrufs: die Überladung, die zu den Argumenten passt; bei einer Typumwandlung T(X) der
+    /// Typ.</summary>
     function CallSymbol(ANode: TSyntaxNode; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Symbol von X[I]: die indizierte Property selbst, sonst die Standard-Property des Typs, Char bei Strings
+    /// oder das Element eines TArray.</summary>
     function IndexSymbol(ANode: TSyntaxNode; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Elementtyp von TArray&lt;T&gt;; False bei anderen Typen.</summary>
     function ElementSymbol(const AType: TResolvedSymbol; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Typ hinter dem Parametertyp AParam in der Unit von ACandidate, wenn er anders heißt (Alias); False
+    /// sonst.</summary>
     function DeclaredBase(const ACandidate: TResolvedSymbol; const AParam: string; out ABase: TResolvedSymbol): Boolean;
+    /// <summary>Passt das Argument Nummer AArg (Typ AArgType) zum Parameter von ACandidate, auch über einen Alias?
+    /// ASame meldet dieselbe Typfamilie.</summary>
     function ParamFits(const ACandidate: TResolvedSymbol; AArg: Integer; const AArgType: string;
       out ASame: Boolean): Boolean;
+    /// <summary>Wertung der Überladung ACandidate für die Argumente: -1, wenn Zahl oder ein Typ nicht passt; sonst
+    /// Punkte für gleiche Familie und mehr für gleichen Typ.</summary>
     function CandidateScore(const ACandidate: TResolvedSymbol; AArgCount: Integer;
       const AArgTypes: TArray<string>): Integer;
   public
+    /// <summary>Über die gemeinsamen Teile AParts, die weiter dem Aufrufer gehören.</summary>
     constructor Create(const AParts: TResolverParts);
     /// <summary>Erster Name einer Kette an der Stelle; AConsumed: wie viele Namen er verbraucht (Unit-Namen mit
     /// Punkten).</summary>

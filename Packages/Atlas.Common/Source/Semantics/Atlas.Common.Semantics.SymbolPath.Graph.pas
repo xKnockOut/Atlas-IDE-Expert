@@ -1,19 +1,20 @@
-﻿unit Atlas.Common.Semantics.SymbolPath.Graph;
-
-// Kanten aus dem Index für die Pfadsuche zwischen Symbolen (#1117), Teil von
-// Atlas.Common.Semantics.SymbolPath.Search. Aufrufkanten stehen in
-// Atlas.Common.Semantics.SymbolPath.Calls.
-//
-// - Vorwärts je Knoten: uses (Uses-Graph), contains, inherits, implements
-//   (Klasse → Interface, Interface → Umsetzung, ebenso je Methode), hasField,
-//   parameter und result über die Typangaben.
-// - Typnamen löst die eigene Unit vor den Units der uses-Liste auf (der letzte
-//   Eintrag gewinnt); ohne sichtbaren Treffer gelten alle Treffer als
-//   erschlossen (#1119).
-// - Rückwärts nur Kandidaten, die wirklich eine Kante hierher haben (dieselben
-//   Kanten wie vorwärts, gefiltert nach den erlaubten Kantenarten).
-// - Bibliotheks-Units sind Start oder Ziel, aber kein Durchgang, außer mit
-//   ThroughLibrary.
+﻿/// <summary>Kanten aus dem Index für die Pfadsuche zwischen Symbolen.</summary>
+/// <remarks>
+/// Kanten aus dem Index für die Pfadsuche zwischen Symbolen (#1117), Teil von
+/// Atlas.Common.Semantics.SymbolPath.Search. Aufrufkanten stehen in
+/// Atlas.Common.Semantics.SymbolPath.Calls.
+///
+/// - Vorwärts je Knoten: uses (Uses-Graph), contains, inherits, implements
+///   (Klasse → Interface, Interface → Umsetzung, ebenso je Methode), hasField,
+///   parameter und result über die Typangaben.
+/// - Typnamen löst die eigene Unit vor den Units der uses-Liste auf (der letzte
+///   Eintrag gewinnt); ohne sichtbaren Treffer gelten alle Treffer als
+///   erschlossen (#1119).
+/// - Rückwärts nur Kandidaten, die wirklich eine Kante hierher haben (dieselben
+///   Kanten wie vorwärts, gefiltert nach den erlaubten Kantenarten).
+/// - Bibliotheks-Units sind Start oder Ziel, aber kein Durchgang, außer mit
+///   ThroughLibrary.</remarks>
+unit Atlas.Common.Semantics.SymbolPath.Graph;
 
 interface
 
@@ -48,28 +49,59 @@ type
     FEndpoints: TDictionary<Integer, Boolean>;
     FVia: TSymbolPathEdgeKinds;
     FThroughLibrary: Boolean;
+    /// <summary>Knoten des Typs AName aus Sicht von AUnit, je Unit und Name gemerkt: der sichtbare Treffer, sonst alle
+    /// Kandidaten als erschlossen (Inferred). Leer, wenn der Typ fehlt.</summary>
     function ResolveType(AUnit: TSymbolPathUnit; const AName: string): TTypeTarget;
+    /// <summary>Interfaces unter den Vorfahren des Typs ANode; leer, wenn seine Unit fehlt.</summary>
     function InterfacesOf(ANode: Integer): TArray<Integer>;
+    /// <summary>Klassen, die das Interface ANode direkt umsetzen; gemerkt je Knoten.</summary>
     function ImplementersOf(ANode: Integer): TArray<Integer>;
     /// <summary>Methode der Klasse AClass, die AName des Interfaces AInterface umsetzt; -1 ohne.</summary>
     function ImplementingMember(AClass, AInterface: Integer; const AName: string): Integer;
+    /// <summary>Fügt für jeden Typnamen in ATypeText Kanten der Art AKind zu seinen Knoten hinzu, mit der Deklaration
+    /// ANode als Fundstelle.</summary>
     procedure AddTypeEdges(AList: TSymbolPathEdgeList; AUnit: TSymbolPathUnit; const ATypeText: string;
       AKind: TSymbolPathEdgeKind; const ANode: TSymbolPathNode);
+    /// <summary>Bildet alle Kanten des Knotens ANode nach seiner Art (Unit, Typ, Wert, Routine), sortiert; leer, wenn
+    /// seine Unit fehlt.</summary>
     function BuildForward(ANode: Integer): TSymbolPathEdges;
+    /// <summary>uses-Kanten der Unit ANode zu aktiven Units des uses-Graphen, in der Reihenfolge im Quelltext; ohne
+    /// Graph keine.</summary>
     procedure UsesEdges(const ANode: TSymbolPathNode; AList: TSymbolPathEdgeList);
+    /// <summary>Kanten einer Unit: uses und contains zu den Deklarationen auf Unit-Ebene.</summary>
     procedure UnitEdges(const ANode: TSymbolPathNode; AData: TSymbolPathUnit; AList: TSymbolPathEdgeList);
+    /// <summary>Kanten eines Typs: inherits bzw. implements zu den Vorfahren, beim Interface umgekehrt zu den
+    /// umsetzenden Klassen, contains zu den Mitgliedern und hasField zu den Typen der Felder und Properties.</summary>
     procedure StructEdges(ANode: Integer; AData: TSymbolPathUnit; AList: TSymbolPathEdgeList);
+    /// <summary>Kanten einer Routine: zu den Typen der Parameter und des Ergebnisses, dazu implements zwischen
+    /// Interface- und Klassenmethode.</summary>
     procedure RoutineEdges(ANode: Integer; AData: TSymbolPathUnit; AList: TSymbolPathEdgeList);
+    /// <summary>Interface-Methode zu den Methoden der umsetzenden Klassen (Gegenrichtung); mehrere Umsetzungen gelten
+    /// als erschlossen.</summary>
     procedure InterfaceMethodEdges(const ANode: TSymbolPathNode; AContainer: Integer; AList: TSymbolPathEdgeList);
+    /// <summary>Klassenmethode ANode zu den Interface-Methoden, die sie umsetzt.</summary>
     procedure ClassMethodEdges(ANode, AContainer: Integer; AList: TSymbolPathEdgeList);
+    /// <summary>Verzeichnet je Typname die Deklarationen, deren Typangabe ihn nennt; Bibliotheks-Units nur mit
+    /// ThroughLibrary oder als Unit von Start und Ziel.</summary>
     procedure BuildRefs;
+    /// <summary>Vermerkt das Symbol AIndex in AUnitName unter dem letzten Teil des Typnamens AName.</summary>
     procedure AddRef(const AName, AUnitName: string; AIndex: Integer);
+    /// <summary>Vermerkt alle Werte und Routinen von AItem unter den Typnamen ihrer Typangaben.</summary>
     procedure AddUnitRefs(const AItem: TUnitIndex);
+    /// <summary>Kandidaten vor der Unit ANode: die Units, die sie direkt verwenden.</summary>
     procedure UnitPredecessors(const ANode: TSymbolPathNode; ACandidates: TList<Integer>);
+    /// <summary>Kandidaten vor einem Typ: seine Nachfahren und die Typen unter seinen Vorfahren.</summary>
     procedure StructPredecessors(const ANode: TSymbolPathNode; AData: TSymbolPathUnit; ACandidates: TList<Integer>);
+    /// <summary>Kandidaten vor einem Typ: Deklarationen, deren Typangabe ihn nennt, bei Feldern und Properties auch
+    /// deren Typ.</summary>
     procedure TypeRefPredecessors(const ANode: TSymbolPathNode; ACandidates: TList<Integer>);
+    /// <summary>Kandidaten vor einer Routine: die über implements verbundenen Methoden in beiden Richtungen.</summary>
     procedure RoutinePredecessors(ANode: Integer; AData: TSymbolPathUnit; ACandidates: TList<Integer>);
+    /// <summary>Kandidaten vor einer Deklaration: ihr Container bzw. ihre Unit und je nach Art die Kandidaten für Typen
+    /// und Routinen.</summary>
     procedure SymbolPredecessors(ANode: Integer; AData: TSymbolPathUnit; ACandidates: TList<Integer>);
+    /// <summary>Kandidaten, die durchlaufen werden dürfen und wirklich eine erlaubte Kante nach ANode haben, je
+    /// einmal.</summary>
     function ConfirmedPredecessors(ANode: Integer; ACandidates: TList<Integer>): TArray<Integer>;
   public
     /// <summary>ATable und AGraph gehören dem Aufrufer.</summary>
@@ -86,7 +118,9 @@ type
     /// <summary>ANode darf durchlaufen werden (keine Bibliothek, außer mit ThroughLibrary oder als Start/Ziel).
     /// </summary>
     function Passable(ANode: Integer): Boolean;
+    /// <summary>Erlaubte Kantenarten aus Configure.</summary>
     property Via: TSymbolPathEdgeKinds read FVia;
+    /// <summary>Dürfen Bibliotheks-Units durchlaufen werden?</summary>
     property ThroughLibrary: Boolean read FThroughLibrary;
   end;
 

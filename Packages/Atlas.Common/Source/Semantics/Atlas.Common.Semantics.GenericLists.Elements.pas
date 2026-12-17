@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.GenericLists.Elements;
-
-// Elemente der Listenumwandlung prüfen (#1105, #1106): Jedes Argument, das in die Liste kommt (Add, Insert,
-// L[I] := X …), muss vom Elementtyp T oder einem Nachfahren sein. Zeiger und Ganzzahlen verhindern die Umwandlung,
-// ein unbekannter Typ macht sie unsicher (nicht in source.fixAll).
+﻿/// <summary>Prüft die Elemente, die in eine umzuwandelnde Liste kommen, gegen den Elementtyp.</summary>
+/// <remarks>
+/// Elemente der Listenumwandlung prüfen (#1105, #1106): Jedes Argument, das in die Liste kommt (Add, Insert,
+/// L[I] := X …), muss vom Elementtyp T oder einem Nachfahren sein. Zeiger und Ganzzahlen verhindern die Umwandlung,
+/// ein unbekannter Typ macht sie unsicher (nicht in source.fixAll).</remarks>
+unit Atlas.Common.Semantics.GenericLists.Elements;
 
 interface
 
@@ -26,6 +27,8 @@ type
     FListName: string;
     FItemType: string;
     FProblem: string;
+    /// <summary>Ist der Typ von AElement der Elementtyp oder ein Nachfahre (beide an der Stelle aufgelöst)? Unknown,
+    /// wenn einer nicht als Typ auflösbar ist.</summary>
     function CheckDescendant(const AElement: TGenericListElement): TGenericListElementFit;
   public
     /// <summary>AListName ist der Name der Liste für die Meldung, AItemType der Elementtyp wie im ersten
@@ -34,6 +37,7 @@ type
       AItemType: string);
     /// <summary>Ordnet AElement ein; bei Wrong nennt Problem den Grund.</summary>
     function Check(const AElement: TGenericListElement): TGenericListElementFit;
+    /// <summary>Grund nach Check mit Ergebnis Wrong (Liste, Stelle und Typ); sonst ''.</summary>
     property Problem: string read FProblem;
   end;
 

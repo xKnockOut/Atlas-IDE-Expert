@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.GenericLists.Declarations;
-
-// Zweite Stufe der Listenumwandlung (#1105, #1106): die Deklaration der Liste (Feld, Variable, Inline-Variable)
-// einordnen und umschreiben (bei "A, L, B: TList" wird L abgespalten), Properties, die das Feld direkt lesen,
-// mitnehmen, und jedes Create der alten Klasse auf den generischen Typ umschreiben.
+﻿/// <summary>Zweite Stufe der Listenumwandlung: Deklaration der Liste, Properties und Create umschreiben.</summary>
+/// <remarks>
+/// Zweite Stufe der Listenumwandlung (#1105, #1106): die Deklaration der Liste (Feld, Variable, Inline-Variable)
+/// einordnen und umschreiben (bei "A, L, B: TList" wird L abgespalten), Properties, die das Feld direkt lesen,
+/// mitnehmen, und jedes Create der alten Klasse auf den generischen Typ umschreiben.</remarks>
+unit Atlas.Common.Semantics.GenericLists.Declarations;
 
 interface
 
@@ -16,16 +17,35 @@ type
   /// <summary>Deklaration, Properties und Create der Liste.</summary>
   TGenericListDeclarations = class(TGenericListState)
   private
+    /// <summary>Klassenknoten vor .Create in AValue (mit oder ohne Klammern); nil, wenn AValue kein X.Create
+    /// ist.</summary>
     function CreatedClass(AValue: TSyntaxNode): TSyntaxNode;
+    /// <summary>Ergänzt im Create-Aufruf AValue die Argumente, die die neue Klasse braucht (False bei TObjectStack und
+    /// Verwandten, damit sie ihre Objekte nicht besitzt); ohne solche nichts.</summary>
     procedure AddCreateArguments(ASource: TGenericListSource; AValue: TSyntaxNode);
+    /// <summary>Trennt AName aus einer gemeinsamen Deklaration (A, L, B: TList) in eine eigene Zeile mit dem Typ
+    /// ANewType; scheitert, wenn der Rest nicht mit ; endet.</summary>
     procedure SplitDeclaration(ASource: TGenericListSource; ADeclaration, ATypeRef: TSyntaxNode;
       const AName, ANewType: string; ALegacy: Boolean);
+    /// <summary>Grund, warum die Property AMember nicht mit umgewandelt werden kann (anderer Typ, Getter, Setter,
+    /// Indexparameter); '' wenn sie passt.</summary>
     function PropertyProblem(ASource: TGenericListSource; AMember: TSyntaxNode): string;
+    /// <summary>Liest oder schreibt die Property AMember direkt das Feld der Liste?</summary>
     function ReadsTarget(ASource: TGenericListSource; AMember: TSyntaxNode): Boolean;
+    /// <summary>Merkt die Properties in AClass, die das Feld lesen, und setzt ihren Typ um; nicht private im
+    /// interface-Teil (AInterface) werden auch außerhalb gesucht.</summary>
     procedure ScanProperties(ASource: TGenericListSource; AClass: TSyntaxNode; AInterface: Boolean);
+    /// <summary>Bereitet ein Feld vor: Träger-Typ, Sichtbarkeit nach außen, neuer Typ und die Properties dazu;
+    /// scheitert, wenn der Typ keine benannte Klasse ist.</summary>
     procedure ScanField(ASource: TGenericListSource);
+    /// <summary>Bereitet eine Variable vor: lokal oder global (im interface-Teil auch außerhalb gesucht) und neuer
+    /// Typ.</summary>
     procedure ScanVariable(ASource: TGenericListSource);
+    /// <summary>Bereitet eine Inline-Variable vor; scheitert, wenn mehrere Namen zusammen deklariert sind. Ohne
+    /// Typangabe zählt der Wert als Erzeugung.</summary>
     procedure ScanInlineVar(ASource: TGenericListSource);
+    /// <summary>Feldknoten, den die Property AProperty mit read liest, im selben Typ; AName wird dann der Feldname. nil
+    /// ohne solches Feld.</summary>
     class function FieldOfProperty(ATree: TSyntaxTree; AProperty: TSyntaxNode; var AName: string): TSyntaxNode;
       static;
   protected

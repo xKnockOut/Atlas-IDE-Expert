@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Symbols;
-
-// Aufgelöste Symbole der Namensauflösung und die Hilfen, die alle Teile von TNameResolver teilen: Typtexte
-// (Typargumente, Bindungen, eingebaute Typen, passende Argumente) und Wege durch den Syntaxbaum.
+﻿/// <summary>Aufgelöste Symbole und Hilfen, die alle Teile der Namensauflösung teilen.</summary>
+/// <remarks>
+/// Aufgelöste Symbole der Namensauflösung und die Hilfen, die alle Teile von TNameResolver teilen: Typtexte
+/// (Typargumente, Bindungen, eingebaute Typen, passende Argumente) und Wege durch den Syntaxbaum.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Symbols;
 
 interface
 
@@ -83,8 +84,11 @@ type
     Initializer: TSyntaxNode;
     /// <summary>TKunde.Create: der Typ, an dem der Konstruktor aufgerufen wurde (0 oder 1 Eintrag).</summary>
     Constructed: array of TResolvedSymbol;
+    /// <summary>Wurde etwas aufgelöst (Kind nicht None)?</summary>
     function Found: Boolean;
+    /// <summary>Ist das Ergebnis ein Typ (Symbol oder lokale Deklaration einer Typart)?</summary>
     function IsType: Boolean;
+    /// <summary>Name mit Container davor (TFoo.Bar); ohne Container nur der Name.</summary>
     function QualifiedName: string;
     /// <summary>Vorfahr AIndex samt seinen Typargumenten wie in der Deklaration (IComparer&lt;TKunde&gt;).</summary>
     function AncestorText(AIndex: Integer): string;

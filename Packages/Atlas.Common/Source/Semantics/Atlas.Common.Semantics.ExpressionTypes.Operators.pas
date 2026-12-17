@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Semantics.ExpressionTypes.Operators;
-
-// Operatorregeln der Ausdruckstypen (#689): Kategorie, Breite und Vorzeichen eingebauter Typen und das Ergebnis
-// zweistelliger und einstelliger Operatoren nach Delphis Regeln (die breitere Ganzzahl, Int64 bei Cardinal mit
-// Vorzeichen, Gleitkomma vor Ganzzahl, Currency mit Ganzzahl bleibt Currency, / immer Extended), dazu die Art
-// einer impliziten Umwandlung. Den Ausdruck durchläuft Atlas.Common.Semantics.ExpressionTypes.
+﻿/// <summary>Operatorregeln der Ausdruckstypen nach Delphi: Kategorie, Breite und Vorzeichen eingebauter Typen und
+/// Ergebnis von Operatoren.</summary>
+/// <remarks>
+/// Operatorregeln der Ausdruckstypen (#689): Kategorie, Breite und Vorzeichen eingebauter Typen und das Ergebnis
+/// zweistelliger und einstelliger Operatoren nach Delphis Regeln (die breitere Ganzzahl, Int64 bei Cardinal mit
+/// Vorzeichen, Gleitkomma vor Ganzzahl, Currency mit Ganzzahl bleibt Currency, / immer Extended), dazu die Art
+/// einer impliziten Umwandlung. Den Ausdruck durchläuft Atlas.Common.Semantics.ExpressionTypes.</remarks>
+unit Atlas.Common.Semantics.ExpressionTypes.Operators;
 
 interface
 
@@ -24,6 +26,7 @@ type
     Base: string;
     Error: TExpressionErrorKind;
     ErrorDetail: string;
+    /// <summary>Ist der Typ bekannt (Name nicht leer)?</summary>
     function Known: Boolean;
   end;
 
