@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Updates.SourceBuild;
-
-// Platform-Feature "Updates" (#1519), Root: Plugin-Packages aus dem
-// Quelltext bauen, wenn das Release kein Paket für die eigene IDE hat
-// (Delphi 12: das Release baut nur für Delphi 13).
-// - Reihenfolge wie im Release-Workflow: Kern und Verträge zuerst, dann jedes
-//   Modul unter Packages\Atlas.IDE.* (Ordner mit gleichnamigem .dpk/.dproj).
-// - Die BPLs landen unter Output\<Plattform>\Release\Bpl des Quelltexts und
-//   ersetzen die BPLs des Release-Pakets in files\<Plattform>; deren Map-
-//   Dateien gehören zur anderen IDE und fallen weg.
+﻿/// <summary>Baut die Plugin-Packages aus dem Quelltext, wenn das Release kein Paket für die eigene IDE enthält
+/// (#1519).</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: Plugin-Packages aus dem
+/// Quelltext bauen, wenn das Release kein Paket für die eigene IDE hat
+/// (Delphi 12: das Release baut nur für Delphi 13).
+/// - Reihenfolge wie im Release-Workflow: Kern und Verträge zuerst, dann jedes
+///   Modul unter Packages\Atlas.IDE.* (Ordner mit gleichnamigem .dpk/.dproj).
+/// - Die BPLs landen unter Output\&lt;Plattform&gt;\Release\Bpl des Quelltexts und
+///   ersetzen die BPLs des Release-Pakets in files\&lt;Plattform&gt;; deren Map-
+///   Dateien gehören zur anderen IDE und fallen weg.</remarks>
+unit Atlas.Common.Updates.SourceBuild;
 
 interface
 
@@ -20,6 +22,7 @@ type
   public
     /// <summary>Projekte (.dproj, relativ zum Quelltext) in Bau-Reihenfolge.</summary>
     class function Projects(const AFiles: TArray<string>): TArray<string>; static;
+    /// <summary>Ordner der gebauten BPLs im Quelltext: Output\&lt;Plattform&gt;\Release\Bpl unter ASourceDir.</summary>
     class function OutputDir(const ASourceDir, APlatform: string): string; static;
     /// <summary>Baut alles; EUpdateError (build) mit dem Projekt beim ersten Fehler.</summary>
     class procedure Build(const ASystem: TUpdateSystem; const ABdsVersion, APlatform, ASourceDir: string); static;

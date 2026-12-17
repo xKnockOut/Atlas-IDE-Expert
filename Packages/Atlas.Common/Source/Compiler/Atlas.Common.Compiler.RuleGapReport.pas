@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Compiler.RuleGapReport;
-
-// Ausgabe der Regellücken (#3933): der lokale Speicher als JSON, der Text je Code für die Kommandozeile und der
-// Issue-Entwurf („Als Issue-Entwurf kopieren“) als Markdown mit Meldung, Stellen, Ausschnitt und Delphi-Version.
-//
-// JSON (Format 1, Zeilen ab 1, Datum ISO 8601 in UTC):
-//   {"format": 1, "gaps": [{"code": "E2010", "message": "…", "file": "C:\\Src\\Main.pas", "line": 12,
-//                           "snippet": "…", "delphi": "12", "date": "2026-12-15T10:00:00.000Z"}]}
+﻿/// <summary>Ausgabe der Regellücken (#3933): lokaler Speicher als JSON, Text je Code und Issue-Entwurf als
+/// Markdown.</summary>
+/// <remarks>
+/// Ausgabe der Regellücken (#3933): der lokale Speicher als JSON, der Text je Code für die Kommandozeile und der
+/// Issue-Entwurf („Als Issue-Entwurf kopieren“) als Markdown mit Meldung, Stellen, Ausschnitt und Delphi-Version.
+///
+/// JSON (Format 1, Zeilen ab 1, Datum ISO 8601 in UTC):
+///   {"format": 1, "gaps": [{"code": "E2010", "message": "…", "file": "C:\\Src\\Main.pas", "line": 12,
+///                           "snippet": "…", "delphi": "12", "date": "2026-12-15T10:00:00.000Z"}]}</remarks>
+unit Atlas.Common.Compiler.RuleGapReport;
 
 interface
 

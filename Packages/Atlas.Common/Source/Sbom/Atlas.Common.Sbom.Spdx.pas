@@ -1,12 +1,13 @@
-﻿unit Atlas.Common.Sbom.Spdx;
-
-// Stückliste als SPDX 3.0.1 JSON-LD (#3613): ein @graph aus CreationInfo, dem Werkzeug als SoftwareAgent, dem
-// SpdxDocument, je einem software_Package (Programm, Installationsgruppen, Bibliotheken, Packages der
-// Projektgruppe) bzw. software_File (Laufzeitdateien) und den Relationship-Elementen für Abhängigkeiten und
-// Lizenzen. Hersteller sind Organization-Elemente, ein Hash hängt als Hash in verifiedUsing am Element.
-// Lizenzen: mit SPDX-Kennung ein LicenseExpression, sonst eine CustomLicense mit dem Namen.
-// Die Kennungen (spdxId) entstehen aus Programmname und Komponentenkennung; so bleibt die Datei bei gleichem
-// Stand gleich.
+﻿/// <summary>Schreibt eine Stückliste als SPDX 3.0.1 JSON-LD (#3613) mit stabilen Kennungen.</summary>
+/// <remarks>
+/// Stückliste als SPDX 3.0.1 JSON-LD (#3613): ein @graph aus CreationInfo, dem Werkzeug als SoftwareAgent, dem
+/// SpdxDocument, je einem software_Package (Programm, Installationsgruppen, Bibliotheken, Packages der
+/// Projektgruppe) bzw. software_File (Laufzeitdateien) und den Relationship-Elementen für Abhängigkeiten und
+/// Lizenzen. Hersteller sind Organization-Elemente, ein Hash hängt als Hash in verifiedUsing am Element.
+/// Lizenzen: mit SPDX-Kennung ein LicenseExpression, sonst eine CustomLicense mit dem Namen.
+/// Die Kennungen (spdxId) entstehen aus Programmname und Komponentenkennung; so bleibt die Datei bei gleichem
+/// Stand gleich.</remarks>
+unit Atlas.Common.Sbom.Spdx;
 
 interface
 
@@ -19,6 +20,8 @@ type
     cSpecVersion = '3.0.1';
     cContext = 'https://spdx.org/rdf/3.0.1/spdx-context.jsonld';
   public
+    /// <summary>Schreibt das ganze Dokument als SPDX-3.0.1-JSON-LD (@context und @graph) mit stabilen spdxId aus
+    /// Programmname und Komponentenkennung.</summary>
     class function Write(const ADocument: TSbomDocument): string; static;
   end;
 

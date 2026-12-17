@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Compiler.CommandLine;
-
-// Aufruf von dcc32/dcc64 für ein Projekt (#40). Geprüft wird in einen eigenen
-// Ausgabeordner (DCUs und EXE), damit der Build des Entwicklers unberührt
-// bleibt; nach dem ersten Lauf übersetzt der Compiler dort nur Geändertes.
+﻿/// <summary>Ruft dcc32/dcc64 für ein Projekt in einen eigenen Ausgabeordner auf (#40), damit der Build des Entwicklers
+/// unberührt bleibt.</summary>
+/// <remarks>
+/// Aufruf von dcc32/dcc64 für ein Projekt (#40). Geprüft wird in einen eigenen
+/// Ausgabeordner (DCUs und EXE), damit der Build des Entwicklers unberührt
+/// bleibt; nach dem ersten Lauf übersetzt der Compiler dort nur Geändertes.</remarks>
+unit Atlas.Common.Compiler.CommandLine;
 
 interface
 

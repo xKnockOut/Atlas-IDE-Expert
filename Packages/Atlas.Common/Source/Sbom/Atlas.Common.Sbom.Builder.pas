@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Sbom.Builder;
-
-// Stückliste eines Projekts (#3613): Aus den Eingaben (ausgewertetes Projekt, Bibliothekspfade, Dateizugriff)
-// entsteht die uses-Hülle, optional abgeglichen mit der Map-Datei, dazu die Laufzeitdateien und daraus die
-// Komponenten samt Abhängigkeiten. Das Ergebnis hängt nur vom Stand der Dateien ab, nicht vom Zeitpunkt: gleiche
-// Eingaben, gleiche Stückliste (der Zeitstempel steht für sich in TSbomInputs.Timestamp).
+﻿/// <summary>Bildet die Stückliste eines Projekts (#3613) aus uses-Hülle, optionalem Map-Abgleich und Laufzeitdateien;
+/// gleiche Eingaben ergeben dieselbe Stückliste.</summary>
+/// <remarks>
+/// Stückliste eines Projekts (#3613): Aus den Eingaben (ausgewertetes Projekt, Bibliothekspfade, Dateizugriff)
+/// entsteht die uses-Hülle, optional abgeglichen mit der Map-Datei, dazu die Laufzeitdateien und daraus die
+/// Komponenten samt Abhängigkeiten. Das Ergebnis hängt nur vom Stand der Dateien ab, nicht vom Zeitpunkt: gleiche
+/// Eingaben, gleiche Stückliste (der Zeitstempel steht für sich in TSbomInputs.Timestamp).</remarks>
+unit Atlas.Common.Sbom.Builder;
 
 interface
 
@@ -15,6 +17,9 @@ uses
 type
   TSbomBuilder = class
   public
+    /// <summary>Bildet die Stückliste aus den Eingaben: uses-Hülle mit Bibliothekswurzeln, optional mit der Map-Datei
+    /// abgeglichen, dazu die Laufzeitdateien im Ausgabeordner und daraus Komponenten und Abhängigkeiten. Liest nur über
+    /// AInputs.Files; ohne Zeitbezug außer AInputs.Timestamp.</summary>
     class function Build(const AInputs: TSbomInputs): TSbomDocument; static;
     /// <summary>Ordner, in dem die exe des Projekts entsteht (DCC_ExeOutput) bzw. das .bpl eines Packages
     /// (DCC_BplOutput, sonst DCC_ExeOutput); ohne Angabe der Ordner der Projektdatei.</summary>

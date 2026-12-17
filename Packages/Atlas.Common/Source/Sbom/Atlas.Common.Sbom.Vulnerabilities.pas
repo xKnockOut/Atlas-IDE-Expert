@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Sbom.Vulnerabilities;
-
-// Abgleich der Komponenten einer Stückliste mit OSV.dev (#3616, opt-in über --vulnerabilities osv) und Bericht für
-// die Kommandozeile:
-//
-//   libeay32.dll 1.0.2.21 (OpenSSL 1.0.2u)
-//     CVE-2023-0286  hoch  X.400 address type confusion
-//     OpenSSL 1.0.2 seit 2020-01-01 ohne öffentliche Updates
-//   sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine bekannten Lücken
-//   Geprüft: 2 von 9 Komponenten (7 ohne Paketkennung)
-//
-// Abgefragt werden nur Komponenten mit Paketkennung (Atlas.Common.Sbom.KnownLibraries); hinaus gehen nur Paketkennung
-// und Version. Der Netzzugriff kommt vom Host (ISbomHttp). Ohne Netz bleibt es bei einer Anfrage: Die übrigen
-// Komponenten tragen denselben Grund, das Lebensende bekannter Fassungen steht trotzdem im Bericht.
+﻿/// <summary>Gleicht die Komponenten einer Stückliste mit OSV.dev ab (#3616) und schreibt den Bericht für die
+/// Kommandozeile.</summary>
+/// <remarks>
+/// Abgleich der Komponenten einer Stückliste mit OSV.dev (#3616, opt-in über --vulnerabilities osv) und Bericht für
+/// die Kommandozeile:
+///
+///   libeay32.dll 1.0.2.21 (OpenSSL 1.0.2u)
+///     CVE-2023-0286  hoch  X.400 address type confusion
+///     OpenSSL 1.0.2 seit 2020-01-01 ohne öffentliche Updates
+///   sqlite3.dll 3.45.1.0 (SQLite 3.45.1): keine bekannten Lücken
+///   Geprüft: 2 von 9 Komponenten (7 ohne Paketkennung)
+///
+/// Abgefragt werden nur Komponenten mit Paketkennung (Atlas.Common.Sbom.KnownLibraries); hinaus gehen nur Paketkennung
+/// und Version. Der Netzzugriff kommt vom Host (ISbomHttp). Ohne Netz bleibt es bei einer Anfrage: Die übrigen
+/// Komponenten tragen denselben Grund, das Lebensende bekannter Fassungen steht trotzdem im Bericht.</remarks>
+unit Atlas.Common.Sbom.Vulnerabilities;
 
 interface
 
