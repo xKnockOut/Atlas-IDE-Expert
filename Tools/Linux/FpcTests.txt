@@ -1870,6 +1870,15 @@ Atlas.IDE.Debugger.Debug.CallStackView.Tests
 Atlas.IDE.Debugger.Debug.Composition.Tests
 Atlas.IDE.Debugger.Debug.Composition.Session.Tests
 Atlas.IDE.Debugger.Debug.Composition.Leaks.Tests
+Atlas.IDE.Debugger.Debug.Composition.Breakpoints.Tests
+Atlas.IDE.Debugger.Debug.Composition.CallStack.Tests
+Atlas.IDE.Debugger.Debug.Composition.Exceptions.Tests
+Atlas.IDE.Debugger.Debug.Composition.Output.Tests
+Atlas.IDE.Debugger.Debug.Composition.Run.Tests
+Atlas.IDE.Debugger.Debug.Composition.Stops.Tests
+Atlas.IDE.Debugger.Debug.Composition.Values.Tests
+Atlas.IDE.Debugger.Debug.Composition.Watches.Tests
+Atlas.IDE.Debugger.Debug.Hosting.TextFormats.Tests
 Atlas.IDE.Debugger.Debug.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.AsyncOrigin.Tests
