@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Configuration.Parser;
-
-// Liest atlas.json und prüft sie. Fehlerhafte Einträge werden mit
-// Position gemeldet und ignoriert; der Rest gilt trotzdem. Bei einem
-// Syntaxfehler gelten die Vorgaben.
-//
-// ParseLayered führt Einstellungen aus dem Editor (z. B. VS-Code-Settings)
-// mit atlas.json zusammen: Jeder Schlüssel, den die Datei setzt, hat
-// Vorrang; Regeln werden je Regel-Id zusammengeführt.
+﻿/// <summary>Liest und prüft atlas.json: fehlerhafte Einträge mit Position melden und übergehen, Ebenen aus Editor,
+/// global und Projekt zusammensetzen.</summary>
+/// <remarks>
+/// Liest atlas.json und prüft sie. Fehlerhafte Einträge werden mit
+/// Position gemeldet und ignoriert; der Rest gilt trotzdem. Bei einem
+/// Syntaxfehler gelten die Vorgaben.
+///
+/// ParseLayered führt Einstellungen aus dem Editor (z. B. VS-Code-Settings)
+/// mit atlas.json zusammen: Jeder Schlüssel, den die Datei setzt, hat
+/// Vorrang; Regeln werden je Regel-Id zusammengeführt.</remarks>
+unit Atlas.Common.Configuration.Parser;
 
 interface
 
@@ -17,6 +19,8 @@ uses
 type
   TConfigurationParser = class
   public
+    /// <summary>Liest AText im Format von atlas.json über die Vorgaben; fehlerhafte Einträge stehen mit Position in
+    /// AIssues und behalten ihre Vorgabe, bei einem Syntaxfehler gelten alle Vorgaben. Keine Ausnahme.</summary>
     class function Parse(const AText: string; out AIssues: TArray<TConfigurationIssue>): TServerSettings; static;
     /// <summary>Editor-Einstellungen (JSON, '' = keine) unter atlas.json (Text, '' = keine Datei).
     /// AIssues betreffen nur die Datei.</summary>

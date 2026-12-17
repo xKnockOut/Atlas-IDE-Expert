@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Configuration.Internals.SuggestionOptions;
-
-// Abschnitt "suggestions" von atlas.json (#1890): eigene Muster der gelernten
-// Vorschläge unter "patterns", je Eintrag {"after": Text, "insert": [Zeilen]},
-// etwa Hausregeln für das Logging. Ein Muster ohne "after" oder ohne Zeilen
-// fällt mit einem Fehler weg. Die Schalter der Vorschläge liegen in den
-// Einstellungen des Plugins.
+﻿/// <summary>Leser des Abschnitts suggestions von atlas.json (#1890): eigene Muster der gelernten Vorschläge.</summary>
+/// <remarks>
+/// Abschnitt "suggestions" von atlas.json (#1890): eigene Muster der gelernten
+/// Vorschläge unter "patterns", je Eintrag {"after": Text, "insert": [Zeilen]},
+/// etwa Hausregeln für das Logging. Ein Muster ohne "after" oder ohne Zeilen
+/// fällt mit einem Fehler weg. Die Schalter der Vorschläge liegen in den
+/// Einstellungen des Plugins.</remarks>
+unit Atlas.Common.Configuration.Internals.SuggestionOptions;
 
 interface
 

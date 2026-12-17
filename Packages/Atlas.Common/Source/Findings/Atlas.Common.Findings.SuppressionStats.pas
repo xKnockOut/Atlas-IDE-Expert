@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Findings.SuppressionStats;
-
-// Auswertung der Unterdrückungskommentare über ein ganzes Projekt (#147):
-// Welche Regeln werden wie oft unterdrückt? Häufig unterdrückte Regeln sind
-// ein Hinweis auf Fehlalarme. Kommandozeile: --check Ziel --suppression-stats
+﻿/// <summary>Zählt die Unterdrückungskommentare je Regel über ein Projekt (#147) als Hinweis auf Fehlalarme.</summary>
+/// <remarks>
+/// Auswertung der Unterdrückungskommentare über ein ganzes Projekt (#147):
+/// Welche Regeln werden wie oft unterdrückt? Häufig unterdrückte Regeln sind
+/// ein Hinweis auf Fehlalarme. Kommandozeile: --check Ziel --suppression-stats</remarks>
+unit Atlas.Common.Findings.SuppressionStats;
 
 interface
 
@@ -24,6 +25,7 @@ type
     UnusedCount: Integer;
     /// <summary>Dateien mit mindestens einer Unterdrückung der Regel.</summary>
     Files: Integer;
+    /// <summary>Alle Unterdrückungen der Regel: zeilenweise und dateiweit zusammen.</summary>
     function Total: Integer;
   end;
 
@@ -31,8 +33,11 @@ type
   private
     FCounts: TDictionary<string, TSuppressionCount>;
     FFiles: Integer;
+    /// <summary>Zählt eine Unterdrückung der Regel AId (zeilen- oder dateiweit, ungenutzt oder nicht); ASeen sind die
+    /// Regeln der aktuellen Datei, damit jede Datei je Regel einmal zählt.</summary>
     procedure Count(const AId: string; AFileWide, AUnused: Boolean; ASeen: TList<string>);
   public
+    /// <summary>Leere Auswertung ohne Dateien.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>

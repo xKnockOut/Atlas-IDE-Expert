@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Configuration.Internals.CoChangeOptions;
-
-// Abschnitt "coChange" von atlas.json (#3921): Begleitänderungen. Eine Regel nennt mit "when" ein Muster (Glob relativ
-// zum Ordner von atlas.json) und mit "then" ein Muster oder eine Liste von Mustern der Dateien, die mitgeändert werden
-// müssen; "match" "any" (Vorgabe: eine genügt) oder "all" (zu jedem Muster eine), "why" Grund oder nächster Schritt.
-// Eine Regel ohne "when" oder ohne "then" ist ein Fehler und entfällt; unbekannte Angaben sind Warnungen. Geprüft wird
-// gegen die geänderten Dateien laut Versionsverwaltung (Atlas.Common.History.CoChange).
+﻿/// <summary>Leser des Abschnitts coChange von atlas.json (#3921): Regeln für Dateien, die mitgeändert werden
+/// müssen.</summary>
+/// <remarks>
+/// Abschnitt "coChange" von atlas.json (#3921): Begleitänderungen. Eine Regel nennt mit "when" ein Muster (Glob relativ
+/// zum Ordner von atlas.json) und mit "then" ein Muster oder eine Liste von Mustern der Dateien, die mitgeändert werden
+/// müssen; "match" "any" (Vorgabe: eine genügt) oder "all" (zu jedem Muster eine), "why" Grund oder nächster Schritt.
+/// Eine Regel ohne "when" oder ohne "then" ist ein Fehler und entfällt; unbekannte Angaben sind Warnungen. Geprüft wird
+/// gegen die geänderten Dateien laut Versionsverwaltung (Atlas.Common.History.CoChange).</remarks>
+unit Atlas.Common.Configuration.Internals.CoChangeOptions;
 
 interface
 

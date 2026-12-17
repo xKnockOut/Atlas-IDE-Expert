@@ -1,12 +1,13 @@
-﻿unit Atlas.Common.Documents.Providers.DocumentStore;
-
-// Speicher der geöffneten Dokumente. Ändern ist für den Thread der
-// Nachrichtenschleife gedacht, Lesen (TryGet, Documents) geht aus jedem Thread.
-// Listener werden außerhalb der Sperre aufgerufen.
-//
-// Schlüssel ist TDocumentUris.Key: verschiedene Schreibweisen derselben Datei
-// (c%3A/C:, Umlaute kodiert oder nicht, Groß-/Kleinschreibung) führen zum
-// selben Dokument. Das Dokument behält die URI, mit der der Client es öffnete.
+﻿/// <summary>Threadsicherer Speicher der geöffneten Dokumente mit Benachrichtigung bei Änderungen.</summary>
+/// <remarks>
+/// Speicher der geöffneten Dokumente. Ändern ist für den Thread der
+/// Nachrichtenschleife gedacht, Lesen (TryGet, Documents) geht aus jedem Thread.
+/// Listener werden außerhalb der Sperre aufgerufen.
+///
+/// Schlüssel ist TDocumentUris.Key: verschiedene Schreibweisen derselben Datei
+/// (c%3A/C:, Umlaute kodiert oder nicht, Groß-/Kleinschreibung) führen zum
+/// selben Dokument. Das Dokument behält die URI, mit der der Client es öffnete.</remarks>
+unit Atlas.Common.Documents.Providers.DocumentStore;
 
 interface
 
@@ -26,21 +27,35 @@ type
     FCanonicalize: TPathCanonicalizer;
     // URI → Schlüssel; spart den Plattenzugriff des Canonicalizers je Änderung.
     FKeys: TDictionary<string, string>;
+    /// <summary>Schlüssel des Dokuments zu AUri (TDocumentUris.Key); einmal berechnet und je URI gemerkt, damit nicht
+    /// jede Änderung die Platte fragt.</summary>
     function KeyOf(const AUri: string): string;
+    /// <summary>Ruft alle angemeldeten Listener mit einer Kopie der Liste außerhalb der Sperre auf.</summary>
     procedure Notify(AKind: TDocumentEventKind; const ADocument: ITextDocument);
+    /// <summary>Entfernt das Dokument zu AUri aus dem Speicher und liefert es; False, wenn es nicht offen
+    /// war.</summary>
     function Take(const AUri: string; out ADocument: ITextDocument): Boolean;
   public
+    /// <summary>Speicher ohne Auflösung von Symlinks und Junctions: Schlüssel nur aus der Schreibweise der
+    /// URI.</summary>
     constructor Create; overload;
     /// <summary>Mit Auflösung von Symlinks und Junctions für die Schlüssel.</summary>
     constructor Create(const ACanonicalize: TPathCanonicalizer); overload;
     destructor Destroy; override;
     { IDocumentStore }
+    /// <inheritdoc/>
     function Open(const AUri, ALanguageId: string; AVersion: Integer; const AText: string): ITextDocument;
+    /// <inheritdoc/>
     function Change(const AUri: string; AVersion: Integer; const AChanges: TArray<TTextChange>): ITextDocument;
+    /// <inheritdoc/>
     procedure Save(const AUri: string);
+    /// <inheritdoc/>
     procedure Close(const AUri: string);
+    /// <inheritdoc/>
     function TryGet(const AUri: string; out ADocument: ITextDocument): Boolean;
+    /// <inheritdoc/>
     function Documents: TArray<ITextDocument>;
+    /// <inheritdoc/>
     procedure Subscribe(const AListener: TDocumentListener);
   end;
 

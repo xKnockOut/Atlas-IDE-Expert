@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Configuration.Internals.Forbidden;
-
-// Sperre für Zugangsdaten und absolute Pfade in atlas.json (#486): Die Datei
-// liegt im Repository und gilt für alle im Team (wie die Projektdatei .atlas
-// des Plugins). Strip entfernt beim Lesen
-// - jeden Schlüssel, unter dem Zugangsdaten stehen (token, password, user …,
-//   TTextCheckin.IsCredentialKey), auf jeder Ebene,
-// - jeden String, der eine Adresse mit Zugangsdaten ist (https://user:pw@…,
-//   ?token=…),
-// - absolute Pfade (Laufwerk, UNC) in den Pfad-Einstellungen des Projekts:
-//   project, testUnits.folder, testUnits.sourceRoot, testUnits.project, exclude,
-//   index.exclude und overrides[].files. Glob-Muster ab dem Projektordner ("/Generated/**")
-//   bleiben erlaubt.
-// und meldet jeden Fund als Warnung mit Position. Relative Pfade, die aus dem
-// Ordner herausführen ("..\Tests"), bleiben erlaubt: atlas.json liegt oft
-// neben der .dproj in einem Unterordner des Repositorys. Die globale Datei
-// %APPDATA%\Atlas\settings.json ist persönlich und wird nicht gefiltert.
+﻿/// <summary>Entfernt Zugangsdaten und absolute Pfade beim Lesen von atlas.json (#486), weil die Datei im Repository für
+/// das ganze Team liegt.</summary>
+/// <remarks>
+/// Sperre für Zugangsdaten und absolute Pfade in atlas.json (#486): Die Datei
+/// liegt im Repository und gilt für alle im Team (wie die Projektdatei .atlas
+/// des Plugins). Strip entfernt beim Lesen
+/// - jeden Schlüssel, unter dem Zugangsdaten stehen (token, password, user …,
+///   TTextCheckin.IsCredentialKey), auf jeder Ebene,
+/// - jeden String, der eine Adresse mit Zugangsdaten ist (https://user:pw@…,
+///   ?token=…),
+/// - absolute Pfade (Laufwerk, UNC) in den Pfad-Einstellungen des Projekts:
+///   project, testUnits.folder, testUnits.sourceRoot, testUnits.project, exclude,
+///   index.exclude und overrides[].files. Glob-Muster ab dem Projektordner ("/Generated/**")
+///   bleiben erlaubt.
+/// und meldet jeden Fund als Warnung mit Position. Relative Pfade, die aus dem
+/// Ordner herausführen ("..\Tests"), bleiben erlaubt: atlas.json liegt oft
+/// neben der .dproj in einem Unterordner des Repositorys. Die globale Datei
+/// %APPDATA%\Atlas\settings.json ist persönlich und wird nicht gefiltert.</remarks>
+unit Atlas.Common.Configuration.Internals.Forbidden;
 
 interface
 

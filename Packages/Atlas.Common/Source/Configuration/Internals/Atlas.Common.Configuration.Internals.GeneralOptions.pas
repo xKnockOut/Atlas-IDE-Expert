@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Configuration.Internals.GeneralOptions;
-
-// Allgemeine Abschnitte von atlas.json: Delphi-Version, Sprache, Kodierung,
-// Projekt, Konfiguration, Plattform, Speicher und Zeitlimit, Protokoll,
-// server, diagnostics, experimental sowie die Editorbefehle completeBlocks,
-// slashCommands, usesCommand, sortUses, usesKeep, deadCode und conditionals.
+﻿/// <summary>Leser der allgemeinen Abschnitte von atlas.json (Delphi-Version, Sprache, Kodierung, Protokoll, server und
+/// Editorbefehle).</summary>
+/// <remarks>
+/// Allgemeine Abschnitte von atlas.json: Delphi-Version, Sprache, Kodierung,
+/// Projekt, Konfiguration, Plattform, Speicher und Zeitlimit, Protokoll,
+/// server, diagnostics, experimental sowie die Editorbefehle completeBlocks,
+/// slashCommands, usesCommand, sortUses, usesKeep, deadCode und conditionals.</remarks>
+unit Atlas.Common.Configuration.Internals.GeneralOptions;
 
 interface
 

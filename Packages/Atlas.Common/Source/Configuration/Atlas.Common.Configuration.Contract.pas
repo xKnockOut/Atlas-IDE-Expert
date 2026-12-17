@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Configuration.Contract;
-
-// Contract des Platform-Features Configuration: die Einstellungen aus
-// atlas.json im Projektordner.
-//
-// Beispiel:
-//   {
-//     "delphiVersion": "37.0",
-//     "language": "de",
-//     "project": "App.dproj", "config": "Debug", "platform": "Win64",
-//     "rules": { "unused-variable": "warning", "with-statement": { "severity": "off" } },
-//     "exclude": ["ThirdParty/**", "Generated/*.pas"],
-//     "format": { "indent": 2 }
-//   }
+﻿/// <summary>Contract des Platform-Features Configuration: die Einstellungen aus atlas.json und der globalen
+/// settings.json als Werte.</summary>
+/// <remarks>
+/// Contract des Platform-Features Configuration: die Einstellungen aus
+/// atlas.json im Projektordner.
+///
+/// Beispiel:
+///   {
+///     "delphiVersion": "37.0",
+///     "language": "de",
+///     "project": "App.dproj", "config": "Debug", "platform": "Win64",
+///     "rules": { "unused-variable": "warning", "with-statement": { "severity": "off" } },
+///     "exclude": ["ThirdParty/**", "Generated/*.pas"],
+///     "format": { "indent": 2 }
+///   }</remarks>
+unit Atlas.Common.Configuration.Contract;
 
 interface
 
@@ -90,6 +92,8 @@ type
     /// inlayHints: Die Komposition setzt sie aus refactoring.methodKind und refactoring.methodKindMarker; in
     /// Default aus.</summary>
     MethodWithoutSelf: Boolean;
+    /// <summary>Vorgaben: Parameternamen, erschlossene Typen, Endmarken ab 20 Zeilen, Include-Defines und Steuerzeichen
+    /// an.</summary>
     class function Default: TInlayHintSettings; static;
   end;
 
@@ -98,6 +102,7 @@ type
     /// <summary>Kennzahlen über jeder Methode (#66): Länge, Tiefe, zyklomatische und kognitive Komplexität,
     /// Parameter.</summary>
     Metrics: Boolean;
+    /// <summary>Vorgabe: Metriken als CodeLens an, alle übrigen Linsen aus.</summary>
     class function Default: TCodeLensSettings; static;
   end;
 
@@ -116,6 +121,8 @@ type
     /// <summary>Neue Zeile hinter then, else und do: "indent" (eine Ebene tiefer), "keep" (Spalte der Anweisung)
     /// oder "auto" (Stil der Datei, #3320).</summary>
     AfterThenDo: string;
+    /// <summary>Vorgaben: eingeschaltet, nach Enter einrücken, schließende Wörter ausrücken, Zeichenketten teilen mit
+    /// Einzug "indent", nach then/do "auto".</summary>
     class function Default: TSmartIndentSettings; static;
   end;
 
@@ -130,6 +137,8 @@ type
     LifecycleFirst: Boolean;
     /// <summary>Leerzeilen um angelegte und geordnete Rümpfe angleichen (#1839).</summary>
     BlankLines: Boolean;
+    /// <summary>Vorgaben: Typkommentar in geschweiften Klammern ("brace"), Rümpfe anlegen, Konstruktor und Destruktor
+    /// zuerst, Leerzeilen zwischen Methoden.</summary>
     class function Default: TClassCompletionSettings; static;
   end;
 
@@ -156,6 +165,7 @@ type
     Inferred: Boolean;
     /// <summary>Auch Namen in String-Literalen als erschlossen melden (RTTI, MethodAddress).</summary>
     TextMatches: Boolean;
+    /// <summary>Vorgaben: erschlossene Verwendungen zählen mit, reine Textfunde nicht.</summary>
     class function Default: TReferenceSettings; static;
     /// <summary>Nur sichere Treffer wie vor #1119, für Umbauten, die nur eindeutige Stellen ändern.</summary>
     class function SureOnly: TReferenceSettings; static;
@@ -173,6 +183,8 @@ type
     /// <summary>Eigene Synonyme der Suche nach Bedeutung (#2294) als "wort=synonym, synonym"; gelten in beide
     /// Richtungen und ergänzen die eingebaute Liste.</summary>
     MeaningSynonyms: TArray<string>;
+    /// <summary>Vorgaben: Symbolpfad und Auswirkungen an, Tiefe der Auswirkungen 2, keine
+    /// Bedeutungs-Synonyme.</summary>
     class function Default: TNavigationSettings; static;
   end;
 
@@ -226,6 +238,9 @@ type
     /// <summary>Ordner der Architekturentscheidungen für ADR-Verweise, relativ zum Projekt; '' = Vorgabe
     /// (TRationale.cDefaultAdrFolder).</summary>
     AdrFolder: string;
+    /// <summary>Vorgaben: XMLDoc mit dem letzten Abschnitt aufgeklappt und ohne Zeilengrenze, Doku am Rumpf zählt,
+    /// published-Mitglieder, Unit-Inhalt "usedFirst", Begründungen, Bindungen, Typmitglieder, Effekte und Ausnahmen bis
+    /// Tiefe 3 an; keine eigenen Begründungsmarken, kein ADR-Ordner.</summary>
     class function Default: THintSettings; static;
   end;
 
@@ -235,6 +250,7 @@ type
     Completion: Boolean;
     /// <summary>Hover über Schaltern ({$R+}) und Symbolen ({$IFDEF DEBUG}: Zustand und Herkunft).</summary>
     Hover: Boolean;
+    /// <summary>Vorgaben: Vervollständigung und Hover für Compiler-Direktiven an.</summary>
     class function Default: TDirectiveSettings; static;
   end;
 
@@ -248,6 +264,8 @@ type
     ExitPoints: Boolean;
     /// <summary>Was als Ausstiegspunkt gilt, z. B. Exit, raise, Abort, Halt.</summary>
     ExitKeywords: TArray<string>;
+    /// <summary>Vorgaben: Blockpaare, Direktiven und Austrittspunkte hervorheben; Austritt sind Exit, raise, Abort und
+    /// Halt.</summary>
     class function Default: THighlightSettings; static;
   end;
 
@@ -271,6 +289,7 @@ type
     LineBreak: TStringLiteralBreak;
     /// <summary>Bei Verkettung lange Zeilen zusätzlich umbrechen; 0 = nicht umbrechen.</summary>
     MaxLineLength: Integer;
+    /// <summary>Vorgaben: Stil Auto, Umbruch mit sLineBreak, keine Zeilengrenze (0).</summary>
     class function Default: TStringLiteralSettings; static;
   end;
 
@@ -284,6 +303,8 @@ type
     SortFields: Boolean;
     /// <summary>published-Abschnitte umsortieren (Streaming, Objektinspektor).</summary>
     SortPublished: Boolean;
+    /// <summary>Vorgaben: Abschnitte von strict private bis published, Mitglieder Feld, Konstruktor, Destruktor,
+    /// Methode, Property; nichts sortieren.</summary>
     class function Default: TMemberOrderSettings; static;
   end;
 
@@ -299,6 +320,7 @@ type
     SourceRoot: string;
     /// <summary>Testprojekt (.dproj oder .dpr) relativ zur Wurzel; leer = automatisch erkennen.</summary>
     Project: string;
+    /// <summary>Vorgaben: Muster "{unit}.Tests", Ordner, Quellwurzel und Testprojekt leer (werden gesucht).</summary>
     class function Default: TTestUnitSettings; static;
   end;
 
@@ -334,6 +356,8 @@ type
     TracesRegistry: TArray<string>;
     /// <summary>tests.traces.allow (#2625): erlaubte Orte (mit * und ?), die nie als Spur gelten.</summary>
     TracesAllow: TArray<string>;
+    /// <summary>Vorgaben: betroffene Tests bis Tiefe 3 und Leck-Setup an, Vergleichsdateien unter Tests\Erwartet,
+    /// Benchmark-Kategorie "Benchmark", keine Trace-Angaben.</summary>
     class function Default: TTestsSettings; static;
   end;
 
@@ -418,6 +442,9 @@ type
     SortUses: Boolean;
     Given: TFormatKeys;
     Defaults: TFormatKeys;
+    /// <summary>Vorgaben: zwei Leerzeichen, keine Tabs, Schreibweise der Schlüsselwörter erhalten, Leerraum am
+    /// Zeilenende entfernen, Leerzeichen um := und nach Komma, neu einrücken; Platzierung von begin und else erhalten,
+    /// nichts ausrichten oder sortieren, keine Zeilengrenze, Zeilenende und Zeichensatz unverändert.</summary>
     class function Default: TFormatStyle; static;
     /// <summary>Eine Einrückstufe: Tab, IndentSize Leerzeichen oder (ohne Größe) zwei Leerzeichen.</summary>
     function IndentUnit: string;
@@ -440,6 +467,8 @@ type
     /// <summary>compiler.trapCatalog (#2618): JSON-Datei mit den Fallen des Projekts (Ursachen zu Compilermeldungen),
     /// relativ zum Ordner der atlas.json oder absolut; leer = keine.</summary>
     TrapCatalog: string;
+    /// <summary>Vorgaben: nicht beim Speichern übersetzen, Weg zum Compiler auto, kein Fallenkatalog des
+    /// Projekts.</summary>
     class function Default: TCompilerSettings; static;
   end;
 
@@ -534,6 +563,9 @@ type
     /// <summary>Mitglieder nach "X." zusätzlich danach ordnen, wie oft ihr Name in den Units des Projekts vorkommt
     /// (#2109); die eigene Gewichtung (#418) geht vor. Aus: wie bisher nur nach Treffer und Gelerntem.</summary>
     ProjectFrequency: Boolean;
+    /// <summary>Vorgaben der Vervollständigung wie im Schema: unscharfer Vergleich, Sender-Cast mit as, try/finally
+    /// anbieten, Accessoren private; Typumwandlung und Zuweisen aller Felder aus, FMX-Units ausgeblendet, sonst alle
+    /// Zusätze an.</summary>
     class function Default: TCompletionSettings; static;
   end;
 
@@ -698,6 +730,7 @@ type
     SafeDeleteCascade: string;
     /// <summary>Überschreibungen einer virtuellen Methode mitlöschen: ask, always oder never (#716).</summary>
     SafeDeleteIncludeOverrides: string;
+    /// <summary>Vorgaben aller Refactorings, wie das Schema sie nennt (Schalter und feste Werte).</summary>
     class function Default: TRefactoringSettings; static;
   end;
 
@@ -760,6 +793,7 @@ type
     /// <summary>Erlaubte Werte für include: outline, diagnostics, metrics, unused, todos, form, impact,
     /// dependencies, conventions, lastBuild.</summary>
     class function KnownIncludes: TArray<string>; static;
+    /// <summary>True, wenn AName genau (mit Groß-/Kleinschreibung) einer der Werte aus KnownIncludes ist.</summary>
     class function IsKnownInclude(const AName: string): Boolean; static;
   end;
 

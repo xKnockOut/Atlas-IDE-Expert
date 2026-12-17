@@ -1,38 +1,40 @@
-﻿unit Atlas.Common.Findings.BulkFix;
-
-// Sammelkorrektur (#1352): wendet die sicheren Korrekturen ausgewählter Regeln
-// auf ganze Dateien an, für die Kommandozeile (--fix), MCP (fix_findings) und
-// den Befehl „Alle sicheren Treffer korrigieren …“ des Plugins.
-//
-// - Ein Treffer zählt nur mit Konfidenz ab MinConfidence (fix.minConfidence,
-//   Vorgabe hoch) und nur mit genau einer Korrektur, die Text der geprüften
-//   Datei ändert, als sicher markiert ist (TRuleFix.Safe) und zu einer Regel
-//   gehört, die der Katalog mit "safeFix" kennzeichnet. Weitere, nicht sichere
-//   Korrekturen daneben (begin … end in der ganzen Methode) stören nicht, wie
-//   bei source.fixAll. Korrekturen mit Auswahl (mehrere sichere, Alternative)
-//   oder in der Formulardatei sind nie sicher.
-// - Ändert eine Korrektur außer der geprüften Datei andere mit (Formular-
-//   Kommentar der .dpr gleicht die .dproj an), zählt sie nur, wenn der Aufrufer
-//   diese Dateien über ReadOther lesen lässt; sonst bleibt sie unsicher. Die
-//   Änderungen dort beziehen sich auf den gelesenen Text (die Regel liest die
-//   andere Datei in jedem Durchgang unverändert), eine spätere Korrektur
-//   derselben Stelle ersetzt die frühere. Das Ergebnis steht in Others.
-// - Je Durchgang werden die Korrekturen nach Position von hinten nach vorn
-//   genommen; überlappt eine eine schon genommene, bleibt sie für den nächsten
-//   Durchgang, der den geänderten Text neu prüft. Neue sichere Treffer, die erst durch eine Korrektur entstehen
-//   (die Korrektur einer Regel erzeugt einen Treffer einer anderen, #2612), bekommen ebenfalls einen Durchgang.
-//   Höchstens MaxPasses Durchgänge; was danach noch überlappt, zählt als Konflikt.
-// - Kehrt ein Durchgang zu einem früheren Text zurück (zwei Korrekturen heben einander auf), kreisen die Regeln
-//   der Durchgänge dazwischen (#2612): Die Datei bleibt unverändert (Cycle nennt die Regeln, "a ↔ b") und die
-//   Zusammenfassung führt den Kreis auf, statt nur einen Konflikt zu zählen. Der Vergleich braucht keinen weiteren
-//   Prüflauf: Die Texte und die Regeln der Durchgänge stehen schon fest.
-// - Am Ende darf der Text nicht mehr Syntaxfehler haben als vorher, sonst
-//   bleibt die Datei unverändert (Rejected).
-// - Die Zeilentabelle (TBulkFixLineMap) führt jede Zeile des geänderten Texts
-//   auf ihre Zeile im Ausgangstext zurück; so wirken --changed-lines und
-//   Filter nach Zeilen auch im zweiten und dritten Durchgang.
-// - WriteAll schreibt alle Dateien oder keine: Scheitert eine, werden die schon
-//   geschriebenen zurückgesetzt (derselbe Weg wie rename_symbol, #61).
+﻿/// <summary>Sammelkorrektur (#1352): wendet die sicheren Korrekturen ausgewählter Regeln auf ganze Dateien
+/// an.</summary>
+/// <remarks>
+/// Sammelkorrektur (#1352): wendet die sicheren Korrekturen ausgewählter Regeln
+/// auf ganze Dateien an, für die Kommandozeile (--fix), MCP (fix_findings) und
+/// den Befehl „Alle sicheren Treffer korrigieren …“ des Plugins.
+///
+/// - Ein Treffer zählt nur mit Konfidenz ab MinConfidence (fix.minConfidence,
+///   Vorgabe hoch) und nur mit genau einer Korrektur, die Text der geprüften
+///   Datei ändert, als sicher markiert ist (TRuleFix.Safe) und zu einer Regel
+///   gehört, die der Katalog mit "safeFix" kennzeichnet. Weitere, nicht sichere
+///   Korrekturen daneben (begin … end in der ganzen Methode) stören nicht, wie
+///   bei source.fixAll. Korrekturen mit Auswahl (mehrere sichere, Alternative)
+///   oder in der Formulardatei sind nie sicher.
+/// - Ändert eine Korrektur außer der geprüften Datei andere mit (Formular-
+///   Kommentar der .dpr gleicht die .dproj an), zählt sie nur, wenn der Aufrufer
+///   diese Dateien über ReadOther lesen lässt; sonst bleibt sie unsicher. Die
+///   Änderungen dort beziehen sich auf den gelesenen Text (die Regel liest die
+///   andere Datei in jedem Durchgang unverändert), eine spätere Korrektur
+///   derselben Stelle ersetzt die frühere. Das Ergebnis steht in Others.
+/// - Je Durchgang werden die Korrekturen nach Position von hinten nach vorn
+///   genommen; überlappt eine eine schon genommene, bleibt sie für den nächsten
+///   Durchgang, der den geänderten Text neu prüft. Neue sichere Treffer, die erst durch eine Korrektur entstehen
+///   (die Korrektur einer Regel erzeugt einen Treffer einer anderen, #2612), bekommen ebenfalls einen Durchgang.
+///   Höchstens MaxPasses Durchgänge; was danach noch überlappt, zählt als Konflikt.
+/// - Kehrt ein Durchgang zu einem früheren Text zurück (zwei Korrekturen heben einander auf), kreisen die Regeln
+///   der Durchgänge dazwischen (#2612): Die Datei bleibt unverändert (Cycle nennt die Regeln, "a ↔ b") und die
+///   Zusammenfassung führt den Kreis auf, statt nur einen Konflikt zu zählen. Der Vergleich braucht keinen weiteren
+///   Prüflauf: Die Texte und die Regeln der Durchgänge stehen schon fest.
+/// - Am Ende darf der Text nicht mehr Syntaxfehler haben als vorher, sonst
+///   bleibt die Datei unverändert (Rejected).
+/// - Die Zeilentabelle (TBulkFixLineMap) führt jede Zeile des geänderten Texts
+///   auf ihre Zeile im Ausgangstext zurück; so wirken --changed-lines und
+///   Filter nach Zeilen auch im zweiten und dritten Durchgang.
+/// - WriteAll schreibt alle Dateien oder keine: Scheitert eine, werden die schon
+///   geschriebenen zurückgesetzt (derselbe Weg wie rename_symbol, #61).</remarks>
+unit Atlas.Common.Findings.BulkFix;
 
 interface
 
@@ -84,6 +86,7 @@ type
     /// sicherer Korrektur (ASafeRules, klein; TRuleBulkFix.SafeRulesOf aus dem Katalog).</summary>
     class function Create(const ARules: TArray<string>; AMinConfidence: TRuleConfidence;
       const ASafeRules: TArray<string>): TBulkFixOptions; static;
+    /// <summary>True, wenn alle Regeln gewählt sind oder ARuleId in Rules steht (ohne Groß-/Kleinschreibung).</summary>
     function Wants(const ARuleId: string): Boolean;
   end;
 
@@ -93,6 +96,7 @@ type
     /// <summary>nil = unverändert (Zeile n ist Zeile n).</summary>
     FLines: TArray<Integer>;
   public
+    /// <summary>Zuordnung ohne Verschiebung: jede Zeile bleibt, wo sie ist.</summary>
     class function Identity: TBulkFixLineMap; static;
     /// <summary>Zeile im Ausgangstext; außerhalb der Tabelle die Zeile selbst.</summary>
     function Original(ALine: Integer): Integer;
@@ -129,7 +133,8 @@ type
     /// <summary>Korrekturen je Regel, in der Reihenfolge des ersten Auftretens.</summary>
     Applied: TArray<TBulkFixRuleCount>;
     Skipped: TBulkFixSkipCounts;
-    /// <summary>Meldungen der Treffer ohne Korrektur ("regel: Meldung"); sie sagen oft, was stattdessen hilft.</summary>
+    /// <summary>Meldungen der Treffer ohne Korrektur ("regel: Meldung"); sie sagen oft, was stattdessen
+    /// hilft.</summary>
     NoFixMessages: TArray<string>;
     Passes: Integer;
     /// <summary>Verworfen, weil neue Syntaxfehler entstanden wären; NewText = OldText.</summary>
@@ -161,6 +166,9 @@ type
     /// <summary>AFiles: die Dateien, die korrigiert werden.</summary>
     constructor Create(const AFiles: TArray<string>);
     destructor Destroy; override;
+    /// <summary>Liest eine weitere Datei, die eine Korrektur mitändert, und merkt sich ihr Format für das
+    /// Zurückschreiben. False, wenn sie gesperrt (im Editor offen), nicht vorhanden oder nicht lesbar ist; dann AText =
+    /// ''.</summary>
     function Read(const AFileName: string; out AText: string): Boolean;
     /// <summary>Für TBulkFixOptions.ReadOther; gilt, solange das Objekt lebt.</summary>
     function Reader: TDocumentReadText;

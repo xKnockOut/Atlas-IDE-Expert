@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Findings.MinimalCase;
-
-// Minimalfall zu einem Fehlalarm (#2604): Stummel, Verkleinern und Neutralisieren hintereinander, jede Stufe nur,
-// solange die Regel im Ergebnis weiter anschlägt (siehe Atlas.Common.Findings.MinimalCase.Contract). Gelingt eine
-// Stufe nicht, bleibt der letzte Stand, der anschlägt, und die Stufe steht in Kept. Schlägt die Regel schon im
-// Ausgangstext allein nicht an (sie hängt an mehr als dieser Unit), ist FiresStill False.
+﻿/// <summary>Bildet den Minimalfall zu einem Fehlalarm (#2604): Stummel, Verkleinern und Neutralisieren, jede Stufe nur,
+/// solange die Regel anschlägt.</summary>
+/// <remarks>
+/// Minimalfall zu einem Fehlalarm (#2604): Stummel, Verkleinern und Neutralisieren hintereinander, jede Stufe nur,
+/// solange die Regel im Ergebnis weiter anschlägt (siehe Atlas.Common.Findings.MinimalCase.Contract). Gelingt eine
+/// Stufe nicht, bleibt der letzte Stand, der anschlägt, und die Stufe steht in Kept. Schlägt die Regel schon im
+/// Ausgangstext allein nicht an (sie hängt an mehr als dieser Unit), ist FiresStill False.</remarks>
+unit Atlas.Common.Findings.MinimalCase;
 
 interface
 

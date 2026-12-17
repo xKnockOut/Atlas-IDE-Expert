@@ -1,30 +1,31 @@
-﻿unit Atlas.Common.Findings.Output;
-
-// Ausgabe des Kommandozeilen-Linters als Text, JSON oder SARIF 2.1.0 und
-// Exit-Code nach --fail-on. Die CI-Formate github, gitlab, checkstyle und junit
-// (#1432, #1433) stehen in Atlas.Common.Findings.Output.Ci. Positionen in Text und SARIF beginnen bei 1, im
-// JSON wie im LSP bei 0.
-//
-// SARIF für GitHub Code Scanning: Pfade relativ zur Quellwurzel mit
-// uriBaseId "%SRCROOT%" (die Wurzel steht in run.originalUriBaseIds),
-// Dateien außerhalb als absoluter file:-URI. message.text ist der englische
-// Katalogname der Regel ohne Konfidenz-Zusatz; die Konfidenz steht in
-// properties.confidence, die deutsche Meldung des Treffers in properties.detail.
-// Im JSON steht die Konfidenz ebenso in properties.confidence und zusätzlich
-// als "confidence" neben "severity" (älteres Feld, bleibt erhalten).
-//
-// Regeln für SARIF kommen als TFindingRuleInfo (englische Katalogtexte) vom Aufrufer: Die Ausgabe kennt die
-// Prüfregeln nicht.
-//
-// Baseline (#97): Trägt TCheckedFile.Marks die Treffer mit Fingerabdrücken,
-// bekommt jedes Ergebnis partialFingerprints mit dem Baseline-Fingerabdruck
-// ("atlasBaseline/v1": Regel, Routine und Zeile) und dem Kontext
-// ("atlasContext/v1"), je mit ":n" für den n-ten gleichen Treffer der Datei.
-// So erkennt Code Scanning verschobene Treffer wieder. Mit Baseline steht
-// zusätzlich baselineState "new", "unchanged" oder "absent" am Ergebnis;
-// unveränderte Treffer tragen eine externe Unterdrückung (suppressions, kind
-// "external"), nicht mehr gefundene stehen ohne Region mit der Datei da. Text,
-// JSON und der Exit-Code sehen weiter nur die neuen Treffer (Findings).
+﻿/// <summary>Ausgabe des Kommandozeilen-Linters als Text, JSON oder SARIF 2.1.0 und Exit-Code nach --fail-on.</summary>
+/// <remarks>
+/// Ausgabe des Kommandozeilen-Linters als Text, JSON oder SARIF 2.1.0 und
+/// Exit-Code nach --fail-on. Die CI-Formate github, gitlab, checkstyle und junit
+/// (#1432, #1433) stehen in Atlas.Common.Findings.Output.Ci. Positionen in Text und SARIF beginnen bei 1, im
+/// JSON wie im LSP bei 0.
+///
+/// SARIF für GitHub Code Scanning: Pfade relativ zur Quellwurzel mit
+/// uriBaseId "%SRCROOT%" (die Wurzel steht in run.originalUriBaseIds),
+/// Dateien außerhalb als absoluter file:-URI. message.text ist der englische
+/// Katalogname der Regel ohne Konfidenz-Zusatz; die Konfidenz steht in
+/// properties.confidence, die deutsche Meldung des Treffers in properties.detail.
+/// Im JSON steht die Konfidenz ebenso in properties.confidence und zusätzlich
+/// als "confidence" neben "severity" (älteres Feld, bleibt erhalten).
+///
+/// Regeln für SARIF kommen als TFindingRuleInfo (englische Katalogtexte) vom Aufrufer: Die Ausgabe kennt die
+/// Prüfregeln nicht.
+///
+/// Baseline (#97): Trägt TCheckedFile.Marks die Treffer mit Fingerabdrücken,
+/// bekommt jedes Ergebnis partialFingerprints mit dem Baseline-Fingerabdruck
+/// ("atlasBaseline/v1": Regel, Routine und Zeile) und dem Kontext
+/// ("atlasContext/v1"), je mit ":n" für den n-ten gleichen Treffer der Datei.
+/// So erkennt Code Scanning verschobene Treffer wieder. Mit Baseline steht
+/// zusätzlich baselineState "new", "unchanged" oder "absent" am Ergebnis;
+/// unveränderte Treffer tragen eine externe Unterdrückung (suppressions, kind
+/// "external"), nicht mehr gefundene stehen ohne Region mit der Datei da. Text,
+/// JSON und der Exit-Code sehen weiter nur die neuen Treffer (Findings).</remarks>
+unit Atlas.Common.Findings.Output;
 
 interface
 
@@ -67,7 +68,11 @@ type
   public
     /// <summary>Name der Art eines Schritts (#2574) in JSON, SARIF und data.atlasPath.</summary>
     class function StepKindName(AKind: TRuleStepKind): string; static;
+    /// <summary>Format aus dem Text von --format (text, json, sarif, github, gitlab, checkstyle, junit; ohne
+    /// Groß-/Kleinschreibung und Leerraum am Rand); False bei anderem Text.</summary>
     class function TryParseFormat(const AText: string; out AFormat: TFindingsFormat): Boolean; static;
+    /// <summary>Schwelle aus dem Text von --fail-on (error, warning, never; ohne Groß-/Kleinschreibung); False und
+    /// Error bei anderem Text.</summary>
     class function TryParseFailOn(const AText: string; out AFailOn: TFailOn): Boolean; static;
     /// <summary>Format nur für Treffer (SARIF und die CI-Formate): nicht für Metriken, TODOs, Baseline-Bericht und
     /// Formatierung, die nur Text und JSON kennen.</summary>
@@ -93,8 +98,11 @@ type
     ///   der Wurzel, absolut als file:-URI. Prozent-kodiert wie RFC 3986.
     /// </summary>
     class function SarifUri(const AFullPath, ASourceRoot: string; out ARelative: Boolean): string; static;
+    /// <summary>file-URI zu einem vollen Pfad für SARIF, kodiert; UNC-Pfade werden zu file://server/….</summary>
     class function FileUri(const AFullPath: string): string; static;
+    /// <summary>Kennung des Schweregrads für Ausgaben: "error", "warning", "info" oder "hint".</summary>
     class function SeverityName(ASeverity: TRuleSeverity): string; static;
+    /// <summary>AText als JSON-Zeichenkette mit Anführungszeichen und Maskierung.</summary>
     class function JsonString(const AText: string): string; static;
   end;
 

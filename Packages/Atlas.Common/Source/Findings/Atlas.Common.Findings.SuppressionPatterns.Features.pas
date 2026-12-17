@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Findings.SuppressionPatterns.Features;
-
-// Merkmale einer Stelle, an der eine Regel unterdrückt oder in die Baseline gelegt wurde (#2614). Sie kommen aus dem
-// Syntaxbaum und dem Quelltext der Zeile, nicht aus der Regel; welche Merkmale eine Regel braucht, entscheiden die
-// Durchgänge des Gruppierens (SuppressionPatterns).
-// - Shape: Rumpf des Handlers, in dem die Zeile steht: empty, exit, continue, break, result (Result := …), other;
-//   '' außerhalb eines Handlers.
-// - Access: was der geschützte Teil (try) tut: file-read, file-write, parse, other; '' außerhalb eines Handlers.
-// - Context: umgebende Routine: thread-execute (Execute), destructor, routine, unit.
-// - Call: erster Aufruf der Zeile ohne Qualifizierer, mit Stelle des Arguments, wenn die Zeile eine Zahl enthält
-//   (SetBounds#2).
-// - Value: erste Zahl der Zeile (magic-number).
-// - Kind: Art der Anweisung der Zeile (AssignStatement, CallStatement …); '' ohne.
-// - Reason: Begründung nach "--" im Unterdrückungskommentar, normalisiert (NormalizeReason); '' ohne.
-// Reine Logik ohne VCL, Dateien und Regeln.
+﻿/// <summary>Merkmale einer Stelle mit Unterdrückung oder Baseline-Eintrag (#2614) aus Syntaxbaum und
+/// Quelltext.</summary>
+/// <remarks>
+/// Merkmale einer Stelle, an der eine Regel unterdrückt oder in die Baseline gelegt wurde (#2614). Sie kommen aus dem
+/// Syntaxbaum und dem Quelltext der Zeile, nicht aus der Regel; welche Merkmale eine Regel braucht, entscheiden die
+/// Durchgänge des Gruppierens (SuppressionPatterns).
+/// - Shape: Rumpf des Handlers, in dem die Zeile steht: empty, exit, continue, break, result (Result := …), other;
+///   '' außerhalb eines Handlers.
+/// - Access: was der geschützte Teil (try) tut: file-read, file-write, parse, other; '' außerhalb eines Handlers.
+/// - Context: umgebende Routine: thread-execute (Execute), destructor, routine, unit.
+/// - Call: erster Aufruf der Zeile ohne Qualifizierer, mit Stelle des Arguments, wenn die Zeile eine Zahl enthält
+///   (SetBounds#2).
+/// - Value: erste Zahl der Zeile (magic-number).
+/// - Kind: Art der Anweisung der Zeile (AssignStatement, CallStatement …); '' ohne.
+/// - Reason: Begründung nach "--" im Unterdrückungskommentar, normalisiert (NormalizeReason); '' ohne.
+/// Reine Logik ohne VCL, Dateien und Regeln.</remarks>
+unit Atlas.Common.Findings.SuppressionPatterns.Features;
 
 interface
 
@@ -33,11 +35,23 @@ type
 
   TSuppressionFeatureReader = class
   private
+    /// <summary>Offset des ersten und Ende des letzten Tokens (ohne Kommentare) der Zeile ALine; False und beide -1,
+    /// wenn die Zeile kein solches Token hat.</summary>
     class function LineStart(ATree: TSyntaxTree; ALine: Integer; out AOffset, AEnd: Integer): Boolean; static;
+    /// <summary>Wörter im Rumpf eines except- bzw. on-Handlers ohne Kopf (except bzw. on … do) und ohne Kommentare,
+    /// klein und mit Leerzeichen getrennt.</summary>
     class function HandlerBody(ATree: TSyntaxTree; AHandler: TSyntaxNode): string; static;
+    /// <summary>Form eines Handler-Rumpfs: empty, exit, continue, break, result (beginnt mit Result :=) oder
+    /// other.</summary>
     class function ShapeOf(const ABody: string): string; static;
+    /// <summary>Was der geschützte Teil eines try (bis except) tut, an Schlüsselwörtern im Text: file-read, file-write,
+    /// parse oder other.</summary>
     class function AccessOf(const AText: string; ATry: TSyntaxNode): string; static;
+    /// <summary>Umgebende Routine von ANode: thread-execute (Execute), destructor (Destroy), routine oder unit
+    /// außerhalb einer Routine.</summary>
     class function ContextOf(ANode: TSyntaxNode): string; static;
+    /// <summary>Liest aus den Token der Zeile die erste Zahl (Value) und, wenn sie in einem Aufruf steht, Aufruf und
+    /// Stelle des Arguments (Call, etwa SetBounds#2).</summary>
     class procedure ReadLine(ATree: TSyntaxTree; AOffset, AEnd: Integer; var AFeatures: TSuppressionFeatures); static;
   public
     /// <summary>Merkmale der Zeile ALine (ab 0) in ATree; AReason ist die Begründung der Unterdrückung ('' ohne).

@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Findings.Contract;
-
-// Contract des Platform-Features Findings: Befunde einer Prüfung als reine Werte, mit Korrekturen
-// und weiteren Stellen. Prüfregeln erzeugen sie, Sprachserver, MCP und Ausgaben reichen sie weiter;
-// keiner von ihnen muss dafür die Prüfregeln einbinden.
+﻿/// <summary>Contract des Platform-Features Findings: Befunde als reine Werte mit Korrekturen und weiteren
+/// Stellen.</summary>
+/// <remarks>
+/// Contract des Platform-Features Findings: Befunde einer Prüfung als reine Werte, mit Korrekturen
+/// und weiteren Stellen. Prüfregeln erzeugen sie, Sprachserver, MCP und Ausgaben reichen sie weiter;
+/// keiner von ihnen muss dafür die Prüfregeln einbinden.</remarks>
+unit Atlas.Common.Findings.Contract;
 
 interface
 
@@ -60,6 +62,8 @@ type
     /// <summary>Aktion „Graph zeigen“ statt Änderung (#896): der Client öffnet die Unit-Beziehungen (#593) der
     /// geprüften Datei. Edits bleiben leer.</summary>
     ShowsUnitRelations: Boolean;
+    /// <summary>Korrektur mit Titel und Änderungen in der Datei des Befunds; ASafe erlaubt sie für Sammelkorrekturen.
+    /// Alle übrigen Felder (Sprung, andere Dateien, Alternative) bleiben leer bzw. False.</summary>
     constructor Create(const ATitle: string; const AEdits: TArray<TTextEdit>; ASafe: Boolean); overload;
     /// <summary>Wie oben mit ASafe = False.</summary>
     constructor Create(const ATitle: string; const AEdits: TArray<TTextEdit>); overload;
@@ -120,6 +124,7 @@ type
     Finding: TRuleFinding;
     /// <summary>Compilermeldung ohne Atlas-Regel: ohne Konfidenz und ohne Korrekturwerkzeug.</summary>
     Compiler: Boolean;
+    /// <summary>Eintrag für einen Prompt zu einem Befund mit Datei und ihrem Text.</summary>
     class function Create(const AFinding: TRuleFinding; const AFileName, AText: string): TFindingPromptItem; static;
   end;
 

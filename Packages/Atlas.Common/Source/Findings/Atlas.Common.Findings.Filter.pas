@@ -1,6 +1,7 @@
-﻿unit Atlas.Common.Findings.Filter;
-
-// Filter des Kommandozeilen-Linters nach Regeln, Units und Mindest-Schweregrad.
+﻿/// <summary>Filter des Kommandozeilen-Linters nach Regeln, Units und Mindest-Schweregrad.</summary>
+/// <remarks>
+/// Filter des Kommandozeilen-Linters nach Regeln, Units und Mindest-Schweregrad.</remarks>
+unit Atlas.Common.Findings.Filter;
 
 interface
 
@@ -17,7 +18,11 @@ type
     Units: TArray<string>;
     /// <summary>Kleinster gemeldeter Schweregrad; Default = alle.</summary>
     MinSeverity: TRuleSeverity;
+    /// <summary>True ohne Unit-Filter oder wenn ein Muster in Units den Unit-Namen (ohne Endung, ohne
+    /// Groß-/Kleinschreibung) trifft oder als Glob auf den Pfad passt.</summary>
     function AcceptsFile(const APath: string): Boolean;
+    /// <summary>True, wenn der Befund nicht unter MinSeverity liegt (sofern gesetzt) und seine Regel in Rules steht
+    /// bzw. Rules leer ist.</summary>
     function AcceptsFinding(const AFinding: TRuleFinding): Boolean;
     /// <summary>Nur die akzeptierten Treffer.</summary>
     function Apply(const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;

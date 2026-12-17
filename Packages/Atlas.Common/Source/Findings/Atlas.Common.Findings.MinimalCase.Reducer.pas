@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Findings.MinimalCase.Reducer;
-
-// Verkleinern (#2604, Stufe Reduce): Schritte aus Atlas.Common.Findings.MinimalCase.Candidates werden der Reihe
-// nach versucht, große zuerst; ein Schritt bleibt, wenn der Text weiter keine Syntaxfehler mehr hat als zuvor und die
-// Prüfung des Aufrufers noch besteht. Ein Durchgang rechnet mit den Offsets des Ausgangstextes dieses Durchgangs
-// (angenommene Bereiche werden gesammelt, nichts wird verschoben); danach beginnt ein neuer mit neuem Baum, bis
-// sich nichts mehr entfernen lässt oder die Grenzen erreicht sind.
+﻿/// <summary>Verkleinert eine Unit schrittweise (#2604), solange die Prüfung des Aufrufers besteht und keine neuen
+/// Syntaxfehler entstehen.</summary>
+/// <remarks>
+/// Verkleinern (#2604, Stufe Reduce): Schritte aus Atlas.Common.Findings.MinimalCase.Candidates werden der Reihe
+/// nach versucht, große zuerst; ein Schritt bleibt, wenn der Text weiter keine Syntaxfehler mehr hat als zuvor und die
+/// Prüfung des Aufrufers noch besteht. Ein Durchgang rechnet mit den Offsets des Ausgangstextes dieses Durchgangs
+/// (angenommene Bereiche werden gesammelt, nichts wird verschoben); danach beginnt ein neuer mit neuem Baum, bis
+/// sich nichts mehr entfernen lässt oder die Grenzen erreicht sind.</remarks>
+unit Atlas.Common.Findings.MinimalCase.Reducer;
 
 interface
 

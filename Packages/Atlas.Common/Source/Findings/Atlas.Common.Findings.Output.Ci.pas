@@ -1,24 +1,26 @@
-﻿unit Atlas.Common.Findings.Output.Ci;
-
-// CI-Formate des Kommandozeilen-Linters neben Text, JSON und SARIF (Atlas.Common.Findings.Output):
-//
-// - github (#1432): je Treffer ein Workflow-Befehl "::error|warning|notice file=…,line=…,col=…,endLine=…,
-//   endColumn=…,title=<Regel>::<Meldung>". GitHub zeigt ihn als Anmerkung an der Zeile im Pull Request. Daten
-//   kodieren %, CR und LF, Eigenschaften zusätzlich ":" und ",". Weil GitHub je Schritt nur wenige Anmerkungen
-//   zeigt, liefert GithubSummary eine Markdown-Zusammenfassung für $GITHUB_STEP_SUMMARY (Anzahl je Regel und
-//   Schweregrad, Tabelle der ersten cSummaryRows Treffer mit Link auf die Zeile). Die Datei schreibt der
-//   Aufrufer.
-// - gitlab (#1433): GitLab Code Quality, ein JSON-Array mit description, check_name, fingerprint, severity und
-//   location. Der Fingerabdruck nimmt den Baseline-Fingerabdruck wie SARIF ("atlasBaseline/v1": Regel, Routine,
-//   Zeileninhalt) samt Datei und ":n" für den n-ten gleichen Treffer; er bleibt gleich, wenn sich der Treffer nur
-//   verschiebt. Dafür braucht der Aufrufer TCheckedFile.Marks; Einträge der Baseline (unverändert, nicht mehr
-//   gefunden) fehlen wie bei Text und JSON.
-// - checkstyle (#1433): Checkstyle-XML, je geprüfte Datei ein <file>, je Treffer ein <error>.
-// - junit (#1433): JUnit-XML, je Regel eine testsuite mit einem fehlschlagenden testcase je Treffer ab --fail-on;
-//   die Suite "files" trägt je geprüfte Datei ohne solchen Treffer einen bestandenen testcase.
-//
-// Positionen beginnen bei 1, Pfade sind relativ zur Quellwurzel (--source-root) mit "/"; Dateien außerhalb
-// stehen mit dem Pfad des Laufs da.
+﻿/// <summary>CI-Formate des Kommandozeilen-Linters (github, gitlab, checkstyle, junit; #1432, #1433).</summary>
+/// <remarks>
+/// CI-Formate des Kommandozeilen-Linters neben Text, JSON und SARIF (Atlas.Common.Findings.Output):
+///
+/// - github (#1432): je Treffer ein Workflow-Befehl "::error|warning|notice file=…,line=…,col=…,endLine=…,
+///   endColumn=…,title=&lt;Regel&gt;::&lt;Meldung&gt;". GitHub zeigt ihn als Anmerkung an der Zeile im Pull Request.
+///   Daten
+///   kodieren %, CR und LF, Eigenschaften zusätzlich ":" und ",". Weil GitHub je Schritt nur wenige Anmerkungen
+///   zeigt, liefert GithubSummary eine Markdown-Zusammenfassung für $GITHUB_STEP_SUMMARY (Anzahl je Regel und
+///   Schweregrad, Tabelle der ersten cSummaryRows Treffer mit Link auf die Zeile). Die Datei schreibt der
+///   Aufrufer.
+/// - gitlab (#1433): GitLab Code Quality, ein JSON-Array mit description, check_name, fingerprint, severity und
+///   location. Der Fingerabdruck nimmt den Baseline-Fingerabdruck wie SARIF ("atlasBaseline/v1": Regel, Routine,
+///   Zeileninhalt) samt Datei und ":n" für den n-ten gleichen Treffer; er bleibt gleich, wenn sich der Treffer nur
+///   verschiebt. Dafür braucht der Aufrufer TCheckedFile.Marks; Einträge der Baseline (unverändert, nicht mehr
+///   gefunden) fehlen wie bei Text und JSON.
+/// - checkstyle (#1433): Checkstyle-XML, je geprüfte Datei ein &lt;file&gt;, je Treffer ein &lt;error&gt;.
+/// - junit (#1433): JUnit-XML, je Regel eine testsuite mit einem fehlschlagenden testcase je Treffer ab --fail-on;
+///   die Suite "files" trägt je geprüfte Datei ohne solchen Treffer einen bestandenen testcase.
+///
+/// Positionen beginnen bei 1, Pfade sind relativ zur Quellwurzel (--source-root) mit "/"; Dateien außerhalb
+/// stehen mit dem Pfad des Laufs da.</remarks>
+unit Atlas.Common.Findings.Output.Ci;
 
 interface
 
@@ -45,6 +47,8 @@ type
     class function GithubProperty(const AText: string): string; static;
     /// <summary>Pfad mit "/" relativ zu ASourceRoot; außerhalb der Wurzel oder ohne sie ACheckedFile.Path.</summary>
     class function RelativePath(const ACheckedFile: TCheckedFile; const ASourceRoot: string): string; static;
+    /// <summary>Je Treffer ein Workflow-Befehl ::error, ::warning bzw. ::notice mit Datei relativ zu ASourceRoot,
+    /// Zeilen und Spalten ab 1, Regel als title und Meldung; eine Zeile je Treffer.</summary>
     class function RenderGithub(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string): string; static;
     /// <summary>Markdown für $GITHUB_STEP_SUMMARY. ALinkBase: Anfang der Links auf Dateien mit "/" am Ende (etwa
     /// https://github.com/o/r/blob/&lt;sha&gt;/); '' = Stellen ohne Link.</summary>
@@ -55,8 +59,14 @@ type
     /// drei gesetzt sind.</summary>
     class function TryStepSummary(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string;
       const AEnvironment: TEnvironmentLookup; out AFileName, ASummary: string): Boolean; static;
+    /// <summary>GitLab Code Quality: JSON-Array mit Beschreibung, Regel, Fingerabdruck, Schweregrad und Ort je
+    /// Treffer.</summary>
     class function RenderGitlab(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string): string; static;
+    /// <summary>Checkstyle-XML: je geprüfter Datei ein file-Element, je Treffer ein error mit Zeile, Spalte,
+    /// Schweregrad, Meldung und Quelle atlas.&lt;Regel&gt;.</summary>
     class function RenderCheckstyle(const AFiles: TArray<TCheckedFile>; const ASourceRoot: string): string; static;
+    /// <summary>JUnit-XML: je Regel eine Testsuite mit den Treffern als Fehlschlag, soweit sie nach AFailOn zählen,
+    /// dazu eine Suite der Dateien ohne solche Treffer.</summary>
     class function RenderJunit(const AFiles: TArray<TCheckedFile>; AFailOn: TFailOn;
       const ASourceRoot: string): string; static;
     /// <summary>Text für XML-Inhalt und Attribute; Steuerzeichen außer Tab, CR und LF entfallen (XML 1.0).
