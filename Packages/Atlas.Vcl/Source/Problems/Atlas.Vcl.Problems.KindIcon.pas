@@ -1,12 +1,13 @@
-﻿unit Atlas.Vcl.Problems.KindIcon;
-
-// Symbole der Befundarten aus dem Fenster „Atlas-Prüfung“ (#909): rotes Kreuz
-// im Kreis (Fehler), gelb-oranges Dreieck mit Ausrufezeichen (Warnung), blauer
-// Kreis mit „i“ (Hinweis). Eine Stelle für die Bildliste des Fensters und die
-// Zähler der Atlas-Statusleiste (#1155).
-// Farben aus den Signalfarben der Fläche, auf der das Symbol liegt (#1255):
-// im hellen Design kräftige Füllung mit dunklem Rand (das gelbe Dreieck hatte
-// vorher auf Weiß nur 1,8 : 1), im dunklen helle Füllung mit dunklem Zeichen.
+﻿/// <summary>Zeichnet die Symbole der Befundarten Fehler, Warnung und Hinweis (#909) für Bildliste und Zähler.</summary>
+/// <remarks>
+/// Symbole der Befundarten aus dem Fenster „Atlas-Prüfung“ (#909): rotes Kreuz
+/// im Kreis (Fehler), gelb-oranges Dreieck mit Ausrufezeichen (Warnung), blauer
+/// Kreis mit „i“ (Hinweis). Eine Stelle für die Bildliste des Fensters und die
+/// Zähler der Atlas-Statusleiste (#1155).
+/// Farben aus den Signalfarben der Fläche, auf der das Symbol liegt (#1255):
+/// im hellen Design kräftige Füllung mit dunklem Rand (das gelbe Dreieck hatte
+/// vorher auf Weiß nur 1,8 : 1), im dunklen helle Füllung mit dunklem Zeichen.</remarks>
+unit Atlas.Vcl.Problems.KindIcon;
 
 interface
 

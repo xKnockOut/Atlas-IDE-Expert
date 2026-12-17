@@ -1,13 +1,15 @@
-﻿unit Atlas.Windows.Documents.SharedRead;
-
-// Platform-Feature "Documents", Root: Dateien lesen, ohne das atomare Ersetzen
-// zu blockieren. Solange der Server eine Datei mit den Mitteln der RTL offen
-// hat (teilt nie FILE_SHARE_DELETE), kann das Plugin sie nicht durch ihre neue
-// Fassung ersetzen (settings.json, atlas.json, Units nach dem Umbenennen), und
-// ein zweiter Server nicht den Index-Cache.
-// Install trägt TAtlasSharedRead.ReadAllBytes (Atlas.WinBase.Files, dieselbe
-// Lesart wie im Plugin) in TFileEncoding.Reader ein; alle Leser über
-// TFileEncoding teilen dann auch Löschen.
+﻿/// <summary>Liest Dateien unter Windows mit FILE_SHARE_DELETE, damit das atomare Ersetzen des Plugins nicht
+/// blockiert.</summary>
+/// <remarks>
+/// Platform-Feature "Documents", Root: Dateien lesen, ohne das atomare Ersetzen
+/// zu blockieren. Solange der Server eine Datei mit den Mitteln der RTL offen
+/// hat (teilt nie FILE_SHARE_DELETE), kann das Plugin sie nicht durch ihre neue
+/// Fassung ersetzen (settings.json, atlas.json, Units nach dem Umbenennen), und
+/// ein zweiter Server nicht den Index-Cache.
+/// Install trägt TAtlasSharedRead.ReadAllBytes (Atlas.WinBase.Files, dieselbe
+/// Lesart wie im Plugin) in TFileEncoding.Reader ein; alle Leser über
+/// TFileEncoding teilen dann auch Löschen.</remarks>
+unit Atlas.Windows.Documents.SharedRead;
 
 interface
 

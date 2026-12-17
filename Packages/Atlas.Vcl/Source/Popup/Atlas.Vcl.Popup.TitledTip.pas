@@ -1,18 +1,20 @@
-﻿unit Atlas.Vcl.Popup.TitledTip;
-
-// Tooltip mit Titel und Text für Symbole in Rinne, Übersichtsleiste und
-// Atlas-Spalte (etwa für persönliche Notizen, #545): oben gedämpft
-// „Notiz vom 15.10.2026“, darunter der Text, auch mehrzeilig, umbrochen auf
-// höchstens MaxWidth logische Pixel. Ohne Fokus wie alle Atlas-Fenster (TAtlasPopupWindow), Schrift der Oberfläche.
-// Unter dem Text optional Links, je einer pro Zeile in der Akzentfarbe (etwa
-// die Methoden einer Rekursionskette, #623); ein Klick meldet ihre Nummer an
-// OnLink.
-// Mit Codeausschnitt (ShowCode, #2560: Vorschau von Lesezeichen und Notizen)
-// steht unter dem Text ein Codeblock in der Editorschrift (Font): optional
-// ein gedämpfter Hinweis („nicht gefunden“), dann die Zeilen mit Nummern und
-// Syntaxfarben (TAtlasSyntax.LineTokens), die Zielzeile hinterlegt; ohne Text
-// folgt der Code direkt auf den Titel. Mit Code ist der Tooltip bis
-// cMaxCodeWidth breit.
+﻿/// <summary>Tooltip mit gedämpftem Titel und umbrochenem Text für Symbole in Rinne, Übersichtsleiste und Atlas-Spalte
+/// (#545).</summary>
+/// <remarks>
+/// Tooltip mit Titel und Text für Symbole in Rinne, Übersichtsleiste und
+/// Atlas-Spalte (etwa für persönliche Notizen, #545): oben gedämpft
+/// „Notiz vom 15.10.2026“, darunter der Text, auch mehrzeilig, umbrochen auf
+/// höchstens MaxWidth logische Pixel. Ohne Fokus wie alle Atlas-Fenster (TAtlasPopupWindow), Schrift der Oberfläche.
+/// Unter dem Text optional Links, je einer pro Zeile in der Akzentfarbe (etwa
+/// die Methoden einer Rekursionskette, #623); ein Klick meldet ihre Nummer an
+/// OnLink.
+/// Mit Codeausschnitt (ShowCode, #2560: Vorschau von Lesezeichen und Notizen)
+/// steht unter dem Text ein Codeblock in der Editorschrift (Font): optional
+/// ein gedämpfter Hinweis („nicht gefunden“), dann die Zeilen mit Nummern und
+/// Syntaxfarben (TAtlasSyntax.LineTokens), die Zielzeile hinterlegt; ohne Text
+/// folgt der Code direkt auf den Titel. Mit Code ist der Tooltip bis
+/// cMaxCodeWidth breit.</remarks>
+unit Atlas.Vcl.Popup.TitledTip;
 
 interface
 
@@ -51,7 +53,10 @@ type
     FBodyHeight: Integer;
     FCode: TAtlasCodeSnippet;
     FTokens: TArray<TAtlasTokens>;
+    /// <summary>DrawText-Schalter für den Text: links oben, Umbruch an Wortgrenzen, kein Kürzel-Zeichen, Tabulatoren
+    /// ausgedehnt; gleich beim Messen und Zeichnen.</summary>
     class function TextFlags: Cardinal; static;
+    /// <summary>True, wenn der Tooltip einen Codeausschnitt zeigt.</summary>
     function HasCode: Boolean;
     /// <summary>Oberkante des Codeblocks bzw. der Links unter dem Text; dieselbe beim Messen und Zeichnen.
     /// </summary>
@@ -60,11 +65,21 @@ type
     function CodeGutter: Integer;
     /// <summary>Größe des Codeblocks (Hinweis und Zeilen); 0 ohne Code.</summary>
     function CodeSize: TSize;
+    /// <summary>Zeichnet den Codeblock ab der Oberkante ATop: kursiven, gedämpften Hinweis, dann die Zeilen mit
+    /// Nummern.</summary>
     procedure PaintCode(ATop: Integer);
+    /// <summary>Zeichnet Codezeile AIndex in ARow: Zeilennummer gedämpft rechtsbündig in der Breite AGutter, dahinter
+    /// den eingefärbten Code.</summary>
     procedure PaintCodeRow(AIndex: Integer; const ARow: TRect; AGutter: Integer);
+    /// <summary>Merkt Überschrift, Text, Links und Codeausschnitt und liefert die Größe des Tooltips in Pixeln,
+    /// höchstens MaxWidth logische Pixel breit; zeigt nichts.</summary>
     function MeasureAll(const ATitle, AText: string; const ALinks: TArray<string>;
       const ACode: TAtlasCodeSnippet): TSize;
+    /// <summary>Zeigt den Tooltip der Größe ASize mit der linken oberen Ecke an APoint, verkleinert und verschoben, bis
+    /// er ganz im Arbeitsbereich des Monitors liegt.</summary>
     procedure ShowMeasured(const ASize: TSize; const APoint: TPoint);
+    /// <summary>Fläche des auf AWidth Pixel umbrochenen Textes in der Beschriftung, linke obere Ecke (0, 0); auch
+    /// leerer Text hat eine Zeile.</summary>
     function MeasureText(AWidth: Integer): TRect;
     /// <summary>Zeile der Überschrift; dieselbe Lage beim Messen und Zeichnen.</summary>
     function TitleArea(AClientWidth: Integer): TRect;
@@ -80,6 +95,8 @@ type
     procedure ShowNote(const ATitle, AText: string; const ALinks: TArray<string>; const APoint: TPoint); overload;
     /// <summary>Größe für ATitle und AText (ohne zu zeigen), für Tests.</summary>
     function Measure(const ATitle, AText: string): TSize; overload;
+    /// <summary>Größe für ATitle, AText und darunter ALinks (ohne zu zeigen), für Tests; setzt Title, Text und
+    /// Links.</summary>
     function Measure(const ATitle, AText: string; const ALinks: TArray<string>): TSize; overload;
     /// <summary>Größe mit Codeausschnitt ACode unter dem Text (ohne zu zeigen), für Tests.</summary>
     function Measure(const ATitle, AText: string; const ACode: TAtlasCodeSnippet): TSize; overload;
@@ -94,8 +111,12 @@ type
     class procedure HideShown(ATip: TAtlasTitledTip); static;
     /// <summary>Höhe des umbrochenen Textes aus dem letzten Measure.</summary>
     property BodyHeight: Integer read FBodyHeight;
+    /// <summary>Gedämpfte Überschrift aus dem letzten Measure bzw. Show….</summary>
     property Title: string read FTitle;
+    /// <summary>Umbrochener Text aus dem letzten Measure bzw. Show…; Zeilenumbrüche bleiben.</summary>
     property Text: string read FText;
+    /// <summary>Anklickbare Zeilen unter dem Text aus dem letzten Measure bzw. ShowNote; leer ohne. Der Index ist der
+    /// Wert für OnLink.</summary>
     property Links: TArray<string> read FLinks;
     /// <summary>Codeausschnitt aus dem letzten Measure; leer ohne.</summary>
     property Code: TAtlasCodeSnippet read FCode;

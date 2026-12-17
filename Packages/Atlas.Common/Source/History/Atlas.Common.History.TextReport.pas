@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.History.TextReport;
-
-// Antwort der Suche im Verlauf (#2289): Markdown mit einer Zeile je Commit (Vorkommen +n / −m, Kennung, Datum,
-// Autor, erste Zeile der Nachricht), bei der Suche über das ganze Repository darunter die Dateien, dazu „Zuletzt
-// entfernt“ und eine erreichte Grenze; JSON mit denselben Angaben. Ohne Treffer oder wenn git scheitert ein
-// Hinweis. Die Zeilen sind verkettet statt mit Format gebaut: Free Pascal verliert in %s-Argumenten Zeichen wie
-// "−" (wie Atlas.Common.History.Report).
+﻿/// <summary>Antwort der Suche im Verlauf (#2289) als Markdown: eine Zeile je Commit mit Vorkommen, Kennung, Datum und
+/// Autor.</summary>
+/// <remarks>
+/// Antwort der Suche im Verlauf (#2289): Markdown mit einer Zeile je Commit (Vorkommen +n / −m, Kennung, Datum,
+/// Autor, erste Zeile der Nachricht), bei der Suche über das ganze Repository darunter die Dateien, dazu „Zuletzt
+/// entfernt“ und eine erreichte Grenze; JSON mit denselben Angaben. Ohne Treffer oder wenn git scheitert ein
+/// Hinweis. Die Zeilen sind verkettet statt mit Format gebaut: Free Pascal verliert in %s-Argumenten Zeichen wie
+/// "−" (wie Atlas.Common.History.Report).</remarks>
+unit Atlas.Common.History.TextReport;
 
 interface
 
@@ -20,6 +22,8 @@ type
     /// <summary>Sucht mit AVcs nach AQuery und gibt die Antwort als Markdown bzw. JSON.</summary>
     class function Answer(const AVcs: ITextHistoryVcs; const AQuery: TTextHistoryQuery; AJson: Boolean): string;
       static;
+    /// <summary>Antwort als Text: je Commit eine Zeile (ohne Pfad in der Anfrage auch die Dateien), danach der letzte
+    /// Commit, der den Text entfernte, und ein Hinweis bei erreichter Grenze. Ohne Commits nur ein Satz.</summary>
     class function Markdown(const AQuery: TTextHistoryQuery; const ACommits: TArray<TTextHistoryCommit>): string;
       static;
     /// <summary>AFailed: git ist gescheitert (ACommits leer).</summary>

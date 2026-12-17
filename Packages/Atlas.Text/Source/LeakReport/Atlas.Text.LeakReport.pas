@@ -1,19 +1,21 @@
-﻿unit Atlas.Text.LeakReport;
-
-// Liest Leckberichte beim Programmende (#1875, #74):
-// - das Meldungsfenster von ReportMemoryLeaksOnShutdown (Speichermanager der
-//   RTL): Zeilen „13 - 20 bytes: TKunde x 3, UnicodeString x 5“ und die
-//   Größen der mittleren und großen Blöcke,
-// - die Logdatei von FastMM4 und FastMM5: Einträge zwischen Trennzeilen
-//   „-----…-----“, je geleaktem Block Größe, Klasse und (FullDebugMode)
-//   Aufrufstapel „4068F6 [System.pas][System][@GetMem$qqri][4843]“, dazu
-//   die Zusammenfassung wie im Meldungsfenster.
-// Die Texte erkennt der Leser vor allem am Aufbau (Trennzeilen, „Name x Anzahl“,
-// Zahl hinter dem letzten Doppelpunkt, Stapelzeilen); nur die Klasse eines
-// Blocks und die Zeile der großen Blöcke suchen auch deutsche Wörter. Hängt
-// FastMM mehrere Läufe an dieselbe Datei, zählt nur der letzte.
-// In Atlas.Text, weil das Plugin (Meldungsfenster, Logdatei) und der Server
-// (Kandidaten, MCP) denselben Leser brauchen.
+﻿/// <summary>Liest Leckberichte beim Programmende (#1875, #74): das Meldungsfenster von ReportMemoryLeaksOnShutdown und
+/// die Logdatei von FastMM4 und FastMM5.</summary>
+/// <remarks>
+/// Liest Leckberichte beim Programmende (#1875, #74):
+/// - das Meldungsfenster von ReportMemoryLeaksOnShutdown (Speichermanager der
+///   RTL): Zeilen „13 - 20 bytes: TKunde x 3, UnicodeString x 5“ und die
+///   Größen der mittleren und großen Blöcke,
+/// - die Logdatei von FastMM4 und FastMM5: Einträge zwischen Trennzeilen
+///   „-----…-----“, je geleaktem Block Größe, Klasse und (FullDebugMode)
+///   Aufrufstapel „4068F6 [System.pas][System][@GetMem$qqri][4843]“, dazu
+///   die Zusammenfassung wie im Meldungsfenster.
+/// Die Texte erkennt der Leser vor allem am Aufbau (Trennzeilen, „Name x Anzahl“,
+/// Zahl hinter dem letzten Doppelpunkt, Stapelzeilen); nur die Klasse eines
+/// Blocks und die Zeile der großen Blöcke suchen auch deutsche Wörter. Hängt
+/// FastMM mehrere Läufe an dieselbe Datei, zählt nur der letzte.
+/// In Atlas.Text, weil das Plugin (Meldungsfenster, Logdatei) und der Server
+/// (Kandidaten, MCP) denselben Leser brauchen.</remarks>
+unit Atlas.Text.LeakReport;
 
 interface
 

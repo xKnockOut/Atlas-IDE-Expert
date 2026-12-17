@@ -1,12 +1,14 @@
-﻿unit Atlas.Windows.Profiling.Adapters.Sampler;
-
-// Stichproben-Profiler (#2057), Prober unter Windows (Vertrag Atlas.Common.Profiling.Contract). Ein eigener Thread
-// geht alle intervalMs die Threads des Zielprogramms durch: Hat ein Thread seit der letzten Probe gerechnet
-// (QueryThreadCycleTime), wird er kurz angehalten (SuspendThread), sein Kontext gelesen ((Wow64)GetThreadContext)
-// und der Aufrufstapel mit StackWalk64 abgelaufen; dann läuft er weiter. Kein Debugger nötig, die IDE darf das
-// Programm gleichzeitig debuggen. Nur ein 64-Bit-Prozess kann so 32- und 64-Bit-Programme lesen, deshalb misst der
-// Server. Gemessen: 0,2 bis 0,5 ms je Probe, bei 10 ms Abstand +1,5 % (Win64) bzw. +3 % (Win32).
-// Gleiche Stapel fasst TAtlasRawStacks zusammen; aufgelöst wird nach dem Lauf (Lsp.Profiler).
+﻿/// <summary>Stichproben-Profiler unter Windows (#2057): hält rechnende Threads des Zielprogramms kurz an und liest
+/// ihren Aufrufstapel.</summary>
+/// <remarks>
+/// Stichproben-Profiler (#2057), Prober unter Windows (Vertrag Atlas.Common.Profiling.Contract). Ein eigener Thread
+/// geht alle intervalMs die Threads des Zielprogramms durch: Hat ein Thread seit der letzten Probe gerechnet
+/// (QueryThreadCycleTime), wird er kurz angehalten (SuspendThread), sein Kontext gelesen ((Wow64)GetThreadContext)
+/// und der Aufrufstapel mit StackWalk64 abgelaufen; dann läuft er weiter. Kein Debugger nötig, die IDE darf das
+/// Programm gleichzeitig debuggen. Nur ein 64-Bit-Prozess kann so 32- und 64-Bit-Programme lesen, deshalb misst der
+/// Server. Gemessen: 0,2 bis 0,5 ms je Probe, bei 10 ms Abstand +1,5 % (Win64) bzw. +3 % (Win32).
+/// Gleiche Stapel fasst TAtlasRawStacks zusammen; aufgelöst wird nach dem Lauf (Lsp.Profiler).</remarks>
+unit Atlas.Windows.Profiling.Adapters.Sampler;
 
 interface
 
@@ -40,6 +42,8 @@ type
       procedure Execute; override;
       procedure TerminatedSet; override;
     public
+      /// <summary>Startet den Abtast-Thread sofort; er arbeitet die Runden von AOwner ab, bis Terminate ihn über das
+      /// Weck-Ereignis beendet. AOwner gehört nicht dem Thread.</summary>
       constructor Create(AOwner: TAtlasWindowsProfileSampler);
       destructor Destroy; override;
     end;
@@ -61,21 +65,40 @@ type
     /// <summary>Fehler, der die Abtastung vorzeitig beendet hat; '' ohne. Schreibt nur der Thread, gelesen nach
     /// WaitFor.</summary>
     FFailure: string;
+    /// <summary>Liest die geladenen Module des Zielprogramms (Basis, Größe, Dateiname) nach FModules; das erste
+    /// .exe-Modul wird Hauptmodul (-1, wenn keins). Scheitert die Aufzählung, bleibt die Liste leer.</summary>
     procedure LoadModules;
+    /// <summary>Öffnet den neuen Thread AId des Programms zum Abtasten und merkt seine bisherige Rechenzeit (Zyklen)
+    /// als Ausgangswert.</summary>
     procedure AddThread(AId: DWORD);
+    /// <summary>Gleicht die beobachteten Threads mit einem Toolhelp-Schnappschuss ab: neue werden geöffnet, beendete
+    /// freigegeben. Ohne Schnappschuss bleibt alles wie es ist.</summary>
     procedure RefreshThreads;
+    /// <summary>Liest den Aufrufstapel des angehaltenen Threads AThread (32-Bit-Ziel über WOW64, sonst x64) als
+    /// Rücksprungadressen, höchstens cMaxDepth Rahmen; False, wenn der Thread-Kontext nicht lesbar ist.</summary>
     function Walk(AThread: TSampledThread; out AFrames: TArray<UInt64>): Boolean;
+    /// <summary>Nimmt eine Probe von AThread, wenn er seit der letzten Runde gerechnet hat: kurz anhalten, Stapel
+    /// lesen, fortsetzen. Ruhende Threads werden nicht angehalten; zählt erfolgreiche Proben thread-sicher in
+    /// Samples.</summary>
     procedure SampleThread(AThread: TSampledThread);
     /// <summary>Eine Runde über alle Threads; False, sobald das Programm beendet ist.</summary>
     function Round: Boolean;
+    /// <summary>Beendet und gibt den Abtast-Thread frei (wartet auf ihn), schließt alle Thread-Handles, räumt die
+    /// Symbole auf und schließt das Prozess-Handle. Mehrfacher Aufruf schadet nicht.</summary>
     procedure Release;
   public
+    /// <summary>Leerer Profiler ohne Zielprogramm; Start beginnt eine Abtastung.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Start(AProcessId: Cardinal; AIntervalMs: Integer; out AError: string): Boolean;
+    /// <inheritdoc/>
     function Stop: TAtlasSampleRun;
+    /// <inheritdoc/>
     function Running: Boolean;
+    /// <inheritdoc/>
     function Samples: Integer;
+    /// <inheritdoc/>
     function MainFileName: string;
   end;
 

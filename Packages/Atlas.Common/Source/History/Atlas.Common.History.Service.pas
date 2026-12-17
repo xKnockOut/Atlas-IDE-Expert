@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.History.Service;
-
-// Symbolgeschichte (#2641) für get_symbol_history.
-//
-// - Stufe 1, Zeilengeschichte: ISymbolHistoryVcs.LineLog über den Bereich des Symbols (git log -L bzw. svn log
-//   --diff), je Commit Zeilen, erste Zeile der Nachricht und Issue-Kennungen (TSymbolCommits).
-// - Stufe 2, Umbenennen und Verschieben (nur Git): Hat der älteste Commit den Bereich angelegt, sucht der Dienst im
-//   Stand davor unter den Dateien desselben Commits eine Routine, die danach in keiner dieser Dateien mehr steht
-//   und deren Rumpf dem Rumpf des Symbols gleicht (TSymbolSimilarity). Bei gleichem Kurznamen genügt
-//   cSameNameSimilarity, sonst braucht es cRenameSimilarity: Ein ähnlicher, aber fremder Rumpf darf nicht als
-//   Vorgänger gelten. Der Treffer macht aus „eingeführt“ ein „umbenannt aus“ bzw. „verschoben aus“, und die Suche
-//   geht beim Vorgänger im Stand davor weiter, höchstens cMaxHops Mal.
-// - Grenzen: limit (Einträge), Zeitlimit und Abbruch des Clients; die Antwort nennt die erreichte Grenze.
-// - Ergebnis je Stand (HEAD) gemerkt, wie get_hotspots; abgebrochene Läufe nicht. Threadsicher.
+﻿/// <summary>Symbolgeschichte (#2641) für get_symbol_history: Zeilengeschichte über die Versionsverwaltung, dann
+/// Vorgänger über Umbenennen und Verschieben.</summary>
+/// <remarks>
+/// Symbolgeschichte (#2641) für get_symbol_history.
+///
+/// - Stufe 1, Zeilengeschichte: ISymbolHistoryVcs.LineLog über den Bereich des Symbols (git log -L bzw. svn log
+///   --diff), je Commit Zeilen, erste Zeile der Nachricht und Issue-Kennungen (TSymbolCommits).
+/// - Stufe 2, Umbenennen und Verschieben (nur Git): Hat der älteste Commit den Bereich angelegt, sucht der Dienst im
+///   Stand davor unter den Dateien desselben Commits eine Routine, die danach in keiner dieser Dateien mehr steht
+///   und deren Rumpf dem Rumpf des Symbols gleicht (TSymbolSimilarity). Bei gleichem Kurznamen genügt
+///   cSameNameSimilarity, sonst braucht es cRenameSimilarity: Ein ähnlicher, aber fremder Rumpf darf nicht als
+///   Vorgänger gelten. Der Treffer macht aus „eingeführt“ ein „umbenannt aus“ bzw. „verschoben aus“, und die Suche
+///   geht beim Vorgänger im Stand davor weiter, höchstens cMaxHops Mal.
+/// - Grenzen: limit (Einträge), Zeitlimit und Abbruch des Clients; die Antwort nennt die erreichte Grenze.
+/// - Ergebnis je Stand (HEAD) gemerkt, wie get_hotspots; abgebrochene Läufe nicht. Threadsicher.</remarks>
+unit Atlas.Common.History.Service;
 
 interface
 
@@ -61,11 +63,16 @@ type
     FLock: TObject;
     FHead: string;
     FCache: TDictionary<string, TSymbolHistoryResult>;
+    /// <summary>Liest die Geschichte ohne Zwischenspeicher Abschnitt für Abschnitt und folgt bei Git mit followMoves
+    /// den Vorgängern, bis eine Grenze greift. Läuft ohne FLock.</summary>
     function Compute(const AVcs: ISymbolHistoryVcs; const ARequest: TSymbolHistoryRequest): TSymbolHistoryResult;
     /// <summary>Bester Vorgänger in AFile (Text vor dem Commit AOldText), besser als ABest; True, wenn ABest
     /// ersetzt wurde. Path setzt der Aufrufer.</summary>
     class function BestIn(const ASearch: TCandidateSearch; const AFile: THotspotFileChange; const AOldText: string;
       var ABest: TSegment): Boolean; static;
+    /// <summary>Sucht in den übrigen Dateien des Commits ARevision die ähnlichste Routine vor dem Commit, aus der
+    /// ASymbol in APath entstand. True mit APredecessor (Path = alter Pfad); False, wenn Text oder Routine fehlen, sie
+    /// zu kurz ist oder nichts passt.</summary>
     class function FindPredecessor(const AVcs: ISymbolHistoryVcs; const ARevision, ASymbol, APath: string;
       const AStopped: TFunc<Boolean>; out APredecessor: TSegment): Boolean; static;
     /// <summary>Liest die Zeilengeschichte von ASegment an AResult an; True, wenn der älteste Commit das Symbol
@@ -76,6 +83,7 @@ type
     class function FollowPredecessor(const AVcs: ISymbolHistoryVcs; const ARequest: TSymbolHistoryRequest;
       const AStopped: TFunc<Boolean>; var ASegment: TSegment; var AResult: TSymbolHistoryResult): Boolean; static;
   public
+    /// <summary>Legt Sperre und leeren Zwischenspeicher an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Geschichte nach ARequest; gemerkt je Stand von AVcs.</summary>

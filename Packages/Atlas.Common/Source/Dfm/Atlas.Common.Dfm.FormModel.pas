@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Dfm.FormModel;
-
-// Formularmodell (#267): verknüpft eine Formulardatei (.dfm/.fmx) mit ihrer
-// Unit. Liefert
-// - den Objektbaum aus TDfmParser samt Klassen der Objekte,
-// - je Objekt das published-Feld der Formularklasse,
-// - je Ereignis (OnClick = Button1Click) die Methode,
-// - geerbte Formulare (inherited) mit dem Vorfahren aus der Unit,
-// - Verweise auf andere Module (DataSource = DM.dsKunden).
-// Binäre Formulardateien (Kennung TPF0) werden gemeldet (Binary) und über die
-// Umwandlung in Text (#122) trotzdem gelesen.
-//
-// Alle Stellen, die DFM und Code verbinden (Referenzsuche, Umbenennen,
-// Vervollständigung, Hover), lesen die Formulardatei über dieses Modell.
+﻿/// <summary>Formularmodell (#267): verknüpft eine Formulardatei mit ihrer Unit über Objekte, published-Felder und
+/// Ereignis-Handler.</summary>
+/// <remarks>
+/// Formularmodell (#267): verknüpft eine Formulardatei (.dfm/.fmx) mit ihrer
+/// Unit. Liefert
+/// - den Objektbaum aus TDfmParser samt Klassen der Objekte,
+/// - je Objekt das published-Feld der Formularklasse,
+/// - je Ereignis (OnClick = Button1Click) die Methode,
+/// - geerbte Formulare (inherited) mit dem Vorfahren aus der Unit,
+/// - Verweise auf andere Module (DataSource = DM.dsKunden).
+/// Binäre Formulardateien (Kennung TPF0) werden gemeldet (Binary) und über die
+/// Umwandlung in Text (#122) trotzdem gelesen.
+///
+/// Alle Stellen, die DFM und Code verbinden (Referenzsuche, Umbenennen,
+/// Vervollständigung, Hover), lesen die Formulardatei über dieses Modell.</remarks>
+unit Atlas.Common.Dfm.FormModel;
 
 interface
 
@@ -60,8 +62,13 @@ type
     FComponents: TArray<TFormComponent>;
     FEvents: TArray<TFormEvent>;
     FReferences: TArray<TFormModuleReference>;
+    /// <summary>Sammelt rekursiv ab AObject Komponenten (ohne Wurzel, Collection-Einträge und Namenlose), Ereignisse
+    /// und Verweise der Form Modul.Komponente.</summary>
     procedure Collect(AObject: TDfmObject);
+    /// <summary>Sucht in der Formularklasse der Unit ein Mitglied AName einer der Arten AKinds; False ohne Unit oder
+    /// ohne Treffer, ASymbol bleibt dann unverändert.</summary>
     function FindMember(const AName: string; AKinds: TIndexSymbolKinds; out ASymbol: TIndexSymbol): Boolean;
+    /// <summary>Lesemethode von FormClass: Typname des Wurzelobjekts; '' ohne Dokument oder Wurzel.</summary>
     function GetFormClass: string;
   public
     /// <summary>Liest die Formulardatei und, falls AUnitText nicht leer ist, die Unit dazu.</summary>
@@ -91,6 +98,7 @@ type
     class procedure UsesNamesOf(const AFormText: string; out AModules, AClasses: TArray<string>); static;
     /// <summary>Binär gespeichert; gelesen wird die Umwandlung in Text.</summary>
     property Binary: Boolean read FBinary;
+    /// <summary>Gelesene Formulardatei; gehört dem Modell und wird mit ihm freigegeben.</summary>
     property Document: TDfmDocument read FDocument;
     /// <summary>Klasse des Formulars, z. B. TForm1; '' ohne Wurzelobjekt.</summary>
     property FormClass: string read GetFormClass;
@@ -99,7 +107,11 @@ type
     property Ancestor: string read FAncestor;
     /// <summary>Alle Objekte außer dem Formular selbst und Collection-Einträgen.</summary>
     property Components: TArray<TFormComponent> read FComponents;
+    /// <summary>Alle Ereigniszuweisungen der Formulardatei samt Wurzelobjekt, mit der Handler-Methode, wenn die Unit
+    /// sie deklariert.</summary>
     property Events: TArray<TFormEvent> read FEvents;
+    /// <summary>Alle Eigenschaftswerte der Form Modul.Komponente, auch auf eigene Komponenten; ForeignModules filtert
+    /// diese heraus.</summary>
     property References: TArray<TFormModuleReference> read FReferences;
   end;
 

@@ -1,10 +1,12 @@
-﻿unit Atlas.Linux.Diagnostics.DebugOutput;
-
-// Platform-Feature "Diagnostics" für Linux (#1109): Gegenstück zu
-// Atlas.Windows.Diagnostics.DebugOutput. Linux hat keinen Kanal wie
-// OutputDebugString; der Text geht als eine Zeile nach stderr, wo ein MCP-Client
-// und andere Clients die Ausgabe eines Servers mitschreiben. stdout bleibt dem
-// Protokoll vorbehalten.
+﻿/// <summary>Diagnoseausgabe unter Linux als Zeile nach stderr, weil es OutputDebugString nicht gibt (Platform-Feature
+/// Diagnostics, #1109).</summary>
+/// <remarks>
+/// Platform-Feature "Diagnostics" für Linux (#1109): Gegenstück zu
+/// Atlas.Windows.Diagnostics.DebugOutput. Linux hat keinen Kanal wie
+/// OutputDebugString; der Text geht als eine Zeile nach stderr, wo ein MCP-Client
+/// und andere Clients die Ausgabe eines Servers mitschreiben. stdout bleibt dem
+/// Protokoll vorbehalten.</remarks>
+unit Atlas.Linux.Diagnostics.DebugOutput;
 
 interface
 

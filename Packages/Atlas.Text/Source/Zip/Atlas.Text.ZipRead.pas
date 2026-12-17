@@ -1,10 +1,12 @@
-﻿unit Atlas.Text.ZipRead;
-
-// Liest eine ZIP-Datei aus dem Speicher (gemeinsam für Server und Plugin): das Inhaltsverzeichnis am Ende der
-// Datei (End of Central Directory) und je Eintrag die Daten, gespeichert oder mit Deflate gepackt
-// (Atlas.Text.Inflate). Gedacht für das Diagnosepaket „Problem melden“ (#766, #3636): wenige kleine Dateien, kein
-// ZIP64, keine Verschlüsselung, keine mehrteiligen Archive. Was darüber hinausgeht, ergibt False.
-// Sicher gegen kaputte Dateien: jede Angabe wird gegen die Länge geprüft, die Ausgabe hat ein Limit.
+﻿/// <summary>Liest eine kleine ZIP-Datei aus dem Speicher: Inhaltsverzeichnis und Einträge, gespeichert oder mit Deflate
+/// gepackt.</summary>
+/// <remarks>
+/// Liest eine ZIP-Datei aus dem Speicher (gemeinsam für Server und Plugin): das Inhaltsverzeichnis am Ende der
+/// Datei (End of Central Directory) und je Eintrag die Daten, gespeichert oder mit Deflate gepackt
+/// (Atlas.Text.Inflate). Gedacht für das Diagnosepaket „Problem melden“ (#766, #3636): wenige kleine Dateien, kein
+/// ZIP64, keine Verschlüsselung, keine mehrteiligen Archive. Was darüber hinausgeht, ergibt False.
+/// Sicher gegen kaputte Dateien: jede Angabe wird gegen die Länge geprüft, die Ausgabe hat ein Limit.</remarks>
+unit Atlas.Text.ZipRead;
 
 interface
 
@@ -21,6 +23,7 @@ type
     Size: Int64;
     /// <summary>Lage des lokalen Dateikopfs in der Datei.</summary>
     HeaderOffset: Int64;
+    /// <summary>Ordner-Eintrag (Name endet auf „/“); hat keine Daten zum Entpacken.</summary>
     function IsFolder: Boolean;
   end;
 

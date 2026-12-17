@@ -1,36 +1,37 @@
-﻿unit Atlas.ToolsApi.Windows.DockWindow;
-
-// Gemeinsame Verwaltung der Atlas-Dockfenster (#879) über
-// INTAServices.CreateDockableForm: Ergebnisfenster, Atlas-Diagnose,
-// Lesezeichen, Atlas-Start.
-// - Die IDE gibt Dockfenster auch selbst frei (Entladen des Packages,
-//   Desktop-Wechsel, Beenden). FreeNotification auf Form UND Frame setzt die
-//   Zeiger zurück; Show legt dann neu an statt einen toten Frame zu benutzen.
-// - Das X versteckt die Form, angedockt oft samt Dock-Gastgeber (Reiterseite,
-//   Dock-Fenster). Form.Show allein bringt sie dann nicht zurück; Reveal macht
-//   die ganze Gastgeberkette sichtbar und wählt die Reiterseite.
-// - Persistent: RegisterDockableForm, damit die IDE das Fenster im Desktop
-//   speichert und beim Laden selbst anlegt; die Form kommt dann über
-//   FrameCreated herein. Registrieren muss früh geschehen (Register des
-//   Experten), sonst kennt die IDE beim Laden des Start-Desktops die Kennung
-//   noch nicht.
-// - Fester Name: Die IDE merkt sich den Platz angedockter Fenster unter dem
-//   Komponentennamen der Form; die Namen OTADockForm_<N> der IDE hängen von
-//   der Reihenfolge des Anlegens ab. SetForm benennt die Form nach der Kennung
-//   (TAtlasDockPlan.FormName), sonst tauschen Fenster nach dem Neustart Plätze.
-// Die Entscheidungen ohne VCL/OTA liegen in Atlas.ToolsApi.Windows.DockPlan (getestet).
-// ApplyIdeTheme: Thema der IDE auf den Inhalt eines Atlas-Fensters, beim
-// Anlegen und bei jedem Themenwechsel. ApplyTheme färbt nur Steuerelemente
-// ohne Style-Hook (Labels, Panels); Listen, Felder, Combos und Kästchen
-// zeichnet der VCL-Stil, den sie über StyleName vom Elternteil erben. Die
-// geerbte Kette kann nach einem Themenwechsel noch den alten Stil liefern
-// (Fenster bleiben hell bzw. dunkel). Deshalb steht der Stil der IDE ausdrücklich an der
-// Wurzel des Atlas-Fensters, alle Kinder erben; ein geänderter Name legt die
-// Fenster mit dem neuen Stil neu an. Liefert die Wurzel danach trotzdem einen
-// anderen Stil, steht die Kette im Protokoll.
-// DockToSide legt das Fenster auf die Seite einer Aktivitätsleiste (#3055, TAtlasIdeSideDock).
-// OnFrameCreated meldet jeden neu angelegten Frame mit der Kennung des Fensters; so hängen andere Teile von
-// Base (F1-Hilfe, #1886) etwas an, ohne dass die Grundlage sie kennt.
+﻿/// <summary>Gemeinsame Verwaltung der Atlas-Dockfenster über INTAServices.CreateDockableForm (#879).</summary>
+/// <remarks>
+/// Gemeinsame Verwaltung der Atlas-Dockfenster (#879) über
+/// INTAServices.CreateDockableForm: Ergebnisfenster, Atlas-Diagnose,
+/// Lesezeichen, Atlas-Start.
+/// - Die IDE gibt Dockfenster auch selbst frei (Entladen des Packages,
+///   Desktop-Wechsel, Beenden). FreeNotification auf Form UND Frame setzt die
+///   Zeiger zurück; Show legt dann neu an statt einen toten Frame zu benutzen.
+/// - Das X versteckt die Form, angedockt oft samt Dock-Gastgeber (Reiterseite,
+///   Dock-Fenster). Form.Show allein bringt sie dann nicht zurück; Reveal macht
+///   die ganze Gastgeberkette sichtbar und wählt die Reiterseite.
+/// - Persistent: RegisterDockableForm, damit die IDE das Fenster im Desktop
+///   speichert und beim Laden selbst anlegt; die Form kommt dann über
+///   FrameCreated herein. Registrieren muss früh geschehen (Register des
+///   Experten), sonst kennt die IDE beim Laden des Start-Desktops die Kennung
+///   noch nicht.
+/// - Fester Name: Die IDE merkt sich den Platz angedockter Fenster unter dem
+///   Komponentennamen der Form; die Namen OTADockForm_&lt;N&gt; der IDE hängen von
+///   der Reihenfolge des Anlegens ab. SetForm benennt die Form nach der Kennung
+///   (TAtlasDockPlan.FormName), sonst tauschen Fenster nach dem Neustart Plätze.
+/// Die Entscheidungen ohne VCL/OTA liegen in Atlas.ToolsApi.Windows.DockPlan (getestet).
+/// ApplyIdeTheme: Thema der IDE auf den Inhalt eines Atlas-Fensters, beim
+/// Anlegen und bei jedem Themenwechsel. ApplyTheme färbt nur Steuerelemente
+/// ohne Style-Hook (Labels, Panels); Listen, Felder, Combos und Kästchen
+/// zeichnet der VCL-Stil, den sie über StyleName vom Elternteil erben. Die
+/// geerbte Kette kann nach einem Themenwechsel noch den alten Stil liefern
+/// (Fenster bleiben hell bzw. dunkel). Deshalb steht der Stil der IDE ausdrücklich an der
+/// Wurzel des Atlas-Fensters, alle Kinder erben; ein geänderter Name legt die
+/// Fenster mit dem neuen Stil neu an. Liefert die Wurzel danach trotzdem einen
+/// anderen Stil, steht die Kette im Protokoll.
+/// DockToSide legt das Fenster auf die Seite einer Aktivitätsleiste (#3055, TAtlasIdeSideDock).
+/// OnFrameCreated meldet jeden neu angelegten Frame mit der Kennung des Fensters; so hängen andere Teile von
+/// Base (F1-Hilfe, #1886) etwas an, ohne dass die Grundlage sie kennt.</remarks>
+unit Atlas.ToolsApi.Windows.DockWindow;
 
 interface
 
@@ -63,11 +64,20 @@ type
     class procedure ThemeForm(AForm: TCustomForm); static;
     /// <summary>Dunkle Titelleiste (DWM), solange das IDE-Thema dunkel ist; schwebend sichtbar.</summary>
     class procedure ApplyDarkCaption(AForm: TCustomForm); static;
+    /// <summary>Eingehängte Fensterprozedur der Form: reicht jede Nachricht an die bisherige Prozedur weiter und färbt
+    /// nach WM_CREATE (Ab- oder Andocken legt das Fenster neu an) die Titelleiste wieder dunkel; Fehler dabei nur ins
+    /// Protokoll.</summary>
     procedure FormWndProc(var AMessage: TMessage);
+    /// <summary>Wechselt die beobachtete Form: alte abmelden (FreeNotification, Fensterprozedur, Liste der Dockformen),
+    /// neue anmelden und einhaken. nil meldet nur ab.</summary>
     procedure SetForm(AForm: TCustomForm);
     /// <summary>Form nach der Kennung benennen, damit der Desktop sie beim nächsten Start wiederfindet.</summary>
     procedure NameForm;
+    /// <summary>Löst Frame und Form vom Fenster und gibt die Form frei, falls sie noch lebt; hat die IDE sie schon
+    /// zerstört, geschieht nichts.</summary>
     procedure FreeForm;
+    /// <summary>Zeigt die Form samt aller Gastgeber: Reiterseiten werden aktiv, versteckte Dock-Fenster und Leisten
+    /// wieder sichtbar. Nichts ohne Form.</summary>
     procedure Reveal;
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -103,6 +113,7 @@ type
     function Frame: TCustomFrame;
     /// <summary>Wirklich zu sehen: Form und alle Gastgeber sichtbar, Reiterseite aktiv.</summary>
     function Shown: Boolean;
+    /// <summary>Versteckt die Form, ohne sie freizugeben (wie das X der IDE); nichts ohne Form.</summary>
     procedure Hide;
     /// <summary>Shown von AHost; False ohne AHost (Fenster nie angelegt).</summary>
     class function IsShown(AHost: TAtlasIdeDockWindow): Boolean; static;

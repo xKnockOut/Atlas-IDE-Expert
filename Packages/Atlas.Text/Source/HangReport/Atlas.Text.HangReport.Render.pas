@@ -1,10 +1,12 @@
-﻿unit Atlas.Text.HangReport.Render;
-
-// Text der Auswertung des Diagnosepakets (#3636) als Markdown, deutsch oder englisch: Kopf mit Version, Sitzungen
-// und Zeit, die Ursachen in Atlas nach Gesamtzeit mit Urteil (neu, bekannt, behoben in Version x), der Abschnitt
-// „Nicht in Atlas lösbar“ und Hinweise (kein Atlas-Rahmen im Protokoll, fehlende Symbole, nicht nutzbare
-// known-hangs.json). Issue-Nummern sind Links. Der Text nennt nur, was im Paket steht (Aktionen, Zeiten, Rahmen,
-// Modulnamen), nie Fenstertitel, Pfade oder Namen (#1478, #3373).
+﻿/// <summary>Schreibt die Auswertung der Hänger eines Diagnosepakets (#3636) als Markdown, deutsch oder
+/// englisch.</summary>
+/// <remarks>
+/// Text der Auswertung des Diagnosepakets (#3636) als Markdown, deutsch oder englisch: Kopf mit Version, Sitzungen
+/// und Zeit, die Ursachen in Atlas nach Gesamtzeit mit Urteil (neu, bekannt, behoben in Version x), der Abschnitt
+/// „Nicht in Atlas lösbar“ und Hinweise (kein Atlas-Rahmen im Protokoll, fehlende Symbole, nicht nutzbare
+/// known-hangs.json). Issue-Nummern sind Links. Der Text nennt nur, was im Paket steht (Aktionen, Zeiten, Rahmen,
+/// Modulnamen), nie Fenstertitel, Pfade oder Namen (#1478, #3373).</remarks>
+unit Atlas.Text.HangReport.Render;
 
 interface
 

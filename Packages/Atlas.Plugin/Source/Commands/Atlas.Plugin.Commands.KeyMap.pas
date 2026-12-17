@@ -210,6 +210,8 @@ type
     class function Html(const ALanguage, ATitle, ASubtitle, APrint: string; const AHeaders: TArray<string>;
       const ARows: TArray<TAtlasKeyHtmlRow>): string; static;
     class function HtmlEscape(const AText: string): string; static;
+    /// <summary>Ziel des HTML-Exports: TAppData.Local\Atlas\Tastenkuerzel.html, immer absolut (#4068).</summary>
+    class function ExportFile: string; static;
   end;
 
 implementation
@@ -219,7 +221,8 @@ uses
   System.Generics.Collections,
   System.Generics.Defaults,
   Atlas.Plugin.Commands.Usage,
-  Atlas.Plugin.Commands.CustomKeys;
+  Atlas.Plugin.Commands.CustomKeys,
+  Atlas.Text.AppData;
 
 const
   cAtlasPrefix = 'Atlas: ';
@@ -1195,6 +1198,12 @@ begin
     end;
     Result := mKey or AModifiers;
   end;
+end;
+
+class function TAtlasKeyMap.ExportFile: string;
+begin
+  Result := IncludeTrailingPathDelimiter(IncludeTrailingPathDelimiter(TAppData.Local) + 'Atlas') +
+    'Tastenkuerzel.html';
 end;
 
 class function TAtlasKeyMap.HtmlEscape(const AText: string): string;

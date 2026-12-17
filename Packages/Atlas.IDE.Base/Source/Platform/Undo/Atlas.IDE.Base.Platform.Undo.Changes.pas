@@ -80,7 +80,8 @@ uses
   Atlas.Vcl.Forms.DiffView,
   Atlas.IDE.Base.Platform.Results.Frame,
   Atlas.Plugin.Settings.Access,
-  Atlas.IDE.Base.Platform.Results.Window;
+  Atlas.IDE.Base.Platform.Results.Window,
+  Atlas.Text.AppData;
 
 const
   cBytesPerMb = 1024 * 1024;
@@ -325,7 +326,7 @@ end;
 
 class function TAtlasIdeUndo.DefaultFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'undo');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'undo');
 end;
 
 class function TAtlasIdeUndo.NewTarget: IAtlasUndoTarget;

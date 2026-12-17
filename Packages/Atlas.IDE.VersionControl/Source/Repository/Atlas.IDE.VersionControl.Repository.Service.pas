@@ -152,7 +152,8 @@ uses
   Atlas.Plugin.Projects.VcsSettings,
   Atlas.VersionControl.Repository.Tools,
   Atlas.VersionControl.Repository.ToolCheck,
-  Atlas.VersionControl.Repository.ServerCheck;
+  Atlas.VersionControl.Repository.ServerCheck,
+  Atlas.Text.AppData;
 
 type
   /// <summary>Werte aus settings.json (#571, #1285); Lesen und Vorgaben in Core (#1967).</summary>
@@ -206,7 +207,7 @@ end;
 /// ReadSettings entfallen, von Current aber weiter gebraucht.</summary>
 function SettingsFile: string;
 begin
-  Result := TAtlasSettingsFiles.GlobalFile(GetEnvironmentVariable('APPDATA'));
+  Result := TAtlasSettingsFiles.GlobalFile(TAppData.Roaming);
 end;
 
 function Current: TVcsSettings;

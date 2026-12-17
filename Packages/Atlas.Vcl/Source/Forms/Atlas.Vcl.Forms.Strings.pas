@@ -1,8 +1,9 @@
-﻿unit Atlas.Vcl.Forms.Strings;
-
-// Allgemeine Knopf- und Feldtexte der Dialog-Bausteine von Atlas.Vcl (Auswahl, Unterschied) auf Deutsch und
-// Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Texte eines Features
-// bleiben in dessen Strings-Unit.
+﻿/// <summary>Allgemeine Knopf- und Feldtexte der Dialog-Bausteine von Atlas.Vcl auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Allgemeine Knopf- und Feldtexte der Dialog-Bausteine von Atlas.Vcl (Auswahl, Unterschied) auf Deutsch und
+/// Englisch. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Texte eines Features
+/// bleiben in dessen Strings-Unit.</remarks>
+unit Atlas.Vcl.Forms.Strings;
 
 interface
 
@@ -13,6 +14,7 @@ type
 
   TAtlasFormsStrings = class
   public
+    /// <summary>Text AId in der Sprache aus TAtlasStrings.Language, bei jedem Aufruf neu gelesen.</summary>
     class function Text(AId: TAtlasFormsTextId): string; static;
   end;
 

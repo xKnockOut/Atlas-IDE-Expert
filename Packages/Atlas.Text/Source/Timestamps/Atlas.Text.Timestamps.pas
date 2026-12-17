@@ -1,14 +1,15 @@
-﻿unit Atlas.Text.Timestamps;
-
-// Zeitstempel der Form "yyyy-mm-dd hh:nn:ss" lesen (gemeinsam für Server und Plugin).
-// Der eine Leser für Protokollzeilen, JSON-Dateien und Ausgaben von git/svn: Er prüft jede
-// Ziffer selbst und kann darum keinen negativen Teil an TryEncodeDate/TryEncodeTime
-// (Word-Parameter) weitergeben; mit Bereichsprüfung löste das sonst ERangeError aus statt False.
-// Dazu der eine Leser für ISO 8601 mit Zeitzone (RTL), auch in der Grundform ohne Trenner (#1435):
-// Er wirft nie. IsoOrEmpty schreibt das Gegenstück.
-// ISO8601ToDate wirft je nach Text und Compiler
-// verschiedene Klassen (Delphi EDateTimeException bei unlesbarem Text, EConvertError bei ungültigen Teilen; Free
-// Pascal EConvertError), ein Handler für nur eine davon greift nicht immer.
+﻿/// <summary>Liest Zeitstempel der Form "yyyy-mm-dd hh:nn:ss" ohne Ausnahme bei ungültigen Werten.</summary>
+/// <remarks>
+/// Zeitstempel der Form "yyyy-mm-dd hh:nn:ss" lesen (gemeinsam für Server und Plugin).
+/// Der eine Leser für Protokollzeilen, JSON-Dateien und Ausgaben von git/svn: Er prüft jede
+/// Ziffer selbst und kann darum keinen negativen Teil an TryEncodeDate/TryEncodeTime
+/// (Word-Parameter) weitergeben; mit Bereichsprüfung löste das sonst ERangeError aus statt False.
+/// Dazu der eine Leser für ISO 8601 mit Zeitzone (RTL), auch in der Grundform ohne Trenner (#1435):
+/// Er wirft nie. IsoOrEmpty schreibt das Gegenstück.
+/// ISO8601ToDate wirft je nach Text und Compiler
+/// verschiedene Klassen (Delphi EDateTimeException bei unlesbarem Text, EConvertError bei ungültigen Teilen; Free
+/// Pascal EConvertError), ein Handler für nur eine davon greift nicht immer.</remarks>
+unit Atlas.Text.Timestamps;
 
 interface
 

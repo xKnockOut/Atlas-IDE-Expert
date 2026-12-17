@@ -1,23 +1,25 @@
-﻿unit Atlas.Vcl.Controls.BarCustomizer;
-
-// Leiste anpassen in den Andockfenstern (#3546, Baustein aus der Atlas-Prüfung #3541): Ein Fenster meldet die
-// Elemente seiner Leisten mit Kennung und Beschriftung an (Knöpfe, Auswahllisten, Filter, Suchfeld, Status- oder
-// Tastenzeile). Rechtsklick auf eine angemeldete Leiste öffnet das Untermenü „Leiste anpassen“ mit einem Häkchen
-// je Element und „Alle zeigen“; AddToMenu setzt dasselbe Untermenü in ein vorhandenes Kontextmenü (Liste), damit
-// man auch ohne sichtbare Leiste zurückkommt.
-// - Ausgeblendet wird über Visible. Eine Leiste, in der nichts mehr sichtbar ist, verschwindet; beim Einblenden
-//   kommt sie an ihre alte Stelle zurück (Reihenfolge der alTop-/alBottom-Geschwister vom ersten Apply).
-// - Zeigt das Fenster ein Element selbst nur zeitweise, meldet es das über SetAvailable und ruft danach Apply,
-//   statt Visible selbst zu setzen; im Menü ist das Element dann gesperrt.
-// - Ein ausgeblendeter Filter soll nicht unsichtbar filtern: SetOnHide setzt ihn beim Ausblenden und beim Laden
-//   auf seine Vorgabe.
-// - Gespeichert werden die AUSgeblendeten Kennungen je Fenster in ui.windowBars.hiddenControls (TAtlasWindowBars);
-//   SetStore ersetzt das (Atlas-Prüfung mit eigener Einstellung, Tests). ApplyAll liest nach einer Änderung der
-//   Einstellungen alle lebenden Leisten neu.
-// - Die Einträge des Untermenüs stehen fest, bevor das Menü aufgeht: Add und EndGroup bauen sie neu, Apply und das
-//   Aufgehen des eigenen Menüs setzen Häkchen und Sperre. Erst beim Aufklappen (OnClick des Untermenüs) zu füllen
-//   reicht in der IDE nicht: Ihr Kontextmenü der Andockfenster (Andocken, Immer im Vordergrund) übernimmt nur die
-//   vorhandenen Einträge und ruft dieses OnClick nicht, das Untermenü bliebe leer.
+﻿/// <summary>Untermenü „Leiste anpassen“ der Andockfenster (#3546): blendet angemeldete Elemente einer Leiste ein und
+/// aus und merkt sich die Wahl.</summary>
+/// <remarks>
+/// Leiste anpassen in den Andockfenstern (#3546, Baustein aus der Atlas-Prüfung #3541): Ein Fenster meldet die
+/// Elemente seiner Leisten mit Kennung und Beschriftung an (Knöpfe, Auswahllisten, Filter, Suchfeld, Status- oder
+/// Tastenzeile). Rechtsklick auf eine angemeldete Leiste öffnet das Untermenü „Leiste anpassen“ mit einem Häkchen
+/// je Element und „Alle zeigen“; AddToMenu setzt dasselbe Untermenü in ein vorhandenes Kontextmenü (Liste), damit
+/// man auch ohne sichtbare Leiste zurückkommt.
+/// - Ausgeblendet wird über Visible. Eine Leiste, in der nichts mehr sichtbar ist, verschwindet; beim Einblenden
+///   kommt sie an ihre alte Stelle zurück (Reihenfolge der alTop-/alBottom-Geschwister vom ersten Apply).
+/// - Zeigt das Fenster ein Element selbst nur zeitweise, meldet es das über SetAvailable und ruft danach Apply,
+///   statt Visible selbst zu setzen; im Menü ist das Element dann gesperrt.
+/// - Ein ausgeblendeter Filter soll nicht unsichtbar filtern: SetOnHide setzt ihn beim Ausblenden und beim Laden
+///   auf seine Vorgabe.
+/// - Gespeichert werden die AUSgeblendeten Kennungen je Fenster in ui.windowBars.hiddenControls (TAtlasWindowBars);
+///   SetStore ersetzt das (Atlas-Prüfung mit eigener Einstellung, Tests). ApplyAll liest nach einer Änderung der
+///   Einstellungen alle lebenden Leisten neu.
+/// - Die Einträge des Untermenüs stehen fest, bevor das Menü aufgeht: Add und EndGroup bauen sie neu, Apply und das
+///   Aufgehen des eigenen Menüs setzen Häkchen und Sperre. Erst beim Aufklappen (OnClick des Untermenüs) zu füllen
+///   reicht in der IDE nicht: Ihr Kontextmenü der Andockfenster (Andocken, Immer im Vordergrund) übernimmt nur die
+///   vorhandenen Einträge und ruft dieses OnClick nicht, das Untermenü bliebe leer.</remarks>
+unit Atlas.Vcl.Controls.BarCustomizer;
 
 interface
 
@@ -66,22 +68,39 @@ type
     FSubMenus: TArray<TMenuItem>;
     FStore: TAtlasBarStore;
     FOnChanged: TProc;
+    /// <summary>Position des Elements AId (ohne Groß-/Kleinschreibung) in der Anmeldeliste; -1, wenn es nicht
+    /// angemeldet ist.</summary>
     function IndexOf(const AId: string): Integer;
     /// <summary>Alle Untermenüs „Leiste anpassen“ neu aufbauen (ARebuild) oder nur Häkchen und Sperre setzen.
     /// </summary>
     procedure RefreshMenus(ARebuild: Boolean);
+    /// <summary>Vor dem Aufklappen des Leistenmenüs: Häkchen und Sperre der Einträge auffrischen, ohne das Untermenü
+    /// neu zu bauen.</summary>
     procedure BarMenuPopup(Sender: TObject);
+    /// <summary>Klick auf einen Menüeintrag: blendet das Element (Tag = Position) ein bzw. aus und speichert.</summary>
     procedure ToggleClick(Sender: TObject);
+    /// <summary>„Alle zeigen“: leert die Ausblendliste und speichert.</summary>
     procedure ShowAllClick(Sender: TObject);
+    /// <summary>Merkt einmal je Elternfenster die Reihenfolge seiner mit alTop bzw. alBottom ausgerichteten
+    /// Steuerelemente nach Top, damit ein wieder gezeigtes Element an seinen alten Platz kommt.</summary>
     procedure TakeOrder(AControl: TControl);
+    /// <summary>Zeigt bzw. versteckt AControl; ein wieder gezeigtes Element mit alTop/alBottom rückt an seinen
+    /// gemerkten Platz statt ans Ende.</summary>
     procedure SetShown(AControl: TControl; AShown: Boolean);
+    /// <summary>Ruft OnHide jedes ausgeblendeten Elements, etwa damit ein verstecktes Filterfeld nicht weiter
+    /// filtert.</summary>
     procedure ResetHidden;
   protected
     procedure Notification(AComponent: TComponent; AOperation: TOperation); override;
   public
+    /// <summary>Anpassung für das Fenster AWindowId (Schlüssel der Einstellung window.bars.hidden) mit eigenem
+    /// Leistenmenü; meldet sich für ApplyAll an.</summary>
     constructor Create(AOwner: TComponent; const AWindowId: string); reintroduce;
     destructor Destroy; override;
+    /// <summary>Liest bei allen lebenden Anpassungen die Ausblendliste neu und wendet sie an, etwa nach einer Änderung
+    /// der Einstellungen.</summary>
     class procedure ApplyAll; static;
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasBarTextId): string; static;
     /// <summary>Neues Element; AControls gehören zusammen (Beschriftung und Feld).</summary>
     procedure Add(const AId, ACaption: string; const AControls: array of TControl);
@@ -90,7 +109,12 @@ type
     procedure AddControl(const AId: string; AControl: TControl);
     /// <summary>Trennstrich im Menü nach dem zuletzt angemeldeten Element.</summary>
     procedure EndGroup;
+    /// <summary>Setzt für Element AId die Abfrage AAvailable; liefert sie False, bleibt es unabhängig von der
+    /// Ausblendliste versteckt und sein Menüeintrag gesperrt. nil = immer verfügbar; unbekannte Kennungen werden
+    /// übergangen.</summary>
     procedure SetAvailable(const AId: string; const AAvailable: TFunc<Boolean>);
+    /// <summary>Setzt für Element AId den Rückruf AOnHide, der beim Ausblenden läuft (etwa Filter leeren); unbekannte
+    /// Kennungen werden übergangen.</summary>
     procedure SetOnHide(const AId: string; const AOnHide: TProc);
     /// <summary>Leisten, die verschwinden, wenn nichts in ihnen sichtbar ist; Rechtsklick zeigt das Menü, wenn
     /// sie noch keines haben.</summary>
@@ -99,15 +123,23 @@ type
     procedure AttachMenu(AControl: TControl);
     /// <summary>Untermenü „Leiste anpassen“ an AIndex (-1: am Ende) in AMenu.</summary>
     function AddToMenu(AMenu: TPopupMenu; AIndex: Integer): TMenuItem;
+    /// <summary>Ersetzt Lesen und Speichern der Ausblendliste (Standard: Einstellung des Fensters), etwa für
+    /// Tests.</summary>
     procedure SetStore(const AStore: TAtlasBarStore);
     /// <summary>Ausgeblendete Kennungen aus der Einstellung lesen und anwenden.</summary>
     procedure Load;
     /// <summary>Sichtbarkeit nach Ausblendliste und Verfügbarkeit.</summary>
     procedure Apply;
+    /// <summary>Setzt die ausgeblendeten Kennungen (unbekannte fallen weg), ruft OnHide, wendet die Sichtbarkeit an,
+    /// speichert und meldet OnChanged.</summary>
     procedure SetHidden(const AHidden: TArray<string>);
+    /// <summary>True, wenn AId in der Ausblendliste steht.</summary>
     function IsHidden(const AId: string): Boolean;
+    /// <summary>Ausgeblendete Kennungen in Anmeldereihenfolge; leer, wenn alles gezeigt wird.</summary>
     property Hidden: TArray<string> read FHidden;
+    /// <summary>Kennung des Fensters, unter der die Ausblendliste gespeichert wird.</summary>
     property WindowId: string read FWindowId;
+    /// <summary>Kontextmenü der Leisten mit dem Untermenü „Leiste anpassen“; gehört der Anpassung.</summary>
     property BarMenu: TPopupMenu read FBarMenu;
     /// <summary>Nach einer Änderung über das Menü (gespeichert ist sie dann schon).</summary>
     property OnChanged: TProc read FOnChanged write FOnChanged;

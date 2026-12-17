@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.RuntimeFiles.Report;
-
-// Laufzeitdateien eines Programms mit Fundort auf diesem Rechner (#573): Zu jeder bekannten Datei (Finder, Begleitdateien
-// bekannter Units) der Fundort in der Suchreihenfolge von Windows, Version, Hersteller und SHA-256, dazu die Angabe,
-// ob die Datei neben die exe kopiert werden darf. Systemdateien von Windows erscheinen nicht.
+﻿/// <summary>Laufzeitdateien eines Programms mit Fundort, Version, Hersteller und SHA-256 als Bericht (#573).</summary>
+/// <remarks>
+/// Laufzeitdateien eines Programms mit Fundort auf diesem Rechner (#573): Zu jeder bekannten Datei (Finder,
+/// Begleitdateien bekannter Units) der Fundort in der Suchreihenfolge von Windows, Version, Hersteller und SHA-256,
+/// dazu die Angabe, ob die Datei neben die exe kopiert werden darf. Systemdateien von Windows erscheinen
+/// nicht.</remarks>
+unit Atlas.Common.RuntimeFiles.Report;
 
 interface
 

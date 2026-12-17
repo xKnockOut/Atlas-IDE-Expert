@@ -1,9 +1,11 @@
-﻿unit Atlas.Windows.Updates.Adapters.Files;
-
-// Platform-Feature "Updates" (#1519), Adapter: IUpdateFiles über Windows.
-// Jeder Fehler beim Schreiben, Umbenennen oder Löschen wird EInOutError mit
-// der Meldung des Systems (gesperrt, keine Rechte): Der Tausch legt dann eine
-// laufende EXE beiseite oder nimmt alles zurück.
+﻿/// <summary>Adapter für Updates (#1519): Dateizugriffe unter Windows, jeder Fehler als EInOutError mit der Meldung des
+/// Systems.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Adapter: IUpdateFiles über Windows.
+/// Jeder Fehler beim Schreiben, Umbenennen oder Löschen wird EInOutError mit
+/// der Meldung des Systems (gesperrt, keine Rechte): Der Tausch legt dann eine
+/// laufende EXE beiseite oder nimmt alles zurück.</remarks>
+unit Atlas.Windows.Updates.Adapters.Files;
 
 interface
 
@@ -14,17 +16,29 @@ uses
 type
   TUpdateWindowsFiles = class(TInterfacedObject, IUpdateFiles)
   public
+    /// <inheritdoc/>
     function FileExists(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function DirectoryExists(const ADirectory: string): Boolean;
+    /// <inheritdoc/>
     function FilesIn(const ADirectory: string): TArray<string>;
+    /// <inheritdoc/>
     procedure CopyFile(const ASource, ATarget: string);
+    /// <inheritdoc/>
     procedure MoveFile(const ASource, ATarget: string);
+    /// <inheritdoc/>
     procedure DeleteFile(const AFileName: string);
+    /// <inheritdoc/>
     procedure DeleteDirectory(const ADirectory: string);
+    /// <inheritdoc/>
     procedure ForceDirectories(const ADirectory: string);
+    /// <inheritdoc/>
     function ReadText(const AFileName: string): string;
+    /// <inheritdoc/>
     procedure WriteText(const AFileName, AText: string);
+    /// <inheritdoc/>
     procedure AppendText(const AFileName, AText: string);
+    /// <inheritdoc/>
     function CanWrite(const ADirectory: string): Boolean;
   end;
 

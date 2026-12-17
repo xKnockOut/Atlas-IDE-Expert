@@ -135,7 +135,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Diagnostics.Deadline,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic;
+  Atlas.IDE.Designer.Forms.Hosting.StateLogic,
+  Atlas.Text.AppData;
 
 const
   cKeyPriority = 50;
@@ -148,7 +149,7 @@ end;
 
 function StoreFile(const AFormFile: string): string;
 begin
-  Result := TAtlasStateLogic.GroupRules.StorePath(AFormFile, Shared, GetEnvironmentVariable('LOCALAPPDATA'),
+  Result := TAtlasStateLogic.GroupRules.StorePath(AFormFile, Shared, TAppData.Local,
     TPath.GetTempPath);
 end;
 

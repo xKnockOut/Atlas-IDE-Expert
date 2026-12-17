@@ -170,11 +170,12 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionsWindow,
   Atlas.IDE.Debugger.Debug.Hosting.Sources,
   Atlas.IDE.Debugger.Debug.Hosting.ExceptionRules,
-  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts;
+  Atlas.IDE.Debugger.Debug.Hosting.ExceptionsTexts,
+  Atlas.Text.AppData;
 
 function Folder: string;
 begin
-  Result := TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas');
+  Result := TPath.Combine(TAppData.Local, 'Atlas');
 end;
 
 

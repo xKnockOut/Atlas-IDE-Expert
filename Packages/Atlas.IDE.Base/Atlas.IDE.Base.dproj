@@ -109,6 +109,7 @@
         <DCCReference Include="..\Atlas.Text\Source\Anonymize\Atlas.Text.Anonymize.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Uris\Atlas.Text.Uris.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Fuzzy\Atlas.Text.Fuzzy.pas"/>
         <DCCReference Include="..\Atlas.Text\Source\Glob\Atlas.Text.Glob.pas"/>
@@ -542,6 +543,10 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Notifications\Atlas.Plugin.Notifications.Texts.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.Texts.pas"/>
         <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.NewCodeStatus.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.NewCodeCache.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.NewCodeSource.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.NewCodeIde.pas"/>
+        <DCCReference Include="Source\Platform\Problems\Atlas.IDE.Base.Platform.Problems.NewCodeBar.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Results\Atlas.Plugin.Results.Strings.pas"/>
         <DCCReference Include="Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Texts.pas"/>
         <DCCReference Include="Source\Setup\Hosting\Atlas.IDE.Base.Setup.Hosting.Texts.pas"/>

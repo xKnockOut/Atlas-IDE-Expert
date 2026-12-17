@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Dfm.Parser;
-
-// Parser für Text-DFMs und -FMXs (#44): object/inherited/inline mit Namen,
-// Klasse und optionalem Index ([2]), Properties mit Punkten im Namen,
-// Werte aller Arten: Zahlen, Bezeichner, Strings mit #-Zeichen und "+" über
-// Zeilen (auch erst ab der Zeile nach "=", #1235), Mengen [..], Listen (..),
-// Binärdaten {..} und Collections <item .. end>.
-// Fehlertolerant: Unerwartetes wird gemeldet und bis zum Zeilenende übersprungen.
-// Binäre Formulare (TPF0) werden vorher im Speicher in Text umgewandelt (#122);
-// die Bereiche beziehen sich dann auf den umgewandelten Text.
+﻿/// <summary>Parser für Text-DFMs und -FMXs (#44): Objekte, Properties und Werte aller Arten mit Positionen.</summary>
+/// <remarks>
+/// Parser für Text-DFMs und -FMXs (#44): object/inherited/inline mit Namen,
+/// Klasse und optionalem Index ([2]), Properties mit Punkten im Namen,
+/// Werte aller Arten: Zahlen, Bezeichner, Strings mit #-Zeichen und "+" über
+/// Zeilen (auch erst ab der Zeile nach "=", #1235), Mengen [..], Listen (..),
+/// Binärdaten {..} und Collections &lt;item .. end&gt;.
+/// Fehlertolerant: Unerwartetes wird gemeldet und bis zum Zeilenende übersprungen.
+/// Binäre Formulare (TPF0) werden vorher im Speicher in Text umgewandelt (#122);
+/// die Bereiche beziehen sich dann auf den umgewandelten Text.</remarks>
+unit Atlas.Common.Dfm.Parser;
 
 interface
 

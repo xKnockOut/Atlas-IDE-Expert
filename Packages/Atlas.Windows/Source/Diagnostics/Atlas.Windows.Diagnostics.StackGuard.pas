@@ -1,10 +1,12 @@
-﻿unit Atlas.Windows.Diagnostics.StackGuard;
-
-// Platform-Feature "Diagnostics", Root: setzt nach einem abgefangenen
-// Stapelüberlauf die Schutzseite des Threads neu (#1094). Ohne sie beendet
-// Windows den Prozess beim nächsten Überlauf, statt eine EStackOverflow zu
-// melden. Die Arbeit macht _resetstkoflw der C-Laufzeit (msvcrt.dll); fehlt
-// die Funktion, bleibt alles wie bisher.
+﻿/// <summary>Setzt nach einem abgefangenen Stapelüberlauf die Schutzseite des Threads neu, damit der nächste wieder als
+/// EStackOverflow ankommt (#1094).</summary>
+/// <remarks>
+/// Platform-Feature "Diagnostics", Root: setzt nach einem abgefangenen
+/// Stapelüberlauf die Schutzseite des Threads neu (#1094). Ohne sie beendet
+/// Windows den Prozess beim nächsten Überlauf, statt eine EStackOverflow zu
+/// melden. Die Arbeit macht _resetstkoflw der C-Laufzeit (msvcrt.dll); fehlt
+/// die Funktion, bleibt alles wie bisher.</remarks>
+unit Atlas.Windows.Diagnostics.StackGuard;
 
 interface
 

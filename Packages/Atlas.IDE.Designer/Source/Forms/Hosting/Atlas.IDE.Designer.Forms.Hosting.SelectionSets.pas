@@ -98,7 +98,8 @@ uses
   Atlas.IDE.Designer.Forms.Hosting.KeptForm,
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Designer.Forms.Hosting.ModelLogic,
-  Atlas.IDE.Designer.Forms.Hosting.StateLogic;
+  Atlas.IDE.Designer.Forms.Hosting.StateLogic,
+  Atlas.Text.AppData;
 
 const
   cKeyPriority = 50;
@@ -116,7 +117,7 @@ end;
 
 function StoreFile(const AFormFile: string): string;
 begin
-  Result := TAtlasStateLogic.SelectionSetStores.StorePath(AFormFile, Shared, GetEnvironmentVariable('LOCALAPPDATA'),
+  Result := TAtlasStateLogic.SelectionSetStores.StorePath(AFormFile, Shared, TAppData.Local,
     TPath.GetTempPath);
 end;
 

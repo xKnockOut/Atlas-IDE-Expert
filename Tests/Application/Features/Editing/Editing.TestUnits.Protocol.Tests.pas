@@ -59,9 +59,14 @@ uses
   Atlas.Common.JsonRpc.TestSupport;
 
 const
-  cKundenFile = 'C:\P\Quelle\Kunden.pas';
-  cTestsDpr = 'C:\P\Tests\Tests.dpr';
-  cTestsDproj = 'C:\P\Tests\Tests.dproj';
+  // Wurzel der Plattform: Die Pfade der Testunits entstehen mit PathDelim, auch unter FPC/Linux.
+  cRoot = {$IFDEF MSWINDOWS}'C:\P'{$ELSE}'/P'{$ENDIF};
+  cSourceDir = cRoot + PathDelim + 'Quelle' + PathDelim;
+  cTestsDir = cRoot + PathDelim + 'Tests' + PathDelim;
+  cKundenTestsFile = cTestsDir + 'Kunden.Tests.pas';
+  cKundenFile = cSourceDir + 'Kunden.pas';
+  cTestsDpr = cTestsDir + 'Tests.dpr';
+  cTestsDproj = cTestsDir + 'Tests.dproj';
   cKundenText =
     'unit Kunden;'#10 +
     'interface'#10 +
@@ -105,7 +110,7 @@ begin
   mUnits := FUnits;
   Result := Default(TTestUnitContext);
   Result.Settings := TTestUnitSettings.Default;
-  Result.Root := 'C:\P';
+  Result.Root := cRoot;
   Result.TestProgram := FTestProgram;
   Result.ReadText :=
     function(const AFileName: string): string
@@ -167,7 +172,7 @@ begin
   Assert.AreEqual('Kunden.Tests', mTarget.Counterpart);
   Assert.AreEqual('', mTarget.CounterpartFile);
   Assert.IsTrue(mTarget.CanCreate, mTarget.Reason);
-  Assert.AreEqual('C:\P\Tests\Kunden.Tests.pas', mTarget.NewFile);
+  Assert.AreEqual(cKundenTestsFile, mTarget.NewFile);
   Assert.AreEqual('TKunde', mTarget.ClassName);
   Assert.IsTrue(mTarget.ClassAtLine);
   mTarget := TTestUnitsProtocol.Resolve(cKundenFile, cKundenText, 1, Context);
@@ -206,7 +211,7 @@ begin
   try
     mChanges := mEdit.GetValue<TJSONArray>('documentChanges');
     Assert.AreEqual(4, Integer(mChanges.Count));
-    mNewUri := TDocumentUris.FromPath('C:\P\Tests\Kunden.Tests.pas');
+    mNewUri := TDocumentUris.FromPath(cKundenTestsFile);
     Assert.IsTrue(TJSONObject(mChanges.Items[0]).TryGetValue<string>('kind', mKind));
     Assert.AreEqual('create', mKind);
     Assert.IsTrue(TDocumentUris.SameFile(mNewUri, TJSONObject(mChanges.Items[0]).GetValue<string>('uri')));
@@ -227,7 +232,7 @@ end;
 
 procedure TTestUnitsProtocolTests.FolderMirrorsSourceTree;
 const
-  cNested = 'C:\P\Quelle\Verwaltung\Kunden.pas';
+  cNested = cSourceDir + 'Verwaltung' + PathDelim + 'Kunden.pas';
 var
   mContext: TTestUnitContext;
   mEdit: TJSONObject;
@@ -237,9 +242,9 @@ begin
   mContext := Context;
   mContext.Settings.Folder := 'Tests\{path}';
   mContext.Settings.SourceRoot := 'Quelle';
-  Assert.AreEqual('C:\P\Tests\Verwaltung\Kunden.Tests.pas',
+  Assert.AreEqual(cTestsDir + 'Verwaltung' + PathDelim + 'Kunden.Tests.pas',
     TTestUnitsProtocol.Resolve(cNested, cKundenText, 3, mContext).NewFile);
-  Assert.AreEqual('C:\P\Tests\Kunden.Tests.pas', TTestUnitsProtocol.Resolve(cKundenFile, cKundenText, 3, mContext).NewFile,
+  Assert.AreEqual(cKundenTestsFile, TTestUnitsProtocol.Resolve(cKundenFile, cKundenText, 3, mContext).NewFile,
     'direkt im Quellordner');
   mEdit := TTestUnitsProtocol.CreateEdit(TTestUnitsProtocol.Resolve(cNested, cKundenText, 3, mContext), mContext);
   try
@@ -250,7 +255,7 @@ begin
     mEdit.Free;
   end;
   mContext.Settings.SourceRoot := '';
-  Assert.AreEqual('C:\P\Tests\Quelle\Verwaltung\Kunden.Tests.pas',
+  Assert.AreEqual(cTestsDir + 'Quelle' + PathDelim + 'Verwaltung' + PathDelim + 'Kunden.Tests.pas',
     TTestUnitsProtocol.Resolve(cNested, cKundenText, 3, mContext).NewFile, 'ohne Quellordner: ab der Wurzel');
 end;
 
@@ -289,7 +294,7 @@ begin
     Assert.AreEqual('Testfall f' + #$FC + 'r TKunde.Speichern anlegen', mActions[0].GetValue<string>('title'));
     mChanges := mActions[0].GetValue<TJSONArray>('edit.documentChanges');
     Assert.AreEqual(4, Integer(mChanges.Count));
-    mText := FirstNewText(Find(mChanges, TDocumentUris.FromPath('C:\P\Tests\Kunden.Tests.pas')));
+    mText := FirstNewText(Find(mChanges, TDocumentUris.FromPath(cKundenTestsFile)));
     Assert.IsTrue(Pos('procedure TKundeTests.TestSpeichern;'#13#10'begin'#13#10, mText) > 0, mText);
     Assert.IsTrue(Pos('  FSubject.Speichern;', mText) > 0, mText);
     Assert.IsTrue(Pos('  FSubject := TKunde.Create;', mText) > 0, mText);
@@ -320,8 +325,8 @@ var
   mText: string;
   mItem: TJSONValue;
 begin
-  FFiles.Add('C:\P\Tests\Kunden.Tests.pas', cTestText);
-  FUnits.Add('kunden.tests', 'C:\P\Tests\Kunden.Tests.pas');
+  FFiles.Add(cKundenTestsFile, cTestText);
+  FUnits.Add('kunden.tests', cKundenTestsFile);
   mActions := FTestUnits.Actions(TDocumentUris.FromPath(cKundenFile), 5);
   try
     Assert.AreEqual(2, Integer(Length(mActions)), 'Entwurf und Wechsel');
@@ -349,13 +354,13 @@ var
   mArguments: TJSONArray;
   mTarget: TTestUnitTarget;
 begin
-  FFiles.Add('C:\P\Tests\Kunden.Tests.pas', cKundenTestsText);
+  FFiles.Add(cKundenTestsFile, cKundenTestsText);
   mActions := FTestUnits.Actions(TDocumentUris.FromPath(cKundenFile), 4);
   try
     Assert.AreEqual(1, Integer(Length(mActions)));
     Assert.AreEqual('Zur Testunit Kunden.Tests wechseln', mActions[0].GetValue<string>('title'));
     mArguments := mActions[0].GetValue<TJSONArray>('command.arguments');
-    Assert.IsTrue(TDocumentUris.SameFile(TDocumentUris.FromPath('C:\P\Tests\Kunden.Tests.pas'),
+    Assert.IsTrue(TDocumentUris.SameFile(TDocumentUris.FromPath(cKundenTestsFile),
       mArguments.Items[0].Value));
   finally
     for mAction in mActions do
@@ -363,7 +368,7 @@ begin
       mAction.Free;
     end;
   end;
-  mTarget := TTestUnitsProtocol.Resolve('C:\P\Tests\Kunden.Tests.pas', cKundenTestsText, 0, Context);
+  mTarget := TTestUnitsProtocol.Resolve(cKundenTestsFile, cKundenTestsText, 0, Context);
   Assert.IsTrue(mTarget.IsTest);
   Assert.AreEqual('Kunden', mTarget.Counterpart);
   Assert.AreEqual(cKundenFile, mTarget.CounterpartFile);
@@ -401,7 +406,7 @@ begin
       Assert.IsTrue(mAnswer.GetValue<Boolean>('canCreate'));
       Assert.IsTrue(TJSONObject(mAnswer).GetValue('uri') is TJSONNull);
       Assert.IsNotNull(TJSONObject(mAnswer).GetValue('edit'));
-      Assert.IsTrue(TDocumentUris.SameFile(TDocumentUris.FromPath('C:\P\Tests\Kunden.Tests.pas'),
+      Assert.IsTrue(TDocumentUris.SameFile(TDocumentUris.FromPath(cKundenTestsFile),
         mAnswer.GetValue<string>('newUri')));
     finally
       mAnswer.Free;

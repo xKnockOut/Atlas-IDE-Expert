@@ -1,56 +1,58 @@
-﻿unit Atlas.Vcl.Controls.ListView;
-
-// Liste der im Code gebauten Atlas-Fenster (#2063). Spaltenbreiten gingen als
-// Gerätepixel an eigene AddColumn-Helfer und blieben bei 150 % zu schmal
-// (#1982, #2060); feste Farben an Listen brauchten in ApplyIdeTheme einen
-// Notbehelf (ResetColors).
-// - AddColumn nimmt die Breite in logischen Pixeln (96 dpi) und skaliert sie
-//   über die Pixeldichte der Liste.
-// - Bei einem DPI-Wechsel (anderer Monitor) setzt ChangeScale die Breiten aus
-//   den Werten vor dem Wechsel neu, ob die VCL die Spalten selbst schon
-//   skaliert hat oder nicht; so wird nichts doppelt skaliert. Vom Benutzer
-//   gezogene Breiten bleiben im Verhältnis erhalten.
-// - Keine eigenen Farben: Grund und Schrift kommen aus dem Stil der Wurzel.
-// - FillColumn: eine Spalte (meist die letzte, ein Hinweis) nimmt die übrige
-//   Breite der Liste und wächst mit dem Fenster, statt rechts abgeschnitten
-//   zu werden; sie wird nie schmaler als ihre Mindestbreite.
-// - FitColumnsToContent: die übrigen Spalten so breit wie Überschrift und
-//   längster Eintrag (gemessen in der Schrift der Liste, höchstens eine
-//   Obergrenze), statt fester Breiten, die bei längeren Werten abschneiden.
-// - Sortable: Klick auf den Spaltenkopf sortiert nach dieser Spalte, ein
-//   zweiter Klick kehrt um; Zahlen im Text zählen als Zahlen („9 %“ vor
-//   „15 %“). Der Pfeil im Kopf zeigt Spalte und Richtung. Gleichstand
-//   entscheiden die anderen Spalten, dann die Reihenfolge vor dem Sortieren
-//   (die Sortierung von Windows ist nicht stabil, #3878). Zahlen mit Einheit
-//   („1,7 MB“, „454 KB“, „12 ms“, „9 %“) zählen als Werte, Größen in Bytes.
-//   Vergleich und Reihenfolge: TAtlasListSort (Atlas.Vcl.Controls.ListView.Sort).
-//   Virtuelle Listen (OwnerData) sortiert die Datenquelle über OnSortRequest;
-//   danach zeichnet die Liste neu. Resort wendet die Sortierung nach neuem
-//   Füllen wieder an. Listen mit fachlicher Reihenfolge (Aufrufstapel,
-//   Zeitachse, Rangliste) lassen Sortable aus.
-// - Zeilennummer bleibt beim Sortieren: Jede Zeile merkt sich beim Anfügen
-//   (Items.Add) ihre Position. Fenster, die Zeilen über die Position ihren
-//   Daten zuordnen, fragen RowOf/SelectedRow/ItemOfRow statt Item.Index.
-//   Nur Items.Add zählt (nicht Items.Insert); mit OnCreateItemClass gilt Index.
-//   Für jede TListView: TAtlasListRows (Atlas.Vcl.Controls.ListView.Rows).
-// - Gepuffert gezeichnet (LVS_EX_DOUBLEBUFFER): Beim Überfahren mit der Maus
-//   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
-//   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
-//   Checkboxes …) neu; WndProc hält das Bit dabei fest.
-// - Gruppenköpfe (GroupView) zeichnet die Liste selbst: Windows malt sie in
-//   seiner Systemfarbe (dunkelblau) ohne den IDE-Stil, auf dunklem Grund kaum
-//   lesbar. WndProc bittet beim Zeichnen um die Gruppen (LVCDI_GROUP) und
-//   malt Kopf und Trennlinie in Grund und Schrift der Liste (Palette
-//   ForWindow). Auswahl, Zeilen und Indizes bleiben die der VCL. Farben, Text
-//   und Zeichnen: TAtlasListGroups (Atlas.Vcl.Controls.ListView.Groups).
-// - Kein Löschen am Bildschirm (#3883): Den Grund malt die gepufferte Liste
-//   in WM_PAINT selbst. WM_ERASEBKGND ging sonst an die VCL bzw. den Stil
-//   der IDE, die die ganze ungültige Fläche vorbei am Puffer füllten; unter
-//   dem dunklen Thema blitzte die Tabelle bei jedem Klick und Überfahren leer
-//   auf. WndProc beantwortet die Nachricht vorher, solange der Puffer an ist.
-// - TAtlasListRows.InvalidateRowIn: nur eine Zeile neu zeichnen (alte und neue Auswahl einer
-//   Zelle), statt der ganzen Liste.
-// Für DFM-Frames bleibt TListView (kein Design-Time-Package).
+﻿/// <summary>Liste der im Code gebauten Atlas-Fenster (#2063): Spalten in logischen Pixeln, Farben aus dem Thema,
+/// Sortieren per Spaltenkopf.</summary>
+/// <remarks>
+/// Liste der im Code gebauten Atlas-Fenster (#2063). Spaltenbreiten gingen als
+/// Gerätepixel an eigene AddColumn-Helfer und blieben bei 150 % zu schmal
+/// (#1982, #2060); feste Farben an Listen brauchten in ApplyIdeTheme einen
+/// Notbehelf (ResetColors).
+/// - AddColumn nimmt die Breite in logischen Pixeln (96 dpi) und skaliert sie
+///   über die Pixeldichte der Liste.
+/// - Bei einem DPI-Wechsel (anderer Monitor) setzt ChangeScale die Breiten aus
+///   den Werten vor dem Wechsel neu, ob die VCL die Spalten selbst schon
+///   skaliert hat oder nicht; so wird nichts doppelt skaliert. Vom Benutzer
+///   gezogene Breiten bleiben im Verhältnis erhalten.
+/// - Keine eigenen Farben: Grund und Schrift kommen aus dem Stil der Wurzel.
+/// - FillColumn: eine Spalte (meist die letzte, ein Hinweis) nimmt die übrige
+///   Breite der Liste und wächst mit dem Fenster, statt rechts abgeschnitten
+///   zu werden; sie wird nie schmaler als ihre Mindestbreite.
+/// - FitColumnsToContent: die übrigen Spalten so breit wie Überschrift und
+///   längster Eintrag (gemessen in der Schrift der Liste, höchstens eine
+///   Obergrenze), statt fester Breiten, die bei längeren Werten abschneiden.
+/// - Sortable: Klick auf den Spaltenkopf sortiert nach dieser Spalte, ein
+///   zweiter Klick kehrt um; Zahlen im Text zählen als Zahlen („9 %“ vor
+///   „15 %“). Der Pfeil im Kopf zeigt Spalte und Richtung. Gleichstand
+///   entscheiden die anderen Spalten, dann die Reihenfolge vor dem Sortieren
+///   (die Sortierung von Windows ist nicht stabil, #3878). Zahlen mit Einheit
+///   („1,7 MB“, „454 KB“, „12 ms“, „9 %“) zählen als Werte, Größen in Bytes.
+///   Vergleich und Reihenfolge: TAtlasListSort (Atlas.Vcl.Controls.ListView.Sort).
+///   Virtuelle Listen (OwnerData) sortiert die Datenquelle über OnSortRequest;
+///   danach zeichnet die Liste neu. Resort wendet die Sortierung nach neuem
+///   Füllen wieder an. Listen mit fachlicher Reihenfolge (Aufrufstapel,
+///   Zeitachse, Rangliste) lassen Sortable aus.
+/// - Zeilennummer bleibt beim Sortieren: Jede Zeile merkt sich beim Anfügen
+///   (Items.Add) ihre Position. Fenster, die Zeilen über die Position ihren
+///   Daten zuordnen, fragen RowOf/SelectedRow/ItemOfRow statt Item.Index.
+///   Nur Items.Add zählt (nicht Items.Insert); mit OnCreateItemClass gilt Index.
+///   Für jede TListView: TAtlasListRows (Atlas.Vcl.Controls.ListView.Rows).
+/// - Gepuffert gezeichnet (LVS_EX_DOUBLEBUFFER): Beim Überfahren mit der Maus
+///   zeichnet die Liste unter dem IDE-Stil die Zeilen neu und flackerte ohne
+///   Puffer. Die VCL setzt die erweiterten Stile bei Änderungen (RowSelect,
+///   Checkboxes …) neu; WndProc hält das Bit dabei fest.
+/// - Gruppenköpfe (GroupView) zeichnet die Liste selbst: Windows malt sie in
+///   seiner Systemfarbe (dunkelblau) ohne den IDE-Stil, auf dunklem Grund kaum
+///   lesbar. WndProc bittet beim Zeichnen um die Gruppen (LVCDI_GROUP) und
+///   malt Kopf und Trennlinie in Grund und Schrift der Liste (Palette
+///   ForWindow). Auswahl, Zeilen und Indizes bleiben die der VCL. Farben, Text
+///   und Zeichnen: TAtlasListGroups (Atlas.Vcl.Controls.ListView.Groups).
+/// - Kein Löschen am Bildschirm (#3883): Den Grund malt die gepufferte Liste
+///   in WM_PAINT selbst. WM_ERASEBKGND ging sonst an die VCL bzw. den Stil
+///   der IDE, die die ganze ungültige Fläche vorbei am Puffer füllten; unter
+///   dem dunklen Thema blitzte die Tabelle bei jedem Klick und Überfahren leer
+///   auf. WndProc beantwortet die Nachricht vorher, solange der Puffer an ist.
+/// - TAtlasListRows.InvalidateRowIn: nur eine Zeile neu zeichnen (alte und neue Auswahl einer
+///   Zelle), statt der ganzen Liste.
+/// Für DFM-Frames bleibt TListView (kein Design-Time-Package).</remarks>
+unit Atlas.Vcl.Controls.ListView;
 
 interface
 
@@ -74,8 +76,14 @@ type
     FSortable: Boolean;
     FSortColumn: Integer;
     FSortDescending: Boolean;
+    /// <summary>Vergleicht zwei Zeilen nach der Sortierspalte (Zahlen und Einheiten als Werte), bei Gleichstand nach
+    /// den übrigen Spalten von links; aufsteigend, negativ wenn AItem1 zuerst kommt.</summary>
     function CompareCells(AItem1, AItem2: TListItem): Integer;
+    /// <summary>OnCompare der Liste: CompareCells, bei absteigender Sortierung umgekehrt; bei Gleichstand bleibt die
+    /// Reihenfolge vor dem Sortieren (stabil).</summary>
     procedure CompareRows(Sender: TObject; Item1, Item2: TListItem; Data: Integer; var Compare: Integer);
+    /// <summary>Setzt den Sortierpfeil im Spaltenkopf auf SortColumn in der Richtung SortDescending und entfernt ihn
+    /// von den übrigen Spalten; ohne Fenster nichts.</summary>
     procedure ShowSortMark;
   protected
     function CreateListItem: TListItem; override;
@@ -133,7 +141,9 @@ type
     class function RowsText(AList: TListView): TArray<string>; static;
     /// <summary>Klick auf den Spaltenkopf sortiert (zweiter Klick kehrt um).</summary>
     property Sortable: Boolean read FSortable write FSortable;
+    /// <summary>Spalte, nach der zuletzt sortiert bzw. markiert wurde; -1 ohne Sortierung.</summary>
     property SortColumn: Integer read FSortColumn;
+    /// <summary>True, wenn absteigend sortiert ist.</summary>
     property SortDescending: Boolean read FSortDescending;
     /// <summary>Virtuelle Liste (OwnerData): sortiert die Datenquelle; ohne Handler sortiert ein Klick nicht.
     /// </summary>

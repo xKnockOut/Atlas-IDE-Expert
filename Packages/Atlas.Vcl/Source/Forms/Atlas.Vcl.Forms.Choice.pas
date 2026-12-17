@@ -1,10 +1,12 @@
-﻿unit Atlas.Vcl.Forms.Choice;
-
-// Auswahldialog der Assistenten in der Objektgalerie (#1821), reine VCL: oben
-// ein Suchfeld, darunter die Liste (Treffer aus TAtlasChoiceFilter), dazu
-// „OK“ und „Abbrechen“. ↓ und ↑ im Suchfeld bewegen die Markierung, Enter
-// oder Doppelklick übernimmt. Die Vorauswahl bleibt markiert, solange sie zur
-// Suche passt. Aufgebaut im Code (keine DFM).
+﻿/// <summary>Auswahldialog mit Suchfeld und Trefferliste für die Assistenten der Objektgalerie (#1821), reine
+/// VCL.</summary>
+/// <remarks>
+/// Auswahldialog der Assistenten in der Objektgalerie (#1821), reine VCL: oben
+/// ein Suchfeld, darunter die Liste (Treffer aus TAtlasChoiceFilter), dazu
+/// „OK“ und „Abbrechen“. ↓ und ↑ im Suchfeld bewegen die Markierung, Enter
+/// oder Doppelklick übernimmt. Die Vorauswahl bleibt markiert, solange sie zur
+/// Suche passt. Aufgebaut im Code (keine DFM).</remarks>
+unit Atlas.Vcl.Forms.Choice;
 
 interface
 
@@ -26,12 +28,21 @@ type
     FList: TListBox;
     FOk: TButton;
     FCancel: TButton;
+    /// <summary>Filtert die Liste nach dem neuen Suchtext; der bisher markierte Eintrag bleibt markiert, solange er
+    /// noch passt, sonst der erste Treffer.</summary>
     procedure SearchChange(Sender: TObject);
+    /// <summary>Pfeil ab und auf im Suchfeld bewegen die Markierung der Liste; die Taste wird verbraucht.</summary>
     procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Doppelklick auf einen Eintrag schließt mit „OK“; ohne Eintrag passiert nichts.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Füllt die Liste mit den Treffern des Suchtexts, markiert APreselect (Index in den Einträgen), sonst den
+    /// ersten Treffer, und schaltet „OK“ nur mit Markierung (also mit Treffern) frei.</summary>
     procedure Fill(APreselect: Integer);
+    /// <summary>Index des markierten Eintrags in den ursprünglichen Einträgen; -1 ohne Markierung.</summary>
     function Chosen: Integer;
   public
+    /// <summary>Baut den Dialog mit Titel ACaption, Hinweis APrompt über dem Suchfeld und den Einträgen AItems; zeigt
+    /// ihn nicht.</summary>
     constructor CreateDialog(AOwner: TComponent; const ACaption, APrompt: string; const AItems: TArray<string>);
     /// <summary>Modal zeigen; True mit AIndex (Index in AItems), wenn „OK“ mit einem Eintrag gewählt wurde.
     /// AIndex ist beim Aufruf die Vorauswahl (-1 = keine).</summary>

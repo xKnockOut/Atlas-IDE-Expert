@@ -1,6 +1,5 @@
-﻿unit Atlas.Text.Numbers;
-
-// Zahlen als Text für Anzeigen in Server und Plugin.
+﻿/// <summary>Zahlen als Text für Anzeigen in Server und Plugin.</summary>
+unit Atlas.Text.Numbers;
 
 interface
 

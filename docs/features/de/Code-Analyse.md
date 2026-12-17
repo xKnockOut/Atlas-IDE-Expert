@@ -33,6 +33,21 @@ Der Server prüft jede Unit beim Tippen.
 
 Einstellungen: `fix.bulk`
 
+#### Nur neuer Code (#2374)
+
+- Der Schalter „◉ Nur neu“ rechts neben dem Bereich zeigt nur Befunde in geänderten Zeilen, in jedem Bereich (Datei, Projekt, Gruppe, einzelnes Projekt). Ein mehrzeiliger Befund gilt als neu, wenn eine seiner Zeilen geändert ist; Befunde ganz neuer Dateien sind alle neu.
+- „▾“ daneben wählt die Basis (`problems.newCode.base`):
+  - „Nicht übertragene Änderungen“ (`uncommitted`)
+  - „Abzweig vom Hauptzweig“ (`branch`, Vorgabe): alles seit `git merge-base` mit `main`, nicht Übertragenes eingeschlossen; unter SVN gesperrt, weil SVN keinen Abzweig kennt
+  - „Letzte N Tage“ (`days`, N aus `problems.newCode.days`)
+- Ungespeicherte Änderungen zählen als neu: Für offene Units kommen die Änderungsmarken des Editors dazu.
+- Die Statuszeile zeigt „12 neu · 1846 gesamt · Basis: Abzweig von main“; die Zähler je Art zählen nur die angezeigten Befunde. Die Atlas-Statusleiste folgt dem Schalter: Mit „◉“ vor den Zählern zählt sie nur neue Befunde der Unit.
+- Die geänderten Zeilen ermittelt der Server (`atlas/changedLines`, Git oder SVN) für die Arbeitskopie der Datei im oberen Editor, im Hintergrund. Atlas fragt neu nach dem Speichern, nach Commit und Branchwechsel, beim Wechsel der Basis und spätestens jede Minute.
+- Ohne Versionsverwaltung ist der Schalter gesperrt, sein Hinweis nennt den Grund.
+- Ein Befund in einer unveränderten Zeile, den eine Änderung an anderer Stelle auslöst (etwa `unused-uses`), gilt als alt, wie bei „Focus on New Code“ von SonarQube for IDE.
+
+Einstellungen: `problems.newCode`, `problems.newCode.base`, `problems.newCode.days`
+
 #### Weitere Stellen eines Befunds (#2569)
 
 - Manche Regeln melden zu einem Befund weitere Stellen, an denen die Ursache liegt:

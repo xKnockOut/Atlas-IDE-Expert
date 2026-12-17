@@ -1,0 +1,2 @@
+﻿### Geändert
+- XMLDoc: In Atlas.Common sind ClassActions, CodeActions, Completion, Checks, DelphiVersions, Dfm, DocBrowser, ExeSize, Formatting, History, Hotspots, Http, Leaks, Licenses, Localization, Logging, Metrics, Monitor, Mutation, Product, Profiling, Rationale, RuntimeFiles und Todos vollständig dokumentiert, alle Sichtbarkeiten; jede Unit beschreibt sich mit einem `///`-Block über `unit`. Tools/Update-LicenseData.ps1 erzeugt den Kopf der Lizenzdaten-Units in derselben Form (Teil von #4023)

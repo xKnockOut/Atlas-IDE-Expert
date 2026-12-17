@@ -468,6 +468,8 @@ Atlas.VersionControl.Repository.Internals.SvnExternals.Tests
 Atlas.VersionControl.Repository.Internals.SvnLayout.Tests
 Atlas.VersionControl.Repository.Internals.SvnParser.Tests
 Atlas.VersionControl.Repository.Pull.Tests
+Atlas.VersionControl.Repository.Contract.Tests
+Atlas.VersionControl.Repository.Null.Tests
 Atlas.VersionControl.Repository.ServerCheck.Tests
 Atlas.VersionControl.Repository.ToolCheck.Tests
 Atlas.VersionControl.Repository.WorkingCopies.Tests
@@ -500,6 +502,7 @@ Editing.ContextSnippets.Tests
 Editing.DatabaseCommands.Tests
 Editing.DeclarationCommands.Tests
 Editing.DocumentationCommands.Tests
+Editing.DocumentLinks.Tests
 Editing.ErrorCommands.Tests
 Editing.ExplicitType.Tests
 Editing.ExpressionCommands.Tests
@@ -541,6 +544,7 @@ Lsp.Architecture.Tests
 Lsp.Attributes.Tests
 Lsp.BulkFix.Tests
 Lsp.CodeLens.Tests
+Lsp.Colors.Tests
 Lsp.Commands.Tests
 Lsp.CompilerDirectives.Tests
 Lsp.Completion.Contexts.Tests
@@ -758,6 +762,7 @@ Atlas.Text.DUnitX.Tests
 Atlas.Text.DUnitX.UnitNames.Tests
 Atlas.Text.DebugDisplay.Tests
 Atlas.Text.Defines.Tests
+Atlas.Text.AppData.Tests
 Atlas.Text.Diff.Tests
 Atlas.Text.Encoding.Tests
 Atlas.Text.Entities.Tests
@@ -979,6 +984,7 @@ Editing.TestDrafts.Tests
 Editing.TestFromDebug.Protocol.Tests
 Editing.TestFromDebug.Tests
 Editing.TestUnits.Tests
+Editing.TestUnits.Protocol.Tests
 Editing.TypeAlias.Tests
 Editing.TypeAlias.Names.Tests
 Atlas.Common.Pascal.TypeComments.Tests
@@ -1047,6 +1053,7 @@ Atlas.Common.Logging.Providers.Logger.Tests
 Atlas.Common.Logging.Providers.StreamSink.Tests
 Lsp.Adapters.LogMessageSink.Tests
 Atlas.Common.Testing.AffectedTests.Report.Tests
+Atlas.Common.Testing.AffectedTests.Units.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
 Lsp.RulePreview.Tests
@@ -1224,6 +1231,7 @@ Adapters.Mcp.Conventions.Tests
 Atlas.Common.Compiler.MessageTexts.Tests
 Mcp.RefactorTools.Tests
 Mcp.ProtectedFiles.Tests
+Mcp.Paths.Tests
 Mcp.EditFindings.Tests
 Atlas.Common.Index.ImplementationSites.Tests
 Atlas.Common.Index.Meaning.Terms.Tests
@@ -1243,6 +1251,7 @@ Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
 Mcp.Tools.FileFormat.Tests
 Mcp.Tools.Tests
+Mcp.Tools.Change.Tests
 Mcp.Tools.BreakingCommit.Tests
 Mcp.Tools.MergeRisks.Tests
 Mcp.Tools.TestCoverage.Tests
@@ -2011,6 +2020,8 @@ Atlas.Plugin.Notifications.Strings.Tests
 Atlas.Plugin.Notifications.Texts.Tests
 Atlas.IDE.Base.Platform.Problems.Texts.Tests
 Atlas.IDE.Base.Platform.Problems.NewCodeStatus.Tests
+Atlas.IDE.Base.Platform.Problems.NewCodeCache.Tests
+Atlas.IDE.Base.Platform.Problems.NewCodeSource.Tests
 Atlas.Plugin.Results.Strings.Tests
 Atlas.IDE.Search.Find.Hosting.Texts.Tests
 Atlas.IDE.Search.Shell.Texts.Tests
@@ -2227,6 +2238,7 @@ Atlas.IDE.Search.Meaning.Answer.Tests
 Atlas.IDE.Search.OutputSource.Answer.Tests
 Atlas.IDE.Search.Find.RegexSnippets.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
+Atlas.IDE.Search.Find.Contract.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests

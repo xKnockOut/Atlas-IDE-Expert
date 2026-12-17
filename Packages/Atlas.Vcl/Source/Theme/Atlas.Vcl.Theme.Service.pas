@@ -1,20 +1,22 @@
-﻿unit Atlas.Vcl.Theme.Service;
-
-// Themendienst der Atlas-Fenster (#2061): Farben, Dialogschrift und
-// Themenwechsel an einer Stelle, statt dass jedes Fenster sie selbst holt
-// (39 Units setzten die Schrift von Hand, 36 Dialoge hatten gar kein Thema,
-// der mitlaufende Kopf hörte nicht auf den Wechsel, #2058).
-// Die Schicht UI kennt die Open Tools API nicht. Die IDE-Schicht von Base
-// setzt deshalb mit Install die Quelle der Farben (TAtlasIdeStyle.Colors) und
-// das Anwenden des IDE-Themas auf ein Fenster (ApplyIdeTheme) und meldet mit
-// Changed jeden Themenwechsel. Ohne Install (Tests, Werkzeuge) gelten die
-// hellen Atlas-Farben, Apply tut nichts.
-// Wer dem Thema folgt, meldet sich mit Subscribe an und spätestens im
-// Destroy mit Unsubscribe ab; nach dem Abmelden erreicht ihn nichts mehr.
-// Systemfarben (clGrayText, clHighlight …) gelten im IDE-Thema nur über den
-// Stil: SystemColor zum Zeichnen, UseFontColor für die Schrift eines
-// Steuerelements.
-// Nur im Hauptthread.
+﻿/// <summary>Themendienst der Atlas-Fenster (#2061): Farben, Dialogschrift und Benachrichtigung beim Themenwechsel an
+/// einer Stelle.</summary>
+/// <remarks>
+/// Themendienst der Atlas-Fenster (#2061): Farben, Dialogschrift und
+/// Themenwechsel an einer Stelle, statt dass jedes Fenster sie selbst holt
+/// (39 Units setzten die Schrift von Hand, 36 Dialoge hatten gar kein Thema,
+/// der mitlaufende Kopf hörte nicht auf den Wechsel, #2058).
+/// Die Schicht UI kennt die Open Tools API nicht. Die IDE-Schicht von Base
+/// setzt deshalb mit Install die Quelle der Farben (TAtlasIdeStyle.Colors) und
+/// das Anwenden des IDE-Themas auf ein Fenster (ApplyIdeTheme) und meldet mit
+/// Changed jeden Themenwechsel. Ohne Install (Tests, Werkzeuge) gelten die
+/// hellen Atlas-Farben, Apply tut nichts.
+/// Wer dem Thema folgt, meldet sich mit Subscribe an und spätestens im
+/// Destroy mit Unsubscribe ab; nach dem Abmelden erreicht ihn nichts mehr.
+/// Systemfarben (clGrayText, clHighlight …) gelten im IDE-Thema nur über den
+/// Stil: SystemColor zum Zeichnen, UseFontColor für die Schrift eines
+/// Steuerelements.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.Vcl.Theme.Service;
 
 interface
 
@@ -37,8 +39,12 @@ type
     class var FColorSource: TFunc<TAtlasColors>;
     class var FApplier: TProc<TWinControl>;
     class var FOnFailure: TProc<string>;
+    /// <summary>Liste der Abonnenten des Themenwechsels, beim ersten Bedarf angelegt; gehört der Klasse und wird beim
+    /// Entladen freigegeben.</summary>
     class function Listeners: TAtlasThemeListeners; static;
   public
+    /// <summary>Gibt beim Entladen des Packages die Abonnenten frei und löst Farbquelle, Anwender des Themas und
+    /// Fehlerbehandlung.</summary>
     class destructor Destroy;
     /// <summary>Quelle der Farben und Anwenden des IDE-Themas setzen (IDE-Schicht von Base, beim Start).
     /// AOnFailure bekommt Fehler von Abonnenten für das Protokoll; nil = verwerfen.</summary>
@@ -80,6 +86,8 @@ type
     class procedure Apply(AControl: TWinControl); static;
     /// <summary>AHandler bei jedem Themenwechsel rufen, bis AOwner sich abmeldet.</summary>
     class procedure Subscribe(AOwner: TObject; const AHandler: TProc); static;
+    /// <summary>Meldet AOwner vom Themenwechsel ab; unbekannte Besitzer und nie angelegte Listen sind ohne
+    /// Wirkung.</summary>
     class procedure Unsubscribe(AOwner: TObject); static;
     /// <summary>True, wenn AOwner angemeldet ist.</summary>
     class function Subscribed(AOwner: TObject): Boolean; static;

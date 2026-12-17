@@ -1,21 +1,23 @@
-﻿unit Atlas.Common.Checks.OrderedRun;
-
-// Arbeit an vielen Einträgen (Dateien eines Prüflaufs) auf mehreren Threads, Ergebnisse in der Reihenfolge der
-// Einträge (#2952).
-//
-// Execute verteilt die Einträge 0 bis ACount - 1 auf Arbeitsthreads. AWork läuft gleichzeitig für verschiedene
-// Einträge und schreibt nur in den eigenen Platz des Eintrags (ein Feld je Index in einem vorher angelegten Array).
-// ADeliver übernimmt das Ergebnis im Thread des Aufrufers, in aufsteigender Reihenfolge und nie gleichzeitig: Alles,
-// was die Ausgabe bestimmt (Ergebnislisten, Fehlermeldungen, Fortschritt), bleibt damit gleich, egal wie viele
-// Threads arbeiten. Mit einem Thread läuft alles im Thread des Aufrufers, Eintrag für Eintrag: AWork, dann ADeliver.
-//
-// Speicher: Die Arbeitsthreads laufen höchstens cAheadPerThread Einträge je Thread vor dem zuletzt übernommenen
-// voraus; so liegen nicht die Texte und Befunde aller Dateien einer großen Prüfung zugleich im Speicher, auch wenn
-// eine Datei lange braucht.
-//
-// Fehler: Löst AWork für einen Eintrag eine Ausnahme aus, nehmen die Threads keine weiteren Einträge mehr an. Der
-// Aufrufer bekommt die Ausnahme erst, nachdem er alle Einträge davor übernommen hat, wie im Lauf mit einem Thread.
-// Alle Arbeitsthreads sind beendet, bevor Execute zurückkehrt, auch bei einer Ausnahme in ADeliver.
+﻿/// <summary>Verteilt Arbeit an vielen Einträgen auf mehrere Threads und liefert die Ergebnisse in der Reihenfolge der
+/// Einträge (#2952).</summary>
+/// <remarks>
+/// Arbeit an vielen Einträgen (Dateien eines Prüflaufs) auf mehreren Threads, Ergebnisse in der Reihenfolge der
+/// Einträge (#2952).
+///
+/// Execute verteilt die Einträge 0 bis ACount - 1 auf Arbeitsthreads. AWork läuft gleichzeitig für verschiedene
+/// Einträge und schreibt nur in den eigenen Platz des Eintrags (ein Feld je Index in einem vorher angelegten Array).
+/// ADeliver übernimmt das Ergebnis im Thread des Aufrufers, in aufsteigender Reihenfolge und nie gleichzeitig: Alles,
+/// was die Ausgabe bestimmt (Ergebnislisten, Fehlermeldungen, Fortschritt), bleibt damit gleich, egal wie viele
+/// Threads arbeiten. Mit einem Thread läuft alles im Thread des Aufrufers, Eintrag für Eintrag: AWork, dann ADeliver.
+///
+/// Speicher: Die Arbeitsthreads laufen höchstens cAheadPerThread Einträge je Thread vor dem zuletzt übernommenen
+/// voraus; so liegen nicht die Texte und Befunde aller Dateien einer großen Prüfung zugleich im Speicher, auch wenn
+/// eine Datei lange braucht.
+///
+/// Fehler: Löst AWork für einen Eintrag eine Ausnahme aus, nehmen die Threads keine weiteren Einträge mehr an. Der
+/// Aufrufer bekommt die Ausnahme erst, nachdem er alle Einträge davor übernommen hat, wie im Lauf mit einem Thread.
+/// Alle Arbeitsthreads sind beendet, bevor Execute zurückkehrt, auch bei einer Ausnahme in ADeliver.</remarks>
+unit Atlas.Common.Checks.OrderedRun;
 
 interface
 
@@ -43,6 +45,7 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Startet den Arbeitsthread sofort; er nimmt Einträge von ARun, bis nichts mehr zu tun ist.</summary>
       constructor Create(ARun: TOrderedRun);
     end;
   private
@@ -58,18 +61,27 @@ type
     FFailures: TArray<TObject>;
     // Ausnahme eines Arbeitsthreads außerhalb von AWork (Take, Finish), die keinem Eintrag gehört.
     FAbortFailure: TObject;
+    /// <summary>Lauf über ACount Einträge, bei dem die Arbeitsthreads höchstens AWindow Einträge vor dem zuletzt
+    /// übergebenen liegen.</summary>
     constructor Create(ACount, AWindow: Integer; const AWork: TOrderedWork);
     /// <summary>Nimmt den nächsten Eintrag; wartet, solange die Arbeitsthreads zu weit vorn liegen. False, wenn
     /// nichts mehr zu tun ist oder der Lauf anhält.</summary>
     function Take(out AIndex: Integer): Boolean;
+    /// <summary>Meldet Eintrag AIndex fertig, mit seiner Ausnahme AFailure (Besitz geht an den Lauf) oder nil; eine
+    /// Ausnahme hält den Lauf an.</summary>
     procedure Finish(AIndex: Integer; AFailure: TObject);
     /// <summary>Hält den Lauf nach einer Ausnahme außerhalb von AWork an; AIndex ist der genommene, noch nicht
     /// fertige Eintrag oder -1. AFailure geht in den Besitz des Laufs.</summary>
     procedure Abort(AIndex: Integer; AFailure: TObject);
     /// <summary>Wartet auf Eintrag AIndex; liefert seine Ausnahme (Besitz geht an den Aufrufer) oder nil.</summary>
     function Await(AIndex: Integer): TObject;
+    /// <summary>Merkt, dass ACount Einträge übergeben sind, und weckt wartende Arbeitsthreads.</summary>
     procedure Delivered(ACount: Integer);
+    /// <summary>Hält den Lauf an: Take liefert danach False, Wartende werden geweckt.</summary>
     procedure Stop;
+    /// <summary>Lässt AThreads Arbeitsthreads arbeiten und übergibt im Thread des Aufrufers jedes Ergebnis in
+    /// Reihenfolge an ADeliver; die Ausnahme eines Eintrags wird dort erneut ausgelöst. Wartet am Ende auf alle
+    /// Threads.</summary>
     procedure Parallel(AThreads: Integer; const ADeliver: TOrderedDeliver);
   public
     destructor Destroy; override;

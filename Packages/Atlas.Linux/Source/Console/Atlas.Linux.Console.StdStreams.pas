@@ -1,12 +1,14 @@
-﻿unit Atlas.Linux.Console.StdStreams;
-
-// Platform-Feature "Console" für Linux (#1109): Gegenstück zu
-// Atlas.Windows.Console.StdStreams. stdin, stdout und stderr sind die
-// Dateideskriptoren 0, 1 und 2. ReserveOutputForProtocol behält eine Kopie von
-// stdout für das Protokoll und legt Deskriptor 1 auf stderr, damit kein
-// Writeln einer Unit die Nachrichten von LSP oder MCP stört. Hat der Client das
-// Leseende geschlossen (EPIPE), meldet der Stream für das Protokoll das als
-// EJsonRpcPeerClosed statt als allgemeinen Schreibfehler.
+﻿/// <summary>Standardströme unter Linux; hält stdout für das Protokoll von LSP und MCP frei (Platform-Feature Console,
+/// #1109).</summary>
+/// <remarks>
+/// Platform-Feature "Console" für Linux (#1109): Gegenstück zu
+/// Atlas.Windows.Console.StdStreams. stdin, stdout und stderr sind die
+/// Dateideskriptoren 0, 1 und 2. ReserveOutputForProtocol behält eine Kopie von
+/// stdout für das Protokoll und legt Deskriptor 1 auf stderr, damit kein
+/// Writeln einer Unit die Nachrichten von LSP oder MCP stört. Hat der Client das
+/// Leseende geschlossen (EPIPE), meldet der Stream für das Protokoll das als
+/// EJsonRpcPeerClosed statt als allgemeinen Schreibfehler.</remarks>
+unit Atlas.Linux.Console.StdStreams;
 
 interface
 

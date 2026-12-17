@@ -69,7 +69,8 @@ uses
   System.IOUtils,
   System.DateUtils,
   Atlas.Common.Documents.AtomicFile,
-  Atlas.Text.Files;
+  Atlas.Text.Files,
+  Atlas.Text.AppData;
 
 { TCoreCompilerEditions }
 
@@ -222,7 +223,7 @@ end;
 
 class function TCoreCompilerEditions.DefaultFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TCompilerEditionCache.cFileName);
 end;
 

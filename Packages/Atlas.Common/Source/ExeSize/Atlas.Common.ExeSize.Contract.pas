@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.ExeSize.Contract;
-
-// Größe der exe nach Units (#559): Typen für die Auswertung der detaillierten Map-Datei (DCC_MapFile=3). Die
-// Segmentliste der Map nennt je Segment die Länge und die Unit („M=“); gezählt wird je Unit nach Klasse (Code,
-// Daten, BSS, TLS).
+﻿/// <summary>Typen für die Größe der exe nach Units (#559) aus der detaillierten Map-Datei.</summary>
+/// <remarks>
+/// Größe der exe nach Units (#559): Typen für die Auswertung der detaillierten Map-Datei (DCC_MapFile=3). Die
+/// Segmentliste der Map nennt je Segment die Länge und die Unit („M=“); gezählt wird je Unit nach Klasse (Code,
+/// Daten, BSS, TLS).</remarks>
+unit Atlas.Common.ExeSize.Contract;
 
 interface
 
 {$SCOPEDENUMS ON}
 
 type
-  /// <summary>Herkunft einer Unit: das Projekt (samt Projektgruppe), eine Bibliothek im Bibliothekspfad (Drittanbieter),
-  /// die Delphi-Installation (RTL, VCL …) oder unbekannt.</summary>
+  /// <summary>Herkunft einer Unit: das Projekt (samt Projektgruppe), eine Bibliothek im Bibliothekspfad
+  /// (Drittanbieter), die Delphi-Installation (RTL, VCL …) oder unbekannt.</summary>
   TExeSizeOrigin = (Project, Library_, Installation, Unknown);
 
   /// <summary>Stand der Map-Datei: Ok (detailliert gelesen), NoMap (keine gefunden), NotDetailed (ohne

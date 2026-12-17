@@ -1,12 +1,14 @@
-﻿unit Atlas.Text.HangReport.Package;
-
-// Liest das Diagnosepaket von „Problem melden“ (#766) für die Auswertung der Hänger (#3636): eine ZIP-Datei mit
-// plugin/atlas.log (Protokoll des Plugins), atlas-diagnosemodus.txt (letzte Diagnosedaten mit dem Bericht der
-// Plugin-Zeiten) und atlas-info.txt (Version von Atlas); andere Dateien (Einstellungen, Serverlogs) bleiben
-// unberührt. Dieselbe Eingabe darf auch eine einzelne Datei sein (atlas.log, ein kopierter Bericht). Die Dateien
-// werden an ihrem Namen erkannt, gleich in welchem Ordner. Ein Fehler liefert einen Grund in Problem, keine
-// Ausnahme. In Atlas.Text, weil Server (MCP analyze_report) und Plugin (Knopf „Auswerten“) dieselben Dateien
-// lesen.
+﻿/// <summary>Liest die für die Hänger-Auswertung nötigen Dateien aus dem ZIP-Diagnosepaket von „Problem melden“ (#766,
+/// #3636).</summary>
+/// <remarks>
+/// Liest das Diagnosepaket von „Problem melden“ (#766) für die Auswertung der Hänger (#3636): eine ZIP-Datei mit
+/// plugin/atlas.log (Protokoll des Plugins), atlas-diagnosemodus.txt (letzte Diagnosedaten mit dem Bericht der
+/// Plugin-Zeiten) und atlas-info.txt (Version von Atlas); andere Dateien (Einstellungen, Serverlogs) bleiben
+/// unberührt. Dieselbe Eingabe darf auch eine einzelne Datei sein (atlas.log, ein kopierter Bericht). Die Dateien
+/// werden an ihrem Namen erkannt, gleich in welchem Ordner. Ein Fehler liefert einen Grund in Problem, keine
+/// Ausnahme. In Atlas.Text, weil Server (MCP analyze_report) und Plugin (Knopf „Auswerten“) dieselben Dateien
+/// lesen.</remarks>
+unit Atlas.Text.HangReport.Package;
 
 interface
 

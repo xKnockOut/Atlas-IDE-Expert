@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.History.Report;
-
-// Antwort von get_symbol_history (#2641): Markdown mit einer Zeile je Commit (Datum, Kennung, was geschah, Zeilen,
-// Autor, erste Zeile der Nachricht), den Issues und der erreichten Grenze; JSON mit denselben Angaben.
+﻿/// <summary>Antwort von get_symbol_history (#2641) als Markdown und JSON: eine Zeile je Commit, Issues und erreichte
+/// Grenze.</summary>
+/// <remarks>
+/// Antwort von get_symbol_history (#2641): Markdown mit einer Zeile je Commit (Datum, Kennung, was geschah, Zeilen,
+/// Autor, erste Zeile der Nachricht), den Issues und der erreichten Grenze; JSON mit denselben Angaben.</remarks>
+unit Atlas.Common.History.Report;
 
 interface
 
@@ -15,7 +17,11 @@ type
     /// <summary>Länge der Kennung eines Git-Commits in der Markdown-Antwort.</summary>
     cShortRevision = 8;
   public
+    /// <summary>Antwort als Text: Kopfzeile, je Ereignis Datum, Kurzkennung, Art, Autor und Betreff, danach Issues,
+    /// Grenze (StopText) und bei SVN ohne Verschiebungen ein Hinweis.</summary>
     class function Markdown(const AResult: TSymbolHistoryResult; ALimit, ATimeoutMs: Integer): string; static;
+    /// <summary>Antwort als JSON-Objekt mit Symbol, Pfad, Versionsverwaltung, Stand, Anzahl, Grenze ALimit, complete
+    /// und den Ereignissen.</summary>
     class function Json(const AResult: TSymbolHistoryResult; ALimit: Integer): string; static;
     /// <summary>Satz zur Grenze AResult.Stop; '' bei None.</summary>
     class function StopText(const AResult: TSymbolHistoryResult; ALimit, ATimeoutMs: Integer): string; static;

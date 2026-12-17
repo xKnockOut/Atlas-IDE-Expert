@@ -1,11 +1,13 @@
-﻿unit Atlas.ToolsApi.Editor.PaintedLine;
-
-// Gemeinsame Vorprüfung für Markierungen im Editor, die auf einem gemerkten
-// Stand der Datei beruhen (Austrittspunkte, Neuzuweisungen, Treffer der
-// Markierung, Ausdruckstyp, Entpacken): gezeichnet wird nur nach dem Zeichnen
-// der Zeile (plsEndPaint), in der gemerkten Datei und nur, wenn die Zeile im
-// Editor noch dem gemerkten Stand entspricht (sonst kommt gleich ein neuer
-// Takt). Nur im Hauptthread.
+﻿/// <summary>Gemeinsame Vorprüfung, ob eine Markierung auf einem gemerkten Dateistand in der gerade gezeichneten Zeile
+/// noch gilt.</summary>
+/// <remarks>
+/// Gemeinsame Vorprüfung für Markierungen im Editor, die auf einem gemerkten
+/// Stand der Datei beruhen (Austrittspunkte, Neuzuweisungen, Treffer der
+/// Markierung, Ausdruckstyp, Entpacken): gezeichnet wird nur nach dem Zeichnen
+/// der Zeile (plsEndPaint), in der gemerkten Datei und nur, wenn die Zeile im
+/// Editor noch dem gemerkten Stand entspricht (sonst kommt gleich ein neuer
+/// Takt). Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Editor.PaintedLine;
 
 interface
 

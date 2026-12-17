@@ -15,12 +15,16 @@ type
     procedure ReportFileNames;
     [Test]
     procedure ReportMarkdownFromAnswer;
+    /// <summary>Berichtsordner unter TAppData.Local\Atlas, nie relativ (#4068).</summary>
+    [Test]
+    procedure DefaultFolderIsUnderLocalAppData;
   end;
 
 implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.AppData,
   Atlas.IDE.Base.Core.MetricsReport;
 
 { TAtlasMetricsReportFileTests }
@@ -36,6 +40,12 @@ begin
   Assert.AreEqual('B' + PathDelim + 'Metriken-Kasse.md',
     TAtlasMetricsReportFile.FileName('B', 'Src' + PathDelim + 'Kasse.dproj'));
   Assert.AreEqual('B' + PathDelim + 'Metriken.md', TAtlasMetricsReportFile.FileName('B' + PathDelim, ''));
+end;
+
+procedure TAtlasMetricsReportFileTests.DefaultFolderIsUnderLocalAppData;
+begin
+  Assert.AreEqual(IncludeTrailingPathDelimiter(TAppData.Local) + 'Atlas' + PathDelim + 'Berichte',
+    TAtlasMetricsReportFile.DefaultFolder);
 end;
 
 procedure TAtlasMetricsReportFileTests.ReportMarkdownFromAnswer;

@@ -1,40 +1,41 @@
-﻿unit Atlas.Common.Metrics.Contract;
-
-// Contract des Platform-Features Metrics (#66): Kennzahlen je Routine.
-//   - Methodenlänge: Codezeilen vom Kopf bis zum end, ohne Leerzeilen,
-//     Kommentare, Direktiven und lokale Routinen (die zählen für sich).
-//   - Verschachtelungstiefe: tiefste Schachtelung von if, case, for, while,
-//     repeat und try; else if bleibt auf der Ebene des if.
-//   - Zyklomatische Komplexität: Start bei 1, je +1 für if, while, repeat,
-//     for, jeden case-Zweig (ohne else), jedes and/or in einer Bedingung,
-//     jedes except on; ein except ohne on zählt einmal.
-//   - Kognitive Komplexität (nach SonarSource): +1 und Schachtelung für if,
-//     case, Schleifen und except; +1 für else und else if; +1 je Folge
-//     gleicher logischer Operatoren in einer Bedingung; +1 für goto.
-//   - Parameteranzahl: Namen in der Parameterliste.
-//   - Operanden einer Bedingung (#980): Glieder der and/or/xor-Kette in
-//     der Bedingung eines if, while, until oder Bedingungsausdrucks, durch
-//     Klammern und not hindurch; je Routine die größte Bedingung.
-//   - Lokale Variablen (#980): Namen im var-Abschnitt der Routine, Inline-
-//     Variablen und for var; lokale Routinen und anonyme Methoden zählen
-//     für sich.
-//   - Ausstiege (#980): Exit und raise im Rumpf (auch raise; im except),
-//     ohne lokale Routinen und anonyme Methoden.
-// Kennzahlen des Aufbaus (#939):
-//   - Klassengröße: Member einer Klasse (auch object): Feldnamen, Methoden,
-//     Properties mit eigenem Typ und class var; Hochstufungen wie
-//     "property Align;" und geschachtelte Typen zählen nicht.
-//   - Unit-Länge: Zeilen bis zum letzten Token (end.).
-//   - uses-Anzahl: Units in allen uses-Klauseln (interface und
-//     implementation).
-//   - Vererbungstiefe (#980): Vorfahren einer Klasse, die nicht aus RTL,
-//     VCL oder anderen Bibliotheken stammen; braucht den Index und steht
-//     darum nicht in TMetricsCalculator.Structure, sondern in
-//     TMetricRules.InheritanceDepths (Rules.Builtin.Metrics).
-//   Unit-Länge und uses-Anzahl nur für Units: Das uses eines Programms oder
-//   einer Bibliothek zählt die Units des Projekts auf.
-// Grenzwerte (Vorgaben aus der Spezifikation, Abschnitt 4.13) stehen in
-// atlas.json bei den Regeln metric-* unter "max" (Atlas.Common.Metrics.Limits).
+﻿/// <summary>Contract des Platform-Features Metrics (#66): Kennzahlen je Routine und ihre Zählweise.</summary>
+/// <remarks>
+/// Contract des Platform-Features Metrics (#66): Kennzahlen je Routine.
+///   - Methodenlänge: Codezeilen vom Kopf bis zum end, ohne Leerzeilen,
+///     Kommentare, Direktiven und lokale Routinen (die zählen für sich).
+///   - Verschachtelungstiefe: tiefste Schachtelung von if, case, for, while,
+///     repeat und try; else if bleibt auf der Ebene des if.
+///   - Zyklomatische Komplexität: Start bei 1, je +1 für if, while, repeat,
+///     for, jeden case-Zweig (ohne else), jedes and/or in einer Bedingung,
+///     jedes except on; ein except ohne on zählt einmal.
+///   - Kognitive Komplexität (nach SonarSource): +1 und Schachtelung für if,
+///     case, Schleifen und except; +1 für else und else if; +1 je Folge
+///     gleicher logischer Operatoren in einer Bedingung; +1 für goto.
+///   - Parameteranzahl: Namen in der Parameterliste.
+///   - Operanden einer Bedingung (#980): Glieder der and/or/xor-Kette in
+///     der Bedingung eines if, while, until oder Bedingungsausdrucks, durch
+///     Klammern und not hindurch; je Routine die größte Bedingung.
+///   - Lokale Variablen (#980): Namen im var-Abschnitt der Routine, Inline-
+///     Variablen und for var; lokale Routinen und anonyme Methoden zählen
+///     für sich.
+///   - Ausstiege (#980): Exit und raise im Rumpf (auch raise; im except),
+///     ohne lokale Routinen und anonyme Methoden.
+/// Kennzahlen des Aufbaus (#939):
+///   - Klassengröße: Member einer Klasse (auch object): Feldnamen, Methoden,
+///     Properties mit eigenem Typ und class var; Hochstufungen wie
+///     "property Align;" und geschachtelte Typen zählen nicht.
+///   - Unit-Länge: Zeilen bis zum letzten Token (end.).
+///   - uses-Anzahl: Units in allen uses-Klauseln (interface und
+///     implementation).
+///   - Vererbungstiefe (#980): Vorfahren einer Klasse, die nicht aus RTL,
+///     VCL oder anderen Bibliotheken stammen; braucht den Index und steht
+///     darum nicht in TMetricsCalculator.Structure, sondern in
+///     TMetricRules.InheritanceDepths (Rules.Builtin.Metrics).
+///   Unit-Länge und uses-Anzahl nur für Units: Das uses eines Programms oder
+///   einer Bibliothek zählt die Units des Projekts auf.
+/// Grenzwerte (Vorgaben aus der Spezifikation, Abschnitt 4.13) stehen in
+/// atlas.json bei den Regeln metric-* unter "max" (Atlas.Common.Metrics.Limits).</remarks>
+unit Atlas.Common.Metrics.Contract;
 
 interface
 
@@ -113,6 +114,7 @@ type
     /// <summary>Pfad für Bericht und JSON (relativ zur Wurzel mit „/“, sonst wie übergeben).</summary>
     Path: string;
     Routines: TArray<TRoutineMetrics>;
+    /// <summary>Setzt Path und Routines unverändert.</summary>
     constructor Create(const APath: string; const ARoutines: TArray<TRoutineMetrics>);
   end;
 

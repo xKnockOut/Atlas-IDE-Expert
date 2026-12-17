@@ -1,7 +1,7 @@
-﻿unit Atlas.ToolsApi.Environment.Registry;
-
-// Registrierungsschlüssel der laufenden IDE (IOTAServices.GetBaseRegistryKey), etwa
-// Software\Embarcadero\BDS\37.0: Projektkontext, Umgebungsvariablen und Einstellungen der IDE lesen darunter.
+﻿/// <summary>Registrierungsschlüssel der laufenden IDE (IOTAServices.GetBaseRegistryKey), etwa
+/// Software\Embarcadero\BDS\37.0: Projektkontext, Umgebungsvariablen und Einstellungen der IDE lesen
+/// darunter.</summary>
+unit Atlas.ToolsApi.Environment.Registry;
 
 interface
 

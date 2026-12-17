@@ -1,8 +1,7 @@
-﻿unit Atlas.Text.LeakReport.Contract;
-
-// Leckbericht beim Programmende (#1875, #74) als Werttypen für Verträge (#3093): Art, Stapelzeile, Zählung, Block,
-// Gruppe und Bericht führen Contracts des Debuggers in ihren Records. Lesen der Texte bleibt in Atlas.Text.LeakReport
-// (dort auch als Alias).
+﻿/// <summary>Leckbericht beim Programmende (#1875, #74) als Werttypen für Verträge (#3093): Art, Stapelzeile, Zählung,
+/// Block, Gruppe und Bericht führen Contracts des Debuggers in ihren Records. Lesen der Texte bleibt in
+/// Atlas.Text.LeakReport (dort auch als Alias).</summary>
+unit Atlas.Text.LeakReport.Contract;
 
 interface
 
@@ -58,6 +57,8 @@ type
     /// <summary>Größen der mittleren und großen Blöcke in Byte.</summary>
     LargeSizes: TArray<Int64>;
     Blocks: TArray<TLeakBlock>;
+    /// <summary>Hat der Bericht weder Zählungen noch große Blöcke noch einzelne Blöcke, also nichts
+    /// Erkanntes?</summary>
     function IsEmpty: Boolean;
     /// <summary>Hat mindestens ein Block einen Aufrufstapel (FullDebugMode)?</summary>
     function HasStacks: Boolean;

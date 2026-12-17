@@ -1,19 +1,21 @@
-﻿unit Atlas.Text.Updates;
-
-// Versionen und Versionsdatei der Update-Prüfung (#495, #1519), gemeinsam für
-// das Plugin (Prüfung, Anzeige) und AtlasUpdate.exe (Laden, Installieren):
-// - Versionen nach SemVer 2.0: Vorabversionen vor der Version, Build-Angabe
-//   ohne Bedeutung.
-// - atlas-version.json des Release-Workflows:
-//     {"version": "2.0.1", "changes": "https://…",
-//      "packages": {"37.0": {"url": "https://…/atlas-ide-expert-2.0.1.zip", "sha256": "…"}},
-//      "source": {"url": "https://…/atlas-ide-expert-2.0.1-src.zip", "sha256": "…"}}
-//   "packages" nennt je CompilerVersion der IDE ein Release-Paket mit BPLs,
-//   Server und Daten; "source" den Quelltext zum Bauen, wenn für die eigene
-//   IDE kein Paket da ist (#1519). Ältere Plugins lesen nur version und
-//   changes. Nur https-Adressen und SHA-256 aus 64 Hexziffern gelten.
-// - Namen der Packages: Datei „Atlas.IDE.Debugger370.bpl“ heißt
-//   „Atlas.IDE.Debugger“; Kern und Verträge sind Pflicht.
+﻿/// <summary>Versionen nach SemVer und die Versionsdatei der Update-Prüfung (#495, #1519) für Plugin und
+/// AtlasUpdate.exe.</summary>
+/// <remarks>
+/// Versionen und Versionsdatei der Update-Prüfung (#495, #1519), gemeinsam für
+/// das Plugin (Prüfung, Anzeige) und AtlasUpdate.exe (Laden, Installieren):
+/// - Versionen nach SemVer 2.0: Vorabversionen vor der Version, Build-Angabe
+///   ohne Bedeutung.
+/// - atlas-version.json des Release-Workflows:
+///     {"version": "2.0.1", "changes": "https://…",
+///      "packages": {"37.0": {"url": "https://…/atlas-ide-expert-2.0.1.zip", "sha256": "…"}},
+///      "source": {"url": "https://…/atlas-ide-expert-2.0.1-src.zip", "sha256": "…"}}
+///   "packages" nennt je CompilerVersion der IDE ein Release-Paket mit BPLs,
+///   Server und Daten; "source" den Quelltext zum Bauen, wenn für die eigene
+///   IDE kein Paket da ist (#1519). Ältere Plugins lesen nur version und
+///   changes. Nur https-Adressen und SHA-256 aus 64 Hexziffern gelten.
+/// - Namen der Packages: Datei „Atlas.IDE.Debugger370.bpl“ heißt
+///   „Atlas.IDE.Debugger“; Kern und Verträge sind Pflicht.</remarks>
+unit Atlas.Text.Updates;
 
 interface
 
@@ -26,6 +28,7 @@ type
     Url: string;
     /// <summary>SHA-256 als 64 Hexziffern, klein geschrieben.</summary>
     Sha256: string;
+    /// <summary>Sichere https-Adresse und eine Prüfsumme aus 64 Hexziffern?</summary>
     function IsValid: Boolean;
   end;
 
@@ -54,6 +57,8 @@ type
     cContractsPackage = 'Atlas.IDE.Contracts';
     cPackagePrefix = 'Atlas.IDE.';
   public
+    /// <summary>Gültige Version nach SemVer 2.0 (Major.Minor.Patch, wahlweise mit Vorabkennung und Build-Angabe), ohne
+    /// „v“ davor.</summary>
     class function IsValidVersion(const AVersion: string): Boolean; static;
     /// <summary>&lt; 0, 0 oder &gt; 0 wie CompareStr; ungültige Versionen sind kleiner als gültige.</summary>
     class function Compare(const A, B: string): Integer; static;
@@ -61,10 +66,13 @@ type
     class function Major(const AVersion: string): Integer; static;
     /// <summary>https-Adresse ohne Leer- und Steuerzeichen.</summary>
     class function IsSafeUrl(const AUrl: string): Boolean; static;
+    /// <summary>Genau 64 Hexziffern (Groß- oder Kleinbuchstaben)?</summary>
     class function IsSha256(const AText: string): Boolean; static;
     /// <summary>Name eines Packages aus Dateiname oder Pfad: ohne Ordner, Endung und Versionsendung
     /// (LIBSUFFIX AUTO, z. B. 370).</summary>
     class function PackageName(const AFileName: string): string; static;
+    /// <summary>Muss das Package immer installiert sein (Atlas.IDE.Base und Atlas.IDE.Contracts)? Name ohne
+    /// Versionsendung, Groß-/Kleinschreibung egal.</summary>
     class function IsRequiredPackage(const AName: string): Boolean; static;
   end;
 
@@ -77,6 +85,7 @@ type
     cStableUrl = cReleasesUrl + '/latest/download/atlas-version.json';
     cPrereleaseUrl = cReleasesUrl + '/download/update-channel/atlas-version-beta.json';
   public
+    /// <summary>Adresse der Versionsdatei: Vorabkanal (cPrereleaseUrl) oder stabiler Kanal (cStableUrl).</summary>
     class function UrlOf(APrerelease: Boolean): string; static;
   end;
 
@@ -96,6 +105,8 @@ type
     /// <summary>False, wenn AJson keine Versionsdatei mit gültiger Version ist. Ungültige Pakete und Quellen
     /// werden übergangen; ohne https-Adresse der Änderungen gilt die Release-Seite (AReleasesUrl/tag/v…).</summary>
     class function TryParse(const AJson, AReleasesUrl: string; out AManifest: TUpdateManifest): Boolean; static;
+    /// <summary>Versionsdatei als JSON (version, changes, packages je IDE, source nur mit Adresse); Gegenstück zum
+    /// Lesen der Versionsdatei.</summary>
     class function ToJson(const AManifest: TUpdateManifest): string; static;
   end;
 

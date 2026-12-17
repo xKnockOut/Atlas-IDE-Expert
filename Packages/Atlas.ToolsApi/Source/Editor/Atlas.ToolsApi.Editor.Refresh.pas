@@ -1,41 +1,42 @@
-﻿unit Atlas.ToolsApi.Editor.Refresh;
-
-// Den obersten Editor neu zeichnen lassen, ohne ein Editorfenster anzulegen
-// (#1233): INTACodeEditorServices.InvalidateTopEditor legt ein neues
-// Editorfenster an, wenn keins offen ist. Beim Beenden baut die IDE die
-// Editorfenster vor den Packages ab; Funktionen, die beim Entladen den Editor
-// neu zeichnen ließen (z. B. DebugAccessViolation, DebugInlineValues), legten
-// so ein frisches EditWindow_0 an. Andere Experten hängen sich mit eigenen
-// Komponenten hinein (Beyond Compare: TBcEditorTabMenu); die IDE gab das
-// Fenster erst nach dem Entladen von deren DLL frei, Zugriffsverletzung in
-// rtl370 (Offset 133BE4). Während der Arbeit öffnete ein Neuzeichnen ohne
-// offenen Editor sonst ein leeres Editorfenster.
-// - Neu gezeichnet wird nur, solange ein Editorfenster (TEditWindow) besteht
-//   und die IDE nicht beendet wird.
-// - Alle Dienste zeichnen den Editor nur hierüber neu;
-//   Tools/Check-WindowHosts.ps1 prüft das.
-// TAtlasIdeEditorCover: oben im Editor überdeckte Zeilen (mitlaufender Kopf,
-// #506). Alle Zeichner malen in plsEndPaint, und die IDE ruft sie je Zeile in
-// der Reihenfolge ihrer Anmeldung auf, Module nach Base. Ihre Zeichnungen
-// (Werte beim Debuggen, Inlay-Hints, Code Lens, Markierungen, Fehlertexte,
-// Besitzhinweise) lagen deshalb über dem Kopf, sobald eine Zeile hinter ihm
-// verschwand. Statt einer Reihenfolge, die keiner in der Hand hat, fragt
-// jeder Zeichner vor dem Malen Covers und lässt überdeckte Zeilen aus. Wer
-// oben Zeilen überdeckt, meldet sich mit SetCovers an (heute nur der Kopf);
-// ohne Anmeldung ist nichts überdeckt.
-// TAtlasEditorCodeClip: Beschnitt auf die Codefläche für jeden Zeichner im
-// Editor (PaintLine, PaintText). Bei waagrechtem Bildlauf übergibt die IDE
-// Zeilen und Läufe ab dem linken Rand und beschneidet den DC nicht;
-// Fehlertext, Inlay-Hints, Marken hinter dem Zeilenende, Wellenlinien und
-// selbst gezeichnete Textläufe lägen sonst über Zeilennummern und
-// Rinnenspalten. Wer in eine Zeile zeichnet, beschneidet über Apply (in
-// seinem SaveDC/RestoreDC) oder Enter/Leave (Check-WindowHosts, code-clip).
-// Enter/Leave sichern nur den Beschnitt, nicht den ganzen DC: Wer über die
-// Canvas zeichnet und dabei Schrift oder Pinsel wechselt, bekäme sonst nach
-// RestoreDC einen Griff zurück, den die VCL inzwischen freigegeben hat. Hier
-// und nicht in einer eigenen Unit, weil fast alle Zeichner diese Unit schon
-// für Covers einbinden.
-// Nur im Hauptthread.
+﻿/// <summary>Lässt den obersten Editor neu zeichnen, ohne dabei ein neues Editorfenster anzulegen (#1233).</summary>
+/// <remarks>
+/// Den obersten Editor neu zeichnen lassen, ohne ein Editorfenster anzulegen
+/// (#1233): INTACodeEditorServices.InvalidateTopEditor legt ein neues
+/// Editorfenster an, wenn keins offen ist. Beim Beenden baut die IDE die
+/// Editorfenster vor den Packages ab; Funktionen, die beim Entladen den Editor
+/// neu zeichnen ließen (z. B. DebugAccessViolation, DebugInlineValues), legten
+/// so ein frisches EditWindow_0 an. Andere Experten hängen sich mit eigenen
+/// Komponenten hinein (Beyond Compare: TBcEditorTabMenu); die IDE gab das
+/// Fenster erst nach dem Entladen von deren DLL frei, Zugriffsverletzung in
+/// rtl370 (Offset 133BE4). Während der Arbeit öffnete ein Neuzeichnen ohne
+/// offenen Editor sonst ein leeres Editorfenster.
+/// - Neu gezeichnet wird nur, solange ein Editorfenster (TEditWindow) besteht
+///   und die IDE nicht beendet wird.
+/// - Alle Dienste zeichnen den Editor nur hierüber neu;
+///   Tools/Check-WindowHosts.ps1 prüft das.
+/// TAtlasIdeEditorCover: oben im Editor überdeckte Zeilen (mitlaufender Kopf,
+/// #506). Alle Zeichner malen in plsEndPaint, und die IDE ruft sie je Zeile in
+/// der Reihenfolge ihrer Anmeldung auf, Module nach Base. Ihre Zeichnungen
+/// (Werte beim Debuggen, Inlay-Hints, Code Lens, Markierungen, Fehlertexte,
+/// Besitzhinweise) lagen deshalb über dem Kopf, sobald eine Zeile hinter ihm
+/// verschwand. Statt einer Reihenfolge, die keiner in der Hand hat, fragt
+/// jeder Zeichner vor dem Malen Covers und lässt überdeckte Zeilen aus. Wer
+/// oben Zeilen überdeckt, meldet sich mit SetCovers an (heute nur der Kopf);
+/// ohne Anmeldung ist nichts überdeckt.
+/// TAtlasEditorCodeClip: Beschnitt auf die Codefläche für jeden Zeichner im
+/// Editor (PaintLine, PaintText). Bei waagrechtem Bildlauf übergibt die IDE
+/// Zeilen und Läufe ab dem linken Rand und beschneidet den DC nicht;
+/// Fehlertext, Inlay-Hints, Marken hinter dem Zeilenende, Wellenlinien und
+/// selbst gezeichnete Textläufe lägen sonst über Zeilennummern und
+/// Rinnenspalten. Wer in eine Zeile zeichnet, beschneidet über Apply (in
+/// seinem SaveDC/RestoreDC) oder Enter/Leave (Check-WindowHosts, code-clip).
+/// Enter/Leave sichern nur den Beschnitt, nicht den ganzen DC: Wer über die
+/// Canvas zeichnet und dabei Schrift oder Pinsel wechselt, bekäme sonst nach
+/// RestoreDC einen Griff zurück, den die VCL inzwischen freigegeben hat. Hier
+/// und nicht in einer eigenen Unit, weil fast alle Zeichner diese Unit schon
+/// für Covers einbinden.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Editor.Refresh;
 
 interface
 
@@ -90,6 +91,7 @@ type
     class function EditorOpen: Boolean; static;
     /// <summary>InvalidateTopEditor, aber nur bei offenem Editorfenster.</summary>
     class procedure InvalidateTop(const AServices: INTACodeEditorServices); overload; static;
+    /// <summary>Wie die Überladung für INTACodeEditorServices, für die Fassung mit Rinnenspalten.</summary>
     class procedure InvalidateTop(const AServices: INTACodeEditorServices280); overload; static;
     /// <summary>Nach Anfordern oder Abgeben einer Rinnenspalte: InvalidateTop und zusätzlich alle Editorflächen
     /// vollständig neu zeichnen. InvalidateTopEditor zeichnet nur die Zeilen neu; die Faltmarken der IDE vom

@@ -35,6 +35,13 @@ type
     procedure ArgumentsCarryUri;
     [Test]
     procedure LogicProviderReadsLikeMarksAndPlan;
+    /// <summary>Die Marke im Editor fragt nur das Interface: Sicht, Beschriftung, Tooltip und Sprung (#3990).
+    /// </summary>
+    [Test]
+    procedure LogicProviderForwardsMarkView;
+    /// <summary>Klick, Rollen, gleiche Zeile und Tooltip-Schritt über das Interface (#3990).</summary>
+    [Test]
+    procedure LogicProviderForwardsPlan;
   end;
 
 implementation
@@ -286,6 +293,48 @@ begin
   Assert.IsTrue(TAtlasOwnershipPlan.MarksFile('C:\P\U.pas') = mLogic.MarksFile('C:\P\U.pas'));
   Assert.IsTrue(TAtlasOwnershipPlan.Wanted(True, True, False) = mLogic.Wanted(True, True, False));
   mMarks := nil;
+end;
+
+procedure TAtlasOwnershipMarksTests.LogicProviderForwardsMarkView;
+var
+  mLogic: IAtlasOwnershipLogic;
+  mMarks: TArray<TAtlasOwnershipMark>;
+  mLine: TArray<TAtlasOwnershipMark>;
+begin
+  mLogic := TAtlasOwnershipLogic.Create;
+  mMarks := mLogic.Parse(cAnswer);
+  Assert.AreEqual(2, Integer(Length(mLogic.Visible(mMarks, False))));
+  Assert.AreEqual(1, Integer(Length(mLogic.Visible(mMarks, True))), 'nur Problemfälle');
+  Assert.AreEqual('FAlt', mLogic.Visible(mMarks, True)[0].Target);
+  mLine := mLogic.AtLine(mMarks, 16, '  FNamen := TStringList.Create;');
+  Assert.AreEqual(1, Integer(Length(mLine)));
+  Assert.AreEqual(0, Integer(Length(mLogic.AtLine(mMarks, 16, '  FNamen := nil;'))), 'Zeile geändert');
+  Assert.AreEqual('frei in Destroy, Z. 22 · besitzt Elemente', mLogic.LineCaption(mLine, Texts));
+  Assert.AreEqual<TAtlasOwnershipTone>(TAtlasOwnershipTone.Safe, mLogic.LineTone(mLine));
+  Assert.AreEqual<TAtlasOwnershipTone>(TAtlasOwnershipTone.Never, mLogic.LineTone(mMarks));
+  Assert.AreEqual(21, mLogic.JumpLine(mLine));
+  Assert.AreEqual('Wer gibt FNamen frei?', mLogic.TipTitle(mLine, Texts));
+  Assert.IsTrue(mLogic.TipText(mLine, Texts).EndsWith('Klick: Zeile 22'), mLogic.TipText(mLine, Texts));
+end;
+
+procedure TAtlasOwnershipMarksTests.LogicProviderForwardsPlan;
+var
+  mLogic: IAtlasOwnershipLogic;
+begin
+  mLogic := TAtlasOwnershipLogic.Create;
+  Assert.IsTrue(mLogic.Wanted(True, True, False));
+  Assert.IsFalse(mLogic.Wanted(True, True, True), 'abgeschaltet');
+  Assert.IsTrue(mLogic.MarksFile('C:\P\App.dpr'));
+  Assert.IsFalse(mLogic.MarksFile('C:\P\Pkg.dpk'));
+  Assert.IsTrue(mLogic.ClickJumps(True, False, True, True));
+  Assert.IsFalse(mLogic.ClickJumps(True, True, True, True), 'mit Strg');
+  Assert.IsTrue(mLogic.ForgetsHits(True, 10, 11));
+  Assert.IsFalse(mLogic.ForgetsHits(True, 10, 10));
+  Assert.AreEqual(1, mLogic.SameLine(TArray<Integer>.Create(4, 7, 9), 7));
+  Assert.AreEqual(-1, mLogic.SameLine(TArray<Integer>.Create(4, 7, 9), 8));
+  Assert.AreEqual(Ord(TAtlasOwnershipTipStep.Show), Ord(mLogic.TipStep(True, False, 1000, 1500, 500)));
+  Assert.AreEqual(Ord(TAtlasOwnershipTipStep.Stay), Ord(mLogic.TipStep(True, False, 1000, 1499, 500)));
+  Assert.AreEqual(Ord(TAtlasOwnershipTipStep.Close), Ord(mLogic.TipStep(False, True, 0, 0, 500)));
 end;
 
 initialization

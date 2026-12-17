@@ -1,45 +1,47 @@
-﻿unit Atlas.Vcl.Forms.Dialog;
-
-// Gemeinsame Basis der im Code gebauten Atlas-Dialoge (#2062). Vorher setzte
-// jeder der 61 Dialoge Rahmen, Position, Schrift und Breite selbst, baute
-// eigene Knopf-Helfer (46 Units) und färbte Fehlertexte mit clRed; 36 Dialoge
-// bekamen nie das Thema der IDE. TAtlasDialog bringt mit:
-// - CreateDialog: CreateNew, bsDialog, poMainFormCenter, Dialogschrift aus
-//   TAtlasUiTheme, Breite in logischen Pixeln (96 dpi), Abo beim Themendienst.
-//   Das Fenster entsteht nur, wenn eine Breite übergeben wird (ClientWidth
-//   braucht es); sonst erst mit dem Dialog selbst. Nachfahren mit eigenem
-//   CreateWnd, Resize oder CreateParams sehen dann ein fertiges Objekt;
-// - DoShow: IDE-Thema an der Wurzel (Kinder erben den Stil), ThemeChanged bei
-//   jedem Wechsel, solange der Dialog lebt; Abmelden im Destroy;
-// - AddRow, AddLabel, AddButtonRow, AddNote: Zeilen von oben nach unten,
-//   Größen in logischen Pixeln, skaliert über das Formular;
-// - FitHeight: Höhe bis unter das letzte Element;
-// - AllowResize: Rahmen ziehbar, die gebaute Größe ist die kleinste; eine
-//   Zeile (Liste, Textfeld) nimmt zusätzliche Höhe, alles darunter bleibt
-//   unten. Felder, die mitwachsen sollen, verankert der Dialog rechts
-//   (FitRight).
-// TAtlasButtonRow misst die Knöpfe nach ihrem Text, TAtlasNoteLabel zeigt
-// Hinweise in der Textfarbe der Palette (Fehler, Warnung, Ok); Hinweise ohne
-// Aussage zeichnet der Stil. Eigene Farben holt ein Dialog in ThemeChanged.
-// TAtlasPopupForm ist die Basis der selbst gezeichneten Fenster, die anders
-// als TAtlasPopupWindow den Fokus nehmen (Erzeugen-Menü, Unit-Suche,
-// Befehlspalette, Komponentensuche, Statusfeld, Schnellschalter,
-// Benachrichtigungen, Beschriftung im Designer): ohne Rahmen, mit Schatten
-// und Dialogschrift, Farben aus TAtlasUiTheme, ohne Fenster im Konstruktor.
-// Rahmenlose Fenster gehören hierher, nicht auf TAtlasDialog mit bsNone.
-// Es setzt keinen VCL-Stil (das Fenster zeichnet alles selbst und behandelt
-// seinen Rand teils selbst), folgt aber jedem Themenwechsel mit neuen Farben.
-// Mit ThemedControls bekommen Knöpfe und Auswahllisten im Fenster das
-// IDE-Thema wie in einem Dialog (vor dem Zeigen und bei jedem Wechsel).
-// Mit Rounded rundet ab Windows 11 der Fenstermanager die Ecken und zeichnet
-// den Rand in der Akzentfarbe (ältere Systeme übergehen beides).
-// Mit PaintsAll füllt Paint die ganze Fläche selbst, und das Fenster löscht
-// seinen Hintergrund nie. Sonst malt der Stil der IDE (ThemedControls hängt
-// ihn ans Fenster) bei jedem Invalidate erst die ganze Fläche leer und am
-// Bildschirm vorbei an der Doppelpufferung; beim Überfahren der Zeilen
-// flackert es. Dismiss schließt ein solches Fenster genau einmal und gibt es
-// frei; TAtlasPopupFormHolder hält höchstens eins davon (Liste über dem
-// Statusfeld) und erfährt, wenn es sich selbst freigibt.
+﻿/// <summary>Gemeinsame Basis der im Code gebauten Atlas-Dialoge (#2062): Rahmen, Position, Schrift, Breite, Knöpfe und
+/// Thema an einer Stelle.</summary>
+/// <remarks>
+/// Gemeinsame Basis der im Code gebauten Atlas-Dialoge (#2062). Vorher setzte
+/// jeder der 61 Dialoge Rahmen, Position, Schrift und Breite selbst, baute
+/// eigene Knopf-Helfer (46 Units) und färbte Fehlertexte mit clRed; 36 Dialoge
+/// bekamen nie das Thema der IDE. TAtlasDialog bringt mit:
+/// - CreateDialog: CreateNew, bsDialog, poMainFormCenter, Dialogschrift aus
+///   TAtlasUiTheme, Breite in logischen Pixeln (96 dpi), Abo beim Themendienst.
+///   Das Fenster entsteht nur, wenn eine Breite übergeben wird (ClientWidth
+///   braucht es); sonst erst mit dem Dialog selbst. Nachfahren mit eigenem
+///   CreateWnd, Resize oder CreateParams sehen dann ein fertiges Objekt;
+/// - DoShow: IDE-Thema an der Wurzel (Kinder erben den Stil), ThemeChanged bei
+///   jedem Wechsel, solange der Dialog lebt; Abmelden im Destroy;
+/// - AddRow, AddLabel, AddButtonRow, AddNote: Zeilen von oben nach unten,
+///   Größen in logischen Pixeln, skaliert über das Formular;
+/// - FitHeight: Höhe bis unter das letzte Element;
+/// - AllowResize: Rahmen ziehbar, die gebaute Größe ist die kleinste; eine
+///   Zeile (Liste, Textfeld) nimmt zusätzliche Höhe, alles darunter bleibt
+///   unten. Felder, die mitwachsen sollen, verankert der Dialog rechts
+///   (FitRight).
+/// TAtlasButtonRow misst die Knöpfe nach ihrem Text, TAtlasNoteLabel zeigt
+/// Hinweise in der Textfarbe der Palette (Fehler, Warnung, Ok); Hinweise ohne
+/// Aussage zeichnet der Stil. Eigene Farben holt ein Dialog in ThemeChanged.
+/// TAtlasPopupForm ist die Basis der selbst gezeichneten Fenster, die anders
+/// als TAtlasPopupWindow den Fokus nehmen (Erzeugen-Menü, Unit-Suche,
+/// Befehlspalette, Komponentensuche, Statusfeld, Schnellschalter,
+/// Benachrichtigungen, Beschriftung im Designer): ohne Rahmen, mit Schatten
+/// und Dialogschrift, Farben aus TAtlasUiTheme, ohne Fenster im Konstruktor.
+/// Rahmenlose Fenster gehören hierher, nicht auf TAtlasDialog mit bsNone.
+/// Es setzt keinen VCL-Stil (das Fenster zeichnet alles selbst und behandelt
+/// seinen Rand teils selbst), folgt aber jedem Themenwechsel mit neuen Farben.
+/// Mit ThemedControls bekommen Knöpfe und Auswahllisten im Fenster das
+/// IDE-Thema wie in einem Dialog (vor dem Zeigen und bei jedem Wechsel).
+/// Mit Rounded rundet ab Windows 11 der Fenstermanager die Ecken und zeichnet
+/// den Rand in der Akzentfarbe (ältere Systeme übergehen beides).
+/// Mit PaintsAll füllt Paint die ganze Fläche selbst, und das Fenster löscht
+/// seinen Hintergrund nie. Sonst malt der Stil der IDE (ThemedControls hängt
+/// ihn ans Fenster) bei jedem Invalidate erst die ganze Fläche leer und am
+/// Bildschirm vorbei an der Doppelpufferung; beim Überfahren der Zeilen
+/// flackert es. Dismiss schließt ein solches Fenster genau einmal und gibt es
+/// frei; TAtlasPopupFormHolder hält höchstens eins davon (Liste über dem
+/// Statusfeld) und erfährt, wenn es sich selbst freigibt.</remarks>
+unit Atlas.Vcl.Forms.Dialog;
 
 interface
 
@@ -84,12 +86,16 @@ type
   TAtlasNoteLabel = class(TLabel)
   private
     FKind: TAtlasSignalKind;
+    /// <summary>Setzt die Schriftfarbe nach Kind aus der Palette; bei Bedeutungen in normaler Textfarbe zeichnet der
+    /// VCL-Stil die Schrift (seFont), sonst die eigene Farbe.</summary>
     procedure ApplyKind;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// <summary>Text und Bedeutung setzen; leerer Text leert die Zeile.</summary>
     procedure ShowNote(const AText: string; AKind: TAtlasSignalKind);
+    /// <summary>Bedeutung der Zeile (etwa Fehler oder Hinweis) aus dem letzten ShowNote; bestimmt die
+    /// Textfarbe.</summary>
     property Kind: TAtlasSignalKind read FKind;
   end;
 
@@ -106,6 +112,8 @@ type
     cFooterButtonMinWidth = 90;
     cFooterButtonHeight = 28;
   private
+    /// <summary>Wendet nach einem Themenwechsel das IDE-Thema auf den Dialog an und ruft ThemeChanged für
+    /// Nachfahren.</summary>
     procedure HandleThemeChanged;
   protected
     /// <summary>Thema anwenden, bevor das Fenster sichtbar wird: Das IDE-Thema setzt StyleName und erzeugt das
@@ -191,7 +199,11 @@ type
     FThemedControls: Boolean;
     FPaintsAll: Boolean;
     FClosing: Boolean;
+    /// <summary>Mit AValue zeichnet das Fenster jeden Pixel selbst: csOpaque, damit Invalidate kein Löschen des
+    /// Hintergrunds anfordert.</summary>
     procedure SetPaintsAll(AValue: Boolean);
+    /// <summary>Übernimmt nach einem Themenwechsel die neuen Farben (mit ThemedControls auch das Thema für die
+    /// Steuerelemente), setzt Rand und Ecken neu, ruft ColorsChanged und zeichnet neu.</summary>
     procedure HandleThemeChanged;
     /// <summary>Runde Ecken und Rand in der Akzentfarbe beim Fenstermanager setzen (nur mit Rounded und Fenster).
     /// </summary>
@@ -212,6 +224,7 @@ type
     /// <summary>Leeres Fenster ohne Rahmen in den Farben AColors (bis zum nächsten Themenwechsel).</summary>
     constructor CreatePopup(AOwner: TComponent; const AColors: TAtlasColors);
     destructor Destroy; override;
+    /// <summary>Farben des Fensters; aus CreatePopup, nach jedem Themenwechsel aus dem IDE-Thema.</summary>
     property Colors: TAtlasColors read FColors;
     /// <summary>Ecken rund und Rand in der Akzentfarbe vom Fenstermanager (ab Windows 11); vor dem Zeigen setzen.
     /// </summary>

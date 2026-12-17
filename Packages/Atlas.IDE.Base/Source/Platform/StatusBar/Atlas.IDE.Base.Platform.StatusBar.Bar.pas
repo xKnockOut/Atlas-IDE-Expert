@@ -87,6 +87,8 @@ type
     /// <summary>Probleme an: Zähler zeigen; sonst fällt das Element weg.</summary>
     FindingsShown: Boolean;
     Counts: TAtlasStatusCounts;
+    /// <summary>„Nur neu“ an (#2374): Die Zähler zählen nur Befunde in geänderten Zeilen; Augensymbol davor.</summary>
+    FindingsNewOnly: Boolean;
     FindingsHint: string;
     LiveText: string;
     LiveHint: string;
@@ -269,6 +271,8 @@ const
   /// <summary>Abstand zwischen Symbol und Zahl der Zähler und nach der Zahl.</summary>
   cKindIconGap = 3;
   cKindGap = 6;
+  /// <summary>Augensymbol vor den Zählern, wenn „Nur neu“ an ist (#2374), wie am Schalter im Fenster.</summary>
+  cNewCodeEye = '◉';
   /// <summary>Abstand zwischen Symbol und Text der Live-Prüfung.</summary>
   cLiveIconGap = 4;
   /// <summary>Abstand nach dem Methodenzeichen und vor den Kennzahlen der Methode.</summary>
@@ -303,6 +307,7 @@ begin
     (BadgeShown = AOther.BadgeShown) and (BadgeCount = AOther.BadgeCount) and (BadgeState = AOther.BadgeState) and
       (BadgeHint = AOther.BadgeHint) and
     (FindingsShown = AOther.FindingsShown) and (FindingsHint = AOther.FindingsHint) and
+    (FindingsNewOnly = AOther.FindingsNewOnly) and
     (LiveText = AOther.LiveText) and (LiveHint = AOther.LiveHint) and (LiveBusy = AOther.LiveBusy) and
     (MethodFound = AOther.MethodFound) and (MethodName = AOther.MethodName) and
     (MethodDetail = AOther.MethodDetail) and (MethodHint = AOther.MethodHint) and (MethodOver = AOther.MethodOver) and
@@ -469,6 +474,9 @@ type
     function IconSize: Integer;
     function TextWidthOf(const AText: string; ABold: Boolean): Integer;
     function KindWidth(AKind: TAtlasFindingKind): Integer;
+    /// <summary>Breite des Augensymbols samt Abstand vor dem ersten Zähler; 0, wenn „Nur neu“ aus ist (#2374).
+    /// </summary>
+    function EyeWidth: Integer;
     function KindWidths: TArray<Integer>;
     /// <summary>Feld mit Symbol bzw. Punkt der Breite AMark und kürzbarem Text.</summary>
     function TextSlot(AMark: Integer; const AText: string; AShrink: Integer): TAtlasStatusSlot;
@@ -494,6 +502,8 @@ type
     procedure Dot(ALeft, ACenter: Integer; AState: TAtlasStatusState);
     procedure Status(const ARect: TRect);
     procedure Badge(const ARect: TRect);
+    /// <summary>Augensymbol von „Nur neu“ (#2374) in ARect; Ergebnis ist seine Breite (0 ohne).</summary>
+    function Eye(const ARect: TRect): Integer;
     procedure Findings(const ARect: TRect);
     procedure Cycle(const ARect: TRect; AColor: TColor);
     procedure Live(const ARect: TRect);
@@ -562,6 +572,15 @@ begin
     Bar.Scale(cKindGap);
 end;
 
+function TAtlasStatusBarMeasure.EyeWidth: Integer;
+begin
+  Result := 0;
+  if Bar.FView.FindingsNewOnly then
+  begin
+    Result := TextWidthOf(cNewCodeEye, False) + Bar.Scale(cKindIconGap);
+  end;
+end;
+
 function TAtlasStatusBarMeasure.KindWidths: TArray<Integer>;
 var
   mIndex: Integer;
@@ -571,6 +590,8 @@ begin
   begin
     Result[mIndex] := KindWidth(cKinds[mIndex]);
   end;
+  // Das Auge gehört zum ersten Zähler: Ein Klick darauf wirkt wie auf ihn.
+  Result[0] := Result[0] + EyeWidth;
 end;
 
 function TAtlasStatusBarMeasure.TextSlot(AMark: Integer; const AText: string; AShrink: Integer): TAtlasStatusSlot;
@@ -783,9 +804,26 @@ begin
   Canvas.Font := Bar.Font;
 end;
 
+function TAtlasStatusBarPainter.Eye(const ARect: TRect): Integer;
+var
+  mRect: TRect;
+begin
+  Result := ARect.Width;
+  mRect := ARect;
+  if Result = 0 then
+  begin
+    Exit;
+  end;
+  Canvas.Font := Bar.Font;
+  Canvas.Font.Color := ToColor(Colors.Text);
+  Canvas.Brush.Style := bsClear;
+  DrawText(Canvas.Handle, PChar(cNewCodeEye), -1, mRect, DT_LEFT or DT_VCENTER or DT_SINGLELINE or
+    DT_NOPREFIX);
+end;
+
 procedure TAtlasStatusBarPainter.Findings(const ARect: TRect);
 var
-  mIndex, mTop, mCount: Integer;
+  mIndex, mTop, mCount, mLeft: Integer;
   mIcon, mPart: TRect;
   mSpans: TArray<TAtlasStatusSpan>;
 begin
@@ -801,7 +839,12 @@ begin
     begin
       Hot(Rect(mSpans[mIndex].Left - Bar.Scale(2), ARect.Top, mSpans[mIndex].Right - Bar.Scale(2), ARect.Bottom));
     end;
-    mIcon := Rect(mSpans[mIndex].Left, mTop, mSpans[mIndex].Left + Measure.IconSize, mTop + Measure.IconSize);
+    mLeft := mSpans[mIndex].Left;
+    if mIndex = 0 then
+    begin
+      mLeft := mLeft + Eye(Rect(mLeft, ARect.Top, mLeft + Measure.EyeWidth, ARect.Bottom));
+    end;
+    mIcon := Rect(mLeft, mTop, mLeft + Measure.IconSize, mTop + Measure.IconSize);
     TAtlasFindingIcon.Draw(Canvas, mIcon, cKinds[mIndex],
       Colors.Signals.Get(TAtlasFindingIcon.SignalOf(cKinds[mIndex])));
     mCount := Bar.FView.Counts[cKinds[mIndex]];

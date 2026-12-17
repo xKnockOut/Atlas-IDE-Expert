@@ -127,7 +127,8 @@ uses
   Atlas.IDE.Debugger.Debug.Hosting.SessionTexts,
   Atlas.IDE.Debugger.Debug.Hosting.SettingsTexts,
   Atlas.Plugin.Calls.Optional,
-  Atlas.ToolsApi.Files.Service;
+  Atlas.ToolsApi.Files.Service,
+  Atlas.Text.AppData;
 
 const
   cHistoryWhat = 'debug reattach';
@@ -136,7 +137,7 @@ const
 
 function HistoryFile: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'),
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'),
     TAtlasIdeDebugReattach.cFileName);
 end;
 

@@ -453,6 +453,13 @@ begin
   Assert.IsTrue(mOptions.IncludeUncommitted);
   // --include-uncommitted gehört hier zu --affected-tests, nicht zu --changed.
   Assert.AreEqual('', mOptions.ChangedRef);
+  // #4053: --units statt einer Basis, fpclist ohne Warnung.
+  mOptions := TCommandLineOptions.Parse(['--affected-tests', '--units', 'Kasse,Lager/Lager.pas', '--format',
+    'fpclist']);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+  Assert.AreEqual('', mOptions.AffectedBase);
+  Assert.AreEqual('Kasse,Lager/Lager.pas', string.Join(',', mOptions.UnitFilter));
+  Assert.AreEqual('fpclist', mOptions.FormatText);
 end;
 
 procedure TCommandLineOptionsTests.ReadsFailOnAndSourceRoot;

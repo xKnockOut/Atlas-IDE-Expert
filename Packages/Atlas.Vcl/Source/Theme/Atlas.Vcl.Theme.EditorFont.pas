@@ -1,10 +1,12 @@
-﻿unit Atlas.Vcl.Theme.EditorFont;
-
-// Fassung der Editorschrift mit fester Schriftart-Auszeichnung für Texte, die
-// Atlas in den Editor zeichnet (Befunde und Werte am Zeilenende, Änderungsmarken,
-// Ausstiegspunkte, Auswahltreffer). Follow baut sie nur neu auf, wenn sich Name,
-// Größe oder DPI der Editorschrift ändern; die Zeichenroutinen rufen es bei
-// jedem Zeichnen. Nur im Hauptthread.
+﻿/// <summary>Hält eine Fassung der Editorschrift für Texte, die Atlas in den Editor zeichnet, und baut sie nur bei
+/// Änderung neu auf.</summary>
+/// <remarks>
+/// Fassung der Editorschrift mit fester Schriftart-Auszeichnung für Texte, die
+/// Atlas in den Editor zeichnet (Befunde und Werte am Zeilenende, Änderungsmarken,
+/// Ausstiegspunkte, Auswahltreffer). Follow baut sie nur neu auf, wenn sich Name,
+/// Größe oder DPI der Editorschrift ändern; die Zeichenroutinen rufen es bei
+/// jedem Zeichnen. Nur im Hauptthread.</remarks>
+unit Atlas.Vcl.Theme.EditorFont;
 
 interface
 

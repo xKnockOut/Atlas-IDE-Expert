@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Monitor.Commands;
-
-// Befehle des Prüffensters von AtlasMonitor (#1900): die zentrale Liste aller Kommandozeilenbefehle von AtlasServer,
-// die das Fenster anbietet, mit Namen in Deutsch und Englisch, Art des Ergebnisses (Befunde, Text, HTML-Seite) und
-// dem Aufbau des Aufrufs je Ziel. Der Aufruf schreibt immer in eine Datei (--output bzw. Berichtsdatei), damit der
-// Monitor stdout nicht lesen muss. „Aufruf kopieren“ zeigt denselben Aufruf ohne die Ausgabedatei für die CI.
-// Ein Test vergleicht die Schalter hier mit denen der Befehlszeile des Servers, damit neue Befehle nachgezogen
-// werden (Covered + Skipped = alle).
+﻿/// <summary>Befehle des Prüffensters von AtlasMonitor (#1900): Liste der angebotenen Kommandozeilenbefehle mit Namen,
+/// Ergebnisart und Optionen.</summary>
+/// <remarks>
+/// Befehle des Prüffensters von AtlasMonitor (#1900): die zentrale Liste aller Kommandozeilenbefehle von AtlasServer,
+/// die das Fenster anbietet, mit Namen in Deutsch und Englisch, Art des Ergebnisses (Befunde, Text, HTML-Seite) und
+/// dem Aufbau des Aufrufs je Ziel. Der Aufruf schreibt immer in eine Datei (--output bzw. Berichtsdatei), damit der
+/// Monitor stdout nicht lesen muss. „Aufruf kopieren“ zeigt denselben Aufruf ohne die Ausgabedatei für die CI.
+/// Ein Test vergleicht die Schalter hier mit denen der Befehlszeile des Servers, damit neue Befehle nachgezogen
+/// werden (Covered + Skipped = alle).</remarks>
+unit Atlas.Common.Monitor.Commands;
 
 interface
 
@@ -61,6 +63,8 @@ type
   public
     /// <summary>Name im Fenster, z. B. „Prüfen“.</summary>
     class function Text(ACommand: TMonitorCommand): string; static;
+    /// <summary>Art der Ausgabe: Befundliste für Prüfen, HTML für Architektur, Architekturvergleich und Hotspots, sonst
+    /// Text.</summary>
     class function OutputKind(ACommand: TMonitorCommand): TMonitorOutputKind; static;
     /// <summary>Braucht der Befehl ein Ziel (Ordner, Projekt, Gruppe, Datei)? Nur --replay nicht.</summary>
     class function NeedsTarget(ACommand: TMonitorCommand): Boolean; static;
@@ -375,7 +379,8 @@ begin
   // get_index_coverage, auch mit --section; Vergleich mit der Compiler-XML: --index-verify; CI-Prüfungen der
   // Plugin-Packages für Entwickler von Atlas und KI-Assistenten: --check-ci; Befund-Cache abschalten und
   // nachprüfen für CI und Fehlersuche, #3957; Testabdeckung aus Measure-Coverage.sh für CI und KI-Assistenten:
-  // --coverage, --area, --unit, #4054; Dateiformat für CI und KI-Assistenten: --check-file-format, #4055).
+  // --coverage, --area, --unit, #4054; Dateiformat für CI und KI-Assistenten: --check-file-format, #4055;
+  // Sichtbarkeit der Doku-Abdeckung: --doc-visibility, #4023).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
     '--suppression-patterns', '--baseline-report', '--prune-baseline', '--min-pattern-size', '--fail-on-match',
@@ -386,7 +391,7 @@ begin
     '--sbom', '--sbom-format', '--config', '--platform', '--map', '--vulnerabilities', '--index-coverage',
     '--section',
     '--index-verify', '--index-verify-report', '--no-findings-cache', '--verify-findings-cache', '--coverage', '--area',
-    '--unit', '--check-file-format');
+    '--unit', '--check-file-format', '--doc-visibility');
 end;
 
 initialization

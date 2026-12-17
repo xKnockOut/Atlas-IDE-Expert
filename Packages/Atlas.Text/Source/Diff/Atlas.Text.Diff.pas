@@ -1,11 +1,12 @@
-﻿unit Atlas.Text.Diff;
-
-// Zeilenvergleich (gemeinsam für Server und Plugin): gleicher Anfang
-// und gleiches Ende, geänderte Blöcke über die längste gemeinsame Teilfolge
-// und eine lesbare Ausgabe „Zeile n:“ bzw. „ab Zeile n:“ mit "- " alt und
-// "+ " neu. Wer die Zeilen wie trennt, entscheidet der Aufrufer
-// (TTextLines.SplitLines oder SplitKeepingBreaks). Unified liefert dieselben
-// Blöcke als vereinigten Diff wie "diff -u" (#1358).
+﻿/// <summary>Zeilenvergleich zweier Texte mit lesbarer Ausgabe der geänderten Blöcke (Server und Plugin).</summary>
+/// <remarks>
+/// Zeilenvergleich (gemeinsam für Server und Plugin): gleicher Anfang
+/// und gleiches Ende, geänderte Blöcke über die längste gemeinsame Teilfolge
+/// und eine lesbare Ausgabe „Zeile n:“ bzw. „ab Zeile n:“ mit "- " alt und
+/// "+ " neu. Wer die Zeilen wie trennt, entscheidet der Aufrufer
+/// (TTextLines.SplitLines oder SplitKeepingBreaks). Unified liefert dieselben
+/// Blöcke als vereinigten Diff wie "diff -u" (#1358).</remarks>
+unit Atlas.Text.Diff;
 
 interface
 

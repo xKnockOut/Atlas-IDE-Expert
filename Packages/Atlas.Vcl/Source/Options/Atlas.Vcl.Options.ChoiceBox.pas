@@ -1,7 +1,9 @@
-﻿unit Atlas.Vcl.Options.ChoiceBox;
-
-// Auswahlliste der Optionsseiten (eigene Unit, damit Dialoge der Seite sie
-// nutzen, ohne die Seite einzubinden, #1450).
+﻿/// <summary>Auswahlliste der Optionsseiten, als eigene Unit für Dialoge, die die Seite nicht einbinden sollen
+/// (#1450).</summary>
+/// <remarks>
+/// Auswahlliste der Optionsseiten (eigene Unit, damit Dialoge der Seite sie
+/// nutzen, ohne die Seite einzubinden, #1450).</remarks>
+unit Atlas.Vcl.Options.ChoiceBox;
 
 interface
 
@@ -15,7 +17,9 @@ type
   /// sichern es in DestroyWnd.</summary>
   TAtlasHeldChoiceBox = class(TComboBox)
   private
+    /// <summary>Mit Fenster ItemIndex, sonst der gemerkte Wert; -1 = keine Auswahl.</summary>
     function GetChoice: Integer;
+    /// <summary>Merkt AValue für die Zeit ohne Fenster und setzt mit Fenster zugleich ItemIndex.</summary>
     procedure SetChoice(AValue: Integer);
   protected
     /// <summary>Auswahl ohne Fenster, -1 = keine.</summary>
@@ -40,6 +44,8 @@ type
     procedure DestroyWnd; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Übernimmt die Einträge AItems; mit Fenster sofort in die Liste, Auswahl und freie Eingabe bleiben. Ohne
+    /// Fenster folgen sie in CreateWnd.</summary>
     procedure SetChoices(const AItems: array of string);
   end;
 

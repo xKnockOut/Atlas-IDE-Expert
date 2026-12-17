@@ -1,29 +1,30 @@
-﻿unit Atlas.ToolsApi.Designer.View;
-
-// Zeigt ein Editorfenster gerade den Formular-Designer statt des Code-Editors
-// (#1442)? Im eingebetteten Designer liegen Editor und Designer im selben
-// Editorfenster; die Leisten über dem Editor (TAtlasEditorBarHost) blenden
-// sich danach ein und aus: Brotkrumen und Editorleiste nur im Code, die
-// Designer-Leiste nur im Designer.
-// - Formulare und Frames: Der Designer zeigt ein Editorfenster, wenn das
-//   Fenster der Wurzel eines Formular-Editors (IOTAFormEditor) sichtbar ist
-//   und unter dem Fenster des Editorfensters liegt. Verglichen wird über die
-//   Fenster von Windows, nicht über Parent der VCL: Der eingebettete Designer
-//   hängt das Formular nicht als VCL-Kind ein, GetParentForm der Wurzel ist
-//   das Formular selbst (Fehler der ersten Fassung). Im Code-Reiter ist die
-//   Designfläche verborgen und damit auch die Wurzel.
-// - Datenmodul (Wurzel ohne Fenster): Der aktuelle Editor des aktuellen
-//   Moduls (IOTAModuleServices.CurrentModule.CurrentEditor) ist der
-//   Formular-Editor, und das Editorfenster ist das vorderste.
-// - Code (CodeShown): Das Steuerelement des Editors ist sichtbar und nicht
-//   verdeckt. Die Willkommensseite der IDE und der Designer liegen im selben
-//   Editorfenster über bzw. statt dem Editor; dort sind Brotkrumen und
-//   Editorleiste fehl am Platz (#1442). Verdeckt heißt: Geht man von der Mitte
-//   des Editors aus durch die Kindfenster des Editorfensters (Z-Reihenfolge),
-//   landet man nicht beim Editor.
-// - Ein frei schwebender Designer (eingebetteter Designer aus) liegt in einem
-//   eigenen Fenster; das Editorfenster zeigt dann weiter Code.
-// Nur im Hauptthread.
+﻿/// <summary>Erkennt, ob ein Editorfenster gerade den Formular-Designer statt des Code-Editors zeigt (#1442).</summary>
+/// <remarks>
+/// Zeigt ein Editorfenster gerade den Formular-Designer statt des Code-Editors
+/// (#1442)? Im eingebetteten Designer liegen Editor und Designer im selben
+/// Editorfenster; die Leisten über dem Editor (TAtlasEditorBarHost) blenden
+/// sich danach ein und aus: Brotkrumen und Editorleiste nur im Code, die
+/// Designer-Leiste nur im Designer.
+/// - Formulare und Frames: Der Designer zeigt ein Editorfenster, wenn das
+///   Fenster der Wurzel eines Formular-Editors (IOTAFormEditor) sichtbar ist
+///   und unter dem Fenster des Editorfensters liegt. Verglichen wird über die
+///   Fenster von Windows, nicht über Parent der VCL: Der eingebettete Designer
+///   hängt das Formular nicht als VCL-Kind ein, GetParentForm der Wurzel ist
+///   das Formular selbst (Fehler der ersten Fassung). Im Code-Reiter ist die
+///   Designfläche verborgen und damit auch die Wurzel.
+/// - Datenmodul (Wurzel ohne Fenster): Der aktuelle Editor des aktuellen
+///   Moduls (IOTAModuleServices.CurrentModule.CurrentEditor) ist der
+///   Formular-Editor, und das Editorfenster ist das vorderste.
+/// - Code (CodeShown): Das Steuerelement des Editors ist sichtbar und nicht
+///   verdeckt. Die Willkommensseite der IDE und der Designer liegen im selben
+///   Editorfenster über bzw. statt dem Editor; dort sind Brotkrumen und
+///   Editorleiste fehl am Platz (#1442). Verdeckt heißt: Geht man von der Mitte
+///   des Editors aus durch die Kindfenster des Editorfensters (Z-Reihenfolge),
+///   landet man nicht beim Editor.
+/// - Ein frei schwebender Designer (eingebetteter Designer aus) liegt in einem
+///   eigenen Fenster; das Editorfenster zeigt dann weiter Code.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Designer.View;
 
 interface
 
@@ -39,7 +40,11 @@ type
     FForeignLogged: Boolean;
     FCoveredLogged: Boolean;
   private
+    /// <summary>Ist das Fenster des Formulars ARoot sichtbar und liegt im Editorfenster AWindow? Ein sichtbares
+    /// Formular woanders (schwebender Designer) wird einmal protokolliert.</summary>
     class function RootWindowShown(ARoot: TComponent; AWindow: THandle): Boolean; static;
+    /// <summary>Formular-Editor von AModule, dessen Formular gerade im Editorfenster AWindow zu sehen ist; nil
+    /// ohne.</summary>
     class function FormEditorShownIn(const AModule: IOTAModule; AWindow: THandle): IOTAFormEditor; static;
   public
     /// <summary>Formular-Editor, den der Designer gerade im vordersten Editorfenster zeigt; sonst nil.</summary>

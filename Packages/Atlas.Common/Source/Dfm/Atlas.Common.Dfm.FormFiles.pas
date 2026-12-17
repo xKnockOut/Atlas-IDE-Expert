@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Dfm.FormFiles;
-
-// Zuordnung von Formulardateien und Units (#87). FireMonkey legt Plattformansichten als
-// Unit1.Windows.fmx, Unit1.Android.fmx usw. an; sie gehören zu Unit1.pas, nicht zu
-// Unit1.Windows.pas. Die Unit bindet sie mit {$R *.Windows.fmx MSWINDOWS} ein.
+﻿/// <summary>Ordnet Formulardateien und Units einander zu, auch FireMonkey-Plattformansichten wie Unit1.Windows.fmx
+/// (#87).</summary>
+/// <remarks>
+/// Zuordnung von Formulardateien und Units (#87). FireMonkey legt Plattformansichten als
+/// Unit1.Windows.fmx, Unit1.Android.fmx usw. an; sie gehören zu Unit1.pas, nicht zu
+/// Unit1.Windows.pas. Die Unit bindet sie mit {$R *.Windows.fmx MSWINDOWS} ein.</remarks>
+unit Atlas.Common.Dfm.FormFiles;
 
 interface
 

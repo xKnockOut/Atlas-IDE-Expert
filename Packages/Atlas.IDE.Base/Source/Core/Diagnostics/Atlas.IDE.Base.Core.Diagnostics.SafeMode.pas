@@ -134,7 +134,8 @@ uses
   Atlas.Plugin.Settings.Access,
   Atlas.IDE.Base.Platform.Diagnostics.Edition,
   Atlas.Text.Files,
-  Atlas.Plugin.Files.Contract;
+  Atlas.Plugin.Files.Contract,
+  Atlas.Text.AppData;
 
 const
   // Winapi.Windows kennt die Konstante nicht (ab Windows Vista).
@@ -408,7 +409,7 @@ end;
 
 class function TAtlasIdeSafeMode.DefaultFolder: string;
 begin
-  Result := TPath.Combine(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas'), 'Session');
+  Result := TPath.Combine(TPath.Combine(TAppData.Local, 'Atlas'), 'Session');
 end;
 
 procedure TAtlasIdeSafeMode.Start(const AFolder: string; const ARegistry: IAtlasStatusRegistry);

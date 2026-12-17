@@ -1,8 +1,7 @@
-﻿unit Atlas.Text.Locked;
-
-// Sperren für Server und Plugin: Felder unter der Sperre ihres Besitzers lesen (Getter, die nur ein Feld unter
-// einer TCriticalSection oder einem Monitor kopieren oder Einträge zählen, schreiben das mit einer Zeile statt
-// Enter/try/finally/Leave) und Sperrobjekte für Daten anlegen, die ein ganzer Prozess teilt.
+﻿/// <summary>Sperren für Server und Plugin: Felder unter der Sperre ihres Besitzers lesen (Getter, die nur ein Feld
+/// unter einer TCriticalSection oder einem Monitor kopieren oder Einträge zählen, schreiben das mit einer Zeile statt
+/// Enter/try/finally/Leave) und Sperrobjekte für Daten anlegen, die ein ganzer Prozess teilt.</summary>
+unit Atlas.Text.Locked;
 
 interface
 

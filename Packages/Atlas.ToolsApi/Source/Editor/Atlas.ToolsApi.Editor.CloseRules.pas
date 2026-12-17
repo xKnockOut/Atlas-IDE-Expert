@@ -1,24 +1,26 @@
-﻿unit Atlas.ToolsApi.Editor.CloseRules;
-
-// Schließlogik der Atlas-Fenster (#414, ARG-009) ohne IDE und ohne VCL:
-//
-// | Ereignis                          | Popup    | Parameter-Hint                     | Tooltip           |
-// |-----------------------------------|----------|------------------------------------|-------------------|
-// | Esc                               | schließt | schließt (wenn kein Popup offen)   | schließt          |
-// | Übernahme eines Eintrags          | schließt | bleibt bzw. öffnet (#429)          | –                 |
-// | Cursor verlässt Wort bzw. Aufruf  | schließt | schließt                           | schließt          |
-// | Fokus weg, IDE inaktiv            | schließt | schließt                           | schließt          |
-// | Editor scrollt                    | schließt | wandert mit, schließt außer Sicht  | schließt          |
-// | Größe ändert sich, Tab-Wechsel    | schließt | schließt                           | schließt          |
-// | Maus verlässt Bezeichner und Tip  | –        | –                                  | nach 300 ms       |
-//
-// Tooltips an Symbolen in Rinne und Atlas-Spalte (TAtlasSymbolTipLeave) schließen
-// ebenso erst 300 ms, nachdem die Maus Symbol und Tooltip verlassen hat: So
-// erreicht sie die Links im Tooltip („Alle Code-Aktionen …“).
-//
-// Die Editor-Units lesen den Zustand (Application.Active, GetFocus, TopRow …)
-// und fragen hier, ob und warum geschlossen wird. Esc und Übernahme regeln
-// der Controller der Vervollständigung und die Tastenreihenfolge (#410).
+﻿/// <summary>Schließregeln der Atlas-Fenster (Popup, Parameter-Hint, Tooltip) je Ereignis, ohne IDE und VCL
+/// (#414).</summary>
+/// <remarks>
+/// Schließlogik der Atlas-Fenster (#414, ARG-009) ohne IDE und ohne VCL:
+///
+/// | Ereignis                          | Popup    | Parameter-Hint                     | Tooltip           |
+/// |-----------------------------------|----------|------------------------------------|-------------------|
+/// | Esc                               | schließt | schließt (wenn kein Popup offen)   | schließt          |
+/// | Übernahme eines Eintrags          | schließt | bleibt bzw. öffnet (#429)          | –                 |
+/// | Cursor verlässt Wort bzw. Aufruf  | schließt | schließt                           | schließt          |
+/// | Fokus weg, IDE inaktiv            | schließt | schließt                           | schließt          |
+/// | Editor scrollt                    | schließt | wandert mit, schließt außer Sicht  | schließt          |
+/// | Größe ändert sich, Tab-Wechsel    | schließt | schließt                           | schließt          |
+/// | Maus verlässt Bezeichner und Tip  | –        | –                                  | nach 300 ms       |
+///
+/// Tooltips an Symbolen in Rinne und Atlas-Spalte (TAtlasSymbolTipLeave) schließen
+/// ebenso erst 300 ms, nachdem die Maus Symbol und Tooltip verlassen hat: So
+/// erreicht sie die Links im Tooltip („Alle Code-Aktionen …“).
+///
+/// Die Editor-Units lesen den Zustand (Application.Active, GetFocus, TopRow …)
+/// und fragen hier, ob und warum geschlossen wird. Esc und Übernahme regeln
+/// der Controller der Vervollständigung und die Tastenreihenfolge (#410).</remarks>
+unit Atlas.ToolsApi.Editor.CloseRules;
 
 interface
 
@@ -70,6 +72,8 @@ type
     /// </summary>
     cTooltipShowDelayMs = 500;
   private
+    /// <summary>Gemeinsame Prüfung aller Fenster gegen den Stand beim Öffnen, in dieser Reihenfolge: IDE inaktiv, Fokus
+    /// gewechselt, andere Datei, Größe geändert; None, wenn nichts davon.</summary>
     class function Window(const AOpened, ANow: TAtlasEditorWindowState): TAtlasCloseReason; static;
   public
     /// <summary>Popup der Vervollständigung: IDE inaktiv, Fokus, Tab, Größe, Scrollen.</summary>

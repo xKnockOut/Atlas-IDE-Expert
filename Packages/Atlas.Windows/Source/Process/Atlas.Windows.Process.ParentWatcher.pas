@@ -1,8 +1,10 @@
-﻿unit Atlas.Windows.Process.ParentWatcher;
-
-// Überwacht den Editor-Prozess (#283): Endet er, ohne den Server sauber zu
-// beenden (Absturz, Task-Manager), meldet ein Hintergrund-Thread das über
-// OnExited, damit der Server nicht verwaist weiterläuft.
+﻿/// <summary>Meldet unter Windows aus einem Hintergrund-Thread, dass der Editor-Prozess ohne sauberes Beenden geendet
+/// hat (#283).</summary>
+/// <remarks>
+/// Überwacht den Editor-Prozess (#283): Endet er, ohne den Server sauber zu
+/// beenden (Absturz, Task-Manager), meldet ein Hintergrund-Thread das über
+/// OnExited, damit der Server nicht verwaist weiterläuft.</remarks>
+unit Atlas.Windows.Process.ParentWatcher;
 
 interface
 

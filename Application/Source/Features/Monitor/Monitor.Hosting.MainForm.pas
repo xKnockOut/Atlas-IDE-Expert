@@ -126,7 +126,8 @@ uses
   System.IOUtils,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Monitor.Texts,
-  Atlas.Windows.Monitor.System;
+  Atlas.Windows.Monitor.System,
+  Atlas.Text.AppData;
 
 const
   cRefreshMs = 2000;
@@ -472,7 +473,7 @@ begin
   Position := poScreenCenter;
   OnCloseQuery := FormCloseQuery;
   FStatusRoot := TIndexCacheDirectory.DefaultRoot;
-  FSettingsFile := TMonitorSettings.FileIn(GetEnvironmentVariable('APPDATA'));
+  FSettingsFile := TMonitorSettings.FileIn(TAppData.Roaming);
   FSettings := TMonitorSettings.Load(FSettingsFile);
   for mHealth := Low(TMonitorHealth) to High(TMonitorHealth) do
   begin

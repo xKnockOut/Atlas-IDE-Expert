@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Logging.EntryText;
-
-// Klartext eines Logeintrags (#1478): Der Text eines TLogEntry trägt die
-// Kennzeichen für Namen, Pfade und fremden Text (Atlas.Text.LogMarks). Senken,
-// die für Menschen am selben Rechner schreiben (stderr, Debug-Ausgabe,
-// window/logMessage), entfernen sie hier; Senken für weitergegebene Dateien
-// ersetzen sie vorher über den Anonymisierer (TTransformLogSink).
+﻿/// <summary>Klartext eines Logeintrags (#1478): entfernt die Kennzeichen für Namen, Pfade und fremden Text für Senken
+/// am selben Rechner.</summary>
+/// <remarks>
+/// Klartext eines Logeintrags (#1478): Der Text eines TLogEntry trägt die
+/// Kennzeichen für Namen, Pfade und fremden Text (Atlas.Text.LogMarks). Senken,
+/// die für Menschen am selben Rechner schreiben (stderr, Debug-Ausgabe,
+/// window/logMessage), entfernen sie hier; Senken für weitergegebene Dateien
+/// ersetzen sie vorher über den Anonymisierer (TTransformLogSink).</remarks>
+unit Atlas.Common.Logging.EntryText;
 
 interface
 

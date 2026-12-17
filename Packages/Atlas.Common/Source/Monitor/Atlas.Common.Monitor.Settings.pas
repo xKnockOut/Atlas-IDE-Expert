@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Monitor.Settings;
-
-// Einstellungen von AtlasMonitor (#1901) in einer eigenen Datei des Programms, %APPDATA%\Atlas\monitor.json:
-// monitor.trayIcon (Symbol im Infobereich, Vorgabe an) und monitor.startWithWindows (Vorgabe aus). Lesen ist
-// nachsichtig: Fehlt die Datei oder ein Schlüssel, gilt die Vorgabe; unbekannte Schlüssel bleiben beim Speichern
-// erhalten. Der Abschnitt "check" hält den Stand des Prüffensters (#1900: Ziele, Befehl, Optionen, Editor). Dazu die
-// Sprache des Programms: --locale, sonst language aus settings.json, sonst die Sprache von Windows.
+﻿/// <summary>Einstellungen von AtlasMonitor (#1901) in monitor.json: Symbol im Infobereich und Start mit Windows;
+/// nachsichtig gelesen.</summary>
+/// <remarks>
+/// Einstellungen von AtlasMonitor (#1901) in einer eigenen Datei des Programms, %APPDATA%\Atlas\monitor.json:
+/// monitor.trayIcon (Symbol im Infobereich, Vorgabe an) und monitor.startWithWindows (Vorgabe aus). Lesen ist
+/// nachsichtig: Fehlt die Datei oder ein Schlüssel, gilt die Vorgabe; unbekannte Schlüssel bleiben beim Speichern
+/// erhalten. Der Abschnitt "check" hält den Stand des Prüffensters (#1900: Ziele, Befehl, Optionen, Editor). Dazu die
+/// Sprache des Programms: --locale, sonst language aus settings.json, sonst die Sprache von Windows.</remarks>
+unit Atlas.Common.Monitor.Settings;
 
 interface
 
@@ -22,6 +24,8 @@ type
     StartWithWindows: Boolean;
     /// <summary>Stand des Prüffensters (#1900).</summary>
     Check: TMonitorCheckState;
+    /// <summary>Vorgaben: Symbol im Infobereich an, Start mit Windows aus, Prüffenster mit
+    /// TMonitorCheckState.Defaults.</summary>
     class function Defaults: TMonitorSettings; static;
     /// <summary>Einstellungen aus dem Text einer monitor.json; Vorgaben für fehlende oder ungültige Werte.</summary>
     class function FromText(const AText: string): TMonitorSettings; static;

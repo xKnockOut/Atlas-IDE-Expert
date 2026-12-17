@@ -86,8 +86,8 @@ type
     /// <summary>AStore: Ablage; AAsk: Frage der Shell (fehlt sie, startet ohne Zustimmung nichts).</summary>
     constructor Create(const AStore: IAtlasTaskTrustStore; const AAsk: TAtlasTaskTrustAsk);
     destructor Destroy; override;
-    /// <summary>Datei der Ablage im Benutzerprofil (%APPDATA%\Atlas; ohne APPDATA TPath.GetHomePath), immer
-    /// absolut.</summary>
+    /// <summary>Datei der Ablage im Benutzerprofil (%APPDATA%\Atlas; ohne APPDATA der Rückfall von TAppData.Roaming),
+    /// immer absolut.</summary>
     class function StoreFile: string; static;
     /// <summary>Ist die Umgebungsvariable ATLAS_TASK_TRUST=allow gesetzt (unbeaufsichtigter Lauf)?</summary>
     class function UnattendedFromEnvironment: Boolean; static;
@@ -117,7 +117,8 @@ uses
   System.Hash,
   System.IOUtils,
   System.JSON,
-  Atlas.Plugin.Files.DataFile;
+  Atlas.Plugin.Files.DataFile,
+  Atlas.Text.AppData;
 
 const
   cStoreWhat = 'Zustimmung zu Projektaufgaben';
@@ -289,17 +290,10 @@ begin
 end;
 
 class function TAtlasTaskTrust.StoreFile: string;
-var
-  mProfile: string;
 begin
-  // Ohne APPDATA wäre der Pfad relativ und die Ablage läge im aktuellen Ordner (in der IDE oft der
-  // Projektordner); dann gilt der Ordner des Benutzerprofils laut System.
-  mProfile := GetEnvironmentVariable('APPDATA');
-  if mProfile = '' then
-  begin
-    mProfile := TPath.GetHomePath;
-  end;
-  Result := TPath.Combine(TPath.Combine(mProfile, 'Atlas'), cFileName);
+  // TAppData.Roaming ist immer absolut (#4068): ohne APPDATA läge die Ablage sonst im aktuellen Ordner, in der IDE
+  // oft der Projektordner.
+  Result := TPath.Combine(TPath.Combine(TAppData.Roaming, 'Atlas'), cFileName);
 end;
 
 class function TAtlasTaskTrust.UnattendedFromEnvironment: Boolean;

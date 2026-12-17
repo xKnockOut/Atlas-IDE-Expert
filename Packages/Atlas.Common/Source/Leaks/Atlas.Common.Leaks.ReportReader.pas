@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Leaks.ReportReader;
-
-// Liest den Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1, TAllocationTrace.Report) für das Leck-Rückspiel
-// (#3840). Der Bericht ist Text: je Stapel eine Kopfzeile "96 Bytes in 2 Blöcken angelegt bei:" (bzw. "vergrößert
-// bei"), darunter eine Zeile je Rahmen, "Modul+$Offset" und, wenn die Map beim Test geladen war, dahinter
-// "Routine (Datei.pas:Zeile)". Rahmen ohne aufgelöste Stelle löst die Map-Datei aus --map auf. Alle anderen Zeilen
-// (Setup/Test/TearDown, Zähler der Aufzeichnung) und Stapel, die der Bericht nur zählt, bleiben unberührt; die
-// gezählten melden OmittedStacks.
+﻿/// <summary>Liest den Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1) als Stapel mit Größe und Zahl der Blöcke
+/// (#3840).</summary>
+/// <remarks>
+/// Liest den Leckbericht eines Testlaufs (ATLAS_LEAK_TRACE=1, TAllocationTrace.Report) für das Leck-Rückspiel
+/// (#3840). Der Bericht ist Text: je Stapel eine Kopfzeile "96 Bytes in 2 Blöcken angelegt bei:" (bzw. "vergrößert
+/// bei"), darunter eine Zeile je Rahmen, "Modul+$Offset" und, wenn die Map beim Test geladen war, dahinter
+/// "Routine (Datei.pas:Zeile)". Rahmen ohne aufgelöste Stelle löst die Map-Datei aus --map auf. Alle anderen Zeilen
+/// (Setup/Test/TearDown, Zähler der Aufzeichnung) und Stapel, die der Bericht nur zählt, bleiben unberührt; die
+/// gezählten melden OmittedStacks.</remarks>
+unit Atlas.Common.Leaks.ReportReader;
 
 interface
 

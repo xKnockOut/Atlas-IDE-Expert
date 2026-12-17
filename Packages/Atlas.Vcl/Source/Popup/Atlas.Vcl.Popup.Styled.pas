@@ -1,14 +1,16 @@
-﻿unit Atlas.Vcl.Popup.Styled;
-
-// Eingefärbter Code-Text für Detailpanel und Parameter-Hint (#411, #436):
-// Schlüsselwörter halbfett in Schlüsselwortfarbe, Strings und Kommentare in
-// eigener Farbe; optional ein aktiver Bereich (aktiver Parameter) halbfett in
-// Akzentfarbe auf einer abgerundeten Akzentfläche; Standardwerte von Parametern
-// (" = 1", #441) gedämpft. Messen und Zeichnen gehen
-// über dieselben Stücke, damit Umbruch und Zeichnung übereinstimmen.
-// Schnell: Stücke ohne Array-Verkettung und ohne Sortieren je Token; der Umbruch
-// misst den Text einmal (Präfixsummen) und rechnet dann nur noch Differenzen
-// (TAtlasWrap).
+﻿/// <summary>Zeichnet eingefärbten Code-Text für Detailpanel und Parameter-Hint, optional mit hervorgehobenem aktivem
+/// Bereich (#411, #436).</summary>
+/// <remarks>
+/// Eingefärbter Code-Text für Detailpanel und Parameter-Hint (#411, #436):
+/// Schlüsselwörter halbfett in Schlüsselwortfarbe, Strings und Kommentare in
+/// eigener Farbe; optional ein aktiver Bereich (aktiver Parameter) halbfett in
+/// Akzentfarbe auf einer abgerundeten Akzentfläche; Standardwerte von Parametern
+/// (" = 1", #441) gedämpft. Messen und Zeichnen gehen
+/// über dieselben Stücke, damit Umbruch und Zeichnung übereinstimmen.
+/// Schnell: Stücke ohne Array-Verkettung und ohne Sortieren je Token; der Umbruch
+/// misst den Text einmal (Präfixsummen) und rechnet dann nur noch Differenzen
+/// (TAtlasWrap).</remarks>
+unit Atlas.Vcl.Popup.Styled;
 
 interface
 
@@ -29,6 +31,8 @@ type
     Canvas: TCanvas;
     Colors: TAtlasColors;
     Radius: Integer;
+    /// <summary>Ziel zum Zeichnen: Fläche ACanvas, Farben AColors und Eckradius ARadius der Akzentfläche in logischen
+    /// Pixeln (üblich cRadius). ACanvas bleibt im Besitz des Aufrufers.</summary>
     class function Create(ACanvas: TCanvas; const AColors: TAtlasColors; ARadius: Integer): TAtlasStyledTarget;
       static;
   end;
@@ -43,13 +47,22 @@ type
       Muted: Boolean;
     end;
   private
+    /// <summary>Zerlegt Text[AFrom..ATill) in Stücke gleicher Darstellung: an Tokengrenzen und an den Grenzen des
+    /// aktiven und der gedämpften Bereiche, aufsteigend.</summary>
     function Pieces(AFrom, ATill: Integer): TArray<TPiece>;
     /// <summary>Schnitte in [AFrom, ATill] an den Grenzen des aktiven und der gedämpften Bereiche, aufsteigend;
     /// liefert ihre Zahl.</summary>
     function CutsWithin(AFrom, ATill: Integer; var ACuts: TArray<Integer>): Integer;
+    /// <summary>Stück [AStart, AStop) der Tokenart AKind; aktiv bzw. gedämpft, wenn es ganz im aktiven bzw. einem
+    /// gedämpften Bereich liegt.</summary>
     function PieceOf(AStart, AStop: Integer; AKind: TAtlasTokenKind): TPiece;
+    /// <summary>Text des Stücks APiece (Start 0-basiert, Stop exklusiv).</summary>
     function PieceText(const APiece: TPiece): string;
+    /// <summary>Breiten der Stücke APieces in Pixeln, jede in der Schrift, in der das Stück gezeichnet wird; ändert den
+    /// Schriftstil von ACanvas.</summary>
     function PieceWidths(ACanvas: TCanvas; const APieces: TArray<TPiece>): TArray<Integer>;
+    /// <summary>Setzt den Schriftstil für APiece auf ACanvas: halbfett für den aktiven Bereich und für ungedämpfte
+    /// Schlüsselwörter, sonst normal.</summary>
     class procedure ApplyFont(ACanvas: TCanvas; const APiece: TPiece); static;
   public
     Text: string;
@@ -61,6 +74,8 @@ type
     ActiveFill: Boolean;
     /// <summary>Gedämpfte Bereiche (Standardwerte), X = Start, Y = Stop.</summary>
     MutedRanges: TArray<TPoint>;
+    /// <summary>Text AText mit seinen Tokens und den Standardwerten als gedämpften Bereichen; ohne aktiven Bereich
+    /// (-1), ActiveFill an.</summary>
     class function Create(const AText: string): TAtlasStyledText; static;
     /// <summary>Breite von Text[AFrom..ATill) in der Schrift von ACanvas.</summary>
     function Width(ACanvas: TCanvas; AFrom, ATill: Integer): Integer;

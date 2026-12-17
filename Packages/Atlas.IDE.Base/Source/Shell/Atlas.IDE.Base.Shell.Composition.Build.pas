@@ -37,7 +37,6 @@ uses
   // Inline-Funktionen von TJSONArray (H2443)
   System.SysUtils,
   System.JSON,
-  System.IOUtils,
   ToolsAPI,
   Atlas.IDE.Base.Core.Session.Strings,
   Atlas.Plugin.Build.Events,
@@ -213,7 +212,7 @@ begin
     Exit;
   end;
   mFileName := TAtlasMetricsReportFile.FileName(
-    TAtlasMetricsReportFile.Folder(TPath.Combine(GetEnvironmentVariable('LOCALAPPDATA'), 'Atlas')), mProject.FileName);
+    TAtlasMetricsReportFile.DefaultFolder, mProject.FileName);
   if Manager.ActiveSession = nil then
   begin
     GuardWarning(TAtlasCodeInsightStrings.Text(TAtlasCodeInsightTextId.MetricsReportFailed));
