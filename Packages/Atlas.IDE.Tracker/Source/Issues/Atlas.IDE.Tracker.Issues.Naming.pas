@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.Naming;
-
-// Namen rund um „Beginnen“ (#765), ohne VCL, Open Tools API und Netz:
-// - Kurztitel: die ersten drei Wörter des Titels, klein, Umlaute ersetzt
-//   (ä → ae, ß → ss), Akzente entfernt, mit Bindestrichen. Eine Vorsilbe aus
-//   einem Wort mit Doppelpunkt („Plugin: …“) entfällt.
-// - Branch-Name aus issues.branchPattern mit den Platzhaltern
-//   {kennung} (753 bzw. ATL-123; das „#“ von GitHub entfällt), {nummer} und
-//   {kurztitel}; danach nach den Regeln von git check-ref-format bereinigt,
-//   damit der Name für Git und SVN gültig ist.
-// - Commit-Präfix aus issues.commitPattern ({kennung} mit „#“).
-// - Gültigkeit und Basen eines Branchs: Atlas.VersionControl.Repository.BranchNames (Base).
-// - Kennung aus einem Branch-Namen (Branch → Ticket): GitHub die Nummer als
-//   eigenes Stück („feature/753-x“ → #753), YouTrack „ATL-123“.
+﻿/// <summary>Namen rund um „Beginnen“ ohne VCL und Netz: Kurztitel, Branch-Name und Commit-Präfix.</summary>
+/// <remarks>
+/// Namen rund um „Beginnen“ (#765), ohne VCL, Open Tools API und Netz:
+/// - Kurztitel: die ersten drei Wörter des Titels, klein, Umlaute ersetzt
+///   (ä → ae, ß → ss), Akzente entfernt, mit Bindestrichen. Eine Vorsilbe aus
+///   einem Wort mit Doppelpunkt („Plugin: …“) entfällt.
+/// - Branch-Name aus issues.branchPattern mit den Platzhaltern
+///   {kennung} (753 bzw. ATL-123; das „#“ von GitHub entfällt), {nummer} und
+///   {kurztitel}; danach nach den Regeln von git check-ref-format bereinigt,
+///   damit der Name für Git und SVN gültig ist.
+/// - Commit-Präfix aus issues.commitPattern ({kennung} mit „#“).
+/// - Gültigkeit und Basen eines Branchs: Atlas.VersionControl.Repository.BranchNames (Base).
+/// - Kennung aus einem Branch-Namen (Branch → Ticket): GitHub die Nummer als
+///   eigenes Stück („feature/753-x“ → #753), YouTrack „ATL-123“.</remarks>
+unit Atlas.IDE.Tracker.Issues.Naming;
 
 interface
 

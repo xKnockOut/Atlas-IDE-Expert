@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueParts;
-
-// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
-// für den Hover (#1265), Checklisten (#1273), Verknüpfungen (#1279), Bilder
-// und Anhänge, Kommentare (#1278), der Reiter „Entwicklung“ (#1269) und
-// „Zusammenfassen“ mit KI (#2462).
-// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
-// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.
+﻿/// <summary>Teile des Fensters „Atlas-Issue“: Kontext, Kurzabfrage, Checklisten, Verknüpfungen, Bilder, Kommentare,
+/// Entwicklung.</summary>
+/// <remarks>
+/// Teile des Fensters „Atlas-Issue“ (#1264): gemeinsamer Kontext, Kurzabfrage
+/// für den Hover (#1265), Checklisten (#1273), Verknüpfungen (#1279), Bilder
+/// und Anhänge, Kommentare (#1278), der Reiter „Entwicklung“ (#1269) und
+/// „Zusammenfassen“ mit KI (#2462).
+/// Legt sie an und gibt sie frei; die Vorschau (Atlas.IDE.Tracker.Issues.IssuePreview)
+/// und das Laden (Atlas.IDE.Tracker.Issues.IssueLoad) arbeiten mit ihnen.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueParts;
 
 interface
 
@@ -46,6 +48,7 @@ type
     FSummary: TAtlasIdeIssueSummary;
     FDevelopment: TAtlasIdeIssueDevelopment;
     FDevelopmentRef: IInterface;
+    /// <summary>Teil „Entwicklung“ anlegen; AProject liefert die Projektdatei.</summary>
     procedure CreateDevelopment(const AProject: TFunc<string>);
   public
     /// <summary>AOwner hält die Teile am Leben, solange ein Rückruf ihn fängt (TAtlasIdeIssueContext.Keep);
@@ -54,14 +57,21 @@ type
     /// <summary>Hält die Entwicklung an und gibt alle Teile frei; vorher die Threads abgeben
     /// (TAtlasIdeIssueLoad.ReleaseThreads).</summary>
     destructor Destroy; override;
+    /// <summary>Gemeinsamer Kontext.</summary>
     property Context: TAtlasIdeIssueContext read FContext;
+    /// <summary>Kurzabfrage für den Hover.</summary>
     property Lookups: TAtlasIdeIssueLookups read FLookups;
+    /// <summary>Checklisten.</summary>
     property Checklists: TAtlasIdeIssueChecklists read FChecklists;
+    /// <summary>Verknüpfungen schreiben.</summary>
     property LinkWrites: TAtlasIdeIssueLinkWrites read FLinkWrites;
+    /// <summary>Bilder und Anhänge.</summary>
     property Media: TAtlasIdeIssueMedia read FMedia;
+    /// <summary>Kommentare.</summary>
     property Comments: TAtlasIdeIssueComments read FComments;
     /// <summary>Zusammenfassen mit KI (#2462).</summary>
     property Summary: TAtlasIdeIssueSummary read FSummary;
+    /// <summary>Reiter „Entwicklung“.</summary>
     property Development: TAtlasIdeIssueDevelopment read FDevelopment;
   end;
 

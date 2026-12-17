@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Tracker.Issues.QueryTest;
-
-// „Testen“ im Dialog „Abfrage bearbeiten“ (#1263), ohne VCL und Open Tools
-// API: die Abfrage samt Projekt einmal an den Tracker schicken (Zeitgrenze
-// TimeoutMs) und die Antwort einer Ursache zuordnen.
-// - Evaluate: 200 mit Liste = „N Issues gefunden“ mit den ersten MaxKeys
-//   Kennungen bzw. leere Liste; 200 ohne Liste (HTML, z. B. Anmeldeseite bei
-//   falscher Adresse) = nicht lesbar; 400/422 = Abfrage abgelehnt mit der
-//   Meldung des Trackers (YouTrack "error_description", GitHub "message" bzw.
-//   "errors[].message"); 401/403 = abgelehnt; 404 = Projekt unbekannt;
-//   ohne Antwort = nicht erreichbar; ohne Transport = kein Token.
-// - Jedes Ergebnis nennt die tatsächlich gesendete Abfrage
-//   (IAtlasTrackerProvider.SentQuery), nie das Token.
-// - DetectLanguage: Sprache der Oberfläche (YouTrack); erst über LocaleUrl,
-//   ohne Recht darauf über eine Probe mit beiden Vorlagen „Mir zugewiesen“.
-//   Bei leerer Liste und deutscher Oberfläche schlägt Run die deutsche
-//   Vorlage vor. Dieselbe Erkennung nutzt „Verbindung prüfen“ (#1260) für die
-//   Vorgabe einer neuen Verbindung.
-// Läuft im Hintergrund; das Netz kommt über IAtlasCiTransport.
+﻿/// <summary>„Testen“ im Dialog „Abfrage bearbeiten“ ohne VCL: einmal abfragen und die Antwort einer Ursache
+/// zuordnen.</summary>
+/// <remarks>
+/// „Testen“ im Dialog „Abfrage bearbeiten“ (#1263), ohne VCL und Open Tools
+/// API: die Abfrage samt Projekt einmal an den Tracker schicken (Zeitgrenze
+/// TimeoutMs) und die Antwort einer Ursache zuordnen.
+/// - Evaluate: 200 mit Liste = „N Issues gefunden“ mit den ersten MaxKeys
+///   Kennungen bzw. leere Liste; 200 ohne Liste (HTML, z. B. Anmeldeseite bei
+///   falscher Adresse) = nicht lesbar; 400/422 = Abfrage abgelehnt mit der
+///   Meldung des Trackers (YouTrack "error_description", GitHub "message" bzw.
+///   "errors[].message"); 401/403 = abgelehnt; 404 = Projekt unbekannt;
+///   ohne Antwort = nicht erreichbar; ohne Transport = kein Token.
+/// - Jedes Ergebnis nennt die tatsächlich gesendete Abfrage
+///   (IAtlasTrackerProvider.SentQuery), nie das Token.
+/// - DetectLanguage: Sprache der Oberfläche (YouTrack); erst über LocaleUrl,
+///   ohne Recht darauf über eine Probe mit beiden Vorlagen „Mir zugewiesen“.
+///   Bei leerer Liste und deutscher Oberfläche schlägt Run die deutsche
+///   Vorlage vor. Dieselbe Erkennung nutzt „Verbindung prüfen“ (#1260) für die
+///   Vorgabe einer neuen Verbindung.
+/// Läuft im Hintergrund; das Netz kommt über IAtlasCiTransport.</remarks>
+unit Atlas.IDE.Tracker.Issues.QueryTest;
 
 interface
 
@@ -52,6 +54,7 @@ type
     /// <summary>Vorschlag bei leerer Liste: die Vorlage „Mir zugewiesen“ in der Sprache der Oberfläche; '' ohne.
     /// </summary>
     SuggestedQuery: string;
+    /// <summary>Ergebnis AOutcome mit der gesendeten Abfrage ASentQuery.</summary>
     class function Create(AOutcome: TAtlasTrackerQueryOutcome; const ASentQuery: string): TAtlasTrackerQueryTestResult;
       static;
   end;

@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.GitHubProjects;
-
-// Zustand eines GitHub-Issues im Projektfeld „Status“ (Projects v2, #2134),
-// ohne VCL und Open Tools API. Über die GraphQL-Schicht (GitHubGraphQl):
-// - Einträge des Issues (projectItems über die node_id des Issues) mit Projekt,
-//   Statusfeld, seinen Optionen und dem aktuellen Wert. Statusfeld ist wie
-//   beim Board das Auswahlfeld „Status“, sonst das erste außer der Priorität.
-// - Ist das Issue in mehreren Projekten, gilt issues.github.project
-//   ("<owner>/<nummer>"), sonst das erste (Several meldet das).
-// - Ohne Projekt und mit issues.github.addToProject: das eingestellte Projekt
-//   unter den Projekten des Repositorys suchen und das Issue aufnehmen
-//   (addProjectV2ItemById).
-// - Den Zustand ordnet Run einer Option zu (Name ohne Groß-/Kleinschreibung)
-//   und setzt sie mit updateProjectV2ItemFieldValue. Fehlt die Option, kommt
-//   ein Fehler mit Grund; fehlen die Rechte zum Lesen der Projekte
-//   (Berechtigung „project“), bleibt das Label (Denied).
+﻿/// <summary>Zustand eines GitHub-Issues im Projektfeld „Status“ (Projects v2) über die GraphQL-Schicht.</summary>
+/// <remarks>
+/// Zustand eines GitHub-Issues im Projektfeld „Status“ (Projects v2, #2134),
+/// ohne VCL und Open Tools API. Über die GraphQL-Schicht (GitHubGraphQl):
+/// - Einträge des Issues (projectItems über die node_id des Issues) mit Projekt,
+///   Statusfeld, seinen Optionen und dem aktuellen Wert. Statusfeld ist wie
+///   beim Board das Auswahlfeld „Status“, sonst das erste außer der Priorität.
+/// - Ist das Issue in mehreren Projekten, gilt issues.github.project
+///   ("&lt;owner&gt;/&lt;nummer&gt;"), sonst das erste (Several meldet das).
+/// - Ohne Projekt und mit issues.github.addToProject: das eingestellte Projekt
+///   unter den Projekten des Repositorys suchen und das Issue aufnehmen
+///   (addProjectV2ItemById).
+/// - Den Zustand ordnet Run einer Option zu (Name ohne Groß-/Kleinschreibung)
+///   und setzt sie mit updateProjectV2ItemFieldValue. Fehlt die Option, kommt
+///   ein Fehler mit Grund; fehlen die Rechte zum Lesen der Projekte
+///   (Berechtigung „project“), bleibt das Label (Denied).</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.GitHubProjects;
 
 interface
 

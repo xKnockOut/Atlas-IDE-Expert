@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdePaletteSearch;
-
-// Issues in der Befehlspalette suchen (#1270, issues.paletteSearch): Quelle
-// der Palette für den Tracker des aktiven Projekts (IAtlasIssuePaletteSearch, für die Palette über
-// Atlas.IDE.Tracker.Adapters.PaletteSearch).
-// - Auslöser und Anfrage aus Atlas.IDE.Tracker.Issues.PaletteSearch: "#Text",
-//   "#42", bei YouTrack "ATL-12" und "ATL-Text"; andere Eingaben bleiben
-//   bei den Befehlen, ohne Netz.
-// - Die Abfrage beim Tracker (entprellt, eine Anfrage zur Zeit, Zeitgrenze
-//   5 s, letzte Antwort) steht in Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch. Bis
-//   zur Antwort steht „Suche im Tracker …“ in der Gruppe „Issues“ unter den
-//   Befehlen; die Befehle erscheinen sofort.
-// - Leeres "#": die zuletzt in „Atlas-Issue“ geöffneten Issues (höchstens
-//   10, aus der Vorschau) ohne Netzabfrage.
-// - Enter öffnet die Vorschau (#1264; mit issues.preview aus den Browser),
-//   Strg+Enter beginnt das Issue wie in „Meine Issues“, Umschalt+Enter öffnet
-//   den Browser, Strg+C kopiert die Kennung.
-// - Andere Eingaben zeigen die Übergänge des aktuellen Issues (#2124, Hook
-//   States, issues.statusState) als Gruppe „Aktuelles Issue“; Enter führt
-//   den Übergang aus (Hook StateRun). Ohne Netz, auch mit issues.paletteSearch
-//   aus.
-// - Mit issues.paletteSearch aus gibt es keine Suche und keinen Netzzugriff.
-// Ziel, Transport, Vorschau, „Beginnen“ und die zuletzt geöffneten Issues
-// kommen über Hooks („Meine Issues“).
+﻿/// <summary>Issues in der Befehlspalette suchen: Quelle der Palette für den Tracker des aktiven Projekts.</summary>
+/// <remarks>
+/// Issues in der Befehlspalette suchen (#1270, issues.paletteSearch): Quelle
+/// der Palette für den Tracker des aktiven Projekts (IAtlasIssuePaletteSearch, für die Palette über
+/// Atlas.IDE.Tracker.Adapters.PaletteSearch).
+/// - Auslöser und Anfrage aus Atlas.IDE.Tracker.Issues.PaletteSearch: "#Text",
+///   "#42", bei YouTrack "ATL-12" und "ATL-Text"; andere Eingaben bleiben
+///   bei den Befehlen, ohne Netz.
+/// - Die Abfrage beim Tracker (entprellt, eine Anfrage zur Zeit, Zeitgrenze
+///   5 s, letzte Antwort) steht in Atlas.IDE.Tracker.Issues.IdePaletteSearchFetch. Bis
+///   zur Antwort steht „Suche im Tracker …“ in der Gruppe „Issues“ unter den
+///   Befehlen; die Befehle erscheinen sofort.
+/// - Leeres "#": die zuletzt in „Atlas-Issue“ geöffneten Issues (höchstens
+///   10, aus der Vorschau) ohne Netzabfrage.
+/// - Enter öffnet die Vorschau (#1264; mit issues.preview aus den Browser),
+///   Strg+Enter beginnt das Issue wie in „Meine Issues“, Umschalt+Enter öffnet
+///   den Browser, Strg+C kopiert die Kennung.
+/// - Andere Eingaben zeigen die Übergänge des aktuellen Issues (#2124, Hook
+///   States, issues.statusState) als Gruppe „Aktuelles Issue“; Enter führt
+///   den Übergang aus (Hook StateRun). Ohne Netz, auch mit issues.paletteSearch
+///   aus.
+/// - Mit issues.paletteSearch aus gibt es keine Suche und keinen Netzzugriff.
+/// Ziel, Transport, Vorschau, „Beginnen“ und die zuletzt geöffneten Issues
+/// kommen über Hooks („Meine Issues“).</remarks>
+unit Atlas.IDE.Tracker.Issues.IdePaletteSearch;
 
 interface
 
@@ -73,11 +74,15 @@ type
     FFetch: TAtlasIdeIssueSearchFetch;
     FFetchRef: IInterface;
     FIssues: TArray<TAtlasTrackerIssue>;
+    /// <summary>Antwort der Suche AQuery zeigen: Treffer, Hinweis oder Fehler.</summary>
     procedure Answered(const AQuery: TAtlasIssueSearchQuery; AAnswer: TAtlasIssueSearchAnswer;
       const AIssues: TArray<TAtlasTrackerIssue>; AError: TAtlasCiFetchError);
+    /// <summary>Treffer AIssues als Gruppe ATitle zeigen; ohne Treffer ein Hinweis.</summary>
     procedure ShowIssues(const ATitle: string; const AQuery: TAtlasIssueSearchQuery;
       const AIssues: TArray<TAtlasTrackerIssue>);
+    /// <summary>Gruppe nur mit dem Zustand AStatus zeigen.</summary>
     procedure ShowStatus(const AStatus: string);
+    /// <summary>Gruppe AGroup in der Palette zeigen.</summary>
     procedure ShowGroup(const AGroup: TAtlasPaletteGroup);
     /// <summary>Übergänge des aktuellen Issues zur Eingabe (#2124); ohne passende keine Gruppe.</summary>
     procedure ShowStates(const APattern: string);
@@ -91,9 +96,12 @@ type
     /// <summary>Übergang des aktuellen Issues (#2124): Enter und Strg+Enter führen ihn aus, die übrigen Tasten
     /// nichts. True, wenn AItem von dort stammt.</summary>
     function RanState(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction): Boolean;
+    /// <summary>Text zum Fehler AError der Suche AQuery; '' ohne Meldung.</summary>
     function ErrorText(AError: TAtlasCiFetchError; const AQuery: TAtlasIssueSearchQuery): string;
+    /// <summary>Issue AKey im Browser öffnen.</summary>
     procedure Browse(const AKey: string);
   public
+    /// <summary>Quelle mit den Haken AHooks.</summary>
     constructor Create(const AHooks: TAtlasIssueSearchHooks);
     destructor Destroy; override;
     /// <summary>Abbrechen, kurz auf Anfragen warten, Hooks lösen; danach wirkungslos.</summary>
@@ -101,9 +109,13 @@ type
     /// <summary>issues.paletteSearch an?</summary>
     class function Active: Boolean; static;
     { IAtlasIssuePaletteSearch }
+    /// <inheritdoc/>
     procedure Opened(const AShow: TProc<TAtlasPaletteGroup>);
+    /// <inheritdoc/>
     procedure Changed(const APattern: string);
+    /// <inheritdoc/>
     procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+    /// <inheritdoc/>
     procedure Closed;
   end;
 

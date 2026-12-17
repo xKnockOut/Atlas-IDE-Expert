@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.FlowReport;
-
-// Ablauf-Karte als Text und JSON (#2125), ohne VCL:
-// - Markdown: Kopf (Projekt, Zeitraum, Issues, Wechsel, unvollständig), Zustände in der Reihenfolge der Karte
-//   (Hauptweg, dann Abzweige) mit mittlerer Verweildauer und Zahlen, Übergänge nach Häufigkeit (gleich häufige in
-//   der Reihenfolge der Karte) mit Rückwegen, Liste „Liegt lange“. Senkrechte Striche und Zeilenumbrüche in Zellen
-//   werden maskiert bzw. zu Leerzeichen; leere Zellen zeigen „–“. Texte in der Sprache von Base.
-// - JSON: dieselben Teile mit Namen statt Indizes, für Werkzeuge und Weitergabe; Zahl 0, false und leere Texte
-//   bleiben weg (TJsonBuild), averageDays fehlt ohne abgeschlossenen Aufenthalt.
+﻿/// <summary>Ablauf-Karte als Text (Markdown) und JSON, ohne VCL.</summary>
+/// <remarks>
+/// Ablauf-Karte als Text und JSON (#2125), ohne VCL:
+/// - Markdown: Kopf (Projekt, Zeitraum, Issues, Wechsel, unvollständig), Zustände in der Reihenfolge der Karte
+///   (Hauptweg, dann Abzweige) mit mittlerer Verweildauer und Zahlen, Übergänge nach Häufigkeit (gleich häufige in
+///   der Reihenfolge der Karte) mit Rückwegen, Liste „Liegt lange“. Senkrechte Striche und Zeilenumbrüche in Zellen
+///   werden maskiert bzw. zu Leerzeichen; leere Zellen zeigen „–“. Texte in der Sprache von Base.
+/// - JSON: dieselben Teile mit Namen statt Indizes, für Werkzeuge und Weitergabe; Zahl 0, false und leere Texte
+///   bleiben weg (TJsonBuild), averageDays fehlt ohne abgeschlossenen Aufenthalt.</remarks>
+unit Atlas.IDE.Tracker.Issues.FlowReport;
 
 interface
 

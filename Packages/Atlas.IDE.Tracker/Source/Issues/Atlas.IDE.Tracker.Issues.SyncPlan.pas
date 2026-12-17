@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.SyncPlan;
-
-// Entscheidungen von „Tracker nachführen“ (#1266) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.IdeWorkflow) ruft nur noch Dialog, Meldungsansicht und Hintergrundarbeiter:
-// - Zugriffe auf ein Issue im Hintergrund über die Verträge des Anbieters: „Beginnen“ unter einer
-//   Zustandsmaschine (#2122, erst Regeln lesen, dann FitStart, nach einem Übergang den Zustand einmal lesen),
-//   Werte für den Beenden-Dialog (Benutzer, Zustände, Regeln, Felder und Zeiterfassung, #2123) und für „Prüfen“
-//   (#2126).
-// - Was „Beginnen“ schreibt und meldet (StartNote), was der Beenden-Dialog zeigt (Felder nur mit
-//   IAtlasTrackerFields, Zeit nur mit issues.endTime, Zeitbuchung und mindestens einer Minute).
-// - Einstellungen issues.* mit den Werten der Verbindung (Options) und die anonyme Protokollzeile.
+﻿/// <summary>Entscheidungen von „Tracker nachführen“, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen von „Tracker nachführen“ (#1266) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.IdeWorkflow) ruft nur noch Dialog, Meldungsansicht und Hintergrundarbeiter:
+/// - Zugriffe auf ein Issue im Hintergrund über die Verträge des Anbieters: „Beginnen“ unter einer
+///   Zustandsmaschine (#2122, erst Regeln lesen, dann FitStart, nach einem Übergang den Zustand einmal lesen),
+///   Werte für den Beenden-Dialog (Benutzer, Zustände, Regeln, Felder und Zeiterfassung, #2123) und für „Prüfen“
+///   (#2126).
+/// - Was „Beginnen“ schreibt und meldet (StartNote), was der Beenden-Dialog zeigt (Felder nur mit
+///   IAtlasTrackerFields, Zeit nur mit issues.endTime, Zeitbuchung und mindestens einer Minute).
+/// - Einstellungen issues.* mit den Werten der Verbindung (Options) und die anonyme Protokollzeile.</remarks>
+unit Atlas.IDE.Tracker.Issues.SyncPlan;
 
 interface
 
@@ -83,6 +84,7 @@ type
     /// <summary>Weniger erfasste Zeit zeigt der Beenden-Dialog nicht zum Buchen an (wie der Zeitdialog).</summary>
     cMinTimeSeconds = 60;
   private
+    /// <summary>Werte der Felder in AValues zum Beenden beim Tracker lesen.</summary>
     class procedure ReadEndSteps(const ACall: TAtlasTrackerIssueCall; var AValues: TAtlasTrackerEndValues); static;
   public
     /// <summary>Schreibzugriff des Anbieters; nil, wenn er nicht schreiben kann.</summary>

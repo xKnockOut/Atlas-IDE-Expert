@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.GitHubPulls;
-
-// Pull Request beim Beenden anlegen (#2136), ohne VCL und Open Tools API.
-// Über die REST-API (GitHubApi), der Reihe nach:
-// - GET …/pulls?state=open&head=<owner>:<branch>: Gibt es schon einen
-//   offenen Pull Request für den Branch, gilt er (Existing); kein zweiter.
-// - Ohne Ziel-Branch GET …/repos/<owner/repo> für den Standard-Branch.
-// - POST …/pulls mit Titel, Kopf, Ziel, Text und Entwurf. Ein abgelehnter
-//   Pull Request (422 „No commits between …“, 403) kommt mit dem Text von
-//   GitHub zurück (erster Eintrag von "errors", sonst "message").
-// - Labels und Meilenstein des Issues (GET …/issues/<n>) per PATCH
-//   …/issues/<pr>, Prüfer per POST …/pulls/<pr>/requested_reviewers. Scheitert
-//   das, steht der Pull Request trotzdem (DecorateFailed, ReviewersFailed).
-// Jede Anfrage höchstens ACall.TimeoutMs; nichts wird wiederholt.
+﻿/// <summary>Pull Request beim Beenden über die REST-API anlegen, ohne VCL.</summary>
+/// <remarks>
+/// Pull Request beim Beenden anlegen (#2136), ohne VCL und Open Tools API.
+/// Über die REST-API (GitHubApi), der Reihe nach:
+/// - GET …/pulls?state=open&amp;head=&lt;owner&gt;:&lt;branch&gt;: Gibt es schon einen
+///   offenen Pull Request für den Branch, gilt er (Existing); kein zweiter.
+/// - Ohne Ziel-Branch GET …/repos/&lt;owner/repo&gt; für den Standard-Branch.
+/// - POST …/pulls mit Titel, Kopf, Ziel, Text und Entwurf. Ein abgelehnter
+///   Pull Request (422 „No commits between …“, 403) kommt mit dem Text von
+///   GitHub zurück (erster Eintrag von "errors", sonst "message").
+/// - Labels und Meilenstein des Issues (GET …/issues/&lt;n&gt;) per PATCH
+///   …/issues/&lt;pr&gt;, Prüfer per POST …/pulls/&lt;pr&gt;/requested_reviewers. Scheitert
+///   das, steht der Pull Request trotzdem (DecorateFailed, ReviewersFailed).
+/// Jede Anfrage höchstens ACall.TimeoutMs; nichts wird wiederholt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.GitHubPulls;
 
 interface
 

@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueWorkStatus;
-
-// Arbeitsstand je Issue (#2052), Teil des Trackers, über den Vertrag
-// Atlas.IDE.Base.Foundation.IssueWork (Willkommensseite und Tracker kennen sich
-// nicht):
-// - TAtlasTrackerIssueWork beantwortet IAtlasTrackerIssueWork (für Base über
-//   Atlas.IDE.Tracker.Adapters.IssueWork als IAtlasIssueWorkSource), solange
-//   „Meine Issues“ läuft: aktives Issue eines Projekts (gemerkt oder aus dem
-//   Branch erkannt; bei einer Projektgruppe ersatzweise das des aktiven
-//   Projekts) und Zustand der Issues aus Liste und Zwischenspeicher der
-//   Vorschau (Atlas.IDE.Tracker.Issues.IssueWork). Ohne frischen Stand fragt es im
-//   Hintergrund ohne Kommentare nach (TAtlasIdeIssueLookups) und meldet
-//   danach IAtlasIssueWork.StatusesChanged.
-// Die Meldungen von „Beginnen“, „Beenden“ und „Prüfen“ an die
-// Willkommensseite stehen in Atlas.IDE.Tracker.Issues.IssueWorkLink.
-// Hauptthread. Protokoll ohne Kennung oder Titel.
+﻿/// <summary>Arbeitsstand je Issue, Teil des Trackers: aktives Issue und Zustände für die Willkommensseite.</summary>
+/// <remarks>
+/// Arbeitsstand je Issue (#2052), Teil des Trackers, über den Vertrag
+/// Atlas.IDE.Base.Foundation.IssueWork (Willkommensseite und Tracker kennen sich
+/// nicht):
+/// - TAtlasTrackerIssueWork beantwortet IAtlasTrackerIssueWork (für Base über
+///   Atlas.IDE.Tracker.Adapters.IssueWork als IAtlasIssueWorkSource), solange
+///   „Meine Issues“ läuft: aktives Issue eines Projekts (gemerkt oder aus dem
+///   Branch erkannt; bei einer Projektgruppe ersatzweise das des aktiven
+///   Projekts) und Zustand der Issues aus Liste und Zwischenspeicher der
+///   Vorschau (Atlas.IDE.Tracker.Issues.IssueWork). Ohne frischen Stand fragt es im
+///   Hintergrund ohne Kommentare nach (TAtlasIdeIssueLookups) und meldet
+///   danach IAtlasIssueWork.StatusesChanged.
+/// Die Meldungen von „Beginnen“, „Beenden“ und „Prüfen“ an die
+/// Willkommensseite stehen in Atlas.IDE.Tracker.Issues.IssueWorkLink.
+/// Hauptthread. Protokoll ohne Kennung oder Titel.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueWorkStatus;
 
 interface
 
@@ -33,13 +34,16 @@ type
   private
     FContext: TAtlasIdeIssuesContext;
     FServices: TAtlasIdeIssuesServices;
+    /// <summary>Issue AKey im Hintergrund kurz abfragen, damit der Zustand bekannt wird.</summary>
     procedure LookUp(const ATarget: TAtlasTrackerTarget; const AKey: string);
   public
     /// <summary>AContext und AServices gehören „Meine Issues“ und leben bis Detach.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
     /// <summary>Vor dem Stoppen von „Meine Issues“: danach antwortet das Objekt leer.</summary>
     procedure Detach;
+    /// <inheritdoc/>
     function ActiveIssue(const AProject: string; out AIssue: TAtlasIssueWorkIssue): Boolean;
+    /// <inheritdoc/>
     function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
   end;
 

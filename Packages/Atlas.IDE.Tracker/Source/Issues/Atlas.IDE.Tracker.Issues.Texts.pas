@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Texts;
-
-// Texte, die die Logik des Trackers selbst meldet (Board, Ablauf-Karte, Issue, Workflow, Meine Issues,
-// Testergebnisse), auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
-// Aufruf liest sie neu. Texte der Fenster stehen in Atlas.IDE.Tracker.Issues.Hosting.Texts.
+﻿/// <summary>Texte, die die Logik des Trackers selbst meldet, auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte, die die Logik des Trackers selbst meldet (Board, Ablauf-Karte, Issue, Workflow, Meine Issues,
+/// Testergebnisse), auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder
+/// Aufruf liest sie neu. Texte der Fenster stehen in Atlas.IDE.Tracker.Issues.Hosting.Texts.</remarks>
+unit Atlas.IDE.Tracker.Issues.Texts;
 
 interface
 
@@ -21,6 +22,7 @@ type
 
   TAtlasBoardMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasBoardMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasBoardMessageId; const AArgs: array of const): string; static;
@@ -34,6 +36,7 @@ type
 
   TAtlasFlowMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasFlowMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasFlowMessageId; const AArgs: array of const): string; static;
@@ -54,6 +57,7 @@ type
 
   TAtlasIssueMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasIssueMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasIssueMessageId; const AArgs: array of const): string; static;
@@ -72,6 +76,7 @@ type
 
   TAtlasWorkflowMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasWorkflowMessageId): string; static;
     /// <summary>Die Oberfläche ist englisch (Zustände der Vorgaben auf Englisch).</summary>
     class function English: Boolean; static;
@@ -119,6 +124,7 @@ type
     /// <summary>Vor dem Titel der Kachel, solange ein Issue neue Änderungen hat (#1271).</summary>
     cUnseenMark = '● ';
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasMyIssuesMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMyIssuesMessageId; const AArgs: array of const): string; static;
@@ -137,6 +143,7 @@ type
 
   TAtlasTestResultsMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasTestResultsMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTestResultsMessageId; const AArgs: array of const): string; static;
@@ -151,6 +158,7 @@ type
 
   TAtlasTimeMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasTimeMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTimeMessageId; const AArgs: array of const): string; static;
@@ -165,6 +173,7 @@ type
 
   TAtlasGitHubMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasGitHubMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasGitHubMessageId; const AArgs: array of const): string; static;
@@ -194,6 +203,7 @@ type
 
   TAtlasAttachMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasAttachMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAttachMessageId; const AArgs: array of const): string; static;
@@ -205,6 +215,7 @@ type
   /// <summary>Meldungen von „Prüfen“ (#2126): Schritte Build und Tests, Ergebnis und Rückweg.</summary>
   TAtlasReviewMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasReviewMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasReviewMessageId; const AArgs: array of const): string; static;
@@ -218,6 +229,7 @@ type
   /// Code.</summary>
   TAtlasNewIssueMessages = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasNewIssueMessageId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasNewIssueMessageId; const AArgs: array of const): string; static;

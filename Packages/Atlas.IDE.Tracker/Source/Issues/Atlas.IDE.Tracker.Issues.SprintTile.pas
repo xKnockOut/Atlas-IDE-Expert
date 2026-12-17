@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Tracker.Issues.SprintTile;
-
-// Bereich „Sprint“ in der IDE (#1277): Quelle der Kachel (IAtlasSprintSource) und Anmeldung als Bereich atlas.sprint
-// der Willkommensseite.
-// - Tracker wie „Meine Issues“ (Projekt des Bereichs: .atlas, sonst Zuordnung
-//   #1261); Board-Zugriff wie das Fenster „Atlas-Board“ (#1272,
-//   TAtlasIdeBoard.BoardsOf). Ohne Tracker bzw. Board der Hinweis mit
-//   „zuordnen …“.
-// - Keine eigene Abfrage-Schleife: geladen wird beim Anzeigen des Bereichs
-//   und nach jeder Abfrage von „Meine Issues“, höchstens alle 10 Minuten
-//   (DueMinutes von „Meine Issues“); „Jetzt abfragen“ lädt sofort. Im
-//   Hintergrund (TAtlasBackgroundJobs) mit 15 s für alles zusammen: aktueller
-//   Sprint, Arbeitstage (YouTrack, IAtlasTrackerWorkDays) und mit
-//   issues.sprint.compare die drei vorherigen Sprints.
-// - Zwischenspeicher neben dem Board (%LOCALAPPDATA%\Atlas\issues):
-//   "<TrackerId>-sprint.json" (letzter Stand des aktuellen Sprints),
-//   "<TrackerId>-workdays.json" (Arbeitstage als Text) und je
-//   abgeschlossenem Sprint "<TrackerId>-sprint-<Board>-<Sprint>.json" mit der
-//   Zusammenfassung; die werden nie neu gefragt. Ohne Antwort bleibt der
-//   letzte Stand mit „Stand vom … · Grund“.
-// - Mit welcomePage.sprint aus: kein Bereich, keine Abfrage.
-// - Protokoll anonym: nur Anbieter und Ergebnis.
+﻿/// <summary>Bereich „Sprint“ in der IDE: Quelle der Kachel und Anmeldung als Bereich der Willkommensseite.</summary>
+/// <remarks>
+/// Bereich „Sprint“ in der IDE (#1277): Quelle der Kachel (IAtlasSprintSource) und Anmeldung als Bereich atlas.sprint
+/// der Willkommensseite.
+/// - Tracker wie „Meine Issues“ (Projekt des Bereichs: .atlas, sonst Zuordnung
+///   #1261); Board-Zugriff wie das Fenster „Atlas-Board“ (#1272,
+///   TAtlasIdeBoard.BoardsOf). Ohne Tracker bzw. Board der Hinweis mit
+///   „zuordnen …“.
+/// - Keine eigene Abfrage-Schleife: geladen wird beim Anzeigen des Bereichs
+///   und nach jeder Abfrage von „Meine Issues“, höchstens alle 10 Minuten
+///   (DueMinutes von „Meine Issues“); „Jetzt abfragen“ lädt sofort. Im
+///   Hintergrund (TAtlasBackgroundJobs) mit 15 s für alles zusammen: aktueller
+///   Sprint, Arbeitstage (YouTrack, IAtlasTrackerWorkDays) und mit
+///   issues.sprint.compare die drei vorherigen Sprints.
+/// - Zwischenspeicher neben dem Board (%LOCALAPPDATA%\Atlas\issues):
+///   "&lt;TrackerId&gt;-sprint.json" (letzter Stand des aktuellen Sprints),
+///   "&lt;TrackerId&gt;-workdays.json" (Arbeitstage als Text) und je
+///   abgeschlossenem Sprint "&lt;TrackerId&gt;-sprint-&lt;Board&gt;-&lt;Sprint&gt;.json" mit der
+///   Zusammenfassung; die werden nie neu gefragt. Ohne Antwort bleibt der
+///   letzte Stand mit „Stand vom … · Grund“.
+/// - Mit welcomePage.sprint aus: kein Bereich, keine Abfrage.
+/// - Protokoll anonym: nur Anbieter und Ergebnis.</remarks>
+unit Atlas.IDE.Tracker.Issues.SprintTile;
 
 interface
 
@@ -85,18 +86,28 @@ type
     FPrepared: Boolean;
     FState: TAtlasSprintState;
     FLoadedTick: UInt64;
+    /// <summary>Willkommensseite über die geänderte Kachel benachrichtigen.</summary>
     procedure Changed;
     /// <summary>Titel oder Schalter der Kachel geändert: der Willkommensseite melden.</summary>
     procedure UpdateTileInfo;
+    /// <summary>Tracker des aktuellen Projekts in ATarget; False ohne.</summary>
     function CurrentTarget(out ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Auf den Tracker ATarget umstellen; bei einem anderen Tracker gilt der Stand aus dem
+    /// Zwischenspeicher.</summary>
     procedure Prepare(const ATarget: TAtlasTrackerTarget);
+    /// <summary>Abfrage starten, wenn sie fällig ist oder AForce gilt.</summary>
     procedure Load(AForce: Boolean);
     /// <summary>Fällige Abfrage vorbereiten; False, wenn nichts zu fragen ist.</summary>
     function Fetchable(AForce: Boolean; out AJob: TAtlasSprintJob): Boolean;
+    /// <summary>Abfrage AJob im Hintergrund ausführen; AGeneration erkennt veraltete Ergebnisse.</summary>
     procedure Run(AGeneration: Integer; const AJob: TAtlasSprintJob);
+    /// <summary>Ergebnis AResult für ATarget übernehmen, sofern AGeneration noch aktuell ist.</summary>
     procedure Loaded(AGeneration: Integer; const ATarget: TAtlasTrackerTarget; const AResult: TAtlasSprintResult);
+    /// <summary>Laufende Abfrage abbrechen.</summary>
     procedure CancelLoad;
+    /// <summary>Ist eine neue Abfrage fällig?</summary>
     function Due: Boolean;
+    /// <summary>Aktuelle Zeit in UTC.</summary>
     class function NowUtc: TDateTime; static;
   public
     /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>
@@ -114,11 +125,17 @@ type
     /// <summary>welcomePage.sprint an?</summary>
     class function Active: Boolean; static;
     { IAtlasSprintSource }
+    /// <inheritdoc/>
     function View: TAtlasSprintTile;
+    /// <inheritdoc/>
     procedure Shown;
+    /// <inheritdoc/>
     procedure OpenBoard;
+    /// <inheritdoc/>
     procedure BrowseBoard;
+    /// <inheritdoc/>
     procedure FilterIssues(ADone: Boolean);
+    /// <inheritdoc/>
     procedure AssignProject;
   end;
 

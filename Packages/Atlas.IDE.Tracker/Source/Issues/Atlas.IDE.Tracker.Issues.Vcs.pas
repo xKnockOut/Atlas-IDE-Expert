@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Vcs;
-
-// Versionsverwaltung für die Steuerung des Trackers (#1891) über die Dienste, die die Shell einsetzt
-// (TAtlasTrackerViews.Services). Ohne Dienst: leere Arbeitskopie, kein Hintergrundlauf, keine Dialoge.
+﻿/// <summary>Versionsverwaltung für die Steuerung des Trackers über die Dienste der Shell.</summary>
+/// <remarks>
+/// Versionsverwaltung für die Steuerung des Trackers (#1891) über die Dienste, die die Shell einsetzt
+/// (TAtlasTrackerViews.Services). Ohne Dienst: leere Arbeitskopie, kein Hintergrundlauf, keine Dialoge.</remarks>
+unit Atlas.IDE.Tracker.Issues.Vcs;
 
 interface
 
@@ -20,12 +21,15 @@ type
     class function Service: IAtlasVcsService; static;
     /// <summary>Dialoge des Moduls; nil ohne.</summary>
     class function Dialogs: IAtlasVcsDialogs; static;
+    /// <summary>Zeitlimit für Abfragen der Versionsverwaltung in Millisekunden.</summary>
     class function TimeoutMs: Cardinal; static;
     /// <summary>Arbeitskopie zu AFolder; ohne Dienst eine leere (nie nil).</summary>
     class function ForFolder(const AFolder: string): IAtlasVersionControl; overload; static;
+    /// <summary>Versionsverwaltung für AFolder mit Zeitlimit ATimeoutMs; 0 nimmt das des Dienstes.</summary>
     class function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl; overload; static;
     /// <summary>Arbeitskopie zu AFolder mit dem Zeitlimit der Einstellung, mindestens AMinimumMs.</summary>
     class function ForFolderAtLeast(const AFolder: string; AMinimumMs: Cardinal): IAtlasVersionControl; static;
+    /// <summary>Hauptbranch der Arbeitskopie von AProjectFile bzw. AGroupFile; '' ohne.</summary>
     class function MainBranchOf(const AProjectFile, AGroupFile: string): string; static;
     /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, wenn nichts gestartet wurde.</summary>
     class function Run(const AWork, ADone: TProc): Boolean; static;

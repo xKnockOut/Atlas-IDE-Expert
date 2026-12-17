@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.YouTrackApi;
-
-// Adressen und Anfragen der YouTrack-REST-API (#765), ohne Netz und daher
-// testbar, für den Anbieter (Providers.YouTrack) und sein Board
-// (YouTrackBoards): Adressen, Felder der Abfragen, Zuordnung von HTTP-Status
-// zu Fehlern und der Schreibweg über Befehle (#1266). TAtlasYouTrackBodies
-// baut die Inhalte schreibender Anfragen.
-// Unter einer Zustandsmaschine (#1569, #2122) gilt im Befehl der Name des
-// Übergangs, nicht der Zielwert; ApplyChange löst deshalb einen Übergang
-// (TAtlasTrackerWrite.Transition) über POST <url>/api/issues/<Kennung>/
-// fields/<Feld-ID> aus, wie das Board von YouTrack. Kommentar und
-// Zuständigkeit gehen vorher als eigener Befehl bzw. Kommentar hinaus.
+﻿/// <summary>Adressen und Anfragen der YouTrack-REST-API, ohne Netz und daher testbar.</summary>
+/// <remarks>
+/// Adressen und Anfragen der YouTrack-REST-API (#765), ohne Netz und daher
+/// testbar, für den Anbieter (Providers.YouTrack) und sein Board
+/// (YouTrackBoards): Adressen, Felder der Abfragen, Zuordnung von HTTP-Status
+/// zu Fehlern und der Schreibweg über Befehle (#1266). TAtlasYouTrackBodies
+/// baut die Inhalte schreibender Anfragen.
+/// Unter einer Zustandsmaschine (#1569, #2122) gilt im Befehl der Name des
+/// Übergangs, nicht der Zielwert; ApplyChange löst deshalb einen Übergang
+/// (TAtlasTrackerWrite.Transition) über POST &lt;url&gt;/api/issues/&lt;Kennung&gt;/
+/// fields/&lt;Feld-ID&gt; aus, wie das Board von YouTrack. Kommentar und
+/// Zuständigkeit gehen vorher als eigener Befehl bzw. Kommentar hinaus.</remarks>
+unit Atlas.IDE.Tracker.Issues.YouTrackApi;
 
 interface
 
@@ -63,6 +64,7 @@ type
   public
     /// <summary>Abfrage, wie sie an YouTrack geht (mit "project: …").</summary>
     class function FullQuery(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Adresse der Issue-Abfrage mit höchstens AMax Treffern; '' ohne Server.</summary>
     class function IssuesUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string; static;
     /// <summary>Freitextsuche der Palette (#1270): "project: &lt;Kürzel&gt; &lt;Text&gt;" ohne die Abfrage der
     /// Einstellungen;
@@ -76,11 +78,13 @@ type
     /// <summary>Adresse der Vorschau eines Issues; '' bei ungültiger Kennung oder ohne Server.</summary>
     class function DetailsUrl(const ATarget: TAtlasTrackerTarget; const AKey: string; AComments: Boolean): string;
       static;
+    /// <summary>Seite des Issues AKey im Browser; '' ohne Server oder gültige Kennung.</summary>
     class function IssuePage(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
     /// <summary>Fehlertext aus einer Antwort ("error_description", sonst "error"); '' ohne.</summary>
     class function ErrorMessage(const AJson: string): string; static;
     /// <summary>Suche nach Benutzern für Erwähnungen (#1278); '' ohne Server.</summary>
     class function UsersUrl(const ATarget: TAtlasTrackerTarget; const AText: string; AMax: Integer): string; static;
+    /// <summary>Änderung AChange an AKey schreiben: Übergang oder Befehl; ohne Änderung nichts.</summary>
     class function ApplyChange(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AKey: string; const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult; static;
     /// <summary>Feld AField von AKey auf AValue setzen (#2123): ein Befehl „Feld Wert“ über /api/commands.
@@ -102,6 +106,7 @@ type
     class function FieldUrl(const ATarget: TAtlasTrackerTarget; const AKey, AFieldId: string): string; static;
     /// <summary>Adresse der Linktypen; '' ohne Server.</summary>
     class function LinkTypesUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Verbleibende Zeit bis ATimeoutMs, gemessen mit AWatch.</summary>
     class function Rest(const AWatch: TStopwatch; ATimeoutMs: Integer): Integer; static;
     /// <summary>GET mit Fehler aus dem Status; True nur mit 200.</summary>
     class function GetText(const ATransport: IAtlasCiTransport; const AUrl: string; ATimeoutMs: Integer;

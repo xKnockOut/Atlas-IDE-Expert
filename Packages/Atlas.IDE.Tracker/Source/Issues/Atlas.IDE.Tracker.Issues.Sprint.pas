@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.Sprint;
-
-// Sprint-Kachel der Atlas-Startseite (#1277), ohne VCL und Open Tools API.
-// - Quelle ist das Board aus #1272 (TAtlasBoardSnapshot des aktuellen
-//   Sprints): YouTrack-Agile-Board bzw. GitHub-Projekt mit Iterationen.
-// - Arbeitstage (TAtlasSprintCalendar): Vorgabe Montag bis Freitag; YouTrack
-//   liefert sie über IAtlasTrackerWorkDays. Resttage zählen den heutigen Tag
-//   mit. Liegt kein Arbeitstag im Sprint, zählen alle Tage.
-// - Burndown (TAtlasTrackerSprint.Summarize): Rest nach k Arbeitstagen aus dem
-//   Zeitpunkt der Erledigung je Karte; mit Schätzfeld in Punkten (Karten ohne
-//   Schätzung zählen 0), sonst als Anzahl. Karten in einer Erledigt-Spalte
-//   ohne Zeitpunkt zählen ab der Abfrage. Ideallinie gerade von der Summe am
-//   Start bis 0 am letzten Arbeitstag.
-// - Vergleich mit dem vorherigen Sprint: dessen Werte auf den Sprinttag
-//   normiert (gleicher Anteil am Sprint, auch bei anderer Länge), Abweichung
-//   am heutigen Sprinttag und Velocity (erledigt am Ende) der letzten drei
-//   Sprints. Abgeschlossene Sprints ändern sich nicht: Ihre Zusammenfassung
-//   (TAtlasSprintSummary) liegt im Zwischenspeicher neben dem Board.
+﻿/// <summary>Sprint-Kachel der Atlas-Startseite ohne VCL und Open Tools API: Kalender, Verlauf und Ansicht.</summary>
+/// <remarks>
+/// Sprint-Kachel der Atlas-Startseite (#1277), ohne VCL und Open Tools API.
+/// - Quelle ist das Board aus #1272 (TAtlasBoardSnapshot des aktuellen
+///   Sprints): YouTrack-Agile-Board bzw. GitHub-Projekt mit Iterationen.
+/// - Arbeitstage (TAtlasSprintCalendar): Vorgabe Montag bis Freitag; YouTrack
+///   liefert sie über IAtlasTrackerWorkDays. Resttage zählen den heutigen Tag
+///   mit. Liegt kein Arbeitstag im Sprint, zählen alle Tage.
+/// - Burndown (TAtlasTrackerSprint.Summarize): Rest nach k Arbeitstagen aus dem
+///   Zeitpunkt der Erledigung je Karte; mit Schätzfeld in Punkten (Karten ohne
+///   Schätzung zählen 0), sonst als Anzahl. Karten in einer Erledigt-Spalte
+///   ohne Zeitpunkt zählen ab der Abfrage. Ideallinie gerade von der Summe am
+///   Start bis 0 am letzten Arbeitstag.
+/// - Vergleich mit dem vorherigen Sprint: dessen Werte auf den Sprinttag
+///   normiert (gleicher Anteil am Sprint, auch bei anderer Länge), Abweichung
+///   am heutigen Sprinttag und Velocity (erledigt am Ende) der letzten drei
+///   Sprints. Abgeschlossene Sprints ändern sich nicht: Ihre Zusammenfassung
+///   (TAtlasSprintSummary) liegt im Zwischenspeicher neben dem Board.</remarks>
+unit Atlas.IDE.Tracker.Issues.Sprint;
 
 interface
 
@@ -45,7 +46,9 @@ type
     class function Create(const ADays: TArray<Integer>): TAtlasSprintCalendar; static;
     /// <summary>"1,2,3,4,5" bzw. zurück (Zwischenspeicher).</summary>
     function Text: string;
+    /// <summary>Kalender aus dem Text AText mit durch Komma getrennten Wochentagen.</summary>
     class function FromText(const AText: string): TAtlasSprintCalendar; static;
+    /// <summary>Ist ADate ein Arbeitstag?</summary>
     function IsWorkDay(ADate: TDateTime): Boolean;
     /// <summary>Arbeitstage (Datum ohne Uhrzeit) vom Tag von AStart bis zum letzten Tag vor AFinish; ohne
     /// Arbeitstag im Zeitraum alle Tage; leer ohne Zeitraum.</summary>
@@ -108,6 +111,7 @@ type
     /// leer ohne Vergleich.</summary>
     class function View(const ASnapshot: TAtlasBoardSnapshot; const ACalendar: TAtlasSprintCalendar;
       ANow: TDateTime; const APrevious: TArray<TAtlasSprintSummary>): TAtlasSprintView; static;
+    /// <summary>Zusammenfassung ASummary eines Sprints als JSON-Text.</summary>
     class function SummaryToJson(const ASummary: TAtlasSprintSummary): string; static;
     /// <summary>False bei ungültigem JSON oder anderer Version.</summary>
     class function SummaryFromJson(const AJson: string; out ASummary: TAtlasSprintSummary): Boolean; static;

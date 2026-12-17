@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.FormYaml;
-
-// YAML-Leser für die Issue-Formulare von GitHub (#2137), ohne VCL und Open
-// Tools API: nur der Teil, den .github/ISSUE_TEMPLATE/*.yml, config.yml und
-// der Kopf von Markdown-Vorlagen nutzen. Ergebnis ist ein JSON-Baum
-// (System.JSON), damit die Leser mit TJsonRead arbeiten.
-// - Blöcke nach Einrückung: Zuordnungen „schlüssel: wert“ und Listen
-//   „- wert“, auch „- schlüssel: wert“ und Listen auf der Einrückung ihres
-//   Schlüssels.
-// - Werte: ohne Anführungszeichen (Kommentar ab „ #“, Folgezeilen werden mit
-//   Leerzeichen verbunden), '…' ('' = '), "…" mit \n, \t, \", \\, \uXXXX,
-//   Blöcke | und > mit - und +, Folgen [a, "b"] und Abbildungen {a: b}, auch
-//   über mehrere Zeilen. true/false werden Wahrheitswerte, null und ~ null;
-//   Zahlen bleiben Text.
-// - Nicht unterstützt (Parse liefert nil): Anker (&), Verweise (*), Typen (!),
-//   „? “-Schlüssel, mehrere Dokumente und Tabulatoren in der Einrückung. Der
-//   Dialog bietet für solche Vorlagen nur „Im Browser fortsetzen“ an.
+﻿/// <summary>YAML-Leser für die Issue-Formulare von GitHub, nur der benötigte Teil; Ergebnis ist ein
+/// JSON-Baum.</summary>
+/// <remarks>
+/// YAML-Leser für die Issue-Formulare von GitHub (#2137), ohne VCL und Open
+/// Tools API: nur der Teil, den .github/ISSUE_TEMPLATE/*.yml, config.yml und
+/// der Kopf von Markdown-Vorlagen nutzen. Ergebnis ist ein JSON-Baum
+/// (System.JSON), damit die Leser mit TJsonRead arbeiten.
+/// - Blöcke nach Einrückung: Zuordnungen „schlüssel: wert“ und Listen
+///   „- wert“, auch „- schlüssel: wert“ und Listen auf der Einrückung ihres
+///   Schlüssels.
+/// - Werte: ohne Anführungszeichen (Kommentar ab „ #“, Folgezeilen werden mit
+///   Leerzeichen verbunden), '…' ('' = '), "…" mit \n, \t, \", \\, \uXXXX,
+///   Blöcke | und &gt; mit - und +, Folgen [a, "b"] und Abbildungen {a: b}, auch
+///   über mehrere Zeilen. true/false werden Wahrheitswerte, null und ~ null;
+///   Zahlen bleiben Text.
+/// - Nicht unterstützt (Parse liefert nil): Anker (&amp;), Verweise (*), Typen (!),
+///   „? “-Schlüssel, mehrere Dokumente und Tabulatoren in der Einrückung. Der
+///   Dialog bietet für solche Vorlagen nur „Im Browser fortsetzen“ an.</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.FormYaml;
 
 interface
 

@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.PathSuggestions;
-
-// „Vorschlagen …“ für die Arbeitskopien einer Zeile von issues.projects
-// (#1929), ohne VCL, Open Tools API und Prozesse.
-// Gesucht wird nur dort, wo Atlas schon war: Arbeitskopie der Zeile, deren
-// svn:externals bzw. Git-Submodule, die Projekte der .groupproj und bei
-// GitHub-Projekten die zuletzt geöffneten Projekte, deren origin auf
-// owner/repo zeigt (auch Worktrees desselben Repos). Nie ganze Laufwerke.
-// Hier liegen nur die Teile, die Texte auswerten (.groupproj, .git/config,
-// Datei .git eines Worktrees, Wert der Liste „Wieder öffnen“) und die Funde
-// zusammenführen; das Lesen von Platte und Registry macht die IDE-Seite
-// (Atlas.IDE.Tracker.Shell.PathSuggestions).
+﻿/// <summary>„Vorschlagen …“ für die Arbeitskopien einer Zeile von issues.projects, ohne VCL und Prozesse.</summary>
+/// <remarks>
+/// „Vorschlagen …“ für die Arbeitskopien einer Zeile von issues.projects
+/// (#1929), ohne VCL, Open Tools API und Prozesse.
+/// Gesucht wird nur dort, wo Atlas schon war: Arbeitskopie der Zeile, deren
+/// svn:externals bzw. Git-Submodule, die Projekte der .groupproj und bei
+/// GitHub-Projekten die zuletzt geöffneten Projekte, deren origin auf
+/// owner/repo zeigt (auch Worktrees desselben Repos). Nie ganze Laufwerke.
+/// Hier liegen nur die Teile, die Texte auswerten (.groupproj, .git/config,
+/// Datei .git eines Worktrees, Wert der Liste „Wieder öffnen“) und die Funde
+/// zusammenführen; das Lesen von Platte und Registry macht die IDE-Seite
+/// (Atlas.IDE.Tracker.Shell.PathSuggestions).</remarks>
+unit Atlas.IDE.Tracker.Issues.PathSuggestions;
 
 interface
 

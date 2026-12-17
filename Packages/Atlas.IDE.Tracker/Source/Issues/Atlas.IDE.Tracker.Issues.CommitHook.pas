@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.CommitHook;
-
-// Commit-Präfix des aktiven Issues über den Git-Hook prepare-commit-msg
-// (#765), ohne VCL und Open Tools API. Nur nach Zustimmung im Projekt legt
-// Atlas den Hook an (ein fremder wird nie überschrieben, Atlas fragt dann
-// nicht wieder) und schreibt den Präfix nach <gitdir>/atlas-commit-prefix.
-// Format von Hook und Präfix-Datei liegen in
-// Atlas.VersionControl.GitDir.CommitPrefix, weil der Server den Präfix für
-// prepare_commit liest; hier nur der Plattenzugriff über den Dateizugriff des
-// Moduls (TAtlasTrackerFiles), der nach dem Abmelden nichts mehr erreicht.
+﻿/// <summary>Commit-Präfix des aktiven Issues über den Git-Hook prepare-commit-msg, ohne VCL.</summary>
+/// <remarks>
+/// Commit-Präfix des aktiven Issues über den Git-Hook prepare-commit-msg
+/// (#765), ohne VCL und Open Tools API. Nur nach Zustimmung im Projekt legt
+/// Atlas den Hook an (ein fremder wird nie überschrieben, Atlas fragt dann
+/// nicht wieder) und schreibt den Präfix nach &lt;gitdir&gt;/atlas-commit-prefix.
+/// Format von Hook und Präfix-Datei liegen in
+/// Atlas.VersionControl.GitDir.CommitPrefix, weil der Server den Präfix für
+/// prepare_commit liest; hier nur der Plattenzugriff über den Dateizugriff des
+/// Moduls (TAtlasTrackerFiles), der nach dem Abmelden nichts mehr erreicht.</remarks>
+unit Atlas.IDE.Tracker.Issues.CommitHook;
 
 interface
 

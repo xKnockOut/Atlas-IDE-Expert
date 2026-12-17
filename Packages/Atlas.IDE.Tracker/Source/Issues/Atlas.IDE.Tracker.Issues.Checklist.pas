@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.Checklist;
-
-// Checklisten in Issue-Beschreibungen (#1273), ohne VCL und Open Tools API.
-// - Items: die Aufgabenpunkte ("- [ ]", "* [x]", "+ [ ]", "1. [ ]", auch
-//   eingerückt), erkannt mit denselben Regeln wie die Vorschau
-//   (TAtlasTrackerMarkdown.Blocks): nicht in Codeblöcken und Zitaten. Die
-//   Nummer eines Punkts ist die Nummer seines Kästchens in der Vorschau
-//   (TAtlasTrackerMarkdown.TaskTarget).
-// - Progress: erledigt/gesamt für Kopfzeile der Vorschau, Statusfeld (#591)
-//   und Board (#1272).
-// - Toggle: ersetzt in genau einer Zeile "[ ]" durch "[x]" bzw. umgekehrt.
-//   Der Punkt muss im aktuellen Text noch an derselben Zeile mit demselben
-//   Wortlaut stehen (Vergleich Text + Position); sonst gilt die Beschreibung
-//   als geändert, und nichts wird ersetzt. Zeilenenden (CRLF, LF, CR) und der
-//   übrige Text bleiben Zeichen für Zeichen erhalten.
-// - Append: hängt "- [ ] Text" unter den letzten Punkt (gleicher Einzug und
-//   gleiche Marke, nummeriert mit der nächsten Zahl).
-// Netz und Schreiben liegen beim Anbieter (IAtlasTrackerDescriptions).
+﻿/// <summary>Checklisten in Issue-Beschreibungen ohne VCL: Punkte erkennen, Fortschritt und Abhaken.</summary>
+/// <remarks>
+/// Checklisten in Issue-Beschreibungen (#1273), ohne VCL und Open Tools API.
+/// - Items: die Aufgabenpunkte ("- [ ]", "* [x]", "+ [ ]", "1. [ ]", auch
+///   eingerückt), erkannt mit denselben Regeln wie die Vorschau
+///   (TAtlasTrackerMarkdown.Blocks): nicht in Codeblöcken und Zitaten. Die
+///   Nummer eines Punkts ist die Nummer seines Kästchens in der Vorschau
+///   (TAtlasTrackerMarkdown.TaskTarget).
+/// - Progress: erledigt/gesamt für Kopfzeile der Vorschau, Statusfeld (#591)
+///   und Board (#1272).
+/// - Toggle: ersetzt in genau einer Zeile "[ ]" durch "[x]" bzw. umgekehrt.
+///   Der Punkt muss im aktuellen Text noch an derselben Zeile mit demselben
+///   Wortlaut stehen (Vergleich Text + Position); sonst gilt die Beschreibung
+///   als geändert, und nichts wird ersetzt. Zeilenenden (CRLF, LF, CR) und der
+///   übrige Text bleiben Zeichen für Zeichen erhalten.
+/// - Append: hängt "- [ ] Text" unter den letzten Punkt (gleicher Einzug und
+///   gleiche Marke, nummeriert mit der nächsten Zahl).
+/// Netz und Schreiben liegen beim Anbieter (IAtlasTrackerDescriptions).</remarks>
+unit Atlas.IDE.Tracker.Issues.Checklist;
 
 interface
 
@@ -30,7 +31,9 @@ type
     /// <summary>Längster Text eines neuen Punkts.</summary>
     cMaxItemText = 500;
   public
+    /// <summary>Aufgabenpunkte im Text AText.</summary>
     class function Items(const AText: string): TArray<TAtlasChecklistItem>; static;
+    /// <summary>Fortschritt (erledigte von allen Punkten) im Text AText.</summary>
     class function Progress(const AText: string): TAtlasChecklistProgress; static;
     /// <summary>Punkt AIndex; False, wenn es ihn nicht gibt.</summary>
     class function Find(const AText: string; AIndex: Integer; out AItem: TAtlasChecklistItem): Boolean; static;

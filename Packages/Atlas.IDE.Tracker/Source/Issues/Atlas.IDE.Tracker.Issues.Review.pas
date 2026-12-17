@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Tracker.Issues.Review;
-
-// „Prüfen“ für Issues im Prüfzustand (#2126), der Teil ohne IDE:
-// - Angeboten wird „Prüfen“ für Issues, deren Zustand in issues.reviewStates
-//   steht (ohne Groß-/Kleinschreibung); sonst nur über das Kontextmenü.
-// - Branch des Issues: zuerst der nach dem Muster (issues.branchPattern), wenn
-//   es ihn lokal oder entfernt gibt, dann jeder Branch, der die Kennung trägt
-//   (wie der Reiter „Entwicklung“, #1269). Bei genau einem wechselt Atlas ohne
-//   Rückfrage, sonst wählt der Benutzer; ohne Treffer aus allen Branches.
-// - Schritte: eigener Stand gemerkt, Branch gewechselt, Build, Tests; jeder
-//   wartet, läuft, ist fertig, gescheitert oder ausgelassen.
-// - Rückweg: Git auf den eigenen Branch, SVN nur von einem Branch unter
-//   ^/branches (SwitchBranch kennt nur diese), sonst kein Rückweg.
-// - Build-Ergebnis aus dem Bericht des Builds auf Auftrag (Fehler, Warnungen,
-//   Hinweise) und Kommentarvorlage issues.reviewComment mit {build}, {tests},
-//   {branch} und {kennung}; die unveränderte Vorgabe folgt der Sprache der IDE.
+﻿/// <summary>„Prüfen“ für Issues im Prüfzustand, Teil ohne IDE: Angebot, Schritte, Stand und Regeln des
+/// Dialogs.</summary>
+/// <remarks>
+/// „Prüfen“ für Issues im Prüfzustand (#2126), der Teil ohne IDE:
+/// - Angeboten wird „Prüfen“ für Issues, deren Zustand in issues.reviewStates
+///   steht (ohne Groß-/Kleinschreibung); sonst nur über das Kontextmenü.
+/// - Branch des Issues: zuerst der nach dem Muster (issues.branchPattern), wenn
+///   es ihn lokal oder entfernt gibt, dann jeder Branch, der die Kennung trägt
+///   (wie der Reiter „Entwicklung“, #1269). Bei genau einem wechselt Atlas ohne
+///   Rückfrage, sonst wählt der Benutzer; ohne Treffer aus allen Branches.
+/// - Schritte: eigener Stand gemerkt, Branch gewechselt, Build, Tests; jeder
+///   wartet, läuft, ist fertig, gescheitert oder ausgelassen.
+/// - Rückweg: Git auf den eigenen Branch, SVN nur von einem Branch unter
+///   ^/branches (SwitchBranch kennt nur diese), sonst kein Rückweg.
+/// - Build-Ergebnis aus dem Bericht des Builds auf Auftrag (Fehler, Warnungen,
+///   Hinweise) und Kommentarvorlage issues.reviewComment mit {build}, {tests},
+///   {branch} und {kennung}; die unveränderte Vorgabe folgt der Sprache der IDE.</remarks>
+unit Atlas.IDE.Tracker.Issues.Review;
 
 interface
 
@@ -77,12 +79,18 @@ type
   private
     FOptions: TAtlasTrackerSyncOptions;
   public
+    /// <summary>Regeln mit den Optionen AOptions.</summary>
     constructor Create(const AOptions: TAtlasTrackerSyncOptions);
+    /// <inheritdoc/>
     function BuildText(const AState: TAtlasReviewState): string;
+    /// <inheritdoc/>
     function TestsText(const AState: TAtlasReviewState): string;
+    /// <inheritdoc/>
     function Comment(const ATemplate: string; const AState: TAtlasReviewState): string;
+    /// <inheritdoc/>
     function Change(const ARules: TAtlasTrackerStateRules; AIndex: Integer; const AChoice,
       AComment: string): TAtlasTrackerWrite;
+    /// <inheritdoc/>
     function WriteError(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
   end;
 

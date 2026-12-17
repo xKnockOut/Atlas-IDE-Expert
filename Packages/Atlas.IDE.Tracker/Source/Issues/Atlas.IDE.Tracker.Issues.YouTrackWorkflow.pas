@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Tracker.Issues.YouTrackWorkflow;
-
-// Karten im Board von YouTrack verschieben (#1272) und Regeln des
-// Zustandsfeldes eines Issues lesen (#2122), ohne VCL und Open Tools API,
-// unter Beachtung der Workflow-Regeln. Steuert eine Zustandsmaschine
-// das Spaltenfeld ("StateMachineIssueCustomField"), lässt YouTrack ab dem
-// aktuellen Wert nur bestimmte Übergänge zu ("possibleEvents"); ein Wert ohne
-// Übergang wird abgelehnt ("No event found"). Das Board von YouTrack löst
-// deshalb den passenden Übergang aus, statt den Wert zu setzen. Atlas macht
-// es genauso:
-// - Lesen: die Felder einer Karte bringen $type, id und possibleEvents(id,
-//   presentation) mit (CardFieldParts in TAtlasYouTrackBoards.cCardFields),
-//   beim Beginnen und Beenden das Issue selbst
-//   (TAtlasYouTrackApi.cStateRuleFields, mit dem aktuellen Wert).
-// - Auslösen: POST <url>/api/issues/<Kennung>/fields/<Feld-ID> mit
-//   {"event": {"id": …, "presentation": …, "$type": "Event"}, "id": …,
-//   "$type": "StateMachineIssueCustomField"} (TAtlasYouTrackApi.ApplyChange
-//   mit TAtlasTrackerWrite.Transition); ein Kommentar geht vorher als
-//   eigener Kommentar hinaus, damit bei einem Fehler nichts halb geändert ist.
-// - Ohne passenden Übergang (oder ohne Zustandsmaschine) ein Befehl je Wert
-//   der Zielspalte: Lehnt YouTrack einen Wert ab (400, etwa weil eine Regel
-//   nur einen anderen Wert einer zusammengefassten Spalte erlaubt), folgt der
-//   nächste; bei anderen Fehlern nicht.
-// Welcher Übergang in welche Spalte führt, entscheidet TAtlasBoardTransitions
-// (Atlas.IDE.Tracker.Issues.Board, über Atlas.IDE.Tracker.Issues.Contract.Transitions); Befehle,
-// Status und Fehlertexte über TAtlasYouTrackApi.
+﻿/// <summary>Karten im Board von YouTrack verschieben und Regeln des Zustandsfeldes lesen, ohne VCL.</summary>
+/// <remarks>
+/// Karten im Board von YouTrack verschieben (#1272) und Regeln des
+/// Zustandsfeldes eines Issues lesen (#2122), ohne VCL und Open Tools API,
+/// unter Beachtung der Workflow-Regeln. Steuert eine Zustandsmaschine
+/// das Spaltenfeld ("StateMachineIssueCustomField"), lässt YouTrack ab dem
+/// aktuellen Wert nur bestimmte Übergänge zu ("possibleEvents"); ein Wert ohne
+/// Übergang wird abgelehnt ("No event found"). Das Board von YouTrack löst
+/// deshalb den passenden Übergang aus, statt den Wert zu setzen. Atlas macht
+/// es genauso:
+/// - Lesen: die Felder einer Karte bringen $type, id und possibleEvents(id,
+///   presentation) mit (CardFieldParts in TAtlasYouTrackBoards.cCardFields),
+///   beim Beginnen und Beenden das Issue selbst
+///   (TAtlasYouTrackApi.cStateRuleFields, mit dem aktuellen Wert).
+/// - Auslösen: POST &lt;url&gt;/api/issues/&lt;Kennung&gt;/fields/&lt;Feld-ID&gt; mit
+///   {"event": {"id": …, "presentation": …, "$type": "Event"}, "id": …,
+///   "$type": "StateMachineIssueCustomField"} (TAtlasYouTrackApi.ApplyChange
+///   mit TAtlasTrackerWrite.Transition); ein Kommentar geht vorher als
+///   eigener Kommentar hinaus, damit bei einem Fehler nichts halb geändert ist.
+/// - Ohne passenden Übergang (oder ohne Zustandsmaschine) ein Befehl je Wert
+///   der Zielspalte: Lehnt YouTrack einen Wert ab (400, etwa weil eine Regel
+///   nur einen anderen Wert einer zusammengefassten Spalte erlaubt), folgt der
+///   nächste; bei anderen Fehlern nicht.
+/// Welcher Übergang in welche Spalte führt, entscheidet TAtlasBoardTransitions
+/// (Atlas.IDE.Tracker.Issues.Board, über Atlas.IDE.Tracker.Issues.Contract.Transitions); Befehle,
+/// Status und Fehlertexte über TAtlasYouTrackApi.</remarks>
+unit Atlas.IDE.Tracker.Issues.YouTrackWorkflow;
 
 interface
 

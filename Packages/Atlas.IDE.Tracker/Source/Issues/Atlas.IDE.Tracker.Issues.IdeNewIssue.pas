@@ -1,42 +1,43 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeNewIssue;
-
-// „Issue anlegen …“ in der IDE (#1268): aus dem Editor (Kontextmenü, Befehl
-// Atlas.CreateIssue, Taste keys.createIssue) und aus Befunden des Fensters
-// „Atlas-Prüfung“. Abschaltbar mit issues.create.
-// - Vorschlag: Datei, Zeile, Methode und Auswahl aus der aktiven
-//   Editoransicht, Branch und Commit der Arbeitskopie über TAtlasTrackerVcs.Run
-//   (im Hintergrund), Text und Titel aus Atlas.IDE.Tracker.Issues.NewIssue.
-// - Tracker: der des aktiven Projekts (.atlas bzw. Zuordnung, #1261) zuerst,
-//   dahinter die übrigen persönlichen Verbindungen (issues.connections).
-// - Dialog „Issue anlegen“: nichts geht ohne „Anlegen“ hinaus. Listen
-//   (Typ, Priorität, Zuständig) und das Anlegen laufen in eigenen Threads mit
-//   höchstens 10 s, die Ergebnisse kommen über TAtlasMainThread.
-// - Danach: TODO unter dem Cursor bekommt die Kennung (// TODO ATL-130: …),
-//   sonst die Frage nach dem Kommentar // ATL-130; Kennung in die
-//   Zwischenablage; Benachrichtigung mit „Im Browser öffnen“; auf Wunsch
-//   „Beginnen“ wie in „Meine Issues“ (#765). Schlägt das Anlegen fehl, ändert
-//   Atlas am Code nichts.
-// - Protokoll anonym: Anbieter und Ergebnis, nie Adresse, Projekt, Titel,
-//   Text oder Token.
-// - Aus einem Absturzfall des Servers (#1355): Titel und Text (Stapel,
-//   Version) vom Plugin-Kern; nach dem Anlegen öffnet „An Issue anhängen“
-//   (#1276) mit den Dateien des Falls für das neue Issue.
-// - GitHub-Vorlagen (#2137, abschaltbar mit issues.create.templates): Ist der
-//   gewählte Tracker der des Projekts, liest Atlas .github/ISSUE_TEMPLATE aus
-//   der Arbeitskopie (im Hintergrund), sonst lädt der Kern sie aus dem
-//   Repository. Vorbelegung: Version des Plugins, Delphi-Version und IDE,
-//   Code und Fundstelle; Zuordnung aus issues.github.templateFields, ergänzt
-//   und überschrieben von tracker.templateFields der .atlas. „Im Browser
-//   fortsetzen“ öffnet nur https-Adressen. Was GitHub nicht übernahm
-//   (Meilenstein, Typ, Projekte), nennt die Benachrichtigung.
-// Anbieter, Transport und „Beginnen“ kommen von TAtlasIdeIssues (Start).
-// Dialog und Editor über TAtlasTrackerViews (IAtlasNewIssueDialogs,
-// IAtlasNewIssueEditor; in der IDE Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog
-// und …Hosting.NewIssuePlace), Rückfrage und Zwischenablage über
-// TAtlasTrackerViews.Prompts, aktives Projekt und .atlas über
-// TAtlasTrackerViews.Services (Shell). Base erreicht „Issue anlegen“ über
-// IAtlasIssueCreation (Atlas.IDE.Tracker.Adapters.NewIssue an IAtlasNewIssueEntry,
-// bereitgestellt von der Komposition des Moduls, #1455).
+﻿/// <summary>„Issue anlegen …“ in der IDE: aus dem Editor und aus Befunden des Fensters „Atlas-Prüfung“.</summary>
+/// <remarks>
+/// „Issue anlegen …“ in der IDE (#1268): aus dem Editor (Kontextmenü, Befehl
+/// Atlas.CreateIssue, Taste keys.createIssue) und aus Befunden des Fensters
+/// „Atlas-Prüfung“. Abschaltbar mit issues.create.
+/// - Vorschlag: Datei, Zeile, Methode und Auswahl aus der aktiven
+///   Editoransicht, Branch und Commit der Arbeitskopie über TAtlasTrackerVcs.Run
+///   (im Hintergrund), Text und Titel aus Atlas.IDE.Tracker.Issues.NewIssue.
+/// - Tracker: der des aktiven Projekts (.atlas bzw. Zuordnung, #1261) zuerst,
+///   dahinter die übrigen persönlichen Verbindungen (issues.connections).
+/// - Dialog „Issue anlegen“: nichts geht ohne „Anlegen“ hinaus. Listen
+///   (Typ, Priorität, Zuständig) und das Anlegen laufen in eigenen Threads mit
+///   höchstens 10 s, die Ergebnisse kommen über TAtlasMainThread.
+/// - Danach: TODO unter dem Cursor bekommt die Kennung (// TODO ATL-130: …),
+///   sonst die Frage nach dem Kommentar // ATL-130; Kennung in die
+///   Zwischenablage; Benachrichtigung mit „Im Browser öffnen“; auf Wunsch
+///   „Beginnen“ wie in „Meine Issues“ (#765). Schlägt das Anlegen fehl, ändert
+///   Atlas am Code nichts.
+/// - Protokoll anonym: Anbieter und Ergebnis, nie Adresse, Projekt, Titel,
+///   Text oder Token.
+/// - Aus einem Absturzfall des Servers (#1355): Titel und Text (Stapel,
+///   Version) vom Plugin-Kern; nach dem Anlegen öffnet „An Issue anhängen“
+///   (#1276) mit den Dateien des Falls für das neue Issue.
+/// - GitHub-Vorlagen (#2137, abschaltbar mit issues.create.templates): Ist der
+///   gewählte Tracker der des Projekts, liest Atlas .github/ISSUE_TEMPLATE aus
+///   der Arbeitskopie (im Hintergrund), sonst lädt der Kern sie aus dem
+///   Repository. Vorbelegung: Version des Plugins, Delphi-Version und IDE,
+///   Code und Fundstelle; Zuordnung aus issues.github.templateFields, ergänzt
+///   und überschrieben von tracker.templateFields der .atlas. „Im Browser
+///   fortsetzen“ öffnet nur https-Adressen. Was GitHub nicht übernahm
+///   (Meilenstein, Typ, Projekte), nennt die Benachrichtigung.
+/// Anbieter, Transport und „Beginnen“ kommen von TAtlasIdeIssues (Start).
+/// Dialog und Editor über TAtlasTrackerViews (IAtlasNewIssueDialogs,
+/// IAtlasNewIssueEditor; in der IDE Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog
+/// und …Hosting.NewIssuePlace), Rückfrage und Zwischenablage über
+/// TAtlasTrackerViews.Prompts, aktives Projekt und .atlas über
+/// TAtlasTrackerViews.Services (Shell). Base erreicht „Issue anlegen“ über
+/// IAtlasIssueCreation (Atlas.IDE.Tracker.Adapters.NewIssue an IAtlasNewIssueEntry,
+/// bereitgestellt von der Komposition des Moduls, #1455).</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeNewIssue;
 
 interface
 
@@ -69,8 +70,11 @@ type
   /// <summary>IAtlasNewIssueEntry über TAtlasIdeNewIssue (Shell reicht es an die Adapter).</summary>
   TAtlasNewIssueEntry = class(TInterfacedObject, IAtlasNewIssueEntry)
   public
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     procedure FromFindings(const AFindings: TArray<TAtlasNewIssueFinding>);
+    /// <inheritdoc/>
     procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasAttachFile>);
   end;
 

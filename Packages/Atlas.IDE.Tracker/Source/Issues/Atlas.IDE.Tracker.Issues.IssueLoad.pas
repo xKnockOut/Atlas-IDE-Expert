@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueLoad;
-
-// Gewähltes Issue im Fenster „Atlas-Issue“ laden und zeigen (#1264).
-// - Sofort der letzte Stand aus dem Zwischenspeicher, dann die Abfrage im
-//   Hintergrund; frisch geladen ersetzt ihn, ohne Netz bleibt er mit Grund
-//   stehen.
-// - Den Ablauf (eine Abfrage zur Zeit, vormerken, abbrechen, Antwort nach
-//   Generation einordnen) entscheidet TAtlasIssueLoadFlow
-//   (Atlas.IDE.Tracker.Issues.PreviewLoad); diese Unit ist sein Lader: zeigt, startet
-//   die Abfrage im Thread, bricht über IAtlasCiCancel ab. Rückkehr über
-//   TAtlasMainThread.
-// - Zeigt Baum oder Liste der Verknüpfungen (#1279), Knöpfe nur, wenn der
-//   Anbieter schreiben kann; Meldungen der Checklisten (#1273) und
-//   Verknüpfungen über dem frischen Stand.
-// Protokoll anonym: Anbieter und Ergebnis, nie Kennung oder Adresse.
+﻿/// <summary>Gewähltes Issue im Fenster „Atlas-Issue“ laden und zeigen: erst der letzte Stand, dann frisch.</summary>
+/// <remarks>
+/// Gewähltes Issue im Fenster „Atlas-Issue“ laden und zeigen (#1264).
+/// - Sofort der letzte Stand aus dem Zwischenspeicher, dann die Abfrage im
+///   Hintergrund; frisch geladen ersetzt ihn, ohne Netz bleibt er mit Grund
+///   stehen.
+/// - Den Ablauf (eine Abfrage zur Zeit, vormerken, abbrechen, Antwort nach
+///   Generation einordnen) entscheidet TAtlasIssueLoadFlow
+///   (Atlas.IDE.Tracker.Issues.PreviewLoad); diese Unit ist sein Lader: zeigt, startet
+///   die Abfrage im Thread, bricht über IAtlasCiCancel ab. Rückkehr über
+///   TAtlasMainThread.
+/// - Zeigt Baum oder Liste der Verknüpfungen (#1279), Knöpfe nur, wenn der
+///   Anbieter schreiben kann; Meldungen der Checklisten (#1273) und
+///   Verknüpfungen über dem frischen Stand.
+/// Protokoll anonym: Anbieter und Ergebnis, nie Kennung oder Adresse.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueLoad;
 
 interface
 
@@ -72,6 +73,7 @@ type
     /// <summary>Issue im Frame zeigen; Baum oder Liste (#1279), die Knöpfe nur, wenn der Anbieter schreiben kann.
     /// </summary>
     procedure ShowOn(AView: IAtlasIssueView; const ADetails: TAtlasTrackerDetails; const AStatus: string);
+    /// <summary>Knöpfe des Verlaufs in der Ansicht nachziehen.</summary>
     procedure UpdateHistory;
   public
     /// <summary>AParts und AHistory gehören dem Aufrufer.</summary>

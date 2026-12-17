@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.StartPlan;
-
-// Entscheidungen von „Beginnen“ und „Beenden“ in „Meine Issues“ (#765) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.IssueStart) fragt die Versionsverwaltung, zeigt Dialoge und Meldungen:
-// - Stand eines Laufs (TAtlasIssueStartState): neuer Branch nach Muster, „Weiterarbeiten“ auf dem gemerkten
-//   (#2127), verknüpfter Branch (#2138), lokale Änderungen und ob sie schon entschieden sind (Dialog, stash,
-//   worktree, #1289), wann der Dialog „Branch anlegen“ kommt (#1288, #1290).
-// - Sprint beim Beginnen (#2128, issues.sprintOnStart), Git-Hook für das Präfix (einmal je Projekt, ein fremder
-//   bleibt), Meldung bei einem Fehlschlag, was nach dem Beginnen geöffnet und wiederhergestellt wird.
+﻿/// <summary>Entscheidungen von „Beginnen“ und „Beenden“ in „Meine Issues“, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen von „Beginnen“ und „Beenden“ in „Meine Issues“ (#765) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.IssueStart) fragt die Versionsverwaltung, zeigt Dialoge und Meldungen:
+/// - Stand eines Laufs (TAtlasIssueStartState): neuer Branch nach Muster, „Weiterarbeiten“ auf dem gemerkten
+///   (#2127), verknüpfter Branch (#2138), lokale Änderungen und ob sie schon entschieden sind (Dialog, stash,
+///   worktree, #1289), wann der Dialog „Branch anlegen“ kommt (#1288, #1290).
+/// - Sprint beim Beginnen (#2128, issues.sprintOnStart), Git-Hook für das Präfix (einmal je Projekt, ein fremder
+///   bleibt), Meldung bei einem Fehlschlag, was nach dem Beginnen geöffnet und wiederhergestellt wird.</remarks>
+unit Atlas.IDE.Tracker.Issues.StartPlan;
 
 interface
 
@@ -36,6 +37,7 @@ type
     LinkActive: Boolean;
     /// <summary>Den Branch gibt es lokal schon.</summary>
     LocalExists: Boolean;
+    /// <summary>Wird auf dem gemerkten Branch weitergearbeitet?</summary>
     function Resuming: Boolean;
     /// <summary>Ein gültiger Branch soll entstehen bzw. umgeschaltet werden.</summary>
     function Branching: Boolean;

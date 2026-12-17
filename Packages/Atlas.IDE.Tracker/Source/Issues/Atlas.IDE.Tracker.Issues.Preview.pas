@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Tracker.Issues.Preview;
-
-// Entscheidungen des Fensters „Atlas-Issue“ (#1264) ohne VCL und Open Tools
-// API, damit sie ohne Fenster testbar sind:
-// - TAtlasIssueHistory: Verlauf Zurück/Vor (Alt+Links/Alt+Rechts), höchstens
-//   MaxEntries Einträge; ein neues Issue verwirft die Vor-Einträge.
-// - TAtlasIssuePreview.Badges: Felder als Abzeichen in fester Reihenfolge
-//   (Zustand, Priorität, Typ, Zuständig, Sprint/Meilenstein, Labels, erstellt,
-//   aktualisiert).
-// - Kommentare: neueste unten, die ShownComments neuesten offen, ältere
-//   eingeklappt („12 ältere Kommentare“). Aus einer Meldung (#1271) öffnet
-//   das Fenster am ersten neuen Kommentar (CommentAt); liegt er bei den
-//   eingeklappten, klappen sie auf.
-// - Bilder: relative Adressen (YouTrack) sind Namen von Anhängen; geladen
-//   wird nur, was beim Server des Tokens liegt (sonst ginge eine Anfrage an
-//   einen Rechner aus dem Issue-Text). Anderes bleibt ein Link.
-// - Fehler: Art und Befehl zum Beheben (Token hinterlegen, Einstellungen,
-//   Im Browser öffnen, erneut versuchen); ohne Transport: nicht eingetragen
-//   bzw. ohne Token (#1967, ohne IDE testbar).
-// - Laden (#1967): ein späterer Wunsch gilt vor dem Ergebnis, ein veraltetes
-//   Ergebnis wird nicht gezeigt. Verknüpftes Issue in der Vorschau, sonst seine
-//   Seite, sonst die Seite aus der eingetragenen Adresse.
+﻿/// <summary>Entscheidungen des Fensters „Atlas-Issue“ ohne VCL: Verlauf, Abzeichen, Bilder, Zeiten und
+/// Behebungen.</summary>
+/// <remarks>
+/// Entscheidungen des Fensters „Atlas-Issue“ (#1264) ohne VCL und Open Tools
+/// API, damit sie ohne Fenster testbar sind:
+/// - TAtlasIssueHistory: Verlauf Zurück/Vor (Alt+Links/Alt+Rechts), höchstens
+///   MaxEntries Einträge; ein neues Issue verwirft die Vor-Einträge.
+/// - TAtlasIssuePreview.Badges: Felder als Abzeichen in fester Reihenfolge
+///   (Zustand, Priorität, Typ, Zuständig, Sprint/Meilenstein, Labels, erstellt,
+///   aktualisiert).
+/// - Kommentare: neueste unten, die ShownComments neuesten offen, ältere
+///   eingeklappt („12 ältere Kommentare“). Aus einer Meldung (#1271) öffnet
+///   das Fenster am ersten neuen Kommentar (CommentAt); liegt er bei den
+///   eingeklappten, klappen sie auf.
+/// - Bilder: relative Adressen (YouTrack) sind Namen von Anhängen; geladen
+///   wird nur, was beim Server des Tokens liegt (sonst ginge eine Anfrage an
+///   einen Rechner aus dem Issue-Text). Anderes bleibt ein Link.
+/// - Fehler: Art und Befehl zum Beheben (Token hinterlegen, Einstellungen,
+///   Im Browser öffnen, erneut versuchen); ohne Transport: nicht eingetragen
+///   bzw. ohne Token (#1967, ohne IDE testbar).
+/// - Laden (#1967): ein späterer Wunsch gilt vor dem Ergebnis, ein veraltetes
+///   Ergebnis wird nicht gezeigt. Verknüpftes Issue in der Vorschau, sonst seine
+///   Seite, sonst die Seite aus der eingetragenen Adresse.</remarks>
+unit Atlas.IDE.Tracker.Issues.Preview;
 
 interface
 
@@ -37,16 +39,24 @@ type
     FEntries: TArray<TAtlasIssueHistoryEntry>;
     FIndex: Integer;
   public
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     /// <summary>Neues Issue: hinter dem aktuellen anhängen (Vor-Einträge entfallen); dasselbe wie das aktuelle
     /// ändert nichts.</summary>
     procedure Visit(const AEntry: TAtlasIssueHistoryEntry);
+    /// <summary>Gibt es einen Eintrag davor?</summary>
     function CanBack: Boolean;
+    /// <summary>Gibt es einen Eintrag danach?</summary>
     function CanForward: Boolean;
+    /// <summary>Einen Eintrag zurück; False am Anfang.</summary>
     function GoBack(out AEntry: TAtlasIssueHistoryEntry): Boolean;
+    /// <summary>Einen Eintrag vor; False am Ende.</summary>
     function GoForward(out AEntry: TAtlasIssueHistoryEntry): Boolean;
+    /// <summary>Aktueller Eintrag; False bei leerem Verlauf.</summary>
     function Current(out AEntry: TAtlasIssueHistoryEntry): Boolean;
+    /// <summary>Anzahl der Einträge.</summary>
     function Count: Integer;
+    /// <summary>Verlauf leeren.</summary>
     procedure Clear;
   end;
 
@@ -66,6 +76,7 @@ type
     cRiskyExtensions = '.exe.com.bat.cmd.scr.pif.msi.msp.ps1.psm1.vbs.vbe.js.jse.wsf.wsh.hta.lnk.reg.cpl.jar.dll.' +
       'appref-ms.application.';
   public
+    /// <summary>Abzeichen der Kopfzeile aus ADetails.</summary>
     class function Badges(const ADetails: TAtlasTrackerDetails): TArray<TAtlasIssueBadge>; static;
     /// <summary>Anzahl eingeklappter älterer Kommentare (0, wenn AExpanded).</summary>
     class function CollapsedComments(ACount: Integer; AExpanded: Boolean): Integer; static;
@@ -91,6 +102,7 @@ type
     class function IsRisky(const AFileName: string): Boolean; static;
     /// <summary>Geladenen Anhang öffnen; Ausführbares (IsRisky) nur im Explorer zeigen.</summary>
     class function OpenDownloaded(const AFileName: string): Boolean; static;
+    /// <summary>Angebotene Behebung zum Fehler AError (Token, Zuordnung …); None ohne.</summary>
     class function FixOf(AError: TAtlasCiFetchError): TAtlasIssueFix; static;
     /// <summary>Fehler, wenn kein Transport entsteht: ohne Anbieter bzw. ohne Anmeldespeicher nicht eingetragen,
     /// sonst fehlt das Token.</summary>

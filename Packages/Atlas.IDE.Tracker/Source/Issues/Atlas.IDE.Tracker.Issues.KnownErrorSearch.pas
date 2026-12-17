@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Tracker.Issues.KnownErrorSearch;
-
-// Bekannte Fehler beim Exception-Halt (#2460), Teil des Trackers, über den
-// Vertrag Atlas.IDE.Base.Foundation.KnownErrors (Debugger und Tracker kennen sich
-// nicht). TAtlasTrackerKnownErrors beantwortet IAtlasTrackerKnownErrors (für den Debugger über
-// Atlas.IDE.Tracker.Adapters.KnownErrors als IAtlasKnownErrors), solange
-// „Meine Issues“ läuft:
-// - Lookup: Signatur und Suchtexte aus Atlas.IDE.Tracker.Issues.KnownErrors; Treffer
-//   aus dem Zwischenspeicher der Sitzung, sonst eine Suche im Hintergrund beim
-//   Tracker des gestarteten Projekts (bis zu drei Freitextsuchen, je höchstens
-//   cTimeoutMs). Das Ende meldet IAtlasKnownErrorsView.KnownErrorsChanged.
-//   Ohne Netz bleibt die Signatur für die Sitzung ohne Treffer.
-// - Run: Öffnen im Fenster „Atlas-Issue“, Kommentar über den Schreibweg von
-//   „Beginnen“ (issues.syncState), Wieder öffnen = Kommentar und Öffnen (den
-//   Zustand setzt der Benutzer dort), Neues Issue über „Issue anlegen …“.
-// Ohne issues.debugKnownErrors antwortet Lookup mit Off. Hauptthread.
-// Protokoll ohne Kennung, Titel oder Meldung.
+﻿/// <summary>Bekannte Fehler beim Exception-Halt, Teil des Trackers: Suche beim Tracker und Kommentar.</summary>
+/// <remarks>
+/// Bekannte Fehler beim Exception-Halt (#2460), Teil des Trackers, über den
+/// Vertrag Atlas.IDE.Base.Foundation.KnownErrors (Debugger und Tracker kennen sich
+/// nicht). TAtlasTrackerKnownErrors beantwortet IAtlasTrackerKnownErrors (für den Debugger über
+/// Atlas.IDE.Tracker.Adapters.KnownErrors als IAtlasKnownErrors), solange
+/// „Meine Issues“ läuft:
+/// - Lookup: Signatur und Suchtexte aus Atlas.IDE.Tracker.Issues.KnownErrors; Treffer
+///   aus dem Zwischenspeicher der Sitzung, sonst eine Suche im Hintergrund beim
+///   Tracker des gestarteten Projekts (bis zu drei Freitextsuchen, je höchstens
+///   cTimeoutMs). Das Ende meldet IAtlasKnownErrorsView.KnownErrorsChanged.
+///   Ohne Netz bleibt die Signatur für die Sitzung ohne Treffer.
+/// - Run: Öffnen im Fenster „Atlas-Issue“, Kommentar über den Schreibweg von
+///   „Beginnen“ (issues.syncState), Wieder öffnen = Kommentar und Öffnen (den
+///   Zustand setzt der Benutzer dort), Neues Issue über „Issue anlegen …“.
+/// Ohne issues.debugKnownErrors antwortet Lookup mit Off. Hauptthread.
+/// Protokoll ohne Kennung, Titel oder Meldung.</remarks>
+unit Atlas.IDE.Tracker.Issues.KnownErrorSearch;
 
 interface
 
@@ -51,13 +52,20 @@ type
     FNewIssue: IAtlasNewIssueEntry;
     FCache: TAtlasKnownErrorsCache;
     FWorkers: TAtlasWorkerSlot;
+    /// <summary>Arbeit des Hintergrund-Threads für AJob; hält AKeep bis zum Ende.</summary>
     function Worker(const AKeep: IInterface; const AJob: TJob): TProc;
+    /// <summary>Gefundene Fehler AErrors zu AKey merken und die Anzeigen nachziehen.</summary>
     procedure Found(const AKey: string; const AErrors: TArray<TAtlasKnownError>);
+    /// <summary>Bekannte Fehler zu AKey mit den Abfragen AQueries im Hintergrund suchen.</summary>
     procedure Search(const AKey: string; const AQueries: TArray<string>; const AProvider: IAtlasTrackerProvider;
       const ATarget: TAtlasTrackerTarget);
+    /// <summary>Darf Atlas im Tracker kommentieren?</summary>
     function CanComment(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <summary>Bericht AReport als Kommentar an das Issue AKey schreiben.</summary>
     procedure Comment(const AReport: TAtlasDebugExceptionReport; const AKey: string);
+    /// <summary>Beschriftungen der Anzeige in der Sprache der Oberfläche.</summary>
     function Labels: TAtlasKnownErrorLabels;
+    /// <summary>Branch des Projekts AProject; '' ohne Git.</summary>
     function BranchOf(const AProject: string): string;
   public
     /// <summary>AContext und AServices gehören „Meine Issues“ und leben bis Detach; ANewIssue: „Issue anlegen“
@@ -67,7 +75,9 @@ type
     destructor Destroy; override;
     /// <summary>Vor dem Stoppen von „Meine Issues“: Suchen abbrechen, danach antwortet das Objekt mit Off.</summary>
     procedure Detach;
+    /// <inheritdoc/>
     function Lookup(const AReport: TAtlasDebugExceptionReport): TAtlasKnownErrorsResult;
+    /// <inheritdoc/>
     procedure Run(AAction: TAtlasKnownErrorAction; const AReport: TAtlasDebugExceptionReport; const AKey: string);
   end;
 

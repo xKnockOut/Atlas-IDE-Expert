@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.BoardLoad;
-
-// Laden des Fensters „Atlas-Board“ (#1272): Tracker des aktiven Projekts
-// übernehmen, sofort den letzten Stand aus dem Zwischenspeicher zeigen, das
-// Board im Hintergrund mit 10 s Zeitgrenze holen und ohne Antwort den letzten
-// Stand mit Grund zeigen (Ziehen gesperrt). Merkt sich Tracker, Board und
-// Sprint; das Verschieben (Atlas.IDE.Tracker.Issues.BoardMove) fragt hier, ob
-// geschrieben werden darf. Jedes Laden bricht das laufende ab und zählt die
-// Generation hoch (TAtlasBoardLoadRun); hat das neue Ziel keinen Tracker,
-// endet der Ladezustand sichtbar, die Antwort des alten zählt nicht.
+﻿/// <summary>Laden des Fensters „Atlas-Board“: Tracker übernehmen, letzten Stand zeigen, im Hintergrund holen.</summary>
+/// <remarks>
+/// Laden des Fensters „Atlas-Board“ (#1272): Tracker des aktiven Projekts
+/// übernehmen, sofort den letzten Stand aus dem Zwischenspeicher zeigen, das
+/// Board im Hintergrund mit 10 s Zeitgrenze holen und ohne Antwort den letzten
+/// Stand mit Grund zeigen (Ziehen gesperrt). Merkt sich Tracker, Board und
+/// Sprint; das Verschieben (Atlas.IDE.Tracker.Issues.BoardMove) fragt hier, ob
+/// geschrieben werden darf. Jedes Laden bricht das laufende ab und zählt die
+/// Generation hoch (TAtlasBoardLoadRun); hat das neue Ziel keinen Tracker,
+/// endet der Ladezustand sichtbar, die Antwort des alten zählt nicht.</remarks>
+unit Atlas.IDE.Tracker.Issues.BoardLoad;
 
 interface
 
@@ -75,14 +76,23 @@ type
     FTarget: TAtlasTrackerTarget;
     FBoardId: string;
     FSprintId: string;
+    /// <summary>Antwort des Ladens AGeneration zeigen, wenn sie noch zählt; mit AWrite ist Ziehen erlaubt.</summary>
     procedure Loaded(AGeneration: Integer; const ATarget: TAtlasTrackerTarget; ASucceeded: Boolean;
       const ASnapshot: TAtlasBoardSnapshot; AError: TAtlasCiFetchError; AWrite: Boolean);
+    /// <summary>Ohne Antwort: den letzten Stand mit Grund zeigen bzw. den Fehler; Ziehen gesperrt.</summary>
     procedure ShowFailed(const AFrame: IAtlasBoardView; const ATarget: TAtlasTrackerTarget; AError: TAtlasCiFetchError);
+    /// <summary>Tracker des aktiven Projekts, Board und Sprint übernehmen; ein anderer Tracker beginnt beim ersten
+    /// Board.</summary>
     procedure SelectTarget(const AFrame: IAtlasBoardView; const ABoardId, ASprintId: string);
+    /// <summary>Auftrag für das Laden zusammenstellen; False ohne Anbieter, Board-Zugriff oder Transport.</summary>
     function PrepareLoad(const AFrame: IAtlasBoardView; out AJob: TLoadJob): Boolean;
+    /// <summary>Auftrag AJob im Hintergrund ausführen; Ziehen nur mit Schreibweg.</summary>
     procedure RunLoad(const AJob: TLoadJob);
+    /// <summary>Text zum Fehler AError (Token, kein Board, Zeitgrenze …).</summary>
     function ErrorText(AError: TAtlasCiFetchError): string;
+    /// <summary>Lesezugriff für Loading.</summary>
     function GetLoading: Boolean;
+    /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
   public
     /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner); AWorker gehört dem Board.</summary>
@@ -92,6 +102,7 @@ type
     procedure Load(const ABoardId, ASprintId: string);
     /// <summary>Gezeigtes Board und gezeigten Sprint neu laden.</summary>
     procedure Reload;
+    /// <summary>Laufende Abfrage abbrechen.</summary>
     procedure CancelLoad;
     /// <summary>Markierung des aktuellen Issues nachführen.</summary>
     procedure UpdateActive;
@@ -104,7 +115,9 @@ type
     class function BoardsOf(const AProvider: IAtlasTrackerProvider): IAtlasTrackerBoards; static;
     /// <summary>Tracker des gezeigten Boards.</summary>
     property Target: TAtlasTrackerTarget read FTarget;
+    /// <summary>Kennung des gezeigten Boards ('' = Vorgabe des Trackers).</summary>
     property BoardId: string read FBoardId;
+    /// <summary>Läuft ein Laden?</summary>
     property Loading: Boolean read GetLoading;
     /// <summary>Letztes Laden mit Antwort: Ziehen nur dann.</summary>
     property Online: Boolean read FOnline;

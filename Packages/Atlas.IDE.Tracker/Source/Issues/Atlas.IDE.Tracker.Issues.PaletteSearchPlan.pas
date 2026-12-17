@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.PaletteSearchPlan;
-
-// Entscheidungen der Issue-Suche in der Befehlspalette (#1270) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.IdePaletteSearch) ruft nur noch Zeitgeber, Transport, Hooks und Zwischenablage:
-// - was mit einer Antwort geschieht (zeigen, still verwerfen, Fehler) und welcher Fehlertext passt;
-// - das anonyme Protokoll der Antwort (Anbieter, Anzahl, Fehlerart; nie Suchtext oder Kennung);
-// - welches Issue eine Zeile meint, der Schlüssel der Entprellung, der Hinweis ohne Tracker und welche Tasten
-//   einen Übergang des aktuellen Issues ausführen.
+﻿/// <summary>Entscheidungen der Issue-Suche in der Befehlspalette, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der Issue-Suche in der Befehlspalette (#1270) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.IdePaletteSearch) ruft nur noch Zeitgeber, Transport, Hooks und Zwischenablage:
+/// - was mit einer Antwort geschieht (zeigen, still verwerfen, Fehler) und welcher Fehlertext passt;
+/// - das anonyme Protokoll der Antwort (Anbieter, Anzahl, Fehlerart; nie Suchtext oder Kennung);
+/// - welches Issue eine Zeile meint, der Schlüssel der Entprellung, der Hinweis ohne Tracker und welche Tasten
+///   einen Übergang des aktuellen Issues ausführen.</remarks>
+unit Atlas.IDE.Tracker.Issues.PaletteSearchPlan;
 
 interface
 
@@ -25,6 +26,7 @@ type
 
   TAtlasIssuePaletteSearchPlan = class
   public
+    /// <summary>Was mit einer Antwort geschieht: zeigen, still verwerfen oder Fehler.</summary>
     class function AnswerOf(ASucceeded: Boolean; AError: TAtlasCiFetchError): TAtlasIssueSearchAnswer; static;
     /// <summary>Fehlertext zu AError: „nicht gefunden“ nennt bei einer Kennung (AKind Key) die Kennung, sonst
     /// „keine Treffer“.</summary>

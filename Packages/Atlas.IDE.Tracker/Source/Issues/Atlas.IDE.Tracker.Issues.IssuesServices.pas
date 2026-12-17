@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssuesServices;
-
-// Dienste von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
-// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Sprint-Kachel (#1277),
-// Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
-// Befehlspalette (#1270), Kommentar-Editor (#1278), Meldungen zu meinen Issues
-// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127) und der Zustand im Statusfeld (#2124). Alle
-// mit Anbieter und Transport aus
-// dem Kontext; ihre Hooks halten den Besitzer (TAtlasIssuesLink.Keep), Stop
-// löst den Ring. Die Arbeit am aktuellen Issue (Nachführen, Zeit, Statusfeld,
-// „Prüfen“) liegt in Atlas.IDE.Tracker.Issues.IssuesTracking.
+﻿/// <summary>Dienste von „Meine Issues“: Vorschau, Board, Sprint, Tracker nachführen, Zeiterfassung, Palette,
+/// Meldungen.</summary>
+/// <remarks>
+/// Dienste von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
+/// Vorschau „Atlas-Issue“ (#1264), Board (#1272), Sprint-Kachel (#1277),
+/// Tracker nachführen (#1266), Zeiterfassung (#1267), Issues in der
+/// Befehlspalette (#1270), Kommentar-Editor (#1278), Meldungen zu meinen Issues
+/// (#1271), „An Issue anhängen“ (#1276), wieder geöffnete Issues (#2127) und der Zustand im Statusfeld (#2124). Alle
+/// mit Anbieter und Transport aus
+/// dem Kontext; ihre Hooks halten den Besitzer (TAtlasIssuesLink.Keep), Stop
+/// löst den Ring. Die Arbeit am aktuellen Issue (Nachführen, Zeit, Statusfeld,
+/// „Prüfen“) liegt in Atlas.IDE.Tracker.Issues.IssuesTracking.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssuesServices;
 
 interface
 
@@ -46,6 +48,7 @@ type
     // Referenzgezählte Dienste: gehalten bis Stop.
     FRefs: TArray<IInterface>;
   public
+    /// <summary>Dienste über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext);
     destructor Destroy; override;
     /// <summary>Alle Dienste anlegen und starten.</summary>
@@ -54,6 +57,7 @@ type
     procedure Stop;
     /// <summary>Nach geänderten Einstellungen oder anderem Projekt.</summary>
     procedure Refresh;
+    /// <summary>Optionen von „Beginnen“ aus den Einstellungen.</summary>
     function Options: TAtlasIssuesOptions;
     /// <summary>Issues mit neuen Änderungen (#1271) bei ATarget.</summary>
     function UnseenOf(const ATarget: TAtlasTrackerTarget): TArray<string>;
@@ -69,6 +73,7 @@ type
     property Preview: TAtlasIdeIssuePreview read FPreview;
     /// <summary>Fenster „Atlas-Board“ (#1272; nil vor Start bzw. nach Stop).</summary>
     property Board: TAtlasIdeBoard read FBoard;
+    /// <summary>Steuerung des Fensters „Atlas-Ablauf“.</summary>
     property FlowMap: TAtlasIdeFlowMap read FFlowMap;
     /// <summary>Sprint-Kachel (#1277; nil vor Start bzw. nach Stop).</summary>
     property Sprint: TAtlasIdeSprint read FSprint;

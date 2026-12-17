@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
-
-// Adressen beim Abruf vom Build-Server (#763), ohne Netz und daher testbar:
-// wohin Atlas einer Weiterleitung folgt und wann Benutzer und Token mitgehen.
-// - Weiterleitung nur auf denselben Rechner; http → https ist erlaubt
-//   (Jenkins hinter einem Proxy), alles andere nicht (das Token soll nie an
-//   einen anderen Server gehen, z. B. an eine fremde Anmeldeseite).
-// - Anmeldung nur über https und nur beim eingetragenen Server.
+﻿/// <summary>Adressen beim Abruf vom Build-Server, ohne Netz: Weiterleitungen und wann Anmeldedaten mitgehen.</summary>
+/// <remarks>
+/// Adressen beim Abruf vom Build-Server (#763), ohne Netz und daher testbar:
+/// wohin Atlas einer Weiterleitung folgt und wann Benutzer und Token mitgehen.
+/// - Weiterleitung nur auf denselben Rechner; http → https ist erlaubt
+///   (Jenkins hinter einem Proxy), alles andere nicht (das Token soll nie an
+///   einen anderen Server gehen, z. B. an eine fremde Anmeldeseite).
+/// - Anmeldung nur über https und nur beim eingetragenen Server.</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.CiAddresses;
 
 interface
 
@@ -19,6 +20,7 @@ type
     class function OriginOf(const AUrl: string): string; static;
     /// <summary>Rechner ohne Schema und Port.</summary>
     class function HostOf(const AOrigin: string): string; static;
+    /// <summary>Darf Atlas von AFrom nach ATo weiterleiten (derselbe Rechner, http zu https erlaubt)?</summary>
     class function RedirectAllowed(const AFrom, ATo: string): Boolean; static;
     /// <summary>Ziel einer Weiterleitung; relative Angaben ("/job/…") gegen AFrom, sonst unverändert.</summary>
     class function Resolve(const AFrom, ALocation: string): string; static;

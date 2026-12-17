@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.NewIssuePlan;
-
-// Entscheidungen von „Issue anlegen …“ (#1268) ohne IDE prüfbar (#1967); die Steuerung
-// (Atlas.IDE.Tracker.Issues.IdeNewIssue) ruft nur noch Editor, Dialog, Hintergrund und Benachrichtigung:
-// - Auswahl der Tracker: der des aktiven Projekts zuerst, dahinter die übrigen persönlichen Verbindungen, und ihre
-//   Beschriftung („Firma (GitHub · github.com)“);
-// - ob GitHub-Vorlagen der Arbeitskopie gelten (#2137) und ob eine Seite im Browser öffnen darf;
-// - Regeln des Dialogs (TAtlasNewIssueRules) und Texte zum Ergebnis.
+﻿/// <summary>Entscheidungen von „Issue anlegen …“, ohne IDE prüfbar; Regeln des Dialogs über
+/// IAtlasNewIssueRules.</summary>
+/// <remarks>
+/// Entscheidungen von „Issue anlegen …“ (#1268) ohne IDE prüfbar (#1967); die Steuerung
+/// (Atlas.IDE.Tracker.Issues.IdeNewIssue) ruft nur noch Editor, Dialog, Hintergrund und Benachrichtigung:
+/// - Auswahl der Tracker: der des aktiven Projekts zuerst, dahinter die übrigen persönlichen Verbindungen, und ihre
+///   Beschriftung („Firma (GitHub · github.com)“);
+/// - ob GitHub-Vorlagen der Arbeitskopie gelten (#2137) und ob eine Seite im Browser öffnen darf;
+/// - Regeln des Dialogs (TAtlasNewIssueRules) und Texte zum Ergebnis.</remarks>
+unit Atlas.IDE.Tracker.Issues.NewIssuePlan;
 
 interface
 
@@ -49,16 +51,26 @@ type
   /// Beschreibung über TAtlasNewIssues, Issue-Felder über TAtlasGitHubNewIssue, Texte zum Ergebnis.</summary>
   TAtlasNewIssueRules = class(TInterfacedObject, IAtlasNewIssueRules)
   public
+    /// <inheritdoc/>
     function TitleOf(const AForm: TAtlasIssueForm; const ASuggested: string): string;
+    /// <inheritdoc/>
     function Prefill(const AForm: TAtlasIssueForm; const AMappings: TAtlasIssueFormMappings;
       const AFacts: TAtlasIssueFormFacts): TAtlasIssueFormAnswers;
+    /// <inheritdoc/>
     function Missing(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TArray<string>;
+    /// <inheritdoc/>
     function Body(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): string;
+    /// <inheritdoc/>
     function LinkFields(const AForm: TAtlasIssueForm; const AAnswers: TAtlasIssueFormAnswers): TAtlasIssueFormMappings;
+    /// <inheritdoc/>
     function BrowserUrl(const ALink: TAtlasIssueFormLink): string;
+    /// <inheritdoc/>
     function RepositoryPage(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function Compose(const ADescription, ACode: string; AIncludeCode: Boolean): string;
+    /// <inheritdoc/>
     function ValidValue(const AField: TAtlasGitHubIssueField; const AValue: string): Boolean;
+    /// <inheritdoc/>
     function ResultText(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;
     /// <summary>Text zum Ergebnis; AProject für „Projekt unbekannt“, AServer für „kein Token“.</summary>
     class function ResultTextOf(const AResult: TAtlasNewIssueResult; const AProject, AServer: string): string;

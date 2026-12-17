@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Tracker.Issues.CodeLinks;
-
-// Issue-Kennungen im Quelltext und in Commit-Nachrichten (#1265, #1275), ohne
-// VCL, Open Tools API und Netz.
-// - Muster aus dem Tracker des Projekts (TAtlasCodeLinks.PatternFor;
-//   .atlas, sonst Zuordnung #1261 mit Verbindung #1260): YouTrack
-//   „<KÜRZEL>-<Zahl>“ mit dem Kürzel des Tracker-Projekts (mehrere durch Komma,
-//   Groß-/Kleinschreibung egal), GitHub „#<Zahl>“ und „<owner>/<repo>#<Zahl>“.
-//   Ohne Tracker (oder YouTrack ohne Kürzel) erkennt nichts etwas: Ein freies
-//   Kürzel würde „UTF-8“ oder „ISO-9001“ treffen.
-// - Wortgrenzen: vor und hinter der Kennung kein Buchstabe, keine Ziffer, kein
-//   „_“ („XATL-1“ und „ATL-1a“ zählen nicht). GitHub zusätzlich nicht nach
-//   „&“ (HTML-Entität „&#123;“) und nicht vor oder nach „#“/„$“, damit
-//   Zeichenkonstanten wie „#13#10“ in Kommentaren keine Issues werden.
-// - Im Quelltext nur in Kommentaren („//“, „{ }“, „(* *)“, damit auch in
-//   TODO-Kommentaren) und in String-Literalen, die mit dem Commit-Präfix
-//   (issues.commitPattern, #765, etwa „ATL-123 “) beginnen – das sind
-//   Commit-Nachrichten im Code. Compiler-Direktiven („{$…}“, „(*$…*)“) und
-//   Code zählen nicht.
-// - Der Zustand am Zeilenanfang (in einem mehrzeiligen Kommentar oder nicht)
-//   hängt von den Zeilen davor ab: States rechnet ihn für alle Zeilen in einem
-//   Durchgang aus, LineMatches findet dann die Kennungen einer einzelnen
-//   (sichtbaren) Zeile. So muss der Editor beim Zeichnen nur die sichtbaren
-//   Zeilen ansehen.
-// Dieselbe Erkennung nutzen die Zeilenhistorie (#1275, FindKeys über die
-// Commit-Nachricht) und künftig die TODO-Liste (#897).
+﻿/// <summary>Issue-Kennungen im Quelltext und in Commit-Nachrichten erkennen, ohne VCL, Open Tools API und
+/// Netz.</summary>
+/// <remarks>
+/// Issue-Kennungen im Quelltext und in Commit-Nachrichten (#1265, #1275), ohne
+/// VCL, Open Tools API und Netz.
+/// - Muster aus dem Tracker des Projekts (TAtlasCodeLinks.PatternFor;
+///   .atlas, sonst Zuordnung #1261 mit Verbindung #1260): YouTrack
+///   „&lt;KÜRZEL&gt;-&lt;Zahl&gt;“ mit dem Kürzel des Tracker-Projekts (mehrere durch Komma,
+///   Groß-/Kleinschreibung egal), GitHub „#&lt;Zahl&gt;“ und „&lt;owner&gt;/&lt;repo&gt;#&lt;Zahl&gt;“.
+///   Ohne Tracker (oder YouTrack ohne Kürzel) erkennt nichts etwas: Ein freies
+///   Kürzel würde „UTF-8“ oder „ISO-9001“ treffen.
+/// - Wortgrenzen: vor und hinter der Kennung kein Buchstabe, keine Ziffer, kein
+///   „_“ („XATL-1“ und „ATL-1a“ zählen nicht). GitHub zusätzlich nicht nach
+///   „&amp;“ (HTML-Entität „&amp;#123;“) und nicht vor oder nach „#“/„$“, damit
+///   Zeichenkonstanten wie „#13#10“ in Kommentaren keine Issues werden.
+/// - Im Quelltext nur in Kommentaren („//“, „{ }“, „(* *)“, damit auch in
+///   TODO-Kommentaren) und in String-Literalen, die mit dem Commit-Präfix
+///   (issues.commitPattern, #765, etwa „ATL-123 “) beginnen – das sind
+///   Commit-Nachrichten im Code. Compiler-Direktiven („{$…}“, „(*$…*)“) und
+///   Code zählen nicht.
+/// - Der Zustand am Zeilenanfang (in einem mehrzeiligen Kommentar oder nicht)
+///   hängt von den Zeilen davor ab: States rechnet ihn für alle Zeilen in einem
+///   Durchgang aus, LineMatches findet dann die Kennungen einer einzelnen
+///   (sichtbaren) Zeile. So muss der Editor beim Zeichnen nur die sichtbaren
+///   Zeilen ansehen.
+/// Dieselbe Erkennung nutzen die Zeilenhistorie (#1275, FindKeys über die
+/// Commit-Nachricht) und künftig die TODO-Liste (#897).</remarks>
+unit Atlas.IDE.Tracker.Issues.CodeLinks;
 
 interface
 

@@ -1,33 +1,35 @@
-﻿unit Atlas.IDE.Tracker.Issues.Development;
-
-// Reiter „Entwicklung“ der Issue-Vorschau (#1269), ohne VCL und Open Tools
-// API: Was zu einem Issue in der Versionsverwaltung liegt, gesammelt über
-// IAtlasVcsHistory (#571), dazu der Teil des Trackers (Pull Requests mit
-// CI-Ampel bzw. VCS-Änderungen, TAtlasTrackerDevelopment).
-// - Branches: Branches, deren Name die Kennung trägt, wie „Beginnen“ sie
-//   anlegt (#765, TAtlasTrackerNaming.KeyOfBranch); lokal und entfernt
-//   gleichen Namens sind eine Zeile. Vorsprung und Rückstand gegenüber der
-//   Basis (issues.branchBase, sonst main bzw. master; lokal vor origin/…);
-//   SVN kennt das nicht (-1). Mit dem Issue verknüpfte Branches (GitHub,
-//   #2138, Request.Linked) gehören dazu, auch wenn ihr Name dem Muster nicht
-//   folgt, und sind als solche gekennzeichnet.
-// - Commits: Suche nach der Kennung in den Nachrichten über alle Branches
-//   (git log --all --grep, svn log --search); danach zählt nur, was die
-//   Kennung als eigenes Stück trägt („#12“ nicht in „#123“, „ATL-1“ nicht in
-//   „ATL-10“).
-// - Geänderte Units: Vereinigung der Dateien aller Commits, je Datei der
-//   jüngste Stand (gelöscht oder nicht), gruppiert nach Projekt: Eine Datei
-//   gehört zum Projekt, das sie enthält (Module der Projektgruppe; .dfm/.fmx
-//   über die .pas gleichen Namens), sonst zum Projekt mit dem tiefsten
-//   Ordner, unter dem sie liegt; bei mehreren das erste nach Name. Was
-//   übrig bleibt, steht in der Gruppe ohne Projekt (Name '', zuletzt).
-// - Diff und Sprung: Zeilen je Datei (TAtlasTextDiff) und die erste geänderte
-//   Zeile; die „erste geänderte Unit“ eines Commits ist die erste Pascal-Datei
-//   (.pas, .dpr, .dpk, .inc), sonst die erste Datei, die noch existiert.
-// - Zwischenspeicher je Tracker und Kennung im Speicher (zuletzt benutzte
-//   MaxEntries); „Aktualisieren“ fragt neu.
-// Kein Netz und kein Prozess hier außer über die übergebene Versionsverwaltung;
-// Collect nur aus einem Hintergrund-Thread aufrufen.
+﻿/// <summary>Reiter „Entwicklung“ der Issue-Vorschau ohne VCL: Branches, Commits, Units und Pull Requests zu einem
+/// Issue.</summary>
+/// <remarks>
+/// Reiter „Entwicklung“ der Issue-Vorschau (#1269), ohne VCL und Open Tools
+/// API: Was zu einem Issue in der Versionsverwaltung liegt, gesammelt über
+/// IAtlasVcsHistory (#571), dazu der Teil des Trackers (Pull Requests mit
+/// CI-Ampel bzw. VCS-Änderungen, TAtlasTrackerDevelopment).
+/// - Branches: Branches, deren Name die Kennung trägt, wie „Beginnen“ sie
+///   anlegt (#765, TAtlasTrackerNaming.KeyOfBranch); lokal und entfernt
+///   gleichen Namens sind eine Zeile. Vorsprung und Rückstand gegenüber der
+///   Basis (issues.branchBase, sonst main bzw. master; lokal vor origin/…);
+///   SVN kennt das nicht (-1). Mit dem Issue verknüpfte Branches (GitHub,
+///   #2138, Request.Linked) gehören dazu, auch wenn ihr Name dem Muster nicht
+///   folgt, und sind als solche gekennzeichnet.
+/// - Commits: Suche nach der Kennung in den Nachrichten über alle Branches
+///   (git log --all --grep, svn log --search); danach zählt nur, was die
+///   Kennung als eigenes Stück trägt („#12“ nicht in „#123“, „ATL-1“ nicht in
+///   „ATL-10“).
+/// - Geänderte Units: Vereinigung der Dateien aller Commits, je Datei der
+///   jüngste Stand (gelöscht oder nicht), gruppiert nach Projekt: Eine Datei
+///   gehört zum Projekt, das sie enthält (Module der Projektgruppe; .dfm/.fmx
+///   über die .pas gleichen Namens), sonst zum Projekt mit dem tiefsten
+///   Ordner, unter dem sie liegt; bei mehreren das erste nach Name. Was
+///   übrig bleibt, steht in der Gruppe ohne Projekt (Name '', zuletzt).
+/// - Diff und Sprung: Zeilen je Datei (TAtlasTextDiff) und die erste geänderte
+///   Zeile; die „erste geänderte Unit“ eines Commits ist die erste Pascal-Datei
+///   (.pas, .dpr, .dpk, .inc), sonst die erste Datei, die noch existiert.
+/// - Zwischenspeicher je Tracker und Kennung im Speicher (zuletzt benutzte
+///   MaxEntries); „Aktualisieren“ fragt neu.
+/// Kein Netz und kein Prozess hier außer über die übergebene Versionsverwaltung;
+/// Collect nur aus einem Hintergrund-Thread aufrufen.</remarks>
+unit Atlas.IDE.Tracker.Issues.Development;
 
 interface
 
@@ -82,14 +84,20 @@ type
   private
     FKeys: TList<string>;
     FItems: TDictionary<string, TAtlasIssueDevelopment>;
+    /// <summary>Schlüssel aus Tracker und Kennung (groß, ohne Leerraum).</summary>
     class function KeyOf(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
   public
+    /// <summary>Leerer Zwischenspeicher.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Ergebnis ADevelopment für ATarget merken (zuletzt gemerkt zuerst).</summary>
     procedure Put(const ATarget: TAtlasTrackerTarget; const ADevelopment: TAtlasIssueDevelopment);
+    /// <summary>Gemerktes Ergebnis zu Tracker und Kennung; False ohne.</summary>
     function Get(const ATarget: TAtlasTrackerTarget; const AKey: string;
       out ADevelopment: TAtlasIssueDevelopment): Boolean;
+    /// <summary>Alle Ergebnisse vergessen.</summary>
     procedure Clear;
+    /// <summary>Anzahl der gemerkten Ergebnisse.</summary>
     function Count: Integer;
   end;
 

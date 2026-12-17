@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeFlowMap;
-
-// Steuerung des Fensters „Atlas-Ablauf“ (#2125):
-// - Show öffnet das Fenster und lädt die Ablauf-Karte des Trackers des
-//   aktiven Projekts (wie das Board, #1272). Nur YouTrack mit Projektkürzel;
-//   der Anbieter muss IAtlasTrackerFlow anbieten, sonst ein Hinweis.
-// - Sofort erscheint der letzte Stand aus dem Zwischenspeicher
-//   (%LOCALAPPDATA%\Atlas\issues\<Tracker>-flow.json); im Hintergrund holt
-//   der Anbieter nur die Wechsel ab dem letzten Abruf
-//   (TAtlasTrackerFlow.SinceOf), mit TAtlasTrackerFlow.cTimeoutMs als
-//   Zeitgrenze; ohne Antwort bleibt der Stand mit „Stand vom … · Grund“.
-// - Kein eigenes Intervall: geladen wird beim Öffnen und mit „Aktualisieren“.
-// - Zeitraum issues.flowMap.days, Grenze „liegt lange“
-//   issues.flowMap.stuckDays, Zustandsfeld aus den Einstellungen bzw. der
-//   Verbindung (Hook StateField). Mit issues.flowMap aus schließt das
-//   Fenster und der Befehl fehlt.
-// - Doppelklick auf eine Zeile von „Liegt lange“ zeigt die Vorschau (#1264).
+﻿/// <summary>Steuerung des Fensters „Atlas-Ablauf“: öffnen und die Ablauf-Karte im Hintergrund laden.</summary>
+/// <remarks>
+/// Steuerung des Fensters „Atlas-Ablauf“ (#2125):
+/// - Show öffnet das Fenster und lädt die Ablauf-Karte des Trackers des
+///   aktiven Projekts (wie das Board, #1272). Nur YouTrack mit Projektkürzel;
+///   der Anbieter muss IAtlasTrackerFlow anbieten, sonst ein Hinweis.
+/// - Sofort erscheint der letzte Stand aus dem Zwischenspeicher
+///   (%LOCALAPPDATA%\Atlas\issues\&lt;Tracker&gt;-flow.json); im Hintergrund holt
+///   der Anbieter nur die Wechsel ab dem letzten Abruf
+///   (TAtlasTrackerFlow.SinceOf), mit TAtlasTrackerFlow.cTimeoutMs als
+///   Zeitgrenze; ohne Antwort bleibt der Stand mit „Stand vom … · Grund“.
+/// - Kein eigenes Intervall: geladen wird beim Öffnen und mit „Aktualisieren“.
+/// - Zeitraum issues.flowMap.days, Grenze „liegt lange“
+///   issues.flowMap.stuckDays, Zustandsfeld aus den Einstellungen bzw. der
+///   Verbindung (Hook StateField). Mit issues.flowMap aus schließt das
+///   Fenster und der Befehl fehlt.
+/// - Doppelklick auf eine Zeile von „Liegt lange“ zeigt die Vorschau (#1264).</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeFlowMap;
 
 interface
 
@@ -54,13 +55,21 @@ type
     FGeneration: Integer;
     FTarget: TAtlasTrackerTarget;
     FWindow: IAtlasFlowWindow;
+    /// <summary>Inhalt des Fensters; nil ohne.</summary>
     function Frame: IAtlasFlowView;
+    /// <summary>Farben und Ereignisse an den Inhalt AFrame binden.</summary>
     procedure Wire(const AFrame: IAtlasFlowView);
+    /// <summary>Tracker des aktiven Projekts übernehmen und seine Ablaufdaten im Hintergrund laden; ältere Anfragen
+    /// zählen nicht mehr.</summary>
     procedure Load;
+    /// <summary>Antwort des Ladens AGeneration zeigen, wenn sie noch zählt.</summary>
     procedure Loaded(AGeneration: Integer; ASucceeded: Boolean; const AData: TAtlasFlowData;
       AError: TAtlasCiFetchError; ASince: TDateTime);
+    /// <summary>Karte aus AData mit Statuszeile AStatus zeigen.</summary>
     procedure Present(const AFrame: IAtlasFlowView; const AData: TAtlasFlowData; const AStatus: string);
+    /// <summary>Laufende Abfrage abbrechen.</summary>
     procedure CancelLoad;
+    /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
   public
     /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>

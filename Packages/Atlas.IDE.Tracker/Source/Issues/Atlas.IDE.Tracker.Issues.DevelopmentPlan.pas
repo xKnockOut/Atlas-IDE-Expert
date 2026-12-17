@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.DevelopmentPlan;
-
-// Entscheidungen des Reiters „Entwicklung“ (#1269) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.IssueDevelopment) ruft nur noch Ansicht, Versionsverwaltung, Tracker und Navigation:
-// - Ob ein anderes Issue gewählt ist, welche Basis-Branches verglichen werden und was der Tracker meldet, wenn er
-//   nicht abgefragt werden kann oder nicht geantwortet hat.
-// - Diff eines Commits: höchstens cMaxDiffFiles Dateien, Anzeigename relativ, beim ersten Lesefehler Schluss.
-// - Kurze Revision im Titel und Rückfrage vor dem Wechseln nur mit lokalen Änderungen.
+﻿/// <summary>Entscheidungen des Reiters „Entwicklung“, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen des Reiters „Entwicklung“ (#1269) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.IssueDevelopment) ruft nur noch Ansicht, Versionsverwaltung, Tracker und Navigation:
+/// - Ob ein anderes Issue gewählt ist, welche Basis-Branches verglichen werden und was der Tracker meldet, wenn er
+///   nicht abgefragt werden kann oder nicht geantwortet hat.
+/// - Diff eines Commits: höchstens cMaxDiffFiles Dateien, Anzeigename relativ, beim ersten Lesefehler Schluss.
+/// - Kurze Revision im Titel und Rückfrage vor dem Wechseln nur mit lokalen Änderungen.</remarks>
+unit Atlas.IDE.Tracker.Issues.DevelopmentPlan;
 
 interface
 

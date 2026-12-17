@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueMedia;
-
-// Bilder und Anhänge im Fenster „Atlas-Issue“ (#1264):
-// - Bilder: nur vom Server des Tokens (TAtlasIssuePreview.MayLoad), im
-//   Hintergrund über IAtlasCiDownload, höchstens MaxImages je Issue.
-// - Anhänge: Doppelklick lädt nach %TEMP%\Atlas\issues\<Kennung>\ und öffnet
-//   mit dem zugeordneten Programm; ausführbare Dateien zeigt Atlas nur im
-//   Explorer. Dateien anderer Server (GitHub) öffnen im Browser.
+﻿/// <summary>Bilder und Anhänge im Fenster „Atlas-Issue“: Bilder im Hintergrund, Anhänge öffnen.</summary>
+/// <remarks>
+/// Bilder und Anhänge im Fenster „Atlas-Issue“ (#1264):
+/// - Bilder: nur vom Server des Tokens (TAtlasIssuePreview.MayLoad), im
+///   Hintergrund über IAtlasCiDownload, höchstens MaxImages je Issue.
+/// - Anhänge: Doppelklick lädt nach %TEMP%\Atlas\issues\&lt;Kennung&gt;\ und öffnet
+///   mit dem zugeordneten Programm; ausführbare Dateien zeigt Atlas nur im
+///   Explorer. Dateien anderer Server (GitHub) öffnen im Browser.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueMedia;
 
 interface
 
@@ -25,6 +26,7 @@ type
     FThread: TThread;
     FCancel: IAtlasCiCancel;
   public
+    /// <summary>Bilder und Anhänge über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext);
     /// <summary>Bilder zu AUrls des gezeigten Issues laden (nach ShowDetails).</summary>
     procedure LoadImages(const AUrls: TArray<string>);

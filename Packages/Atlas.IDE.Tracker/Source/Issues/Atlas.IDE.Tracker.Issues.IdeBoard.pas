@@ -1,31 +1,33 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeBoard;
-
-// Steuerung des Fensters „Atlas-Board“ (#1272):
-// - Show öffnet das Fenster und lädt das Board des aktiven Projekts (Tracker
-//   wie „Meine Issues“: .atlas, sonst Zuordnung #1261) im Hintergrund mit
-//   10 s Zeitgrenze. Sofort erscheint der letzte Stand aus dem
-//   Zwischenspeicher (%LOCALAPPDATA%\Atlas\issues, eine Datei je Tracker);
-//   ohne Antwort bleibt er mit „Stand vom … · Grund · Ziehen ist gesperrt“.
-// - Kein eigenes Abfrage-Intervall: geladen wird beim Öffnen, mit
-//   „Aktualisieren“, nach einem Wechsel von Board oder Sprint, nach dem
-//   Verschieben und über Refresh (Aktualisierung aus #1271, falls an).
-//   Das Laden liegt in Atlas.IDE.Tracker.Issues.BoardLoad, das Ziehen in
-//   Atlas.IDE.Tracker.Issues.BoardMove; diese Unit steuert Fenster und Karten.
-// - Ziehen: Rückfrage (issues.board.confirmMove; „Nicht mehr fragen“ schaltet
-//   sie aus), die Karte steht sofort in der Zielspalte, geschrieben wird im
-//   Hintergrund über IAtlasTrackerBoards.MoveCard (YouTrack-Befehl wie #1266,
-//   GitHub Feld „Status“); bei einem Fehler springt sie zurück und die
-//   Statuszeile nennt den Grund (TAtlasWorkflowMessages.WriteError).
-// - Workflow von YouTrack: Legt die Zustandsmaschine des Spaltenfeldes die
-//   erreichbaren Spalten fest (TAtlasBoardTransitions.Known), bleibt eine
-//   Karte über einer anderen Spalte stehen und die Statuszeile nennt die
-//   erlaubten Übergänge, ohne Anfrage an den Server. Lehnt YouTrack einen
-//   Wechsel ab, nennt die Meldung sie ebenfalls.
-// - Klick zeigt die Vorschau (#1264), Doppelklick beginnt (#765),
-//   Kontextmenü: Beginnen, Prüfen … (#2126), Vorschau, Im Browser öffnen, Kennung kopieren,
-//   Mir zuweisen (Schreibweg #1266).
-// - „Nur meine“ gilt beim Öffnen nach issues.board.onlyMine, der Umschalter
-//   danach für die Sitzung.
+﻿/// <summary>Steuerung des Fensters „Atlas-Board“: öffnen, laden, Karten öffnen, beginnen, zuweisen und
+/// verschieben.</summary>
+/// <remarks>
+/// Steuerung des Fensters „Atlas-Board“ (#1272):
+/// - Show öffnet das Fenster und lädt das Board des aktiven Projekts (Tracker
+///   wie „Meine Issues“: .atlas, sonst Zuordnung #1261) im Hintergrund mit
+///   10 s Zeitgrenze. Sofort erscheint der letzte Stand aus dem
+///   Zwischenspeicher (%LOCALAPPDATA%\Atlas\issues, eine Datei je Tracker);
+///   ohne Antwort bleibt er mit „Stand vom … · Grund · Ziehen ist gesperrt“.
+/// - Kein eigenes Abfrage-Intervall: geladen wird beim Öffnen, mit
+///   „Aktualisieren“, nach einem Wechsel von Board oder Sprint, nach dem
+///   Verschieben und über Refresh (Aktualisierung aus #1271, falls an).
+///   Das Laden liegt in Atlas.IDE.Tracker.Issues.BoardLoad, das Ziehen in
+///   Atlas.IDE.Tracker.Issues.BoardMove; diese Unit steuert Fenster und Karten.
+/// - Ziehen: Rückfrage (issues.board.confirmMove; „Nicht mehr fragen“ schaltet
+///   sie aus), die Karte steht sofort in der Zielspalte, geschrieben wird im
+///   Hintergrund über IAtlasTrackerBoards.MoveCard (YouTrack-Befehl wie #1266,
+///   GitHub Feld „Status“); bei einem Fehler springt sie zurück und die
+///   Statuszeile nennt den Grund (TAtlasWorkflowMessages.WriteError).
+/// - Workflow von YouTrack: Legt die Zustandsmaschine des Spaltenfeldes die
+///   erreichbaren Spalten fest (TAtlasBoardTransitions.Known), bleibt eine
+///   Karte über einer anderen Spalte stehen und die Statuszeile nennt die
+///   erlaubten Übergänge, ohne Anfrage an den Server. Lehnt YouTrack einen
+///   Wechsel ab, nennt die Meldung sie ebenfalls.
+/// - Klick zeigt die Vorschau (#1264), Doppelklick beginnt (#765),
+///   Kontextmenü: Beginnen, Prüfen … (#2126), Vorschau, Im Browser öffnen, Kennung kopieren,
+///   Mir zuweisen (Schreibweg #1266).
+/// - „Nur meine“ gilt beim Öffnen nach issues.board.onlyMine, der Umschalter
+///   danach für die Sitzung.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeBoard;
 
 interface
 
@@ -54,12 +56,17 @@ type
     FOnlyMine: Boolean;
     FOnlyMineSet: Boolean;
     FWindow: IAtlasBoardWindow;
+    /// <summary>Inhalt des Fensters; nil ohne.</summary>
     function Frame: IAtlasBoardView;
+    /// <summary>Regeln, Farben und Ereignisse an den Inhalt AFrame binden.</summary>
     procedure Wire(const AFrame: IAtlasBoardView);
+    /// <summary>Karte ACard im Fenster „Atlas-Issue“ zeigen bzw. aus einem anderen Repository im Browser.</summary>
     procedure OpenCard(ACard: Integer);
     /// <summary>„Beginnen“ bzw. mit AReview „Prüfen …“ (#2126) an der Karte ACard.</summary>
     procedure StartCard(ACard: Integer; AReview: Boolean);
+    /// <summary>Seite der Karte ACard im Browser öffnen.</summary>
     procedure BrowseCard(ACard: Integer);
+    /// <summary>Karte ACard mir zuweisen.</summary>
     procedure AssignCard(ACard: Integer);
   public
     /// <summary>ACacheFolder: Ordner des Zwischenspeichers ('' = keiner).</summary>

@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.TestFetch;
-
-// Entscheidungen der Abfrage beim Build-Server für die Kachel „Testergebnisse“ (#763) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.IdeTestResults) ruft nur noch Zusammenfassungen, .atlas, Hintergrundarbeiter und Kachel:
-// - Ob überhaupt gefragt wird (welcomePage.tests und welcomePage.tests.ci, Zugang vorhanden).
-// - Job eines Projekts aus dem Abschnitt ci von .atlas (ohne Anbieter die Vorgabe der Einstellungen).
-// - Welche Projekte gefragt werden (eingerichtet, nicht schon in Abfrage, nur ein Projekt bzw. ein Server) und dass
-//   derselbe Job nur einmal gefragt wird.
+﻿/// <summary>Entscheidungen der Abfrage beim Build-Server für die Kachel „Testergebnisse“, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der Abfrage beim Build-Server für die Kachel „Testergebnisse“ (#763) ohne IDE prüfbar (#1967); die
+/// IDE (Atlas.IDE.Tracker.Issues.IdeTestResults) ruft nur noch Zusammenfassungen, .atlas, Hintergrundarbeiter und
+/// Kachel:
+/// - Ob überhaupt gefragt wird (welcomePage.tests und welcomePage.tests.ci, Zugang vorhanden).
+/// - Job eines Projekts aus dem Abschnitt ci von .atlas (ohne Anbieter die Vorgabe der Einstellungen).
+/// - Welche Projekte gefragt werden (eingerichtet, nicht schon in Abfrage, nur ein Projekt bzw. ein Server) und dass
+///   derselbe Job nur einmal gefragt wird.</remarks>
+unit Atlas.IDE.Tracker.Issues.TestFetch;
 
 interface
 

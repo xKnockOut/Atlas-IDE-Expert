@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueWorkLink;
-
-// Arbeitsstand je Issue (#2052), Meldungen an die Willkommensseite über den
-// Vertrag Atlas.IDE.Base.Foundation.IssueWork: „Beginnen“, „Beenden“ und „Prüfen“
-// (#2126) melden das bisherige Issue (Arbeitsstand sichern); nach „Beginnen“
-// bietet sie das Wiederherstellen an, nach „Weiterarbeiten“ (#2127) und dem
-// Rückweg von „Prüfen“ stellt sie ihn ohne Rückfrage her; nach dem Beenden
-// als „nicht geplant“ oder „Duplikat“ (#2135) verwirft sie ihn. Ohne
-// Willkommensseite wirkungslos. Eigene Unit, damit die Dienste von „Meine
-// Issues“ sie ohne Zyklus nutzen (aus Atlas.IDE.Tracker.Issues.IssueWorkStatus gelöst).
-// Hauptthread.
+﻿/// <summary>Arbeitsstand je Issue: Meldungen an die Willkommensseite bei „Beginnen“, „Beenden“ und „Prüfen“.</summary>
+/// <remarks>
+/// Arbeitsstand je Issue (#2052), Meldungen an die Willkommensseite über den
+/// Vertrag Atlas.IDE.Base.Foundation.IssueWork: „Beginnen“, „Beenden“ und „Prüfen“
+/// (#2126) melden das bisherige Issue (Arbeitsstand sichern); nach „Beginnen“
+/// bietet sie das Wiederherstellen an, nach „Weiterarbeiten“ (#2127) und dem
+/// Rückweg von „Prüfen“ stellt sie ihn ohne Rückfrage her; nach dem Beenden
+/// als „nicht geplant“ oder „Duplikat“ (#2135) verwirft sie ihn. Ohne
+/// Willkommensseite wirkungslos. Eigene Unit, damit die Dienste von „Meine
+/// Issues“ sie ohne Zyklus nutzen (aus Atlas.IDE.Tracker.Issues.IssueWorkStatus gelöst).
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueWorkLink;
 
 interface
 

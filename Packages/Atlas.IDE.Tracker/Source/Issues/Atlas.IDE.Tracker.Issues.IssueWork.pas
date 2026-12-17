@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueWork;
-
-// Zustand eines Issues für den Arbeitsstand je Issue (#2052), ohne VCL und
-// Open Tools API. Der Tracker beantwortet die Frage der Willkommensseite
-// „offen oder behoben?“ ohne eigene Abfrage aus dem, was er schon hat:
-// - Stand der Vorschau im Zwischenspeicher (#1264): GitHub „closed …“ gilt als
-//   behoben; YouTrack die Zielzustände aus issues.endStates (#1266, wie im
-//   Dialog „Beenden“) und übliche englische Namen erledigter Zustände.
-// - Liste „Meine Issues“: Steht das Issue in der letzten Abfrage, gilt es als
-//   offen, solange kein frischer Stand der Vorschau etwas anderes sagt.
-// - Sonst unbekannt (ohne Netz); der Aufrufer fragt im Hintergrund nach.
+﻿/// <summary>Zustand eines Issues für den Arbeitsstand je Issue, ohne VCL: offen oder behoben, aus dem Stand des
+/// Trackers.</summary>
+/// <remarks>
+/// Zustand eines Issues für den Arbeitsstand je Issue (#2052), ohne VCL und
+/// Open Tools API. Der Tracker beantwortet die Frage der Willkommensseite
+/// „offen oder behoben?“ ohne eigene Abfrage aus dem, was er schon hat:
+/// - Stand der Vorschau im Zwischenspeicher (#1264): GitHub „closed …“ gilt als
+///   behoben; YouTrack die Zielzustände aus issues.endStates (#1266, wie im
+///   Dialog „Beenden“) und übliche englische Namen erledigter Zustände.
+/// - Liste „Meine Issues“: Steht das Issue in der letzten Abfrage, gilt es als
+///   offen, solange kein frischer Stand der Vorschau etwas anderes sagt.
+/// - Sonst unbekannt (ohne Netz); der Aufrufer fragt im Hintergrund nach.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueWork;
 
 interface
 
@@ -35,6 +37,7 @@ type
     State: string;
     /// <summary>Zielzustände aus issues.endStates.</summary>
     EndStates: TArray<string>;
+    /// <summary>Leere Angaben.</summary>
     class function Empty: TAtlasTrackerIssueFacts; static;
   end;
 

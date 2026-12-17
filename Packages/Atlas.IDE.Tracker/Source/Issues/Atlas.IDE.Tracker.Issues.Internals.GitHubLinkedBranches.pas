@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches;
-
-// Verknüpfte Branches eines GitHub-Issues (#2138, Bereich „Development“ am
-// Issue), ohne VCL und Open Tools API. Über die GraphQL-Schicht
-// (GitHubGraphQl):
-// - Eine Abfrage liest Repository, Issue mit seinen verknüpften Branches, den
-//   gewünschten Branch (gibt es ihn schon?), die Basis und den Standard-Branch
-//   mit ihrem Kopf.
-// - Hat das Issue schon einen verknüpften Branch, gilt dieser (Found; der mit
-//   dem gewünschten Namen zuerst). Gibt es den Branch schon, wird nichts
-//   verknüpft (Exists). Sonst legt createLinkedBranch ihn vom Kopf der Basis
-//   an, fehlt sie auf dem Server, vom Standard-Branch.
-// - Fehlende Rechte (Token ohne „Contents: write“) melden Denied.
-// - SameRepository: Der Remote origin (https, ssh oder git@host:owner/repo)
-//   zeigt auf den Server und das Repository des Trackers.
+﻿/// <summary>Verknüpfte Branches eines GitHub-Issues über die GraphQL-Schicht, ohne VCL.</summary>
+/// <remarks>
+/// Verknüpfte Branches eines GitHub-Issues (#2138, Bereich „Development“ am
+/// Issue), ohne VCL und Open Tools API. Über die GraphQL-Schicht
+/// (GitHubGraphQl):
+/// - Eine Abfrage liest Repository, Issue mit seinen verknüpften Branches, den
+///   gewünschten Branch (gibt es ihn schon?), die Basis und den Standard-Branch
+///   mit ihrem Kopf.
+/// - Hat das Issue schon einen verknüpften Branch, gilt dieser (Found; der mit
+///   dem gewünschten Namen zuerst). Gibt es den Branch schon, wird nichts
+///   verknüpft (Exists). Sonst legt createLinkedBranch ihn vom Kopf der Basis
+///   an, fehlt sie auf dem Server, vom Standard-Branch.
+/// - Fehlende Rechte (Token ohne „Contents: write“) melden Denied.
+/// - SameRepository: Der Remote origin (https, ssh oder git@host:owner/repo)
+///   zeigt auf den Server und das Repository des Trackers.</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.GitHubLinkedBranches;
 
 interface
 

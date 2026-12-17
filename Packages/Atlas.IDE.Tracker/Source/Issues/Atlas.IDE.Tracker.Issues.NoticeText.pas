@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Issues.NoticeText;
-
-// Texte der Meldungen zu meinen Issues (#1271) für die
-// Benachrichtigungszentrale, ohne VCL:
-//   ATL-123: neuer Kommentar von Anna Muster
-//   ATL-123: 3 neue Kommentare (Anna Muster, Ben) · Zustand → Fertig
-//   ATL-123 dir zugewiesen · neuer Kommentar von Ben
-//   #812 geändert
-//   4 weitere Issues geändert
-//   ATL-2052 ist wieder offen: „Die Lesezeichen fehlen.“ (Jana)   (#2127)
-//   ATL-2052 ist wieder offen · Zustand → In Bearbeitung          (#2127)
-// Text der Meldung ist der Titel des Issues. Fehler nennen den Server, nie
-// das Token.
+﻿/// <summary>Texte der Meldungen zu meinen Issues für die Benachrichtigungszentrale, ohne VCL.</summary>
+/// <remarks>
+/// Texte der Meldungen zu meinen Issues (#1271) für die
+/// Benachrichtigungszentrale, ohne VCL:
+///   ATL-123: neuer Kommentar von Anna Muster
+///   ATL-123: 3 neue Kommentare (Anna Muster, Ben) · Zustand → Fertig
+///   ATL-123 dir zugewiesen · neuer Kommentar von Ben
+///   #812 geändert
+///   4 weitere Issues geändert
+///   ATL-2052 ist wieder offen: „Die Lesezeichen fehlen.“ (Jana)   (#2127)
+///   ATL-2052 ist wieder offen · Zustand → In Bearbeitung          (#2127)
+/// Text der Meldung ist der Titel des Issues. Fehler nennen den Server, nie
+/// das Token.</remarks>
+unit Atlas.IDE.Tracker.Issues.NoticeText;
 
 interface
 

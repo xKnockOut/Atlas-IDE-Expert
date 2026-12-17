@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.AiSummary;
-
-// Issue mit KI zusammenfassen (#2462): Eingabe, Anweisung, Antwort und
-// Zwischenspeicher, ohne Netz und ohne Oberfläche.
-// - Eingabe: Kennung, Titel, Felder, Beschreibung, Kommentare und verknüpfte
-//   Issues, soweit das Fenster „Atlas-Issue“ sie ohnehin geladen hat. Lange
-//   Texte werden je Teil gekürzt; reicht der Platz nicht, bleiben der erste
-//   Kommentar und die neuesten, dazwischen steht, wie viele fehlen.
-// - Anweisung und Ausgabeformat fest: ein JSON-Objekt mit status,
-//   openQuestions (question, who), nextStep und units.
-// - Units nur, wenn es im Projekt eine Datei dazu gibt (keine erfundenen Links).
-// - Zwischenspeicher je Tracker und Issue mit dem Stand (Updated und Zahl der
-//   Kommentare); ändert sich das Issue, ist der Eintrag veraltet. Dazu die
-//   Verbindungen, für die der Hinweis vor dem ersten Senden bestätigt ist.
+﻿/// <summary>Issue mit KI zusammenfassen: Eingabe, Anweisung, Antwort und Zwischenspeicher, ohne Netz und
+/// Oberfläche.</summary>
+/// <remarks>
+/// Issue mit KI zusammenfassen (#2462): Eingabe, Anweisung, Antwort und
+/// Zwischenspeicher, ohne Netz und ohne Oberfläche.
+/// - Eingabe: Kennung, Titel, Felder, Beschreibung, Kommentare und verknüpfte
+///   Issues, soweit das Fenster „Atlas-Issue“ sie ohnehin geladen hat. Lange
+///   Texte werden je Teil gekürzt; reicht der Platz nicht, bleiben der erste
+///   Kommentar und die neuesten, dazwischen steht, wie viele fehlen.
+/// - Anweisung und Ausgabeformat fest: ein JSON-Objekt mit status,
+///   openQuestions (question, who), nextStep und units.
+/// - Units nur, wenn es im Projekt eine Datei dazu gibt (keine erfundenen Links).
+/// - Zwischenspeicher je Tracker und Issue mit dem Stand (Updated und Zahl der
+///   Kommentare); ändert sich das Issue, ist der Eintrag veraltet. Dazu die
+///   Verbindungen, für die der Hinweis vor dem ersten Senden bestätigt ist.</remarks>
+unit Atlas.IDE.Tracker.Issues.AiSummary;
 
 interface
 
@@ -67,21 +69,27 @@ type
     FAcknowledged: TList<string>;
     FChanged: Boolean;
   public
+    /// <summary>Leerer Speicher.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Schlüssel eines Issues: Tracker und Kennung (klein).</summary>
     class function KeyOf(const ATarget: TAtlasTrackerTarget; const AKey: string): string; static;
     /// <summary>Eintrag zu AId; AStale, wenn er zu einem anderen Stand als AStamp gehört.</summary>
     function Find(const AId, AStamp: string; out ASummary: TAtlasIssueSummary; out AStale: Boolean): Boolean;
+    /// <summary>Zusammenfassung ASummary zu AId mit Stand AStamp merken; der älteste Eintrag fällt über cMaxEntries
+    /// heraus.</summary>
     procedure Put(const AId, AStamp: string; const ASummary: TAtlasIssueSummary);
     /// <summary>Hinweis vor dem ersten Senden für die Verbindung AConnection bestätigt?</summary>
     function Acknowledged(const AConnection: string): Boolean;
+    /// <summary>Hinweis vor dem ersten Senden für die Verbindung AConnection als bestätigt merken.</summary>
     procedure Acknowledge(const AConnection: string);
+    /// <summary>Stand als JSON (für LoadJson).</summary>
     function ToJson: string;
     /// <summary>Stand aus AJson; False bei ungültigem Text (der Speicher ist dann leer).</summary>
     function LoadJson(const AJson: string): Boolean;
     /// <summary>Seit dem letzten MarkSaved geändert.</summary>
     property Changed: Boolean read FChanged;
+    /// <summary>Stand als gespeichert merken: Changed ist danach False.</summary>
     procedure MarkSaved;
   end;
 

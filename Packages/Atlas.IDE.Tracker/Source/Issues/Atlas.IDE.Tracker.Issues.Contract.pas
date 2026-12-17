@@ -1,82 +1,84 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract;
-
-// Issue-Tracker für den Bereich „Meine Issues“ der Willkommensseite (#765),
-// ohne VCL und Open Tools API.
-// - IAtlasTrackerProvider: ein Anbieter (GitHub,
-//   Atlas.IDE.Tracker.Issues.Providers.GitHub; YouTrack,
-//   Atlas.IDE.Tracker.Issues.Providers.YouTrack). Weitere (GitLab, Jira, Redmine)
-//   kommen als eigene Umsetzung dazu, ohne dass sich der Bereich ändert; die
-//   Komposition wählt sie über TAtlasTrackerTarget.Provider.
-// - Das Netz kommt wie beim Build-Server (#763) über IAtlasCiTransport; die
-//   echte Umsetzung sendet das Token aus dem Anmeldespeicher von Windows als
-//   „Authorization: Bearer“ nur über https und nur an ApiServer.
-// - TAtlasTrackerTarget: Anbieter, Adresse und Projekt aus der Projektdatei
-//   .atlas (Abschnitt "tracker"), die Abfrage aus den Einstellungen; nie
-//   Zugangsdaten.
-// - ProbeUrl: Adresse, an der „Verbindung prüfen“ (#1260) das Token einmal
-//   ausprobiert; Auswertung in Atlas.IDE.Tracker.Issues.Connections.
-// - ListUrl, SentQuery, ParseList, LocaleUrl: „Testen“ im Dialog „Abfrage
-//   bearbeiten“ (#1263) schickt die Abfrage einmal und zeigt die gesendete
-//   Abfrage; LocaleUrl liefert die Sprache der Oberfläche (YouTrack), von der
-//   die Vorgabe „Mir zugewiesen“ abhängt (TAtlasTrackerTarget.Language).
-// - TAtlasTrackerIssue: ein Issue der Liste mit den Feldern, die der Bereich
-//   zeigt (GitHub: Labels und verknüpfter Pull Request mit CI-Ampel;
-//   YouTrack: Zustand, Priorität, Sprint).
-// - TAtlasTrackerDetails (#1264): ein Issue für das Fenster „Atlas-Issue“ mit
-//   Feldern, Beschreibung (Markdown), Kommentaren, Anhängen und verknüpften
-//   Issues; IAtlasTrackerProvider.Details liest es. Kein Feld enthält ein
-//   Token; Adressen kommen aus der Antwort des Trackers und werden vor dem
-//   Öffnen geprüft (nur https bzw. derselbe Server).
-// - IAtlasTrackerWriter (#1266): Zustand, Zuständigkeit und Kommentar eines
-//   Issues ändern (TAtlasTrackerWrite) und Werte für Klapplisten lesen
-//   (Zustände, Felder, Benutzer); Anbieter, die schreiben können, setzen sie
-//   zusätzlich um. Geschrieben wird über IAtlasCiSend, nur nach einem Klick
-//   des Benutzers und nie wiederholt; Fehler kommen mit dem Text des Trackers
-//   zurück (TAtlasTrackerWriteResult). Unter einer Zustandsmaschine
-//   (#2122) trägt die Änderung statt des Zielwerts einen Übergang;
-//   IAtlasTrackerStateRules liest die erlaubten Übergänge eines Issues.
-//   Beim Beenden kann die Änderung einen Schließgrund tragen (#2135,
-//   TAtlasTrackerClose: erledigt, nicht geplant, Duplikat, offen lassen);
-//   nur GitHub wertet ihn aus.
-// - IAtlasTrackerFields (#2123): Felder des Projekts mit ihren Werten lesen
-//   und einzelne Felder eines Issues setzen (Beenden-Dialog, issues.endFields);
-//   nur Anbieter mit benannten Feldern (YouTrack) setzen es um.
-// - IAtlasTrackerTimeWriter (#1267): Zeit als Work Item buchen
-//   (TAtlasTrackerWorkItem) und Zeiterfassung des Projekts mit Arbeitstypen
-//   lesen; nur Anbieter mit Zeiterfassung (YouTrack) setzen sie um.
-// - IAtlasTrackerDescriptions (#1273): Beschreibung ungekürzt lesen und
-//   zurückschreiben (abgehakte Checklisten); Anbieter, die schreiben können,
-//   setzen sie zusätzlich um. Geschrieben wird über IAtlasCiSend.
-// - Verknüpfungen (#1279): TAtlasTrackerLink.Kind (hängt ab von, blockiert,
-//   Unteraufgabe, übergeordnet, Duplikat, bezieht sich auf, Erwähnung) mit
-//   Zustand des verknüpften Issues; Baum, Fortschritt und „blockiert“ in
-//   Atlas.IDE.Tracker.Issues.Links. IAtlasTrackerLinkWriter (optional, über
-//   Supports) legt Unteraufgaben an und verknüpft Issues über IAtlasCiSend.
-// - Search und Lookup (#1270): Suche der Befehlspalette, je eine Abfrage ohne
-//   Pull Requests und Ampeln; Lookup liest ein Issue zur Kennung.
-// - IAtlasTrackerAccess: Anbieter, Token und Transport für Optionsseite und
-//   „Meine Issues“; setzt Atlas.IDE.Tracker.Issues.TrackerAccess um
-//   (Anmeldespeicher, Dialog).
-// - TAtlasIssueSearchQuery (#1270): Anfrage der Befehlspalette und der
-//   Issue-Vorschläge im Kommentar-Editor (Kennung, Text oder zuletzt geöffnete).
-// - IAtlasTrackerPeople (#1278): Benutzer für @-Erwähnungen im
-//   Kommentar-Editor (TAtlasTrackerUser mit Anmelde- und Anzeigename);
-//   Filter und Ranked ordnen die Treffer zum getippten Text.
-// - TAtlasTrackerDevelopment (#1269): was der Tracker zur Entwicklung eines
-//   Issues weiß, für den Reiter „Entwicklung“ der Vorschau: Pull Requests mit
-//   Zustand und CI-Ampel (GitHub) bzw. verknüpfte VCS-Änderungen (YouTrack);
-//   IAtlasTrackerProvider.Development liest es. Branches und Commits kommen
-//   nicht vom Tracker, sondern aus der Versionsverwaltung
-//   (Atlas.IDE.Tracker.Issues.Development).
-// - TAtlasTrackerChange (#1271): eine Änderung an einem Issue (neuer
-//   Kommentar, Zuweisung, Zustand) seit dem letzten Stand;
-//   IAtlasTrackerProvider.Changes liest sie für die Meldungen in der
-//   Benachrichtigungszentrale (Atlas.IDE.Tracker.Issues.Notify). TAtlasTrackerPoll
-//   trägt den Stand von Abfrage zu Abfrage (seit wann, angemeldeter Benutzer,
-//   Umfang, bei GitHub Last-Modified und X-Poll-Interval).
-// - IAtlasTrackerPullRequests (#2136, optional über Supports): beim Beenden
-//   einen Pull Request anlegen (TAtlasTrackerPullSpec → TAtlasTrackerPullResult).
-// Abfragen laufen im Hintergrund; nichts davon zeigt einen Dialog.
+﻿/// <summary>Vertrag der Issue-Tracker ohne VCL: Anbieter, Issues, Details, Schreiben und optionale
+/// Fähigkeiten.</summary>
+/// <remarks>
+/// Issue-Tracker für den Bereich „Meine Issues“ der Willkommensseite (#765),
+/// ohne VCL und Open Tools API.
+/// - IAtlasTrackerProvider: ein Anbieter (GitHub,
+///   Atlas.IDE.Tracker.Issues.Providers.GitHub; YouTrack,
+///   Atlas.IDE.Tracker.Issues.Providers.YouTrack). Weitere (GitLab, Jira, Redmine)
+///   kommen als eigene Umsetzung dazu, ohne dass sich der Bereich ändert; die
+///   Komposition wählt sie über TAtlasTrackerTarget.Provider.
+/// - Das Netz kommt wie beim Build-Server (#763) über IAtlasCiTransport; die
+///   echte Umsetzung sendet das Token aus dem Anmeldespeicher von Windows als
+///   „Authorization: Bearer“ nur über https und nur an ApiServer.
+/// - TAtlasTrackerTarget: Anbieter, Adresse und Projekt aus der Projektdatei
+///   .atlas (Abschnitt "tracker"), die Abfrage aus den Einstellungen; nie
+///   Zugangsdaten.
+/// - ProbeUrl: Adresse, an der „Verbindung prüfen“ (#1260) das Token einmal
+///   ausprobiert; Auswertung in Atlas.IDE.Tracker.Issues.Connections.
+/// - ListUrl, SentQuery, ParseList, LocaleUrl: „Testen“ im Dialog „Abfrage
+///   bearbeiten“ (#1263) schickt die Abfrage einmal und zeigt die gesendete
+///   Abfrage; LocaleUrl liefert die Sprache der Oberfläche (YouTrack), von der
+///   die Vorgabe „Mir zugewiesen“ abhängt (TAtlasTrackerTarget.Language).
+/// - TAtlasTrackerIssue: ein Issue der Liste mit den Feldern, die der Bereich
+///   zeigt (GitHub: Labels und verknüpfter Pull Request mit CI-Ampel;
+///   YouTrack: Zustand, Priorität, Sprint).
+/// - TAtlasTrackerDetails (#1264): ein Issue für das Fenster „Atlas-Issue“ mit
+///   Feldern, Beschreibung (Markdown), Kommentaren, Anhängen und verknüpften
+///   Issues; IAtlasTrackerProvider.Details liest es. Kein Feld enthält ein
+///   Token; Adressen kommen aus der Antwort des Trackers und werden vor dem
+///   Öffnen geprüft (nur https bzw. derselbe Server).
+/// - IAtlasTrackerWriter (#1266): Zustand, Zuständigkeit und Kommentar eines
+///   Issues ändern (TAtlasTrackerWrite) und Werte für Klapplisten lesen
+///   (Zustände, Felder, Benutzer); Anbieter, die schreiben können, setzen sie
+///   zusätzlich um. Geschrieben wird über IAtlasCiSend, nur nach einem Klick
+///   des Benutzers und nie wiederholt; Fehler kommen mit dem Text des Trackers
+///   zurück (TAtlasTrackerWriteResult). Unter einer Zustandsmaschine
+///   (#2122) trägt die Änderung statt des Zielwerts einen Übergang;
+///   IAtlasTrackerStateRules liest die erlaubten Übergänge eines Issues.
+///   Beim Beenden kann die Änderung einen Schließgrund tragen (#2135,
+///   TAtlasTrackerClose: erledigt, nicht geplant, Duplikat, offen lassen);
+///   nur GitHub wertet ihn aus.
+/// - IAtlasTrackerFields (#2123): Felder des Projekts mit ihren Werten lesen
+///   und einzelne Felder eines Issues setzen (Beenden-Dialog, issues.endFields);
+///   nur Anbieter mit benannten Feldern (YouTrack) setzen es um.
+/// - IAtlasTrackerTimeWriter (#1267): Zeit als Work Item buchen
+///   (TAtlasTrackerWorkItem) und Zeiterfassung des Projekts mit Arbeitstypen
+///   lesen; nur Anbieter mit Zeiterfassung (YouTrack) setzen sie um.
+/// - IAtlasTrackerDescriptions (#1273): Beschreibung ungekürzt lesen und
+///   zurückschreiben (abgehakte Checklisten); Anbieter, die schreiben können,
+///   setzen sie zusätzlich um. Geschrieben wird über IAtlasCiSend.
+/// - Verknüpfungen (#1279): TAtlasTrackerLink.Kind (hängt ab von, blockiert,
+///   Unteraufgabe, übergeordnet, Duplikat, bezieht sich auf, Erwähnung) mit
+///   Zustand des verknüpften Issues; Baum, Fortschritt und „blockiert“ in
+///   Atlas.IDE.Tracker.Issues.Links. IAtlasTrackerLinkWriter (optional, über
+///   Supports) legt Unteraufgaben an und verknüpft Issues über IAtlasCiSend.
+/// - Search und Lookup (#1270): Suche der Befehlspalette, je eine Abfrage ohne
+///   Pull Requests und Ampeln; Lookup liest ein Issue zur Kennung.
+/// - IAtlasTrackerAccess: Anbieter, Token und Transport für Optionsseite und
+///   „Meine Issues“; setzt Atlas.IDE.Tracker.Issues.TrackerAccess um
+///   (Anmeldespeicher, Dialog).
+/// - TAtlasIssueSearchQuery (#1270): Anfrage der Befehlspalette und der
+///   Issue-Vorschläge im Kommentar-Editor (Kennung, Text oder zuletzt geöffnete).
+/// - IAtlasTrackerPeople (#1278): Benutzer für @-Erwähnungen im
+///   Kommentar-Editor (TAtlasTrackerUser mit Anmelde- und Anzeigename);
+///   Filter und Ranked ordnen die Treffer zum getippten Text.
+/// - TAtlasTrackerDevelopment (#1269): was der Tracker zur Entwicklung eines
+///   Issues weiß, für den Reiter „Entwicklung“ der Vorschau: Pull Requests mit
+///   Zustand und CI-Ampel (GitHub) bzw. verknüpfte VCS-Änderungen (YouTrack);
+///   IAtlasTrackerProvider.Development liest es. Branches und Commits kommen
+///   nicht vom Tracker, sondern aus der Versionsverwaltung
+///   (Atlas.IDE.Tracker.Issues.Development).
+/// - TAtlasTrackerChange (#1271): eine Änderung an einem Issue (neuer
+///   Kommentar, Zuweisung, Zustand) seit dem letzten Stand;
+///   IAtlasTrackerProvider.Changes liest sie für die Meldungen in der
+///   Benachrichtigungszentrale (Atlas.IDE.Tracker.Issues.Notify). TAtlasTrackerPoll
+///   trägt den Stand von Abfrage zu Abfrage (seit wann, angemeldeter Benutzer,
+///   Umfang, bei GitHub Last-Modified und X-Poll-Interval).
+/// - IAtlasTrackerPullRequests (#2136, optional über Supports): beim Beenden
+///   einen Pull Request anlegen (TAtlasTrackerPullSpec → TAtlasTrackerPullResult).
+/// Abfragen laufen im Hintergrund; nichts davon zeigt einen Dialog.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract;
 
 interface
 
@@ -201,6 +203,7 @@ type
     PullRequest: TAtlasTrackerPullRequest;
     /// <summary>Zuständig (Anzeigename bzw. Login, mehrere mit ", "); '' ohne (#1270).</summary>
     Assignee: string;
+    /// <summary>Leeres Issue ohne Labels.</summary>
     class function Empty: TAtlasTrackerIssue; static;
   end;
 
@@ -223,6 +226,7 @@ type
     MimeType: string;
     /// <summary>Liegt nicht beim Server des Tokens (GitHub-Dateien): öffnet im Browser statt zu laden.</summary>
     External: Boolean;
+    /// <summary>Ist der Anhang ein Bild (nach MIME-Typ, sonst nach Endung)?</summary>
     function IsImage: Boolean;
   end;
 
@@ -261,6 +265,7 @@ type
     Login: string;
     /// <summary>Anzeigename ("Anna Berger"); '' ohne (GitHub).</summary>
     Name: string;
+    /// <summary>Benutzer mit Login und Namen, ohne Leerraum am Rand.</summary>
     class function Create(const ALogin, AName: string): TAtlasTrackerUser; static;
     /// <summary>Anmelde- oder Anzeigename enthält AText (ohne Groß-/Kleinschreibung); leerer Text passt immer.
     /// </summary>
@@ -319,6 +324,7 @@ type
     Links: TArray<TAtlasTrackerLink>;
     /// <summary>Zeitpunkt der Abfrage (UTC); für „Stand vom …“.</summary>
     Fetched: TDateTime;
+    /// <summary>Leere Details ohne Labels, Kommentare und Anhänge.</summary>
     class function Empty: TAtlasTrackerDetails; static;
     /// <summary>Für die Liste „Meine Issues“: Kennung, Titel und Felder.</summary>
     function Issue: TAtlasTrackerIssue;
@@ -367,6 +373,7 @@ type
     /// <summary>Mit dem Issue verknüpfte Branches (GitHub „Development“, #2138), Namen ohne Remote; leer ohne.
     /// </summary>
     LinkedBranches: TArray<string>;
+    /// <summary>Leere Entwicklung ohne Pull Requests.</summary>
     class function Empty: TAtlasTrackerDevelopment; static;
   end;
 
@@ -399,6 +406,7 @@ type
     /// <summary>Comment: Text des Kommentars, gekürzt auf cMaxText (#2127, Grund in der Meldung); sonst ''.
     /// </summary>
     Text: string;
+    /// <summary>Änderung der Art AKind an AKey von AAuthor.</summary>
     class function Create(const AKey: string; AKind: TAtlasTrackerChangeKind; const AAuthor: string;
       ATime: TDateTime): TAtlasTrackerChange; static;
     /// <summary>Anzeigename, sonst der Anmeldename.</summary>
@@ -432,6 +440,7 @@ type
     /// <summary>YouTrack: Suchabfrage der gescheiterten Abfrage, der Anmeldename durch LOGIN ersetzt (fürs
     /// Protokoll); '' ohne.</summary>
     FailedQuery: string;
+    /// <summary>Abfrage der Änderungen seit ASince für AMe im Umfang AScope.</summary>
     class function Create(ASince: TDateTime; const AMe: string; AScope: TAtlasTrackerNotifyScope): TAtlasTrackerPoll;
       static;
   end;
@@ -476,6 +485,7 @@ type
     Target: TAtlasTrackerTarget;
     Transport: IAtlasCiTransport;
     TimeoutMs: Integer;
+    /// <summary>Aufruf beim Tracker ATarget über ATransport mit Zeitgrenze.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       ATimeoutMs: Integer): TAtlasTrackerCall; static;
   end;
@@ -511,8 +521,10 @@ type
     Error: TAtlasCiFetchError;
     /// <summary>Erster Fehlertext des Servers; '' ohne.</summary>
     Message: string;
+    /// <summary>Ergebnis AOutcome für den Branch ABranch.</summary>
     class function Make(AOutcome: TAtlasTrackerBranchLinkOutcome; const ABranch: string): TAtlasTrackerBranchLink;
       static;
+    /// <summary>Fehlgeschlagen mit AError und Meldung AMessage.</summary>
     class function Failure(AError: TAtlasCiFetchError; const AMessage: string): TAtlasTrackerBranchLink; static;
     /// <summary>Created oder Found: Der Branch liegt auf dem Server und gehört zum Issue.</summary>
     function OnServer: Boolean;
@@ -564,6 +576,7 @@ type
     /// <summary>Anmeldenamen der Prüfer.</summary>
     Reviewers: TArray<string>;
     Draft: Boolean;
+    /// <summary>Kein Pull Request gewünscht.</summary>
     class function None: TAtlasTrackerPullSpec; static;
   end;
 
@@ -584,7 +597,9 @@ type
     /// <summary>Der Pull Request steht, aber Labels und Meilenstein bzw. Prüfer ließen sich nicht setzen.</summary>
     DecorateFailed: Boolean;
     ReviewersFailed: Boolean;
+    /// <summary>Ergebnis AOutcome ohne Fehler.</summary>
     class function Make(AOutcome: TAtlasTrackerPullOutcome): TAtlasTrackerPullResult; static;
+    /// <summary>Fehlgeschlagen mit AError, HTTP-Status AStatus und Meldung.</summary>
     class function Failure(AError: TAtlasCiFetchError; AStatus: Integer;
       const AMessage: string): TAtlasTrackerPullResult; static;
     /// <summary>Created oder Existing: Es gibt einen offenen Pull Request für den Branch.</summary>
@@ -684,6 +699,7 @@ type
     Id: string;
     /// <summary>Anzeigename ("In Progress", "Beginnen").</summary>
     Name: string;
+    /// <summary>Übergang mit Kennung AId und Namen AName.</summary>
     class function Create(const AId, AName: string): TAtlasTrackerTransition; static;
     /// <summary>Anzeigename, ohne Namen die Kennung.</summary>
     function Caption: string;
@@ -696,7 +712,9 @@ type
     Sprint: string;
     /// <summary>Ende des Sprints (UTC); 0 = unbekannt.</summary>
     Finish: TDateTime;
+    /// <summary>Sprint ASprint des Boards ABoard mit Ende AFinish, ohne Leerraum am Rand.</summary>
     class function Create(const ABoard, ASprint: string; AFinish: TDateTime): TAtlasTrackerSprintRef; static;
+    /// <summary>Kein Sprint.</summary>
     class function None: TAtlasTrackerSprintRef; static;
     /// <summary>Board und Sprint sind gesetzt.</summary>
     function IsSet: Boolean;
@@ -786,6 +804,7 @@ type
     DuplicateNote: string;
     /// <summary>Wo GitHub den Zustand führt (#2134).</summary>
     GitHub: TAtlasTrackerGitHubState;
+    /// <summary>Nichts zu schreiben.</summary>
     class function Empty: TAtlasTrackerWrite; static;
     /// <summary>Nur ein Kommentar.</summary>
     class function CommentOnly(const AText: string): TAtlasTrackerWrite; static;
@@ -808,9 +827,12 @@ type
     Fallback: Boolean;
     /// <summary>Zustand im Projekt (#2134, GitHub).</summary>
     Project: TAtlasTrackerProjectStatus;
+    /// <summary>Erfolgreich.</summary>
     class function Ok: TAtlasTrackerWriteResult; static;
+    /// <summary>Fehlgeschlagen mit AError, HTTP-Status AStatus und Meldung AMessage.</summary>
     class function Failed(AError: TAtlasCiFetchError; AStatus: Integer;
       const AMessage: string): TAtlasTrackerWriteResult; static;
+    /// <summary>Ohne Fehler?</summary>
     function Succeeded: Boolean;
   end;
 
@@ -865,6 +887,7 @@ type
     WorkType: string;
     /// <summary>Beschreibung; '' = ohne.</summary>
     Text: string;
+    /// <summary>Arbeitszeit von AMinutes Minuten am ADate mit Arbeitstyp und Text.</summary>
     class function Create(AMinutes: Integer; ADate: TDateTime; const AWorkType, AText: string): TAtlasTrackerWorkItem;
       static;
   end;
@@ -946,6 +969,7 @@ type
     Key: string;
     /// <summary>Text: Suchtext ohne Auslöser ("Speicherleck").</summary>
     Text: string;
+    /// <summary>Keine Suche.</summary>
     class function None: TAtlasIssueSearchQuery; static;
     /// <summary>Gleiche Anfrage (Art, Kennung, Text ohne Groß-/Kleinschreibung).</summary>
     function SameAs(const AOther: TAtlasIssueSearchQuery): Boolean;

@@ -1,31 +1,33 @@
-﻿unit Atlas.IDE.Tracker.Issues.TestResults;
-
-// Bereich „Testergebnisse“ der Willkommensseite (#763), Teil ohne VCL und
-// Open Tools API: welche Projekte erscheinen, ihre Ampel lokal und auf dem
-// Build-Server, die Liste der fehlgeschlagenen Tests, was „Fehlgeschlagene
-// erneut ausführen“ startet und wann der Server wieder gefragt wird.
-// - Lokal: Abschnitt "tests" der Projekt-Zusammenfassung (#69, letzter
-//   DUnitX-Lauf aus der IDE). Rot bei Fehlschlägen oder Fehlern, grün bei
-//   bestandenen Tests, gelb, wenn nichts bestanden hat (alles übersprungen).
-// - Server: Abschnitt "ci" (letzter Abruf, Atlas.IDE.Tracker.Issues.Contract.Ci). Er zählt
-//   nur, wenn er zum Job aus .atlas gehört (Server, Job, bei Multibranch der
-//   Branch); sonst gilt er als unbekannt. Rot bei fehlgeschlagenen Tests oder
-//   Ergebnis FAILURE, gelb bei UNSTABLE ohne Testfehler, ABORTED, NOT_BUILT,
-//   grün bei SUCCESS.
-// - Abgleich: „lokal grün, Server rot“ und umgekehrt, nur wenn beide bekannt.
-// - Liste: zuerst die lokalen Fehlschläge (mit Datei und Zeile), dann die nur
-//   auf dem Server, höchstens welcomePage.tests.maxFailures; gibt es beide,
-//   bleibt die Hälfte der Plätze für den Server. Gleiche Tests (gleicher
-//   voller Name) stehen einmal da, mit beiden Marken.
-// - Erneut ausführen: alle gespeicherten fehlgeschlagenen Tests des Projekts,
-//   lokal und (sofern der Stand passt) vom Server, ohne Doppelte.
-// - Abfrage: frühestens welcomePage.tests.ci.intervalMinutes nach dem letzten
-//   Versuch (auch nach einem Fehler, damit ein nicht erreichbarer Server die
-//   Seite nicht bei jedem Anzeigen aufhält).
-// - Rot geworden: neuer Build (andere Nummer) desselben Jobs ist rot, der
-//   vorige war es nicht. Beim ersten Abruf gibt es keine Meldung.
-// - Langsamste Tests (#1772): die des letzten lokalen Laufs der gewählten
-//   Zeile (höchstens TAtlasProjectTests.cMaxSlowest, der langsamste zuerst).
+﻿/// <summary>Bereich „Testergebnisse“ der Willkommensseite ohne VCL: Projekte, Ampeln und fehlgeschlagene
+/// Tests.</summary>
+/// <remarks>
+/// Bereich „Testergebnisse“ der Willkommensseite (#763), Teil ohne VCL und
+/// Open Tools API: welche Projekte erscheinen, ihre Ampel lokal und auf dem
+/// Build-Server, die Liste der fehlgeschlagenen Tests, was „Fehlgeschlagene
+/// erneut ausführen“ startet und wann der Server wieder gefragt wird.
+/// - Lokal: Abschnitt "tests" der Projekt-Zusammenfassung (#69, letzter
+///   DUnitX-Lauf aus der IDE). Rot bei Fehlschlägen oder Fehlern, grün bei
+///   bestandenen Tests, gelb, wenn nichts bestanden hat (alles übersprungen).
+/// - Server: Abschnitt "ci" (letzter Abruf, Atlas.IDE.Tracker.Issues.Contract.Ci). Er zählt
+///   nur, wenn er zum Job aus .atlas gehört (Server, Job, bei Multibranch der
+///   Branch); sonst gilt er als unbekannt. Rot bei fehlgeschlagenen Tests oder
+///   Ergebnis FAILURE, gelb bei UNSTABLE ohne Testfehler, ABORTED, NOT_BUILT,
+///   grün bei SUCCESS.
+/// - Abgleich: „lokal grün, Server rot“ und umgekehrt, nur wenn beide bekannt.
+/// - Liste: zuerst die lokalen Fehlschläge (mit Datei und Zeile), dann die nur
+///   auf dem Server, höchstens welcomePage.tests.maxFailures; gibt es beide,
+///   bleibt die Hälfte der Plätze für den Server. Gleiche Tests (gleicher
+///   voller Name) stehen einmal da, mit beiden Marken.
+/// - Erneut ausführen: alle gespeicherten fehlgeschlagenen Tests des Projekts,
+///   lokal und (sofern der Stand passt) vom Server, ohne Doppelte.
+/// - Abfrage: frühestens welcomePage.tests.ci.intervalMinutes nach dem letzten
+///   Versuch (auch nach einem Fehler, damit ein nicht erreichbarer Server die
+///   Seite nicht bei jedem Anzeigen aufhält).
+/// - Rot geworden: neuer Build (andere Nummer) desselben Jobs ist rot, der
+///   vorige war es nicht. Beim ersten Abruf gibt es keine Meldung.
+/// - Langsamste Tests (#1772): die des letzten lokalen Laufs der gewählten
+///   Zeile (höchstens TAtlasProjectTests.cMaxSlowest, der langsamste zuerst).</remarks>
+unit Atlas.IDE.Tracker.Issues.TestResults;
 
 interface
 
@@ -81,14 +83,18 @@ type
     class function Rows(const AProjects: TArray<TAtlasTestProject>; ACiEnabled: Boolean): TArray<TAtlasTestRow>;
       static;
   public
+    /// <summary>Ampel der lokalen Tests ATests.</summary>
     class function LocalLevel(const ATests: TAtlasProjectTests): TAtlasTestLevel; static;
+    /// <summary>Ampel des Builds ABuild auf dem Server.</summary>
     class function CiLevel(const ABuild: TAtlasCiBuild): TAtlasTestLevel; static;
+    /// <summary>Widerspruch zwischen lokaler Ampel ALocal und Server-Ampel AServer.</summary>
     class function Compare(ALocal, AServer: TAtlasTestLevel): TAtlasTestMismatch; static;
     /// <summary>Gleicher Test: gleicher voller Name, oder einer endet mit „.“ + dem anderen.</summary>
     class function SameTest(const AA, AB: string): Boolean; static;
     /// <summary>Liste der Fehlschläge; AServer nur mit AUseServer. AMore zählt, was nicht hineinpasst.</summary>
     class function MergeFailures(const ALocal: TAtlasProjectTests; const AServer: TAtlasCiBuild;
       AUseServer: Boolean; AMax: Integer; out AMore: Integer): TArray<TAtlasTestFailureItem>; static;
+    /// <summary>Namen der fehlgeschlagenen Tests zum erneuten Lauf; die des Servers nur mit AUseServer.</summary>
     class function RerunNames(const ALocal: TAtlasProjectTests; const AServer: TAtlasCiBuild;
       AUseServer: Boolean): TArray<string>; static;
     /// <summary>Server wieder fragen: ohne Versuch, nach Ablauf des Abstands oder wenn die Uhr zurückging.
@@ -102,6 +108,7 @@ type
       const ANew: TAtlasCiBuild): Boolean; static;
     /// <summary>Stand passend zu AJob (sonst Empty).</summary>
     class function CiFor(const ASummary: TAtlasProjectSummary; const AJob: TAtlasCiJob): TAtlasProjectCi; static;
+    /// <summary>Zeile der Kachel für das Projekt AProject.</summary>
     class function Row(const AProject: TAtlasTestProject; ACiEnabled: Boolean): TAtlasTestRow; static;
     /// <summary>Projekte mit lokalem Lauf oder (mit ACiEnabled) eingetragenem Server, gleiche Testprojekte
     /// einmal; ASelected wählt die Zeile (sonst die erste).</summary>
@@ -109,7 +116,9 @@ type
       AMaxFailures: Integer; ACiEnabled: Boolean): TAtlasTestResultsView; static;
     /// <summary>Anbieter für die Anzeige: "jenkins" → "Jenkins", "github" → "GitHub Actions" (#1435).</summary>
     class function ProviderCaption(const AProvider: string): string; static;
+    /// <summary>Höchstzahl AValue der gezeigten Fehlschläge, auf den erlaubten Bereich begrenzt.</summary>
     class function NormalizedMaxFailures(AValue: Integer): Integer; static;
+    /// <summary>Abfrageabstand AValue in Minuten, auf den erlaubten Bereich begrenzt.</summary>
     class function NormalizedInterval(AValue: Integer): Integer; static;
   end;
 

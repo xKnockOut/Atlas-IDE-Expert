@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.SettingsTables;
-
-// Tabellen der Seite Issue-Tracker im Optionsdialog (#1455), ohne VCL: Zeilen,
-// gewählte Zeile und alles, was beim Bearbeiten geprüft wird. Die Oberfläche
-// (Atlas.IDE.Tracker.Shell.Settings*) zeigt nur, was diese Klassen sagen.
-// - TAtlasTrackerConnectionTable: Verbindungen (#1260), persönliche zuerst,
-//   dahinter die aus der .atlas (schreibgeschützt); Anbieter, laufende
-//   Prüfungen, Werte für Zustand und Zuständigkeit (#1266).
-// - TAtlasTrackerProjectTable: Zuordnung Delphi-Projekt → Tracker-Projekt
-//   (#1261) mit dem Kontext der IDE (aktives Projekt, .groupproj, .atlas).
-// - TAtlasTrackerQueryTable: benannte Abfragen (#1262).
-// - TAtlasTrackerSnippetTable: Textbausteine für Kommentare (#1278).
-// Projekte und Abfragen verweisen per Name auf eine Verbindung; die Namen zur
-// Auswahl gibt TAtlasTrackerConnectionTable.Names, beim Umbenennen zieht
-// RenameConnection die Verweise nach. Gespeichert werden nur vollständige
-// Zeilen (ToJson). TAtlasTrackerSettingsTables hält die vier Tabellen und liest
-// bzw. schreibt sie unter ihren Schlüsseln (issues.connections …).
+﻿/// <summary>Tabellen der Seite Issue-Tracker im Optionsdialog ohne VCL: Zeilen, Auswahl und Prüfungen beim
+/// Bearbeiten.</summary>
+/// <remarks>
+/// Tabellen der Seite Issue-Tracker im Optionsdialog (#1455), ohne VCL: Zeilen,
+/// gewählte Zeile und alles, was beim Bearbeiten geprüft wird. Die Oberfläche
+/// (Atlas.IDE.Tracker.Shell.Settings*) zeigt nur, was diese Klassen sagen.
+/// - TAtlasTrackerConnectionTable: Verbindungen (#1260), persönliche zuerst,
+///   dahinter die aus der .atlas (schreibgeschützt); Anbieter, laufende
+///   Prüfungen, Werte für Zustand und Zuständigkeit (#1266).
+/// - TAtlasTrackerProjectTable: Zuordnung Delphi-Projekt → Tracker-Projekt
+///   (#1261) mit dem Kontext der IDE (aktives Projekt, .groupproj, .atlas).
+/// - TAtlasTrackerQueryTable: benannte Abfragen (#1262).
+/// - TAtlasTrackerSnippetTable: Textbausteine für Kommentare (#1278).
+/// Projekte und Abfragen verweisen per Name auf eine Verbindung; die Namen zur
+/// Auswahl gibt TAtlasTrackerConnectionTable.Names, beim Umbenennen zieht
+/// RenameConnection die Verweise nach. Gespeichert werden nur vollständige
+/// Zeilen (ToJson). TAtlasTrackerSettingsTables hält die vier Tabellen und liest
+/// bzw. schreibt sie unter ihren Schlüsseln (issues.connections …).</remarks>
+unit Atlas.IDE.Tracker.Issues.SettingsTables;
 
 interface
 
@@ -50,8 +52,10 @@ type
     FProviderCaptions: TArray<string>;
     /// <summary>Server (CredentialTarget), deren Prüfung läuft.</summary>
     FChecking: TArray<string>;
+    /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
   public
+    /// <summary>Leere Tabelle ohne Auswahl.</summary>
     constructor Create;
     /// <summary>Zeilen aus issues.connections; die erste ist gewählt.</summary>
     procedure Load(const AJson: string);
@@ -59,19 +63,25 @@ type
     function ToJson: string;
     /// <summary>Persönliche, dann die aus der .atlas.</summary>
     function Rows: TArray<TAtlasTrackerConnection>;
+    /// <summary>Verbindungen ATeam aus der .atlas setzen.</summary>
     procedure SetTeam(const ATeam: TArray<TAtlasTrackerConnection>);
     /// <summary>Anbieter der Auswahl; False (unverändert) bei leerer oder ungleich langer Liste.</summary>
     function SetProviders(const ANames, ACaptions: TArray<string>): Boolean;
+    /// <summary>Anzeigename des Anbieters AName; ohne Treffer AName selbst.</summary>
     function ProviderCaption(const AName: string): string;
     /// <summary>Stelle von AName in den Anbietern; -1 ohne.</summary>
     function ProviderIndex(const AName: string): Integer;
+    /// <summary>Zeile AIndex wählen.</summary>
     procedure Select(AIndex: Integer);
+    /// <summary>Ist eine vorhandene Zeile gewählt?</summary>
     function HasSelection: Boolean;
     /// <summary>Gewählt und persönlich (nicht aus der .atlas).</summary>
     function Editable: Boolean;
+    /// <summary>Gewählte Zeile; ohne Auswahl eine leere Verbindung.</summary>
     function SelectedRow: TAtlasTrackerConnection;
     /// <summary>Namen der persönlichen Verbindungen, eindeutig: die Auswahl in Projekten und Abfragen.</summary>
     function Names: TArray<string>;
+    /// <summary>Trägt eine andere Zeile bereits den Namen AName?</summary>
     function NameTaken(const AName: string): Boolean;
     /// <summary>Benennt die gewählte Zeile um; liefert den alten Namen.</summary>
     function Rename(const AName: string): string;
@@ -87,6 +97,7 @@ type
     procedure Add(const ABaseName: string);
     /// <summary>Entfernt die gewählte persönliche Zeile und liefert sie.</summary>
     function Remove: TAtlasTrackerConnection;
+    /// <summary>Wird die Verbindung AConnection gerade geprüft?</summary>
     function Checking(const AConnection: TAtlasTrackerConnection): Boolean;
     /// <summary>Prüfung der gewählten Zeile beginnt; False, wenn sie keinen Server hat oder schon läuft.</summary>
     function StartCheck(out AConnection: TAtlasTrackerConnection): Boolean;
@@ -95,8 +106,11 @@ type
     /// <summary>Verbindung für „Werte vom Tracker laden“: die gewählte mit Server, sonst die erste mit Server.
     /// </summary>
     function ValuesConnection(out AConnection: TAtlasTrackerConnection): Boolean;
+    /// <summary>Eigene Verbindungen.</summary>
     property Items: TArray<TAtlasTrackerConnection> read FItems;
+    /// <summary>Index der gewählten Zeile.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Anzeigenamen der Anbieter.</summary>
     property ProviderCaptions: TArray<string> read FProviderCaptions;
   end;
 
@@ -107,41 +121,60 @@ type
     FContext: TAtlasTrackerProjectContext;
     FChoices: TArray<string>;
     FSelected: Integer;
+    /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
   public
+    /// <summary>Leere Tabelle ohne Auswahl.</summary>
     constructor Create;
+    /// <summary>Zuordnungen aus dem JSON-Text AJson lesen und die erste Zeile wählen.</summary>
     procedure Load(const AJson: string);
     /// <summary>Gespeicherte Form: nur mit Pfad und Verbindung, Pfade eindeutig.</summary>
     function ToJson: string;
     /// <summary>Persönliche, dann die aus der .atlas.</summary>
     function Rows: TArray<TAtlasTrackerProjectMapping>;
+    /// <summary>Projektkontext AContext setzen.</summary>
     procedure SetContext(const AContext: TAtlasTrackerProjectContext);
     /// <summary>Namen der Verbindungen zur Auswahl.</summary>
     procedure SetChoices(const ANames: TArray<string>);
+    /// <summary>Zeile AIndex wählen.</summary>
     procedure Select(AIndex: Integer);
+    /// <summary>Ist eine vorhandene Zeile gewählt?</summary>
     function HasSelection: Boolean;
+    /// <summary>Ist eine eigene Zuordnung gewählt?</summary>
     function Editable: Boolean;
+    /// <summary>Gewählte Zeile; ohne Auswahl eine leere Zuordnung.</summary>
     function SelectedRow: TAtlasTrackerProjectMapping;
+    /// <summary>Gilt die Zuordnung AMapping für das aktuelle Projekt oder die Gruppe?</summary>
     function Covered(const AMapping: TAtlasTrackerProjectMapping): Boolean;
+    /// <summary>Herkunft der Zuordnung AMapping (eigene oder aus der .atlas).</summary>
     function SourceOf(const AMapping: TAtlasTrackerProjectMapping): TAtlasTrackerProjectSource;
+    /// <summary>Hinweis zur Zuordnung AMapping: nur lesbar, keine oder fehlende Verbindung.</summary>
     function NoteOf(const AMapping: TAtlasTrackerProjectMapping): TAtlasTrackerProjectNote;
     /// <summary>Stelle von AConnection in der Auswahl; -1 ohne.</summary>
     function ChoiceOf(const AConnection: string): Integer;
     /// <summary>Ein Pfad hat höchstens eine persönliche Zeile: False, wenn eine andere AMatch schon hat.</summary>
     function SetMatch(const AMatch: string): Boolean;
+    /// <summary>Verbindung AChoice der Auswahlliste für die gewählte Zeile setzen; False ohne eigene Zeile.</summary>
     function SetConnection(AChoice: Integer): Boolean;
+    /// <summary>Projekt AProject der gewählten Zeile setzen.</summary>
     procedure SetProject(const AProject: string);
     /// <summary>Arbeitskopien der gewählten Zeile (#1926); nur persönliche Zeilen.</summary>
     procedure SetPaths(const APaths: TArray<string>);
     /// <summary>Zeile für AMatch wählen bzw. anlegen (mit der ersten Verbindung); False bei leerem Pfad.</summary>
     function Add(const AMatch: string): Boolean;
+    /// <summary>Gewählte eigene Zeile entfernen.</summary>
     procedure Remove;
+    /// <summary>Verweise auf die Verbindung AOld auf ANew umstellen.</summary>
     procedure RenameConnection(const AOld, ANew: string);
     /// <summary>Die geöffnete .groupproj, sonst die aktive .dproj; '' ohne Projekt.</summary>
     function CurrentMatch: string;
+    /// <summary>Eigene Zuordnungen.</summary>
     property Items: TArray<TAtlasTrackerProjectMapping> read FItems;
+    /// <summary>Aktueller Projektkontext.</summary>
     property Context: TAtlasTrackerProjectContext read FContext;
+    /// <summary>Namen der wählbaren Verbindungen.</summary>
     property Choices: TArray<string> read FChoices;
+    /// <summary>Index der gewählten Zeile.</summary>
     property Selected: Integer read FSelected;
   end;
 
@@ -151,33 +184,50 @@ type
     FItems: TArray<TAtlasTrackerQuery>;
     FChoices: TArray<string>;
     FSelected: Integer;
+    /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
   public
+    /// <summary>Leere Tabelle ohne Auswahl.</summary>
     constructor Create;
+    /// <summary>Abfragen aus dem JSON-Text AJson lesen und die erste Zeile wählen.</summary>
     procedure Load(const AJson: string);
     /// <summary>Gespeicherte Form: nur mit Name und Abfrage, Namen eindeutig.</summary>
     function ToJson: string;
+    /// <summary>Namen ANames der wählbaren Verbindungen setzen.</summary>
     procedure SetChoices(const ANames: TArray<string>);
+    /// <summary>Zeile AIndex wählen.</summary>
     procedure Select(AIndex: Integer);
+    /// <summary>Ist eine Zeile gewählt?</summary>
     function Editable: Boolean;
+    /// <summary>Gewählte Zeile; ohne Auswahl eine leere Abfrage.</summary>
     function SelectedRow: TAtlasTrackerQuery;
     /// <summary>0 für „(alle)“, sonst Stelle + 1; -1, wenn es die Verbindung nicht gibt.</summary>
     function ChoiceOf(const AConnection: string): Integer;
+    /// <summary>Hinweis zur Abfrage AQuery, etwa ohne Suchtext.</summary>
     function NoteOf(const AQuery: TAtlasTrackerQuery): TAtlasTrackerQueryNote;
     /// <summary>False bei leerem oder vergebenem Namen.</summary>
     function SetName(const AName: string): Boolean;
+    /// <summary>Suchtext AQuery der gewählten Zeile setzen, einzeilig.</summary>
     procedure SetQuery(const AQuery: string);
+    /// <summary>Verbindung AChoice setzen; 0 heißt keine, sonst Eintrag AChoice - 1 der Auswahlliste.</summary>
     function SetConnection(AChoice: Integer): Boolean;
+    /// <summary>Projekt AProject der gewählten Zeile setzen.</summary>
     procedure SetProject(const AProject: string);
+    /// <summary>Gewählte Zeile durch AQuery ersetzen.</summary>
     procedure Replace(const AQuery: TAtlasTrackerQuery);
     /// <summary>Neue Zeile ohne Abfrage mit freiem Namen ABaseName, ABaseName 2 …</summary>
     procedure Add(const ABaseName: string);
+    /// <summary>Gewählte Zeile entfernen.</summary>
     procedure Remove;
     /// <summary>Namen der übrigen Zeilen (für den Dialog).</summary>
     function Taken: TArray<string>;
+    /// <summary>Verweise auf die Verbindung AOld auf ANew umstellen.</summary>
     procedure RenameConnection(const AOld, ANew: string);
+    /// <summary>Abfragen.</summary>
     property Items: TArray<TAtlasTrackerQuery> read FItems;
+    /// <summary>Namen der wählbaren Verbindungen.</summary>
     property Choices: TArray<string> read FChoices;
+    /// <summary>Index der gewählten Zeile.</summary>
     property Selected: Integer read FSelected;
   end;
 
@@ -188,24 +238,38 @@ type
     FItems: TArray<TAtlasCommentSnippet>;
     FSelected: Integer;
     FEnglish: Boolean;
+    /// <summary>Auswahl auf die letzte Zeile begrenzen.</summary>
     procedure Clamp;
   public
+    /// <summary>Leere Tabelle ohne Auswahl.</summary>
     constructor Create;
+    /// <summary>Bausteine aus dem JSON-Text AJson lesen und die erste Zeile wählen.</summary>
     procedure Load(const AJson: string);
+    /// <summary>Bausteine als JSON-Text.</summary>
     function ToJson: string;
+    /// <summary>Zeile AIndex wählen.</summary>
     procedure Select(AIndex: Integer);
+    /// <summary>Ist eine Zeile gewählt?</summary>
     function Editable: Boolean;
+    /// <summary>Ist noch Platz für einen weiteren Baustein?</summary>
     function CanAdd: Boolean;
+    /// <summary>Baustein AName anhängen, solange Platz ist.</summary>
     procedure Add(const AName: string);
+    /// <summary>Gewählte Zeile entfernen.</summary>
     procedure Remove;
+    /// <summary>Vorgegebene Bausteine in der Sprache der Oberfläche laden.</summary>
     procedure Defaults;
+    /// <summary>Namen AName der gewählten Zeile setzen.</summary>
     procedure SetName(const AName: string);
     /// <summary>Text wie im Kommentar: Zeilen mit #10.</summary>
     procedure SetText(const AText: string);
     /// <summary>Eine Zeile in der Tabelle; Umbrüche als „⏎“.</summary>
     class function Line(const AText: string): string; static;
+    /// <summary>Bausteine.</summary>
     property Items: TArray<TAtlasCommentSnippet> read FItems;
+    /// <summary>Index der gewählten Zeile.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Vorgaben auf Englisch statt Deutsch.</summary>
     property English: Boolean read FEnglish write FEnglish;
   end;
 
@@ -222,17 +286,24 @@ type
     FQueries: TAtlasTrackerQueryTable;
     FSnippets: TAtlasTrackerSnippetTable;
   public
+    /// <summary>Alle vier Tabellen anlegen.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Tabellen über ARead aus den Einstellungen lesen.</summary>
     procedure Load(const ARead: TAtlasTrackerReadValue);
+    /// <summary>Tabellen über AWrite in die Einstellungen schreiben.</summary>
     procedure Save(const AWrite: TAtlasTrackerWriteValue);
     /// <summary>Verbindungsnamen an Projekte und Abfragen (Auswahl der Zeilen).</summary>
     procedure ShareNames;
     /// <summary>Verbindung umbenannt: Verweise in Projekten und Abfragen ziehen nach.</summary>
     procedure ConnectionRenamed(const AOld, ANew: string);
+    /// <summary>Verbindungen.</summary>
     property Connections: TAtlasTrackerConnectionTable read FConnections;
+    /// <summary>Zuordnungen der Projekte.</summary>
     property Projects: TAtlasTrackerProjectTable read FProjects;
+    /// <summary>Abfragen.</summary>
     property Queries: TAtlasTrackerQueryTable read FQueries;
+    /// <summary>Textbausteine für Kommentare.</summary>
     property Snippets: TAtlasTrackerSnippetTable read FSnippets;
   end;
 

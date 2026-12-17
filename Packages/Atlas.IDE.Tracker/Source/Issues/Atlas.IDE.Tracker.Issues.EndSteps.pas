@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Tracker.Issues.EndSteps;
-
-// „Beenden“ in der Reihenfolge des Ablaufs (#2123), ohne VCL und Open Tools
-// API. Regeln eines Trackers (YouTrack-Workflows) lassen ein Issue oft erst
-// weiter, wenn Aufwand gebucht und Felder gesetzt sind; sie lehnen den
-// Zustandswechsel sonst mit eigenem Text ab.
-// - TAtlasTrackerEndPlan: was der Dialog schreiben will: Zeit (Work Item),
-//   Felder (issues.endFields, nur mit Wert), Kommentar samt Zuständigkeit und
-//   zuletzt Zustand bzw. Übergang (#2122).
-// - Run schreibt der Reihe nach Zeit → Felder → Pull Request (#2136) →
-//   Kommentar → Übergang und hält beim ersten Fehler an. TAtlasTrackerEndProgress merkt sich, was schon
-//   geschrieben ist; ein zweiter Lauf mit demselben Fortschritt überspringt
-//   es (keine doppelte Zeitbuchung, kein zweiter Kommentar). Ein Feld zählt
-//   mit Namen und Wert: Wer den Wert ändert, schreibt es neu.
-// - Schließgrund „Duplikat“ (#2135): Vor dem ersten Schritt prüft Run, dass
-//   das Original nicht das Issue selbst ist und es gibt (Lookup des
-//   Anbieters); sonst wird nichts geschrieben (DuplicateMissing).
-// - Pull Request (#2136, GitHub): Plan.Pull; den Schritt (Push und Anlegen)
-//   führt TAtlasTrackerEndCall.Pull aus, das Ergebnis steht in Progress.Pull.
-//   Ein angelegter bzw. vorhandener Pull Request gilt als geschrieben.
-// - MentionedField sucht im Text einer Ablehnung den Namen eines Feldes
-//   (ganzes Wort, ohne Groß-/Kleinschreibung; der längste gewinnt), damit der
-//   Dialog die Zeile markieren bzw. „Feld hinzufügen“ anbieten kann. Ob eine
-//   Regel das Feld nennt, hängt vom Ablauf ab: eine Hilfe, keine Garantie.
-// Alles im Hintergrund; je Schritt höchstens ATimeoutMs, nichts wird
-// wiederholt.
+﻿/// <summary>„Beenden“ in der Reihenfolge des Ablaufs ohne VCL: Zeit, Felder, Zustand, Kommentar und
+/// Abschluss.</summary>
+/// <remarks>
+/// „Beenden“ in der Reihenfolge des Ablaufs (#2123), ohne VCL und Open Tools
+/// API. Regeln eines Trackers (YouTrack-Workflows) lassen ein Issue oft erst
+/// weiter, wenn Aufwand gebucht und Felder gesetzt sind; sie lehnen den
+/// Zustandswechsel sonst mit eigenem Text ab.
+/// - TAtlasTrackerEndPlan: was der Dialog schreiben will: Zeit (Work Item),
+///   Felder (issues.endFields, nur mit Wert), Kommentar samt Zuständigkeit und
+///   zuletzt Zustand bzw. Übergang (#2122).
+/// - Run schreibt der Reihe nach Zeit → Felder → Pull Request (#2136) →
+///   Kommentar → Übergang und hält beim ersten Fehler an. TAtlasTrackerEndProgress merkt sich, was schon
+///   geschrieben ist; ein zweiter Lauf mit demselben Fortschritt überspringt
+///   es (keine doppelte Zeitbuchung, kein zweiter Kommentar). Ein Feld zählt
+///   mit Namen und Wert: Wer den Wert ändert, schreibt es neu.
+/// - Schließgrund „Duplikat“ (#2135): Vor dem ersten Schritt prüft Run, dass
+///   das Original nicht das Issue selbst ist und es gibt (Lookup des
+///   Anbieters); sonst wird nichts geschrieben (DuplicateMissing).
+/// - Pull Request (#2136, GitHub): Plan.Pull; den Schritt (Push und Anlegen)
+///   führt TAtlasTrackerEndCall.Pull aus, das Ergebnis steht in Progress.Pull.
+///   Ein angelegter bzw. vorhandener Pull Request gilt als geschrieben.
+/// - MentionedField sucht im Text einer Ablehnung den Namen eines Feldes
+///   (ganzes Wort, ohne Groß-/Kleinschreibung; der längste gewinnt), damit der
+///   Dialog die Zeile markieren bzw. „Feld hinzufügen“ anbieten kann. Ob eine
+///   Regel das Feld nennt, hängt vom Ablauf ab: eine Hilfe, keine Garantie.
+/// Alles im Hintergrund; je Schritt höchstens ATimeoutMs, nichts wird
+/// wiederholt.</remarks>
+unit Atlas.IDE.Tracker.Issues.EndSteps;
 
 interface
 
@@ -70,16 +72,24 @@ type
   /// </summary>
   TAtlasEndRules = class(TInterfacedObject, IAtlasEndRules)
   public
+    /// <inheritdoc/>
     function EndChange(const AOptions: TAtlasTrackerSyncOptions; const AState, AComment: string;
       AHandOver: Boolean; const AAssignee: string): TAtlasTrackerWrite;
+    /// <inheritdoc/>
     function EndTransition(const AOptions: TAtlasTrackerSyncOptions; const ARules: TAtlasTrackerStateRules;
       AIndex: Integer; const AComment: string; AHandOver: Boolean; const AAssignee: string): TAtlasTrackerWrite;
+    /// <inheritdoc/>
     function DefaultClose(const AState: string): TAtlasTrackerClose;
+    /// <inheritdoc/>
     function WithClose(const AChange: TAtlasTrackerWrite; AClose: TAtlasTrackerClose;
       const ADuplicateOf, ANote: string): TAtlasTrackerWrite;
+    /// <inheritdoc/>
     function DuplicateKey(const AKey, AText: string; out ADuplicate: string): Boolean;
+    /// <inheritdoc/>
     function MentionedField(const AText: string; const ANames: TArray<string>): string;
+    /// <inheritdoc/>
     function ErrorText(const AKey: string; const AResult: TAtlasTrackerWriteResult): string;
+    /// <inheritdoc/>
     function PullProblem(const APull: TAtlasTrackerPullResult; const AHead, ARepository: string): string;
   end;
 

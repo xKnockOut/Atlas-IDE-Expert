@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.GitHubJson;
-
-// Einzelne Werte aus Antworten der GitHub-API (#765) lesen, ohne Netz und
-// daher testbar. Gemeinsam für den Anbieter (Providers.GitHub), sein Board
-// (GitHubBoards) und das Lesen der Antworten (GitHubParse).
+﻿/// <summary>Einzelne Werte aus Antworten der GitHub-API lesen, ohne Netz.</summary>
+/// <remarks>
+/// Einzelne Werte aus Antworten der GitHub-API (#765) lesen, ohne Netz und
+/// daher testbar. Gemeinsam für den Anbieter (Providers.GitHub), sein Board
+/// (GitHubBoards) und das Lesen der Antworten (GitHubParse).</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.GitHubJson;
 
 interface
 

@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeLinkedStart;
-
-// Verknüpfter Branch beim „Beginnen“ in der IDE (#2138), für
-// Atlas.IDE.Tracker.Issues.IssueStart:
-// - Setup im Hauptthread: issues.github.linkBranch (auch je Verbindung) und
-//   ein Tracker, der IAtlasTrackerBranchLinker kann; sonst nichts.
-// - Run im Hintergrund: Transport mit dem Token aus dem Anmeldespeicher,
-//   origin aus .git/config, Versionsverwaltung des Ordners; dann
-//   TAtlasLinkedStart.
-// - Report: die Zeile für die Meldungen mit Grund.
+﻿/// <summary>Verknüpfter Branch beim „Beginnen“ in der IDE: Einrichten im Hauptthread, Verknüpfen im
+/// Hintergrund.</summary>
+/// <remarks>
+/// Verknüpfter Branch beim „Beginnen“ in der IDE (#2138), für
+/// Atlas.IDE.Tracker.Issues.IssueStart:
+/// - Setup im Hauptthread: issues.github.linkBranch (auch je Verbindung) und
+///   ein Tracker, der IAtlasTrackerBranchLinker kann; sonst nichts.
+/// - Run im Hintergrund: Transport mit dem Token aus dem Anmeldespeicher,
+///   origin aus .git/config, Versionsverwaltung des Ordners; dann
+///   TAtlasLinkedStart.
+/// - Report: die Zeile für die Meldungen mit Grund.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeLinkedStart;
 
 interface
 
@@ -26,6 +28,7 @@ type
     Provider: IAtlasTrackerProvider;
     Target: TAtlasTrackerTarget;
     Transports: TAtlasTrackerTransportHook;
+    /// <summary>Ist das Verknüpfen an (Linker gesetzt)?</summary>
     function Active: Boolean;
   end;
 

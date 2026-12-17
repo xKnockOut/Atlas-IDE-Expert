@@ -1,30 +1,32 @@
-﻿unit Atlas.IDE.Tracker.Issues.FlowMap;
-
-// Ablauf-Karte „Atlas-Ablauf“ (#2125), ohne VCL und Open Tools API: über
-// welche Zustände die Issues eines Projekts wirklich laufen, wie lange sie wo
-// bleiben und welche liegen geblieben sind.
-// - Daten (TAtlasFlowData): die Zustandswechsel der letzten Tage
-//   (issues.flowMap.days) und die nicht erledigten Issues mit ihrem
-//   Zustand. Holen kann sie ein Anbieter mit der Fähigkeit IAtlasTrackerFlow
-//   (nur YouTrack: Atlas.IDE.Tracker.Issues.YouTrackFlow).
-// - Zwischenspeicher: "<TrackerId>-flow.json" neben dem Board. Der nächste
-//   Abruf holt nur die Wechsel ab dem letzten Stand (SinceOf) und führt sie
-//   mit dem gespeicherten zusammen (Merge); was vor dem Zeitraum liegt,
-//   fällt weg.
-// - Auswertung (TAtlasTrackerFlow.BuildMap): Übergänge von → nach mit Anzahl,
-//   mittlere Verweildauer je Zustand aus abgeschlossenen Aufenthalten (vom
-//   Eintritt bis zum nächsten Wechsel; der erste Aufenthalt zählt nur, wenn
-//   das Issue im Zeitraum angelegt wurde), offene und eigene Issues je
-//   Zustand und die Liste „Liegt lange“: nicht erledigte Issues, die seit
-//   mindestens issues.flowMap.stuckDays Tagen im selben Zustand stehen.
-//   Liegt der letzte Wechsel vor dem Zeitraum, zählt der Beginn des
-//   Zeitraums (Before).
-// - Anordnung: Der häufigste Weg läuft von links nach rechts (Zeile 0): Start
-//   ist der Zustand mit dem größten Überschuss an ausgehenden Wechseln, dann
-//   jeweils der häufigste Übergang in einen noch freien Zustand. Die übrigen
-//   Zustände stehen darunter (Zeile 1), nach Verkehr geordnet. Ein Übergang
-//   im Hauptweg nach links ist ein Rückweg (Back).
-// Personen erscheinen nur in der Liste (Zuständig), nicht in den Zahlen.
+﻿/// <summary>Ablauf-Karte ohne VCL: über welche Zustände die Issues eines Projekts laufen, Verweildauer und liegen
+/// Gebliebene.</summary>
+/// <remarks>
+/// Ablauf-Karte „Atlas-Ablauf“ (#2125), ohne VCL und Open Tools API: über
+/// welche Zustände die Issues eines Projekts wirklich laufen, wie lange sie wo
+/// bleiben und welche liegen geblieben sind.
+/// - Daten (TAtlasFlowData): die Zustandswechsel der letzten Tage
+///   (issues.flowMap.days) und die nicht erledigten Issues mit ihrem
+///   Zustand. Holen kann sie ein Anbieter mit der Fähigkeit IAtlasTrackerFlow
+///   (nur YouTrack: Atlas.IDE.Tracker.Issues.YouTrackFlow).
+/// - Zwischenspeicher: "&lt;TrackerId&gt;-flow.json" neben dem Board. Der nächste
+///   Abruf holt nur die Wechsel ab dem letzten Stand (SinceOf) und führt sie
+///   mit dem gespeicherten zusammen (Merge); was vor dem Zeitraum liegt,
+///   fällt weg.
+/// - Auswertung (TAtlasTrackerFlow.BuildMap): Übergänge von → nach mit Anzahl,
+///   mittlere Verweildauer je Zustand aus abgeschlossenen Aufenthalten (vom
+///   Eintritt bis zum nächsten Wechsel; der erste Aufenthalt zählt nur, wenn
+///   das Issue im Zeitraum angelegt wurde), offene und eigene Issues je
+///   Zustand und die Liste „Liegt lange“: nicht erledigte Issues, die seit
+///   mindestens issues.flowMap.stuckDays Tagen im selben Zustand stehen.
+///   Liegt der letzte Wechsel vor dem Zeitraum, zählt der Beginn des
+///   Zeitraums (Before).
+/// - Anordnung: Der häufigste Weg läuft von links nach rechts (Zeile 0): Start
+///   ist der Zustand mit dem größten Überschuss an ausgehenden Wechseln, dann
+///   jeweils der häufigste Übergang in einen noch freien Zustand. Die übrigen
+///   Zustände stehen darunter (Zeile 1), nach Verkehr geordnet. Ein Übergang
+///   im Hauptweg nach links ist ein Rückweg (Back).
+/// Personen erscheinen nur in der Liste (Zuständig), nicht in den Zahlen.</remarks>
+unit Atlas.IDE.Tracker.Issues.FlowMap;
 
 interface
 
@@ -58,6 +60,7 @@ type
     /// als der Zeitraum fallen weg; offene Issues und erledigte Zustände aus ANew.</summary>
     class function Merge(const AOld, ANew: TAtlasFlowData; AUseOld: Boolean; ANow: TDateTime): TAtlasFlowData;
       static;
+    /// <summary>Daten AData als JSON für den Zwischenspeicher.</summary>
     class function ToJson(const AData: TAtlasFlowData): string; static;
     /// <summary>False bei ungültigem JSON oder anderer Version.</summary>
     class function FromJson(const AJson: string; out AData: TAtlasFlowData): Boolean; static;

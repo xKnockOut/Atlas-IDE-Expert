@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.GitHubParse;
-
-// Antworten der GitHub-REST-API lesen (#765, #1264, #1269, #1271, #1279), ohne
-// Netz und daher testbar: Issues, Pull Requests und ihre CI-Ampel,
-// Einzelheiten der Vorschau, Kommentare, Verweise, Verknüpfungen und
-// Benachrichtigungen. Den Ablauf der Abfragen hat der Anbieter
-// (Providers.GitHub).
+﻿/// <summary>Antworten der GitHub-REST-API lesen, ohne Netz: Issues, Pull Requests, Vorschau, Verweise und
+/// Meldungen.</summary>
+/// <remarks>
+/// Antworten der GitHub-REST-API lesen (#765, #1264, #1269, #1271, #1279), ohne
+/// Netz und daher testbar: Issues, Pull Requests und ihre CI-Ampel,
+/// Einzelheiten der Vorschau, Kommentare, Verweise, Verknüpfungen und
+/// Benachrichtigungen. Den Ablauf der Abfragen hat der Anbieter
+/// (Providers.GitHub).</remarks>
+unit Atlas.IDE.Tracker.Issues.GitHubParse;
 
 interface
 
@@ -108,6 +110,7 @@ type
     /// <summary>Der Grund einer Benachrichtigung gehört zum Umfang: Assigned nur "assign", AssignedOrCreated dazu
     /// "author", Watched alle.</summary>
     class function InScope(const AReason: string; AScope: TAtlasTrackerNotifyScope): Boolean; static;
+    /// <summary>Änderung der Art AKind am Thema AThread von AAuthor zum Zeitpunkt ATime.</summary>
     class function ChangeOf(const AThread: TAtlasGitHubThread; AKind: TAtlasTrackerChangeKind; const AAuthor: string;
       ATime: TDateTime): TAtlasTrackerChange; static;
     /// <summary>Neue Kommentare (angelegt nach ASince) aus …/comments als Änderungen an AThread. False bei

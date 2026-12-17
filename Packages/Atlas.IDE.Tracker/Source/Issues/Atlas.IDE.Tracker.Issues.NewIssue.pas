@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Tracker.Issues.NewIssue;
-
-// „Issue anlegen …“ (#1268), ohne VCL und Open Tools API: Vorschlag für Titel
-// und Beschreibung aus dem Editor (Auswahl, TODO unter dem Cursor, Fundstelle
-// mit Unit, Zeile, Methode, Branch und Commit, Codeausschnitt) bzw. aus
-// Befunden der Atlas-Prüfung, das Eintragen der Kennung in das TODO und die
-// Anfragen an den Tracker.
-// - TODO-Kommentare in einer Zeile: // TODO …, { TODO … } und (* TODO … *)
-//   (auch FIXME, auch mit den Optionen der IDE: { TODO -oMarco -cGUI : … }).
-//   WithKey macht daraus // TODO ATL-130: … bzw. { TODO -oMarco : ATL-130: … }.
-//   Kommentare in Strings und Direktiven ({$ …}) zählen nicht.
-// - YouTrack: Projekt-ID über GET /api/admin/projects?fields=id,shortName
-//   (das Kürzel aus der Zuordnung, #1261), Felder Typ, Priorität und
-//   Zuständig über /api/admin/projects/<id>/customFields, Anlegen mit
-//   POST /api/issues (project.id, summary, description, customFields).
-// - GitHub: POST /repos/<owner>/<repo>/issues (title, body, labels,
-//   assignees); Typ und Priorität sind Labels (GET /labels), Zuständige aus
-//   GET /assignees. Dazu Issue-Vorlagen, Meilenstein, Issue-Typ und
-//   Issue-Felder (#2137, Atlas.IDE.Tracker.Issues.NewIssueGitHub): Hat das
-//   Repository Issue-Typen, ist „Typ“ der Issue-Typ statt eines Labels.
-// - Eigener Benutzer für „mir zuweisen“ über IAtlasTrackerProvider.ProbeUrl.
-// Geschrieben wird nur über IAtlasCiSend (nur mit Token, nur https, ohne
-// Weiterleitungen). Die Texte der Beschreibung (Fundstelle, Zeile, …) kommen
-// über TAtlasNewIssueLabels von der Oberfläche; hier steht nur der Aufbau.
+﻿/// <summary>„Issue anlegen …“ ohne VCL: Vorschlag aus dem Editor, Listen des Trackers, Anlegen bei YouTrack und
+/// GitHub.</summary>
+/// <remarks>
+/// „Issue anlegen …“ (#1268), ohne VCL und Open Tools API: Vorschlag für Titel
+/// und Beschreibung aus dem Editor (Auswahl, TODO unter dem Cursor, Fundstelle
+/// mit Unit, Zeile, Methode, Branch und Commit, Codeausschnitt) bzw. aus
+/// Befunden der Atlas-Prüfung, das Eintragen der Kennung in das TODO und die
+/// Anfragen an den Tracker.
+/// - TODO-Kommentare in einer Zeile: // TODO …, { TODO … } und (* TODO … *)
+///   (auch FIXME, auch mit den Optionen der IDE: { TODO -oMarco -cGUI : … }).
+///   WithKey macht daraus // TODO ATL-130: … bzw. { TODO -oMarco : ATL-130: … }.
+///   Kommentare in Strings und Direktiven ({$ …}) zählen nicht.
+/// - YouTrack: Projekt-ID über GET /api/admin/projects?fields=id,shortName
+///   (das Kürzel aus der Zuordnung, #1261), Felder Typ, Priorität und
+///   Zuständig über /api/admin/projects/&lt;id&gt;/customFields, Anlegen mit
+///   POST /api/issues (project.id, summary, description, customFields).
+/// - GitHub: POST /repos/&lt;owner&gt;/&lt;repo&gt;/issues (title, body, labels,
+///   assignees); Typ und Priorität sind Labels (GET /labels), Zuständige aus
+///   GET /assignees. Dazu Issue-Vorlagen, Meilenstein, Issue-Typ und
+///   Issue-Felder (#2137, Atlas.IDE.Tracker.Issues.NewIssueGitHub): Hat das
+///   Repository Issue-Typen, ist „Typ“ der Issue-Typ statt eines Labels.
+/// - Eigener Benutzer für „mir zuweisen“ über IAtlasTrackerProvider.ProbeUrl.
+/// Geschrieben wird nur über IAtlasCiSend (nur mit Token, nur https, ohne
+/// Weiterleitungen). Die Texte der Beschreibung (Fundstelle, Zeile, …) kommen
+/// über TAtlasNewIssueLabels von der Oberfläche; hier steht nur der Aufbau.</remarks>
+unit Atlas.IDE.Tracker.Issues.NewIssue;
 
 interface
 
@@ -122,23 +124,31 @@ type
     /// <summary>Kürzt auf MaxTitle Zeichen mit „…“, Zeilenumbrüche zu Leerzeichen.</summary>
     class function ShortTitle(const AText: string): string; static;
     { YouTrack }
+    /// <summary>Adresse der Projekte bei YouTrack; '' ohne Server.</summary>
     class function YouTrackProjectsUrl(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>ID zum Kürzel AShortName (ohne Groß-/Kleinschreibung); False ohne Treffer oder bei ungültigem JSON.
     /// </summary>
     class function ParseYouTrackProject(const AText, AShortName: string; out AId: string): Boolean; static;
+    /// <summary>Adresse der Felder des Projekts AProjectId bei YouTrack; '' ohne Server oder Projekt.</summary>
     class function YouTrackFieldsUrl(const ATarget: TAtlasTrackerTarget; const AProjectId: string): string; static;
     /// <summary>Typ, Priorität und Zuständig aus /customFields; False bei ungültigem JSON.</summary>
     class function ParseYouTrackFields(const AText: string; var AFields: TAtlasNewIssueFields): Boolean; static;
+    /// <summary>Adresse zum Anlegen bei YouTrack; '' ohne Server.</summary>
     class function YouTrackCreateUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Inhalt der Anfrage zum Anlegen bei YouTrack aus dem Entwurf ADraft.</summary>
     class function YouTrackBody(const AProjectId: string; const ADraft: TAtlasNewIssueDraft;
       const AMe: string): string; static;
     /// <summary>"idReadable" und "numberInProject" der Antwort; False ohne Kennung.</summary>
     class function ParseYouTrackCreated(const AText: string; out AKey: string; out ANumber: Integer): Boolean;
       static;
     { GitHub }
+    /// <summary>Adresse zum Anlegen bei GitHub; '' ohne Repository.</summary>
     class function GitHubCreateUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Adresse der Labels bei GitHub; '' ohne Repository.</summary>
     class function GitHubLabelsUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Adresse der möglichen Zuständigen bei GitHub; '' ohne Repository.</summary>
     class function GitHubAssigneesUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Inhalt der Anfrage zum Anlegen bei GitHub aus dem Entwurf ADraft; AMe: angemeldeter Benutzer.</summary>
     class function GitHubBody(const ADraft: TAtlasNewIssueDraft; const AMe: string): string; static;
     /// <summary>"number" der Antwort; False ohne.</summary>
     class function ParseGitHubCreated(const AText: string; out ANumber: Integer): Boolean; static;
