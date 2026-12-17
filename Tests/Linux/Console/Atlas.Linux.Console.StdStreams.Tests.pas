@@ -46,6 +46,10 @@ type
     /// <summary>Der Deskriptor des Protokolls erbt kein Kindprozess.</summary>
     [Test]
     procedure ProtocolDescriptorClosesOnExec;
+    /// <summary>Ohne freien Deskriptor gibt es kein Protokoll, sondern EStreamError; stdout bleibt, wo es war.
+    /// </summary>
+    [Test]
+    procedure ProtocolWithoutFreeDescriptorRaises;
     /// <summary>Leseende geschlossen: EJsonRpcPeerClosed statt eines allgemeinen Schreibfehlers.</summary>
     [Test]
     procedure ClosedReaderIsPeerClosed;
@@ -248,6 +252,38 @@ begin
   end;
   Assert.IsTrue(mHandle > cStdErr, 'own descriptor');
   Assert.AreEqual(cCloseOnExec, mFlags and cCloseOnExec);
+end;
+
+procedure TLinuxStdStreamsTests.ProtocolWithoutFreeDescriptorRaises;
+var
+  mOut, mErr: TRedirectedFd;
+  mNoFds: TNoFreeDescriptors;
+  mRaised: Boolean;
+begin
+  mOut := TRedirectedFd.OntoFile(cStdOut, PathOf('out.txt'), cWriteFlags);
+  mErr := TRedirectedFd.OntoFile(cStdErr, PathOf('err.txt'), cWriteFlags);
+  try
+    mRaised := False;
+    mNoFds := TNoFreeDescriptors.Take;
+    try
+      try
+        TStdStreams.ReserveOutputForProtocol.Free;
+      except
+        on EStreamError do
+          mRaised := True;
+      end;
+    finally
+      mNoFds.Restore;
+    end;
+    FpWrite(cStdOut, PAnsiChar('weiter'), 6);
+  finally
+    TTextRec(Output).Handle := cStdOut;
+    mErr.Restore;
+    mOut.Restore;
+  end;
+  Assert.IsTrue(mRaised);
+  Assert.AreEqual('weiter', TextOf('out.txt'));
+  Assert.AreEqual('', TextOf('err.txt'));
 end;
 
 procedure TLinuxStdStreamsTests.ClosedReaderIsPeerClosed;

@@ -59,6 +59,10 @@ type
     /// <summary>Wirft der Rückruf, steht die Meldung im Log, und der Beobachter endet.</summary>
     [Test]
     procedure CallbackErrorIsLogged;
+    /// <summary>Lässt sich inotify nicht öffnen (kein freier Deskriptor), meldet das Nachsehen die Änderung
+    /// trotzdem, ohne Fehler im Log.</summary>
+    [Test]
+    procedure WithoutInotifyChangesArePolled;
   end;
 {$ENDIF}
 
@@ -68,7 +72,8 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  System.IOUtils;
+  System.IOUtils,
+  Atlas.Linux.Tests.Descriptors;
 
 const
   /// <summary>Großzügig: Nachsehen alle cPollMs, unter Valgrind deutlich langsamer.</summary>
@@ -244,6 +249,40 @@ begin
     TFile.WriteAllText(FFolder + 'a.json', '{"a": 1}');
     Assert.AreEqual<TWaitResult>(wrSignaled, mLogger.Signal.WaitFor(cWaitMs));
     Assert.IsTrue(mLogger.Text.EndsWith('.Execute: broken'), mLogger.Text);
+  finally
+    mWatcher.Free;
+  end;
+end;
+
+procedure TLinuxFileWatcherTests.WithoutInotifyChangesArePolled;
+var
+  mLogger: TErrorCatcher;
+  mKeep: ILogger;
+  mWatcher: TFileWatcher;
+  mNoFds: TNoFreeDescriptors;
+begin
+  mLogger := TErrorCatcher.Create;
+  mKeep := mLogger;
+  TFile.WriteAllText(FFolder + 'a.json', '{}');
+  mWatcher := nil;
+  mNoFds := TNoFreeDescriptors.Take;
+  try
+    mWatcher := TFileWatcher.Create(
+      procedure(const AFiles: TArray<string>)
+      begin
+        Seen(AFiles);
+      end, mKeep);
+    mWatcher.SetFiles([FFolder + 'a.json']);
+    // Der Thread öffnet inotify nach der neuen Dateiliste; solange gibt es keinen Deskriptor.
+    Sleep(5 * TFileWatcher.cSliceMs);
+  finally
+    mNoFds.Restore;
+  end;
+  try
+    TFile.WriteAllText(FFolder + 'a.json', '{"a": 1}');
+    Assert.AreEqual<TWaitResult>(wrSignaled, FChanged.WaitFor(cWaitMs));
+    Assert.AreEqual('a.json;', TakeSeen);
+    Assert.AreEqual('', mLogger.Text);
   finally
     mWatcher.Free;
   end;

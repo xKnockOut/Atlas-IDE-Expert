@@ -26,6 +26,10 @@ type
     /// <summary>Rechnername und Benutzer sind dabei, jeder Name nur einmal, keiner leer.</summary>
     [Test]
     procedure IdentityNamesHoldHostAndUser;
+    /// <summary>Lässt sich /proc/self/status nicht öffnen (kein freier Deskriptor), sind Threads und Speicher -1.
+    /// </summary>
+    [Test]
+    procedure UnreadableStatusGivesMinusOne;
   end;
 {$ENDIF}
 
@@ -38,7 +42,8 @@ uses
   System.SyncObjs,
   System.Diagnostics,
   System.StrUtils,
-  Atlas.Linux.Diagnostics.ProcessInfo;
+  Atlas.Linux.Diagnostics.ProcessInfo,
+  Atlas.Linux.Tests.Descriptors;
 
 /// <summary>Erste Zeile von AFileName; /proc-Dateien melden die Größe 0, TFile.ReadAllText läse nichts.</summary>
 function FirstLine(const AFileName: string): string;
@@ -139,6 +144,24 @@ begin
     Assert.AreNotEqual('', mNames[mIndex]);
     Assert.AreEqual(mIndex, IndexStr(mNames[mIndex], mNames), mNames[mIndex]);
   end;
+end;
+
+procedure TLinuxProcessInfoTests.UnreadableStatusGivesMinusOne;
+var
+  mNoFds: TNoFreeDescriptors;
+  mThreads: Integer;
+  mResident: Int64;
+begin
+  mNoFds := TNoFreeDescriptors.Take;
+  try
+    mThreads := TProcessInfo.ThreadCount;
+    mResident := TProcessInfo.ResidentBytes;
+  finally
+    mNoFds.Restore;
+  end;
+  Assert.AreEqual(-1, mThreads);
+  Assert.AreEqual(Int64(-1), mResident);
+  Assert.IsTrue(TProcessInfo.ThreadCount > 0, 'Danach wieder lesbar');
 end;
 {$ENDIF}
 
