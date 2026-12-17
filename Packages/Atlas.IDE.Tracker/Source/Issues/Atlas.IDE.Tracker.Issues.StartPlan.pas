@@ -71,8 +71,8 @@ type
   /// worktree belegt, Schritte des Plans oder nur die Meldung.</summary>
   TAtlasStartFailure = (None, InvalidName, FolderTaken, Steps, Plain);
   /// <summary>Was nach dem Beginnen geöffnet wird: nichts (kein Projekt), das Projekt, nach Rückfrage das im
-  /// worktree.</summary>
-  TAtlasStartOpen = (None, Project, Worktree);
+  /// worktree bzw. das im frisch ausgecheckten Ordner (SVN, #1290).</summary>
+  TAtlasStartOpen = (None, Project, Worktree, Checkout);
   /// <summary>Arbeitsstand je Issue (#2052) nach dem Beginnen: nichts (neuer worktree), wiederherstellen
   /// („Weiterarbeiten“, #2127), anbieten.</summary>
   TAtlasStartWork = (None, Restore, Offer);
@@ -104,8 +104,10 @@ type
     /// AProject.</summary>
     class function ProjectAfter(const AProject: string; const AResult: TAtlasIssueStartResult): string; static;
     /// <summary>Öffnen nach dem Beginnen: AProjectFile (ein Ordner lässt sich nicht öffnen, #1927), mit Seite
-    /// AWelcome; AFolder ist der Ordner eines neuen worktree.</summary>
-    class function OpenAfter(AProjectFile, AWelcome: Boolean; const AFolder: string): TAtlasStartOpen; static;
+    /// AWelcome; AFolder ist der Ordner eines neuen worktree, ACheckoutFolder der eines frischen SVN-Checkouts
+    /// (dann gilt nur der neue Ordner, das bisherige Projekt bleibt zu).</summary>
+    class function OpenAfter(AProjectFile, AWelcome: Boolean; const AFolder, ACheckoutFolder: string):
+      TAtlasStartOpen; static;
     /// <summary>Arbeitsstand nach dem Beginnen; im neuen worktree gelten die alten Pfade nicht.</summary>
     class function WorkAfter(const AFolder: string; AResuming: Boolean): TAtlasStartWork; static;
     /// <summary>„Weiterarbeiten“ (#2127) mit gemerktem ABranch immer als Branch, sonst wie AStart.</summary>
@@ -304,8 +306,13 @@ begin
   end;
 end;
 
-class function TAtlasIssueStartFlow.OpenAfter(AProjectFile, AWelcome: Boolean; const AFolder: string): TAtlasStartOpen;
+class function TAtlasIssueStartFlow.OpenAfter(AProjectFile, AWelcome: Boolean; const AFolder, ACheckoutFolder: string):
+  TAtlasStartOpen;
 begin
+  if ACheckoutFolder <> '' then
+  begin
+    Exit(TAtlasStartOpen.Checkout);
+  end;
   if not AProjectFile or not AWelcome then
   begin
     Exit(TAtlasStartOpen.None);

@@ -163,18 +163,6 @@ begin
   Result := (Manager <> nil) and Manager.RunCommandAsync(ACommand, AArgumentsJson, ATimeoutMs, ADone);
 end;
 
-/// <summary>Nebenläufig zu RunCommand (#1455): Fenster, die regelmäßig nachfragen (Unit-Beziehungen, Hotspots),
-/// belegen nicht den einen Hintergrundbefehl.</summary>
-function RunParallelCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
-  const ADone: TProc<string>): Boolean;
-begin
-  Result := (Manager <> nil) and (Manager.RunningSession <> nil);
-  if Result then
-  begin
-    Manager.RunServerCommandAsync(ACommand, AArgumentsJson, ATimeoutMs, AnswerText(ADone));
-  end;
-end;
-
 /// <summary>Vorlagenordner der Projektdatei .atlas (#486) für die Code-Vorlagen.</summary>
 function TeamSnippetFolder: string;
 begin

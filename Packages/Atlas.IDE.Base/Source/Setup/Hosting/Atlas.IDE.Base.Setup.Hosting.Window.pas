@@ -6,7 +6,8 @@
 // 0.1.0“) und rechts der Knopf, der das Problem behebt oder erklärt. Unter
 // dem Index steht je Projekt der Gruppe eine Unterzeile mit ihrem Stand
 // (#619): Name, ein schmaler Balken und rechts Prozent und Stufe bzw.
-// „wartet“ (#2142). „Warum?“ zeigt die Erklärung im Fenster, die übrigen Knöpfe rufen
+// „wartet“ (#2142). „Warum?“ zeigt die Erklärung im Fenster, „Ganze Liste“ zeigt sie und öffnet über OnFix den
+// Bericht aller Index-Lücken (#2993), die übrigen Knöpfe rufen
 // OnFix. Unten der Einstieg „Probier es aus: Strg+Leertaste in einer
 // Methode“, „Beim Start zeigen …“ (ui.setupChecklist), „Bericht kopieren“,
 // „Erneut prüfen“ und „Schließen“. Das Fenster ist nicht modal; es zeigt, was
@@ -469,6 +470,8 @@ begin
       Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixEnableErrorInsight);
     TAtlasSetupFix.OpenKeyConflicts:
       Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixKeys);
+    TAtlasSetupFix.ShowIndexGaps:
+      Result := TAtlasSetupStrings.Text(TAtlasSetupTextId.SetupFixShowGaps);
   else
     Result := '';
   end;
@@ -1072,7 +1075,15 @@ begin
     ShowNote(TAtlasSetupTexts.WhyText(mItem));
     Exit;
   end;
-  ShowNote('');
+  // „Ganze Liste“ (#2993): die häufigsten Lücken als Erklärung hier, der Bericht aller Lücken im Editor.
+  if mItem.Fix = TAtlasSetupFix.ShowIndexGaps then
+  begin
+    ShowNote(TAtlasSetupTexts.WhyText(mItem));
+  end
+  else
+  begin
+    ShowNote('');
+  end;
   if Assigned(FEvents.Fix) then
   begin
     FEvents.Fix(mItem);

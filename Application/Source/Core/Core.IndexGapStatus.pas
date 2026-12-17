@@ -3,7 +3,8 @@
 // Host-Rolle Core: Lücken im Index für den Status des Servers (#2993): wie viele fehlende Units Projekt-Units
 // einbinden und welche davon am häufigsten. Die Auswertung liest die uses-Listen aller Projekt-Units und läuft deshalb
 // nur, wenn sich der Index seit der letzten Auswertung geändert hat (ISymbolIndex.Generation); der Status wird alle
-// paar Sekunden geholt.
+// paar Sekunden geholt. Report liefert für „Ganze Liste“ der Einrichtung den Bericht von get_index_coverage mit
+// allen Lücken.
 
 interface
 
@@ -30,6 +31,9 @@ type
     /// <summary>Trägt die Lücken des Index in AStatus ein und setzt IndexGapsKnown; ohne Index (nil) bleibt der
     /// Status unverändert.</summary>
     procedure Fill(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>; var AStatus: TServerStatus);
+    /// <summary>Markdown-Bericht mit allen Lücken der Projekt-Units samt Gründen, Nutzern und betroffenen Regeln;
+    /// '' ohne Index.</summary>
+    function Report(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>): string;
   end;
 
 implementation
@@ -125,6 +129,19 @@ begin
   AStatus.IndexGapsKnown := True;
   AStatus.IndexGapCount := mCount;
   AStatus.IndexGaps := mGaps;
+end;
+
+function TCoreIndexGapStatus.Report(const AIndex: ISymbolIndex; const ANamespaces: TArray<string>): string;
+var
+  mOptions: TIndexCoverageOptions;
+begin
+  if AIndex = nil then
+  begin
+    Exit('');
+  end;
+  mOptions := TIndexCoverageOptions.Default;
+  mOptions.Namespaces := ANamespaces;
+  Result := TIndexCoverageReport.Markdown(TIndexCoverageAnalysis.Analyze(AIndex, mOptions), -1);
 end;
 
 end.

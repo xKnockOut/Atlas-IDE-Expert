@@ -337,9 +337,8 @@ var
   mNames: TList<string>;
   mUsage: TDeprecatedUsage;
   mEdits: TList<TTextEdit>;
-  mName, mUri: string;
+  mName: string;
   mPart: TJSONObject;
-  mChanges: TJSONObject;
 begin
   Result := nil;
   mNames := TList<string>.Create;
@@ -364,10 +363,7 @@ begin
         Continue;
       end;
       try
-        mUri := TDocumentUris.FromPath(mName);
-        mChanges := Result.GetValue<TJSONObject>('changes');
-        // Die URI nicht über GetValue<T> holen: das liest den Namen als JSON-Pfad und trennt an '.'.
-        mChanges.AddPair(mUri, mPart.GetValue<TJSONObject>('changes').GetValue(mUri).Clone as TJSONValue);
+        TApplyEdit.MergeChanges(Result, mPart);
       finally
         mPart.Free;
       end;

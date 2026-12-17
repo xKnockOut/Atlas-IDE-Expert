@@ -14,6 +14,11 @@
 // - Filter, Ereignis, „Nur Befunde“ und Gruppe melden OnOptions.
 // - OnPainted: Die Liste wird gezeichnet, das Fenster ist also zu sehen;
 //   daran wacht der ruhende Takt der IDE-Seite wieder auf.
+// - ShowRows füllt die Liste nur bei neuem Aufbau (andere Zahl oder Lage der
+//   Überschriften) neu und setzt sonst nur geänderte Einträge, die Klappliste
+//   der Ereignisse nur bei anderen Ereignissen: Jede Zeile kostete beim
+//   Neufüllen mehrere Nachrichten, und jede läuft durch die Hooks aller Module
+//   der IDE (Hänger über 1 s beim Tippen in großen Formularen).
 
 interface
 
@@ -39,6 +44,14 @@ type
       Items: TArray<string>;
     end;
 
+    /// <summary>Zuletzt gezeigt; ShowRows und FillEvents setzen nur Geändertes neu.</summary>
+    TShown = record
+      /// <summary>Je Listeneintrag seine Spalten, mit #9 verbunden.</summary>
+      ItemTexts: TArray<string>;
+      /// <summary>Ereignisse der Klappliste (ohne „Alle“).</summary>
+      Events: TArray<string>;
+    end;
+
     /// <summary>Steuerelemente: Leiste mit Filter, Ereignis, „nur Befunde“, Gruppe; Liste mit Kontextmenü.</summary>
     TParts = record
       Top: TFlowPanel;
@@ -58,6 +71,7 @@ type
     FRows: TArray<TAtlasEventRow>;
     /// <summary>Je Listeneintrag der Index in FRows; -1 für eine Gruppenüberschrift.</summary>
     FItemRows: TArray<Integer>;
+    FShown: TShown;
     FLastJump: Integer;
     FUpdating: Boolean;
     FErrorColor: TColor;
@@ -389,25 +403,68 @@ begin
   end;
 end;
 
-/// <summary>Listeneintrag für ARow: Komponente, Klasse, Ereignis, Handler, Zeilen (leer ohne), Befund.</summary>
-procedure AddRowItem(AItems: TListItems; const ARow: TAtlasEventRow; const AFinding: string);
+/// <summary>Spalten einer Zeile: Komponente, Klasse, Ereignis, Handler, Zeilen (leer ohne), Befund.</summary>
+function RowTexts(const ARow: TAtlasEventRow; const AFinding: string): TArray<string>;
 var
-  mItem: TListItem;
+  mLines: string;
 begin
-  mItem := AItems.Add;
-  mItem.Caption := ARow.Component;
-  mItem.SubItems.Add(ARow.ClassName);
-  mItem.SubItems.Add(ARow.Event);
-  mItem.SubItems.Add(ARow.Handler);
+  mLines := '';
   if ARow.Lines > 0 then
   begin
-    mItem.SubItems.Add(IntToStr(ARow.Lines));
-  end
-  else
-  begin
-    mItem.SubItems.Add('');
+    mLines := IntToStr(ARow.Lines);
   end;
-  mItem.SubItems.Add(AFinding);
+  Result := TArray<string>.Create(ARow.Component, ARow.ClassName, ARow.Event, ARow.Handler, mLines, AFinding);
+end;
+
+/// <summary>Spalten eines Eintrags setzen, nur geänderte: Jede gesetzte Spalte ist eine Nachricht an die Liste.
+/// Die gelesenen Texte hält die VCL selbst.</summary>
+procedure SetItemTexts(AItem: TListItem; const ATexts: TArray<string>);
+var
+  mIndex: Integer;
+begin
+  if AItem.Caption <> ATexts[0] then
+  begin
+    AItem.Caption := ATexts[0];
+  end;
+  for mIndex := 1 to High(ATexts) do
+  begin
+    if mIndex > AItem.SubItems.Count then
+    begin
+      AItem.SubItems.Add(ATexts[mIndex]);
+    end
+    else if AItem.SubItems[mIndex - 1] <> ATexts[mIndex] then
+    begin
+      AItem.SubItems[mIndex - 1] := ATexts[mIndex];
+    end;
+  end;
+end;
+
+/// <summary>Gleicher Aufbau: gleich viele Einträge, Überschriften (-1) an denselben Stellen.</summary>
+function SameShape(const AOld, ANew: TArray<Integer>): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(AOld) = Length(ANew);
+  mIndex := 0;
+  while Result and (mIndex <= High(ANew)) do
+  begin
+    Result := (AOld[mIndex] < 0) = (ANew[mIndex] < 0);
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Gleiche Ereignisse in gleicher Reihenfolge.</summary>
+function SameTexts(const AOld, ANew: TArray<string>): Boolean;
+var
+  mIndex: Integer;
+begin
+  Result := Length(AOld) = Length(ANew);
+  mIndex := 0;
+  while Result and (mIndex <= High(ANew)) do
+  begin
+    Result := AOld[mIndex] = ANew[mIndex];
+    Inc(mIndex);
+  end;
 end;
 
 procedure TAtlasEventFrame.ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
@@ -463,6 +520,12 @@ procedure TAtlasEventFrame.FillEvents(const AEvents: TArray<string>);
 var
   mCurrent, mEvent: string;
 begin
+  // Gleiche Ereignisse: nichts anfassen (jeder Eintrag der Klappliste ist eine Nachricht).
+  if SameTexts(FShown.Events, AEvents) and (FParts.Event.Items.Count = Length(AEvents) + 1) then
+  begin
+    Exit;
+  end;
+  FShown.Events := AEvents;
   mCurrent := EventFilter;
   FParts.Event.Items.BeginUpdate;
   try
@@ -487,34 +550,52 @@ end;
 procedure TAtlasEventFrame.ShowRows(const ARows: TArray<TAtlasEventRow>; const AEvents: TArray<string>;
   const AFinding: TFunc<TAtlasEventRow, string>);
 var
-  mItem: TListItem;
-  mHeaders: TArray<string>;
-  mHeader: Integer;
-  mRow: Integer;
+  mHeaders, mTexts, mJoined: TArray<string>;
+  mItemRows: TArray<Integer>;
+  mInPlace: Boolean;
+  mHeader, mIndex: Integer;
 begin
   FUpdating := True;
   FParts.List.Items.BeginUpdate;
   try
     FillEvents(AEvents);
-    FParts.List.Items.Clear;
     FRows := ARows;
     FLastJump := -1;
     // Überschriften in der Reihenfolge ihres ersten Auftretens, darunter ihre Zeilen; in einem Durchlauf (#3431).
-    FItemRows := TAtlasModelLogic.EventMap.Layout(ARows, Group, cNoGroup, mHeaders);
-    mHeader := 0;
-    for mRow in FItemRows do
+    mItemRows := TAtlasModelLogic.EventMap.Layout(ARows, Group, cNoGroup, mHeaders);
+    // Gleicher Aufbau (meist beim Tippen im Code: nur Zeilenzahlen ändern sich): Einträge behalten.
+    mInPlace := SameShape(FItemRows, mItemRows) and (Length(FShown.ItemTexts) = Length(mItemRows)) and
+      (FParts.List.Items.Count = Length(mItemRows));
+    if not mInPlace then
     begin
-      if mRow < 0 then
+      FParts.List.Items.Clear;
+    end;
+    FItemRows := mItemRows;
+    mJoined := nil;
+    SetLength(mJoined, Length(mItemRows));
+    mHeader := 0;
+    for mIndex := 0 to High(mItemRows) do
+    begin
+      if mItemRows[mIndex] < 0 then
       begin
-        mItem := FParts.List.Items.Add;
-        mItem.Caption := mHeaders[mHeader];
+        mTexts := TArray<string>.Create(mHeaders[mHeader]);
         Inc(mHeader);
       end
       else
       begin
-        AddRowItem(FParts.List.Items, ARows[mRow], AFinding(ARows[mRow]));
+        mTexts := RowTexts(ARows[mItemRows[mIndex]], AFinding(ARows[mItemRows[mIndex]]));
+      end;
+      mJoined[mIndex] := string.Join(#9, mTexts);
+      if not mInPlace then
+      begin
+        SetItemTexts(FParts.List.Items.Add, mTexts);
+      end
+      else if mJoined[mIndex] <> FShown.ItemTexts[mIndex] then
+      begin
+        SetItemTexts(FParts.List.Items[mIndex], mTexts);
       end;
     end;
+    FShown.ItemTexts := mJoined;
   finally
     FParts.List.Items.EndUpdate;
     FUpdating := False;

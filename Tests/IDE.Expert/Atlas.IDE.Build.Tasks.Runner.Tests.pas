@@ -115,9 +115,15 @@ type
     /// <summary>F-13: Von Hand gestartete Aufgaben fragen nie.</summary>
     [Test]
     procedure ManualRunNeverAsks;
-    /// <summary>F-13: Vor dem Build startet ohne Zustimmung nichts, der Build läuft durch.</summary>
+    /// <summary>F-13/F-16/F-24: Ohne Zustimmung startet nichts; die Frage kommt nach dem Compile-Ereignis, und nach
+    /// „Nicht jetzt“ bzw. „Nie“ baut Atlas einmal neu, ohne die Aufgabe und ohne weitere Frage.</summary>
     [Test]
-    procedure BeforeCompileWithoutConsentStartsNothing;
+    [TestCase('Nicht jetzt', 'False')]
+    [TestCase('Nie', 'True')]
+    procedure BeforeCompileWithoutConsentStartsNothing(ANever: Boolean);
+    /// <summary>F-16: Keine Frage im Compile-Ereignis; nach „Erlauben“ baut Atlas neu.</summary>
+    [Test]
+    procedure BeforeCompileAsksAfterTheEventAndRebuilds;
     [Test]
     procedure ParticipantWithoutRunnerDoesNothing;
     [Test]
@@ -127,6 +133,7 @@ type
 implementation
 
 uses
+  System.Classes,
   System.IOUtils,
   Atlas.IDE.Build.Tasks.Definitions,
   Atlas.IDE.Build.Tasks.Texts,
@@ -136,6 +143,21 @@ uses
 
 const
   cTask = 'AtlasRunnerLint';
+
+/// <summary>Arbeitet eingereihte Aufrufe ab, bis ACondition gilt, höchstens drei Sekunden (auch unter FPC).</summary>
+function Synchronized(const ACondition: TFunc<Boolean>): Boolean;
+var
+  mStep: Integer;
+begin
+  Result := ACondition();
+  mStep := 0;
+  while not Result and (mStep < 300) do
+  begin
+    CheckSynchronize(10);
+    Inc(mStep);
+    Result := ACondition();
+  end;
+end;
 
 type
   /// <summary>Ausgabe, die nichts zeigt.</summary>
@@ -672,6 +694,8 @@ var
   mStep: TAtlasBuildStep;
 begin
   WriteTask('check', 'block');
+  // Zustimmung vorab: Hier geht es um das Gate, nicht um die Frage (F-16).
+  FTrust.Unattended := True;
   mRunner := NewRunner;
   try
     Assert.IsTrue(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep),
@@ -694,6 +718,8 @@ var
   mStep: TAtlasBuildStep;
 begin
   WriteTask('check', 'warn');
+  // Zustimmung vorab: Hier geht es um das Gate, nicht um die Frage (F-16).
+  FTrust.Unattended := True;
   mRunner := NewRunner;
   try
     Assert.IsFalse(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Build), True, mReason, mStep),
@@ -761,6 +787,8 @@ var
   mStep: TAtlasBuildStep;
 begin
   WriteTask('check', 'block');
+  // Zustimmung vorab: Hier geht es um das Gate, nicht um die Frage (F-16).
+  FTrust.Unattended := True;
   mRunner := NewRunner;
   try
     mParticipant := TAtlasTaskRunner.CreateParticipant(
@@ -849,20 +877,80 @@ begin
   end;
 end;
 
-procedure TAtlasTaskRunnerTests.BeforeCompileWithoutConsentStartsNothing;
+procedure TAtlasTaskRunnerTests.BeforeCompileWithoutConsentStartsNothing(ANever: Boolean);
 var
   mRunner: TAtlasTaskRunner;
   mReason: string;
   mStep: TAtlasBuildStep;
+  mRebuilds: Integer;
 begin
   WriteTask('check', 'block');
   FTrustAnswer := TAtlasTaskTrustAnswer.NotNow;
+  if ANever then
+  begin
+    FTrustAnswer := TAtlasTaskTrustAnswer.Never;
+  end;
+  mRebuilds := 0;
   mRunner := NewRunner;
   try
+    mRunner.OnRebuild :=
+      function(const AProject: TAtlasCompileProject; out AReason: string): Boolean
+      begin
+        AReason := '';
+        Inc(mRebuilds);
+        Result := True;
+      end;
+    Assert.IsTrue(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep),
+      'Frage steht aus: Build abgebrochen');
+    Assert.AreEqual(TAtlasTasksTexts.Fmt(TAtlasTasksTextId.TrustPending, [cTask]), mReason);
+    Assert.AreEqual(0, FAsks, 'keine Frage im Compile-Ereignis');
+    Assert.IsTrue(Synchronized(
+      function: Boolean
+      begin
+        Result := mRebuilds = 1;
+      end), 'nach der Antwort neu gebaut');
+    Assert.AreEqual(1, FAsks, 'gefragt nach dem Ereignis');
     Assert.IsFalse(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep),
-      'ohne Zustimmung bricht nichts den Build ab');
+      'der Neubau läuft ohne die Aufgabe');
     Assert.AreEqual('', FFake.CallText, 'nichts gestartet');
     Assert.AreEqual(1, FAsks, 'einmal gefragt');
+    Assert.AreEqual(1, mRebuilds, 'einmal neu gebaut');
+  finally
+    mRunner.Free;
+  end;
+end;
+
+procedure TAtlasTaskRunnerTests.BeforeCompileAsksAfterTheEventAndRebuilds;
+var
+  mRunner: TAtlasTaskRunner;
+  mReason: string;
+  mStep: TAtlasBuildStep;
+  mRebuilds: Integer;
+begin
+  WriteTask('check', 'warn');
+  FTrustAnswer := TAtlasTaskTrustAnswer.Allow;
+  mRebuilds := 0;
+  mRunner := NewRunner;
+  try
+    mRunner.OnRebuild :=
+      function(const AProject: TAtlasCompileProject; out AReason: string): Boolean
+      begin
+        AReason := '';
+        Inc(mRebuilds);
+        Result := True;
+      end;
+    Assert.IsTrue(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep));
+    Assert.AreEqual(0, FAsks, 'keine Frage im Compile-Ereignis');
+    Assert.AreEqual('', FFake.CallText, 'im Ereignis nichts gestartet');
+    Assert.IsTrue(Synchronized(
+      function: Boolean
+      begin
+        Result := mRebuilds = 1;
+      end), 'nach „Erlauben“ neu gebaut');
+    Assert.AreEqual(1, FAsks);
+    Assert.IsFalse(mRunner.BeforeCompile(CompileOf(TAtlasCompileKind.Make), True, mReason, mStep), 'warn');
+    Assert.IsTrue(FFake.CallText.Contains(':' + cTask + ':'), 'mit Zustimmung gestartet: ' + FFake.CallText);
+    Assert.AreEqual(1, FAsks, 'nicht noch einmal gefragt');
   finally
     mRunner.Free;
   end;

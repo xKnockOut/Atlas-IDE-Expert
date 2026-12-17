@@ -102,6 +102,10 @@ type
       const AFilter: string): TArray<TAtlasStructureNode>;
     function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
     function PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
+    /// <summary>Zeilen mit Kindern, aufsteigend (TAtlasStructure.RowsWithChildren).</summary>
+    function RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
+    /// <summary>Erste Zeile der Komponente AName (TAtlasStructure.IndexOfName); -1 ohne.</summary>
+    function IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
   end;
 
   /// <summary>Logik von TAtlasStructureHide für das Hosting.</summary>

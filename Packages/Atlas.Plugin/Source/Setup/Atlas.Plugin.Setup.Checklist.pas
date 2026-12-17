@@ -53,7 +53,7 @@ type
     KeysReady, KeysConflict, ExtensionsNone, ExtensionsOverlap, IndexGapsReady, IndexGapsSome, IndexGapsUnknown);
   /// <summary>Knopf eines gelben oder roten Punkts: beheben oder (Explain) erklären.</summary>
   TAtlasSetupFix = (None, Explain, ChooseServerPath, UseBundledServer, StartServer, RestartServer, RebuildIndex,
-    BuildLibraryCache, DisableErrorInsight, EnableErrorInsight, OpenKeyConflicts);
+    BuildLibraryCache, DisableErrorInsight, EnableErrorInsight, OpenKeyConflicts, ShowIndexGaps);
   TAtlasSetupProjectState = (Done, Building, Missing);
   /// <summary>Stufe des Aufbaus eines Projekts (#2142); Unknown bei älterem Server.</summary>
   TAtlasSetupIndexStage = (Unknown, ProjectFiles, SearchPaths, Library_);
@@ -222,6 +222,8 @@ type
     /// <summary>Höchstens so lange wartet der Start auf Befunde, die noch im Gange sind.</summary>
     cStartWaitMs = 120000;
     cRebuildCommand = 'atlas.server.rebuildIndex';
+    /// <summary>Bericht aller Index-Lücken für „Ganze Liste“ (#2993); Antwort {"markdown": ...}.</summary>
+    cIndexCoverageCommand = 'atlas.server.indexCoverage';
     cIdentityMark = '<benutzer>';
   public
     class function CheckServer(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
@@ -232,6 +234,8 @@ type
     class function CheckKeys(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     class function CheckExtensions(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     class function CheckIndexGaps(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    /// <summary>Bericht aus der Antwort von cIndexCoverageCommand; '' bei leerer oder unlesbarer Antwort.</summary>
+    class function IndexCoverageMarkdown(const AAnswer: string): string; static;
     /// <summary>Alle Prüfungen in der Reihenfolge von TAtlasSetupCheck.</summary>
     class function Evaluate(const AInput: TAtlasSetupInput): TArray<TAtlasSetupResult>; static;
     /// <summary>ADone = grüne Punkte, ATotal = alle.</summary>
@@ -889,8 +893,30 @@ begin
     mArgs := mArgs + [mGap.UnitName, mGap.Reason, IntToStr(mGap.Users)];
   end;
   // Grün mit Erklärung: Fehlt eine Fremd-Unit, hilft kein Knopf, sondern der Suchpfad im Projekt; ein Punkt, den nur
-  // das Projekt grün machte, öffnete die Prüfliste bei jedem Start.
-  Result := Make(cC, TAtlasSetupFinding.IndexGapsSome, TAtlasStatusState.Green, TAtlasSetupFix.Explain, False, mArgs);
+  // das Projekt grün machte, öffnete die Prüfliste bei jedem Start. Der Knopf „Ganze Liste“ erklärt und öffnet den
+  // Bericht aller Lücken.
+  Result := Make(cC, TAtlasSetupFinding.IndexGapsSome, TAtlasStatusState.Green, TAtlasSetupFix.ShowIndexGaps, False,
+    mArgs);
+end;
+
+class function TAtlasSetupChecklist.IndexCoverageMarkdown(const AAnswer: string): string;
+var
+  mValue: TJSONValue;
+begin
+  Result := '';
+  if Trim(AAnswer) = '' then
+  begin
+    Exit;
+  end;
+  mValue := TJsonRead.Parse(AAnswer);
+  try
+    if mValue is TJSONObject then
+    begin
+      Result := TJsonRead.Text(TJSONObject(mValue), 'markdown');
+    end;
+  finally
+    mValue.Free;
+  end;
 end;
 
 class function TAtlasSetupChecklist.Evaluate(const AInput: TAtlasSetupInput): TArray<TAtlasSetupResult>;
@@ -1166,6 +1192,8 @@ begin
         FEnvironment.OpenKeyConflicts;
         Result := True;
       end;
+    TAtlasSetupFix.ShowIndexGaps:
+      Result := FEnvironment.ShowIndexGaps;
   else
     Result := False;
   end;

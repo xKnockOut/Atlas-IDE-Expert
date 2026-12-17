@@ -54,6 +54,8 @@ type
     [Test]
     procedure SelectTakesNothingForTheWholeProjectWithoutSourceList;
     [Test]
+    procedure SelectFindsDottedNamesInLongSourceLists;
+    [Test]
     procedure OldServerWithoutSourceListDeletesNothing;
     [Test]
     procedure QuestionNamesFolderAndCount;
@@ -290,6 +292,27 @@ begin
   Assert.IsTrue(TAtlasRebuildService.ReadAdvice(cAllOld, mAdvice));
   Assert.IsFalse(mAdvice.HasSourceUnits);
   Assert.AreEqual(0, Integer(Length(TAtlasRebuildService.Select(['C:\D\A.dcu', 'C:\D\B.dcu'], mAdvice))));
+end;
+
+procedure TAtlasRebuildServiceTests.SelectFindsDottedNamesInLongSourceLists;
+var
+  mAdvice: TAtlasRebuildAdvice;
+  mFiles: TArray<string>;
+  mIndex: Integer;
+begin
+  // P-05: sourceUnits umfasst alle Units des Uses-Graphen, also schnell Tausende.
+  Assert.IsTrue(TAtlasRebuildService.ReadAdvice(cAll, mAdvice));
+  SetLength(mAdvice.SourceUnits, 5000);
+  for mIndex := 0 to High(mAdvice.SourceUnits) do
+  begin
+    mAdvice.SourceUnits[mIndex] := 'Lib.Unit' + IntToStr(mIndex);
+  end;
+  mAdvice.SourceUnits[4999] := 'Vcl.Forms.Extra';
+  mFiles := TAtlasRebuildService.Select(['C:\D\lib.unit17.dcu', 'C:\D\Vcl.Forms.dcu', 'C:\D\VCL.FORMS.EXTRA.dcu',
+    'C:\D\Lib.Unit5000.dcu'], mAdvice);
+  Assert.AreEqual(2, Integer(Length(mFiles)));
+  Assert.AreEqual('C:\D\lib.unit17.dcu', mFiles[0]);
+  Assert.AreEqual('C:\D\VCL.FORMS.EXTRA.dcu', mFiles[1]);
 end;
 
 procedure TAtlasRebuildServiceTests.OldServerWithoutSourceListDeletesNothing;

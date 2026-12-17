@@ -6,6 +6,53 @@ Server und Claude-Code-Plugin tragen immer dieselbe Version.
 
 ## [Unveröffentlicht]
 
+## [2.5.0] - 2026-12-17
+
+### Neu
+- Einrichtung: Knopf „Ganze Liste“ bei „Index: N Units aus uses fehlen“ (#2993). Er zeigt wie bisher die häufigsten Lücken im Fenster und öffnet dazu den Bericht aller fehlenden Units mit Grund, Nutzern und betroffenen Prüfregeln als Markdown im Editor (neuer Serverbefehl `atlas.server.indexCoverage`, gilt auch ohne `index.coverage`).
+
+### Geändert
+- Fenster „Atlas-Doku“: „Gezeigte Mitglieder“ (`help.docBrowser.visibility`) steht jetzt auf „alle“, damit auch protected und private Mitglieder des interface-Teils mit ihrer XMLDoc erscheinen. Bestehende Installationen bekommen die neue Vorgabe ebenfalls; wer weniger sehen will, stellt es unter Allgemein › Atlas-Doku um.
+
+### Behoben
+- „Beginnen“ mit SVN und „Danach: frisch auschecken“: Atlas öffnete nach dem Auschecken zuerst das bisherige Projekt (ohne offenes Projekt das erste der Willkommensseite) und bot den neuen Ordner erst danach an. Jetzt wird nur noch das Projekt im frisch ausgecheckten Ordner angeboten.
+- Aufgaben-Zustimmung: Nach „Nicht jetzt“ oder „Für dieses Projekt nie“ baut Atlas das Projekt jetzt ohne die Aufgabe neu. Vorher blieb der erste Build abgebrochen und musste von Hand wiederholt werden.
+- `unused-public-member` liest und vergleicht die Texte der anderen Units und Formulare je Prüflauf einmal statt für jedes Mitglied ohne Verwendung erneut.
+- Atlas-Struktur: Nach dem Neuanlegen des Fensters (Themenwechsel, Umdocken) geht das Markieren der gewählten Komponente nur noch einmal durch den ganzen Baum, nicht bis zum nächsten Füllen jedes Mal.
+- AtlasUpdate (Delphi 12, Bau aus dem Quelltext): Die Map-Dateien des eigenen Baus kommen jetzt neben die BPLs, unter deren Namen. Bisher übernahm das Update nur die BPLs und löschte den Bauordner; der Einfrier-Wächter und Fehlerberichte nannten in Delphi 12 deshalb nur Adressen statt Unit, Routine und Zeile.
+
+### Tests
+- Vorgabe „alle“, alter Ablagename wird nicht mehr gelesen.
+- `TAtlasIssueStartPlanTests.OpenAndWorkAfterStart`: Nach einem frischen SVN-Checkout gilt nur der neue Ordner.
+- Bericht ohne Grenze von 50 Lücken, mit Namensräumen; Serverbefehl, Knopf und Antwort der Einrichtung.
+- Neubau nach „Nicht jetzt“ und „Nie“, ein Lesezugriff je Datei und Prüflauf, Markieren nach neuem Fenster.
+- `TCommonUpdatesTests.StagesBuiltBplsWithMaps`: BPLs und Maps ersetzen die des Release-Pakets, Map des Linkers ohne Versionsendung unter dem Namen der BPL.
+
+## [2.5.0-rc.3] - 2026-12-16
+
+### Geändert
+- Aufgaben-Zustimmung: Der Fingerabdruck einer Aufgabe umfasst auch die `files`-Masken und das Zeitlimit (Version `atlas-task-trust-2`). Wer eine erlaubte Save-Aufgabe in `atlas.json` von `*.md` auf `**` erweitert, wird neu gefragt; bisherige Zustimmungen gelten einmalig nicht mehr (#3897).
+- Fenster „Atlas-Prüfung“: Der Neuaufbau der Liste sortiert die Dateinamen einmal statt bei jedem Vergleich zweier Befunde. Bei 17000 Befunden in 1700 Dateien sinkt ein Neuaufbau von 168 auf 48 ms (gemessen unter FPC); das Fenster hält den Hauptthread während einer Projektprüfung kürzer auf.
+- Prüfung: `unused-public-member` wertet String-Literale und Formularnamen je Datei nur noch einmal aus (über das Gedächtnis der Regeln), und die Namensauflösung merkt sich, welche Units Klassenhelfer enthalten. In einem Projekt mit 800 Formularen braucht die Regel 61 % weniger Zeit, die ganze Prüfung halbiert sich; die Befunde bleiben gleich.
+
+### Behoben
+- Aufgaben-Zustimmung: Vor dem Build fragt Atlas nicht mehr modal im Compile-Ereignis. Fehlt die Zustimmung zu einer Aufgabe noch, bricht der Build mit Meldung ab, die Frage kommt nach dem Ereignis, und nach „Erlauben“ baut Atlas neu; „Nicht jetzt“ lässt die folgenden Builds ohne die Aufgabe laufen (#3896).
+- Massenkorrektur und veraltete Aufrufe: Die Änderungen weiterer Dateien werden über `TApplyEdit.MergeChanges` übernommen, das die URIs als Paare liest; fehlt `changes`, gibt es eine Ausnahme mit Meldung statt einer Zugriffsverletzung (#3898).
+- Stückliste: Indy trägt die Lizenz `MPL-1.1` statt `LicenseRef-IndyBSD OR MPL-1.1`; der `LicenseRef` war im Dokument nicht definiert, wie SPDX und CycloneDX es verlangen (#3899).
+- Neubau: Die Auswahl der zu löschenden .dcu vergleicht nicht mehr jede Datei mit allen Units des Uses-Graphen, sondern schlägt die Namen in einem Satz nach; bei Tausenden Units blieb der Hauptthread sonst spürbar stehen (#3900).
+- Atlas-Struktur: Neufüllen klappt die Zeilen mit einer Nachricht je offener Elternzeile auf statt mit Rückfragen und Meldungen des Baums je Knoten, und das Markieren der gewählten Komponente geht ohne Gang durch den ganzen Baum. Jede Nachricht im Hauptthread läuft durch die Hooks aller geladenen Module; in großen Formularen fror die IDE dabei mehrere Sekunden ein („Atlas-Struktur: Aufklappen“ 5,4 s).
+- Ereignis-Karte: Die Liste behält ihre Einträge, wenn sich ihr Aufbau nicht ändert, und setzt nur geänderte Spalten neu; die Auswahl der Ereignisse wird nur bei anderen Ereignissen neu gefüllt. Tippen im Code eines großen Formulars ließ die IDE vorher jeweils über eine Sekunde hängen.
+
+### Tests
+- Aufgaben-Zustimmung: keine Frage im Compile-Ereignis, Neubau nach „Erlauben“, offene Fragen ohne zu fragen (#3896).
+- Aufgaben-Zustimmung: Fingerabdruck ändert sich mit Masken, ihren Grenzen und dem Zeitlimit (#3897).
+- WorkspaceEdit: Zusammenführen von URIs mit Punkten und Ausnahme ohne `changes` (#3898).
+- Stückliste: Mitgeliefertes Indy ohne `LicenseRef` (#3899).
+- Neubau: Auswahl mit Unitnamen mit Punkten und 5000 Units mit Quelltext (#3900).
+- `TAtlasStructureFrameTests`: Füllen ohne `TVM_EXPAND`, Markieren ohne Gang durch den Baum (auch nach neuem Fenster); `TAtlasEventFrameTests`: gleiche Zeilen ohne Änderung an der Liste, geänderte Zeile an ihrem Platz; `TAtlasStructureTests`: Zeilen mit Kindern, Zeile nach Namen.
+- `DefaultSortComparesFileNamesLikeCompareText`: gleiche Reihenfolge wie CompareText, Groß-/Kleinschreibung egal.
+- `TPublicMemberNamesTests`: Literale und Formularnamen, Neuberechnung nur bei geändertem Text, Obergrenze.
+
 ## [2.5.0-rc.2] - 2026-12-14
 
 ### Geändert

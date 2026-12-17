@@ -80,6 +80,10 @@ type
     class function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint; static;
     /// <summary>Abgleich der Zeilen AOld nach ANew für den Baum.</summary>
     class function PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch; static;
+    /// <summary>Zeilen, die Kinder haben (die folgende Zeile liegt eine Ebene tiefer), aufsteigend.</summary>
+    class function RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>; static;
+    /// <summary>Erste Zeile der Komponente AName (keine Verknüpfung, Groß-/Kleinschreibung egal); -1 ohne.</summary>
+    class function IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer; static;
   end;
 
   /// <summary>Stand des Formulars für das Fenster: Signatur, Namen und Lage der Symbole.</summary>
@@ -106,6 +110,8 @@ type
       const AFilter: string): TArray<TAtlasStructureNode>;
     function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
     function PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
+    function RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
+    function IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
   end;
 
   /// <summary>IAtlasStructureHide über die Klassenmethoden von TAtlasStructureHide (für das Hosting).</summary>
@@ -1016,6 +1022,40 @@ begin
   Result := TPoint.Create(cMargin, cMargin);
 end;
 
+class function TAtlasStructure.RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
+var
+  mIndex, mCount: Integer;
+begin
+  Result := nil;
+  SetLength(Result, Length(ANodes));
+  mCount := 0;
+  for mIndex := 0 to High(ANodes) - 1 do
+  begin
+    if ANodes[mIndex + 1].Level > ANodes[mIndex].Level then
+    begin
+      Result[mCount] := mIndex;
+      Inc(mCount);
+    end;
+  end;
+  SetLength(Result, mCount);
+end;
+
+class function TAtlasStructure.IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
+var
+  mIndex: Integer;
+begin
+  Result := -1;
+  mIndex := 0;
+  while (Result < 0) and (mIndex <= High(ANodes)) do
+  begin
+    if (ANodes[mIndex].Kind <> TAtlasStructureNodeKind.Link) and SameText(ANodes[mIndex].Name, AName) then
+    begin
+      Result := mIndex;
+    end;
+    Inc(mIndex);
+  end;
+end;
+
 { TAtlasStructureHide }
 
 class function TAtlasStructureHide.Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
@@ -1132,6 +1172,16 @@ end;
 function TAtlasStructureService.PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
 begin
   Result := TAtlasStructure.PatchOf(AOld, ANew);
+end;
+
+function TAtlasStructureService.RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
+begin
+  Result := TAtlasStructure.RowsWithChildren(ANodes);
+end;
+
+function TAtlasStructureService.IndexOfName(const ANodes: TArray<TAtlasStructureNode>; const AName: string): Integer;
+begin
+  Result := TAtlasStructure.IndexOfName(ANodes, AName);
 end;
 
 { TAtlasStructureHideService }
