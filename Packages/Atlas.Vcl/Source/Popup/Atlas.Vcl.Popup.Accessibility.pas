@@ -1,19 +1,21 @@
-﻿unit Atlas.Vcl.Popup.Accessibility;
-
-// Barrierefreiheit der Atlas-Fenster (#447): UI-Automation-Provider für Popup,
-// Parameter-Hint und Tooltip. Die Fenster bekommen nie den Fokus; deshalb sagt
-// die Sprachausgabe sie nicht von selbst an. Atlas löst stattdessen
-// Benachrichtigungen aus (UiaRaiseNotificationEvent, ab Windows 10 1709), die
-// Narrator und andere Screenreader vorlesen.
-// Listen (Vervollständigung) sind ein Fragment-Baum: Die Liste ist die Wurzel
-// mit Auswahlmuster, jeder Eintrag ein Kind mit Rolle „Listeneintrag“, Position,
-// Zustand („deprecated, Helper“) und Kurzbeschreibung; Überschriften sind Text.
-// Beim Auswahlwechsel kommt ElementSelected für den neuen Eintrag. Die Einträge
-// liefert das Fenster über IAtlasAccessibleItems; schließt es, löst Detach die
-// Verbindung, und Elemente, die UI Automation noch hält, melden „nicht verfügbar“.
-// Schnittstelle und Funktionen sind selbst deklariert und werden zur Laufzeit
-// geladen: So übersetzt die Unit auch mit Delphi 12 und läuft auf Systemen
-// ohne die neueren Einsprungpunkte (dann ohne Ansage).
+﻿/// <summary>UI-Automation-Provider für Popup, Parameter-Hint und Tooltip (#447), damit die Sprachausgabe Fenster ohne
+/// Fokus ansagt.</summary>
+/// <remarks>
+/// Barrierefreiheit der Atlas-Fenster (#447): UI-Automation-Provider für Popup,
+/// Parameter-Hint und Tooltip. Die Fenster bekommen nie den Fokus; deshalb sagt
+/// die Sprachausgabe sie nicht von selbst an. Atlas löst stattdessen
+/// Benachrichtigungen aus (UiaRaiseNotificationEvent, ab Windows 10 1709), die
+/// Narrator und andere Screenreader vorlesen.
+/// Listen (Vervollständigung) sind ein Fragment-Baum: Die Liste ist die Wurzel
+/// mit Auswahlmuster, jeder Eintrag ein Kind mit Rolle „Listeneintrag“, Position,
+/// Zustand („deprecated, Helper“) und Kurzbeschreibung; Überschriften sind Text.
+/// Beim Auswahlwechsel kommt ElementSelected für den neuen Eintrag. Die Einträge
+/// liefert das Fenster über IAtlasAccessibleItems; schließt es, löst Detach die
+/// Verbindung, und Elemente, die UI Automation noch hält, melden „nicht verfügbar“.
+/// Schnittstelle und Funktionen sind selbst deklariert und werden zur Laufzeit
+/// geladen: So übersetzt die Unit auch mit Delphi 12 und läuft auf Systemen
+/// ohne die neueren Einsprungpunkte (dann ohne Ansage).</remarks>
+unit Atlas.Vcl.Popup.Accessibility;
 
 interface
 
@@ -46,9 +48,17 @@ type
   /// <summary>IRawElementProviderSimple aus UIAutomationCore.h.</summary>
   IAtlasRawElementProvider = interface(IUnknown)
     ['{D6DD68D1-86FD-4332-8666-9ABEDEA2D24C}']
+    /// <summary>Art des Providers (ProviderOptions, etwa Serverseite und COM-Threading) in ARetVal; S_OK bei
+    /// Erfolg.</summary>
     function get_ProviderOptions(out ARetVal: Integer): HResult; stdcall;
+    /// <summary>Objekt für das Steuermuster APatternId (etwa Auswahl) in ARetVal; nil, wenn das Element das Muster
+    /// nicht kennt.</summary>
     function GetPatternProvider(APatternId: Integer; out ARetVal: IUnknown): HResult; stdcall;
+    /// <summary>Wert der Eigenschaft APropertyId (Rolle, Name, Fokus …) in ARetVal; Unassigned für unbekannte
+    /// Eigenschaften, dann liefert UI Automation den Standardwert.</summary>
     function GetPropertyValue(APropertyId: Integer; out ARetVal: OleVariant): HResult; stdcall;
+    /// <summary>Provider des zugehörigen Fensters in ARetVal, damit UI Automation Lage und Fensterdaten selbst ergänzt;
+    /// nil für Elemente unterhalb des Fensters.</summary>
     function get_HostRawElementProvider(out ARetVal: IAtlasRawElementProvider): HResult; stdcall;
   end;
 
@@ -57,19 +67,29 @@ type
   /// <summary>IRawElementProviderFragment: Element in einem Baum unterhalb des Fensters.</summary>
   IAtlasRawElementFragment = interface(IUnknown)
     ['{F7063DA8-8359-439C-9297-BBC5299A7D87}']
+    /// <summary>Nachbar in Richtung ADirection (cUiaNavigateParent … cUiaNavigateLastChild) in ARetVal; nil, wenn es in
+    /// der Richtung keinen gibt.</summary>
     function Navigate(ADirection: Integer; out ARetVal: IAtlasRawElementFragment): HResult; stdcall;
     /// <summary>ARetVal ist ein SAFEARRAY von VT_I4.</summary>
     function GetRuntimeId(out ARetVal: Pointer): HResult; stdcall;
+    /// <summary>Lage des Elements in Bildschirmkoordinaten in ARetVal; leeres Rechteck, wenn es nicht sichtbar
+    /// ist.</summary>
     function get_BoundingRectangle(out ARetVal: TAtlasUiaRect): HResult; stdcall;
+    /// <summary>SAFEARRAY eingebetteter Fragment-Wurzeln in ARetVal; nil, wenn es keine gibt.</summary>
     function GetEmbeddedFragmentRoots(out ARetVal: Pointer): HResult; stdcall;
+    /// <summary>Bittet das Element um den Tastaturfokus.</summary>
     function SetFocus: HResult; stdcall;
+    /// <summary>Wurzel des Fragment-Baums, zu dem das Element gehört, in ARetVal.</summary>
     function get_FragmentRoot(out ARetVal: IAtlasRawElementFragmentRoot): HResult; stdcall;
   end;
 
   /// <summary>IRawElementProviderFragmentRoot: Wurzel des Baums (das Fenster).</summary>
   IAtlasRawElementFragmentRoot = interface(IUnknown)
     ['{620CE2A5-AB8F-40A9-86CB-DE3C75599B58}']
+    /// <summary>Element unter dem Bildschirmpunkt (AX, AY) in ARetVal; nil, wenn der Punkt auf keinem Kind
+    /// liegt.</summary>
     function ElementProviderFromPoint(AX, AY: Double; out ARetVal: IAtlasRawElementFragment): HResult; stdcall;
+    /// <summary>Element mit dem Tastaturfokus in ARetVal; nil, wenn keins innerhalb des Baums ihn hat.</summary>
     function GetFocus(out ARetVal: IAtlasRawElementFragment): HResult; stdcall;
   end;
 
@@ -78,17 +98,24 @@ type
     ['{FB8B03AF-3BDF-48D4-BD36-1A65793BE168}']
     /// <summary>ARetVal ist ein SAFEARRAY von IRawElementProviderSimple.</summary>
     function GetSelection(out ARetVal: Pointer): HResult; stdcall;
+    /// <summary>True in ARetVal, wenn mehrere Einträge zugleich gewählt sein können.</summary>
     function get_CanSelectMultiple(out ARetVal: BOOL): HResult; stdcall;
+    /// <summary>True in ARetVal, wenn immer ein Eintrag gewählt sein muss.</summary>
     function get_IsSelectionRequired(out ARetVal: BOOL): HResult; stdcall;
   end;
 
   /// <summary>ISelectionItemProvider (Muster „Auswahlelement“ eines Eintrags).</summary>
   IAtlasSelectionItemProvider = interface(IUnknown)
     ['{2ACAD808-B2D4-452D-A407-91FF1AD167B2}']
+    /// <summary>Wählt diesen Eintrag und hebt die übrige Auswahl auf.</summary>
     function Select: HResult; stdcall;
+    /// <summary>Fügt den Eintrag einer Mehrfachauswahl hinzu.</summary>
     function AddToSelection: HResult; stdcall;
+    /// <summary>Nimmt den Eintrag aus der Auswahl.</summary>
     function RemoveFromSelection: HResult; stdcall;
+    /// <summary>True in ARetVal, wenn der Eintrag gewählt ist.</summary>
     function get_IsSelected(out ARetVal: BOOL): HResult; stdcall;
+    /// <summary>Liste, zu der der Eintrag gehört, in ARetVal.</summary>
     function get_SelectionContainer(out ARetVal: IAtlasRawElementProvider): HResult; stdcall;
   end;
 
@@ -99,13 +126,20 @@ type
     FControlType: Integer;
     FName: string;
   public
+    /// <summary>Element des Fensters AWindow mit der UIA-Rolle AControlType (etwa cUiaToolTipControlType) und dem
+    /// vorgelesenen Namen AName.</summary>
     constructor Create(AWindow: HWND; AControlType: Integer; const AName: string);
+    /// <inheritdoc/>
     function get_ProviderOptions(out ARetVal: Integer): HResult; stdcall;
+    /// <inheritdoc/>
     function GetPatternProvider(APatternId: Integer; out ARetVal: IUnknown): HResult; virtual; stdcall;
+    /// <inheritdoc/>
     function GetPropertyValue(APropertyId: Integer; out ARetVal: OleVariant): HResult; virtual; stdcall;
+    /// <inheritdoc/>
     function get_HostRawElementProvider(out ARetVal: IAtlasRawElementProvider): HResult; stdcall;
     /// <summary>Fenster schließt: keine Rückfragen mehr an das Fenster.</summary>
     procedure Detach; virtual;
+    /// <summary>Name, den UI Automation vorliest; darf sich ändern, etwa wenn das Fenster neuen Inhalt zeigt.</summary>
     property Name: string read FName write FName;
   end;
 
@@ -115,21 +149,34 @@ type
   private
     FSource: IAtlasAccessibleItems;
   public
+    /// <summary>Liste des Fensters AWindow mit dem Namen AName; die Einträge liest sie bei jeder Anfrage aus ASource
+    /// (Referenz gehalten bis Detach).</summary>
     constructor Create(AWindow: HWND; const AName: string; const ASource: IAtlasAccessibleItems);
     function GetPatternProvider(APatternId: Integer; out ARetVal: IUnknown): HResult; override; stdcall;
     { IAtlasRawElementFragment }
+    /// <inheritdoc/>
     function Navigate(ADirection: Integer; out ARetVal: IAtlasRawElementFragment): HResult; stdcall;
+    /// <inheritdoc/>
     function GetRuntimeId(out ARetVal: Pointer): HResult; stdcall;
+    /// <inheritdoc/>
     function get_BoundingRectangle(out ARetVal: TAtlasUiaRect): HResult; stdcall;
+    /// <inheritdoc/>
     function GetEmbeddedFragmentRoots(out ARetVal: Pointer): HResult; stdcall;
+    /// <inheritdoc/>
     function SetFocus: HResult; stdcall;
+    /// <inheritdoc/>
     function get_FragmentRoot(out ARetVal: IAtlasRawElementFragmentRoot): HResult; stdcall;
     { IAtlasRawElementFragmentRoot }
+    /// <inheritdoc/>
     function ElementProviderFromPoint(AX, AY: Double; out ARetVal: IAtlasRawElementFragment): HResult; stdcall;
+    /// <inheritdoc/>
     function GetFocus(out ARetVal: IAtlasRawElementFragment): HResult; stdcall;
     { IAtlasSelectionProvider }
+    /// <inheritdoc/>
     function GetSelection(out ARetVal: Pointer): HResult; stdcall;
+    /// <inheritdoc/>
     function get_CanSelectMultiple(out ARetVal: BOOL): HResult; stdcall;
+    /// <inheritdoc/>
     function get_IsSelectionRequired(out ARetVal: BOOL): HResult; stdcall;
     procedure Detach; override;
     /// <summary>Element des Eintrags an APosition; nil außerhalb der Liste.</summary>
@@ -138,6 +185,7 @@ type
     procedure SelectionChanged;
     /// <summary>Einträge sind neu (gefiltert, neue Liste): Kinder neu einlesen lassen.</summary>
     procedure ItemsChanged;
+    /// <summary>Quelle der Einträge (das Atlas-Fenster); nil nach Detach.</summary>
     property Source: IAtlasAccessibleItems read FSource;
   end;
 

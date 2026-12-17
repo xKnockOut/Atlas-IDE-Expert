@@ -1,10 +1,12 @@
-﻿unit Atlas.Windows.Monitor.ChildProcess;
-
-// Platform-Feature "Monitor" (#1900): Kindprozess von AtlasMonitor für einen Lauf von AtlasServer.
-// Startet unsichtbar (ohne Konsolenfenster), stdin aus NUL, stdout und stderr in eine Datei, damit keine Pipe
-// volllaufen kann; das Ergebnis schreibt der Server selbst in seine Ausgabedatei. Jeder Kindprozess gehört zu einem
-// Job mit „beim Schließen beenden“: Endet AtlasMonitor, auch unerwartet, schließt Windows den Job und beendet alle
-// seine Läufe. Die Oberfläche fragt mit Poll nach dem Ende (Timer), Terminate bricht ab.
+﻿/// <summary>Startet unter Windows einen Lauf von AtlasServer als unsichtbaren Kindprozess von AtlasMonitor, Ausgabe in
+/// eine Datei (#1900).</summary>
+/// <remarks>
+/// Platform-Feature "Monitor" (#1900): Kindprozess von AtlasMonitor für einen Lauf von AtlasServer.
+/// Startet unsichtbar (ohne Konsolenfenster), stdin aus NUL, stdout und stderr in eine Datei, damit keine Pipe
+/// volllaufen kann; das Ergebnis schreibt der Server selbst in seine Ausgabedatei. Jeder Kindprozess gehört zu einem
+/// Job mit „beim Schließen beenden“: Endet AtlasMonitor, auch unerwartet, schließt Windows den Job und beendet alle
+/// seine Läufe. Die Oberfläche fragt mit Poll nach dem Ende (Timer), Terminate bricht ab.</remarks>
+unit Atlas.Windows.Monitor.ChildProcess;
 
 interface
 
@@ -18,6 +20,8 @@ type
     FPid: Cardinal;
     FExitCode: Integer;
     FFinished: Boolean;
+    /// <summary>Schließt das Prozess-Handle, falls offen, und setzt es auf 0; der Prozess selbst läuft
+    /// weiter.</summary>
     procedure CloseProcess;
   public
     destructor Destroy; override;
@@ -29,7 +33,9 @@ type
     function Poll: Boolean;
     /// <summary>Beendet den Prozess hart (Abbrechen).</summary>
     procedure Terminate;
+    /// <summary>Prozessnummer des gestarteten Kindprozesses; 0 vor einem erfolgreichen Start.</summary>
     property Pid: Cardinal read FPid;
+    /// <summary>Exit-Code des Kindprozesses; gilt erst, nachdem Poll True geliefert hat.</summary>
     property ExitCode: Integer read FExitCode;
   end;
 

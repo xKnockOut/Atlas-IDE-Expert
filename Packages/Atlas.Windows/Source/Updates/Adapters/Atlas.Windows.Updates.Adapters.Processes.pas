@@ -1,13 +1,15 @@
-﻿unit Atlas.Windows.Updates.Adapters.Processes;
-
-// Platform-Feature "Updates" (#1519), Adapter: laufende Prozesse und Abbruch.
-// - Wer eine BPL aus dem Atlas-Ordner geladen hat, steht in der Modulliste
-//   des Prozesses (Toolhelp, 32- und 64-Bit-Module). Prozesse anderer
-//   Benutzer lassen sich nicht öffnen; deren IDE lädt ihre eigene Kopie.
-// - Strg+C, Strg+Pause und das Schließen des Konsolenfensters setzen den
-//   Abbruch; die Logik fragt ihn ab, solange noch nichts getauscht ist.
-//   Danach läuft der Tausch zu Ende (Windows wartet beim Schließen einige
-//   Sekunden).
+﻿/// <summary>Adapter für Updates (#1519): findet Prozesse, die eine BPL aus dem Atlas-Ordner geladen haben, und erkennt
+/// Abbruch.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Adapter: laufende Prozesse und Abbruch.
+/// - Wer eine BPL aus dem Atlas-Ordner geladen hat, steht in der Modulliste
+///   des Prozesses (Toolhelp, 32- und 64-Bit-Module). Prozesse anderer
+///   Benutzer lassen sich nicht öffnen; deren IDE lädt ihre eigene Kopie.
+/// - Strg+C, Strg+Pause und das Schließen des Konsolenfensters setzen den
+///   Abbruch; die Logik fragt ihn ab, solange noch nichts getauscht ist.
+///   Danach läuft der Tausch zu Ende (Windows wartet beim Schließen einige
+///   Sekunden).</remarks>
+unit Atlas.Windows.Updates.Adapters.Processes;
 
 interface
 
@@ -18,10 +20,16 @@ uses
 type
   TUpdateWindowsProcesses = class(TInterfacedObject, IUpdateProcesses)
   public
+    /// <summary>Meldet einen Konsolen-Handler an, der Strg+C und Schließen als Abbruchwunsch für CancelRequested
+    /// merkt.</summary>
     constructor Create;
+    /// <inheritdoc/>
     function UsingPackages(const AFolder: string): TArray<TUpdateProcess>;
+    /// <inheritdoc/>
     function IsRunning(APid: Cardinal): Boolean;
+    /// <inheritdoc/>
     procedure Sleep(AMilliseconds: Integer);
+    /// <inheritdoc/>
     function CancelRequested: Boolean;
   end;
 

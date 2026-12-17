@@ -1,20 +1,21 @@
-﻿unit Atlas.Windows.Updates.Adapters.Trust;
-
-// Platform-Feature "Updates" (#1519), Adapter: Prüfsummen und Signaturen.
-// - SHA-256 über System.Hash.
-// - Authenticode über WinVerifyTrust (WINTRUST_ACTION_GENERIC_VERIFY_V2,
-//   Widerruf über die ganze Kette, ohne Oberfläche). Herausgeber ist das
-//   Zertifikat des ersten Unterzeichners: Anzeigename (nur zur Anzeige) und
-//   Fingerabdruck = SHA-256 der Bits seines öffentlichen Schlüssels. Der
-//   Schlüssel statt des ganzen Zertifikats, damit ein erneuertes Zertifikat
-//   mit demselben Schlüssel derselbe Herausgeber bleibt. Die Typen von
-//   wintrust.dll und crypt32.dll stehen hier selbst, weil Delphi sie nicht in
-//   allen Versionen gleich deklariert; gelesen werden nur die ersten Felder
-//   (CERT_INFO bis zum öffentlichen Schlüssel).
-// - Signatur der Versionsdatei über CNG (bcrypt.dll): ECDSA P-256,
-//   BCryptVerifySignature mit dem SHA-256 der Bytes; der öffentliche Schlüssel
-//   kommt als BCRYPT_ECCPUBLIC_BLOB (Kennung, Länge, X, Y) hinein, die
-//   Signatur als r und s (IEEE P1363, wie .NET ECDsa.SignData sie liefert).
+﻿/// <summary>Adapter für Updates (#1519): SHA-256-Prüfsummen und Authenticode-Signaturen über WinVerifyTrust.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Adapter: Prüfsummen und Signaturen.
+/// - SHA-256 über System.Hash.
+/// - Authenticode über WinVerifyTrust (WINTRUST_ACTION_GENERIC_VERIFY_V2,
+///   Widerruf über die ganze Kette, ohne Oberfläche). Herausgeber ist das
+///   Zertifikat des ersten Unterzeichners: Anzeigename (nur zur Anzeige) und
+///   Fingerabdruck = SHA-256 der Bits seines öffentlichen Schlüssels. Der
+///   Schlüssel statt des ganzen Zertifikats, damit ein erneuertes Zertifikat
+///   mit demselben Schlüssel derselbe Herausgeber bleibt. Die Typen von
+///   wintrust.dll und crypt32.dll stehen hier selbst, weil Delphi sie nicht in
+///   allen Versionen gleich deklariert; gelesen werden nur die ersten Felder
+///   (CERT_INFO bis zum öffentlichen Schlüssel).
+/// - Signatur der Versionsdatei über CNG (bcrypt.dll): ECDSA P-256,
+///   BCryptVerifySignature mit dem SHA-256 der Bytes; der öffentliche Schlüssel
+///   kommt als BCRYPT_ECCPUBLIC_BLOB (Kennung, Länge, X, Y) hinein, die
+///   Signatur als r und s (IEEE P1363, wie .NET ECDsa.SignData sie liefert).</remarks>
+unit Atlas.Windows.Updates.Adapters.Trust;
 
 interface
 
@@ -25,8 +26,11 @@ uses
 type
   TUpdateWindowsTrust = class(TInterfacedObject, IUpdateTrust)
   public
+    /// <inheritdoc/>
     function Sha256(const AFileName: string): string;
+    /// <inheritdoc/>
     function Signature(const AFileName: string): TUpdateSignature;
+    /// <inheritdoc/>
     function ManifestIsGenuine(const AManifest, ASignature: TBytes; const APublicKeys: TArray<string>): Boolean;
   end;
 

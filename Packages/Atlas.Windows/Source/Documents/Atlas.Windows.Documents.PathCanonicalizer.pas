@@ -1,9 +1,10 @@
-﻿unit Atlas.Windows.Documents.PathCanonicalizer;
-
-// Kanonische Pfade unter Windows: löst Junctions, Symlinks, subst-Laufwerke
-// und 8.3-Kurznamen über GetFinalPathNameByHandle auf. Pfade über 260
-// Zeichen werden mit "\\?\" geöffnet. Existiert die Datei nicht oder
-// schlägt etwas fehl, bleibt der Pfad unverändert.
+﻿/// <summary>Kanonische Pfade unter Windows: löst Junctions, Symlinks, subst-Laufwerke und 8.3-Kurznamen auf.</summary>
+/// <remarks>
+/// Kanonische Pfade unter Windows: löst Junctions, Symlinks, subst-Laufwerke
+/// und 8.3-Kurznamen über GetFinalPathNameByHandle auf. Pfade über 260
+/// Zeichen werden mit "\\?\" geöffnet. Existiert die Datei nicht oder
+/// schlägt etwas fehl, bleibt der Pfad unverändert.</remarks>
+unit Atlas.Windows.Documents.PathCanonicalizer;
 
 interface
 
@@ -13,6 +14,8 @@ uses
 type
   TWindowsPathCanonicalizer = class
   public
+    /// <summary>Kanonischer Pfad zu APath über GetFinalPathNameByHandle (auch Ordner, lange Pfade mit „\\?\“). Gibt
+    /// APath unverändert zurück, wenn er leer ist, nicht existiert oder die Auflösung scheitert.</summary>
     class function Canonicalize(const APath: string): string; static;
   end;
 
