@@ -1,14 +1,15 @@
-﻿unit Atlas.ToolsApi.Editor.Snapshot;
-
-// Gemeinsamer Stand des Editorpuffers für Probleme und Inlay-Hints:
-// Statt dass beide Zeitgeber je Takt den ganzen Puffer abfragen und den
-// ganzen Text vergleichen, liest Get nur, wenn ein Ereignis (EditorViewModified,
-// Wechsel des Editors, eigene Schreibvorgänge, Neuladen) den Stand als veraltet
-// markiert hat, Zeilenzahl oder Änderungsstatus abweichen oder das
-// Sicherheitsnetz abgelaufen ist (je Puffer 2 bis 32 s, siehe
-// TAtlasSnapshotPolicy). Version
-// steigt nur, wenn der neu gelesene Text abweicht; Verbraucher vergleichen
-// die Version statt des Textes.
+﻿/// <summary>Gemeinsamer, nur bei Bedarf neu gelesener Stand des Editorpuffers für Probleme und Inlay-Hints.</summary>
+/// <remarks>
+/// Gemeinsamer Stand des Editorpuffers für Probleme und Inlay-Hints:
+/// Statt dass beide Zeitgeber je Takt den ganzen Puffer abfragen und den
+/// ganzen Text vergleichen, liest Get nur, wenn ein Ereignis (EditorViewModified,
+/// Wechsel des Editors, eigene Schreibvorgänge, Neuladen) den Stand als veraltet
+/// markiert hat, Zeilenzahl oder Änderungsstatus abweichen oder das
+/// Sicherheitsnetz abgelaufen ist (je Puffer 2 bis 32 s, siehe
+/// TAtlasSnapshotPolicy). Version
+/// steigt nur, wenn der neu gelesene Text abweicht; Verbraucher vergleichen
+/// die Version statt des Textes.</remarks>
+unit Atlas.ToolsApi.Editor.Snapshot;
 
 interface
 

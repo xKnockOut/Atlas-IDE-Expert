@@ -1,14 +1,16 @@
-﻿unit Atlas.Text.HangReport.Log;
-
-// Liest Hänger des Einfrier-Wächters (#501) für die Auswertung des Diagnosepakets (#3636):
-// - das Protokoll des Plugins (atlas.log): "yyyy-mm-dd hh:nn:ss.zzz Hänger N ms um hh:nn:ss; Atlas: Aktion, N ms;
-//   Fenster: Art" mit den Rahmen als Zeilen mit vier Leerzeichen ("Modul+Offset"), dem tiefsten Atlas-Rahmen
-//   ("… Modul+Offset") und dessen Aufrufern (sechs Leerzeichen); "Sitzung: …" fasst nur zusammen,
-// - die Sitzungen darin ("Atlas gestartet (Version), Stufe …"),
-// - den Abschnitt "Hänger (Einfrier-Wächter)" des Berichts der Plugin-Zeiten (#3291), deutsch und englisch:
-//   "- hh:nn:ss.zzz: N ms, Aktion, Atlas beteiligt: True" mit Unterpunkten.
-// Beides darf in einem Text stehen; was keiner Form entspricht, fällt weg. In Atlas.Text, weil Server (MCP
-// analyze_report) und Plugin (Knopf „Auswerten“) denselben Leser brauchen.
+﻿/// <summary>Liest die Hänger des Einfrier-Wächters (#501) aus dem Protokoll und den Diagnosedaten des Plugins
+/// (#3636).</summary>
+/// <remarks>
+/// Liest Hänger des Einfrier-Wächters (#501) für die Auswertung des Diagnosepakets (#3636):
+/// - das Protokoll des Plugins (atlas.log): "yyyy-mm-dd hh:nn:ss.zzz Hänger N ms um hh:nn:ss; Atlas: Aktion, N ms;
+///   Fenster: Art" mit den Rahmen als Zeilen mit vier Leerzeichen ("Modul+Offset"), dem tiefsten Atlas-Rahmen
+///   ("… Modul+Offset") und dessen Aufrufern (sechs Leerzeichen); "Sitzung: …" fasst nur zusammen,
+/// - die Sitzungen darin ("Atlas gestartet (Version), Stufe …"),
+/// - den Abschnitt "Hänger (Einfrier-Wächter)" des Berichts der Plugin-Zeiten (#3291), deutsch und englisch:
+///   "- hh:nn:ss.zzz: N ms, Aktion, Atlas beteiligt: True" mit Unterpunkten.
+/// Beides darf in einem Text stehen; was keiner Form entspricht, fällt weg. In Atlas.Text, weil Server (MCP
+/// analyze_report) und Plugin (Knopf „Auswerten“) denselben Leser brauchen.</remarks>
+unit Atlas.Text.HangReport.Log;
 
 interface
 

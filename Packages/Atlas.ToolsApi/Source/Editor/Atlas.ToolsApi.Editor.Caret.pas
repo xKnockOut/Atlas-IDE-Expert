@@ -1,12 +1,14 @@
-﻿unit Atlas.ToolsApi.Editor.Caret;
-
-// Schreibmarke des Editors in Bildschirmkoordinaten, für Fenster und Menüs an
-// der Schreibmarke. Ihr Rechteck kommt aus GetGUIThreadInfo (rcCaret) und
-// trägt die wirkliche Zeilenhöhe: Die ändert sich mit Skalierung des
-// Monitors, Editorschrift und Zoom, ein fester Abstand in Pixeln passt nur
-// bei 100 Prozent. Ohne Schreibmarke gilt die Maus, mit Höhe 0, damit ein
-// Fenster dort beginnt und die Höhe nicht als Zoom gelesen wird.
-// Nur im Hauptthread.
+﻿/// <summary>Schreibmarke des Editors in Bildschirmkoordinaten mit wirklicher Zeilenhöhe, für Fenster und Menüs an der
+/// Schreibmarke.</summary>
+/// <remarks>
+/// Schreibmarke des Editors in Bildschirmkoordinaten, für Fenster und Menüs an
+/// der Schreibmarke. Ihr Rechteck kommt aus GetGUIThreadInfo (rcCaret) und
+/// trägt die wirkliche Zeilenhöhe: Die ändert sich mit Skalierung des
+/// Monitors, Editorschrift und Zoom, ein fester Abstand in Pixeln passt nur
+/// bei 100 Prozent. Ohne Schreibmarke gilt die Maus, mit Höhe 0, damit ein
+/// Fenster dort beginnt und die Höhe nicht als Zoom gelesen wird.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Editor.Caret;
 
 interface
 

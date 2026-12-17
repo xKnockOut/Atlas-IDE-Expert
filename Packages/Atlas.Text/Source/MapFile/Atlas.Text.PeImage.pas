@@ -1,10 +1,12 @@
-﻿unit Atlas.Text.PeImage;
-
-// Liest den Kopf einer EXE, DLL oder BPL (Format PE/PE32+) aus ihren Bytes und
-// vergleicht ihn mit einer Map-Datei (#74): Passen Einsprungpunkt bzw. Länge
-// des Codes nicht zusammen, gehört die Map zu einem anderen Build, und eine
-// aufgelöste Absturzadresse wäre falsch. Ohne Windows-API, damit Server (MCP
-// resolve_address unter Linux) und Plugin denselben Vergleich nutzen.
+﻿/// <summary>Liest den PE-Kopf einer EXE, DLL oder BPL ohne Windows-API und prüft, ob eine Map-Datei zu diesem Build
+/// passt (#74).</summary>
+/// <remarks>
+/// Liest den Kopf einer EXE, DLL oder BPL (Format PE/PE32+) aus ihren Bytes und
+/// vergleicht ihn mit einer Map-Datei (#74): Passen Einsprungpunkt bzw. Länge
+/// des Codes nicht zusammen, gehört die Map zu einem anderen Build, und eine
+/// aufgelöste Absturzadresse wäre falsch. Ohne Windows-API, damit Server (MCP
+/// resolve_address unter Linux) und Plugin denselben Vergleich nutzen.</remarks>
+unit Atlas.Text.PeImage;
 
 interface
 

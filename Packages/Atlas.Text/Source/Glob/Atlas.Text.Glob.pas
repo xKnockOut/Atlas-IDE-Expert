@@ -1,23 +1,33 @@
-﻿unit Atlas.Text.Glob;
-
-// Glob-Vergleich für Pfade, gemeinsam für Server und Plugin (#2299): "*" steht für beliebig viele Zeichen innerhalb
-// eines Ordners, "**" für beliebig viele Ordner (auch keinen), "?" für ein Zeichen. Pfade und Muster gelten ohne
-// Groß-/Kleinschreibung, "\" und "/" sind gleich, ein führendes "/" oder "./" entfällt. Ein Muster auf "/" und ein
-// Muster ohne Platzhalter schließen alles darunter ein ("Packages/" und "Packages" passen auf
-// "Packages/A/B.pas"). Der Server nimmt es für exclude und die Optionen der Regeln
-// (Atlas.Common.Configuration.Contract.MatchesGlob), das Plugin für die Masken der Projektaufgaben
-// (Atlas.IDE.Build.Tasks.Masks).
+﻿/// <summary>Glob-Vergleich für Pfade (#2299) mit *, ** und ?, ohne Groß-/Kleinschreibung und mit beiden
+/// Pfadtrennern.</summary>
+/// <remarks>
+/// Glob-Vergleich für Pfade, gemeinsam für Server und Plugin (#2299): "*" steht für beliebig viele Zeichen innerhalb
+/// eines Ordners, "**" für beliebig viele Ordner (auch keinen), "?" für ein Zeichen. Pfade und Muster gelten ohne
+/// Groß-/Kleinschreibung, "\" und "/" sind gleich, ein führendes "/" oder "./" entfällt. Ein Muster auf "/" und ein
+/// Muster ohne Platzhalter schließen alles darunter ein ("Packages/" und "Packages" passen auf
+/// "Packages/A/B.pas"). Der Server nimmt es für exclude und die Optionen der Regeln
+/// (Atlas.Common.Configuration.Contract.MatchesGlob), das Plugin für die Masken der Projektaufgaben
+/// (Atlas.IDE.Build.Tasks.Masks).</remarks>
+unit Atlas.Text.Glob;
 
 interface
 
 type
   TTextGlob = class
   private
+    /// <summary>Passt das Musterzeichen auf APath[AIndex]? „?“ passt auf jedes Zeichen außer „/“; False hinter dem Ende
+    /// des Pfads. Pfad und Muster sind schon angeglichen (Kleinschreibung, „/“).</summary>
     class function CharMatches(APatternChar: Char; const APath: string; AIndex: Integer): Boolean; static;
+    /// <summary>Rest des Musters hinter „**“: passt auf null oder mehr ganze Ordner (bei „**/“ auch ohne Ordner) und
+    /// alles danach ab irgendeiner Stelle des Pfads.</summary>
     class function MatchAnyFolders(const APattern: string; APatternIndex: Integer; const APath: string;
       APathIndex: Integer): Boolean; static;
+    /// <summary>Rest des Musters hinter „*“: probiert jede Stelle ab APathIndex bis zum nächsten „/“, weil „*“ keinen
+    /// Ordnerwechsel überspringt.</summary>
     class function MatchAnyChars(const APattern: string; APatternIndex: Integer; const APath: string;
       APathIndex: Integer): Boolean; static;
+    /// <summary>Passt das Muster ab APatternIndex auf den Pfad ab APathIndex (beide 1-basiert) bis zum Ende? Rekursiv
+    /// über *, ** und ?.</summary>
     class function MatchAt(const APattern: string; APatternIndex: Integer; const APath: string;
       APathIndex: Integer): Boolean; static;
   public

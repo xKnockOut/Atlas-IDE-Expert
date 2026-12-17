@@ -1,15 +1,16 @@
-﻿unit Atlas.Text.Entities;
-
-// XML-Entities entschlüsseln (gemeinsam für Server und Plugin):
-// &lt; &gt; &amp; &quot; &apos; sowie numerische &#NN; und &#xNN;
-// (auch über U+FFFF als Surrogatpaar). Unbekanntes bleibt stehen.
-// Encode ist die Gegenrichtung für Text in HTML und XML: & < > " als Entity.
+﻿/// <summary>XML-Entities entschlüsseln (gemeinsam für Server und Plugin):
+/// &amp;lt; &amp;gt; &amp;amp; &amp;quot; &amp;apos; sowie numerische &amp;#NN; und &amp;#xNN;
+/// (auch über U+FFFF als Surrogatpaar). Unbekanntes bleibt stehen.
+/// Encode ist die Gegenrichtung für Text in HTML und XML: &amp; &lt; &gt; " als Entity.</summary>
+unit Atlas.Text.Entities;
 
 interface
 
 type
   TTextEntities = class
   public
+    /// <summary>Ersetzt die Entities &amp;lt; &amp;gt; &amp;amp; &amp;quot; &amp;apos; und Zahlenangaben (&amp;#65;
+    /// bzw. &amp;#x41;) durch ihre Zeichen; unbekannte oder ungültige Entities bleiben wörtlich stehen.</summary>
     class function Decode(const AText: string): string; static;
     /// <summary>Und-Zeichen, spitze Klammern und doppelte Anführungszeichen als Entity (Text und Attributwerte in
     /// HTML/XML).</summary>

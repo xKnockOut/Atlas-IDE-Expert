@@ -1,21 +1,23 @@
-﻿unit Atlas.ToolsApi.EditorBars.Order;
-
-// Reihenfolge der Leisten, die Atlas über bzw. unter dem Bereich des Editors
-// einhängt (Brotkrumenleiste der Datenbindung, Statusleiste, Designer-Leiste).
-// Sie stehen nicht im Eltern-Steuerelement des Editors („EditorPanel“),
-// sondern eine Ebene höher daneben: Im Designer reicht die Designfläche über
-// das ganze EditorPanel und lag samt Bildlaufleisten über Leisten darin.
-// Daneben stehen dort die Steuerelemente der IDE (Reiter oben, Statuszeile
-// unten); die VCL ordnet gleich ausgerichtete Geschwister nach ihrer Lage:
-// alTop nach Top (kleiner = weiter oben), alBottom nach der Unterkante
-// Top + Height (größer = weiter unten). Gleichstände entscheidet die VCL je
-// nach Aufrufer, darum vergibt dieser Kern nur verschiedene Werte.
-// - Order: kleiner = näher am Editor. Eigene Leisten stehen direkt am Editor,
-//   in Order, und zwischen Editor und allen fremden Steuerelementen derselben
-//   Seite.
-// - Ordered prüft das, Tops rechnet die Top-Werte, die die VCL beim nächsten
-//   Ausrichten in genau diese Reihenfolge bringt; fremde bleiben unverändert.
-// Reine Rechnung ohne VCL.
+﻿/// <summary>Feste Reihenfolge der Leisten, die Atlas über und unter dem Editor-Bereich neben den Steuerelementen der
+/// IDE einhängt.</summary>
+/// <remarks>
+/// Reihenfolge der Leisten, die Atlas über bzw. unter dem Bereich des Editors
+/// einhängt (Brotkrumenleiste der Datenbindung, Statusleiste, Designer-Leiste).
+/// Sie stehen nicht im Eltern-Steuerelement des Editors („EditorPanel“),
+/// sondern eine Ebene höher daneben: Im Designer reicht die Designfläche über
+/// das ganze EditorPanel und lag samt Bildlaufleisten über Leisten darin.
+/// Daneben stehen dort die Steuerelemente der IDE (Reiter oben, Statuszeile
+/// unten); die VCL ordnet gleich ausgerichtete Geschwister nach ihrer Lage:
+/// alTop nach Top (kleiner = weiter oben), alBottom nach der Unterkante
+/// Top + Height (größer = weiter unten). Gleichstände entscheidet die VCL je
+/// nach Aufrufer, darum vergibt dieser Kern nur verschiedene Werte.
+/// - Order: kleiner = näher am Editor. Eigene Leisten stehen direkt am Editor,
+///   in Order, und zwischen Editor und allen fremden Steuerelementen derselben
+///   Seite.
+/// - Ordered prüft das, Tops rechnet die Top-Werte, die die VCL beim nächsten
+///   Ausrichten in genau diese Reihenfolge bringt; fremde bleiben unverändert.
+/// Reine Rechnung ohne VCL.</remarks>
+unit Atlas.ToolsApi.EditorBars.Order;
 
 interface
 
@@ -33,6 +35,7 @@ type
     Order: Integer;
     Top: Integer;
     Height: Integer;
+    /// <summary>Geschwister mit Lage (Top, Height in Pixeln); AOrder zählt nur bei eigenen Leisten (AOwn).</summary>
     class function Create(AOwn: Boolean; AOrder, ATop, AHeight: Integer): TAtlasBarDockItem; static;
   end;
 
@@ -40,8 +43,11 @@ type
   TAtlasBarDockPlace = record
     Side: TAtlasBarSide;
     Order: Integer;
+    /// <summary>Kein Platz neben dem Editor (Order -1): Die Leisten ordnet der Dienst selbst ein.</summary>
     class function None: TAtlasBarDockPlace; static;
+    /// <summary>Platz auf der Seite ASide mit der Reihenfolge AOrder (kleiner = näher am Editor).</summary>
     class function Create(ASide: TAtlasBarSide; AOrder: Integer): TAtlasBarDockPlace; static;
+    /// <summary>Stehen die Leisten neben dem Editor (Order &gt;= 0)?</summary>
     function Docked: Boolean;
   end;
 

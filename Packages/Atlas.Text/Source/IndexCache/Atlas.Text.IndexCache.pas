@@ -1,13 +1,15 @@
-﻿unit Atlas.Text.IndexCache;
-
-// Grundbausteine des Index-Caches des Servers (Format und Schreiben in
-// Atlas.Common.Index.Cache), gemeinsam für Server und Plugin: Die
-// Willkommensseite liest die Units eines Caches ohne laufenden Server.
-// Kopf: Kennung "ATLASIDX", Formatversion, 4 Byte Prüfsumme (FNV-1a, 32 Bit,
-// über alles dahinter, niederwertiges Byte zuerst). Werte: Zahlen mit
-// variabler Länge (7 Bit je Byte), Verweise in die Texttabelle, Listen als
-// Anzahl und Einträge. Jede Überschreitung löst EIndexCacheFormat aus; der
-// Aufrufer fängt sie und nennt den Grund selbst.
+﻿/// <summary>Grundbausteine des Index-Caches (Kopf, Prüfsumme, Lesen der Werte), damit auch das Plugin einen Cache ohne
+/// Server lesen kann.</summary>
+/// <remarks>
+/// Grundbausteine des Index-Caches des Servers (Format und Schreiben in
+/// Atlas.Common.Index.Cache), gemeinsam für Server und Plugin: Die
+/// Willkommensseite liest die Units eines Caches ohne laufenden Server.
+/// Kopf: Kennung "ATLASIDX", Formatversion, 4 Byte Prüfsumme (FNV-1a, 32 Bit,
+/// über alles dahinter, niederwertiges Byte zuerst). Werte: Zahlen mit
+/// variabler Länge (7 Bit je Byte), Verweise in die Texttabelle, Listen als
+/// Anzahl und Einträge. Jede Überschreitung löst EIndexCacheFormat aus; der
+/// Aufrufer fängt sie und nennt den Grund selbst.</remarks>
+unit Atlas.Text.IndexCache;
 
 interface
 
@@ -33,7 +35,10 @@ type
     class function Checksum(const AData: TBytes; AFrom, ATo: Integer): Cardinal; static;
     /// <summary>Löst EIndexCacheFormat aus.</summary>
     class procedure Fail; static;
+    /// <summary>Nächstes Byte; EIndexCacheFormat hinter Limit.</summary>
     function ReadByte: Byte;
+    /// <summary>Zahl mit variabler Länge (7 Bit je Byte, niederwertige zuerst); EIndexCacheFormat bei zu langer Folge
+    /// oder Ende der Daten.</summary>
     function ReadVar: UInt64;
     /// <summary>Anzahl; mehr als Limit Einträge kann es nicht geben.</summary>
     function ReadCount: Integer;
@@ -41,10 +46,13 @@ type
     function ReadNumber: Integer;
     /// <summary>Ganzzahl mit Vorzeichen im niedrigsten Bit.</summary>
     function ReadInt: Int64;
+    /// <summary>Wie ReadInt, aber EIndexCacheFormat, wenn der Wert nicht in 32 Bit passt.</summary>
     function ReadInt32: Integer;
     /// <summary>Eintrag der Texttabelle AStrings.</summary>
     function ReadString(const AStrings: TArray<string>): string;
+    /// <summary>Liste von Verweisen in die Texttabelle AStrings: Anzahl, dann die Einträge.</summary>
     function ReadList(const AStrings: TArray<string>): TArray<string>;
+    /// <summary>Überspringt ACount Bytes; EIndexCacheFormat bei negativer Zahl oder über Limit hinaus.</summary>
     procedure Skip(ACount: Integer);
     /// <summary>Liste von Zahlen bzw. Textverweisen überspringen.</summary>
     procedure SkipList;

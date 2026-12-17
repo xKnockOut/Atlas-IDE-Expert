@@ -1,30 +1,32 @@
-﻿unit Atlas.ToolsApi.Outline.Cache;
-
-// Gemeinsamer Stand der Gliederung je Datei für das Gliederungsfenster (#537)
-// und die Brotkrumenleiste (#590): Refresh gleicht den Puffer der aktiven
-// Ansicht mit dem Server ab und holt textDocument/documentSymbol, aber nur
-// beim ersten Mal, nach einer Tipppause (neue Version aus
-// TAtlasEditorSnapshots) oder nach einem Fehlschlag in Abständen. Caret-
-// Bewegung löst nie eine Anfrage aus. Bleibt die Antwort leer, obwohl es
-// vorher Knoten gab (Syntaxfehler), bleibt der letzte gültige Stand. Die
-// letzten Dateien bleiben gemerkt, ein Wechsel zurück fragt nicht neu.
-// Antwortet der Server nicht rechtzeitig (ELspClientError), ist das kein
-// Fehler des Aufrufers: Der alte Stand bleibt, später neu versuchen. Die
-// Ausnahme darf nicht bis in den Takt von Brotkrumen und mitlaufendem Kopf
-// laufen, sonst zählte sie dort für die Absturzsicherung.
-// Während einer Abfrage (Sitzung holen, Server starten, auf documentSymbol
-// warten) kann der Manager alle Stände vergessen oder ein weiterer Takt
-// einsteigen; Entfernen und Leeren hält TAtlasOutlineLoadGuard bis zum Ende
-// der Abfrage zurück, damit der ladende Eintrag gültig bleibt.
-// documentSymbol selbst läuft im Hintergrund (TAtlasBackgroundRequest),
-// höchstens eine Anfrage zugleich; die Antwort gilt nur für den Eintrag und
-// die Version, für die gefragt wurde. Der Hauptthread wartet nie auf die
-// Antwort, sonst hinge jeder Reiterwechsel bis zur Zeitgrenze.
-// Mit WithInterfaces holt derselbe Abruf danach atlas.server.interfaceMethods
-// (#1785, Interface-Marke der Brotkrumen); ohne Antwort (älterer Server,
-// Zeitgrenze) bleibt die Liste leer, die Gliederung gilt trotzdem. Wird die
-// Marke eingeschaltet, fragt der nächste Takt einmal neu.
-// Nur im Hauptthread.
+﻿/// <summary>Gemeinsamer Stand der Gliederung je Datei für Gliederungsfenster und Brotkrumenleiste (#537,
+/// #590).</summary>
+/// <remarks>
+/// Gemeinsamer Stand der Gliederung je Datei für das Gliederungsfenster (#537)
+/// und die Brotkrumenleiste (#590): Refresh gleicht den Puffer der aktiven
+/// Ansicht mit dem Server ab und holt textDocument/documentSymbol, aber nur
+/// beim ersten Mal, nach einer Tipppause (neue Version aus
+/// TAtlasEditorSnapshots) oder nach einem Fehlschlag in Abständen. Caret-
+/// Bewegung löst nie eine Anfrage aus. Bleibt die Antwort leer, obwohl es
+/// vorher Knoten gab (Syntaxfehler), bleibt der letzte gültige Stand. Die
+/// letzten Dateien bleiben gemerkt, ein Wechsel zurück fragt nicht neu.
+/// Antwortet der Server nicht rechtzeitig (ELspClientError), ist das kein
+/// Fehler des Aufrufers: Der alte Stand bleibt, später neu versuchen. Die
+/// Ausnahme darf nicht bis in den Takt von Brotkrumen und mitlaufendem Kopf
+/// laufen, sonst zählte sie dort für die Absturzsicherung.
+/// Während einer Abfrage (Sitzung holen, Server starten, auf documentSymbol
+/// warten) kann der Manager alle Stände vergessen oder ein weiterer Takt
+/// einsteigen; Entfernen und Leeren hält TAtlasOutlineLoadGuard bis zum Ende
+/// der Abfrage zurück, damit der ladende Eintrag gültig bleibt.
+/// documentSymbol selbst läuft im Hintergrund (TAtlasBackgroundRequest),
+/// höchstens eine Anfrage zugleich; die Antwort gilt nur für den Eintrag und
+/// die Version, für die gefragt wurde. Der Hauptthread wartet nie auf die
+/// Antwort, sonst hinge jeder Reiterwechsel bis zur Zeitgrenze.
+/// Mit WithInterfaces holt derselbe Abruf danach atlas.server.interfaceMethods
+/// (#1785, Interface-Marke der Brotkrumen); ohne Antwort (älterer Server,
+/// Zeitgrenze) bleibt die Liste leer, die Gliederung gilt trotzdem. Wird die
+/// Marke eingeschaltet, fragt der nächste Takt einmal neu.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Outline.Cache;
 
 interface
 
@@ -54,7 +56,11 @@ type
 
   TAtlasIdeOutlineCache = class
   public
+    /// <summary>Legt Ablage, Ladeschutz und Hintergrundanfrage an (mehrfacher Aufruf schadet nicht). ASessionOf liefert
+    /// die laufende Sitzung des Servers, nil ohne.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>); static;
+    /// <summary>Wartet eine laufende Anfrage ab (ihre Antwort verfällt) und gibt den ganzen Stand frei; danach liefert
+    /// Refresh nichts mehr.</summary>
     class procedure Uninstall; static;
     /// <summary>Stand für AView; fragt den Server nur, wenn nötig (siehe oben).</summary>
     class function Refresh(const AView: IOTAEditView): TAtlasOutlineSnapshot; static;

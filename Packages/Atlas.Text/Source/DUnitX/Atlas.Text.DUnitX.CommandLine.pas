@@ -1,11 +1,13 @@
-﻿unit Atlas.Text.DUnitX.CommandLine;
-
-// Befehlszeile eines DUnitX-Testprogramms, gemeinsam für Server und Plugin (#69, #585): volle Namen für --run
-// (Unit.Fixture.Methode, bei [TestCase] Unit.Fixture.Methode.Fall) und die Argumente eines Laufs. --run
-// (TNameFilter von DUnitX) trifft einen Test, wenn ein Name ein Anfang des vollen Namens seiner Fixture oder genau
-// sein voller Name ist; RunNames bildet darum Namen, die genau das Gewählte treffen. Fixtures und Tests liest
-// Atlas.Text.DUnitX aus dem Quelltext. Passen die Namen nicht in --run (zu lang für die Befehlszeile oder ein Komma im
-// Namen, #2400), stehen sie in einer Datei für --runlist, ein Name je Zeile.
+﻿/// <summary>Bildet die Befehlszeile eines DUnitX-Testprogramms (#69, #585): volle Testnamen für --run und die Argumente
+/// eines Laufs.</summary>
+/// <remarks>
+/// Befehlszeile eines DUnitX-Testprogramms, gemeinsam für Server und Plugin (#69, #585): volle Namen für --run
+/// (Unit.Fixture.Methode, bei [TestCase] Unit.Fixture.Methode.Fall) und die Argumente eines Laufs. --run
+/// (TNameFilter von DUnitX) trifft einen Test, wenn ein Name ein Anfang des vollen Namens seiner Fixture oder genau
+/// sein voller Name ist; RunNames bildet darum Namen, die genau das Gewählte treffen. Fixtures und Tests liest
+/// Atlas.Text.DUnitX aus dem Quelltext. Passen die Namen nicht in --run (zu lang für die Befehlszeile oder ein Komma im
+/// Namen, #2400), stehen sie in einer Datei für --runlist, ein Name je Zeile.</remarks>
+unit Atlas.Text.DUnitX.CommandLine;
 
 interface
 
