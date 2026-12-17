@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Help.Topics.Texts;
-
-// Oberflächentexte des Moduls Hilfe (#1886) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Moduls Hilfe auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Hilfe (#1886) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Help.Topics.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasHelpStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasHelpTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasHelpTextId; const AArgs: array of const): string; static;

@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.Sheet;
-
-// Rechte Seite des Fensters „Atlas-Doku“ (#2430) ohne VCL: setzt aus einer Seite von atlas/docPage eine Doku, die
-// der Doku-Satz wie im Hover zeigt (TAtlasDocView). Vorn die Signatur als Delphi-Code und die Beschreibung; dann die
-// Abschnitte der XMLDoc; darunter als Tabellen Vorfahren, Interfaces, Nachfahren, Typen, Routinen, Mitglieder und
-// Überladungen. Namen sind Verweise (Lauf Ref): Location.Name ist der Pfad der Seite ("TTyp.Mitglied"),
-// Location.UnitName die Unit; das Fenster wählt damit den Knoten im Baum.
+﻿/// <summary>Setzt eine Seite von atlas/docPage ohne VCL als Doku für die rechte Seite des Fensters
+/// „Atlas-Doku“.</summary>
+/// <remarks>
+/// Rechte Seite des Fensters „Atlas-Doku“ (#2430) ohne VCL: setzt aus einer Seite von atlas/docPage eine Doku, die
+/// der Doku-Satz wie im Hover zeigt (TAtlasDocView). Vorn die Signatur als Delphi-Code und die Beschreibung; dann die
+/// Abschnitte der XMLDoc; darunter als Tabellen Vorfahren, Interfaces, Nachfahren, Typen, Routinen, Mitglieder und
+/// Überladungen. Namen sind Verweise (Lauf Ref): Location.Name ist der Pfad der Seite ("TTyp.Mitglied"),
+/// Location.UnitName die Unit; das Fenster wählt damit den Knoten im Baum.</remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.Sheet;
 
 interface
 

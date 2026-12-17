@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.History;
-
-// Verlauf des Fensters „Atlas-Doku“ (#2430): Zurück und Vor wie im Browser (Maustasten 4/5, Alt+←/→). Eine neue
-// Seite verwirft, was vor der aktuellen lag; dieselbe Seite noch einmal ändert nichts. Höchstens cMaxEntries
-// Einträge, die ältesten fallen weg.
+﻿/// <summary>Verlauf des Fensters „Atlas-Doku“ mit Zurück und Vor wie im Browser.</summary>
+/// <remarks>
+/// Verlauf des Fensters „Atlas-Doku“ (#2430): Zurück und Vor wie im Browser (Maustasten 4/5, Alt+←/→). Eine neue
+/// Seite verwirft, was vor der aktuellen lag; dieselbe Seite noch einmal ändert nichts. Höchstens cMaxEntries
+/// Einträge, die ältesten fallen weg.</remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.History;
 
 interface
 
@@ -17,17 +18,23 @@ type
     FEntries: TArray<TAtlasDocAddress>;
     FIndex: Integer;
   public
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     /// <summary>AAddress besucht (nicht über Zurück bzw. Vor).</summary>
     procedure Visit(const AAddress: TAtlasDocAddress);
+    /// <summary>Gibt es eine Seite vor der aktuellen?</summary>
     function CanGoBack: Boolean;
+    /// <summary>Gibt es eine Seite hinter der aktuellen (nach Zurück)?</summary>
     function CanGoForward: Boolean;
     /// <summary>Eine Seite zurück; False am Anfang.</summary>
     function GoBack(out AAddress: TAtlasDocAddress): Boolean;
+    /// <summary>Eine Seite vor; False am Ende.</summary>
     function GoForward(out AAddress: TAtlasDocAddress): Boolean;
     /// <summary>Aktuelle Seite; leer ohne.</summary>
     function Current: TAtlasDocAddress;
+    /// <summary>Verwirft alle Einträge (neuer Baum).</summary>
     procedure Clear;
+    /// <summary>Anzahl der Einträge, höchstens cMaxEntries.</summary>
     function Count: Integer;
   end;
 

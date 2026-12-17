@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Help.UnitDocs.Adapters.Profile;
-
-// Abschnitt „Doku“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas/docPage über Run (die Shell
-// reicht TAtlasIdeHost.RunRequestAsync mit dem Scope des Moduls herein: Antwort im Hauptthread, nach dem Abmelden
-// keine mehr). Ohne Server antwortet der Abschnitt sofort mit Hinweis.
+﻿/// <summary>Abschnitt „Doku“ des Reiters „Atlas“ als IAtlasUnitProfileSection.</summary>
+/// <remarks>
+/// Abschnitt „Doku“ des Reiters „Atlas“ (#2654) als IAtlasUnitProfileSection: fragt atlas/docPage über Run (die Shell
+/// reicht TAtlasIdeHost.RunRequestAsync mit dem Scope des Moduls herein: Antwort im Hauptthread, nach dem Abmelden
+/// keine mehr). Ohne Server antwortet der Abschnitt sofort mit Hinweis.</remarks>
+unit Atlas.IDE.Help.UnitDocs.Adapters.Profile;
 
 interface
 
@@ -19,9 +20,13 @@ type
   private
     FRun: TAtlasHelpDocsRun;
   public
+    /// <summary>Abschnitt, der über ARun fragt; ARun = nil heißt ohne Server (sofort ein Hinweis).</summary>
     constructor Create(const ARun: TAtlasHelpDocsRun);
+    /// <inheritdoc/>
     function Info: TAtlasUnitProfileSectionInfo;
+    /// <inheritdoc/>
     procedure Load(const AFileName: string; const ADone: TAtlasUnitProfileDone);
+    /// <inheritdoc/>
     procedure Act(const AFileName: string);
   end;
 

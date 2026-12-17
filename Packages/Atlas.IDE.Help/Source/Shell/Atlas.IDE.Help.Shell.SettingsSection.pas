@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Help.Shell.SettingsSection;
-
-// Abschnitt „Allgemein“ des Moduls Hilfe im Optionsdialog (#1886): Modulschalter help.enabled und Quelle
-// der Hilfe (help.source: GitHub-Doku zur installierten Version oder installierte HTML-Seiten), dazu das Fenster
-// „Atlas-Doku“ (#2430: help.docBrowser, help.docBrowser.linkWithEditor, help.docBrowser.visibility).
+﻿/// <summary>Abschnitt „Allgemein“ des Moduls Hilfe im Optionsdialog.</summary>
+/// <remarks>
+/// Abschnitt „Allgemein“ des Moduls Hilfe im Optionsdialog (#1886): Modulschalter help.enabled und Quelle
+/// der Hilfe (help.source: GitHub-Doku zur installierten Version oder installierte HTML-Seiten), dazu das Fenster
+/// „Atlas-Doku“ (#2430: help.docBrowser, help.docBrowser.linkWithEditor, help.docBrowser.visibility).</remarks>
+unit Atlas.IDE.Help.Shell.SettingsSection;
 
 interface
 

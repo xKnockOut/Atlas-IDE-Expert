@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.Outline;
-
-// Baum des Fensters „Atlas-Doku“ (#2430) ohne VCL: Units aus atlas/docTree, darunter Typen und Routinen der
-// Unit-Seite, darunter die Mitglieder der Typ-Seite. Hat die Gruppe mehrere Projekte, stehen die Projekte oben und
-// ihre Units darunter (Groups); eine Unit mehrerer Projekte steht unter jedem. Die Ordneransicht (#3885, FolderLayout)
-// setzt Ordner aus den Dateipfaden dazwischen; sie kommt aus TDocFolders (Atlas.Text) wie der Baum der Doku-Webseite.
-// Seiten lädt das Fenster beim Aufklappen nach (AddPage). Filter „Nur undokumentiert“ und Sichtbarkeit
-// (help.docBrowser.visibility) wirken hier; dazu Kennzahlen der Statuszeile, der Weg von der Unit zu einer Seite
-// (Auswahl im Baum) und die Auflösung von Verweisen der Doku.
+﻿/// <summary>Baum des Fensters „Atlas-Doku“ ohne VCL: Units, Typen und Mitglieder, gefiltert, flach, nach Projekt oder
+/// Ordner.</summary>
+/// <remarks>
+/// Baum des Fensters „Atlas-Doku“ (#2430) ohne VCL: Units aus atlas/docTree, darunter Typen und Routinen der
+/// Unit-Seite, darunter die Mitglieder der Typ-Seite. Hat die Gruppe mehrere Projekte, stehen die Projekte oben und
+/// ihre Units darunter (Groups); eine Unit mehrerer Projekte steht unter jedem. Die Ordneransicht (#3885, FolderLayout)
+/// setzt Ordner aus den Dateipfaden dazwischen; sie kommt aus TDocFolders (Atlas.Text) wie der Baum der Doku-Webseite.
+/// Seiten lädt das Fenster beim Aufklappen nach (AddPage). Filter „Nur undokumentiert“ und Sichtbarkeit
+/// (help.docBrowser.visibility) wirken hier; dazu Kennzahlen der Statuszeile, der Weg von der Unit zu einer Seite
+/// (Auswahl im Baum) und die Auflösung von Verweisen der Doku.</remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.Outline;
 
 interface
 
@@ -74,12 +76,22 @@ type
     FOnlyUndocumented: Boolean;
     FVisibility: string;
     FByFolder: Boolean;
+    /// <summary>Zeigt die Sichtbarkeit (Visibility) den Eintrag AItem?</summary>
     function Visible(const AItem: TAtlasDocItem): Boolean;
+    /// <summary>Gehört AItem in den Baum: sichtbar und mit „Nur undokumentiert“ selbst undokumentiert bzw. ein Typ mit
+    /// undokumentierten Mitgliedern?</summary>
     function Wanted(const AItem: TAtlasDocItem; AIsType: Boolean; const AAddress: TAtlasDocAddress): Boolean;
+    /// <summary>Hat die geladene Seite des Typs AAddress ein sichtbares undokumentiertes Mitglied? Ohne Seite True,
+    /// damit der Typ bleibt.</summary>
     function HasUndocumentedMembers(const AAddress: TAtlasDocAddress): Boolean;
+    /// <summary>Fügt AList die gewollten Einträge AItems als Knoten an; APrefix ist der Pfad darüber ('' bei Units),
+    /// AFileName die Datei der Unit.</summary>
     procedure AddWanted(AList: TList<TAtlasDocNode>; const AItems: TArray<TAtlasDocItem>;
       const AUnitName, APrefix: string; AIsType: Boolean; const AFileName: string);
+    /// <summary>Adresse des Typs bzw. der Routine AName auf einer geladenen Unit-Seite; leer, wenn keine ihn
+    /// enthält.</summary>
     function LoadedItem(const AName: string): TAtlasDocAddress;
+    /// <summary>Datei der Unit AUnitName aus dem Baum; '' für eine unbekannte Unit.</summary>
     function FileOfUnit(const AUnitName: string): string;
     /// <summary>Ordner und Units der Units an den Stellen APositions (in FTree.Units) in ALayout; Knoten der Ordner
     /// eindeutig je AScope (Projektdatei bzw. ''). Ergebnis sind die Knoten der obersten Ebene.</summary>
@@ -88,12 +100,16 @@ type
     /// <summary>Stellen der Units von AProject in FTree.Units (nur bekannte).</summary>
     function PositionsOf(const AProject: TAtlasDocProjectEntry): TArray<Integer>;
   public
+    /// <summary>Leerer Baum mit Sichtbarkeit public.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neue Antwort von atlas/docTree; verwirft geladene Seiten.</summary>
     procedure SetTree(const ATree: TAtlasDocTreeInfo);
+    /// <summary>Merkt die Seite APage unter ihrer Adresse; eine ältere Seite derselben Adresse wird ersetzt.</summary>
     procedure AddPage(const APage: TAtlasDocPage);
+    /// <summary>Geladene Seite zu AAddress; False, solange sie fehlt.</summary>
     function TryPage(const AAddress: TAtlasDocAddress; out APage: TAtlasDocPage): Boolean;
+    /// <summary>Ist die Seite zu AAddress geladen?</summary>
     function HasPage(const AAddress: TAtlasDocAddress): Boolean;
     /// <summary>Adressen der geladenen Seiten.</summary>
     function PageAddresses: TArray<TAtlasDocAddress>;
@@ -125,14 +141,18 @@ type
     /// <summary>Seite zu einem Verweis der Doku: AName "TTyp", "TTyp.Mitglied" oder ein Unit-Name, AUnitName die Unit
     /// des Ziels ('' = unbekannt: Unit gleichen Namens bzw. Typ einer geladenen Unit-Seite).</summary>
     function ResolveLink(const AName, AUnitName: string): TAtlasDocAddress;
+    /// <summary>Zahlen für die Zeile unter dem Baum: Units, Deklarationen und Abdeckung in Prozent aus dem letzten
+    /// Baum.</summary>
     function Status: TAtlasDocOutlineStatus;
     /// <summary>Die Unit kennt der Baum.</summary>
     function KnowsUnit(const AUnitName: string): Boolean;
+    /// <summary>Nur undokumentierte Einträge zeigen („Nur undokumentiert“).</summary>
     property OnlyUndocumented: Boolean read FOnlyUndocumented write FOnlyUndocumented;
     /// <summary>published, public, protected oder all; Unbekanntes gilt wie public.</summary>
     property Visibility: string read FVisibility write FVisibility;
     /// <summary>Ordneransicht statt flach nach Projekt (#3885, gemerkt in ui.docBrowserByFolder).</summary>
     property ByFolder: Boolean read FByFolder write FByFolder;
+    /// <summary>Letzte Antwort von atlas/docTree.</summary>
     property Tree: TAtlasDocTreeInfo read FTree;
   end;
 
@@ -144,6 +164,8 @@ type
     cRankProtected = 2;
     cRankPrivate = 3;
   public
+    /// <summary>Rang der Sichtbarkeit AVisibility; Text mit private bzw. protected zählt als solcher, Unbekanntes und
+    /// '' wie public.</summary>
     class function Rank(const AVisibility: string): Integer; static;
     /// <summary>Höchster Rang, den die Einstellung AVisibility zeigt.</summary>
     class function Limit(const AVisibility: string): Integer; static;

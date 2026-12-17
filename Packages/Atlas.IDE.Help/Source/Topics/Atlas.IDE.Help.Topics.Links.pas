@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Help.Topics.Links;
-
-// Ziele der F1-Hilfe (#1886, Modul Hilfe), ohne VCL und Open Tools API:
-// - Regel: docs/Regeln.md bzw. docs/en/Rules.md mit dem Anker der Regel-ID (<a id="regel">).
-// - Einstellung: docs/Einstellungen.md bzw. docs/en/Settings.md mit dem Anker setting-<Schlüssel>, den
-//   Tools/Update-ConfigDoc.ps1 je Schlüssel schreibt.
-// - Atlas-Fenster: Seite unter docs/features/<de|en>/ mit dem Anker window-<Kennung> (Tabelle cWindows, Kennung =
-//   Identifier des Dockfensters); die Optionsseite ohne Einstellung unter dem Fokus öffnet die Seite Einstellungen.
-// Online: Datei im Repository zum Versionstag (v<Version>, ohne Version main). Lokal: die Seite im Ordner Doku, die
-// Tools/Build-Docs.ps1 erzeugt (flach, Funktion-<Name>.html bzw. Feature-<Name>.html). Tools/Check-HelpAnchors.ps1
-// prüft, dass jedes Ziel der Tabelle in beiden Sprachen existiert.
+﻿/// <summary>Ziele der F1-Hilfe ohne VCL und Open Tools API: Seite und Anker zu Regel, Einstellung und
+/// Fenster.</summary>
+/// <remarks>
+/// Ziele der F1-Hilfe (#1886, Modul Hilfe), ohne VCL und Open Tools API:
+/// - Regel: docs/Regeln.md bzw. docs/en/Rules.md mit dem Anker der Regel-ID (&lt;a id="regel"&gt;).
+/// - Einstellung: docs/Einstellungen.md bzw. docs/en/Settings.md mit dem Anker setting-&lt;Schlüssel&gt;, den
+///   Tools/Update-ConfigDoc.ps1 je Schlüssel schreibt.
+/// - Atlas-Fenster: Seite unter docs/features/&lt;de|en&gt;/ mit dem Anker window-&lt;Kennung&gt; (Tabelle cWindows,
+///   Kennung = Identifier des Dockfensters); die Optionsseite ohne Einstellung unter dem Fokus öffnet die Seite
+/// Einstellungen. Online: Datei im Repository zum Versionstag (v&lt;Version&gt;, ohne Version main). Lokal: die Seite
+/// im Ordner Doku, die Tools/Build-Docs.ps1 erzeugt (flach, Funktion-&lt;Name&gt;.html bzw. Feature-&lt;Name&gt;.html).
+/// Tools/Check-HelpAnchors.ps1 prüft, dass jedes Ziel der Tabelle in beiden Sprachen existiert.</remarks>
+unit Atlas.IDE.Help.Topics.Links;
 
 interface
 

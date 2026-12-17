@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Contract;
-
-// Vertrag des Fensters „Atlas-Doku“ (#2430): Daten der Antworten von atlas/docTree, atlas/docPage, atlas/docSearch
-// und atlas/docServe (#2429) als Records und IAtlasDocBrowserProtocol, das Parameter baut, Antworten liest und die
-// Stelle im Editor einer Seite zuordnet. Die Ansicht (Hosting) sieht nur diese Unit; das Protokoll stellt die Shell
-// bereit (Atlas.IDE.Help.DocBrowser.Providers.Protocol).
+﻿/// <summary>Vertrag des Fensters „Atlas-Doku“: Records der Doku-Antworten und das Protokoll
+/// IAtlasDocBrowserProtocol.</summary>
+/// <remarks>
+/// Vertrag des Fensters „Atlas-Doku“ (#2430): Daten der Antworten von atlas/docTree, atlas/docPage, atlas/docSearch
+/// und atlas/docServe (#2429) als Records und IAtlasDocBrowserProtocol, das Parameter baut, Antworten liest und die
+/// Stelle im Editor einer Seite zuordnet. Die Ansicht (Hosting) sieht nur diese Unit; das Protokoll stellt die Shell
+/// bereit (Atlas.IDE.Help.DocBrowser.Providers.Protocol).</remarks>
+unit Atlas.IDE.Help.DocBrowser.Contract;
 
 interface
 
@@ -22,7 +24,10 @@ type
   TAtlasDocAddress = record
     UnitName: string;
     Path: string;
+    /// <summary>Adresse aus Unit-Name und Pfad in der Unit ("TTyp" bzw. "TTyp.Mitglied"; '' = die Unit
+    /// selbst).</summary>
     class function Create(const AUnitName, APath: string): TAtlasDocAddress; static;
+    /// <summary>Keine Unit angegeben, die Adresse zeigt auf keine Seite.</summary>
     function IsEmpty: Boolean;
     /// <summary>Gleiche Unit und gleicher Pfad, Groß-/Kleinschreibung egal.</summary>
     function SameAs(const AOther: TAtlasDocAddress): Boolean;
@@ -41,6 +46,7 @@ type
     /// <summary>published, public, protected, private; '' unbekannt.</summary>
     Visibility: string;
     Line: Integer;
+    /// <summary>Hat der Eintrag eine Kurzdoku?</summary>
     function Documented: Boolean;
   end;
 
@@ -94,6 +100,7 @@ type
   TAtlasDocSkeleton = record
     Line: Integer;
     Lines: TArray<string>;
+    /// <summary>Gibt es ein Gerüst, das „Doku anlegen“ einfügen kann?</summary>
     function Exists: Boolean;
   end;
 
@@ -120,7 +127,9 @@ type
     Members: TArray<TAtlasDocItem>;
     Overloads: TArray<TAtlasDocItem>;
     Skeleton: TAtlasDocSkeleton;
+    /// <summary>Ist die Seite die einer Unit (Pfad leer)?</summary>
     function IsUnit: Boolean;
+    /// <summary>Adresse dieser Seite aus Unit-Name und Pfad.</summary>
     function Address: TAtlasDocAddress;
   end;
 
@@ -133,6 +142,7 @@ type
     Match: string;
     Summary: string;
     Line: Integer;
+    /// <summary>Adresse der Seite, auf die der Treffer zeigt.</summary>
     function Address: TAtlasDocAddress;
   end;
 
@@ -145,14 +155,20 @@ type
   /// <summary>Parameter und Antworten der Anfragen des Doku-Browsers; AVisibility wie help.docBrowser.visibility.
   /// </summary>
   IAtlasDocBrowserProtocol = interface
+    /// <summary>Parameter von atlas/docTree mit der Sichtbarkeit AVisibility; AExpectedProject ist die .dproj, deren
+    /// Baum das Fenster erwartet ('' = beliebig).</summary>
     ['{4C2E7A19-6B3D-4F58-9A1E-0D7C5B82E643}']
     function TreeParams(const AVisibility, AExpectedProject: string): string;
+    /// <summary>Parameter von atlas/docPage für die Seite AAddress mit der Sichtbarkeit AVisibility.</summary>
     function PageParams(const AAddress: TAtlasDocAddress; const AVisibility: string): string;
+    /// <summary>Parameter von atlas/docSearch für AQuery mit höchstens ALimit Treffern und der Sichtbarkeit
+    /// AVisibility.</summary>
     function SearchParams(const AQuery: string; ALimit: Integer; const AVisibility: string): string;
     /// <summary>False bei Fehler oder unlesbarer Antwort.</summary>
     function ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean;
     /// <summary>False bei Fehler, unlesbarer Antwort oder null (Seite gibt es nicht).</summary>
     function ParsePage(const AAnswer: string; out APage: TAtlasDocPage): Boolean;
+    /// <summary>Liest die Antwort von atlas/docSearch in AResult; False, wenn sie keine Trefferliste enthält.</summary>
     function ParseSearch(const AAnswer: string; out AResult: TAtlasDocSearchResult): Boolean;
     /// <summary>Adresse der Startseite aus der Antwort von atlas/docServe; False ohne.</summary>
     function ParseServeUrl(const AAnswer: string; out AUrl: string): Boolean;
