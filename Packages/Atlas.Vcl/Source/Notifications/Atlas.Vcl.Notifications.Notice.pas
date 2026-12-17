@@ -1,14 +1,16 @@
-﻿unit Atlas.Vcl.Notifications.Notice;
-
-// Nicht modaler Hinweis mit Aktionen (zuerst für #512 „uses nachziehen“): ein
-// kleines Fenster unten rechts im IDE-Fenster mit Überschrift (fett), Text
-// (gedämpft, auch mehrzeilig) und einer Zeile Aktionen als Links, getrennt
-// durch „ · “. Es nimmt dem Editor nie den Fokus (TAtlasPopupWindow) und
-// verschwindet nach VisibleMs von selbst, solange die Maus nicht darüber
-// steht; „×“ schließt sofort. Ein Klick auf eine Aktion schließt den Hinweis
-// und meldet ihre Nummer an OnAction. Die Benachrichtigungszentrale (#601)
-// bleibt der Ort zum Nachlesen; dieser Hinweis ist ihre eigene Einblendung
-// für Quellen im Verhalten Show.
+﻿/// <summary>Nicht modaler Hinweis unten rechts im IDE-Fenster mit Überschrift, Text und einer Zeile Aktionen als
+/// Links.</summary>
+/// <remarks>
+/// Nicht modaler Hinweis mit Aktionen (zuerst für #512 „uses nachziehen“): ein
+/// kleines Fenster unten rechts im IDE-Fenster mit Überschrift (fett), Text
+/// (gedämpft, auch mehrzeilig) und einer Zeile Aktionen als Links, getrennt
+/// durch „ · “. Es nimmt dem Editor nie den Fokus (TAtlasPopupWindow) und
+/// verschwindet nach VisibleMs von selbst, solange die Maus nicht darüber
+/// steht; „×“ schließt sofort. Ein Klick auf eine Aktion schließt den Hinweis
+/// und meldet ihre Nummer an OnAction. Die Benachrichtigungszentrale (#601)
+/// bleibt der Ort zum Nachlesen; dieser Hinweis ist ihre eigene Einblendung
+/// für Quellen im Verhalten Show.</remarks>
+unit Atlas.Vcl.Notifications.Notice;
 
 interface
 
@@ -38,12 +40,16 @@ type
     FHot: Integer;
     FTimer: TTimer;
     FOnAction: TProc<Integer>;
+    /// <summary>Nach cVisibleMs ohne Zutun schließt der Hinweis; steht die Maus darüber, bleibt er eine weitere Runde.
+    /// Fehler gehen an TAtlasGuard statt in die VCL.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Breite des Fensters: Überschrift mit „×“, längste Textzeile, Zeile der Aktionen.</summary>
     function MeasureWidth: Integer;
     /// <summary>Zeile der Aktionen ab AX, AY; legt FActionRects an.</summary>
     procedure LayoutActions(ADraw: Boolean; AX, AY, ATextHeight: Integer);
+    /// <summary>Teil unter APoint (Client): cHitClose für „×“, Index der Aktion oder cHitNone (-1).</summary>
     function HitTest(const APoint: TPoint): Integer;
+    /// <summary>Maus verlässt das Fenster: Hervorhebung von Aktion bzw. „×“ aufheben.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     function Layout(ADraw: Boolean): TSize; override;
@@ -53,19 +59,28 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Zeigt den Hinweis unten rechts in AArea (Bildschirm, etwa das IDE-Fenster).</summary>
     procedure ShowNotice(const ATitle, AText: string; const AActions: TArray<string>; const AArea: TRect);
+    /// <summary>Schließt den Hinweis ohne Aktion und hält den Zeitgeber an; OnAction wird nicht gerufen.</summary>
     procedure Dismiss;
     /// <summary>Wie ein Klick auf Aktion AIndex; außerhalb der Aktionen ohne Wirkung.</summary>
     procedure ClickAction(AIndex: Integer);
     /// <summary>Fläche der Aktion AIndex im Fenster; leer, wenn es sie nicht gibt.</summary>
     function ActionRect(AIndex: Integer): TRect;
+    /// <summary>Fläche des „×“ im Fenster (Client); leer, solange nichts gezeigt wurde.</summary>
     function CloseRect: TRect;
     /// <summary>Lage für AWidth × AHeight unten rechts in AArea mit AMargin Abstand, ganz in AWorkArea.</summary>
     class function PlaceCorner(const AArea: TRect; AWidth, AHeight, AMargin: Integer;
       const AWorkArea: TRect): TRect; static;
+    /// <summary>Fett gezeigte Überschrift aus dem letzten ShowNotice.</summary>
     property Title: string read FTitle;
+    /// <summary>Gedämpfter, auch mehrzeiliger Text aus dem letzten ShowNotice.</summary>
     property Text: string read FText;
+    /// <summary>Beschriftungen der Aktionen aus dem letzten ShowNotice in Anzeigereihenfolge; der Index ist der Wert
+    /// für OnAction.</summary>
     property Actions: TArray<string> read FActions;
+    /// <summary>Zeitgeber, der den Hinweis nach cVisibleMs schließt; gehört dem Fenster (für Tests sichtbar).</summary>
     property Timer: TTimer read FTimer;
+    /// <summary>Gerufen mit dem Index der geklickten Aktion, nachdem der Hinweis geschlossen ist; nil = keine
+    /// Reaktion.</summary>
     property OnAction: TProc<Integer> read FOnAction write FOnAction;
   end;
 

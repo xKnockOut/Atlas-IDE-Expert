@@ -1,30 +1,32 @@
-﻿unit Atlas.Vcl.Commands.Palette;
-
-// Fenster der Befehlspalette (#502) im Stil der Atlas-Popups: oben das
-// Eingabefeld, darunter die Treffer mit hervorgehobenen Zeichen, Menüpfad
-// gedimmt und Tastenkürzel rechts. Anders als die Vervollständigung nimmt
-// die Palette den Fokus (sie hat ein eigenes Eingabefeld). Enter führt aus,
-// Escape oder ein Klick daneben schließt.
-// Mit OnQuery (Symbolsuche, #400) holt das Fenster die Einträge 150 ms nach
-// der letzten Eingabe neu und ordnet sie dann wie die Befehle.
-// Schnell öffnen (#503): Mit Presorted bleibt die Reihenfolge von OnQuery
-// (der Aufrufer filtert und ordnet selbst), QueryDelay 0 fragt bei jedem
-// Tastendruck sofort, und OnHighlight bestimmt den hervorgehobenen Text
-// (Suchtext ohne Präfix wie "@").
-// Sprungmenü der Brotkrumenleiste (#590): ShowAt öffnet unter einem Punkt,
-// InitialId wählt bei leerer Eingabe den aktuellen Eintrag, OnExecuteShift
-// erfährt zusätzlich, ob mit Umschalt+Enter ausgeführt wurde.
-// Zusatzgruppe (#1270, Issues): SetGroup zeigt unter den Befehlen eine
-// Überschrift, eine Statuszeile und eigene Einträge; Überschrift und Status
-// lassen sich nicht wählen. OnPattern erfährt jede Eingabe sofort (die Quelle
-// entprellt selbst), OnGroupExecute bekommt Enter, Strg+Enter,
-// Umschalt+Enter und Strg+C auf einem Eintrag der Gruppe, OnClosed das
-// Schließen (einmal, auch beim Freigeben).
-// Alt+Enter auf einem Eintrag der Gruppe meldet TAtlasPaletteAction.Toggle (Einstellungen mit @, #1884).
-// Mit RowHints zeigt ein Befehl mit Description diese als Hinweis über
-// seiner Zeile (volle Signatur gekürzter Überladungen, #1784).
-// Basis ist TAtlasPopupForm: Dialogschrift, Schatten und neue Farben bei jedem
-// Themenwechsel, solange die Palette offen ist.
+﻿/// <summary>Fenster der Befehlspalette (#502): Eingabefeld mit Trefferliste im Stil der Atlas-Popups, das anders als
+/// die Vervollständigung den Fokus nimmt.</summary>
+/// <remarks>
+/// Fenster der Befehlspalette (#502) im Stil der Atlas-Popups: oben das
+/// Eingabefeld, darunter die Treffer mit hervorgehobenen Zeichen, Menüpfad
+/// gedimmt und Tastenkürzel rechts. Anders als die Vervollständigung nimmt
+/// die Palette den Fokus (sie hat ein eigenes Eingabefeld). Enter führt aus,
+/// Escape oder ein Klick daneben schließt.
+/// Mit OnQuery (Symbolsuche, #400) holt das Fenster die Einträge 150 ms nach
+/// der letzten Eingabe neu und ordnet sie dann wie die Befehle.
+/// Schnell öffnen (#503): Mit Presorted bleibt die Reihenfolge von OnQuery
+/// (der Aufrufer filtert und ordnet selbst), QueryDelay 0 fragt bei jedem
+/// Tastendruck sofort, und OnHighlight bestimmt den hervorgehobenen Text
+/// (Suchtext ohne Präfix wie "@").
+/// Sprungmenü der Brotkrumenleiste (#590): ShowAt öffnet unter einem Punkt,
+/// InitialId wählt bei leerer Eingabe den aktuellen Eintrag, OnExecuteShift
+/// erfährt zusätzlich, ob mit Umschalt+Enter ausgeführt wurde.
+/// Zusatzgruppe (#1270, Issues): SetGroup zeigt unter den Befehlen eine
+/// Überschrift, eine Statuszeile und eigene Einträge; Überschrift und Status
+/// lassen sich nicht wählen. OnPattern erfährt jede Eingabe sofort (die Quelle
+/// entprellt selbst), OnGroupExecute bekommt Enter, Strg+Enter,
+/// Umschalt+Enter und Strg+C auf einem Eintrag der Gruppe, OnClosed das
+/// Schließen (einmal, auch beim Freigeben).
+/// Alt+Enter auf einem Eintrag der Gruppe meldet TAtlasPaletteAction.Toggle (Einstellungen mit @, #1884).
+/// Mit RowHints zeigt ein Befehl mit Description diese als Hinweis über
+/// seiner Zeile (volle Signatur gekürzter Überladungen, #1784).
+/// Basis ist TAtlasPopupForm: Dialogschrift, Schatten und neue Farben bei jedem
+/// Themenwechsel, solange die Palette offen ist.</remarks>
+unit Atlas.Vcl.Commands.Palette;
 
 interface
 
@@ -49,13 +51,19 @@ type
   protected const
     cVisibleRows = 12;
   protected
+    /// <summary>Höhe einer Trefferzeile in Gerätepixeln: Texthöhe der Schrift plus Abstand.</summary>
     function RowHeight: Integer;
+    /// <summary>Höhe des Eingabefelds oben in Gerätepixeln, etwas höher als eine Trefferzeile.</summary>
     function InputHeight: Integer;
+    /// <summary>Fläche der sichtbaren Zeile ARow (0 = erste unter dem Eingabefeld) im Fenster.</summary>
     function RowRect(ARow: Integer): TRect;
     /// <summary>Eingabefeld mit Akzentrahmen: APattern mit Schreibmarke, leer APrompt.</summary>
     procedure DrawInput(const APattern, APrompt: string);
+    /// <summary>Zeichnet ACommand in ARow: markiert mit ASelected, Zeichen aus AHighlight hervorgehoben, Abzeichen,
+    /// Menüpfad gedimmt und Tastenkürzel rechts.</summary>
     procedure DrawCommand(const ACommand: TAtlasCommand; const ARow: TRect; ASelected: Boolean;
       const AHighlight: string);
+    /// <summary>Zeichnet AText in ARect und hebt die Zeichen hervor, die zu AHighlight passen.</summary>
     procedure DrawHighlighted(const AText, AHighlight: string; const ARect: TRect);
     /// <summary>Überschrift der Gruppe mit Trennlinie darüber.</summary>
     procedure DrawHeader(const ARow: TRect; const ATitle: string);
@@ -85,9 +93,15 @@ type
     FOnGroupExecute: TProc<TAtlasCommand, TAtlasPaletteAction>;
     FOnClosed: TProc;
     FClosedSent: Boolean;
+    /// <summary>Meldet OnClosed genau einmal und löst danach OnClosed und OnPattern, damit keine Meldung mehr nach dem
+    /// Schließen kommt.</summary>
     procedure NotifyClosed;
+    /// <summary>Klick daneben bzw. Fokuswechsel: schließt die Palette und gibt sie frei, sofern nicht gerade ausgeführt
+    /// wird.</summary>
     procedure FormDeactivate(Sender: TObject);
+    /// <summary>Wartezeit vor OnQuery in ms, aus dem Zeitgeber.</summary>
     function GetQueryDelay: Integer;
+    /// <summary>Setzt die Wartezeit vor OnQuery in ms; negative Werte zählen als 0 (sofort).</summary>
     procedure SetQueryDelay(AValue: Integer);
     /// <summary>Hervorzuhebender Text zur Eingabe APattern (OnHighlight, sonst APattern).</summary>
     function HighlightOf(const APattern: string): string;
@@ -127,20 +141,41 @@ type
     FPresorted: Boolean;
     FGroup: TAtlasPaletteGroup;
     FRowHints: Boolean;
+    /// <summary>Neue Eingabe: Befehle filtern, OnPattern melden und OnQuery nach QueryDelay (bei 0 sofort) neu
+    /// anstoßen.</summary>
     procedure PatternChanged;
+    /// <summary>Tipppause vorbei: holt die Einträge über OnQuery für die aktuelle Eingabe und filtert neu; nichts,
+    /// während ausgeführt wird.</summary>
     procedure QueryTick(Sender: TObject);
+    /// <summary>Ordnet die Befehle zur Eingabe neu (mit Presorted unverändert), wählt den ersten Eintrag bzw. bei
+    /// leerer Eingabe InitialId und zeichnet neu.</summary>
     procedure Refilter;
+    /// <summary>Wählt Zeile AIndex (auf den gültigen Bereich begrenzt) und scrollt, bis sie sichtbar ist; ohne Zeilen
+    /// nichts.</summary>
     procedure Select(AIndex: Integer);
     /// <summary>Um ADelta weiter; Überschrift und Status werden übersprungen.</summary>
     procedure Step(ADelta: Integer);
+    /// <summary>Aufteilung der Zeilen aus Treffern und Zusatzgruppe für die Navigation.</summary>
     function Rows: TAtlasPaletteRows;
+    /// <summary>Wählt den ersten wählbaren Eintrag (Überschrift und Status zählen nicht); ohne einen bleibt Zeile
+    /// 0.</summary>
     procedure SelectFirstEntry;
+    /// <summary>Führt die gewählte Zeile aus: einen Befehl erst nach Schließen und Freigeben (über die Warteschlange
+    /// des Hauptthreads), einen Gruppeneintrag über ExecuteItem. Ohne Zeilen oder doppelt nichts.</summary>
     procedure Execute;
+    /// <summary>Führt Eintrag AItem der Zusatzgruppe mit AAction aus: Copy sofort bei offener Palette, sonst erst nach
+    /// Schließen und Freigeben über die Warteschlange. Ohne OnGroupExecute nichts.</summary>
     procedure ExecuteItem(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+    /// <summary>Zeichnet die sichtbare Zeile ARow je nach Art: Befehl, Gruppeneintrag, Überschrift oder
+    /// Status.</summary>
     procedure DrawRow(ARow: Integer);
+    /// <summary>Setzt KeepOrder und ordnet die Einträge sofort neu.</summary>
     procedure SetKeepOrder(AValue: Boolean);
+    /// <summary>Setzt Presorted und ordnet die Einträge sofort neu.</summary>
     procedure SetPresorted(AValue: Boolean);
+    /// <summary>Schaltet die Hinweise über den Zeilen und ShowHint des Fensters zusammen.</summary>
     procedure SetRowHints(AValue: Boolean);
+    /// <summary>Hinweis über einer Trefferzeile: Description des Befehls unter der Maus, nur mit RowHints.</summary>
     procedure CMHintShow(var Message: TCMHintShow); message CM_HINTSHOW;
   protected
     procedure Paint; override;
@@ -163,6 +198,7 @@ type
     procedure ShowAt(const APoint: TPoint; AWidth: Integer);
     /// <summary>Einträge ersetzen (etwa die erste Liste, wenn OnQuery das Fenster braucht).</summary>
     procedure SetCommands(const ACommands: TArray<TAtlasCommand>);
+    /// <summary>Aktuelle Eingabe im Suchfeld; '' zu Beginn.</summary>
     property Pattern: string read FPattern;
     /// <summary>Reihenfolge der Einträge beibehalten statt alphabetisch (Code-Aktionen, #399); vor ShowOver
     /// setzen.</summary>
@@ -171,6 +207,7 @@ type
     property Presorted: Boolean read FPresorted write SetPresorted;
     /// <summary>Description eines Befehls als Hinweis über seiner Zeile (#1784); Vorgabe aus.</summary>
     property RowHints: Boolean read FRowHints write SetRowHints;
+    /// <summary>Zusatzgruppe unter den Befehlen aus SetGroup; TAtlasPaletteGroup.None ohne.</summary>
     property Group: TAtlasPaletteGroup read FGroup;
   end;
 

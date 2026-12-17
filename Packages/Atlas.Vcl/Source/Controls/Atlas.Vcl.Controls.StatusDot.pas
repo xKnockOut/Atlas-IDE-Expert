@@ -1,13 +1,15 @@
-﻿unit Atlas.Vcl.Controls.StatusDot;
-
-// Statuspunkt in Signalfarbe (#1255): ein Kreis mit Füllung Fill und Rand Ring eines TAtlasSignal. Statusleiste,
-// Statusfenster, Benachrichtigungen, Einrichtung, Atlas-Feld der IDE-Statusleiste und Aktivitätsleiste zeichneten
-// ihn je selbst (Pinsel, Stift, Ellipse, Rechteck um die Mitte); dabei lag der Kreis mal um einen Mittelpunkt mit
-// Radius (rechts und unten ein Pixel mehr, damit er symmetrisch wirkt), mal in einem Quadrat ab der linken oberen
-// Ecke. TAtlasStatusDot rechnet beide Lagen und zeichnet; die Farben kommen aus der Palette der Fläche, auf der der
-// Punkt liegt (Aufrufer: TAtlasColors.Signals bzw. ForChrome), nie aus den Textfarben.
-// TAtlasStatusDotView ist der Punkt als eigenes Steuerelement für Fenster, die ihn neben Beschriftungen setzen: Farbe
-// nach Kind aus TAtlasUiTheme.WindowColors, Größe cSize in 96 dpi.
+﻿/// <summary>Zeichnet den Statuspunkt in Signalfarbe (Füllung und Rand eines TAtlasSignal) an einer Stelle für alle
+/// Fenster (#1255).</summary>
+/// <remarks>
+/// Statuspunkt in Signalfarbe (#1255): ein Kreis mit Füllung Fill und Rand Ring eines TAtlasSignal. Statusleiste,
+/// Statusfenster, Benachrichtigungen, Einrichtung, Atlas-Feld der IDE-Statusleiste und Aktivitätsleiste zeichneten
+/// ihn je selbst (Pinsel, Stift, Ellipse, Rechteck um die Mitte); dabei lag der Kreis mal um einen Mittelpunkt mit
+/// Radius (rechts und unten ein Pixel mehr, damit er symmetrisch wirkt), mal in einem Quadrat ab der linken oberen
+/// Ecke. TAtlasStatusDot rechnet beide Lagen und zeichnet; die Farben kommen aus der Palette der Fläche, auf der der
+/// Punkt liegt (Aufrufer: TAtlasColors.Signals bzw. ForChrome), nie aus den Textfarben.
+/// TAtlasStatusDotView ist der Punkt als eigenes Steuerelement für Fenster, die ihn neben Beschriftungen setzen: Farbe
+/// nach Kind aus TAtlasUiTheme.WindowColors, Größe cSize in 96 dpi.</remarks>
+unit Atlas.Vcl.Controls.StatusDot;
 
 interface
 
@@ -36,11 +38,14 @@ type
     cSize = 10;
   private
     FKind: TAtlasSignalKind;
+    /// <summary>Setzt die Bedeutung des Punkts und zeichnet ihn in der zugehörigen Signalfarbe neu; gleicher Wert
+    /// ändert nichts.</summary>
     procedure SetKind(AValue: TAtlasSignalKind);
   protected
     procedure Paint; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Bedeutung des Punkts (etwa Fehler, Warnung, in Ordnung); bestimmt Füllung und Rand.</summary>
     property Kind: TAtlasSignalKind read FKind write SetKind;
   end;
 

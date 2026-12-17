@@ -1,12 +1,15 @@
-﻿unit Atlas.Vcl.Options.CaptionRow;
-
-// Zeile der Optionsseite mit Beschriftung links und Eingabefeld ab einer festen Spalte (Zahl, Auswahl, Taste).
-// Vorher stand das Feld immer an der Spalte, die Beschriftung wurde weder gemessen noch umbrochen: War sie länger
-// als die Spalte, lag das Feld darüber (#3554). Jetzt misst die Zeile die Beschriftung; passt sie nicht vor die
-// Spalte, bricht sie innerhalb der Spalte um und die Zeile wird so hoch wie nötig. Die Felder setzt die Seite
-// selbst an die Spalte (Column); die Zeile fasst sie nicht an.
-// Die Höhe hängt nur von Text, Schrift und Spalte ab, nicht von der Breite der Zeile: Sie ändert sich beim Aufbau,
-// bei neuer Schrift und beim Skalieren, nie mitten im Ausrichten der Seite (die VCL verwürfe die Nachforderung).
+﻿/// <summary>Zeile der Optionsseite mit gemessener, umbrechender Beschriftung links und Eingabefeld ab einer festen
+/// Spalte.</summary>
+/// <remarks>
+/// Zeile der Optionsseite mit Beschriftung links und Eingabefeld ab einer festen Spalte (Zahl, Auswahl, Taste).
+/// Vorher stand das Feld immer an der Spalte, die Beschriftung wurde weder gemessen noch umbrochen: War sie länger
+/// als die Spalte, lag das Feld darüber (#3554). Jetzt misst die Zeile die Beschriftung; passt sie nicht vor die
+/// Spalte, bricht sie innerhalb der Spalte um und die Zeile wird so hoch wie nötig. Die Felder setzt die Seite
+/// selbst an die Spalte (Column); die Zeile fasst sie nicht an.
+/// Die Höhe hängt nur von Text, Schrift und Spalte ab, nicht von der Breite der Zeile: Sie ändert sich beim Aufbau,
+/// bei neuer Schrift und beim Skalieren, nie mitten im Ausrichten der Seite (die VCL verwürfe die
+/// Nachforderung).</remarks>
+unit Atlas.Vcl.Options.CaptionRow;
 
 interface
 
@@ -35,6 +38,8 @@ type
     FCaptionTop: Integer;
     FWrapped: Boolean;
     FArranging: Boolean;
+    /// <summary>Neue Schrift: erst an die Beschriftung weiterreichen, dann Beschriftung und Feld neu
+    /// anordnen.</summary>
     procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
   protected
     procedure ChangeScale(M, D: Integer; isDpiChange: Boolean); override;
@@ -45,6 +50,7 @@ type
     procedure SetCaption(const ACaption: string; AColumn: Integer);
     /// <summary>Beschriftung messen, bei Bedarf in der Spalte umbrechen, Höhe setzen.</summary>
     procedure Arrange;
+    /// <summary>Umbrechende Beschriftung links in der Zeile; gehört der Zeile.</summary>
     property CaptionLabel: TAtlasWrapLabel read FCaption;
     /// <summary>Linke Kante der Felder in Pixeln.</summary>
     property Column: Integer read FColumn;

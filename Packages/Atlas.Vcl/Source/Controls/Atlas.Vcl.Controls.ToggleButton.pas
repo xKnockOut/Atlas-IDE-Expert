@@ -1,16 +1,18 @@
-﻿unit Atlas.Vcl.Controls.ToggleButton;
-
-// Kompakter Umschalter mit Kurztext („Aa“, „.*“) für Leisten (#3552), etwa die Optionen der Suchleiste im Editor
-// statt Kästchen mit langem Text. Verhält sich wie ein TCheckBox, damit Aufrufer nur den Typ tauschen:
-// - Checked setzen löst OnClick aus, auch per Programm (wie TCheckBox); ein Klick oder die Leertaste schaltet um.
-// - Er nimmt den Fokus über die Tab-Taste (Tab-Reihenfolge der Leiste bleibt), ein Mausklick holt ihn aber nicht:
-//   Wer im Suchfeld tippt, schaltet eine Option um und tippt weiter.
-// - OnKeyDown, OnEnter und OnContextPopup stehen offen wie beim TCheckBox (Rechtsklick auf „.*“ öffnet die
-//   Regex-Bausteine).
-// - Gezeichnet nach dem Thema des Fensters (TAtlasUiTheme.WindowColors): eingeschaltet mit Akzentrahmen auf der
-//   Auswahlfarbe, beim Überfahren ein Rahmen in der Linienfarbe, gesperrt in Grau. Underline unterstreicht den
-//   Kurztext („ab“ für „Ganzes Wort“).
-// - FitWidth: Breite für den Kurztext (Text plus Rand, mindestens quadratisch).
+﻿/// <summary>Kompakter Umschalter mit Kurztext („Aa“, „.*“) für Leisten (#3552), der sich wie ein TCheckBox
+/// verhält.</summary>
+/// <remarks>
+/// Kompakter Umschalter mit Kurztext („Aa“, „.*“) für Leisten (#3552), etwa die Optionen der Suchleiste im Editor
+/// statt Kästchen mit langem Text. Verhält sich wie ein TCheckBox, damit Aufrufer nur den Typ tauschen:
+/// - Checked setzen löst OnClick aus, auch per Programm (wie TCheckBox); ein Klick oder die Leertaste schaltet um.
+/// - Er nimmt den Fokus über die Tab-Taste (Tab-Reihenfolge der Leiste bleibt), ein Mausklick holt ihn aber nicht:
+///   Wer im Suchfeld tippt, schaltet eine Option um und tippt weiter.
+/// - OnKeyDown, OnEnter und OnContextPopup stehen offen wie beim TCheckBox (Rechtsklick auf „.*“ öffnet die
+///   Regex-Bausteine).
+/// - Gezeichnet nach dem Thema des Fensters (TAtlasUiTheme.WindowColors): eingeschaltet mit Akzentrahmen auf der
+///   Auswahlfarbe, beim Überfahren ein Rahmen in der Linienfarbe, gesperrt in Grau. Underline unterstreicht den
+///   Kurztext („ab“ für „Ganzes Wort“).
+/// - FitWidth: Breite für den Kurztext (Text plus Rand, mindestens quadratisch).</remarks>
+unit Atlas.Vcl.Controls.ToggleButton;
 
 interface
 
@@ -28,11 +30,18 @@ type
     FChecked: Boolean;
     FUnderline: Boolean;
     FHot: Boolean;
+    /// <summary>Setzt den Zustand, zeichnet neu und löst wie beim TCheckBox OnClick aus; gleicher Wert ändert nichts
+    /// und löst nichts aus.</summary>
     procedure SetChecked(AValue: Boolean);
+    /// <summary>Schaltet das Unterstreichen des Kurztexts ein bzw. aus und zeichnet neu.</summary>
     procedure SetUnderline(AValue: Boolean);
+    /// <summary>Maus über dem Knopf: Rahmen in der Linienfarbe zeigen.</summary>
     procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
+    /// <summary>Maus verlässt den Knopf: Rahmen der Hervorhebung entfernen.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
+    /// <summary>Gesperrt bzw. frei: neu zeichnen (gesperrt in Grau).</summary>
     procedure CMEnabledChanged(var Message: TMessage); message CM_ENABLEDCHANGED;
+    /// <summary>Neuer Kurztext: neu zeichnen; die Breite passt FitWidth an, nicht diese Nachricht.</summary>
     procedure CMTextChanged(var Message: TMessage); message CM_TEXTCHANGED;
   protected
     procedure Paint; override;
@@ -47,7 +56,10 @@ type
     /// <summary>Breite für den Kurztext bei der DPI des Umschalters: Text plus ARoom an Rand (logische Pixel),
     /// mindestens so breit wie hoch.</summary>
     function FitWidth(ARoom: Integer): Integer;
+    /// <summary>Eingeschaltet (Akzentrahmen auf der Auswahlfarbe); Setzen löst OnClick aus wie beim
+    /// TCheckBox.</summary>
     property Checked: Boolean read FChecked write SetChecked;
+    /// <summary>Kurztext unterstrichen zeichnen (etwa „ab“ für „Ganzes Wort“).</summary>
     property Underline: Boolean read FUnderline write SetUnderline;
     property Caption;
     property OnClick;

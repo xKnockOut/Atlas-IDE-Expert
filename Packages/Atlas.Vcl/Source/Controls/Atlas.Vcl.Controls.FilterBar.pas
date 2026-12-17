@@ -1,20 +1,22 @@
-﻿unit Atlas.Vcl.Controls.FilterBar;
-
-// Filter- bzw. Suchleiste über einer Liste oder einem Baum: ein Eingabefeld mit Platzhalter, das erst filtert, wenn
-// eine Weile nichts mehr getippt wurde. Fenster bauten das je selbst (TPanel, TEdit mit TextHint, TTimer, OnKeyDown)
-// und unterschieden sich in Kleinigkeiten: mal startete Eingabe die Suche sofort, mal blieb der Zeitgeber nach dem
-// Schließen aktiv, mal leerte Esc das Feld nicht, sondern schloss gleich das Fenster.
-// - Edit füllt die Leiste (alClient, mit Rand); weitere Steuerelemente (Kästchen, Knöpfe) legt der Aufrufer mit alLeft
-//   bzw. alRight in die Leiste.
-// - Eingabe startet den Zeitgeber neu (Delay, Vorgabe cDelayMs); läuft er ab, kommt OnFilter bzw. DoFilter.
-// - Delay 0 filtert bei jeder Eingabe sofort (die meisten Listenfilter: Tests setzen Text und prüfen gleich).
-// - Enter: OnAccept, ohne Handler sofort filtern. Esc (EscMode Clear): leert ein nicht leeres Feld und verschluckt die
-//   Taste nur dann, damit ein leeres Feld Esc an das Fenster weitergibt; PassThrough: Esc geht immer an das Fenster
-//   (Dialog schließen). PassEnter: Enter geht an das Fenster (Standardknopf eines Dialogs). Pfeil runter geht in
-//   ListTarget, wenn die Liste sichtbar und fokussierbar ist. OnEditKeyDown kommt vor allem anderen; setzt es Key auf
-//   0, bleibt die Taste dort. Die Zuordnung rechnet KeyAction (rein, getestet). Enter und Esc piepen nicht.
-// - Restart: Aufrufer stoßen nach geänderten Optionen (Kästchen) dieselbe Verzögerung an.
-// - Der Zeitgeber steht im Destruktor still, damit nach dem Freigeben nichts mehr filtert.
+﻿/// <summary>Filter- bzw. Suchleiste über einer Liste oder einem Baum: Eingabefeld mit Platzhalter, das erst nach einer
+/// Tipppause filtert.</summary>
+/// <remarks>
+/// Filter- bzw. Suchleiste über einer Liste oder einem Baum: ein Eingabefeld mit Platzhalter, das erst filtert, wenn
+/// eine Weile nichts mehr getippt wurde. Fenster bauten das je selbst (TPanel, TEdit mit TextHint, TTimer, OnKeyDown)
+/// und unterschieden sich in Kleinigkeiten: mal startete Eingabe die Suche sofort, mal blieb der Zeitgeber nach dem
+/// Schließen aktiv, mal leerte Esc das Feld nicht, sondern schloss gleich das Fenster.
+/// - Edit füllt die Leiste (alClient, mit Rand); weitere Steuerelemente (Kästchen, Knöpfe) legt der Aufrufer mit alLeft
+///   bzw. alRight in die Leiste.
+/// - Eingabe startet den Zeitgeber neu (Delay, Vorgabe cDelayMs); läuft er ab, kommt OnFilter bzw. DoFilter.
+/// - Delay 0 filtert bei jeder Eingabe sofort (die meisten Listenfilter: Tests setzen Text und prüfen gleich).
+/// - Enter: OnAccept, ohne Handler sofort filtern. Esc (EscMode Clear): leert ein nicht leeres Feld und verschluckt die
+///   Taste nur dann, damit ein leeres Feld Esc an das Fenster weitergibt; PassThrough: Esc geht immer an das Fenster
+///   (Dialog schließen). PassEnter: Enter geht an das Fenster (Standardknopf eines Dialogs). Pfeil runter geht in
+///   ListTarget, wenn die Liste sichtbar und fokussierbar ist. OnEditKeyDown kommt vor allem anderen; setzt es Key auf
+///   0, bleibt die Taste dort. Die Zuordnung rechnet KeyAction (rein, getestet). Enter und Esc piepen nicht.
+/// - Restart: Aufrufer stoßen nach geänderten Optionen (Kästchen) dieselbe Verzögerung an.
+/// - Der Zeitgeber steht im Destruktor still, damit nach dem Freigeben nichts mehr filtert.</remarks>
+unit Atlas.Vcl.Controls.FilterBar;
 
 interface
 
@@ -45,12 +47,22 @@ type
     FListTarget: TWinControl;
     FEscMode: TAtlasFilterEsc;
     FPassEnter: Boolean;
+    /// <summary>Wartezeit nach der letzten Eingabe bis zum Filtern in ms, aus dem Zeitgeber.</summary>
     function GetDelay: Cardinal;
+    /// <summary>Setzt die Wartezeit bis zum Filtern in ms; 0 filtert bei jeder Eingabe sofort.</summary>
     procedure SetDelay(AValue: Cardinal);
+    /// <summary>Setzt Liste bzw. Baum für Pfeil runter und meldet sich für deren Freigabe an; nil = keine.</summary>
     procedure SetListTarget(AValue: TWinControl);
+    /// <summary>Text geändert: Verzögerung bis zum Filtern neu starten.</summary>
     procedure EditChange(Sender: TObject);
+    /// <summary>Tastenbehandlung des Felds nach KeyAction: Enter führt aus, Esc leert, Pfeil runter springt in
+    /// ListTarget. OnEditKeyDown kommt zuerst und kann sie mit Key = 0 übergehen; mit PassEnter bleibt Enter beim
+    /// Fenster.</summary>
     procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Verschluckt das Zeichen von Enter (außer mit PassEnter) und von Esc im Modus Clear, damit kein
+    /// Signalton kommt.</summary>
     procedure EditKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>Verzögerung abgelaufen: sofort filtern.</summary>
     procedure TimerFired(Sender: TObject);
   protected
     /// <summary>Filter anwenden; ruft OnFilter.</summary>
@@ -77,13 +89,19 @@ type
     function FilterText: string;
     /// <summary>Höhe der Leiste auf das Feld samt Rand setzen (Leiste mit alTop statt eines Felds mit alTop).</summary>
     procedure FitToEdit;
+    /// <summary>Eingabefeld der Leiste mit Platzhalter (TextHint); gehört der Leiste.</summary>
     property Edit: TEdit read FEdit;
+    /// <summary>Wartezeit nach der letzten Eingabe bis OnFilter in ms, Standard cDelayMs; 0 = sofort.</summary>
     property Delay: Cardinal read GetDelay write SetDelay;
     /// <summary>Liste bzw. Baum, in den Pfeil runter geht (nil: keine).</summary>
     property ListTarget: TWinControl read FListTarget write SetListTarget;
+    /// <summary>Verhalten von Esc: Clear leert das Feld (leeres Feld gibt Esc weiter), PassThrough gibt Esc immer an
+    /// das Fenster.</summary>
     property EscMode: TAtlasFilterEsc read FEscMode write FEscMode;
     /// <summary>Enter nicht behandeln, sondern an das Fenster geben (Standardknopf eines Dialogs).</summary>
     property PassEnter: Boolean read FPassEnter write FPassEnter;
+    /// <summary>Gerufen, wenn gefiltert werden soll (nach der Verzögerung, über FilterNow oder Enter ohne OnAccept);
+    /// FilterText liefert den Text.</summary>
     property OnFilter: TNotifyEvent read FOnFilter write FOnFilter;
     /// <summary>Eigene Enter-Aktion; ohne Handler filtert Enter sofort.</summary>
     property OnAccept: TNotifyEvent read FOnAccept write FOnAccept;

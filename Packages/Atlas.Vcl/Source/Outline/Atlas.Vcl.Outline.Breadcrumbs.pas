@@ -1,55 +1,57 @@
-﻿unit Atlas.Vcl.Outline.Breadcrumbs;
-
-// Brotkrumenleiste (#590), Darstellung: eine Zeile über dem Editor mit den
-// Gliedern des Pfads, je Glied Badge in den Farben der Vervollständigung
-// (#421) und Name, dazwischen „›“. Die Höhe hängt nur von der DPI ab, nie
-// vom Inhalt. Passt der Pfad nicht in die Breite, entfallen vorn Glieder
-// („…“), das letzte bleibt immer sichtbar.
-// - Klick (beim Loslassen) auf ein Glied mit Geschwistern meldet OnOpenMenu
-//   (Sprungmenü).
-// - Klick auf das „›“ hinter einem Glied mit Kindern meldet OnOpenChildren
-//   (wie die Adressleiste im Explorer); hat das letzte Glied Kinder, steht
-//   auch hinter ihm ein „›“.
-// - Strg+Klick auf ein Glied meldet OnJump (Umschalt dazu: Deklaration);
-//   Glieder ohne Geschwister springen schon beim einfachen Klick.
-// - Mit Fokus (Tastenkürzel) wechseln ←/→ das gewählte Glied, ↓ und Enter
-//   öffnen sein Menü, Strg+↓ das Menü der Kinder, Strg+Enter springt, Esc
-//   gibt den Fokus über OnLeave an den Editor zurück.
-// - Farben über SetColors: Gutter ist die Fläche, Text/Muted die Schrift.
-// Ohne Glieder steht EmptyText gedämpft in der Leiste.
-// - Passt der Pfad nicht, fallen zuerst Glieder mit hohem Rang (Drop) weg,
-//   vorn beginnend, erst dann vorn die übrigen.
-// - Ein Glied mit Sichtbarkeitsmarke (#1765) zeigt sie vor dem Namen; der
-//   Hinweis nennt Sichtbarkeit und Zeile der Deklaration (MarkHint).
-// - Rechts darf ein Kind-Steuerelement mit alRight stehen (Editorleiste
-//   „in der Brotkrumenzeile“, #1101); die Glieder teilen sich dann nur die
-//   Breite links davon (ContentRight).
-// - WindowProblem und HitProblem nennen, warum Windows die Maus nicht an die
-//   Leiste gibt: Im atlas.log vom 21./22.10. bekam das Eltern-
-//   fenster „EditorPanel“ die Klicks, obwohl die Leiste oben lag und kein
-//   Geschwister darüber. Die Trefferprüfung von WindowFromPoint übergeht ein
-//   Kindfenster nur, wenn es ausgeblendet oder gesperrt ist, der Punkt außer-
-//   halb seiner Region liegt oder WM_NCHITTEST HTTRANSPARENT liefert; das
-//   prüft HitProblem in dieser Reihenfolge, damit das Protokoll die Ursache
-//   nennt statt einer Vermutung.
-// - Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü (geht nie
-//   an den Editor) und OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248).
-//   Teile: Glied i ist i, das „›“ dahinter SeparatorPart + i.
-// - Rechtsklick auf ein Glied bzw. Menütaste oder Umschalt+F10 mit Fokus
-//   meldet OnContextMenu (#1786) mit dem Glied und der Stelle fürs Menü;
-//   ohne Ereignis tut der Rechtsklick nichts Eigenes.
-// - Ein Glied mit Überladungen (#1784) zeigt hinter dem Namen den Zähler
-//   „(2/3)“. Klick auf den Zähler (Teil CounterPart + i) bzw. Umschalt+↓ mit
-//   Fokus meldet OnOpenOverloads; der Hinweis ist OverloadHint.
-// - Ein Methodenglied, das Interface-Methoden erfüllt (#1785), zeigt ganz
-//   rechts die Marke „[IKunde]“ bzw. „[IKunde +1]“. Klick darauf (Teil
-//   InterfacePart + i) bzw. Alt+↓ mit Fokus meldet OnOpenInterfaces; der
-//   Hinweis nennt je Interface-Methode Unit und Zeile (InterfaceHint), darunter
-//   InterfaceKeyHint.
-// - Kennzahlen-Karte (#1787): Liegt die Maus die Tooltip-Verzögerung lang auf
-//   einem Glied, für das HasCard gilt, meldet die Leiste OnShowCard statt des
-//   Hinweises; Strg+I mit Fokus zeigt sie für das gewählte Glied. Verlassen,
-//   Klick, Taste und Fokusverlust melden OnHideCard.
+﻿/// <summary>Darstellung der Brotkrumenleiste (#590): Glieder des Pfads mit Badge und Name in einer Zeile über dem
+/// Editor.</summary>
+/// <remarks>
+/// Brotkrumenleiste (#590), Darstellung: eine Zeile über dem Editor mit den
+/// Gliedern des Pfads, je Glied Badge in den Farben der Vervollständigung
+/// (#421) und Name, dazwischen „›“. Die Höhe hängt nur von der DPI ab, nie
+/// vom Inhalt. Passt der Pfad nicht in die Breite, entfallen vorn Glieder
+/// („…“), das letzte bleibt immer sichtbar.
+/// - Klick (beim Loslassen) auf ein Glied mit Geschwistern meldet OnOpenMenu
+///   (Sprungmenü).
+/// - Klick auf das „›“ hinter einem Glied mit Kindern meldet OnOpenChildren
+///   (wie die Adressleiste im Explorer); hat das letzte Glied Kinder, steht
+///   auch hinter ihm ein „›“.
+/// - Strg+Klick auf ein Glied meldet OnJump (Umschalt dazu: Deklaration);
+///   Glieder ohne Geschwister springen schon beim einfachen Klick.
+/// - Mit Fokus (Tastenkürzel) wechseln ←/→ das gewählte Glied, ↓ und Enter
+///   öffnen sein Menü, Strg+↓ das Menü der Kinder, Strg+Enter springt, Esc
+///   gibt den Fokus über OnLeave an den Editor zurück.
+/// - Farben über SetColors: Gutter ist die Fläche, Text/Muted die Schrift.
+/// Ohne Glieder steht EmptyText gedämpft in der Leiste.
+/// - Passt der Pfad nicht, fallen zuerst Glieder mit hohem Rang (Drop) weg,
+///   vorn beginnend, erst dann vorn die übrigen.
+/// - Ein Glied mit Sichtbarkeitsmarke (#1765) zeigt sie vor dem Namen; der
+///   Hinweis nennt Sichtbarkeit und Zeile der Deklaration (MarkHint).
+/// - Rechts darf ein Kind-Steuerelement mit alRight stehen (Editorleiste
+///   „in der Brotkrumenzeile“, #1101); die Glieder teilen sich dann nur die
+///   Breite links davon (ContentRight).
+/// - WindowProblem und HitProblem nennen, warum Windows die Maus nicht an die
+///   Leiste gibt: Im atlas.log vom 21./22.10. bekam das Eltern-
+///   fenster „EditorPanel“ die Klicks, obwohl die Leiste oben lag und kein
+///   Geschwister darüber. Die Trefferprüfung von WindowFromPoint übergeht ein
+///   Kindfenster nur, wenn es ausgeblendet oder gesperrt ist, der Punkt außer-
+///   halb seiner Region liegt oder WM_NCHITTEST HTTRANSPARENT liefert; das
+///   prüft HitProblem in dieser Reihenfolge, damit das Protokoll die Ursache
+///   nennt statt einer Vermutung.
+/// - Höhe, Farben, Hervorhebung, Klick beim Loslassen, Kontextmenü (geht nie
+///   an den Editor) und OnDisabled kommen vom Vorfahr TAtlasEditorBar (#1248).
+///   Teile: Glied i ist i, das „›“ dahinter SeparatorPart + i.
+/// - Rechtsklick auf ein Glied bzw. Menütaste oder Umschalt+F10 mit Fokus
+///   meldet OnContextMenu (#1786) mit dem Glied und der Stelle fürs Menü;
+///   ohne Ereignis tut der Rechtsklick nichts Eigenes.
+/// - Ein Glied mit Überladungen (#1784) zeigt hinter dem Namen den Zähler
+///   „(2/3)“. Klick auf den Zähler (Teil CounterPart + i) bzw. Umschalt+↓ mit
+///   Fokus meldet OnOpenOverloads; der Hinweis ist OverloadHint.
+/// - Ein Methodenglied, das Interface-Methoden erfüllt (#1785), zeigt ganz
+///   rechts die Marke „[IKunde]“ bzw. „[IKunde +1]“. Klick darauf (Teil
+///   InterfacePart + i) bzw. Alt+↓ mit Fokus meldet OnOpenInterfaces; der
+///   Hinweis nennt je Interface-Methode Unit und Zeile (InterfaceHint), darunter
+///   InterfaceKeyHint.
+/// - Kennzahlen-Karte (#1787): Liegt die Maus die Tooltip-Verzögerung lang auf
+///   einem Glied, für das HasCard gilt, meldet die Leiste OnShowCard statt des
+///   Hinweises; Strg+I mit Fokus zeigt sie für das gewählte Glied. Verlassen,
+///   Klick, Taste und Fokusverlust melden OnHideCard.</remarks>
+unit Atlas.Vcl.Outline.Breadcrumbs;
 
 interface
 
@@ -86,20 +88,34 @@ type
     FLaidOut: Boolean;
     FSelected: Integer;
     FEmptyText: string;
+    /// <summary>Breite eines Kennzeichens (Badge) in Gerätepixeln für die aktuelle DPI.</summary>
     function BadgeWidth: Integer;
+    /// <summary>Breite von Glied AIndex in Gerätepixeln samt Innenabstand und Kennzeichen; das letzte Glied wird fett
+    /// gemessen.</summary>
     function CrumbWidth(AIndex: Integer): Integer;
+    /// <summary>Breite eines „›“ samt Abstand in Gerätepixeln.</summary>
     function SeparatorWidth: Integer;
+    /// <summary>Breite des „…“ vor gekürzten Gliedern samt Abstand in Gerätepixeln.</summary>
     function EllipsisWidth: Integer;
+    /// <summary>Teilt die Glieder auf die Breite auf, nur einmal je Stand und nur mit Fenster: erst nach Rang
+    /// weglassen, dann vorn kürzen (das letzte Glied bleibt), dann die Flächen setzen. Fällt die Auswahl weg, springt
+    /// sie aufs letzte Glied.</summary>
     procedure Layout;
     /// <summary>Breite aller Glieder samt „›“; AWidths je Glied.</summary>
     function TotalWidth(out AWidths: TArray<Integer>): Integer;
     /// <summary>Flächen der gezeigten Glieder und ihrer „›“ ab FFirstShown, rechts bis ARight.</summary>
     procedure PlaceCrumbs(const AWidths: TArray<Integer>; ARight: Integer);
+    /// <summary>Erstes gezeigtes Glied; holt die Aufteilung nach, falls sie seit SetCrumbs oder einer Größenänderung
+    /// fehlt.</summary>
     function GetFirstShown: Integer;
     /// <summary>Glieder nach Rang weglassen, bis AWidth passt; liefert die Breite danach.</summary>
     function DropByRank(const AWidths: TArray<Integer>; AWidth, AAvailable: Integer): Integer;
+    /// <summary>Setzt den Text für eine Leiste ohne Glieder und zeichnet nur dann neu, wenn er sich ändert und gerade
+    /// keine Glieder stehen.</summary>
     procedure SetEmptyText(const AValue: string);
+    /// <summary>True, wenn hinter dem letzten Glied ein „›“ steht, weil es Kinder hat.</summary>
     function TrailingSeparator: Boolean;
+    /// <summary>Neue Schrift: Aufteilung verwerfen und neu zeichnen.</summary>
     procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
   protected
     procedure Resize; override;
@@ -126,12 +142,15 @@ type
     /// Elternfensters, außerhalb der Fensterregion, durchlässiges Fenster, WM_NCHITTEST liefert HTTRANSPARENT,
     /// ein Geschwisterfenster liegt darüber. '' = Windows gäbe die Maus an die Leiste.</summary>
     function HitProblem(const AScreenPoint: TPoint): string;
+    /// <summary>Glieder des Pfads von außen nach innen, wie SetCrumbs sie gesetzt hat.</summary>
     property Crumbs: TAtlasCrumbs read FCrumbs;
+    /// <summary>Ausgewähltes Glied für die Tastatur; -1 ohne Glieder, sonst nach SetCrumbs das letzte.</summary>
     property Selected: Integer read FSelected;
     /// <summary>Erstes sichtbares Glied (davor „…“).</summary>
     property FirstShown: Integer read GetFirstShown;
     /// <summary>Wird das Glied gezeigt (nicht vorn gekürzt und nicht nach Rang weggelassen)?</summary>
     function Shown(AIndex: Integer): Boolean;
+    /// <summary>Gedämpfter Text, den die Leiste ohne Glieder zeigt; '' zeigt nichts.</summary>
     property EmptyText: string read FEmptyText write SetEmptyText;
   end;
 
@@ -179,8 +198,13 @@ type
     FCardTimer: TTimer;
     /// <summary>Glied, dessen Karte nach der Verzögerung erscheint; -1 ohne.</summary>
     FCardCrumb: Integer;
+    /// <summary>True, wenn der Teil APart ein Glied mit Kennzahlen-Karte ist (HasCard und OnShowCard gesetzt und
+    /// HasCard liefert True).</summary>
     function CardAt(APart: Integer): Boolean;
+    /// <summary>Zeigt nach der Hinweisverzögerung die Karte des Glieds, sofern die Maus noch darüber steht.</summary>
     procedure CardTimer(Sender: TObject);
+    /// <summary>Zeichnet Glied AIndex: Hervorhebung unter der Maus bzw. mit Fokus, Kennzeichen, Name, Zähler der
+    /// Überladungen und Interface-Marke.</summary>
     procedure DrawCrumb(AIndex: Integer);
     /// <summary>Fläche des Zählers der Überladungen im Glied (Client); leer ohne Zähler.</summary>
     function CounterRect(AIndex: Integer): TRect;
@@ -201,10 +225,13 @@ type
     procedure MoveSelection(AStep: Integer);
     /// <summary>Kennzeichen des Glieds ab ALeft; liefert den linken Rand des Namens dahinter.</summary>
     function DrawBadge(const ACrumb: TAtlasCrumb; ALeft: Integer): Integer;
+    /// <summary>Zeichnet AText (etwa „…“) gedämpft und zentriert ab ALeft über die ganze Höhe.</summary>
     procedure DrawSeparator(ALeft: Integer; const AText: string); overload;
+    /// <summary>Zeichnet das „›“ hinter Glied AIndex, hervorgehoben, wenn die Maus darüber steht.</summary>
     procedure DrawSeparator(AIndex: Integer); overload;
     /// <summary>Glied mit Menü oder Sprungziel (Hand, Hervorhebung)?</summary>
     function Clickable(AIndex: Integer): Boolean;
+    /// <summary>Verlangt Pfeiltasten und alle übrigen Tasten für die Auswahl in der Leiste.</summary>
     procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
   protected
     function PartAt(X, Y: Integer): Integer; override;

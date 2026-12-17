@@ -1,8 +1,10 @@
-﻿unit Atlas.Vcl.Theme.Scaling;
-
-// Ränder, Innenabstände und Lage von Steuerelementen in logischen Pixeln (96 dpi) setzen (#2675). Margins.SetBounds,
-// Padding.SetBounds und SetBounds nehmen Gerätepixel; feste Werte dort waren über 96 dpi zu klein. Die Routinen
-// skalieren über die Pixeldichte des Steuerelements (ScaleValue), richtig vor und nach dem Einhängen.
+﻿/// <summary>Setzt Ränder, Innenabstände und Lage von Steuerelementen in logischen Pixeln (96 dpi) und skaliert auf die
+/// Pixeldichte (#2675).</summary>
+/// <remarks>
+/// Ränder, Innenabstände und Lage von Steuerelementen in logischen Pixeln (96 dpi) setzen (#2675). Margins.SetBounds,
+/// Padding.SetBounds und SetBounds nehmen Gerätepixel; feste Werte dort waren über 96 dpi zu klein. Die Routinen
+/// skalieren über die Pixeldichte des Steuerelements (ScaleValue), richtig vor und nach dem Einhängen.</remarks>
+unit Atlas.Vcl.Theme.Scaling;
 
 interface
 
