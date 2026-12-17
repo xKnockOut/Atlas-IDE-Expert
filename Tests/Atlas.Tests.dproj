@@ -2085,6 +2085,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.CommentEditor.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Development.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Contract\Atlas.IDE.Tracker.Issues.Contract.Development.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Development.Benchmark.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Development.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Tracker\Source\Issues\Atlas.IDE.Tracker.Issues.Attach.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Tracker.Issues.Attach.Tests.pas"/>

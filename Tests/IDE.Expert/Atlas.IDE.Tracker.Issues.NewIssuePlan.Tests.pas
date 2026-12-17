@@ -23,14 +23,27 @@ type
     procedure SameTrackerTemplatesAndPages;
     [Test]
     procedure ResultTextPerOutcome;
+    /// <summary>Abgelehnt und Serverfehler nennen den HTTP-Status; ohne Konfiguration bzw. unlesbar je eigener Text.
+    /// </summary>
+    [Test]
+    procedure ResultTextNamesStatusAndCause;
+    /// <summary>Was GitHub nicht übernahm: Meilenstein, Typ, Projekte, in dieser Reihenfolge.</summary>
+    [Test]
+    procedure DroppedTextListsParts;
+    /// <summary>IAtlasNewIssueRules (Dialog) antwortet wie Vorlagen, Beschreibung und Issue-Felder.</summary>
+    [Test]
+    procedure RulesAnswerForDialog;
   end;
 
 implementation
 
 uses
+  System.SysUtils,
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.Connections,
   Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+  Atlas.IDE.Tracker.Issues.Contract.IssueForms,
+  Atlas.IDE.Tracker.Issues.IssueForms,
   Atlas.IDE.Tracker.Issues.Texts,
   Atlas.IDE.Tracker.Issues.NewIssuePlan;
 
@@ -139,6 +152,75 @@ begin
   Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Dropped, ['#12',
     TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.DroppedMilestone)]),
     TAtlasNewIssueRules.ResultTextOf(mResult, '', ''));
+end;
+
+procedure TAtlasNewIssuePlanTests.ResultTextNamesStatusAndCause;
+var
+  mResult: TAtlasNewIssueResult;
+begin
+  Assert.AreEqual(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.NotConfigured), TAtlasNewIssueRules.ResultTextOf(
+    TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.NotConfigured), '', ''));
+  Assert.AreEqual(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreadable), TAtlasNewIssueRules.ResultTextOf(
+    TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Unreadable), '', ''));
+  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Rejected);
+  mResult.HttpStatus := 422;
+  Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.Rejected, [422]),
+    TAtlasNewIssueRules.ResultTextOf(mResult, '', ''));
+  Assert.IsTrue(Pos('422', TAtlasNewIssueRules.ResultTextOf(mResult, '', '')) > 0);
+  mResult := TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.ServerError);
+  mResult.HttpStatus := 502;
+  Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.ServerError, [502]),
+    TAtlasNewIssueRules.ResultTextOf(mResult, '', ''));
+  Assert.IsTrue(Pos('502', TAtlasNewIssueRules.ResultTextOf(mResult, '', '')) > 0);
+end;
+
+procedure TAtlasNewIssuePlanTests.DroppedTextListsParts;
+var
+  mDropped: TAtlasGitHubDropped;
+begin
+  mDropped := TAtlasGitHubDropped.Empty;
+  Assert.AreEqual('', TAtlasNewIssueRules.DroppedText(mDropped));
+  mDropped.Projects := TArray<string>.Create('Atlas 2.6', 'Roadmap');
+  Assert.AreEqual(TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.DroppedProjects, ['Atlas 2.6, Roadmap']),
+    TAtlasNewIssueRules.DroppedText(mDropped));
+  mDropped.Milestone := True;
+  mDropped.IssueType := True;
+  Assert.AreEqual(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.DroppedMilestone) + ', ' +
+    TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.DroppedType) + ', ' +
+    TAtlasNewIssueMessages.Fmt(TAtlasNewIssueMessageId.DroppedProjects, ['Atlas 2.6, Roadmap']),
+    TAtlasNewIssueRules.DroppedText(mDropped));
+end;
+
+procedure TAtlasNewIssuePlanTests.RulesAnswerForDialog;
+var
+  mRules: IAtlasNewIssueRules;
+  mForm: TAtlasIssueForm;
+  mLink: TAtlasIssueFormLink;
+  mField: TAtlasGitHubIssueField;
+begin
+  mRules := TAtlasNewIssueRules.Create;
+  Assert.IsTrue(TAtlasIssueForms.Parse(TAtlasIssueFormFile.Create('w.md', '## Was fehlt?'), mForm));
+  Assert.AreEqual('## Was fehlt?', mRules.Body(mForm, nil));
+  Assert.AreEqual('Absturz', mRules.TitleOf(TAtlasIssueForm.Empty, 'Absturz'));
+  Assert.AreEqual(0, Integer(Length(mRules.Missing(mForm, nil))));
+  Assert.AreEqual(0, Integer(Length(mRules.Prefill(mForm, nil, Default(TAtlasIssueFormFacts)))));
+  Assert.AreEqual(0, Integer(Length(mRules.LinkFields(mForm, nil))));
+  mLink := TAtlasIssueFormLink.Empty;
+  mLink.Repository := 'https://github.com/beispiel/atlas';
+  Assert.AreEqual('https://github.com/beispiel/atlas/issues/new', mRules.BrowserUrl(mLink));
+  Assert.IsTrue(mRules.RepositoryPage(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub, 'https://github.com',
+    'beispiel/atlas', '')).StartsWith('https://github.com/beispiel'));
+  Assert.AreEqual('', mRules.RepositoryPage(TAtlasTrackerTarget.Create(TAtlasTrackerTarget.cGitHub,
+    'https://github.com', 'atlas', '')), 'ohne Besitzer keine Seite');
+  Assert.AreEqual('Beschreibung', mRules.Compose('Beschreibung', 'x := 1;', False));
+  Assert.IsTrue(mRules.Compose('Beschreibung', 'x := 1;', True).StartsWith('Beschreibung' + #10#10));
+  Assert.IsTrue(Pos('x := 1;', mRules.Compose('Beschreibung', 'x := 1;', True)) > 0);
+  mField := Default(TAtlasGitHubIssueField);
+  mField.Kind := TAtlasIssueFieldKind.Number;
+  Assert.IsTrue(mRules.ValidValue(mField, '12'));
+  Assert.IsFalse(mRules.ValidValue(mField, 'zwölf'));
+  Assert.AreEqual(TAtlasNewIssueMessages.Text(TAtlasNewIssueMessageId.Unreadable),
+    mRules.ResultText(TAtlasNewIssueResult.Create(TAtlasNewIssueOutcome.Unreadable), '', ''));
 end;
 
 initialization

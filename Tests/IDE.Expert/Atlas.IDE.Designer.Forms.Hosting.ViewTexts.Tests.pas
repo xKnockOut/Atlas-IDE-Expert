@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt den Namen in der Sprache von Base ein; TextIn liefert die gewünschte Sprache.</summary>
+    [Test]
+    procedure FmtAndTextInPerLanguage;
   end;
 
 implementation
@@ -76,6 +79,27 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasDesignerViewStringsTests.FmtAndTextInPerLanguage;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Breite wie Button1', TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.MeasureSameWidth,
+      ['Button1']));
+    Assert.AreEqual('height as %s', TAtlasDesignerViewStrings.TextIn(TAtlasLanguage.English,
+      TAtlasDesignerViewTextId.MeasureSameHeight));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('Try size – Form1', TAtlasDesignerViewStrings.Fmt(TAtlasDesignerViewTextId.ResizeTitle,
+      ['Form1']));
+    Assert.AreEqual('Höhe wie %s', TAtlasDesignerViewStrings.TextIn(TAtlasLanguage.German,
+      TAtlasDesignerViewTextId.MeasureSameHeight));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization
