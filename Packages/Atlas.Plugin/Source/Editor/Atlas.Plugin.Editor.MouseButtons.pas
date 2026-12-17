@@ -1,14 +1,16 @@
-﻿unit Atlas.Plugin.Editor.MouseButtons;
-
-// Zurück- und Vor-Taste der Maus (#1889), Kern ohne VCL und OTA: welche
-// Nachricht für welche Richtung im Navigationsverlauf steht.
-// - WM_XBUTTONUP: XBUTTON1 (Daumen hinten) = Zurück, XBUTTON2 = Vor. Atlas
-//   wertet erst das Loslassen aus wie Browser und Visual Studio; verbraucht
-//   es die Nachricht, erzeugt Windows daraus kein WM_APPCOMMAND mehr.
-// - WM_APPCOMMAND mit APPCOMMAND_BROWSER_BACKWARD/FORWARD: Maustreiber, die
-//   statt der Tasten Befehle schicken.
-// Alles andere ist None. Die Werte stehen hier, damit der Kern ohne
-// Winapi.Windows auskommt.
+﻿/// <summary>Zurück- und Vor-Taste der Maus: welche Nachricht für welche Richtung im Navigationsverlauf steht.</summary>
+/// <remarks>
+/// Zurück- und Vor-Taste der Maus (#1889), Kern ohne VCL und OTA: welche
+/// Nachricht für welche Richtung im Navigationsverlauf steht.
+/// - WM_XBUTTONUP: XBUTTON1 (Daumen hinten) = Zurück, XBUTTON2 = Vor. Atlas
+///   wertet erst das Loslassen aus wie Browser und Visual Studio; verbraucht
+///   es die Nachricht, erzeugt Windows daraus kein WM_APPCOMMAND mehr.
+/// - WM_APPCOMMAND mit APPCOMMAND_BROWSER_BACKWARD/FORWARD: Maustreiber, die
+///   statt der Tasten Befehle schicken.
+/// Alles andere ist None. Die Werte stehen hier, damit der Kern ohne
+/// Winapi.Windows auskommt.
+/// </remarks>
+unit Atlas.Plugin.Editor.MouseButtons;
 
 interface
 

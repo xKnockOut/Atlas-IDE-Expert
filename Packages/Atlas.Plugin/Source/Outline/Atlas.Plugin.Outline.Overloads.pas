@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Outline.Overloads;
-
-// Überladungen in der Brotkrumenleiste (#1784), Kern ohne VCL und OTA:
-// - Find nennt alle Überladungen einer Routine: gleichnamige Methoden bzw.
-//   Routinen mit demselben Elternknoten (derselbe Typ bzw. die Unit-Ebene),
-//   in Quelltextreihenfolge, jede einmal (Rümpfe mit Deklaration zählen
-//   über ihre Deklaration). Ohne zweite gleichnamige Routine ist die Liste
-//   leer.
-// - ParamsOf liest die Parameterliste aus dem Kopf hinter dem Namen, mit
-//   Klammern und zusammengezogenem Leerraum; ohne Parameter „()“.
-// - Caption ist Name und Parameter, Shorten kürzt lange Listen mit „…“.
+﻿/// <summary>Überladungen in der Brotkrumenleiste: alle gleichnamigen Routinen desselben Elternknotens, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Überladungen in der Brotkrumenleiste (#1784), Kern ohne VCL und OTA:
+/// - Find nennt alle Überladungen einer Routine: gleichnamige Methoden bzw.
+///   Routinen mit demselben Elternknoten (derselbe Typ bzw. die Unit-Ebene),
+///   in Quelltextreihenfolge, jede einmal (Rümpfe mit Deklaration zählen
+///   über ihre Deklaration). Ohne zweite gleichnamige Routine ist die Liste
+///   leer.
+/// - ParamsOf liest die Parameterliste aus dem Kopf hinter dem Namen, mit
+///   Klammern und zusammengezogenem Leerraum; ohne Parameter „()“.
+/// - Caption ist Name und Parameter, Shorten kürzt lange Listen mit „…“.
+/// </remarks>
+unit Atlas.Plugin.Outline.Overloads;
 
 interface
 

@@ -1,14 +1,16 @@
-﻿unit Atlas.Plugin.Files.ProcessLeftovers;
-
-// Reste beendeter IDE-Prozesse unter %LOCALAPPDATA%\Atlas: Die Liste offener und
-// ungespeicherter Dateien (editor-dirty-<pid>.json), der Zustand für KI-Assistenten
-// (ide-context-<pid>.json, #2050) und der Build-Eingang (ide-builds\<pid>) gehören
-// je einem Prozess. Endet er sauber, räumt er sie weg;
-// stürzt er ab oder wird er hart beendet, bleiben sie liegen. Das Plugin räumt sie
-// beim Start auf: Weg darf ein Eintrag, dessen Prozess nicht mehr läuft oder dessen
-// Nummer inzwischen ein später gestarteter Prozess trägt (Stand des Eintrags älter
-// als der Prozess). Den eigenen Prozess fasst es nie an.
-// Ohne Windows und Dateisystem: Einträge und die Frage „läuft noch?“ kommen herein.
+﻿/// <summary>Reste beendeter IDE-Prozesse unter %LOCALAPPDATA%\Atlas finden und beim Start aufräumen.</summary>
+/// <remarks>
+/// Reste beendeter IDE-Prozesse unter %LOCALAPPDATA%\Atlas: Die Liste offener und
+/// ungespeicherter Dateien (editor-dirty-&lt;pid&gt;.json), der Zustand für KI-Assistenten
+/// (ide-context-&lt;pid&gt;.json, #2050) und der Build-Eingang (ide-builds\&lt;pid&gt;) gehören
+/// je einem Prozess. Endet er sauber, räumt er sie weg;
+/// stürzt er ab oder wird er hart beendet, bleiben sie liegen. Das Plugin räumt sie
+/// beim Start auf: Weg darf ein Eintrag, dessen Prozess nicht mehr läuft oder dessen
+/// Nummer inzwischen ein später gestarteter Prozess trägt (Stand des Eintrags älter
+/// als der Prozess). Den eigenen Prozess fasst es nie an.
+/// Ohne Windows und Dateisystem: Einträge und die Frage „läuft noch?“ kommen herein.
+/// </remarks>
+unit Atlas.Plugin.Files.ProcessLeftovers;
 
 interface
 
@@ -22,6 +24,7 @@ type
     Pid: Cardinal;
     /// <summary>Letzte Änderung des Eintrags (Ortszeit).</summary>
     Stamp: TDateTime;
+    /// <summary>Eintrag APath des Prozesses APid, zuletzt geändert zu AStamp.</summary>
     class function Create(const APath: string; APid: Cardinal; AStamp: TDateTime): TAtlasLeftover; static;
   end;
 

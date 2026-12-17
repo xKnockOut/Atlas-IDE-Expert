@@ -1,24 +1,26 @@
-﻿unit Atlas.Plugin.Editor.Overview;
-
-// Übersichtsleiste an der Scrollleiste (#519), ohne VCL und OTA:
-// - Marken (TAtlasOverviewMark) für die ganze Datei: Fehler, Warnungen und
-//   Hinweise (#398), Treffer des markierten Texts, Änderungen gegenüber dem
-//   Repository (#507), Haltepunkte, Lesezeichen der IDE und der Cursor.
-//   Eigene Lesezeichen eines Moduls kommen über IAtlasOverviewBookmarks.
-// - Kinds liest und schreibt editor.overviewRulerKinds ("diagnostics,
-//   search, changes, breakpoints, bookmarks, cursor"); unbekannte Namen
-//   fallen weg, die Reihenfolge ist fest.
-// - Layout rechnet die Marken proportional zur Zeile auf die Höhe des
-//   Streifens um, mit Mindesthöhe; gleiche Art auf demselben Pixel wird
-//   zusammengefasst, wichtigere Arten liegen oben (Fehler über Warnung über
-//   Treffer …). Jede Art hat ihre Spur: links Änderungen, in der Mitte
-//   Treffer, Lesezeichen und Haltepunkte, rechts Diagnosen, der Cursor quer.
-// - Hit findet die Marke unter einem Klick (mit Toleranz), LineAt sonst die
-//   Zeile an der Stelle.
-// - Occurrences sucht die Zeilen mit dem markierten Text (ohne
-//   Groß-/Kleinschreibung wie Pascal), SearchTerm nimmt nur eine einzeilige
-//   Markierung.
-// Zeilen sind 0-basiert.
+﻿/// <summary>Übersichtsleiste an der Scrollleiste: Marken, Gruppen, Spuren und Streifen, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Übersichtsleiste an der Scrollleiste (#519), ohne VCL und OTA:
+/// - Marken (TAtlasOverviewMark) für die ganze Datei: Fehler, Warnungen und
+///   Hinweise (#398), Treffer des markierten Texts, Änderungen gegenüber dem
+///   Repository (#507), Haltepunkte, Lesezeichen der IDE und der Cursor.
+///   Eigene Lesezeichen eines Moduls kommen über IAtlasOverviewBookmarks.
+/// - Kinds liest und schreibt editor.overviewRulerKinds ("diagnostics,
+///   search, changes, breakpoints, bookmarks, cursor"); unbekannte Namen
+///   fallen weg, die Reihenfolge ist fest.
+/// - Layout rechnet die Marken proportional zur Zeile auf die Höhe des
+///   Streifens um, mit Mindesthöhe; gleiche Art auf demselben Pixel wird
+///   zusammengefasst, wichtigere Arten liegen oben (Fehler über Warnung über
+///   Treffer …). Jede Art hat ihre Spur: links Änderungen, in der Mitte
+///   Treffer, Lesezeichen und Haltepunkte, rechts Diagnosen, der Cursor quer.
+/// - Hit findet die Marke unter einem Klick (mit Toleranz), LineAt sonst die
+///   Zeile an der Stelle.
+/// - Occurrences sucht die Zeilen mit dem markierten Text (ohne
+///   Groß-/Kleinschreibung wie Pascal), SearchTerm nimmt nur eine einzeilige
+///   Markierung.
+/// Zeilen sind 0-basiert.
+/// </remarks>
+unit Atlas.Plugin.Editor.Overview;
 
 interface
 
@@ -62,11 +64,16 @@ type
     /// <summary>Höchstlänge des Suchtexts.</summary>
     cMaxTermLength = 200;
   public
+    /// <summary>Gruppen aus dem Text von editor.overviewRulerKinds.</summary>
     class function Kinds(const AText: string): TAtlasOverviewKinds; static;
+    /// <summary>Text von editor.overviewRulerKinds zu den Gruppen AKinds.</summary>
     class function KindsText(AKinds: TAtlasOverviewKinds): string; static;
     /// <summary>Bekannte Namen in fester Reihenfolge, ohne Doppelte.</summary>
     class function Normalize(const AText: string): string; static;
+    /// <summary>Gruppe der Marke AKind (Cursor, Änderungen, Suche, Lesezeichen, Haltepunkte, Probleme).</summary>
     class function GroupOf(AKind: TAtlasOverviewMarkKind): TAtlasOverviewKind; static;
+    /// <summary>Spur der Marke AKind: Cursor über die ganze Breite, Änderungen links, Suche, Lesezeichen und
+    /// Haltepunkte mittig, Probleme rechts.</summary>
     class function LaneOf(AKind: TAtlasOverviewMarkKind): TAtlasOverviewLane; static;
     /// <summary>Nur Marken, deren Gruppe in AKinds steht.</summary>
     class function Filter(const AMarks: TAtlasOverviewMarks; AKinds: TAtlasOverviewKinds): TAtlasOverviewMarks;

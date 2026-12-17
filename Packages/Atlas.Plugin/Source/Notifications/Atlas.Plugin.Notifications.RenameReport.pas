@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Notifications.RenameReport;
-
-// Wohin der Ausgang eines Umbenennens gemeldet wird (#3433): Symbol umbenennen, Unit umbenennen und Code-Aktionen
-// mit Vorschau. Die Zeile in der Meldungsansicht allein bleibt unbemerkt, wenn die Ansicht geschlossen oder verdeckt
-// ist: Fehler und „nichts geändert“ kommen zusätzlich in die Benachrichtigungszentrale (Quelle "rename") mit
-// „Meldungen öffnen“. Jeder Ausgang steht mit Kennung in atlas.log (ohne Namen, #1478).
+﻿/// <summary>Wohin der Ausgang eines Umbenennens gemeldet wird: Meldungsansicht, Benachrichtigungszentrale und
+/// atlas.log.</summary>
+/// <remarks>
+/// Wohin der Ausgang eines Umbenennens gemeldet wird (#3433): Symbol umbenennen, Unit umbenennen und Code-Aktionen
+/// mit Vorschau. Die Zeile in der Meldungsansicht allein bleibt unbemerkt, wenn die Ansicht geschlossen oder verdeckt
+/// ist: Fehler und „nichts geändert“ kommen zusätzlich in die Benachrichtigungszentrale (Quelle "rename") mit
+/// „Meldungen öffnen“. Jeder Ausgang steht mit Kennung in atlas.log (ohne Namen, #1478).
+/// </remarks>
+unit Atlas.Plugin.Notifications.RenameReport;
 
 interface
 

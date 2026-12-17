@@ -1,23 +1,25 @@
-﻿unit Atlas.Plugin.Editor.LineMove;
-
-// Zeilen und Blöcke verschieben und duplizieren (#634), ohne Open Tools API:
-// - Verschieben (Alt+↑/↓): die Zeilen AFirst..ALast tauschen mit der Zeile
-//   darüber bzw. darunter. Wandern sie dabei über einen Blockanfang oder ein
-//   Blockende (begin/end, try/end, repeat/until, case, class/record … end;
-//   gepaarte Blöcke aus Atlas.Plugin.Editor.Pairs), ändert sich ihr Einzug um
-//   die Einrückungsweite je Ebene: Abwärts über "begin" eine Ebene tiefer,
-//   über "end;" eine höher, aufwärts umgekehrt. finally/except, "end else
-//   begin" und Blöcke in einer Zeile ändern nichts. Leere Zeilen bleiben leer.
-// - Duplizieren (Umschalt+Alt+↑/↓): die Zeilen noch einmal darüber bzw.
-//   darunter; der Block (und mit ihm der Cursor) ist danach die Kopie.
-// - Methode: Steht der Cursor ohne Markierung auf dem Kopf einer
-//   Implementierung (Atlas.Plugin.Editor.MethodToggle), wandert die ganze
-//   Methode samt der Kommentare direkt darüber an der Nachbarmethode vorbei.
-//   Zwischen beiden dürfen nur Leerzeilen und Kommentare stehen; sie bleiben
-//   in der Mitte. Ohne Nachbarmethode passiert nichts.
-// Zeilen sind 0-basiert und ohne Zeilenumbruch. Difference macht aus altem und
-// neuem Text eine Ersetzung ganzer Zeilen, damit die IDE sie in einem Schritt
-// schreiben kann.
+﻿/// <summary>Zeilen und Blöcke verschieben und duplizieren, mit angepasstem Einzug, ohne Open Tools API.</summary>
+/// <remarks>
+/// Zeilen und Blöcke verschieben und duplizieren (#634), ohne Open Tools API:
+/// - Verschieben (Alt+↑/↓): die Zeilen AFirst..ALast tauschen mit der Zeile
+///   darüber bzw. darunter. Wandern sie dabei über einen Blockanfang oder ein
+///   Blockende (begin/end, try/end, repeat/until, case, class/record … end;
+///   gepaarte Blöcke aus Atlas.Plugin.Editor.Pairs), ändert sich ihr Einzug um
+///   die Einrückungsweite je Ebene: Abwärts über "begin" eine Ebene tiefer,
+///   über "end;" eine höher, aufwärts umgekehrt. finally/except, "end else
+///   begin" und Blöcke in einer Zeile ändern nichts. Leere Zeilen bleiben leer.
+/// - Duplizieren (Umschalt+Alt+↑/↓): die Zeilen noch einmal darüber bzw.
+///   darunter; der Block (und mit ihm der Cursor) ist danach die Kopie.
+/// - Methode: Steht der Cursor ohne Markierung auf dem Kopf einer
+///   Implementierung (Atlas.Plugin.Editor.MethodToggle), wandert die ganze
+///   Methode samt der Kommentare direkt darüber an der Nachbarmethode vorbei.
+///   Zwischen beiden dürfen nur Leerzeilen und Kommentare stehen; sie bleiben
+///   in der Mitte. Ohne Nachbarmethode passiert nichts.
+/// Zeilen sind 0-basiert und ohne Zeilenumbruch. Difference macht aus altem und
+/// neuem Text eine Ersetzung ganzer Zeilen, damit die IDE sie in einem Schritt
+/// schreiben kann.
+/// </remarks>
+unit Atlas.Plugin.Editor.LineMove;
 
 interface
 
@@ -53,6 +55,8 @@ type
     First: Integer;
     Last: Integer;
     MethodLine: Integer;
+    /// <summary>Auswahl der Zeilen AFirst..ALast; AMethodLine ist die Cursorzeile ohne Markierung, -1 mit
+    /// Markierung.</summary>
     class function Create(AFirst, ALast, AMethodLine: Integer): TAtlasLineSelection; static;
   end;
 

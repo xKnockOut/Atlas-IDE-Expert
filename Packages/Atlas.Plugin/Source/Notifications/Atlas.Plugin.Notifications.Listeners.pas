@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Notifications.Listeners;
-
-// Beobachter einer Liste mit Änderungsmeldung (Benachrichtigungszentrale #601,
-// Statusfeld #591, Bereiche der Willkommensseite #753), ohne VCL: Anmelden gibt
-// einen Griff zurück, mit dem der Beobachter sich wieder abmeldet. Changed
-// erhöht die Version (Zähler aller Änderungen) und ruft die Beobachter außerhalb
-// der Sperre, damit sie die meldende Liste lesen dürfen; ein Fehler im
-// Beobachter darf die meldende Funktion nicht stören. Threadsicher.
-// - TAtlasNotificationListeners: Beobachter ohne Angabe (TProc).
-// - TAtlasListeners<T>: Beobachter erhalten mit jeder Meldung einen Wert, etwa
-//   die Kennung des geänderten Eintrags (TProc<T>).
-// - RemoveOwned meldet alle Beobachter ab, deren Code einem Modul gehört, das
-//   gerade entladen wird (TAtlasOwnedCode); sonst riefe die nächste Meldung
-//   Code, der nicht mehr im Speicher liegt.
-// Gesperrt wird mit Acquire/Release statt mit den inline-Fassungen Enter/Leave: Generische Rümpfe werden in den
-// Units der Module ausgeprägt, die System.SyncObjs nicht einbinden (H2443).
+﻿/// <summary>Beobachter einer Liste mit Änderungsmeldung, ohne VCL: anmelden, abmelden und außerhalb der Sperre
+/// benachrichtigen.</summary>
+/// <remarks>
+/// Beobachter einer Liste mit Änderungsmeldung (Benachrichtigungszentrale #601,
+/// Statusfeld #591, Bereiche der Willkommensseite #753), ohne VCL: Anmelden gibt
+/// einen Griff zurück, mit dem der Beobachter sich wieder abmeldet. Changed
+/// erhöht die Version (Zähler aller Änderungen) und ruft die Beobachter außerhalb
+/// der Sperre, damit sie die meldende Liste lesen dürfen; ein Fehler im
+/// Beobachter darf die meldende Funktion nicht stören. Threadsicher.
+/// - TAtlasNotificationListeners: Beobachter ohne Angabe (TProc).
+/// - TAtlasListeners&lt;T&gt;: Beobachter erhalten mit jeder Meldung einen Wert, etwa
+///   die Kennung des geänderten Eintrags (TProc&lt;T&gt;).
+/// - RemoveOwned meldet alle Beobachter ab, deren Code einem Modul gehört, das
+///   gerade entladen wird (TAtlasOwnedCode); sonst riefe die nächste Meldung
+///   Code, der nicht mehr im Speicher liegt.
+/// Gesperrt wird mit Acquire/Release statt mit den inline-Fassungen Enter/Leave: Generische Rümpfe werden in den
+/// Units der Module ausgeprägt, die System.SyncObjs nicht einbinden (H2443).
+/// </remarks>
+unit Atlas.Plugin.Notifications.Listeners;
 
 interface
 
@@ -40,6 +43,7 @@ type
     /// <summary>Version erhöhen und die zur Zeit angemeldeten Beobachter liefern (unter der Sperre).</summary>
     function Changing: TArray<TListener>;
   public
+    /// <summary>Leere Liste ohne Beobachter, Version 0.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>AListener anmelden; Ergebnis ist der Griff für Remove.</summary>

@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Editor.BufferText;
-
-// Text und Einstellungen aus dem Editorpuffer der IDE, ohne Open Tools API (#3536): Der Puffer liefert UTF-8-Bytes in
-// Stücken (IOTAEditReader.GetText), die Tabulatorweite steht als Text der Pufferoptionen, die Einrückung als
-// Zahl der Editoroptionen. Atlas.ToolsApi.Editor.Buffer reicht Leser und Werte hierher; die Regeln dazu (Stücke,
-// Zeilenende, Vorgaben bei fehlenden oder unsinnigen Werten) lassen sich so ohne IDE prüfen.
+﻿/// <summary>Text, Tabulatorweite und Einrückung aus dem Editorpuffer der IDE, ohne Open Tools API.</summary>
+/// <remarks>
+/// Text und Einstellungen aus dem Editorpuffer der IDE, ohne Open Tools API (#3536): Der Puffer liefert UTF-8-Bytes in
+/// Stücken (IOTAEditReader.GetText), die Tabulatorweite steht als Text der Pufferoptionen, die Einrückung als
+/// Zahl der Editoroptionen. Atlas.ToolsApi.Editor.Buffer reicht Leser und Werte hierher; die Regeln dazu (Stücke,
+/// Zeilenende, Vorgaben bei fehlenden oder unsinnigen Werten) lassen sich so ohne IDE prüfen.
+/// </remarks>
+unit Atlas.Plugin.Editor.BufferText;
 
 interface
 

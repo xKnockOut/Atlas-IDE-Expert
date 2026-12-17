@@ -1,23 +1,26 @@
-﻿unit Atlas.Plugin.Editor.MethodAnchor;
-
-// Verankerung einer Zeile an ihrer Methode, ohne VCL und Open Tools API;
-// gemeinsam für benannte Lesezeichen (#622), Haltepunkt-Sätze (#586) und
-// Haltepunkte, die mit dem Code wandern (#841). Ein Anker merkt sich zur
-// Zeile (TAtlasLineAnchor: Inhalt und Nachbarzeilen) die Methode, in deren
-// Rumpf sie steht (voller Name und Parametertypen für Überladungen), und den
-// Abstand zur Kopfzeile. Find sucht zuerst die Methode, dann die Zeile in
-// ihrem Rumpf (TAtlasLineAnchors.Locate im Bereich des Rumpfs, ab Kopfzeile
-// plus Abstand); Rang bei mehreren Rümpfen gleichen Namens: gleiche
-// Parametertypen vor anderen, unveränderte Zeile vor geänderter, dann die
-// nächste zur bisherigen Zeile. Außerhalb einer Methode gilt die ganze Datei.
-// Zehn Zeilen über der Methode eingefügt: Die Methode beginnt später, die
-// Zeile steht wieder im selben Abstand (Moved).
-// Follow (Notizen, #3334) bleibt in der Methode: Fehlt die Zeile im Rumpf der
-// Methode mit gleichen Parametertypen, gilt Kopfzeile plus Abstand („Zeile
-// geändert“), solange das im Rumpf liegt; eine gleiche Zeile in einer anderen
-// Überladung zählt dann nicht.
-// JSON (Lesezeichen, Haltepunkt-Sätze): method, signature, offset (nur mit
-// Methode), line (ab 1), lineText, before, after.
+﻿/// <summary>Verankerung einer Zeile an ihrer Methode (Name, Parametertypen, Abstand zur Kopfzeile), ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Verankerung einer Zeile an ihrer Methode, ohne VCL und Open Tools API;
+/// gemeinsam für benannte Lesezeichen (#622), Haltepunkt-Sätze (#586) und
+/// Haltepunkte, die mit dem Code wandern (#841). Ein Anker merkt sich zur
+/// Zeile (TAtlasLineAnchor: Inhalt und Nachbarzeilen) die Methode, in deren
+/// Rumpf sie steht (voller Name und Parametertypen für Überladungen), und den
+/// Abstand zur Kopfzeile. Find sucht zuerst die Methode, dann die Zeile in
+/// ihrem Rumpf (TAtlasLineAnchors.Locate im Bereich des Rumpfs, ab Kopfzeile
+/// plus Abstand); Rang bei mehreren Rümpfen gleichen Namens: gleiche
+/// Parametertypen vor anderen, unveränderte Zeile vor geänderter, dann die
+/// nächste zur bisherigen Zeile. Außerhalb einer Methode gilt die ganze Datei.
+/// Zehn Zeilen über der Methode eingefügt: Die Methode beginnt später, die
+/// Zeile steht wieder im selben Abstand (Moved).
+/// Follow (Notizen, #3334) bleibt in der Methode: Fehlt die Zeile im Rumpf der
+/// Methode mit gleichen Parametertypen, gilt Kopfzeile plus Abstand („Zeile
+/// geändert“), solange das im Rumpf liegt; eine gleiche Zeile in einer anderen
+/// Überladung zählt dann nicht.
+/// JSON (Lesezeichen, Haltepunkt-Sätze): method, signature, offset (nur mit
+/// Methode), line (ab 1), lineText, before, after.
+/// </remarks>
+unit Atlas.Plugin.Editor.MethodAnchor;
 
 interface
 
@@ -35,6 +38,7 @@ type
   TAtlasMethodAnchorText = record
     Lines: TArray<string>;
     Places: TArray<TAtlasMethodPlace>;
+    /// <summary>Zerlegt AText einmal in Zeilen und Methoden.</summary>
     class function Create(const AText: string): TAtlasMethodAnchorText; static;
     /// <summary>Wie Create für den Text aus ALines (TAtlasLineAnchors.Lines).</summary>
     class function OfLines(const ALines: TArray<string>): TAtlasMethodAnchorText; static;
@@ -45,11 +49,13 @@ type
     /// <summary>Anker der Zeile ALine (0-basiert).</summary>
     class function Capture(const AText: TAtlasMethodAnchorText; ALine: Integer): TAtlasMethodAnchor; overload;
       static;
+    /// <summary>Anker der Zeile ALine (0-basiert) in AText.</summary>
     class function Capture(const AText: string; ALine: Integer): TAtlasMethodAnchor; overload; static;
     /// <summary>Zeile von AAnchor in AText suchen (Ablauf oben). ALine ist die gefundene Zeile, bei Orphaned die
     /// bisherige.</summary>
     class function Find(const AText: TAtlasMethodAnchorText; const AAnchor: TAtlasMethodAnchor;
       out ALine: Integer): TAtlasLineMatch; overload; static;
+    /// <summary>Zeile von AAnchor in AText suchen; ALine ist die gefundene Zeile, bei Orphaned die bisherige.</summary>
     class function Find(const AText: string; const AAnchor: TAtlasMethodAnchor; out ALine: Integer): TAtlasLineMatch;
       overload; static;
     /// <summary>Wie Find, bleibt aber in der Methode (Ablauf oben). True mit ALine, wenn gefunden; ALineChanged,

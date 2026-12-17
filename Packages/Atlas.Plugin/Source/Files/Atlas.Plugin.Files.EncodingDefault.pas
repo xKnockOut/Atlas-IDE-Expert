@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Files.EncodingDefault;
-
-// Vorgabe-Kodierung für Dateien ohne offenen Puffer (#121): die Einstellung
-// "encoding" aus der nächsten atlas.json über der Datei, wie der Server sie
-// für seinen Arbeitsordner liest. Ohne atlas.json, ohne Eintrag oder mit
-// unbekanntem Wert gilt UTF-8 (0); die Warnung zum unbekannten Wert meldet
-// der Server.
+﻿/// <summary>Vorgabe-Kodierung für Dateien ohne offenen Puffer: "encoding" aus der nächsten atlas.json über der
+/// Datei.</summary>
+/// <remarks>
+/// Vorgabe-Kodierung für Dateien ohne offenen Puffer (#121): die Einstellung
+/// "encoding" aus der nächsten atlas.json über der Datei, wie der Server sie
+/// für seinen Arbeitsordner liest. Ohne atlas.json, ohne Eintrag oder mit
+/// unbekanntem Wert gilt UTF-8 (0); die Warnung zum unbekannten Wert meldet
+/// der Server.
+/// </remarks>
+unit Atlas.Plugin.Files.EncodingDefault;
 
 interface
 

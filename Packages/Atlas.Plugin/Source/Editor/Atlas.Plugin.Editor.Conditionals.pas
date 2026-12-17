@@ -1,16 +1,19 @@
-﻿unit Atlas.Plugin.Editor.Conditionals;
-
-// Bedingte Übersetzung für die eigenen Lexer des Plugins (#775 und folgende):
-// Welche Zweige von $IFDEF, $IFNDEF, $IF, $ELSEIF, $ELSE und $ENDIF/$IFEND
-// aktiv sind, mit $DEFINE und $UNDEF in aktiven Zweigen. Ohne diese Auswertung
-// sahen die Lexer alle Zweige zugleich; stehen dort alternative Rümpfe
-// ({$IFDEF MSWINDOWS} begin … end; {$ELSE} begin … end; {$ENDIF}), geriet der
-// Aufbau durcheinander und der Methodenwechsel fand ab dort keine Routine mehr.
-// $IF versteht Defined(X), Declared(X), CompilerVersion, RTLVersion, Zahlen,
-// Vergleiche, not, and, or und Klammern; Unbekanntes gilt als wahr, $IFOPT als
-// falsch. Je Bedingung ist genau ein Zweig aktiv, wie beim Compiler.
-// Reine Logik ohne VCL und OTA; die Symbole bringt der Aufrufer mit
-// (TTextDefines.Predefined und die Defines des Projekts).
+﻿/// <summary>Bedingte Übersetzung für die eigenen Lexer des Plugins: welche Zweige von $IFDEF, $IF usw. aktiv
+/// sind.</summary>
+/// <remarks>
+/// Bedingte Übersetzung für die eigenen Lexer des Plugins (#775 und folgende):
+/// Welche Zweige von $IFDEF, $IFNDEF, $IF, $ELSEIF, $ELSE und $ENDIF/$IFEND
+/// aktiv sind, mit $DEFINE und $UNDEF in aktiven Zweigen. Ohne diese Auswertung
+/// sahen die Lexer alle Zweige zugleich; stehen dort alternative Rümpfe
+/// ({$IFDEF MSWINDOWS} begin … end; {$ELSE} begin … end; {$ENDIF}), geriet der
+/// Aufbau durcheinander und der Methodenwechsel fand ab dort keine Routine mehr.
+/// $IF versteht Defined(X), Declared(X), CompilerVersion, RTLVersion, Zahlen,
+/// Vergleiche, not, and, or und Klammern; Unbekanntes gilt als wahr, $IFOPT als
+/// falsch. Je Bedingung ist genau ein Zweig aktiv, wie beim Compiler.
+/// Reine Logik ohne VCL und OTA; die Symbole bringt der Aufrufer mit
+/// (TTextDefines.Predefined und die Defines des Projekts).
+/// </remarks>
+unit Atlas.Plugin.Editor.Conditionals;
 
 interface
 
@@ -30,16 +33,22 @@ type
     FDefines: TDictionary<string, Boolean>;
     FFrames: TList<TFrame>;
     FCompilerVersion: Double;
+    /// <summary>Wertet den Ausdruck AExpression von $IF bzw. $ELSEIF aus.</summary>
     function Evaluate(const AExpression: string): Boolean;
     /// <summary>Bedingung von $IFDEF, $IFNDEF bzw. $IF; $IFOPT kennt nur der Compiler (falsch).</summary>
     function BranchCondition(const AName, AArgument: string): Boolean;
+    /// <summary>Öffnet einen Zweig ($IFDEF, $IFNDEF, $IF): aktiv, wenn der äußere Zweig aktiv ist und die Bedingung
+    /// gilt.</summary>
     procedure OpenBranch(const AName, AArgument: string);
     /// <summary>$ELSEIF: aktiv, wenn noch kein Zweig gewählt ist und die Bedingung gilt.</summary>
     procedure NextBranch(const AArgument: string);
     /// <summary>$ELSE: aktiv, wenn noch kein Zweig gewählt ist.</summary>
     procedure LastBranch;
+    /// <summary>$ENDIF bzw. $IFEND: schließt den innersten Zweig.</summary>
     procedure CloseBranch;
+    /// <summary>$DEFINE: setzt das Symbol AArgument, nur in einem aktiven Zweig.</summary>
     procedure DefineSymbol(const AArgument: string);
+    /// <summary>$UNDEF: entfernt das Symbol AArgument, nur in einem aktiven Zweig.</summary>
     procedure UndefineSymbol(const AArgument: string);
   public
     /// <summary>ADefines: gesetzte Symbole (Groß-/Kleinschreibung egal); ACompilerVersion z. B. 37.0.</summary>
@@ -52,6 +61,7 @@ type
     function Active: Boolean;
     /// <summary>Ist ASymbol gesetzt?</summary>
     function Defined(const ASymbol: string): Boolean;
+    /// <summary>Compilerversion für CompilerVersion in $IF, z. B. 37.0.</summary>
     property CompilerVersion: Double read FCompilerVersion;
   end;
 

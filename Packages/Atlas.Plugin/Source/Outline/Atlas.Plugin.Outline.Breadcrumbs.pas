@@ -1,63 +1,65 @@
-﻿unit Atlas.Plugin.Outline.Breadcrumbs;
-
-// Brotkrumenleiste (#590), Kern ohne VCL und OTA:
-// - Path berechnet aus der Gliederung (TAtlasOutline.FromJson) und dem Text
-//   den Pfad am Caret: Unit › Typ › (verschachtelter Typ) › Methode › lokale
-//   Prozedur. Im Rumpf einer Methode stehen die Typen ihrer Deklaration davor;
-//   im interface endet der Pfad beim Typ bzw. Member. Im Abschnitt uses steht
-//   „uses“, in initialization/finalization dieser Abschnitt (aus dem Text,
-//   weil documentSymbol sie nicht kennt).
-// - Jedes Glied kennt seine Geschwister für das Sprungmenü in
-//   Quelltextreihenfolge: Mitglieder des Typs (bei Methoden nur Methoden),
-//   lokale Routinen desselben Rumpfs bzw. auf Unit-Ebene alle Typen, alle
-//   Routinen oder alle Konstanten und Variablen. Das Unit-Glied bietet alle
-//   Elemente der Unit-Ebene an (Ersatz für „Typ suchen“/„Methode suchen“ der
-//   IDE-Navigationsleiste).
-// - Jedes Glied kennt außerdem seine Kinder für das Menü hinter „›“ (wie die
-//   Adressleiste im Explorer): Mitglieder eines Typs, lokale Routinen einer
-//   Methode, beim Unit-Glied die Elemente der Unit-Ebene.
-// - Target wählt das Sprungziel (Implementierung oder Deklaration), Filter
-//   die Wortgrenzen-Suche des Menüs.
-// - Im Deklarationsteil einer Klasse, eines Records, Objekts oder Helfers
-//   steht hinter dem Typ der Sichtbarkeitsabschnitt am Caret (#1759,
-//   TAtlasVisibilitySectionFinder): Sein Menü listet die Abschnitte des Typs
-//   als Sprungziele (Places), seine Kinder sind die Mitglieder des
-//   Abschnitts. Vor dem ersten Schlüsselwort steht die implizite
-//   Sichtbarkeit (Implicit). Die Sprungziele tragen Marke und
-//   Mitgliederzahl des Abschnitts, SectionType nennt den Typ für „Neue Zeile
-//   am Ende von …“ und „Abschnitt anlegen“ (#1768, TAtlasSectionEditor).
-// - Dahinter steht der Unterblock am Caret (const, type, class var; #1767,
-//   TAtlasMemberBlockFinder) mit den Unterblöcken des Abschnitts als
-//   Sprungziele und seinen Mitgliedern als Kinder.
-// - Im Rumpf einer Methode trägt deren Glied die Sichtbarkeitsmarke der
-//   Deklaration (#1765, TAtlasOutline.VisibilityMark): genaue Sichtbarkeit
-//   aus dem Abschnitt der Deklaration, sonst aus der Gliederung. Lokale
-//   Routinen, Routinen ohne Klasse und Rümpfe ohne Deklaration in der Unit
-//   bekommen keine Marke.
-// - Auf Unit-Ebene stehen vor dem Pfad der Teil der Unit (interface,
-//   implementation) und der Deklarationsblock am Caret (type, const, var,
-//   resourcestring, threadvar, label, exports; #1766,
-//   TAtlasDeclarationBlockFinder): Das Menü des Teils springt zu interface
-//   und implementation, das des Blocks zu allen Blöcken der Unit (Group nennt
-//   den Teil), Kinder sind die Elemente des Blocks.
-// - Am Ende stehen die Bedingungszweige um den Caret ({$IFDEF …}, {$ELSE …};
-//   #1763, TAtlasConditionalFinder), außen zuerst, mit den Teilen ihres
-//   Blocks als Sprungziele; auch auf Unit-Ebene und in uses.
-// - Hinter Unit bzw. Abschnitt (uses, interface, implementation …) steht die
-//   innerste {$REGION} um den Caret (#1764, TAtlasRegionFinder); ihr Menü
-//   listet alle Regionen der Unit mit Tiefe (Depth). Ohne Namen bleibt Text
-//   leer, die Anzeige ergänzt ihn.
-// - Im Rumpf stehen hinter der Routine try/except/finally und case mit Zweig
-//   (#1769, TAtlasStatementFinder), höchstens die innersten drei, vor den
-//   Bedingungszweigen.
-// - Hat eine Routine Überladungen im selben Typ bzw. auf derselben Ebene,
-//   tragen Overloads alle in Quelltextreihenfolge und Overload die Stelle
-//   des Glieds darin (#1784, TAtlasOverloads); die Leiste zeigt „(2/3)“.
-// - Interfaces nennt die Interface-Methoden, die ein Methodenglied erfüllt
-//   (#1785); Path lässt das Feld leer, die IDE trägt es aus der Antwort des
-//   Servers ein (TAtlasOutlineInterfaces.TargetsOf).
-// - Drop legt fest, welche Glieder die Leiste bei Platzmangel zuerst weglässt:
-//   die Rahmen im Rumpf, dann die übrigen zusätzlichen Glieder, dann von vorn.
+﻿/// <summary>Brotkrumenleiste ohne VCL und OTA: Pfad am Caret aus der Gliederung und dem Text.</summary>
+/// <remarks>
+/// Brotkrumenleiste (#590), Kern ohne VCL und OTA:
+/// - Path berechnet aus der Gliederung (TAtlasOutline.FromJson) und dem Text
+///   den Pfad am Caret: Unit › Typ › (verschachtelter Typ) › Methode › lokale
+///   Prozedur. Im Rumpf einer Methode stehen die Typen ihrer Deklaration davor;
+///   im interface endet der Pfad beim Typ bzw. Member. Im Abschnitt uses steht
+///   „uses“, in initialization/finalization dieser Abschnitt (aus dem Text,
+///   weil documentSymbol sie nicht kennt).
+/// - Jedes Glied kennt seine Geschwister für das Sprungmenü in
+///   Quelltextreihenfolge: Mitglieder des Typs (bei Methoden nur Methoden),
+///   lokale Routinen desselben Rumpfs bzw. auf Unit-Ebene alle Typen, alle
+///   Routinen oder alle Konstanten und Variablen. Das Unit-Glied bietet alle
+///   Elemente der Unit-Ebene an (Ersatz für „Typ suchen“/„Methode suchen“ der
+///   IDE-Navigationsleiste).
+/// - Jedes Glied kennt außerdem seine Kinder für das Menü hinter „›“ (wie die
+///   Adressleiste im Explorer): Mitglieder eines Typs, lokale Routinen einer
+///   Methode, beim Unit-Glied die Elemente der Unit-Ebene.
+/// - Target wählt das Sprungziel (Implementierung oder Deklaration), Filter
+///   die Wortgrenzen-Suche des Menüs.
+/// - Im Deklarationsteil einer Klasse, eines Records, Objekts oder Helfers
+///   steht hinter dem Typ der Sichtbarkeitsabschnitt am Caret (#1759,
+///   TAtlasVisibilitySectionFinder): Sein Menü listet die Abschnitte des Typs
+///   als Sprungziele (Places), seine Kinder sind die Mitglieder des
+///   Abschnitts. Vor dem ersten Schlüsselwort steht die implizite
+///   Sichtbarkeit (Implicit). Die Sprungziele tragen Marke und
+///   Mitgliederzahl des Abschnitts, SectionType nennt den Typ für „Neue Zeile
+///   am Ende von …“ und „Abschnitt anlegen“ (#1768, TAtlasSectionEditor).
+/// - Dahinter steht der Unterblock am Caret (const, type, class var; #1767,
+///   TAtlasMemberBlockFinder) mit den Unterblöcken des Abschnitts als
+///   Sprungziele und seinen Mitgliedern als Kinder.
+/// - Im Rumpf einer Methode trägt deren Glied die Sichtbarkeitsmarke der
+///   Deklaration (#1765, TAtlasOutline.VisibilityMark): genaue Sichtbarkeit
+///   aus dem Abschnitt der Deklaration, sonst aus der Gliederung. Lokale
+///   Routinen, Routinen ohne Klasse und Rümpfe ohne Deklaration in der Unit
+///   bekommen keine Marke.
+/// - Auf Unit-Ebene stehen vor dem Pfad der Teil der Unit (interface,
+///   implementation) und der Deklarationsblock am Caret (type, const, var,
+///   resourcestring, threadvar, label, exports; #1766,
+///   TAtlasDeclarationBlockFinder): Das Menü des Teils springt zu interface
+///   und implementation, das des Blocks zu allen Blöcken der Unit (Group nennt
+///   den Teil), Kinder sind die Elemente des Blocks.
+/// - Am Ende stehen die Bedingungszweige um den Caret ({$IFDEF …}, {$ELSE …};
+///   #1763, TAtlasConditionalFinder), außen zuerst, mit den Teilen ihres
+///   Blocks als Sprungziele; auch auf Unit-Ebene und in uses.
+/// - Hinter Unit bzw. Abschnitt (uses, interface, implementation …) steht die
+///   innerste {$REGION} um den Caret (#1764, TAtlasRegionFinder); ihr Menü
+///   listet alle Regionen der Unit mit Tiefe (Depth). Ohne Namen bleibt Text
+///   leer, die Anzeige ergänzt ihn.
+/// - Im Rumpf stehen hinter der Routine try/except/finally und case mit Zweig
+///   (#1769, TAtlasStatementFinder), höchstens die innersten drei, vor den
+///   Bedingungszweigen.
+/// - Hat eine Routine Überladungen im selben Typ bzw. auf derselben Ebene,
+///   tragen Overloads alle in Quelltextreihenfolge und Overload die Stelle
+///   des Glieds darin (#1784, TAtlasOverloads); die Leiste zeigt „(2/3)“.
+/// - Interfaces nennt die Interface-Methoden, die ein Methodenglied erfüllt
+///   (#1785); Path lässt das Feld leer, die IDE trägt es aus der Antwort des
+///   Servers ein (TAtlasOutlineInterfaces.TargetsOf).
+/// - Drop legt fest, welche Glieder die Leiste bei Platzmangel zuerst weglässt:
+///   die Rahmen im Rumpf, dann die übrigen zusätzlichen Glieder, dann von vorn.
+/// </remarks>
+unit Atlas.Plugin.Outline.Breadcrumbs;
 
 interface
 
@@ -158,6 +160,8 @@ type
     UnitName: string;
     ShowUnit: Boolean;
     Parts: TAtlasCrumbParts;
+    /// <summary>Anfrage für die Stelle ALine/ACharacter in der Unit AUnitName, mit Unit-Glied nach AShowUnit und
+    /// Gliedern AParts.</summary>
     class function Create(ALine, ACharacter: Integer; const AUnitName: string; AShowUnit: Boolean;
       AParts: TAtlasCrumbParts): TAtlasCrumbRequest; static;
   end;

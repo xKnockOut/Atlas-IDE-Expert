@@ -1,18 +1,20 @@
-﻿unit Atlas.Plugin.Editor.GutterColumn;
-
-// Atlas-Spalte in der Zeilenleiste (#768), ohne VCL und Open Tools API:
-// - Je Zeile höchstens ein Symbol, nach Vorrang: Fehler ✕, Warnung ▲,
-//   Hinweis ●, Code-Aktion ◆, überschreibt ↑, wird überschrieben ↓ (Choose).
-//   Die Unterschalter (Probleme, Code-Aktionen, Überschreibungen) nehmen
-//   ihre Symbole aus der Wahl; die nächste Art rückt nach.
-// - ProblemSymbol: schwerstes Problem, das in der Zeile beginnt; inaktive
-//   Bereiche und uses-Hinweise zählen nicht.
-// - TAtlasFileOverrides.FromJson liest die Antwort von
-//   atlas.server.overrideMarks ({"lines": [{"line", "overrides": [...],
-//   "overridden": [...]}]}, Zeilen ab 0); ein Symbol nur, solange die Zeile
-//   im Editor noch den Text vom Abruf hat (wie bei den Rekursionssymbolen).
-// - Width: Breite der Spalte aus der Zeilenhöhe, damit sie mit Schrift und
-//   Skalierung wächst.
+﻿/// <summary>Atlas-Spalte in der Zeilenleiste ohne VCL und Open Tools API: welches Symbol je Zeile steht.</summary>
+/// <remarks>
+/// Atlas-Spalte in der Zeilenleiste (#768), ohne VCL und Open Tools API:
+/// - Je Zeile höchstens ein Symbol, nach Vorrang: Fehler ✕, Warnung ▲,
+///   Hinweis ●, Code-Aktion ◆, überschreibt ↑, wird überschrieben ↓ (Choose).
+///   Die Unterschalter (Probleme, Code-Aktionen, Überschreibungen) nehmen
+///   ihre Symbole aus der Wahl; die nächste Art rückt nach.
+/// - ProblemSymbol: schwerstes Problem, das in der Zeile beginnt; inaktive
+///   Bereiche und uses-Hinweise zählen nicht.
+/// - TAtlasFileOverrides.FromJson liest die Antwort von
+///   atlas.server.overrideMarks ({"lines": [{"line", "overrides": [...],
+///   "overridden": [...]}]}, Zeilen ab 0); ein Symbol nur, solange die Zeile
+///   im Editor noch den Text vom Abruf hat (wie bei den Rekursionssymbolen).
+/// - Width: Breite der Spalte aus der Zeilenhöhe, damit sie mit Schrift und
+///   Skalierung wächst.
+/// </remarks>
+unit Atlas.Plugin.Editor.GutterColumn;
 
 interface
 
@@ -32,6 +34,7 @@ type
     Problems: Boolean;
     CodeActions: Boolean;
     Overrides: Boolean;
+    /// <summary>Alle Unterschalter eingeschaltet.</summary>
     class function All: TAtlasGutterColumnOptions; static;
   end;
 
@@ -66,6 +69,7 @@ type
     class function FromJson(AValue: TJSONValue; const AToPath: TFunc<string, string>): TAtlasFileOverrides; static;
     /// <summary>Eintrag der Zeile ALine (0-basiert); False ohne.</summary>
     function At(ALine: Integer; out AEntry: TAtlasGutterOverrides): Boolean;
+    /// <summary>Gibt es Einträge für Zeilen?</summary>
     function HasLines: Boolean;
   end;
 
@@ -82,6 +86,7 @@ type
     RetryAt: UInt64;
     /// <summary>Anfrage gescheitert (Server beschäftigt, weg oder zu langsam) zum Zeitpunkt ANow.</summary>
     procedure Failed(ANow: UInt64);
+    /// <summary>Anfrage beantwortet: Fehlschläge zurück auf 0.</summary>
     procedure Succeeded;
   end;
 

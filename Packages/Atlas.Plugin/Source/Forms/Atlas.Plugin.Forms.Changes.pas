@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Forms.Changes;
-
-// Änderungen des Servers an einem offenen Formular (#402), Teil ohne VCL und
-// Open Tools API. Die Datei auf der Platte zu ändern hilft nicht: Der
-// Designer überschreibt sie beim nächsten Speichern. Atlas wendet die
-// Änderungen deshalb auf den zuletzt gesendeten Formulartext an und
-// vergleicht Zeile für Zeile. Unterstützt sind geänderte Ereignis-Zuordnungen
-// („OnClick = Alt“ → „OnClick = Neu“, etwa nach dem Umbenennen eines
-// Handlers) und, mit der zweiten Überladung von Diff, einzeilige Eigenschaften
-// (#309: Eigenschaftsregeln): geänderter Wert, neue Zeile oder entfernte Zeile
-// (zurück zum Vorgabewert). Die IDE-Schicht setzt beides über den Designer.
-// Alles andere (neue oder umbenannte Komponenten, mehrzeilige Werte, Einträge
-// in Kollektionen) meldet Diff als nicht unterstützt, und Atlas ändert dann
-// nichts.
+﻿/// <summary>Änderungen des Servers an einem offenen Formular auf den Formulartext anwenden, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Änderungen des Servers an einem offenen Formular (#402), Teil ohne VCL und
+/// Open Tools API. Die Datei auf der Platte zu ändern hilft nicht: Der
+/// Designer überschreibt sie beim nächsten Speichern. Atlas wendet die
+/// Änderungen deshalb auf den zuletzt gesendeten Formulartext an und
+/// vergleicht Zeile für Zeile. Unterstützt sind geänderte Ereignis-Zuordnungen
+/// („OnClick = Alt“ → „OnClick = Neu“, etwa nach dem Umbenennen eines
+/// Handlers) und, mit der zweiten Überladung von Diff, einzeilige Eigenschaften
+/// (#309: Eigenschaftsregeln): geänderter Wert, neue Zeile oder entfernte Zeile
+/// (zurück zum Vorgabewert). Die IDE-Schicht setzt beides über den Designer.
+/// Alles andere (neue oder umbenannte Komponenten, mehrzeilige Werte, Einträge
+/// in Kollektionen) meldet Diff als nicht unterstützt, und Atlas ändert dann
+/// nichts.
+/// </remarks>
+unit Atlas.Plugin.Forms.Changes;
 
 interface
 

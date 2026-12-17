@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Lsp.Uris;
-
-// Dateiadressen des LSP und Windows-Pfade im Plugin (wie der Server):
-//   c:\x\a.pas            ↔  file:///c%3A/x/a.pas
-//   \\server\share\a.pas  ↔  file://server/share/a.pas
-// Andere Schemata ergeben ''. Eigene Unit, damit die Auswertung von
-// WorkspaceEdits nicht die ganze Sitzung einbinden muss (Unit-Zyklus, #1450);
-// TLspSession.PathToUri und UriToPath geben hierher weiter.
+﻿/// <summary>Dateiadressen des LSP und Windows-Pfade im Plugin, umgerechnet wie im Server.</summary>
+/// <remarks>
+/// Dateiadressen des LSP und Windows-Pfade im Plugin (wie der Server):
+///   c:\x\a.pas            ↔  file:///c%3A/x/a.pas
+///   \\server\share\a.pas  ↔  file://server/share/a.pas
+/// Andere Schemata ergeben ''. Eigene Unit, damit die Auswertung von
+/// WorkspaceEdits nicht die ganze Sitzung einbinden muss (Unit-Zyklus, #1450);
+/// TLspSession.PathToUri und UriToPath geben hierher weiter.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Uris;
 
 interface
 

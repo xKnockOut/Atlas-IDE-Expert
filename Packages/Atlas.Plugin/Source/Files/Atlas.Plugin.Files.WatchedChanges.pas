@@ -1,16 +1,19 @@
-﻿unit Atlas.Plugin.Files.WatchedChanges;
-
-// Dateiänderungen außerhalb der IDE für den Server (#395, Ersatz für #22):
-// Git, ein KI-Assistent oder ein anderer Editor ändern Quelltexte, ohne dass die
-// IDE es meldet. Der Beobachter (Providers.FolderWatcher) liefert rohe
-// Ereignisse; diese Klasse filtert sie nach Endung, fasst mehrere Ereignisse
-// derselben Datei zusammen und gibt sie erst heraus, wenn QuietMs lang nichts
-// mehr kam (git checkout ändert viele Dateien kurz nacheinander).
-// Zusammenfassen: angelegt + gelöscht entfällt, gelöscht + angelegt ist
-// geändert, angelegt + geändert bleibt angelegt.
-// Beobachtet werden die Wurzeln der Projekte: das Git-Arbeitsverzeichnis, in
-// dem ein Projekt liegt, sonst sein Ordner.
-// Threadsicher: Add kommt aus den Beobachter-Threads, Take aus dem Hauptthread.
+﻿/// <summary>Dateiänderungen außerhalb der IDE für den Server: filtern, zusammenfassen und nach einer Ruhezeit
+/// herausgeben.</summary>
+/// <remarks>
+/// Dateiänderungen außerhalb der IDE für den Server (#395, Ersatz für #22):
+/// Git, ein KI-Assistent oder ein anderer Editor ändern Quelltexte, ohne dass die
+/// IDE es meldet. Der Beobachter (Providers.FolderWatcher) liefert rohe
+/// Ereignisse; diese Klasse filtert sie nach Endung, fasst mehrere Ereignisse
+/// derselben Datei zusammen und gibt sie erst heraus, wenn QuietMs lang nichts
+/// mehr kam (git checkout ändert viele Dateien kurz nacheinander).
+/// Zusammenfassen: angelegt + gelöscht entfällt, gelöscht + angelegt ist
+/// geändert, angelegt + geändert bleibt angelegt.
+/// Beobachtet werden die Wurzeln der Projekte: das Git-Arbeitsverzeichnis, in
+/// dem ein Projekt liegt, sonst sein Ordner.
+/// Threadsicher: Add kommt aus den Beobachter-Threads, Take aus dem Hauptthread.
+/// </remarks>
+unit Atlas.Plugin.Files.WatchedChanges;
 
 interface
 
@@ -28,6 +31,7 @@ type
   TAtlasFileChange = record
     FileName: string;
     Kind: TAtlasFileChangeKind;
+    /// <summary>Änderung der Art AKind an AFileName.</summary>
     class function Create(const AFileName: string; AKind: TAtlasFileChangeKind): TAtlasFileChange; static;
   end;
 
@@ -48,8 +52,11 @@ type
     FPending: TDictionary<string, TAtlasFileChange>;
     FOrder: TList<string>;
     FLastAdd: UInt64;
+    /// <summary>Fasst eine neue Änderung mit der ausstehenden derselben Datei zusammen; kurz angelegte und gelöschte
+    /// Dateien entfallen.</summary>
     procedure Merge(const AFileName: string; AKind: TAtlasFileChangeKind);
   public
+    /// <summary>Ohne ausstehende Änderungen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Rohes Ereignis zu einem vollen Pfad zum Zeitpunkt ANow (ms).</summary>

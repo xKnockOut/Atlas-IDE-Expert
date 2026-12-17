@@ -1,31 +1,34 @@
-﻿unit Atlas.Plugin.Lsp.Providers.ServerProcess;
-
-// Startet Atlas als Kindprozess mit umgeleitetem stdin/stdout und
-// verbindet ihn mit der Clientseite (IAtlasLspConnection, angelegt über
-// TAtlasLspConnect, in der IDE ein TLspClient). Ein Lese-Thread reicht die
-// Ausgabe an Receive weiter; endet der Prozess, wird die Verbindung
-// geschlossen, mit Exit-Code, Laufzeit und Zeilen auf stderr (CloseWith).
-// stderr geht in die Datei server-stderr.log im Protokollordner (anhängen,
-// eine Kopfzeile je Start), nicht in eine Pipe, die volllaufen und den Server
-// blockieren könnte. So bleibt erhalten, was die Laufzeit beim Absturz noch
-// schreibt. Lässt sich die Datei nicht öffnen,
-// bleibt es bei NUL und das Protokoll sagt es einmal.
-// Geschrieben wird in einem eigenen Thread: Write legt die Bytes nur in eine
-// Warteschlange. Liest der Server gerade nicht (etwa beim Einlesen eines
-// großen Projekts), wartet so nie der Hauptthread der IDE an der Pipe; Anfragen
-// kehren nach ihrem Zeitlimit zurück, Benachrichtigungen sofort.
-// Beim Beenden bekommt der Server bis zu 2 s, um sich nach dem Ende der
-// Eingabe selbst zu beenden. Außer beim Schließen der IDE wartet darauf nicht
-// der Hauptthread (ein Neustart des Servers hielt die IDE sonst bis zu 2 s an):
-// Der Lese-Thread endet sofort, danach liest ein eigener Thread (TExitThread)
-// die restliche Ausgabe ins Leere, damit der Server nicht an einer vollen Pipe
-// hängt, und beendet ihn nach der Frist.
-// Auch auf den Lese-Thread wartet der Hauptthread nur eine Frist lang
-// (StopReader): Steckt er nicht im Lesen, sondern in der Verarbeitung einer
-// Nachricht (Receive), bricht kein Abbruch des Lesens ihn ab, und wartet der
-// Empfänger dort auf den Hauptthread, käme er nie zurück. Nach der Frist läuft
-// er ohne den Serverprozess zu Ende (Abandon); das Package hält ihn über
-// TAtlasOverdueThreads fest, bis er endet.
+﻿/// <summary>Startet Atlas als Kindprozess mit umgeleitetem stdin/stdout und verbindet ihn mit der
+/// Clientseite.</summary>
+/// <remarks>
+/// Startet Atlas als Kindprozess mit umgeleitetem stdin/stdout und
+/// verbindet ihn mit der Clientseite (IAtlasLspConnection, angelegt über
+/// TAtlasLspConnect, in der IDE ein TLspClient). Ein Lese-Thread reicht die
+/// Ausgabe an Receive weiter; endet der Prozess, wird die Verbindung
+/// geschlossen, mit Exit-Code, Laufzeit und Zeilen auf stderr (CloseWith).
+/// stderr geht in die Datei server-stderr.log im Protokollordner (anhängen,
+/// eine Kopfzeile je Start), nicht in eine Pipe, die volllaufen und den Server
+/// blockieren könnte. So bleibt erhalten, was die Laufzeit beim Absturz noch
+/// schreibt. Lässt sich die Datei nicht öffnen,
+/// bleibt es bei NUL und das Protokoll sagt es einmal.
+/// Geschrieben wird in einem eigenen Thread: Write legt die Bytes nur in eine
+/// Warteschlange. Liest der Server gerade nicht (etwa beim Einlesen eines
+/// großen Projekts), wartet so nie der Hauptthread der IDE an der Pipe; Anfragen
+/// kehren nach ihrem Zeitlimit zurück, Benachrichtigungen sofort.
+/// Beim Beenden bekommt der Server bis zu 2 s, um sich nach dem Ende der
+/// Eingabe selbst zu beenden. Außer beim Schließen der IDE wartet darauf nicht
+/// der Hauptthread (ein Neustart des Servers hielt die IDE sonst bis zu 2 s an):
+/// Der Lese-Thread endet sofort, danach liest ein eigener Thread (TExitThread)
+/// die restliche Ausgabe ins Leere, damit der Server nicht an einer vollen Pipe
+/// hängt, und beendet ihn nach der Frist.
+/// Auch auf den Lese-Thread wartet der Hauptthread nur eine Frist lang
+/// (StopReader): Steckt er nicht im Lesen, sondern in der Verarbeitung einer
+/// Nachricht (Receive), bricht kein Abbruch des Lesens ihn ab, und wartet der
+/// Empfänger dort auf den Hauptthread, käme er nie zurück. Nach der Frist läuft
+/// er ohne den Serverprozess zu Ende (Abandon); das Package hält ihn über
+/// TAtlasOverdueThreads fest, bis er endet.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Providers.ServerProcess;
 
 interface
 
@@ -58,11 +61,16 @@ type
     // stderr-Datei und ihre Größe nach der Kopfzeile dieses Starts; '' = NUL.
     FStderrFile: string;
     FStderrStart: Int64;
+    /// <summary>Reiht ABytes beim Schreib-Thread ein; nach dessen Abbau ohne Wirkung.</summary>
     procedure Write(const ABytes: TBytes);
     /// <summary>Öffnet server-stderr.log zum Anhängen und schreibt die Kopfzeile; sonst NUL. Nicht vererbbar: Das
     /// macht erst TAtlasProcessLauncher für den Start.</summary>
     function OpenStderr: THandle;
+    /// <summary>Legt die Pipes für Eingabe und Ausgabe des Servers an, alle Enden nicht vererbbar; löst bei Fehlern
+    /// EOSError aus.</summary>
     procedure CreatePipes(var AInputRead, AOutputWrite: THandle);
+    /// <summary>Beendet den Schreib-Thread: wartet AWriterMs, bricht dann das Schreiben ab und beendet nach ACancelMs
+    /// den Server.</summary>
     procedure StopWriter(AWriterMs, ACancelMs: Cardinal);
     /// <summary>Eingabe schließen und bis AProcessMs auf das Ende des Servers warten, sonst beenden. Mit
     /// AInBackground wartet ein eigener Thread, wenn der Server nicht schon beendet ist.</summary>
@@ -82,6 +90,7 @@ type
     /// EOSError aus.</summary>
     constructor Create(const AExeName, AArguments: string; const AConnect: TAtlasLspConnect);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Running: Boolean;
   end;
 

@@ -1,18 +1,21 @@
-﻿unit Atlas.Plugin.Editor.LineChanges;
-
-// Änderungsmarken und Zeilenhistorie (#507), ohne VCL, OTA und Prozess:
-// - Compute vergleicht den Stand im Repository (HEAD) mit dem Puffer
-//   zeilenweise (TTextDiff) und liefert die Blöcke: Added (nur neue Zeilen),
-//   Deleted (nur alte Zeilen, Marke zwischen zwei Zeilen) und Modified.
-// - MarkAt sagt, wie eine Pufferzeile in der Rinne aussieht; DeletedAt, ob
-//   über ihr (bzw. unter der letzten Zeile) etwas gelöscht wurde.
-// - Next findet reihum die nächste bzw. vorige Änderung.
-// - Revert baut die Textänderung, die einen Block auf den alten Stand bringt
-//   (als ein Rückgängig-Schritt über die Arbeitsbereich-Änderungen, #397).
-// - BlameLine ordnet eine Pufferzeile der Zeile der Datei auf der Platte zu
-//   (blame liest die Platte; ungespeicherte Zeilen sind „noch nicht
-//   übernommen“), Age rechnet „vor 3 Tagen“ aus.
-// Zeilen sind 0-basiert.
+﻿/// <summary>Änderungsmarken und Zeilenhistorie: Blöcke zwischen Stand im Repository und Puffer, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Änderungsmarken und Zeilenhistorie (#507), ohne VCL, OTA und Prozess:
+/// - Compute vergleicht den Stand im Repository (HEAD) mit dem Puffer
+///   zeilenweise (TTextDiff) und liefert die Blöcke: Added (nur neue Zeilen),
+///   Deleted (nur alte Zeilen, Marke zwischen zwei Zeilen) und Modified.
+/// - MarkAt sagt, wie eine Pufferzeile in der Rinne aussieht; DeletedAt, ob
+///   über ihr (bzw. unter der letzten Zeile) etwas gelöscht wurde.
+/// - Next findet reihum die nächste bzw. vorige Änderung.
+/// - Revert baut die Textänderung, die einen Block auf den alten Stand bringt
+///   (als ein Rückgängig-Schritt über die Arbeitsbereich-Änderungen, #397).
+/// - BlameLine ordnet eine Pufferzeile der Zeile der Datei auf der Platte zu
+///   (blame liest die Platte; ungespeicherte Zeilen sind „noch nicht
+///   übernommen“), Age rechnet „vor 3 Tagen“ aus.
+/// Zeilen sind 0-basiert.
+/// </remarks>
+unit Atlas.Plugin.Editor.LineChanges;
 
 interface
 

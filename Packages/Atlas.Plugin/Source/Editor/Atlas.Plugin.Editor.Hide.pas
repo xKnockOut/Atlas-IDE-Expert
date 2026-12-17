@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Editor.Hide;
-
-// „Ausblenden“ direkt am Element (#628), Kernlogik ohne VCL und Open Tools
-// API. Plan bestimmt, was ein Bereich an einem Element bewirkt:
-// - Befund mit Regel (Atlas-Server): „Nur hier“ = Zeilenkommentar
-//   "// lsp-ignore: regel" in einer eigenen Zeile über dem Befund (steht dort
-//   schon ein solcher Kommentar, kommt die Regel dazu, vor einer Begründung
-//   "-- …"); „In dieser Datei“ = "// lsp-ignore-file: regel" in der ersten
-//   Zeile (bzw. ergänzt einen vorhandenen). Syntax wie #147
-//   (Atlas.Common.Findings.Suppressions).
-// - Andere Elemente und Befunde ohne Regel (Compiler): Eintrag "hidden" in der
-//   Projektdatei .atlas (#486), mit Anker bzw. ohne für die ganze Datei.
-// - „Überall“: die Einstellung des Elements aus (Wahrheitswert False, eine
-//   Textauswahl wie welcomePage.whatsNew "off").
-// Rückgängig: Einfügung wieder entfernen, sofern der Text dort noch steht;
-// Eintrag aus .atlas entfernen; alten Wert der Einstellung zurück.
+﻿/// <summary>„Ausblenden“ direkt am Element: was ein Bereich an einem Element bewirkt, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// „Ausblenden“ direkt am Element (#628), Kernlogik ohne VCL und Open Tools
+/// API. Plan bestimmt, was ein Bereich an einem Element bewirkt:
+/// - Befund mit Regel (Atlas-Server): „Nur hier“ = Zeilenkommentar
+///   "// lsp-ignore: regel" in einer eigenen Zeile über dem Befund (steht dort
+///   schon ein solcher Kommentar, kommt die Regel dazu, vor einer Begründung
+///   "-- …"); „In dieser Datei“ = "// lsp-ignore-file: regel" in der ersten
+///   Zeile (bzw. ergänzt einen vorhandenen). Syntax wie #147
+///   (Atlas.Common.Findings.Suppressions).
+/// - Andere Elemente und Befunde ohne Regel (Compiler): Eintrag "hidden" in der
+///   Projektdatei .atlas (#486), mit Anker bzw. ohne für die ganze Datei.
+/// - „Überall“: die Einstellung des Elements aus (Wahrheitswert False, eine
+///   Textauswahl wie welcomePage.whatsNew "off").
+/// Rückgängig: Einfügung wieder entfernen, sofern der Text dort noch steht;
+/// Eintrag aus .atlas entfernen; alten Wert der Einstellung zurück.
+/// </remarks>
+unit Atlas.Plugin.Editor.Hide;
 
 interface
 
@@ -31,6 +34,7 @@ type
 
   /// <summary>Anlegen und Bereiche eines Ziels; die Felder stehen im Contract.</summary>
   TAtlasHideTargetHelper = record helper for TAtlasHideTarget
+    /// <summary>Ziel für das Element AElement in AFileName an Zeile ALine mit dem Anker AAnchor (gekürzt).</summary>
     class function Create(AElement: TAtlasDrawnElement; const AFileName: string; ALine: Integer;
       const AAnchor: string): TAtlasHideTarget; static;
     /// <summary>Befund mit Regel ARuleId ('' = ohne Regel); Anker ist die Codezeile.</summary>
@@ -42,6 +46,7 @@ type
       const ALineText: string): TAtlasHideTarget; static;
     /// <summary>Bietet das Element den Bereich an?</summary>
     function Offers(AScope: TAtlasHideScope): Boolean;
+    /// <summary>Schlüssel der Einstellung des Elements.</summary>
     function SettingKey: string;
   end;
 
@@ -52,7 +57,9 @@ type
     /// <summary>0-basiert, UTF-16-Einheiten.</summary>
     Character: Integer;
     Text: string;
+    /// <summary>Gibt es nichts einzufügen (Text leer)?</summary>
     function IsEmpty: Boolean;
+    /// <summary>AText mit der Einfügung an ihrer Stelle; unverändert, wenn sie leer ist.</summary>
     function ApplyTo(const AText: string): string;
     /// <summary>Offset (0-basiert) der Einfügestelle in AText.</summary>
     function OffsetIn(const AText: string): Integer;

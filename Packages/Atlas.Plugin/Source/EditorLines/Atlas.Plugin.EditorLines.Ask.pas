@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.EditorLines.Ask;
-
-// Ausstehende Frage eines Code-Lens-Abrufs (TAtlasLensPoll): Der Befehl läuft
-// im Hintergrund, die Antwort kommt über die Nachrichtenschleife. Sie gilt nur
-// für die jüngste Frage und nur, solange der Abruf weder vergessen (Drop)
-// noch geschlossen (Close, Ende des Besitzers) ist; sonst erreicht sie nichts.
-// Nur im Hauptthread.
+﻿/// <summary>Ausstehende Frage eines Code-Lens-Abrufs: Die Antwort gilt nur für die jüngste Frage eines offenen
+/// Abrufs.</summary>
+/// <remarks>
+/// Ausstehende Frage eines Code-Lens-Abrufs (TAtlasLensPoll): Der Befehl läuft
+/// im Hintergrund, die Antwort kommt über die Nachrichtenschleife. Sie gilt nur
+/// für die jüngste Frage und nur, solange der Abruf weder vergessen (Drop)
+/// noch geschlossen (Close, Ende des Besitzers) ist; sonst erreicht sie nichts.
+/// Nur im Hauptthread.
+/// </remarks>
+unit Atlas.Plugin.EditorLines.Ask;
 
 interface
 
@@ -23,12 +26,14 @@ type
     function Next: Cardinal;
     /// <summary>Keine Frage gilt mehr.</summary>
     procedure Drop;
+    /// <summary>Schließt den Abruf; danach gilt keine Frage mehr, auch keine neue.</summary>
     procedure Close;
   end;
 
   TAtlasLensAsk = record
   private
     FTickets: IAtlasLensTickets;
+    /// <summary>Zähler der Fragen, beim ersten Zugriff angelegt.</summary>
     function Tickets: IAtlasLensTickets;
   public
     /// <summary>Stand der ausstehenden Frage; Waiting, bis die Antwort da ist.</summary>

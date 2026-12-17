@@ -1,15 +1,17 @@
-﻿unit Atlas.Plugin.Editor.SnapshotPolicy;
-
-// Wann der gemeinsame Pufferstand neu gelesen werden muss, ohne VCL und
-// Open Tools API: unbekannt, als veraltet markiert (Änderungsereignis),
-// andere Zeilenzahl, anderer Änderungsstatus oder das Sicherheitsnetz für
-// Änderungen ohne Ereignis abgelaufen.
-//
-// Der Abstand des Sicherheitsnetzes passt sich je Puffer an: Findet ein Lesen
-// des Netzes nichts Neues, verdoppelt er sich bis cSafetyMaxMs. Hat sich der
-// Text geändert, mit oder ohne Ereignis, springt er auf cSafetyMs zurück. Ein
-// Lesen, das ein Ereignis ausgelöst hat und nichts findet, lässt ihn stehen.
-// So liest das Netz einen ruhenden Puffer nicht dauerhaft alle zwei Sekunden.
+﻿/// <summary>Wann der gemeinsame Pufferstand neu gelesen werden muss, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Wann der gemeinsame Pufferstand neu gelesen werden muss, ohne VCL und
+/// Open Tools API: unbekannt, als veraltet markiert (Änderungsereignis),
+/// andere Zeilenzahl, anderer Änderungsstatus oder das Sicherheitsnetz für
+/// Änderungen ohne Ereignis abgelaufen.
+///
+/// Der Abstand des Sicherheitsnetzes passt sich je Puffer an: Findet ein Lesen
+/// des Netzes nichts Neues, verdoppelt er sich bis cSafetyMaxMs. Hat sich der
+/// Text geändert, mit oder ohne Ereignis, springt er auf cSafetyMs zurück. Ein
+/// Lesen, das ein Ereignis ausgelöst hat und nichts findet, lässt ihn stehen.
+/// So liest das Netz einen ruhenden Puffer nicht dauerhaft alle zwei Sekunden.
+/// </remarks>
+unit Atlas.Plugin.Editor.SnapshotPolicy;
 
 interface
 

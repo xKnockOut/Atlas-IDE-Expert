@@ -1,7 +1,10 @@
-﻿unit Atlas.Plugin.Lsp.AccessChains;
-
-// Zugriffsketten am Ausführungspunkt (#865), Plugin-Seite: Parameter von atlas/accessChains und Lesen der
-// Antwort (Ketten, Glieder mit Art, Typ, Aufruf, Index und Feldern samt geschätztem Versatz).
+﻿/// <summary>Zugriffsketten am Ausführungspunkt, Plugin-Seite: Parameter von atlas/accessChains und Lesen der
+/// Antwort.</summary>
+/// <remarks>
+/// Zugriffsketten am Ausführungspunkt (#865), Plugin-Seite: Parameter von atlas/accessChains und Lesen der
+/// Antwort (Ketten, Glieder mit Art, Typ, Aufruf, Index und Feldern samt geschätztem Versatz).
+/// </remarks>
+unit Atlas.Plugin.Lsp.AccessChains;
 
 interface
 
@@ -24,6 +27,7 @@ type
   public
     /// <summary>Parameter der Anfrage (ALine 0-basiert). Der Aufrufer übernimmt das Objekt.</summary>
     class function Params(const AFileName: string; ALine, APointerSize: Integer): TJSONObject; static;
+    /// <summary>Ketten aus der Antwort des Servers; leer, wenn AValue kein Objekt ist.</summary>
     class function Parse(const AValue: TJSONValue): TAtlasAvChains; static;
     /// <summary>8 für Win64 (auch Win64x), sonst 4.</summary>
     class function PointerSize(const APlatform: string): Integer; static;

@@ -1,20 +1,22 @@
-﻿unit Atlas.Plugin.Lsp.Progress;
-
-// Index des Servers im Plugin (#492):
-// - TLspProgress: verfolgt $/progress des Servers (begin/report/end) aus dem
-//   Lese-Thread; Text liefert dem Hauptthread den aktuellen Stand, z. B.
-//   "Index 45 %". Mehrere laufende Vorgänge: der zuletzt gemeldete zählt.
-// - TLspIndexStatus: Antwort von atlas.server.status als Zeilen für die
-//   Meldungsansicht (Units, Symbole, Indexgröße, letzter Lauf je Ordner) und
-//   als Kennzahlen für die Einstellungsseite (Units, Deklarationen, Größe im
-//   Speicher und auf der Platte, letzte Aktualisierung).
-// - IndexingText: Text für die Statusleiste des Editors, solange der Server
-//   indiziert ("Atlas indiziert … (45 %)"); die Vervollständigung zeigt
-//   dann "eingeschränkt".
-// - OnChanged (#591): nach jeder $/progress-Nachricht, im Lese-Thread; das
-//   Atlas-Statusfeld aktualisiert so die Zeile „Index“ ohne Abfrage.
-// - ActiveOf (#2142): Stand eines einzelnen Vorgangs über sein Token; die
-//   Einrichtung ordnet so jedem Projekt der Gruppe seinen Fortschritt zu.
+﻿/// <summary>Index des Servers im Plugin: Fortschritt aus $/progress und Stand aus atlas.server.status.</summary>
+/// <remarks>
+/// Index des Servers im Plugin (#492):
+/// - TLspProgress: verfolgt $/progress des Servers (begin/report/end) aus dem
+///   Lese-Thread; Text liefert dem Hauptthread den aktuellen Stand, z. B.
+///   "Index 45 %". Mehrere laufende Vorgänge: der zuletzt gemeldete zählt.
+/// - TLspIndexStatus: Antwort von atlas.server.status als Zeilen für die
+///   Meldungsansicht (Units, Symbole, Indexgröße, letzter Lauf je Ordner) und
+///   als Kennzahlen für die Einstellungsseite (Units, Deklarationen, Größe im
+///   Speicher und auf der Platte, letzte Aktualisierung).
+/// - IndexingText: Text für die Statusleiste des Editors, solange der Server
+///   indiziert ("Atlas indiziert … (45 %)"); die Vervollständigung zeigt
+///   dann "eingeschränkt".
+/// - OnChanged (#591): nach jeder $/progress-Nachricht, im Lese-Thread; das
+///   Atlas-Statusfeld aktualisiert so die Zeile „Index“ ohne Abfrage.
+/// - ActiveOf (#2142): Stand eines einzelnen Vorgangs über sein Token; die
+///   Einrichtung ordnet so jedem Projekt der Gruppe seinen Fortschritt zu.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Progress;
 
 interface
 
@@ -53,13 +55,20 @@ type
     FLast: string;
     FOnChanged: TProc;
   public
+    /// <summary>Ohne laufende Vorgänge.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Handle(const AParams: TJSONValue);
+    /// <inheritdoc/>
     function Text: string;
+    /// <inheritdoc/>
     function IndexingText: string;
+    /// <inheritdoc/>
     function Active(out APercent: Integer): Boolean;
+    /// <inheritdoc/>
     function ActiveOf(const AToken: string; out APercent: Integer): Boolean;
+    /// <inheritdoc/>
     procedure SetOnChanged(const AProc: TProc);
     /// <summary>Wie IndexingText aus Prozent (-1 = unbekannt); '' wenn nicht AActive.</summary>
     class function IndexingTextOf(AActive: Boolean; APercent: Integer): string; static;

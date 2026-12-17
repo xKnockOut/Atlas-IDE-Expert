@@ -1,22 +1,25 @@
-﻿unit Atlas.Plugin.GenerateMenu.Entries;
-
-// Erzeugen-Menü (#719), Teil ohne VCL, Open Tools API und JSON: Einträge,
-// Optionen aus den Einstellungen, zuletzt gewählte Einträge und die Zeilen
-// des Fensters.
-// Einträge kommen aus drei Quellen (Atlas.Plugin.GenerateMenu.Protocol): Schnell-
-// befehle des Servers, die an der Stelle passen (Ortsregel aus #293), Code-
-// Vorlagen mit passendem Kontext (#51 samt Live Templates der IDE #487 und
-// eigenen Vorlagen #665) und Code-Aktionen der Art refactor.
-// Gruppen: Erzeugen, Umschließen (der Server liefert sie nur mit Markierung)
-// und Vorlagen in der Reihenfolge aus keys.generateMenu.groups; fehlt eine
-// Gruppe dort, fehlt sie im Menü. Davor höchstens drei zuletzt gewählte
-// Einträge (keys.generateMenu.recentFirst), die dann nicht noch einmal in
-// ihrer Gruppe stehen. Ausgeblendet (keys.generateMenu.hidden) wird nach
-// Kennung ("slash:ctor", "snippet:tryf", "action:Titel") oder Name ("/ctor",
-// "ctor", "tryf"). Tippen filtert unscharf wie die Vervollständigung (#229)
-// über Beschriftung und Namen; in jeder Gruppe stehen dann die besten
-// Treffer oben. Die ersten neun Einträge tragen die Ziffern 1–9.
-// Mit Only (für #759 „Neu mit Atlas“) zeigt das Menü nur die genannten Gruppen.
+﻿/// <summary>Erzeugen-Menü ohne VCL, Open Tools API und JSON: Einträge, Optionen, zuletzt gewählte Einträge und
+/// Zeilen.</summary>
+/// <remarks>
+/// Erzeugen-Menü (#719), Teil ohne VCL, Open Tools API und JSON: Einträge,
+/// Optionen aus den Einstellungen, zuletzt gewählte Einträge und die Zeilen
+/// des Fensters.
+/// Einträge kommen aus drei Quellen (Atlas.Plugin.GenerateMenu.Protocol): Schnell-
+/// befehle des Servers, die an der Stelle passen (Ortsregel aus #293), Code-
+/// Vorlagen mit passendem Kontext (#51 samt Live Templates der IDE #487 und
+/// eigenen Vorlagen #665) und Code-Aktionen der Art refactor.
+/// Gruppen: Erzeugen, Umschließen (der Server liefert sie nur mit Markierung)
+/// und Vorlagen in der Reihenfolge aus keys.generateMenu.groups; fehlt eine
+/// Gruppe dort, fehlt sie im Menü. Davor höchstens drei zuletzt gewählte
+/// Einträge (keys.generateMenu.recentFirst), die dann nicht noch einmal in
+/// ihrer Gruppe stehen. Ausgeblendet (keys.generateMenu.hidden) wird nach
+/// Kennung ("slash:ctor", "snippet:tryf", "action:Titel") oder Name ("/ctor",
+/// "ctor", "tryf"). Tippen filtert unscharf wie die Vervollständigung (#229)
+/// über Beschriftung und Namen; in jeder Gruppe stehen dann die besten
+/// Treffer oben. Die ersten neun Einträge tragen die Ziffern 1–9.
+/// Mit Only (für #759 „Neu mit Atlas“) zeigt das Menü nur die genannten Gruppen.
+/// </remarks>
+unit Atlas.Plugin.GenerateMenu.Entries;
 
 interface
 
@@ -52,6 +55,8 @@ type
     Separator: string;
     /// <summary>Index der Vorlage bzw. Code-Aktion in der Liste des Aufrufers; -1 bei Schnellbefehlen.</summary>
     Source: Integer;
+    /// <summary>Eintrag der Art AKind in Gruppe AGroup mit Name AName und Beschriftung ACaption; ohne Quelle
+    /// (-1).</summary>
     class function Create(AKind: TAtlasGenerateKind; AGroup: TAtlasGenerateGroup; const AName,
       ACaption: string): TAtlasGenerateEntry; static;
     /// <summary>"slash:ctor", "snippet:tryf" bzw. "action:Titel"; für Verlauf und Ausblenden.</summary>
@@ -75,6 +80,7 @@ type
       AShowCommandNames: Boolean): TAtlasGenerateOptions; static;
     /// <summary>Weiterleitungen an TAtlasGenerateLists (Atlas.Plugin.Generate.Contract).</summary>
     class function GroupName(AGroup: TAtlasGenerateGroup): string; static;
+    /// <summary>Gruppe zum Namen AName (ohne Groß-/Kleinschreibung); False bei unbekanntem Namen.</summary>
     class function TryParseGroup(const AName: string; out AGroup: TAtlasGenerateGroup): Boolean; static;
     /// <summary>Bekannte Gruppen ohne Doppelte; leer bzw. ohne bekannte Gruppe: die Vorgabe.</summary>
     class function ParseGroups(const AText: string): TArray<TAtlasGenerateGroup>; static;
@@ -84,7 +90,10 @@ type
     class function NormalizeHidden(const AText: string): string; static;
     /// <summary>AText mit AId dazu (Entf im Menü).</summary>
     class function AddHidden(const AText, AId: string): string; static;
+    /// <summary>Ist AEntry ausgeblendet (über seine Kennung, bei Schnellbefehlen und Vorlagen auch über Name oder
+    /// Befehl)?</summary>
     function IsHidden(const AEntry: TAtlasGenerateEntry): Boolean;
+    /// <summary>Ist die Gruppe AGroup sichtbar?</summary>
     function HasGroup(AGroup: TAtlasGenerateGroup): Boolean;
     /// <summary>Nur die Gruppen aus AGroups, in der eingestellten Reihenfolge; fehlen alle, in der von AGroups
     /// (#759: „Neu mit Atlas“ öffnet das Menü gefiltert).</summary>
@@ -98,13 +107,17 @@ type
   private
     FIds: TArray<string>;
   public
+    /// <summary>AId als zuletzt gewählt nach vorn; ältere über cMaxCount entfallen.</summary>
     procedure Chosen(const AId: string);
     /// <summary>0 = zuletzt gewählt; -1 = nie.</summary>
     function Rank(const AId: string): Integer;
+    /// <summary>Kennungen, neueste zuerst.</summary>
     function Ids: TArray<string>;
+    /// <summary>Vergisst alle Einträge.</summary>
     procedure Clear;
     /// <summary>Eine Kennung je Zeile; leere Zeilen und Doppelte entfallen.</summary>
     procedure LoadFromText(const AText: string);
+    /// <summary>Eine Kennung je Zeile (CRLF), neueste zuerst; Gegenstück zu LoadFromText.</summary>
     function ToText: string;
   end;
 
@@ -135,6 +148,7 @@ type
     /// <summary>Nächste Eintragszeile ab AFrom in Richtung ADelta (+1/-1), Köpfe übersprungen; bleibt am Rand
     /// stehen. -1 ohne Einträge.</summary>
     class function StepRow(const ARows: TArray<TAtlasGenerateRow>; AFrom, ADelta: Integer): Integer; static;
+    /// <summary>Erste Eintragszeile (kein Kopf); -1 ohne Einträge.</summary>
     class function FirstEntryRow(const ARows: TArray<TAtlasGenerateRow>): Integer; static;
     /// <summary>Indizes der Auswahl (Felder, Methoden …), die zu APattern passen; beste zuerst, sonst in der
     /// Reihenfolge der Liste.</summary>

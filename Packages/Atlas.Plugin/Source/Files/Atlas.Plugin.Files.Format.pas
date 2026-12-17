@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Files.Format;
-
-// Kodierung und Zeilenende einer Datei (#591, Daten wie #121), ohne Open
-// Tools API: Erkennen aus den Bytes auf der Platte, Text für die Zeile
-// „Datei“ des Atlas-Statusfelds und Umwandeln in ein anderes Format
-// (UTF-8 mit/ohne BOM, ANSI; CRLF/LF).
-// Erkennung: BOM zuerst (UTF-8, UTF-16 LE/BE); ohne BOM gültiges UTF-8 als
-// UTF-8 ohne BOM (reines ASCII ebenso), sonst ANSI. Zeilenenden: nur CRLF,
-// nur LF, nur CR, gemischt oder keine. Die Prüfungen kommen aus Atlas.Text
-//.
+﻿/// <summary>Kodierung und Zeilenende einer Datei: erkennen, als Text anzeigen und in ein anderes Format
+/// umwandeln.</summary>
+/// <remarks>
+/// Kodierung und Zeilenende einer Datei (#591, Daten wie #121), ohne Open
+/// Tools API: Erkennen aus den Bytes auf der Platte, Text für die Zeile
+/// „Datei“ des Atlas-Statusfelds und Umwandeln in ein anderes Format
+/// (UTF-8 mit/ohne BOM, ANSI; CRLF/LF).
+/// Erkennung: BOM zuerst (UTF-8, UTF-16 LE/BE); ohne BOM gültiges UTF-8 als
+/// UTF-8 ohne BOM (reines ASCII ebenso), sonst ANSI. Zeilenenden: nur CRLF,
+/// nur LF, nur CR, gemischt oder keine. Die Prüfungen kommen aus Atlas.Text
+/// .
+/// </remarks>
+unit Atlas.Plugin.Files.Format;
 
 interface
 
@@ -23,9 +26,11 @@ type
   TAtlasFileFormat = record
     Encoding: TAtlasFileEncoding;
     LineBreak: TAtlasLineBreak;
+    /// <summary>Format aus Kodierung AEncoding und Zeilenende ALineBreak.</summary>
     class function Create(AEncoding: TAtlasFileEncoding; ALineBreak: TAtlasLineBreak): TAtlasFileFormat; static;
     /// <summary>„UTF-8 ohne BOM, LF“.</summary>
     function Text: string;
+    /// <summary>Gleiche Kodierung und gleiches Zeilenende wie AOther?</summary>
     function Equals(const AOther: TAtlasFileFormat): Boolean;
   end;
 
@@ -55,7 +60,10 @@ type
     class function NormalizeLineBreaks(const AText: string; ABreak: TAtlasLineBreak): string; static;
     /// <summary>Wählbare Ziele im Fenster: UTF-8 mit BOM, UTF-8 ohne BOM und ANSI, je mit CRLF und LF.</summary>
     class function Targets: TArray<TAtlasFileFormat>; static;
+    /// <summary>Name der Kodierung AEncoding in der Sprache der Oberfläche, z. B. „UTF-8 ohne BOM“.</summary>
     class function EncodingText(AEncoding: TAtlasFileEncoding): string; static;
+    /// <summary>Name des Zeilenendes ALineBreak in der Sprache der Oberfläche, z. B. „CRLF“ oder „gemischte
+    /// Zeilenenden“.</summary>
     class function LineBreakText(ALineBreak: TAtlasLineBreak): string; static;
   end;
 

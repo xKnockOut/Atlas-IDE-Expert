@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Notifications.Strings;
-
-// Oberflächentexte des Features Benachrichtigungen auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
-// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+﻿/// <summary>Oberflächentexte des Features Benachrichtigungen auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Features Benachrichtigungen auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
+/// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+/// </remarks>
+unit Atlas.Plugin.Notifications.Strings;
 
 interface
 
@@ -24,6 +26,7 @@ type
 
   TAtlasNotificationsStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasNotificationsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasNotificationsTextId; const AArgs: array of const): string; static;

@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Lsp.Framing;
-
-// Content-Length-Rahmung der LSP-Nachrichten des Plugins: Frame rahmt eine
-// ausgehende Nachricht, der Leser sammelt empfangene Bytes (auch in
-// beliebigen Stücken) und gibt vollständige Nachrichten der Reihe nach
-// heraus. Abgetrennt vom Client (TLspClient), der Anfragen und Antworten
-// zuordnet; der Client sperrt den Leser selbst (nicht threadsicher).
-// Obergrenzen wie im Server: Ein Kopf ohne Ende in den ersten 8 KB oder ein
-// Inhalt über 256 MB gibt ELspClientError, damit eine kaputte Verbindung nicht
-// den Speicher füllt. Ein Kopf ohne gültiges Content-Length wird verworfen.
+﻿/// <summary>Content-Length-Rahmung der LSP-Nachrichten des Plugins: ausgehende rahmen, empfangene
+/// zusammensetzen.</summary>
+/// <remarks>
+/// Content-Length-Rahmung der LSP-Nachrichten des Plugins: Frame rahmt eine
+/// ausgehende Nachricht, der Leser sammelt empfangene Bytes (auch in
+/// beliebigen Stücken) und gibt vollständige Nachrichten der Reihe nach
+/// heraus. Abgetrennt vom Client (TLspClient), der Anfragen und Antworten
+/// zuordnet; der Client sperrt den Leser selbst (nicht threadsicher).
+/// Obergrenzen wie im Server: Ein Kopf ohne Ende in den ersten 8 KB oder ein
+/// Inhalt über 256 MB gibt ELspClientError, damit eine kaputte Verbindung nicht
+/// den Speicher füllt. Ein Kopf ohne gültiges Content-Length wird verworfen.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Framing;
 
 interface
 

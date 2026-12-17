@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Editor.CommentLexer;
-
-// Kommentare, Direktiven und Strings in Pascal-Quelltext, ohne VCL und Open Tools API: zerlegt den Text in
-// Kommentare ({ … }, (* … *), //), Direktiven ({$…}, (*$…*), nie ein Kommentar), Strings und Wörter bzw. Zeichen.
-// Gemeinsam für „Blockkommentar umschalten“ (#703), „Neue Zeile ober- oder unterhalb“ (#700) und „Markierung
-// umschließen“ (#672).
-// Positionen: Zeile und Zeichen ab 0, UTF-16 wie im LSP; Enden ausschließlich.
+﻿/// <summary>Zerlegt Pascal-Quelltext in Kommentare, Direktiven, Strings und Wörter, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Kommentare, Direktiven und Strings in Pascal-Quelltext, ohne VCL und Open Tools API: zerlegt den Text in
+/// Kommentare ({ … }, (* … *), //), Direktiven ({$…}, (*$…*), nie ein Kommentar), Strings und Wörter bzw. Zeichen.
+/// Gemeinsam für „Blockkommentar umschalten“ (#703), „Neue Zeile ober- oder unterhalb“ (#700) und „Markierung
+/// umschließen“ (#672).
+/// Positionen: Zeile und Zeichen ab 0, UTF-16 wie im LSP; Enden ausschließlich.
+/// </remarks>
+unit Atlas.Plugin.Editor.CommentLexer;
 
 interface
 

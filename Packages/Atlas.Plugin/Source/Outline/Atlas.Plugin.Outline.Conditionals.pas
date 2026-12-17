@@ -1,16 +1,18 @@
-﻿unit Atlas.Plugin.Outline.Conditionals;
-
-// Bedingungszweige am Caret für die Brotkrumenleiste (#1763), Kern ohne VCL
-// und OTA:
-// - Ein Block besteht aus {$IF…} ({$IFDEF}, {$IFNDEF}, {$IF}, {$IFOPT}), den
-//   Zweigen {$ELSEIF}/{$ELSE} und {$ENDIF}/{$IFEND}; ohne Ende reicht er bis
-//   zum Ende des Texts. Direktiven aus TAtlasDirectiveScanner.
-// - At liefert die Blöcke um die Stelle, außen zuerst: Text des Zweigs
-//   („{$IFDEF MSWINDOWS}“, im Gegenzweig „{$ELSE MSWINDOWS}“, bei {$ELSEIF}
-//   dessen Bedingung) und die Teile des Blocks als Sprungziele.
-// - Die Stelle liegt in einem Zweig, wenn sie hinter seiner Direktive und vor
-//   der nächsten Direktive des Blocks steht. Ob der Zweig aktiv ist,
-//   entscheidet At nicht.
+﻿/// <summary>Bedingungszweige am Caret für die Brotkrumenleiste, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Bedingungszweige am Caret für die Brotkrumenleiste (#1763), Kern ohne VCL
+/// und OTA:
+/// - Ein Block besteht aus {$IF…} ({$IFDEF}, {$IFNDEF}, {$IF}, {$IFOPT}), den
+///   Zweigen {$ELSEIF}/{$ELSE} und {$ENDIF}/{$IFEND}; ohne Ende reicht er bis
+///   zum Ende des Texts. Direktiven aus TAtlasDirectiveScanner.
+/// - At liefert die Blöcke um die Stelle, außen zuerst: Text des Zweigs
+///   („{$IFDEF MSWINDOWS}“, im Gegenzweig „{$ELSE MSWINDOWS}“, bei {$ELSEIF}
+///   dessen Bedingung) und die Teile des Blocks als Sprungziele.
+/// - Die Stelle liegt in einem Zweig, wenn sie hinter seiner Direktive und vor
+///   der nächsten Direktive des Blocks steht. Ob der Zweig aktiv ist,
+///   entscheidet At nicht.
+/// </remarks>
+unit Atlas.Plugin.Outline.Conditionals;
 
 interface
 

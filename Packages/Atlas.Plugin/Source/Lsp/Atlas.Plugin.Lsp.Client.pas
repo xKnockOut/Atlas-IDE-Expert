@@ -1,30 +1,33 @@
-﻿unit Atlas.Plugin.Lsp.Client;
-
-// Schlanker LSP-Client für das IDE-Plugin: JSON-RPC, Zuordnung der Antworten
-// zu Anfragen und Warten mit Zeitlimit. Die Content-Length-Rahmung liegt in
-// Atlas.Plugin.Lsp.Framing (TLspFrameReader). Der Transport ist ausgelagert: Gesendet wird über ASend (fertig
-// gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in
-// beliebigen Stücken und aus einem anderen Thread.
-// Anfragen des Servers (z. B. window/workDoneProgress/create) beantwortet der
-// Client mit null; Anfragen und Benachrichtigungen gehen außerdem an
-// OnServerMessage (im Lese-Thread, z. B. workspace/diagnostic/refresh, #398).
-// Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit, #397),
-// beantwortet der Empfänger später selbst mit Respond.
-// Teilergebnisse (#616): Request mit AOnPartial schickt einen partialResultToken mit; $/progress zu diesem
-// Token geht an AOnPartial (im Lese-Thread, vor der Antwort), nicht an OnServerMessage.
-// Das Warten auf eine Antwort endet auch beim gemeinsamen Abbruchsignal
-// (TAtlasShutdown, #493), damit beim Entladen kein Thread im Zeitlimit hängt.
-// Für das Statusfeld (#591) merkt sich der Client die Antwortzeiten der
-// letzten 50 Anfragen (AverageMs) und meldet das Ende der Verbindung über
-// OnClosed (etwa wenn der Serverprozess beendet wurde). workspace/diagnostic
-// zählt nicht mit: Der Server hält es absichtlich bis zu 10 s offen
-// (Long-Polling), das Statusfeld meldete sonst dauerhaft "langsam".
-// Ende der Verbindung: CloseInfo nennt die zuletzt gesendete
-// Anfrage, die beim Ende noch offenen und, wenn der Transport sie über
-// CloseWith mitgibt, Exit-Code, Laufzeit und Zeilen auf stderr des Servers.
-// Fehlerantworten: Abbruch, veralteter Stand und abgelehnte Anfrage (-32800 bis -32803) sind Antworten wie andere
-// und kommen als ELspCancelledError bzw. ELspRefusedError; jede andere ist ein Fehler im Server und kommt als
-// ELspResponseError mit Code. Eine beendete Verbindung bleibt ELspClientError.
+﻿/// <summary>Schlanker LSP-Client für das IDE-Plugin: JSON-RPC, Zuordnung der Antworten zu Anfragen und Warten mit
+/// Zeitlimit.</summary>
+/// <remarks>
+/// Schlanker LSP-Client für das IDE-Plugin: JSON-RPC, Zuordnung der Antworten
+/// zu Anfragen und Warten mit Zeitlimit. Die Content-Length-Rahmung liegt in
+/// Atlas.Plugin.Lsp.Framing (TLspFrameReader). Der Transport ist ausgelagert: Gesendet wird über ASend (fertig
+/// gerahmte Bytes), empfangene Bytes kommen über Receive herein, auch in
+/// beliebigen Stücken und aus einem anderen Thread.
+/// Anfragen des Servers (z. B. window/workDoneProgress/create) beantwortet der
+/// Client mit null; Anfragen und Benachrichtigungen gehen außerdem an
+/// OnServerMessage (im Lese-Thread, z. B. workspace/diagnostic/refresh, #398).
+/// Anfragen, die OnServerRequest übernimmt (z. B. workspace/applyEdit, #397),
+/// beantwortet der Empfänger später selbst mit Respond.
+/// Teilergebnisse (#616): Request mit AOnPartial schickt einen partialResultToken mit; $/progress zu diesem
+/// Token geht an AOnPartial (im Lese-Thread, vor der Antwort), nicht an OnServerMessage.
+/// Das Warten auf eine Antwort endet auch beim gemeinsamen Abbruchsignal
+/// (TAtlasShutdown, #493), damit beim Entladen kein Thread im Zeitlimit hängt.
+/// Für das Statusfeld (#591) merkt sich der Client die Antwortzeiten der
+/// letzten 50 Anfragen (AverageMs) und meldet das Ende der Verbindung über
+/// OnClosed (etwa wenn der Serverprozess beendet wurde). workspace/diagnostic
+/// zählt nicht mit: Der Server hält es absichtlich bis zu 10 s offen
+/// (Long-Polling), das Statusfeld meldete sonst dauerhaft "langsam".
+/// Ende der Verbindung: CloseInfo nennt die zuletzt gesendete
+/// Anfrage, die beim Ende noch offenen und, wenn der Transport sie über
+/// CloseWith mitgibt, Exit-Code, Laufzeit und Zeilen auf stderr des Servers.
+/// Fehlerantworten: Abbruch, veralteter Stand und abgelehnte Anfrage (-32800 bis -32803) sind Antworten wie andere
+/// und kommen als ELspCancelledError bzw. ELspRefusedError; jede andere ist ein Fehler im Server und kommt als
+/// ELspResponseError mit Code. Eine beendete Verbindung bleibt ELspClientError.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Client;
 
 interface
 
@@ -60,7 +63,9 @@ type
   private
     FCode: Integer;
   public
+    /// <summary>Fehlerantwort mit der Meldung AMessage und dem JSON-RPC-Code ACode.</summary>
     constructor CreateCode(const AMessage: string; ACode: Integer);
+    /// <summary>JSON-RPC-Code der Fehlerantwort.</summary>
     property Code: Integer read FCode;
   end;
 
@@ -94,6 +99,7 @@ type
       /// </summary>
       Answered: Boolean;
       ErrorCode: Integer;
+      /// <summary>Wartende Anfrage mit nicht gesetztem Ereignis Done.</summary>
       constructor Create;
       destructor Destroy; override;
     end;
@@ -112,18 +118,24 @@ type
     FOnServerRequest: TLspServerRequestFunc;
     FOnClosed: TProc;
     FTimes: TLspResponseTimes;
+    /// <summary>Rahmt AText mit Content-Length und schickt ihn über ASend.</summary>
     procedure SendText(const AText: string);
     /// <summary>$/cancelRequest für eine Anfrage, auf die der Client nicht mehr wartet.</summary>
     procedure CancelOnServer(AId: Integer);
+    /// <summary>Verarbeitet eine vollständige Nachricht: Antwort, Teilergebnis, Benachrichtigung oder Anfrage des
+    /// Servers.</summary>
     procedure HandleMessage(const AText: string);
     /// <summary>$/progress zu einem Token aus Request mit Teilergebnissen; False, wenn es keines ist.</summary>
     function HandlePartial(AMessage: TJSONObject): Boolean;
+    /// <summary>Sendet die Anfrage und wartet auf die Antwort, bis zum Zeitlimit oder bis ACancelled
+    /// abbricht.</summary>
     function DoRequest(const AMethod: string; AParams: TJSONValue; ATimeoutMs: Cardinal;
       const ACancelled: TFunc<Boolean>): TJSONValue;
   public const
     /// <summary>So oft fragt Request mit Abbruch nach, ob abgebrochen wurde.</summary>
     cCancelPollMs = 100;
   public
+    /// <summary>Client, der fertig gerahmte Bytes über ASend schickt.</summary>
     constructor Create(const ASend: TLspSendProc);
     destructor Destroy; override;
     /// <summary>
@@ -159,6 +171,7 @@ type
     /// <summary>Mittlere Antwortzeit der letzten TLspResponseTimes.cSamples Anfragen in ms; ASamples = deren
     /// Anzahl.</summary>
     function AverageMs(out ASamples: Integer): Double;
+    /// <summary>Ist die Verbindung beendet?</summary>
     property Closed: Boolean read FClosed;
     /// <summary>Einmal beim Schließen der Verbindung, im Thread des Schließenden (Lese-Thread bei
     /// beendetem Prozess).</summary>
@@ -176,14 +189,20 @@ type
   private
     FClient: TLspClient;
   public
+    /// <summary>Clientseite, deren Client über ASend schickt.</summary>
     constructor Create(const ASend: TLspSendProc);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Receive(const ABytes: TBytes; ACount: Integer);
+    /// <inheritdoc/>
     procedure CloseWith(const AInfo: TLspCloseInfo);
+    /// <inheritdoc/>
     procedure Close;
+    /// <inheritdoc/>
     function IsClosed: Boolean;
     /// <summary>Für TAtlasLspConnect: neue Clientseite mit ASend; AClient ist ihr Client (gehört ihr).</summary>
     class function Open(const ASend: TLspSendProc; out AClient: TLspClient): IAtlasLspConnection; static;
+    /// <summary>Client der Verbindung; gehört ihr.</summary>
     property Client: TLspClient read FClient;
   end;
 

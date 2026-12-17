@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Lsp.ServerEdits;
-
-// Gemeinsamer Teil der Code-Aktionen, die ein WorkspaceEdit vom Server holen (#2929): Server-Befehl ausführen und
-// {"edit", "warnings", …} lesen, Argumente (JSON-Array) ergänzen. Ohne IDE und ohne Texte; die offenen Puffer
-// schickt der Aufrufer vorher, Meldungen formuliert er selbst.
+﻿/// <summary>Gemeinsamer Teil der Code-Aktionen, die ein WorkspaceEdit vom Server holen: Befehl ausführen und Antwort
+/// lesen.</summary>
+/// <remarks>
+/// Gemeinsamer Teil der Code-Aktionen, die ein WorkspaceEdit vom Server holen (#2929): Server-Befehl ausführen und
+/// {"edit", "warnings", …} lesen, Argumente (JSON-Array) ergänzen. Ohne IDE und ohne Texte; die offenen Puffer
+/// schickt der Aufrufer vorher, Meldungen formuliert er selbst.
+/// </remarks>
+unit Atlas.Plugin.Lsp.ServerEdits;
 
 interface
 
@@ -25,6 +28,7 @@ type
     Command: string;
     Arguments: string;
     TimeoutMs: Integer;
+    /// <summary>Befehl ACommand mit den Argumenten AArguments (JSON-Array) und der Wartezeit ATimeoutMs.</summary>
     class function Create(const ACommand, AArguments: string; ATimeoutMs: Integer): TAtlasServerCommand; static;
   end;
 

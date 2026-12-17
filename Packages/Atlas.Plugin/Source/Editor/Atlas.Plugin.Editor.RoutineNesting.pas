@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Editor.RoutineNesting;
-
-// Lokale Routinen in Paarfarben und Blocklinien abheben (#1788). Die Tiefe eines Blocks zählt nur offene
-// Blöcke; zwischen den Routinen ist keiner offen, also hätten lokale und äußere Routine dieselbe Farbe. Die
-// Analyse (Atlas.Plugin.Editor.Pairs) liefert deshalb je Token und Block die Verschachtelung der Routine; hier
-// wird daraus die Farbe:
-// - outer:  wie bisher, nur die Tiefe zählt.
-// - deeper: jede umschließende Routine zählt als weitere Stufe.
-// - color:  lokale Routinen und alles darin in einer eigenen Farbe der Palette, Blocklinien gestrichelt.
-// Das Band hinterlegt die Zeilen einer lokalen Routine (Kopf bis end) schwach in ihrer Farbe.
+﻿/// <summary>Lokale Routinen in Paarfarben und Blocklinien abheben: Farbe aus Tiefe und Verschachtelung der
+/// Routine.</summary>
+/// <remarks>
+/// Lokale Routinen in Paarfarben und Blocklinien abheben (#1788). Die Tiefe eines Blocks zählt nur offene
+/// Blöcke; zwischen den Routinen ist keiner offen, also hätten lokale und äußere Routine dieselbe Farbe. Die
+/// Analyse (Atlas.Plugin.Editor.Pairs) liefert deshalb je Token und Block die Verschachtelung der Routine; hier
+/// wird daraus die Farbe:
+/// - outer:  wie bisher, nur die Tiefe zählt.
+/// - deeper: jede umschließende Routine zählt als weitere Stufe.
+/// - color:  lokale Routinen und alles darin in einer eigenen Farbe der Palette, Blocklinien gestrichelt.
+/// Das Band hinterlegt die Zeilen einer lokalen Routine (Kopf bis end) schwach in ihrer Farbe.
+/// </remarks>
+unit Atlas.Plugin.Editor.RoutineNesting;
 
 interface
 
@@ -39,6 +42,7 @@ type
   public
     Style: TAtlasNestedRoutineStyle;
     Band: Boolean;
+    /// <summary>Färbung nach dem Namen AStyleName (unbekannt ergibt die Vorgabe) und dem Band nach ABand.</summary>
     class function Create(const AStyleName: string; ABand: Boolean): TAtlasRoutineNesting; static;
     /// <summary>Aus highlight.nestedRoutines und highlight.nestedRoutineBand.</summary>
     class function FromSettings(const ASettings: TAtlasPluginSettings): TAtlasRoutineNesting; static;

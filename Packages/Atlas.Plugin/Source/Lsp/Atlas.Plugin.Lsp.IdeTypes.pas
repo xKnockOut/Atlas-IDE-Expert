@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Lsp.IdeTypes;
-
-// Typen aus den geladenen Packages der IDE für den Server (atlas/ideTypes). Die IDE kennt jeden Typ eines
-// geladenen Packages samt Unit über die RTTI, auch wenn das Package nur als BPL/DCP/DCU installiert ist und die
-// .pas fehlt. Der Server nutzt sie, damit unresolved-type und unresolved-identifier für solche Typen schweigen,
-// die Schnellkorrektur die Unit vorschlägt und die Vervollständigung sie anbietet. Hier ohne Open Tools API und
-// RTTI: Aufteilen qualifizierter Namen und das JSON der Meldung; gesammelt wird in
-// Atlas.IDE.Base.Shell.Session.IdeTypes.
+﻿/// <summary>Typen aus den geladenen Packages der IDE für den Server (atlas/ideTypes).</summary>
+/// <remarks>
+/// Typen aus den geladenen Packages der IDE für den Server (atlas/ideTypes). Die IDE kennt jeden Typ eines
+/// geladenen Packages samt Unit über die RTTI, auch wenn das Package nur als BPL/DCP/DCU installiert ist und die
+/// .pas fehlt. Der Server nutzt sie, damit unresolved-type und unresolved-identifier für solche Typen schweigen,
+/// die Schnellkorrektur die Unit vorschlägt und die Vervollständigung sie anbietet. Hier ohne Open Tools API und
+/// RTTI: Aufteilen qualifizierter Namen und das JSON der Meldung; gesammelt wird in
+/// Atlas.IDE.Base.Shell.Session.IdeTypes.
+/// </remarks>
+unit Atlas.Plugin.Lsp.IdeTypes;
 
 interface
 

@@ -1,14 +1,16 @@
-﻿unit Atlas.Plugin.Editor.CodeSnippet;
-
-// Codeausschnitt um eine Zeile für Vorschauen (#2560: Lesezeichen, Notizen,
-// später Rundgänge und Suchtreffer), ohne VCL und Open Tools API. Cut nimmt
-// cContext Zeilen vor und nach der Zeile (am Anfang und Ende der Datei
-// entsprechend weniger), ersetzt Tabs durch Leerzeichen bis zur nächsten
-// Tabulatorstelle, nimmt die gemeinsame Einrückung heraus und kürzt Zeilen
-// über cMaxColumns Zeichen mit „…“. Der Titel ist die Methode, in deren Rumpf
-// die Zeile steht (TAtlasMethodToggle.BodyAt), außerhalb jeder Methode leer.
-// FromAnchor zeigt für eine nicht mehr gefundene Stelle die gemerkten Zeilen
-// des Ankers (Inhalt und Nachbarn, ohne Einrückung) statt falschen Codes.
+﻿/// <summary>Codeausschnitt um eine Zeile für Vorschauen (Lesezeichen, Notizen), ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Codeausschnitt um eine Zeile für Vorschauen (#2560: Lesezeichen, Notizen,
+/// später Rundgänge und Suchtreffer), ohne VCL und Open Tools API. Cut nimmt
+/// cContext Zeilen vor und nach der Zeile (am Anfang und Ende der Datei
+/// entsprechend weniger), ersetzt Tabs durch Leerzeichen bis zur nächsten
+/// Tabulatorstelle, nimmt die gemeinsame Einrückung heraus und kürzt Zeilen
+/// über cMaxColumns Zeichen mit „…“. Der Titel ist die Methode, in deren Rumpf
+/// die Zeile steht (TAtlasMethodToggle.BodyAt), außerhalb jeder Methode leer.
+/// FromAnchor zeigt für eine nicht mehr gefundene Stelle die gemerkten Zeilen
+/// des Ankers (Inhalt und Nachbarn, ohne Einrückung) statt falschen Codes.
+/// </remarks>
+unit Atlas.Plugin.Editor.CodeSnippet;
 
 interface
 

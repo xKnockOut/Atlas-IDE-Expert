@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.EditorLines.CodeClip;
-
-// Codefläche einer Editorzeile, ohne VCL und Open Tools API: Bei waagrechtem
-// Bildlauf ruft die IDE die Zeichner einer Zeile mit Rechtecken ab dem linken
-// Rand auf und beschneidet den DC nicht. Was ein Zeichner links vom Code
-// setzt (Textlauf, Wellenlinie, Fehlertext, Inlay-Hint, Marke hinter dem
-// Zeilenende), landet sonst über Zeilennummern und Rinnenspalten. Visible
-// liefert die Fläche, in der eine Zeile sichtbar ist; den DC beschneidet
-// TAtlasEditorCodeClip (Atlas.ToolsApi.Editor.Refresh).
+﻿/// <summary>Codefläche einer Editorzeile ohne VCL und Open Tools API: wo ein Zeichner bei waagrechtem Bildlauf zeichnen
+/// darf.</summary>
+/// <remarks>
+/// Codefläche einer Editorzeile, ohne VCL und Open Tools API: Bei waagrechtem
+/// Bildlauf ruft die IDE die Zeichner einer Zeile mit Rechtecken ab dem linken
+/// Rand auf und beschneidet den DC nicht. Was ein Zeichner links vom Code
+/// setzt (Textlauf, Wellenlinie, Fehlertext, Inlay-Hint, Marke hinter dem
+/// Zeilenende), landet sonst über Zeilennummern und Rinnenspalten. Visible
+/// liefert die Fläche, in der eine Zeile sichtbar ist; den DC beschneidet
+/// TAtlasEditorCodeClip (Atlas.ToolsApi.Editor.Refresh).
+/// </remarks>
+unit Atlas.Plugin.EditorLines.CodeClip;
 
 interface
 

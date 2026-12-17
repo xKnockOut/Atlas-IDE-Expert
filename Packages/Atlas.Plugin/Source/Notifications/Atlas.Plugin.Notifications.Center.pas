@@ -1,25 +1,28 @@
-﻿unit Atlas.Plugin.Notifications.Center;
-
-// Benachrichtigungszentrale (#601), ohne VCL:
-// - TAtlasNotificationCenter: threadsichere Liste der Einträge der IDE-Sitzung,
-//   neueste zuerst, höchstens MaxEntries (Vorgabe 200, ältere fallen weg), mit
-//   Beobachtern für Änderungen (TAtlasNotificationListeners). Default ist die Zentrale des Plugins; Tests
-//   legen eigene mit eigener Uhr an.
-// - Zusammenfassen: Ein Hinweis mit derselben Quelle und demselben Titel
-//   innerhalb von cMergeSeconds (10 s) nach dem letzten gleichartigen erhöht
-//   dessen Zähler („3 × Server neu gestartet“), übernimmt Text, Aktionen und
-//   die höhere Schwere, wird wieder ungelesen und rückt nach oben.
-// - Verhalten je Quelle (notifications.sources): Show (Vorgabe) und Collect
-//   legen einen Eintrag an, Off nicht; die meldende Funktion zeigt ihre eigene
-//   Einblendung nur bei Show. Ausgeschaltet (Enabled = False, Vorgabe bis das
-//   Plugin sie einschaltet) gilt für alle Quellen Show und es entsteht kein
-//   Eintrag: Alles verhält sich wie vor #601.
-// - Aktionen und Beobachter gehören oft einem Modul. ReleaseOwned nimmt beim
-//   Abmelden eines Moduls alle heraus, deren Code ihm gehört (Regel 3): Die
-//   Einträge bleiben mit Titel und Text stehen, nur ohne seine Aktionen. Alle
-//   Kopien eines Eintrags (gelesen, zusammengefasst, in der offenen Liste)
-//   teilen dieselben Aktionen; so erreicht das Abmelden auch die Kopien, und
-//   keine gibt beim Freigeben später Code des entladenen Moduls frei.
+﻿/// <summary>Benachrichtigungszentrale ohne VCL: threadsichere Liste der Hinweise der IDE-Sitzung mit
+/// Beobachtern.</summary>
+/// <remarks>
+/// Benachrichtigungszentrale (#601), ohne VCL:
+/// - TAtlasNotificationCenter: threadsichere Liste der Einträge der IDE-Sitzung,
+///   neueste zuerst, höchstens MaxEntries (Vorgabe 200, ältere fallen weg), mit
+///   Beobachtern für Änderungen (TAtlasNotificationListeners). Default ist die Zentrale des Plugins; Tests
+///   legen eigene mit eigener Uhr an.
+/// - Zusammenfassen: Ein Hinweis mit derselben Quelle und demselben Titel
+///   innerhalb von cMergeSeconds (10 s) nach dem letzten gleichartigen erhöht
+///   dessen Zähler („3 × Server neu gestartet“), übernimmt Text, Aktionen und
+///   die höhere Schwere, wird wieder ungelesen und rückt nach oben.
+/// - Verhalten je Quelle (notifications.sources): Show (Vorgabe) und Collect
+///   legen einen Eintrag an, Off nicht; die meldende Funktion zeigt ihre eigene
+///   Einblendung nur bei Show. Ausgeschaltet (Enabled = False, Vorgabe bis das
+///   Plugin sie einschaltet) gilt für alle Quellen Show und es entsteht kein
+///   Eintrag: Alles verhält sich wie vor #601.
+/// - Aktionen und Beobachter gehören oft einem Modul. ReleaseOwned nimmt beim
+///   Abmelden eines Moduls alle heraus, deren Code ihm gehört (Regel 3): Die
+///   Einträge bleiben mit Titel und Text stehen, nur ohne seine Aktionen. Alle
+///   Kopien eines Eintrags (gelesen, zusammengefasst, in der offenen Liste)
+///   teilen dieselben Aktionen; so erreicht das Abmelden auch die Kopien, und
+///   keine gibt beim Freigeben später Code des entladenen Moduls frei.
+/// </remarks>
+unit Atlas.Plugin.Notifications.Center;
 
 interface
 
@@ -36,6 +39,7 @@ type
   /// <summary>Aktionen eines Eintrags, geteilt von allen seinen Kopien; nur für die Zentrale.</summary>
   IAtlasNotificationActions = interface
     ['{8B1F4C3E-6A2D-4E97-B05C-3D9E1A7F2C68}']
+    /// <summary>Aktionen des Eintrags.</summary>
     function Items: TArray<TAtlasNotificationAction>;
     /// <summary>Aktionen ohne Code von AOwned behalten; Ergebnis: Zahl der verworfenen.</summary>
     function DropOwned(const AOwned: TAtlasOwnedCode): Integer;
@@ -44,6 +48,7 @@ type
   /// <summary>Zugang der Zentrale zu den geteilten Aktionen eines ihrer Einträge.</summary>
   IAtlasNotificationEntry = interface
     ['{2E7A9D41-C85B-4F13-9A6E-0B4D7C2F81A5}']
+    /// <summary>Die geteilten Aktionen des Eintrags.</summary>
     function SharedActions: IAtlasNotificationActions;
   end;
 
@@ -65,16 +70,27 @@ type
       FRead: Boolean;
       FActions: IAtlasNotificationActions;
     public
+      /// <inheritdoc/>
       function Id: Integer;
+      /// <inheritdoc/>
       function Source: string;
+      /// <inheritdoc/>
       function Severity: TAtlasNotificationSeverity;
+      /// <inheritdoc/>
       function Title: string;
+      /// <inheritdoc/>
       function Text: string;
+      /// <inheritdoc/>
       function Time: TDateTime;
+      /// <inheritdoc/>
       function Count: Integer;
+      /// <inheritdoc/>
       function Read: Boolean;
+      /// <inheritdoc/>
       function Actions: TArray<TAtlasNotificationAction>;
+      /// <inheritdoc/>
       function Caption: string;
+      /// <inheritdoc/>
       function SharedActions: IAtlasNotificationActions;
     end;
   private
@@ -88,36 +104,58 @@ type
     FMaxEntries: Integer;
     FEnabled: Boolean;
     FClock: TAtlasNotificationClock;
+    /// <summary>Schaltet die Zentrale ein oder aus; ausgeschaltet leert sie die Liste.</summary>
     procedure SetEnabled(AValue: Boolean);
+    /// <summary>Ist die Zentrale eingeschaltet?</summary>
     function GetEnabled: Boolean;
     /// <summary>Version erhöhen und die Beobachter rufen; außerhalb der Sperre.</summary>
     procedure Changed;
   public
+    /// <summary>Zentrale mit der Uhr Now.</summary>
     constructor Create; overload;
     /// <summary>AClock liefert die Zeit (Tests); nil = Now.</summary>
     constructor Create(const AClock: TAtlasNotificationClock); overload;
     destructor Destroy; override;
     { IAtlasNotificationCenter }
+    /// <inheritdoc/>
     function Notify(const ASource: string; ASeverity: TAtlasNotificationSeverity;
       const ATitle, AText: string): TAtlasNotificationMode; overload;
+    /// <inheritdoc/>
     function Notify(const ASource: string; ASeverity: TAtlasNotificationSeverity; const ATitle, AText: string;
       const AActions: TArray<TAtlasNotificationAction>): TAtlasNotificationMode; overload;
+    /// <inheritdoc/>
     function ModeOf(const ASource: string): TAtlasNotificationMode;
+    /// <inheritdoc/>
     procedure SetMode(const ASource: string; AMode: TAtlasNotificationMode);
+    /// <inheritdoc/>
     function Items: TArray<IAtlasNotification>; overload;
+    /// <inheritdoc/>
     function Items(const ASource: string): TArray<IAtlasNotification>; overload;
+    /// <inheritdoc/>
     function Find(AId: Integer): IAtlasNotification;
+    /// <inheritdoc/>
     function Sources: TArray<string>;
+    /// <inheritdoc/>
     procedure MarkRead(AId: Integer);
+    /// <inheritdoc/>
     procedure MarkAllRead;
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function RunAction(AId, AIndex: Integer): Boolean;
+    /// <inheritdoc/>
     function UnreadCount: Integer;
+    /// <inheritdoc/>
     function WorstUnread(out ASeverity: TAtlasNotificationSeverity): Boolean;
+    /// <inheritdoc/>
     function MaxEntries: Integer;
+    /// <inheritdoc/>
     procedure SetMaxEntries(AValue: Integer);
+    /// <inheritdoc/>
     function Version: Integer;
+    /// <inheritdoc/>
     function AddListener(const AListener: TProc): Integer;
+    /// <inheritdoc/>
     procedure RemoveListener(AHandle: Integer);
     /// <summary>Aktionen und Beobachter, deren Code AOwned gehört (ein Modul meldet sich ab), aus allen Einträgen
     /// und ihren Kopien nehmen; Ergebnis: ihre Zahl. Mit einer Änderung meldet die Zentrale sie.</summary>

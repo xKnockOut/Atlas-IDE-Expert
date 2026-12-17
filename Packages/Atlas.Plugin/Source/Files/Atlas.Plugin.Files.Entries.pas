@@ -1,7 +1,10 @@
-﻿unit Atlas.Plugin.Files.Entries;
-
-// Ein Objekt je Datei, ohne VCL und Open Tools API: Ablagen, die Daten je Datei halten (Inlay-Hints,
-// Probleme …), schlagen über den Dateinamen ohne Groß-/Kleinschreibung nach.
+﻿/// <summary>Ein Objekt je Datei, nachgeschlagen über den Dateinamen ohne Groß-/Kleinschreibung, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Ein Objekt je Datei, ohne VCL und Open Tools API: Ablagen, die Daten je Datei halten (Inlay-Hints,
+/// Probleme …), schlagen über den Dateinamen ohne Groß-/Kleinschreibung nach.
+/// </remarks>
+unit Atlas.Plugin.Files.Entries;
 
 interface
 

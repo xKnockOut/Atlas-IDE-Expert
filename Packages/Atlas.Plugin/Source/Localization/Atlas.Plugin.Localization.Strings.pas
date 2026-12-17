@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Localization.Strings;
-
-// Oberflächentexte von Atlas auf Deutsch und Englisch (#446). Die Sprache
-// setzt die IDE-Schicht beim Laden nach der Sprache der IDE (Rückfall
-// Englisch). Bezeichner, Signaturen und XMLDoc-Inhalte werden nie übersetzt.
-// Statt resourcestring eine Tabelle: Die Sprache wechselt ohne Ressourcen-DLL.
+﻿/// <summary>Oberflächentexte von Atlas auf Deutsch und Englisch als Tabelle statt resourcestring.</summary>
+/// <remarks>
+/// Oberflächentexte von Atlas auf Deutsch und Englisch (#446). Die Sprache
+/// setzt die IDE-Schicht beim Laden nach der Sprache der IDE (Rückfall
+/// Englisch). Bezeichner, Signaturen und XMLDoc-Inhalte werden nie übersetzt.
+/// Statt resourcestring eine Tabelle: Die Sprache wechselt ohne Ressourcen-DLL.
+/// </remarks>
+unit Atlas.Plugin.Localization.Strings;
 
 interface
 
@@ -167,9 +169,12 @@ type
 
   TAtlasStrings = class
   private
+    /// <summary>Liest die aktuelle Sprache aus TAtlasTextLanguage.</summary>
     class function GetLanguage: TAtlasLanguage; static;
+    /// <summary>Setzt die aktuelle Sprache in TAtlasTextLanguage.</summary>
     class procedure SetLanguage(AValue: TAtlasLanguage); static;
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTextId; const AArgs: array of const): string; static;

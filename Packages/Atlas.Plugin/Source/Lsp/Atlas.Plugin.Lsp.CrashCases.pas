@@ -1,16 +1,19 @@
-﻿unit Atlas.Plugin.Lsp.CrashCases;
-
-// Absturzfälle des Servers im Plugin (#1355). Der Server legt Fälle unter
-// %LOCALAPPDATA%\Atlas\crash\<Zeitpunkt>_<pid>\ an und meldet sie mit
-// atlas/crashCase; das Sicherheitsnetz meldet Beginn und Ende des
-// Überspringens mit atlas/crashSkip. Diese Unit liest beides (Benachrichtigung
-// bzw. anfrage.json, wenn der Server dabei starb), baut die Texte für die
-// Meldung „Atlas-Server neu gestartet: textDocument/hover in UI.Auftrag.pas:812
-// löste EStackOverflow aus“, für „Issue anlegen“ (#1268: Titel, Text mit Stapel
-// und Version) und die Dateien des Falls für den Anhang (#1276; als Name und
-// Text, ohne Abhängigkeit vom Tracker-Feature), und führt die
-// Liste der gerade übersprungenen Anfragen (Statusleiste, Prüffenster).
-// Kein Netzzugriff: Fälle verlassen den Rechner nur über „Issue anlegen“.
+﻿/// <summary>Absturzfälle des Servers im Plugin: atlas/crashCase und atlas/crashSkip lesen, Texte und Anhänge
+/// bauen.</summary>
+/// <remarks>
+/// Absturzfälle des Servers im Plugin (#1355). Der Server legt Fälle unter
+/// %LOCALAPPDATA%\Atlas\crash\&lt;Zeitpunkt&gt;_&lt;pid&gt;\ an und meldet sie mit
+/// atlas/crashCase; das Sicherheitsnetz meldet Beginn und Ende des
+/// Überspringens mit atlas/crashSkip. Diese Unit liest beides (Benachrichtigung
+/// bzw. anfrage.json, wenn der Server dabei starb), baut die Texte für die
+/// Meldung „Atlas-Server neu gestartet: textDocument/hover in UI.Auftrag.pas:812
+/// löste EStackOverflow aus“, für „Issue anlegen“ (#1268: Titel, Text mit Stapel
+/// und Version) und die Dateien des Falls für den Anhang (#1276; als Name und
+/// Text, ohne Abhängigkeit vom Tracker-Feature), und führt die
+/// Liste der gerade übersprungenen Anfragen (Statusleiste, Prüffenster).
+/// Kein Netzzugriff: Fälle verlassen den Rechner nur über „Issue anlegen“.
+/// </remarks>
+unit Atlas.Plugin.Lsp.CrashCases;
 
 interface
 
@@ -37,6 +40,7 @@ type
     Version: string;
     /// <summary>Wird die Anfrage ab jetzt übersprungen (zweiter Absturz)?</summary>
     Skipping: Boolean;
+    /// <summary>Leerer Fall ohne Zeile (-1).</summary>
     class function Empty: TAtlasCrashCase; static;
   end;
 
@@ -70,7 +74,9 @@ type
     /// <summary>Höchstens so lang wird eine Datei des Falls angehängt (Schnappschüsse großer Units).</summary>
     cMaxAttachChars = 2 * 1024 * 1024;
   public
+    /// <summary>Fall aus den Parametern von atlas/crashCase; False, wenn sie kein Objekt sind.</summary>
     class function ParseCase(const AParams: TJSONValue; out ACase: TAtlasCrashCase): Boolean; static;
+    /// <summary>Überspringen aus den Parametern von atlas/crashSkip; False, wenn sie kein Objekt sind.</summary>
     class function ParseSkip(const AParams: TJSONValue; out ASkip: TAtlasCrashSkip): Boolean; static;
     /// <summary>Liest anfrage.json im Ordner AFolder; Summary wie beim Server.</summary>
     class function Load(const AFolder: string; out ACase: TAtlasCrashCase): Boolean; static;
@@ -95,14 +101,19 @@ type
   TAtlasCrashSkips = class
   private
     FItems: TList<TAtlasCrashSkip>;
+    /// <summary>Index des Eintrags zu Methode AMethod und Uri AUri (Uri ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function IndexOf(const AMethod, AUri: string): Integer;
   public
+    /// <summary>Leere Liste.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Beginn bzw. Ende übernehmen; True, wenn sich die Liste geändert hat.</summary>
     function Apply(const ASkip: TAtlasCrashSkip): Boolean;
+    /// <summary>Vergisst alle Einträge.</summary>
     procedure Clear;
+    /// <summary>Zahl der übersprungenen Anfragen.</summary>
     function Count: Integer;
+    /// <summary>Die übersprungenen Anfragen.</summary>
     function Items: TArray<TAtlasCrashSkip>;
   end;
 

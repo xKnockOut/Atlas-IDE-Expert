@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Editor.SelectionMatches;
-
-// Gleichen Text wie die Markierung hervorheben (#709), ohne VCL und Open
-// Tools API. Rein textuell: auch in Strings, Kommentaren und Teilwörtern.
-// - Term: Die Markierung zählt nur einzeilig, mit mindestens MinLength
-//   Zeichen, nicht nur aus Leerraum und höchstens MaxTermLength lang.
-// - Find: alle Treffer der Datei (Zeile, Zeichen ab 0, Länge in UTF-16 wie
-//   im LSP), auf Wunsch nur in einem Zeilenbereich (sehr große Dateien:
-//   sichtbarer Bereich); höchstens MaxMatches, dann Truncated.
-//   Groß-/Kleinschreibung beachten oder nicht, ganze Wörter oder auch
-//   Teilwörter. Treffer überlappen nicht.
-// - Next: nächster bzw. vorheriger Treffer ab einer Stelle, über das
-//   Dateiende hinweg (F3/Umschalt+F3, solange die Markierung steht).
-// - Lines: Zeilen mit Treffern für die Übersichtsleiste (#519).
+﻿/// <summary>Gleichen Text wie die Markierung hervorheben: Suchbegriff und Treffer, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Gleichen Text wie die Markierung hervorheben (#709), ohne VCL und Open
+/// Tools API. Rein textuell: auch in Strings, Kommentaren und Teilwörtern.
+/// - Term: Die Markierung zählt nur einzeilig, mit mindestens MinLength
+///   Zeichen, nicht nur aus Leerraum und höchstens MaxTermLength lang.
+/// - Find: alle Treffer der Datei (Zeile, Zeichen ab 0, Länge in UTF-16 wie
+///   im LSP), auf Wunsch nur in einem Zeilenbereich (sehr große Dateien:
+///   sichtbarer Bereich); höchstens MaxMatches, dann Truncated.
+///   Groß-/Kleinschreibung beachten oder nicht, ganze Wörter oder auch
+///   Teilwörter. Treffer überlappen nicht.
+/// - Next: nächster bzw. vorheriger Treffer ab einer Stelle, über das
+///   Dateiende hinweg (F3/Umschalt+F3, solange die Markierung steht).
+/// - Lines: Zeilen mit Treffern für die Übersichtsleiste (#519).
+/// </remarks>
+unit Atlas.Plugin.Editor.SelectionMatches;
 
 interface
 
@@ -44,6 +47,7 @@ type
     Matches: TArray<TAtlasSelectionMatch>;
     /// <summary>Obergrenze erreicht: Es gibt mehr Treffer als Matches.</summary>
     Truncated: Boolean;
+    /// <summary>Anzahl der Treffer in Matches.</summary>
     function Count: Integer;
     /// <summary>Treffer in ALine (0-basiert), von links nach rechts.</summary>
     function OnLine(ALine: Integer): TArray<TAtlasSelectionMatch>;

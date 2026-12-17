@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Outline.Directives;
-
-// Compilerdirektiven im Text (#1763), Kern ohne VCL und OTA: {$…} und (*$…*)
-// mit Name und Argument und ihrer Stelle. Direktiven in Kommentaren ({ },
-// (* *), //) und Strings zählen nicht; eine Direktive darf über mehrere
-// Zeilen gehen. Grundlage für Bedingungszweige und Regionen in der
-// Brotkrumenleiste.
+﻿/// <summary>Compilerdirektiven im Text mit Name, Argument und Stelle, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Compilerdirektiven im Text (#1763), Kern ohne VCL und OTA: {$…} und (*$…*)
+/// mit Name und Argument und ihrer Stelle. Direktiven in Kommentaren ({ },
+/// (* *), //) und Strings zählen nicht; eine Direktive darf über mehrere
+/// Zeilen gehen. Grundlage für Bedingungszweige und Regionen in der
+/// Brotkrumenleiste.
+/// </remarks>
+unit Atlas.Plugin.Outline.Directives;
 
 interface
 

@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Outline.HoldRoutine;
-
-// Die Routine, in der getippt wird (#2573), aus der Gliederung der Datei: Die Knoten der Gliederung gehören zu dem
-// Text, den der Server zuletzt ausgewertet hat (Snapshot); getippt wird seither weiter. Locate rechnet die Zeile im
-// aktuellen Text auf den Snapshot um, nimmt den Rumpf der innersten Routine dort (mit Kopfzeile, lokalen
-// Deklarationen und Anweisungsteil) und rechnet ihn zurück auf den aktuellen Text.
+﻿/// <summary>Die Routine, in der getippt wird, aus der Gliederung der Datei, umgerechnet auf den aktuellen
+/// Text.</summary>
+/// <remarks>
+/// Die Routine, in der getippt wird (#2573), aus der Gliederung der Datei: Die Knoten der Gliederung gehören zu dem
+/// Text, den der Server zuletzt ausgewertet hat (Snapshot); getippt wird seither weiter. Locate rechnet die Zeile im
+/// aktuellen Text auf den Snapshot um, nimmt den Rumpf der innersten Routine dort (mit Kopfzeile, lokalen
+/// Deklarationen und Anweisungsteil) und rechnet ihn zurück auf den aktuellen Text.
+/// </remarks>
+unit Atlas.Plugin.Outline.HoldRoutine;
 
 interface
 

@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Notifications.MessageSink;
-
-// Eine Zeile an den Empfänger, den der Besitzer beim Anlegen bekommt
-// (Meldungsfenster der IDE, Zeile des Moduls). Viele Teile der Module hielten
-// dafür einen TProc<string> und je eine eigene Methode Report, die nur prüfte,
-// ob der Empfänger da ist. Der Datensatz ersetzt Feld und Methode: Ohne
-// Empfänger und bei leerem Text geschieht nichts, Clear gibt den Empfänger
-// (und was er einfängt) vor dem Abbau frei.
+﻿/// <summary>Eine Zeile an den Empfänger, den der Besitzer beim Anlegen bekommt; ohne Empfänger geschieht
+/// nichts.</summary>
+/// <remarks>
+/// Eine Zeile an den Empfänger, den der Besitzer beim Anlegen bekommt
+/// (Meldungsfenster der IDE, Zeile des Moduls). Viele Teile der Module hielten
+/// dafür einen TProc&lt;string&gt; und je eine eigene Methode Report, die nur prüfte,
+/// ob der Empfänger da ist. Der Datensatz ersetzt Feld und Methode: Ohne
+/// Empfänger und bei leerem Text geschieht nichts, Clear gibt den Empfänger
+/// (und was er einfängt) vor dem Abbau frei.
+/// </remarks>
+unit Atlas.Plugin.Notifications.MessageSink;
 
 interface
 

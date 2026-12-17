@@ -1,18 +1,20 @@
-﻿unit Atlas.Plugin.Outline.Model;
-
-// Gliederungsfenster (#537), Kern ohne VCL und OTA:
-// - FromJson liest die Antwort von textDocument/documentSymbol samt der
-//   Atlas-Angaben ("atlas": Sichtbarkeit, Klassenmitglied, override, virtual,
-//   abstract, nicht implementiert) in eine flache Liste mit Eltern und Tiefe.
-//   Die Unit selbst entfällt, interface und implementation bleiben Abschnitte.
-// - Rümpfe von Methoden (TFoo.Bar) und Rümpfe von Routinen, die im interface
-//   deklariert sind, sind verborgen: Sie gehören zu ihrer Deklaration (Body),
-//   und der Cursor in ihnen hebt die Deklaration hervor (NodeAt). Lokale
-//   Routinen und Typen in Rümpfen erscheinen nicht.
-// - Rows filtert unscharf nach Namen, nach Sichtbarkeit und nach Art und
-//   sortiert in Quelltextreihenfolge oder alphabetisch. Eltern von Treffern
-//   bleiben als Rahmen stehen. Die Ordnung „Aufrufe“ (#2580) baut das
-//   Gliederungsfenster aus diesen Zeilen; hier gilt sie wie Quelltext.
+﻿/// <summary>Gliederungsfenster ohne VCL und OTA: Knoten aus documentSymbol, Filter und Kategorien.</summary>
+/// <remarks>
+/// Gliederungsfenster (#537), Kern ohne VCL und OTA:
+/// - FromJson liest die Antwort von textDocument/documentSymbol samt der
+///   Atlas-Angaben ("atlas": Sichtbarkeit, Klassenmitglied, override, virtual,
+///   abstract, nicht implementiert) in eine flache Liste mit Eltern und Tiefe.
+///   Die Unit selbst entfällt, interface und implementation bleiben Abschnitte.
+/// - Rümpfe von Methoden (TFoo.Bar) und Rümpfe von Routinen, die im interface
+///   deklariert sind, sind verborgen: Sie gehören zu ihrer Deklaration (Body),
+///   und der Cursor in ihnen hebt die Deklaration hervor (NodeAt). Lokale
+///   Routinen und Typen in Rümpfen erscheinen nicht.
+/// - Rows filtert unscharf nach Namen, nach Sichtbarkeit und nach Art und
+///   sortiert in Quelltextreihenfolge oder alphabetisch. Eltern von Treffern
+///   bleiben als Rahmen stehen. Die Ordnung „Aufrufe“ (#2580) baut das
+///   Gliederungsfenster aus diesen Zeilen; hier gilt sie wie Quelltext.
+/// </remarks>
+unit Atlas.Plugin.Outline.Model;
 
 interface
 
@@ -53,7 +55,9 @@ type
     Categories: TAtlasOutlineCategories;
     /// <summary>Kein Filter: alle Sichtbarkeiten und Arten, kein Text.</summary>
     class function All: TAtlasOutlineFilter; static;
+    /// <summary>Sind alle Sichtbarkeiten des Filters gewählt?</summary>
     function AllVisibilities: Boolean;
+    /// <summary>Sind alle Arten gewählt?</summary>
     function AllCategories: Boolean;
   end;
 
@@ -66,7 +70,10 @@ type
     cVisibilityNames: array[TAtlasOutlineVisibility] of string = ('', 'strict private', 'private',
       'strict protected', 'protected', 'public', 'published');
   public
+    /// <summary>Sichtbarkeit zum Schlüsselwort AText (automated gilt wie public); None bei unbekanntem Text.</summary>
     class function VisibilityOf(const AText: string): TAtlasOutlineVisibility; static;
+    /// <summary>Art des Knotens zur Symbolart AKind des LSP; Methoden in Typen (AInType) sind Method, sonst
+    /// Routine.</summary>
     class function CategoryOf(AKind: Integer; AInType: Boolean): TAtlasOutlineCategory; static;
     /// <summary>Knoten aus der Antwort von documentSymbol; leer bei nil oder ohne Symbole.</summary>
     class function FromJson(const AResponse: TJSONValue): TAtlasOutlineNodes; static;

@@ -1,22 +1,24 @@
-﻿unit Atlas.Plugin.Lsp.BackgroundRequest;
-
-// Eine Serveranfrage im Hintergrund statt im Hauptthread (2.0-stable: Inlay-Hints, Glühbirne, Überschreibungen
-// und Gliederung warteten im Hauptthread bis zum Zeitlimit; bei beschäftigtem Server hing die IDE alle paar Sekunden
-// 600 bis 800 ms und keine Antwort kam je an).
-// - Start: AWork läuft in einem eigenen Thread, danach ADone im Hauptthread (über TAtlasMainThread). Es läuft
-//   höchstens eine Anfrage je Instanz; solange sie läuft, ist Busy wahr, und der Aufrufer fragt nicht erneut.
-// - Lebensdauer: ADone läuft nur, solange die Instanz lebt. Der Destruktor wartet die laufende Anfrage ab (sie
-//   endet spätestens mit ihrem Zeitlimit oder beim Abbruchsignal des Entladens) und verwirft ein noch eingereihtes
-//   ADone.
-// - Keine Antwort (ELspClientError: Zeitgrenze, Abbruch, veralteter Stand, begründete Ablehnung, beendete
-//   Verbindung) fängt die Anfrage selbst und meldet sie ADone mit AOk = False und der Meldung, ohne Fehlerbericht;
-//   der Aufrufer fragt dann später erneut. Eine Fehlerantwort, die auf einen Fehler im Server deutet
-//   (ELspResponseError), und alle anderen Ausnahmen meldet die Sicherung für AFeature im Hauptthread; ADone läuft
-//   auch dann (AOk = False, bei der Fehlerantwort mit ihrer Meldung).
-// Start, Busy und der Destruktor nur im Hauptthread.
-// TAtlasBackgroundQueue reiht mehrere Anfragen hintereinander über eine TAtlasBackgroundRequest (etwa Befehle des
-// Ergebnisfensters und das Aufklappen ihrer Bäume): Add hängt an, AddLatest ersetzt wartende AddLatest-Aufträge, und
-// das Ergebnis eines laufenden verfällt, sobald ein neuerer AddLatest-Auftrag kommt (der jüngste Befehl zählt).
+﻿/// <summary>Eine Serveranfrage im Hintergrund statt im Hauptthread, mit Abschluss im Hauptthread.</summary>
+/// <remarks>
+/// Eine Serveranfrage im Hintergrund statt im Hauptthread (2.0-stable: Inlay-Hints, Glühbirne, Überschreibungen
+/// und Gliederung warteten im Hauptthread bis zum Zeitlimit; bei beschäftigtem Server hing die IDE alle paar Sekunden
+/// 600 bis 800 ms und keine Antwort kam je an).
+/// - Start: AWork läuft in einem eigenen Thread, danach ADone im Hauptthread (über TAtlasMainThread). Es läuft
+///   höchstens eine Anfrage je Instanz; solange sie läuft, ist Busy wahr, und der Aufrufer fragt nicht erneut.
+/// - Lebensdauer: ADone läuft nur, solange die Instanz lebt. Der Destruktor wartet die laufende Anfrage ab (sie
+///   endet spätestens mit ihrem Zeitlimit oder beim Abbruchsignal des Entladens) und verwirft ein noch eingereihtes
+///   ADone.
+/// - Keine Antwort (ELspClientError: Zeitgrenze, Abbruch, veralteter Stand, begründete Ablehnung, beendete
+///   Verbindung) fängt die Anfrage selbst und meldet sie ADone mit AOk = False und der Meldung, ohne Fehlerbericht;
+///   der Aufrufer fragt dann später erneut. Eine Fehlerantwort, die auf einen Fehler im Server deutet
+///   (ELspResponseError), und alle anderen Ausnahmen meldet die Sicherung für AFeature im Hauptthread; ADone läuft
+///   auch dann (AOk = False, bei der Fehlerantwort mit ihrer Meldung).
+/// Start, Busy und der Destruktor nur im Hauptthread.
+/// TAtlasBackgroundQueue reiht mehrere Anfragen hintereinander über eine TAtlasBackgroundRequest (etwa Befehle des
+/// Ergebnisfensters und das Aufklappen ihrer Bäume): Add hängt an, AddLatest ersetzt wartende AddLatest-Aufträge, und
+/// das Ergebnis eines laufenden verfällt, sobald ein neuerer AddLatest-Auftrag kommt (der jüngste Befehl zählt).
+/// </remarks>
+unit Atlas.Plugin.Lsp.BackgroundRequest;
 
 interface
 
@@ -33,7 +35,9 @@ type
   /// <summary>Gilt, solange die Instanz lebt; eingereihte Abschlüsse prüfen es im Hauptthread.</summary>
   IAtlasRequestAlive = interface
     ['{6B8E2D4A-3F1C-4E7B-9A5D-2C8F1E6B4A93}']
+    /// <summary>Lebt der Besitzer noch?</summary>
     function Alive: Boolean;
+    /// <summary>Besitzer abgebaut: Abschlüsse laufen danach nicht mehr.</summary>
     procedure Kill;
   end;
 
@@ -44,6 +48,7 @@ type
     FWorkers: TAtlasWorkerSlot;
     FBusy: Boolean;
   public
+    /// <summary>Anfrage für das Feature AFeature mit eigenem Arbeitsthread.</summary>
     constructor Create(AFeature: TAtlasFeature);
     destructor Destroy; override;
     /// <summary>AWork im Hintergrund, danach ADone im Hauptthread; False, solange noch eine Anfrage läuft.</summary>
@@ -64,9 +69,13 @@ type
     FRequest: TAtlasBackgroundRequest;
     FJobs: TArray<TJob>;
     FLatest: Integer;
+    /// <summary>Startet den nächsten wartenden Auftrag, wenn keine Anfrage läuft.</summary>
     procedure Next;
+    /// <summary>Abschluss von AJob: ruft Done, außer ein neuerer AddLatest-Auftrag ersetzt ihn; startet danach den
+    /// nächsten.</summary>
     procedure Finished(const AJob: TJob; AOk: Boolean; const AError: string);
   public
+    /// <summary>Leere Schlange für das Feature AFeature.</summary>
     constructor Create(AFeature: TAtlasFeature);
     /// <summary>Wartet die laufende Anfrage ab; wartende und ihr Abschluss verfallen.</summary>
     destructor Destroy; override;

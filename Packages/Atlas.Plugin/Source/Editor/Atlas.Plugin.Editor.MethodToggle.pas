@@ -1,21 +1,24 @@
-﻿unit Atlas.Plugin.Editor.MethodToggle;
-
-// Zwischen Deklaration und Implementierung einer Methode wechseln (#775), ohne
-// Open Tools API und ohne Server: Ein kleiner Lexer überspringt Strings,
-// Kommentare und Direktiven; ein Parser sammelt
-// - Deklarationen: Methodenköpfe in class, record, object und interface
-//   (auch verschachtelte und generische Typen), Routinenköpfe im
-//   interface-Teil und forward-Deklarationen,
-// - Implementierungen: Routinen mit Rumpf auf oberster Ebene, vom Kopf bis zum
-//   end des Rumpfs (lokale Routinen gehören zur umgebenden).
-// Der Name ist voll qualifiziert ohne Generika-Parameter (TFoo<T>.Bar → TFoo.Bar).
-// Gegenstück: gleicher Name auf der anderen Seite; bei Überladungen gewinnt die
-// gleiche Parameterliste (Typen), dann die gleiche Anzahl, sonst die erste.
-// Ein Implementierungskopf ohne Parameterliste passt zur einzigen Deklaration.
-// Bedingte Übersetzung wie beim Compiler (Atlas.Plugin.Editor.Conditionals): Nur
-// aktive Zweige werden zu Token; alternative Rümpfe in $IFDEF-Zweigen brachten
-// den Aufbau sonst durcheinander, ab dort fand sich keine Routine mehr.
-// Zeilen und Zeichen sind 0-basiert, #13 zählt nicht.
+﻿/// <summary>Zwischen Deklaration und Implementierung einer Methode wechseln, ohne Open Tools API und ohne
+/// Server.</summary>
+/// <remarks>
+/// Zwischen Deklaration und Implementierung einer Methode wechseln (#775), ohne
+/// Open Tools API und ohne Server: Ein kleiner Lexer überspringt Strings,
+/// Kommentare und Direktiven; ein Parser sammelt
+/// - Deklarationen: Methodenköpfe in class, record, object und interface
+///   (auch verschachtelte und generische Typen), Routinenköpfe im
+///   interface-Teil und forward-Deklarationen,
+/// - Implementierungen: Routinen mit Rumpf auf oberster Ebene, vom Kopf bis zum
+///   end des Rumpfs (lokale Routinen gehören zur umgebenden).
+/// Der Name ist voll qualifiziert ohne Generika-Parameter (TFoo&lt;T&gt;.Bar → TFoo.Bar).
+/// Gegenstück: gleicher Name auf der anderen Seite; bei Überladungen gewinnt die
+/// gleiche Parameterliste (Typen), dann die gleiche Anzahl, sonst die erste.
+/// Ein Implementierungskopf ohne Parameterliste passt zur einzigen Deklaration.
+/// Bedingte Übersetzung wie beim Compiler (Atlas.Plugin.Editor.Conditionals): Nur
+/// aktive Zweige werden zu Token; alternative Rümpfe in $IFDEF-Zweigen brachten
+/// den Aufbau sonst durcheinander, ab dort fand sich keine Routine mehr.
+/// Zeilen und Zeichen sind 0-basiert, #13 zählt nicht.
+/// </remarks>
+unit Atlas.Plugin.Editor.MethodToggle;
 
 interface
 

@@ -1,34 +1,36 @@
-﻿unit Atlas.Plugin.Files.TextFile;
-
-// Quelltext auf der Platte ändern, ohne die Kodierung zu wechseln (#397):
-// Änderungen des Servers an Dateien, die in der IDE nicht offen sind, wenn
-// sie nicht im Editor geöffnet werden sollen. Erkannt werden UTF-8 mit BOM,
-// UTF-16 LE/BE mit BOM, UTF-8 ohne BOM (gültige Bytefolge) und sonst ANSI.
-// Zeilenenden bleiben, wie sie sind. Geschrieben wird erst in eine
-// Nachbardatei, die dann die alte ersetzt.
-//
-// Atomar ersetzen (TAtlasAtomicReplace aus Atlas.WinBase.Files, wie beim
-// Server): Die Nachbardatei tritt mit POSIX-Semantik an die Stelle der alten.
-// Das gelingt auch, solange andere die alte Datei offen haben, wenn sie
-// Löschen teilen; Atlas liest darum selbst mit
-// TAtlasSharedRead (Atlas.WinBase.Files). Ein halber Stand ist nie
-// lesbar: Wer die alte Datei offen hat, liest sie zu Ende, wer danach öffnet,
-// bekommt die neue.
-// Was der Datei gehört, bleibt ihr, wie beim Server (TAtomicFile): Bei einer
-// Verknüpfung (Symlink) wird ihr Ziel geschrieben; Zugriffsrechte, Besitzer,
-// Attribute und benannte Datenströme gehen auf die neue Fassung über
-// (TAtlasAtomicReplace.Keep); eine schreibgeschützte Datei bleibt unverändert;
-// eine Datei mit weiteren Namen (Hardlinks) wird an Ort und Stelle geschrieben.
-// Reste abgebrochener Schreiber (*.atlas-tmp, älter als cLeftoverMinutes)
-// räumt das nächste Schreiben in denselben Ordner weg.
-//
-// Vorgabe-Kodierung (#121): Dieselbe Einstellung "encoding" aus atlas.json wie
-// beim Server (TAtlasEncodingDefault liest sie). Eine ANSI-Codepage als Vorgabe
-// gilt für ungültiges UTF-8 und für reines ASCII; ohne Vorgabe oder mit
-// "utf-8" liest ANSI die Codepage des Systems, wie die IDE.
-// Binäre Formulare (TPF0) werden weder dekodiert noch überschrieben.
-// Die Prüfungen (BOM, UTF-8, Codepage, TPF0) kommen aus Atlas.Text.Encoding
-// und gelten gleich beim Server.
+﻿/// <summary>Quelltext auf der Platte lesen und ändern, ohne die Kodierung zu wechseln.</summary>
+/// <remarks>
+/// Quelltext auf der Platte ändern, ohne die Kodierung zu wechseln (#397):
+/// Änderungen des Servers an Dateien, die in der IDE nicht offen sind, wenn
+/// sie nicht im Editor geöffnet werden sollen. Erkannt werden UTF-8 mit BOM,
+/// UTF-16 LE/BE mit BOM, UTF-8 ohne BOM (gültige Bytefolge) und sonst ANSI.
+/// Zeilenenden bleiben, wie sie sind. Geschrieben wird erst in eine
+/// Nachbardatei, die dann die alte ersetzt.
+///
+/// Atomar ersetzen (TAtlasAtomicReplace aus Atlas.WinBase.Files, wie beim
+/// Server): Die Nachbardatei tritt mit POSIX-Semantik an die Stelle der alten.
+/// Das gelingt auch, solange andere die alte Datei offen haben, wenn sie
+/// Löschen teilen; Atlas liest darum selbst mit
+/// TAtlasSharedRead (Atlas.WinBase.Files). Ein halber Stand ist nie
+/// lesbar: Wer die alte Datei offen hat, liest sie zu Ende, wer danach öffnet,
+/// bekommt die neue.
+/// Was der Datei gehört, bleibt ihr, wie beim Server (TAtomicFile): Bei einer
+/// Verknüpfung (Symlink) wird ihr Ziel geschrieben; Zugriffsrechte, Besitzer,
+/// Attribute und benannte Datenströme gehen auf die neue Fassung über
+/// (TAtlasAtomicReplace.Keep); eine schreibgeschützte Datei bleibt unverändert;
+/// eine Datei mit weiteren Namen (Hardlinks) wird an Ort und Stelle geschrieben.
+/// Reste abgebrochener Schreiber (*.atlas-tmp, älter als cLeftoverMinutes)
+/// räumt das nächste Schreiben in denselben Ordner weg.
+///
+/// Vorgabe-Kodierung (#121): Dieselbe Einstellung "encoding" aus atlas.json wie
+/// beim Server (TAtlasEncodingDefault liest sie). Eine ANSI-Codepage als Vorgabe
+/// gilt für ungültiges UTF-8 und für reines ASCII; ohne Vorgabe oder mit
+/// "utf-8" liest ANSI die Codepage des Systems, wie die IDE.
+/// Binäre Formulare (TPF0) werden weder dekodiert noch überschrieben.
+/// Die Prüfungen (BOM, UTF-8, Codepage, TPF0) kommen aus Atlas.Text.Encoding
+/// und gelten gleich beim Server.
+/// </remarks>
+unit Atlas.Plugin.Files.TextFile;
 
 interface
 
@@ -64,6 +66,7 @@ type
     /// <summary>Gültiges UTF-8 (auch reines ASCII), strikt wie beim Server: keine überlangen Formen,
     /// keine Surrogate.</summary>
     class function IsUtf8(const ABytes: TBytes; AStart: Integer): Boolean; overload; static;
+    /// <summary>Sind ABytes ab dem Anfang gültiges UTF-8?</summary>
     class function IsUtf8(const ABytes: TBytes): Boolean; overload; static;
     /// <summary>Binär gespeichertes Formular (TPF0, auch mit Ressourcenkopf).</summary>
     class function IsBinaryForm(const ABytes: TBytes): Boolean; static;
@@ -83,6 +86,7 @@ type
     /// <summary>Löst EAtlasTextFileError für ein binäres Formular aus.</summary>
     class function Load(const AFileName: string; ADefaultCodePage: Integer): TAtlasTextFileContent; overload;
       static;
+    /// <summary>Wie oben mit Vorgabe-Kodierung UTF-8 für Dateien ohne BOM.</summary>
     class function Load(const AFileName: string): TAtlasTextFileContent; overload; static;
     /// <summary>Nur der Text von Load: für Dateien, die das Plugin bloß liest (Projekt, Gruppe, .map), statt
     /// TFile.ReadAllText, das ohne BOM immer ANSI annimmt (#1109).</summary>

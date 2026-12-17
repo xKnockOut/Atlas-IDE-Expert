@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Outline.Statements;
-
-// Rahmen im Rumpf einer Routine für die Brotkrumenleiste (#1769), Kern ohne
-// VCL und OTA:
-// - Nur try/except/finally und case mit seinen Zweigen, kein if, for, while
-//   oder with. Grundlage sind die Wörter der Routine ohne lokale Routinen und
-//   Typen (TAtlasTypeText.RoutineTokens); Kommentare und Strings fallen weg.
-// - begin, asm, try und case öffnen einen Rahmen, end schließt ihn. Im
-//   case steht vor dem Doppelpunkt eine Marke; ein Semikolon auf der Ebene
-//   des case beginnt die nächste. else gehört zum case, wenn auf seiner Ebene
-//   kein if offen ist.
-// - At liefert die Rahmen um die Stelle, außen zuerst: Teil des try-Blocks
-//   bzw. case-Kopf und Zweig, jeweils mit den Teilen bzw. Zweigen als
-//   Sprungziele.
+﻿/// <summary>Rahmen im Rumpf einer Routine (try/except/finally, case) für die Brotkrumenleiste, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Rahmen im Rumpf einer Routine für die Brotkrumenleiste (#1769), Kern ohne
+/// VCL und OTA:
+/// - Nur try/except/finally und case mit seinen Zweigen, kein if, for, while
+///   oder with. Grundlage sind die Wörter der Routine ohne lokale Routinen und
+///   Typen (TAtlasTypeText.RoutineTokens); Kommentare und Strings fallen weg.
+/// - begin, asm, try und case öffnen einen Rahmen, end schließt ihn. Im
+///   case steht vor dem Doppelpunkt eine Marke; ein Semikolon auf der Ebene
+///   des case beginnt die nächste. else gehört zum case, wenn auf seiner Ebene
+///   kein if offen ist.
+/// - At liefert die Rahmen um die Stelle, außen zuerst: Teil des try-Blocks
+///   bzw. case-Kopf und Zweig, jeweils mit den Teilen bzw. Zweigen als
+///   Sprungziele.
+/// </remarks>
+unit Atlas.Plugin.Outline.Statements;
 
 interface
 

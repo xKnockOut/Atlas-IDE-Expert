@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Editor.TextOffsets;
-
-// Stellen im Text des Editors, ohne Open Tools API: Der Schreiber der IDE (IOTAEditWriter) zählt UTF-8-Bytes ab
-// Pufferanfang, die Server und Modelle Zeilen und Zeichen (UTF-16). Zeilen enden mit #10 (#13 davor zählt zur
-// Zeile, aber nicht als Zeichen am Zeilenende).
+﻿/// <summary>Stellen im Text des Editors: UTF-8-Bytes des Schreibers der IDE und Zeilen/Zeichen in UTF-16.</summary>
+/// <remarks>
+/// Stellen im Text des Editors, ohne Open Tools API: Der Schreiber der IDE (IOTAEditWriter) zählt UTF-8-Bytes ab
+/// Pufferanfang, die Server und Modelle Zeilen und Zeichen (UTF-16). Zeilen enden mit #10 (#13 davor zählt zur
+/// Zeile, aber nicht als Zeichen am Zeilenende).
+/// </remarks>
+unit Atlas.Plugin.Editor.TextOffsets;
 
 interface
 

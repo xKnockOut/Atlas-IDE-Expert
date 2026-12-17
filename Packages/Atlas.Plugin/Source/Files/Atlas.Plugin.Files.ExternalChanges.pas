@@ -1,15 +1,18 @@
-﻿unit Atlas.Plugin.Files.ExternalChanges;
-
-// Extern geänderte Dateien (#536), ohne Open Tools API: Die IDE-Schicht
-// meldet regelmäßig die offenen Dateien mit Zeitstempel auf der Platte und
-// ob ihr Puffer ungespeicherte Änderungen hat. Änderungen werden gebündelt:
-// Erst wenn 500 ms lang keine weitere dazukam, gilt der Vorgang als fertig
-// (git checkout ändert viele Dateien kurz nacheinander).
-// Entscheidung je Datei: ohne eigene Änderungen still neu laden, mit eigenen
-// Änderungen nicht anfassen (die IDE fragt), gelöscht nur melden.
-// Der erste Blick auf eine Datei merkt sich nur ihren Stand.
-// Protokollzeilen nie für die Datei, in die das Protokoll selbst schreibt: Ist das Diagnoseprotokoll im
-// Editor offen, wäre jede Zeile eine neue Änderung und meldete sich im Sekundentakt selbst.
+﻿/// <summary>Extern geänderte Dateien, ohne Open Tools API: Änderungen bündeln und je Datei entscheiden, was
+/// geschieht.</summary>
+/// <remarks>
+/// Extern geänderte Dateien (#536), ohne Open Tools API: Die IDE-Schicht
+/// meldet regelmäßig die offenen Dateien mit Zeitstempel auf der Platte und
+/// ob ihr Puffer ungespeicherte Änderungen hat. Änderungen werden gebündelt:
+/// Erst wenn 500 ms lang keine weitere dazukam, gilt der Vorgang als fertig
+/// (git checkout ändert viele Dateien kurz nacheinander).
+/// Entscheidung je Datei: ohne eigene Änderungen still neu laden, mit eigenen
+/// Änderungen nicht anfassen (die IDE fragt), gelöscht nur melden.
+/// Der erste Blick auf eine Datei merkt sich nur ihren Stand.
+/// Protokollzeilen nie für die Datei, in die das Protokoll selbst schreibt: Ist das Diagnoseprotokoll im
+/// Editor offen, wäre jede Zeile eine neue Änderung und meldete sich im Sekundentakt selbst.
+/// </remarks>
+unit Atlas.Plugin.Files.ExternalChanges;
 
 interface
 
@@ -27,6 +30,8 @@ type
     Stamp: Int64;
     /// <summary>Puffer mit ungespeicherten Änderungen.</summary>
     Modified: Boolean;
+    /// <summary>Stand der Datei AFileName: vorhanden nach AExists, Zeitstempel AStamp, ungespeichert geändert nach
+    /// AModified.</summary>
     class function Create(const AFileName: string; AExists: Boolean; AStamp: Int64;
       AModified: Boolean): TAtlasObservedFile; static;
   end;
@@ -51,6 +56,7 @@ type
     FPending: TDictionary<string, TAtlasObservedFile>;
     FLastChange: Int64;
   public
+    /// <summary>Ohne bekannte Dateien und ohne ausstehende Änderungen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Aktueller Stand aller offenen Dateien; nicht mehr offene werden vergessen.</summary>
@@ -60,6 +66,7 @@ type
     /// <summary>Entscheidungen für den fertigen Vorgang, nach Dateiname sortiert; der neue Stand gilt danach als
     /// bekannt.</summary>
     function TakeBatch: TArray<TAtlasReloadDecision>;
+    /// <summary>Text der Entscheidung AAction fürs Protokoll, in der Sprache der Oberfläche.</summary>
     class function ActionText(AAction: TAtlasReloadAction): string; static;
     /// <summary>Entscheidungen fürs Protokoll: alle außer für AReportFile, die Datei, in die das Protokoll schreibt
     /// ('' = keine).</summary>

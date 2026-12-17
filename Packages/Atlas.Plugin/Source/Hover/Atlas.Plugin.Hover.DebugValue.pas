@@ -1,24 +1,27 @@
-﻿unit Atlas.Plugin.Hover.DebugValue;
-
-// Variablenwert im Hover beim Debuggen (#891), ohne VCL und Open Tools API:
-//   - Ausdruck unter der Maus wie in der IDE: der Bezeichner samt
-//     Qualifizierern links davon (Self.FList.Count, Kunden[I].Name, P^.Wert).
-//     Kein Ausdruck in Strings und Kommentaren, auf reservierten Wörtern und
-//     Zahlen; keiner mit Klammer vor dem Punkt (Get(X).Name) und keiner mit
-//     Klammer im Index, damit die Auswertung nie etwas im Programm ausführt.
-//     Mit AAllowCalls gehören Aufrufe dazu (FKunden.FieldByName('Name').AsString,
-//     #3110); ausgewertet wird so ein Ausdruck nur mit erlaubten Nebenwirkungen.
-//   - Zustand des Werts im Tooltip (TAtlasDebugValue, Atlas.IDE.Editor.Hover.Contract.
-//     DebugValue): ausstehend (der Debugger antwortet
-//     verzögert, Win64/LLDB), Wert, Fehler. Fehler zeigt der Tooltip nur mit
-//     Erklärung (#840, Note): „‹kein Zugriff›“, Ursache, Herkunft des
-//     Schalters, geprüfte Punkte und Korrekturen als Verweise. Die Erklärung
-//     setzt die Debug-Schicht; hier stehen nur die fertigen Texte.
-//   - Lange Werte werden für den Tooltip gekürzt.
-//   - Aufklappen und Änderungen (#895): Rows sind die sichtbaren Zeilen des
-//     aufgeklappten Werts in Anzeigereihenfolge (Tiefe, Name, Wert, alter Wert),
-//     OldText der Wert beim vorigen Halt, wenn er sich geändert hat. Beides
-//     setzt die Debug-Schicht; der Tooltip zeichnet nur.
+﻿/// <summary>Variablenwert im Hover beim Debuggen, ohne VCL und Open Tools API: welcher Ausdruck unter der Maus
+/// steht.</summary>
+/// <remarks>
+/// Variablenwert im Hover beim Debuggen (#891), ohne VCL und Open Tools API:
+///   - Ausdruck unter der Maus wie in der IDE: der Bezeichner samt
+///     Qualifizierern links davon (Self.FList.Count, Kunden[I].Name, P^.Wert).
+///     Kein Ausdruck in Strings und Kommentaren, auf reservierten Wörtern und
+///     Zahlen; keiner mit Klammer vor dem Punkt (Get(X).Name) und keiner mit
+///     Klammer im Index, damit die Auswertung nie etwas im Programm ausführt.
+///     Mit AAllowCalls gehören Aufrufe dazu (FKunden.FieldByName('Name').AsString,
+///     #3110); ausgewertet wird so ein Ausdruck nur mit erlaubten Nebenwirkungen.
+///   - Zustand des Werts im Tooltip (TAtlasDebugValue, Atlas.IDE.Editor.Hover.Contract.
+///     DebugValue): ausstehend (der Debugger antwortet
+///     verzögert, Win64/LLDB), Wert, Fehler. Fehler zeigt der Tooltip nur mit
+///     Erklärung (#840, Note): „‹kein Zugriff›“, Ursache, Herkunft des
+///     Schalters, geprüfte Punkte und Korrekturen als Verweise. Die Erklärung
+///     setzt die Debug-Schicht; hier stehen nur die fertigen Texte.
+///   - Lange Werte werden für den Tooltip gekürzt.
+///   - Aufklappen und Änderungen (#895): Rows sind die sichtbaren Zeilen des
+///     aufgeklappten Werts in Anzeigereihenfolge (Tiefe, Name, Wert, alter Wert),
+///     OldText der Wert beim vorigen Halt, wenn er sich geändert hat. Beides
+///     setzt die Debug-Schicht; der Tooltip zeichnet nur.
+/// </remarks>
+unit Atlas.Plugin.Hover.DebugValue;
 
 interface
 
@@ -40,6 +43,7 @@ type
     class function HasCall(const AExpression: string): Boolean; static;
     /// <summary>Ausdruck zum Bezeichner, in dem das Zeichen AIndex (0-basiert) steht; '' außerhalb.</summary>
     class function AtCharacter(const ALine: string; AIndex: Integer): string; static;
+    /// <summary>Ist AWord ein reserviertes Wort (ohne Groß-/Kleinschreibung), das nie ausgewertet wird?</summary>
     class function IsReserved(const AWord: string): Boolean; static;
     /// <summary>Steht die Stelle AIndex (0-basiert) in einem String oder Kommentar der Zeile?</summary>
     class function InStringOrComment(const ALine: string; AIndex: Integer): Boolean; static;

@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Localization.FoundationTexts;
-
-// Oberflächentexte der IDE-Grundlagen von Base (Tastenkonflikte, Teamdatei .atlas, Startparameter, Ergebnisfenster,
-// abgeschaltete Funktionen der IDE) auf Deutsch und Englisch. Platform, damit Host-Rollen und Features von Base sie
-// gleichermaßen sehen. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit,
-// damit ein neuer Text nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort
-// bleiben gemeinsame Texte.
+﻿/// <summary>Oberflächentexte der IDE-Grundlagen von Base auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte der IDE-Grundlagen von Base (Tastenkonflikte, Teamdatei .atlas, Startparameter, Ergebnisfenster,
+/// abgeschaltete Funktionen der IDE) auf Deutsch und Englisch. Platform, damit Host-Rollen und Features von Base sie
+/// gleichermaßen sehen. Die Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit,
+/// damit ein neuer Text nicht `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort
+/// bleiben gemeinsame Texte.
+/// </remarks>
+unit Atlas.Plugin.Localization.FoundationTexts;
 
 interface
 
@@ -20,6 +22,7 @@ type
 
   TAtlasFoundationStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasFoundationTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasFoundationTextId; const AArgs: array of const): string; static;

@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Hover.Contract.DebugValue;
-
-// Wert eines Ausdrucks im angehaltenen Debugger (#891), wie ihn der Hover
-// zeigt und die Auswertung der Debug-Schicht liefert (IAtlasDebugEvaluator im
-// Modul Debugger): Zustand (ausstehend, Wert, Fehler), Erklärung eines Fehlers
-// „kein Zugriff“ (#840), Aktionen, alter Wert und aufgeklappte Zeilen (#895).
-// Die Texte setzt die Debug-Schicht; hier stehen nur die Daten. Ohne VCL und
-// Open Tools API.
+﻿/// <summary>Wert eines Ausdrucks im angehaltenen Debugger, wie ihn der Hover zeigt: nur Daten, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Wert eines Ausdrucks im angehaltenen Debugger (#891), wie ihn der Hover
+/// zeigt und die Auswertung der Debug-Schicht liefert (IAtlasDebugEvaluator im
+/// Modul Debugger): Zustand (ausstehend, Wert, Fehler), Erklärung eines Fehlers
+/// „kein Zugriff“ (#840), Aktionen, alter Wert und aufgeklappte Zeilen (#895).
+/// Die Texte setzt die Debug-Schicht; hier stehen nur die Daten. Ohne VCL und
+/// Open Tools API.
+/// </remarks>
+unit Atlas.Plugin.Hover.Contract.DebugValue;
 
 interface
 
@@ -18,6 +21,7 @@ type
   TAtlasDebugValueFix = record
     Id: Integer;
     Caption: string;
+    /// <summary>Korrektur mit der Kennung AId und der Beschriftung ACaption.</summary>
     class function Create(AId: Integer; const ACaption: string): TAtlasDebugValueFix; static;
   end;
 
@@ -70,9 +74,11 @@ type
     Expandable: Boolean;
     Expanded: Boolean;
     Rows: TArray<TAtlasDebugValueRow>;
+    /// <summary>Ausstehende Auswertung des Ausdrucks AExpression.</summary>
     class function Pending(const AExpression: string): TAtlasDebugValue; static;
     /// <summary>Ausgewerteter Wert, auf cMaxTextLength gekürzt.</summary>
     class function Evaluated(const AExpression, AText: string): TAtlasDebugValue; static;
+    /// <summary>Gescheiterte Auswertung von AExpression mit der Meldung AText.</summary>
     class function Failed(const AExpression, AText: string): TAtlasDebugValue; static;
     /// <summary>Zeigt der Tooltip den Abschnitt (ausstehend, Wert oder erklärter Fehler)?</summary>
     function Visible: Boolean;

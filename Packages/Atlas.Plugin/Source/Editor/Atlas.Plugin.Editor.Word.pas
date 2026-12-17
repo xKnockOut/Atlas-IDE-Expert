@@ -1,15 +1,18 @@
-﻿unit Atlas.Plugin.Editor.Word;
-
-// Wortgrenzen in einer Editorzeile für die Vervollständigung: Anfang des
-// Bezeichners vor dem Cursor (Präfix) und sein Ende hinter dem Cursor. Beim
-// Übernehmen mitten im Wort wird das ganze Wort ersetzt, sonst bliebe der Rest
-// stehen ("TStringL|ist" + TStringList → "TStringListist").
+﻿/// <summary>Wortgrenzen in einer Editorzeile für die Vervollständigung.</summary>
+/// <remarks>
+/// Wortgrenzen in einer Editorzeile für die Vervollständigung: Anfang des
+/// Bezeichners vor dem Cursor (Präfix) und sein Ende hinter dem Cursor. Beim
+/// Übernehmen mitten im Wort wird das ganze Wort ersetzt, sonst bliebe der Rest
+/// stehen ("TStringL|ist" + TStringList → "TStringListist").
+/// </remarks>
+unit Atlas.Plugin.Editor.Word;
 
 interface
 
 type
   TAtlasWord = class
   public
+    /// <summary>Gehört AChar zu einem Bezeichner (Buchstabe, Ziffer, Unterstrich oder Zeichen über #127)?</summary>
     class function IsIdentifierChar(AChar: Char): Boolean; static;
     /// <summary>Anfang des Bezeichners vor ACharacter (0-basiert, Zeichen vor dem Cursor).</summary>
     class function StartBefore(const ALine: string; ACharacter: Integer): Integer; static;

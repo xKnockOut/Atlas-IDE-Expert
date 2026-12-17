@@ -1,15 +1,17 @@
-﻿unit Atlas.Plugin.Outline.Interfaces;
-
-// Interface-Marke an Methodengliedern der Brotkrumenleiste (#1785), Kern ohne
-// VCL und OTA:
-// - FromJson liest die Antwort von atlas.server.interfaceMethods: je
-//   Deklarationszeile einer Methode die erfüllten Interface-Methoden mit
-//   Unit, Datei und Stelle.
-// - TargetsOf findet sie für einen Knoten der Gliederung über die Zeile
-//   seines Namens (bei Methoden ist das Glied immer die Deklaration) und den
-//   Namen ohne Besitzer.
-// - MarkText ist die Marke hinter dem Namen: „[IKunde]“, bei mehreren
-//   „[IKunde +1]“.
+﻿/// <summary>Interface-Marke an Methodengliedern der Brotkrumenleiste, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Interface-Marke an Methodengliedern der Brotkrumenleiste (#1785), Kern ohne
+/// VCL und OTA:
+/// - FromJson liest die Antwort von atlas.server.interfaceMethods: je
+///   Deklarationszeile einer Methode die erfüllten Interface-Methoden mit
+///   Unit, Datei und Stelle.
+/// - TargetsOf findet sie für einen Knoten der Gliederung über die Zeile
+///   seines Namens (bei Methoden ist das Glied immer die Deklaration) und den
+///   Namen ohne Besitzer.
+/// - MarkText ist die Marke hinter dem Namen: „[IKunde]“, bei mehreren
+///   „[IKunde +1]“.
+/// </remarks>
+unit Atlas.Plugin.Outline.Interfaces;
 
 interface
 

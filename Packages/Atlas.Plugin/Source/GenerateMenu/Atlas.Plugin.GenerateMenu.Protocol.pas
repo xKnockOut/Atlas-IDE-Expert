@@ -1,15 +1,18 @@
-﻿unit Atlas.Plugin.GenerateMenu.Protocol;
-
-// Erzeugen-Menü (#719): Austausch mit dem Server und Einträge aus Code-
-// Vorlagen und Code-Aktionen, ohne VCL und Open Tools API.
-// Befehle des Servers (Editing.SlashMenu.Protocol) über workspace/executeCommand:
-//   atlas.server.slashMenu [uri, position, endLine]: Orte und passende Schnellbefehle,
-//   atlas.server.slashChoices [uri, position, endLine, name]: mögliche Argumente,
-//   atlas.server.slashRun [uri, position, endLine, name, arguments]: Änderungen oder Grund.
-// endLine ist die letzte Zeile der Markierung, -1 ohne.
-// Vorlagen kommen in die Gruppe Vorlagen, wenn ihr Kontext (context: …) zu den
-// Orten passt; in Kommentaren und Strings (keine Orte) gibt es keine. Code-
-// Aktionen der Art refactor (ohne gesperrte) kommen in die Gruppe Erzeugen.
+﻿/// <summary>Erzeugen-Menü: Austausch mit dem Server und Einträge aus Code-Vorlagen und Code-Aktionen, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Erzeugen-Menü (#719): Austausch mit dem Server und Einträge aus Code-
+/// Vorlagen und Code-Aktionen, ohne VCL und Open Tools API.
+/// Befehle des Servers (Editing.SlashMenu.Protocol) über workspace/executeCommand:
+///   atlas.server.slashMenu [uri, position, endLine]: Orte und passende Schnellbefehle,
+///   atlas.server.slashChoices [uri, position, endLine, name]: mögliche Argumente,
+///   atlas.server.slashRun [uri, position, endLine, name, arguments]: Änderungen oder Grund.
+/// endLine ist die letzte Zeile der Markierung, -1 ohne.
+/// Vorlagen kommen in die Gruppe Vorlagen, wenn ihr Kontext (context: …) zu den
+/// Orten passt; in Kommentaren und Strings (keine Orte) gibt es keine. Code-
+/// Aktionen der Art refactor (ohne gesperrte) kommen in die Gruppe Erzeugen.
+/// </remarks>
+unit Atlas.Plugin.GenerateMenu.Protocol;
 
 interface
 
@@ -30,7 +33,10 @@ type
     Line: Integer;
     Character: Integer;
     EndLine: Integer;
+    /// <summary>Stelle in AUri an Zeile ALine und Zeichen ACharacter; AEndLine ist die letzte Zeile der Markierung (-1
+    /// ohne).</summary>
     class function Create(const AUri: string; ALine, ACharacter, AEndLine: Integer): TAtlasGenerateSpot; static;
+    /// <summary>Gibt es eine Markierung (EndLine ab 0)?</summary>
     function HasSelection: Boolean;
   end;
 
@@ -51,11 +57,16 @@ type
   public
     /// <summary>Argumente als JSON-Array-Text.</summary>
     class function MenuArguments(const ASpot: TAtlasGenerateSpot): string; static;
+    /// <summary>Argumente für atlas.server.slashChoices: Stelle und Name AName des Schnellbefehls, als
+    /// JSON-Array-Text.</summary>
     class function ChoicesArguments(const ASpot: TAtlasGenerateSpot; const AName: string): string; static;
+    /// <summary>Argumente für atlas.server.slashRun: Stelle, Name AName und Argument AArgument, als
+    /// JSON-Array-Text.</summary>
     class function RunArguments(const ASpot: TAtlasGenerateSpot; const AName, AArgument: string): string; static;
     /// <summary>Einträge der Gruppen Erzeugen und Umschließen mit der Kurzbeschreibung des Servers als
     /// Beschriftung (das Plugin setzt eigene Texte darüber). Unbekannte Felder werden übergangen.</summary>
     class function ParseMenu(const AValue: TJSONValue): TAtlasGenerateServerMenu; static;
+    /// <summary>Mögliche Argumente aus der Antwort auf atlas.server.slashChoices; leer bei anderem Format.</summary>
     class function ParseChoices(const AValue: TJSONValue): TArray<string>; static;
     /// <summary>True mit AEdits, sonst False mit AReason.</summary>
     class function ParseRun(const AValue: TJSONValue; out AEdits: TArray<TLspTextEdit>;

@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Documentation.Typeset.Layout;
-
-// Satz der XMLDoc (#654, #770): TLayoutBuilder setzt Läufe mit Umbruch, Codeblöcken, Listen, Tabellen und
-// Spalten in die Zeilen, Stücke und Links eines TAtlasDocLayout. Welche Abschnitte in welcher Reihenfolge
-// stehen, entscheidet Atlas.Plugin.Documentation.Typeset.
+﻿/// <summary>TLayoutBuilder setzt Läufe der XMLDoc mit Umbruch, Codeblöcken, Listen, Tabellen und Spalten in
+/// Zeilen.</summary>
+/// <remarks>
+/// Satz der XMLDoc (#654, #770): TLayoutBuilder setzt Läufe mit Umbruch, Codeblöcken, Listen, Tabellen und
+/// Spalten in die Zeilen, Stücke und Links eines TAtlasDocLayout. Welche Abschnitte in welcher Reihenfolge
+/// stehen, entscheidet Atlas.Plugin.Documentation.Typeset.
+/// </remarks>
+unit Atlas.Plugin.Documentation.Typeset.Layout;
 
 interface
 
@@ -25,7 +28,9 @@ type
     Link: TAtlasDocLink;
     /// <summary>Text einzeilig, zu lang mit „…“ gekürzt statt umbrochen (Namen, #3565).</summary>
     Clip: Boolean;
+    /// <summary>Zelle aus den Läufen ARuns in der Grundfarbe AColor, mit Umbruch.</summary>
     class function OfRuns(const ARuns: TAtlasDocRuns; AColor: TAtlasDocColor): TDocCell; static;
+    /// <summary>Zelle mit dem Text AText in Schrift AFace und Farbe AColor, mit Umbruch.</summary>
     class function OfText(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor): TDocCell;
       static;
     /// <summary>Name in einer Namensspalte: einzeilig, zu lang mit „…“ gekürzt.</summary>
@@ -57,10 +62,18 @@ type
     FX: Integer;
     FOpen: Boolean;
     FPendingGap: Integer;
+    /// <summary>Beginnt eine neue Zeile mit dem ausstehenden Abstand; der Text beginnt beim nächsten Einzug.</summary>
     procedure OpenLine;
+    /// <summary>Text AText als Pille (paramref); passt sie nicht mehr in die Zeile, kommt sie ganz in die
+    /// nächste.</summary>
     procedure AddPill(const AText: string; const AFace: TAtlasDocFace);
+    /// <summary>Codeblock AText auf schattierter Fläche, Zeile für Zeile; mit AHighlight eingefärbt.</summary>
     procedure FlowCode(const AText: string; AHighlight: Boolean);
+    /// <summary>Tabelle ab Lauf AIndex in zwei Spalten (Begriff, Beschreibung); AIndex steht danach hinter der
+    /// Tabelle.</summary>
     procedure LayoutTable(const ARuns: TAtlasDocRuns; var AIndex: Integer; ABaseColor: TAtlasDocColor);
+    /// <summary>Setzt die Zeilen der Spalten ABuilders ab ALefts nebeneinander, mit Abstand AGap darunter; Links werden
+    /// übernommen.</summary>
     procedure Merge(const ABuilders: TArray<TLayoutBuilder>; const ALefts: TArray<Integer>; AGap: Integer);
     /// <summary>Weiter in der nächsten Zeile mit hängendem Einzug.</summary>
     procedure WrapLine;
@@ -74,30 +87,45 @@ type
     /// <summary>Stück einer Codezeile bis ARight, zu lange an Zeichen umgebrochen und eingerückt.</summary>
     procedure AddCodePiece(const APiece: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor;
       const ACode: TCodeArea);
+    /// <summary>Listenpunkt ARun in neuer Zeile, eingerückt nach seiner Ebene, mit hängendem Einzug.</summary>
     procedure FlowBullet(const ARun: TAtlasDocRun);
   public
+    /// <summary>Satz für die Breite AWidth mit den Maßen AMetrics; AMeasure misst Text.</summary>
     constructor Create(AWidth: Integer; const AMetrics: TAtlasDocMetrics; const AMeasure: TAtlasDocMeasure);
+    /// <summary>Schließt die aktuelle Zeile; das nächste Stück beginnt eine neue.</summary>
     procedure NewLine;
+    /// <summary>Neue Zeile mit mindestens AValue Abstand davor (nicht vor der ersten Zeile).</summary>
     procedure Gap(AValue: Integer);
+    /// <summary>Linker Rand ALeft für Abschnitt, Einzug und nächste Zeile.</summary>
     procedure SetBase(ALeft: Integer);
+    /// <summary>Stück AText an der aktuellen Stelle, ohne Umbruch; ALink ist der Index in Links oder -1.</summary>
     procedure AddSpan(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor;
       AUnderline: Boolean; ALink: Integer);
+    /// <summary>Hängt ALink an die Links an und gibt seinen Index zurück.</summary>
     function AddLink(const ALink: TAtlasDocLink): Integer;
     /// <summary>Text mit Umbruch an Wortgrenzen ab der aktuellen Stelle.</summary>
     procedure AddWords(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor); overload;
+    /// <summary>Wie oben, unterstrichen nach AUnderline und mit Link ALink (-1 ohne).</summary>
     procedure AddWords(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor;
       AUnderline: Boolean; ALink: Integer); overload;
     /// <summary>Text ohne Umbruch; passt er nicht mehr, in die nächste Zeile.</summary>
     procedure AddWhole(const AText: string; const AFace: TAtlasDocFace; AColor: TAtlasDocColor; ALink: Integer);
+    /// <summary>Setzt die Läufe ARuns (Text, Code, Verweise, Links, Absätze, Codeblöcke, Listen, Tabellen) in
+    /// Grundfarbe ABaseColor.</summary>
     procedure FlowRuns(const ARuns: TAtlasDocRuns; ABaseColor: TAtlasDocColor);
     /// <summary>Überschrift in Kapitälchen mit Linie bis zum rechten Rand.</summary>
     procedure Heading(const AText: string);
     /// <summary>Zeile mit Spalten der Breiten AWidths; die letzte Zelle füllt den Rest.</summary>
     procedure Columns(const ARow: TDocRow; const AWidths: TArray<Integer>);
+    /// <summary>Abschnitt ASection ab dem linken Rand in Farbe AColor.</summary>
     procedure Section(const ASection: TAtlasDocSection; AColor: TAtlasDocColor);
+    /// <summary>Anzahl der gesetzten Zeilen.</summary>
     function LineCount: Integer;
+    /// <summary>Gesetzte Zeilen.</summary>
     property Lines: TArray<TAtlasDocLine> read FLines;
+    /// <summary>Links der gesetzten Zeilen.</summary>
     property Links: TArray<TAtlasDocLink> read FLinks;
+    /// <summary>Aktuelle Stelle in der Zeile.</summary>
     property X: Integer read FX;
   end;
 
