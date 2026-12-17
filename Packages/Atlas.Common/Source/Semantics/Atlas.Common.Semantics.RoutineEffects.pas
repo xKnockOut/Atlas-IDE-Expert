@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Semantics.RoutineEffects;
-
-// Wirkungen einer Routine (#3928): blockiert sie (Datei, Netz, Prozess, Warten), greift sie auf die VCL bzw. FMX
-// zu, startet sie Threads? Je Art die erste Stelle auf dem kürzesten Weg, dazu die Exceptions aus „Kann auslösen“
-// (#2598) und offen ausgewiesene Grenzen. Gesammelt wird in Atlas.Common.Semantics.EffectAnalysis; hier stehen die
-// Daten, ihre Darstellung im Hover (Zeile „Wirkungen: …“ mit Link zur ersten Stelle, atlas.effects) und die
-// Tabelle der bekannten Aufrufe der Bibliothek (wie die Liste ioCalls von blocking-call-in-main-thread, #3635).
-//
-// „kein VCL“ steht nur, wenn die Suche vollständig war und jeder Aufruf aufgelöst oder bekannt ist.
+﻿/// <summary>Ergebnis der Wirkungen einer Routine: je Art die erste Stelle auf dem kürzesten Weg und die
+/// Grenzen.</summary>
+/// <remarks>
+/// Wirkungen einer Routine (#3928): blockiert sie (Datei, Netz, Prozess, Warten), greift sie auf die VCL bzw. FMX
+/// zu, startet sie Threads? Je Art die erste Stelle auf dem kürzesten Weg, dazu die Exceptions aus „Kann auslösen“
+/// (#2598) und offen ausgewiesene Grenzen. Gesammelt wird in Atlas.Common.Semantics.EffectAnalysis; hier stehen die
+/// Daten, ihre Darstellung im Hover (Zeile „Wirkungen: …“ mit Link zur ersten Stelle, atlas.effects) und die
+/// Tabelle der bekannten Aufrufe der Bibliothek (wie die Liste ioCalls von blocking-call-in-main-thread, #3635).
+///
+/// „kein VCL“ steht nur, wenn die Suche vollständig war und jeder Aufruf aufgelöst oder bekannt ist.</remarks>
+unit Atlas.Common.Semantics.RoutineEffects;
 
 interface
 
@@ -53,7 +55,10 @@ type
     Truncated: Boolean;
     /// <summary>Keine Wirkung gefunden.</summary>
     function IsEmpty: Boolean;
+    /// <summary>Wurde alles verfolgt (keine offenen virtuellen Aufrufe oder Methodenzeiger, keine Grenze
+    /// erreicht)?</summary>
     function IsComplete: Boolean;
+    /// <summary>Erste Fundstelle der Art AKind; False ohne.</summary>
     function Find(AKind: TEffectKind; out ASite: TEffectSite): Boolean;
     /// <summary>Die zuerst gefundene blockierende Stelle.</summary>
     function FirstBlocking(out ASite: TEffectSite): Boolean;
@@ -62,6 +67,8 @@ type
     function Summary: string;
     /// <summary>Zeile „**Wirkungen:** …“ und „Erste Stelle: [Datei.pas:144](…)“; '' ohne Wirkung.</summary>
     function ToMarkdown: string;
+    /// <summary>Wirkungen als Klartext: Überschrift mit Zusammenfassung, dazu die erste Stelle; '' ohne
+    /// Wirkung.</summary>
     function ToPlainText: string;
     /// <summary>atlas.effects; nil ohne Wirkung. Der Aufrufer übernimmt das Objekt.</summary>
     function ToJson: TJSONObject;

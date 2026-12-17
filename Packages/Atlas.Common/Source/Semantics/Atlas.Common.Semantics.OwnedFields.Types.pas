@@ -1,12 +1,13 @@
-﻿unit Atlas.Common.Semantics.OwnedFields.Types;
-
-// Typauflösung für „Felder im Destruktor freigeben“ (#666): Art eines Typs
-// (Klasse, Record, Interface, anderes) und Vorfahrenkette aus der Datei und dem
-// Index, ob eine Klasse eine Komponente ist, welche Feldtypen eine Klasse hat
-// und welchen Typ ein Feld eines Records hat.
-// Aliase (TPos = Werk.Lage.TLage) gelten in der Datei und im Index; der
-// Namensraum vor dem Ziel zählt nicht (TLage).
-// Ohne Deklaration helfen bekannte Records der RTL und die Namensregel IFoo.
+﻿/// <summary>Typauflösung für „Felder im Destruktor freigeben“: Art, Vorfahren und Komponenten.</summary>
+/// <remarks>
+/// Typauflösung für „Felder im Destruktor freigeben“ (#666): Art eines Typs
+/// (Klasse, Record, Interface, anderes) und Vorfahrenkette aus der Datei und dem
+/// Index, ob eine Klasse eine Komponente ist, welche Feldtypen eine Klasse hat
+/// und welchen Typ ein Feld eines Records hat.
+/// Aliase (TPos = Werk.Lage.TLage) gelten in der Datei und im Index; der
+/// Namensraum vor dem Ziel zählt nicht (TLage).
+/// Ohne Deklaration helfen bekannte Records der RTL und die Namensregel IFoo.</remarks>
+unit Atlas.Common.Semantics.OwnedFields.Types;
 
 interface
 
@@ -23,23 +24,45 @@ type
     FTree: TSyntaxTree;
     FText: string;
     FIndex: ISymbolIndex;
+    /// <summary>Typdeklarationen namens AName in der Datei (ohne Groß-/Kleinschreibung), über die Typtabelle des
+    /// Baums.</summary>
     function DeclsNamed(const AName: string): TArray<TSyntaxNode>;
+    /// <summary>Art des Typs AName aus der Datei; AAlias ist das Ziel, wenn die Deklaration nur auf einen anderen Typ
+    /// verweist. tgUnknown ohne Deklaration.</summary>
     function FromFile(const AName: string; out AAlias: string): TTypeGuess;
+    /// <summary>Art des Typs ABase aus dem Index (mit AGeneric nur generische Typen); sonst das Ziel des ersten Alias
+    /// in AAlias. tgUnknown ohne Index.</summary>
     function IndexGuess(const ABase: string; AGeneric: Boolean; out AAlias: string): TTypeGuess;
+    /// <summary>Ist AName eine Klasse der Datei? ANext ist dann ihr erster Vorfahr ('' ohne).</summary>
     function FileAncestor(const AName: string; out ANext: string): Boolean;
+    /// <summary>Ist AName eine Klasse auf Unit-Ebene im Index? ANext ist dann ihr erster Vorfahr ohne Typargumente (''
+    /// ohne).</summary>
     function IndexAncestor(const AName: string; out ANext: string): Boolean;
+    /// <summary>Typen der Felder der Klasse AClassName aus der Datei; ADeclared meldet, ob die Klasse dort
+    /// steht.</summary>
     function FileFieldTypes(const AClassName: string; out ADeclared: Boolean): TArray<string>;
+    /// <summary>Typen der Felder der Klasse AClassName aus dem Index; leer ohne Index oder Klasse.</summary>
     function IndexFieldTypes(const AClassName: string): TArray<string>;
+    /// <summary>Typ des Felds AMember im Record oder in der Klasse ATypeName aus der Datei; '' wenn
+    /// unbekannt.</summary>
     function FileMemberType(const ATypeName, AMember: string): string;
+    /// <summary>Typ des Felds AMember mit Container ATypeName aus dem Index; '' wenn unbekannt.</summary>
     function IndexMemberType(const ATypeName, AMember: string): string;
   public
     /// <summary>Quelltext eines Knotens.</summary>
     class function NodeText(const AText: string; ANode: TSyntaxNode): string; static;
     /// <summary>Quelltext eines Knotens mit zusammengefasstem Leerraum.</summary>
     class function CodeOf(const AText: string; ANode: TSyntaxNode): string; static;
+    /// <summary>Über den Baum ATree mit Text AText und den Index AIndex (darf nil sein); alles gehört weiter dem
+    /// Aufrufer.</summary>
     constructor Create(ATree: TSyntaxTree; const AText: string; const AIndex: ISymbolIndex);
+    /// <summary>Art des Typs ATypeName aus Datei, dann Index, Aliasse bis zu acht Schritte verfolgt; TArray&lt;T&gt;
+    /// ist ein Array (tgOther). Ohne Treffer eine Schätzung nach dem Namen.</summary>
     function TypeGuess(const ATypeName: string): TTypeGuess;
+    /// <summary>Vorfahrenkette von ATypeName samt ihm selbst, aus Datei und Index; AEndsKnown meldet, ob ihr Ende
+    /// sicher ist (ohne Vorfahr oder bei einer bekannten Klasse).</summary>
     function ComponentChain(const ATypeName: string; out AEndsKnown: Boolean): TArray<string>;
+    /// <summary>Stammt ATypeName von TComponent oder einer bekannten Komponente ab?</summary>
     function IsComponent(const ATypeName: string): Boolean;
     /// <summary>True, wenn die Vorfahrenkette von ATypeName sicher endet: bei einer Komponente, bei
     /// einer Klasse ohne Vorfahren oder bei einer bekannten Nicht-Komponente (#918).</summary>

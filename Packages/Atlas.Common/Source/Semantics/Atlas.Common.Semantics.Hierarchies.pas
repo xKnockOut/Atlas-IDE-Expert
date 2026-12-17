@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Semantics.Hierarchies;
-
-// Typ- und Aufrufhierarchie.
-//   - textDocument/prepareTypeHierarchy, typeHierarchy/supertypes, typeHierarchy/subtypes:
-//     Vorfahr und Interfaces (ohne Angabe TObject bzw. IInterface) sowie direkte Nachfahren.
-//   - textDocument/prepareCallHierarchy, callHierarchy/incomingCalls, callHierarchy/outgoingCalls:
-//     aufrufende Routinen über die Referenzsuche, aufgerufene Routinen über die Namensauflösung
-//     der Bezeichner im Rumpf.
-// Eingehende Aufrufe tragen die Treffersicherheit der Referenzsuche (#1119):
-// Je Aufrufer und Einstufung ein Eintrag mit atlasConfidence.
-// Der Editor schickt das Element zurück; es wird über Datei, Name und Position der
-// Deklaration wiedergefunden.
+﻿/// <summary>Typ- und Aufrufhierarchie für die LSP-Anfragen.</summary>
+/// <remarks>
+/// Typ- und Aufrufhierarchie.
+///   - textDocument/prepareTypeHierarchy, typeHierarchy/supertypes, typeHierarchy/subtypes:
+///     Vorfahr und Interfaces (ohne Angabe TObject bzw. IInterface) sowie direkte Nachfahren.
+///   - textDocument/prepareCallHierarchy, callHierarchy/incomingCalls, callHierarchy/outgoingCalls:
+///     aufrufende Routinen über die Referenzsuche, aufgerufene Routinen über die Namensauflösung
+///     der Bezeichner im Rumpf.
+/// Eingehende Aufrufe tragen die Treffersicherheit der Referenzsuche (#1119):
+/// Je Aufrufer und Einstufung ein Eintrag mit atlasConfidence.
+/// Der Editor schickt das Element zurück; es wird über Datei, Name und Position der
+/// Deklaration wiedergefunden.</remarks>
+unit Atlas.Common.Semantics.Hierarchies;
 
 interface
 
@@ -65,6 +66,7 @@ type
     Index: ISymbolIndex;
     ReadText: TReferenceReadText;
     Cancellation: IJsonRpcCancellationToken;
+    /// <summary>Quelle aus den Teilen; Resolver, Index und Abbruch gehören weiter dem Aufrufer.</summary>
     class function Create(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const ACancellation: IJsonRpcCancellationToken): THierarchyCallSource; static;
   end;
@@ -80,31 +82,51 @@ type
   private
     FNamespaces: TArray<string>;
     FSettingsFor: TReferenceSettingsProvider;
+    /// <summary>Element an der Stelle aus AParams (textDocument.uri, position): Routine bei ACall, sonst Typ. null bei
+    /// unbekanntem Dokument oder ohne Treffer; ungültige Parameter lösen EJsonRpcError aus.</summary>
     function Prepare(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken;
       ACall: Boolean): TJSONValue;
+    /// <summary>textDocument/prepareTypeHierarchy: Typ an der Stelle als Array mit einem Element oder null.</summary>
     function HandlePrepareType(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>typeHierarchy/supertypes: direkte Vorfahren und Interfaces des Elements item.</summary>
     function HandleSupertypes(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>typeHierarchy/subtypes: direkte Nachfahren des Elements item aus dem Index.</summary>
     function HandleSubtypes(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>textDocument/prepareCallHierarchy: Routine an der Stelle als Array mit einem Element oder
+    /// null.</summary>
     function HandlePrepareCall(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>callHierarchy/incomingCalls: Aufrufer des Elements item in den Projektdateien, nach den Einstellungen
+    /// references.* seiner Datei.</summary>
     function HandleIncoming(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>callHierarchy/outgoingCalls: Aufrufe aus dem Rumpf des Elements item, mit Kennzeichnung von Interface-
+    /// und virtuellen Aufrufen.</summary>
     function HandleOutgoing(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; threadsicher.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Dienst über Dokumentspeicher, Index, Leser und Projektdateien; AEnsureUnit lädt fehlende Units nach
+    /// (nil: nur der Index).</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
+    /// <summary>Meldet die sechs Anfragen der Typ- und Aufrufhierarchie als nebenläufige Anfragen an ADispatcher
+    /// an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Klasse, Interface, Record oder Objekt an APosition (bei Variablen deren Typ).</summary>
     class function TypeItemAt(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
       const APosition: TTextPosition; out AItem: THierarchyItem): Boolean; static;
+    /// <summary>Direkte Vorfahren und Interfaces des Typs AItem; ohne Angabe TObject bzw. IInterface. Leer, wenn der
+    /// Typ nicht gefunden wird.</summary>
     class function Supertypes(AResolver: TNameResolver; const AItem: THierarchyItem;
       const AReadText: TReferenceReadText): TArray<THierarchyItem>; static;
+    /// <summary>Direkte Nachfahren von AItem aus dem Index (nur Klassen, Objekte, Records, Interfaces und
+    /// Helfer).</summary>
     class function Subtypes(const AIndex: ISymbolIndex; const AItem: THierarchyItem): TArray<THierarchyItem>; static;
     /// <summary>Routine oder Methode an APosition, als Deklaration.</summary>
     class function CallItemAt(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
@@ -133,6 +155,7 @@ type
     /// <summary>Routine mit Rumpf zu AItem in ATree (gleicher Name mit Typ-Präfix bzw. dieselbe Startposition); nil
     /// ohne. Bei Überladungen der erste passende Rumpf.</summary>
     class function BodyOf(ATree: TSyntaxTree; const AItem: THierarchyItem): TSyntaxNode; static;
+    /// <summary>Aufrufer von AItem in den Dateien AFiles, nur sichere Aufrufe; ACancellation darf nil sein.</summary>
     class function IncomingCalls(AResolver: TNameResolver; const AIndex: ISymbolIndex; const AItem: THierarchyItem;
       const AFiles: TArray<string>; const AReadText: TReferenceReadText;
       const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>; overload; static;
@@ -143,6 +166,8 @@ type
     /// Eintrag.</summary>
     class function IncomingCalls(const ASource: THierarchyCallSource; const AItem: THierarchyItem;
       const AFiles: TArray<string>; const ASettings: TReferenceSettings): TArray<THierarchyCall>; overload; static;
+    /// <summary>Aufrufe aus dem Rumpf von AItem, ohne Index (keine Kennzeichnung von Interface- und virtuellen
+    /// Aufrufen); leer, wenn die Datei nicht lesbar ist.</summary>
     class function OutgoingCalls(AResolver: TNameResolver; const AItem: THierarchyItem;
       const AReadText: TReferenceReadText; const ACancellation: IJsonRpcCancellationToken): TArray<THierarchyCall>;
       overload; static;
@@ -159,9 +184,12 @@ type
       out AImplementations: Integer): TReferenceReason; static;
     /// <summary>TypeHierarchyItem bzw. CallHierarchyItem. Der Aufrufer übernimmt das Objekt.</summary>
     class function ItemToJson(const AItem: THierarchyItem): TJSONObject; static;
+    /// <summary>Liest ein TypeHierarchyItem bzw. CallHierarchyItem (name, uri, range, selectionRange, data); False,
+    /// wenn ein Pflichtfeld fehlt. Ohne gültige Symbolart gilt Routine.</summary>
     class function ItemFromJson(const AValue: TJSONValue; out AItem: THierarchyItem): Boolean; static;
     /// <summary>CallHierarchyIncomingCall[] (AKey 'from') bzw. OutgoingCall[] (AKey 'to').</summary>
     class function CallsToJson(const ACalls: TArray<THierarchyCall>; const AKey: string): TJSONArray; static;
+    /// <summary>Unit-Namespaces des Projekts für die Namensauflösung; threadsicher gelesen und ersetzt.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Einstellungen references.* je Datei; nicht gesetzt: Vorgaben.</summary>
     property SettingsFor: TReferenceSettingsProvider read FSettingsFor write FSettingsFor;

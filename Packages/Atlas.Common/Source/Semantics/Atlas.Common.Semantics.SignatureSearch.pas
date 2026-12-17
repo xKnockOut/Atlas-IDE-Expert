@@ -1,21 +1,22 @@
-﻿unit Atlas.Common.Semantics.SignatureSearch;
-
-// Suche nach Signatur (#2610): Routinen und Methoden im Index nach Parameter- und Ergebnistypen statt nach Namen.
-//
-//   fn(string, string): TArray<string>     Parameter und Ergebnis
-//   fn(*, TAtlasFinding)                   * = beliebiger Typ
-//   fn(TStream, ...): Boolean              ... = beliebig viele weitere Parameter (nur am Ende)
-//   fn(Integer)                            ohne ": Typ" Prozeduren und Funktionen
-//
-// Ein Typ passt genau (gleicher Name ohne Unit-Präfix, LongInt = Integer), über einen Alias des Index (TPfad =
-// TFileName = string), als ähnliches Array (array of T und TArray<T>), über einen Typparameter der Routine
-// (Teile<T>(AItem: T) nimmt alles) oder über einen Vorfahren: Ein TFileStream passt in einen Parameter TStream, das
-// Ergebnis TFileStream auf die Suche nach TStream. Untypisierte Parameter (var ABuffer) passen nur auf *.
-// Konkrete Typargumente müssen gleich sein (TArray<string> passt nicht auf TArray<Integer>).
-//
-// Rangfolge: genau vor Alias vor Vorfahr, gleiche Zahl der Parameter vor Treffern mit Standardwerten, Units des
-// Projekts vor Bibliotheken, dann qualifizierter Name, Unit und Zeile. Gemeinsam für MCP find_symbol, die
-// Symbolsuche des Arbeitsbereichs und die Code-Abfrage (signature matches '…').
+﻿/// <summary>Suche nach Routinen und Methoden im Index über Parameter- und Ergebnistypen.</summary>
+/// <remarks>
+/// Suche nach Signatur (#2610): Routinen und Methoden im Index nach Parameter- und Ergebnistypen statt nach Namen.
+///
+///   fn(string, string): TArray&lt;string&gt;     Parameter und Ergebnis
+///   fn(*, TAtlasFinding)                   * = beliebiger Typ
+///   fn(TStream, ...): Boolean              ... = beliebig viele weitere Parameter (nur am Ende)
+///   fn(Integer)                            ohne ": Typ" Prozeduren und Funktionen
+///
+/// Ein Typ passt genau (gleicher Name ohne Unit-Präfix, LongInt = Integer), über einen Alias des Index (TPfad =
+/// TFileName = string), als ähnliches Array (array of T und TArray&lt;T&gt;), über einen Typparameter der Routine
+/// (Teile&lt;T&gt;(AItem: T) nimmt alles) oder über einen Vorfahren: Ein TFileStream passt in einen Parameter TStream,
+/// das Ergebnis TFileStream auf die Suche nach TStream. Untypisierte Parameter (var ABuffer) passen nur auf *.
+/// Konkrete Typargumente müssen gleich sein (TArray&lt;string&gt; passt nicht auf TArray&lt;Integer&gt;).
+///
+/// Rangfolge: genau vor Alias vor Vorfahr, gleiche Zahl der Parameter vor Treffern mit Standardwerten, Units des
+/// Projekts vor Bibliotheken, dann qualifizierter Name, Unit und Zeile. Gemeinsam für MCP find_symbol, die
+/// Symbolsuche des Arbeitsbereichs und die Code-Abfrage (signature matches '…').</remarks>
+unit Atlas.Common.Semantics.SignatureSearch;
 
 interface
 
@@ -52,6 +53,8 @@ type
     /// <summary>Beginnt AText mit "fn(" (ohne Groß-/Kleinschreibung, Leerraum davor und vor der Klammer erlaubt)?
     /// </summary>
     class function IsPattern(const AText: string): Boolean; static;
+    /// <summary>Liest ein Muster der Form fn(Typ, *, ...): Ergebnis; False mit Meldung und Spalte in AError bei einem
+    /// Syntaxfehler.</summary>
     class function TryParse(const AText: string; out APattern: TSignaturePattern; out AError: TSignatureError): Boolean;
       static;
   end;
@@ -80,16 +83,32 @@ type
     FResolved: TDictionary<string, string>;
     FAncestors: TDictionary<string, TArray<string>>;
     FTypeParams: TDictionary<string, string>;
+    /// <summary>Typ AType mit aufgelösten Aliassen, auch in Array-Elementen und Typargumenten; gemerkt.</summary>
     function Resolve(const AType: string): string;
+    /// <summary>Folgt der Alias-Kette des Namens AName im Index (TPfad zu TFileName zu string), bis kein Alias mehr
+    /// folgt, ein Kreis auftritt oder ein generischer Typ erreicht ist.</summary>
     function ResolveName(const AName: string): string;
+    /// <summary>Alle Vorfahren und Interfaces von AType aus dem Index, aufgelöst und je einmal; gemerkt.</summary>
     function AncestorsOf(const AType: string): TArray<string>;
+    /// <summary>Passt ein Wert vom Typ AFrom in ATo? Nähe als Exact, Alias (auch Typparameter der Routine) oder
+    /// Ancestor; cNoFit sonst.</summary>
     function Fits(const AFrom, ATo: string; const AParams: TArray<string>; AToIsDeclared: Boolean): Integer;
+    /// <summary>Nähe des Musterparameters APattern zum deklarierten Typ ADeclared; * passt immer, untypisierte
+    /// Parameter nur auf *.</summary>
     function ParamCost(APattern: Integer; const ADeclared: string; const AParams: TArray<string>): Integer;
+    /// <summary>Summe der Nähe in fester Reihenfolge; AWorst ist die schlechteste Stelle. cNoFit, wenn ein Parameter
+    /// nicht passt.</summary>
     function OrderedCost(const ASymbol: TIndexSymbol; const AParams: TArray<string>; out AWorst: Integer): Integer;
+    /// <summary>Beste Zuordnung der Musterparameter auf die Parameter in beliebiger Reihenfolge; Pflichtparameter
+    /// müssen belegt sein (außer mit ...). Bei vielen Parametern wie OrderedCost.</summary>
     function FreeOrderCost(const ASymbol: TIndexSymbol; const AParams: TArray<string>; out AWorst: Integer): Integer;
+    /// <summary>Nähe des Ergebnisses zum gesuchten Typ; ohne Ergebnis im Muster Exact, bei Prozeduren cNoFit.</summary>
     function ResultCost(const ASymbol: TIndexSymbol; const AParams: TArray<string>): Integer;
+    /// <summary>Typparameter der Methode und ihres Typs (klein geschrieben); die des Typs je Unit und Container
+    /// gemerkt.</summary>
     function TypeParamsOf(const AUnit: TUnitIndex; const ASymbol: TIndexSymbol): TArray<string>;
   public
+    /// <summary>Abgleich gegen APattern über den Index AIndex (gehört dem Aufrufer).</summary>
     constructor Create(const AIndex: ISymbolIndex; const APattern: TSignaturePattern);
     destructor Destroy; override;
     /// <summary>Passt die Routine ASymbol der Unit AUnit? AHit trägt Nähe und Kosten, nicht die Fundstelle.

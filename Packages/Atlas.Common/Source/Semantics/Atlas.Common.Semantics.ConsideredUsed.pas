@@ -1,30 +1,32 @@
-﻿unit Atlas.Common.Semantics.ConsideredUsed;
-
-// Dienst „gilt als verwendet“ (#1102, beschrieben in #64): Mitglieder, die der
-// Compiler, die Sprache, das Streaming oder ein Framework aufruft, ohne dass
-// der Name im Code steht. Regeln für ungenutzten Code fragen hier, statt eigene
-// Ausnahmelisten zu führen; unused-public-member nutzt ihn ganz, toter Code
-// (#64), Sichtbarkeit verkleinern (#155) und Sicher löschen (#716) sollen ihn
-// unverändert übernehmen.
-//
-// Gilt als verwendet:
-// - message, virtual, dynamic, abstract, override, reintroduce;
-// - Konstruktoren, Destruktoren, class constructor/destructor, class operator;
-// - GetEnumerator, MoveNext und Current (for-in), default-Array-Properties,
-//   Properties mit implements;
-// - Mitglieder mit einem Attribut; alle Mitglieder eines Typs mit
-//   [TestFixture] oder einem Attribut aus keepAttributes; Namen aus
-//   keepPatterns (* und ?, auch als Typ.Name);
-// - Methoden, die ein Interface des Typs oder eines Vorfahren umsetzen (auch
-//   über die Methodenzuordnung IFoo.Bar = Baz), und alle Mitglieder, solange ein
-//   Vorfahr oder Interface nicht im Index steht;
-// - published Properties von Nachfahren von TPersistent (Streaming) und alle
-//   published Mitglieder von Nachfahren von TTestCase (DUnit ruft sie per RTTI);
-// - Zugriffsmethoden einer Property desselben Typs (read, write, stored, add,
-//   remove): gemeldet wird höchstens die Property;
-// - Routinen aus einer exports-Klausel;
-// - Mitglieder von Interfaces und Helfern (Helfer werden über den erweiterten
-//   Typ aufgerufen, Interfaces über ihre Umsetzungen).
+﻿/// <summary>Dienst „gilt als verwendet“: Mitglieder, die Compiler, Sprache, Streaming oder ein Framework ohne Namen im
+/// Code aufrufen.</summary>
+/// <remarks>
+/// Dienst „gilt als verwendet“ (#1102, beschrieben in #64): Mitglieder, die der
+/// Compiler, die Sprache, das Streaming oder ein Framework aufruft, ohne dass
+/// der Name im Code steht. Regeln für ungenutzten Code fragen hier, statt eigene
+/// Ausnahmelisten zu führen; unused-public-member nutzt ihn ganz, toter Code
+/// (#64), Sichtbarkeit verkleinern (#155) und Sicher löschen (#716) sollen ihn
+/// unverändert übernehmen.
+///
+/// Gilt als verwendet:
+/// - message, virtual, dynamic, abstract, override, reintroduce;
+/// - Konstruktoren, Destruktoren, class constructor/destructor, class operator;
+/// - GetEnumerator, MoveNext und Current (for-in), default-Array-Properties,
+///   Properties mit implements;
+/// - Mitglieder mit einem Attribut; alle Mitglieder eines Typs mit
+///   [TestFixture] oder einem Attribut aus keepAttributes; Namen aus
+///   keepPatterns (* und ?, auch als Typ.Name);
+/// - Methoden, die ein Interface des Typs oder eines Vorfahren umsetzen (auch
+///   über die Methodenzuordnung IFoo.Bar = Baz), und alle Mitglieder, solange ein
+///   Vorfahr oder Interface nicht im Index steht;
+/// - published Properties von Nachfahren von TPersistent (Streaming) und alle
+///   published Mitglieder von Nachfahren von TTestCase (DUnit ruft sie per RTTI);
+/// - Zugriffsmethoden einer Property desselben Typs (read, write, stored, add,
+///   remove): gemeldet wird höchstens die Property;
+/// - Routinen aus einer exports-Klausel;
+/// - Mitglieder von Interfaces und Helfern (Helfer werden über den erweiterten
+///   Typ aufgerufen, Interfaces über ihre Umsetzungen).</remarks>
+unit Atlas.Common.Semantics.ConsideredUsed;
 
 interface
 
@@ -53,22 +55,41 @@ type
     // Je Typ (Container): Ergebnis der Vorfahrenkette, einmal ermittelt.
     FChains: TDictionary<string, TArray<TIndexSymbol>>;
     FUnknownChains: TDictionary<string, Boolean>;
+    /// <summary>Attribute direkt vor der Deklaration an APosition (siehe AttributesAt).</summary>
     function AttributesBefore(const APosition: TTextPosition): TArray<string>;
+    /// <summary>Typ der eigenen Unit mit dem qualifizierten Namen AContainer; False ohne.</summary>
     function Owner(const AContainer: string; out AOwner: TIndexSymbol): Boolean;
+    /// <summary>Klasse, Objekt, Interface oder Record namens AName (letzter Namensteil), zuerst in der eigenen Unit,
+    /// dann im Index; False ohne.</summary>
     function FindType(const AName: string; out AType: TIndexSymbol): Boolean;
     /// <summary>Vorfahren und Interfaces von AOwner bis zur Wurzel; False, wenn einer nicht im Index steht.
     /// </summary>
     function Chain(const AOwner: TIndexSymbol; out AChain: TArray<TIndexSymbol>): Boolean;
+    /// <summary>Steht ein Typ namens ATypeName in der Kette AChain?</summary>
     function ChainHas(const AChain: TArray<TIndexSymbol>; const ATypeName: string): Boolean;
+    /// <summary>Setzt die Methode AName ein Interface aus AChain um, direkt oder über eine Methodenzuordnung in
+    /// AOwner?</summary>
     function ImplementsName(const AOwner: TIndexSymbol; const AChain: TArray<TIndexSymbol>;
       const AName: string): Boolean;
+    /// <summary>Ist ASymbol als read, write, stored, add oder remove einer Property seines Typs genannt?</summary>
     function IsAccessor(const ASymbol: TIndexSymbol): Boolean;
+    /// <summary>Hat das Interface AInterface ein Mitglied AName (im Index oder in der eigenen Unit)?</summary>
     function InterfaceHas(const AInterface: TIndexSymbol; const AName: string): Boolean;
+    /// <summary>Steht im Typ AOwner eine Methodenzuordnung auf AName (procedure IFoo.Bar = AName)?</summary>
     function MapsMethod(const AOwner: TIndexSymbol; const AName: string): Boolean;
+    /// <summary>Grund aus Name und Stelle: Attribut davor, Muster aus den behaltenen Namen (deadCode) oder Eintrag in
+    /// exports; None sonst.</summary>
     function NameReason(const ASymbol: TIndexSymbol): TConsideredUsedReason;
+    /// <summary>Grund aus den Attributen des Typs AOwner: TestFixture oder ein Attribut aus der Liste der behaltenen;
+    /// None sonst.</summary>
     function TypeAttributeReason(const AOwner: TIndexSymbol): TConsideredUsedReason;
+    /// <summary>Grund aus den Vorfahren von AOwner: unbekannter Vorfahr, published in TTestCase, published Property
+    /// eines TPersistent oder umgesetzte Interface-Methode; None sonst.</summary>
     function AncestryReason(const ASymbol, AOwner: TIndexSymbol): TConsideredUsedReason;
+    /// <summary>Grund aus dem Typ AOwner: Mitglied eines Interfaces oder Helfers, Typ-Attribut, Property-Zugriff, sonst
+    /// über die Vorfahren.</summary>
     function OwnerReason(const ASymbol, AOwner: TIndexSymbol): TConsideredUsedReason;
+    /// <summary>Merkt die Namen aus exports-Abschnitten der Datei.</summary>
     procedure CollectExports;
   public
     /// <summary>AUnit und ATokens: Unit und Code-Tokens (ohne Kommentare) der Datei, in der die Mitglieder

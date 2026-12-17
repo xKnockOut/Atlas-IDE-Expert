@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.EnclosingTypes;
-
-// Gemeinsame Helfer der Vervollständigung über den Index der eigenen Unit: innerster
-// Typ um eine Zeile (für Property-Zugriffe, override und InterfaceItems) und die Vorfahrenkette eines
-// Typs (mit benannter Höchsttiefe statt der Zahl 32).
+﻿/// <summary>Innerster Typ um eine Zeile und Vorfahrenkette eines Typs über den Index der eigenen Unit.</summary>
+/// <remarks>
+/// Gemeinsame Helfer der Vervollständigung über den Index der eigenen Unit: innerster
+/// Typ um eine Zeile (für Property-Zugriffe, override und InterfaceItems) und die Vorfahrenkette eines
+/// Typs (mit benannter Höchsttiefe statt der Zahl 32).</remarks>
+unit Atlas.Common.Semantics.EnclosingTypes;
 
 interface
 

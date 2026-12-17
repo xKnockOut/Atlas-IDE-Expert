@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Semantics.ClassCompletion.Signatures;
-
-// Köpfe von Methoden für die Klassenvervollständigung (Semantics.ClassCompletion): Bereich und Text hinter dem
-// Methodennamen, ohne Kommentare und bedingte Übersetzung (#1324) zerlegt in Parameter, Ergebnistyp und
-// Direktiven (TSignatureShape), Nähe zweier Köpfe bei Überladungen (#996) und das Angleichen der Standardwerte
-// zwischen Deklaration und Rumpf (#100).
+﻿/// <summary>Zerlegt Methodenköpfe für die Klassenvervollständigung und gleicht Überladungen und Standardwerte
+/// ab.</summary>
+/// <remarks>
+/// Köpfe von Methoden für die Klassenvervollständigung (Semantics.ClassCompletion): Bereich und Text hinter dem
+/// Methodennamen, ohne Kommentare und bedingte Übersetzung (#1324) zerlegt in Parameter, Ergebnistyp und
+/// Direktiven (TSignatureShape), Nähe zweier Köpfe bei Überladungen (#996) und das Angleichen der Standardwerte
+/// zwischen Deklaration und Rumpf (#100).</remarks>
+unit Atlas.Common.Semantics.ClassCompletion.Signatures;
 
 interface
 

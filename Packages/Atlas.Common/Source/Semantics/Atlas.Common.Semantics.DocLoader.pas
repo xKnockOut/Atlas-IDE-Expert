@@ -1,11 +1,12 @@
-﻿unit Atlas.Common.Semantics.DocLoader;
-
-// XMLDoc eines Symbols samt Auflösung (#654, #2426): ///-Kommentar über der
-// Deklaration, <inheritdoc/> über Vorfahren, Interfaces oder cref, und bei
-// Methoden eines Typs die Doku über dem Rumpf. Ohne Doku an der Deklaration ist
-// sie die Doku (BodyFile, BodyLine gesetzt), sonst die Anmerkung zur Umsetzung.
-// Gemeinsam für Hover, Parameterhilfe, Detailpanel (Lsp) und get_declaration
-// (Mcp). Jede Datei wird je Loader nur einmal gelesen und geparst.
+﻿/// <summary>Lädt die XMLDoc eines Symbols samt inheritdoc und Doku über dem Rumpf.</summary>
+/// <remarks>
+/// XMLDoc eines Symbols samt Auflösung (#654, #2426): ///-Kommentar über der
+/// Deklaration, &lt;inheritdoc/&gt; über Vorfahren, Interfaces oder cref, und bei
+/// Methoden eines Typs die Doku über dem Rumpf. Ohne Doku an der Deklaration ist
+/// sie die Doku (BodyFile, BodyLine gesetzt), sonst die Anmerkung zur Umsetzung.
+/// Gemeinsam für Hover, Parameterhilfe, Detailpanel (Lsp) und get_declaration
+/// (Mcp). Jede Datei wird je Loader nur einmal gelesen und geparst.</remarks>
+unit Atlas.Common.Semantics.DocLoader;
 
 interface
 
@@ -27,19 +28,37 @@ type
     FResolver: TNameResolver;
     /// <summary>Text, Zeilen und Baum je Datei (#2426), einmal je Loader gelesen und geparst.</summary>
     FFiles: TSourceFileCache;
+    /// <summary>Zeilen der Datei AFileName aus dem Dateicache; False, wenn sie nicht lesbar ist (ALines dann
+    /// nil).</summary>
     function LinesOf(const AFileName: string; out ALines: TArray<string>): Boolean;
+    /// <summary>Text und Syntaxbaum der Datei AFileName aus dem Dateicache; False, wenn sie nicht lesbar ist. Der Baum
+    /// gehört dem Cache.</summary>
     function TreeOf(const AFileName: string; out AText: string; out ATree: TSyntaxTree): Boolean;
+    /// <summary>XML-Doku über der Deklaration von ASymbol; inheritdoc wird aufgelöst (ADepth: bisherige Tiefe). Leer
+    /// ohne Datei oder Kommentar.</summary>
     function DocOf(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
+    /// <summary>Typ, zu dem ASymbol gehört: ein Typ ist sein eigener Träger, ein Mitglied gehört zu seinem Container.
+    /// False, wenn er nicht auflöst.</summary>
     function OwnerOf(const ASymbol: TResolvedSymbol; out AOwner: TResolvedSymbol): Boolean;
+    /// <summary>Basistypen von AOwner: zuerst der Vorfahr, dann die implementierten Interfaces; bei einem Helfer nur
+    /// dessen Vorfahr-Helfer.</summary>
     function BasesOf(const AOwner: TResolvedSymbol): TArray<TResolvedSymbol>;
     /// <summary>Doku des Mitglieds AName (bei '' des Typs selbst) im nächsten Vorfahren bzw. Interface von
     /// AOwner, das eine hat; ohne AClassBases nur aus Interfaces. ASource ist das Symbol, dessen Doku es ist.
     /// </summary>
     function BaseDoc(const AOwner: TResolvedSymbol; const AName: string; AClassBases: Boolean; ADepth: Integer;
       out ASource: TResolvedSymbol): TXmlDoc;
+    /// <summary>Doku desselben Mitglieds (bei Typen: des Typs) aus den Basistypen; leer jenseits der Tiefengrenze oder
+    /// ohne Träger.</summary>
     function AncestorDoc(const ASymbol: TResolvedSymbol; ADepth: Integer): TXmlDoc;
+    /// <summary>Löst das inheritdoc in ADoc auf: über cref, sonst aus den Basistypen, und setzt die eigenen Teile
+    /// darüber.</summary>
     function Resolve(const ASymbol: TResolvedSymbol; const ADoc: TXmlDoc; ADepth: Integer): TXmlDoc;
+    /// <summary>XML-Doku über dem Rumpf der Methode ASymbol im implementation-Teil derselben Datei; leer, wenn es keine
+    /// gibt.</summary>
     function BodyDoc(const ASymbol: TResolvedSymbol): TXmlDoc;
+    /// <summary>Doku der Deklaration ADecl mit der Doku am Rumpf als Hinweis zur Umsetzung; ist ADecl leer, nur die
+    /// Rumpf-Doku.</summary>
     function WithBody(const ASymbol: TResolvedSymbol; const ADecl: TXmlDoc): TXmlDoc;
   public
     /// <summary>AResolver löst Vorfahren und cref auf, AReadText liest die Dateien (der Loader gibt beide

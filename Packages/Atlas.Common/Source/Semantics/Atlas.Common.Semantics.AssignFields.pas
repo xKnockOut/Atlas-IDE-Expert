@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Semantics.AssignFields;
-
-// Alle Felder eines Records bzw. einer Klasse zuweisen (#491), ohne Namensauflösung:
-//   - Merge, Writable: Aus den Mitgliedern des Typs (Vorfahren zuerst, in Deklarationsreihenfolge) die
-//     öffentlich beschreibbaren Felder und Properties. Eine Property ohne Typ ("property Caption;") hebt nur
-//     die Sichtbarkeit einer geerbten an und übernimmt deren Typ und Zugriff.
-//   - KindOfText, DefaultValue: Vorgabe für den Platzhalter aus dem Typtext: 0, '', #0, False, nil, [] oder
-//     der erste Aufzählungswert; sonst Default(T).
-//   - AssignedAfter, Without: Felder, die die unmittelbar folgenden Zeilen schon zuweisen, fallen weg.
-//   - Snippet, Plain, Line: der Text der Zuweisungen, als LSP-Snippet mit Platzhaltern oder als Klartext.
+﻿/// <summary>Erzeugt die Zuweisung aller beschreibbaren Felder und Properties eines Records oder einer Klasse.</summary>
+/// <remarks>
+/// Alle Felder eines Records bzw. einer Klasse zuweisen (#491), ohne Namensauflösung:
+///   - Merge, Writable: Aus den Mitgliedern des Typs (Vorfahren zuerst, in Deklarationsreihenfolge) die
+///     öffentlich beschreibbaren Felder und Properties. Eine Property ohne Typ ("property Caption;") hebt nur
+///     die Sichtbarkeit einer geerbten an und übernimmt deren Typ und Zugriff.
+///   - KindOfText, DefaultValue: Vorgabe für den Platzhalter aus dem Typtext: 0, '', #0, False, nil, [] oder
+///     der erste Aufzählungswert; sonst Default(T).
+///   - AssignedAfter, Without: Felder, die die unmittelbar folgenden Zeilen schon zuweisen, fallen weg.
+///   - Snippet, Plain, Line: der Text der Zuweisungen, als LSP-Snippet mit Platzhaltern oder als Klartext.</remarks>
+unit Atlas.Common.Semantics.AssignFields;
 
 interface
 

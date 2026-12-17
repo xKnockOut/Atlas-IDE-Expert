@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Semantics.Ancestry;
-
-// Vorfahren einer Klasse über die Datei und den Index (TAncestry): Grundlage der Vererbungsregeln, der
-// Komponentenregeln und der Code-Abfragen (inherits). Die Hilfen nur der Regeln (Methoden der Datei, Korrekturen
-// für Direktiven und Anweisungen) stehen in Rules.Builtin.Inheritance.Ancestry.
+﻿/// <summary>Vorfahren einer Klasse über Datei und Index, Grundlage der Vererbungs- und Komponentenregeln und der
+/// Code-Abfragen.</summary>
+/// <remarks>
+/// Vorfahren einer Klasse über die Datei und den Index (TAncestry): Grundlage der Vererbungsregeln, der
+/// Komponentenregeln und der Code-Abfragen (inherits). Die Hilfen nur der Regeln (Methoden der Datei, Korrekturen
+/// für Direktiven und Anweisungen) stehen in Rules.Builtin.Inheritance.Ancestry.</remarks>
+unit Atlas.Common.Semantics.Ancestry;
 
 interface
 
@@ -21,6 +23,7 @@ type
     /// <summary>procedure, function, constructor, destructor (klein).</summary>
     Keyword: string;
     Directives: TArray<string>;
+    /// <summary>Trägt die Methode die Direktive ADirective (Groß-/Kleinschreibung egal)?</summary>
     function Has(const ADirective: string): Boolean;
   end;
 
@@ -65,6 +68,8 @@ type
     function MemberList(const AType: TSymbolLocation): TArray<TIndexSymbol>;
     /// <summary>Indizes der Felder und Properties namens AName in MemberList(AType), aufsteigend.</summary>
     function FieldsNamed(const AType: TSymbolLocation; const AName: string): TArray<Integer>;
+    /// <summary>Sucht den Typ AName; generische Argumente werden abgetrennt und nur als Stelligkeit beachtet. False,
+    /// wenn er nicht gefunden wird.</summary>
     function FindType(const AName: string; out AType: TSymbolLocation): Boolean;
     /// <summary>Klasse AName mit AArity Typparametern (#1326: THorseChannel und THorseChannel&lt;T&gt; sind zwei
     /// Typen); AArity &lt; 0 = Zahl unbekannt, jede passt.
@@ -82,6 +87,8 @@ type
     /// <summary>Ist der Treffer aus dem Index von dieser Datei aus sichtbar? Typen aus dem implementation-Teil
     /// anderer Units nicht (sonst wurde TFrame einer fremden Unit zum Vorfahren von VCL-Frames).</summary>
     function Reachable(const ALocation: TSymbolLocation): Boolean;
+    /// <summary>Methoden und Konstruktoren namens AName im Typ AType selbst (ohne Vorfahren); leer, wenn es keine
+    /// gibt.</summary>
     function MethodsOf(const AType: TSymbolLocation; const AName: string): TArray<TIndexSymbol>;
   public
     /// <summary>ALocal ist der Index der geprüften Datei (TRuleDerived.UnitIndex).</summary>
@@ -145,6 +152,7 @@ type
     function SameType(const A, B: string; const AWildcards: TArray<string>): Boolean;
     /// <summary>Steht der Typ sicher für sich (eingebaut oder als Klasse, Record, Aufzählung deklariert)?</summary>
     function KnownType(const AName: string): Boolean;
+    /// <summary>Index der eigenen Unit, in der die Suche beginnt.</summary>
     property Local: TUnitIndex read FLocal;
   end;
 

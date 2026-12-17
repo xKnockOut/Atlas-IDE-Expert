@@ -1,40 +1,41 @@
-﻿unit Atlas.Common.Semantics.InlineCallees;
-
-// Gerufene inline-Routinen und was ihr Rumpf braucht (#1017, #1925), geteilt
-// von der Regel inline-not-expanded und der Nutzung der uses-Einträge
-// (TUsesUsage): Eine Unit, die nur der Rumpf einer gerufenen inline-Routine
-// braucht, steht nicht umsonst im uses, ohne sie bettet dcc nicht ein (H2443).
-//
-// Was der Rumpf braucht, merkt sich der Index je inline-Routine
-// (TIndexSymbol.InlineRefs); die Verweise werden im Bereich der deklarierenden
-// Unit aufgelöst. Erfasst werden Aufrufe, Properties mit inline-Getter bzw.
-// -Setter und for-in über einen Typ mit inline-GetEnumerator, MoveNext oder
-// Current.
-//
-// Ein Verweis auf einen Alias einer Deklaration aus System (System.TypInfo:
-// TTypeKind = System.TTypeKind, tkRecord = System.TTypeKind.tkRecord) braucht
-// die Unit des Alias nicht: dcc löst ihn auf System auf. Eingebaute Typen,
-// Intrinsics und System zählen nicht als Verweis nach außen.
-//
-// Was dcc beim Einbetten außerdem verlangt (#2309, aus dem Delphi-13-Bau):
-// - die Unit der Routine selbst, sobald ihr Rumpf Verweise hat: Wer
-//   TListView.Columns.Count ohne System.Classes liest, bekommt H2443 für
-//   TCollection.GetCount, auch ohne Vcl.ComCtrls im uses. Nicht bei System
-//   und SysInit (stehen implizit im uses: TMonitor.Enter, Pos) und nicht bei
-//   Mitgliedern generischer Typen (FListe[I] auf ein TObjectList<T>-Feld
-//   braucht kein System.Generics.Collections);
-// - die Unit hinter einem Alias als Ergebnistyp (TFont.GetStyle: TFontStyles =
-//   System.UITypes.TFontStyles verlangt System.UITypes), ebenso die Unit des
-//   Record-Ergebnisses der belegten Routinen aus cKnownRecordResults
-//   (System.Classes.Point: System.Types.TPoint; dcc-Probe Delphi 13 (#3872),
-//   Delphi 12 nicht geprüft). Count und for-in über TJSONArray/TJSONObject
-//   brauchen dort kein System.Generics.Collections (dieselbe Probe);
-// - bei einem Feld eines instanziierten generischen Typs (FItems:
-//   TList<TCollectionItem>) nicht die Unit des generischen Typs: Die
-//   Instanz gehört der Unit der Routine. Erst ein inline-Mitglied der Instanz
-//   (FElements[I] über TList<T>.GetItem) bringt dessen Bedarf mit, samt seiner
-//   Unit (System.Generics.Collections bei TJSONArray.GetValue). Count liest in
-//   Delphi 13 ein Feld (TJSONArray.GetCount braucht nichts weiter).
+﻿/// <summary>Gerufene inline-Routinen und was ihr Rumpf an Units braucht.</summary>
+/// <remarks>
+/// Gerufene inline-Routinen und was ihr Rumpf braucht (#1017, #1925), geteilt
+/// von der Regel inline-not-expanded und der Nutzung der uses-Einträge
+/// (TUsesUsage): Eine Unit, die nur der Rumpf einer gerufenen inline-Routine
+/// braucht, steht nicht umsonst im uses, ohne sie bettet dcc nicht ein (H2443).
+///
+/// Was der Rumpf braucht, merkt sich der Index je inline-Routine
+/// (TIndexSymbol.InlineRefs); die Verweise werden im Bereich der deklarierenden
+/// Unit aufgelöst. Erfasst werden Aufrufe, Properties mit inline-Getter bzw.
+/// -Setter und for-in über einen Typ mit inline-GetEnumerator, MoveNext oder
+/// Current.
+///
+/// Ein Verweis auf einen Alias einer Deklaration aus System (System.TypInfo:
+/// TTypeKind = System.TTypeKind, tkRecord = System.TTypeKind.tkRecord) braucht
+/// die Unit des Alias nicht: dcc löst ihn auf System auf. Eingebaute Typen,
+/// Intrinsics und System zählen nicht als Verweis nach außen.
+///
+/// Was dcc beim Einbetten außerdem verlangt (#2309, aus dem Delphi-13-Bau):
+/// - die Unit der Routine selbst, sobald ihr Rumpf Verweise hat: Wer
+///   TListView.Columns.Count ohne System.Classes liest, bekommt H2443 für
+///   TCollection.GetCount, auch ohne Vcl.ComCtrls im uses. Nicht bei System
+///   und SysInit (stehen implizit im uses: TMonitor.Enter, Pos) und nicht bei
+///   Mitgliedern generischer Typen (FListe[I] auf ein TObjectList&lt;T&gt;-Feld
+///   braucht kein System.Generics.Collections);
+/// - die Unit hinter einem Alias als Ergebnistyp (TFont.GetStyle: TFontStyles =
+///   System.UITypes.TFontStyles verlangt System.UITypes), ebenso die Unit des
+///   Record-Ergebnisses der belegten Routinen aus cKnownRecordResults
+///   (System.Classes.Point: System.Types.TPoint; dcc-Probe Delphi 13 (#3872),
+///   Delphi 12 nicht geprüft). Count und for-in über TJSONArray/TJSONObject
+///   brauchen dort kein System.Generics.Collections (dieselbe Probe);
+/// - bei einem Feld eines instanziierten generischen Typs (FItems:
+///   TList&lt;TCollectionItem&gt;) nicht die Unit des generischen Typs: Die
+///   Instanz gehört der Unit der Routine. Erst ein inline-Mitglied der Instanz
+///   (FElements[I] über TList&lt;T&gt;.GetItem) bringt dessen Bedarf mit, samt seiner
+///   Unit (System.Generics.Collections bei TJSONArray.GetValue). Count liest in
+///   Delphi 13 ein Feld (TJSONArray.GetCount braucht nichts weiter).</remarks>
+unit Atlas.Common.Semantics.InlineCallees;
 
 interface
 
@@ -118,6 +119,8 @@ type
     /// <summary>Gehört ACallee zu einem generischen Typ (auch über einen umgebenden Typ) oder ist selbst
     /// generisch?</summary>
     class function IsGenericMember(const ACallee: TInlineCallee): Boolean; static;
+    /// <summary>Hat die Property AProperty einen Getter oder Setter mit inline-Rumpf (im Index oder in der eigenen
+    /// Unit)?</summary>
     function HasInlineAccessor(const AProperty: TIndexSymbol): Boolean;
     /// <summary>Füllt FOwnInline und FOwnCandidates aus den Symbolen der eigenen Unit.</summary>
     procedure CollectOwnCandidates;
@@ -128,6 +131,8 @@ type
     /// soweit bekannt.</summary>
     function EnumeratorCallees(const AEnumerator: TInlineCallee): TArray<TInlineCallee>;
   public
+    /// <summary>Sucht über AIndex (Units bei Bedarf über AEnsureUnit nachgeladen); AResolver löst die Aufrufe auf und
+    /// gehört dem Aufrufer, für die Rümpfe der Gerufenen legt der Dienst einen eigenen Namensauflöser an.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc; const ATreeUnits: ITreeUnits;
       const ANamespaces: TArray<string>; const AFacts: IIndexNameFacts; AResolver: TNameResolver);
     destructor Destroy; override;

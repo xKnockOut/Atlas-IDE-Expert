@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.DocJson;
-
-// XML-Doku als JSON (#654, ins Common gezogen für den Doku-Browser #2429): je Abschnitt Art, Name und Teilstücke.
-// Verweise (cref) tragen den Fundort des Ziels (name, unit, file, line, character), damit Plugin und Doku-Browser
-// sie anklickbar machen (#588).
+﻿/// <summary>XML-Doku als JSON je Abschnitt; Verweise tragen den Fundort ihres Ziels.</summary>
+/// <remarks>
+/// XML-Doku als JSON (#654, ins Common gezogen für den Doku-Browser #2429): je Abschnitt Art, Name und Teilstücke.
+/// Verweise (cref) tragen den Fundort des Ziels (name, unit, file, line, character), damit Plugin und Doku-Browser
+/// sie anklickbar machen (#588).</remarks>
+unit Atlas.Common.Semantics.DocJson;
 
 interface
 

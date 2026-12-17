@@ -1,22 +1,23 @@
-﻿unit Atlas.Common.Semantics.InlineAccessor;
-
-// Triviale Zugriffsmethode durch Feld ersetzen (#717), Gegenstück zu #682:
-//   - Trivial ist ein Getter, der nur "Result := FX;" (auch "Exit(FX);",
-//     "GetX := FX;", Self.FX) enthält, und ein Setter, der nur "FX := Value;"
-//     enthält; mit TInlineAccessorOptions.EqualityCheck auch
-//     "if FX <> Value then FX := Value;". Alles andere (Changed, Invalidate,
-//     lokale Variablen) ist nie trivial.
-//   - FX ist ein Feld derselben Klasse mit dem Typ der Property.
-//   - Ausgeschlossen: virtual/dynamic/override/abstract, message, class-
-//     Methoden, überladene und generische Methoden, Properties mit index,
-//     Array-Properties, var/out-Parameter, Methoden eines Interfaces der
-//     Klasse (auch über eine Methodenzuordnung IFoo.Bar = GetX) und
-//     Methoden, die andere Mitglieder der Klasse aufrufen.
-//   - Ersetzen: Jede Property der Klasse, die die Methode als read bzw.
-//     write nennt, zeigt danach auf das Feld; Deklaration und Rumpf fallen
-//     weg, ein leerer Abschnitt ebenso.
-// Aufrufe außerhalb der Klasse prüft die Protokollschicht über die
-// Referenzsuche; IsOwnReference sagt, welche Fundstellen dabei nicht zählen.
+﻿/// <summary>Ersetzt eine triviale Zugriffsmethode durch das Feld.</summary>
+/// <remarks>
+/// Triviale Zugriffsmethode durch Feld ersetzen (#717), Gegenstück zu #682:
+///   - Trivial ist ein Getter, der nur "Result := FX;" (auch "Exit(FX);",
+///     "GetX := FX;", Self.FX) enthält, und ein Setter, der nur "FX := Value;"
+///     enthält; mit TInlineAccessorOptions.EqualityCheck auch
+///     "if FX &lt;&gt; Value then FX := Value;". Alles andere (Changed, Invalidate,
+///     lokale Variablen) ist nie trivial.
+///   - FX ist ein Feld derselben Klasse mit dem Typ der Property.
+///   - Ausgeschlossen: virtual/dynamic/override/abstract, message, class-
+///     Methoden, überladene und generische Methoden, Properties mit index,
+///     Array-Properties, var/out-Parameter, Methoden eines Interfaces der
+///     Klasse (auch über eine Methodenzuordnung IFoo.Bar = GetX) und
+///     Methoden, die andere Mitglieder der Klasse aufrufen.
+///   - Ersetzen: Jede Property der Klasse, die die Methode als read bzw.
+///     write nennt, zeigt danach auf das Feld; Deklaration und Rumpf fallen
+///     weg, ein leerer Abschnitt ebenso.
+/// Aufrufe außerhalb der Klasse prüft die Protokollschicht über die
+/// Referenzsuche; IsOwnReference sagt, welche Fundstellen dabei nicht zählen.</remarks>
+unit Atlas.Common.Semantics.InlineAccessor;
 
 interface
 
@@ -31,6 +32,7 @@ type
     /// <summary>Setter mit Gleichheitsprüfung ("if FX &lt;&gt; Value then FX := Value") gelten als trivial.
     /// </summary>
     EqualityCheck: Boolean;
+    /// <summary>Vorgaben: EqualityCheck an.</summary>
     class function Default: TInlineAccessorOptions; static;
   end;
 

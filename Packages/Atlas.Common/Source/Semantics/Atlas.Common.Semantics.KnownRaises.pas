@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Semantics.KnownRaises;
-
-// Bekannte Exceptions von Routinen der RTL, deren Quelltext keine XMLDoc trägt (StrToInt löst EConvertError aus).
-// Eine Tabelle für alle: die Vervollständigung nach "on E: " (#483) und „Kann auslösen“ im Hover (#2598).
-// Gesucht wird nur über den Namen ohne Empfänger; wer eine eigene Routine gleichen Namens aufruft, fragt nicht.
+﻿/// <summary>Tabelle bekannter Exceptions von RTL-Routinen ohne XMLDoc.</summary>
+/// <remarks>
+/// Bekannte Exceptions von Routinen der RTL, deren Quelltext keine XMLDoc trägt (StrToInt löst EConvertError aus).
+/// Eine Tabelle für alle: die Vervollständigung nach "on E: " (#483) und „Kann auslösen“ im Hover (#2598).
+/// Gesucht wird nur über den Namen ohne Empfänger; wer eine eigene Routine gleichen Namens aufruft, fragt
+/// nicht.</remarks>
+unit Atlas.Common.Semantics.KnownRaises;
 
 interface
 

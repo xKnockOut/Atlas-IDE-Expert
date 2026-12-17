@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.Impact.Forms;
-
-// Formularbindungen der Auswirkungsanalyse (#1120): Ereignis-Handler und
-// Komponentennamen einer Stelle in den Formularen ihrer Unit (.dfm, .fmx).
-// Die gelesenen Formulare hält TImpactFormCache für alle Läufe einer Analyse.
+﻿/// <summary>Formularbindungen der Auswirkungsanalyse: Ereignis-Handler und Komponentennamen in .dfm und .fmx.</summary>
+/// <remarks>
+/// Formularbindungen der Auswirkungsanalyse (#1120): Ereignis-Handler und
+/// Komponentennamen einer Stelle in den Formularen ihrer Unit (.dfm, .fmx).
+/// Die gelesenen Formulare hält TImpactFormCache für alle Läufe einer Analyse.</remarks>
+unit Atlas.Common.Semantics.Impact.Forms;
 
 interface
 
@@ -26,9 +27,14 @@ type
   private
     FModels: TObjectDictionary<string, TFormModel>;
     FReadText: TReferenceReadText;
+    /// <summary>Text der Datei AFileName über den Leser; False ohne Leser oder wenn sie sich nicht lesen
+    /// lässt.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Gelesenes Formular AFormFile, je Datei einmal gelesen und gemerkt; False, wenn es sich nicht lesen
+    /// lässt. AModel gehört dem Cache.</summary>
     function ModelOf(const AFormFile: string; out AModel: TFormModel): Boolean;
   public
+    /// <summary>Leerer Cache, der Formulare über AReadText liest.</summary>
     constructor Create(const AReadText: TReferenceReadText);
     destructor Destroy; override;
     /// <summary>Bindungen des Namens AName in den Formularen der Unit AFileName; leer ohne Formular.</summary>

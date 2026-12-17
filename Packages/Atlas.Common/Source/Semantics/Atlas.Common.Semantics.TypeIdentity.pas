@@ -1,22 +1,23 @@
-﻿unit Atlas.Common.Semantics.TypeIdentity;
-
-// Gleichheit zweier Typen aus dem Quelltext (#1324). Regeln, die Typen als
-// Text verglichen, meldeten Abweichungen in Code, den Delphi übersetzt:
-// IUnknown gegen IInterface, Longint gegen Integer, X.ITestResult gegen
-// ITestResult, Kommentare und Direktiven im Typtext. Verglichen wird hier
-// der Typ, nicht der Text:
-//   - Clean: Typtext ohne Kommentare, Direktiven, Leerraum und &-Escape.
-//   - BuiltinName: eingebaute Aliase der Unit System auf ihr Ziel
-//     (Longint → Integer, Int32 → Integer, LongWord → Cardinal,
-//     IUnknown → IInterface, UnicodeString → string, Real → Double …).
-//   - Mit Namensauflösung (Compare mit zwei TTypeChainResolver): Jede
-//     Namenskette (A.B.C) wird aufgelöst und Aliase "type A = B" bis zum
-//     Ziel verfolgt, über Units hinweg; "type A = type B" ist ein eigener
-//     Typ und bleibt stehen. Zwei aufgelöste Namen sind gleich, wenn Unit,
-//     umgebender Typ und Name gleich sind. Lässt sich ein Name nicht
-//     auflösen, zählt nur sein letzter Teil (Classes.TCollection =
-//     TCollection), und ein Unterschied an dieser Stelle heißt Unknown.
-// Typargumente, Arrays, Mengen und Zeiger werden Teil für Teil verglichen.
+﻿/// <summary>Gleichheit zweier Typen aus dem Quelltext so, wie Delphi sie sieht.</summary>
+/// <remarks>
+/// Gleichheit zweier Typen aus dem Quelltext (#1324). Regeln, die Typen als
+/// Text verglichen, meldeten Abweichungen in Code, den Delphi übersetzt:
+/// IUnknown gegen IInterface, Longint gegen Integer, X.ITestResult gegen
+/// ITestResult, Kommentare und Direktiven im Typtext. Verglichen wird hier
+/// der Typ, nicht der Text:
+///   - Clean: Typtext ohne Kommentare, Direktiven, Leerraum und &amp;-Escape.
+///   - BuiltinName: eingebaute Aliase der Unit System auf ihr Ziel
+///     (Longint → Integer, Int32 → Integer, LongWord → Cardinal,
+///     IUnknown → IInterface, UnicodeString → string, Real → Double …).
+///   - Mit Namensauflösung (Compare mit zwei TTypeChainResolver): Jede
+///     Namenskette (A.B.C) wird aufgelöst und Aliase "type A = B" bis zum
+///     Ziel verfolgt, über Units hinweg; "type A = type B" ist ein eigener
+///     Typ und bleibt stehen. Zwei aufgelöste Namen sind gleich, wenn Unit,
+///     umgebender Typ und Name gleich sind. Lässt sich ein Name nicht
+///     auflösen, zählt nur sein letzter Teil (Classes.TCollection =
+///     TCollection), und ein Unterschied an dieser Stelle heißt Unknown.
+/// Typargumente, Arrays, Mengen und Zeiger werden Teil für Teil verglichen.</remarks>
+unit Atlas.Common.Semantics.TypeIdentity;
 
 interface
 
@@ -44,12 +45,20 @@ type
       Known: Boolean;
     end;
   private
+    /// <summary>Zerlegt den Typtext AText in Namensketten und Zeichen, klein geschrieben, ohne Kommentare; Namen werden
+    /// aufgelöst.</summary>
     class function Parts(const AText: string; const AResolve: TTypeChainResolver; AResolver: TNameResolver;
       ADepth: Integer): TArray<TPart>; static;
+    /// <summary>Löst die Namenskette ANames auf und folgt einfachen Aliassen; Herkunft ist Unit[.Container], außer bei
+    /// eingebauten oder System-Typen. Known meldet, ob die Auflösung gelang.</summary>
     class function NamePart(const ANames: TArray<string>; const AResolve: TTypeChainResolver;
       AResolver: TNameResolver; ADepth: Integer): TArray<TPart>; static;
+    /// <summary>Folgt nur einfachen Aliassen (A = B oder A = B&lt;C&gt;) bis zur Tiefengrenze; sonst AType
+    /// selbst.</summary>
     class function Followed(const AType: TResolvedSymbol; AResolver: TNameResolver; ADepth: Integer;
       out AParts: TArray<TPart>): Boolean; static;
+    /// <summary>Different bei anderer Länge, Art oder Herkunft; Unknown, wenn ein unbekannter Name abweicht; sonst
+    /// Same.</summary>
     class function CompareParts(const ALeft, ARight: TArray<TPart>): TTypeMatch; static;
   public
     /// <summary>ATypeText ohne Kommentare, Direktiven, &amp;-Escape und überflüssigen Leerraum:

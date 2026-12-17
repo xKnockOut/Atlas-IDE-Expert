@@ -1,23 +1,24 @@
-﻿unit Atlas.Common.Semantics.ConditionalExpression;
-
-// if-Anweisung und Bedingungsausdruck (Delphi 13: X := if C then A else B)
-// ineinander umwandeln (#684):
-//   In bedingten Ausdruck umwandeln: auf einem if mit else, dessen Zweige je
-//     eine Anweisung derselben Form haben: Zuweisung an dasselbe Ziel,
-//     Exit(A)/Exit(B) oder derselbe Aufruf mit genau einem anderen Argument
-//     (ohne Seiteneffekte). else-if-Ketten werden verschachtelte Ausdrücke,
-//     ab drei Bedingungen nicht mehr (dafür gibt es case, #646). Die Typen
-//     der Werte müssen sicher bekannt und verträglich sein.
-//   In if-Anweisung umwandeln: auf einem Bedingungsausdruck in einer
-//     Zuweisung, einem Aufruf (auch Exit) oder einer Inline-Variablen mit
-//     Typ. Die Anweisung wird je Zweig wiederholt; verschachtelte Ausdrücke
-//     werden else if bzw. ein inneres if in begin … end. Der Rest der
-//     Anweisung darf keine Seiteneffekte haben (er liefe sonst nach der
-//     Bedingung statt davor).
-//   IfThen durch bedingten Ausdruck ersetzen: IfThen aus System.Math bzw.
-//     System.StrUtils wertet beide Zweige aus, der Ausdruck nur einen.
-// Kommentare im umgeschriebenen Bereich verhindern die Aktion. Typen und die
-// Herkunft von IfThen liefert der Aufrufer (TConditionalLookup).
+﻿/// <summary>Wandelt eine if-Anweisung in einen bedingten Ausdruck um und zurück.</summary>
+/// <remarks>
+/// if-Anweisung und Bedingungsausdruck (Delphi 13: X := if C then A else B)
+/// ineinander umwandeln (#684):
+///   In bedingten Ausdruck umwandeln: auf einem if mit else, dessen Zweige je
+///     eine Anweisung derselben Form haben: Zuweisung an dasselbe Ziel,
+///     Exit(A)/Exit(B) oder derselbe Aufruf mit genau einem anderen Argument
+///     (ohne Seiteneffekte). else-if-Ketten werden verschachtelte Ausdrücke,
+///     ab drei Bedingungen nicht mehr (dafür gibt es case, #646). Die Typen
+///     der Werte müssen sicher bekannt und verträglich sein.
+///   In if-Anweisung umwandeln: auf einem Bedingungsausdruck in einer
+///     Zuweisung, einem Aufruf (auch Exit) oder einer Inline-Variablen mit
+///     Typ. Die Anweisung wird je Zweig wiederholt; verschachtelte Ausdrücke
+///     werden else if bzw. ein inneres if in begin … end. Der Rest der
+///     Anweisung darf keine Seiteneffekte haben (er liefe sonst nach der
+///     Bedingung statt davor).
+///   IfThen durch bedingten Ausdruck ersetzen: IfThen aus System.Math bzw.
+///     System.StrUtils wertet beide Zweige aus, der Ausdruck nur einen.
+/// Kommentare im umgeschriebenen Bereich verhindern die Aktion. Typen und die
+/// Herkunft von IfThen liefert der Aufrufer (TConditionalLookup).</remarks>
+unit Atlas.Common.Semantics.ConditionalExpression;
 
 interface
 
@@ -37,6 +38,7 @@ type
     Kind: TValueKind;
     /// <summary>Typname bei Named.</summary>
     Name: string;
+    /// <summary>Wert mit Art AKind und Typname AName ('' außer bei Named).</summary>
     class function Create(AKind: TValueKind; const AName: string): TValueType; static;
   end;
 
@@ -62,8 +64,11 @@ type
     /// <summary>Höchstens so viele Bedingungen werden zum Ausdruck.</summary>
     cMaxConditions = 2;
   public
+    /// <summary>Titel der Aktion: 'In bedingten Ausdruck umwandeln'.</summary>
     class function ToExpressionTitle: string; static;
+    /// <summary>Titel der Aktion: 'In if-Anweisung umwandeln'.</summary>
     class function ToStatementTitle: string; static;
+    /// <summary>Titel der Aktion: 'IfThen durch bedingten Ausdruck ersetzen'.</summary>
     class function IfThenTitle: string; static;
     /// <summary>„In bedingten Ausdruck umwandeln“ für das if, dessen Kopf APosition enthält.</summary>
     class function ToExpression(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;

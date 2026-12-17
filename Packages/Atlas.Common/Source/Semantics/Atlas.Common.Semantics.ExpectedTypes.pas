@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Semantics.ExpectedTypes;
-
-// Erwarteter Typ an einer Stelle (#417): Typ des aktiven Parameters im innersten Aufruf, sonst der linken Seite
-// einer Zuweisung (auch Result), sonst der Kette eines Vergleichs oder case-Zweigs (#448), am Anfang einer Bedingung
-// (if, while, until) Boolean (#3472). Für Vervollständigung,
-// Deklarieren unbekannter Namen und Refactorings.
+﻿/// <summary>Erwarteter Typ an einer Stelle aus Parameter, Zuweisung, Vergleich oder Bedingung.</summary>
+/// <remarks>
+/// Erwarteter Typ an einer Stelle (#417): Typ des aktiven Parameters im innersten Aufruf, sonst der linken Seite
+/// einer Zuweisung (auch Result), sonst der Kette eines Vergleichs oder case-Zweigs (#448), am Anfang einer Bedingung
+/// (if, while, until) Boolean (#3472). Für Vervollständigung,
+/// Deklarieren unbekannter Namen und Refactorings.</remarks>
+unit Atlas.Common.Semantics.ExpectedTypes;
 
 interface
 

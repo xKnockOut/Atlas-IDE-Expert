@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Semantics.TypeInfoClasses;
-
-// Standardsichtbarkeit von Klassenmitgliedern ohne Sichtbarkeitsabschnitt
-// (#537): published, wenn die Klasse mit RTTI für published übersetzt wird,
-// sonst public. Das gilt, wenn bei ihrer Deklaration {$M+} bzw.
-// {$TYPEINFO ON} aktiv ist oder ein Vorfahr so übersetzt wurde (TPersistent
-// in System.Classes und alles, was davon abstammt).
-// - SwitchAt liest den Schalter an einer Stelle aus den aktiven Direktiven:
-//   {$M+}, {$M-}, {$TYPEINFO ON|OFF}, auch in Listen wie {$R-,M+} und in
-//   (*$ … *); {$M 16384,1048576} (Stapelgröße) zählt nicht. Inaktive Zweige
-//   von $IFDEF/$IF bleiben außen vor (Vordefinitionen von Delphi).
-//   {$PUSHOPT} sichert den Stand, {$POPOPT} stellt ihn wieder her (#847).
-// - HasTypeInfo folgt der Vorfahrenkette über den Symbolindex und liest dazu
-//   die Deklaration der Vorfahren aus ihrer Datei. Fehlt ein Vorfahr im Index
-//   (RTL und VCL nicht indiziert), entscheiden die bekannten Klassen der RTL,
-//   VCL und FMX, die von TPersistent abstammen (KnownTypeInfoClass).
-// Ergebnisse bleiben je Instanz gemerkt; eine Instanz je Anfrage.
+﻿/// <summary>Standardsichtbarkeit von Klassenmitgliedern ohne Sichtbarkeitsabschnitt (published bei RTTI, sonst
+/// public).</summary>
+/// <remarks>
+/// Standardsichtbarkeit von Klassenmitgliedern ohne Sichtbarkeitsabschnitt
+/// (#537): published, wenn die Klasse mit RTTI für published übersetzt wird,
+/// sonst public. Das gilt, wenn bei ihrer Deklaration {$M+} bzw.
+/// {$TYPEINFO ON} aktiv ist oder ein Vorfahr so übersetzt wurde (TPersistent
+/// in System.Classes und alles, was davon abstammt).
+/// - SwitchAt liest den Schalter an einer Stelle aus den aktiven Direktiven:
+///   {$M+}, {$M-}, {$TYPEINFO ON|OFF}, auch in Listen wie {$R-,M+} und in
+///   (*$ … *); {$M 16384,1048576} (Stapelgröße) zählt nicht. Inaktive Zweige
+///   von $IFDEF/$IF bleiben außen vor (Vordefinitionen von Delphi).
+///   {$PUSHOPT} sichert den Stand, {$POPOPT} stellt ihn wieder her (#847).
+/// - HasTypeInfo folgt der Vorfahrenkette über den Symbolindex und liest dazu
+///   die Deklaration der Vorfahren aus ihrer Datei. Fehlt ein Vorfahr im Index
+///   (RTL und VCL nicht indiziert), entscheiden die bekannten Klassen der RTL,
+///   VCL und FMX, die von TPersistent abstammen (KnownTypeInfoClass).
+/// Ergebnisse bleiben je Instanz gemerkt; eine Instanz je Anfrage.</remarks>
+unit Atlas.Common.Semantics.TypeInfoClasses;
 
 interface
 
@@ -35,6 +37,8 @@ type
     FIndex: ISymbolIndex;
     FReadText: TTypeInfoReadText;
     FKnown: TDictionary<string, Boolean>;
+    /// <summary>Wird AClassName mit RTTI für published übersetzt (bekannte Klasse, {$M+} oder Vorfahr damit)? Gemerkt
+    /// je Name; TObject, '' und Tiefe über cMaxDepth: False.</summary>
     function Resolve(const AClassName: string; ADepth: Integer): Boolean;
     /// <summary>{$M+} bei der Deklaration AFound, sonst beim Vorfahren.</summary>
     function ResolveDeclared(const AFound: TSymbolLocation; ADepth: Integer): Boolean;

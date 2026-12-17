@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Semantics.RaisedExceptions;
-
-// Ergebnis von „Kann auslösen“ (#2598): je Exception-Klasse eine Zeile mit dem kürzesten Weg vom Ziel bis zur
-// auslösenden Stelle bzw. der Fundstelle des raise, dazu offen ausgewiesene Grenzen (nicht verfolgte virtuelle
-// Aufrufe und Methodenzeiger, Knoten- oder Zeitgrenze erreicht). Gesammelt wird in
-// Atlas.Common.Semantics.RaiseAnalysis; hier stehen nur die Daten und ihre Darstellung im Hover (Markdown und
-// atlas.raises).
+﻿/// <summary>Ergebnis von „Kann auslösen“: je Exception-Klasse der kürzeste Weg und die Grenzen der Suche.</summary>
+/// <remarks>
+/// Ergebnis von „Kann auslösen“ (#2598): je Exception-Klasse eine Zeile mit dem kürzesten Weg vom Ziel bis zur
+/// auslösenden Stelle bzw. der Fundstelle des raise, dazu offen ausgewiesene Grenzen (nicht verfolgte virtuelle
+/// Aufrufe und Methodenzeiger, Knoten- oder Zeitgrenze erreicht). Gesammelt wird in
+/// Atlas.Common.Semantics.RaiseAnalysis; hier stehen nur die Daten und ihre Darstellung im Hover (Markdown und
+/// atlas.raises).</remarks>
+unit Atlas.Common.Semantics.RaisedExceptions;
 
 interface
 
@@ -52,7 +53,10 @@ type
     Pointers: Integer;
     /// <summary>Knoten- oder Zeitgrenze erreicht: Es kann mehr geben.</summary>
     Truncated: Boolean;
+    /// <summary>Keine Exception gefunden und die Suche vollständig?</summary>
     function IsEmpty: Boolean;
+    /// <summary>Wurde alles verfolgt (keine offenen virtuellen Aufrufe oder Methodenzeiger, keine Grenze
+    /// erreicht)?</summary>
     function IsComplete: Boolean;
     /// <summary>Weg zur Anzeige: „TFileStream.Create ← ReadText ← Load“; '' ohne Weg.</summary>
     function PathText(const AItem: TRaisedException): string;

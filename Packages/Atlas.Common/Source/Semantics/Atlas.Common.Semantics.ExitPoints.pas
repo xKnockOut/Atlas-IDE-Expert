@@ -1,27 +1,28 @@
-﻿unit Atlas.Common.Semantics.ExitPoints;
-
-// Austrittspunkte einer Routine (#698), gemeinsam für die Hervorhebung im
-// IDE-Plugin (atlas.server.exitPoints) und textDocument/documentHighlight
-// (#307, Lsp.KeywordHighlights):
-// - Auf Exit, raise, Abort, Halt, RunError oder dem Namen der Routine in ihrem
-//   Kopf: alle Stellen, an denen die Routine verlassen wird. Dazu zählen
-//   Aufrufe von Routinen, die immer auslösen: Routinen derselben Unit, deren
-//   Kontrollflussgraph (#143) das normale Ende nie erreicht, und bekannte
-//   RTL-Routinen (RaiseLastOSError …). Das abschließende end nur, wenn ein Weg
-//   dort herausfällt; ein Aufruf, der immer auslöst, beendet den Weg.
-// - Auf Result bzw. dem Funktionsnamen als Ziel einer Zuweisung zusätzlich
-//   jede Zuweisung an das Ergebnis. Austritte, an denen es auf einem Weg noch
-//   ungesetzt sein kann, tragen ResultMissing (wie W1035 des Compilers).
-// - Auf except, on oder der Klasse in on E: EKlasse: Aufrufe im try-Teil, die
-//   laut XMLDoc (<exception cref>, #427) eine passende Exception auslösen
-//   können, und raise-Anweisungen dieses Typs im try-Teil.
-// - Auf Break/Continue: Kopf, do und Ende der Schleife sowie ihre übrigen
-//   Break/Continue.
-// Verschachtelte Routinen und anonyme Methoden zählen nur für sich. Was eine
-// Routine laut XMLDoc auslöst und ob eine Klasse von einer anderen abstammt,
-// fragt die Analyse über Funktionen; ohne Angabe gelten der Baum selbst
-// (Doku und Klassen derselben Unit) und die Namenskonvention (jede Klasse
-// stammt von Exception ab).
+﻿/// <summary>Austrittspunkte einer Routine für die Hervorhebung im Editor.</summary>
+/// <remarks>
+/// Austrittspunkte einer Routine (#698), gemeinsam für die Hervorhebung im
+/// IDE-Plugin (atlas.server.exitPoints) und textDocument/documentHighlight
+/// (#307, Lsp.KeywordHighlights):
+/// - Auf Exit, raise, Abort, Halt, RunError oder dem Namen der Routine in ihrem
+///   Kopf: alle Stellen, an denen die Routine verlassen wird. Dazu zählen
+///   Aufrufe von Routinen, die immer auslösen: Routinen derselben Unit, deren
+///   Kontrollflussgraph (#143) das normale Ende nie erreicht, und bekannte
+///   RTL-Routinen (RaiseLastOSError …). Das abschließende end nur, wenn ein Weg
+///   dort herausfällt; ein Aufruf, der immer auslöst, beendet den Weg.
+/// - Auf Result bzw. dem Funktionsnamen als Ziel einer Zuweisung zusätzlich
+///   jede Zuweisung an das Ergebnis. Austritte, an denen es auf einem Weg noch
+///   ungesetzt sein kann, tragen ResultMissing (wie W1035 des Compilers).
+/// - Auf except, on oder der Klasse in on E: EKlasse: Aufrufe im try-Teil, die
+///   laut XMLDoc (&lt;exception cref&gt;, #427) eine passende Exception auslösen
+///   können, und raise-Anweisungen dieses Typs im try-Teil.
+/// - Auf Break/Continue: Kopf, do und Ende der Schleife sowie ihre übrigen
+///   Break/Continue.
+/// Verschachtelte Routinen und anonyme Methoden zählen nur für sich. Was eine
+/// Routine laut XMLDoc auslöst und ob eine Klasse von einer anderen abstammt,
+/// fragt die Analyse über Funktionen; ohne Angabe gelten der Baum selbst
+/// (Doku und Klassen derselben Unit) und die Namenskonvention (jede Klasse
+/// stammt von Exception ab).</remarks>
+unit Atlas.Common.Semantics.ExitPoints;
 
 interface
 
@@ -68,6 +69,8 @@ type
     Detail: string;
     /// <summary>Bei ExceptionSource: die passende Exception-Klasse; sonst ''.</summary>
     ExceptionClass: string;
+    /// <summary>Verlässt die Stelle die Routine (Exit, raise, Programmende, auslösender Aufruf, Ende des
+    /// Rumpfs)?</summary>
     function IsExit: Boolean;
   end;
 
@@ -82,6 +85,7 @@ type
     IsFunction: Boolean;
     /// <summary>Alle Stellen nach Position.</summary>
     Points: TArray<TExitPoint>;
+    /// <summary>Wurde eine Abfrage beantwortet (Query nicht None)?</summary>
     function Found: Boolean;
     /// <summary>Zahl der Austritte (Exit, raise, Halt, auslösende Aufrufe, end).</summary>
     function ExitCount: Integer;
@@ -98,6 +102,7 @@ type
     /// Halt); nil = alles. Aufrufe, die immer auslösen, zählen immer; weitere Wörter gelten wie solche
     /// Aufrufe.</summary>
     Keywords: TArray<string>;
+    /// <summary>Vorgaben: Exceptions und Schleifen an, keine Schlüsselwörter.</summary>
     class function Default: TExitPointOptions; static;
   end;
 
