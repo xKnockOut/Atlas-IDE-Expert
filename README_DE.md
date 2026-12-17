@@ -309,7 +309,6 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 
 Als Issues angelegt, Reihenfolge in [docs/Roadmap-Entwurf.md](docs/Roadmap-Entwurf.md):
 
-- 2.5: Tests und Build (Kandidat 2.5.0-rc.1)
 - 2.6: Team: Issue-Tracker, Versionsverwaltung, CI
 - 2.7: Formular-Designer, Architektur, Einstellungen und Hilfe
 - 2.8: KI

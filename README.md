@@ -309,7 +309,6 @@ Short overview; each heading links to the full description. Features marked *(ex
 
 Tracked as issues, order in [docs/Roadmap-Entwurf.md](docs/Roadmap-Entwurf.md) (German):
 
-- 2.5: tests and build (candidate 2.5.0-rc.1)
 - 2.6: team: issue tracker, version control, CI
 - 2.7: form designer, architecture, settings and help
 - 2.8: AI
