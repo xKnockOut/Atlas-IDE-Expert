@@ -53,7 +53,10 @@ type
     ProblemsMenuFixSafe,
     // Nur neuer Code (#2374): Statuszeile „n neu · m gesamt · Basis: …“ und Gründe für einen gesperrten Schalter.
     NewCodeCounter, NewCodeBaseBranch, NewCodeBaseUncommitted, NewCodeBaseDays, NewCodeSubstituted, NewCodeNoVcs,
-    NewCodeBranchNeedsGit);
+    NewCodeBranchNeedsGit,
+    // Nur neuer Code (#2374): Stand der Anfrage, Schalter und Klappmenü der Basis in der Leiste.
+    NewCodeLoading, NewCodeFailed, NewCodeSwitch, NewCodeSwitchHint, NewCodeBaseHint, NewCodeMenuUncommitted,
+    NewCodeMenuBranch, NewCodeMenuDays);
 
   TAtlasProblemsStrings = class
   public
@@ -189,7 +192,15 @@ const
      'Basis: letzte %d Tage',
      ' (%s kennt die gewählte Basis nicht)',
      '„Nur neu“ braucht eine Versionsverwaltung (Git oder SVN); hier ist keine.',
-     'SVN kennt keinen Abzweig vom Hauptzweig: Basis „nicht übertragen“ oder „letzte Tage“ wählen.'),
+     'SVN kennt keinen Abzweig vom Hauptzweig: Basis „nicht übertragen“ oder „letzte Tage“ wählen.',
+     'geänderte Zeilen werden ermittelt …',
+     'geänderte Zeilen nicht ermittelt (kein Server oder Fehler der Versionsverwaltung)',
+     'Nur neu',
+     'Nur Befunde in geänderten Zeilen zeigen (gegenüber der Basis)',
+     'Basis für „Nur neu“ wählen',
+     'Nicht übertragene Änderungen',
+     'Abzweig vom Hauptzweig',
+     'Letzte %d Tage'),
     ('Atlas problems',
      '… %d more problems',
      'Error',
@@ -309,7 +320,15 @@ const
      'Base: last %d days',
      ' (%s does not know the chosen base)',
      '“New only” needs version control (Git or SVN); there is none here.',
-     'SVN has no branch point from the main branch: choose the base “uncommitted” or “last days”.'));
+     'SVN has no branch point from the main branch: choose the base “uncommitted” or “last days”.',
+     'determining changed lines …',
+     'changed lines not determined (no server or version control error)',
+     'New only',
+     'Show only findings in changed lines (compared with the base)',
+     'Choose the base for “New only”',
+     'Uncommitted changes',
+     'Branch point from the main branch',
+     'Last %d days'));
 
 { TAtlasProblemsStrings }
 

@@ -39,6 +39,9 @@
 // openFirst). Mit
 // problems.window aus gibt es weder Menüeintrag noch Fenster. Nur im
 // Hauptthread verwenden.
+// Nur neuer Code (#2374, problems.newCode): Der Takt fragt auch bei verborgenem Fenster TAtlasIdeNewCode
+// (Arbeitskopie der Datei im oberen Editor, ungespeicherte Zeilen offener Puffer); das Fenster filtert mit ihren
+// Zeilen, die Statuszeile nennt „n neu · m gesamt · Basis“ bzw. den Grund einer Sperre.
 
 interface
 
@@ -171,6 +174,7 @@ uses
   Atlas.IDE.Base.Platform.Problems.Files,
   Atlas.IDE.Base.Platform.Problems.PathTrace,
   Atlas.IDE.Base.Platform.Problems.UnitSummary,
+  Atlas.IDE.Base.Platform.Problems.NewCodeIde,
   Atlas.ToolsApi.Editor.Navigation,
   Atlas.Plugin.Settings.Access,
   Atlas.Plugin.Localization.Language;
@@ -496,6 +500,11 @@ var
   mCounts: TAtlasFindingCounts;
 begin
   mCounts := AFrame.View.Counts;
+  // Nur neu (#2374): „n neu · m gesamt · Basis: …“ bzw. der Grund der Sperre.
+  if TAtlasIdeNewCode.Status(0, 0) <> '' then
+  begin
+    Exit(TAtlasIdeNewCode.Status(mCounts.Total, mCounts.AllAges));
+  end;
   if not AFrame.View.TiersActive then
   begin
     Exit(TAtlasProblemsStrings.Fmt(TAtlasProblemsTextId.ProblemsStatusCount, [mCounts.Total, mCounts.Files]));
@@ -550,6 +559,7 @@ begin
   mStore := TAtlasProblemsController.Current;
   mInputs := GatherInputs(mFrame, mStore);
   mFrame.SetUpdate(TAtlasIdeProblems.UpdateMode);
+  TAtlasIdeNewCode.ShowIn(mFrame);
   UpdateFindings(mFrame, mStore, mInputs, AForce);
   mStatus := StatusText(mFrame, mStore, mInputs.Project);
   if mStatus <> State.Status then
@@ -1058,8 +1068,36 @@ begin
     end;
 end;
 
+/// <summary>Takt von „Nur neu“ (#2374), auch bei verborgenem Fenster: Die Statusleiste folgt dem Schalter.</summary>
+procedure UpdateNewCode;
+var
+  mLine: Integer;
+begin
+  TAtlasIdeNewCode.Update(TAtlasIdeProblems.Enabled, TopFile(mLine), OpenFiles);
+end;
+
+/// <summary>Schalter „Nur neu“ und Klappmenü der Basis (#2374): merken, dann gleich neu filtern.</summary>
+procedure WireNewCode(AFrame: TAtlasProblemsFrame);
+begin
+  AFrame.NewCodeBar.OnSwitch :=
+    procedure
+    begin
+      TAtlasIdeNewCode.Save(AFrame.NewCodeBar.SwitchedOn, Settings.ProblemsNewCodeBase);
+      UpdateNewCode;
+      Refresh(True);
+    end;
+  AFrame.NewCodeBar.OnBase :=
+    procedure(ABase: string)
+    begin
+      TAtlasIdeNewCode.Save(Settings.ProblemsNewCode, ABase);
+      UpdateNewCode;
+      Refresh(True);
+    end;
+end;
+
 procedure Wire(AFrame: TAtlasProblemsFrame);
 begin
+  WireNewCode(AFrame);
   WireSettings(AFrame);
   WireFixes(AFrame);
   WireRuleActions(AFrame);
@@ -1132,6 +1170,7 @@ begin
     procedure
     begin
       try
+        UpdateNewCode;
         Refresh(False);
       except
         on E: Exception do
@@ -1156,6 +1195,8 @@ begin
   TAtlasIdeProblemsWindow.OnFrame :=
     procedure(AFrame: TAtlasProblemsFrame)
     begin
+      // Neuer Frame: Stand des Schalters neu zeigen.
+      TAtlasIdeNewCode.ResetFrame;
       Wire(AFrame);
       Refresh(True);
     end;

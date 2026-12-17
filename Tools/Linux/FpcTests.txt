@@ -2008,6 +2008,8 @@ Atlas.Plugin.Notifications.Strings.Tests
 Atlas.Plugin.Notifications.Texts.Tests
 Atlas.IDE.Base.Platform.Problems.Texts.Tests
 Atlas.IDE.Base.Platform.Problems.NewCodeStatus.Tests
+Atlas.IDE.Base.Platform.Problems.NewCodeCache.Tests
+Atlas.IDE.Base.Platform.Problems.NewCodeSource.Tests
 Atlas.Plugin.Results.Strings.Tests
 Atlas.IDE.Search.Find.Hosting.Texts.Tests
 Atlas.IDE.Search.Shell.Texts.Tests
