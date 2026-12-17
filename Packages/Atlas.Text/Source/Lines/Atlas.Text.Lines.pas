@@ -1,11 +1,13 @@
-﻿unit Atlas.Text.Lines;
-
-// Zeilen und Positionen in Texten mit CRLF, LF oder CR (gemeinsam für Server
-// und Plugin).
-// Zeilenmodell wie LSP und TTextDocument: n Zeilenumbrüche ergeben n + 1
-// Zeilen; ein Text, der mit einem Umbruch endet, hat eine leere letzte Zeile;
-// CRLF zählt als ein Umbruch. Positionen sind 0-basiert, Zeichen in
-// UTF-16-Einheiten.
+﻿/// <summary>Zeilen und Positionen in Texten mit CRLF, LF oder CR nach dem Zeilenmodell des LSP (0-basiert,
+/// UTF-16-Einheiten).</summary>
+/// <remarks>
+/// Zeilen und Positionen in Texten mit CRLF, LF oder CR (gemeinsam für Server
+/// und Plugin).
+/// Zeilenmodell wie LSP und TTextDocument: n Zeilenumbrüche ergeben n + 1
+/// Zeilen; ein Text, der mit einem Umbruch endet, hat eine leere letzte Zeile;
+/// CRLF zählt als ein Umbruch. Positionen sind 0-basiert, Zeichen in
+/// UTF-16-Einheiten.</remarks>
+unit Atlas.Text.Lines;
 
 interface
 
@@ -35,7 +37,10 @@ type
     FContentEnds: TArray<Integer>;
     FLength: Integer;
   public
+    /// <summary>Zerlegt AText einmal in Zeilenanfänge und Zeilenenden (ohne Umbruch); CRLF, LF und CR zählen je als ein
+    /// Umbruch.</summary>
     class function Build(const AText: string): TLineTable; static;
+    /// <summary>Zahl der Zeilen: Umbrüche plus eins, also mindestens 1 (auch für '').</summary>
     function LineCount: Integer;
     /// <summary>Offset (0-basiert), an dem ALine beginnt; außerhalb geklemmt.</summary>
     function LineStart(ALine: Integer): Integer;

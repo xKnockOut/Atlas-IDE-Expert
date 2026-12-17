@@ -1,7 +1,6 @@
-﻿unit Atlas.Text.DebugDisplay.Contract;
-
-// Werttypen der eigenen Wertdarstellung beim Debuggen (#854) für Verträge (#3093): woher eine Regel stammt. Die
-// Logik steht in Atlas.Text.DebugDisplay, das den Typ unter demselben Namen weiterreicht.
+﻿/// <summary>Werttypen der eigenen Wertdarstellung beim Debuggen (#854) für Verträge (#3093): woher eine Regel stammt.
+/// Die Logik steht in Atlas.Text.DebugDisplay, das den Typ unter demselben Namen weiterreicht.</summary>
+unit Atlas.Text.DebugDisplay.Contract;
 
 interface
 

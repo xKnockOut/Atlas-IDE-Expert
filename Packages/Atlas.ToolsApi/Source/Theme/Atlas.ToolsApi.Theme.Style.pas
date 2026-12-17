@@ -1,11 +1,13 @@
-﻿unit Atlas.ToolsApi.Theme.Style;
-
-// Aussehen der Atlas-Fenster in der IDE (#411, #412, #445): Hell oder Dunkel
-// nach dem aktiven IDE-Thema, ersatzweise nach der Windows-Einstellung
-// „App-Modus“; Schrift aus den Editoroptionen; Pixeldichte des Monitors am
-// Caret mal Zoom des Editors (aus der Caret-Höhe, TAtlasScaling). Wird bei
-// jedem Öffnen eines Fensters abgefragt, sodass Thema, Monitor und Zoom ohne
-// Neustart wirken.
+﻿/// <summary>Aussehen der Atlas-Fenster nach IDE-Thema, Editorschrift, Pixeldichte und Zoom, bei jedem Öffnen neu
+/// ermittelt (#411, #412, #445).</summary>
+/// <remarks>
+/// Aussehen der Atlas-Fenster in der IDE (#411, #412, #445): Hell oder Dunkel
+/// nach dem aktiven IDE-Thema, ersatzweise nach der Windows-Einstellung
+/// „App-Modus“; Schrift aus den Editoroptionen; Pixeldichte des Monitors am
+/// Caret mal Zoom des Editors (aus der Caret-Höhe, TAtlasScaling). Wird bei
+/// jedem Öffnen eines Fensters abgefragt, sodass Thema, Monitor und Zoom ohne
+/// Neustart wirken.</remarks>
+unit Atlas.ToolsApi.Theme.Style;
 
 interface
 

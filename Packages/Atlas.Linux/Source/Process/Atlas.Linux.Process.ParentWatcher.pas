@@ -1,10 +1,12 @@
-﻿unit Atlas.Linux.Process.ParentWatcher;
-
-// Platform-Feature "Process" für Linux (#1109): Gegenstück zu
-// Atlas.Windows.Process.ParentWatcher. Linux kennt kein Warten auf einen
-// fremden Prozess über ein Handle; der Beobachter fragt deshalb alle cPollMs
-// mit kill(pid, 0) nach. ESRCH heißt: der Prozess ist beendet. Fehlt das Recht
-// (EPERM), läuft er noch.
+﻿/// <summary>Merkt unter Linux, dass der Elternprozess beendet ist, durch regelmäßiges kill(pid, 0) (Platform-Feature
+/// Process, #1109).</summary>
+/// <remarks>
+/// Platform-Feature "Process" für Linux (#1109): Gegenstück zu
+/// Atlas.Windows.Process.ParentWatcher. Linux kennt kein Warten auf einen
+/// fremden Prozess über ein Handle; der Beobachter fragt deshalb alle cPollMs
+/// mit kill(pid, 0) nach. ESRCH heißt: der Prozess ist beendet. Fehlt das Recht
+/// (EPERM), läuft er noch.</remarks>
+unit Atlas.Linux.Process.ParentWatcher;
 
 interface
 
@@ -22,8 +24,11 @@ type
     FStop: TEvent;
     FThread: TThread;
   public
+    /// <summary>Beobachtet AProcessId alle cPollMs in einem eigenen Thread. Läuft der Prozess schon beim Anlegen nicht
+    /// mehr, ruft Create AOnExited sofort im aufrufenden Thread auf und startet keinen Thread.</summary>
     constructor Create(AProcessId: Cardinal; const AOnExited: TProc);
     destructor Destroy; override;
+    /// <summary>Prozesskennung des eigenen Prozesses (getpid).</summary>
     class function CurrentProcessId: Cardinal; static;
     /// <summary>True, solange der Prozess APid läuft.</summary>
     class function Running(APid: Cardinal): Boolean; static;

@@ -1,34 +1,36 @@
-﻿unit Atlas.ToolsApi.EditorLines.Tracker;
-
-// Anbindung der Zeilenverfolgung der IDE (#1818, editor.trackLines): je
-// Puffer ein IOTAEditLineTracker mit einem Beobachter (IOTAEditLineNotifier).
-// Ein Kanal (etwa die Befunde) meldet mit Follow die Quellzeilen seiner Marken
-// zu einem Stand an; die IDE verschiebt sie bei jeder Bearbeitung, die sie
-// kennt (Tippen, Einfügen, Rückgängig, Blockoperationen), und meldet jede
-// Verschiebung mit der Kennung der Zeile (TAtlasLineTracking.Encode). Die
-// Zuordnung Quellzeile → aktuelle Zeile hält der Kern
-// (Atlas.Plugin.Editor.LineTracking); der Zeichner fragt sie mit SourceAt.
-// - Neu angemeldet wird nur, wenn der Stand des Kanals wechselt und der Text des
-//   Stands dem Puffer entspricht (sonst stünden die Zeilen falsch); bis dahin gilt
-//   jede Zeile als sie selbst, wie ohne Verfolgung. Dasselbe gilt nach einem
-//   Fehler beim Anmelden (GiveUp): Bis zum nächsten Stand versucht es niemand neu.
-// - Zeilen anderer Kanäle und anderer Experten im selben Tracker bleiben unberührt.
-// - Beim Anmelden meldete die IDE einmal eine Zugriffsverletzung in boreditu.dll
-//   (Stapel: Zeichnen → Follow → AddLine → Vergrößern der Zeilentabelle). Drei
-//   Vorkehrungen kamen zugleich; welche davon die Ursache trifft, ist nicht
-//   eingegrenzt, jede gilt vorsorglich:
-//   1. Angemeldet werden nur Zeilen, die der Puffer hat, aufsteigend und jede
-//      einmal (TAtlasLineTracking.Trackable).
-//   2. Follow verändert die Tabelle der IDE und läuft nicht beim Zeichnen (das
-//      Zeichnen kommt auch aus WM_PRINTCLIENT, etwa beim Hover). Der Zeichner
-//      fragt nur Current und meldet über einen Zeitgeber danach an.
-//   3. Ein gemerkter Tracker wird nur angefasst, solange er der des geöffneten
-//      Puffers ist (EnsureBuffer, Uninstall); veraltete werden nur losgelassen.
-// - Schließt die IDE den Puffer, meldet der Tracker Destroyed: Die Anmeldung
-//   dieses Beobachters und die Zuordnung entfallen, die eines späteren Puffers
-//   gleichen Namens bleibt (Seriennummer, TAtlasLineBuffers). Uninstall meldet
-//   alle Beobachter ab und entfernt die Zeilen von Atlas.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Anbindung der Zeilenverfolgung der IDE: Marken folgen Bearbeitungen über IOTAEditLineTracker
+/// (#1818).</summary>
+/// <remarks>
+/// Anbindung der Zeilenverfolgung der IDE (#1818, editor.trackLines): je
+/// Puffer ein IOTAEditLineTracker mit einem Beobachter (IOTAEditLineNotifier).
+/// Ein Kanal (etwa die Befunde) meldet mit Follow die Quellzeilen seiner Marken
+/// zu einem Stand an; die IDE verschiebt sie bei jeder Bearbeitung, die sie
+/// kennt (Tippen, Einfügen, Rückgängig, Blockoperationen), und meldet jede
+/// Verschiebung mit der Kennung der Zeile (TAtlasLineTracking.Encode). Die
+/// Zuordnung Quellzeile → aktuelle Zeile hält der Kern
+/// (Atlas.Plugin.Editor.LineTracking); der Zeichner fragt sie mit SourceAt.
+/// - Neu angemeldet wird nur, wenn der Stand des Kanals wechselt und der Text des
+///   Stands dem Puffer entspricht (sonst stünden die Zeilen falsch); bis dahin gilt
+///   jede Zeile als sie selbst, wie ohne Verfolgung. Dasselbe gilt nach einem
+///   Fehler beim Anmelden (GiveUp): Bis zum nächsten Stand versucht es niemand neu.
+/// - Zeilen anderer Kanäle und anderer Experten im selben Tracker bleiben unberührt.
+/// - Beim Anmelden meldete die IDE einmal eine Zugriffsverletzung in boreditu.dll
+///   (Stapel: Zeichnen → Follow → AddLine → Vergrößern der Zeilentabelle). Drei
+///   Vorkehrungen kamen zugleich; welche davon die Ursache trifft, ist nicht
+///   eingegrenzt, jede gilt vorsorglich:
+///   1. Angemeldet werden nur Zeilen, die der Puffer hat, aufsteigend und jede
+///      einmal (TAtlasLineTracking.Trackable).
+///   2. Follow verändert die Tabelle der IDE und läuft nicht beim Zeichnen (das
+///      Zeichnen kommt auch aus WM_PRINTCLIENT, etwa beim Hover). Der Zeichner
+///      fragt nur Current und meldet über einen Zeitgeber danach an.
+///   3. Ein gemerkter Tracker wird nur angefasst, solange er der des geöffneten
+///      Puffers ist (EnsureBuffer, Uninstall); veraltete werden nur losgelassen.
+/// - Schließt die IDE den Puffer, meldet der Tracker Destroyed: Die Anmeldung
+///   dieses Beobachters und die Zuordnung entfallen, die eines späteren Puffers
+///   gleichen Namens bleibt (Seriennummer, TAtlasLineBuffers). Uninstall meldet
+///   alle Beobachter ab und entfernt die Zeilen von Atlas.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.ToolsApi.EditorLines.Tracker;
 
 interface
 

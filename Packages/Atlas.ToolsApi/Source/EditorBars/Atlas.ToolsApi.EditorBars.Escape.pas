@@ -1,11 +1,13 @@
-﻿unit Atlas.ToolsApi.EditorBars.Escape;
-
-// Leiste oben im Code-Editor, der Esc gehört, solange sie im aktiven Fenster steht (Rundgang #2551, Weg zum
-// Befund #2574). Gemeinsam sind: der Leisten-Host (TAtlasEditorBarHost), der Tastenhook für Esc (nur solange die
-// Leiste gezeigt wird; sonst berührt sie keine Taste) und das Einreihen von Klicks. Ein Klick kann die Leiste
-// entfernen, sie steht aber noch in ihrem MouseUp: Post führt ihn nach der Nachrichtenverarbeitung aus und nur,
-// wenn es die Leiste noch gibt. Ohne AOnEscape (nil) bleibt Esc frei: Leisten, die dauerhaft stehen (Befundzahlen
-// der Unit, #2571), schließt nur ihr Knopf. Nur im Hauptthread.
+﻿/// <summary>Leiste oben im Code-Editor, die Esc übernimmt, solange sie im aktiven Fenster steht, und Klicks sicher
+/// einreiht.</summary>
+/// <remarks>
+/// Leiste oben im Code-Editor, der Esc gehört, solange sie im aktiven Fenster steht (Rundgang #2551, Weg zum
+/// Befund #2574). Gemeinsam sind: der Leisten-Host (TAtlasEditorBarHost), der Tastenhook für Esc (nur solange die
+/// Leiste gezeigt wird; sonst berührt sie keine Taste) und das Einreihen von Klicks. Ein Klick kann die Leiste
+/// entfernen, sie steht aber noch in ihrem MouseUp: Post führt ihn nach der Nachrichtenverarbeitung aus und nur,
+/// wenn es die Leiste noch gibt. Ohne AOnEscape (nil) bleibt Esc frei: Leisten, die dauerhaft stehen (Befundzahlen
+/// der Unit, #2571), schließt nur ihr Knopf. Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.EditorBars.Escape;
 
 interface
 
@@ -22,7 +24,9 @@ type
   /// mehr.</summary>
   IAtlasEscapeLife = interface
     ['{0B6F4A1E-6C57-4E6B-9D1B-7A2C5D3E8F41}']
+    /// <summary>Lebt die Leiste noch (Die noch nicht aufgerufen)?</summary>
     function Alive: Boolean;
+    /// <summary>Die Leiste ist freigegeben; eingereihte Aufrufe sehen danach Alive = False.</summary>
     procedure Die;
   end;
 
@@ -32,8 +36,11 @@ type
     private
       FAlive: Boolean;
     public
+      /// <summary>Lebenszeichen einer gerade angelegten Leiste (Alive = True).</summary>
       constructor Create;
+      /// <inheritdoc/>
       function Alive: Boolean;
+      /// <inheritdoc/>
       procedure Die;
     end;
 
@@ -67,9 +74,11 @@ type
     procedure Show(const AApply: TProc<TControl>);
     /// <summary>Leisten entfernen und Esc freigeben.</summary>
     procedure Hide;
+    /// <summary>Wurden die Leisten mit Show gezeigt und seitdem nicht mit Hide entfernt?</summary>
     function Showing: Boolean;
     /// <summary>AAction nach der Nachrichtenverarbeitung ausführen, falls es die Leiste dann noch gibt.</summary>
     procedure Post(const AAction: TProc);
+    /// <summary>Leisten-Host der Leisten; gehört dieser Leiste.</summary>
     property Host: TAtlasEditorBarHost read FHost;
   end;
 

@@ -1,24 +1,26 @@
-﻿unit Atlas.Text.LogMarks;
-
-// Kennzeichnung schutzwürdiger Werte in Protokollzeilen (#1478), gemeinsam
-// für Server und Plugin.
-//
-// Wer eine Protokollzeile baut, weiß, welcher Teil ein Name, ein Pfad oder
-// fremder Text ist; die Senke weiß es nicht mehr. Raten aus dem fertigen
-// Text (Pfadmuster, Text in Anführungszeichen, bekannte Namen) lässt alles
-// im Klartext, was es nicht erkennt: Typ- und Routinennamen, Meldungen von
-// Exceptions, Compilertexte. Deshalb kennzeichnet die Stelle, an der die
-// Zeile entsteht, solche Werte:
-// - Name: Projekt-, Unit-, Typ-, Routinen-, Formular-, Benutzer- oder
-//   Rechnername.
-// - Path: Datei- oder Ordnerpfad, Datei-URI, Dateiname.
-// - Text: Text, dessen Inhalt Atlas nicht bestimmt (Meldung einer Exception,
-//   Compilermeldung, Parameter einer Anfrage, Quelltext).
-// Die Kennzeichen sind Zeichen aus dem privaten Bereich von Unicode
-// (U+E000 Art Wert U+E001); sie stehen in keinem Quelltext und in keiner
-// Meldung. Jede Senke entscheidet selbst: Plain entfernt sie (Klarnamen, z. B.
-// Ausgabefenster der IDE), Resolve ersetzt jeden Wert über eine Funktion
-// (anonymes Log: name#N, datei#N, text#N bzw. <name>, <pfad>, <text>).
+﻿/// <summary>Kennzeichnet schutzwürdige Werte (Name, Pfad, Text) in Protokollzeilen dort, wo die Zeile entsteht
+/// (#1478).</summary>
+/// <remarks>
+/// Kennzeichnung schutzwürdiger Werte in Protokollzeilen (#1478), gemeinsam
+/// für Server und Plugin.
+///
+/// Wer eine Protokollzeile baut, weiß, welcher Teil ein Name, ein Pfad oder
+/// fremder Text ist; die Senke weiß es nicht mehr. Raten aus dem fertigen
+/// Text (Pfadmuster, Text in Anführungszeichen, bekannte Namen) lässt alles
+/// im Klartext, was es nicht erkennt: Typ- und Routinennamen, Meldungen von
+/// Exceptions, Compilertexte. Deshalb kennzeichnet die Stelle, an der die
+/// Zeile entsteht, solche Werte:
+/// - Name: Projekt-, Unit-, Typ-, Routinen-, Formular-, Benutzer- oder
+///   Rechnername.
+/// - Path: Datei- oder Ordnerpfad, Datei-URI, Dateiname.
+/// - Text: Text, dessen Inhalt Atlas nicht bestimmt (Meldung einer Exception,
+///   Compilermeldung, Parameter einer Anfrage, Quelltext).
+/// Die Kennzeichen sind Zeichen aus dem privaten Bereich von Unicode
+/// (U+E000 Art Wert U+E001); sie stehen in keinem Quelltext und in keiner
+/// Meldung. Jede Senke entscheidet selbst: Plain entfernt sie (Klarnamen, z. B.
+/// Ausgabefenster der IDE), Resolve ersetzt jeden Wert über eine Funktion
+/// (anonymes Log: name#N, datei#N, text#N bzw. &lt;name&gt;, &lt;pfad&gt;, &lt;text&gt;).</remarks>
+unit Atlas.Text.LogMarks;
 
 interface
 

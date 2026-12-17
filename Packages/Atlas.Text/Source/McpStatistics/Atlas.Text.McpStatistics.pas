@@ -1,16 +1,18 @@
-﻿unit Atlas.Text.McpStatistics;
-
-// Aufrufstatistik einer MCP-Sitzung (#2611), gemeinsam für Server und Plugin: die Zahlen je Werkzeug, Ressource
-// und Prompt (Aufrufe, Fehler, Median und Höchstwert von Dauer und Antwortgröße, letzter fehlgeschlagener Aufruf),
-// ihre Form im Abschnitt mcp der Statusdatei (ToJson/FromJson) und die Zellen einer Tabelle ohne Sprachtexte
-// (Dauer, Größe, Fehler mit Quote). Der MCP-Server zählt (Mcp.Statistics); AtlasMonitor und das
-// Fenster „Atlas-Server“ der IDE lesen die Statusdateien und zeigen die Zahlen mit denselben Zellen.
-// Argumente und Meldung fehlgeschlagener Aufrufe stehen gekennzeichnet (Atlas.Text.LogMarks); Anzeigen nehmen
-// TLogMarks.Plain.
-// Für den Reiter „KI-Assistenten“ (AI assistants) liest TMcpAssistantSessions die Sitzungen aller laufenden
-// MCP-Prozesse aus ihren Statusdateien (server-<pid>.json, Art mcp) und legt ihre Zahlen als Zeilen einer
-// gemeinsamen Tabelle aus; das Plugin liest damit ohne Atlas.Common, AtlasMonitor nimmt die schon gelesenen
-// Einträge (FromStatus).
+﻿/// <summary>Aufrufstatistik einer MCP-Sitzung (#2611): Zahlen je Werkzeug, Ressource und Prompt und ihre Form in der
+/// Statusdatei.</summary>
+/// <remarks>
+/// Aufrufstatistik einer MCP-Sitzung (#2611), gemeinsam für Server und Plugin: die Zahlen je Werkzeug, Ressource
+/// und Prompt (Aufrufe, Fehler, Median und Höchstwert von Dauer und Antwortgröße, letzter fehlgeschlagener Aufruf),
+/// ihre Form im Abschnitt mcp der Statusdatei (ToJson/FromJson) und die Zellen einer Tabelle ohne Sprachtexte
+/// (Dauer, Größe, Fehler mit Quote). Der MCP-Server zählt (Mcp.Statistics); AtlasMonitor und das
+/// Fenster „Atlas-Server“ der IDE lesen die Statusdateien und zeigen die Zahlen mit denselben Zellen.
+/// Argumente und Meldung fehlgeschlagener Aufrufe stehen gekennzeichnet (Atlas.Text.LogMarks); Anzeigen nehmen
+/// TLogMarks.Plain.
+/// Für den Reiter „KI-Assistenten“ (AI assistants) liest TMcpAssistantSessions die Sitzungen aller laufenden
+/// MCP-Prozesse aus ihren Statusdateien (server-&lt;pid&gt;.json, Art mcp) und legt ihre Zahlen als Zeilen einer
+/// gemeinsamen Tabelle aus; das Plugin liest damit ohne Atlas.Common, AtlasMonitor nimmt die schon gelesenen
+/// Einträge (FromStatus).</remarks>
+unit Atlas.Text.McpStatistics;
 
 interface
 
@@ -60,7 +62,11 @@ type
     /// <summary>Zellen der Tabelle in der Reihenfolge von TMcpCallColumn; ADecimal trennt Nachkommastellen, ANone
     /// steht in Zahlenspalten ohne Aufruf.</summary>
     function Cells(ADecimal: Char; const ANone: string): TArray<string>;
+    /// <summary>Eintrag für die Statusdatei; lastFailed nur, wenn ein Aufruf fehlschlug. Der Aufrufer gibt das Objekt
+    /// frei.</summary>
     function ToJson: TJSONObject;
+    /// <summary>Liest einen Eintrag der Statusdatei nachsichtig (fehlende Werte 0 bzw. ''); AObject nil ergibt einen
+    /// leeren Eintrag.</summary>
     class function FromJson(AObject: TJSONObject): TMcpCallSummary; static;
   end;
 
@@ -72,11 +78,15 @@ type
     Started: TDateTime;
     /// <summary>Nach Art, dann Aufrufen absteigend, dann Name.</summary>
     Calls: TArray<TMcpCallSummary>;
+    /// <summary>Summe der Aufrufe über alle Werkzeuge, Ressourcen und Prompts.</summary>
     function TotalCalls: Integer;
+    /// <summary>Summe der fehlgeschlagenen Aufrufe über alle Einträge.</summary>
     function TotalErrors: Integer;
     /// <summary>Kopie mit Argumenten und Meldungen im Klartext (ohne Kennzeichen), für Antworten an den Client.
     /// </summary>
     function Plain: TMcpSessionStatistics;
+    /// <summary>Abschnitt mcp der Statusdatei (Client, Projekt, Start und Einträge). Der Aufrufer gibt das Objekt
+    /// frei.</summary>
     function ToJson: TJSONObject;
     /// <summary>Liest einen Stand aus ToJson; leerer Stand bei nil.</summary>
     class function FromJson(AObject: TJSONObject): TMcpSessionStatistics; static;

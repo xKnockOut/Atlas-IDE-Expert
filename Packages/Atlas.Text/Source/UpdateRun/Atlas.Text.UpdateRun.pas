@@ -1,15 +1,17 @@
-﻿unit Atlas.Text.UpdateRun;
-
-// Ablauf eines Updates (#1519) zwischen Plugin und AtlasUpdate.exe, gemeinsam
-// für beide:
-// - Aufruf: AtlasUpdate.exe <Befehl> --name Wert …; Befehle prepare (laden,
-//   prüfen, bei Bedarf bauen), apply (nach dem Schließen der IDE tauschen)
-//   und install (Erstinstallation aus dem entpackten Paket).
-// - Stand der Vorbereitung in <Staging>\state.json: Phase, Fortschritt,
-//   Fehlerkennung und die Packages zur Auswahl. Das Plugin liest die Datei
-//   und übersetzt die Kennungen in seine Texte.
-// - Ergebnis des Tauschs in result.json neben den Staging-Ordnern; das
-//   Plugin meldet es beim nächsten Start und löscht die Datei.
+﻿/// <summary>Ablauf eines Updates (#1519) zwischen Plugin und AtlasUpdate.exe: Befehle und Argumente, Stand der
+/// Vorbereitung (state.json) und Ergebnis des Tauschs (result.json).</summary>
+/// <remarks>
+/// Ablauf eines Updates (#1519) zwischen Plugin und AtlasUpdate.exe, gemeinsam
+/// für beide:
+/// - Aufruf: AtlasUpdate.exe &lt;Befehl&gt; --name Wert …; Befehle prepare (laden,
+///   prüfen, bei Bedarf bauen), apply (nach dem Schließen der IDE tauschen)
+///   und install (Erstinstallation aus dem entpackten Paket).
+/// - Stand der Vorbereitung in &lt;Staging&gt;\state.json: Phase, Fortschritt,
+///   Fehlerkennung und die Packages zur Auswahl. Das Plugin liest die Datei
+///   und übersetzt die Kennungen in seine Texte.
+/// - Ergebnis des Tauschs in result.json neben den Staging-Ordnern; das
+///   Plugin meldet es beim nächsten Start und löscht die Datei.</remarks>
+unit Atlas.Text.UpdateRun;
 
 interface
 
@@ -58,7 +60,10 @@ type
     /// <summary>AtlasUpdate.exe der neuen Version im Staging-Ordner, die den Tausch ausführt.</summary>
     Updater: string;
     Candidates: TArray<TUpdateCandidate>;
+    /// <summary>Stand als Inhalt von state.json (Phase und Kennungen als Text, Kandidaten als Liste).</summary>
     function ToJson: string;
+    /// <summary>Liest state.json; bei unlesbarem Text Phase Failed mit Fehler cManifest, fehlende Werte bleiben
+    /// leer.</summary>
     class function FromJson(const AJson: string): TUpdateStage; static;
     /// <summary>Namen der vorgeschlagenen Packages.</summary>
     function SelectedNames: TArray<string>;
@@ -74,7 +79,9 @@ type
     LogFile: string;
     Added: TArray<string>;
     Removed: TArray<string>;
+    /// <summary>Ergebnis als Inhalt von result.json.</summary>
     function ToJson: string;
+    /// <summary>Liest result.json; bei unlesbarem Text Kind Failed ohne weitere Angaben.</summary>
     class function FromJson(const AJson: string): TUpdateOutcome; static;
   end;
 
@@ -131,6 +138,8 @@ type
     /// <summary>Endung, unter der eine laufende EXE beim Tausch beiseitegelegt wird.</summary>
     cOldSuffix = '.atlas-old';
   public
+    /// <summary>Hängt AName mit „\“ an ADir an, auch unter Linux, weil der Aufbau immer der eines Windows-Ordners ist;
+    /// kein doppelter Trenner, ADir '' ergibt AName.</summary>
     class function Join(const ADir, AName: string): string; static;
   end;
 
@@ -158,7 +167,10 @@ type
     /// <summary>Bauen aus dem Quelltext ist bestätigt (--allow-source yes). Ein so gebautes Update ist nicht an
     /// den Herausgeber gebunden: Die gebauten Packages tragen keine Signatur.</summary>
     AllowSource: Boolean;
+    /// <summary>Liest Befehl (erstes Argument ohne „--“, klein geschrieben) und Paare „--name Wert“; unbekannte Namen
+    /// und ein Name ohne Wert am Ende fallen weg, NewModules ist ohne Angabe Ask.</summary>
     class function Parse(const AArgs: TArray<string>): TUpdateArguments; static;
+    /// <summary>Gegenstück zu Parse: Befehl und Paare „--name Wert“ für gesetzte Werte, Select kommagetrennt.</summary>
     function ToArgs: TArray<string>;
     /// <summary>Befehlszeile nach den Regeln von CommandLineToArgvW (ohne Programmname).</summary>
     function CommandLine: string;
@@ -166,11 +178,18 @@ type
 
   TUpdateNames = class
   public
+    /// <summary>Kennung der Phase in state.json (downloading, verifying, building, ready, failed).</summary>
     class function PhaseName(APhase: TUpdatePhase): string; static;
+    /// <summary>Phase zur Kennung ohne Groß-/Kleinschreibung; Unbekanntes gilt als Failed.</summary>
     class function ParsePhase(const AText: string): TUpdatePhase; static;
+    /// <summary>Kennung des Ergebnisses in result.json (installed, rolledBack, cancelled, failed).</summary>
     class function OutcomeName(AKind: TUpdateOutcomeKind): string; static;
+    /// <summary>Ergebnis zur Kennung ohne Groß-/Kleinschreibung; Unbekanntes gilt als Failed.</summary>
     class function ParseOutcome(const AText: string): TUpdateOutcomeKind; static;
+    /// <summary>Wert von updates.newModules bzw. --new-modules (ask, install, skip).</summary>
     class function NewModulesName(AValue: TUpdateNewModules): string; static;
+    /// <summary>Wert zu ask, install oder skip ohne Groß-/Kleinschreibung und Leerraum; Unbekanntes gilt als
+    /// Ask.</summary>
     class function ParseNewModules(const AText: string): TUpdateNewModules; static;
   end;
 

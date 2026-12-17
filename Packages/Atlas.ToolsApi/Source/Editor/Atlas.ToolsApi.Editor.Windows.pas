@@ -1,14 +1,15 @@
-﻿unit Atlas.ToolsApi.Editor.Windows;
-
-// Das Editor-Steuerelement der Editorfenster der IDE (#1248). Die einzige
-// Stelle, die das Steuerelement „Editor“ eines Editorfensters sucht
-// (Tools/Check-WindowHosts.ps1 prüft das): zu einem Editorfenster, zu einem
-// Steuerelement darin, im vordersten Editorfenster, und Fokus zurück an den
-// Editor (Leiste schließen, Esc). Leisten-Hosts (TAtlasEditorBarHost) und
-// Dienste nutzen es gleichermaßen. Dazu die Elternkette eines
-// Steuerelements für das Protokoll, wenn eine Leiste im Editorfenster nicht
-// so liegt wie erwartet.
-// Nur im Hauptthread.
+﻿/// <summary>Die einzige Stelle, die das Editor-Steuerelement in den Editorfenstern der IDE sucht (#1248).</summary>
+/// <remarks>
+/// Das Editor-Steuerelement der Editorfenster der IDE (#1248). Die einzige
+/// Stelle, die das Steuerelement „Editor“ eines Editorfensters sucht
+/// (Tools/Check-WindowHosts.ps1 prüft das): zu einem Editorfenster, zu einem
+/// Steuerelement darin, im vordersten Editorfenster, und Fokus zurück an den
+/// Editor (Leiste schließen, Esc). Leisten-Hosts (TAtlasEditorBarHost) und
+/// Dienste nutzen es gleichermaßen. Dazu die Elternkette eines
+/// Steuerelements für das Protokoll, wenn eine Leiste im Editorfenster nicht
+/// so liegt wie erwartet.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Editor.Windows;
 
 interface
 

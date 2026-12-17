@@ -1,12 +1,14 @@
-﻿unit Atlas.Text.Jsonc;
-
-// JSON mit Kommentaren (atlas.json, settings.json), gemeinsam für Server und
-// Plugin: Leerraum und Kommentare überspringen, Kommentare
-// entfernen. Zeilenkommentare (//) enden an #10 oder #13, Blockkommentare
-// (/* */) an "*/". Ein offener Blockkommentar läuft bis zum Textende; ob das
-// ein Fehler ist, entscheidet der Aufrufer (Server: Meldung, Plugin: tolerant).
-// SyntaxError und LineColumn nennen die erste fehlerhafte Stelle, damit eine
-// Meldung Zeile und Spalte zeigen kann (Projektdatei .atlas).
+﻿/// <summary>JSON mit Kommentaren (atlas.json, settings.json): Leerraum und Kommentare überspringen oder
+/// entfernen.</summary>
+/// <remarks>
+/// JSON mit Kommentaren (atlas.json, settings.json), gemeinsam für Server und
+/// Plugin: Leerraum und Kommentare überspringen, Kommentare
+/// entfernen. Zeilenkommentare (//) enden an #10 oder #13, Blockkommentare
+/// (/* */) an "*/". Ein offener Blockkommentar läuft bis zum Textende; ob das
+/// ein Fehler ist, entscheidet der Aufrufer (Server: Meldung, Plugin: tolerant).
+/// SyntaxError und LineColumn nennen die erste fehlerhafte Stelle, damit eine
+/// Meldung Zeile und Spalte zeigen kann (Projektdatei .atlas).</remarks>
+unit Atlas.Text.Jsonc;
 
 interface
 

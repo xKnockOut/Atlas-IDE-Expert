@@ -1,11 +1,13 @@
-﻿unit Atlas.ToolsApi.Commands.ActionHook;
-
-// Haken an einer Aktion der IDE (Units, Unit verwenden, Formulare, Auswerten/Ändern, Einzelschritte): Der Haken
-// setzt sich als OnExecute der Aktion, merkt sich das bisherige OnExecute und stellt es beim Freigeben wieder her.
-// Gibt die IDE die Aktion vorher frei, vergisst er sie (FreeNotification). RunOriginal führt die Aktion aus wie ohne
-// Atlas; hat sie kein eigenes OnExecute, erledigt die IDE sie über ihre Aktionsliste, dafür hängt sich der Haken
-// für die Dauer des Aufrufs ab. Nachfahren entscheiden in Intercept, was beim Auslösen geschieht.
-// Nur im Hauptthread.
+﻿/// <summary>Haken an einer Aktion der IDE: fängt OnExecute ab und kann die ursprüngliche Aktion weiter
+/// ausführen.</summary>
+/// <remarks>
+/// Haken an einer Aktion der IDE (Units, Unit verwenden, Formulare, Auswerten/Ändern, Einzelschritte): Der Haken
+/// setzt sich als OnExecute der Aktion, merkt sich das bisherige OnExecute und stellt es beim Freigeben wieder her.
+/// Gibt die IDE die Aktion vorher frei, vergisst er sie (FreeNotification). RunOriginal führt die Aktion aus wie ohne
+/// Atlas; hat sie kein eigenes OnExecute, erledigt die IDE sie über ihre Aktionsliste, dafür hängt sich der Haken
+/// für die Dauer des Aufrufs ab. Nachfahren entscheiden in Intercept, was beim Auslösen geschieht.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Commands.ActionHook;
 
 interface
 
@@ -19,6 +21,7 @@ type
     FAction: TContainedAction;
     FOriginal: TNotifyEvent;
     FBypass: Boolean;
+    /// <summary>Ersatz für OnExecute der Aktion: ruft Intercept, außer während RunOriginal oder ohne Aktion.</summary>
     procedure Execute(Sender: TObject);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;

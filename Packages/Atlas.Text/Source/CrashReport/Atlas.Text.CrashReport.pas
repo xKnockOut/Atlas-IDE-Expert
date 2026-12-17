@@ -1,21 +1,23 @@
-﻿unit Atlas.Text.CrashReport;
-
-// Liest Absturzberichte mit Aufrufstapeln (#74):
-// - madExcept (bugreport.txt): Kopf „exception class : …“, je Thread ein
-//   Abschnitt „main thread ($1A2C):“ mit Zeilen
-//   „0045a1b2 +012 Project1.exe Unit1  42 +3 TForm1.Button1Click“, dazu die
-//   Liste „modules:“ mit Basisadressen,
-// - EurekaLog 6 und 7: Tabellen mit senkrechten Strichen; die Spalten erkennt
-//   der Leser an der Kopfzeile (Address, Module, Unit, Class, Procedure,
-//   Line), Threads an „|*Exception Thread: ID=…“, Module an der Tabelle mit
-//   Handle und Name,
-// - JclDebug: „[0045A1B2]{Project1.exe} Unit1.TForm1.Button1Click (Line 42,
-//   "Unit1.pas" + 3) + $12“,
-// - die Meldung einer Exception allein: „Access violation at address
-//   0045A1B2 in module 'Project1.exe'“ (auch deutsch „bei Adresse … in Modul“).
-// Leckberichte von FastMM liest Atlas.Text.LeakReport. In Atlas.Text, weil
-// Plugin (Berichte einfügen, Stacktrace anklicken) und Server (MCP
-// analyze_report, resolve_address) denselben Leser brauchen.
+﻿/// <summary>Liest Absturzberichte mit Aufrufstapeln (#74) von madExcept, EurekaLog und JclDebug sowie einzelne
+/// Exception-Meldungen.</summary>
+/// <remarks>
+/// Liest Absturzberichte mit Aufrufstapeln (#74):
+/// - madExcept (bugreport.txt): Kopf „exception class : …“, je Thread ein
+///   Abschnitt „main thread ($1A2C):“ mit Zeilen
+///   „0045a1b2 +012 Project1.exe Unit1  42 +3 TForm1.Button1Click“, dazu die
+///   Liste „modules:“ mit Basisadressen,
+/// - EurekaLog 6 und 7: Tabellen mit senkrechten Strichen; die Spalten erkennt
+///   der Leser an der Kopfzeile (Address, Module, Unit, Class, Procedure,
+///   Line), Threads an „|*Exception Thread: ID=…“, Module an der Tabelle mit
+///   Handle und Name,
+/// - JclDebug: „[0045A1B2]{Project1.exe} Unit1.TForm1.Button1Click (Line 42,
+///   "Unit1.pas" + 3) + $12“,
+/// - die Meldung einer Exception allein: „Access violation at address
+///   0045A1B2 in module 'Project1.exe'“ (auch deutsch „bei Adresse … in Modul“).
+/// Leckberichte von FastMM liest Atlas.Text.LeakReport. In Atlas.Text, weil
+/// Plugin (Berichte einfügen, Stacktrace anklicken) und Server (MCP
+/// analyze_report, resolve_address) denselben Leser brauchen.</remarks>
+unit Atlas.Text.CrashReport;
 
 interface
 
@@ -38,6 +40,8 @@ type
     Routine: string;
     /// <summary>Zeile ab 1; 0 ohne Zeilennummer.</summary>
     Line: Integer;
+    /// <summary>Lässt sich der Rahmen einer Quelltextstelle zuordnen (Unit, Datei oder Routine bekannt)? False bei
+    /// Rahmen, die nur Adresse und Modul tragen.</summary>
     function HasLocation: Boolean;
   end;
 
@@ -64,6 +68,7 @@ type
     Module: string;
     Threads: TArray<TCrashThread>;
     Modules: TArray<TCrashModule>;
+    /// <summary>Wurde kein Bericht erkannt (Kind None)?</summary>
     function IsEmpty: Boolean;
     /// <summary>Stapel des Threads mit der Exception (sonst des ersten Threads); nil ohne.</summary>
     function CrashFrames: TArray<TCrashFrame>;

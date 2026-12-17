@@ -1,42 +1,44 @@
-﻿unit Atlas.ToolsApi.EditorBars.Host;
-
-// Gemeinsamer Leisten-Host (#1248). Jede Leiste im Editor (Editorleiste,
-// Statusleiste, Brotkrumen, Übersichtsleiste, Minimap, Suchleiste) braucht
-// dieselbe Verwaltung; eine Kopie je Dienst hätte jeden Fehler mehrfach
-// (etwa die Suchleiste, die die IDE nach dem Projektwechsel sperrt). Der
-// Host übernimmt:
-// - je Editorfenster eine Leiste: Ensure legt sie für jedes Fenster an
-//   (Fenster, die später aufgehen, beim nächsten Takt) und ordnet sie über
-//   den Haken Place ein; EnsureFor nur für ein Fenster (Suchleiste auf
-//   Abruf). Schlüssel ist das Eltern-Steuerelement des Editors, nicht das
-//   Elternteil der Leiste: Die Editorleiste kann in die Brotkrumenzeile
-//   umziehen.
-// - Wächter (FreeNotification): Gibt die IDE eine Leiste mit ihrem Fenster
-//   frei, verschwindet sie aus der Liste; OnRemoved meldet das dem Dienst.
-// - Freigabe nach der Sperre durch die IDE: Beim Schließen aller Editoren
-//   (Projektwechsel) sperrt die IDE jedes Steuerelement im Editor-Panel und
-//   gibt danach nur ihre eigenen frei. Enable gibt die Leiste (VCL) und ihre
-//   Fenster (auch an der VCL vorbei mit EnableWindow gesperrte) wieder frei;
-//   Ensure ruft es, sobald ein Editor aktiv ist.
-// - Sperren protokollieren: Disabled und Enable schreiben je Host nur die
-//   erste Sperre und Freigabe als eine Zeile. Der Verursacher ist bekannt
-//   (TEditWindow.ShowView beim Tab-Wechsel und Schließen aller Editoren,
-//   2.0-stable); ein Stapel je Sperre füllte nur das Protokoll.
-// - Thema: ForEach wendet Farben (oder anderes) auf jede Leiste an.
-// - Absturzsicherung je Leiste: Anlegen, Einordnen und ForEach laufen je
-//   Leiste in einem eigenen try; ein Fehler zählt für das Feature
-//   (TAtlasGuard.Report), die übrigen Leisten laufen weiter. Guard blendet
-//   die Leisten aus, solange die Sicherung des Features ausgelöst ist, und
-//   danach wieder ein.
-// - Platz und Ansicht (#1442) stehen in Placement (TAtlasEditorBarPlacement):
-//   Einordnen über den Haken Place oder neben dem Editor-Bereich (DockTop,
-//   DockBottom), nur im Code-Editor, nur im Designer oder in beiden (ShowIn);
-//   Ensure ordnet ein und blendet danach ein und aus.
-// - Das Editor-Steuerelement eines Fensters sucht TAtlasIdeEditorWindows.
-// - Abbau: Destroy (bzw. Clear) gibt alle Leisten frei; der Wächter schreibt
-//   dabei nicht mehr zurück. Danach hält Atlas keine Leiste in einem
-//   IDE-Fenster mehr (vgl. #1233).
-// Nur im Hauptthread.
+﻿/// <summary>Gemeinsamer Leisten-Host für alle Leisten im Editor: anlegen, beobachten, freigeben und absichern je
+/// Editorfenster (#1248).</summary>
+/// <remarks>
+/// Gemeinsamer Leisten-Host (#1248). Jede Leiste im Editor (Editorleiste,
+/// Statusleiste, Brotkrumen, Übersichtsleiste, Minimap, Suchleiste) braucht
+/// dieselbe Verwaltung; eine Kopie je Dienst hätte jeden Fehler mehrfach
+/// (etwa die Suchleiste, die die IDE nach dem Projektwechsel sperrt). Der
+/// Host übernimmt:
+/// - je Editorfenster eine Leiste: Ensure legt sie für jedes Fenster an
+///   (Fenster, die später aufgehen, beim nächsten Takt) und ordnet sie über
+///   den Haken Place ein; EnsureFor nur für ein Fenster (Suchleiste auf
+///   Abruf). Schlüssel ist das Eltern-Steuerelement des Editors, nicht das
+///   Elternteil der Leiste: Die Editorleiste kann in die Brotkrumenzeile
+///   umziehen.
+/// - Wächter (FreeNotification): Gibt die IDE eine Leiste mit ihrem Fenster
+///   frei, verschwindet sie aus der Liste; OnRemoved meldet das dem Dienst.
+/// - Freigabe nach der Sperre durch die IDE: Beim Schließen aller Editoren
+///   (Projektwechsel) sperrt die IDE jedes Steuerelement im Editor-Panel und
+///   gibt danach nur ihre eigenen frei. Enable gibt die Leiste (VCL) und ihre
+///   Fenster (auch an der VCL vorbei mit EnableWindow gesperrte) wieder frei;
+///   Ensure ruft es, sobald ein Editor aktiv ist.
+/// - Sperren protokollieren: Disabled und Enable schreiben je Host nur die
+///   erste Sperre und Freigabe als eine Zeile. Der Verursacher ist bekannt
+///   (TEditWindow.ShowView beim Tab-Wechsel und Schließen aller Editoren,
+///   2.0-stable); ein Stapel je Sperre füllte nur das Protokoll.
+/// - Thema: ForEach wendet Farben (oder anderes) auf jede Leiste an.
+/// - Absturzsicherung je Leiste: Anlegen, Einordnen und ForEach laufen je
+///   Leiste in einem eigenen try; ein Fehler zählt für das Feature
+///   (TAtlasGuard.Report), die übrigen Leisten laufen weiter. Guard blendet
+///   die Leisten aus, solange die Sicherung des Features ausgelöst ist, und
+///   danach wieder ein.
+/// - Platz und Ansicht (#1442) stehen in Placement (TAtlasEditorBarPlacement):
+///   Einordnen über den Haken Place oder neben dem Editor-Bereich (DockTop,
+///   DockBottom), nur im Code-Editor, nur im Designer oder in beiden (ShowIn);
+///   Ensure ordnet ein und blendet danach ein und aus.
+/// - Das Editor-Steuerelement eines Fensters sucht TAtlasIdeEditorWindows.
+/// - Abbau: Destroy (bzw. Clear) gibt alle Leisten frei; der Wächter schreibt
+///   dabei nicht mehr zurück. Danach hält Atlas keine Leiste in einem
+///   IDE-Fenster mehr (vgl. #1233).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.EditorBars.Host;
 
 interface
 
@@ -98,7 +100,11 @@ type
     /// <summary>Erste Sperre bzw. Freigabe schon protokolliert; danach still.</summary>
     FLogged: set of TAtlasEditorBarLogged;
     FOnRemoved: TProc<TControl>;
+    /// <summary>Meldung des Wächters: Die IDE hat ABar freigegeben. Vergisst die Leiste und ruft OnRemoved; unbekannte
+    /// Leisten werden übergangen.</summary>
     procedure Removed(ABar: TControl);
+    /// <summary>Legt die Leiste für AEditorParent an, merkt, ordnet und blendet sie ein; nil, wenn der Dienst keine
+    /// anlegt oder ein Fehler auftritt (dann wieder freigegeben und gemeldet).</summary>
     function CreateFor(AEditorParent: TWinControl): TControl;
     /// <summary>Einordnen und nach der Ansicht ein- bzw. ausblenden, je Leiste abgesichert.</summary>
     procedure PlaceGuarded(ABar: TControl; AEditorParent: TWinControl);
@@ -121,8 +127,11 @@ type
     function BarOf(AEditorParent: TWinControl): TControl;
     /// <summary>Leiste des vordersten Editorfensters; nil ohne.</summary>
     function ActiveBar: TControl;
+    /// <summary>Gehört ABar zu diesem Host? False für nil.</summary>
     function Contains(ABar: TControl): Boolean;
+    /// <summary>Kopie der Liste aller Leisten in der Reihenfolge des Anlegens.</summary>
     function Bars: TArray<TControl>;
+    /// <summary>Zahl der Leisten, eine je Editorfenster mit Leiste.</summary>
     function Count: Integer;
     /// <summary>AAction für jede Leiste, je Leiste abgesichert.</summary>
     procedure ForEach(const AAction: TProc<TControl>);
@@ -138,7 +147,9 @@ type
     /// <summary>False, solange die Sicherung des Features ausgelöst ist; blendet die Leisten dann einmal aus
     /// und danach wieder ein.</summary>
     function Guard: Boolean;
+    /// <summary>Name des Hosts für das Protokoll („Editorleiste“).</summary>
     property Name: string read FName;
+    /// <summary>Funktion, deren Sicherung die Leisten schützt.</summary>
     property Feature: TAtlasFeature read FFeature;
     /// <summary>Sind die Leisten wegen der Sicherung ausgeblendet (seit dem letzten Guard)?</summary>
     property Hidden: Boolean read FHidden;

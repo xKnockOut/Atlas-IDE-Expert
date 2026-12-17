@@ -1,15 +1,18 @@
-﻿unit Atlas.Text.HangReport.Analysis;
-
-// Wertet Hänger des Diagnosepakets aus (#3636): gruppiert sie nach Ursache und beurteilt jede Gruppe.
-// - Schlüssel einer Gruppe: die bekannte Ursache (known-hangs.json), sonst Aktion von Atlas plus die obersten drei
-//   Atlas-Rahmen (mit Symbolen nach Routine, sonst "Modul+Offset"), bei Hängern ohne Atlas das oberste fremde Modul.
-// - Urteil: neu (Atlas beteiligt, keine bekannte Ursache), bekannt (Issue), behoben in Version x (die Version des
-//   Pakets ist älter: nach dem Update weg; Vorabversionen zählen, 2.4.0-rc.2 < 2.4.0), nicht Atlas (Ursache in der
-//   IDE oder Umgebung, oder gar kein Atlas-Rahmen), unklar (Atlas genannt, aber nichts zum Gruppieren).
-// - Ist die Version des Pakets die der Behebung oder neuer, bleibt es „bekannt“ mit dem Vermerk, dass die Behebung
-//   nicht greift (StillAfterFix).
-// - Ausgewertet wird nur, was im Protokoll steht; die Ausgabe nennt nie mehr als das Paket (#1478, #3373).
-// In Atlas.Text, weil Server (MCP analyze_report) und Plugin (Knopf „Auswerten“) dieselbe Auswertung brauchen.
+﻿/// <summary>Gruppiert die Hänger eines Diagnosepakets nach Ursache und beurteilt jede Gruppe als neu, bekannt oder
+/// behoben (#3636).</summary>
+/// <remarks>
+/// Wertet Hänger des Diagnosepakets aus (#3636): gruppiert sie nach Ursache und beurteilt jede Gruppe.
+/// - Schlüssel einer Gruppe: die bekannte Ursache (known-hangs.json), sonst Aktion von Atlas plus die obersten drei
+///   Atlas-Rahmen (mit Symbolen nach Routine, sonst "Modul+Offset"), bei Hängern ohne Atlas das oberste fremde Modul.
+/// - Urteil: neu (Atlas beteiligt, keine bekannte Ursache), bekannt (Issue), behoben in Version x (die Version des
+///   Pakets ist älter: nach dem Update weg; Vorabversionen zählen, 2.4.0-rc.2 &lt; 2.4.0), nicht Atlas (Ursache in der
+///   IDE oder Umgebung, oder gar kein Atlas-Rahmen), unklar (Atlas genannt, aber nichts zum Gruppieren).
+/// - Ist die Version des Pakets die der Behebung oder neuer, bleibt es „bekannt“ mit dem Vermerk, dass die Behebung
+///   nicht greift (StillAfterFix).
+/// - Ausgewertet wird nur, was im Protokoll steht; die Ausgabe nennt nie mehr als das Paket (#1478, #3373).
+/// In Atlas.Text, weil Server (MCP analyze_report) und Plugin (Knopf „Auswerten“) dieselbe Auswertung
+/// brauchen.</remarks>
+unit Atlas.Text.HangReport.Analysis;
 
 interface
 

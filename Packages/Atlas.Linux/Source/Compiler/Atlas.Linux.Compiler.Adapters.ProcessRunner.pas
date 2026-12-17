@@ -1,10 +1,12 @@
-﻿unit Atlas.Linux.Compiler.Adapters.ProcessRunner;
-
-// Platform-Feature "Compiler" für Linux (#1109): Gegenstück zu
-// Atlas.Windows.Compiler.Adapters.ProcessRunner. Startet einen Prozess ohne
-// Shell (Argumente einzeln, kein Quoting nötig), liest stdout und stderr
-// gemeinsam zeilenweise (UTF-8) und liefert den Exit-Code. Cancel beendet alle
-// laufenden Prozesse dieses Läufers.
+﻿/// <summary>Startet Prozesse unter Linux ohne Shell und liest ihre Ausgabe zeilenweise (Platform-Feature Compiler,
+/// #1109).</summary>
+/// <remarks>
+/// Platform-Feature "Compiler" für Linux (#1109): Gegenstück zu
+/// Atlas.Windows.Compiler.Adapters.ProcessRunner. Startet einen Prozess ohne
+/// Shell (Argumente einzeln, kein Quoting nötig), liest stdout und stderr
+/// gemeinsam zeilenweise (UTF-8) und liefert den Exit-Code. Cancel beendet alle
+/// laufenden Prozesse dieses Läufers.</remarks>
+unit Atlas.Linux.Compiler.Adapters.ProcessRunner;
 
 interface
 
@@ -20,10 +22,13 @@ type
     /// <summary>Laufende Prozesse für Cancel.</summary>
     FProcesses: TCompilerProcessList<TProcess>;
   public
+    /// <summary>Läufer ohne laufende Prozesse, noch nicht abgebrochen.</summary>
     constructor Create;
     destructor Destroy; override;
     { ICompilerProcess }
+    /// <inheritdoc/>
     function Run(const ARequest: TCompilerRequest; const AOnLine: TCompilerLineEvent): Integer;
+    /// <inheritdoc/>
     procedure Cancel;
   end;
 
