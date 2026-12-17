@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Shell.PathSuggestions;
-
-// Arbeitskopien einer Zeile von issues.projects prüfen (#1926, „Prüfen“) und
-// vorschlagen (#1929, „Vorschlagen …“) in der IDE.
-// - Check: je Ordner Art und Branch im Hintergrund (TAtlasIdeVcs.Run).
-// - Suggest: Dialog TAtlasTrackerSuggestDialog; gesucht wird im Hintergrund
-//   nur dort, wo Atlas schon war: Arbeitskopie aus „Gilt für“ mit ihren
-//   svn:externals bzw. Submodulen, die Projekte der .groupproj und, wenn das
-//   Tracker-Projekt "owner/repo" ist, die zuletzt geöffneten Projekte der IDE
-//   (Registry <Basis>\Closed Projects, im Hauptthread gelesen), deren
-//   .git/config origin auf github.com/owner/repo zeigt; ein Ordner mit einer
-//   Datei .git ist ein Worktree. Kein Durchsuchen ganzer Laufwerke.
+﻿/// <summary>Arbeitskopien einer Zeile von issues.projects in der IDE prüfen und vorschlagen.</summary>
+/// <remarks>
+/// Arbeitskopien einer Zeile von issues.projects prüfen (#1926, „Prüfen“) und
+/// vorschlagen (#1929, „Vorschlagen …“) in der IDE.
+/// - Check: je Ordner Art und Branch im Hintergrund (TAtlasIdeVcs.Run).
+/// - Suggest: Dialog TAtlasTrackerSuggestDialog; gesucht wird im Hintergrund
+///   nur dort, wo Atlas schon war: Arbeitskopie aus „Gilt für“ mit ihren
+///   svn:externals bzw. Submodulen, die Projekte der .groupproj und, wenn das
+///   Tracker-Projekt "owner/repo" ist, die zuletzt geöffneten Projekte der IDE
+///   (Registry &lt;Basis&gt;\Closed Projects, im Hauptthread gelesen), deren
+///   .git/config origin auf github.com/owner/repo zeigt; ein Ordner mit einer
+///   Datei .git ist ein Worktree. Kein Durchsuchen ganzer Laufwerke.</remarks>
+unit Atlas.IDE.Tracker.Shell.PathSuggestions;
 
 interface
 

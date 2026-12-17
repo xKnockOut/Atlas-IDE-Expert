@@ -1,88 +1,90 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
-
-// Issue-Tracker YouTrack (#765), Cloud und Server, ohne VCL und Open Tools
-// API. Das Netz kommt über IAtlasCiTransport von außen.
-// - Anmeldung mit permanentem Token („Authorization: Bearer perm-…“, älter perm:…), nur an
-//   den eingetragenen Server.
-// - Issues: GET <url>/api/issues?query=<Abfrage>&fields=idReadable,
-//   numberInProject,summary,customFields(name,value(name,presentation))
-//   &$top=<Max>. Die Abfrage ist die Suchsprache der YouTrack-Oberfläche
-//   (Vorgabe "for: me #Unresolved", bei erkannter Sprache „Mir zugewiesen“
-//   aus Atlas.IDE.Tracker.Issues.Templates, #1263); mit Projektkürzel aus .atlas steht
-//   "project: <Kürzel>" davor, damit die Liste dieselben Issues zeigt wie die
-//   Suche dort im Projekt.
-// - Felder: Zustand (State, Status, Zustand), Priorität (Priority,
-//   Priorität) und Sprint bzw. Board (Sprint, Sprints, Board); Werte als
-//   Objekt oder Liste mit "name" (bzw. "presentation").
-// - Browser: <url>/issue/<Kennung>.
-// - Verbindung prüfen (#1260): GET <url>/api/users/me?fields=login.
-// - Sprache der Oberfläche (#1263): GET
-//   <url>/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)
-//   (braucht Leserecht auf die globalen Einstellungen).
-// - Vorschau (#1264): GET <url>/api/issues/<Kennung>?fields=… mit Feldern,
-//   Beschreibung, Tags, Anhängen und Links in einer Abfrage; Kommentare nur
-//   mit AComments (Feld comments, sonst nicht abgefragt). Anhänge mit
-//   relativer Adresse liegen beim selben Server (signierte Adresse); Links
-//   zeigen auf Issues desselben Trackers und öffnen im Fenster.
-// - Zustand und Kommentar (#1266, IAtlasTrackerWriter): Zustand und
-//   Zuständigkeit über die Befehlsschnittstelle POST <url>/api/commands
-//   ({"query": "<Zustandsfeld> <Wert> <Benutzerfeld> me", "issues":
-//   [{"idReadable": …}], "comment": …}); Namen und Werte mit Leerzeichen in
-//   geschweiften Klammern, wie in der Oberfläche. Kommentar allein: POST
-//   <url>/api/issues/<Kennung>/comments. Werte für die Klapplisten aus
-//   /api/admin/projects (Felder des Projekts mit ihren Werten, ohne Projekt
-//   aus /api/admin/customFieldSettings/customFields) und /api/users.
-// - Übergänge (#2122, IAtlasTrackerStateRules): Steht das Zustandsfeld unter
-//   einer Zustandsmaschine, liest StateRules die erlaubten Übergänge des
-//   Issues (GET <url>/api/issues/<Kennung>?fields=customFields(name,id,
-//   value(name),possibleEvents(id,presentation))); Apply löst einen Übergang
-//   statt eines Befehls mit dem Wert aus (TAtlasYouTrackApi.ApplyChange).
-// - Felder beim Beenden (#2123, IAtlasTrackerFields): Namen und Werte aus
-//   /api/admin/projects (Projekt aus .atlas, sonst aus der Kennung); ein Feld
-//   setzt ein Befehl „Feld Wert“ über /api/commands. Lehnt eine Regel des
-//   Ablaufs ab (400), steht ihr Text in der Antwort.
-// - Zeit buchen (#1267, IAtlasTrackerTimeWriter): POST
-//   <url>/api/issues/<Kennung>/timeTracking/workItems mit
-//   {"duration": {"presentation": "1h 25m"}, "date": <ms>, "type": {"name":
-//   …}, "text": …}; Zeiterfassung und Arbeitstypen aus
-//   /api/admin/projects/<Kürzel>/timeTrackingSettings, ohne Leserecht die
-//   allgemeinen Arbeitstypen (/api/admin/timeTrackingSettings/workItemTypes).
-// - Checklisten (#1273, IAtlasTrackerDescriptions): Beschreibung ungekürzt aus
-//   GET <url>/api/issues/<Kennung>?fields=idReadable,description, zurück mit
-//   POST <url>/api/issues/<Kennung>?fields=idReadable und {"description": …}.
-// - Verknüpfungen (#1279): Linktyp mit Namen und Beschriftungen (auch
-//   lokalisiert) und „aggregation“, je Issue resolved und Zustand; die Art
-//   bestimmt TAtlasTrackerLinks.YouTrackKind.
-// - Unteraufgabe anlegen (#1279): GET /api/issues/<Eltern>?fields=project(id),
-//   POST /api/issues mit Projekt, summary und description, dann
-//   POST /api/issues/<Eltern>/links/<Linktyp><s|t>/issues mit {"idReadable"}.
-//   Den Linktyp (Subtask bzw. Depend) liefert /api/issueLinkTypes; s = das
-//   Issue im Pfad ist die Quelle, t = das Ziel.
-// - Palettensuche (#1270): GET <url>/api/issues?query=project: <Kürzel>
-//   <Text>&fields=…&$top=<Max> (Felder wie die Liste, dazu Zuständig); eine
-//   Kennung liest Lookup direkt über /api/issues/<Kennung>?fields=….
-// - Benutzer für @-Erwähnungen (#1278, IAtlasTrackerPeople): GET
-//   <url>/api/users?query=<Text>&fields=login,fullName,banned&$top=<Max>;
-//   gesperrte Benutzer entfallen, passende Anmeldenamen kommen zuerst.
-// - Entwicklung (#1269): GET <url>/api/issues/<Kennung>/vcsChanges?fields=
-//   version,text,date,user(login,fullName)&$top=100, die Änderungen, die die
-//   VCS-Anbindung von YouTrack dem Issue zugeordnet hat. Ohne Anbindung
-//   (404) ist die Liste leer, kein Fehler. Pull Requests kennt YouTrack hier
-//   nicht.
-// - Änderungen (#1271): GET <url>/api/issues?query=<Umfang> updated: <Tag>
-//   .. *&fields=idReadable,summary,updated über alle Projekte des Servers
-//   (Umfang "for: me", dazu "reporter: me", dazu "has: star"; der Tag liegt
-//   einen Tag vor dem letzten Stand, damit die Zeitzone des Servers nichts
-//   verschluckt, genau gefiltert wird mit "updated"), dann je Treffer
-//   GET <url>/api/issues/<Kennung>/activities?categories=CommentsCategory,
-//   CustomFieldCategory&start=<ms> ab dem letzten Stand: neue Kommentare,
-//   Zuständig und Zustand.
-// - Anhängen (#1276, IAtlasTrackerAttach): POST <url>/api/issues/<Kennung>/
-//   attachments als multipart/form-data, danach POST …/comments mit
-//   {"text": …}; der Kommentar bettet die Bilder ein (![](Name)) und
-//   verweist auf die übrigen Dateien ([Name](Name)).
-// - Ablauf-Karte (#2125, IAtlasTrackerFlow): Zustandswechsel des Projekts
-//   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.
+﻿/// <summary>Issue-Tracker YouTrack (Cloud und Server) ohne VCL: Adressen, Lesen der Antworten, Schreiben und
+/// Abfragen.</summary>
+/// <remarks>
+/// Issue-Tracker YouTrack (#765), Cloud und Server, ohne VCL und Open Tools
+/// API. Das Netz kommt über IAtlasCiTransport von außen.
+/// - Anmeldung mit permanentem Token („Authorization: Bearer perm-…“, älter perm:…), nur an
+///   den eingetragenen Server.
+/// - Issues: GET &lt;url&gt;/api/issues?query=&lt;Abfrage&gt;&amp;fields=idReadable,
+///   numberInProject,summary,customFields(name,value(name,presentation))
+///   &amp;$top=&lt;Max&gt;. Die Abfrage ist die Suchsprache der YouTrack-Oberfläche
+///   (Vorgabe "for: me #Unresolved", bei erkannter Sprache „Mir zugewiesen“
+///   aus Atlas.IDE.Tracker.Issues.Templates, #1263); mit Projektkürzel aus .atlas steht
+///   "project: &lt;Kürzel&gt;" davor, damit die Liste dieselben Issues zeigt wie die
+///   Suche dort im Projekt.
+/// - Felder: Zustand (State, Status, Zustand), Priorität (Priority,
+///   Priorität) und Sprint bzw. Board (Sprint, Sprints, Board); Werte als
+///   Objekt oder Liste mit "name" (bzw. "presentation").
+/// - Browser: &lt;url&gt;/issue/&lt;Kennung&gt;.
+/// - Verbindung prüfen (#1260): GET &lt;url&gt;/api/users/me?fields=login.
+/// - Sprache der Oberfläche (#1263): GET
+///   &lt;url&gt;/api/admin/globalSettings/localeSettings?fields=locale(id,language,locale)
+///   (braucht Leserecht auf die globalen Einstellungen).
+/// - Vorschau (#1264): GET &lt;url&gt;/api/issues/&lt;Kennung&gt;?fields=… mit Feldern,
+///   Beschreibung, Tags, Anhängen und Links in einer Abfrage; Kommentare nur
+///   mit AComments (Feld comments, sonst nicht abgefragt). Anhänge mit
+///   relativer Adresse liegen beim selben Server (signierte Adresse); Links
+///   zeigen auf Issues desselben Trackers und öffnen im Fenster.
+/// - Zustand und Kommentar (#1266, IAtlasTrackerWriter): Zustand und
+///   Zuständigkeit über die Befehlsschnittstelle POST &lt;url&gt;/api/commands
+///   ({"query": "&lt;Zustandsfeld&gt; &lt;Wert&gt; &lt;Benutzerfeld&gt; me", "issues":
+///   [{"idReadable": …}], "comment": …}); Namen und Werte mit Leerzeichen in
+///   geschweiften Klammern, wie in der Oberfläche. Kommentar allein: POST
+///   &lt;url&gt;/api/issues/&lt;Kennung&gt;/comments. Werte für die Klapplisten aus
+///   /api/admin/projects (Felder des Projekts mit ihren Werten, ohne Projekt
+///   aus /api/admin/customFieldSettings/customFields) und /api/users.
+/// - Übergänge (#2122, IAtlasTrackerStateRules): Steht das Zustandsfeld unter
+///   einer Zustandsmaschine, liest StateRules die erlaubten Übergänge des
+///   Issues (GET &lt;url&gt;/api/issues/&lt;Kennung&gt;?fields=customFields(name,id,
+///   value(name),possibleEvents(id,presentation))); Apply löst einen Übergang
+///   statt eines Befehls mit dem Wert aus (TAtlasYouTrackApi.ApplyChange).
+/// - Felder beim Beenden (#2123, IAtlasTrackerFields): Namen und Werte aus
+///   /api/admin/projects (Projekt aus .atlas, sonst aus der Kennung); ein Feld
+///   setzt ein Befehl „Feld Wert“ über /api/commands. Lehnt eine Regel des
+///   Ablaufs ab (400), steht ihr Text in der Antwort.
+/// - Zeit buchen (#1267, IAtlasTrackerTimeWriter): POST
+///   &lt;url&gt;/api/issues/&lt;Kennung&gt;/timeTracking/workItems mit
+///   {"duration": {"presentation": "1h 25m"}, "date": &lt;ms&gt;, "type": {"name":
+///   …}, "text": …}; Zeiterfassung und Arbeitstypen aus
+///   /api/admin/projects/&lt;Kürzel&gt;/timeTrackingSettings, ohne Leserecht die
+///   allgemeinen Arbeitstypen (/api/admin/timeTrackingSettings/workItemTypes).
+/// - Checklisten (#1273, IAtlasTrackerDescriptions): Beschreibung ungekürzt aus
+///   GET &lt;url&gt;/api/issues/&lt;Kennung&gt;?fields=idReadable,description, zurück mit
+///   POST &lt;url&gt;/api/issues/&lt;Kennung&gt;?fields=idReadable und {"description": …}.
+/// - Verknüpfungen (#1279): Linktyp mit Namen und Beschriftungen (auch
+///   lokalisiert) und „aggregation“, je Issue resolved und Zustand; die Art
+///   bestimmt TAtlasTrackerLinks.YouTrackKind.
+/// - Unteraufgabe anlegen (#1279): GET /api/issues/&lt;Eltern&gt;?fields=project(id),
+///   POST /api/issues mit Projekt, summary und description, dann
+///   POST /api/issues/&lt;Eltern&gt;/links/&lt;Linktyp&gt;&lt;s|t&gt;/issues mit {"idReadable"}.
+///   Den Linktyp (Subtask bzw. Depend) liefert /api/issueLinkTypes; s = das
+///   Issue im Pfad ist die Quelle, t = das Ziel.
+/// - Palettensuche (#1270): GET &lt;url&gt;/api/issues?query=project: &lt;Kürzel&gt;
+///   &lt;Text&gt;&amp;fields=…&amp;$top=&lt;Max&gt; (Felder wie die Liste, dazu Zuständig); eine
+///   Kennung liest Lookup direkt über /api/issues/&lt;Kennung&gt;?fields=….
+/// - Benutzer für @-Erwähnungen (#1278, IAtlasTrackerPeople): GET
+///   &lt;url&gt;/api/users?query=&lt;Text&gt;&amp;fields=login,fullName,banned&amp;$top=&lt;Max&gt;;
+///   gesperrte Benutzer entfallen, passende Anmeldenamen kommen zuerst.
+/// - Entwicklung (#1269): GET &lt;url&gt;/api/issues/&lt;Kennung&gt;/vcsChanges?fields=
+///   version,text,date,user(login,fullName)&amp;$top=100, die Änderungen, die die
+///   VCS-Anbindung von YouTrack dem Issue zugeordnet hat. Ohne Anbindung
+///   (404) ist die Liste leer, kein Fehler. Pull Requests kennt YouTrack hier
+///   nicht.
+/// - Änderungen (#1271): GET &lt;url&gt;/api/issues?query=&lt;Umfang&gt; updated: &lt;Tag&gt;
+///   .. *&amp;fields=idReadable,summary,updated über alle Projekte des Servers
+///   (Umfang "for: me", dazu "reporter: me", dazu "has: star"; der Tag liegt
+///   einen Tag vor dem letzten Stand, damit die Zeitzone des Servers nichts
+///   verschluckt, genau gefiltert wird mit "updated"), dann je Treffer
+///   GET &lt;url&gt;/api/issues/&lt;Kennung&gt;/activities?categories=CommentsCategory,
+///   CustomFieldCategory&amp;start=&lt;ms&gt; ab dem letzten Stand: neue Kommentare,
+///   Zuständig und Zustand.
+/// - Anhängen (#1276, IAtlasTrackerAttach): POST &lt;url&gt;/api/issues/&lt;Kennung&gt;/
+///   attachments als multipart/form-data, danach POST …/comments mit
+///   {"text": …}; der Kommentar bettet die Bilder ein (![](Name)) und
+///   verweist auf die übrigen Dateien ([Name](Name)).
+/// - Ablauf-Karte (#2125, IAtlasTrackerFlow): Zustandswechsel des Projekts
+///   über /api/activitiesPage, siehe Atlas.IDE.Tracker.Issues.YouTrackFlow.</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.YouTrack;
 
 
 interface
@@ -110,78 +112,116 @@ type
     cMaxValues = TAtlasYouTrackApi.cMaxValues;
   public
     { IAtlasTrackerProvider }
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Caption: string;
+    /// <inheritdoc/>
     function DefaultQuery: string;
+    /// <inheritdoc/>
     function ApiServer(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function Fetch(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs, AMax: Integer;
       out AIssues: TArray<TAtlasTrackerIssue>; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function IssuePage(const ATarget: TAtlasTrackerTarget; const AKey: string): string;
+    /// <inheritdoc/>
     function PullRequestPage(const ATarget: TAtlasTrackerTarget; ANumber: Integer): string;
+    /// <inheritdoc/>
     function ProbeUrl(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function ListUrl(const ATarget: TAtlasTrackerTarget; AMax: Integer): string;
+    /// <inheritdoc/>
     function SentQuery(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function ParseList(const AText: string; AMax: Integer; out AIssues: TArray<TAtlasTrackerIssue>): Boolean;
+    /// <inheritdoc/>
     function LocaleUrl(const ATarget: TAtlasTrackerTarget): string;
+    /// <inheritdoc/>
     function Details(const ACall: TAtlasTrackerCall; const AKey: string; AComments: Boolean;
       out ADetails: TAtlasTrackerDetails; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerWriter }
+    /// <inheritdoc/>
     function Apply(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       const AChange: TAtlasTrackerWrite; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
     function Values(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       AKind: TAtlasTrackerValueKind; const AField: string; ATimeoutMs: Integer;
       out AValues: TArray<string>): TAtlasTrackerWriteResult;
     { IAtlasTrackerStateRules (#2122): über TAtlasYouTrackWorkflow }
+    /// <inheritdoc/>
     function StateRules(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey,
       AField: string; ATimeoutMs: Integer; out ARules: TAtlasTrackerStateRules): TAtlasTrackerWriteResult;
     { IAtlasTrackerFields (#2123) }
+    /// <inheritdoc/>
     function FieldValues(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey,
       AField: string; ATimeoutMs: Integer; out AValues: TArray<string>): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
     function SetField(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey, AField,
       AValue: string; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
     { IAtlasTrackerTimeWriter }
+    /// <inheritdoc/>
     function TimeSettings(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       ATimeoutMs: Integer; out ASettings: TAtlasTrackerTimeSettings): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
     function BookTime(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       const AItem: TAtlasTrackerWorkItem; ATimeoutMs: Integer): TAtlasTrackerWriteResult;
+    /// <inheritdoc/>
     function IsTrackingOff(const AResult: TAtlasTrackerWriteResult): Boolean;
     { IAtlasTrackerDescriptions }
+    /// <inheritdoc/>
     function Description(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       ATimeoutMs: Integer; out AText: string; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function UpdateDescription(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AKey, AText: string; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerLinkWriter }
+    /// <inheritdoc/>
     function CreateSubtask(const ACall: TAtlasTrackerCall; const AParentKey, ATitle,
       ADescription: string; out AKey: string; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function AddLink(const ACall: TAtlasTrackerCall; const AKey: string; AKind: TAtlasTrackerLinkKind;
       const AOtherKey: string; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerBoards (#1272): über TAtlasYouTrackBoards }
+    /// <inheritdoc/>
     function LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function MoveCard(const AMove: TAtlasBoardMove; const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
     { IAtlasTrackerWorkDays (#1277): über TAtlasYouTrackBoards }
+    /// <inheritdoc/>
     function WorkDays(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ADays: TArray<Integer>): Boolean;
     { IAtlasTrackerFlow (#2125): über TAtlasYouTrackFlow }
+    /// <inheritdoc/>
     function LoadFlow(const ARequest: TAtlasFlowRequest; out AData: TAtlasFlowData;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Search(const ACall: TAtlasTrackerCall; const AText: string; AMax: Integer;
       out AIssues: TArray<TAtlasTrackerIssue>; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Lookup(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       ATimeoutMs: Integer; out AIssue: TAtlasTrackerIssue; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerPeople }
+    /// <inheritdoc/>
     function Users(const ACall: TAtlasTrackerCall; const AText: string; AMax: Integer;
       out AUsers: TArray<TAtlasTrackerUser>; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Development(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; const AKey: string;
       ATimeoutMs: Integer; out ADevelopment: TAtlasTrackerDevelopment; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Changes(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       var APoll: TAtlasTrackerPoll; out AChanges: TArray<TAtlasTrackerChange>; out AError: TAtlasCiFetchError): Boolean;
     { IAtlasTrackerAttach }
+    /// <inheritdoc/>
     function CanUpload: Boolean;
+    /// <inheritdoc/>
     function Upload(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey: string;
       const AFiles: TAtlasAttachFiles; ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Comment(const ATarget: TAtlasTrackerTarget; const ASend: IAtlasCiPost; const AKey, AMarkdown: string;
       ATimeoutMs: Integer; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function CommentText(const AComment: string; const AFiles: TAtlasAttachFiles): string;
   end;
 

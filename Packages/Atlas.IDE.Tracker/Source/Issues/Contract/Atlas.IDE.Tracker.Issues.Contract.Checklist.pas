@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Checklist;
-
-// Typen der Checklisten in Issues (#1274): Punkt und Fortschritt, gemeinsam für Logik und Fenster.
+﻿/// <summary>Vertrag der Checklisten in Issues: Punkt und Fortschritt, gemeinsam für Logik und Fenster.</summary>
+/// <remarks>
+/// Typen der Checklisten in Issues (#1274): Punkt und Fortschritt, gemeinsam für Logik und Fenster.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Checklist;
 
 interface
 
@@ -33,6 +34,7 @@ type
     function Any: Boolean;
     /// <summary>"3/5"; '' ohne Punkte.</summary>
     function Text: string;
+    /// <summary>Fortschritt mit ADone erledigten von ATotal Punkten.</summary>
     class function Create(ADone, ATotal: Integer): TAtlasChecklistProgress; static;
   end;
 

@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
-
-// Vertrag der Kachel „Meine Issues“ zwischen IDE und Oberfläche (#765, #1443): was
-// die Kachel auslöst (IAtlasIssuesSource), die Aktionen an einer Zeile und die
-// Regeln, die die Ansicht zum Zeichnen braucht (IAtlasMyIssuesRules, #3093). Die
-// Quelle setzt Atlas.IDE.Tracker.Issues.IdeMyIssues um, gezeichnet wird in
-// Atlas.IDE.Tracker.Issues.Hosting.MyIssues.
+﻿/// <summary>Vertrag der Kachel „Meine Issues“ zwischen IDE und Oberfläche: Quelle, Aktionen und Regeln der
+/// Ansicht.</summary>
+/// <remarks>
+/// Vertrag der Kachel „Meine Issues“ zwischen IDE und Oberfläche (#765, #1443): was
+/// die Kachel auslöst (IAtlasIssuesSource), die Aktionen an einer Zeile und die
+/// Regeln, die die Ansicht zum Zeichnen braucht (IAtlasMyIssuesRules, #3093). Die
+/// Quelle setzt Atlas.IDE.Tracker.Issues.IdeMyIssues um, gezeichnet wird in
+/// Atlas.IDE.Tracker.Issues.Hosting.MyIssues.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.MyIssuesView;
 
 interface
 
@@ -33,6 +35,7 @@ type
   end;
 
   IAtlasIssuesSource = interface(IAtlasShownSource)
+    /// <summary>Was die Kachel jetzt zeigt.</summary>
     ['{8D3F6A21-5C4B-4E97-A1D8-2B7E9C05F364}']
     function View: TAtlasIssuesView;
     /// <summary>Regeln für die Ansicht; nie nil.</summary>
@@ -40,9 +43,11 @@ type
     // Shown (IAtlasShownSource): Der Bereich wird gezeigt: bei Bedarf den Tracker im Hintergrund fragen.
     /// <summary>„Beginnen“ mit AMode (Branch anlegen oder nur merken).</summary>
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart);
+    /// <summary>Issue im Browser öffnen.</summary>
     procedure Browse(const AIssue: TAtlasTrackerIssue);
     /// <summary>Issue im Fenster „Atlas-Issue“ zeigen (#1264).</summary>
     procedure Preview(const AIssue: TAtlasTrackerIssue);
+    /// <summary>Pull Request des Issues im Browser öffnen.</summary>
     procedure BrowsePullRequest(const AIssue: TAtlasTrackerIssue);
     /// <summary>Tracker jetzt abfragen (ohne auf den Abstand zu warten).</summary>
     procedure QueryNow;

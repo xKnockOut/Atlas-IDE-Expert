@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Ci;
-
-// Build-Server (CI) für den Bereich „Testergebnisse“ der Willkommensseite
-// (#763), ohne VCL und Open Tools API.
-// - IAtlasCiProvider: ein CI-Anbieter (Atlas.IDE.Tracker.Issues.Providers.Jenkins,
-//   .GitHubActions, .GitLab und .TeamCity, #1435), je eine Umsetzung, ohne dass
-//   sich der Bereich ändert; die Komposition wählt sie über TAtlasCiJob.Provider.
-// - IAtlasCiTransport: ein GET mit Zeitlimit. Die echte Umsetzung
-//   (Atlas.IDE.Tracker.Issues.Providers.CiHttp) sendet Benutzer und Token aus dem
-//   Anmeldespeicher von Windows (Atlas.IDE.Tracker.Shell.CiCredentials); Tests
-//   setzen eine Fassung mit festen Antworten ein.
-// - IAtlasCiSend (#1273): Schreiben (POST, PATCH) mit JSON, nur angemeldet;
-//   die Issue-Vorschau schreibt darüber abgehakte Checklisten zurück.
-// - TAtlasCiJob, TAtlasCiBuild und die Fehlerart liegen als Daten in Base
-//   (Atlas.Plugin.CiBuild.Contract, #1455), weil die Projekt-Zusammenfassung sie
-//   speichert.
-// - IAtlasCiCredentialStore und IAtlasCiTransports (#1455, Rolle Providers):
-//   Anmeldespeicher und Transporte als Schnittstellen; die Umsetzungen
-//   erzeugt nur Atlas.IDE.Tracker.Shell.Composition.
-// Abfragen laufen im Hintergrund; nichts davon zeigt einen Dialog.
+﻿/// <summary>Vertrag der Build-Server (CI) und Tracker-Zugriffe ohne VCL: Anbieter, Transport, Anmeldedaten.</summary>
+/// <remarks>
+/// Build-Server (CI) für den Bereich „Testergebnisse“ der Willkommensseite
+/// (#763), ohne VCL und Open Tools API.
+/// - IAtlasCiProvider: ein CI-Anbieter (Atlas.IDE.Tracker.Issues.Providers.Jenkins,
+///   .GitHubActions, .GitLab und .TeamCity, #1435), je eine Umsetzung, ohne dass
+///   sich der Bereich ändert; die Komposition wählt sie über TAtlasCiJob.Provider.
+/// - IAtlasCiTransport: ein GET mit Zeitlimit. Die echte Umsetzung
+///   (Atlas.IDE.Tracker.Issues.Providers.CiHttp) sendet Benutzer und Token aus dem
+///   Anmeldespeicher von Windows (Atlas.IDE.Tracker.Shell.CiCredentials); Tests
+///   setzen eine Fassung mit festen Antworten ein.
+/// - IAtlasCiSend (#1273): Schreiben (POST, PATCH) mit JSON, nur angemeldet;
+///   die Issue-Vorschau schreibt darüber abgehakte Checklisten zurück.
+/// - TAtlasCiJob, TAtlasCiBuild und die Fehlerart liegen als Daten in Base
+///   (Atlas.Plugin.CiBuild.Contract, #1455), weil die Projekt-Zusammenfassung sie
+///   speichert.
+/// - IAtlasCiCredentialStore und IAtlasCiTransports (#1455, Rolle Providers):
+///   Anmeldespeicher und Transporte als Schnittstellen; die Umsetzungen
+///   erzeugt nur Atlas.IDE.Tracker.Shell.Composition.
+/// Abfragen laufen im Hintergrund; nichts davon zeigt einen Dialog.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Ci;
 
 interface
 
@@ -93,6 +94,7 @@ type
   /// <summary>Laufende und künftige Anfragen eines Transports abbrechen (Fenster geschlossen, #1264); sie enden
   /// mit TAtlasCiFetchError.Cancelled.</summary>
   IAtlasCiCancel = interface
+    /// <summary>Bricht die laufende Anfrage ab.</summary>
     ['{9C4F2A71-6D3B-4E58-B1A7-3E0D5C8F9A24}']
     procedure Cancel;
   end;

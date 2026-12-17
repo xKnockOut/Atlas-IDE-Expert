@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Preview;
-
-// Typen der Issue-Vorschau (#1264), die Fenster und Ablauf teilen: Verlaufseintrag, Abzeichen,
-// Zeitabstand, angebotene Behebung eines Fehlers, Ladeschritt und Öffnen eines verknüpften Issues.
+﻿/// <summary>Typen der Issue-Vorschau: Verlauf, Abzeichen, Zeitabstand, Behebung, Ladeschritt und verknüpfte
+/// Issues.</summary>
+/// <remarks>
+/// Typen der Issue-Vorschau (#1264), die Fenster und Ablauf teilen: Verlaufseintrag, Abzeichen,
+/// Zeitabstand, angebotene Behebung eines Fehlers, Ladeschritt und Öffnen eines verknüpften Issues.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Preview;
 
 interface
 
@@ -13,7 +15,9 @@ type
   TAtlasIssueHistoryEntry = record
     Target: TAtlasTrackerTarget;
     Key: string;
+    /// <summary>Eintrag für das Issue AKey beim Tracker ATarget; Kennung ohne Leerraum am Rand.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const AKey: string): TAtlasIssueHistoryEntry; static;
+    /// <summary>Zeigt AOther auf dasselbe Issue (Server, Projekt und Kennung ohne Groß- und Kleinschreibung)?</summary>
     function SameAs(const AOther: TAtlasIssueHistoryEntry): Boolean;
   end;
 

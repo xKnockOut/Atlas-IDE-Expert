@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Shell.CiCredentials;
-
-// Zugang zum Build-Server (#763) im Anmeldespeicher von Windows (den die
-// Komposition aus Base übergibt, IAtlasCredentialStore), nie in einer Datei, der
-// Registry oder dem Protokoll. Ein Eintrag je Server: Ziel
-// "Atlas:ci:https://ci.firma.de" (TAtlasCiJob.CredentialTarget), Benutzer als
-// Benutzername, API-Token als Inhalt.
-// Leser im Hintergrund-Thread erlaubt; Schreiben aus dem Befehl
-// „Zugang zum Build-Server hinterlegen …“.
-// Der Issue-Tracker (#765) legt seinen Zugang ebenso ab: Ziel
-// "Atlas:tracker:https://github.com" (TAtlasTrackerTarget.CredentialTarget),
-// Benutzer = Name des Trackers, Inhalt = Token, Kommentar „Atlas: Issue-Tracker“.
+﻿/// <summary>Zugang zum Build-Server im Anmeldespeicher von Windows, ein Eintrag je Server.</summary>
+/// <remarks>
+/// Zugang zum Build-Server (#763) im Anmeldespeicher von Windows (den die
+/// Komposition aus Base übergibt, IAtlasCredentialStore), nie in einer Datei, der
+/// Registry oder dem Protokoll. Ein Eintrag je Server: Ziel
+/// "Atlas:ci:https://ci.firma.de" (TAtlasCiJob.CredentialTarget), Benutzer als
+/// Benutzername, API-Token als Inhalt.
+/// Leser im Hintergrund-Thread erlaubt; Schreiben aus dem Befehl
+/// „Zugang zum Build-Server hinterlegen …“.
+/// Der Issue-Tracker (#765) legt seinen Zugang ebenso ab: Ziel
+/// "Atlas:tracker:https://github.com" (TAtlasTrackerTarget.CredentialTarget),
+/// Benutzer = Name des Trackers, Inhalt = Token, Kommentar „Atlas: Issue-Tracker“.</remarks>
+unit Atlas.IDE.Tracker.Shell.CiCredentials;
 
 interface
 
@@ -26,10 +27,13 @@ type
   private
     FStore: IAtlasCredentialStore;
   public
+    /// <summary>Speicher über den Anmeldespeicher AStore von Base.</summary>
     constructor Create(const AStore: IAtlasCredentialStore);
+    /// <inheritdoc/>
     function Read(const ATarget: string; out AUser, AToken: string): Boolean;
     /// <summary>AComment '' = cDefaultComment.</summary>
     function Write(const ATarget, AUser, AToken, AComment: string): Boolean;
+    /// <inheritdoc/>
     function Delete(const ATarget: string): Boolean;
   end;
 

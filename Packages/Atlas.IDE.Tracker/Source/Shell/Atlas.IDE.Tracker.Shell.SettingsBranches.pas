@@ -1,11 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsBranches;
-
-// Unterpunkt „Versionsverwaltung“ des Issue-Trackers im Optionsdialog (#1903): „Beginnen“, Branch-Muster, Basis des
-// Branchs und Commit-Präfix (issues.*, x-node issues.vcs). Sie gehören zur Arbeit an einem Issue, wirken aber nur
-// mit der Versionsverwaltung. Fehlt sie, legt der Anbieter keinen Abschnitt an: Der Unterpunkt fällt weg, die
-// Werte bleiben gespeichert. Ob sie da ist, fragt Available; das setzt die Composition über den Vertrag der
-// Versionsverwaltung (Atlas.UI.* bindet keine Atlas.IDE-Units ein). Den Namen des Moduls kennt der Tracker nicht.
-// Angemeldet wird der Abschnitt über TAtlasIdeTrackerBranchSettings (Atlas.IDE.Tracker.Shell.SettingsProvider).
+﻿/// <summary>Unterpunkt „Versionsverwaltung“ des Issue-Trackers im Optionsdialog: Beginnen, Branch-Muster, Basis,
+/// Commit-Präfix.</summary>
+/// <remarks>
+/// Unterpunkt „Versionsverwaltung“ des Issue-Trackers im Optionsdialog (#1903): „Beginnen“, Branch-Muster, Basis des
+/// Branchs und Commit-Präfix (issues.*, x-node issues.vcs). Sie gehören zur Arbeit an einem Issue, wirken aber nur
+/// mit der Versionsverwaltung. Fehlt sie, legt der Anbieter keinen Abschnitt an: Der Unterpunkt fällt weg, die
+/// Werte bleiben gespeichert. Ob sie da ist, fragt Available; das setzt die Composition über den Vertrag der
+/// Versionsverwaltung (Atlas.UI.* bindet keine Atlas.IDE-Units ein). Den Namen des Moduls kennt der Tracker nicht.
+/// Angemeldet wird der Abschnitt über TAtlasIdeTrackerBranchSettings (Atlas.IDE.Tracker.Shell.SettingsProvider).
+/// </remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsBranches;
 
 interface
 
@@ -31,7 +34,9 @@ type
     function AreaId: string; override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Close; override;
+    /// <summary>Ist die Versionsverwaltung da (Available gesetzt und True)?</summary>
     class function IsAvailable: Boolean;
+    /// <summary>Feld für das Commit-Präfix (issues.commitPattern); nil nach Close.</summary>
     property CommitPattern: TEdit read FCommitPattern;
   end;
 

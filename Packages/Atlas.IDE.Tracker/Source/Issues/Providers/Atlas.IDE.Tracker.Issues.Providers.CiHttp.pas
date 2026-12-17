@@ -1,30 +1,32 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.CiHttp;
-
-// GET beim Build-Server (#763), aus einem Hintergrund-Thread. Wie die
-// Versionsabfrage (#495): asynchron, abgebrochen beim Entladen des Plugins
-// (TAtlasShutdown) oder nach der Zeitgrenze, keine Cookies, Weiterleitungen
-// folgt Atlas selbst. Client und Streams werden erst nach dem Ende einer
-// abgebrochenen Anfrage freigegeben (TAtlasAsyncWait.AwaitSettled); die
-// Antwort liest ein Stream, der an der Größengrenze der Anfrage abbricht.
-// Anmeldung: Benutzer und API-Token aus dem Anmeldespeicher von Windows
-// (Atlas.IDE.Tracker.Shell.CiCredentials) gehen als „Authorization: Basic“ nur
-// über https und nur an den eingetragenen Server; über http fragt Atlas ohne
-// Anmeldung. Weiterleitungen nur auf denselben Rechner (http → https erlaubt),
-// damit das Token nie an einen anderen Server geht. Weder Adresse noch Token
-// kommen ins Protokoll.
-// Der Issue-Tracker (#765) nutzt denselben Transport mit
-// „Authorization: Bearer <Token>“ (CreateBearer; GitHub und YouTrack), unter
-// denselben Regeln für https, Server und Weiterleitungen.
-// Die Issue-Vorschau (#1264) lädt darüber auch Bilder und Anhänge
-// (IAtlasCiDownload) und bricht beim Schließen des Fensters ab
-// (IAtlasCiCancel). Abgehakte Checklisten (#1273) schreibt sie mit POST bzw.
-// PATCH zurück (IAtlasCiSend): nur mit Token, nur über https an den
-// eingetragenen Server, ohne Weiterleitungen.
-// Die Meldungen zu Issues (#1271) fragen GitHub bedingt
-// (IAtlasCiConditional: If-Modified-Since, Last-Modified, X-Poll-Interval).
-// „An Issue anhängen“ (#1276) sendet darüber Anhänge und Kommentare
-// (IAtlasCiPost, POST beliebigen Inhalts) unter denselben Regeln wie
-// IAtlasCiSend.
+﻿/// <summary>HTTP-Zugriff auf Build-Server und Tracker aus einem Hintergrund-Thread: GET, Schreiben, Abbruch,
+/// Anmeldung.</summary>
+/// <remarks>
+/// GET beim Build-Server (#763), aus einem Hintergrund-Thread. Wie die
+/// Versionsabfrage (#495): asynchron, abgebrochen beim Entladen des Plugins
+/// (TAtlasShutdown) oder nach der Zeitgrenze, keine Cookies, Weiterleitungen
+/// folgt Atlas selbst. Client und Streams werden erst nach dem Ende einer
+/// abgebrochenen Anfrage freigegeben (TAtlasAsyncWait.AwaitSettled); die
+/// Antwort liest ein Stream, der an der Größengrenze der Anfrage abbricht.
+/// Anmeldung: Benutzer und API-Token aus dem Anmeldespeicher von Windows
+/// (Atlas.IDE.Tracker.Shell.CiCredentials) gehen als „Authorization: Basic“ nur
+/// über https und nur an den eingetragenen Server; über http fragt Atlas ohne
+/// Anmeldung. Weiterleitungen nur auf denselben Rechner (http → https erlaubt),
+/// damit das Token nie an einen anderen Server geht. Weder Adresse noch Token
+/// kommen ins Protokoll.
+/// Der Issue-Tracker (#765) nutzt denselben Transport mit
+/// „Authorization: Bearer &lt;Token&gt;“ (CreateBearer; GitHub und YouTrack), unter
+/// denselben Regeln für https, Server und Weiterleitungen.
+/// Die Issue-Vorschau (#1264) lädt darüber auch Bilder und Anhänge
+/// (IAtlasCiDownload) und bricht beim Schließen des Fensters ab
+/// (IAtlasCiCancel). Abgehakte Checklisten (#1273) schreibt sie mit POST bzw.
+/// PATCH zurück (IAtlasCiSend): nur mit Token, nur über https an den
+/// eingetragenen Server, ohne Weiterleitungen.
+/// Die Meldungen zu Issues (#1271) fragen GitHub bedingt
+/// (IAtlasCiConditional: If-Modified-Since, Last-Modified, X-Poll-Interval).
+/// „An Issue anhängen“ (#1276) sendet darüber Anhänge und Kommentare
+/// (IAtlasCiPost, POST beliebigen Inhalts) unter denselben Regeln wie
+/// IAtlasCiSend.</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.CiHttp;
 
 interface
 
@@ -73,6 +75,8 @@ type
     FToken: string;
     FBearer: Boolean;
     FCancelled: Integer;
+    /// <summary>Anfrage ARequest samt Weiterleitungen ausführen; False mit AReply.Error bei Abbruch, Netzfehler oder
+    /// Zeitgrenze.</summary>
     function Request(const ARequest: TRequest; out AReply: TReply): Boolean;
     /// <summary>Anfrage an AUrl (nach Weiterleitungen) beginnen; ASource nur beim Schreiben.</summary>
     function StartRequest(AClient: THTTPClient; const ARequest: TRequest; const AUrl: string;
@@ -86,7 +90,10 @@ type
       AContent: TAtlasBoundedStream; var AReply: TReply): Boolean;
     /// <summary>Schreiben nur angemeldet beim eingetragenen Server über https, nie ohne Token.</summary>
     function MayWrite(const AUrl: string): Boolean;
+    /// <summary>Kopf „Authorization“ für AUrl (Bearer bzw. Basic); leer ohne Token oder wenn AUrl nicht zum Server
+    /// gehört.</summary>
     function AuthHeaders(const AUrl: string): TNetHeaders;
+    /// <summary>Wurde Cancel aufgerufen? Threadsicher.</summary>
     function Cancelled: Boolean;
   public
     /// <summary>AServer wie TAtlasCiJob.Server; AUser/AToken leer = ohne Anmeldung.</summary>
@@ -94,15 +101,21 @@ type
     /// <summary>Anmeldung mit „Authorization: Bearer“ (#765); AToken leer = ohne Anmeldung.</summary>
     constructor CreateBearer(const AServer, AToken: string);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Get(const AUrl: string; ATimeoutMs: Integer; out AStatus: Integer; out AText: string;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function GetBytes(const AUrl: string; ATimeoutMs, AMaxBytes: Integer; out AStatus: Integer; out ABytes: TBytes;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function Send(const AMethod, AUrl, ABody: string; ATimeoutMs: Integer; out AResponse: TAtlasCiResponse):
       Boolean;
+    /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
     function GetConditional(const AUrl, AIfModifiedSince: string; ATimeoutMs: Integer;
       out AResponse: TAtlasCiResponse): Boolean;
+    /// <inheritdoc/>
     function Post(const AUrl, AContentType: string; const ABody: TBytes; ATimeoutMs: Integer;
       out AResponse: TAtlasCiResponse): Boolean;
   end;
@@ -111,7 +124,9 @@ type
   /// Tracker.</summary>
   TAtlasCiHttpTransports = class(TInterfacedObject, IAtlasCiTransports)
   public
+    /// <inheritdoc/>
     function Basic(const AServer, AUser, AToken: string): IAtlasCiTransport;
+    /// <inheritdoc/>
     function Bearer(const AServer, AToken: string): IAtlasCiTransport;
   end;
 

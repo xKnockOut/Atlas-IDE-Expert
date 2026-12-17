@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsWorkflow;
-
-// Zustand im Tracker (#1266) auf der Seite Issue-Tracker: Schalter, Felder
-// und Zustände mit Werten vom Tracker (Klapplisten), Vorlagen der Kommentare
-// beim Beginnen und Beenden und „Werte vom Tracker laden“. Die Klapplisten
-// liest Load und schreibt Save selbst; die Kommentare bleiben ungekürzt, die
-// Zielzustände werden geordnet. Dazu die Prüfzustände (#2126,
-// issues.reviewStates), „Prüfen“ mit Build und Tests und die Vorlage seines
-// Kommentars (#2126, issues.reviewBuild, issues.reviewComment) und der
-// Schalter für wieder geöffnete Issues (#2127, issues.reopened). Bei GitHub
-// das Ziel des Zustands, das Projekt und die Aufnahme ins Projekt (#2134,
-// issues.github.*); mit Projektfeld bietet „Beginnen setzt“ die Optionen des
-// Statusfeldes statt der Labels an. Dazu der verknüpfte Branch beim Beginnen
-// (#2138) und der Pull Request beim Beenden (#2136): vorab angehakt, Ziel,
-// Textvorlage (ungekürzt gespeichert) und Entwurf.
+﻿/// <summary>Zustand im Tracker auf der Seite Issue-Tracker: Schalter, Felder, Zustände, Vorlagen und
+/// „Prüfen“.</summary>
+/// <remarks>
+/// Zustand im Tracker (#1266) auf der Seite Issue-Tracker: Schalter, Felder
+/// und Zustände mit Werten vom Tracker (Klapplisten), Vorlagen der Kommentare
+/// beim Beginnen und Beenden und „Werte vom Tracker laden“. Die Klapplisten
+/// liest Load und schreibt Save selbst; die Kommentare bleiben ungekürzt, die
+/// Zielzustände werden geordnet. Dazu die Prüfzustände (#2126,
+/// issues.reviewStates), „Prüfen“ mit Build und Tests und die Vorlage seines
+/// Kommentars (#2126, issues.reviewBuild, issues.reviewComment) und der
+/// Schalter für wieder geöffnete Issues (#2127, issues.reopened). Bei GitHub
+/// das Ziel des Zustands, das Projekt und die Aufnahme ins Projekt (#2134,
+/// issues.github.*); mit Projektfeld bietet „Beginnen setzt“ die Optionen des
+/// Statusfeldes statt der Labels an. Dazu der verknüpfte Branch beim Beginnen
+/// (#2138) und der Pull Request beim Beenden (#2136): vorab angehakt, Ziel,
+/// Textvorlage (ungekürzt gespeichert) und Entwurf.</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsWorkflow;
 
 interface
 
@@ -71,10 +73,14 @@ type
     cPrBodyKey = 'issues.github.prBody';
   private
     FView: TAtlasTrackerWorkflowView;
+    /// <summary>Schalter, Klapplisten und Vorlagen anlegen.</summary>
     procedure BuildFields;
+    /// <summary>Knopf „Werte vom Tracker laden“ anlegen.</summary>
     procedure BuildLoad;
+    /// <summary>Werte der gewählten Verbindung über den Haken OnValues laden.</summary>
     procedure LoadValuesClick(Sender: TObject);
   public
+    /// <summary>Überschrift, Felder und Knopf anlegen.</summary>
     procedure Build;
     /// <summary>Die Klapplisten (gebundene Felder lädt die Seite).</summary>
     procedure Load(const AValues: IAtlasSettingsValues);
@@ -85,6 +91,7 @@ type
     /// <summary>Vorschläge für „Beginnen setzt“ (#2134): mit Projektfeld und geladenen Optionen des Statusfeldes
     /// diese, sonst die Zustände (GitHub: Labels).</summary>
     class function StartValues(const AValues: TAtlasTrackerValueSet; AInProject: Boolean): TArray<string>; static;
+    /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerWorkflowView read FView;
   end;
 

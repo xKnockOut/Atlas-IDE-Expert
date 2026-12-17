@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.NewIssue;
-
-// „Issue anlegen …“ (#1268, #2137) zwischen Steuerung (Atlas.IDE.Tracker.Issues.IdeNewIssue), Logik
-// (Atlas.IDE.Tracker.Issues.NewIssue, …NewIssueGitHub, …IssueForms) und IDE, ohne VCL: Vorschlag aus dem Editor,
-// Listen des Trackers, Entwurf, Ergebnis, Vorbelegung des Dialogs, Regeln des Dialogs, der Dialog selbst und der
-// Editor (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog bzw. …Hosting.NewIssuePlace, ohne
-// Fenster still).
+﻿/// <summary>Vertrag von „Issue anlegen“ zwischen Steuerung, Logik und IDE, ohne VCL: Vorschlag, Listen, Entwurf,
+/// Ergebnis, Dialog.</summary>
+/// <remarks>
+/// „Issue anlegen …“ (#1268, #2137) zwischen Steuerung (Atlas.IDE.Tracker.Issues.IdeNewIssue), Logik
+/// (Atlas.IDE.Tracker.Issues.NewIssue, …NewIssueGitHub, …IssueForms) und IDE, ohne VCL: Vorschlag aus dem Editor,
+/// Listen des Trackers, Entwurf, Ergebnis, Vorbelegung des Dialogs, Regeln des Dialogs, der Dialog selbst und der
+/// Editor (in der IDE aus Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog bzw. …Hosting.NewIssuePlace, ohne
+/// Fenster still).</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.NewIssue;
 
 interface
 
@@ -23,6 +25,7 @@ type
   TAtlasGitHubMilestone = record
     Number: Integer;
     Title: string;
+    /// <summary>Meilenstein mit Nummer und Titel.</summary>
     class function Create(ANumber: Integer; const ATitle: string): TAtlasGitHubMilestone; static;
   end;
 
@@ -40,6 +43,7 @@ type
     FieldId: Int64;
     Kind: TAtlasIssueFieldKind;
     Value: string;
+    /// <summary>Wert AValue für das Issue-Feld AField.</summary>
     class function Create(const AField: TAtlasGitHubIssueField; const AValue: string): TAtlasGitHubFieldValue;
       static;
   end;
@@ -52,6 +56,7 @@ type
     Milestones: TArray<TAtlasGitHubMilestone>;
     IssueTypes: TArray<string>;
     Fields: TArray<TAtlasGitHubIssueField>;
+    /// <summary>Leere Angaben; ein leeres Issue ohne Vorlage ist erlaubt.</summary>
     class function Empty: TAtlasGitHubIssueMeta; static;
   end;
 
@@ -67,6 +72,7 @@ type
     /// <summary>Projekte „owner/nummer“ der Vorlage.</summary>
     Projects: TArray<string>;
     FieldValues: TArray<TAtlasGitHubFieldValue>;
+    /// <summary>Leerer Entwurf ohne Labels und Zuständige.</summary>
     class function Empty: TAtlasGitHubDraft; static;
   end;
 
@@ -76,7 +82,9 @@ type
     IssueType: Boolean;
     /// <summary>Projekte, in die das Issue nicht kam.</summary>
     Projects: TArray<string>;
+    /// <summary>Fehlt dem Issue etwas (Meilenstein, Typ oder Projekt)?</summary>
     function Any: Boolean;
+    /// <summary>Nichts fehlt.</summary>
     class function Empty: TAtlasGitHubDropped; static;
   end;
 
@@ -103,6 +111,7 @@ type
     SelectionLine: Integer;
     /// <summary>Alle Zeilen der Datei (für ±5 Zeilen um den Cursor ohne Auswahl).</summary>
     Lines: TArray<string>;
+    /// <summary>Leerer Vorschlag ohne Zeilen.</summary>
     class function Empty: TAtlasNewIssueContext; static;
   end;
 
@@ -115,6 +124,7 @@ type
     Location: string;
     /// <summary>Betroffene Zeile; '' wenn unbekannt.</summary>
     LineText: string;
+    /// <summary>Befund mit Regel, Meldung, Ort und Zeile.</summary>
     class function Create(const ARule, AMessage, ALocation, ALineText: string): TAtlasNewIssueFinding; static;
   end;
 
@@ -132,6 +142,7 @@ type
     Me: string;
     /// <summary>GitHub (#2137): Vorlagen, Meilensteine, Issue-Typen und Issue-Felder; leer bei YouTrack.</summary>
     GitHub: TAtlasGitHubIssueMeta;
+    /// <summary>Leere Listen des Trackers.</summary>
     class function Empty: TAtlasNewIssueFields; static;
   end;
 
@@ -152,6 +163,7 @@ type
     /// <summary>GitHub (#2137): Labels und Zuständige der Vorlage, Meilenstein, Issue-Typ, Projekte, Felder.
     /// </summary>
     GitHub: TAtlasGitHubDraft;
+    /// <summary>Leerer Entwurf ohne GitHub-Angaben.</summary>
     class function Empty: TAtlasNewIssueDraft; static;
   end;
 
@@ -167,6 +179,7 @@ type
     TrackerMessage: string;
     /// <summary>GitHub (#2137): was das angelegte Issue nicht trägt (Meilenstein, Typ, Projekte).</summary>
     Dropped: TAtlasGitHubDropped;
+    /// <summary>Ergebnis AOutcome; nichts fehlt.</summary>
     class function Create(AOutcome: TAtlasNewIssueOutcome): TAtlasNewIssueResult; static;
   end;
 
@@ -216,6 +229,7 @@ type
     Caption: string;
     /// <summary>Anbieter, Adresse, Projekt und Sprache.</summary>
     Target: TAtlasTrackerTarget;
+    /// <summary>Tracker mit Beschriftung ACaption und Ziel ATarget.</summary>
     class function Create(const ACaption: string; const ATarget: TAtlasTrackerTarget): TAtlasNewIssueTracker;
       static;
   end;
@@ -242,6 +256,7 @@ type
     OnBrowse: TProc<string>;
     /// <summary>Vorlagen, Beschreibung und Texte zum Ergebnis; nie nil, wenn der Dialog öffnet.</summary>
     Rules: IAtlasNewIssueRules;
+    /// <summary>Leere Vorbelegung ohne Tracker; Code mitnehmen ist an.</summary>
     class function Empty: TAtlasNewIssueSetup; static;
   end;
 

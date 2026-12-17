@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsSnippets;
-
-// Textbausteine des Kommentar-Editors (#1278) auf der Seite Issue-Tracker:
-// Tabelle mit Name und Text, darunter die gewählte Zeile und die Knöpfe
-// „Hinzufügen“, „Entfernen“ und „Vorgaben“. Die Zeilen und alle Grenzen hält
-// TAtlasTrackerSnippetTable.
+﻿/// <summary>Textbausteine des Kommentar-Editors auf der Seite Issue-Tracker: Tabelle, gewählte Zeile und
+/// Knöpfe.</summary>
+/// <remarks>
+/// Textbausteine des Kommentar-Editors (#1278) auf der Seite Issue-Tracker:
+/// Tabelle mit Name und Text, darunter die gewählte Zeile und die Knöpfe
+/// „Hinzufügen“, „Entfernen“ und „Vorgaben“. Die Zeilen und alle Grenzen hält
+/// TAtlasTrackerSnippetTable.</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsSnippets;
 
 interface
 
@@ -30,24 +32,40 @@ type
   private
     FView: TAtlasTrackerSnippetsView;
     FAnchor: TWinControl;
+    /// <summary>Zeilen und Grenzen der Textbausteine.</summary>
     function Table: TAtlasTrackerSnippetTable;
+    /// <summary>Überschrift und Liste der Textbausteine anlegen.</summary>
     procedure BuildList;
+    /// <summary>Felder Name und Text anlegen.</summary>
     procedure BuildFields;
+    /// <summary>Knöpfe Hinzufügen, Entfernen und Vorgaben anlegen.</summary>
     procedure BuildButtons;
+    /// <summary>Liste aus der Tabelle füllen.</summary>
     procedure FillList;
+    /// <summary>Felder aus der gewählten Zeile füllen.</summary>
     procedure FillFields;
+    /// <summary>Hat die Liste ein Fenster und eine Zeile zum gewählten Baustein?</summary>
     function ItemReady: Boolean;
+    /// <summary>Gewählte Zeile der Liste übernehmen.</summary>
     procedure SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Neuen Namen übernehmen.</summary>
     procedure NameChange(Sender: TObject);
+    /// <summary>Neuen Text übernehmen.</summary>
     procedure TextChange(Sender: TObject);
+    /// <summary>Neuen Baustein anlegen, solange die Grenze es erlaubt.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>Gewählten Baustein entfernen.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Vorgaben wiederherstellen.</summary>
     procedure DefaultsClick(Sender: TObject);
   public
+    /// <summary>Teil über die Zeilen und Tabellen.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows; ATables: TAtlasTrackerSettingsTables);
+    /// <summary>Liste, Felder und Knöpfe anlegen.</summary>
     procedure Build;
     /// <summary>Tabelle (mit Fenster) und Felder neu.</summary>
     procedure Refresh;
+    /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerSnippetsView read FView;
   end;
 

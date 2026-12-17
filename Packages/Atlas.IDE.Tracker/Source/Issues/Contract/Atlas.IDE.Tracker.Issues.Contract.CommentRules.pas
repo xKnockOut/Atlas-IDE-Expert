@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.CommentRules;
-
-// Kommentarfeld von Atlas (#1278, #3093): Werttypen und die Regeln, die das Feld in Hosting über
-// IAtlasCommentRules aus Root bekommt (Vorschläge, Textbausteine, Markdown-Vorschau, Tasten, Bearbeiten).
+﻿/// <summary>Vertrag des Kommentarfelds: Werttypen und die Regeln (Vorschläge, Textbausteine, Vorschau, Tasten,
+/// Bearbeiten).</summary>
+/// <remarks>
+/// Kommentarfeld von Atlas (#1278, #3093): Werttypen und die Regeln, die das Feld in Hosting über
+/// IAtlasCommentRules aus Root bekommt (Vorschläge, Textbausteine, Markdown-Vorschau, Tasten, Bearbeiten).</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.CommentRules;
 
 interface
 
@@ -29,6 +31,7 @@ type
     Text: string;
     /// <summary>Issue: Anfrage wie in der Befehlspalette (Key, Text oder Recent).</summary>
     Query: TAtlasIssueSearchQuery;
+    /// <summary>Kein Auslöser an der Schreibmarke.</summary>
     class function None: TAtlasCommentTrigger; static;
     /// <summary>Gleiche Art und gleicher Text (ohne Groß-/Kleinschreibung).</summary>
     function SameAs(const AOther: TAtlasCommentTrigger): Boolean;
@@ -69,6 +72,7 @@ type
     function MentionText(const AUser: TAtlasTrackerUser): string;
     /// <summary>Zeile der Vorschlagsliste für einen Benutzer bzw. ein Issue.</summary>
     function UserRow(const AUser: TAtlasTrackerUser): string;
+    /// <summary>Zeile der Vorschlagsliste für das Issue AIssue.</summary>
     function IssueRow(const AIssue: TAtlasTrackerIssue): string;
     /// <summary>Platzhalter eines Textbausteins ersetzen.</summary>
     function Expand(const AText: string; const AValues: TAtlasCommentValues): string;

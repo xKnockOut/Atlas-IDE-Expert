@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Shell.Windows;
-
-// Fenster und Dialoge des Trackers für die Steuerung (TAtlasTrackerWindows), Rolle Shell: legt die Klassen aus
-// Hosting an und reicht ihnen, was sie von Base brauchen (Maustasten Zurück/Vor, Bericht des Debuggers), dazu die
-// Dienste aus Atlas.IDE.Tracker.Shell.Services.
+﻿/// <summary>Fenster und Dialoge des Trackers für die Steuerung: legt die Klassen aus Hosting an und reicht ihnen
+/// Base.</summary>
+/// <remarks>
+/// Fenster und Dialoge des Trackers für die Steuerung (TAtlasTrackerWindows), Rolle Shell: legt die Klassen aus
+/// Hosting an und reicht ihnen, was sie von Base brauchen (Maustasten Zurück/Vor, Bericht des Debuggers), dazu die
+/// Dienste aus Atlas.IDE.Tracker.Shell.Services.</remarks>
+unit Atlas.IDE.Tracker.Shell.Windows;
 
 interface
 

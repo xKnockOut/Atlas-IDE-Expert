@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.GitHubActions;
-
-// CI-Anbieter GitHub Actions (#1435), ohne VCL und Open Tools API: Adressen
-// der REST-API, Lesen der Antwort und Ablauf einer Abfrage. Das Netz kommt
-// über IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
-// - Job: "owner/repo" (alle Workflows) oder "owner/repo/<Workflow>" mit Datei
-//   oder Nummer des Workflows ("ci.yml"). Server: https://github.com (API auf
-//   api.github.com) oder GitHub Enterprise (API unter <url>/api/v3).
-// - Lauf: .../actions/runs bzw. .../actions/workflows/<wf>/runs mit
-//   status=completed&per_page=1, bei Multibranch dazu branch=<Branch>.
-//   Nummer = run_number, Ergebnis aus conclusion; ein Lauf, der (bei älteren
-//   Servern trotz Filter) nicht fertig ist, bleibt ohne Ergebnis. Keine Läufe
-//   = NotFound.
-// - Testbericht: GitHub hat keinen; JUnit-Artefakte (ZIP) liest Atlas noch
-//   nicht, die Tests bleiben unbekannt (TestsKnown False).
-// - Browser: die Läufe des Workflows (und Branches) aus der eingetragenen
-//   Adresse; die Seite eines einzelnen Laufs bräuchte seine Kennung, die nicht
-//   in die Build-Nummer passt.
-// Öffentliche Repositorys lassen sich ohne Token lesen.
+﻿/// <summary>CI-Anbieter GitHub Actions ohne VCL: Adressen der REST-API, Lesen der Antwort und Ablauf einer
+/// Abfrage.</summary>
+/// <remarks>
+/// CI-Anbieter GitHub Actions (#1435), ohne VCL und Open Tools API: Adressen
+/// der REST-API, Lesen der Antwort und Ablauf einer Abfrage. Das Netz kommt
+/// über IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
+/// - Job: "owner/repo" (alle Workflows) oder "owner/repo/&lt;Workflow&gt;" mit Datei
+///   oder Nummer des Workflows ("ci.yml"). Server: https://github.com (API auf
+///   api.github.com) oder GitHub Enterprise (API unter &lt;url&gt;/api/v3).
+/// - Lauf: .../actions/runs bzw. .../actions/workflows/&lt;wf&gt;/runs mit
+///   status=completed&amp;per_page=1, bei Multibranch dazu branch=&lt;Branch&gt;.
+///   Nummer = run_number, Ergebnis aus conclusion; ein Lauf, der (bei älteren
+///   Servern trotz Filter) nicht fertig ist, bleibt ohne Ergebnis. Keine Läufe
+///   = NotFound.
+/// - Testbericht: GitHub hat keinen; JUnit-Artefakte (ZIP) liest Atlas noch
+///   nicht, die Tests bleiben unbekannt (TestsKnown False).
+/// - Browser: die Läufe des Workflows (und Branches) aus der eingetragenen
+///   Adresse; die Seite eines einzelnen Laufs bräuchte seine Kennung, die nicht
+///   in die Build-Nummer passt.
+/// Öffentliche Repositorys lassen sich ohne Token lesen.</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.GitHubActions;
 
 interface
 
@@ -37,9 +39,12 @@ type
     class function ParseRuns(const AJson: string; out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError):
       Boolean; static;
     { IAtlasCiProvider }
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
   end;
 

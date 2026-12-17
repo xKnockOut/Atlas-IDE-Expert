@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Shell.QueryDialog;
-
-// Dialog „Abfrage bearbeiten“ (#1263) aus der Tabelle „Abfragen“ der Seite
-// Issue-Tracker (#1262): Name, Verbindung, Tracker-Projekt, Abfrage, Vorlagen
-// und der Knopf „Testen“.
-// - Vorlagen (Atlas.IDE.Tracker.Issues.Templates) je Anbieter der gewählten
-//   Verbindung (ohne Verbindung: aller Verbindungen), bei YouTrack in der
-//   erkannten Sprache, sonst Deutsch und Englisch.
-// - „Testen“ schickt die Abfrage samt Projekt einmal an den Tracker der
-//   gewählten Verbindung (ohne Verbindung: der ersten); das Netz macht der
-//   Aufrufer im Hintergrund (OnTest, höchstens 5 s), das Ergebnis kommt im
-//   Hauptthread über ShowResult. Ist der Dialog dann schon zu, verfällt es.
-// - ResultText: Meldung zur Ursache, Tipp auf die deutsche Vorlage und die
-//   tatsächlich gesendete Abfrage; nie das Token.
-// Reine VCL; gespeichert wird vom Aufrufer.
+﻿/// <summary>Dialog „Abfrage bearbeiten“: Name, Verbindung, Tracker-Projekt, Abfrage, Vorlagen und „Testen“.</summary>
+/// <remarks>
+/// Dialog „Abfrage bearbeiten“ (#1263) aus der Tabelle „Abfragen“ der Seite
+/// Issue-Tracker (#1262): Name, Verbindung, Tracker-Projekt, Abfrage, Vorlagen
+/// und der Knopf „Testen“.
+/// - Vorlagen (Atlas.IDE.Tracker.Issues.Templates) je Anbieter der gewählten
+///   Verbindung (ohne Verbindung: aller Verbindungen), bei YouTrack in der
+///   erkannten Sprache, sonst Deutsch und Englisch.
+/// - „Testen“ schickt die Abfrage samt Projekt einmal an den Tracker der
+///   gewählten Verbindung (ohne Verbindung: der ersten); das Netz macht der
+///   Aufrufer im Hintergrund (OnTest, höchstens 5 s), das Ergebnis kommt im
+///   Hauptthread über ShowResult. Ist der Dialog dann schon zu, verfällt es.
+/// - ResultText: Meldung zur Ursache, Tipp auf die deutsche Vorlage und die
+///   tatsächlich gesendete Abfrage; nie das Token.
+/// Reine VCL; gespeichert wird vom Aufrufer.</remarks>
+unit Atlas.IDE.Tracker.Shell.QueryDialog;
 
 interface
 
@@ -46,6 +47,7 @@ type
   private
     FDialog: TAtlasTrackerQueryDialog;
   public
+    /// <summary>Dialog, an den das Ergebnis des Tests geht; nil, sobald er weg ist.</summary>
     property Dialog: TAtlasTrackerQueryDialog read FDialog write FDialog;
   end;
 
@@ -74,22 +76,36 @@ type
     FLink: TAtlasQueryDialogLink;
     FLinkRef: IInterface;
     FTesting: Boolean;
+    /// <summary>Zeilen für Name, Verbindung, Projekt, Abfrage und Vorlage anlegen.</summary>
     procedure BuildFields;
+    /// <summary>Knopf „Testen“ und Ergebnisfeld anlegen.</summary>
     procedure BuildTest;
+    /// <summary>Knöpfe OK und Abbrechen unten anlegen und die Höhe des Dialogs setzen.</summary>
     procedure BuildButtons;
+    /// <summary>Auswahl der Verbindungen füllen („(alle)“ zuerst) und AConnection wählen.</summary>
     procedure FillConnections(const AConnection: string);
+    /// <summary>Zeile mit Beschriftung ACaption und Steuerelement AControl anfügen.</summary>
     function AddRow(const ACaption: string; AControl: TWinControl): TPanel;
+    /// <summary>Knopf mit ACaption und Klick AClick auf AParent anlegen.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AClick: TNotifyEvent): TButton;
     /// <summary>AProvider in die Liste; bei verschiedenen Sprachen desselben Anbieters gelten alle Vorlagen.</summary>
     class procedure AddProvider(var AProviders, ALanguages: TArray<string>; const AProvider, ALanguage: string);
       static;
+    /// <summary>Vorlagen zur gewählten Verbindung in die Auswahl füllen.</summary>
     procedure FillTemplates;
+    /// <summary>Knöpfe nach den Feldern freigeben; OK nur mit Name, Abfrage und freiem Namen.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Andere Verbindung: Vorlagen neu füllen.</summary>
     procedure ConnectionChange(Sender: TObject);
+    /// <summary>Gewählte Vorlage in das Feld Abfrage setzen.</summary>
     procedure TemplateChange(Sender: TObject);
+    /// <summary>„Testen“: Abfrage über die Verbindung im Hintergrund an den Tracker schicken.</summary>
     procedure TestClick(Sender: TObject);
+    /// <summary>Listen und fehlende Verbindung leeren.</summary>
     procedure ClearFields;
+    /// <summary>OK schließt den Dialog nur, wenn der Knopf frei ist.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Abbrechen schließt den Dialog.</summary>
     procedure CancelClick(Sender: TObject);
   public
     /// <summary>AConnections: Verbindungen in der Reihenfolge der Seite; ATaken: Namen der übrigen Abfragen.
@@ -119,7 +135,9 @@ type
     /// <summary>Modal; True mit geänderter AQuery bei OK.</summary>
     class function Execute(var AQuery: TAtlasTrackerQuery; const AConnections: TArray<TAtlasTrackerConnection>;
       const ATaken: TArray<string>; const AOnTest: TAtlasQueryTestEvent): Boolean; static;
+    /// <summary>Steuerelemente des Dialogs.</summary>
     property View: TAtlasQueryDialogView read FView;
+    /// <summary>Vorlagen zur gewählten Verbindung.</summary>
     property Templates: TArray<TAtlasTrackerTemplate> read FTemplates;
   end;
 

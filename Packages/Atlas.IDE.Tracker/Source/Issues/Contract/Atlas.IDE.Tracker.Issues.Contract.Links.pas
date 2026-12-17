@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Links;
-
-// Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen (#1279, #2128) für die Steuerung, ohne VCL:
-// In der IDE liefert sie das Hosting (Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs), ohne Fenster sind sie still.
+﻿/// <summary>Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen, ohne VCL.</summary>
+/// <remarks>
+/// Dialoge zu Verknüpfungen, Unteraufgaben und Sprint beim Beginnen (#1279, #2128) für die Steuerung, ohne VCL:
+/// In der IDE liefert sie das Hosting (Atlas.IDE.Tracker.Issues.Hosting.LinkDialogs), ohne Fenster sind sie still.
+/// </remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Links;
 
 interface
 
