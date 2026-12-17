@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Search.Find.Files;
-
-// Atlas-Suche über mehrere Dateien (#893, search.multiFile), ohne VCL und
-// Open Tools API:
-// - Sources: Dateien der Bereiche „Offene Dateien“, „Projekt“ und
-//   „Projektgruppe“, jede einmal (Groß-/Kleinschreibung egal), nur Quelltexte
-//   (.pas, .dpr, .dpk, .inc, .dfm, .fmx). Ungespeicherte Puffer der IDE haben
-//   Vorrang vor der Platte: Ihr Text kommt mit, die übrigen Dateien lädt Run.
-//   Mit Dateimasken (#2287) filtert Sources danach; die Endungsliste bleibt die Obergrenze.
-// - Run: sucht Datei für Datei mit der Suche der Leiste (ganzer Text als
-//   Bereich) und meldet jede Datei mit Treffern über AFound, sobald sie fertig
-//   ist; ACancelled bricht zwischen zwei Dateien ab. Run läuft in der IDE in
-//   einem eigenen Thread (Atlas.IDE.Search.Find.Hosting.FileSearch) und berührt dabei nur
-//   seine Argumente. Binäre Dateien (#0 im Text, etwa binäre Formulare) und
-//   nicht lesbare zählen als übersprungen.
-// - NextLocation: F3/Umschalt+F3 über Dateien: nach dem letzten Treffer der
-//   aktuellen Datei geht es mit dem ersten der nächsten Datei weiter, am Ende
-//   wieder von vorn (Umlauf).
-// Zeilen und Zeichen 0-basiert wie in Atlas.IDE.Search.Find.Matching.
+﻿/// <summary>Atlas-Suche über mehrere Dateien: Quellen der Bereiche und Suche Datei für Datei.</summary>
+/// <remarks>
+/// Atlas-Suche über mehrere Dateien (#893, search.multiFile), ohne VCL und
+/// Open Tools API:
+/// - Sources: Dateien der Bereiche „Offene Dateien“, „Projekt“ und
+///   „Projektgruppe“, jede einmal (Groß-/Kleinschreibung egal), nur Quelltexte
+///   (.pas, .dpr, .dpk, .inc, .dfm, .fmx). Ungespeicherte Puffer der IDE haben
+///   Vorrang vor der Platte: Ihr Text kommt mit, die übrigen Dateien lädt Run.
+///   Mit Dateimasken (#2287) filtert Sources danach; die Endungsliste bleibt die Obergrenze.
+/// - Run: sucht Datei für Datei mit der Suche der Leiste (ganzer Text als
+///   Bereich) und meldet jede Datei mit Treffern über AFound, sobald sie fertig
+///   ist; ACancelled bricht zwischen zwei Dateien ab. Run läuft in der IDE in
+///   einem eigenen Thread (Atlas.IDE.Search.Find.Hosting.FileSearch) und berührt dabei nur
+///   seine Argumente. Binäre Dateien (#0 im Text, etwa binäre Formulare) und
+///   nicht lesbare zählen als übersprungen.
+/// - NextLocation: F3/Umschalt+F3 über Dateien: nach dem letzten Treffer der
+///   aktuellen Datei geht es mit dem ersten der nächsten Datei weiter, am Ende
+///   wieder von vorn (Umlauf).
+/// Zeilen und Zeichen 0-basiert wie in Atlas.IDE.Search.Find.Matching.</remarks>
+unit Atlas.IDE.Search.Find.Files;
 
 interface
 
@@ -28,6 +29,7 @@ type
 
   TAtlasFileSearch = class
   public
+    /// <summary>Ist AFileName ein durchsuchbarer Quelltext (.pas, .dpr, .dpk, .inc, .dfm, .fmx)?</summary>
     class function IsSearchable(const AFileName: string): Boolean; static;
     /// <summary>Lädt eine Datei wie TAtlasIdeWorkspaceEdit.CurrentText für nicht geöffnete Dateien: Kodierung aus
     /// BOM bzw. "encoding" der nächsten atlas.json (#121). Aus jedem Thread aufrufbar.</summary>
@@ -53,7 +55,9 @@ type
     class function Run(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
       const ALoad: TAtlasSearchLoader; const ACancelled: TFunc<Boolean>;
       const AFound: TProc<TAtlasFileHits>; const ASearch: TAtlasSearchFileText): TAtlasFileSearchSummary; static;
+    /// <summary>Anzahl aller Treffer in AResults.</summary>
     class function HitCount(const AResults: TArray<TAtlasFileHits>): Integer; static;
+    /// <summary>Stelle der Datei AFileName in AResults (Groß/klein egal); -1 ohne.</summary>
     class function IndexOfFile(const AResults: TArray<TAtlasFileHits>; const AFileName: string): Integer; static;
     /// <summary>Nächster (ABackward: voriger) Treffer ab AFrom in AFileName über alle Dateien. False ohne
     /// Treffer. Liegt AFileName nicht in AResults, beginnt es mit der ersten bzw. letzten Datei.</summary>

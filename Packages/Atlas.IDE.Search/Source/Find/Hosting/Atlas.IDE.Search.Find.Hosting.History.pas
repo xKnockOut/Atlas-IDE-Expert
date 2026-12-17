@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.History;
-
-// Such- und Ersetzen-Verlauf der Atlas-Suchleiste (#893, search.history),
-// ohne VCL und Open Tools API:
-// - Remember: neuester Eintrag vorn; ein Text, den es schon gibt, rückt nach
-//   vorn statt doppelt zu stehen (Groß-/Kleinschreibung zählt, „Foo“ und
-//   „foo“ sind verschiedene Suchen). Höchstens Capacity Einträge; 0 = kein
-//   Verlauf (Remember merkt nichts, Step blättert nicht).
-// - Step: Pfeil hoch (AOlder) bzw. runter im Feld. Der erste Schritt nach
-//   oben merkt sich den getippten Text; unter den neuesten Eintrag hinab
-//   kommt er zurück. Remember und Reset beginnen von vorn.
-// - ToJson/FromJson: {"search": [...], "replace": [...], "masks": [...]} für die Datei
-//   %APPDATA%\Atlas\search-history.json (gespeichert über Neustarts). „masks“
-//   (Dateimasken, #2287) fehlt in älteren Dateien und ist dann leer.
+﻿/// <summary>Such- und Ersetzen-Verlauf der Suchleiste ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Such- und Ersetzen-Verlauf der Atlas-Suchleiste (#893, search.history),
+/// ohne VCL und Open Tools API:
+/// - Remember: neuester Eintrag vorn; ein Text, den es schon gibt, rückt nach
+///   vorn statt doppelt zu stehen (Groß-/Kleinschreibung zählt, „Foo“ und
+///   „foo“ sind verschiedene Suchen). Höchstens Capacity Einträge; 0 = kein
+///   Verlauf (Remember merkt nichts, Step blättert nicht).
+/// - Step: Pfeil hoch (AOlder) bzw. runter im Feld. Der erste Schritt nach
+///   oben merkt sich den getippten Text; unter den neuesten Eintrag hinab
+///   kommt er zurück. Remember und Reset beginnen von vorn.
+/// - ToJson/FromJson: {"search": [...], "replace": [...], "masks": [...]} für die Datei
+///   %APPDATA%\Atlas\search-history.json (gespeichert über Neustarts). „masks“
+///   (Dateimasken, #2287) fehlt in älteren Dateien und ist dann leer.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.History;
 
 interface
 
@@ -27,17 +28,23 @@ type
     // -1 = nicht beim Blättern; sonst Index des gezeigten Eintrags.
     FPosition: Integer;
     FTyped: string;
+    /// <summary>Setzt die Höchstzahl der Einträge (mindestens 0) und kürzt den Verlauf.</summary>
     procedure SetCapacity(AValue: Integer);
   public
+    /// <summary>Legt einen Verlauf mit höchstens ACapacity Einträgen an.</summary>
     constructor Create(ACapacity: Integer);
+    /// <summary>Merkt sich AText als neuesten Eintrag; doppelte rücken nach vorn.</summary>
     procedure Remember(const AText: string);
     /// <summary>Text nach einem Schritt; ACurrent ist der Text im Feld. Ohne weiteren Eintrag bleibt ACurrent.
     /// </summary>
     function Step(const ACurrent: string; AOlder: Boolean): string;
     /// <summary>Blättern beenden (Feld von Hand geändert).</summary>
     procedure Reset;
+    /// <summary>Leert den Verlauf.</summary>
     procedure Clear;
+    /// <summary>Einträge als JSON-Array, neuester vorn.</summary>
     function ToJson: TJSONArray;
+    /// <summary>Lädt die Einträge aus AValue (JSON-Array); andere Werte ergeben einen leeren Verlauf.</summary>
     procedure LoadFromJson(const AValue: TJSONValue);
     /// <summary>Neueste zuerst.</summary>
     property Items: TArray<string> read FItems;

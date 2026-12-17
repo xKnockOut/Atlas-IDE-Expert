@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Search.Shell.SettingsSection;
-
-// Abschnitte des Moduls Suche im Optionsdialog (#1456) auf den
-// Seiten „Units suchen“ und „Allgemein“.
-// - „Units suchen“: Modulschalter, Dialog „Units suchen“ (#777) und Suchleiste im Editor (#878, #893). Base behält
-//   auf dieser Seite nur „Datei und Symbol schnell öffnen“.
-// - „Allgemein“: Code-Abfragen (#1351).
+﻿/// <summary>Abschnitte des Moduls Suche im Optionsdialog auf den Seiten „Units suchen“ und „Allgemein“.</summary>
+/// <remarks>
+/// Abschnitte des Moduls Suche im Optionsdialog (#1456) auf den
+/// Seiten „Units suchen“ und „Allgemein“.
+/// - „Units suchen“: Modulschalter, Dialog „Units suchen“ (#777) und Suchleiste im Editor (#878, #893). Base behält
+///   auf dieser Seite nur „Datei und Symbol schnell öffnen“.
+/// - „Allgemein“: Code-Abfragen (#1351).</remarks>
+unit Atlas.IDE.Search.Shell.SettingsSection;
 
 interface
 
@@ -14,7 +15,9 @@ uses
 type
   TAtlasSearchUnitSearchSection = class(TAtlasSettingsSection)
   private
+    /// <summary>Baut die Schalter und Auswahllisten für „Units suchen“ auf.</summary>
     procedure BuildUnitSearch;
+    /// <summary>Baut die Einstellungen der Suchleiste im Editor auf.</summary>
     procedure BuildSearchBar;
   protected
     procedure BuildRows; override;

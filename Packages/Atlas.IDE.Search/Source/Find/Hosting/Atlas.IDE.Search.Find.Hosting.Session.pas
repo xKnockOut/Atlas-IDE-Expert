@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Session;
-
-// Zustand der Atlas-Suche im Editor (#877, #878, #893), geteilt von Leiste, Zeichner, Zähler, Suche über Dateien,
-// Schritten und Ersetzen: letzte Suche, offene Leiste, Stand beim Öffnen, Verlauf und die Suche über Dateien.
-// TAtlasIdeSearch (Commands) legt ihn in Install an und räumt ihn in Uninstall ab. Nur im Hauptthread.
+﻿/// <summary>Geteilter Zustand der Atlas-Suche im Editor: letzte Suche, Leiste, Verlauf und Suche über
+/// Dateien.</summary>
+/// <remarks>
+/// Zustand der Atlas-Suche im Editor (#877, #878, #893), geteilt von Leiste, Zeichner, Zähler, Suche über Dateien,
+/// Schritten und Ersetzen: letzte Suche, offene Leiste, Stand beim Öffnen, Verlauf und die Suche über Dateien.
+/// TAtlasIdeSearch (Commands) legt ihn in Install an und räumt ihn in Uninstall ab. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Session;
 
 interface
 
@@ -44,6 +46,7 @@ type
     Histories: TAtlasIdeSearchHistories;
     Files: TAtlasIdeSearchFilesState;
   public
+    /// <summary>Gibt AText über OnMessage aus, falls gesetzt.</summary>
     class procedure Say(const AText: string); static;
     /// <summary>Meldung in der Leiste bis zur nächsten Suche.</summary>
     class procedure Notice(const AText: string); static;
@@ -51,9 +54,13 @@ type
     class procedure Tell(const AText: string); static;
     /// <summary>Neue Suche für den Zeichner; der oberste Editor zeichnet neu.</summary>
     class procedure Repaint; static;
+    /// <summary>Ist eine Leiste offen und sichtbar?</summary>
     class function BarOpen: Boolean; static;
+    /// <summary>Text im Ersetzen-Feld der aktuellen Leiste; leer ohne Leiste.</summary>
     class function ReplaceText: string; static;
+    /// <summary>Speichert die Verläufe, falls es sie gibt.</summary>
     class procedure SaveHistories; static;
+    /// <summary>Schlüssel der Suche AQuery über Dateien.</summary>
     class function FilesKey(const AQuery: TAtlasSearchQuery): string; static;
     /// <summary>Gehört die Suche über Dateien (laufend oder fertig) zur letzten Suche?</summary>
     class function FilesCurrent: Boolean; static;

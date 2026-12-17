@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Hosting.Painter;
-
-// Zeichnen des Fensters „Units suchen“ (#777) aus TAtlasUnitSearchData:
-//   Kopf:    Suchfeld mit Filterchips aus der Tippsyntax, rechts Projekt /
-//            Ordner / Flach.
-//   Modus:   „Unit verwenden in <Unit>“ mit Umschalter interface /
-//            implementation (#786), „Formulare suchen“.
-//   Chips:   Herkunft und Art.
-//   Liste:   virtuell (nur sichtbare Zeilen), zwei Zeilen je Unit,
-//            Gruppenköpfe mit Trefferzahl und Pfeil.
-//   Vorschau rechts (TAtlasUnitSearchPreviewPainter), Aktionsleiste,
-//   Fußzeile mit Tasten und „n von m“.
-// Beim Zeichnen merkt sich der Painter, was wo liegt (HitAt).
+﻿/// <summary>Zeichnen des Fensters „Units suchen“ und seiner Vorschau aus dem Zustand des Fensters.</summary>
+/// <remarks>
+/// Zeichnen des Fensters „Units suchen“ (#777) aus TAtlasUnitSearchData:
+///   Kopf:    Suchfeld mit Filterchips aus der Tippsyntax, rechts Projekt /
+///            Ordner / Flach.
+///   Modus:   „Unit verwenden in &lt;Unit&gt;“ mit Umschalter interface /
+///            implementation (#786), „Formulare suchen“.
+///   Chips:   Herkunft und Art.
+///   Liste:   virtuell (nur sichtbare Zeilen), zwei Zeilen je Unit,
+///            Gruppenköpfe mit Trefferzahl und Pfeil.
+///   Vorschau rechts (TAtlasUnitSearchPreviewPainter), Aktionsleiste,
+///   Fußzeile mit Tasten und „n von m“.
+/// Beim Zeichnen merkt sich der Painter, was wo liegt (HitAt).</remarks>
+unit Atlas.IDE.Search.UnitSearch.Hosting.Painter;
 
 interface
 
@@ -44,21 +45,34 @@ type
     FAreas: TList<TAtlasUnitSearchHitArea>;
     FCanvas: TCanvas;
     FClient: TRect;
+    /// <summary>AValue (bei 96 dpi) skaliert.</summary>
     function S(AValue: Integer): Integer;
+    /// <summary>Merkt sich die Fläche ARect der Art AKind mit dem Wert AValue für HitAt.</summary>
     procedure AddArea(AKind: TAtlasUnitSearchHit; const ARect: TRect; AValue: Integer);
+    /// <summary>Zeichnet AText in ARect mit durchsichtigem Hintergrund.</summary>
     procedure Text(const AText: string; ARect: TRect; AFormat: Cardinal);
+    /// <summary>Setzt Füllung, Stift und Schrift des Canvas.</summary>
     procedure SetColors(AFill, APen, AFont: TAtlasColor);
+    /// <summary>Zeichnet einen Chip ab AX und rückt AX dahinter; passt er nicht vor ARight, entfällt er.</summary>
     procedure DrawChip(var AX: Integer; AY: Integer; const ACaption: string; AOn: Boolean; AValue: Integer;
       ARight: Integer);
     /// <summary>Umschalter Projekt / Ordner / Flach rechts im Kopf; Ergebnis: linker Rand.</summary>
     function DrawGroupingSwitch: Integer;
+    /// <summary>Zeichnet den Kopf: Suchfeld mit Akzentrahmen, getippte Filter als Chips und den Umschalter der
+    /// Gruppierung.</summary>
     procedure DrawHeader;
     /// <summary>Umschalter interface / implementation in ABar; Ergebnis: linker Rand.</summary>
     function DrawSectionSwitch(const ABar: TRect): Integer;
+    /// <summary>Zeichnet die Moduszeile mit ACaption und dem Umschalter interface / implementation; nicht im Modus
+    /// Suchen.</summary>
     procedure DrawMode(const ACaption: string);
+    /// <summary>Zeichnet die Chips für Herkunft und Art; ohne Filter nichts.</summary>
     procedure DrawChips;
+    /// <summary>Zeichnet die sichtbaren Zeilen der Liste; ohne Zeilen „wird geladen“ bzw. einen Strich.</summary>
     procedure DrawList;
+    /// <summary>Zeichnet die Zeile ARow in ARect: Auswahl, Gruppenkopf oder Eintrag.</summary>
     procedure DrawRow(ARow: Integer; const ARect: TRect);
+    /// <summary>Zeichnet einen Gruppenkopf mit Pfeil, Name und Trefferzahl.</summary>
     procedure DrawGroupRow(const ARow: TAtlasUnitRow; const ARect: TRect);
     /// <summary>Häkchen der Mehrfachauswahl; Ergebnis: linker Rand des Texts.</summary>
     function DrawCheck(ARow: Integer; const ARect: TRect; ALeft: Integer): Integer;
@@ -67,15 +81,21 @@ type
       AGap: Integer);
     /// <summary>Alter des Eintrags von „Zuletzt“ rechts vor den Abzeichen (#2288).</summary>
     procedure DrawAge(const AEntry: TAtlasUnitEntry; const ARect: TRect; var ARight: Integer);
+    /// <summary>Zeichnet rechts die Abzeichen eines Eintrags: Projekt, Art, uses bzw. Kreis und geöffnet.</summary>
     procedure DrawRowBadges(const ARow: TAtlasUnitRow; const ARect: TRect; var ARight: Integer);
+    /// <summary>Zeichnet die erste Zeile eines Eintrags: Name mit Treffern; schon in uses ausgegraut.</summary>
     procedure DrawNames(const AEntry: TAtlasUnitEntry; AInUses: Boolean; const ARect: TRect; ALeft, ARight: Integer);
+    /// <summary>Zeichnet die zweite Zeile eines Eintrags: Pfad, in der Mitte gekürzt.</summary>
     procedure DrawPath(const AEntry: TAtlasUnitEntry; const ARect: TRect; ALeft: Integer);
     /// <summary>Text mit hervorgehobenen Treffern, sonst in ABase; Ergebnis: rechter Rand des Gezeichneten.
     /// </summary>
     function DrawHighlighted(const AText: string; ARect: TRect; ABase: TAtlasColor): Integer;
+    /// <summary>Zeichnet die Aktionsleiste über der Fußzeile; ohne Aktionen nichts.</summary>
     procedure DrawActions;
+    /// <summary>Zeichnet die Fußzeile mit Tasten, „n von m“ und der Zahl der markierten Einträge.</summary>
     procedure DrawFooter;
   public
+    /// <summary>Legt den Zeichner für AData mit den Farben AColors an.</summary>
     constructor Create(AData: TAtlasUnitSearchData; const AColors: TAtlasColors);
     destructor Destroy; override;
     /// <summary>Alles außer der Vorschau auf ACanvas in AClient zeichnen; ACaption steht in der Modus-Zeile.
@@ -83,6 +103,7 @@ type
     procedure Paint(ACanvas: TCanvas; const AClient: TRect; const ACaption: string);
     /// <summary>Oberste Fläche an (X, Y) aus dem letzten Zeichnen.</summary>
     function HitAt(AX, AY: Integer; out AArea: TAtlasUnitSearchHitArea): Boolean;
+    /// <summary>Schriften des Zeichners.</summary>
     property Fonts: TAtlasUnitSearchFonts read FFonts;
     /// <summary>Farben; nach einem Themenwechsel neu gesetzt.</summary>
     property Colors: TAtlasColors read FColors write FColors;
@@ -93,24 +114,40 @@ type
   private
     FPainter: TAtlasUnitSearchPainter;
     FData: TAtlasUnitSearchData;
+    /// <summary>Canvas des Zeichners.</summary>
     function Canvas: TCanvas;
+    /// <summary>Daten der gezeigten Vorschau.</summary>
     function Preview: TAtlasUnitPreview;
+    /// <summary>Zeichnet die Kenndaten der Unit (Zeilen, Änderung, Git) ab ATop und rückt ATop dahinter.</summary>
     procedure DrawFacts(const AArea: TRect; var ATop: Integer);
+    /// <summary>Misst die Abschnitte, klappt ein, was nicht passt, und zeichnet sie ab ATop.</summary>
     procedure DrawSections(const AArea: TRect; ATop: Integer);
+    /// <summary>Zeichnet die Skizze des Formulars ab ATop und rückt ATop dahinter; ohne Formular nichts.</summary>
     procedure DrawSketch(var ATop: Integer; const AArea: TRect);
+    /// <summary>Höhe der Skizze bei der Breite AWidth; 0 ohne Formular.</summary>
     function SketchHeight(AWidth: Integer): Integer;
+    /// <summary>Hat die Vorschau Inhalt für den Abschnitt ASection?</summary>
     function SectionPresent(ASection: TAtlasPreviewSection): Boolean;
+    /// <summary>Überschrift des Abschnitts ASection.</summary>
     function SectionCaption(ASection: TAtlasPreviewSection): string;
+    /// <summary>Zeichnet die Überschrift des Abschnitts ASection mit Pfeil.</summary>
     procedure DrawSectionHead(ASection: TAtlasPreviewSection; const ARect: TRect);
     /// <summary>Zeichnet (ADraw) oder misst den Inhalt des Abschnitts; Ergebnis ist die Höhe.</summary>
     function SectionBody(ASection: TAtlasPreviewSection; const AArea: TRect; ADraw: Boolean): Integer;
+    /// <summary>Zeichnet (ADraw) oder misst den Pfad der Unit; Ergebnis ist die Höhe.</summary>
     function PathBody(const AArea: TRect; ADraw: Boolean): Integer;
+    /// <summary>Misst den umbrochenen Text AText (höchstens AMaxHeight) und zeichnet ihn mit ADraw; Ergebnis ist die
+    /// Höhe.</summary>
     function WrappedBody(const AText: string; const AArea: TRect; ADraw: Boolean; AMaxHeight: Integer;
       AFormat: Cardinal): Integer;
+    /// <summary>Zeichnet (ADraw) oder misst die exportierten Typen; Ergebnis ist die Höhe.</summary>
     function TypesBody(const AArea: TRect; ADraw: Boolean): Integer;
+    /// <summary>Zeichnet einen Typ mit Symbol und Namen bei ATop.</summary>
     procedure DrawType(const AType: TAtlasUnitType; const AArea: TRect; ATop: Integer);
   public
+    /// <summary>Legt den Zeichner der Vorschau für APainter und AData an.</summary>
     constructor Create(APainter: TAtlasUnitSearchPainter; AData: TAtlasUnitSearchData);
+    /// <summary>Zeichnet die Vorschau, falls sichtbar.</summary>
     procedure Paint;
   end;
 

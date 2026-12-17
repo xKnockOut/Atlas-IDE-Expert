@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Search.Find.BarLayout;
-
-// Umbruch der Suchleiste im Editor (#3552), ohne VCL: Die Suchzeile besteht aus Gruppen (Suchfeld mit Pfeilen und
-// Zähler, Optionen, Bereich, Knöpfe), die nebeneinander stehen, solange sie passen. Passt eine Gruppe nicht mehr
-// in die Zeile, beginnt sie eine neue; eine Gruppe bricht nie in sich um (sie behält ihre Reihenfolge). Zwischen
-// zwei Gruppen derselben Zeile steht ein Trennstrich, am Zeilenanfang keiner. Die Leiste
-// (Atlas.IDE.Search.Find.Hosting.Bar, über IAtlasFindLogic.BarPlaces) setzt danach Lage und Höhe.
+﻿/// <summary>Umbruch der Suchleiste im Editor: Gruppen nebeneinander, bis eine nicht mehr passt.</summary>
+/// <remarks>
+/// Umbruch der Suchleiste im Editor (#3552), ohne VCL: Die Suchzeile besteht aus Gruppen (Suchfeld mit Pfeilen und
+/// Zähler, Optionen, Bereich, Knöpfe), die nebeneinander stehen, solange sie passen. Passt eine Gruppe nicht mehr
+/// in die Zeile, beginnt sie eine neue; eine Gruppe bricht nie in sich um (sie behält ihre Reihenfolge). Zwischen
+/// zwei Gruppen derselben Zeile steht ein Trennstrich, am Zeilenanfang keiner. Die Leiste
+/// (Atlas.IDE.Search.Find.Hosting.Bar, über IAtlasFindLogic.BarPlaces) setzt danach Lage und Höhe.</remarks>
+unit Atlas.IDE.Search.Find.BarLayout;
 
 interface
 

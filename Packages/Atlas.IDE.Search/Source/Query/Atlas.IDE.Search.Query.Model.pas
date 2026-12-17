@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Search.Query.Model;
-
-// Fenster „Atlas-Abfrage“ (#1351), Kern ohne VCL und OTA:
-// - TAtlasQueryAnswer.Parse liest die Antwort von atlas/query ({"enabled",
-//   "root", "format": "json", "data"} mit den Daten aus TQueryOutput.Json des
-//   Servers): Spalten, Zeilen mit Werten, Datei, Zeile und Spalte (1-basiert),
-//   Kennzeichen „erschlossen“ (#1119), Gesamtzahl, Laufzeit, Fehler mit Spalte
-//   und Vorschlag.
-// - Sort sortiert nach einer Spalte (Zahlen als Zahl, Text ohne Groß-/
-//   Kleinschreibung, Zeilen ohne Wert zuletzt) und bei Gleichstand eindeutig
-//   nach Pfad, Zeile, Spalte und der Reihenfolge des Servers. Csv schreibt wie
-//   der Server (Semikolon, Kopfzeile mit path und inferred).
-// - TAtlasQueryCatalog liest atlas/queryCatalog: Mengen mit Feldern und
-//   Prädikaten, Schlüsselwörter, gespeicherte Abfragen.
-// - TAtlasQueryCompletion schlägt an der Schreibmarke Mengen, Felder,
-//   Prädikate, Schlüsselwörter und gespeicherte Abfragen (@name) vor.
-//   Hinter inherits, implements, calls und has attribute kommen Namen aus der
-//   Symbolsuche des Servers (SymbolPredicate, SymbolNames).
-// - TAtlasSavedQueries baut den Eintrag für „Als Regel speichern …“: die Liste
-//   queries aus atlas.json mit dem neuen bzw. ersetzten Eintrag.
-// - TAtlasQueryRequest baut die Parameter von atlas/query und
-//   atlas/queryCatalog.
+﻿/// <summary>Kern der Atlas-Abfrage ohne VCL und OTA: Antwort, Sortierung, CSV, Katalog und Vervollständigung.</summary>
+/// <remarks>
+/// Fenster „Atlas-Abfrage“ (#1351), Kern ohne VCL und OTA:
+/// - TAtlasQueryAnswer.Parse liest die Antwort von atlas/query ({"enabled",
+///   "root", "format": "json", "data"} mit den Daten aus TQueryOutput.Json des
+///   Servers): Spalten, Zeilen mit Werten, Datei, Zeile und Spalte (1-basiert),
+///   Kennzeichen „erschlossen“ (#1119), Gesamtzahl, Laufzeit, Fehler mit Spalte
+///   und Vorschlag.
+/// - Sort sortiert nach einer Spalte (Zahlen als Zahl, Text ohne Groß-/
+///   Kleinschreibung, Zeilen ohne Wert zuletzt) und bei Gleichstand eindeutig
+///   nach Pfad, Zeile, Spalte und der Reihenfolge des Servers. Csv schreibt wie
+///   der Server (Semikolon, Kopfzeile mit path und inferred).
+/// - TAtlasQueryCatalog liest atlas/queryCatalog: Mengen mit Feldern und
+///   Prädikaten, Schlüsselwörter, gespeicherte Abfragen.
+/// - TAtlasQueryCompletion schlägt an der Schreibmarke Mengen, Felder,
+///   Prädikate, Schlüsselwörter und gespeicherte Abfragen (@name) vor.
+///   Hinter inherits, implements, calls und has attribute kommen Namen aus der
+///   Symbolsuche des Servers (SymbolPredicate, SymbolNames).
+/// - TAtlasSavedQueries baut den Eintrag für „Als Regel speichern …“: die Liste
+///   queries aus atlas.json mit dem neuen bzw. ersetzten Eintrag.
+/// - TAtlasQueryRequest baut die Parameter von atlas/query und
+///   atlas/queryCatalog.</remarks>
+unit Atlas.IDE.Search.Query.Model;
 
 interface
 
@@ -96,18 +97,28 @@ type
   /// <summary>IAtlasQueryModel über die Klassen dieser Unit; erzeugt die Shell.</summary>
   TAtlasQueryModel = class(TInterfacedObject, IAtlasQueryModel)
   public
+    /// <inheritdoc/>
     function ParseAnswer(const AJson: string; out AAnswer: TAtlasQueryAnswer): Boolean;
+    /// <inheritdoc/>
     procedure SortAnswer(var AAnswer: TAtlasQueryAnswer; AColumn: Integer; ADescending: Boolean);
+    /// <inheritdoc/>
     function AnswerCsv(const AAnswer: TAtlasQueryAnswer): string;
+    /// <inheritdoc/>
     function ParseCatalog(const AJson: string; out ACatalog: TAtlasQueryCatalog): Boolean;
+    /// <inheritdoc/>
     function Suggest(const ACatalog: TAtlasQueryCatalog; const AText: string; ACursor: Integer;
       out AStart: Integer): TArray<TAtlasQuerySuggestion>;
+    /// <inheritdoc/>
     function SymbolPredicate(const AText: string; ACursor: Integer; out AStart: Integer;
       out APrefix, APredicate: string): Boolean;
+    /// <inheritdoc/>
     function ValidName(const AName: string): Boolean;
+    /// <inheritdoc/>
     function WithQuery(const AExisting: string; const AQuery: TAtlasSavedQuery;
       const ASeverity, AMessage: string): string;
+    /// <inheritdoc/>
     function QueryParams(const AUri, AQuery: string; ALimit: Integer): string;
+    /// <inheritdoc/>
     function CatalogParams(const AUri: string): string;
   end;
 
