@@ -295,22 +295,6 @@ begin
   Result := TOrdinalConstants.Evaluate(FTokens, mFirst, mLast, mLookup, AValue);
 end;
 
-/// <summary>Zahl der Werte von ALow..AHigh (AHigh &gt;= ALow), höchstens cTypeSizeCap; ohne Überlauf auch über alle
-/// Int64 (array[0..High(Int64)], #3990).</summary>
-function ElementCount(ALow, AHigh: Int64): Int64;
-begin
-  // Bei verschiedenen Vorzeichen der Grenzen liefe schon AHigh - ALow über.
-  if (ALow < 0) and (AHigh > High(Int64) + ALow) then
-  begin
-    Exit(cTypeSizeCap);
-  end;
-  Result := AHigh - ALow;
-  if Result >= cTypeSizeCap then
-  begin
-    Exit(cTypeSizeCap);
-  end;
-  Result := Result + 1;
-end;
 
 function TTypeSizes.Count(AIndexType: TSyntaxNode; out AExact: Boolean): Int64;
 var
@@ -324,10 +308,8 @@ begin
       if (AIndexType.ChildCount = 2) and Evaluate(AIndexType[0], mLow) and Evaluate(AIndexType[1], mHigh) then
       begin
         AExact := True;
-        if mHigh >= mLow then
-        begin
-          Result := ElementCount(mLow, mHigh);
-        end;
+        // Ohne Überlauf auch über alle Int64 (array[0..High(Int64)], #3990, #4083).
+        Result := TOrdinalConstants.RangeCount(mLow, mHigh, cTypeSizeCap);
       end;
     TSyntaxKind.TypeReference:
       Result := CountOfName(AIndexType.Name, AExact);

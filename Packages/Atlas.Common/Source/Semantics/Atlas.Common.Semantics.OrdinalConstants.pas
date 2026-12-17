@@ -55,6 +55,9 @@ type
       out ASize: Integer): Boolean; static;
     /// <summary>Wert eines Zahl-Tokens (dezimal, $, %, &amp;); False bei Gleitkomma.</summary>
     class function TryNumber(const AText: string; out AValue: Int64): Boolean; static;
+    /// <summary>Zahl der Werte von ALow..AHigh, höchstens ACap (ACap &gt;= 0); 0, wenn AHigh &lt; ALow. Ohne
+    /// Überlauf auch über mehr als High(Int64) Werte wie Low(Int64)..High(Int64) (#4083).</summary>
+    class function RangeCount(ALow, AHigh, ACap: Int64): Int64; static;
   end;
 
 implementation
@@ -997,4 +1000,24 @@ begin
   end;
 end;
 
+class function TOrdinalConstants.RangeCount(ALow, AHigh, ACap: Int64): Int64;
+begin
+  if AHigh < ALow then
+  begin
+    Exit(0);
+  end;
+  // Bei verschiedenen Vorzeichen der Grenzen liefe schon AHigh - ALow über.
+  if (ALow < 0) and (AHigh > High(Int64) + ALow) then
+  begin
+    Exit(ACap);
+  end;
+  Result := AHigh - ALow;
+  if Result >= ACap then
+  begin
+    Exit(ACap);
+  end;
+  Result := Result + 1;
+end;
+
 end.
+

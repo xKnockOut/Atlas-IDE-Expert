@@ -79,6 +79,8 @@ type
     [Test]
     [Category('Benchmark')]
     procedure LargeConstantArraysStayFast;
+    [Test]
+    procedure HugeSubrangesDoNotOverflow;
   end;
 
   [TestFixture]
@@ -630,7 +632,24 @@ begin
   mFound := nil;
 end;
 
+procedure TConstantInitializerMismatchTests.HugeSubrangesDoNotOverflow;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  // Mehr als High(Int64) Werte (#4083): High - Low + 1 lief über. Solche Typen meldet type-too-large (wie E2100);
+  // die Zahl der Werte passt in keine Meldung, die Regel schweigt.
+  mFound := InitFindings('unit Riesig;'#10'interface'#10'const'#10 +
+    '  Halb: array[-1..High(Int64)] of Byte = (1);'#10 +
+    '  Voll: array[Low(Int64)..High(Int64)] of Byte = (1);'#10 +
+    '  Rand: array[0..High(Int64)] of Byte = (1);'#10 +
+    '  Klein: array[0..1] of Byte = (1);'#10'implementation'#10'end.');
+  Assert.AreEqual(1, Integer(Length(mFound)), Messages(mFound));
+  Assert.AreEqual('0..1 hat 2 Werte, die Konstante 1 Eintrag (wie E2072).', mFound[0].Message);
+end;
+
+
 { TCaseSelectorNotOrdinalTests }
+
 
 function CaseFindings(const ASource: string): TArray<TRuleFinding>; overload;
 begin

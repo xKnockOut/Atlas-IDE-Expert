@@ -449,7 +449,13 @@ begin
   // Bis 256 Werte, Byte, Char (dcc warnt dort nur), Aufzählungen.
   Silent(Werte('type'#10'  TBytes8 = set of 0..255;'#10'  TZahlen = set of Byte;'#10'  TZeichen = set of Char;'#10 +
     '  TFarbe = (Rot, Gruen);'#10'  TFarben = set of TFarbe;'#10'  TKlein = set of 1..256;'#10, ''));
+  // Ab High(Int64) Werten liefe High - Low + 1 über (#4083).
+  Assert.AreEqual('set of 0..High(Int64) hat mehr als 4294967296 Werte; eine Menge darf höchstens 256 Elemente ' +
+    'haben (wie E2028).', OnlyMessage(Werte('type'#10'  TRiesig = set of 0..High(Int64);'#10, '')));
+  Assert.AreEqual('set of -1..High(Int64) hat mehr als 4294967296 Werte; eine Menge darf höchstens 256 Elemente ' +
+    'haben (wie E2028).', OnlyMessage(Werte('type'#10'  TVoll = set of -1..High(Int64);'#10, '')));
 end;
+
 
 procedure TConstantExpressionErrorTests.RttiVisibilityWithNumbers;
 var

@@ -38,6 +38,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.FlowSignatures,
   Atlas.Common.Semantics.NameResolver,
+  Atlas.Common.Semantics.OrdinalConstants,
   Atlas.Common.Semantics.ResolvedSignatures,
   Atlas.Common.Configuration.RuleOptions,
   Rules.Derived,
@@ -356,19 +357,32 @@ begin
   end;
 end;
 
-/// <summary>array[A..B] of T mit Zahlen als Grenzen: ATypeNode wird T, ACount die Anzahl der Elemente.</summary>
-function ArrayElement(var ATypeNode: TSyntaxNode; out ACount: Integer): Boolean;
+/// <summary>AValue, höchstens MaxInt: Größen sind Untergrenzen; darüber liefe Integer über (#4083).</summary>
+function CappedSize(AValue: Int64): Integer;
+begin
+  if AValue > MaxInt then
+  begin
+    Exit(MaxInt);
+  end;
+  Result := Integer(AValue);
+
+end;
+
+/// <summary>array[A..B] of T mit Zahlen als Grenzen: ATypeNode wird T, ACount die Anzahl der Elemente (höchstens
+/// MaxInt).</summary>
+function ArrayElement(var ATypeNode: TSyntaxNode; out ACount: Int64): Boolean;
 var
   mBounds: TSyntaxNode;
-  mLow, mHigh: Integer;
+  mLow, mHigh: Int64;
 begin
   ACount := 0;
   mBounds := ATypeNode.FindChild(TSyntaxKind.SubrangeType);
-  Result := (mBounds <> nil) and (mBounds.ChildCount = 2) and TryStrToInt(mBounds[0].Name, mLow) and
-    TryStrToInt(mBounds[1].Name, mHigh) and (ATypeNode[ATypeNode.ChildCount - 1].Kind = TSyntaxKind.TypeReference);
+  Result := (mBounds <> nil) and (mBounds.ChildCount = 2) and TryStrToInt64(mBounds[0].Name, mLow) and
+    TryStrToInt64(mBounds[1].Name, mHigh) and (ATypeNode[ATypeNode.ChildCount - 1].Kind = TSyntaxKind.TypeReference);
   if Result then
   begin
-    ACount := mHigh - mLow + 1;
+    // High - Low + 1 lief in Integer ab array[0..MaxInt] über (#4083).
+    ACount := TOrdinalConstants.RangeCount(mLow, mHigh, MaxInt);
     ATypeNode := ATypeNode[ATypeNode.ChildCount - 1];
   end;
 end;
@@ -378,7 +392,8 @@ function FieldSize(const AText: string; AField: TSyntaxNode; const ARecords: TDi
   ADepth: Integer): Integer;
 var
   mTypeNode: TSyntaxNode;
-  mCount, mSize: Integer;
+  mSize: Integer;
+  mCount: Int64;
 begin
   Result := -1;
   if AField.ChildCount = 0 then
@@ -396,7 +411,7 @@ begin
     mSize := TypeSize(AText, Trim(NodeText(AText, mTypeNode)), ARecords, ADepth);
     if mSize >= 0 then
     begin
-      Result := mSize * mCount * Length(AField.Name.Split([',']));
+      Result := CappedSize(CappedSize(mSize * mCount) * Int64(Length(AField.Name.Split([',']))));
     end;
   end;
 end;
@@ -423,7 +438,8 @@ begin
       begin
         Exit(-1);
       end;
-      Inc(Result, mSize);
+      Result := CappedSize(Int64(Result) + mSize);
+
     end;
   end;
 end;

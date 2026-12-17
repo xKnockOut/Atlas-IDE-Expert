@@ -1,0 +1,2 @@
+﻿### Behoben
+- Prüfregeln constant-initializer-mismatch, constant-expression-error (Menge zu groß) und managed-param-without-const: Teilbereiche mit sehr weiten Grenzen wie `array[-1..High(Int64)]`, `set of 0..High(Int64)` oder `array[0..2147483647]` im Record ließen die Elementzahl überlaufen; die Prüfung der Unit brach mit EIntOverflow ab bzw. rechnete falsch. Die Elementzahl kommt jetzt aus einer gemeinsamen Hilfsfunktion ohne Überlauf (#4083)

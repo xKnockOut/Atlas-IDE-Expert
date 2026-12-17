@@ -88,6 +88,8 @@ type
     [Test]
     procedure ManagedParamOptions;
     [Test]
+    procedure ManagedParamHugeArrayFields;
+    [Test]
     procedure ManagedParamCallsFromIndex;
     /// <summary>#1898: Routine aus dem interface-Teil, die eine andere Unit einer Methodenreferenz zuweist.
     /// </summary>
@@ -712,7 +714,26 @@ begin
   Assert.AreEqual(StringReplace(mSource, 'M(S:', 'M(const S:', []), Fixed(mSource, ManagedFindings(mSource)[0]));
 end;
 
+procedure TPerformanceRulesTests.ManagedParamHugeArrayFields;
+const
+  cHeader = 'procedure P(A: TLang; B: TBreit)';
+var
+  mSource: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  // Elementzahl und Größe liefen in Integer über (#4083); die Größe ist eine Untergrenze und bleibt groß.
+  mSource := 'unit U;'#10'interface'#10'type'#10'  TLang = record'#10'    Werte: array[0..2147483647] of Byte;'#10 +
+    '  end;'#10'  TBreit = record'#10'    Werte: array[0..299999999] of Int64;'#10'    Mehr, Noch: TLang;'#10 +
+    '  end;'#10 + cHeader + ';'#10'implementation'#10 + cHeader + ';'#10'begin'#10 +
+    '  Writeln(A.Werte[0] + B.Werte[0]);'#10'end;'#10'end.';
+  mFindings := ManagedFindings(mSource);
+  Assert.AreEqual(1, Integer(Length(mFindings)));
+  Assert.AreEqual('A und B werden nicht verändert; mit const entfällt die Kopie.', mFindings[0].Message);
+end;
+
+
 procedure TPerformanceRulesTests.ManagedParamOptions;
+
 var
   mSource: string;
   mFindings: TArray<TRuleFinding>;
