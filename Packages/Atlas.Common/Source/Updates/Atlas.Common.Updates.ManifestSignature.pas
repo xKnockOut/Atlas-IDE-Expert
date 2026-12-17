@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Updates.ManifestSignature;
-
-// Platform-Feature "Updates" (#1519), Root: Echtheit der Versionsdatei. Der
-// Release signiert atlas-version.json mit einem eigenen Schlüssel (ECDSA P-256
-// über SHA-256, unabhängig von einem Code-Signing-Zertifikat) und legt die
-// Signatur als <Versionsdatei>.sig daneben: 128 Hexziffern, r und s je 32
-// Byte (Tools/Sign-VersionFile.ps1). Die öffentlichen Schlüssel stehen hier,
-// zwei, damit ein neuer Schlüssel ausgeliefert werden kann, bevor der Release
-// mit ihm signiert (Anlegen und Wechsel in docs/Release.md).
-// Geprüft wird, bevor die Versionsdatei ausgewertet wird, also vor jedem
-// Download und auch vor dem Bau aus dem Quelltext.
+﻿/// <summary>Prüft die ECDSA-Signatur der Versionsdatei atlas-version.json mit den eingebauten öffentlichen Schlüsseln
+/// (#1519).</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: Echtheit der Versionsdatei. Der
+/// Release signiert atlas-version.json mit einem eigenen Schlüssel (ECDSA P-256
+/// über SHA-256, unabhängig von einem Code-Signing-Zertifikat) und legt die
+/// Signatur als &lt;Versionsdatei&gt;.sig daneben: 128 Hexziffern, r und s je 32
+/// Byte (Tools/Sign-VersionFile.ps1). Die öffentlichen Schlüssel stehen hier,
+/// zwei, damit ein neuer Schlüssel ausgeliefert werden kann, bevor der Release
+/// mit ihm signiert (Anlegen und Wechsel in docs/Release.md).
+/// Geprüft wird, bevor die Versionsdatei ausgewertet wird, also vor jedem
+/// Download und auch vor dem Bau aus dem Quelltext.</remarks>
+unit Atlas.Common.Updates.ManifestSignature;
 
 interface
 

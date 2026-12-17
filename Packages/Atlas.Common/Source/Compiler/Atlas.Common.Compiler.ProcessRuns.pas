@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Compiler.ProcessRuns;
-
-// Gemeinsame Teile der Prozessläufer unter Windows und Linux (ICompilerProcess):
-// laufende Prozesse für Cancel verfolgen und die Ausgabe zeilenweise weiterreichen.
-// Was einen Prozess startet, liest und beendet, bleibt beim Läufer der Plattform.
+﻿/// <summary>Gemeinsame Teile der Prozessläufer für den Compiler unter Windows und Linux: laufende Prozesse für Cancel,
+/// Ausgabe zeilenweise.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Prozessläufer unter Windows und Linux (ICompilerProcess):
+/// laufende Prozesse für Cancel verfolgen und die Ausgabe zeilenweise weiterreichen.
+/// Was einen Prozess startet, liest und beendet, bleibt beim Läufer der Plattform.</remarks>
+unit Atlas.Common.Compiler.ProcessRuns;
 
 interface
 
@@ -23,12 +25,16 @@ type
     FRunning: TList<T>;
     FCancelled: Boolean;
   public
+    /// <summary>Leere Liste laufender Prozesse, nicht abgebrochen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Merkt sich AProcess für Cancel; False, wenn Cancel schon lief (der Aufrufer beendet den Prozess
     /// dann selbst).</summary>
     function Track(const AProcess: T): Boolean;
+    /// <summary>Nimmt einen beendeten Prozess aus der Liste (threadsicher); ein unbekannter Prozess ist kein
+    /// Fehler.</summary>
     procedure Untrack(const AProcess: T);
+    /// <summary>True, wenn seit dem Anlegen abgebrochen wurde (threadsicher).</summary>
     function WasCancelled: Boolean;
     /// <summary>Merkt den Abbruch und ruft AStop für jeden laufenden Prozess, unter der Sperre: Run entfernt einen
     /// Prozess erst (Untrack), bevor es ihn freigibt.</summary>

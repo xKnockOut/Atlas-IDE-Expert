@@ -1,21 +1,23 @@
-﻿unit Atlas.Common.Compiler.TwinPlan;
-
-// Ablaufplan des Bau-Zwillings (#2303), Kern ohne IDE, Prozesse und Dateisystem: Atlas baut die Projektgruppe im
-// Hintergrund und zeigt das Ergebnis, ohne die eigene IDE zu blockieren. Hier liegt, was sich ohne Delphi
-// prüfen lässt:
-// - Way wählt den Weg nach dem Compiler der Installation: Kommandozeilen-Compiler (dcc/MSBuild in eigenem
-//   Prozess) oder, wo es ihn nicht gibt (Starter, Community), die zweite IDE im eigenen Registry-Profil wie
-//   Tools/Build-Ide.ps1, wenn die Einstellung sie erlaubt; sonst keiner, mit dem Grund des Compilers.
-// - ParseTargets/ParseTrigger lesen build.twin.targets (z. B. "Win64/Debug") und build.twin.trigger
-//   (manual, commit, idle).
-// - TTwinPlan ordnet die Schritte: je Ziel die Projekte in der Reihenfolge der .groupproj, danach das
-//   Testprojekt (mit dem ersten Ziel). Fehlschlag eines Projekts: Projekte, die davon abhängen, werden
-//   übersprungen (ohne Abhängigkeitsauskunft: alle späteren Projekte desselben Ziels; das Testprojekt hängt von
-//   allen ab). Ergebnis je Schritt nach der 0/0/0-Regel (Fehler, Warnungen, Hinweise) und Tests bestanden/gesamt.
-// - TTwinCoordinator entscheidet bei einem Auslöser: gleicher Stand wie der laufende oder letzte Lauf → nichts
-//   tun; anderer Stand während eines Laufs → abbrechen und neu starten; sonst starten. Der Stand
-//   (TTwinSnapshot.Key) besteht aus dem Commit und den Prüfsummen der geänderten Dateien.
-// Abhängigkeiten zwischen Projekten kennt der Aufrufer (Requires der Packages); er reicht sie als Funktion.
+﻿/// <summary>Ablaufplan des Bau-Zwillings (#2303) ohne IDE, Prozesse und Dateisystem: Wahl des Wegs und Ablauf des
+/// Hintergrundbaus.</summary>
+/// <remarks>
+/// Ablaufplan des Bau-Zwillings (#2303), Kern ohne IDE, Prozesse und Dateisystem: Atlas baut die Projektgruppe im
+/// Hintergrund und zeigt das Ergebnis, ohne die eigene IDE zu blockieren. Hier liegt, was sich ohne Delphi
+/// prüfen lässt:
+/// - Way wählt den Weg nach dem Compiler der Installation: Kommandozeilen-Compiler (dcc/MSBuild in eigenem
+///   Prozess) oder, wo es ihn nicht gibt (Starter, Community), die zweite IDE im eigenen Registry-Profil wie
+///   Tools/Build-Ide.ps1, wenn die Einstellung sie erlaubt; sonst keiner, mit dem Grund des Compilers.
+/// - ParseTargets/ParseTrigger lesen build.twin.targets (z. B. "Win64/Debug") und build.twin.trigger
+///   (manual, commit, idle).
+/// - TTwinPlan ordnet die Schritte: je Ziel die Projekte in der Reihenfolge der .groupproj, danach das
+///   Testprojekt (mit dem ersten Ziel). Fehlschlag eines Projekts: Projekte, die davon abhängen, werden
+///   übersprungen (ohne Abhängigkeitsauskunft: alle späteren Projekte desselben Ziels; das Testprojekt hängt von
+///   allen ab). Ergebnis je Schritt nach der 0/0/0-Regel (Fehler, Warnungen, Hinweise) und Tests bestanden/gesamt.
+/// - TTwinCoordinator entscheidet bei einem Auslöser: gleicher Stand wie der laufende oder letzte Lauf → nichts
+///   tun; anderer Stand während eines Laufs → abbrechen und neu starten; sonst starten. Der Stand
+///   (TTwinSnapshot.Key) besteht aus dem Commit und den Prüfsummen der geänderten Dateien.
+/// Abhängigkeiten zwischen Projekten kennt der Aufrufer (Requires der Packages); er reicht sie als Funktion.</remarks>
+unit Atlas.Common.Compiler.TwinPlan;
 
 interface
 
@@ -42,6 +44,7 @@ type
   TTwinTarget = record
     Platform: string;
     Configuration: string;
+    /// <summary>Ziel als "Plattform/Konfiguration", etwa "Win64/Debug".</summary>
     function Text: string;
   end;
 
@@ -80,16 +83,24 @@ type
   private
     FSteps: TArray<TTwinStep>;
     FDepends: TTwinDependsFunc;
+    /// <summary>True, wenn AProject direkt oder über andere Projekte von AOther abhängt; höchstens 32 Stufen tief, ohne
+    /// Auskunft über Abhängigkeiten False.</summary>
     function DependsOn(const AProject, AOther: string; ALevel: Integer): Boolean;
+    /// <summary>Überspringt nach dem Fehlschlag des Schritts AFailed alle noch wartenden späteren Schritte, die davon
+    /// abhängen: das Testprojekt immer, sonst Schritte desselben Ziels, die von dem Projekt abhängen (ohne Auskunft
+    /// alle).</summary>
     procedure SkipDependents(AFailed: Integer);
   public
     /// <summary>AProjects in Gruppenreihenfolge, ATargets mindestens eines; ATests = '' ohne Testprojekt.</summary>
     constructor Create(const AProjects: TArray<string>; const ATargets: TArray<TTwinTarget>; const ATests: string;
       const ADepends: TTwinDependsFunc);
+    /// <summary>Zahl der Schritte im Plan.</summary>
     function Count: Integer;
+    /// <summary>Schritt AIndex (ab 0) als Kopie.</summary>
     function Step(AIndex: Integer): TTwinStep;
     /// <summary>Index des nächsten Schritts, der noch läuft oder ansteht; False, wenn alles erledigt ist.</summary>
     function Next(out AIndex: Integer): Boolean;
+    /// <summary>Setzt Schritt AIndex auf Running.</summary>
     procedure Start(AIndex: Integer);
     /// <summary>Ergebnis eines Übersetzens; Fehler lassen abhängige Projekte entfallen.</summary>
     procedure Report(AIndex, AErrors, AWarnings, AHints: Integer; ADurationMs: Int64);
@@ -97,6 +108,8 @@ type
     procedure ReportTests(AIndex, APassed, ATotal: Integer; ADurationMs: Int64);
     /// <summary>Offene Schritte als abgebrochen markieren (neuer Auslöser, Ende der IDE).</summary>
     procedure Cancel;
+    /// <summary>Zusammenfassung über alle Schritte: Zahl je Ausgang und ob der Plan vollständig durchgelaufen ist
+    /// (keiner wartend, laufend oder abgebrochen).</summary>
     function Summary: TTwinSummary;
   end;
 
@@ -113,6 +126,8 @@ type
     procedure Finished;
     /// <summary>Wie Finished, aber der Lauf wurde abgebrochen: derselbe Stand darf wieder gestartet werden.</summary>
     procedure Aborted;
+    /// <summary>True, solange ein Lauf zum gemerkten Stand läuft (zwischen Start durch Trigger und Finished bzw.
+    /// Aborted).</summary>
     property Running: Boolean read FRunning;
   end;
 
@@ -133,6 +148,7 @@ type
     class function ParseTargets(const AEntries: TArray<string>): TArray<TTwinTarget>; static;
     /// <summary>manual, commit oder idle (ohne Groß-/Kleinschreibung); sonst manual.</summary>
     class function ParseTrigger(const AText: string): TTwinTrigger; static;
+    /// <summary>Schlüssel des Auslösers für Protokoll und Einstellungen: "manual", "commit" oder "idle".</summary>
     class function TriggerText(ATrigger: TTwinTrigger): string; static;
     /// <summary>Urteil nach der 0/0/0-Regel.</summary>
     class function VerdictOf(AErrors, AWarnings, AHints: Integer): TTwinVerdict; static;

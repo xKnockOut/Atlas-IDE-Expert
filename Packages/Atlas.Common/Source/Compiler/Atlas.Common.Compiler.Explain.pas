@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Compiler.Explain;
-
-// Compilermeldungen an ihrer Stelle erklären (#2621, #2618): Die eine Server-Funktion hinter dem MCP-Werkzeug
-// explain_compiler_message und dem Dialog „Erklären“ im Plugin (atlas.server.explainCompilerMessage). Je Meldung die
-// allgemeine Erklärung aus TCompilerMessageCatalog, die Fallen (zuerst die mit Merkmal an der Stelle: erst die des
-// Projekts aus compiler.trapCatalog, dann die eingebauten aus TCompilerPitfalls, danach die weiteren Ursachen), die
-// Atlas-Regeln, die die Meldung schon beim Tippen bringen, und eine Korrektur, wenn sie sicher ist. Folgefehler
-// (E2250 nach E2003/E2010 in derselben Datei) sind markiert. Steht der Name aus der Meldung nicht mehr in ihrer Zeile,
-// weil die Datei seit dem Build geändert wurde, sucht die Funktion ihn in der Nähe und sagt das.
-// Was die Funktion vom Host braucht (Quelltext, sichere Korrekturen, Regeln mit Meldungsnummer), kommt als
-// Methodenreferenz herein; sie kennt weder Editing noch Rules.
+﻿/// <summary>Erklärt Compilermeldungen an ihrer Stelle (#2621, #2618): Katalogtext, Fallen, vorwegnehmende Atlas-Regeln
+/// und sichere Korrektur.</summary>
+/// <remarks>
+/// Compilermeldungen an ihrer Stelle erklären (#2621, #2618): Die eine Server-Funktion hinter dem MCP-Werkzeug
+/// explain_compiler_message und dem Dialog „Erklären“ im Plugin (atlas.server.explainCompilerMessage). Je Meldung die
+/// allgemeine Erklärung aus TCompilerMessageCatalog, die Fallen (zuerst die mit Merkmal an der Stelle: erst die des
+/// Projekts aus compiler.trapCatalog, dann die eingebauten aus TCompilerPitfalls, danach die weiteren Ursachen), die
+/// Atlas-Regeln, die die Meldung schon beim Tippen bringen, und eine Korrektur, wenn sie sicher ist. Folgefehler
+/// (E2250 nach E2003/E2010 in derselben Datei) sind markiert. Steht der Name aus der Meldung nicht mehr in ihrer Zeile,
+/// weil die Datei seit dem Build geändert wurde, sucht die Funktion ihn in der Nähe und sagt das.
+/// Was die Funktion vom Host braucht (Quelltext, sichere Korrekturen, Regeln mit Meldungsnummer), kommt als
+/// Methodenreferenz herein; sie kennt weder Editing noch Rules.</remarks>
+unit Atlas.Common.Compiler.Explain;
 
 interface
 
@@ -67,6 +69,7 @@ type
     Rules: TCompilerExplainRules;
     /// <summary>Fallen des Projekts (compiler.trapCatalog); leer = nur die eingebauten.</summary>
     ProjectTraps: TArray<TProjectTrap>;
+    /// <summary>Anfrage für die Meldungen AMessages mit Texten in ALanguage; alle übrigen Felder leer.</summary>
     class function Create(const AMessages: TArray<TCompilerExplainMessage>; ALanguage: TTextLanguage):
       TCompilerExplainRequest; static;
   end;

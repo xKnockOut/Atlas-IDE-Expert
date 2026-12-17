@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Compiler.Backend;
-
-// Wahl des Wegs zum Compiler (#261) aus compiler.backend und der erkannten
-// Ausgabe der Installation (Atlas.Common.Compiler.Edition):
-//   auto  CommandLine oder Unknown → dcc; sonst off mit Grund und Ausweg.
-//   dcc   nur der Kommandozeilen-Compiler; ohne ihn off.
-//   off   nie.
-// Ohne Kommandozeilen-Compiler baut eine laufende RAD Studio mit Atlas
-// (Werkzeug build_project), keine eigene Bau-IDE (#1904).
-// Grund, Ausweg und Statuszeile („Compiler: nicht verfügbar
-// (Starter Edition)“) kommen von hier, damit Meldung, Status (#28) und die
-// Antwort des Befehls dasselbe sagen.
+﻿/// <summary>Wählt den Weg zum Compiler (#261) aus compiler.backend und der erkannten Ausgabe der
+/// Delphi-Installation.</summary>
+/// <remarks>
+/// Wahl des Wegs zum Compiler (#261) aus compiler.backend und der erkannten
+/// Ausgabe der Installation (Atlas.Common.Compiler.Edition):
+///   auto  CommandLine oder Unknown → dcc; sonst off mit Grund und Ausweg.
+///   dcc   nur der Kommandozeilen-Compiler; ohne ihn off.
+///   off   nie.
+/// Ohne Kommandozeilen-Compiler baut eine laufende RAD Studio mit Atlas
+/// (Werkzeug build_project), keine eigene Bau-IDE (#1904).
+/// Grund, Ausweg und Statuszeile („Compiler: nicht verfügbar
+/// (Starter Edition)“) kommen von hier, damit Meldung, Status (#28) und die
+/// Antwort des Befehls dasselbe sagen.</remarks>
+unit Atlas.Common.Compiler.Backend;
 
 interface
 
@@ -31,6 +33,8 @@ type
     Remedy: string;
     /// <summary>Kurzform des Grunds für die Statuszeile, z. B. „Starter Edition“.</summary>
     Short: string;
+    /// <summary>True, wenn ein Weg zum Compiler gewählt ist (Backend nicht Off); sonst nennen Grund und Ausweg, warum
+    /// nicht.</summary>
     function Usable: Boolean;
     /// <summary>Zeile für den Status (#28), z. B. „Compiler: dcc (Kommandozeile)“ oder
     /// „Compiler: nicht verfügbar (Starter Edition)“.</summary>

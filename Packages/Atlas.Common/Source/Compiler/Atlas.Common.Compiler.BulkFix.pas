@@ -1,12 +1,14 @@
-﻿unit Atlas.Common.Compiler.BulkFix;
-
-// Sichere Korrekturen für Compilermeldungen über mehrere Dateien (#2631): Zu jeder Meldung fragt die Funktion
-// TCompilerExplainer nach der Korrektur (mit derselben Suche nach der verschobenen Zeile wie „Erklären“, #2618).
-// „Sicher“ heißt: genau eine Korrektur ohne Wahl. Die Änderungen einer Datei werden zusammengefasst: Gleiche
-// Änderungen gelten einmal, Einfügungen an derselben Stelle (zwei Units in dieselbe uses-Liste) werden hintereinander
-// gesetzt, überlappende fallen weg (die Meldung bleibt dann für einen zweiten Lauf übrig). Beim Zusammenfassen
-// darf eine Datei keine neuen Syntaxfehler bekommen, sonst wird sie verworfen. Geschrieben wird nichts: Das Ergebnis
-// ist der neue Text je Datei, die Vorschau des Plugins entscheidet.
+﻿/// <summary>Sammelt sichere Korrekturen für Compilermeldungen über mehrere Dateien (#2631) und fasst sie je Datei ohne
+/// Überlappung zusammen.</summary>
+/// <remarks>
+/// Sichere Korrekturen für Compilermeldungen über mehrere Dateien (#2631): Zu jeder Meldung fragt die Funktion
+/// TCompilerExplainer nach der Korrektur (mit derselben Suche nach der verschobenen Zeile wie „Erklären“, #2618).
+/// „Sicher“ heißt: genau eine Korrektur ohne Wahl. Die Änderungen einer Datei werden zusammengefasst: Gleiche
+/// Änderungen gelten einmal, Einfügungen an derselben Stelle (zwei Units in dieselbe uses-Liste) werden hintereinander
+/// gesetzt, überlappende fallen weg (die Meldung bleibt dann für einen zweiten Lauf übrig). Beim Zusammenfassen
+/// darf eine Datei keine neuen Syntaxfehler bekommen, sonst wird sie verworfen. Geschrieben wird nichts: Das Ergebnis
+/// ist der neue Text je Datei, die Vorschau des Plugins entscheidet.</remarks>
+unit Atlas.Common.Compiler.BulkFix;
 
 interface
 
@@ -53,6 +55,8 @@ type
     /// <summary>Neue Syntaxfehler wären entstanden: verworfen.</summary>
     Rejected: Boolean;
     Diff: string;
+    /// <summary>True, wenn die Datei tatsächlich geändert würde: neuer Text weicht ab und wurde nicht wegen neuer
+    /// Syntaxfehler verworfen.</summary>
     function Changed: Boolean;
   end;
 

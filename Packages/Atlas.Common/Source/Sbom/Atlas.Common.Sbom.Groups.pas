@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Sbom.Groups;
-
-// Bibliotheksgruppen der Delphi-Installation (#3613): Zu welcher Komponente der Stückliste gehört eine Unit oder
-// ein Package der Installation (Delphi RTL, VCL, FMX, FireDAC, Indy …)? Entschieden wird am Namen, damit die
-// Zuordnung auch ohne Installation gilt (CI unter Linux): erst der Namensraum (Vcl.Forms), dann die alten Namen
-// ohne Namensraum (Forms, SysUtils). Mitgelieferte Fremdbibliotheken (DUnitX, Indy, Skia4Delphi, Box2D, DUnit)
-// bilden eigene Gruppen; ihre Tabelle steht in Atlas.Common.Sbom.Bundled (#3894).
+﻿/// <summary>Ordnet Units und Packages der Delphi-Installation nach ihrem Namen einer Bibliotheksgruppe der Stückliste
+/// zu (#3613).</summary>
+/// <remarks>
+/// Bibliotheksgruppen der Delphi-Installation (#3613): Zu welcher Komponente der Stückliste gehört eine Unit oder
+/// ein Package der Installation (Delphi RTL, VCL, FMX, FireDAC, Indy …)? Entschieden wird am Namen, damit die
+/// Zuordnung auch ohne Installation gilt (CI unter Linux): erst der Namensraum (Vcl.Forms), dann die alten Namen
+/// ohne Namensraum (Forms, SysUtils). Mitgelieferte Fremdbibliotheken (DUnitX, Indy, Skia4Delphi, Box2D, DUnit)
+/// bilden eigene Gruppen; ihre Tabelle steht in Atlas.Common.Sbom.Bundled (#3894).</remarks>
+unit Atlas.Common.Sbom.Groups;
 
 interface
 

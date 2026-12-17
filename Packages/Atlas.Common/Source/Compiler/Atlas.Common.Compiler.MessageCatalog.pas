@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Compiler.MessageCatalog;
-
-// Erklärungen zu Compilermeldungen (#54): Name, Erklärung, typische Ursache und
-// Beispiel falsch/richtig je Meldungsnummer (E2003, W1036 …). Die Nummer ist der
-// Schlüssel, nicht der Text: Die deutsche und die englische Compilerausgabe
-// bekommen dieselbe Erklärung. Gilt für jede Diagnose mit Code, gleich ob aus
-// dcc, dem IDE-Compiler oder als "wie E2035" an einer Atlas-Regel; die Starter-
-// Edition ohne dcc braucht also nichts weiter.
-//
-// Die Texte sind selbst geschrieben; das DocWiki wird nur verlinkt (DocWikiUrl,
-// Suche nach der Nummer im Release der eingestellten Delphi-Version). Die
-// Sprache wählt der Aufrufer (#1458), wie beim Regelkatalog.
-//
-// Der Regelkatalog (regelkatalog.json) beschreibt nur Regeln mit Schweregrad,
-// Gruppe und Optionen; Compilermeldungen haben stattdessen eine Ursache. Sie
-// stehen deshalb hier als Texttabelle neben ihm und laufen über dieselbe
-// Übersetzungsprüfung (TAtlasTextTables).
+﻿/// <summary>Katalog der Erklärungen zu Compilermeldungen (#54) nach Meldungsnummer, gleich für deutsche und englische
+/// Ausgabe.</summary>
+/// <remarks>
+/// Erklärungen zu Compilermeldungen (#54): Name, Erklärung, typische Ursache und
+/// Beispiel falsch/richtig je Meldungsnummer (E2003, W1036 …). Die Nummer ist der
+/// Schlüssel, nicht der Text: Die deutsche und die englische Compilerausgabe
+/// bekommen dieselbe Erklärung. Gilt für jede Diagnose mit Code, gleich ob aus
+/// dcc, dem IDE-Compiler oder als "wie E2035" an einer Atlas-Regel; die Starter-
+/// Edition ohne dcc braucht also nichts weiter.
+///
+/// Die Texte sind selbst geschrieben; das DocWiki wird nur verlinkt (DocWikiUrl,
+/// Suche nach der Nummer im Release der eingestellten Delphi-Version). Die
+/// Sprache wählt der Aufrufer (#1458), wie beim Regelkatalog.
+///
+/// Der Regelkatalog (regelkatalog.json) beschreibt nur Regeln mit Schweregrad,
+/// Gruppe und Optionen; Compilermeldungen haben stattdessen eine Ursache. Sie
+/// stehen deshalb hier als Texttabelle neben ihm und laufen über dieselbe
+/// Übersetzungsprüfung (TAtlasTextTables).</remarks>
+unit Atlas.Common.Compiler.MessageCatalog;
 
 interface
 
