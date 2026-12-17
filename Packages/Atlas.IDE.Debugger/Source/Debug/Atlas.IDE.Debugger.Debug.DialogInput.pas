@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.DialogInput;
-
-// Entscheidungen der Vervollständigung in den Debugger-Dialogen (#538), ohne IDE prüfbar (#1967): Beschriftung
-// eines Felds über die Lage der Labels, ganz markierter Text, Mitgliederliste nach „.“, was nach einer Eingabe mit
-// einer offenen Liste geschieht, welche Tasten Atlas übernimmt und welcher Bereich beim Übernehmen ersetzt wird.
-// Fenster, Nachrichten und Tastencodes bleiben in Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion.
+﻿/// <summary>Entscheidungen der Vervollständigung in den Debugger-Dialogen, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der Vervollständigung in den Debugger-Dialogen (#538), ohne IDE prüfbar (#1967): Beschriftung
+/// eines Felds über die Lage der Labels, ganz markierter Text, Mitgliederliste nach „.“, was nach einer Eingabe mit
+/// einer offenen Liste geschieht, welche Tasten Atlas übernimmt und welcher Bereich beim Übernehmen ersetzt wird.
+/// Fenster, Nachrichten und Tastencodes bleiben in Atlas.IDE.Debugger.Debug.Hosting.DialogCompletion.</remarks>
+unit Atlas.IDE.Debugger.Debug.DialogInput;
 
 interface
 

@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.Phases;
-
-// Phasen einer Debug-Sitzung ohne Open Tools API (#517 und folgende): Prozesse zählen, Halt, Weiterlaufen, Ende,
-// verzögert gemeldeter Halt, Filter für Halte, Zuhörer benachrichtigen. Die IDE-Schicht
-// (Atlas.IDE.Debugger.Debug.Hosting.Session) übersetzt den Notifier des Debuggers in die Ereignisse ProcessCreated,
-// ProcessDestroyed und StateChanged und gibt über IAtlasDebugTarget (Atlas.IDE.Debugger.Debug.Contract) Auskunft über
-// den Debugger. Tests ersetzen ihn durch eine Fälschung.
-//   - Gestartet: erster Prozess angelegt.
-//   - Angehalten: StateChanged mit Stopped (Haltepunkt, Schritt, Pause), Exception (Sprach-Exception) bzw.
-//     Fault (Exception des Betriebssystems). Gemeldet wird erst beim nächsten Tick nach der Benachrichtigung
-//     des Debuggers (RequestTick); läuft der Prozess bis dahin weiter, hat er einen neuen Halt oder keinen
-//     angehaltenen Thread, entfällt die Meldung.
-//   - Fortgesetzt: Running nach einem Halt.
-//   - Beendet: letzter Prozess abgebaut.
-// Zustandswechsel zwischen BeginInternal und EndInternal (eigene Auswertungen) zählen nicht. Ein Halt, den
-// ein Filter erledigt, erreicht die Zuhörer nicht, auch nicht das Weiterlaufen danach. Filter stehen unter einem
-// Namen (je Funktion einer); der erste, der den Halt erledigt, beendet die Runde. Jeder Zuhörer und jeder Filter
-// läuft einzeln über IAtlasDebugTarget.Run (in der IDE unter der Sicherung).
-// Laufzeit (#579): Mit Uhr (Clock) zählen die Phasen die Zeit, in der der Prozess läuft. Halte, die der Filter
-// erledigt, unterbrechen die Zählung nur; eigene Auswertungen zählen nicht. Beim gemeldeten Halt steht die Summe
-// seit dem vorigen gemeldeten Halt bzw. dem Start in RunTimeBeforeStop. Nur im Hauptthread verwenden.
+﻿/// <summary>Phasen einer Debug-Sitzung ohne Open Tools API: Prozesse, Halt, Weiterlaufen, Ende, Filter und
+/// Zuhörer.</summary>
+/// <remarks>
+/// Phasen einer Debug-Sitzung ohne Open Tools API (#517 und folgende): Prozesse zählen, Halt, Weiterlaufen, Ende,
+/// verzögert gemeldeter Halt, Filter für Halte, Zuhörer benachrichtigen. Die IDE-Schicht
+/// (Atlas.IDE.Debugger.Debug.Hosting.Session) übersetzt den Notifier des Debuggers in die Ereignisse ProcessCreated,
+/// ProcessDestroyed und StateChanged und gibt über IAtlasDebugTarget (Atlas.IDE.Debugger.Debug.Contract) Auskunft über
+/// den Debugger. Tests ersetzen ihn durch eine Fälschung.
+///   - Gestartet: erster Prozess angelegt.
+///   - Angehalten: StateChanged mit Stopped (Haltepunkt, Schritt, Pause), Exception (Sprach-Exception) bzw.
+///     Fault (Exception des Betriebssystems). Gemeldet wird erst beim nächsten Tick nach der Benachrichtigung
+///     des Debuggers (RequestTick); läuft der Prozess bis dahin weiter, hat er einen neuen Halt oder keinen
+///     angehaltenen Thread, entfällt die Meldung.
+///   - Fortgesetzt: Running nach einem Halt.
+///   - Beendet: letzter Prozess abgebaut.
+/// Zustandswechsel zwischen BeginInternal und EndInternal (eigene Auswertungen) zählen nicht. Ein Halt, den
+/// ein Filter erledigt, erreicht die Zuhörer nicht, auch nicht das Weiterlaufen danach. Filter stehen unter einem
+/// Namen (je Funktion einer); der erste, der den Halt erledigt, beendet die Runde. Jeder Zuhörer und jeder Filter
+/// läuft einzeln über IAtlasDebugTarget.Run (in der IDE unter der Sicherung).
+/// Laufzeit (#579): Mit Uhr (Clock) zählen die Phasen die Zeit, in der der Prozess läuft. Halte, die der Filter
+/// erledigt, unterbrechen die Zählung nur; eigene Auswertungen zählen nicht. Beim gemeldeten Halt steht die Summe
+/// seit dem vorigen gemeldeten Halt bzw. dem Start in RunTimeBeforeStop. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Phases;
 
 interface
 
@@ -40,6 +42,7 @@ type
     FSince: Int64;
     FSum: Int64;
     FAtStop: Int64;
+    /// <summary>Jetzige Zeit der Uhr in Millisekunden; 0 ohne Uhr.</summary>
     function Now: Int64;
   public
     Clock: TAtlasDebugClock;
@@ -72,21 +75,33 @@ type
     FPendingStop: TAtlasDebugStop;
     FPendingCount: Integer;
     FRunTime: TAtlasDebugRunTime;
+    /// <inheritdoc/>
     function GetClock: TAtlasDebugClock;
+    /// <inheritdoc/>
     procedure SetClock(const AClock: TAtlasDebugClock);
+    /// <summary>Der Prozess hält im Zustand AState: zählt den Halt, merkt ihn vor und fordert einen Tick an; erst
+    /// dort wird er gemeldet.</summary>
     procedure Halted(AState: TAtlasDebugProcessState);
+    /// <summary>Fragt die Filter der Reihe nach, bis einer den Halt AStop erledigt; True, wenn einer ihn erledigt
+    /// hat.</summary>
     function Filtered(AStop: TAtlasDebugStop): Boolean;
   public
+    /// <summary>Phasen für den Debugger ATarget.</summary>
     constructor Create(const ATarget: IAtlasDebugTarget);
     destructor Destroy; override;
+    /// <summary>Ist AState ein Halt (angehalten, Exception oder Fehler)?</summary>
     class function IsStop(AState: TAtlasDebugProcessState): Boolean; static;
+    /// <summary>Art des Halts zum Zustand AState.</summary>
     class function StopOf(AState: TAtlasDebugProcessState): TAtlasDebugStop; static;
     /// <inheritdoc/>
     procedure Attach;
     /// <inheritdoc/>
     procedure Reset;
+    /// <inheritdoc/>
     procedure AddListener(const AListener: IAtlasDebugListener);
+    /// <inheritdoc/>
     procedure RemoveListener(const AListener: IAtlasDebugListener);
+    /// <inheritdoc/>
     function ListenerCount: Integer;
     /// <inheritdoc/>
     function Listeners: TArray<IAtlasDebugListener>;
@@ -99,13 +114,18 @@ type
     /// <inheritdoc/>
     function StopFilterCount: Integer;
     { Ereignisse des Debuggers }
+    /// <inheritdoc/>
     procedure ProcessCreated;
+    /// <inheritdoc/>
     procedure ProcessDestroyed;
+    /// <inheritdoc/>
     procedure StateChanged(AState: TAtlasDebugProcessState);
     /// <inheritdoc/>
     procedure Tick;
     { Eigene Auswertungen }
+    /// <inheritdoc/>
     procedure BeginInternal;
+    /// <inheritdoc/>
     procedure EndInternal;
     { Zustand }
     /// <inheritdoc/>

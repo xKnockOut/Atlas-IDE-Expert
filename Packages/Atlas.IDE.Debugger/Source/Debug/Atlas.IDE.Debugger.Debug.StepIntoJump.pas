@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.StepIntoJump;
-
-// Ablauf von „Gezielt hineinspringen“ (#836) nach der Liste, ohne IDE prüfbar (#1967): was nach der Antwort des
-// Servers geschieht, welche Taste die Liste bedient, welche Haltepunkte der Sprung braucht und was ein Halt danach
-// bedeutet. Atlas.IDE.Debugger.Debug.Hosting.StepInto fragt Debugger, Server und Tastatur.
+﻿/// <summary>Ablauf von „Gezielt hineinspringen“ nach der Liste, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Ablauf von „Gezielt hineinspringen“ (#836) nach der Liste, ohne IDE prüfbar (#1967): was nach der Antwort des
+/// Servers geschieht, welche Taste die Liste bedient, welche Haltepunkte der Sprung braucht und was ein Halt danach
+/// bedeutet. Atlas.IDE.Debugger.Debug.Hosting.StepInto fragt Debugger, Server und Tastatur.</remarks>
+unit Atlas.IDE.Debugger.Debug.StepIntoJump;
 
 interface
 
@@ -21,6 +22,7 @@ type
     cKeyNumpad1 = $61;
     cKeyNumpad9 = $69;
   public
+    /// <summary>Was nach der Antwort geschieht: nichts anbieten, gleich springen oder die Liste zeigen.</summary>
     class function Offer(const ARows: TArray<TAtlasStepRow>): TAtlasStepOffer; static;
     /// <summary>Taste AKey (virtueller Code) in der Liste; bei Digit die Ziffer 1 bis 9 in ADigit.</summary>
     class function KeyOf(AKey: Word; out ADigit: Integer): TAtlasStepKey; static;

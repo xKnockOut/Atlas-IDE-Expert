@@ -1,16 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.ObjectCount;
-
-// Objektzählung beim Debuggen (#858, experimentell), Kern ohne VCL und ohne Windows:
-// - TAtlasObjectCounter liest den privaten beschreibbaren Speicher des Programms (IAtlasProcessMemory) und sucht
-//   darin Zeiger auf gültige VMTs. Gültig ist eine Adresse in einem Abbild (EXE, DLL, BPL), deren Selbstzeiger
-//   auf sie selbst zeigt und deren Klassenname lesbar ist. Jeder Treffer zählt als lebendes Objekt seiner Klasse.
-//   Das hängt nicht vom Speichermanager ab, ist aber eine Näherung: Klassenverweise in Feldern und auf dem Stapel
-//   zählen mit, freigegebene Blöcke nur, solange ihr erstes Wort nicht überschrieben ist (FastMM überschreibt es).
-// - Die Versätze der VMT hängen von der Plattform und der Delphi-Version ab; TAtlasVmtLayout nennt die bekannten,
-//   je VMT gilt der erste, dessen Selbstzeiger passt.
-// - TAtlasObjectCountCompare stellt zwei Zählungen gegenüber: Zuwächse oben, Filter nach Teil des Namens.
-// Gelesen wird über IAtlasProcessMemory (Atlas.IDE.Debugger.Debug.Contract, in der IDE
-// Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter), gezeigt in Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel.
+﻿/// <summary>Objektzählung beim Debuggen, Kern ohne VCL und ohne Windows: VMT-Zeiger im Speicher des Programms
+/// zählen.</summary>
+/// <remarks>
+/// Objektzählung beim Debuggen (#858, experimentell), Kern ohne VCL und ohne Windows:
+/// - TAtlasObjectCounter liest den privaten beschreibbaren Speicher des Programms (IAtlasProcessMemory) und sucht
+///   darin Zeiger auf gültige VMTs. Gültig ist eine Adresse in einem Abbild (EXE, DLL, BPL), deren Selbstzeiger
+///   auf sie selbst zeigt und deren Klassenname lesbar ist. Jeder Treffer zählt als lebendes Objekt seiner Klasse.
+///   Das hängt nicht vom Speichermanager ab, ist aber eine Näherung: Klassenverweise in Feldern und auf dem Stapel
+///   zählen mit, freigegebene Blöcke nur, solange ihr erstes Wort nicht überschrieben ist (FastMM überschreibt es).
+/// - Die Versätze der VMT hängen von der Plattform und der Delphi-Version ab; TAtlasVmtLayout nennt die bekannten,
+///   je VMT gilt der erste, dessen Selbstzeiger passt.
+/// - TAtlasObjectCountCompare stellt zwei Zählungen gegenüber: Zuwächse oben, Filter nach Teil des Namens.
+/// Gelesen wird über IAtlasProcessMemory (Atlas.IDE.Debugger.Debug.Contract, in der IDE
+/// Atlas.IDE.Debugger.Debug.Hosting.ProcessMemoryAdapter), gezeigt in
+/// Atlas.IDE.Debugger.Debug.Hosting.ObjectCountPanel.</remarks>
+unit Atlas.IDE.Debugger.Debug.ObjectCount;
 
 interface
 
@@ -27,6 +30,8 @@ type
     SelfBelow: Integer;
     NameBelow: Integer;
     SizeBelow: Integer;
+    /// <summary>Lage der VMT-Einträge: Abstände von Selbstzeiger, Klassenname und Instanzgröße unter dem
+    /// VMT-Zeiger.</summary>
     class function Make(ASelfBelow, ANameBelow, ASizeBelow: Integer): TAtlasVmtLayout; static;
     /// <summary>Bekannte Anordnungen für die Zeigergröße, die häufigste zuerst.</summary>
     class function ForPointerSize(APointerSize: Integer): TArray<TAtlasVmtLayout>; static;
@@ -54,18 +59,29 @@ type
     FKnown: TDictionary<UInt64, Integer>;
     FClasses: TList<TClassInfo>;
     FCounts: TList<Integer>;
+    /// <summary>Liest einen Zeiger an AAddress; False, wenn der Speicher nicht lesbar ist.</summary>
     function ReadPointer(AAddress: UInt64; out AValue: UInt64): Boolean;
+    /// <summary>Liegt AAddress in einem geladenen Abbild (EXE, DLL, BPL)?</summary>
     function InImage(AAddress: UInt64): Boolean;
+    /// <summary>Liest den Klassennamen (ShortString) an AAddress; False, wenn er nicht lesbar oder kein Bezeichner
+    /// ist.</summary>
     function ReadClassName(AAddress: UInt64; out AName: string): Boolean;
+    /// <summary>Prüft AVmt als gültige VMT und liest Name und Instanzgröße; Ergebnisse werden je Adresse
+    /// gemerkt.</summary>
     function ReadClass(AVmt: UInt64; const ALayout: TAtlasVmtLayout; out AInfo: TClassInfo): Boolean;
     /// <summary>Index der Klasse zur VMT AVmt; -1, wenn AVmt keine VMT ist.</summary>
     function ClassOf(AVmt: UInt64): Integer;
+    /// <summary>Sucht in den ersten ALength Bytes von ABuffer Zeiger auf gültige VMTs und zählt sie.</summary>
     procedure ScanBuffer(const ABuffer: TBytes; ALength: Integer);
+    /// <summary>Liest den Bereich ARegion stückweise und durchsucht ihn; AScanned zählt die gelesenen Bytes.</summary>
     procedure ScanRegion(const ARegion: TAtlasMemoryRegion; var ABuffer: TBytes; var AScanned: UInt64);
+    /// <summary>Zählung je Klasse, gleichnamige Klassen (etwa in EXE und BPL) zusammengefasst.</summary>
     function Collect: TArray<TAtlasClassCount>;
   public
+    /// <summary>Zählung über den Speicher AMemory des angehaltenen Programms.</summary>
     constructor Create(const AMemory: IAtlasProcessMemory);
     destructor Destroy; override;
+    /// <summary>Durchsucht den privaten beschreibbaren Speicher und liefert die Zahl der Objekte je Klasse.</summary>
     function Run: TAtlasObjectCount;
     /// <summary>Lesbarer Klassenname (Bezeichner, auch mit Punkt und spitzen Klammern generischer Typen)?</summary>
     class function IsClassName(const AName: string): Boolean; static;

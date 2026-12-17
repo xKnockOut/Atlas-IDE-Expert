@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointTags;
-
-// Etiketten der Haltepunkte (#863), ohne VCL und Open Tools API: frei
-// vergebbare Stichwörter („Import“, „Bug 4711“), mehrere je Haltepunkt.
-// Etiketten sind persönlich: Ablage %LOCALAPPDATA%\Atlas\breakpoint-tags.json
-// über TAtlasDataFile (atomar, unbrauchbare Datei als .defekt daneben), neben
-// den anderen persönlichen Ablagen des Debuggers. Schlüssel ist Projekt,
-// Datei und Zeile (ab 1); wandert ein Haltepunkt, nimmt Move seine Etiketten
-// mit.
-// Etiketten ohne Groß-/Kleinschreibung verglichen, ohne Leerraum am Rand und
-// ohne Doppel; die erste Schreibweise bleibt. Ein Haltepunkt ohne Etiketten
-// fällt aus der Ablage.
-// Format 1:
-//   {"format": 1,
-//    "breakpoints": [{"project": "C:\\App\\App.dproj", "file": "C:\\App\\Kunde.pas",
-//                     "line": 42, "tags": ["Import", "Bug 4711"]}]}
-// Nicht threadsicher: Die IDE liest und schreibt nur im Hauptthread.
+﻿/// <summary>Etiketten der Haltepunkte ohne VCL und Open Tools API: Stichwörter je Haltepunkt, persönlich
+/// abgelegt.</summary>
+/// <remarks>
+/// Etiketten der Haltepunkte (#863), ohne VCL und Open Tools API: frei
+/// vergebbare Stichwörter („Import“, „Bug 4711“), mehrere je Haltepunkt.
+/// Etiketten sind persönlich: Ablage %LOCALAPPDATA%\Atlas\breakpoint-tags.json
+/// über TAtlasDataFile (atomar, unbrauchbare Datei als .defekt daneben), neben
+/// den anderen persönlichen Ablagen des Debuggers. Schlüssel ist Projekt,
+/// Datei und Zeile (ab 1); wandert ein Haltepunkt, nimmt Move seine Etiketten
+/// mit.
+/// Etiketten ohne Groß-/Kleinschreibung verglichen, ohne Leerraum am Rand und
+/// ohne Doppel; die erste Schreibweise bleibt. Ein Haltepunkt ohne Etiketten
+/// fällt aus der Ablage.
+/// Format 1:
+///   {"format": 1,
+///    "breakpoints": [{"project": "C:\\App\\App.dproj", "file": "C:\\App\\Kunde.pas",
+///                     "line": 42, "tags": ["Import", "Bug 4711"]}]}
+/// Nicht threadsicher: Die IDE liest und schreibt nur im Hauptthread.</remarks>
+unit Atlas.IDE.Debugger.Debug.BreakpointTags;
 
 interface
 
@@ -29,6 +31,8 @@ type
     /// <summary>Ab 1.</summary>
     Line: Integer;
     Tags: TArray<string>;
+    /// <summary>Gehört der Eintrag zu Projekt AProject, Datei AFileName und Zeile ALine (Pfade ohne
+    /// Groß-/Kleinschreibung)?</summary>
     function Matches(const AProject, AFileName: string; ALine: Integer): Boolean;
   end;
 
@@ -38,10 +42,13 @@ type
     cFileName = 'breakpoint-tags.json';
   public
     Entries: TArray<TAtlasBreakpointTagEntry>;
+    /// <summary>Ablage ohne Einträge.</summary>
     class function Empty: TAtlasBreakpointTags; static;
     /// <summary>Trimmt und lässt leere Etiketten und Doppel (ohne Groß/klein) weg.</summary>
     class function Normalize(const ATags: TArray<string>): TArray<string>; static;
+    /// <summary>Index des Eintrags zu Projekt, Datei und Zeile; -1 ohne.</summary>
     function IndexOf(const AProject, AFileName: string; ALine: Integer): Integer;
+    /// <summary>Etiketten des Haltepunkts in AFileName an ALine; leer ohne.</summary>
     function TagsOf(const AProject, AFileName: string; ALine: Integer): TArray<string>;
     /// <summary>Ersetzt die Etiketten; True bei einer Änderung.</summary>
     function SetTags(const AProject, AFileName: string; ALine: Integer; const ATags: TArray<string>): Boolean;
@@ -60,10 +67,13 @@ type
     /// <summary>Vervollständigung: Etiketten von AllTags, die mit APrefix beginnen (ohne Groß/klein), dann
     /// die, die APrefix enthalten.</summary>
     function Complete(const AProject, APrefix: string): TArray<string>;
+    /// <summary>Ablage als JSON-Text mit Formatnummer.</summary>
     function ToJson: string;
     /// <summary>Liest das Format; AValid False bei unbrauchbarem Text. Unbrauchbare Einträge entfallen.</summary>
     class function Parse(const AText: string; out AValid: Boolean): TAtlasBreakpointTags; static;
+    /// <summary>Liest die Ablage aus AFolder; ohne Ordner, ohne Datei oder bei unbrauchbarer Datei leer.</summary>
     class function Load(const AFolder: string): TAtlasBreakpointTags; static;
+    /// <summary>Schreibt ATags nach AFolder; False ohne Ordner oder wenn das Schreiben scheitert.</summary>
     class function Save(const AFolder: string; const ATags: TAtlasBreakpointTags): Boolean; static;
   end;
 
@@ -72,6 +82,7 @@ type
   private
     FTags: TAtlasBreakpointTags;
   public
+    /// <summary>Ablage, die mit ATags beginnt.</summary>
     constructor Create(const ATags: TAtlasBreakpointTags);
     /// <summary>Etiketten aus AFolder als Ablage.</summary>
     class function Load(const AFolder: string): IAtlasBreakpointTagStore; static;

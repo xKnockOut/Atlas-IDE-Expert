@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.DataBreakpoint;
-
-// Anhalten, wenn sich ein Feld ändert (#584), Kern ohne IDE:
-// - Ausdruck unter dem Cursor („FKunde.FSumme“) und die Ausdrücke, mit denen
-//   der Debugger Adresse („Pointer(@FKunde.FSumme)“) und Größe
-//   („SizeOf(FKunde.FSumme)“) liefert.
-// - Grenzen der Hardware (Intel/AMD, Debugregister DR0–DR3): vier Plätze je
-//   Thread; ein Platz überwacht 1, 2 oder 4 Byte, im 64-Bit-Modus auch 8, und
-//   die Adresse muss durch die Länge teilbar sein. Win32-Programme laufen auch
-//   unter 64-Bit-Windows im Kompatibilitätsmodus, dort gelten 4 Byte.
-// - Plan: die größte erlaubte Länge ab der Adresse des Felds. Ist das Feld
-//   größer (Record, ShortString, Int64 unter Win32) oder schief ausgerichtet,
-//   überwacht der Platz nur den ersten Teil (Partial). Strings sind Zeiger:
-//   Der Platz meldet eine neue Zuweisung, nicht das Ändern einzelner Zeichen.
-// - Alter und neuer Wert: Aus dem Text, den der Debugger beim Setzen zeigte,
-//   und den Bytes des Speichers folgt, wie die Bytes zu lesen sind (mit oder
-//   ohne Vorzeichen, Boolean, String über einen eigenen Ausdruck, sonst Hex).
+﻿/// <summary>Anhalten, wenn sich ein Feld ändert, Kern ohne IDE: Ausdrücke, Plan und Anzeige der Werte.</summary>
+/// <remarks>
+/// Anhalten, wenn sich ein Feld ändert (#584), Kern ohne IDE:
+/// - Ausdruck unter dem Cursor („FKunde.FSumme“) und die Ausdrücke, mit denen
+///   der Debugger Adresse („Pointer(@FKunde.FSumme)“) und Größe
+///   („SizeOf(FKunde.FSumme)“) liefert.
+/// - Grenzen der Hardware (Intel/AMD, Debugregister DR0–DR3): vier Plätze je
+///   Thread; ein Platz überwacht 1, 2 oder 4 Byte, im 64-Bit-Modus auch 8, und
+///   die Adresse muss durch die Länge teilbar sein. Win32-Programme laufen auch
+///   unter 64-Bit-Windows im Kompatibilitätsmodus, dort gelten 4 Byte.
+/// - Plan: die größte erlaubte Länge ab der Adresse des Felds. Ist das Feld
+///   größer (Record, ShortString, Int64 unter Win32) oder schief ausgerichtet,
+///   überwacht der Platz nur den ersten Teil (Partial). Strings sind Zeiger:
+///   Der Platz meldet eine neue Zuweisung, nicht das Ändern einzelner Zeichen.
+/// - Alter und neuer Wert: Aus dem Text, den der Debugger beim Setzen zeigte,
+///   und den Bytes des Speichers folgt, wie die Bytes zu lesen sind (mit oder
+///   ohne Vorzeichen, Boolean, String über einen eigenen Ausdruck, sonst Hex).</remarks>
+unit Atlas.IDE.Debugger.Debug.DataBreakpoint;
 
 interface
 

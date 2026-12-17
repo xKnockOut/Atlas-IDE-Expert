@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Debugger.Debug.Forecast;
-
-// Bedingungen vorausschauen (#2169), ohne VCL und Open Tools API:
-//   - Antwort des Servers (atlas.server.upcomingConditions) lesen: die
-//     kommenden if, while und case derselben Routine, deren Bedingung sich aus
-//     dem jetzigen Zustand ergibt, mit Teilausdrücken und Zweigen.
-//   - Auswerten über TAtlasWhyHere (#1878): Werte und Vergleiche ohne Aufruf,
-//     Kurzschluss bei and/or. Aufrufe und Getter gibt die Vorhersage nie frei;
-//     eine Bedingung, die nur mit einem Aufruf entschieden wäre, bleibt offen.
-//   - Zweig: if True = then, False = else (oder keiner); while False = keiner;
-//     case: Wert des Selektors gegen die Werte der Marken (Bereiche nur bei
-//     Zahlen), ohne Treffer else (oder keiner). Offen = keine Vorhersage.
-//   - Text am Ende der Kopfzeile: „‹= False · FOnline›“ (der entscheidende
-//     Teil einer and/or-Verknüpfung), bei case „‹→ smManual›“.
-//   - Blass: Zeilen der Zweige, die nicht drankommen, außer der Kopfzeile und
-//     Zeilen, die auch zum gewählten Zweig gehören.
+﻿/// <summary>Bedingungen vorausschauen ohne VCL und Open Tools API: welcher Zweig der kommenden Bedingungen
+/// drankommt.</summary>
+/// <remarks>
+/// Bedingungen vorausschauen (#2169), ohne VCL und Open Tools API:
+///   - Antwort des Servers (atlas.server.upcomingConditions) lesen: die
+///     kommenden if, while und case derselben Routine, deren Bedingung sich aus
+///     dem jetzigen Zustand ergibt, mit Teilausdrücken und Zweigen.
+///   - Auswerten über TAtlasWhyHere (#1878): Werte und Vergleiche ohne Aufruf,
+///     Kurzschluss bei and/or. Aufrufe und Getter gibt die Vorhersage nie frei;
+///     eine Bedingung, die nur mit einem Aufruf entschieden wäre, bleibt offen.
+///   - Zweig: if True = then, False = else (oder keiner); while False = keiner;
+///     case: Wert des Selektors gegen die Werte der Marken (Bereiche nur bei
+///     Zahlen), ohne Treffer else (oder keiner). Offen = keine Vorhersage.
+///   - Text am Ende der Kopfzeile: „‹= False · FOnline›“ (der entscheidende
+///     Teil einer and/or-Verknüpfung), bei case „‹→ smManual›“.
+///   - Blass: Zeilen der Zweige, die nicht drankommen, außer der Kopfzeile und
+///     Zeilen, die auch zum gewählten Zweig gehören.</remarks>
+unit Atlas.IDE.Debugger.Debug.Forecast;
 
 interface
 
@@ -28,6 +30,7 @@ type
 
   /// <summary>Logik zu TAtlasForecastBranch (der Record steht im Vertrag).</summary>
   TAtlasForecastBranchHelper = record helper for TAtlasForecastBranch
+    /// <summary>Liegt ALine im Bereich des Zweigs (FromLine bis ToLine)?</summary>
     function Holds(ALine: Integer): Boolean;
   end;
 
@@ -45,20 +48,36 @@ type
   private
     FWhy: TAtlasWhyHere;
     FBranches: TArray<TAtlasForecastBranches>;
+    /// <summary>Index des Zweigs AName im Block ABlock; -1 ohne.</summary>
     function BranchIndex(ABlock: Integer; const AName: string): Integer;
+    /// <summary>Bekannter Wert des Teils APart von Block ABlock; False, solange er nicht ausgewertet ist.</summary>
     function KnownValue(ABlock, APart: Integer; out AValue: string): Boolean;
+    /// <summary>Passt der Wert des Selektors zur case-Marke ALabel (Wert oder Bereich)? AKnown False, solange Werte
+    /// fehlen.</summary>
     function MatchesLabel(ABlock: Integer; const ASelector: string; const ALabel: TArray<Integer>;
       out AKnown: Boolean): Boolean;
+    /// <summary>Index des case-Zweigs, der drankommt; cUnknown, solange der Selektor fehlt, cNone ohne passenden
+    /// Zweig.</summary>
     function CaseTaken(ABlock: Integer): Integer;
+    /// <summary>Text des Teils, der die Bedingung entscheidet: bei and der erste False-Teil, bei or der erste
+    /// True-Teil.</summary>
     function Decisive(ABlock: Integer): string;
+    /// <summary>Marken des Zweigs ABranch von Block ABlock als Text.</summary>
     function LabelText(ABlock, ABranch: Integer): string;
+    /// <summary>Text eines Blocks am Zeilenende: case-Zweig bzw. Bedingung mit Ergebnis.</summary>
     function BlockText(ABlock: Integer; const ATexts: TAtlasForecastTexts): string;
+    /// <summary>Bedingung mit Ergebnis und entscheidendem Teil; '', solange das Ergebnis offen ist.</summary>
     function ConditionText(ABlock: Integer): string;
+    /// <summary>Text eines case-Blocks: gewählter Zweig bzw. „kein Zweig“; '', solange der Selektor fehlt.</summary>
     function CaseText(ABlock: Integer; const ATexts: TAtlasForecastTexts): string;
+    /// <summary>Liegt ALine in einem Zweig von Block ABlock, der übersprungen wird?</summary>
     function SkippedIn(ABlock, ALine: Integer): Boolean;
+    /// <summary>Liest einen Zweig aus dem JSON-Eintrag AItem.</summary>
     class function ReadBranch(AItem: TJSONObject): TAtlasForecastBranch; static;
+    /// <summary>Liest die Zweige des JSON-Eintrags AItem; leer ohne „branches“.</summary>
     class function ReadBranches(AItem: TJSONObject): TAtlasForecastBranches; static;
   public
+    /// <summary>Leere Vorhersage ohne Halt.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Argumente des Befehls als JSON: [uri, line, lines].</summary>
@@ -70,10 +89,13 @@ type
     /// <inheritdoc/>
     procedure Start(const AFileName: string; const ABlocks: TAtlasWhyHereBlocks;
       const ABranches: TArray<TAtlasForecastBranches>);
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function Active: Boolean;
     /// <inheritdoc/>
     function NextPending(out ARef: TAtlasWhyHereRef): Boolean;
+    /// <inheritdoc/>
     procedure Put(const ARef: TAtlasWhyHereRef; const AValue: string; AOk: Boolean);
     /// <inheritdoc/>
     function Taken(ABlock: Integer): Integer;
@@ -81,6 +103,8 @@ type
     function LineText(const AFileName: string; ALine: Integer; const ATexts: TAtlasForecastTexts): string;
     /// <inheritdoc/>
     function Dimmed(const AFileName: string; ALine: Integer): Boolean;
+    /// <summary>Auswertung der Teile, die die Vorhersage mit „Warum bin ich hier?“ teilt; gehört der
+    /// Vorhersage.</summary>
     property Why: TAtlasWhyHere read FWhy;
   end;
 

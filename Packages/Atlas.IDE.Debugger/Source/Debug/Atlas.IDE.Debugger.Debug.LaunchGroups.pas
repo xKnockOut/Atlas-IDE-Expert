@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.LaunchGroups;
-
-// Mehrere Programme gemeinsam debuggen (#867), ohne IDE: Startverbünde.
-// - Gespeichert in der Projektdatei .atlas unter "launchGroups" (für alle im
-//   Team; Base liest die Datei und reicht den Wert als JSON-Text weiter):
-//     "launchGroups": [{"name": "Server + Client", "items": [
-//       {"project": "Server\\Server.dproj", "profile": "Lokal", "debug": true,
-//        "wait": "port", "value": 8080, "timeout": 30},
-//       {"project": "Client\\Client.dproj", "debug": true}]}]
-//   project: Pfad der .dproj relativ zum Ordner der .atlas (absolute Pfade und
-//   solche, die mit .. herausführen, entfallen mit Meldung); profile: Name
-//   eines Startprofils (#575), leer = Startoptionen des Projekts; debug:
-//   Vorgabe true; wait vor dem nächsten Projekt: none (Vorgabe), seconds
-//   (value Sekunden), port (bis localhost:value Verbindungen annimmt), window
-//   (bis das Programm ein sichtbares Hauptfenster hat); timeout in Sekunden
-//   (Vorgabe cDefaultTimeout).
-// - TAtlasLaunchGroups.Evaluate wertet eine Wartebedingung aus.
-// - TAtlasLaunchRun führt einen Lauf: Projekte in Reihenfolge, je Projekt
-//   Starten, dann Warten; ein Fehler oder eine abgelaufene Wartezeit hält den
-//   Lauf an, bis der Anwender „Trotzdem weiter“ oder „Alle beenden“ wählt.
-//   Text liefert die Zeile der Leiste: "Server ✓ · Client wartet …".
-// Zeiten in Millisekunden von außen, damit sich der Ablauf ohne Uhr testen lässt.
+﻿/// <summary>Mehrere Programme gemeinsam debuggen ohne IDE: Startverbünde lesen und ihren Lauf steuern.</summary>
+/// <remarks>
+/// Mehrere Programme gemeinsam debuggen (#867), ohne IDE: Startverbünde.
+/// - Gespeichert in der Projektdatei .atlas unter "launchGroups" (für alle im
+///   Team; Base liest die Datei und reicht den Wert als JSON-Text weiter):
+///     "launchGroups": [{"name": "Server + Client", "items": [
+///       {"project": "Server\\Server.dproj", "profile": "Lokal", "debug": true,
+///        "wait": "port", "value": 8080, "timeout": 30},
+///       {"project": "Client\\Client.dproj", "debug": true}]}]
+///   project: Pfad der .dproj relativ zum Ordner der .atlas (absolute Pfade und
+///   solche, die mit .. herausführen, entfallen mit Meldung); profile: Name
+///   eines Startprofils (#575), leer = Startoptionen des Projekts; debug:
+///   Vorgabe true; wait vor dem nächsten Projekt: none (Vorgabe), seconds
+///   (value Sekunden), port (bis localhost:value Verbindungen annimmt), window
+///   (bis das Programm ein sichtbares Hauptfenster hat); timeout in Sekunden
+///   (Vorgabe cDefaultTimeout).
+/// - TAtlasLaunchGroups.Evaluate wertet eine Wartebedingung aus.
+/// - TAtlasLaunchRun führt einen Lauf: Projekte in Reihenfolge, je Projekt
+///   Starten, dann Warten; ein Fehler oder eine abgelaufene Wartezeit hält den
+///   Lauf an, bis der Anwender „Trotzdem weiter“ oder „Alle beenden“ wählt.
+///   Text liefert die Zeile der Leiste: "Server ✓ · Client wartet …".
+/// Zeiten in Millisekunden von außen, damit sich der Ablauf ohne Uhr testen lässt.</remarks>
+unit Atlas.IDE.Debugger.Debug.LaunchGroups;
 
 interface
 
@@ -47,6 +48,7 @@ type
     /// <summary>Wartebedingung von AItem nach AElapsedMs; APortOpen bzw. AWindowFound aus der Prüfung.</summary>
     class function Evaluate(const AItem: TAtlasLaunchItem; AElapsedMs: UInt64;
       APortOpen, AWindowFound: Boolean): TAtlasLaunchWaitState; static;
+    /// <summary>Name der Wartebedingung AKind in der Projektdatei.</summary>
     class function WaitName(AKind: TAtlasLaunchWaitKind): string; static;
   end;
 
@@ -59,6 +61,7 @@ type
     FPhaseMs: UInt64;
     FHalted: Boolean;
   public
+    /// <summary>Lauf für den Verbund AGroup; alle Projekte warten, noch keins läuft.</summary>
     constructor Create(const AGroup: TAtlasLaunchGroup);
     /// <inheritdoc/>
     function Advance(ANowMs: UInt64; out AIndex: Integer): Boolean;
@@ -72,13 +75,17 @@ type
     procedure Proceed;
     /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
     function Group: TAtlasLaunchGroup;
+    /// <inheritdoc/>
     function Current: Integer;
+    /// <inheritdoc/>
     function State(AIndex: Integer): TAtlasLaunchItemState;
     /// <inheritdoc/>
     function Halted: Boolean;
     /// <inheritdoc/>
     function Finished: Boolean;
+    /// <inheritdoc/>
     function Text(const ATexts: TAtlasLaunchTexts): string;
   end;
 

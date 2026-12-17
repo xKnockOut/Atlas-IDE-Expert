@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.AsyncOrigin;
-
-// Herkunft eingereihter Methoden (#859, experimentell), ohne VCL und Open Tools API:
-//   - TAtlasAsyncSites.Find: Aufrufstellen von TThread.Queue, TThread.Synchronize, TThread.ForceQueue, TTask.Run,
-//     TTask.Create und TParallel.For im Quelltext einer Unit, je mit der Zeile des Aufrufs und der Zeile der
-//     schließenden Klammer (dazwischen steht die übergebene anonyme Methode). Kommentare und Zeichenketten zählen
-//     nicht. Aufrufe ohne „TThread.“ (Synchronize in einer Methode eines Threads) erfasst Atlas nicht, weil der Name
-//     auch eine eigene Methode sein kann.
-//   - TAtlasAsyncOrigins: je Aufrufstelle die letzten MaxPerSite Einreihungen (Thread, Stapel, Adresse der
-//     übergebenen Methode, Reihenfolge); ältere fallen heraus. Take ordnet einen späteren Halt in der anonymen
-//     Methode zu: mit bekannter Adresse die jüngste Einreihung mit dieser Adresse (Adressen werden wiederverwendet,
-//     die jüngste gilt), sonst die älteste noch offene (Warteschlangen arbeiten der Reihe nach ab).
+﻿/// <summary>Herkunft eingereihter Methoden ohne VCL und Open Tools API: Aufrufstellen im Quelltext und gemerkte
+/// Stapel.</summary>
+/// <remarks>
+/// Herkunft eingereihter Methoden (#859, experimentell), ohne VCL und Open Tools API:
+///   - TAtlasAsyncSites.Find: Aufrufstellen von TThread.Queue, TThread.Synchronize, TThread.ForceQueue, TTask.Run,
+///     TTask.Create und TParallel.For im Quelltext einer Unit, je mit der Zeile des Aufrufs und der Zeile der
+///     schließenden Klammer (dazwischen steht die übergebene anonyme Methode). Kommentare und Zeichenketten zählen
+///     nicht. Aufrufe ohne „TThread.“ (Synchronize in einer Methode eines Threads) erfasst Atlas nicht, weil der Name
+///     auch eine eigene Methode sein kann.
+///   - TAtlasAsyncOrigins: je Aufrufstelle die letzten MaxPerSite Einreihungen (Thread, Stapel, Adresse der
+///     übergebenen Methode, Reihenfolge); ältere fallen heraus. Take ordnet einen späteren Halt in der anonymen
+///     Methode zu: mit bekannter Adresse die jüngste Einreihung mit dieser Adresse (Adressen werden wiederverwendet,
+///     die jüngste gilt), sonst die älteste noch offene (Warteschlangen arbeiten der Reihe nach ab).</remarks>
+unit Atlas.IDE.Debugger.Debug.AsyncOrigin;
 
 interface
 
@@ -51,7 +53,9 @@ type
   private
     FEntries: TArray<TAtlasAsyncEntry>;
     FSequence: Int64;
+    /// <summary>Anzahl der gemerkten Stapel der Stelle ASite.</summary>
     function CountOf(ASite: Integer): Integer;
+    /// <summary>Index des ältesten Eintrags der Stelle ASite; -1 ohne.</summary>
     function OldestOf(ASite: Integer): Integer;
   public
     /// <summary>Gemerkte Einreihungen je Aufrufstelle (debug.asyncOrigin.maxPerSite).</summary>
@@ -60,7 +64,9 @@ type
     procedure Add(ASite: Integer; AThreadId: Cardinal; AAddress: UInt64; const AFrames: TAtlasDebugFrames);
     /// <summary>Einreihung zu einem Halt in der Methode von ASite (siehe Kopf); entfernt sie.</summary>
     function Take(ASite: Integer; AAddress: UInt64; out AEntry: TAtlasAsyncEntry): Boolean;
+    /// <summary>Anzahl aller gemerkten Stapel.</summary>
     function Count: Integer;
+    /// <summary>Vergisst alle Stapel.</summary>
     procedure Clear;
   end;
 
@@ -68,7 +74,9 @@ type
   TAtlasAsyncOriginStore = class(TInterfacedObject, IAtlasAsyncOrigins)
   private
     FOrigins: TAtlasAsyncOrigins;
+    /// <inheritdoc/>
     function GetMaxPerSite: Integer;
+    /// <inheritdoc/>
     procedure SetMaxPerSite(AValue: Integer);
   public
     /// <inheritdoc/>

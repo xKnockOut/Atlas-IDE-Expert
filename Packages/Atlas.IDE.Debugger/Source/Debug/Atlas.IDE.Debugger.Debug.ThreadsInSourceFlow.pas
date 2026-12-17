@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.ThreadsInSourceFlow;
-
-// Entscheidungen von „Threads im Quelltext“ (#852) außerhalb der Marken, ohne IDE prüfbar (#1967): wann die Stapel
-// gelesen sind, für welche Threads ein Befehl gilt, ob eine Auswahlliste nötig ist und was ein Eintrag darin trifft.
-// Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource fragt Debugger, Editor und Rinne.
+﻿/// <summary>Entscheidungen von „Threads im Quelltext“ außerhalb der Marken, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen von „Threads im Quelltext“ (#852) außerhalb der Marken, ohne IDE prüfbar (#1967): wann die Stapel
+/// gelesen sind, für welche Threads ein Befehl gilt, ob eine Auswahlliste nötig ist und was ein Eintrag darin trifft.
+/// Atlas.IDE.Debugger.Debug.Hosting.ThreadsInSource fragt Debugger, Editor und Rinne.</remarks>
+unit Atlas.IDE.Debugger.Debug.ThreadsInSourceFlow;
 
 interface
 
@@ -27,6 +28,8 @@ type
       ALine: Integer): TArray<Integer>; static;
     /// <summary>Kein anderer Thread an der Zeile: der aktuelle (ACurrent, -1 ohne).</summary>
     class function CurrentOnly(ACurrent: Integer): TArray<Integer>; static;
+    /// <summary>Ob eine Auswahl der Threads nötig ist: keine (ohne Stapel bzw. nicht angehalten), ein Thread oder
+    /// Liste.</summary>
     class function PickOf(AHasStacks, AStopped: Boolean; ACount: Integer): TAtlasThreadPick; static;
     /// <summary>„Alle Threads dieser Zeile“ anbieten? Wechseln geht nur zu einem.</summary>
     class function OffersAll(AAction: TAtlasThreadAction): Boolean; static;

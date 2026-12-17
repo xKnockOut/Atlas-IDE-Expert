@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Profiler;
-
-// Stichproben-Profiler (#2057) im Plugin, Fachlogik ohne IDE:
-// - TAtlasProfilerProtocol: Argumente und Antworten der Serverbefehle atlas.server.profilerStart, …Status und
-//   …Stop (workspace/executeCommand mit genau einem Argument-Objekt) an den Server, der die Proben nimmt (Win64,
-//   sieht auch 64-Bit-Programme). Die Namen stehen im Server in Lsp.Profiler, das das Plugin nicht
-//   einbinden darf.
-// - TAtlasProfileTable: Zeilen für das Fenster „Atlas: Profil“ aus der Auswertung eines Laufs
-//   (Atlas.Text.ProfileReport), allein oder im Vergleich mit dem vorigen Lauf, und die Wahl des vorigen Laufs.
-// Die Profildateien liest das Plugin selbst (TAtlasProfileJson); den Ordner nennt TAtlasProfileStore.
+﻿/// <summary>Stichproben-Profiler im Plugin, Fachlogik ohne IDE: Protokoll zum Server und Tabelle der
+/// Methoden.</summary>
+/// <remarks>
+/// Stichproben-Profiler (#2057) im Plugin, Fachlogik ohne IDE:
+/// - TAtlasProfilerProtocol: Argumente und Antworten der Serverbefehle atlas.server.profilerStart, …Status und
+///   …Stop (workspace/executeCommand mit genau einem Argument-Objekt) an den Server, der die Proben nimmt (Win64,
+///   sieht auch 64-Bit-Programme). Die Namen stehen im Server in Lsp.Profiler, das das Plugin nicht
+///   einbinden darf.
+/// - TAtlasProfileTable: Zeilen für das Fenster „Atlas: Profil“ aus der Auswertung eines Laufs
+///   (Atlas.Text.ProfileReport), allein oder im Vergleich mit dem vorigen Lauf, und die Wahl des vorigen Laufs.
+/// Die Profildateien liest das Plugin selbst (TAtlasProfileJson); den Ordner nennt TAtlasProfileStore.</remarks>
+unit Atlas.IDE.Debugger.Debug.Profiler;
 
 interface
 
@@ -31,6 +33,7 @@ type
     class function StartArguments(const ATarget: TAtlasProfilerTarget): string; static;
     /// <summary>False bei leerer oder kaputter Antwort.</summary>
     class function ReadStart(const AJson: string; out AAnswer: TAtlasProfilerStartAnswer): Boolean; static;
+    /// <summary>Liest die Antwort von atlas.server.profilerStatus; False bei ungültigem JSON.</summary>
     class function ReadStatus(const AJson: string; out AAnswer: TAtlasProfilerStatusAnswer): Boolean; static;
     /// <summary>False auch ohne Datei (path und file leer).</summary>
     class function ReadStop(const AJson: string; out AAnswer: TAtlasProfilerStopAnswer): Boolean; static;

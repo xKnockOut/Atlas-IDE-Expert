@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.ExceptionBarFlow;
-
-// Ablauf der Exception-Leiste (#783) ohne IDE prüfbar (#1967): wann die Leiste nach dem Halt erscheint (erst,
-// wenn kein Dialog mehr offen ist, nach ruhigen Takten), welche Taste sie bedient, ob sie einen Halt schon
-// abdeckt und wann „Nur an dieser Stelle ignorieren“ angeboten wird. Das Warten nutzt auch „Zugriffsverletzung
-// erklären“ (#841). Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar fragt Debugger, Fenster und Tastatur.
+﻿/// <summary>Ablauf der Exception-Leiste ohne IDE prüfbar: Erscheinen, Tasten, Abdeckung und Ignorieren an der
+/// Stelle.</summary>
+/// <remarks>
+/// Ablauf der Exception-Leiste (#783) ohne IDE prüfbar (#1967): wann die Leiste nach dem Halt erscheint (erst,
+/// wenn kein Dialog mehr offen ist, nach ruhigen Takten), welche Taste sie bedient, ob sie einen Halt schon
+/// abdeckt und wann „Nur an dieser Stelle ignorieren“ angeboten wird. Das Warten nutzt auch „Zugriffsverletzung
+/// erklären“ (#841). Atlas.IDE.Debugger.Debug.Hosting.ExceptionBar fragt Debugger, Fenster und Tastatur.</remarks>
+unit Atlas.IDE.Debugger.Debug.ExceptionBarFlow;
 
 interface
 

@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.OwnCode;
-
-// Nur eigener Code beim Debuggen (#578), ohne VCL und Open Tools API.
-//   - Eigener Code: Dateien unter den Projektordnern der Projektgruppe und
-//     unter debug.ownCodeFolders; alles andere (RTL, VCL, Komponenten, Rahmen
-//     ohne Quelltext) gilt als Bibliothek.
-//   - Ort einer Exception: mit debug.justMyCode der erste eigene Rahmen des
-//     Aufrufstapels (der ursprüngliche bleibt im Stapel sichtbar), sonst der
-//     erste mit Quelltext (#517).
-//   - Sprung: Steht der oberste Rahmen mit Quelltext nicht im eigenen Code,
-//     springt Atlas zum ersten eigenen.
-//   - Hineinspringen (F7): Landet der Schritt in Code ohne Quelltext, setzt
-//     Atlas mit „Bis zur Rückkehr“ fort, höchstens MaxReturns-mal in Folge.
-//   - Anzeige des Stapels: Bibliotheksrahmen abgeschwächt, zwei und mehr in
-//     Folge als eine Zeile „… n Bibliotheksrahmen“, die sich aufklappen lässt.
+﻿/// <summary>Nur eigener Code beim Debuggen ohne VCL und Open Tools API: eigene Dateien, Sprungziele und
+/// Zeilen.</summary>
+/// <remarks>
+/// Nur eigener Code beim Debuggen (#578), ohne VCL und Open Tools API.
+///   - Eigener Code: Dateien unter den Projektordnern der Projektgruppe und
+///     unter debug.ownCodeFolders; alles andere (RTL, VCL, Komponenten, Rahmen
+///     ohne Quelltext) gilt als Bibliothek.
+///   - Ort einer Exception: mit debug.justMyCode der erste eigene Rahmen des
+///     Aufrufstapels (der ursprüngliche bleibt im Stapel sichtbar), sonst der
+///     erste mit Quelltext (#517).
+///   - Sprung: Steht der oberste Rahmen mit Quelltext nicht im eigenen Code,
+///     springt Atlas zum ersten eigenen.
+///   - Hineinspringen (F7): Landet der Schritt in Code ohne Quelltext, setzt
+///     Atlas mit „Bis zur Rückkehr“ fort, höchstens MaxReturns-mal in Folge.
+///   - Anzeige des Stapels: Bibliotheksrahmen abgeschwächt, zwei und mehr in
+///     Folge als eine Zeile „… n Bibliotheksrahmen“, die sich aufklappen lässt.</remarks>
+unit Atlas.IDE.Debugger.Debug.OwnCode;
 
 interface
 

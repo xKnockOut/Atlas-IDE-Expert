@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.EventLog;
-
-// Ereignisprotokoll beim Debuggen (#580), ohne IDE und VCL:
-// - TAtlasEventLog hält die Einträge einer Sitzung (Zeit relativ zum Start,
-//   Art, Thread, Text), begrenzt auf Limit Einträge (älteste fallen weg), und
-//   schreibt sie als Text zum Speichern.
-// - Classify ordnet eine Zeile aus dem Ereignisprotokoll der IDE einer Art zu
-//   (deutsche und englische Präfixe wie „Debug Output:“ / „Debug-Ausgabe:“),
-//   entfernt den angehängten Prozess und liest die Thread-Kennung.
-// - TAtlasEventFilter: Text (jedes Wort muss vorkommen) oder regulärer
-//   Ausdruck in Schrägstrichen („/FEHLER|WARN/“), dazu die Arten. Derselbe
-//   Text ist der gespeicherte Filter je Projekt.
-// - TAtlasEventColors: Farben nach Muster aus debug.eventLogColors
-//   („[FEHLER]=#D13438; [WARN]=#C19C00“), erstes passendes Muster gewinnt.
-// - TAtlasEventJump: Sprungziel einer Zeile, „Datei.pas(123)“,
-//   „Datei.pas:123“ oder „Unit.Routine“.
+﻿/// <summary>Ereignisprotokoll beim Debuggen ohne IDE und VCL: Einträge, Filter, Farben und Sprungziele.</summary>
+/// <remarks>
+/// Ereignisprotokoll beim Debuggen (#580), ohne IDE und VCL:
+/// - TAtlasEventLog hält die Einträge einer Sitzung (Zeit relativ zum Start,
+///   Art, Thread, Text), begrenzt auf Limit Einträge (älteste fallen weg), und
+///   schreibt sie als Text zum Speichern.
+/// - Classify ordnet eine Zeile aus dem Ereignisprotokoll der IDE einer Art zu
+///   (deutsche und englische Präfixe wie „Debug Output:“ / „Debug-Ausgabe:“),
+///   entfernt den angehängten Prozess und liest die Thread-Kennung.
+/// - TAtlasEventFilter: Text (jedes Wort muss vorkommen) oder regulärer
+///   Ausdruck in Schrägstrichen („/FEHLER|WARN/“), dazu die Arten. Derselbe
+///   Text ist der gespeicherte Filter je Projekt.
+/// - TAtlasEventColors: Farben nach Muster aus debug.eventLogColors
+///   („[FEHLER]=#D13438; [WARN]=#C19C00“), erstes passendes Muster gewinnt.
+/// - TAtlasEventJump: Sprungziel einer Zeile, „Datei.pas(123)“,
+///   „Datei.pas:123“ oder „Unit.Routine“.</remarks>
+unit Atlas.IDE.Debugger.Debug.EventLog;
 
 interface
 
@@ -63,6 +64,7 @@ type
     class function Normalize(const AText: string): string; static;
     /// <summary>Farbe des ersten Musters, das in AText vorkommt (Groß-/Kleinschreibung egal).</summary>
     function TryColorOf(const AText: string; out AColor: TAtlasColor): Boolean;
+    /// <summary>Farbregeln als Text für die Einstellung: „Muster=#RRGGBB“, getrennt durch „; “.</summary>
     function ToText: string;
   end;
 
@@ -85,14 +87,19 @@ type
     FEntries: TList<TAtlasEventEntry>;
     FLimit: Integer;
     FDropped: Integer;
+    /// <inheritdoc/>
     function GetItem(AIndex: Integer): TAtlasEventEntry;
   public
     /// <summary>Höchstens cDefaultLimit Einträge.</summary>
     constructor Create; overload;
+    /// <summary>Höchstens ALimit Einträge.</summary>
     constructor Create(ALimit: Integer); overload;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Add(const AEntry: TAtlasEventEntry);
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function Count: Integer;
     /// <inheritdoc/>
     function Filter(const AFilter: TAtlasEventFilter): TArray<Integer>;
@@ -103,9 +110,11 @@ type
     /// <summary>Art einer Zeile aus dem Ereignisprotokoll der IDE; AText ohne Präfix und angehängten Prozess,
     /// AThread die Thread-Kennung ('' ohne).</summary>
     class function Classify(const ALine: string; out AText, AThread: string): TAtlasEventKind; static;
+    /// <summary>Eintrag AIndex (ab 0, ältester zuerst).</summary>
     property Items[AIndex: Integer]: TAtlasEventEntry read GetItem; default;
     /// <summary>Wegen Limit verworfene Einträge seit Clear.</summary>
     property Dropped: Integer read FDropped;
+    /// <summary>Höchstzahl der Einträge.</summary>
     property Limit: Integer read FLimit;
   end;
 

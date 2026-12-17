@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.ExceptionCapture;
-
-// Aufnahme eines Halts wegen einer Exception (#517) ohne IDE, prüfbar (#1967): Ablauf von Stapel und Dialog (beide
-// müssen fertig sein), Nachfragen beim verzögerten Stapel, Ersatzklasse, Ort aus dem Stapel und wie still fortgesetzt
-// wird. Atlas.IDE.Debugger.Debug.Hosting.Exceptions fragt Debugger und Dialog und ruft diese Entscheidungen.
+﻿/// <summary>Aufnahme eines Halts wegen einer Exception ohne IDE, prüfbar: Stapel, Dialog, Ersatzklasse und
+/// Fortsetzen.</summary>
+/// <remarks>
+/// Aufnahme eines Halts wegen einer Exception (#517) ohne IDE, prüfbar (#1967): Ablauf von Stapel und Dialog (beide
+/// müssen fertig sein), Nachfragen beim verzögerten Stapel, Ersatzklasse, Ort aus dem Stapel und wie still fortgesetzt
+/// wird. Atlas.IDE.Debugger.Debug.Hosting.Exceptions fragt Debugger und Dialog und ruft diese Entscheidungen.</remarks>
+unit Atlas.IDE.Debugger.Debug.ExceptionCapture;
 
 interface
 

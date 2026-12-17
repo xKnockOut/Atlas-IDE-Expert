@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Exceptions;
-
-// Exception-Verlauf beim Debuggen (#517), ohne VCL und Open Tools API:
-//   - TAtlasDebugException: eine Exception der Sitzung mit Uhrzeit, Klasse,
-//     Meldung, Thread und Ort (Datei, Zeile, Routine). Gleiche Exceptions
-//     (Klasse, Datei, Zeile) zählen in einem Eintrag hoch.
-//   - TAtlasDebugExceptionHistory: höchstens MaxEntries Einträge; ist die
-//     Liste voll, fällt der am längsten nicht mehr gesehene heraus. Filter nach
-//     Klasse und Text; gezeigt wird der zuletzt gesehene zuerst. Die Liste
-//     bleibt bis zum Start der nächsten Debug-Sitzung (StartSession).
-//   - TAtlasDebugExceptionText: Klasse und Meldung aus den Texten des
-//     Debuggers lesen. Quellen sind die Meldung der IDE („Project X.exe raised
-//     exception class EConvertError with message '…'.“ bzw. „Im Projekt X.exe
-//     ist eine Exception der Klasse … mit der Meldung '…' aufgetreten.“) und
-//     die Ergebnisse von IOTAThread.Evaluate (Strings in Hochkommas). Welche
-//     Quelle in welcher IDE-Version greift, klärt die Studie aus #783.
+﻿/// <summary>Exception-Verlauf beim Debuggen ohne VCL und Open Tools API: Einträge, Zähler und Texte.</summary>
+/// <remarks>
+/// Exception-Verlauf beim Debuggen (#517), ohne VCL und Open Tools API:
+///   - TAtlasDebugException: eine Exception der Sitzung mit Uhrzeit, Klasse,
+///     Meldung, Thread und Ort (Datei, Zeile, Routine). Gleiche Exceptions
+///     (Klasse, Datei, Zeile) zählen in einem Eintrag hoch.
+///   - TAtlasDebugExceptionHistory: höchstens MaxEntries Einträge; ist die
+///     Liste voll, fällt der am längsten nicht mehr gesehene heraus. Filter nach
+///     Klasse und Text; gezeigt wird der zuletzt gesehene zuerst. Die Liste
+///     bleibt bis zum Start der nächsten Debug-Sitzung (StartSession).
+///   - TAtlasDebugExceptionText: Klasse und Meldung aus den Texten des
+///     Debuggers lesen. Quellen sind die Meldung der IDE („Project X.exe raised
+///     exception class EConvertError with message '…'.“ bzw. „Im Projekt X.exe
+///     ist eine Exception der Klasse … mit der Meldung '…' aufgetreten.“) und
+///     die Ergebnisse von IOTAThread.Evaluate (Strings in Hochkommas). Welche
+///     Quelle in welcher IDE-Version greift, klärt die Studie aus #783.</remarks>
+unit Atlas.IDE.Debugger.Debug.Exceptions;
 
 interface
 
@@ -54,17 +55,24 @@ type
     FSession: Integer;
     FChanged: Boolean;
     FMaxEntries: Integer;
+    /// <summary>Index des Eintrags mit dem Schlüssel AKey; -1 ohne.</summary>
     function IndexOfKey(const AKey: string): Integer;
+    /// <summary>Index des Eintrags, der am längsten nicht mehr auftrat (fällt bei voller Liste weg).</summary>
     function OldestIndex: Integer;
+    /// <inheritdoc/>
     function GetCount: Integer;
+    /// <inheritdoc/>
     function GetItem(AIndex: Integer): TAtlasDebugException;
+    /// <inheritdoc/>
     function GetSession: Integer;
   public
+    /// <summary>Höchstens cMaxEntries Einträge.</summary>
     constructor Create; overload;
     /// <summary>Für Tests: eigene Höchstzahl.</summary>
     constructor Create(AMaxEntries: Integer); overload;
     /// <inheritdoc/>
     procedure StartSession;
+    /// <inheritdoc/>
     procedure Clear;
     /// <summary>Exception aufnehmen; gleiche (Key) zählt hoch, übernimmt Uhrzeit, Meldung und Thread des letzten
     /// Auftretens. Liefert den Index des Eintrags.</summary>
@@ -81,8 +89,11 @@ type
     function TryFind(const AKey: string; out AException: TAtlasDebugException): Boolean;
     /// <inheritdoc/>
     function TakeChanged: Boolean;
+    /// <summary>Anzahl der Einträge.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Eintrag AIndex (ab 0).</summary>
     property Items[AIndex: Integer]: TAtlasDebugException read GetItem; default;
+    /// <summary>Zähler der Debug-Sitzungen.</summary>
     property Session: Integer read GetSession;
   end;
 

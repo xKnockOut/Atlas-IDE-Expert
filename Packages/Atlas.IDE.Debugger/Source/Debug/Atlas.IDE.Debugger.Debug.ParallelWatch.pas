@@ -1,16 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.ParallelWatch;
-
-// Ausdrücke in allen Threads auswerten (#866), ohne VCL und Open Tools API: die Tabelle des Fensters
-// „Parallel auswerten“.
-//   - Zeilen sind Threads (Kennung, Name, Ort des obersten eigenen Rahmens #578), Spalten die Ausdrücke. Spalte 0 ist
-//     der Thread, Spalte 1 der Ort, ab Spalte 2 folgen die Ausdrücke (cFirstValue).
-//   - Ein Wert, der sich im Thread nicht auswerten lässt (unbekannter Bezeichner), steht als „–“ da.
-//   - Threads ohne eigenen Rahmen (Pool im Leerlauf, Systemthreads) sind ausgeblendet, außer AShowAll.
-//   - Filter je Spalte: Zeilen, deren Text in der Spalte den Filtertext enthält (ohne Groß-/Kleinschreibung).
-//   - Markierte Threads (#852) stehen oben; darunter nach der gewählten Spalte, Zahlen nach Wert, sonst nach Text;
-//     bei Gleichstand bleibt die Reihenfolge der IDE.
-//   - Ab TAtlasParallelWatch.cAutoLimit Threads wertet Atlas erst auf Knopfdruck aus.
-//   - Zellen, Zeilen, Filter, Reihenfolge und Spalten stehen in Atlas.IDE.Debugger.Debug.Contract.ParallelWatch.
+﻿/// <summary>Ausdrücke in allen Threads auswerten ohne VCL und Open Tools API: die Tabelle von „Parallel
+/// auswerten“.</summary>
+/// <remarks>
+/// Ausdrücke in allen Threads auswerten (#866), ohne VCL und Open Tools API: die Tabelle des Fensters
+/// „Parallel auswerten“.
+///   - Zeilen sind Threads (Kennung, Name, Ort des obersten eigenen Rahmens #578), Spalten die Ausdrücke. Spalte 0 ist
+///     der Thread, Spalte 1 der Ort, ab Spalte 2 folgen die Ausdrücke (cFirstValue).
+///   - Ein Wert, der sich im Thread nicht auswerten lässt (unbekannter Bezeichner), steht als „–“ da.
+///   - Threads ohne eigenen Rahmen (Pool im Leerlauf, Systemthreads) sind ausgeblendet, außer AShowAll.
+///   - Filter je Spalte: Zeilen, deren Text in der Spalte den Filtertext enthält (ohne Groß-/Kleinschreibung).
+///   - Markierte Threads (#852) stehen oben; darunter nach der gewählten Spalte, Zahlen nach Wert, sonst nach Text;
+///     bei Gleichstand bleibt die Reihenfolge der IDE.
+///   - Ab TAtlasParallelWatch.cAutoLimit Threads wertet Atlas erst auf Knopfdruck aus.
+///   - Zellen, Zeilen, Filter, Reihenfolge und Spalten stehen in Atlas.IDE.Debugger.Debug.Contract.ParallelWatch.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.ParallelWatch;
 
 interface
 

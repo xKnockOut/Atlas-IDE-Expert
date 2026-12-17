@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.PinsFlow;
-
-// Entscheidungen der angehefteten Werte (#526) außerhalb der Ablage, ohne IDE prüfbar (#1967): ob der Halt noch
-// gilt, wann die Grenze gemeldet wird, welche Felder in einer Zeile stehen, ob ein Klick zählt und welches Kreuz er
-// trifft. Atlas.IDE.Debugger.Debug.Hosting.Pins fragt Debugger und Editor und zeichnet.
+﻿/// <summary>Entscheidungen der angehefteten Werte außerhalb der Ablage, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der angehefteten Werte (#526) außerhalb der Ablage, ohne IDE prüfbar (#1967): ob der Halt noch
+/// gilt, wann die Grenze gemeldet wird, welche Felder in einer Zeile stehen, ob ein Klick zählt und welches Kreuz er
+/// trifft. Atlas.IDE.Debugger.Debug.Hosting.Pins fragt Debugger und Editor und zeichnet.</remarks>
+unit Atlas.IDE.Debugger.Debug.PinsFlow;
 
 interface
 

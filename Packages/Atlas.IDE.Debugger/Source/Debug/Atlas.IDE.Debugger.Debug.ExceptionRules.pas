@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Debugger.Debug.ExceptionRules;
-
-// Exception-Regeln beim Debuggen, ohne VCL und Open Tools API. Eine Regel
-// nennt die Klasse der Exception und wahlweise
-//   - ein Muster für die Meldung (#2549): „enthält“ mit `*` als Platzhalter
-//     (Teile in dieser Reihenfolge) oder ein regulärer Ausdruck, beides ohne
-//     Groß-/Kleinschreibung. MessageMatch NotMatches dreht den Vergleich um:
-//     „Nur bei Meldungen wie dieser anhalten“ ist eine Regel „Meldung passt
-//     nicht → fortsetzen“.
-//   - einen Ort (#838): Muster nach TAtlasRoutinePattern für die Routine des
-//     ersten eigenen Rahmens („Kunden.*“, „TKundenImport.LeseZeile“).
-//   - „mit Nachfahren“ (#838): Die Klasse passt auch, wenn sie unter den
-//     Vorfahren der Exception steht (TAtlasExceptionFacts.Ancestors; die IDE
-//     fragt sie beim Server nach, nur wenn eine solche Regel sie braucht).
-// und eine Aktion: anhalten, nur im Verlauf vermerken (fortsetzen, Eintrag
-// grau) oder still weiterlaufen. Die erste eingeschaltete passende Regel
-// gewinnt; ohne passende Regel gelten die Ignorier-Liste und die IDE. Damit
-// schlägt eine Regel mit Meldung die Klasse auf der Ignorier-Liste.
-// Ablage in debug-ignore.json (Atlas.IDE.Debugger.Debug.IgnoreList), Feld "rules":
-//   [{"class": "EKonfigFehler", "message": "Schlüssel unbekannt: *",
-//     "regex": false, "messageMatch": "notMatches", "location": "",
-//     "action": "log", "enabled": true, "descendants": false}]
-// Dasselbe Format haben die Regeln des Projekts in .atlas ("exceptionRules").
+﻿/// <summary>Exception-Regeln beim Debuggen ohne VCL und Open Tools API: Klasse, Meldungsmuster, Ort und
+/// Aktion.</summary>
+/// <remarks>
+/// Exception-Regeln beim Debuggen, ohne VCL und Open Tools API. Eine Regel
+/// nennt die Klasse der Exception und wahlweise
+///   - ein Muster für die Meldung (#2549): „enthält“ mit `*` als Platzhalter
+///     (Teile in dieser Reihenfolge) oder ein regulärer Ausdruck, beides ohne
+///     Groß-/Kleinschreibung. MessageMatch NotMatches dreht den Vergleich um:
+///     „Nur bei Meldungen wie dieser anhalten“ ist eine Regel „Meldung passt
+///     nicht → fortsetzen“.
+///   - einen Ort (#838): Muster nach TAtlasRoutinePattern für die Routine des
+///     ersten eigenen Rahmens („Kunden.*“, „TKundenImport.LeseZeile“).
+///   - „mit Nachfahren“ (#838): Die Klasse passt auch, wenn sie unter den
+///     Vorfahren der Exception steht (TAtlasExceptionFacts.Ancestors; die IDE
+///     fragt sie beim Server nach, nur wenn eine solche Regel sie braucht).
+/// und eine Aktion: anhalten, nur im Verlauf vermerken (fortsetzen, Eintrag
+/// grau) oder still weiterlaufen. Die erste eingeschaltete passende Regel
+/// gewinnt; ohne passende Regel gelten die Ignorier-Liste und die IDE. Damit
+/// schlägt eine Regel mit Meldung die Klasse auf der Ignorier-Liste.
+/// Ablage in debug-ignore.json (Atlas.IDE.Debugger.Debug.IgnoreList), Feld "rules":
+///   [{"class": "EKonfigFehler", "message": "Schlüssel unbekannt: *",
+///     "regex": false, "messageMatch": "notMatches", "location": "",
+///     "action": "log", "enabled": true, "descendants": false}]
+/// Dasselbe Format haben die Regeln des Projekts in .atlas ("exceptionRules").</remarks>
+unit Atlas.IDE.Debugger.Debug.ExceptionRules;
 
 interface
 
@@ -44,11 +46,16 @@ type
 
   /// <summary>Logik zu TAtlasExceptionRule (der Record steht im Vertrag).</summary>
   TAtlasExceptionRuleHelper = record helper for TAtlasExceptionRule
+    /// <summary>Hat die Regel ein Muster für die Meldung?</summary>
     function HasMessage: Boolean;
+    /// <summary>Gleiche Kriterien wie AOther (Klasse, Meldung, Art, Ort, Nachfahren), unabhängig von Aktion und
+    /// Schalter?</summary>
     function SameCriteria(const AOther: TAtlasExceptionRule): Boolean;
     /// <summary>Klasse gleich oder, mit Descendants, unter den Vorfahren von AFacts.</summary>
     function ClassMatches(const AFacts: TAtlasExceptionFacts): Boolean;
+    /// <summary>Trifft die eingeschaltete Regel auf die Exception AFacts zu (Klasse, Meldung und Ort)?</summary>
     function Matches(const AFacts: TAtlasExceptionFacts): Boolean;
+    /// <summary>Art der Regel: Meldung mit Muster, sonst Ort.</summary>
     function Kind: TAtlasExceptionRuleKind;
     /// <summary>Schlüssel für die Treffer der Sitzung: Herkunft und Bedingungen.</summary>
     function Key: string;
@@ -82,6 +89,7 @@ type
     class function MoveRule(var ARules: TAtlasExceptionRuleList; AIndex, ADelta: Integer): Boolean; static;
     /// <summary>Regel hinzufügen; eine mit gleichen Bedingungen wird ersetzt. True bei einer Änderung.</summary>
     class function Put(var ARules: TAtlasExceptionRuleList; const ARule: TAtlasExceptionRule): Boolean; static;
+    /// <summary>Regeln als JSON-Array; der Aufrufer gibt es frei.</summary>
     class function ToJson(const ARules: TAtlasExceptionRuleList): TJSONArray; static;
     /// <summary>Gleiche Regeln in gleicher Reihenfolge (Inhalt wie in der Datei, ohne Herkunft)?</summary>
     class function SameRules(const ALeft, ARight: TAtlasExceptionRuleList): Boolean; static;
@@ -91,6 +99,7 @@ type
       static;
     /// <summary>Regeln aus dem Feld "rules"; unbrauchbare (ohne Klasse, ungültiges Muster) entfallen.</summary>
     class function Parse(AValue: TJSONValue): TAtlasExceptionRuleList; static;
+    /// <summary>Name der Aktion AAction in der Ablage.</summary>
     class function ActionName(AAction: TAtlasExceptionAction): string; static;
     /// <summary>Routine des ersten eigenen Rahmens, Ort der Regeln (auch ohne debug.justMyCode); '' ohne.</summary>
     class function OwnRoutine(const AFrames: TAtlasDebugFrames): string; static;

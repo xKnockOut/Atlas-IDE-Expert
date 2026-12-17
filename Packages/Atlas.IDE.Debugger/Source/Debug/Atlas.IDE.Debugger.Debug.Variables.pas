@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.Variables;
-
-// Fenster „Variablen“ (#853) ohne Fenster und ohne IDE:
-//   - TAtlasVariables: Antwort von atlas.server.debugVariables lesen (Autos,
-//     lokale Variablen und Ort des Halts, #2550) und die Argumente bauen.
-//   - TAtlasVariableSearch: Suche nach Name oder Wert in einer TAtlasEvalList
-//     (eine Zeile je Ausdruck, Kinder sind Felder bzw. Teile). Ohne Tiefe
-//     sucht sie nur in dem, was schon da ist. Mit Unterelementen öffnet sie
-//     selbst Knoten bis zur Tiefe Depth (NextToOpen, Wurzeln haben Tiefe 0),
-//     breit zuerst; jedes Feld, das dafür ausgewertet werden muss, zählt
-//     gegen Limit. Ist die Grenze erreicht, hört sie auf (Truncated).
-//     Apply bestimmt Treffer und sichtbare Knoten: Treffer, ihre Vorfahren
-//     (aufgeklappt) und ihre Nachfahren; was die Suche ohne Treffer geöffnet
-//     hat, klappt sie wieder zu. Werte zählen nur, wenn sie nicht
-//     strukturiert sind: Der Treffer liegt beim Feld, nicht beim Objekt, das
-//     es im Text seines Werts mitbringt.
+﻿/// <summary>Fenster „Variablen“ ohne Fenster und ohne IDE: Antwort des Servers und Suche nach Name oder Wert.</summary>
+/// <remarks>
+/// Fenster „Variablen“ (#853) ohne Fenster und ohne IDE:
+///   - TAtlasVariables: Antwort von atlas.server.debugVariables lesen (Autos,
+///     lokale Variablen und Ort des Halts, #2550) und die Argumente bauen.
+///   - TAtlasVariableSearch: Suche nach Name oder Wert in einer TAtlasEvalList
+///     (eine Zeile je Ausdruck, Kinder sind Felder bzw. Teile). Ohne Tiefe
+///     sucht sie nur in dem, was schon da ist. Mit Unterelementen öffnet sie
+///     selbst Knoten bis zur Tiefe Depth (NextToOpen, Wurzeln haben Tiefe 0),
+///     breit zuerst; jedes Feld, das dafür ausgewertet werden muss, zählt
+///     gegen Limit. Ist die Grenze erreicht, hört sie auf (Truncated).
+///     Apply bestimmt Treffer und sichtbare Knoten: Treffer, ihre Vorfahren
+///     (aufgeklappt) und ihre Nachfahren; was die Suche ohne Treffer geöffnet
+///     hat, klappt sie wieder zu. Werte zählen nur, wenn sie nicht
+///     strukturiert sind: Der Treffer liegt beim Feld, nicht beim Objekt, das
+///     es im Text seines Werts mitbringt.</remarks>
+unit Atlas.IDE.Debugger.Debug.Variables;
 
 interface
 
@@ -58,15 +59,21 @@ type
     FOpened: TDictionary<string, Boolean>;
     FHits: TDictionary<string, Boolean>;
     FShown: TDictionary<string, Boolean>;
+    /// <summary>Bestimmt Treffer und sichtbare Knoten unter ANode; AUnderHit: Ein Vorfahre ist Treffer. True, wenn
+    /// ANode sichtbar bleibt.</summary>
     function Visit(const ANode: IAtlasEvalNode; AUnderHit: Boolean): Boolean;
+    /// <summary>Soll die Suche ANode in Tiefe ADepth öffnen (aufklappbar, noch nicht versucht, unter der
+    /// Tiefengrenze)?</summary>
     function IsCandidate(const ANode: IAtlasEvalNode; ADepth: Integer): Boolean;
   public
+    /// <summary>Suche ohne Text.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure Start(const AText: string; AMode: TAtlasVariableSearchMode; ADeep: Boolean; ADepth, ALimit: Integer);
     /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function Active: Boolean;
     /// <summary>Passt ANode zur Suche (Name bzw. einfacher Wert enthält den Text, ohne Groß/klein)?</summary>
     function Matches(const ANode: IAtlasEvalNode): Boolean;
@@ -81,9 +88,11 @@ type
     function Tried(const AKey: string): Boolean;
     /// <inheritdoc/>
     function Apply(const AList: IAtlasEvalList): Integer;
+    /// <inheritdoc/>
     function IsHit(const ANode: IAtlasEvalNode): Boolean;
     /// <inheritdoc/>
     function IsShown(const ANode: IAtlasEvalNode): Boolean;
+    /// <inheritdoc/>
     function HitCount: Integer;
     /// <inheritdoc/>
     function GetText: string;

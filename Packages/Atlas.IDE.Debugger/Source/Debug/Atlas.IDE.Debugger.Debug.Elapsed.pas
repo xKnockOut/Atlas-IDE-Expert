@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Debugger.Debug.Elapsed;
-
-// Laufzeit zwischen Haltepunkten (#579) ohne IDE: Die Phasen der Debug-Sitzung messen, wie lange der Prozess vor
-// einem Halt lief (TAtlasDebugPhases.RunTimeBeforeStop, angehaltene Zeit zählt nicht). TAtlasElapsed nimmt je
-// gemeldeten Halt diese Zeit mit dem Ort des Halts an, merkt die letzten Messungen mit Start- und Zielzeile und
-// entscheidet, ob am Zeilenende „+124 ms“ steht: an einem Haltepunkt immer, bei Schritten und Pausen erst ab der
-// Schwelle (1 ms). Zeilen ab 0. Nur im Hauptthread verwenden.
+﻿/// <summary>Laufzeit zwischen Haltepunkten ohne IDE: Messungen je Halt und Text am Zeilenende.</summary>
+/// <remarks>
+/// Laufzeit zwischen Haltepunkten (#579) ohne IDE: Die Phasen der Debug-Sitzung messen, wie lange der Prozess vor
+/// einem Halt lief (TAtlasDebugPhases.RunTimeBeforeStop, angehaltene Zeit zählt nicht). TAtlasElapsed nimmt je
+/// gemeldeten Halt diese Zeit mit dem Ort des Halts an, merkt die letzten Messungen mit Start- und Zielzeile und
+/// entscheidet, ob am Zeilenende „+124 ms“ steht: an einem Haltepunkt immer, bei Schritten und Pausen erst ab der
+/// Schwelle (1 ms). Zeilen ab 0. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.Elapsed;
 
 interface
 
@@ -26,6 +27,7 @@ type
     FLastLine: Integer;
     FShown: Boolean;
   public
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     /// <inheritdoc/>
     procedure Clear;
@@ -37,6 +39,7 @@ type
     function LineText(const AFile: string; ALine: Integer): string;
     /// <inheritdoc/>
     function Entries: TArray<TAtlasElapsedEntry>;
+    /// <inheritdoc/>
     function Count: Integer;
     /// <summary>Wird die Messung angezeigt? Am Haltepunkt immer, sonst ab cStepThresholdMicros.</summary>
     class function Shown(AMicros: Int64; AAtBreakpoint: Boolean): Boolean; static;

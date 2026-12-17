@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Debugger.Debug.VariablesFlow;
-
-// Entscheidungen des Fensters „Variablen“ (#853), ohne IDE prüfbar (#1967): Text unten im Fenster (ohne Server,
-// Anzahl, Stand der Suche), vorige Zeile für atlas.server.debugVariables und ob ein Ausdruck als neue Überwachung
-// taugt. Die IDE (Atlas.IDE.Debugger.Debug.Hosting.Variables) liest den Halt, fragt den Server und zeigt an.
+﻿/// <summary>Entscheidungen des Fensters „Variablen“, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen des Fensters „Variablen“ (#853), ohne IDE prüfbar (#1967): Text unten im Fenster (ohne Server,
+/// Anzahl, Stand der Suche), vorige Zeile für atlas.server.debugVariables und ob ein Ausdruck als neue Überwachung
+/// taugt. Die IDE (Atlas.IDE.Debugger.Debug.Hosting.Variables) liest den Halt, fragt den Server und zeigt an.</remarks>
+unit Atlas.IDE.Debugger.Debug.VariablesFlow;
 
 interface
 

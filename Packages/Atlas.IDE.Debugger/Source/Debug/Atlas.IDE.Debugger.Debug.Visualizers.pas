@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Debugger.Debug.Visualizers;
-
-// Visualisierer für häufige Typen beim Debuggen (#835), Teil ohne VCL und
-// Open Tools API:
-// - Typen: Je Art (Listen, Dictionaries, Datenmengen, Bytes und Streams, JSON,
-//   Farben, TGUID, Geometrie, Grafiken) die Typnamen, für die sich Atlas beim
-//   Debugger der IDE anmeldet (mit und ohne Unit, generisch wie im Beispiel
-//   von Embarcadero „System.Generics.Collections.TList<T>“), und die Zuordnung
-//   eines Typnamens bzw. einer Vererbungskette zur Art (Atlas-Tooltip).
-//   TDateTime, TStrings und std::string bleiben bei den Visualisierern der IDE.
-// - Ersatztext: einzeilig, auf debug.visualizers.maxLength gekürzt, aus dem
-//   Ergebnis der IDE und weiteren Auswertungen über den Rückruf Eval, z. B.
-//   „TObjectList<TKunde> · Count = 3 · [Meier, Schulz, Öztürk]“. Jede
-//   Auswertung nennt, was sie braucht: nur Felder, Getter von Eigenschaften
-//   oder Funktionsaufrufe (ToString, ToJSON); mehr als
-//   debug.visualizers.evaluation erlaubt, versucht Atlas nicht. Für jeden Wert
-//   gibt es mehrere Ausdrücke (Eigenschaft, dann das Feld dahinter), der erste,
-//   der gelingt, gilt. Gelingt nichts, bleibt der Text der IDE ('').
-// - Ansicht für das Fenster: Tabelle (Liste, Dictionary, Datensatz mit altem
-//   Wert), Hex-Zeilen mit Adresse und Text, JSON als Baum, Bild (24/32 Bit
-//   aus dem DIB einer TBitmap), Farbfeld, Text.
-// - Speicher liest der Rückruf Read (Bytes, Streams, Bilddaten).
-// - Objekte ohne Art (#3110): statt des ersten Felds, das der Debugger zeigt
-//   („(FComponentStyle:[csInheritable])“), Klassenname und Name, etwa
-//   „TKundenForm · KundenForm“. Nur für Objekte (Pointer(Ausdruck) gelingt),
-//   Records behalten ihre Felder.
+﻿/// <summary>Visualisierer für häufige Typen beim Debuggen ohne VCL und Open Tools API: Typen, Ersatztexte und
+/// Ansichten.</summary>
+/// <remarks>
+/// Visualisierer für häufige Typen beim Debuggen (#835), Teil ohne VCL und
+/// Open Tools API:
+/// - Typen: Je Art (Listen, Dictionaries, Datenmengen, Bytes und Streams, JSON,
+///   Farben, TGUID, Geometrie, Grafiken) die Typnamen, für die sich Atlas beim
+///   Debugger der IDE anmeldet (mit und ohne Unit, generisch wie im Beispiel
+///   von Embarcadero „System.Generics.Collections.TList&lt;T&gt;“), und die Zuordnung
+///   eines Typnamens bzw. einer Vererbungskette zur Art (Atlas-Tooltip).
+///   TDateTime, TStrings und std::string bleiben bei den Visualisierern der IDE.
+/// - Ersatztext: einzeilig, auf debug.visualizers.maxLength gekürzt, aus dem
+///   Ergebnis der IDE und weiteren Auswertungen über den Rückruf Eval, z. B.
+///   „TObjectList&lt;TKunde&gt; · Count = 3 · [Meier, Schulz, Öztürk]“. Jede
+///   Auswertung nennt, was sie braucht: nur Felder, Getter von Eigenschaften
+///   oder Funktionsaufrufe (ToString, ToJSON); mehr als
+///   debug.visualizers.evaluation erlaubt, versucht Atlas nicht. Für jeden Wert
+///   gibt es mehrere Ausdrücke (Eigenschaft, dann das Feld dahinter), der erste,
+///   der gelingt, gilt. Gelingt nichts, bleibt der Text der IDE ('').
+/// - Ansicht für das Fenster: Tabelle (Liste, Dictionary, Datensatz mit altem
+///   Wert), Hex-Zeilen mit Adresse und Text, JSON als Baum, Bild (24/32 Bit
+///   aus dem DIB einer TBitmap), Farbfeld, Text.
+/// - Speicher liest der Rückruf Read (Bytes, Streams, Bilddaten).
+/// - Objekte ohne Art (#3110): statt des ersten Felds, das der Debugger zeigt
+///   („(FComponentStyle:[csInheritable])“), Klassenname und Name, etwa
+///   „TKundenForm · KundenForm“. Nur für Objekte (Pointer(Ausdruck) gelingt),
+///   Records behalten ihre Felder.</remarks>
+unit Atlas.IDE.Debugger.Debug.Visualizers;
 
 interface
 

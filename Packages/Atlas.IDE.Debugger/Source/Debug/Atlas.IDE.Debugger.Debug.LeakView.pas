@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.LeakView;
-
-// Inhalt des Fensters „Atlas-Lecks“ (#1875), ohne VCL: Zeilen je gemeldetem
-// Namen mit Vergleich zum letzten Lauf, darunter je Klasse die Stellen.
-//   - Ohne Aufrufstapel: Kandidaten des Servers (atlas.server.leakCandidates),
-//     gelesen aus seiner Antwort, nach seiner Bewertung sortiert.
-//   - Mit Aufrufstapeln (FullDebugMode): die Gruppen des Berichts mit ihrer
-//     Erzeugungsstelle; Kandidaten braucht es dann nicht.
-//   - Strings und unbekannte Blöcke folgen meist aus geleakten Objekten: ein
-//     Hinweis darunter, wenn auch Objekte geleakt sind.
-//   - „Bekannte ausblenden“ lässt bekannte Namen samt Stellen weg.
+﻿/// <summary>Inhalt des Fensters „Atlas-Lecks“ ohne VCL: Zeilen je Namen mit Vergleich und Stellen je Klasse.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Lecks“ (#1875), ohne VCL: Zeilen je gemeldetem
+/// Namen mit Vergleich zum letzten Lauf, darunter je Klasse die Stellen.
+///   - Ohne Aufrufstapel: Kandidaten des Servers (atlas.server.leakCandidates),
+///     gelesen aus seiner Antwort, nach seiner Bewertung sortiert.
+///   - Mit Aufrufstapeln (FullDebugMode): die Gruppen des Berichts mit ihrer
+///     Erzeugungsstelle; Kandidaten braucht es dann nicht.
+///   - Strings und unbekannte Blöcke folgen meist aus geleakten Objekten: ein
+///     Hinweis darunter, wenn auch Objekte geleakt sind.
+///   - „Bekannte ausblenden“ lässt bekannte Namen samt Stellen weg.</remarks>
+unit Atlas.IDE.Debugger.Debug.LeakView;
 
 interface
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.LaunchProcesses;
-
-// Gestartete Programme eines Startverbunds (#867), ohne IDE prüfbar (#1967): Zustand je Programm, Text des
-// Statusfelds, Prozess zum Halt, nächster Prozess für den Klick aufs Statusfeld, Wartebedingung mit eigenem Prüfer
-// und die Frist, bis die Leiste nach dem Lauf verschwindet. Prozesse und Debugger fragt
-// Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups.
+﻿/// <summary>Gestartete Programme eines Startverbunds, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Gestartete Programme eines Startverbunds (#867), ohne IDE prüfbar (#1967): Zustand je Programm, Text des
+/// Statusfelds, Prozess zum Halt, nächster Prozess für den Klick aufs Statusfeld, Wartebedingung mit eigenem Prüfer
+/// und die Frist, bis die Leiste nach dem Lauf verschwindet. Prozesse und Debugger fragt
+/// Atlas.IDE.Debugger.Debug.Hosting.LaunchGroups.</remarks>
+unit Atlas.IDE.Debugger.Debug.LaunchProcesses;
 
 interface
 

@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Debugger.Debug.DataSetTable;
-
-// Datenmenge als Tabelle (#3024), Teil ohne VCL und Open Tools API. Liest ein
-// TDataSet im angehaltenen Programm über Auswertungen (Rückruf Eval wie bei
-// den Visualisierern, #835):
-// - Probe: Zustand, RecNo, RecordCount, unidirektional, Feldnamen und -typen;
-//   dazu, ob das Programm die optionale Unit Atlas.Debug.DataSets
-//   (Setup/Vorlagen) enthält.
-// - Drei Wege, eine Seite zu lesen:
-//   Helper: AtlasDataSetRows aus der Unit im Programm liefert viele Zeilen in
-//     einem Aufruf, ohne dass der Cursor sichtbar wandert;
-//   Cursor: Atlas bewegt den Cursor mit MoveBy, liest je Zeile alle Felder in
-//     einem Ausdruck und kehrt mit MoveBy zurück (Ereignisse wie AfterScroll
-//     laufen; nur nach Zustimmung, debug.evaluateWindow.dataSetTable.moveCursor);
-//   CurrentOnly: nur der aktuelle Datensatz, ohne Bewegung.
-// - TAtlasDataSetReader liest eine Seite Schritt für Schritt (je Schritt eine
-//   Zeile bzw. ein Block der Hilfs-Unit), damit die IDE dazwischen bedienbar
-//   bleibt und der Benutzer abbrechen kann. Abbrechen auf dem Cursorweg stellt
-//   den Cursor immer zurück.
-// - Springen (MoveTo) und Ändern einer Zelle (EditCell) für die Knöpfe des
-//   Fensters; beides nur nach Rückfrage in der Oberfläche.
-// - Kopieren als CSV und JSON.
+﻿/// <summary>Datenmenge als Tabelle ohne VCL und Open Tools API: liest ein TDataSet im angehaltenen Programm über
+/// Auswertungen.</summary>
+/// <remarks>
+/// Datenmenge als Tabelle (#3024), Teil ohne VCL und Open Tools API. Liest ein
+/// TDataSet im angehaltenen Programm über Auswertungen (Rückruf Eval wie bei
+/// den Visualisierern, #835):
+/// - Probe: Zustand, RecNo, RecordCount, unidirektional, Feldnamen und -typen;
+///   dazu, ob das Programm die optionale Unit Atlas.Debug.DataSets
+///   (Setup/Vorlagen) enthält.
+/// - Drei Wege, eine Seite zu lesen:
+///   Helper: AtlasDataSetRows aus der Unit im Programm liefert viele Zeilen in
+///     einem Aufruf, ohne dass der Cursor sichtbar wandert;
+///   Cursor: Atlas bewegt den Cursor mit MoveBy, liest je Zeile alle Felder in
+///     einem Ausdruck und kehrt mit MoveBy zurück (Ereignisse wie AfterScroll
+///     laufen; nur nach Zustimmung, debug.evaluateWindow.dataSetTable.moveCursor);
+///   CurrentOnly: nur der aktuelle Datensatz, ohne Bewegung.
+/// - TAtlasDataSetReader liest eine Seite Schritt für Schritt (je Schritt eine
+///   Zeile bzw. ein Block der Hilfs-Unit), damit die IDE dazwischen bedienbar
+///   bleibt und der Benutzer abbrechen kann. Abbrechen auf dem Cursorweg stellt
+///   den Cursor immer zurück.
+/// - Springen (MoveTo) und Ändern einer Zelle (EditCell) für die Knöpfe des
+///   Fensters; beides nur nach Rückfrage in der Oberfläche.
+/// - Kopieren als CSV und JSON.</remarks>
+unit Atlas.IDE.Debugger.Debug.DataSetTable;
 
 interface
 
@@ -52,9 +54,16 @@ type
     class function Literal(const AText: string): string; static;
     /// <summary>Alle Felder des aktuellen Datensatzes in einem Ausdruck, durch #9 getrennt.</summary>
     class function RowExpression(const AExpression: string; AFieldCount: Integer): string; static;
+    /// <summary>Ausdruck für den Anzeigetext des Felds AField (ab 0) im aktuellen Datensatz.</summary>
     class function CellExpression(const AExpression: string; AField: Integer): string; static;
+    /// <summary>Ausdruck, der den Cursor der Datenmenge um ADistance Datensätze bewegt (Aufruf mit
+    /// Nebenwirkung).</summary>
     class function MoveByExpression(const AExpression: string; ADistance: Int64): string; static;
+    /// <summary>Ausdruck für ACount Zeilen ab AFirst über die Hilfsroutine im Programm; APrefix ist ihr
+    /// Unit-Präfix.</summary>
     class function HelperRowsExpression(const APrefix, AExpression: string; AFirst, ACount: Int64): string; static;
+    /// <summary>Ausdruck, der über die Hilfsroutine im Programm den Wert eines Felds im Datensatz ARecNo
+    /// setzt.</summary>
     class function HelperSetValueExpression(const APrefix, AExpression: string; ARecNo: Int64; AField: Integer;
       const AValue: string): string; static;
     /// <summary>Zeilen aus der Antwort von AtlasDataSetRows (erste Zeile: Anzahl, dann je Zeile RecNo und Zellen,
@@ -72,7 +81,10 @@ type
     class function EditCell(const AExpression: string; const AInfo: TAtlasDataSetInfo;
       const ACell: TAtlasDataSetCell; const AContext: TAtlasVisualizerContext; const AModify: TAtlasDataSetModify;
       out AMessage: string): Boolean; static;
+    /// <summary>Zeilen ARows mit den Feldnamen ANames als CSV (Kopfzeile, Werte in Anführungszeichen nach
+    /// Bedarf).</summary>
     class function ToCsv(const ANames: TArray<string>; const ARows: TArray<TAtlasDataSetRow>): string; static;
+    /// <summary>Zeilen ARows mit den Feldnamen ANames als JSON-Array von Objekten.</summary>
     class function ToJson(const ANames: TArray<string>; const ARows: TArray<TAtlasDataSetRow>): string; static;
     /// <summary>Wert von debug.evaluateWindow.dataSetTable.moveCursor; Unbekanntes gilt als Ask.</summary>
     class function MoveCursorOf(const AName: string): TAtlasDataSetMoveCursor; static;
@@ -96,17 +108,31 @@ type
     FPosition: Int64;
     FOffset: Int64;
     FAtEnd: Boolean;
+    /// <summary>Bewegt den Cursor um ADistance; AMoved ist die tatsächliche Strecke. False, wenn die Auswertung
+    /// scheitert.</summary>
     function MoveBy(const AContext: TAtlasVisualizerContext; ADistance: Int64; out AMoved: Int64): Boolean;
+    /// <summary>Liest alle Felder des aktuellen Datensatzes: ein Ausdruck, bei Fehlern Feld für Feld.</summary>
     function ReadCurrent(const AContext: TAtlasVisualizerContext; out ARow: TAtlasDataSetRow): Boolean;
+    /// <summary>Erster Schritt: auf dem Cursorweg an den Anfang der Seite gehen, sonst gleich Zeilen lesen.</summary>
     procedure StepStart(const AContext: TAtlasVisualizerContext);
+    /// <summary>Schritt auf dem Weg über die Hilfsroutine: liest die nächsten Zeilen auf einmal.</summary>
     procedure StepHelper(const AContext: TAtlasVisualizerContext);
+    /// <summary>Schritt auf dem Cursorweg: liest den aktuellen Datensatz und geht einen weiter.</summary>
     procedure StepCursor(const AContext: TAtlasVisualizerContext);
+    /// <summary>Letzter Schritt: stellt den Cursor des Programms wieder auf den Ausgangsdatensatz.</summary>
     procedure StepRestore(const AContext: TAtlasVisualizerContext);
+    /// <summary>Bricht mit dem Grund AProblem ab (der erste Grund bleibt); auf dem Cursorweg wird noch
+    /// zurückgestellt.</summary>
     procedure Fail(const AProblem: string);
+    /// <inheritdoc/>
     function GetDone: Boolean;
+    /// <inheritdoc/>
     function GetRows: TArray<TAtlasDataSetRow>;
+    /// <inheritdoc/>
     function GetWay: TAtlasDataSetWay;
+    /// <inheritdoc/>
     function GetProblem: string;
+    /// <inheritdoc/>
     function GetAtEnd: Boolean;
   public
     /// <summary>Seite ab Datensatz AFirst (ab 1) mit höchstens ACount Zeilen; CurrentOnly liest nur den aktuellen.
@@ -117,8 +143,11 @@ type
     function Step(const AContext: TAtlasVisualizerContext): Boolean;
     /// <inheritdoc/>
     procedure Cancel;
+    /// <summary>Bisher gelesene Zeilen in der Reihenfolge der Datenmenge.</summary>
     property Rows: TArray<TAtlasDataSetRow> read FRows;
+    /// <summary>Weg, auf dem gelesen wird.</summary>
     property Way: TAtlasDataSetWay read FWay;
+    /// <summary>Lesen beendet, fertig oder abgebrochen.</summary>
     property Done: Boolean read GetDone;
     /// <inheritdoc/>
     property Problem: string read FProblem;

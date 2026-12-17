@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.ReattachFlow;
-
-// Entscheidungen von „Erneut anhängen“ (#2171) außerhalb der Prozesswahl, ohne IDE prüfbar (#1967): wann nach dem Ende
-// das Warten angeboten wird, ob ein Treffer des Wartens noch zählt, wann ein Wechsel der Projektgruppe das Warten
-// beendet bzw. den Menüeintrag erneuert, welches Programm zuletzt gemerkt ist und welches der Dateidialog vorschlägt.
-// Atlas.IDE.Debugger.Debug.Hosting.Reattach fragt IDE, Windows und Debugger.
+﻿/// <summary>Entscheidungen von „Erneut anhängen“ außerhalb der Prozesswahl, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen von „Erneut anhängen“ (#2171) außerhalb der Prozesswahl, ohne IDE prüfbar (#1967): wann nach dem Ende
+/// das Warten angeboten wird, ob ein Treffer des Wartens noch zählt, wann ein Wechsel der Projektgruppe das Warten
+/// beendet bzw. den Menüeintrag erneuert, welches Programm zuletzt gemerkt ist und welches der Dateidialog vorschlägt.
+/// Atlas.IDE.Debugger.Debug.Hosting.Reattach fragt IDE, Windows und Debugger.</remarks>
+unit Atlas.IDE.Debugger.Debug.ReattachFlow;
 
 interface
 

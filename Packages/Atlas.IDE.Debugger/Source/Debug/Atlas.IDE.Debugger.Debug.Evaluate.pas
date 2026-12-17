@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.Evaluate;
-
-// Fenster „Auswerten“ (#784) ohne Fenster und ohne IDE:
-//   - TAtlasEvalText zerlegt Ergebnis-Strings des Debuggers: strukturierte
-//     Werte „(Name: 'Meier'; Anzahl: 3; Innen: (X: 1))“ bzw. Arrays
-//     „(1, 2, 3)“ in Teile (Name und Wert, ohne Namen „[0]“, „[1]“ …),
-//     Delphi-Stringliterale „'a'#13#10'b'“ in Text, dazu die Ansichten Text
-//     (Steuerzeichen sichtbar), Zeilen (TStrings über „.Text“), JSON
-//     (eingerückt) und Hex (Zahlen).
-//   - TAtlasEvalNode/TAtlasEvalList: die Zeilen des Fensters als Baum. Jeder
-//     Knoten hat einen Schlüssel (Pfad vom Ausdruck bis zum Feld), über den
-//     TAtlasEvalList bei jedem Halt den Wert des vorigen Halts merkt und
-//     geänderte Werte markiert. Kinder kommen aus den Feldern des Atlas-Index
-//     (je Feld ein Ausdruck „Ausdruck.Feld“, einzeln ausgewertet) oder, ohne
-//     Server, aus den Teilen des Ergebnis-Strings.
-//   - FieldsOf liest die Felder aus atlas/expressionCompletion auf
-//     „Ausdruck.“; ExpressionAt den Ausdruck unter dem Cursor (Strg+F7).
-//   - Festgeheftete Ausdrücke (Strg+Enter) und der Verlauf (50 je Projekt)
-//     liegen in TAtlasExpressionHistory (Atlas.IDE.Debugger.Debug.DialogCompletion).
+﻿/// <summary>Fenster „Auswerten“ ohne Fenster und ohne IDE: Ergebnis-Strings zerlegen, Zeilen als Baum.</summary>
+/// <remarks>
+/// Fenster „Auswerten“ (#784) ohne Fenster und ohne IDE:
+///   - TAtlasEvalText zerlegt Ergebnis-Strings des Debuggers: strukturierte
+///     Werte „(Name: 'Meier'; Anzahl: 3; Innen: (X: 1))“ bzw. Arrays
+///     „(1, 2, 3)“ in Teile (Name und Wert, ohne Namen „[0]“, „[1]“ …),
+///     Delphi-Stringliterale „'a'#13#10'b'“ in Text, dazu die Ansichten Text
+///     (Steuerzeichen sichtbar), Zeilen (TStrings über „.Text“), JSON
+///     (eingerückt) und Hex (Zahlen).
+///   - TAtlasEvalNode/TAtlasEvalList: die Zeilen des Fensters als Baum. Jeder
+///     Knoten hat einen Schlüssel (Pfad vom Ausdruck bis zum Feld), über den
+///     TAtlasEvalList bei jedem Halt den Wert des vorigen Halts merkt und
+///     geänderte Werte markiert. Kinder kommen aus den Feldern des Atlas-Index
+///     (je Feld ein Ausdruck „Ausdruck.Feld“, einzeln ausgewertet) oder, ohne
+///     Server, aus den Teilen des Ergebnis-Strings.
+///   - FieldsOf liest die Felder aus atlas/expressionCompletion auf
+///     „Ausdruck.“; ExpressionAt den Ausdruck unter dem Cursor (Strg+F7).
+///   - Festgeheftete Ausdrücke (Strg+Enter) und der Verlauf (50 je Projekt)
+///     liegen in TAtlasExpressionHistory (Atlas.IDE.Debugger.Debug.DialogCompletion).</remarks>
+unit Atlas.IDE.Debugger.Debug.Evaluate;
 
 interface
 
@@ -84,6 +85,7 @@ type
     FExpression: string;
     FKey: string;
   public
+    /// <summary>Knoten unter AParent (nil an der Wurzel) mit Namen, Ausdruck und Schlüssel.</summary>
     constructor Create(AParent: TAtlasEvalNode; const AName, AExpression, AKey: string);
     destructor Destroy; override;
     /// <inheritdoc/>
@@ -140,9 +142,14 @@ type
     FRoots: TList<IAtlasEvalNode>;
     FPrevious: TDictionary<string, string>;
     FCurrent: TDictionary<string, string>;
+    /// <summary>Sammelt offene Knoten mit Ausdruck unter ANode in Anzeigereihenfolge in AList, Kinder nur aufgeklappter
+    /// Knoten.</summary>
     procedure CollectPending(const ANode: IAtlasEvalNode; AList: TList<IAtlasEvalNode>);
+    /// <summary>Setzt ANode für einen neuen Halt zurück: Kinder aus Teilen entstehen neu, andere werden wieder
+    /// offen.</summary>
     procedure Restart(const ANode: IAtlasEvalNode);
   public
+    /// <summary>Leere Liste.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>

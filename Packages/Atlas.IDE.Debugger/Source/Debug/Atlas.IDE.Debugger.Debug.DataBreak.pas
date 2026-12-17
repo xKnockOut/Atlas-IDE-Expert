@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.DataBreak;
-
-// Anhalten bei Datenzugriff (#870), Kern ohne IDE: welche Klassen beobachtet
-// werden, Argumente und Antwort von atlas.server.dataAccessSites, Haltestellen,
-// Ausdrücke für die Auswertung beim Halt und die Entscheidung, ob Atlas
-// anhält, protokolliert oder still weiterlaufen lässt.
-// - Bekannte Klassen (FireDAC, dbExpress, ADO, Zeos, THTTPClient,
-//   TNetHTTPClient, TRESTRequest, TIdHTTP) tragen ihre Methoden und
-//   Ausdrücke; eigene aus debug.dataBreaks.classes (TMeineAbfrage=sql) die
-//   allgemeinen ihrer Art.
-// - Ausdrücke: %R steht für den Empfänger, %I für den Index eines Parameters.
-//   Steht der Text im ersten Argument (FConn.ExecSQL('…'),
-//   Client.Post(Url, …)), wertet Atlas das Argument aus, sonst den Ausdruck der
-//   Klasse (qryKunde.SQL.Text bzw. bei TRESTRequest die volle URL).
-// - Je Datei und Zeile ein Haltepunkt; mehrere Aufrufe einer Zeile teilen ihn.
+﻿/// <summary>Anhalten bei Datenzugriff, Kern ohne IDE: Klassen, Haltestellen, Ausdrücke und Entscheidung.</summary>
+/// <remarks>
+/// Anhalten bei Datenzugriff (#870), Kern ohne IDE: welche Klassen beobachtet
+/// werden, Argumente und Antwort von atlas.server.dataAccessSites, Haltestellen,
+/// Ausdrücke für die Auswertung beim Halt und die Entscheidung, ob Atlas
+/// anhält, protokolliert oder still weiterlaufen lässt.
+/// - Bekannte Klassen (FireDAC, dbExpress, ADO, Zeos, THTTPClient,
+///   TNetHTTPClient, TRESTRequest, TIdHTTP) tragen ihre Methoden und
+///   Ausdrücke; eigene aus debug.dataBreaks.classes (TMeineAbfrage=sql) die
+///   allgemeinen ihrer Art.
+/// - Ausdrücke: %R steht für den Empfänger, %I für den Index eines Parameters.
+///   Steht der Text im ersten Argument (FConn.ExecSQL('…'),
+///   Client.Post(Url, …)), wertet Atlas das Argument aus, sonst den Ausdruck der
+///   Klasse (qryKunde.SQL.Text bzw. bei TRESTRequest die volle URL).
+/// - Je Datei und Zeile ein Haltepunkt; mehrere Aufrufe einer Zeile teilen ihn.</remarks>
+unit Atlas.IDE.Debugger.Debug.DataBreak;
 
 interface
 
@@ -32,10 +33,17 @@ type
     /// <summary>Ab so vielen Haltepunkten weist Atlas auf die Laufzeit hin.</summary>
     cManyBreakpoints = cAtlasDataBreakManyBreakpoints;
   private
+    /// <summary>Eingebaute Klasse AName (Groß-/Kleinschreibung egal) mit ihren Ausdrücken; False für
+    /// unbekannte.</summary>
     class function KnownClass(const AName: string; out AClass: TAtlasDataClass): Boolean; static;
+    /// <summary>Klasse AName der Art AKind ohne eigene Ausdrücke (vom Benutzer genannt).</summary>
     class function GenericClass(const AName: string; AKind: TAtlasDataKind): TAtlasDataClass; static;
+    /// <summary>Art zum Namen AText; False für einen unbekannten Namen.</summary>
     class function KindOf(const AText: string; out AKind: TAtlasDataKind): Boolean; static;
+    /// <summary>Liest eine Haltestelle aus einem Eintrag der Antwort; False ohne Datei oder Zeile.</summary>
     class function ReadSite(AItem: TJSONObject; out ASite: TAtlasDataSite): Boolean; static;
+    /// <summary>Setzt in ATemplate den Empfänger AReceiver für %R und den Index AIndex für %I ein; '' ohne Vorlage oder
+    /// Empfänger.</summary>
     class function Fill(const ATemplate, AReceiver: string; AIndex: Integer): string; static;
   public
     /// <summary>Alle bekannten Klassen in der Reihenfolge der Vorgabe.</summary>
@@ -48,6 +56,8 @@ type
       out AClass: TAtlasDataClass): Boolean; static;
     /// <summary>Argumente für den Befehl: [uri bzw. null, classes].</summary>
     class function Arguments(const AProjectUri: string; const AClasses: TArray<TAtlasDataClass>): string; static;
+    /// <summary>Liest die Antwort von atlas.server.dataAccessSites; False, wenn sie keine Liste der Stellen
+    /// enthält.</summary>
     class function ReadAnswer(AJson: TJSONValue; out AAnswer: TAtlasDataAnswer): Boolean; static;
     /// <summary>Zahl der Stellen der Art AKind.</summary>
     class function CountOf(const ASites: TArray<TAtlasDataSite>; AKind: TAtlasDataKind): Integer; static;
@@ -66,8 +76,10 @@ type
     /// <summary>Ausdrücke für die SQL-Parameter; '' ohne. Nicht, wenn der Text aus dem Argument kommt.</summary>
     class function ParamCountExpression(const ASite: TAtlasDataSite; const AClass: TAtlasDataClass): string;
       static;
+    /// <summary>Ausdruck für den Namen des Parameters AIndex an der Stelle ASite; '' ohne Vorlage der Klasse.</summary>
     class function ParamNameExpression(const ASite: TAtlasDataSite; const AClass: TAtlasDataClass;
       AIndex: Integer): string; static;
+    /// <summary>Ausdruck für den Wert des Parameters AIndex an der Stelle ASite; '' ohne Vorlage der Klasse.</summary>
     class function ParamValueExpression(const ASite: TAtlasDataSite; const AClass: TAtlasDataClass;
       AIndex: Integer): string; static;
     /// <summary>Anhalten, protokollieren oder still weiter? Nicht auswertbare Texte zählen als Treffer.</summary>

@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointSets;
-
-// Haltepunkt-Sätze (#586), ohne VCL und Open Tools API: benannte Sätze von
-// Quelltext-Haltepunkten, zwischen denen man wechselt.
-// - Ein Satz merkt sich je Haltepunkt Datei, Anker an der Methode
-//   (Atlas.Plugin.Editor.MethodAnchor: Methode, Abstand zur Kopfzeile,
-//   Zeilentext mit Nachbarzeilen) und die Eigenschaften (Bedingung,
-//   Durchlaufzahl, Gruppe, Aktionen, an/aus). Beim Laden sucht Atlas die
-//   Zeile über Methode und Zeilentext; nicht mehr auffindbare meldet es.
-// - Ablage je Projekt in <Projektordner>/.atlas/breakpoints/<Name>.json
-//   (Format 1, Pfade relativ zum Projektordner mit "/"), damit sich Sätze im
-//   Repository teilen lassen. Optional mit Branch: Bei eingeschalteter
-//   Kopplung wird der Satz beim Wechsel auf diesen Branch aktiv.
-// - Plan bestimmt aus den Haltepunkten der IDE und den aufgelösten Sätzen,
-//   was zu tun ist: Haltepunkte des Satzes anlegen bzw. einschalten; beim
-//   Wechsel (exklusiv) die Haltepunkte anderer Sätze ausschalten, nicht
-//   löschen. Haltepunkte, die zu keinem Satz gehören, bleiben unberührt.
-// Verhältnis zu den Haltepunktgruppen der IDE: Gruppen sind Namen an
-// Haltepunkten, die Aktionen anderer Haltepunkte (Gruppe ein/aus) schalten;
-// sie liegen mit Zeilennummern in der .dsk und überstehen weder Änderungen
-// am Quelltext noch das Teilen im Repository. Ein Satz übernimmt die Gruppe
-// jedes Haltepunkts als Eigenschaft und lässt sie unverändert.
+﻿/// <summary>Haltepunkt-Sätze ohne VCL und Open Tools API: benannte Sätze von Quelltext-Haltepunkten mit
+/// Anker.</summary>
+/// <remarks>
+/// Haltepunkt-Sätze (#586), ohne VCL und Open Tools API: benannte Sätze von
+/// Quelltext-Haltepunkten, zwischen denen man wechselt.
+/// - Ein Satz merkt sich je Haltepunkt Datei, Anker an der Methode
+///   (Atlas.Plugin.Editor.MethodAnchor: Methode, Abstand zur Kopfzeile,
+///   Zeilentext mit Nachbarzeilen) und die Eigenschaften (Bedingung,
+///   Durchlaufzahl, Gruppe, Aktionen, an/aus). Beim Laden sucht Atlas die
+///   Zeile über Methode und Zeilentext; nicht mehr auffindbare meldet es.
+/// - Ablage je Projekt in &lt;Projektordner&gt;/.atlas/breakpoints/&lt;Name&gt;.json
+///   (Format 1, Pfade relativ zum Projektordner mit "/"), damit sich Sätze im
+///   Repository teilen lassen. Optional mit Branch: Bei eingeschalteter
+///   Kopplung wird der Satz beim Wechsel auf diesen Branch aktiv.
+/// - Plan bestimmt aus den Haltepunkten der IDE und den aufgelösten Sätzen,
+///   was zu tun ist: Haltepunkte des Satzes anlegen bzw. einschalten; beim
+///   Wechsel (exklusiv) die Haltepunkte anderer Sätze ausschalten, nicht
+///   löschen. Haltepunkte, die zu keinem Satz gehören, bleiben unberührt.
+/// Verhältnis zu den Haltepunktgruppen der IDE: Gruppen sind Namen an
+/// Haltepunkten, die Aktionen anderer Haltepunkte (Gruppe ein/aus) schalten;
+/// sie liegen mit Zeilennummern in der .dsk und überstehen weder Änderungen
+/// am Quelltext noch das Teilen im Repository. Ein Satz übernimmt die Gruppe
+/// jedes Haltepunkts als Eigenschaft und lässt sie unverändert.</remarks>
+unit Atlas.IDE.Debugger.Debug.BreakpointSets;
 
 interface
 
@@ -35,10 +37,12 @@ type
   public
     /// <summary>Ordner der Sätze: .atlas/breakpoints unter AProjectFolder.</summary>
     class function Folder(const AProjectFolder: string): string; static;
+    /// <summary>Datei des Satzes AName im Projektordner AProjectFolder.</summary>
     class function FileFor(const AProjectFolder, AName: string): string; static;
     /// <summary>Als Dateiname brauchbar: nicht leer, ohne \ / : * ? " &lt; &gt; |, ohne Punkt am Ende,
     /// höchstens cMaxNameLength Zeichen.</summary>
     class function ValidName(const AName: string): Boolean; static;
+    /// <summary>Satz als JSON-Text; Dateien relativ zu AProjectFolder.</summary>
     class function ToJson(const ASet: TAtlasBreakpointSet; const AProjectFolder: string): string; static;
     /// <summary>Liest Format 1; Name aus ADefaultName, wenn die Datei keinen nennt. False bei anderem Format oder
     /// kaputtem JSON.</summary>

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.LeakFlow;
-
-// Entscheidungen des Fensters „Atlas-Lecks“ (#1875) außerhalb von Bericht und Zeilen, ohne IDE prüfbar (#1967):
-// wohin ein Doppelklick führt, welche Datei des Projekts eine Stelle meint, welche Vorgeschichte verglichen wird,
-// Statuszeile und Ablage der Vorgeschichte. Atlas.IDE.Debugger.Debug.Hosting.Leaks fragt Debugger, Fenster und Server.
+﻿/// <summary>Entscheidungen des Fensters „Atlas-Lecks“ außerhalb von Bericht und Zeilen, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen des Fensters „Atlas-Lecks“ (#1875) außerhalb von Bericht und Zeilen, ohne IDE prüfbar (#1967):
+/// wohin ein Doppelklick führt, welche Datei des Projekts eine Stelle meint, welche Vorgeschichte verglichen wird,
+/// Statuszeile und Ablage der Vorgeschichte. Atlas.IDE.Debugger.Debug.Hosting.Leaks fragt Debugger, Fenster und Server.
+/// </remarks>
+unit Atlas.IDE.Debugger.Debug.LeakFlow;
 
 interface
 
@@ -16,6 +18,7 @@ type
     /// <summary>Trenner zwischen Zusammenfassung und Hinweis in der Statuszeile.</summary>
     cStatusSeparator = '  ·  ';
   public
+    /// <summary>Wohin ein Doppelklick auf ARow führt: Stelle im Quelltext, Klasse oder nichts.</summary>
     class function OpenOf(const ARow: TAtlasLeakRow): TAtlasLeakOpen; static;
     /// <summary>Rahmen der Erzeugungsstelle (nur bei OpenOf = Site).</summary>
     class function SiteOf(const ARow: TAtlasLeakRow): TLeakFrame; static;

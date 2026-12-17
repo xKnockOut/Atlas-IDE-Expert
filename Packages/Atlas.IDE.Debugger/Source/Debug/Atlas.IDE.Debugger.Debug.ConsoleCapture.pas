@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Debugger.Debug.ConsoleCapture;
-
-// Ausgabe von Konsolenprogrammen andocken (#581), ohne VCL und Open Tools API:
-// - TAtlasConsoleBuffer: Zeilen aus stdout und stderr (je eine
-//   TAtlasOutputLines aus Base: UTF-8, sonst Ersatz-Codepage), dazu Eingaben
-//   und Hinweise. Eine angefangene Zeile (die Frage vor einem Readln) zeigt das
-//   Fenster als letzte Zeile; eine Eingabe schließt sie ab wie in einer
-//   Konsole („Name: Marco“, die Frage in der Farbe der Ausgabe). Höchstens
-//   AMaxLines Zeilen, ältere fallen weg (Dropped zählt sie).
-// - TAtlasConsoleImage: Konsolen- oder Fensterprogramm aus dem PE-Kopf der EXE
-//   (Subsystem 3 bzw. 2), unabhängig von {$APPTYPE} im Quelltext.
-// - TAtlasConsoleLocations: Fundstelle „Datei.pas(12)“, „Datei.pas(12,5)“,
-//   „Datei.pas:12“ oder „Datei.pas:12:5“ in einer Zeile, damit das Fenster sie
-//   anklickbar macht.
-// - TAtlasConsoleLaunch: Entscheidung vor dem Start, ob Atlas den Start
-//   übernimmt (Einstellung an, Windows-Plattform, Konsolenprogramm, keine
-//   Host-Anwendung, kein anderer Lauf im Fenster) oder die IDE startet.
-// - TAtlasConsoleColors: stderr rot, Eingaben blau, Hinweise grau, jeweils
-//   lesbar auf hellem und dunklem Thema.
-// - TAtlasConsoleAttach: nächster Schritt nach dem Anhängen des Debuggers an
-//   den angehalten gestarteten Prozess: warten, fortsetzen, sobald die IDE den
-//   Prozess laufend oder angehalten führt, oder nach der Wartezeit trotzdem
-//   fortsetzen.
+﻿/// <summary>Ausgabe von Konsolenprogrammen andocken ohne VCL und Open Tools API: Puffer, Startwahl und
+/// Anhängen.</summary>
+/// <remarks>
+/// Ausgabe von Konsolenprogrammen andocken (#581), ohne VCL und Open Tools API:
+/// - TAtlasConsoleBuffer: Zeilen aus stdout und stderr (je eine
+///   TAtlasOutputLines aus Base: UTF-8, sonst Ersatz-Codepage), dazu Eingaben
+///   und Hinweise. Eine angefangene Zeile (die Frage vor einem Readln) zeigt das
+///   Fenster als letzte Zeile; eine Eingabe schließt sie ab wie in einer
+///   Konsole („Name: Marco“, die Frage in der Farbe der Ausgabe). Höchstens
+///   AMaxLines Zeilen, ältere fallen weg (Dropped zählt sie).
+/// - TAtlasConsoleImage: Konsolen- oder Fensterprogramm aus dem PE-Kopf der EXE
+///   (Subsystem 3 bzw. 2), unabhängig von {$APPTYPE} im Quelltext.
+/// - TAtlasConsoleLocations: Fundstelle „Datei.pas(12)“, „Datei.pas(12,5)“,
+///   „Datei.pas:12“ oder „Datei.pas:12:5“ in einer Zeile, damit das Fenster sie
+///   anklickbar macht.
+/// - TAtlasConsoleLaunch: Entscheidung vor dem Start, ob Atlas den Start
+///   übernimmt (Einstellung an, Windows-Plattform, Konsolenprogramm, keine
+///   Host-Anwendung, kein anderer Lauf im Fenster) oder die IDE startet.
+/// - TAtlasConsoleColors: stderr rot, Eingaben blau, Hinweise grau, jeweils
+///   lesbar auf hellem und dunklem Thema.
+/// - TAtlasConsoleAttach: nächster Schritt nach dem Anhängen des Debuggers an
+///   den angehalten gestarteten Prozess: warten, fortsetzen, sobald die IDE den
+///   Prozess laufend oder angehalten führt, oder nach der Wartezeit trotzdem
+///   fortsetzen.</remarks>
+unit Atlas.IDE.Debugger.Debug.ConsoleCapture;
 
 interface
 
@@ -42,8 +44,13 @@ type
     FMaxLines: Integer;
     FDropped: Integer;
     FCodePage: Integer;
+    /// <summary>Hängt AText als fertige Zeile des Stroms AStream an; APromptLength ist die Länge einer vorangestellten
+    /// Frage.</summary>
     procedure Append(AStream: TAtlasConsoleStream; const AText: string; APromptLength: Integer);
+    /// <summary>Kürzt die Zeilen auf die Höchstzahl, ein Zehntel mehr auf einmal, und zählt die
+    /// weggefallenen.</summary>
     procedure Trim;
+    /// <summary>Angefangene Zeilen des Stroms AStream (stdout bzw. stderr).</summary>
     function LinesOf(AStream: TAtlasConsoleStream): TAtlasOutputLines;
   public
     /// <summary>ACodePage für Ausgaben, die kein UTF-8 sind (0 = nur UTF-8); AMaxLines ab 100.</summary>
@@ -57,8 +64,11 @@ type
     procedure AddNote(const AText: string);
     /// <inheritdoc/>
     procedure Finish;
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function Line(AIndex: Integer): TAtlasConsoleLine;
     /// <inheritdoc/>
     function PendingLines: TArray<TAtlasConsoleLine>;
@@ -66,6 +76,7 @@ type
     function Text: string;
     /// <summary>Wegen AMaxLines weggefallene Zeilen.</summary>
     function GetDropped: Integer;
+    /// <inheritdoc/>
     property Dropped: Integer read GetDropped;
   end;
 
@@ -87,6 +98,8 @@ type
 
   TAtlasConsoleLaunch = record
   public
+    /// <summary>Ob Atlas das Programm selbst mit umgeleiteter Konsole startet oder die IDE: nur lokale
+    /// Konsolenprogramme bei eingeschalteter Einstellung.</summary>
     class function Choose(const AFacts: TAtlasConsoleLaunchFacts): TAtlasConsoleLaunchChoice; static;
     /// <summary>Plattform, deren Programme Atlas selbst starten kann (Windows auf diesem Rechner).</summary>
     class function LocalPlatform(const APlatform: string): Boolean; static;
@@ -104,6 +117,7 @@ type
 
   TAtlasConsoleAttach = record
   public
+    /// <summary>Nächster Schritt beim Anhängen an die Konsole: Prozess weg, warten oder anhängen.</summary>
     class function Next(const AFacts: TAtlasConsoleAttachFacts): TAtlasConsoleAttachStep; static;
   end;
 

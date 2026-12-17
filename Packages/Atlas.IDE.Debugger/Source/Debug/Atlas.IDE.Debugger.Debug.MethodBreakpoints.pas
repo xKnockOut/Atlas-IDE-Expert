@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Debugger.Debug.MethodBreakpoints;
-
-// Haltepunkte auf Methoden nach Name oder Muster (#855), Kern ohne IDE:
-// - Anfrage an atlas.server.methodBreakpoints (Muster, Überschreibungen, Überladungen) und Antwort lesen: Treffer mit
-//   Datei, Zeile des ersten ausführbaren Befehls und Grund (passt selbst, überschreibt, setzt Interface-Member um).
-// - Eine Gruppe ist ein Muster samt Schaltern, Bedingung, „nur protokollieren“ und „Mitwachsen“; ihre Haltepunkte
-//   stehen in der IDE in der Haltepunktgruppe mit dem Muster als Namen. Known hält die Schlüssel aller Treffer, die
-//   der Benutzer schon gesehen hat (auch abgewählte), damit „Mitwachsen“ nur wirklich neue Methoden ergänzt.
-// - TAtlasMethodGroupStore legt die Gruppen je Projekt als JSON ab (persönlich, nicht im Projekt).
+﻿/// <summary>Haltepunkte auf Methoden nach Name oder Muster, Kern ohne IDE: Anfrage, Antwort und Gruppen.</summary>
+/// <remarks>
+/// Haltepunkte auf Methoden nach Name oder Muster (#855), Kern ohne IDE:
+/// - Anfrage an atlas.server.methodBreakpoints (Muster, Überschreibungen, Überladungen) und Antwort lesen: Treffer mit
+///   Datei, Zeile des ersten ausführbaren Befehls und Grund (passt selbst, überschreibt, setzt Interface-Member um).
+/// - Eine Gruppe ist ein Muster samt Schaltern, Bedingung, „nur protokollieren“ und „Mitwachsen“; ihre Haltepunkte
+///   stehen in der IDE in der Haltepunktgruppe mit dem Muster als Namen. Known hält die Schlüssel aller Treffer, die
+///   der Benutzer schon gesehen hat (auch abgewählte), damit „Mitwachsen“ nur wirklich neue Methoden ergänzt.
+/// - TAtlasMethodGroupStore legt die Gruppen je Projekt als JSON ab (persönlich, nicht im Projekt).</remarks>
+unit Atlas.IDE.Debugger.Debug.MethodBreakpoints;
 
 interface
 
@@ -49,6 +50,7 @@ type
   private
     FProjects: TArray<string>;
     FGroups: TArray<TAtlasMethodGroups>;
+    /// <summary>Index des Projekts AProject in der Ablage (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function IndexOf(const AProject: string): Integer;
   public
     /// <inheritdoc/>

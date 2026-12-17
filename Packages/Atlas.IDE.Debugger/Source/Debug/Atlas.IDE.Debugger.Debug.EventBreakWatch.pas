@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.EventBreakWatch;
-
-// Ablauf von „Beim nächsten Ereignis anhalten“ (#856) ohne IDE, prüfbar (#1967): wie Atlas die Haltepunkte
-// setzt (sofort, nach den sichtbaren Formularen, erst nach Pause), wann die Pause gelingt oder aufgegeben wird,
-// ob ein Halt neu ist, was die Zahl der Stellen bedeutet und wie Atlas die Antworten der Auswertung liest.
-// Atlas.IDE.Debugger.Debug.Hosting.EventBreak fragt Debugger und Server.
+﻿/// <summary>Ablauf von „Beim nächsten Ereignis anhalten“ ohne IDE, prüfbar.</summary>
+/// <remarks>
+/// Ablauf von „Beim nächsten Ereignis anhalten“ (#856) ohne IDE, prüfbar (#1967): wie Atlas die Haltepunkte
+/// setzt (sofort, nach den sichtbaren Formularen, erst nach Pause), wann die Pause gelingt oder aufgegeben wird,
+/// ob ein Halt neu ist, was die Zahl der Stellen bedeutet und wie Atlas die Antworten der Auswertung liest.
+/// Atlas.IDE.Debugger.Debug.Hosting.EventBreak fragt Debugger und Server.</remarks>
+unit Atlas.IDE.Debugger.Debug.EventBreakWatch;
 
 interface
 
@@ -15,9 +16,13 @@ uses
 type
   TAtlasEventBreakWatch = class
   public
+    /// <summary>Wie Atlas die Haltepunkte setzt: sofort, oder bei sichtbaren Formularen erst nach dem Lesen der
+    /// Formulare (ggf. nach Pause).</summary>
     class function ArmWay(AScope: TAtlasEventScope; AStopped: Boolean): TAtlasEventArmWay; static;
+    /// <summary>Ergebnis der Pause: angehalten, weiter warten oder aufgeben nach ALimitMs.</summary>
     class function PauseOutcome(AStopped: Boolean; AElapsedMs: UInt64; ALimitMs: Integer): TAtlasEventPauseOutcome;
       static;
+    /// <summary>Bedeutung der Zahl der Stellen: keine, eine oder mehrere.</summary>
     class function ArmCount(ACount: Integer): TAtlasEventArmCount; static;
     /// <summary>Zähler im Dialog: Sichtbare Formulare kennt Atlas erst beim Setzen, zählt also wie alle.</summary>
     class function CountChoice(const AChoice: TAtlasEventChoice): TAtlasEventChoice; static;

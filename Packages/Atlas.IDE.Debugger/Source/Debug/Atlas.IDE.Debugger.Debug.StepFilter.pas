@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Debugger.Debug.StepFilter;
-
-// Schrittfilter beim Hineinspringen (#850), Kern ohne VCL und Open Tools API:
-// - Antworten des Servers lesen: atlas.server.stepFilter (Routine an einer
-//   Zeile mit Namen Unit.Klasse.Methode und Arten) und
-//   atlas.server.stepFilterCounts (Treffer für das Fenster „Schrittfilter“).
-// - Urteil: Gefiltert ist eine Routine, wenn debug.stepFilters an ist und eine
-//   ihrer Arten in debug.stepFilters.kinds steht oder ein Muster aus
-//   debug.stepFilters.patterns passt (Atlas.Text.StepFilter). Arten gehen vor,
-//   in fester Reihenfolge; dann das erste passende Muster.
-// - Ablauf eines Schritts (TAtlasStepFilterRun): F7 merkt die Tiefe des
-//   Aufrufstapels. Führt der Halt danach tiefer (neue Routine) und ist sie
-//   gefiltert, läuft Atlas „Bis zur Rückkehr“; zurück in der Ausgangsroutine
-//   (gleiche Tiefe) springt Atlas erneut hinein, als hätte man dort F7
-//   gedrückt: in den nächsten Aufruf derselben Anweisung bzw. auf die nächste
-//   Zeile. Hält das Programm beim Zurückkehren tiefer (Haltepunkt in der
-//   gefilterten Routine) oder flacher, bleibt der Halt stehen. Höchstens
-//   MaxSkips Routinen je F7.
-// - Zwischenspeicher je Debug-Sitzung: Antwort je Datei und Zeile (nach F7
-//   steht die IDE am begin der Routine; der Code ändert sich während der
-//   Sitzung nicht).
+﻿/// <summary>Schrittfilter beim Hineinspringen, Kern ohne VCL und Open Tools API: Antworten, Urteil und
+/// Ablauf.</summary>
+/// <remarks>
+/// Schrittfilter beim Hineinspringen (#850), Kern ohne VCL und Open Tools API:
+/// - Antworten des Servers lesen: atlas.server.stepFilter (Routine an einer
+///   Zeile mit Namen Unit.Klasse.Methode und Arten) und
+///   atlas.server.stepFilterCounts (Treffer für das Fenster „Schrittfilter“).
+/// - Urteil: Gefiltert ist eine Routine, wenn debug.stepFilters an ist und eine
+///   ihrer Arten in debug.stepFilters.kinds steht oder ein Muster aus
+///   debug.stepFilters.patterns passt (Atlas.Text.StepFilter). Arten gehen vor,
+///   in fester Reihenfolge; dann das erste passende Muster.
+/// - Ablauf eines Schritts (TAtlasStepFilterRun): F7 merkt die Tiefe des
+///   Aufrufstapels. Führt der Halt danach tiefer (neue Routine) und ist sie
+///   gefiltert, läuft Atlas „Bis zur Rückkehr“; zurück in der Ausgangsroutine
+///   (gleiche Tiefe) springt Atlas erneut hinein, als hätte man dort F7
+///   gedrückt: in den nächsten Aufruf derselben Anweisung bzw. auf die nächste
+///   Zeile. Hält das Programm beim Zurückkehren tiefer (Haltepunkt in der
+///   gefilterten Routine) oder flacher, bleibt der Halt stehen. Höchstens
+///   MaxSkips Routinen je F7.
+/// - Zwischenspeicher je Debug-Sitzung: Antwort je Datei und Zeile (nach F7
+///   steht die IDE am begin der Routine; der Code ändert sich während der
+///   Sitzung nicht).</remarks>
+unit Atlas.IDE.Debugger.Debug.StepFilter;
 
 interface
 
@@ -60,6 +62,7 @@ type
   public
     /// <summary>F7 des Benutzers bei Stapeltiefe ADepth (Anzahl der Rahmen).</summary>
     procedure Start(ADepth: Integer);
+    /// <summary>Bricht den Lauf ab: Ruhe, Zähler auf null.</summary>
     procedure Cancel;
     /// <summary>Halt nach einem Schritt in eine neue Routine (tiefer als beim Start)? Nur dann fragt die
     /// IDE-Schicht den Server.</summary>
@@ -69,7 +72,9 @@ type
     function AfterStep(ADepth: Integer; AFiltered: Boolean): TAtlasStepFilterAction;
     /// <summary>Halt nach „Bis zur Rückkehr“.</summary>
     function AfterReturn(ADepth: Integer): TAtlasStepFilterAction;
+    /// <summary>Stand des Laufs.</summary>
     property Phase: TAtlasStepFilterPhase read FPhase;
+    /// <summary>Bisher übersprungene Routinen im laufenden F7.</summary>
     property Skips: Integer read FSkips;
   end;
 
@@ -96,13 +101,19 @@ type
   TAtlasStepRoutineCache = class(TInterfacedObject, IAtlasStepRoutineCache)
   private
     FItems: TDictionary<string, TAtlasStepRoutine>;
+    /// <summary>Schlüssel aus Datei (klein, Backslash) und Zeile.</summary>
     class function Key(const AFileName: string; ALine: Integer): string; static;
   public
+    /// <summary>Leerer Speicher.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function TryGet(const AFileName: string; ALine: Integer; out ARoutine: TAtlasStepRoutine): Boolean;
+    /// <inheritdoc/>
     procedure Add(const AFileName: string; ALine: Integer; const ARoutine: TAtlasStepRoutine);
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function Count: Integer;
   end;
 

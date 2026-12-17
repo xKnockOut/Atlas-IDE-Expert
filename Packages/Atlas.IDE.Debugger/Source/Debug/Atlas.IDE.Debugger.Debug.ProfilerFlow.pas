@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.ProfilerFlow;
-
-// Entscheidungen des Profilers (#2057) außerhalb von Protokoll und Tabelle, ohne IDE prüfbar (#1967): was der
-// Knopf „Messen“ gerade tut, welche Messung nach dem Neuladen gewählt ist, welche Datei eine beendete Messung
-// liefert und wann eine Messung schon geladen ist. Atlas.IDE.Debugger.Debug.Hosting.Profiler fragt Debugger, Server
-// und Fenster.
+﻿/// <summary>Entscheidungen des Profilers außerhalb von Protokoll und Tabelle, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen des Profilers (#2057) außerhalb von Protokoll und Tabelle, ohne IDE prüfbar (#1967): was der
+/// Knopf „Messen“ gerade tut, welche Messung nach dem Neuladen gewählt ist, welche Datei eine beendete Messung
+/// liefert und wann eine Messung schon geladen ist. Atlas.IDE.Debugger.Debug.Hosting.Profiler fragt Debugger, Server
+/// und Fenster.</remarks>
+unit Atlas.IDE.Debugger.Debug.ProfilerFlow;
 
 interface
 
@@ -15,6 +16,8 @@ type
   /// </summary>
   TAtlasProfilerFlow = class
   public
+    /// <summary>Was der Knopf „Messen“ gerade tut: starten, beenden oder nichts (beschäftigt bzw. ohne
+    /// Prozess).</summary>
     class function Toggle(ABusy, ARunning: Boolean; AProcessId: Cardinal): TAtlasProfilerToggle; static;
     /// <summary>„Mit Profil starten“ wirkt wie der Knopf, solange eine Messung läuft oder angefragt ist.</summary>
     class function ActsAsToggle(ABusy, ARunning: Boolean): Boolean; static;

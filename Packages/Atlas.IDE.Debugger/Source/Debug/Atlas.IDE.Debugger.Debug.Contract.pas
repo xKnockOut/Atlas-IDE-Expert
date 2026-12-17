@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Debugger.Debug.Contract;
-
-// Verträge des Debuggers ohne Open Tools API, die die IDE-Schicht erfüllt und
-// die Tests fälschen:
-//   - IAtlasDebugListener: Zuhörer der Debug-Sitzung (Atlas.IDE.Debugger.Debug.Phases).
-//   - IAtlasDebugTarget: der Debugger, wie ihn die Phasen der Sitzung sehen
-//     (Atlas.IDE.Debugger.Debug.Phases).
-//   - IAtlasDebugEvaluator: Auswerten und Ändern im angehaltenen Thread für die
-//     Auswertung in Zeitscheiben (Atlas.IDE.Debugger.Debug.EvalSlices).
-//   - IAtlasProcessMemory: lesender Zugriff auf den Speicher des Programms für
-//     die Objektzählung (#858, Atlas.IDE.Debugger.Debug.ObjectCount).
+﻿/// <summary>Verträge des Debuggers ohne Open Tools API, die die IDE-Schicht erfüllt und die Tests fälschen.</summary>
+/// <remarks>
+/// Verträge des Debuggers ohne Open Tools API, die die IDE-Schicht erfüllt und
+/// die Tests fälschen:
+///   - IAtlasDebugListener: Zuhörer der Debug-Sitzung (Atlas.IDE.Debugger.Debug.Phases).
+///   - IAtlasDebugTarget: der Debugger, wie ihn die Phasen der Sitzung sehen
+///     (Atlas.IDE.Debugger.Debug.Phases).
+///   - IAtlasDebugEvaluator: Auswerten und Ändern im angehaltenen Thread für die
+///     Auswertung in Zeitscheiben (Atlas.IDE.Debugger.Debug.EvalSlices).
+///   - IAtlasProcessMemory: lesender Zugriff auf den Speicher des Programms für
+///     die Objektzählung (#858, Atlas.IDE.Debugger.Debug.ObjectCount).</remarks>
+unit Atlas.IDE.Debugger.Debug.Contract;
 
 interface
 
@@ -92,6 +93,7 @@ type
     Base: UInt64;
     Size: UInt64;
     Kind: TAtlasMemoryRegionKind;
+    /// <summary>Speicherbereich ab ABase mit ASize Bytes der Art AKind.</summary>
     class function Make(ABase, ASize: UInt64; AKind: TAtlasMemoryRegionKind): TAtlasMemoryRegion; static;
   end;
 

@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Debugger.Debug.ExceptionBanner;
-
-// Exception-Leiste beim Debuggen (#783), ohne VCL und Open Tools API:
-//   - Mode: Ersetzt die Leiste den Exception-Dialog der IDE (Atlas schließt
-//     ihn über „Anhalten“ und zeigt die Leiste), oder bleibt der Dialog und
-//     die Leiste kommt danach dazu (Rückfall)? Ersetzt wird nur in einer
-//     bekannten IDE-Version (KnownIdeVersion: Delphi 12 und 13), wenn der
-//     Dialog mit beiden Knöpfen erkannt ist und der Benutzer den IDE-Dialog
-//     für diese Sitzung nicht ausdrücklich verlangt hat.
-//   - AutoContinue: still fortsetzen, weil die Klasse (#517) oder Klasse +
-//     Datei + Zeile im Projekt („Nur an dieser Stelle ignorieren“) auf der
-//     Ignorier-Liste steht. Orte zählen nur mit
-//     debug.exceptionBanner.ignoreAtLocation. Eine passende Exception-Regel
-//     (#2549, WithRule) geht beiden vor: „anhalten“ hält auch bei
-//     ignorierter Klasse, „protokollieren“ setzt fort und zählt grau,
-//     „weiterlaufen“ setzt ohne Eintrag fort.
-//   - Info: Inhalt der Leiste. Der Aufrufstapel ist auf die erste eigene
-//     Zeile gekürzt (#578); die Rahmen darüber (RTL, VCL) zählen als
-//     „n Ebenen ausgeblendet“.
-//   - Known: bekannte Fehler aus dem Tracker zum Halt (#2460), über den
-//     Vertrag IAtlasKnownErrors; ohne Tracker-Modul leer.
+﻿/// <summary>Exception-Leiste beim Debuggen ohne VCL und Open Tools API: Modus, Inhalt und stilles Fortsetzen.</summary>
+/// <remarks>
+/// Exception-Leiste beim Debuggen (#783), ohne VCL und Open Tools API:
+///   - Mode: Ersetzt die Leiste den Exception-Dialog der IDE (Atlas schließt
+///     ihn über „Anhalten“ und zeigt die Leiste), oder bleibt der Dialog und
+///     die Leiste kommt danach dazu (Rückfall)? Ersetzt wird nur in einer
+///     bekannten IDE-Version (KnownIdeVersion: Delphi 12 und 13), wenn der
+///     Dialog mit beiden Knöpfen erkannt ist und der Benutzer den IDE-Dialog
+///     für diese Sitzung nicht ausdrücklich verlangt hat.
+///   - AutoContinue: still fortsetzen, weil die Klasse (#517) oder Klasse +
+///     Datei + Zeile im Projekt („Nur an dieser Stelle ignorieren“) auf der
+///     Ignorier-Liste steht. Orte zählen nur mit
+///     debug.exceptionBanner.ignoreAtLocation. Eine passende Exception-Regel
+///     (#2549, WithRule) geht beiden vor: „anhalten“ hält auch bei
+///     ignorierter Klasse, „protokollieren“ setzt fort und zählt grau,
+///     „weiterlaufen“ setzt ohne Eintrag fort.
+///   - Info: Inhalt der Leiste. Der Aufrufstapel ist auf die erste eigene
+///     Zeile gekürzt (#578); die Rahmen darüber (RTL, VCL) zählen als
+///     „n Ebenen ausgeblendet“.
+///   - Known: bekannte Fehler aus dem Tracker zum Halt (#2460), über den
+///     Vertrag IAtlasKnownErrors; ohne Tracker-Modul leer.</remarks>
+unit Atlas.IDE.Debugger.Debug.ExceptionBanner;
 
 interface
 
@@ -54,11 +55,14 @@ type
     cDelphi12 = 36;
     cDelphi13 = 37;
   public
+    /// <summary>Kennt Atlas den Exception-Dialog dieser IDE-Version (Delphi 12 und 13)?</summary>
     class function KnownIdeVersion(ACompilerVersion: Double): Boolean; static;
     /// <summary>AEnabled: debug.exceptionBanner. AIdeDialog: Benutzer will in dieser Sitzung den IDE-Dialog.
     /// </summary>
     class function Mode(AEnabled, AKnownVersion, AIdeDialog: Boolean;
       const ADialog: TAtlasDebugDialogScan): TAtlasDebugBannerMode; static;
+    /// <summary>Wie still fortgesetzt wird: wegen ignorierter Klasse, wegen ignorierter Stelle (nur mit
+    /// AIgnoreAtLocation) oder gar nicht.</summary>
     class function AutoContinue(AClassIgnored, ALocationIgnored,
       AIgnoreAtLocation: Boolean): TAtlasDebugAutoContinue; static;
     /// <summary>AAuto aus AutoContinue, überstimmt von einer passenden Regel (AMatched) mit AAction.</summary>

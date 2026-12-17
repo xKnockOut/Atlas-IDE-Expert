@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Debugger.Debug.CallStackView;
-
-// Inhalt des Fensters „Aufrufstapel“ (#843), ohne VCL und Open Tools API:
-//   - Rahmen mit Routine, Parametern (Atlas.IDE.Debugger.Debug.CallStackParams) und Unit:Zeile.
-//   - Zeilen wie bei „Nur eigener Code“ (#578, TAtlasDebugOwnCode.Rows): Bibliotheksrahmen in Folge stehen als eine
-//     zugeklappte Gruppe „7 Aufrufe in VCL“ mit der ersten und letzten Routine als Hinweis; aufgeklappte Gruppen
-//     merkt sich das Fenster als Startindex.
-//   - Suche nach Routine, Unit, Parametername oder -wert, ohne Groß/klein; Gruppen zählen ihre Treffer.
-//   - Kopieren als Text (eine Zeile je Rahmen) oder Markdown (Liste mit `Unit.pas:Zeile`), wahlweise nur eigener
-//     Code.
-//   - Vergleich mit dem Stapel beim letzten Halt an derselben Stelle (TAtlasDebugStackHistory): Rahmen werden von
-//     unten (Thread-Start) her verglichen; neue oder andere Rahmen und geänderte Parameter sind markiert.
-//   - Herkunft eingereihter Methoden (#859): Hinter dem Rahmen der anonymen Methode stehen eine Überschrift
-//     („Eingereiht mit TThread.Queue von Thread 4120“) und der Stapel der Einreihung. Diese Einträge zählen beim
-//     Vergleich nicht mit und werden nicht gemerkt.
+﻿/// <summary>Inhalt des Fensters „Aufrufstapel“ ohne VCL und Open Tools API: Rahmen, Gruppen und Vergleich mit früheren
+/// Stapeln.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Aufrufstapel“ (#843), ohne VCL und Open Tools API:
+///   - Rahmen mit Routine, Parametern (Atlas.IDE.Debugger.Debug.CallStackParams) und Unit:Zeile.
+///   - Zeilen wie bei „Nur eigener Code“ (#578, TAtlasDebugOwnCode.Rows): Bibliotheksrahmen in Folge stehen als eine
+///     zugeklappte Gruppe „7 Aufrufe in VCL“ mit der ersten und letzten Routine als Hinweis; aufgeklappte Gruppen
+///     merkt sich das Fenster als Startindex.
+///   - Suche nach Routine, Unit, Parametername oder -wert, ohne Groß/klein; Gruppen zählen ihre Treffer.
+///   - Kopieren als Text (eine Zeile je Rahmen) oder Markdown (Liste mit `Unit.pas:Zeile`), wahlweise nur eigener
+///     Code.
+///   - Vergleich mit dem Stapel beim letzten Halt an derselben Stelle (TAtlasDebugStackHistory): Rahmen werden von
+///     unten (Thread-Start) her verglichen; neue oder andere Rahmen und geänderte Parameter sind markiert.
+///   - Herkunft eingereihter Methoden (#859): Hinter dem Rahmen der anonymen Methode stehen eine Überschrift
+///     („Eingereiht mit TThread.Queue von Thread 4120“) und der Stapel der Einreihung. Diese Einträge zählen beim
+///     Vergleich nicht mit und werden nicht gemerkt.</remarks>
+unit Atlas.IDE.Debugger.Debug.CallStackView;
 
 interface
 
@@ -25,6 +27,7 @@ type
 
   /// <summary>Logik zu TAtlasDebugStackEntry (der Record steht im Vertrag).</summary>
   TAtlasDebugStackEntryHelper = record helper for TAtlasDebugStackEntry
+    /// <summary>Angezeigte Routine: eigene Beschriftung, sonst der Name aus der Kopfzeile des Rahmens.</summary>
     function Routine: string;
     /// <summary>Unit des Rahmens: Dateiname ohne Pfad, ohne Quelltext der Unit-Teil der Routine.</summary>
     function UnitName: string;
@@ -42,7 +45,9 @@ type
 
   /// <summary>Logik zu TAtlasDebugStackView (der Record steht im Vertrag).</summary>
   TAtlasDebugStackViewHelper = record helper for TAtlasDebugStackView
+    /// <summary>Ansicht mit je einem Eintrag je Rahmen, ohne Parameter und Gruppen.</summary>
     class function FromFrames(const AFrames: TAtlasDebugFrames): TAtlasDebugStackView; static;
+    /// <summary>Rahmen der Einträge in ihrer Reihenfolge.</summary>
     function Frames: TAtlasDebugFrames;
     /// <summary>Stelle des Halts: Datei und Zeile des obersten Rahmens mit Quelltext; '' ohne.</summary>
     function Key: string;
@@ -81,12 +86,16 @@ type
     FKeys: TList<string>;
     FStacks: TDictionary<string, TAtlasDebugStackView>;
   public
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure Remember(const AStack: TAtlasDebugStackView);
+    /// <summary>Früherer Stapel zum Schlüssel AKey; False bei leerem oder unbekanntem Schlüssel.</summary>
     function Previous(const AKey: string; out AStack: TAtlasDebugStackView): Boolean;
+    /// <summary>Vergisst alle Stapel.</summary>
     procedure Clear;
+    /// <summary>Anzahl der gemerkten Stapel.</summary>
     function Count: Integer;
   end;
 

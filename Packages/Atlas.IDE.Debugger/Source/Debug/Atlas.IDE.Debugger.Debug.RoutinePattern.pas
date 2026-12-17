@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Debugger.Debug.RoutinePattern;
-
-// Muster für Routinen im Aufrufstapel, ohne IDE: „Nur wenn im Aufrufstapel“
-// der Haltepunkt-Regeln (#2548) und der Ort von Exception-Regeln (#838).
-// Eine Routine heißt wie in der Kopfzeile des Aufrufstapels der IDE, ohne
-// Parameter („Kunden.Import.TKundenImport.LeseZeile“, siehe
-// TAtlasDebugCallStack.RoutineOf). Ein Muster passt, wenn es ab dem Anfang
-// eines Namensteils (nach einem Punkt) passt:
-//   - ohne Platzhalter bis zum Ende („TKundenImport.LeseZeile“, „LeseZeile“)
-//     oder bis zu einem Punkt (ganze Unit „Kunden.Import“, ganze Klasse
-//     „TKundenImport“);
-//   - mit `*` (beliebig viele Zeichen, auch Punkte) bis zum Ende
-//     („Kunden.*“, „*.LeseZeile“, „TKunden*.Lese*“); Glob vergleicht.
-// Groß-/Kleinschreibung zählt nicht.
+﻿/// <summary>Muster für Routinen im Aufrufstapel ohne IDE, für Haltepunkt- und Exception-Regeln.</summary>
+/// <remarks>
+/// Muster für Routinen im Aufrufstapel, ohne IDE: „Nur wenn im Aufrufstapel“
+/// der Haltepunkt-Regeln (#2548) und der Ort von Exception-Regeln (#838).
+/// Eine Routine heißt wie in der Kopfzeile des Aufrufstapels der IDE, ohne
+/// Parameter („Kunden.Import.TKundenImport.LeseZeile“, siehe
+/// TAtlasDebugCallStack.RoutineOf). Ein Muster passt, wenn es ab dem Anfang
+/// eines Namensteils (nach einem Punkt) passt:
+///   - ohne Platzhalter bis zum Ende („TKundenImport.LeseZeile“, „LeseZeile“)
+///     oder bis zu einem Punkt (ganze Unit „Kunden.Import“, ganze Klasse
+///     „TKundenImport“);
+///   - mit `*` (beliebig viele Zeichen, auch Punkte) bis zum Ende
+///     („Kunden.*“, „*.LeseZeile“, „TKunden*.Lese*“); Glob vergleicht.
+/// Groß-/Kleinschreibung zählt nicht.</remarks>
+unit Atlas.IDE.Debugger.Debug.RoutinePattern;
 
 interface
 

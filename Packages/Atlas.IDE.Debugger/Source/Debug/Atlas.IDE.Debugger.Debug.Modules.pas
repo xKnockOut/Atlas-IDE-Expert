@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Debugger.Debug.Modules;
-
-// Modul der Fehleradresse (#1820), ohne VCL und Open Tools API:
-//   - TAtlasDebugFault liest aus der Meldung einer Zugriffsverletzung die Adresse des Codes und, wenn die RTL
-//     ihn nennt, den Modulnamen: „Zugriffsverletzung bei Adresse 0040ABCD in Modul 'Project1.exe'. Lesen von
-//     Adresse 0000001C“, „Access violation at address … in module '…'“ und der Text des Debuggers bei einer
-//     Exception des Betriebssystems („access violation at 0x0040abcd: read of address 0x0000001c“).
-//   - TAtlasDebugModuleMap ordnet eine Adresse dem geladenen Modul zu (Basisadresse und Größe aus dem Prozess;
-//     nachgeladene DLLs zählen, weil die IDE-Schicht die Liste beim Halt neu liest) und stuft es ein: das
-//     Programm selbst, RTL/VCL (Pakete der Delphi-Installation bzw. deren Laufzeitpakete), Windows oder
-//     Fremdmodul. Ohne Adressbereich hilft der Name aus der Meldung, sonst der oberste Rahmen ohne Quelltext
-//     („:7714C3E2 KERNELBASE.RaiseException + 0x62“).
-//   - Resolve fasst das für die Erklärung zusammen: Modul, Einstufung, „keine Debug-Infos“ (Fremdmodul und der
-//     oberste Rahmen ohne Quelltext) und die letzte eigene Stelle im Aufrufstapel.
+﻿/// <summary>Modul der Fehleradresse ohne VCL und Open Tools API: Adresse und Modul aus der Meldung, Art des
+/// Moduls.</summary>
+/// <remarks>
+/// Modul der Fehleradresse (#1820), ohne VCL und Open Tools API:
+///   - TAtlasDebugFault liest aus der Meldung einer Zugriffsverletzung die Adresse des Codes und, wenn die RTL
+///     ihn nennt, den Modulnamen: „Zugriffsverletzung bei Adresse 0040ABCD in Modul 'Project1.exe'. Lesen von
+///     Adresse 0000001C“, „Access violation at address … in module '…'“ und der Text des Debuggers bei einer
+///     Exception des Betriebssystems („access violation at 0x0040abcd: read of address 0x0000001c“).
+///   - TAtlasDebugModuleMap ordnet eine Adresse dem geladenen Modul zu (Basisadresse und Größe aus dem Prozess;
+///     nachgeladene DLLs zählen, weil die IDE-Schicht die Liste beim Halt neu liest) und stuft es ein: das
+///     Programm selbst, RTL/VCL (Pakete der Delphi-Installation bzw. deren Laufzeitpakete), Windows oder
+///     Fremdmodul. Ohne Adressbereich hilft der Name aus der Meldung, sonst der oberste Rahmen ohne Quelltext
+///     („:7714C3E2 KERNELBASE.RaiseException + 0x62“).
+///   - Resolve fasst das für die Erklärung zusammen: Modul, Einstufung, „keine Debug-Infos“ (Fremdmodul und der
+///     oberste Rahmen ohne Quelltext) und die letzte eigene Stelle im Aufrufstapel.</remarks>
+unit Atlas.IDE.Debugger.Debug.Modules;
 
 interface
 
@@ -32,6 +34,8 @@ type
 
   /// <summary>Logik zu TAtlasDebugFault (der Record steht im Vertrag).</summary>
   TAtlasDebugFaultHelper = record helper for TAtlasDebugFault
+    /// <summary>Liest Code-Adresse und Modulnamen aus der Meldung einer Zugriffsverletzung (deutsch, englisch,
+    /// Debugger-Text).</summary>
     class function Parse(const AMessage: string): TAtlasDebugFault; static;
   end;
 
@@ -50,6 +54,7 @@ type
     class function IsRuntimePackageName(const AName: string): Boolean; static;
     /// <summary>Bekannte Systembibliothek am Namen (ntdll.dll, kernel32.dll …)?</summary>
     class function IsSystemName(const AName: string): Boolean; static;
+    /// <summary>Art des Moduls: eigenes Programm, eigenes Package, Delphi, System oder unbekannt.</summary>
     class function Classify(const AModule: TAtlasDebugLoadedModule;
       const AEnvironment: TAtlasDebugModuleEnvironment): TAtlasDebugModuleKind; static;
     /// <summary>Modul der Fehleradresse aus Meldung, Aufrufstapel (eigene Rahmen gesetzt) und Modulliste.

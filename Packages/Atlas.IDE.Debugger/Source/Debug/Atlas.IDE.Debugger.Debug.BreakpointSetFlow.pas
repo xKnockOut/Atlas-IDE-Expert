@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Debugger.Debug.BreakpointSetFlow;
-
-// Entscheidungen der Haltepunkt-Sätze (#586) außerhalb von Speichern und Plan, ohne IDE prüfbar (#1967): Satz zum
-// gewählten Namen, Branch beim Überschreiben, Einträge der anderen Sätze beim Wechseln und die Stellen der Sätze
-// für das Haltepunktfenster (#863). Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets fragt Debugger, Dateien und Dialog.
+﻿/// <summary>Entscheidungen der Haltepunkt-Sätze außerhalb von Speichern und Plan, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen der Haltepunkt-Sätze (#586) außerhalb von Speichern und Plan, ohne IDE prüfbar (#1967): Satz zum
+/// gewählten Namen, Branch beim Überschreiben, Einträge der anderen Sätze beim Wechseln und die Stellen der Sätze
+/// für das Haltepunktfenster (#863). Atlas.IDE.Debugger.Debug.Hosting.BreakpointSets fragt Debugger, Dateien und
+/// Dialog.</remarks>
+unit Atlas.IDE.Debugger.Debug.BreakpointSetFlow;
 
 interface
 

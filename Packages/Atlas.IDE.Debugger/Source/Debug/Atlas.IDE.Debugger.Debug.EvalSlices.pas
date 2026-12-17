@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Debugger.Debug.EvalSlices;
-
-// Auswertung der Zeilen von „Auswerten“ (#784) und „Variablen“ (#853) in
-// Zeitscheiben, ohne Open Tools API. Den angehaltenen Thread vertritt der
-// schmale Vertrag IAtlasDebugEvaluator (Atlas.IDE.Debugger.Debug.Contract: Auswerten,
-// Verwerfen, Ändern); in der IDE steht IOTAThread dahinter
-// (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter), in den Tests eine Fälschung.
-//   - Slice wertet die offenen Knoten der Listen der Reihe nach aus,
-//     höchstens SliceMs lang, Ausdrücke mit ",r" (Records mit Feldnamen).
-//   - Ein verzögerter Wert (LLDB) hält die Auswertung an: Waiting, bis er
-//     über den Rückruf kommt; nach TimeoutMs gilt er als überfällig (Overdue)
-//     und Expire schreibt die Zeitüberschreitung an die Zeile.
-//   - Der Wert kommt über den Schlüssel an seinen Knoten: Ist die Zeile
-//     inzwischen weg, fällt er weg. Drop verwirft eine laufende Auswertung,
-//     wenn ihre Zeile entfernt wird; ein später Rückruf kommt nicht mehr an.
-//   - Wirft der Debugger bei einer Auswertung, steht der Fehlertext an der
-//     Zeile, und die übrigen werden weiter ausgewertet; sonst bliebe die Zeile
-//     offen und jede Zeitscheibe scheiterte an ihr von Neuem.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Auswertung der Zeilen von „Auswerten“ und „Variablen“ in Zeitscheiben, ohne Open Tools API.</summary>
+/// <remarks>
+/// Auswertung der Zeilen von „Auswerten“ (#784) und „Variablen“ (#853) in
+/// Zeitscheiben, ohne Open Tools API. Den angehaltenen Thread vertritt der
+/// schmale Vertrag IAtlasDebugEvaluator (Atlas.IDE.Debugger.Debug.Contract: Auswerten,
+/// Verwerfen, Ändern); in der IDE steht IOTAThread dahinter
+/// (Atlas.IDE.Debugger.Debug.Hosting.ThreadEvaluatorAdapter), in den Tests eine Fälschung.
+///   - Slice wertet die offenen Knoten der Listen der Reihe nach aus,
+///     höchstens SliceMs lang, Ausdrücke mit ",r" (Records mit Feldnamen).
+///   - Ein verzögerter Wert (LLDB) hält die Auswertung an: Waiting, bis er
+///     über den Rückruf kommt; nach TimeoutMs gilt er als überfällig (Overdue)
+///     und Expire schreibt die Zeitüberschreitung an die Zeile.
+///   - Der Wert kommt über den Schlüssel an seinen Knoten: Ist die Zeile
+///     inzwischen weg, fällt er weg. Drop verwirft eine laufende Auswertung,
+///     wenn ihre Zeile entfernt wird; ein später Rückruf kommt nicht mehr an.
+///   - Wirft der Debugger bei einer Auswertung, steht der Fehlertext an der
+///     Zeile, und die übrigen werden weiter ausgewertet; sonst bliebe die Zeile
+///     offen und jede Zeitscheibe scheiterte an ihr von Neuem.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Debugger.Debug.EvalSlices;
 
 interface
 
@@ -43,11 +44,16 @@ type
     FWaitAt: UInt64;
     /// <summary>Nummer der Auswertung; ein Rückruf mit älterer Nummer kommt zu spät.</summary>
     FRequest: Integer;
+    /// <summary>Setzt das Ergebnis AValue an ANode in AList; ein leerer Fehler bekommt EmptyErrorText.</summary>
     procedure Put(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode; const AValue: TAtlasDebugValue);
+    /// <summary>Ein verzögerter Wert ist angekommen; nur die zuletzt gestellte Anfrage ARequest zählt.</summary>
     procedure Arrived(ARequest: Integer; const AValue: TAtlasDebugValue);
+    /// <summary>Stellt die Auswertung von ANode (mit Feldnamen); sofortige Werte setzt sie gleich.</summary>
     function EvaluateOne(const AList: IAtlasEvalList; const ANode: IAtlasEvalNode;
       const APlace: TAtlasEvalPlace): TAtlasEvalSliceStep;
   public
+    /// <summary>Auswertung über AEvaluator; ASliceMs ist die Länge einer Zeitscheibe, ATimeoutMs die Frist für
+    /// verzögerte Werte.</summary>
     constructor Create(const AEvaluator: IAtlasDebugEvaluator; ASliceMs, ATimeoutMs: Cardinal);
     destructor Destroy; override;
     /// <inheritdoc/>

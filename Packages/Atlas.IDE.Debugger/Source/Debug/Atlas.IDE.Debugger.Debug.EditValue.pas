@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Debugger.Debug.EditValue;
-
-// Werte ändern beim Debuggen (#868), ohne VCL und Open Tools API:
-//   - Antwort des Servers (atlas.server.valueEdit) lesen: Typ und Art der
-//     Eingabe (Zahl mit Grenzen, Gleitkomma, Boolean, Zeichen, String,
-//     Aufzählung, Menge, Farbe), Setter und nur lesbare Eigenschaften.
-//   - Eingabe prüfen und in den Text für IOTAThread.Modify umsetzen: Zahlen im
-//     Bereich, Komma als Dezimaltrennzeichen, Strings und Zeichen in
-//     Hochkommas, Aufzählungswerte mit Typpräfix bei {$SCOPEDENUMS ON},
-//     Mengen als [a, b], Farben als $00BBGGRR (#RRGGBB wird umgedreht).
-//   - Geänderte Werte bis zum nächsten Schritt merken (alter Wert für die
-//     Anzeige und „Rückgängig“).
+﻿/// <summary>Werte ändern beim Debuggen ohne VCL und Open Tools API: Antwort lesen, Eingabe prüfen, Änderungen
+/// merken.</summary>
+/// <remarks>
+/// Werte ändern beim Debuggen (#868), ohne VCL und Open Tools API:
+///   - Antwort des Servers (atlas.server.valueEdit) lesen: Typ und Art der
+///     Eingabe (Zahl mit Grenzen, Gleitkomma, Boolean, Zeichen, String,
+///     Aufzählung, Menge, Farbe), Setter und nur lesbare Eigenschaften.
+///   - Eingabe prüfen und in den Text für IOTAThread.Modify umsetzen: Zahlen im
+///     Bereich, Komma als Dezimaltrennzeichen, Strings und Zeichen in
+///     Hochkommas, Aufzählungswerte mit Typpräfix bei {$SCOPEDENUMS ON},
+///     Mengen als [a, b], Farben als $00BBGGRR (#RRGGBB wird umgedreht).
+///   - Geänderte Werte bis zum nächsten Schritt merken (alter Wert für die
+///     Anzeige und „Rückgängig“).</remarks>
+unit Atlas.IDE.Debugger.Debug.EditValue;
 
 interface
 
@@ -22,13 +24,21 @@ type
   public const
     cCommand = cAtlasEditValueCommand;
   private
+    /// <summary>Prüft AInput als ganze Zahl in den Grenzen des Typs.</summary>
     class function CheckInteger(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck; static;
+    /// <summary>Prüft AInput als Gleitkommazahl; Komma gilt wie Punkt.</summary>
     class function CheckFloat(const AInput: string): TAtlasEditCheck; static;
+    /// <summary>Prüft AInput als True oder False (Groß-/Kleinschreibung egal).</summary>
     class function CheckBoolean(const AInput: string): TAtlasEditCheck; static;
+    /// <summary>Prüft AInput als genau ein Zeichen und setzt es in Hochkommas.</summary>
     class function CheckChar(const AInput: string): TAtlasEditCheck; static;
+    /// <summary>Prüft AInput als Wert der Aufzählung; übernimmt die Schreibweise des Typs.</summary>
     class function CheckEnum(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck; static;
+    /// <summary>Prüft AInput als Menge: jedes Element muss ein Wert der Aufzählung sein.</summary>
     class function CheckSet(const AInfo: TAtlasEditInfo; const AInput: string): TAtlasEditCheck; static;
+    /// <summary>Prüft AInput als Farbe: Name wie clRed oder Zahl.</summary>
     class function CheckColor(const AInput: string): TAtlasEditCheck; static;
+    /// <summary>Art der Eingabe zum Namen AName aus der Antwort des Servers; unbekannt: Text.</summary>
     class function KindOf(const AName: string): TAtlasEditKind; static;
   public
     /// <summary>Argumente des Befehls als JSON: [uri, line (ab 0), expression].</summary>
@@ -57,14 +67,19 @@ type
   TAtlasEditChanges = class(TInterfacedObject, IAtlasEditChanges)
   private
     FItems: TArray<TAtlasEditChange>;
+    /// <summary>Index der Änderung von AExpression in AFileName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function IndexOf(const AFileName, AExpression: string): Integer;
   public
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure Add(const AChange: TAtlasEditChange);
+    /// <inheritdoc/>
     function Find(const AFileName, AExpression: string; out AChange: TAtlasEditChange): Boolean;
+    /// <inheritdoc/>
     procedure Remove(const AFileName, AExpression: string);
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function Count: Integer;
     /// <inheritdoc/>
     function Items: TAtlasEditChangeList;
