@@ -1,7 +1,7 @@
 ﻿unit Atlas.IDE.Editor.Shell.Texts.Tests;
 
 // Texte des Features Editor: jede Id in beiden Sprachen, gleiche Platzhalter; ebenso die Tabellen der Editorteile
-// (Atlas.IDE.Editor.<Feature>.Hosting.Texts), und jede folgt der Sprache von Base.
+// (Atlas.IDE.Editor.<Feature>.Hosting.Texts, Refactoring.Texts), und jede folgt der Sprache von Base.
 
 interface
 
@@ -21,6 +21,8 @@ type
     procedure FeatureTextsExistInBothLanguages;
     [Test]
     procedure FeatureTextsFollowLanguageOfBase;
+    [Test]
+    procedure RefactoringFmtInsertsArguments;
   end;
 
 implementation
@@ -32,6 +34,7 @@ uses
   Atlas.IDE.Editor.ExpressionType.Hosting.Texts,
   Atlas.IDE.Editor.LinkedEditing.Hosting.Texts,
   Atlas.IDE.Editor.MultiCursor.Hosting.Texts,
+  Atlas.IDE.Editor.Refactoring.Texts,
   Atlas.IDE.Editor.Selection.Hosting.Texts,
   Atlas.IDE.Editor.Typing.Hosting.Texts,
   Atlas.IDE.Editor.Unwrap.Hosting.Texts;
@@ -39,7 +42,7 @@ uses
 /// <summary>Texttabellen der Editorteile.</summary>
 function FeatureTables: TArray<TAtlasTextTable>;
 begin
-  SetLength(Result, 6);
+  SetLength(Result, 7);
   Result[0] := TextTable('ExpressionType', Ord(High(TAtlasExpressionTypeUiTextId)) + 1,
     function(AIndex: Integer): string
     begin
@@ -69,6 +72,11 @@ begin
     function(AIndex: Integer): string
     begin
       Result := TAtlasUnwrapUiTexts.Text(TAtlasUnwrapUiTextId(AIndex));
+    end);
+  Result[6] := TextTable('Refactoring', Ord(High(TAtlasRefactoringTextId)) + 1,
+    function(AIndex: Integer): string
+    begin
+      Result := TAtlasRefactoringStrings.Text(TAtlasRefactoringTextId(AIndex));
     end);
 end;
 
@@ -133,6 +141,20 @@ end;
 procedure TAtlasEditorStringsTests.FeatureTextsFollowLanguageOfBase;
 begin
   AssertTablesFollowLanguage(FeatureTables);
+end;
+
+procedure TAtlasEditorStringsTests.RefactoringFmtInsertsArguments;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.StartsWith('The method is bound to OnClick;',
+      TAtlasRefactoringStrings.Fmt(TAtlasRefactoringTextId.SigEventFixed, ['OnClick']));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization

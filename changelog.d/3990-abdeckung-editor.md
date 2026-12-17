@@ -1,0 +1,2 @@
+﻿### Tests
+- Editor-Bereich: Tests für Server-Vervollständigung (Anfrage, versteckte Mitglieder, Snippets aus, Fehler, Resolve), Zusammenführung mit fehlerhafter und hängender Quelle, Signaturquelle des Servers (Antwort im Hauptthread, Abbruch, Formatprobleme), Ausdrucks- und Snippet-Anbieter sowie die Regeln von Hover, Inlay-Hinweisen und Signaturhilfe; `Atlas.Core.Completion.Tests` läuft jetzt unter FPC, der Test gegen den echten Server liegt in `Atlas.Plugin.Lsp.Providers.ServerProcess.Tests` (Teil von #3990)

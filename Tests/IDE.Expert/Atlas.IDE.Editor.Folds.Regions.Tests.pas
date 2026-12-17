@@ -34,6 +34,9 @@ type
     procedure KeepAndOffDoNothing;
     [Test]
     procedure VisibleLineIsOutermostHeader;
+    /// <summary>Ohne laufendes Feature (Enabled leer) gilt das Klappen als aus.</summary>
+    [Test]
+    procedure FoldActionsEnabledOnlyWhenSetAndOn;
   end;
 
 implementation
@@ -154,6 +157,24 @@ begin
   Assert.AreEqual(1, TAtlasRegionFolds.VisibleLine(mRegions, 8));
   Assert.AreEqual(1, TAtlasRegionFolds.VisibleLine(mRegions, 11), 'Schlusszeile gehört dazu');
   Assert.AreEqual(12, TAtlasRegionFolds.VisibleLine(mRegions, 12));
+end;
+
+procedure TAtlasRegionFoldsTests.FoldActionsEnabledOnlyWhenSetAndOn;
+var
+  mActions: TAtlasRegionFoldActions;
+  mOn: Boolean;
+begin
+  mActions := Default(TAtlasRegionFoldActions);
+  Assert.IsFalse(mActions.IsEnabled, 'leer');
+  mOn := False;
+  mActions.Enabled :=
+    function: Boolean
+    begin
+      Result := mOn;
+    end;
+  Assert.IsFalse(mActions.IsEnabled, 'abgeschaltet');
+  mOn := True;
+  Assert.IsTrue(mActions.IsEnabled);
 end;
 
 initialization
