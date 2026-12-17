@@ -16,6 +16,10 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in der Sprache von Base ein; TextIn liefert die gewünschte Sprache unabhängig
+    /// davon.</summary>
+    [Test]
+    procedure FmtAndTextInPerLanguage;
   end;
 
 implementation
@@ -72,6 +76,26 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasDesignerStringsTests.FmtAndTextInPerLanguage;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('2 von 5', TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSearchCount, [2, 5]));
+    Assert.AreEqual('%d of %d', TAtlasDesignerStrings.TextIn(TAtlasLanguage.English,
+      TAtlasDesignerTextId.DesignerSearchCount));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual('Same class (TButton)', TAtlasDesignerStrings.Fmt(TAtlasDesignerTextId.DesignerSelectSameClass,
+      ['TButton']));
+    Assert.AreEqual('%d von %d', TAtlasDesignerStrings.TextIn(TAtlasLanguage.German,
+      TAtlasDesignerTextId.DesignerSearchCount));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization

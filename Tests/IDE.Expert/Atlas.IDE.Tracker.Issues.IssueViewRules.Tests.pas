@@ -19,6 +19,9 @@ type
     procedure TasksAndChecklist;
     [Test]
     procedure LinksGroupAndProgress;
+    /// <summary>Kopfzeile, Bilder, Abschnitte, KI-Zusammenfassung und Kommentarregeln wie die Vorschau.</summary>
+    [Test]
+    procedure BadgesImagesSegmentsAndSummary;
   end;
 
 implementation
@@ -29,6 +32,9 @@ uses
   Atlas.IDE.Tracker.Issues.Contract.Links,
   Atlas.IDE.Tracker.Issues.Contract.Checklist,
   Atlas.IDE.Tracker.Issues.Contract.IssueView,
+  Atlas.IDE.Tracker.Issues.Contract.Preview,
+  Atlas.IDE.Tracker.Issues.Contract.Markdown,
+  Atlas.IDE.Tracker.Issues.Contract.AiSummary,
   Atlas.IDE.Tracker.Issues.IssueViewRules;
 
 procedure TAtlasIssueViewRulesTests.CommentsAndAnchor;
@@ -87,6 +93,42 @@ begin
   Assert.AreEqual('2/3', mRules.LinkProgressText(2, 3));
   mLinks := nil;
   mGroups := nil;
+end;
+
+procedure TAtlasIssueViewRulesTests.BadgesImagesSegmentsAndSummary;
+var
+  mRules: IAtlasIssueViewRules;
+  mDetails: TAtlasTrackerDetails;
+  mBadges: TArray<TAtlasIssueBadge>;
+  mSegments: TArray<TAtlasMarkdownSegment>;
+  mSummary: TAtlasIssueSummary;
+  mHeads: TAtlasIssueSummaryHeads;
+begin
+  mRules := TAtlasIssueViewRules.Create;
+  mDetails := TAtlasTrackerDetails.Empty;
+  mDetails.Key := 'ATL-1';
+  mDetails.State := 'Offen';
+  mBadges := mRules.Badges(mDetails);
+  Assert.AreEqual(1, Integer(Length(mBadges)));
+  Assert.AreEqual<TAtlasIssueBadgeKind>(TAtlasIssueBadgeKind.State, mBadges[0].Kind);
+  Assert.AreEqual('https://h.de/a.png', mRules.ImageUrl(mDetails, ' https://h.de/a.png '));
+  Assert.AreEqual('', mRules.ImageUrl(mDetails, 'fehlt.png'));
+  mSegments := mRules.Segments('Vorher' + #10#10 + '![s](bilder/skizze.png)' + #10#10 + 'Nachher',
+    TAtlasMarkdownTasks.Clickable);
+  Assert.AreEqual(3, Integer(Length(mSegments)));
+  Assert.AreEqual<TAtlasMarkdownSegmentKind>(TAtlasMarkdownSegmentKind.Image, mSegments[1].Kind);
+  Assert.AreEqual('bilder/skizze.png', mSegments[1].Image.Url);
+  mSummary := Default(TAtlasIssueSummary);
+  mSummary.NextStep := 'PR prüfen';
+  mHeads := Default(TAtlasIssueSummaryHeads);
+  mHeads.Title := 'Zusammenfassung';
+  mHeads.NextStep := 'Nächster Schritt:';
+  Assert.IsTrue(mRules.SummaryAsComment(mSummary, mHeads).StartsWith('**Zusammenfassung**'));
+  Assert.IsTrue(mRules.SummaryAsComment(mSummary, mHeads).Contains('**Nächster Schritt:** PR prüfen'));
+  Assert.IsNotNull(mRules.Comment);
+  Assert.IsTrue(mRules.Comment = mRules.Comment, 'dieselben Kommentarregeln');
+  mBadges := nil;
+  mSegments := nil;
 end;
 
 end.

@@ -38,6 +38,19 @@ type
     procedure BlameRevisionsAreDistinctAndCommitted;
     [Test]
     procedure ShortRevisionAndSubject;
+    /// <summary>Ohne bekannte Versionsverwaltung bleibt die Revision unverändert.</summary>
+    [Test]
+    procedure ShortRevisionKeepsUnknownKind;
+    /// <summary>Scheitert git log -L, meldet History den Fehler ohne Commits.</summary>
+    [Test]
+    procedure HistoryWithoutCommitsWhenLogFails;
+    /// <summary>IAtlasBlameRules (Editor) antwortet wie TAtlasBlameLinks: Kennungen, Anhang, Gruppen, Bereich,
+    /// Revisionen und Betreff.</summary>
+    [Test]
+    procedure RulesAnswerLikeLinks;
+    /// <summary>IAtlasBlameRules antwortet wie TAtlasBlamePlan: Schlüssel, Zustände, Menü und Klicks.</summary>
+    [Test]
+    procedure RulesAnswerLikePlan;
     /// <summary>Abnahme: 200 Revisionen (maxRevisions) zerlegen, verfolgen und gruppieren, weit unter 5 s.</summary>
     [Test]
     [Category('Benchmark')]
@@ -56,6 +69,8 @@ uses
   Atlas.IDE.Tracker.Issues.Contract,
   Atlas.IDE.Tracker.Issues.CodeLinks,
   Atlas.IDE.Tracker.Issues.BlameLinks,
+  Atlas.IDE.Tracker.Issues.BlamePlan,
+  Atlas.Plugin.CiBuild.Contract,
   Atlas.IDE.Tracker.Issues.Contract.CodeLinks,
   Atlas.IDE.Tracker.Issues.Contract.Blame;
 
@@ -122,6 +137,7 @@ type
   public
     Head: string;
     Committed: Boolean;
+    LogFails: Boolean;
     Log: string;
     Calls: TArray<string>;
     function Run(const AExecutable: string; const AArguments: TArray<string>; const AWorkingDir: string;
@@ -152,6 +168,23 @@ begin
   else if Pos(' -L', mLine) > 0 then
   begin
     Result.Output := TEncoding.UTF8.GetBytes(Log);
+    if LogFails then
+    begin
+      Result.ExitCode := 128;
+    end;
+  end;
+end;
+
+/// <summary>Wurzel einer Arbeitskopie, wie sie auf diesem System aussieht.</summary>
+function ProjectRoot: string;
+begin
+  if PathDelim = '\' then
+  begin
+    Result := 'C:\Projekte\Kunde';
+  end
+  else
+  begin
+    Result := '/projekte/kunde';
   end;
 end;
 
@@ -329,6 +362,89 @@ begin
   Assert.AreEqual('r42', TAtlasBlameLinks.ShortRevision(TAtlasVcsKind.Svn, '42'));
   Assert.AreEqual('ATL-1 Anfang', TAtlasBlameLinks.Subject(#10 + '  ATL-1 Anfang  ' + #10 + 'mehr'));
   Assert.AreEqual('', TAtlasBlameLinks.Subject(''));
+end;
+
+procedure TAtlasBlameLinksTests.ShortRevisionKeepsUnknownKind;
+begin
+  Assert.AreEqual('2e17e3b0f835', TAtlasBlameLinks.ShortRevision(TAtlasVcsKind.None, '2e17e3b0f835'));
+end;
+
+procedure TAtlasBlameLinksTests.HistoryWithoutCommitsWhenLogFails;
+var
+  mRunner: THistoryRunner;
+  mRunnerRef: IAtlasVcsRunner;
+  mVcs: IAtlasVersionControl;
+  mHistory: TAtlasBlameHistory;
+begin
+  mRunner := THistoryRunner.Create;
+  mRunnerRef := mRunner;
+  mRunner.Committed := True;
+  mRunner.LogFails := True;
+  mRunner.Head := 'unit A;' + #10 + 'procedure X;' + #10;
+  mRunner.Log := #$1E'2e17e3b0f83577f8a4a215a8ed44a1fc66f22d59'#$1F'anna'#$1F'1793203000'#$1F'ATL-7 X' + #10;
+  mVcs := TAtlasGitVersionControl.Create(ProjectRoot, mRunnerRef, 'git.exe', 5000);
+  mHistory := TAtlasBlameLinks.History(mVcs, ProjectRoot + PathDelim + 'a.pas',
+    TArray<string>.Create('unit A;', 'procedure X;'), 0, 1, 10);
+  Assert.AreEqual<TAtlasBlameHistoryOutcome>(TAtlasBlameHistoryOutcome.Failed, mHistory.Outcome);
+  Assert.AreNotEqual<TAtlasVcsOutcome>(TAtlasVcsOutcome.Ok, mHistory.VcsOutcome);
+  Assert.AreEqual(0, Integer(Length(mHistory.Commits)));
+  Assert.AreEqual(2, Integer(Length(mRunner.Calls)), 'show und log -L');
+end;
+
+procedure TAtlasBlameLinksTests.RulesAnswerLikeLinks;
+var
+  mRules: IAtlasBlameRules;
+  mList: TAtlasBlameIssueList;
+  mLines: TArray<TAtlasVcsBlameLine>;
+  mFirst, mLast: Integer;
+  mName: string;
+begin
+  mRules := TAtlasBlameRules.Create;
+  Assert.AreEqual('ATL-97|ATL-98', KeyList(mRules.Keys(YouTrack, 'ATL-97 und ATL-98')));
+  Assert.AreEqual(' · ATL-97', mRules.CaptionSuffix(mRules.Keys(YouTrack, 'ATL-97 x')));
+  mList := mRules.Group(YouTrack, TArray<TAtlasVcsLineCommit>.Create(Commit('2', 'ATL-2 b', 6),
+    Commit('1', 'Aufräumen', 5)));
+  Assert.AreEqual(1, Integer(Length(mList.Issues)));
+  Assert.AreEqual('ATL-2', mList.Issues[0].Match.Key);
+  Assert.AreEqual(1, mList.Unlinked);
+  Assert.IsTrue(mRules.Scope('unit U;'#10'implementation'#10'procedure P;'#10'begin'#10'end;'#10'end.'#10, 3, mFirst,
+    mLast, mName));
+  Assert.AreEqual(2, mFirst);
+  Assert.AreEqual(4, mLast);
+  Assert.AreEqual('P', mName);
+  Assert.AreEqual<TAtlasBlameHistoryOutcome>(TAtlasBlameHistoryOutcome.Failed,
+    mRules.History(nil, 'a.pas', nil, 0, 0, 10).Outcome);
+  SetLength(mLines, 3);
+  mLines[0].Revision := '7';
+  mLines[1].Revision := '7';
+  mLines[2].Revision := '4';
+  Assert.AreEqual(2, Integer(Length(mRules.BlameRevisions(mLines))));
+  Assert.AreEqual('r42', mRules.ShortRevision(TAtlasVcsKind.Svn, '42'));
+  Assert.AreEqual('Betreff', mRules.Subject(#10'Betreff'#10'Rest'));
+end;
+
+procedure TAtlasBlameLinksTests.RulesAnswerLikePlan;
+var
+  mRules: IAtlasBlameRules;
+  mTag: Integer;
+begin
+  mRules := TAtlasBlameRules.Create;
+  Assert.AreEqual(mRules.StateKey('youtrack|ATL', 'ATL-97'), mRules.StateKey('youtrack|ATL', 'atl-97'));
+  Assert.AreNotEqual(mRules.StateKey('a', 'ATL-97'), mRules.StateKey('b', 'ATL-97'));
+  Assert.AreEqual('U.pas'#1'10'#1'20'#1'TA.Run'#1'abc'#1'p', mRules.CountKey('U.pas', 10, 20, 'TA.Run', 'abc', 'p'));
+  Assert.AreEqual(Integer(Ord(TAtlasBlameKeyState.NotFound)),
+    Integer(Ord(mRules.LookupState(False, TAtlasCiFetchError.NotFound))));
+  Assert.AreEqual(Integer(Ord(TAtlasBlameKeyState.Found)),
+    Integer(Ord(mRules.ShownState(True, TAtlasBlameKeyState.Failed, True))));
+  Assert.AreEqual(Integer(Ord(TAtlasCiFetchError.Timeout)),
+    Integer(Ord(mRules.ShownError(TAtlasBlameKeyState.Failed, TAtlasCiFetchError.Timeout))));
+  mTag := mRules.MenuTag(3, TAtlasBlamePlan.cMenuCopy);
+  Assert.AreEqual(3, mRules.MenuKey(mTag));
+  Assert.AreEqual(Integer(TAtlasBlamePlan.cMenuCopy), mRules.MenuCommand(mTag));
+  Assert.IsTrue(mRules.Catches(True, False, True, False), 'Strg+Linksklick');
+  Assert.IsFalse(mRules.Catches(False, True, False, True), 'Umschalt+Rechtsklick');
+  Assert.AreEqual(Integer(TAtlasBlamePlan.cMenuBrowse), mRules.ClickCommand(True));
+  Assert.AreEqual(Integer(TAtlasBlamePlan.cMenuShow), mRules.ClickCommand(False));
 end;
 
 const
