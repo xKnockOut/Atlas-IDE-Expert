@@ -308,6 +308,7 @@ uses
   Lsp.InlayHints.Tests in 'Application\Features\Lsp\Lsp.InlayHints.Tests.pas',
   Lsp.DeepTrees.Tests in 'Application\Features\Lsp\Lsp.DeepTrees.Tests.pas',
   Lsp.CodeLens.Tests in 'Application\Features\Lsp\Lsp.CodeLens.Tests.pas',
+  Lsp.Colors.Tests in 'Application\Features\Lsp\Lsp.Colors.Tests.pas',
   Lsp.OverrideMarks.Tests in 'Application\Features\Lsp\Lsp.OverrideMarks.Tests.pas',
   Lsp.InterfaceMethods.Tests in 'Application\Features\Lsp\Lsp.InterfaceMethods.Tests.pas',
   Atlas.Common.Metrics.Calculator.Tests in 'Common\Metrics\Atlas.Common.Metrics.Calculator.Tests.pas',
