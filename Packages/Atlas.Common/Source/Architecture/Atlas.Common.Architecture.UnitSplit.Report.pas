@@ -1,14 +1,15 @@
-﻿unit Atlas.Common.Architecture.UnitSplit.Report;
-
-// Bericht zu „Unit aufteilen“ (#2154) für split_unit: Markdown für das Sprachmodell oder JSON.
-//
-// Markdown: Kopfzeile (Zeilen, Knoten, Gruppen, Grenze), Tabelle der Gruppen (Unit, bleibt/neu, Zeilen,
-// Mitglieder), uses zwischen den Gruppen, Sichtbarkeit (Deklarationen ins interface, private Mitglieder) und
-// Hinweise (Zyklen verschmolzen, Rückkanten, Internals-Vorschlag, Gruppen über der Grenze, Nacharbeit).
-// JSON: {"unit", "lines", "maxLines", "nodes", "mergedForCycles", "backEdges", "memberVisibility": [...],
-// "widelyUsed": [...], "declarations": [{"name", "lines", "interface", "type"}],
-// "groups": [{"unit", "keeps", "shared", "onCycle", "lines", "members": [...], "toInterface": [...],
-// "uses": [{"unit", "interface", "names": [...]}]}]}.
+﻿/// <summary>Bericht zu „Unit aufteilen“ (#2154) für split_unit als Markdown oder JSON.</summary>
+/// <remarks>
+/// Bericht zu „Unit aufteilen“ (#2154) für split_unit: Markdown für das Sprachmodell oder JSON.
+///
+/// Markdown: Kopfzeile (Zeilen, Knoten, Gruppen, Grenze), Tabelle der Gruppen (Unit, bleibt/neu, Zeilen,
+/// Mitglieder), uses zwischen den Gruppen, Sichtbarkeit (Deklarationen ins interface, private Mitglieder) und
+/// Hinweise (Zyklen verschmolzen, Rückkanten, Internals-Vorschlag, Gruppen über der Grenze, Nacharbeit).
+/// JSON: {"unit", "lines", "maxLines", "nodes", "mergedForCycles", "backEdges", "memberVisibility": [...],
+/// "widelyUsed": [...], "declarations": [{"name", "lines", "interface", "type"}],
+/// "groups": [{"unit", "keeps", "shared", "onCycle", "lines", "members": [...], "toInterface": [...],
+/// "uses": [{"unit", "interface", "names": [...]}]}]}.</remarks>
+unit Atlas.Common.Architecture.UnitSplit.Report;
 
 interface
 
@@ -23,7 +24,10 @@ type
     /// </summary>
     cMaxMembers = 12;
   public
+    /// <summary>Vorschlag als Markdown: Kopf mit Zahlen, Tabelle der Gruppen, uses und Sichtbarkeit; ein Satz, wenn die
+    /// Unit keine Deklarationen hat.</summary>
     class function Markdown(const AProposal: TUnitSplitProposal): string; static;
+    /// <summary>Vorschlag als JSON-Text.</summary>
     class function Json(const AProposal: TUnitSplitProposal): string; static;
     /// <summary>Wie Json als Objekt; der Aufrufer übernimmt es.</summary>
     class function JsonObject(const AProposal: TUnitSplitProposal): TJSONObject; static;

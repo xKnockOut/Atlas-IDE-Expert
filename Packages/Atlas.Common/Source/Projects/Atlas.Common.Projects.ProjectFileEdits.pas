@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Projects.ProjectFileEdits;
-
-// Einträge in .dpr/.dpk und .dproj als Text-Edits (#274, #297, #3125): eine Unit
-// ans Ende von uses bzw. contains, ein DCCReference hinter den letzten oder an
-// Stelle eines vorhandenen. Der übrige Text bleibt unverändert. Genutzt beim
-// Anlegen von Units (Editing) und von den Korrekturen der Projektregeln.
+﻿/// <summary>Bildet Einträge in .dpr/.dpk und .dproj als Text-Edits (#274, #297, #3125), ohne den übrigen Text zu
+/// ändern.</summary>
+/// <remarks>
+/// Einträge in .dpr/.dpk und .dproj als Text-Edits (#274, #297, #3125): eine Unit
+/// ans Ende von uses bzw. contains, ein DCCReference hinter den letzten oder an
+/// Stelle eines vorhandenen. Der übrige Text bleibt unverändert. Genutzt beim
+/// Anlegen von Units (Editing) und von den Korrekturen der Projektregeln.</remarks>
+unit Atlas.Common.Projects.ProjectFileEdits;
 
 interface
 

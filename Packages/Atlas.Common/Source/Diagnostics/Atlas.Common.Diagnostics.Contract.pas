@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Diagnostics.Contract;
-
-// Contract des anonymisierten Diagnoselogs (#647). Ein eigener Kanal neben
-// ILogger: je Anfrage eine Zeile mit Dauer, Ergebnis und Grundcode, je
-// Serverlauf Start und Ende mit Grund. Die Zeilen lassen sich ohne Bedenken
-// weitergeben: keine Pfade, keine Namen aus Nutzercode, kein Quelltext.
-// Was in eine Zeile darf, bestimmt der Aufrufer nur über Zahlen, Kurz-IDs
-// (doc#4) und feste Codes; ein Filter prüft jede Zeile vor dem Schreiben.
+﻿/// <summary>Contract des anonymisierten Diagnoselogs (#647): Zeilen je Anfrage und Serverlauf ohne Pfade, Namen oder
+/// Quelltext.</summary>
+/// <remarks>
+/// Contract des anonymisierten Diagnoselogs (#647). Ein eigener Kanal neben
+/// ILogger: je Anfrage eine Zeile mit Dauer, Ergebnis und Grundcode, je
+/// Serverlauf Start und Ende mit Grund. Die Zeilen lassen sich ohne Bedenken
+/// weitergeben: keine Pfade, keine Namen aus Nutzercode, kein Quelltext.
+/// Was in eine Zeile darf, bestimmt der Aufrufer nur über Zahlen, Kurz-IDs
+/// (doc#4) und feste Codes; ein Filter prüft jede Zeile vor dem Schreiben.</remarks>
+unit Atlas.Common.Diagnostics.Contract;
 
 interface
 
@@ -79,13 +81,16 @@ type
   /// <summary>Ziel der Zeilen (SPI), z. B. Tagesdateien in einem Ordner.</summary>
   IDiagnosticWriter = interface
     ['{5B0E9C47-3A61-4D2B-8F17-C4E2A9D6B013}']
+    /// <summary>Schreibt eine fertige Zeile; Fehler beim Schreiben dürfen den Server nicht stören.</summary>
     procedure WriteLine(const ALine: string);
   end;
 
   /// <summary>Diagnoselog (API). Threadsicher; jeder Aufruf kostet unter 1 ms.</summary>
   IDiagnosticLog = interface
     ['{C83F2D15-6E94-4A07-B5D1-29A7E0F4C862}']
+    /// <summary>Eine Zeile zur Anfrage ARequest (Methode, Dauer, Ergebnis); bei abgeschaltetem Log nichts.</summary>
     procedure LogRequest(const ARequest: TDiagnosticRequest);
+    /// <summary>Zeile zum Start des Servers mit Version AVersion, Speicher und Threads.</summary>
     procedure LogStart(const AVersion: string; const AProcess: TDiagnosticProcess);
     /// <summary>AException: Klassenname; AStack: Adressen und Atlas-eigene Routinen, eine je Zeile.</summary>
     procedure LogEnd(AReason: TDiagnosticEndReason; AExitCode: Integer; const AProcess: TDiagnosticProcess;
@@ -101,6 +106,7 @@ type
     /// <summary>Übernimmt die Einstellungen. Vorher gesammelte Zeilen werden erst jetzt geschrieben
     /// oder (bei AEnabled = False) verworfen.</summary>
     procedure Configure(AEnabled: Boolean);
+    /// <summary>Das Log schreibt (Einstellung aus Configure).</summary>
     function Enabled: Boolean;
     /// <summary>Zeilen, die der Filter verworfen hat.</summary>
     function Dropped: Integer;

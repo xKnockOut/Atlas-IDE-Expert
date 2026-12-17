@@ -1,23 +1,24 @@
-﻿unit Atlas.Common.Diagnostics.Anonymizer;
-
-// Anonymisierung für das Diagnoselog (#647).
-// - TDiagnosticIds ersetzt Pfade und Namen durch Kurz-IDs (proj#1, doc#4,
-//   unit#118), stabil innerhalb eines Laufs. Die Zuordnung ID → Name hält es
-//   im Speicher; geschrieben wird sie nur auf Wunsch (diagnostics.log.mapFile).
-//   Units aus der Delphi-Installation (RTL, VCL) dürfen mit Namen erscheinen;
-//   erkannt am Bibliothekspfad, nicht am Namen.
-// - TDiagnosticFilter prüft jede Zeile vor dem Schreiben. Laufwerksbuchstaben,
-//   "\", "/", Dateiendungen von Delphi-Quellen, "@", Benutzer- und Rechnername
-//   verwerfen die Zeile; gezählt wird, wie viele verworfen wurden.
-// - TLogAnonymizer schreibt Zeilen des Server-Logs (--log) um, statt sie zu
-//   verwerfen: Pfade werden zu datei#N, Namen aus Projekten und
-//   Arbeitsbereichen zu name#N, Text in Anführungszeichen zu wert#N, Benutzer-
-//   und Rechnername zu benutzer#N. Dateien unter den Bibliothekspfaden der
-//   Delphi-Installation behalten ihren Namen. Die Nummern gelten für einen Lauf.
-//   Gekennzeichnete Werte (Atlas.Text.LogMarks, #1478) gehen zuerst: Ein Name
-//   wird immer name#N (und gilt danach als bekannt), ein Pfad datei#N, fremder
-//   Text wert#N, auch wenn kein Muster sie erkennt. Die Muster danach bleiben
-//   als Netz für Zeilen ohne Kennzeichen.
+﻿/// <summary>Anonymisiert Pfade und Namen für das Diagnoselog (#647) durch stabile Kurz-IDs.</summary>
+/// <remarks>
+/// Anonymisierung für das Diagnoselog (#647).
+/// - TDiagnosticIds ersetzt Pfade und Namen durch Kurz-IDs (proj#1, doc#4,
+///   unit#118), stabil innerhalb eines Laufs. Die Zuordnung ID → Name hält es
+///   im Speicher; geschrieben wird sie nur auf Wunsch (diagnostics.log.mapFile).
+///   Units aus der Delphi-Installation (RTL, VCL) dürfen mit Namen erscheinen;
+///   erkannt am Bibliothekspfad, nicht am Namen.
+/// - TDiagnosticFilter prüft jede Zeile vor dem Schreiben. Laufwerksbuchstaben,
+///   "\", "/", Dateiendungen von Delphi-Quellen, "@", Benutzer- und Rechnername
+///   verwerfen die Zeile; gezählt wird, wie viele verworfen wurden.
+/// - TLogAnonymizer schreibt Zeilen des Server-Logs (--log) um, statt sie zu
+///   verwerfen: Pfade werden zu datei#N, Namen aus Projekten und
+///   Arbeitsbereichen zu name#N, Text in Anführungszeichen zu wert#N, Benutzer-
+///   und Rechnername zu benutzer#N. Dateien unter den Bibliothekspfaden der
+///   Delphi-Installation behalten ihren Namen. Die Nummern gelten für einen Lauf.
+///   Gekennzeichnete Werte (Atlas.Text.LogMarks, #1478) gehen zuerst: Ein Name
+///   wird immer name#N (und gilt danach als bekannt), ein Pfad datei#N, fremder
+///   Text wert#N, auch wenn kein Muster sie erkennt. Die Muster danach bleiben
+///   als Netz für Zeilen ohne Kennzeichen.</remarks>
+unit Atlas.Common.Diagnostics.Anonymizer;
 
 interface
 
@@ -39,6 +40,7 @@ type
     FNames: array[TDiagnosticIdKind] of TList<string>;
     FLibraryRoots: TArray<string>;
   public
+    /// <summary>Leere Zuordnung je Art, ohne Bibliothekspfade.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Kurz-ID zu AName, z. B. "doc#4"; dieselbe Datei bekommt im Lauf immer dieselbe.</summary>
@@ -56,11 +58,14 @@ type
   /// <summary>Anonymisiert Zeilen des Server-Logs (#647). Threadsicher.</summary>
   ILogAnonymizer = interface
     ['{6C2F4E81-3B7A-4D59-A1E6-9F0B3C7D2E14}']
+    /// <summary>Ersetzt in der Zeile AText gekennzeichnete Werte, Benutzer- und Rechnernamen, Pfade, Namen in
+    /// Anführungszeichen und bekannte Namen durch Kurz-IDs (benutzer#, datei#, name#, wert#).</summary>
     function Anonymize(const AText: string): string;
     /// <summary>Namen, die nie im Klartext erscheinen dürfen (Projekte, Ordner, Units des Projekts).</summary>
     procedure AddNames(const ANames: TArray<string>);
     /// <summary>Wie AddNames, aber nicht für Units unter einem Bibliothekspfad.</summary>
     procedure AddUnit(const AUnitName, AFileName: string);
+    /// <summary>Ordner der Delphi-Installation; Dateien darunter behalten ihren Namen.</summary>
     procedure SetLibraryRoots(const ARoots: TArray<string>);
   end;
 
@@ -75,22 +80,36 @@ type
     // Muster einmal übersetzt: vorher je Logzeile vier und je Wert zwei neu. TRegEx ist
     // nicht threadsicher; alle Zugriffe laufen unter FLock (Anonymize).
     FQuoted, FPath, FBackslash, FWord, FNumber, FMethod, FExtension, FDrive: TRegEx;
+    /// <summary>AText sieht nach einem Pfad aus: enthält "\", beginnt mit "file:" oder mit einem Laufwerk.</summary>
     function LooksLikePath(const AText: string): Boolean;
+    /// <summary>"name#N" für einen bekannten Namen (ohne Groß-/Kleinschreibung); '' für unbekannte.</summary>
     function NameLabel(const AName: string): string;
+    /// <summary>"datei#N" mit bekannter Endung für einen Pfad oder eine file:-URI; Dateien unter Bibliothekspfaden
+    /// behalten nur ihren Namen. Merkt den Dateinamen als zu verbergenden Namen. Unter FLock.</summary>
     function PathLabel(const APath: string): string;
+    /// <summary>Ersatz für den Text zwischen Anführungszeichen: Zahlen und Methoden bleiben, Pfade und bekannte Namen
+    /// werden ersetzt, alles andere wird "wert#N".</summary>
     function QuotedLabel(const AInner: string): string;
+    /// <summary>Ersetzt im Punkt-Namen AWord den längsten bekannten Anfang und dann jeden bekannten übrigen Teil;
+    /// Unbekanntes bleibt.</summary>
     function WordLabel(const AWord: string): string;
     /// <summary>Ersatz für einen gekennzeichneten Wert; unter FLock.</summary>
     function MarkLabel(AKind: TLogMarkKind; const AValue: string): string;
+    /// <summary>"wert#N" für AValue; gleicher Wert, gleiche Nummer.</summary>
     function ValueLabel(const AValue: string): string;
+    /// <summary>Merkt AName als zu verbergenden Namen; Namen unter drei Zeichen zählen nicht. Unter FLock.</summary>
     procedure AddNameLocked(const AName: string);
   public
     /// <summary>AIdentity: Benutzer- und Rechnername u. ä.; Einträge unter drei Zeichen zählen nicht.</summary>
     constructor Create(const AIdentity: TArray<string>);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Anonymize(const AText: string): string;
+    /// <inheritdoc/>
     procedure AddNames(const ANames: TArray<string>);
+    /// <inheritdoc/>
     procedure AddUnit(const AUnitName, AFileName: string);
+    /// <inheritdoc/>
     procedure SetLibraryRoots(const ARoots: TArray<string>);
   end;
 
@@ -99,6 +118,7 @@ type
     FForbidden: TArray<string>;
     FAllowed: TArray<string>;
     FDropped: Integer;
+    /// <summary>ALine ohne die erlaubten Bezeichner aus Allowed (je durch ein Leerzeichen ersetzt).</summary>
     function Clean(const ALine: string): string;
   public
     /// <summary>AForbidden: Benutzer- und Rechnername u. ä.; Einträge unter drei Zeichen zählen nicht.</summary>
@@ -110,6 +130,7 @@ type
     class function StackFrame(const AFrame: string): string; static;
     /// <summary>Feste Bezeichner des Servers, die "/" enthalten dürfen (LSP-Methoden wie textDocument/hover).</summary>
     property Allowed: TArray<string> read FAllowed write FAllowed;
+    /// <summary>Zahl der Zeilen, die Accept verworfen hat.</summary>
     property Dropped: Integer read FDropped;
   end;
 

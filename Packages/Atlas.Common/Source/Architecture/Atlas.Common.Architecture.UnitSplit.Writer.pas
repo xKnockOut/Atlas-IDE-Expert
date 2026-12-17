@@ -1,26 +1,28 @@
-﻿unit Atlas.Common.Architecture.UnitSplit.Writer;
-
-// Unit aufteilen nach Zusammenhang (#2154, Stufe 2): schreibt die Texte der Units zu einem Vorschlag bzw. einer
-// durchgerechneten Zuordnung (TUnitSplitter.Evaluate). Die Gruppe, die den Namen behält, wird zum neuen Text der
-// Ausgangsunit, jede andere Gruppe mit Mitgliedern zu einer neuen Unit.
-//
-// - Jeder Teil oberster Ebene (Atlas.Common.Pascal.DeclarationParts) geht samt dem Text davor (Kommentare,
-//   Attribute) in die Unit seiner Gruppe, in der Reihenfolge des Quelltexts. Schlüsselwörter der Abschnitte
-//   (type, const, resourcestring, var, threadvar) setzt der Schreiber neu: Teile, die im Original im selben
-//   Abschnitt stehen und hintereinander bleiben, teilen sich ein Schlüsselwort (Vorwärtsdeklarationen bleiben so
-//   im selben type-Abschnitt).
-// - Deklarationen aus dem implementation-Teil, die eine andere Gruppe verwendet (ToInterface), kommen ins
-//   interface: Typen, Konstanten und Variablen ganz, Routinen mit ihrem Kopf (der Rumpf bleibt im
-//   implementation-Teil).
-// - uses: Jede Unit übernimmt die uses der Ausgangsunit im selben Abschnitt (wörtlich, mit Bedingungen) und
-//   ergänzt die anderen Gruppen nach TUnitSplitUse (interface oder implementation). Holt eine Unit Deklarationen
-//   aus dem implementation-Teil ins interface, wandern die uses des implementation-Teils mit, die eine dieser
-//   Deklarationen braucht (ADeclares: deklariert die Unit einen der Bezeichner). Ohne ADeclares oder bei
-//   Direktiven in der Liste wandern bei einer neuen Unit alle, bei der Ausgangsunit keine.
-// - Direktiven zwischen Deklarationen ({$R *.dfm}, {$I …}) und Text am Ende eines Abschnitts bleiben in der
-//   Ausgangsunit; initialization und finalization gehen mit ihrer Gruppe. Bedingte Übersetzung zwischen
-//   Deklarationen ({$IFDEF} um ganze Teile) lehnt der Schreiber ab, weil sich die Klammern nicht teilen lassen.
-// - Neue Units beginnen mit "unit Name;" und den Direktiven aus dem Kopf der Ausgangsunit; Zeilenenden wie dort.
+﻿/// <summary>Schreibt beim Aufteilen einer Unit (#2154) die Texte der Ausgangsunit und der neuen Units.</summary>
+/// <remarks>
+/// Unit aufteilen nach Zusammenhang (#2154, Stufe 2): schreibt die Texte der Units zu einem Vorschlag bzw. einer
+/// durchgerechneten Zuordnung (TUnitSplitter.Evaluate). Die Gruppe, die den Namen behält, wird zum neuen Text der
+/// Ausgangsunit, jede andere Gruppe mit Mitgliedern zu einer neuen Unit.
+///
+/// - Jeder Teil oberster Ebene (Atlas.Common.Pascal.DeclarationParts) geht samt dem Text davor (Kommentare,
+///   Attribute) in die Unit seiner Gruppe, in der Reihenfolge des Quelltexts. Schlüsselwörter der Abschnitte
+///   (type, const, resourcestring, var, threadvar) setzt der Schreiber neu: Teile, die im Original im selben
+///   Abschnitt stehen und hintereinander bleiben, teilen sich ein Schlüsselwort (Vorwärtsdeklarationen bleiben so
+///   im selben type-Abschnitt).
+/// - Deklarationen aus dem implementation-Teil, die eine andere Gruppe verwendet (ToInterface), kommen ins
+///   interface: Typen, Konstanten und Variablen ganz, Routinen mit ihrem Kopf (der Rumpf bleibt im
+///   implementation-Teil).
+/// - uses: Jede Unit übernimmt die uses der Ausgangsunit im selben Abschnitt (wörtlich, mit Bedingungen) und
+///   ergänzt die anderen Gruppen nach TUnitSplitUse (interface oder implementation). Holt eine Unit Deklarationen
+///   aus dem implementation-Teil ins interface, wandern die uses des implementation-Teils mit, die eine dieser
+///   Deklarationen braucht (ADeclares: deklariert die Unit einen der Bezeichner). Ohne ADeclares oder bei
+///   Direktiven in der Liste wandern bei einer neuen Unit alle, bei der Ausgangsunit keine.
+/// - Direktiven zwischen Deklarationen ({$R *.dfm}, {$I …}) und Text am Ende eines Abschnitts bleiben in der
+///   Ausgangsunit; initialization und finalization gehen mit ihrer Gruppe. Bedingte Übersetzung zwischen
+///   Deklarationen ({$IFDEF} um ganze Teile) lehnt der Schreiber ab, weil sich die Klammern nicht teilen lassen.
+/// - Neue Units beginnen mit "unit Name;" und den Direktiven aus dem Kopf der Ausgangsunit; Zeilenenden wie
+///   dort.</remarks>
+unit Atlas.Common.Architecture.UnitSplit.Writer;
 
 interface
 

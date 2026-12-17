@@ -1,19 +1,20 @@
-﻿unit Atlas.Common.Diagnostics.CheckMemory;
-
-// Speicher eines Laufs von --check --timings (#1480). Ein einzelner Wert
-// taugt nicht zum Vergleich zweier Fassungen: Wann er genommen wird, hängt
-// davon ab, wie weit die übrigen Projekte der Gruppe mit ihrem Index sind.
-// Darum vier Werte mit festem Zeitpunkt:
-//
-// - bereit: wenn der Index des Zielprojekts fertig ist (MarkReady, beim
-//   ersten Mal),
-// - Gruppe: wenn der Index aller Projekte der Gruppe fertig ist (MarkGroup),
-// - Gipfel: der höchste Wert über den ganzen Lauf; ein Hintergrundthread
-//   misst alle cSampleMs, dazu jeder Zeitpunkt oben,
-// - Ende: nach der Prüfung (Finish).
-//
-// Gemessen wird über eine Funktion (im Server TShutdownLeaks.AllocatedBytes),
-// damit Tests feste Werte vorgeben können. -1 heißt: nicht gemessen.
+﻿/// <summary>Misst den Speicher eines Laufs von --check --timings (#1480) zu vier festen Zeitpunkten.</summary>
+/// <remarks>
+/// Speicher eines Laufs von --check --timings (#1480). Ein einzelner Wert
+/// taugt nicht zum Vergleich zweier Fassungen: Wann er genommen wird, hängt
+/// davon ab, wie weit die übrigen Projekte der Gruppe mit ihrem Index sind.
+/// Darum vier Werte mit festem Zeitpunkt:
+///
+/// - bereit: wenn der Index des Zielprojekts fertig ist (MarkReady, beim
+///   ersten Mal),
+/// - Gruppe: wenn der Index aller Projekte der Gruppe fertig ist (MarkGroup),
+/// - Gipfel: der höchste Wert über den ganzen Lauf; ein Hintergrundthread
+///   misst alle cSampleMs, dazu jeder Zeitpunkt oben,
+/// - Ende: nach der Prüfung (Finish).
+///
+/// Gemessen wird über eine Funktion (im Server TShutdownLeaks.AllocatedBytes),
+/// damit Tests feste Werte vorgeben können. -1 heißt: nicht gemessen.</remarks>
+unit Atlas.Common.Diagnostics.CheckMemory;
 
 interface
 
@@ -37,6 +38,7 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Angehaltener Thread, der für AOwner misst; gibt sich nicht selbst frei.</summary>
       constructor Create(AOwner: TCheckMemoryTrack);
     end;
   private
@@ -49,9 +51,12 @@ type
     FGroupBytes: Int64;
     FPeakBytes: Int64;
     FEndBytes: Int64;
+    /// <summary>Liest AValue unter der Sperre.</summary>
     function Read(var AValue: Int64): Int64;
+    /// <summary>Hält das Messen im Hintergrund an, weckt den Thread, wartet auf ihn und gibt ihn frei.</summary>
     procedure StopSampling;
   public
+    /// <summary>Misst mit AMeasure; alle Werte stehen auf -1 (nicht gemessen).</summary>
     constructor Create(const AMeasure: TCheckMemoryMeasure);
     destructor Destroy; override;
     /// <summary>Misst jetzt, merkt den Gipfel und liefert den Wert.</summary>

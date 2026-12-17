@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Diagnostics.RuntimeReport;
-
-// Laufzeitberichte eines Programms (#74): Leckbericht (Atlas.Text.LeakReport) oder Absturzbericht
-// (Atlas.Text.CrashReport) als eine Folge von Stapeln mit Stelle im Projekt. Stapelzeilen ohne
-// Debug-Informationen ergänzt die Map-Datei des Moduls (TReportSymbols), die Datei im Projekt liefert der
-// Aufrufer (TReportUnitFileFunc). Gemeinsame Grundlage der MCP-Werkzeuge (Mcp.ReportTools) und des
-// Befehls atlas.server.runtimeReport (Lsp.RuntimeReport).
+﻿/// <summary>Liest Leck- und Absturzberichte eines Programms (#74) als Stapel mit Stelle im Projekt.</summary>
+/// <remarks>
+/// Laufzeitberichte eines Programms (#74): Leckbericht (Atlas.Text.LeakReport) oder Absturzbericht
+/// (Atlas.Text.CrashReport) als eine Folge von Stapeln mit Stelle im Projekt. Stapelzeilen ohne
+/// Debug-Informationen ergänzt die Map-Datei des Moduls (TReportSymbols), die Datei im Projekt liefert der
+/// Aufrufer (TReportUnitFileFunc). Gemeinsame Grundlage der MCP-Werkzeuge (Mcp.ReportTools) und des
+/// Befehls atlas.server.runtimeReport (Lsp.RuntimeReport).</remarks>
+unit Atlas.Common.Diagnostics.RuntimeReport;
 
 interface
 
@@ -39,6 +40,8 @@ type
     /// <summary>Basis, mit der Adressen von AModule aufgelöst werden; False für fremde Module und ohne Map.
     /// </summary>
     function TryBaseFor(const AModule: string; out ABase: UInt64): Boolean;
+    /// <summary>Zustand der Map für den Bericht: Ergebnis des Vergleichs mit der EXE, Missing, wenn sie genannt, aber
+    /// nicht geladen ist, sonst None.</summary>
     function MapState: TReportMapState;
   end;
 
@@ -67,6 +70,7 @@ type
     /// <summary>Index der Erzeugungs- bzw. Absturzstelle in Frames; -1 ohne.</summary>
     Site: Integer;
     Frames: TArray<TRuntimeFrame>;
+    /// <summary>Die Erzeugungs- bzw. Absturzstelle liegt in einer Projektdatei mit Zeile.</summary>
     function HasProjectSite: Boolean;
   end;
 

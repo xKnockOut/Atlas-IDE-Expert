@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Projects.DcuCheck;
-
-// Veraltete und fremde .dcu-Dateien finden (#552), ohne VCL und Open Tools API. F2051 („Unit wurde mit einer anderen
-// Version kompiliert“) und rätselhafte F2063 entstehen oft durch alte oder doppelte .dcu im Suchpfad. Die Prüfung
-// betrachtet die Ordner eines Projekts in der Reihenfolge des Compilers (Ausgabeordner, Suchpfade, Bibliothekspfade)
-// und meldet je Unit:
-// - Duplicate: dieselbe Unit als .dcu in mehreren Ordnern. Behalten wird die Kopie im Ausgabeordner, sonst die im
-//   Installationsordner, sonst die neueste; die übrigen sind abholbar (Removable).
-// - Stale: eine .dcu außerhalb des Ausgabeordners ist älter als die .pas derselben Unit.
-// - ForeignVersion: der Kopf der .dcu (die ersten vier Bytes) weicht vom Kopf der .dcu im Installationsordner ab,
-//   also von der Delphi-Version, die dort liegt. Der Vergleich gilt nur, wenn mindestens drei .dcu im
-//   Installationsordner denselben Kopf haben (sonst ist der Kopf als Kennung nicht verlässlich; ForeignChecked =
-//   False).
-// Dateien unter dem Installationsordner (RAD Studio) sind nie abholbar. Dateizugriffe kommen von außen (Ordner
-// auflisten, Kopf lesen), damit die Tests ohne Platte laufen.
+﻿/// <summary>Findet veraltete und doppelte .dcu-Dateien in den Ordnern eines Projekts (#552), Ursache von F2051 und
+/// F2063.</summary>
+/// <remarks>
+/// Veraltete und fremde .dcu-Dateien finden (#552), ohne VCL und Open Tools API. F2051 („Unit wurde mit einer anderen
+/// Version kompiliert“) und rätselhafte F2063 entstehen oft durch alte oder doppelte .dcu im Suchpfad. Die Prüfung
+/// betrachtet die Ordner eines Projekts in der Reihenfolge des Compilers (Ausgabeordner, Suchpfade, Bibliothekspfade)
+/// und meldet je Unit:
+/// - Duplicate: dieselbe Unit als .dcu in mehreren Ordnern. Behalten wird die Kopie im Ausgabeordner, sonst die im
+///   Installationsordner, sonst die neueste; die übrigen sind abholbar (Removable).
+/// - Stale: eine .dcu außerhalb des Ausgabeordners ist älter als die .pas derselben Unit.
+/// - ForeignVersion: der Kopf der .dcu (die ersten vier Bytes) weicht vom Kopf der .dcu im Installationsordner ab,
+///   also von der Delphi-Version, die dort liegt. Der Vergleich gilt nur, wenn mindestens drei .dcu im
+///   Installationsordner denselben Kopf haben (sonst ist der Kopf als Kennung nicht verlässlich; ForeignChecked =
+///   False).
+/// Dateien unter dem Installationsordner (RAD Studio) sind nie abholbar. Dateizugriffe kommen von außen (Ordner
+/// auflisten, Kopf lesen), damit die Tests ohne Platte laufen.</remarks>
+unit Atlas.Common.Projects.DcuCheck;
 
 interface
 

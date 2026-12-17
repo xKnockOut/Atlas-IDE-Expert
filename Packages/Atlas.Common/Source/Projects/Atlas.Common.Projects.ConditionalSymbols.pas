@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Projects.ConditionalSymbols;
-
-// Bedingte Symbole eines Projekts (#572): die Symbole der Projektoptionen (DCC_Define) in allen Konfigurationen und
-// Plattformen der .dproj, dazu die Frage, ob ein Symbol an einer Stelle bekannt ist, und die Übersicht über alle
-// Symbole eines Projekts.
-//
-// Bekannt ist ein Symbol in einer Datei, wenn es eine der Quellen gibt, aus denen der Compiler es nimmt:
-//   - Vorgabe des Compilers für irgendeine Plattform oder Version (MSWINDOWS, WIN64, VER370 …),
-//   - DCC_Define einer Konfiguration oder Plattform der .dproj (auch wenn es nur in Release gesetzt ist),
-//   - {$DEFINE} in der Datei selbst oder in ihren Include-Dateien (Delphi reicht Definitionen nicht von Unit zu
-//     Unit weiter),
-//   - ein Symbol aus conditionals.external, das der Build von außen setzt (Kommandozeile, Build-Server).
-// Die Übersicht fasst je Symbol zusammen: Abfragen, Definitionen, Konfigurationen mit dem Symbol und was davon
-// fehlt (nie definiert, nie abgefragt).
+﻿/// <summary>Bedingte Symbole eines Projekts (#572): Symbole der Projektoptionen, Bekanntheit an einer Stelle und
+/// Übersicht.</summary>
+/// <remarks>
+/// Bedingte Symbole eines Projekts (#572): die Symbole der Projektoptionen (DCC_Define) in allen Konfigurationen und
+/// Plattformen der .dproj, dazu die Frage, ob ein Symbol an einer Stelle bekannt ist, und die Übersicht über alle
+/// Symbole eines Projekts.
+///
+/// Bekannt ist ein Symbol in einer Datei, wenn es eine der Quellen gibt, aus denen der Compiler es nimmt:
+///   - Vorgabe des Compilers für irgendeine Plattform oder Version (MSWINDOWS, WIN64, VER370 …),
+///   - DCC_Define einer Konfiguration oder Plattform der .dproj (auch wenn es nur in Release gesetzt ist),
+///   - {$DEFINE} in der Datei selbst oder in ihren Include-Dateien (Delphi reicht Definitionen nicht von Unit zu
+///     Unit weiter),
+///   - ein Symbol aus conditionals.external, das der Build von außen setzt (Kommandozeile, Build-Server).
+/// Die Übersicht fasst je Symbol zusammen: Abfragen, Definitionen, Konfigurationen mit dem Symbol und was davon
+/// fehlt (nie definiert, nie abgefragt).</remarks>
+unit Atlas.Common.Projects.ConditionalSymbols;
 
 interface
 
@@ -53,6 +55,7 @@ type
   private
     FNames: TDictionary<string, Boolean>;
     FOrder: TList<string>;
+    /// <summary>Merkt AName in Großschreibung und Reihenfolge; leere und schon bekannte Namen zählen nicht.</summary>
     procedure Add(const AName: string);
   public
     /// <summary>AProject: Symbole der Projektoptionen (Spalten ohne Belang), AScan: {$DEFINE} der Datei und ihrer

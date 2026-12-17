@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Diagnostics.Providers.Log;
-
-// IDiagnosticLog (#647): formatiert je Anfrage eine Zeile, lässt sie durch
-// TDiagnosticFilter prüfen und gibt sie an den IDiagnosticWriter.
-//
-// Bis Configure aufgerufen wird (die Einstellungen kommen erst mit dem
-// Arbeitsbereich), sammelt das Log die Zeilen im Speicher, höchstens
-// PendingLimit. Configure(True) schreibt sie, Configure(False) verwirft sie;
-// mit diagnostics.log = false wird so nichts geschrieben.
-//
-// Beispiel einer Zeile:
-//   12:01:03.120 textDocument/completion 84 ms queue 3 ms ok:37 doc#4 v17 len 12840 crc 9A3F01C2
-//   line 212 of 1180 col 14 ctx=memberAccess syntaxErr=2 index units 1569 lib 1239 loading 63 %
-//   resolve unitNotFound
+﻿/// <summary>Setzt IDiagnosticLog um (#647): formatiert je Anfrage eine Zeile, filtert sie und gibt sie an den
+/// Schreiber.</summary>
+/// <remarks>
+/// IDiagnosticLog (#647): formatiert je Anfrage eine Zeile, lässt sie durch
+/// TDiagnosticFilter prüfen und gibt sie an den IDiagnosticWriter.
+///
+/// Bis Configure aufgerufen wird (die Einstellungen kommen erst mit dem
+/// Arbeitsbereich), sammelt das Log die Zeilen im Speicher, höchstens
+/// PendingLimit. Configure(True) schreibt sie, Configure(False) verwirft sie;
+/// mit diagnostics.log = false wird so nichts geschrieben.
+///
+/// Beispiel einer Zeile:
+///   12:01:03.120 textDocument/completion 84 ms queue 3 ms ok:37 doc#4 v17 len 12840 crc 9A3F01C2
+///   line 212 of 1180 col 14 ctx=memberAccess syntaxErr=2 index units 1569 lib 1239 loading 63 %
+///   resolve unitNotFound</remarks>
+unit Atlas.Common.Diagnostics.Providers.Log;
 
 interface
 
@@ -32,27 +34,39 @@ type
     FConfigured: Boolean;
     FEnabled: Boolean;
     FPending: TList<string>;
+    /// <summary>Gibt ALine durch den Filter; vor Configure gesammelt (höchstens cPendingLimit), danach geschrieben,
+    /// wenn das Log an ist.</summary>
     procedure Emit(const ALine: string);
   public
     /// <summary>Übernimmt AFilter.</summary>
     constructor Create(const AWriter: IDiagnosticWriter; AFilter: TDiagnosticFilter);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure LogRequest(const ARequest: TDiagnosticRequest);
+    /// <inheritdoc/>
     procedure LogStart(const AVersion: string; const AProcess: TDiagnosticProcess);
+    /// <summary>const AException, AStack: string); overload; &lt;inheritdoc/&gt;</summary>
     procedure LogEnd(AReason: TDiagnosticEndReason; AExitCode: Integer; const AProcess: TDiagnosticProcess;
       const AException, AStack: string); overload;
+    /// <summary>const AException: string); overload; &lt;inheritdoc/&gt;</summary>
     procedure LogEnd(AReason: TDiagnosticEndReason; AExitCode: Integer; const AProcess: TDiagnosticProcess;
       const AException: string); overload;
+    /// <inheritdoc/>
     procedure LogEnd(AReason: TDiagnosticEndReason; AExitCode: Integer;
       const AProcess: TDiagnosticProcess); overload;
+    /// <inheritdoc/>
     procedure LogEvent(const AText: string);
+    /// <inheritdoc/>
     procedure Configure(AEnabled: Boolean);
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     function Dropped: Integer;
     /// <summary>Schreibt gesammelte Zeilen auch ohne Configure (Serverende ohne Arbeitsbereich).</summary>
     procedure Flush;
     /// <summary>Zeile zu ARequest, ohne Filter (für Tests und Messungen).</summary>
     class function FormatRequest(const ARequest: TDiagnosticRequest): string; static;
+    /// <summary>Filter der Zeilen; gehört dem Log.</summary>
     property Filter: TDiagnosticFilter read FFilter;
   end;
 

@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Architecture.UnitSplit.Clients;
-
-// Unit aufteilen (#2154, Stufe 2): uses der Units, die die Ausgangsunit einbinden. Verwendet eine solche Unit einen
-// Namen, der aus dem interface der Ausgangsunit in eine neue Unit gewandert ist, kommt die neue Unit in dieselbe
-// uses-Liste wie die Ausgangsunit (Atlas.Common.Pascal.UsesEdits.AddUnit). Gezählt werden Bezeichner ohne Punkt
-// davor. Qualifizierte Verweise (Ausgangsunit.Name) auf einen gewanderten Namen bekommen den Namen der neuen Unit
-// als Qualifizierer (#3851); die neue Unit kommt dann auch in die uses-Liste. Verweise auf Namen, die bleiben, und
-// Qualifizierer anderer Units bleiben unverändert.
+﻿/// <summary>Passt beim Aufteilen einer Unit (#2154) die uses der einbindenden Units an die gewanderten Namen
+/// an.</summary>
+/// <remarks>
+/// Unit aufteilen (#2154, Stufe 2): uses der Units, die die Ausgangsunit einbinden. Verwendet eine solche Unit einen
+/// Namen, der aus dem interface der Ausgangsunit in eine neue Unit gewandert ist, kommt die neue Unit in dieselbe
+/// uses-Liste wie die Ausgangsunit (Atlas.Common.Pascal.UsesEdits.AddUnit). Gezählt werden Bezeichner ohne Punkt
+/// davor. Qualifizierte Verweise (Ausgangsunit.Name) auf einen gewanderten Namen bekommen den Namen der neuen Unit
+/// als Qualifizierer (#3851); die neue Unit kommt dann auch in die uses-Liste. Verweise auf Namen, die bleiben, und
+/// Qualifizierer anderer Units bleiben unverändert.</remarks>
+unit Atlas.Common.Architecture.UnitSplit.Clients;
 
 interface
 
