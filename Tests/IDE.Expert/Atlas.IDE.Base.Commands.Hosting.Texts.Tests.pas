@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -75,6 +78,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasCommandsStringsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('12 Kürzel, 3 Konflikte', '12 shortcuts, 3 conflicts',
+    function: string
+    begin
+      Result := TAtlasCommandsStrings.Fmt(TAtlasCommandsTextId.KeyMapSummary, [12, 3]);
+    end);
 end;
 
 initialization

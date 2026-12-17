@@ -37,6 +37,25 @@ type
     procedure ReferenceRowsMarkTheName;
     [Test]
     procedure ViewSelectsAndScrolls;
+    /// <summary>Verschachtelte Typen mit eigenem end halten den Block offen; "class;", "class of" und
+    /// "class(TBase);" nicht.</summary>
+    [Test]
+    procedure NestedTypesKeepTheBlockOpen;
+    /// <summary>Ein (* *)-Kommentar über mehrere Zeilen zählt nicht, auch mit end; darin.</summary>
+    [Test]
+    procedure ParenCommentOverLinesDoesNotCount;
+    /// <summary>Eine Zeile außerhalb der Datei bleibt, wie sie ist.</summary>
+    [Test]
+    procedure LineOutsideTheFileStays;
+    /// <summary>Lange Zeilen kürzt die Liste mit "…" auf cMaxExcerpt Zeichen.</summary>
+    [Test]
+    procedure ExcerptShortensLongLines;
+    /// <summary>Steht das Ziel mitten im Namen, ist der ganze Bezeichner markiert.</summary>
+    [Test]
+    procedure TargetInsideTheNameMarksWholeName;
+    /// <summary>Entry liefert jedes Ziel der Liste, unabhängig von der Auswahl.</summary>
+    [Test]
+    procedure ViewEntryByIndex;
   end;
 
 implementation
@@ -348,6 +367,88 @@ begin
     Assert.AreEqual(60, mView.OpenPlace.Line);
     mView.SelectPrevious;
     mView.SelectPrevious;
+    Assert.AreEqual(0, mView.Selected);
+  finally
+    mView.Free;
+  end;
+end;
+
+procedure TAtlasPeekTests.NestedTypesKeepTheBlockOpen;
+const
+  cNested: array[0..11] of string = (
+    '  TOuter = class',                 // 0
+    '  type',                           // 1
+    '    TInner = class(TObject)',      // 2
+    '      F: Integer;',                // 3
+    '    end;',                         // 4
+    '    TForward = class;',            // 5
+    '    TMeta = class of TOuter;',     // 6
+    '    EOwn = class(Exception);',     // 7
+    '    TPlain = class',               // 8
+    '    end;',                         // 9
+    '  end;',                           // 10
+    'X');
+var
+  mLines: TArray<string>;
+  mIndex: Integer;
+begin
+  SetLength(mLines, Length(cNested));
+  for mIndex := 0 to High(cNested) do
+  begin
+    mLines[mIndex] := cNested[mIndex];
+  end;
+  Assert.AreEqual(10, TAtlasPeek.DeclarationEnd(mLines, 0));
+  Assert.AreEqual(4, TAtlasPeek.DeclarationEnd(mLines, 2));
+end;
+
+procedure TAtlasPeekTests.ParenCommentOverLinesDoesNotCount;
+begin
+  Assert.AreEqual(5, TAtlasPeek.BodyEnd(['procedure P;', 'begin', '  (* first line', '  end; *) X := 1;',
+    '  Y := 2;', 'end;', 'procedure Q;'], 0));
+end;
+
+procedure TAtlasPeekTests.LineOutsideTheFileStays;
+begin
+  Assert.AreEqual(-1, TAtlasPeek.DeclarationEnd(['procedure A;'], -1));
+  Assert.AreEqual(5, TAtlasPeek.DeclarationEnd(['procedure A;'], 5));
+  Assert.AreEqual(-1, TAtlasPeek.BodyEnd(['procedure A;', 'begin', 'end;'], -1));
+  Assert.AreEqual(3, TAtlasPeek.BodyEnd(['procedure A;', 'begin', 'end;'], 3));
+end;
+
+procedure TAtlasPeekTests.ExcerptShortensLongLines;
+var
+  mExact, mLong: string;
+begin
+  mExact := StringOfChar('a', TAtlasPeek.cMaxExcerpt);
+  Assert.AreEqual(mExact, TAtlasPeek.Excerpt('  ' + mExact + #9));
+  mLong := TAtlasPeek.Excerpt(mExact + 'b');
+  Assert.AreEqual(TAtlasPeek.cMaxExcerpt, Length(mLong));
+  Assert.AreEqual(StringOfChar('a', TAtlasPeek.cMaxExcerpt - 1) + '…', mLong);
+end;
+
+procedure TAtlasPeekTests.TargetInsideTheNameMarksWholeName;
+var
+  mRow: TAtlasPeekRow;
+begin
+  // "Bar" beginnt bei Zeichen 9; das Ziel zeigt auf das "a".
+  mRow := TAtlasPeek.CodeRow('U.pas', ['x := Foo.Bar;'], 0, 4, At(0, 10), True);
+  Assert.AreEqual(9, mRow.NameStart);
+  Assert.AreEqual(12, mRow.NameStop);
+end;
+
+procedure TAtlasPeekTests.ViewEntryByIndex;
+var
+  mView: TAtlasPeekView;
+  mEntries: TArray<TAtlasPeekEntry>;
+begin
+  SetLength(mEntries, 2);
+  mEntries[0].Target.Place := At(10, 0);
+  mEntries[1].Target.Place := At(60, 0);
+  mView := TAtlasPeekView.Create(TAtlasPeekMode.Definition, 'Foo', mEntries);
+  try
+    Assert.AreEqual(2, mView.Count);
+    Assert.AreEqual(10, mView.Entry(0).Target.Place.Line);
+    Assert.AreEqual(60, mView.Entry(1).Target.Place.Line);
     Assert.AreEqual(0, mView.Selected);
   finally
     mView.Free;

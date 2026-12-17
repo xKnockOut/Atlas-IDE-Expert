@@ -1662,6 +1662,7 @@ Atlas.IDE.Base.Core.Modules.ActivityItem.Tests
 Atlas.IDE.Base.Core.Modules.Contributions.Tests
 Atlas.IDE.Base.Commands.Adapters.PaletteSources.Tests
 Atlas.IDE.Base.Settings.Hosting.Services.Tests
+Atlas.IDE.Base.Settings.Hosting.Experimental.Tests
 Atlas.IDE.Base.Core.DebugSource.Tests
 Atlas.IDE.Base.Adapters.ModuleContributions.Tests
 Atlas.IDE.Assistants.Access.EditPlan.Tests

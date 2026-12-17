@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -75,6 +78,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasUnitProfileStringsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('Zu Main.pas liegt nichts vor.', 'Nothing known about Main.pas.',
+    function: string
+    begin
+      Result := TAtlasUnitProfileStrings.Fmt(TAtlasUnitProfileTextId.NothingFor, ['Main.pas']);
+    end);
 end;
 
 initialization
