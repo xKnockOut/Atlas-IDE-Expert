@@ -26,7 +26,7 @@
     "Atlas.IDE.Editor (IDE)": 98.0,
     "Atlas.IDE.Help": 96.0,
     "Atlas.IDE.Help (Hosting)": 98.0,
-    "Atlas.IDE.Rules": 90.8,
+    "Atlas.IDE.Rules": 96.2,
     "Atlas.IDE.Rules (Hosting)": 98.0,
     "Atlas.IDE.Search": 95.7,
     "Atlas.IDE.Search (Hosting)": 98.0,
@@ -44,7 +44,7 @@
     "Atlas.Plugin": 93.7,
     "Atlas.Text": 96.3,
     "Atlas.ToolsApi": 98.0,
-    "Atlas.VersionControl": 90.8,
+    "Atlas.VersionControl": 94.2,
     "Sonstige": 90.8
   }
 }

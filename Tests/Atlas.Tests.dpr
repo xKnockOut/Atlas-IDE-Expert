@@ -3193,6 +3193,8 @@ uses
   Atlas.VersionControl.Repository.BranchPlan.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.BranchPlan.Tests.pas',
   Atlas.VersionControl.Repository.BranchNames.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.BranchNames.Tests.pas',
   Atlas.VersionControl.Repository.Pull.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Pull.Tests.pas',
+  Atlas.VersionControl.Repository.Contract.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Contract.Tests.pas',
+  Atlas.VersionControl.Repository.Null.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Null.Tests.pas',
   Atlas.VersionControl.Repository.Internals.SvnLayout.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnLayout.Tests.pas',
   Atlas.VersionControl.Repository.Internals.SvnExternals.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.Internals.SvnExternals.Tests.pas',
   Atlas.VersionControl.Repository.WorkingCopies.Tests in 'IDE.Expert\Atlas.VersionControl.Repository.WorkingCopies.Tests.pas',
