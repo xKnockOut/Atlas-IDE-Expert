@@ -37,6 +37,10 @@ type
     procedure TabOrderKeepsExistingSequence;
     [Test]
     procedure UntabbedStaysOut;
+    [Test]
+    procedure AnchorBottomTooHigh;
+    [Test]
+    procedure ServicePlansForHosting;
   end;
 
 implementation
@@ -197,6 +201,38 @@ begin
   Assert.AreEqual(1, Integer(Length(mPlan.TabOrders)));
   Assert.AreEqual('edtName', mPlan.TabOrders[0].Name);
   Assert.AreEqual(0, mPlan.TabOrders[0].Order);
+end;
+
+procedure TAtlasReparentTests.AnchorBottomTooHigh;
+var
+  mItem: TAtlasReparentItem;
+  mPlan: TAtlasReparentPlan;
+begin
+  // Unten verankert und höher als das Ziel: der Abstand nach unten würde negativ.
+  mItem := TAtlasReparentItem.Create('memNotiz', Bounds(10, 10, 60, 150), [TAtlasAnchorSide.Left,
+    TAtlasAnchorSide.Top, TAtlasAnchorSide.Bottom], TAtlasReparentAlign.None, 0);
+  mPlan := TAtlasReparent.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
+  Assert.AreEqual(1, Integer(Length(mPlan.Notes)));
+  Assert.AreEqual('memNotiz', mPlan.Notes[0].Name);
+  Assert.IsTrue(mPlan.Notes[0].Kind = TAtlasReparentNoteKind.AnchorBottom);
+  mItem.Align := TAtlasReparentAlign.Client;
+  mPlan := TAtlasReparent.Plan([mItem], nil, Rect(0, 0, 100, 100), 8, False);
+  Assert.AreEqual(0, Integer(Length(mPlan.Notes)), 'ausgerichtet: Anchors wirken nicht');
+end;
+
+procedure TAtlasReparentTests.ServicePlansForHosting;
+var
+  mReparent: IAtlasReparent;
+  mPlan: TAtlasReparentPlan;
+begin
+  mReparent := TAtlasReparentService.Create;
+  Assert.IsFalse(mReparent.CanTarget(['btnLeeren'], ['pnlKopf', 'frmKunden'], 'pnlKopf'), 'bisheriges Parent');
+  Assert.IsTrue(mReparent.CanTarget(['btnLeeren'], ['pnlWerkzeuge', 'frmKunden'], 'pnlKopf'));
+  Assert.IsFalse(mReparent.CanTarget(['pnlKopf'], ['gbxInnen', 'pnlKopf'], 'frmKunden'), 'eigenes Kind');
+  mPlan := mReparent.Plan([Item('btnOk', Bounds(10, 10, 75, 25), 0)], nil, Rect(0, 0, 100, 100), 8, False);
+  Assert.IsFalse(mPlan.Blocked);
+  Assert.AreEqual(1, Integer(Length(mPlan.Bounds)));
+  Assert.AreEqual(0, Integer(Length(mPlan.Notes)));
 end;
 
 end.

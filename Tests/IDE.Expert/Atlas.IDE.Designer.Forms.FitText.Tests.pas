@@ -28,6 +28,8 @@ type
     procedure Accelerators;
     [Test]
     procedure LongestLine;
+    [Test]
+    procedure ServiceFitsForHosting;
   end;
 
 implementation
@@ -129,6 +131,29 @@ begin
   Assert.AreEqual('Erste', mLines[0]);
   Assert.AreEqual('zweite Zeile', mLines[1]);
   Assert.AreEqual(1, Integer(Length(TAtlasFitText.Lines(''))));
+end;
+
+procedure TAtlasFitTextTests.ServiceFitsForHosting;
+var
+  mFit: IAtlasFitText;
+  mItems: TArray<TAtlasFitItem>;
+  mNew: TArray<TRect>;
+  mLines: TArray<string>;
+begin
+  mFit := TAtlasFitTextService.Create;
+  mItems := [TAtlasFitItem.Create(Rect(0, 0, 75, 25), 70, 17, False, False)];
+  Assert.AreEqual(103, mFit.Width(mItems, 16, 75), 'Kästchen der Checkbox');
+  Assert.AreEqual(120, mFit.Width(mItems, 16, 120), 'Mindestbreite');
+  mItems := [TAtlasFitItem.Create(Rect(150, 200, 225, 225), 60, 0, False, False),
+    TAtlasFitItem.Create(Rect(231, 200, 306, 225), 15, 0, False, False),
+    TAtlasFitItem.Create(Rect(312, 201, 387, 226), 50, 0, False, True)];
+  mNew := mFit.Apply(mItems, 90, 500);
+  Assert.AreEqual(387, mNew[2].Right);
+  Assert.AreEqual(297, mNew[2].Left);
+  Assert.AreEqual(291, mNew[1].Right);
+  mLines := mFit.Lines('&Erste' + #13#10 + 'zweite');
+  Assert.AreEqual(2, Integer(Length(mLines)));
+  Assert.AreEqual('Erste', mLines[0]);
 end;
 
 end.

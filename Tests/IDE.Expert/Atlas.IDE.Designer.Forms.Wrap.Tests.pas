@@ -44,6 +44,12 @@ type
     procedure TabbedChildrenSkipsUntabbed;
     [Test]
     procedure ReferenceTextLimited;
+    [Test]
+    procedure EnclosingNothingIsEmpty;
+    [Test]
+    procedure ContainerServiceForHosting;
+    [Test]
+    procedure OrderServiceForHosting;
   end;
 
 implementation
@@ -225,6 +231,63 @@ begin
   Assert.AreEqual(sLineBreak + '2: pnl.Visible := True;', mText);
   mText := TAtlasWrapOrder.ReferenceText('x'#10'y', TArray<Integer>.Create(2, 9), 10);
   Assert.AreEqual(sLineBreak + '2: y', mText);
+end;
+
+procedure TAtlasContainerWrapTests.EnclosingNothingIsEmpty;
+begin
+  Assert.IsTrue(TAtlasContainerWrap.Enclosing(nil).IsEmpty);
+  Assert.AreEqual(TRecordText.Rect(Bounds(5, 6, 30, 40)),
+    TRecordText.Rect(TAtlasContainerWrap.Enclosing([Bounds(5, 6, 30, 40)])));
+end;
+
+procedure TAtlasContainerWrapTests.ContainerServiceForHosting;
+var
+  mWrap: IAtlasContainerWrap;
+  mRect: TRect;
+  mCells: TAtlasGridCells;
+begin
+  mWrap := TAtlasContainerWrapService.Create;
+  mRect := mWrap.ContainerBounds([Bounds(20, 30, 100, 17)], 4, 10);
+  Assert.AreEqual(TRecordText.Rect(Rect(16, 16, 124, 51)), TRecordText.Rect(mRect), 'Abstand und Beschriftung');
+  mRect := mWrap.IntoContainer(Bounds(20, 30, 10, 10), Rect(12, 7, 50, 50), Point(2, 3));
+  Assert.AreEqual(TRecordText.Rect(Bounds(6, 20, 10, 10)), TRecordText.Rect(mRect));
+  mRect := mWrap.OutOfContainer(mRect, Rect(12, 7, 50, 50), Point(2, 3));
+  Assert.AreEqual(TRecordText.Rect(Bounds(20, 30, 10, 10)), TRecordText.Rect(mRect));
+  Assert.AreEqual(2, mWrap.ByTabOrder([4, 6, 1])[0]);
+  Assert.AreEqual(8, mWrap.UnwrapTabOrders(7, [1, 0])[0]);
+  Assert.AreEqual<TAtlasAnchorSet>([TAtlasAnchorSide.Right, TAtlasAnchorSide.Top],
+    mWrap.ContainerAnchors([[TAtlasAnchorSide.Right, TAtlasAnchorSide.Top]]));
+  mCells := mWrap.GridCells([Bounds(100, 0, 50, 20), Bounds(0, 0, 50, 20)]);
+  Assert.AreEqual(2, mCells.Columns);
+  Assert.AreEqual(1, mCells.Rows);
+  Assert.AreEqual(1, mCells.Order[0], 'links zuerst');
+  Assert.AreEqual(1, Integer(Length(mWrap.References('a'#13#10'pnlX.Free;', 'pnlX'))));
+  Assert.AreEqual('gbx', mWrap.PrefixFor('TGroupBox'));
+end;
+
+procedure TAtlasContainerWrapTests.OrderServiceForHosting;
+var
+  mOrder: IAtlasWrapOrder;
+  mNames: TArray<string>;
+  mTabs: TArray<Integer>;
+  mExists: TFunc<string, Boolean>;
+begin
+  mOrder := TAtlasWrapOrderService.Create;
+  mExists :=
+    function(AName: string): Boolean
+    begin
+      Result := SameText(AName, 'pnl');
+    end;
+  Assert.AreEqual('pnl2', mOrder.UniqueName('pnl', mExists));
+  Assert.AreEqual('tshKunde', mOrder.SheetName('pgcKunde', 'TPageControl'));
+  Assert.AreEqual('TPanel|TMy', string.Join('|', mOrder.ClassNames(['TPanel'], 'TMy')));
+  Assert.AreEqual('pnl|C', string.Join('|', mOrder.WrapStack(['A', 'B', 'C'], ['A', 'B'], 'pnl')));
+  Assert.AreEqual('A|B|C', string.Join('|', mOrder.UnwrapStack(['pnl', 'C'], ['A', 'B'], 'pnl')));
+  Assert.AreEqual(3, mOrder.ContainerTabOrder([9, 3]));
+  mOrder.TabbedChildren(['Label1', 'Edit1'], [-1, 4], mNames, mTabs);
+  Assert.AreEqual('Edit1', string.Join('|', mNames));
+  Assert.AreEqual(4, mTabs[0]);
+  Assert.AreEqual(sLineBreak + '1: x', mOrder.ReferenceText('x', [1], 5));
 end;
 
 end.

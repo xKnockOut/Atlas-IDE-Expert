@@ -40,6 +40,12 @@ type
     procedure FollowKeepsOffset;
     [Test]
     procedure NewLabelSideAndGap;
+    [Test]
+    procedure UnderscoreSeparatesWords;
+    [Test]
+    procedure ServicePairsForHosting;
+    [Test]
+    procedure ServiceTextsForHosting;
   end;
 
 implementation
@@ -181,6 +187,45 @@ begin
   Assert.AreEqual<TAtlasPairSide>(TAtlasPairSide.Left, TAtlasLabelPairs.NewSide(False));
   Assert.AreEqual(TAtlasLabelPairs.cAboveGap, TAtlasLabelPairs.GapOf(TAtlasPairSide.Above));
   Assert.AreEqual(TAtlasLabelPairs.cLeftGap, TAtlasLabelPairs.GapOf(TAtlasPairSide.Left));
+end;
+
+procedure TAtlasLabelPairsTests.UnderscoreSeparatesWords;
+begin
+  Assert.AreEqual('Liefer Datum:', TAtlasLabelPairs.CaptionFor('edtLiefer_Datum',
+    TAtlasLabelPairs.cDefaultAbbreviations));
+end;
+
+procedure TAtlasLabelPairsTests.ServicePairsForHosting;
+var
+  mPairs: IAtlasLabelPairs;
+  mMatch: TAtlasPairMatch;
+  mPoint: TPoint;
+begin
+  mPairs := TAtlasLabelPairsService.Create;
+  mMatch := mPairs.FindField(Bounds(10, 8, 60, 15), [Bounds(8, 26, 120, 23)], 16);
+  Assert.AreEqual(0, mMatch.Field);
+  Assert.AreEqual<TAtlasPairSide>(TAtlasPairSide.Above, mMatch.Side);
+  mPoint := mPairs.Place(Bounds(100, 40, 120, 23), TSize.Create(50, 15), TAtlasPairSide.Left, 8, 56, 12);
+  Assert.AreEqual(42, mPoint.X);
+  Assert.AreEqual(44, mPoint.Y);
+  mPoint := mPairs.Snapped(Rect(10, 20, 60, 33), Rect(70, 18, 170, 39), TAtlasPairSide.Left, 11, 34);
+  Assert.AreEqual(23, mPoint.Y);
+  mPoint := mPairs.Follow(Rect(10, 20, 60, 33), Rect(70, 18, 170, 39), Rect(80, 18, 180, 39));
+  Assert.AreEqual(20, mPoint.X);
+  Assert.AreEqual(20, mPoint.Y);
+end;
+
+procedure TAtlasLabelPairsTests.ServiceTextsForHosting;
+var
+  mPairs: IAtlasLabelPairs;
+begin
+  mPairs := TAtlasLabelPairsService.Create;
+  Assert.AreEqual('PLZ:', mPairs.CaptionFor('edtPlz', TAtlasLabelPairs.cDefaultAbbreviations));
+  Assert.AreEqual('lblOrt', mPairs.NameFor('edtOrt'));
+  Assert.AreEqual('O&rt:', mPairs.FreeAccelerator('Ort:', 'o'));
+  Assert.AreEqual('R', mPairs.AcceleratorOf('O&rt:'));
+  Assert.AreEqual<TAtlasPairSide>(TAtlasPairSide.Left, mPairs.NewSide(False));
+  Assert.AreEqual(TAtlasLabelPairs.cAboveGap, mPairs.GapOf(TAtlasPairSide.Above));
 end;
 
 end.

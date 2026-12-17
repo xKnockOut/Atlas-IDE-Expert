@@ -34,6 +34,8 @@ type
     procedure SameWidth;
     [Test]
     procedure ModeOnlyHeight;
+    [Test]
+    procedure ServiceFitsForHosting;
   end;
 
 implementation
@@ -197,6 +199,19 @@ begin
   Assert.AreEqual(300, mResult.Outer.cx, 'Breite bleibt');
   Assert.AreEqual(183, mResult.Outer.cy);
   Assert.AreEqual(290, mResult.Children[1].Right, 'rechts nicht verschoben');
+end;
+
+procedure TAtlasFitContainerTests.ServiceFitsForHosting;
+var
+  mFit: IAtlasFitContainer;
+  mResult: TAtlasFitResult;
+begin
+  mFit := TAtlasFitContainerService.Create;
+  mResult := mFit.Fit(Box(270, 150, 266, 146), [Child(Rect(16, 24, 120, 41)), Child(Rect(16, 48, 120, 65))], Options);
+  Assert.AreEqual(128, mResult.Client.cx);
+  Assert.AreEqual(77, mResult.Outer.cy);
+  Assert.AreEqual(154, mFit.MaxOuterWidth([mFit.Fit(Box(300, 100, 296, 96), [Child(Rect(8, 8, 92, 29))], Options),
+    mFit.Fit(Box(300, 100, 296, 96), [Child(Rect(8, 8, 142, 29))], Options)]));
 end;
 
 end.

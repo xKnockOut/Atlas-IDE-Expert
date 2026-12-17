@@ -28,6 +28,10 @@ type
     procedure StepStopsAtEdges;
     [Test]
     procedure EventMethodPrefersOnClick;
+    [Test]
+    procedure SameRankAndNameKeepsOrder;
+    [Test]
+    procedure ServiceFindsForHosting;
   end;
 
   [TestFixture]
@@ -38,6 +42,8 @@ type
     procedure HierarchyGroupsByParent;
     [Test]
     procedure ClassAndFlat;
+    [Test]
+    procedure ServiceGroupsRowsForHosting;
   end;
 
   [TestFixture]
@@ -56,6 +62,10 @@ type
     procedure NeedsEnoughControls;
     [Test]
     procedure MenuGroups;
+    [Test]
+    procedure TopsAndEqualStarts;
+    [Test]
+    procedure ServiceAlignsForHosting;
   end;
 
 implementation
@@ -350,6 +360,78 @@ begin
   Assert.AreEqual(4, mGroups);
   Assert.IsFalse(TAtlasDesignerAlign.StartsGroup(TAtlasAlignKind.Lefts));
   Assert.IsTrue(TAtlasDesignerAlign.StartsGroup(TAtlasAlignKind.SameWidth));
+end;
+
+procedure TAtlasDesignerSearchTests.SameRankAndNameKeepsOrder;
+var
+  mHits: TArray<Integer>;
+begin
+  // Zwei gleichnamige Komponenten (z. B. aus zwei Frames): die Folge der Liste entscheidet.
+  mHits := TAtlasDesignerSearch.Find([Item('edtName', 'TEdit', True, '', 'fra2'),
+    Item('edtName', 'TEdit', True, '', 'fra1')], 'edtname', [TAtlasDesignerField.Name], TAtlasDesignerKind.All);
+  Assert.AreEqual(2, Integer(Length(mHits)));
+  Assert.AreEqual(0, mHits[0]);
+  Assert.AreEqual(1, mHits[1]);
+  Assert.AreEqual(Ord(TAtlasDesignerMatch.Contains), Ord(TAtlasDesignerSearch.MatchOf('Lookup', 'ok')));
+end;
+
+procedure TAtlasDesignerSearchTests.ServiceFindsForHosting;
+var
+  mSearch: IAtlasDesignerSearch;
+  mHits: TArray<Integer>;
+begin
+  mSearch := TAtlasDesignerSearchService.Create;
+  mHits := mSearch.Find(Items, 'ok', [TAtlasDesignerField.Name], TAtlasDesignerKind.NonVisual);
+  Assert.AreEqual(1, Integer(Length(mHits)));
+  Assert.AreEqual(1, mHits[0]);
+  mHits := mSearch.Find(Items, 'lhw', [TAtlasDesignerField.Name], TAtlasDesignerKind.All, True);
+  Assert.AreEqual(1, Integer(Length(mHits)), 'unscharf');
+  Assert.AreEqual(6, mHits[0]);
+  Assert.AreEqual(0, Integer(Length(mSearch.Find(Items, 'lhw', [TAtlasDesignerField.Name], TAtlasDesignerKind.All,
+    False))), 'scharf');
+  Assert.AreEqual('Klick', mSearch.EventMethod(TArray<string>.Create('OnClick = Klick')));
+end;
+
+procedure TAtlasDesignerGroupsTests.ServiceGroupsRowsForHosting;
+var
+  mRows: TArray<TAtlasDesignerRow>;
+begin
+  mRows := (TAtlasDesignerRowGroupsService.Create as IAtlasDesignerRowGroups).Rows(Items, [0, 3],
+    TAtlasDesignerGrouping.Hierarchy, 'MainForm');
+  Assert.AreEqual(4, Integer(Length(mRows)));
+  Assert.AreEqual('pnlButtons', mRows[0].Caption);
+  Assert.AreEqual(0, mRows[1].Item);
+  Assert.AreEqual('pnlTop', mRows[2].Caption);
+  Assert.AreEqual(3, mRows[3].Item);
+end;
+
+procedure TAtlasDesignerAlignTests.TopsAndEqualStarts;
+var
+  mOut: TArray<TRect>;
+begin
+  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.Tops, Rects, Rect(0, 0, 200, 200));
+  Assert.AreEqual(10, mOut[2].Top);
+  Assert.AreEqual(5, mOut[2].Left, 'nur senkrecht');
+  // Zwei beginnen an derselben Stelle: die Folge der Auswahl entscheidet, Außenkanten bleiben.
+  mOut := TAtlasDesignerAlign.Apply(TAtlasAlignKind.SpaceH, TArray<TRect>.Create(Rect(0, 0, 10, 10),
+    Rect(0, 20, 10, 30), Rect(90, 0, 100, 10)), Rect(0, 0, 200, 200));
+  Assert.AreEqual(0, mOut[0].Left);
+  Assert.AreEqual(45, mOut[1].Left);
+  Assert.AreEqual(90, mOut[2].Left);
+end;
+
+procedure TAtlasDesignerAlignTests.ServiceAlignsForHosting;
+var
+  mAlign: IAtlasDesignerAlign;
+  mOut: TArray<TRect>;
+begin
+  mAlign := TAtlasDesignerAlignService.Create;
+  mOut := mAlign.Apply(TAtlasAlignKind.Rights, Rects, Rect(0, 0, 200, 200));
+  Assert.AreEqual(60, mOut[2].Right);
+  Assert.IsFalse(mAlign.Applicable(TAtlasAlignKind.SpaceV, 2));
+  Assert.IsTrue(mAlign.Applicable(TAtlasAlignKind.SpaceV, 3));
+  Assert.IsTrue(mAlign.StartsGroup(TAtlasAlignKind.SameWidth));
+  Assert.IsFalse(mAlign.StartsGroup(TAtlasAlignKind.Rights));
 end;
 
 initialization

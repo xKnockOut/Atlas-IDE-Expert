@@ -1818,8 +1818,10 @@ Atlas.IDE.Designer.Forms.EventMap.Tests
 Atlas.IDE.Designer.Forms.FormUnit.Tests
 Atlas.IDE.Designer.Forms.Undo.Tests
 Atlas.IDE.Designer.Forms.UndoFlow.Tests
+Atlas.IDE.Designer.Forms.UndoApply.Tests
 Atlas.IDE.Designer.Forms.DesktopSwitch.Tests
 Atlas.IDE.Designer.Forms.ButtonStates.Tests
+Atlas.IDE.Designer.Forms.StoredButtons.Tests
 Atlas.IDE.Designer.Forms.SelectionBar.Tests
 Atlas.IDE.Designer.Forms.Components.Tests
 Atlas.IDE.Designer.Forms.Wrap.Tests

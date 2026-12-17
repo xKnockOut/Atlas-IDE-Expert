@@ -24,6 +24,8 @@ type
     procedure ComponentsByInstance;
     [Test]
     procedure EventAssignmentNeedsOnAndIdentifiers;
+    [Test]
+    procedure ServiceComparesForHosting;
   end;
 
 implementation
@@ -31,7 +33,8 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
-  Atlas.IDE.Designer.Forms.Names;
+  Atlas.IDE.Designer.Forms.Names,
+  Atlas.IDE.Designer.Forms.Contract.Names;
 
 type
   TNamed = record
@@ -114,6 +117,29 @@ begin
   Assert.IsFalse(TAtlasDesignerNames.IsEventAssignment('Caption', 'Ok'), 'keine Ereignis-Eigenschaft');
   Assert.IsFalse(TAtlasDesignerNames.IsEventAssignment('OnClick', 'Frame1.Click'), 'Wert kein Bezeichner');
   Assert.IsFalse(TAtlasDesignerNames.IsEventAssignment('OnClick.X', 'btnOkClick'), 'Pfad mit Punkt');
+end;
+
+procedure TAtlasDesignerNamesTests.ServiceComparesForHosting;
+var
+  mNames: IAtlasDesignerNames;
+  mOwner, mFirst, mOther: TComponent;
+  mList: TArray<TComponent>;
+begin
+  mNames := TAtlasDesignerNamesService.Create;
+  Assert.IsTrue(mNames.Contains(TArray<string>.Create('pnlTop', 'edtName'), 'EDTNAME'));
+  Assert.IsFalse(mNames.Contains(TArray<string>.Create('pnlTop', 'edtName'), 'edt'));
+  mOwner := TComponent.Create(nil);
+  try
+    mFirst := TComponent.Create(mOwner);
+    mFirst.Name := 'edtName';
+    mOther := TComponent.Create(mOwner);
+    mList := TArray<TComponent>.Create(mFirst);
+    Assert.IsTrue(mNames.ContainsComponent(mList, mFirst));
+    Assert.IsFalse(mNames.ContainsComponent(mList, mOther));
+    Assert.AreEqual('edtName', string.Join(',', mNames.NamesOf(mList)));
+  finally
+    mOwner.Free;
+  end;
 end;
 
 initialization

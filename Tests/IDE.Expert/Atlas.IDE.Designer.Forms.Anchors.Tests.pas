@@ -28,6 +28,8 @@ type
     procedure LabelFollowsField;
     [Test]
     procedure EdgeDistance;
+    [Test]
+    procedure ServiceSuggestsForHosting;
   end;
 
 implementation
@@ -137,6 +139,20 @@ begin
     TSize.Create(400, 300), 16, True)), '25 px Abstand');
   Assert.AreEqual('[- T R -]', Texts(TAtlasAnchorSuggest.Suggest([Item('btn', 300, 100, 75, 25)],
     TSize.Create(400, 300), 30, True)));
+end;
+
+procedure TAtlasAnchorSuggestTests.ServiceSuggestsForHosting;
+var
+  mSuggest: IAtlasAnchorSuggest;
+  mResult: TArray<TAtlasAnchorSuggestion>;
+begin
+  mSuggest := TAtlasAnchorSuggestService.Create;
+  mResult := mSuggest.Suggest([Item('pnlFoot', 8, 250, 384, 40), Item('btnHelp', 317, 100, 75, 25)],
+    TSize.Create(400, 300), 16, True);
+  Assert.AreEqual('[L - R B][- T R -]', Texts(mResult));
+  Assert.AreEqual(TAtlasAnchorSuggest.Text(mResult[0].Anchors), mSuggest.Text(mResult[0].Anchors));
+  Assert.AreEqual('[L T R B]', '[' + mSuggest.Text([TAtlasAnchorSide.Left, TAtlasAnchorSide.Top,
+    TAtlasAnchorSide.Right, TAtlasAnchorSide.Bottom]) + ']');
 end;
 
 end.

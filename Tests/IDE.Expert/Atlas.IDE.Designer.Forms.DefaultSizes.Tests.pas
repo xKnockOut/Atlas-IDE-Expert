@@ -34,6 +34,8 @@ type
     procedure StackedStaySingle;
     [Test]
     procedure LearnMostFrequent;
+    [Test]
+    procedure ServiceSizesForHosting;
   end;
 
 implementation
@@ -158,6 +160,29 @@ begin
     TAtlasSizeSample.Create('TEdit', 121, 21), TAtlasSizeSample.Create('TButton', 88, 25),
     TAtlasSizeSample.Create('TButton', 88, 25), TAtlasSizeSample.Create('TEdit', 150, 21)]);
   Assert.AreEqual('TButton=88,25; TEdit=121,21', TAtlasDefaultSizes.ToText(mEntries));
+end;
+
+procedure TAtlasDefaultSizesTests.ServiceSizesForHosting;
+var
+  mSizes: IAtlasDefaultSizes;
+  mEntries: TArray<TAtlasSizeEntry>;
+  mEntry: TAtlasSizeEntry;
+  mRects: TArray<TRect>;
+begin
+  mSizes := TAtlasDefaultSizesService.Create;
+  mEntries := mSizes.Parse('TCustomEdit=,23; TMaskEdit=150,');
+  Assert.AreEqual(2, Integer(Length(mEntries)));
+  Assert.AreEqual('TCustomEdit=,23; TMaskEdit=150,', mSizes.ToText(mEntries));
+  Assert.IsTrue(mSizes.Resolve(mEntries, ['TMaskEdit', 'TCustomMaskEdit', 'TCustomEdit'], mEntry));
+  Assert.AreEqual('TMaskEdit', mEntry.ClassName);
+  Assert.IsFalse(mSizes.Resolve(mEntries, ['TButton'], mEntry));
+  Assert.AreEqual(88, mSizes.Target(TAtlasSizeValue.Fixed(88), 50));
+  Assert.AreEqual(50, mSizes.Target(TAtlasSizeValue.Text, 50));
+  mRects := mSizes.Layout([TAtlasSizeItem.Create(Bounds(100, 100, 75, 25), 88, 30, True, True)], 500);
+  Assert.AreEqual(TRecordText.Rect(Rect(87, 95, 175, 125)), TRecordText.Rect(mRects[0]));
+  mEntries := mSizes.Learn([TAtlasSizeSample.Create('TButton', 75, 25), TAtlasSizeSample.Create('TButton', 88, 25),
+    TAtlasSizeSample.Create('TButton', 88, 25)]);
+  Assert.AreEqual('TButton=88,25', mSizes.ToText(mEntries));
 end;
 
 end.

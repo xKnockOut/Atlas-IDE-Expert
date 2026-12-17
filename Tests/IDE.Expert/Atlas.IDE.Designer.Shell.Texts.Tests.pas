@@ -16,6 +16,8 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    [Test]
+    procedure TextInIgnoresCurrentLanguage;
   end;
 
 implementation
@@ -72,6 +74,27 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasDesignerShellTextsTests.TextInIgnoresCurrentLanguage;
+var
+  mSaved: TAtlasLanguage;
+begin
+  mSaved := TAtlasStrings.Language;
+  try
+    TAtlasStrings.Language := TAtlasLanguage.German;
+    Assert.AreEqual('Event Map', TAtlasDesignerShellTexts.TextIn(TAtlasLanguage.English,
+      TAtlasDesignerShellTextId.ActivityEventMap));
+    TAtlasStrings.Language := TAtlasLanguage.English;
+    Assert.AreEqual(TAtlasDesignerShellTexts.Text(TAtlasDesignerShellTextId.ActivityEventMap),
+      TAtlasDesignerShellTexts.TextIn(TAtlasLanguage.English, TAtlasDesignerShellTextId.ActivityEventMap));
+    Assert.AreNotEqual(TAtlasDesignerShellTexts.TextIn(TAtlasLanguage.German,
+      TAtlasDesignerShellTextId.ActivityEventMap), TAtlasDesignerShellTexts.Text(
+      TAtlasDesignerShellTextId.ActivityEventMap));
+    Assert.AreEqual('Event Map', TAtlasDesignerShellTexts.Fmt(TAtlasDesignerShellTextId.ActivityEventMap, []));
+  finally
+    TAtlasStrings.Language := mSaved;
+  end;
 end;
 
 initialization

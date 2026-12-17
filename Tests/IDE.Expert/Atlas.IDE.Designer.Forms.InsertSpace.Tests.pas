@@ -32,6 +32,8 @@ type
     procedure ParentChain;
     [Test]
     procedure EndAlongAxis;
+    [Test]
+    procedure ServiceInsertsForHosting;
   end;
 
 implementation
@@ -169,6 +171,20 @@ procedure TAtlasInsertSpaceTests.EndAlongAxis;
 begin
   Assert.AreEqual(29, TAtlasInsertSpace.EndOf(Rect(8, 8, 250, 29), TAtlasSpaceAxis.Rows), 'Zeilen: unten');
   Assert.AreEqual(250, TAtlasInsertSpace.EndOf(Rect(8, 8, 250, 29), TAtlasSpaceAxis.Columns), 'Spalten: rechts');
+end;
+
+procedure TAtlasInsertSpaceTests.ServiceInsertsForHosting;
+var
+  mSpace: IAtlasInsertSpace;
+  mResult: TAtlasSpaceResult;
+begin
+  mSpace := TAtlasInsertSpaceService.Create;
+  mResult := mSpace.Apply(Mask, TAtlasSpaceAxis.Rows, 66, 30, cClient, True);
+  Assert.AreEqual(40, mResult.Bounds[1].Top, 'darüber bleibt');
+  Assert.AreEqual(102, mResult.Bounds[2].Top, 'Zeile 3 um 30');
+  Assert.AreEqual(300, mResult.Bounds[3].Left);
+  Assert.AreEqual(29, mSpace.EndOf(Rect(8, 8, 250, 29), TAtlasSpaceAxis.Rows));
+  Assert.AreEqual(250, mSpace.EndOf(Rect(8, 8, 250, 29), TAtlasSpaceAxis.Columns));
 end;
 
 end.

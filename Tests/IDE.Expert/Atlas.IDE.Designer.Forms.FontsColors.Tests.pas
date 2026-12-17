@@ -34,6 +34,10 @@ type
     procedure IgnoredColors;
     [Test]
     procedure ColorToParent;
+    [Test]
+    procedure ColorFollowsInheritingParents;
+    [Test]
+    procedure ServicePlansForHosting;
   end;
 
 implementation
@@ -220,6 +224,47 @@ begin
   mPlan := TAtlasFontsColors.ColorPlan(mUses, '$00F0F0F0', 'clRed', True, nil);
   Assert.IsFalse(mPlan[0].ToParent);
   Assert.IsTrue(mPlan[1].ToParent, 'Panel wird auch rot');
+end;
+
+procedure TAtlasFontsColorsTests.ColorFollowsInheritingParents;
+var
+  mUses: TArray<TAtlasFontUse>;
+  mPlan: TArray<TAtlasColorChange>;
+begin
+  // pnlA erbt die Farbe (eigene clRed gilt nicht), das Formular erbt ohne Parent und behält clBtnFace.
+  mUses := [Use(cForm, '', Segoe, False, 'clBtnFace', True), Use('pnlA', cForm, Segoe, True, 'clRed', True),
+    Use('pnlB', 'pnlA', Segoe, True, '$00F0F0F0', False)];
+  mPlan := TAtlasFontsColors.ColorPlan(mUses, '$00F0F0F0', 'clBtnFace', True, nil);
+  Assert.AreEqual(1, Integer(Length(mPlan)));
+  Assert.AreEqual('pnlB', mPlan[0].Component);
+  Assert.IsTrue(mPlan[0].ToParent, 'über pnlA bis zum Formular');
+  mPlan := TAtlasFontsColors.ColorPlan(mUses, '$00F0F0F0', 'clRed', True, nil);
+  Assert.IsFalse(mPlan[0].ToParent, 'clRed von pnlA wirkt nicht');
+end;
+
+procedure TAtlasFontsColorsTests.ServicePlansForHosting;
+var
+  mColors: IAtlasFontsColors;
+  mFonts: TArray<TAtlasFontChange>;
+  mUses: TArray<TAtlasFontUse>;
+  mColorPlan: TArray<TAtlasColorChange>;
+begin
+  mColors := TAtlasFontsColorsService.Create;
+  Assert.AreEqual(2, Integer(Length(mColors.FontRows(Sample, cForm))));
+  Assert.IsTrue(mColors.FontRows(Sample, cForm)[0].IsFormFont);
+  mUses := Sample + [Use('pnlRed', cForm, TAtlasFontKey.Create('Segoe UI', 9, 0, 'clRed'), False, 'clRed', False)];
+  Assert.AreEqual('clRed', mColors.ColorRows(mUses, TAtlasFontsColors.cDefaultIgnore)[0].Color);
+  Assert.AreEqual(3, Integer(Length(mColors.ColorRows(mUses, ''))));
+  mFonts := mColors.FontPlan(Sample, TAtlasFontRule.Create(Tahoma, Segoe, [TAtlasFontPart.Name],
+    [TAtlasFontPart.Name]), True, ['edt3', 'edt7']);
+  Assert.AreEqual(2, Integer(Length(mFonts)));
+  Assert.AreEqual('edt7', mFonts[1].Component);
+  Assert.AreEqual('Segoe UI', mFonts[1].Font.Name);
+  mColorPlan := mColors.ColorPlan(mUses, 'clRed', 'clBtnFace', True, ['pnlRed']);
+  Assert.AreEqual(1, Integer(Length(mColorPlan)));
+  Assert.IsTrue(mColorPlan[0].ToParent);
+  Assert.AreEqual(-18, mColors.HeightOf(9, 144));
+  Assert.AreEqual('Tahoma 8 kursiv', mColors.FontText(TAtlasFontKey.Create('Tahoma', 8, 2, ''), ['fett', 'kursiv']));
 end;
 
 end.

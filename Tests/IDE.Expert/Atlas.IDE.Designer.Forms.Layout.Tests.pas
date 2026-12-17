@@ -41,6 +41,10 @@ type
     procedure InFormAddsParents;
     [Test]
     procedure ParseSizes;
+    [Test]
+    procedure AlignLeftAndRightFromOutside;
+    [Test]
+    procedure ServiceArrangesForHosting;
   end;
 
 implementation
@@ -262,6 +266,51 @@ begin
   Assert.AreEqual(1080, mSizes[1].cy);
   Assert.AreEqual(800, mSizes[2].cx);
   Assert.AreEqual(0, Integer(Length(TAtlasFormLayout.ParseSizes(''))));
+end;
+
+procedure TAtlasFormLayoutTests.AlignLeftAndRightFromOutside;
+var
+  mNew: TArray<TRect>;
+begin
+  // Zwei alLeft von links nach innen, zwei alRight von rechts nach innen, alClient im Rest.
+  mNew := TAtlasFormLayout.Arrange([Aligned('tree2', -1, TAtlasLayoutAlign.Left, Bounds(100, 0, 80, 600)),
+    Aligned('tree1', -1, TAtlasLayoutAlign.Left, Bounds(0, 0, 100, 600)),
+    Aligned('props2', -1, TAtlasLayoutAlign.Right, Bounds(620, 0, 80, 600)),
+    Aligned('props1', -1, TAtlasLayoutAlign.Right, Bounds(700, 0, 100, 600)),
+    Aligned('memo', -1, TAtlasLayoutAlign.Client, Bounds(180, 0, 440, 600))], TSize.Create(800, 600),
+    TSize.Create(1000, 500));
+  AssertRect(Rect(0, 0, 100, 500), mNew[1], 'tree1 ganz links');
+  AssertRect(Rect(100, 0, 180, 500), mNew[0]);
+  AssertRect(Rect(900, 0, 1000, 500), mNew[3], 'props1 ganz rechts');
+  AssertRect(Rect(820, 0, 900, 500), mNew[2]);
+  AssertRect(Rect(180, 0, 820, 500), mNew[4], 'alClient dazwischen');
+end;
+
+procedure TAtlasFormLayoutTests.ServiceArrangesForHosting;
+var
+  mLayout: IAtlasFormLayout;
+  mNodes: TArray<TAtlasLayoutNode>;
+  mNew: TArray<TRect>;
+  mFinding: TAtlasLayoutFinding;
+  mSize: TSize;
+  mSizes: TArray<TSize>;
+begin
+  mLayout := TAtlasFormLayoutService.Create;
+  mNodes := [Node('btnRight', -1, 700, 10, 75, 25)];
+  mNew := mLayout.Arrange(mNodes, TSize.Create(800, 600), TSize.Create(600, 400));
+  AssertRect(Rect(700, 10, 775, 35), mNew[0], 'links oben verankert');
+  Assert.IsTrue(Has(mLayout.Problems(mNodes, mNew, TSize.Create(600, 400)), 0, TAtlasLayoutProblem.OutRight,
+    mFinding));
+  Assert.AreEqual(175, mFinding.Amount);
+  mSize := mLayout.Constrain(TSize.Create(900, 100), 400, 200, 800, 0);
+  Assert.AreEqual(800, mSize.cx);
+  Assert.AreEqual(200, mSize.cy);
+  mNodes := [Node('grp', -1, 10, 20, 200, 100), Node('edt', 0, 8, 18, 100, 21)];
+  mNodes[0].Inset := Rect(2, 15, 2, 2);
+  AssertRect(Rect(20, 53, 120, 74), mLayout.InForm(mNodes, [mNodes[0].Bounds, mNodes[1].Bounds], 1));
+  mSizes := mLayout.ParseSizes('1366x768; 800X600');
+  Assert.AreEqual(2, Integer(Length(mSizes)));
+  Assert.AreEqual(600, mSizes[1].cy);
 end;
 
 initialization

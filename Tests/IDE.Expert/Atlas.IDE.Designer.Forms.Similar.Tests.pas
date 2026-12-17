@@ -34,6 +34,8 @@ type
     procedure OfferedValuesSkipLayout;
     [Test]
     procedure NoReference;
+    [Test]
+    procedure ServiceFindsForHosting;
   end;
 
 implementation
@@ -229,6 +231,26 @@ begin
   Assert.AreEqual(-1, TAtlasSimilar.Reference(mItems));
   Assert.AreEqual('', Find(mItems, TAtlasSimilarKind.SameClass, -1));
   Assert.AreEqual('', TAtlasSimilar.CommonBase(mItems, 42));
+end;
+
+procedure TAtlasSimilarTests.ServiceFindsForHosting;
+var
+  mSimilar: IAtlasSimilar;
+  mItems: TArray<TAtlasSimilarItem>;
+  mValues: TArray<string>;
+begin
+  mSimilar := TAtlasSimilarService.Create;
+  mItems := Form;
+  Assert.AreEqual(-1, mSimilar.Reference(mItems));
+  mItems[1].Selected := True;
+  mItems[3].Selected := True;
+  Assert.AreEqual(1, mSimilar.Reference(mItems));
+  Assert.AreEqual('TCustomEdit', mSimilar.CommonBase(mItems, 1));
+  Assert.AreEqual('edtName,edtOrt', Names(mItems, mSimilar.Find(mItems,
+    TAtlasSimilarQuery.Create(TAtlasSimilarKind.SameClass, 1, TAtlasSimilarScope.Parent, ''))));
+  mValues := mSimilar.OfferedValues(mItems[1]);
+  Assert.AreEqual(1, Integer(Length(mValues)), 'TabOrder gehört zur Lage');
+  Assert.AreEqual('Font.Name = ''Tahoma''', mValues[0]);
 end;
 
 end.

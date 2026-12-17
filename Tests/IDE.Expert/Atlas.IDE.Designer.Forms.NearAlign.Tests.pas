@@ -40,6 +40,12 @@ type
     procedure ExceptionsJson;
     [Test]
     procedure ExceptionsRemoveNames;
+    [Test]
+    procedure BaselineAloneMovesControl;
+    [Test]
+    procedure ServiceFindsAndFixesForHosting;
+    [Test]
+    procedure StoredExceptionsServeHosting;
   end;
 
 implementation
@@ -257,6 +263,65 @@ begin
   finally
     mExceptions.Free;
   end;
+end;
+
+procedure TAtlasNearAlignTests.BaselineAloneMovesControl;
+var
+  mFinding: TAtlasNearFinding;
+  mRects: TArray<TRect>;
+begin
+  // Ohne Fund für die Oberkante gilt die Grundlinie: das Steuerelement wandert um den Versatz.
+  mFinding.Item := 0;
+  mFinding.Edge := TAtlasEdge.Baseline;
+  mFinding.Value := 28;
+  mFinding.Target := 26;
+  mRects := TAtlasNearAlign.FixAll([Item('lblName', 10, 12, 60, 21)], [mFinding]);
+  Assert.AreEqual(10, mRects[0].Top);
+  Assert.AreEqual(31, mRects[0].Bottom);
+  Assert.AreEqual(10, mRects[0].Left);
+end;
+
+procedure TAtlasNearAlignTests.ServiceFindsAndFixesForHosting;
+var
+  mAlign: IAtlasNearAlign;
+  mItems: TArray<TAtlasAlignItem>;
+  mFindings: TArray<TAtlasNearFinding>;
+  mRects: TArray<TRect>;
+begin
+  mAlign := TAtlasNearAlignService.Create;
+  Assert.AreEqual('baseline', mAlign.EdgeName(TAtlasEdge.Baseline));
+  Assert.AreEqual('right', mAlign.EdgeName(TAtlasEdge.Right));
+  Assert.AreEqual('edtFax.bottom', mAlign.KeyOf('edtFax', TAtlasEdge.Bottom));
+  mItems := Column(90, 92, 90);
+  mFindings := mAlign.Find(mItems, 3, True, nil);
+  Assert.AreEqual(1, Count(mFindings, TAtlasEdge.Left));
+  Assert.AreEqual(0, Integer(Length(mAlign.Find(mItems, 1, True, nil))));
+  Assert.AreEqual(0, Count(mAlign.Find(mItems, 3, True, ['edtFax.left']), TAtlasEdge.Left));
+  mRects := mAlign.FixAll(mItems, mFindings);
+  Assert.AreEqual(90, mRects[1].Left);
+  Assert.AreEqual(290, mRects[1].Right);
+end;
+
+procedure TAtlasNearAlignTests.StoredExceptionsServeHosting;
+var
+  mExceptions, mLoaded: IAtlasNearExceptions;
+  mStores: IAtlasNearExceptionStores;
+begin
+  mStores := TAtlasNearExceptionStoresService.Create;
+  mExceptions := mStores.New;
+  mLoaded := mStores.New;
+  mExceptions.Add('Form1.dfm', ['edtFax.left', 'edtFaxNr.top', 'btnOk.top']);
+  Assert.IsTrue(mExceptions.Changed);
+  mExceptions.Changed := False;
+  Assert.IsFalse(mExceptions.Changed);
+  Assert.AreEqual(1, mExceptions.RemoveNames('form1.dfm', ['edtFax']));
+  Assert.IsTrue(mExceptions.Changed);
+  Assert.AreEqual('edtFaxNr.top,btnOk.top', string.Join(',', mExceptions.Keys('Form1.dfm')));
+  Assert.IsTrue(mLoaded.LoadJson(mExceptions.ToJson));
+  Assert.AreEqual('edtFaxNr.top,btnOk.top', string.Join(',', mLoaded.Keys('FORM1.DFM')));
+  Assert.IsFalse(mLoaded.Changed);
+  Assert.IsFalse(mLoaded.LoadJson('[]'));
+  Assert.AreEqual(0, Integer(Length(mLoaded.Keys('Form1.dfm'))));
 end;
 
 end.

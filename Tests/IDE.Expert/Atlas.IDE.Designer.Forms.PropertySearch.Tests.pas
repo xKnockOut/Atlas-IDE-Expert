@@ -26,6 +26,12 @@ type
     procedure InheritedValueIsMarked;
     [Test]
     procedure AncestorFromSource;
+    [Test]
+    procedure EmptyPartIsInvalid;
+    [Test]
+    procedure FindsEventsAndUnsetValues;
+    [Test]
+    procedure ServiceSearchesForHosting;
   end;
 
 implementation
@@ -203,6 +209,53 @@ begin
   Assert.AreEqual('Basis.TfrmBasis', TAtlasPropertySearch.AncestorOf(cUnit, 'TfrmKind'));
   Assert.AreEqual('TForm', TAtlasPropertySearch.AncestorOf(cUnit, 'tfrmkindhilfe'));
   Assert.AreEqual('', TAtlasPropertySearch.AncestorOf(cUnit, 'TfrmFehlt'));
+end;
+
+procedure TAtlasPropertySearchTests.EmptyPartIsInvalid;
+var
+  mQuery: TAtlasPropertyQuery;
+begin
+  mQuery := TAtlasPropertySearch.ParseQuery('Visible = False und  und Hint gesetzt');
+  Assert.IsFalse(mQuery.Valid);
+  Assert.AreEqual(' ', mQuery.Invalid, 'leerer Teil zwischen zwei „und“');
+  Assert.AreEqual(0, Integer(Length(mQuery.Conditions)));
+end;
+
+procedure TAtlasPropertySearchTests.FindsEventsAndUnsetValues;
+const
+  cDialog =
+    'object frmDialog: TfrmDialog'#13#10 +
+    '  object btnOk: TButton'#13#10 +
+    '    OnClick = btnOkClick'#13#10 +
+    '  end'#13#10 +
+    '  object btnAbbrechen: TButton'#13#10 +
+    '    Hint = ''Abbruch'''#13#10 +
+    '  end'#13#10 +
+    'end';
+var
+  mHits: TArray<TAtlasPropertyHit>;
+begin
+  mHits := Find('OnClick = btnOkClick', [cDialog]);
+  Assert.AreEqual(1, Integer(Length(mHits)));
+  Assert.AreEqual('btnOk', mHits[0].Component);
+  Assert.AreEqual('TButton', mHits[0].TypeName);
+  mHits := Find('Klasse = TButton und Hint nicht gesetzt', [cDialog]);
+  Assert.AreEqual(1, Integer(Length(mHits)));
+  Assert.AreEqual('btnOk', mHits[0].Component);
+end;
+
+procedure TAtlasPropertySearchTests.ServiceSearchesForHosting;
+var
+  mSearch: IAtlasPropertySearch;
+  mHits: TArray<TAtlasPropertyHit>;
+begin
+  mSearch := TAtlasPropertySearchService.Create;
+  Assert.AreEqual('Caption =', mSearch.ParseQuery('Visible = False und Caption =').Invalid);
+  mHits := mSearch.Search(mSearch.ParseQuery('Font.Name = ''Arial'''), Chain([cKind, cBasis]));
+  Assert.AreEqual(1, Integer(Length(mHits)));
+  Assert.AreEqual('btnOk', mHits[0].Component);
+  Assert.AreEqual('TForm', mSearch.AncestorOf('type'#13#10'  TfrmHilfe = class(TForm)'#13#10'  end;', 'TfrmHilfe'));
+  Assert.AreEqual('', mSearch.AncestorOf('', 'TfrmHilfe'));
 end;
 
 initialization

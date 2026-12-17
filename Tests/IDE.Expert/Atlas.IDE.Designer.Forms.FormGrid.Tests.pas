@@ -31,6 +31,10 @@ type
     procedure TwoPerRow;
     [Test]
     procedure EqualWidth;
+    [Test]
+    procedure ReversedOrderGivesSameGrid;
+    [Test]
+    procedure ServiceArrangesForHosting;
   end;
 
 implementation
@@ -204,6 +208,45 @@ begin
   Assert.AreEqual(150, mResult.Bounds[1].Width);
   Assert.AreEqual(150, mResult.Bounds[8].Width, 'Telefon so breit wie Name');
   Assert.AreEqual(50, mResult.Bounds[5].Width, 'PLZ/Ort bleiben');
+end;
+
+procedure TAtlasFormGridTests.ReversedOrderGivesSameGrid;
+var
+  mItems, mReversed: TArray<TAtlasGridItem>;
+  mResult: TAtlasGridResult;
+  mIndex: Integer;
+begin
+  // Die Reihenfolge im Formular spielt keine Rolle: Zeilen nach Oberkante, Felder einer Zeile nach links.
+  mItems := Address;
+  SetLength(mReversed, Length(mItems));
+  for mIndex := 0 to High(mItems) do
+  begin
+    mReversed[High(mItems) - mIndex] := mItems[mIndex];
+  end;
+  mResult := TAtlasFormGrid.Arrange(mReversed, Options(TAtlasGridLabelAlign.Left));
+  Assert.AreEqual(86, mResult.Bounds[7].Left, 'edtName');
+  Assert.AreEqual(8, mResult.Bounds[7].Top);
+  Assert.AreEqual(86, mResult.Bounds[3].Left, 'edtPlz');
+  Assert.AreEqual(144, mResult.Bounds[2].Left, 'edtOrt nach edtPlz');
+  Assert.AreEqual(70, mResult.Bounds[2].Top);
+  Assert.AreEqual(101, mResult.Bounds[0].Top, 'edtTelefon');
+  Assert.AreEqual(7, mResult.TabOrder[0], 'edtName zuerst');
+  Assert.AreEqual(3, mResult.TabOrder[2]);
+  Assert.AreEqual(2, mResult.TabOrder[3]);
+  Assert.AreEqual(0, mResult.TabOrder[4]);
+end;
+
+procedure TAtlasFormGridTests.ServiceArrangesForHosting;
+var
+  mGrid: IAtlasFormGrid;
+  mResult: TAtlasGridResult;
+begin
+  mGrid := TAtlasFormGridService.Create;
+  mResult := mGrid.Arrange(Address, Options(TAtlasGridLabelAlign.Right));
+  Assert.AreEqual(8 + 70 - 40, mResult.Bounds[0].Left, 'rechte Kante bei 78');
+  Assert.AreEqual(78, mResult.Bounds[7].Right);
+  Assert.AreEqual(86, mResult.Bounds[1].Left);
+  Assert.AreEqual(1, mResult.TabOrder[0]);
 end;
 
 end.

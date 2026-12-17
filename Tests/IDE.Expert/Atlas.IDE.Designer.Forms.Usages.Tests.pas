@@ -34,12 +34,19 @@ type
     procedure CaptionsAndParts;
     [Test]
     procedure WatchDebouncesOnce;
+    [Test]
+    procedure SortsTiesByLineAndCharacter;
+    [Test]
+    procedure ServiceFindsCodeForHosting;
+    [Test]
+    procedure ServiceNamesPartsForHosting;
   end;
 
 implementation
 
 uses
   System.Classes,
+  System.SysUtils,
   Atlas.IDE.Designer.Forms.Usages,
   Atlas.IDE.Designer.Forms.Contract.Usages;
 
@@ -316,6 +323,66 @@ begin
   mWatch.Clear;
   Assert.IsFalse(mWatch.Ask(mKey, 6000));
   Assert.IsTrue(mWatch.Ask(mKey, 7000), 'nach Clear wieder');
+end;
+
+function UsageAt(ALine, ACharacter: Integer): TAtlasUsage;
+begin
+  Result := Default(TAtlasUsage);
+  Result.Component := 'edtRabatt';
+  Result.FileName := 'Main.pas';
+  Result.Line := ALine;
+  Result.Character := ACharacter;
+end;
+
+procedure TAtlasDesignerUsagesTests.SortsTiesByLineAndCharacter;
+var
+  mUsages: TArray<TAtlasUsage>;
+begin
+  mUsages := TAtlasDesignerUsages.Sorted([UsageAt(7, 9), UsageAt(3, 4), UsageAt(7, 2)]);
+  Assert.AreEqual(3, mUsages[0].Line);
+  Assert.AreEqual(2, mUsages[1].Character, 'gleiche Zeile: weiter links zuerst');
+  Assert.AreEqual(9, mUsages[2].Character);
+end;
+
+procedure TAtlasDesignerUsagesTests.ServiceFindsCodeForHosting;
+var
+  mUsages: IAtlasDesignerUsages;
+  mCharacter: Integer;
+  mSorted: TArray<TAtlasUsage>;
+begin
+  mUsages := TAtlasDesignerUsagesService.Create;
+  Assert.AreEqual(Ord(TAtlasUsageKind.Reads), Ord(mUsages.KindAt('  edtRabatt.SetFocus;', 2)));
+  Assert.AreEqual(2, mUsages.FieldLine(UnitLines, 'TfrmAuftragAlt', 'edtRabatt', mCharacter));
+  Assert.AreEqual(4, mCharacter);
+  Assert.AreEqual(16, mUsages.HandlerLine(UnitLines, 'TfrmAuftrag', 'edtRabattChange'));
+  Assert.IsFalse(mUsages.InScope(TAtlasUsageScope.UnitOnly, 'C:\P\Lager.pas', 'C:\P\Auftrag.pas', nil));
+  mSorted := mUsages.Sorted([UsageAt(7, 1), UsageAt(3, 1)]);
+  Assert.AreEqual(3, mSorted[0].Line);
+  Assert.AreEqual(1, mUsages.CountInScope(TAtlasUsageScope.UnitOnly, ['C:\P\Main.pas', 'C:\P\X.pas'],
+    'C:\P\Main.pas', nil));
+end;
+
+procedure TAtlasDesignerUsagesTests.ServiceNamesPartsForHosting;
+var
+  mUsages: IAtlasDesignerUsages;
+  mRoot, mPopup: TComponent;
+begin
+  mUsages := TAtlasDesignerUsagesService.Create;
+  mRoot := TBindingHost.Create(nil);
+  try
+    mRoot.Name := 'Form1';
+    mPopup := TComponent.Create(mRoot);
+    mPopup.Name := 'PopupMenu1';
+    TBindingHost(mRoot).Menu := mPopup;
+    Assert.AreEqual('Form1.Menu', string.Join(',', mUsages.Bindings(mRoot, mPopup)));
+  finally
+    mRoot.Free;
+  end;
+  Assert.AreEqual(Ord(TAtlasUsageScope.UnitOnly), Ord(mUsages.ScopeOf('unit', 'unit', 'projectGroup')));
+  Assert.AreEqual('edtRabatt · Main.pas · -', mUsages.GroupCaption(UsageAt(1, 1), '-'));
+  Assert.AreEqual('Klick', mUsages.HandlerOf('OnClick = Klick'));
+  Assert.AreEqual('Grid1', mUsages.BindingOwner('Grid1.PopupMenu'));
+  Assert.AreEqual(Ord(TAtlasUsageForm.Many), Ord(mUsages.FormOf(5)));
 end;
 
 initialization

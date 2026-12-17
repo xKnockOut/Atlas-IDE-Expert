@@ -44,6 +44,12 @@ type
     procedure WithinDragDistance;
     [Test]
     procedure HistoryPerFormFile;
+    [Test]
+    procedure OrphanLabelGoesLast;
+    [Test]
+    procedure LayoutServiceForHosting;
+    [Test]
+    procedure CaptionServiceForHosting;
   end;
 
 implementation
@@ -242,6 +248,55 @@ begin
   Assert.IsTrue(mHistory.CanUndo('Unit1.dfm'));
   Assert.IsTrue(mHistory.Pop(mChange));
   Assert.IsFalse(mHistory.Pop(mChange));
+end;
+
+procedure TAtlasInlineCaptionTests.OrphanLabelGoesLast;
+var
+  mOrder: TArray<string>;
+begin
+  // FocusControl zeigt auf eine gelöschte Komponente, der Parent ist nicht in der Liste: ans Ende.
+  mOrder := TAtlasInlineCaption.Order([
+    TAtlasCaptionStop.Create('lblVerwaist', 'pnlWeg', nil, 'edtFehlt', 1, 1),
+    TAtlasCaptionStop.Create('btnOk', 'Form', [0], '', 100, 10),
+    TAtlasCaptionStop.Create('btnAbbrechen', 'Form', [1], '', 100, 90)]);
+  Assert.AreEqual('btnOk,btnAbbrechen,lblVerwaist', Joined(mOrder));
+end;
+
+procedure TAtlasInlineCaptionTests.LayoutServiceForHosting;
+var
+  mLayout: IAtlasCaptionLayout;
+  mRect: TRect;
+begin
+  mLayout := TAtlasCaptionLayoutService.Create;
+  Assert.IsTrue(mLayout.IsColumn('Columns[0].Title.Caption'));
+  Assert.IsFalse(mLayout.IsColumn('Text'));
+  Assert.AreEqual(11 + 51, mLayout.ColumnLeft(TArray<Integer>.Create(50, 60), 11, 1, 1));
+  mRect := mLayout.EditorBand(Rect(100, 100, 300, 200), TAtlasCaptionHolder.TabSheet, 20, 8);
+  Assert.AreEqual(80, mRect.Top);
+  mRect := mLayout.Fitted(Rect(100, 10, 175, 35), 120, True);
+  Assert.AreEqual(55, mRect.Left, 'rechts verankert wächst nach links');
+  Assert.IsTrue(mLayout.WithinDrag(Point(10, 10), Point(12, 12), 4, 4));
+  Assert.IsFalse(mLayout.WithinDrag(Point(10, 10), Point(10, 20), 4, 4));
+end;
+
+procedure TAtlasInlineCaptionTests.CaptionServiceForHosting;
+var
+  mCaption: IAtlasInlineCaption;
+  mOrder: TArray<string>;
+begin
+  mCaption := TAtlasInlineCaptionService.Create;
+  Assert.AreEqual('Text', mCaption.PropertyFor(['TEdit', 'TCustomEdit'], False, ''));
+  Assert.AreEqual('Title', mCaption.PropertyFor(['TMyHeader'], True, 'TMyHeader=Title'));
+  Assert.AreEqual('Columns[1].Title.Caption', mCaption.ColumnPath(1));
+  Assert.AreEqual('TextHint', mCaption.Toggled('Text'));
+  mOrder := mCaption.Order([TAtlasCaptionStop.Create('lblA', 'Form', nil, 'edtA', 10, 10),
+    TAtlasCaptionStop.Create('edtA', 'Form', [0], '', 10, 80)]);
+  Assert.AreEqual('lblA,edtA', Joined(mOrder));
+  Assert.AreEqual('lblA', mCaption.Next(mOrder, 'edtA', False), 'wieder vorn');
+  Assert.AreEqual(1, mCaption.ColumnAt(76, [64, 100], 11, 1));
+  Assert.IsTrue(mCaption.CanBreak(True, 'x'));
+  Assert.AreEqual(1, Integer(Length(mCaption.Duplicates(['&Name', '&Nummer'], 0))));
+  Assert.AreEqual(216, mCaption.EditorWidth(120, 200, 16));
 end;
 
 initialization

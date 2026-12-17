@@ -49,6 +49,8 @@ type
     procedure OutsideParent;
     [Test]
     procedure ParsesValuesAndAnchor;
+    [Test]
+    procedure ServiceRespacesForHosting;
   end;
 
 implementation
@@ -205,6 +207,36 @@ begin
   Assert.AreEqual(Ord(TAtlasGapAnchor.First), Ord(TAtlasGaps.AnchorOf('First')));
   Assert.AreEqual(Ord(TAtlasGapAnchor.Last), Ord(TAtlasGaps.AnchorOf('last')));
   Assert.AreEqual(Ord(TAtlasGapAnchor.Center), Ord(TAtlasGaps.AnchorOf('egal')));
+end;
+
+procedure TAtlasGapsTests.ServiceRespacesForHosting;
+var
+  mGaps: IAtlasGaps;
+  mLayout: TAtlasGapLayout;
+  mNew: TArray<TRect>;
+  mFlags: TArray<Boolean>;
+  mValues: TArray<Integer>;
+begin
+  mGaps := TAtlasGapsService.Create;
+  mLayout := mGaps.Detect(FRow);
+  Assert.AreEqual(Ord(TAtlasGapAxis.Row), Ord(mLayout.Axis));
+  Assert.AreEqual(1, mLayout.Order[0]);
+  mNew := mGaps.Respace(FRow, mLayout, 12, TAtlasGapAnchor.Last);
+  Assert.AreEqual(230, mNew[3].Right);
+  Assert.AreEqual(6, mNew[1].Left);
+  Assert.AreEqual(8, mGaps.Snap(9, [4, 8, 12], TAtlasGaps.cSnapRange));
+  Assert.AreEqual(9, mGaps.Snap(9, [4, 8, 12], 0), 'ohne Fangbereich');
+  mFlags := mGaps.Deviating([8, 8, 12, 8]);
+  Assert.IsFalse(mFlags[0]);
+  Assert.IsTrue(mFlags[2]);
+  mFlags := mGaps.Outside([Rect(-1, 0, 10, 10), Rect(5, 5, 20, 20)], Rect(0, 0, 300, 200));
+  Assert.IsTrue(mFlags[0]);
+  Assert.IsFalse(mFlags[1]);
+  mValues := mGaps.ParseValues('16, 4,8;x');
+  Assert.AreEqual(3, Integer(Length(mValues)));
+  Assert.AreEqual(16, mValues[2]);
+  Assert.AreEqual(Ord(TAtlasGapAnchor.Last), Ord(mGaps.AnchorOf('LAST')));
+  Assert.AreEqual(Ord(TAtlasGapAnchor.First), Ord(mGaps.AnchorOf('first')));
 end;
 
 initialization

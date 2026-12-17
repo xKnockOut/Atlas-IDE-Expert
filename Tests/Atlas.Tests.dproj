@@ -5869,6 +5869,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.DesktopSwitch.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.ButtonStates.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.ButtonStates.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.StoredButtons.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ChangePoll.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.Hosting.ChangePoll.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Hosting\Atlas.IDE.Designer.Forms.Hosting.ClassProps.pas"/>
@@ -5965,6 +5966,7 @@
         <DCCReference Include="IDE.Expert\Atlas.IDE.Debugger.Debug.Hosting.BreakpointRulesView.Tests.pas"/>
         <DCCReference Include="Support\Atlas.Tests.DesignSurfaceFake.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.UndoFlow.Tests.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.UndoApply.Tests.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.IDE.Designer.Forms.UndoFlow.Vcl.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Contract\Atlas.IDE.Designer.Forms.Contract.FitText.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Designer\Source\Forms\Atlas.IDE.Designer.Forms.FitText.pas"/>

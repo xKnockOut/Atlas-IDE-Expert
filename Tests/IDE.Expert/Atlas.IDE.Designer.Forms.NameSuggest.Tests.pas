@@ -37,6 +37,8 @@ type
     procedure HandlerRename;
     [Test]
     procedure PlacesSkipStringsAndComments;
+    [Test]
+    procedure ServiceSuggestsForHosting;
   end;
 
 implementation
@@ -195,6 +197,31 @@ begin
   Assert.AreEqual(2, mPlaces[0].Character);
   Assert.AreEqual(2, mPlaces[1].Line);
   Assert.AreEqual(46, mPlaces[1].Character);
+end;
+
+procedure TAtlasNameSuggestTests.ServiceSuggestsForHosting;
+var
+  mSuggest: IAtlasNameSuggest;
+  mOptions: TAtlasNameOptions;
+  mProposals: TArray<TAtlasNameProposal>;
+  mPlaces: TArray<TAtlasNamePlace>;
+begin
+  mSuggest := TAtlasNameSuggestService.Create;
+  Assert.IsTrue(mSuggest.IsDefaultName('Button1', 'TButton'));
+  Assert.IsFalse(mSuggest.IsDefaultName('btnOk', 'TButton'));
+  mOptions := Default(TAtlasNameOptions);
+  mOptions.Sources := mSuggest.ParseSources('caption');
+  mOptions.Umlauts := TAtlasUmlautRule.Replace;
+  mProposals := mSuggest.Propose([Input('Button1', 'TButton', 'Speichern')], mOptions, ['Button1', 'btnSpeichern']);
+  Assert.AreEqual('btnSpeichern2', mProposals[0].NewName);
+  Assert.IsTrue(mProposals[0].Collision);
+  Assert.AreEqual('PLZ:', mSuggest.LabelFor('Edit3', 'pnlMain', Bounds(60, 8, 120, 21),
+    [NameLabel('PLZ:', 8, 12, 30)]));
+  Assert.AreEqual('btnSpeichernClick', mSuggest.HandlerName('Button1Click', 'Button1', 'btnSpeichern'));
+  mPlaces := mSuggest.Places('Button1.Free;' + #13#10 + '  Button1.Show;', 'Button1');
+  Assert.AreEqual(2, Integer(Length(mPlaces)));
+  Assert.AreEqual(1, mPlaces[1].Line);
+  Assert.AreEqual(2, mPlaces[1].Character);
 end;
 
 initialization
