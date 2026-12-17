@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Completion.Answer;
-
-// Antwort der Vervollständigung im Aufbau und die Quellen, die andere Features anmelden: Eine Quelle
-// (TCompletionSource) bekommt Anfrage und Antwort und läuft an ihrer Stelle (TCompletionSlot) in der festen
-// Reihenfolge des Sprachservers. Die Quellen meldet die Komposition vor der ersten Anfrage an
-// (TCompletionSources.Add); danach wird nur noch gelesen.
+﻿/// <summary>Antwort der Vervollständigung im Aufbau und die angemeldeten Quellen, die in fester Reihenfolge an ihrer
+/// Stelle beitragen.</summary>
+/// <remarks>
+/// Antwort der Vervollständigung im Aufbau und die Quellen, die andere Features anmelden: Eine Quelle
+/// (TCompletionSource) bekommt Anfrage und Antwort und läuft an ihrer Stelle (TCompletionSlot) in der festen
+/// Reihenfolge des Sprachservers. Die Quellen meldet die Komposition vor der ersten Anfrage an
+/// (TCompletionSources.Add); danach wird nur noch gelesen.</remarks>
+unit Atlas.Common.Completion.Answer;
 
 interface
 

@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Licenses.Policy;
-
-// Lizenzregeln eines Projekts (#3615): sbom.licenses.deny und sbom.licenses.review nennen Lizenzen als SPDX-Kennungen;
-// ein * am Ende heißt "beginnt mit" (GPL-*, LGPL-2.1*), Groß- und Kleinschreibung zählt nicht. Decide wertet den
-// Lizenzausdruck einer Bibliothek aus (TSpdxExpression.Rate): Bei OR darf man wählen, die Bibliothek ist so streng
-// wie ihre mildeste Alternative; bei AND gelten alle Teile; eine Ausnahme nach WITH hebt nichts auf. Das ist ein
-// Hinweis für die Prüfung, keine Rechtsberatung.
+﻿/// <summary>Lizenzregeln eines Projekts (#3615): stuft SPDX-Ausdrücke nach sbom.licenses.deny und sbom.licenses.review
+/// ein.</summary>
+/// <remarks>
+/// Lizenzregeln eines Projekts (#3615): sbom.licenses.deny und sbom.licenses.review nennen Lizenzen als SPDX-Kennungen;
+/// ein * am Ende heißt "beginnt mit" (GPL-*, LGPL-2.1*), Groß- und Kleinschreibung zählt nicht. Decide wertet den
+/// Lizenzausdruck einer Bibliothek aus (TSpdxExpression.Rate): Bei OR darf man wählen, die Bibliothek ist so streng
+/// wie ihre mildeste Alternative; bei AND gelten alle Teile; eine Ausnahme nach WITH hebt nichts auf. Das ist ein
+/// Hinweis für die Prüfung, keine Rechtsberatung.</remarks>
+unit Atlas.Common.Licenses.Policy;
 
 interface
 

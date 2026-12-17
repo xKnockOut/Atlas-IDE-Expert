@@ -1,36 +1,38 @@
-﻿unit Atlas.Common.Leaks.Setup;
-
-// Leckprüfung für ein Projekt einrichten (#1880), ohne Dateisystem und ohne
-// IDE: Was ist vorhanden, und welche Änderungen richten die Prüfung ein?
-//
-// Erkennen (Analyze):
-// - FastMM4.pas bzw. FastMM5.pas in den Suchordnern (Suchpfade des Projekts,
-//   Bibliothekspfade der Installation, dort landen auch GetIt-Pakete); Version
-//   aus der Unit (FastMM4: Konstante FastMMVersion, FastMM5: Kopfkommentar
-//   „FastMM 5.xx“), FastMM4Options.inc neben der Unit oder in einem Suchordner.
-// - DLL für FullDebugMode je Plattform (FastMM_FullDebugMode.dll unter Win32,
-//   FastMM_FullDebugMode64.dll unter Win64; FastMM4 und FastMM5 teilen sie) im
-//   Ausgabeordner der Konfiguration Debug, sonst im PATH; als Vorlage zum
-//   Kopieren neben der Unit oder in „FullDebugMode DLL\Precompiled“.
-// - Im Hauptquelltext (.dpr): FastMM4/FastMM5 im uses (an erster Stelle? nur
-//   in {$IFDEF DEBUG}?), Zuweisung an ReportMemoryLeaksOnShutdown (Zeile, nur
-//   in Debug?), Bericht als Datei (FastMM5: FastMM_LogToFileEvents), DUnitX
-//   (Testprojekt) und sein Leckmonitor DUnitX.MemoryLeakMonitor.*.
-// - In den Symbolen der Konfiguration Debug: FullDebugMode (FastMM4) bzw.
-//   FastMM_FullDebugMode (FastMM5), NoMessageBoxes (FastMM4, Bericht als
-//   Datei).
-//
-// Einrichten (Plan): Einfügungen in den Hauptquelltext, immer in
-// {$IFDEF DEBUG}, und Symbole für die Konfiguration Debug; was schon da ist,
-// wird nicht noch einmal eingefügt.
-//   Simple    ReportMemoryLeaksOnShutdown := DebugHook <> 0; am Anfang des
-//             Hauptblocks
-//   FastMM4/5 dazu die Unit als erste im uses und das Symbol für
-//             FullDebugMode; mit AFileReport der Bericht als Datei statt
-//             Meldungsfenster (FastMM4: Symbol NoMessageBoxes, FastMM5:
-//             Ereignisse umstellen am Anfang des Hauptblocks)
-// Die Einfügungen kommen von hinten nach vorn, so verschiebt keine die Stelle
-// einer späteren.
+﻿/// <summary>Leckprüfung für ein Projekt einrichten (#1880): erkennt, was vorhanden ist, und nennt die Änderungen, ohne
+/// Dateisystem und IDE.</summary>
+/// <remarks>
+/// Leckprüfung für ein Projekt einrichten (#1880), ohne Dateisystem und ohne
+/// IDE: Was ist vorhanden, und welche Änderungen richten die Prüfung ein?
+///
+/// Erkennen (Analyze):
+/// - FastMM4.pas bzw. FastMM5.pas in den Suchordnern (Suchpfade des Projekts,
+///   Bibliothekspfade der Installation, dort landen auch GetIt-Pakete); Version
+///   aus der Unit (FastMM4: Konstante FastMMVersion, FastMM5: Kopfkommentar
+///   „FastMM 5.xx“), FastMM4Options.inc neben der Unit oder in einem Suchordner.
+/// - DLL für FullDebugMode je Plattform (FastMM_FullDebugMode.dll unter Win32,
+///   FastMM_FullDebugMode64.dll unter Win64; FastMM4 und FastMM5 teilen sie) im
+///   Ausgabeordner der Konfiguration Debug, sonst im PATH; als Vorlage zum
+///   Kopieren neben der Unit oder in „FullDebugMode DLL\Precompiled“.
+/// - Im Hauptquelltext (.dpr): FastMM4/FastMM5 im uses (an erster Stelle? nur
+///   in {$IFDEF DEBUG}?), Zuweisung an ReportMemoryLeaksOnShutdown (Zeile, nur
+///   in Debug?), Bericht als Datei (FastMM5: FastMM_LogToFileEvents), DUnitX
+///   (Testprojekt) und sein Leckmonitor DUnitX.MemoryLeakMonitor.*.
+/// - In den Symbolen der Konfiguration Debug: FullDebugMode (FastMM4) bzw.
+///   FastMM_FullDebugMode (FastMM5), NoMessageBoxes (FastMM4, Bericht als
+///   Datei).
+///
+/// Einrichten (Plan): Einfügungen in den Hauptquelltext, immer in
+/// {$IFDEF DEBUG}, und Symbole für die Konfiguration Debug; was schon da ist,
+/// wird nicht noch einmal eingefügt.
+///   Simple    ReportMemoryLeaksOnShutdown := DebugHook &lt;&gt; 0; am Anfang des
+///             Hauptblocks
+///   FastMM4/5 dazu die Unit als erste im uses und das Symbol für
+///             FullDebugMode; mit AFileReport der Bericht als Datei statt
+///             Meldungsfenster (FastMM4: Symbol NoMessageBoxes, FastMM5:
+///             Ereignisse umstellen am Anfang des Hauptblocks)
+/// Die Einfügungen kommen von hinten nach vorn, so verschiebt keine die Stelle
+/// einer späteren.</remarks>
+unit Atlas.Common.Leaks.Setup;
 
 interface
 
@@ -71,6 +73,7 @@ type
     Version: string;
     /// <summary>FastMM4Options.inc (nur FastMM4); '' = nicht gefunden.</summary>
     OptionsFile: string;
+    /// <summary>True, wenn die Unit des Speichermanagers gefunden wurde (FileName nicht leer).</summary>
     function Found: Boolean;
   end;
 
@@ -128,6 +131,8 @@ type
     Defines: TArray<string>;
     /// <summary>DLL aus DllSource nach DllTarget kopieren (nach Rückfrage).</summary>
     CopyDll: Boolean;
+    /// <summary>True, wenn nichts zu tun ist: keine Einfügungen, keine fehlenden Symbole und keine DLL zu
+    /// kopieren.</summary>
     function IsEmpty: Boolean;
   end;
 

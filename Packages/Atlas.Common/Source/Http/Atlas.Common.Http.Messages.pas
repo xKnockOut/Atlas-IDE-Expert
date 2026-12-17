@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Http.Messages;
-
-// Platform-Feature Http (#2429): Anfrage und Antwort des kleinen HTTP-Servers für den Doku-Browser. Gelesen wird nur
-// der Kopf einer Anfrage (GET und HEAD haben keinen Rumpf), geschrieben eine Antwort mit Länge und
-// "Connection: close". Pfad und Abfrage sind %-kodiertes UTF-8.
+﻿/// <summary>Anfrage und Antwort des kleinen HTTP-Servers für den Doku-Browser (#2429): Kopf lesen, Antwort mit Länge
+/// schreiben.</summary>
+/// <remarks>
+/// Platform-Feature Http (#2429): Anfrage und Antwort des kleinen HTTP-Servers für den Doku-Browser. Gelesen wird nur
+/// der Kopf einer Anfrage (GET und HEAD haben keinen Rumpf), geschrieben eine Antwort mit Länge und
+/// "Connection: close". Pfad und Abfrage sind %-kodiertes UTF-8.</remarks>
+unit Atlas.Common.Http.Messages;
 
 interface
 

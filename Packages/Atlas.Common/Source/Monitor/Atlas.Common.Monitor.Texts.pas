@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Monitor.Texts;
-
-// Texte der Oberfläche von AtlasMonitor (#1900, #1901) in Deutsch und Englisch: Fenster, Reiter „Server“,
-// Kontextmenü des Symbols im Infobereich, Reiter „Prüfen“ und „Bericht“, Rückfragen und Meldungen. Die Sprache
-// wählt TMonitorSettings.LanguageOf beim Start.
+﻿/// <summary>Texte der Oberfläche von AtlasMonitor (#1900, #1901) in Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Oberfläche von AtlasMonitor (#1900, #1901) in Deutsch und Englisch: Fenster, Reiter „Server“,
+/// Kontextmenü des Symbols im Infobereich, Reiter „Prüfen“ und „Bericht“, Rückfragen und Meldungen. Die Sprache
+/// wählt TMonitorSettings.LanguageOf beim Start.</remarks>
+unit Atlas.Common.Monitor.Texts;
 
 interface
 
@@ -22,7 +23,9 @@ type
 
   TMonitorTexts = record
   public
+    /// <summary>Text in der aktuellen Sprache.</summary>
     class function Text(AText: TMonitorText): string; static;
+    /// <summary>Text in der aktuellen Sprache, mit AArgs formatiert.</summary>
     class function Fmt(AText: TMonitorText; const AArgs: array of const): string; static;
   end;
 

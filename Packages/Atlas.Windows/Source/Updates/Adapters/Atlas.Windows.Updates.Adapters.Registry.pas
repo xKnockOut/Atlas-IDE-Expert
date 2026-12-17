@@ -1,9 +1,11 @@
-﻿unit Atlas.Windows.Updates.Adapters.Registry;
-
-// Platform-Feature "Updates" (#1519), Adapter: IUpdateRegistry über
-// TRegistry. Schreiben nur unter HKEY_CURRENT_USER; den Installationsordner
-// einer Delphi-Version liest TDelphiRegistry (HKLM in beiden Ansichten).
-// Werte kommen in der Reihenfolge der Registry.
+﻿/// <summary>Adapter für Updates (#1519): Zugriff auf die Registry über TRegistry, geschrieben wird nur unter
+/// HKEY_CURRENT_USER.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Adapter: IUpdateRegistry über
+/// TRegistry. Schreiben nur unter HKEY_CURRENT_USER; den Installationsordner
+/// einer Delphi-Version liest TDelphiRegistry (HKLM in beiden Ansichten).
+/// Werte kommen in der Reihenfolge der Registry.</remarks>
+unit Atlas.Windows.Updates.Adapters.Registry;
 
 interface
 
@@ -14,10 +16,15 @@ uses
 type
   TUpdateWindowsRegistry = class(TInterfacedObject, IUpdateRegistry)
   public
+    /// <inheritdoc/>
     function SubKeys(const AKey: string): TArray<string>;
+    /// <inheritdoc/>
     function Values(const AKey: string): TArray<TUpdateRegistryValue>;
+    /// <inheritdoc/>
     procedure WriteValue(const AKey, AName, AData: string);
+    /// <inheritdoc/>
     procedure DeleteValue(const AKey, AName: string);
+    /// <inheritdoc/>
     function RootDir(const ABdsVersion: string): string;
   end;
 

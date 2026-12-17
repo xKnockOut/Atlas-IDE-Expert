@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Logging.Contract;
-
-// Contract des Platform-Features Logging: Stufen, Logeintrag, Logger (API)
-// und Senke (SPI). Alle Diagnoseausgaben laufen über ILogger, nie über stdout.
-// Namen, Pfade und fremder Text sind im Text eines Eintrags gekennzeichnet
-// (Atlas.Text.LogMarks, #1478). Senken, die Klartext schreiben, nehmen
-// TLogEntryText (Atlas.Common.Logging.EntryText); anonym schreibende ersetzen
-// die Kennzeichen selbst.
+﻿/// <summary>Contract des Platform-Features Logging: Stufen, Logeintrag, Logger (API) und Senke (SPI); keine Diagnose
+/// über stdout.</summary>
+/// <remarks>
+/// Contract des Platform-Features Logging: Stufen, Logeintrag, Logger (API)
+/// und Senke (SPI). Alle Diagnoseausgaben laufen über ILogger, nie über stdout.
+/// Namen, Pfade und fremder Text sind im Text eines Eintrags gekennzeichnet
+/// (Atlas.Text.LogMarks, #1478). Senken, die Klartext schreiben, nehmen
+/// TLogEntryText (Atlas.Common.Logging.EntryText); anonym schreibende ersetzen
+/// die Kennzeichen selbst.</remarks>
+unit Atlas.Common.Logging.Contract;
 
 interface
 
@@ -30,7 +32,9 @@ type
     /// <summary>Einzeilige Darstellung, z. B. "2026-10-07 19:50:00.123 [INFO] Text", mit den Kennzeichen des
     /// Texts.</summary>
     function ToText: string;
+    /// <summary>Ortszeit, zu der der Eintrag entstand.</summary>
     property Timestamp: TDateTime read FTimestamp;
+    /// <summary>Stufe des Eintrags; Senken und Logger filtern nach ihr.</summary>
     property Level: TLogLevel read FLevel;
     /// <summary>Text mit Kennzeichen (TLogMarks); Klartext über TLogEntryText.Plain.</summary>
     property Text: string read FText;
@@ -46,10 +50,16 @@ type
   /// <summary>Zentraler Zugang zum Logging (API). Threadsicher.</summary>
   ILogger = interface
     ['{7C2D4E91-3B5A-4F68-A1C0-2E9D8B7F6A13}']
+    /// <summary>Schreibt AText (darf Kennzeichen tragen) mit der Stufe ALevel an alle Senken, deren Mindeststufe
+    /// erreicht ist; threadsicher, wirft nie wegen einer Senke.</summary>
     procedure Log(ALevel: TLogLevel; const AText: string);
+    /// <summary>Wie Log mit Stufe Debug.</summary>
     procedure Debug(const AText: string);
+    /// <summary>Wie Log mit Stufe Info.</summary>
     procedure Info(const AText: string);
+    /// <summary>Wie Log mit Stufe Warning.</summary>
     procedure Warning(const AText: string);
+    /// <summary>Wie Log mit Stufe Error.</summary>
     procedure Error(const AText: string);
   end;
 

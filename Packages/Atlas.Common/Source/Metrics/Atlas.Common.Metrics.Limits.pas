@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Metrics.Limits;
-
-// Grenzwerte der Code-Metriken aus den Einstellungen (#66, #939, #980): je Kennzahl die Option "max" der
-// gleichnamigen Regel, z. B.
-//   "rules": { "metric-cyclomatic-complexity": { "severity": "warning", "max": 10 } }
-// Fehlende oder ungültige Werte (keine ganze Zahl ab 1) nehmen die Vorgabe aus TMetricLimits.Default. Die
-// Regeln (Rules.Builtin.Metrics), Code Lens und Bericht lesen dieselben Grenzwerte.
+﻿/// <summary>Grenzwerte der Code-Metriken aus den Einstellungen (#66, #939, #980): Option „max“ der gleichnamigen Regel,
+/// sonst Vorgabe.</summary>
+/// <remarks>
+/// Grenzwerte der Code-Metriken aus den Einstellungen (#66, #939, #980): je Kennzahl die Option "max" der
+/// gleichnamigen Regel, z. B.
+///   "rules": { "metric-cyclomatic-complexity": { "severity": "warning", "max": 10 } }
+/// Fehlende oder ungültige Werte (keine ganze Zahl ab 1) nehmen die Vorgabe aus TMetricLimits.Default. Die
+/// Regeln (Rules.Builtin.Metrics), Code Lens und Bericht lesen dieselben Grenzwerte.</remarks>
+unit Atlas.Common.Metrics.Limits;
 
 interface
 

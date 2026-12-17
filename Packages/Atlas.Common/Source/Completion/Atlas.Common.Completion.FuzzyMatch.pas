@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Completion.FuzzyMatch;
-
-// Unscharfer Vergleich von Namen mit einer Suchanfrage, gemeinsam für die
-// Symbolsuche (#39) und die Vervollständigung (#229).
-//
-// Treffer sind exakte Namen, Präfixe, Teilwörter und Teilfolgen (Zeichen in
-// Reihenfolge). Bei Teilfolgen zählen Wortanfänge besonders: Großbuchstaben,
-// Zeichen nach "_", "." oder Ziffern. So findet "TBB" TBButton und "GTH"
-// GetTypeHierarchy. Groß- und Kleinschreibung spielt keine Rolle.
-//
-// Wortanfänge bestimmt TTextFuzzy aus Atlas.Text. Die
-// Vervollständigung nutzt CompletionScore: Teilfolgen gelten dort nur mit
-// Wortgrenzen (TTextFuzzy.MatchesBoundedSubsequence), wie im Plugin, das die
-// Liste beim Weitertippen selbst filtert. Sonst verschwänden Einträge, die der
-// Server geliefert hat, beim nächsten Zeichen. Die Symbolsuche (Score)
-// bleibt großzügiger.
+﻿/// <summary>Unscharfer Vergleich von Namen mit einer Suchanfrage für Symbolsuche (#39) und Vervollständigung (#229),
+/// mit Rangwert.</summary>
+/// <remarks>
+/// Unscharfer Vergleich von Namen mit einer Suchanfrage, gemeinsam für die
+/// Symbolsuche (#39) und die Vervollständigung (#229).
+///
+/// Treffer sind exakte Namen, Präfixe, Teilwörter und Teilfolgen (Zeichen in
+/// Reihenfolge). Bei Teilfolgen zählen Wortanfänge besonders: Großbuchstaben,
+/// Zeichen nach "_", "." oder Ziffern. So findet "TBB" TBButton und "GTH"
+/// GetTypeHierarchy. Groß- und Kleinschreibung spielt keine Rolle.
+///
+/// Wortanfänge bestimmt TTextFuzzy aus Atlas.Text. Die
+/// Vervollständigung nutzt CompletionScore: Teilfolgen gelten dort nur mit
+/// Wortgrenzen (TTextFuzzy.MatchesBoundedSubsequence), wie im Plugin, das die
+/// Liste beim Weitertippen selbst filtert. Sonst verschwänden Einträge, die der
+/// Server geliefert hat, beim nächsten Zeichen. Die Symbolsuche (Score)
+/// bleibt großzügiger.</remarks>
+unit Atlas.Common.Completion.FuzzyMatch;
 
 interface
 
@@ -34,7 +36,8 @@ type
     class function CompletionScore(const AName, AQuery: string): Integer; static;
   end;
 
-/// <summary>Punktzahl von AName für den getippten Anfang APrefix in der Vervollständigung nach AMatching; TFuzzyMatch.cNoMatch, wenn er nicht passt.</summary>
+/// <summary>Punktzahl von AName für den getippten Anfang APrefix in der Vervollständigung nach AMatching;
+/// TFuzzyMatch.cNoMatch, wenn er nicht passt.</summary>
 function MatchScore(const AName, APrefix: string; AMatching: TCompletionMatching): Integer;
 
 implementation

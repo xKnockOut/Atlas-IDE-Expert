@@ -1,11 +1,13 @@
-﻿unit Atlas.Windows.Console.StdStreams;
-
-// Standardein- und -ausgabe als Streams für die Protokollschicht.
-// Die Streams arbeiten direkt auf den Handles, ohne Textmodus und ohne
-// Pufferung der RTL, damit die Bytezählung des Protokolls stimmt.
-// Der Stream für das Protokoll erkennt, dass der Client das Leseende der Pipe
-// geschlossen hat (ERROR_NO_DATA, ERROR_BROKEN_PIPE), und meldet das als
-// EJsonRpcPeerClosed statt als allgemeinen Schreibfehler.
+﻿/// <summary>Standardein- und -ausgabe unter Windows als ungepufferte Streams auf den Handles für die
+/// Protokollschicht.</summary>
+/// <remarks>
+/// Standardein- und -ausgabe als Streams für die Protokollschicht.
+/// Die Streams arbeiten direkt auf den Handles, ohne Textmodus und ohne
+/// Pufferung der RTL, damit die Bytezählung des Protokolls stimmt.
+/// Der Stream für das Protokoll erkennt, dass der Client das Leseende der Pipe
+/// geschlossen hat (ERROR_NO_DATA, ERROR_BROKEN_PIPE), und meldet das als
+/// EJsonRpcPeerClosed statt als allgemeinen Schreibfehler.</remarks>
+unit Atlas.Windows.Console.StdStreams;
 
 interface
 

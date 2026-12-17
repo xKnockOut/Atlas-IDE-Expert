@@ -1,12 +1,13 @@
-﻿unit Atlas.Vcl.Images.ToolbarGlyphs;
-
-// Atlas-Editorleiste (#1101): zeichnet die Vektorsymbole aus
-// Atlas.Plugin.Toolbar.Glyphs geglättet in jeder Größe. Ohne GDI+: Das
-// Symbol entsteht vierfach vergrößert mit runden Linienenden in einer Bitmap
-// auf der Hintergrundfarbe und wird mit HALFTONE auf die Zielgröße
-// verkleinert. So skaliert es mit der DPI des Editors (16 px bei 100 %) und
-// nimmt Vorder- und Hintergrund aus dem IDE-Thema. Letter zeichnet den ersten
-// Buchstaben in einem abgerundeten Rahmen.
+﻿/// <summary>Zeichnet die Vektorsymbole der Atlas-Editorleiste (#1101) geglättet in jeder Größe, ohne GDI+.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101): zeichnet die Vektorsymbole aus
+/// Atlas.Plugin.Toolbar.Glyphs geglättet in jeder Größe. Ohne GDI+: Das
+/// Symbol entsteht vierfach vergrößert mit runden Linienenden in einer Bitmap
+/// auf der Hintergrundfarbe und wird mit HALFTONE auf die Zielgröße
+/// verkleinert. So skaliert es mit der DPI des Editors (16 px bei 100 %) und
+/// nimmt Vorder- und Hintergrund aus dem IDE-Thema. Letter zeichnet den ersten
+/// Buchstaben in einem abgerundeten Rahmen.</remarks>
+unit Atlas.Vcl.Images.ToolbarGlyphs;
 
 interface
 

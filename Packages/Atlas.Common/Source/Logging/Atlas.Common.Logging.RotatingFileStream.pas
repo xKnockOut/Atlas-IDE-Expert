@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Logging.RotatingFileStream;
-
-// Schreibstrom für Logdatei und Mitschnitt (#283).
-//
-// - Andere Prozesse dürfen die Datei lesen, aber nicht gleichzeitig hinein-
-//   schreiben, damit sich Zeilen nicht mischen. Ist die Datei schon von einem
-//   zweiten Server belegt, weicht der Strom auf "<Name>.<Kennung>.<Endung>"
-//   aus (die Kennung ist üblicherweise die Prozess-ID).
-// - Überschreitet die Datei MaxBytes, wird sie zu "<Datei>.1" (ein Vorgänger,
-//   ein älterer entfällt) und neu begonnen.
-// - Nicht threadsicher; der Logger serialisiert die Aufrufe.
+﻿/// <summary>Schreibstrom für Logdatei und Mitschnitt (#283) mit geteiltem Lesen, Ausweichdatei bei Belegung und
+/// Rotation nach Größe; nicht threadsicher.</summary>
+/// <remarks>
+/// Schreibstrom für Logdatei und Mitschnitt (#283).
+///
+/// - Andere Prozesse dürfen die Datei lesen, aber nicht gleichzeitig hinein-
+///   schreiben, damit sich Zeilen nicht mischen. Ist die Datei schon von einem
+///   zweiten Server belegt, weicht der Strom auf "&lt;Name&gt;.&lt;Kennung&gt;.&lt;Endung&gt;"
+///   aus (die Kennung ist üblicherweise die Prozess-ID).
+/// - Überschreitet die Datei MaxBytes, wird sie zu "&lt;Datei&gt;.1" (ein Vorgänger,
+///   ein älterer entfällt) und neu begonnen.
+/// - Nicht threadsicher; der Logger serialisiert die Aufrufe.</remarks>
+unit Atlas.Common.Logging.RotatingFileStream;
 
 interface
 
@@ -24,6 +26,8 @@ type
     FFileName: string;
     FMaxBytes: Int64;
     FStream: TFileStream;
+    /// <summary>Benennt die volle Datei in „&lt;Datei&gt;.1“ um (ein älterer Vorgänger entfällt) und beginnt eine neue;
+    /// scheitert das Umbenennen, beginnt die Datei von vorn.</summary>
     procedure Rotate;
   protected
     function GetSize: Int64; override;

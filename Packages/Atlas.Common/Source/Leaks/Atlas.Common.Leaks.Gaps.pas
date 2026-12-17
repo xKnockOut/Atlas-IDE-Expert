@@ -1,21 +1,23 @@
-﻿unit Atlas.Common.Leaks.Gaps;
-
-// Leck-Rückspiel (#3840): Welche Create-Stellen im Quelltext haben im Leckbericht eines Testlaufs ein Leck
-// hinterlassen, ohne dass eine Prüfregel dort meldet? Jeder Stapel des Berichts (TLeakReportReader) wird auf seine
-// Stelle im Quelltext des Projekts zurückgeführt: der oberste Rahmen, dessen aufgelöste Datei zum Projekt gehört
-// und dessen Routine zur Unit dieser Datei passt (Routinen ohne eigene Zeileninfo, etwa Generika der RTL, tragen
-// sonst die Zeile einer fremden Unit). Stapel ohne solche Stelle werden gezählt und im Ergebnis ausgewiesen.
-//
-// Eine Stelle gilt als gedeckt, wenn ein Befund derselben Datei höchstens cLineWindow Zeilen von ihr entfernt
-// liegt (die Zeilennummer der Map ist die der aufrufenden Anweisung, ein Befund steht oft am Ausdruck davor oder
-// dahinter). Befunde liefert der Aufrufer (--check bzw. get_diagnostics); die Unit liest weder Dateien noch
-// startet sie die Prüfung.
-//
-// JSON (Format 1, Zeilen ab 1):
-//   {"format": 1, "stacks": 12, "gapCount": 1, "unmatchedStacks": 4, "unmatchedBytes": 220,
-//    "omittedStacks": 0, "omittedBytes": 0,
-//    "sites": [{"state": "gap", "file": "Atlas.Core.Tracker.Export.pas", "line": 212, "routine": "…",
-//               "bytes": 96, "blocks": 2, "grown": false, "rules": []}]}
+﻿/// <summary>Leck-Rückspiel (#3840): Create-Stellen, die im Leckbericht eines Testlaufs ein Leck hinterlassen haben,
+/// ohne dass eine Prüfregel meldet.</summary>
+/// <remarks>
+/// Leck-Rückspiel (#3840): Welche Create-Stellen im Quelltext haben im Leckbericht eines Testlaufs ein Leck
+/// hinterlassen, ohne dass eine Prüfregel dort meldet? Jeder Stapel des Berichts (TLeakReportReader) wird auf seine
+/// Stelle im Quelltext des Projekts zurückgeführt: der oberste Rahmen, dessen aufgelöste Datei zum Projekt gehört
+/// und dessen Routine zur Unit dieser Datei passt (Routinen ohne eigene Zeileninfo, etwa Generika der RTL, tragen
+/// sonst die Zeile einer fremden Unit). Stapel ohne solche Stelle werden gezählt und im Ergebnis ausgewiesen.
+///
+/// Eine Stelle gilt als gedeckt, wenn ein Befund derselben Datei höchstens cLineWindow Zeilen von ihr entfernt
+/// liegt (die Zeilennummer der Map ist die der aufrufenden Anweisung, ein Befund steht oft am Ausdruck davor oder
+/// dahinter). Befunde liefert der Aufrufer (--check bzw. get_diagnostics); die Unit liest weder Dateien noch
+/// startet sie die Prüfung.
+///
+/// JSON (Format 1, Zeilen ab 1):
+///   {"format": 1, "stacks": 12, "gapCount": 1, "unmatchedStacks": 4, "unmatchedBytes": 220,
+///    "omittedStacks": 0, "omittedBytes": 0,
+///    "sites": [{"state": "gap", "file": "Atlas.Core.Tracker.Export.pas", "line": 212, "routine": "…",
+///               "bytes": 96, "blocks": 2, "grown": false, "rules": []}]}</remarks>
+unit Atlas.Common.Leaks.Gaps;
 
 interface
 

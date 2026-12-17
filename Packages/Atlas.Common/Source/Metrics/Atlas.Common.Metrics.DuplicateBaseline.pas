@@ -1,15 +1,18 @@
-﻿unit Atlas.Common.Metrics.DuplicateBaseline;
-
-// Baseline der wortgleichen Rümpfe (--check-duplicates): bekannte Gruppen mit ihren Fassungen ("Pfad:Routine").
-// Compare trennt neue Fassungen (eine neue Gruppe oder eine weitere Kopie einer bekannten) von Einträgen, die es
-// nicht mehr gibt. Beides lässt die Prüfung scheitern: Neue Kopien gehören zusammengelegt, und eine Baseline mit
-// toten Einträgen ließe eine entfernte Kopie unbemerkt wiederkommen. Die Baseline kann so nur schrumpfen.
-//
-// Format: JSON mit einer Gruppe je Zeile, nach Fingerabdruck sortiert, damit parallele Änderungen selten an
-// derselben Stelle zusammenstoßen. Zeilennummern stehen nicht darin; Verschieben einer Routine ändert nichts.
-//
-// Strukturgleiche Gruppen (#3922, --check-duplicates=structure) stehen in derselben Datei, ihr Fingerabdruck beginnt
-// mit TDuplicateBodies.cStructurePrefix; "minTokens" steht nur darin, wenn es sie gibt (Part, KeepStructure).
+﻿/// <summary>Baseline der wortgleichen Rümpfe (--check-duplicates): trennt neue Fassungen von bekannten und veralteten
+/// Einträgen.</summary>
+/// <remarks>
+/// Baseline der wortgleichen Rümpfe (--check-duplicates): bekannte Gruppen mit ihren Fassungen ("Pfad:Routine").
+/// Compare trennt neue Fassungen (eine neue Gruppe oder eine weitere Kopie einer bekannten) von Einträgen, die es
+/// nicht mehr gibt. Beides lässt die Prüfung scheitern: Neue Kopien gehören zusammengelegt, und eine Baseline mit
+/// toten Einträgen ließe eine entfernte Kopie unbemerkt wiederkommen. Die Baseline kann so nur schrumpfen.
+///
+/// Format: JSON mit einer Gruppe je Zeile, nach Fingerabdruck sortiert, damit parallele Änderungen selten an
+/// derselben Stelle zusammenstoßen. Zeilennummern stehen nicht darin; Verschieben einer Routine ändert nichts.
+///
+/// Strukturgleiche Gruppen (#3922, --check-duplicates=structure) stehen in derselben Datei, ihr Fingerabdruck beginnt
+/// mit TDuplicateBodies.cStructurePrefix; "minTokens" steht nur darin, wenn es sie gibt (Part,
+/// KeepStructure).</remarks>
+unit Atlas.Common.Metrics.DuplicateBaseline;
 
 interface
 
@@ -42,6 +45,7 @@ type
     Stale: TArray<TDuplicateBaselineGroup>;
     /// <summary>Gruppen, die ganz in der Baseline stehen.</summary>
     KnownGroups: Integer;
+    /// <summary>True, wenn es weder neue Kopien noch veraltete Einträge der Baseline gibt.</summary>
     function Clean: Boolean;
   end;
 

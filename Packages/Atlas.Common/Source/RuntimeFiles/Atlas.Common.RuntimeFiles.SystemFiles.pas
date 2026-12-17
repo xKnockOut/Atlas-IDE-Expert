@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.RuntimeFiles.SystemFiles;
-
-// Systemdateien von Windows, die ein Programm nie mitliefert (kernel32.dll, user32.dll …). Sie erscheinen weder als
-// Laufzeitdatei (#573) noch in der SBOM (#3613): Jedes Windows bringt sie mit.
+﻿/// <summary>Systemdateien von Windows, die ein Programm nie mitliefert und die daher weder als Laufzeitdatei noch in
+/// der SBOM erscheinen.</summary>
+/// <remarks>
+/// Systemdateien von Windows, die ein Programm nie mitliefert (kernel32.dll, user32.dll …). Sie erscheinen weder als
+/// Laufzeitdatei (#573) noch in der SBOM (#3613): Jedes Windows bringt sie mit.</remarks>
+unit Atlas.Common.RuntimeFiles.SystemFiles;
 
 interface
 

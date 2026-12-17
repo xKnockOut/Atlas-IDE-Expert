@@ -1,13 +1,15 @@
-﻿unit Atlas.Vcl.Options.Group;
-
-// Rahmen einer Funktion auf der Optionsseite (#890): oben der Hauptschalter
-// (Kontrollkästchen oder Zeile mit Auswahl), darunter eine Zeile mit dem Grund
-// einer Sperre („gesperrt: …“, sonst ausgeblendet), dann die Unteroptionen
-// eingerückt. Der Rahmen zeichnet nur seine Kante in der Farbe des IDE-Themas,
-// der Hintergrund des Reiters scheint durch. Die Höhe folgt dem Inhalt: Zeilen
-// stehen mit alTop untereinander, ausgeblendete (Filter) fallen heraus.
-// Welche Zeilen hineingehören und wann sie gesperrt sind, bestimmt die Seite
-// (Atlas.IDE.Base.Settings.Hosting.Page) aus Atlas.Plugin.Settings.Groups.
+﻿/// <summary>Rahmen einer Funktion auf der Optionsseite (#890): Hauptschalter, Grund einer Sperre und eingerückte
+/// Unteroptionen.</summary>
+/// <remarks>
+/// Rahmen einer Funktion auf der Optionsseite (#890): oben der Hauptschalter
+/// (Kontrollkästchen oder Zeile mit Auswahl), darunter eine Zeile mit dem Grund
+/// einer Sperre („gesperrt: …“, sonst ausgeblendet), dann die Unteroptionen
+/// eingerückt. Der Rahmen zeichnet nur seine Kante in der Farbe des IDE-Themas,
+/// der Hintergrund des Reiters scheint durch. Die Höhe folgt dem Inhalt: Zeilen
+/// stehen mit alTop untereinander, ausgeblendete (Filter) fallen heraus.
+/// Welche Zeilen hineingehören und wann sie gesperrt sind, bestimmt die Seite
+/// (Atlas.IDE.Base.Settings.Hosting.Page) aus Atlas.Plugin.Settings.Groups.</remarks>
+unit Atlas.Vcl.Options.Group;
 
 interface
 
@@ -29,6 +31,7 @@ type
     FReason: TLabel;
     FAdjusting: Boolean;
     FNextTop: Integer;
+    /// <summary>Höhe aller sichtbaren Zeilen samt Rändern und Innenabstand in Gerätepixeln.</summary>
     function ContentHeight: Integer;
   protected
     procedure Paint; override;
@@ -47,6 +50,8 @@ type
     property Master: TControl read FMaster;
     /// <summary>Registry-Name des Hauptschalters.</summary>
     property MasterName: string read FMasterName;
+    /// <summary>Zeile mit dem Grund der Sperre („gesperrt: …“); ausgeblendet, solange ShowReason '' setzt. Gehört dem
+    /// Rahmen.</summary>
     property Reason: TLabel read FReason;
   end;
 

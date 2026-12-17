@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.DelphiVersions.Supported;
-
-// Unterstützte Delphi-Versionen eines Projekts (versions.minimum, #574): Die Einstellung nennt die älteste Version
-// ("12", "10.4", "XE7", "Delphi 11", "2009"), wie bei delphiVersion auch als BDS-Version der Registry ("23.0" für
-// Delphi 12) oder als Compilerversion ab Delphi 13 ("37.0"); unterstützt ist alles ab ihr.
-// Samples liefert die Compilerversionen, gegen die ein Versionszweig auf „immer gleich“ geprüft wird: alle
-// bekannten Versionen ab der ältesten und dazu eine ferne künftige, damit {$IF CompilerVersion < 40} nicht als
-// immer wahr gilt, nur weil Atlas noch keine neuere Version kennt.
+﻿/// <summary>Unterstützte Delphi-Versionen eines Projekts aus versions.minimum (#574): liest die Angabe in allen
+/// üblichen Schreibweisen.</summary>
+/// <remarks>
+/// Unterstützte Delphi-Versionen eines Projekts (versions.minimum, #574): Die Einstellung nennt die älteste Version
+/// ("12", "10.4", "XE7", "Delphi 11", "2009"), wie bei delphiVersion auch als BDS-Version der Registry ("23.0" für
+/// Delphi 12) oder als Compilerversion ab Delphi 13 ("37.0"); unterstützt ist alles ab ihr.
+/// Samples liefert die Compilerversionen, gegen die ein Versionszweig auf „immer gleich“ geprüft wird: alle
+/// bekannten Versionen ab der ältesten und dazu eine ferne künftige, damit {$IF CompilerVersion &lt; 40} nicht als
+/// immer wahr gilt, nur weil Atlas noch keine neuere Version kennt.</remarks>
+unit Atlas.Common.DelphiVersions.Supported;
 
 interface
 

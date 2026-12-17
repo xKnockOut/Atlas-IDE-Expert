@@ -1,16 +1,18 @@
-﻿unit Atlas.Windows.Projects.Adapters.DelphiInstallation;
-
-// Bibliothekspfade einer Delphi-Installation aus der Registry.
-//
-//   HKCU\Software\Embarcadero\BDS\<Version>\Library\<Plattform>\Search Path
-//   HKCU\Software\Embarcadero\BDS\<Version>\Library\<Plattform>\Browsing Path
-//   HKCU\Software\Embarcadero\BDS\<Version>\Environment Variables
-//   HKLM\SOFTWARE\(WOW6432Node\)Embarcadero\BDS\<Version>\RootDir
-//
-// Verweise wie $(BDSLIB) und $(Platform) werden aufgelöst. Variablen aus
-// "Environment Variables" haben Vorrang vor den eingebauten, die
-// Umgebungsvariablen des Prozesses gelten zuletzt.
-// Beispiele für Versionen: 23.0 = Delphi 12, 37.0 = Delphi 13.
+﻿/// <summary>Bibliotheks- und Suchpfade sowie Umgebungsvariablen einer Delphi-Installation aus der Registry unter
+/// Windows.</summary>
+/// <remarks>
+/// Bibliothekspfade einer Delphi-Installation aus der Registry.
+///
+///   HKCU\Software\Embarcadero\BDS\&lt;Version&gt;\Library\&lt;Plattform&gt;\Search Path
+///   HKCU\Software\Embarcadero\BDS\&lt;Version&gt;\Library\&lt;Plattform&gt;\Browsing Path
+///   HKCU\Software\Embarcadero\BDS\&lt;Version&gt;\Environment Variables
+///   HKLM\SOFTWARE\(WOW6432Node\)Embarcadero\BDS\&lt;Version&gt;\RootDir
+///
+/// Verweise wie $(BDSLIB) und $(Platform) werden aufgelöst. Variablen aus
+/// "Environment Variables" haben Vorrang vor den eingebauten, die
+/// Umgebungsvariablen des Prozesses gelten zuletzt.
+/// Beispiele für Versionen: 23.0 = Delphi 12, 37.0 = Delphi 13.</remarks>
+unit Atlas.Windows.Projects.Adapters.DelphiInstallation;
 
 interface
 
@@ -25,8 +27,14 @@ type
     FVersion: string;
     FRootDir: string;
     FVariables: TArray<TPair<string, string>>;
+    /// <summary>Liest die Pfadliste AValueName („Search Path“, „Browsing Path“) unter Library\APlatform der Version aus
+    /// HKCU, mit aufgelösten Variablen und normalisiert; leer, wenn Schlüssel oder Wert fehlen.</summary>
     function ReadPaths(const APlatform, AValueName: string): TArray<string>;
+    /// <summary>Löst $(…)-Variablen in AText mit den Variablen der Installation und $(Platform) = APlatform auf,
+    /// höchstens drei Durchgänge für verschachtelte Variablen.</summary>
     function ExpandFor(const AText, APlatform: string): string;
+    /// <summary>Sammelt die Variablen der Installation: zuerst die benutzerdefinierten der IDE (Vorrang), dann BDS,
+    /// BDSBIN, BDSLIB und weitere aus RootDir und Version.</summary>
     procedure LoadVariables;
   public
     /// <summary>Installierte Versionen (z. B. "37.0"), aufsteigend sortiert.</summary>
@@ -36,10 +44,16 @@ type
     /// <summary>EProjectError, wenn die Version nicht installiert ist.</summary>
     constructor Create(const AVersion: string);
     { ILibraryPathProvider }
+    /// <inheritdoc/>
     function LibraryPaths(const APlatform: string): TArray<string>;
+    /// <inheritdoc/>
     function BrowsingPaths(const APlatform: string): TArray<string>;
+    /// <inheritdoc/>
     function Variables: TArray<TPair<string, string>>;
+    /// <summary>BDS-Version der Installation, etwa „23.0“ (Schlüssel unter HKCU\Software\Embarcadero\BDS).</summary>
     property Version: string read FVersion;
+    /// <summary>Installationsordner der Version aus der Registry, ohne abschließenden Trenner; nie leer, weil Create
+    /// ohne Installation mit EProjectError endet.</summary>
     property RootDir: string read FRootDir;
   end;
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Licenses.SpdxIds;
-
-// Erzeugt von Tools/Update-LicenseData.ps1 (#3614); nicht von Hand ändern.
-// Kennungen der SPDX-Lizenzliste (https://spdx.org/licenses/, Daten: github.com/spdx/license-list-data, Stand
-// 2026-11-25) und der Lizenzausnahmen, nach Kleinschreibung sortiert. Auch veraltete Kennungen
-// (GPL-2.0, GPL-2.0+) stehen drin: Sie sind gültig, nur nicht mehr empfohlen.
+﻿/// <summary>Kennungen der SPDX-Lizenzliste und der Lizenzausnahmen (#3614), erzeugt von
+/// Tools/Update-LicenseData.ps1.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-LicenseData.ps1 (#3614); nicht von Hand ändern.
+/// Kennungen der SPDX-Lizenzliste (https://spdx.org/licenses/, Daten: github.com/spdx/license-list-data, Stand
+/// 2026-11-25) und der Lizenzausnahmen, nach Kleinschreibung sortiert. Auch veraltete Kennungen
+/// (GPL-2.0, GPL-2.0+) stehen drin: Sie sind gültig, nur nicht mehr empfohlen.</remarks>
+unit Atlas.Common.Licenses.SpdxIds;
 
 interface
 

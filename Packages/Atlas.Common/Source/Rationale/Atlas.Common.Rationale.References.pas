@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Rationale.References;
-
-// Verweise im Text einer Begründung (#1123): ADR-0007, ADR 7 bzw. ADR7 auf
-// eine Architekturentscheidung, #312 auf ein Issue, http(s)-Adressen. Ein
-// Verweis beginnt und endet nicht mitten in einem Bezeichner und nicht neben
-// &, # oder $ (&#312;, $1F). AdrFile sucht die Datei zur Nummer im ADR-Ordner.
+﻿/// <summary>Findet Verweise im Text einer Begründung (#1123): ADR-Nummern, Issues und http(s)-Adressen.</summary>
+/// <remarks>
+/// Verweise im Text einer Begründung (#1123): ADR-0007, ADR 7 bzw. ADR7 auf
+/// eine Architekturentscheidung, #312 auf ein Issue, http(s)-Adressen. Ein
+/// Verweis beginnt und endet nicht mitten in einem Bezeichner und nicht neben
+/// &amp;, # oder $ (&amp;#312;, $1F). AdrFile sucht die Datei zur Nummer im ADR-Ordner.</remarks>
+unit Atlas.Common.Rationale.References;
 
 interface
 

@@ -1,22 +1,24 @@
-﻿unit Atlas.Common.Dfm.DataFieldNames;
-
-// Feld- und Parameternamen in FieldByName('…'), FindField('…') und
-// ParamByName('…') (#461): den Aufruf am Cursor in einer Zeile erkennen, die
-// Namen der Datenmenge aus der Formulardatei sammeln und die SELECT-Liste einer
-// Anweisung in Spaltennamen zerlegen.
-//
-// Quellen in dieser Reihenfolge: persistente Felder (Kindobjekte mit
-// FieldName), Spalten der SQL-Anweisung aus SQL.Strings bzw. CommandText
-// (Aliasnamen gelten, bei * keine Spalten, solange es keinen Schema-Cache gibt,
-// #462); für ParamByName die :Platzhalter der Anweisung und die Einträge der
-// Params-, Parameters- bzw. ParamData-Sammlung. Ohne Formulardatei oder ohne
-// Datenmenge darin gibt es keine Namen: Zur Laufzeit erzeugte Datenmengen
-// bekommen keinen geratenen Vorschlag.
-//
-// Datenmengen anderer Datenmodule ("DM.qryOrders"): Die globale Variable DM
-// wird im Index gesucht; die Formulardatei ihrer Unit liefert die Namen. In der
-// eigenen Unit gilt "frmOrders.qryOrders", wenn frmOrders das Wurzelobjekt der
-// eigenen Formulardatei ist.
+﻿/// <summary>Feld- und Parameternamen in FieldByName, FindField und ParamByName (#461): Aufruf am Cursor erkennen und
+/// passende Namen sammeln.</summary>
+/// <remarks>
+/// Feld- und Parameternamen in FieldByName('…'), FindField('…') und
+/// ParamByName('…') (#461): den Aufruf am Cursor in einer Zeile erkennen, die
+/// Namen der Datenmenge aus der Formulardatei sammeln und die SELECT-Liste einer
+/// Anweisung in Spaltennamen zerlegen.
+///
+/// Quellen in dieser Reihenfolge: persistente Felder (Kindobjekte mit
+/// FieldName), Spalten der SQL-Anweisung aus SQL.Strings bzw. CommandText
+/// (Aliasnamen gelten, bei * keine Spalten, solange es keinen Schema-Cache gibt,
+/// #462); für ParamByName die :Platzhalter der Anweisung und die Einträge der
+/// Params-, Parameters- bzw. ParamData-Sammlung. Ohne Formulardatei oder ohne
+/// Datenmenge darin gibt es keine Namen: Zur Laufzeit erzeugte Datenmengen
+/// bekommen keinen geratenen Vorschlag.
+///
+/// Datenmengen anderer Datenmodule ("DM.qryOrders"): Die globale Variable DM
+/// wird im Index gesucht; die Formulardatei ihrer Unit liefert die Namen. In der
+/// eigenen Unit gilt "frmOrders.qryOrders", wenn frmOrders das Wurzelobjekt der
+/// eigenen Formulardatei ist.</remarks>
+unit Atlas.Common.Dfm.DataFieldNames;
 
 interface
 
@@ -66,6 +68,7 @@ type
     /// <summary>nil ohne Index.</summary>
     Index: ISymbolIndex;
     ReadText: TDataTextReader;
+    /// <summary>Fasst die Felder zusammen; AIndex darf nil sein, AReadText wird nur gemerkt.</summary>
     class function Create(const AText, AFileName: string; const AIndex: ISymbolIndex;
       const AReadText: TDataTextReader): TDataLookupSource; static;
   end;
@@ -80,8 +83,9 @@ type
     /// "T.Spalte"; Ausdrücke ohne Alias entfallen. AStar: Die Liste enthält * oder T.*.</summary>
     class function SelectColumns(const ASql: string; out AStar: Boolean): TArray<string>; static;
     /// <summary>Spaltennamen der ersten SELECT-Liste, wenn sie sicher feststehen (#3399): Die Anweisung beginnt mit
-    /// SELECT, ist eine einzige, hat weder Makros (&amp;Name, !Name) noch Escape-Folgen ({fn …}), kein * und keinen Eintrag
-    /// ohne Namen oder Alias. Sonst False: Der Name einer Spalte ohne Alias hängt vom Datenbanksystem ab.</summary>
+    /// SELECT, ist eine einzige, hat weder Makros (&amp;Name, !Name) noch Escape-Folgen ({fn …}), kein * und keinen
+    /// Eintrag ohne Namen oder Alias. Sonst False: Der Name einer Spalte ohne Alias hängt vom Datenbanksystem
+    /// ab.</summary>
     class function SelectedColumns(const ASql: string; out AColumns: TArray<string>): Boolean; static;
     /// <summary>Namen für ADataSet aus der Formulardatei, ohne Doppelte. ASql ist die SQL-Anweisung der
     /// Datenmenge ('' ohne). AFound: Die Datenmenge steht in der Formulardatei.</summary>

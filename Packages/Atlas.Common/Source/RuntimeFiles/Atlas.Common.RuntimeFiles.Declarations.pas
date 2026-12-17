@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.RuntimeFiles.Declarations;
-
-// Bibliotheken, die eine Unit zur Laufzeit lädt (#573, #3613), aus ihren Token:
-//
-//   function Foo: Integer; external 'bar.dll';   external mit festem Bibliotheksnamen
-//   LoadLibrary('libeay32.dll')                  LoadLibrary, SafeLoadLibrary und Abwandlungen mit Literal,
-//   LoadLibrary(PChar('libeay32'))               auch mit einer Typumwandlung davor
-//
-// Namen aus Konstanten oder Ausdrücken bleiben unberücksichtigt: Atlas rät sie nicht. Das Ergebnis nennt nur
-// Dateinamen mit der Endung .dll (ohne Endung ergänzt Windows .dll), keine Pfade und keine Systemdateien.
+﻿/// <summary>Bibliotheken, die eine Unit zur Laufzeit lädt (#573, #3613), aus external-Deklarationen und LoadLibrary mit
+/// Literal.</summary>
+/// <remarks>
+/// Bibliotheken, die eine Unit zur Laufzeit lädt (#573, #3613), aus ihren Token:
+///
+///   function Foo: Integer; external 'bar.dll';   external mit festem Bibliotheksnamen
+///   LoadLibrary('libeay32.dll')                  LoadLibrary, SafeLoadLibrary und Abwandlungen mit Literal,
+///   LoadLibrary(PChar('libeay32'))               auch mit einer Typumwandlung davor
+///
+/// Namen aus Konstanten oder Ausdrücken bleiben unberücksichtigt: Atlas rät sie nicht. Das Ergebnis nennt nur
+/// Dateinamen mit der Endung .dll (ohne Endung ergänzt Windows .dll), keine Pfade und keine Systemdateien.</remarks>
+unit Atlas.Common.RuntimeFiles.Declarations;
 
 interface
 

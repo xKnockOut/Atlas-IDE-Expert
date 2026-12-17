@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Leaks.Internals.CreateScan;
-
-// Stellen „TKlasse.Create…“ einer Unit für die Leck-Kandidaten (#1875), mit
-// dem, was der Text um die Stelle hergibt: Zuweisung an wen, Argument,
-// Rückgabe, Owner im Konstruktor; dazu je Routine die freigegebenen Namen
-// (X.Free, X.DisposeOf, X.Destroy, FreeAndNil(X)) und die als Result
-// zurückgegebenen, über alle Destruktoren der Unit die freigegebenen Felder.
-// Eine Routine reicht von ihrer Kopfzeile bis zur nächsten benannten Routine.
+﻿/// <summary>Findet die Stellen „TKlasse.Create…“ einer Unit mit Zuweisung, Argument, Rückgabe und Owner für die
+/// Leck-Kandidaten (#1875).</summary>
+/// <remarks>
+/// Stellen „TKlasse.Create…“ einer Unit für die Leck-Kandidaten (#1875), mit
+/// dem, was der Text um die Stelle hergibt: Zuweisung an wen, Argument,
+/// Rückgabe, Owner im Konstruktor; dazu je Routine die freigegebenen Namen
+/// (X.Free, X.DisposeOf, X.Destroy, FreeAndNil(X)) und die als Result
+/// zurückgegebenen, über alle Destruktoren der Unit die freigegebenen Felder.
+/// Eine Routine reicht von ihrer Kopfzeile bis zur nächsten benannten Routine.</remarks>
+unit Atlas.Common.Leaks.Internals.CreateScan;
 
 interface
 
@@ -49,20 +51,39 @@ type
     FText: string;
     FTokens: TArray<TPascalToken>;
     FRoutines: TArray<TRoutine>;
+    /// <summary>True, wenn Token AIndex existiert und AText ist (Groß-/Kleinschreibung egal); außerhalb der Token
+    /// False.</summary>
     function TokenIs(AIndex: Integer; const AText: string): Boolean;
+    /// <summary>True, wenn Token AIndex existiert und ein Bezeichner ist.</summary>
     function IsName(AIndex: Integer): Boolean;
+    /// <summary>Text von Token AIndex in Kleinbuchstaben ohne &amp;-Präfix; '' außerhalb der Token.</summary>
     function LowerAt(AIndex: Integer): string;
+    /// <summary>Sammelt alle Routinen (Kopf mit procedure, function, constructor oder destructor) mit vollem Namen und
+    /// liest je Rumpf, was sie freigeben und zurückgeben; Freigaben der Destruktoren landen in
+    /// FreedInDestructors.</summary>
     procedure ReadRoutines;
+    /// <summary>Merkt in ARoutine bis Token ALast die freigegebenen Namen (X.Free, X.DisposeOf, X.Destroy, FreeAndNil)
+    /// und die mit „Result := X;“ zurückgegebenen, in Kleinbuchstaben.</summary>
     procedure ReadRoutineBody(var ARoutine: TRoutine; ALast: Integer);
+    /// <summary>Index der Routine, in der Token AIndex steht (letzte, die davor beginnt); -1 vor der ersten.</summary>
     function RoutineAt(AIndex: Integer): Integer;
+    /// <summary>Erstes Token der Punktkette, die bei AIndex endet (Self.FListe.Create beginnt bei Self).</summary>
     function FirstOfChain(AIndex: Integer): Integer;
+    /// <summary>Liest die Stelle „TKlasse.Create…“ bei Token AIndex mit Owner, Verwendung und Routine; False für
+    /// Konstruktor-Köpfe und „raise E….Create“.</summary>
     function ReadSite(AIndex: Integer; out ASite: TLeakCreateSite): Boolean;
+    /// <summary>Bestimmt, wie das Ergebnis vor Token AFirst verwendet wird: Zuweisung (mit Ziel, ob Feld, Result =
+    /// Rückgabe), Exit(…), Argument oder Anweisung.</summary>
     procedure ReadUse(AFirst: Integer; var ASite: TLeakCreateSite);
+    /// <summary>True, wenn bei AIndex eine Klammer mit einem Owner-Namen als erstem Argument beginnt (Self,
+    /// Application, …owner…).</summary>
     function OwnerArgument(AIndex: Integer): Boolean;
   public
     Sites: TArray<TLeakCreateSite>;
     /// <summary>Namen, die ein Destruktor der Unit freigibt, in Kleinbuchstaben.</summary>
     FreedInDestructors: TArray<string>;
+    /// <summary>Durchsucht AText ohne Kommentare und Direktiven nach Stellen „K.Create…“ für die Klassen AClassNames
+    /// (genaue Schreibweise) und liefert sie mit den Routinen der Unit.</summary>
     class function Run(const AText: string; const AClassNames: TArray<string>): TLeakCreateScan; static;
     /// <summary>Gibt ein Destruktor der Unit AName frei?</summary>
     function DestructorFrees(const AName: string): Boolean;

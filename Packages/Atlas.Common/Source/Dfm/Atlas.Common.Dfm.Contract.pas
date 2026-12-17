@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Dfm.Contract;
-
-// Contract des Platform-Features Dfm (#44): Baum einer Text-DFM bzw. -FMX.
-// Positionen wie im LSP: Zeile und Spalte ab 0, Spalte in UTF-16-Codeeinheiten.
+﻿/// <summary>Contract des Platform-Features Dfm (#44): Baum einer Text-DFM bzw. -FMX mit Positionen wie im
+/// LSP.</summary>
+/// <remarks>
+/// Contract des Platform-Features Dfm (#44): Baum einer Text-DFM bzw. -FMX.
+/// Positionen wie im LSP: Zeile und Spalte ab 0, Spalte in UTF-16-Codeeinheiten.</remarks>
+unit Atlas.Common.Dfm.Contract;
 
 interface
 
@@ -44,10 +46,12 @@ type
     /// <summary>Vom Schlüsselwort bis zum zugehörigen end.</summary>
     Range: TTextRange;
     Properties: TArray<TDfmProperty>;
+    /// <summary>Legt die leere Liste Children an; sie besitzt die Kindobjekte.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Dieses Objekt oder das erste darunter (Tiefensuche) mit dem Namen AName; nil ohne.</summary>
     function FindNamed(const AName: string): TDfmObject;
+    /// <summary>Unterobjekte in Dateireihenfolge; die Liste besitzt sie und gibt sie mit diesem Objekt frei.</summary>
     property Children: TObjectList<TDfmObject> read FChildren;
   end;
 

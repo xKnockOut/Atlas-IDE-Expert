@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Monitor.Runs;
-
-// Läufe des Prüffensters von AtlasMonitor (#1900): je Ziel ein Lauf von AtlasServer als Kindprozess, nacheinander,
-// damit nicht mehrere Symbolindizes gleichzeitig Speicher belegen. Die Warteschlange hält Zustand, Fortschritt
-// (aus der Statusdatei des Kindprozesses), Exit-Code und Befunde je Ziel und liefert die Texte für die Liste. Ohne
-// VCL und Windows; den Prozess startet und beendet die Oberfläche über den Windows-Adapter.
+﻿/// <summary>Läufe des Prüffensters von AtlasMonitor (#1900): Warteschlange mit einem AtlasServer-Lauf je Ziel,
+/// nacheinander.</summary>
+/// <remarks>
+/// Läufe des Prüffensters von AtlasMonitor (#1900): je Ziel ein Lauf von AtlasServer als Kindprozess, nacheinander,
+/// damit nicht mehrere Symbolindizes gleichzeitig Speicher belegen. Die Warteschlange hält Zustand, Fortschritt
+/// (aus der Statusdatei des Kindprozesses), Exit-Code und Befunde je Ziel und liefert die Texte für die Liste. Ohne
+/// VCL und Windows; den Prozess startet und beendet die Oberfläche über den Windows-Adapter.</remarks>
+unit Atlas.Common.Monitor.Runs;
 
 interface
 
@@ -52,7 +54,9 @@ type
     class function Create(ACommand: TMonitorCommand; const ATargets: TArray<string>): TMonitorRunQueue; static;
     /// <summary>Nächster wartender Lauf; -1, wenn keiner wartet oder einer läuft.</summary>
     function NextIndex: Integer;
+    /// <summary>Index des laufenden Laufs; -1, wenn keiner läuft.</summary>
     function RunningIndex: Integer;
+    /// <summary>True, solange ein Lauf wartet oder läuft.</summary>
     function Busy: Boolean;
     /// <summary>Wartende und laufende Läufe gelten als abgebrochen.</summary>
     procedure CancelAll;

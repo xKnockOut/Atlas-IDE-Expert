@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.History.Commits;
-
-// Commits der Symbolgeschichte (#2641) zerlegen: erste Zeile der Nachricht, Issue-Kennungen, Datei und Einführung
-// aus dem Unterschied von git log -L.
-// - Kennungen ohne Einstellungen des Plugins: GitHub „#123“ und „owner/repo#123“ mit denselben Wortgrenzen wie
-//   im Plugin (nicht nach „&“, nicht vor oder nach „#“/„$“, damit „&#123;“ und „#13#10“ keine Issues sind) und
-//   ein Kürzel „ABC-123“ am Anfang der Nachricht (Commit-Präfix wie issues.commitPattern). Ein freies Kürzel mitten
-//   im Text würde „UTF-8“ treffen.
-// - Datei: „+++ b/<Pfad>“ im Unterschied, der Name in diesem Commit.
-// - Commits mit Unterschied aus git log -L (cLineLogFormat), geänderte Dateien aus git show --name-status.
-// - Einführung: Der Bereich war im Stand davor leer („@@ -0,0 …“ bzw. „@@ -57,0 …“, eingefügt in eine bestehende
-//   Datei) und der Commit löscht keine Zeile darin.
+﻿/// <summary>Zerlegt Commits der Symbolgeschichte (#2641): erste Zeile der Nachricht, Issue-Kennungen, Datei und
+/// Einführung.</summary>
+/// <remarks>
+/// Commits der Symbolgeschichte (#2641) zerlegen: erste Zeile der Nachricht, Issue-Kennungen, Datei und Einführung
+/// aus dem Unterschied von git log -L.
+/// - Kennungen ohne Einstellungen des Plugins: GitHub „#123“ und „owner/repo#123“ mit denselben Wortgrenzen wie
+///   im Plugin (nicht nach „&amp;“, nicht vor oder nach „#“/„$“, damit „&amp;#123;“ und „#13#10“ keine Issues sind) und
+///   ein Kürzel „ABC-123“ am Anfang der Nachricht (Commit-Präfix wie issues.commitPattern). Ein freies Kürzel mitten
+///   im Text würde „UTF-8“ treffen.
+/// - Datei: „+++ b/&lt;Pfad&gt;“ im Unterschied, der Name in diesem Commit.
+/// - Commits mit Unterschied aus git log -L (cLineLogFormat), geänderte Dateien aus git show --name-status.
+/// - Einführung: Der Bereich war im Stand davor leer („@@ -0,0 …“ bzw. „@@ -57,0 …“, eingefügt in eine bestehende
+///   Datei) und der Commit löscht keine Zeile darin.</remarks>
+unit Atlas.Common.History.Commits;
 
 interface
 

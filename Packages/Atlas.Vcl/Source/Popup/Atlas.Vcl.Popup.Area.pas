@@ -1,7 +1,9 @@
-﻿unit Atlas.Vcl.Popup.Area;
-
-// Wo Atlas-Popups ohne eigenen Anker erscheinen (#2929): das aktive Formular, sonst das Hauptfenster, sonst der
-// Arbeitsbereich des Bildschirms. TAtlasIdeHost.PopupArea und PopupAnchor reichen hierher weiter.
+﻿/// <summary>Bestimmt, wo Atlas-Popups ohne eigenen Anker erscheinen: aktives Formular, sonst Hauptfenster, sonst
+/// Arbeitsbereich (#2929).</summary>
+/// <remarks>
+/// Wo Atlas-Popups ohne eigenen Anker erscheinen (#2929): das aktive Formular, sonst das Hauptfenster, sonst der
+/// Arbeitsbereich des Bildschirms. TAtlasIdeHost.PopupArea und PopupAnchor reichen hierher weiter.</remarks>
+unit Atlas.Vcl.Popup.Area;
 
 interface
 

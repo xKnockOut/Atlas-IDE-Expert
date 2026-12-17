@@ -1,22 +1,23 @@
-﻿unit Atlas.Vcl.Controls.ListBox;
-
-// Liste (TListBox) für Atlas-Fenster, die beim Neuzeichnen nicht flackert.
-// Unter dem Thema der IDE hängt an jeder TListBox ein Stil. Der zeichnet die
-// ganze Liste neu, sobald sie den Fokus bekommt oder verliert (Klick in die
-// Liste, Sprung in den Editor nach der Auswahl), und füllt dabei zuerst die
-// ganze Fläche in der Grundfarbe; danach kommen die Zeilen: Die Liste blitzt
-// kurz leer auf.
-// TAtlasListBox beantwortet WM_ERASEBKGND selbst, bevor der Stil es sieht
-// (WndProc), und füllt nur die Fläche, auf die keine Zeile kommt: unter der
-// letzten Zeile, ohne Zeilen die ganze Liste. Die Zeilen malen ihr Rechteck
-// selbst ganz aus. So wird nichts doppelt gemalt, mit oder ohne Puffer, und
-// die Liste hängt nicht davon ab, ob und wie die VCL in einen Puffer löscht.
-// Gefüllt wird mit dem Pinsel, mit dem die Liste ihre Zeilen malt: Windows
-// fragt ihn per CN_CTLCOLORLISTBOX ab, unter dem Thema der IDE antwortet der
-// Stil (scListBox), ohne Stil die Liste mit Color. Der eigene Pinsel (Color)
-// war unter dem dunklen Thema die Systemfarbe des Fensters, also weiß. Nur
-// eine Liste ohne seClient in StyleElements (ihr Besitzer malt die Fläche
-// selbst in Color) behält den eigenen Pinsel.
+﻿/// <summary>TListBox für Atlas-Fenster, die beim Wechsel des Fokus unter dem Thema der IDE nicht flackert.</summary>
+/// <remarks>
+/// Liste (TListBox) für Atlas-Fenster, die beim Neuzeichnen nicht flackert.
+/// Unter dem Thema der IDE hängt an jeder TListBox ein Stil. Der zeichnet die
+/// ganze Liste neu, sobald sie den Fokus bekommt oder verliert (Klick in die
+/// Liste, Sprung in den Editor nach der Auswahl), und füllt dabei zuerst die
+/// ganze Fläche in der Grundfarbe; danach kommen die Zeilen: Die Liste blitzt
+/// kurz leer auf.
+/// TAtlasListBox beantwortet WM_ERASEBKGND selbst, bevor der Stil es sieht
+/// (WndProc), und füllt nur die Fläche, auf die keine Zeile kommt: unter der
+/// letzten Zeile, ohne Zeilen die ganze Liste. Die Zeilen malen ihr Rechteck
+/// selbst ganz aus. So wird nichts doppelt gemalt, mit oder ohne Puffer, und
+/// die Liste hängt nicht davon ab, ob und wie die VCL in einen Puffer löscht.
+/// Gefüllt wird mit dem Pinsel, mit dem die Liste ihre Zeilen malt: Windows
+/// fragt ihn per CN_CTLCOLORLISTBOX ab, unter dem Thema der IDE antwortet der
+/// Stil (scListBox), ohne Stil die Liste mit Color. Der eigene Pinsel (Color)
+/// war unter dem dunklen Thema die Systemfarbe des Fensters, also weiß. Nur
+/// eine Liste ohne seClient in StyleElements (ihr Besitzer malt die Fläche
+/// selbst in Color) behält den eigenen Pinsel.</remarks>
+unit Atlas.Vcl.Controls.ListBox;
 
 interface
 
@@ -30,6 +31,8 @@ uses
 type
   TAtlasListBox = class(TListBox)
   private
+    /// <summary>Füllt auf ADC nur die Fläche unter der letzten Zeile (FreeArea) mit dem Pinsel der Zeilen; die Zeilen
+    /// selbst bleiben stehen, daher kein Flackern.</summary>
     procedure EraseOutsideRows(ADC: HDC);
     /// <summary>Pinsel der Zeilen: der des Stils bzw. ohne Stil der Liste; ohne seClient der eigene.</summary>
     function RowBrush(ADC: HDC): HBRUSH;

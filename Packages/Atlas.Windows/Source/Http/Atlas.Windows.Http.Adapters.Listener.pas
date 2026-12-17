@@ -1,7 +1,10 @@
-﻿unit Atlas.Windows.Http.Adapters.Listener;
-
-// Platform-Feature "Http" für Windows (#2429): Gegenstück zu Atlas.Linux.Http.Adapters.Listener. Lauschender TCP-Socket nur an
-// 127.0.0.1 für THttpServer (Contract in Atlas.Common.Http.Contract) über Winsock; Warten mit select.
+﻿/// <summary>Lauschender TCP-Socket nur an 127.0.0.1 für THttpServer unter Windows über Winsock (Platform-Feature Http,
+/// #2429).</summary>
+/// <remarks>
+/// Platform-Feature "Http" für Windows (#2429): Gegenstück zu Atlas.Linux.Http.Adapters.Listener. Lauschender
+/// TCP-Socket nur an 127.0.0.1 für THttpServer (Contract in Atlas.Common.Http.Contract) über Winsock; Warten mit
+/// select.</remarks>
+unit Atlas.Windows.Http.Adapters.Listener;
 
 interface
 

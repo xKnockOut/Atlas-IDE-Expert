@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Hotspots.Contract;
-
-// Contract des Features Hotspots (#1354): Änderungshäufigkeit aus der
-// Versionsverwaltung mal Komplexität aus den Metriken (#66), dazu die
-// Änderungskopplung (Dateien, die fast immer zusammen geändert werden, ohne
-// uses-Kante zwischen ihnen).
-//
-// IHotspotVcs ist die Sicht des Features auf die Versionsverwaltung. Der Host
-// (Core.Hotspots) setzt sie mit git bzw. svn um; das Feature selbst startet
-// keine Prozesse. Pfade in THotspotCommit sind relativ zur Wurzel der
-// Arbeitskopie mit "/", Zeitpunkte in UTC.
+﻿/// <summary>Contract des Features Hotspots (#1354): Änderungshäufigkeit mal Komplexität und
+/// Änderungskopplung.</summary>
+/// <remarks>
+/// Contract des Features Hotspots (#1354): Änderungshäufigkeit aus der
+/// Versionsverwaltung mal Komplexität aus den Metriken (#66), dazu die
+/// Änderungskopplung (Dateien, die fast immer zusammen geändert werden, ohne
+/// uses-Kante zwischen ihnen).
+///
+/// IHotspotVcs ist die Sicht des Features auf die Versionsverwaltung. Der Host
+/// (Core.Hotspots) setzt sie mit git bzw. svn um; das Feature selbst startet
+/// keine Prozesse. Pfade in THotspotCommit sind relativ zur Wurzel der
+/// Arbeitskopie mit "/", Zeitpunkte in UTC.</remarks>
+unit Atlas.Common.Hotspots.Contract;
 
 interface
 
@@ -44,6 +46,8 @@ type
     /// <summary>Hinzugefügte und gelöschte Zeilen; -1 unbekannt (Binärdatei, SVN-Log).</summary>
     Added: Integer;
     Deleted: Integer;
+    /// <summary>Baut einen Eintrag aus den Feldwerten; AOldPath ist '' außer bei Umbenennungen, AAdded/ADeleted -1 für
+    /// unbekannt.</summary>
     class function Make(const APath, AOldPath: string; AKind: THotspotChangeKind;
       AAdded, ADeleted: Integer): THotspotFileChange; static;
   end;
@@ -76,6 +80,7 @@ type
   /// einem Arbeitsthread aufrufen.</summary>
   IHotspotVcs = interface
     ['{6C3E8F21-4B7A-4D95-A2C1-8E0F5B3D9A74}']
+    /// <summary>Art der Versionsverwaltung (Git oder Svn) dieser Umsetzung.</summary>
     function Kind: THotspotVcsKind;
     /// <summary>Wurzel der Arbeitskopie ohne abschließenden Trenner.</summary>
     function Root: string;
@@ -110,6 +115,8 @@ type
     TrendCandidates: Integer;
     /// <summary>Abstand für den Trend in Monaten (Vorgabe 3).</summary>
     TrendMonths: Integer;
+    /// <summary>Vorgaben: 12 Monate, mindestens 5 gemeinsame Commits und Quote 0,7 für die Kopplung, Commits mit mehr
+    /// als 50 Dateien übergehen, je 50 Methoden- und Trend-Kandidaten, Trend über 3 Monate.</summary>
     class function Default: THotspotOptions; static;
   end;
 
@@ -123,6 +130,8 @@ type
     class function TrendOf(const AKey: string): THotspotTrend; static;
     /// <summary>"unit" oder "method".</summary>
     class function LevelKey(ALevel: THotspotLevel): string; static;
+    /// <summary>Gegenstück zu LevelKey ohne Groß-/Kleinschreibung; '' gilt als "unit". Bei unbekanntem Schlüssel False
+    /// und ALevel = Units.</summary>
     class function TryLevelOf(const AKey: string; out ALevel: THotspotLevel): Boolean; static;
   end;
 
