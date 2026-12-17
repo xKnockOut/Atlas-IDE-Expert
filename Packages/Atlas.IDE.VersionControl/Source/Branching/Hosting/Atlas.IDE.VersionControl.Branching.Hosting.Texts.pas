@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.VersionControl.Branching.Hosting.Texts;
-
-// Ansichtstexte von „Branch anlegen“ (#1288, #1905) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Ansichtstexte von „Branch anlegen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Ansichtstexte von „Branch anlegen“ (#1288, #1905) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.VersionControl.Branching.Hosting.Texts;
 
 interface
 
@@ -28,6 +29,7 @@ type
 
   TAtlasVcsBranchingTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasVcsBranchingTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasVcsBranchingTextId; const AArgs: array of const): string; static;

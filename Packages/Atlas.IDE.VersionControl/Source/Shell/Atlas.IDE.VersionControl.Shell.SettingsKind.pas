@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.VersionControl.Shell.SettingsKind;
-
-// Bereich „Versionsverwaltung“ (#1285): Art (vcs.provider) und Links auf die Seiten, die die
-// Anzeige steuern (Editor, Willkommensseite, Issue-Tracker); ein Link erscheint nur, wenn es die Einstellung im
-// Dialog gibt (Host.Shows).
+﻿/// <summary>Teil „Versionsverwaltung“ der Seite: Art (vcs.provider) und Links auf Einstellungen anderer
+/// Seiten.</summary>
+/// <remarks>
+/// Bereich „Versionsverwaltung“ (#1285): Art (vcs.provider) und Links auf die Seiten, die die
+/// Anzeige steuern (Editor, Willkommensseite, Issue-Tracker); ein Link erscheint nur, wenn es die Einstellung im
+/// Dialog gibt (Host.Shows).</remarks>
+unit Atlas.IDE.VersionControl.Shell.SettingsKind;
 
 interface
 
@@ -29,6 +31,8 @@ type
     FVcsLinkIssues: TButton;
     /// <summary>Verweisknopf an ALeft (logische Pixel, 96 dpi).</summary>
     function AddVcsLink(AParent: TWinControl; ALeft: Integer; ACaption: TAtlasVcsShellTextId): TButton;
+    /// <summary>Link geklickt (Sender): zeigt die Einstellung im Editor, auf der Willkommensseite bzw. im
+    /// Issue-Tracker.</summary>
     procedure VcsLinkClick(Sender: TObject);
   public
     procedure Build; override;
@@ -38,9 +42,13 @@ type
     procedure Attached(APage: TAtlasVcsSettingsOwner); override;
     /// <summary>Name der Art („Automatisch“, „Git“, „SVN“, „Aus“) zu "auto", "git", "svn", "off".</summary>
     class function VcsProviderCaption(const AProvider: string): string; static;
+    /// <summary>Auswahl der Art (vcs.provider).</summary>
     property VcsProviderChoice: TAtlasChoiceBox read FVcsProvider;
+    /// <summary>Link auf die Einstellung der Rinne im Editor.</summary>
     property VcsLinkEditor: TButton read FVcsLinkEditor;
+    /// <summary>Link auf die Einstellung der Willkommensseite.</summary>
     property VcsLinkWelcome: TButton read FVcsLinkWelcome;
+    /// <summary>Link auf die Einstellung des Issue-Trackers.</summary>
     property VcsLinkIssues: TButton read FVcsLinkIssues;
   end;
 

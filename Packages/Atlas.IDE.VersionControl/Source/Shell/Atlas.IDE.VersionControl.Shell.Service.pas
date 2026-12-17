@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.VersionControl.Shell.Service;
-
-// Dienst der Versionsverwaltung für Base und andere Module (#1891): TAtlasVcsServiceAdapter erfüllt IAtlasVcsService
-// (Atlas.IDE.Base.Foundation.VersionControl) über TAtlasIdeVcsCore. Die Composition setzt ihn bei TAtlasIdeVcs ein und
-// stellt ihn über den Scope des Moduls bereit.
+﻿/// <summary>Dienst der Versionsverwaltung für Base und andere Module: IAtlasVcsService über TAtlasIdeVcsCore.</summary>
+/// <remarks>
+/// Dienst der Versionsverwaltung für Base und andere Module (#1891): TAtlasVcsServiceAdapter erfüllt IAtlasVcsService
+/// (Atlas.IDE.Base.Foundation.VersionControl) über TAtlasIdeVcsCore. Die Composition setzt ihn bei TAtlasIdeVcs ein und
+/// stellt ihn über den Scope des Moduls bereit.</remarks>
+unit Atlas.IDE.VersionControl.Shell.Service;
 
 interface
 
@@ -16,19 +17,33 @@ type
   /// <summary>IAtlasVcsService über TAtlasIdeVcsCore.</summary>
   TAtlasVcsServiceAdapter = class(TInterfacedObject, IAtlasVcsService)
   public
+    /// <inheritdoc/>
     procedure Report(const AText: string);
+    /// <inheritdoc/>
     function Provider: TAtlasVcsProvider;
+    /// <inheritdoc/>
     function TimeoutMs: Cardinal;
+    /// <inheritdoc/>
     procedure Reload;
+    /// <inheritdoc/>
     function ForFolder(const AFolder: string; ATimeoutMs: Cardinal): IAtlasVersionControl;
+    /// <inheritdoc/>
     function MainBranchOf(const AProjectFile, AGroupFile: string): string;
+    /// <inheritdoc/>
     function Projects: TArray<TAtlasVcsProjectMapping>;
+    /// <inheritdoc/>
     function Run(const AWork, ADone: TProc): Boolean;
+    /// <inheritdoc/>
     function Locate(AKind: TAtlasVcsKind; const APath: string): TAtlasVcsToolLocation;
+    /// <inheritdoc/>
     function CheckTool(AKind: TAtlasVcsKind; const APath: string; const ADone: TProc<TAtlasVcsToolCheck>): Boolean;
+    /// <inheritdoc/>
     function QueryProject(const AProjectFile, AGroupFile: string; const ADone: TProc<TAtlasVcsProjectState>): Boolean;
+    /// <inheritdoc/>
     function CheckServer(const AFolder: string; const ADone: TProc<TAtlasVcsServerCheck>): Boolean;
+    /// <inheritdoc/>
     function ServerState(const AFolder: string): TAtlasVcsServerCheck;
+    /// <inheritdoc/>
     function OpenServerLogin(const ACheck: TAtlasVcsServerCheck; const AClosed: TProc): Boolean;
   end;
 

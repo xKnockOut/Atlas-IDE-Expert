@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
-
-// Ansichtstexte der Änderungsmarken und Zeilenhistorie (#507, #1905) auf Deutsch und Englisch. Die Sprache
-// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Ansichtstexte der Änderungsmarken und der Zeilenhistorie auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Ansichtstexte der Änderungsmarken und Zeilenhistorie (#507, #1905) auf Deutsch und Englisch. Die Sprache
+/// bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.VersionControl.LineChanges.Hosting.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasVcsLineChangesTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasVcsLineChangesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasVcsLineChangesTextId; const AArgs: array of const): string; static;

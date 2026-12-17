@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.VersionControl.Adapters.Module;
-
-// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
-// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
-// Zeitlimit sofort gelten, und die Änderungsmarken (#507) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle
-// läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition (Atlas.IDE.VersionControl.Shell.Composition)
-// als Methodenreferenzen.
+﻿/// <summary>Modulklasse der Versionsverwaltung: IAtlasModule, übernommene Einstellungen und Thema der IDE.</summary>
+/// <remarks>
+/// Modulklasse der Versionsverwaltung (#1891): erfüllt IAtlasModule und, nach dem Speichern der Optionen (#1905),
+/// IAtlasAppliesSettings und IAtlasFollowsTheme: settings.json neu lesen, damit ein neuer Pfad und ein neues
+/// Zeitlimit sofort gelten, und die Änderungsmarken (#507) nachziehen, solange der Teil „Vcs“ der Feature-Tabelle
+/// läuft. Ob er läuft und was dabei geschieht, reicht ihr die Composition (Atlas.IDE.VersionControl.Shell.Composition)
+/// als Methodenreferenzen.</remarks>
+unit Atlas.IDE.VersionControl.Adapters.Module;
 
 interface
 
@@ -36,11 +37,17 @@ type
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
     /// </summary>
     constructor Create(const AName: string; const AHooks: TAtlasVcsModuleHooks);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
   end;
 

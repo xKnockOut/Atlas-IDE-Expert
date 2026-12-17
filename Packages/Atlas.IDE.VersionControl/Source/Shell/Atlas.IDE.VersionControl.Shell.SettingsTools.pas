@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.VersionControl.Shell.SettingsTools;
-
-// Versionsverwaltung: Programme git und svn mit eigenem Pfad, „…“ und „Prüfen“ (#1285). Die
-// Pfade (vcs.git.path, vcs.svn.path) sind gebundene Felder der Seite.
+﻿/// <summary>Teil „Programme“ der Seite Versionsverwaltung: git und svn mit eigenem Pfad, „…“ und „Prüfen“.</summary>
+/// <remarks>
+/// Versionsverwaltung: Programme git und svn mit eigenem Pfad, „…“ und „Prüfen“ (#1285). Die
+/// Pfade (vcs.git.path, vcs.svn.path) sind gebundene Felder der Seite.</remarks>
+unit Atlas.IDE.VersionControl.Shell.SettingsTools;
 
 interface
 
@@ -31,9 +32,14 @@ type
     FVcsStates: array[TAtlasVcsKind] of TLabel;
     FOnVcsLocate: TAtlasVcsLocateEvent;
     FOnVcsCheck: TAtlasVcsCheckEvent;
+    /// <summary>Zeile für AKind: gebundenes Feld AKey mit Beschriftung ACaption, Knöpfe „…“ und „Prüfen“ und
+    /// Zustandszeile darunter.</summary>
     procedure AddVcsTool(AKind: TAtlasVcsKind; const AKey: string; ACaption: TAtlasVcsShellTextId);
+    /// <summary>Pfad geändert: Zustand ohne Prozess neu; „Prüfen“ startet erst auf Klick.</summary>
     procedure VcsPathChange(Sender: TObject);
+    /// <summary>„…“: Dateiauswahl für das Programm; übernimmt die gewählte Datei ins Feld.</summary>
     procedure VcsBrowseClick(Sender: TObject);
+    /// <summary>„Prüfen“: zeigt „wird geprüft …“, sperrt den Knopf und prüft im Hintergrund (OnVcsCheck).</summary>
     procedure VcsCheckClick(Sender: TObject);
     /// <summary>Zustand ohne Prozess: welche Datei für AKind gälte (OnVcsLocate).</summary>
     procedure RefreshVcsTool(AKind: TAtlasVcsKind);
@@ -49,8 +55,11 @@ type
     class function VcsLocationText(const ALocation: TAtlasVcsToolLocation): string; static;
     /// <summary>Ergebnis von „Prüfen“: „gefunden · git version 2.47.1 · &lt;Pfad&gt; (PATH)“ usw.</summary>
     class function VcsCheckText(const ACheck: TAtlasVcsToolCheck): string; static;
+    /// <summary>Feld mit dem eigenen Pfad von AKind.</summary>
     function VcsPath(AKind: TAtlasVcsKind): TEdit;
+    /// <summary>Knopf „Prüfen“ von AKind.</summary>
     function VcsCheckButton(AKind: TAtlasVcsKind): TButton;
+    /// <summary>Zustandszeile von AKind.</summary>
     function VcsState(AKind: TAtlasVcsKind): TLabel;
     /// <summary>Versionsverwaltung (#1285): Fundort ohne Prozess für den eingetragenen Pfad; nil = keine Anzeige.
     /// </summary>

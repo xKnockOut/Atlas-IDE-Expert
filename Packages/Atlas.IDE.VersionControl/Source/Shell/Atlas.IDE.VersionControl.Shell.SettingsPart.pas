@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.VersionControl.Shell.SettingsPart;
-
-// Bausteine der Seite „Versionsverwaltung“ im Optionsdialog (#1905):
-// - TAtlasVcsSettingsPart: ein Teil der Seite (Art, Programme, Projekt, Projekte, Server, Branches). Die Bausteine
-//   AddTitle, AddPanel, AddFieldRow … legen Zeilen über IAtlasSettingsSectionHost an; gebundene Felder lädt und
-//   speichert Base, eigene Zeilen liest und schreibt der Teil über IAtlasSettingsValues.
-// - TAtlasVcsSettingsOwner: Besitzer der eigenen Steuerelemente eines Abschnitts (freigegeben in Close) und Zugang
-//   zu den anderen Teilen (Part<T>) und zur Seite (Host).
+﻿/// <summary>Bausteine der Seite „Versionsverwaltung“ im Optionsdialog: Teile der Seite und ihr gemeinsamer
+/// Besitzer.</summary>
+/// <remarks>
+/// Bausteine der Seite „Versionsverwaltung“ im Optionsdialog (#1905):
+/// - TAtlasVcsSettingsPart: ein Teil der Seite (Art, Programme, Projekt, Projekte, Server, Branches). Die Bausteine
+///   AddTitle, AddPanel, AddFieldRow … legen Zeilen über IAtlasSettingsSectionHost an; gebundene Felder lädt und
+///   speichert Base, eigene Zeilen liest und schreibt der Teil über IAtlasSettingsValues.
+/// - TAtlasVcsSettingsOwner: Besitzer der eigenen Steuerelemente eines Abschnitts (freigegeben in Close) und Zugang
+///   zu den anderen Teilen (Part&lt;T&gt;) und zur Seite (Host).</remarks>
+unit Atlas.IDE.VersionControl.Shell.SettingsPart;
 
 interface
 
@@ -32,11 +34,13 @@ type
     FHost: IAtlasSettingsSectionHost;
     FParts: TList<TAtlasVcsSettingsPart>;
   public
+    /// <summary>Besitzer der Steuerelemente aller Teile für den Host AHost; AParts gehört dem Abschnitt.</summary>
     constructor CreateFor(const AHost: IAtlasSettingsSectionHost; AParts: TList<TAtlasVcsSettingsPart>);
     /// <summary>Teil der Klasse T; jeder Teil steht einmal im Abschnitt.</summary>
     function Part<T: TAtlasVcsSettingsPart>: T;
     /// <summary>Ein Wert in einer eigenen Zeile hat sich geändert: Punkte und Sperren neu.</summary>
     procedure RefreshMarks;
+    /// <summary>Host des Optionsdialogs, in dem die Seite steht.</summary>
     property Host: IAtlasSettingsSectionHost read FHost;
   end;
 
@@ -60,38 +64,58 @@ type
   protected
     /// <summary>Besitzer der eigenen Steuerelemente; nil vor Build und nach Close.</summary>
     FPage: TAtlasVcsSettingsOwner;
+    /// <summary>Host des Optionsdialogs; nur zwischen Attached und Close.</summary>
     function Host: IAtlasSettingsSectionHost;
+    /// <summary>Überschrift mit dem Text AId.</summary>
     procedure AddTitle(AId: TAtlasVcsShellTextId);
     /// <summary>Eigene Zeile; AKeys: Schlüssel, die der Teil darin selbst liest und schreibt.</summary>
     function AddPanel(AHeight: Integer): TWinControl; overload;
+    /// <summary>Eigene Zeile der Höhe AHeight; AKeys: Schlüssel, die der Teil darin selbst liest und
+    /// schreibt.</summary>
     function AddPanel(AHeight: Integer; const AKeys: TArray<string>): TWinControl; overload;
+    /// <summary>Umbrechender Hinweis der Höhe AHeight mit dem Text ACaption.</summary>
     function AddWrappedLabel(AHeight: Integer; const ACaption: string): TLabel;
     /// <summary>Umbrechender Hinweis in grauer Schrift des Stils.</summary>
     function AddNote(AHeight: Integer; const ACaption: string): TLabel;
     /// <summary>Zeile mit Beschriftung links und AControl daneben.</summary>
     function AddFieldRow(AId: TAtlasVcsShellTextId; AControl: TWinControl; AWidth: Integer): TWinControl; overload;
+    /// <summary>Wie oben mit einem Text aus Base.</summary>
     function AddFieldRow(AId: TAtlasTextId; AControl: TWinControl; AWidth: Integer): TWinControl; overload;
+    /// <summary>Zeile mit der Beschriftung ACaption links und AControl daneben in der Breite AWidth.</summary>
     function AddFieldRowCaption(const ACaption: string; AControl: TWinControl; AWidth: Integer): TWinControl;
+    /// <summary>Knopf mit dem Text AId in der Zeile AParent an ALeft mit Breite AWidth und Klick AClick.</summary>
     function AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasVcsShellTextId;
       AClick: TNotifyEvent): TButton; overload;
+    /// <summary>Wie oben mit einem Text aus Base.</summary>
     function AddRowButton(AParent: TWinControl; ALeft, AWidth: Integer; AId: TAtlasTextId;
       AClick: TNotifyEvent): TButton; overload;
+    /// <summary>Knopf mit der Beschriftung ACaption in der Zeile AParent an ALeft mit Breite AWidth und Klick
+    /// AClick.</summary>
     function AddRowButtonCaption(AParent: TWinControl; ALeft, AWidth: Integer; const ACaption: string;
       AClick: TNotifyEvent): TButton;
+    /// <summary>Spalte mit dem Text AId und der Breite AWidth an die Liste AList anhängen.</summary>
     class procedure AddListColumn(AList: TListView; AId: TAtlasVcsShellTextId; AWidth: Integer); overload; static;
+    /// <summary>Wie oben mit einem Text aus Base.</summary>
     class procedure AddListColumn(AList: TListView; AId: TAtlasTextId; AWidth: Integer); overload; static;
+    /// <summary>Spalte mit der Beschriftung ACaption und der Breite AWidth an die Liste AList anhängen.</summary>
     class procedure AddListColumnCaption(AList: TListView; const ACaption: string; AWidth: Integer); static;
     /// <summary>Auswahl an AKey, gespeichert als AValues in derselben Reihenfolge wie ACaptions.</summary>
     function AddChoice(
       const AKey: string; ACaption: TAtlasVcsShellTextId; const ACaptions: array of TAtlasVcsShellTextId;
       const AValues: TArray<string>): TAtlasChoiceBox;
+    /// <summary>AControl über den Host freigeben bzw. sperren; eine Sperre durch den Hauptschalter bleibt. Ohne Seite
+    /// nichts.</summary>
     procedure Allow(AControl: TControl; AValue: Boolean);
+    /// <summary>Zeile ARow ohne eigenen Schlüssel zu AAnchor stellen (gleicher Unterpunkt, gleicher Rahmen).</summary>
     procedure Attach(ARow, AAnchor: TControl);
+    /// <summary>Hat AControl ein Fenster für Zeilen? False ohne Seite; die Liste füllt dann WindowReady.</summary>
     function ListReady(AControl: TWinControl): Boolean;
   public
     /// <summary>Zeilen anlegen; FPage ist gesetzt.</summary>
     procedure Build; virtual;
+    /// <summary>Eigene Zeilen aus AValues lesen; gebundene Felder lädt die Seite selbst.</summary>
     procedure Load(const AValues: IAtlasSettingsValues); virtual;
+    /// <summary>Eigene Zeilen nach AValues schreiben; gebundene Felder speichert die Seite selbst.</summary>
     procedure Save(const AValues: IAtlasSettingsValues); virtual;
     /// <summary>Die Seite hat ein Fenster: Listen füllen; alle Abschnitte sind gebaut.</summary>
     procedure WindowReady; virtual;

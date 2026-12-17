@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.VersionControl.Branching.Contract;
-
-// Vertrag des Features „Branch anlegen“ (#1288): die Entscheidungen als IAtlasVcsBranchingPlan (Rechnung in
-// Atlas.IDE.VersionControl.Branching.Plan, bereitgestellt von Providers.Plan) und die Dienste, die das Hosting
-// von außen braucht (TAtlasVcsBranchingServices); beides setzt die Shell beim Start ein.
+﻿/// <summary>Vertrag des Features „Branch anlegen“: Entscheidungen als IAtlasVcsBranchingPlan und die Dienste des
+/// Hostings.</summary>
+/// <remarks>
+/// Vertrag des Features „Branch anlegen“ (#1288): die Entscheidungen als IAtlasVcsBranchingPlan (Rechnung in
+/// Atlas.IDE.VersionControl.Branching.Plan, bereitgestellt von Providers.Plan) und die Dienste, die das Hosting
+/// von außen braucht (TAtlasVcsBranchingServices); beides setzt die Shell beim Start ein.</remarks>
+unit Atlas.IDE.VersionControl.Branching.Contract;
 
 interface
 

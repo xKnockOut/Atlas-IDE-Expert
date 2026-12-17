@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow;
-
-// „Arbeitskopien …“ in der IDE (#1292): Tabelle der Wurzel einer Gruppe und
-// ihrer svn:externals bzw. Git-Submodule (TAtlasWorkingCopiesDialog, modal,
-// Thema der IDE).
-// - Alles im Hintergrund über IAtlasVcsService.Run: erst Collect (ohne Server),
-//   dann je Zeile nacheinander die Revision (svnversion) bzw. bei Git die
-//   Änderungen des Submoduls; die Tabelle füllt sich zeilenweise. Ein spätes
-//   Ergebnis nach dem Schließen bzw. nach einem neuen Collect verfällt.
-// - „Server prüfen“ fragt je Zeile svn log nach neuen Commits (nur auf
-//   Klick, nie von selbst).
-// - Aktualisieren: Wurzel bzw. die Arbeitskopie der Zeile, mit Externals oder
-//   ohne (--ignore-externals), wie die Schnellaktion Pull: vorher frisch auf
-//   lokale Änderungen geprüft. Danach liest Atlas die Tabelle neu und meldet
-//   ADone (Bereich „Projekte“). Den Index der geholten Ordner frischt die
-//   Dateiüberwachung auf (#395, didChangeWatchedFiles für die Projektordner).
-// - „Revision festschreiben …“ fragt mit der neuen Zeile nach, schreibt
-//   svn:externals im definierenden Ordner (propset) und committet nicht.
-// - Doppelklick bzw. „Ordner öffnen“: Explorer.
-// Protokoll anonym: nur Art und Ergebnis, nie Pfad oder Name.
+﻿/// <summary>„Arbeitskopien …“ in der IDE: Tabelle füllen, Server prüfen, aktualisieren und festschreiben im
+/// Hintergrund.</summary>
+/// <remarks>
+/// „Arbeitskopien …“ in der IDE (#1292): Tabelle der Wurzel einer Gruppe und
+/// ihrer svn:externals bzw. Git-Submodule (TAtlasWorkingCopiesDialog, modal,
+/// Thema der IDE).
+/// - Alles im Hintergrund über IAtlasVcsService.Run: erst Collect (ohne Server),
+///   dann je Zeile nacheinander die Revision (svnversion) bzw. bei Git die
+///   Änderungen des Submoduls; die Tabelle füllt sich zeilenweise. Ein spätes
+///   Ergebnis nach dem Schließen bzw. nach einem neuen Collect verfällt.
+/// - „Server prüfen“ fragt je Zeile svn log nach neuen Commits (nur auf
+///   Klick, nie von selbst).
+/// - Aktualisieren: Wurzel bzw. die Arbeitskopie der Zeile, mit Externals oder
+///   ohne (--ignore-externals), wie die Schnellaktion Pull: vorher frisch auf
+///   lokale Änderungen geprüft. Danach liest Atlas die Tabelle neu und meldet
+///   ADone (Bereich „Projekte“). Den Index der geholten Ordner frischt die
+///   Dateiüberwachung auf (#395, didChangeWatchedFiles für die Projektordner).
+/// - „Revision festschreiben …“ fragt mit der neuen Zeile nach, schreibt
+///   svn:externals im definierenden Ordner (propset) und committet nicht.
+/// - Doppelklick bzw. „Ordner öffnen“: Explorer.
+/// Protokoll anonym: nur Art und Ergebnis, nie Pfad oder Name.</remarks>
+unit Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow;
 
 interface
 
@@ -54,14 +56,28 @@ type
     /// <summary>Zählt jedes Collect; Ergebnisse eines älteren verfallen.</summary>
     FGeneration: Integer;
     FDone: TProc;
+    /// <summary>Liest die Zeilen im Hintergrund neu (ohne Server); ein älteres Ergebnis verfällt. Danach FillNext ab
+    /// Zeile 0.</summary>
     procedure Collect;
+    /// <summary>Füllt ab AIndex die nächste Zeile ohne Revision (SVN) bzw. ohne Änderungen (Git) im Hintergrund, dann
+    /// die folgende.</summary>
     procedure FillNext(AIndex: Integer);
+    /// <summary>Fragt ab AIndex für die nächste Zeile mit Pfad im Repository den Server nach neuen Commits, dann die
+    /// folgende; am Ende frei.</summary>
     procedure CheckNext(AIndex: Integer);
+    /// <summary>„Server prüfen“ (nur SVN): sperrt den Dialog und prüft die Zeilen nacheinander.</summary>
     procedure CheckServer(Sender: TObject);
+    /// <summary>Aktualisiert die Arbeitskopie der Zeile AIndex wie die Schnellaktion Pull, mit oder ohne Externals
+    /// (AIgnoreExternals); meldet das Ergebnis.</summary>
     procedure Update(Sender: TObject; AIndex: Integer; AIgnoreExternals: Boolean);
+    /// <summary>„Revision festschreiben …“ nach Rückfrage: schreibt svn:externals im definierenden Ordner, ohne Commit;
+    /// meldet das Ergebnis.</summary>
     procedure Pin(Sender: TObject; AIndex: Integer);
+    /// <summary>Öffnet den Ordner der Zeile AIndex im Explorer, wenn es ihn gibt.</summary>
     procedure OpenFolder(Sender: TObject; AIndex: Integer);
+    /// <summary>Gilt ein Ergebnis von Collect AGeneration noch: Dialog offen und kein neueres Collect?</summary>
     function Current(AGeneration: Integer): Boolean;
+    /// <summary>Anzeigename der Zeile AIndex für Meldungen.</summary>
     function RowName(AIndex: Integer): string;
     /// <summary>Nach Aktualisieren bzw. Festschreiben: FDone melden und die Tabelle neu lesen, solange offen.</summary>
     procedure AfterChange;

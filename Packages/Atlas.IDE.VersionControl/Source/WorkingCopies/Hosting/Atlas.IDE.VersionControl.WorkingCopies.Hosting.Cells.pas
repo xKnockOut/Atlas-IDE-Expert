@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells;
-
-// Inhalt des Fensters „Arbeitskopien“ (#1292) ohne VCL (#3990): Zellen je Zeile, Meldung nach dem
-// Aktualisieren, Frage vor dem Festschreiben und Name einer Zeile. Der Dialog
-// (Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog) und der Ablauf
-// (Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow) zeigen nur an, was hier entsteht.
+﻿/// <summary>Inhalt des Fensters „Arbeitskopien“ ohne VCL: Zellen, Meldungen nach dem Aktualisieren und Frage vor dem
+/// Festschreiben.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Arbeitskopien“ (#1292) ohne VCL (#3990): Zellen je Zeile, Meldung nach dem
+/// Aktualisieren, Frage vor dem Festschreiben und Name einer Zeile. Der Dialog
+/// (Atlas.IDE.VersionControl.WorkingCopies.Hosting.Dialog) und der Ablauf
+/// (Atlas.IDE.VersionControl.WorkingCopies.Hosting.Flow) zeigen nur an, was hier entsteht.</remarks>
+unit Atlas.IDE.VersionControl.WorkingCopies.Hosting.Cells;
 
 interface
 

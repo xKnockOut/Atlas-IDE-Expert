@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.VersionControl.Shell.SettingsBranch;
-
-// Versionsverwaltung: Branches (#1288), SVN (#1290), Externals (#1291, #1292) und Git (#1289).
-// Schalter, Texte und Auswahlen sind gebundene Felder der Seite (Werte wie im Schema); die Regeln für Externals
-// (vcs.externals.rules) liest und schreibt der Teil selbst.
+﻿/// <summary>Teil „Branches“ der Seite Versionsverwaltung: Vorgaben für SVN, Externals und Git.</summary>
+/// <remarks>
+/// Versionsverwaltung: Branches (#1288), SVN (#1290), Externals (#1291, #1292) und Git (#1289).
+/// Schalter, Texte und Auswahlen sind gebundene Felder der Seite (Werte wie im Schema); die Regeln für Externals
+/// (vcs.externals.rules) liest und schreibt der Teil selbst.</remarks>
+unit Atlas.IDE.VersionControl.Shell.SettingsBranch;
 
 interface
 
@@ -30,23 +31,40 @@ type
     FVcsBranchGitBase: TAtlasChoiceBox;
     FVcsBranchGitPush: TAtlasChoiceBox;
     FVcsBranchGitUncommitted: TAtlasChoiceBox;
+    /// <summary>Unterpunkt „Externals“: Behandlung beim Branch, Vorschlag, Regeln mit Fehlerzeile, Anzeige der
+    /// Arbeitskopien und Aktualisieren.</summary>
     procedure AddVcsExternalsSection;
+    /// <summary>Gruppe „Git“: Basis, Push und nicht committete Änderungen für den Dialog und „Beginnen“ ohne
+    /// Dialog.</summary>
     procedure AddVcsGitSection;
+    /// <summary>Regeln geändert: zeigt eine ungültige Zeile unter dem Feld an und frischt die Markierungen der Seite
+    /// auf.</summary>
     procedure VcsExternalsRulesChange(Sender: TObject);
   public
     procedure Build; override;
     procedure Load(const AValues: IAtlasSettingsValues); override;
     procedure Save(const AValues: IAtlasSettingsValues); override;
     procedure Attached(APage: TAtlasVcsSettingsOwner); override;
+    /// <summary>Auswahl „Quelle“ für SVN-Branches (vcs.branch.svn.source).</summary>
     property VcsBranchSvnSource: TAtlasChoiceBox read FVcsBranchSvnSource;
+    /// <summary>Auswahl „Danach“ für SVN-Branches (vcs.branch.svn.after).</summary>
     property VcsBranchSvnAfter: TAtlasChoiceBox read FVcsBranchSvnAfter;
+    /// <summary>Auswahl der Behandlung der Externals beim Branch (vcs.externals.onBranch).</summary>
     property VcsExternalsOnBranch: TAtlasChoiceBox read FVcsExternalsOnBranch;
+    /// <summary>Auswahl, wann ein eigener Branch für ein External vorgeschlagen wird
+    /// (vcs.externals.suggestBranch).</summary>
     property VcsExternalsSuggest: TAtlasChoiceBox read FVcsExternalsSuggest;
+    /// <summary>Feld mit den Regeln für Externals („Quelle = Behandlung“ je Zeile, vcs.externals.rules).</summary>
     property VcsExternalsRules: TMemo read FVcsExternalsRules;
+    /// <summary>Hinweis auf eine ungültige Zeile der Regeln; leer, wenn alle gelten.</summary>
     property VcsExternalsRulesError: TLabel read FVcsExternalsRulesError;
+    /// <summary>Auswahl „Aktualisieren“ mit oder ohne Externals (vcs.externals.update).</summary>
     property VcsExternalsUpdate: TAtlasChoiceBox read FVcsExternalsUpdate;
+    /// <summary>Auswahl der Basis für Git-Branches (vcs.branch.git.base).</summary>
     property VcsBranchGitBase: TAtlasChoiceBox read FVcsBranchGitBase;
+    /// <summary>Auswahl, wann ein neuer Git-Branch gepusht wird (vcs.branch.git.push).</summary>
     property VcsBranchGitPush: TAtlasChoiceBox read FVcsBranchGitPush;
+    /// <summary>Auswahl für nicht committete Änderungen beim Git-Branch (vcs.branch.git.uncommitted).</summary>
     property VcsBranchGitUncommitted: TAtlasChoiceBox read FVcsBranchGitUncommitted;
   end;
 

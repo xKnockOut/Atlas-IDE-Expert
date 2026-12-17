@@ -1,38 +1,40 @@
-﻿unit Atlas.IDE.VersionControl.Branching.Hosting.Flow;
-
-// „Branch anlegen“ in der IDE (#1288).
-// - Ask: Dialog „Branch anlegen“ (TAtlasBranchDialog, modal, Thema der IDE).
-//   Braucht der Plan Werte vom Server (SVN: HEAD-Revision des Hauptbranchs),
-//   holt sie IAtlasVcsService.Run im Hintergrund mit dem Zeitlimit aus #1285;
-//   bis dahin „wird ermittelt …“. Ein spätes Ergebnis nach dem Schließen
-//   verfällt.
-// - Befehl „Branch anlegen …“ (Atlas.CreateBranch, Befehlspalette und
-//   Kontextmenü von „Projekte“): ohne Issue, Name leer, Dialog immer
-//   (ausdrücklicher Aufruf, unabhängig von vcs.branch.confirm). Gibt es den
-//   Branch schon, legt Atlas nichts an und meldet das.
-// - Ausführen im Hintergrund, je Schritt eine Zeile in der Meldungsansicht;
-//   scheitert ein Schritt, nennt die Meldung Schritt, Grund und die schon auf
-//   dem Server ausgeführten Schritte (nichts wird zurückgerollt).
-// - „Nicht mehr fragen, Vorgaben verwenden“ setzt vcs.branch.confirm aus
-//   (StopAsking).
-// - Git-Optionen (#1289, vcs.branch.git.*, GitOptions) belegen den Dialog vor.
-//   Scheitert der Abruf vor dem Anlegen (Basis vom Server), fragt Atlas nach
-//   dem Dialog „Vom lokalen Stand abzweigen?“ mit dem Zustand des Servers
-//   (#1287) und legt nach Zustimmung ohne Abruf an (AskLocal). Scheitert nur
-//   der Push, bleibt der Branch und die Meldung nennt den Grund. Mit worktree
-//   bietet Atlas danach an, dieselbe .groupproj bzw. .dproj aus dem neuen
-//   Ordner zu öffnen (OfferWorktree); gibt es den Ordner schon, legt Atlas
-//   nichts an.
-// - SVN (#1290): SvnOptions liest vcs.branch.svn.* (Ort, Quelle, Danach,
-//   Ordner, Nachricht) als Vorgaben für Dialog und „Beginnen“; nach
-//   „frisch auschecken“ bietet OfferOpen an, dieselbe Gruppe im neuen Ordner
-//   zu öffnen.
-// - Externals (#1291): SvnOptions liest dazu vcs.externals.* (Vorgabe ohne
-//   Revision, Vorschlag „mitverzweigen“, Regeln). Hat der Branch Externals
-//   festgeschrieben bzw. mitverzweigt und wurde umgeschaltet, holt svn die
-//   Externals des Branchs; RebuildIndex schickt dann atlas.server.rebuildIndex
-//   über den Befehlsweg, den die Shell in Services.RebuildIndex setzt.
-// Protokoll anonym: nur Art und Ergebnis, nie Name, Basis oder Pfad.
+﻿/// <summary>„Branch anlegen“ in der IDE: Dialog zeigen, Werte vom Server holen und die Schritte im Hintergrund
+/// ausführen.</summary>
+/// <remarks>
+/// „Branch anlegen“ in der IDE (#1288).
+/// - Ask: Dialog „Branch anlegen“ (TAtlasBranchDialog, modal, Thema der IDE).
+///   Braucht der Plan Werte vom Server (SVN: HEAD-Revision des Hauptbranchs),
+///   holt sie IAtlasVcsService.Run im Hintergrund mit dem Zeitlimit aus #1285;
+///   bis dahin „wird ermittelt …“. Ein spätes Ergebnis nach dem Schließen
+///   verfällt.
+/// - Befehl „Branch anlegen …“ (Atlas.CreateBranch, Befehlspalette und
+///   Kontextmenü von „Projekte“): ohne Issue, Name leer, Dialog immer
+///   (ausdrücklicher Aufruf, unabhängig von vcs.branch.confirm). Gibt es den
+///   Branch schon, legt Atlas nichts an und meldet das.
+/// - Ausführen im Hintergrund, je Schritt eine Zeile in der Meldungsansicht;
+///   scheitert ein Schritt, nennt die Meldung Schritt, Grund und die schon auf
+///   dem Server ausgeführten Schritte (nichts wird zurückgerollt).
+/// - „Nicht mehr fragen, Vorgaben verwenden“ setzt vcs.branch.confirm aus
+///   (StopAsking).
+/// - Git-Optionen (#1289, vcs.branch.git.*, GitOptions) belegen den Dialog vor.
+///   Scheitert der Abruf vor dem Anlegen (Basis vom Server), fragt Atlas nach
+///   dem Dialog „Vom lokalen Stand abzweigen?“ mit dem Zustand des Servers
+///   (#1287) und legt nach Zustimmung ohne Abruf an (AskLocal). Scheitert nur
+///   der Push, bleibt der Branch und die Meldung nennt den Grund. Mit worktree
+///   bietet Atlas danach an, dieselbe .groupproj bzw. .dproj aus dem neuen
+///   Ordner zu öffnen (OfferWorktree); gibt es den Ordner schon, legt Atlas
+///   nichts an.
+/// - SVN (#1290): SvnOptions liest vcs.branch.svn.* (Ort, Quelle, Danach,
+///   Ordner, Nachricht) als Vorgaben für Dialog und „Beginnen“; nach
+///   „frisch auschecken“ bietet OfferOpen an, dieselbe Gruppe im neuen Ordner
+///   zu öffnen.
+/// - Externals (#1291): SvnOptions liest dazu vcs.externals.* (Vorgabe ohne
+///   Revision, Vorschlag „mitverzweigen“, Regeln). Hat der Branch Externals
+///   festgeschrieben bzw. mitverzweigt und wurde umgeschaltet, holt svn die
+///   Externals des Branchs; RebuildIndex schickt dann atlas.server.rebuildIndex
+///   über den Befehlsweg, den die Shell in Services.RebuildIndex setzt.
+/// Protokoll anonym: nur Art und Ergebnis, nie Name, Basis oder Pfad.</remarks>
+unit Atlas.IDE.VersionControl.Branching.Hosting.Flow;
 
 interface
 

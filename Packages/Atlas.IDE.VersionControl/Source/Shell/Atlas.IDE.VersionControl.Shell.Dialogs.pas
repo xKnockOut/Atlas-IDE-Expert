@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.VersionControl.Shell.Dialogs;
-
-// Dialoge der Versionsverwaltung für Base (#1891): TAtlasVcsDialogsAdapter erfüllt IAtlasVcsDialogs
-// (Atlas.IDE.Base.Foundation.VersionControl) über TAtlasIdeBranching (Branch anlegen) und TAtlasIdeWorkingCopies
-// (Arbeitskopien). Die Composition setzt ihn bei TAtlasIdeVcs ein, solange der Teil „Vcs“ läuft.
+﻿/// <summary>Dialoge der Versionsverwaltung für Base: IAtlasVcsDialogs über „Branch anlegen“ und
+/// „Arbeitskopien“.</summary>
+/// <remarks>
+/// Dialoge der Versionsverwaltung für Base (#1891): TAtlasVcsDialogsAdapter erfüllt IAtlasVcsDialogs
+/// (Atlas.IDE.Base.Foundation.VersionControl) über TAtlasIdeBranching (Branch anlegen) und TAtlasIdeWorkingCopies
+/// (Arbeitskopien). Die Composition setzt ihn bei TAtlasIdeVcs ein, solange der Teil „Vcs“ läuft.</remarks>
+unit Atlas.IDE.VersionControl.Shell.Dialogs;
 
 interface
 
@@ -15,23 +17,38 @@ type
   /// <summary>IAtlasVcsDialogs über TAtlasIdeBranching und TAtlasIdeWorkingCopies.</summary>
   TAtlasVcsDialogsAdapter = class(TInterfacedObject, IAtlasVcsDialogs)
   public
+    /// <inheritdoc/>
     procedure CreateBranchFor(const AProject: string; const ADone: TProc);
+    /// <inheritdoc/>
     procedure ShowWorkingCopies(const AProject: string; const ADone: TProc);
+    /// <inheritdoc/>
     function AskBranch(const AAsk: TAtlasVcsBranchAsk; out ARequest: TAtlasVcsBranchRequest;
       out ANeverAsk: Boolean): Boolean;
+    /// <inheritdoc/>
     function SvnOptions(const AProject: string): TAtlasVcsSvnBranchOptions;
+    /// <inheritdoc/>
     function GitOptions: TAtlasVcsGitBranchOptions;
+    /// <inheritdoc/>
     procedure OfferOpen(const AProject, ARoot, AFolder: string);
+    /// <inheritdoc/>
     function ServerState(AOutcome: TAtlasVcsOutcome): string;
+    /// <inheritdoc/>
     function AskLocal(const AFacts: TAtlasVcsBranchFacts; const ARequest: TAtlasVcsBranchRequest;
       const ASteps: TArray<TAtlasVcsBranchStep>; const ARun: TAtlasVcsBranchRun;
       out AFallback: TAtlasVcsBranchRequest): Boolean;
+    /// <inheritdoc/>
     function AskUncommitted(AChanges: Integer; const AName: string; out AStash: Boolean): Boolean;
+    /// <inheritdoc/>
     function WorktreeProject(const AProject, ARoot, AFolder: string): string;
+    /// <inheritdoc/>
     function OfferWorktree(const AName, AFolder, ATarget: string): Boolean;
+    /// <inheritdoc/>
     procedure StopAsking;
+    /// <inheritdoc/>
     procedure RebuildIndex;
+    /// <inheritdoc/>
     function Progress(AKind: TAtlasVcsKind): TAtlasVcsBranchProgress;
+    /// <inheritdoc/>
     function FailureText(AKind: TAtlasVcsKind; const ASteps: TArray<TAtlasVcsBranchStep>;
       const ARun: TAtlasVcsBranchRun): string;
   end;

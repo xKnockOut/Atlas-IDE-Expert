@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch;
-
-// Offene Konsolen von „Anmelden …“ (#1287): Ein Zeitgeber im Hauptthread fragt alle 500 ms, ob der Prozess endete,
-// und ruft dann den Rückruf (kein wartender Thread). Die Shell setzt Add als Beobachter bei
-// TAtlasIdeVcsCore ein und gibt den Beobachter beim Stoppen frei; offene Konsolen bleiben dann offen.
+﻿/// <summary>Beobachtet offene Konsolen von „Anmelden …“ mit einem Zeitgeber im Hauptthread und meldet ihr
+/// Ende.</summary>
+/// <remarks>
+/// Offene Konsolen von „Anmelden …“ (#1287): Ein Zeitgeber im Hauptthread fragt alle 500 ms, ob der Prozess endete,
+/// und ruft dann den Rückruf (kein wartender Thread). Die Shell setzt Add als Beobachter bei
+/// TAtlasIdeVcsCore ein und gibt den Beobachter beim Stoppen frei; offene Konsolen bleiben dann offen.</remarks>
+unit Atlas.IDE.VersionControl.Repository.Hosting.LoginWatch;
 
 interface
 
@@ -19,8 +21,11 @@ type
     FTimer: TTimer;
     FProcesses: TList<THandle>;
     FClosed: TList<TProc>;
+    /// <summary>Alle 500 ms: schließt die Handles beendeter Prozesse, ruft ihre Rückrufe und hält den Zeitgeber nur mit
+    /// offenen Prozessen an.</summary>
     procedure Tick(Sender: TObject);
   public
+    /// <summary>Beobachter ohne Prozesse; der Zeitgeber läuft erst mit Add.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Beobachtet AProcess (das Handle gehört danach dem Beobachter); AClosed im Hauptthread, sobald der

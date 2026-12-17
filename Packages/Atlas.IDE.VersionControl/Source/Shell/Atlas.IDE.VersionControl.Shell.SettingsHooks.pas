@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.VersionControl.Shell.SettingsHooks;
-
-// Seite Versionsverwaltung in Tools › Optionen › Atlas › Module › Versionsverwaltung (#1285, #1286, #1287; seit
-// #1905 im Modul): TAtlasIdeVcsSettings ist der IAtlasSettingsSectionProvider, den die Composition über den Scope
-// anmeldet. Für jede Optionsseite entsteht ein TAtlasVcsSettingsSection mit den Haken dazu: Fundort ohne Prozess,
-// „Prüfen“ und „Aktuelles Projekt“ über TAtlasIdeVcs im Hintergrund, Serverzugang prüfen und anmelden. Ein
-// Ergebnis geht nur an den Abschnitt, für den es bestellt wurde, solange er offen ist (Alive).
+﻿/// <summary>Seite Versionsverwaltung im Optionsdialog: Anbieter des Abschnitts und Haken in die Versionsverwaltung der
+/// IDE.</summary>
+/// <remarks>
+/// Seite Versionsverwaltung in Tools › Optionen › Atlas › Module › Versionsverwaltung (#1285, #1286, #1287; seit
+/// #1905 im Modul): TAtlasIdeVcsSettings ist der IAtlasSettingsSectionProvider, den die Composition über den Scope
+/// anmeldet. Für jede Optionsseite entsteht ein TAtlasVcsSettingsSection mit den Haken dazu: Fundort ohne Prozess,
+/// „Prüfen“ und „Aktuelles Projekt“ über TAtlasIdeVcs im Hintergrund, Serverzugang prüfen und anmelden. Ein
+/// Ergebnis geht nur an den Abschnitt, für den es bestellt wurde, solange er offen ist (Alive).</remarks>
+unit Atlas.IDE.VersionControl.Shell.SettingsHooks;
 
 interface
 
@@ -16,13 +18,20 @@ uses
 type
   TAtlasIdeVcsSettings = class(TInterfacedObject, IAtlasSettingsSectionProvider)
   public
+    /// <inheritdoc/>
     function CreateSection: IAtlasSettingsSection;
   end;
 
   TAtlasVcsOptions = class
   private
+    /// <summary>Haken des Teils „Programme“: Fundort suchen und „Prüfen“ im Hintergrund; das Ergebnis geht nur an eine
+    /// offene Seite (AAlive).</summary>
     class procedure ConnectTools(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>); static;
+    /// <summary>Haken des Teils „Projekt“: aktives Projekt mit Gruppe abfragen; das Ergebnis geht nur an eine offene
+    /// Seite (AAlive).</summary>
     class procedure ConnectProject(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>); static;
+    /// <summary>Haken der Tabelle „Server“: Zustand aus der Sitzung, Prüfen und Anmelden auf Klick, nach der Anmeldung
+    /// erneut prüfen.</summary>
     class procedure ConnectServer(ASection: TAtlasVcsSettingsSection; const AAlive: TFunc<Boolean>); static;
   public
     /// <summary>Haken des Abschnitts setzen.</summary>
