@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Editor.Refactoring.DisableWarningAction;
-
-// Compilerwarnung gezielt abschalten (#531). Der Server bietet die Code-
-// Aktionen auf Warnungen und Hinweisen des letzten Compilerlaufs an
-// (refactoring.disableWarning):
-//   - atlas.disableWarning: Begründung abfragen (refactoring.disableWarning-
-//     Reason, leer erlaubt, Abbrechen bricht ab), die offenen Puffer schicken,
-//     das WorkspaceEdit holen (atlas.server.disableWarning) und als ein
-//     Rückgängig-Schritt einfügen.
-//   - atlas.disableWarningProject: nach Rückfrage DCC_<Bezeichner> = false in
-//     die Basiskonfiguration des Projekts der Datei; das Projekt gilt danach
-//     als geändert.
-// Argumente in Atlas.IDE.Editor.Refactoring.DisableWarning; Fragen über IAtlasRefactoringDialogs, Projekt über
-// IAtlasRefactoringProjects (TAtlasRefactoringHost). Nur im Hauptthread.
+﻿/// <summary>Compilerwarnung gezielt abschalten: die Code-Aktionen des Servers auf Warnungen und Hinweisen
+/// ausführen.</summary>
+/// <remarks>
+/// Compilerwarnung gezielt abschalten (#531). Der Server bietet die Code-
+/// Aktionen auf Warnungen und Hinweisen des letzten Compilerlaufs an
+/// (refactoring.disableWarning):
+///   - atlas.disableWarning: Begründung abfragen (refactoring.disableWarning-
+///     Reason, leer erlaubt, Abbrechen bricht ab), die offenen Puffer schicken,
+///     das WorkspaceEdit holen (atlas.server.disableWarning) und als ein
+///     Rückgängig-Schritt einfügen.
+///   - atlas.disableWarningProject: nach Rückfrage DCC_&lt;Bezeichner&gt; = false in
+///     die Basiskonfiguration des Projekts der Datei; das Projekt gilt danach
+///     als geändert.
+/// Argumente in Atlas.IDE.Editor.Refactoring.DisableWarning; Fragen über IAtlasRefactoringDialogs, Projekt über
+/// IAtlasRefactoringProjects (TAtlasRefactoringHost). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.DisableWarningAction;
 
 interface
 

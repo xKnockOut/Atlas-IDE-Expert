@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Editor.Shell.RecursionGutter;
-
-// Rekursionssymbole im Editorrand (#623) als Schicht der gemeinsamen
-// Zeichenschicht TAtlasIdeGutterMarks:
-// - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt
-//   er atlas.server.recursion mit der Datei und der Tiefe
-//   (editor.recursionMarkers.depth), nur, wenn der Server ohnehin läuft, und
-//   merkt sich die Antwort je Datei, Textstand und Tiefe. Der Befehl läuft im
-//   Hintergrund (TAtlasLensPoll.AskAsync); sonst wartete der Hauptthread alle
-//   250 ms bis zu 800 ms auf den Server.
-// - Symbol: ein Kreispfeil (↻) neben jeder Zeile mit einem Aufruf, der über
-//   höchstens „Tiefe“ Methoden derselben Unit zur aufrufenden zurückführt;
-//   nur, solange die Zeile noch den Text vom Abruf hat.
-// - Tooltip: „Rekursion: ruft sich selbst auf“ bzw. „Rekursion über n
-//   Methoden“, darunter die Kette und je Methode ein Link, der zu ihr springt.
-// Abschaltbar über die Einstellung „Rekursionssymbole“ (editor.recursionMarkers,
-// auch als Schnellschalter) und am Element (#628); Sicherung über
-// TAtlasFeature.RecursionMarkers (#493). Die Property-Falle meldet der Server als
-// Befund der Regel setter-recursion.
+﻿/// <summary>Rekursionssymbole im Editorrand als Schicht der gemeinsamen Zeichenschicht.</summary>
+/// <remarks>
+/// Rekursionssymbole im Editorrand (#623) als Schicht der gemeinsamen
+/// Zeichenschicht TAtlasIdeGutterMarks:
+/// - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt
+///   er atlas.server.recursion mit der Datei und der Tiefe
+///   (editor.recursionMarkers.depth), nur, wenn der Server ohnehin läuft, und
+///   merkt sich die Antwort je Datei, Textstand und Tiefe. Der Befehl läuft im
+///   Hintergrund (TAtlasLensPoll.AskAsync); sonst wartete der Hauptthread alle
+///   250 ms bis zu 800 ms auf den Server.
+/// - Symbol: ein Kreispfeil (↻) neben jeder Zeile mit einem Aufruf, der über
+///   höchstens „Tiefe“ Methoden derselben Unit zur aufrufenden zurückführt;
+///   nur, solange die Zeile noch den Text vom Abruf hat.
+/// - Tooltip: „Rekursion: ruft sich selbst auf“ bzw. „Rekursion über n
+///   Methoden“, darunter die Kette und je Methode ein Link, der zu ihr springt.
+/// Abschaltbar über die Einstellung „Rekursionssymbole“ (editor.recursionMarkers,
+/// auch als Schnellschalter) und am Element (#628); Sicherung über
+/// TAtlasFeature.RecursionMarkers (#493). Die Property-Falle meldet der Server als
+/// Befund der Regel setter-recursion.</remarks>
+unit Atlas.IDE.Editor.Shell.RecursionGutter;
 
 interface
 
@@ -57,11 +58,18 @@ type
     FPoll: TAtlasLensPoll;
     FFetchedDepth: Integer;
     FMarks: TAtlasFileRecursion;
+    /// <summary>Takt: nach einer Tipp-Pause die Rekursionen der obersten Datei erfragen; ausgeschaltet die Symbole
+    /// entfernen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Rekursionen der gefragten Datei bis zur Tiefe ADepth beim Server erfragen.</summary>
     procedure Fetch(ADepth: Integer);
+    /// <summary>Rückruf für die Antwort auf die Frage mit der Tiefe ADepth.</summary>
     function Answer(ADepth: Integer): TProc<TJSONValue>;
+    /// <summary>Antwort AAnswer mit der Tiefe ADepth übernehmen und die Symbole neu zeichnen.</summary>
     procedure Take(AAnswer: TJSONValue; ADepth: Integer);
+    /// <summary>Symbole und Stand vergessen; neu zeichnen, wenn es Symbole gab.</summary>
     procedure Clear;
+    /// <summary>Rekursive Aufrufe in der Zeile ALine von AFileName; leer für andere Dateien.</summary>
     function CallsAt(const AFileName: string; ALine: Integer): TArray<TAtlasRecursionCall>;
   public
     /// <summary>ASession für den Textstand, ARun für den Befehl im Hintergrund.</summary>

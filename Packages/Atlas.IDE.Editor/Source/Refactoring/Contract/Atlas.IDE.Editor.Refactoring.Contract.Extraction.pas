@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Contract.Extraction;
-
-// Vertrag der Eingabemaske „Mitglieder herauslösen“ (#664, #713, #675, #2151): Kandidaten, Ziele, Angaben aus prepare,
-// Fehlerarten und das Modell als Interface. Der Dialog (Hosting) arbeitet nur über IAtlasClassExtractionModel; die
-// Umsetzung ohne VCL ist TAtlasClassExtractionModel (Root).
+﻿/// <summary>Vertrag der Eingabemaske „Mitglieder herauslösen“: Kandidaten, Ziele, Angaben aus prepare und das
+/// Modell.</summary>
+/// <remarks>
+/// Vertrag der Eingabemaske „Mitglieder herauslösen“ (#664, #713, #675, #2151): Kandidaten, Ziele, Angaben aus prepare,
+/// Fehlerarten und das Modell als Interface. Der Dialog (Hosting) arbeitet nur über IAtlasClassExtractionModel; die
+/// Umsetzung ohne VCL ist TAtlasClassExtractionModel (Root).</remarks>
+unit Atlas.IDE.Editor.Refactoring.Contract.Extraction;
 
 interface
 
@@ -74,19 +76,32 @@ type
 
   /// <summary>Eingabe von „Mitglieder herauslösen“, wie sie der Dialog bearbeitet. Nur im Hauptthread.</summary>
   IAtlasClassExtractionModel = interface
+    /// <summary>Klasse, Units, Hinweise und Art des Aufrufs aus prepare.</summary>
     ['{B2D84E57-91C3-4A6E-8F20-5C3A7D19E6B8}']
     function GetSource: TAtlasExtractionSource;
+    /// <summary>Name des neuen Typs.</summary>
     function GetName: string;
+    /// <summary>Name des neuen Typs setzen.</summary>
     procedure SetName(const AValue: string);
+    /// <summary>Ziel-Unit; '' = die Unit der Klasse.</summary>
     function GetTargetUnit: string;
+    /// <summary>Ziel-Unit setzen; '' = die Unit der Klasse.</summary>
     procedure SetTargetUnit(const AValue: string);
+    /// <summary>Kandidat AIndex.</summary>
     function GetMember(AIndex: Integer): TAtlasExtractionMember;
+    /// <summary>Zahl der Kandidaten.</summary>
     function GetCount: Integer;
+    /// <summary>Ziel AIndex von „Mitglied verschieben“.</summary>
     function GetTarget(AIndex: Integer): TAtlasExtractionTarget;
+    /// <summary>Zahl der Ziele von „Mitglied verschieben“.</summary>
     function GetTargetCount: Integer;
+    /// <summary>Wahl nach Source.OptionKind: Geschwister überschreiben bzw. abstrakt lassen.</summary>
     function GetOption: Boolean;
+    /// <summary>Wahl nach Source.OptionKind setzen.</summary>
     procedure SetOption(AValue: Boolean);
+    /// <summary>Feld der alten Klasse und „Aufrufer umschreiben“.</summary>
     function GetField: TAtlasExtractionField;
+    /// <summary>Feld der alten Klasse und „Aufrufer umschreiben“ setzen.</summary>
     procedure SetField(const AValue: TAtlasExtractionField);
     /// <summary>Häkchen setzen; gesperrte Einträge bleiben, wie sie sind. Mit Source.WithField hakt ein
     /// angehaktes Feld auch die Methoden und Properties an, die nur Gewähltes benutzen (#2151).</summary>
@@ -106,6 +121,7 @@ type
     function TakeDependencies: Integer;
     /// <summary>Erster Fehler; ASubject: betroffener Name.</summary>
     function Validate(out ASubject: string): TAtlasExtractionProblem; overload;
+    /// <summary>Erster Fehler, ohne den betroffenen Namen.</summary>
     function Validate: TAtlasExtractionProblem; overload;
     /// <summary>Ziel-Unit für den Server; '' = die Unit der Klasse.</summary>
     function Target: string;
@@ -115,13 +131,19 @@ type
     procedure SetTargetChecked(AIndex: Integer; AChecked: Boolean);
     /// <summary>Klasse, Units, Hinweise und Art des Aufrufs aus prepare.</summary>
     property Source: TAtlasExtractionSource read GetSource;
+    /// <summary>Name des neuen Typs.</summary>
     property Name: string read GetName write SetName;
     /// <summary>Ziel-Unit; '' = die Unit der Klasse.</summary>
     property TargetUnit: string read GetTargetUnit write SetTargetUnit;
+    /// <summary>Kandidat AIndex.</summary>
     property Members[AIndex: Integer]: TAtlasExtractionMember read GetMember; default;
+    /// <summary>Zahl der Kandidaten.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Ziel AIndex von „Mitglied verschieben“.</summary>
     property Targets[AIndex: Integer]: TAtlasExtractionTarget read GetTarget;
+    /// <summary>Zahl der Ziele von „Mitglied verschieben“.</summary>
     property TargetCount: Integer read GetTargetCount;
+    /// <summary>Wahl nach Source.OptionKind: Geschwister überschreiben bzw. abstrakt lassen.</summary>
     property Option: Boolean read GetOption write SetOption;
     /// <summary>Feld der alten Klasse und „Aufrufer umschreiben“ (#2151); nur mit Source.WithField.</summary>
     property Field: TAtlasExtractionField read GetField write SetField;

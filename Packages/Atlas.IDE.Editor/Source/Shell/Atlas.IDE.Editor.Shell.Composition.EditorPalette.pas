@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.EditorPalette;
-
-// Befehle der Editor-Funktionen für Palette und Tasten (#502, #520), die Base über IAtlasCommandSource fragt
-// (#2935): Bearbeiten (PaletteEditing), Gliederung (#537), Atlas-Editorleiste (#1101) und Editorbefehle (#399,
-// #509, #628). Bei jedem Aufruf neu gebaut, damit die Texte der aktuellen Sprache folgen. Nur im Hauptthread.
+﻿/// <summary>Befehle der Editor-Funktionen für Palette und Tasten, die Base über IAtlasCommandSource fragt.</summary>
+/// <remarks>
+/// Befehle der Editor-Funktionen für Palette und Tasten (#502, #520), die Base über IAtlasCommandSource fragt
+/// (#2935): Bearbeiten (PaletteEditing), Gliederung (#537), Atlas-Editorleiste (#1101) und Editorbefehle (#399,
+/// #509, #628). Bei jedem Aufruf neu gebaut, damit die Texte der aktuellen Sprache folgen. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Shell.Composition.EditorPalette;
 
 interface
 

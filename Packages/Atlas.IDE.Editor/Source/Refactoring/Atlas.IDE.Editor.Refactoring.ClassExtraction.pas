@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ClassExtraction;
-
-// Eingabemaske „Mitglieder herauslösen“ ohne VCL, gemeinsam für „Interface
-// herauslösen“ (#664) und „Basisklasse herauslösen“ (#713): die Kandidaten
-// aus der Antwort von prepare (mit Häkchen, gesperrten Einträgen samt Grund),
-// Name und Ziel-Unit des neuen Typs, die Prüfung vor dem Absenden und das
-// JSON für den Server ({name, unit, members, abstract}). Für die Basisklasse
-// kommen dazu: Methoden nur abstrakt nach oben (canAbstract/abstract), die
-// Abhängigkeiten der Mitglieder (needs) mit Prüfung und „Abhängigkeiten
-// mitnehmen“ und das voreingestellte Ziel (unit). Für „Mitglied verschieben“
-// (#675) statt Name und Unit die Ziele (targets: ein Vorfahr bzw. mehrere
-// Nachfahren), eine Wahl (option: andere Nachfahren überschreiben bzw.
-// abstrakt im Vorfahren lassen) und ob Abhängigkeiten Pflicht sind
-// (needsRequired); das JSON ist dann {members, abstract, targets, option}.
-// Für „Klasse herauslösen“ (#2151) kommen der Name des Felds (field),
-// „Aufrufer umschreiben“ (rewriteCallers) und der Hinweis je Mitglied (note)
-// dazu; ein angehaktes Feld hakt die Methoden und Properties an, die nur
-// Gewähltes benutzen (Vorauswahl wie beim Server).
-// Die Prüfung liefert die Art des Fehlers, den Text wählt die Oberfläche in
-// ihrer Sprache. Eine Vorauswahl (Mehrfachauswahl der Gliederung, #2578)
-// hakt genau die genannten Mitglieder an.
+﻿/// <summary>Eingabemaske „Mitglieder herauslösen“ ohne VCL, gemeinsam für Interface, Basisklasse, Klasse und
+/// Verschieben.</summary>
+/// <remarks>
+/// Eingabemaske „Mitglieder herauslösen“ ohne VCL, gemeinsam für „Interface
+/// herauslösen“ (#664) und „Basisklasse herauslösen“ (#713): die Kandidaten
+/// aus der Antwort von prepare (mit Häkchen, gesperrten Einträgen samt Grund),
+/// Name und Ziel-Unit des neuen Typs, die Prüfung vor dem Absenden und das
+/// JSON für den Server ({name, unit, members, abstract}). Für die Basisklasse
+/// kommen dazu: Methoden nur abstrakt nach oben (canAbstract/abstract), die
+/// Abhängigkeiten der Mitglieder (needs) mit Prüfung und „Abhängigkeiten
+/// mitnehmen“ und das voreingestellte Ziel (unit). Für „Mitglied verschieben“
+/// (#675) statt Name und Unit die Ziele (targets: ein Vorfahr bzw. mehrere
+/// Nachfahren), eine Wahl (option: andere Nachfahren überschreiben bzw.
+/// abstrakt im Vorfahren lassen) und ob Abhängigkeiten Pflicht sind
+/// (needsRequired); das JSON ist dann {members, abstract, targets, option}.
+/// Für „Klasse herauslösen“ (#2151) kommen der Name des Felds (field),
+/// „Aufrufer umschreiben“ (rewriteCallers) und der Hinweis je Mitglied (note)
+/// dazu; ein angehaktes Feld hakt die Methoden und Properties an, die nur
+/// Gewähltes benutzen (Vorauswahl wie beim Server).
+/// Die Prüfung liefert die Art des Fehlers, den Text wählt die Oberfläche in
+/// ihrer Sprache. Eine Vorauswahl (Mehrfachauswahl der Gliederung, #2578)
+/// hakt genau die genannten Mitglieder an.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ClassExtraction;
 
 interface
 
@@ -37,19 +39,33 @@ type
     FTargets: TArray<TAtlasExtractionTarget>;
     FOption: Boolean;
     FField: TAtlasExtractionField;
+    /// <inheritdoc/>
     function GetMember(AIndex: Integer): TAtlasExtractionMember;
+    /// <inheritdoc/>
     function GetCount: Integer;
+    /// <summary>Index des Kandidaten mit der Kennung AId; -1 ohne.</summary>
     function IndexOfId(AId: Integer): Integer;
+    /// <inheritdoc/>
     function GetTarget(AIndex: Integer): TAtlasExtractionTarget;
+    /// <inheritdoc/>
     function GetTargetCount: Integer;
+    /// <inheritdoc/>
     function GetSource: TAtlasExtractionSource;
+    /// <inheritdoc/>
     function GetName: string;
+    /// <inheritdoc/>
     procedure SetName(const AValue: string);
+    /// <inheritdoc/>
     function GetTargetUnit: string;
+    /// <inheritdoc/>
     procedure SetTargetUnit(const AValue: string);
+    /// <inheritdoc/>
     function GetOption: Boolean;
+    /// <inheritdoc/>
     procedure SetOption(AValue: Boolean);
+    /// <inheritdoc/>
     function GetField: TAtlasExtractionField;
+    /// <inheritdoc/>
     procedure SetField(const AValue: TAtlasExtractionField);
   public
     /// <summary>Aus der Antwort von prepare ({className, ownUnit, name, candidates, notes, units}).</summary>
@@ -58,6 +74,7 @@ type
     procedure SetChecked(AIndex: Integer; AChecked: Boolean);
     /// <inheritdoc/>
     procedure CheckAll(AChecked: Boolean);
+    /// <summary>Zahl der angehakten Kandidaten.</summary>
     function CheckedCount: Integer;
     /// <summary>Hakt genau die wählbaren Mitglieder mit einem der Namen ANames an (Groß-/Kleinschreibung egal);
     /// ohne Namen bleibt die Auswahl des Servers.</summary>
@@ -77,6 +94,7 @@ type
     /// <summary>Erster Fehler (Name, gleicher Name wie die Klasse, kein Mitglied, Unit-Name, fehlende
     /// Abhängigkeit); ASubject: betroffener Name (bei der Abhängigkeit das benutzende Mitglied).</summary>
     function Validate(out ASubject: string): TAtlasExtractionProblem; overload;
+    /// <inheritdoc/>
     function Validate: TAtlasExtractionProblem; overload;
     /// <summary>Argument für den Server: {name, unit, members} und abstract mit den nur abstrakt wandernden
     /// Methoden, wenn es welche gibt; unit '' = dieselbe Unit. Mit Source.WithField dazu field und

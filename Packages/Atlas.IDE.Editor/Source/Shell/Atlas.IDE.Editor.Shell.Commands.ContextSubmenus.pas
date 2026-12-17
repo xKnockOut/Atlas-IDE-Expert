@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.ContextSubmenus;
-
-// Untermenüs im Untermenü „Atlas“ des Editor-Kontextmenüs. Die IDE baut aus der
-// registrierten Aktionsliste (INTAEditorLocalMenu.RegisterActionList) nur eine
-// Ebene unter „Atlas“; Aktionen einer tieferen Kategorie hängt sie flach an,
-// die Namen der Untermenüs standen dann als gewöhnliche Zeilen zwischen rund 50
-// Einträgen. Deshalb registriert Atlas nur die erste Ebene und hängt die
-// Einträge eines Untermenüs beim Öffnen von „Atlas“ selbst als TMenuItem an den
-// Eintrag der Gruppe (Fill). Die Einträge gehören dem Eintrag der Gruppe und
-// verschwinden mit ihm, wenn die IDE das Menü neu baut; sie sind mit den
-// Aktionen verknüpft (Text, Kürzel, Sichtbarkeit, Aufruf).
-// Meldet die IDE das Öffnen nicht, bleibt die Gruppe ohne Einträge; ein Klick
-// darauf zeigt sie dann als eigenes Menü an der Maus (Popup).
+﻿/// <summary>Untermenüs im Untermenü „Atlas“ des Kontextmenüs: Einträge beim Öffnen einfügen bzw. als eigenes Menü
+/// zeigen.</summary>
+/// <remarks>
+/// Untermenüs im Untermenü „Atlas“ des Editor-Kontextmenüs. Die IDE baut aus der
+/// registrierten Aktionsliste (INTAEditorLocalMenu.RegisterActionList) nur eine
+/// Ebene unter „Atlas“; Aktionen einer tieferen Kategorie hängt sie flach an,
+/// die Namen der Untermenüs standen dann als gewöhnliche Zeilen zwischen rund 50
+/// Einträgen. Deshalb registriert Atlas nur die erste Ebene und hängt die
+/// Einträge eines Untermenüs beim Öffnen von „Atlas“ selbst als TMenuItem an den
+/// Eintrag der Gruppe (Fill). Die Einträge gehören dem Eintrag der Gruppe und
+/// verschwinden mit ihm, wenn die IDE das Menü neu baut; sie sind mit den
+/// Aktionen verknüpft (Text, Kürzel, Sichtbarkeit, Aufruf).
+/// Meldet die IDE das Öffnen nicht, bleibt die Gruppe ohne Einträge; ein Klick
+/// darauf zeigt sie dann als eigenes Menü an der Maus (Popup).</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.ContextSubmenus;
 
 interface
 

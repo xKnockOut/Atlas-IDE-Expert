@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.EditorSelection;
-
-// Editorbefehle für Auswahl und Sprünge (#399), Vorfahr von
-// TAtlasIdeEditorCommands (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort):
-// Auswahl erweitern und verkleinern, Gehe zu Typdefinition, Sicher löschen,
-// Deklaration ⇄ Implementierung (#775), Sprung zum Gegenstück (#635),
-// nächster/vorheriger Befund (#509) und F3 mit Markierung.
+﻿/// <summary>Editorbefehle für Auswahl und Sprünge: Auswahl erweitern und verkleinern, Sprung zur
+/// Typdefinition.</summary>
+/// <remarks>
+/// Editorbefehle für Auswahl und Sprünge (#399), Vorfahr von
+/// TAtlasIdeEditorCommands (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort):
+/// Auswahl erweitern und verkleinern, Gehe zu Typdefinition, Sicher löschen,
+/// Deklaration ⇄ Implementierung (#775), Sprung zum Gegenstück (#635),
+/// nächster/vorheriger Befund (#509) und F3 mit Markierung.</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.EditorSelection;
 
 interface
 
@@ -16,12 +18,17 @@ type
   /// <summary>Editorbefehle für Auswahl und Sprünge.</summary>
   TAtlasEditorSelectionCommands = class(TAtlasEditorCommandContext)
   protected
+    /// <summary>Auswahl einen Schritt erweitern (AExpand) bzw. verkleinern; beim ersten Erweitern wird der Cursor zum
+    /// Anker.</summary>
     class procedure Step(AExpand: Boolean); static;
     /// <summary>Einzeilige Markierung der Ansicht als Suchtext; False ohne solche.</summary>
     class function SelectedNeedle(const AView: IOTAEditView; out ANeedle: string): Boolean; static;
   public
+    /// <summary>Auswahl um einen Schritt erweitern.</summary>
     class procedure ExpandSelection; static;
+    /// <summary>Auswahl um einen Schritt verkleinern.</summary>
     class procedure ShrinkSelection; static;
+    /// <summary>Zur Definition des Typs am Cursor springen.</summary>
     class procedure GoToTypeDefinition; static;
     /// <summary>„Sicher löschen“ für das Symbol am Cursor (#716, Alt+Entf).</summary>
     class procedure SafeDelete; static;

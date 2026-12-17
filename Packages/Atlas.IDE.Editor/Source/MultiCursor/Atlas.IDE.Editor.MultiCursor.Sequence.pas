@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Sequence;
-
-// Fortlaufende Werte an allen Einfügemarken (#2559), ohne Open Tools API: ab einem Startwert mit Schritt, je Marke
-// ein Wert in Textreihenfolge (auf Wunsch umgekehrt). Formate:
-// - 0, 00, 000 …: dezimal, mit führenden Nullen auf so viele Stellen;
-// - $0, $00 …: hexadezimal (nur Werte ab 0);
-// - A bzw. a: Buchstaben, 0 = A, 25 = Z, 26 = AA (nur Werte ab 0);
-// - ein Muster mit # (cProfile#, Item##): jede Folge von # wird der dezimale Wert mit so vielen Stellen.
-// Ein Überlauf über Int64 wird abgelehnt statt umgebrochen. Eingefügt wird wie beim Einfügen aus der
-// Zwischenablage: eine Zeile je Marke (PasteText).
+﻿/// <summary>Fortlaufende Werte an allen Einfügemarken: ab einem Startwert mit Schritt, in wählbarem Format.</summary>
+/// <remarks>
+/// Fortlaufende Werte an allen Einfügemarken (#2559), ohne Open Tools API: ab einem Startwert mit Schritt, je Marke
+/// ein Wert in Textreihenfolge (auf Wunsch umgekehrt). Formate:
+/// - 0, 00, 000 …: dezimal, mit führenden Nullen auf so viele Stellen;
+/// - $0, $00 …: hexadezimal (nur Werte ab 0);
+/// - A bzw. a: Buchstaben, 0 = A, 25 = Z, 26 = AA (nur Werte ab 0);
+/// - ein Muster mit # (cProfile#, Item##): jede Folge von # wird der dezimale Wert mit so vielen Stellen.
+/// Ein Überlauf über Int64 wird abgelehnt statt umgebrochen. Eingefügt wird wie beim Einfügen aus der
+/// Zwischenablage: eine Zeile je Marke (PasteText).</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Sequence;
 
 interface
 

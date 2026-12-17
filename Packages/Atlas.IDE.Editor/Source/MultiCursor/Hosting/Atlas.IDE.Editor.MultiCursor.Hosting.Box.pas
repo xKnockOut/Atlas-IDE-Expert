@@ -1,14 +1,17 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Hosting.Box;
-
-// Maus und Rahmen der Mehrfachmarken im Editor (#589, #2290). Der Klick mit der Taste aus
-// editor.multiCursorModifier (Alt bzw. Strg) gehört Atlas, bevor der Editor ihn sieht:
-// - Ohne Ziehen setzt bzw. entfernt er beim Loslassen eine Marke (#589).
-// - Ab SM_CXDRAG/SM_CYDRAG Bewegung zieht er einen Rahmen (editor.multiCursor.box). Solange gezogen wird, zeichnet
-//   PaintLine den Rahmen und die künftigen Marken; außerhalb des Editors oben bzw. unten läuft der Editor im Takt
-//   mit. Beim Loslassen werden die Marken gesetzt (Atlas.IDE.Editor.MultiCursor.Box rechnet sie aus).
-// - Tasten keys.multiCursor.box*: Rahmen ab dem Cursor erweitern bzw. verkleinern; die Marken folgen bei jedem
-//   Druck. Ein neuer Rahmen beginnt, sobald der Cursor nicht mehr an der Hauptmarke des letzten steht.
-// Ein einfacher Klick ohne Taste beendet die Zusatzmarken; der Klick selbst gehört der IDE. Nur im Hauptthread.
+﻿/// <summary>Maus und Rahmen der Mehrfachmarken im Editor: Klick mit Zusatztaste setzt Marken, Ziehen einen
+/// Rahmen.</summary>
+/// <remarks>
+/// Maus und Rahmen der Mehrfachmarken im Editor (#589, #2290). Der Klick mit der Taste aus
+/// editor.multiCursorModifier (Alt bzw. Strg) gehört Atlas, bevor der Editor ihn sieht:
+/// - Ohne Ziehen setzt bzw. entfernt er beim Loslassen eine Marke (#589).
+/// - Ab SM_CXDRAG/SM_CYDRAG Bewegung zieht er einen Rahmen (editor.multiCursor.box). Solange gezogen wird, zeichnet
+///   PaintLine den Rahmen und die künftigen Marken; außerhalb des Editors oben bzw. unten läuft der Editor im Takt
+///   mit. Beim Loslassen werden die Marken gesetzt (Atlas.IDE.Editor.MultiCursor.Box rechnet sie aus).
+/// - Tasten keys.multiCursor.box*: Rahmen ab dem Cursor erweitern bzw. verkleinern; die Marken folgen bei jedem
+///   Druck. Ein neuer Rahmen beginnt, sobald der Cursor nicht mehr an der Hauptmarke des letzten steht.
+/// Ein einfacher Klick ohne Taste beendet die Zusatzmarken; der Klick selbst gehört der IDE. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.MultiCursor.Hosting.Box;
 
 interface
 
@@ -50,15 +53,22 @@ type
     FScroll: TTimer;
     FKeyBox: TAtlasCaretBox;
     FKeyCarets: TAtlasCarets;
+    /// <summary>Maustaste gedrückt: mit der Zusatztaste beginnt Atlas Klick bzw. Rahmen, ein einfacher Klick beendet
+    /// die Marken.</summary>
     procedure Down(const AMsg: TMsg; var AHandled: Boolean);
+    /// <summary>Maus bewegt: ab der Ziehschwelle wird aus dem Klick ein Rahmen, der der Maus folgt.</summary>
     procedure Moved(const AMsg: TMsg; var AHandled: Boolean);
+    /// <summary>Maustaste losgelassen: ohne Ziehen Marke setzen bzw. entfernen, nach dem Ziehen die Marken des Rahmens
+    /// setzen.</summary>
     procedure Up(var AHandled: Boolean);
     /// <summary>Ende des Rahmens zum Punkt APoint (Client von FWindow); oben bzw. unten außerhalb läuft der Editor
     /// eine Zeile mit.</summary>
     procedure Track(const APoint: TPoint);
+    /// <summary>Takt beim Ziehen über den Rand: Rahmen zur Maus nachführen, damit der Editor mitläuft.</summary>
     procedure ScrollTick(Sender: TObject);
     /// <summary>Ziehen beenden: Maus freigeben, Takt aus, Rahmen nicht mehr zeigen.</summary>
     procedure Stop;
+    /// <summary>Künftige Marken des Rahmens ABox im aktuellen Puffer.</summary>
     function Preview(const ABox: TAtlasCaretBox): TAtlasCarets;
     /// <summary>Rahmen für die Tasten: der letzte, solange der Cursor an seiner Hauptmarke steht, sonst neu am
     /// Cursor.</summary>

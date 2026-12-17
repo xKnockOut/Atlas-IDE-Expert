@@ -1,28 +1,30 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.Minimap;
-
-// Minimap neben der Scrollleiste (#873, experimentell) in der IDE:
-// - Jedes Editorfenster bekommt neben dem Editor einen Streifen
-//   (TAtlasMinimapView, alRight bzw. alLeft nach editor.minimap.side im
-//   Eltern-Steuerelement des Editors „Editor“), wie die Übersichtsleiste
-//   (#519); beide können nebeneinander stehen.
-// - Ein Zeitgeber (100 ms) führt die Ansicht vorn nach: sichtbarer Bereich
-//   und Cursor sofort; den Text aus TAtlasEditorSnapshots (liest den Puffer
-//   nur nach Änderungen) erst nach einer Tipp-Pause, zerlegt in Balken im
-//   Hintergrund (TAtlasMinimap.Runs), das Ergebnis über TAtlasMainThread.
-//   Der Streifen zeichnet danach nur geänderte Zeilen neu.
-// - Gliederung (Überschriften, Routine am Cursor) aus TAtlasIdeOutlineCache
-//   (gemeinsam mit Gliederung, Brotkrumen und mitlaufendem Kopf), Marken über
-//   TAtlasIdeOverviewRuler.CollectMarks (Befunde, Treffer des markierten
-//   Texts, Änderungen).
-// - Faltung: Atlas.IDE.Editor.Overview.Hosting.MinimapFolds (aus den gemalten Zeilen).
-// - Ziehen setzt die oberste Zeile (SetTopLeft), ein Klick springt
-//   (TAtlasIdeNavigation) oder scrollt nur (editor.minimap.clickJumps).
-// - Minimap der IDE: Hinweis „Zwei Minimaps sichtbar“ über
-//   Atlas.IDE.Editor.Overview.Hosting.MinimapNotice.
-// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
-//   IDE und Abbau übernimmt TAtlasEditorBarHost (#1248).
-// editor.minimap oder experimental.enabled aus: alle Streifen weg, kein
-// Zeichen-Ereignis. Nur im Hauptthread.
+﻿/// <summary>Minimap neben der Scrollleiste in der IDE: je Editorfenster ein Streifen mit der verkleinerten
+/// Datei.</summary>
+/// <remarks>
+/// Minimap neben der Scrollleiste (#873, experimentell) in der IDE:
+/// - Jedes Editorfenster bekommt neben dem Editor einen Streifen
+///   (TAtlasMinimapView, alRight bzw. alLeft nach editor.minimap.side im
+///   Eltern-Steuerelement des Editors „Editor“), wie die Übersichtsleiste
+///   (#519); beide können nebeneinander stehen.
+/// - Ein Zeitgeber (100 ms) führt die Ansicht vorn nach: sichtbarer Bereich
+///   und Cursor sofort; den Text aus TAtlasEditorSnapshots (liest den Puffer
+///   nur nach Änderungen) erst nach einer Tipp-Pause, zerlegt in Balken im
+///   Hintergrund (TAtlasMinimap.Runs), das Ergebnis über TAtlasMainThread.
+///   Der Streifen zeichnet danach nur geänderte Zeilen neu.
+/// - Gliederung (Überschriften, Routine am Cursor) aus TAtlasIdeOutlineCache
+///   (gemeinsam mit Gliederung, Brotkrumen und mitlaufendem Kopf), Marken über
+///   TAtlasIdeOverviewRuler.CollectMarks (Befunde, Treffer des markierten
+///   Texts, Änderungen).
+/// - Faltung: Atlas.IDE.Editor.Overview.Hosting.MinimapFolds (aus den gemalten Zeilen).
+/// - Ziehen setzt die oberste Zeile (SetTopLeft), ein Klick springt
+///   (TAtlasIdeNavigation) oder scrollt nur (editor.minimap.clickJumps).
+/// - Minimap der IDE: Hinweis „Zwei Minimaps sichtbar“ über
+///   Atlas.IDE.Editor.Overview.Hosting.MinimapNotice.
+/// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
+///   IDE und Abbau übernimmt TAtlasEditorBarHost (#1248).
+/// editor.minimap oder experimental.enabled aus: alle Streifen weg, kein
+/// Zeichen-Ereignis. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.Minimap;
 
 interface
 
@@ -31,9 +33,13 @@ type
   private class var
     FState: TObject;
   public
+    /// <summary>Meldet die Minimap an, wenn sie eingeschaltet ist.</summary>
     class procedure Install; static;
+    /// <summary>Meldet die Minimap ab und entfernt ihre Streifen.</summary>
     class procedure Uninstall; static;
+    /// <summary>Geänderte Einstellungen auf die Streifen anwenden.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Thema der IDE geändert: Streifen neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Minimap an: editor.minimap (wirksam nur mit experimental.enabled) und Sicherung.</summary>
     class function Active: Boolean; static;

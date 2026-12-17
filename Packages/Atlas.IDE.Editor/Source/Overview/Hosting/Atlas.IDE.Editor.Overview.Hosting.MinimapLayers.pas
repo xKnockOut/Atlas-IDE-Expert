@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapLayers;
-
-// Ebenen der Minimap (#873), gezeichnet für TAtlasMinimapView:
-// - TAtlasMinimapCode: der Code als Bitmap. Je Zeile die Balken der Wörter
-//   (blocks) bzw. winzige Zeichen (characters) in den Farben der
-//   Syntaxfärbung aus dem Thema (#411). Neuer Inhalt zeichnet nur die
-//   geänderten Zeilen neu, solange Maße, Faltung und Stauchung gleich bleiben.
-// - TAtlasMinimapOverlays: darüber die Routine am Cursor leicht hinterlegt,
-//   Befunde und Suchtreffer als Zeilenband, Änderungen als Streifen am linken
-//   Rand, die Überschriften und der halbtransparente Schieber.
+﻿/// <summary>Ebenen der Minimap: der Code als Bitmap, darüber Routine am Cursor, Marken und Überschriften.</summary>
+/// <remarks>
+/// Ebenen der Minimap (#873), gezeichnet für TAtlasMinimapView:
+/// - TAtlasMinimapCode: der Code als Bitmap. Je Zeile die Balken der Wörter
+///   (blocks) bzw. winzige Zeichen (characters) in den Farben der
+///   Syntaxfärbung aus dem Thema (#411). Neuer Inhalt zeichnet nur die
+///   geänderten Zeilen neu, solange Maße, Faltung und Stauchung gleich bleiben.
+/// - TAtlasMinimapOverlays: darüber die Routine am Cursor leicht hinterlegt,
+///   Befunde und Suchtreffer als Zeilenband, Änderungen als Streifen am linken
+///   Rand, die Überschriften und der halbtransparente Schieber.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.MinimapLayers;
 
 interface
 
@@ -57,13 +58,20 @@ type
     FRowHeight: Integer;
     FFolds: TAtlasMinimapFolds;
     FOffset: Integer;
+    /// <summary>Passt das Bitmap noch zu AMap und der Größe AWidth × AHeight?</summary>
     function Matches(const AMap: TAtlasMinimapMap; AWidth, AHeight: Integer): Boolean;
+    /// <summary>Nur die geänderten Zeilen neu ins Bitmap zeichnen.</summary>
     procedure RepaintDirty(const AMap: TAtlasMinimapMap);
+    /// <summary>Bitmap in der Größe AWidth × AHeight ganz neu zeichnen.</summary>
     procedure RepaintAll(const AMap: TAtlasMinimapMap; AWidth, AHeight: Integer);
+    /// <summary>Minimap-Zeile ARow ab ATop zeichnen, als Zeichen oder als Balken je nach Einstellung.</summary>
     procedure PaintRow(const AMap: TAtlasMinimapMap; ARow, ATop, AHeight: Integer);
+    /// <summary>Editorzeile ALine als verkleinerte Zeichen in den Farben der Token zeichnen.</summary>
     procedure PaintCharacters(ALine, ATop, AHeight: Integer);
+    /// <summary>Editorzeile ALine als Balken je Wort zeichnen.</summary>
     procedure PaintBlocks(ALine, ATop, AHeight: Integer);
   public
+    /// <summary>Leeres Bitmap mit der Standardbreite für Tabs.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Farbe eines Tokens aus den Farben des Themas.</summary>
@@ -75,8 +83,11 @@ type
     /// <summary>Bitmap für AMap in AWidth × AHeight auf den Stand bringen.</summary>
     procedure Ensure(const AMap: TAtlasMinimapMap; const AOptions: TAtlasMinimapOptions;
       const AColors: TAtlasColors; AWidth, AHeight: Integer);
+    /// <summary>Zahl der bekannten Editorzeilen.</summary>
     function LineCount: Integer;
+    /// <summary>Breite eines Tabs in Zeichen.</summary>
     property TabWidth: Integer read FTabWidth;
+    /// <summary>Gezeichneter Code.</summary>
     property Bitmap: TBitmap read FBitmap;
   end;
 
@@ -88,8 +99,11 @@ type
     FHeadersValid: Boolean;
     FBars: TAtlasOverviewBars;
     FBarsValid: Boolean;
+    /// <summary>Routine am Cursor hinterlegen, wenn eingeschaltet.</summary>
     procedure PaintMethod(ACanvas: TCanvas; const AMap: TAtlasMinimapMap; const AFrame: TAtlasMinimapFrame);
+    /// <summary>Marken als Zeilenband bzw. Streifen am Rand zeichnen.</summary>
     procedure PaintMarkers(ACanvas: TCanvas; const AMap: TAtlasMinimapMap; const AFrame: TAtlasMinimapFrame);
+    /// <summary>Überschriften der Typen und Routinen zeichnen.</summary>
     procedure PaintHeaders(ACanvas: TCanvas; const AMap: TAtlasMinimapMap; const AFrame: TAtlasMinimapFrame);
   public
     /// <summary>AValue (bei 96 DPI) für APPI.</summary>
@@ -100,6 +114,7 @@ type
     function SetMarks(const AMarks: TAtlasOverviewMarks): Boolean;
     /// <summary>Überschriften und Marken liegen an anderer Stelle (Maße, Faltung, Mitscrollen).</summary>
     procedure Invalidate;
+    /// <summary>Alle Ebenen über dem Code zeichnen: Routine am Cursor, Marken, Überschriften.</summary>
     procedure Paint(ACanvas: TCanvas; const AMap: TAtlasMinimapMap; const AFrame: TAtlasMinimapFrame);
   end;
 

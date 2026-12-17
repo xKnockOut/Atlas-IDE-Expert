@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Editor.Refactoring.MoveMemberAction;
-
-// Code-Aktionen „„Run“ in Vorfahr verschieben …“ und „„Run“ in Nachfahren
-// verschieben …“ (#675) auf einem Mitglied der Klassendeklaration: Der Server
-// bietet sie als Client-Befehl atlas.moveMember mit URI, Position und
-// Richtung an. Atlas schickt die offenen Puffer, holt Kandidaten und Ziele
-// (atlas.server.moveMember.prepare), zeigt den Dialog „Mitglieder
-// herauslösen“ im Verschiebe-Modus (Ziel bzw. Nachfahren, Mitglieder,
-// Methoden nach oben wahlweise abstrakt, „andere Nachfahren überschreiben“
-// bzw. „abstrakt im Vorfahren lassen“), holt das WorkspaceEdit
-// (atlas.server.moveMember), zeigt die Vorschau wie beim Umbenennen mit den
-// Hinweisen des Servers, übernimmt erst nach Bestätigung und springt danach
-// zur Zielklasse. Abbrüche (Name im Ziel vergeben, Nutzung über den
-// Vorfahr-Typ, Kreisverweis) meldet der Server als Fehler. Abschaltbar über
-// refactoring.moveMember: Dann bietet der Server die Aktionen nicht an.
-// Nur im Hauptthread.
+﻿/// <summary>Code-Aktionen „in Vorfahr verschieben …“ und „in Nachfahren verschieben …“ für ein Mitglied.</summary>
+/// <remarks>
+/// Code-Aktionen „„Run“ in Vorfahr verschieben …“ und „„Run“ in Nachfahren
+/// verschieben …“ (#675) auf einem Mitglied der Klassendeklaration: Der Server
+/// bietet sie als Client-Befehl atlas.moveMember mit URI, Position und
+/// Richtung an. Atlas schickt die offenen Puffer, holt Kandidaten und Ziele
+/// (atlas.server.moveMember.prepare), zeigt den Dialog „Mitglieder
+/// herauslösen“ im Verschiebe-Modus (Ziel bzw. Nachfahren, Mitglieder,
+/// Methoden nach oben wahlweise abstrakt, „andere Nachfahren überschreiben“
+/// bzw. „abstrakt im Vorfahren lassen“), holt das WorkspaceEdit
+/// (atlas.server.moveMember), zeigt die Vorschau wie beim Umbenennen mit den
+/// Hinweisen des Servers, übernimmt erst nach Bestätigung und springt danach
+/// zur Zielklasse. Abbrüche (Name im Ziel vergeben, Nutzung über den
+/// Vorfahr-Typ, Kreisverweis) meldet der Server als Fehler. Abschaltbar über
+/// refactoring.moveMember: Dann bietet der Server die Aktionen nicht an.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.MoveMemberAction;
 
 interface
 

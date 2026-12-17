@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Providers.Rules;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys, .Wrap, .Box und .Sequence und die Sitzung
-// (Atlas.IDE.Editor.MultiCursor.Session) als IAtlasMultiCursorRules bzw. IAtlasMultiCursorSession für den Editorteil
-// bereit (#589, #672); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.MultiCursor.Hosting.Editor und
-// .Hosting.Wrap.
+﻿/// <summary>Stellt die Rechnungen und die Sitzung der Mehrfachmarken als IAtlasMultiCursorRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.MultiCursor.Keys, .Wrap, .Box und .Sequence und die Sitzung
+/// (Atlas.IDE.Editor.MultiCursor.Session) als IAtlasMultiCursorRules bzw. IAtlasMultiCursorSession für den Editorteil
+/// bereit (#589, #672); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.MultiCursor.Hosting.Editor und
+/// .Hosting.Wrap.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Providers.Rules;
 
 interface
 
@@ -16,22 +17,35 @@ uses
 type
   TAtlasMultiCursorRules = class(TInterfacedObject, IAtlasMultiCursorRules)
   public
+    /// <inheritdoc/>
     function NewSession(const AOnFinish, AOnRefresh: TProc): IAtlasMultiCursorSession;
+    /// <inheritdoc/>
     function Command(AKey: Word; AShift: TShiftState): TAtlasMultiCursorKeyCommand;
+    /// <inheritdoc/>
     function Chord(var AChord: Boolean; AKey: Word; AShift: TShiftState; ASkipKey: Integer):
       TAtlasMultiCursorKeyAction;
+    /// <inheritdoc/>
     function Compose(var AHigh: Char; ATyped: Char; out AText: string): Boolean;
+    /// <inheritdoc/>
     function IsControlChar(ATyped: Char): Boolean;
+    /// <inheritdoc/>
     function ClickWanted(AShift: TShiftState; ACtrl, AEnabled: Boolean): Boolean;
+    /// <inheritdoc/>
     function WrapChars(const AChars: string): string;
+    /// <inheritdoc/>
     function WrapAccepts(AChar: Char; const AChars: string): Boolean;
+    /// <inheritdoc/>
     function Wrap(const ALines: TArray<string>; const ARanges: TArray<TLspRange>; AOpen: Char; const AChars: string;
       out AResult: TAtlasWrapResult): Boolean;
+    /// <inheritdoc/>
     function Box(const ALines: TArray<string>; const ABox: TAtlasCaretBox; ATabWidth: Integer;
       AShortLines: TAtlasBoxShortLines): TAtlasCarets;
+    /// <inheritdoc/>
     function BoxMoved(const ABox: TAtlasCaretBox; AMove: TAtlasCaretMove; ALineCount: Integer): TAtlasCaretBox;
+    /// <inheritdoc/>
     function Sequence(const AInput: TAtlasCaretSequenceInput; out AValues: TArray<string>;
       out APasteText: string): Boolean;
+    /// <inheritdoc/>
     function SequenceStart(const ASelected: string; out AStart: Int64): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasMultiCursorRules; static;

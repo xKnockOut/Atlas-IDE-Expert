@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Editor.Refactoring.TypeChange;
-
-// Eingabe von „Typ ändern …“ (#2153) ohne VCL: liest die Antwort von
-// atlas.server.changeType.prepare (Deklaration, alter Typ, Kandidaten samt
-// Fundort und ob wählbar, Stellen zum Prüfen) und baut das Argument für
-// atlas.server.changeType ({"newType", "members"}). Wählbar sind nur Kandidaten
-// mit "enabled"; weitere Köpfe derselben Routine folgen ihrer Deklaration.
-// Abgewählte Kandidaten beenden beim Server die Ausbreitung. Die Liste der
-// Stellen zum Prüfen kommt auch in der Antwort des Befehls und wird gleich
-// gelesen.
+﻿/// <summary>Eingabe von „Typ ändern …“ ohne VCL: Antwort des Servers lesen und das Argument für die Änderung
+/// bauen.</summary>
+/// <remarks>
+/// Eingabe von „Typ ändern …“ (#2153) ohne VCL: liest die Antwort von
+/// atlas.server.changeType.prepare (Deklaration, alter Typ, Kandidaten samt
+/// Fundort und ob wählbar, Stellen zum Prüfen) und baut das Argument für
+/// atlas.server.changeType ({"newType", "members"}). Wählbar sind nur Kandidaten
+/// mit "enabled"; weitere Köpfe derselben Routine folgen ihrer Deklaration.
+/// Abgewählte Kandidaten beenden beim Server die Ausbreitung. Die Liste der
+/// Stellen zum Prüfen kommt auch in der Antwort des Befehls und wird gleich
+/// gelesen.</remarks>
+unit Atlas.IDE.Editor.Refactoring.TypeChange;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Reassigned.Providers.Marks;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Reassigned.Marks als IAtlasReassignedMarks für den Editorteil bereit
-// (#712); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Reassigned.Hosting.Painter.
+﻿/// <summary>Stellt die Rechnungen von Atlas.IDE.Editor.Reassigned.Marks als IAtlasReassignedMarks bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Reassigned.Marks als IAtlasReassignedMarks für den Editorteil bereit
+/// (#712); die Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Reassigned.Hosting.Painter.</remarks>
+unit Atlas.IDE.Editor.Reassigned.Providers.Marks;
 
 interface
 
@@ -13,10 +14,14 @@ uses
 type
   TAtlasReassignedMarks = class(TInterfacedObject, IAtlasReassignedMarks)
   public
+    /// <inheritdoc/>
     function ReadSet(AValue: TJSONValue): TAtlasReassignedSet;
+    /// <inheritdoc/>
     function Around(AFirstVisible, ALastVisible: Integer): TAtlasReassignedRange;
+    /// <inheritdoc/>
     function Arguments(const AUri: string; ATargets: TAtlasReassignedTargets;
       const ARange: TAtlasReassignedRange): string;
+    /// <inheritdoc/>
     function Segments(AStyle: TAtlasReassignedStyle; ALeft, ARight, ABaseline,
       AUnit: Integer): TArray<TAtlasUnderlineSegment>;
     /// <summary>Neue Instanz als Vertrag.</summary>

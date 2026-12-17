@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.EditorTools;
-
-// Teil „EditorTools“ der Feature-Tabelle (#2935): die Editor-Hälfte des früheren Teils „Commands“ in seiner Start-
-// und Abbaureihenfolge. Editorbefehle und Sprünge (Composition.Navigation), Gliederungsfenster (#537), Atlas-
-// Editorleiste (#1101), mitlaufender Kopf (#506), Bearbeitungshilfen (Composition.Editing), Übersichtsleiste (#519)
-// und Minimap (#873). Base trägt den Teil hinter seinen eigenen ein, also nach Verlauf, Einblenden, Gliederungsstand,
-// Brotkrumen und Statusleiste (Composition.EditorBars), und baut ihn vor ihnen ab. Composition.Editor meldet ihn über
-// den Scope des Moduls an.
+﻿/// <summary>Teil „EditorTools“ der Feature-Tabelle: Editorbefehle, Gliederungsfenster, Editorleiste und mehr.</summary>
+/// <remarks>
+/// Teil „EditorTools“ der Feature-Tabelle (#2935): die Editor-Hälfte des früheren Teils „Commands“ in seiner Start-
+/// und Abbaureihenfolge. Editorbefehle und Sprünge (Composition.Navigation), Gliederungsfenster (#537), Atlas-
+/// Editorleiste (#1101), mitlaufender Kopf (#506), Bearbeitungshilfen (Composition.Editing), Übersichtsleiste (#519)
+/// und Minimap (#873). Base trägt den Teil hinter seinen eigenen ein, also nach Verlauf, Einblenden, Gliederungsstand,
+/// Brotkrumen und Statusleiste (Composition.EditorBars), und baut ihn vor ihnen ab. Composition.Editor meldet ihn über
+/// den Scope des Moduls an.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.EditorTools;
 
 interface
 

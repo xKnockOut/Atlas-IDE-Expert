@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.FeatureActions;
-
-// Befehle der Features des Moduls für Menü, Tasten und Befehlspalette (#3093): Die Befehle erreichen das Hosting
-// eines Features nie direkt, sondern über den Record seines Contracts. Die Composition des Moduls setzt ihn beim
-// Start aus der Composition des Features und leert ihn beim Stop; ohne laufendes Feature sind alle Einträge leer.
+﻿/// <summary>Befehle der Features des Moduls für Menü, Tasten und Befehlspalette, über die Records ihrer
+/// Contracts.</summary>
+/// <remarks>
+/// Befehle der Features des Moduls für Menü, Tasten und Befehlspalette (#3093): Die Befehle erreichen das Hosting
+/// eines Features nie direkt, sondern über den Record seines Contracts. Die Composition des Moduls setzt ihn beim
+/// Start aus der Composition des Features und leert ihn beim Stop; ohne laufendes Feature sind alle Einträge leer.
+/// </remarks>
+unit Atlas.IDE.Editor.Shell.Commands.FeatureActions;
 
 interface
 
@@ -76,11 +79,17 @@ type
     /// <summary>Befehle der Editorleiste, wenn gesetzt; für Menü, Tasten und Palette, die eine Prozedur
     /// brauchen.</summary>
     class procedure ToolbarGotoInterface; static;
+    /// <summary>Zur implementation springen.</summary>
     class procedure ToolbarGotoImplementation; static;
+    /// <summary>Zur uses-Klausel springen.</summary>
     class procedure ToolbarGotoUses; static;
+    /// <summary>Zur initialization springen.</summary>
     class procedure ToolbarGotoInitialization; static;
+    /// <summary>Zurück zum Ausgangspunkt des letzten Abschnittssprungs.</summary>
     class procedure ToolbarReturnFromSection; static;
+    /// <summary>Methode suchen.</summary>
     class procedure ToolbarFindMethod; static;
+    /// <summary>Leiste anpassen.</summary>
     class procedure ToolbarCustomize; static;
   end;
 

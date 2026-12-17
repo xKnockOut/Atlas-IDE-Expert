@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Hosting.Dialogs;
-
-// Fenster der Refactorings mit der VCL (#3093): Eingabe, Rückfragen und die Dialoge „Signatur ändern“,
-// „Mitglieder herauslösen“ und die Auswahl der Teile einer Code-Aktion hinter IAtlasRefactoringDialogs.
-// Nur im Hauptthread.
+﻿/// <summary>Fenster der Refactorings mit der VCL: Eingabe, Rückfragen und die Dialoge hinter
+/// IAtlasRefactoringDialogs.</summary>
+/// <remarks>
+/// Fenster der Refactorings mit der VCL (#3093): Eingabe, Rückfragen und die Dialoge „Signatur ändern“,
+/// „Mitglieder herauslösen“ und die Auswahl der Teile einer Code-Aktion hinter IAtlasRefactoringDialogs.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.Hosting.Dialogs;
 
 interface
 

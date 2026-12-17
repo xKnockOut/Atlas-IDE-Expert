@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Wrap;
-
-// Markierung beim Tippen umschließen (#672), ohne VCL und Open Tools API.
-// Tippt man bei markiertem Text ein öffnendes Zeichen, kommt die Markierung
-// zwischen das Zeichenpaar, statt überschrieben zu werden:
-// - ( → ( … ), [ → [ … ], ' → ' … ', { → { … }, < → < … > (nur direkt hinter
-//   einem Typnamen, also bei Generics). Welche Zeichen umschließen, steht in
-//   den Einstellungen (editor.wrapSelection.chars); < nur, wenn dort
-//   enthalten.
-// - ': Hochkommas in der Markierung werden verdoppelt (It's → 'It''s');
-//   beginnt die Markierung in einem String oder reicht sie über mehrere
-//   Zeilen, wird nicht umschlossen.
-// - {: Ganze Zeilen (Anfang im Einzug der ersten, Ende am Zeilenende bzw. am
-//   Anfang der nächsten Zeile) bekommen { und } auf eigenen Zeilen in der
-//   Einrückung der ersten Zeile. Enthält die Markierung schon }, nimmt Atlas
-//   (* … *); enthält sie beides oder beginnt sie mit $ (Direktive), wird
-//   nicht umschlossen.
-// - Danach liegt die Markierung wieder auf dem ursprünglichen Text (ohne die
-//   neuen Zeichen), damit ein zweites Zeichen weiter umschließen kann.
-// - Mehrere Bereiche (Spaltenblock, mehrere Einfügemarken #589): jeder wird
-//   einzeln umschlossen; ein Bereich ohne Markierung bekommt das Zeichen wie
-//   beim Tippen. Lässt sich ein markierter Bereich nicht umschließen,
-//   geschieht nichts (False), und das Zeichen wird normal getippt.
-// Positionen: Zeile und Zeichen ab 0, UTF-16 wie im LSP; Enden ausschließlich.
+﻿/// <summary>Markierung beim Tippen eines öffnenden Zeichens umschließen statt überschreiben.</summary>
+/// <remarks>
+/// Markierung beim Tippen umschließen (#672), ohne VCL und Open Tools API.
+/// Tippt man bei markiertem Text ein öffnendes Zeichen, kommt die Markierung
+/// zwischen das Zeichenpaar, statt überschrieben zu werden:
+/// - ( → ( … ), [ → [ … ], ' → ' … ', { → { … }, &lt; → &lt; … &gt; (nur direkt hinter
+///   einem Typnamen, also bei Generics). Welche Zeichen umschließen, steht in
+///   den Einstellungen (editor.wrapSelection.chars); &lt; nur, wenn dort
+///   enthalten.
+/// - ': Hochkommas in der Markierung werden verdoppelt (It's → 'It''s');
+///   beginnt die Markierung in einem String oder reicht sie über mehrere
+///   Zeilen, wird nicht umschlossen.
+/// - {: Ganze Zeilen (Anfang im Einzug der ersten, Ende am Zeilenende bzw. am
+///   Anfang der nächsten Zeile) bekommen { und } auf eigenen Zeilen in der
+///   Einrückung der ersten Zeile. Enthält die Markierung schon }, nimmt Atlas
+///   (* … *); enthält sie beides oder beginnt sie mit $ (Direktive), wird
+///   nicht umschlossen.
+/// - Danach liegt die Markierung wieder auf dem ursprünglichen Text (ohne die
+///   neuen Zeichen), damit ein zweites Zeichen weiter umschließen kann.
+/// - Mehrere Bereiche (Spaltenblock, mehrere Einfügemarken #589): jeder wird
+///   einzeln umschlossen; ein Bereich ohne Markierung bekommt das Zeichen wie
+///   beim Tippen. Lässt sich ein markierter Bereich nicht umschließen,
+///   geschieht nichts (False), und das Zeichen wird normal getippt.
+/// Positionen: Zeile und Zeichen ab 0, UTF-16 wie im LSP; Enden ausschließlich.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Wrap;
 
 interface
 

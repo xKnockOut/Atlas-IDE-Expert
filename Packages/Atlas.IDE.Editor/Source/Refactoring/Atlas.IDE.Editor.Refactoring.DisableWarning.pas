@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Refactoring.DisableWarning;
-
-// Argumente der Client-Befehle „Warnung abschalten“ (#531), ohne IDE:
-//   - atlas.disableWarning [uri, Zeile, Nummer, Bereich, fragen]: Das Plugin
-//     fragt bei „fragen“ nach einer Begründung und ruft
-//     atlas.server.disableWarning [uri, Zeile, Nummer, Bereich, Begründung].
-//   - atlas.disableWarningProject [uri, Nummer, Bezeichner]: Das Plugin trägt
-//     nach Rückfrage DCC_<Bezeichner> = false in die Basiskonfiguration des
-//     Projekts ein (so speichert die IDE die Warnungen der Compiler-Optionen).
+﻿/// <summary>Argumente der Client-Befehle „Warnung abschalten“, ohne IDE.</summary>
+/// <remarks>
+/// Argumente der Client-Befehle „Warnung abschalten“ (#531), ohne IDE:
+///   - atlas.disableWarning [uri, Zeile, Nummer, Bereich, fragen]: Das Plugin
+///     fragt bei „fragen“ nach einer Begründung und ruft
+///     atlas.server.disableWarning [uri, Zeile, Nummer, Bereich, Begründung].
+///   - atlas.disableWarningProject [uri, Nummer, Bezeichner]: Das Plugin trägt
+///     nach Rückfrage DCC_&lt;Bezeichner&gt; = false in die Basiskonfiguration des
+///     Projekts ein (so speichert die IDE die Warnungen der Compiler-Optionen).</remarks>
+unit Atlas.IDE.Editor.Refactoring.DisableWarning;
 
 interface
 

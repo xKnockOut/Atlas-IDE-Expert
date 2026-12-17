@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ServerPlaceholders;
-
-// Platzhalter, die der Server zu einer Änderung mitschickt (#674, „Überladung
-// anlegen“): [{"number": n, "range": {...}}] mit Positionen im Text nach der
-// Änderung. Daraus wird eine Vorlage für den Platzhalter-Modus (#51) mit
-// leerem Text und Offsets ab dem Anfang des Dokuments; gleiche Nummern sind
-// verknüpft, 0 ist die Endposition. Ohne Editor.
+﻿/// <summary>Platzhalter, die der Server zu einer Änderung mitschickt, als Vorlage für den Platzhalter-Modus.</summary>
+/// <remarks>
+/// Platzhalter, die der Server zu einer Änderung mitschickt (#674, „Überladung
+/// anlegen“): [{"number": n, "range": {...}}] mit Positionen im Text nach der
+/// Änderung. Daraus wird eine Vorlage für den Platzhalter-Modus (#51) mit
+/// leerem Text und Offsets ab dem Anfang des Dokuments; gleiche Nummern sind
+/// verknüpft, 0 ist die Endposition. Ohne Editor.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ServerPlaceholders;
 
 interface
 

@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Hosting.Texts;
-
-// Texte der Fenster der Refactorings im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Texte der Abläufe stehen in Atlas.IDE.Editor.Refactoring.Texts.
+﻿/// <summary>Texte der Fenster der Refactorings im Editor auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Fenster der Refactorings im Editor (#3093) auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Texte der Abläufe stehen in
+/// Atlas.IDE.Editor.Refactoring.Texts.</remarks>
+unit Atlas.IDE.Editor.Refactoring.Hosting.Texts;
 
 interface
 
@@ -24,6 +26,7 @@ type
 
   TAtlasRefactoringUiStrings = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasRefactoringUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRefactoringUiTextId; const AArgs: array of const): string; static;

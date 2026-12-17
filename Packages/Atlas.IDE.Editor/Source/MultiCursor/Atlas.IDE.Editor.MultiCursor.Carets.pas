@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Carets;
-
-// Mehrere Einfügemarken (#589), ohne Open Tools API: Marken als logische
-// Positionen (Zeile, Zeichen, 0-basiert) samt Anker der Markierung.
-// - [0] ist die Hauptmarke (die Einfügemarke der IDE), dahinter die
-//   Zusatzmarken in der Reihenfolge des Hinzufügens. Merge legt gleiche und
-//   überlappende Marken zusammen; die früheste bleibt.
-// - Bewegen (Pfeile, Pos1/Ende, Wortsprünge, mit Umschalt erweitern),
-//   Hinzufügen (Alt+Klick, Strg+D, Alt+Umschalt+I, Strg+Alt+↑/↓) und
-//   Bearbeiten (Tippen, Rücktaste, Entf, Enter, Einfügen) rechnen nur auf dem
-//   Text. Edit und Paste liefern den ganzen neuen Text; die IDE schreibt den
-//   Unterschied in einem Schritt (ein Undo-Schritt für alle Stellen).
-// - Shift folgt fremden Änderungen; Mirror wiederholt eine Änderung der IDE
-//   an der Hauptmarke (etwa die Übernahme eines Vorschlags) an allen Marken.
-// Für out-Parameter nie dieselbe Variable wie für die Eingabe übergeben: out
-// leert verwaltete Variablen vor dem Aufruf.
-// Den Unterschied zweier Texte bestimmt ein zeichengenauer Vergleich von
-// gemeinsamem Anfang und Ende (TAtlasLineMover.Difference ersetzt ganze
-// Zeilen und taugt für Markenpositionen nicht).
+﻿/// <summary>Mehrere Einfügemarken als logische Positionen samt Anker: Bewegen, Bearbeiten, Vorkommen
+/// hinzufügen.</summary>
+/// <remarks>
+/// Mehrere Einfügemarken (#589), ohne Open Tools API: Marken als logische
+/// Positionen (Zeile, Zeichen, 0-basiert) samt Anker der Markierung.
+/// - [0] ist die Hauptmarke (die Einfügemarke der IDE), dahinter die
+///   Zusatzmarken in der Reihenfolge des Hinzufügens. Merge legt gleiche und
+///   überlappende Marken zusammen; die früheste bleibt.
+/// - Bewegen (Pfeile, Pos1/Ende, Wortsprünge, mit Umschalt erweitern),
+///   Hinzufügen (Alt+Klick, Strg+D, Alt+Umschalt+I, Strg+Alt+↑/↓) und
+///   Bearbeiten (Tippen, Rücktaste, Entf, Enter, Einfügen) rechnen nur auf dem
+///   Text. Edit und Paste liefern den ganzen neuen Text; die IDE schreibt den
+///   Unterschied in einem Schritt (ein Undo-Schritt für alle Stellen).
+/// - Shift folgt fremden Änderungen; Mirror wiederholt eine Änderung der IDE
+///   an der Hauptmarke (etwa die Übernahme eines Vorschlags) an allen Marken.
+/// Für out-Parameter nie dieselbe Variable wie für die Eingabe übergeben: out
+/// leert verwaltete Variablen vor dem Aufruf.
+/// Den Unterschied zweier Texte bestimmt ein zeichengenauer Vergleich von
+/// gemeinsamem Anfang und Ende (TAtlasLineMover.Difference ersetzt ganze
+/// Zeilen und taugt für Markenpositionen nicht).</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Carets;
 
 interface
 

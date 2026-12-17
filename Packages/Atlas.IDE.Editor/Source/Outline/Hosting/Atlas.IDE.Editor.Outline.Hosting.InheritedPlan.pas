@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.InheritedPlan;
-
-// Geerbte Mitglieder in der Gliederung (#2581), ohne VCL und Open Tools API:
-// - TypesOf nennt die Klassen und Interfaces, für die das Fenster atlas.server.inheritedMembers fragt;
-//   FromJson liest die Antwort.
-// - Rows hängt unter jeden Typ, zu dem Geerbtes vorliegt, nach seinen eigenen Mitgliedern je Vorfahr eine
-//   Gruppenzeile „geerbt von TBasis“ und darunter dessen Mitglieder: abstrakte, die bis hierher niemand
-//   überschreibt, zuerst, dann die übrigen in Quelltextreihenfolge, überschriebene gekennzeichnet. Vorfahren aus
-//   Bibliotheken (RTL, VCL) sind zugeklappt. Bricht die Kette ab, steht darunter „Vorfahr TFoo nicht gefunden“.
-//   Die Zeilen tragen die Art Extra und zeigen auf die Beschreibungen in AExtras.
-// - OverrideDeclaration und OverrideInsert bauen für „Überschreiben“ die Deklaration mit override und die
-//   Stelle vor dem end des Typs; den Rumpf legt danach die Code-Aktion „Methodenrümpfe erzeugen“ an.
+﻿/// <summary>Geerbte Mitglieder in der Gliederung: welche Typen gefragt werden und wie sie unter ihren Typ
+/// kommen.</summary>
+/// <remarks>
+/// Geerbte Mitglieder in der Gliederung (#2581), ohne VCL und Open Tools API:
+/// - TypesOf nennt die Klassen und Interfaces, für die das Fenster atlas.server.inheritedMembers fragt;
+///   FromJson liest die Antwort.
+/// - Rows hängt unter jeden Typ, zu dem Geerbtes vorliegt, nach seinen eigenen Mitgliedern je Vorfahr eine
+///   Gruppenzeile „geerbt von TBasis“ und darunter dessen Mitglieder: abstrakte, die bis hierher niemand
+///   überschreibt, zuerst, dann die übrigen in Quelltextreihenfolge, überschriebene gekennzeichnet. Vorfahren aus
+///   Bibliotheken (RTL, VCL) sind zugeklappt. Bricht die Kette ab, steht darunter „Vorfahr TFoo nicht gefunden“.
+///   Die Zeilen tragen die Art Extra und zeigen auf die Beschreibungen in AExtras.
+/// - OverrideDeclaration und OverrideInsert bauen für „Überschreiben“ die Deklaration mit override und die
+///   Stelle vor dem end des Typs; den Rumpf legt danach die Code-Aktion „Methodenrümpfe erzeugen“ an.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.InheritedPlan;
 
 interface
 

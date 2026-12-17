@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapNotice;
-
-// Hinweis „Zwei Minimaps sichtbar“ der Minimap (#873): Ist neben der
-// Atlas-Minimap ein sichtbares Steuerelement mit „Minimap“ im Klassennamen im
-// Editorfenster, kommt einmal (gemerkt in MinimapNoticeShown) der Hinweis mit
-// „IDE-Minimap ausblenden“ (für diese Sitzung) und „Atlas-Minimap aus“. Eine
-// Schnittstelle zum Abfragen oder Abschalten bietet die Open Tools API nicht.
-// Was die beiden Knöpfe tun, gibt die Minimap als Methodenreferenzen mit; sie
-// prüfen selbst, ob die Minimap noch läuft (die Benachrichtigungszentrale
-// hält sie länger). Nur im Hauptthread.
+﻿/// <summary>Hinweis „Zwei Minimaps sichtbar“, wenn neben der Atlas-Minimap eine weitere angezeigt wird.</summary>
+/// <remarks>
+/// Hinweis „Zwei Minimaps sichtbar“ der Minimap (#873): Ist neben der
+/// Atlas-Minimap ein sichtbares Steuerelement mit „Minimap“ im Klassennamen im
+/// Editorfenster, kommt einmal (gemerkt in MinimapNoticeShown) der Hinweis mit
+/// „IDE-Minimap ausblenden“ (für diese Sitzung) und „Atlas-Minimap aus“. Eine
+/// Schnittstelle zum Abfragen oder Abschalten bietet die Open Tools API nicht.
+/// Was die beiden Knöpfe tun, gibt die Minimap als Methodenreferenzen mit; sie
+/// prüfen selbst, ob die Minimap noch läuft (die Benachrichtigungszentrale
+/// hält sie länger). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.MinimapNotice;
 
 interface
 
@@ -23,7 +24,9 @@ type
     FHideIde: Boolean;
     FOnHideIde: TProc;
     FOnTurnOff: TProc;
+    /// <summary>Hinweis mit Titel, Text und der Aktion „Minimap der IDE ausblenden“ zeigen.</summary>
     procedure Notify;
+    /// <summary>Hinweisfenster mit ATitle und AText zeigen; legt es beim ersten Mal an.</summary>
     procedure ShowWindow(const ATitle, AText: string);
   public
     /// <summary>AOnHideIde: IDE-Minimap ausblenden; AOnTurnOff: Atlas-Minimap ausschalten.</summary>

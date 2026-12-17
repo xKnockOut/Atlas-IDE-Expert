@@ -1,45 +1,47 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame;
-
-// Inhalt des Seitenfensters „Gliederung“ (#537), reine VCL: oben das
-// Suchfeld (unscharf wie die Vervollständigung) und die Knöpfe
-// „Sichtbarkeit“, „Art“ (Menüs zum Ankreuzen) und Ordnung (Menü:
-// Quelltextreihenfolge, alphabetisch oder Aufrufe #2580), darunter die Gliederung als
-// selbst gezeichnete Liste mit Einrückung und Pfeil zum Auf- und Zuklappen.
-// Je Zeile: Zeichen der Sichtbarkeit (− # + ◆), Name, gedämpft die Art des
-// Typs bzw. „class“, „override“, „virtual“, „abstract“, und in Warnfarbe
-// „nicht implementiert“ (Name und Marke kursiv). Eltern, die nur als Rahmen
-// eines Treffers stehen, sind gedämpft.
-// Fehlende Rümpfe (#2577): Kontextmenü „Rumpf anlegen“ an einem Mitglied ohne
-// Rumpf, „Alle fehlenden Rümpfe anlegen (n)“ am Typ bzw. an seinen
-// Mitgliedern; unter der Liste der Knopf „Alle fehlenden anlegen (n)“ für den
-// Typ am Cursor (CursorAt). Beides meldet OnCreateBodies mit der Anfrage aus
-// TAtlasOutlineBodyPlan; ohne CanCreateBodies fehlen Einträge und Knopf.
-// Ordnung „Aufrufe“ (#2580): Zeilen aus TAtlasOutlineCallPlan mit den Aufrufen
-// aus SetCalls; Verweise „↗ Name (oben)“ wählen bei Klick den Eintrag, auf den
-// sie zeigen; die Kopfzeile „Daten“ lässt sich zuklappen.
-// Mehrfachauswahl (#2578): Strg+Klick, Umschalt+Klick und Umschalt+↑/↓ wählen
-// mehrere Mitglieder derselben Klasse (TAtlasOutlineMemberPlan.Restrict); das
-// Kontextmenü zeigt dann „n Mitglieder ausgewählt“ und die Umbauten, die der
-// Server für sie anbietet (OnMemberActions), ein Klick meldet OnRefactor. Neu
-// aufgebaute Zeilen (Filter, Zuklappen, neuer Stand) beginnen mit einer Auswahl.
-// Umordnen (#2373): Ein Mitglied einer Klasse lässt sich ziehen; eine Linie
-// zeigt die Einfügestelle, ein Hinweis, was geschieht (TAtlasOutlineReorderPlan).
-// Loslassen meldet OnReorder (mit Strg: nur die Deklaration), Strg+Alt+↑/↓
-// ebenso, Esc bricht ab. Nur mit CanDragMembers, in Quelltextreihenfolge und
-// ohne Suchtext; sonst nennt der Hinweis den Grund.
-// Bedienung: Klick oder Enter springt zur Deklaration, Doppelklick oder
-// Strg+Enter zur Implementierung (OnOpen); Klick auf den Pfeil, ← und →
-// klappen. Im Suchfeld führt ↓ in die Liste, Enter springt zum ersten
-// Treffer, Esc leert die Suche. Kontextmenü: Zur Deklaration, Zur
-// Implementierung, Cursor folgen. HighlightAt wählt den Eintrag am Cursor,
-// ohne zu springen. Mit Suchtext ist alles aufgeklappt.
-// Die IDE-Schicht bettet den Frame in ein andockbares Fenster ein und ruft
-// SetNodes bzw. SetMessage. Die DFM ist leer, weil TCustomFrame.Create für
-// abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
-// Die Kette der Vorfahren liegt je Stufe in eigenen Units (#3096):
-// Frame.Parts (Steuerelemente), Frame.Rows (Zeilen und Zeichnen),
-// Frame.Plans (Aufrufe, Geerbtes), Frame.Bodies (RÃ¼mpfe), Frame.Members
-// (Mehrfachauswahl, Umordnen); hier Aufbau und Bedienung.
+﻿/// <summary>Inhalt des Seitenfensters „Gliederung“: Suchfeld, Knöpfe für Sichtbarkeit, Art und Ordnung, die
+/// Gliederung.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Gliederung“ (#537), reine VCL: oben das
+/// Suchfeld (unscharf wie die Vervollständigung) und die Knöpfe
+/// „Sichtbarkeit“, „Art“ (Menüs zum Ankreuzen) und Ordnung (Menü:
+/// Quelltextreihenfolge, alphabetisch oder Aufrufe #2580), darunter die Gliederung als
+/// selbst gezeichnete Liste mit Einrückung und Pfeil zum Auf- und Zuklappen.
+/// Je Zeile: Zeichen der Sichtbarkeit (− # + ◆), Name, gedämpft die Art des
+/// Typs bzw. „class“, „override“, „virtual“, „abstract“, und in Warnfarbe
+/// „nicht implementiert“ (Name und Marke kursiv). Eltern, die nur als Rahmen
+/// eines Treffers stehen, sind gedämpft.
+/// Fehlende Rümpfe (#2577): Kontextmenü „Rumpf anlegen“ an einem Mitglied ohne
+/// Rumpf, „Alle fehlenden Rümpfe anlegen (n)“ am Typ bzw. an seinen
+/// Mitgliedern; unter der Liste der Knopf „Alle fehlenden anlegen (n)“ für den
+/// Typ am Cursor (CursorAt). Beides meldet OnCreateBodies mit der Anfrage aus
+/// TAtlasOutlineBodyPlan; ohne CanCreateBodies fehlen Einträge und Knopf.
+/// Ordnung „Aufrufe“ (#2580): Zeilen aus TAtlasOutlineCallPlan mit den Aufrufen
+/// aus SetCalls; Verweise „↗ Name (oben)“ wählen bei Klick den Eintrag, auf den
+/// sie zeigen; die Kopfzeile „Daten“ lässt sich zuklappen.
+/// Mehrfachauswahl (#2578): Strg+Klick, Umschalt+Klick und Umschalt+↑/↓ wählen
+/// mehrere Mitglieder derselben Klasse (TAtlasOutlineMemberPlan.Restrict); das
+/// Kontextmenü zeigt dann „n Mitglieder ausgewählt“ und die Umbauten, die der
+/// Server für sie anbietet (OnMemberActions), ein Klick meldet OnRefactor. Neu
+/// aufgebaute Zeilen (Filter, Zuklappen, neuer Stand) beginnen mit einer Auswahl.
+/// Umordnen (#2373): Ein Mitglied einer Klasse lässt sich ziehen; eine Linie
+/// zeigt die Einfügestelle, ein Hinweis, was geschieht (TAtlasOutlineReorderPlan).
+/// Loslassen meldet OnReorder (mit Strg: nur die Deklaration), Strg+Alt+↑/↓
+/// ebenso, Esc bricht ab. Nur mit CanDragMembers, in Quelltextreihenfolge und
+/// ohne Suchtext; sonst nennt der Hinweis den Grund.
+/// Bedienung: Klick oder Enter springt zur Deklaration, Doppelklick oder
+/// Strg+Enter zur Implementierung (OnOpen); Klick auf den Pfeil, ← und →
+/// klappen. Im Suchfeld führt ↓ in die Liste, Enter springt zum ersten
+/// Treffer, Esc leert die Suche. Kontextmenü: Zur Deklaration, Zur
+/// Implementierung, Cursor folgen. HighlightAt wählt den Eintrag am Cursor,
+/// ohne zu springen. Mit Suchtext ist alles aufgeklappt.
+/// Die IDE-Schicht bettet den Frame in ein andockbares Fenster ein und ruft
+/// SetNodes bzw. SetMessage. Die DFM ist leer, weil TCustomFrame.Create für
+/// abgeleitete Frames eine Ressource verlangt; aufgebaut wird im Code.
+/// Die Kette der Vorfahren liegt je Stufe in eigenen Units (#3096):
+/// Frame.Parts (Steuerelemente), Frame.Rows (Zeilen und Zeichnen),
+/// Frame.Plans (Aufrufe, Geerbtes), Frame.Bodies (RÃ¼mpfe), Frame.Members
+/// (Mehrfachauswahl, Umordnen); hier Aufbau und Bedienung.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Frame;
 
 interface
 
@@ -71,33 +73,57 @@ type
     procedure BuildBar;
     procedure BuildMenus;
     procedure BuildList;
+    /// <summary>Suchtext geändert: Liste neu filtern.</summary>
     procedure SearchChange(Sender: TObject);
+    /// <summary>Tasten im Suchfeld: ↓ in die Liste, Enter springt zum ersten Treffer, Esc leert.</summary>
     procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Menü „Sichtbarkeit“ unter dem Knopf öffnen.</summary>
     procedure VisibilityClick(Sender: TObject);
+    /// <summary>Menü „Art“ unter dem Knopf öffnen.</summary>
     procedure KindClick(Sender: TObject);
+    /// <summary>Menü der Ordnung unter dem Knopf öffnen.</summary>
     procedure SortClick(Sender: TObject);
+    /// <summary>Ordnung gewählt: übernehmen und melden.</summary>
     procedure SortItemClick(Sender: TObject);
+    /// <summary>Sichtbarkeit an- oder abgewählt; „Alle“ hebt die Auswahl auf.</summary>
     procedure VisibilityItemClick(Sender: TObject);
+    /// <summary>Art an- oder abgewählt; „Alle“ hebt die Auswahl auf.</summary>
     procedure KindItemClick(Sender: TObject);
+    /// <summary>Maus gedrückt: Knopf klappt auf oder zu, ein Klick auf den Namen bereitet Springen und Ziehen
+    /// vor.</summary>
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick in die Liste: Auswahl begrenzen; nach einem Mausklick auf einen Namen zur Deklaration
+    /// springen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Doppelklick: zur Implementierung springen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Tasten der Liste: Enter springt, ←/→ klappen zu und auf, Strg+Alt+↑/↓ ordnet Mitglieder um.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     /// <summary>← in der Liste: Zeile AIndex zuklappen oder zum Elternknoten.</summary>
     procedure KeyLeft(AIndex: Integer);
+    /// <summary>Kontextmenü öffnen: Einträge je nach gewählter Zeile freigeben.</summary>
     procedure ListMenuPopup(Sender: TObject);
+    /// <summary>„Zur Deklaration“.</summary>
     procedure DeclarationClick(Sender: TObject);
+    /// <summary>„Zur Implementierung“.</summary>
     procedure ImplementationClick(Sender: TObject);
+    /// <summary>„Cursor folgen“ umschalten und melden.</summary>
     procedure FollowClick(Sender: TObject);
+    /// <summary>Rumpf des gewählten Mitglieds anlegen.</summary>
     procedure BodyClick(Sender: TObject);
+    /// <summary>Alle fehlenden Rümpfe des gewählten Typs anlegen.</summary>
     procedure AllBodiesClick(Sender: TObject);
+    /// <summary>Knopf: fehlende Rümpfe an der Schreibmarke anlegen.</summary>
     procedure BodiesButtonClick(Sender: TObject);
+    /// <summary>Folgt die Auswahl dem Cursor im Editor? Setzt das Häkchen im Menü.</summary>
     procedure SetFollowCursor(AValue: Boolean);
+    /// <summary>ARequest an OnCreateBodies melden, wenn es etwas anzulegen gibt.</summary>
     procedure FireCreateBodies(const ARequest: TAtlasOutlineBodyRequest);
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>OnOpen für die gewählte Zeile: Deklaration oder Implementierung.</summary>
     procedure OpenSelected(AImplementation: Boolean);
+    /// <summary>Folgt die Auswahl dem Cursor im Editor?</summary>
     property FollowCursor: Boolean read FFollowCursor write SetFollowCursor;
     /// <summary>Knoten und ob zur Implementierung.</summary>
     property OnOpen: TProc<Integer, Boolean> read FOnOpen write FOnOpen;

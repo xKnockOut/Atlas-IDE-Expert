@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.MemberPlan;
-
-// Mehrfachauswahl und Umbauten in der Gliederung (#2578) ohne VCL:
-// - Restrict hält eine Auswahl in einer Klasse: Nur Felder, Methoden und
-//   Properties einer Klasse zählen; liegt eine gewählte Zeile in einer anderen
-//   Klasse als die zuletzt geklickte (Anker), beginnt die Auswahl dort neu.
-// - Members beschreibt die Auswahl für die Umbauten (Name und Stelle des
-//   Namens), ActionOf erkennt die Client-Befehle der Umbauten unter den
-//   Code-Aktionen des Servers (atlas.moveMember nach oben bzw. unten,
-//   atlas.extractInterface, atlas.extractSuperclass, atlas.safeDelete);
-//   abgeschaltete Umbauten bietet der Server gar nicht an.
-// - SafeDeleteArguments ersetzt in den Argumenten von atlas.safeDelete die
-//   Position durch die Liste aller gewählten Mitglieder (ein Durchgang).
+﻿/// <summary>Mehrfachauswahl und Umbauten in der Gliederung: Auswahl in einer Klasse halten, passende Umbauten
+/// anbieten.</summary>
+/// <remarks>
+/// Mehrfachauswahl und Umbauten in der Gliederung (#2578) ohne VCL:
+/// - Restrict hält eine Auswahl in einer Klasse: Nur Felder, Methoden und
+///   Properties einer Klasse zählen; liegt eine gewählte Zeile in einer anderen
+///   Klasse als die zuletzt geklickte (Anker), beginnt die Auswahl dort neu.
+/// - Members beschreibt die Auswahl für die Umbauten (Name und Stelle des
+///   Namens), ActionOf erkennt die Client-Befehle der Umbauten unter den
+///   Code-Aktionen des Servers (atlas.moveMember nach oben bzw. unten,
+///   atlas.extractInterface, atlas.extractSuperclass, atlas.safeDelete);
+///   abgeschaltete Umbauten bietet der Server gar nicht an.
+/// - SafeDeleteArguments ersetzt in den Argumenten von atlas.safeDelete die
+///   Position durch die Liste aller gewählten Mitglieder (ein Durchgang).</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.MemberPlan;
 
 interface
 
