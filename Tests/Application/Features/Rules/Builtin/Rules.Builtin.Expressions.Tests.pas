@@ -52,6 +52,10 @@ type
     procedure NullCompareIssueExample;
     [Test]
     procedure NullCompareVariants;
+    /// <summary>Null links vor einer Kette mit Aufruf und Index: Die Korrektur reicht bis hinter die Klammern
+    /// (#3990).</summary>
+    [Test]
+    procedure NullCompareLeftBeforeCallChain;
     [Test]
     procedure NullCompareSilentCases;
     [Test]
@@ -453,6 +457,19 @@ begin
   mFindings := TRuleAssert.Findings(TNullCompareRule.Create, Kunden('  if not Wert = Null then Exit;'#10));
   Assert.AreEqual(1, Integer(Length(mFindings)));
   Assert.AreEqual(0, Integer(Length(mFindings[0].Fixes)));
+end;
+
+procedure TExpressionRulesTests.NullCompareLeftBeforeCallChain;
+var
+  mSource: string;
+  mFindings: TArray<TRuleFinding>;
+begin
+  mSource := Kunden('  if Null = qryKunde.FieldByName(''Geburtstag'').Value then Exit;'#10 +
+    '  if Null = qryKunde.Fields[Ord(Alter > 0)].Value then Exit;'#10);
+  mFindings := TRuleAssert.Findings(TNullCompareRule.Create, mSource);
+  Assert.AreEqual(2, Integer(Length(mFindings)));
+  Assert.AreEqual(Kunden('  if qryKunde.FieldByName(''Geburtstag'').IsNull then Exit;'#10 +
+    '  if qryKunde.Fields[Ord(Alter > 0)].IsNull then Exit;'#10), ApplyFixes(mSource, mFindings));
 end;
 
 procedure TExpressionRulesTests.NullCompareSilentCases;

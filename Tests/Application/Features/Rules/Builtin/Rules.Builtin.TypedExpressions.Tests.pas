@@ -65,6 +65,10 @@ type
     procedure MatchingAndUnsureAreSilent;
     [Test]
     procedure Placeholders;
+    /// <summary>Aufzählung direkt als Index nennt die fehlenden Namen (ab vier mit Auslassung); die Korrektur
+    /// ergänzt bei Klassen nil und bei Aufzählungen Low(…) (#3990).</summary>
+    [Test]
+    procedure InlineEnumsAndElementPlaceholders;
     [Test]
     procedure OffAndExclude;
     /// <summary>#1138: () setzt alle Felder bzw. Elemente auf null und ist kein Befund.</summary>
@@ -516,6 +520,41 @@ begin
   Assert.AreEqual(Int64(2), TConstantInitializerMismatchRule.BuiltinIndexCount('Boolean'));
   Assert.AreEqual(Int64(256), TConstantInitializerMismatchRule.BuiltinIndexCount('AnsiChar'));
   Assert.AreEqual(Int64(0), TConstantInitializerMismatchRule.BuiltinIndexCount('Integer'));
+end;
+
+/// <summary>Unit Tab mit TFarbe (fünf Werte), der Klasse TFigur und den Konstanten ADecls.</summary>
+function TabUnit(const ADecls: string): string;
+begin
+  Result := 'unit Tab;'#10'interface'#10'type'#10'  TFarbe = (Rot, Gruen, Blau, Gelb, Lila);'#10 +
+    '  TFigur = class'#10'  end;'#10'const'#10 + ADecls + 'implementation'#10'end.';
+end;
+
+procedure TConstantInitializerMismatchTests.InlineEnumsAndElementPlaceholders;
+var
+  mSource: string;
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := InitFindings(TabUnit('  cInline: array[(Eins, Zwei, Drei)] of string = (''x'', ''y'');'#10 +
+    '  cNamen: array[TFarbe] of string = (''r'');'#10));
+  Assert.AreEqual(2, Integer(Length(mFound)), Messages(mFound));
+  Assert.AreEqual('(Eins, Zwei, Drei) hat 3 Werte, die Konstante 2 Einträge; Drei fehlt (wie E2072).',
+    mFound[0].Message);
+  Assert.Contains(mFound[1].Message, 'Gruen, Blau, Gelb …');
+  Assert.DoesNotContain(mFound[1].Message, 'Lila');
+  mSource := TabUnit('  cObjekte: array[0..2] of TFigur = (nil, nil);'#10);
+  mFound := InitFindings(mSource);
+  Assert.AreEqual(1, Integer(Length(mFound)), Messages(mFound));
+  Assert.AreEqual(1, Integer(Length(mFound[0].Fixes)));
+  mSource := TTestEdits.ApplyFix(mSource, mFound[0].Fixes[0]);
+  Assert.Contains(mSource, '(nil, nil, nil');
+  Assert.AreEqual(0, Integer(Length(InitFindings(mSource))), mSource);
+  mSource := TabUnit('  cFarben: array[0..3] of TFarbe = (Rot, Blau);'#10);
+  mFound := InitFindings(mSource);
+  Assert.AreEqual(1, Integer(Length(mFound)), Messages(mFound));
+  Assert.AreEqual(1, Integer(Length(mFound[0].Fixes)));
+  mSource := TTestEdits.ApplyFix(mSource, mFound[0].Fixes[0]);
+  Assert.Contains(mSource, '(Rot, Blau, Low(TFarbe)');
+  Assert.AreEqual(0, Integer(Length(InitFindings(mSource))), mSource);
 end;
 
 procedure TConstantInitializerMismatchTests.OffAndExclude;

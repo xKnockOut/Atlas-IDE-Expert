@@ -168,17 +168,6 @@ begin
   end;
 end;
 
-/// <summary>Legt in AFolder ein Git-Repository für den Benutzer AUser an (ohne CRLF-Umwandlung und Signatur).
-/// </summary>
-procedure InitGit(const ARunner: IAtlasVcsRunner; const AGit, AFolder, AUser: string);
-begin
-  Exec(ARunner, AGit, ['init', '-q'], AFolder);
-  Exec(ARunner, AGit, ['config', 'user.name', AUser], AFolder);
-  Exec(ARunner, AGit, ['config', 'user.email', 'test@example.org'], AFolder);
-  Exec(ARunner, AGit, ['config', 'core.autocrlf', 'false'], AFolder);
-  Exec(ARunner, AGit, ['config', 'commit.gpgsign', 'false'], AFolder);
-end;
-
 /// <summary>Fünf Commits in AFolder; im dritten wird Src/Alt.pas zu Src/Neu.pas.</summary>
 procedure CommitGitSteps(const ARunner: IAtlasVcsRunner; const AGit, AFolder: string);
 var

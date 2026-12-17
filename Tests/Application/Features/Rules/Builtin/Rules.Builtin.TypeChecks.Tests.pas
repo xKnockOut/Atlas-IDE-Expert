@@ -76,6 +76,10 @@ type
     procedure PropertyFixWritesBack;
     [Test]
     procedure VariablesAndUntypedParametersAreSilent;
+    /// <summary>Eine lokale Routine ohne Signatur im Index: Die Parameter kommen aus ihrem Kopf im Baum, je Name ein
+    /// Eintrag mit const, var, out und constref (#3990).</summary>
+    [Test]
+    procedure NestedRoutineParametersFromTree;
     [Test]
     procedure RoutinesFromIndex;
     [Test]
@@ -697,6 +701,21 @@ begin
   Assert.AreEqual(0, Integer(Length(VarFindings(Zeilen('  Zaehlen(Zahl);'#10'  Lesen(Feld[0]);'#10 +
     '  Puffer(S[1]);'#10'  Inc(Zahl);'#10'  Zaehlen(Integer(Zahl));'#10'  Fuellen(Feld);'#10 +
     '  Zahl := Doppelt(Grenze);'#10'  Zaehlen(Zeile.FAnzahl);'#10'  Anhaengen(S);'#10)))));
+end;
+
+procedure TInvalidVarArgumentTests.NestedRoutineParametersFromTree;
+var
+  mFound: TArray<TRuleFinding>;
+begin
+  mFound := VarFindings('unit Innen;'#10'interface'#10'implementation'#10'procedure Aussen;'#10'var'#10 +
+    '  Z: Integer;'#10'  procedure Setzen(const A: string; var Ziel, Zweit: Integer; out C: Integer; ' +
+    'constref D: Integer; E: Integer);'#10'  begin'#10'  end;'#10'begin'#10'  Setzen(''x'', 5, Z, Z, Z, 1);'#10 +
+    '  Setzen(''x'', Z, Z, 7, Z, 1);'#10'  Setzen(''x'', Z, 3, Z, 4, 1);'#10'end;'#10'end.');
+  // Zweit steht im selben Kopfteil wie Ziel und ist ebenfalls var; constref D und E nehmen Werte an.
+  Assert.AreEqual('10:14 Der Wert 5 ist keine Variable und kann nicht an einen var-Parameter übergeben werden ' +
+    '(wie E2197).|11:20 Der Wert 7 ist keine Variable und kann nicht an einen out-Parameter übergeben werden ' +
+    '(wie E2197).|12:17 Der Wert 3 ist keine Variable und kann nicht an einen var-Parameter übergeben werden ' +
+    '(wie E2197).|', TRuleAssert.PositionMessages(mFound));
 end;
 
 procedure TInvalidVarArgumentTests.RoutinesFromIndex;
