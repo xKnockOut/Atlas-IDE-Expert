@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Testing.Coverage;
-
-// Testabdeckung aus einem Bericht von Tools/Linux/Measure-Coverage.sh (#4054) für get_test_coverage und --coverage.
-//
-// Coverage-Report.py legt im Ausgabeordner coverage-lines.json ab: je Unit die Zeilen mit Code und die ausgeführten
-// Zeilen (ab 1, aufsteigend), dazu Bereich und Pfad relativ zum Repository:
-//   {"format": 1, "units": [{"unit": "Atlas.Text.Foo", "area": "Atlas.Text",
-//                            "file": "Packages/Atlas.Text/Source/Atlas.Text.Foo.pas",
-//                            "lines": [10, 11, 14], "executed": [10, 11]}]}
-// Die Untergrenzen je Bereich stehen in Tools/Linux/CoverageBaseline.json ({"tolerance", "total", "areas"}).
-// Hier wird nur gelesen und gerechnet: Bereiche mit Abstand zur Untergrenze, Units eines Bereichs und die fehlenden
-// Zeilen einer Unit je Routine (Name und Zeilenbereich aus dem Symbolindex).
+﻿/// <summary>Liest den Zeilenbericht von Measure-Coverage.sh und die Untergrenzen und rechnet Abdeckung je Bereich, je
+/// Unit und je Routine.</summary>
+/// <remarks>
+/// Testabdeckung aus einem Bericht von Tools/Linux/Measure-Coverage.sh (#4054) für get_test_coverage und --coverage.
+///
+/// Coverage-Report.py legt im Ausgabeordner coverage-lines.json ab: je Unit die Zeilen mit Code und die ausgeführten
+/// Zeilen (ab 1, aufsteigend), dazu Bereich und Pfad relativ zum Repository:
+///   {"format": 1, "units": [{"unit": "Atlas.Text.Foo", "area": "Atlas.Text",
+///                            "file": "Packages/Atlas.Text/Source/Atlas.Text.Foo.pas",
+///                            "lines": [10, 11, 14], "executed": [10, 11]}]}
+/// Die Untergrenzen je Bereich stehen in Tools/Linux/CoverageBaseline.json ({"tolerance", "total", "areas"}).
+/// Hier wird nur gelesen und gerechnet: Bereiche mit Abstand zur Untergrenze, Units eines Bereichs und die fehlenden
+/// Zeilen einer Unit je Routine (Name und Zeilenbereich aus dem Symbolindex).</remarks>
+unit Atlas.Common.Testing.Coverage;
 
 interface
 

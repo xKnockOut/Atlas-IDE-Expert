@@ -1,7 +1,10 @@
-﻿unit Atlas.Common.Documents.FileBatch;
-
-// Mehrere Dateien auf einmal schreiben, alles oder nichts: Scheitert eine, werden die schon geschriebenen auf ihren
-// alten Text zurückgesetzt. Gemeinsam für die Sammelkorrektur (#1352) und die schreibenden MCP-Werkzeuge (#61).
+﻿/// <summary>Schreibt mehrere Dateien als Ganzes und setzt bei einem Fehler die schon geschriebenen zurück (#1352,
+/// #61).</summary>
+/// <remarks>
+/// Mehrere Dateien auf einmal schreiben, alles oder nichts: Scheitert eine, werden die schon geschriebenen auf ihren
+/// alten Text zurückgesetzt. Gemeinsam für die Sammelkorrektur (#1352) und die schreibenden MCP-Werkzeuge
+/// (#61).</remarks>
+unit Atlas.Common.Documents.FileBatch;
 
 interface
 

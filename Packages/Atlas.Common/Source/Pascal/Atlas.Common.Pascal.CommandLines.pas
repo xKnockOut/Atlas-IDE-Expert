@@ -1,12 +1,13 @@
-﻿unit Atlas.Common.Pascal.CommandLines;
-
-// Befehlszeilen im Quelltext (#293): "/name Argumente" zerlegen und prüfen, ob
-// eine Zeile im Code steht (nicht in Kommentar, String oder asm). Welche Befehle
-// es gibt und was sie tun, weiß Editing.SlashCommands.
-// IsCodeLineIn zerlegt dafür nur den Text bis zum Ende der Befehlszeile: Nach
-// Enter fragte der Server sonst die ganze Datei ab, bei 33.000 Zeilen ein
-// Fünftel der Zeit eines Schnellbefehls. Was hinter der Zeile steht, ändert
-// das Urteil nicht (IsCodeLine bricht dort ab).
+﻿/// <summary>Zerlegt Befehlszeilen "/name Argumente" im Quelltext und prüft, ob eine Zeile im Code steht.</summary>
+/// <remarks>
+/// Befehlszeilen im Quelltext (#293): "/name Argumente" zerlegen und prüfen, ob
+/// eine Zeile im Code steht (nicht in Kommentar, String oder asm). Welche Befehle
+/// es gibt und was sie tun, weiß Editing.SlashCommands.
+/// IsCodeLineIn zerlegt dafür nur den Text bis zum Ende der Befehlszeile: Nach
+/// Enter fragte der Server sonst die ganze Datei ab, bei 33.000 Zeilen ein
+/// Fünftel der Zeit eines Schnellbefehls. Was hinter der Zeile steht, ändert
+/// das Urteil nicht (IsCodeLine bricht dort ab).</remarks>
+unit Atlas.Common.Pascal.CommandLines;
 
 interface
 

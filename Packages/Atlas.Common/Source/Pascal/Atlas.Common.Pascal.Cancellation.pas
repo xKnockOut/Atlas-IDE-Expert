@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Pascal.Cancellation;
-
-// Abbruchsignal für den Parser aus einer Funktion: Wer lange Läufe abbrechen will
-// (z. B. mit dem Token einer Anfrage), gibt nur die Prüfung mit; das Signal dazu
-// baut dieses Feature. So implementiert kein anderes Feature IPascalCancellation selbst.
+﻿/// <summary>Abbruchsignal für den Parser aus einer Prüffunktion, damit kein anderes Feature IPascalCancellation selbst
+/// implementiert.</summary>
+/// <remarks>
+/// Abbruchsignal für den Parser aus einer Funktion: Wer lange Läufe abbrechen will
+/// (z. B. mit dem Token einer Anfrage), gibt nur die Prüfung mit; das Signal dazu
+/// baut dieses Feature. So implementiert kein anderes Feature IPascalCancellation selbst.</remarks>
+unit Atlas.Common.Pascal.Cancellation;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Testing.AffectedTests.Types;
-
-// Typen der betroffenen Tests (#1353): geänderte Stelle, übersprungene Datei, Grund, Test, Eingabe, Anfrage und
-// Ergebnis. Die Bestimmung (Atlas.Common.Testing.AffectedTests) und die Ausgabe (Atlas.Common.Testing.AffectedTests.Report)
-// nutzen sie.
+﻿/// <summary>Gemeinsame Typen der betroffenen Tests: geänderte Stelle, übersprungene Datei, Grund, Test, Eingabe,
+/// Anfrage und Ergebnis.</summary>
+/// <remarks>
+/// Typen der betroffenen Tests (#1353): geänderte Stelle, übersprungene Datei, Grund, Test, Eingabe, Anfrage und
+/// Ergebnis. Die Bestimmung (Atlas.Common.Testing.AffectedTests) und die Ausgabe
+/// (Atlas.Common.Testing.AffectedTests.Report) nutzen sie.</remarks>
+unit Atlas.Common.Testing.AffectedTests.Types;
 
 interface
 

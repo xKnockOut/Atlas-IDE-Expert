@@ -1,23 +1,26 @@
-﻿unit Atlas.Common.Testing.Coverage.Report;
-
-// Antwort von get_test_coverage und --coverage (#4054) aus einem Ausgabeordner von Tools/Linux/Measure-Coverage.sh.
-//
-// Ohne Bereich und Unit: je Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand,
-// kleinster Abstand zuerst. Mit Bereich: seine Units, schwächste zuerst. Mit Unit: Prozent und fehlende Zeilen,
-// gruppiert nach Routine (Name und Zeilenbereich aus dem Symbolindex). Fehlt der Bericht, sagt die Antwort, wie er
-// entsteht.
-//
-// JSON (Format 1, Zeilen ab 1, Prozent mit einer Nachkommastelle):
-//   ohne Bericht: {"format": 1, "report": false, "folder": "…", "hint": "…"}
-//   Bereiche:     {"format": 1, "report": true, "folder": "…", "total": {"percent": 91.2, "floor": 90.5},
-//                  "areas": [{"area": "Atlas.Text", "percent": 96.5, "floor": 96.3, "gap": 0.2, "units": 12,
-//                             "lines": 3400, "executed": 3281}]}            (floor und gap fehlen ohne Untergrenze)
-//   Bereich:      {"format": 1, "report": true, "folder": "…", "area": "Atlas.Text", "percent": 96.5, "floor": 96.3,
-//                  "units": [{"unit": "…", "file": "…", "lines": 50, "executed": 40, "percent": 80.0, "missing": 10}]}
-//   Unit:         {"format": 1, "report": true, "folder": "…", "unit": "…", "area": "…", "file": "…", "lines": 50,
-//                  "executed": 40, "percent": 80.0, "missing": [4, 5, 7], "spans": "4-5, 7",
-//                  "routines": [{"name": "TFoo.Bar", "startLine": 3, "endLine": 9, "lines": 5, "executed": 2,
-//                                "missing": [4, 5, 7], "spans": "4-5, 7"}]}     (name "" = außerhalb von Routinen)
+﻿/// <summary>Baut die Antwort von get_test_coverage und --coverage als Text oder JSON: Bereiche, Units eines Bereichs
+/// oder fehlende Zeilen einer Unit.</summary>
+/// <remarks>
+/// Antwort von get_test_coverage und --coverage (#4054) aus einem Ausgabeordner von Tools/Linux/Measure-Coverage.sh.
+///
+/// Ohne Bereich und Unit: je Bereich gemessen, Untergrenze aus Tools/Linux/CoverageBaseline.json und Abstand,
+/// kleinster Abstand zuerst. Mit Bereich: seine Units, schwächste zuerst. Mit Unit: Prozent und fehlende Zeilen,
+/// gruppiert nach Routine (Name und Zeilenbereich aus dem Symbolindex). Fehlt der Bericht, sagt die Antwort, wie er
+/// entsteht.
+///
+/// JSON (Format 1, Zeilen ab 1, Prozent mit einer Nachkommastelle):
+///   ohne Bericht: {"format": 1, "report": false, "folder": "…", "hint": "…"}
+///   Bereiche:     {"format": 1, "report": true, "folder": "…", "total": {"percent": 91.2, "floor": 90.5},
+///                  "areas": [{"area": "Atlas.Text", "percent": 96.5, "floor": 96.3, "gap": 0.2, "units": 12,
+///                             "lines": 3400, "executed": 3281}]}            (floor und gap fehlen ohne Untergrenze)
+///   Bereich:      {"format": 1, "report": true, "folder": "…", "area": "Atlas.Text", "percent": 96.5, "floor": 96.3,
+///                  "units": [{"unit": "…", "file": "…", "lines": 50, "executed": 40, "percent": 80.0, "missing": 10}]}
+///   Unit:         {"format": 1, "report": true, "folder": "…", "unit": "…", "area": "…", "file": "…", "lines": 50,
+///                  "executed": 40, "percent": 80.0, "missing": [4, 5, 7], "spans": "4-5, 7",
+///                  "routines": [{"name": "TFoo.Bar", "startLine": 3, "endLine": 9, "lines": 5, "executed": 2,
+///                                "missing": [4, 5, 7], "spans": "4-5, 7"}]}     (name "" = außerhalb von
+///                                Routinen)</remarks>
+unit Atlas.Common.Testing.Coverage.Report;
 
 interface
 

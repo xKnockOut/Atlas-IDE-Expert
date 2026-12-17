@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.Compiler.Edition;
-
-// Ausgabe der Delphi-Installation vorher erkennen (#261), statt aus einem
-// fehlgeschlagenen Lauf zu raten: Gibt es bin\dcc32.exe bzw. bin\dcc64.exe,
-// und meldet der Compiler bei einem Probelauf ohne Argumente den Lizenztext
-// der Starter bzw. Community Edition („This version of the product does not
-// support command line compiling.“)? Erscheint der Lizenztext später in der
-// Ausgabe eines echten Laufs, gilt dasselbe.
-// Das Ergebnis gilt je BDS-Wurzel und Version (TCompilerEditionCache, als
-// JSON in %LOCALAPPDATA%\Atlas\compiler-editions.json, Lesen und Schreiben
-// übernimmt der Host). Ändert sich die geprüfte Compiler-Datei (Größe,
-// Zeitstempel; „Stamp“), gilt der Eintrag nicht mehr und Atlas prüft erneut,
-// etwa nach dem Wechsel auf eine Professional-Lizenz.
+﻿/// <summary>Erkennt vorab, ob die Delphi-Installation einen Kommandozeilen-Compiler hat (#261), am Lizenztext eines
+/// Probelaufs.</summary>
+/// <remarks>
+/// Ausgabe der Delphi-Installation vorher erkennen (#261), statt aus einem
+/// fehlgeschlagenen Lauf zu raten: Gibt es bin\dcc32.exe bzw. bin\dcc64.exe,
+/// und meldet der Compiler bei einem Probelauf ohne Argumente den Lizenztext
+/// der Starter bzw. Community Edition („This version of the product does not
+/// support command line compiling.“)? Erscheint der Lizenztext später in der
+/// Ausgabe eines echten Laufs, gilt dasselbe.
+/// Das Ergebnis gilt je BDS-Wurzel und Version (TCompilerEditionCache, als
+/// JSON in %LOCALAPPDATA%\Atlas\compiler-editions.json, Lesen und Schreiben
+/// übernimmt der Host). Ändert sich die geprüfte Compiler-Datei (Größe,
+/// Zeitstempel; „Stamp“), gilt der Eintrag nicht mehr und Atlas prüft erneut,
+/// etwa nach dem Wechsel auf eine Professional-Lizenz.</remarks>
+unit Atlas.Common.Compiler.Edition;
 
 interface
 
@@ -62,17 +64,23 @@ type
     cFileName = 'compiler-editions.json';
   private
     FEntries: TList<TCompilerEditionEntry>;
+    /// <summary>Eintrag zu Installationsordner (Pfad normalisiert, ohne Groß-/Kleinschreibung) und Version; -1
+    /// ohne.</summary>
     function IndexOf(const ARoot, AVersion: string): Integer;
   public
+    /// <summary>Leerer Speicher der erkannten Ausgaben; Laden aus JSON übernimmt der Aufrufer.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Liest den Text von ToJson; unlesbarer Text ergibt einen leeren Speicher.</summary>
     procedure Load(const AText: string);
+    /// <summary>Alle Einträge als JSON (format, entries mit root, version, edition, stamp, checked) für die Datei im
+    /// Benutzerordner.</summary>
     function ToJson: string;
     /// <summary>Gespeicherte Ausgabe für ARoot und AVersion, wenn AStamp zum Eintrag passt; sonst Unknown.</summary>
     function Find(const ARoot, AVersion, AStamp: string): TCompilerEdition;
     /// <summary>Ersetzt den Eintrag gleicher Wurzel und Version (Groß- und Kleinschreibung der Wurzel egal).</summary>
     procedure Store(const AEntry: TCompilerEditionEntry);
+    /// <summary>Zahl der gemerkten Installationen.</summary>
     function Count: Integer;
   end;
 

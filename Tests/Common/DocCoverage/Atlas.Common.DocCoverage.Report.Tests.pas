@@ -72,6 +72,10 @@ begin
   Assert.Contains(mText, '| 97 | `TRule.Report` | method | Rules/Atlas.Rules.pas:214 |');
   Assert.Contains(mText, '… 2 weitere');
   Assert.IsFalse(mText.Contains('Atlas.Index |'), 'mehrere Ordner: keine Unit-Tabelle');
+  // Alle Sichtbarkeiten (#4023).
+  mText := TDocCoverageReport.Markdown(Sample, 'Atlas.Common', TDocCoverageVisibility.All);
+  Assert.Contains(mText, '# Doku-Abdeckung Atlas.Common (all): 75 % (3 von 4)');
+  Assert.Contains(TDocCoverageReport.Json(Sample, TDocCoverageVisibility.All), '"visibility":"all"');
 end;
 
 procedure TDocCoverageReportTests.MarkdownWithOneFolderShowsUnits;

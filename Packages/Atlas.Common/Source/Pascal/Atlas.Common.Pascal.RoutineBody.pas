@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Pascal.RoutineBody;
-
-// Gemeinsame Bausteine der Refactorings im Rumpf einer Routine (#50): Routine
-// und Anweisung an einer Stelle finden, Anweisungslisten erkennen (nur dort
-// darf eine neue Anweisung davor stehen), Text eines Knotens, Einrückung,
-// eindeutige Namen und neue Einträge im var- bzw. const-Abschnitt der Routine,
-// Mitglieder und Felder einer Klasse.
-// Ohne Namensauflösung; die Aufrufer bringen sie bei Bedarf mit.
+﻿/// <summary>Gemeinsame Bausteine der Refactorings im Rumpf einer Routine: Stellen finden, Einrückung, Namen, neue var-
+/// und const-Einträge.</summary>
+/// <remarks>
+/// Gemeinsame Bausteine der Refactorings im Rumpf einer Routine (#50): Routine
+/// und Anweisung an einer Stelle finden, Anweisungslisten erkennen (nur dort
+/// darf eine neue Anweisung davor stehen), Text eines Knotens, Einrückung,
+/// eindeutige Namen und neue Einträge im var- bzw. const-Abschnitt der Routine,
+/// Mitglieder und Felder einer Klasse.
+/// Ohne Namensauflösung; die Aufrufer bringen sie bei Bedarf mit.</remarks>
+unit Atlas.Common.Pascal.RoutineBody;
 
 interface
 
@@ -21,6 +23,7 @@ type
   TMemberEntry = record
     Section: string;
     Declaration: string;
+    /// <summary>Eintrag mit Abschnitt ASection und Deklarationstext ADeclaration.</summary>
     class function Create(const ASection, ADeclaration: string): TMemberEntry; static;
   end;
 

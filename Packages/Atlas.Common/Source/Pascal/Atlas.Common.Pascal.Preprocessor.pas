@@ -1,42 +1,44 @@
-﻿unit Atlas.Common.Pascal.Preprocessor;
-
-// Präprozessor für Object Pascal: bedingte Kompilierung und Include-Dateien.
-//
-// - Arbeitet auf den Token des Lexers. Ergebnis sind die aktiven Token in
-//   Reihenfolge; Token aus Include-Dateien behalten ihre Positionen in ihrer
-//   eigenen Datei, FileIndexes sagt, aus welcher Datei jedes Token stammt.
-// - Unterstützt $IFDEF, $IFNDEF, $IF, $ELSEIF, $ELSE, $ENDIF, $IFEND, $IFOPT,
-//   $DEFINE, $UNDEF und $I/$INCLUDE. $I+ und $I- sind Schalter, keine Includes.
-// - $IF-Ausdrücke: Defined, Declared, CompilerVersion, RTLVersion, die
-//   booleschen Versionskonstanten RTLVersion111 … aus der Compilerversion,
-//   SizeOf/High/Low der Grundtypen aus der Zielplattform, Ord, Zahlen,
-//   Konstanten aus den Optionen, Vergleiche, and/or/xor/not, Klammern. Der
-//   Auswerter steht in Atlas.Common.Pascal.Preprocessor.Expressions.
-// - Konstanten der Unit vor dem $IF und SizeOf ihrer Aufzählungen (#3133) sammelt
-//   Atlas.Common.Pascal.Preprocessor.FileDeclarations aus den aktiven Token.
-// - Unbekannte Werte (#847): Konstanten aus dem Code, Declared ohne Treffer,
-//   unbekannte Typen ergeben „unbekannt“. Ein solcher Zweig gilt als aktiv,
-//   ein {$ELSE} dazu ebenfalls; einen Befund gibt es dafür nicht. Solche Zweige
-//   sind in Conditionals als Uncertain markiert; der Parser meldet dort keine
-//   Syntaxfehler (MainUncertain, #3133).
-// - $IFOPT (#847): Schalterstände aus Einträgen "$R+" usw. in Defines (aus der
-//   .dproj, ProjectSwitches), dann lokale {$R-}, {$R-,Q+}, {$RANGECHECKS ON}
-//   ab ihrer Position; {$PUSHOPT}/{$POPOPT} sichern und stellen sie wieder her.
-//   Unbekannte Schalter ergeben „unbekannt“. Einträge mit "$" sind keine Symbole.
-// - Declared fragt Options.Declared, sonst den Index über SetDeclaredProvider.
-// - Jede ausgewertete $IF-, $ELSEIF- und $IFOPT-Direktive steht mit Wert und
-//   Teilwerten in Checks, für den Hover (#847).
-// - Bricht nie ab; Fehler (fehlendes $ENDIF, unbekannte Include-Datei,
-//   kaputter Ausdruck) landen in Issues.
-// - Inaktive Bereiche werden für das Abblenden im Editor (#23) gesammelt.
-// - Wirksame $DEFINE/$UNDEF stehen mit Stelle in DefineSites, für Zustand und
-//   Herkunft eines Symbols im Hover (#102).
-// - Alle übrigen wirksamen Direktiven ({$R-}, {$WARN …}, {$PUSHOPT} …) stehen
-//   mit Stelle in DirectiveSites, für die Compiler-Schalter an einer Stelle
-//   (#558).
-//
-// Teile: der Lauf in Atlas.Common.Pascal.Preprocessor.Run, Gemeinsames (Ergebnistypen, Schalternamen, Provider,
-// Einstellungen des Auswerters) in Atlas.Common.Pascal.Preprocessor.Shared.
+﻿/// <summary>Präprozessor für Object Pascal: bedingte Kompilierung und Include-Dateien auf den Token des
+/// Lexers.</summary>
+/// <remarks>
+/// Präprozessor für Object Pascal: bedingte Kompilierung und Include-Dateien.
+///
+/// - Arbeitet auf den Token des Lexers. Ergebnis sind die aktiven Token in
+///   Reihenfolge; Token aus Include-Dateien behalten ihre Positionen in ihrer
+///   eigenen Datei, FileIndexes sagt, aus welcher Datei jedes Token stammt.
+/// - Unterstützt $IFDEF, $IFNDEF, $IF, $ELSEIF, $ELSE, $ENDIF, $IFEND, $IFOPT,
+///   $DEFINE, $UNDEF und $I/$INCLUDE. $I+ und $I- sind Schalter, keine Includes.
+/// - $IF-Ausdrücke: Defined, Declared, CompilerVersion, RTLVersion, die
+///   booleschen Versionskonstanten RTLVersion111 … aus der Compilerversion,
+///   SizeOf/High/Low der Grundtypen aus der Zielplattform, Ord, Zahlen,
+///   Konstanten aus den Optionen, Vergleiche, and/or/xor/not, Klammern. Der
+///   Auswerter steht in Atlas.Common.Pascal.Preprocessor.Expressions.
+/// - Konstanten der Unit vor dem $IF und SizeOf ihrer Aufzählungen (#3133) sammelt
+///   Atlas.Common.Pascal.Preprocessor.FileDeclarations aus den aktiven Token.
+/// - Unbekannte Werte (#847): Konstanten aus dem Code, Declared ohne Treffer,
+///   unbekannte Typen ergeben „unbekannt“. Ein solcher Zweig gilt als aktiv,
+///   ein {$ELSE} dazu ebenfalls; einen Befund gibt es dafür nicht. Solche Zweige
+///   sind in Conditionals als Uncertain markiert; der Parser meldet dort keine
+///   Syntaxfehler (MainUncertain, #3133).
+/// - $IFOPT (#847): Schalterstände aus Einträgen "$R+" usw. in Defines (aus der
+///   .dproj, ProjectSwitches), dann lokale {$R-}, {$R-,Q+}, {$RANGECHECKS ON}
+///   ab ihrer Position; {$PUSHOPT}/{$POPOPT} sichern und stellen sie wieder her.
+///   Unbekannte Schalter ergeben „unbekannt“. Einträge mit "$" sind keine Symbole.
+/// - Declared fragt Options.Declared, sonst den Index über SetDeclaredProvider.
+/// - Jede ausgewertete $IF-, $ELSEIF- und $IFOPT-Direktive steht mit Wert und
+///   Teilwerten in Checks, für den Hover (#847).
+/// - Bricht nie ab; Fehler (fehlendes $ENDIF, unbekannte Include-Datei,
+///   kaputter Ausdruck) landen in Issues.
+/// - Inaktive Bereiche werden für das Abblenden im Editor (#23) gesammelt.
+/// - Wirksame $DEFINE/$UNDEF stehen mit Stelle in DefineSites, für Zustand und
+///   Herkunft eines Symbols im Hover (#102).
+/// - Alle übrigen wirksamen Direktiven ({$R-}, {$WARN …}, {$PUSHOPT} …) stehen
+///   mit Stelle in DirectiveSites, für die Compiler-Schalter an einer Stelle
+///   (#558).
+///
+/// Teile: der Lauf in Atlas.Common.Pascal.Preprocessor.Run, Gemeinsames (Ergebnistypen, Schalternamen, Provider,
+/// Einstellungen des Auswerters) in Atlas.Common.Pascal.Preprocessor.Shared.</remarks>
+unit Atlas.Common.Pascal.Preprocessor;
 
 interface
 
@@ -65,6 +67,8 @@ type
 
   TPascalPreprocessor = record
   public
+    /// <summary>Verarbeitet AText nach AOptions: aktive Token, bedingte Zweige, Schalter, Include-Dateien und Befunde
+    /// (RunPreprocessor).</summary>
     class function Process(const AText: string; const AOptions: TPreprocessorOptions): TPreprocessorResult; static;
     /// <summary>Vordefinierte Symbole für Plattform und Compilerversion (z. B. Win64, 37.0).</summary>
     class function PredefinedSymbols(const APlatform: string; ACompilerVersion: Double): TArray<string>; static;

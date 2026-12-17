@@ -1,25 +1,26 @@
-﻿unit Atlas.Common.Pascal.RoutineSignatures;
-
-// Gemeinsame Normalisierung von Routinenköpfen für die Zuordnung von Deklaration
-// und Rumpf (#1325). Regeln wie declared-not-implemented, implemented-not-declared,
-// signature-mismatch und overload-directive-missing vergleichen Köpfe; dabei
-// gelten diese Sonderformen als gleich bzw. als zugeordnet:
-//   - "()" bedeutet keine Parameter: procedure TW.Execute(); passt zu
-//     procedure Execute;
-//   - Constraints stehen nur in der Deklaration: Reg<TI: IInterface; TC: class>
-//     passt zu TA.Reg<TI, TC>; das ";" zwischen den Constraints beendet den Kopf
-//     nicht
-//   - Kurzform der Implementierung ohne Parameterliste und Ergebnistyp
-//     (function Foo;) gehört zur einzigen Deklaration gleichen Namens
-//   - Bei offenen Arrays zählt der Elementtyp (array of PTypeInfo ist nicht
-//     array of TValue)
-//   - class constructor und class destructor sind keine Überladungen der
-//     Instanzmethoden gleichen Namens
-//   - Eine Implementierung ist ein Rumpf aus begin…end oder asm…end oder eine
-//     external-Angabe im implementation-Teil
-//
-// Die Textfunktionen (Head, ParameterKey, ResultKey) arbeiten auf dem Kopf als
-// Text, die Baumfunktionen auf RoutineHeader- bzw. RoutineDecl-Knoten.
+﻿/// <summary>Normalisiert Routinenköpfe, damit sich Deklaration und Rumpf zuordnen lassen.</summary>
+/// <remarks>
+/// Gemeinsame Normalisierung von Routinenköpfen für die Zuordnung von Deklaration
+/// und Rumpf (#1325). Regeln wie declared-not-implemented, implemented-not-declared,
+/// signature-mismatch und overload-directive-missing vergleichen Köpfe; dabei
+/// gelten diese Sonderformen als gleich bzw. als zugeordnet:
+///   - "()" bedeutet keine Parameter: procedure TW.Execute(); passt zu
+///     procedure Execute;
+///   - Constraints stehen nur in der Deklaration: Reg&lt;TI: IInterface; TC: class&gt;
+///     passt zu TA.Reg&lt;TI, TC&gt;; das ";" zwischen den Constraints beendet den Kopf
+///     nicht
+///   - Kurzform der Implementierung ohne Parameterliste und Ergebnistyp
+///     (function Foo;) gehört zur einzigen Deklaration gleichen Namens
+///   - Bei offenen Arrays zählt der Elementtyp (array of PTypeInfo ist nicht
+///     array of TValue)
+///   - class constructor und class destructor sind keine Überladungen der
+///     Instanzmethoden gleichen Namens
+///   - Eine Implementierung ist ein Rumpf aus begin…end oder asm…end oder eine
+///     external-Angabe im implementation-Teil
+///
+/// Die Textfunktionen (Head, ParameterKey, ResultKey) arbeiten auf dem Kopf als
+/// Text, die Baumfunktionen auf RoutineHeader- bzw. RoutineDecl-Knoten.</remarks>
+unit Atlas.Common.Pascal.RoutineSignatures;
 
 interface
 

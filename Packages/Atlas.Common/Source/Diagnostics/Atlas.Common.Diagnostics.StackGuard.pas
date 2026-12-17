@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Diagnostics.StackGuard;
-
-// Schutzseite des Stapels nach einem abgefangenen Überlauf (#1094). Windows
-// verbraucht beim Stapelüberlauf die Schutzseite des Threads; ohne neue
-// Schutzseite beendet der nächste Überlauf den Prozess hart, statt wieder als
-// EStackOverflow zu kommen. Wer einen Überlauf abfängt und weiterarbeitet, ruft
-// AfterError; die Plattform trägt in Restore ein, wie die Seite neu entsteht
-// (unter Windows Atlas.Windows.Diagnostics.StackGuard). Ohne Restore geschieht
-// nichts.
-//
-// Vorbeugen geht vor: Parser und Regel-Engine begrenzen die Tiefe selbst. Das
-// hier ist die letzte Sicherung.
+﻿/// <summary>Stellt die Schutzseite des Stapels nach einem abgefangenen Stapelüberlauf wieder her (#1094).</summary>
+/// <remarks>
+/// Schutzseite des Stapels nach einem abgefangenen Überlauf (#1094). Windows
+/// verbraucht beim Stapelüberlauf die Schutzseite des Threads; ohne neue
+/// Schutzseite beendet der nächste Überlauf den Prozess hart, statt wieder als
+/// EStackOverflow zu kommen. Wer einen Überlauf abfängt und weiterarbeitet, ruft
+/// AfterError; die Plattform trägt in Restore ein, wie die Seite neu entsteht
+/// (unter Windows Atlas.Windows.Diagnostics.StackGuard). Ohne Restore geschieht
+/// nichts.
+///
+/// Vorbeugen geht vor: Parser und Regel-Engine begrenzen die Tiefe selbst. Das
+/// hier ist die letzte Sicherung.</remarks>
+unit Atlas.Common.Diagnostics.StackGuard;
 
 interface
 

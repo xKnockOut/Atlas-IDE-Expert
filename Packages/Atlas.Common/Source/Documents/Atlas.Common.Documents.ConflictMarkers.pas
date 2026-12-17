@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Documents.ConflictMarkers;
-
-// Merge-Konfliktblöcke im Text (#1892): svn update und git merge schreiben bei einem Konflikt beide
-// Fassungen untereinander in die Datei, getrennt durch Marken (<<<<<<< eigene, ||||||| Basis bei Dreiwege,
-// =======, >>>>>>> andere). Erkennt die Blöcke (Git und SVN, CRLF/LF) und löst sie auf: die eigene, die
-// andere oder beide Fassungen; Zeilenenden bleiben, wie sie sind. Grundlage für Regel, Editor und Formulare.
+﻿/// <summary>Erkennt Merge-Konfliktblöcke von Git und SVN im Text und löst sie auf (#1892).</summary>
+/// <remarks>
+/// Merge-Konfliktblöcke im Text (#1892): svn update und git merge schreiben bei einem Konflikt beide
+/// Fassungen untereinander in die Datei, getrennt durch Marken (&lt;&lt;&lt;&lt;&lt;&lt;&lt; eigene, ||||||| Basis bei
+/// Dreiwege, =======, &gt;&gt;&gt;&gt;&gt;&gt;&gt; andere). Erkennt die Blöcke (Git und SVN, CRLF/LF) und löst sie auf:
+/// die eigene, die andere oder beide Fassungen; Zeilenenden bleiben, wie sie sind. Grundlage für Regel, Editor und
+/// Formulare.</remarks>
+unit Atlas.Common.Documents.ConflictMarkers;
 
 interface
 

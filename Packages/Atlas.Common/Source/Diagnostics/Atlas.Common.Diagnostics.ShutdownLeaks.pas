@@ -1,18 +1,19 @@
-﻿unit Atlas.Common.Diagnostics.ShutdownLeaks;
-
-// Speicherrest beim Beenden melden, ohne Dialog (#177). ReportMemoryLeaksOnShutdown zeigt beim Speichermanager
-// der RTL ein modales Fenster; im unsichtbar gestarteten Server blockiert das das Beenden, im Testlauf hängt der
-// Job. Gemeldet wird nur die Zahl der Bytes, ohne Namen (#647).
-//
-// Gemessen wird in Atlas.Common.Diagnostics.ShutdownRest, das als erste Unit im uses der .dpr steht. Diese Unit
-// liefert nur die Texte in der Sprache beim Einschalten; sie braucht SysUtils und die Texttabellen und darf
-// deshalb nicht selbst messen.
-//
-// Mit Expect wird der Rest zum Kriterium (Testlauf): Die Messung je Test kann eine Belegung, die beim ersten
-// Gebrauch entsteht und nie freigegeben wird, nicht von einem Zwischenspeicher unterscheiden, der bis zum
-// Programmende lebt und dort freigegeben wird. Das kann nur diese Messung. Das Beenden meldet den Rest dann
-// immer (auch 0, als Nachweis, dass gemessen wurde) samt Grenze und setzt über der Grenze den Exit-Code. Skripte,
-// die den Lauf auswerten, lesen dieselbe Zeile, falls der Exit-Code den Prozess nicht erreicht.
+﻿/// <summary>Meldet den Speicherrest beim Beenden ohne Dialog (#177), nur als Zahl der Bytes.</summary>
+/// <remarks>
+/// Speicherrest beim Beenden melden, ohne Dialog (#177). ReportMemoryLeaksOnShutdown zeigt beim Speichermanager
+/// der RTL ein modales Fenster; im unsichtbar gestarteten Server blockiert das das Beenden, im Testlauf hängt der
+/// Job. Gemeldet wird nur die Zahl der Bytes, ohne Namen (#647).
+///
+/// Gemessen wird in Atlas.Common.Diagnostics.ShutdownRest, das als erste Unit im uses der .dpr steht. Diese Unit
+/// liefert nur die Texte in der Sprache beim Einschalten; sie braucht SysUtils und die Texttabellen und darf
+/// deshalb nicht selbst messen.
+///
+/// Mit Expect wird der Rest zum Kriterium (Testlauf): Die Messung je Test kann eine Belegung, die beim ersten
+/// Gebrauch entsteht und nie freigegeben wird, nicht von einem Zwischenspeicher unterscheiden, der bis zum
+/// Programmende lebt und dort freigegeben wird. Das kann nur diese Messung. Das Beenden meldet den Rest dann
+/// immer (auch 0, als Nachweis, dass gemessen wurde) samt Grenze und setzt über der Grenze den Exit-Code. Skripte,
+/// die den Lauf auswerten, lesen dieselbe Zeile, falls der Exit-Code den Prozess nicht erreicht.</remarks>
+unit Atlas.Common.Diagnostics.ShutdownLeaks;
 
 interface
 

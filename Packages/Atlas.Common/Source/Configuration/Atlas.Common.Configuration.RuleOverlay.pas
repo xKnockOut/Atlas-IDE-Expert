@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Configuration.RuleOverlay;
-
-// Überlagerung der Einstellung einer Regel (#2602): Der Probelauf einer Regeländerung (Vorschau der Folgen, Regel
-// aus Beispielcode, #2609) prüft das Projekt mit den Einstellungen der Datei, aber mit dem neuen Eintrag der Regel
-// in "rules", ohne eine Datei zu ändern. Der Eintrag steht als JSON-Wert wie in atlas.json: ein Schweregrad als Text
-// ("warning") oder ein Objekt mit "severity" und Optionen. Der Konfigurationsparser liest ihn, damit Aliase,
-// Schweregrade und Optionen genauso geprüft werden wie in der Datei.
+﻿/// <summary>Überlagert den Eintrag einer Regel in den Einstellungen (#2602) für Probeläufe, ohne eine Datei zu
+/// ändern.</summary>
+/// <remarks>
+/// Überlagerung der Einstellung einer Regel (#2602): Der Probelauf einer Regeländerung (Vorschau der Folgen, Regel
+/// aus Beispielcode, #2609) prüft das Projekt mit den Einstellungen der Datei, aber mit dem neuen Eintrag der Regel
+/// in "rules", ohne eine Datei zu ändern. Der Eintrag steht als JSON-Wert wie in atlas.json: ein Schweregrad als Text
+/// ("warning") oder ein Objekt mit "severity" und Optionen. Der Konfigurationsparser liest ihn, damit Aliase,
+/// Schweregrade und Optionen genauso geprüft werden wie in der Datei.</remarks>
+unit Atlas.Common.Configuration.RuleOverlay;
 
 interface
 

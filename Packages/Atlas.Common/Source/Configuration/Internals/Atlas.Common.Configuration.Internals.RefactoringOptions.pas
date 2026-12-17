@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Configuration.Internals.RefactoringOptions;
-
-// Abschnitt "refactoring" von atlas.json: Schalter je Refactoring
-// (RefactoringFlags), Glieder mit festen Werten (RefactoringChoices; gespeichert
-// in der Schreibweise der Tabelle) und Glieder mit eigener Prüfung (Präfixe,
-// Gegenteile, Bezeichner).
+﻿/// <summary>Leser des Abschnitts refactoring von atlas.json: Schalter, feste Werte und eigens geprüfte
+/// Glieder.</summary>
+/// <remarks>
+/// Abschnitt "refactoring" von atlas.json: Schalter je Refactoring
+/// (RefactoringFlags), Glieder mit festen Werten (RefactoringChoices; gespeichert
+/// in der Schreibweise der Tabelle) und Glieder mit eigener Prüfung (Präfixe,
+/// Gegenteile, Bezeichner).</remarks>
+unit Atlas.Common.Configuration.Internals.RefactoringOptions;
 
 interface
 

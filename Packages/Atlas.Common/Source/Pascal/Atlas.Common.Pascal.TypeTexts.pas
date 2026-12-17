@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Pascal.TypeTexts;
-
-// Typtexte, wie sie im Quelltext stehen, ohne Index: Elementtyp von Arrays und
-// Mengen, Familien eingebauter Typen (String, Boolean, Zeiger) und das
-// Einsetzen generischer Bindungen ("T=TKunde"). Gemeinsam für Vervollständigung,
-// Inlay Hints, Signaturhilfe, Postfix-Vorlagen und Namensvorschläge (NameFromType).
+﻿/// <summary>Typtexte ohne Index: Elementtypen, Familien eingebauter Typen und das Einsetzen generischer
+/// Bindungen.</summary>
+/// <remarks>
+/// Typtexte, wie sie im Quelltext stehen, ohne Index: Elementtyp von Arrays und
+/// Mengen, Familien eingebauter Typen (String, Boolean, Zeiger) und das
+/// Einsetzen generischer Bindungen ("T=TKunde"). Gemeinsam für Vervollständigung,
+/// Inlay Hints, Signaturhilfe, Postfix-Vorlagen und Namensvorschläge (NameFromType).</remarks>
+unit Atlas.Common.Pascal.TypeTexts;
 
 interface
 

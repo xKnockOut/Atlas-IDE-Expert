@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Configuration.Internals.TestListOptions;
-
-// Abschnitt testLists von atlas.json (#2167): Testlisten des Fensters
-// „Atlas-Tests“ im Plugin, für das Team unter Versionsverwaltung. Das Plugin
-// liest den Abschnitt selbst (Atlas.IDE.Tests.Testing.Lists); der Server prüft nur
-// und meldet:
-// - eine Liste ist ein Objekt mit "name" (Text, nicht leer, eindeutig ohne
-//   Groß-/Kleinschreibung) und "rules" (dynamisch) oder "tests" (fest),
-// - eine Regel ist ein Objekt mit genau einem von "category", "unit"
-//   (Muster) oder "state" ("failed", "notRun", "stale") und optional
-//   "exclude" (true/false),
-// - "tests" ist eine Liste von Texten.
+﻿/// <summary>Prüft den Abschnitt testLists von atlas.json (#2167); die Listen selbst liest das Plugin.</summary>
+/// <remarks>
+/// Abschnitt testLists von atlas.json (#2167): Testlisten des Fensters
+/// „Atlas-Tests“ im Plugin, für das Team unter Versionsverwaltung. Das Plugin
+/// liest den Abschnitt selbst (Atlas.IDE.Tests.Testing.Lists); der Server prüft nur
+/// und meldet:
+/// - eine Liste ist ein Objekt mit "name" (Text, nicht leer, eindeutig ohne
+///   Groß-/Kleinschreibung) und "rules" (dynamisch) oder "tests" (fest),
+/// - eine Regel ist ein Objekt mit genau einem von "category", "unit"
+///   (Muster) oder "state" ("failed", "notRun", "stale") und optional
+///   "exclude" (true/false),
+/// - "tests" ist eine Liste von Texten.</remarks>
+unit Atlas.Common.Configuration.Internals.TestListOptions;
 
 interface
 

@@ -1,52 +1,54 @@
-﻿unit Atlas.Common.Architecture.Overview;
-
-// Architekturübersicht aus dem Uses-Graphen (#1118): dieselben Zahlen für
-// das IDE-Fenster, den Bericht (Markdown, HTML) und get_architecture.
-//
-// - Zentrale Units: direkt abhängig (Fan-in), gesamt abhängig (neu zu
-//   übersetzen bei Änderung im interface, wie #554/#593), verwendet
-//   (Fan-out); Rolle Fundament (viele Abhängige, wenige Abhängigkeiten) oder
-//   Drehscheibe (viele in beide Richtungen).
-// - Teilsysteme: Louvain auf dem ungerichteten Graphen (interface-Kanten
-//   Gewicht 2, implementation 1). Name ohne KI aus dem Namensraum-Abschnitt,
-//   der die Units des Teilsystems am besten von den übrigen unterscheidet
-//   (Häufigkeit innen mal Seltenheit im ganzen Projekt), sonst der Name der
-//   zentralsten Unit. Zusammenhalt = Anteil der Kanten, die im Teilsystem
-//   bleiben. Ausreißer: Unit, deren Namensraum zu einem anderen Teilsystem
-//   passt, oder die mehr Kanten in ein anderes Teilsystem hat als ins eigene;
-//   mit Vorschlag.
-// - Zuordnung (#1368): je Unit ihre Kanten je Teilsystem (interface,
-//   implementation, gewichtete Summe), absteigend nach Summe. Knapp, wenn das
-//   stärkste andere Teilsystem mindestens 75 % der Summe des eigenen hat;
-//   Kanten zum Fundament zählen nicht. Die Ausreißer nach Kanten lesen
-//   dieselbe Liste.
-// - Zyklen aus dem Uses-Graphen (reine interface-Zyklen zuerst), je Kante mit
-//   Fundstelle.
-// - Querverbindungen: Kanten zwischen zwei Teilsystemen, die selten sind
-//   (höchstens zwei Kanten zwischen dem Paar) oder gegen die überwiegende
-//   Richtung laufen; mit Fundstelle.
-// - Gruppierung einstellbar (architecture.grouping, TArchitectureGrouping in Architecture.Grouping):
-//   Auflösung γ des Louvain-Verfahrens (#1366), 1 = klassisch.
-// - Nachteilung (#1364): Ein Teilsystem mit mehr als MaxShare aller Units
-//   (ab 10 Units) oder mit Zusammenhalt unter MinCohesion (ab 30 Units)
-//   wird mit einem zweiten Louvain-Lauf nur auf seinen Units und Kanten
-//   geteilt, höchstens zwei Stufen tief. Units ohne Kante im Teilgraphen
-//   bleiben beim größten Teil. Die Teile heißen nach dem Abschnitt, der sie
-//   innerhalb des ursprünglichen Teilsystems unterscheidet, tragen dessen
-//   Namen in Parent und eine gemeinsame Farbfamilie (ColorSlot, Shade).
-// - Fundamente (#1365): Units mit Rolle Fundament, deren direkt Abhängige
-//   nach dem ersten Lauf in mindestens drei Teilsystemen liegen oder höchstens
-//   zu 60 % im eigenen, ziehen fremde Teilsysteme zusammen. Mit Foundations
-//   Attach bzw. Separate rechnet ein zweiter Lauf ohne sie und ihre Kanten;
-//   danach kommen sie in das Teilsystem mit den meisten Abhängigen (Attach)
-//   oder alle in das Teilsystem „Fundament“ (Separate, zuerst sortiert,
-//   ohne Zusammenhalt, keine Querverbindungen und Ausreißer dorthin). Units,
-//   deren einzige Kanten zu Fundamenten führen, folgen ihrem Fundament.
-// - Alles deterministisch: Units nach Name, Teilsysteme nach Größe und Name.
-//   Farben und Namen kann danach Atlas.Common.Architecture.Alignment an einen
-//   vorigen Stand angleichen (#1367); die Reihenfolge bleibt.
-// - Das Modell (Units, Kanten, Teilsysteme ...) liegt in
-//   Atlas.Common.Architecture.Overview.Model (#3096).
+﻿/// <summary>Berechnet die Architekturübersicht aus dem Uses-Graphen (#1118) für IDE-Fenster, Bericht und
+/// get_architecture.</summary>
+/// <remarks>
+/// Architekturübersicht aus dem Uses-Graphen (#1118): dieselben Zahlen für
+/// das IDE-Fenster, den Bericht (Markdown, HTML) und get_architecture.
+///
+/// - Zentrale Units: direkt abhängig (Fan-in), gesamt abhängig (neu zu
+///   übersetzen bei Änderung im interface, wie #554/#593), verwendet
+///   (Fan-out); Rolle Fundament (viele Abhängige, wenige Abhängigkeiten) oder
+///   Drehscheibe (viele in beide Richtungen).
+/// - Teilsysteme: Louvain auf dem ungerichteten Graphen (interface-Kanten
+///   Gewicht 2, implementation 1). Name ohne KI aus dem Namensraum-Abschnitt,
+///   der die Units des Teilsystems am besten von den übrigen unterscheidet
+///   (Häufigkeit innen mal Seltenheit im ganzen Projekt), sonst der Name der
+///   zentralsten Unit. Zusammenhalt = Anteil der Kanten, die im Teilsystem
+///   bleiben. Ausreißer: Unit, deren Namensraum zu einem anderen Teilsystem
+///   passt, oder die mehr Kanten in ein anderes Teilsystem hat als ins eigene;
+///   mit Vorschlag.
+/// - Zuordnung (#1368): je Unit ihre Kanten je Teilsystem (interface,
+///   implementation, gewichtete Summe), absteigend nach Summe. Knapp, wenn das
+///   stärkste andere Teilsystem mindestens 75 % der Summe des eigenen hat;
+///   Kanten zum Fundament zählen nicht. Die Ausreißer nach Kanten lesen
+///   dieselbe Liste.
+/// - Zyklen aus dem Uses-Graphen (reine interface-Zyklen zuerst), je Kante mit
+///   Fundstelle.
+/// - Querverbindungen: Kanten zwischen zwei Teilsystemen, die selten sind
+///   (höchstens zwei Kanten zwischen dem Paar) oder gegen die überwiegende
+///   Richtung laufen; mit Fundstelle.
+/// - Gruppierung einstellbar (architecture.grouping, TArchitectureGrouping in Architecture.Grouping):
+///   Auflösung γ des Louvain-Verfahrens (#1366), 1 = klassisch.
+/// - Nachteilung (#1364): Ein Teilsystem mit mehr als MaxShare aller Units
+///   (ab 10 Units) oder mit Zusammenhalt unter MinCohesion (ab 30 Units)
+///   wird mit einem zweiten Louvain-Lauf nur auf seinen Units und Kanten
+///   geteilt, höchstens zwei Stufen tief. Units ohne Kante im Teilgraphen
+///   bleiben beim größten Teil. Die Teile heißen nach dem Abschnitt, der sie
+///   innerhalb des ursprünglichen Teilsystems unterscheidet, tragen dessen
+///   Namen in Parent und eine gemeinsame Farbfamilie (ColorSlot, Shade).
+/// - Fundamente (#1365): Units mit Rolle Fundament, deren direkt Abhängige
+///   nach dem ersten Lauf in mindestens drei Teilsystemen liegen oder höchstens
+///   zu 60 % im eigenen, ziehen fremde Teilsysteme zusammen. Mit Foundations
+///   Attach bzw. Separate rechnet ein zweiter Lauf ohne sie und ihre Kanten;
+///   danach kommen sie in das Teilsystem mit den meisten Abhängigen (Attach)
+///   oder alle in das Teilsystem „Fundament“ (Separate, zuerst sortiert,
+///   ohne Zusammenhalt, keine Querverbindungen und Ausreißer dorthin). Units,
+///   deren einzige Kanten zu Fundamenten führen, folgen ihrem Fundament.
+/// - Alles deterministisch: Units nach Name, Teilsysteme nach Größe und Name.
+///   Farben und Namen kann danach Atlas.Common.Architecture.Alignment an einen
+///   vorigen Stand angleichen (#1367); die Reihenfolge bleibt.
+/// - Das Modell (Units, Kanten, Teilsysteme ...) liegt in
+///   Atlas.Common.Architecture.Overview.Model (#3096).</remarks>
+unit Atlas.Common.Architecture.Overview;
 
 interface
 

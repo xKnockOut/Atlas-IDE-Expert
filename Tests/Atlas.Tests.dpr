@@ -822,6 +822,7 @@ uses
   Atlas.Tests.MenuItems in 'Support\Atlas.Tests.MenuItems.pas',
   Atlas.Tests.LeakMonitor in 'Support\Atlas.Tests.LeakMonitor.pas',
   Atlas.Tests.LeakMonitor.Tests in 'Support\Atlas.Tests.LeakMonitor.Tests.pas',
+  Atlas.Tests.StringAsserts.Tests in 'Support\Atlas.Tests.StringAsserts.Tests.pas',
   Atlas.Tests.DUnitXProject in 'Support\Atlas.Tests.DUnitXProject.pas',
   Atlas.Tests.RuleAssert in 'Support\Atlas.Tests.RuleAssert.pas',
   Atlas.Tests.ConditionalProject in 'Support\Atlas.Tests.ConditionalProject.pas',
@@ -5213,6 +5214,7 @@ uses
   Core.Linter.Parts.Tests in 'Application\Core\Core.Linter.Parts.Tests.pas',
   Core.Linter.Fix.Tests in 'Application\Core\Core.Linter.Fix.Tests.pas',
   Core.Linter.AffectedTests.Tests in 'Application\Core\Core.Linter.AffectedTests.Tests.pas',
+  Core.Linter.Changes.Tests in 'Application\Core\Core.Linter.Changes.Tests.pas',
   Core.Linter.DocCoverage.Tests in 'Application\Core\Core.Linter.DocCoverage.Tests.pas',
   Core.Linter.Sbom.Tests in 'Application\Core\Core.Linter.Sbom.Tests.pas',
   Core.Linter.FileFormat.Tests in 'Application\Core\Core.Linter.FileFormat.Tests.pas',
@@ -6261,6 +6263,9 @@ begin
   // echte Fehler aussehen.
   TAtlasGuard.RotatingLog.Folder := TPath.Combine(TPath.GetTempPath, 'AtlasTests' + PathDelim + 'Logs');
   RegisterLeakMonitor;
+  // Zeichenketten streng vergleichen (#4046): DUnitX vergleicht in Assert.AreEqual(string, string) per Vorgabe ohne
+  // Groß-/Kleinschreibung; das FPC-Testprogramm schaltet das ebenso ab. Ist die Schreibung egal: AreEqual(…, True).
+  Assert.IgnoreCaseDefault := False;
 {$IFDEF TESTINSIGHT}
   TestInsight.DUnitX.RunRegisteredTests;
 {$ELSE}

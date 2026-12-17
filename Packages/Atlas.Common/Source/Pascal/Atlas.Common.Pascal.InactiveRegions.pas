@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Pascal.InactiveRegions;
-
-// Inaktive Bereiche der bedingten Kompilierung ({$IFDEF} usw.) einer Datei
-// für das Abblenden im Editor. Ein Bereich reicht vom Ende der Direktive,
-// die den Zweig abschaltet, bis zur nächsten wirksamen Direktive. Bereiche
-// aus Include-Dateien gehören nicht zur Datei selbst und entfallen.
-// Mit Resolver (#264) werden $I-Dateien gelesen, sodass dort gesetzte
-// Symbole wirken; fehlende Includes und Zyklen kommen als Befunde zurück.
-// Regions nennt je Bereich die Bedingung des Zweigs (#476), für den Hinweis
-// „Inaktiv: Bedingung WIN64 nicht erfüllt“ im Editor (#615).
-// Aus einem fertigen Präprozessor-Lauf (#860, etwa dem des gemeinsamen
-// Editor-Baums) entstehen die Bereiche ohne zweiten Lauf.
+﻿/// <summary>Inaktive Bereiche der bedingten Kompilierung einer Datei für das Abblenden im Editor.</summary>
+/// <remarks>
+/// Inaktive Bereiche der bedingten Kompilierung ({$IFDEF} usw.) einer Datei
+/// für das Abblenden im Editor. Ein Bereich reicht vom Ende der Direktive,
+/// die den Zweig abschaltet, bis zur nächsten wirksamen Direktive. Bereiche
+/// aus Include-Dateien gehören nicht zur Datei selbst und entfallen.
+/// Mit Resolver (#264) werden $I-Dateien gelesen, sodass dort gesetzte
+/// Symbole wirken; fehlende Includes und Zyklen kommen als Befunde zurück.
+/// Regions nennt je Bereich die Bedingung des Zweigs (#476), für den Hinweis
+/// „Inaktiv: Bedingung WIN64 nicht erfüllt“ im Editor (#615).
+/// Aus einem fertigen Präprozessor-Lauf (#860, etwa dem des gemeinsamen
+/// Editor-Baums) entstehen die Bereiche ohne zweiten Lauf.</remarks>
+unit Atlas.Common.Pascal.InactiveRegions;
 
 interface
 
@@ -24,6 +25,7 @@ type
   TInactiveRegion = record
     Range: TTextRange;
     Condition: string;
+    /// <summary>Bereich ARange mit der Bedingung ACondition des abgeschalteten Zweigs.</summary>
     class function Create(const ARange: TTextRange; const ACondition: string): TInactiveRegion; static;
   end;
 
@@ -38,6 +40,8 @@ type
     /// <summary>Wie Ranges, je Bereich mit der Bedingung des Zweigs.</summary>
     class function Regions(const AText: string; const ADefines: TArray<string>): TArray<TInactiveRegion>;
       overload; static;
+    /// <summary>Wie Ranges mit Include-Auflösung, je Bereich mit der Bedingung des Zweigs; AIssues erhält die
+    /// Include-Befunde.</summary>
     class function Regions(const AText: string; const ADefines: TArray<string>; const AFileName: string;
       const AResolver: TIncludeResolver; out AIssues: TArray<TPreprocessorIssue>): TArray<TInactiveRegion>;
       overload; static;

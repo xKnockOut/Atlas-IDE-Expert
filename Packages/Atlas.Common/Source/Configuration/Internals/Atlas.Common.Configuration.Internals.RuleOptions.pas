@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Configuration.Internals.RuleOptions;
-
-// Abschnitte von atlas.json zu den Prüfregeln: rules, profile, profiles,
-// overrides, excludeTests, testProfile, exclude, minConfidence, fix und
-// metrics. Optionen einer Regel prüft eine Folge kleiner Prüfungen
-// (cRuleOptionChecks) in fester Reihenfolge; die erste, die den Schlüssel
-// übernimmt, beendet die Prüfung des Schlüssels.
+﻿/// <summary>Leser der Abschnitte von atlas.json zu den Prüfregeln (rules, profile, overrides, exclude, fix, metrics und
+/// weitere).</summary>
+/// <remarks>
+/// Abschnitte von atlas.json zu den Prüfregeln: rules, profile, profiles,
+/// overrides, excludeTests, testProfile, exclude, minConfidence, fix und
+/// metrics. Optionen einer Regel prüft eine Folge kleiner Prüfungen
+/// (cRuleOptionChecks) in fester Reihenfolge; die erste, die den Schlüssel
+/// übernimmt, beendet die Prüfung des Schlüssels.</remarks>
+unit Atlas.Common.Configuration.Internals.RuleOptions;
 
 interface
 

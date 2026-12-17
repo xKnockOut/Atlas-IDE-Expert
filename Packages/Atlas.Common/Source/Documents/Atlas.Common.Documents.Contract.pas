@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Documents.Contract;
-
-// Contract des Platform-Features Documents: im Editor geöffnete Dateien als
-// unveränderliche Momentaufnahmen und der Speicher, der sie verwaltet.
-//
-// Positionen zählen wie im LSP in UTF-16-Codeeinheiten. Das entspricht den
-// Zeichen eines Delphi-string, Zeile und Spalte beginnen bei 0.
+﻿/// <summary>Contract des Platform-Features Documents: geöffnete Dateien als unveränderliche Momentaufnahmen und ihr
+/// Speicher.</summary>
+/// <remarks>
+/// Contract des Platform-Features Documents: im Editor geöffnete Dateien als
+/// unveränderliche Momentaufnahmen und der Speicher, der sie verwaltet.
+///
+/// Positionen zählen wie im LSP in UTF-16-Codeeinheiten. Das entspricht den
+/// Zeichen eines Delphi-string, Zeile und Spalte beginnen bei 0.</remarks>
+unit Atlas.Common.Documents.Contract;
 
 interface
 
@@ -23,7 +25,10 @@ type
   TTextRange = record
     StartPos: TTextPosition;
     EndPos: TTextPosition;
+    /// <summary>Bereich von AStartPos (einschließlich) bis AEndPos (ausschließlich).</summary>
     constructor Create(const AStartPos, AEndPos: TTextPosition); overload;
+    /// <summary>Bereich aus Zeilen und Spalten (ab 0, Spalten in UTF-16-Einheiten); das Ende ist
+    /// ausschließlich.</summary>
     constructor Create(AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer); overload;
     /// <summary>Gleicher Anfang und gleiches Ende.</summary>
     class operator Equal(const A, B: TTextRange): Boolean;
@@ -50,6 +55,8 @@ type
   TTextEdit = record
     Range: TTextRange;
     NewText: string;
+    /// <summary>Änderung, die ARange durch ANewText ersetzt; ein leerer Bereich fügt ein, ein leerer Text
+    /// löscht.</summary>
     constructor Create(const ARange: TTextRange; const ANewText: string);
   end;
 
@@ -70,10 +77,15 @@ type
   /// </summary>
   ITextDocument = interface
     ['{8B3E2D71-5C4A-4F9E-A1B6-0D7C9E2F4A63}']
+    /// <summary>Lesezugriff für Uri.</summary>
     function GetUri: string;
+    /// <summary>Lesezugriff für LanguageId.</summary>
     function GetLanguageId: string;
+    /// <summary>Lesezugriff für Version.</summary>
     function GetVersion: Integer;
+    /// <summary>Lesezugriff für Text.</summary>
     function GetText: string;
+    /// <summary>Lesezugriff für LineCount.</summary>
     function GetLineCount: Integer;
     /// <summary>Text der Zeile ohne Zeilenumbruch; außerhalb des Dokuments leer.</summary>
     function LineText(ALine: Integer): string;
@@ -93,10 +105,15 @@ type
     /// Momentaufnahme.
     /// </summary>
     function Derived(const AKey: string; const AFactory: TFunc<IInterface>): IInterface;
+    /// <summary>URI des Dokuments, wie der Client sie gesendet hat (file-URI).</summary>
     property Uri: string read GetUri;
+    /// <summary>Sprachkennung des Clients, etwa "pascal"; kann '' sein.</summary>
     property LanguageId: string read GetLanguageId;
+    /// <summary>Version des Clients aus didOpen bzw. didChange; steigt mit jeder Änderung.</summary>
     property Version: Integer read GetVersion;
+    /// <summary>Ganzer Text mit den Zeilenumbrüchen, wie sie im Dokument stehen.</summary>
     property Text: string read GetText;
+    /// <summary>Zahl der Zeilen: Zeilenumbrüche plus eins, also mindestens 1 (auch bei leerem Text).</summary>
     property LineCount: Integer read GetLineCount;
   end;
 
@@ -134,9 +151,13 @@ type
     procedure Save(const AUri: string);
     /// <summary>Schließt ein Dokument; unbekannte Dokumente werden ignoriert.</summary>
     procedure Close(const AUri: string);
+    /// <summary>Momentaufnahme des geöffneten Dokuments zu AUri (verschiedene Schreibweisen derselben Datei gelten
+    /// gleich); False, wenn es nicht offen ist.</summary>
     function TryGet(const AUri: string; out ADocument: ITextDocument): Boolean;
     /// <summary>Momentaufnahmen aller geöffneten Dokumente.</summary>
     function Documents: TArray<ITextDocument>;
+    /// <summary>Meldet AListener für alle künftigen Änderungen an; er wird außerhalb der Sperre aufgerufen. Abmelden
+    /// gibt es nicht.</summary>
     procedure Subscribe(const AListener: TDocumentListener);
   end;
 

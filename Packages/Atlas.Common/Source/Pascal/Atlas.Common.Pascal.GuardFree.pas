@@ -1,34 +1,36 @@
-﻿unit Atlas.Common.Pascal.GuardFree;
-
-// Freigabe absichern (#489): Nach "Liste := TStringList.Create;" bietet die
-// Vervollständigung an, den folgenden Code in try…finally mit Freigabe
-// einzuschließen. Hier stehen die Prüfung und die Änderung ohne Protokollbezug.
-//
-// Angeboten wird nur, wenn
-//   - die Variable lokal ist (var-Abschnitt der Routine oder Inline-Variable)
-//     und ihr deklarierter Typ nicht wie ein Interface aussieht (IFoo),
-//   - der erzeugte Typ laut Namensauflösung keine Record- oder Interface-Art
-//     ist und kein Owner übergeben wird (Self, Application, Owner, AOwner bzw.
-//     bei TComponent-Nachfahren jedes Argument außer nil),
-//   - die Variable im Rest der Routine weder freigegeben noch zurückgegeben,
-//     zugewiesen oder an Add, Insert, Push, Enqueue, AddObject, AddPair bzw.
-//     AddOrSetValue übergeben wird (eine Liste könnte sie besitzen),
-//   - die nächste Zeile mit Inhalt nicht schon mit try beginnt.
-// Wie bei TPascalTryFinally.Offer (#42), aber vorsichtiger: Ein falsches
-// Angebot gibt ein Objekt doppelt frei.
-//
-// Bei "Result := TKlasse.Create;" in einer Funktion (#3254) wird das Ergebnis
-// zurückgegeben: Statt try…finally kommt try…except mit "Result.Free; raise;",
-// das es nur bei einer Ausnahme freigibt (ForResult).
-//
-// Zwei Formen: nur eine neue Zeile im try (Standard) und, wenn die Anweisung
-// direkt im Rumpf der Routine steht und danach noch Zeilen folgen, alles bis
-// zum Ende der Routine im try. "$0" markiert die Cursorstelle danach.
-//
-// Angeboten wird nach dem ";" oder nach dem Zeilenende: Fehlt das ";" (Enter
-// am Zeilenende nach der Übernahme), setzt die Änderung es selbst, sofern die
-// nächste Zeile den Ausdruck nicht fortsetzt. Die leere Zeile, die das Enter
-// angelegt hat (BlankLine), ersetzt die Änderung.
+﻿/// <summary>Prüfung und Änderung für „Freigabe absichern“: Code nach einer Erzeugung in try…finally mit Freigabe
+/// einschließen.</summary>
+/// <remarks>
+/// Freigabe absichern (#489): Nach "Liste := TStringList.Create;" bietet die
+/// Vervollständigung an, den folgenden Code in try…finally mit Freigabe
+/// einzuschließen. Hier stehen die Prüfung und die Änderung ohne Protokollbezug.
+///
+/// Angeboten wird nur, wenn
+///   - die Variable lokal ist (var-Abschnitt der Routine oder Inline-Variable)
+///     und ihr deklarierter Typ nicht wie ein Interface aussieht (IFoo),
+///   - der erzeugte Typ laut Namensauflösung keine Record- oder Interface-Art
+///     ist und kein Owner übergeben wird (Self, Application, Owner, AOwner bzw.
+///     bei TComponent-Nachfahren jedes Argument außer nil),
+///   - die Variable im Rest der Routine weder freigegeben noch zurückgegeben,
+///     zugewiesen oder an Add, Insert, Push, Enqueue, AddObject, AddPair bzw.
+///     AddOrSetValue übergeben wird (eine Liste könnte sie besitzen),
+///   - die nächste Zeile mit Inhalt nicht schon mit try beginnt.
+/// Wie bei TPascalTryFinally.Offer (#42), aber vorsichtiger: Ein falsches
+/// Angebot gibt ein Objekt doppelt frei.
+///
+/// Bei "Result := TKlasse.Create;" in einer Funktion (#3254) wird das Ergebnis
+/// zurückgegeben: Statt try…finally kommt try…except mit "Result.Free; raise;",
+/// das es nur bei einer Ausnahme freigibt (ForResult).
+///
+/// Zwei Formen: nur eine neue Zeile im try (Standard) und, wenn die Anweisung
+/// direkt im Rumpf der Routine steht und danach noch Zeilen folgen, alles bis
+/// zum Ende der Routine im try. "$0" markiert die Cursorstelle danach.
+///
+/// Angeboten wird nach dem ";" oder nach dem Zeilenende: Fehlt das ";" (Enter
+/// am Zeilenende nach der Übernahme), setzt die Änderung es selbst, sofern die
+/// nächste Zeile den Ausdruck nicht fortsetzt. Die leere Zeile, die das Enter
+/// angelegt hat (BlankLine), ersetzt die Änderung.</remarks>
+unit Atlas.Common.Pascal.GuardFree;
 
 interface
 

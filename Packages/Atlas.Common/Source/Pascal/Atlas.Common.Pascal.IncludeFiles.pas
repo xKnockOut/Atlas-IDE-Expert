@@ -1,12 +1,13 @@
-﻿unit Atlas.Common.Pascal.IncludeFiles;
-
-// Gemeinsame Suche nach Include-Dateien (#264) für Präprozessor, Index,
-// Abblenden und Verweise. Reihenfolge wie beim Compiler:
-//   1. absoluter Pfad, so wie angegeben;
-//   2. Ordner der einbindenden Datei;
-//   3. die Suchpfade in ihrer Reihenfolge (Projekt-Suchpfade, dann Bibliothekspfade).
-// Ohne Endung wird zusätzlich ".inc" und ".pas" probiert. Gelesen wird über
-// TFileEncoding, damit ANSI- und UTF-8-Dateien ohne BOM richtig ankommen.
+﻿/// <summary>Gemeinsame Suche nach Include-Dateien in der Reihenfolge des Compilers.</summary>
+/// <remarks>
+/// Gemeinsame Suche nach Include-Dateien (#264) für Präprozessor, Index,
+/// Abblenden und Verweise. Reihenfolge wie beim Compiler:
+///   1. absoluter Pfad, so wie angegeben;
+///   2. Ordner der einbindenden Datei;
+///   3. die Suchpfade in ihrer Reihenfolge (Projekt-Suchpfade, dann Bibliothekspfade).
+/// Ohne Endung wird zusätzlich ".inc" und ".pas" probiert. Gelesen wird über
+/// TFileEncoding, damit ANSI- und UTF-8-Dateien ohne BOM richtig ankommen.</remarks>
+unit Atlas.Common.Pascal.IncludeFiles;
 
 interface
 

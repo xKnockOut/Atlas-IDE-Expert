@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Testing.Classes;
-
-// Klassen einer DUnitX-Testunit für die Testregeln (#1882): Jede Klassendeklaration der Datei (interface und
-// implementation, nicht in Routinen) mit den Attributen davor ([TestFixture], [TestFixture('Name')]) und ihren
-// Mitgliedern samt deren Attributen ([Test], [TestCase('A', '1,2')], [Setup] …). Attribute stehen im
-// Syntaxbaum als Geschwister vor dem Knoten, zu dem sie gehören; hier werden sie ihm zugeordnet. Namen der
-// Attribute ohne Unit und ohne Endung Attribute (DUnitX.TestFramework.TestCaseAttribute → TestCase).
+﻿/// <summary>Liest die Klassen einer DUnitX-Testunit mit ihren Mitgliedern und den zugeordneten Attributen für die
+/// Testregeln.</summary>
+/// <remarks>
+/// Klassen einer DUnitX-Testunit für die Testregeln (#1882): Jede Klassendeklaration der Datei (interface und
+/// implementation, nicht in Routinen) mit den Attributen davor ([TestFixture], [TestFixture('Name')]) und ihren
+/// Mitgliedern samt deren Attributen ([Test], [TestCase('A', '1,2')], [Setup] …). Attribute stehen im
+/// Syntaxbaum als Geschwister vor dem Knoten, zu dem sie gehören; hier werden sie ihm zugeordnet. Namen der
+/// Attribute ohne Unit und ohne Endung Attribute (DUnitX.TestFramework.TestCaseAttribute → TestCase).</remarks>
+unit Atlas.Common.Testing.Classes;
 
 interface
 

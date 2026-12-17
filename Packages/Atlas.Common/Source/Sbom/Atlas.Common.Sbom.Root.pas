@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Sbom.Root;
-
-// Wurzel des Platform-Features Sbom (#3613): Stückliste eines Projekts bilden, in ein Format schreiben und
-// zusammenfassen. Hosted-Features (Server, MCP) binden nur diese Unit und den Contract ein.
+﻿/// <summary>Wurzel des Platform-Features Sbom (#3613): Stückliste bilden, schreiben und zusammenfassen; Einstieg für
+/// Server und MCP.</summary>
+/// <remarks>
+/// Wurzel des Platform-Features Sbom (#3613): Stückliste eines Projekts bilden, in ein Format schreiben und
+/// zusammenfassen. Hosted-Features (Server, MCP) binden nur diese Unit und den Contract ein.</remarks>
+unit Atlas.Common.Sbom.Root;
 
 interface
 
@@ -24,8 +26,11 @@ type
     /// <summary>"cyclonedx" oder "spdx" (ohne Beachtung der Schreibweise) als Format; False bei anderem Text.
     /// </summary>
     class function TryParseFormat(const AText: string; out AFormat: TSbomFormat): Boolean; static;
+    /// <summary>Drei bis vier Zeilen Zusammenfassung für den Menschen (Quelle, Komponenten, Lücken, geschriebene
+    /// Datei); AFileName '' bei dryRun.</summary>
     class function Summary(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
       AWritten: Boolean): string; static;
+    /// <summary>Dieselbe Zusammenfassung als JSON (Format 1) für MCP und Kommandozeile.</summary>
     class function Json(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;
       AWritten: Boolean): string; static;
   end;

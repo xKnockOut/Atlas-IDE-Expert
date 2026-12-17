@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Pascal.UsesClauses;
-
-// uses-, contains- und requires-Listen lesen: Namen, Positionen, Abschnitt,
-// Name der eigenen Unit, Testframework. Nur Lesen über den Token; Ändern der
-// Listen (Eintragen, Aufräumen, Sortieren) liegt bei den Befehlen, die es brauchen.
+﻿/// <summary>Liest uses-, contains- und requires-Listen samt Positionen, Abschnitt und Name der eigenen Unit.</summary>
+/// <remarks>
+/// uses-, contains- und requires-Listen lesen: Namen, Positionen, Abschnitt,
+/// Name der eigenen Unit, Testframework. Nur Lesen über den Token; Ändern der
+/// Listen (Eintragen, Aufräumen, Sortieren) liegt bei den Befehlen, die es brauchen.</remarks>
+unit Atlas.Common.Pascal.UsesClauses;
 
 interface
 

@@ -1,20 +1,21 @@
-﻿unit Atlas.Common.Pascal.BodySpacing;
-
-// Einheitliche Leerzeilen um Methodenrümpfe (#1839), wenn Atlas Rümpfe anlegt
-// oder ordnet (classCompletion.blankLines):
-// - genau eine Leerzeile zwischen zwei Rümpfen und zwischen einem Rumpf und
-//   dem, was davor oder dahinter steht (Typkommentar, initialization,
-//   finalization, "end.", freie Routine);
-// - neben einer Direktive ({$REGION …}, {$ENDREGION}, {$IFDEF …}) höchstens
-//   eine; steht dort keine, bleibt es dabei (so legt Atlas einen Typkommentar
-//   als Region an);
-// - mehrere Leerzeilen werden zu einer zusammengefasst; Zeilen mit Inhalt,
-//   Regionen, Direktiven und Leerzeilen innerhalb eines Rumpfs bleiben
-//   unberührt.
-// Angeglichen wird nur im betroffenen Bereich: an den Rändern einer Einfügung
-// bzw. an den Grenzen der Rümpfe, die sich beim Ordnen verschoben haben. Der
-// Rest der Unit bleibt, wie er ist; das ganze Umformatieren ist Sache des
-// Formatierers.
+﻿/// <summary>Hält die Leerzeilen um Methodenrümpfe einheitlich, wenn Atlas Rümpfe anlegt oder ordnet.</summary>
+/// <remarks>
+/// Einheitliche Leerzeilen um Methodenrümpfe (#1839), wenn Atlas Rümpfe anlegt
+/// oder ordnet (classCompletion.blankLines):
+/// - genau eine Leerzeile zwischen zwei Rümpfen und zwischen einem Rumpf und
+///   dem, was davor oder dahinter steht (Typkommentar, initialization,
+///   finalization, "end.", freie Routine);
+/// - neben einer Direktive ({$REGION …}, {$ENDREGION}, {$IFDEF …}) höchstens
+///   eine; steht dort keine, bleibt es dabei (so legt Atlas einen Typkommentar
+///   als Region an);
+/// - mehrere Leerzeilen werden zu einer zusammengefasst; Zeilen mit Inhalt,
+///   Regionen, Direktiven und Leerzeilen innerhalb eines Rumpfs bleiben
+///   unberührt.
+/// Angeglichen wird nur im betroffenen Bereich: an den Rändern einer Einfügung
+/// bzw. an den Grenzen der Rümpfe, die sich beim Ordnen verschoben haben. Der
+/// Rest der Unit bleibt, wie er ist; das ganze Umformatieren ist Sache des
+/// Formatierers.</remarks>
+unit Atlas.Common.Pascal.BodySpacing;
 
 interface
 

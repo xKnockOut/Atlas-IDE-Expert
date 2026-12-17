@@ -1,13 +1,14 @@
-﻿unit Atlas.Common.Sbom.Report;
-
-// Zusammenfassung einer Stückliste (#3613) für die Kommandozeile und das MCP-Werkzeug get_sbom:
-//
-//   Quelle: Index (412 Units), abgeglichen mit Kasse.map vom 2026-12-07 21:40
-//   Komponenten: 9 · ohne Lizenz: 1 · ohne Version: 1
-//   Geschrieben: Win64\Release\Kasse.cdx.json (CycloneDX 1.6)
-//
-// Der JSON-Text enthält dieselben Angaben für Maschinen: Quelle, Stand der Map-Datei, Zahlen, die Komponenten
-// mit Version und Lizenz und die Units, die sich nicht auflösen ließen.
+﻿/// <summary>Textzusammenfassung einer Stückliste (#3613) für die Kommandozeile und das MCP-Werkzeug get_sbom.</summary>
+/// <remarks>
+/// Zusammenfassung einer Stückliste (#3613) für die Kommandozeile und das MCP-Werkzeug get_sbom:
+///
+///   Quelle: Index (412 Units), abgeglichen mit Kasse.map vom 2026-12-07 21:40
+///   Komponenten: 9 · ohne Lizenz: 1 · ohne Version: 1
+///   Geschrieben: Win64\Release\Kasse.cdx.json (CycloneDX 1.6)
+///
+/// Der JSON-Text enthält dieselben Angaben für Maschinen: Quelle, Stand der Map-Datei, Zahlen, die Komponenten
+/// mit Version und Lizenz und die Units, die sich nicht auflösen ließen.</remarks>
+unit Atlas.Common.Sbom.Report;
 
 interface
 
@@ -21,6 +22,7 @@ type
     class function FormatLabel(AFormat: TSbomFormat): string; static;
     /// <summary>Komponenten ohne Lizenzangabe (Installation zählt mit ihrem Lizenznamen, das Programm nicht).</summary>
     class function WithoutLicense(const ADocument: TSbomDocument): Integer; static;
+    /// <summary>Zahl der Einträge in ADocument.Components mit leerer Version.</summary>
     class function WithoutVersion(const ADocument: TSbomDocument): Integer; static;
     /// <summary>Drei bis vier Zeilen für den Menschen; AFileName '' bei dryRun.</summary>
     class function Summary(const ADocument: TSbomDocument; AFormat: TSbomFormat; const AFileName: string;

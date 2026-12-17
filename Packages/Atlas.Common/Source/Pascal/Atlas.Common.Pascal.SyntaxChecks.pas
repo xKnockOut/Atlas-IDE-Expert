@@ -1,23 +1,25 @@
-﻿unit Atlas.Common.Pascal.SyntaxChecks;
-
-// Syntaxprüfungen am fertigen Baum wie beim Compiler (#1022), für Fälle, die
-// der fehlertolerante Parser durchlässt:
-//   E2023  function ohne Ergebnistyp an einer Deklaration
-//   E2025  procedure mit Ergebnistyp
-//   E2031  goto auf eine nicht deklarierte Marke
-//   E2049  label im interface-Teil
-//   E2058  Klassen-, Interface- oder object-Typ außerhalb des type-Abschnitts
-//          (var X: class … end), in einer Routine dazu E2059
-//   E2059  lokaler Klassen-, Interface- oder object-Typ in einer Routine
-//          (Delphi 13 meldet nicht mehr E2060 und E2061, #1382)
-//   E2123  class operator in einer Klasse, einem Interface oder object-Typ
-//          (Operatoren gibt es nur in Records, #1382)
-//   E2067  Wertparameter ohne Typ
-//   E2195  lokale Variable mit Anfangswert im var-Abschnitt
-//   E2196  mehrere Variablen mit einem Anfangswert
-// Gemeldet wird nur, was am Baum sicher ist: Eine Implementierung ohne
-// Ergebnistyp ist erlaubt, wenn die Datei die Routine mit Ergebnistyp
-// deklariert; Methoden (Name mit Punkt) sind in ihrer Klasse deklariert.
+﻿/// <summary>Syntaxprüfungen am fertigen Baum wie beim Compiler, für Fälle, die der fehlertolerante Parser
+/// durchlässt.</summary>
+/// <remarks>
+/// Syntaxprüfungen am fertigen Baum wie beim Compiler (#1022), für Fälle, die
+/// der fehlertolerante Parser durchlässt:
+///   E2023  function ohne Ergebnistyp an einer Deklaration
+///   E2025  procedure mit Ergebnistyp
+///   E2031  goto auf eine nicht deklarierte Marke
+///   E2049  label im interface-Teil
+///   E2058  Klassen-, Interface- oder object-Typ außerhalb des type-Abschnitts
+///          (var X: class … end), in einer Routine dazu E2059
+///   E2059  lokaler Klassen-, Interface- oder object-Typ in einer Routine
+///          (Delphi 13 meldet nicht mehr E2060 und E2061, #1382)
+///   E2123  class operator in einer Klasse, einem Interface oder object-Typ
+///          (Operatoren gibt es nur in Records, #1382)
+///   E2067  Wertparameter ohne Typ
+///   E2195  lokale Variable mit Anfangswert im var-Abschnitt
+///   E2196  mehrere Variablen mit einem Anfangswert
+/// Gemeldet wird nur, was am Baum sicher ist: Eine Implementierung ohne
+/// Ergebnistyp ist erlaubt, wenn die Datei die Routine mit Ergebnistyp
+/// deklariert; Methoden (Name mit Punkt) sind in ihrer Klasse deklariert.</remarks>
+unit Atlas.Common.Pascal.SyntaxChecks;
 
 interface
 

@@ -193,8 +193,11 @@ def main():
     # der FPC-RTL rechnet über AnsiString; mit 1252 würden Zeichen außerhalb davon umschrieben (→ zu ->), was unter
     # Delphi nicht passiert.
     # Mit dem Namen einer Testunit als erstem Argument läuft nur diese Unit (Absturz oder Fehlschlag eingrenzen).
+    # Zeichenketten streng vergleichen wie Atlas.Tests.dpr (#4046): DUnitX und sein Ersatz vergleichen in
+    # Assert.AreEqual(string, string) sonst ohne Groß-/Kleinschreibung.
     lines = ['program %s;' % name, '', 'uses', '  SysUtils, DUnitX.TestFramework, Atlas.Common.Localization.Texts, AtlasFpcTestsCounts,',
-             '  ' + ',\n  '.join(['AtlasFpcTestsPart%d' % n for n in range(len(parts))] + units) + ';', '', 'begin']
+             '  ' + ',\n  '.join(['AtlasFpcTestsPart%d' % n for n in range(len(parts))] + units) + ';', '', 'begin',
+             '  Assert.IgnoreCaseDefault := False;']
     lines += ['  AtlasFpcTestsPart%d.Run(ParamStr(1));' % n for n in range(len(parts))]
     lines += ["  WriteLn('passed ', Passed, ' failed ', Failed);", '  if Failed > 0 then', '    Halt(1);', 'end.']
     with open(PROGRAM, 'w', encoding='utf-8', newline='\n') as f:

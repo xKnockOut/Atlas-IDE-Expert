@@ -1,10 +1,11 @@
-﻿unit Atlas.Common.Pascal.EnumTables.Repair;
-
-// Klammerwert einer Tabelle array[TTyp] of … auf die Elemente des Typs bringen (#667), Teil von
-// Atlas.Common.Pascal.EnumTables (TEnumTables.Repair): Welcher Eintrag zu welchem Element gehört, verraten
-// Texte, Bezeichner und Kommentare mit dem Elementnamen; dazwischen zählt die Reihenfolge. Fehlende Einträge
-// kommen an ihre Stelle, überzählige fallen weg; reicht das nicht für eine sichere Stelle, ist das Ergebnis als
-// geschätzt markiert.
+﻿/// <summary>Bringt den Klammerwert einer Tabelle array[TTyp] of … auf die Elemente des Typs.</summary>
+/// <remarks>
+/// Klammerwert einer Tabelle array[TTyp] of … auf die Elemente des Typs bringen (#667), Teil von
+/// Atlas.Common.Pascal.EnumTables (TEnumTables.Repair): Welcher Eintrag zu welchem Element gehört, verraten
+/// Texte, Bezeichner und Kommentare mit dem Elementnamen; dazwischen zählt die Reihenfolge. Fehlende Einträge
+/// kommen an ihre Stelle, überzählige fallen weg; reicht das nicht für eine sichere Stelle, ist das Ergebnis als
+/// geschätzt markiert.</remarks>
+unit Atlas.Common.Pascal.EnumTables.Repair;
 
 interface
 

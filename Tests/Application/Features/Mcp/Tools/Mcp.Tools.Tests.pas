@@ -43,7 +43,7 @@ type
     [Test]
     procedure GetDiagnosticsUsesIndex;
     /// <summary>#2428: get_doc_coverage zählt die Units des Projekts aus dem Index und nennt die Lücke mit Datei.
-    /// </summary>
+    /// #4023: Der Unit-Kopf zählt mit, visibility all ist erlaubt.</summary>
     [Test]
     procedure GetDocCoverageCountsProjectUnits;
     /// <summary>#2993: get_index_coverage nennt die fehlende Unit mit Grund, Nutzer und still bleibenden Regeln,
@@ -546,7 +546,7 @@ const
     '    <DCCReference Include="Farben.pas"/>'#13#10 +
     '  </ItemGroup>'#13#10'</Project>'#13#10;
   cProgramm = 'program Lauf;'#13#10'uses'#13#10'  Farben in ''Farben.pas'';'#13#10'begin'#13#10'end.'#13#10;
-  cFarben = 'unit Farben;'#13#10'interface'#13#10'/// <summary>Rot.</summary>'#13#10'function Rot: Integer;'#13#10 +
+  cFarben = '/// <summary>Farben.</summary>'#13#10'unit Farben;'#13#10'interface'#13#10'/// <summary>Rot.</summary>'#13#10'function Rot: Integer;'#13#10 +
     'function Gruen: Integer;'#13#10'implementation'#13#10'function Rot: Integer;'#13#10'begin'#13#10 +
     '  Result := 1;'#13#10'end;'#13#10'function Gruen: Integer;'#13#10'begin'#13#10'  Result := Rot;'#13#10 +
     'end;'#13#10'end.'#13#10;
@@ -574,14 +574,16 @@ begin
         TJSONObject;
       try
         Assert.IsNotNull(mJson);
-        Assert.AreEqual(2, mJson.GetValue<Integer>('total'));
-        Assert.AreEqual(1, mJson.GetValue<Integer>('documented'));
+        // Unit Farben (Kopf dokumentiert), Rot, Gruen.
+        Assert.AreEqual(3, mJson.GetValue<Integer>('total'));
+        Assert.AreEqual(2, mJson.GetValue<Integer>('documented'));
         Assert.AreEqual('Gruen', mJson.GetValue<TJSONArray>('gaps').Items[0].GetValue<string>('name'));
         Assert.AreEqual('Farben.pas', mJson.GetValue<TJSONArray>('gaps').Items[0].GetValue<string>('file'));
       finally
         mJson.Free;
       end;
-      Assert.Contains(DocCoverageText(mServer, '{}'), '50 %');
+      Assert.Contains(DocCoverageText(mServer, '{}'), '66 %');
+      Assert.Contains(DocCoverageText(mServer, '{"visibility": "all", "format": "json"}'), '"visibility":"all"');
       Assert.Contains(DocCoverageText(mServer, '{"visibility": "private"}'), 'visibility');
       mServices.Group.Stop;
     finally

@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Pascal.PropertyAccessors;
-
-// Zugriffe im Kopf einer Property: die Namen hinter read und write (property Enabled: Boolean read GetEnabled
-// write SetEnabled;). Gemeinsam für Namensauflösung, Inline-Prüfung, Sichtbarkeitsregeln und die Reihenfolge der
-// Vervollständigung (Getter und Setter hinter ihre Property).
+﻿/// <summary>Liest die Namen hinter read und write im Kopf einer Property.</summary>
+/// <remarks>
+/// Zugriffe im Kopf einer Property: die Namen hinter read und write (property Enabled: Boolean read GetEnabled
+/// write SetEnabled;). Gemeinsam für Namensauflösung, Inline-Prüfung, Sichtbarkeitsregeln und die Reihenfolge der
+/// Vervollständigung (Getter und Setter hinter ihre Property).</remarks>
+unit Atlas.Common.Pascal.PropertyAccessors;
 
 interface
 

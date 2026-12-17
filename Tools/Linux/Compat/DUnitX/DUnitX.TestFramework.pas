@@ -15,7 +15,12 @@ type
   TTestLocalMethod = reference to procedure;
   ExceptClass = class of Exception;
   Assert = class
+  private
+    class var FIgnoreCaseDefault: Boolean;
   public
+    /// <summary>Wie in DUnitX: Vorgabe für Assert.AreEqual(string, string), dort True (ohne Groß-/Kleinschreibung).
+    /// Die Testprogramme von Atlas setzen False (#4046).</summary>
+    class property IgnoreCaseDefault: Boolean read FIgnoreCaseDefault write FIgnoreCaseDefault;
     class procedure Fail(const AMessage: string = ''); static;
     class procedure Pass(const AMessage: string = ''); static;
     class procedure IsTrue(ACondition: Boolean; const AMessage: string = ''); static;
@@ -81,9 +86,12 @@ class procedure Assert.IsNotNull(AObject: TObject; const AMessage: string); begi
 class procedure Assert.IsNotNull(APointer: Pointer; const AMessage: string); begin if APointer = nil then Fails('IsNotNull', AMessage); end;
 class procedure Assert.IsNotNull(const AIntf: IInterface; const AMessage: string); begin if AIntf = nil then Fails('IsNotNull', AMessage); end;
 class procedure Assert.AreEqual(const AExpected, AActual: string; const AMessage: string);
-begin if AExpected <> AActual then Fails('AreEqual erwartet <' + AExpected + '> erhalten <' + AActual + '>', AMessage); end;
+begin AreEqual(AExpected, AActual, FIgnoreCaseDefault, AMessage); end;
 class procedure Assert.AreEqual(const AExpected, AActual: string; AIgnoreCase: Boolean; const AMessage: string);
-begin if AIgnoreCase then begin if not SameText(AExpected, AActual) then Fails('AreEqual erwartet <' + AExpected + '> erhalten <' + AActual + '>', AMessage) end else AreEqual(AExpected, AActual, AMessage); end;
+begin
+  if (AIgnoreCase and not SameText(AExpected, AActual)) or (not AIgnoreCase and (AExpected <> AActual)) then
+    Fails('AreEqual erwartet <' + AExpected + '> erhalten <' + AActual + '>', AMessage);
+end;
 class procedure Assert.AreEqual(AExpected, AActual: Int64; const AMessage: string);
 begin if AExpected <> AActual then Fails('AreEqual erwartet ' + IntToStr(AExpected) + ' erhalten ' + IntToStr(AActual), AMessage); end;
 class procedure Assert.AreEqual(AExpected, AActual: Integer; const AMessage: string);
@@ -190,4 +198,6 @@ begin
   end;
 end;
 class procedure TDUnitX.RegisterTestFixture(AClass: TClass; const AName: string); begin end;
+initialization
+  Assert.IgnoreCaseDefault := True;
 end.

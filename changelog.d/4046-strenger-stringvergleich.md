@@ -1,0 +1,2 @@
+﻿### Tests
+- Testprogramm vergleicht Zeichenketten in `Assert.AreEqual(string, string)` jetzt mit Groß-/Kleinschreibung, unter Delphi (`Assert.IgnoreCaseDefault := False` in `Atlas.Tests.dpr`) wie unter FPC; der FPC-Ersatz für DUnitX kennt `IgnoreCaseDefault` mit derselben Vorgabe wie DUnitX. Neuer Test `Atlas.Tests.StringAsserts.Tests` hält das fest; `Atlas.Common.Semantics.Hierarchies.Tests` erwartet den klein geschriebenen Laufwerksbuchstaben nach dem Weg über die URI und läuft jetzt auch unter FPC (#4046)

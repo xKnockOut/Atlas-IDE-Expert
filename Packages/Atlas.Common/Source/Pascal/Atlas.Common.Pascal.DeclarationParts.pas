@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Pascal.DeclarationParts;
-
-// Teile einer Unit auf oberster Ebene (#2154, #2294): Typdeklarationen, Routinen samt Methodenrümpfen,
-// Konstanten, Variablen sowie initialization und finalization, je mit Bereich im Quelltext.
-//
-// - Owner ist der Name auf oberster Ebene, zu dem ein Teil gehört: Methodenrümpfe (TFoo.Bar, TFoo<T>.Bar,
-//   TFoo.TInner.Bar) gehören zu TFoo, die Deklaration im interface und der Rumpf einer freien Routine zum
-//   Routinennamen. So bildet „Unit aufteilen“ Knoten, die sich nicht weiter zerlegen lassen.
-// - Der Bereich beginnt bei den Kommentaren direkt über der Deklaration (XML-Doku, Begründungen; höchstens eine
-//   Leerzeile dazwischen), damit Zeilen und Texte die Doku mitzählen.
-// - Names: alle Namen, die ein Teil deklariert (bei var A, B: beide; bei Aufzählungen auch die Werte), über die
-//   andere Teile ihn verwenden.
+﻿/// <summary>Teile einer Unit auf oberster Ebene (Typen, Routinen, Konstanten, Variablen, initialization) mit Bereich
+/// und Besitzer.</summary>
+/// <remarks>
+/// Teile einer Unit auf oberster Ebene (#2154, #2294): Typdeklarationen, Routinen samt Methodenrümpfen,
+/// Konstanten, Variablen sowie initialization und finalization, je mit Bereich im Quelltext.
+///
+/// - Owner ist der Name auf oberster Ebene, zu dem ein Teil gehört: Methodenrümpfe (TFoo.Bar, TFoo&lt;T&gt;.Bar,
+///   TFoo.TInner.Bar) gehören zu TFoo, die Deklaration im interface und der Rumpf einer freien Routine zum
+///   Routinennamen. So bildet „Unit aufteilen“ Knoten, die sich nicht weiter zerlegen lassen.
+/// - Der Bereich beginnt bei den Kommentaren direkt über der Deklaration (XML-Doku, Begründungen; höchstens eine
+///   Leerzeile dazwischen), damit Zeilen und Texte die Doku mitzählen.
+/// - Names: alle Namen, die ein Teil deklariert (bei var A, B: beide; bei Aufzählungen auch die Werte), über die
+///   andere Teile ihn verwenden.</remarks>
+unit Atlas.Common.Pascal.DeclarationParts;
 
 interface
 
@@ -58,6 +60,7 @@ type
     UnitVisibleMembers: TArray<string>;
     /// <summary>Alle Mitgliedernamen eines Typs.</summary>
     Members: TArray<string>;
+    /// <summary>Zahl der Zeilen von StartLine bis EndLine, beide eingeschlossen.</summary>
     function LineCount: Integer;
   end;
 

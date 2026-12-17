@@ -380,7 +380,8 @@ begin
   // Plugin-Packages für Entwickler von Atlas und KI-Assistenten: --check-ci; Befund-Cache abschalten und
   // nachprüfen für CI und Fehlersuche, #3957; Testabdeckung aus Measure-Coverage.sh für CI und KI-Assistenten:
   // --coverage, --area, --unit, #4054; Dateiformat für CI und KI-Assistenten: --check-file-format, #4055;
-  // Teilmessung der Testabdeckung unter Linux mit Valgrind: --measure-coverage, #4052).
+  // Teilmessung der Testabdeckung unter Linux mit Valgrind: --measure-coverage, #4052; Sichtbarkeit der
+  // Doku-Abdeckung: --doc-visibility, #4023).
   Result := TArray<string>.Create('--log', '--log-level', '--log-names', '--trace', '--mcp', '--root', '--restricted',
     '--clientprocessid', '--stdio', '--clear-cache', '--index-cache', '--source-root', '--suppression-stats',
     '--suppression-patterns', '--baseline-report', '--prune-baseline', '--min-pattern-size', '--fail-on-match',
@@ -391,7 +392,7 @@ begin
     '--sbom', '--sbom-format', '--config', '--platform', '--map', '--vulnerabilities', '--index-coverage',
     '--section',
     '--index-verify', '--index-verify-report', '--no-findings-cache', '--verify-findings-cache', '--coverage', '--area',
-    '--unit', '--check-file-format', '--measure-coverage');
+    '--unit', '--check-file-format', '--measure-coverage', '--doc-visibility');
 end;
 
 initialization

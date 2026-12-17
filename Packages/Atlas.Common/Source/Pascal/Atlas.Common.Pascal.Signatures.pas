@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Pascal.Signatures;
-
-// Köpfe von Routinen und prozeduralen Typen aus den Token lesen und als Text schreiben: Schlüsselwort, Name,
-// Parameter (Modifizierer, Name, Typ, Standardwert), Ergebnistyp, Direktiven; Parameterliste und Kopf als Text,
-// Verwendungen eines Namens in einem Tokenbereich, Ende des Rumpfs. Prüfregeln, Namensauflösung und Refactorings
-// (Signatur ändern, Überladungen) bauen darauf auf; geändert wird hier nichts.
+﻿/// <summary>Liest Köpfe von Routinen und prozeduralen Typen aus den Token und schreibt sie als Text.</summary>
+/// <remarks>
+/// Köpfe von Routinen und prozeduralen Typen aus den Token lesen und als Text schreiben: Schlüsselwort, Name,
+/// Parameter (Modifizierer, Name, Typ, Standardwert), Ergebnistyp, Direktiven; Parameterliste und Kopf als Text,
+/// Verwendungen eines Namens in einem Tokenbereich, Ende des Rumpfs. Prüfregeln, Namensauflösung und Refactorings
+/// (Signatur ändern, Überladungen) bauen darauf auf; geändert wird hier nichts.</remarks>
+unit Atlas.Common.Pascal.Signatures;
 
 interface
 
@@ -48,7 +49,10 @@ type
     Parameters: TArray<TSignatureParameter>;
     /// <summary>Direktiven in Kleinschreibung samt Argument ("message wm_paint").</summary>
     Directives: TArray<string>;
+    /// <summary>Ist das Schlüsselwort function?</summary>
     function IsFunction: Boolean;
+    /// <summary>Steht ADirective unter den Direktiven, allein oder mit Argument (z. B. "message WM_X")? Ohne Beachtung
+    /// der Groß-/Kleinschreibung.</summary>
     function HasDirective(const ADirective: string): Boolean;
     /// <summary>Typen der Parameter in Reihenfolge.</summary>
     function ParamTypes: TArray<string>;

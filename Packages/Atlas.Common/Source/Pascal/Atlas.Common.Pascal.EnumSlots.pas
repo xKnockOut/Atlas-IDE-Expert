@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Pascal.EnumSlots;
-
-// Aufzählungen und Mengen in der Vervollständigung (#448), ohne Namensauflösung:
-//   - ValueSlot: Stellen, an denen ein Wert vom Typ einer Kette erwartet wird und die ExpectedType nicht
-//     über Zuweisung oder Parameter findet: Vergleich ("Shape.Kind = |", "<>") und Zweig einer
-//     case-Anweisung ("case Shape.Kind of" und dann am Zweiganfang).
-//   - SetSlot: Cursor in einem Mengenkonstruktor ("Anchors := [akLeft, |"): Lage der Klammern, schon
-//     enthaltene Werte und woher der Typ kommt ("X in [" oder der erwartete Typ an der Klammer).
-//   - EnumValues, SetElement: Werte einer Aufzählung bzw. Elementtyp einer Menge aus dem Text der
-//     Deklaration; ScopedAt: gilt {$SCOPEDENUMS ON} an einer Stelle.
-//   - Checked: welche Werte in der Klammer schon stehen, auch über Bereiche (skCircle..skRect).
+﻿/// <summary>Stellen für Aufzählungs- und Mengenwerte in der Vervollständigung (Vergleich, case-Zweig,
+/// Mengenkonstruktor).</summary>
+/// <remarks>
+/// Aufzählungen und Mengen in der Vervollständigung (#448), ohne Namensauflösung:
+///   - ValueSlot: Stellen, an denen ein Wert vom Typ einer Kette erwartet wird und die ExpectedType nicht
+///     über Zuweisung oder Parameter findet: Vergleich ("Shape.Kind = |", "&lt;&gt;") und Zweig einer
+///     case-Anweisung ("case Shape.Kind of" und dann am Zweiganfang).
+///   - SetSlot: Cursor in einem Mengenkonstruktor ("Anchors := [akLeft, |"): Lage der Klammern, schon
+///     enthaltene Werte und woher der Typ kommt ("X in [" oder der erwartete Typ an der Klammer).
+///   - EnumValues, SetElement: Werte einer Aufzählung bzw. Elementtyp einer Menge aus dem Text der
+///     Deklaration; ScopedAt: gilt {$SCOPEDENUMS ON} an einer Stelle.
+///   - Checked: welche Werte in der Klammer schon stehen, auch über Bereiche (skCircle..skRect).</remarks>
+unit Atlas.Common.Pascal.EnumSlots;
 
 interface
 

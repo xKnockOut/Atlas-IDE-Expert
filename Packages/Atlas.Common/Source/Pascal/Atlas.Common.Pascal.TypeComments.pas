@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Pascal.TypeComments;
-
-// Kommentar über dem Abschnitt eines Typs im implementation-Teil (#1835).
-// Vier Formen (classCompletion.typeComment):
-//   brace    { TKunde }                       wie die IDE
-//   line     //----- / // TKunde / //-----     Trennlinie über drei Zeilen
-//   summary  { TKunde: Kurzbeschreibung }      erste Zeile der <summary> der Klasse
-//   region   {$REGION 'TKunde'} … {$ENDREGION} um alle Rümpfe des Typs
-// Find erkennt jede Form über dem ersten Rumpf eines Typs (auch (* TKunde *)
-// und // TKunde), Header schreibt die gewählte. Renamed ersetzt den Typnamen
-// in einer Kopfzeile, NameSpots findet ihn in allen Kopfzeilen über Rümpfen
-// des Typs (Umbenennen, #1838).
+﻿/// <summary>Kommentar über dem Abschnitt eines Typs im implementation-Teil in vier Formen.</summary>
+/// <remarks>
+/// Kommentar über dem Abschnitt eines Typs im implementation-Teil (#1835).
+/// Vier Formen (classCompletion.typeComment):
+///   brace    { TKunde }                       wie die IDE
+///   line     //----- / // TKunde / //-----     Trennlinie über drei Zeilen
+///   summary  { TKunde: Kurzbeschreibung }      erste Zeile der &lt;summary&gt; der Klasse
+///   region   {$REGION 'TKunde'} … {$ENDREGION} um alle Rümpfe des Typs
+/// Find erkennt jede Form über dem ersten Rumpf eines Typs (auch (* TKunde *)
+/// und // TKunde), Header schreibt die gewählte. Renamed ersetzt den Typnamen
+/// in einer Kopfzeile, NameSpots findet ihn in allen Kopfzeilen über Rümpfen
+/// des Typs (Umbenennen, #1838).</remarks>
+unit Atlas.Common.Pascal.TypeComments;
 
 interface
 
@@ -26,9 +27,11 @@ type
     /// <summary>Zeile von {$ENDREGION} bei der Form Region, sonst -1.</summary>
     RegionEnd: Integer;
     Style: TTypeCommentStyle;
+    /// <summary>Wurde ein Typkommentar gefunden (First ab 0)?</summary>
     function Found: Boolean;
     /// <summary>Gehört ALine zum Kommentar (Kopf oder Ende der Region)?</summary>
     function Covers(ALine: Integer): Boolean;
+    /// <summary>Kein Kommentar: First, Last und RegionEnd -1, Stil Off.</summary>
     class function None: TTypeComment; static;
   end;
 
@@ -45,6 +48,7 @@ type
   public
     /// <summary>brace, line, summary, region, off; unbekannt oder leer: Brace.</summary>
     class function StyleOf(const AName: string): TTypeCommentStyle; static;
+    /// <summary>Name von AStyle wie in classCompletion.typeComment: off, brace, line, summary oder region.</summary>
     class function StyleName(AStyle: TTypeCommentStyle): string; static;
     /// <summary>Kommentar für ATypeName über AFirstLine (Leerzeilen dazwischen erlaubt); bei einer Region muss
     /// hinter ALastLine (Leerzeilen erlaubt) {$ENDREGION} stehen.</summary>

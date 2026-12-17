@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Pascal.ObjectUses;
-
-// Wie ein Objekt an einer Stelle vorkommt, vom Bezeichner nach oben bis zur
-// Anweisung eingeordnet. Gemeinsam für die Leckregel local-object-not-freed
-// (lokale Variablen) und die Zusammenfassung je Parameter im Index (was eine
-// Routine mit einem übergebenen Objekt macht, Atlas.Common.Pascal.ParamOwnership):
-//   Use        nur gelesen: Mitglied aufgerufen, verglichen
-//   Assigned   links von := (neu belegt); Anweisung in Node
-//   Release    freigegeben: Free, Destroy, DisposeOf, Release, FreeAndNil und Routinen mit
-//              Free/Release/Destroy/Dispose im Namen
-//   Escape     verlässt die Routine bzw. geht an einen neuen Besitzer: rechts von :=, Exit(X), raise X,
-//              X as I, @X, [X], with X, X.Parent := …, Show/Start/Execute (verwaltet sich selbst)
-//   Argument   als Argument an einen Aufruf, der nicht freigibt; Aufruf in Node, Stelle des Arguments (ab 0)
-//              in Argument. Was die Routine damit macht, klärt der Aufrufer (Index); Reading sagt, ob der Name
-//              der einer lesenden Routine ist (Assign, AddStrings, …), falls der Index nichts weiß.
-// Typumwandlungen wie TFoo(X) und Klammern zählen nicht.
+﻿/// <summary>Ordnet ein, wie ein Objekt an einer Stelle vorkommt, für Leckregel und Parameterzusammenfassung im
+/// Index.</summary>
+/// <remarks>
+/// Wie ein Objekt an einer Stelle vorkommt, vom Bezeichner nach oben bis zur
+/// Anweisung eingeordnet. Gemeinsam für die Leckregel local-object-not-freed
+/// (lokale Variablen) und die Zusammenfassung je Parameter im Index (was eine
+/// Routine mit einem übergebenen Objekt macht, Atlas.Common.Pascal.ParamOwnership):
+///   Use        nur gelesen: Mitglied aufgerufen, verglichen
+///   Assigned   links von := (neu belegt); Anweisung in Node
+///   Release    freigegeben: Free, Destroy, DisposeOf, Release, FreeAndNil und Routinen mit
+///              Free/Release/Destroy/Dispose im Namen
+///   Escape     verlässt die Routine bzw. geht an einen neuen Besitzer: rechts von :=, Exit(X), raise X,
+///              X as I, @X, [X], with X, X.Parent := …, Show/Start/Execute (verwaltet sich selbst)
+///   Argument   als Argument an einen Aufruf, der nicht freigibt; Aufruf in Node, Stelle des Arguments (ab 0)
+///              in Argument. Was die Routine damit macht, klärt der Aufrufer (Index); Reading sagt, ob der Name
+///              der einer lesenden Routine ist (Assign, AddStrings, …), falls der Index nichts weiß.
+/// Typumwandlungen wie TFoo(X) und Klammern zählen nicht.</remarks>
+unit Atlas.Common.Pascal.ObjectUses;
 
 interface
 

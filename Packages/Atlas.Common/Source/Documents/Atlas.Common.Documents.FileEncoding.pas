@@ -1,43 +1,44 @@
-﻿unit Atlas.Common.Documents.FileEncoding;
-
-// Kodierung und Zeilenenden von Quelldateien erkennen und beim Schreiben
-// erhalten. Ältere Units liegen oft in ANSI (Windows-1252), neuere in UTF-8
-// mit oder ohne BOM. Wer eine Datei ändert (Umbenennen, Code-Aktionen,
-// Formatierung), liest sie mit Decode und schreibt sie mit Encode und dem
-// erkannten TFileFormat zurück; so bleiben Umlaute und CRLF erhalten.
-//
-// Erkennung: BOM (UTF-8, UTF-16 LE/BE) hat Vorrang. Ohne BOM gilt eine Datei
-// nur als UTF-8, wenn sie ganz gültiges UTF-8 mit mindestens einem
-// Nicht-ASCII-Zeichen ist; sonst als Windows-1252, wie dcc sie liest. Reines
-// ASCII ist in beiden gleich; dann gilt die Vorgabe (z. B. aus der
-// Projekteinstellung). Server und Plugin entscheiden das über
-// TTextEncodingProbe.IsValidUtf8 gleich (#1327).
-//
-// Windows-1252 wird über eine eigene Tabelle umgesetzt, damit das Ergebnis
-// nicht von der Codepage des Systems abhängt.
-//
-// Vorgabe-Kodierung (#121, "encoding" in atlas.json): Codepage für Dateien
-// ohne BOM, bei denen die Heuristik nicht entscheidet. 65001 (UTF-8, Standard)
-// lässt alles wie oben; eine ANSI-Codepage wie 1250 gilt für reines ASCII und
-// für ungültiges UTF-8. TFileEncodingDefaults merkt sie je Ordner;
-// LoadFromFile ohne Vorgabe fragt dort nach, sodass alle schreibenden Pfade
-// (MCP, Code-Aktionen, Schnellbefehle) dieselbe Vorgabe nutzen.
-//
-// Binäre Formulare (TPF0) schreibt SaveToFile nie zurück. Geschrieben wird atomar
-// über TAtomicFile (Nachbardatei, dann in einem Schritt ersetzen).
-//
-// Die Prüfungen (UTF-8, BOM, Codepage, TPF0, Windows-1252, Zeilenenden) stehen
-// in Atlas.Text und gelten gleich im Plugin.
-//
-// TEncodingSurvey zählt die Kodierungen mehrerer Dateien, damit der Server
-// auf ein Projekt mit gemischten Kodierungen hinweisen kann.
-//
-// Lesen ohne Sperre: LoadFromFile und ReadAllBytes lesen über
-// Reader. Die Plattform setzt dort einen Leser ein, der die Datei auch zum
-// Löschen teilt (unter Windows Atlas.Windows.Documents.SharedRead). Sonst kann
-// das Plugin settings.json, atlas.json oder eine Unit nicht atomar durch die
-// neue Fassung ersetzen, solange der Server sie gerade liest, und das Speichern
-// der IDE scheitert, solange der Server nur Lesen teilt.
+﻿/// <summary>Erkennt Kodierung und Zeilenenden von Quelldateien und erhält sie beim Zurückschreiben.</summary>
+/// <remarks>
+/// Kodierung und Zeilenenden von Quelldateien erkennen und beim Schreiben
+/// erhalten. Ältere Units liegen oft in ANSI (Windows-1252), neuere in UTF-8
+/// mit oder ohne BOM. Wer eine Datei ändert (Umbenennen, Code-Aktionen,
+/// Formatierung), liest sie mit Decode und schreibt sie mit Encode und dem
+/// erkannten TFileFormat zurück; so bleiben Umlaute und CRLF erhalten.
+///
+/// Erkennung: BOM (UTF-8, UTF-16 LE/BE) hat Vorrang. Ohne BOM gilt eine Datei
+/// nur als UTF-8, wenn sie ganz gültiges UTF-8 mit mindestens einem
+/// Nicht-ASCII-Zeichen ist; sonst als Windows-1252, wie dcc sie liest. Reines
+/// ASCII ist in beiden gleich; dann gilt die Vorgabe (z. B. aus der
+/// Projekteinstellung). Server und Plugin entscheiden das über
+/// TTextEncodingProbe.IsValidUtf8 gleich (#1327).
+///
+/// Windows-1252 wird über eine eigene Tabelle umgesetzt, damit das Ergebnis
+/// nicht von der Codepage des Systems abhängt.
+///
+/// Vorgabe-Kodierung (#121, "encoding" in atlas.json): Codepage für Dateien
+/// ohne BOM, bei denen die Heuristik nicht entscheidet. 65001 (UTF-8, Standard)
+/// lässt alles wie oben; eine ANSI-Codepage wie 1250 gilt für reines ASCII und
+/// für ungültiges UTF-8. TFileEncodingDefaults merkt sie je Ordner;
+/// LoadFromFile ohne Vorgabe fragt dort nach, sodass alle schreibenden Pfade
+/// (MCP, Code-Aktionen, Schnellbefehle) dieselbe Vorgabe nutzen.
+///
+/// Binäre Formulare (TPF0) schreibt SaveToFile nie zurück. Geschrieben wird atomar
+/// über TAtomicFile (Nachbardatei, dann in einem Schritt ersetzen).
+///
+/// Die Prüfungen (UTF-8, BOM, Codepage, TPF0, Windows-1252, Zeilenenden) stehen
+/// in Atlas.Text und gelten gleich im Plugin.
+///
+/// TEncodingSurvey zählt die Kodierungen mehrerer Dateien, damit der Server
+/// auf ein Projekt mit gemischten Kodierungen hinweisen kann.
+///
+/// Lesen ohne Sperre: LoadFromFile und ReadAllBytes lesen über
+/// Reader. Die Plattform setzt dort einen Leser ein, der die Datei auch zum
+/// Löschen teilt (unter Windows Atlas.Windows.Documents.SharedRead). Sonst kann
+/// das Plugin settings.json, atlas.json oder eine Unit nicht atomar durch die
+/// neue Fassung ersetzen, solange der Server sie gerade liest, und das Speichern
+/// der IDE scheitert, solange der Server nur Lesen teilt.</remarks>
+unit Atlas.Common.Documents.FileEncoding;
 
 interface
 
@@ -60,6 +61,8 @@ type
     MixedLineBreaks: Boolean;
     /// <summary>Codepage bei Ansi1252; 0 gilt als 1252.</summary>
     CodePage: Integer;
+    /// <summary>Format aus Kodierung, Zeilenumbruch und Codepage (nur bei Ansi1252 wirksam, 0 gilt als 1252); gemischte
+    /// Umbrüche False.</summary>
     class function Create(AEncoding: TFileEncodingKind; ALineBreak: TLineBreakStyle;
       ACodePage: Integer): TFileFormat; overload; static;
     /// <summary>Wie oben mit ACodePage = 1252.</summary>
@@ -71,6 +74,7 @@ type
   public
     /// <summary>Gilt für Dateien unter ARoot; 65001 = UTF-8.</summary>
     class procedure SetFolder(const ARoot: string; ACodePage: Integer); static;
+    /// <summary>Vergisst die Vorgabe für ARoot; ohne Vorgabe kein Fehler.</summary>
     class procedure RemoveFolder(const ARoot: string); static;
     /// <summary>Vergisst alle Vorgaben; die Tabelle behält ihre Größe.</summary>
     class procedure Clear; static;
@@ -87,6 +91,8 @@ type
     Utf16: Integer;
     /// <summary>Codepage, in der ANSI-Dateien gelesen werden (Vorgabe aus atlas.json); 0 gilt als 1252.</summary>
     AnsiCodePage: Integer;
+    /// <summary>Zählt eine Datei: BOM UTF-8 bzw. UTF-16, sonst ungültiges UTF-8 als ANSI, gültiges mit Nicht-ASCII als
+    /// UTF-8, sonst ASCII. Binäre Formulare zählen nicht.</summary>
     procedure Add(const ABytes: TBytes);
     /// <summary>ANSI neben UTF-8 oder UTF-16.</summary>
     function IsMixed: Boolean;
@@ -170,6 +176,8 @@ type
     class property Reader: TFileBytesReader read FReader write FReader;
     /// <summary>Liest mit der Vorgabe aus TFileEncodingDefaults für den Ordner der Datei.</summary>
     class function LoadFromFile(const AFileName: string; out AFormat: TFileFormat): string; overload; static;
+    /// <summary>Liest die Datei und erkennt Kodierung und Zeilenumbruch; ADefault gilt für reines ASCII (wie
+    /// DetectEncoding). Ausnahme, wenn die Datei sich nicht lesen lässt.</summary>
     class function LoadFromFile(const AFileName: string; out AFormat: TFileFormat;
       ADefault: TFileEncodingKind): string; overload; static;
     /// <summary>Wie LoadFromFile, wenn nur gelesen wird (Projekt, Gruppe, Quelltext, Protokoll): erkennt BOM,

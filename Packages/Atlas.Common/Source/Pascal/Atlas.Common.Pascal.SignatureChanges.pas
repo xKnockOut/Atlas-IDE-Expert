@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Pascal.SignatureChanges;
-
-// Textbausteine für „Signatur ändern“ (#100) ohne Index und Protokoll:
-//   - neue Parameterliste für Deklaration (mit den vorhandenen Standardwerten)
-//     und Rumpf (ohne) aus der Liste der Änderungen bilden und prüfen,
-//   - Argumente eines Aufrufs umstellen, ergänzen oder entfernen,
-//   - die alte Signatur als Überladung, die an die neue weiterreicht.
-// Köpfe lesen, Parameterliste und Kopf als Text, Verwendungen eines Namens:
-// Atlas.Common.Pascal.Signatures. Neue Parameter bekommen nie einen
-// Standardwert; vorhandene bleiben, wo sie stehen. Was zur Routine gehört
-// (Vorfahren, Nachfahren, Interfaces, Aufrufer), sammelt
-// Editing.ChangeSignature.Protocol.
+﻿/// <summary>Textbausteine für „Signatur ändern“: neue Parameterliste, umgestellte Aufrufe und weiterreichende
+/// Überladung.</summary>
+/// <remarks>
+/// Textbausteine für „Signatur ändern“ (#100) ohne Index und Protokoll:
+///   - neue Parameterliste für Deklaration (mit den vorhandenen Standardwerten)
+///     und Rumpf (ohne) aus der Liste der Änderungen bilden und prüfen,
+///   - Argumente eines Aufrufs umstellen, ergänzen oder entfernen,
+///   - die alte Signatur als Überladung, die an die neue weiterreicht.
+/// Köpfe lesen, Parameterliste und Kopf als Text, Verwendungen eines Namens:
+/// Atlas.Common.Pascal.Signatures. Neue Parameter bekommen nie einen
+/// Standardwert; vorhandene bleiben, wo sie stehen. Was zur Routine gehört
+/// (Vorfahren, Nachfahren, Interfaces, Aufrufer), sammelt
+/// Editing.ChangeSignature.Protocol.</remarks>
+unit Atlas.Common.Pascal.SignatureChanges;
 
 interface
 
@@ -30,7 +32,9 @@ type
     Modifier: string;
     /// <summary>Neue Parameter: Wert, den bisherige Aufrufer übergeben.</summary>
     Value: string;
+    /// <summary>Behaltener Parameter: ursprüngliche Stelle AOrigin (ab 0), neuer Name AName.</summary>
     class function Kept(AOrigin: Integer; const AName: string): TParameterChange; static;
+    /// <summary>Neuer Parameter (Origin -1) mit Name, Typ, Modifizierer ('' ohne) und Wert für die Aufrufe.</summary>
     class function Added(const AName, ATypeName, AModifier, AValue: string): TParameterChange; static;
   end;
 
@@ -40,6 +44,8 @@ type
     Old: TArray<TSignatureParameter>;
     Changes: TArray<TParameterChange>;
     Values: TArray<string>;
+    /// <summary>Umstellung eines Aufrufs: alte Parameter AOld, Änderungen AChanges und die Argumente AValues des
+    /// Aufrufs.</summary>
     class function Create(const AOld: TArray<TSignatureParameter>; const AChanges: TArray<TParameterChange>;
       const AValues: TArray<string>): TCallChange; static;
   end;

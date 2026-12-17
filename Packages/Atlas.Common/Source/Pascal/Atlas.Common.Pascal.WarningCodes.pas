@@ -1,19 +1,20 @@
-﻿unit Atlas.Common.Pascal.WarningCodes;
-
-// Zuordnung Meldungsnummer des Compilers → Bezeichner für {$WARN} (#531),
-// versioniert nach Delphi-Version (BDS-Nummer wie in #109). Grundlage für
-// „Warnung hier abschalten“ (Editing.DisableWarning).
-//
-// Die Tabelle enthält nur Nummern, deren Bezeichner sicher feststehen; jeder
-// Bezeichner steht auch in TDirectiveNames.Warnings. Fehlt eine Nummer (oder
-// kennt die eingestellte Version den Bezeichner noch nicht), bleibt nur
-// {$WARNINGS OFF}, das alle Warnungen betrifft. Hinweise (H…) haben keine
-// eigenen Bezeichner: Für sie gilt {$HINTS OFF}.
-//
-// Ablaufmeldungen (Wert nie benutzt, Variable nie verwendet, Funktion ohne
-// Ergebnis …) ermittelt der Compiler erst am Ende der Routine: Ein Schalter
-// nur um die Zeile wirkt dort nicht, sie lassen sich nur für die ganze
-// Routine abschalten.
+﻿/// <summary>Zuordnung von Meldungsnummern des Compilers zu Bezeichnern für {$WARN}, nach Delphi-Version.</summary>
+/// <remarks>
+/// Zuordnung Meldungsnummer des Compilers → Bezeichner für {$WARN} (#531),
+/// versioniert nach Delphi-Version (BDS-Nummer wie in #109). Grundlage für
+/// „Warnung hier abschalten“ (Editing.DisableWarning).
+///
+/// Die Tabelle enthält nur Nummern, deren Bezeichner sicher feststehen; jeder
+/// Bezeichner steht auch in TDirectiveNames.Warnings. Fehlt eine Nummer (oder
+/// kennt die eingestellte Version den Bezeichner noch nicht), bleibt nur
+/// {$WARNINGS OFF}, das alle Warnungen betrifft. Hinweise (H…) haben keine
+/// eigenen Bezeichner: Für sie gilt {$HINTS OFF}.
+///
+/// Ablaufmeldungen (Wert nie benutzt, Variable nie verwendet, Funktion ohne
+/// Ergebnis …) ermittelt der Compiler erst am Ende der Routine: Ein Schalter
+/// nur um die Zeile wirkt dort nicht, sie lassen sich nur für die ganze
+/// Routine abschalten.</remarks>
+unit Atlas.Common.Pascal.WarningCodes;
 
 interface
 

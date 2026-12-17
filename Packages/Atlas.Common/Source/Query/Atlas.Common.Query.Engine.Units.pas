@@ -1,7 +1,10 @@
-﻿unit Atlas.Common.Query.Engine.Units;
-
-// Daten der Code-Abfragen (Query.Engine) je Unit im Umfang und je Element der abgefragten Menge: Mitglieder je
-// Typ, Metriken je Routine, Länge, Token und Formular, jeweils erst geladen, wenn eine Bedingung sie braucht.
+﻿/// <summary>Daten der Code-Abfragen je Unit und je Element (Mitglieder, Metriken, Länge, Token, Formular), erst bei
+/// Bedarf geladen.</summary>
+/// <remarks>
+/// Daten der Code-Abfragen (Query.Engine) je Unit im Umfang und je Element der abgefragten Menge: Mitglieder je
+/// Typ, Metriken je Routine, Länge, Token und Formular, jeweils erst geladen, wenn eine Bedingung sie
+/// braucht.</remarks>
+unit Atlas.Common.Query.Engine.Units;
 
 interface
 
@@ -52,6 +55,8 @@ type
     HasForm: Boolean;
     FormClass: string;
     FormComponents: Integer;
+    /// <summary>Unit im Umfang mit ihren Indexdaten AData (bleibt beim Index) und dem Pfad der Quelldatei; alle
+    /// weiteren Daten werden erst mit den Load-Methoden geladen.</summary>
     constructor Create(const AData: TUnitIndex; const APath: string);
     destructor Destroy; override;
     /// <summary>Länge der Unit (UnitLength); -1 ohne Text.</summary>
@@ -82,9 +87,15 @@ type
     Inferred: Boolean;
     InferredDetail: string;
     Values: TArray<TQueryValue>;
+    /// <summary>Symbol des Elements aus dem Index; ein leeres Symbol für die Unit selbst und für Verwendungsstellen
+    /// (SymbolIndex -1).</summary>
     function Symbol: TIndexSymbol;
+    /// <summary>True, wenn das Element die Unit selbst ist (kein Symbol und keine Verwendungsstelle).</summary>
     function IsUnit: Boolean;
+    /// <summary>Angezeigter Name: Text der Verwendungsstelle, Unit-Name bzw. Name des Symbols.</summary>
     function Name: string;
+    /// <summary>Ort des Elements: Unit und Datei der Unit, bei einem Symbol dessen Datei (Include-Dateien) und
+    /// Position; für die Unit und Verwendungsstellen ohne Symbol.</summary>
     function Location: TSymbolLocation;
   end;
 

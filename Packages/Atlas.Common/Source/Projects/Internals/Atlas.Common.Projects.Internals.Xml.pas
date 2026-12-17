@@ -1,11 +1,12 @@
-﻿unit Atlas.Common.Projects.Internals.Xml;
-
-// Kleiner XML-Leser für Projektdateien (.dproj, .groupproj). Xml.XMLDoc
-// setzt unter Windows auf MSXML und darf in Atlas.Common nicht verwendet
-// werden. Unterstützt werden Elemente, Attribute, Text, die fünf
-// Standard-Entities, numerische Zeichenreferenzen, Kommentare, CDATA und
-// Verarbeitungsanweisungen. Namensräume werden nicht ausgewertet; ein Präfix
-// bleibt Teil des Namens. Fehlerhaftes XML löst EXmlError aus.
+﻿/// <summary>Kleiner XML-Leser für Projektdateien ohne MSXML, unter Windows und Linux gleich.</summary>
+/// <remarks>
+/// Kleiner XML-Leser für Projektdateien (.dproj, .groupproj). Xml.XMLDoc
+/// setzt unter Windows auf MSXML und darf in Atlas.Common nicht verwendet
+/// werden. Unterstützt werden Elemente, Attribute, Text, die fünf
+/// Standard-Entities, numerische Zeichenreferenzen, Kommentare, CDATA und
+/// Verarbeitungsanweisungen. Namensräume werden nicht ausgewertet; ein Präfix
+/// bleibt Teil des Namens. Fehlerhaftes XML löst EXmlError aus.</remarks>
+unit Atlas.Common.Projects.Internals.Xml;
 
 interface
 
@@ -24,22 +25,29 @@ type
     FChildren: TObjectList<TXmlElement>;
     FText: string;
     FLine: Integer;
+    /// <summary>Lesezugriff auf ChildCount.</summary>
     function GetChildCount: Integer;
+    /// <summary>Lesezugriff auf Children.</summary>
     function GetChild(AIndex: Integer): TXmlElement;
   public
+    /// <summary>Leeres Element mit dem Namen AName.</summary>
     constructor Create(const AName: string);
     destructor Destroy; override;
     /// <summary>Wert des Attributs; '' wenn es fehlt.</summary>
     function Attribute(const AName: string): string;
+    /// <summary>Das Attribut ist vorhanden (Groß-/Kleinschreibung zählt).</summary>
     function HasAttribute(const AName: string): Boolean;
     /// <summary>Erstes Kind mit dem Namen oder nil.</summary>
     function Find(const AName: string): TXmlElement;
+    /// <summary>Name des Elements wie im Dokument.</summary>
     property Name: string read FName;
     /// <summary>Zusammengefügter Text direkt in diesem Element (ohne Kinder).</summary>
     property Text: string read FText;
     /// <summary>Zeile des öffnenden "&lt;" im Dokument, ab 0 (für Meldungen mit Zeilenangabe).</summary>
     property Line: Integer read FLine;
+    /// <summary>Zahl der Kindelemente.</summary>
     property ChildCount: Integer read GetChildCount;
+    /// <summary>Kindelement AIndex (ab 0); gehört dem Element.</summary>
     property Children[AIndex: Integer]: TXmlElement read GetChild; default;
   end;
 

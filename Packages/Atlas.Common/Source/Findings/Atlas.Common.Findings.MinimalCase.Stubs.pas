@@ -1,11 +1,14 @@
-﻿unit Atlas.Common.Findings.MinimalCase.Stubs;
-
-// Stummel (#2604, Stufe Stubs): Der Minimalfall soll eine einzelne Unit sein. Bindet sie Units des Projekts ein,
-// kommen deren Deklarationen, die der Text benutzt, in den interface-Abschnitt (Typen, Konstanten, Variablen,
-// Köpfe freier Routinen), samt leeren Rümpfen für die Methoden der Klassen und Records und die Routinen im
-// implementation-Abschnitt; die uses-Einträge dieser Units entfallen. Was die Stummel selbst benutzen, kommt in
-// weiteren Runden dazu (bis cMaxRounds), die Bibliotheks-Units ihrer uses-Klauseln treten in das uses des Falls.
-// Gelesen wird über den Symbolindex des Arbeitsbereichs; das Verkleinern entfernt später, was nicht gebraucht wird.
+﻿/// <summary>Ersetzt eingebundene Units des Projekts durch Stummel ihrer benutzten Deklarationen (#2604), damit der
+/// Minimalfall eine Unit bleibt.</summary>
+/// <remarks>
+/// Stummel (#2604, Stufe Stubs): Der Minimalfall soll eine einzelne Unit sein. Bindet sie Units des Projekts ein,
+/// kommen deren Deklarationen, die der Text benutzt, in den interface-Abschnitt (Typen, Konstanten, Variablen,
+/// Köpfe freier Routinen), samt leeren Rümpfen für die Methoden der Klassen und Records und die Routinen im
+/// implementation-Abschnitt; die uses-Einträge dieser Units entfallen. Was die Stummel selbst benutzen, kommt in
+/// weiteren Runden dazu (bis cMaxRounds), die Bibliotheks-Units ihrer uses-Klauseln treten in das uses des Falls.
+/// Gelesen wird über den Symbolindex des Arbeitsbereichs; das Verkleinern entfernt später, was nicht gebraucht
+/// wird.</remarks>
+unit Atlas.Common.Findings.MinimalCase.Stubs;
 
 interface
 

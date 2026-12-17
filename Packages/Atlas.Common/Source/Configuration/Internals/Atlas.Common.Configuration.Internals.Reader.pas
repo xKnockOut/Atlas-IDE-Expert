@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Configuration.Internals.Reader;
-
-// Grundlage der Leser von atlas.json: TConfigurationReader hält den Text,
-// rechnet Positionen und sammelt die Meldungen. Jeder Schlüssel der obersten
-// Ebene ist ein Abschnitt (TConfigurationSection) mit einem Leser (Read) und
-// der Übernahme bei der Schichtung (Take, TConfigurationParser.ParseLayered).
-// Die Abschnitte stehen in den Units Internals.*Options nach Themen; der
-// Parser sucht den Abschnitt eines Schlüssels in ihren Tabellen.
-// Objekte mit Schaltern und Gliedern liest ReadObject: Schalter (true/false)
-// binden an ein Feld der Einstellungen (TFlagOption), alle anderen Glieder an
-// eine Leseroutine (TMemberOption); Unbekanntes meldet ReadObject als Warnung.
+﻿/// <summary>Grundlage der Leser von atlas.json: Text, Positionen, Meldungen und Abschnitte mit Leser und Übernahme bei
+/// der Schichtung.</summary>
+/// <remarks>
+/// Grundlage der Leser von atlas.json: TConfigurationReader hält den Text,
+/// rechnet Positionen und sammelt die Meldungen. Jeder Schlüssel der obersten
+/// Ebene ist ein Abschnitt (TConfigurationSection) mit einem Leser (Read) und
+/// der Übernahme bei der Schichtung (Take, TConfigurationParser.ParseLayered).
+/// Die Abschnitte stehen in den Units Internals.*Options nach Themen; der
+/// Parser sucht den Abschnitt eines Schlüssels in ihren Tabellen.
+/// Objekte mit Schaltern und Gliedern liest ReadObject: Schalter (true/false)
+/// binden an ein Feld der Einstellungen (TFlagOption), alle anderen Glieder an
+/// eine Leseroutine (TMemberOption); Unbekanntes meldet ReadObject als Warnung.</remarks>
+unit Atlas.Common.Configuration.Internals.Reader;
 
 interface
 
@@ -63,6 +65,8 @@ type
     Key: string;
     Values: TArray<string>;
     Value: PSettingText;
+    /// <summary>Bindet das Glied AKey mit den erlaubten Werten AValues an das Feld AValue; AValue muss so lange leben
+    /// wie die Option (Zeiger auf das Feld).</summary>
     class function Create(const AKey: string; const AValues: array of string; var AValue: string): TChoiceOption;
       static;
   end;
@@ -76,17 +80,28 @@ type
     FProfileNode: TJsonNode;
     FTestProfileNode: TJsonNode;
   public
+    /// <summary>Leser für den Text AText einer atlas.json, noch ohne Meldungen.</summary>
     constructor Create(const AText: string);
     destructor Destroy; override;
+    /// <summary>Zeile und Spalte (ab 0) zum Offset AOffset im Text.</summary>
     function PositionAt(AOffset: Integer): TTextPosition;
+    /// <summary>Hält eine Meldung für den Bereich AStart bis AStop fest (Fehler oder Warnung); ein leerer Bereich wird
+    /// auf ein Zeichen erweitert und auf das Textende begrenzt.</summary>
     procedure Report(AStart, AStop: Integer; const AMessage: string; AIsError: Boolean);
+    /// <summary>Fehler AMessage über den ganzen Wert ANode.</summary>
     procedure ReportNode(ANode: TJsonNode; const AMessage: string);
     /// <summary>Warnung "Unbekannte Einstellung "APrefix.Schlüssel"" am Schlüssel AIndex des Objekts ANode.</summary>
     procedure ReportUnknown(ANode: TJsonNode; AIndex: Integer; const APrefix: string);
+    /// <summary>True mit dem Text, wenn ANode ein Text ist; sonst AValue = '' und Fehler, dass AName ein Text sein
+    /// muss.</summary>
     function ExpectString(ANode: TJsonNode; const AName: string; out AValue: string): Boolean;
+    /// <summary>True mit dem Wert, wenn ANode true oder false ist; sonst bleibt AValue unverändert und es gibt einen
+    /// Fehler zu AName.</summary>
     function ExpectBoolean(ANode: TJsonNode; const AName: string; var AValue: Boolean): Boolean;
     /// <summary>Ist ANode ein Objekt? Sonst Fehler ""AName" muss ein Objekt sein".</summary>
     function ExpectObject(ANode: TJsonNode; const AName: string): Boolean;
+    /// <summary>Liste von Texten wie ExpectStrings mit der Standardmeldung, dass AName eine Liste von Texten sein
+    /// muss.</summary>
     function ParseStrings(ANode: TJsonNode; const AName: string; out AItems: TArray<string>): Boolean;
     /// <summary>Text aus AValues (genau so geschrieben) als Index; sonst Fehler AMessage.</summary>
     function ExpectChoice(ANode: TJsonNode; const AName: string; const AValues: array of string;
@@ -123,7 +138,9 @@ type
     /// oder "b" sein" bei einem anderen Wert.</summary>
     function ReadChoice(ANode: TJsonNode; AIndex: Integer; const ASection: string;
       const AChoices: array of TChoiceOption): Boolean;
+    /// <summary>Alle bisher gesammelten Meldungen in Reihenfolge des Auftretens.</summary>
     function Issues: TArray<TConfigurationIssue>;
+    /// <summary>Gelesener Text der atlas.json, unverändert.</summary>
     property Text: string read FText;
     /// <summary>Knoten von "profile"; die Namen prüft der Parser erst nach "profiles".</summary>
     property ProfileNode: TJsonNode read FProfileNode write FProfileNode;

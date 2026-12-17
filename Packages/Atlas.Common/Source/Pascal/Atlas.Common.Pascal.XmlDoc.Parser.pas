@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Pascal.XmlDoc.Parser;
-
-// XMLDoc-Text in Abschnitte zerlegen (#405, #427, #654), Teil von Atlas.Common.Pascal.XmlDoc:
-// fehlertoleranter XML-Baum (TXmlTreeBuilder) und Umwandlung der Knoten in Teilstücke und Abschnitte
-// (TXmlDocParser). Einstieg für Aufrufer ist TXmlDoc.Parse.
+﻿/// <summary>Zerlegt XMLDoc-Text über einen fehlertoleranten XML-Baum in Teilstücke und Abschnitte.</summary>
+/// <remarks>
+/// XMLDoc-Text in Abschnitte zerlegen (#405, #427, #654), Teil von Atlas.Common.Pascal.XmlDoc:
+/// fehlertoleranter XML-Baum (TXmlTreeBuilder) und Umwandlung der Knoten in Teilstücke und Abschnitte
+/// (TXmlDocParser). Einstieg für Aufrufer ist TXmlDoc.Parse.</remarks>
+unit Atlas.Common.Pascal.XmlDoc.Parser;
 
 interface
 
@@ -29,32 +30,58 @@ type
     FRuns: TXmlDocRuns;
     FSeeAlso: TXmlDocRuns;
     FDoc: TXmlDocParsed;
+    /// <summary>Hängt einen Knoten AName (Text AText, Attribute AAttributes) an AParent (-1 = ohne Eltern); liefert
+    /// seinen Index.</summary>
     function AddNode(AParent: Integer; const AName, AText: string; const AAttributes: TArray<string>): Integer;
+    /// <summary>Hängt AText als Textknoten an AParent; folgt er auf einen Textknoten, wird er dort angehängt. '' bleibt
+    /// weg.</summary>
     procedure AddText(AParent: Integer; const AText: string);
+    /// <summary>Baut den XML-Baum aus AXml neu auf, Wurzel '#root' an Index 0.</summary>
     procedure Build(const AXml: string);
+    /// <summary>Wert des Attributs AName (klein) von ANode; '' ohne.</summary>
     function Attribute(ANode: Integer; const AName: string): string;
+    /// <summary>Hat ANode das Attribut AName (klein)?</summary>
     function HasAttribute(ANode: Integer; const AName: string): Boolean;
+    /// <summary>Text von ANode samt Kindern; br als Zeilenumbruch #10.</summary>
     function InnerText(ANode: Integer): string;
+    /// <summary>Enthält ANode (auch tiefer) einen Abschnitt wie summary oder param?</summary>
     function HasSection(ANode: Integer): Boolean;
+    /// <summary>Hängt ARun an die laufenden Teilstücke an.</summary>
     procedure Add(const ARun: TXmlDocRun);
+    /// <summary>Hängt AText mit den Stilen AStyles als Textstück an; '' bleibt weg.</summary>
     procedure AddInline(const AText: string; AStyles: TXmlDocStyles);
+    /// <summary>Wandelt die Kinder von ANode in Teilstücke um.</summary>
     procedure WalkChildren(ANode: Integer; AStyles: TXmlDocStyles; ALevel: Integer);
+    /// <summary>Wandelt ANode in Teilstücke um: Text, Code- und Strukturtags; unbekannte Tags behalten ihren
+    /// Text.</summary>
     procedure WalkNode(ANode: Integer; AStyles: TXmlDocStyles; ALevel: Integer);
     /// <summary>c, code, see, paramref und typeparamref; False bei anderem Tag.</summary>
     function WalkCodeTag(ANode: Integer; const AName: string; AStyles: TXmlDocStyles; ALevel: Integer): Boolean;
     /// <summary>para, br, b, strong, i, em, list, seealso und inheritdoc; False bei anderem Tag.</summary>
     function WalkStructureTag(ANode: Integer; const AName: string; AStyles: TXmlDocStyles; ALevel: Integer): Boolean;
+    /// <summary>see: Verweis (cref), Link (href) oder Schlüsselwort (langword); sonst der Text.</summary>
     procedure WalkSee(ANode: Integer; AStyles: TXmlDocStyles; ALevel: Integer);
     /// <summary>Verweis mit Ziel ATarget; ohne Text steht das Ziel als Text.</summary>
     procedure AddTargetRun(AKind: TXmlDocRunKind; const AText, ATarget: string; AStyles: TXmlDocStyles);
+    /// <summary>list mit item und listheader als Aufzählungspunkte der Ebene ALevel (bullet, number, table); danach ein
+    /// neuer Absatz.</summary>
     procedure WalkList(ANode: Integer; AStyles: TXmlDocStyles; ALevel: Integer);
     /// <summary>Teile eines Listenpunkts (term, description, anderes).</summary>
     procedure WalkItem(AItem: Integer; AStyles: TXmlDocStyles; ALevel: Integer; ATable: Boolean);
+    /// <summary>Sammelt seealso (cref oder href, sonst Text) für den Abschnitt SeeAlso, durch Kommas
+    /// getrennt.</summary>
     procedure AddSeeAlso(ANode: Integer);
+    /// <summary>Merkt inheritdoc, mit cref als Ziel.</summary>
     procedure MarkInherit(ANode: Integer);
+    /// <summary>Nimmt einen Abschnitt auf; ein zweiter ohne Namen (etwa zwei summary) wird mit Absatz an den ersten
+    /// angehängt. Leere Abschnitte fallen weg.</summary>
     procedure AddSection(AKind: TXmlDocSectionKind; const AName: string; const ARuns: TXmlDocRuns);
+    /// <summary>Wandelt die Kinder von ANode auf oberster Ebene in Abschnitte um; Hüllen wie member wie oberste Ebene,
+    /// loser Text nach ALoose.</summary>
     procedure Top(ANode: Integer; var ALoose: TXmlDocRuns);
   public
+    /// <summary>Zerlegt AXml fehlertolerant in Abschnitte, nach Art sortiert; Text außerhalb von Abschnitten gehört zur
+    /// Zusammenfassung.</summary>
     function Parse(const AXml: string): TXmlDocParsed;
   end;
 

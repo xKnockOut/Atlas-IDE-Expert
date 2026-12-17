@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Query.Requests;
-
-// Code-Abfragen (#1351) im LSP-Server.
-//
-// Anfrage atlas/query (nebenläufig im Arbeitsthread, $/cancelRequest bricht ab):
-//   params {"uri": Datei oder Ordner des Arbeitsbereichs (Einstellungen), "query": Abfrage, "limit": n (0 = ohne
-//           Grenze), "fields": weitere Spalten, "format": "json" (Vorgabe), "markdown", "csv" oder "text"}
-//   Antwort {"enabled": true, "root": Projektordner, "format": "json", "data": {…}} mit den Daten aus
-//   TQueryOutput.Json (Fehler mit Spalte und Vorschlag unter "data.error"), sonst {"enabled": true, "root": …,
-//   "format": …, "text": "…"}; {"enabled": false} bei query.enabled = false.
-// Anfrage atlas/queryCatalog: params {"uri"} → {"enabled": …, "catalog": {…}} mit Mengen, Feldern, Prädikaten,
-//   Schlüsselwörtern und gespeicherten Abfragen für die Vervollständigung im Fenster „Atlas-Abfrage“.
-// Befehl atlas.query: Argumente [uri, Optionen] mit denselben Optionen wie params, Antwort wie atlas/query.
-//
-// Aufrufer und Aufgerufene liefert TQueryRequests.Calls über die Aufrufhierarchie (#1119, #1122), damit die Abfrage
-// dieselben Zahlen hat wie get_call_hierarchy; die Query-Schicht kennt das LSP nicht.
+﻿/// <summary>LSP-Anfragen der Code-Abfragen (#1351): atlas/query und die zugehörigen Hilfsanfragen im
+/// Sprachserver.</summary>
+/// <remarks>
+/// Code-Abfragen (#1351) im LSP-Server.
+///
+/// Anfrage atlas/query (nebenläufig im Arbeitsthread, $/cancelRequest bricht ab):
+///   params {"uri": Datei oder Ordner des Arbeitsbereichs (Einstellungen), "query": Abfrage, "limit": n (0 = ohne
+///           Grenze), "fields": weitere Spalten, "format": "json" (Vorgabe), "markdown", "csv" oder "text"}
+///   Antwort {"enabled": true, "root": Projektordner, "format": "json", "data": {…}} mit den Daten aus
+///   TQueryOutput.Json (Fehler mit Spalte und Vorschlag unter "data.error"), sonst {"enabled": true, "root": …,
+///   "format": …, "text": "…"}; {"enabled": false} bei query.enabled = false.
+/// Anfrage atlas/queryCatalog: params {"uri"} → {"enabled": …, "catalog": {…}} mit Mengen, Feldern, Prädikaten,
+///   Schlüsselwörtern und gespeicherten Abfragen für die Vervollständigung im Fenster „Atlas-Abfrage“.
+/// Befehl atlas.query: Argumente [uri, Optionen] mit denselben Optionen wie params, Antwort wie atlas/query.
+///
+/// Aufrufer und Aufgerufene liefert TQueryRequests.Calls über die Aufrufhierarchie (#1119, #1122), damit die Abfrage
+/// dieselben Zahlen hat wie get_call_hierarchy; die Query-Schicht kennt das LSP nicht.</remarks>
+unit Atlas.Common.Query.Requests;
 
 interface
 
@@ -52,9 +54,15 @@ type
   private
     FQueries: ICodeQueries;
     FSettingsFor: TQueryRequestSettingsFunc;
+    /// <summary>Beantwortet atlas/query für ein Parameterobjekt: format prüfen, Einstellungen zum Arbeitsbereich holen,
+    /// bei eingeschalteten Abfragen auswerten. EJsonRpcError (InvalidParams) bei unbekanntem Format oder ohne Projekt;
+    /// ein Abbruch löst die Abbruch-Ausnahme aus.</summary>
     function Answer(const AParams: TJSONObject; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>AQueries rechnet die Abfragen, ASettingsFor liefert Einstellungen und Projektordner zu einer Datei;
+    /// beide bleiben beim Aufrufer.</summary>
     constructor Create(const AQueries: ICodeQueries; const ASettingsFor: TQueryRequestSettingsFunc);
+    /// <summary>Meldet atlas/query und atlas/queryCatalog als nebenläufige Anfragen am Dispatcher an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Antwort auf atlas/query; der Aufrufer übernimmt das Ergebnis.</summary>
     function Request(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;

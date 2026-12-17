@@ -1,7 +1,8 @@
-﻿unit Atlas.Plugin.Results.CallDiagramTemplate;
-
-// Erzeugt von Tools/Update-ArchitectureMap.ps1 aus Aufrufdiagramm.html;
-// nicht von Hand ändern. Vorlage des Aufrufdiagramms als HTML (#1122).
+﻿/// <summary>Eingebettete HTML-Vorlage des Aufrufdiagramms (#1122).</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-ArchitectureMap.ps1 aus Aufrufdiagramm.html;
+/// nicht von Hand ändern. Vorlage des Aufrufdiagramms als HTML (#1122).</remarks>
+unit Atlas.Plugin.Results.CallDiagramTemplate;
 
 interface
 

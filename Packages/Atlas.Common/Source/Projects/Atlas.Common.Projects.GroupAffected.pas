@@ -1,10 +1,13 @@
-﻿unit Atlas.Common.Projects.GroupAffected;
-
-// Betroffene Projekte einer Projektgruppe (#565), ohne Dateizugriff: Aus dem Stand je Projekt (Fingerabdruck aus
-// #569) und den Abhängigkeiten der Gruppe (requires, DCCReference auf .dcp, DCC_UsePackage, Abhängigkeiten der
-// .groupproj) wählt Select die Projekte, die neu zu bauen sind: die mit geänderten Units oder Optionen, die noch nie
-// gebaut wurden, und jedes Projekt, das ein betroffenes Package nutzt (über mehrere Stufen). Die Antwort steht in
-// Bau-Reihenfolge: Ein Package kommt vor den Projekten, die es nutzen; sonst gilt die Reihenfolge der Gruppe.
+﻿/// <summary>Wählt die neu zu bauenden Projekte einer Projektgruppe (#565) aus Fingerabdrücken und
+/// Abhängigkeiten.</summary>
+/// <remarks>
+/// Betroffene Projekte einer Projektgruppe (#565), ohne Dateizugriff: Aus dem Stand je Projekt (Fingerabdruck aus
+/// #569) und den Abhängigkeiten der Gruppe (requires, DCCReference auf .dcp, DCC_UsePackage, Abhängigkeiten der
+/// .groupproj) wählt Select die Projekte, die neu zu bauen sind: die mit geänderten Units oder Optionen, die noch nie
+/// gebaut wurden, und jedes Projekt, das ein betroffenes Package nutzt (über mehrere Stufen). Die Antwort steht in
+/// Bau-Reihenfolge: Ein Package kommt vor den Projekten, die es nutzen; sonst gilt die Reihenfolge der
+/// Gruppe.</remarks>
+unit Atlas.Common.Projects.GroupAffected;
 
 interface
 

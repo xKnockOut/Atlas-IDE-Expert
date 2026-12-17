@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Updates.KnownPackages;
-
-// Platform-Feature "Updates" (#1519), Root: Einträge unter „Known Packages“.
-// - Ein Wert heißt wie der Pfad der BPL, sein Inhalt ist die Beschreibung.
-//   Atlas-Werte erkennt der Dateiname (Atlas.IDE.<Teil><Endung>.bpl); frühere
-//   Namen des Plugins (Atlas.IDE.Expert aus 1.x, Argus, BetterDelphiLSP)
-//   ersetzt eine Installation.
-// - Geändert wird nur, was zu Atlas gehört: gewählte Packages aus dem
-//   Atlas-Ordner eintragen, abgewählte und doppelte (gleicher Name aus einem
-//   anderen Ordner) austragen, ihre Einträge unter „Disabled Packages“
-//   entfernen. Fremde Experten bleiben unberührt.
-// - Jede Änderung trägt den alten Wert, damit der Rückfall sie genau umkehrt.
+﻿/// <summary>Liest und ändert die Atlas-Einträge unter „Known Packages“ der IDE-Profile (#1519); fremde Einträge bleiben
+/// unberührt.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: Einträge unter „Known Packages“.
+/// - Ein Wert heißt wie der Pfad der BPL, sein Inhalt ist die Beschreibung.
+///   Atlas-Werte erkennt der Dateiname (Atlas.IDE.&lt;Teil&gt;&lt;Endung&gt;.bpl); frühere
+///   Namen des Plugins (Atlas.IDE.Expert aus 1.x, Argus, BetterDelphiLSP)
+///   ersetzt eine Installation.
+/// - Geändert wird nur, was zu Atlas gehört: gewählte Packages aus dem
+///   Atlas-Ordner eintragen, abgewählte und doppelte (gleicher Name aus einem
+///   anderen Ordner) austragen, ihre Einträge unter „Disabled Packages“
+///   entfernen. Fremde Experten bleiben unberührt.
+/// - Jede Änderung trägt den alten Wert, damit der Rückfall sie genau umkehrt.</remarks>
+unit Atlas.Common.Updates.KnownPackages;
 
 interface
 
@@ -39,8 +41,12 @@ type
     PackageDir: string;
     /// <summary>Versionsendung der BPLs, z. B. 370.</summary>
     Suffix: string;
+    /// <summary>Schlüssel "Known Packages" (Win64: " x64") des Profils dieses Ziels.</summary>
     function KnownKey: string;
+    /// <summary>Schlüssel "Disabled Packages" (Win64: " x64") des Profils dieses Ziels.</summary>
     function DisabledKey: string;
+    /// <summary>Voller Pfad der BPL zum Package-Namen AName: PackageDir, Name, Endung der IDE-Version (Suffix) und
+    /// .bpl.</summary>
     function PackageFile(const AName: string): string;
   end;
 
@@ -48,8 +54,13 @@ type
   public
     /// <summary>Pfade gleich (Groß-/Kleinschreibung, / und \, abschließender Trenner egal).</summary>
     class function SamePath(const A, B: string): Boolean; static;
+    /// <summary>Ordner eines Package-Pfads ohne abschließenden Trenner (/ zählt wie \); '' ohne Trenner.</summary>
     class function FolderOf(const APath: string): string; static;
+    /// <summary>True, wenn der Registry-Wert (Pfad der BPL) ein heutiges Atlas-Package ist: Dateiname Atlas.IDE.*.bpl,
+    /// aber kein früherer Plugin-Name.</summary>
     class function IsAtlasPackage(const AValueName: string): Boolean; static;
+    /// <summary>True für BPLs früherer Plugin-Namen (Atlas.IDE.Expert aus 1.x, Argus.IDE.Expert, BetterDelphiLSP), die
+    /// eine Installation ersetzt.</summary>
     class function IsLegacyPackage(const AValueName: string): Boolean; static;
     /// <summary>Beschreibung eines neuen Eintrags, z. B. „Atlas Debugger“.</summary>
     class function Description(const AName: string): string; static;
@@ -62,6 +73,8 @@ type
     /// <summary>Ein anderes Profil (jede Version, beide Listen) außer AExceptKey lädt AFileName.</summary>
     class function UsedElsewhere(const ARegistry: IUpdateRegistry; const AFileName, AExceptKey: string): Boolean;
       static;
+    /// <summary>Führt die geplanten Änderungen in Reihenfolge aus: Add schreibt den Wert (Schlüssel wird angelegt),
+    /// sonst wird er gelöscht.</summary>
     class procedure Apply(const ARegistry: IUpdateRegistry; const AChanges: TArray<TUpdateRegistryChange>); static;
     /// <summary>Macht AChanges rückwärts rückgängig.</summary>
     class procedure Revert(const ARegistry: IUpdateRegistry; const AChanges: TArray<TUpdateRegistryChange>); static;

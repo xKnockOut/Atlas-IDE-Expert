@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Projects.DprojReader;
-
-// Wertet eine .dproj-Datei für eine Konfiguration und Plattform aus.
-//
-// Die Datei ist ein MSBuild-Projekt. Ausgewertet werden die PropertyGroups
-// und ItemGroups der obersten Ebene in Dateireihenfolge, mit Bedingungen und
-// $(Name)-Verweisen; Imports (CodeGear.Delphi.Targets) werden nicht geladen.
-// Das genügt für Suchpfade, Defines, Namespaces und Hauptdatei, weil die IDE
-// diese Werte vollständig in die .dproj schreibt.
-// Für jedes Symbol in DCC_Define merkt sich der Reader, welche Ebene es
-// hinzugefügt hat (#102): Base, Base_<Plattform>, Cfg_n oder Cfg_n_<Plattform>
-// aus der Bedingung der PropertyGroup.
+﻿/// <summary>Wertet eine .dproj für eine Konfiguration und Plattform aus (MSBuild-Eigenschaften mit Bedingungen und
+/// Vererbung).</summary>
+/// <remarks>
+/// Wertet eine .dproj-Datei für eine Konfiguration und Plattform aus.
+///
+/// Die Datei ist ein MSBuild-Projekt. Ausgewertet werden die PropertyGroups
+/// und ItemGroups der obersten Ebene in Dateireihenfolge, mit Bedingungen und
+/// $(Name)-Verweisen; Imports (CodeGear.Delphi.Targets) werden nicht geladen.
+/// Das genügt für Suchpfade, Defines, Namespaces und Hauptdatei, weil die IDE
+/// diese Werte vollständig in die .dproj schreibt.
+/// Für jedes Symbol in DCC_Define merkt sich der Reader, welche Ebene es
+/// hinzugefügt hat (#102): Base, Base_&lt;Plattform&gt;, Cfg_n oder Cfg_n_&lt;Plattform&gt;
+/// aus der Bedingung der PropertyGroup.</remarks>
+unit Atlas.Common.Projects.DprojReader;
 
 interface
 

@@ -1,11 +1,12 @@
-﻿unit Atlas.Common.Pascal.StatementText;
-
-// Anweisungen aus dem Syntaxbaum als Text für Umformungen (Kette L: #646,
-// #656, #684): Ein Zweig liefert seine Anweisungen (begin … end ausgepackt),
-// jede mit den Kommentaren davor und dahinter, neu eingerückt. Daraus baut
-// Branch den Zweig einer neuen Anweisung: eine Anweisung direkt, mehrere in
-// begin … end. Kommentare zwischen den Anweisungen bleiben bei ihrer
-// Anweisung; Kommentare vor dem end eines Blocks hängen an der letzten.
+﻿/// <summary>Anweisungen aus dem Syntaxbaum als Text samt Kommentaren, neu eingerückt, für Umformungen.</summary>
+/// <remarks>
+/// Anweisungen aus dem Syntaxbaum als Text für Umformungen (Kette L: #646,
+/// #656, #684): Ein Zweig liefert seine Anweisungen (begin … end ausgepackt),
+/// jede mit den Kommentaren davor und dahinter, neu eingerückt. Daraus baut
+/// Branch den Zweig einer neuen Anweisung: eine Anweisung direkt, mehrere in
+/// begin … end. Kommentare zwischen den Anweisungen bleiben bei ihrer
+/// Anweisung; Kommentare vor dem end eines Blocks hängen an der letzten.</remarks>
+unit Atlas.Common.Pascal.StatementText;
 
 interface
 
@@ -18,6 +19,7 @@ type
   TStatementRewrite = record
     Title: string;
     Edit: TTextEdit;
+    /// <summary>Umformung mit Titel ATitle und der Änderung AEdit.</summary>
     class function Create(const ATitle: string; const AEdit: TTextEdit): TStatementRewrite; static;
   end;
 
@@ -28,6 +30,8 @@ type
     /// <summary>Eine Einrückungsstufe (Formatstil).</summary>
     IndentUnit: string;
     LineBreak: string;
+    /// <summary>Layout mit Einrückung der Anweisung AIndent, einer Einrückungsstufe AIndentUnit und Zeilenumbruch
+    /// ALineBreak.</summary>
     class function Create(const AIndent, AIndentUnit, ALineBreak: string): TStatementLayout; static;
     /// <summary>Dasselbe Layout eine Stufe tiefer.</summary>
     function Deeper: TStatementLayout;
@@ -65,6 +69,8 @@ type
     /// <summary>Bereich, den Text für AStatement liest: Anweisung samt Kommentaren davor und dahinter.</summary>
     class procedure Span(ATree: TSyntaxTree; AStatement: TSyntaxNode; ALast: Boolean; out AStart, AEnd: Integer);
       static;
+    /// <summary>Offsets der Anweisung AStatement samt Kommentaren davor und dahinter (ALast: letzte Anweisung ihrer
+    /// Liste).</summary>
     class function SpanOf(ATree: TSyntaxTree; AStatement: TSyntaxNode; ALast: Boolean): TStatementSpan; static;
     /// <summary>Steht zwischen AStart und AEnd ein Kommentar außerhalb von ASpans, den das Umschreiben verlöre?
     /// </summary>

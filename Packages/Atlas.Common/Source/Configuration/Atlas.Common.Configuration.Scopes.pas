@@ -1,31 +1,33 @@
-﻿unit Atlas.Common.Configuration.Scopes;
-
-// Ort der Einstellungen: Jeder Schlüssel hat genau einen Ort.
-// - Global (%APPDATA%\Atlas\settings.json, im Plugin Tools › Optionen › Atlas):
-//   persönliche und rechnerbezogene Einstellungen wie Index, Speicher, Hints,
-//   Protokoll und Sprache.
-// - Projekt (atlas.json im Projektordner): Code und Team, also Prüfregeln,
-//   Code-Stil, Konfiguration, Plattform und Ausschlüsse.
-// Filter entfernt aus einem Text die Schlüssel des anderen Orts und meldet sie
-// als Warnung; ein Schlüssel am falschen Ort wirkt also nicht, auch nicht als
-// Überschreibung. Gemischte Objekte (index, completion) werden je Glied
-// gefiltert. Ausnahmen mit x-scope "both" (rules, excludeTests, tasks, format):
-// Sie gelten global für alle Projekte, atlas.json übersteuert je Glied (Effective
-// führt Objekte je Glied zusammen). Bei format liegt .editorconfig zwischen den
-// Ebenen: Settings trennt die Werte aus atlas.json (TFormatStyle.Given) von den
-// nur global gesetzten (TFormatStyle.Defaults). Die Zuordnung erzeugt
-// Tools/Update-ConfigDoc.ps1 aus x-scope im Schema (Internals.ScopeData).
-// Effective setzt die Ebenen zusammen: global < Editor < Projekt. Die
-// Editor-Ebene (initializationOptions und didChangeConfiguration) zählt wie
-// global.
-// atlas.json liegt im Repository und gilt für alle im Team: Filter für den
-// Projekt-Ort entfernt zusätzlich Zugangsdaten und absolute Pfade und meldet
-// sie (#486, Internals.Forbidden); dieselbe Sperre gilt im Plugin für die
-// Projektdatei .atlas.
-// Experimentelle Schlüssel (x-experimental, #834) wirken nur mit dem
-// Hauptschalter experimental.enabled; ohne ihn entfernt Effective sie aus dem
-// zusammengesetzten Text, es gelten ihre Vorgaben. Die Dateien behalten die
-// Werte.
+﻿/// <summary>Ort jedes Einstellungsschlüssels (global oder Projekt): Text nach Ort filtern und die wirksamen
+/// Einstellungen aus globaler Datei, Editor und atlas.json zusammensetzen.</summary>
+/// <remarks>
+/// Ort der Einstellungen: Jeder Schlüssel hat genau einen Ort.
+/// - Global (%APPDATA%\Atlas\settings.json, im Plugin Tools › Optionen › Atlas):
+///   persönliche und rechnerbezogene Einstellungen wie Index, Speicher, Hints,
+///   Protokoll und Sprache.
+/// - Projekt (atlas.json im Projektordner): Code und Team, also Prüfregeln,
+///   Code-Stil, Konfiguration, Plattform und Ausschlüsse.
+/// Filter entfernt aus einem Text die Schlüssel des anderen Orts und meldet sie
+/// als Warnung; ein Schlüssel am falschen Ort wirkt also nicht, auch nicht als
+/// Überschreibung. Gemischte Objekte (index, completion) werden je Glied
+/// gefiltert. Ausnahmen mit x-scope "both" (rules, excludeTests, tasks, format):
+/// Sie gelten global für alle Projekte, atlas.json übersteuert je Glied (Effective
+/// führt Objekte je Glied zusammen). Bei format liegt .editorconfig zwischen den
+/// Ebenen: Settings trennt die Werte aus atlas.json (TFormatStyle.Given) von den
+/// nur global gesetzten (TFormatStyle.Defaults). Die Zuordnung erzeugt
+/// Tools/Update-ConfigDoc.ps1 aus x-scope im Schema (Internals.ScopeData).
+/// Effective setzt die Ebenen zusammen: global &lt; Editor &lt; Projekt. Die
+/// Editor-Ebene (initializationOptions und didChangeConfiguration) zählt wie
+/// global.
+/// atlas.json liegt im Repository und gilt für alle im Team: Filter für den
+/// Projekt-Ort entfernt zusätzlich Zugangsdaten und absolute Pfade und meldet
+/// sie (#486, Internals.Forbidden); dieselbe Sperre gilt im Plugin für die
+/// Projektdatei .atlas.
+/// Experimentelle Schlüssel (x-experimental, #834) wirken nur mit dem
+/// Hauptschalter experimental.enabled; ohne ihn entfernt Effective sie aus dem
+/// zusammengesetzten Text, es gelten ihre Vorgaben. Die Dateien behalten die
+/// Werte.</remarks>
+unit Atlas.Common.Configuration.Scopes;
 
 interface
 
@@ -55,6 +57,7 @@ type
     /// Meldung. Ohne solche Schlüssel, bei leerem oder ungültigem Text genau AText.</summary>
     class function Filter(const AText: string; AKeep: TConfigurationScope;
       out AIssues: TArray<TConfigurationIssue>): string; overload; static;
+    /// <summary>Wie die Variante mit AIssues, verwirft aber die Meldungen.</summary>
     class function Filter(const AText: string; AKeep: TConfigurationScope): string; overload; static;
     /// <summary>Wirksamer Text aus globaler Datei, Editor-Einstellungen und atlas.json, jeweils auf ihren
     /// Ort gefiltert; je Schlüssel gilt die oberste Ebene, Objekte werden je Glied zusammengeführt.</summary>

@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Pascal.Destructors;
-
-// Anweisungen in den Destruktor einer Klasse setzen (#666, #944, #971), rein syntaktisch:
-//   - Freigabe: vor dem ersten inherited im Destruktor, sonst vor dessen
-//     "end", in umgekehrter Erzeugungsreihenfolge, als FFeld.Free oder
-//     FreeAndNil(FFeld). Fehlt der Destruktor, kommt "destructor Destroy;
-//     override;" in den public-Abschnitt (hinter den Konstruktor, sonst ans
-//     Ende des letzten public-Abschnitts, sonst in einen neuen) und der Rumpf
-//     mit inherited hinter den letzten Konstruktor.
-//   - class destructor: vor dessen "end"; fehlt er, wird er hinter dem class
-//     constructor deklariert und angelegt.
+﻿/// <summary>Setzt Freigaben und andere Anweisungen in den Destruktor einer Klasse und legt ihn bei Bedarf an, rein
+/// syntaktisch.</summary>
+/// <remarks>
+/// Anweisungen in den Destruktor einer Klasse setzen (#666, #944, #971), rein syntaktisch:
+///   - Freigabe: vor dem ersten inherited im Destruktor, sonst vor dessen
+///     "end", in umgekehrter Erzeugungsreihenfolge, als FFeld.Free oder
+///     FreeAndNil(FFeld). Fehlt der Destruktor, kommt "destructor Destroy;
+///     override;" in den public-Abschnitt (hinter den Konstruktor, sonst ans
+///     Ende des letzten public-Abschnitts, sonst in einen neuen) und der Rumpf
+///     mit inherited hinter den letzten Konstruktor.
+///   - class destructor: vor dessen "end"; fehlt er, wird er hinter dem class
+///     constructor deklariert und angelegt.</remarks>
+unit Atlas.Common.Pascal.Destructors;
 
 interface
 

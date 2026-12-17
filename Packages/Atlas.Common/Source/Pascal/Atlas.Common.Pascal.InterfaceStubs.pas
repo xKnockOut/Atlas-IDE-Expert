@@ -1,17 +1,18 @@
-﻿unit Atlas.Common.Pascal.InterfaceStubs;
-
-// Fehlende Interface-Methoden einer Klasse anlegen (#466), ohne Namensauflösung. Gemeinsamer Erzeuger für die
-// Vervollständigung (#466), die Code-Aktion „Interface-Methoden implementieren“ (#42) und den Schnellbefehl
-// /intf (#295):
-//   - Split: Kopf und Direktiven einer Methodendeklaration ("procedure Name(...): T; stdcall;").
-//   - Make: Deklaration für die Klasse (mit overload und Aufrufkonvention) und Rumpf wie bei #443, aber ohne
-//     inherited; Funktionen setzen Result auf Default(<Typ>).
-//   - LastSection: letzter Sichtbarkeitsabschnitt der Klasse; ist er der gewünschte, braucht es keinen neuen.
-//   - ClassEdits: Abschnitt, Kommentar "{ IExporter }" und Deklaration vor dem "end" der Klasse. Alle Einfügungen
-//     eines Interfaces stehen an derselben Stelle; Merge fasst sie zu einer Änderung zusammen und lässt
-//     doppelte Abschnitte und Kommentare weg.
-//   - DeclarationOf, HeaderAncestors, SubstituteWords, GenericName: Deklarationstext, Vorfahrenliste aus dem
-//     Quelltext und Typargumente generischer Interfaces, für Vervollständigung und /intf gleich.
+﻿/// <summary>Erzeugt fehlende Interface-Methoden einer Klasse (Deklaration und Rumpf) ohne Namensauflösung.</summary>
+/// <remarks>
+/// Fehlende Interface-Methoden einer Klasse anlegen (#466), ohne Namensauflösung. Gemeinsamer Erzeuger für die
+/// Vervollständigung (#466), die Code-Aktion „Interface-Methoden implementieren“ (#42) und den Schnellbefehl
+/// /intf (#295):
+///   - Split: Kopf und Direktiven einer Methodendeklaration ("procedure Name(...): T; stdcall;").
+///   - Make: Deklaration für die Klasse (mit overload und Aufrufkonvention) und Rumpf wie bei #443, aber ohne
+///     inherited; Funktionen setzen Result auf Default(&lt;Typ&gt;).
+///   - LastSection: letzter Sichtbarkeitsabschnitt der Klasse; ist er der gewünschte, braucht es keinen neuen.
+///   - ClassEdits: Abschnitt, Kommentar "{ IExporter }" und Deklaration vor dem "end" der Klasse. Alle Einfügungen
+///     eines Interfaces stehen an derselben Stelle; Merge fasst sie zu einer Änderung zusammen und lässt
+///     doppelte Abschnitte und Kommentare weg.
+///   - DeclarationOf, HeaderAncestors, SubstituteWords, GenericName: Deklarationstext, Vorfahrenliste aus dem
+///     Quelltext und Typargumente generischer Interfaces, für Vervollständigung und /intf gleich.</remarks>
+unit Atlas.Common.Pascal.InterfaceStubs;
 
 interface
 

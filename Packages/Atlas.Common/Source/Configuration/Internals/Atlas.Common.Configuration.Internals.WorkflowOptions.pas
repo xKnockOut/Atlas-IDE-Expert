@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Configuration.Internals.WorkflowOptions;
-
-// Abschnitte von atlas.json zum Arbeitsablauf: tasks (Aufgaben mit Muster),
-// issues (Tracker-Verbindungen, Zuordnungen, Abfragen), vcs
-// (Versionsverwaltung mit Zuordnungen je Projekt) und build (Stufe der Prüfung
-// vor dem Compile je Branch, #2634). Die Listen gehen als Text
-// an das Plugin; der Server prüft nur und meldet.
+﻿/// <summary>Leser der Abschnitte von atlas.json zum Arbeitsablauf (tasks, issues, vcs, build); der Server prüft und
+/// reicht sie als Text weiter.</summary>
+/// <remarks>
+/// Abschnitte von atlas.json zum Arbeitsablauf: tasks (Aufgaben mit Muster),
+/// issues (Tracker-Verbindungen, Zuordnungen, Abfragen), vcs
+/// (Versionsverwaltung mit Zuordnungen je Projekt) und build (Stufe der Prüfung
+/// vor dem Compile je Branch, #2634). Die Listen gehen als Text
+/// an das Plugin; der Server prüft nur und meldet.</remarks>
+unit Atlas.Common.Configuration.Internals.WorkflowOptions;
 
 interface
 

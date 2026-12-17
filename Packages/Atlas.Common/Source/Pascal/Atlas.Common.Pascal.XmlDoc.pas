@@ -1,28 +1,30 @@
-﻿unit Atlas.Common.Pascal.XmlDoc;
-
-// ///-Dokumentation (XMLDoc) nach Abschnitten zerlegen (#405, #427, #654).
-//
-// Einziger Parser für XMLDoc: Hover, Parameter-Hint und das Detailpanel der
-// Vervollständigung nutzen ihn. Ein Abschnitt (summary, param, typeparam,
-// returns, value, exception, remarks, example, seealso) besteht aus
-// Teilstücken (TXmlDocRun): Text, Code, Verweis (cref), Link (href),
-// Parameterverweis, Schlüsselwort, Zeilenumbruch, Absatz, Codeblock,
-// Listenpunkt und Tabellenspalte; Text trägt fett und kursiv als Stil.
-//
-// Fehlertolerant: Unbekannte Tags behalten ihren inneren Text, nicht
-// geschlossene Tags enden am nächsten Abschnitt bzw. am Kommentarende, ein
-// "<" ohne Tag bleibt Text. Typargumente direkt hinter einem Bezeichner
-// (TList<T>, TDictionary<string, TList<Integer>>) sind Text, kein Tag; die
-// Regel xmldoc-mismatch liest sie genauso. Text geht nie verloren; Text
-// außerhalb von Abschnitten zählt zur Zusammenfassung.
-//
-// Zeilenumbrüche im Kommentar sind Fließtext; Einrückung und Zeilen bleiben
-// nur in <code> erhalten. <inheritdoc/> setzt InheritDoc; die Doku des
-// Vorfahren löst der Server auf (Lsp.Documentation).
-//
-// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.XmlDoc.Parser,
-// Ausgabe als Klartext und Markdown in Atlas.Common.Pascal.XmlDoc.Text, PasDoc-Reste in
-// Atlas.Common.Pascal.XmlDoc.PasDoc. Die Teile binden nur Shared ein, nie die Fassade (#3901).
+﻿/// <summary>Fassade für XMLDoc: zerlegt ///-Dokumentation nach Abschnitten für Hover, Parameter-Hint und
+/// Vervollständigung.</summary>
+/// <remarks>
+/// ///-Dokumentation (XMLDoc) nach Abschnitten zerlegen (#405, #427, #654).
+///
+/// Einziger Parser für XMLDoc: Hover, Parameter-Hint und das Detailpanel der
+/// Vervollständigung nutzen ihn. Ein Abschnitt (summary, param, typeparam,
+/// returns, value, exception, remarks, example, seealso) besteht aus
+/// Teilstücken (TXmlDocRun): Text, Code, Verweis (cref), Link (href),
+/// Parameterverweis, Schlüsselwort, Zeilenumbruch, Absatz, Codeblock,
+/// Listenpunkt und Tabellenspalte; Text trägt fett und kursiv als Stil.
+///
+/// Fehlertolerant: Unbekannte Tags behalten ihren inneren Text, nicht
+/// geschlossene Tags enden am nächsten Abschnitt bzw. am Kommentarende, ein
+/// "&lt;" ohne Tag bleibt Text. Typargumente direkt hinter einem Bezeichner
+/// (TList&lt;T&gt;, TDictionary&lt;string, TList&lt;Integer&gt;&gt;) sind Text, kein Tag; die
+/// Regel xmldoc-mismatch liest sie genauso. Text geht nie verloren; Text
+/// außerhalb von Abschnitten zählt zur Zusammenfassung.
+///
+/// Zeilenumbrüche im Kommentar sind Fließtext; Einrückung und Zeilen bleiben
+/// nur in &lt;code&gt; erhalten. &lt;inheritdoc/&gt; setzt InheritDoc; die Doku des
+/// Vorfahren löst der Server auf (Lsp.Documentation).
+///
+/// Teile: Typen und reine Hilfen in Atlas.Common.Pascal.XmlDoc.Shared, Zerlegen in Atlas.Common.Pascal.XmlDoc.Parser,
+/// Ausgabe als Klartext und Markdown in Atlas.Common.Pascal.XmlDoc.Text, PasDoc-Reste in
+/// Atlas.Common.Pascal.XmlDoc.PasDoc. Die Teile binden nur Shared ein, nie die Fassade (#3901).</remarks>
+unit Atlas.Common.Pascal.XmlDoc;
 
 interface
 
@@ -58,6 +60,7 @@ type
     BodyFile: string;
     /// <summary>Zeile (0-basiert) der Doku über dem Rumpf in BodyFile; -1 = Doku nicht vom Rumpf.</summary>
     BodyLine: Integer;
+    /// <summary>Keine Abschnitte?</summary>
     function IsEmpty: Boolean;
     /// <summary>Hängt die Doku ANote vom Rumpf als Abschnitt ImplementationNote an: dessen Zusammenfassung,
     /// ohne sie die Runs aller Abschnitte. Eine leere ANote lässt die Doku unverändert.</summary>
@@ -83,6 +86,13 @@ type
     /// dazwischen werden übersprungen. PasDoc-Reste (// @param, @returns, @raises, @seealso, @author …) in
     /// diesem Block werden als XMLDoc-Tags übernommen.</summary>
     class function CommentAbove(const ALines: TArray<string>; ALine: Integer): string; static;
+    /// <summary>Zeile (ab 0) des Unit-Kopfs "unit Name;": davor nur Leerzeilen, Kommentare (auch Direktiven in
+    /// geschweiften Klammern) und ein BOM. -1, wenn der Kopf fehlt oder program, library bzw. package lautet
+    /// (#4023).</summary>
+    class function UnitHeaderLine(const ALines: TArray<string>): Integer; static;
+    /// <summary>Text des ///-Blocks direkt über dem Unit-Kopf wie CommentAbove, ein BOM davor zählt nicht; '' ohne
+    /// Block oder ohne Unit-Kopf (#4023).</summary>
+    class function UnitDoc(const ALines: TArray<string>): string; static;
     /// <summary>Innere Tags zu Text, Leerraum zusammengefasst; Absätze bleiben als #10.</summary>
     class function CleanText(const AText: string): string; static;
     /// <summary>cref ohne Präfix "T:", "M:" usw., {T} als &lt;T&gt;.</summary>
@@ -96,10 +106,13 @@ type
     /// der XML-Dokumentation ist oder später mit "&lt;/Name&gt;" geschlossen wird (Text&lt;b&gt;fett&lt;/b&gt;),
     /// und eine Liste, an der gleich ein Bezeichner oder eine Zahl hängt (Wert&lt;&gt;nil).</summary>
     class function TypeArgumentsStop(const AXml: string; AIndex: Integer): Integer; static;
+    /// <summary>Teilstücke als Klartext, Absätze und Listenpunkte als eigene Zeilen (XmlDocRunsText).</summary>
     class function RunsText(const ARuns: TXmlDocRuns): string; static;
+    /// <summary>Teilstücke als Markdown.</summary>
     class function RunsMarkdown(const ARuns: TXmlDocRuns): string; static;
     /// <summary>Name für JSON und Tests (summary, param …).</summary>
     class function SectionName(AKind: TXmlDocSectionKind): string; static;
+    /// <summary>Art des Abschnitts zum Tag-Namen AName; False bei anderen Namen (XmlDocTryParseSectionName).</summary>
     class function TryParseSectionName(const AName: string; out AKind: TXmlDocSectionKind): Boolean; static;
     /// <summary>Name für JSON und Tests (text, code, ref …).</summary>
     class function RunKindName(AKind: TXmlDocRunKind): string; static;
@@ -315,6 +328,109 @@ begin
     end;
     Dec(mIndex);
   end;
+end;
+
+type
+  /// <summary>Offener Blockkommentar am Zeilenende: keiner, { } oder (* *).</summary>
+  TUnitHeadComment = (None, Brace, Paren);
+
+function WithoutBom(const ALine: string): string;
+begin
+  Result := ALine;
+  if (Result <> '') and (Result[1] = #$FEFF) then
+  begin
+    Delete(Result, 1, 1);
+  end;
+end;
+
+/// <summary>Code von ALine ohne Kommentare; AState trägt einen offenen Blockkommentar in die nächste Zeile.
+/// </summary>
+function CodeOutsideComments(const ALine: string; var AState: TUnitHeadComment): string;
+var
+  mIndex: Integer;
+begin
+  Result := '';
+  mIndex := 1;
+  while mIndex <= Length(ALine) do
+  begin
+    if AState = TUnitHeadComment.Brace then
+    begin
+      if ALine[mIndex] = '}' then
+      begin
+        AState := TUnitHeadComment.None;
+      end;
+    end
+    else if AState = TUnitHeadComment.Paren then
+    begin
+      if Copy(ALine, mIndex, 2) = '*)' then
+      begin
+        AState := TUnitHeadComment.None;
+        Inc(mIndex);
+      end;
+    end
+    else if ALine[mIndex] = '{' then
+    begin
+      AState := TUnitHeadComment.Brace;
+    end
+    else if Copy(ALine, mIndex, 2) = '(*' then
+    begin
+      AState := TUnitHeadComment.Paren;
+      Inc(mIndex);
+    end
+    else if Copy(ALine, mIndex, 2) = '//' then
+    begin
+      Break;
+    end
+    else
+    begin
+      Result := Result + ALine[mIndex];
+    end;
+    Inc(mIndex);
+  end;
+end;
+
+/// <summary>Beginnt ACode mit dem Schlüsselwort unit (nicht "units", nicht program)?</summary>
+function StartsWithUnit(const ACode: string): Boolean;
+begin
+  Result := SameText(Copy(ACode, 1, 4), 'unit') and ((Length(ACode) = 4) or CharInSet(ACode[5], [' ', #9]));
+end;
+
+class function TXmlDoc.UnitHeaderLine(const ALines: TArray<string>): Integer;
+var
+  mIndex: Integer;
+  mState: TUnitHeadComment;
+  mCode: string;
+begin
+  mState := TUnitHeadComment.None;
+  for mIndex := 0 to High(ALines) do
+  begin
+    mCode := Trim(CodeOutsideComments(WithoutBom(ALines[mIndex]), mState));
+    if mCode <> '' then
+    begin
+      if StartsWithUnit(mCode) then
+      begin
+        Exit(mIndex);
+      end;
+      Exit(-1);
+    end;
+  end;
+  Result := -1;
+end;
+
+class function TXmlDoc.UnitDoc(const ALines: TArray<string>): string;
+var
+  mLine: Integer;
+  mLines: TArray<string>;
+begin
+  mLine := UnitHeaderLine(ALines);
+  if mLine < 0 then
+  begin
+    Exit('');
+  end;
+  // Kopie nur der Zeilen bis zum Kopf, ohne BOM in der ersten: CommentAbove erkennt "///" sonst nicht.
+  mLines := Copy(ALines, 0, mLine + 1);
+  mLines[0] := WithoutBom(mLines[0]);
+  Result := CommentAbove(mLines, mLine);
 end;
 
 class function TXmlDoc.CleanText(const AText: string): string;

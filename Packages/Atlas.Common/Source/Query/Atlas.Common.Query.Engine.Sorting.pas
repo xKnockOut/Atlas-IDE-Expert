@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Query.Engine.Sorting;
-
-// Reihenfolge der Ergebniszeilen einer Code-Abfrage (Query.Engine): nach dem Feld aus order by, Zeilen ohne Wert
-// am Ende, bei Gleichstand eindeutig nach Unit, Zeile, Name und Pfad.
+﻿/// <summary>Sortiert die Ergebniszeilen einer Code-Abfrage nach order by, eindeutig bei Gleichstand.</summary>
+/// <remarks>
+/// Reihenfolge der Ergebniszeilen einer Code-Abfrage (Query.Engine): nach dem Feld aus order by, Zeilen ohne Wert
+/// am Ende, bei Gleichstand eindeutig nach Unit, Zeile, Name und Pfad.</remarks>
+unit Atlas.Common.Query.Engine.Sorting;
 
 interface
 

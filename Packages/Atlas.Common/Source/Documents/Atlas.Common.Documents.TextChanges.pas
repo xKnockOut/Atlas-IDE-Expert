@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Documents.TextChanges;
-
-// Gemeinsamer Baustein der Umbauten über mehrere Klassen (#664, #713, #675):
-// Ein Umbau rechnet in Schritten (Änderungen anwenden, neu parsen, nächster
-// Schritt) und vergleicht am Ende den neuen Text mit dem alten. Diff liefert
-// daraus zeilenweise Änderungen für das WorkspaceEdit, damit die Vorschau nur
-// die geänderten Blöcke zeigt und nicht die ganze Datei.
+﻿/// <summary>Wendet Textänderungen an und liefert den zeilenweisen Unterschied zweier Texte für die WorkspaceEdits von
+/// Umbauten über mehrere Klassen (#664, #713, #675).</summary>
+/// <remarks>
+/// Gemeinsamer Baustein der Umbauten über mehrere Klassen (#664, #713, #675):
+/// Ein Umbau rechnet in Schritten (Änderungen anwenden, neu parsen, nächster
+/// Schritt) und vergleicht am Ende den neuen Text mit dem alten. Diff liefert
+/// daraus zeilenweise Änderungen für das WorkspaceEdit, damit die Vorschau nur
+/// die geänderten Blöcke zeigt und nicht die ganze Datei.</remarks>
+unit Atlas.Common.Documents.TextChanges;
 
 interface
 

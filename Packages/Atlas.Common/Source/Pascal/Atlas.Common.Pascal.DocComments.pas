@@ -1,24 +1,25 @@
-﻿unit Atlas.Common.Pascal.DocComments;
-
-// Gerüst für Dokumentationskommentare (#88). Nach dem dritten "/" in einer
-// sonst leeren Zeile direkt über einer Deklaration entsteht
-//   /// <summary></summary>
-//   /// <typeparam name="T"></typeparam>   je generischem Parameter
-//   /// <param name="A"></param>           je Parameter, in Reihenfolge
-//   /// <returns></returns>                nur bei Funktionen und Operatoren
-// Properties, Typen, Felder und Konstanten erhalten nur <summary>. Dazu zwei
-// Code-Aktionen: Kommentar erzeugen und <param> an die Signatur anpassen.
-// Beim Anpassen fehlen keine Beschreibungen: Ein <param> ohne Parameter in der
-// Signatur wird zu <!-- entfernt: Name: Beschreibung --> und nicht gelöscht.
-// Steht "///" über einer Methodenimplementierung TFoo.Bar, entsteht das Gerüst
-// an der Deklaration in der Klasse (vor ihren Attributen), und die Zeile mit
-// "///" entfällt. Überladungen unterscheidet Atlas an den Parameternamen.
-// "Parameter abgleichen" (Strg+Leer in einem bestehenden Block) liefert
-// dieselbe Anpassung wie die Code-Aktion.
-// Abschaltbar mit "completeBlocks.docComment" (Aufrufer prüft die Einstellung).
-// "Signatur ändern" (#2424) passt den Block mit ChangeParams an: <param> in der neuen
-// Reihenfolge, umbenannte mit ihrer Beschreibung, neue leer, entfernte als
-// <!-- entfernt: … -->; <paramref> folgen der Umbenennung.
+﻿/// <summary>Erzeugt das Gerüst eines Dokumentationskommentars über einer Deklaration nach dem dritten "/".</summary>
+/// <remarks>
+/// Gerüst für Dokumentationskommentare (#88). Nach dem dritten "/" in einer
+/// sonst leeren Zeile direkt über einer Deklaration entsteht
+///   /// &lt;summary&gt;&lt;/summary&gt;
+///   /// &lt;typeparam name="T"&gt;&lt;/typeparam&gt;   je generischem Parameter
+///   /// &lt;param name="A"&gt;&lt;/param&gt;           je Parameter, in Reihenfolge
+///   /// &lt;returns&gt;&lt;/returns&gt;                nur bei Funktionen und Operatoren
+/// Properties, Typen, Felder und Konstanten erhalten nur &lt;summary&gt;. Dazu zwei
+/// Code-Aktionen: Kommentar erzeugen und &lt;param&gt; an die Signatur anpassen.
+/// Beim Anpassen fehlen keine Beschreibungen: Ein &lt;param&gt; ohne Parameter in der
+/// Signatur wird zu &lt;!-- entfernt: Name: Beschreibung --&gt; und nicht gelöscht.
+/// Steht "///" über einer Methodenimplementierung TFoo.Bar, entsteht das Gerüst
+/// an der Deklaration in der Klasse (vor ihren Attributen), und die Zeile mit
+/// "///" entfällt. Überladungen unterscheidet Atlas an den Parameternamen.
+/// "Parameter abgleichen" (Strg+Leer in einem bestehenden Block) liefert
+/// dieselbe Anpassung wie die Code-Aktion.
+/// Abschaltbar mit "completeBlocks.docComment" (Aufrufer prüft die Einstellung).
+/// "Signatur ändern" (#2424) passt den Block mit ChangeParams an: &lt;param&gt; in der neuen
+/// Reihenfolge, umbenannte mit ihrer Beschreibung, neue leer, entfernte als
+/// &lt;!-- entfernt: … --&gt;; &lt;paramref&gt; folgen der Umbenennung.</remarks>
+unit Atlas.Common.Pascal.DocComments;
 
 interface
 

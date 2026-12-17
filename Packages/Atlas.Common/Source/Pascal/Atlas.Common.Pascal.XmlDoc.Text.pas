@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Pascal.XmlDoc.Text;
-
-// Zerlegte XMLDoc-Dokumentation als Klartext und Markdown ausgeben (#405, #427, #654), Teil von
-// Atlas.Common.Pascal.XmlDoc: TXmlDoc.ToPlainText, ToMarkdown und RunsMarkdown rufen
-// hierher; RunsText steht in Atlas.Common.Pascal.XmlDoc.Shared.
+﻿/// <summary>Gibt zerlegte XMLDoc-Dokumentation als Klartext und Markdown aus.</summary>
+/// <remarks>
+/// Zerlegte XMLDoc-Dokumentation als Klartext und Markdown ausgeben (#405, #427, #654), Teil von
+/// Atlas.Common.Pascal.XmlDoc: TXmlDoc.ToPlainText, ToMarkdown und RunsMarkdown rufen
+/// hierher; RunsText steht in Atlas.Common.Pascal.XmlDoc.Shared.</remarks>
+unit Atlas.Common.Pascal.XmlDoc.Text;
 
 interface
 
