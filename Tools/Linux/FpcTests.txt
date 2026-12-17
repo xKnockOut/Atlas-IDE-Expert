@@ -500,6 +500,7 @@ Editing.ContextSnippets.Tests
 Editing.DatabaseCommands.Tests
 Editing.DeclarationCommands.Tests
 Editing.DocumentationCommands.Tests
+Editing.DocumentLinks.Tests
 Editing.ErrorCommands.Tests
 Editing.ExplicitType.Tests
 Editing.ExpressionCommands.Tests
@@ -541,6 +542,7 @@ Lsp.Architecture.Tests
 Lsp.Attributes.Tests
 Lsp.BulkFix.Tests
 Lsp.CodeLens.Tests
+Lsp.Colors.Tests
 Lsp.Commands.Tests
 Lsp.CompilerDirectives.Tests
 Lsp.Completion.Contexts.Tests
@@ -979,6 +981,7 @@ Editing.TestDrafts.Tests
 Editing.TestFromDebug.Protocol.Tests
 Editing.TestFromDebug.Tests
 Editing.TestUnits.Tests
+Editing.TestUnits.Protocol.Tests
 Editing.TypeAlias.Tests
 Editing.TypeAlias.Names.Tests
 Atlas.Common.Pascal.TypeComments.Tests
@@ -1225,6 +1228,7 @@ Adapters.Mcp.Conventions.Tests
 Atlas.Common.Compiler.MessageTexts.Tests
 Mcp.RefactorTools.Tests
 Mcp.ProtectedFiles.Tests
+Mcp.Paths.Tests
 Mcp.EditFindings.Tests
 Atlas.Common.Index.ImplementationSites.Tests
 Atlas.Common.Index.Meaning.Terms.Tests
@@ -2231,6 +2235,7 @@ Atlas.IDE.Search.Meaning.Answer.Tests
 Atlas.IDE.Search.OutputSource.Answer.Tests
 Atlas.IDE.Search.Find.RegexSnippets.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
+Atlas.IDE.Search.Find.Contract.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests

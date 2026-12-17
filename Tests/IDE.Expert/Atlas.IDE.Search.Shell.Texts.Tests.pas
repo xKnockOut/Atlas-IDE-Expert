@@ -19,6 +19,8 @@ type
     /// <summary>Name der Modulseite unter Optionen › Atlas › Module folgt der Sprache (#3569).</summary>
     [Test]
     procedure ModuleNameFollowsLanguage;
+    [Test]
+    procedure FormattedTextsFollowLanguage;
   end;
 
 implementation
@@ -84,6 +86,15 @@ begin
     function: string
     begin
       Result := TAtlasSearchStrings.Text(TAtlasSearchTextId.ModuleName);
+    end);
+end;
+
+procedure TAtlasSearchStringsTests.FormattedTextsFollowLanguage;
+begin
+  AssertInBothLanguages('Bedeutung „Rabatt“ · 3 Stellen · ohne KI', 'Meaning “Rabatt” · 3 places · without AI',
+    function: string
+    begin
+      Result := TAtlasSearchStrings.Fmt(TAtlasSearchTextId.MeaningListTitle, ['Rabatt', 3]);
     end);
 end;
 

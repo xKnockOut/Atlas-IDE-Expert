@@ -1,0 +1,2 @@
+﻿### Tests
+- Abdeckung von Atlas.ToolsApi und Atlas.IDE.Search (Hosting) auf 100 %, Atlas.IDE.Search auf 97,7 %: Platz und Grenzen der Editor-Leisten bei mehreren fremden Steuerelementen, `Fmt` der Texttabellen der Suche in beiden Sprachen, Schlüssel der Suche über Dateien und weitere Werte der Suche (neue Testunit `Atlas.IDE.Search.Find.Contract.Tests`), Binärdaten in Formulardateien, Wahrheitswerte und Gleichstände in Antworten der Atlas-Abfrage, `IAtlasQueryModel` und `IAtlasFormPlaces` über ihre Umsetzung (Teil von #3990)
