@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Configuration.Internals.ScopeData;
-
-// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json (x-scope);
-// nicht von Hand ändern. Ort jedes Schlüssels: global = %APPDATA%\Atlas\settings.json,
-// Projekt = atlas.json. Gemischte Objekte stehen je Glied als "objekt.glied" da.
-// Schlüssel mit x-scope "both" stehen in beiden Listen.
+﻿/// <summary>Ort jedes Einstellungsschlüssels (global in settings.json oder im Projekt in atlas.json) und die
+/// experimentellen Schlüssel für den Server, erzeugt von Tools/Update-ConfigDoc.ps1.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json (x-scope);
+/// nicht von Hand ändern. Ort jedes Schlüssels: global = %APPDATA%\Atlas\settings.json,
+/// Projekt = atlas.json. Gemischte Objekte stehen je Glied als "objekt.glied" da.
+/// Schlüssel mit x-scope "both" stehen in beiden Listen.</remarks>
+unit Atlas.Common.Configuration.Internals.ScopeData;
 
 interface
 
