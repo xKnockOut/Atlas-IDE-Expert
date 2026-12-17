@@ -1,25 +1,26 @@
-﻿unit Atlas.Common.Index.NameIndex;
-
-// Namensindex für die Import-Vorschläge der Vervollständigung (#617).
-//
-// Die Vervollständigung schlägt Symbole aus Units vor, die noch nicht in den
-// uses stehen. Statt bei jeder Anfrage alle Units und alle Symbole (bei
-// großen Projekten über 500.000) mit dem unscharfen Vergleich zu prüfen,
-// hält der Namensindex nur die importierbaren Symbole (interface, oberste
-// Ebene) in einer flachen Liste, Projekt-Units vor der Bibliothek.
-//
-// Zu jedem Namen gehört eine Zeichenmaske (Buchstaben, Ziffern, "_"). Ein
-// Treffer, ob Präfix, Teilwort oder Teilfolge, enthält alle Zeichen der
-// Anfrage; fehlt eines in der Maske, entfällt der teure Vergleich.
-//
-// Der Index ist ein unveränderlicher Schnappschuss (nur verwaltete Arrays):
-// Wer ihn kopiert, kann ihn ohne Sperre lesen, auch während ein neuer
-// aufgebaut wird. Generation sagt, zu welchem Stand des Index er gehört.
-//
-// TImportNames.Current hält einen Schnappschuss je Index und baut ihn neu,
-// wenn sich der Index geändert hat. Während der Index wächst (Aufbau beim
-// Start), ändert er sich ständig; große Schnappschüsse werden dann höchstens
-// einmal pro RebuildMs erneuert, damit nicht jede Anfrage neu aufbaut.
+﻿/// <summary>Namensindex der importierbaren Symbole für die Import-Vorschläge der Vervollständigung (#617).</summary>
+/// <remarks>
+/// Namensindex für die Import-Vorschläge der Vervollständigung (#617).
+///
+/// Die Vervollständigung schlägt Symbole aus Units vor, die noch nicht in den
+/// uses stehen. Statt bei jeder Anfrage alle Units und alle Symbole (bei
+/// großen Projekten über 500.000) mit dem unscharfen Vergleich zu prüfen,
+/// hält der Namensindex nur die importierbaren Symbole (interface, oberste
+/// Ebene) in einer flachen Liste, Projekt-Units vor der Bibliothek.
+///
+/// Zu jedem Namen gehört eine Zeichenmaske (Buchstaben, Ziffern, "_"). Ein
+/// Treffer, ob Präfix, Teilwort oder Teilfolge, enthält alle Zeichen der
+/// Anfrage; fehlt eines in der Maske, entfällt der teure Vergleich.
+///
+/// Der Index ist ein unveränderlicher Schnappschuss (nur verwaltete Arrays):
+/// Wer ihn kopiert, kann ihn ohne Sperre lesen, auch während ein neuer
+/// aufgebaut wird. Generation sagt, zu welchem Stand des Index er gehört.
+///
+/// TImportNames.Current hält einen Schnappschuss je Index und baut ihn neu,
+/// wenn sich der Index geändert hat. Während der Index wächst (Aufbau beim
+/// Start), ändert er sich ständig; große Schnappschüsse werden dann höchstens
+/// einmal pro RebuildMs erneuert, damit nicht jede Anfrage neu aufbaut.</remarks>
+unit Atlas.Common.Index.NameIndex;
 
 interface
 
@@ -48,6 +49,7 @@ type
     class function MaskOf(const AName: string): UInt64; static;
     /// <summary>Kann ein Name mit ANameMask zu einer Anfrage mit AQueryMask passen?</summary>
     class function MayMatch(ANameMask, AQueryMask: UInt64): Boolean; static; inline;
+    /// <summary>Zahl der importierbaren Einträge.</summary>
     function Count: Integer;
   end;
 

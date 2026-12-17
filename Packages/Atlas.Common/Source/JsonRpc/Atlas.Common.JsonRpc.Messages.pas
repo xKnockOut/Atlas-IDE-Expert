@@ -1,6 +1,7 @@
-﻿unit Atlas.Common.JsonRpc.Messages;
-
-// Aufbau von JSON-RPC-2.0-Nachrichten (Antwort, Fehlerantwort, Benachrichtigung).
+﻿/// <summary>Baut JSON-RPC-2.0-Nachrichten: Antwort, Fehlerantwort und Benachrichtigung.</summary>
+/// <remarks>
+/// Aufbau von JSON-RPC-2.0-Nachrichten (Antwort, Fehlerantwort, Benachrichtigung).</remarks>
+unit Atlas.Common.JsonRpc.Messages;
 
 interface
 

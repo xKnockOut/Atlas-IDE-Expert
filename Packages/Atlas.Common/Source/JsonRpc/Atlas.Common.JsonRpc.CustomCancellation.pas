@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.JsonRpc.CustomCancellation;
-
-// Abbruchsignal mit eigenem Grund: Wer eine Frist oder ein eigenes Abbruchkriterium
-// an eine Anfrage hängen will, beschreibt nur den Grund; das Token dazu baut dieses
-// Feature. So implementiert kein anderes Feature IJsonRpcCancellationToken selbst.
+﻿/// <summary>Baut ein Abbruchsignal aus einem eigenen Grund (Frist oder Kriterium), ohne dass andere Features das Token
+/// selbst umsetzen.</summary>
+/// <remarks>
+/// Abbruchsignal mit eigenem Grund: Wer eine Frist oder ein eigenes Abbruchkriterium
+/// an eine Anfrage hängen will, beschreibt nur den Grund; das Token dazu baut dieses
+/// Feature. So implementiert kein anderes Feature IJsonRpcCancellationToken selbst.</remarks>
+unit Atlas.Common.JsonRpc.CustomCancellation;
 
 interface
 

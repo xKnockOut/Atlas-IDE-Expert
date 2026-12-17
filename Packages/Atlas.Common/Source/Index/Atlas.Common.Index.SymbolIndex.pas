@@ -1,37 +1,39 @@
-﻿unit Atlas.Common.Index.SymbolIndex;
-
-// Threadsicherer Symbolindex im Speicher. Schlüssel sind Unit-Namen und
-// Dateinamen ohne Groß-/Kleinschreibung; Symbolnamen und Vorfahren werden
-// beim Hinzufügen einer Unit in Nachschlagetabellen eingetragen.
-//
-// Nachschlagetabellen: FindSymbols und Descendants
-// liefen sonst über alle Symbole aller Units. Mit eingelesener Bibliothek
-// (über 5000 Units) kostete jeder Aufruf mehrere Zehntel Sekunden; Prüfregeln
-// rufen ihn je Methode und Vorfahr auf, eine Datei brauchte so 30 s bis über
-// 200 s. Jetzt verweist je Name (und je Vorfahr ohne Unit-Präfix) eine Liste
-// auf Platz der Unit und Position des Symbols. Ersetzte oder entfernte Units
-// lassen ihre Verweise als tot zurück (Platz ohne Datei); überwiegen die
-// toten, werden die Tabellen neu aufgebaut.
-//
-// Speicherbudget (#185): Zeichenketten kommen in einen Pool. Übersteigt der
-// geschätzte Bedarf das Budget, werden zuerst Bibliotheks-Units kompakt
-// gehalten (nur interface-Symbole, ohne Verwendungen), dann die Verwendungen
-// der Projekt-Units ausgelagert (#492; sie bleiben im Cache auf der Platte),
-// zuletzt Projekt-Units kompakt gehalten. Die Verwendungen der Projekt-Units
-// gehen erst nach den Bibliotheken: Ohne sie lesen projektweite Regeln
-// (unused-public-member) jede Datei der Gruppe, und der Prüflauf staut sich
-// (Abbrüche in 2.0-stable). MemoryParts teilt
-// die Schätzung für das Fenster „Atlas-Server“ (#1356) in Projekt, Bibliothek
-// und Verwendungen; die Anteile laufen beim Hinzufügen und Entfernen mit.
-//
-// Heißer Pfad: Units liefert einen Schnappschuss, der bis zur nächsten Änderung gilt,
-// statt bei jedem Aufruf alle Units zu kopieren; UnavailableUnits nur die Units mit nicht geltenden
-// Zweigen. Das Einordnen der Zeichenketten in den Pool läuft außerhalb der Index-Sperre unter einer
-// eigenen, damit Leser nicht auf das Einlesen großer Units warten.
-//
-// Unit-Aliase: FindUnit führt einen Alias (WinTypes → Winapi.Windows) auf seine
-// Unit, wenn es keine Unit dieses Namens gibt. Die Vorgaben von Delphi gelten
-// immer, AddUnitAliases ergänzt die Aliase der geladenen Projekte.
+﻿/// <summary>Threadsicherer Symbolindex im Speicher mit Nachschlagetabellen für Units, Dateien, Symbolnamen und
+/// Vorfahren.</summary>
+/// <remarks>
+/// Threadsicherer Symbolindex im Speicher. Schlüssel sind Unit-Namen und
+/// Dateinamen ohne Groß-/Kleinschreibung; Symbolnamen und Vorfahren werden
+/// beim Hinzufügen einer Unit in Nachschlagetabellen eingetragen.
+///
+/// Nachschlagetabellen: FindSymbols und Descendants
+/// liefen sonst über alle Symbole aller Units. Mit eingelesener Bibliothek
+/// (über 5000 Units) kostete jeder Aufruf mehrere Zehntel Sekunden; Prüfregeln
+/// rufen ihn je Methode und Vorfahr auf, eine Datei brauchte so 30 s bis über
+/// 200 s. Jetzt verweist je Name (und je Vorfahr ohne Unit-Präfix) eine Liste
+/// auf Platz der Unit und Position des Symbols. Ersetzte oder entfernte Units
+/// lassen ihre Verweise als tot zurück (Platz ohne Datei); überwiegen die
+/// toten, werden die Tabellen neu aufgebaut.
+///
+/// Speicherbudget (#185): Zeichenketten kommen in einen Pool. Übersteigt der
+/// geschätzte Bedarf das Budget, werden zuerst Bibliotheks-Units kompakt
+/// gehalten (nur interface-Symbole, ohne Verwendungen), dann die Verwendungen
+/// der Projekt-Units ausgelagert (#492; sie bleiben im Cache auf der Platte),
+/// zuletzt Projekt-Units kompakt gehalten. Die Verwendungen der Projekt-Units
+/// gehen erst nach den Bibliotheken: Ohne sie lesen projektweite Regeln
+/// (unused-public-member) jede Datei der Gruppe, und der Prüflauf staut sich
+/// (Abbrüche in 2.0-stable). MemoryParts teilt
+/// die Schätzung für das Fenster „Atlas-Server“ (#1356) in Projekt, Bibliothek
+/// und Verwendungen; die Anteile laufen beim Hinzufügen und Entfernen mit.
+///
+/// Heißer Pfad: Units liefert einen Schnappschuss, der bis zur nächsten Änderung gilt,
+/// statt bei jedem Aufruf alle Units zu kopieren; UnavailableUnits nur die Units mit nicht geltenden
+/// Zweigen. Das Einordnen der Zeichenketten in den Pool läuft außerhalb der Index-Sperre unter einer
+/// eigenen, damit Leser nicht auf das Einlesen großer Units warten.
+///
+/// Unit-Aliase: FindUnit führt einen Alias (WinTypes → Winapi.Windows) auf seine
+/// Unit, wenn es keine Unit dieses Namens gibt. Die Vorgaben von Delphi gelten
+/// immer, AddUnitAliases ergänzt die Aliase der geladenen Projekte.</remarks>
+unit Atlas.Common.Index.SymbolIndex;
 
 interface
 
@@ -79,20 +81,34 @@ type
     FFileSlots: TDictionary<string, Integer>;
     FLiveRefs: Integer;
     FDeadRefs: Integer;
+    /// <summary>Hängt in ATable unter AKey einen Verweis (Platz ASlot, Symbol APosition) an; legt die Liste beim ersten
+    /// Verweis an.</summary>
     class procedure AddRef(ATable: TSymbolTable; const AKey: string; ASlot, APosition: Integer); static;
+    /// <summary>Fundstellen der Verweise unter AKey in ATable; Verweise auf ersetzte oder entfernte Units fallen weg.
+    /// nil, wenn AKey fehlt.</summary>
     function Locations(ATable: TSymbolTable; const AKey: string): TArray<TSymbolLocation>;
   public
+    /// <summary>Leere Tabellen ohne Plätze.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Leert Tabellen und Plätze; LiveRefs und DeadRefs werden 0.</summary>
     procedure Clear;
     /// <summary>Trägt die Symbole von AUnit (Dateischlüssel AKey) auf einem neuen Platz ein.</summary>
     procedure Add(const AKey: string; const AUnit: TUnitIndex);
     /// <summary>Macht die Verweise der Unit AKey tot.</summary>
     procedure Drop(const AKey: string);
+    /// <summary>Fundstellen der Symbole mit dem Namen AKey (groß); nil, wenn keine.</summary>
     function ByName(const AKey: string): TArray<TSymbolLocation>;
+    /// <summary>Fundstellen der Typen mit dem Vorfahren AKey (groß, ohne Unit-Präfix und Typargumente); nil, wenn
+    /// keine.</summary>
     function ByAncestor(const AKey: string): TArray<TSymbolLocation>;
+    /// <summary>Gibt es ein lebendes Symbol mit dem Namen AKey (groß), auf das AMatch zutrifft? Bricht beim ersten
+    /// Treffer ab.</summary>
     function HasName(const AKey: string; const AMatch: TSymbolMatch): Boolean;
+    /// <summary>Zahl der Verweise auf aktuelle Units.</summary>
     property LiveRefs: Integer read FLiveRefs;
+    /// <summary>Zahl der Verweise auf ersetzte oder entfernte Units; sie bleiben bis zum Neubau der Tabellen
+    /// liegen.</summary>
     property DeadRefs: Integer read FDeadRefs;
   end;
 
@@ -145,7 +161,11 @@ type
     FAliases: TArray<TPair<string, string>>;
     // Gründe fehlender Units (#2993); der Builder trägt sie ein, IIndexGaps leitet hierher weiter.
     FGaps: IIndexGaps;
+    /// <summary>Legt AUnit unter dem Dateischlüssel AKey ab: Namenstabelle, Unit-Name (die vorrangige Datei gewinnt),
+    /// Zähler, Verweistabellen; erhöht Generation. Nur unter FLock; AKey darf noch nicht abgelegt sein.</summary>
     procedure AddLocked(const AKey: string; const AUnit: TUnitIndex);
+    /// <summary>Verkleinert Units, solange das Budget überschritten ist: erst Bibliotheken kompakt, dann Verwendungen
+    /// der Projekt-Units auslagern, dann Projekt-Units kompakt. Ohne Überschreitung nichts. Nur unter FLock.</summary>
     procedure ShrinkLocked;
     /// <summary>Verkleinert die Unit AKey im Durchgang APass: 0 Bibliothek kompakt halten, 1 Verwendungen der
     /// Projekt-Units auslagern, 2 Projekt-Units kompakt halten.</summary>
@@ -160,31 +180,56 @@ type
     /// <summary>Baut die Tabellen neu, wenn die toten Verweise überwiegen.</summary>
     procedure CleanRefsLocked;
   public
+    /// <summary>Leerer Index ohne Budget (0 = unbegrenzt) mit den Unit-Aliasen von Delphi; Generation beginnt je
+    /// Instanz eindeutig.</summary>
     constructor Create;
     destructor Destroy; override;
     { ISymbolIndex }
+    /// <inheritdoc/>
     procedure AddUnit(const AUnit: TUnitIndex);
+    /// <inheritdoc/>
     function AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
+    /// <inheritdoc/>
     procedure RemoveFile(const AFileName: string);
+    /// <inheritdoc/>
     function FindUnit(const AUnitName: string; out AUnit: TUnitIndex): Boolean;
+    /// <inheritdoc/>
     procedure AddUnitAliases(const AAliases: TArray<TPair<string, string>>);
+    /// <inheritdoc/>
     function FindFile(const AFileName: string; out AUnit: TUnitIndex): Boolean;
+    /// <inheritdoc/>
     function FindSymbols(const AName: string): TArray<TSymbolLocation>;
+    /// <inheritdoc/>
     function HasSymbol(const AName: string; const AMatch: TSymbolMatch): Boolean;
+    /// <inheritdoc/>
     function Descendants(const ATypeName: string): TArray<TSymbolLocation>;
+    /// <inheritdoc/>
     function Units: TArray<TUnitIndex>;
+    /// <inheritdoc/>
     function UnavailableUnits: TArray<TUnitIndex>;
+    /// <inheritdoc/>
     function UnitCount: Integer;
+    /// <inheritdoc/>
     function SymbolCount: Integer;
+    /// <inheritdoc/>
     function MemoryBytes: Int64;
+    /// <inheritdoc/>
     function MemoryParts: TIndexMemoryParts;
+    /// <inheritdoc/>
     function CompactCount: Integer;
+    /// <inheritdoc/>
     function OffloadedCount: Integer;
+    /// <inheritdoc/>
     procedure SetBudget(ABytes: Int64);
+    /// <inheritdoc/>
     function Budget: Int64;
+    /// <inheritdoc/>
     function Generation: Int64;
+    /// <inheritdoc/>
     function UsageCount(const AName: string): Integer;
+    /// <inheritdoc/>
     function UsageFiles(const AName: string): TArray<string>;
+    /// <inheritdoc/>
     function UsagesCounted(const AFileName: string): Boolean;
     /// <summary>Antwort auf Declared(X) in {$IF} (#847) über AIndex: X steht als Symbol ohne umgebenden Typ im
     /// Index. Server, MCP und --check melden sie beim Präprozessor an, sonst bleibt Declared(X) unbekannt und

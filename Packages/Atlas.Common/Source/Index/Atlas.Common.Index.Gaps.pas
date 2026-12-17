@@ -1,22 +1,24 @@
-﻿unit Atlas.Common.Index.Gaps;
-
-// Lücken im Symbolindex (#2993): Warum eine Unit aus einer uses-Liste im Index fehlt oder nur lückenhaft gelesen
-// wurde. Viele Prüfregeln schweigen, solange eine Unit aus uses nicht im Index steht; ohne den Grund ist das
-// unsichtbar. Der Builder (Atlas.Common.Index.Builder) trägt den Grund beim Fehlschlag ein, der Index hält die
-// Einträge so lange wie sich selbst (TSymbolIndex implementiert IIndexGaps), und Atlas.Common.Index.Coverage
-// wertet sie zusammen mit den uses-Listen aus.
-//
-// Die Gründe:
-// - NotOnPaths: keine .pas-Datei auf den Such- und Bibliothekspfaden.
-// - CompiledOnly: nur kompiliert vorhanden (.dcu), Detail nennt die Endung.
-// - Excluded: die Datei ist da, steht aber unter index.exclude, Detail nennt das Muster.
-// - ParseError: die Unit steht im Index, ließ sich aber nicht fehlerfrei lesen (Zeile des ersten Fehlers) oder
-//   nicht öffnen (Zeile 0).
-// - InactiveBranch: wird nur in einem inaktiven {$IFDEF}-Zweig eingebunden; der Builder folgt ihr nicht.
-// - Building: der Aufbau läuft noch, die Unit kann noch dazukommen.
-//
-// Welcher Grund gilt, wenn der Auflöser nichts findet, entscheidet die Probe (TUnitGapProbe), die der Host dem
-// Builder gibt; ohne sie gilt NotOnPaths.
+﻿/// <summary>Gründe für Lücken im Symbolindex (#2993): warum eine Unit aus einer uses-Liste fehlt oder nur lückenhaft
+/// gelesen wurde.</summary>
+/// <remarks>
+/// Lücken im Symbolindex (#2993): Warum eine Unit aus einer uses-Liste im Index fehlt oder nur lückenhaft gelesen
+/// wurde. Viele Prüfregeln schweigen, solange eine Unit aus uses nicht im Index steht; ohne den Grund ist das
+/// unsichtbar. Der Builder (Atlas.Common.Index.Builder) trägt den Grund beim Fehlschlag ein, der Index hält die
+/// Einträge so lange wie sich selbst (TSymbolIndex implementiert IIndexGaps), und Atlas.Common.Index.Coverage
+/// wertet sie zusammen mit den uses-Listen aus.
+///
+/// Die Gründe:
+/// - NotOnPaths: keine .pas-Datei auf den Such- und Bibliothekspfaden.
+/// - CompiledOnly: nur kompiliert vorhanden (.dcu), Detail nennt die Endung.
+/// - Excluded: die Datei ist da, steht aber unter index.exclude, Detail nennt das Muster.
+/// - ParseError: die Unit steht im Index, ließ sich aber nicht fehlerfrei lesen (Zeile des ersten Fehlers) oder
+///   nicht öffnen (Zeile 0).
+/// - InactiveBranch: wird nur in einem inaktiven {$IFDEF}-Zweig eingebunden; der Builder folgt ihr nicht.
+/// - Building: der Aufbau läuft noch, die Unit kann noch dazukommen.
+///
+/// Welcher Grund gilt, wenn der Auflöser nichts findet, entscheidet die Probe (TUnitGapProbe), die der Host dem
+/// Builder gibt; ohne sie gilt NotOnPaths.</remarks>
+unit Atlas.Common.Index.Gaps;
 
 interface
 
@@ -36,6 +38,8 @@ type
     Detail: string;
     /// <summary>Zeile (ab 1) des ersten Parserfehlers bei ParseError; 0 ohne Angabe.</summary>
     Line: Integer;
+    /// <summary>Lücke der Unit AUnitName mit Grund AReason, Ergänzung ADetail und Zeile ALine des
+    /// Parserfehlers.</summary>
     class function Make(const AUnitName: string; AReason: TIndexGapReason; const ADetail: string = '';
       ALine: Integer = 0): TIndexGap; static;
   end;
@@ -50,7 +54,9 @@ type
     ['{7B3E91A4-5C2D-4F68-9A1E-D4B80C6F2E37}']
     /// <summary>Trägt AGap ein; ein früherer Eintrag derselben Unit wird ersetzt.</summary>
     procedure Note(const AGap: TIndexGap);
+    /// <summary>Eintrag zur Unit AUnitName (ohne Groß-/Kleinschreibung); False ohne.</summary>
     function TryGet(const AUnitName: string; out AGap: TIndexGap): Boolean;
+    /// <summary>Vergisst den Eintrag zur Unit, z. B. wenn sie inzwischen im Index steht.</summary>
     procedure Forget(const AUnitName: string);
     /// <summary>Vergisst alle Einträge.</summary>
     procedure Clear;
@@ -59,7 +65,9 @@ type
     /// <summary>Ein Aufbau beginnt bzw. endet (mehrere Projekte einer Gruppe teilen den Index und bauen
     /// gleichzeitig auf): Solange einer läuft, kann eine fehlende Unit noch kommen.</summary>
     procedure BeginBuild;
+    /// <summary>Ein Aufbau aus BeginBuild ist zu Ende.</summary>
     procedure EndBuild;
+    /// <summary>Mindestens ein Aufbau läuft.</summary>
     function Building: Boolean;
   end;
 
@@ -69,15 +77,24 @@ type
     FLock: TObject;
     FBuilds: Integer;
   public
+    /// <summary>Ohne Einträge und ohne laufenden Aufbau.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Note(const AGap: TIndexGap);
+    /// <inheritdoc/>
     function TryGet(const AUnitName: string; out AGap: TIndexGap): Boolean;
+    /// <inheritdoc/>
     procedure Forget(const AUnitName: string);
+    /// <inheritdoc/>
     procedure Clear;
+    /// <inheritdoc/>
     function All: TArray<TIndexGap>;
+    /// <inheritdoc/>
     procedure BeginBuild;
+    /// <inheritdoc/>
     procedure EndBuild;
+    /// <inheritdoc/>
     function Building: Boolean;
   end;
 

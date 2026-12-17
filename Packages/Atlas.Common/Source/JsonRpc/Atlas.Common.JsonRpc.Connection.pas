@@ -1,24 +1,26 @@
-﻿unit Atlas.Common.JsonRpc.Connection;
-
-// Nachrichtenschleife einer Verbindung.
-//
-//   Lese-Thread      liest Nachrichten vom Transport, führt $/cancelRequest sofort
-//                    aus, gibt Antworten auf eigene wartende Anfragen an Outgoing
-//                    (#2620) und stellt alle übrigen Nachrichten in den Posteingang.
-//   Run (Aufrufer)   verarbeitet den Posteingang der Reihe nach: Benachrichtigungen
-//                    und normale Anfragen laufen hier, damit z. B. didChange in
-//                    der gesendeten Reihenfolge ankommt.
-//   Worker           nebenläufige Anfragen laufen im Thread-Pool und antworten
-//                    selbst; der Transport schreibt threadsicher.
-//
-// Schließt die Gegenseite die Verbindung (EJsonRpcPeerClosed beim Schreiben, etwa
-// weil die IDE beendet wurde), ist das kein Fehler, sondern das Ende der
-// Verbindung: Die Schleife endet wie bei geschlossener Eingabe, offene Anfragen
-// werden abgebrochen und ihre Antworten verworfen.
-//
-// Zustand, der nur im Thread von Run geändert werden darf (z. B. Neuladen eines
-// Arbeitsbereichs), stellen andere Threads über Queue in die Schleife
-//.
+﻿/// <summary>Nachrichtenschleife einer JSON-RPC-Verbindung mit Lese-Thread, Posteingang und Verteilung an den
+/// Dispatcher.</summary>
+/// <remarks>
+/// Nachrichtenschleife einer Verbindung.
+///
+///   Lese-Thread      liest Nachrichten vom Transport, führt $/cancelRequest sofort
+///                    aus, gibt Antworten auf eigene wartende Anfragen an Outgoing
+///                    (#2620) und stellt alle übrigen Nachrichten in den Posteingang.
+///   Run (Aufrufer)   verarbeitet den Posteingang der Reihe nach: Benachrichtigungen
+///                    und normale Anfragen laufen hier, damit z. B. didChange in
+///                    der gesendeten Reihenfolge ankommt.
+///   Worker           nebenläufige Anfragen laufen im Thread-Pool und antworten
+///                    selbst; der Transport schreibt threadsicher.
+///
+/// Schließt die Gegenseite die Verbindung (EJsonRpcPeerClosed beim Schreiben, etwa
+/// weil die IDE beendet wurde), ist das kein Fehler, sondern das Ende der
+/// Verbindung: Die Schleife endet wie bei geschlossener Eingabe, offene Anfragen
+/// werden abgebrochen und ihre Antworten verworfen.
+///
+/// Zustand, der nur im Thread von Run geändert werden darf (z. B. Neuladen eines
+/// Arbeitsbereichs), stellen andere Threads über Queue in die Schleife
+/// .</remarks>
+unit Atlas.Common.JsonRpc.Connection;
 
 interface
 
@@ -52,13 +54,21 @@ type
     FOnLoopEnded: TProc;
     FUnfinishedWork: Boolean;
     FOutgoing: IJsonRpcOutgoing;
+    /// <summary>Posteingang des laufenden Run (unter FInboxLock gelesen); nil ohne Schleife.</summary>
     function LockedInbox: IInterface;
+    /// <summary>Setzt den Posteingang unter FInboxLock (nil beim Ende von Run).</summary>
     procedure SetInbox(const AInbox: IInterface);
+    /// <summary>Führt eine eingereihte Arbeit aus; Ausnahmen gehen an ReportError.</summary>
     procedure RunWork(const AWork: TProc);
+    /// <summary>Meldet AError an OnError; eine geschlossene Gegenseite beendet stattdessen die Schleife. Nur aus dem
+    /// Thread von Run.</summary>
     procedure ReportError(const AError: Exception);
+    /// <summary>Meldet AText als EJsonRpcTransportError über ReportError.</summary>
     procedure ReportProblem(const AText: string);
     /// <summary>Schreibt AMessage und gibt sie frei; hat die Gegenseite geschlossen, endet die Schleife.</summary>
     procedure Send(AMessage: TJSONObject);
+    /// <summary>Verteilt AMessage über den Dispatcher (AQueueMs: Wartezeit im Posteingang) und sendet die Antwort;
+    /// Fehler von Benachrichtigungen gehen an ReportError.</summary>
     procedure Process(const AMessage: TJSONObject; AQueueMs: Int64);
     /// <summary>Antwortet aus Workern; hat die Gegenseite geschlossen, wird die Antwort verworfen und die Schleife
     /// über AInbox beendet.</summary>
@@ -92,6 +102,7 @@ type
     function QueueBehind(const AWork: TProc): Boolean;
     /// <summary>Wird aus der Schleife und aus Worker-Threads aufgerufen.</summary>
     property OnError: TJsonRpcErrorEvent read FOnError write FOnError;
+    /// <summary>So lange wartet Run beim Beenden auf laufende nebenläufige Anfragen, in Millisekunden.</summary>
     property WorkTimeout: Cardinal read FWorkTimeout write FWorkTimeout;
     /// <summary>True, wenn Run beim Ende nach WorkTimeout noch laufende nebenläufige Anfragen hatte
     ///. Deren Handler können noch auf Objekte des Aufrufers zugreifen; er darf sie dann

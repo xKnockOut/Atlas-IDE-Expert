@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Index.Contract;
-
-// Contract des Platform-Features Index: Verzeichnis aller Deklarationen im
-// Projekt und in den referenzierten Bibliotheksquellen.
-//
-// - Je Unit ein TUnitIndex mit Symbolen, uses-Listen, Zeitstempel und Hash.
-// - ISymbolIndex ist threadsicher; der Aufbau läuft im Hintergrund, Abfragen
-//   (Namensauflösung, Symbolsuche, MCP) lesen jederzeit.
-// - Dateizugriffe laufen über IIndexFileSystem, damit Tests ohne Platte
-//   auskommen.
+﻿/// <summary>Contract des Platform-Features Index: Symbole, Units, ISymbolIndex und der Dateizugriff
+/// IIndexFileSystem.</summary>
+/// <remarks>
+/// Contract des Platform-Features Index: Verzeichnis aller Deklarationen im
+/// Projekt und in den referenzierten Bibliotheksquellen.
+///
+/// - Je Unit ein TUnitIndex mit Symbolen, uses-Listen, Zeitstempel und Hash.
+/// - ISymbolIndex ist threadsicher; der Aufbau läuft im Hintergrund, Abfragen
+///   (Namensauflösung, Symbolsuche, MCP) lesen jederzeit.
+/// - Dateizugriffe laufen über IIndexFileSystem, damit Tests ohne Platte
+///   auskommen.</remarks>
+unit Atlas.Common.Index.Contract;
 
 interface
 
@@ -289,6 +291,8 @@ type
     /// einer Gruppe hängen so nicht davon ab, wer zuletzt einträgt. AKeep läuft unter der Sperre des Index und
     /// darf ihn nicht ändern.</summary>
     function AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
+    /// <summary>Entfernt die Unit der Datei AFileName samt ihren Symbolen und Verwendungen; unbekannte Dateien werden
+    /// übergangen.</summary>
     procedure RemoveFile(const AFileName: string);
     /// <summary>Unit mit dem Namen AUnitName; ein Unit-Alias (WinTypes) führt auf seine Unit, wenn keine Unit
     /// so heißt.</summary>
@@ -296,6 +300,7 @@ type
     /// <summary>Ergänzt Unit-Aliase (Name → Unit, DCC_UnitAlias eines Projekts) vor den bisherigen; die Vorgaben
     /// von Delphi kennt der Index von Anfang an.</summary>
     procedure AddUnitAliases(const AAliases: TArray<TPair<string, string>>);
+    /// <summary>Unit der Datei AFileName (ohne Groß-/Kleinschreibung); False ohne.</summary>
     function FindFile(const AFileName: string; out AUnit: TUnitIndex): Boolean;
     /// <summary>Alle Symbole mit diesem Namen (ohne Groß-/Kleinschreibung).</summary>
     function FindSymbols(const AName: string): TArray<TSymbolLocation>;
@@ -310,7 +315,9 @@ type
     /// <summary>Nur die Units mit Deklarationen aus nicht geltenden Zweigen (#476); meist wenige, für die
     /// Vervollständigung.</summary>
     function UnavailableUnits: TArray<TUnitIndex>;
+    /// <summary>Zahl der Units im Index.</summary>
     function UnitCount: Integer;
+    /// <summary>Zahl der Symbole aller Units.</summary>
     function SymbolCount: Integer;
     /// <summary>Geschätzter Speicherbedarf der Einträge in Byte.</summary>
     function MemoryBytes: Int64;
@@ -323,6 +330,7 @@ type
     /// <summary>Obergrenze in Byte; 0 = unbegrenzt. Wird sie überschritten, hält der Index
     /// zuerst Bibliotheks-, dann Projekt-Units kompakt.</summary>
     procedure SetBudget(ABytes: Int64);
+    /// <summary>Obergrenze aus SetBudget in Byte; 0 = unbegrenzt.</summary>
     function Budget: Int64;
     /// <summary>Zählt jede Änderung am Index hoch; abgeleitete Strukturen (Namensindex, #617)
     /// erkennen daran, dass sie neu aufgebaut werden müssen.</summary>
@@ -351,7 +359,10 @@ type
     ['{2F6C8B93-1E4D-4A75-9C02-B7E5D3A86F14}']
     /// <summary>Zeitstempel der Datei; False, wenn sie fehlt.</summary>
     function FileStamp(const AFileName: string; out AStamp: Int64): Boolean;
+    /// <summary>Text der Datei mit erkannter Kodierung; False und '', wenn sie fehlt oder nicht lesbar ist.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Schreibt AText als UTF-8 mit BOM, ohne dass ein Leser einen halben Stand sieht; False bei einem
+    /// Fehler.</summary>
     function WriteText(const AFileName, AText: string): Boolean;
     /// <summary>Binärer Inhalt (Index-Cache, #617); False, wenn die Datei fehlt.</summary>
     function ReadBytes(const AFileName: string; out ABytes: TBytes): Boolean;
@@ -371,6 +382,7 @@ type
   TFileChange = record
     FileName: string;
     Kind: TFileChangeKind;
+    /// <summary>Änderung AKind an der Datei AFileName.</summary>
     constructor Create(const AFileName: string; AKind: TFileChangeKind);
   end;
 
@@ -397,7 +409,9 @@ type
   /// und liefert False bei Abbruch; Leave gibt sie wieder frei.</summary>
   IIndexTurn = interface
     ['{4A7E2C91-5B38-4F06-9D1A-E3C6B8F0A217}']
+    /// <summary>Wartet, bis die Stufe AStage dran ist; False, wenn ACancelled vorher True liefert.</summary>
     function Enter(AStage: TIndexStage; const ACancelled: TIndexCancelled): Boolean;
+    /// <summary>Gibt die betretene Stufe wieder frei.</summary>
     procedure Leave;
   end;
 

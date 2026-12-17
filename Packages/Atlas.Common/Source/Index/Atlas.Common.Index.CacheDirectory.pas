@@ -1,33 +1,35 @@
-﻿unit Atlas.Common.Index.CacheDirectory;
-
-// Cache-Ordner auf der Platte (#184, #492):
-// - Ablage: <Wurzel>\Index\<IDE-Version>\<Projekt-Hash>\index-<Format>.atlasidx,
-//   der Bibliotheks-Index getrennt unter <Wurzel>\Index\<IDE-Version>\Bibliothek\
-//   <Hash>\index-<Format>.atlasidx. Die Wurzel ist %LOCALAPPDATA%\Atlas.
-// - Die Formatversion im Dateinamen trennt Server verschiedener Atlas-Versionen:
-//   Laufen etwa ein installierter und ein neuer Server nebeneinander, schrieben
-//   sie sonst abwechselnd dieselbe Datei, und jeder verwarf beim nächsten Start
-//   den Cache des anderen („Formatversion 27 statt 29“) und baute alles neu auf.
-//   Caches ohne Format im Namen (index.atlasidx) zählen beim Aufräumen mit.
-// - Sperre je Cache-Datei über "<cache>.lock", offen gehalten ohne Mitbenutzung.
-//   Öffnen mehrere Serverinstanzen dasselbe Projekt, schreibt nur die erste den
-//   Cache; die anderen lesen ihn nur.
-// - Ein Name je Projektschlüssel, gleich für LSP- und MCP-Modus (#62).
-// - Aufräumen auf eine Höchstgröße, älteste Caches zuerst; Caches im alten
-//   Format (index-*.json direkt in der Wurzel) zählen mit und gehen zuerst.
-// - Leeren auf Wunsch (Kommandozeile --clear-cache, Befehl „Index löschen“).
-// - Verwaiste Caches löschen (index.removeOrphans): Neben jedem Projekt-Cache
-//   steht in projekt.txt die Projektdatei (ohne Projektdatei der Arbeitsordner).
-//   Fehlt sie, gelten die Projekt-Units aus dem Cache als Herkunft; die erste
-//   noch vorhandene wird als projekt.txt nachgetragen, damit der Cache nur
-//   einmal gelesen wird. Existiert nichts mehr davon, geht der Cache. Liegt die
-//   Herkunft auf einem Laufwerk, das gerade fehlt (USB, Netz), bleibt er.
-//   Caches im alten Format (index-*.json) liest keine Version mehr; sie gehen
-//   immer. Ebenso die Datei des letzten Builds, wenn ihr Projekt fehlt.
-// - Ungenutzte Caches löschen (index.cacheMaxAgeDays): Jedes Laden eines
-//   Projekts erneuert benutzt.stamp neben Projekt- und Bibliotheks-Cache; als
-//   letzte Benutzung gilt der jüngere Zeitpunkt von Cache und Marke. Dieselbe
-//   Zeit ordnet auch das Aufräumen nach Größe.
+﻿/// <summary>Ablage der Index-Caches auf der Platte (#184, #492): Ordner je IDE-Version und Projekt, Dateinamen mit
+/// Formatversion.</summary>
+/// <remarks>
+/// Cache-Ordner auf der Platte (#184, #492):
+/// - Ablage: &lt;Wurzel&gt;\Index\&lt;IDE-Version&gt;\&lt;Projekt-Hash&gt;\index-&lt;Format&gt;.atlasidx,
+///   der Bibliotheks-Index getrennt unter &lt;Wurzel&gt;\Index\&lt;IDE-Version&gt;\Bibliothek\
+///   &lt;Hash&gt;\index-&lt;Format&gt;.atlasidx. Die Wurzel ist %LOCALAPPDATA%\Atlas.
+/// - Die Formatversion im Dateinamen trennt Server verschiedener Atlas-Versionen:
+///   Laufen etwa ein installierter und ein neuer Server nebeneinander, schrieben
+///   sie sonst abwechselnd dieselbe Datei, und jeder verwarf beim nächsten Start
+///   den Cache des anderen („Formatversion 27 statt 29“) und baute alles neu auf.
+///   Caches ohne Format im Namen (index.atlasidx) zählen beim Aufräumen mit.
+/// - Sperre je Cache-Datei über "&lt;cache&gt;.lock", offen gehalten ohne Mitbenutzung.
+///   Öffnen mehrere Serverinstanzen dasselbe Projekt, schreibt nur die erste den
+///   Cache; die anderen lesen ihn nur.
+/// - Ein Name je Projektschlüssel, gleich für LSP- und MCP-Modus (#62).
+/// - Aufräumen auf eine Höchstgröße, älteste Caches zuerst; Caches im alten
+///   Format (index-*.json direkt in der Wurzel) zählen mit und gehen zuerst.
+/// - Leeren auf Wunsch (Kommandozeile --clear-cache, Befehl „Index löschen“).
+/// - Verwaiste Caches löschen (index.removeOrphans): Neben jedem Projekt-Cache
+///   steht in projekt.txt die Projektdatei (ohne Projektdatei der Arbeitsordner).
+///   Fehlt sie, gelten die Projekt-Units aus dem Cache als Herkunft; die erste
+///   noch vorhandene wird als projekt.txt nachgetragen, damit der Cache nur
+///   einmal gelesen wird. Existiert nichts mehr davon, geht der Cache. Liegt die
+///   Herkunft auf einem Laufwerk, das gerade fehlt (USB, Netz), bleibt er.
+///   Caches im alten Format (index-*.json) liest keine Version mehr; sie gehen
+///   immer. Ebenso die Datei des letzten Builds, wenn ihr Projekt fehlt.
+/// - Ungenutzte Caches löschen (index.cacheMaxAgeDays): Jedes Laden eines
+///   Projekts erneuert benutzt.stamp neben Projekt- und Bibliotheks-Cache; als
+///   letzte Benutzung gilt der jüngere Zeitpunkt von Cache und Marke. Dieselbe
+///   Zeit ordnet auch das Aufräumen nach Größe.</remarks>
+unit Atlas.Common.Index.CacheDirectory;
 
 interface
 

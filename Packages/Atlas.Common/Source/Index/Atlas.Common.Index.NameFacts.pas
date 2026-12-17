@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Index.NameFacts;
-
-// Antworten, die nur vom Index und einem Namen abhängen ("gibt es eine Property
-// Count ohne write?", "ist TKurz ein Alias auf string[8]?"), über alle Units
-// eines Arbeitsbereichs hinweg merken. Die Regeln fragten sie sonst je Unit
-// neu, bei häufigen Namen gegen Tausende Treffer. Gilt für genau eine Fassung
-// des Index: ISymbolIndex.Generation ist je Instanz eindeutig und zählt jede
-// Änderung hoch, ein anderer Stand leert den Vorrat. Der Arbeitsbereich besitzt
-// den Vorrat und reicht ihn über TRuleContext.NameFacts weiter; ohne ihn (Tests,
-// einzelne Prüfung) rechnen die Regeln jedes Mal. Threadsicher.
+﻿/// <summary>Merkt Antworten, die nur vom Index und einem Namen abhängen, für alle Units eines Arbeitsbereichs je
+/// Fassung des Index.</summary>
+/// <remarks>
+/// Antworten, die nur vom Index und einem Namen abhängen ("gibt es eine Property
+/// Count ohne write?", "ist TKurz ein Alias auf string[8]?"), über alle Units
+/// eines Arbeitsbereichs hinweg merken. Die Regeln fragten sie sonst je Unit
+/// neu, bei häufigen Namen gegen Tausende Treffer. Gilt für genau eine Fassung
+/// des Index: ISymbolIndex.Generation ist je Instanz eindeutig und zählt jede
+/// Änderung hoch, ein anderer Stand leert den Vorrat. Der Arbeitsbereich besitzt
+/// den Vorrat und reicht ihn über TRuleContext.NameFacts weiter; ohne ihn (Tests,
+/// einzelne Prüfung) rechnen die Regeln jedes Mal. Threadsicher.</remarks>
+unit Atlas.Common.Index.NameFacts;
 
 interface
 
@@ -23,8 +25,10 @@ type
     FGeneration: Int64;
     FValues: TDictionary<string, Integer>;
   public
+    /// <summary>Leerer Vorrat.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Lookup(const AIndex: ISymbolIndex; const AKey: string; const ACompute: TFunc<Integer>): Integer;
     /// <summary>Wie Lookup über AFacts; ohne Vorrat oder ohne Index rechnet ACompute jedes Mal.</summary>
     class function Get(const AFacts: IIndexNameFacts; const AIndex: ISymbolIndex; const AKey: string;

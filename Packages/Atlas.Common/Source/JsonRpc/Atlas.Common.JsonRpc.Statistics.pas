@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.JsonRpc.Statistics;
-
-// Antwortzeiten je Methode für den Status-Befehl (#28). Der Dispatcher misst
-// jede Anfrage, auch nebenläufige aus Worker-Threads; daher threadsicher.
-// Dazu ein Ringpuffer der letzten Anfragen für den Fehlerbericht (#108): nur
-// Methode, Zeit, Dauer und Ergebnisstatus, nie Parameter oder Ergebnisse.
+﻿/// <summary>Antwortzeiten je Methode für den Status-Befehl (#28) und ein Ringpuffer der letzten Anfragen für den
+/// Fehlerbericht.</summary>
+/// <remarks>
+/// Antwortzeiten je Methode für den Status-Befehl (#28). Der Dispatcher misst
+/// jede Anfrage, auch nebenläufige aus Worker-Threads; daher threadsicher.
+/// Dazu ein Ringpuffer der letzten Anfragen für den Fehlerbericht (#108): nur
+/// Methode, Zeit, Dauer und Ergebnisstatus, nie Parameter oder Ergebnisse.</remarks>
+unit Atlas.Common.JsonRpc.Statistics;
 
 interface
 
@@ -19,11 +21,14 @@ type
     TotalMs: Int64;
     MaxMs: Int64;
     Failed: Integer;
+    /// <summary>Mittlere Dauer in Millisekunden; 0 ohne Anfragen.</summary>
     function AverageMs: Double;
   end;
 
   IJsonRpcStatistics = interface
     ['{4B7C2A10-8E55-4F3B-9B1E-6A0D2C1F7E21}']
+    /// <summary>Zählt eine Anfrage von AMethod mit ihrer Dauer (AFailed: als Fehler) und trägt sie in den Ringpuffer
+    /// ein.</summary>
     procedure Add(const AMethod: string; AElapsedMs: Int64; AFailed: Boolean);
     /// <summary>Stand aller Methoden, langsamste im Mittel zuerst.</summary>
     function Snapshot: TArray<TMethodStatistics>;
@@ -43,10 +48,14 @@ type
     FRecentNext: Integer;
     FRecentCount: Integer;
   public
+    /// <summary>Ohne Anfragen.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Add(const AMethod: string; AElapsedMs: Int64; AFailed: Boolean);
+    /// <inheritdoc/>
     function Snapshot: TArray<TMethodStatistics>;
+    /// <inheritdoc/>
     function Recent: TArray<TRecentRequest>;
   end;
 

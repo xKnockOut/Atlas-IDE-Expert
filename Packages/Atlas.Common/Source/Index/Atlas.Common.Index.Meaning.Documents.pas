@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Index.Meaning.Documents;
-
-// Dokumente der Suche nach Bedeutung (#2294) aus dem Syntaxbaum einer Unit: eines je Routine mit Rumpf
-// (Methoden als TFoo.Bar) und eines je Typ.
-//
-// Felder einer Routine: Name (Wortteile des letzten Namensteils), Doku (Kommentare über dem Rumpf, über der
-// Deklaration in der Klasse bzw. im interface), Kommentare und Strings im Rumpf, Zusammenhang (Klasse und Unit).
-// Felder eines Typs: Name, Doku über der Deklaration, Kommentare in der Deklaration, Zusammenhang (Unit und
-// Namen der Mitglieder). Konstanten und Variablen bekommen kein eigenes Dokument: Texttabellen würden sonst
-// jede Frage treffen.
+﻿/// <summary>Baut die Dokumente der Suche nach Bedeutung (#2294) aus dem Syntaxbaum: eines je Routine mit Rumpf und je
+/// Typ.</summary>
+/// <remarks>
+/// Dokumente der Suche nach Bedeutung (#2294) aus dem Syntaxbaum einer Unit: eines je Routine mit Rumpf
+/// (Methoden als TFoo.Bar) und eines je Typ.
+///
+/// Felder einer Routine: Name (Wortteile des letzten Namensteils), Doku (Kommentare über dem Rumpf, über der
+/// Deklaration in der Klasse bzw. im interface), Kommentare und Strings im Rumpf, Zusammenhang (Klasse und Unit).
+/// Felder eines Typs: Name, Doku über der Deklaration, Kommentare in der Deklaration, Zusammenhang (Unit und
+/// Namen der Mitglieder). Konstanten und Variablen bekommen kein eigenes Dokument: Texttabellen würden sonst
+/// jede Frage treffen.</remarks>
+unit Atlas.Common.Index.Meaning.Documents;
 
 interface
 

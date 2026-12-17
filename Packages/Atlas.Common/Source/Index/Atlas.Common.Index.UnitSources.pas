@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Index.UnitSources;
-
-// Suchpfad-Doktor (#2624) für ein Projekt: Welche Units das Projekt verwendet, steht im Symbolindex, wo sie liegen,
-// weiß die Unit-Suche (TUnitLookup). Diese Unit verbindet beides für den Serverbefehl atlas.server.unitSources und das
-// MCP-Werkzeug get_unit_sources.
+﻿/// <summary>Suchpfad-Doktor (#2624): verbindet die Units aus dem Index mit ihren Fundorten für atlas.server.unitSources
+/// und get_unit_sources.</summary>
+/// <remarks>
+/// Suchpfad-Doktor (#2624) für ein Projekt: Welche Units das Projekt verwendet, steht im Symbolindex, wo sie liegen,
+/// weiß die Unit-Suche (TUnitLookup). Diese Unit verbindet beides für den Serverbefehl atlas.server.unitSources und das
+/// MCP-Werkzeug get_unit_sources.</remarks>
+unit Atlas.Common.Index.UnitSources;
 
 interface
 

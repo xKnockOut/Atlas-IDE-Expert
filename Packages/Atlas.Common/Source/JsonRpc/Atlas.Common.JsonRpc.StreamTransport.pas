@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.JsonRpc.StreamTransport;
-
-// JSON-RPC-Transport über zwei Streams mit der Rahmung des Language Server
-// Protocol: Header "Content-Length: <Bytes>", Leerzeile, UTF-8-JSON.
-// Plattformunabhängig; die Anwendung reicht stdin/stdout als Streams herein.
+﻿/// <summary>JSON-RPC-Transport über zwei Streams mit der Rahmung des Language Server Protocol
+/// (Content-Length).</summary>
+/// <remarks>
+/// JSON-RPC-Transport über zwei Streams mit der Rahmung des Language Server
+/// Protocol: Header "Content-Length: &lt;Bytes&gt;", Leerzeile, UTF-8-JSON.
+/// Plattformunabhängig; die Anwendung reicht stdin/stdout als Streams herein.</remarks>
+unit Atlas.Common.JsonRpc.StreamTransport;
 
 interface
 
@@ -29,6 +31,7 @@ type
     FWriteLock: TCriticalSection;
     // Unter FWriteLock: Die Gegenseite hat geschlossen (EJsonRpcPeerClosed des Streams); nichts mehr schreiben.
     FOutputClosed: Boolean;
+    /// <summary>Liest den nächsten Block der Eingabe in den Puffer; False am Ende der Eingabe.</summary>
     function FillBuffer: Boolean;
     /// <summary>Nächstes Byte der Eingabe; False am Ende.</summary>
     function TryReadByte(out AByte: Byte): Boolean;
@@ -49,11 +52,18 @@ type
     cMaxContentLength = 256 * 1024 * 1024;
     cContentLengthHeader = 'Content-Length:';
   private
+    /// <summary>Nächste Headerzeile ohne Zeilenende (CR wird übergangen); EJsonRpcTransportClosed, wenn die Eingabe am
+    /// Anfang einer Nachricht endet, sonst EJsonRpcTransportError.</summary>
     function ReadHeaderLine(AAtMessageStart: Boolean): string;
+    /// <summary>Liest genau ACount Bytes des Rumpfs; EJsonRpcTransportError, wenn die Eingabe vorher endet.</summary>
     function ReadBody(ACount: Integer): TBytes;
+    /// <summary>Liest die Header einer Nachricht bis zur Leerzeile und liefert Content-Length; EJsonRpcTransportError,
+    /// wenn er fehlt oder ungültig ist.</summary>
     function ReadContentLength: Integer;
   public
+    /// <inheritdoc/>
     function ReadMessage: TJSONObject;
+    /// <inheritdoc/>
     procedure WriteMessage(const AMessage: TJSONObject);
   end;
 

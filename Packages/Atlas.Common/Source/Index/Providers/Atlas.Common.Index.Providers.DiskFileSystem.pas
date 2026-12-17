@@ -1,16 +1,18 @@
-﻿unit Atlas.Common.Index.Providers.DiskFileSystem;
-
-// IIndexFileSystem auf der echten Platte. Lesen erkennt die Kodierung wie
-// beim Öffnen im Editor; der binäre Index-Cache (#617) geht über ReadBytes und
-// WriteBytes. Schreiben (Cache) geht über TAtomicFile: eine Nachbardatei,
-// die die alte in einem Schritt ersetzt. So sieht ein Leser nie einen halben
-// Cache, auch nicht nach einem Abbruch (#184).
-//
-// Ein Schreiber je Cache: Den Projekt-Cache schreibt nur die
-// Instanz, die seine Sperre hält (TCoreWorkspace.LockCache), den gemeinsamen
-// Bibliotheks-Cache nur, wer TryLockWrite erhalten hat. WriteBytes muss darum
-// keine Wettläufe zweier Schreiber mehr ausgleichen; scheitert es, meldet es
-// den Grund, statt ihn zu verschlucken.
+﻿/// <summary>IIndexFileSystem auf der echten Platte: Lesen mit Kodierungserkennung, atomares Schreiben des
+/// Caches.</summary>
+/// <remarks>
+/// IIndexFileSystem auf der echten Platte. Lesen erkennt die Kodierung wie
+/// beim Öffnen im Editor; der binäre Index-Cache (#617) geht über ReadBytes und
+/// WriteBytes. Schreiben (Cache) geht über TAtomicFile: eine Nachbardatei,
+/// die die alte in einem Schritt ersetzt. So sieht ein Leser nie einen halben
+/// Cache, auch nicht nach einem Abbruch (#184).
+///
+/// Ein Schreiber je Cache: Den Projekt-Cache schreibt nur die
+/// Instanz, die seine Sperre hält (TCoreWorkspace.LockCache), den gemeinsamen
+/// Bibliotheks-Cache nur, wer TryLockWrite erhalten hat. WriteBytes muss darum
+/// keine Wettläufe zweier Schreiber mehr ausgleichen; scheitert es, meldet es
+/// den Grund, statt ihn zu verschlucken.</remarks>
+unit Atlas.Common.Index.Providers.DiskFileSystem;
 
 interface
 
@@ -21,11 +23,17 @@ uses
 type
   TDiskIndexFileSystem = class(TInterfacedObject, IIndexFileSystem)
   public
+    /// <inheritdoc/>
     function FileStamp(const AFileName: string; out AStamp: Int64): Boolean;
+    /// <inheritdoc/>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function WriteText(const AFileName, AText: string): Boolean;
+    /// <inheritdoc/>
     function ReadBytes(const AFileName: string; out ABytes: TBytes): Boolean;
+    /// <inheritdoc/>
     function WriteBytes(const AFileName: string; const ABytes: TBytes; out AError: string): Boolean;
+    /// <inheritdoc/>
     function TryLockWrite(const AFileName: string): IInterface;
   end;
 

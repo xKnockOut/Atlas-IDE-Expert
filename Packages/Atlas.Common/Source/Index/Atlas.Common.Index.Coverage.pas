@@ -1,17 +1,19 @@
-﻿unit Atlas.Common.Index.Coverage;
-
-// Index-Lücken (#2993): Welche Units aus uses-Listen fehlen im Symbolindex, aus welchem Grund, wer sie einbindet und
-// welche Prüfregeln deshalb schweigen. Viele Regeln prüfen eine Unit nicht (oder nur teilweise), solange eine Unit
-// aus ihrer uses-Liste nicht im Index steht; ein Lauf mit „0 Befunde“ sagt das nicht. Die Auswertung liest die
-// uses-Listen aller Units gegen FindUnit und holt den Grund aus IIndexGaps, den der Builder beim Fehlschlag festhält
-// (Atlas.Common.Index.Gaps). Dazu kommen zwei Arten von Lücken, die der Builder nicht sieht:
-// - Units, die nur in einem inaktiven {$IFDEF}-Zweig einer uses-Liste stehen (TUnitIndex.InactiveUses), und
-// - Units, die zwar im Index stehen, aber mit Parserfehler gelesen wurden (TUnitIndex.ParseErrorLine).
-//
-// Die Regeln kennt Atlas.Common nicht: Wer aufruft, übergibt die Regeln, die bei fehlenden Units schweigen
-// (IRuleIndexDependency in Rules.Contract), mit Kennung und ob sie nur teilweise prüfen.
-//
-// Textausgabe und JSON: Atlas.Common.Index.Coverage.Report.
+﻿/// <summary>Index-Lücken (#2993): welche Units aus uses-Listen im Index fehlen, warum, wer sie einbindet und welche
+/// Regeln deshalb schweigen.</summary>
+/// <remarks>
+/// Index-Lücken (#2993): Welche Units aus uses-Listen fehlen im Symbolindex, aus welchem Grund, wer sie einbindet und
+/// welche Prüfregeln deshalb schweigen. Viele Regeln prüfen eine Unit nicht (oder nur teilweise), solange eine Unit
+/// aus ihrer uses-Liste nicht im Index steht; ein Lauf mit „0 Befunde“ sagt das nicht. Die Auswertung liest die
+/// uses-Listen aller Units gegen FindUnit und holt den Grund aus IIndexGaps, den der Builder beim Fehlschlag festhält
+/// (Atlas.Common.Index.Gaps). Dazu kommen zwei Arten von Lücken, die der Builder nicht sieht:
+/// - Units, die nur in einem inaktiven {$IFDEF}-Zweig einer uses-Liste stehen (TUnitIndex.InactiveUses), und
+/// - Units, die zwar im Index stehen, aber mit Parserfehler gelesen wurden (TUnitIndex.ParseErrorLine).
+///
+/// Die Regeln kennt Atlas.Common nicht: Wer aufruft, übergibt die Regeln, die bei fehlenden Units schweigen
+/// (IRuleIndexDependency in Rules.Contract), mit Kennung und ob sie nur teilweise prüfen.
+///
+/// Textausgabe und JSON: Atlas.Common.Index.Coverage.Report.</remarks>
+unit Atlas.Common.Index.Coverage;
 
 interface
 
@@ -41,6 +43,7 @@ type
     Id: string;
     /// <summary>True: prüft nur teilweise (eingeschränkt); False: schweigt ganz.</summary>
     Partial: Boolean;
+    /// <summary>Regel AId; APartial: prüft nur teilweise statt gar nicht.</summary>
     class function Make(const AId: string; APartial: Boolean): TIndexDependentRule; static;
   end;
 
@@ -48,6 +51,7 @@ type
   TIndexGapUser = record
     UnitName: string;
     Section: TIndexUsesSection;
+    /// <summary>Einbindende Unit AUnitName mit dem Abschnitt ihrer uses-Liste.</summary>
     class function Make(const AUnitName: string; ASection: TIndexUsesSection): TIndexGapUser; static;
   end;
 
@@ -63,6 +67,8 @@ type
     MaxExamples: Integer;
     /// <summary>False: index.libraryPaths ist aus (für den Hinweis).</summary>
     LibraryPathsIndexed: Boolean;
+    /// <summary>Bereich Projekt, ohne Filter und Regeln, cDefaultExamples Beispiele, Bibliothekspfade
+    /// indiziert.</summary>
     class function Default: TIndexCoverageOptions; static;
   end;
 
@@ -99,6 +105,7 @@ type
     /// <summary>True: Die Zahl gilt für alle Projekt-Units (Prüfung ohne einzelne Datei), nicht für eine Unit.
     /// </summary>
     WholeProject: Boolean;
+    /// <summary>Es fehlen Units aus uses (MissingUnits &gt; 0).</summary>
     function Any: Boolean;
   end;
 
@@ -106,6 +113,7 @@ type
   public const
     cDefaultExamples = 3;
   private
+    /// <summary>AName steht im Index, direkt oder mit einem der Namensräume aus ANamespaces davor.</summary>
     class function Resolved(const AIndex: ISymbolIndex; const AName: string;
       const ANamespaces: TArray<string>): Boolean; static;
   public

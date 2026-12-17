@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Index.ProjectFiles;
-
-// Was aus einem Projekt in den Index gehört: Hauptdatei und eingetragene
-// Units in Projektreihenfolge (ohne Duplikate), dazu die aktiven Symbole
-// aus Projekt, Plattform und Compilerversion.
-// PathFiles listet alle Units von Suchpfaden (#648), damit auch Units in den
-// Index kommen, die noch keine Unit einbindet.
+﻿/// <summary>Was aus einem Projekt in den Index gehört: Hauptdatei, eingetragene Units, aktive Symbole und die Units der
+/// Suchpfade.</summary>
+/// <remarks>
+/// Was aus einem Projekt in den Index gehört: Hauptdatei und eingetragene
+/// Units in Projektreihenfolge (ohne Duplikate), dazu die aktiven Symbole
+/// aus Projekt, Plattform und Compilerversion.
+/// PathFiles listet alle Units von Suchpfaden (#648), damit auch Units in den
+/// Index kommen, die noch keine Unit einbindet.</remarks>
+unit Atlas.Common.Index.ProjectFiles;
 
 interface
 
@@ -20,6 +22,8 @@ type
 
   TIndexProjectFiles = class
   public
+    /// <summary>Hauptdatei und eingetragene Units des Projekts in Projektreihenfolge, ohne leere und doppelte
+    /// (Dateiname ohne Groß-/Kleinschreibung).</summary>
     class function Files(const AProject: TProjectInfo): TArray<string>; static;
     /// <summary>Alle Units der Ordner APaths in deren Reihenfolge, je Ordner sortiert, ohne Duplikate,
     /// ohne die Dateien aus ASkip und ohne ausgeschlossene (#648). Suchpfade sind wie beim Compiler

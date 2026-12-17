@@ -1,29 +1,31 @@
-﻿unit Atlas.Common.Index.IdeProject;
-
-// Projektkontext aus der IDE (#396). In der IDE bestimmt die IDE, welche
-// Konfiguration und Plattform ein Projekt hat und welche Suchpfade,
-// bedingten Symbole und Unit-Namespaces gelten, auch wenn die Optionen noch
-// nicht gespeichert sind. Das IDE-Plugin meldet das je Projekt
-// - in initialize unter initializationOptions.projectContexts (vor dem
-//   ersten Laden der Projekte) und
-// - danach bei jeder Änderung als atlas/projectContext.
-// Der Server liest die .dproj weiter selbst (Units, Hauptdatei), nimmt aber
-// Konfiguration und Plattform der IDE und ersetzt Symbole, Suchpfade und
-// Namespaces durch die der IDE. Die Werte kommen roh aus den Projektoptionen;
-// $(Name) löst der Server mit den Variablen der Installation auf, relative
-// Pfade gelten ab dem Projektordner. Ohne Plugin (CLI, MCP) bleibt es beim
-// Lesen der .dproj (#14).
-// Präfixe (#452): Unter "naming" ({"field": "F", "parameter": "A", "local": "L",
-// "constant": "c"}) meldet das Plugin die Vorgaben der Projektdatei .atlas
-// (#486). Sie ändern die Namensvorschläge der Vervollständigung und die
-// Prüfregeln naming-prefix und shadowed-name (#1111), nie den Index; eine
-// Änderung allein löst deshalb statt OnChanged nur OnNamingChanged aus.
-// Formatroutinen (#451): Unter "formatFunctions" ([{"name": "Log", "formatIndex": 0}])
-// meldet das Plugin die eigenen Formatroutinen der Projektdatei .atlas; sie gelten
-// für die Platzhalter im Parameter-Hint und lösen wie die Präfixe nur OnNamingChanged aus.
-// Aktives Projekt (#46): "active": true markiert das aktive Projekt der Gruppe. Gehört
-// eine Datei zu mehreren Projekten, gilt es vor der Reihenfolge der Gruppe; ein
-// Wechsel lädt nichts neu und löst kein OnChanged aus.
+﻿/// <summary>Projektkontext aus der IDE (#396): Konfiguration, Plattform, Suchpfade, Symbole und Namespaces, wie das
+/// Plugin sie meldet.</summary>
+/// <remarks>
+/// Projektkontext aus der IDE (#396). In der IDE bestimmt die IDE, welche
+/// Konfiguration und Plattform ein Projekt hat und welche Suchpfade,
+/// bedingten Symbole und Unit-Namespaces gelten, auch wenn die Optionen noch
+/// nicht gespeichert sind. Das IDE-Plugin meldet das je Projekt
+/// - in initialize unter initializationOptions.projectContexts (vor dem
+///   ersten Laden der Projekte) und
+/// - danach bei jeder Änderung als atlas/projectContext.
+/// Der Server liest die .dproj weiter selbst (Units, Hauptdatei), nimmt aber
+/// Konfiguration und Plattform der IDE und ersetzt Symbole, Suchpfade und
+/// Namespaces durch die der IDE. Die Werte kommen roh aus den Projektoptionen;
+/// $(Name) löst der Server mit den Variablen der Installation auf, relative
+/// Pfade gelten ab dem Projektordner. Ohne Plugin (CLI, MCP) bleibt es beim
+/// Lesen der .dproj (#14).
+/// Präfixe (#452): Unter "naming" ({"field": "F", "parameter": "A", "local": "L",
+/// "constant": "c"}) meldet das Plugin die Vorgaben der Projektdatei .atlas
+/// (#486). Sie ändern die Namensvorschläge der Vervollständigung und die
+/// Prüfregeln naming-prefix und shadowed-name (#1111), nie den Index; eine
+/// Änderung allein löst deshalb statt OnChanged nur OnNamingChanged aus.
+/// Formatroutinen (#451): Unter "formatFunctions" ([{"name": "Log", "formatIndex": 0}])
+/// meldet das Plugin die eigenen Formatroutinen der Projektdatei .atlas; sie gelten
+/// für die Platzhalter im Parameter-Hint und lösen wie die Präfixe nur OnNamingChanged aus.
+/// Aktives Projekt (#46): "active": true markiert das aktive Projekt der Gruppe. Gehört
+/// eine Datei zu mehreren Projekten, gilt es vor der Reihenfolge der Gruppe; ein
+/// Wechsel lädt nichts neu und löst kein OnChanged aus.</remarks>
+unit Atlas.Common.Index.IdeProject;
 
 interface
 
@@ -88,10 +90,14 @@ type
     FOnChanged: TIdeProjectChangedEvent;
     FOnNamingChanged: TIdeProjectChangedEvent;
     FActive: string;
+    /// <summary>Übernimmt den Kontext aus atlas/projectContext und meldet ihn über OnChanged, bei nur geänderten
+    /// Präfix-Vorgaben über OnNamingChanged; ohne Projekt nichts.</summary>
     procedure HandleNotification(const AParams: TJSONValue);
   public
+    /// <summary>Ohne Projektkontexte.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Meldet die Benachrichtigung cMethod bei ADispatcher an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Kontexte aus den Parametern von initialize (initializationOptions.projectContexts).</summary>
     procedure LoadInitialize(const AParams: TJSONValue);

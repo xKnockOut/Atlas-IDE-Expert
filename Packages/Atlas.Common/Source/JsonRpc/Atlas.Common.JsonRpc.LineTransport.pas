@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.JsonRpc.LineTransport;
-
-// JSON-RPC-Transport mit Zeilenrahmung, wie ihn das Model Context Protocol
-// über stdio verwendet (#48): je Nachricht eine Zeile UTF-8-JSON, abgeschlossen
-// mit LF. Ein CR vor dem LF wird toleriert, Leerzeilen werden übersprungen.
+﻿/// <summary>JSON-RPC-Transport mit Zeilenrahmung (je Nachricht eine Zeile UTF-8-JSON) für MCP über stdio
+/// (#48).</summary>
+/// <remarks>
+/// JSON-RPC-Transport mit Zeilenrahmung, wie ihn das Model Context Protocol
+/// über stdio verwendet (#48): je Nachricht eine Zeile UTF-8-JSON, abgeschlossen
+/// mit LF. Ein CR vor dem LF wird toleriert, Leerzeilen werden übersprungen.</remarks>
+unit Atlas.Common.JsonRpc.LineTransport;
 
 interface
 
@@ -21,7 +23,9 @@ type
     /// <summary>Nächste nicht leere Zeile ohne Zeilenende; False am Ende der Eingabe.</summary>
     function ReadLine(out ALine: TBytes): Boolean;
   public
+    /// <inheritdoc/>
     function ReadMessage: TJSONObject;
+    /// <inheritdoc/>
     procedure WriteMessage(const AMessage: TJSONObject);
   end;
 

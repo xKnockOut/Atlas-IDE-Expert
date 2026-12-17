@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.Index.Meaning;
-
-// Index für die Suche nach Bedeutung (#2294, Stufe 1 ohne KI): ein Dokument je Routine und je Typ, bewertet
-// mit BM25 (k1 1,2, b 0,75).
-//
-// - Ein Dokument trägt seine Terme (Atlas.Common.Index.Meaning.Terms) mit gewichteter Häufigkeit: Name 3,
-//   Doku 2, Kommentare, Strings und Zusammenhang (Unit, Klasse, Mitglieder) je 1. Je Term merkt es, in welchen
-//   Feldern er vorkam, für den Grund eines Treffers.
-// - Dokumente liegen je Datei; SetFile ersetzt die einer Datei, RemoveFile entfernt sie. Die Postinglisten
-//   entstehen beim nächsten Search neu, wenn sich etwas geändert hat.
-// - Eine Frage besteht aus Wörtern, jedes mit Varianten (der Term selbst und seine Synonyme). Je Wort zählt in
-//   einem Dokument nur die beste Variante, Synonyme mit Faktor 0,8; so heben Synonyme ein Wort nicht doppelt.
-// - Rangfolge eindeutig: Punkte absteigend, bei Gleichstand Name, Datei, Zeile.
+﻿/// <summary>Index der Suche nach Bedeutung (#2294): ein Dokument je Routine und Typ, bewertet mit BM25.</summary>
+/// <remarks>
+/// Index für die Suche nach Bedeutung (#2294, Stufe 1 ohne KI): ein Dokument je Routine und je Typ, bewertet
+/// mit BM25 (k1 1,2, b 0,75).
+///
+/// - Ein Dokument trägt seine Terme (Atlas.Common.Index.Meaning.Terms) mit gewichteter Häufigkeit: Name 3,
+///   Doku 2, Kommentare, Strings und Zusammenhang (Unit, Klasse, Mitglieder) je 1. Je Term merkt es, in welchen
+///   Feldern er vorkam, für den Grund eines Treffers.
+/// - Dokumente liegen je Datei; SetFile ersetzt die einer Datei, RemoveFile entfernt sie. Die Postinglisten
+///   entstehen beim nächsten Search neu, wenn sich etwas geändert hat.
+/// - Eine Frage besteht aus Wörtern, jedes mit Varianten (der Term selbst und seine Synonyme). Je Wort zählt in
+///   einem Dokument nur die beste Variante, Synonyme mit Faktor 0,8; so heben Synonyme ein Wort nicht doppelt.
+/// - Rangfolge eindeutig: Punkte absteigend, bei Gleichstand Name, Datei, Zeile.</remarks>
+unit Atlas.Common.Index.Meaning;
 
 interface
 
@@ -48,6 +49,7 @@ type
     FWeights: TDictionary<string, Single>;
     FFields: TDictionary<string, TMeaningFields>;
   public
+    /// <summary>Leerer Builder.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Terme von AText im Feld AField hinzufügen.</summary>
@@ -55,6 +57,7 @@ type
     /// <summary>Dokument mit den gesammelten Termen; leert den Builder.</summary>
     function Finish(const AName: string; AKind: TMeaningKind; const AUnitName, AFileName: string;
       ALine: Integer): TMeaningDocument;
+    /// <summary>Gewicht des Felds: Name 3, Doku 2, alle anderen 1.</summary>
     class function FieldWeight(AField: TMeaningField): Single; static;
   end;
 
@@ -98,18 +101,29 @@ type
     FPostings: TObjectDictionary<string, TList<TPosting>>;
     FAverage: Double;
     FDirty: Boolean;
+    /// <summary>Baut Dokumentliste, Postinglisten und mittlere Länge aus den Dateien neu (Dateien sortiert, damit die
+    /// Nummern gleich bleiben).</summary>
     procedure Rebuild;
+    /// <summary>Inverse Dokumenthäufigkeit nach BM25 für einen Term in ADocumentFrequency Dokumenten.</summary>
     function Idf(ADocumentFrequency: Integer): Double;
+    /// <summary>Addiert je Dokument die beste BM25-Bewertung einer Variante von AWord (Synonyme mit cSynonymFactor) zu
+    /// AScores und merkt den Treffer in AMatches.</summary>
     procedure ScoreWord(const AWord: TMeaningQueryWord; var AScores: TArray<Double>;
       var AMatches: TArray<TArray<TMeaningMatch>>);
   public
+    /// <summary>Leerer Index.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Ersetzt die Dokumente der Datei AFileName; der Index wird bei der nächsten Suche neu
+    /// aufgebaut.</summary>
     procedure SetFile(const AFileName: string; const ADocuments: TArray<TMeaningDocument>);
+    /// <summary>Entfernt die Dokumente der Datei; unbekannte Dateien werden übergangen.</summary>
     procedure RemoveFile(const AFileName: string);
+    /// <summary>Für AFileName liegen Dokumente vor (Schlüssel wie bei SetFile).</summary>
     function HasFile(const AFileName: string): Boolean;
     /// <summary>Dateien im Index (Schlüssel wie bei SetFile übergeben, unsortiert).</summary>
     function Files: TArray<string>;
+    /// <summary>Zahl der Dokumente aller Dateien.</summary>
     function DocumentCount: Integer;
     /// <summary>Die besten ALimit Dokumente zu AWords; nur Dokumente mit mindestens einem Treffer.</summary>
     function Search(const AWords: TArray<TMeaningQueryWord>; ALimit: Integer): TArray<TMeaningHit>;

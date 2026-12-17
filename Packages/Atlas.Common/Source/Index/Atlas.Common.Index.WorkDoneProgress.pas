@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Index.WorkDoneProgress;
-
-// Fortschrittsanzeige über window/workDoneProgress/create und $/progress.
-// Die Antwort des Clients auf create wird nicht ausgewertet; Clients ohne
-// Unterstützung ignorieren die Nachrichten. Zwischenstände werden auf
-// höchstens fünf je Sekunde gedrosselt. Threadsicher, solange der
-// Transport es ist.
+﻿/// <summary>Fortschrittsanzeige über window/workDoneProgress/create und $/progress, gedrosselt auf fünf Meldungen je
+/// Sekunde.</summary>
+/// <remarks>
+/// Fortschrittsanzeige über window/workDoneProgress/create und $/progress.
+/// Die Antwort des Clients auf create wird nicht ausgewertet; Clients ohne
+/// Unterstützung ignorieren die Nachrichten. Zwischenstände werden auf
+/// höchstens fünf je Sekunde gedrosselt. Threadsicher, solange der
+/// Transport es ist.</remarks>
+unit Atlas.Common.Index.WorkDoneProgress;
 
 interface
 
@@ -23,17 +25,25 @@ type
     FLastReport: TStopwatch;
     FActive: Boolean;
     FPercent: Integer;
+    /// <summary>Schickt eine $/progress-Benachrichtigung mit dem Token: AKind 'begin' (Titel), 'report' oder 'end'
+    /// (Meldung, '' = ohne); APercent &lt; 0 oder 'end': ohne Prozentangabe. Nicht gesperrt, Aufrufer hält
+    /// FLock.</summary>
     procedure SendProgress(const AKind, ATitleOrMessage: string; APercent: Integer);
   public
     const cMinReportIntervalMs = 200;
+    /// <summary>Fortschritt über ATransport unter dem Token AToken; meldet noch nichts (Start).</summary>
     constructor Create(const ATransport: IJsonRpcTransport; const AToken: string);
     destructor Destroy; override;
+    /// <summary>Legt per window/workDoneProgress/create den Token beim Client an und meldet 'begin' mit ATitle und 0 %;
+    /// danach Active. Threadsicher.</summary>
     procedure Start(const ATitle: string);
     /// <summary>APercent &lt; 0: ohne Prozentangabe.</summary>
     procedure Report(const AMessage: string; APercent: Integer);
+    /// <summary>Meldet 'end' mit AMessage und beendet die Meldung; ohne Start nichts. Threadsicher.</summary>
     procedure Finish(const AMessage: string);
     /// <summary>Adapter für den Symbolindex.</summary>
     function AsIndexProgress: TIndexProgressEvent;
+    /// <summary>Zwischen Start und Finish True; Report meldet nur dann.</summary>
     property Active: Boolean read FActive;
     /// <summary>Zuletzt gemeldeter Fortschritt, auch wenn die Meldung gedrosselt wurde (#647); -1 ohne.</summary>
     property Percent: Integer read FPercent;

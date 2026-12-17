@@ -1,14 +1,16 @@
-﻿unit Atlas.Common.Index.Meaning.Service;
-
-// Suche nach Bedeutung (#2294, Stufe 1 ohne KI) über die Projekt-Units des Symbolindex, für das MCP-Werkzeug
-// search_meaning.
-//
-// - Vor jeder Frage gleicht Refresh den Index der Bedeutung mit dem Symbolindex ab: Units, deren Stand
-//   (TUnitIndex.Stamp) sich geändert hat, werden neu gelesen und zerlegt, verschwundene entfernt, alle anderen
-//   bleiben. Der erste Aufruf liest alle Projekt-Units; Bibliotheks-Units (RTL, VCL) zählen nicht.
-// - QueryWords macht aus der Frage Wörter mit Varianten: Term und seine Synonyme (eingebaute Liste und
-//   navigation.meaningSynonyms).
-// - Threadsicher über die eigene Sperre: Zwei Fragen gleichzeitig warten aufeinander.
+﻿/// <summary>Suche nach Bedeutung (#2294) über die Projekt-Units des Symbolindex für das MCP-Werkzeug
+/// search_meaning.</summary>
+/// <remarks>
+/// Suche nach Bedeutung (#2294, Stufe 1 ohne KI) über die Projekt-Units des Symbolindex, für das MCP-Werkzeug
+/// search_meaning.
+///
+/// - Vor jeder Frage gleicht Refresh den Index der Bedeutung mit dem Symbolindex ab: Units, deren Stand
+///   (TUnitIndex.Stamp) sich geändert hat, werden neu gelesen und zerlegt, verschwundene entfernt, alle anderen
+///   bleiben. Der erste Aufruf liest alle Projekt-Units; Bibliotheks-Units (RTL, VCL) zählen nicht.
+/// - QueryWords macht aus der Frage Wörter mit Varianten: Term und seine Synonyme (eingebaute Liste und
+///   navigation.meaningSynonyms).
+/// - Threadsicher über die eigene Sperre: Zwei Fragen gleichzeitig warten aufeinander.</remarks>
+unit Atlas.Common.Index.Meaning.Service;
 
 interface
 
@@ -44,8 +46,13 @@ type
     FStamps: TDictionary<string, Int64>;
     FSynonyms: TMeaningSynonyms;
     FSynonymKey: string;
+    /// <summary>Gleicht den Index der Bedeutung mit den Projekt-Units ab: geänderte neu lesen, verschwundene entfernen.
+    /// Liefert die Zahl neu gelesener Units.</summary>
     function Refresh: Integer;
+    /// <summary>Synonyme aus den eingebauten Einträgen und AEntries; gleiche Einträge wie beim letzten Mal bauen nichts
+    /// neu.</summary>
     procedure UseSynonyms(const AEntries: TArray<string>);
+    /// <summary>Liest und parst die Datei der Unit und baut ihre Dokumente; nil, wenn sie nicht lesbar ist.</summary>
     function DocumentsOf(const AUnit: TUnitIndex): TArray<TMeaningDocument>;
   public
     /// <summary>AIndex: Symbolindex der Projekt-Units; AReadText liest eine Datei.</summary>

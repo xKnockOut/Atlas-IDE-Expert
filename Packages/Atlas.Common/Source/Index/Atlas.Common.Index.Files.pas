@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Index.Files;
-
-// Zuordnung von Dateien zu Units des Index (#500): die Unit einer Datei oder
-// eine Unit, die sie per $I einbindet. Steht im Root des Features Index, weil
-// ein Contract nur Typen und Interfaces enthält.
+﻿/// <summary>Ordnet Dateien den Units des Index zu (#500): die Unit einer Datei oder eine Unit, die sie per $I
+/// einbindet.</summary>
+/// <remarks>
+/// Zuordnung von Dateien zu Units des Index (#500): die Unit einer Datei oder
+/// eine Unit, die sie per $I einbindet. Steht im Root des Features Index, weil
+/// ein Contract nur Typen und Interfaces enthält.</remarks>
+unit Atlas.Common.Index.Files;
 
 interface
 

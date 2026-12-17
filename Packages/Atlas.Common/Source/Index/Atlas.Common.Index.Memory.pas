@@ -1,14 +1,15 @@
-﻿unit Atlas.Common.Index.Memory;
-
-// Speicherbudget des Symbolindex (#185).
-//
-// - TStringPool legt gleiche Zeichenketten (Container, Typnamen, Vorfahren,
-//   Unit-Namen) nur einmal ab; Delphi-Strings teilen sich dann den Puffer.
-// - TIndexMemory schätzt den Bedarf einer Unit und liefert ihre kompakte Form:
-//   nur Symbole aus dem interface. Das reicht für Namensauflösung, Hover und
-//   Navigation in andere Units; die uses-Listen bleiben für den Indexaufbau.
-// - Verwendungen (#492) lassen sich vorher auslagern: WithoutUsages entfernt
-//   sie aus dem Speicher; sie bleiben im Cache auf der Platte.
+﻿/// <summary>Speicherbudget des Symbolindex (#185): geteilte Zeichenketten und die kompakte Form einer Unit.</summary>
+/// <remarks>
+/// Speicherbudget des Symbolindex (#185).
+///
+/// - TStringPool legt gleiche Zeichenketten (Container, Typnamen, Vorfahren,
+///   Unit-Namen) nur einmal ab; Delphi-Strings teilen sich dann den Puffer.
+/// - TIndexMemory schätzt den Bedarf einer Unit und liefert ihre kompakte Form:
+///   nur Symbole aus dem interface. Das reicht für Namensauflösung, Hover und
+///   Navigation in andere Units; die uses-Listen bleiben für den Indexaufbau.
+/// - Verwendungen (#492) lassen sich vorher auslagern: WithoutUsages entfernt
+///   sie aus dem Speicher; sie bleiben im Cache auf der Platte.</remarks>
+unit Atlas.Common.Index.Memory;
 
 interface
 
@@ -25,12 +26,19 @@ type
   private
     FStrings: TDictionary<string, string>;
     FLock: TCriticalSection;
+    /// <summary>Legt Namen, uses, Typen und Vorfahren der Unit über Intern ab, sodass gleiche Zeichenketten einen
+    /// Puffer teilen. Unter FLock.</summary>
     procedure InternUnitNow(var AUnit: TUnitIndex);
   public
+    /// <summary>Leerer Pool.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Die schon abgelegte Zeichenkette gleichen Inhalts, sonst AValue (dann abgelegt); '' bleibt ''. Nicht
+    /// threadsicher.</summary>
     function Intern(const AValue: string): string;
+    /// <summary>Wie InternUnitNow unter der eigenen Sperre; threadsicher.</summary>
     procedure InternUnit(var AUnit: TUnitIndex);
+    /// <summary>Zahl der abgelegten Zeichenketten; threadsicher.</summary>
     function Count: Integer;
   end;
 
@@ -38,6 +46,8 @@ type
   public
     /// <summary>Geschätzter Bedarf in Byte; geteilte Strings zählen bei jeder Verwendung.</summary>
     class function UnitBytes(const AUnit: TUnitIndex): Int64; static;
+    /// <summary>Kompakte Form der Unit: nur die Symbole aus dem interface, ohne lokale Routinen; Compact
+    /// gesetzt.</summary>
     class function Compacted(const AUnit: TUnitIndex): TUnitIndex; static;
     /// <summary>Bedarf der Verwendungen allein.</summary>
     class function UsageBytes(const AUnit: TUnitIndex): Int64; static;
