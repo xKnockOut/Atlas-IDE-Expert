@@ -56,6 +56,7 @@ uses
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
   Atlas.Plugin.Diagnostics.MainThread,
+  Atlas.Common.Documents.AtomicFile,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Settings.Values,
@@ -299,7 +300,7 @@ begin
       mModule.CloseModule(True);
     end;
   end;
-  TFile.WriteAllText(mFileName, AText, TEncoding.UTF8);
+  TAtomicFile.WriteText(mFileName, AText, TEncoding.UTF8);
   if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
   begin
     mActions.OpenFile(mFileName);
