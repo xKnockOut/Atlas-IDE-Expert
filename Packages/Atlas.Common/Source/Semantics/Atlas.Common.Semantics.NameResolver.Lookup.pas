@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Lookup;
-
-// Nachschlagen von Namen auf Unit-Ebene: in einer Unit, in der Unit samt ihren uses und als Typtext mit
-// Typargumenten (TList<TKunde>), so wie der Compiler die erste Fundstelle wählt.
+﻿/// <summary>Schlägt Namen auf Unit-Ebene nach: in einer Unit, samt uses und als Typtext mit Typargumenten.</summary>
+/// <remarks>
+/// Nachschlagen von Namen auf Unit-Ebene: in einer Unit, in der Unit samt ihren uses und als Typtext mit
+/// Typargumenten (TList&lt;TKunde&gt;), so wie der Compiler die erste Fundstelle wählt.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Lookup;
 
 interface
 
@@ -17,6 +18,7 @@ type
     FPlace: TResolverPlace;
     FUnits: TResolverUnits;
   public
+    /// <summary>Nachschlagen über Stelle und Units des Namensauflösers; gehören dem Aufrufer.</summary>
     constructor Create(APlace: TResolverPlace; AUnits: TResolverUnits);
     /// <summary>Name AName auf Unit-Ebene in AUnit. AArity: -1 beliebig, 0 ohne Typargumente (nicht generische
     /// Typen zuerst), sonst Zahl der Typparameter, cNonGenericArity nur Typen ohne Typparameter.</summary>

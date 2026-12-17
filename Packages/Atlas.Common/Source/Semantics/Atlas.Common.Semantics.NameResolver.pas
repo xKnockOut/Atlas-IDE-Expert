@@ -1,49 +1,50 @@
-﻿unit Atlas.Common.Semantics.NameResolver;
-
-// Namensauflösung, Grundstufe: ordnet einem Bezeichner im Quelltext seine
-// Deklaration zu.
-//
-// Reihenfolge für den ersten Namen einer Kette A.B.C:
-//   1. Lokale Deklarationen der umgebenden Routinen (innen nach außen):
-//      Parameter, Result, lokale var/const/type, verschachtelte Routinen,
-//      Inline-Variablen vor der Position.
-//   2. Bei Methoden (TFoo.Bar) Self und die Mitglieder von TFoo samt
-//      Vorfahren.
-//   3. Die eigene Unit (im interface-Teil nur deren interface).
-//   4. Units aus uses: implementation-uses, dann interface-uses, jeweils
-//      von hinten (die letzte Unit gewinnt), zuletzt System.
-//   5. Unit-Namen (auch mit Punkten: System.SysUtils.Foo).
-// Jeder weitere Name wird im Typ des vorigen gesucht: Mitglieder einer
-// Unit, eines Typs oder des deklarierten Typs einer Variablen, eines
-// Feldes, einer Property oder des Ergebnisses einer Funktion; Vorfahren
-// werden durchlaufen (Klassen ohne Vorfahr erben von TObject).
-//
-// Ausbaustufe 2 (#263):
-// - Überladungen: Auswahl nach Argumentzahl (Standardparameter zählen
-//   nicht mit) und bekannten Argumenttypen; bleiben mehrere gleich gut,
-//   liefert ResolveAll alle statt eines falschen.
-// - Generics: Typargumente werden an die Typparameter gebunden und in
-//   Typen von Mitgliedern und Vorfahren eingesetzt (TList<TKunde>.First
-//   ist TKunde, class(TObjectList<TKunde>), Foo<Integer>(...)).
-// - Class/Record Helper: Mitglieder des zuletzt sichtbaren Helpers für
-//   einen Typ gelten für den Typ und verdecken dessen gleichnamige; auch
-//   für eingebaute Typen (string, Integer). Ein Helfer mit Vorfahr
-//   (class helper (TBaseHelper) for T, #848) erbt dessen Mitglieder;
-//   Ancestors des Helfers: Vorfahr-Helfer, zuletzt der Zieltyp.
-// - with: Bezeichner werden zuerst in den with-Ausdrücken gesucht (innen
-//   nach außen); ist ein Typ dort unbekannt, gibt es kein Ergebnis.
-// - Inline-Variablen ohne Typ (var X := ..., for var I := ...) erhalten
-//   den Typ ihres Ausdrucks.
-// - Sichtbarkeit: private/strict private/protected aus anderen Units bzw.
-//   Klassen werden ausgeblendet.
-// - Ausdrücke als Empfänger: Foo(1).Bar, Liste[i].Bar, (X as TBar).Bar.
-// Was nicht sicher auflösbar ist, liefert kein Ergebnis statt eines
-// geratenen.
-//
-// Aufbau: TNameResolver ist die Fassade über die Teile in Atlas.Common.Semantics.NameResolver.* (Stelle, Units,
-// Nachschlagen, Typen, Mitglieder, lokale Namen, Ausdrücke, Ketten, Kandidaten, Abfragen), die TResolverCore
-// anlegt. Kandidaten für die Vervollständigung erreicht man über Candidates, Abfragen für Regeln und Aktionen über
-// Queries; Hilfen ohne Zustand stehen in TResolverText und als Methoden von TResolvedSymbol.
+﻿/// <summary>Namensauflösung: ordnet einem Bezeichner im Quelltext seine Deklaration zu.</summary>
+/// <remarks>
+/// Namensauflösung, Grundstufe: ordnet einem Bezeichner im Quelltext seine
+/// Deklaration zu.
+///
+/// Reihenfolge für den ersten Namen einer Kette A.B.C:
+///   1. Lokale Deklarationen der umgebenden Routinen (innen nach außen):
+///      Parameter, Result, lokale var/const/type, verschachtelte Routinen,
+///      Inline-Variablen vor der Position.
+///   2. Bei Methoden (TFoo.Bar) Self und die Mitglieder von TFoo samt
+///      Vorfahren.
+///   3. Die eigene Unit (im interface-Teil nur deren interface).
+///   4. Units aus uses: implementation-uses, dann interface-uses, jeweils
+///      von hinten (die letzte Unit gewinnt), zuletzt System.
+///   5. Unit-Namen (auch mit Punkten: System.SysUtils.Foo).
+/// Jeder weitere Name wird im Typ des vorigen gesucht: Mitglieder einer
+/// Unit, eines Typs oder des deklarierten Typs einer Variablen, eines
+/// Feldes, einer Property oder des Ergebnisses einer Funktion; Vorfahren
+/// werden durchlaufen (Klassen ohne Vorfahr erben von TObject).
+///
+/// Ausbaustufe 2 (#263):
+/// - Überladungen: Auswahl nach Argumentzahl (Standardparameter zählen
+///   nicht mit) und bekannten Argumenttypen; bleiben mehrere gleich gut,
+///   liefert ResolveAll alle statt eines falschen.
+/// - Generics: Typargumente werden an die Typparameter gebunden und in
+///   Typen von Mitgliedern und Vorfahren eingesetzt (TList&lt;TKunde&gt;.First
+///   ist TKunde, class(TObjectList&lt;TKunde&gt;), Foo&lt;Integer&gt;(...)).
+/// - Class/Record Helper: Mitglieder des zuletzt sichtbaren Helpers für
+///   einen Typ gelten für den Typ und verdecken dessen gleichnamige; auch
+///   für eingebaute Typen (string, Integer). Ein Helfer mit Vorfahr
+///   (class helper (TBaseHelper) for T, #848) erbt dessen Mitglieder;
+///   Ancestors des Helfers: Vorfahr-Helfer, zuletzt der Zieltyp.
+/// - with: Bezeichner werden zuerst in den with-Ausdrücken gesucht (innen
+///   nach außen); ist ein Typ dort unbekannt, gibt es kein Ergebnis.
+/// - Inline-Variablen ohne Typ (var X := ..., for var I := ...) erhalten
+///   den Typ ihres Ausdrucks.
+/// - Sichtbarkeit: private/strict private/protected aus anderen Units bzw.
+///   Klassen werden ausgeblendet.
+/// - Ausdrücke als Empfänger: Foo(1).Bar, Liste[i].Bar, (X as TBar).Bar.
+/// Was nicht sicher auflösbar ist, liefert kein Ergebnis statt eines
+/// geratenen.
+///
+/// Aufbau: TNameResolver ist die Fassade über die Teile in Atlas.Common.Semantics.NameResolver.* (Stelle, Units,
+/// Nachschlagen, Typen, Mitglieder, lokale Namen, Ausdrücke, Ketten, Kandidaten, Abfragen), die TResolverCore
+/// anlegt. Kandidaten für die Vervollständigung erreicht man über Candidates, Abfragen für Regeln und Aktionen über
+/// Queries; Hilfen ohne Zustand stehen in TResolverText und als Methoden von TResolvedSymbol.</remarks>
+unit Atlas.Common.Semantics.NameResolver;
 
 interface
 
@@ -75,11 +76,16 @@ type
   TNameResolver = class
   private
     FCore: TResolverCore;
+    /// <summary>Namespaces für Unit-Namen, aus dem Unit-Teil des Kerns.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Setzt die Namespaces im Unit-Teil des Kerns.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
+    /// <summary>Kandidatensuche des Kerns; gehört dem Kern.</summary>
     function GetCandidates: TResolverCandidates;
+    /// <summary>Abfragen des Kerns; gehören dem Kern.</summary>
     function GetQueries: TResolverQueries;
   public
+    /// <summary>Wie die volle Überladung ohne Zusatzangabe (nil).</summary>
     constructor Create(const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AIndex: ISymbolIndex); overload;

@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Semantics.SymbolPath.Calls;
-
-// Aufrufkanten der Pfadsuche zwischen Symbolen (#1117), Teil von
-// Atlas.Common.Semantics.SymbolPath.Search.
-//
-// - Vorwärts aus dem Rumpf einer Routine über THierarchies.OutgoingCalls
-//   (wie get_call_hierarchy).
-// - Rückwärts nur aus Units, deren Verwendungsindex (#492) den Namen enthält;
-//   ohne Verwendungsindex jede Unit, die die Unit der Routine verwendet.
-//   Kandidaten zählen nur mit einer Kante hierher (aus dem Index oder ein
-//   Aufruf).
-// - Abgebrochene Rückwärtssuchen werden nicht zwischengespeichert.
+﻿/// <summary>Aufrufkanten der Pfadsuche zwischen Symbolen.</summary>
+/// <remarks>
+/// Aufrufkanten der Pfadsuche zwischen Symbolen (#1117), Teil von
+/// Atlas.Common.Semantics.SymbolPath.Search.
+///
+/// - Vorwärts aus dem Rumpf einer Routine über THierarchies.OutgoingCalls
+///   (wie get_call_hierarchy).
+/// - Rückwärts nur aus Units, deren Verwendungsindex (#492) den Namen enthält;
+///   ohne Verwendungsindex jede Unit, die die Unit der Routine verwendet.
+///   Kandidaten zählen nur mit einer Kante hierher (aus dem Index oder ein
+///   Aufruf).
+/// - Abgebrochene Rückwärtssuchen werden nicht zwischengespeichert.</remarks>
+unit Atlas.Common.Semantics.SymbolPath.Calls;
 
 interface
 
@@ -32,10 +33,14 @@ type
     FCalls: TDictionary<Integer, TSymbolPathEdges>;
     FCallers: TDictionary<Integer, TArray<Integer>>;
     FStopped: TSymbolPathCancelled;
+    /// <summary>Namensauflöser für die Aufrufkanten, beim ersten Aufruf angelegt; gehört dem Objekt.</summary>
     function Resolver: TNameResolver;
+    /// <summary>Aufrufkanten vom Knoten ANode (Unit-Daten AData) zu den gerufenen Symbolen über die Aufrufhierarchie;
+    /// Aufrufe auf sich selbst und ohne Fundstelle fallen weg.</summary>
     function BuildCalls(ANode: Integer; AData: TSymbolPathUnit): TSymbolPathEdges;
     /// <summary>Routinen aus AData mit einer Kante nach ANode, an AResult angehängt.</summary>
     procedure CallersIn(AData: TSymbolPathUnit; ANode: Integer; var AResult: TArray<Integer>);
+    /// <summary>Soll die Suche abbrechen (FStopped meldet True)?</summary>
     function IsStopped: Boolean;
     /// <summary>Alle Units nach Aufrufern von ANode durchsuchen; True, wenn die Suche abgebrochen wurde.</summary>
     function ScanCallers(ANode: Integer; var AResult: TArray<Integer>): Boolean;

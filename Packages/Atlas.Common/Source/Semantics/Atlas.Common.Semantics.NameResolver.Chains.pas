@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Chains;
-
-// Ketten der Namensauflösung: Foo.Bar.Baz an einer Stelle im Quelltext, vom ersten Namen (oder einem Ausdruck
-// davor, oder inherited) über die Mitglieder bis zum letzten; dazu der Name unter dem Cursor samt Unit-Namen mit
-// Punkten, Attributen und Methodenzuordnungen, und die Typen von Ketten und Ausdrücken.
+﻿/// <summary>Löst Ketten wie Foo.Bar.Baz an einer Stelle auf und liefert ihre Typen.</summary>
+/// <remarks>
+/// Ketten der Namensauflösung: Foo.Bar.Baz an einer Stelle im Quelltext, vom ersten Namen (oder einem Ausdruck
+/// davor, oder inherited) über die Mitglieder bis zum letzten; dazu der Name unter dem Cursor samt Unit-Namen mit
+/// Punkten, Attributen und Methodenzuordnungen, und die Typen von Ketten und Ausdrücken.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Chains;
 
 interface
 
@@ -57,24 +58,49 @@ type
     FRecordConstants: TResolverRecordConstants;
     /// <summary>Typverweis an seiner Stelle für die Felder von Record-Konstanten (#3984).</summary>
     function TypeRefFunc: TResolverTypeRefFunc;
+    /// <summary>Beginnt die Kette beim Ausdruck AReceiver vor dem ersten Punkt (Foo(1).Bar, (X as T).Bar); alle Namen
+    /// sind dann Mitglieder (AConsumed = 0).</summary>
     function ReceiverStart(AReceiver: TSyntaxNode; out AConsumed: Integer;
       out ACandidates: TArray<TResolvedSymbol>): Boolean;
+    /// <summary>inherited AName: Mitglieder AName im Vorfahren der Klasse der umgebenden Methode; AConsumed = 1. False
+    /// ohne Treffer.</summary>
     function InheritedStart(const AName: string; out AConsumed: Integer;
       out ACandidates: TArray<TResolvedSymbol>): Boolean;
+    /// <summary>Kandidaten für den Anfang der Kette: über Empfänger, inherited oder den ersten Namen (auch mehrteilige
+    /// Unit-Namen); AConsumed zählt die verbrauchten Namen.</summary>
     function StartCandidates(const ANames: TArray<string>; const AStart: TResolverChainStart; out AConsumed: Integer;
       out ACandidates: TArray<TResolvedSymbol>): Boolean;
+    /// <summary>Kandidaten für AName nach ACurrent: in einer Unit deren Routinen, sonst Mitglieder des Typs von
+    /// ACurrent. False ohne Treffer.</summary>
     function NextCandidates(const ACurrent: TResolvedSymbol; const AName: string;
       out ACandidates: TArray<TResolvedSymbol>): Boolean;
+    /// <summary>Folgt den Namen ab AConsumed, jeweils vom ersten Kandidaten aus; ACandidates hält danach die Kandidaten
+    /// des letzten Namens. False, sobald ein Name nicht auflöst.</summary>
     function FollowChain(const ANames: TArray<string>; AConsumed: Integer;
       var ACandidates: TArray<TResolvedSymbol>): Boolean;
+    /// <summary>Steht der Cursor auf einem vorderen Teil eines Unit-Namens (Vcl in Vcl.Forms)? Ergänzt die folgenden
+    /// Teile und nimmt die längste passende Unit.</summary>
     function UnitAtCursor(const AAt: TChainAt; out ASymbol: TResolvedSymbol): Boolean;
+    /// <summary>Ziel einer Methodenzuordnung (procedure IFoo.Bar = MyBar): die Methode im umgebenden Typ. False, wenn
+    /// die Stelle keine ist.</summary>
     function ResolutionTarget(const AAt: TChainAt; out AResult: TArray<TResolvedSymbol>): Boolean;
+    /// <summary>Steht der Name als Attribut in eckigen Klammern (nach [ oder ,, ohne folgenden Punkt)?</summary>
     function AttributeAt(const AAt: TChainAt): Boolean;
+    /// <summary>Klasse eines Attributs: zuerst NameAttribute, wenn das eine Attributklasse ist, sonst der Name
+    /// selbst.</summary>
     function AttributeTarget(const AAt: TChainAt): TArray<TResolvedSymbol>;
+    /// <summary>Löst die Kette bis zum Namen unter dem Cursor auf, mit Methodenzuordnung, Attributen, inherited und dem
+    /// Aufruf dahinter für die Überladung.</summary>
     function ResolveTail(const AAt: TChainAt): TArray<TResolvedSymbol>;
+    /// <summary>Entscheidet das with-Objekt Nummer AIndex über AName? Ja, wenn sein Typ AName hat oder unbekannt ist;
+    /// AHidden meldet, dass AName dort unsicher verdeckt sein kann (Typ oder Vorfahren unbekannt).</summary>
     function ElementDecides(AWith: TSyntaxNode; AIndex: Integer; const AName: string; out AHidden: Boolean): Boolean;
+    /// <summary>Entscheidet ein umgebendes with-Objekt über AName (innerstes zuerst)? AHidden wie bei
+    /// ElementDecides.</summary>
     function WithDecides(const AName: string; out AHidden: Boolean): Boolean;
   public
+    /// <summary>Über die gemeinsamen Teile AParts und AExpressions, die weiter dem Aufrufer gehören; legt die eigene
+    /// Suche für Record-Konstanten an.</summary>
     constructor Create(const AParts: TResolverParts; AExpressions: TResolverExpressions);
     destructor Destroy; override;
     /// <summary>Kette ANames an AOffset: alle passenden Symbole des letzten Namens, ohne eingebaute Typen.</summary>

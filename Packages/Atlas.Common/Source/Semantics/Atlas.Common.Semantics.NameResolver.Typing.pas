@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Typing;
-
-// Typen der Namensauflösung: Typ eines aufgelösten Namens (Aliase verfolgt, Inline-Variablen aus ihrem
-// Ausdruck), Vorfahren, Helfer, Klassenreferenzen, Sichtbarkeit von Mitgliedern und die Klasse der Methode an der
-// Stelle.
+﻿/// <summary>Typen der Namensauflösung: Typ eines Namens, Vorfahren, Helfer, Sichtbarkeit und Methodenklasse.</summary>
+/// <remarks>
+/// Typen der Namensauflösung: Typ eines aufgelösten Namens (Aliase verfolgt, Inline-Variablen aus ihrem
+/// Ausdruck), Vorfahren, Helfer, Klassenreferenzen, Sichtbarkeit von Mitgliedern und die Klasse der Methode an der
+/// Stelle.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Typing;
 
 interface
 
@@ -62,6 +63,8 @@ type
     /// <summary>Stammt einer der Typen AClasses von AOwner ab (oder ist es)?</summary>
     function OneDescendsFrom(const AClasses: TArray<TResolvedSymbol>; const AOwner: TResolvedSymbol): Boolean;
   public
+    /// <summary>Typisierung über Stelle, Units und Nachschlagen des Namensauflösers (gehören dem Aufrufer) mit leeren
+    /// Merktabellen für Helfer und Vorfahren.</summary>
     constructor Create(APlace: TResolverPlace; AUnits: TResolverUnits; ALookup: TResolverLookup);
     destructor Destroy; override;
     /// <summary>Typ eines aufgelösten Namens, Aliase verfolgt (Typen sind ihr eigener Typ, TFoo.Create ein TFoo).

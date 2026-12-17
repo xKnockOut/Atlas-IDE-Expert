@@ -1,42 +1,42 @@
-﻿unit Atlas.Common.Semantics.GenericLists;
-
-// Ungenerische Listen in generische umwandeln (#1105 legacy-tlist, #1106 Stapel
-// und Warteschlangen): TList → TList<T>, TObjectList (Contnrs) →
-// TObjectList<T>, TStack/TQueue/TObjectStack/TObjectQueue → die Gegenstücke
-// aus System.Generics.Collections. Was eine Listenart kann, beschreibt
-// TLegacyListKind (.Kinds); die Regeln geben nur die Art und die Deklaration herein.
-// TGenericListConversion ist die oberste Stufe der Klassenkette State →
-// Declarations → Usages (eigene Units GenericLists.*); uses-Listen schreibt
-// .UsesEdits, die Edits je Datei sammelt .Source.
-//
-// - Elementtyp T: Alle Lesezugriffe (L[I], L.Items[I], First, Last, Pop, Peek,
-//   Extract, for … in) müssen denselben Cast haben, T(L[I]) oder L[I] as T.
-//   Lesen ohne Cast ist nur erlaubt, wo der genauere Typ nichts ändert:
-//   Vergleich mit nil, Assigned, Zuweisung an einen Pointer und bei
-//   Objektlisten Free und andere TObject-Mitglieder.
-// - Umgeschrieben werden die Deklaration (bei "A, B: TList" wird L
-//   abgespalten), jedes Create (Argumente bleiben; bei TObjectStack/-Queue,
-//   deren generische Klassen ihre Objekte besitzen, Create(False)), die Casts,
-//   umbenannte Methoden (Push → Enqueue …), Schleifenvariablen von for … in
-//   (Typ Pointer → T) und eine Property, die das Feld direkt liest
-//   (property Items: TList read FItems). System.Generics.Collections kommt in
-//   das uses des Abschnitts, in dem der generische Typ steht; Contnrs entfällt,
-//   wenn die Unit danach keinen Typ daraus mehr nennt.
-// - Keine Umwandlung (Grund in Reason): Methoden ohne Gegenstück (Sort mit
-//   TListSortCompare, Assign mit TListAssignOp, List, Expand, Pack …),
-//   Elemente als Pointer oder Ganzzahl (Add(Pointer(…)), Integer(L[I])),
-//   Argumente von Add/Insert/Extract/Remove/IndexOf mit anderem Typ als T,
-//   Weitergabe der Liste (an Parameter, Result, andere Variablen, with),
-//   Erzeugen mit einer anderen Klasse, Properties mit Getter, Parameter und
-//   Funktionsergebnisse vom alten Typ. Ist die Liste außerhalb der Unit
-//   sichtbar (Feld oder Property nicht privat, globale Variable im
-//   interface), nennt ExternalNames die Namen; der Aufrufer gibt die Units,
-//   die einen davon enthalten, über AddFile herein. Deren Stellen werden nach
-//   denselben Regeln umgeschrieben oder verhindern die Umwandlung.
-// - Safe: Alle Argumente haben einen bekannten, passenden Typ, und nur die
-//   eigene Datei ändert sich. Sonst bietet die Regel die Korrektur nur als
-//   Code-Aktion an, nicht in source.fixAll.
-
+﻿/// <summary>Wandelt ungenerische Listen (TList, TObjectList, Stapel, Warteschlangen) in generische um.</summary>
+/// <remarks>
+/// Ungenerische Listen in generische umwandeln (#1105 legacy-tlist, #1106 Stapel
+/// und Warteschlangen): TList → TList&lt;T&gt;, TObjectList (Contnrs) →
+/// TObjectList&lt;T&gt;, TStack/TQueue/TObjectStack/TObjectQueue → die Gegenstücke
+/// aus System.Generics.Collections. Was eine Listenart kann, beschreibt
+/// TLegacyListKind (.Kinds); die Regeln geben nur die Art und die Deklaration herein.
+/// TGenericListConversion ist die oberste Stufe der Klassenkette State →
+/// Declarations → Usages (eigene Units GenericLists.*); uses-Listen schreibt
+/// .UsesEdits, die Edits je Datei sammelt .Source.
+///
+/// - Elementtyp T: Alle Lesezugriffe (L[I], L.Items[I], First, Last, Pop, Peek,
+///   Extract, for … in) müssen denselben Cast haben, T(L[I]) oder L[I] as T.
+///   Lesen ohne Cast ist nur erlaubt, wo der genauere Typ nichts ändert:
+///   Vergleich mit nil, Assigned, Zuweisung an einen Pointer und bei
+///   Objektlisten Free und andere TObject-Mitglieder.
+/// - Umgeschrieben werden die Deklaration (bei "A, B: TList" wird L
+///   abgespalten), jedes Create (Argumente bleiben; bei TObjectStack/-Queue,
+///   deren generische Klassen ihre Objekte besitzen, Create(False)), die Casts,
+///   umbenannte Methoden (Push → Enqueue …), Schleifenvariablen von for … in
+///   (Typ Pointer → T) und eine Property, die das Feld direkt liest
+///   (property Items: TList read FItems). System.Generics.Collections kommt in
+///   das uses des Abschnitts, in dem der generische Typ steht; Contnrs entfällt,
+///   wenn die Unit danach keinen Typ daraus mehr nennt.
+/// - Keine Umwandlung (Grund in Reason): Methoden ohne Gegenstück (Sort mit
+///   TListSortCompare, Assign mit TListAssignOp, List, Expand, Pack …),
+///   Elemente als Pointer oder Ganzzahl (Add(Pointer(…)), Integer(L[I])),
+///   Argumente von Add/Insert/Extract/Remove/IndexOf mit anderem Typ als T,
+///   Weitergabe der Liste (an Parameter, Result, andere Variablen, with),
+///   Erzeugen mit einer anderen Klasse, Properties mit Getter, Parameter und
+///   Funktionsergebnisse vom alten Typ. Ist die Liste außerhalb der Unit
+///   sichtbar (Feld oder Property nicht privat, globale Variable im
+///   interface), nennt ExternalNames die Namen; der Aufrufer gibt die Units,
+///   die einen davon enthalten, über AddFile herein. Deren Stellen werden nach
+///   denselben Regeln umgeschrieben oder verhindern die Umwandlung.
+/// - Safe: Alle Argumente haben einen bekannten, passenden Typ, und nur die
+///   eigene Datei ändert sich. Sonst bietet die Regel die Korrektur nur als
+///   Code-Aktion an, nicht in source.fixAll.</remarks>
+unit Atlas.Common.Semantics.GenericLists;
 
 interface
 
@@ -65,14 +65,30 @@ type
   /// Units über AddFile, dann Finish. Nach einem Fehlschlag nennt Reason den Grund.</summary>
   TGenericListConversion = class(TGenericListUsages)
   private
+    /// <summary>Verschiedene Typnamen (letzter Namensteil) aller Casts beim Lesen, in der Reihenfolge des ersten
+    /// Auftretens.</summary>
     function DistinctCastTypes: TArray<string>;
+    /// <summary>Wird die Liste überall mit genau einem Cast auf einen Klassentyp gelesen? Sonst False mit Grund (nie
+    /// gelesen, verschiedene Casts, skalarer Elementtyp).</summary>
     function CheckCasts: Boolean;
+    /// <summary>Passt jedes eingefügte Element zum Elementtyp? False mit Grund bei einem falschen; ein unbekanntes
+    /// macht die Umwandlung nur unsicher.</summary>
     function CheckElements: Boolean;
+    /// <summary>Braucht die neue Klasse Create-Argumente, muss die Liste hier erzeugt werden; sonst False mit
+    /// Grund.</summary>
     function CheckCreated: Boolean;
+    /// <summary>Prüft Casts, Elemente und Erzeugung der Reihe nach; False mit dem ersten Grund.</summary>
     function CheckItems: Boolean;
+    /// <summary>Ist der Elementtyp in jeder weiteren Unit bekannt, deren Text den neuen Typ nennt? Sonst False mit
+    /// Grund.</summary>
     function CheckItemTypeKnown: Boolean;
+    /// <summary>Ergänzt in der Datei Nummer AFileIndex die uses, wo nötig, und setzt den generischen Typtext ein; False
+    /// mit Grund.</summary>
     function PrepareFile(AFileIndex: Integer): Boolean;
+    /// <summary>PrepareFile für alle Dateien; bricht beim ersten Fehlschlag ab.</summary>
     function PrepareFiles: Boolean;
+    /// <summary>Plan aus Titel, Elementtyp, den Edits der eigenen Datei und denen der weiteren Units (nur Units mit
+    /// Edits).</summary>
     function BuildPlan: TGenericListPlan;
   public
     /// <summary>ADeclaration ist der Field-, VarDecl- oder InlineVar-Knoten der Liste AName in ATree (gehört dem

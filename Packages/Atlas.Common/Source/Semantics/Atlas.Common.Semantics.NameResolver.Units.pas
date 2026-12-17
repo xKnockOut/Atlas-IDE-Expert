@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Units;
-
-// Units der Namensauflösung: findet Units im Index (samt Namespaces des Projekts und Nachladen über die
-// Suchpfade), merkt sich die Antworten, kennt die uses-Reihenfolge der aktuellen Unit und die Helfer-Typen
-// jeder Unit.
+﻿/// <summary>Units der Namensauflösung: Suche im Index, uses-Reihenfolge und Helfer-Typen je Unit.</summary>
+/// <remarks>
+/// Units der Namensauflösung: findet Units im Index (samt Namespaces des Projekts und Nachladen über die
+/// Suchpfade), merkt sich die Antworten, kennt die uses-Reihenfolge der aktuellen Unit und die Helfer-Typen
+/// jeder Unit.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Units;
 
 interface
 
@@ -72,10 +73,16 @@ type
     function IsUsed(const AName: string): Boolean;
     /// <summary>FindQualifierUnit ohne gemerkte Antworten.</summary>
     function SearchQualifierUnit(const AName: string; out AUnit: TUnitIndex): Boolean;
+    /// <summary>Setzt die Namespaces des Projekts; nur bei einer Änderung verwirft es die gemerkten
+    /// Antworten.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Units-Teil über die Stelle APlace (gehört dem Aufrufer); AEnsureUnit lädt Units über die Suchpfade nach
+    /// (nil = nie).</summary>
     constructor Create(APlace: TResolverPlace; const AEnsureUnit: TEnsureUnitFunc);
     destructor Destroy; override;
+    /// <summary>Unit AName (auch mit Namespace des Projekts, bei Bedarf nachgeladen); die eigene Unit zuerst, Antworten
+    /// gemerkt. Ohne Index nur die eigene Unit.</summary>
     function FindUnit(const AName: string; out AUnit: TUnitIndex): Boolean;
     /// <summary>Wie FindUnit, aber nur ein Verweis auf die gemerkte Unit (nie kopiert); gültig bis zum Ende des
     /// Resolvers. Für Schleifen über die uses-Units.</summary>

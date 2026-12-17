@@ -1,14 +1,15 @@
-﻿unit Atlas.Common.Semantics.SymbolPath.Nodes;
-
-// Knoten und Kanten der Pfadsuche zwischen Symbolen (#1117), Teil von
-// Atlas.Common.Semantics.SymbolPath.Search.
-//
-// - Ein Knoten ist eine Unit oder eine Deklaration des Index. Die Knotentabelle
-//   vergibt je Unit bzw. Deklaration genau eine Nummer; eine Routine mit
-//   Deklaration und Rumpf ist ein Knoten (die Deklaration).
-// - Kanten tragen einen Sortierschlüssel: Rang der Kantenart, dann bei uses die
-//   Reihenfolge im Quelltext, sonst der qualifizierte Name des Ziels.
-// - Gleiche Kanten (Ziel, Art, Richtung) stehen nach dem Sortieren nur einmal.
+﻿/// <summary>Knoten und Kanten der Pfadsuche zwischen Symbolen.</summary>
+/// <remarks>
+/// Knoten und Kanten der Pfadsuche zwischen Symbolen (#1117), Teil von
+/// Atlas.Common.Semantics.SymbolPath.Search.
+///
+/// - Ein Knoten ist eine Unit oder eine Deklaration des Index. Die Knotentabelle
+///   vergibt je Unit bzw. Deklaration genau eine Nummer; eine Routine mit
+///   Deklaration und Rumpf ist ein Knoten (die Deklaration).
+/// - Kanten tragen einen Sortierschlüssel: Rang der Kantenart, dann bei uses die
+///   Reihenfolge im Quelltext, sonst der qualifizierte Name des Ziels.
+/// - Gleiche Kanten (Ziel, Art, Richtung) stehen nach dem Sortieren nur einmal.</remarks>
+unit Atlas.Common.Semantics.SymbolPath.Nodes;
 
 interface
 
@@ -85,9 +86,11 @@ type
     /// <summary>Typnamen in einer Typangabe: "TList&lt;TKunde&gt;" → TList, TKunde; "array of TFoo" → TFoo.
     /// </summary>
     class function TypeNamesIn(const AText: string): TArray<string>; static;
+    /// <summary>Teil von AName nach dem letzten Punkt; AName selbst ohne Punkt.</summary>
     class function LastSegment(const AName: string): string; static;
     /// <summary>Trifft der uses-Eintrag AEntry die Unit AUnitName (SysUtils → System.SysUtils)?</summary>
     class function UsesMatches(const AEntry, AUnitName: string): Boolean; static;
+    /// <summary>Sortierbarer Schlüssel "Zeile:Spalte" mit je sechs Ziffern.</summary>
     class function PositionKey(const APosition: TTextPosition): string; static;
   end;
 
@@ -101,10 +104,15 @@ type
     FMembers: TObjectDictionary<string, TIndexList>;
     FUsesNames: TArray<string>;
   public
+    /// <summary>Ordnet die Symbole von AData nach Container und merkt die uses beider Teile.</summary>
     constructor Create(const AData: TUnitIndex);
     destructor Destroy; override;
+    /// <summary>Stellen der Symbole in Data.Symbols, deren Container AContainer ist ('' = Unit-Ebene, ohne
+    /// Groß-/Kleinschreibung); leer ohne.</summary>
     function MembersOf(const AContainer: string): TArray<Integer>;
+    /// <summary>Index-Daten der Unit.</summary>
     property Data: TUnitIndex read FData;
+    /// <summary>uses-Einträge aus interface- und implementation-Teil.</summary>
     property UsesNames: TArray<string> read FUsesNames;
   end;
 
@@ -115,17 +123,28 @@ type
     FUnits: TObjectDictionary<string, TSymbolPathUnit>;
     FNodes: TList<TSymbolPathNode>;
     FKeys: TDictionary<string, Integer>;
+    /// <summary>Stelle der Deklaration zum Symbol AIndex: Bei Routinen führt der Index auch den Rumpf, Knoten ist immer
+    /// die Deklaration.</summary>
     function Canonical(AUnit: TSymbolPathUnit; AIndex: Integer): Integer;
+    /// <summary>Stelle von ASymbol in AUnit (gleicher Name und Container, bevorzugt an derselben Stelle); -1
+    /// ohne.</summary>
     function IndexInUnit(AUnit: TSymbolPathUnit; const ASymbol: TIndexSymbol): Integer;
     /// <summary>Knoten der Unit AQuery (auch ohne Namensraum über AGraph); -1 ohne.</summary>
     function UnitEndpoint(const AQuery: string; AGraph: TUsesGraph): Integer;
   public
+    /// <summary>Leere Tabelle über AIndex; Units werden bei Bedarf geladen und gehören der Tabelle.</summary>
     constructor Create(const AIndex: ISymbolIndex);
     destructor Destroy; override;
+    /// <summary>Unit AUnitName aus dem Index, beim ersten Mal angelegt; nil, wenn sie fehlt. Gehört der
+    /// Tabelle.</summary>
     function UnitFor(const AUnitName: string): TSymbolPathUnit;
+    /// <summary>Knotennummer der Unit AUnitName, beim ersten Mal angelegt (auch ohne Index-Eintrag).</summary>
     function UnitNode(const AUnitName: string): Integer;
+    /// <summary>Knotennummer der Deklaration zum Symbol AIndex in AUnit, beim ersten Mal angelegt.</summary>
     function SymbolNode(AUnit: TSymbolPathUnit; AIndex: Integer): Integer;
+    /// <summary>Knotennummer der Deklaration an ALocation; -1, wenn Unit oder Symbol fehlen.</summary>
     function NodeOf(const ALocation: TSymbolLocation): Integer;
+    /// <summary>Unit des Knotens ANode; nil, wenn sie nicht im Index steht.</summary>
     function NodeUnit(ANode: Integer): TSymbolPathUnit;
     /// <summary>Knoten des Typs, zu dem ASymbol gehört (die letzte Deklaration); -1 ohne.</summary>
     function ContainerNode(AUnit: TSymbolPathUnit; const ASymbol: TIndexSymbol): Integer;
@@ -138,7 +157,9 @@ type
     /// <summary>Kante nach ATarget mit Sortierschlüssel aus dessen Namen.</summary>
     function EdgeTo(ATarget: Integer; AKind: TSymbolPathEdgeKind; AInferred: Boolean; const AFileName: string;
       const APosition: TTextPosition): TSymbolPathEdge;
+    /// <summary>Daten des Knotens ANode.</summary>
     function Node(ANode: Integer): TSymbolPathNode;
+    /// <summary>Symbolindex der Suche.</summary>
     property Index: ISymbolIndex read FIndex;
   end;
 
@@ -148,14 +169,18 @@ type
     FTable: TSymbolPathNodeTable;
     FItems: TList<TSymbolPathEdge>;
   public
+    /// <summary>Leere Kantenliste; ATable liefert die Sortierschlüssel und gehört dem Aufrufer.</summary>
     constructor Create(ATable: TSymbolPathNodeTable);
     destructor Destroy; override;
+    /// <summary>Hängt AEdge an.</summary>
     procedure Add(const AEdge: TSymbolPathEdge); overload;
+    /// <summary>Hängt eine Kante nach ATarget der Art AKind mit Fundstelle an.</summary>
     procedure Add(ATarget: Integer; AKind: TSymbolPathEdgeKind; AInferred: Boolean; const AFileName: string;
       const APosition: TTextPosition); overload;
     /// <summary>implements in Gegenrichtung (Interface → Umsetzung) mit der Deklaration des Ziels als Fundstelle.
     /// </summary>
     procedure AddReverse(ATarget: Integer; AInferred: Boolean);
+    /// <summary>Kanten sortiert und ohne doppelte (siehe Sort).</summary>
     function ToArray: TSymbolPathEdges;
     /// <summary>Sortiert nach Rang und Ziel und lässt gleiche Kanten (Deklaration und Rumpf derselben Routine)
     /// nur einmal stehen.</summary>

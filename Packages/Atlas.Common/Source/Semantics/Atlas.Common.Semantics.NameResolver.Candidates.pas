@@ -1,10 +1,12 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Candidates;
-
-// Kandidaten der Namensauflösung für die Vervollständigung: alle Namen, die an einer Stelle sichtbar sind, vom
-// innersten Gültigkeitsbereich nach außen (with, lokal, Parameter, Self, eigene Unit, uses, System), dazu die
-// Mitglieder hinter einem Punkt und die Methoden für inherited. Gleichnamige weiter außen verdeckt der nähere
-// Eintrag; er nennt sie aber (#488). Auf Wunsch merkt MemberCandidates die Mitglieder, die nur wegen ihrer
-// Sichtbarkeit fehlen (#2108).
+﻿/// <summary>Kandidaten der Namensauflösung für die Vervollständigung, vom innersten Gültigkeitsbereich nach
+/// außen.</summary>
+/// <remarks>
+/// Kandidaten der Namensauflösung für die Vervollständigung: alle Namen, die an einer Stelle sichtbar sind, vom
+/// innersten Gültigkeitsbereich nach außen (with, lokal, Parameter, Self, eigene Unit, uses, System), dazu die
+/// Mitglieder hinter einem Punkt und die Methoden für inherited. Gleichnamige weiter außen verdeckt der nähere
+/// Eintrag; er nennt sie aber (#488). Auf Wunsch merkt MemberCandidates die Mitglieder, die nur wegen ihrer
+/// Sichtbarkeit fehlen (#2108).</remarks>
+unit Atlas.Common.Semantics.NameResolver.Candidates;
 
 interface
 
@@ -38,7 +40,10 @@ type
     FHidden: TList<THiddenMember>;
     // Namen, die nur MarkSeen vermerkt hat (unsichtbare Deklaration, kein Eintrag).
     FMarked: TDictionary<string, Boolean>;
+    /// <summary>Position des letzten Eintrags namens AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function IndexOfName(const AName: string): Integer;
+    /// <summary>Vermerkt ASymbol am Eintrag AIndex: mit anderen Parametertypen als Überladung, als andere Deklaration
+    /// als verdeckt (bei with-Mitgliedern auch als Warnung).</summary>
     procedure Merge(AIndex: Integer; const ASymbol: TResolvedSymbol);
   public
     /// <summary>Liste mit eigener Menge gesehener Namen.</summary>
@@ -56,18 +61,24 @@ type
     /// Deklaration vermerkt (andere Überladung, verdecktes Mitglied eines Nachfahren), kommt die sichtbare doch
     /// in die Liste. Rümpfe gehen weiter über Add und bleiben verborgen.</summary>
     procedure AddDeclared(const ASymbol: TResolvedSymbol);
+    /// <summary>Wurde AName schon gesehen (als Eintrag oder über MarkSeen)?</summary>
     function IsSeen(const AName: string): Boolean;
     /// <summary>Ist der letzte Eintrag das eingebaute AName, steigt seine Höchstzahl an Argumenten auf AMaxArgs.
     /// </summary>
     procedure WidenLast(const AName: string; AMaxArgs: Integer);
+    /// <summary>Einträge in der Reihenfolge der Aufnahme.</summary>
     function ToArray: TArray<TResolvedSymbol>;
     /// <summary>Ab jetzt auch nicht sichtbare Mitglieder über AddHidden merken.</summary>
     procedure KeepHidden;
+    /// <summary>Merkt die Liste nicht sichtbare Mitglieder (nach KeepHidden)?</summary>
     function KeepsHidden: Boolean;
+    /// <summary>Merkt das nicht sichtbare Mitglied AMember; ohne KeepHidden wirkungslos.</summary>
     procedure AddHidden(const AMember: THiddenMember);
     /// <summary>Gemerkte nicht sichtbare Mitglieder, je Name einmal, ohne Namen, die sichtbar in der Liste stehen
     /// (sichtbare Überladung oder Vorfahr).</summary>
     function HiddenToArray: TArray<THiddenMember>;
+    /// <summary>Bereich, aus dem gerade gesammelt wird; bestimmt den Text der Warnung bei verdeckenden
+    /// with-Mitgliedern.</summary>
     property Stage: TCandidateStage read FStage write FStage;
   end;
 
@@ -84,24 +95,47 @@ type
     FScopeOpen: Boolean;
     FKeepHidden: Boolean;
     FHidden: TArray<THiddenMember>;
+    /// <summary>Lässt NameFilter AName durch? Ohne Filter immer.</summary>
     function NameWanted(const AName: string): Boolean;
+    /// <summary>Merkt das nicht sichtbare Symbol Nummer APosition aus AUnit als verdecktes Mitglied in AList, wenn die
+    /// Liste das will; Rümpfe fremder Units zählen nicht.</summary>
     procedure NoteHidden(const AUnit: TUnitIndex; APosition, ADepth: Integer; AList: TResolverCandidateList);
+    /// <summary>Nimmt jeden Namen der Deklaration ANode (A, B: Integer) als lokales Symbol der Art AKind auf.</summary>
     procedure CollectNames(ANode: TSyntaxNode; AKind: TIndexSymbolKind; AIsParameter: Boolean;
       AList: TResolverCandidateList);
+    /// <summary>Nimmt die sichtbaren Mitglieder des Helfers AHelper auf, die NameFilter durchlässt.</summary>
     procedure CollectHelperLevel(const AHelper: TResolvedSymbol; ADepth: Integer; AList: TResolverCandidateList);
+    /// <summary>Nimmt die Mitglieder des Helfers für AType und seiner Vorfahr-Helfer auf, abgeleitete zuerst; ohne
+    /// Helfer nichts.</summary>
     procedure CollectHelperMembers(const AType: TResolvedSymbol; ADepth: Integer; AList: TResolverCandidateList);
+    /// <summary>Nimmt die im Typ AType deklarierten sichtbaren Mitglieder mit seinen Typbindungen auf; unsichtbare
+    /// werden nur als gesehen vermerkt. ALocalChain: ein Typ der Kette steht in der aktuellen Datei.</summary>
     procedure CollectOwnMembers(const AType: TResolvedSymbol; const AUnit: TUnitIndex; ADepth: Integer;
       ALocalChain: Boolean; AList: TResolverCandidateList);
+    /// <summary>Nimmt die Mitglieder von AType und seinen Vorfahren auf, je Stufe zuerst die des Helfers.</summary>
     procedure CollectMembers(const AType: TResolvedSymbol; AList: TResolverCandidateList);
+    /// <summary>Nimmt die Symbole auf Unit-Ebene aus AUnit auf (dazu Werte ungescopter Aufzählungen); AOnlyInterface:
+    /// nur aus dem interface-Teil.</summary>
     procedure CollectUnit(const AUnit: TUnitIndex; AOnlyInterface: Boolean; AList: TResolverCandidateList);
+    /// <summary>Nimmt die interface-Symbole aller Units aus den uses an der gemerkten Stelle auf.</summary>
     procedure CollectUsedUnits(AList: TResolverCandidateList);
+    /// <summary>Nimmt die lokalen var-, const- und type-Deklarationen und lokalen Routinen unter ANode auf.</summary>
     procedure CollectDeclarations(ANode: TSyntaxNode; AList: TResolverCandidateList);
+    /// <summary>Nimmt die Inline-Variablen und -Konstanten unter ANode auf, die vor der Stelle enden; verschachtelte
+    /// Routinen bleiben außen vor.</summary>
     procedure CollectInlineVars(ANode: TSyntaxNode; AList: TResolverCandidateList);
+    /// <summary>Nimmt die Mitglieder der umgebenden with-Objekte auf, innerstes zuerst, mit dem Ausdruck als Herkunft;
+    /// unbekannte Typen tragen nichts bei.</summary>
     procedure CollectWithMembers(AList: TResolverCandidateList);
+    /// <summary>Nimmt die lokalen Namen der Routine ARoutine auf: Inline-Variablen, Deklarationen, dann Parameter und
+    /// Result.</summary>
     procedure CollectRoutineScope(ARoutine: TSyntaxNode; AList: TResolverCandidateList);
+    /// <summary>In einer Methode: Self und die Mitglieder ihrer Klasse; außerhalb nichts.</summary>
     procedure CollectSelf(AList: TResolverCandidateList);
+    /// <summary>Hängt die Bezeichner von System ohne Quelltext an, die noch nicht gesehen wurden.</summary>
     procedure CollectIntrinsics(AList: TResolverCandidateList);
   public
+    /// <summary>Über die gemeinsamen Teile AParts, AExpressions und AChains, die weiter dem Aufrufer gehören.</summary>
     constructor Create(const AParts: TResolverParts; AExpressions: TResolverExpressions; AChains: TResolverChains);
     destructor Destroy; override;
     /// <summary>OwnScopeCandidates und UsedScopeCandidates zusammen.</summary>
@@ -131,6 +165,7 @@ type
       AOffset: Integer): TArray<TResolvedSymbol>;
     /// <summary>Überladungen der lokalen Routine ASymbol in ihrer umgebenden Routine (#881).</summary>
     function LocalOverloads(const ASymbol: TResolvedSymbol): TArray<TResolvedSymbol>;
+    /// <summary>Filter auf die Namen der Kandidaten (etwa nach dem Präfix); nil lässt alle durch.</summary>
     property NameFilter: TCandidateNameFilter read FNameFilter write FNameFilter;
     /// <summary>MemberCandidates merkt auch die Mitglieder, die nur wegen der Sichtbarkeit fehlen und NameFilter
     /// durchlässt (#2108); sie stehen danach in Hidden.</summary>

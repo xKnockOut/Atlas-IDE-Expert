@@ -1,41 +1,42 @@
-﻿unit Atlas.Common.Semantics.SymbolPath.Search;
-
-// Kürzester Weg zwischen zwei Symbolen oder Units (#1117): MCP-Werkzeug
-// find_path, Anfrage atlas/symbolPath und IDE-Befehl „Weg zwischen
-// Symbolen…“.
-//
-// - Knoten sind Units und Deklarationen des Index (Typen, Routinen, Felder …).
-// - Kanten, gerichtet „von → nach“:
-//     uses        Unit → Unit, über den Uses-Graphen (#268)
-//     inherits    Typ → Vorfahr
-//     implements  Klasse → Interface und Interface → umsetzende Klasse, ebenso
-//                 je Methode (Name oder Methodenzuordnung IFoo.Bar=Baz)
-//     hasField    Typ → Typ eines Felds/einer Property, Feld/Property → Typ
-//     parameter   Routine → Typ eines Parameters
-//     result      Routine → Ergebnistyp
-//     calls       Routine → aufgerufene Routine (THierarchies wie
-//                 get_call_hierarchy)
-//     contains    Unit → Deklaration, Typ → Mitglied
-// - Zweistufig: Erst eine bidirektionale Breitensuche über die Kanten, die der
-//   Index schon kennt (alle außer calls). Danach, falls calls erlaubt ist, eine
-//   zweite, die nur noch einen kürzeren Weg sucht. Aufrufkanten entstehen dabei
-//   erst für die Routinen, die die Suche erreicht: vorwärts aus ihrem Rumpf,
-//   rückwärts nur aus Units, deren Verwendungsindex (#492) den Namen enthält.
-// - Ziel ist ein Typ samt seinen Mitgliedern bzw. eine Unit samt ihren
-//   Deklarationen: Der Weg endet, sobald er eines davon erreicht.
-// - Gleich lange Wege eindeutig: Kantenart nach der Rangfolge von
-//   TSymbolPathEdgeKind, dann bei uses die Reihenfolge im Quelltext (wie
-//   TUsesGraph.Path), sonst der qualifizierte Name des Ziels.
-// - Bibliotheks-Units sind Start oder Ziel, aber kein Durchgang, außer mit
-//   ThroughLibrary ("library" in via).
-// - Grenzen: MaxSteps, MaxNodes besuchte Knoten, Zeitlimit und Abbruch; dann
-//   Status Aborted, nie ein stilles „kein Weg“.
-// - Kanten mit mehreren möglichen Zielen (Interface mit mehreren Umsetzungen,
-//   Typname in mehreren Units, von denen keine sichtbar ist) gelten als
-//   erschlossen (#1119).
-// - Knoten und Kanten stehen in SymbolPath.Nodes, die Kanten aus dem Index in
-//   SymbolPath.Graph, die Aufrufkanten in SymbolPath.Calls; hier die Suche und
-//   die Ausgabe.
+﻿/// <summary>Kürzester Weg zwischen zwei Symbolen oder Units.</summary>
+/// <remarks>
+/// Kürzester Weg zwischen zwei Symbolen oder Units (#1117): MCP-Werkzeug
+/// find_path, Anfrage atlas/symbolPath und IDE-Befehl „Weg zwischen
+/// Symbolen…“.
+///
+/// - Knoten sind Units und Deklarationen des Index (Typen, Routinen, Felder …).
+/// - Kanten, gerichtet „von → nach“:
+///     uses        Unit → Unit, über den Uses-Graphen (#268)
+///     inherits    Typ → Vorfahr
+///     implements  Klasse → Interface und Interface → umsetzende Klasse, ebenso
+///                 je Methode (Name oder Methodenzuordnung IFoo.Bar=Baz)
+///     hasField    Typ → Typ eines Felds/einer Property, Feld/Property → Typ
+///     parameter   Routine → Typ eines Parameters
+///     result      Routine → Ergebnistyp
+///     calls       Routine → aufgerufene Routine (THierarchies wie
+///                 get_call_hierarchy)
+///     contains    Unit → Deklaration, Typ → Mitglied
+/// - Zweistufig: Erst eine bidirektionale Breitensuche über die Kanten, die der
+///   Index schon kennt (alle außer calls). Danach, falls calls erlaubt ist, eine
+///   zweite, die nur noch einen kürzeren Weg sucht. Aufrufkanten entstehen dabei
+///   erst für die Routinen, die die Suche erreicht: vorwärts aus ihrem Rumpf,
+///   rückwärts nur aus Units, deren Verwendungsindex (#492) den Namen enthält.
+/// - Ziel ist ein Typ samt seinen Mitgliedern bzw. eine Unit samt ihren
+///   Deklarationen: Der Weg endet, sobald er eines davon erreicht.
+/// - Gleich lange Wege eindeutig: Kantenart nach der Rangfolge von
+///   TSymbolPathEdgeKind, dann bei uses die Reihenfolge im Quelltext (wie
+///   TUsesGraph.Path), sonst der qualifizierte Name des Ziels.
+/// - Bibliotheks-Units sind Start oder Ziel, aber kein Durchgang, außer mit
+///   ThroughLibrary ("library" in via).
+/// - Grenzen: MaxSteps, MaxNodes besuchte Knoten, Zeitlimit und Abbruch; dann
+///   Status Aborted, nie ein stilles „kein Weg“.
+/// - Kanten mit mehreren möglichen Zielen (Interface mit mehreren Umsetzungen,
+///   Typname in mehreren Units, von denen keine sichtbar ist) gelten als
+///   erschlossen (#1119).
+/// - Knoten und Kanten stehen in SymbolPath.Nodes, die Kanten aus dem Index in
+///   SymbolPath.Graph, die Aufrufkanten in SymbolPath.Calls; hier die Suche und
+///   die Ausgabe.</remarks>
+unit Atlas.Common.Semantics.SymbolPath.Search;
 
 interface
 
@@ -108,6 +109,8 @@ type
     MaxNodes: Integer;
     /// <summary>0 = ohne Zeitlimit.</summary>
     TimeoutMs: Integer;
+    /// <summary>Anfrage ohne Start und Ziel über alle Kantenarten, ohne Bibliothek, mit Vorgaben für Schritte und
+    /// Knoten, ohne Zeitgrenze, nur der kürzeste Weg.</summary>
     class function Default: TSymbolPathRequest; static;
   end;
 
@@ -138,6 +141,7 @@ type
     constructor Create(const AIndex: ISymbolIndex; AGraph: TUsesGraph; ALocator: TUsesLocator;
       const AReadText: TSymbolPathReadText; const AEnsureUnit: TEnsureUnitFunc);
     destructor Destroy; override;
+    /// <summary>Sucht den Weg nach ARequest; ACancelled bricht ab. Legt die Aufrufkanten beim ersten Mal an.</summary>
     function Find(const ARequest: TSymbolPathRequest; const ACancelled: TSymbolPathCancelled): TSymbolPathResult;
     /// <summary>Find über den Graphen des Dienstes (unter seiner Sperre).</summary>
     class function Run(const ASources: TSymbolPathSources; const ARequest: TSymbolPathRequest;
@@ -153,6 +157,7 @@ type
     class function Text(const AResult: TSymbolPathResult; const ARoot: string): string; static;
     /// <summary>Antwort als JSON für das Plugin (Zeilen und Spalten ab 0); der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AResult: TSymbolPathResult): TJSONObject; static;
+    /// <summary>Namespaces des Projekts für das Auflösen von Unit-Namen.</summary>
     property Namespaces: TArray<string> read FNamespaces write FNamespaces;
   end;
 

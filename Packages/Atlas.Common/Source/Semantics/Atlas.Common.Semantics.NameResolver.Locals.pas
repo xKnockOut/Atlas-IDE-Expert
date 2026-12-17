@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Locals;
-
-// Lokale Namen der Namensauflösung: Parameter, Result, Typparameter aus dem Kopf, lokale var/const/type,
-// verschachtelte Routinen und Inline-Variablen vor der Stelle, in den umgebenden Routinen von innen nach außen.
+﻿/// <summary>Lokale Namen der Namensauflösung in den umgebenden Routinen von innen nach außen.</summary>
+/// <remarks>
+/// Lokale Namen der Namensauflösung: Parameter, Result, Typparameter aus dem Kopf, lokale var/const/type,
+/// verschachtelte Routinen und Inline-Variablen vor der Stelle, in den umgebenden Routinen von innen nach
+/// außen.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Locals;
 
 interface
 
@@ -35,10 +37,13 @@ type
     function IsForVar(ANode: TSyntaxNode): Boolean;
     /// <summary>Parameter, Typparameter oder Result aus dem Kopf von ARoutine.</summary>
     function LookupInHeader(ARoutine: TSyntaxNode; const AName: string; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Parameter AName im Kopf AHeader als lokales Symbol; False ohne Parameterliste oder Treffer.</summary>
     function LookupParameter(AHeader: TSyntaxNode; const AName: string; out AResult: TResolvedSymbol): Boolean;
     /// <summary>Typparameter aus dem Kopf: die des Typs (TFoo&lt;K, V&gt;.Bar) und die der Methode (Bar&lt;T&gt;).
     /// </summary>
     function LookupTypeParameter(AHeader: TSyntaxNode; const AName: string; out AResult: TResolvedSymbol): Boolean;
+    /// <summary>Result in der Funktion ARoutine mit Kopf AHeader; bei abweichendem Kopf gilt der Ergebnistyp aus dem
+    /// interface-Teil. False für andere Namen und ohne Ergebnistyp.</summary>
     function LookupResult(ARoutine, AHeader: TSyntaxNode; const AName: string; out AResult: TResolvedSymbol): Boolean;
     /// <summary>Deklaration von ARoutine im interface-Teil, wenn ihr Ergebnistyp für den Rumpf gilt (#1369).
     /// </summary>
@@ -47,6 +52,7 @@ type
     /// Typargument)?</summary>
     function InHeaderType(ARoutine: TSyntaxNode): Boolean;
   public
+    /// <summary>Lokale Suche über Stelle, Units und Nachschlagen des Namensauflösers; gehören dem Aufrufer.</summary>
     constructor Create(APlace: TResolverPlace; AUnits: TResolverUnits; ALookup: TResolverLookup);
     /// <summary>Hat die Routine mit dem Kopf AHeader ein Result: Ergebnistyp im Kopf oder Kurzform einer Funktion
     /// ohne Parameterliste und Ergebnistyp (function TFoo.Bar;). In der Kurzform verdeckt Result wie sonst auch

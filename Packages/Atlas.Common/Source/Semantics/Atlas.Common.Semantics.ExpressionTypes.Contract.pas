@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.ExpressionTypes.Contract;
-
-// Typen der Ausdruckstypen (#689): Kategorie eines Typs, Umwandlung, Fehlerart, Ergebnis und Optionen.
-// Die Operatorregeln (Atlas.Common.Semantics.ExpressionTypes.Operators) und der Durchlauf
-// (Atlas.Common.Semantics.ExpressionTypes) nutzen sie.
+﻿/// <summary>Typen der Ausdruckstypen: Kategorie, Umwandlung, Fehlerart, Ergebnis und Optionen.</summary>
+/// <remarks>
+/// Typen der Ausdruckstypen (#689): Kategorie eines Typs, Umwandlung, Fehlerart, Ergebnis und Optionen.
+/// Die Operatorregeln (Atlas.Common.Semantics.ExpressionTypes.Operators) und der Durchlauf
+/// (Atlas.Common.Semantics.ExpressionTypes) nutzen sie.</remarks>
+unit Atlas.Common.Semantics.ExpressionTypes.Contract;
 
 interface
 
@@ -50,12 +51,14 @@ type
     Error: TExpressionErrorKind;
     /// <summary>Name bzw. Operator und Operandentypen zum Fehler.</summary>
     ErrorDetail: string;
+    /// <summary>Wurde ein Typ ermittelt (TypeName nicht leer)?</summary>
     function Found: Boolean;
   end;
 
   TExpressionTypeOptions = record
     Conversions: Boolean;
     ConstValue: Boolean;
+    /// <summary>Vorgaben: Umwandlungen und konstanter Wert an.</summary>
     class function Default: TExpressionTypeOptions; static;
   end;
 

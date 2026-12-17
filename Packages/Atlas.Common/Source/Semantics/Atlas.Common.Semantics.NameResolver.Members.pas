@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Semantics.NameResolver.Members;
-
-// Mitglieder von Typen für die Namensauflösung: gleichnamige Mitglieder samt Vorfahren und Helfern, wie der
-// Compiler sie sieht (Sichtbarkeit, Überladungen über Vorfahren hinweg, neu deklarierte Properties), dazu die
-// Default-Property und Mitglieder ohne Rücksicht auf die Sichtbarkeit.
+﻿/// <summary>Mitglieder von Typen für die Namensauflösung samt Vorfahren, Helfern und Sichtbarkeit.</summary>
+/// <remarks>
+/// Mitglieder von Typen für die Namensauflösung: gleichnamige Mitglieder samt Vorfahren und Helfern, wie der
+/// Compiler sie sieht (Sichtbarkeit, Überladungen über Vorfahren hinweg, neu deklarierte Properties), dazu die
+/// Default-Property und Mitglieder ohne Rücksicht auf die Sichtbarkeit.</remarks>
+unit Atlas.Common.Semantics.NameResolver.Members;
 
 interface
 
@@ -30,6 +31,7 @@ type
     procedure AddLevelMembers(const AType: TResolvedSymbol; const AOwnerUnit: TUnitIndex; const AName: string;
       ALocalChain, AOverloads: Boolean; var AResult: TArray<TResolvedSymbol>);
   public
+    /// <summary>Mitgliedersuche über Stelle, Units und Typisierung des Namensauflösers; gehören dem Aufrufer.</summary>
     constructor Create(APlace: TResolverPlace; AUnits: TResolverUnits; ATyping: TResolverTyping);
     /// <summary>Mitglieder AName von AType: die des nächsten Typs, der den Namen deklariert, bzw. seines Helfers.
     /// Sind dort alle Methoden mit overload oder override deklariert, kommen die Überladungen der Vorfahren dazu
