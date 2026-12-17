@@ -42,6 +42,14 @@ type
     procedure WithoutIndexNothingIsKnown;
     [Test]
     procedure CompleteIndexHasNoGaps;
+    /// <summary>Bericht für „Ganze Liste“ in der Einrichtung: alle Lücken, nicht nur die ersten 50.</summary>
+    [Test]
+    procedure ReportListsAllGaps;
+    /// <summary>Namensräume gelten auch im Bericht.</summary>
+    [Test]
+    procedure ReportResolvesNamespaces;
+    [Test]
+    procedure ReportWithoutIndexIsEmpty;
   end;
 
 implementation
@@ -167,6 +175,38 @@ begin
   mStatus := Filled;
   Assert.IsTrue(mStatus.IndexGapsKnown, 'erhoben, aber nichts fehlt');
   Assert.AreEqual(0, mStatus.IndexGapCount);
+end;
+
+procedure TCoreIndexGapStatusTests.ReportListsAllGaps;
+var
+  mReport: string;
+  mIndex: Integer;
+begin
+  for mIndex := 1 to 60 do
+  begin
+    AddUnit(Format('Nutzer%d', [mIndex]), False, TArray<string>.Create(Format('Fehlt%d', [mIndex])));
+  end;
+  mReport := FStatus.Report(FIndex, nil);
+  for mIndex := 1 to 60 do
+  begin
+    Assert.IsTrue(Pos(Format('`Fehlt%d`', [mIndex]), mReport) > 0, Format('Fehlt%d im Bericht', [mIndex]));
+  end;
+end;
+
+procedure TCoreIndexGapStatusTests.ReportResolvesNamespaces;
+var
+  mReport: string;
+begin
+  AddUnit('Haupt', False, TArray<string>.Create('Forms', 'Fehlt'));
+  AddUnit('Vcl.Forms', True, nil);
+  mReport := FStatus.Report(FIndex, TArray<string>.Create('Vcl'));
+  Assert.IsTrue(Pos('`Fehlt`', mReport) > 0, 'Fehlt steht drin');
+  Assert.AreEqual(0, Pos('`Forms`', mReport), 'Forms über den Namensraum gefunden');
+end;
+
+procedure TCoreIndexGapStatusTests.ReportWithoutIndexIsEmpty;
+begin
+  Assert.AreEqual('', FStatus.Report(nil, nil));
 end;
 
 initialization

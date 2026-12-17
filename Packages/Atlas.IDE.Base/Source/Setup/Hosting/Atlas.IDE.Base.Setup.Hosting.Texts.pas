@@ -13,7 +13,7 @@ type
     SetupTitle, SetupProgress, SetupStatusLine, SetupStatusComplete, SetupStatusSummary, SetupTryIt, SetupCopy,
     SetupCopied, SetupRecheck, SetupClose, SetupShowAtStart, SetupFixChoosePath, SetupFixUseBundled, SetupFixStart,
     SetupFixRestart, SetupFixRebuild, SetupFixBuildLibrary, SetupFixDisableErrorInsight, SetupFixEnableErrorInsight,
-    SetupFixKeys, SetupFixExplain, SetupChooseTitle, SetupServerVersion, SetupDelphiPlatform, SetupIndexPercent,
+    SetupFixKeys, SetupFixExplain, SetupFixShowGaps, SetupChooseTitle, SetupServerVersion, SetupDelphiPlatform, SetupIndexPercent,
     SetupProjectLine, SetupProjectDone, SetupProjectBuilding, SetupProjectMissing, SetupStageProjectFiles,
     SetupStageSearchPaths, SetupStageLibrary, SetupStageWaiting, SetupLibrarySize, SetupWhyServerStarting,
     SetupWhyServerVersion, SetupWhyDelphiNoProject, SetupWhyDelphiUnknown, SetupWhyIndexBuilding,
@@ -67,6 +67,7 @@ const
      'Error Insight einschalten',
      'Tastenkonflikte öffnen',
      'Warum?',
+     'Ganze Liste',
      'AtlasServer.exe wählen',
      'AtlasServer %s',
      'Plattform %s',
@@ -133,8 +134,8 @@ const
      'Index-Lücken: nicht erhoben',
      'Diese Units binden Projekt-Units ein, fehlen aber im Index. Prüfregeln, die davon abhängen, prüfen dort ' +
        'nur teilweise. Meist fehlt ein Suchpfad im Projekt, oder die Unit liegt nur als .dcu vor:',
-     'Die ganze Liste mit Gründen und betroffenen Regeln: get_index_coverage (MCP) oder AtlasServer --check . ' +
-       '--index-coverage.',
+     'Die ganze Liste mit Gründen und betroffenen Regeln öffnet „Ganze Liste“ im Editor; ebenso ' +
+       'get_index_coverage (MCP) oder AtlasServer --check . --index-coverage.',
      '%s (%s, Nutzer: %s)',
      'nicht auf den Suchpfaden',
      'nur als .dcu',
@@ -166,6 +167,7 @@ const
      'Turn on Error Insight',
      'Open key conflicts',
      'Why?',
+     'Full list',
      'Choose AtlasServer.exe',
      'AtlasServer %s',
      'Platform %s',
@@ -232,8 +234,8 @@ const
      'Index gaps: not measured',
      'These units are used by project units but are missing from the index. Rules that depend on them check ' +
        'only partly there. Usually a search path is missing in the project, or the unit exists only as .dcu:',
-     'The full list with reasons and affected rules: get_index_coverage (MCP) or AtlasServer --check . ' +
-       '--index-coverage.',
+     '"Full list" opens the whole list with reasons and affected rules in the editor; so do ' +
+       'get_index_coverage (MCP) and AtlasServer --check . --index-coverage.',
      '%s (%s, users: %s)',
      'not on the search paths',
      'only as .dcu',

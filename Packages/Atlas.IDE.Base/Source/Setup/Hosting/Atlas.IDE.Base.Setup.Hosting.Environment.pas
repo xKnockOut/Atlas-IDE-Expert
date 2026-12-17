@@ -3,7 +3,9 @@
 // Zustand und Knöpfe der Einrichtung (#625) in der IDE (IAtlasSetupEnvironment aus Atlas.Plugin.Setup.Contract):
 // Snapshot sammelt im Hauptthread Pfad und Phase des Servers, Version der IDE, Plattform und Projekte der Gruppe,
 // Error Insight, Atlas-Probleme und die Belegung der Atlas-Tasten; die Knöpfe wählen und speichern den
-// Server-Pfad, starten den Server, bauen den Index neu auf, schalten Error Insight und öffnen die Tastenkonflikte.
+// Server-Pfad, starten den Server, bauen den Index neu auf, schalten Error Insight, öffnen die Tastenkonflikte und
+// holen für „Ganze Liste“ den Bericht aller Index-Lücken (#2993), den sie als Markdown-Datei im Temp-Ordner im Editor
+// öffnen.
 // Ein gewählter Pfad, der der mitgelieferte Server ist, wird nicht fest gespeichert: Sonst bliebe das Plugin nach
 // einem Update am alten Ort, falls er sich ändert (#3164).
 // Erzeugt nur die Kompositionswurzel; Atlas.IDE.Base.Setup.Hosting.Checklist bekommt es über die Schnittstelle.
@@ -41,6 +43,7 @@ type
     function RebuildIndex: Boolean;
     function SetErrorInsight(AEnabled: Boolean): Boolean;
     procedure OpenKeyConflicts;
+    function ShowIndexGaps: Boolean;
   end;
 
 implementation
@@ -48,9 +51,11 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  System.IOUtils,
   Vcl.Dialogs,
   ToolsAPI,
   Atlas.Plugin.Diagnostics.Guard,
+  Atlas.Plugin.Diagnostics.MainThread,
   Atlas.Plugin.Product.Version,
   Atlas.Plugin.Projects.Contract,
   Atlas.Plugin.Settings.Values,
@@ -269,6 +274,64 @@ begin
     mOptions.EditOptions('', 'Atlas.' + TAtlasStrings.Text(TAtlasTextId.KeysTitle));
   end;
   ForgetKeys;
+end;
+
+const
+  /// <summary>Höchstens so lange wartet „Ganze Liste“ auf den Bericht; die Auswertung liest alle uses-Listen.</summary>
+  cIndexGapsTimeoutMs = 60000;
+  cIndexGapsFileName = 'Atlas-Index-Luecken.md';
+
+/// <summary>Bericht als Datei im Temp-Ordner schreiben und im Editor öffnen; eine schon offene ältere Fassung wird
+/// vorher geschlossen, damit der Editor nicht nach dem Neuladen fragt. Nur im Hauptthread.</summary>
+procedure OpenIndexGapsReport(const AText: string);
+var
+  mFileName: string;
+  mModules: IOTAModuleServices;
+  mModule: IOTAModule;
+  mActions: IOTAActionServices;
+begin
+  mFileName := TPath.Combine(TPath.GetTempPath, cIndexGapsFileName);
+  if Supports(BorlandIDEServices, IOTAModuleServices, mModules) then
+  begin
+    mModule := mModules.FindModule(mFileName);
+    if mModule <> nil then
+    begin
+      mModule.CloseModule(True);
+    end;
+  end;
+  TFile.WriteAllText(mFileName, AText, TEncoding.UTF8);
+  if Supports(BorlandIDEServices, IOTAActionServices, mActions) then
+  begin
+    mActions.OpenFile(mFileName);
+  end;
+  TAtlasGuard.Log('Einrichtung: Bericht der Index-Lücken geöffnet (#2993)'); // german-ok Protokoll
+end;
+
+/// <summary>Eigene Routine: Die Methodenreferenz fängt nur die Antwort ein, nicht die Umgebung.</summary>
+function IndexGapsDone: TProc<string>;
+begin
+  Result :=
+    procedure(AAnswer: string)
+    var
+      mText: string;
+    begin
+      mText := TAtlasSetupChecklist.IndexCoverageMarkdown(AAnswer);
+      if mText = '' then
+      begin
+        Exit;
+      end;
+      TAtlasMainThread.Queue(TAtlasFeature.Settings,
+        procedure
+        begin
+          OpenIndexGapsReport(mText);
+        end);
+    end;
+end;
+
+function TAtlasIdeSetupEnvironment.ShowIndexGaps: Boolean;
+begin
+  Result := Assigned(FHooks.RunServerCommand) and FHooks.RunServerCommand(TAtlasSetupChecklist.cIndexCoverageCommand,
+    '[]', cIndexGapsTimeoutMs, IndexGapsDone());
 end;
 
 end.

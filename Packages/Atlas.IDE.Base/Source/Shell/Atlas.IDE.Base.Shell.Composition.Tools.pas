@@ -260,6 +260,17 @@ begin
   end;
 end;
 
+/// <summary>Befehl mit Antwort im Hintergrund für „Ganze Liste“ der Index-Lücken (#2993); False ohne Server.</summary>
+function RunSetupCommand(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+  const ADone: TProc<string>): Boolean;
+begin
+  Result := (Manager <> nil) and (Manager.RunningSession <> nil);
+  if Result then
+  begin
+    Manager.RunServerCommandAsync(ACommand, AArgumentsJson, ATimeoutMs, AnswerText(ADone));
+  end;
+end;
+
 procedure StartSetup;
 var
   mHooks: TAtlasSetupHooks;
@@ -273,6 +284,7 @@ begin
   mHooks.StatusJson := StatusJson;
   mHooks.StartServer := StartServer;
   mHooks.ServerCommand := SendServerCommand;
+  mHooks.RunServerCommand := RunSetupCommand;
   mHooks.ServerPath := ServerPath;
   mHooks.DefaultServerPath := TAtlasCodeInsightPaths.DefaultServerPath;
   mEnvironment := SetupEnvironment(mHooks, mForgetKeys, mSnapshot);

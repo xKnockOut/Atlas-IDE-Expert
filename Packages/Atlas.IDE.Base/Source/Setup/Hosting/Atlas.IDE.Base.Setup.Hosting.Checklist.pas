@@ -42,6 +42,10 @@ uses
 
 type
   TAtlasSetupIndexingFunc = reference to function(out APercent: Integer): Boolean;
+  /// <summary>Befehl des Servers im Hintergrund; ADone bekommt die Antwort ('' bei Fehler oder Zeitlimit) aus einem
+  /// beliebigen Thread. False = nicht gestartet (kein Server).</summary>
+  TAtlasSetupRunCommand = reference to function(const ACommand, AArgumentsJson: string; ATimeoutMs: Cardinal;
+    const ADone: TProc<string>): Boolean;
 
   /// <summary>Verbindung zum Code Insight-Manager und zum Statusfeld für Atlas.IDE.Base.Setup.Hosting.Environment;
   /// gesetzt von der Komposition.</summary>
@@ -56,6 +60,9 @@ type
     StartServer: TFunc<Boolean, Boolean>;
     /// <summary>Befehl an den Server im Hintergrund abschicken (#874); False ohne Server.</summary>
     ServerCommand: TFunc<string, Boolean>;
+    /// <summary>Befehl an den Server im Hintergrund mit Antwort, für „Ganze Liste“ der Index-Lücken (#2993); nil =
+    /// ohne Server.</summary>
+    RunServerCommand: TAtlasSetupRunCommand;
     /// <summary>Pfad der AtlasServer.exe nach den Einstellungen ('' ohne Haken: statt Import des
     /// Code Insight-Managers).</summary>
     ServerPath: TFunc<string>;

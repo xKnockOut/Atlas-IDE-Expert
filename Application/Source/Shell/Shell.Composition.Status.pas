@@ -1,6 +1,7 @@
 ﻿unit Shell.Composition.Status;
 
-// Internals-Rolle Shell: Status des Servers (#28, #1356), Fehlerbericht (#108) und Diagnosepaket (#1356). Die
+// Internals-Rolle Shell: Status des Servers (#28, #1356), Fehlerbericht (#108), Diagnosepaket (#1356) und der Bericht
+// aller Index-Lücken für „Ganze Liste“ der Einrichtung (atlas.server.indexCoverage, #2993). Die
 // Komposition reicht Index, Dokumente, Arbeitsbereiche (unter ihrer Sperre), Protokoll, Mitschnitt und die
 // Zustände von Compiler, Prüflauf und Index-Warteschlange als Dienste herein.
 
@@ -38,6 +39,13 @@ type
     function ConfigurationReport: string;
     function BugReport(const AArguments: TJSONArray): TJSONValue;
     function DiagnosticPackage(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Namensräume aller Arbeitsbereiche für kurze Unit-Namen (#2993).</summary>
+    function WorkspaceNamespaces: TArray<string>;
+    /// <summary>atlas.server.indexCoverage: {"markdown": Bericht aller Lücken}; gilt auch ohne index.coverage, wie
+    /// get_index_coverage.</summary>
+    function IndexCoverage(const AArguments: TJSONArray): TJSONValue;
+  public const
+    cIndexCoverageCommand = 'atlas.server.indexCoverage';
   public
     constructor Create(const AServices: TShellStatusServices);
     destructor Destroy; override;
@@ -483,6 +491,34 @@ procedure TShellStatusReports.RegisterCommands(ACommands: TLspCommands);
 begin
   ACommands.RegisterConcurrent(TServerPackage.cCommand, DiagnosticPackage);
   ACommands.RegisterConcurrent(TBugReport.cCommand, BugReport);
+  ACommands.RegisterConcurrent(cIndexCoverageCommand, IndexCoverage);
+end;
+
+function TShellStatusReports.WorkspaceNamespaces: TArray<string>;
+var
+  mNamespaces: TArray<string>;
+begin
+  mNamespaces := nil;
+  FServices.VisitWorkspaces(
+    procedure(const AWorkspaces: TArray<TCoreWorkspace>)
+    var
+      mWorkspace: TCoreWorkspace;
+    begin
+      for mWorkspace in AWorkspaces do
+      begin
+        mNamespaces := mNamespaces + mWorkspace.State.Namespaces;
+      end;
+    end);
+  Result := mNamespaces;
+end;
+
+function TShellStatusReports.IndexCoverage(const AArguments: TJSONArray): TJSONValue;
+var
+  mAnswer: TJSONObject;
+begin
+  mAnswer := TJSONObject.Create;
+  mAnswer.AddPair('markdown', FIndexGaps.Report(FServices.Index, WorkspaceNamespaces));
+  Result := mAnswer;
 end;
 
 function TShellStatusReports.StatusJson(AAnonymize: Boolean): TJSONObject;

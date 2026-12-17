@@ -38,6 +38,10 @@ type
     /// <summary>Der Fehlerbericht liefert Text mit der Serverversion und meldet sich im Log.</summary>
     [Test]
     procedure BugReportHasVersion;
+    /// <summary>„Ganze Liste“ der Einrichtung: atlas.server.indexCoverage liefert den Bericht mit den Lücken, auch
+    /// ohne index.coverage.</summary>
+    [Test]
+    procedure IndexCoverageCommandListsGaps;
   end;
 
 implementation
@@ -48,6 +52,7 @@ uses
   System.JSON,
   Atlas.Common.Logging.Contract,
   Atlas.Common.Logging.Providers.RecentSink,
+  Atlas.Common.Index.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Documents.Providers.DocumentStore,
   Atlas.Common.JsonRpc.Statistics,
@@ -230,6 +235,45 @@ begin
   end;
   Assert.IsTrue(Pos(TProductVersion.cVersion, mText) > 0);
   Assert.AreEqual('Fehlerbericht erstellt', FLog[High(FLog)]);
+end;
+
+procedure TShellStatusReportsTests.IndexCoverageCommandListsGaps;
+var
+  mServices: TShellStatusServices;
+  mUnit: TUnitIndex;
+  mReports: TShellStatusReports;
+  mCommands: TLspCommands;
+  mArguments: TJSONArray;
+  mAnswer: TJSONValue;
+  mText: string;
+begin
+  mServices := NewServices;
+  mUnit := Default(TUnitIndex);
+  mUnit.UnitName := 'Haupt';
+  mUnit.FileName := 'C:\X\Haupt.pas';
+  mUnit.InterfaceUses := TArray<string>.Create('Fehlt.Ganz');
+  mServices.Index.AddUnit(mUnit);
+  mReports := nil;
+  mCommands := nil;
+  mArguments := nil;
+  try
+    mReports := TShellStatusReports.Create(mServices);
+    mCommands := TLspCommands.Create;
+    mArguments := TJSONArray.Create;
+    mReports.RegisterCommands(mCommands);
+    mAnswer := mCommands.Execute(TShellStatusReports.cIndexCoverageCommand, mArguments);
+    try
+      Assert.IsTrue(mAnswer is TJSONObject);
+      mText := TJSONObject(mAnswer).GetValue<string>('markdown', '');
+    finally
+      mAnswer.Free;
+    end;
+  finally
+    mArguments.Free;
+    mCommands.Free;
+    mReports.Free;
+  end;
+  Assert.IsTrue(Pos('`Fehlt.Ganz`', mText) > 0, mText);
 end;
 
 initialization
