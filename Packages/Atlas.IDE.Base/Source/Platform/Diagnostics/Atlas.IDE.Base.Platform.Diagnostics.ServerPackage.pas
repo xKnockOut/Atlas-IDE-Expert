@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.ServerPackage;
-
-// „Diagnosepaket erstellen …“ im Fenster „Atlas-Server“ (#1356): holt im
-// Hintergrund den Fehlerbericht des Servers (#108, atlas.server.bugReport)
-// und danach dessen Dateien (atlas.server.diagnosticPackage: Status,
-// Protokoll der Sitzung, Trace der letzten Minuten mit --trace), baut daraus
-// mit dem Bericht des Plugins die Dateien der ZIP-Datei, zeigt sie in der
-// Vorschau (dieselbe wie beim Fehlerbericht) und schreibt nach Bestätigung
-// die ZIP-Datei. Anonymisiert nach diagnostics.bugReport.anonymize;
-// Zugangsdaten entfernt der Server immer. Ein gestoppter Server wird nicht
-// gestartet; dann enthält das Paket nur den Bericht. Ein zweiter Aufruf
-// während des Sammelns wird verworfen.
+﻿/// <summary>„Diagnosepaket erstellen …“ im Fenster „Atlas-Server“: Fehlerbericht und Dateien des Servers
+/// einsammeln.</summary>
+/// <remarks>
+/// „Diagnosepaket erstellen …“ im Fenster „Atlas-Server“ (#1356): holt im
+/// Hintergrund den Fehlerbericht des Servers (#108, atlas.server.bugReport)
+/// und danach dessen Dateien (atlas.server.diagnosticPackage: Status,
+/// Protokoll der Sitzung, Trace der letzten Minuten mit --trace), baut daraus
+/// mit dem Bericht des Plugins die Dateien der ZIP-Datei, zeigt sie in der
+/// Vorschau (dieselbe wie beim Fehlerbericht) und schreibt nach Bestätigung
+/// die ZIP-Datei. Anonymisiert nach diagnostics.bugReport.anonymize;
+/// Zugangsdaten entfernt der Server immer. Ein gestoppter Server wird nicht
+/// gestartet; dann enthält das Paket nur den Bericht. Ein zweiter Aufruf
+/// während des Sammelns wird verworfen.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.ServerPackage;
 
 interface
 
@@ -23,9 +25,13 @@ type
   private class var
     FBusy: Boolean;
   private
+    /// <summary>Schreibt das Paket aus dem Bericht AReport und den Dateien der Serverantwort AServerAnswer; Meldungen
+    /// an AMessage.</summary>
     class procedure Finish(const AReport: string; AAnonymize: Boolean; const AServerAnswer: TJSONValue;
       const AMessage: TProc<string>); static;
   public
+    /// <summary>Holt im Hintergrund Bericht und Dateien über AServer; Meldungen an AMessage. Läuft schon einer,
+    /// nichts.</summary>
     class procedure Execute(const AServer: TAtlasServerCommandWithArguments; const AMessage: TProc<string>); static;
   end;
 

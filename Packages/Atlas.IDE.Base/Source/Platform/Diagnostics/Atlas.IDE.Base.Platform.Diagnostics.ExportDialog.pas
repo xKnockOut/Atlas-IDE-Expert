@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.ExportDialog;
-
-// Vorschau vor dem Export des Diagnoselogs (#647): zeigt genau die Zeilen, die
-// in die ZIP-Datei kommen, und fragt nach dem Speicherort. Geschrieben wird
-// nicht hier, sondern vom Aufrufer (TAtlasDiagnosticExport.WriteZip).
-// Dieselbe Vorschau dient dem Fehlerbericht (#108) mit eigenem Titel,
-// Dateinamen und Filter.
+﻿/// <summary>Vorschau vor dem Export des Diagnoselogs mit Wahl des Speicherorts.</summary>
+/// <remarks>
+/// Vorschau vor dem Export des Diagnoselogs (#647): zeigt genau die Zeilen, die
+/// in die ZIP-Datei kommen, und fragt nach dem Speicherort. Geschrieben wird
+/// nicht hier, sondern vom Aufrufer (TAtlasDiagnosticExport.WriteZip).
+/// Dieselbe Vorschau dient dem Fehlerbericht (#108) mit eigenem Titel,
+/// Dateinamen und Filter.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.ExportDialog;
 
 interface
 
@@ -31,6 +32,8 @@ type
     DefaultName: string;
     Filter: string;
     DefaultExt: string;
+    /// <summary>Texte mit Titel ATitle, Hinweis AHint, Vorschau APreview, Dateiname ADefaultName, Filter AFilter und
+    /// Endung ADefaultExt.</summary>
     class function Create(const ATitle, AHint, APreview, ADefaultName, AFilter,
       ADefaultExt: string): TAtlasExportDialogTexts; static;
     /// <summary>Export des Diagnoselogs: Titel, Dateiname mit Datum und ZIP-Filter.</summary>
@@ -44,9 +47,12 @@ type
     FDefaultName: string;
     FFilter: string;
     FDefaultExt: string;
+    /// <summary>Knopf zum Speichern: fragt nach dem Speicherort und schließt bei einer Wahl mit OK.</summary>
     procedure SaveClick(Sender: TObject);
+    /// <summary>Passt die Höhe des Hinweises nach einer Breitenänderung an den Umbruch an.</summary>
     procedure FitHint(Sender: TObject);
   public
+    /// <summary>Dialog zum Export des Diagnoselogs mit Hinweis AHint und Vorschau APreview.</summary>
     constructor CreateDialog(AOwner: TComponent; const AHint, APreview: string); overload;
     /// <summary>Mit eigenem Titel, vorgeschlagenem Dateinamen, Filter und Endung.</summary>
     constructor CreateDialog(AOwner: TComponent; const ATexts: TAtlasExportDialogTexts); overload;
@@ -55,11 +61,15 @@ type
       const APrepare: TAtlasExportDialogPrepare): Boolean; overload; static;
     /// <summary>Wie oben mit APrepare = nil.</summary>
     class function Execute(const AHint, APreview: string; out AFileName: string): Boolean; overload; static;
+    /// <summary>True mit AFileName, wenn der Nutzer einen Speicherort gewählt hat; Texte aus ATexts, APrepare vor dem
+    /// Zeigen.</summary>
     class function Execute(const ATexts: TAtlasExportDialogTexts; out AFileName: string;
       const APrepare: TAtlasExportDialogPrepare): Boolean; overload; static;
     /// <summary>Wie oben mit APrepare = nil.</summary>
     class function Execute(const ATexts: TAtlasExportDialogTexts; out AFileName: string): Boolean; overload; static;
+    /// <summary>Gewählter Speicherort; leer ohne Wahl.</summary>
     property FileName: string read FFileName;
+    /// <summary>Beschriftung mit dem Hinweis.</summary>
     property HintLabel: TLabel read FHint;
   end;
 

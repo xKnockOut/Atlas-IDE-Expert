@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.EditorStrings;
-
-// Oberflächentexte der Editor-Dienste von Base auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
-// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+﻿/// <summary>Oberflächentexte der Editor-Dienste von Base auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte der Editor-Dienste von Base auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
+/// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+/// </remarks>
+unit Atlas.IDE.Base.Platform.EditorStrings;
 
 interface
 
@@ -18,6 +20,7 @@ type
 
   TAtlasEditorServiceStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasEditorServiceTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasEditorServiceTextId; const AArgs: array of const): string; static;

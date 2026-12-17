@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.PluginRows;
-
-// Spalten und Zeilen der Tabellen im Diagnose-Fenster (Reiter Hauptthread,
-// Server, Hintergrund, Hänger), ohne Steuerelemente: macht aus den geordneten
-// Werten von TAtlasPluginRows die Zellen von TAtlasDiagnosticGrid. Werte ab
-// der Schwelle stehen in Warnfarbe, ab dem Zehnfachen in Fehlerfarbe;
-// Zeitüberschreitungen und zu langsame Quellen in Warnfarbe, Fehler und
-// Hänger in Fehlerfarbe.
+﻿/// <summary>Spalten und Zeilen der Tabellen im Diagnose-Fenster aus den geordneten Werten, ohne
+/// Steuerelemente.</summary>
+/// <remarks>
+/// Spalten und Zeilen der Tabellen im Diagnose-Fenster (Reiter Hauptthread,
+/// Server, Hintergrund, Hänger), ohne Steuerelemente: macht aus den geordneten
+/// Werten von TAtlasPluginRows die Zellen von TAtlasDiagnosticGrid. Werte ab
+/// der Schwelle stehen in Warnfarbe, ab dem Zehnfachen in Fehlerfarbe;
+/// Zeitüberschreitungen und zu langsame Quellen in Warnfarbe, Fehler und
+/// Hänger in Fehlerfarbe.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.PluginRows;
 
 interface
 
@@ -21,18 +23,29 @@ type
     /// <summary>Ab dem Zehnfachen der Schwelle Fehlerfarbe.</summary>
     cBadFactor = 10;
   public
+    /// <summary>Markierung für AMs Millisekunden bei der Schwelle AThresholdMs; ohne Schwelle keine.</summary>
     class function Mark(AMs: Double; AThresholdMs: Integer): TAtlasGridMark; static;
+    /// <summary>Spalten der Tabelle der Funktionen.</summary>
     class function FeatureColumns: TArray<TAtlasGridColumn>; static;
+    /// <summary>Spalten der Tabelle der langsamen Aufrufe.</summary>
     class function SlowColumns: TArray<TAtlasGridColumn>; static;
+    /// <summary>Spalten der Tabelle der Anfragen; die Anfrage links, alle Zahlen rechtsbündig.</summary>
     class function RequestColumns: TArray<TAtlasGridColumn>; static;
+    /// <summary>Spalten der Tabelle der Datenquellen.</summary>
     class function SourceColumns: TArray<TAtlasGridColumn>; static;
+    /// <summary>Spalten der Tabelle der Hänger.</summary>
     class function HangColumns: TArray<TAtlasGridColumn>; static;
+    /// <summary>Zeilen der Funktionen ARows, Werte ab der Schwelle AThresholdMs markiert.</summary>
     class function Features(const ARows: TArray<TAtlasFeatureRow>; AThresholdMs: Integer): TArray<TAtlasGridRow>;
       static;
+    /// <summary>Zeilen der langsamen Aufrufe ACalls, Werte ab der Schwelle AThresholdMs markiert.</summary>
     class function Slow(const ACalls: TArray<TAtlasSlowCall>; AThresholdMs: Integer): TArray<TAtlasGridRow>; static;
+    /// <summary>Zeilen der Anfragen ARequests, Werte ab der Schwelle AThresholdMs markiert.</summary>
     class function Requests(const ARequests: TArray<TAtlasRequestTiming>;
       AThresholdMs: Integer): TArray<TAtlasGridRow>; static;
+    /// <summary>Zeilen der Datenquellen ASources.</summary>
     class function Sources(const ASources: TArray<TAtlasSourceTiming>): TArray<TAtlasGridRow>; static;
+    /// <summary>Zeilen der Hänger AHangs.</summary>
     class function Hangs(const AHangs: TArray<TAtlasHangEntry>): TArray<TAtlasGridRow>; static;
   end;
 

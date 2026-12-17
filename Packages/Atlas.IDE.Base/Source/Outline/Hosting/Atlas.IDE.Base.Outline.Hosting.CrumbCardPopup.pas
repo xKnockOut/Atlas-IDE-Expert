@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup;
-
-// Kennzahlen-Karte an Gliedern der Brotkrumenleiste (#1787): oben die
-// Kopfzeile der Methode bzw. des Typs, darunter je Kennzahl Beschriftung
-// (gedämpft) und Wert. Werte über der Grenze aus atlas.json stehen in der
-// Warnfarbe mit der Grenze, etwa „86 (Grenze 60)“. Ohne Kennzahlen steht unter
-// der Kopfzeile nur „Kennzahlen noch nicht verfügbar“. Ohne Fokus wie alle
-// Atlas-Fenster (TAtlasPopupWindow), Schrift der Oberfläche.
+﻿/// <summary>Kennzahlen-Karte als Popup: Kopfzeile, darunter je Kennzahl Beschriftung und Wert, Überschreitungen in
+/// Warnfarbe.</summary>
+/// <remarks>
+/// Kennzahlen-Karte an Gliedern der Brotkrumenleiste (#1787): oben die
+/// Kopfzeile der Methode bzw. des Typs, darunter je Kennzahl Beschriftung
+/// (gedämpft) und Wert. Werte über der Grenze aus atlas.json stehen in der
+/// Warnfarbe mit der Grenze, etwa „86 (Grenze 60)“. Ohne Kennzahlen steht unter
+/// der Kopfzeile nur „Kennzahlen noch nicht verfügbar“. Ohne Fokus wie alle
+/// Atlas-Fenster (TAtlasPopupWindow), Schrift der Oberfläche.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup;
 
 interface
 
@@ -31,6 +33,7 @@ type
     FCaptions: TArray<string>;
     FValues: TArray<string>;
     FCaptionWidth: Integer;
+    /// <summary>Höhe einer Zeile in der Schrift der Karte.</summary>
     function LineHeight: Integer;
   protected
     procedure Paint; override;
@@ -42,7 +45,9 @@ type
     function Measure(const ACard: TAtlasCrumbCard): TSize;
     /// <summary>Text der Zeile ARow, wie er in der Karte steht.</summary>
     class function RowCaption(const ARow: TAtlasCardRow): string; static;
+    /// <summary>Text des Werts von ARow; über der Grenze mit der Grenze dazu.</summary>
     class function RowValue(const ARow: TAtlasCardRow): string; static;
+    /// <summary>Gezeigte Karte.</summary>
     property Card: TAtlasCrumbCard read FCard;
   end;
 

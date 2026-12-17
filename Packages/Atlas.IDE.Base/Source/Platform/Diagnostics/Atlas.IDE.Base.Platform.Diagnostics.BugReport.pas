@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.BugReport;
-
-// Befehl „Fehlerbericht erstellen…“ (#108) für Menü Atlas, Befehlspalette und
-// das Fenster des abgesicherten Starts: holt den Bericht des laufenden
-// Servers (atlas.server.bugReport; ein gestoppter Server wird dafür nicht
-// gestartet), ergänzt Plugin- und IDE-Version, Einstellungen, atlas.log und
-// das Ende von server-stderr.log,
-// zeigt die Vorschau und schreibt nach Bestätigung eine Markdown-Datei.
-// Die Meldungsansicht nennt Datei und Adresse für ein neues Issue.
-// Der Bericht des Servers kommt im Hintergrund (#874); bis dahin bleibt die IDE
-// bedienbar, die Meldungsansicht sagt „wird zusammengestellt“, und ein zweiter
-// Aufruf in der Zeit wird verworfen.
+﻿/// <summary>Befehl „Fehlerbericht erstellen…“: holt den Bericht des laufenden Servers und zeigt ihn.</summary>
+/// <remarks>
+/// Befehl „Fehlerbericht erstellen…“ (#108) für Menü Atlas, Befehlspalette und
+/// das Fenster des abgesicherten Starts: holt den Bericht des laufenden
+/// Servers (atlas.server.bugReport; ein gestoppter Server wird dafür nicht
+/// gestartet), ergänzt Plugin- und IDE-Version, Einstellungen, atlas.log und
+/// das Ende von server-stderr.log,
+/// zeigt die Vorschau und schreibt nach Bestätigung eine Markdown-Datei.
+/// Die Meldungsansicht nennt Datei und Adresse für ein neues Issue.
+/// Der Bericht des Servers kommt im Hintergrund (#874); bis dahin bleibt die IDE
+/// bedienbar, die Meldungsansicht sagt „wird zusammengestellt“, und ein zweiter
+/// Aufruf in der Zeit wird verworfen.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.BugReport;
 
 interface
 
@@ -34,6 +35,8 @@ type
     class procedure Finish(const AInput: TAtlasBugReportInput; const AAnswer: TJSONValue;
       const AMessage: TProc<string>); static;
   public
+    /// <summary>Fragt den Server über AServer nach dem Bericht; Meldungen gehen an AMessage. Läuft schon einer,
+    /// nichts.</summary>
     class procedure Execute(const AServer: TAtlasServerCommandWithArguments; const AMessage: TProc<string>); static;
     /// <summary>Eingaben des Berichts ohne den Teil des Servers (auch für das Diagnosepaket, #1356).</summary>
     class function Collect: TAtlasBugReportInput; static;

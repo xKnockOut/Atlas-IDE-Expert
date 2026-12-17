@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.Export;
-
-// Befehl „Diagnoselog exportieren“ (#647) für das Menü Atlas und die
-// Befehlspalette: sucht die Diagnoselogs des Servers der letzten Tage, zeigt
-// die Vorschau und schreibt nach Bestätigung die ZIP-Datei. Ergebnis und
-// „nichts gefunden“ gehen in die Meldungsansicht. Vorn steht atlas-info.txt
-// mit Atlas-Version, IDE-Version und Plattform (#495). Gibt es letzte Daten
-// des Diagnosemodus (#479, ohne Dateinamen geschrieben), kommen sie mit
-// (#766).
+﻿/// <summary>Befehl „Diagnoselog exportieren“: Diagnoselogs der letzten Tage suchen, Vorschau zeigen und als ZIP
+/// schreiben.</summary>
+/// <remarks>
+/// Befehl „Diagnoselog exportieren“ (#647) für das Menü Atlas und die
+/// Befehlspalette: sucht die Diagnoselogs des Servers der letzten Tage, zeigt
+/// die Vorschau und schreibt nach Bestätigung die ZIP-Datei. Ergebnis und
+/// „nichts gefunden“ gehen in die Meldungsansicht. Vorn steht atlas-info.txt
+/// mit Atlas-Version, IDE-Version und Plattform (#495). Gibt es letzte Daten
+/// des Diagnosemodus (#479, ohne Dateinamen geschrieben), kommen sie mit
+/// (#766).</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.Export;
 
 interface
 

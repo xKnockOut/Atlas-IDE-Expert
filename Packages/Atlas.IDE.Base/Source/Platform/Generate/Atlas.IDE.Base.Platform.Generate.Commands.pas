@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Base.Platform.Generate.Commands;
-
-// Erzeugen-Menü (#719) in der IDE: Alt+Einfg (keys.generateMenu.key), Atlas-
-// Untermenü im Editor-Kontextmenü, Menü Atlas und Befehlspalette
-// (Atlas.GenerateMenu) öffnen am Cursor ein Menü mit den Gruppen Erzeugen,
-// Umschließen (nur mit Markierung) und Vorlagen.
-// Ablauf: Puffer an den Server (Sync), dann
-//   - atlas.server.slashMenu: Orte an der Stelle und die passenden
-//     Schnellbefehle (Ortsregel aus #293), dazu „Interface implementieren“;
-//   - textDocument/codeAction: Code-Aktionen der Art refactor;
-//   - Code-Vorlagen der Vervollständigung (#51, #487, #665), deren Kontext zu
-//     den Orten passt.
-// Gewählt wird im Fenster (Atlas.IDE.Base.Platform.Generate.Window); Auswahl-Listen holt
-// atlas.server.slashChoices, ausgeführt wird über atlas.server.slashRun (ein
-// Rückgängig-Schritt mit der Beschriftung als Titel), Vorlagen setzt die
-// Vervollständigung mit Platzhaltern ein, Code-Aktionen wie im Fenster
-// „Code-Aktionen“. Zuletzt gewählte Einträge stehen in
-// %APPDATA%\Atlas\generate-recent.txt (eine Kennung je Zeile).
-// Show(AGroups) öffnet das Menü nur mit den genannten Gruppen (#759 „Neu mit
-// Atlas“ zeigt so nur die Vorlagen). Mit keys.generateMenu aus ruht alles;
-// das Kürzel belegt Atlas dann nicht (Atlas.IDE.Base.Commands.Hosting.Bindings).
-// Meldungen nur als Zeile in der Meldungsansicht.
+﻿/// <summary>Erzeugen-Menü in der IDE: am Cursor Gruppen Erzeugen, Umschließen und Vorlagen.</summary>
+/// <remarks>
+/// Erzeugen-Menü (#719) in der IDE: Alt+Einfg (keys.generateMenu.key), Atlas-
+/// Untermenü im Editor-Kontextmenü, Menü Atlas und Befehlspalette
+/// (Atlas.GenerateMenu) öffnen am Cursor ein Menü mit den Gruppen Erzeugen,
+/// Umschließen (nur mit Markierung) und Vorlagen.
+/// Ablauf: Puffer an den Server (Sync), dann
+///   - atlas.server.slashMenu: Orte an der Stelle und die passenden
+///     Schnellbefehle (Ortsregel aus #293), dazu „Interface implementieren“;
+///   - textDocument/codeAction: Code-Aktionen der Art refactor;
+///   - Code-Vorlagen der Vervollständigung (#51, #487, #665), deren Kontext zu
+///     den Orten passt.
+/// Gewählt wird im Fenster (Atlas.IDE.Base.Platform.Generate.Window); Auswahl-Listen holt
+/// atlas.server.slashChoices, ausgeführt wird über atlas.server.slashRun (ein
+/// Rückgängig-Schritt mit der Beschriftung als Titel), Vorlagen setzt die
+/// Vervollständigung mit Platzhaltern ein, Code-Aktionen wie im Fenster
+/// „Code-Aktionen“. Zuletzt gewählte Einträge stehen in
+/// %APPDATA%\Atlas\generate-recent.txt (eine Kennung je Zeile).
+/// Show(AGroups) öffnet das Menü nur mit den genannten Gruppen (#759 „Neu mit
+/// Atlas“ zeigt so nur die Vorlagen). Mit keys.generateMenu aus ruht alles;
+/// das Kürzel belegt Atlas dann nicht (Atlas.IDE.Base.Commands.Hosting.Bindings).
+/// Meldungen nur als Zeile in der Meldungsansicht.</remarks>
+unit Atlas.IDE.Base.Platform.Generate.Commands;
 
 interface
 
@@ -50,9 +51,13 @@ type
     /// <summary>Verlauf war beim Lesen gesperrt: Remember überschreibt ihn nicht.</summary>
     FRecentKept: Boolean;
   private
+    /// <summary>Laufende Sitzung oder nil.</summary>
     class function Session: TLspSession; static;
+    /// <summary>Meldet AText im Meldungsfenster.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Liest die zuletzt gewählten Einträge einmal aus ihrer Datei.</summary>
     class procedure LoadRecent; static;
+    /// <summary>Merkt AEntry als zuletzt gewählt und schreibt die Liste, wenn die Datei schreibbar ist.</summary>
     class procedure Remember(const AEntry: TAtlasGenerateEntry); static;
   public
     /// <summary>ASessionOf: laufende Sitzung oder nil; AMessage: Zeile für die Meldungsansicht; ASnippets: alle
@@ -62,6 +67,7 @@ type
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>;
       const ASnippets: TFunc<TAtlasSnippetList>; const AInsertSnippet: TProc<IOTAEditView, TAtlasSnippet>;
       const AApplyAction: TProc<TLspCodeAction>; const AApplyEdit: TAtlasGenerateApplyEdit); static;
+    /// <summary>Gibt die Liste frei und vergisst Sitzung und Meldungsziel.</summary>
     class procedure Uninstall; static;
     /// <summary>Menü mit allen eingestellten Gruppen.</summary>
     class procedure Show; overload; static;

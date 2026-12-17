@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Base.Platform.Generate.NewFile;
-
-// „Neu mit Atlas“ (#759) in der IDE: Die Knöpfe Unit, Formular und Testklasse
-// der Willkommensseite öffnen das Erzeugen-Menü (#719, Atlas.UI.Generate.
-// Window) nur mit den Dateivorlagen ihrer Art (Gruppe Vorlagen,
-// Atlas.Plugin.GenerateMenu.FileTemplates). Die gewählte Vorlage legt die IDE über
-// IOTAModuleCreator als neue, noch unbenannte Datei im aktiven Projekt an:
-// Den Namen der Unit (Unit2 …) und beim Formular den des Formulars vergibt
-// die IDE, die Vorlage setzt sie für %Unit%, %Name% und %Form% ein. Beim
-// Formular legt die IDE die .dfm aus der Basisklasse an.
-// Ohne Server und ohne offenen Editor nutzbar; braucht ein offenes Projekt.
-// Ausgeblendete Einträge (keys.generateMenu.hidden) gelten wie im Menü.
-// CreateUnit legt eine Unit mit festem Namen und fertigem Text an (Assistenten
-// der Objektgalerie, #1821).
+﻿/// <summary>„Neu mit Atlas“: Knöpfe der Willkommensseite öffnen das Erzeugen-Menü mit den Dateivorlagen ihrer
+/// Art.</summary>
+/// <remarks>
+/// „Neu mit Atlas“ (#759) in der IDE: Die Knöpfe Unit, Formular und Testklasse
+/// der Willkommensseite öffnen das Erzeugen-Menü (#719, Atlas.UI.Generate.
+/// Window) nur mit den Dateivorlagen ihrer Art (Gruppe Vorlagen,
+/// Atlas.Plugin.GenerateMenu.FileTemplates). Die gewählte Vorlage legt die IDE über
+/// IOTAModuleCreator als neue, noch unbenannte Datei im aktiven Projekt an:
+/// Den Namen der Unit (Unit2 …) und beim Formular den des Formulars vergibt
+/// die IDE, die Vorlage setzt sie für %Unit%, %Name% und %Form% ein. Beim
+/// Formular legt die IDE die .dfm aus der Basisklasse an.
+/// Ohne Server und ohne offenen Editor nutzbar; braucht ein offenes Projekt.
+/// Ausgeblendete Einträge (keys.generateMenu.hidden) gelten wie im Menü.
+/// CreateUnit legt eine Unit mit festem Namen und fertigem Text an (Assistenten
+/// der Objektgalerie, #1821).</remarks>
+unit Atlas.IDE.Base.Platform.Generate.NewFile;
 
 interface
 

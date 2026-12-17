@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Base.Platform.GutterMarkPlan;
-
-// Entscheidungen der gemeinsamen Zeichenschicht der Rinne (#401, #1967), ohne VCL und Open Tools API.
-// Atlas.IDE.Base.Platform.GutterMarks liest den oberen Editor und zeichnet; hier fällt:
-// - TAtlasGutterTracker: wann die Schichten die Datei vorn neu verankern. Eine neue Datei sofort (AOpened), eine
-//   Änderung erst nach einer Tipp-Pause von cQuietMs, und nur einmal je Stand des Textes.
-// - TAtlasGutterClickLine: Rechtsklick in die Rinne gilt für die Befehle des Kontextmenüs, höchstens cLineMs lang
-//   und nur für dieselbe Datei (Schreibweise und / statt \ egal); ein Befehl verbraucht ihn.
-// - TAtlasGutterLayout.IconRect: Lage der Symbole in einer Rinnenzeile.
-// Zeiten in Millisekunden eines fortlaufenden Zählers; der Aufrufer nennt die aktuelle Zeit (ANow).
+﻿/// <summary>Entscheidungen der Zeichenschicht der Rinne ohne VCL und Open Tools API: Verankern, Rechtsklick,
+/// Lage.</summary>
+/// <remarks>
+/// Entscheidungen der gemeinsamen Zeichenschicht der Rinne (#401, #1967), ohne VCL und Open Tools API.
+/// Atlas.IDE.Base.Platform.GutterMarks liest den oberen Editor und zeichnet; hier fällt:
+/// - TAtlasGutterTracker: wann die Schichten die Datei vorn neu verankern. Eine neue Datei sofort (AOpened), eine
+///   Änderung erst nach einer Tipp-Pause von cQuietMs, und nur einmal je Stand des Textes.
+/// - TAtlasGutterClickLine: Rechtsklick in die Rinne gilt für die Befehle des Kontextmenüs, höchstens cLineMs lang
+///   und nur für dieselbe Datei (Schreibweise und / statt \ egal); ein Befehl verbraucht ihn.
+/// - TAtlasGutterLayout.IconRect: Lage der Symbole in einer Rinnenzeile.
+/// Zeiten in Millisekunden eines fortlaufenden Zählers; der Aufrufer nennt die aktuelle Zeit (ANow).</remarks>
+unit Atlas.IDE.Base.Platform.GutterMarkPlan;
 
 interface
 
@@ -58,6 +60,7 @@ type
   public
     /// <summary>Rechtsklick an ALine (0-basiert) von AFileName.</summary>
     procedure Remember(const AFileName: string; ALine: Integer; ANow: UInt64);
+    /// <summary>Vergisst den gemerkten Rechtsklick.</summary>
     procedure Forget;
     /// <summary>Zeile des letzten Rechtsklicks, wenn er zu AFileName gehört (Schreibweise des Pfads egal) und
     /// höchstens cLineMs alt ist; vergisst ihn in jedem Fall.</summary>

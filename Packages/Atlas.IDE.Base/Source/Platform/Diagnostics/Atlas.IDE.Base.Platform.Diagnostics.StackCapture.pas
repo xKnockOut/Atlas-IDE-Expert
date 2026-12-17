@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.StackCapture;
-
-// Stacktraces für die Sicherung (#493) im IDE-Prozess. Ohne sie nannte jede
-// Fehlerzeile nur Klasse und Meldung, und eine ausgelöste Sicherung ließ sich
-// nicht bis zur Codezeile zurückverfolgen.
-// - Install meldet einen Vectored Exception Handler an. Er läuft bei jeder
-//   Ausnahme im Prozess, bevor der Stapel abgebaut wird, nimmt die
-//   Rücksprungadressen auf (RtlCaptureStackBackTrace, ohne Speicher) und legt
-//   sie nur ab, wenn ein Rahmen im Atlas-Modul liegt. Er ändert nichts an der
-//   Ausnahme und gibt immer an die nächsten Behandler weiter. Anders als
-//   Exception.GetExceptionStackInfoProc bleibt so die Einstellung der IDE
-//   und anderer Experten unberührt.
-// - TAtlasGuard.StackOf (Haken) sucht beim Melden den passenden Eintrag
-//   (Objekt der Ausnahme bzw. Fehleradresse aus ExceptAddr) und beschreibt
-//   ihn als "Modul+$Offset"; Rahmen im Atlas-Modul bekommen mit der
-//   Map-Datei neben der BPL (DCC_MapFile=3) Unit, Routine und Zeile.
-// - Symbolize löst auch Rahmen der Module (Atlas…bpl) über deren Map-Datei auf,
-//   geladen beim ersten Rahmen des Moduls; sonst blieben Hänger in Modulen
-//   (Willkommensseite, Prüfregeln) bloße Offsets.
-// - Uninstall vor dem Entladen meldet den Behandler wieder ab.
-// Nur im Hauptthread installieren und abbauen; der Behandler läuft in jedem Thread.
+﻿/// <summary>Stacktraces für die Sicherung im IDE-Prozess, damit sich ein Fehler bis zur Codezeile zurückverfolgen
+/// lässt.</summary>
+/// <remarks>
+/// Stacktraces für die Sicherung (#493) im IDE-Prozess. Ohne sie nannte jede
+/// Fehlerzeile nur Klasse und Meldung, und eine ausgelöste Sicherung ließ sich
+/// nicht bis zur Codezeile zurückverfolgen.
+/// - Install meldet einen Vectored Exception Handler an. Er läuft bei jeder
+///   Ausnahme im Prozess, bevor der Stapel abgebaut wird, nimmt die
+///   Rücksprungadressen auf (RtlCaptureStackBackTrace, ohne Speicher) und legt
+///   sie nur ab, wenn ein Rahmen im Atlas-Modul liegt. Er ändert nichts an der
+///   Ausnahme und gibt immer an die nächsten Behandler weiter. Anders als
+///   Exception.GetExceptionStackInfoProc bleibt so die Einstellung der IDE
+///   und anderer Experten unberührt.
+/// - TAtlasGuard.StackOf (Haken) sucht beim Melden den passenden Eintrag
+///   (Objekt der Ausnahme bzw. Fehleradresse aus ExceptAddr) und beschreibt
+///   ihn als "Modul+$Offset"; Rahmen im Atlas-Modul bekommen mit der
+///   Map-Datei neben der BPL (DCC_MapFile=3) Unit, Routine und Zeile.
+/// - Symbolize löst auch Rahmen der Module (Atlas…bpl) über deren Map-Datei auf,
+///   geladen beim ersten Rahmen des Moduls; sonst blieben Hänger in Modulen
+///   (Willkommensseite, Prüfregeln) bloße Offsets.
+/// - Uninstall vor dem Entladen meldet den Behandler wieder ab.
+/// Nur im Hauptthread installieren und abbauen; der Behandler läuft in jedem Thread.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.StackCapture;
 
 interface
 
@@ -31,7 +33,9 @@ type
   public
     /// <summary>Behandler anmelden und TAtlasGuard.StackOf setzen.</summary>
     class procedure Install; static;
+    /// <summary>Meldet den Handler ab und nimmt den Stacktrace aus der Sicherung.</summary>
     class procedure Uninstall; static;
+    /// <summary>True, solange der Handler angemeldet ist.</summary>
     class function Installed: Boolean; static;
     /// <summary>Stacktrace zur gerade behandelten Ausnahme E (im except-Block aufrufen); '' ohne Mitschnitt.</summary>
     class function StackOf(AE: Exception): string; static;

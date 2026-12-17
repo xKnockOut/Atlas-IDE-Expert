@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.CrumbLists;
-
-// Sprungmenüs der Brotkrumenleiste (#590) als Atlas-Popup unter dem Glied:
-// - Geschwister und Kinder eines Glieds in Quelltextreihenfolge, das aktuelle
-//   gewählt, Filter mit Wortgrenzen-Suche; Enter springt zur Implementierung
-//   (ohne Rumpf zur Deklaration), Umschalt+Enter zur Deklaration.
-// - Überladungen (#1784) mit Parametern und Zeile.
-// - „Erfüllt“ (#1785): Interface-Methoden mit Unit und Zeile; Enter springt
-//   zur Deklaration im Interface, auch in anderen Units.
-// - Sprungziele eines Glieds ohne Knoten (Sichtbarkeitsabschnitte #1759,
-//   Regionen #1764); beim Sichtbarkeitsglied dahinter „Neue Zeile am Ende
-//   von …“ und „Abschnitt anlegen: …“ (#1768) über TAtlasIdeSectionEdit.
-// Dazu die Aufbereitung der Glieder: Namen für Regionen ohne Text und
-// Interface-Marken. Jedes Menü arbeitet auf Kopien des Stands, weil es länger
-// lebt als dieser. Nur im Hauptthread.
+﻿/// <summary>Sprungmenüs der Brotkrumenleiste als Atlas-Popup unter dem Glied, mit Filter.</summary>
+/// <remarks>
+/// Sprungmenüs der Brotkrumenleiste (#590) als Atlas-Popup unter dem Glied:
+/// - Geschwister und Kinder eines Glieds in Quelltextreihenfolge, das aktuelle
+///   gewählt, Filter mit Wortgrenzen-Suche; Enter springt zur Implementierung
+///   (ohne Rumpf zur Deklaration), Umschalt+Enter zur Deklaration.
+/// - Überladungen (#1784) mit Parametern und Zeile.
+/// - „Erfüllt“ (#1785): Interface-Methoden mit Unit und Zeile; Enter springt
+///   zur Deklaration im Interface, auch in anderen Units.
+/// - Sprungziele eines Glieds ohne Knoten (Sichtbarkeitsabschnitte #1759,
+///   Regionen #1764); beim Sichtbarkeitsglied dahinter „Neue Zeile am Ende
+///   von …“ und „Abschnitt anlegen: …“ (#1768) über TAtlasIdeSectionEdit.
+/// Dazu die Aufbereitung der Glieder: Namen für Regionen ohne Text und
+/// Interface-Marken. Jedes Menü arbeitet auf Kopien des Stands, weil es länger
+/// lebt als dieser. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.CrumbLists;
 
 interface
 

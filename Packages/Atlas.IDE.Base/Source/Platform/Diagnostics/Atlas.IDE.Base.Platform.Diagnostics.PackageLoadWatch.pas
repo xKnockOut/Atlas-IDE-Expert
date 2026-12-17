@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.PackageLoadWatch;
-
-// Hört beim Start der IDE auf das Laden von Packages (#516), ohne Open Tools API: Windows ruft die Funktion, die
-// LdrRegisterDllNotification anmeldet, nach jedem geladenen Modul auf (die Initialisierung des Moduls ist dann schon
-// gelaufen). Atlas merkt sich nur Dateiname und Zeitpunkt der .bpl-Dateien; ausgewertet wird später im Hauptthread
-// (Atlas.Plugin.Diagnostics.PackageLoads).
-// - Der Aufruf kommt unter der Sperre des Laders und aus jedem Thread: Er legt nur in einen festen Speicher ab, ohne
-//   Zuweisungen, Sperren oder Protokoll.
-// - Fehlt die Funktion (andere Windows-Version) oder lehnt sie die Anmeldung ab, bleibt die Liste leer.
-// - Was vor der Anmeldung geladen war, kennt Atlas nur nach Name und Dateigröße (Earlier) und der Zeit vom
-//   Prozessstart bis zur Anmeldung (BeforeMs).
-// - Stop meldet wieder ab; vor dem Entladen von Atlas muss es gelaufen sein.
+﻿/// <summary>Hört beim Start der IDE auf das Laden von Packages, ohne Open Tools API.</summary>
+/// <remarks>
+/// Hört beim Start der IDE auf das Laden von Packages (#516), ohne Open Tools API: Windows ruft die Funktion, die
+/// LdrRegisterDllNotification anmeldet, nach jedem geladenen Modul auf (die Initialisierung des Moduls ist dann schon
+/// gelaufen). Atlas merkt sich nur Dateiname und Zeitpunkt der .bpl-Dateien; ausgewertet wird später im Hauptthread
+/// (Atlas.Plugin.Diagnostics.PackageLoads).
+/// - Der Aufruf kommt unter der Sperre des Laders und aus jedem Thread: Er legt nur in einen festen Speicher ab, ohne
+///   Zuweisungen, Sperren oder Protokoll.
+/// - Fehlt die Funktion (andere Windows-Version) oder lehnt sie die Anmeldung ab, bleibt die Liste leer.
+/// - Was vor der Anmeldung geladen war, kennt Atlas nur nach Name und Dateigröße (Earlier) und der Zeit vom
+///   Prozessstart bis zur Anmeldung (BeforeMs).
+/// - Stop meldet wieder ab; vor dem Entladen von Atlas muss es gelaufen sein.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.PackageLoadWatch;
 
 interface
 
@@ -24,6 +25,7 @@ type
     class procedure Start;
     /// <summary>Meldet ab; die gemerkten Zeitpunkte bleiben bis zum nächsten Start.</summary>
     class procedure Stop;
+    /// <summary>True, solange die Benachrichtigung von Windows angemeldet ist.</summary>
     class function Active: Boolean; static;
     /// <summary>Geladene Packages seit Start, in der Reihenfolge des Ladens (Zeit: TAtlasWatchdog.Timestamp).</summary>
     class function Events: TArray<TAtlasPackageLoadEvent>; static;

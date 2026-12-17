@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Base.Platform.EditorSettings;
-
-// Schalter der Problem-Markierungen aus den wirksamen Einstellungen (TAtlasSettings), für häufige Abfragen beim
-// Zeichnen: Markierungen, Zeilen sofort folgen, Fehlertext am Zeilenende. Jeder Schalter gilt nur mit
-// eingeschaltetem Plugin; gelesen wird ohne Kopie des Einstellungsrecords (TAtlasSettings.CurrentRef). Die
-// Schalter der Editor-Funktionen liest TAtlasEditorSettings (Atlas.Plugin.Editor.Settings, #2929). Nur im
-// Hauptthread.
+﻿/// <summary>Schalter der Problem-Markierungen aus den wirksamen Einstellungen, für häufige Abfragen beim
+/// Zeichnen.</summary>
+/// <remarks>
+/// Schalter der Problem-Markierungen aus den wirksamen Einstellungen (TAtlasSettings), für häufige Abfragen beim
+/// Zeichnen: Markierungen, Zeilen sofort folgen, Fehlertext am Zeilenende. Jeder Schalter gilt nur mit
+/// eingeschaltetem Plugin; gelesen wird ohne Kopie des Einstellungsrecords (TAtlasSettings.CurrentRef). Die
+/// Schalter der Editor-Funktionen liest TAtlasEditorSettings (Atlas.Plugin.Editor.Settings, #2929). Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.EditorSettings;
 
 interface
 

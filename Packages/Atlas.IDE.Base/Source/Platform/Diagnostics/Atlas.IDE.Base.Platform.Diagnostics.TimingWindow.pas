@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.TimingWindow;
-
-// Andockbares Fenster „Atlas-Diagnose“ (#479): klein, verankerbar wie das
-// Ergebnisfenster (#400) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasDiagnosticsFrame (Reiter Hauptthread, Server, Hintergrund, Hänger und
-// Vervollständigung), IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame
-// meldet einen neuen Frame, damit TAtlasIdeDiagnosticMode ihn füllt.
+﻿/// <summary>Andockbares Fenster „Atlas-Diagnose“ in der IDE.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Diagnose“ (#479): klein, verankerbar wie das
+/// Ergebnisfenster (#400) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasDiagnosticsFrame (Reiter Hauptthread, Server, Hintergrund, Hänger und
+/// Vervollständigung), IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame
+/// meldet einen neuen Frame, damit TAtlasIdeDiagnosticMode ihn füllt.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.TimingWindow;
 
 interface
 
@@ -24,12 +25,16 @@ type
     class function Show: TAtlasDiagnosticsFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasDiagnosticsFrame; static;
+    /// <summary>True, wenn das Fenster zu sehen ist.</summary>
     class function Visible: Boolean; static;
+    /// <summary>Blendet das Fenster aus, falls angelegt.</summary>
     class procedure Hide; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in den Inhalt.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Start): bei der IDE anmelden, damit der Desktop das Fenster samt Andockplatz speichert und
     /// beim Laden wiederherstellt (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Meldet das Fenster ab und gibt es frei, falls die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 

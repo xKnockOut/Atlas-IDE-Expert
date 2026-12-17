@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Compile.Progress;
-
-// Fortschrittsdialog des Compilers der IDE: Ist er (oder ein anderer modaler Dialog) offen, darf Atlas keinen
-// eigenen Compile starten; nach einem eigenen Lauf drückt Atlas dort OK. Prüfen beim Speichern, das Warten auf
-// Ruhe und die Build-Läufer der Module fragen hier.
+﻿/// <summary>Fortschrittsdialog des Compilers der IDE: Solange er offen ist, startet Atlas keinen eigenen
+/// Compile.</summary>
+/// <remarks>
+/// Fortschrittsdialog des Compilers der IDE: Ist er (oder ein anderer modaler Dialog) offen, darf Atlas keinen
+/// eigenen Compile starten; nach einem eigenen Lauf drückt Atlas dort OK. Prüfen beim Speichern, das Warten auf
+/// Ruhe und die Build-Läufer der Module fragen hier.</remarks>
+unit Atlas.IDE.Base.Platform.Compile.Progress;
 
 interface
 
