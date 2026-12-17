@@ -1,13 +1,16 @@
-﻿unit Atlas.Text.Profile;
-
-// Stichproben-Profiler (#2057), Fachlogik: ein Lauf als Datei. Wer die Proben nimmt (Prober im Plugin bzw. Server),
-// gibt je Probe den aufgelösten Aufrufstapel an TAtlasProfileBuilder; daraus entsteht ein TAtlasProfile mit
-// Rahmen (Routine, Unit, Datei, Zeile, Bibliothek ja/nein) und gleichen Stapeln samt Anzahl. Gespeichert wird als
-// JSON unter <Atlas-Cache>\profiles\profile-<Zeit>.json; die letzten fünf Läufe bleiben (TAtlasProfileStore).
-//   {"version":1, "program":…, "project":…, "platform":…, "startedAt":ISO 8601, "durationMs":…, "intervalMs":…,
-//    "samples":…, "frames":[{"routine","unit","file","line","library"}],
-//    "stacks":[{"frames":[0,4,7], "count":12}]}            Index 0 eines Stapels = innerster Rahmen.
-// Auswertung (Methoden, Zeilen, Vergleich) in Atlas.Text.ProfileReport.
+﻿/// <summary>Ein Lauf des Stichproben-Profilers (#2057): aus Aufrufstapeln bauen und als JSON speichern; die letzten
+/// fünf Läufe bleiben.</summary>
+/// <remarks>
+/// Stichproben-Profiler (#2057), Fachlogik: ein Lauf als Datei. Wer die Proben nimmt (Prober im Plugin bzw. Server),
+/// gibt je Probe den aufgelösten Aufrufstapel an TAtlasProfileBuilder; daraus entsteht ein TAtlasProfile mit
+/// Rahmen (Routine, Unit, Datei, Zeile, Bibliothek ja/nein) und gleichen Stapeln samt Anzahl. Gespeichert wird als
+/// JSON unter &lt;Atlas-Cache&gt;\profiles\profile-&lt;Zeit&gt;.json; die letzten fünf Läufe bleiben
+/// (TAtlasProfileStore).
+///   {"version":1, "program":…, "project":…, "platform":…, "startedAt":ISO 8601, "durationMs":…, "intervalMs":…,
+///    "samples":…, "frames":[{"routine","unit","file","line","library"}],
+///    "stacks":[{"frames":[0,4,7], "count":12}]}            Index 0 eines Stapels = innerster Rahmen.
+/// Auswertung (Methoden, Zeilen, Vergleich) in Atlas.Text.ProfileReport.</remarks>
+unit Atlas.Text.Profile;
 
 interface
 
@@ -29,8 +32,11 @@ type
     FStacks: TList<TAtlasProfileStack>;
     FStackIndex: TDictionary<string, Integer>;
     FSamples: Integer;
+    /// <summary>Index von AFrame in der Rahmenliste (gleich nach TAtlasProfileFrame.Key); ein neuer Rahmen wird
+    /// angehängt.</summary>
     function FrameIndexOf(const AFrame: TAtlasProfileFrame): Integer;
   public
+    /// <summary>Leerer Sammler ohne Rahmen, Stapel und Proben.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Eine Probe; AFrames[0] ist der innerste Rahmen. Leere Stapel zählen nicht.</summary>
@@ -39,6 +45,7 @@ type
     procedure AddSample(const AFrames: TArray<TAtlasProfileFrame>; ACount: Integer); overload;
     /// <summary>Rahmen, Stapel und Probenzahl in AProfile übernehmen; die übrigen Felder bleiben.</summary>
     procedure FillProfile(var AProfile: TAtlasProfile);
+    /// <summary>Zahl der bisher gesammelten Proben (Summe der Anzahlen aus AddSample).</summary>
     property Samples: Integer read FSamples;
   end;
 
@@ -46,6 +53,7 @@ type
   public const
     cVersion = 1;
   public
+    /// <summary>AProfile als JSON-Text im Dateiformat (Kopf, frames, stacks), ohne Einrückung.</summary>
     class function ToText(const AProfile: TAtlasProfile): string; static;
     /// <summary>False bei kaputtem Inhalt, unbekannter Version oder Indizes außerhalb der Rahmen.</summary>
     class function TryParse(const AText: string; out AProfile: TAtlasProfile): Boolean; static;
@@ -70,6 +78,8 @@ type
   /// <summary>Units der Laufzeitbibliothek und der Frameworks von RAD Studio (für „Nur eigener Code“).</summary>
   TAtlasLibraryUnits = record
   public
+    /// <summary>Gehört die Unit zu RTL, VCL, FireMonkey oder einer anderen mitgelieferten Bibliothek (System, SysInit
+    /// und Präfixe wie System., Vcl., Winapi., FMX., FireDAC.)? Ohne Groß-/Kleinschreibung.</summary>
     class function IsLibrary(const AUnitName: string): Boolean; static;
   end;
 

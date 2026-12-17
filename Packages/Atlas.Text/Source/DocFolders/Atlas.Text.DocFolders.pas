@@ -1,13 +1,15 @@
-﻿unit Atlas.Text.DocFolders;
-
-// Ordneransicht der Atlas-Doku (#3885), gemeinsam für das Fenster „Atlas-Doku“ im Plugin und die Doku-Webseite des
-// Servers: aus den Units (Name, Datei, Zahl der Deklarationen, davon dokumentiert) die Ordner unter dem gemeinsamen
-// Ordner aller Dateien, darunter die Units. "/" und "\" gelten gleich, Ordnernamen ohne Groß-/Kleinschreibung. Ein
-// Ordner ohne eigene Units mit genau einem Unterordner verschmilzt mit ihm ("Source/Debug"). Zahlen der Ordner sind die
-// Summen der Units darunter; Units ohne Datei stehen zuletzt in einem eigenen Ordner (NoFolder). Ergebnis ist eine
-// flache Liste in Baumreihenfolge: je Ebene erst die Ordner nach Namen, dann die Units in der Reihenfolge der Eingabe.
-// Der Unit-Name darf gekürzt erscheinen (ShortName): ohne die Teile, die alle Units des Ordners vorn gemeinsam haben
-// (bei nur einer Unit im Ordner alle Units überhaupt); der letzte Teil bleibt immer.
+﻿/// <summary>Ordneransicht der Atlas-Doku (#3885): Units mit der Zahl ihrer (dokumentierten) Deklarationen als Baum nach
+/// Ordnern, für Plugin-Fenster und Doku-Webseite des Servers.</summary>
+/// <remarks>
+/// Ordneransicht der Atlas-Doku (#3885), gemeinsam für das Fenster „Atlas-Doku“ im Plugin und die Doku-Webseite des
+/// Servers: aus den Units (Name, Datei, Zahl der Deklarationen, davon dokumentiert) die Ordner unter dem gemeinsamen
+/// Ordner aller Dateien, darunter die Units. "/" und "\" gelten gleich, Ordnernamen ohne Groß-/Kleinschreibung. Ein
+/// Ordner ohne eigene Units mit genau einem Unterordner verschmilzt mit ihm ("Source/Debug"). Zahlen der Ordner sind
+/// die Summen der Units darunter; Units ohne Datei stehen zuletzt in einem eigenen Ordner (NoFolder). Ergebnis ist eine
+/// flache Liste in Baumreihenfolge: je Ebene erst die Ordner nach Namen, dann die Units in der Reihenfolge der Eingabe.
+/// Der Unit-Name darf gekürzt erscheinen (ShortName): ohne die Teile, die alle Units des Ordners vorn gemeinsam haben
+/// (bei nur einer Unit im Ordner alle Units überhaupt); der letzte Teil bleibt immer.</remarks>
+unit Atlas.Text.DocFolders;
 
 interface
 

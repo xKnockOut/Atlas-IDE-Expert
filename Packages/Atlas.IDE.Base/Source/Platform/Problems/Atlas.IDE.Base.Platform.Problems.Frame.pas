@@ -40,6 +40,8 @@
 // Aufbau, Leiste und Tasten.
 // Leiste anpassen (#3541, problems.window.hiddenControls): Rechtsklick auf Leiste, Statuszeile oder Liste blendet
 // einzelne Elemente aus; Menü und Wirkung in Atlas.IDE.Base.Platform.Problems.FrameBar.
+// Nur neuer Code (#2374): Rechts neben dem Bereich der Schalter „Nur neu“ mit Klappmenü der Basis
+// (Atlas.IDE.Base.Platform.Problems.NewCodeBar); die geänderten Zeilen setzt TAtlasIdeNewCode in den Filter.
 // Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
 // Ressource verlangt; aufgebaut wird im Code.
 
@@ -62,11 +64,14 @@ uses
   Atlas.Plugin.Problems.ScopeProjects,
   Atlas.Plugin.Settings.ProblemsUpdate,
   Atlas.Vcl.Problems.ScopeBox,
+  Atlas.IDE.Base.Platform.Problems.NewCodeBar,
   Atlas.IDE.Base.Platform.Problems.FrameMenu;
 
 type
   TAtlasProblemsFrame = class(TAtlasProblemsFrameMenu)
   private
+    /// <summary>Schalter „Nur neu“ mit Klappmenü der Basis (#2374).</summary>
+    FNewCodeBar: TAtlasProblemsNewCodeBar;
     /// <summary>Leiste mit Bereich, Arten, Kategorie, Gruppierung, „Offene zuerst“ und Filter.</summary>
     procedure BuildBar;
     /// <summary>Rechter Teil der Leiste: „Offene zuerst“, Filter und „Live“.</summary>
@@ -138,6 +143,7 @@ type
     procedure FollowCursor(const AFileName: string; ALine: Integer);
     /// <summary>F8/Umschalt+F8 aus dem Editor: nächster bzw. vorheriger Befund der gefilterten Liste.</summary>
     function Step(AForward: Boolean; out AFinding: TAtlasFinding): Boolean;
+    property NewCodeBar: TAtlasProblemsNewCodeBar read FNewCodeBar;
   end;
 
 implementation
@@ -180,6 +186,8 @@ const
   cGroupingWidth = 120;
   cOpenFirstWidth = 110;
   cFilterWidth = 200;
+  /// <summary>Gruppe des Schalters „Nur neu“ (#2374) hinter den Arten (Ord + 1) und „Offene zuerst“ (+ 2).</summary>
+  cNewCodeGroupOffset = 3;
   /// <summary>Grün der Live-Anzeige, wenn die Prüfung beim Tippen läuft.</summary>
   cLiveColor = $0050A030;
 
@@ -277,6 +285,11 @@ begin
     TAtlasStrings.Text(TAtlasTextId.ProblemsScopeFile), TAtlasStrings.Text(TAtlasTextId.ProblemsScopeProject),
     TAtlasStrings.Text(TAtlasTextId.ProblemsScopeGroup)));
   mLeft := FScope.Left + FScope.Width + MulDiv(cScopeGap, CurrentPPI, 96);
+  // Nur neu (#2374): eigene Gruppe hinter den Arten und „Offene zuerst“.
+  FNewCodeBar := TAtlasProblemsNewCodeBar.CreateIn(Self, FBar, Ord(High(TAtlasFindingKind)) + cNewCodeGroupOffset,
+    cButtonHeight);
+  FNewCodeBar.Left := mLeft;
+  Inc(mLeft, FNewCodeBar.Width + MulDiv(cControlGap, CurrentPPI, 96));
   for mKind := Low(TAtlasFindingKind) to High(TAtlasFindingKind) do
   begin
     mButton := TSpeedButton.Create(Self);

@@ -1,16 +1,18 @@
-﻿unit Atlas.Text.StepFilter;
-
-// Schrittfilter beim Hineinspringen (#850), Teil für Server und Plugin:
-// - Arten eigener Routinen, die F7 überspringt: getters, setters, trivial,
-//   operators, emptyConstructors (Bedeutung in Lsp.StepFilter).
-// - Muster Unit.Klasse.Methode mit * als Platzhalter für beliebig viele
-//   Zeichen (auch Punkte), ohne Groß-/Kleinschreibung. Ein Muster darf vorn
-//   Teile weglassen: TBasisForm.* passt auf Formulare.TBasisForm.Zeigen, *.Log*
-//   auf Protokoll.TProtokoll.LogInfo, TKunde.GetName auf Kunden.TKunde.GetName.
-//   Ab einem Punkt heißt: Kunde.GetName passt nicht auf Kunden.TKunde.GetName.
-// - Listen: Arten kommagetrennt (debug.stepFilters.kinds), Muster durch ; oder
-//   Zeilen getrennt (debug.stepFilters.patterns), weil Kommas in Typargumenten
-//   vorkommen (TDictionary<K,V>.Add).
+﻿/// <summary>Schrittfilter beim Hineinspringen (#850): Arten und Muster der Routinen, die F7 überspringt, lesen und
+/// normalisieren.</summary>
+/// <remarks>
+/// Schrittfilter beim Hineinspringen (#850), Teil für Server und Plugin:
+/// - Arten eigener Routinen, die F7 überspringt: getters, setters, trivial,
+///   operators, emptyConstructors (Bedeutung in Lsp.StepFilter).
+/// - Muster Unit.Klasse.Methode mit * als Platzhalter für beliebig viele
+///   Zeichen (auch Punkte), ohne Groß-/Kleinschreibung. Ein Muster darf vorn
+///   Teile weglassen: TBasisForm.* passt auf Formulare.TBasisForm.Zeigen, *.Log*
+///   auf Protokoll.TProtokoll.LogInfo, TKunde.GetName auf Kunden.TKunde.GetName.
+///   Ab einem Punkt heißt: Kunde.GetName passt nicht auf Kunden.TKunde.GetName.
+/// - Listen: Arten kommagetrennt (debug.stepFilters.kinds), Muster durch ; oder
+///   Zeilen getrennt (debug.stepFilters.patterns), weil Kommas in Typargumenten
+///   vorkommen (TDictionary&lt;K,V&gt;.Add).</remarks>
+unit Atlas.Text.StepFilter;
 
 interface
 
@@ -36,6 +38,8 @@ type
     class function ParseKinds(const AText: string): TStepFilterKinds; static;
     /// <summary>Arten in fester Reihenfolge, kommagetrennt.</summary>
     class function KindsText(AKinds: TStepFilterKinds): string; static;
+    /// <summary>Bereinigt eine Liste von Arten: unbekannte und doppelte fallen weg, Reihenfolge fest wie in
+    /// KindsText.</summary>
     class function NormalizeKinds(const AText: string): string; static;
     /// <summary>Art zum Namen (ohne Groß-/Kleinschreibung); False bei unbekanntem.</summary>
     class function TryKind(const AName: string; out AKind: TStepFilterKind): Boolean; static;
@@ -44,7 +48,10 @@ type
     /// <summary>Muster aus dem Text: getrennt durch ; oder Zeilen, getrimmt, ungültige und doppelte (ohne
     /// Groß-/Kleinschreibung) fallen weg, höchstens MaxPatterns.</summary>
     class function ParsePatterns(const AText: string): TArray<string>; static;
+    /// <summary>Muster mit „;“ verbunden, bereinigt wie ParsePatterns (ungültige und doppelte fallen weg).</summary>
     class function PatternsText(const APatterns: TArray<string>): string; static;
+    /// <summary>Bereinigt einen Mustertext (mit ; oder Zeilen getrennt) zu einer mit „;“ verbundenen Liste wie
+    /// ParsePatterns.</summary>
     class function NormalizePatterns(const AText: string): string; static;
     /// <summary>Passt APattern auf den qualifizierten Namen AName (ganz oder ab einem Punkt)?</summary>
     class function Matches(const APattern, AName: string): Boolean; static;

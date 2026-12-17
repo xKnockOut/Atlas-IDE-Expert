@@ -1,12 +1,14 @@
-﻿unit Atlas.Text.Encoding;
-
-// Erkennung von Textkodierungen (gemeinsam für Server und Plugin):
-// BOM, strikte UTF-8-Prüfung, Codepage-Angaben aus atlas.json und binäre
-// Formulare. Server und Plugin entscheiden damit gleich, ob eine Datei ohne
-// BOM UTF-8 oder ANSI ist.
-// Das Dekodieren von ANSI bleibt Sache der Seite: Der Server liest
-// Windows-1252 über die Tabelle hier (DecodeCp1252), damit das Ergebnis nicht
-// vom Rechner abhängt; das Plugin nimmt die Codepage des Systems wie die IDE.
+﻿/// <summary>Erkennt Textkodierungen (BOM, strikte UTF-8-Prüfung, Codepages aus atlas.json, binäre Formulare), damit
+/// Server und Plugin gleich entscheiden.</summary>
+/// <remarks>
+/// Erkennung von Textkodierungen (gemeinsam für Server und Plugin):
+/// BOM, strikte UTF-8-Prüfung, Codepage-Angaben aus atlas.json und binäre
+/// Formulare. Server und Plugin entscheiden damit gleich, ob eine Datei ohne
+/// BOM UTF-8 oder ANSI ist.
+/// Das Dekodieren von ANSI bleibt Sache der Seite: Der Server liest
+/// Windows-1252 über die Tabelle hier (DecodeCp1252), damit das Ergebnis nicht
+/// vom Rechner abhängt; das Plugin nimmt die Codepage des Systems wie die IDE.</remarks>
+unit Atlas.Text.Encoding;
 
 interface
 
@@ -44,13 +46,18 @@ type
     /// U+10FFFF. AHasNonAscii: mindestens ein Byte ab $80.</summary>
     class function IsValidUtf8(const ABytes: TBytes; AStart: Integer; out AHasNonAscii: Boolean): Boolean;
       overload; static;
+    /// <summary>Wie die Überladung mit AHasNonAscii, wenn nur die Gültigkeit zählt.</summary>
     class function IsValidUtf8(const ABytes: TBytes; AStart: Integer): Boolean; overload; static;
+    /// <summary>Stelle (ab 0) des ersten Bytes der ersten ungültigen UTF-8-Folge ab AStart, strikt wie IsValidUtf8;
+    /// -1, wenn alles gültig ist (#4055).</summary>
+    class function FirstInvalidUtf8(const ABytes: TBytes; AStart: Integer): Integer; static;
     /// <summary>Zahl der Bytes am Ende von ABytes, die eine angefangene UTF-8-Folge bilden (Leitbyte mit zu wenigen
     /// Folgebytes, 0 bis 3); 0, wenn das Ende vollständig oder kein UTF-8 ist. Für Text, der stückweise ankommt.
     /// </summary>
     class function IncompleteUtf8Tail(const ABytes: TBytes): Integer; static;
     /// <summary>Nur 7-Bit-Zeichen.</summary>
     class function IsAscii(const ABytes: TBytes): Boolean; static;
+    /// <summary>Beginnt ABytes mit genau den Bytes APrefix? False, wenn ABytes kürzer ist.</summary>
     class function HasPrefix(const ABytes: TBytes; const APrefix: array of Byte): Boolean; static;
     /// <summary>Binär gespeichertes Formular (TPF0, auch mit Ressourcenkopf $FF $0A $00).</summary>
     class function IsBinaryForm(const ABytes: TBytes): Boolean; static;
@@ -225,8 +232,8 @@ begin
   Result := IsAllowedCodePoint(ACount, mCodePoint);
 end;
 
-class function TTextEncodingProbe.IsValidUtf8(const ABytes: TBytes; AStart: Integer;
-  out AHasNonAscii: Boolean): Boolean;
+/// <summary>Erste ungültige Folge ab AStart, -1 ohne; AHasNonAscii: bis dahin ein Byte ab $80.</summary>
+function ScanUtf8(const ABytes: TBytes; AStart: Integer; out AHasNonAscii: Boolean): Integer;
 var
   mIndex, mCount: Integer;
 begin
@@ -234,7 +241,7 @@ begin
   mIndex := AStart;
   while mIndex < Length(ABytes) do
   begin
-    if ABytes[mIndex] < cFirstNonAscii then
+    if ABytes[mIndex] < TTextEncodingProbe.cFirstNonAscii then
     begin
       Inc(mIndex);
       Continue;
@@ -242,11 +249,24 @@ begin
     AHasNonAscii := True;
     if not IsUtf8Sequence(ABytes, mIndex, mCount) then
     begin
-      Exit(False);
+      Exit(mIndex);
     end;
     Inc(mIndex, mCount + 1);
   end;
-  Result := True;
+  Result := -1;
+end;
+
+class function TTextEncodingProbe.IsValidUtf8(const ABytes: TBytes; AStart: Integer;
+  out AHasNonAscii: Boolean): Boolean;
+begin
+  Result := ScanUtf8(ABytes, AStart, AHasNonAscii) < 0;
+end;
+
+class function TTextEncodingProbe.FirstInvalidUtf8(const ABytes: TBytes; AStart: Integer): Integer;
+var
+  mHasNonAscii: Boolean;
+begin
+  Result := ScanUtf8(ABytes, AStart, mHasNonAscii);
 end;
 
 class function TTextEncodingProbe.IncompleteUtf8Tail(const ABytes: TBytes): Integer;

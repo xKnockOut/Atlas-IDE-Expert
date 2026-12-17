@@ -56,6 +56,10 @@ type
     /// <summary>#3922: --check-duplicates mit Modus structure oder identical, sonst Warnung.</summary>
     [Test]
     procedure ReadsDuplicatesMode;
+    /// <summary>#4055: --check-file-format prüft, =fix korrigiert; ein anderer Modus warnt und prüft nur. Das
+    /// folgende Argument bleibt das Ziel.</summary>
+    [Test]
+    procedure ReadsFileFormatMode;
     /// <summary>#3957: --no-findings-cache und --verify-findings-cache mit Stichprobe (Vorgabe 20), sonst Warnung.
     /// </summary>
     [Test]
@@ -449,6 +453,13 @@ begin
   Assert.IsTrue(mOptions.IncludeUncommitted);
   // --include-uncommitted gehört hier zu --affected-tests, nicht zu --changed.
   Assert.AreEqual('', mOptions.ChangedRef);
+  // #4053: --units statt einer Basis, fpclist ohne Warnung.
+  mOptions := TCommandLineOptions.Parse(['--affected-tests', '--units', 'Kasse,Lager/Lager.pas', '--format',
+    'fpclist']);
+  Assert.AreEqual(0, Integer(Length(mOptions.Warnings)));
+  Assert.AreEqual('', mOptions.AffectedBase);
+  Assert.AreEqual('Kasse,Lager/Lager.pas', string.Join(',', mOptions.UnitFilter));
+  Assert.AreEqual('fpclist', mOptions.FormatText);
 end;
 
 procedure TCommandLineOptionsTests.ReadsFailOnAndSourceRoot;
@@ -559,6 +570,25 @@ begin
   Assert.IsTrue(mOptions.CheckDuplicates);
   Assert.AreEqual<NativeInt>(1, Length(mOptions.Warnings));
   Assert.Contains(mOptions.Warnings[0].Text, 'aehnlich');
+end;
+
+procedure TCommandLineOptionsTests.ReadsFileFormatMode;
+var
+  mOptions: TCommandLineOptions;
+begin
+  mOptions := TCommandLineOptions.Parse(['--check-file-format', '--check', 'Src']);
+  Assert.IsTrue(mOptions.CheckFileFormat);
+  Assert.IsFalse(mOptions.FixFileFormat);
+  Assert.AreEqual('Src', mOptions.CheckTarget);
+  Assert.AreEqual('check-file-format', mOptions.RunCommand);
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--check-file-format=fix']);
+  Assert.IsTrue(mOptions.FixFileFormat);
+  Assert.AreEqual<NativeInt>(0, Length(mOptions.Warnings));
+  mOptions := TCommandLineOptions.Parse(['--check', 'Src', '--check-file-format=reparieren']);
+  Assert.IsTrue(mOptions.CheckFileFormat);
+  Assert.IsFalse(mOptions.FixFileFormat);
+  Assert.AreEqual<NativeInt>(1, Length(mOptions.Warnings));
+  Assert.Contains(mOptions.Warnings[0].Text, 'reparieren');
 end;
 
 procedure TCommandLineOptionsTests.ReadsFindingsCacheSwitches;

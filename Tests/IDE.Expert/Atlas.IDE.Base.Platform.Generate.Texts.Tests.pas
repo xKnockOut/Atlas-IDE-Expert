@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt den frei getippten Text in die Anführungszeichen der Sprache.</summary>
+    [Test]
+    procedure FmtQuotesTheFreeText;
   end;
 
 implementation
@@ -75,6 +78,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasGenerateStringsTests.FmtQuotesTheFreeText;
+begin
+  AssertModuleName('„TList<T>“ verwenden', 'Use “TList<T>”',
+    function: string
+    begin
+      Result := TAtlasGenerateStrings.Fmt(TAtlasGenerateTextId.GenerateFreeText, ['TList<T>']);
+    end);
 end;
 
 initialization

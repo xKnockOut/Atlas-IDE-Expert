@@ -1,11 +1,12 @@
-﻿unit Atlas.Text.HangReport.Known;
-
-// Bekannte Ursachen von Hängern (#3636): lädt und prüft known-hangs.json (Format 1), die jedes Release mitbringt
-// (Setup/known-hangs.json). Ein Eintrag beschreibt, woran man eine Ursache erkennt (Aktion von Atlas, Routinen in
-// den Atlas-Rahmen, Modul eines fremden Rahmens), wo sie liegt (Atlas, IDE, Umgebung), das Issue, die Version mit
-// dem Fix und die Erklärung auf Deutsch und Englisch. Eine kaputte oder fehlende Datei ist kein Fehler: Parse gibt
-// Valid = False mit einem Grund, die Auswertung läuft dann ohne Urteile. Tools/Check-KnownHangs.ps1 prüft dasselbe
-// im Build, damit ein Release keine kaputte Datei mitbringt.
+﻿/// <summary>Lädt und prüft die bekannten Ursachen von Hängern aus known-hangs.json (#3636).</summary>
+/// <remarks>
+/// Bekannte Ursachen von Hängern (#3636): lädt und prüft known-hangs.json (Format 1), die jedes Release mitbringt
+/// (Setup/known-hangs.json). Ein Eintrag beschreibt, woran man eine Ursache erkennt (Aktion von Atlas, Routinen in
+/// den Atlas-Rahmen, Modul eines fremden Rahmens), wo sie liegt (Atlas, IDE, Umgebung), das Issue, die Version mit
+/// dem Fix und die Erklärung auf Deutsch und Englisch. Eine kaputte oder fehlende Datei ist kein Fehler: Parse gibt
+/// Valid = False mit einem Grund, die Auswertung läuft dann ohne Urteile. Tools/Check-KnownHangs.ps1 prüft dasselbe
+/// im Build, damit ein Release keine kaputte Datei mitbringt.</remarks>
+unit Atlas.Text.HangReport.Known;
 
 interface
 

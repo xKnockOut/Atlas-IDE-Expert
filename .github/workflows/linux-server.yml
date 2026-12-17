@@ -300,6 +300,13 @@ jobs:
         if: matrix.teil == 'repo'
         run: Output/Linux64/Bin/AtlasServer --check . --check-duplicates
 
+      - name: Dateiformat der Delphi-Dateien (#4055)
+        # UTF-8-BOM bei .pas/.dpr/.dpk/.dproj, CRLF bei diesen und .inc/.dfm, gültiges UTF-8; Baseline-JSONs und
+        # andere Dateien prüft es nicht, Ausschlüsse aus atlas.json. Beheben lokal mit
+        # AtlasServer --check . --check-file-format=fix (bzw. MCP check_file_format mit fix).
+        if: matrix.teil == 'repo'
+        run: Output/Linux64/Bin/AtlasServer --check . --check-file-format
+
       - name: Regex zählt Zeichen (#1751)
         # Hinter „für“ steht im anonymen Log der Arbeitsbereich als name#1. Zählt TMatch.Index UTF-8-Bytes statt
         # Zeichen, setzt der Anonymisierer die Zeile falsch zusammen („fürrnname1: DDelphi“).

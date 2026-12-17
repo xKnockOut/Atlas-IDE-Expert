@@ -82,6 +82,14 @@
 //                         Parametern oder anderen Literalen, ab minTokens Token (Vorgabe 60); Ausgabe mit der
 //                         Zuordnung der Namen, dieselbe Baseline. --check-duplicates=identical ist die Vorgabe.
 //
+// Dateiformat (#4055), Ziel ein Ordner oder eine Datei:
+//   --check-file-format   .pas/.dpr/.dpk/.dproj ohne UTF-8-BOM, .inc/.dfm und diese mit anderen als CRLF oder
+//                         gemischten Zeilenenden, ungültiges UTF-8; .editorconfig (charset, end_of_line) geht vor,
+//                         Ausschlüsse aus atlas.json. --format text oder json, --output; Exit-Code 1 bei Befunden
+//   --check-file-format=fix
+//                         ergänzt den BOM und setzt die Zeilenenden, sonst bleibt jedes Byte; ungültiges UTF-8
+//                         wird nur gemeldet (Exit-Code 1, solange es bleibt)
+//
 // CI-Prüfungen lokal (#3854), im Git-Repository des aktuellen Ordners:
 //   --check-ci            was die CI-Jobs "pruefen (k/3)" melden würden: je betroffenem Plugin-Package nur die
 //                         Treffer außerhalb der Package-Baseline (wie Tools/Linux/Check-PluginPackages.sh --seit),
@@ -96,6 +104,9 @@
 //                         SVN: Revision, Standard BASE); Ziel aus --check ist das Testprojekt
 //                         oder die Projektgruppe. --format text, json oder dunitx (fertiges
 //                         --run:… für die Test-exe), --output, --include-uncommitted.
+//                         Mit --units <A,B> (Unit-Namen oder Pfade) statt der Änderung die
+//                         Testunits, die diese Units direkt oder über uses einbinden (#4053);
+//                         --format fpclist gibt sie als Zeilen für Tools/Linux/FpcTests.txt aus.
 //                         Exit-Code 0; 2, wenn alle Tests nötig sind; 3 bei Fehlern oder mit
 //                         tests.affected = false
 //
@@ -192,7 +203,7 @@ type
 {$SCOPEDENUMS ON}
   /// <summary>Art eines Hinweises zur Befehlszeile.</summary>
   TCommandLineWarningKind = (MissingValue, LogLevel, Format, FixRules, Severity, FailOn, ProcessId, Locale,
-    UnknownParameter, Threads, DuplicatesMode, VerifySample);
+    UnknownParameter, Threads, DuplicatesMode, VerifySample, FileFormatMode);
 {$SCOPEDENUMS OFF}
 
   /// <summary>Hinweis zu einem ungültigen oder unbekannten Parameter. Der Text entsteht erst bei der Ausgabe, weil
@@ -356,6 +367,10 @@ type
     CheckDuplicates: Boolean;
     /// <summary>--check-duplicates=structure (#3922): auch strukturgleiche Rümpfe.</summary>
     DuplicatesStructure: Boolean;
+    /// <summary>--check-file-format (#4055): BOM, Zeilenenden und UTF-8 statt Regeln.</summary>
+    CheckFileFormat: Boolean;
+    /// <summary>--check-file-format=fix (#4055): BOM und Zeilenenden korrigieren.</summary>
+    FixFileFormat: Boolean;
     /// <summary>--check-ci (#3854): CI-Prüfungen der Plugin-Packages lokal.</summary>
     CheckCi: Boolean;
     /// <summary>--since: Vergleichsstand von --check-ci; '' = Abzweig vom Integrationsbranch.</summary>
@@ -427,7 +442,9 @@ const
     (De: 'Unbekannter Modus "%s" für --check-duplicates (erlaubt: identical, structure), verwendet wird identical';
     En: 'Unknown mode "%s" for --check-duplicates (allowed: identical, structure), using identical'),
     (De: 'Ungültige Stichprobe "%s" für --verify-findings-cache (erlaubt: ganze Zahl ab 1), verwendet wird 20';
-    En: 'Invalid sample "%s" for --verify-findings-cache (allowed: whole number from 1), using 20'));
+    En: 'Invalid sample "%s" for --verify-findings-cache (allowed: whole number from 1), using 20'),
+    (De: 'Unbekannter Modus "%s" für --check-file-format (erlaubt: fix), es wird nur geprüft';
+    En: 'Unknown mode "%s" for --check-file-format (allowed: fix), only checking'));
 
 { TCommandLineWarning }
 
@@ -622,8 +639,9 @@ begin
     AOptions.CheckFormat := mFormat;
     AOptions.FormatDiff := False;
   end
-  // dunitx gibt es nur für --affected-tests (#1353), csv nur für --query (#1351); dort wird der Wert geprüft.
-  else if not SameText(AValue, 'dunitx') and not SameText(AValue, 'csv') then
+  // dunitx und fpclist gibt es nur für --affected-tests (#1353, #4053), csv nur für --query (#1351); dort wird der
+  // Wert geprüft.
+  else if not SameText(AValue, 'dunitx') and not SameText(AValue, 'fpclist') and not SameText(AValue, 'csv') then
   begin
     AddWarning(AOptions, TCommandLineWarningKind.Format, AValue);
   end;
@@ -893,6 +911,23 @@ begin
   end;
 end;
 
+/// <summary>--check-file-format mit optionalem Modus fix nur hinter "=" (#4055) wie --check-duplicates. False bei
+/// anderen Parametern.</summary>
+function ApplyFileFormat(var AOptions: TCommandLineOptions; const AReader: TArgReader): Boolean;
+begin
+  Result := AReader.Name = '--check-file-format';
+  if not Result then
+  begin
+    Exit;
+  end;
+  AOptions.CheckFileFormat := True;
+  AOptions.FixFileFormat := SameText(AReader.Value, 'fix');
+  if AReader.HasValue and not AOptions.FixFileFormat then
+  begin
+    AddWarning(AOptions, TCommandLineWarningKind.FileFormatMode, AReader.Value);
+  end;
+end;
+
 /// <summary>--verify-findings-cache mit optionaler Zahl nur hinter "=" (#3957) wie --check-duplicates. False bei
 /// anderen Parametern.</summary>
 function ApplyVerifySample(var AOptions: TCommandLineOptions; const AReader: TArgReader): Boolean;
@@ -919,10 +954,12 @@ begin
   end;
 end;
 
-/// <summary>Schalter mit optionalem Wert nur hinter "=": --check-duplicates und --verify-findings-cache.</summary>
+/// <summary>Schalter mit optionalem Wert nur hinter "=": --check-duplicates, --check-file-format und
+/// --verify-findings-cache.</summary>
 function ApplyEqualsOnly(var AOptions: TCommandLineOptions; const AReader: TArgReader): Boolean;
 begin
-  Result := ApplyDuplicates(AOptions, AReader) or ApplyVerifySample(AOptions, AReader);
+  Result := ApplyDuplicates(AOptions, AReader) or ApplyFileFormat(AOptions, AReader) or
+    ApplyVerifySample(AOptions, AReader);
 end;
 
 /// <summary>Verwirft eine unbekannte Sprache aus --locale mit Warnung (#1458).</summary>
@@ -982,6 +1019,10 @@ begin
   else if AOptions.CheckDuplicates then
   begin
     Result := 'check-duplicates';
+  end
+  else if AOptions.CheckFileFormat then
+  begin
+    Result := 'check-file-format';
   end
   else if AOptions.FormatWrite then
   begin
@@ -1128,7 +1169,7 @@ begin
   mTables := OptionTables(mOptions);
   // Schalter mit optionalem Wert (ApplyOptional, ApplyEqualsOnly) und --stdio, das Parse übergeht.
   Result := TArray<string>.Create('--changed', '--affected-tests', '--timings', '--index-coverage',
-    '--check-duplicates', '--verify-findings-cache', '--stdio');
+    '--check-duplicates', '--check-file-format', '--verify-findings-cache', '--stdio');
   for mString in mTables.Strings do
   begin
     Result := Result + [mString.Name];

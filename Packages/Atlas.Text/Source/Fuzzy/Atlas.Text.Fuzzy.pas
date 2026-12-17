@@ -1,10 +1,12 @@
-﻿unit Atlas.Text.Fuzzy;
-
-// Unscharfe Namensprädikate für die Vervollständigung (gemeinsam für Server
-// und Plugin). Die Punktzahlen bleiben je Seite (Server: Tausende
-// Symbole, Plugin: Stufen mit Quell-Rang); geteilt werden die Regeln, ob ein
-// Name überhaupt passt. Nur deren Abweichung lässt Einträge beim Weitertippen
-// verschwinden.
+﻿/// <summary>Unscharfe Namensprädikate der Vervollständigung: ob ein Name zur Eingabe passt, gleich für Server und
+/// Plugin.</summary>
+/// <remarks>
+/// Unscharfe Namensprädikate für die Vervollständigung (gemeinsam für Server
+/// und Plugin). Die Punktzahlen bleiben je Seite (Server: Tausende
+/// Symbole, Plugin: Stufen mit Quell-Rang); geteilt werden die Regeln, ob ein
+/// Name überhaupt passt. Nur deren Abweichung lässt Einträge beim Weitertippen
+/// verschwinden.</remarks>
+unit Atlas.Text.Fuzzy;
 
 interface
 

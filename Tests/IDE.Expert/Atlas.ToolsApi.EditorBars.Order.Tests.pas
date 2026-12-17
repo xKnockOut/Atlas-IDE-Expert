@@ -35,6 +35,16 @@ type
     procedure TopOrderedStaysUnchanged;
     [Test]
     procedure EmptyIsOrdered;
+    [Test]
+    procedure PlaceNoneIsNotDocked;
+    [Test]
+    procedure PlaceKeepsSideAndOrder;
+    [Test]
+    procedure TopOwnBarBelowLowestOfSeveralForeign;
+    [Test]
+    procedure BottomOwnBarAboveHighestOfSeveralForeign;
+    [Test]
+    procedure LimitDoesNotDependOnOrderOfForeign;
   end;
 
 implementation
@@ -168,6 +178,81 @@ procedure TAtlasBarDockTests.EmptyIsOrdered;
 begin
   Assert.IsTrue(TAtlasBarDock.Ordered(TAtlasBarSide.Bottom, nil));
   Assert.AreEqual(0, Integer(Length(TAtlasBarDock.Tops(TAtlasBarSide.Top, nil, 100))));
+end;
+
+procedure TAtlasBarDockTests.PlaceNoneIsNotDocked;
+var
+  mPlace: TAtlasBarDockPlace;
+begin
+  mPlace := TAtlasBarDockPlace.None;
+  Assert.IsFalse(mPlace.Docked);
+  Assert.AreEqual(-1, mPlace.Order);
+  Assert.IsTrue(mPlace.Side = TAtlasBarSide.Top);
+end;
+
+procedure TAtlasBarDockTests.PlaceKeepsSideAndOrder;
+var
+  mPlace: TAtlasBarDockPlace;
+begin
+  mPlace := TAtlasBarDockPlace.Create(TAtlasBarSide.Bottom, TAtlasBarDock.cOrderStatusBar);
+  Assert.IsTrue(mPlace.Side = TAtlasBarSide.Bottom);
+  Assert.AreEqual(TAtlasBarDock.cOrderStatusBar, mPlace.Order);
+  Assert.IsTrue(mPlace.Docked);
+  // Order 0 ist direkt am Editor, also angedockt; erst negative Werte heißen „nicht dort“.
+  Assert.IsTrue(TAtlasBarDockPlace.Create(TAtlasBarSide.Top, TAtlasBarDock.cOrderNearest).Docked);
+  Assert.IsFalse(TAtlasBarDockPlace.Create(TAtlasBarSide.Bottom, -2).Docked);
+end;
+
+procedure TAtlasBarDockTests.TopOwnBarBelowLowestOfSeveralForeign;
+var
+  mItems: TArray<TAtlasBarDockItem>;
+  mTops: TArray<Integer>;
+begin
+  // 0: Reiter der IDE, 1: zweite Leiste der IDE darunter, 2: eigene Leiste, frisch bei 0 eingehängt.
+  // Grenze ist das unterste fremde Top (26), nicht das erste (0).
+  mItems := TArray<TAtlasBarDockItem>.Create(Item(False, 0, 0, 26), Item(False, 0, 26, 20),
+    Item(True, TAtlasBarDock.cOrderNearest, 0, 24));
+  Assert.IsFalse(TAtlasBarDock.Ordered(TAtlasBarSide.Top, mItems));
+  mTops := TAtlasBarDock.Tops(TAtlasBarSide.Top, mItems, 400);
+  Assert.AreEqual(0, mTops[0], 'Fremde bleiben');
+  Assert.AreEqual(26, mTops[1], 'Fremde bleiben');
+  Assert.AreEqual(27, mTops[2]);
+  Assert.AreEqual('210', VclOrder(TAtlasBarSide.Top, mItems, mTops));
+  mItems[2].Top := mTops[2];
+  Assert.IsTrue(TAtlasBarDock.Ordered(TAtlasBarSide.Top, mItems));
+end;
+
+procedure TAtlasBarDockTests.BottomOwnBarAboveHighestOfSeveralForeign;
+var
+  mItems: TArray<TAtlasBarDockItem>;
+  mTops: TArray<Integer>;
+begin
+  // 0: Statuszeile der IDE (Unterkante 524), 1: Leiste der IDE darüber (Unterkante 500), 2: eigene Leiste ganz
+  // unten. Grenze ist die oberste fremde Unterkante (500), nicht die erste (524).
+  mItems := TArray<TAtlasBarDockItem>.Create(Item(False, 0, 500, 24), Item(False, 0, 480, 20),
+    Item(True, TAtlasBarDock.cOrderNearest, 524, 22));
+  Assert.IsFalse(TAtlasBarDock.Ordered(TAtlasBarSide.Bottom, mItems));
+  mTops := TAtlasBarDock.Tops(TAtlasBarSide.Bottom, mItems, 524);
+  Assert.AreEqual(500, mTops[0], 'Fremde bleiben');
+  Assert.AreEqual(480, mTops[1], 'Fremde bleiben');
+  Assert.AreEqual(477, mTops[2], 'Unterkante 499 knapp über der Grenze');
+  Assert.AreEqual('210', VclOrder(TAtlasBarSide.Bottom, mItems, mTops));
+  mItems[2].Top := mTops[2];
+  Assert.IsTrue(TAtlasBarDock.Ordered(TAtlasBarSide.Bottom, mItems));
+end;
+
+procedure TAtlasBarDockTests.LimitDoesNotDependOnOrderOfForeign;
+var
+  mItems: TArray<TAtlasBarDockItem>;
+begin
+  // Wie oben, die fremden Steuerelemente in umgekehrter Folge: Die Grenze bleibt das unterste fremde Top bzw. die
+  // oberste fremde Unterkante, gleich welches zuerst kommt.
+  mItems := TArray<TAtlasBarDockItem>.Create(Item(False, 0, 26, 20), Item(False, 0, 0, 26),
+    Item(True, TAtlasBarDock.cOrderNearest, 0, 24));
+  Assert.AreEqual(27, TAtlasBarDock.Tops(TAtlasBarSide.Top, mItems, 400)[2]);
+  mItems := TArray<TAtlasBarDockItem>.Create(Item(False, 0, 480, 20), Item(False, 0, 500, 24),
+    Item(True, TAtlasBarDock.cOrderNearest, 524, 22));
+  Assert.AreEqual(477, TAtlasBarDock.Tops(TAtlasBarSide.Bottom, mItems, 524)[2]);
 end;
 
 initialization

@@ -1,31 +1,33 @@
-﻿unit Atlas.Text.Files;
-
-// Kleine Dateiaktionen (gemeinsam für Server und Plugin) für Austausch-,
-// Status- und Sperrdateien, die ein anderer Prozess schon gelöscht oder
-// gerade offen haben kann:
-// - DeleteQuietly löscht ohne Fehlermeldung.
-// - OpenExclusive öffnet bzw. legt eine Datei so an, dass kein anderer sie
-//   zugleich offen hat. Ohne Ausnahme: Das Ergebnis unterscheidet „ein anderer
-//   hält sie“ (Locked, Warten lohnt) von „geht nie“ (Failed, z. B. kein
-//   Schreibrecht, Ordner fehlt, Name ist ein Ordner; sofort aufgeben). Unter
-//   Windows heißt Locked ERROR_SHARING_VIOLATION bzw. ERROR_LOCK_VIOLATION,
-//   unter Linux EWOULDBLOCK von flock.
-// - DeleteLeftovers räumt Nachbardateien weg, die ein abgebrochener Schreiber
-//   (Absturz, Prozess beendet) neben der Zieldatei liegen ließ; TidyLeftovers
-//   tut das nach einem Schreiben für dessen Ordner, je Ordner nur ab und zu.
-// - FinalTarget nennt die Datei hinter einer Verknüpfung (Symlink): Wer eine
-//   Datei durch eine neue ersetzt, muss das Ziel ersetzen, sonst tritt eine
-//   gewöhnliche Datei an die Stelle der Verknüpfung.
-// - WriteReplacing ist der gemeinsame Ablauf des atomaren Schreibens (Nachbardatei schreiben, Ziel ersetzen, an
-//   Ort und Stelle schreiben oder auslassen); TAtomicFile und TAtlasTextFile geben nur ihre Plattformwege dazu.
-// - KeepRecoverCopy benennt die Nachbardatei vor einem Schreiben an Ort und Stelle um (*.atlas-recover): Bricht
-//   das Schreiben ab, ist sie die einzige vollständige Fassung, und das Aufräumen fasst diese Endung nicht an.
-// - WriteInPlace überschreibt eine Datei an Ort und Stelle, für Dateien mit
-//   weiteren Namen (Hardlinks), die beim Ersetzen getrennt würden.
-// - IsFileError trennt Fehler des Dateisystems (fehlt, gesperrt, keine Rechte,
-//   ungültiger Pfad, falsche Kodierung) von allem anderen: Wer „Datei nicht
-//   lesbar“ als Ergebnis zurückgibt, fängt nur diese und lässt Programmfehler
-//   weiter zur Fehlergrenze.
+﻿/// <summary>Kleine, ausnahmefreie Dateiaktionen für Austausch-, Status- und Sperrdateien, die ein anderer Prozess
+/// gerade löschen oder offen halten kann.</summary>
+/// <remarks>
+/// Kleine Dateiaktionen (gemeinsam für Server und Plugin) für Austausch-,
+/// Status- und Sperrdateien, die ein anderer Prozess schon gelöscht oder
+/// gerade offen haben kann:
+/// - DeleteQuietly löscht ohne Fehlermeldung.
+/// - OpenExclusive öffnet bzw. legt eine Datei so an, dass kein anderer sie
+///   zugleich offen hat. Ohne Ausnahme: Das Ergebnis unterscheidet „ein anderer
+///   hält sie“ (Locked, Warten lohnt) von „geht nie“ (Failed, z. B. kein
+///   Schreibrecht, Ordner fehlt, Name ist ein Ordner; sofort aufgeben). Unter
+///   Windows heißt Locked ERROR_SHARING_VIOLATION bzw. ERROR_LOCK_VIOLATION,
+///   unter Linux EWOULDBLOCK von flock.
+/// - DeleteLeftovers räumt Nachbardateien weg, die ein abgebrochener Schreiber
+///   (Absturz, Prozess beendet) neben der Zieldatei liegen ließ; TidyLeftovers
+///   tut das nach einem Schreiben für dessen Ordner, je Ordner nur ab und zu.
+/// - FinalTarget nennt die Datei hinter einer Verknüpfung (Symlink): Wer eine
+///   Datei durch eine neue ersetzt, muss das Ziel ersetzen, sonst tritt eine
+///   gewöhnliche Datei an die Stelle der Verknüpfung.
+/// - WriteReplacing ist der gemeinsame Ablauf des atomaren Schreibens (Nachbardatei schreiben, Ziel ersetzen, an
+///   Ort und Stelle schreiben oder auslassen); TAtomicFile und TAtlasTextFile geben nur ihre Plattformwege dazu.
+/// - KeepRecoverCopy benennt die Nachbardatei vor einem Schreiben an Ort und Stelle um (*.atlas-recover): Bricht
+///   das Schreiben ab, ist sie die einzige vollständige Fassung, und das Aufräumen fasst diese Endung nicht an.
+/// - WriteInPlace überschreibt eine Datei an Ort und Stelle, für Dateien mit
+///   weiteren Namen (Hardlinks), die beim Ersetzen getrennt würden.
+/// - IsFileError trennt Fehler des Dateisystems (fehlt, gesperrt, keine Rechte,
+///   ungültiger Pfad, falsche Kodierung) von allem anderen: Wer „Datei nicht
+///   lesbar“ als Ergebnis zurückgibt, fängt nur diese und lässt Programmfehler
+///   weiter zur Fehlergrenze.</remarks>
+unit Atlas.Text.Files;
 
 interface
 

@@ -1,9 +1,8 @@
-﻿unit Atlas.Text.FormatSpecifiers;
-
-// Platzhalter in Format-Strings (#2579): angefangener Platzhalter an der Cursorstelle (Spalte des "%", das danach
-// Getippte, der Text des Literals davor) und Beispielausgabe eines Platzhalters. Reine Zeilenauswertung ohne
-// Syntaxbaum, nur RTL; nutzen die Vervollständigung des Servers (Lsp.Completion.FormatSpecifiers) und das Plugin
-// (automatisches Öffnen nach "%", Beispielausgabe in der Liste).
+﻿/// <summary>Platzhalter in Format-Strings (#2579): angefangener Platzhalter an der Cursorstelle (Spalte des "%", das
+/// danach Getippte, der Text des Literals davor) und Beispielausgabe eines Platzhalters. Reine Zeilenauswertung ohne
+/// Syntaxbaum, nur RTL; nutzen die Vervollständigung des Servers (Lsp.Completion.FormatSpecifiers) und das Plugin
+/// (automatisches Öffnen nach "%", Beispielausgabe in der Liste).</summary>
+unit Atlas.Text.FormatSpecifiers;
 
 interface
 

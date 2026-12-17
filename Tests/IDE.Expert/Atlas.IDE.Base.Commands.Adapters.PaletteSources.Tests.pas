@@ -29,6 +29,10 @@ type
     procedure ExecuteGoesToActiveSource;
     [Test]
     procedure CombineKeepsSingleSource;
+    /// <summary>Nur Quellen mit Präfix und eine Eingabe ohne Präfix: Die Palette zeigt keine Gruppe, keine Quelle
+    /// wird gefragt oder ausgeführt.</summary>
+    [Test]
+    procedure WithoutMatchingPrefixNoSourceAnswers;
   end;
 
 implementation
@@ -188,6 +192,10 @@ begin
   mSources.Changed('?frage');
   mSources.Execute(mItem, TAtlasPaletteAction.Open);
   Assert.AreEqual('meaning:?frage;meaning!x;', FLog);
+  // Die Quelle ohne Präfix steht vorn: Sie bekommt die Eingabe ohne Präfix.
+  mSources.Changed('build');
+  mSources.Execute(mItem, TAtlasPaletteAction.Open);
+  Assert.AreEqual('meaning:?frage;meaning!x;issues:build;issues!x;', FLog);
   mSources.Closed;
 end;
 
@@ -203,6 +211,31 @@ begin
   mSingle := TFakePrefixSource.Create('meaning', Log());
   mCombined := TAtlasModulePaletteSources.Combine(TArray<IAtlasPaletteSource>.Create(mSingle));
   Assert.AreNotSame(mSingle, mCombined, 'mit Präfix verteilt');
+end;
+
+procedure TAtlasModulePaletteSourcesTests.WithoutMatchingPrefixNoSourceAnswers;
+var
+  mSources: IAtlasPaletteSource;
+  mSelf: TAtlasModulePaletteSourcesTests;
+  mItem: TAtlasCommand;
+begin
+  mSelf := Self;
+  mSources := TAtlasModulePaletteSources.Combine(TArray<IAtlasPaletteSource>.Create(
+    TFakePrefixSource.Create('meaning', Log()), TFakeWordSource.Create('options', Log())));
+  mSources.Opened(
+    procedure(AGroup: TAtlasPaletteGroup)
+    begin
+      mSelf.FShown := 'Gruppe ' + AGroup.Title;
+    end);
+  mSources.Changed('?rabatt');
+  Assert.AreEqual('Gruppe meaning', FShown);
+  mSources.Changed('build');
+  Assert.AreEqual('Gruppe ', FShown, 'leere Gruppe statt der letzten');
+  mItem := Default(TAtlasCommand);
+  mItem.Id := 'x';
+  mSources.Execute(mItem, TAtlasPaletteAction.Open);
+  Assert.AreEqual('meaning:?rabatt;', FLog, 'ohne Präfix fragt und führt keine Quelle aus');
+  mSources.Closed;
 end;
 
 initialization

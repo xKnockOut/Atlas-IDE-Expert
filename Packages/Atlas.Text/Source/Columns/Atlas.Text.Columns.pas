@@ -1,7 +1,7 @@
-﻿unit Atlas.Text.Columns;
-
-// Spalten einer Zeile, wie der Editor sie zeigt: Tabs springen zur nächsten Tabstelle, #13 zählt nicht. Gemeinsam
-// für Klammerpaare, Unterstreichungen der Probleme, Hilfslinien, Platzhalter und Inline-Werte (#514, #615).
+﻿/// <summary>Spalten einer Zeile, wie der Editor sie zeigt: Tabs springen zur nächsten Tabstelle, #13 zählt nicht.
+/// Gemeinsam für Klammerpaare, Unterstreichungen der Probleme, Hilfslinien, Platzhalter und Inline-Werte (#514,
+/// #615).</summary>
+unit Atlas.Text.Columns;
 
 interface
 

@@ -16,6 +16,8 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    [Test]
+    procedure FormattedTextsFollowLanguage;
   end;
 
 implementation
@@ -73,6 +75,21 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasUnitSearchStringsTests.FormattedTextsFollowLanguage;
+begin
+  AssertInBothLanguages('3 von 120', '3 of 120',
+    function: string
+    begin
+      Result := TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchCount, [3, 120]);
+    end);
+  AssertInBothLanguages('Kunden.pas gehört zu Haupt.dproj', 'Kunden.pas belongs to Haupt.dproj',
+    function: string
+    begin
+      Result := TAtlasUnitSearchStrings.Fmt(TAtlasUnitSearchTextId.UnitSearchProjectOf,
+        ['Kunden.pas', 'Haupt.dproj']);
+    end);
 end;
 
 initialization

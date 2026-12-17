@@ -1,10 +1,12 @@
-﻿unit Atlas.ToolsApi.Debugger.ProcessEvents;
-
-// Anfang und Ende der Prozesse im Debugger der IDE (IOTADebuggerNotifier.ProcessCreated und ProcessDestroyed), eine
-// Stelle statt eines eigenen Notifiers je Modul (#2300: Aufgabe nach dem Ende des Programms). Die Zuhörer bekommen die
-// Prozesskennung; sie laufen im Hauptthread der IDE, mitten in der Meldung des Debuggers: Wer mehr tut als etwas
-// vormerken, reiht es ein. Ein Fehler eines Zuhörers erreicht die IDE nie. Beim Freigeben meldet sich der Notifier
-// ab und löst die Zuhörer, danach erreicht ihn nichts mehr (Modulregel 3). Nur im Hauptthread.
+﻿/// <summary>Eine gemeinsame Stelle für Start und Ende der Prozesse im Debugger der IDE, statt eines Notifiers je Modul
+/// (#2300).</summary>
+/// <remarks>
+/// Anfang und Ende der Prozesse im Debugger der IDE (IOTADebuggerNotifier.ProcessCreated und ProcessDestroyed), eine
+/// Stelle statt eines eigenen Notifiers je Modul (#2300: Aufgabe nach dem Ende des Programms). Die Zuhörer bekommen die
+/// Prozesskennung; sie laufen im Hauptthread der IDE, mitten in der Meldung des Debuggers: Wer mehr tut als etwas
+/// vormerken, reiht es ein. Ein Fehler eines Zuhörers erreicht die IDE nie. Beim Freigeben meldet sich der Notifier
+/// ab und löst die Zuhörer, danach erreicht ihn nichts mehr (Modulregel 3). Nur im Hauptthread.</remarks>
+unit Atlas.ToolsApi.Debugger.ProcessEvents;
 
 interface
 
@@ -21,11 +23,16 @@ type
     private
       FOwner: TAtlasIdeDebugProcessEvents;
     public
+      /// <summary>Notifier für AOwner; der Besitzer löst die Verbindung beim Freigeben (FOwner nil).</summary>
       constructor Create(AOwner: TAtlasIdeDebugProcessEvents);
       { IOTADebuggerNotifier }
+      /// <summary>Gibt den neuen Prozess an OnCreated des Besitzers weiter; nichts nach dem Lösen.</summary>
       procedure ProcessCreated(const Process: IOTAProcess);
+      /// <summary>Gibt den beendeten Prozess an OnDestroyed des Besitzers weiter; nichts nach dem Lösen.</summary>
       procedure ProcessDestroyed(const Process: IOTAProcess);
+      /// <summary>Leer: Haltepunkte gehen diese Stelle nichts an.</summary>
       procedure BreakpointAdded(const Breakpoint: IOTABreakpoint);
+      /// <summary>Leer: Haltepunkte gehen diese Stelle nichts an.</summary>
       procedure BreakpointDeleted(const Breakpoint: IOTABreakpoint);
     end;
   private
@@ -36,6 +43,8 @@ type
     /// (FNotifier zählt keine Verweise).</summary>
     FHold: IOTADebuggerNotifier;
     FIndex: Integer;
+    /// <summary>Ruft AEvent mit der Kennung von AProcess auf; nichts ohne Zuhörer oder Prozess. Ein Fehler des Zuhörers
+    /// landet mit AWhat im Protokoll und erreicht die IDE nie.</summary>
     procedure Report(const AEvent: TAtlasDebugProcessEvent; const AProcess: IOTAProcess; const AWhat: string);
   public
     /// <summary>Meldet den Notifier beim Debugger an; ohne Debugger-Dienst kommt nie ein Ereignis. Beide Zuhörer

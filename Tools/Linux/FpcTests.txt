@@ -502,6 +502,7 @@ Editing.ContextSnippets.Tests
 Editing.DatabaseCommands.Tests
 Editing.DeclarationCommands.Tests
 Editing.DocumentationCommands.Tests
+Editing.DocumentLinks.Tests
 Editing.ErrorCommands.Tests
 Editing.ExplicitType.Tests
 Editing.ExpressionCommands.Tests
@@ -543,6 +544,7 @@ Lsp.Architecture.Tests
 Lsp.Attributes.Tests
 Lsp.BulkFix.Tests
 Lsp.CodeLens.Tests
+Lsp.Colors.Tests
 Lsp.Commands.Tests
 Lsp.CompilerDirectives.Tests
 Lsp.Completion.Contexts.Tests
@@ -981,6 +983,7 @@ Editing.TestDrafts.Tests
 Editing.TestFromDebug.Protocol.Tests
 Editing.TestFromDebug.Tests
 Editing.TestUnits.Tests
+Editing.TestUnits.Protocol.Tests
 Editing.TypeAlias.Tests
 Editing.TypeAlias.Names.Tests
 Atlas.Common.Pascal.TypeComments.Tests
@@ -1049,6 +1052,7 @@ Atlas.Common.Logging.Providers.Logger.Tests
 Atlas.Common.Logging.Providers.StreamSink.Tests
 Lsp.Adapters.LogMessageSink.Tests
 Atlas.Common.Testing.AffectedTests.Report.Tests
+Atlas.Common.Testing.AffectedTests.Units.Tests
 Atlas.Common.JsonRpc.ApplyEdit.Tests
 Lsp.Baseline.Tests
 Lsp.RulePreview.Tests
@@ -1203,6 +1207,7 @@ Adapters.Mcp.BoundaryCases.Tests
 Editing.Providers.BoundaryCases.Tests
 Editing.BoundaryCases.Report.Tests
 Atlas.Common.Projects.EditorConfig.Tests
+Atlas.Common.Projects.FileFormat.Tests
 Editing.Providers.CompilerFixes.Tests
 Adapters.Mcp.CompilerFixes.Tests
 Adapters.Mcp.BulkFix.Tests
@@ -1225,6 +1230,7 @@ Adapters.Mcp.Conventions.Tests
 Atlas.Common.Compiler.MessageTexts.Tests
 Mcp.RefactorTools.Tests
 Mcp.ProtectedFiles.Tests
+Mcp.Paths.Tests
 Mcp.EditFindings.Tests
 Atlas.Common.Index.ImplementationSites.Tests
 Atlas.Common.Index.Meaning.Terms.Tests
@@ -1242,7 +1248,9 @@ Core.SymbolHistory.Tests
 Core.ChangedLines.Tests
 Core.Workspace.Parts.Tests
 Mcp.Tools.History.Tests
+Mcp.Tools.FileFormat.Tests
 Mcp.Tools.Tests
+Mcp.Tools.Change.Tests
 Mcp.Tools.BreakingCommit.Tests
 Mcp.Tools.MergeRisks.Tests
 Mcp.Tools.TestCoverage.Tests
@@ -1250,6 +1258,7 @@ Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
 Core.Linter.Sbom.Tests
+Core.Linter.FileFormat.Tests
 Core.CheckCi.Plan.Tests
 Core.CheckCi.Tests
 Core.GeneratedFiles.Tests
@@ -2010,6 +2019,8 @@ Atlas.Plugin.Notifications.Strings.Tests
 Atlas.Plugin.Notifications.Texts.Tests
 Atlas.IDE.Base.Platform.Problems.Texts.Tests
 Atlas.IDE.Base.Platform.Problems.NewCodeStatus.Tests
+Atlas.IDE.Base.Platform.Problems.NewCodeCache.Tests
+Atlas.IDE.Base.Platform.Problems.NewCodeSource.Tests
 Atlas.Plugin.Results.Strings.Tests
 Atlas.IDE.Search.Find.Hosting.Texts.Tests
 Atlas.IDE.Search.Shell.Texts.Tests
@@ -2226,6 +2237,7 @@ Atlas.IDE.Search.Meaning.Answer.Tests
 Atlas.IDE.Search.OutputSource.Answer.Tests
 Atlas.IDE.Search.Find.RegexSnippets.Tests
 Atlas.IDE.Search.Find.FormPlaces.Tests
+Atlas.IDE.Search.Find.Contract.Tests
 Atlas.IDE.Designer.Adapters.FormLocate.Tests
 Atlas.IDE.Search.Find.KeptLists.Tests
 Atlas.IDE.Search.Find.BookmarkPlaces.Tests
@@ -2480,6 +2492,8 @@ Atlas.IDE.Build.StartProfiles.Coordinator.Tests
 Atlas.IDE.Build.StartProfiles.Edit.Model.Tests
 Atlas.IDE.Build.StartProfiles.Flow.Tests
 Atlas.IDE.Build.Tasks.Runner.Tests
+Atlas.IDE.Build.Tasks.Trust.Tests
+Atlas.IDE.Build.Tasks.Shortcuts.Tests
 Atlas.IDE.Editor.Completion.Providers.Expression.Tests
 Atlas.IDE.Editor.Completion.Providers.Server.Tests
 Atlas.IDE.Editor.Signature.Tests

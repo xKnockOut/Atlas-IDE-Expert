@@ -15,6 +15,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Zahl der neu geladenen Dateien ein, in beiden Sprachen.</summary>
+    [Test]
+    procedure FmtFillsTheCount;
   end;
 
 implementation
@@ -75,6 +78,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasFilesStringsTests.FmtFillsTheCount;
+begin
+  AssertModuleName('Atlas: 3 Dateien neu geladen', 'Atlas: 3 files reloaded',
+    function: string
+    begin
+      Result := TAtlasFilesStrings.Fmt(TAtlasFilesTextId.ReloadDone, [3]);
+    end);
 end;
 
 initialization

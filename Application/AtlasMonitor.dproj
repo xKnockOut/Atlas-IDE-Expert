@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{618D2FA6-E00D-4941-8ABB-8FE6E670FA4A}</ProjectGuid>
         <MainSource>AtlasMonitor.dpr</MainSource>

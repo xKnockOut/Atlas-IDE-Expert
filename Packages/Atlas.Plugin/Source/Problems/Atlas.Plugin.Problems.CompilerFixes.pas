@@ -1,4 +1,4 @@
-unit Atlas.Plugin.Problems.CompilerFixes;
+﻿unit Atlas.Plugin.Problems.CompilerFixes;
 
 // Sichere Korrekturen für Compilermeldungen über alle Dateien (#2631), die reinen Teile des Plugins: die Meldungen
 // des letzten Builds als Argumente von atlas.server.fixCompilerMessages und die Liste der Meldungen mit sicherer

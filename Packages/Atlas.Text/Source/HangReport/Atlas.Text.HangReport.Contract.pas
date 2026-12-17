@@ -1,9 +1,8 @@
-﻿unit Atlas.Text.HangReport.Contract;
-
-// Werttypen der Auswertung des Diagnosepakets (#3636) für Verträge (#3093): Hänger aus dem Protokoll des Plugins,
-// bekannte Ursachen aus known-hangs.json, Gruppen mit Urteil und das Ergebnis. Die Logik steht in
-// Atlas.Text.HangReport.Log (Lesen), .Known (bekannte Ursachen), .Analysis (Gruppieren, Urteile),
-// .Render (Text) und .Package (Diagnosepaket als ZIP oder Einzeldatei).
+﻿/// <summary>Werttypen der Auswertung des Diagnosepakets (#3636) für Verträge (#3093): Hänger aus dem Protokoll des
+/// Plugins, bekannte Ursachen aus known-hangs.json, Gruppen mit Urteil und das Ergebnis. Die Logik steht in
+/// Atlas.Text.HangReport.Log (Lesen), .Known (bekannte Ursachen), .Analysis (Gruppieren, Urteile),
+/// .Render (Text) und .Package (Diagnosepaket als ZIP oder Einzeldatei).</summary>
+unit Atlas.Text.HangReport.Contract;
 
 interface
 

@@ -22,6 +22,9 @@ type
     procedure Utf8RejectsTruncatedSequence;
     [Test]
     procedure IncompleteUtf8TailCountsOpenSequence;
+    /// <summary>#4055: FirstInvalidUtf8 nennt das erste Byte der ersten ungültigen Folge ab AStart, -1 ohne.</summary>
+    [Test]
+    procedure FirstInvalidUtf8FindsOffset;
     [Test]
     procedure Utf8AcceptsValid4Byte;
     [Test]
@@ -70,6 +73,19 @@ end;
 procedure TTextEncodingProbeTests.Utf8RejectsTruncatedSequence;
 begin
   Assert.IsFalse(TTextEncodingProbe.IsValidUtf8(TBytes.Create(Ord('a'), $C3), 0));
+end;
+
+procedure TTextEncodingProbeTests.FirstInvalidUtf8FindsOffset;
+begin
+  Assert.AreEqual(-1, TTextEncodingProbe.FirstInvalidUtf8(nil, 0));
+  // a ü b: gültig.
+  Assert.AreEqual(-1, TTextEncodingProbe.FirstInvalidUtf8(TBytes.Create(Ord('a'), $C3, $BC, Ord('b')), 0));
+  // ANSI ü (FC) an Stelle 2, dahinter noch eine überlange Folge.
+  Assert.AreEqual(2, TTextEncodingProbe.FirstInvalidUtf8(TBytes.Create(Ord('a'), Ord('b'), $FC, $C0, $AF), 0));
+  // Abgeschnittene Folge am Ende.
+  Assert.AreEqual(1, TTextEncodingProbe.FirstInvalidUtf8(TBytes.Create(Ord('a'), $C3), 0));
+  // Ab AStart: davor liegende Fehler zählen nicht.
+  Assert.AreEqual(-1, TTextEncodingProbe.FirstInvalidUtf8(TBytes.Create($FC, Ord('a')), 1));
 end;
 
 procedure TTextEncodingProbeTests.IncompleteUtf8TailCountsOpenSequence;

@@ -1,9 +1,8 @@
-﻿unit Atlas.Text.DUnitX.UnitNames;
-
-// Namen von Unit und Testunit (#189) nach dem Muster testUnits.pattern
-// ({unit}.Tests): Testgerüst, Wechsel zwischen Unit und Test und die
-// Auswirkungsanalyse (welche Testunit gehört zu welcher Unit) nutzen dieselbe
-// Zuordnung.
+﻿/// <summary>Namen von Unit und Testunit (#189) nach dem Muster testUnits.pattern
+/// ({unit}.Tests): Testgerüst, Wechsel zwischen Unit und Test und die
+/// Auswirkungsanalyse (welche Testunit gehört zu welcher Unit) nutzen dieselbe
+/// Zuordnung.</summary>
+unit Atlas.Text.DUnitX.UnitNames;
 
 interface
 

@@ -2,14 +2,17 @@
 
 // Host-Adapter zwischen Mcp und dem Host: get_affected_tests (#1353) fragt den Bericht über IMcpAffectedTests, der
 // Host bestimmt die betroffenen Tests wie --affected-tests (TCoreAffectedTests) aus dem Unterschied laut Git oder SVN,
-// dem Index des Arbeitsbereichs und den Optionen der Auswirkungsanalyse. Erzeugt nur in Shell.* und in Tests; kennt
-// nur die Mcp-Contracts und den Host.
+// dem Index des Arbeitsbereichs und den Optionen der Auswirkungsanalyse; mit units (#4053) die Testunits, die diese
+// Units einbinden, über den Uses-Graphen der Gruppe. Erzeugt nur in Shell.* und in Tests; kennt nur die
+// Mcp-Contracts und den Host.
 
 interface
 
 uses
   System.SysUtils,
+  Atlas.Common.Architecture.UsesService,
   Atlas.Common.Semantics.Impact,
+  Atlas.Common.Testing.AffectedTests.Types,
   Mcp.Contract.AffectedTests,
   Mcp.Contract.Workspace,
   Core.VersionControlChanges;
@@ -20,14 +23,18 @@ type
     FWorkspace: IMcpWorkspace;
     FAccess: TFunc<TCoreVcsAccess>;
     FImpactOptions: TImpactOptionsProvider;
+    FUsesGraph: TUsesGraphService;
+    function Changed(const AQuery: TMcpAffectedQuery; const ARequest: TAffectedRequest; out AFound: TAffectedResult;
+      out AError: string): Boolean;
   public
     /// <summary>AAccess liefert für jede Anfrage einen neuen Zugang zur Versionsverwaltung; AImpactOptions Tiefe,
-    /// Treffersicherheit und Zeitlimit wie get_impact.</summary>
+    /// Treffersicherheit und Zeitlimit wie get_impact; AUsesGraph der Gruppe für units (gehört dem Aufrufer).
+    /// </summary>
     constructor Create(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
-      const AImpactOptions: TImpactOptionsProvider);
+      const AImpactOptions: TImpactOptionsProvider; AUsesGraph: TUsesGraphService);
     /// <summary>Neuer Adapter als Interface (ohne Leck bei direkter Übergabe).</summary>
     class function New(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
-      const AImpactOptions: TImpactOptionsProvider): IMcpAffectedTests; static;
+      const AImpactOptions: TImpactOptionsProvider; AUsesGraph: TUsesGraphService): IMcpAffectedTests; static;
     function Report(const AQuery: TMcpAffectedQuery; out AText, AError: string): Boolean;
   end;
 
@@ -36,7 +43,6 @@ implementation
 uses
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Testing.AffectedTests.Report,
-  Atlas.Common.Testing.AffectedTests.Types,
   Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts,
@@ -60,6 +66,10 @@ begin
   begin
     Result := cTexts[TMcpAffectedText.AllNeeded].Fmt([AFound.AllReason]);
   end
+  else if (Length(AFound.Tests) = 0) and (AFound.Units <> nil) then
+  begin
+    Result := TrimRight(TAffectedReport.ToText(AFound));
+  end
   else if Length(AFound.Tests) = 0 then
   begin
     Result := cTexts[TMcpAffectedText.NoneAffected].Fmt([AFound.Base]);
@@ -82,79 +92,106 @@ end;
 { TMcpAffectedTestsAdapter }
 
 constructor TMcpAffectedTestsAdapter.Create(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
-  const AImpactOptions: TImpactOptionsProvider);
+  const AImpactOptions: TImpactOptionsProvider; AUsesGraph: TUsesGraphService);
 begin
   inherited Create;
   FWorkspace := AWorkspace;
   FAccess := AAccess;
   FImpactOptions := AImpactOptions;
+  FUsesGraph := AUsesGraph;
 end;
 
 class function TMcpAffectedTestsAdapter.New(const AWorkspace: IMcpWorkspace; const AAccess: TFunc<TCoreVcsAccess>;
-  const AImpactOptions: TImpactOptionsProvider): IMcpAffectedTests;
+  const AImpactOptions: TImpactOptionsProvider; AUsesGraph: TUsesGraphService): IMcpAffectedTests;
 begin
-  Result := TMcpAffectedTestsAdapter.Create(AWorkspace, AAccess, AImpactOptions);
+  Result := TMcpAffectedTestsAdapter.Create(AWorkspace, AAccess, AImpactOptions, AUsesGraph);
 end;
 
-function TMcpAffectedTestsAdapter.Report(const AQuery: TMcpAffectedQuery; out AText, AError: string): Boolean;
+/// <summary>Dateien und Testprogramme der Gruppe, Treffersicherheit und Zeitlimit wie get_impact, Testunits aus
+/// allen Testprogrammen.</summary>
+function RequestOf(const AWorkspace: IMcpWorkspace; const AImpactOptions: TImpactOptionsProvider;
+  const AReadText: TReferenceReadText): TAffectedRequest;
+begin
+  Result := Default(TAffectedRequest);
+  Result.Files := AWorkspace.AllFiles;
+  Result.TestPrograms := TCoreAffectedTests.TestPrograms(Result.Files, AReadText);
+  Result.Options := AImpactOptions('');
+  Result.Options.Tests := TCoreAffectedTests.TestScope(AWorkspace.Settings.TestUnits.Pattern, Result.TestPrograms,
+    AReadText);
+end;
+
+function TMcpAffectedTestsAdapter.Changed(const AQuery: TMcpAffectedQuery; const ARequest: TAffectedRequest;
+  out AFound: TAffectedResult; out AError: string): Boolean;
 var
-  mSettings: TServerSettings;
-  mFormat: TAffectedFormat;
-  mReadText: TReferenceReadText;
-  mRequest: TAffectedRequest;
   mResolver: TNameResolver;
   mAccess: TCoreVcsAccess;
-  mFound: TAffectedResult;
 begin
-  AText := '';
-  AError := '';
-  mSettings := FWorkspace.Settings;
-  if not mSettings.Tests.Affected then
-  begin
-    AError := TCoreAffectedTests.OffMessage;
-    Exit(False);
-  end;
-  if not TAffectedReport.TryParseFormat(AQuery.Format, mFormat) then
-  begin
-    AError := TRequestTexts.Choice('format', ['text', 'json', 'dunitx']);
-    Exit(False);
-  end;
-  mReadText := TCoreAffectedTests.FileReader();
-  // Dateien und Testprogramme der Gruppe; Treffersicherheit und Zeitlimit wie get_impact.
-  mRequest := Default(TAffectedRequest);
-  mRequest.Files := FWorkspace.AllFiles;
-  mRequest.TestPrograms := TCoreAffectedTests.TestPrograms(mRequest.Files, mReadText);
-  mRequest.Options := FImpactOptions('');
-  // Testunits aus allen Testprogrammen der Gruppe.
-  mRequest.Options.Tests := TCoreAffectedTests.TestScope(mSettings.TestUnits.Pattern, mRequest.TestPrograms,
-    mReadText);
+  Result := True;
   // Über eine Variable halten: als const-Argument würde der Probelauf nie freigegeben.
   mAccess := FAccess();
   mResolver := TNameResolver.Create(FWorkspace.Index, FWorkspace.UnitLoader());
   try
     mResolver.Namespaces := FWorkspace.Namespaces;
     try
-      mFound := TCoreAffectedTests.Run(mAccess, mSettings, CoreQueryOf(AQuery),
-        TCoreAffectedSources.New(mResolver, FWorkspace.Index, mReadText), mRequest, nil);
+      AFound := TCoreAffectedTests.Run(mAccess, FWorkspace.Settings, CoreQueryOf(AQuery),
+        TCoreAffectedSources.New(mResolver, FWorkspace.Index, TCoreAffectedTests.FileReader()), ARequest, nil);
     except
       on E: EVcsChanges do
       begin
         AError := E.Message;
-        Exit(False);
+        Result := False;
       end;
     end;
   finally
     mResolver.Free;
   end;
-  if mFormat = TAffectedFormat.DUnitX then
+end;
+
+function TMcpAffectedTestsAdapter.Report(const AQuery: TMcpAffectedQuery; out AText, AError: string): Boolean;
+var
+  mFormat: TAffectedFormat;
+  mRequest: TAffectedRequest;
+  mFound: TAffectedResult;
+begin
+  AText := '';
+  AError := '';
+  if not FWorkspace.Settings.Tests.Affected then
   begin
-    AText := DUnitXText(mFound);
+    AError := TCoreAffectedTests.OffMessage;
+    Exit(False);
+  end;
+  if not TAffectedReport.TryParseFormat(AQuery.Format, mFormat) then
+  begin
+    AError := TRequestTexts.Choice('format', ['text', 'json', 'dunitx', 'fpclist']);
+    Exit(False);
+  end;
+  mRequest := RequestOf(FWorkspace, FImpactOptions, TCoreAffectedTests.FileReader());
+  if (AQuery.Units <> nil) and (FUsesGraph = nil) then
+  begin
+    AError := TRequestTexts.NoProject;
+    Result := False;
+  end
+  else if AQuery.Units <> nil then
+  begin
+    Result := TCoreAffectedTests.ForUnits(FUsesGraph, AQuery.Units, AQuery.Depth, AQuery.Root,
+      mRequest.Options.Tests, mFound, AError);
   end
   else
   begin
+    Result := Changed(AQuery, mRequest, mFound, AError);
+  end;
+  if not Result then
+  begin
+    Exit;
+  end;
+  case mFormat of
+    TAffectedFormat.DUnitX:
+      AText := DUnitXText(mFound);
+    TAffectedFormat.FpcList:
+      AText := TAffectedReport.FpcList(mFound, TAffectedFpcLists.Load(AQuery.Root));
+  else
     AText := TAffectedReport.Render(mFound, mFormat);
   end;
-  Result := True;
 end;
 
 initialization

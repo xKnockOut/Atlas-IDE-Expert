@@ -4,7 +4,8 @@
 // - Status aus dem Atlas-Feld (Text, Zustand, Tooltip) samt Plakette der Benachrichtigungen (#1234) und den
 //   Zusatzfeldern der Module (z. B. „interface-Änderung“ der Unit-Beziehungen), die dann nicht in der Statuszeile
 //   stehen.
-// - Zähler der Befunde der Unit aus dem Speicher der Probleme.
+// - Zähler der Befunde der Unit aus dem Speicher der Probleme; mit „Nur neu“ (#2374) nur die Befunde in geänderten
+//   Zeilen, erkennbar am Augensymbol vor den Zählern.
 // - Live-Prüfung: Stand, Ruhe beim Debuggen (#1241), Lauf der Projektprüfung des Servers (#1247) oder bei
 //   älteren Servern Fortschritt aus den Befunden (#1232).
 // - Methode am Cursor aus der Gliederung mit Zeilen und CC aus atlas.server.metrics.
@@ -62,6 +63,9 @@ uses
   Atlas.ToolsApi.Outline.Cache,
   Atlas.IDE.Base.Platform.Problems.Controller,
   Atlas.IDE.Base.Platform.Problems.Service,
+  Atlas.Plugin.Problems.NewCode,
+  Atlas.IDE.Base.Platform.Problems.NewCodeCache,
+  Atlas.IDE.Base.Platform.Problems.NewCodeIde,
   Atlas.IDE.Base.Platform.Status.ServerWindow;
 
 function LiveTexts: TAtlasStatusLiveTexts;
@@ -90,6 +94,7 @@ procedure FindingsInto(var AView: TAtlasStatusBarView; const AFileName: string;
   const ASettings: TAtlasPluginSettings);
 var
   mProblems: TArray<TAtlasProblem>;
+  mNewCode: IAtlasNewCodeLines;
 begin
   AView.FindingsShown := True;
   mProblems := nil;
@@ -97,10 +102,19 @@ begin
   begin
     mProblems := TAtlasProblemsController.Current.ForFile(AFileName);
   end;
+  // Nur neu (#2374): wie im Fenster nur Befunde in geänderten Zeilen.
+  mNewCode := TAtlasIdeNewCode.Lines;
+  mProblems := TAtlasNewCodeCache.NewOnly(AFileName, mProblems, mNewCode);
+  AView.FindingsNewOnly := mNewCode <> nil;
   AView.Counts := TAtlasStatusBarContent.CountsOf(mProblems, ASettings.ProblemsWindowCompiler);
   AView.FindingsHint := TAtlasStatusBarStrings.Fmt(TAtlasStatusBarTextId.StatusBarFindingsHint,
     [AView.Counts[TAtlasFindingKind.Error], AView.Counts[TAtlasFindingKind.Warning],
     AView.Counts[TAtlasFindingKind.Info]]);
+  if AView.FindingsNewOnly then
+  begin
+    AView.FindingsHint := TAtlasStatusBarStrings.Text(TAtlasStatusBarTextId.StatusBarNewCodeHint) +
+      AView.FindingsHint;
+  end;
 end;
 
 /// <summary>Stand der Projektprüfung hinter dem Text der Live-Prüfung; AChecked/ATotal: geprüfte und alle Units

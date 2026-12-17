@@ -114,7 +114,7 @@ Kurzer Überblick; jede Überschrift führt zur ausführlichen Beschreibung. Mit
 ![Fenster Atlas Findings nach Regel gruppiert: leerer except-Block, CurrToStr ohne TFormatSettings, lokales Objekt nicht freigegeben, fehlendes begin … end](docs/images/findings.png)
 - **417 Prüfregeln** schon beim Tippen: 273 Fehler, 133 Code-Smells, 11 Sicherheitsregeln; Befunde folgen ihrer Zeile beim Bearbeiten sofort, schon bevor der Server antwortet (`editor.trackLines`)
 - **„Compiler vorab“:** Fehler und Warnungen von dcc vor dem Build, mit Schnellkorrekturen; Units sucht Atlas wie dcc, samt Namespaces und Unit-Aliasen (`WinTypes`, `WinProcs`)
-- **Fenster „Atlas-Prüfung“** für Datei, Projekt oder Gruppe, mit Sammelkorrekturen; bei offener Gruppe bietet die Bereichsliste auch jedes Projekt der Gruppe einzeln an; auf Wunsch stehen die Fehler der IDE (Error Insight) daneben, mit Spalte und Filter „Quelle“ (`problems.ideErrors`); per Rechtsklick „Leiste anpassen“ lassen sich Knöpfe, Auswahllisten, Filter und Statuszeile einzeln ausblenden (`problems.window.hiddenControls`)
+- **Fenster „Atlas-Prüfung“** für Datei, Projekt oder Gruppe, mit Sammelkorrekturen; bei offener Gruppe bietet die Bereichsliste auch jedes Projekt der Gruppe einzeln an; auf Wunsch stehen die Fehler der IDE (Error Insight) daneben, mit Spalte und Filter „Quelle“ (`problems.ideErrors`); per Rechtsklick „Leiste anpassen“ lassen sich Knöpfe, Auswahllisten, Filter und Statuszeile einzeln ausblenden (`problems.window.hiddenControls`); der Schalter „Nur neu“ zeigt nur Befunde in geänderten Zeilen gegenüber nicht übertragenen Änderungen, dem Abzweig vom Hauptzweig oder den letzten Tagen, auch ungespeicherte, mit „n neu · m gesamt“ in der Statuszeile (`problems.newCode`)
 - **Leisten anpassen** in den Atlas-Andockfenstern: Rechtsklick auf eine Leiste (oder im Kontextmenü der Liste) „Leiste anpassen“ blendet Knöpfe, Auswahllisten, Filter, Suchfeld und Status- oder Tastenzeile einzeln aus; ausgeblendete Filter filtern nicht (`ui.windowBars.hiddenControls`)
 - **Befunde als Auftrag für einen KI-Assistenten:** „Als Auftrag für KI-Assistenten kopieren“ im Fenster „Atlas-Prüfung“ (auch mehrere Befunde, je Datei gruppiert) und im Editor legt Regel, Meldung, Codeausschnitt, Erklärung und das MCP-Werkzeug zum Nachprüfen in die Zwischenablage
 - **Weitere Stellen eines Befunds:** `use-after-free` zeigt jede Freigabe auf dem Weg, `deref-before-nil-check` die spätere nil-Prüfung, `duplicate-declaration` die erste Deklaration, `hides-virtual` die verdeckte Methode des Vorfahren (auch in einer anderen Unit) und `declared-not-implemented` die Stelle des fehlenden Rumpfs: im Fenster „Atlas-Prüfung“ als aufklappbare Unterzeilen, die per Klick springen (Pfeil, Leertaste, → und ←), am Zeilenende als „→ Zeile n“, wenn es genau eine Stelle in derselben Datei ist, in `--check` als `related` (JSON) und `relatedLocations` (SARIF)
@@ -445,6 +445,8 @@ Ohne Delphi laufen die plattformunabhängigen Tests (Atlas.Text, Atlas.Common, K
 ```bash
 Tools/Linux/Test-Fpc.sh      # Testunits aus Tools/Linux/FpcTests.txt
 Output/Linux64/FpcTests/Bin/AtlasFpcTests Atlas.Text.Json.Tests   # danach: nur die Tests einer Unit
+Tools/Linux/Tests-For.py "Atlas.IDE.Build" --out teil.txt   # Testunits, die Units eines Bereichs einbinden (#4053)
+Tools/Linux/Test-Fpc.sh teil.txt                            # nur diese übersetzen und ausführen
 ```
 
 Die Liste enthält nur Testunits, die unter FPC vollständig grün sind. Eine neue Testunit ohne Windows- und VCL-Bezug gehört dazu.

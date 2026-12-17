@@ -1,13 +1,15 @@
-﻿unit Atlas.Text.AssistantOrigin;
-
-// Herkunft eines Auftrags von einem KI-Assistenten an die IDE (#2616), gemeinsam für MCP-Server und Plugin: Name
-// des MCP-Clients (clientInfo.name, Freitext des Clients) und kurze Kennung des MCP-Prozesses (TIndexProcessInfo.
-// SessionOf). Der MCP-Server schreibt beide in jeden Auftrag an die Eingänge des Plugins (Bearbeiten, Bauen,
-// Debuggen, Fragen) als
-//   "client": Name, "session": Kennung
-// Fehlen sie (älterer Server), gilt der Auftrag als vom unbekannten Assistenten. Angezeigt wird gekürzt und ohne
-// Steuerzeichen: „Assistent A · 3f2a“. Zwei Prozesse desselben Clients unterscheidet die Sitzung, zwei Clients
-// zusätzlich der Name.
+﻿/// <summary>Herkunft eines Auftrags von einem KI-Assistenten an die IDE (#2616): Name des MCP-Clients und Kennung des
+/// MCP-Prozesses, für Server und Plugin.</summary>
+/// <remarks>
+/// Herkunft eines Auftrags von einem KI-Assistenten an die IDE (#2616), gemeinsam für MCP-Server und Plugin: Name
+/// des MCP-Clients (clientInfo.name, Freitext des Clients) und kurze Kennung des MCP-Prozesses (TIndexProcessInfo.
+/// SessionOf). Der MCP-Server schreibt beide in jeden Auftrag an die Eingänge des Plugins (Bearbeiten, Bauen,
+/// Debuggen, Fragen) als
+///   "client": Name, "session": Kennung
+/// Fehlen sie (älterer Server), gilt der Auftrag als vom unbekannten Assistenten. Angezeigt wird gekürzt und ohne
+/// Steuerzeichen: „Assistent A · 3f2a“. Zwei Prozesse desselben Clients unterscheidet die Sitzung, zwei Clients
+/// zusätzlich der Name.</remarks>
+unit Atlas.Text.AssistantOrigin;
 
 interface
 

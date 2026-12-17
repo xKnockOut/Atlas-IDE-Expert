@@ -1,7 +1,6 @@
-﻿unit Atlas.ToolsApi.Windows.Messages;
-
-// Zeilen in der Meldungsansicht der IDE (Gruppe „Atlas“), ohne Zustand von Base (#2929). TAtlasIdeHost.Message und
-// Messages reichen hierher weiter. Nur im Hauptthread.
+﻿/// <summary>Zeilen in der Meldungsansicht der IDE (Gruppe „Atlas“), ohne Zustand von Base (#2929).
+/// TAtlasIdeHost.Message und Messages reichen hierher weiter. Nur im Hauptthread.</summary>
+unit Atlas.ToolsApi.Windows.Messages;
 
 interface
 
