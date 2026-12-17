@@ -1,20 +1,21 @@
-﻿unit Atlas.Common.Documents.Uris;
-
-// Umwandlung zwischen file-URIs des LSP und Dateipfaden sowie eindeutige
-// Schlüssel für Dokumente.
-//   file:///c%3A/Projekt/A.pas  ↔  c:\Projekt\A.pas
-//   file://server/share/A.pas   ↔  \\server\share\A.pas
-//   file:///home/a/A.pas        ↔  /home/a/A.pas
-// Wie VS Code wird beim Erzeugen der Laufwerksbuchstabe klein geschrieben
-// und ":" kodiert; beim Lesen werden alle %XX-Folgen als UTF-8 entschlüsselt.
-//
-// Key liefert für jede Schreibweise derselben Datei denselben Schlüssel:
-// Kodierung, Laufwerksbuchstabe, Groß-/Kleinschreibung, "\\?\"-Präfix,
-// "." und ".." werden vereinheitlicht. Junctions und Symlinks löst ein
-// optionaler Canonicalizer auf (unter Windows aus Atlas.Windows).
-//
-// Die Umwandlung selbst steht in Atlas.Text.Uris und gilt gleich im Plugin
-//; hier bleiben Key und SameFile.
+﻿/// <summary>Wandelt file-URIs des LSP in Dateipfade und zurück und bildet eindeutige Schlüssel für Dokumente.</summary>
+/// <remarks>
+/// Umwandlung zwischen file-URIs des LSP und Dateipfaden sowie eindeutige
+/// Schlüssel für Dokumente.
+///   file:///c%3A/Projekt/A.pas  ↔  c:\Projekt\A.pas
+///   file://server/share/A.pas   ↔  \\server\share\A.pas
+///   file:///home/a/A.pas        ↔  /home/a/A.pas
+/// Wie VS Code wird beim Erzeugen der Laufwerksbuchstabe klein geschrieben
+/// und ":" kodiert; beim Lesen werden alle %XX-Folgen als UTF-8 entschlüsselt.
+///
+/// Key liefert für jede Schreibweise derselben Datei denselben Schlüssel:
+/// Kodierung, Laufwerksbuchstabe, Groß-/Kleinschreibung, "\\?\"-Präfix,
+/// "." und ".." werden vereinheitlicht. Junctions und Symlinks löst ein
+/// optionaler Canonicalizer auf (unter Windows aus Atlas.Windows).
+///
+/// Die Umwandlung selbst steht in Atlas.Text.Uris und gilt gleich im Plugin
+/// ; hier bleiben Key und SameFile.</remarks>
+unit Atlas.Common.Documents.Uris;
 
 interface
 
@@ -29,6 +30,8 @@ type
   public
     /// <summary>Pfad zur URI; '' wenn es keine file-URI ist.</summary>
     class function ToPath(const AUri: string): string; static;
+    /// <summary>Dateipfad zu file-URI wie VS Code: Laufwerksbuchstabe klein, Doppelpunkt kodiert, UNC-Pfade als
+    /// file://server/….</summary>
     class function FromPath(const APath: string): string; static;
     /// <summary>Pfad zu einer file-URI; anderes (schon ein Pfad) unverändert.</summary>
     class function PathOrSelf(const AText: string): string; static;

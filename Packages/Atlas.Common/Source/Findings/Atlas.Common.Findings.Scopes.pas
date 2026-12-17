@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Findings.Scopes;
-
-// Umgebende Routine eines Regeltreffers (#97), Teil des Baseline-Schlüssels:
-// - In einer Routine mit Rumpf der voll qualifizierte Name aus dem Kopf,
-//   z. B. "TFoo.Bar"; lokale Routinen hängen ihren Namen mit Punkt an
-//   ("TFoo.Bar.Lokal"). Kopf, lokale Deklarationen und Rumpf gehören dazu.
-// - Außerhalb einer Routine der Unit-Abschnitt: "interface",
-//   "implementation", "initialization", "finalization"; vor dem ersten
-//   Abschnitt und im Hauptblock von Programmen, Bibliotheken und Packages
-//   die Art der Datei ("unit", "program", "library", "package").
-// Forward- und external-Deklarationen haben keinen Rumpf und zählen nicht als
-// Routine. Zeilen beginnen bei 0 wie im LSP.
+﻿/// <summary>Bestimmt die umgebende Routine bzw. den Unit-Abschnitt eines Regeltreffers als Teil des Baseline-Schlüssels
+/// (#97).</summary>
+/// <remarks>
+/// Umgebende Routine eines Regeltreffers (#97), Teil des Baseline-Schlüssels:
+/// - In einer Routine mit Rumpf der voll qualifizierte Name aus dem Kopf,
+///   z. B. "TFoo.Bar"; lokale Routinen hängen ihren Namen mit Punkt an
+///   ("TFoo.Bar.Lokal"). Kopf, lokale Deklarationen und Rumpf gehören dazu.
+/// - Außerhalb einer Routine der Unit-Abschnitt: "interface",
+///   "implementation", "initialization", "finalization"; vor dem ersten
+///   Abschnitt und im Hauptblock von Programmen, Bibliotheken und Packages
+///   die Art der Datei ("unit", "program", "library", "package").
+/// Forward- und external-Deklarationen haben keinen Rumpf und zählen nicht als
+/// Routine. Zeilen beginnen bei 0 wie im LSP.</remarks>
+unit Atlas.Common.Findings.Scopes;
 
 interface
 

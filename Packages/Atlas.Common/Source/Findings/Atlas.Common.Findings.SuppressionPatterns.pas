@@ -1,20 +1,23 @@
-﻿unit Atlas.Common.Findings.SuppressionPatterns;
-
-// Muster in Unterdrückungen und Baseline (#2614): Wird eine Regel immer wieder an derselben Art Stelle unterdrückt
-// (lsp-ignore, auch mit Begründung nach "--") oder in die Baseline gelegt, ist die Regel zu grob oder es fehlt eine
-// Ausnahme. Der Bericht gruppiert die Stellen einer Regel nach gemeinsamen Merkmalen und schlägt je Gruppe vor, was
-// helfen würde. Kommandozeile: --check Ziel --suppression-patterns [--min-pattern-size N].
-// - Sammeln: je Datei die Zeilen der Kommentare (AddSuppressions) und die Treffer, die die Baseline verbirgt
-//   (AddBaselined); der Baseline-Eintrag selbst trägt keine Zeile, der Treffer dahinter schon.
-// - Merkmale: SuppressionPatterns.Features, aus dem Syntaxbaum und der Zeile.
-// - Gruppieren: Durchgänge von spezifisch zu allgemein (Handler und Zugriff und Begründung, Handler und Zugriff,
-//   Aufruf und Zahl, Zahl, Aufruf, Begründung, Ordner); jeder Durchgang nimmt nur Fälle, die noch in keiner Gruppe
-//   sind, und nur Gruppen ab der Mindestgröße (Vorgabe 10). Der Rest steht als "ohne gemeinsames Muster".
-// - Vorschlag je Gruppe: Zahlen in die Option "allowed", Pfade in "exclude" (beide nur als "Übernehmen", wenn die Regel
-//   die Option hat), für Handler eine neue Option der Regel (Aufgabe für Atlas, keine Einstellung) und sonst
-//   "Muster als Fehlalarm melden". Ob eine Regel eine Option hat und was ihre Vorgabe ist, fragt der Bericht über
-//   TPatternOptionLookup.
-// Reine Logik ohne Dateizugriff; Ausgabe als Text oder JSON.
+﻿/// <summary>Findet Muster in Unterdrückungen und Baseline (#2614) und schlägt je Gruppe eine Verbesserung der Regel
+/// vor.</summary>
+/// <remarks>
+/// Muster in Unterdrückungen und Baseline (#2614): Wird eine Regel immer wieder an derselben Art Stelle unterdrückt
+/// (lsp-ignore, auch mit Begründung nach "--") oder in die Baseline gelegt, ist die Regel zu grob oder es fehlt eine
+/// Ausnahme. Der Bericht gruppiert die Stellen einer Regel nach gemeinsamen Merkmalen und schlägt je Gruppe vor, was
+/// helfen würde. Kommandozeile: --check Ziel --suppression-patterns [--min-pattern-size N].
+/// - Sammeln: je Datei die Zeilen der Kommentare (AddSuppressions) und die Treffer, die die Baseline verbirgt
+///   (AddBaselined); der Baseline-Eintrag selbst trägt keine Zeile, der Treffer dahinter schon.
+/// - Merkmale: SuppressionPatterns.Features, aus dem Syntaxbaum und der Zeile.
+/// - Gruppieren: Durchgänge von spezifisch zu allgemein (Handler und Zugriff und Begründung, Handler und Zugriff,
+///   Aufruf und Zahl, Zahl, Aufruf, Begründung, Ordner); jeder Durchgang nimmt nur Fälle, die noch in keiner Gruppe
+///   sind, und nur Gruppen ab der Mindestgröße (Vorgabe 10). Der Rest steht als "ohne gemeinsames Muster".
+/// - Vorschlag je Gruppe: Zahlen in die Option "allowed", Pfade in "exclude" (beide nur als "Übernehmen", wenn die
+///   Regel
+///   die Option hat), für Handler eine neue Option der Regel (Aufgabe für Atlas, keine Einstellung) und sonst
+///   "Muster als Fehlalarm melden". Ob eine Regel eine Option hat und was ihre Vorgabe ist, fragt der Bericht über
+///   TPatternOptionLookup.
+/// Reine Logik ohne Dateizugriff; Ausgabe als Text oder JSON.</remarks>
+unit Atlas.Common.Findings.SuppressionPatterns;
 
 interface
 
@@ -110,9 +113,12 @@ type
     FCases: TList<TSuppressionCase>;
     FMinSize: Integer;
     FFiles: Integer;
+    /// <summary>Nimmt eine Stelle auf: Regel klein, Pfad mit "/", Bereich aus dem Pfad (AreaOf) und die
+    /// Merkmale.</summary>
     procedure AddCase(const ARule, APath: string; ASource: TPatternSource; ALine: Integer;
       const AFeatures: TSuppressionFeatures);
   public
+    /// <summary>AMinSize ist die Mindestzahl an Fällen je Regel für den Bericht; unter 1 gilt die Vorgabe 10.</summary>
     constructor Create(AMinSize: Integer);
     destructor Destroy; override;
     /// <summary>Zählt die Unterdrückungskommentare in AText (Datei APath, relativ, mit '/').</summary>
@@ -125,6 +131,7 @@ type
     function Report(const ALookup: TPatternOptionLookup): TArray<TRulePatterns>;
     /// <summary>Text oder JSON (SARIF wird wie JSON behandelt).</summary>
     function Render(AFormat: TFindingsFormat; const ALookup: TPatternOptionLookup): string;
+    /// <summary>Mindestzahl an Fällen, ab der eine Regel im Bericht erscheint (mindestens 1).</summary>
     property MinSize: Integer read FMinSize;
     /// <summary>Anzahl der ausgewerteten Dateien.</summary>
     property FileCount: Integer read FFiles;

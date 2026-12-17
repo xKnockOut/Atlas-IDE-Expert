@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Configuration.Internals.EditorOptions;
-
-// Abschnitte von atlas.json zum Editor: inlayHints, codeLens, smartIndent, classCompletion, references,
-// navigation, directives, hints, stringLiteral, memberOrder, highlight und
-// completion. Jeder Abschnitt ist ein Objekt; Schalter, feste Werte und
-// eigene Glieder liest TConfigurationReader.ReadObject.
+﻿/// <summary>Leser der Abschnitte von atlas.json zum Editor (inlayHints, codeLens, completion und weitere).</summary>
+/// <remarks>
+/// Abschnitte von atlas.json zum Editor: inlayHints, codeLens, smartIndent, classCompletion, references,
+/// navigation, directives, hints, stringLiteral, memberOrder, highlight und
+/// completion. Jeder Abschnitt ist ein Objekt; Schalter, feste Werte und
+/// eigene Glieder liest TConfigurationReader.ReadObject.</remarks>
+unit Atlas.Common.Configuration.Internals.EditorOptions;
 
 interface
 

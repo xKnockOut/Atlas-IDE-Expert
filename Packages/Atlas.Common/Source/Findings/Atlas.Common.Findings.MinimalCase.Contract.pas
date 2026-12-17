@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Findings.MinimalCase.Contract;
-
-// Verträge des Minimalfalls zu einem Fehlalarm (#2604): Aus einer Unit, in der eine Prüfregel anschlägt, wird ein
-// kleiner, nachvollziehbarer Fall, der die Regel weiter auslöst. Die Stufen laufen nacheinander und werden nur
-// behalten, solange die Regel im Ergebnis weiter anschlägt:
-//   Stubs       Deklarationen aus anderen Units des Projekts kommen als Stummel in den Fall.
-//   Reduce      Deklarationen, Mitglieder, uses-Einträge und Anweisungen entfallen, solange die Regel anschlägt.
-//   Comments    Kommentare entfallen.
-//   Strings     Zeichenketten werden zu 'x'.
-//   Names       Bezeichner des Projekts werden neutral (TA, B, C1); die der RTL, VCL und Bibliotheken bleiben.
-// Die Prüfung "schlägt die Regel noch an?" reicht der Aufrufer als Rückruf herein; die Logik kennt weder Regeln noch
-// Index.
+﻿/// <summary>Verträge des Minimalfalls zu einem Fehlalarm (#2604): Stufen, Eingaben, Rückrufe und Ergebnis.</summary>
+/// <remarks>
+/// Verträge des Minimalfalls zu einem Fehlalarm (#2604): Aus einer Unit, in der eine Prüfregel anschlägt, wird ein
+/// kleiner, nachvollziehbarer Fall, der die Regel weiter auslöst. Die Stufen laufen nacheinander und werden nur
+/// behalten, solange die Regel im Ergebnis weiter anschlägt:
+///   Stubs       Deklarationen aus anderen Units des Projekts kommen als Stummel in den Fall.
+///   Reduce      Deklarationen, Mitglieder, uses-Einträge und Anweisungen entfallen, solange die Regel anschlägt.
+///   Comments    Kommentare entfallen.
+///   Strings     Zeichenketten werden zu 'x'.
+///   Names       Bezeichner des Projekts werden neutral (TA, B, C1); die der RTL, VCL und Bibliotheken bleiben.
+/// Die Prüfung "schlägt die Regel noch an?" reicht der Aufrufer als Rückruf herein; die Logik kennt weder Regeln noch
+/// Index.</remarks>
+unit Atlas.Common.Findings.MinimalCase.Contract;
 
 interface
 

@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Documents.ChangeTracker;
-
-// Merkt sich einen Stempel je Datei (z. B. Änderungszeit und Größe) und meldet,
-// welche Dateien sich seit dem letzten Blick geändert haben, neu entstanden
-// oder verschwunden sind (#227: atlas.json und die globale Benutzerdatei, die
-// der Server selbst beobachtet). Wie der Stempel entsteht, bestimmt der
-// Aufrufer; '' heißt „gibt es nicht“. Threadsicher.
-// Dazu der gemeinsame Kopf der Beobachter-Threads unter Windows und Linux.
+﻿/// <summary>Threadsicherer Merker eines Stempels je Datei, der geänderte, neue und verschwundene Dateien meldet
+/// (#227).</summary>
+/// <remarks>
+/// Merkt sich einen Stempel je Datei (z. B. Änderungszeit und Größe) und meldet,
+/// welche Dateien sich seit dem letzten Blick geändert haben, neu entstanden
+/// oder verschwunden sind (#227: atlas.json und die globale Benutzerdatei, die
+/// der Server selbst beobachtet). Wie der Stempel entsteht, bestimmt der
+/// Aufrufer; '' heißt „gibt es nicht“. Threadsicher.
+/// Dazu der gemeinsame Kopf der Beobachter-Threads unter Windows und Linux.</remarks>
+unit Atlas.Common.Documents.ChangeTracker;
 
 interface
 
@@ -26,6 +28,8 @@ type
     FStamps: TDictionary<string, string>;
     FFiles: TList<string>;
   public
+    /// <summary>AStamp liefert den Stempel einer Datei ('' = gibt es nicht); der Tracker beobachtet noch keine
+    /// Datei.</summary>
     constructor Create(const AStamp: TFileStampFunc);
     destructor Destroy; override;
     /// <summary>Beobachtet genau AFiles. Neue Dateien bekommen ihren jetzigen Stempel (keine Meldung), bekannte
@@ -33,6 +37,7 @@ type
     procedure SetFiles(const AFiles: TArray<string>);
     /// <summary>Dateien, deren Stempel sich seit dem letzten Aufruf geändert hat; merkt sich die neuen.</summary>
     function Poll: TArray<string>;
+    /// <summary>Kopie der beobachteten Dateien in der Reihenfolge von SetFiles (threadsicher).</summary>
     function Files: TArray<string>;
     /// <summary>Ordner der beobachteten Dateien, ohne doppelte.</summary>
     function Directories: TArray<string>;
@@ -53,6 +58,8 @@ type
     FOnChanged: TFileWatcherChanged;
     FLogger: ILogger;
   public
+    /// <summary>Legt den Thread angehalten an, ohne Selbstfreigabe; Tracker, Signale und Logger bleiben beim Aufrufer.
+    /// AOnChanged wird im Beobachter-Thread aufgerufen.</summary>
     constructor Create(ATracker: TFileChangeTracker; AStop, AReconfigure: TSignal;
       const AOnChanged: TFileWatcherChanged; const ALogger: ILogger);
   end;

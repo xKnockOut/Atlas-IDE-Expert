@@ -1,10 +1,13 @@
-﻿unit Atlas.Common.Configuration.SbomEdits;
-
-// Eine Bibliothek in sbom.components einer atlas.json eintragen (#3614, Korrektur „In atlas.json ergänzen“ von
-// sbom-component-incomplete). Der übrige Text bleibt unverändert: Fehlt "sbom", kommt der Abschnitt ans Ende der
-// Datei, fehlt "components", die Liste ans Ende von "sbom", sonst der Eintrag ans Ende der Liste. Die Änderung
-// ist ein Bereich des Texts (Offsets ab 0, UTF-16-Einheiten); die Zeilenumbrüche der Datei bleiben erhalten. Das
-// Fenster „Atlas Components“ (#3618) ersetzt dagegen den Eintrag mit demselben match, statt einen zweiten anzuhängen.
+﻿/// <summary>Trägt eine Bibliothek in sbom.components einer atlas.json ein (#3614) und ändert dabei nur den nötigen
+/// Textbereich.</summary>
+/// <remarks>
+/// Eine Bibliothek in sbom.components einer atlas.json eintragen (#3614, Korrektur „In atlas.json ergänzen“ von
+/// sbom-component-incomplete). Der übrige Text bleibt unverändert: Fehlt "sbom", kommt der Abschnitt ans Ende der
+/// Datei, fehlt "components", die Liste ans Ende von "sbom", sonst der Eintrag ans Ende der Liste. Die Änderung
+/// ist ein Bereich des Texts (Offsets ab 0, UTF-16-Einheiten); die Zeilenumbrüche der Datei bleiben erhalten. Das
+/// Fenster „Atlas Components“ (#3618) ersetzt dagegen den Eintrag mit demselben match, statt einen zweiten
+/// anzuhängen.</remarks>
+unit Atlas.Common.Configuration.SbomEdits;
 
 interface
 

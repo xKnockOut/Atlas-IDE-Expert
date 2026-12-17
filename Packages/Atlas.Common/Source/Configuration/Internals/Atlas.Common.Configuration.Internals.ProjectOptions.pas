@@ -1,8 +1,10 @@
-﻿unit Atlas.Common.Configuration.Internals.ProjectOptions;
-
-// Abschnitte von atlas.json zum Projekt: format (Formatierung), compiler
-// (Übersetzen beim Speichern), tests (betroffene Tests, Ordner der Vergleichsdateien), testUnits (Lage der
-// Testunits) und dfmPropertyRules (Regeln für Eigenschaften in Formularen).
+﻿/// <summary>Leser der Abschnitte von atlas.json zum Projekt (format, compiler, tests, testUnits,
+/// dfmPropertyRules).</summary>
+/// <remarks>
+/// Abschnitte von atlas.json zum Projekt: format (Formatierung), compiler
+/// (Übersetzen beim Speichern), tests (betroffene Tests, Ordner der Vergleichsdateien), testUnits (Lage der
+/// Testunits) und dfmPropertyRules (Regeln für Eigenschaften in Formularen).</remarks>
+unit Atlas.Common.Configuration.Internals.ProjectOptions;
 
 interface
 

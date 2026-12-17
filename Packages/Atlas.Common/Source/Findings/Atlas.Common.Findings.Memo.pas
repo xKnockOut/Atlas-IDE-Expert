@@ -1,26 +1,29 @@
-﻿unit Atlas.Common.Findings.Memo;
-
-// Treffer der Prüfregeln je Datei und Text, damit textDocument/codeAction die Regeln nicht noch einmal rechnet
-// (2.0-stable: Die Atlas-Spalte fragt bei jeder Cursorbewegung nach der Glühbirne; jede Anfrage rechnete alle
-// Regeln der Datei neu, stand dabei hinter dem Prüflauf an und lief in den Wächter des Servers).
-// - Put: Die Diagnose legt nach jedem vollständigen Lauf die Treffer ab (vor der Baseline, wie
-//   TRuleCheckContext.Findings), die Code-Aktion nach einem eigenen Lauf ebenso. Ein abgebrochener Lauf legt nichts ab.
-// - TryGet: nur bei genau demselben Text. Ändern sich Einstellungen oder Index, prüft die Diagnose die offenen
-//   Dokumente ohnehin neu (RefreshLater) und ersetzt den Eintrag; bis dahin zeigen Glühbirne und Diagnose
-//   denselben Stand.
-// - Obtain: Je Datei und Text rechnet nur ein Lauf (#1761). Diagnose und Glühbirne warten auf einen laufenden
-//   Lauf am selben Text, statt die Regeln daneben noch einmal zu rechnen; bei großen Units liefen sonst je
-//   Cursorbewegung weitere volle Läufe parallel (Speicher, CPU, Zeitlimit).
-//   Wartende schlafen auf der Sperre (TMonitor.Wait); das Ende eines Laufs weckt
-//   sie sofort (PulseAll), den Abbruch prüfen sie im Takt WaitSliceMs.
-// - Await: nur abgelegte Treffer oder die eines laufenden Laufs am selben Text, nie ein eigener Lauf. Die
-//   Glühbirne fragt so (ein eigener Lauf aller Regeln dauert in einer Unit mit 27.000
-//   Zeilen rund 9 s); den Lauf übernimmt die Diagnose, die bei jeder Änderung ohnehin prüft.
-// - Höchstens MaxEntries Dateien; der am längsten nicht benutzte Eintrag fällt heraus, zuerst einer nicht
-//   geöffneten Datei (CreateForOpenFiles). Die Projektprüfung legt die Treffer vieler ungeöffneter Units ab; sie
-//   verdrängten sonst die geöffnete Datei, deren Befunde der Editor weiter zeigt, und die Korrektur aus dem
-//   Befund-Hover fand danach nichts mehr (Glühbirne und Hover rechnen nicht selbst).
-// - Threadsicher; Treffer gehen als Kopie hinein und heraus.
+﻿/// <summary>Merkt die Treffer der Prüfregeln je Datei und Text, damit Code-Aktionen die Regeln nicht erneut
+/// rechnen.</summary>
+/// <remarks>
+/// Treffer der Prüfregeln je Datei und Text, damit textDocument/codeAction die Regeln nicht noch einmal rechnet
+/// (2.0-stable: Die Atlas-Spalte fragt bei jeder Cursorbewegung nach der Glühbirne; jede Anfrage rechnete alle
+/// Regeln der Datei neu, stand dabei hinter dem Prüflauf an und lief in den Wächter des Servers).
+/// - Put: Die Diagnose legt nach jedem vollständigen Lauf die Treffer ab (vor der Baseline, wie
+///   TRuleCheckContext.Findings), die Code-Aktion nach einem eigenen Lauf ebenso. Ein abgebrochener Lauf legt nichts
+///   ab.
+/// - TryGet: nur bei genau demselben Text. Ändern sich Einstellungen oder Index, prüft die Diagnose die offenen
+///   Dokumente ohnehin neu (RefreshLater) und ersetzt den Eintrag; bis dahin zeigen Glühbirne und Diagnose
+///   denselben Stand.
+/// - Obtain: Je Datei und Text rechnet nur ein Lauf (#1761). Diagnose und Glühbirne warten auf einen laufenden
+///   Lauf am selben Text, statt die Regeln daneben noch einmal zu rechnen; bei großen Units liefen sonst je
+///   Cursorbewegung weitere volle Läufe parallel (Speicher, CPU, Zeitlimit).
+///   Wartende schlafen auf der Sperre (TMonitor.Wait); das Ende eines Laufs weckt
+///   sie sofort (PulseAll), den Abbruch prüfen sie im Takt WaitSliceMs.
+/// - Await: nur abgelegte Treffer oder die eines laufenden Laufs am selben Text, nie ein eigener Lauf. Die
+///   Glühbirne fragt so (ein eigener Lauf aller Regeln dauert in einer Unit mit 27.000
+///   Zeilen rund 9 s); den Lauf übernimmt die Diagnose, die bei jeder Änderung ohnehin prüft.
+/// - Höchstens MaxEntries Dateien; der am längsten nicht benutzte Eintrag fällt heraus, zuerst einer nicht
+///   geöffneten Datei (CreateForOpenFiles). Die Projektprüfung legt die Treffer vieler ungeöffneter Units ab; sie
+///   verdrängten sonst die geöffnete Datei, deren Befunde der Editor weiter zeigt, und die Korrektur aus dem
+///   Befund-Hover fand danach nichts mehr (Glühbirne und Hover rechnen nicht selbst).
+/// - Threadsicher; Treffer gehen als Kopie hinein und heraus.</remarks>
+unit Atlas.Common.Findings.Memo;
 
 interface
 
@@ -90,17 +93,24 @@ type
     /// <summary>True: Der Aufrufer rechnet AKey/AText jetzt selbst. False mit ACached: abgelegte Treffer. False
     /// ohne: Ein anderer Lauf rechnet denselben Text.</summary>
     function Claim(const AKey, AText: string; out AFindings: TArray<TRuleFinding>; out ACached: Boolean): Boolean;
+    /// <summary>Beendet den vermerkten Lauf zu AKey, wenn er noch zu AText gehört, und weckt alle Wartenden; ein
+    /// neuerer Lauf mit anderem Text bleibt vermerkt.</summary>
     procedure Release(const AKey, AText: string);
   public
+    /// <summary>Leerer Speicher für höchstens 32 Dateien, ohne Vorrang geöffneter Dateien.</summary>
     constructor Create;
     /// <summary>Wie Create; Einträge der Dateien, für die AIsOpen beim Ablegen True liefert, bleiben vor allen
     /// anderen.</summary>
     constructor CreateForOpenFiles(const AIsOpen: TRuleFindingsOpenFile);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Put(const AFileName, AText: string; const AFindings: TArray<TRuleFinding>);
+    /// <inheritdoc/>
     function TryGet(const AFileName, AText: string; out AFindings: TArray<TRuleFinding>): Boolean;
+    /// <inheritdoc/>
     function Obtain(const AFileName, AText: string; const ARun: TRuleFindingsRun;
       const ACancelled: TRuleCancelled): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function Await(const AFileName, AText: string; const ACancelled: TRuleCancelled;
       out AFindings: TArray<TRuleFinding>): Boolean;
   end;

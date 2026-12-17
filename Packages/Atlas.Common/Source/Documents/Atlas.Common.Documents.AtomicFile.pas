@@ -1,38 +1,40 @@
-﻿unit Atlas.Common.Documents.AtomicFile;
-
-// Ein Schreibweg für alle Dateien, die der Server schreibt: Quelltext des
-// Anwenders (--fix, MCP, Code-Aktionen, Formatierung), Index-Cache, Baselines
-// und Zustandsdateien. Geschrieben wird erst vollständig in eine Nachbardatei,
-// die dann die alte in einem Schritt ersetzt. Ein Abbruch (Absturz, Strg+C,
-// Platte voll) hinterlässt so nie eine leere oder halbe Datei, und ein Leser
-// sieht entweder den alten oder den neuen Stand.
-//
-// Ersetzen: Die Plattform setzt über Replacer ihren Weg ein (unter Windows das
-// POSIX-Ersetzen aus Atlas.WinBase.Files mit Rückfall und Wiederholungen, das
-// auch gelingt, solange andere die Datei mit FILE_SHARE_DELETE lesen; siehe
-// Atlas.Windows.Documents.AtomicReplace). Ohne Replacer (Tests, Hilfsprogramme)
-// ersetzt RenameFile; unter POSIX ist das rename(2) und ersetzt ein vorhandenes
-// Ziel atomar. Wo RenameFile ein vorhandenes Ziel ablehnt (Windows), ersetzt
-// TFile.Replace (ReplaceFile) mit einer Sicherungsdatei, die danach verschwindet.
-//
-// Was der Datei gehört, bleibt ihr:
-// - Verknüpfung (Symlink): Geschrieben wird ihr Ziel, die Verknüpfung bleibt. Die Nachbardatei liegt neben dem
-//   Ziel, sonst wäre das Umbenennen kein Schritt im selben Ordner.
-// - Rechte, Besitzer und Attribute der alten Datei überträgt die Plattform über Keeper auf die fertige
-//   Nachbardatei, bevor diese an ihre Stelle tritt (unter Windows Atlas.WinBase.Files, unter Linux
-//   Atlas.Linux.Documents.AtomicReplace). Eine neue Datei bekäme sonst nur, was der Ordner vererbt.
-// - Schreibgeschützt (Keeper meldet ReadOnly): Es wird nicht geschrieben. Umbenennen überginge den Schutz, weil
-//   dafür nur das Recht am Ordner zählt.
-// - Weitere Namen (Hardlinks, Keeper meldet Linked): Umbenennen trennte die Namen, die anderen zeigten weiter auf
-//   den alten Inhalt. Hier wird an Ort und Stelle geschrieben, also nicht in einem Schritt. Die Nachbardatei ist
-//   vorher fertig: Platz und Rechte reichen. Sie wird vor dem Schreiben auf *.atlas-recover umbenannt, damit das
-//   Aufräumen sie nicht anfasst; bricht das Schreiben mittendrin ab, bleibt sie als vollständige neue Fassung liegen.
-//
-// Reste: Wird der Prozess zwischen Schreiben und Ersetzen beendet, bleibt die Nachbardatei liegen. Das nächste
-// Schreiben in denselben Ordner räumt solche Reste weg, wenn sie älter als cLeftoverMinutes sind (jüngere
-// gehören vielleicht einem zweiten Server, der gerade schreibt; TTextFiles.TidyLeftovers).
-//
-// Gemeldet wird ohne Dateinamen: Meldungen können im Protokoll landen.
+﻿/// <summary>Schreibt Dateien des Servers atomar über eine Nachbardatei, sodass ein Abbruch nie eine leere oder halbe
+/// Datei hinterlässt.</summary>
+/// <remarks>
+/// Ein Schreibweg für alle Dateien, die der Server schreibt: Quelltext des
+/// Anwenders (--fix, MCP, Code-Aktionen, Formatierung), Index-Cache, Baselines
+/// und Zustandsdateien. Geschrieben wird erst vollständig in eine Nachbardatei,
+/// die dann die alte in einem Schritt ersetzt. Ein Abbruch (Absturz, Strg+C,
+/// Platte voll) hinterlässt so nie eine leere oder halbe Datei, und ein Leser
+/// sieht entweder den alten oder den neuen Stand.
+///
+/// Ersetzen: Die Plattform setzt über Replacer ihren Weg ein (unter Windows das
+/// POSIX-Ersetzen aus Atlas.WinBase.Files mit Rückfall und Wiederholungen, das
+/// auch gelingt, solange andere die Datei mit FILE_SHARE_DELETE lesen; siehe
+/// Atlas.Windows.Documents.AtomicReplace). Ohne Replacer (Tests, Hilfsprogramme)
+/// ersetzt RenameFile; unter POSIX ist das rename(2) und ersetzt ein vorhandenes
+/// Ziel atomar. Wo RenameFile ein vorhandenes Ziel ablehnt (Windows), ersetzt
+/// TFile.Replace (ReplaceFile) mit einer Sicherungsdatei, die danach verschwindet.
+///
+/// Was der Datei gehört, bleibt ihr:
+/// - Verknüpfung (Symlink): Geschrieben wird ihr Ziel, die Verknüpfung bleibt. Die Nachbardatei liegt neben dem
+///   Ziel, sonst wäre das Umbenennen kein Schritt im selben Ordner.
+/// - Rechte, Besitzer und Attribute der alten Datei überträgt die Plattform über Keeper auf die fertige
+///   Nachbardatei, bevor diese an ihre Stelle tritt (unter Windows Atlas.WinBase.Files, unter Linux
+///   Atlas.Linux.Documents.AtomicReplace). Eine neue Datei bekäme sonst nur, was der Ordner vererbt.
+/// - Schreibgeschützt (Keeper meldet ReadOnly): Es wird nicht geschrieben. Umbenennen überginge den Schutz, weil
+///   dafür nur das Recht am Ordner zählt.
+/// - Weitere Namen (Hardlinks, Keeper meldet Linked): Umbenennen trennte die Namen, die anderen zeigten weiter auf
+///   den alten Inhalt. Hier wird an Ort und Stelle geschrieben, also nicht in einem Schritt. Die Nachbardatei ist
+///   vorher fertig: Platz und Rechte reichen. Sie wird vor dem Schreiben auf *.atlas-recover umbenannt, damit das
+///   Aufräumen sie nicht anfasst; bricht das Schreiben mittendrin ab, bleibt sie als vollständige neue Fassung liegen.
+///
+/// Reste: Wird der Prozess zwischen Schreiben und Ersetzen beendet, bleibt die Nachbardatei liegen. Das nächste
+/// Schreiben in denselben Ordner räumt solche Reste weg, wenn sie älter als cLeftoverMinutes sind (jüngere
+/// gehören vielleicht einem zweiten Server, der gerade schreibt; TTextFiles.TidyLeftovers).
+///
+/// Gemeldet wird ohne Dateinamen: Meldungen können im Protokoll landen.</remarks>
+unit Atlas.Common.Documents.AtomicFile;
 
 interface
 

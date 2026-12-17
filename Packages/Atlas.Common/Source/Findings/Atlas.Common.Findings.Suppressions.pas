@@ -1,15 +1,16 @@
-﻿unit Atlas.Common.Findings.Suppressions;
-
-// Unterdrückung einzelner Stellen per Kommentar:
-//   x := 1; // lsp-ignore: regel-a, regel-b   gilt für diese Zeile
-//   // lsp-ignore: regel-a                    allein in der Zeile: gilt für die nächste Zeile
-//   // lsp-ignore-file: regel-a                gilt für die ganze Datei
-//   // lsp-ignore: regel-a -- Begründung       ab "--" folgt freier Text
-// "*" steht für alle Regeln. Kommentare in { } und (* *) zählen ebenso.
-// Merkt sich, welche Kommentare tatsächlich etwas unterdrückt haben, damit
-// ungenutzte gemeldet werden können (#147). Jede Kennung hat ihre Stelle im
-// Kommentar (IdRanges), damit die Engine unbekannte Kennungen genau markiert
-// und mit Suggest einen Tippfehler-Vorschlag macht (#41).
+﻿/// <summary>Unterdrückung einzelner Stellen per Kommentar (lsp-ignore, lsp-ignore-file) samt Begründung.</summary>
+/// <remarks>
+/// Unterdrückung einzelner Stellen per Kommentar:
+///   x := 1; // lsp-ignore: regel-a, regel-b   gilt für diese Zeile
+///   // lsp-ignore: regel-a                    allein in der Zeile: gilt für die nächste Zeile
+///   // lsp-ignore-file: regel-a                gilt für die ganze Datei
+///   // lsp-ignore: regel-a -- Begründung       ab "--" folgt freier Text
+/// "*" steht für alle Regeln. Kommentare in { } und (* *) zählen ebenso.
+/// Merkt sich, welche Kommentare tatsächlich etwas unterdrückt haben, damit
+/// ungenutzte gemeldet werden können (#147). Jede Kennung hat ihre Stelle im
+/// Kommentar (IdRanges), damit die Engine unbekannte Kennungen genau markiert
+/// und mit Suggest einen Tippfehler-Vorschlag macht (#41).</remarks>
+unit Atlas.Common.Findings.Suppressions;
 
 interface
 
@@ -42,16 +43,24 @@ type
   TSuppressions = class
   private
     FEntries: TList<TSuppressionEntry>;
+    /// <summary>True, wenn AIds "*" oder die Regel enthält; alte Kennungen werden über die Aliase auf die heutige
+    /// abgebildet, ohne Groß-/Kleinschreibung.</summary>
     class function Covers(const AIds: TArray<string>; const ARuleId: string): Boolean; static;
   public
+    /// <summary>Liest die Unterdrückungskommentare aus den Token einer Datei: lsp-ignore gilt für die eigene Zeile bzw.
+    /// allein in der Zeile für die nächste, lsp-ignore-file für die ganze Datei.</summary>
     constructor Create(const ATokens: TArray<TPascalToken>);
     destructor Destroy; override;
     /// <summary>True, wenn ein Kommentar die Regel in ALine unterdrückt; markiert ihn als genutzt.</summary>
     function IsSuppressed(const ARuleId: string; ALine: Integer): Boolean;
+    /// <summary>Alle gefundenen Unterdrückungskommentare in Reihenfolge der Datei, mit Kennungen, Zielzeile (-1 für die
+    /// ganze Datei) und Nutzung.</summary>
     function Entries: TArray<TSuppressionEntry>;
     /// <summary>Kommentare, die bisher nichts unterdrückt haben.</summary>
     function UnusedEntries: TArray<TSuppressionEntry>;
+    /// <summary>Kennzeichen der zeilenweisen Unterdrückung: "lsp-ignore:".</summary>
     class function LineMarker: string; static;
+    /// <summary>Kennzeichen der dateiweiten Unterdrückung: "lsp-ignore-file:".</summary>
     class function FileMarker: string; static;
     /// <summary>Ähnlichste Kennung aus AKnown für einen Tippfehler in AId; '' ohne passende.</summary>
     class function Suggest(const AId: string; const AKnown: TArray<string>): string; static;

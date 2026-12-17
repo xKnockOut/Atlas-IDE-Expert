@@ -1,28 +1,30 @@
-﻿unit Atlas.Common.Configuration.Workspace;
-
-// Konfigurationsdatei atlas.json im Arbeitsbereich.
-//
-// - LoadWorkspace liest die Datei aus dem Wurzelordner (nach initialized).
-//   Fehlt sie, gilt die frühere delphi-lsp.json (#403).
-// - Ist eine atlas.json im Editor geöffnet, gehen ihre Fehler an den Melder
-//   (TConfigurationIssuesPublisher, bei LSP publishDiagnostics), schon beim Tippen.
-// - Ändert sich die Datei des Arbeitsbereichs im Editor, gelten die neuen
-//   Einstellungen sofort; nach dem Schließen gilt wieder der Stand auf der
-//   Platte. Änderungen außerhalb des Editors meldet FileChanged (Dateibeobachter
-//   des Servers bzw. didChangeWatchedFiles, #227).
-// - Jeder Schlüssel hat genau einen Ort (TConfigurationScopes): atlas.json
-//   gilt nur für Projekt-Schlüssel, die globale Benutzerdatei
-//   (%APPDATA%\Atlas\settings.json, #227, über SetGlobalSettings) nur für
-//   globale. Ein Schlüssel am falschen Ort wirkt nicht und wird in atlas.json
-//   als Warnung gemeldet.
-// - Einstellungen aus dem Editor (bei LSP workspace/didChangeConfiguration und
-//   initializationOptions, Abschnitt "atlas", TLspConfigurationProtocol) kommen
-//   über SetEditorSettings und zählen wie global; das IDE-Plugin nutzt diesen
-//   Weg nicht mehr. Reihenfolge: global < Editor <
-//   atlas.json (TConfigurationScopes.Effective).
-// - Meldungen, die den Index brauchen (unbekannte Klasse oder Property einer
-//   Eigenschaftsregel, #309), liefert ExtraIssues; nach dem Indexaufbau sendet
-//   Revalidate die Meldungen der Datei neu.
+﻿/// <summary>Konfigurationsdatei atlas.json im Arbeitsbereich: laden, beobachten, Fehler melden und die gültigen
+/// Einstellungen liefern.</summary>
+/// <remarks>
+/// Konfigurationsdatei atlas.json im Arbeitsbereich.
+///
+/// - LoadWorkspace liest die Datei aus dem Wurzelordner (nach initialized).
+///   Fehlt sie, gilt die frühere delphi-lsp.json (#403).
+/// - Ist eine atlas.json im Editor geöffnet, gehen ihre Fehler an den Melder
+///   (TConfigurationIssuesPublisher, bei LSP publishDiagnostics), schon beim Tippen.
+/// - Ändert sich die Datei des Arbeitsbereichs im Editor, gelten die neuen
+///   Einstellungen sofort; nach dem Schließen gilt wieder der Stand auf der
+///   Platte. Änderungen außerhalb des Editors meldet FileChanged (Dateibeobachter
+///   des Servers bzw. didChangeWatchedFiles, #227).
+/// - Jeder Schlüssel hat genau einen Ort (TConfigurationScopes): atlas.json
+///   gilt nur für Projekt-Schlüssel, die globale Benutzerdatei
+///   (%APPDATA%\Atlas\settings.json, #227, über SetGlobalSettings) nur für
+///   globale. Ein Schlüssel am falschen Ort wirkt nicht und wird in atlas.json
+///   als Warnung gemeldet.
+/// - Einstellungen aus dem Editor (bei LSP workspace/didChangeConfiguration und
+///   initializationOptions, Abschnitt "atlas", TLspConfigurationProtocol) kommen
+///   über SetEditorSettings und zählen wie global; das IDE-Plugin nutzt diesen
+///   Weg nicht mehr. Reihenfolge: global &lt; Editor &lt;
+///   atlas.json (TConfigurationScopes.Effective).
+/// - Meldungen, die den Index brauchen (unbekannte Klasse oder Property einer
+///   Eigenschaftsregel, #309), liefert ExtraIssues; nach dem Indexaufbau sendet
+///   Revalidate die Meldungen der Datei neu.</remarks>
+unit Atlas.Common.Configuration.Workspace;
 
 interface
 
@@ -76,14 +78,27 @@ type
     FExtraIssues: TConfigurationExtraIssues;
     // Nur im Thread der Nachrichtenschleife benutzt.
     FTexts: TConfigurationTexts;
+    /// <summary>Setzt die Einstellungen aus den drei Ebenen (global, Editor, atlas.json) neu zusammen und übernimmt
+    /// sie; die Meldungen zur Datei sind schon veröffentlicht.</summary>
     procedure Recompute;
+    /// <summary>Reagiert auf eine geöffnete, geänderte oder geschlossene Konfigurationsdatei: Meldungen veröffentlichen
+    /// und, wenn es die Datei dieses Arbeitsbereichs ist, ihren Text übernehmen; beim Schließen wieder von der Platte
+    /// lesen. Andere Dateien bleiben unbeachtet.</summary>
     procedure HandleDocumentEvent(AKind: TDocumentEventKind; const ADocument: ITextDocument);
+    /// <summary>Übernimmt ASettings unter der Sperre und meldet sie an OnChanged (außerhalb der Sperre).</summary>
     procedure Apply(const ASettings: TServerSettings);
+    /// <summary>Reicht die Meldungen zu AUri an den Melder weiter; ohne Melder geschieht nichts. AVersion -1 für eine
+    /// Datei, die nicht im Editor offen ist.</summary>
     procedure Publish(const AUri: string; AVersion: Integer; const AIssues: TArray<TConfigurationIssue>);
+    /// <summary>Liest atlas.json des Arbeitsbereichs (ersatzweise die frühere delphi-lsp.json), veröffentlicht ihre
+    /// Meldungen und rechnet neu; ohne Datei gelten die Vorgaben.</summary>
     procedure LoadFromDisk;
     /// <summary>Meldungen zu atlas.json: Parser, Schlüssel, die nicht ins Projekt gehören, und ExtraIssues.</summary>
     function FileIssues(const AText: string): TArray<TConfigurationIssue>;
+    /// <summary>True, wenn AUri die gelesene Konfigurationsdatei dieses Arbeitsbereichs ist (Pfadvergleich ohne
+    /// Groß-/Kleinschreibung).</summary>
     function IsWorkspaceFile(const AUri: string): Boolean;
+    /// <summary>Kopie der aktuellen Einstellungen unter der Sperre.</summary>
     function GetSettings: TServerSettings;
   public
     /// <summary>APublish darf nil sein: Dann bleiben Fehler ungemeldet.</summary>
@@ -113,6 +128,7 @@ type
     procedure LoadWorkspace(const ARootPath, AGlobalText: string); overload;
     /// <summary>Aktuelle Einstellungen (Kopie, threadsicher).</summary>
     property Settings: TServerSettings read GetSettings;
+    /// <summary>Wurzelordner des Arbeitsbereichs aus dem letzten LoadWorkspace; '' davor.</summary>
     property RootPath: string read FRootPath;
     /// <summary>Ordner der atlas.json, sonst die Wurzel: Basis der Pfade aus "exclude". Projekte einer Gruppe haben
     /// ihren Ordner als Wurzel, die Datei liegt oft darüber.</summary>

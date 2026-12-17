@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Configuration.Internals.JsonTree;
-
-// JSON-Leser mit Positionen, damit Fehler in atlas.json genau an der
-// Stelle gemeldet werden können. Erlaubt wie VS Code (JSONC) Kommentare
-// (// und /* */) und ein Komma vor } bzw. ]. Offsets zählen ab 0 in
-// UTF-16-Codeeinheiten.
+﻿/// <summary>JSON-Leser mit Positionen und JSONC-Erweiterungen (Kommentare, Komma am Ende), damit Fehler in atlas.json
+/// genau gemeldet werden.</summary>
+/// <remarks>
+/// JSON-Leser mit Positionen, damit Fehler in atlas.json genau an der
+/// Stelle gemeldet werden können. Erlaubt wie VS Code (JSONC) Kommentare
+/// (// und /* */) und ein Komma vor } bzw. ]. Offsets zählen ab 0 in
+/// UTF-16-Codeeinheiten.</remarks>
+unit Atlas.Common.Configuration.Internals.JsonTree;
 
 interface
 
@@ -20,7 +22,9 @@ type
   private
     FOffset: Integer;
   public
+    /// <summary>Syntaxfehler im JSON mit Meldung und Offset der Stelle (ab 0, UTF-16-Einheiten).</summary>
     constructor Create(const AMessage: string; AOffset: Integer);
+    /// <summary>Offset der fehlerhaften Stelle ab 0 in UTF-16-Einheiten.</summary>
     property Offset: Integer read FOffset;
   end;
 
@@ -33,13 +37,20 @@ type
     FKeys: TList<string>;
     FKeyStarts: TList<Integer>;
     FItems: TObjectList<TJsonNode>;
+    /// <summary>Zahl der Kinder (Elemente eines Arrays bzw. Glieder eines Objekts).</summary>
     function GetCount: Integer;
+    /// <summary>Kind AIndex ab 0; EArgumentOutOfRangeException außerhalb.</summary>
     function GetItem(AIndex: Integer): TJsonNode;
+    /// <summary>Schlüssel des Glieds AIndex eines Objekts.</summary>
     function GetKey(AIndex: Integer): string;
+    /// <summary>Offset des Schlüssels AIndex (beim Anführungszeichen).</summary>
     function GetKeyStart(AIndex: Integer): Integer;
   public
+    /// <summary>Knoten der Art AKind ab Offset AStart, zunächst ohne Länge (Stop = Start) und ohne Kinder; der Knoten
+    /// besitzt seine Kinder.</summary>
     constructor Create(AKind: TJsonKind; AStart: Integer);
     destructor Destroy; override;
+    /// <summary>Art des Werts (Null, Wahrheitswert, Zahl, Text, Array oder Objekt).</summary>
     property Kind: TJsonKind read FKind;
     /// <summary>Wert bei String_ (entschlüsselt), Number, Boolean_ ("true"/"false").</summary>
     property Value: string read FValue;
@@ -47,7 +58,9 @@ type
     property Start: Integer read FStart;
     /// <summary>Offset hinter dem letzten Zeichen.</summary>
     property Stop: Integer read FStop;
+    /// <summary>Zahl der Kinder; 0 bei einfachen Werten.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Kind AIndex ab 0 (Element bzw. Wert des Glieds); gehört dem Knoten.</summary>
     property Items[AIndex: Integer]: TJsonNode read GetItem; default;
     /// <summary>Schlüssel bei Object_.</summary>
     property Keys[AIndex: Integer]: string read GetKey;

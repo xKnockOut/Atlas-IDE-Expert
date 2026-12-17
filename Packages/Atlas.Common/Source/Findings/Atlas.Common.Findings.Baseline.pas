@@ -1,47 +1,49 @@
-﻿unit Atlas.Common.Findings.Baseline;
-
-// Baseline für Altprojekte (#97): bestehende Treffer werden einmalig in
-// atlas-baseline.json festgehalten und danach ausgeblendet; gemeldet
-// werden nur neue. Ein Treffer wird über Datei, Regel, umgebende Routine und
-// einen Fingerabdruck der Quelltextzeile zugeordnet, nicht über die
-// Zeilennummer. So bleibt die Zuordnung stabil, wenn sich Code oberhalb
-// verschiebt. Gleiche Treffer in gleichen Zeilen werden gezählt: kommt einer
-// hinzu, wird der neue gemeldet.
-//
-// Umgebende Routine (Atlas.Common.Findings.Scopes): voll qualifizierter Name wie
-// "TFoo.Bar", außerhalb einer Routine der Unit-Abschnitt. Zwei gleiche Zeilen
-// "X.Free;" in verschiedenen Routinen sind damit verschiedene Einträge;
-// wandert ein Treffer in eine andere Routine, gilt er als neu.
-// Zusätzlich hält jeder Eintrag einen Fingerabdruck des Codekontexts (die
-// Zeile und je ContextLines Zeilen davor und danach, Leerraum normalisiert;
-// der Kopf der eigenen Routine zählt als leere Zeile, damit ihr Name nicht
-// eingeht).
-// Wurde eine Routine umbenannt (ihr alter Name kommt in der Datei nicht mehr
-// vor, ihr neuer steht in keinem Eintrag der Datei), findet der Kontext den
-// Eintrag wieder. Einrücken und geänderte Meldungstexte ändern keinen der
-// Fingerabdrücke.
-//
-// Ältere Dateien ohne "routine" bleiben lesbar: ihre Einträge gelten für jede
-// Routine der Datei wie bisher und werden beim nächsten Aktualisieren um
-// Routine und Kontext ergänzt. Das Format bleibt Version 1; ältere Fassungen
-// von Atlas übergehen die neuen Felder.
-//
-// Beim Neuschreiben entstehen die Einträge allein aus den aktuellen Treffern,
-// verschwundene fallen damit heraus. Update zählt dabei hinzugekommene,
-// entfernte und unveränderte Einträge und nennt Einträge ohne Datei (Datei
-// umbenannt, verschoben oder gelöscht), bevor sie herausfallen.
-//
-// Compilermeldungen (#530) stehen in derselben Datei: "rule" ist dann der
-// Code der Meldung ("w1035", "h2164"; IsCompilerCode). Sie entstehen nur über
-// ReplaceCompiler (Befehl „Aktuelle Compilermeldungen in die Basislinie“).
-// Update (Regeln neu schreiben) übernimmt sie unverändert, solange ihre Datei
-// existiert, und Classify/AbsentOf melden sie nie als Absent: Die Regelprüfung
-// sieht keine Compilermeldungen und darf sie nicht als verschwunden werten.
-//
-// Format:
-//   {"version": 1, "findings": [
-//     {"path": "Src/U.pas", "rule": "empty-except", "fingerprint": "1a2b3c4d",
-//      "count": 1, "routine": "TFoo.Bar", "context": "5e6f7a8b"}]}
+﻿/// <summary>Baseline für Altprojekte (#97): bestehende Treffer in atlas-baseline.json festhalten und danach ausblenden,
+/// zugeordnet ohne Zeilennummer.</summary>
+/// <remarks>
+/// Baseline für Altprojekte (#97): bestehende Treffer werden einmalig in
+/// atlas-baseline.json festgehalten und danach ausgeblendet; gemeldet
+/// werden nur neue. Ein Treffer wird über Datei, Regel, umgebende Routine und
+/// einen Fingerabdruck der Quelltextzeile zugeordnet, nicht über die
+/// Zeilennummer. So bleibt die Zuordnung stabil, wenn sich Code oberhalb
+/// verschiebt. Gleiche Treffer in gleichen Zeilen werden gezählt: kommt einer
+/// hinzu, wird der neue gemeldet.
+///
+/// Umgebende Routine (Atlas.Common.Findings.Scopes): voll qualifizierter Name wie
+/// "TFoo.Bar", außerhalb einer Routine der Unit-Abschnitt. Zwei gleiche Zeilen
+/// "X.Free;" in verschiedenen Routinen sind damit verschiedene Einträge;
+/// wandert ein Treffer in eine andere Routine, gilt er als neu.
+/// Zusätzlich hält jeder Eintrag einen Fingerabdruck des Codekontexts (die
+/// Zeile und je ContextLines Zeilen davor und danach, Leerraum normalisiert;
+/// der Kopf der eigenen Routine zählt als leere Zeile, damit ihr Name nicht
+/// eingeht).
+/// Wurde eine Routine umbenannt (ihr alter Name kommt in der Datei nicht mehr
+/// vor, ihr neuer steht in keinem Eintrag der Datei), findet der Kontext den
+/// Eintrag wieder. Einrücken und geänderte Meldungstexte ändern keinen der
+/// Fingerabdrücke.
+///
+/// Ältere Dateien ohne "routine" bleiben lesbar: ihre Einträge gelten für jede
+/// Routine der Datei wie bisher und werden beim nächsten Aktualisieren um
+/// Routine und Kontext ergänzt. Das Format bleibt Version 1; ältere Fassungen
+/// von Atlas übergehen die neuen Felder.
+///
+/// Beim Neuschreiben entstehen die Einträge allein aus den aktuellen Treffern,
+/// verschwundene fallen damit heraus. Update zählt dabei hinzugekommene,
+/// entfernte und unveränderte Einträge und nennt Einträge ohne Datei (Datei
+/// umbenannt, verschoben oder gelöscht), bevor sie herausfallen.
+///
+/// Compilermeldungen (#530) stehen in derselben Datei: "rule" ist dann der
+/// Code der Meldung ("w1035", "h2164"; IsCompilerCode). Sie entstehen nur über
+/// ReplaceCompiler (Befehl „Aktuelle Compilermeldungen in die Basislinie“).
+/// Update (Regeln neu schreiben) übernimmt sie unverändert, solange ihre Datei
+/// existiert, und Classify/AbsentOf melden sie nie als Absent: Die Regelprüfung
+/// sieht keine Compilermeldungen und darf sie nicht als verschwunden werten.
+///
+/// Format:
+///   {"version": 1, "findings": [
+///     {"path": "Src/U.pas", "rule": "empty-except", "fingerprint": "1a2b3c4d",
+///      "count": 1, "routine": "TFoo.Bar", "context": "5e6f7a8b"}]}</remarks>
+unit Atlas.Common.Findings.Baseline;
 
 interface
 
@@ -177,28 +179,48 @@ type
     FTotal: Integer;
     FLegacyTotal: Integer;
     FHasRoutines: Boolean;
+    /// <summary>Nimmt einen Eintrag aus der Datei auf und trägt ihn in die Nachschlagetabellen ein (mit Routine exakt,
+    /// ohne als älteres Format); gleiche Einträge mit gleichem Kontext werden zusammengezählt.</summary>
     procedure AddEntry(const AEntry: TEntry);
+    /// <summary>Vergleichsschlüssel eines Pfads: normalisiert und klein geschrieben.</summary>
     class function PathKey(const APath: string): string; static;
+    /// <summary>Schlüssel aus Pfad, Regel, Routine (Regel und Routine klein) und Fingerabdruck der Zeile für Einträge
+    /// mit Routine.</summary>
     class function ExactKey(const APath, ARuleId, ARoutine, AFingerprint: string): string; static;
+    /// <summary>Schlüssel aus Pfad, Regel und Fingerabdruck für Einträge älterer Dateien ohne Routine.</summary>
     class function LegacyKey(const APath, ARuleId, AFingerprint: string): string; static;
+    /// <summary>Eine Marke je Treffer mit Routine, Fingerabdruck der Zeile und Kontext, noch ohne Zustand (None,
+    /// Unmatched).</summary>
     class function MarksOf(const ALines: TArray<string>; const AScopes: TFindingScopes;
       const AFindings: TArray<TRuleFinding>): TArray<TBaselineMark>; static;
+    /// <summary>Inhalt einer neuen Baseline-Datei aus den geprüften Dateien (je mit ihren Routinen in AScopes, gleiche
+    /// Reihenfolge) und den unverändert übernommenen Einträgen AKept, sortiert.</summary>
     class function BuildJson(const ASources: TArray<TBaselineSource>; const AScopes: TArray<TFindingScopes>;
       const AKept: TArray<TBaselineEntry>): string; static;
   public
+    /// <summary>Leere Baseline ohne Einträge; FromJson füllt sie.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Filter(const ARelativePath, AText: string; const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>;
       overload;
+    /// <inheritdoc/>
     function Filter(const ARelativePath, AText: string; const AScopes: TFindingScopes;
       const AFindings: TArray<TRuleFinding>): TArray<TRuleFinding>; overload;
+    /// <inheritdoc/>
     function Classify(const ARelativePath, AText: string; const AScopes: TFindingScopes;
       const AFindings: TArray<TRuleFinding>): TArray<TBaselineMark>;
+    /// <inheritdoc/>
     function AbsentOf(const ARelativePath: string): TArray<TBaselineMark>;
+    /// <inheritdoc/>
     function Count: Integer;
+    /// <inheritdoc/>
     function CountOf(const ARelativePath: string): Integer;
+    /// <inheritdoc/>
     function LegacyCount: Integer;
+    /// <inheritdoc/>
     function Paths: TArray<string>;
+    /// <inheritdoc/>
     function Entries: TArray<TBaselineEntry>;
     /// <summary>Liest eine Baseline-Datei. Löst ERuleBaseline bei ungültigem Inhalt aus.</summary>
     class function FromJson(const AJson: string): IRuleBaseline; static;

@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Configuration.Internals.AnalysisOptions;
-
-// Abschnitte von atlas.json zur Analyse: index, architecture (mit grouping),
-// query, ruleChecks, queries (gespeicherte Abfragen) und hotspots.
+﻿/// <summary>Leser der Abschnitte von atlas.json zur Analyse (index, architecture, query, ruleChecks, queries,
+/// hotspots).</summary>
+/// <remarks>
+/// Abschnitte von atlas.json zur Analyse: index, architecture (mit grouping),
+/// query, ruleChecks, queries (gespeicherte Abfragen) und hotspots.</remarks>
+unit Atlas.Common.Configuration.Internals.AnalysisOptions;
 
 interface
 

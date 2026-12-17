@@ -1,13 +1,16 @@
-﻿unit Atlas.Common.Findings.MinimalCase.Neutralizer;
-
-// Neutralisieren (#2604, Stufen Comments, Strings und Names): Der Minimalfall soll nichts verraten, was nicht zum
-// Fehlalarm gehört. Alle drei arbeiten über die Token der Unit, ändern also nie die Struktur:
-//   - Kommentare fallen weg (Compiler-Direktiven {$…} bleiben).
-//   - Zeichenketten werden zu 'x' (auf Wunsch bleiben Formatketten mit %).
-//   - Bezeichner, die weder die RTL, VCL oder eine Bibliothek kennt (Rückruf) noch Sprachwörter sind, werden
-//     neutral: Typen TA, TB, Interfaces IA, Felder FA, Parameter AA, lokale Namen mA, Konstanten cA, sonst A, B, ...;
-//     Unit-Namen U1, U2, ... Dasselbe Wort bekommt überall denselben neuen Namen.
-// Ob die Regel danach noch anschlägt, prüft der Aufrufer (Namensregeln und forbidden-symbol hängen an den Namen).
+﻿/// <summary>Neutralisiert den Minimalfall (#2604): Kommentare, Zeichenketten und eigene Bezeichner über die Token
+/// entfernen bzw. ersetzen.</summary>
+/// <remarks>
+/// Neutralisieren (#2604, Stufen Comments, Strings und Names): Der Minimalfall soll nichts verraten, was nicht zum
+/// Fehlalarm gehört. Alle drei arbeiten über die Token der Unit, ändern also nie die Struktur:
+///   - Kommentare fallen weg (Compiler-Direktiven {$…} bleiben).
+///   - Zeichenketten werden zu 'x' (auf Wunsch bleiben Formatketten mit %).
+///   - Bezeichner, die weder die RTL, VCL oder eine Bibliothek kennt (Rückruf) noch Sprachwörter sind, werden
+///     neutral: Typen TA, TB, Interfaces IA, Felder FA, Parameter AA, lokale Namen mA, Konstanten cA, sonst A, B, ...;
+///     Unit-Namen U1, U2, ... Dasselbe Wort bekommt überall denselben neuen Namen.
+/// Ob die Regel danach noch anschlägt, prüft der Aufrufer (Namensregeln und forbidden-symbol hängen an den
+/// Namen).</remarks>
+unit Atlas.Common.Findings.MinimalCase.Neutralizer;
 
 interface
 

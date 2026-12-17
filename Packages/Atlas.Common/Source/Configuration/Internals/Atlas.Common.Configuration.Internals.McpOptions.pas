@@ -1,12 +1,13 @@
-﻿unit Atlas.Common.Configuration.Internals.McpOptions;
-
-// Abschnitt "mcp" von atlas.json: abgeschaltete Werkzeuge, globale
-// Einstellungen, Prompts, ihre Sprache und eigene Prompts (customPrompts).
-// mcp ist ein gemischtes Objekt (global und Projekt): Die Schichtung übernimmt
-// nur die Glieder, die die Datei nennt (#1357). reportFindingsAfterEdit (#2603): Befunde nach schreibenden
-// Werkzeugen melden.
-// Abschnitt "assistants": Dateien, die KI-Assistenten nicht ändern dürfen (protected, #2608; nur im Projekt),
-// Anweisungsdateien für KI-Assistenten und ihre Pflichtprüfungen (instructions.file/.checks, #2615).
+﻿/// <summary>Leser des Abschnitts mcp von atlas.json: Werkzeuge, Prompts und ihre Sprache, eigene Prompts.</summary>
+/// <remarks>
+/// Abschnitt "mcp" von atlas.json: abgeschaltete Werkzeuge, globale
+/// Einstellungen, Prompts, ihre Sprache und eigene Prompts (customPrompts).
+/// mcp ist ein gemischtes Objekt (global und Projekt): Die Schichtung übernimmt
+/// nur die Glieder, die die Datei nennt (#1357). reportFindingsAfterEdit (#2603): Befunde nach schreibenden
+/// Werkzeugen melden.
+/// Abschnitt "assistants": Dateien, die KI-Assistenten nicht ändern dürfen (protected, #2608; nur im Projekt),
+/// Anweisungsdateien für KI-Assistenten und ihre Pflichtprüfungen (instructions.file/.checks, #2615).</remarks>
+unit Atlas.Common.Configuration.Internals.McpOptions;
 
 interface
 

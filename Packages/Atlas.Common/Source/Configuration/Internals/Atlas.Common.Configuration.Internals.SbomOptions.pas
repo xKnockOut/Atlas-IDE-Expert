@@ -1,13 +1,15 @@
-﻿unit Atlas.Common.Configuration.Internals.SbomOptions;
-
-// Abschnitt "sbom" von atlas.json (#3614): Angaben zu Bibliotheken für die Stückliste (components). Ein Eintrag
-// nennt mit "match" den Ordner der Bibliothek (Glob, auch mit Makros wie $(BDSCatalogRepository)) und gibt
-// Name, Version, Lizenz, Lieferant und Paketkennung vor; sie gehen der Erkennung vor. Die Lizenz ist ein
-// SPDX-Ausdruck, ein ungültiger ist ein Fehler der Konfiguration. sbom gilt global und im Projekt; beim
-// Zusammensetzen der Ebenen werden beide Listen verbunden, die des Projekts vorn (TConfigurationParser.MergeText).
-// licenses (#3615) nennt mit deny und review Lizenzen als SPDX-Kennungen, am Ende mit * für "beginnt mit"; auch diese
-// Listen werden verbunden. Ein unbrauchbares Muster ist ein Fehler der Konfiguration, ein Muster, das auf keine
-// Kennung der SPDX-Liste passt (vermutlich ein Tippfehler), eine Warnung.
+﻿/// <summary>Leser des Abschnitts sbom von atlas.json (#3614): Angaben zu Bibliotheken der Stückliste und
+/// Lizenzregeln.</summary>
+/// <remarks>
+/// Abschnitt "sbom" von atlas.json (#3614): Angaben zu Bibliotheken für die Stückliste (components). Ein Eintrag
+/// nennt mit "match" den Ordner der Bibliothek (Glob, auch mit Makros wie $(BDSCatalogRepository)) und gibt
+/// Name, Version, Lizenz, Lieferant und Paketkennung vor; sie gehen der Erkennung vor. Die Lizenz ist ein
+/// SPDX-Ausdruck, ein ungültiger ist ein Fehler der Konfiguration. sbom gilt global und im Projekt; beim
+/// Zusammensetzen der Ebenen werden beide Listen verbunden, die des Projekts vorn (TConfigurationParser.MergeText).
+/// licenses (#3615) nennt mit deny und review Lizenzen als SPDX-Kennungen, am Ende mit * für "beginnt mit"; auch diese
+/// Listen werden verbunden. Ein unbrauchbares Muster ist ein Fehler der Konfiguration, ein Muster, das auf keine
+/// Kennung der SPDX-Liste passt (vermutlich ein Tippfehler), eine Warnung.</remarks>
+unit Atlas.Common.Configuration.Internals.SbomOptions;
 
 interface
 

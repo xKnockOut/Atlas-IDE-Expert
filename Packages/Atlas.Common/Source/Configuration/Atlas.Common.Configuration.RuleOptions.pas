@@ -1,9 +1,11 @@
-﻿unit Atlas.Common.Configuration.RuleOptions;
-
-// Optionen einer Prüfregel aus atlas.json lesen (#909): TRuleContext.Options
-// ist der JSON-Text des Regelobjekts, z. B. {"severity": "warning",
-// "allowCommented": false}. Fehlt die Option oder hat sie den falschen Typ,
-// gilt die Vorgabe; der Konfigurationsparser meldet falsche Typen selbst.
+﻿/// <summary>Liest die Optionen einer Prüfregel aus ihrem JSON-Eintrag in atlas.json (#909); fehlende oder falsch
+/// getippte Optionen ergeben die Vorgabe.</summary>
+/// <remarks>
+/// Optionen einer Prüfregel aus atlas.json lesen (#909): TRuleContext.Options
+/// ist der JSON-Text des Regelobjekts, z. B. {"severity": "warning",
+/// "allowCommented": false}. Fehlt die Option oder hat sie den falschen Typ,
+/// gilt die Vorgabe; der Konfigurationsparser meldet falsche Typen selbst.</remarks>
+unit Atlas.Common.Configuration.RuleOptions;
 
 interface
 

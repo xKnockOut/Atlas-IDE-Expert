@@ -1,9 +1,10 @@
-﻿unit Atlas.Common.Documents.TextDocument;
-
-// Unveränderliche Momentaufnahme eines Dokuments mit Zeilenindex.
-// Zeilenumbrüche sind CRLF, LF oder CR (LSP-Spezifikation); sie gehören zur
-// vorangehenden Zeile, zählen aber nicht zu ihrem Text. Der Zeilenindex ist
-// TLineTable aus Atlas.Text.Lines (gemeinsam mit dem Plugin).
+﻿/// <summary>Unveränderliche Momentaufnahme eines Dokuments mit Zeilenindex und Umrechnung von Positionen.</summary>
+/// <remarks>
+/// Unveränderliche Momentaufnahme eines Dokuments mit Zeilenindex.
+/// Zeilenumbrüche sind CRLF, LF oder CR (LSP-Spezifikation); sie gehören zur
+/// vorangehenden Zeile, zählen aber nicht zu ihrem Text. Der Zeilenindex ist
+/// TLineTable aus Atlas.Text.Lines (gemeinsam mit dem Plugin).</remarks>
+unit Atlas.Common.Documents.TextDocument;
 
 interface
 
@@ -26,18 +27,30 @@ type
     /// TMonitor(Self).</summary>
     FDerived: TDictionary<string, IInterface>;
   public
+    /// <summary>Momentaufnahme mit URI, Sprachkennung, Version und Text; der Zeilenindex wird sofort gebaut,
+    /// abgeleitete Daten erst bei Bedarf.</summary>
     constructor Create(const AUri, ALanguageId: string; AVersion: Integer; const AText: string);
     destructor Destroy; override;
     { ITextDocument }
+    /// <inheritdoc/>
     function GetUri: string;
+    /// <inheritdoc/>
     function GetLanguageId: string;
+    /// <inheritdoc/>
     function GetVersion: Integer;
+    /// <inheritdoc/>
     function GetText: string;
+    /// <inheritdoc/>
     function GetLineCount: Integer;
+    /// <inheritdoc/>
     function LineText(ALine: Integer): string;
+    /// <inheritdoc/>
     function OffsetAt(const APosition: TTextPosition): Integer;
+    /// <inheritdoc/>
     function PositionAt(AOffset: Integer): TTextPosition;
+    /// <inheritdoc/>
     function ApplyChanges(const AChanges: TArray<TTextChange>; AVersion: Integer): ITextDocument;
+    /// <inheritdoc/>
     function Derived(const AKey: string; const AFactory: TFunc<IInterface>): IInterface;
   end;
 

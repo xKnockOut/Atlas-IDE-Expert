@@ -1,16 +1,17 @@
-﻿unit Atlas.Common.Findings.BaselineReport;
-
-// Baseline-Bericht (#2606): Was steht in atlas-baseline.json, wo liegt es, was davon lässt sich automatisch beheben und
-// welche Einträge passen zu keinem Treffer mehr? Kommandozeile: --check Ziel --baseline-report [--format json].
-// - Zuordnen: Ein Eintrag trägt Regel, Pfad, Routine und Fingerabdruck, aber keine Zeile. Welcher aktuelle Treffer zu
-//   ihm gehört, entscheidet IRuleBaseline.Classify wie beim Ausblenden: Unchanged ist ein Eintrag mit Treffer (mit
-//   dessen Zeile), Absent ein Eintrag ohne Treffer (Code geändert, Regel abgeschaltet, Datei weg).
-// - „Automatisch behebbar“ wie --fix: TBulkFix.SafeFixOf mit fix.minConfidence und den Regeln mit safeFix, ohne etwas
-//   zu ändern; die Baseline selbst bleibt dabei außen vor.
-// - Gruppen: je Regel, Datei und Routine die Zahl der Einträge, davon behebbare und die Zeile des ersten Treffers;
-//   Einträge ohne Treffer als eigene Gruppen. Compilermeldungen (#530) stehen in derselben Datei, die Regelprüfung
-//   sieht sie nicht: Sie zählen getrennt.
-// Reine Logik ohne Dateizugriff; Ausgabe als Text oder JSON.
+﻿/// <summary>Bericht über die Baseline (#2606): Einträge, Orte, automatisch behebbare und verwaiste Einträge.</summary>
+/// <remarks>
+/// Baseline-Bericht (#2606): Was steht in atlas-baseline.json, wo liegt es, was davon lässt sich automatisch beheben
+/// und welche Einträge passen zu keinem Treffer mehr? Kommandozeile: --check Ziel --baseline-report [--format json].
+/// - Zuordnen: Ein Eintrag trägt Regel, Pfad, Routine und Fingerabdruck, aber keine Zeile. Welcher aktuelle Treffer zu
+///   ihm gehört, entscheidet IRuleBaseline.Classify wie beim Ausblenden: Unchanged ist ein Eintrag mit Treffer (mit
+///   dessen Zeile), Absent ein Eintrag ohne Treffer (Code geändert, Regel abgeschaltet, Datei weg).
+/// - „Automatisch behebbar“ wie --fix: TBulkFix.SafeFixOf mit fix.minConfidence und den Regeln mit safeFix, ohne etwas
+///   zu ändern; die Baseline selbst bleibt dabei außen vor.
+/// - Gruppen: je Regel, Datei und Routine die Zahl der Einträge, davon behebbare und die Zeile des ersten Treffers;
+///   Einträge ohne Treffer als eigene Gruppen. Compilermeldungen (#530) stehen in derselben Datei, die Regelprüfung
+///   sieht sie nicht: Sie zählen getrennt.
+/// Reine Logik ohne Dateizugriff; Ausgabe als Text oder JSON.</remarks>
+unit Atlas.Common.Findings.BaselineReport;
 
 interface
 
@@ -60,6 +61,8 @@ type
     /// <summary>Regel, Pfad, Routine und Zustand → Index in FGroups.</summary>
     FKeys: TDictionary<string, Integer>;
     FCompiler: Integer;
+    /// <summary>Index der Gruppe zu Regel, Pfad, Routine und Art (mit oder ohne Treffer); legt sie beim ersten Mal
+    /// an.</summary>
     function GroupFor(const AMark: TBaselineMark; const APath: string; AAbsent: Boolean): Integer;
   public
     /// <summary>AFixOptions: wie --fix die Treffer bewertet (Konfidenz, Regeln mit sicherer Korrektur).</summary>

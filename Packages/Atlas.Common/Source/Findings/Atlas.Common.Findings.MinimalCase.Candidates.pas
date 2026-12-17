@@ -1,15 +1,18 @@
-﻿unit Atlas.Common.Findings.MinimalCase.Candidates;
-
-// Was sich aus einer Unit entfernen lässt (#2604, Stufe Reduce): Bereiche des Syntaxbaums, die für sich wegfallen
-// können. Ein Schritt kann mehrere Bereiche haben, die zusammen wegfallen müssen (die Deklaration einer Methode und
-// ihr Rumpf, ein Typ und die Rümpfe seiner Methoden). Stufen, große Schritte zuerst:
-//   0 Abschnitte (type, const, var), Routinen samt Deklaration, initialization und finalization
-//   1 einzelne Deklarationen eines Abschnitts samt Rümpfen ihrer Methoden
-//   2 Mitglieder eines Typs (Felder, Eigenschaften, Methodenköpfe ohne Rumpf)
-//   3 Einträge der uses-Klauseln
-//   4 Anweisungen in Blöcken
-//   5 lokale Deklarationen einer Routine
-// Ob ein Schritt gelingt, entscheidet allein die Prüfung des Aufrufers; die Auswahl hier ist nur ein Vorschlag.
+﻿/// <summary>Bereiche einer Unit, die beim Verkleinern zum Minimalfall wegfallen können (#2604), in Stufen von groß nach
+/// klein.</summary>
+/// <remarks>
+/// Was sich aus einer Unit entfernen lässt (#2604, Stufe Reduce): Bereiche des Syntaxbaums, die für sich wegfallen
+/// können. Ein Schritt kann mehrere Bereiche haben, die zusammen wegfallen müssen (die Deklaration einer Methode und
+/// ihr Rumpf, ein Typ und die Rümpfe seiner Methoden). Stufen, große Schritte zuerst:
+///   0 Abschnitte (type, const, var), Routinen samt Deklaration, initialization und finalization
+///   1 einzelne Deklarationen eines Abschnitts samt Rümpfen ihrer Methoden
+///   2 Mitglieder eines Typs (Felder, Eigenschaften, Methodenköpfe ohne Rumpf)
+///   3 Einträge der uses-Klauseln
+///   4 Anweisungen in Blöcken
+///   5 lokale Deklarationen einer Routine
+/// Ob ein Schritt gelingt, entscheidet allein die Prüfung des Aufrufers; die Auswahl hier ist nur ein
+/// Vorschlag.</remarks>
+unit Atlas.Common.Findings.MinimalCase.Candidates;
 
 interface
 
@@ -21,8 +24,12 @@ type
   TMinimalCaseRange = record
     StartOffset: Integer;
     EndOffset: Integer;
+    /// <summary>Bereich von AStartOffset bis vor AEndOffset (Offsets ab 0).</summary>
     class function Make(AStartOffset, AEndOffset: Integer): TMinimalCaseRange; static;
+    /// <summary>Zahl der Zeichen im Bereich (EndOffset - StartOffset).</summary>
     function Length: Integer;
+    /// <summary>True, wenn sich die beiden halboffenen Bereiche überschneiden; bloßes Aneinanderstoßen zählt
+    /// nicht.</summary>
     function Overlaps(const AOther: TMinimalCaseRange): Boolean;
   end;
 
@@ -32,7 +39,9 @@ type
     Level: Integer;
     /// <summary>Summe der Längen der Bereiche.</summary>
     function Size: Integer;
+    /// <summary>True, wenn AOffset in einem der Bereiche des Schritts liegt (Ende ausgeschlossen).</summary>
     function Contains(AOffset: Integer): Boolean;
+    /// <summary>True, wenn ein Bereich des Schritts einen der Bereiche ARanges überschneidet.</summary>
     function Overlaps(const ARanges: TArray<TMinimalCaseRange>): Boolean;
   end;
 
