@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Help.Shell.Profile;
-
-// Abschnitt „Doku“ des Reiters „Atlas“ unter dem Editor (#2654) zusammensetzen und über den Scope des Moduls
-// anmelden: Anfragen über TAtlasIdeHost.RunRequestAsync mit diesem Scope (Antwort im Hauptthread, nach dem Abmelden
-// keine mehr, Regel 3); den Abschnitt löst der Scope beim Abmelden.
+﻿/// <summary>Setzt den Abschnitt „Doku“ des Reiters „Atlas“ unter dem Editor zusammen und meldet ihn an.</summary>
+/// <remarks>
+/// Abschnitt „Doku“ des Reiters „Atlas“ unter dem Editor (#2654) zusammensetzen und über den Scope des Moduls
+/// anmelden: Anfragen über TAtlasIdeHost.RunRequestAsync mit diesem Scope (Antwort im Hauptthread, nach dem Abmelden
+/// keine mehr, Regel 3); den Abschnitt löst der Scope beim Abmelden.</remarks>
+unit Atlas.IDE.Help.Shell.Profile;
 
 interface
 

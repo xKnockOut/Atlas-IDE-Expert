@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Atlas-Doku“ (#2430) auf Deutsch und Englisch: Fenster, Befehle, Menüeinträge und
-// Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Atlas-Doku“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Atlas-Doku“ (#2430) auf Deutsch und Englisch: Fenster, Befehle, Menüeinträge und
+/// Einstellungen. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.Texts;
 
 interface
 
@@ -19,6 +20,7 @@ type
 
   TAtlasDocBrowserStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache von Base.</summary>
     class function Text(AId: TAtlasDocBrowserTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasDocBrowserTextId; const AArgs: array of const): string; static;

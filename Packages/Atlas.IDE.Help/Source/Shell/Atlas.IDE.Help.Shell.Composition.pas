@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Help.Shell.Composition;
-
-// Modul Hilfe (#1886): einzige Unit, die F1 zu Atlas-Elementen beantwortet. Sie meldet in ihrer
-// Initialisierung das Modul „atlas.help“ (Modulschalter help) bei der Registry von Base an und stellt über dessen
-// Scope die Modulklasse (Atlas.IDE.Help.Adapters.Module) als IAtlasHelpProvider und IAtlasKeySource bereit,
-// dazu den Abschnitt „Allgemein“ im Optionsdialog (help.enabled, help.source, help.docBrowser*).
-// Das Fenster „Atlas-Doku“ (#2430) ist der Teil DocBrowser der Feature-Tabelle: Befehle Atlas.DocBrowser und
-// Atlas.DocBrowserHere (Palette, Ansicht › Atlas, Kontextmenü des Editors), Einstellungen, Thema und gespeicherte
-// Dateien gehen über die Modulklasse an den Dienst (Atlas.IDE.Help.DocBrowser.Hosting.Service). Anfragen an den Server
-// laufen über TAtlasIdeHost und erreichen das Modul nur, solange es angemeldet ist (Regel 3); „Doku anlegen“ fügt
-// über IAtlasCodeEdits von Base ein.
-// dazu den Abschnitt „Allgemein“ im Optionsdialog (help.enabled, help.source) und den Abschnitt „Doku“ des Reiters
-// „Atlas“ unter dem Editor (#2654, Atlas.IDE.Help.Shell.Profile).
-// Ist das Modul aus, liefert Base die Beiträge nicht mehr; F1 verhält sich dann wie ohne Atlas. Abmelden in der
-// Finalisierung, solange Base läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich das Modul nicht
-// an (Regel 7).
+﻿/// <summary>Modul Hilfe: meldet „atlas.help“ bei Base an und stellt F1, Fenster „Atlas-Doku“ und Einstellungen
+/// bereit.</summary>
+/// <remarks>
+/// Modul Hilfe (#1886): einzige Unit, die F1 zu Atlas-Elementen beantwortet. Sie meldet in ihrer
+/// Initialisierung das Modul „atlas.help“ (Modulschalter help) bei der Registry von Base an und stellt über dessen
+/// Scope die Modulklasse (Atlas.IDE.Help.Adapters.Module) als IAtlasHelpProvider und IAtlasKeySource bereit,
+/// dazu den Abschnitt „Allgemein“ im Optionsdialog (help.enabled, help.source, help.docBrowser*).
+/// Das Fenster „Atlas-Doku“ (#2430) ist der Teil DocBrowser der Feature-Tabelle: Befehle Atlas.DocBrowser und
+/// Atlas.DocBrowserHere (Palette, Ansicht › Atlas, Kontextmenü des Editors), Einstellungen, Thema und gespeicherte
+/// Dateien gehen über die Modulklasse an den Dienst (Atlas.IDE.Help.DocBrowser.Hosting.Service). Anfragen an den Server
+/// laufen über TAtlasIdeHost und erreichen das Modul nur, solange es angemeldet ist (Regel 3); „Doku anlegen“ fügt
+/// über IAtlasCodeEdits von Base ein.
+/// dazu den Abschnitt „Allgemein“ im Optionsdialog (help.enabled, help.source) und den Abschnitt „Doku“ des Reiters
+/// „Atlas“ unter dem Editor (#2654, Atlas.IDE.Help.Shell.Profile).
+/// Ist das Modul aus, liefert Base die Beiträge nicht mehr; F1 verhält sich dann wie ohne Atlas. Abmelden in der
+/// Finalisierung, solange Base läuft (Regel 5); passt die Vertragsversion von Base nicht, meldet sich das Modul nicht
+/// an (Regel 7).</remarks>
+unit Atlas.IDE.Help.Shell.Composition;
 
 interface
 

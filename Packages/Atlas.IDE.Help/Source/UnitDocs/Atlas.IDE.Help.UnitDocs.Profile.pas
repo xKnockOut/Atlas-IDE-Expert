@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Help.UnitDocs.Profile;
-
-// Abschnitt „Doku“ des Reiters „Atlas“ (#2654), ohne VCL und OTA: aus der Antwort von atlas/docPage {unit} (#2429)
-// je Typ und freier Routine eine Zeile mit Art; ohne Kurzdoku mit Hinweiszeichen und „ohne Doku“. Darüber „n von m
-// dokumentiert“. Doppelklick springt an die Deklaration. Kennt der Server die Unit nicht oder antwortet er nicht,
-// steht dort ein Hinweis.
+﻿/// <summary>Abschnitt „Doku“ des Reiters „Atlas“ ohne VCL und OTA: Typen und Routinen der Unit mit ihrer
+/// Kurzdoku.</summary>
+/// <remarks>
+/// Abschnitt „Doku“ des Reiters „Atlas“ (#2654), ohne VCL und OTA: aus der Antwort von atlas/docPage {unit} (#2429)
+/// je Typ und freier Routine eine Zeile mit Art; ohne Kurzdoku mit Hinweiszeichen und „ohne Doku“. Darüber „n von m
+/// dokumentiert“. Doppelklick springt an die Deklaration. Kennt der Server die Unit nicht oder antwortet er nicht,
+/// steht dort ein Hinweis.</remarks>
+unit Atlas.IDE.Help.UnitDocs.Profile;
 
 interface
 

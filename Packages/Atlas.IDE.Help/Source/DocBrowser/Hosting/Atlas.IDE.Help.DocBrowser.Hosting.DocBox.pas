@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.DocBox;
-
-// Rechte Seite des Fensters „Atlas-Doku“ (#2430): gesetzte Doku wie im Hover (TAtlasDocView) in voller Breite, mit
-// Mausrad und Bildtasten zu rollen, Links (Verweise und Adressen) per Klick, Auswahl mit Strg+C. Ohne Doku steht ein
-// Leertext da. Anders als die Doku-Box des Trackers wächst sie nicht mit dem Text, sondern rollt (Einzellösung).
+﻿/// <summary>Rechte Seite des Fensters „Atlas-Doku“: rollbare Doku-Ansicht mit Verweisen und Auswahl.</summary>
+/// <remarks>
+/// Rechte Seite des Fensters „Atlas-Doku“ (#2430): gesetzte Doku wie im Hover (TAtlasDocView) in voller Breite, mit
+/// Mausrad und Bildtasten zu rollen, Links (Verweise und Adressen) per Klick, Auswahl mit Strg+C. Ohne Doku steht ein
+/// Leertext da. Anders als die Doku-Box des Trackers wächst sie nicht mit dem Text, sondern rollt (Einzellösung).
+/// </remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.DocBox;
 
 interface
 
@@ -30,7 +32,10 @@ type
     FEmptyText: string;
     FOnReference: TProc<TAtlasDocTarget>;
     FOnUrl: TProc<string>;
+    /// <summary>Setzt die Doku für die aktuelle Breite neu (Zeilenumbruch) und zeichnet neu.</summary>
     procedure Rebuild;
+    /// <summary>Will die Pfeil- und Bildtasten selbst, damit sie den Inhalt rollen statt den Fokus zu
+    /// wechseln.</summary>
     procedure WMGetDlgCode(var AMessage: TWMGetDlgCode); message WM_GETDLGCODE;
   protected
     procedure Paint; override;
@@ -49,9 +54,13 @@ type
     procedure SetDoc(const ADoc: TAtlasDoc; const ASignature: TAtlasDocSignature);
     /// <summary>Keine Doku: Leertext zeigen.</summary>
     procedure ClearDoc;
+    /// <summary>Farben des Themas für Text, Verweise und Hintergrund; zeichnet neu.</summary>
     procedure SetColors(const AColors: TAtlasColors);
+    /// <summary>Ausgewählter Text als Klartext ('' ohne Auswahl), für Strg+C.</summary>
     function SelectedText: string;
+    /// <summary>Ansicht, die die Doku setzt und zeichnet; gehört der Box.</summary>
     property View: TAtlasDocView read FView;
+    /// <summary>Text ohne Doku, etwa „Kein Element gewählt“.</summary>
     property EmptyText: string read FEmptyText write FEmptyText;
     /// <summary>Klick auf einen Verweis (Lauf Ref mit Fundort).</summary>
     property OnReference: TProc<TAtlasDocTarget> read FOnReference write FOnReference;

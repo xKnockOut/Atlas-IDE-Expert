@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.Window;
-
-// Andockbares Fenster „Atlas-Doku“ (#2430): verankerbar wie die
-// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasDocBrowserFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeDocBrowser ihn
-// verdrahtet und füllt. Vorgabeplatz ist rechts: Beim allerersten Anlegen
-// dockt das Fenster als Reiter neben der Projektverwaltung an (Entscheidung in
-// TAtlasIdeDockWindow.PresentBesideProjectManager, gemerkt in DocBrowserWindowPlaced); danach
-// stellt die IDE die Lage aus ihrem Desktop wieder her.
+﻿/// <summary>Andockbares Fenster „Atlas-Doku“ mit dem Frame TAtlasDocBrowserFrame.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Doku“ (#2430): verankerbar wie die
+/// Lesezeichen (#622) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasDocBrowserFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit TAtlasIdeDocBrowser ihn
+/// verdrahtet und füllt. Vorgabeplatz ist rechts: Beim allerersten Anlegen
+/// dockt das Fenster als Reiter neben der Projektverwaltung an (Entscheidung in
+/// TAtlasIdeDockWindow.PresentBesideProjectManager, gemerkt in DocBrowserWindowPlaced); danach
+/// stellt die IDE die Lage aus ihrem Desktop wieder her.</remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.Window;
 
 interface
 
@@ -27,12 +28,17 @@ type
     class function Show: TAtlasDocBrowserFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasDocBrowserFrame; static;
+    /// <summary>Ist das Fenster erzeugt und sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Blendet das Fenster aus, ohne es freizugeben.</summary>
     class procedure Hide; static;
+    /// <summary>Überträgt das IDE-Thema auf Fenster und Frame.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Löst OnFrame und gibt das Fenster frei, sofern die IDE es nicht schon zerstört hat (beim Abmelden des
+    /// Dienstes).</summary>
     class procedure Release; static;
   end;
 

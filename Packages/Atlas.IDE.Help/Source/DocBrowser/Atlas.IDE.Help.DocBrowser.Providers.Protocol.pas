@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Providers.Protocol;
-
-// IAtlasDocBrowserProtocol (#2430) über TAtlasDocAnswers und TAtlasDocEditorPlace: So baut das Fenster
-// „Atlas-Doku“ Parameter, liest Antworten und findet die Seite zur Stelle im Editor, ohne die Logik selbst
-// einzubinden. Erzeugt von der Shell.
+﻿/// <summary>IAtlasDocBrowserProtocol über TAtlasDocAnswers und TAtlasDocEditorPlace, von der Shell erzeugt.</summary>
+/// <remarks>
+/// IAtlasDocBrowserProtocol (#2430) über TAtlasDocAnswers und TAtlasDocEditorPlace: So baut das Fenster
+/// „Atlas-Doku“ Parameter, liest Antworten und findet die Seite zur Stelle im Editor, ohne die Logik selbst
+/// einzubinden. Erzeugt von der Shell.</remarks>
+unit Atlas.IDE.Help.DocBrowser.Providers.Protocol;
 
 interface
 
@@ -12,14 +13,23 @@ uses
 type
   TAtlasDocBrowserProtocol = class(TInterfacedObject, IAtlasDocBrowserProtocol)
   public
+    /// <inheritdoc/>
     function TreeParams(const AVisibility, AExpectedProject: string): string;
+    /// <inheritdoc/>
     function PageParams(const AAddress: TAtlasDocAddress; const AVisibility: string): string;
+    /// <inheritdoc/>
     function SearchParams(const AQuery: string; ALimit: Integer; const AVisibility: string): string;
+    /// <inheritdoc/>
     function ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean;
+    /// <inheritdoc/>
     function ParsePage(const AAnswer: string; out APage: TAtlasDocPage): Boolean;
+    /// <inheritdoc/>
     function ParseSearch(const AAnswer: string; out AResult: TAtlasDocSearchResult): Boolean;
+    /// <inheritdoc/>
     function ParseServeUrl(const AAnswer: string; out AUrl: string): Boolean;
+    /// <inheritdoc/>
     function PageUrl(const ABase: string; const AAddress: TAtlasDocAddress): string;
+    /// <inheritdoc/>
     function AddressAt(const ALines: TArray<string>; ALine: Integer; const AFileName: string): TAtlasDocAddress;
   end;
 

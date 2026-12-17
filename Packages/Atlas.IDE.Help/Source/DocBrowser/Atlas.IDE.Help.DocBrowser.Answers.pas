@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Answers;
-
-// Parameter und Antworten der Anfragen des Fensters „Atlas-Doku“ (#2430): atlas/docTree, atlas/docPage,
-// atlas/docSearch und atlas/docServe (#2429). Liest das JSON in die Records des Vertrags und baut die Adresse einer
-// Seite in den Webseiten des Doku-Browsers (/doc/Unit/Typ/Mitglied).
+﻿/// <summary>Parameter und Antworten der Doku-Anfragen des Fensters „Atlas-Doku“ (Baum, Seite, Suche,
+/// Webadresse).</summary>
+/// <remarks>
+/// Parameter und Antworten der Anfragen des Fensters „Atlas-Doku“ (#2430): atlas/docTree, atlas/docPage,
+/// atlas/docSearch und atlas/docServe (#2429). Liest das JSON in die Records des Vertrags und baut die Adresse einer
+/// Seite in den Webseiten des Doku-Browsers (/doc/Unit/Typ/Mitglied).</remarks>
+unit Atlas.IDE.Help.DocBrowser.Answers;
 
 interface
 
@@ -19,10 +21,18 @@ type
     class function PageParams(const AAddress: TAtlasDocAddress; const AVisibility: string): string; static;
     /// <summary>{"query", "limit", "visibility"}.</summary>
     class function SearchParams(const AQuery: string; ALimit: Integer; const AVisibility: string): string; static;
+    /// <summary>Liest die Antwort von atlas/docTree in ATree; False, wenn AAnswer kein gültiges JSON mit Baum
+    /// ist.</summary>
     class function ParseTree(const AAnswer: string; out ATree: TAtlasDocTreeInfo): Boolean; static;
+    /// <summary>Liest die Antwort von atlas/docPage in APage; False, wenn AAnswer keine Seite enthält.</summary>
     class function ParsePage(const AAnswer: string; out APage: TAtlasDocPage): Boolean; static;
+    /// <summary>Liest die Antwort von atlas/docSearch in AResult; False, wenn AAnswer keine Trefferliste
+    /// enthält.</summary>
     class function ParseSearch(const AAnswer: string; out AResult: TAtlasDocSearchResult): Boolean; static;
+    /// <summary>Liest die Adresse des Doku-Webservers aus der Antwort von atlas/docServe; False ohne Adresse.</summary>
     class function ParseServeUrl(const AAnswer: string; out AUrl: string): Boolean; static;
+    /// <summary>Adresse der Seite AAddress auf dem Doku-Webserver ABase (/doc/Unit/Typ/Mitglied); ohne Unit nur ABase
+    /// mit Schrägstrich.</summary>
     class function PageUrl(const ABase: string; const AAddress: TAtlasDocAddress): string; static;
   end;
 

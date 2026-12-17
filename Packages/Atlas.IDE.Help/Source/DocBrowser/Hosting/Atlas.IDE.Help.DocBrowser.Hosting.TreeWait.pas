@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.TreeWait;
-
-// Frist des Fensters „Atlas-Doku“ für den Baum (#114): Antwortet der Server "pending" oder mit einem Baum ohne das
-// aktive Projekt, wartet das Fenster höchstens cDeadlineMs (an der Uhr gemessen, ab der ersten solchen Antwort nach
-// einem Projektwechsel bzw. nach dem letzten passenden Baum). Danach meldet es, dass der Server das Projekt nicht
-// kennt, und fragt im Abstand cSlowPollMs weiter. Ohne VCL; die Uhr reicht der Aufrufer herein (Tests).
+﻿/// <summary>Frist, wie lange das Fenster „Atlas-Doku“ auf den Baum des aktiven Projekts wartet.</summary>
+/// <remarks>
+/// Frist des Fensters „Atlas-Doku“ für den Baum (#114): Antwortet der Server "pending" oder mit einem Baum ohne das
+/// aktive Projekt, wartet das Fenster höchstens cDeadlineMs (an der Uhr gemessen, ab der ersten solchen Antwort nach
+/// einem Projektwechsel bzw. nach dem letzten passenden Baum). Danach meldet es, dass der Server das Projekt nicht
+/// kennt, und fragt im Abstand cSlowPollMs weiter. Ohne VCL; die Uhr reicht der Aufrufer herein (Tests).</remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.TreeWait;
 
 interface
 

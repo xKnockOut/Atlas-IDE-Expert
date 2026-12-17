@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.Frame;
-
-// Inhalt des Fensters „Atlas-Doku“ (#2430), reine VCL, nach Variante A des Issues: oben eine fließende Leiste mit
-// ◀ ▶ (Verlauf), „Zur Quelle“, „Doku anlegen“, „Im Browser öffnen“, „Nur undokumentiert“ und „Mit Editor
-// verknüpfen“; darunter eine Meldungszeile (nur mit Meldung), links das Suchfeld mit ✕ und darunter der Baum
-// Unit › Typ › Mitglied mit Abdeckung je Unit (undokumentierte Einträge grau; beide so breit wie die linke Seite und
-// mit dem Teiler verschiebbar), rechts die gesetzte Doku (TAtlasDocBrowserBox); unten Status- und Tastenzeile. Was
-// geschieht, entscheidet der Dienst (Hosting.Service) über die Handler; der Frame zeigt nur.
-// Ist das Suchfeld gefüllt, zeigt der Baum die Treffer flach; ✕ oder Esc leert es. Zurück und Vor auch mit den
-// Maustasten 4/5 (WM_APPCOMMAND) und Alt+←/→. „Nach Ordnern“ (#3885) neben „Nur undokumentiert“ schaltet auf die
-// Ordneransicht (ShowLayout); gekürzte Unit-Namen zeigen den vollen Namen im Tooltip. Die DFM ist leer, aufgebaut
-// wird im Code; der Baum braucht ein Fenster, darum hält der Frame seine Knoten selbst und füllt in CreateWnd nach.
+﻿/// <summary>Inhalt des Fensters „Atlas-Doku“ (reine VCL): Leiste, Suchfeld, Baum und Doku-Box.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Doku“ (#2430), reine VCL, nach Variante A des Issues: oben eine fließende Leiste mit
+/// ◀ ▶ (Verlauf), „Zur Quelle“, „Doku anlegen“, „Im Browser öffnen“, „Nur undokumentiert“ und „Mit Editor
+/// verknüpfen“; darunter eine Meldungszeile (nur mit Meldung), links das Suchfeld mit ✕ und darunter der Baum
+/// Unit › Typ › Mitglied mit Abdeckung je Unit (undokumentierte Einträge grau; beide so breit wie die linke Seite und
+/// mit dem Teiler verschiebbar), rechts die gesetzte Doku (TAtlasDocBrowserBox); unten Status- und Tastenzeile. Was
+/// geschieht, entscheidet der Dienst (Hosting.Service) über die Handler; der Frame zeigt nur.
+/// Ist das Suchfeld gefüllt, zeigt der Baum die Treffer flach; ✕ oder Esc leert es. Zurück und Vor auch mit den
+/// Maustasten 4/5 (WM_APPCOMMAND) und Alt+←/→. „Nach Ordnern“ (#3885) neben „Nur undokumentiert“ schaltet auf die
+/// Ordneransicht (ShowLayout); gekürzte Unit-Namen zeigen den vollen Namen im Tooltip. Die DFM ist leer, aufgebaut
+/// wird im Code; der Baum braucht ein Fenster, darum hält der Frame seine Knoten selbst und füllt in CreateWnd nach.
+/// </remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.Frame;
 
 interface
 
@@ -75,25 +77,47 @@ type
     private
       FFrame: TAtlasDocBrowserFrame;
     public
+      /// <summary>Ereignisse für die Steuerelemente von AFrame; AFrame besitzt das Objekt.</summary>
       constructor Create(AFrame: TAtlasDocBrowserFrame); reintroduce;
+      /// <summary>Klick auf ◀: OnBack (eine Seite zurück im Verlauf).</summary>
       procedure BackClick(Sender: TObject);
+      /// <summary>Klick auf ▶: OnForward (eine Seite vor im Verlauf).</summary>
       procedure ForwardClick(Sender: TObject);
+      /// <summary>„Zur Quelle“: OnOpenSource mit der gewählten Adresse; ohne Auswahl nichts.</summary>
       procedure SourceClick(Sender: TObject);
+      /// <summary>„Doku anlegen“: OnCreateDoc.</summary>
       procedure CreateDocClick(Sender: TObject);
+      /// <summary>„Im Browser öffnen“: OnOpenBrowser.</summary>
       procedure BrowserClick(Sender: TObject);
+      /// <summary>„Nur undokumentiert“ umgeschaltet: OnFilterChanged, nicht während das Frame selbst setzt.</summary>
       procedure FilterClick(Sender: TObject);
+      /// <summary>„Mit Editor verknüpfen“ umgeschaltet: OnLinkChanged, nicht während das Frame selbst setzt.</summary>
       procedure LinkClick(Sender: TObject);
+      /// <summary>Suchtext geändert: zeigt ✕ und startet den Zeitgeber neu, damit erst nach einer kurzen Pause gesucht
+      /// wird.</summary>
       procedure SearchChange(Sender: TObject);
+      /// <summary>✕ leert das Suchfeld, sucht sofort und setzt den Fokus zurück ins Feld.</summary>
       procedure ClearSearchClick(Sender: TObject);
+      /// <summary>Pause nach der letzten Taste abgelaufen: OnSearch mit dem Suchtext.</summary>
       procedure SearchTimer(Sender: TObject);
+      /// <summary>Tasten im Suchfeld: Alt+←/→ Verlauf, Eingabe sucht sofort, Esc leert, ↓ springt in den
+      /// Baum.</summary>
       procedure SearchKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+      /// <summary>Neuer Knoten gewählt: merkt den Schlüssel und meldet OnSelect, nicht während das Frame selbst
+      /// setzt.</summary>
       procedure TreeChange(Sender: TObject; Node: TTreeNode);
+      /// <summary>Hält einen Knoten ohne geladene Kinder zu und fordert die Seite über OnExpand an.</summary>
       procedure TreeExpanding(Sender: TObject; Node: TTreeNode; var AllowExpansion: Boolean);
+      /// <summary>Doppelklick im Baum springt wie „Zur Quelle“ an die Deklaration.</summary>
       procedure TreeDblClick(Sender: TObject);
+      /// <summary>Tooltip mit dem vollen Unit-Namen über gekürzten Units der Ordneransicht.</summary>
       procedure TreeMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+      /// <summary>Tasten im Baum: Alt+←/→ Verlauf, Eingabe wie „Zur Quelle“.</summary>
       procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+      /// <summary>Zeichnet undokumentierte Einträge grau und die Auswahl in den Farben des Themas.</summary>
       procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
         var DefaultDraw: Boolean);
+      /// <summary>Alt+←/→ in der Doku-Box blättern im Verlauf.</summary>
       procedure BoxKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     end;
   private
@@ -106,12 +130,22 @@ type
     FChildren: TDictionary<string, TArray<TAtlasDocNode>>;
     FSelectedKey: string;
     FUpdating: Boolean;
+    /// <summary>Maustasten 4 und 5 (WM_APPCOMMAND Zurück/Vor) blättern im Verlauf.</summary>
     procedure WMAppCommand(var AMessage: TMessage); message WM_APPCOMMAND;
+    /// <summary>Neuer Baumknoten für ANode unter AParent (nil = Wurzel); Data ist die Nummer in FNodes.</summary>
     function AddNode(AParent: TTreeNode; const ANode: TAtlasDocNode): TTreeNode;
+    /// <summary>Hängt die geladenen Kinder zum Schlüssel AKey rekursiv unter AParent; ohne geladene Kinder
+    /// nichts.</summary>
     procedure AddChildren(AParent: TTreeNode; const AKey: string);
+    /// <summary>Baumknoten zu AAddress; nil, wenn er nicht im Baum steht.</summary>
     function FindNode(const AAddress: TAtlasDocAddress): TTreeNode;
+    /// <summary>Baut den Baum aus FRoots und FChildren neu; Aufklappzustand, oberster Knoten und Auswahl
+    /// bleiben.</summary>
     procedure Rebuild;
+    /// <summary>Ersetzt die Kinder von AParent durch die geladenen; Aufklappzustand und Auswahl darunter
+    /// bleiben.</summary>
     procedure ReplaceChildren(AParent: TTreeNode);
+    /// <summary>Knoten zum Baumknoten ATreeNode; bei nil ein leerer Knoten, der als dokumentiert gilt.</summary>
     function NodeOf(ATreeNode: TTreeNode): TAtlasDocNode;
     /// <summary>Alt+←/→ (Verlauf); True, wenn behandelt.</summary>
     function HistoryKey(AKey: Word; AShift: TShiftState): Boolean;
@@ -132,26 +166,38 @@ type
     procedure ForgetChildren;
     /// <summary>Knoten zu AAddress wählen und den Weg dahin aufklappen, ohne OnSelect.</summary>
     procedure SelectAddress(const APath: TArray<TAtlasDocAddress>);
+    /// <summary>Adresse des gewählten Knotens; leer ohne Auswahl.</summary>
     function SelectedAddress: TAtlasDocAddress;
+    /// <summary>Zeigt ADoc in der Doku-Box; ASignature ordnet die Parameter.</summary>
     procedure ShowDoc(const ADoc: TAtlasDoc; const ASignature: TAtlasDocSignature);
+    /// <summary>Leert die Doku-Box und zeigt AText als Leertext.</summary>
     procedure ShowEmpty(const AText: string);
     /// <summary>Meldung über dem Baum; '' blendet sie aus.</summary>
     procedure SetMessage(const AText: string);
+    /// <summary>Zeile unter dem Baum (Abdeckung, Anzahl); '' leert sie.</summary>
     procedure SetStatus(const AText: string);
+    /// <summary>Schaltet die Knöpfe der Leiste nach dem Zustand von Verlauf und Auswahl frei.</summary>
     procedure SetCommands(ACanBack, ACanForward, AHasSource, ACanCreateDoc, ACanBrowse: Boolean);
+    /// <summary>Farben des IDE-Themas für Baum, Suchfeld, Leiste und Doku-Box.</summary>
     procedure ApplyTheme;
+    /// <summary>Suchtext ohne Leerzeichen am Rand.</summary>
     function SearchText: string;
     /// <summary>Schalter setzen, ohne OnFilterChanged bzw. OnLinkChanged; AByFolder „Nach Ordnern“ (#3885).
     /// </summary>
     procedure SetOptions(AOnlyUndocumented, ALinkEditor, AByFolder: Boolean);
+    /// <summary>Ist „Nur undokumentiert“ gewählt?</summary>
     function OnlyUndocumented: Boolean;
     /// <summary>Ordneransicht gewählt; ausgeblendet (Leiste anpassen) gilt die flache Ansicht.</summary>
     function ByFolder: Boolean;
+    /// <summary>Ist „Mit Editor verknüpfen“ gewählt?</summary>
     function LinkWithEditor: Boolean;
     /// <summary>Handler setzen; Default(TAtlasDocBrowserHandlers) löst das Fenster vom Dienst.</summary>
     procedure SetHandlers(const AHandlers: TAtlasDocBrowserHandlers);
+    /// <summary>Suchfeld über dem Baum.</summary>
     property Search: TEdit read FParts.Search;
+    /// <summary>Baum Unit › Typ › Mitglied.</summary>
     property Tree: TTreeView read FParts.Tree;
+    /// <summary>Doku-Box rechts.</summary>
     property Box: TAtlasDocBrowserBox read FParts.Box;
   end;
 

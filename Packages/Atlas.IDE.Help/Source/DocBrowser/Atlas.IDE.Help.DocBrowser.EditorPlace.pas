@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Help.DocBrowser.EditorPlace;
-
-// „Mit Editor verknüpfen“ im Fenster „Atlas-Doku“ (#2430): ordnet die Stelle im Editor einer Seite zu, ohne den
-// Server zu fragen. Im implementation-Teil zählt der Kopf der Methode bzw. Routine über der Stelle
-// ("procedure TFoo.Bar" → TFoo.Bar), im interface-Teil die Deklaration in der Zeile (Mitglied eines Typs, Typ oder
-// Routine); sonst die Unit. Der Name der Unit steht in "unit X;", ohne ihn gilt der Dateiname.
+﻿/// <summary>Ordnet eine Stelle im Editor einer Seite des Fensters „Atlas-Doku“ zu, ohne den Server zu fragen.</summary>
+/// <remarks>
+/// „Mit Editor verknüpfen“ im Fenster „Atlas-Doku“ (#2430): ordnet die Stelle im Editor einer Seite zu, ohne den
+/// Server zu fragen. Im implementation-Teil zählt der Kopf der Methode bzw. Routine über der Stelle
+/// ("procedure TFoo.Bar" → TFoo.Bar), im interface-Teil die Deklaration in der Zeile (Mitglied eines Typs, Typ oder
+/// Routine); sonst die Unit. Der Name der Unit steht in "unit X;", ohne ihn gilt der Dateiname.</remarks>
+unit Atlas.IDE.Help.DocBrowser.EditorPlace;
 
 interface
 

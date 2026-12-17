@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Help.Topics.Pages;
-
-// Öffnet die Seite einer Hilfe (#1886, Modul Hilfe) im Browser: Ziel aus Atlas.IDE.Help.Topics.Links in der Sprache der
-// IDE, Quelle nach help.source. Lokal (Ordner Doku neben dem Plugin) über eine kleine Weiterleitungsseite im
-// Temp-Ordner, weil Windows beim Öffnen einer lokalen Datei den Anker verliert; fehlt die lokale Doku, gilt die Doku
-// auf GitHub zum installierten Versionstag (einmal je Sitzung eine Meldung). Nur im Hauptthread verwenden.
-// Die Dienste von Base (Quelle der Hilfe, Meldungsansicht) setzt die Shell über Use.
+﻿/// <summary>Öffnet die Seite einer Hilfe im Browser, lokal oder auf GitHub; nur im Hauptthread.</summary>
+/// <remarks>
+/// Öffnet die Seite einer Hilfe (#1886, Modul Hilfe) im Browser: Ziel aus Atlas.IDE.Help.Topics.Links in der Sprache
+/// der IDE, Quelle nach help.source. Lokal (Ordner Doku neben dem Plugin) über eine kleine Weiterleitungsseite im
+/// Temp-Ordner, weil Windows beim Öffnen einer lokalen Datei den Anker verliert; fehlt die lokale Doku, gilt die Doku
+/// auf GitHub zum installierten Versionstag (einmal je Sitzung eine Meldung). Nur im Hauptthread verwenden.
+/// Die Dienste von Base (Quelle der Hilfe, Meldungsansicht) setzt die Shell über Use.</remarks>
+unit Atlas.IDE.Help.Topics.Pages;
 
 interface
 

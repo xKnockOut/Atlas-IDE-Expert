@@ -1,31 +1,33 @@
-﻿unit Atlas.IDE.Help.DocBrowser.Hosting.Service;
-
-// Fenster „Atlas-Doku“ (#2430) in der IDE:
-// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Atlas-Doku, Befehlspalette Atlas.DocBrowser) und lädt beim ersten
-//   Öffnen den Baum (atlas/docTree); ShowHere zeigt dazu die Seite zur Stelle im Editor („In Atlas-Doku zeigen“).
-//   Der Server rechnet den Baum im Hintergrund: Antwortet er "pending", bleibt „Doku wird geladen …“ stehen und der
-//   Dienst fragt nach cTreePollMs wieder; einen älteren Baum ("stale") zeigt er, solange noch keiner da ist, und
-//   fragt ebenso nach, bis der aktuelle kommt.
-// - Projektwechsel (TAtlasIdeOpenWatch.RegisterProjects): Baum, Seiten, Verlauf und gezeigte Seite gehören zum
-//   vorigen Projekt und fallen weg; das offene Fenster lädt den Baum neu. Bis der Server das neue Projekt geladen hat,
-//   liefert er noch den Baum der vorigen Projekte ("projects" ohne das aktive Projekt): Das Fenster zeigt ihn nicht,
-//   sondern fragt nach. Für "pending" und den fremden Baum gilt eine Frist an der Uhr (TAtlasDocTreeWait, etwa 30 s,
-//   #114): Danach meldet das Fenster, dass der Server das Projekt nicht kennt (mit Pfad; etwa wenn es nicht lädt,
-//   über SUBST/UNC oder eine Verknüpfung geöffnet ist), und fragt langsamer weiter, bis der Baum passt.
-// - Hat die Gruppe mehrere Projekte, stehen die Projekte oben und ihre Units darunter.
-// - „Nach Ordnern“ (#3885, gemerkt in ui.docBrowserByFolder) zeigt dazwischen die Ordner der Dateien mit summierter
-//   Abdeckung (TAtlasDocOutline.FolderLayout); Filter, Suche und „Mit Editor verknüpfen“ wirken in beiden Ansichten.
-// - Auswahl im Baum, Verweise der Doku, Treffer der Suche (atlas/docSearch) und Zurück/Vor laden die Seite
-//   (atlas/docPage) und zeigen sie rechts; Aufklappen lädt die Seite der Unit bzw. des Typs für die Kinder.
-//   Ein Verweis ohne Seite (fremder Typ) springt zur Quelle.
-// - „Zur Quelle“ und Doppelklick springen zur Deklaration; „Doku anlegen“ fügt das Gerüst nach /// ein, das der
-//   Server zur undokumentierten Deklaration liefert; „Im Browser öffnen“ startet die Webseiten (atlas/docServe) und
-//   öffnet die Seite dort.
-// - „Mit Editor verknüpfen“ (help.docBrowser.linkWithEditor) folgt der Schreibmarke; nach dem Speichern einer Datei
-//   lädt das Fenster Baum und Seite neu.
-// - help.docBrowser aus schließt das Fenster; help.docBrowser.visibility filtert die Mitglieder.
-// Den Server, die Schreibmarke und das Einfügen erreicht der Dienst über die Dienste der Shell (Install); Antworten
-// kommen im Hauptthread und nur, solange das Modul angemeldet ist. Nur im Hauptthread.
+﻿/// <summary>Dienst des Fensters „Atlas-Doku“ in der IDE: zeigt das Fenster und verbindet Ansicht, Server und
+/// Editor.</summary>
+/// <remarks>
+/// Fenster „Atlas-Doku“ (#2430) in der IDE:
+/// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Atlas-Doku, Befehlspalette Atlas.DocBrowser) und lädt beim ersten
+///   Öffnen den Baum (atlas/docTree); ShowHere zeigt dazu die Seite zur Stelle im Editor („In Atlas-Doku zeigen“).
+///   Der Server rechnet den Baum im Hintergrund: Antwortet er "pending", bleibt „Doku wird geladen …“ stehen und der
+///   Dienst fragt nach cTreePollMs wieder; einen älteren Baum ("stale") zeigt er, solange noch keiner da ist, und
+///   fragt ebenso nach, bis der aktuelle kommt.
+/// - Projektwechsel (TAtlasIdeOpenWatch.RegisterProjects): Baum, Seiten, Verlauf und gezeigte Seite gehören zum
+///   vorigen Projekt und fallen weg; das offene Fenster lädt den Baum neu. Bis der Server das neue Projekt geladen hat,
+///   liefert er noch den Baum der vorigen Projekte ("projects" ohne das aktive Projekt): Das Fenster zeigt ihn nicht,
+///   sondern fragt nach. Für "pending" und den fremden Baum gilt eine Frist an der Uhr (TAtlasDocTreeWait, etwa 30 s,
+///   #114): Danach meldet das Fenster, dass der Server das Projekt nicht kennt (mit Pfad; etwa wenn es nicht lädt,
+///   über SUBST/UNC oder eine Verknüpfung geöffnet ist), und fragt langsamer weiter, bis der Baum passt.
+/// - Hat die Gruppe mehrere Projekte, stehen die Projekte oben und ihre Units darunter.
+/// - „Nach Ordnern“ (#3885, gemerkt in ui.docBrowserByFolder) zeigt dazwischen die Ordner der Dateien mit summierter
+///   Abdeckung (TAtlasDocOutline.FolderLayout); Filter, Suche und „Mit Editor verknüpfen“ wirken in beiden Ansichten.
+/// - Auswahl im Baum, Verweise der Doku, Treffer der Suche (atlas/docSearch) und Zurück/Vor laden die Seite
+///   (atlas/docPage) und zeigen sie rechts; Aufklappen lädt die Seite der Unit bzw. des Typs für die Kinder.
+///   Ein Verweis ohne Seite (fremder Typ) springt zur Quelle.
+/// - „Zur Quelle“ und Doppelklick springen zur Deklaration; „Doku anlegen“ fügt das Gerüst nach /// ein, das der
+///   Server zur undokumentierten Deklaration liefert; „Im Browser öffnen“ startet die Webseiten (atlas/docServe) und
+///   öffnet die Seite dort.
+/// - „Mit Editor verknüpfen“ (help.docBrowser.linkWithEditor) folgt der Schreibmarke; nach dem Speichern einer Datei
+///   lädt das Fenster Baum und Seite neu.
+/// - help.docBrowser aus schließt das Fenster; help.docBrowser.visibility filtert die Mitglieder.
+/// Den Server, die Schreibmarke und das Einfügen erreicht der Dienst über die Dienste der Shell (Install); Antworten
+/// kommen im Hauptthread und nur, solange das Modul angemeldet ist. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Help.DocBrowser.Hosting.Service;
 
 interface
 
@@ -58,16 +60,25 @@ type
     /// <summary>Zählt Install hoch; Antworten eines früheren Diensts fallen weg.</summary>
     FGeneration: Integer;
   public
+    /// <summary>Meldet den Dienst mit den Diensten AServices der Shell an; erst danach zeigt ShowWindow
+    /// etwas.</summary>
     class procedure Install(const AServices: TAtlasDocBrowserServices); static;
+    /// <summary>Meldet den Dienst ab und gibt Zustand und Fenster frei; Antworten laufender Anfragen
+    /// verfallen.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange help.docBrowser aus ist.</summary>
     class procedure ShowWindow; static;
     /// <summary>Fenster zeigen und die Seite zur Schreibmarke wählen.</summary>
     class procedure ShowHere; static;
+    /// <summary>Übernimmt geänderte Einstellungen help.docBrowser*; ist das Fenster abgeschaltet, wird es
+    /// ausgeblendet.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Überträgt ein neues IDE-Thema auf das offene Fenster.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Gespeichert: Baum und Seite neu laden, solange das Fenster offen ist.</summary>
     class procedure FileSaved(const AFileName: string); static;
+    /// <summary>Ist das Fenster eingeschaltet: Einstellung help.docBrowser an und die Funktion nicht über den Schutz
+    /// abgeschaltet?</summary>
     class function Enabled: Boolean; static;
   end;
 
