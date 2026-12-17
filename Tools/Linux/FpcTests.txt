@@ -85,6 +85,7 @@ Atlas.Common.Semantics.DocLoader.Tests
 Atlas.Common.Semantics.EnclosingTypes.Tests
 Atlas.Common.Semantics.ExpressionTypes.Tests
 Atlas.Common.Semantics.GenericLists.Tests
+Atlas.Common.Semantics.Hierarchies.Tests
 Atlas.Common.Semantics.IfCase.Tests
 Atlas.Common.Semantics.Impact.Forms.Tests
 Atlas.Common.Semantics.Impact.Tests
@@ -2434,6 +2435,7 @@ Rules.Providers.MinimalCase.Tests
 
 # Testwerkzeuge (Tests/Support)
 Atlas.Tests.Benchmark.Tests
+Atlas.Tests.StringAsserts.Tests
 Atlas.Common.RuntimeFiles.Locations.Tests
 Core.RuntimeFiles.Tests
 Lsp.RuntimeFiles.Tests
