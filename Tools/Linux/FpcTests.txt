@@ -1245,6 +1245,7 @@ Mcp.Tools.FileFormat.Tests
 Mcp.Tools.Tests
 Mcp.Tools.BreakingCommit.Tests
 Mcp.Tools.MergeRisks.Tests
+Mcp.Tools.TestCoverage.Tests
 Core.Linter.DocCoverage.Tests
 Core.Sbom.Tests
 Core.Sbom.Libraries.Tests
@@ -1259,6 +1260,7 @@ Core.MergeRisks.Tests
 Core.Linter.LeakGaps.Tests
 Core.Linter.RuleGaps.Tests
 Core.Linter.ResolveAddress.Tests
+Core.Linter.TestCoverage.Tests
 Core.Linter.IndexCoverage.Tests
 Core.Linter.IndexVerify.Tests
 Core.Linter.FindingsCache.Tests
@@ -1521,6 +1523,8 @@ Rules.Builtin.Testing.TestCases.Tests
 Atlas.Common.Testing.TestCaseTable.Tests
 Atlas.Common.Testing.TestCaseTrivia.Tests
 Atlas.Common.Testing.Branches.Tests
+Atlas.Common.Testing.Coverage.Tests
+Atlas.Common.Testing.Coverage.Report.Tests
 Rules.Builtin.Testing.Tests
 Rules.Builtin.TrivialAccessor.Tests
 Rules.Builtin.TypeDeclarations.Scan.Tests
@@ -1869,6 +1873,15 @@ Atlas.IDE.Debugger.Debug.CallStackView.Tests
 Atlas.IDE.Debugger.Debug.Composition.Tests
 Atlas.IDE.Debugger.Debug.Composition.Session.Tests
 Atlas.IDE.Debugger.Debug.Composition.Leaks.Tests
+Atlas.IDE.Debugger.Debug.Composition.Breakpoints.Tests
+Atlas.IDE.Debugger.Debug.Composition.CallStack.Tests
+Atlas.IDE.Debugger.Debug.Composition.Exceptions.Tests
+Atlas.IDE.Debugger.Debug.Composition.Output.Tests
+Atlas.IDE.Debugger.Debug.Composition.Run.Tests
+Atlas.IDE.Debugger.Debug.Composition.Stops.Tests
+Atlas.IDE.Debugger.Debug.Composition.Values.Tests
+Atlas.IDE.Debugger.Debug.Composition.Watches.Tests
+Atlas.IDE.Debugger.Debug.Hosting.TextFormats.Tests
 Atlas.IDE.Debugger.Debug.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.Hosting.ThreadMarks.Tests
 Atlas.IDE.Debugger.Debug.AsyncOrigin.Tests
@@ -1988,6 +2001,7 @@ Atlas.IDE.Base.Platform.Files.Texts.Tests
 Atlas.IDE.Help.Topics.Texts.Tests
 Atlas.IDE.Help.DocBrowser.Answers.Tests
 Atlas.IDE.Help.DocBrowser.Hosting.Outline.Tests
+Atlas.IDE.Help.DocBrowser.Hosting.TreeWait.Tests
 Atlas.IDE.Editor.Hover.Hosting.Texts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.Facts.Tests
 Atlas.IDE.Editor.Hover.Hosting.Layout.TypeMembers.Tests
@@ -2431,6 +2445,7 @@ Atlas.IDE.Welcome.Page.Saved.Tests
 Atlas.Plugin.Completion.History.Tests
 Atlas.Plugin.Completion.SavedFavorites.Tests
 Atlas.Core.Completion.Declare.Tests
+Atlas.Core.Completion.Tests
 Atlas.IDE.Editor.Completion.Controller.Tests
 Atlas.IDE.Welcome.Page.Hosting.QuickActionRows.Tests
 Atlas.IDE.Welcome.Page.Search.Tests
@@ -2466,6 +2481,7 @@ Atlas.IDE.Build.StartProfiles.Edit.Model.Tests
 Atlas.IDE.Build.StartProfiles.Flow.Tests
 Atlas.IDE.Build.Tasks.Runner.Tests
 Atlas.IDE.Editor.Completion.Providers.Expression.Tests
+Atlas.IDE.Editor.Completion.Providers.Server.Tests
 Atlas.IDE.Editor.Signature.Tests
 Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp.Tests
 Atlas.IDE.Welcome.Page.AccountName.Tests

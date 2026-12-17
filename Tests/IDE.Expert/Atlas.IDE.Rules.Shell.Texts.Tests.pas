@@ -20,6 +20,10 @@ type
     /// <summary>Name der Modulseite unter Optionen › Atlas › Module folgt der Sprache (#3569).</summary>
     [Test]
     procedure ModuleNameFollowsLanguage;
+    /// <summary>Fmt der Fenster-Tabellen (Sammelkorrektur, Eigenschaftsregeln, Freigabe-Marke, Regel-Editor,
+    /// Fehlalarm) setzt die Werte in den Text der Sprache von Base ein, auch %s und %d gemischt.</summary>
+    [Test]
+    procedure FormattedTextsFollowLanguage;
   end;
 
 implementation
@@ -33,6 +37,7 @@ uses
   Atlas.IDE.Rules.BulkFix.Hosting.Texts,
   Atlas.IDE.Rules.CustomRule.Texts,
   Atlas.IDE.Rules.DfmRules.Hosting.Texts,
+  Atlas.IDE.Rules.FalseAlarm.Hosting.Texts,
   Atlas.IDE.Rules.Ownership.Hosting.Texts,
   Atlas.IDE.Rules.RulePreview.Texts,
   Atlas.IDE.Rules.RulePreview.Hosting.Texts,
@@ -155,6 +160,36 @@ begin
     function: string
     begin
       Result := TAtlasRulesShellStrings.Text(TAtlasRulesShellTextId.ModuleName);
+    end);
+end;
+
+procedure TAtlasRulesTextsTests.FormattedTextsFollowLanguage;
+begin
+  AssertInBothLanguages('3 Korrekturen in 2 Dateien gewählt', '3 fixes in 2 files selected',
+    function: string
+    begin
+      Result := TAtlasRulesFixPreviewStrings.Fmt(TAtlasRulesFixPreviewTextId.FixPreviewSelection, [3, 2]);
+    end);
+  AssertInBothLanguages('Eigenschaftsregeln: 4 Änderungen in 1 Dateien übernommen.',
+    'Property rules: 4 changes in 1 files applied.',
+    function: string
+    begin
+      Result := TAtlasRulesDfmStrings.Fmt(TAtlasRulesDfmTextId.DfmRulesDone, [4, 1]);
+    end);
+  AssertInBothLanguages('frei in Clear, Z. 42', 'freed in Clear, line 42',
+    function: string
+    begin
+      Result := TAtlasRulesOwnershipStrings.Fmt(TAtlasRulesOwnershipTextId.OwnershipFreedIn, ['Clear', 42]);
+    end);
+  AssertInBothLanguages('Regel W1001 in Haupt abgeschaltet.', 'Rule W1001 disabled in Haupt.',
+    function: string
+    begin
+      Result := TAtlasRulesEditorStrings.Fmt(TAtlasRulesEditorTextId.ProblemsRuleDisabled, ['W1001', 'Haupt']);
+    end);
+  AssertInBothLanguages('Fehlalarm melden: W1001', 'Report false alarm: W1001',
+    function: string
+    begin
+      Result := TAtlasRulesFalseAlarmDialogStrings.Fmt(TAtlasRulesFalseAlarmDialogTextId.Title, ['W1001']);
     end);
 end;
 

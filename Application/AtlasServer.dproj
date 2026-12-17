@@ -662,6 +662,7 @@
         <DCCReference Include="Source\Core\Core.Linter.AffectedTests.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.Sbom.pas"/>
         <DCCReference Include="Source\Core\Core.Linter.ResolveAddress.pas"/>
+        <DCCReference Include="Source\Core\Core.Linter.TestCoverage.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.Plan.pas"/>
         <DCCReference Include="Source\Core\Core.CheckCi.pas"/>
         <DCCReference Include="Source\Core\Core.GeneratedFiles.pas"/>
@@ -1186,6 +1187,7 @@
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.CheckCi.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.BreakingCommit.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.MergeRisks.pas"/>
+        <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.TestCoverage.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas"/>
         <DCCReference Include="Source\Features\Mcp\Tools\Mcp.Tools.History.pas"/>

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Prüft die gemessene Testabdeckung gegen die Untergrenze je Bereich (#3140, Measure-Coverage.sh).
 
-Aufruf: Check-Coverage.py <coverage-units.tsv> <CoverageBaseline.json> [--summary <Datei.md>] [--update [--margin <Punkte>]]
+Aufruf: Check-Coverage.py <coverage-units.tsv> <CoverageBaseline.json> [--summary <Datei.md>]
+        [--update [--margin <Punkte>] [--area <Bereich> ...]]
 
 coverage-units.tsv schreibt Coverage-Report.py (je Unit: Bereich, Zeilen, ausgeführte Zeilen). Die Basisdatei
 nennt je Bereich die Untergrenze in Prozent und eine Toleranz in Prozentpunkten (Messrauschen durch zeitabhängige
@@ -10,11 +11,17 @@ Testunits aus FpcTests.txt gefallen sind), endet das Skript mit Exit-Code 1. Wie
 Untergrenze nur nach oben: --update hebt sie auf den gemessenen Stand an (abgerundet auf 0,1), nimmt neue Bereiche
 auf und senkt nie. Eine Senkung gehört mit Begründung von Hand in die Basisdatei.
 
+Mit --area (mehrfach, nur mit --update, #4054) hebt --update nur diese Bereiche an, etwa nach einer Teilmessung:
+nie senken, Gesamtwert und alle anderen Einträge bleiben Byte für Byte, wie sie sind. Ein neuer Bereich wird
+eingefügt (dann schreibt das Skript die Datei im Format von --update). Fehlt ein genannter Bereich in der Messung,
+ändert es nichts und endet mit Exit-Code 2.
+
 Ohne --update ändert das Skript nichts. --summary schreibt die Tabelle als Markdown (für die Job-Zusammenfassung).
 """
 import json
 import math
 import os
+import re
 import sys
 from collections import OrderedDict
 
@@ -109,6 +116,61 @@ def updated(baseline, values, margin=0.0):
     return result
 
 
+def write_baseline(path, data):
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+
+
+def raised_areas(baseline, values, names, margin=0.0):
+    """{Bereich: neue Untergrenze} der Bereiche names, deren Untergrenze steigt (Messung minus margin)."""
+    floors = baseline.get('areas', {})
+    result = {}
+    for name in names:
+        new = floor_tenth(max(values[name] - margin, 0.0))
+        if name not in floors or new > floors[name]:
+            result[name] = new
+    return result
+
+
+def update_areas_text(text, baseline, raised):
+    """Basisdatei-Text mit den angehobenen Bereichen; alles andere bleibt Byte für Byte. Neue Bereiche → None."""
+    if any(name not in baseline.get('areas', {}) for name in raised):
+        return None
+    for name, value in raised.items():
+        pattern = re.compile(r'(%s\s*:\s*)-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?' % re.escape(
+            json.dumps(name, ensure_ascii=False)))
+        text, count = pattern.subn(lambda m: m.group(1) + '%.1f' % value, text, count=1)
+        if count != 1:
+            return None
+    return text
+
+
+def update_areas(path, baseline, values, names, margin):
+    """--update --area: hebt nur die Bereiche names an; 2, wenn einer in der Messung fehlt, sonst 0."""
+    unknown = [n for n in names if n not in values or n == TOTAL]
+    if unknown:
+        sys.stderr.write('Nicht in der Messung: %s\n' % ', '.join(unknown))
+        return 2
+    raised = raised_areas(baseline, values, names, margin)
+    if not raised:
+        sys.stderr.write('Keine Untergrenze steigt: %s\n' % path)
+        return 0
+    text = None
+    if os.path.exists(path):
+        with open(path, encoding='utf-8', newline='') as f:
+            text = update_areas_text(f.read(), baseline, raised)
+    if text is None:
+        data = OrderedDict(baseline)
+        data['areas'] = OrderedDict(sorted(dict(baseline.get('areas', {}), **raised).items()))
+        write_baseline(path, data)
+    else:
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            f.write(text)
+    sys.stderr.write('Untergrenzen angehoben (%s): %s\n' % (', '.join(sorted(raised)), path))
+    return 0
+
+
 def read_baseline(path):
     """Die Basisdatei; fehlt sie, gilt eine leere (alle Bereiche „neu“, kein Fehler) mit Hinweis auf --update."""
     if not os.path.exists(path):
@@ -122,6 +184,14 @@ def main(argv):
     options = {'--summary': None, '--margin': '0'}
     do_update = '--update' in argv
     args = [a for a in argv[1:] if a != '--update']
+    names = []
+    while '--area' in args:
+        i = args.index('--area')
+        names.append(args[i + 1])
+        del args[i:i + 2]
+    if names and not do_update:
+        sys.stderr.write('--area gibt es nur mit --update\n')
+        return 2
     for name in options:
         if name in args:
             i = args.index(name)
@@ -133,15 +203,18 @@ def main(argv):
     rows = evaluate(baseline, values)
     lines = summary_lines(rows, float(baseline.get('tolerance', 0.0)))
     bad = failed(rows)
-    if do_update:
-        with open(baseline_path, 'w', encoding='utf-8', newline='\n') as f:
-            json.dump(updated(baseline, values, float(options['--margin'])), f, ensure_ascii=False, indent=2)
-            f.write('\n')
+    if names:
+        code = update_areas(baseline_path, baseline, values, names, float(options['--margin']))
+        if code:
+            return code
+    elif do_update:
+        write_baseline(baseline_path, updated(baseline, values, float(options['--margin'])))
         sys.stderr.write('Untergrenzen angehoben: %s\n' % baseline_path)
     if options['--summary']:
         with open(options['--summary'], 'w', encoding='utf-8', newline='\n') as f:
             f.write('\n'.join(lines) + '\n')
-    for name, floor, value, status in bad:
+    # Bei einer Teilmessung (--area) fehlen die übrigen Bereiche zwangsläufig; gemeldet werden nur die genannten.
+    for name, floor, value, status in [r for r in bad if not names or r[0] in names]:
         sys.stderr.write('Abdeckung %s: %s, Untergrenze %s, gemessen %s\n' % (
             TOTAL_CAPTION if name == TOTAL else name, status, number(floor), number(value)))
     if bad and not do_update:

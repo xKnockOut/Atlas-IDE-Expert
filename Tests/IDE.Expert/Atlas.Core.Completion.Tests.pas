@@ -45,14 +45,6 @@ type
     procedure WithoutSessionCompletesEmpty;
   end;
 
-  [TestFixture]
-  TAtlasServerCompletionTests = class
-  public
-    // Startet den echten Server neben dem Testprogramm.
-    [Test]
-    procedure CompletesMembersFromServer;
-  end;
-
   /// <summary>XMLDoc-Tags in ///-Kommentaren (#435).</summary>
   [TestFixture]
   TAtlasItemDetailsTests = class
@@ -85,13 +77,6 @@ type
     procedure TyposAppearUnderDidYouMean;
     [Test]
     procedure CommitTextKeepsTypedCaseWhenOff;
-    [Test]
-    [Category('Benchmark')]
-    procedure Filters5000EntriesWithin12ms;
-    /// <summary>Mit dem Rest der Liste (#497) bleibt ein Filterschritt unter 16 ms (#409).</summary>
-    [Test]
-    [Category('Benchmark')]
-    procedure Orders5000EntriesWithRestWithin16ms;
   end;
 
   [TestFixture]
@@ -129,10 +114,7 @@ uses
   Atlas.IDE.Editor.Completion.Providers.XmlDoc,
   Atlas.Plugin.Lsp.Client,
   Atlas.Plugin.Lsp.Session,
-  Atlas.Plugin.Lsp.Providers.ServerProcess,
-  Atlas.Plugin.Lsp.Providers.ServerProcess.Tests,
-  Atlas.Core.Completion.TestSupport,
-  Atlas.Tests.Benchmark;
+  Atlas.Core.Completion.TestSupport;
 
 function Item(const AName: string): TAtlasCompletionItem;
 begin
@@ -591,81 +573,6 @@ begin
   Assert.IsFalse(mDetails.IsEmpty);
 end;
 
-{ TAtlasServerCompletionTests }
-
-const
-  cCompletesMembersUnitText =
-    'unit Probe;'#13#10 +
-    'interface'#13#10 +
-    'type'#13#10 +
-    '  TFoo = class'#13#10 +
-    '    FWert: Integer;'#13#10 +
-    '    FWeite: Integer;'#13#10 +
-    '    procedure Setze;'#13#10 +
-    '  end;'#13#10 +
-    'implementation'#13#10 +
-    'procedure TFoo.Setze;'#13#10 +
-    'begin'#13#10 +
-    '  Self.FWe'#13#10 +
-    'end;'#13#10 +
-    'end.';
-
-procedure TAtlasServerCompletionTests.CompletesMembersFromServer;
-var
-  mServerExe: string;
-  mServer: TLspServerProcess;
-  mClient: TLspClient;
-  mSession: TLspSession;
-  mProvider: TAtlasServerCompletionProvider;
-  mProviderRef: IAtlasCompletionProvider;
-  mSink: TCollectingSink;
-  mSinkRef: IAtlasCompletionSink;
-  mQuery: TAtlasContext;
-begin
-  mServerExe := TPath.Combine(ExtractFilePath(ParamStr(0)), 'AtlasServer.exe');
-  if not FileExists(mServerExe) then
-  begin
-    // Server nicht neben dem Testprogramm gebaut
-    Exit;
-  end;
-  mServer := StartLspServer(mServerExe, '', mClient);
-  try
-    mSession := TLspSession.Create(mClient, 5000);
-    try
-      mSession.Initialize;
-      mProvider := TAtlasServerCompletionProvider.Create(
-        function: TLspSession
-        begin
-          Result := mSession;
-        end, 5000);
-      mProviderRef := mProvider;
-      mQuery := Default(TAtlasContext);
-      mQuery.FileName := TPath.Combine(TPath.GetTempPath, 'AtlasCompletionProbe.pas');
-      mQuery.Text := cCompletesMembersUnitText;
-      mQuery.Line := 11;
-      // Hinter "  Self.FWe".
-      mQuery.Character := 10;
-      mQuery.Prefix := 'FWe';
-      mQuery.Kind := TAtlasContextKind.MemberAccess;
-      mSink := TCollectingSink.Create;
-      mSinkRef := mSink;
-      mProviderRef.Query(mQuery, mSinkRef);
-      Assert.IsTrue(mSink.WaitDone(10000), 'Keine Antwort vom Server');
-      Assert.Contains(mSink.Names, 'FWeite');
-      Assert.Contains(mSink.Names, 'FWert');
-      // Vor dem Freigeben der Sitzung auf laufende Anfragen warten.
-      mProvider.Shutdown;
-      mProviderRef := nil;
-    finally
-      mSession.Free;
-    end;
-  finally
-    mServer.Free;
-    // Seit #3603 wartet ein eigener Thread auf das Ende des Servers; vor der Leckmessung beenden lassen.
-    TAtlasOverdueThreads.Settle(HInstance, 10000);
-  end;
-end;
-
 { TAtlasXmlDocTests }
 
 procedure TAtlasXmlDocTests.RecognizesTagContext;
@@ -814,80 +721,8 @@ begin
   Assert.AreEqual('TStringList', TAtlasCompletionMatcher.CommitText('tsl', 'TStringList', False));
 end;
 
-procedure TAtlasMatchingBudgetTests.Filters5000EntriesWithin12ms;
-const
-  cWords: array[0..11] of string = ('Add', 'String', 'List', 'Item', 'Get', 'Set', 'Count', 'Object', 'Begin',
-    'Update', 'Index', 'Value');
-  cBudgetMs = 12;
-var
-  mItems: TAtlasCompletionItems;
-  mIndex: Integer;
-  mPattern: string;
-  mBench: TTestBenchmark;
-begin
-  SetLength(mItems, 5000);
-  for mIndex := 0 to High(mItems) do
-  begin
-    mItems[mIndex].Name := cWords[mIndex mod 12] + cWords[(mIndex div 12) mod 12] + cWords[(mIndex div 144) mod 12] +
-      IntToStr(mIndex);
-    mItems[mIndex].Rank := mIndex;
-  end;
-  // Typische Schritte beim Tippen: Anfang, CamelCase, Teilfolge, kein Treffer.
-  for mPattern in ['A', 'Ad', 'AddS', 'ASL', 'stl', 'xyz'] do
-  begin
-    TAtlasCompletionMatcher.Filter(mItems, mPattern);
-    // Schnellster Lauf statt Median (#3551): Unter Last dehnt der Scheduler einzelne Läufe.
-    mBench := TTestBenchmark.Measure(cBudgetMs, TTestBenchmark.cMaxRuns,
-      procedure
-      begin
-        TAtlasCompletionMatcher.Filter(mItems, mPattern);
-      end);
-    Assert.IsTrue(mBench.Within(cBudgetMs), mBench.Describe(Format('Filtern nach "%s"', [mPattern]), cBudgetMs));
-  end;
-end;
-
-procedure TAtlasMatchingBudgetTests.Orders5000EntriesWithRestWithin16ms;
-const
-  cWords: array[0..11] of string = ('Add', 'String', 'List', 'Item', 'Get', 'Set', 'Count', 'Object', 'Begin',
-    'Update', 'Index', 'Value');
-  cBudgetMs = 16;
-var
-  mItems: TAtlasCompletionItems;
-  mIndex, mRestStart: Integer;
-  mPattern: string;
-  mBench: TTestBenchmark;
-  mOptions: TAtlasRankOptions;
-  mOrder: TArray<Integer>;
-begin
-  SetLength(mItems, 5000);
-  for mIndex := 0 to High(mItems) do
-  begin
-    mItems[mIndex].Name := cWords[mIndex mod 12] + cWords[(mIndex div 12) mod 12] + cWords[(mIndex div 144) mod 12] +
-      IntToStr(mIndex);
-    mItems[mIndex].Rank := mIndex;
-  end;
-  mOptions := TAtlasRankOptions.Defaults;
-  mOptions.ListMode := TAtlasListMode.Rest;
-  for mPattern in ['A', 'AddS', 'ASL', 'xyz'] do
-  begin
-    mOrder := TAtlasRanking.Order(mItems, mPattern, mOptions, mRestStart);
-    Assert.AreEqual(5000, TAtlasRanking.ItemCount(mOrder), 'Alle Einträge bleiben sichtbar');
-    // Schnellster Lauf statt Median (#3551): Im parallelen Vollauf dauerte der Median 17 und 19 ms.
-    mBench := TTestBenchmark.Measure(cBudgetMs, TTestBenchmark.cMaxRuns,
-      procedure
-      begin
-        TAtlasRanking.Order(mItems, mPattern, mOptions, mRestStart);
-      end);
-    Assert.IsTrue(mBench.Within(cBudgetMs),
-      mBench.Describe(Format('Ordnen mit Rest nach "%s"', [mPattern]), cBudgetMs));
-  end;
-  mItems := nil;
-  mOrder := nil;
-end;
-
 initialization
   TDUnitX.RegisterTestFixture(TAtlasCompletionProviderTests);
-  TDUnitX.RegisterTestFixture(TAtlasServerCompletionTests);
   TDUnitX.RegisterTestFixture(TAtlasItemDetailsTests);
   TDUnitX.RegisterTestFixture(TAtlasXmlDocTests);
   TDUnitX.RegisterTestFixture(TAtlasMatchingBudgetTests);

@@ -114,6 +114,9 @@ type
     /// <summary>--resolve-address (#3856): Absturzadresse einer Delphi-Meldung über --map zu Routine und Zeile.
     /// Exit-Code 0; 3 bei Aufruffehlern.</summary>
     class function ResolveAddress(const AOptions: TCommandLineOptions): Integer; static;
+    /// <summary>--coverage (#4054): Testabdeckung aus einem Bericht von Measure-Coverage.sh wie get_test_coverage.
+    /// Exit-Code 0; 3 ohne Bericht, bei unbekanntem Bereich oder unbekannter Unit.</summary>
+    class function TestCoverage(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--sbom (#3613): Stückliste des Projekts bzw. je Projekt einer Gruppe als CycloneDX oder SPDX in die
     /// Zieldatei; Zusammenfassung auf stdout. Exit-Code 0; 3 bei Aufruffehlern, unlesbarem Projekt und nicht
     /// schreibbarem Ziel.</summary>
@@ -170,6 +173,7 @@ uses
   Core.Linter.LeakGaps,
   Core.Linter.RuleGaps,
   Core.Linter.ResolveAddress,
+  Core.Linter.TestCoverage,
   Core.Linter.Hotspots,
   Core.Linter.Mutation,
   Core.Linter.Formatting,
@@ -350,6 +354,11 @@ end;
 class function TLinterShell.ResolveAddress(const AOptions: TCommandLineOptions): Integer;
 begin
   Result := TLinterResolveAddress.Run(AOptions);
+end;
+
+class function TLinterShell.TestCoverage(const AOptions: TCommandLineOptions): Integer;
+begin
+  Result := TLinterTestCoverage.Run(AOptions);
 end;
 
 class function TLinterShell.Sbom(const AOptions: TCommandLineOptions): Integer;

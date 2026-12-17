@@ -32,6 +32,10 @@ type
     procedure SameLockListsAllThreads;
     [Test]
     procedure EnglishTexts;
+    [Test]
+    procedure SynchronizeBlockedNamesMainWait;
+    [Test]
+    procedure ShortRoutineKeepsTypeOnly;
   end;
 
 implementation
@@ -145,6 +149,32 @@ begin
   Assert.AreEqual('7 “Worker”', TAtlasDebugWaitTexts.ThreadLabel(mReport, 0));
   Assert.AreEqual('Thread 100 (main thread): waiting in TThread.WaitFor, at TWorker.Destroy (Unit2.pas:50)',
     TAtlasDebugWaitTexts.ThreadItem(mReport, 1));
+end;
+
+procedure TAtlasDebugWaitTextsTests.SynchronizeBlockedNamesMainWait;
+var
+  mReport: TAtlasDebugWaitReport;
+  mText: string;
+begin
+  mReport := TAtlasDebugWaitReport.Analyze([
+    TAtlasDebugTestStacks.Stack(100, '', ['System.TMonitor.Enter', 'Unit3.TCache.Add|C:\P\Unit3.pas|12|own',
+      'Project1.Project1|C:\P\Project1.dpr|19|own']),
+    TAtlasDebugTestStacks.Stack(7, 'Worker', ['System.Classes.TThread.Synchronize',
+      'Unit2.TWorker.Execute|C:\P\Unit2.pas|30|own'])]);
+  Assert.AreEqual<TAtlasDebugDeadlockKind>(TAtlasDebugDeadlockKind.SynchronizeBlocked, mReport.Patterns[0].Kind);
+  mText := TAtlasDebugWaitTexts.PatternText(mReport, mReport.Patterns[0]);
+  Assert.IsTrue(mText.Contains('TMonitor.Enter'), mText);
+  Assert.IsTrue(mText.Contains(TAtlasDebugWaitTexts.ThreadLabel(mReport, 1)), mText);
+  Assert.IsFalse(mText.Contains('System.'), mText);
+end;
+
+procedure TAtlasDebugWaitTextsTests.ShortRoutineKeepsTypeOnly;
+begin
+  Assert.AreEqual('TMonitor.Enter', TAtlasDebugWaitTexts.ShortRoutine('System.TMonitor.Enter'));
+  // Ohne Typ davor bleibt nur der letzte Teil, ein leerer Name bleibt leer.
+  Assert.AreEqual('Compute', TAtlasDebugWaitTexts.ShortRoutine('Unit3.Compute'));
+  Assert.AreEqual('Compute', TAtlasDebugWaitTexts.ShortRoutine('Compute'));
+  Assert.AreEqual('', TAtlasDebugWaitTexts.ShortRoutine(''));
 end;
 
 end.
