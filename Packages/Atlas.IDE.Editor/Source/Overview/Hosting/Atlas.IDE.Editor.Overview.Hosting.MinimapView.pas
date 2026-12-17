@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapView;
-
-// Minimap (#873, experimentell), Darstellung: ein Streifen neben dem Editor
-// mit der verkleinerten Datei. Die Rechnung (Zeile ↔ Pixel, Faltung,
-// Stauchung, Schieber, Überschriften, Marken) macht Atlas.IDE.Editor.Overview.Hosting.MinimapModel.
-// - Code als Bitmap und die Überlagerung darüber zeichnet
-//   Atlas.IDE.Editor.Overview.Hosting.MinimapLayers; den Schieber immer oder nur beim
-//   Überfahren.
-// - Ziehen am Schieber meldet die neue oberste Zeile (OnScroll); ein Klick
-//   daneben springt (OnJump) oder scrollt nur (OnScroll, Zeile in der Mitte)
-//   und zieht danach weiter.
+﻿/// <summary>Darstellung der Minimap: ein Streifen neben dem Editor mit der verkleinerten Datei.</summary>
+/// <remarks>
+/// Minimap (#873, experimentell), Darstellung: ein Streifen neben dem Editor
+/// mit der verkleinerten Datei. Die Rechnung (Zeile ↔ Pixel, Faltung,
+/// Stauchung, Schieber, Überschriften, Marken) macht Atlas.IDE.Editor.Overview.Hosting.MinimapModel.
+/// - Code als Bitmap und die Überlagerung darüber zeichnet
+///   Atlas.IDE.Editor.Overview.Hosting.MinimapLayers; den Schieber immer oder nur beim
+///   Überfahren.
+/// - Ziehen am Schieber meldet die neue oberste Zeile (OnScroll); ein Klick
+///   daneben springt (OnJump) oder scrollt nur (OnScroll, Zeile in der Mitte)
+///   und zieht danach weiter.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.MinimapView;
 
 interface
 
@@ -47,9 +48,13 @@ type
     FPointer: TAtlasMinimapPointer;
     FOnScroll: TProc<Integer>;
     FOnJump: TProc<Integer>;
+    /// <summary>Lage neu rechnen und alles neu zeichnen.</summary>
     procedure InvalidateLayout;
+    /// <summary>Editor auf ATopLine als oberste Zeile scrollen; meldet nur Änderungen.</summary>
     procedure Scroll(ATopLine: Integer);
+    /// <summary>Maus über der Minimap: Schieber zeigen, wenn er nur dann sichtbar ist.</summary>
     procedure CMMouseEnter(var Message: TMessage); message CM_MOUSEENTER;
+    /// <summary>Maus verlässt die Minimap: Schieber verbergen, wenn er nur über der Maus sichtbar ist.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -62,14 +67,19 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Einstellungen übernehmen: Breite und Lage neu.</summary>
     procedure SetOptions(const AOptions: TAtlasMinimapOptions);
+    /// <summary>Farben übernehmen und neu zeichnen.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Text (für „characters“) und Balken der Zeilen; ATabWidth klappt Tabulatoren aus.</summary>
     procedure SetContent(const ALines: TArray<string>; const ARuns: TAtlasMinimapLines; ATabWidth: Integer);
+    /// <summary>Gefaltete Bereiche übernehmen; nur bei Änderung neu rechnen.</summary>
     procedure SetFolds(const AFolds: TAtlasMinimapFolds);
     /// <summary>Sichtbar sind ATopLine bis ABottomLine (0-basiert), der Cursor steht in ACursorLine.</summary>
     procedure SetView(ATopLine, ABottomLine, ACursorLine: Integer);
+    /// <summary>Gliederung für Routine am Cursor und Überschriften.</summary>
     procedure SetOutline(const ANodes: TAtlasOutlineNodes);
+    /// <summary>Marken übernehmen; neu zeichnen, wenn sie sich geändert haben.</summary>
     procedure SetMarks(const AMarks: TAtlasOverviewMarks);
     /// <summary>Umrechnung für die aktuellen Maße.</summary>
     function Map: TAtlasMinimapMap;
@@ -79,7 +89,9 @@ type
     function SliderVisible: Boolean;
     /// <summary>Breite bei APPI.</summary>
     class function ViewWidth(const AOptions: TAtlasMinimapOptions; APPI: Integer): Integer; static;
+    /// <summary>Aktuelle Einstellungen.</summary>
     property Options: TAtlasMinimapOptions read FOptions;
+    /// <summary>Wird der Schieber gerade gezogen?</summary>
     property SliderDragging: Boolean read FPointer.Dragging;
     /// <summary>Neue oberste Zeile (0-basiert) beim Ziehen und bei einem Klick ohne Springen.</summary>
     property OnScroll: TProc<Integer> read FOnScroll write FOnScroll;

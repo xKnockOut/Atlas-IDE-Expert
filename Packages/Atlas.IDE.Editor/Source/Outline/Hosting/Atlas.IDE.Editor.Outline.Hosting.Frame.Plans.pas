@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame.Plans;
-
-// Zeilen aus den Plänen im Seitenfenster „Gliederung“ (#3096): Ordnung
-// „Aufrufe“ (#2580) und geerbte Mitglieder (#2581).
+﻿/// <summary>Zeilen aus den Plänen im Seitenfenster „Gliederung“: Ordnung „Aufrufe“ und geerbte Mitglieder.</summary>
+/// <remarks>
+/// Zeilen aus den Plänen im Seitenfenster „Gliederung“ (#3096): Ordnung
+/// „Aufrufe“ (#2580) und geerbte Mitglieder (#2581).</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Frame.Plans;
 
 interface
 
@@ -23,6 +24,7 @@ type
     FOnOpenLocation: TProc<string, Integer, Integer>;
     FOnOverride: TProc<TAtlasOutlineExtraRow>;
     FOnInheritedChanged: TProc<Boolean>;
+    /// <summary>Geerbte Mitglieder zeigen? Setzt den Menüeintrag und füllt die Liste neu.</summary>
     procedure SetShowInherited(AValue: Boolean);
   protected
     function ExtendRows(const ARows: TArray<TAtlasOutlineRow>): TArray<TAtlasOutlineRow>; override;
@@ -30,7 +32,9 @@ type
     function SelectedExtra(out AExtra: TAtlasOutlineExtraRow): Boolean;
     /// <summary>„Überschreiben“ nur an abstrakten, nicht überschriebenen Mitgliedern.</summary>
     procedure UpdateOverrideItem;
+    /// <summary>Menüeintrag „Geerbte Mitglieder“: umschalten und melden.</summary>
     procedure InheritedItemClick(Sender: TObject);
+    /// <summary>Menüeintrag „Überschreiben“: die gewählte geerbte Methode melden.</summary>
     procedure OverrideItemClick(Sender: TObject);
   public
     /// <summary>Aufrufe je Methode (atlas.server.unitCalls) für die Ordnung „Aufrufe“; zeichnet neu.</summary>

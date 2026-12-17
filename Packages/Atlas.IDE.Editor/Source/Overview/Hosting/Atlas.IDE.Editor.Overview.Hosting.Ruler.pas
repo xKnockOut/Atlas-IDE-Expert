@@ -1,30 +1,32 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.Ruler;
-
-// Übersichtsleiste an der Scrollleiste (#519) in der IDE:
-// - Jedes Editorfenster bekommt rechts neben dem Editor (und damit neben
-//   seiner Scrollleiste) einen Streifen (TAtlasOverviewRuler, alRight im
-//   Eltern-Steuerelement des Editors „Editor“). Fenster, die später aufgehen,
-//   bekommen ihn beim nächsten Takt.
-// - Ein Zeitgeber (200 ms) sammelt für die Ansicht vorn die Marken: Befunde
-//   aus TAtlasProblemsController (#398; Fehler, Warnungen, Hinweise, ohne
-//   inaktive Zweige und uses-Einträge), Treffer des markierten Texts (nach
-//   einer Suche ist der Treffer markiert), Änderungen aus
-//   TAtlasLineChangeMarks (#507, Modul Versionsverwaltung), Haltepunkte des Debuggers, die
-//   Lesezeichen 0–9 der IDE (mit schnellen Lesezeichen, #1104, statt dessen
-//   die Lesezeichen eines Moduls über IAtlasOverviewBookmarks, #1455) und den Cursor. Die Treffer sucht er erst nach
-//   einer Tipp-Pause neu; der Streifen zeichnet nur bei geänderten Marken.
-//   Mit „Gleichen Text hervorheben“ (#709, highlight.selectionMatches) gelten
-//   dessen Mindestlänge, Groß-/Kleinschreibung, ganze Wörter und Obergrenze.
-// - Klick springt zur Marke bzw. zur Zeile; Überfahren zeigt nach kurzer
-//   Zeit die Zeile und die Beschreibung der Marke (TAtlasTitledTip).
-// - editor.overviewRuler aus entfernt alle Streifen, editor.overviewRulerKinds
-//   wählt die Arten.
-// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
-//   IDE, Ausblenden bei ausgelöster Sicherung und Abbau übernimmt
-//   TAtlasEditorBarHost (#1248).
-// Minimap der IDE: Die Open Tools API bietet für sie keine Zeichen-Ereignisse,
-// deshalb ein eigener Streifen (docs/architektur/Plugin-Editor.md). Die Minimap (#873)
-// sammelt ihre Marken über CollectMarks (Atlas.IDE.Editor.Overview.Hosting.Marks). Nur im Hauptthread.
+﻿/// <summary>Übersichtsleiste an der Scrollleiste in der IDE: je Editorfenster ein Streifen mit den Marken der
+/// Datei.</summary>
+/// <remarks>
+/// Übersichtsleiste an der Scrollleiste (#519) in der IDE:
+/// - Jedes Editorfenster bekommt rechts neben dem Editor (und damit neben
+///   seiner Scrollleiste) einen Streifen (TAtlasOverviewRuler, alRight im
+///   Eltern-Steuerelement des Editors „Editor“). Fenster, die später aufgehen,
+///   bekommen ihn beim nächsten Takt.
+/// - Ein Zeitgeber (200 ms) sammelt für die Ansicht vorn die Marken: Befunde
+///   aus TAtlasProblemsController (#398; Fehler, Warnungen, Hinweise, ohne
+///   inaktive Zweige und uses-Einträge), Treffer des markierten Texts (nach
+///   einer Suche ist der Treffer markiert), Änderungen aus
+///   TAtlasLineChangeMarks (#507, Modul Versionsverwaltung), Haltepunkte des Debuggers, die
+///   Lesezeichen 0–9 der IDE (mit schnellen Lesezeichen, #1104, statt dessen
+///   die Lesezeichen eines Moduls über IAtlasOverviewBookmarks, #1455) und den Cursor. Die Treffer sucht er erst nach
+///   einer Tipp-Pause neu; der Streifen zeichnet nur bei geänderten Marken.
+///   Mit „Gleichen Text hervorheben“ (#709, highlight.selectionMatches) gelten
+///   dessen Mindestlänge, Groß-/Kleinschreibung, ganze Wörter und Obergrenze.
+/// - Klick springt zur Marke bzw. zur Zeile; Überfahren zeigt nach kurzer
+///   Zeit die Zeile und die Beschreibung der Marke (TAtlasTitledTip).
+/// - editor.overviewRuler aus entfernt alle Streifen, editor.overviewRulerKinds
+///   wählt die Arten.
+/// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
+///   IDE, Ausblenden bei ausgelöster Sicherung und Abbau übernimmt
+///   TAtlasEditorBarHost (#1248).
+/// Minimap der IDE: Die Open Tools API bietet für sie keine Zeichen-Ereignisse,
+/// deshalb ein eigener Streifen (docs/architektur/Plugin-Editor.md). Die Minimap (#873)
+/// sammelt ihre Marken über CollectMarks (Atlas.IDE.Editor.Overview.Hosting.Marks). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.Ruler;
 
 interface
 
@@ -37,9 +39,13 @@ type
   private class var
     FState: TObject;
   public
+    /// <summary>Meldet die Übersichtsleiste an, wenn sie eingeschaltet ist.</summary>
     class procedure Install; static;
+    /// <summary>Meldet die Übersichtsleiste ab und entfernt ihre Streifen.</summary>
     class procedure Uninstall; static;
+    /// <summary>Geänderte Einstellungen anwenden; aus geschaltet bekommt der Editor seine Breite zurück.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Thema der IDE geändert: Streifen neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Marken der Arten AKinds für AView (ALineCount Zeilen): Befunde, Treffer von ASearchTerm in den
     /// Zeilen ASearchLines, Änderungen, Haltepunkte, Lesezeichen, Cursor.</summary>

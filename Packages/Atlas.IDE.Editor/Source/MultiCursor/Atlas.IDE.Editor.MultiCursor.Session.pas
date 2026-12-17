@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Session;
-
-// Ablauf mehrerer Einfügemarken (#589) über einen Editorpuffer
-// (IAtlasEditSurface), ohne Open Tools API: Puffer, Text, Marken ([0] =
-// Hauptmarke, also Cursor und Markierung der IDE) und die eigenen Schritte
-// für Rückgängig und Wiederholen. Was sich an den Marken ändert, rechnet
-// Atlas.IDE.Editor.MultiCursor.Carets aus; hier geht es in den Puffer (ein
-// Schreiber je Schritt, also ein Rückgängig-Schritt).
-// - Vor jedem Schritt liest die Sitzung die Hauptmarke aus dem Puffer und
-//   zieht eine Änderung nach, deren Meldung noch aussteht; danach setzt sie
-//   die Hauptmarke.
-// - BufferChanged: Steht der Text auf dem Stand vor bzw. nach einem eigenen
-//   Schritt (Rückgängig, Wiederholen der IDE), kehren dessen Marken zurück.
-//   Eine andere Änderung an der Hauptmarke führt sie an allen Marken aus
-//   (Mirror, eigener Schritt), eine Änderung anderswo verschiebt die Marken.
-// - Wechselt die Datei, endet die Sitzung; ebenso, wenn der Puffer beim
-//   Schreiben wirft (die Ausnahme geht an den Aufrufer).
-// Tasten, Maus, Takt, Zwischenablage, Statusfeld und Zeichnen bleiben in der
-// IDE (Atlas.IDE.Editor.MultiCursor.Hosting.Editor), die über AOnFinish und AOnRefresh
-// erfährt, wann die Marken enden bzw. neu gezeigt werden. Nur im Hauptthread.
+﻿/// <summary>Ablauf mehrerer Einfügemarken über einen Editorpuffer: Puffer, Text, Marken und eigene Schritte.</summary>
+/// <remarks>
+/// Ablauf mehrerer Einfügemarken (#589) über einen Editorpuffer
+/// (IAtlasEditSurface), ohne Open Tools API: Puffer, Text, Marken ([0] =
+/// Hauptmarke, also Cursor und Markierung der IDE) und die eigenen Schritte
+/// für Rückgängig und Wiederholen. Was sich an den Marken ändert, rechnet
+/// Atlas.IDE.Editor.MultiCursor.Carets aus; hier geht es in den Puffer (ein
+/// Schreiber je Schritt, also ein Rückgängig-Schritt).
+/// - Vor jedem Schritt liest die Sitzung die Hauptmarke aus dem Puffer und
+///   zieht eine Änderung nach, deren Meldung noch aussteht; danach setzt sie
+///   die Hauptmarke.
+/// - BufferChanged: Steht der Text auf dem Stand vor bzw. nach einem eigenen
+///   Schritt (Rückgängig, Wiederholen der IDE), kehren dessen Marken zurück.
+///   Eine andere Änderung an der Hauptmarke führt sie an allen Marken aus
+///   (Mirror, eigener Schritt), eine Änderung anderswo verschiebt die Marken.
+/// - Wechselt die Datei, endet die Sitzung; ebenso, wenn der Puffer beim
+///   Schreiben wirft (die Ausnahme geht an den Aufrufer).
+/// Tasten, Maus, Takt, Zwischenablage, Statusfeld und Zeichnen bleiben in der
+/// IDE (Atlas.IDE.Editor.MultiCursor.Hosting.Editor), die über AOnFinish und AOnRefresh
+/// erfährt, wann die Marken enden bzw. neu gezeigt werden. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Session;
 
 interface
 
@@ -42,9 +43,13 @@ type
     /// <summary>Text von ASurface und die Marken mit der Hauptmarke aus dem Puffer; False ohne Puffer oder bei
     /// schreibgeschütztem Puffer.</summary>
     function Prepare(const ASurface: IAtlasEditSurface; out AText: string): Boolean;
+    /// <summary>ANewText in den Puffer schreiben, den Schritt merken und ACarets als neue Marken setzen.</summary>
     procedure Apply(const AText, ANewText: string; const ACarets: TAtlasCarets);
+    /// <summary>ACarets als Marken zu AText übernehmen und die Hauptmarke in den Puffer schreiben.</summary>
     procedure SetCarets(const AText: string; const ACarets: TAtlasCarets);
+    /// <summary>Den Unterschied von AText zu ANewText als eine Ersetzung in den Puffer schreiben.</summary>
     procedure WriteBuffer(const AText, ANewText: string);
+    /// <summary>AText als bekannten Stand merken, samt seiner Zeilen.</summary>
     procedure SetText(const AText: string);
     /// <summary>Hauptmarke FCarets[0] in den Puffer.</summary>
     procedure WriteMain;
@@ -58,9 +63,11 @@ type
     class function MainOf(const ASurface: IAtlasEditSurface): TAtlasCaret; static;
     /// <summary>Mehr als eine Marke?</summary>
     function Active: Boolean;
+    /// <summary>Zahl der Marken samt Hauptmarke.</summary>
     function Count: Integer;
     /// <summary>Datei der Marken; '' ohne.</summary>
     function FileName: string;
+    /// <summary>Gehört der Puffer der Marken zur Datei AFileName?</summary>
     function ShowsFile(const AFileName: string): Boolean;
     /// <summary>Alle Marken und Schritte vergessen; meldet AOnFinish, wenn Zusatzmarken bestanden.</summary>
     procedure Finish;
@@ -70,16 +77,20 @@ type
     procedure BufferChanged;
     /// <summary>Hauptmarke aus dem Puffer übernehmen, wenn sich der Text nicht geändert hat.</summary>
     procedure SyncMain;
+    /// <summary>An allen Marken AInsert einfügen bzw. ein Zeichen löschen oder umbrechen (AKind), als ein
+    /// Rückgängig-Schritt.</summary>
     procedure DoEdit(const ASurface: IAtlasEditSurface; AKind: TAtlasCaretEditKind; const AInsert: string);
     /// <summary>Markierungen an allen Marken mit AOpen umschließen (#672, Zeichen AChars); False, wenn das
     /// Zeichen normal getippt wird.</summary>
     function DoWrap(const ASurface: IAtlasEditSurface; AOpen: Char; const AChars: string): Boolean;
+    /// <summary>Alle Marken um AMove bewegen; AExtend erweitert die Markierung.</summary>
     procedure DoMove(const ASurface: IAtlasEditSurface; AMove: TAtlasCaretMove; AExtend: Boolean);
     /// <summary>Markierte Texte aller Marken für die Zwischenablage; False ohne Markierung (Kopieren bleibt der
     /// IDE).</summary>
     function Selected(const ASurface: IAtlasEditSurface; out AText: string): Boolean;
     /// <summary>AClipboard an allen Marken einfügen (je Marke eine Zeile, wenn die Zahl passt).</summary>
     procedure DoPaste(const ASurface: IAtlasEditSurface; const AClipboard: string);
+    /// <summary>Strg+K, Strg+D: zuletzt hinzugefügte Marke entfernen und das nächste Vorkommen hinzufügen.</summary>
     procedure DoSkip(const ASurface: IAtlasEditSurface);
     /// <summary>Strg+D: Wort markieren bzw. nächstes Vorkommen hinzufügen; False gibt die Taste an die IDE.</summary>
     function Next(const ASurface: IAtlasEditSurface): Boolean;
@@ -93,7 +104,9 @@ type
     /// <summary>Marken ACarets setzen ([0] = Hauptmarke, in den Text geklemmt, überlappende zusammengelegt; #2284);
     /// False ohne Marken, ohne Puffer oder bei schreibgeschütztem Puffer.</summary>
     function Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
+    /// <summary>Puffer der Marken; nil ohne.</summary>
     property Surface: IAtlasEditSurface read FSurface;
+    /// <summary>Alle Marken, [0] = Hauptmarke.</summary>
     property Carets: TAtlasCarets read FCarets;
     /// <summary>Schreibt die Sitzung gerade selbst in den Puffer?</summary>
     property Writing: Boolean read FWriting;

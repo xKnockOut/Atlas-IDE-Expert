@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.BlockFolds;
-
-// Große Anweisungsblöcke einklappen (#2795, editor.blockFolds), IDE-Teil. Was
-// gefaltet wird und wo die Marken stehen, rechnet Atlas.IDE.Editor.Folds.Blocks;
-// die Blöcke liefert der Server (atlas/blockFolds).
-// - „Block einklappen“: innerster Block ab editor.blockFolds.minLines Zeilen um
-//   die Schreibmarke. „Große Blöcke einklappen“: alle äußeren solchen Blöcke der
-//   Datei. Beide setzen die Marken (ein Rückgängig-Schritt) und klappen nach einer
-//   kurzen Pause (die IDE kennt die neue Region erst nach ihrem Durchlauf) über
-//   IOTAElideActions an der Anfangsmarke zu.
-// - „Blöcke aufklappen“: klappt die Regionen von Atlas auf und nimmt alle Marken
-//   heraus.
-// - Speichern: Ein Modul-Notifier hängt an jeder Datei, in der Atlas gefaltet
-//   hat; BeforeSave klappt auf und nimmt die Marken heraus, damit sie nie in die
-//   Datei kommen. Nach dem Speichern bleiben die Blöcke offen.
-// Gesichert über TAtlasFeature.RegionFolds (#493). Nur im Hauptthread.
+﻿/// <summary>Große Anweisungsblöcke einklappen, IDE-Teil: Blöcke vom Server holen, Marken setzen und
+/// zuklappen.</summary>
+/// <remarks>
+/// Große Anweisungsblöcke einklappen (#2795, editor.blockFolds), IDE-Teil. Was
+/// gefaltet wird und wo die Marken stehen, rechnet Atlas.IDE.Editor.Folds.Blocks;
+/// die Blöcke liefert der Server (atlas/blockFolds).
+/// - „Block einklappen“: innerster Block ab editor.blockFolds.minLines Zeilen um
+///   die Schreibmarke. „Große Blöcke einklappen“: alle äußeren solchen Blöcke der
+///   Datei. Beide setzen die Marken (ein Rückgängig-Schritt) und klappen nach einer
+///   kurzen Pause (die IDE kennt die neue Region erst nach ihrem Durchlauf) über
+///   IOTAElideActions an der Anfangsmarke zu.
+/// - „Blöcke aufklappen“: klappt die Regionen von Atlas auf und nimmt alle Marken
+///   heraus.
+/// - Speichern: Ein Modul-Notifier hängt an jeder Datei, in der Atlas gefaltet
+///   hat; BeforeSave klappt auf und nimmt die Marken heraus, damit sie nie in die
+///   Datei kommen. Nach dem Speichern bleiben die Blöcke offen.
+/// Gesichert über TAtlasFeature.RegionFolds (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.BlockFolds;
 
 interface
 
@@ -40,12 +42,19 @@ type
       FModule: IOTAModule;
       FIndex: Integer;
     public
+      /// <summary>Notifier für das Modul AModule.</summary>
       constructor Create(const AModule: IOTAModule);
+      /// <inheritdoc/>
       procedure AfterSave;
+      /// <inheritdoc/>
       procedure BeforeSave;
+      /// <inheritdoc/>
       procedure Destroyed;
+      /// <inheritdoc/>
       procedure Modified;
+      /// <inheritdoc/>
       function CheckOverwrite: Boolean;
+      /// <inheritdoc/>
       procedure ModuleRenamed(const NewName: string);
       /// <summary>Beim Modul abmelden; mehrfach aufrufbar.</summary>
       procedure Detach;
@@ -61,9 +70,12 @@ type
       FPendingFile: string;
       FPendingOpen: TArray<TTextPosition>;
       FPendingCursor: TTextPosition;
+      /// <summary>Nach der Pause: die gemerkten Blöcke zuklappen.</summary>
       procedure TimerTick(Sender: TObject);
+      /// <summary>Gemerkte Blöcke zuklappen, wenn die oberste Ansicht noch die Datei zeigt.</summary>
       procedure CollapsePending;
     public
+      /// <summary>Zeitgeber mit der Pause cDelayMs und leere Liste der Notifier.</summary>
       constructor Create;
       destructor Destroy; override;
     end;
@@ -78,10 +90,14 @@ type
     class function Unfold(const ABuffer: IOTAEditBuffer): Boolean; static;
     /// <summary>Notifier an das Modul von ABuffer hängen, falls noch keiner hängt.</summary>
     class procedure Watch(const ABuffer: IOTAEditBuffer); static;
+    /// <summary>ANotifier aus der Liste nehmen, wenn er noch für seine Datei eingetragen ist.</summary>
     class procedure Forget(ANotifier: TModuleNotifier); static;
+    /// <summary>Mindestzahl der Zeilen eines großen Blocks (editor.blockFolds.minLines).</summary>
     class function MinLines: Integer; static;
   public
+    /// <summary>Meldet das Feature an.</summary>
     class procedure Install; static;
+    /// <summary>Meldet das Feature ab und gibt den Zustand frei.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.blockFolds an und Atlas an?</summary>
     class function Enabled: Boolean; static;

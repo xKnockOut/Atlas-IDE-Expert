@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar;
-
-// Leiste „Fortlaufende Werte“ über dem Editor (#2559): Start, Schritt, Format, „umgekehrt“, die Vorschau der Werte
-// und „Übernehmen“. Enter in einem Feld übernimmt, Esc schließt. Beschriftungen und Vorschau zeichnet die Leiste
-// selbst (TAtlasEditorBar); was geschieht, entscheidet Atlas.IDE.Editor.MultiCursor.Hosting.Sequence über die
-// Ereignisse.
+﻿/// <summary>Leiste „Fortlaufende Werte“ über dem Editor: Start, Schritt, Format, „umgekehrt“, Vorschau und
+/// „Übernehmen“.</summary>
+/// <remarks>
+/// Leiste „Fortlaufende Werte“ über dem Editor (#2559): Start, Schritt, Format, „umgekehrt“, die Vorschau der Werte
+/// und „Übernehmen“. Enter in einem Feld übernimmt, Esc schließt. Beschriftungen und Vorschau zeichnet die Leiste
+/// selbst (TAtlasEditorBar); was geschieht, entscheidet Atlas.IDE.Editor.MultiCursor.Hosting.Sequence über die
+/// Ereignisse.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Hosting.SequenceBar;
 
 interface
 
@@ -42,10 +44,15 @@ type
     FOnChanged: TProc;
     FOnApply: TProc;
     FOnCancel: TProc;
+    /// <summary>Felder und Knopf nach der Breite der Beschriftungen anordnen; braucht ein Fenster.</summary>
     procedure Layout;
+    /// <summary>Beschriftung AId in der Sprache von Atlas.</summary>
     function CaptionText(AId: TCaptionId): string;
+    /// <summary>Eine Eingabe hat sich geändert: OnChanged auslösen.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>„Übernehmen“: OnApply auslösen.</summary>
     procedure ApplyClicked(Sender: TObject);
+    /// <summary>Enter in einem Feld übernimmt die Werte, wenn die Eingaben gültig sind.</summary>
     procedure FieldKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   protected
     class function BaseHeight: Integer; override;
@@ -60,9 +67,13 @@ type
     procedure SetPreview(const AText: string; AValid: Boolean);
     /// <summary>Fokus in das Startfeld (nach dem Anzeigen).</summary>
     procedure FocusStart;
+    /// <summary>Eingegebener Startwert.</summary>
     function StartText: string;
+    /// <summary>Eingegebener Schritt.</summary>
     function StepText: string;
+    /// <summary>Gewähltes Format.</summary>
     function FormatText: string;
+    /// <summary>Werte vom letzten zum ersten?</summary>
     function Reverse: Boolean;
     /// <summary>Ein Feld hat sich geändert: Vorschau neu.</summary>
     property OnChanged: TProc read FOnChanged write FOnChanged;

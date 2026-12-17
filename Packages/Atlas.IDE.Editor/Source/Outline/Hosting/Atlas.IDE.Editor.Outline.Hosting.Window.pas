@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Window;
-
-// Andockbares Seitenfenster „Gliederung“ (#537): verankerbar wie das
-// Diagnosefenster (#479) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasOutlineFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// Form, Frame, Wächter und Abbau verwaltet TAtlasIdeDockWindow wie bei allen
-// Atlas-Fenstern (#1248; Tools/Check-WindowHosts.ps1 prüft das).
-// OnFrame meldet einen neuen Frame, damit TAtlasIdeOutline ihn verdrahtet
-// und füllt.
+﻿/// <summary>Andockbares Seitenfenster „Gliederung“ mit dem Inhalt TAtlasOutlineFrame.</summary>
+/// <remarks>
+/// Andockbares Seitenfenster „Gliederung“ (#537): verankerbar wie das
+/// Diagnosefenster (#479) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasOutlineFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// Form, Frame, Wächter und Abbau verwaltet TAtlasIdeDockWindow wie bei allen
+/// Atlas-Fenstern (#1248; Tools/Check-WindowHosts.ps1 prüft das).
+/// OnFrame meldet einen neuen Frame, damit TAtlasIdeOutline ihn verdrahtet
+/// und füllt.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Window;
 
 interface
 
@@ -27,14 +28,18 @@ type
     class function Show: TAtlasOutlineFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasOutlineFrame; static;
+    /// <summary>Ist das Fenster angezeigt?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Fenster ausblenden, falls es besteht.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Thema der IDE auf das Fenster und sein Symbol anwenden.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Start der Gliederung): bei der IDE anmelden, damit der Desktop das Fenster samt Andockplatz
     /// speichert und beim Laden wiederherstellt (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Fenster abmelden und freigeben, falls die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 

@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog;
-
-// Dialog „Signatur ändern“ (#100): Liste der Parameter mit Name, Typ,
-// Modifizierer und Standardwert bzw. Wert für die bisherigen Aufrufer,
-// Knöpfe zum Hinzufügen, Entfernen und Verschieben, Felder für die gewählte
-// Zeile (bei vorhandenen Parametern nur der Name), die Wahl für neue Parameter
-// (Überladung oder alle Aufrufer) und die Vorschau der neuen Signatur. Fehler
-// zeigt die Zeile über den Knöpfen; „Vorschau …“ geht erst ohne Fehler.
-// Reine VCL; das Modell kommt als IAtlasSignatureModel.
+﻿/// <summary>Dialog „Signatur ändern“: Parameterliste, Felder der gewählten Zeile, Vorschau und Fehler.</summary>
+/// <remarks>
+/// Dialog „Signatur ändern“ (#100): Liste der Parameter mit Name, Typ,
+/// Modifizierer und Standardwert bzw. Wert für die bisherigen Aufrufer,
+/// Knöpfe zum Hinzufügen, Entfernen und Verschieben, Felder für die gewählte
+/// Zeile (bei vorhandenen Parametern nur der Name), die Wahl für neue Parameter
+/// (Überladung oder alle Aufrufer) und die Vorschau der neuen Signatur. Fehler
+/// zeigt die Zeile über den Knöpfen; „Vorschau …“ geht erst ohne Fehler.
+/// Reine VCL; das Modell kommt als IAtlasSignatureModel.</remarks>
+unit Atlas.IDE.Editor.Refactoring.Hosting.ChangeSignatureDialog;
 
 interface
 
@@ -51,21 +52,34 @@ type
     procedure CreateFields;
     /// <summary>Knöpfe rechts neben der Liste.</summary>
     procedure CreateSide;
+    /// <summary>Index der gewählten Zeile; -1 ohne.</summary>
     function Selected: Integer;
+    /// <summary>Liste aus dem Modell füllen und die Zeile ASelect wählen.</summary>
     procedure FillList(ASelect: Integer);
+    /// <summary>Felder mit der gewählten Zeile füllen; ohne Auswahl leer und gesperrt.</summary>
     procedure ShowRow;
+    /// <summary>Vorschau, Fehler und Freigabe von OK nachziehen.</summary>
     procedure Refresh;
+    /// <summary>Neuen Parameter hinter der gewählten Zeile anlegen und seinen Namen zum Bearbeiten wählen.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>Gewählten Parameter entfernen.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Gewählten Parameter nach oben schieben.</summary>
     procedure UpClick(Sender: TObject);
+    /// <summary>Gewählten Parameter nach unten schieben.</summary>
     procedure DownClick(Sender: TObject);
+    /// <summary>Feld geändert: Name, Typ, Modifizierer und Wert der gewählten Zeile übernehmen.</summary>
     procedure FieldChange(Sender: TObject);
+    /// <summary>Überladung bzw. virtual geändert: ins Modell übernehmen.</summary>
     procedure ModeClick(Sender: TObject);
+    /// <summary>Andere Zeile gewählt: Felder füllen.</summary>
     procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>OK schließt nur ohne Fehler.</summary>
     procedure OkClick(Sender: TObject);
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog über dem Modell AModel.</summary>
     constructor CreateDialog(AOwner: TComponent; const AModel: IAtlasSignatureModel);
     /// <summary>True, wenn der Benutzer „Vorschau …“ gewählt hat; das Modell enthält dann die neue Liste.</summary>
     class function Execute(const AModel: IAtlasSignatureModel): Boolean; static;

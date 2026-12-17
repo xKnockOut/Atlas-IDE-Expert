@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Contract;
-
-// Vertrag mehrerer Einfügemarken (#589) und des Umschließens der Markierung (#672): Marken, Tasten, das Ergebnis des
-// Umschließens und die Sitzung, wie sie der Editorteil (Atlas.IDE.Editor.MultiCursor.Hosting.Editor, .Hosting.Wrap)
-// braucht, den Rahmen mit Alt+Ziehen (#2290) und fortlaufende Werte (#2559). Gerechnet wird in
-// Atlas.IDE.Editor.MultiCursor.Carets, .Keys, .Wrap, .Box, .Sequence und .Session;
-// Atlas.IDE.Editor.MultiCursor.Providers.Rules stellt das als IAtlasMultiCursorRules bereit.
+﻿/// <summary>Vertrag mehrerer Einfügemarken und des Umschließens der Markierung: Marken, Tasten, Rahmen und
+/// Sitzung.</summary>
+/// <remarks>
+/// Vertrag mehrerer Einfügemarken (#589) und des Umschließens der Markierung (#672): Marken, Tasten, das Ergebnis des
+/// Umschließens und die Sitzung, wie sie der Editorteil (Atlas.IDE.Editor.MultiCursor.Hosting.Editor, .Hosting.Wrap)
+/// braucht, den Rahmen mit Alt+Ziehen (#2290) und fortlaufende Werte (#2559). Gerechnet wird in
+/// Atlas.IDE.Editor.MultiCursor.Carets, .Keys, .Wrap, .Box, .Sequence und .Session;
+/// Atlas.IDE.Editor.MultiCursor.Providers.Rules stellt das als IAtlasMultiCursorRules bereit.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Contract;
 
 interface
 
@@ -34,8 +36,11 @@ type
     AnchorLine, AnchorCharacter: Integer;
     /// <summary>Gewünschte Anzeigespalte für ↑/↓ (Tabs aufgelöst), -1 = aus Character.</summary>
     Column: Integer;
+    /// <summary>Marke ohne Markierung an ALine/ACharacter.</summary>
     class function At(ALine, ACharacter: Integer): TAtlasCaret; static;
+    /// <summary>Marke an ALine/ACharacter mit Anker an AAnchorLine/AAnchorCharacter.</summary>
     class function Range(AAnchorLine, AAnchorCharacter, ALine, ACharacter: Integer): TAtlasCaret; static;
+    /// <summary>Weicht der Anker von der Marke ab, die Marke markiert also Text?</summary>
     function HasSelection: Boolean;
     /// <summary>Anfang und Ende der Markierung in Textreihenfolge.</summary>
     procedure Bounds(out AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer);
@@ -51,7 +56,9 @@ type
     StopLine, StopColumn: Integer;
     /// <summary>Rahmen der Größe 0 an ALine/AColumn.</summary>
     class function At(ALine, AColumn: Integer): TAtlasCaretBox; static;
+    /// <summary>Obere Zeile des Rahmens, gleich ob von oben oder von unten gezogen.</summary>
     function TopLine: Integer;
+    /// <summary>Untere Zeile des Rahmens, gleich ob von oben oder von unten gezogen.</summary>
     function BottomLine: Integer;
   end;
 
@@ -94,9 +101,11 @@ type
     ['{D6CC6C00-7A4C-46C4-A0E5-5F5474219C25}']
     /// <summary>Mehr als eine Marke?</summary>
     function Active: Boolean;
+    /// <summary>Zahl der Marken samt Hauptmarke.</summary>
     function Count: Integer;
     /// <summary>Datei der Marken; '' ohne.</summary>
     function FileName: string;
+    /// <summary>Stehen die Marken in der Datei AFileName?</summary>
     function ShowsFile(const AFileName: string): Boolean;
     /// <summary>Alle Marken und Schritte vergessen; meldet das Ende, wenn Zusatzmarken bestanden.</summary>
     procedure Finish;
@@ -106,15 +115,19 @@ type
     procedure BufferChanged;
     /// <summary>Hauptmarke aus dem Puffer übernehmen, wenn sich der Text nicht geändert hat.</summary>
     procedure SyncMain;
+    /// <summary>An allen Marken AInsert einfügen bzw. ein Zeichen löschen oder umbrechen (AKind), als ein
+    /// Rückgängig-Schritt.</summary>
     procedure DoEdit(const ASurface: IAtlasEditSurface; AKind: TAtlasCaretEditKind; const AInsert: string);
     /// <summary>Markierungen an allen Marken mit AOpen umschließen (Zeichen AChars); False, wenn das Zeichen normal
     /// getippt wird.</summary>
     function DoWrap(const ASurface: IAtlasEditSurface; AOpen: Char; const AChars: string): Boolean;
+    /// <summary>Alle Marken um AMove bewegen; AExtend erweitert die Markierung.</summary>
     procedure DoMove(const ASurface: IAtlasEditSurface; AMove: TAtlasCaretMove; AExtend: Boolean);
     /// <summary>Markierte Texte aller Marken für die Zwischenablage; False ohne Markierung.</summary>
     function Selected(const ASurface: IAtlasEditSurface; out AText: string): Boolean;
     /// <summary>AClipboard an allen Marken einfügen (je Marke eine Zeile, wenn die Zahl passt).</summary>
     procedure DoPaste(const ASurface: IAtlasEditSurface; const AClipboard: string);
+    /// <summary>Strg+K, Strg+D: zuletzt hinzugefügte Marke entfernen und das nächste Vorkommen hinzufügen.</summary>
     procedure DoSkip(const ASurface: IAtlasEditSurface);
     /// <summary>Strg+D: Wort markieren bzw. nächstes Vorkommen hinzufügen; False gibt die Taste an die IDE.</summary>
     function Next(const ASurface: IAtlasEditSurface): Boolean;
@@ -128,6 +141,7 @@ type
     /// <summary>Marken ACarets setzen ([0] = Hauptmarke, in den Text geklemmt, überlappende zusammengelegt), etwa
     /// alle Treffer der Suche (#2284); False ohne Marken, ohne Puffer oder bei schreibgeschütztem Puffer.</summary>
     function Place(const ASurface: IAtlasEditSurface; const ACarets: TAtlasCarets): Boolean;
+    /// <summary>Puffer der Marken; nil ohne.</summary>
     function Surface: IAtlasEditSurface;
     /// <summary>[0] = Hauptmarke.</summary>
     function Carets: TAtlasCarets;

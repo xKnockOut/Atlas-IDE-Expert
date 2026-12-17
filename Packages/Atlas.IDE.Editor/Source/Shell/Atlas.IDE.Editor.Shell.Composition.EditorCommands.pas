@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.EditorCommands;
-
-// Meldet die Tasten der Editorbefehle (IAtlasEditorKeyGroups) und ihre Einträge im Hauptmenü (IAtlasEditorMenu)
-// über den Scope des Moduls an (#2935). Composition.Editing ruft es mit den Bearbeitungshilfen; die Tastaturbindung
-// und das Hauptmenü in Base suchen die Anbieter bei jedem Neubelegen bzw. Klick neu.
+﻿/// <summary>Meldet die Tasten der Editorbefehle und ihre Einträge im Hauptmenü über den Scope des Moduls an.</summary>
+/// <remarks>
+/// Meldet die Tasten der Editorbefehle (IAtlasEditorKeyGroups) und ihre Einträge im Hauptmenü (IAtlasEditorMenu)
+/// über den Scope des Moduls an (#2935). Composition.Editing ruft es mit den Bearbeitungshilfen; die Tastaturbindung
+/// und das Hauptmenü in Base suchen die Anbieter bei jedem Neubelegen bzw. Klick neu.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.EditorCommands;
 
 interface
 

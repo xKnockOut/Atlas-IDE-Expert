@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.CallPlan;
-
-// Ordnung „Aufrufe“ der Gliederung (#2580), ohne VCL und Open Tools API:
-// - FromJson liest die Antwort von atlas.server.unitCalls (je implementierter Methode die gerufenen Methoden
-//   derselben Klasse in der Reihenfolge des ersten Aufrufs).
-// - Rows ordnet die Zeilen der Quelltextreihenfolge je Typ um: oben die Einstiege (öffentliche und veröffentlichte
-//   Methoden, override und Methoden, die in der Klasse niemand ruft) in Quelltextreihenfolge, darunter eingerückt
-//   die gerufenen Methoden in Aufrufreihenfolge, rekursiv. Wer schon steht, erscheint an weiteren Stellen nur als
-//   Verweis (Kind Reference); so endet auch Rekursion. Danach verschachtelte Typen und übrige Einträge, ganz
-//   unten unter der Kopfzeile „Daten“ (Kind Data) Felder, Properties, Konstanten und Variablen.
-// - Was die Zeilen aus der Quelltextreihenfolge nicht enthalten (Filter), erscheint auch nicht als Verweis.
+﻿/// <summary>Ordnung „Aufrufe“ der Gliederung: Einstiege oben, gerufene Methoden darunter.</summary>
+/// <remarks>
+/// Ordnung „Aufrufe“ der Gliederung (#2580), ohne VCL und Open Tools API:
+/// - FromJson liest die Antwort von atlas.server.unitCalls (je implementierter Methode die gerufenen Methoden
+///   derselben Klasse in der Reihenfolge des ersten Aufrufs).
+/// - Rows ordnet die Zeilen der Quelltextreihenfolge je Typ um: oben die Einstiege (öffentliche und veröffentlichte
+///   Methoden, override und Methoden, die in der Klasse niemand ruft) in Quelltextreihenfolge, darunter eingerückt
+///   die gerufenen Methoden in Aufrufreihenfolge, rekursiv. Wer schon steht, erscheint an weiteren Stellen nur als
+///   Verweis (Kind Reference); so endet auch Rekursion. Danach verschachtelte Typen und übrige Einträge, ganz
+///   unten unter der Kopfzeile „Daten“ (Kind Data) Felder, Properties, Konstanten und Variablen.
+/// - Was die Zeilen aus der Quelltextreihenfolge nicht enthalten (Filter), erscheint auch nicht als Verweis.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.CallPlan;
 
 interface
 

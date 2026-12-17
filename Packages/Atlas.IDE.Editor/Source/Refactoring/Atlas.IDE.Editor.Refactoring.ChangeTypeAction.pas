@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ChangeTypeAction;
-
-// Code-Aktion „Typ ändern (X: T) …“ (#2153) auf einer Deklaration mit
-// benanntem Typ: Der Server bietet sie als Client-Befehl atlas.changeType mit
-// URI und Position an. Atlas schickt die offenen Puffer, holt über den
-// Datenfluss alle Deklarationen, die denselben Wert halten
-// (atlas.server.changeType.prepare), fragt den neuen Typ (Vorgabe: der alte),
-// zeigt die Deklarationen mit Haken (abgewählte beenden die Ausbreitung; die
-// Stellen zum Prüfen stehen im Hinweis), holt das WorkspaceEdit
-// (atlas.server.changeType mit {"newType", "members"}) und zeigt die Vorschau
-// wie beim Umbenennen mit der Zusammenfassung des Servers, den Stellen, die
-// nicht geändert werden und geprüft werden sollten (samt Compilerregel), und
-// den Hinweisen. Übernommen wird erst nach Bestätigung, über alle Dateien;
-// danach stehen die Stellen zum Prüfen auch in der Meldungsansicht.
-// Abschaltbar über refactoring.changeType: Dann bietet der Server die Aktion
-// nicht an. Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „Typ ändern (X: T) …“: Kandidaten holen, Typ wählen lassen und die Änderung
+/// übernehmen.</summary>
+/// <remarks>
+/// Code-Aktion „Typ ändern (X: T) …“ (#2153) auf einer Deklaration mit
+/// benanntem Typ: Der Server bietet sie als Client-Befehl atlas.changeType mit
+/// URI und Position an. Atlas schickt die offenen Puffer, holt über den
+/// Datenfluss alle Deklarationen, die denselben Wert halten
+/// (atlas.server.changeType.prepare), fragt den neuen Typ (Vorgabe: der alte),
+/// zeigt die Deklarationen mit Haken (abgewählte beenden die Ausbreitung; die
+/// Stellen zum Prüfen stehen im Hinweis), holt das WorkspaceEdit
+/// (atlas.server.changeType mit {"newType", "members"}) und zeigt die Vorschau
+/// wie beim Umbenennen mit der Zusammenfassung des Servers, den Stellen, die
+/// nicht geändert werden und geprüft werden sollten (samt Compilerregel), und
+/// den Hinweisen. Übernommen wird erst nach Bestätigung, über alle Dateien;
+/// danach stehen die Stellen zum Prüfen auch in der Meldungsansicht.
+/// Abschaltbar über refactoring.changeType: Dann bietet der Server die Aktion
+/// nicht an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ChangeTypeAction;
 
 interface
 

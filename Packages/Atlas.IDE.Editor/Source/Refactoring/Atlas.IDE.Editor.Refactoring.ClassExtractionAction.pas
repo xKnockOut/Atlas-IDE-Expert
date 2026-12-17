@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ClassExtractionAction;
-
-// Gemeinsamer erster Schritt von „Interface extrahieren“ (#673), „Oberklasse
-// extrahieren“ (#674) und „Mitglied verschieben“ (#675): offene Puffer
-// schicken, Kandidaten vom Server holen (…prepare), den Dialog „Mitglieder
-// herauslösen“ zeigen und die Argumente der Code-Aktion um die Auswahl
-// ergänzen; eine Vorauswahl (Gliederung, #2578) hakt genau diese Mitglieder
-// an. Den zweiten Schritt (WorkspaceEdit holen, Vorschau, Übernehmen)
-// erledigt TAtlasIdeServerEdit.
-// Nur im Hauptthread.
+﻿/// <summary>Gemeinsamer erster Schritt der Code-Aktionen, die Mitglieder herauslösen oder verschieben.</summary>
+/// <remarks>
+/// Gemeinsamer erster Schritt von „Interface extrahieren“ (#673), „Oberklasse
+/// extrahieren“ (#674) und „Mitglied verschieben“ (#675): offene Puffer
+/// schicken, Kandidaten vom Server holen (…prepare), den Dialog „Mitglieder
+/// herauslösen“ zeigen und die Argumente der Code-Aktion um die Auswahl
+/// ergänzen; eine Vorauswahl (Gliederung, #2578) hakt genau diese Mitglieder
+/// an. Den zweiten Schritt (WorkspaceEdit holen, Vorschau, Übernehmen)
+/// erledigt TAtlasIdeServerEdit.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ClassExtractionAction;
 
 interface
 

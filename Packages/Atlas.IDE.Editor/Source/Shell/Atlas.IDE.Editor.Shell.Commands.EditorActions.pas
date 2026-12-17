@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.EditorActions;
-
-// Code-Aktionen im Editor (#399), Vorfahr von TAtlasIdeEditorCommands
-// (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort): Auswahl in einem Fenster wie
-// die Befehlspalette, Vorschau (#663), Änderung und danach der Befehl; die
-// Client-Befehle stehen in Atlas.IDE.Editor.Shell.Commands.ClientCommands.
-// Die Code-Aktionen fragen im Hintergrund (TAtlasBackgroundRequest): Wartete der Hauptthread auf
-// textDocument/codeAction, hing die IDE bei beschäftigtem Server bis zum Zeitlimit (6 s), etwa bei
-// „Beheben“ im Fenster Atlas-Prüfung. Die Antwort gilt nur für den unveränderten Text der Ansicht.
+﻿/// <summary>Code-Aktionen im Editor: holen, zur Wahl stellen und mit Vorschau ausführen.</summary>
+/// <remarks>
+/// Code-Aktionen im Editor (#399), Vorfahr von TAtlasIdeEditorCommands
+/// (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort): Auswahl in einem Fenster wie
+/// die Befehlspalette, Vorschau (#663), Änderung und danach der Befehl; die
+/// Client-Befehle stehen in Atlas.IDE.Editor.Shell.Commands.ClientCommands.
+/// Die Code-Aktionen fragen im Hintergrund (TAtlasBackgroundRequest): Wartete der Hauptthread auf
+/// textDocument/codeAction, hing die IDE bei beschäftigtem Server bis zum Zeitlimit (6 s), etwa bei
+/// „Beheben“ im Fenster Atlas-Prüfung. Die Antwort gilt nur für den unveränderten Text der Ansicht.</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.EditorActions;
 
 interface
 
@@ -28,12 +29,15 @@ type
     /// <summary>Anfrage der Code-Aktionen; gibt TAtlasIdeEditorCommands.Uninstall frei.</summary>
     FActionRequest: TAtlasBackgroundRequest;
   protected
+    /// <summary>Code-Aktion AAction ausführen: gesperrt melden, sonst Teile wählen, Vorschau zeigen und übernehmen bzw.
+    /// ihren Befehl ausführen.</summary>
     class procedure Apply(const AAction: TLspCodeAction); static;
     /// <summary>Vorschau der Änderungen mit AAction.Preview als Hinweis; True, wenn übernommen werden soll.</summary>
     class function ConfirmPreview(const AAction: TLspCodeAction): Boolean; static;
     /// <summary>Abwählbare Teile (#2054) im Dialog wählen und abgewählte Edits entfernen; False bei Abbrechen.
     /// </summary>
     class function ChooseParts(var AAction: TLspCodeAction): Boolean; static;
+    /// <summary>Client-Befehl ACommand mit den Argumenten AArgumentsJson ausführen.</summary>
     class procedure RunCommand(const ACommand, AArgumentsJson: string); static;
     /// <summary>Code-Aktionen des Servers für ARange der Ansicht AView im Hintergrund; AAnswer im Hauptthread, wenn
     /// der Text der Ansicht noch derselbe ist. Ohne Antwort eine Meldung; läuft schon eine Frage, nichts.</summary>
@@ -42,6 +46,7 @@ type
     /// <summary>Aktionen zur Wahl in einem Fenster wie die Befehlspalette.</summary>
     class procedure ShowActions(const AUsable: TArray<TLspCodeAction>); static;
   public
+    /// <summary>Code-Aktionen an der Auswahl der obersten Ansicht holen und zur Wahl stellen.</summary>
     class procedure CodeActions; static;
     /// <summary>AFound zur Wahl wie bei CodeActions (bevorzugte zuerst), etwa die Aktionen für ein nicht
     /// sichtbares Mitglied aus der Vervollständigung (#2108); ohne Aktion eine Meldung.</summary>

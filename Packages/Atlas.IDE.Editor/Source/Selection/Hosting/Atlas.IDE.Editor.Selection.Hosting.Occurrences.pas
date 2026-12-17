@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Editor.Selection.Hosting.Occurrences;
-
-// Gleichen Text wie die Markierung hervorheben (#709) im Editor. Was zählt und
-// wo die Treffer liegen, rechnet Atlas.Plugin.Editor.SelectionMatches aus; hier
-// bleiben Zeitgeber und Zeichnen.
-// - Ein Zeitgeber (100 ms) liest die Markierung der Ansicht vorn. Zählt sie
-//   (einzeilig, Mindestlänge, nicht nur Leerraum), sucht er die Treffer im
-//   Stand des Puffers (TAtlasEditorSnapshots, liest nur bei Änderungen neu),
-//   bei Dateien ab TAtlasSelectionMatches.cLargeFileLines Zeilen nur im
-//   sichtbaren Bereich. Neu gezeichnet wird nur bei geänderten Treffern.
-// - PaintLine (plsEndPaint) überzieht jeden Treffer außer der Markierung
-//   selbst halb durchsichtig mit der Akzentfarbe; hinter dem Ende der
-//   markierten Zeile steht die Anzahl („3 Treffer“, „mehr als 1000 Treffer“,
-//   bei großen Dateien „… im sichtbaren Bereich“). Den Platz hinter dem
-//   Zeilenende teilt die Marke mit den anderen Zeichnern (TAtlasLineTail).
-// - Übersichtsleiste (#519) und F3 (Atlas.IDE.Editor.Shell.Commands.Editor) lesen dieselben
-//   Optionen selbst.
-// - highlight.selectionMatches aus oder Atlas aus: keine Hervorhebung. Je
-//   Datei oder überall ausblenden über das Element SelectionMatches (#628) an
-//   der Anzahl.
-// Gesichert über TAtlasFeature.SelectionMatches (#493). Nur im Hauptthread.
+﻿/// <summary>Gleichen Text wie die Markierung im Editor hervorheben und die Treffer zählen.</summary>
+/// <remarks>
+/// Gleichen Text wie die Markierung hervorheben (#709) im Editor. Was zählt und
+/// wo die Treffer liegen, rechnet Atlas.Plugin.Editor.SelectionMatches aus; hier
+/// bleiben Zeitgeber und Zeichnen.
+/// - Ein Zeitgeber (100 ms) liest die Markierung der Ansicht vorn. Zählt sie
+///   (einzeilig, Mindestlänge, nicht nur Leerraum), sucht er die Treffer im
+///   Stand des Puffers (TAtlasEditorSnapshots, liest nur bei Änderungen neu),
+///   bei Dateien ab TAtlasSelectionMatches.cLargeFileLines Zeilen nur im
+///   sichtbaren Bereich. Neu gezeichnet wird nur bei geänderten Treffern.
+/// - PaintLine (plsEndPaint) überzieht jeden Treffer außer der Markierung
+///   selbst halb durchsichtig mit der Akzentfarbe; hinter dem Ende der
+///   markierten Zeile steht die Anzahl („3 Treffer“, „mehr als 1000 Treffer“,
+///   bei großen Dateien „… im sichtbaren Bereich“). Den Platz hinter dem
+///   Zeilenende teilt die Marke mit den anderen Zeichnern (TAtlasLineTail).
+/// - Übersichtsleiste (#519) und F3 (Atlas.IDE.Editor.Shell.Commands.Editor) lesen dieselben
+///   Optionen selbst.
+/// - highlight.selectionMatches aus oder Atlas aus: keine Hervorhebung. Je
+///   Datei oder überall ausblenden über das Element SelectionMatches (#628) an
+///   der Anzahl.
+/// Gesichert über TAtlasFeature.SelectionMatches (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Selection.Hosting.Occurrences;
 
 interface
 
@@ -65,6 +66,7 @@ type
       SelectionStop: Integer;
       FirstLine: Integer;
       LastLine: Integer;
+      /// <summary>Gleicher Suchtext, gleiche Datei, Markierung und gleicher Bereich?</summary>
       function Same(const AOther: TState): Boolean;
     end;
   private
@@ -80,18 +82,28 @@ type
     FTabWidth: Integer;
     FMatches: TAtlasSelectionMatchList;
     FByLine: TDictionary<Integer, TArray<TAtlasSelectionMatch>>;
+    /// <summary>Takt: Update, Fehler gehen an den Wächter.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Markierung lesen und bei Änderung die Treffer neu suchen.</summary>
     procedure Update;
     procedure Locate(const AView: IOTAEditView; var AState: TState);
+    /// <summary>Treffer und Stand vergessen.</summary>
     procedure Clear;
+    /// <summary>Treffer nach Zeilen ordnen.</summary>
     procedure BuildIndex;
+    /// <summary>Text der Trefferzahl, je nachdem ob nur der sichtbare Bereich gesucht wurde oder es mehr Treffer
+    /// gibt.</summary>
     function CountText: string;
+    /// <summary>Treffer AMatches der Zeile AText farbig hinterlegen, außer der Markierung selbst.</summary>
     procedure PaintMatches(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const AText: string;
       const AMatches: TArray<TAtlasSelectionMatch>; ABack: TAtlasColor);
+    /// <summary>Trefferzahl hinter dem Ende der markierten Zeile zeigen.</summary>
     procedure PaintCount(const ARect: TRect; const AContext: INTACodeEditorPaintContext; const AText: string;
       ABack: TAtlasColor);
+    /// <summary>Am Ende einer Zeile ihre Treffer und gegebenenfalls die Trefferzahl zeichnen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Aktuellen Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
   public
     /// <summary>AElements: gezeichnete Elemente und Ausblenden (#628).</summary>

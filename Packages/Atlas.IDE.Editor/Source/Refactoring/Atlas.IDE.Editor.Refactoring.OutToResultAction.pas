@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Editor.Refactoring.OutToResultAction;
-
-// Code-Aktion „out-Parameter X zum Rückgabewert machen“ bzw. „Rückgabewert zum
-// out-Parameter machen“ (#2152): Der Server bietet sie als Client-Befehl
-// atlas.outToResult mit URI und Position an. Atlas schickt die offenen Puffer,
-// holt das WorkspaceEdit über alle Dateien (atlas.server.outToResult: Köpfe,
-// Überschreibungen, Rumpf, Aufrufer), zeigt die Vorschau wie beim Umbenennen
-// mit der Erklärung und den Hinweisen des Servers (erschlossene Aufrufer) und
-// übernimmt erst nach Bestätigung; der Ablauf liegt in
-// TAtlasIdeNamedRefactoring (ohne Namensabfrage). Gesperrte Fälle zeigt der
-// Server grau mit Grund. Abschaltbar über refactoring.outToResult: Dann bietet
-// der Server die Aktion nicht an. Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „out-Parameter zum Rückgabewert machen“ und zurück.</summary>
+/// <remarks>
+/// Code-Aktion „out-Parameter X zum Rückgabewert machen“ bzw. „Rückgabewert zum
+/// out-Parameter machen“ (#2152): Der Server bietet sie als Client-Befehl
+/// atlas.outToResult mit URI und Position an. Atlas schickt die offenen Puffer,
+/// holt das WorkspaceEdit über alle Dateien (atlas.server.outToResult: Köpfe,
+/// Überschreibungen, Rumpf, Aufrufer), zeigt die Vorschau wie beim Umbenennen
+/// mit der Erklärung und den Hinweisen des Servers (erschlossene Aufrufer) und
+/// übernimmt erst nach Bestätigung; der Ablauf liegt in
+/// TAtlasIdeNamedRefactoring (ohne Namensabfrage). Gesperrte Fälle zeigt der
+/// Server grau mit Grund. Abschaltbar über refactoring.outToResult: Dann bietet
+/// der Server die Aktion nicht an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.OutToResultAction;
 
 interface
 

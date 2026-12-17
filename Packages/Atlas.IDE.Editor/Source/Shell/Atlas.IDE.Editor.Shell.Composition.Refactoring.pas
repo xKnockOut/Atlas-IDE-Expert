@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.Refactoring;
-
-// Dienste der Refactorings (#3093) beim Start des Moduls: Code-Änderungen aus der Registry, Ergebnisfenster und
-// Vorschau von Base als Methodenreferenzen; Fenster, Projekte und Editor setzt Atlas.IDE.Editor.Refactoring.Composition
-// aus dem Hosting des Features. Composition.Start ruft Start und Stop. Nur im Hauptthread.
+﻿/// <summary>Dienste der Refactorings beim Start des Moduls: Code-Änderungen, Ergebnisfenster und Vorschau.</summary>
+/// <remarks>
+/// Dienste der Refactorings (#3093) beim Start des Moduls: Code-Änderungen aus der Registry, Ergebnisfenster und
+/// Vorschau von Base als Methodenreferenzen; Fenster, Projekte und Editor setzt
+/// Atlas.IDE.Editor.Refactoring.Composition aus dem Hosting des Features. Composition.Start ruft Start und Stop. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.Refactoring;
 
 interface
 

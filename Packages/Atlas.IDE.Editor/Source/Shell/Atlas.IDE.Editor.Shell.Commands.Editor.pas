@@ -1,63 +1,64 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.Editor;
-
-// Befehle im Editor (#399) für das Menü Atlas, das Kontextmenü des Editors,
-// die Tastenkürzel und die Befehlspalette:
-// - Code-Aktionen für die Auswahl bzw. den Cursor (textDocument/codeAction)
-//   in einem Fenster wie die Befehlspalette, in der Reihenfolge des Servers,
-//   bevorzugte zuerst (Ersatz für die Glühbirne). Die gewählte ändert die
-//   Puffer über TAtlasIdeWorkspaceEdit (je Datei ein Rückgängig-Schritt, #397)
-//   und führt danach ihren Befehl aus. Trägt die Aktion eine Vorschau
-//   (data.preview, #663), zeigt Atlas vorher die Änderungen mit diesem Text wie
-//   beim Umbenennen und übernimmt erst nach Bestätigung. Gesperrte Aktionen
-//   (disabled) stehen als Hinweis am Ende und nennen beim Wählen den Grund.
-//   Befehle: atlas.copyText legt das erste Argument in die Zwischenablage,
-//   atlas.openFile öffnet die Datei der URI im ersten Argument (Testunit, #274/#189),
-//   atlas.goToPosition setzt den Cursor im oberen Editor auf Zeile und Zeichen aus den Argumenten (Sprung zur
-//   Freigabe, #915), atlas.showSignatureHelp setzt ihn ebenso und öffnet
-//   den Parameter-Hint (OnSignatureHelp, setzt die Composition; #1007),
-//   atlas.showUnitRelations zeigt die Unit-Beziehungen der Unit im Editor
-//   („Graph zeigen“ an einem Unit-Zyklus, OnUnitRelations; #896),
-//   atlas.changeSignature (#100), atlas.moveClass (#103),
-//   atlas.extractInterface (#664), atlas.extractSuperclass (#713) und
-//   atlas.moveMember (#675) öffnen ihren Dialog, atlas.invertBoolean (#715) und
-//   atlas.promoteVariable (#668) fragen einen Namen, alle anderen gehen als
-//   workspace/executeCommand an den Server.
-// - Auswahl erweitern und verkleinern (textDocument/selectionRange).
-// - Gehe zu Typdefinition (textDocument/typeDefinition); Gehe zu
-//   Implementierung liegt im Ergebnisfenster (#400).
-// - Zwischen Deklaration und Implementierung wechseln (#775): ohne Server,
-//   direkt aus dem Puffer (Atlas.Plugin.Editor.MethodToggle).
-// - Qualifizierten Namen kopieren (atlas.server.qualifiedName, #128).
-// - „Weg von hier nach …“ (#1117): Dialog „Weg zwischen Symbolen“ mit dem
-//   qualifizierten Namen am Cursor als „Von“; nur sichtbar, solange
-//   navigation.symbolPath an ist (ApplySettings).
-// - Zwischen Unit und Testunit wechseln (atlas.server.testUnit, #189): öffnet
-//   das Gegenstück; fehlt die Testunit, legt das Edit des Servers sie an und
-//   trägt sie ins Testprojekt ein (#274), danach wird sie geöffnet.
-// - Formatieren (#43): ganze Datei (textDocument/formatting) bzw. die Zeilen
-//   der Auswahl (textDocument/rangeFormatting), ein Rückgängig-Schritt.
-// - Schnellbefehle mit „/“ nach Enter (#293) und ///-Gerüste (#88): Nach jeder
-//   Änderung im Editor prüft TAtlasSlashTrigger die Cursorzeile; passt sie,
-//   geht textDocument/onTypeFormatting an den Server, und zwar nach der
-//   Nachrichtenverarbeitung (ForceQueue), nie im Notifier selbst. Das
-//   eingesetzte Gerüst füllt der Platzhalter-Modus der Vervollständigung
-//   (OnPlaceholders, setzt die Composition); über einer Methodenimplementierung
-//   steht es an der Deklaration in der Klasse.
-// - Test am Cursor ausführen bzw. debuggen (#585): Einträge des Moduls Tests
-//   im Kontextmenü (#1455), nicht mehr hier.
-// - „Element ausblenden …“ (#628): Menü zum gezeichneten Element an der Stelle
-//   des Rechtsklicks bzw. in der Zeile der Schreibmarke (TAtlasIdeHide).
-// - Nächster bzw. vorheriger Befund in der oberen Datei (#509): alle Atlas-
-//   Diagnosen der Datei aus OnProblemsOf (setzt die Composition aus dem
-//   Problemspeicher), am Ende wieder von vorn; ohne Server.
-//   Ist das Fenster „Atlas-Prüfung“ sichtbar, geht es durch dessen gefilterte
-//   Liste (OnStepList, #909), auch in andere Dateien.
-// Vor jeder Anfrage bekommt der Server den aktuellen Text der Datei.
-// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.
-// Aufgeteilt (Vorfahren je eine Unit): EditorContext (Stand, obere Ansicht),
-// EditorSelection (Auswahl, Sprünge), EditorServer (Anfragen an den Server,
-// Schnellbefehle), EditorActions (Code-Aktionen, Client-Befehle in
-// ClientCommands); das Kontextmenü füllt EditorMenu.
+﻿/// <summary>Befehle im Editor für das Menü Atlas, das Kontextmenü, die Tastenkürzel und die Befehlspalette.</summary>
+/// <remarks>
+/// Befehle im Editor (#399) für das Menü Atlas, das Kontextmenü des Editors,
+/// die Tastenkürzel und die Befehlspalette:
+/// - Code-Aktionen für die Auswahl bzw. den Cursor (textDocument/codeAction)
+///   in einem Fenster wie die Befehlspalette, in der Reihenfolge des Servers,
+///   bevorzugte zuerst (Ersatz für die Glühbirne). Die gewählte ändert die
+///   Puffer über TAtlasIdeWorkspaceEdit (je Datei ein Rückgängig-Schritt, #397)
+///   und führt danach ihren Befehl aus. Trägt die Aktion eine Vorschau
+///   (data.preview, #663), zeigt Atlas vorher die Änderungen mit diesem Text wie
+///   beim Umbenennen und übernimmt erst nach Bestätigung. Gesperrte Aktionen
+///   (disabled) stehen als Hinweis am Ende und nennen beim Wählen den Grund.
+///   Befehle: atlas.copyText legt das erste Argument in die Zwischenablage,
+///   atlas.openFile öffnet die Datei der URI im ersten Argument (Testunit, #274/#189),
+///   atlas.goToPosition setzt den Cursor im oberen Editor auf Zeile und Zeichen aus den Argumenten (Sprung zur
+///   Freigabe, #915), atlas.showSignatureHelp setzt ihn ebenso und öffnet
+///   den Parameter-Hint (OnSignatureHelp, setzt die Composition; #1007),
+///   atlas.showUnitRelations zeigt die Unit-Beziehungen der Unit im Editor
+///   („Graph zeigen“ an einem Unit-Zyklus, OnUnitRelations; #896),
+///   atlas.changeSignature (#100), atlas.moveClass (#103),
+///   atlas.extractInterface (#664), atlas.extractSuperclass (#713) und
+///   atlas.moveMember (#675) öffnen ihren Dialog, atlas.invertBoolean (#715) und
+///   atlas.promoteVariable (#668) fragen einen Namen, alle anderen gehen als
+///   workspace/executeCommand an den Server.
+/// - Auswahl erweitern und verkleinern (textDocument/selectionRange).
+/// - Gehe zu Typdefinition (textDocument/typeDefinition); Gehe zu
+///   Implementierung liegt im Ergebnisfenster (#400).
+/// - Zwischen Deklaration und Implementierung wechseln (#775): ohne Server,
+///   direkt aus dem Puffer (Atlas.Plugin.Editor.MethodToggle).
+/// - Qualifizierten Namen kopieren (atlas.server.qualifiedName, #128).
+/// - „Weg von hier nach …“ (#1117): Dialog „Weg zwischen Symbolen“ mit dem
+///   qualifizierten Namen am Cursor als „Von“; nur sichtbar, solange
+///   navigation.symbolPath an ist (ApplySettings).
+/// - Zwischen Unit und Testunit wechseln (atlas.server.testUnit, #189): öffnet
+///   das Gegenstück; fehlt die Testunit, legt das Edit des Servers sie an und
+///   trägt sie ins Testprojekt ein (#274), danach wird sie geöffnet.
+/// - Formatieren (#43): ganze Datei (textDocument/formatting) bzw. die Zeilen
+///   der Auswahl (textDocument/rangeFormatting), ein Rückgängig-Schritt.
+/// - Schnellbefehle mit „/“ nach Enter (#293) und ///-Gerüste (#88): Nach jeder
+///   Änderung im Editor prüft TAtlasSlashTrigger die Cursorzeile; passt sie,
+///   geht textDocument/onTypeFormatting an den Server, und zwar nach der
+///   Nachrichtenverarbeitung (ForceQueue), nie im Notifier selbst. Das
+///   eingesetzte Gerüst füllt der Platzhalter-Modus der Vervollständigung
+///   (OnPlaceholders, setzt die Composition); über einer Methodenimplementierung
+///   steht es an der Deklaration in der Klasse.
+/// - Test am Cursor ausführen bzw. debuggen (#585): Einträge des Moduls Tests
+///   im Kontextmenü (#1455), nicht mehr hier.
+/// - „Element ausblenden …“ (#628): Menü zum gezeichneten Element an der Stelle
+///   des Rechtsklicks bzw. in der Zeile der Schreibmarke (TAtlasIdeHide).
+/// - Nächster bzw. vorheriger Befund in der oberen Datei (#509): alle Atlas-
+///   Diagnosen der Datei aus OnProblemsOf (setzt die Composition aus dem
+///   Problemspeicher), am Ende wieder von vorn; ohne Server.
+///   Ist das Fenster „Atlas-Prüfung“ sichtbar, geht es durch dessen gefilterte
+///   Liste (OnStepList, #909), auch in andere Dateien.
+/// Vor jeder Anfrage bekommt der Server den aktuellen Text der Datei.
+/// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.
+/// Aufgeteilt (Vorfahren je eine Unit): EditorContext (Stand, obere Ansicht),
+/// EditorSelection (Auswahl, Sprünge), EditorServer (Anfragen an den Server,
+/// Schnellbefehle), EditorActions (Code-Aktionen, Client-Befehle in
+/// ClientCommands); das Kontextmenü füllt EditorMenu.</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.Editor;
 
 interface
 
@@ -80,6 +81,7 @@ type
     /// <summary>ASessionOf: laufende Sitzung (Server bei Bedarf gestartet) oder nil; AMessage: Zeile für
     /// die Meldungsansicht.</summary>
     class procedure Install(const ASessionOf: TFunc<TLspSession>; const AMessage: TProc<string>); static;
+    /// <summary>Meldet die Editorbefehle ab und gibt sie frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Nach geänderten Einstellungen: Sichtbarkeit der Kontextmenüeinträge.</summary>
     class procedure ApplySettings; static;

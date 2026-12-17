@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Outline.Contract;
-
-// Vertrag des Features Gliederungsfenster (#537): Befehle als Methodenreferenzen für Menü und Befehle des Moduls,
-// und die Dienste, die die Shell des Moduls beim Start hineinreicht (#2577): Änderungen am Code und Meldungszeilen.
-// Die Sitzung des Servers (Klasse aus Atlas.Plugin) reicht die Composition getrennt weiter.
+﻿/// <summary>Vertrag des Features Gliederungsfenster: Befehle und die Dienste, die die Shell beim Start
+/// hineinreicht.</summary>
+/// <remarks>
+/// Vertrag des Features Gliederungsfenster (#537): Befehle als Methodenreferenzen für Menü und Befehle des Moduls,
+/// und die Dienste, die die Shell des Moduls beim Start hineinreicht (#2577): Änderungen am Code und Meldungszeilen.
+/// Die Sitzung des Servers (Klasse aus Atlas.Plugin) reicht die Composition getrennt weiter.</remarks>
+unit Atlas.IDE.Editor.Outline.Contract;
 
 interface
 

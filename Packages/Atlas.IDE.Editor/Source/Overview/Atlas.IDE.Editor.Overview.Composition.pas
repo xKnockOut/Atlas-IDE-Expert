@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Overview.Composition;
-
-// Setzt das Feature Übersichtsleiste und Minimap zusammen: Die Lesezeichen der Module (#1455) reicht die Shell
-// des Moduls als Methodenreferenz herein (sie fragt die Modul-Registry von Base); sie gehen an das Einsammeln der
-// Marken. Leiste und Minimap starten danach und stoppen in umgekehrter Reihenfolge.
+﻿/// <summary>Setzt das Feature Übersichtsleiste und Minimap zusammen und meldet es an und ab.</summary>
+/// <remarks>
+/// Setzt das Feature Übersichtsleiste und Minimap zusammen: Die Lesezeichen der Module (#1455) reicht die Shell
+/// des Moduls als Methodenreferenz herein (sie fragt die Modul-Registry von Base); sie gehen an das Einsammeln der
+/// Marken. Leiste und Minimap starten danach und stoppen in umgekehrter Reihenfolge.</remarks>
+unit Atlas.IDE.Editor.Overview.Composition;
 
 interface
 
@@ -18,9 +19,11 @@ type
     /// Minimap (#873) anlegen.</summary>
     class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks; const AProblems: IAtlasProblemStore;
       const ALineChanges: IAtlasLineChangesLookup); static;
+    /// <summary>Meldet Minimap, Übersichtsleiste und das Einsammeln der Marken ab.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.overviewRuler*, editor.minimap* neu lesen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Thema der IDE geändert: Übersichtsleiste und Minimap neu einfärben.</summary>
     class procedure ThemeChanged; static;
   end;
 

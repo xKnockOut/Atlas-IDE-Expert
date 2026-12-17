@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.BodyPlan;
-
-// Fehlende Rümpfe aus der Gliederung anlegen (#2577), ohne VCL und Open Tools API: Welche Einträge ein Rumpf
-// fehlt, welcher Bereich die Code-Aktion „Methodenrümpfe erzeugen“ des Servers (Tag class.bodies) genau für sie
-// auslöst, und wo danach der Cursor im ersten neuen Rumpf steht.
-// - Ein Mitglied: der Name der Deklaration (der Server legt nur ihren Rumpf an, Überladungen je Zeile).
-// - Ein Typ: der Name des Typs (der Server legt alle fehlenden Rümpfe des Typs an).
-// - Eine Auswahl: von der ersten bis zur letzten gewählten Deklaration; der Server legt die fehlenden darin an.
-//   Liegen dazwischen nicht gewählte ohne Rumpf, zählen sie mit (Nodes nennt alle, die entstehen).
-// Abstrakte Methoden, Methoden von Interfaces und externe Routinen meldet der Server nie als nicht implementiert.
+﻿/// <summary>Fehlende Rümpfe aus der Gliederung anlegen: welche Einträge, welcher Bereich und wo danach der Cursor
+/// steht.</summary>
+/// <remarks>
+/// Fehlende Rümpfe aus der Gliederung anlegen (#2577), ohne VCL und Open Tools API: Welche Einträge ein Rumpf
+/// fehlt, welcher Bereich die Code-Aktion „Methodenrümpfe erzeugen“ des Servers (Tag class.bodies) genau für sie
+/// auslöst, und wo danach der Cursor im ersten neuen Rumpf steht.
+/// - Ein Mitglied: der Name der Deklaration (der Server legt nur ihren Rumpf an, Überladungen je Zeile).
+/// - Ein Typ: der Name des Typs (der Server legt alle fehlenden Rümpfe des Typs an).
+/// - Eine Auswahl: von der ersten bis zur letzten gewählten Deklaration; der Server legt die fehlenden darin an.
+///   Liegen dazwischen nicht gewählte ohne Rumpf, zählen sie mit (Nodes nennt alle, die entstehen).
+/// Abstrakte Methoden, Methoden von Interfaces und externe Routinen meldet der Server nie als nicht implementiert.
+/// </remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.BodyPlan;
 
 interface
 
@@ -24,6 +27,7 @@ type
     EndCharacter: Integer;
     /// <summary>Typ, dem die Rümpfe gehören; -1 ohne.</summary>
     TypeNode: Integer;
+    /// <summary>Ohne Einträge, also nichts anzulegen?</summary>
     function IsEmpty: Boolean;
   end;
 

@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.EditorContext;
-
-// Gemeinsamer Stand der Editorbefehle (#399), Vorfahr von TAtlasIdeEditorCommands
-// (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort): Sitzung und Meldungszeile aus
-// Install, die von der Composition gesetzten Rückrufe und die Hilfen für die
-// obere Editoransicht (Text an den Server abgleichen, Positionen umrechnen,
-// markieren).
+﻿/// <summary>Gemeinsamer Stand der Editorbefehle: Sitzung, Meldungszeile, Ansicht und Umrechnung der
+/// Positionen.</summary>
+/// <remarks>
+/// Gemeinsamer Stand der Editorbefehle (#399), Vorfahr von TAtlasIdeEditorCommands
+/// (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort): Sitzung und Meldungszeile aus
+/// Install, die von der Composition gesetzten Rückrufe und die Hilfen für die
+/// obere Editoransicht (Text an den Server abgleichen, Positionen umrechnen,
+/// markieren).</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.EditorContext;
 
 interface
 
@@ -58,7 +60,9 @@ type
     FOnUnitRelations: TProc;
     FOnSplitUnit: TProc;
   protected
+    /// <summary>Laufende Sitzung des Servers; nil ohne.</summary>
     class function Session: TLspSession; static;
+    /// <summary>AText als Zeile in die Meldungsansicht schreiben.</summary>
     class procedure Say(const AText: string); static;
     /// <summary>Oberste Editoransicht, ihr Text (an den Server abgeglichen) und die Auswahl als Bereich
     /// (leer am Cursor ohne Auswahl). False mit Meldung ohne Server oder Editor.</summary>
@@ -70,8 +74,11 @@ type
       out ACurrent: TLspRange): Boolean; static;
     /// <summary>Oberste Editoransicht mit Schreibmarke, ohne Server; False ohne Editor.</summary>
     class function Caret(out ACaret: TAtlasEditorCaret): Boolean; static;
+    /// <summary>Position APosition des Servers in ALines als Position des Editors (1-basiert, Tabs zu ATabWidth
+    /// aufgelöst).</summary>
     class function EditPos(const ALines: TArray<string>; const APosition: TLspTextPosition;
       ATabWidth: Integer): TOTAEditPos; static;
+    /// <summary>ARange in AView markieren; der Cursor steht danach am Ende.</summary>
     class procedure Select(const AView: IOTAEditView; const ALines: TArray<string>; const ARange: TLspRange); static;
     /// <summary>Schreibmarke auf APosition setzen und zeigen.</summary>
     class procedure MoveCaret(const ACaret: TAtlasEditorCaret; const APosition: TLspTextPosition); static;

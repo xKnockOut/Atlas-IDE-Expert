@@ -1,45 +1,46 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.ContextMenu;
-
-// Untermenü „Atlas“ im Kontextmenü des Editors (#399). Die IDE baut dieses
-// Menü bei jedem Öffnen aus registrierten Aktionslisten neu auf
-// (INTAEditorLocalMenu); Atlas registriert dort eine TActionList mit einer
-// Aktion „Atlas“ und den Einträgen als Untermenü (Kategorie „Atlas.Eintrag“).
-// Keine eigenen TMenuItem direkt in „EditorLocalMenu“: Beim Neuaufbau meldete
-// die IDE dann „Komponente … existiert bereits“.
-// Untermenüs darin (BeginGroup/EndGroup): Die Gruppe ist eine Aktion der
-// Kategorie „Atlas.Eintrag“. Die IDE baut nur diese eine Ebene; eine tiefere
-// Kategorie hing sie flach an, die Gruppennamen standen dann als Zeilen
-// zwischen rund 50 Einträgen. Die Aktionen der Einträge einer Gruppe liegen
-// deshalb in einer eigenen, nicht registrierten Liste; beim Öffnen von „Atlas“
-// (RootExecute) hängt Atlas.IDE.Editor.Shell.Commands.ContextSubmenus sie an den Eintrag der
-// Gruppe. Eine Gruppe ohne sichtbaren Eintrag bleibt aus, ebenso eine, die
-// commands.editorContextMenu.groups abwählt.
-// Beim Öffnen liest IAtlasEditorMenuState die Lage (Datei, Testunit, Formular,
-// Debug-Sitzung, Befunde); Einträge mit Bedingung (Visible bzw. bei Modulen
-// TAtlasMenuEntry.When) zeigen sich nur, wo sie passen. Trennlinien erscheinen
-// nur zwischen sichtbaren Einträgen.
-// Tastenkürzel stehen als ShortCut an der Aktion: Nur so zeichnet das Menü der
-// IDE sie rechtsbündig (einen Tabulator in der Beschriftung zeichnet es nicht,
-// der Text klebte am Kürzel). Dieselbe Taste belegt die Tastaturbindung von
-// Atlas; erreicht ein Tastendruck beide, führt TAtlasKeyStroke den Befehl nur
-// beim ersten aus. Kein OnUpdate: Die IDE ruft es im Leerlauf auch während des
-// Compilierens, und eine geänderte Caption erreichte dort schon freigegebene
-// Menüeinträge (Zugriffsverletzung beim Erzeugen). Beschriftung und Kürzel
-// setzt UpdateVisibility (beim Registrieren und nach jeder
-// Einstellungsänderung).
-// Einträge mit einer Kennung der Befehlspalette melden sich bei den
-// Tastenkürzel-Tipps (#600) als Aufruf per Kontextmenü.
-// Einträge mit Sichtbarkeit nach Einstellung (AddWhen, etwa „Auswirkungen
-// anzeigen“ nach navigation.impact, #1120) blendet UpdateVisibility aus bzw.
-// ein; nie aus OnUpdate.
-// Einträge der Module (#1455, TAtlasMenuPlace.EditorContext) belegen an der
-// Stelle von AddModuleSlots einen festen Vorrat ausgeblendeter Aktionen: Die
-// IDE kennt nur die einmal registrierte Liste, Module kommen und gehen aber.
-// Einträge mit Section kommen in ein Untermenü dieses Namens
-// (Atlas.Plugin.Commands.MenuSlots). UpdateVisibility (auch nach jeder Änderung
-// der Registry) setzt Text, Kürzel und Sichtbarkeit der Plätze aus den
-// Befehlen der Module; der Aufruf sucht den Befehl über seine Id neu, ein
-// abgemeldetes Modul erreicht er nicht mehr.
+﻿/// <summary>Untermenü „Atlas“ im Kontextmenü des Editors: Einträge, Gruppen und Plätze für Module.</summary>
+/// <remarks>
+/// Untermenü „Atlas“ im Kontextmenü des Editors (#399). Die IDE baut dieses
+/// Menü bei jedem Öffnen aus registrierten Aktionslisten neu auf
+/// (INTAEditorLocalMenu); Atlas registriert dort eine TActionList mit einer
+/// Aktion „Atlas“ und den Einträgen als Untermenü (Kategorie „Atlas.Eintrag“).
+/// Keine eigenen TMenuItem direkt in „EditorLocalMenu“: Beim Neuaufbau meldete
+/// die IDE dann „Komponente … existiert bereits“.
+/// Untermenüs darin (BeginGroup/EndGroup): Die Gruppe ist eine Aktion der
+/// Kategorie „Atlas.Eintrag“. Die IDE baut nur diese eine Ebene; eine tiefere
+/// Kategorie hing sie flach an, die Gruppennamen standen dann als Zeilen
+/// zwischen rund 50 Einträgen. Die Aktionen der Einträge einer Gruppe liegen
+/// deshalb in einer eigenen, nicht registrierten Liste; beim Öffnen von „Atlas“
+/// (RootExecute) hängt Atlas.IDE.Editor.Shell.Commands.ContextSubmenus sie an den Eintrag der
+/// Gruppe. Eine Gruppe ohne sichtbaren Eintrag bleibt aus, ebenso eine, die
+/// commands.editorContextMenu.groups abwählt.
+/// Beim Öffnen liest IAtlasEditorMenuState die Lage (Datei, Testunit, Formular,
+/// Debug-Sitzung, Befunde); Einträge mit Bedingung (Visible bzw. bei Modulen
+/// TAtlasMenuEntry.When) zeigen sich nur, wo sie passen. Trennlinien erscheinen
+/// nur zwischen sichtbaren Einträgen.
+/// Tastenkürzel stehen als ShortCut an der Aktion: Nur so zeichnet das Menü der
+/// IDE sie rechtsbündig (einen Tabulator in der Beschriftung zeichnet es nicht,
+/// der Text klebte am Kürzel). Dieselbe Taste belegt die Tastaturbindung von
+/// Atlas; erreicht ein Tastendruck beide, führt TAtlasKeyStroke den Befehl nur
+/// beim ersten aus. Kein OnUpdate: Die IDE ruft es im Leerlauf auch während des
+/// Compilierens, und eine geänderte Caption erreichte dort schon freigegebene
+/// Menüeinträge (Zugriffsverletzung beim Erzeugen). Beschriftung und Kürzel
+/// setzt UpdateVisibility (beim Registrieren und nach jeder
+/// Einstellungsänderung).
+/// Einträge mit einer Kennung der Befehlspalette melden sich bei den
+/// Tastenkürzel-Tipps (#600) als Aufruf per Kontextmenü.
+/// Einträge mit Sichtbarkeit nach Einstellung (AddWhen, etwa „Auswirkungen
+/// anzeigen“ nach navigation.impact, #1120) blendet UpdateVisibility aus bzw.
+/// ein; nie aus OnUpdate.
+/// Einträge der Module (#1455, TAtlasMenuPlace.EditorContext) belegen an der
+/// Stelle von AddModuleSlots einen festen Vorrat ausgeblendeter Aktionen: Die
+/// IDE kennt nur die einmal registrierte Liste, Module kommen und gehen aber.
+/// Einträge mit Section kommen in ein Untermenü dieses Namens
+/// (Atlas.Plugin.Commands.MenuSlots). UpdateVisibility (auch nach jeder Änderung
+/// der Registry) setzt Text, Kürzel und Sichtbarkeit der Plätze aus den
+/// Befehlen der Module; der Aufruf sucht den Befehl über seine Id neu, ein
+/// abgemeldetes Modul erreicht er nicht mehr.</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.ContextMenu;
 
 interface
 
@@ -99,26 +100,48 @@ type
     /// <summary>Vorrat für Module. Die Plätze werden bei jeder Änderung der Registry und jedem Öffnen neu belegt;
     /// Missing hält die zuletzt protokollierte Zahl ohne Platz.</summary>
     FModulePool: TAtlasSlotPool;
+    /// <summary>AEntry ans Ende der Einträge hängen.</summary>
     procedure Append(const AEntry: TEntry);
+    /// <summary>Neuer Eintrag der Art AKind in der offenen Gruppe, unter der Sicherung der Editorbefehle.</summary>
     function NewEntry(AKind: TEntryKind; const ACaption: string): TEntry;
+    /// <summary>Tastenkürzel des Eintrags AIndex; 0 ohne.</summary>
     function KeyOf(AIndex: Integer): Integer;
+    /// <summary>Kategorie der Aktion des Eintrags AIndex, je Gruppe eine eigene.</summary>
     function CategoryOf(AIndex: Integer): string;
+    /// <summary>Aktion des Eintrags AIndex; nil ohne.</summary>
     function ActionOf(AIndex: Integer): TAction;
+    /// <summary>Platz AIndex eines Moduls nach ALayout mit dem Befehl aus ACommands belegen bzw. ausblenden.</summary>
     procedure ApplyModuleSlot(AIndex: Integer; const ALayout: TAtlasSlotLayout;
       const ACommands: TArray<TAtlasModuleCommand>);
+    /// <summary>Plätze der Module mit ihren aktuellen Befehlen neu belegen.</summary>
     procedure UpdateModuleSlots;
+    /// <summary>Gruppen nur zeigen, solange sie mindestens einen sichtbaren Befehl enthalten.</summary>
     procedure UpdateGroups;
+    /// <summary>Trennlinien unter AParent so zeigen, dass keine doppelt oder am Rand steht.</summary>
     procedure UpdateSeparators(AParent: Integer);
+    /// <summary>Ist der Eintrag AIndex eine Trennlinie, auch als Platz eines Moduls?</summary>
     function IsLine(AIndex: Integer): Boolean;
+    /// <summary>Aktionen der Einträge der Gruppe AParent.</summary>
     function ChildActions(AParent: Integer): TArray<TBasicAction>;
+    /// <summary>Untermenüs der Gruppen unter ARootItem mit ihren Einträgen füllen.</summary>
     procedure FillGroups(ARootItem: TMenuItem);
+    /// <summary>Befehl des Moduls auf Platz AIndex ausführen; ihn neu suchen, weil sich das Modul abgemeldet haben
+    /// kann.</summary>
     procedure RunModuleSlot(AIndex: Integer);
+    /// <summary>Index des Eintrags mit der Aktion AAction; -1 ohne.</summary>
     function IndexOfAction(AAction: TBasicAction): Integer;
+    /// <summary>Klick auf einen Eintrag: seinen Befehl bzw. den Befehl des Moduls ausführen, je Tastendruck
+    /// einmal.</summary>
     procedure ItemExecute(Sender: TObject);
+    /// <summary>Öffnen von „Atlas“: Sichtbarkeit setzen und die Untermenüs füllen.</summary>
     procedure RootExecute(Sender: TObject);
+    /// <summary>Klick auf eine Gruppe, deren Öffnen die IDE nicht meldet: die Gruppe als eigenes Menü zeigen.</summary>
     procedure GroupExecute(Sender: TObject);
+    /// <summary>Aktionen bei der IDE registrieren: Elternaktion, Einträge und Gruppen in der verlangten
+    /// Reihenfolge.</summary>
     procedure Register;
   public
+    /// <summary>Leere Aktionslisten, keine offene Gruppe.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Eintrag anhängen; ACaption '-' ist ein Trennstrich. AKey darf nil sein.</summary>
@@ -139,6 +162,7 @@ type
     /// die Kennung für commands.editorContextMenu.groups ('' = immer gezeigt), ACount liefert die Zahl hinter dem
     /// Namen (nil bzw. 0 = keine).</summary>
     procedure BeginGroup(const ACaption, AKey: string; const ACount: TFunc<Integer>);
+    /// <summary>Offene Gruppe schließen; die folgenden Einträge stehen wieder direkt im Untermenü Atlas.</summary>
     procedure EndGroup;
     /// <summary>Plätze für Einträge der Module (#1455) an dieser Stelle (nicht in einer Gruppe): AGroupCount
     /// Untermenüs mit je AGroupSize Plätzen, danach ATopCount Plätze direkt im Untermenü Atlas. Mehr Einträge, als

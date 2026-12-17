@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame.Parts;
-
-// Steuerelemente des Seitenfensters „Gliederung“ (#537, #3096): Felder der
-// Leiste, Liste und Menüs, Maße; Grundlage der Kette bis TAtlasOutlineFrame.
+﻿/// <summary>Steuerelemente des Seitenfensters „Gliederung“: Felder der Leiste, Liste, Menüs und Maße.</summary>
+/// <remarks>
+/// Steuerelemente des Seitenfensters „Gliederung“ (#537, #3096): Felder der
+/// Leiste, Liste und Menüs, Maße; Grundlage der Kette bis TAtlasOutlineFrame.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Frame.Parts;
 
 interface
 
@@ -40,7 +41,9 @@ type
     /// <summary>„Geerbte zeigen“ im Menü „Art“ und „Überschreiben“ im Kontextmenü (#2581).</summary>
     FInheritedItem: TMenuItem;
     FOverrideItem: TMenuItem;
+    /// <summary>Neuer Knopf in der Leiste, AWidth in Pixeln bei 96 DPI.</summary>
     function NewButton(AWidth: Integer): TButton;
+    /// <summary>AValue von 96 DPI auf die aktuelle Auflösung umgerechnet.</summary>
     function Scale(AValue: Integer): Integer;
     /// <summary>Die Liste hat ein Fenster oder kann eins bekommen (Formular darüber).</summary>
     function ListCanHaveHandle: Boolean;
@@ -49,13 +52,21 @@ type
     /// <summary>Art zum Eintrag ATag des Menüs „Art“ (Reihenfolge wie die Texte des Menüs).</summary>
     class function KindCategory(ATag: Integer): TAtlasOutlineCategory; static;
   public
+    /// <summary>Suchfeld.</summary>
     property Search: TEdit read FSearch;
+    /// <summary>Liste der Gliederung.</summary>
     property List: TListBox read FList;
+    /// <summary>Hinweis an Stelle der leeren Liste.</summary>
     property MessageLabel: TLabel read FMessage;
+    /// <summary>Menü des Knopfs „Sichtbarkeit“.</summary>
     property VisibilityMenu: TPopupMenu read FVisibilityMenu;
+    /// <summary>Menü des Knopfs „Art“.</summary>
     property KindMenu: TPopupMenu read FKindMenu;
+    /// <summary>Menü des Knopfs für die Ordnung.</summary>
     property SortMenu: TPopupMenu read FSortMenu;
+    /// <summary>Kontextmenü der Liste.</summary>
     property ListMenu: TPopupMenu read FListMenu;
+    /// <summary>Knopf zum Anlegen fehlender Rümpfe.</summary>
     property BodiesButton: TButton read FBodiesButton;
   end;
 

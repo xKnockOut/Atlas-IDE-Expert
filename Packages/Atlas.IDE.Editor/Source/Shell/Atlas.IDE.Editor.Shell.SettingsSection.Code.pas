@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Shell.SettingsSection.Code;
-
-// Reiter „Editor“, Bearbeiten mit den Editor-Funktionen: neu zugewiesene Variablen (#712), Typ des Ausdrucks
-// (#689), Methodenreihenfolge (#660), Regionen und große Blöcke beim Öffnen (#1814, #2795), Übersichtsleiste,
-// Kommentare fortsetzen (#696), Umschließen (#672), Anweisung vervollständigen (#697), Einfügen als Delphi-Typen
-// (#2558), Formatieren (#43), Muster fortsetzen (#671), mehrere Einfügemarken (#589), verknüpftes Bearbeiten (#658),
-// Einfügen mit uses (#515), Rekursionssymbole (#623) und Testunit-Linse. Die Einstellungen liest nur das Modul; fehlt
-// es, fehlen die Zeilen, die Werte bleiben gespeichert (#1455). Austrittspunkte, Fehlertext am Zeilenende, Zeilen
-// verfolgen und Metriken stehen weiter bei Base.
+﻿/// <summary>Reiter „Editor“, Bearbeiten mit den Editor-Funktionen im Optionsdialog.</summary>
+/// <remarks>
+/// Reiter „Editor“, Bearbeiten mit den Editor-Funktionen: neu zugewiesene Variablen (#712), Typ des Ausdrucks
+/// (#689), Methodenreihenfolge (#660), Regionen und große Blöcke beim Öffnen (#1814, #2795), Übersichtsleiste,
+/// Kommentare fortsetzen (#696), Umschließen (#672), Anweisung vervollständigen (#697), Einfügen als Delphi-Typen
+/// (#2558), Formatieren (#43), Muster fortsetzen (#671), mehrere Einfügemarken (#589), verknüpftes Bearbeiten (#658),
+/// Einfügen mit uses (#515), Rekursionssymbole (#623) und Testunit-Linse. Die Einstellungen liest nur das Modul; fehlt
+/// es, fehlen die Zeilen, die Werte bleiben gespeichert (#1455). Austrittspunkte, Fehlertext am Zeilenende, Zeilen
+/// verfolgen und Metriken stehen weiter bei Base.</remarks>
+unit Atlas.IDE.Editor.Shell.SettingsSection.Code;
 
 interface
 
@@ -36,11 +37,18 @@ type
     FBlockPrefix: TEdit;
     /// <summary>Eigene Auswahl: Unbekanntes zeigt „mehrzeilig“, nicht den ersten Eintrag.</summary>
     FBeginEnd: TAtlasChoiceBox;
+    /// <summary>Neu zugewiesene Variablen: Schalter, Arten, Linie und Farbe.</summary>
     procedure BuildReassigned;
+    /// <summary>Typ des Ausdrucks, Methodenreihenfolge, Regionen und große Blöcke.</summary>
     procedure BuildCode;
+    /// <summary>Übersichtsleiste mit den Arten ihrer Marken.</summary>
     procedure BuildOverview;
+    /// <summary>Tipphilfen: Kommentare fortsetzen, Markierung umschließen, Anweisung vervollständigen.</summary>
     procedure BuildTyping;
+    /// <summary>Befehle: Einfügen als Delphi-Typen, Formatieren, Muster fortsetzen, Mehrfachmarken, Mitziehen,
+    /// Einfügen.</summary>
     procedure BuildCommands;
+    /// <summary>Rekursionssymbole und Testunit-Linse.</summary>
     procedure BuildMarkers;
   protected
     procedure BuildRows; override;
@@ -54,8 +62,11 @@ type
     function ReassignedTargetCheck(ATarget: TAtlasReassignedTarget): TCheckBox;
     /// <summary>Zum Testen: Häkchen je Markierung der Übersichtsleiste.</summary>
     function OverviewKindCheck(AKind: TAtlasOverviewKind): TCheckBox;
+    /// <summary>Feld für die Farbe der Linie unter neu zugewiesenen Variablen.</summary>
     property ReassignedColorEdit: TEdit read FReassignedColor;
+    /// <summary>Feld für das Präfix fortgesetzter Blockkommentare.</summary>
     property ContinueCommentsBlockPrefix: TEdit read FBlockPrefix;
+    /// <summary>Auswahl, wie „Anweisung vervollständigen“ begin/end setzt.</summary>
     property CompleteStatementBeginEnd: TAtlasChoiceBox read FBeginEnd;
   end;
 

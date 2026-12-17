@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Refactoring.MissingUnit;
-
-// Argumente der Client-Befehle zu „Unit nicht gefunden“ (#550) und die neue
-// Suchpfadliste, ohne IDE:
-//   - atlas.addSearchPath [dproj, Ordner, Konfiguration]: Ordner relativ zur
-//     .dproj in DCC_UnitSearchPath der Konfiguration; Konfiguration '' = Basis,
-//     dann gilt er für alle Konfigurationen.
-//   - atlas.addUnitToProject [dproj, Datei].
-//   - atlas.showInfo [Text].
-// Eine Konfiguration ohne eigenen Wert erbt den der Basis: Atlas schreibt dann
-// „Ordner;$(DCC_UnitSearchPath)“, damit das Geerbte bleibt.
+﻿/// <summary>Argumente der Client-Befehle zu „Unit nicht gefunden“ und die neue Suchpfadliste, ohne IDE.</summary>
+/// <remarks>
+/// Argumente der Client-Befehle zu „Unit nicht gefunden“ (#550) und die neue
+/// Suchpfadliste, ohne IDE:
+///   - atlas.addSearchPath [dproj, Ordner, Konfiguration]: Ordner relativ zur
+///     .dproj in DCC_UnitSearchPath der Konfiguration; Konfiguration '' = Basis,
+///     dann gilt er für alle Konfigurationen.
+///   - atlas.addUnitToProject [dproj, Datei].
+///   - atlas.showInfo [Text].
+/// Eine Konfiguration ohne eigenen Wert erbt den der Basis: Atlas schreibt dann
+/// „Ordner;$(DCC_UnitSearchPath)“, damit das Geerbte bleibt.</remarks>
+unit Atlas.IDE.Editor.Refactoring.MissingUnit;
 
 interface
 

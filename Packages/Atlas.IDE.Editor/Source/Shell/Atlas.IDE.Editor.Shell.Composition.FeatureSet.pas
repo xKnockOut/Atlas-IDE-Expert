@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.FeatureSet;
-
-// Die Editor-Features, die die Sitzung des CodeInsight-Managers nutzen (#2935): Vervollständigung (#410),
-// Parameter-Hint (#436), eigener Hover-Tooltip (#442), Inlay-Hints (#401) und Code Lens zur Testunit (#189).
-// Composition.Sources legt sie an und meldet sie über die Verträge aus Atlas.IDE.Base.Foundation.CodeInsight an;
-// die Editor-Anbindungen des Managers kennen nur die Anmeldungen. Hover, Parameter-Hint und Inlay-Hints legt die
-// Komposition über Fabriken an (TAtlasEditorFeatureFactories); hier bleiben nur ihre Handgriffe. Die
-// Vervollständigung kommt als IAtlasCompletionFeature aus der Komposition; sie und der Parameter-Hint entstehen erst
-// beim ersten Gebrauch. Nur im Hauptthread.
+﻿/// <summary>Die Editor-Features, die die Sitzung des CodeInsight-Managers nutzen.</summary>
+/// <remarks>
+/// Die Editor-Features, die die Sitzung des CodeInsight-Managers nutzen (#2935): Vervollständigung (#410),
+/// Parameter-Hint (#436), eigener Hover-Tooltip (#442), Inlay-Hints (#401) und Code Lens zur Testunit (#189).
+/// Composition.Sources legt sie an und meldet sie über die Verträge aus Atlas.IDE.Base.Foundation.CodeInsight an;
+/// die Editor-Anbindungen des Managers kennen nur die Anmeldungen. Hover, Parameter-Hint und Inlay-Hints legt die
+/// Komposition über Fabriken an (TAtlasEditorFeatureFactories); hier bleiben nur ihre Handgriffe. Die
+/// Vervollständigung kommt als IAtlasCompletionFeature aus der Komposition; sie und der Parameter-Hint entstehen erst
+/// beim ersten Gebrauch. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.FeatureSet;
 
 interface
 
@@ -63,8 +64,11 @@ type
     FHover: TAtlasEditorFeaturePart;
     FInlayHints: TAtlasEditorFeaturePart;
     FTestUnitLens: TObject;
+    /// <summary>Inlay-Hints und Code Lens zur Testunit anlegen; beide starten keinen Server.</summary>
     procedure CreateLenses;
+    /// <summary>Vervollständigung anlegen; nach „Add(“ öffnet sie den Parameter-Hint.</summary>
     procedure CreateCompletion;
+    /// <summary>Ist die Vervollständigung offen?</summary>
     function CompletionOpen: TFunc<Boolean>;
   public
     /// <summary>Hover, Inlay-Hints, Code Lens und die (noch leere) Vervollständigung anlegen.</summary>

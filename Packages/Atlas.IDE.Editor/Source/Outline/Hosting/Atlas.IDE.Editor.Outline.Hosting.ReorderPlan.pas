@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.ReorderPlan;
-
-// Mitglieder in der Gliederung umordnen (#2373) ohne VCL:
-// - CanDrag sperrt das Ziehen bei Suchtext und jeder Ordnung außer
-//   Quelltextreihenfolge, weil die Liste dann nicht die Reihenfolge im
-//   Quelltext zeigt.
-// - Drop beschreibt die Ablage eines Mitglieds auf einer Zeile (obere Hälfte:
-//   davor, untere: dahinter), Step den Schritt mit Strg+Alt+↑/↓ zum
-//   Nachbarn derselben Klasse in den gezeigten Zeilen.
-// - HintOf ist der Hinweis während des Ziehens („B hinter C verschieben ·
-//   Rumpf folgt · wird public“), Arguments die Argumente von
-//   atlas.server.reorderMember. Ob das Ziel in einem anderen Typ Vorfahr oder
-//   Nachfahr ist, entscheidet der Server.
+﻿/// <summary>Mitglieder in der Gliederung umordnen: wann Ziehen geht und wohin das Mitglied im Quelltext
+/// kommt.</summary>
+/// <remarks>
+/// Mitglieder in der Gliederung umordnen (#2373) ohne VCL:
+/// - CanDrag sperrt das Ziehen bei Suchtext und jeder Ordnung außer
+///   Quelltextreihenfolge, weil die Liste dann nicht die Reihenfolge im
+///   Quelltext zeigt.
+/// - Drop beschreibt die Ablage eines Mitglieds auf einer Zeile (obere Hälfte:
+///   davor, untere: dahinter), Step den Schritt mit Strg+Alt+↑/↓ zum
+///   Nachbarn derselben Klasse in den gezeigten Zeilen.
+/// - HintOf ist der Hinweis während des Ziehens („B hinter C verschieben ·
+///   Rumpf folgt · wird public“), Arguments die Argumente von
+///   atlas.server.reorderMember. Ob das Ziel in einem anderen Typ Vorfahr oder
+///   Nachfahr ist, entscheidet der Server.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.ReorderPlan;
 
 interface
 

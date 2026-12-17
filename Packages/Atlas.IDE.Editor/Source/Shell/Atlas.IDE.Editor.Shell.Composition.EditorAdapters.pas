@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.EditorAdapters;
-
-// Adapter und Quellen der Editor-Funktionen (#2935; zieht mit #2929 ins Modul): Fenster als Ansichten der Controller
-// (Popup der Vervollständigung, Parameter-Hint, Messung des Tooltips), Quellen von Vervollständigung, Parameter-Hint
-// und Eingabefeld-Vervollständigung aus dem Kern. Nur diese Unit erzeugt sie; die Features bekommen sie über Fabriken
-// und Parameter. Die Adapter von Base legen Composition.IdeAdapters und Composition.HostAdapters an.
+﻿/// <summary>Adapter und Quellen der Editor-Funktionen: Fenster als Ansichten der Controller und Quellen der
+/// Features.</summary>
+/// <remarks>
+/// Adapter und Quellen der Editor-Funktionen (#2935; zieht mit #2929 ins Modul): Fenster als Ansichten der Controller
+/// (Popup der Vervollständigung, Parameter-Hint, Messung des Tooltips), Quellen von Vervollständigung, Parameter-Hint
+/// und Eingabefeld-Vervollständigung aus dem Kern. Nur diese Unit erzeugt sie; die Features bekommen sie über Fabriken
+/// und Parameter. Die Adapter von Base legen Composition.IdeAdapters und Composition.HostAdapters an.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.EditorAdapters;
 
 interface
 

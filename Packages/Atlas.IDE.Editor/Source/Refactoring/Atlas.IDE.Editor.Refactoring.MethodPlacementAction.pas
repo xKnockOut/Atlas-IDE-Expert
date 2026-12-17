@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Editor.Refactoring.MethodPlacementAction;
-
-// Methodenrümpfe in Deklarationsreihenfolge (#660) im Editor. Ordnen und
-// Einfügestelle rechnet der Server (atlas.server.methodOrder), Argumente,
-// Antwort und die eine Änderung Atlas.IDE.Editor.Refactoring.MethodPlacement; hier
-// bleiben Ablauf von Zeitgeber, Vorschau und Schreiben; Puffer, Zeitgeber und
-// Vorschau selbst kommen über TAtlasRefactoringHost.Services.
-// - Neue Rümpfe: Nach jeder Änderung wartet ein Zeitgeber, bis der Editor
-//   400 ms ruht, und vergleicht den Puffer mit dem letzten Stand. Ist ein
-//   Methodenkopf dazugekommen (Strg+Umschalt+C der IDE, Atlas-Aktionen wie
-//   „Methode anlegen“), fragt Atlas den Server, wohin der Rumpf gehört.
-//   Steht er falsch, nimmt Atlas den letzten Schritt zurück und schreibt
-//   Vervollständigung und Verschieben als einen Schritt: Ein Strg+Z stellt
-//   den Stand davor her. Lässt sich der Schritt nicht sauber zurücknehmen
-//   (mehrere Schritte, andere Änderungen dazwischen), wird nur verschoben,
-//   als eigener Schritt. Die Schreibmarke wandert im Rumpf mit.
-// - Befehl „implementation wie Klasse ordnen“ (Menü Atlas, Palette,
-//   Kontextmenü): Vorschau mit Richtung und Abstand je Methode („↑ 3“) und
-//   den stehen bleibenden („bleibt: in einer Region“), dann ein
-//   Rückgängig-Schritt und ein Eintrag in den Atlas-Änderungen.
-// - editor.methodPlacement = off oder Atlas aus: kein Verschieben, der Befehl
-//   meldet, dass er abgeschaltet ist.
-// Gesichert über TAtlasFeature.MethodPlacement (#493). Nur im Hauptthread.
+﻿/// <summary>Methodenrümpfe in Deklarationsreihenfolge im Editor: neue Rümpfe einordnen und die Unit ordnen.</summary>
+/// <remarks>
+/// Methodenrümpfe in Deklarationsreihenfolge (#660) im Editor. Ordnen und
+/// Einfügestelle rechnet der Server (atlas.server.methodOrder), Argumente,
+/// Antwort und die eine Änderung Atlas.IDE.Editor.Refactoring.MethodPlacement; hier
+/// bleiben Ablauf von Zeitgeber, Vorschau und Schreiben; Puffer, Zeitgeber und
+/// Vorschau selbst kommen über TAtlasRefactoringHost.Services.
+/// - Neue Rümpfe: Nach jeder Änderung wartet ein Zeitgeber, bis der Editor
+///   400 ms ruht, und vergleicht den Puffer mit dem letzten Stand. Ist ein
+///   Methodenkopf dazugekommen (Strg+Umschalt+C der IDE, Atlas-Aktionen wie
+///   „Methode anlegen“), fragt Atlas den Server, wohin der Rumpf gehört.
+///   Steht er falsch, nimmt Atlas den letzten Schritt zurück und schreibt
+///   Vervollständigung und Verschieben als einen Schritt: Ein Strg+Z stellt
+///   den Stand davor her. Lässt sich der Schritt nicht sauber zurücknehmen
+///   (mehrere Schritte, andere Änderungen dazwischen), wird nur verschoben,
+///   als eigener Schritt. Die Schreibmarke wandert im Rumpf mit.
+/// - Befehl „implementation wie Klasse ordnen“ (Menü Atlas, Palette,
+///   Kontextmenü): Vorschau mit Richtung und Abstand je Methode („↑ 3“) und
+///   den stehen bleibenden („bleibt: in einer Region“), dann ein
+///   Rückgängig-Schritt und ein Eintrag in den Atlas-Änderungen.
+/// - editor.methodPlacement = off oder Atlas aus: kein Verschieben, der Befehl
+///   meldet, dass er abgeschaltet ist.
+/// Gesichert über TAtlasFeature.MethodPlacement (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.MethodPlacementAction;
 
 interface
 
@@ -51,21 +52,33 @@ type
     FFileName: string;
     FText: string;
     FWriting: Boolean;
+    /// <summary>Nach der Pause: neue Rümpfe seit dem letzten Stand vom Server einordnen lassen und den Stand
+    /// merken.</summary>
     procedure TimerTick;
+    /// <summary>Datei und Text der aktiven Ansicht als letzten Stand merken.</summary>
     procedure Snapshot;
+    /// <summary>Pause des Zeitgebers neu beginnen.</summary>
     procedure Restart;
+    /// <summary>Neue Rümpfe von ABefore nach AAfter in AFileName vom Server an ihren Platz setzen lassen.</summary>
     procedure Place(const AFileName, ABefore, AAfter: string);
     /// <summary>Schreibt AFinal (Stand nach dem Ordnen) in den Puffer der aktiven Ansicht, möglichst als ein Schritt
     /// mit der Vervollständigung, und setzt den Cursor mit der verschobenen Methode.</summary>
     procedure WritePlaced(const ABefore, AAfter, AFinal: string; const AReply: TAtlasMethodPlacementReply);
+    /// <summary>Rümpfe der aktiven Unit wie die Klasse ordnen, nach der Vorschau.</summary>
     procedure Arrange;
     /// <summary>Übernimmt die Änderungen von AReply an AFileName und meldet das Ergebnis.</summary>
     procedure ApplyArranged(const AFileName: string; const AReply: TAtlasMethodPlacementReply);
+    /// <summary>Laufende Sitzung des Servers; nil ohne.</summary>
     function CurrentSession: TLspSession;
+    /// <summary>Eingestellte Art des Einordnens (editor.methodPlacement).</summary>
     class function Mode: string; static;
+    /// <summary>Texte der Vorschau in der Sprache von Atlas.</summary>
     class function Texts: TAtlasMethodPlacementTexts; static;
+    /// <summary>Den Unterschied von AText zu ANewText als eine Ersetzung in den Puffer von AEditor schreiben.</summary>
     class procedure WriteBuffer(const AEditor: IAtlasRefactoringEditor; const AText, ANewText: string); static;
   public
+    /// <summary>ASession liefert die laufende Sitzung, AMessage schreibt in die Meldungsansicht, APolicy sagt, wie
+    /// nicht geöffnete Dateien behandelt werden.</summary>
     constructor Create(const ASession: TAtlasMethodPlacementSessionFunc; const AMessage: TProc<string>;
       const APolicy: TFunc<TAtlasUnopenedPolicy>);
     destructor Destroy; override;
@@ -73,6 +86,7 @@ type
     /// Meldungsansicht, APolicy sagt, wie der Befehl nicht geöffnete Dateien behandelt.</summary>
     class procedure Install(const ASession: TAtlasMethodPlacementSessionFunc; const AMessage: TProc<string>;
       const APolicy: TFunc<TAtlasUnopenedPolicy>); static;
+    /// <summary>Meldet das Feature ab und gibt die Instanz frei.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.methodPlacement nicht off und Atlas an?</summary>
     class function Enabled: Boolean; static;

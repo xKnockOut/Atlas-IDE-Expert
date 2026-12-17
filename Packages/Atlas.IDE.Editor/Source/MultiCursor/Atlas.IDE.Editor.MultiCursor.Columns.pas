@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Columns;
-
-// Anzeigespalten der Mehrfachmarken (#589, #2290), ohne Open Tools API: Zeichenindex und Spalte (beide 0-basiert)
-// einer Zeile ineinander umrechnen; ein Tab springt zur nächsten Tabulatorposition. Gebraucht für ↑/↓, Strg+Alt+↑/↓
-// (Atlas.IDE.Editor.MultiCursor.Carets) und den Rahmen (Atlas.IDE.Editor.MultiCursor.Box).
+﻿/// <summary>Anzeigespalten der Mehrfachmarken: Zeichenindex und Spalte einer Zeile ineinander umrechnen.</summary>
+/// <remarks>
+/// Anzeigespalten der Mehrfachmarken (#589, #2290), ohne Open Tools API: Zeichenindex und Spalte (beide 0-basiert)
+/// einer Zeile ineinander umrechnen; ein Tab springt zur nächsten Tabulatorposition. Gebraucht für ↑/↓, Strg+Alt+↑/↓
+/// (Atlas.IDE.Editor.MultiCursor.Carets) und den Rahmen (Atlas.IDE.Editor.MultiCursor.Box).</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Columns;
 
 interface
 

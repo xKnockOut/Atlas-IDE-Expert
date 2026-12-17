@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog;
-
-// Dialog „Mitglieder herauslösen“ für „Interface herauslösen“ (#664) und
-// „Basisklasse herauslösen“ (#713): Name des neuen Typs, Ziel-Unit (die Unit
-// der Klasse, eine Unit des Projekts oder ein neuer Name), Liste der
-// Mitglieder mit Häkchen, Art, Sichtbarkeit und Hinweis (gesperrte Einträge
-// grau mit Grund), Knöpfe „Alle“ und „Keine“ und die Hinweise des Servers.
-// Für die Basisklasse zusätzlich „Abhängigkeiten“ (hakt an, was die gewählten
-// Mitglieder benutzen) und „Nur abstrakt“ für die markierte Methode; beides
-// erscheint nur, wenn das Modell solche Kandidaten hat. Die Ziel-Unit steht
-// am Anfang auf dem Ziel des Servers. Für „Mitglied verschieben“ (#675)
-// stehen oben statt Name und Unit das Ziel (ein Vorfahr zur Auswahl bzw. die
-// Nachfahren zum Ankreuzen) und die Wahl des Servers („andere Nachfahren
-// überschreiben“ bzw. „abstrakt im Vorfahren lassen“). Für „Klasse herauslösen“
-// (#2151) kommen unter Name und Unit das Feld der alten Klasse und „Aufrufer
-// umschreiben statt weiterleiten“ dazu; die Spalte Grund zeigt dann auch den
-// Hinweis des Servers („nutzt auch FName“). Fehler zeigt die Zeile über den
-// Knöpfen; „Vorschau …“ geht erst ohne Fehler. Reine VCL; das Modell ist
-// IAtlasClassExtractionModel.
-// Thema, Schrift und Fehlerfarbe kommen über TAtlasDialog. Spalten der Liste
-// richten sich nach dem Inhalt (der Grund füllt den Rest), Beschriftungen und
-// Knöpfe nach ihrem Text; das Fenster wächst beim ersten Zeigen bis zum
-// Inhalt, höchstens auf 80 % des Arbeitsbereichs, und bleibt ziehbar.
+﻿/// <summary>Dialog „Mitglieder herauslösen“: Name, Ziel-Unit bzw. Ziele, Liste der Kandidaten und
+/// Abhängigkeiten.</summary>
+/// <remarks>
+/// Dialog „Mitglieder herauslösen“ für „Interface herauslösen“ (#664) und
+/// „Basisklasse herauslösen“ (#713): Name des neuen Typs, Ziel-Unit (die Unit
+/// der Klasse, eine Unit des Projekts oder ein neuer Name), Liste der
+/// Mitglieder mit Häkchen, Art, Sichtbarkeit und Hinweis (gesperrte Einträge
+/// grau mit Grund), Knöpfe „Alle“ und „Keine“ und die Hinweise des Servers.
+/// Für die Basisklasse zusätzlich „Abhängigkeiten“ (hakt an, was die gewählten
+/// Mitglieder benutzen) und „Nur abstrakt“ für die markierte Methode; beides
+/// erscheint nur, wenn das Modell solche Kandidaten hat. Die Ziel-Unit steht
+/// am Anfang auf dem Ziel des Servers. Für „Mitglied verschieben“ (#675)
+/// stehen oben statt Name und Unit das Ziel (ein Vorfahr zur Auswahl bzw. die
+/// Nachfahren zum Ankreuzen) und die Wahl des Servers („andere Nachfahren
+/// überschreiben“ bzw. „abstrakt im Vorfahren lassen“). Für „Klasse herauslösen“
+/// (#2151) kommen unter Name und Unit das Feld der alten Klasse und „Aufrufer
+/// umschreiben statt weiterleiten“ dazu; die Spalte Grund zeigt dann auch den
+/// Hinweis des Servers („nutzt auch FName“). Fehler zeigt die Zeile über den
+/// Knöpfen; „Vorschau …“ geht erst ohne Fehler. Reine VCL; das Modell ist
+/// IAtlasClassExtractionModel.
+/// Thema, Schrift und Fehlerfarbe kommen über TAtlasDialog. Spalten der Liste
+/// richten sich nach dem Inhalt (der Grund füllt den Rest), Beschriftungen und
+/// Knöpfe nach ihrem Text; das Fenster wächst beim ersten Zeigen bis zum
+/// Inhalt, höchstens auf 80 % des Arbeitsbereichs, und bleibt ziehbar.</remarks>
+unit Atlas.IDE.Editor.Refactoring.Hosting.ExtractMembersDialog;
 
 interface
 
@@ -54,7 +56,10 @@ type
     FFieldLeft: Integer;
     FUpdating: Boolean;
     FFitted: Boolean;
+    /// <summary>Knopf mit ACaption in AParent, mindestens so breit wie die Beschriftung.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AClick: TNotifyEvent): TButton;
+    /// <summary>Beschriftung ACaption und AControl in einer Zeile ab ATop; liefert den Anfang der nächsten
+    /// Zeile.</summary>
     function AddLabeled(AParent: TWinControl; const ACaption: string; ATop: Integer; AControl: TWinControl): Integer;
     /// <summary>Spalten nach Inhalt; Fenster bis zum Inhalt vergrößern, höchstens MaxInitialSize.</summary>
     procedure FitToContent;
@@ -66,28 +71,43 @@ type
     function CreateMoveHeader(AHeader: TWinControl; ARow: Integer): Integer;
     /// <summary>Knöpfe rechts neben der Liste.</summary>
     procedure CreateSide;
+    /// <summary>Liste der Kandidaten anlegen, sortierbar über die Spaltenköpfe.</summary>
     procedure CreateList;
+    /// <summary>Liste aus dem Modell füllen; die Auswahl bleibt.</summary>
     procedure FillList;
+    /// <summary>Fehler und Freigabe von OK nachziehen.</summary>
     procedure Refresh;
     procedure ShowMode;
+    /// <summary>Name geändert: übernehmen.</summary>
     procedure NameChange(Sender: TObject);
+    /// <summary>Ziel in der Auswahlliste gewählt: übernehmen.</summary>
     procedure TargetChange(Sender: TObject);
+    /// <summary>Häkchen der Ziele geändert: übernehmen.</summary>
     procedure TargetClickCheck(Sender: TObject);
+    /// <summary>Wahl nach Source.OptionKind geändert: übernehmen.</summary>
     procedure OptionClick(Sender: TObject);
+    /// <summary>Ziel-Unit geändert: übernehmen; der erste Eintrag ist die Unit der Klasse.</summary>
     procedure UnitChange(Sender: TObject);
     /// <summary>„Alle“ (Tag 1) bzw. „Keine“ (Tag 0).</summary>
     procedure CheckAllClick(Sender: TObject);
+    /// <summary>„Abhängigkeiten mitnehmen“: alles anhaken, was die gewählten Mitglieder benutzen.</summary>
     procedure NeedsClick(Sender: TObject);
+    /// <summary>„Nur abstrakt“ für die markierte Methode geändert: übernehmen.</summary>
     procedure AbstractClick(Sender: TObject);
+    /// <summary>Andere Zeile gewählt: „Nur abstrakt“ nachziehen.</summary>
     procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Häkchen geändert: ins Modell übernehmen; gesperrte Einträge springen zurück.</summary>
     procedure ListChecked(Sender: TObject; Item: TListItem);
+    /// <summary>Gesperrte Einträge in den Farben des Stils für gesperrte Zeilen zeichnen.</summary>
     procedure ListCustomDraw(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>OK schließt nur ohne Fehler.</summary>
     procedure OkClick(Sender: TObject);
   protected
     procedure DoShow; override;
     procedure ThemeChanged; override;
   public
+    /// <summary>Dialog über dem Modell AModel mit dem Titel ATitle.</summary>
     constructor CreateDialog(AOwner: TComponent; const AModel: IAtlasClassExtractionModel; const ATitle: string);
     /// <summary>True, wenn der Benutzer „Vorschau …“ gewählt hat; das Modell enthält dann Name, Ziel und
     /// Auswahl.</summary>

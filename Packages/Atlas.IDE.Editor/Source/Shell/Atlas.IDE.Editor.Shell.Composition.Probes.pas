@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.Probes;
-
-// Prüfpunkte des Moduls Editor für den Selbsttest (#3638), Teil der Komposition: legt die Quelle an
-// (Atlas.IDE.Editor.Adapters.SelfTestSource), meldet sie über den Scope des Moduls an und verbindet die Ansichten mit
-// ihr: Liste der Vervollständigung und Tooltip über ihre Meldewege (Publish), der Parameter-Hint über eine Ansicht,
-// die vor die eigentliche gesetzt wird. Ohne das Modul Selbsttest kostet das einen Eintrag in der Registry. Die
-// Anmeldung des Moduls ruft StartEditorProbes nach StartEditorComposition (die Fabriken der Ansichten stehen dann),
-// sein Abmelden StopEditorProbes nach StopEditorComposition.
+﻿/// <summary>Prüfpunkte des Moduls Editor für den Selbsttest.</summary>
+/// <remarks>
+/// Prüfpunkte des Moduls Editor für den Selbsttest (#3638), Teil der Komposition: legt die Quelle an
+/// (Atlas.IDE.Editor.Adapters.SelfTestSource), meldet sie über den Scope des Moduls an und verbindet die Ansichten mit
+/// ihr: Liste der Vervollständigung und Tooltip über ihre Meldewege (Publish), der Parameter-Hint über eine Ansicht,
+/// die vor die eigentliche gesetzt wird. Ohne das Modul Selbsttest kostet das einen Eintrag in der Registry. Die
+/// Anmeldung des Moduls ruft StartEditorProbes nach StartEditorComposition (die Fabriken der Ansichten stehen dann),
+/// sein Abmelden StopEditorProbes nach StopEditorComposition.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.Probes;
 
 interface
 
