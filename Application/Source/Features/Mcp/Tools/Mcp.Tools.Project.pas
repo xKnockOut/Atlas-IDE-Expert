@@ -123,21 +123,23 @@ const
     En: 'No saved query "%s" in atlas.json (queries)'),
     (De: 'Code-Abfragen sind ausgeschaltet (query.enabled)'; En: 'Code queries are turned off (query.enabled)'),
     (De: 'Doku-Abdeckung (#2428): Anteil der Methoden, Konstruktoren und Properties von Typen im interface-Teil ' +
-    '(gewählte Sichtbarkeit und sichtbarere) und der freien Routinen im interface-Teil mit ///-Doku (nichtleeres ' +
+    '(gewählte Sichtbarkeit und sichtbarere, all = jede), der freien Routinen im interface-Teil und der Units ' +
+    '(///-Block über unit, #4023) mit ///-Doku (nichtleeres ' +
     '<summary> oder <inheritdoc/>, mit hints.xmlDocAtBody auch am Rumpf); override und Properties ohne Typ zählen ' +
     'nicht, wie requirePublic von xmldoc-mismatch. Gesamt, je Ordner bzw. Unit und die Lücken nach Verwendungen ' +
     '(Zählung des Index nach Name), bei Gleichstand nach Name. Mit format=json je Lücke Name, Art, Signatur, Datei, ' +
     'Zeile und Verwendungen zum direkten Nachtragen (Gerüst wie nach "///").';
     En: 'Documentation coverage (#2428): share of methods, constructors and properties of types in the interface ' +
-    'section (chosen visibility and more visible) and of free routines in the interface section with /// ' +
+    'section (chosen visibility and more visible, all = every one), of free routines in the interface section and ' +
+    'of the units (/// block above unit, #4023) with /// ' +
     'documentation (non-empty <summary> or <inheritdoc/>, with hints.xmlDocAtBody also at the body); override and ' +
     'properties without a type do not count, as with requirePublic of xmldoc-mismatch. Total, per folder or unit ' +
     'and the gaps by references (index count by name), on a tie by name. With format=json name, kind, signature, ' +
     'file, line and references per gap, to fill them in directly (skeleton as after "///").'),
     (De: 'Package (.dproj), Ordner oder Unit (.pas); leer = Projekt';
      En: 'Package (.dproj), folder or unit (.pas); empty = project'),
-    (De: 'published, public (Vorgabe) oder protected, jeweils mit den sichtbareren';
-     En: 'published, public (default) or protected, each with the more visible ones'),
+    (De: 'published, public (Vorgabe) oder protected, jeweils mit den sichtbareren; all = jede Sichtbarkeit';
+     En: 'published, public (default) or protected, each with the more visible ones; all = every visibility'),
     (De: 'Nur Lücken mit mindestens so vielen Verwendungen; Vorgabe 0';
      En: 'Only gaps with at least this many references; default 0'),
     (De: 'Zahl der Lücken in der Ausgabe; Vorgabe 20'; En: 'Number of gaps in the output; default 20'),
@@ -445,7 +447,7 @@ begin
   if not TDocCoverageOptions.TryParseVisibility(TMcpArgs.OptionalString(AArguments, 'visibility'),
     Result.Visibility) then
   begin
-    raise EMcpToolError.Create(TRequestTexts.Choice('visibility', ['published', 'public', 'protected']));
+    raise EMcpToolError.Create(TRequestTexts.Choice('visibility', ['published', 'public', 'protected', 'all']));
   end;
   Result.MinReferences := TJsonRead.IntOr(AArguments, 'minReferences', 0);
   Result.Limit := TJsonRead.IntOr(AArguments, 'limit', Result.Limit);
@@ -516,7 +518,7 @@ begin
   AContext.Server.AddTool('get_doc_coverage', cTexts[TMcpProjectText.DocCoverageTool].Text,
     SchemaWith('{"type":"object","properties":{' +
       '"scope":{"type":"string","description":%s},' +
-      '"visibility":{"type":"string","enum":["published","public","protected"],"description":%s},' +
+      '"visibility":{"type":"string","enum":["published","public","protected","all"],"description":%s},' +
       '"minReferences":{"type":"integer","minimum":0,"description":%s},' +
       '"limit":{"type":"integer","minimum":1,"description":%s},' +
       '"format":{"type":"string","enum":["text","markdown","json"],"description":%s}}}',
