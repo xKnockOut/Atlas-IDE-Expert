@@ -1,19 +1,21 @@
-﻿unit Atlas.Common.Compiler.IdeBuild;
-
-// Build-Ergebnisse aus der IDE (#527, #528). Das IDE-Plugin meldet
-// atlas/compileStarted, atlas/compileFinished (Ereignisse) und
-// atlas/compilerMessages (Meldungen aus dem Meldungsfenster der IDE). Die
-// Meldungen ersetzen die Compilermeldungen (source "dcc") für alle Dateien,
-// wie ein eigener Compilerlauf (#40); der letzte Build bleibt für Abfragen
-// (z. B. MCP, #556) stehen. Zeilen und Spalten kommen 1-basiert aus der IDE.
-// Hintergrundprüfungen nach dem Speichern (#548, "background") ersetzen die
-// Meldungen, zählen aber nicht als letzter Build des Benutzers.
-// Laufende Compiles (#1247): Beginn und Ende je Projekt bzw. Gruppenlauf
-// ("group") ergeben Compiling; OnCompiling meldet den Wechsel, damit die
-// Projektprüfung solange pausiert. Das Ende eines Gruppenlaufs beendet alle.
-// Schritte (#2302): atlas/compileFinished trägt den Ablauf des Builds als steps (Teilnehmer vor dem Compile, dann der
-// Compile); ein Abbruch vor dem Compile kommt als atlas/compileFinished mit cancelled und reason und ersetzt den
-// letzten Build samt Meldungen.
+﻿/// <summary>Nimmt Build-Ergebnisse und Meldungen aus der IDE entgegen (#527, #528) und ersetzt damit die
+/// Compilermeldungen der Dateien.</summary>
+/// <remarks>
+/// Build-Ergebnisse aus der IDE (#527, #528). Das IDE-Plugin meldet
+/// atlas/compileStarted, atlas/compileFinished (Ereignisse) und
+/// atlas/compilerMessages (Meldungen aus dem Meldungsfenster der IDE). Die
+/// Meldungen ersetzen die Compilermeldungen (source "dcc") für alle Dateien,
+/// wie ein eigener Compilerlauf (#40); der letzte Build bleibt für Abfragen
+/// (z. B. MCP, #556) stehen. Zeilen und Spalten kommen 1-basiert aus der IDE.
+/// Hintergrundprüfungen nach dem Speichern (#548, "background") ersetzen die
+/// Meldungen, zählen aber nicht als letzter Build des Benutzers.
+/// Laufende Compiles (#1247): Beginn und Ende je Projekt bzw. Gruppenlauf
+/// ("group") ergeben Compiling; OnCompiling meldet den Wechsel, damit die
+/// Projektprüfung solange pausiert. Das Ende eines Gruppenlaufs beendet alle.
+/// Schritte (#2302): atlas/compileFinished trägt den Ablauf des Builds als steps (Teilnehmer vor dem Compile, dann der
+/// Compile); ein Abbruch vor dem Compile kommt als atlas/compileFinished mit cancelled und reason und ersetzt den
+/// letzten Build samt Meldungen.</remarks>
+unit Atlas.Common.Compiler.IdeBuild;
 
 interface
 
@@ -39,6 +41,7 @@ type
     FileName: string;
     Line: Integer;
     Column: Integer;
+    /// <summary>Schritt mit Kennung, Name, Ergebnis und Text; DurationMs -1 (Dauer unbekannt).</summary>
     class function Make(const AId, AName, AResult, AText: string): TIdeBuildStep; static;
   end;
 
@@ -78,14 +81,23 @@ type
     FOnCompiling: TIdeBuildCompilingEvent;
     // Laufende Compiles: "group" bzw. Projektdatei in Kleinschreibung. Unter FLock.
     FRunning: TDictionary<string, Boolean>;
+    /// <summary>Meldet den aktuellen letzten Build an OnChanged, falls gesetzt.</summary>
     procedure Changed;
     /// <summary>Compile AParams beginnt (ARunning) bzw. endet; meldet den Wechsel von Compiling.</summary>
     procedure Track(const AParams: TJSONValue; ARunning: Boolean);
+    /// <summary>Behandelt atlas/compileFinished: beendet den laufenden Eintrag und übernimmt bei einem Lauf im
+    /// Vordergrund Projekt, Konfiguration und Ergebnis in den letzten Build. Ein Gruppenlauf ohne Projekt behält das
+    /// Projekt des vorigen Laufs; Hintergrundläufe (Bau-Zwilling) ändern den letzten Build nicht.</summary>
     procedure HandleFinished(const AParams: TJSONValue);
+    /// <summary>Behandelt atlas/compilerMessages: Meldungen eines Hintergrundlaufs gehen nur an OnMessages, sonst
+    /// ersetzen sie die Meldungen des letzten Builds (threadsicher).</summary>
     procedure HandleMessages(const AParams: TJSONValue);
   public
+    /// <summary>Tracker ohne bekannten Build und ohne laufende Builds.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Meldet atlas/compileStarted, atlas/compileFinished und atlas/compilerMessages als Benachrichtigungen am
+    /// Dispatcher an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Meldungen aus den Parametern von atlas/compilerMessages, 0-basiert.</summary>
     class function ParseMessages(const AParams: TJSONValue): TArray<TCompilerMessage>; static;
@@ -93,6 +105,8 @@ type
     class function ParseSteps(const AParams: TJSONValue): TArray<TIdeBuildStep>; static;
     /// <summary>Letzter Build aus der IDE; Known = False ohne.</summary>
     function LastBuild: TIdeBuild;
+    /// <summary>Empfänger der Meldungen von Hintergrundläufen (Bau-Zwilling, #2303); nil verwirft sie. Wird im Thread
+    /// der Benachrichtigung aufgerufen.</summary>
     property OnMessages: TIdeBuildMessagesEvent read FOnMessages write FOnMessages;
     /// <summary>Der letzte Build hat sich geändert (nicht bei Hintergrundprüfungen, #548), z. B. zum Speichern
     /// (#556).</summary>

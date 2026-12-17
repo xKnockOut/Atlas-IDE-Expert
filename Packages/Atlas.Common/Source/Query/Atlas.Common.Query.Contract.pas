@@ -1,18 +1,20 @@
-﻿unit Atlas.Common.Query.Contract;
-
-// Contract des Platform-Features Query (#1351): Code-Abfragen über den Index.
-//
-//   <Menge> [where <Bedingung>] [order by <Feld> [asc|desc]] [limit n]
-//
-// Eine Abfrage liefert Zeilen je Element der Menge (Unit, Klasse, Methode …)
-// mit den Werten der abgefragten Felder. Die Felder stammen aus vorhandenen
-// Diensten: Symbolindex, Metriken, Uses-Graph und Aufrufhierarchie; eine
-// eigene zweite Datenhaltung gibt es nicht. Aufrufer und Aufgerufene kommen
-// über TQueryCallsFunc herein, damit das Feature die LSP-Schicht nicht kennt.
-//
-// ICodeQueries ist der Dienst je Arbeitsbereich: IDE-Fenster, MCP query_code,
-// --query und die Regeln query:<name> fragen ihn, er rechnet je Index-Stand
-// und Abfrage einmal.
+﻿/// <summary>Contract des Platform-Features Query (#1351): Werte der Code-Abfragen über den Index (Abfrage, Zeilen,
+/// Ergebnis, Fehler).</summary>
+/// <remarks>
+/// Contract des Platform-Features Query (#1351): Code-Abfragen über den Index.
+///
+///   &lt;Menge&gt; [where &lt;Bedingung&gt;] [order by &lt;Feld&gt; [asc|desc]] [limit n]
+///
+/// Eine Abfrage liefert Zeilen je Element der Menge (Unit, Klasse, Methode …)
+/// mit den Werten der abgefragten Felder. Die Felder stammen aus vorhandenen
+/// Diensten: Symbolindex, Metriken, Uses-Graph und Aufrufhierarchie; eine
+/// eigene zweite Datenhaltung gibt es nicht. Aufrufer und Aufgerufene kommen
+/// über TQueryCallsFunc herein, damit das Feature die LSP-Schicht nicht kennt.
+///
+/// ICodeQueries ist der Dienst je Arbeitsbereich: IDE-Fenster, MCP query_code,
+/// --query und die Regeln query:&lt;name&gt; fragen ihn, er rechnet je Index-Stand
+/// und Abfrage einmal.</remarks>
+unit Atlas.Common.Query.Contract;
 
 interface
 
@@ -31,9 +33,13 @@ type
     Kind: TQueryValueKind;
     Number: Int64;
     Text: string;
+    /// <summary>Wert der Art None: das Element hat das Feld nicht.</summary>
     class function Empty: TQueryValue; static;
+    /// <summary>Zahlenwert.</summary>
     class function OfNumber(AValue: Int64): TQueryValue; static;
+    /// <summary>Textwert.</summary>
     class function OfText(const AValue: string): TQueryValue; static;
+    /// <summary>Wahrheitswert; True steht als Number = 1, False als 0.</summary>
     class function OfFlag(AValue: Boolean): TQueryValue; static;
     /// <summary>Anzeige: Zahl, Text, "ja"/"nein"; '' bei None.</summary>
     function Display: string;
@@ -81,6 +87,7 @@ type
     ErrorColumn: Integer;
     /// <summary>Vorschlag zum Fehler, etwa der gemeinte Feldname; '' ohne.</summary>
     Suggestion: string;
+    /// <summary>True, wenn die Abfrage nicht ausgewertet wurde (Error nicht leer); Zeilen sind dann leer.</summary>
     function Failed: Boolean;
     /// <summary>Spalte AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function ColumnOf(const AName: string): Integer;
@@ -141,6 +148,8 @@ type
     /// <summary>Abbruch dieser Anfrage (LSP $/cancelRequest, Knopf „Abbrechen“); nil = nur der Abbruch der Quelle.
     /// </summary>
     Cancelled: TQueryCancelled;
+    /// <summary>Anfrage mit Abfragetext und Höchstzahl der Zeilen (0 = ohne Grenze), ohne weitere Felder und ohne
+    /// eigenen Abbruch.</summary>
     class function Create(const AQuery: string; ALimit: Integer): TQueryRequest; static;
   end;
 
@@ -148,6 +157,8 @@ type
   /// Umfang gleich bleiben.</summary>
   ICodeQueries = interface
     ['{5B8E2D47-0C93-4F1A-A6D2-93E7C41B58F0}']
+    /// <summary>Wertet die Abfrage aus; Syntax- und Auswertungsfehler stehen im Ergebnis (Failed), nicht als Ausnahme.
+    /// Ein gleiches Ergebnis kann aus dem Zwischenspeicher kommen.</summary>
     function Execute(const ARequest: TQueryRequest): TQueryResult;
   end;
 

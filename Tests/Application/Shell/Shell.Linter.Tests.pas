@@ -34,6 +34,8 @@ type
     function OutputText: string;
     /// <summary>Viele kleine Units mit Treffern, TODOs und Unterdrückungen im Ordner Many.</summary>
     procedure WriteManyUnits;
+    /// <summary>Zwei strukturgleiche Kopien (Src/Zaehler1.pas, Src/Zaehler2.pas) aus cShapeBody.</summary>
+    procedure WriteShapeCopies;
     /// <summary>Lauf mit 1 und mit 8 Threads: gleicher Exit-Code und gleiche Ausgabe; liefert die Ausgabe.</summary>
     function SameWithThreads(const AArgs: TArray<string>): string;
   public
@@ -109,12 +111,28 @@ type
     procedure UpdatedBaselineHidesFindings;
     [Test]
     procedure DefaultBaselineBesideConfiguration;
+    /// <summary>SARIF nennt Einträge der Baseline zu einer gelöschten Datei als "absent" (Exit-Code 0); das
+    /// Neuschreiben der Baseline lässt sie weg (#3990).</summary>
+    [Test]
+    procedure SarifNamesAbsentBaselineEntries;
     [Test]
     procedure DuplicatesAgainstBaseline;
     /// <summary>#3922: --check-duplicates=structure findet umbenannte Kopien; die wortgleiche Prüfung behält ihre
     /// Einträge in derselben Baseline.</summary>
     [Test]
     procedure StructureDuplicatesAgainstBaseline;
+    /// <summary>JSON nennt neue Kopien je Fassung und tote Einträge; eine unlesbare Baseline oder eine andere
+    /// Mindestlänge gibt 3, exclude der Regel nimmt eine Fassung heraus.</summary>
+    [Test]
+    procedure DuplicatesAsJsonAndBaselineErrors;
+    /// <summary>JSON der strukturgleichen Kopien mit Token und Namen je Fassung; eine andere Mindestgröße als in der
+    /// Baseline gibt 3.</summary>
+    [Test]
+    procedure StructureDuplicatesAsJsonAndMinTokens;
+    /// <summary>--timings schreibt das Zeitprofil in die Datei (Namen anonymisiert) oder ohne Datei auf stderr; die
+    /// Treffer bleiben dieselben.</summary>
+    [Test]
+    procedure TimingsWriteProfile;
     /// <summary>Mit Index kennt legacy-stack-queue TObjectStack aus einer anderen Unit, mit --no-index nicht.
     /// </summary>
     [Test]
@@ -185,6 +203,15 @@ const
   cIndentedUnit = 'unit Schief;'#13#10'interface'#13#10'implementation'#13#10'procedure P;'#13#10'begin'#13#10 +
     '   P;'#13#10'end;'#13#10'end.'#13#10;
   cTodoUnit = 'unit Offen;'#13#10'interface'#13#10'implementation'#13#10'// TODO: Aufräumen'#13#10'end.'#13#10;
+  /// <summary>Wortgleicher Rumpf für --check-duplicates (7 Zeilen).</summary>
+  cCopyBody = 'begin'#13#10'  if A > 0 then'#13#10'  begin'#13#10'    Inc(B);'#13#10'    Writeln(''x'');'#13#10 +
+    '  end;'#13#10'end;'#13#10;
+  /// <summary>Rumpf ab der Parameterliste für --check-duplicates=structure (72 Token).</summary>
+  cShapeBody = '(const AName: string): Integer;'#13#10'var'#13#10'  mIndex: Integer;'#13#10'begin'#13#10 +
+    '  Result := 0;'#13#10'  for mIndex := 1 to Length(AName) do'#13#10'  begin'#13#10 +
+    '    if AName[mIndex] = ''x'' then'#13#10'      Inc(Result);'#13#10'    if AName[mIndex] = ''y'' then'#13#10 +
+    '      Dec(Result);'#13#10'    if AName[mIndex] = ''z'' then'#13#10'      Inc(Result, 2);'#13#10 +
+    '  end;'#13#10'  Result := Result * 2;'#13#10'end;'#13#10;
 
 { TShellLinterTests }
 
@@ -677,17 +704,38 @@ begin
   Assert.AreEqual(0, Run(['--check', TPath.Combine(FFolder, 'Src'), '--format', 'json']));
 end;
 
+procedure TShellLinterTests.SarifNamesAbsentBaselineEntries;
+var
+  mBaseline, mFolder, mText: string;
+begin
+  mBaseline := Path('baseline.json');
+  mFolder := Path('Alt');
+  ForceDirectories(mFolder);
+  TFile.WriteAllText(Path('Alt/Gut.pas'), cCleanUnit);
+  TFile.WriteAllText(Path('Alt/Leer.pas'), 'unit Leer;'#13#10'interface'#13#10'implementation'#13#10 +
+    'procedure P;'#13#10'begin'#13#10'  try'#13#10'    P;'#13#10'  except'#13#10'  end;'#13#10'end;'#13#10'end.'#13#10);
+  Assert.AreEqual(0, Run(['--check', mFolder, '--update-baseline', '--baseline', mBaseline]));
+  Assert.Contains(TTestData.TextOrEmpty(mBaseline), 'Leer.pas');
+  TFile.Delete(Path('Alt/Leer.pas'));
+  Assert.AreEqual(0, Run(['--check', mFolder, '--format', 'sarif', '--baseline', mBaseline]));
+  mText := OutputText;
+  Assert.Contains(mText, '"uri":"Leer.pas"');
+  Assert.Contains(mText, '"baselineState":"absent"');
+  // Neu geschrieben fällt der Eintrag der gelöschten Datei weg.
+  Assert.AreEqual(0, Run(['--check', mFolder, '--update-baseline', '--baseline', mBaseline]));
+  Assert.DoesNotContain(TTestData.TextOrEmpty(mBaseline), 'Leer.pas');
+  Assert.AreEqual(0, Run(['--check', mFolder, '--format', 'sarif', '--baseline', mBaseline]));
+  Assert.DoesNotContain(OutputText, '"absent"');
+end;
+
 procedure TShellLinterTests.DuplicatesAgainstBaseline;
-const
-  cBody = 'begin'#13#10'  if A > 0 then'#13#10'  begin'#13#10'    Inc(B);'#13#10'    Writeln(''x'');'#13#10 +
-    '  end;'#13#10'end;'#13#10;
 var
   mBaseline: string;
 begin
   TFile.WriteAllText(Path('Src/Kopie1.pas'), 'unit Kopie1;'#13#10'interface'#13#10'implementation'#13#10 +
-    'procedure P;'#13#10 + cBody + 'end.'#13#10);
+    'procedure P;'#13#10 + cCopyBody + 'end.'#13#10);
   TFile.WriteAllText(Path('Src/Kopie2.pas'), 'unit Kopie2;'#13#10'interface'#13#10'implementation'#13#10 +
-    'procedure Q;'#13#10 + cBody + 'end.'#13#10);
+    'procedure Q;'#13#10 + cCopyBody + 'end.'#13#10);
   mBaseline := Path('kopien.json');
   // Ohne Baseline ist jede Gruppe neu.
   Assert.AreEqual(1, Run(['--check', TPath.Combine(FFolder, 'Src'), '--check-duplicates', '--baseline', mBaseline]));
@@ -707,22 +755,21 @@ begin
   Assert.IsTrue(TFile.Exists(Path('Src/' + TLinterDuplicates.cBaselineName)));
 end;
 
+procedure TShellLinterTests.WriteShapeCopies;
+begin
+  TFile.WriteAllText(Path('Src/Zaehler1.pas'), 'unit Zaehler1;'#13#10'interface'#13#10'implementation'#13#10 +
+    'function Zaehle' + cShapeBody + 'end.'#13#10);
+  TFile.WriteAllText(Path('Src/Zaehler2.pas'), 'unit Zaehler2;'#13#10'interface'#13#10'implementation'#13#10 +
+    'function Anzahl' + StringReplace(StringReplace(cShapeBody, 'AName', 'AText', [rfReplaceAll]), 'mIndex', 'I',
+    [rfReplaceAll]) + 'end.'#13#10);
+end;
+
 procedure TShellLinterTests.StructureDuplicatesAgainstBaseline;
-const
-  cBody = '(const AName: string): Integer;'#13#10'var'#13#10'  mIndex: Integer;'#13#10'begin'#13#10 +
-    '  Result := 0;'#13#10'  for mIndex := 1 to Length(AName) do'#13#10'  begin'#13#10 +
-    '    if AName[mIndex] = ''x'' then'#13#10'      Inc(Result);'#13#10'    if AName[mIndex] = ''y'' then'#13#10 +
-    '      Dec(Result);'#13#10'    if AName[mIndex] = ''z'' then'#13#10'      Inc(Result, 2);'#13#10 +
-    '  end;'#13#10'  Result := Result * 2;'#13#10'end;'#13#10;
 var
   mBaseline, mSource: string;
 begin
   mSource := TPath.Combine(FFolder, 'Src');
-  TFile.WriteAllText(Path('Src/Zaehler1.pas'), 'unit Zaehler1;'#13#10'interface'#13#10'implementation'#13#10 +
-    'function Zaehle' + cBody + 'end.'#13#10);
-  TFile.WriteAllText(Path('Src/Zaehler2.pas'), 'unit Zaehler2;'#13#10'interface'#13#10'implementation'#13#10 +
-    'function Anzahl' + StringReplace(StringReplace(cBody, 'AName', 'AText', [rfReplaceAll]), 'mIndex', 'I',
-    [rfReplaceAll]) + 'end.'#13#10);
+  WriteShapeCopies;
   mBaseline := Path('kopien.json');
   Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates', '--baseline', mBaseline]), 'nicht wortgleich');
   Assert.AreEqual(1, Run(['--check', mSource, '--check-duplicates=structure', '--baseline', mBaseline]));
@@ -736,6 +783,78 @@ begin
   // Die wortgleiche Prüfung lässt die strukturgleichen Einträge stehen, auch beim Neuschreiben.
   Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates', '--update-baseline', '--baseline', mBaseline]));
   Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates=structure', '--baseline', mBaseline]));
+end;
+
+procedure TShellLinterTests.DuplicatesAsJsonAndBaselineErrors;
+var
+  mBaseline, mSource, mText: string;
+begin
+  mSource := TPath.Combine(FFolder, 'Src');
+  TFile.WriteAllText(Path('Src/Kopie1.pas'), 'unit Kopie1;'#13#10'interface'#13#10'implementation'#13#10 +
+    'procedure P;'#13#10 + cCopyBody + 'end.'#13#10);
+  TFile.WriteAllText(Path('Src/Kopie2.pas'), 'unit Kopie2;'#13#10'interface'#13#10'implementation'#13#10 +
+    'procedure Q;'#13#10 + cCopyBody + 'end.'#13#10);
+  mBaseline := Path('kopien.json');
+  Assert.AreEqual(1, Run(['--check', mSource, '--check-duplicates', '--format', 'json', '--baseline', mBaseline]));
+  mText := OutputText;
+  Assert.Contains(mText, '"lines": 7, "newGroup": true');
+  Assert.Contains(mText, '{"path": "Kopie1.pas", "routine": "P", "line": 4, "new": true}');
+  Assert.Contains(mText, '{"path": "Kopie2.pas", "routine": "Q", "line": 4, "new": true}');
+  Assert.Contains(mText, '"stale": []');
+  // exclude der Regel nimmt Kopie1 heraus: keine Gruppe mehr.
+  TFile.WriteAllText(Path('Src/atlas.json'), '{"rules": {"duplicate-routine-body": {"exclude": ["Kopie1.pas"]}}}');
+  Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates', '--baseline', mBaseline]));
+  TFile.Delete(Path('Src/atlas.json'));
+  Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates', '--update-baseline', '--baseline', mBaseline]));
+  // Eine entfernte Kopie steht als toter Eintrag mit beiden Fassungen der Baseline im JSON.
+  TFile.Delete(Path('Src/Kopie2.pas'));
+  Assert.AreEqual(1, Run(['--check', mSource, '--check-duplicates', '--format', 'json', '--baseline', mBaseline]));
+  mText := OutputText;
+  Assert.Contains(mText, '"newCopies": []');
+  Assert.Contains(mText, '"members": ["Kopie1.pas:P", "Kopie2.pas:Q"]}]');
+  // Andere Mindestlänge als in der Baseline und eine unlesbare Baseline brechen ab.
+  TFile.WriteAllText(Path('Src/atlas.json'), '{"rules": {"duplicate-routine-body": {"minLines": 3}}}');
+  Assert.AreEqual(3, Run(['--check', mSource, '--check-duplicates', '--baseline', mBaseline]));
+  TFile.WriteAllText(mBaseline, 'kaputt');
+  Assert.AreEqual(3, Run(['--check', mSource, '--check-duplicates', '--baseline', mBaseline]));
+  Assert.IsFalse(TFile.Exists(FOutput));
+end;
+
+procedure TShellLinterTests.StructureDuplicatesAsJsonAndMinTokens;
+var
+  mBaseline, mSource, mText: string;
+begin
+  mSource := TPath.Combine(FFolder, 'Src');
+  WriteShapeCopies;
+  mBaseline := Path('kopien.json');
+  Assert.AreEqual(1, Run(['--check', mSource, '--check-duplicates=structure', '--format', 'json', '--baseline',
+    mBaseline]));
+  mText := OutputText;
+  Assert.Contains(mText, '"groups": 1, "shapes": 1, "known": 0');
+  Assert.Contains(mText, '"lines": 15, "structure": true, "tokens": 72, "newGroup": true');
+  Assert.Contains(mText, '"routine": "Zaehle", "line": 4, "new": true, "names": ["mIndex", "AName"]}');
+  Assert.Contains(mText, '"routine": "Anzahl", "line": 4, "new": true, "names": ["I", "AText"]}');
+  Assert.AreEqual(0, Run(['--check', mSource, '--check-duplicates=structure', '--update-baseline', '--baseline',
+    mBaseline]));
+  TFile.WriteAllText(Path('Src/atlas.json'), '{"rules": {"duplicate-routine-body": {"minTokens": 80}}}');
+  Assert.AreEqual(3, Run(['--check', mSource, '--check-duplicates=structure', '--baseline', mBaseline]));
+  Assert.IsFalse(TFile.Exists(FOutput));
+end;
+
+procedure TShellLinterTests.TimingsWriteProfile;
+var
+  mProfile, mText: string;
+begin
+  mProfile := Path('profil.md');
+  Assert.AreEqual(0, Run(['--check', Path('Src/Gut.pas'), '--timings=' + mProfile]));
+  mText := TTestData.TextOrEmpty(mProfile);
+  Assert.Contains(mText, '# Atlas --check');
+  // Ohne --log-names stehen statt der Units anonyme Namen im Profil.
+  Assert.Contains(mText, 'name#1');
+  Assert.DoesNotContain(mText, 'Gut');
+  Assert.IsTrue(TFile.Exists(FOutput));
+  Assert.AreEqual(1, Run(['--check', Path('Src/Kaputt.pas'), '--timings']));
+  Assert.Contains(OutputText, 'Kaputt.pas');
 end;
 
 procedure TShellLinterTests.IndexKnowsTypesOfOtherUnits;

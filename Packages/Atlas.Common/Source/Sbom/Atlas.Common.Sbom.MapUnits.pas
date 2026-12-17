@@ -1,9 +1,12 @@
-﻿unit Atlas.Common.Sbom.MapUnits;
-
-// Map-Datei und Stückliste (#3613): Welche Units hat der Linker tatsächlich eingebunden? Gelesen wird die
-// detaillierte Map-Datei (DCC_MapFile=3): die Segmentliste ("… M=System.SysUtils …") und die Zeilennummern
-// ("Line numbers for System.SysUtils(System.SysUtils.pas) segment .text"). Eine Map-Datei gilt nur, wenn sie jünger
-// ist als die letzte Änderung der Quellen; eine ältere Map beschreibt einen anderen Stand und gleicht nichts ab.
+﻿/// <summary>Liest die detaillierte Map-Datei, um die tatsächlich gelinkten Units mit der Stückliste abzugleichen
+/// (#3613).</summary>
+/// <remarks>
+/// Map-Datei und Stückliste (#3613): Welche Units hat der Linker tatsächlich eingebunden? Gelesen wird die
+/// detaillierte Map-Datei (DCC_MapFile=3): die Segmentliste ("… M=System.SysUtils …") und die Zeilennummern
+/// ("Line numbers for System.SysUtils(System.SysUtils.pas) segment .text"). Eine Map-Datei gilt nur, wenn sie jünger
+/// ist als die letzte Änderung der Quellen; eine ältere Map beschreibt einen anderen Stand und gleicht nichts
+/// ab.</remarks>
+unit Atlas.Common.Sbom.MapUnits;
 
 interface
 

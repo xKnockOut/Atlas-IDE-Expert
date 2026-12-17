@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Compiler.Contract;
-
-// Verträge der Compiler-Anbindung (#40): Meldungen von dcc32/dcc64 und der
-// Prozess, der den Compiler startet. Den Prozess stellt Atlas.Windows bereit.
+﻿/// <summary>Contract der Compiler-Anbindung (#40): Compilermeldungen und der Prozess, der den Compiler
+/// startet.</summary>
+/// <remarks>
+/// Verträge der Compiler-Anbindung (#40): Meldungen von dcc32/dcc64 und der
+/// Prozess, der den Compiler startet. Den Prozess stellt Atlas.Windows bereit.</remarks>
+unit Atlas.Common.Compiler.Contract;
 
 interface
 

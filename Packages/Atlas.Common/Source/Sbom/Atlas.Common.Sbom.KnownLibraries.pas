@@ -1,11 +1,13 @@
-﻿unit Atlas.Common.Sbom.KnownLibraries;
-
-// Paketkennungen der Komponenten einer Stückliste für den Abgleich mit Schwachstellen-Datenbanken (#3616). In
-// Delphi-Programmen stecken die bekannten Lücken meist in mitgelieferten C-Bibliotheken: Die Tabelle ordnet DLLs
-// (OpenSSL, SQLite, MySQL-Client, libpq) nach Dateiname und Dateiversion dem Git-Repository und Tag ihres Quelltexts
-// zu (OSV.dev kennt diese Bibliotheken nur so, nicht über Package-URLs). Bibliotheken mit Package-URL aus
-// sbom.components gehen mit ihrer Version hinaus. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates
-// (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.
+﻿/// <summary>Paketkennungen bekannter Bibliotheken (DLLs nach Name und Version) für den Abgleich mit
+/// Schwachstellen-Datenbanken und deren Lebensende (#3616).</summary>
+/// <remarks>
+/// Paketkennungen der Komponenten einer Stückliste für den Abgleich mit Schwachstellen-Datenbanken (#3616). In
+/// Delphi-Programmen stecken die bekannten Lücken meist in mitgelieferten C-Bibliotheken: Die Tabelle ordnet DLLs
+/// (OpenSSL, SQLite, MySQL-Client, libpq) nach Dateiname und Dateiversion dem Git-Repository und Tag ihres Quelltexts
+/// zu (OSV.dev kennt diese Bibliotheken nur so, nicht über Package-URLs). Bibliotheken mit Package-URL aus
+/// sbom.components gehen mit ihrer Version hinaus. Dazu das Lebensende bekannter Fassungen ohne öffentliche Updates
+/// (OpenSSL 1.0.2), das auch ohne Treffer in der Datenbank zählt.</remarks>
+unit Atlas.Common.Sbom.KnownLibraries;
 
 interface
 

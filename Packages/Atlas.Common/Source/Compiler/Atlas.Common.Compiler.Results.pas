@@ -1,7 +1,9 @@
-﻿unit Atlas.Common.Compiler.Results;
-
-// Letzte Compilermeldungen je Datei (#40), threadsicher. Ein neuer Lauf
-// ersetzt alle Meldungen; die Diagnosen der geöffneten Dokumente lesen sie.
+﻿/// <summary>Threadsicherer Speicher der letzten Compilermeldungen je Datei (#40); ein neuer Lauf ersetzt
+/// alle.</summary>
+/// <remarks>
+/// Letzte Compilermeldungen je Datei (#40), threadsicher. Ein neuer Lauf
+/// ersetzt alle Meldungen; die Diagnosen der geöffneten Dokumente lesen sie.</remarks>
+unit Atlas.Common.Compiler.Results;
 
 interface
 
@@ -17,6 +19,7 @@ type
     FByFile: TDictionary<string, TArray<TCompilerMessage>>;
     FGeneral: TArray<TCompilerMessage>;
   public
+    /// <summary>Leerer Speicher ohne Meldungen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ersetzt alle Meldungen; liefert die Dateien vor und nach dem Lauf.</summary>
