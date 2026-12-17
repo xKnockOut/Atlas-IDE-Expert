@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -72,6 +75,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasArchitectureStringsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('Daten (4 Units, Zusammenhalt 75 %)', 'Daten (4 units, cohesion 75 %)',
+    function: string
+    begin
+      Result := TAtlasArchitectureStrings.Fmt(TAtlasArchitectureTextId.ArchitectureSubsystemLine, ['Daten', 4, 75]);
+    end);
 end;
 
 initialization

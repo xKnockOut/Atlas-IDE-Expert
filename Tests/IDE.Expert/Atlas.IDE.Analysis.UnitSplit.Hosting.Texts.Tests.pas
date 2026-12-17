@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -72,6 +75,15 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasUnitSplitStringsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('Kern (120 Zeilen)', 'Kern (120 lines)',
+    function: string
+    begin
+      Result := TAtlasUnitSplitStrings.Fmt(TAtlasUnitSplitTextId.UnitSplitGroupCaption, ['Kern', 120]);
+    end);
 end;
 
 initialization

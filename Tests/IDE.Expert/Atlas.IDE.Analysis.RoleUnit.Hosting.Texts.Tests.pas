@@ -16,6 +16,9 @@ type
     procedure EveryTextExistsInBothLanguages;
     [Test]
     procedure FollowsLanguageOfBase;
+    /// <summary>Fmt setzt die Werte in den Text der aktuellen Sprache ein.</summary>
+    [Test]
+    procedure FmtInsertsValues;
   end;
 
 implementation
@@ -72,6 +75,16 @@ begin
     TAtlasStrings.Language := mSaved;
   end;
   Assert.IsTrue(mDiffers > 0, 'kein Text folgt der Sprache von Base');
+end;
+
+procedure TAtlasRoleUnitStringsTests.FmtInsertsValues;
+begin
+  AssertInBothLanguages('Darf aus dem eigenen Feature importieren: Contract, Internals',
+    'May import from its own feature: Contract, Internals',
+    function: string
+    begin
+      Result := TAtlasRoleUnitStrings.Fmt(TAtlasRoleUnitTextId.RoleUnitOwn, ['Contract, Internals']);
+    end);
 end;
 
 initialization

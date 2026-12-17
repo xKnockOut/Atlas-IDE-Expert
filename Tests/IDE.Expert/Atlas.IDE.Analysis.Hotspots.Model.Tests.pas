@@ -23,6 +23,10 @@ type
     procedure FiltersByName;
     [Test]
     procedure ChartLayoutAndHitTest;
+    /// <summary>Gleich große Blasen: die mit dem besseren Rang zuletzt (oben sichtbar), unabhängig von AShown.
+    /// </summary>
+    [Test]
+    procedure ChartLayoutEqualSizeByRank;
     [Test]
     procedure ScoreColorFromGreenToRed;
     [Test]
@@ -42,7 +46,8 @@ uses
   System.JSON,
   Atlas.IDE.Analysis.Hotspots.Contract,
   Atlas.IDE.Analysis.Hotspots.Model,
-  Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout;
+  Atlas.IDE.Analysis.Hotspots.Hosting.ChartLayout,
+  Atlas.Tests.RecordText;
 
 /// <summary>JSON eines Eintrags; ANumbers sind Zeile, Änderungen, Komplexität und Zeilenzahl.</summary>
 function EntryJson(const AUnit, APath, AMethod: string; const ANumbers: array of Integer;
@@ -191,6 +196,39 @@ begin
   Assert.AreEqual(0, Integer(Length(TAtlasHotspotChart.Layout(mModel.Units, mModel.Filter(''), 0, 300, 1))));
   Assert.AreEqual(2 * TAtlasHotspotChart.cMaxRadius, TAtlasHotspotChart.Layout(mModel.Units, mModel.Filter(''), 800,
     600, 2)[0].Radius, 'hohe Auflösung');
+end;
+
+procedure TAtlasHotspotModelTests.ChartLayoutEqualSizeByRank;
+var
+  mEntries: TArray<TAtlasHotspotEntry>;
+  mIndex: Integer;
+
+  function Order(const AShown: TArray<Integer>): string;
+  var
+    mBubble: TAtlasHotspotBubble;
+    mOrder: TArray<Integer>;
+  begin
+    mOrder := nil;
+    for mBubble in TAtlasHotspotChart.Layout(mEntries, AShown, 400, 300, 1) do
+    begin
+      mOrder := mOrder + [mBubble.Entry];
+    end;
+    Result := TRecordText.Ints(mOrder);
+  end;
+
+begin
+  SetLength(mEntries, 4);
+  for mIndex := 0 to High(mEntries) do
+  begin
+    mEntries[mIndex].Changes := mIndex + 1;
+    mEntries[mIndex].Complexity := 10;
+    mEntries[mIndex].Lines := 100;
+  end;
+  Assert.AreEqual('3,2,1,0', Order([0, 1, 2, 3]));
+  Assert.AreEqual('3,2,1,0', Order([2, 0, 3, 1]));
+  // Größer geht vor Rang.
+  mEntries[0].Lines := 400;
+  Assert.AreEqual('0,3,2,1', Order([1, 3, 0, 2]));
 end;
 
 procedure TAtlasHotspotModelTests.ScoreColorFromGreenToRed;

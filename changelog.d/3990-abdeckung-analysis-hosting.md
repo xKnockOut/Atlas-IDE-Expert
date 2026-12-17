@@ -1,0 +1,2 @@
+﻿### Tests
+- Atlas.IDE.Analysis (Hosting): Fmt der sechs Texttabellen, Sortieren der Architekturliste nach jeder Spalte samt Gleichstand bei gleichem Namen, Ausreißer und ungültige Nummern im Architekturmodell, Auswahl beim Ausblenden ihres Teilsystems, Hinweis beim Überfahren nur mit Zuordnung, Sichtbarkeit von Kanten, gleich große Blasen im Hotspot-Diagramm nach Rang. Abdeckung des Bereichs 94,7 → 99,8 %, Untergrenze 92,7 → 97,8 % (Teil von #3990)
