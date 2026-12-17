@@ -218,7 +218,8 @@ begin
   TArray.Sort<TAtlasExeSizeChange>(Result, TComparer<TAtlasExeSizeChange>.Construct(
     function(const ALeft, ARight: TAtlasExeSizeChange): Integer
     begin
-      Result := (ARight.Now - ARight.Before) - (ALeft.Now - ALeft.Before);
+      // CompareValue statt Differenz: Die Differenz zweier Int64 passt nicht immer in Integer.
+      Result := CompareValue(ARight.Now - ARight.Before, ALeft.Now - ALeft.Before);
       if Result = 0 then
       begin
         Result := CompareText(ALeft.Name, ARight.Name);

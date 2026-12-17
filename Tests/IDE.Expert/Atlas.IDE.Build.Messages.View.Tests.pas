@@ -77,6 +77,12 @@ type
     procedure SummaryCountsFollowUpsOnlyWhenAsked;
     [Test]
     procedure HoverAddsTheCauseOfAFollowUp;
+    /// <summary>Der Hover einer behobenen Meldung nennt „behoben“, nicht „neu“.</summary>
+    [Test]
+    procedure HoverOfAFixedMessageSaysFixed;
+    /// <summary>Der Kern für die IDE-Seite reicht jede Funktion an die Ansicht weiter.</summary>
+    [Test]
+    procedure LogicDelegatesToView;
   end;
 
 implementation
@@ -430,6 +436,44 @@ begin
   Assert.IsTrue(mHover.Contains('E2003 Unbekannt'));
   Assert.IsTrue(mHover.Contains('Wahrscheinlich Folgefehler von Zeile 9 (E2066)'));
   Assert.IsFalse(TAtlasMessagesView.Hover(mRows[1], '', Labels).Contains('Folgefehler'));
+end;
+
+procedure TAtlasMessagesViewTests.HoverOfAFixedMessageSaysFixed;
+var
+  mRows: TArray<TAtlasMessageRow>;
+  mRow: TAtlasMessageRow;
+  mHover: string;
+begin
+  Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x'), Warn('B.pas', 1, 'W1035', 'Rückgabe')], 1000, True);
+  Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x')], 1000, True);
+  mRows := TAtlasMessagesView.Rows(Report(TAtlasMessageGrouping.ByUnit), Labels, False);
+  mHover := '';
+  for mRow in mRows do
+  begin
+    if mRow.Change = TAtlasMessageChange.Fixed then
+    begin
+      mHover := TAtlasMessagesView.Hover(mRow, '', Labels);
+    end;
+  end;
+  Assert.AreEqual('W1035 Rückgabe' + sLineBreak + Labels.HoverFixed, mHover);
+end;
+
+procedure TAtlasMessagesViewTests.LogicDelegatesToView;
+var
+  mLogic: TAtlasMessagesLogic;
+  mReport: TAtlasMessageReport;
+  mRows: TArray<TAtlasMessageRow>;
+begin
+  Build('Win32', [Warn('A.pas', 3, 'W1036', 'Variable x')], 3400, True);
+  mReport := Report(TAtlasMessageGrouping.ByUnit);
+  mLogic := TAtlasMessagesView.Logic;
+  mRows := mLogic.Rows(mReport, Labels, False);
+  Assert.AreEqual(2, Integer(Length(mRows)));
+  Assert.AreEqual('Variable x', mRows[1].Caption);
+  Assert.AreEqual('3,4 s', mLogic.HistoryRows(FHistory.Builds(cProject), Labels, ',')[0].Duration);
+  Assert.AreEqual('1 von 1, kein Vergleich', mLogic.Summary(mReport, Labels, False));
+  Assert.AreEqual('W1036 Variable x' + sLineBreak + 'Ursache', mLogic.Hover(mRows[1], 'Ursache', Labels));
+  Assert.AreEqual('App', mLogic.ProjectName(cProject));
 end;
 
 initialization

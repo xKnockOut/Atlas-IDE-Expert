@@ -32,6 +32,11 @@ type
     FEditTasks: Integer;
     FEditCalls: Integer;
     FOpenedTeam: Integer;
+    FTeam: string;
+    FAskName: string;
+    FAskResult: Boolean;
+    FOpenedFiles: TArray<string>;
+    FHint: string;
     /// <summary>Was der Dialog der Fälschung mit dem Stand tut, bevor er endet; nil = nichts.</summary>
     FOnEdit: TProc<IAtlasStartEditModel>;
     function NewCoordinator: TAtlasStartProfileCoordinator;
@@ -40,6 +45,10 @@ type
     /// <summary>Projekt, Debugger, Start und Auswahl der Fälschung.</summary>
     procedure AddProjects(var AHost: TAtlasStartProfileHost);
     procedure AddRun(var AHost: TAtlasStartProfileHost);
+    /// <summary>Frage nach dem Namen und Öffnen einer Datei.</summary>
+    procedure AddFiles(var AHost: TAtlasStartProfileHost);
+    /// <summary>Empfänger des Statusfelds: Text nach FStatus, Tooltip nach FHint.</summary>
+    procedure WatchStatus(ACoordinator: TAtlasStartProfileCoordinator);
   public
     [Setup]
     procedure Setup;
@@ -78,6 +87,28 @@ type
     procedure FailureTextsNameTheOutcome;
     [Test]
     procedure SummaryWithoutOptionsSaysSo;
+    /// <summary>„Aktuelle speichern“ fragt nach dem Namen, legt das Profil an und setzt es gleich aktiv.</summary>
+    [Test]
+    procedure SaveCurrentStoresAndActivatesTheProfile;
+    /// <summary>Abgebrochene Frage speichert nichts; ein leerer Name wird gemeldet und nicht gespeichert.</summary>
+    [Test]
+    procedure SaveCurrentCancelledOrWithoutNameStoresNothing;
+    /// <summary>„Persönliche bearbeiten“ legt die Datei an und öffnet sie.</summary>
+    [Test]
+    procedure EditPersonalOpensThePersonalFile;
+    /// <summary>Lässt sich die persönliche Datei nicht anlegen, wird es gemeldet und nichts geöffnet.</summary>
+    [Test]
+    procedure EditPersonalWithoutFileSaysWhy;
+    /// <summary>Projektdatei bearbeiten, unbekannte Kennung, geschlossenes Projekt.</summary>
+    [Test]
+    procedure PickedTeamUnknownAndClosedProject;
+    /// <summary>Statusfeld: aktives Profil mit Kurzbeschreibung, dann gemerktes Profil, das es nicht mehr gibt.
+    /// </summary>
+    [Test]
+    procedure StatusNamesActiveThenMissingProfile;
+    /// <summary>Der Takt prüft nur nach Start und meldet bei unverändertem Stand nichts neu.</summary>
+    [Test]
+    procedure TickOnlyAfterStartAndOnChange;
   end;
 
 implementation
@@ -89,6 +120,7 @@ uses
   Atlas.Plugin.Settings.TeamFile.Reader,
   Atlas.IDE.Build.StartProfiles.Flow,
   Atlas.IDE.Build.StartProfiles.Picker,
+  Atlas.IDE.Build.StartProfiles.Texts,
   Atlas.Tests.TempFolder;
 
 const
@@ -114,6 +146,11 @@ begin
   FEditCalls := 0;
   FOpenedTeam := 0;
   FOnEdit := nil;
+  FTeam := cTeam;
+  FAskName := '';
+  FAskResult := False;
+  FOpenedFiles := nil;
+  FHint := '';
 end;
 
 procedure TAtlasStartProfileCoordinatorTests.TearDown;
@@ -125,6 +162,10 @@ begin
   FStatus := '';
   FEditProject := '';
   FOnEdit := nil;
+  FOpenedFiles := nil;
+  FTeam := '';
+  FAskName := '';
+  FHint := '';
 end;
 
 procedure TAtlasStartProfileCoordinatorTests.AddAccess(var AHost: TAtlasStartProfileHost);
@@ -133,7 +174,7 @@ begin
   AHost.Access.TeamOf :=
     function(const AProject: string): TAtlasTeamSettings
     begin
-      Result := TAtlasTeamFileParser.Parse(cTeam, 'C:\Repo\App\.atlas', 'C:\Repo');
+      Result := TAtlasTeamFileParser.Parse(FTeam, 'C:\Repo\App\.atlas', 'C:\Repo');
     end;
   AHost.Access.ReadOptions :=
     function(const AProject: string; out AOptions: TAtlasStartOptions): Boolean
@@ -250,7 +291,33 @@ begin
   AddAccess(mHost);
   AddProjects(mHost);
   AddRun(mHost);
+  AddFiles(mHost);
   Result := TAtlasStartProfileCoordinator.Create(mHost);
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.AddFiles(var AHost: TAtlasStartProfileHost);
+begin
+  AHost.AskName :=
+    function(const ATitle, APrompt: string; var AName: string): Boolean
+    begin
+      AName := FAskName;
+      Result := FAskResult;
+    end;
+  AHost.OpenFile :=
+    procedure(AFileName: string)
+    begin
+      FOpenedFiles := FOpenedFiles + [AFileName];
+    end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.WatchStatus(ACoordinator: TAtlasStartProfileCoordinator);
+begin
+  ACoordinator.SetStatusHandler(
+    procedure(const AText, AHint: string)
+    begin
+      FStatus := AText;
+      FHint := AHint;
+    end);
 end;
 
 procedure TAtlasStartProfileCoordinatorTests.PickerListsProfilesAndActions;
@@ -489,6 +556,164 @@ begin
   mWith := TAtlasStartProfileCoordinator.Summary(mOptions);
   Assert.IsTrue(mWith.Contains('Server1'), 'nennt den Host');
   mOptions := Default(TAtlasStartOptions);
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.SaveCurrentStoresAndActivatesTheProfile;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  FAskResult := True;
+  FAskName := ' Mein ';
+  FOptions.Parameters := '-mein';
+  mCoordinator := NewCoordinator;
+  try
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cSaveId);
+    Assert.AreEqual(2, Integer(Length(mCoordinator.Profiles(cProject))), 'Demo und Mein');
+    Assert.AreEqual('Mein', mCoordinator.ActiveName(cProject), 'gleich aktiv, Name ohne Leerzeichen');
+    Assert.AreEqual('-mein', FOptions.Parameters, 'Startoptionen bleiben');
+    Assert.AreEqual(2, Integer(Length(FSaid)), 'gespeichert und gesetzt, keine leere Meldung');
+    Assert.AreEqual(TAtlasStartProfilesTexts.Fmt(TAtlasStartProfilesTextId.Saved, ['Mein']), FSaid[0]);
+    Assert.IsTrue(FSaid[1].Contains('Mein'), FSaid[1]);
+  finally
+    mCoordinator.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.SaveCurrentCancelledOrWithoutNameStoresNothing;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    FAskName := 'Mein';
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cSaveId);
+    Assert.AreEqual(0, Integer(Length(FSaid)), 'abgebrochen: keine Meldung');
+    FAskResult := True;
+    FAskName := '   ';
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cSaveId);
+    Assert.AreEqual(1, Integer(Length(FSaid)), 'leerer Name gemeldet');
+    Assert.AreEqual(TAtlasStartProfileCoordinator.Failure(TAtlasStartProfileResult.Make(
+      TAtlasStartProfileOutcome.InvalidName, ''), cProject), FSaid[0]);
+    Assert.AreEqual(1, Integer(Length(mCoordinator.Profiles(cProject))), 'nichts gespeichert');
+    Assert.AreEqual('', mCoordinator.ActiveName(cProject));
+  finally
+    mCoordinator.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.EditPersonalOpensThePersonalFile;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditPersonalId);
+    Assert.AreEqual(1, Integer(Length(FOpenedFiles)));
+    Assert.AreEqual(TAtlasStartProfiles.FileFor(FFolder, cProject), FOpenedFiles[0]);
+    Assert.IsTrue(FileExists(FOpenedFiles[0]), 'angelegt');
+    Assert.AreEqual(0, Integer(Length(FSaid)));
+  finally
+    mCoordinator.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.EditPersonalWithoutFileSaysWhy;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  // Der Ordner der Ablage ist eine Datei: Anlegen scheitert.
+  TFile.WriteAllText(FFolder, 'x');
+  mCoordinator := NewCoordinator;
+  try
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditPersonalId);
+    Assert.AreEqual(0, Integer(Length(FOpenedFiles)), 'nichts geöffnet');
+    Assert.AreEqual(1, Integer(Length(FSaid)), 'gemeldet');
+  finally
+    mCoordinator.Free;
+    TFile.Delete(FFolder);
+  end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.PickedTeamUnknownAndClosedProject;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cEditTeamId);
+    Assert.AreEqual(1, FOpenedTeam + Integer(Length(FSaid)), 'geöffnet, oder gemeldet, dass die Projektdatei aus ist');
+    FSaid := nil;
+    FOpenedTeam := 0;
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.ProfileId('Demo'));
+    Assert.AreEqual('Demo', mCoordinator.ActiveName(cProject));
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.cNoneId);
+    Assert.AreEqual('', mCoordinator.ActiveName(cProject), '„Kein Startprofil“');
+    Assert.AreEqual('', FOptions.Parameters, 'Startoptionen von vorher');
+    FSaid := nil;
+    mCoordinator.ExecutePicked(cProject, 'gibt:es:nicht');
+    Assert.AreEqual(0, FOpenedTeam + Integer(Length(FSaid)) + FEditCalls, 'unbekannt: nichts');
+    FOpen := False;
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.ProfileId('Demo'));
+    Assert.AreEqual(1, Integer(Length(FSaid)), 'Projekt geschlossen gemeldet');
+    Assert.IsTrue(FSaid[0].Contains('App.dproj'), FSaid[0]);
+    Assert.AreEqual('', mCoordinator.ActiveName(cProject), 'nichts gesetzt');
+  finally
+    mCoordinator.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.StatusNamesActiveThenMissingProfile;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    WatchStatus(mCoordinator);
+    mCoordinator.Start;
+    Assert.AreEqual(TAtlasStartProfilesTexts.Text(TAtlasStartProfilesTextId.StatusNone), FStatus);
+    Assert.AreEqual(TAtlasStartProfilesTexts.Text(TAtlasStartProfilesTextId.HintNone) + sLineBreak +
+      TAtlasStartProfilesTexts.Text(TAtlasStartProfilesTextId.HintClick), FHint);
+    mCoordinator.ExecutePicked(cProject, TAtlasStartProfilePicker.ProfileId('Demo'));
+    Assert.AreEqual(TAtlasStartProfilesTexts.Fmt(TAtlasStartProfilesTextId.Status, ['Demo']), FStatus);
+    Assert.IsTrue(FHint.Contains('-demo'), 'Tooltip mit den Startoptionen: ' + FHint);
+    Assert.IsTrue(FHint.EndsWith(sLineBreak + TAtlasStartProfilesTexts.Text(TAtlasStartProfilesTextId.HintClick)),
+      FHint);
+    FTeam := '{"version": 1, "startProfiles": [{"name": "Andere", "parameters": "-x"}]}';
+    FSaid := nil;
+    mCoordinator.Refresh;
+    Assert.AreEqual(TAtlasStartProfilesTexts.Fmt(TAtlasStartProfilesTextId.StatusMissing, ['Demo']), FStatus);
+    Assert.AreEqual(TAtlasStartProfilesTexts.Fmt(TAtlasStartProfilesTextId.HintMissing, ['Demo']) + sLineBreak +
+      TAtlasStartProfilesTexts.Text(TAtlasStartProfilesTextId.HintClick), FHint);
+    Assert.AreEqual(0, Integer(Length(FSaid)), 'fehlendes Profil: keine Meldung, nur das Statusfeld');
+    mCoordinator.SetStatusHandler(nil);
+  finally
+    mCoordinator.Free;
+  end;
+end;
+
+procedure TAtlasStartProfileCoordinatorTests.TickOnlyAfterStartAndOnChange;
+var
+  mCoordinator: TAtlasStartProfileCoordinator;
+begin
+  mCoordinator := NewCoordinator;
+  try
+    WatchStatus(mCoordinator);
+    mCoordinator.Tick;
+    Assert.AreEqual('', FStatus, 'vor Start nichts');
+    mCoordinator.Start;
+    Assert.AreNotEqual('', FStatus);
+    FStatus := '';
+    mCoordinator.Tick;
+    Assert.AreEqual('', FStatus, 'unveränderter Stand: keine neue Meldung');
+    FOpen := False;
+    FStatus := 'alt';
+    mCoordinator.Tick;
+    Assert.AreEqual('', FStatus, 'Projekt geschlossen: Feld geleert');
+    Assert.AreEqual('', FHint, 'ohne Feld kein Tooltip');
+    mCoordinator.SetStatusHandler(nil);
+  finally
+    mCoordinator.Free;
+  end;
 end;
 
 initialization

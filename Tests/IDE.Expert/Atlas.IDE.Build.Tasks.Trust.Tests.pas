@@ -23,6 +23,8 @@ type
     FAsks: Integer;
     function Task(const ACommand: string): TAtlasTaskDefinition;
     function NewTrust: TAtlasTaskTrust;
+    /// <summary>Wie NewTrust, mit AStore als Ablage (nil: ohne).</summary>
+    function NewTrustOn(const AStore: IAtlasTaskTrustStore): TAtlasTaskTrust;
   public
     [Setup]
     procedure SetUp;
@@ -52,6 +54,54 @@ type
     /// <summary>Die Ablage liegt im Benutzerprofil, nicht im Projektordner, und überlebt eine neue Sitzung.</summary>
     [Test]
     procedure StoreLivesInUserProfileNotProjectFolder;
+    /// <summary>„Nicht jetzt“ gilt nur für die Sitzung: Eine neue Sitzung fragt wieder.</summary>
+    [Test]
+    procedure NotNowAsksAgainInNewSession;
+    /// <summary>Projektschlüssel ohne Groß-/Kleinschreibung; nach „nie“ zählt auch eine gemerkte Zustimmung
+    /// nicht mehr.</summary>
+    [Test]
+    procedure RefusalIgnoresCaseAndOverridesAllowed;
+    /// <summary>Ohne Ablage startet nichts und es wird nicht gefragt; Grant schadet nicht; Unattended gilt.</summary>
+    [Test]
+    procedure WithoutStoreOnlyUnattendedAllows;
+    /// <summary>Allows ohne Zustimmungsobjekt startet nichts.</summary>
+    [Test]
+    procedure AllowsWithoutTrustIsFalse;
+    /// <summary>Filter fragt mit AAsk und nennt die abgelehnten Aufgaben, ohne AAsk zählt nur Gemerktes.</summary>
+    [Test]
+    procedure FilterAsksOnlyWhenAsked;
+    /// <summary>Filter ohne Zustimmungsobjekt lässt nichts durch.</summary>
+    [Test]
+    procedure FilterWithoutTrustRefusesAll;
+    /// <summary>Fehlt ein env-Wert, zählt er als leer; ein anderer Wert ändert den Fingerabdruck.</summary>
+    [Test]
+    procedure MissingEnvValueCountsAsEmpty;
+    /// <summary>Feldgrenzen verschieben sich nicht: ['a', 'b'] ist nicht ['ab'], Name+Befehl nicht verschoben.
+    /// </summary>
+    [Test]
+    procedure FingerprintKeepsFieldBoundaries;
+    /// <summary>Das Format des Fingerabdrucks ist festgeschrieben: Ändert es sich, fragt Atlas bei jeder gemerkten
+    /// Zustimmung erneut. Der Name der Aufgabe gehört dazu.</summary>
+    [Test]
+    procedure FingerprintFormatIsPinned;
+    /// <summary>ToJson und FromJson geben Zustimmungen und Sperren sortiert und vollständig wieder.</summary>
+    [Test]
+    procedure JsonRoundTripKeepsAllowedAndRefused;
+    /// <summary>FromJson lehnt Text ohne Objekt ab und leert die Ablage.</summary>
+    [Test]
+    procedure FromJsonRejectsNonObjectAndClears;
+    /// <summary>FromJson überspringt Einträge, die kein Text sind, leere Texte und Listen, die keine sind.</summary>
+    [Test]
+    procedure FromJsonSkipsUnusableEntries;
+    /// <summary>Die Dateiablage merkt auch „nie“ über eine Sitzung hinweg.</summary>
+    [Test]
+    procedure FileStoreRemembersRefusal;
+    /// <summary>Eine kaputte Datei wird beiseitegelegt, die Ablage beginnt leer und schreibt neu.</summary>
+    [Test]
+    procedure FileStoreSetsDefectFileAside;
+    /// <summary>Lässt sich die Datei nicht schreiben, bleibt die Zustimmung in der Sitzung, ohne Ausnahme.</summary>
+    [Test]
+    procedure FileStoreWriteFailureKeepsSession;
   end;
 
 implementation
@@ -97,7 +147,12 @@ end;
 
 function TAtlasTaskTrustTests.NewTrust: TAtlasTaskTrust;
 begin
-  Result := TAtlasTaskTrust.Create(FStore,
+  Result := NewTrustOn(FStore);
+end;
+
+function TAtlasTaskTrustTests.NewTrustOn(const AStore: IAtlasTaskTrustStore): TAtlasTaskTrust;
+begin
+  Result := TAtlasTaskTrust.Create(AStore,
     function(const ATask: TAtlasTaskDefinition; AKind: TAtlasTaskTrustKind): TAtlasTaskTrustAnswer
     begin
       Inc(FAsks);
@@ -231,9 +286,15 @@ var
   mFile, mAppData: string;
   mStore: IAtlasTaskTrustStore;
 begin
-  mAppData := IncludeTrailingPathDelimiter(GetEnvironmentVariable('APPDATA'));
-  Assert.IsTrue(TAtlasTaskTrust.StoreFile.StartsWith(mAppData, True), 'im Benutzerprofil: ' +
-    TAtlasTaskTrust.StoreFile);
+  // Nie relativ: ohne APPDATA läge die Ablage sonst im aktuellen Ordner, in der IDE oft der Projektordner.
+  Assert.IsTrue(TPath.IsPathRooted(TAtlasTaskTrust.StoreFile), 'absolut: ' + TAtlasTaskTrust.StoreFile);
+  mAppData := GetEnvironmentVariable('APPDATA');
+  if mAppData = '' then
+  begin
+    mAppData := TPath.GetHomePath;
+  end;
+  Assert.IsTrue(TAtlasTaskTrust.StoreFile.StartsWith(IncludeTrailingPathDelimiter(mAppData), True),
+    'im Benutzerprofil: ' + TAtlasTaskTrust.StoreFile);
   Assert.IsFalse(TAtlasTaskTrust.StoreFile.StartsWith(IncludeTrailingPathDelimiter(FFolder), True));
   // Dateiablage: Zustimmung überlebt eine neue Sitzung; im Projektordner entsteht nichts.
   mFile := TPath.Combine(TPath.Combine(FFolder, 'Profil'), TAtlasTaskTrust.cFileName);
@@ -243,6 +304,266 @@ begin
   Assert.IsTrue(mStore.Allowed(FProject, 'abc'));
   Assert.IsFalse(mStore.Allowed(FProject, 'abd'));
   Assert.IsFalse(TFile.Exists(TPath.Combine(FFolder, TAtlasTaskTrust.cFileName)), 'nicht neben dem Projekt');
+end;
+
+procedure TAtlasTaskTrustTests.NotNowAsksAgainInNewSession;
+var
+  mTrust: TAtlasTaskTrust;
+begin
+  mTrust := NewTrust;
+  try
+    Assert.IsFalse(mTrust.Check(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save));
+  finally
+    mTrust.Free;
+  end;
+  Assert.IsFalse(FStore.Refused(FProject), '„Nicht jetzt“ sperrt nicht');
+  FAnswer := TAtlasTaskTrustAnswer.Allow;
+  mTrust := NewTrust;
+  try
+    Assert.IsTrue(mTrust.Check(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save), 'neue Sitzung fragt');
+    Assert.AreEqual(2, FAsks);
+  finally
+    mTrust.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.RefusalIgnoresCaseAndOverridesAllowed;
+var
+  mTrust: TAtlasTaskTrust;
+begin
+  mTrust := NewTrust;
+  try
+    mTrust.Grant(UpperCase(FProject), Task('lint.exe'), TAtlasTaskTrustKind.Save);
+    Assert.IsTrue(mTrust.Known(LowerCase(FProject), Task('lint.exe'), TAtlasTaskTrustKind.Save), 'Schreibweise');
+    FStore.Refuse(LowerCase(FProject));
+    Assert.IsTrue(FStore.Refused(UpperCase(FProject)));
+    Assert.IsFalse(mTrust.Known(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save), 'Known nach „nie“');
+    Assert.IsFalse(mTrust.Check(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save), 'Check nach „nie“');
+    Assert.AreEqual(0, FAsks);
+  finally
+    mTrust.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.WithoutStoreOnlyUnattendedAllows;
+var
+  mTrust: TAtlasTaskTrust;
+begin
+  FAnswer := TAtlasTaskTrustAnswer.Allow;
+  mTrust := NewTrustOn(nil);
+  try
+    mTrust.Grant(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save);
+    Assert.IsFalse(mTrust.Check(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save));
+    Assert.IsFalse(mTrust.Known(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save));
+    Assert.AreEqual(0, FAsks, 'ohne Ablage keine Frage');
+    mTrust.Unattended := True;
+    Assert.IsTrue(mTrust.Check(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save));
+    Assert.IsTrue(mTrust.Known(FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save));
+  finally
+    mTrust.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.AllowsWithoutTrustIsFalse;
+var
+  mTrust: TAtlasTaskTrust;
+begin
+  Assert.IsFalse(TAtlasTaskTrust.Allows(nil, FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save));
+  FAnswer := TAtlasTaskTrustAnswer.Allow;
+  mTrust := NewTrust;
+  try
+    Assert.IsTrue(TAtlasTaskTrust.Allows(mTrust, FProject, Task('lint.exe'), TAtlasTaskTrustKind.Save));
+    Assert.AreEqual(1, FAsks);
+  finally
+    mTrust.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.FilterAsksOnlyWhenAsked;
+var
+  mTrust: TAtlasTaskTrust;
+  mTasks, mAllowed: TAtlasTaskDefinitions;
+  mRefused: TArray<string>;
+begin
+  mTasks := [Task('lint.exe'), Task('test.exe')];
+  mTasks[1].Name := 'Test';
+  mTrust := NewTrust;
+  try
+    mTrust.Grant(FProject, mTasks[0], TAtlasTaskTrustKind.BeforeBuild);
+    mAllowed := TAtlasTaskTrust.Filter(mTrust, FProject, mTasks, False, mRefused);
+    Assert.AreEqual(1, Integer(Length(mAllowed)), 'ohne Frage nur Gemerktes');
+    Assert.AreEqual('Lint', mAllowed[0].Name);
+    Assert.AreEqual(0, Integer(Length(mRefused)), 'ohne Frage keine Ablehnung');
+    Assert.AreEqual(0, FAsks);
+    mAllowed := TAtlasTaskTrust.Filter(mTrust, FProject, mTasks, True, mRefused);
+    Assert.AreEqual(1, Integer(Length(mAllowed)));
+    Assert.AreEqual(1, Integer(Length(mRefused)));
+    Assert.AreEqual('Test', mRefused[0]);
+    Assert.AreEqual(1, FAsks, 'gefragt wird nur nach der unbekannten Aufgabe');
+  finally
+    mTrust.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.FilterWithoutTrustRefusesAll;
+var
+  mAllowed: TAtlasTaskDefinitions;
+  mRefused: TArray<string>;
+begin
+  mAllowed := TAtlasTaskTrust.Filter(nil, FProject, [Task('lint.exe')], True, mRefused);
+  Assert.AreEqual(0, Integer(Length(mAllowed)));
+  Assert.AreEqual(1, Integer(Length(mRefused)));
+  Assert.AreEqual('Lint', mRefused[0]);
+  mAllowed := TAtlasTaskTrust.Filter(nil, FProject, [Task('lint.exe')], False, mRefused);
+  Assert.AreEqual(0, Integer(Length(mAllowed)));
+  Assert.AreEqual(0, Integer(Length(mRefused)));
+end;
+
+procedure TAtlasTaskTrustTests.MissingEnvValueCountsAsEmpty;
+var
+  mShort, mEmpty, mOther: TAtlasTaskDefinition;
+begin
+  mShort := Task('lint.exe');
+  mShort.EnvNames := TArray<string>.Create('MODE', 'LEVEL');
+  mEmpty := mShort;
+  mEmpty.EnvValues := TArray<string>.Create('ci', '');
+  mOther := mShort;
+  mOther.EnvValues := TArray<string>.Create('ci', '2');
+  Assert.AreEqual(TAtlasTaskTrust.Fingerprint(mEmpty, TAtlasTaskTrustKind.Save),
+    TAtlasTaskTrust.Fingerprint(mShort, TAtlasTaskTrustKind.Save));
+  Assert.AreNotEqual(TAtlasTaskTrust.Fingerprint(mOther, TAtlasTaskTrustKind.Save),
+    TAtlasTaskTrust.Fingerprint(mShort, TAtlasTaskTrustKind.Save));
+end;
+
+procedure TAtlasTaskTrustTests.FingerprintKeepsFieldBoundaries;
+var
+  mSplit, mJoined, mShifted: TAtlasTaskDefinition;
+begin
+  mSplit := Task('lint.exe');
+  mSplit.Args := TArray<string>.Create('a', 'b');
+  mJoined := Task('lint.exe');
+  mJoined.Args := TArray<string>.Create('ab');
+  Assert.AreNotEqual(TAtlasTaskTrust.Fingerprint(mSplit, TAtlasTaskTrustKind.Save),
+    TAtlasTaskTrust.Fingerprint(mJoined, TAtlasTaskTrustKind.Save), 'Argumente');
+  mShifted := Task('t.exe');
+  mShifted.Name := 'Lin';
+  Assert.AreNotEqual(TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.Save),
+    TAtlasTaskTrust.Fingerprint(mShifted, TAtlasTaskTrustKind.Save), 'Name und Befehl');
+  Assert.AreNotEqual(TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.Manual),
+    TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.BeforeBuild), 'Auslöser');
+end;
+
+procedure TAtlasTaskTrustTests.FingerprintFormatIsPinned;
+var
+  mRenamed: TAtlasTaskDefinition;
+begin
+  // SHA-256 über "18:atlas-task-trust-14:Lint8:lint.exe1:15:--all3:src1:14:MODE2:ci4:save".
+  Assert.AreEqual('ac5e51b3349f5591818ddba2b1d5648c8e68047c738222d58b1552f33d52cb8b',
+    TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.Save));
+  mRenamed := Task('lint.exe');
+  mRenamed.Name := 'Lint2';
+  Assert.AreNotEqual(TAtlasTaskTrust.Fingerprint(Task('lint.exe'), TAtlasTaskTrustKind.Save),
+    TAtlasTaskTrust.Fingerprint(mRenamed, TAtlasTaskTrustKind.Save), 'anderer Name');
+end;
+
+procedure TAtlasTaskTrustTests.JsonRoundTripKeepsAllowedAndRefused;
+var
+  mStore, mCopy: TAtlasTaskTrustMemoryStore;
+begin
+  mStore := TAtlasTaskTrustMemoryStore.Create;
+  mCopy := TAtlasTaskTrustMemoryStore.Create;
+  try
+    mStore.Allow('C:\B.dproj', 'f2');
+    mStore.Allow('C:\A.dproj', 'f1');
+    mStore.Refuse('C:\Z.dproj');
+    Assert.AreEqual('{"allowed":["c:\\a.dproj|f1","c:\\b.dproj|f2"],"refused":["c:\\z.dproj"]}', mStore.ToJson);
+    Assert.IsTrue(mCopy.FromJson(mStore.ToJson));
+    Assert.IsTrue(mCopy.Allowed('c:\a.DPROJ', 'f1'));
+    Assert.IsTrue(mCopy.Allowed('C:\B.dproj', 'f2'));
+    Assert.IsFalse(mCopy.Allowed('C:\B.dproj', 'f1'));
+    Assert.IsTrue(mCopy.Refused('C:\Z.dproj'));
+    Assert.IsFalse(mCopy.Refused('C:\A.dproj'));
+  finally
+    mCopy.Free;
+    mStore.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.FromJsonRejectsNonObjectAndClears;
+var
+  mStore: TAtlasTaskTrustMemoryStore;
+begin
+  mStore := TAtlasTaskTrustMemoryStore.Create;
+  try
+    mStore.Allow(FProject, 'f1');
+    mStore.Refuse(FProject);
+    Assert.IsFalse(mStore.FromJson('["x"]'), 'Liste statt Objekt');
+    Assert.IsFalse(mStore.Allowed(FProject, 'f1'), 'geleert');
+    Assert.IsFalse(mStore.Refused(FProject), 'geleert');
+    Assert.IsFalse(mStore.FromJson('kein json'));
+    Assert.IsFalse(mStore.FromJson(''));
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.FromJsonSkipsUnusableEntries;
+var
+  mStore: TAtlasTaskTrustMemoryStore;
+begin
+  mStore := TAtlasTaskTrustMemoryStore.Create;
+  try
+    Assert.IsTrue(mStore.FromJson('{"allowed":[1,"",true,null,"P.DPROJ|F1"],"refused":"p.dproj"}'));
+    Assert.IsTrue(mStore.Allowed('p.dproj', 'f1'), 'Text übernommen, klein');
+    Assert.IsFalse(mStore.Refused('p.dproj'), 'refused ist keine Liste');
+    Assert.AreEqual('{"allowed":["p.dproj|f1"],"refused":[]}', mStore.ToJson, 'nur der Text');
+  finally
+    mStore.Free;
+  end;
+end;
+
+procedure TAtlasTaskTrustTests.FileStoreRemembersRefusal;
+var
+  mFile: string;
+  mStore: IAtlasTaskTrustStore;
+begin
+  mFile := TPath.Combine(FFolder, TAtlasTaskTrust.cFileName);
+  mStore := TAtlasTaskTrustFileStore.Create(mFile);
+  Assert.IsFalse(mStore.Refused(FProject), 'ohne Datei leer');
+  mStore.Refuse(FProject);
+  mStore := TAtlasTaskTrustFileStore.Create(mFile);
+  Assert.IsTrue(mStore.Refused(FProject), 'neue Sitzung');
+end;
+
+procedure TAtlasTaskTrustTests.FileStoreSetsDefectFileAside;
+var
+  mFile: string;
+  mStore: IAtlasTaskTrustStore;
+begin
+  mFile := TPath.Combine(FFolder, TAtlasTaskTrust.cFileName);
+  TFile.WriteAllText(mFile, '{"allowed":["' + LowerCase(FProject) + '|abc"], kaputt');
+  mStore := TAtlasTaskTrustFileStore.Create(mFile);
+  Assert.IsFalse(mStore.Allowed(FProject, 'abc'), 'nichts aus der kaputten Datei');
+  Assert.IsTrue(TFile.Exists(mFile + '.defekt'), 'beiseitegelegt');
+  mStore.Allow(FProject, 'abd');
+  mStore := TAtlasTaskTrustFileStore.Create(mFile);
+  Assert.IsTrue(mStore.Allowed(FProject, 'abd'), 'neu geschrieben');
+end;
+
+procedure TAtlasTaskTrustTests.FileStoreWriteFailureKeepsSession;
+var
+  mBlocker: string;
+  mStore: IAtlasTaskTrustStore;
+begin
+  // Der Ordner der Ablage ist eine Datei: Schreiben scheitert.
+  mBlocker := TPath.Combine(FFolder, 'Blockiert');
+  TFile.WriteAllText(mBlocker, 'x');
+  mStore := TAtlasTaskTrustFileStore.Create(TPath.Combine(mBlocker, TAtlasTaskTrust.cFileName));
+  mStore.Allow(FProject, 'abc');
+  mStore.Refuse(FProject);
+  Assert.IsTrue(mStore.Allowed(FProject, 'abc'), 'in der Sitzung gemerkt');
+  Assert.IsTrue(mStore.Refused(FProject));
+  Assert.IsFalse(TDirectory.Exists(mBlocker), 'kein Ordner angelegt');
 end;
 
 initialization
