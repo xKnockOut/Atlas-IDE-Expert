@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text;
-
-// Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement (#765): Stand, Filter, Fußzeile, Abfragen,
-// Gruppen, Pull Request, Zustandskachel, Hinweise und wieder geöffnete Issues (#2127). Gezeichnet wird in
-// Atlas.IDE.Tracker.Issues.Hosting.MyIssues; die Zustandskachel und die Tests lesen die Texte hier.
+﻿/// <summary>Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement.</summary>
+/// <remarks>
+/// Texte und Farben des Bereichs „Meine Issues“ ohne Steuerelement (#765): Stand, Filter, Fußzeile, Abfragen,
+/// Gruppen, Pull Request, Zustandskachel, Hinweise und wieder geöffnete Issues (#2127). Gezeichnet wird in
+/// Atlas.IDE.Tracker.Issues.Hosting.MyIssues; die Zustandskachel und die Tests lesen die Texte hier.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.MyIssues.Text;
 
 interface
 
@@ -23,13 +24,16 @@ type
     Kind: TAtlasIssuesHitKind;
     /// <summary>Zeile; -1 sonst.</summary>
     Index: Integer;
+    /// <summary>Treffer der Art AKind mit Index AIndex.</summary>
     class function Create(AKind: TAtlasIssuesHitKind; AIndex: Integer): TAtlasIssuesHit; static;
   end;
 
   /// <summary>Texte und Farben des Bereichs, ohne Steuerelement (auch für die Zustandskachel und Tests).</summary>
   TAtlasTrackerIssuesText = class
   private
+    /// <summary>Fußzeile AText zum aktuellen Issue, das die Liste nicht zeigt; False ohne.</summary>
     class function ActiveFooter(const AView: TAtlasIssuesView; out AText: string): Boolean; static;
+    /// <summary>Fußzeile, solange kein Tracker eingerichtet ist.</summary>
     class function NotConfiguredFooter(const AView: TAtlasIssuesView): string; static;
     /// <summary>Was „Beginnen“ tut; '' ohne Issues.</summary>
     class function StartFooter(const AView: TAtlasIssuesView): string; static;
@@ -56,6 +60,7 @@ type
     class function QueryCaption(const AName: string; ACount: Integer): string; static;
     /// <summary>Klappliste sichtbar: eingeschaltet und Tracker mit Abfragen.</summary>
     class function ShowsQueryPicker(const AView: TAtlasIssuesView): Boolean; static;
+    /// <summary>Text zum Fehler AError.</summary>
     class function ErrorText(AError: TAtlasCiFetchError): string; static;
     /// <summary>Kopf einer Gruppe bei „Alle“ (#1928): „YouTrack · KASSE (7)“.</summary>
     class function GroupCaption(const AGroup: TAtlasIssuesGroup): string; static;
@@ -64,6 +69,7 @@ type
     class function GroupNote(const AGroup: TAtlasIssuesGroup): string; static;
     /// <summary>„PR #760 · CI grün“, „PR #760 (Entwurf)“; '' ohne Pull Request.</summary>
     class function PullRequestText(const APull: TAtlasTrackerPullRequest): string; static;
+    /// <summary>Farbe zum Stand AChecks der Prüfungen.</summary>
     class function ChecksColor(AChecks: TAtlasTrackerChecks): TColor; static;
     /// <summary>Kurztext „ATL-123 · 3 offen“ (Zustandskachel und Statusfeld); ohne aktuelles Issue „3 offen“
     /// mit dem Anbieter.</summary>

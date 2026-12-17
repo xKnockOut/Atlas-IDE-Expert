@@ -1,63 +1,64 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame;
-
-// Inhalt des andockbaren Fensters „Atlas-Issue“ (#1264), reine VCL ohne Open
-// Tools API:
-//   [◀] [▶]  [Beginnen] [Beenden …] [Im Browser öffnen] [Kennung kopieren] [Anhängen …] [Aktualisieren]
-//   (die Leiste bricht bei schmalem Fenster um)
-//   ───────────────── dünne Leiste beim Laden ─────────────────
-//   (Stand vom …  bzw. Fehler mit Knopf zum Beheben)
-//   ┌ Kopf als abgesetzte Karte ──────────────────────────────────────────
-//   │ ATL-123 · 3/5   (Fortschritt der Checkliste, #1273)
-//   │ Titel des Issues (Klick öffnet den Tracker)
-//   │ (In Arbeit) (Hoch) (Bug) (M. Muster) (Sprint 12) (ui) (erstellt vor 3 Tg.)
-//   └─────────────────────────────────────────────────────────────────────
-//   Abschnitte beginnen mit einer Überschrift und einer Linie bis zum Rand.
-//   Texte brechen um und passen ihre Höhe jeder Breite an (TAtlasWrapLabel).
-//   Beschreibung: Markdown gesetzt wie die XMLDoc im Hover (TAtlasDocView):
-//   Überschriften, Listen, fett/kursiv, Links, Tabellen, Zitate, Codeblöcke
-//   (Delphi eingefärbt); alleinstehende Bilder als Vorschau in Fensterbreite,
-//   Klick vergrößert. Aufgabenlisten (#1273) als Häkchen: Klick meldet
-//   Events.ToggleTask (die IDE-Schicht schreibt zurück), darunter „Punkt
-//   hinzufügen …“ (Events.AddTask); ohne Schreibrecht nur lesend mit Tooltip;
-//   mit Checklists = False als Text wie geschrieben. In Kommentaren nur
-//   Kästchen ohne Klick.
-//   Kommentare (n): je Kommentar eine Karte, neueste unten, ältere hinter
-//   „12 ältere Kommentare“.
-//   Aus einer Meldung (#1271, SetAnchor) öffnet der Inhalt am ersten neuen
-//   Kommentar; sein Kopf ist hervorgehoben.
-//   Anhänge (n): Name und Größe; Doppelklick öffnet.
-//   Verknüpfte Issues (n): Kennung, Titel, Art; Klick öffnet im Fenster.
-//   ───────────────── unten (#1266, nur mit issues.syncState) ─────────────────
-//   Kommentar schreiben … (Markdown, Strg+Enter sendet)          [Senden]
-// „Beenden …“ (#1266) gibt es nur für das aktuelle Issue (CanEnd), Feld und
-// Knopf nur, wenn der Tracker schreiben kann (CanWrite).
-//   Mit LinksAsTree (#1279, issues.preview.links) stattdessen
-//   Verknüpfungen (n) als Baum: Hängt ab von, Blockiert, Unteraufgaben 2/3,
-//   Übergeordnet; Duplikate, „Bezieht sich auf“ und Erwähnungen eingeklappt;
-//   je Zeile Symbol (✓ erledigt, ○ offen, ⛔ blockiert dieses Issue, ? Zustand
-//   unbekannt), Kennung, Titel und Zustand; Klick öffnet im Fenster. Mit
-//   CanWriteLinks darüber [Unteraufgabe anlegen …] [Verknüpfen …].
-// Inhalt auf zwei Reitern: „Details“ (oben beschrieben) und „Entwicklung“
-// (#1269, TAtlasIssueDevelopmentView: Branches, Commits, Pull Requests,
-// geänderte Units); der zweite fehlt bei issues.preview.development aus.
-// Gesucht wird erst, wenn der Reiter sichtbar wird (Events.DevelopmentShown).
-// „Zusammenfassen“ (#2462) als Knopf (SummaryButton) und im Kontextmenü (CanSummarize) meldet
-// Events.Summarize; die IDE-Schicht fragt den KI-Anbieter und zeigt das Ergebnis mit ShowSummary als Karte unter
-// dem Kopf. Units darin öffnen über Events.OpenUnit, „Als Kommentar übernehmen“ schreibt sie als Entwurf ins
-// Kommentarfeld.
-// „Anhängen …“ (#1276) als Knopf und im Kontextmenü nur mit CanAttach
-// (issues.attach); die IDE-Schicht öffnet den Dialog für dieses Issue.
-// Ein Fenster, der Inhalt wechselt; Verlauf über Zurück/Vor (Alt+Links,
-// Alt+Rechts). Schließen des Fensters (Events.Hidden) bricht das Laden ab. Laden, Netz, Verlauf und Zwischenspeicher
-// liegen in der
-// IDE-Schicht; der Frame meldet nur Wünsche (Events). Text in der Beschreibung
-// und den Kommentaren lässt sich markieren und mit Strg+C kopieren. Die DFM
-// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
-// verlangt; aufgebaut wird im Code.
-// Aufteilung: Der Frame hält Zustand und Schalter und entscheidet, was ein Klick
-// bewirkt. Die festen Steuerelemente baut TAtlasIssueChrome (.Chrome), den Inhalt
-// TAtlasIssueSections (.Sections) über TAtlasIssueLayout (.Layout); Wünsche nach
-// dem Klick merkt TAtlasIssueDeferred (.Deferred).
+﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Issue“, reine VCL ohne Open Tools API.</summary>
+/// <remarks>
+/// Inhalt des andockbaren Fensters „Atlas-Issue“ (#1264), reine VCL ohne Open
+/// Tools API:
+///   [◀] [▶]  [Beginnen] [Beenden …] [Im Browser öffnen] [Kennung kopieren] [Anhängen …] [Aktualisieren]
+///   (die Leiste bricht bei schmalem Fenster um)
+///   ───────────────── dünne Leiste beim Laden ─────────────────
+///   (Stand vom …  bzw. Fehler mit Knopf zum Beheben)
+///   ┌ Kopf als abgesetzte Karte ──────────────────────────────────────────
+///   │ ATL-123 · 3/5   (Fortschritt der Checkliste, #1273)
+///   │ Titel des Issues (Klick öffnet den Tracker)
+///   │ (In Arbeit) (Hoch) (Bug) (M. Muster) (Sprint 12) (ui) (erstellt vor 3 Tg.)
+///   └─────────────────────────────────────────────────────────────────────
+///   Abschnitte beginnen mit einer Überschrift und einer Linie bis zum Rand.
+///   Texte brechen um und passen ihre Höhe jeder Breite an (TAtlasWrapLabel).
+///   Beschreibung: Markdown gesetzt wie die XMLDoc im Hover (TAtlasDocView):
+///   Überschriften, Listen, fett/kursiv, Links, Tabellen, Zitate, Codeblöcke
+///   (Delphi eingefärbt); alleinstehende Bilder als Vorschau in Fensterbreite,
+///   Klick vergrößert. Aufgabenlisten (#1273) als Häkchen: Klick meldet
+///   Events.ToggleTask (die IDE-Schicht schreibt zurück), darunter „Punkt
+///   hinzufügen …“ (Events.AddTask); ohne Schreibrecht nur lesend mit Tooltip;
+///   mit Checklists = False als Text wie geschrieben. In Kommentaren nur
+///   Kästchen ohne Klick.
+///   Kommentare (n): je Kommentar eine Karte, neueste unten, ältere hinter
+///   „12 ältere Kommentare“.
+///   Aus einer Meldung (#1271, SetAnchor) öffnet der Inhalt am ersten neuen
+///   Kommentar; sein Kopf ist hervorgehoben.
+///   Anhänge (n): Name und Größe; Doppelklick öffnet.
+///   Verknüpfte Issues (n): Kennung, Titel, Art; Klick öffnet im Fenster.
+///   ───────────────── unten (#1266, nur mit issues.syncState) ─────────────────
+///   Kommentar schreiben … (Markdown, Strg+Enter sendet)          [Senden]
+/// „Beenden …“ (#1266) gibt es nur für das aktuelle Issue (CanEnd), Feld und
+/// Knopf nur, wenn der Tracker schreiben kann (CanWrite).
+///   Mit LinksAsTree (#1279, issues.preview.links) stattdessen
+///   Verknüpfungen (n) als Baum: Hängt ab von, Blockiert, Unteraufgaben 2/3,
+///   Übergeordnet; Duplikate, „Bezieht sich auf“ und Erwähnungen eingeklappt;
+///   je Zeile Symbol (✓ erledigt, ○ offen, ⛔ blockiert dieses Issue, ? Zustand
+///   unbekannt), Kennung, Titel und Zustand; Klick öffnet im Fenster. Mit
+///   CanWriteLinks darüber [Unteraufgabe anlegen …] [Verknüpfen …].
+/// Inhalt auf zwei Reitern: „Details“ (oben beschrieben) und „Entwicklung“
+/// (#1269, TAtlasIssueDevelopmentView: Branches, Commits, Pull Requests,
+/// geänderte Units); der zweite fehlt bei issues.preview.development aus.
+/// Gesucht wird erst, wenn der Reiter sichtbar wird (Events.DevelopmentShown).
+/// „Zusammenfassen“ (#2462) als Knopf (SummaryButton) und im Kontextmenü (CanSummarize) meldet
+/// Events.Summarize; die IDE-Schicht fragt den KI-Anbieter und zeigt das Ergebnis mit ShowSummary als Karte unter
+/// dem Kopf. Units darin öffnen über Events.OpenUnit, „Als Kommentar übernehmen“ schreibt sie als Entwurf ins
+/// Kommentarfeld.
+/// „Anhängen …“ (#1276) als Knopf und im Kontextmenü nur mit CanAttach
+/// (issues.attach); die IDE-Schicht öffnet den Dialog für dieses Issue.
+/// Ein Fenster, der Inhalt wechselt; Verlauf über Zurück/Vor (Alt+Links,
+/// Alt+Rechts). Schließen des Fensters (Events.Hidden) bricht das Laden ab. Laden, Netz, Verlauf und Zwischenspeicher
+/// liegen in der
+/// IDE-Schicht; der Frame meldet nur Wünsche (Events). Text in der Beschreibung
+/// und den Kommentaren lässt sich markieren und mit Strg+C kopieren. Die DFM
+/// ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource
+/// verlangt; aufgebaut wird im Code.
+/// Aufteilung: Der Frame hält Zustand und Schalter und entscheidet, was ein Klick
+/// bewirkt. Die festen Steuerelemente baut TAtlasIssueChrome (.Chrome), den Inhalt
+/// TAtlasIssueSections (.Sections) über TAtlasIssueLayout (.Layout); Wünsche nach
+/// dem Klick merkt TAtlasIssueDeferred (.Deferred).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame;
 
 interface
 
@@ -133,9 +134,13 @@ type
     FView: TAtlasIssueFrameModel;
     /// <summary>Inhalt zum Zustand neu bauen und die Bilder laden lassen.</summary>
     procedure Rebuild;
+    /// <summary>Feste Steuerelemente.</summary>
     function GetParts: TAtlasIssueFrameParts;
+    /// <summary>Inhalt des gezeigten Issues.</summary>
     function GetContent: TAtlasIssueFrameContent;
+    /// <summary>Aufgeschobene Wünsche ausführen.</summary>
     procedure WMDeferred(var AMessage: TMessage); message cWM_ATLAS_ISSUE_DEFERRED;
+    /// <summary>Fenster aus- oder eingeblendet; Verstecken gilt wie Schließen.</summary>
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
   protected
     procedure CreateWnd; override;
@@ -156,6 +161,7 @@ type
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
     /// <summary>Hinweis über dem Inhalt ohne Knopf (#1273: „Beschreibung wurde geändert …“).</summary>
     procedure ShowNotice(const AText: string);
+    /// <inheritdoc/>
     procedure SetHistory(ACanBack, ACanForward: Boolean);
     /// <summary>Zusammenfassung zeigen bzw. ändern (#2462); Kind None nimmt sie weg. Bildlauf bleibt.</summary>
     procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
@@ -165,10 +171,13 @@ type
     procedure ReplaceDescription(const AText: string);
     /// <summary>Zur Checkliste blättern (Klick im Statusfeld, #1273); gilt auch für den nächsten Inhalt.</summary>
     procedure RevealChecklist;
+    /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <summary>Schalter AFlag setzen und sofort anwenden.</summary>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
+    /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
+    /// <summary>Regeln der Ansicht.</summary>
     function Rules: IAtlasIssueViewRules;
     /// <summary>Editorschrift für Code (Vorgabe Consolas); übernimmt eine Kopie.</summary>
     procedure SetMonoFont(AValue: TFont);
@@ -178,16 +187,24 @@ type
     function DevelopmentActive: Boolean;
     /// <summary>Reiter wählen (Tests, Tastatur): ADevelopment = „Entwicklung“, sonst „Details“.</summary>
     procedure SelectTab(ADevelopment: Boolean);
+    /// <summary>Feste Steuerelemente.</summary>
     property Parts: TAtlasIssueFrameParts read GetParts;
+    /// <summary>Inhalt des gezeigten Issues.</summary>
     property Content: TAtlasIssueFrameContent read GetContent;
     /// <summary>Bilddaten zu AUrl lesen (PNG, JPEG, GIF, BMP, TIFF über WIC) und zeigen; False bei Unlesbarem.
     /// </summary>
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
+    /// <inheritdoc/>
     procedure BindComment(const AAssist: IAtlasCommentAssist);
+    /// <inheritdoc/>
     function DevelopmentView: IAtlasIssueDevelopmentView;
+    /// <inheritdoc/>
     function GetState: TAtlasIssueViewState;
+    /// <inheritdoc/>
     function GetFlags: TAtlasIssueFlags;
+    /// <inheritdoc/>
     function GetEvents: TAtlasIssueViewEvents;
+    /// <inheritdoc/>
     procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
   end;
 

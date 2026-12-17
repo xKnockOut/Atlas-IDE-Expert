@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardPainter;
-
-// Zeichnen des Boards (#1272), reine VCL ohne Open Tools API:
-//   OFFEN (3)        IN ARBEIT (2)      ZUR PRÜFUNG (1)    ERLEDIGT (4)
-//   ┃ATL-123   ⛔ 3/5 MB
-//   ┃Titel in zwei
-//   ┃Zeilen …
-// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kürzel, Priorität als
-// Farbbalken links, Fortschritt der Checkliste (#1273), Schloss bei offenem
-// „hängt ab von“ (#1279), Rahmen in Akzentfarbe beim aktuellen Issue (#765).
-// Schmal tragen die Kopfzeilen einen Pfeil zum Auf- und Zuklappen; mit
-// Swimlanes steht links je Zeile ihr Name, die eigene Zeile ist in
-// Akzentfarbe markiert. Beim Ziehen ist die Zielspalte hervorgehoben, wenn der
-// Workflow sie zulässt (TAtlasBoardTransitions), die Karte bleibt gepunktet an
-// ihrem Platz und folgt der Maus.
+﻿/// <summary>Zeichnen des Boards, reine VCL ohne Open Tools API.</summary>
+/// <remarks>
+/// Zeichnen des Boards (#1272), reine VCL ohne Open Tools API:
+///   OFFEN (3)        IN ARBEIT (2)      ZUR PRÜFUNG (1)    ERLEDIGT (4)
+///   ┃ATL-123   ⛔ 3/5 MB
+///   ┃Titel in zwei
+///   ┃Zeilen …
+/// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kürzel, Priorität als
+/// Farbbalken links, Fortschritt der Checkliste (#1273), Schloss bei offenem
+/// „hängt ab von“ (#1279), Rahmen in Akzentfarbe beim aktuellen Issue (#765).
+/// Schmal tragen die Kopfzeilen einen Pfeil zum Auf- und Zuklappen; mit
+/// Swimlanes steht links je Zeile ihr Name, die eigene Zeile ist in
+/// Akzentfarbe markiert. Beim Ziehen ist die Zielspalte hervorgehoben, wenn der
+/// Workflow sie zulässt (TAtlasBoardTransitions), die Karte bleibt gepunktet an
+/// ihrem Platz und folgt der Maus.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.BoardPainter;
 
 interface
 
@@ -56,14 +57,22 @@ type
   private
     FCanvas: TCanvas;
     FInput: TAtlasBoardPaintInput;
+    /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
+    /// <summary>Kopfzeile der Spalte AIndex.</summary>
     function ColumnTitle(AIndex: Integer): string;
+    /// <summary>Titel der Swimlane AIndex.</summary>
     function LaneTitle(AIndex: Integer): string;
+    /// <summary>Karte an APlace in ABounds zeichnen; AGhost blass für das Ziehen.</summary>
     procedure PaintCard(const APlace: TAtlasBoardPlace; const ABounds: TRect; AGhost: Boolean);
+    /// <summary>Spalte AIndex zeichnen; Ziel beim Ziehen hervorgehoben.</summary>
     procedure PaintColumn(AIndex: Integer);
+    /// <summary>Swimlane AIndex zeichnen: Trennlinie und Namensfeld.</summary>
     procedure PaintLane(AIndex: Integer);
+    /// <summary>Ecke über den Namen der Swimlanes zeichnen.</summary>
     procedure PaintCorner;
   public
+    /// <summary>Zeichnet auf ACanvas mit den Angaben AInput.</summary>
     constructor Create(ACanvas: TCanvas; const AInput: TAtlasBoardPaintInput);
     /// <summary>Ganze Fläche AClient: Hintergrund, Spalten, Swimlanes, Karten, zuletzt die gezogene Karte.</summary>
     procedure Paint(const AClient: TRect);

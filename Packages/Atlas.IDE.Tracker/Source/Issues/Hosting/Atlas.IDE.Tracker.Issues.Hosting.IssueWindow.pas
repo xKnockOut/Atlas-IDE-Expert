@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueWindow;
-
-// Andockbares Fenster „Atlas-Issue“ (#1264): verankerbar wie „Lesezeichen“
-// (#622) über INTAServices.CreateDockableForm, Inhalt TAtlasIssueFrame,
-// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im
-// Desktop (#879). OnFrame meldet einen neuen Frame, damit
-// TAtlasIdeIssuePreview ihn verdrahtet und füllt.
+﻿/// <summary>Andockbares Fenster „Atlas-Issue“ in der IDE.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Issue“ (#1264): verankerbar wie „Lesezeichen“
+/// (#622) über INTAServices.CreateDockableForm, Inhalt TAtlasIssueFrame,
+/// IDE-Thema, Atlas-Symbol (#751) im Fenstertitel; die IDE speichert es im
+/// Desktop (#879). OnFrame meldet einen neuen Frame, damit
+/// TAtlasIdeIssuePreview ihn verdrahtet und füllt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueWindow;
 
 interface
 
@@ -26,12 +27,16 @@ type
     class function Show: TAtlasIssueFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasIssueFrame; static;
+    /// <summary>Ist das Fenster sichtbar?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Fenster ausblenden, sofern vorhanden.</summary>
     class procedure Hide; static;
+    /// <summary>Thema der IDE auf den Inhalt anwenden.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Fenster abmelden und freigeben, sofern die IDE es nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 
@@ -48,13 +53,19 @@ type
   private
     FMouse: TAtlasIssueMouseHooks;
     FMouseId: Integer;
+    /// <summary>Zurück bzw. mit AForward vor, wenn AWindow im Fenster liegt.</summary>
     function MouseStep(AWindow: THandle; AForward: Boolean): Boolean;
   public
+    /// <summary>Ansicht mit den Maus-Hooks AMouse für Zurück und Vor.</summary>
     constructor Create(const AMouse: TAtlasIssueMouseHooks);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Prepare(const AOnView: TProc<IAtlasIssueView>);
+    /// <inheritdoc/>
     procedure Release;
+    /// <inheritdoc/>
     function Show: IAtlasIssueView;
+    /// <inheritdoc/>
     function Existing: IAtlasIssueView;
   end;
 

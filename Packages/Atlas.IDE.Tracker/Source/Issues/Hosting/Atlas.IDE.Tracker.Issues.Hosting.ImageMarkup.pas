@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.ImageMarkup;
-
-// Einfaches Markierwerkzeug für Bilder vor dem Anhängen (#1276), reine VCL:
-//   [Rechteck] [Pfeil] [Schwärzen] [Rückgängig]            [Übernehmen] [Abbrechen]
-//   Bild, auf Fenstergröße verkleinert; Ziehen mit der Maus legt eine Form an.
-// - Rechteck und Pfeil in Rot (LineWidth Pixel), Schwärzen füllt deckend
-//   schwarz (für vertrauliche Daten); im Bild selbst, nicht als Ebene, damit
-//   nichts Geschwärztes mitgesendet wird.
-// - Formen in Bildkoordinaten (TAtlasMarkupShape); Apply zeichnet sie erst bei
-//   „Übernehmen“ in das Bild. Rückgängig nimmt die letzte Form zurück.
+﻿/// <summary>Einfaches Markierwerkzeug für Bilder vor dem Anhängen, reine VCL.</summary>
+/// <remarks>
+/// Einfaches Markierwerkzeug für Bilder vor dem Anhängen (#1276), reine VCL:
+///   [Rechteck] [Pfeil] [Schwärzen] [Rückgängig]            [Übernehmen] [Abbrechen]
+///   Bild, auf Fenstergröße verkleinert; Ziehen mit der Maus legt eine Form an.
+/// - Rechteck und Pfeil in Rot (LineWidth Pixel), Schwärzen füllt deckend
+///   schwarz (für vertrauliche Daten); im Bild selbst, nicht als Ebene, damit
+///   nichts Geschwärztes mitgesendet wird.
+/// - Formen in Bildkoordinaten (TAtlasMarkupShape); Apply zeichnet sie erst bei
+///   „Übernehmen“ in das Bild. Rückgängig nimmt die letzte Form zurück.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.ImageMarkup;
 
 interface
 
@@ -32,6 +33,7 @@ type
     Tool: TAtlasMarkupTool;
     StartPoint: TPoint;
     EndPoint: TPoint;
+    /// <summary>Form des Werkzeugs ATool von AStart bis AEnd.</summary>
     class function Create(ATool: TAtlasMarkupTool; const AStart, AEnd: TPoint): TAtlasMarkupShape; static;
     /// <summary>Rechteck mit Left &lt;= Right und Top &lt;= Bottom.</summary>
     function Bounds: TRect;
@@ -65,16 +67,27 @@ type
     FUndo: TButton;
     FDragging: Boolean;
     FDrag: TAtlasMarkupShape;
+    /// <summary>Maßstab des Bildes in der Fläche.</summary>
     function Scale: Double;
+    /// <summary>Punkt AX, AY der Fläche im Bild.</summary>
     function ToImage(AX, AY: Integer): TPoint;
+    /// <summary>Bild und Formen zeichnen.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Ziehen beginnen.</summary>
     procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Ziehen fortsetzen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Ziehen beenden: Form anfügen.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Werkzeug wählen.</summary>
     procedure ToolClick(Sender: TObject);
+    /// <summary>Letzte Form zurücknehmen.</summary>
     procedure UndoClick(Sender: TObject);
+    /// <summary>Gewähltes Werkzeug fett zeigen.</summary>
     procedure UpdateButtons;
+    /// <summary>Werkzeugleiste anlegen.</summary>
     procedure AddToolBar;
+    /// <summary>Schalter unten anlegen.</summary>
     procedure AddBottomButtons;
   protected
     procedure KeyDown(var Key: Word; Shift: TShiftState); override;
@@ -82,13 +95,17 @@ type
     /// <summary>ABitmap bleibt beim Aufrufer; geändert wird es erst mit ApplyTo.</summary>
     constructor CreateFor(AOwner: TComponent; ABitmap: TBitmap);
     destructor Destroy; override;
+    /// <summary>Form AShape anfügen, außer sie ist winzig.</summary>
     procedure AddShape(const AShape: TAtlasMarkupShape);
+    /// <summary>Letzte Form entfernen.</summary>
     procedure Undo;
     /// <summary>Formen in ABitmap übernehmen.</summary>
     procedure ApplyTo(ABitmap: TBitmap);
     /// <summary>Zeigt den Editor; mit „Übernehmen“ True und die Formen sind in ABitmap gezeichnet.</summary>
     class function Execute(ABitmap: TBitmap): Boolean; static;
+    /// <summary>Formen.</summary>
     property Shapes: TAtlasMarkupShapes read FShapes;
+    /// <summary>Gewähltes Werkzeug.</summary>
     property Tool: TAtlasMarkupTool read FTool write FTool;
   end;
 

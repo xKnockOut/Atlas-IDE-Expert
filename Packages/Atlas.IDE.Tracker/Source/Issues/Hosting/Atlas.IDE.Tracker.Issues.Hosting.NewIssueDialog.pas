@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog;
-
-// Dialog „Issue anlegen“ (#1268) mit Vorschau des Textes, bevor etwas an den
-// Tracker geht: Tracker (Klappliste bei mehreren Verbindungen), Projekt,
-// Titel, Beschreibung (Markdown, bearbeitbar), Häkchen „Codeausschnitt
-// mitsenden“ mit dem Ausschnitt darunter (Vorgabe aus
-// issues.create.includeCode), Typ, Priorität und Zuständig (Listen vom
-// Tracker, frei eintippbar), „mir zuweisen“ und „gleich beginnen“.
-// - GitHub (#2137): Klappliste „Vorlage“ mit den Issue-Vorlagen des
-//   Repositorys (dazu „Leeres Issue“, wenn config.yml es erlaubt). Ein
-//   Formular ersetzt Beschreibung und Codeausschnitt durch seine Felder
-//   (TAtlasNewIssueFormPanel), vorbelegt aus Setup.Facts und Setup.Mappings;
-//   Pflichtfelder werden vor dem Senden geprüft. Eine Markdown-Vorlage setzt
-//   ihren Text vor die Beschreibung. Titel-Präfix, Labels, Zuständige, Typ und
-//   Projekte der Vorlage werden übernommen. „Typ“ ist der Issue-Typ, wenn das
-//   Repository welche hat; „Meilenstein“ und die Issue-Felder erscheinen nur,
-//   wenn es sie gibt. „Im Browser fortsetzen“ öffnet das Formular auf GitHub
-//   mit Titel und Werten (Setup.OnBrowse).
-// - Gesendet wird nur mit „Anlegen“. Das Netz macht der Aufrufer im
-//   Hintergrund (OnLoad für die Listen, OnSend für das Anlegen); die
-//   Ergebnisse kommen im Hauptthread. Ist der Dialog dann schon zu, verfallen
-//   sie (TAtlasNewIssueLink).
-// - Schlägt das Anlegen fehl, bleibt der Dialog offen und nennt die Ursache;
-//   der Aufrufer ändert am Code nichts. Während des Sendens lässt er sich
-//   nicht schließen, damit kein Issue ohne Kennung im Code entsteht.
-// Reine VCL; Kennung, TODO und Zwischenablage macht der Aufrufer, Vorlagen und Texte zum Ergebnis kommen über
-// Setup.Rules (IAtlasNewIssueRules).
+﻿/// <summary>Dialog „Issue anlegen“ mit Vorschau des Textes, bevor etwas an den Tracker geht.</summary>
+/// <remarks>
+/// Dialog „Issue anlegen“ (#1268) mit Vorschau des Textes, bevor etwas an den
+/// Tracker geht: Tracker (Klappliste bei mehreren Verbindungen), Projekt,
+/// Titel, Beschreibung (Markdown, bearbeitbar), Häkchen „Codeausschnitt
+/// mitsenden“ mit dem Ausschnitt darunter (Vorgabe aus
+/// issues.create.includeCode), Typ, Priorität und Zuständig (Listen vom
+/// Tracker, frei eintippbar), „mir zuweisen“ und „gleich beginnen“.
+/// - GitHub (#2137): Klappliste „Vorlage“ mit den Issue-Vorlagen des
+///   Repositorys (dazu „Leeres Issue“, wenn config.yml es erlaubt). Ein
+///   Formular ersetzt Beschreibung und Codeausschnitt durch seine Felder
+///   (TAtlasNewIssueFormPanel), vorbelegt aus Setup.Facts und Setup.Mappings;
+///   Pflichtfelder werden vor dem Senden geprüft. Eine Markdown-Vorlage setzt
+///   ihren Text vor die Beschreibung. Titel-Präfix, Labels, Zuständige, Typ und
+///   Projekte der Vorlage werden übernommen. „Typ“ ist der Issue-Typ, wenn das
+///   Repository welche hat; „Meilenstein“ und die Issue-Felder erscheinen nur,
+///   wenn es sie gibt. „Im Browser fortsetzen“ öffnet das Formular auf GitHub
+///   mit Titel und Werten (Setup.OnBrowse).
+/// - Gesendet wird nur mit „Anlegen“. Das Netz macht der Aufrufer im
+///   Hintergrund (OnLoad für die Listen, OnSend für das Anlegen); die
+///   Ergebnisse kommen im Hauptthread. Ist der Dialog dann schon zu, verfallen
+///   sie (TAtlasNewIssueLink).
+/// - Schlägt das Anlegen fehl, bleibt der Dialog offen und nennt die Ursache;
+///   der Aufrufer ändert am Code nichts. Während des Sendens lässt er sich
+///   nicht schließen, damit kein Issue ohne Kennung im Code entsteht.
+/// Reine VCL; Kennung, TODO und Zwischenablage macht der Aufrufer, Vorlagen und Texte zum Ergebnis kommen über
+/// Setup.Rules (IAtlasNewIssueRules).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.NewIssueDialog;
 
 interface
 
@@ -50,6 +51,7 @@ type
   private
     FDialog: TAtlasNewIssueDialog;
   public
+    /// <summary>Dialog, solange er besteht; danach nil.</summary>
     property Dialog: TAtlasNewIssueDialog read FDialog write FDialog;
   end;
 
@@ -59,9 +61,12 @@ type
   private
     FForm: TForm;
   protected
+    /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
+    /// <summary>Klappliste mit Beschriftung ACaption und Stil AStyle anlegen.</summary>
     function AddBox(const ACaption: string; AStyle: TComboBoxStyle): TAtlasNewIssueBox;
   public
+    /// <summary>Anordnung im Formular AForm.</summary>
     constructor Create(AForm: TForm);
     /// <summary>Zeile mit Beschriftung ACaption (leer = ohne) und AControl unter dem bisher untersten Element von
     /// AParent.</summary>
@@ -71,6 +76,7 @@ type
     /// <summary>Höhe einer Zeile ändern (0 = ausgeblendet, ihre Steuerelemente unsichtbar); das Fenster wächst bzw.
     /// schrumpft mit.</summary>
     procedure Resize(ARow: TWinControl; AHeight: Integer);
+    /// <summary>Formular.</summary>
     property Form: TForm read FForm;
   end;
 
@@ -91,9 +97,13 @@ type
     procedure ShowFormPanel(AShow: Boolean);
     /// <summary>Breite des Inhalts im Formularbereich.</summary>
     function FormWidth: Integer;
+    /// <summary>Eingabe der Beschreibung.</summary>
     property DescriptionMemo: TMemo read FDescription;
+    /// <summary>Haken „Codeausschnitt anhängen“.</summary>
     property IncludeCodeBox: TCheckBox read FIncludeCode;
+    /// <summary>Codeausschnitt.</summary>
     property CodeMemo: TMemo read FCode;
+    /// <summary>Felder der Issue-Vorlage.</summary>
     property FormPanel: TAtlasNewIssueFormPanel read FFormPanel;
   end;
 
@@ -106,8 +116,11 @@ type
   public
     /// <summary>Baut die Leiste am unteren Rand des Formulars von ALayout.</summary>
     constructor CreateIn(ALayout: TAtlasNewIssueLayout);
+    /// <summary>Schalter Im Browser.</summary>
     property BrowseButton: TButton read FBrowse;
+    /// <summary>Schalter Anlegen.</summary>
     property CreateButton: TButton read FCreate;
+    /// <summary>Schalter Abbrechen.</summary>
     property CancelButton: TButton read FCancel;
   end;
 
@@ -130,29 +143,50 @@ type
     FStartNow: TCheckBox;
     FStatus: TLabel;
     FButtons: TAtlasNewIssueButtons;
+    /// <summary>Zeilen Tracker, Projekt, Vorlage und Titel anlegen.</summary>
     procedure CreateRows;
+    /// <summary>Klapplisten Typ, Priorität, Zuständig und Meilenstein anlegen.</summary>
     procedure CreateLists;
+    /// <summary>Häkchen anlegen.</summary>
     procedure CreateOptions;
+    /// <summary>Statuszeile anlegen.</summary>
     procedure CreateStatus;
+    /// <summary>Schalter anlegen.</summary>
     procedure CreateButtons;
   public
     /// <summary>Baut alle Steuerelemente in AForm (Besitzer und Eltern ist AForm).</summary>
     constructor Create(AForm: TForm);
+    /// <summary>Klappliste Tracker.</summary>
     property TrackerBox: TAtlasNewIssueBox read FTracker;
+    /// <summary>Eingabe Projekt.</summary>
     property ProjectEdit: TEdit read FProject;
+    /// <summary>Zeile der Vorlage.</summary>
     property TemplateRow: TPanel read FTemplateRow;
+    /// <summary>Klappliste Vorlage.</summary>
     property TemplateBox: TAtlasNewIssueBox read FTemplate;
+    /// <summary>Eingabe Titel.</summary>
     property TitleEdit: TEdit read FTitle;
+    /// <summary>Beschreibung und Codeausschnitt.</summary>
     property Content: TAtlasNewIssueContent read FContent;
+    /// <summary>Klappliste Typ.</summary>
     property TypeBox: TAtlasNewIssueBox read FType;
+    /// <summary>Klappliste Priorität.</summary>
     property PriorityBox: TAtlasNewIssueBox read FPriority;
+    /// <summary>Klappliste Zuständig.</summary>
     property AssigneeBox: TAtlasNewIssueBox read FAssignee;
+    /// <summary>Zeile des Meilensteins.</summary>
     property MilestoneRow: TPanel read FMilestoneRow;
+    /// <summary>Klappliste Meilenstein.</summary>
     property MilestoneBox: TAtlasNewIssueBox read FMilestone;
+    /// <summary>Zeilen der Felder.</summary>
     property FieldRows: TAtlasNewIssueFieldRows read FFieldRows;
+    /// <summary>Haken „Mir zuweisen“.</summary>
     property AssignToMeBox: TCheckBox read FAssignToMe;
+    /// <summary>Haken „Gleich beginnen“.</summary>
     property StartNowBox: TCheckBox read FStartNow;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FStatus;
+    /// <summary>Schalter.</summary>
     property Buttons: TAtlasNewIssueButtons read FButtons;
   end;
 
@@ -173,13 +207,21 @@ type
     FFormIndex: Integer;
     /// <summary>Vorbelegung aus FSetup in die Felder und Ereignisse verbinden.</summary>
     procedure ApplySetup;
+    /// <summary>Eingabe geändert: Anlegen nur mit Tracker und Titel.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Anderer Tracker gewählt.</summary>
     procedure TrackerChange(Sender: TObject);
+    /// <summary>Andere Vorlage gewählt.</summary>
     procedure TemplateChange(Sender: TObject);
+    /// <summary>Issue anlegen.</summary>
     procedure CreateClick(Sender: TObject);
+    /// <summary>Im Browser anlegen.</summary>
     procedure BrowseClick(Sender: TObject);
+    /// <summary>Abbrechen, außer beim Senden.</summary>
     procedure CancelClick(Sender: TObject);
+    /// <summary>Während des Sendens nicht schließen.</summary>
     procedure FormCloseQuery(Sender: TObject; var CanClose: Boolean);
+    /// <summary>Einrichtung und Felder zurücksetzen.</summary>
     procedure ClearFields;
     /// <summary>Vorlagen, Typen, Meilensteine und Issue-Felder aus FFields.GitHub zeigen.</summary>
     procedure ShowGitHub;
@@ -193,6 +235,7 @@ type
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog mit der Einrichtung ASetup.</summary>
     constructor CreateDialog(AOwner: TComponent; const ASetup: TAtlasNewIssueSetup;
       const AOnLoad: TAtlasNewIssueLoadEvent; const AOnSend: TAtlasNewIssueSendEvent);
     destructor Destroy; override;
@@ -217,14 +260,18 @@ type
     class function Execute(const ASetup: TAtlasNewIssueSetup; const AOnLoad: TAtlasNewIssueLoadEvent;
       const AOnSend: TAtlasNewIssueSendEvent; out AResult: TAtlasNewIssueResult; out AStartNow: Boolean): Boolean;
       static;
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasNewIssueParts read FParts;
+    /// <summary>Wird gesendet?</summary>
     property Sending: Boolean read FSending;
+    /// <summary>Ergebnis des Anlegens.</summary>
     property IssueResult: TAtlasNewIssueResult read FResult;
   end;
 
   /// <summary>IAtlasNewIssueDialogs mit dem VCL-Dialog.</summary>
   TAtlasNewIssueDialogs = class(TInterfacedObject, IAtlasNewIssueDialogs)
   public
+    /// <inheritdoc/>
     function Execute(const ASetup: TAtlasNewIssueSetup; const AOnLoad: TAtlasNewIssueLoadEvent;
       const AOnSend: TAtlasNewIssueSendEvent; out AResult: TAtlasNewIssueResult; out AStartNow: Boolean): Boolean;
   end;

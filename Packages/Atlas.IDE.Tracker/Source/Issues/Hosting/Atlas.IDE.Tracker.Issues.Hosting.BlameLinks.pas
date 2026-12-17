@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.BlameLinks;
-
-// Issues in der Zeilenhistorie (#1275): Die Zeilenhistorie am Ende der
-// Cursorzeile (editor.gitBlame, Modul Versionsverwaltung) zeigt die
-// Kennungen aus der Commit-Nachricht („anna, vor 3 Mon. · ATL-97 · Betreff“),
-// ihr Hover Titel und Zustand je Kennung und den Link „Issues zu dieser
-// Methode (n)“. Strg+Klick auf die Randanzeige öffnet die Issue-Vorschau
-// (#1264), Strg+Umschalt+Klick den Browser, Rechtsklick ein Menü. Den Befehl
-// „Issues zu dieser Methode“ zeigt TAtlasIdeBlameScope
-// (Atlas.IDE.Tracker.Issues.Hosting.BlameScope) im Ergebnisfenster.
-// - Der Editor kennt den Tracker nicht: LineHooks liefert die Haken für
-//   TAtlasLineChangeMarks.SetBlameHooks (Base, #1905), die Komposition setzt sie.
-// - Muster, Vorschau und „Issue anzeigen“ wie bei den Kennungen im Code
-//   (TAtlasCodeLinksHooks aus „Meine Issues“).
-// - Die ganzen Nachrichten lädt die Zeilenhistorie nach jedem blame im
-//   Hintergrund (IAtlasVcsLineHistory.Messages). Beim Zeichnen nur Speicher;
-//   erst der Hover fragt den Tracker (Peek, sonst Lookup), der Befehl fragt
-//   die Titel der gefundenen Issues nach.
-// - Die Zahl im Hover zählt die Issues des Bereichs einmal je Bereich und
-//   Stand der Arbeitskopie (ChangeMarker) im Hintergrund.
-// - issues.blameLinks aus oder Atlas aus: Zeilenhistorie wie bisher, kein
-//   Laden der Nachrichten, kein Abfangen von Klicks; den Befehl blendet die
-//   Palette aus.
-// Gesichert über TAtlasFeature.BlameIssues (#493). Nur im Hauptthread.
+﻿/// <summary>Issues in der Zeilenhistorie: Kennungen der Commit-Nachricht mit Zustand, Klick und Menü.</summary>
+/// <remarks>
+/// Issues in der Zeilenhistorie (#1275): Die Zeilenhistorie am Ende der
+/// Cursorzeile (editor.gitBlame, Modul Versionsverwaltung) zeigt die
+/// Kennungen aus der Commit-Nachricht („anna, vor 3 Mon. · ATL-97 · Betreff“),
+/// ihr Hover Titel und Zustand je Kennung und den Link „Issues zu dieser
+/// Methode (n)“. Strg+Klick auf die Randanzeige öffnet die Issue-Vorschau
+/// (#1264), Strg+Umschalt+Klick den Browser, Rechtsklick ein Menü. Den Befehl
+/// „Issues zu dieser Methode“ zeigt TAtlasIdeBlameScope
+/// (Atlas.IDE.Tracker.Issues.Hosting.BlameScope) im Ergebnisfenster.
+/// - Der Editor kennt den Tracker nicht: LineHooks liefert die Haken für
+///   TAtlasLineChangeMarks.SetBlameHooks (Base, #1905), die Komposition setzt sie.
+/// - Muster, Vorschau und „Issue anzeigen“ wie bei den Kennungen im Code
+///   (TAtlasCodeLinksHooks aus „Meine Issues“).
+/// - Die ganzen Nachrichten lädt die Zeilenhistorie nach jedem blame im
+///   Hintergrund (IAtlasVcsLineHistory.Messages). Beim Zeichnen nur Speicher;
+///   erst der Hover fragt den Tracker (Peek, sonst Lookup), der Befehl fragt
+///   die Titel der gefundenen Issues nach.
+/// - Die Zahl im Hover zählt die Issues des Bereichs einmal je Bereich und
+///   Stand der Arbeitskopie (ChangeMarker) im Hintergrund.
+/// - issues.blameLinks aus oder Atlas aus: Zeilenhistorie wie bisher, kein
+///   Laden der Nachrichten, kein Abfangen von Klicks; den Befehl blendet die
+///   Palette aus.
+/// Gesichert über TAtlasFeature.BlameIssues (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.BlameLinks;
 
 interface
 
@@ -72,18 +73,30 @@ type
     FCountBusy: Boolean;
     // „Issues zu dieser Methode“.
     FScope: TAtlasIdeBlameScope;
+    /// <summary>Tracker ATarget und Muster APattern der Kennungen; False ohne.</summary>
     function PatternOf(out ATarget: TAtlasTrackerTarget; out APattern: TAtlasIssueKeyPattern): Boolean;
+    /// <summary>Zustand der Kennung AMatch beim Tracker abfragen, wenn er noch nicht bekannt ist.</summary>
     procedure Ask(const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern;
       const AMatch: TAtlasIssueKeyMatch);
+    /// <summary>Anzeigetext der Kennung AMatch mit bekanntem Zustand.</summary>
     function KeyText(const ATarget: TAtlasTrackerTarget; const APattern: TAtlasIssueKeyPattern;
       const AMatch: TAtlasIssueKeyMatch): string;
+    /// <summary>Kennungen in AText des Commits ACommit kenntlich machen; ALinks erhält die Verweise.</summary>
     function Describe(const ACommit: TAtlasBlameCommit; var AText: string; out ALinks: TArray<string>): Boolean;
+    /// <summary>Verweis AIndex des Commits ACommit öffnen.</summary>
     procedure Link(const ACommit: TAtlasBlameCommit; AIndex: Integer);
+    /// <summary>Anzahl der Issues zur Methode bzw. Unit an ALine in AFileName; -1 ohne. AMethod: innerhalb einer
+    /// Methode.</summary>
     function ScopeCount(const AFileName: string; ALine: Integer; out AMethod: Boolean): Integer;
+    /// <summary>Nachrichten der Anwendung: Klicks auf die Zeilenhistorie abfangen.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Befehl ACommand des Menüs für ACommit und die Kennung AKey ausführen.</summary>
     procedure Act(const ACommit: TAtlasBlameCommit; ACommand, AKey: Integer);
+    /// <summary>Menü zum Commit ACommit an APoint zeigen.</summary>
     procedure ShowMenu(const ACommit: TAtlasBlameCommit; const APoint: TPoint);
+    /// <summary>Eintrag des Menüs gewählt.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Eintrag ACaption mit ATag unter AParent anlegen.</summary>
     function AddMenuItem(AParent: TMenuItem; const ACaption: string; ATag: Integer): TMenuItem;
     /// <summary>Kennungen der Nachricht von ACommit; nur mit Muster (PatternOf, also mit Regeln).</summary>
     function MessageMatches(const APattern: TAtlasIssueKeyPattern;

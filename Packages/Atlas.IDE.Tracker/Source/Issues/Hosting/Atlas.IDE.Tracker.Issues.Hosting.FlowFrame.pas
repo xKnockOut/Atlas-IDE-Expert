@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.FlowFrame;
-
-// Inhalt des andockbaren Fensters „Atlas-Ablauf“ (#2125), reine VCL ohne Open
-// Tools API:
-//   ATL · 90 Tage · 214 Issues · 611 Wechsel            [Aktualisieren]
-//   (Stand vom … bzw. Fehler)
-//   ┌────────┐ 142 ┌──────────────┐ 131 ┌─────────────┐
-//   │ Offen  │════▶│In Bearbeitung│════▶│ Zur Prüfung │ …
-//   │⌀ 6,0 T │     │⌀ 2,5 T       │◀╌╌╌╌│⌀ 4,1 T      │
-//   │3 offen │     │5 offen · 1 ich│ 27 │7 offen · 2 l.│
-//   └────────┘     └──────────────┘     └─────────────┘
-//   ─────────────────────────────────────────────────────
-//   Liegt lange (ab 5 Tagen)
-//   Kennung   Titel …            Zustand      seit      Zuständig
-// Zustände als Kästen (Hauptweg oben, Rest darunter), genutzte Übergänge als
-// Pfeile: Dicke nach Anzahl, gestrichelt der Rückweg, die Zahl daneben.
-// Zustände mit liegen gebliebenen Issues rot umrandet, erledigte mit „Ende“.
-// Klick auf einen Zustand filtert die Liste (noch einmal: alle), Doppelklick
-// auf eine Zeile meldet Events.Open (Vorschau, #1264). Anordnung ohne Fenster
-// in TAtlasFlowLayout (testbar). Netz und Zwischenspeicher liegen in der
-// IDE-Schicht. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
-// Frames eine Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Ablauf“, reine VCL ohne Open Tools API.</summary>
+/// <remarks>
+/// Inhalt des andockbaren Fensters „Atlas-Ablauf“ (#2125), reine VCL ohne Open
+/// Tools API:
+///   ATL · 90 Tage · 214 Issues · 611 Wechsel            [Aktualisieren]
+///   (Stand vom … bzw. Fehler)
+///   ┌────────┐ 142 ┌──────────────┐ 131 ┌─────────────┐
+///   │ Offen  │════▶│In Bearbeitung│════▶│ Zur Prüfung │ …
+///   │⌀ 6,0 T │     │⌀ 2,5 T       │◀╌╌╌╌│⌀ 4,1 T      │
+///   │3 offen │     │5 offen · 1 ich│ 27 │7 offen · 2 l.│
+///   └────────┘     └──────────────┘     └─────────────┘
+///   ─────────────────────────────────────────────────────
+///   Liegt lange (ab 5 Tagen)
+///   Kennung   Titel …            Zustand      seit      Zuständig
+/// Zustände als Kästen (Hauptweg oben, Rest darunter), genutzte Übergänge als
+/// Pfeile: Dicke nach Anzahl, gestrichelt der Rückweg, die Zahl daneben.
+/// Zustände mit liegen gebliebenen Issues rot umrandet, erledigte mit „Ende“.
+/// Klick auf einen Zustand filtert die Liste (noch einmal: alle), Doppelklick
+/// auf eine Zeile meldet Events.Open (Vorschau, #1264). Anordnung ohne Fenster
+/// in TAtlasFlowLayout (testbar). Netz und Zwischenspeicher liegen in der
+/// IDE-Schicht. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
+/// Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.FlowFrame;
 
 interface
 
@@ -51,6 +52,7 @@ type
     ArcSpace: Integer;
     /// <summary>Maße bei 96 dpi aus der Zeilenhöhe der Schrift.</summary>
     class function Create(ALineHeight: Integer): TAtlasFlowMetrics; static;
+    /// <summary>Maße mal AMultiplier durch ADivider; ohne Teiler unverändert.</summary>
     function Scaled(AMultiplier, ADivider: Integer): TAtlasFlowMetrics;
   end;
 
@@ -60,6 +62,7 @@ type
     Boxes: TArray<TRect>;
     Width: Integer;
     Height: Integer;
+    /// <summary>Anordnung der Zustände von AMap mit den Maßen AMetrics.</summary>
     class function Build(const AMap: TAtlasFlowMap; const AMetrics: TAtlasFlowMetrics): TAtlasFlowLayout; static;
     /// <summary>Zustand unter APoint; -1 ohne.</summary>
     function StateAt(const APoint: TPoint): Integer;
@@ -82,18 +85,26 @@ type
     FColors: TAtlasColors;
     FSelected: string;
     FOnSelect: TProc<string>;
+    /// <summary>Maße für die aktuelle Schrift.</summary>
     function Metrics: TAtlasFlowMetrics;
+    /// <summary>Wechsel ATransition zeichnen; AMax ist der häufigste Wechsel.</summary>
     procedure PaintTransition(const ATransition: TAtlasFlowTransition; AMax: Integer);
+    /// <summary>Zustand AIndex zeichnen.</summary>
     procedure PaintState(AIndex: Integer);
   protected
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Ablauf AMap setzen.</summary>
     procedure SetMap(const AMap: TAtlasFlowMap);
+    /// <summary>Neu anordnen und die Größe anpassen.</summary>
     procedure Relayout;
+    /// <summary>Gezeigter Ablauf.</summary>
     property Map: TAtlasFlowMap read FMap;
+    /// <summary>Anordnung.</summary>
     property Layout: TAtlasFlowLayout read FLayout;
+    /// <summary>Farben.</summary>
     property Colors: TAtlasColors read FColors write FColors;
     /// <summary>Gewählter Zustand ('' = keiner).</summary>
     property Selected: string read FSelected write FSelected;
@@ -127,33 +138,49 @@ type
     FRows: TArray<TAtlasFlowStuck>;
     FListPending: Boolean;
     FEvents: TAtlasFlowFrameEvents;
+    /// <summary>Liste der Issues zum gewählten Zustand füllen.</summary>
     procedure FillList;
+    /// <summary>Zustand AState wählen.</summary>
     procedure SelectState(const AState: string);
+    /// <summary>Aktualisieren.</summary>
     procedure RefreshClick(Sender: TObject);
+    /// <summary>Doppelklick in die Liste: Issue öffnen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Fenster eingeblendet: Liste nachholen.</summary>
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <inheritdoc/>
     procedure SetMap(const AMap: TAtlasFlowMap; const AProject: string; AStuckDays: Integer; const AStatus: string);
     /// <inheritdoc/>
     procedure ShowNotice(const AText: string);
+    /// <inheritdoc/>
     procedure SetStatus(const AText: string);
+    /// <inheritdoc/>
     procedure SetLoading(AValue: Boolean);
+    /// <summary>Gezeigter Text der Statuszeile.</summary>
     function StatusText: string;
     /// <summary>Zeilen der Liste nach dem gewählten Zustand.</summary>
     function VisibleRows: TArray<TAtlasFlowStuck>;
     /// <summary>Überschrift der Liste.</summary>
     function ListCaption: string;
     { IAtlasFlowView }
+    /// <inheritdoc/>
     procedure SetEvents(const AEvents: TAtlasFlowFrameEvents);
+    /// <inheritdoc/>
     procedure UseIdeColors(AEnabled: Boolean);
+    /// <inheritdoc/>
     function GetHasMap: Boolean;
+    /// <summary>Gezeigter Ablauf.</summary>
     property Map: TAtlasFlowMap read FMap;
+    /// <inheritdoc/>
     property HasMap: Boolean read FHasMap;
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasFlowFrameParts read FParts;
+    /// <summary>Ereignisse.</summary>
     property Events: TAtlasFlowFrameEvents read FEvents write FEvents;
   end;
 

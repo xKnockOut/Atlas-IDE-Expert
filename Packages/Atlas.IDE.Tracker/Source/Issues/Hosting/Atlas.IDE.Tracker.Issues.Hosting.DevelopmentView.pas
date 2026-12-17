@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView;
-
-// Reiter „Entwicklung“ im Fenster „Atlas-Issue“ (#1269), reine VCL ohne Open
-// Tools API:
-//   BRANCHES (n)          Branch · Ort · Stand          [Wechseln]
-//                         Ort nennt „mit dem Issue verknüpft (GitHub)“ (#2138)
-//   COMMITS (n)           Commit · Betreff · Autor · Zeit
-//                         Klick: Diff, Doppelklick: erste geänderte Unit öffnen
-//   PULL REQUESTS (n)     Nummer · Titel · Stand · CI      (GitHub)
-//   bzw. IM TRACKER VERKNÜPFTE ÄNDERUNGEN (n)              (YouTrack)
-//   GEÄNDERTE UNITS (n)   Baum nach Projekt; Klick öffnet die Unit
-// Was fehlt (kein Projekt, keine Arbeitskopie, Fehler), steht als Zeile im
-// jeweiligen Abschnitt. Laden, Wechseln, Diff und Öffnen liegen in der
-// IDE-Schicht; die Ansicht meldet nur Wünsche (On…). Klick und Doppelklick
-// auf einen Commit trennt ein Zeitgeber mit der Doppelklickzeit des Systems:
-// Erst wenn kein zweiter Klick kommt, folgt der Diff (TAtlasIssueCommitClicks).
-// Überschriften, Hinweise und Listen stehen untereinander
-// (TAtlasIssueDevelopmentStack).
+﻿/// <summary>Reiter „Entwicklung“ im Fenster „Atlas-Issue“, reine VCL ohne Open Tools API.</summary>
+/// <remarks>
+/// Reiter „Entwicklung“ im Fenster „Atlas-Issue“ (#1269), reine VCL ohne Open
+/// Tools API:
+///   BRANCHES (n)          Branch · Ort · Stand          [Wechseln]
+///                         Ort nennt „mit dem Issue verknüpft (GitHub)“ (#2138)
+///   COMMITS (n)           Commit · Betreff · Autor · Zeit
+///                         Klick: Diff, Doppelklick: erste geänderte Unit öffnen
+///   PULL REQUESTS (n)     Nummer · Titel · Stand · CI      (GitHub)
+///   bzw. IM TRACKER VERKNÜPFTE ÄNDERUNGEN (n)              (YouTrack)
+///   GEÄNDERTE UNITS (n)   Baum nach Projekt; Klick öffnet die Unit
+/// Was fehlt (kein Projekt, keine Arbeitskopie, Fehler), steht als Zeile im
+/// jeweiligen Abschnitt. Laden, Wechseln, Diff und Öffnen liegen in der
+/// IDE-Schicht; die Ansicht meldet nur Wünsche (On…). Klick und Doppelklick
+/// auf einen Commit trennt ein Zeitgeber mit der Doppelklickzeit des Systems:
+/// Erst wenn kein zweiter Klick kommt, folgt der Diff (TAtlasIssueCommitClicks).
+/// Überschriften, Hinweise und Listen stehen untereinander
+/// (TAtlasIssueDevelopmentStack).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.DevelopmentView;
 
 interface
 
@@ -57,6 +58,7 @@ type
     FNextTop: Integer;
     FColors: TAtlasColors;
   public
+    /// <summary>Stapel im Fenster AView.</summary>
     constructor Create(AView: TScrollingWinControl);
     destructor Destroy; override;
     /// <summary>AControl unter das zuletzt angelegte Steuerelement.</summary>
@@ -69,6 +71,7 @@ type
     function AddList(const AColumns: TArray<string>; ARows: Integer): TListView;
     /// <summary>Alle Steuerelemente freigeben.</summary>
     procedure Clear;
+    /// <summary>Farben.</summary>
     property Colors: TAtlasColors read FColors write FColors;
   end;
 
@@ -83,12 +86,18 @@ type
     FPending: Integer;
     /// <summary>Liste der Commits; gehört der Ansicht, Reset löst sie vor dem Freigeben.</summary>
     FList: TListView;
+    /// <summary>Klick in die Commits: Diff verzögert zeigen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Doppelklick in die Commits: Commit öffnen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Taste in den Commits: Eingabe öffnet, Leertaste zeigt den Diff.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Verzögerung abgelaufen: ausführen.</summary>
     procedure TimerFired(Sender: TObject);
+    /// <summary>Gewählter Commit AEntry; False ohne.</summary>
     function Selected(out AEntry: TAtlasVcsLogEntry): Boolean;
   public
+    /// <summary>Klicks in die Commits des Reiters AView.</summary>
     constructor Create(AView: TAtlasIssueDevelopmentView);
     destructor Destroy; override;
     /// <summary>Klicks auf die Liste der Commits auswerten.</summary>
@@ -112,16 +121,27 @@ type
     FParts: TAtlasIssueDevelopmentParts;
     FUnitList: TArray<TAtlasIssueUnit>;
     FEvents: TAtlasIssueDevelopmentEvents;
+    /// <summary>Reiter leeren.</summary>
     procedure Clear;
+    /// <summary>Abschnitt Branches anlegen.</summary>
     procedure AddBranches;
+    /// <summary>Abschnitt Commits anlegen.</summary>
     procedure AddCommits;
+    /// <summary>Hinweis ATrackerNote anlegen, wenn der Tracker nicht antwortete.</summary>
     procedure AddTracker(const ATrackerNote: string);
+    /// <summary>Abschnitt Units anlegen.</summary>
     procedure AddUnits;
+    /// <summary>Branch gewählt: Wechseln freigeben.</summary>
     procedure BranchesSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Auf den gewählten Branch wechseln.</summary>
     procedure SwitchClick(Sender: TObject);
+    /// <summary>Doppelklick auf einen Pull Request: im Browser öffnen.</summary>
     procedure PullsDblClick(Sender: TObject);
+    /// <summary>Gewählte Unit öffnen.</summary>
     procedure UnitsClick(Sender: TObject);
+    /// <summary>Eingabe öffnet die gewählte Unit.</summary>
     procedure UnitsKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Mausrad scrollt den Reiter.</summary>
     procedure ScrollWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
       var Handled: Boolean);
   public
@@ -136,16 +156,27 @@ type
     /// <summary>Wie oben; AVcsNote ersetzt Branches, Commits und Units (z. B. kein Projekt geöffnet).</summary>
     procedure ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment; const ATrackerNote, AVcsNote: string);
       overload;
+    /// <inheritdoc/>
     procedure ShowDiff(const ATitle: string; const ALines: TArray<string>);
+    /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
+    /// <inheritdoc/>
     function GetDevelopment: TAtlasIssueDevelopment;
+    /// <inheritdoc/>
     function GetHasDevelopment: Boolean;
+    /// <inheritdoc/>
     function GetEvents: TAtlasIssueDevelopmentEvents;
+    /// <inheritdoc/>
     procedure SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
+    /// <inheritdoc/>
     property Development: TAtlasIssueDevelopment read FDevelopment;
+    /// <inheritdoc/>
     property HasDevelopment: Boolean read FHasDevelopment;
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasIssueDevelopmentParts read FParts;
+    /// <inheritdoc/>
     property Events: TAtlasIssueDevelopmentEvents read FEvents write FEvents;
+    /// <summary>Klicks in die Commits.</summary>
     property CommitClicks: TAtlasIssueCommitClicks read FCommitClicks;
   end;
 

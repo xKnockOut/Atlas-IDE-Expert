@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.CiLogin;
-
-// Abfrage des Zugangs zum Build-Server (#763) und zum Issue-Tracker (#765):
-// Benutzer und API-Token, das Token verdeckt eingegeben. Das Token wird nie
-// vorbelegt (es steht nur im Anmeldespeicher von Windows) und nach dem Lesen
-// im Feld überschrieben. Eigene Unit des Moduls Tracker (#1455). Nur ein
-// Token fragt TAtlasHiddenQuery ab (Atlas.Vcl.Forms.HiddenQuery, #3988).
+﻿/// <summary>Abfrage des Zugangs zum Build-Server und zum Issue-Tracker: Benutzer und verdeckt eingegebenes
+/// Token.</summary>
+/// <remarks>
+/// Abfrage des Zugangs zum Build-Server (#763) und zum Issue-Tracker (#765):
+/// Benutzer und API-Token, das Token verdeckt eingegeben. Das Token wird nie
+/// vorbelegt (es steht nur im Anmeldespeicher von Windows) und nach dem Lesen
+/// im Feld überschrieben. Eigene Unit des Moduls Tracker (#1455). Nur ein
+/// Token fragt TAtlasHiddenQuery ab (Atlas.Vcl.Forms.HiddenQuery, #3988).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.CiLogin;
 
 interface
 

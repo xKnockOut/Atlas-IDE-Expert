@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.DesignerImage;
-
-// Bild des Formulars bzw. Frames im Designer des aktiven Moduls für den Dialog „An Issue anhängen …“ (#1276):
-// GetFormImage bzw. PaintTo; nil bei Datenmodul, FMX oder ohne Designer. Die Shell reicht Capture an
-// TAtlasAttachDialogs weiter.
+﻿/// <summary>Bild des Formulars bzw. Frames im Designer des aktiven Moduls für „An Issue anhängen …“.</summary>
+/// <remarks>
+/// Bild des Formulars bzw. Frames im Designer des aktiven Moduls für den Dialog „An Issue anhängen …“ (#1276):
+/// GetFormImage bzw. PaintTo; nil bei Datenmodul, FMX oder ohne Designer. Die Shell reicht Capture an
+/// TAtlasAttachDialogs weiter.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.DesignerImage;
 
 interface
 

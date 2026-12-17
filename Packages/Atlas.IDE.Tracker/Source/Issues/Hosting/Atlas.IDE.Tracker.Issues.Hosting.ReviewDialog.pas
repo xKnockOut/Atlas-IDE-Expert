@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog;
-
-// Dialog „ATL-2052 prüfen“ (#2126), ohne Open Tools API und nicht modal: Der
-// Ablauf (Atlas.IDE.Tracker.Issues.IdeReview) öffnet ihn über IAtlasReviewDialogs
-// (Atlas.IDE.Tracker.Issues.Contract.Review), wechselt den Branch, baut und testet im
-// Hintergrund, der Dialog zeigt die Schritte mit ✓/✗ und lässt die IDE frei.
-// - Branch: Trägt genau ein Branch die Kennung, wechselt der Ablauf von selbst;
-//   sonst wählt der Benutzer in der Klappliste und klickt „Wechseln“.
-// - Ergebnis: „Zustand nicht ändern“, dann unter einer Zustandsmaschine
-//   (#2122) die ab dem Prüfzustand erlaubten Übergänge mit bekanntem Ziel
-//   („Verifizieren → Verifiziert“), sonst die Zustände vom Tracker.
-// - Kommentar: Kommentar-Editor (#1278) mit issues.reviewComment; {build} und
-//   {tests} folgen den Ergebnissen, solange der Benutzer nichts geändert hat.
-// - „Danach zurück zu … (mein Stand)“: Rückweg auf den eigenen Branch, für
-//   „Senden“ wie für „Später entscheiden“ und das Schließen.
-// - Geschrieben wird nur mit „Senden“; ein Fehler steht im Dialog, der offen
-//   bleibt. Später entscheiden und Schließen schreiben nichts.
-// Texte zu Build und Tests, Kommentar, Änderung und Schreibfehler liefert die
-// Logik über IAtlasReviewRules.
+﻿/// <summary>Dialog „ATL-2052 prüfen“, ohne Open Tools API und nicht modal.</summary>
+/// <remarks>
+/// Dialog „ATL-2052 prüfen“ (#2126), ohne Open Tools API und nicht modal: Der
+/// Ablauf (Atlas.IDE.Tracker.Issues.IdeReview) öffnet ihn über IAtlasReviewDialogs
+/// (Atlas.IDE.Tracker.Issues.Contract.Review), wechselt den Branch, baut und testet im
+/// Hintergrund, der Dialog zeigt die Schritte mit ✓/✗ und lässt die IDE frei.
+/// - Branch: Trägt genau ein Branch die Kennung, wechselt der Ablauf von selbst;
+///   sonst wählt der Benutzer in der Klappliste und klickt „Wechseln“.
+/// - Ergebnis: „Zustand nicht ändern“, dann unter einer Zustandsmaschine
+///   (#2122) die ab dem Prüfzustand erlaubten Übergänge mit bekanntem Ziel
+///   („Verifizieren → Verifiziert“), sonst die Zustände vom Tracker.
+/// - Kommentar: Kommentar-Editor (#1278) mit issues.reviewComment; {build} und
+///   {tests} folgen den Ergebnissen, solange der Benutzer nichts geändert hat.
+/// - „Danach zurück zu … (mein Stand)“: Rückweg auf den eigenen Branch, für
+///   „Senden“ wie für „Später entscheiden“ und das Schließen.
+/// - Geschrieben wird nur mit „Senden“; ein Fehler steht im Dialog, der offen
+///   bleibt. Später entscheiden und Schließen schreiben nichts.
+/// Texte zu Build und Tests, Kommentar, Änderung und Schreibfehler liefert die
+/// Logik über IAtlasReviewRules.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog;
 
 interface
 
@@ -65,21 +66,37 @@ type
     FStates: TArray<string>;
     FSending: Boolean;
     FOnGone: TProc;
+    /// <summary>Zeile für den Branch anlegen.</summary>
     procedure AddBranch;
+    /// <summary>Zeilen der Schritte anlegen.</summary>
     procedure AddSteps;
+    /// <summary>Auswahl des Ergebnisses anlegen.</summary>
     procedure AddChoice;
+    /// <summary>Kommentarfeld anlegen.</summary>
     procedure AddComment;
+    /// <summary>Fußzeile mit Haken und Schaltern anlegen.</summary>
     procedure AddFoot;
+    /// <summary>Auf den eingetragenen Branch wechseln.</summary>
     procedure SwitchClick(Sender: TObject);
+    /// <summary>Ergebnis senden.</summary>
     procedure SendClick(Sender: TObject);
+    /// <summary>Später: Dialog schließen.</summary>
     procedure LaterClick(Sender: TObject);
+    /// <summary>Haken geändert: Schalter nachführen.</summary>
     procedure BackClick(Sender: TObject);
+    /// <summary>Esc im Kommentarfeld: Dialog schließen.</summary>
     procedure EditorCancel(Sender: TObject);
+    /// <summary>Dialog freigeben und das Schließen melden.</summary>
     procedure DialogClose(Sender: TObject; var Action: TCloseAction);
+    /// <summary>Während des Schreibens nicht schließen.</summary>
     procedure DialogCloseQuery(Sender: TObject; var CanClose: Boolean);
+    /// <summary>Auswahl der Ergebnisse füllen.</summary>
     procedure FillChoices;
+    /// <summary>Kommentar aus der Vorlage nachführen, solange er unverändert ist.</summary>
     procedure UpdateComment;
+    /// <summary>Schalter freigeben oder sperren.</summary>
     procedure UpdateButtons;
+    /// <summary>Schließen genau einmal melden; danach sind die Ereignisse gelöst.</summary>
     procedure FireClosed;
   public
     /// <summary>ATemplate: issues.reviewComment in der Sprache der IDE; ARules nicht nil.</summary>
@@ -105,8 +122,11 @@ type
     /// <summary>Zeile eines Schritts, z. B. „✓ Build Win64 Debug 0/0/0“ (Build und Tests aus ARules).</summary>
     class function StepText(const AState: TAtlasReviewState; AStep: TAtlasReviewStep;
       const ARules: IAtlasReviewRules): string; static;
+    /// <summary>Ereignisse.</summary>
     property Events: TAtlasReviewDialogEvents read FEvents write FEvents;
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasReviewDialogParts read FParts;
+    /// <summary>Wird gesendet?</summary>
     property Sending: Boolean read FSending;
     /// <summary>Beim Freigeben (auch caFree nach dem Schließen) genau einmal.</summary>
     property OnGone: TProc read FOnGone write FOnGone;
@@ -117,15 +137,24 @@ type
   private
     FDialog: TAtlasTrackerReviewDialog;
   public
+    /// <summary>Ansicht des Dialogs ADialog.</summary>
     constructor Create(ADialog: TAtlasTrackerReviewDialog);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Show;
+    /// <inheritdoc/>
     procedure SetEvents(const AEvents: TAtlasReviewDialogEvents);
+    /// <inheritdoc/>
     procedure ShowState(const AState: TAtlasReviewState);
+    /// <inheritdoc/>
     procedure AskBranch(const AChoices: TArray<string>; ANone: Boolean);
+    /// <inheritdoc/>
     procedure SetStates(const AStates: TArray<string>; const ARules: TAtlasTrackerStateRules);
+    /// <inheritdoc/>
     procedure ShowNote(const AText: string);
+    /// <inheritdoc/>
     procedure Discard;
+    /// <summary>Dialog; nil, sobald er weg ist.</summary>
     property Dialog: TAtlasTrackerReviewDialog read FDialog;
   end;
 
@@ -137,6 +166,7 @@ type
   public
     /// <summary>ACommentRules: Entscheidungen des Kommentarfelds; nil = schlichtes Textfeld.</summary>
     constructor Create(const ACommentRules: IAtlasCommentRules);
+    /// <inheritdoc/>
     function Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
   end;
 
