@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.PackageReload.View;
-
-// Regeln für das Neuladen installierter Design-Packages (#534), ohne Open Tools API und ohne VCL: Welche Ausgabe-
-// Datei ist ein Package, welches installierte Package baut ein Projekt, ist es Atlas selbst (ein Package kann sich
-// nicht selbst neu laden) und welche offenen Formulare nutzen Komponenten daraus.
+﻿/// <summary>Regeln für das Neuladen installierter Design-Packages: Package-Ausgaben, bauendes Projekt, Atlas selbst und
+/// betroffene Formulare.</summary>
+/// <remarks>
+/// Regeln für das Neuladen installierter Design-Packages (#534), ohne Open Tools API und ohne VCL: Welche Ausgabe-
+/// Datei ist ein Package, welches installierte Package baut ein Projekt, ist es Atlas selbst (ein Package kann sich
+/// nicht selbst neu laden) und welche offenen Formulare nutzen Komponenten daraus.</remarks>
+unit Atlas.IDE.Build.PackageReload.View;
 
 interface
 
@@ -29,6 +31,7 @@ type
     /// Formular einmal, in der Reihenfolge von AForms.</summary>
     class function FormsUsing(const AForms: TArray<TAtlasPackageReloadForm>; const AComponents: TArray<string>):
       TArray<string>; static;
+    /// <summary>Die Regeln als Logik für den Dienst.</summary>
     class function Logic: TAtlasPackageReloadLogic; static;
   end;
 

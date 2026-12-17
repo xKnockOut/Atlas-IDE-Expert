@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.ProjectOptionSearch.View;
-
-// Suche über alle Projektoptionen (#792), Kern ohne VCL und Open Tools API: TAtlasOptionSearchReader liest die Antwort
-// von atlas.server.projectOptionSearch in das Ergebnis und baut die Argumente des Befehls.
+﻿/// <summary>Kern der Suche über alle Projektoptionen ohne VCL und Open Tools API: Antwort lesen, Argumente bauen,
+/// Seiten zuordnen.</summary>
+/// <remarks>
+/// Suche über alle Projektoptionen (#792), Kern ohne VCL und Open Tools API: TAtlasOptionSearchReader liest die Antwort
+/// von atlas.server.projectOptionSearch in das Ergebnis und baut die Argumente des Befehls.</remarks>
+unit Atlas.IDE.Build.ProjectOptionSearch.View;
 
 interface
 

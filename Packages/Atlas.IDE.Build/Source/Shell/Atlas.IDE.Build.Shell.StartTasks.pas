@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Build.Shell.StartTasks;
-
-// Aufgaben vor dem Start und nach dem Ende des Programms (#2300) in der IDE: setzt TAtlasStartLaunch
-// (Atlas.IDE.Build.StartProfiles.Launch) mit dem zusammen, was nur die IDE und der Läufer wissen:
-// - Plan: das aktive Startprofil des aktiven Projekts mit seinen Feldern before und after; keiner, wenn die
-//   Projektaufgaben oder taskRunner.startProfiles aus sind, ein Debug-Lauf besteht („Start“ setzt dann nur fort), das
-//   Projekt vorübergehende Startparameter hat (Test debuggen, #585) oder kein Profil gilt.
-// - Aufgaben prüfen und starten über den Läufer (Atlas.IDE.Build.Tasks.Runner), mit dem Auslöser in der Kopfzeile.
-// - Der Haken an „Start“ und „Ohne Debugger starten“ (Atlas.IDE.Build.StartProfiles.Hosting.Hook) ruft Intercept; ein
-//   fertiger Lauf kommt von Runner.OnFinished (TaskFinished) und wird erst im nächsten Durchgang des Hauptthreads
-//   bearbeitet, damit der Start nicht mitten in der Meldung des Läufers beginnt.
-// - Poll kommt vom Takt der Shell (Atlas.IDE.Build.Tasks.Hosting.Ticker, alle 500 ms) und tut nur etwas, solange ein
-//   Programm beobachtet wird; erst dann fragt es die Prozessliste.
-// - Ende des Programms: Bei „Start“ (mit Debugger) melden die Prozesse des Debuggers Anfang und Ende
-//   (Atlas.ToolsApi.Debugger.ProcessEvents), auch bei einem Programm, das nur Millisekunden läuft. Bei „Ohne Debugger
-//   starten“ gibt es kein Ereignis: Von dort an, bis das Programm erscheint (nach dem Übersetzen höchstens 5 s),
-//   fragt ein schneller Takt (Atlas.IDE.Build.StartProfiles.Hosting.FastTimer, alle 25 ms) die Prozessliste; ist das
-//   Programm da, genügt der Grundtakt.
-// Nur im Hauptthread.
+﻿/// <summary>Aufgaben vor dem Start und nach dem Ende des Programms in der IDE: Plan aus dem aktiven Startprofil und
+/// Start über den Läufer.</summary>
+/// <remarks>
+/// Aufgaben vor dem Start und nach dem Ende des Programms (#2300) in der IDE: setzt TAtlasStartLaunch
+/// (Atlas.IDE.Build.StartProfiles.Launch) mit dem zusammen, was nur die IDE und der Läufer wissen:
+/// - Plan: das aktive Startprofil des aktiven Projekts mit seinen Feldern before und after; keiner, wenn die
+///   Projektaufgaben oder taskRunner.startProfiles aus sind, ein Debug-Lauf besteht („Start“ setzt dann nur fort), das
+///   Projekt vorübergehende Startparameter hat (Test debuggen, #585) oder kein Profil gilt.
+/// - Aufgaben prüfen und starten über den Läufer (Atlas.IDE.Build.Tasks.Runner), mit dem Auslöser in der Kopfzeile.
+/// - Der Haken an „Start“ und „Ohne Debugger starten“ (Atlas.IDE.Build.StartProfiles.Hosting.Hook) ruft Intercept; ein
+///   fertiger Lauf kommt von Runner.OnFinished (TaskFinished) und wird erst im nächsten Durchgang des Hauptthreads
+///   bearbeitet, damit der Start nicht mitten in der Meldung des Läufers beginnt.
+/// - Poll kommt vom Takt der Shell (Atlas.IDE.Build.Tasks.Hosting.Ticker, alle 500 ms) und tut nur etwas, solange ein
+///   Programm beobachtet wird; erst dann fragt es die Prozessliste.
+/// - Ende des Programms: Bei „Start“ (mit Debugger) melden die Prozesse des Debuggers Anfang und Ende
+///   (Atlas.ToolsApi.Debugger.ProcessEvents), auch bei einem Programm, das nur Millisekunden läuft. Bei „Ohne Debugger
+///   starten“ gibt es kein Ereignis: Von dort an, bis das Programm erscheint (nach dem Übersetzen höchstens 5 s),
+///   fragt ein schneller Takt (Atlas.IDE.Build.StartProfiles.Hosting.FastTimer, alle 25 ms) die Prozessliste; ist das
+///   Programm da, genügt der Grundtakt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.StartTasks;
 
 interface
 

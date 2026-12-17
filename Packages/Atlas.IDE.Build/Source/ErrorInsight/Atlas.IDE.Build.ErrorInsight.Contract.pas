@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.ErrorInsight.Contract;
-
-// Vertrag des Vergleichs mit der Error Insight (#567): die Dienste, die die Shell dem Hosting reicht. Das Hosting
-// kennt weder die Open Tools API noch die Registry der IDE; alles, was die IDE betrifft, kommt über diese
-// Methodenreferenzen herein (Fehler der Error Insight lesen, springen, Statusfeld, Error Insight schalten,
-// Einstellungen). Nur Werte und benannte Methodenreferenzen, keine Klassen.
+﻿/// <summary>Vertrag des Vergleichs mit der Error Insight: die Dienste der Shell als Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag des Vergleichs mit der Error Insight (#567): die Dienste, die die Shell dem Hosting reicht. Das Hosting
+/// kennt weder die Open Tools API noch die Registry der IDE; alles, was die IDE betrifft, kommt über diese
+/// Methodenreferenzen herein (Fehler der Error Insight lesen, springen, Statusfeld, Error Insight schalten,
+/// Einstellungen). Nur Werte und benannte Methodenreferenzen, keine Klassen.</remarks>
+unit Atlas.IDE.Build.ErrorInsight.Contract;
 
 interface
 

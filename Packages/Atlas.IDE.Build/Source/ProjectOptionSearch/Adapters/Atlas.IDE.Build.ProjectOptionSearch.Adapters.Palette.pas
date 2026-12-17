@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette;
-
-// Optionssuche (#792) in der Befehlspalette, ohne VCL und Open Tools API: Beginnt die Eingabe mit „option:“, zeigt die
-// Palette die Gruppe „Projektoptionen“ mit den besten Treffern („option: range“ findet die Bereichsprüfung). Jede
-// Eingabe fragt den Server ohne Dialog (AQuery); Enter öffnet die Projektoptionen auf der Seite des Treffers (AOpen),
-// Strg+C kopiert Name und Werte (ACopy), die Palette bleibt offen. Mit der Palette endet die Anfrage.
+﻿/// <summary>Optionssuche in der Befehlspalette ohne VCL und Open Tools API: Zusatzquelle „option:“ mit den besten
+/// Treffern des Servers.</summary>
+/// <remarks>
+/// Optionssuche (#792) in der Befehlspalette, ohne VCL und Open Tools API: Beginnt die Eingabe mit „option:“, zeigt die
+/// Palette die Gruppe „Projektoptionen“ mit den besten Treffern („option: range“ findet die Bereichsprüfung). Jede
+/// Eingabe fragt den Server ohne Dialog (AQuery); Enter öffnet die Projektoptionen auf der Seite des Treffers (AOpen),
+/// Strg+C kopiert Name und Werte (ACopy), die Palette bleibt offen. Mit der Palette endet die Anfrage.</remarks>
+unit Atlas.IDE.Build.ProjectOptionSearch.Adapters.Palette;
 
 interface
 
@@ -48,23 +50,35 @@ type
     FHits: TAtlasOptionSearchHits;
     FColumns: TArray<string>;
     FFailed: Boolean;
+    /// <summary>Eintrag der Palette zum Treffer AHit.</summary>
     function ItemOf(const AHit: TAtlasOptionSearchHit): TAtlasCommand;
+    /// <summary>Einträge der Palette zu den gemerkten Treffern.</summary>
     function Items: TArray<TAtlasCommand>;
+    /// <summary>Gruppe „Projektoptionen“ mit der Statuszeile AStatus und den Einträgen.</summary>
     function GroupFor(const AStatus: string): TAtlasPaletteGroup;
+    /// <summary>Übernimmt höchstens die ersten Treffer aus AResult und zeigt sie.</summary>
     procedure Arrived(const AResult: TAtlasOptionSearchResult);
+    /// <summary>Zeigt die Gruppe mit dem passenden Status (wartet, kein Server, Treffer).</summary>
     procedure Present(AWaiting: Boolean);
+    /// <summary>Treffer zum Eintrag AItem in AHit; False, wenn es keinen gibt.</summary>
     function HitOf(const AItem: TAtlasCommand; out AHit: TAtlasOptionSearchHit): Boolean;
     function Ask: Boolean;
   public
+    /// <summary>Merkt Texte, Anfrage, Öffnen und Kopieren.</summary>
     constructor Create(const ATexts: TAtlasOptionSearchPaletteTexts; const AQuery: TAtlasOptionSearchQuery;
       const AOpen: TAtlasOptionSearchOpenHit; const ACopy: TAtlasOptionSearchCopyHit);
     /// <summary>Eingabe hinter „option:“ ohne Leerraum am Rand; False ohne Präfix (Groß-/Kleinschreibung egal).
     /// </summary>
     class function QueryOf(const APattern: string; out AQuery: string): Boolean; static;
+    /// <inheritdoc/>
     function Prefix: string;
+    /// <inheritdoc/>
     procedure Opened(const AShow: TProc<TAtlasPaletteGroup>);
+    /// <inheritdoc/>
     procedure Changed(const APattern: string);
+    /// <inheritdoc/>
     procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+    /// <inheritdoc/>
     procedure Closed;
   end;
 

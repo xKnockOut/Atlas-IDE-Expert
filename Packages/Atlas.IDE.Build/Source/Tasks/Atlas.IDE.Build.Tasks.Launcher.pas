@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Build.Tasks.Launcher;
-
-// IAtlasTaskLauncher (Atlas.IDE.Build.Tasks.Contract): ein Thread je Lauf. Er setzt die Variablen des
-// Projekts ein, liest die Ausgabe Zeile für Zeile, erkennt Fundstellen und
-// gibt beides gesammelt (alle 100 ms) an die Ausgabeansicht (IAtlasTaskOutput); das Ende geht
-// über TAtlasMainThread an den Rückruf. Beim Freigeben werden alle Läufe
-// abgebrochen und ihre Threads abgewartet. Was die IDE über Projekte und die Edition weiß, reicht die Shell im
-// TAtlasTaskLauncherHost; die Aufgaben (Atlas.IDE.Build.Tasks.Runner) bekommen den Starter über
-// TAtlasTaskLauncherFactory.
+﻿/// <summary>Starter der Projektaufgaben: ein Thread je Lauf, Ausgabe und Fundstellen gesammelt an die Ausgabe, Ende im
+/// Hauptthread.</summary>
+/// <remarks>
+/// IAtlasTaskLauncher (Atlas.IDE.Build.Tasks.Contract): ein Thread je Lauf. Er setzt die Variablen des
+/// Projekts ein, liest die Ausgabe Zeile für Zeile, erkennt Fundstellen und
+/// gibt beides gesammelt (alle 100 ms) an die Ausgabeansicht (IAtlasTaskOutput); das Ende geht
+/// über TAtlasMainThread an den Rückruf. Beim Freigeben werden alle Läufe
+/// abgebrochen und ihre Threads abgewartet. Was die IDE über Projekte und die Edition weiß, reicht die Shell im
+/// TAtlasTaskLauncherHost; die Aufgaben (Atlas.IDE.Build.Tasks.Runner) bekommen den Starter über
+/// TAtlasTaskLauncherFactory.</remarks>
+unit Atlas.IDE.Build.Tasks.Launcher;
 
 interface
 
@@ -64,17 +66,23 @@ type
       FLineCount: Integer;
       FLastFlush: UInt64;
       FExists: TAtlasTaskFileExists;
+      /// <summary>Gibt die gesammelten Zeilen und Fundstellen im Hauptthread an die Ausgabe.</summary>
       procedure Deliver;
+      /// <summary>Meldet das Ende ARun im Hauptthread an den Rückruf, solange der Starter lebt.</summary>
       procedure Finish(const ARun: TAtlasTaskRun);
       /// <summary>Zeile der Ausgabe: Fundstelle erkennen, merken und gesammelt weitergeben.</summary>
       procedure TakeLine(AMatcher: TAtlasTaskLineMatcher; const ALine: string);
+      /// <summary>Startet den Prozess der Aufgabe und liest seine Zeilen mit Fundstellen; bricht ab, wenn der Lauf
+      /// abgebrochen wird oder Atlas endet.</summary>
       function RunProcess: TAtlasTaskProcessResult;
     protected
       procedure Execute; override;
     public
+      /// <summary>Legt den Thread für den Lauf AId der Aufgabe ATask angehalten an.</summary>
       constructor Create(const ASink: TSink; const AProcess: IAtlasTaskProcess; AId: Integer;
         const ATask: TAtlasTaskDefinition; const AProjectFiles, ASearchPath: TArray<string>);
       destructor Destroy; override;
+      /// <summary>Bricht den Lauf ab.</summary>
       procedure Cancel;
     end;
   private
@@ -97,8 +105,11 @@ type
     /// <summary>Braucht ATask einen Kommandozeilen-Compiler, den diese Edition nicht hat (#1822)? AReason nennt den
     /// Grund. Aufgaben, die dcc über ein Skript starten, erkennt das nicht.</summary>
     function Refuses(const ATask: TAtlasTaskDefinition; out AReason: string): Boolean;
+    /// <inheritdoc/>
     procedure Launch(AId: Integer; const AProject: string; const ATask: TAtlasTaskDefinition; AShow: Boolean);
+    /// <inheritdoc/>
     procedure Cancel(AId: Integer);
+    /// <inheritdoc/>
     procedure Release(AId: Integer);
   end;
 

@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Build.Tasks.Trust;
-
-// Zustimmung für selbst startende Projektaufgaben (F-13), Teil ohne VCL und Open Tools API:
-// - Selbst startend sind Aufgaben mit runOn "save" (#2299), Aufgaben vor dem Build (beforeBuild) und Aufgaben der
-//   Startprofile vor dem Start bzw. nach dem Ende des Programms (#2300). Befehl, Argumente, cwd und env stehen in
-//   der atlas.json des Repositorys; wer ein fremdes Projekt öffnet, soll sie nicht ungefragt ausführen.
-// - Der Fingerabdruck (SHA-256) umfasst Name, Befehl, Argumente, cwd, env und Auslöser der Aufgabe, wie sie in
-//   der atlas.json stehen, ohne rechnerabhängige Pfade. Ändert sich einer davon, fragt Atlas erneut.
-// - Die Zustimmung gilt je Benutzer und Projekt (IAtlasTaskTrustStore); die Ablage liegt im Benutzerprofil
-//   (%APPDATA%\Atlas\task-trust.json, TAtlasTaskTrustFileStore), nie im Projektordner.
-// - Check fragt über TAtlasTaskTrustAsk (die Shell zeigt die Frage) höchstens einmal je Stand und Sitzung:
-//   „Erlauben“ merkt den Fingerabdruck, „Nicht jetzt“ nur für diese Sitzung, „Für dieses Projekt nie“ sperrt alle
-//   selbst startenden Aufgaben des Projekts ohne weitere Frage.
-// - Von Hand gestartete Aufgaben laufen nie über Check.
-// - Unbeaufsichtigte Läufe (Selbsttest) setzen die Zustimmung vorab mit Grant oder schalten die Frage mit der
-//   Umgebungsvariablen ATLAS_TASK_TRUST=allow ab (Unattended).
+﻿/// <summary>Zustimmung für selbst startende Projektaufgaben, Teil ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Zustimmung für selbst startende Projektaufgaben (F-13), Teil ohne VCL und Open Tools API:
+/// - Selbst startend sind Aufgaben mit runOn "save" (#2299), Aufgaben vor dem Build (beforeBuild) und Aufgaben der
+///   Startprofile vor dem Start bzw. nach dem Ende des Programms (#2300). Befehl, Argumente, cwd und env stehen in
+///   der atlas.json des Repositorys; wer ein fremdes Projekt öffnet, soll sie nicht ungefragt ausführen.
+/// - Der Fingerabdruck (SHA-256) umfasst Name, Befehl, Argumente, cwd, env und Auslöser der Aufgabe, wie sie in
+///   der atlas.json stehen, ohne rechnerabhängige Pfade. Ändert sich einer davon, fragt Atlas erneut.
+/// - Die Zustimmung gilt je Benutzer und Projekt (IAtlasTaskTrustStore); die Ablage liegt im Benutzerprofil
+///   (%APPDATA%\Atlas\task-trust.json, TAtlasTaskTrustFileStore), nie im Projektordner.
+/// - Check fragt über TAtlasTaskTrustAsk (die Shell zeigt die Frage) höchstens einmal je Stand und Sitzung:
+///   „Erlauben“ merkt den Fingerabdruck, „Nicht jetzt“ nur für diese Sitzung, „Für dieses Projekt nie“ sperrt alle
+///   selbst startenden Aufgaben des Projekts ohne weitere Frage.
+/// - Von Hand gestartete Aufgaben laufen nie über Check.
+/// - Unbeaufsichtigte Läufe (Selbsttest) setzen die Zustimmung vorab mit Grant oder schalten die Frage mit der
+///   Umgebungsvariablen ATLAS_TASK_TRUST=allow ab (Unattended).</remarks>
+unit Atlas.IDE.Build.Tasks.Trust;
 
 interface
 
@@ -32,10 +33,14 @@ type
   /// <summary>Ablage der Zustimmungen je Benutzer. AProject ist der Schlüssel des Projekts (.dproj, '' ohne).
   /// </summary>
   IAtlasTaskTrustStore = interface
+    /// <summary>Hat der Benutzer die Aufgabe mit dem Fingerabdruck AFingerprint im Projekt AProject erlaubt?</summary>
     ['{6E0B3C55-2B7F-4C63-9C0E-7A3F2D1B9E41}']
     function Allowed(const AProject, AFingerprint: string): Boolean;
+    /// <summary>Hat der Benutzer selbst startende Aufgaben im Projekt AProject abgelehnt?</summary>
     function Refused(const AProject: string): Boolean;
+    /// <summary>Erlaubt die Aufgabe mit dem Fingerabdruck AFingerprint im Projekt AProject.</summary>
     procedure Allow(const AProject, AFingerprint: string);
+    /// <summary>Lehnt selbst startende Aufgaben im Projekt AProject ab.</summary>
     procedure Refuse(const AProject: string);
   end;
 
@@ -47,13 +52,19 @@ type
   protected
     /// <summary>Nach jeder Änderung; die Dateiablage schreibt hier.</summary>
     procedure Changed; virtual;
+    /// <summary>Schlüssel des Projekts AProject (klein geschrieben).</summary>
     class function KeyOf(const AProject: string): string; static;
   public
+    /// <summary>Legt eine leere Ablage an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Allowed(const AProject, AFingerprint: string): Boolean;
+    /// <inheritdoc/>
     function Refused(const AProject: string): Boolean;
+    /// <inheritdoc/>
     procedure Allow(const AProject, AFingerprint: string);
+    /// <inheritdoc/>
     procedure Refuse(const AProject: string);
     /// <summary>Als JSON: {"allowed": ["projekt|fingerabdruck", ...], "refused": ["projekt", ...]}.</summary>
     function ToJson: string;
@@ -69,6 +80,7 @@ type
   protected
     procedure Changed; override;
   public
+    /// <summary>Ablage in der Datei AFileName; lädt sie, wenn es sie gibt.</summary>
     constructor Create(const AFileName: string);
   end;
 

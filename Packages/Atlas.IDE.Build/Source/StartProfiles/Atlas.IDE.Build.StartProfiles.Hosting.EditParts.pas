@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Hosting.EditParts;
-
-// Bausteine des Dialogs „Startprofile bearbeiten“ (#2300): die Liste der Profile (Name, Quelle, Aufgabe vor dem
-// Start, Aufgabe nach dem Ende) und die Felder des gewählten Profils (fünf Eingabefelder, zwei Auswahllisten mit den
-// Projektaufgaben). Beide lesen den Stand aus IAtlasStartEditModel; die Felder schreiben Änderungen dorthin und
-// melden sie (OnEdited), die Liste meldet die gewählte Zeile (OnPick). Den Rahmen, die Knöpfe und das Zusammenspiel
-// baut TAtlasStartEditDialog (Atlas.IDE.Build.StartProfiles.Hosting.EditDialog).
+﻿/// <summary>Bausteine des Dialogs „Startprofile bearbeiten“: Liste der Profile und Felder des gewählten
+/// Profils.</summary>
+/// <remarks>
+/// Bausteine des Dialogs „Startprofile bearbeiten“ (#2300): die Liste der Profile (Name, Quelle, Aufgabe vor dem
+/// Start, Aufgabe nach dem Ende) und die Felder des gewählten Profils (fünf Eingabefelder, zwei Auswahllisten mit den
+/// Projektaufgaben). Beide lesen den Stand aus IAtlasStartEditModel; die Felder schreiben Änderungen dorthin und
+/// melden sie (OnEdited), die Liste meldet die gewählte Zeile (OnPick). Den Rahmen, die Knöpfe und das Zusammenspiel
+/// baut TAtlasStartEditDialog (Atlas.IDE.Build.StartProfiles.Hosting.EditDialog).</remarks>
+unit Atlas.IDE.Build.StartProfiles.Hosting.EditParts;
 
 interface
 
@@ -37,7 +39,9 @@ type
     /// <summary>Die Liste setzt Zeilen und Auswahl selbst: Dann geht keine Wahl nach außen.</summary>
     FUpdating: Boolean;
     FOnPick: TAtlasStartEditPick;
+    /// <summary>Meldet die gewählte Zeile über OnPick, außer während die Liste sich füllt.</summary>
     procedure ItemSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Hängt eine leere Zeile mit allen Spalten an.</summary>
     procedure AppendItem;
   public
     /// <summary>Liste unter ADialog an der Oberkante ATop (Gerätepixel, ADialog.NextTop), mit Spalten.</summary>
@@ -49,11 +53,13 @@ type
     procedure UpdateRow(AIndex: Integer);
     /// <summary>Zeile AIndex, die das Modell eben angelegt hat, ans Ende setzen (ohne sie zu wählen).</summary>
     procedure AppendRow(AIndex: Integer);
+    /// <summary>Entfernt die Zeile AIndex, ohne OnPick auszulösen.</summary>
     procedure RemoveRow(AIndex: Integer);
     /// <summary>Zeile AIndex wählen und OnPick rufen; -1 ruft nur OnPick (keine Zeile).</summary>
     procedure Pick(AIndex: Integer);
     /// <summary>Gewählte Zeile; -1 ohne.</summary>
     function Current: Integer;
+    /// <summary>Meldet die gewählte Zeile.</summary>
     property OnPick: TAtlasStartEditPick read FOnPick write FOnPick;
   end;
 
@@ -84,11 +90,16 @@ type
     FOnEdited: TNotifyEvent;
     procedure MeasureLabels;
     function NewRow(const ACaption: string): TPanel;
+    /// <summary>Neue Zeile mit Beschriftung ACaption und Eingabefeld, auf Wunsch in Festbreitenschrift.</summary>
     function NewEdit(const ACaption: string; AMonospace: Boolean): TEdit;
+    /// <summary>Neue Zeile mit Beschriftung ACaption und Auswahlliste der Projektaufgaben.</summary>
     function NewTaskCombo(const ACaption: string): TComboBox;
     procedure FillTasks(ACombo: TComboBox; const AValue: string; AMissing: Boolean);
     function TaskValue(ACombo: TComboBox; const ACurrent: string): string;
+    /// <summary>Schreibt das geänderte Eingabefeld ins Modell und meldet die Änderung.</summary>
     procedure EditChange(Sender: TObject);
+    /// <summary>Schreibt die geänderte Aufgabe vor dem Start bzw. nach dem Ende ins Modell und meldet die
+    /// Änderung.</summary>
     procedure TaskChange(Sender: TObject);
   public
     /// <summary>Die sieben Zeilen unter dem bisher Untersten von ADialog anlegen.</summary>
@@ -100,12 +111,19 @@ type
     procedure FocusName;
     /// <summary>Die gezeigte Zeile ist persönlich und lässt sich ändern.</summary>
     property Editable: Boolean read FEditable;
+    /// <summary>Eingabefeld des Namens.</summary>
     property NameEdit: TEdit read FName;
+    /// <summary>Eingabefeld der Parameter.</summary>
     property ParametersEdit: TEdit read FParameters;
+    /// <summary>Eingabefeld des Arbeitsordners.</summary>
     property WorkingDirEdit: TEdit read FWorkingDir;
+    /// <summary>Eingabefeld der Host-Anwendung.</summary>
     property HostEdit: TEdit read FHost;
+    /// <summary>Eingabefeld der Umgebung.</summary>
     property EnvironmentEdit: TEdit read FEnvironment;
+    /// <summary>Auswahl der Aufgabe vor dem Start.</summary>
     property BeforeCombo: TComboBox read FBefore;
+    /// <summary>Auswahl der Aufgabe nach dem Ende.</summary>
     property AfterCombo: TComboBox read FAfter;
     /// <summary>Der Anwender hat ein Feld geändert; das Modell steht schon.</summary>
     property OnEdited: TNotifyEvent read FOnEdited write FOnEdited;

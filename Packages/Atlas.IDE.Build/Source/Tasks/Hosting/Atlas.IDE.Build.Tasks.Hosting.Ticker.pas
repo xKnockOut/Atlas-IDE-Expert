@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.Tasks.Hosting.Ticker;
-
-// Takt der Projektaufgaben (#900): ein Zeitgeber im Hauptthread. Alle 2 s fragt er den Läufer
-// (Atlas.IDE.Build.Tasks.Runner.Tick), ob sich Projekt oder Dateien geändert haben (OnRefresh); alle 500 ms, ob
-// vorgemerkte Aufgaben nach dem Speichern fällig sind (OnSave, #2299: das Entprellen dauert 2 s). Die Shell legt ihn
-// mit dem Läufer an und gibt ihn vor ihm frei. Nur im Hauptthread.
+﻿/// <summary>Takt der Projektaufgaben: ein Zeitgeber im Hauptthread.</summary>
+/// <remarks>
+/// Takt der Projektaufgaben (#900): ein Zeitgeber im Hauptthread. Alle 2 s fragt er den Läufer
+/// (Atlas.IDE.Build.Tasks.Runner.Tick), ob sich Projekt oder Dateien geändert haben (OnRefresh); alle 500 ms, ob
+/// vorgemerkte Aufgaben nach dem Speichern fällig sind (OnSave, #2299: das Entprellen dauert 2 s). Die Shell legt ihn
+/// mit dem Läufer an und gibt ihn vor ihm frei. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Tasks.Hosting.Ticker;
 
 interface
 
@@ -23,8 +24,11 @@ type
     FOnRefresh: TProc;
     FOnSave: TProc;
     FTicks: Integer;
+    /// <summary>Takt: fragt jedes Mal nach fälligen Aufgaben nach dem Speichern und seltener nach Änderungen.</summary>
     procedure TimerTick(Sender: TObject);
   public
+    /// <summary>Startet den Zeitgeber mit AOnRefresh (Projekt und Dateien) und AOnSave (Aufgaben nach dem
+    /// Speichern).</summary>
     constructor Create(const AOnRefresh, AOnSave: TProc);
     destructor Destroy; override;
   end;

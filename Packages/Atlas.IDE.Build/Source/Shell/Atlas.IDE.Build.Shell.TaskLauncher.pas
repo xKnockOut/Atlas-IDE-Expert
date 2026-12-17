@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.Shell.TaskLauncher;
-
-// IDE-Seite des Starters der Projektaufgaben (#900): Variablen (Projekt- und Gruppenordner, Datei im Editor,
-// Konfiguration, Plattform, BDS), Dateien und Suchpfad des Projekts und ob die Edition einen
-// Kommandozeilen-Compiler hat; aus Atlas.IDE.Build.Shell.Tasks herausgelöst. Nur im Hauptthread.
+﻿/// <summary>IDE-Seite des Starters der Projektaufgaben: Variablen, Dateien und Suchpfad des Projekts und
+/// Kommandozeilen-Compiler.</summary>
+/// <remarks>
+/// IDE-Seite des Starters der Projektaufgaben (#900): Variablen (Projekt- und Gruppenordner, Datei im Editor,
+/// Konfiguration, Plattform, BDS), Dateien und Suchpfad des Projekts und ob die Edition einen
+/// Kommandozeilen-Compiler hat; aus Atlas.IDE.Build.Shell.Tasks herausgelöst. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.TaskLauncher;
 
 interface
 

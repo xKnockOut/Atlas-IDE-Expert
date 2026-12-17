@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.Tasks.Hosting.TrustDialog;
-
-// Frage nach der Zustimmung für eine selbst startende Projektaufgabe (F-13): zeigt Titel und Text (Name,
-// Auslöser, Befehl, Argumente, Arbeitsordner; setzt die Shell zusammen) mit „Erlauben“, „Nicht jetzt“ (Vorgabe)
-// und „Für dieses Projekt nie“. Esc und das Kreuz gelten als „Nicht jetzt“. Was die Antwort bewirkt, entscheidet
-// TAtlasTaskTrust (Atlas.IDE.Build.Tasks.Trust). Nur im Hauptthread.
+﻿/// <summary>Frage nach der Zustimmung für eine selbst startende Projektaufgabe.</summary>
+/// <remarks>
+/// Frage nach der Zustimmung für eine selbst startende Projektaufgabe (F-13): zeigt Titel und Text (Name,
+/// Auslöser, Befehl, Argumente, Arbeitsordner; setzt die Shell zusammen) mit „Erlauben“, „Nicht jetzt“ (Vorgabe)
+/// und „Für dieses Projekt nie“. Esc und das Kreuz gelten als „Nicht jetzt“. Was die Antwort bewirkt, entscheidet
+/// TAtlasTaskTrust (Atlas.IDE.Build.Tasks.Trust). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Tasks.Hosting.TrustDialog;
 
 interface
 

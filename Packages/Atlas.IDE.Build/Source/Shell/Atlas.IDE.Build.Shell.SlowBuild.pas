@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.Shell.SlowBuild;
-
-// Hinweis auf langsame Builds (#570) in der IDE: hält den Ablauf (Atlas.IDE.Build.SlowBuild.Hosting.Service), solange
-// der Meldungsverlauf läuft (Shell.Messages startet und stoppt ihn mit), und nimmt zwei Meldungen entgegen: das Urteil
-// des Verlaufs (Hint) und die Quelltextänderungen aus dem Merken des Stands (Delta, Shell.Snapshots). Nur im
-// Hauptthread.
+﻿/// <summary>Hinweis auf langsame Builds in der IDE: hält den Ablauf, solange der Meldungsverlauf läuft.</summary>
+/// <remarks>
+/// Hinweis auf langsame Builds (#570) in der IDE: hält den Ablauf (Atlas.IDE.Build.SlowBuild.Hosting.Service), solange
+/// der Meldungsverlauf läuft (Shell.Messages startet und stoppt ihn mit), und nimmt zwei Meldungen entgegen: das Urteil
+/// des Verlaufs (Hint) und die Quelltextänderungen aus dem Merken des Stands (Delta, Shell.Snapshots). Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.SlowBuild;
 
 interface
 
@@ -14,7 +15,9 @@ uses
 type
   TAtlasBuildShellSlowBuild = class
   public
+    /// <summary>Legt den Ablauf an.</summary>
     class procedure Start; static;
+    /// <summary>Gibt den Ablauf frei.</summary>
     class procedure Stop; static;
     /// <summary>Ein Build war langsam (vom Meldungsverlauf).</summary>
     class procedure Hint(const ABuild: TAtlasBuildRecord; const AVerdict: TAtlasSlowBuildVerdict); static;

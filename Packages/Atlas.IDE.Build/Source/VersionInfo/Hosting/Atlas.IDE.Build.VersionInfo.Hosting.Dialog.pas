@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Build.VersionInfo.Hosting.Dialog;
-
-// Modaler Dialog „Versionsinfo“ (#790), reine VCL, im Code gebaut:
-// - Eine Tabelle: eine Zeile je Versionsoption und je Eintrag von VerInfo_Keys, eine Spalte je Basis, Konfiguration und
-//   Plattform. Geerbte Werte stehen grau, Zellen, die von der Basis abweichen, fett in der Warnfarbe.
-// - Bearbeiten in der Zelle (Doppelklick, F2, Enter); „Für alle setzen“ schreibt den Wert der Zelle in die Basis und
-//   nimmt die Abweichungen der Zeile zurück, „Abweichung entfernen“ macht die Zelle wieder geerbt.
-// - Der Dialog rechnet nichts selbst: Prüfung und Pläne kommen aus TAtlasVersionInfoLogic, geschrieben wird über
-//   OnWrite in die Projektoptionen der IDE. Danach zeigt er den Stand nach den Schreibaufträgen.
-// - Eine Zelle wählen zeichnet nur die alte und die neue Zeile neu, Überfahren nur den Hinweis darunter; gefüllt
-//   wird die Liste nur nach dem Schreiben (#3883, sonst flackerte die Tabelle bei jedem Klick).
+﻿/// <summary>Modaler Dialog „Versionsinfo“, reine VCL, im Code gebaut.</summary>
+/// <remarks>
+/// Modaler Dialog „Versionsinfo“ (#790), reine VCL, im Code gebaut:
+/// - Eine Tabelle: eine Zeile je Versionsoption und je Eintrag von VerInfo_Keys, eine Spalte je Basis, Konfiguration
+///   und Plattform. Geerbte Werte stehen grau, Zellen, die von der Basis abweichen, fett in der Warnfarbe.
+/// - Bearbeiten in der Zelle (Doppelklick, F2, Enter); „Für alle setzen“ schreibt den Wert der Zelle in die Basis und
+///   nimmt die Abweichungen der Zeile zurück, „Abweichung entfernen“ macht die Zelle wieder geerbt.
+/// - Der Dialog rechnet nichts selbst: Prüfung und Pläne kommen aus TAtlasVersionInfoLogic, geschrieben wird über
+///   OnWrite in die Projektoptionen der IDE. Danach zeigt er den Stand nach den Schreibaufträgen.
+/// - Eine Zelle wählen zeichnet nur die alte und die neue Zeile neu, Überfahren nur den Hinweis darunter; gefüllt
+///   wird die Liste nur nach dem Schreiben (#3883, sonst flackerte die Tabelle bei jedem Klick).</remarks>
+unit Atlas.IDE.Build.VersionInfo.Hosting.Dialog;
 
 interface
 
@@ -34,6 +35,7 @@ type
   /// <summary>Eingabefeld über einer Zelle: Enter und Esc gehören ihm und schließen nicht den Dialog.</summary>
   TAtlasVersionCellEdit = class(TEdit)
   private
+    /// <summary>Lässt Esc und Enter beim Eingabefeld ankommen, statt den Dialog zu schließen.</summary>
     procedure CMWantSpecialKey(var AMessage: TMessage); message CM_WANTSPECIALKEY;
   end;
 
@@ -45,10 +47,14 @@ type
     FBox: TAtlasVersionCellEdit;
     FEditing: Boolean;
     FOnCommit: TAtlasVersionEditCommit;
+    /// <summary>Enter übernimmt, Esc verwirft die Eingabe.</summary>
     procedure BoxKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Fokus verlassen: Eingabe ausblenden.</summary>
     procedure BoxExit(Sender: TObject);
+    /// <summary>Blendet die Eingabe aus; mit ARefocus bekommt die Liste den Fokus zurück.</summary>
     procedure Hide(ARefocus: Boolean);
   public
+    /// <summary>Eingabefeld über der Liste AList; AOnCommit prüft und übernimmt den Text.</summary>
     constructor Create(AOwner: TComponent; AList: TAtlasListView; const AOnCommit: TAtlasVersionEditCommit);
       reintroduce;
     /// <summary>Feld über die Zelle (Zeile der Liste, Spalte der Liste) legen und mit AText füllen; False, wenn es
@@ -58,7 +64,9 @@ type
     procedure Cancel;
     /// <summary>Text des Felds übernehmen wie Enter.</summary>
     procedure Commit;
+    /// <summary>Läuft gerade eine Eingabe?</summary>
     property Editing: Boolean read FEditing;
+    /// <summary>Eingabefeld in der Zelle.</summary>
     property Box: TAtlasVersionCellEdit read FBox;
   end;
 
@@ -82,22 +90,39 @@ type
     FRemove: TButton;
     FEditor: TAtlasVersionCellEditor;
     FCursor: TAtlasVersionCursor;
+    /// <summary>Legt die Spalten an: Eintrag und je Ebene eine.</summary>
     procedure FillColumns;
+    /// <summary>Füllt die Zeilen aus der Tabelle.</summary>
     procedure FillRows;
+    /// <summary>Zeigt die Zahl der Zeilen und der abweichenden Zeilen.</summary>
     procedure ShowSummary;
+    /// <summary>Schaltet „Für alle setzen“ und „Abweichung entfernen“ nach der gewählten Zelle frei.</summary>
     procedure UpdateButtons;
+    /// <summary>Schreibt AWrites über OnWrite, übernimmt sie in den Stand und meldet AText; ohne Aufträge nur einen
+    /// Hinweis.</summary>
     procedure ApplyWrites(const AWrites: TArray<TAtlasVersionWrite>; AText: TAtlasVersionInfoTextId);
+    /// <summary>Zelle unter dem Punkt AX, AY in ARow und AColumn; False außerhalb.</summary>
     function CellAt(AX, AY: Integer; out ARow, AColumn: Integer): Boolean;
+    /// <summary>Übernimmt den Text der Eingabe in die gewählte Zelle; False bei einem Fehler.</summary>
     function CommitText(const AText: string): Boolean;
+    /// <summary>Wählt die Zelle unter der Maus.</summary>
     procedure ListMouseDown(Sender: TObject; AButton: TMouseButton; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Zeigt den Hinweis der Zelle unter der Maus.</summary>
     procedure ListMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Tastatur: F2 und Enter bearbeiten, Pfeiltasten wechseln die Zelle.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Doppelklick bearbeitet die gewählte Zelle.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Zeichnet die Zellen: geerbt grau, abweichend fett in der Warnfarbe, die gewählte in den Farben der
+    /// Auswahl.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
+    /// <summary>Setzt den Wert der gewählten Zelle für alle Ebenen.</summary>
     procedure SetForAllClick(Sender: TObject);
+    /// <summary>Entfernt die Abweichung der gewählten Zelle.</summary>
     procedure RemoveClick(Sender: TObject);
   public
+    /// <summary>Dialog zum Stand ASnapshot des Projekts AProjectName mit der Logik ALogic.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjectName: string; const ASnapshot: TAtlasVersionSnapshot;
       const ALogic: TAtlasVersionInfoLogic);
     /// <summary>Text über der Zelle: Zeile und Spalte, eigener oder geerbter Wert, Abweichung.</summary>
@@ -117,9 +142,13 @@ type
     function CanRemove: Boolean;
     /// <summary>Eingabefeld in der Zelle zeigen (Doppelklick, F2, Enter).</summary>
     procedure BeginEdit;
+    /// <summary>Angezeigte Tabelle.</summary>
     property Table: TAtlasVersionTable read FTable;
+    /// <summary>Eingabe in der Zelle.</summary>
     property Editor: TAtlasVersionCellEditor read FEditor;
+    /// <summary>Liste der Tabelle.</summary>
     property List: TAtlasListView read FList;
+    /// <summary>Schreibt Aufträge in die Projektoptionen; False bei einem Fehler.</summary>
     property OnWrite: TAtlasVersionInfoWrite read FOnWrite write FOnWrite;
   end;
 

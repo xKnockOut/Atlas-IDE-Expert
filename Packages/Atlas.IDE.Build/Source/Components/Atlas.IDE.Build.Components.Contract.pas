@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.Components.Contract;
-
-// Verträge des Fensters „Atlas Components“ (#3618): die Stückliste des aktiven Projekts, wie der Server sie liefert
-// (atlas.server.sbomComponents), und die Dienste, die die Shell dem Fenster reicht. Reine Daten, ohne VCL.
+﻿/// <summary>Verträge des Fensters „Atlas Components“: Stückliste des Projekts, Filter, Angaben und die Dienste der
+/// Shell.</summary>
+/// <remarks>
+/// Verträge des Fensters „Atlas Components“ (#3618): die Stückliste des aktiven Projekts, wie der Server sie liefert
+/// (atlas.server.sbomComponents), und die Dienste, die die Shell dem Fenster reicht. Reine Daten, ohne VCL.</remarks>
+unit Atlas.IDE.Build.Components.Contract;
 
 interface
 

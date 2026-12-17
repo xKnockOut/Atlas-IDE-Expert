@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.SlowBuild.Hosting.Service;
-
-// Hinweis auf langsame Builds (#570): Der Meldungsverlauf (#518) beurteilt jeden Build (Atlas.Plugin.Build.SlowBuild)
-// und meldet einen langsamen (Slow); der Server liefert beim Merken des Stands (#555) die Quelltextänderungen seit
-// dem vorigen (Delta). Beides kommt in unbestimmter Reihenfolge; der Hinweis erscheint, sobald beides da ist und zum
-// selben Build gehört (gleiches Projekt, Zeiten höchstens cPairSeconds auseinander), sofort, wenn keine Schnappschüsse
-// gemerkt werden. Der Text nennt Dauer, Median und was sich seit dem letzten normalen Build geändert hat: geänderte,
-// neue und entfernte Units oder einen Neubau durch Atlas. Nur im Hauptthread.
+﻿/// <summary>Hinweis auf langsame Builds: verbindet das Urteil des Meldungsverlaufs mit den Quelltextänderungen zu einer
+/// Meldung.</summary>
+/// <remarks>
+/// Hinweis auf langsame Builds (#570): Der Meldungsverlauf (#518) beurteilt jeden Build (Atlas.Plugin.Build.SlowBuild)
+/// und meldet einen langsamen (Slow); der Server liefert beim Merken des Stands (#555) die Quelltextänderungen seit
+/// dem vorigen (Delta). Beides kommt in unbestimmter Reihenfolge; der Hinweis erscheint, sobald beides da ist und zum
+/// selben Build gehört (gleiches Projekt, Zeiten höchstens cPairSeconds auseinander), sofort, wenn keine Schnappschüsse
+/// gemerkt werden. Der Text nennt Dauer, Median und was sich seit dem letzten normalen Build geändert hat: geänderte,
+/// neue und entfernte Units oder einen Neubau durch Atlas. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.SlowBuild.Hosting.Service;
 
 interface
 
@@ -28,11 +30,18 @@ type
     FVerdict: TAtlasSlowBuildVerdict;
     FHasDelta: Boolean;
     FDelta: TAtlasSlowBuildDelta;
+    /// <summary>Gehören Urteil und Delta zum selben Build (gleiches Projekt, Zeiten nah genug beieinander)?</summary>
     function Paired: Boolean;
+    /// <summary>Text „seit dem letzten normalen Build“: mit AWithCauses die Änderungen AChanges, sonst nur ein Neubau
+    /// durch Atlas.</summary>
     function SinceText(const AChanges: TArray<TAtlasSlowBuildChange>; AKnown: Boolean; AWithCauses: Boolean): string;
+    /// <summary>Meldet den langsamen Build mit Dauer, Median und Änderungen und vergisst Urteil und Delta.</summary>
     procedure Emit(const AChanges: TArray<TAtlasSlowBuildChange>; AKnown: Boolean; AWithCauses: Boolean);
+    /// <summary>Meldet, sobald Urteil und Delta zusammenpassen, oder sofort, wenn keine Änderungen gemerkt
+    /// werden.</summary>
     procedure TryEmit;
   public
+    /// <summary>Merkt die Dienste der IDE.</summary>
     constructor Create(const AServices: TAtlasSlowBuildServices);
     /// <summary>Ein Build war langsamer als der Median der Vergleichsbuilds.</summary>
     procedure Slow(const ABuild: TAtlasBuildRecord; const AVerdict: TAtlasSlowBuildVerdict);

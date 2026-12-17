@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.RuntimeFiles.View;
-
-// „Laufzeitdateien ermitteln“ (#573), Kern ohne VCL und Open Tools API: liest die Antwort von
-// atlas.server.runtimeFiles, baut die Argumente, die Liste für die Zwischenablage und den Kopierplan.
+﻿/// <summary>Kern von „Laufzeitdateien ermitteln“ ohne VCL und Open Tools API: Antwort lesen, Argumente, Liste und
+/// Kopierplan.</summary>
+/// <remarks>
+/// „Laufzeitdateien ermitteln“ (#573), Kern ohne VCL und Open Tools API: liest die Antwort von
+/// atlas.server.runtimeFiles, baut die Argumente, die Liste für die Zwischenablage und den Kopierplan.</remarks>
+unit Atlas.IDE.Build.RuntimeFiles.View;
 
 interface
 
@@ -16,6 +18,7 @@ type
     /// <summary>Antwort von atlas.server.runtimeFiles; False bei null oder unlesbarer Antwort. Es gilt der erste
     /// Eintrag.</summary>
     class function FromJson(const AValue: TJSONValue; out AReport: TAtlasRuntimeReport): Boolean; static;
+    /// <summary>Liest die Antwort AText in AReport; False bei ungültigem JSON.</summary>
     class function FromText(const AText: string; out AReport: TAtlasRuntimeReport): Boolean; static;
     /// <summary>Argumente des Befehls als JSON-Array: Projektdatei, Konfiguration, Plattform.</summary>
     class function Arguments(const AProject, AConfig, APlatform: string): string; static;
@@ -25,6 +28,8 @@ type
       const AExists: TFunc<string, Boolean>): TArray<TAtlasRuntimeCopy>; static;
     /// <summary>Eine Zeile je Datei (Name, Ort, Pfad, Grund) für die Zwischenablage.</summary>
     class function ListText(const AReport: TAtlasRuntimeReport): string; static;
+    /// <summary>Zählt die Dateien in AReport, die fehlen (AMissing) und die im Installationsordner liegen
+    /// (AInstallation).</summary>
     class procedure Counts(const AReport: TAtlasRuntimeReport; out AMissing, AInstallation: Integer); static;
     /// <summary>Kern für die IDE-Seite.</summary>
     class function Logic: TAtlasRuntimeFilesLogic; static;

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
-
-// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Ebene einer Spalte, Schreiben über
-// den Schreibvertrag, Journal der Originalwerte (Verwerfen) und Überlagerung der Serverantwort. Der Server liest
-// die .dproj von der Platte und liefert bis zum Speichern den alten Stand; darum legt die Sitzung über jede
-// Antwort die Werte, die sie über den Vertrag aus der IDE zurückliest.
+﻿/// <summary>Bearbeiten der Projektoptionen ohne Open Tools API und VCL: Ebene einer Spalte, Schreiben, Journal zum
+/// Verwerfen und Überlagerung der Serverantwort.</summary>
+/// <remarks>
+/// Projektoptionen bearbeiten (#3875), Kern ohne Open Tools API und ohne VCL: Ebene einer Spalte, Schreiben über
+/// den Schreibvertrag, Journal der Originalwerte (Verwerfen) und Überlagerung der Serverantwort. Der Server liest
+/// die .dproj von der Platte und liefert bis zum Speichern den alten Stand; darum legt die Sitzung über jede
+/// Antwort die Werte, die sie über den Vertrag aus der IDE zurückliest.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Hosting.Edit;
 
 interface
 
@@ -27,12 +29,16 @@ type
   strict private
     FStore: TAtlasProjectOptionsStore;
     FJournal: TList<TAtlasProjectOptionJournalEntry>;
+    /// <summary>Ist ASite eine Ebene, die die IDE kennt und die sich schreiben lässt?</summary>
     function IsSite(const ASite: TAtlasProjectOptionSite): Boolean;
+    /// <summary>Index des Journaleintrags zu Ebene ASite und Option AOption; -1, wenn es keinen gibt.</summary>
     function IndexOf(const ASite: TAtlasProjectOptionSite; const AOption: string): Integer;
     /// <summary>Originalzustand merken; True, wenn der Eintrag in diesem Aufruf neu angelegt wurde.</summary>
     function Remember(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
     procedure Forget(ANew: Boolean);
+    /// <summary>Streicht die Journaleinträge des Projekts AProject.</summary>
     procedure DropProject(const AProject: string);
+    /// <summary>Index der Zeile der Option AOption in AView; -1, wenn es sie nicht gibt.</summary>
     function FindRow(const AView: TAtlasProjectOptionsView; const AOption: string): Integer;
     /// <summary>Spalte gehört zum Projekt des Eintrags und hat eine Ebene in der IDE.</summary>
     function OverlaysColumn(const ASite: TAtlasProjectOptionSite;
@@ -40,8 +46,11 @@ type
     /// <summary>Eine Zelle mit dem Wert aus der IDE belegen; legt die Zeile bei Bedarf an (ARow).</summary>
     procedure OverlayCell(var AView: TAtlasProjectOptionsView; var ARow: Integer; AColumn: Integer;
       const AEntry: TAtlasProjectOptionJournalEntry);
+    /// <summary>Legt den Wert des Journaleintrags AEntry über die betroffenen Zellen von AView und bestimmt die
+    /// Abweichung der Zeile neu.</summary>
     procedure OverlayEntry(var AView: TAtlasProjectOptionsView; const AEntry: TAtlasProjectOptionJournalEntry);
   public
+    /// <summary>Merkt den Schreibvertrag AStore und legt das leere Journal an.</summary>
     constructor Create(const AStore: TAtlasProjectOptionsStore);
     destructor Destroy; override;
     /// <summary>Ebene, für die die Spalte steht.</summary>
@@ -58,6 +67,7 @@ type
     function ResetValue(const ASite: TAtlasProjectOptionSite; const AOption: string): Boolean;
     /// <summary>Antwort des Servers mit den Werten aus der IDE für alle ungespeicherten Zellen.</summary>
     function Overlay(const AView: TAtlasProjectOptionsView): TAtlasProjectOptionsView;
+    /// <summary>Gibt es ungespeicherte Änderungen?</summary>
     function HasPending: Boolean;
     /// <summary>Projekte mit ungespeicherten Änderungen, ohne Doppelte.</summary>
     function PendingProjects: TArray<string>;

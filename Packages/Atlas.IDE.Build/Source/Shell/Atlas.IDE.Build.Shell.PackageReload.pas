@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.PackageReload;
-
-// Design-Packages nach dem Build neu laden (#534) in der IDE: setzt die Dienste von
-// Atlas.IDE.Build.PackageReload.Hosting.Service mit allem zusammen, was nur die IDE kann (installierte Packages und
-// offene Formulare über die Open Tools API, die Rückfrage, die Meldungsansicht), und trägt einen Teilnehmer an den
-// Compile-Ereignissen ein: Vor dem Build eines installierten Packages entlädt er es (build.reloadPackages), nach
-// dem Ende oder einem Abbruch lädt er es wieder. Nur im Hauptthread.
+﻿/// <summary>Design-Packages nach dem Build neu laden in der IDE: setzt die Dienste zusammen und trägt den Teilnehmer an
+/// den Compile-Ereignissen ein.</summary>
+/// <remarks>
+/// Design-Packages nach dem Build neu laden (#534) in der IDE: setzt die Dienste von
+/// Atlas.IDE.Build.PackageReload.Hosting.Service mit allem zusammen, was nur die IDE kann (installierte Packages und
+/// offene Formulare über die Open Tools API, die Rückfrage, die Meldungsansicht), und trägt einen Teilnehmer an den
+/// Compile-Ereignissen ein: Vor dem Build eines installierten Packages entlädt er es (build.reloadPackages), nach
+/// dem Ende oder einem Abbruch lädt er es wieder. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.PackageReload;
 
 interface
 
@@ -15,6 +17,7 @@ type
     class procedure Start; static;
     /// <summary>Teilnehmer zurücknehmen und entladene Packages wieder laden.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
   end;
 

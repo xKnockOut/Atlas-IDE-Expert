@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Build.PathEditor.Hosting.Dialog;
-
-// Modaler Dialog „Pfad bearbeiten“ (#781), reine VCL, im Code gebaut:
-// - Oben ein Reiter je Ebene (Basis, Konfigurationen, Plattformen bzw. beim Bibliothekspfad die Plattformen der IDE),
-//   darunter die Tabelle der Einträge: Nummer, Text wie gespeichert, aufgelöster Pfad, Zahl der .pas und .dcu/.dcp,
-//   Zustand (vorhanden, fehlt, doppelt, nur .dcu/.dcp, Makro unbekannt, geerbt) und in wie vielen Gegenstücken der
-//   Eintrag steht. Fehlendes steht in der Farbe für Fehler, Doppeltes und Unklares in der Warnfarbe.
-// - Bearbeiten: Hinzufügen per Ordnerauswahl, Alt+↑/↓ oder Ziehen zum Umordnen, Entf, F2, „Relativ machen“, Strg+V
-//   fügt eine ;-getrennte Liste als einzelne Einträge ein, Strg+C kopiert die gewählten Einträge (ohne Auswahl alle).
-//   „In alle Konfigurationen übernehmen“ und „Aus allen entfernen“ gleichen die Ebenen derselben Gruppe ab.
-// - Die Fußzeile fasst vorher/nachher zusammen („2 hinzugefügt, 1 entfernt“). Übernehmen schließt mit mrOk, Abbrechen
-//   und Esc verwerfen alles; geschrieben wird erst nach dem Schließen (Atlas.IDE.Build.PathEditor.Hosting.Service).
-// Die Listen hält TAtlasPathEditor (Kern, ohne VCL); der Dialog zeigt sie nur.
+﻿/// <summary>Modaler Dialog „Pfad bearbeiten“ (VCL, im Code gebaut): ein Reiter je Ebene, Tabelle der Einträge mit
+/// Zustand und Bearbeiten.</summary>
+/// <remarks>
+/// Modaler Dialog „Pfad bearbeiten“ (#781), reine VCL, im Code gebaut:
+/// - Oben ein Reiter je Ebene (Basis, Konfigurationen, Plattformen bzw. beim Bibliothekspfad die Plattformen der IDE),
+///   darunter die Tabelle der Einträge: Nummer, Text wie gespeichert, aufgelöster Pfad, Zahl der .pas und .dcu/.dcp,
+///   Zustand (vorhanden, fehlt, doppelt, nur .dcu/.dcp, Makro unbekannt, geerbt) und in wie vielen Gegenstücken der
+///   Eintrag steht. Fehlendes steht in der Farbe für Fehler, Doppeltes und Unklares in der Warnfarbe.
+/// - Bearbeiten: Hinzufügen per Ordnerauswahl, Alt+↑/↓ oder Ziehen zum Umordnen, Entf, F2, „Relativ machen“, Strg+V
+///   fügt eine ;-getrennte Liste als einzelne Einträge ein, Strg+C kopiert die gewählten Einträge (ohne Auswahl alle).
+///   „In alle Konfigurationen übernehmen“ und „Aus allen entfernen“ gleichen die Ebenen derselben Gruppe ab.
+/// - Die Fußzeile fasst vorher/nachher zusammen („2 hinzugefügt, 1 entfernt“). Übernehmen schließt mit mrOk, Abbrechen
+///   und Esc verwerfen alles; geschrieben wird erst nach dem Schließen (Atlas.IDE.Build.PathEditor.Hosting.Service).
+/// Die Listen hält TAtlasPathEditor (Kern, ohne VCL); der Dialog zeigt sie nur.</remarks>
+unit Atlas.IDE.Build.PathEditor.Hosting.Dialog;
 
 interface
 
@@ -41,31 +43,56 @@ type
     FButtons: array[TAtlasPathAction] of TButton;
     FSummary: TAtlasNoteLabel;
     FRows: TAtlasPathRows;
+    /// <summary>Legt die Reiter der Ebenen in AParent an.</summary>
     procedure BuildTabs(AParent: TWinControl);
+    /// <summary>Legt die Tabelle der Einträge in AParent an (Mehrfachauswahl, Ziehen zum Umordnen).</summary>
     procedure BuildList(AParent: TWinControl);
+    /// <summary>Legt die Schaltflächen der Aktionen in Zeilen an.</summary>
     procedure BuildButtons;
+    /// <summary>Legt in AParent die Schaltfläche ACaption für die Aktion AAction an.</summary>
     procedure NewActionButton(AParent: TWinControl; AAction: TAtlasPathAction; const ACaption: string);
+    /// <summary>Führt die Aktion der gedrückten Schaltfläche aus.</summary>
     procedure ActionClick(Sender: TObject);
+    /// <summary>Reiter gewechselt: zeigt die Einträge der Ebene.</summary>
     procedure TabChanged(Sender: TObject);
+    /// <summary>Auswahl geändert: Schaltflächen neu freischalten.</summary>
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Doppelklick bearbeitet den gewählten Eintrag.</summary>
     procedure ListDoubleClick(Sender: TObject);
+    /// <summary>Lässt das Ziehen nur innerhalb der Tabelle auf einen Eintrag zu.</summary>
     procedure ListDragOver(Sender, ASource: TObject; AX, AY: Integer; AState: TDragState; var AAccept: Boolean);
+    /// <summary>Verschiebt den gewählten Eintrag an die Stelle des Ziels.</summary>
     procedure ListDragDrop(Sender, ASource: TObject; AX, AY: Integer);
+    /// <summary>Färbt fehlende Einträge in der Fehlerfarbe, doppelte und unklare in der Warnfarbe.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; AItem: TListItem; ASubItem: Integer;
       AState: TCustomDrawState; var ADefaultDraw: Boolean);
+    /// <summary>Führt die Aktion zur Taste aus (Entf, F2, Alt+↑/↓, Strg+C, Strg+V …).</summary>
     procedure DialogKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
+    /// <summary>Aktion zur Taste AKey mit AShift in AAction; False, wenn die Taste keine hat.</summary>
     function KeyAction(AKey: Word; AShift: TShiftState; out AAction: TAtlasPathAction): Boolean;
+    /// <summary>Füllt die Tabelle neu und wählt den Eintrag ASelect.</summary>
     procedure Refill(ASelect: Integer);
+    /// <summary>Schaltet die Schaltflächen nach der Auswahl frei.</summary>
     procedure UpdateButtons;
+    /// <summary>Zeigt die Zusammenfassung in der Fußzeile, mit AMessage davor.</summary>
     procedure ShowFooter(const AMessage: string);
+    /// <summary>Index des gewählten Eintrags; -1 ohne Auswahl.</summary>
     function Selected: Integer;
+    /// <summary>Indizes aller gewählten Einträge.</summary>
     function SelectedIndexes: TArray<Integer>;
+    /// <summary>Fügt einen Ordner aus der Ordnerauswahl hinzu.</summary>
     procedure AddEntry;
+    /// <summary>Bearbeitet den Text des gewählten Eintrags in einer Eingabe.</summary>
     procedure EditEntry;
+    /// <summary>Entfernt die gewählten Einträge.</summary>
     procedure RemoveSelected;
+    /// <summary>Fügt die Einträge aus der Zwischenablage hinter dem gewählten ein.</summary>
     procedure PasteEntries;
+    /// <summary>Kopiert die gewählten Einträge (ohne Auswahl alle) in die Zwischenablage.</summary>
     procedure CopyEntries;
+    /// <summary>Übernimmt den gewählten Eintrag in die Gegenstücke der Ebene.</summary>
     procedure ShareEntry;
+    /// <summary>Entfernt den gewählten Eintrag auch aus den Gegenstücken.</summary>
     procedure RemoveEverywhere;
   public
     /// <summary>AEditor bleibt beim Aufrufer; der Dialog ändert seine Listen, bis er schließt.</summary>
@@ -81,6 +108,7 @@ type
     function RowCount: Integer;
     /// <summary>Text der Fußzeile mit der Zusammenfassung.</summary>
     function FooterText: string;
+    /// <summary>Die Rechnung hinter der Tabelle.</summary>
     property Editor: TAtlasPathEditor read FEditor;
   end;
 

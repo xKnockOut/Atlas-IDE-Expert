@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.ProjectOptionSearch.Contract;
-
-// Suche über alle Projektoptionen (#792): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptionSearch.View: Antwort
-// lesen) und der IDE-Seite (Hosting). Die Treffer kommen fertig vom Server (atlas.server.projectOptionSearch): Option
-// mit Anzeigename, Seite in den Projektoptionen und dem wirksamen Wert je Konfiguration und Plattform samt Herkunft;
-// das Plugin kennt weder den Katalog noch die Projektdateien.
+﻿/// <summary>Vertrag der Suche über alle Projektoptionen zwischen Kern und IDE-Seite: Treffer, Ergebnis, Logik und
+/// Dienste.</summary>
+/// <remarks>
+/// Suche über alle Projektoptionen (#792): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptionSearch.View: Antwort
+/// lesen) und der IDE-Seite (Hosting). Die Treffer kommen fertig vom Server (atlas.server.projectOptionSearch): Option
+/// mit Anzeigename, Seite in den Projektoptionen und dem wirksamen Wert je Konfiguration und Plattform samt Herkunft;
+/// das Plugin kennt weder den Katalog noch die Projektdateien.</remarks>
+unit Atlas.IDE.Build.ProjectOptionSearch.Contract;
 
 interface
 

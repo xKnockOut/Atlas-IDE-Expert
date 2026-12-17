@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Build.Shell.Twin;
-
-// Bau-Zwilling (#2303) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Twin.Hosting.Service) mit allem zusammen, was nur
-// die IDE und Windows können: das Skript Tools\Build-Ide.ps1 als eigener Prozess (stdout in eine temporäre Datei, ein
-// Zeitgeber fragt ab, ob er fertig ist), das Beenden des eigenen Prozessbaums (taskkill /T auf die Prozessnummer des
-// Skripts, nie eine andere IDE), das Statusfeld und das Ergebnisfenster. Nur im Hauptthread.
-// Auslöser commit und idle (build.twin.trigger): Ein zweiter Zeitgeber fragt alle cAutoPollMs den Stand (Marke der
-// Arbeitskopie aus .git bzw. .svn, Zahl der Speichervorgänge, Zeit seit der letzten Eingabe, eigener Build oder
-// Debugger) und lässt TAtlasTwinAuto entscheiden; ein automatischer Lauf öffnet am Ende kein Fenster, nur das
-// Statusfeld zeigt das Ergebnis.
+﻿/// <summary>Bau-Zwilling in der IDE: setzt den Ablauf aus Skriptprozess, Beenden, Statusfeld, Ergebnisfenster und
+/// Auslösern zusammen.</summary>
+/// <remarks>
+/// Bau-Zwilling (#2303) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Twin.Hosting.Service) mit allem zusammen, was nur
+/// die IDE und Windows können: das Skript Tools\Build-Ide.ps1 als eigener Prozess (stdout in eine temporäre Datei, ein
+/// Zeitgeber fragt ab, ob er fertig ist), das Beenden des eigenen Prozessbaums (taskkill /T auf die Prozessnummer des
+/// Skripts, nie eine andere IDE), das Statusfeld und das Ergebnisfenster. Nur im Hauptthread.
+/// Auslöser commit und idle (build.twin.trigger): Ein zweiter Zeitgeber fragt alle cAutoPollMs den Stand (Marke der
+/// Arbeitskopie aus .git bzw. .svn, Zahl der Speichervorgänge, Zeit seit der letzten Eingabe, eigener Build oder
+/// Debugger) und lässt TAtlasTwinAuto entscheiden; ein automatischer Lauf öffnet am Ende kein Fenster, nur das
+/// Statusfeld zeigt das Ergebnis.</remarks>
+unit Atlas.IDE.Build.Shell.Twin;
 
 interface
 
@@ -20,6 +22,7 @@ type
     class procedure Start; static;
     /// <summary>Lauf, Prozess, Zeitgeber und Statusfeld weg.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Bau-Zwilling angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Eine Datei wurde gespeichert (Auslöser idle).</summary>
     class procedure FileSaved; static;

@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.ProjectParts;
-
-// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790,
-// #792, #781, #2624, #572, #574): Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
-// Stückliste (Components), Optionssuche, Pfad-Editor, Suchpfad-Doktor, Bedingte Symbole, Versionsinfo und veraltete
-// Versionszweige. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe
-// (nicht Minimal), die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw.
-// build.componentsWindow an ist. Die Composition fügt die Teile ihrer eigenen an.
+﻿/// <summary>Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt.</summary>
+/// <remarks>
+/// Teile des Moduls Build-Werkzeuge für die Befehle auf Abruf rund um das Projekt (#525, #561, #573, #559, #790,
+/// #792, #781, #2624, #572, #574): Projektoptionen, Projektänderungen, Laufzeitdateien, Größe der exe,
+/// Stückliste (Components), Optionssuche, Pfad-Editor, Suchpfad-Doktor, Bedingte Symbole, Versionsinfo und veraltete
+/// Versionszweige. Keiner hat einen Zeitgeber, jeder meldet nur seine Dienste an; gewollt sind sie ab der Stufe Safe
+/// (nicht Minimal), die Versionsinfo und die Stückliste zusätzlich, solange dialogs.versionInfo bzw.
+/// build.componentsWindow an ist. Die Composition fügt die Teile ihrer eigenen an.</remarks>
+unit Atlas.IDE.Build.Shell.ProjectParts;
 
 interface
 
@@ -30,7 +31,9 @@ type
     class function AffectedStarted: Boolean; static;
     /// <summary>Befehl „Betroffene Projekte der Gruppe bauen“.</summary>
     class procedure RunAffected; static;
+    /// <summary>Ist das Merken des Stands angemeldet?</summary>
     class function SnapshotsStarted: Boolean; static;
+    /// <summary>Zeigt das Fenster der gemerkten Stände.</summary>
     class procedure RunSnapshots; static;
     /// <summary>Läuft der Teil Optionssuche (#792)?</summary>
     class function SearchStarted: Boolean; static;
@@ -40,7 +43,9 @@ type
     class function ConditionalSymbolsStarted: Boolean; static;
     /// <summary>Befehl „Bedingte Symbole“.</summary>
     class procedure ShowConditionalSymbols; static;
+    /// <summary>Ist „Veraltete Versionszweige auflösen“ angemeldet?</summary>
     class function ObsoleteBranchesStarted: Boolean; static;
+    /// <summary>Löst die veralteten Versionszweige des aktiven Projekts auf.</summary>
     class procedure ShowObsoleteBranches; static;
     /// <summary>Läuft der Teil Suchpfad-Doktor (#2624)?</summary>
     class function UnitSourcesStarted: Boolean; static;

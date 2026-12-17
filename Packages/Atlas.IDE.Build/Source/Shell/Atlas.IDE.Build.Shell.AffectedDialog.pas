@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.Shell.AffectedDialog;
-
-// Auswahl der zu bauenden Projekte (#565): eine Liste mit Häkchen und dem Grund je Projekt, alle vorgewählt, in der
-// Bau-Reihenfolge des Servers (Packages zuerst). Aufbau wie die Modulauswahl des Updates: Text, Liste, Knöpfe.
+﻿/// <summary>Auswahl der zu bauenden Projekte von „Betroffene bauen“: Liste mit Häkchen und Grund je Projekt.</summary>
+/// <remarks>
+/// Auswahl der zu bauenden Projekte (#565): eine Liste mit Häkchen und dem Grund je Projekt, alle vorgewählt, in der
+/// Bau-Reihenfolge des Servers (Packages zuerst). Aufbau wie die Modulauswahl des Updates: Text, Liste, Knöpfe.
+/// </remarks>
+unit Atlas.IDE.Build.Shell.AffectedDialog;
 
 interface
 
@@ -22,11 +24,13 @@ type
     FCancel: TButton;
     FProjects: TArray<TAtlasAffectedProject>;
   public
+    /// <summary>Baut die Auswahl mit den Projekten AProjects, alle vorgewählt.</summary>
     constructor CreateSelection(AOwner: TComponent; const AProjects: TArray<TAtlasAffectedProject>);
     /// <summary>Liste füllen (braucht ein Fenster); Choose ruft es vor dem Zeigen.</summary>
     procedure Fill;
     /// <summary>Dateien der gewählten Projekte in der Reihenfolge der Liste.</summary>
     function Chosen: TArray<string>;
+    /// <summary>Liste der Projekte mit Häkchen.</summary>
     property List: TCheckListBox read FList;
     /// <summary>Modal fragen; leer bei Abbrechen oder ohne Auswahl.</summary>
     class function Choose(const AProjects: TArray<TAtlasAffectedProject>): TArray<string>; static;

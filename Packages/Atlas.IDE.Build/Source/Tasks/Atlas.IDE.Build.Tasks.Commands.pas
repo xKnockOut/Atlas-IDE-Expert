@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Build.Tasks.Commands;
-
-// Befehlszeile einer Projektaufgabe (#900), ohne Betriebssystem prüfbar:
-// - FindProgram: mit Pfad gegen den Arbeitsordner, sonst im Arbeitsordner und
-//   in PATH, jeweils auch mit den Endungen aus PATHEXT. Ohne Treffer ''.
-// - MergeEnvironment: Umgebung des Plugins, darüber env der Aufgabe (Namen
-//   ohne Groß-/Kleinschreibung).
-// - BuildCommandLine nach den Regeln von CommandLineToArgvW
-//   (TTextCommandLine); .bat und .cmd laufen über cmd.exe /d /s /c.
-// Den Prozess selbst startet Atlas.IDE.Build.Tasks.Providers.Process.
+﻿/// <summary>Befehlszeile einer Projektaufgabe ohne Betriebssystem: Programm finden, Umgebung zusammenführen,
+/// Befehlszeile bauen.</summary>
+/// <remarks>
+/// Befehlszeile einer Projektaufgabe (#900), ohne Betriebssystem prüfbar:
+/// - FindProgram: mit Pfad gegen den Arbeitsordner, sonst im Arbeitsordner und
+///   in PATH, jeweils auch mit den Endungen aus PATHEXT. Ohne Treffer ''.
+/// - MergeEnvironment: Umgebung des Plugins, darüber env der Aufgabe (Namen
+///   ohne Groß-/Kleinschreibung).
+/// - BuildCommandLine nach den Regeln von CommandLineToArgvW
+///   (TTextCommandLine); .bat und .cmd laufen über cmd.exe /d /s /c.
+/// Den Prozess selbst startet Atlas.IDE.Build.Tasks.Providers.Process.</remarks>
+unit Atlas.IDE.Build.Tasks.Commands;
 
 interface
 

@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Build.CompilerSwitches.View;
-
-// Fenster „Compiler-Schalter“ (#558), Kern ohne VCL und Open Tools API:
-//   - TAtlasCompilerSwitchReader liest die Antwort von atlas/compilerSwitches
-//     (Lsp.CompilerSwitches) in Zeilen je Abschnitt: Schalter
-//     (R, Q, O, C, I, A, D, L), Hinweise und Warnungen (HINTS, WARNINGS, einzelne
-//     Warnungen), bedingte Symbole und Ziel (Plattform, Konfiguration).
-//   - Je Zeile Wert, Stand der .dproj, Abweichung und Herkunft; mit Datei und
-//     Zeile springt ein Doppelklick zur Direktive, mit Projektoption öffnet er
-//     die Projektoptionen.
-//   - TAtlasSwitchFollow entprellt die Cursorbewegung: Erst DelayMs nach der
-//     letzten Änderung von Datei, Zeile oder Spalte fragt Atlas den Server.
+﻿/// <summary>Kern des Fensters „Compiler-Schalter“ ohne VCL und Open Tools API: Antwort von atlas/compilerSwitches lesen
+/// und Cursorbewegungen entprellen.</summary>
+/// <remarks>
+/// Fenster „Compiler-Schalter“ (#558), Kern ohne VCL und Open Tools API:
+///   - TAtlasCompilerSwitchReader liest die Antwort von atlas/compilerSwitches
+///     (Lsp.CompilerSwitches) in Zeilen je Abschnitt: Schalter
+///     (R, Q, O, C, I, A, D, L), Hinweise und Warnungen (HINTS, WARNINGS, einzelne
+///     Warnungen), bedingte Symbole und Ziel (Plattform, Konfiguration).
+///   - Je Zeile Wert, Stand der .dproj, Abweichung und Herkunft; mit Datei und
+///     Zeile springt ein Doppelklick zur Direktive, mit Projektoption öffnet er
+///     die Projektoptionen.
+///   - TAtlasSwitchFollow entprellt die Cursorbewegung: Erst DelayMs nach der
+///     letzten Änderung von Datei, Zeile oder Spalte fragt Atlas den Server.</remarks>
+unit Atlas.IDE.Build.CompilerSwitches.View;
 
 interface
 
@@ -39,10 +41,14 @@ type
     FChangedAt: UInt64;
     FPending: Boolean;
     FImmediate: Boolean;
+    /// <inheritdoc/>
     function GetFileName: string;
+    /// <inheritdoc/>
     function GetLine: Integer;
+    /// <inheritdoc/>
     function GetCharacter: Integer;
   public
+    /// <summary>Legt die Entprellung ohne Position an (Zeile und Spalte -1).</summary>
     constructor Create;
     /// <inheritdoc/>
     function Moved(const AFileName: string; ALine, ACharacter: Integer; ANow: UInt64): Boolean;
@@ -50,8 +56,11 @@ type
     function Due(ANow: UInt64): Boolean;
     /// <inheritdoc/>
     procedure Invalidate;
+    /// <inheritdoc/>
     property FileName: string read GetFileName;
+    /// <inheritdoc/>
     property Line: Integer read GetLine;
+    /// <inheritdoc/>
     property Character: Integer read GetCharacter;
   end;
 

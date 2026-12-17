@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Build.Twin.Hosting.Auto;
-
-// Auslöser des Bau-Zwillings (#2303, build.twin.trigger), ohne VCL, Open Tools API und Prozesse: Die Shell fragt im
-// Takt Poll mit dem Stand der IDE, Poll sagt, ob der Zwilling jetzt (neu) bauen soll.
-// - manual: nie; nur der Befehl „Bau-Zwilling starten“.
-// - commit: wenn sich der Stand der Arbeitskopie (Marke aus .git bzw. .svn: Commit, Pull, Wechsel des Branchs)
-//   geändert hat. Ohne Arbeitskopie (Marke leer) nie.
-// - idle: wenn seit dem letzten Lauf gespeichert oder committet wurde und die letzte Eingabe mindestens die
-//   Ruhezeit zurückliegt.
-// Der erste Takt merkt sich nur den Stand: Der Start der IDE baut nicht. Läuft in der eigenen IDE ein Build oder der
-// Debugger, wartet der Auslöser (der Stand gilt dann als noch nicht gebaut). Jeder Stand löst höchstens einmal aus;
-// läuft beim nächsten Auslösen noch ein Lauf, bricht der Dienst ihn ab und beginnt neu (TAtlasTwinService.Retrigger).
+﻿/// <summary>Auslöser des Bau-Zwillings ohne VCL, Open Tools API und Prozesse.</summary>
+/// <remarks>
+/// Auslöser des Bau-Zwillings (#2303, build.twin.trigger), ohne VCL, Open Tools API und Prozesse: Die Shell fragt im
+/// Takt Poll mit dem Stand der IDE, Poll sagt, ob der Zwilling jetzt (neu) bauen soll.
+/// - manual: nie; nur der Befehl „Bau-Zwilling starten“.
+/// - commit: wenn sich der Stand der Arbeitskopie (Marke aus .git bzw. .svn: Commit, Pull, Wechsel des Branchs)
+///   geändert hat. Ohne Arbeitskopie (Marke leer) nie.
+/// - idle: wenn seit dem letzten Lauf gespeichert oder committet wurde und die letzte Eingabe mindestens die
+///   Ruhezeit zurückliegt.
+/// Der erste Takt merkt sich nur den Stand: Der Start der IDE baut nicht. Läuft in der eigenen IDE ein Build oder der
+/// Debugger, wartet der Auslöser (der Stand gilt dann als noch nicht gebaut). Jeder Stand löst höchstens einmal aus;
+/// läuft beim nächsten Auslösen noch ein Lauf, bricht der Dienst ihn ab und beginnt neu (TAtlasTwinService.Retrigger).
+/// </remarks>
+unit Atlas.IDE.Build.Twin.Hosting.Auto;
 
 interface
 
@@ -36,6 +38,7 @@ type
     FQuietMs: Cardinal;
     FKey: string;
     FKnown: Boolean;
+    /// <summary>Schlüssel des Stands AState: Marke der Arbeitskopie, bei idle mit Zahl der Speichervorgänge.</summary>
     function KeyOf(const AState: TAtlasTwinAutoState): string;
   public
     /// <summary>AQuietMs: Ruhezeit für idle.</summary>

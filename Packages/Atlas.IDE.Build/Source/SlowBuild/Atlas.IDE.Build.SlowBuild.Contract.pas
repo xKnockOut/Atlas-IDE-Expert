@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.SlowBuild.Contract;
-
-// Vertrag von „Build-Dauer im Blick behalten“ (#570): was der Ablauf von der IDE braucht, als Methodenreferenzen.
-// Die Bewertung selbst ist reine Rechnung (Atlas.Plugin.Build.SlowBuild); der Ablauf verbindet das Urteil des
-// Meldungsverlaufs (#518) mit den Quelltextänderungen aus den Schnappschüssen (#555) zu einer Meldung.
+﻿/// <summary>Vertrag von „Build-Dauer im Blick behalten“: Änderungen, Delta und Dienste als
+/// Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag von „Build-Dauer im Blick behalten“ (#570): was der Ablauf von der IDE braucht, als Methodenreferenzen.
+/// Die Bewertung selbst ist reine Rechnung (Atlas.Plugin.Build.SlowBuild); der Ablauf verbindet das Urteil des
+/// Meldungsverlaufs (#518) mit den Quelltextänderungen aus den Schnappschüssen (#555) zu einer Meldung.</remarks>
+unit Atlas.IDE.Build.SlowBuild.Contract;
 
 interface
 

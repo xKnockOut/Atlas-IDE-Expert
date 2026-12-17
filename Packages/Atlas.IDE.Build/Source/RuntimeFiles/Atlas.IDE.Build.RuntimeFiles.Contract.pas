@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Build.RuntimeFiles.Contract;
-
-// „Laufzeitdateien ermitteln“ (#573): Vertrag zwischen dem Kern (Atlas.IDE.Build.RuntimeFiles.View: Antwort lesen,
-// Argumente bauen, Liste und Kopierplan) und der IDE-Seite (Hosting). Welche Dateien ein Programm zur Laufzeit
-// braucht und wo sie liegen, ermittelt der Server (atlas.server.runtimeFiles); das Plugin liest nur die Antwort.
+﻿/// <summary>Vertrag von „Laufzeitdateien ermitteln“ zwischen Kern und IDE-Seite: Bericht, Kopierplan, Logik und
+/// Dienste.</summary>
+/// <remarks>
+/// „Laufzeitdateien ermitteln“ (#573): Vertrag zwischen dem Kern (Atlas.IDE.Build.RuntimeFiles.View: Antwort lesen,
+/// Argumente bauen, Liste und Kopierplan) und der IDE-Seite (Hosting). Welche Dateien ein Programm zur Laufzeit
+/// braucht und wo sie liegen, ermittelt der Server (atlas.server.runtimeFiles); das Plugin liest nur die Antwort.
+/// </remarks>
+unit Atlas.IDE.Build.RuntimeFiles.Contract;
 
 interface
 

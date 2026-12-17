@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Build.Components.Hosting.Dialog;
-
-// Modaler Dialog „Angaben ergänzen“ (#3618), reine VCL, im Code gebaut:
-// - Ordner (nur lesbar), Name, Version, Lizenz (SPDX), Lieferant, Package-URL und „Speichern in“ (Projekt oder alle
-//   Projekte).
-// - „Speichern“ reicht die Eingaben über OnSave an die IDE-Schicht; der Server prüft die Lizenz (SPDX), die IDE-Schicht
-//   schreibt die atlas.json. Bei einem Fehler bleibt der Dialog offen und zeigt die Meldung, bei einer Lizenz mit
-//   Vorschlag („Meinten Sie MIT?“); bei Erfolg schließt er.
-// - Während des Speicherns sind die Eingaben und das Schließen gesperrt, damit die Antwort nie ins Leere läuft.
+﻿/// <summary>Modaler Dialog „Angaben ergänzen“ des Fensters „Atlas Components“ (VCL, im Code gebaut).</summary>
+/// <remarks>
+/// Modaler Dialog „Angaben ergänzen“ (#3618), reine VCL, im Code gebaut:
+/// - Ordner (nur lesbar), Name, Version, Lizenz (SPDX), Lieferant, Package-URL und „Speichern in“ (Projekt oder alle
+///   Projekte).
+/// - „Speichern“ reicht die Eingaben über OnSave an die IDE-Schicht; der Server prüft die Lizenz (SPDX), die
+///   IDE-Schicht schreibt die atlas.json. Bei einem Fehler bleibt der Dialog offen und zeigt die Meldung, bei einer
+///   Lizenz mit Vorschlag („Meinten Sie MIT?“); bei Erfolg schließt er.
+/// - Während des Speicherns sind die Eingaben und das Schließen gesperrt, damit die Antwort nie ins Leere läuft.
+/// </remarks>
+unit Atlas.IDE.Build.Components.Hosting.Dialog;
 
 interface
 
@@ -37,15 +39,26 @@ type
     FCancel: TButton;
     FBusy: Boolean;
     FOnSave: TAtlasComponentsSaveRequest;
+    /// <summary>Fügt eine Zeile mit Beschriftung ACaption und dem Steuerelement AControl hinzu und gibt AControl
+    /// zurück.</summary>
     function AddField(const ACaption: string; AControl: TWinControl): TWinControl;
+    /// <summary>Fügt ein Eingabefeld mit Beschriftung ACaption und Text AText hinzu, auf Wunsch nur lesbar.</summary>
     function AddEdit(const ACaption, AText: string; AReadOnly: Boolean): TEdit;
+    /// <summary>Baut die Eingabefelder aus ADetails; „Speichern in“ bietet das Projekt nur mit AHasProject
+    /// an.</summary>
     procedure BuildFields(const ADetails: TAtlasComponentDetails; AHasProject: Boolean);
+    /// <summary>Sperrt oder entsperrt die Schaltflächen, solange gespeichert wird.</summary>
     procedure SetBusy(AValue: Boolean);
+    /// <summary>„Speichern“: reicht die Eingaben weiter.</summary>
     procedure SaveClick(Sender: TObject);
+    /// <summary>Ergebnis des Speicherns: schließt den Dialog bei Erfolg, sonst zeigt er den Fehler.</summary>
     procedure SaveDone(const AOutcome: TAtlasComponentsSaveOutcome);
+    /// <summary>Zeigt den Fehler aus AOutcome, bei einer Lizenz mit Vorschlag die Frage „Meinten Sie …?“.</summary>
     procedure ShowFailure(const AOutcome: TAtlasComponentsSaveOutcome);
+    /// <summary>Lässt das Schließen nicht zu, solange gespeichert wird.</summary>
     procedure HandleCloseQuery(Sender: TObject; var ACanClose: Boolean);
   public
+    /// <summary>Baut den Dialog mit den Angaben ADetails.</summary>
     constructor CreateDialog(AOwner: TComponent; const ADetails: TAtlasComponentDetails; AHasProject: Boolean);
     /// <summary>Die Eingaben als Angaben (InProject nach „Speichern in“).</summary>
     function Details: TAtlasComponentDetails;
@@ -55,7 +68,9 @@ type
     procedure SetInput(const AName, AVersion, ALicense, ASupplier, APurl: string);
     /// <summary>Meldung unter den Feldern.</summary>
     function NoteText: string;
+    /// <summary>Wird gerade gespeichert?</summary>
     property Busy: Boolean read FBusy;
+    /// <summary>Reicht die Eingaben zum Speichern an die IDE-Schicht.</summary>
     property OnSave: TAtlasComponentsSaveRequest read FOnSave write FOnSave;
   end;
 

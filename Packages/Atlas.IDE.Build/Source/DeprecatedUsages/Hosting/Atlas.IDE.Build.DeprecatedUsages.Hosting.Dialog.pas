@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Build.DeprecatedUsages.Hosting.Dialog;
-
-// Modaler Dialog „Veraltete Aufrufe“ (#568), reine VCL, im Code gebaut:
-// - Oben die Gruppen (ein veraltetes Symbol mit Zahl der Verwendungen, Ersatz und Zustand), darunter die Stellen der
-//   gewählten Gruppe mit Datei, Zeile und Quelle (Index oder Build).
-// - „Alle ersetzen …“ gibt es nur bei einer Gruppe mit eindeutigem Ersatz; der Dialog ruft OnReplace (Vorschau und
-//   Anwenden in der IDE). Gelingt es, schließt er sich (ReplacedAny), weil sich die Stellen verschoben haben; der
-//   Dienst prüft dann neu. Ein Nein in der Vorschau oder ein Fehler lässt ihn offen und zeigt den Ausgang.
-// - „Zur Stelle“ (auch Doppelklick) springt über OnJump zur gewählten Verwendung.
-// Gruppen und Änderungen holt der Server (atlas.server.deprecatedUsages); der Dialog ändert nichts selbst.
+﻿/// <summary>Modaler Dialog „Veraltete Aufrufe“ (VCL, im Code gebaut): Gruppen je veraltetem Symbol, ihre Stellen,
+/// Springen und „Alle ersetzen …“.</summary>
+/// <remarks>
+/// Modaler Dialog „Veraltete Aufrufe“ (#568), reine VCL, im Code gebaut:
+/// - Oben die Gruppen (ein veraltetes Symbol mit Zahl der Verwendungen, Ersatz und Zustand), darunter die Stellen der
+///   gewählten Gruppe mit Datei, Zeile und Quelle (Index oder Build).
+/// - „Alle ersetzen …“ gibt es nur bei einer Gruppe mit eindeutigem Ersatz; der Dialog ruft OnReplace (Vorschau und
+///   Anwenden in der IDE). Gelingt es, schließt er sich (ReplacedAny), weil sich die Stellen verschoben haben; der
+///   Dienst prüft dann neu. Ein Nein in der Vorschau oder ein Fehler lässt ihn offen und zeigt den Ausgang.
+/// - „Zur Stelle“ (auch Doppelklick) springt über OnJump zur gewählten Verwendung.
+/// Gruppen und Änderungen holt der Server (atlas.server.deprecatedUsages); der Dialog ändert nichts selbst.</remarks>
+unit Atlas.IDE.Build.DeprecatedUsages.Hosting.Dialog;
 
 interface
 
@@ -35,17 +37,28 @@ type
     FNote: TAtlasNoteLabel;
     FReplace: TButton;
     FJump: TButton;
+    /// <summary>Legt die Spalten der Gruppenliste an und füllt sie mit den Gruppen der Antwort.</summary>
     procedure FillGroups;
+    /// <summary>Füllt die Stellen der gewählten Gruppe (Spalten beim ersten Mal).</summary>
     procedure FillUsages;
+    /// <summary>Schaltet „Alle ersetzen …“ und „Zur Stelle“ nach der Auswahl frei.</summary>
     procedure UpdateButtons;
+    /// <summary>Index der gewählten Gruppe; -1 ohne Auswahl.</summary>
     function SelectedGroup: Integer;
+    /// <summary>Index der gewählten Stelle; -1 ohne Auswahl.</summary>
     function SelectedUsage: Integer;
+    /// <summary>Gruppe gewählt: zeigt ihre Stellen.</summary>
     procedure GroupSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Stelle gewählt: Schaltflächen neu freischalten.</summary>
     procedure UsageSelected(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Doppelklick auf eine Stelle springt dorthin.</summary>
     procedure UsageDoubleClick(Sender: TObject);
+    /// <summary>Ersetzt alle Verwendungen der gewählten Gruppe.</summary>
     procedure ReplaceClick(Sender: TObject);
+    /// <summary>Springt zur gewählten Stelle.</summary>
     procedure JumpClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog für das Projekt AProjectName mit der Antwort AAnswer.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjectName: string; const AAnswer: TAtlasDeprecatedAnswer);
     /// <summary>Gruppe AIndex wählen; die Stellen darunter folgen.</summary>
     procedure SelectGroup(AIndex: Integer);
@@ -63,8 +76,11 @@ type
     function UsageRowCount: Integer;
     /// <summary>Eine Gruppe wurde ersetzt; die Antwort ist veraltet und der Dialog hat sich geschlossen.</summary>
     property ReplacedAny: Boolean read FReplacedAny;
+    /// <summary>Die gezeigte Antwort des Servers.</summary>
     property Answer: TAtlasDeprecatedAnswer read FAnswer;
+    /// <summary>Vorschau und Ersetzen einer Gruppe in der IDE.</summary>
     property OnReplace: TAtlasDeprecatedReplace read FOnReplace write FOnReplace;
+    /// <summary>Springt zu Datei, Zeile und Spalte einer Stelle.</summary>
     property OnJump: TAtlasDeprecatedJump read FOnJump write FOnJump;
   end;
 

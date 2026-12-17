@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.Shell.TaskSaves;
-
-// Aufgaben nach dem Speichern (#2299) in der IDE: setzt TAtlasTaskSaveRuns (Atlas.IDE.Build.Tasks.SaveTrigger) mit
-// dem zusammen, was nur die IDE und der Läufer wissen: Schalter (taskRunner.enabled, taskRunner.runOnSave), ob
-// ein Build, der Debugger oder eine Compilerprüfung läuft, die Aufgaben und das Projekt des aktiven Projekts und
-// der Start über den Läufer mit dem Auslöser. FileSaved kommt vom Speicherereignis von Base
-// (IAtlasFollowsSaves des Moduls), Poll vom Takt der Shell (Atlas.IDE.Build.Tasks.Hosting.Ticker), Discard von
-// „Alle Aufgaben abbrechen“. Nur im Hauptthread.
+﻿/// <summary>Aufgaben nach dem Speichern in der IDE: setzt den Ablauf aus Schaltern, Zustand der IDE, Aufgaben und
+/// Läufer zusammen.</summary>
+/// <remarks>
+/// Aufgaben nach dem Speichern (#2299) in der IDE: setzt TAtlasTaskSaveRuns (Atlas.IDE.Build.Tasks.SaveTrigger) mit
+/// dem zusammen, was nur die IDE und der Läufer wissen: Schalter (taskRunner.enabled, taskRunner.runOnSave), ob
+/// ein Build, der Debugger oder eine Compilerprüfung läuft, die Aufgaben und das Projekt des aktiven Projekts und
+/// der Start über den Läufer mit dem Auslöser. FileSaved kommt vom Speicherereignis von Base
+/// (IAtlasFollowsSaves des Moduls), Poll vom Takt der Shell (Atlas.IDE.Build.Tasks.Hosting.Ticker), Discard von
+/// „Alle Aufgaben abbrechen“. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.TaskSaves;
 
 interface
 
@@ -19,6 +21,7 @@ type
     /// <summary>Anlegen; AGetRunner liefert den Läufer (nil, solange der Teil Tasks nicht läuft), ASay eine leise
     /// Meldung in der Meldungsansicht.</summary>
     class procedure Start(const AGetRunner: TFunc<TAtlasTaskRunner>; const ASay: TProc<string>); static;
+    /// <summary>Gibt den Ablauf frei.</summary>
     class procedure Stop; static;
     /// <summary>Datei gespeichert: Aufgaben mit runOn "save" vormerken.</summary>
     class procedure FileSaved(const AFileName: string); static;

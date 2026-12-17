@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Contract;
-
-// Fenster „Projektoptionen“ (#525): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptions.View: Antwort lesen,
-// filtern, Texte der Zellen) und der IDE-Seite (Hosting). Die Tabelle kommt fertig vom Server
-// (atlas.server.projectOptions): eine Zeile je Option, eine Spalte je Konfiguration und Plattform; das Plugin
-// liest die Projektdateien nicht selbst.
+﻿/// <summary>Vertrag des Fensters „Projektoptionen“ zwischen Kern und IDE-Seite: Tabelle, Ebenen, Schreibvertrag und
+/// Dienste.</summary>
+/// <remarks>
+/// Fenster „Projektoptionen“ (#525): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectOptions.View: Antwort lesen,
+/// filtern, Texte der Zellen) und der IDE-Seite (Hosting). Die Tabelle kommt fertig vom Server
+/// (atlas.server.projectOptions): eine Zeile je Option, eine Spalte je Konfiguration und Plattform; das Plugin
+/// liest die Projektdateien nicht selbst.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Contract;
 
 interface
 

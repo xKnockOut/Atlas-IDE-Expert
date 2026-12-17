@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.UnitSources;
-
-// Suchpfad-Doktor (#2624) in der IDE: setzt die Dienste des Fensters „Suchpfad-Doktor“
-// (Atlas.IDE.Build.UnitSources.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt, den Ordner im
-// Explorer, den Suchpfad des Projekts über die Projektoptionen der IDE (rückgängig machbar; Makros je Ebene wie der
-// Pfad-Editor), das Löschen einer .dcu und die Meldungsansicht. Nur im Hauptthread.
+﻿/// <summary>Suchpfad-Doktor in der IDE: setzt die Dienste aus Serverbefehl, Projekt, Explorer, Suchpfad und Löschen
+/// zusammen.</summary>
+/// <remarks>
+/// Suchpfad-Doktor (#2624) in der IDE: setzt die Dienste des Fensters „Suchpfad-Doktor“
+/// (Atlas.IDE.Build.UnitSources.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (nebenläufig zu anderen Befehlen, gebunden an den Scope des Moduls), das aktive Projekt, den Ordner im
+/// Explorer, den Suchpfad des Projekts über die Projektoptionen der IDE (rückgängig machbar; Makros je Ebene wie der
+/// Pfad-Editor), das Löschen einer .dcu und die Meldungsansicht. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.UnitSources;
 
 interface
 
@@ -18,6 +20,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Dienste zurücknehmen; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Suchpfad-Doktor …“.</summary>
     class procedure Show; static;

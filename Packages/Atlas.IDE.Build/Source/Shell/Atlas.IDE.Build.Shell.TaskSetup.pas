@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Build.Shell.TaskSetup;
-
-// Projektaufgaben einrichten (#2298) in der IDE: verbindet den Kern (Atlas.IDE.Build.Tasks.Setup.*, ohne VCL) mit der
-// Platte, der Projektgruppe der IDE und dem Dialog (Atlas.IDE.Build.Tasks.Hosting.SetupDialog).
-// - Offered: Gibt es für das Projekt noch keine Aufgabe, die Suche aber Vorschläge? Die Willkommensseite fragt bei
-//   jedem Neuaufbau; die Antwort bleibt je Projekt 30 Sekunden stehen, damit nicht jedes Mal Ordner und
-//   CI-Dateien gelesen werden, und gilt nur bei taskRunner.suggestSetup.
-// - Run: Dialog zeigen, die gewählten Aufgaben in die atlas.json schreiben und das Ergebnis in der Meldungsansicht
-//   (Gruppe Atlas) melden.
-// Geschrieben wird in der Kodierung der vorhandenen Datei (BOM, UTF-16, ANSI wie sie ist); eine neue atlas.json ist
-// UTF-8 ohne BOM. Nur im Hauptthread.
+﻿/// <summary>Projektaufgaben einrichten in der IDE: verbindet den Kern mit Platte, Projektgruppe und Dialog.</summary>
+/// <remarks>
+/// Projektaufgaben einrichten (#2298) in der IDE: verbindet den Kern (Atlas.IDE.Build.Tasks.Setup.*, ohne VCL) mit der
+/// Platte, der Projektgruppe der IDE und dem Dialog (Atlas.IDE.Build.Tasks.Hosting.SetupDialog).
+/// - Offered: Gibt es für das Projekt noch keine Aufgabe, die Suche aber Vorschläge? Die Willkommensseite fragt bei
+///   jedem Neuaufbau; die Antwort bleibt je Projekt 30 Sekunden stehen, damit nicht jedes Mal Ordner und
+///   CI-Dateien gelesen werden, und gilt nur bei taskRunner.suggestSetup.
+/// - Run: Dialog zeigen, die gewählten Aufgaben in die atlas.json schreiben und das Ergebnis in der Meldungsansicht
+///   (Gruppe Atlas) melden.
+/// Geschrieben wird in der Kodierung der vorhandenen Datei (BOM, UTF-16, ANSI wie sie ist); eine neue atlas.json ist
+/// UTF-8 ohne BOM. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.TaskSetup;
 
 interface
 

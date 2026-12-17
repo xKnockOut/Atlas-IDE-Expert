@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.InternalErrors.Hosting.Texts;
-
-// Oberflächentexte der Hilfe bei internen Compilerfehlern (#566) auf Deutsch und Englisch: Dialog, Schritte und
-// Meldungen in der Meldungsansicht. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte der Hilfe bei internen Compilerfehlern auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte der Hilfe bei internen Compilerfehlern (#566) auf Deutsch und Englisch: Dialog, Schritte und
+/// Meldungen in der Meldungsansicht. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+/// </remarks>
+unit Atlas.IDE.Build.InternalErrors.Hosting.Texts;
 
 interface
 
@@ -15,6 +17,7 @@ type
 
   TAtlasInternalStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasInternalTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasInternalTextId; const AArgs: array of const): string; static;

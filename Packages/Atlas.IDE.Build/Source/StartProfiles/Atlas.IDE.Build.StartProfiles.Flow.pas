@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Flow;
-
-// Ablauf der Startprofile (#575) ohne VCL und Open Tools API: Profil setzen,
-// kein Profil (Startoptionen von vorher zurück), gemerktes Profil erneut
-// setzen, aktuelle Startoptionen als persönliches Profil speichern, Inhalt des
-// Statusfelds. Die Startoptionen des Projekts liest und schreibt der Aufrufer
-// über TAtlasStartProfileAccess (in der IDE Atlas.IDE.Build.StartProfiles.Hosting.Service
-// über Atlas.IDE.Base.Platform.StartOptions); die lokale Datei liegt unter
-// Folder (Atlas.Plugin.StartProfiles.Store). Texte bildet der Aufrufer aus dem
-// Ergebnis.
+﻿/// <summary>Ablauf der Startprofile ohne VCL und Open Tools API: Profil setzen, zurücksetzen, speichern und
+/// Statusfeld.</summary>
+/// <remarks>
+/// Ablauf der Startprofile (#575) ohne VCL und Open Tools API: Profil setzen,
+/// kein Profil (Startoptionen von vorher zurück), gemerktes Profil erneut
+/// setzen, aktuelle Startoptionen als persönliches Profil speichern, Inhalt des
+/// Statusfelds. Die Startoptionen des Projekts liest und schreibt der Aufrufer
+/// über TAtlasStartProfileAccess (in der IDE Atlas.IDE.Build.StartProfiles.Hosting.Service
+/// über Atlas.IDE.Base.Platform.StartOptions); die lokale Datei liegt unter
+/// Folder (Atlas.Plugin.StartProfiles.Store). Texte bildet der Aufrufer aus dem
+/// Ergebnis.</remarks>
+unit Atlas.IDE.Build.StartProfiles.Flow;
 
 {$SCOPEDENUMS ON}
 
@@ -65,6 +67,7 @@ type
     Options: TAtlasStartOptions;
     /// <summary>Grund bei WriteFailed.</summary>
     Reason: string;
+    /// <summary>Ergebnis mit dem Ausgang AOutcome für das Profil AName.</summary>
     class function Make(AOutcome: TAtlasStartProfileOutcome; const AName: string): TAtlasStartProfileResult;
       static;
     /// <summary>Kein Fehler (Done, Applied, Restored, Saved).</summary>
@@ -81,14 +84,22 @@ type
   TAtlasStartProfileFlow = class
   private
     FAccess: TAtlasStartProfileAccess;
+    /// <summary>Gemeinsame Einstellungen des Projekts AProject; leer ohne Zugriff.</summary>
     function Team(const AProject: string): TAtlasTeamSettings;
+    /// <summary>Schreibt die Startoptionen AOptions in AProject; scheitert es, wird AResult zum Fehler mit
+    /// Grund.</summary>
     function WriteTo(const AProject: string; const AOptions: TAtlasStartOptions;
       var AResult: TAtlasStartProfileResult): Boolean;
+    /// <summary>Speichert den Stand AState in der lokalen Datei; scheitert es, wird AResult zum Fehler.</summary>
     function Save(const AState: TAtlasStartProfileState; var AResult: TAtlasStartProfileResult): Boolean;
+    /// <summary>Setzt die Startoptionen von vorher zurück und speichert den Stand.</summary>
     function Restore(const AProject: string; var AState: TAtlasStartProfileState): TAtlasStartProfileResult;
+    /// <summary>Setzt das Profil AName für AProject und merkt es in AState; unbekannt, wenn es das Profil nicht
+    /// gibt.</summary>
     function Apply(const AProject, AName: string; var AState: TAtlasStartProfileState;
       const ACurrent: TAtlasStartOptions): TAtlasStartProfileResult;
   public
+    /// <summary>Merkt den Zugriff auf Startoptionen und Dateien.</summary>
     constructor Create(const AAccess: TAtlasStartProfileAccess);
     /// <summary>Profile für AProject: aus .atlas, dann die persönlichen; leer ohne Projekt.</summary>
     function Profiles(const AProject: string): TArray<TAtlasStartProfileEntry>;

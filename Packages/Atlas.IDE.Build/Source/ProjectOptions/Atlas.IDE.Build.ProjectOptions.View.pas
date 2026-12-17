@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.View;
-
-// Fenster „Projektoptionen“ (#525), Kern ohne VCL und Open Tools API:
-//   - TAtlasProjectOptionsReader liest die Antwort von atlas.server.projectOptions in die Tabelle und baut die
-//     Argumente des Befehls.
-//   Die Auswahl der Zeilen („nur Abweichungen“, Suchtext) und die Texte der Zellen und Spaltenköpfe stehen als
-//   Methoden der Records im Contract; mit zwei Projekten trägt jede Spalte den Namen ihres Projekts.
+﻿/// <summary>Kern des Fensters „Projektoptionen“ ohne VCL und Open Tools API: Antwort lesen und Argumente
+/// bauen.</summary>
+/// <remarks>
+/// Fenster „Projektoptionen“ (#525), Kern ohne VCL und Open Tools API:
+///   - TAtlasProjectOptionsReader liest die Antwort von atlas.server.projectOptions in die Tabelle und baut die
+///     Argumente des Befehls.
+///   Die Auswahl der Zeilen („nur Abweichungen“, Suchtext) und die Texte der Zellen und Spaltenköpfe stehen als
+///   Methoden der Records im Contract; mit zwei Projekten trägt jede Spalte den Namen ihres Projekts.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.View;
 
 interface
 

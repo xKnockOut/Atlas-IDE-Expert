@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.Shell.Rebuild;
-
-// Sauberer Neubau, wenn der Make nicht reicht (#569) in der IDE: setzt den Dienst (Atlas.IDE.Build.Rebuild.Hosting.
-// Service) mit allem zusammen, was nur die IDE kann: die Einstellung build.autoRebuild, den Server, die .dcu-Dateien
-// und das Löschen (Dienste der Hilfe bei internen Compilerfehlern), den Neubau über die Builds der Pipeline, die
-// Rückfrage und die Meldungsansicht. Der Teilnehmer an den Compile-Ereignissen fragt vor jedem Build des Benutzers den
-// bekannten Befund, nach jedem erfolgreichen Build speichert der Server den Stand; ein Zeitgeber fragt zwischendurch
-// nach dem Stand des aktiven Projekts, damit der Befund da ist, wenn gebaut wird. Nur im Hauptthread.
+﻿/// <summary>Sauberer Neubau in der IDE: setzt den Dienst zusammen, dazu Teilnehmer an den Compile-Ereignissen und
+/// Zeitgeber.</summary>
+/// <remarks>
+/// Sauberer Neubau, wenn der Make nicht reicht (#569) in der IDE: setzt den Dienst (Atlas.IDE.Build.Rebuild.Hosting.
+/// Service) mit allem zusammen, was nur die IDE kann: die Einstellung build.autoRebuild, den Server, die .dcu-Dateien
+/// und das Löschen (Dienste der Hilfe bei internen Compilerfehlern), den Neubau über die Builds der Pipeline, die
+/// Rückfrage und die Meldungsansicht. Der Teilnehmer an den Compile-Ereignissen fragt vor jedem Build des Benutzers den
+/// bekannten Befund, nach jedem erfolgreichen Build speichert der Server den Stand; ein Zeitgeber fragt zwischendurch
+/// nach dem Stand des aktiven Projekts, damit der Befund da ist, wenn gebaut wird. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.Rebuild;
 
 interface
 
@@ -19,6 +21,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Alles abmelden.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Teilnehmer angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>Compilerversion der IDE (für Fingerabdrücke und „Betroffene bauen“).</summary>
     class function CompilerVersion: string; static;

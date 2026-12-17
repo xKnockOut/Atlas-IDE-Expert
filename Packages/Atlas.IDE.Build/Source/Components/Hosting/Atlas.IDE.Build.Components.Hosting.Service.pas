@@ -1,23 +1,26 @@
-﻿unit Atlas.IDE.Build.Components.Hosting.Service;
-
-// Fenster „Atlas Components“ (#3618) in der IDE:
-// - ShowWindow zeigt das Fenster (Befehl der Palette und Eintrag im Untermenü „Build“) und liest die Stückliste des
-//   aktiven Projekts über atlas.server.sbomComponents im Hintergrund; die Antwort füllt die Liste (SetData). Ermittelt
-//   der Server noch ("pending"), zeigt das Fenster „wird ermittelt …“ und fragt nach cPollMs wieder; bleibt die
-//   Antwort aus, nennt es die Zeitüberschreitung statt eines Lesefehlers.
-// - „Aktualisieren“ liest neu; eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
-// - „Stückliste speichern …“ lässt den Server über atlas.server.sbom schreiben und meldet die Datei im
-//   Meldungsfenster.
-// - „CSV exportieren …“ (Knopf, Kontextmenü, Strg+E; #3886) fragt nach der Datei (Vorschlag „<Projekt>-komponenten.csv“
-//   neben dem Projekt) und schreibt die gezeigten Zeilen in der Reihenfolge der Liste (Atlas.IDE.Build.Components.
-//   Hosting.Csv) mit dem Trenner aus build.componentsCsvSeparator bzw. dem Listentrennzeichen des Systems. Die
-//   Statuszeile nennt danach Datei und Zeilenzahl; ein Schreibfehler steht dort und im Meldungsfenster.
-// - „Angaben ergänzen …“ zeigt den Dialog (Atlas.IDE.Build.Components.Hosting.Dialog); beim Speichern prüft der Server
-//   die Lizenz und liefert den neuen Text der atlas.json (atlas.server.sbomDetails), die IDE-Schicht schreibt ihn
-//   (Projekt oder globale Datei); danach liest das Fenster neu.
-// - Dienste (Befehl im Hintergrund, Projekt, Einstellungsdatei, Lesen/Schreiben, Ordner öffnen, Meldungen) reicht die
-//   Shell als TAtlasComponentsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
-// Nur im Hauptthread.
+﻿/// <summary>Fenster „Atlas Components“ in der IDE: zeigt das Fenster und liest die Stückliste des aktiven Projekts vom
+/// Server.</summary>
+/// <remarks>
+/// Fenster „Atlas Components“ (#3618) in der IDE:
+/// - ShowWindow zeigt das Fenster (Befehl der Palette und Eintrag im Untermenü „Build“) und liest die Stückliste des
+///   aktiven Projekts über atlas.server.sbomComponents im Hintergrund; die Antwort füllt die Liste (SetData). Ermittelt
+///   der Server noch ("pending"), zeigt das Fenster „wird ermittelt …“ und fragt nach cPollMs wieder; bleibt die
+///   Antwort aus, nennt es die Zeitüberschreitung statt eines Lesefehlers.
+/// - „Aktualisieren“ liest neu; eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg.
+/// - „Stückliste speichern …“ lässt den Server über atlas.server.sbom schreiben und meldet die Datei im
+///   Meldungsfenster.
+/// - „CSV exportieren …“ (Knopf, Kontextmenü, Strg+E; #3886) fragt nach der Datei (Vorschlag
+///   „&lt;Projekt&gt;-komponenten.csv“ neben dem Projekt) und schreibt die gezeigten Zeilen in der Reihenfolge der
+///   Liste (Atlas.IDE.Build.Components. Hosting.Csv) mit dem Trenner aus build.componentsCsvSeparator bzw. dem
+///   Listentrennzeichen des Systems. Die Statuszeile nennt danach Datei und Zeilenzahl; ein Schreibfehler steht dort
+///   und im Meldungsfenster.
+/// - „Angaben ergänzen …“ zeigt den Dialog (Atlas.IDE.Build.Components.Hosting.Dialog); beim Speichern prüft der Server
+///   die Lizenz und liefert den neuen Text der atlas.json (atlas.server.sbomDetails), die IDE-Schicht schreibt ihn
+///   (Projekt oder globale Datei); danach liest das Fenster neu.
+/// - Dienste (Befehl im Hintergrund, Projekt, Einstellungsdatei, Lesen/Schreiben, Ordner öffnen, Meldungen) reicht die
+///   Shell als TAtlasComponentsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Components.Hosting.Service;
 
 interface
 
@@ -30,13 +33,16 @@ type
   private class var
     FState: TObject;
   public
+    /// <summary>Legt den Zustand mit den Diensten AServices an.</summary>
     class procedure Install(const AServices: TAtlasComponentsServices); static;
+    /// <summary>Gibt den Zustand und das Fenster frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen und die Stückliste lesen.</summary>
     class procedure ShowWindow; static;
     /// <summary>Liste neu lesen, wenn das Fenster offen ist (nach einem Wechsel von Projekt oder Konfiguration).
     /// </summary>
     class procedure RefreshIfVisible; static;
+    /// <summary>Wendet das IDE-Thema auf das Fenster an.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Fenster schließen, wenn es offen ist (Funktion abgeschaltet).</summary>
     class procedure HideWindow; static;

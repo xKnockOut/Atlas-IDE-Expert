@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Hosting.EditDialog;
-
-// Dialog „Startprofile bearbeiten“ (#2300), reine VCL: oben die Profile des Projekts (Name, Quelle, Aufgabe vor dem
-// Start, Aufgabe nach dem Ende), darunter die Felder des gewählten Profils und zwei Auswahllisten mit den
-// Projektaufgaben.
-//   Kasse.dproj · Profile aus der .atlas (Team) und persönliche
-//   Name                 Quelle       Vor dem Start        Nach dem Ende
-//   Kasse mit Testdaten  Team         Testdatenbank …      Protokolle …
-//   Kasse Demo           Persönlich   Mock-Server starten  Protokolle …
-//   [Neu] [Kopieren] [Löschen]                 ([Team-Datei öffnen …] bei einem gemeinsamen Profil)
-//   Name / Parameter / Arbeitsordner / Host-Anwendung / Umgebung       Eingabefelder
-//   Vor dem Start [Aufgabe v]   Nach dem Ende [Aufgabe v]
-//   Hinweis oder Fehler zum gewählten Profil
-//   [Speichern] [Abbrechen]
-//   F2 Name ändern · Entf Löschen · Enter Speichern · Esc Abbrechen
-// Liste und Felder sind eigene Bausteine (Atlas.IDE.Build.StartProfiles.Hosting.EditParts); der Dialog setzt sie
-// zusammen, sperrt Knöpfe und zeigt den Hinweis. Den Stand führt IAtlasStartEditModel
-// (Atlas.IDE.Build.StartProfiles.Edit.Contract); der Dialog zeigt ihn an und gibt die Eingaben zurück, geschrieben
-// wird erst nach „Speichern“ durch den Aufrufer. Gemeinsame Profile aus der .atlas sind nur lesbar (Felder
-// gesperrt). Die Texte kommen als TAtlasStartEditDialogTexts herein (Hosting kennt nur Contract). Enter speichert,
-// Esc bricht ab; „Team-Datei öffnen …“ schließt den Dialog mit OpenTeamFile und ist nur wählbar, solange nichts
-// geändert ist (sonst gingen die Änderungen verloren).
+﻿/// <summary>Dialog „Startprofile bearbeiten“ (VCL): Liste der Profile, Felder des gewählten Profils und Aufgaben vor
+/// dem Start und nach dem Ende.</summary>
+/// <remarks>
+/// Dialog „Startprofile bearbeiten“ (#2300), reine VCL: oben die Profile des Projekts (Name, Quelle, Aufgabe vor dem
+/// Start, Aufgabe nach dem Ende), darunter die Felder des gewählten Profils und zwei Auswahllisten mit den
+/// Projektaufgaben.
+///   Kasse.dproj · Profile aus der .atlas (Team) und persönliche
+///   Name                 Quelle       Vor dem Start        Nach dem Ende
+///   Kasse mit Testdaten  Team         Testdatenbank …      Protokolle …
+///   Kasse Demo           Persönlich   Mock-Server starten  Protokolle …
+///   [Neu] [Kopieren] [Löschen]                 ([Team-Datei öffnen …] bei einem gemeinsamen Profil)
+///   Name / Parameter / Arbeitsordner / Host-Anwendung / Umgebung       Eingabefelder
+///   Vor dem Start [Aufgabe v]   Nach dem Ende [Aufgabe v]
+///   Hinweis oder Fehler zum gewählten Profil
+///   [Speichern] [Abbrechen]
+///   F2 Name ändern · Entf Löschen · Enter Speichern · Esc Abbrechen
+/// Liste und Felder sind eigene Bausteine (Atlas.IDE.Build.StartProfiles.Hosting.EditParts); der Dialog setzt sie
+/// zusammen, sperrt Knöpfe und zeigt den Hinweis. Den Stand führt IAtlasStartEditModel
+/// (Atlas.IDE.Build.StartProfiles.Edit.Contract); der Dialog zeigt ihn an und gibt die Eingaben zurück, geschrieben
+/// wird erst nach „Speichern“ durch den Aufrufer. Gemeinsame Profile aus der .atlas sind nur lesbar (Felder
+/// gesperrt). Die Texte kommen als TAtlasStartEditDialogTexts herein (Hosting kennt nur Contract). Enter speichert,
+/// Esc bricht ab; „Team-Datei öffnen …“ schließt den Dialog mit OpenTeamFile und ist nur wählbar, solange nichts
+/// geändert ist (sonst gingen die Änderungen verloren).</remarks>
+unit Atlas.IDE.Build.StartProfiles.Hosting.EditDialog;
 
 interface
 
@@ -53,30 +55,44 @@ type
     FSave: TButton;
     FOutcome: TAtlasStartEditOutcome;
     procedure AddMutedLine(const AText: string);
+    /// <summary>Legt die Liste der Profile an.</summary>
     procedure BuildList;
     procedure BuildListButtons;
+    /// <summary>Legt Speichern und Abbrechen an.</summary>
     procedure BuildButtons;
     procedure ShowRow(AIndex: Integer);
     procedure UpdateState;
     procedure FieldsEdited(Sender: TObject);
     procedure DialogKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure AddClick(Sender: TObject);
+    /// <summary>Löscht das gewählte persönliche Profil und wählt die nächste Zeile.</summary>
     procedure DeleteClick(Sender: TObject);
+    /// <summary>Schließt den Dialog mit dem Wunsch, die Team-Datei zu öffnen.</summary>
     procedure OpenTeamClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog mit dem Stand AModel und den Texten ATexts.</summary>
     constructor CreateDialog(AOwner: TComponent; const AModel: IAtlasStartEditModel;
       const ATexts: TAtlasStartEditDialogTexts; const AProjectName: string);
     /// <summary>Modal zeigen; Saved, wenn gespeichert werden soll (die Eingaben stehen dann in AModel).</summary>
     class function Execute(const AModel: IAtlasStartEditModel; const ATexts: TAtlasStartEditDialogTexts;
       const AProjectName: string): TAtlasStartEditOutcome; static;
+    /// <summary>Liste der Profile.</summary>
     property List: TAtlasStartEditList read FList;
+    /// <summary>Felder des gewählten Profils.</summary>
     property Fields: TAtlasStartEditFields read FFields;
+    /// <summary>Schaltfläche „Speichern“.</summary>
     property SaveButton: TButton read FSave;
+    /// <summary>Schaltfläche „Neu“.</summary>
     property NewButton: TButton read FNew;
+    /// <summary>Schaltfläche „Kopieren“.</summary>
     property CopyButton: TButton read FCopy;
+    /// <summary>Schaltfläche „Löschen“.</summary>
     property DeleteButton: TButton read FDelete;
+    /// <summary>Schaltfläche „Team-Datei öffnen …“.</summary>
     property OpenTeamButton: TButton read FOpenTeam;
+    /// <summary>Hinweis unter den Feldern.</summary>
     property NoteLabel: TAtlasNoteLabel read FNote;
+    /// <summary>Wie der Dialog geschlossen wurde (abgebrochen, gespeichert, Team-Datei öffnen).</summary>
     property Outcome: TAtlasStartEditOutcome read FOutcome;
   end;
 

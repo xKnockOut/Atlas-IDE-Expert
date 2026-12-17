@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Grid;
-
-// Tabelle des Dialogs „Projektoptionen“ (#525, #3875), aus dem Dialog ausgelagert: füllt die Liste (eine Zeile je
-// Option, eine Spalte je Konfiguration und Plattform), zeichnet Abweichungen und ungespeicherte Zellen, zeigt Wert
-// und Herkunft über einer Zelle und bietet mit Sitzung Bearbeiten (F2, Doppelklick) und das Kontextmenü mit den
-// Aktionen des Kerns (TAtlasProjectOptionActions). Nach jedem Schreibschritt meldet sie sich über AOnChanged, damit
-// der Dialog seine Knöpfe nachzieht.
+﻿/// <summary>Tabelle des Dialogs „Projektoptionen“: Zeilen je Option, Spalten je Konfiguration und Plattform, Hover,
+/// Bearbeiten und Kontextmenü.</summary>
+/// <remarks>
+/// Tabelle des Dialogs „Projektoptionen“ (#525, #3875), aus dem Dialog ausgelagert: füllt die Liste (eine Zeile je
+/// Option, eine Spalte je Konfiguration und Plattform), zeichnet Abweichungen und ungespeicherte Zellen, zeigt Wert
+/// und Herkunft über einer Zelle und bietet mit Sitzung Bearbeiten (F2, Doppelklick) und das Kontextmenü mit den
+/// Aktionen des Kerns (TAtlasProjectOptionActions). Nach jedem Schreibschritt meldet sie sich über AOnChanged, damit
+/// der Dialog seine Knöpfe nachzieht.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Hosting.Grid;
 
 interface
 
@@ -45,19 +47,28 @@ type
     FCellColumn: Integer;
     FOnlyDifferences: Boolean;
     FQuery: string;
+    /// <summary>Zeigt, wie viele Optionen gezeigt sind, insgesamt da sind und abweichen.</summary>
     procedure ShowSummary;
     /// <summary>Zeile in FView zur Zeile der Anzeige; -1 ohne.</summary>
     function ViewRow(ARow: Integer): Integer;
     /// <summary>Zelle der Anzeige gültig? ACell ist dann der Index in den Zellen der Zeile.</summary>
     function ValidCell(ARow, AColumn: Integer; out ACell: Integer): Boolean;
+    /// <summary>Zeigt Wert und Herkunft der Zelle unter der Maus.</summary>
     procedure ListMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Zeichnet abweichende und ungespeicherte Zellen hervorgehoben.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
+    /// <summary>Merkt die Zelle unter der Maus als aktuelle Zelle.</summary>
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Doppelklick bearbeitet die aktuelle Zelle.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Merkt die Zelle unter dem Kontextmenü; ohne Aktionen erscheint kein Menü.</summary>
     procedure ListContextPopup(Sender: TObject; MousePos: TPoint; var Handled: Boolean);
+    /// <summary>F2 bearbeitet die aktuelle Zelle der gewählten Zeile.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Füllt das Kontextmenü mit den Aktionen der aktuellen Zelle.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Führt die gewählte Aktion des Kontextmenüs aus.</summary>
     procedure MenuClick(Sender: TObject);
   public
     /// <summary>ASession nil: nur lesen. AOnChanged darf nil sein.</summary>
@@ -67,7 +78,9 @@ type
     destructor Destroy; override;
     /// <summary>Liste und Hinweiszeile des Dialogs anbinden; das Kontextmenü gehört AOwner.</summary>
     procedure Attach(AOwner: TComponent; AList: TAtlasListView; ANote: TAtlasNoteLabel);
+    /// <summary>Legt die Spalten an: Gruppe, Option und je Konfiguration und Plattform eine.</summary>
     procedure FillColumns;
+    /// <summary>Füllt die Zeilen nach „nur Abweichungen“ und Suchtext.</summary>
     procedure FillRows;
     /// <summary>Filter setzen (nur Abweichungen, Suchtext) und die Zeilen neu füllen.</summary>
     procedure SetFilter(AOnlyDifferences: Boolean; const AQuery: string);
@@ -86,7 +99,9 @@ type
     /// <summary>Aktion ausführen; AValue nur für Bearbeiten (wird normalisiert). Danach zeigt die Tabelle die Werte
     /// aus der IDE.</summary>
     procedure RunAction(ARow, AColumn: Integer; AAction: TAtlasProjectOptionAction; const AValue: string);
+    /// <summary>Die ganze Tabelle der Serverantwort.</summary>
     property View: TAtlasProjectOptionsView read FView;
+    /// <summary>Die gezeigten Zeilen nach dem Filter.</summary>
     property Shown: TAtlasProjectOptionRows read FShown;
   end;
 

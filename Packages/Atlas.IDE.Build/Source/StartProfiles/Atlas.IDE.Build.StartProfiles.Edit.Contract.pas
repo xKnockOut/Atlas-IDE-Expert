@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Edit.Contract;
-
-// Startprofile bearbeiten (#2300), Teil ohne VCL und Open Tools API: der Stand des Dialogs und die Texte, die er
-// braucht. Atlas.IDE.Build.StartProfiles.Edit.Model führt den Stand, Atlas.IDE.Build.StartProfiles.Edit.Texts
-// liefert die Texte, Atlas.IDE.Build.StartProfiles.Hosting.EditDialog zeigt ihn an (Hosting kennt nur Contract).
-// Gezählt wird ab 0; die Zeilen stehen in der Reihenfolge der Auswahl: erst die gemeinsamen Profile aus der .atlas
-// (nur lesbar), dann die persönlichen.
+﻿/// <summary>Stand und Texte des Dialogs „Startprofile bearbeiten“ ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Startprofile bearbeiten (#2300), Teil ohne VCL und Open Tools API: der Stand des Dialogs und die Texte, die er
+/// braucht. Atlas.IDE.Build.StartProfiles.Edit.Model führt den Stand, Atlas.IDE.Build.StartProfiles.Edit.Texts
+/// liefert die Texte, Atlas.IDE.Build.StartProfiles.Hosting.EditDialog zeigt ihn an (Hosting kennt nur Contract).
+/// Gezählt wird ab 0; die Zeilen stehen in der Reihenfolge der Auswahl: erst die gemeinsamen Profile aus der .atlas
+/// (nur lesbar), dann die persönlichen.</remarks>
+unit Atlas.IDE.Build.StartProfiles.Edit.Contract;
 
 interface
 
@@ -58,8 +59,10 @@ type
   /// <summary>Der Stand des Dialogs „Startprofile bearbeiten“: Der Dialog zeigt ihn an und gibt die Eingaben hierher
   /// zurück; was gespeichert werden darf und wie die Zeilen heißen, ergibt sich im Modell.</summary>
   IAtlasStartEditModel = interface
+    /// <summary>Zahl der Zeilen (erst die gemeinsamen, dann die persönlichen Profile).</summary>
     ['{7D0A5C52-3B8E-4A1F-9C64-2E6F1B83D5A7}']
     function Count: Integer;
+    /// <summary>Zeile AIndex mit Name, Feldern, Quelle und Mangel.</summary>
     function Row(AIndex: Integer): TAtlasStartEditRow;
     /// <summary>Namen der Projektaufgaben, die als before und after wählbar sind.</summary>
     function Tasks: TArray<string>;

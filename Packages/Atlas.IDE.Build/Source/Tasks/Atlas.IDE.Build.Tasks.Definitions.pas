@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Build.Tasks.Definitions;
-
-// Projektaufgaben (#900), Teil ohne VCL und Open Tools API: der Abschnitt
-// "tasks" aus atlas.json.
-// - Eine Aufgabe hat name, command, args, cwd, env (Objekt Name → Wert),
-//   group (check, build, test, other; Vorgabe other), matcher (Name eines
-//   eingebauten Musters oder Objekt mit regex, severityMap und severity), key
-//   („Ctrl+Alt+1“, auch Strg/Umschalt), timeoutSec (Vorgabe 600, 0 = ohne
-//   Zeitlimit), beforeBuild (off, warn, block; überschreibt
-//   tasks.beforeBuild für diese Aufgabe), runOn (manual, save; Vorgabe manual) und files (Masken für runOn
-//   "save", #2299; Atlas.IDE.Build.Tasks.Masks).
-// - Projekt, Gruppe und global (#2297): Merge nimmt erst die Aufgaben des Projekts, dann die der Gruppe (atlas.json
-//   neben der .groupproj der geöffneten Projektgruppe), dann die globalen, deren Name (Groß-/Kleinschreibung egal)
-//   in einer näheren Quelle nicht vorkommt; die Herkunft bleibt an der Aufgabe (Origin). Doppelte Namen innerhalb
-//   einer Datei: die erste gilt.
-// - Ungültige Einträge (ohne name oder command, falscher Typ) fallen weg; der
-//   Grund steht in Issues als Art mit Stelle und Wert; den Text in der Sprache
-//   der Oberfläche setzt Atlas.IDE.Build.Tasks.Hosting.Texts (#1458). Die genaue Prüfung
-//   der Datei macht der Server.
-// - Variablen in command, args, cwd und env: ${projectDir}, ${groupDir},
-//   ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}; unbekannte bleiben
-//   stehen. Ohne cwd läuft die Aufgabe im Projektordner.
+﻿/// <summary>Projektaufgaben ohne VCL und Open Tools API: der Abschnitt „tasks“ aus atlas.json lesen, prüfen und
+/// Variablen einsetzen.</summary>
+/// <remarks>
+/// Projektaufgaben (#900), Teil ohne VCL und Open Tools API: der Abschnitt
+/// "tasks" aus atlas.json.
+/// - Eine Aufgabe hat name, command, args, cwd, env (Objekt Name → Wert),
+///   group (check, build, test, other; Vorgabe other), matcher (Name eines
+///   eingebauten Musters oder Objekt mit regex, severityMap und severity), key
+///   („Ctrl+Alt+1“, auch Strg/Umschalt), timeoutSec (Vorgabe 600, 0 = ohne
+///   Zeitlimit), beforeBuild (off, warn, block; überschreibt
+///   tasks.beforeBuild für diese Aufgabe), runOn (manual, save; Vorgabe manual) und files (Masken für runOn
+///   "save", #2299; Atlas.IDE.Build.Tasks.Masks).
+/// - Projekt, Gruppe und global (#2297): Merge nimmt erst die Aufgaben des Projekts, dann die der Gruppe (atlas.json
+///   neben der .groupproj der geöffneten Projektgruppe), dann die globalen, deren Name (Groß-/Kleinschreibung egal)
+///   in einer näheren Quelle nicht vorkommt; die Herkunft bleibt an der Aufgabe (Origin). Doppelte Namen innerhalb
+///   einer Datei: die erste gilt.
+/// - Ungültige Einträge (ohne name oder command, falscher Typ) fallen weg; der
+///   Grund steht in Issues als Art mit Stelle und Wert; den Text in der Sprache
+///   der Oberfläche setzt Atlas.IDE.Build.Tasks.Hosting.Texts (#1458). Die genaue Prüfung
+///   der Datei macht der Server.
+/// - Variablen in command, args, cwd und env: ${projectDir}, ${groupDir},
+///   ${file}, ${fileDir}, ${config}, ${platform}, ${BDS}; unbekannte bleiben
+///   stehen. Ohne cwd läuft die Aufgabe im Projektordner.</remarks>
+unit Atlas.IDE.Build.Tasks.Definitions;
 
 interface
 
@@ -43,7 +45,9 @@ type
     Kind: TAtlasTaskIssueKind;
     Where: string;
     Value: string;
+    /// <summary>Befund der Art AKind an der Stelle AWhere ohne Wert.</summary>
     class function Create(AKind: TAtlasTaskIssueKind; const AWhere: string): TAtlasTaskIssue; overload; static;
+    /// <summary>Befund der Art AKind an der Stelle AWhere mit dem Wert AValue.</summary>
     class function Create(AKind: TAtlasTaskIssueKind; const AWhere, AValue: string): TAtlasTaskIssue; overload;
       static;
   end;
@@ -99,6 +103,7 @@ type
     class function TryRunOn(const AText: string; out AValue: TAtlasTaskRunOn): Boolean; static;
     /// <summary>tasks.beforeBuild: bekannter Wert klein, sonst "off".</summary>
     class function NormalizedBeforeBuild(const AText: string): string; static;
+    /// <summary>Schwere zum Text AText (auch information und hint); False bei einem unbekannten Text.</summary>
     class function TrySeverity(const AText: string; out ASeverity: TAtlasTaskSeverity): Boolean; static;
     /// <summary>„Ctrl+Alt+1“, „Strg+Umschalt+F5“ als TShortCut; 0, wenn nicht lesbar.</summary>
     class function ParseKey(const AText: string): Word; static;

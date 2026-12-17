@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Build.Tasks.Providers.Process;
-
-// Prozess einer Projektaufgabe (#900), ohne VCL und Open Tools API:
-// - Programm über TAtlasTaskCommands.FindProgram; ohne Treffer endet der Lauf
-//   mit ProgramMissing (Error = Befehl).
-// - Run startet unsichtbar (CREATE_NO_WINDOW), stdin ist NUL, stdout und
-//   stderr gehen in eine gemeinsame Pipe (Reihenfolge wie in der Konsole).
-//   Gelesen wird im Takt von 10 ms; jede fertige Zeile geht sofort an
-//   AOnLine (TAtlasOutputLines aus Base: UTF-8, sonst OEM-Codepage).
-// - Der Prozess läuft in einem Job-Objekt mit „beim Schließen beenden“:
-//   Zeitlimit, Abbruch (ACancelled, Ende des Threads) und Entladen beenden
-//   so auch Kindprozesse (pwsh startet dcc, msbuild startet Knoten).
-// - Im Hauptthread abgelehnt (StartFailed): Die IDE bleibt bedienbar.
+﻿/// <summary>Prozess einer Projektaufgabe ohne VCL und Open Tools API: unsichtbar starten, Ausgabe zeilenweise lesen,
+/// Zeitlimit und Abbruch.</summary>
+/// <remarks>
+/// Prozess einer Projektaufgabe (#900), ohne VCL und Open Tools API:
+/// - Programm über TAtlasTaskCommands.FindProgram; ohne Treffer endet der Lauf
+///   mit ProgramMissing (Error = Befehl).
+/// - Run startet unsichtbar (CREATE_NO_WINDOW), stdin ist NUL, stdout und
+///   stderr gehen in eine gemeinsame Pipe (Reihenfolge wie in der Konsole).
+///   Gelesen wird im Takt von 10 ms; jede fertige Zeile geht sofort an
+///   AOnLine (TAtlasOutputLines aus Base: UTF-8, sonst OEM-Codepage).
+/// - Der Prozess läuft in einem Job-Objekt mit „beim Schließen beenden“:
+///   Zeitlimit, Abbruch (ACancelled, Ende des Threads) und Entladen beenden
+///   so auch Kindprozesse (pwsh startet dcc, msbuild startet Knoten).
+/// - Im Hauptthread abgelehnt (StartFailed): Die IDE bleibt bedienbar.</remarks>
+unit Atlas.IDE.Build.Tasks.Providers.Process;
 
 interface
 

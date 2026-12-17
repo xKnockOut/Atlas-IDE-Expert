@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor;
-
-// Projektoptionen bearbeiten (#3875): Eingabedialog einer Zelle, gewählt nach der Werteart:
-// - Ja/Nein: Auswahl aus true/false; Aufzählung: Auswahl aus den Werten der Tabelle (auch eintippbar, dann geprüft).
-// - Text und Pfad: Eingabefeld, bei Pfaden mit Knopf „Ordner wählen …“.
-// - Liste: ein Eintrag je Zeile, gespeichert mit ';'.
-// OK prüft die Eingabe (TAtlasProjectOptionValues.Validate); bei ungültiger Eingabe bleibt der Dialog offen und
-// nennt die erlaubten Werte.
+﻿/// <summary>Eingabedialog einer Zelle der Projektoptionen, gewählt nach der Werteart (Ja/Nein, Aufzählung, Text, Pfad,
+/// Liste).</summary>
+/// <remarks>
+/// Projektoptionen bearbeiten (#3875): Eingabedialog einer Zelle, gewählt nach der Werteart:
+/// - Ja/Nein: Auswahl aus true/false; Aufzählung: Auswahl aus den Werten der Tabelle (auch eintippbar, dann geprüft).
+/// - Text und Pfad: Eingabefeld, bei Pfaden mit Knopf „Ordner wählen …“.
+/// - Liste: ein Eintrag je Zeile, gespeichert mit ';'.
+/// OK prüft die Eingabe (TAtlasProjectOptionValues.Validate); bei ungültiger Eingabe bleibt der Dialog offen und
+/// nennt die erlaubten Werte.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Hosting.CellEditor;
 
 interface
 
@@ -26,14 +28,23 @@ type
     FEdit: TEdit;
     FMemo: TMemo;
     FNote: TAtlasNoteLabel;
+    /// <summary>Eingabe als Wert; eine Liste mit ';' verbunden.</summary>
     function GetValue: string;
+    /// <summary>Setzt den Wert AValue in die Eingabe.</summary>
     procedure SetValue(const AValue: string);
+    /// <summary>OK: prüft die Eingabe und schließt bei gültiger.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>Wählt einen Ordner und setzt ihn ins Eingabefeld.</summary>
     procedure FolderClick(Sender: TObject);
+    /// <summary>Baut die Auswahl für Ja/Nein (fest) oder eine Aufzählung (auch eintippbar) mit den Werten
+    /// AChoices.</summary>
     procedure BuildChoice(AKind: TAtlasOptionValueKind; const AChoices: TArray<string>);
+    /// <summary>Baut das mehrzeilige Feld für eine Liste, ein Eintrag je Zeile.</summary>
     procedure BuildList;
+    /// <summary>Baut das Eingabefeld; bei einem Pfad mit Knopf „Ordner wählen …“.</summary>
     procedure BuildText(AKind: TAtlasOptionValueKind);
   public
+    /// <summary>Baut den Dialog für die Option AName der Art AKind mit dem Wert AValue.</summary>
     constructor CreateEditor(AOwner: TComponent; AKind: TAtlasOptionValueKind; const AName, AValue: string;
       const AChoices: TArray<string>);
     /// <summary>Eingabe prüfen; gültig setzt ModalResult auf mrOk, sonst bleibt der Dialog offen mit Hinweis.

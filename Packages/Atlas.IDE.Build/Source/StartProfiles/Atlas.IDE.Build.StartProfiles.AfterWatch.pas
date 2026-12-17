@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Build.StartProfiles.AfterWatch;
-
-// Aufgabe nach dem Ende des Programms (#2300, Feld "after" eines Startprofils), Entscheidung ohne IDE. Woher Anfang und
-// Ende kommen, hängt vom Start ab:
-// - Start mit Debugger (ArmDebugger): vom Debugger. DebugStarted und DebugEnded melden die Prozesse der Sitzung
-//   (IOTADebuggerNotifier); sind alle weg, ist das Programm beendet, auch wenn es nur Millisekunden lief.
-// - Start ohne Debugger (Arm): aus der Prozessliste. Arm merkt sich, welche Prozesse des Programms vorher schon
-//   liefen; Poll fragt sie: Taucht ein neuer auf, läuft das Programm; sind alle neuen verschwunden, ist es beendet.
-//   Ein Programm, das kürzer läuft als der Abstand zweier Abfragen, bliebe unbemerkt. Darum fragt die Shell, solange
-//   der Prozess noch aussteht (FastPolling: nach dem Übersetzen, die ersten cFastMs), alle 25 ms statt alle 500 ms.
-// - In beiden Fällen meldet Poll die Aufgabe genau einmal. Erscheint nach dem Start nie ein Prozess (Compile
-//   scheitert, Projekt ist eine DLL), gibt Poll nach cAppearMs auf, ohne etwas zu melden. Solange die IDE übersetzt
-//   (Busy), zählt die Zeit nicht.
-// - Wartet für dieselbe Aufgabe und dasselbe Programm schon ein Eintrag, bleibt es bei diesem; sonst liefe die
-//   Aufgabe bei einem zweiten Start doppelt.
-// Nur im Hauptthread.
+﻿/// <summary>Aufgabe nach dem Ende des Programms: Entscheidung ohne IDE, ob das Programm eines Startprofils beendet
+/// ist.</summary>
+/// <remarks>
+/// Aufgabe nach dem Ende des Programms (#2300, Feld "after" eines Startprofils), Entscheidung ohne IDE. Woher Anfang
+/// und Ende kommen, hängt vom Start ab:
+/// - Start mit Debugger (ArmDebugger): vom Debugger. DebugStarted und DebugEnded melden die Prozesse der Sitzung
+///   (IOTADebuggerNotifier); sind alle weg, ist das Programm beendet, auch wenn es nur Millisekunden lief.
+/// - Start ohne Debugger (Arm): aus der Prozessliste. Arm merkt sich, welche Prozesse des Programms vorher schon
+///   liefen; Poll fragt sie: Taucht ein neuer auf, läuft das Programm; sind alle neuen verschwunden, ist es beendet.
+///   Ein Programm, das kürzer läuft als der Abstand zweier Abfragen, bliebe unbemerkt. Darum fragt die Shell, solange
+///   der Prozess noch aussteht (FastPolling: nach dem Übersetzen, die ersten cFastMs), alle 25 ms statt alle 500 ms.
+/// - In beiden Fällen meldet Poll die Aufgabe genau einmal. Erscheint nach dem Start nie ein Prozess (Compile
+///   scheitert, Projekt ist eine DLL), gibt Poll nach cAppearMs auf, ohne etwas zu melden. Solange die IDE übersetzt
+///   (Busy), zählt die Zeit nicht.
+/// - Wartet für dieselbe Aufgabe und dasselbe Programm schon ein Eintrag, bleibt es bei diesem; sonst liefe die
+///   Aufgabe bei einem zweiten Start doppelt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.StartProfiles.AfterWatch;
 
 {$SCOPEDENUMS ON}
 
@@ -65,7 +67,9 @@ type
   private
     FHost: TAtlasStartAfterHost;
     FEntries: TArray<TEntry>;
+    /// <summary>Index des Eintrags zu Projekt, Aufgabe und Programm; -1, wenn es keinen gibt.</summary>
     function IndexOf(const AProject, ATask, AProgram: string): Integer;
+    /// <summary>Prozesse des Programms, die beim Scharfschalten des Eintrags AEntry noch nicht liefen.</summary>
     function FreshOf(const AEntry: TEntry): TArray<Cardinal>;
     /// <summary>Neuer Eintrag, außer die Aufgabe wartet für dasselbe Programm schon.</summary>
     procedure Add(const AProject, AProfile, ATask, AProgram: string; ADebugger: Boolean);
@@ -78,8 +82,10 @@ type
     /// <summary>Eintrag mit Debugger für einen neuen Prozess: erst einer ohne Prozess, sonst der jüngste mit; -1
     /// ohne.</summary>
     function DebugEntryFor: Integer;
+    /// <summary>Jetzige Zeit in Millisekunden (aus dem Host, sonst der Systemuhr).</summary>
     function NowMs: UInt64;
   public
+    /// <summary>Merkt den Host.</summary>
     constructor Create(const AHost: TAtlasStartAfterHost);
     /// <summary>Wartet auf das Ende von AProgram; ohne Aufgabe oder Programm nichts. Aufrufen, bevor der Start
     /// ausgelöst wird, damit schon laufende Prozesse nicht zählen.</summary>

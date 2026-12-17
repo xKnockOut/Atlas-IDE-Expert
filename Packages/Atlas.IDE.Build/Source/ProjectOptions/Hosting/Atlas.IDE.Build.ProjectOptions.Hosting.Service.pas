@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Service;
-
-// „Projektoptionen vergleichen …“ (#525) in der IDE:
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die Projekte der Gruppe bestimmen, die Tabelle des
-//   aktiven Projekts über atlas.server.projectOptions im Hintergrund holen, danach der modale Dialog
-//   (Atlas.IDE.Build.ProjectOptions.Hosting.Dialog).
-// - Wechselt der Benutzer Projekt oder Basisspalte, holt der Dialog die Tabelle neu; eine ältere Antwort nach einer
-//   neueren Anfrage fällt weg, ebenso jede Antwort nach dem Schließen.
-// - Dienste (Befehl im Hintergrund, Projekte der Gruppe, Meldungen) reicht die Shell als
-//   TAtlasProjectOptionsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
-// - Bearbeiten (#3875): Mit Schreibvertrag legt ShowDialog eine Sitzung an und gibt sie beim Schließen frei. Uninstall
-//   nimmt sie dem offenen Dialog weg und gibt sie frei; danach erreicht nichts mehr die Projekte der IDE.
-// Nur im Hauptthread.
+﻿/// <summary>„Projektoptionen vergleichen …“ in der IDE: Tabelle vom Server holen, Dialog zeigen und bei Wechseln neu
+/// laden.</summary>
+/// <remarks>
+/// „Projektoptionen vergleichen …“ (#525) in der IDE:
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): die Projekte der Gruppe bestimmen, die Tabelle des
+///   aktiven Projekts über atlas.server.projectOptions im Hintergrund holen, danach der modale Dialog
+///   (Atlas.IDE.Build.ProjectOptions.Hosting.Dialog).
+/// - Wechselt der Benutzer Projekt oder Basisspalte, holt der Dialog die Tabelle neu; eine ältere Antwort nach einer
+///   neueren Anfrage fällt weg, ebenso jede Antwort nach dem Schließen.
+/// - Dienste (Befehl im Hintergrund, Projekte der Gruppe, Meldungen) reicht die Shell als
+///   TAtlasProjectOptionsServices herein und nimmt sie beim Abmelden zurück (Regel 3).
+/// - Bearbeiten (#3875): Mit Schreibvertrag legt ShowDialog eine Sitzung an und gibt sie beim Schließen frei. Uninstall
+///   nimmt sie dem offenen Dialog weg und gibt sie frei; danach erreicht nichts mehr die Projekte der IDE.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Hosting.Service;
 
 interface
 
@@ -33,15 +35,26 @@ type
     /// <summary>Bearbeitungssitzung des offenen Dialogs oder nil (ohne Schreibvertrag).</summary>
     FSession: TAtlasProjectOptionsSession;
   private
+    /// <summary>Gibt AText als Meldung aus.</summary>
     class procedure Message(const AText: string); static;
+    /// <summary>Schickt atlas.server.projectOptions für AProjects (mit AWithBase auch die Spalte „Basis“); False, wenn
+    /// ein Dienst fehlt.</summary>
     class function Run(const AProjects: TArray<string>; AWithBase: Boolean; const ADone: TProc<string>): Boolean;
       static;
+    /// <summary>Übernimmt die erste Antwort zur Anfrage ARequest, wenn sie noch gilt, und zeigt den Dialog danach im
+    /// Hauptthread.</summary>
     class procedure FirstArrived(ARequest: Integer; const AProjects: TArray<string>; const AAnswer: string); static;
+    /// <summary>Zeigt den modalen Dialog für AProjects mit der Tabelle AView.</summary>
     class procedure ShowDialog(const AProjects: TArray<string>; const AView: TAtlasProjectOptionsView); static;
+    /// <summary>Lädt die Tabelle für AProjects im offenen Dialog neu.</summary>
     class procedure Load(const AProjects: TArray<string>; AWithBase: Boolean); static;
+    /// <summary>Zeigt die Antwort zur Anfrage ARequest im Dialog, wenn sie noch gilt; sonst den Fehler.</summary>
     class procedure LoadArrived(ARequest: Integer; const AAnswer: string); static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasProjectOptionsServices); static;
+    /// <summary>Vergisst die Dienste, löst die Sitzung vom Dialog und gibt sie frei; offene Antworten bleiben
+    /// wirkungslos.</summary>
     class procedure Uninstall; static;
     /// <summary>Sitzung (mit Schreibvertrag) und Dialog anlegen und als offenen Dialog merken; ShowDialog zeigt ihn
     /// danach modal. Öffentlich für Tests von Uninstall bei offenem Dialog.</summary>

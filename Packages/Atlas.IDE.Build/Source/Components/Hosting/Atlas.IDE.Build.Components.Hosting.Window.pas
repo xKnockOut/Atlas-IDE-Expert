@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Build.Components.Hosting.Window;
-
-// Andockbares Fenster „Atlas Components“ (#3618): verankerbar wie die Hotspots (#1354) über
-// INTAServices.CreateDockableForm, Inhalt TAtlasComponentsFrame, IDE-Thema, Atlas-Symbol im Fenstertitel. OnFrame
-// meldet einen neuen Frame, damit TAtlasIdeComponents ihn verdrahtet und füllt. Vorgabeplatz ist rechts: Beim
-// ersten Zeigen einer Sitzung dockt das Fenster als Reiter neben der Projektverwaltung an (Entscheidung in
-// TAtlasIdeDockWindow.PresentBesideProjectManager); danach stellt die IDE die Lage aus ihrem Desktop wieder her.
+﻿/// <summary>Andockbares Fenster „Atlas Components“ mit TAtlasComponentsFrame als Inhalt, vorgegeben rechts neben der
+/// Projektverwaltung.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas Components“ (#3618): verankerbar wie die Hotspots (#1354) über
+/// INTAServices.CreateDockableForm, Inhalt TAtlasComponentsFrame, IDE-Thema, Atlas-Symbol im Fenstertitel. OnFrame
+/// meldet einen neuen Frame, damit TAtlasIdeComponents ihn verdrahtet und füllt. Vorgabeplatz ist rechts: Beim
+/// ersten Zeigen einer Sitzung dockt das Fenster als Reiter neben der Projektverwaltung an (Entscheidung in
+/// TAtlasIdeDockWindow.PresentBesideProjectManager); danach stellt die IDE die Lage aus ihrem Desktop wieder her.
+/// </remarks>
+unit Atlas.IDE.Build.Components.Hosting.Window;
 
 interface
 
@@ -24,12 +27,16 @@ type
     class function Show: TAtlasComponentsFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasComponentsFrame; static;
+    /// <summary>Ist das Fenster gezeigt?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Blendet das Fenster aus, wenn es eines gibt.</summary>
     class procedure Hide; static;
+    /// <summary>Wendet das IDE-Thema auf den Frame an, wenn es einen gibt.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Vergisst OnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 

@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Build.Tasks.Hosting.Output;
-
-// Register „Atlas-Aufgaben“ im Fenster Meldungen (#900):
-// - Je Lauf eine Kopfzeile (eigene Zeichnung, INTACustomDrawMessage): Name,
-//   Exit-Code, Dauer, Zahl der Befunde; grün bei Exit-Code 0, sonst rot,
-//   solange der Lauf läuft in der Farbe des Fensters.
-// - Darunter die Ausgabe zeilenweise, sobald sie kommt (Lines); erkannte
-//   Fundstellen als Werkzeugmeldung mit Datei, Zeile und Spalte, ein
-//   Doppelklick springt hin.
-// - „nur Befunde“ (tasks.onlyFindings) zeigt je Lauf nur Kopfzeile und
-//   Fundstellen. Umschalten und das Ende eines Laufs bauen das Register aus
-//   den gemerkten Läufen neu auf (die Kopfzeile steht über ihrer Ausgabe).
-// - Gemerkt werden die letzten MaxRuns Läufe der Sitzung mit höchstens
-//   MaxLines Zeilen; der Rest erscheint als „… n weitere Zeilen“.
-// - Clear entfernt nur eine Gruppe, die Atlas angelegt hat, und beim Beenden
-//   der IDE gar nichts (TAtlasTaskOutputGroup): Dann hat die IDE das
-//   Meldungsfenster samt Gruppen schon abgebaut.
-// Nur im Hauptthread.
+﻿/// <summary>Register „Atlas-Aufgaben“ im Fenster Meldungen: Kopfzeile und Ausgabe je Lauf.</summary>
+/// <remarks>
+/// Register „Atlas-Aufgaben“ im Fenster Meldungen (#900):
+/// - Je Lauf eine Kopfzeile (eigene Zeichnung, INTACustomDrawMessage): Name,
+///   Exit-Code, Dauer, Zahl der Befunde; grün bei Exit-Code 0, sonst rot,
+///   solange der Lauf läuft in der Farbe des Fensters.
+/// - Darunter die Ausgabe zeilenweise, sobald sie kommt (Lines); erkannte
+///   Fundstellen als Werkzeugmeldung mit Datei, Zeile und Spalte, ein
+///   Doppelklick springt hin.
+/// - „nur Befunde“ (tasks.onlyFindings) zeigt je Lauf nur Kopfzeile und
+///   Fundstellen. Umschalten und das Ende eines Laufs bauen das Register aus
+///   den gemerkten Läufen neu auf (die Kopfzeile steht über ihrer Ausgabe).
+/// - Gemerkt werden die letzten MaxRuns Läufe der Sitzung mit höchstens
+///   MaxLines Zeilen; der Rest erscheint als „… n weitere Zeilen“.
+/// - Clear entfernt nur eine Gruppe, die Atlas angelegt hat, und beim Beenden
+///   der IDE gar nichts (TAtlasTaskOutputGroup): Dann hat die IDE das
+///   Meldungsfenster samt Gruppen schon abgebaut.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Tasks.Hosting.Output;
 
 interface
 
@@ -52,10 +53,15 @@ type
     FTexts: TAtlasTaskOutputTexts;
     /// <summary>Gruppe „Atlas-Aufgaben“; mit ACreate angelegt, falls sie fehlt.</summary>
     function Group(const AMessages: IOTAMessageServices; ACreate: Boolean): IOTAMessageGroup;
+    /// <summary>Eintrag des Laufs AId; nil ohne.</summary>
     function Find(AId: Integer): TEntry;
+    /// <inheritdoc/>
     function GetOnlyFindings: Boolean;
+    /// <inheritdoc/>
     procedure SetOnlyFindings(AValue: Boolean);
+    /// <summary>Hängt die Kopfzeile des Laufs AEntry an das Register an.</summary>
     procedure AddHeader(AEntry: TEntry);
+    /// <summary>Hängt die Zeile AIndex der Ausgabe von AEntry an, mit Fundstelle als Werkzeugmeldung.</summary>
     procedure AddLine(AEntry: TEntry; AIndex: Integer);
   public
     /// <summary>ATexts: Name des Registers und Kopfzeilen (Texte des Features, setzt die Shell).</summary>
@@ -71,6 +77,7 @@ type
     procedure Render;
     /// <summary>Register entfernen und Läufe vergessen.</summary>
     procedure Clear;
+    /// <summary>„nur Befunde“: je Lauf nur Kopfzeile und Fundstellen.</summary>
     property OnlyFindings: Boolean read GetOnlyFindings write SetOnlyFindings;
   end;
 

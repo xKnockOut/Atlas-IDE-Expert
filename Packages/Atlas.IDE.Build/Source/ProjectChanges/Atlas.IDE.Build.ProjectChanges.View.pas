@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.ProjectChanges.View;
-
-// Fenster „Projektänderungen“ (#561), Kern ohne VCL und Open Tools API:
-//   - TAtlasProjectChangesReader liest die Antwort von atlas.server.projectChanges, baut die Argumente des Befehls
-//     und macht aus den Bytes einer Projektdatei aus der Versionsverwaltung den Text.
-//   - TAtlasProjectChangeUndo sagt, welchen Wert eine Ebene nach „Rückgängig“ bekommt (Eintrag entfernen oder
-//     wieder aufnehmen, alten Wert setzen); gesetzt wird er über die Projektoptionen der IDE, nicht im Text der
-//     Datei.
+﻿/// <summary>Kern des Fensters „Projektänderungen“ ohne VCL und Open Tools API: Antwort lesen, Argumente bauen und Wert
+/// nach „Rückgängig“.</summary>
+/// <remarks>
+/// Fenster „Projektänderungen“ (#561), Kern ohne VCL und Open Tools API:
+///   - TAtlasProjectChangesReader liest die Antwort von atlas.server.projectChanges, baut die Argumente des Befehls
+///     und macht aus den Bytes einer Projektdatei aus der Versionsverwaltung den Text.
+///   - TAtlasProjectChangeUndo sagt, welchen Wert eine Ebene nach „Rückgängig“ bekommt (Eintrag entfernen oder
+///     wieder aufnehmen, alten Wert setzen); gesetzt wird er über die Projektoptionen der IDE, nicht im Text der
+///     Datei.</remarks>
+unit Atlas.IDE.Build.ProjectChanges.View;
 
 interface
 

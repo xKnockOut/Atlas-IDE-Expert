@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Build.RunningProgram.Hosting.Texts;
-
-// Oberflächentexte des Moduls Build-Werkzeuge: laufendes Programm vor dem Build beenden (#551),
-// auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte zum laufenden Programm vor dem Build auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Build-Werkzeuge: laufendes Programm vor dem Build beenden (#551),
+/// auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Build.RunningProgram.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasRunningProgramTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasRunningProgramTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRunningProgramTextId; const AArgs: array of const): string; static;

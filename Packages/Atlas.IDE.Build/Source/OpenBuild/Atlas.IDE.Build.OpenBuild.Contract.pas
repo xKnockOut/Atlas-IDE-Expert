@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.OpenBuild.Contract;
-
-// Bauen beim Öffnen (build.onOpen): Vertrag zwischen der Entscheidung (Atlas.IDE.Build.OpenBuild.Plan) und der
-// IDE-Seite (Atlas.IDE.Build.OpenBuild.Hosting.Service). Die IDE-Seite meldet, was die IDE öffnet, schließt und
-// baut, und fragt, was fällig ist; die Entscheidung kennt weder Open Tools API noch VCL.
+﻿/// <summary>Vertrag von „Bauen beim Öffnen“ zwischen Entscheidung und IDE-Seite: Ergebnis, Ziel, Dienste und
+/// IAtlasOpenBuild.</summary>
+/// <remarks>
+/// Bauen beim Öffnen (build.onOpen): Vertrag zwischen der Entscheidung (Atlas.IDE.Build.OpenBuild.Plan) und der
+/// IDE-Seite (Atlas.IDE.Build.OpenBuild.Hosting.Service). Die IDE-Seite meldet, was die IDE öffnet, schließt und
+/// baut, und fragt, was fällig ist; die Entscheidung kennt weder Open Tools API noch VCL.</remarks>
+unit Atlas.IDE.Build.OpenBuild.Contract;
 
 interface
 
@@ -31,6 +33,7 @@ type
     NotBuiltNames: TArray<string>;
     /// <summary>Erster Grund eines Abbruchs; '' ohne.</summary>
     CancelReason: string;
+    /// <summary>Haben alle Projekte des Laufs gebaut (und gab es welche)?</summary>
     function AllSucceeded: Boolean;
   end;
 
@@ -74,6 +77,7 @@ type
 
   /// <summary>Entscheidung über das Bauen beim Öffnen; Zeiten in Millisekunden (GetTickCount64).</summary>
   IAtlasOpenBuild = interface
+    /// <summary>Liest Running.</summary>
     ['{E973BA3B-A9DF-4B0C-862B-311B2495231E}']
     function GetRunning: Boolean;
     /// <summary>Ein Projekt oder eine Projektgruppe wurde geöffnet.</summary>
@@ -86,17 +90,26 @@ type
     /// </summary>
     function Plan(const AScope, AExclude: string; const AGroupOf: TAtlasOpenBuildGroupOf;
       const AProjectOf: TAtlasOpenBuildProjectOf; ANowMs: Int64): TArray<string>;
+    /// <summary>Ein Build der IDE beginnt.</summary>
     procedure BuildStarted;
+    /// <summary>Ein Build der IDE ist beendet.</summary>
     procedure BuildFinished;
+    /// <summary>Der eigene Lauf mit den Projekten AProjects beginnt zur Zeit ANowMs.</summary>
     procedure RunStarted(const AProjects: TArray<string>; ANowMs: Int64);
+    /// <summary>Das Projekt AFileName des Laufs ist fertig, mit oder ohne Erfolg.</summary>
     procedure ProjectFinished(const AFileName: string; ASucceeded: Boolean);
+    /// <summary>Das Projekt AFileName des Laufs wurde mit dem Grund AReason abgebrochen.</summary>
     procedure ProjectCancelled(const AFileName, AReason: string);
     /// <summary>Alle Projekte des Laufs haben ein Ergebnis.</summary>
     function RunComplete: Boolean;
     /// <summary>Der eigene Lauf dauert zu lange (Ende nie gemeldet).</summary>
     function RunOverdue(ANowMs: Int64): Boolean;
+    /// <summary>Ergebnis des Laufs: Zahl gebaut, gescheitert, nicht gebaut und Grund eines Abbruchs; beendet den
+    /// Lauf.</summary>
     function RunFinished: TAtlasOpenBuildResult;
+    /// <summary>Ist AFileName eine Projektgruppe (.groupproj)?</summary>
     function IsGroupFile(const AFileName: string): Boolean;
+    /// <summary>Ist AFileName ein Projekt (.dproj, .dpr, .dpk) oder eine Projektgruppe?</summary>
     function IsProjectFile(const AFileName: string): Boolean;
     /// <summary>Ziel aus den Vorgaben AWanted… und dem, was das Projekt kennt (#1293).</summary>
     function ChooseTarget(const AWantedConfiguration, AWantedPlatform: string;
@@ -108,8 +121,13 @@ type
     function Differs(const AWanted, ACurrent: string): Boolean;
     /// <summary>Lohnt die Zusammenfassung am Ende des Laufs?</summary>
     function SummaryNeeded(const AOutcome: TAtlasOpenBuildResult; ANoteCount: Integer): Boolean;
+    /// <summary>Schwere der Zusammenfassung: Fehler bei gescheiterten Projekten, Warnung bei nicht gebauten oder
+    /// Hinweisen, sonst Info.</summary>
     function SummarySeverity(const AOutcome: TAtlasOpenBuildResult; AHasNotes: Boolean): TAtlasNotificationSeverity;
+    /// <summary>Zeilen der Zusammenfassung (gescheitert, nicht gebaut, abgebrochen) nach dem Ergebnis
+    /// AOutcome.</summary>
     function SummaryLines(const AOutcome: TAtlasOpenBuildResult): TArray<TAtlasOpenBuildLine>;
+    /// <summary>Läuft gerade ein eigener Lauf?</summary>
     property Running: Boolean read GetRunning;
   end;
 

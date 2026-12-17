@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Build.Twin.Contract;
-
-// Vertrag des Bau-Zwillings (#2303): was der Ablauf von der IDE braucht, als Methodenreferenzen. Die Shell setzt den
-// Prozess (Skript Tools/Build-Ide.ps1), das Statusfeld und das Ergebnisfenster zusammen, Tests nehmen Fälschungen.
+﻿/// <summary>Vertrag des Bau-Zwillings: was der Ablauf von der IDE braucht, als Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag des Bau-Zwillings (#2303): was der Ablauf von der IDE braucht, als Methodenreferenzen. Die Shell setzt den
+/// Prozess (Skript Tools/Build-Ide.ps1), das Statusfeld und das Ergebnisfenster zusammen, Tests nehmen Fälschungen.
+/// </remarks>
+unit Atlas.IDE.Build.Twin.Contract;
 
 interface
 

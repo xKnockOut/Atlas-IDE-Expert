@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Build.InternalErrors.Dependents;
-
-// Abhängige Units einer Unit (#566): Argumente und Antwort des Serverbefehls atlas.unitRelations (alle Ebenen). Die
-// Antwort enthält in "usedBy" die Units, die die Unit verwenden, mit ihren Verwendern in "children"; gesucht sind die
-// Namen aller Ebenen, denn jede muss nach dem Löschen der .dcu neu übersetzt werden. Ohne VCL und Open Tools API.
+﻿/// <summary>Abhängige Units einer Unit über alle Ebenen: Argumente und Antwort von atlas.unitRelations, ohne VCL und
+/// Open Tools API.</summary>
+/// <remarks>
+/// Abhängige Units einer Unit (#566): Argumente und Antwort des Serverbefehls atlas.unitRelations (alle Ebenen). Die
+/// Antwort enthält in "usedBy" die Units, die die Unit verwenden, mit ihren Verwendern in "children"; gesucht sind die
+/// Namen aller Ebenen, denn jede muss nach dem Löschen der .dcu neu übersetzt werden. Ohne VCL und Open Tools API.
+/// </remarks>
+unit Atlas.IDE.Build.InternalErrors.Dependents;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.ExeSize.Contract;
-
-// „Größe der exe nach Units“ (#559): Vertrag zwischen dem Kern (Atlas.IDE.Build.ExeSize.View: Antwort lesen,
-// Argumente bauen, Vergleich mit dem letzten Build, Liste) und der IDE-Seite (Hosting). Die Größen je Unit liest der
-// Server aus der detaillierten Map-Datei (atlas.server.exeSize); das Plugin liest nur die Antwort.
+﻿/// <summary>Vertrag von „Größe der exe nach Units“ zwischen Kern und IDE-Seite: Bericht, Änderungen, Zeilen, Logik und
+/// Dienste.</summary>
+/// <remarks>
+/// „Größe der exe nach Units“ (#559): Vertrag zwischen dem Kern (Atlas.IDE.Build.ExeSize.View: Antwort lesen,
+/// Argumente bauen, Vergleich mit dem letzten Build, Liste) und der IDE-Seite (Hosting). Die Größen je Unit liest der
+/// Server aus der detaillierten Map-Datei (atlas.server.exeSize); das Plugin liest nur die Antwort.</remarks>
+unit Atlas.IDE.Build.ExeSize.Contract;
 
 interface
 

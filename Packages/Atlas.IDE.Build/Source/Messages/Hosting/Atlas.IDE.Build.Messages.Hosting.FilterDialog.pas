@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.Messages.Hosting.FilterDialog;
-
-// Kopf des Dialogs „Compilermeldungen“ (#518, #560): Projekt, Gruppierung, Suche und die Filter nach Fehlern,
-// Warnungen und Hinweisen, „Nur Änderungen“ und „Folgefehler abschwächen“. Der Dialog (Ableitung) füllt die
-// Listen in Refill; hier steht nur, was die Filter lesen und setzen.
+﻿/// <summary>Kopf des Dialogs „Compilermeldungen“: Projekt, Gruppierung, Suche und die Filter, die die Ableitung beim
+/// Neufüllen liest.</summary>
+/// <remarks>
+/// Kopf des Dialogs „Compilermeldungen“ (#518, #560): Projekt, Gruppierung, Suche und die Filter nach Fehlern,
+/// Warnungen und Hinweisen, „Nur Änderungen“ und „Folgefehler abschwächen“. Der Dialog (Ableitung) füllt die
+/// Listen in Refill; hier steht nur, was die Filter lesen und setzen.</remarks>
+unit Atlas.IDE.Build.Messages.Hosting.FilterDialog;
 
 interface
 
@@ -31,36 +33,53 @@ type
     FHints: TCheckBox;
     FOnlyChanges: TCheckBox;
     FDim: TCheckBox;
+    /// <summary>Neue Auswahlliste in AParent an der Stelle ALeft mit der Breite AWidth; eine Änderung füllt
+    /// neu.</summary>
     function NewBox(AParent: TWinControl; ALeft, AWidth: Integer): TComboBox;
+    /// <summary>Neues Kästchen mit ACaption in AParent an der Stelle ALeft; ein Klick füllt neu.</summary>
     function NewCheck(AParent: TWinControl; const ACaption: string; ALeft: Integer): TCheckBox;
+    /// <summary>Ist „Folgefehler abschwächen“ eingeschaltet?</summary>
     function GetFollowUps: Boolean;
+    /// <summary>Ein Filter hat sich geändert: füllt neu, sobald der Dialog bereit ist.</summary>
     procedure FilterChanged(Sender: TObject);
   protected
+    /// <summary>Baut den Dialog mit Titel ATitle und Breite AWidth für die Projekte AProjects.</summary>
     constructor CreateFiltered(AOwner: TComponent; const ATitle: string; AWidth: Integer;
       const AProjects: TArray<string>; const AServices: TAtlasBuildMessagesServices);
     /// <summary>Liste und Verlauf neu füllen; die Ableitung rechnet mit CurrentFilter, CurrentGrouping und
     /// CurrentProject.</summary>
     procedure Refill; virtual; abstract;
+    /// <summary>Neue Beschriftung ACaption in AParent an der Stelle ALeft.</summary>
     function NewLabel(AParent: TWinControl; const ACaption: string; ALeft: Integer): TLabel;
+    /// <summary>Baut die obere Zeile: Projekt, Gruppierung und Suche.</summary>
     procedure BuildTop(ARow: TWinControl);
+    /// <summary>Baut die Filterzeile: Fehler, Warnungen, Hinweise, „Nur Änderungen“ und „Folgefehler
+    /// abschwächen“.</summary>
     procedure BuildFilter(ARow: TWinControl);
+    /// <summary>Füllt die Auswahllisten und wählt das Projekt AProject vor.</summary>
     procedure FillBoxes(const AProject: string);
     /// <summary>Ab jetzt rechnet jede Änderung eines Filters neu; rechnet einmal.</summary>
     procedure StartFiltering;
     /// <summary>Gruppierung wählen, ohne neu zu rechnen.</summary>
     procedure ShowGrouping(AGrouping: TAtlasMessageGrouping);
+    /// <summary>Datei des gewählten Projekts; '' ohne Auswahl.</summary>
     function CurrentProject: string;
+    /// <summary>Filter aus den Kästchen und der Suche.</summary>
     function CurrentFilter: TAtlasReportFilter;
+    /// <summary>Gewählte Gruppierung (nach Unit, Nummer oder Schweregrad).</summary>
     function CurrentGrouping: TAtlasMessageGrouping;
+    /// <summary>Die Dienste der IDE.</summary>
     property Services: TAtlasBuildMessagesServices read FServices;
   public
     /// <summary>Filter setzen wie durch Eingabe im Dialog.</summary>
     procedure SetFilter(const AQuery: string; AErrors, AWarnings, AHints, AOnlyChanges: Boolean);
     /// <summary>Folgefehler abschwächen (#560) wie durch das Kontrollkästchen.</summary>
     procedure SetFollowUps(AMark: Boolean);
+    /// <summary>Wählt die Gruppierung AGrouping und füllt neu.</summary>
     procedure SetGrouping(AGrouping: TAtlasMessageGrouping);
     /// <summary>Projekt AIndex (Reihenfolge der Projekte des Dialogs) wählen wie im Feld „Projekt“.</summary>
     procedure SelectProject(AIndex: Integer);
+    /// <summary>Gewählte Gruppierung.</summary>
     property Grouping: TAtlasMessageGrouping read CurrentGrouping;
     /// <summary>Werden wahrscheinliche Folgefehler abgeschwächt gezeigt?</summary>
     property FollowUps: Boolean read GetFollowUps;

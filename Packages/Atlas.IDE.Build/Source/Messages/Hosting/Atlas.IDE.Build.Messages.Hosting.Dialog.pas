@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Build.Messages.Hosting.Dialog;
-
-// Modaler Dialog „Compilermeldungen“ (#518), reine VCL, im Code gebaut:
-// - Oben das Projekt, die Gruppierung (nach Unit, Nummer oder Schweregrad) und die Suche, darunter die Filter nach
-//   Fehlern, Warnungen und Hinweisen und „Nur Änderungen“.
-// - Eine Liste: je Gruppe ein Kopf mit der Zahl der Meldungen, darunter die Meldungen; neue stehen fett, die
-//   Plattformen nennt eine Spalte (dieselbe Meldung für Win32 und Win64 steht einmal). Am Ende die Gruppe „Behoben seit
-//   dem vorigen Build“. Über einer Meldung erscheint die Erklärung der Nummer (#54), Doppelklick oder „Zur Stelle“
-//   schließt den Dialog und springt dorthin.
-// - Darunter der Verlauf der letzten Builds des Projekts: Zeit, Ziel, Dauer, Ergebnis und die Zahl der Fehler,
-//   Warnungen und Hinweise.
-// Die Daten liefert TAtlasBuildHistory; der Dialog ändert nichts.
+﻿/// <summary>Modaler Dialog „Compilermeldungen“ (VCL, im Code gebaut): gruppierte Meldungen mit Neu und Behoben, Verlauf
+/// der Builds und Sprung.</summary>
+/// <remarks>
+/// Modaler Dialog „Compilermeldungen“ (#518), reine VCL, im Code gebaut:
+/// - Oben das Projekt, die Gruppierung (nach Unit, Nummer oder Schweregrad) und die Suche, darunter die Filter nach
+///   Fehlern, Warnungen und Hinweisen und „Nur Änderungen“.
+/// - Eine Liste: je Gruppe ein Kopf mit der Zahl der Meldungen, darunter die Meldungen; neue stehen fett, die
+///   Plattformen nennt eine Spalte (dieselbe Meldung für Win32 und Win64 steht einmal). Am Ende die Gruppe „Behoben
+///   seit dem vorigen Build“. Über einer Meldung erscheint die Erklärung der Nummer (#54), Doppelklick oder „Zur
+///   Stelle“ schließt den Dialog und springt dorthin.
+/// - Darunter der Verlauf der letzten Builds des Projekts: Zeit, Ziel, Dauer, Ergebnis und die Zahl der Fehler,
+///   Warnungen und Hinweise.
+/// Die Daten liefert TAtlasBuildHistory; der Dialog ändert nichts.</remarks>
+unit Atlas.IDE.Build.Messages.Hosting.Dialog;
 
 interface
 
@@ -41,19 +43,34 @@ type
     FChart: TAtlasBuildDurationChart;
     FNote: TAtlasNoteLabel;
     FJump: TButton;
+    /// <summary>Legt die Liste der Meldungen in AMessages und den Verlauf in AHistory an.</summary>
     procedure BuildLists(AMessages, AHistory: TWinControl);
+    /// <summary>Legt die Spalten der Meldungsliste an.</summary>
     procedure FillColumns;
+    /// <summary>Füllt die Meldungsliste mit den Zeilen des Berichts.</summary>
     procedure FillMessages;
+    /// <summary>Füllt Verlauf und Diagramm mit den Builds des gewählten Projekts.</summary>
     procedure FillHistory;
+    /// <summary>Setzt die Balken des Diagramms aus den Builds ABuilds (älteste links) und den Median der
+    /// vergleichbaren.</summary>
     procedure FillChart(const ABuilds: TArray<TAtlasBuildRecord>);
+    /// <summary>Zeigt die Zusammenfassung des Berichts.</summary>
     procedure ShowSummary;
+    /// <summary>Schaltet „Zur Stelle“ nach der gewählten Zeile frei.</summary>
     procedure UpdateJump;
+    /// <summary>Index der gewählten Zeile; -1 ohne Auswahl.</summary>
     function SelectedRow: Integer;
+    /// <summary>Auswahl geändert: „Zur Stelle“ neu freischalten.</summary>
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Springt zur gewählten Meldung.</summary>
     procedure JumpClick(Sender: TObject);
+    /// <summary>Doppelklick springt zur gewählten Meldung.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Eingabe springt zur gewählten Meldung.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Zeigt über der Meldung unter der Maus die Erklärung ihrer Nummer als Hover.</summary>
     procedure ListMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Zeichnet Köpfe fett und neue Meldungen hervorgehoben.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
   protected
@@ -75,7 +92,9 @@ type
     function ChartBars: Integer;
     /// <summary>Zeile der Meldung, zu der der Benutzer springen will; -1 sonst.</summary>
     property JumpRow: Integer read FJumpRow;
+    /// <summary>Der gezeigte Bericht.</summary>
     property Report: TAtlasMessageReport read FReport;
+    /// <summary>Die Zeilen der Meldungsliste.</summary>
     property Rows: TArray<TAtlasMessageRow> read FRows;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.Components.Hosting.Format;
-
-// Texte des Fensters „Atlas Components“ (#3618) aus den Daten der Stückliste, ohne VCL: Überschriften der Gruppen,
-// Zellen der Liste, Detailbereich und Statuszeile („11 Komponenten · 3 Angaben fehlen · Kasse (Release, Win64) ·
-// abgeglichen mit Kasse.map 21:40“).
+﻿/// <summary>Texte des Fensters „Atlas Components“ aus der Stückliste ohne VCL: Gruppenköpfe, Zellen, Detailbereich und
+/// Statuszeile.</summary>
+/// <remarks>
+/// Texte des Fensters „Atlas Components“ (#3618) aus den Daten der Stückliste, ohne VCL: Überschriften der Gruppen,
+/// Zellen der Liste, Detailbereich und Statuszeile („11 Komponenten · 3 Angaben fehlen · Kasse (Release, Win64) ·
+/// abgeglichen mit Kasse.map 21:40“).</remarks>
+unit Atlas.IDE.Build.Components.Hosting.Format;
 
 interface
 
@@ -22,6 +24,7 @@ type
     class function NameCell(const ARow: TAtlasComponentRow): string; static;
     /// <summary>Version für die Liste; „fehlt“, wenn sie fehlt.</summary>
     class function VersionCell(const ARow: TAtlasComponentRow): string; static;
+    /// <summary>Zelle der Lizenz von ARow; „fehlt“, wenn die Lizenz fehlt.</summary>
     class function LicenseCell(const ARow: TAtlasComponentRow): string; static;
     /// <summary>Zahl der nutzenden Units für die Liste; leer bei 0.</summary>
     class function UsedByCell(const ARow: TAtlasComponentRow): string; static;

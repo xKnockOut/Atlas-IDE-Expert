@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Build.ProjectChanges.Hosting.Dialog;
-
-// Modaler Dialog „Projektänderungen“ (#561), reine VCL, im Code gebaut:
-// - Oben, womit verglichen wird (letzter Commit oder Stand beim Öffnen), darunter je Änderung eine Zeile in Klartext
-//   mit Konfiguration und Plattform, daneben der Zustand („zurückgenommen“).
-// - „Rückgängig“ nimmt die gewählte Zeile über OnUndo zurück (Projektoptionen der IDE, nicht der Text der Datei); die
-//   übrigen Zeilen bleiben.
-// - Darunter der Zähler „3 Änderungen ohne Wirkung ausgeblendet“ und Meldungen (zurückgenommen, nicht gefunden).
-// Die Zeilen holt der Server (atlas.server.projectChanges); der Dialog ändert nichts selbst.
+﻿/// <summary>Modaler Dialog „Projektänderungen“ (VCL, im Code gebaut): eine Zeile je Änderung mit Zustand und
+/// „Rückgängig“.</summary>
+/// <remarks>
+/// Modaler Dialog „Projektänderungen“ (#561), reine VCL, im Code gebaut:
+/// - Oben, womit verglichen wird (letzter Commit oder Stand beim Öffnen), darunter je Änderung eine Zeile in Klartext
+///   mit Konfiguration und Plattform, daneben der Zustand („zurückgenommen“).
+/// - „Rückgängig“ nimmt die gewählte Zeile über OnUndo zurück (Projektoptionen der IDE, nicht der Text der Datei); die
+///   übrigen Zeilen bleiben.
+/// - Darunter der Zähler „3 Änderungen ohne Wirkung ausgeblendet“ und Meldungen (zurückgenommen, nicht gefunden).
+/// Die Zeilen holt der Server (atlas.server.projectChanges); der Dialog ändert nichts selbst.</remarks>
+unit Atlas.IDE.Build.ProjectChanges.Hosting.Dialog;
 
 interface
 
@@ -34,12 +36,19 @@ type
     FList: TAtlasListView;
     FNote: TAtlasNoteLabel;
     FUndo: TButton;
+    /// <summary>Legt die Spalten an und füllt die Zeilen.</summary>
     procedure FillRows;
+    /// <summary>Zeigt den Hinweis: ungespeicherte Änderungen, ausgeblendete Änderungen oder keine.</summary>
     procedure ShowSummary(AUnsaved: Boolean);
+    /// <summary>Schaltet „Rückgängig“ nach der gewählten Zeile frei.</summary>
     procedure UpdateButton;
+    /// <summary>Auswahl geändert: „Rückgängig“ neu freischalten.</summary>
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Nimmt die gewählte Änderung zurück.</summary>
     procedure UndoClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog für das Projekt AProjectName mit dem Vergleichsstand ASource und den Änderungen
+    /// ASet.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProjectName: string; ASource: TAtlasProjectBaselineSource;
       const ASet: TAtlasProjectChangeSet; AUnsaved: Boolean);
     /// <summary>Die gewählte Zeile zurücknehmen wie durch „Rückgängig“.</summary>
@@ -50,7 +59,9 @@ type
     function StateOf(AIndex: Integer): string;
     /// <summary>Kann „Rückgängig“ jetzt wirken (Zeile gewählt, zurücknehmbar, nicht schon zurückgenommen)?</summary>
     function CanUndoSelected: Boolean;
+    /// <summary>Die gezeigten Änderungen.</summary>
     property ChangeSet: TAtlasProjectChangeSet read FSet;
+    /// <summary>Nimmt eine Änderung über die Projektoptionen der IDE zurück.</summary>
     property OnUndo: TAtlasProjectChangesUndoRequest read FOnUndo write FOnUndo;
   end;
 

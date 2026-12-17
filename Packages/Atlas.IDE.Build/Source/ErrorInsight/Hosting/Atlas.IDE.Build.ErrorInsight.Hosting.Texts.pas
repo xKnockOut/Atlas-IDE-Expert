@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.ErrorInsight.Hosting.Texts;
-
-// Oberflächentexte des Vergleichs mit der Error Insight (#567) auf Deutsch und Englisch: Statusfeld, Liste, Angebot.
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Vergleichs mit der Error Insight auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Vergleichs mit der Error Insight (#567) auf Deutsch und Englisch: Statusfeld, Liste, Angebot.
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.ErrorInsight.Hosting.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasInsightStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasInsightTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasInsightTextId; const AArgs: array of const): string; static;

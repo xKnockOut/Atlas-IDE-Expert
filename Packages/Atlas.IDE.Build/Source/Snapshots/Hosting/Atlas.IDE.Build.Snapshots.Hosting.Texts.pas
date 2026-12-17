@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.Snapshots.Hosting.Texts;
-
-// Oberflächentexte von „Was hat den Build kaputt gemacht?“ (#555), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte von „Was hat den Build kaputt gemacht?“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte von „Was hat den Build kaputt gemacht?“ (#555), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.Snapshots.Hosting.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasSnapshotTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasSnapshotTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSnapshotTextId; const AArgs: array of const): string; static;

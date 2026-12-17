@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.ExeSize;
-
-// Größe der exe nach Units (#559) in der IDE: setzt die Dienste des Fensters „Größe der exe“
-// (Atlas.IDE.Build.ExeSize.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
-// Hintergrund (gebunden an den Scope des Moduls), das aktive Projekt mit Konfiguration und Plattform und die
-// Meldungsansicht. Dazu ein Teilnehmer an den Compile-Ereignissen: Nach einem erfolgreichen Build des Benutzers
-// (build.analyzeExeSize) meldet er in einer Zeile die Größe und die größte Zunahme. Nur im Hauptthread.
+﻿/// <summary>Größe der exe nach Units in der IDE: setzt die Dienste aus Serverbefehl, Ziel und Meldungen zusammen, dazu
+/// den Teilnehmer nach dem Build.</summary>
+/// <remarks>
+/// Größe der exe nach Units (#559) in der IDE: setzt die Dienste des Fensters „Größe der exe“
+/// (Atlas.IDE.Build.ExeSize.Hosting.Service) mit allem zusammen, was nur die IDE kann: den Serverbefehl im
+/// Hintergrund (gebunden an den Scope des Moduls), das aktive Projekt mit Konfiguration und Plattform und die
+/// Meldungsansicht. Dazu ein Teilnehmer an den Compile-Ereignissen: Nach einem erfolgreichen Build des Benutzers
+/// (build.analyzeExeSize) meldet er in einer Zeile die Größe und die größte Zunahme. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.ExeSize;
 
 interface
 
@@ -19,6 +21,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Teilnehmer und Dienste zurücknehmen; spätere Antworten erreichen nichts mehr.</summary>
     class procedure Stop; static;
+    /// <summary>Sind die Dienste angemeldet?</summary>
     class function Started: Boolean; static;
     /// <summary>Befehl „Größe der exe …“.</summary>
     class procedure Show; static;

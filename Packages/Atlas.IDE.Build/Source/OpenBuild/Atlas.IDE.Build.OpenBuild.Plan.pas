@@ -1,32 +1,34 @@
-﻿unit Atlas.IDE.Build.OpenBuild.Plan;
-
-// Einmal bauen beim Öffnen (build.onOpen), ohne Open Tools API: Wird in der
-// IDE ein Projekt oder eine Projektgruppe geöffnet, merkt Atlas das vor und
-// lässt die Projekte einmal compilieren (Make), erzeugen (Build) oder prüfen,
-// sobald die IDE ruhig ist.
-// - Opened merkt die geöffnete Datei vor; fällig ist der Lauf DelayMs nach
-//   dem letzten Öffnen und erst, wenn der Benutzer mindestens DelayMs keine
-//   Eingabe gemacht hat. Während eines Builds des Benutzers, im Debugger und
-//   während des eigenen Laufs ist nichts fällig; was vorgemerkt ist, bleibt.
-// - Take liefert die vorgemerkten Dateien; die IDE-Schicht macht daraus die
-//   Projekte (bei einer Gruppe alle oder nur das aktive). Ist eine Datei noch
-//   nicht geladen, merkt Retry sie erneut vor, höchstens MaxAttempts-mal.
-// - Select lässt Projekte weg, die seit dem Öffnen schon gebaut wurden,
-//   doppelte (.dpr und .dproj zählen als ein Projekt) und ausgeschlossene
-//   (build.onOpenExclude, Projektname ohne Endung); die übrigen gelten danach
-//   als gebaut. Erst Closed (Projekt geschlossen) gibt ein Projekt wieder
-//   frei: einmal je Öffnen.
-// - RunStarted/ProjectFinished/ProjectCancelled/RunFinished zählen das
-//   Ergebnis des eigenen Laufs für die Benachrichtigung.
-// - Vorgaben für Konfiguration und Plattform (#1293, build.onOpenConfig,
-//   build.onOpenPlatform): TAtlasOpenBuildSettings.PickTarget wählt je Projekt die Konfiguration in
-//   der Schreibweise des Projekts; fehlt sie dort, bleibt es bei der
-//   Einstellung des Projekts. Die Plattform prüft die IDE-Schicht über die
-//   im Projekt aktivierten Plattformen.
-// - TAtlasOpenBuildSummary entscheidet über die Zusammenfassung am Ende des
-//   Laufs: ob sie nötig ist (mehr als ein Projekt, Abbruch oder unbekannte
-//   Vorgaben), wie schwer sie wiegt und welche Zeilen sie hat. Die Texte
-//   setzt die IDE-Schicht.
+﻿/// <summary>Entscheidung von „Bauen beim Öffnen“ ohne Open Tools API: vormerken, Fälligkeit, Projekte des Laufs, Ziel
+/// und Zusammenfassung.</summary>
+/// <remarks>
+/// Einmal bauen beim Öffnen (build.onOpen), ohne Open Tools API: Wird in der
+/// IDE ein Projekt oder eine Projektgruppe geöffnet, merkt Atlas das vor und
+/// lässt die Projekte einmal compilieren (Make), erzeugen (Build) oder prüfen,
+/// sobald die IDE ruhig ist.
+/// - Opened merkt die geöffnete Datei vor; fällig ist der Lauf DelayMs nach
+///   dem letzten Öffnen und erst, wenn der Benutzer mindestens DelayMs keine
+///   Eingabe gemacht hat. Während eines Builds des Benutzers, im Debugger und
+///   während des eigenen Laufs ist nichts fällig; was vorgemerkt ist, bleibt.
+/// - Take liefert die vorgemerkten Dateien; die IDE-Schicht macht daraus die
+///   Projekte (bei einer Gruppe alle oder nur das aktive). Ist eine Datei noch
+///   nicht geladen, merkt Retry sie erneut vor, höchstens MaxAttempts-mal.
+/// - Select lässt Projekte weg, die seit dem Öffnen schon gebaut wurden,
+///   doppelte (.dpr und .dproj zählen als ein Projekt) und ausgeschlossene
+///   (build.onOpenExclude, Projektname ohne Endung); die übrigen gelten danach
+///   als gebaut. Erst Closed (Projekt geschlossen) gibt ein Projekt wieder
+///   frei: einmal je Öffnen.
+/// - RunStarted/ProjectFinished/ProjectCancelled/RunFinished zählen das
+///   Ergebnis des eigenen Laufs für die Benachrichtigung.
+/// - Vorgaben für Konfiguration und Plattform (#1293, build.onOpenConfig,
+///   build.onOpenPlatform): TAtlasOpenBuildSettings.PickTarget wählt je Projekt die Konfiguration in
+///   der Schreibweise des Projekts; fehlt sie dort, bleibt es bei der
+///   Einstellung des Projekts. Die Plattform prüft die IDE-Schicht über die
+///   im Projekt aktivierten Plattformen.
+/// - TAtlasOpenBuildSummary entscheidet über die Zusammenfassung am Ende des
+///   Laufs: ob sie nötig ist (mehr als ein Projekt, Abbruch oder unbekannte
+///   Vorgaben), wie schwer sie wiegt und welche Zeilen sie hat. Die Texte
+///   setzt die IDE-Schicht.</remarks>
+unit Atlas.IDE.Build.OpenBuild.Plan;
 
 interface
 
@@ -88,13 +90,16 @@ type
     FRunResults: TDictionary<string, Boolean>;
     FCancelReason: string;
     FRunStartedAt: Int64;
+    /// <summary>Index von AFileName in der Vormerkung; -1, wenn sie fehlt.</summary>
     function PendingIndex(const AFileName: string): Integer;
     /// <summary>Projekte der geladenen Gruppen unter AFiles (alle oder das aktive); ACovered bekommt alle
     /// Mitglieder. Nicht geladene Gruppen merkt Retry erneut vor.</summary>
     function GroupCandidates(const AFiles: TArray<string>; AScope: TAtlasOpenBuildScope;
       const AGroupOf: TAtlasOpenBuildGroupOf; ANowMs: Int64; out ACovered: TArray<string>): TArray<string>;
+    /// <summary>Merkt AFileName vor (einmal) und setzt die Zeit des letzten Öffnens auf ANowMs.</summary>
     procedure AddPending(const AFileName: string; ANowMs: Int64);
   public
+    /// <summary>Legt die leeren Listen der Vormerkung, Versuche und des Laufs an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ein Projekt (.dproj, .dpr, .dpk) oder eine Projektgruppe (.groupproj) wurde geöffnet.</summary>
@@ -115,10 +120,15 @@ type
     /// geladene Gruppen und Projekte merkt Retry erneut vor.</summary>
     function Plan(AScope: TAtlasOpenBuildScope; const AExclude: TArray<string>; const AGroupOf: TAtlasOpenBuildGroupOf;
       const AProjectOf: TAtlasOpenBuildProjectOf; ANowMs: Int64): TArray<string>;
+    /// <summary>Ein Build der IDE beginnt; solange ist kein Lauf fällig.</summary>
     procedure BuildStarted;
+    /// <summary>Ein Build der IDE ist beendet.</summary>
     procedure BuildFinished;
+    /// <summary>Der eigene Lauf mit den Projekten AProjects beginnt zur Zeit ANowMs.</summary>
     procedure RunStarted(const AProjects: TArray<string>; ANowMs: Int64);
+    /// <summary>Merkt das Ergebnis des Projekts AFileName, wenn es zum Lauf gehört.</summary>
     procedure ProjectFinished(const AFileName: string; ASucceeded: Boolean);
+    /// <summary>Das Projekt AFileName des Laufs wurde abgebrochen; der erste Grund AReason bleibt.</summary>
     procedure ProjectCancelled(const AFileName, AReason: string);
     /// <summary>Gehört AFileName zum laufenden eigenen Lauf?</summary>
     function InRun(const AFileName: string): Boolean;
@@ -126,12 +136,18 @@ type
     function RunComplete: Boolean;
     /// <summary>Der eigene Lauf dauert länger als MaxRunMs (Ende nie gemeldet).</summary>
     function RunOverdue(ANowMs: Int64): Boolean;
+    /// <summary>Ergebnis des Laufs: Zahl gebaut, gescheitert, nicht gebaut und Grund eines Abbruchs; beendet den
+    /// Lauf.</summary>
     function RunFinished: TAtlasOpenBuildResult;
     /// <summary>Schlüssel eines Projekts: Pfad ohne Endung, klein.</summary>
     class function KeyOf(const AFileName: string): string; static;
+    /// <summary>Ist AFileName eine Projektgruppe (.groupproj)?</summary>
     class function IsGroupFile(const AFileName: string): Boolean; static;
+    /// <summary>Ist AFileName ein Projekt (.dproj, .dpr, .dpk) oder eine Projektgruppe?</summary>
     class function IsProjectFile(const AFileName: string): Boolean; static;
+    /// <summary>Läuft gerade ein eigener Lauf?</summary>
     property Running: Boolean read FRunning;
+    /// <summary>Zeitpunkt des letzten Öffnens in Millisekunden.</summary>
     property LastOpened: Int64 read FLastOpened;
   end;
 
@@ -140,32 +156,54 @@ type
   TAtlasOpenBuildService = class(TInterfacedObject, IAtlasOpenBuild)
   private
     FPlan: TAtlasOpenBuild;
+    /// <inheritdoc/>
     function GetRunning: Boolean;
   public
+    /// <summary>Legt die Entscheidung an.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Opened(const AFileName: string; ANowMs: Int64);
+    /// <inheritdoc/>
     procedure Closed(const AFileName: string);
+    /// <inheritdoc/>
     function Due(ANowMs: Int64; ADelayMs: Integer; AIdleMs: Int64; ADebugging: Boolean): Boolean;
+    /// <inheritdoc/>
     function Plan(const AScope, AExclude: string; const AGroupOf: TAtlasOpenBuildGroupOf;
       const AProjectOf: TAtlasOpenBuildProjectOf; ANowMs: Int64): TArray<string>;
+    /// <inheritdoc/>
     procedure BuildStarted;
+    /// <inheritdoc/>
     procedure BuildFinished;
+    /// <inheritdoc/>
     procedure RunStarted(const AProjects: TArray<string>; ANowMs: Int64);
+    /// <inheritdoc/>
     procedure ProjectFinished(const AFileName: string; ASucceeded: Boolean);
+    /// <inheritdoc/>
     procedure ProjectCancelled(const AFileName, AReason: string);
+    /// <inheritdoc/>
     function RunComplete: Boolean;
+    /// <inheritdoc/>
     function RunOverdue(ANowMs: Int64): Boolean;
+    /// <inheritdoc/>
     function RunFinished: TAtlasOpenBuildResult;
+    /// <inheritdoc/>
     function IsGroupFile(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function IsProjectFile(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function ChooseTarget(const AWantedConfiguration, AWantedPlatform: string;
       const AConfigurations, APlatforms: TArray<string>): TAtlasOpenBuildTarget;
+    /// <inheritdoc/>
     function Switches(const ATarget: TAtlasOpenBuildTarget; const ACurrentConfiguration,
       ACurrentPlatform: string): Boolean;
+    /// <inheritdoc/>
     function Differs(const AWanted, ACurrent: string): Boolean;
+    /// <inheritdoc/>
     function SummaryNeeded(const AOutcome: TAtlasOpenBuildResult; ANoteCount: Integer): Boolean;
+    /// <inheritdoc/>
     function SummarySeverity(const AOutcome: TAtlasOpenBuildResult; AHasNotes: Boolean): TAtlasNotificationSeverity;
+    /// <inheritdoc/>
     function SummaryLines(const AOutcome: TAtlasOpenBuildResult): TArray<TAtlasOpenBuildLine>;
   end;
 

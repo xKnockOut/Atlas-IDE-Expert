@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.Shell.StartProfiles;
-
-// Startprofile (#575) in der IDE: setzt den Ablauf (Atlas.IDE.Build.StartProfiles.Coordinator) mit dem zusammen, was
-// nur die IDE kann: Startoptionen und .atlas aus Base, Meldungen, Fenster des Features
-// (Atlas.IDE.Build.StartProfiles.Hosting.Service), Statusfeld und Takt. Den Ablauf gibt es auch ohne laufenden Teil
-// StartProfiles (Willkommensseite, #764); er lebt bis zum Abmelden des Moduls (Release). Nur im Hauptthread.
+﻿/// <summary>Startprofile in der IDE: setzt den Ablauf mit Startoptionen, Meldungen, Fenster, Statusfeld und Takt
+/// zusammen.</summary>
+/// <remarks>
+/// Startprofile (#575) in der IDE: setzt den Ablauf (Atlas.IDE.Build.StartProfiles.Coordinator) mit dem zusammen, was
+/// nur die IDE kann: Startoptionen und .atlas aus Base, Meldungen, Fenster des Features
+/// (Atlas.IDE.Build.StartProfiles.Hosting.Service), Statusfeld und Takt. Den Ablauf gibt es auch ohne laufenden Teil
+/// StartProfiles (Willkommensseite, #764); er lebt bis zum Abmelden des Moduls (Release). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.StartProfiles;
 
 interface
 
@@ -19,6 +21,7 @@ type
     class procedure Start; static;
     /// <summary>Takt anhalten und das Statusfeld entfernen.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Teil der Startprofile gestartet?</summary>
     class function Started: Boolean; static;
     /// <summary>Namen der Projektaufgaben für den Dialog „Startprofile bearbeiten“ (before und after); die
     /// Zusammensetzung des Moduls kennt den Läufer der Aufgaben, dieser Teil nicht (kein Zyklus). nil = keine.

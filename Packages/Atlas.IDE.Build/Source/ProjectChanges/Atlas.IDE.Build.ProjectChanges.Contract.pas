@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.ProjectChanges.Contract;
-
-// Fenster „Projektänderungen“ (#561): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectChanges.View: Antwort lesen,
-// Argumente bauen, „Rückgängig“ als neuer Wert) und der IDE-Seite (Hosting). Die Zeilen kommen fertig vom Server
-// (atlas.server.projectChanges): je Änderung ein Text mit Konfiguration und Plattform; das Plugin wertet die
-// Projektdatei nicht selbst aus.
+﻿/// <summary>Vertrag des Fensters „Projektänderungen“ zwischen Kern und IDE-Seite: Änderungen, Stand davor, Logik und
+/// Dienste.</summary>
+/// <remarks>
+/// Fenster „Projektänderungen“ (#561): Vertrag zwischen dem Kern (Atlas.IDE.Build.ProjectChanges.View: Antwort lesen,
+/// Argumente bauen, „Rückgängig“ als neuer Wert) und der IDE-Seite (Hosting). Die Zeilen kommen fertig vom Server
+/// (atlas.server.projectChanges): je Änderung ein Text mit Konfiguration und Plattform; das Plugin wertet die
+/// Projektdatei nicht selbst aus.</remarks>
+unit Atlas.IDE.Build.ProjectChanges.Contract;
 
 interface
 

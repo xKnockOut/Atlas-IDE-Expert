@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts;
-
-// Oberflächentexte der Suche über alle Projektoptionen (#792) auf Deutsch und Englisch und die Texte, die aus einem
-// Treffer entstehen (Wert in der Liste, Hinweiszeile, Text für die Zwischenablage). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte der Suche über alle Projektoptionen auf Deutsch und Englisch, dazu Texte zu einem
+/// Treffer.</summary>
+/// <remarks>
+/// Oberflächentexte der Suche über alle Projektoptionen (#792) auf Deutsch und Englisch und die Texte, die aus einem
+/// Treffer entstehen (Wert in der Liste, Hinweiszeile, Text für die Zwischenablage). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.ProjectOptionSearch.Hosting.Texts;
 
 interface
 
@@ -25,6 +27,7 @@ type
     cPartSeparator = ' · ';
     cValueSeparator = ' | ';
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasOptionSearchTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasOptionSearchTextId; const AArgs: array of const): string; static;

@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Build.Tasks.Masks;
-
-// Masken der Projektaufgaben (#2299), Teil ohne VCL und Open Tools API: Welche gespeicherte Datei gehört zu einer
-// Aufgabe mit runOn "save"?
-// - files: Masken relativ zum Ordner der atlas.json, aus der die Aufgabe stammt (bei einer globalen Aufgabe der
-//   Projektordner): "**" über Ordner, "*" und "?" innerhalb eines Ordners, "/" und "\" gleich, ohne Groß-/
-//   Kleinschreibung (Atlas.Text.Glob). Ein Ordnername ohne Platzhalter nimmt alles darunter mit.
-// - Ein vorangestelltes ! schließt aus; ausgeschlossen gilt vor allem, was passt. Stehen nur Ausschlüsse da (oder
-//   keine Maske), gelten für das Einschließen die Vorgaben: Pascal-Quelltext, also *.pas, *.dpr, *.dpk, *.inc.
-// - Eine Datei außerhalb des Ordners passt nie.
+﻿/// <summary>Masken der Projektaufgaben ohne VCL und Open Tools API: Welche gespeicherte Datei gehört zu einer Aufgabe
+/// mit runOn „save“?</summary>
+/// <remarks>
+/// Masken der Projektaufgaben (#2299), Teil ohne VCL und Open Tools API: Welche gespeicherte Datei gehört zu einer
+/// Aufgabe mit runOn "save"?
+/// - files: Masken relativ zum Ordner der atlas.json, aus der die Aufgabe stammt (bei einer globalen Aufgabe der
+///   Projektordner): "**" über Ordner, "*" und "?" innerhalb eines Ordners, "/" und "\" gleich, ohne Groß-/
+///   Kleinschreibung (Atlas.Text.Glob). Ein Ordnername ohne Platzhalter nimmt alles darunter mit.
+/// - Ein vorangestelltes ! schließt aus; ausgeschlossen gilt vor allem, was passt. Stehen nur Ausschlüsse da (oder
+///   keine Maske), gelten für das Einschließen die Vorgaben: Pascal-Quelltext, also *.pas, *.dpr, *.dpk, *.inc.
+/// - Eine Datei außerhalb des Ordners passt nie.</remarks>
+unit Atlas.IDE.Build.Tasks.Masks;
 
 interface
 

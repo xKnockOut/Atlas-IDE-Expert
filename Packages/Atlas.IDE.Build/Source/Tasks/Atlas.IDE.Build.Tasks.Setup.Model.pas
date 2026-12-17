@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.Tasks.Setup.Model;
-
-// Projektaufgaben einrichten (#2298), Teil ohne VCL: der Stand des Dialogs. Welche Kandidaten angehakt sind, welche
-// Gruppe und welches Muster sie bekommen, welches Ziel gilt und ob „vor dem Build: warn“ gesetzt ist. Der Dialog
-// (Atlas.IDE.Build.Tasks.Hosting.SetupDialog) zeigt ihn nur an; Auswahl, Vorschau und Knopf-Aufschrift ergeben sich
-// hier. Kandidaten, deren Name es schon gibt, sind nicht wählbar.
+﻿/// <summary>Projektaufgaben einrichten, Teil ohne VCL: der Stand des Dialogs.</summary>
+/// <remarks>
+/// Projektaufgaben einrichten (#2298), Teil ohne VCL: der Stand des Dialogs. Welche Kandidaten angehakt sind, welche
+/// Gruppe und welches Muster sie bekommen, welches Ziel gilt und ob „vor dem Build: warn“ gesetzt ist. Der Dialog
+/// (Atlas.IDE.Build.Tasks.Hosting.SetupDialog) zeigt ihn nur an; Auswahl, Vorschau und Knopf-Aufschrift ergeben sich
+/// hier. Kandidaten, deren Name es schon gibt, sind nicht wählbar.</remarks>
+unit Atlas.IDE.Build.Tasks.Setup.Model;
 
 interface
 
@@ -24,18 +25,23 @@ type
   public
     /// <summary>Vorab angehakt sind die neuen Prüfungen, Tests und Builds ohne Pflichtparameter.</summary>
     constructor Create(const APlan: TAtlasTaskSetupPlan);
+    /// <inheritdoc/>
     function Count: Integer;
     /// <inheritdoc/>
     function Candidate(AIndex: Integer): TAtlasTaskCandidate;
     /// <summary>Gibt es den Namen noch nicht?</summary>
     function IsNew(AIndex: Integer): Boolean;
+    /// <inheritdoc/>
     function Checked(AIndex: Integer): Boolean;
     /// <inheritdoc/>
     procedure SetChecked(AIndex: Integer; AValue: Boolean);
+    /// <inheritdoc/>
     procedure SetGroup(AIndex: Integer; AGroup: TAtlasTaskGroup);
+    /// <inheritdoc/>
     procedure SetMatcher(AIndex: Integer; AKind: TAtlasTaskMatcherKind);
     /// <inheritdoc/>
     function Selected: TAtlasTaskCandidates;
+    /// <inheritdoc/>
     function SelectedCount: Integer;
     /// <inheritdoc/>
     function HasSelectedCheck: Boolean;
@@ -43,14 +49,19 @@ type
     function CanApply: Boolean;
     /// <inheritdoc/>
     function Preview: string;
+    /// <inheritdoc/>
     function GetTarget: Integer;
     /// <summary>Ein Index außerhalb von Plan.Targets bleibt ohne Wirkung.</summary>
     procedure SetTarget(AValue: Integer);
+    /// <inheritdoc/>
     function GetBeforeBuildWarn: Boolean;
+    /// <inheritdoc/>
     procedure SetBeforeBuildWarn(AValue: Boolean);
+    /// <summary>Plan, aus dem die Kandidaten und Ziele stammen.</summary>
     property Plan: TAtlasTaskSetupPlan read FPlan;
     /// <summary>Index des Ziels in Plan.Targets.</summary>
     property Target: Integer read GetTarget write SetTarget;
+    /// <inheritdoc/>
     property BeforeBuildWarn: Boolean read GetBeforeBuildWarn write SetBeforeBuildWarn;
   end;
 

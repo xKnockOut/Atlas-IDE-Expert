@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Build.ExeSize.Hosting.Service;
-
-// „Größe der exe nach Units“ (#559) in der IDE:
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): aktives Projekt mit Konfiguration und Plattform
-//   bestimmen, den Server über atlas.server.exeSize im Hintergrund die Map-Datei auswerten lassen und danach den
-//   modalen Dialog (Atlas.IDE.Build.ExeSize.Hosting.Dialog) zeigen, mit den Änderungen gegenüber dem letzten Build.
-// - AfterBuild (nach einem erfolgreichen Build des Benutzers, build.analyzeExeSize): derselbe Lauf, aber nur eine
-//   Zeile in der Meldungsansicht mit der größten Zunahme, kein Dialog; ohne detaillierte Map-Datei ein Hinweis, je
-//   Projekt und Sitzung einmal.
-// - Der Stand des letzten Builds je Projekt, Konfiguration und Plattform liegt nur im Speicher dieser Sitzung.
-// - Eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg. Dienste reicht die Shell herein und nimmt
-//   sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.
+﻿/// <summary>„Größe der exe nach Units“ in der IDE: Map-Datei vom Server auswerten lassen, Dialog auf Befehl, eine
+/// Meldung nach dem Build.</summary>
+/// <remarks>
+/// „Größe der exe nach Units“ (#559) in der IDE:
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): aktives Projekt mit Konfiguration und Plattform
+///   bestimmen, den Server über atlas.server.exeSize im Hintergrund die Map-Datei auswerten lassen und danach den
+///   modalen Dialog (Atlas.IDE.Build.ExeSize.Hosting.Dialog) zeigen, mit den Änderungen gegenüber dem letzten Build.
+/// - AfterBuild (nach einem erfolgreichen Build des Benutzers, build.analyzeExeSize): derselbe Lauf, aber nur eine
+///   Zeile in der Meldungsansicht mit der größten Zunahme, kein Dialog; ohne detaillierte Map-Datei ein Hinweis, je
+///   Projekt und Sitzung einmal.
+/// - Der Stand des letzten Builds je Projekt, Konfiguration und Plattform liegt nur im Speicher dieser Sitzung.
+/// - Eine Antwort nach dem Abmelden oder einer neueren Anfrage fällt weg. Dienste reicht die Shell herein und nimmt
+///   sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.ExeSize.Hosting.Service;
 
 interface
 
@@ -40,18 +42,30 @@ type
     /// <summary>Projekte, für die der Hinweis zur Map-Datei schon kam.</summary>
     FHinted: TDictionary<string, Boolean>;
   private
+    /// <summary>Schlüssel des Berichts aus Projekt, Konfiguration und Plattform.</summary>
     class function KeyOf(const AReport: TAtlasExeSizeReport): string; static;
+    /// <summary>Fragt den Server nach den Größen für Projekt, Konfiguration und Plattform; mit AShowDialog zeigt die
+    /// Antwort den Dialog.</summary>
     class procedure Ask(const AProject, AConfig, APlatform: string; AShowDialog: Boolean); static;
+    /// <summary>Übernimmt die Antwort zur Anfrage ARequest, wenn sie noch gilt: merkt sie und zeigt den Dialog oder
+    /// meldet die größte Zunahme.</summary>
     class procedure AnswerArrived(ARequest: Integer; AShowDialog: Boolean; const AAnswer: string); static;
     class function Remember(const AReport: TAtlasExeSizeReport): TArray<TAtlasExeSizeChange>; static;
+    /// <summary>Zeigt den modalen Dialog mit Bericht und Änderungen.</summary>
     class procedure ShowDialog(const AReport: TAtlasExeSizeReport;
       const AChanges: TArray<TAtlasExeSizeChange>); static;
+    /// <summary>Meldet nach dem Build die größte Zunahme; ohne detaillierte Map-Datei einmal je Ziel den
+    /// Hinweis.</summary>
     class procedure Announce(const AReport: TAtlasExeSizeReport;
       const AChanges: TArray<TAtlasExeSizeChange>); static;
+    /// <summary>Gibt AText als Meldung aus, wenn er nicht leer ist.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Beendet den Lauf und meldet AText.</summary>
     class procedure Finish(const AText: string); static;
   public
+    /// <summary>Übernimmt die Dienste AServices und legt die Merklisten an.</summary>
     class procedure Install(const AServices: TAtlasExeSizeServices); static;
+    /// <summary>Vergisst die Dienste und gibt die Merklisten frei; offene Antworten bleiben wirkungslos.</summary>
     class procedure Uninstall; static;
     /// <summary>Größe der exe des aktiven Projekts auswerten und den Dialog zeigen.</summary>
     class procedure Execute; static;

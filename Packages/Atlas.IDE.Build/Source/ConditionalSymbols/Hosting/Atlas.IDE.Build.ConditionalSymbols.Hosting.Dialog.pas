@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog;
-
-// Modaler Dialog „Bedingte Symbole“ (#572), reine VCL, im Code gebaut:
-// - Oben die Zusammenfassung (Zahl der Auffälligkeiten, Hinweis „unsicher“), darunter je Symbol eine Zeile: Symbol,
-//   Befund (in Ordnung, unbekannt, nie abgefragt), Zahl der Abfragen und woher das Symbol kommt (Compiler,
-//   Projektoptionen, {$DEFINE}, conditionals.external). Vorgabe: nur Symbole mit Befund; „Auch Symbole ohne Befund“
-//   zeigt alle.
-// - Aktionen für die gewählte Zeile: zur ersten Abfrage springen (auch per Doppelklick), zur Definition springen,
-//   Aktualisieren.
-// Den Bericht holt der Server (atlas.server.conditionalSymbols); der Dialog liest nichts selbst, er ruft die Haken
-// des Dienstes.
+﻿/// <summary>Modaler Dialog „Bedingte Symbole“ (VCL, im Code gebaut): Zusammenfassung, ein Symbol je Zeile, Sprünge und
+/// Aktualisieren.</summary>
+/// <remarks>
+/// Modaler Dialog „Bedingte Symbole“ (#572), reine VCL, im Code gebaut:
+/// - Oben die Zusammenfassung (Zahl der Auffälligkeiten, Hinweis „unsicher“), darunter je Symbol eine Zeile: Symbol,
+///   Befund (in Ordnung, unbekannt, nie abgefragt), Zahl der Abfragen und woher das Symbol kommt (Compiler,
+///   Projektoptionen, {$DEFINE}, conditionals.external). Vorgabe: nur Symbole mit Befund; „Auch Symbole ohne Befund“
+///   zeigt alle.
+/// - Aktionen für die gewählte Zeile: zur ersten Abfrage springen (auch per Doppelklick), zur Definition springen,
+///   Aktualisieren.
+/// Den Bericht holt der Server (atlas.server.conditionalSymbols); der Dialog liest nichts selbst, er ruft die Haken
+/// des Dienstes.</remarks>
+unit Atlas.IDE.Build.ConditionalSymbols.Hosting.Dialog;
 
 interface
 
@@ -44,19 +46,33 @@ type
     FQuery: TButton;
     FDefinition: TButton;
     FRefresh: TButton;
+    /// <summary>Baut Zusammenfassung, Liste, Schalter und Schaltflächen.</summary>
     procedure BuildControls;
+    /// <summary>Legt die Spalten der Liste an.</summary>
     procedure FillColumns;
+    /// <summary>Füllt die Liste mit den Zeilen des Berichts.</summary>
     procedure FillRows;
+    /// <summary>Zeigt die Zusammenfassung: keine Auffälligkeiten oder ihre Zahl, mit Hinweis, wenn der Bericht unsicher
+    /// ist.</summary>
     procedure ShowSummary;
+    /// <summary>Schaltet die Sprung-Schaltflächen nach der gewählten Zeile frei.</summary>
     procedure UpdateButtons;
+    /// <summary>Symbol der gewählten Zeile in ASymbol; False ohne Auswahl.</summary>
     function SelectedSymbol(out ASymbol: TAtlasConditionalSymbol): Boolean;
+    /// <summary>Springt zur ersten Stelle aus APlaces.</summary>
     procedure Jump(const APlaces: TArray<TAtlasConditionalPlace>);
+    /// <summary>Auswahl geändert: Schaltflächen neu freischalten.</summary>
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Springt zur ersten Abfrage des gewählten Symbols.</summary>
     procedure JumpClick(Sender: TObject);
+    /// <summary>Springt zur Definition des gewählten Symbols.</summary>
     procedure DefinitionClick(Sender: TObject);
+    /// <summary>Holt den Bericht neu und zeigt bis dahin „wird gelesen“.</summary>
     procedure RefreshClick(Sender: TObject);
+    /// <summary>Schalter „Auch Symbole ohne Befund“ geändert: zeigt den Bericht neu.</summary>
     procedure AllClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog für das Projekt AProject mit dem Bericht AReport.</summary>
     constructor CreateDialog(AOwner: TComponent; const AProject: string; const AReport: TAtlasConditionalReport;
       const AHooks: TAtlasConditionalDialogHooks);
     /// <summary>Zeigt einen neuen Bericht (nach „Aktualisieren“); die Auswahl geht verloren.</summary>
@@ -71,6 +87,7 @@ type
     function StatusText(AIndex: Integer): string;
     /// <summary>Woher das Symbol der Zeile kommt, als Text.</summary>
     function SetByText(AIndex: Integer): string;
+    /// <summary>Der gezeigte Bericht.</summary>
     property Report: TAtlasConditionalReport read FReport;
     /// <summary>Indizes der gezeigten Symbole in Report.Symbols.</summary>
     property Rows: TArray<Integer> read FRows;

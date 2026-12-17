@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Build.Tasks.Setup.Workflows;
-
-// Projektaufgaben einrichten (#2298), Teil ohne VCL: die Befehle der CI aus .github/workflows/*.yml und
-// .gitlab-ci.yml. Kein YAML-Parser, nur die einfachen Formen:
-// - GitHub: Schritt mit run: einzeilig („run: pwsh Tools/x.ps1“) oder als Block (| bzw. >), name: des Schritts
-//   als Name.
-// - GitLab: script:, before_script: und after_script: einzeilig oder als Liste („- pwsh Tools/x.ps1“, auch „- |“),
-//   der Name ist der Schlüssel des Jobs.
-// Jede Zeile eines Blocks ist ein Befehl; endet sie auf \ oder ` (bzw. ^), gehört die nächste dazu.
-// Unbrauchbar für die IDE sind Befehle mit secrets., sudo und apt.
+﻿/// <summary>Projektaufgaben einrichten, Teil ohne VCL: die Befehle der CI aus den Workflow-Dateien von GitHub und
+/// GitLab.</summary>
+/// <remarks>
+/// Projektaufgaben einrichten (#2298), Teil ohne VCL: die Befehle der CI aus .github/workflows/*.yml und
+/// .gitlab-ci.yml. Kein YAML-Parser, nur die einfachen Formen:
+/// - GitHub: Schritt mit run: einzeilig („run: pwsh Tools/x.ps1“) oder als Block (| bzw. &gt;), name: des Schritts
+///   als Name.
+/// - GitLab: script:, before_script: und after_script: einzeilig oder als Liste („- pwsh Tools/x.ps1“, auch „- |“),
+///   der Name ist der Schlüssel des Jobs.
+/// Jede Zeile eines Blocks ist ein Befehl; endet sie auf \ oder ` (bzw. ^), gehört die nächste dazu.
+/// Unbrauchbar für die IDE sind Befehle mit secrets., sudo und apt.</remarks>
+unit Atlas.IDE.Build.Tasks.Setup.Workflows;
 
 interface
 

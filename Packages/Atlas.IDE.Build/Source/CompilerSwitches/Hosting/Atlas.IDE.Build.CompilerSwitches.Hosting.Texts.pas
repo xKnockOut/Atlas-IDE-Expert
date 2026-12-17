@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.CompilerSwitches.Hosting.Texts;
-
-// Oberflächentexte des Moduls Build-Werkzeuge: wirksame Compiler-Schalter (#558), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte der wirksamen Compiler-Schalter auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Build-Werkzeuge: wirksame Compiler-Schalter (#558), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Build.CompilerSwitches.Hosting.Texts;
 
 interface
 
@@ -18,6 +19,7 @@ type
 
   TAtlasCompilerSwitchesTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasCompilerSwitchesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasCompilerSwitchesTextId; const AArgs: array of const): string; static;

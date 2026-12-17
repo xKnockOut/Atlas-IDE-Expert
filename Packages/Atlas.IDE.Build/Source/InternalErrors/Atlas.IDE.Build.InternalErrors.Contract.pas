@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.InternalErrors.Contract;
-
-// Vertrag der Hilfe bei internen Compilerfehlern (#566): die Dienste, die die Shell dem Hosting reicht. Das Hosting
-// kennt weder den Server noch die Build-Pipeline noch die Open Tools API; alles, was die IDE betrifft, kommt über
-// diese Methodenreferenzen herein (abhängige Units, .dcu-Dateien, Löschen, Neubau, Neustart, Bericht, Gedächtnis,
-// Einstellung). Nur Werte und benannte Methodenreferenzen, keine Klassen.
+﻿/// <summary>Vertrag der Hilfe bei internen Compilerfehlern: die Dienste der Shell als Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag der Hilfe bei internen Compilerfehlern (#566): die Dienste, die die Shell dem Hosting reicht. Das Hosting
+/// kennt weder den Server noch die Build-Pipeline noch die Open Tools API; alles, was die IDE betrifft, kommt über
+/// diese Methodenreferenzen herein (abhängige Units, .dcu-Dateien, Löschen, Neubau, Neustart, Bericht, Gedächtnis,
+/// Einstellung). Nur Werte und benannte Methodenreferenzen, keine Klassen.</remarks>
+unit Atlas.IDE.Build.InternalErrors.Contract;
 
 interface
 

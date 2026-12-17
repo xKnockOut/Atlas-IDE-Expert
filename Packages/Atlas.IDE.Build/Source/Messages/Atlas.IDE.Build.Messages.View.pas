@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.Messages.View;
-
-// Fenster „Compilermeldungen“ (#518), Kern ohne VCL und Open Tools API: aus dem Bericht von
-// TAtlasBuildHistory (Gruppen, Behobene) werden die Zeilen der Liste, aus den Builds die Zeilen des Verlaufs, dazu die
-// Zusammenfassung unter der Liste und der Hover über einer Meldung. Die Texte kommen als TAtlasMessagesLabels herein;
-// die Sprache bestimmt die IDE-Seite.
+﻿/// <summary>Kern des Fensters „Compilermeldungen“ ohne VCL und Open Tools API: Zeilen der Liste und des Verlaufs,
+/// Zusammenfassung und Hover.</summary>
+/// <remarks>
+/// Fenster „Compilermeldungen“ (#518), Kern ohne VCL und Open Tools API: aus dem Bericht von
+/// TAtlasBuildHistory (Gruppen, Behobene) werden die Zeilen der Liste, aus den Builds die Zeilen des Verlaufs, dazu die
+/// Zusammenfassung unter der Liste und der Hover über einer Meldung. Die Texte kommen als TAtlasMessagesLabels herein;
+/// die Sprache bestimmt die IDE-Seite.</remarks>
+unit Atlas.IDE.Build.Messages.View;
 
 interface
 

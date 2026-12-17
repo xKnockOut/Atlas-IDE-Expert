@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.Shell.Affected;
-
-// „Betroffene bauen“ (#565) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Affected.Hosting.Service) mit allem zusammen,
-// was nur die IDE kann: die geöffnete .groupproj, Konfiguration und Plattform der Projekte, die Auswahl im Dialog und
-// den Build der gewählten Projekte über IOTACompileServices (in der Reihenfolge der Liste). Ein Befehl auf Abruf;
-// der Teil hält nur den Bereich für den Serverbefehl. Nur im Hauptthread.
+﻿/// <summary>„Betroffene bauen“ in der IDE: setzt den Ablauf mit Gruppe, Zielen, Auswahl und Build über die Open Tools
+/// API zusammen.</summary>
+/// <remarks>
+/// „Betroffene bauen“ (#565) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Affected.Hosting.Service) mit allem
+/// zusammen, was nur die IDE kann: die geöffnete .groupproj, Konfiguration und Plattform der Projekte, die Auswahl im
+/// Dialog und den Build der gewählten Projekte über IOTACompileServices (in der Reihenfolge der Liste). Ein Befehl auf
+/// Abruf; der Teil hält nur den Bereich für den Serverbefehl. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.Affected;
 
 interface
 
@@ -13,8 +15,11 @@ uses
 type
   TAtlasBuildShellAffected = class
   public
+    /// <summary>Legt den Ablauf mit dem Bereich AScope des Moduls an.</summary>
     class procedure Start(const AScope: IAtlasModuleScope); static;
+    /// <summary>Gibt den Ablauf frei und vergisst den Bereich.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Ablauf angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>Der Teil der Feature-Tabelle: ohne Compile-Ereignisse läuft er nicht, weil die Fingerabdrücke aus
     /// den Builds kommen (#569).</summary>

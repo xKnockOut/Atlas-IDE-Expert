@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Build.Shell.ChangeCost;
-
-// Kosten der tatsächlichen Änderung (#2636) in der IDE: setzt den Verfolger (Atlas.IDE.Build.ChangeCost.Tracking)
-// mit allem zusammen, was nur die IDE und Base wissen:
-// - Speichern einer Quelldatei (.pas, .dpr, .dpk) fragt den Server (atlas.interfaceChange, nebenläufig zu anderen
-//   Befehlen, im Hintergrund) nach Fingerabdruck und Neuübersetzungsmenge; die Antwort setzt das Statusfeld
-//   „Neu übersetzen: n Units (~s)“.
-// - Beendeter Build (Hörer auf beendete Compilerläufe, auf nach dem Lauf verschoben): Der Verfolger setzt die
-//   Baselines neu, das Feld verschwindet; ein erfolgreicher Build mit Dauer wird als Messung gemerkt. Neu
-//   übersetzte Units zählt die Shell an den .dcu-Dateien im Ausgabeordner, die während des Laufs entstanden.
-// - Messungen liegen in %LOCALAPPDATA%\Atlas\change-cost.json.
-// Die Einstellung build.interfaceChangeCost schaltet den Teil ein und aus. Nur im Hauptthread.
+﻿/// <summary>Kosten der tatsächlichen Änderung in der IDE: Verfolger, Serverbefehl beim Speichern und
+/// Statusfeld.</summary>
+/// <remarks>
+/// Kosten der tatsächlichen Änderung (#2636) in der IDE: setzt den Verfolger (Atlas.IDE.Build.ChangeCost.Tracking)
+/// mit allem zusammen, was nur die IDE und Base wissen:
+/// - Speichern einer Quelldatei (.pas, .dpr, .dpk) fragt den Server (atlas.interfaceChange, nebenläufig zu anderen
+///   Befehlen, im Hintergrund) nach Fingerabdruck und Neuübersetzungsmenge; die Antwort setzt das Statusfeld
+///   „Neu übersetzen: n Units (~s)“.
+/// - Beendeter Build (Hörer auf beendete Compilerläufe, auf nach dem Lauf verschoben): Der Verfolger setzt die
+///   Baselines neu, das Feld verschwindet; ein erfolgreicher Build mit Dauer wird als Messung gemerkt. Neu
+///   übersetzte Units zählt die Shell an den .dcu-Dateien im Ausgabeordner, die während des Laufs entstanden.
+/// - Messungen liegen in %LOCALAPPDATA%\Atlas\change-cost.json.
+/// Die Einstellung build.interfaceChangeCost schaltet den Teil ein und aus. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.ChangeCost;
 
 interface
 
@@ -24,6 +26,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope); static;
     /// <summary>Hörer lösen, Feld entfernen, Messungen sichern und den Verfolger freigeben.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Verfolger angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>Datei gespeichert (voller Pfad): bei einer Quelldatei den Server nach den Kosten fragen.</summary>
     class procedure FileSaved(const AFileName: string); static;

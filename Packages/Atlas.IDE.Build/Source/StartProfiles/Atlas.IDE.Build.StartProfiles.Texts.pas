@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.StartProfiles.Texts;
-
-// Oberflächentexte des Moduls Build-Werkzeuge: Startprofile (#575), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
-// daher keine eigene Meldung.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte der Startprofile auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Build-Werkzeuge: Startprofile (#575), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht
+/// daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Build.StartProfiles.Texts;
 
 interface
 
@@ -19,6 +20,7 @@ type
 
   TAtlasStartProfilesTexts = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasStartProfilesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasStartProfilesTextId; const AArgs: array of const): string; static;

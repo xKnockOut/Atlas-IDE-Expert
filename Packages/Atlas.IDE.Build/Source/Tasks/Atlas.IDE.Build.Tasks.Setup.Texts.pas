@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.Tasks.Setup.Texts;
-
-// Texte der Projektaufgaben-Einrichtung (#2298) auf Deutsch und Englisch, ohne Fenster prüfbar: Dialog, Befehl,
-// Meldungen. Die Sprache bestimmt Base (TAtlasStrings.Language); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Projektaufgaben-Einrichtung auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Projektaufgaben-Einrichtung (#2298) auf Deutsch und Englisch, ohne Fenster prüfbar: Dialog, Befehl,
+/// Meldungen. Die Sprache bestimmt Base (TAtlasStrings.Language); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.Tasks.Setup.Texts;
 
 interface
 
@@ -25,6 +26,7 @@ type
     /// <summary>Text, wenn das Anlegen scheiterte (Datei, JSON, Schreiben); '' = es gelang.</summary>
     class function FailureLine(const AResult: TAtlasTaskSetupResult): string; static;
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasTaskSetupTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasTaskSetupTextId; const AArgs: array of const): string; static;

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Build.DeprecatedUsages.Contract;
-
-// Fenster „Veraltete Aufrufe“ (#568): Vertrag zwischen dem Kern (Atlas.IDE.Build.DeprecatedUsages.View: Antwort
-// lesen, Argumente bauen) und der IDE-Seite (Hosting). Gruppen, Zahl der Verwendungen, Ersatz und die Änderung zum
-// Ersetzen kommen fertig vom Server (atlas.server.deprecatedUsages); das Plugin wertet weder den Quelltext noch den
-// deprecated-Text selbst aus.
+﻿/// <summary>Vertrag des Fensters „Veraltete Aufrufe“ zwischen Kern und IDE-Seite: Gruppen, Verwendungen, Logik und
+/// Dienste.</summary>
+/// <remarks>
+/// Fenster „Veraltete Aufrufe“ (#568): Vertrag zwischen dem Kern (Atlas.IDE.Build.DeprecatedUsages.View: Antwort
+/// lesen, Argumente bauen) und der IDE-Seite (Hosting). Gruppen, Zahl der Verwendungen, Ersatz und die Änderung zum
+/// Ersetzen kommen fertig vom Server (atlas.server.deprecatedUsages); das Plugin wertet weder den Quelltext noch den
+/// deprecated-Text selbst aus.</remarks>
+unit Atlas.IDE.Build.DeprecatedUsages.Contract;
 
 interface
 

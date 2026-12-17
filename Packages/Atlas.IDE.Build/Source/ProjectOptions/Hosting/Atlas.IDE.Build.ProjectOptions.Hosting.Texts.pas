@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.ProjectOptions.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Projektoptionen“ (#525) auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte des Fensters „Projektoptionen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Projektoptionen“ (#525) auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.ProjectOptions.Hosting.Texts;
 
 interface
 
@@ -18,6 +19,7 @@ type
 
   TAtlasProjectOptionsStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasProjectOptionsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasProjectOptionsTextId; const AArgs: array of const): string; static;

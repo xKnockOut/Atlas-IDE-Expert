@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Build.RunningProgram.Processes;
-
-// Laufendes Programm vor dem Build beenden (#551), Adapter zu Windows:
-// - Programs: alle laufenden Prozesse mit vollständigem Pfad (Toolhelp und
-//   QueryFullProcessImageName; Prozesse ohne Zugriff fehlen).
-// - LoadingModule: Prozesse, die eine Datei (BPL) geladen haben (Modulliste,
-//   32- und 64-Bit-Module).
-// - Stop: erst freundlich (WM_CLOSE an die Hauptfenster), nach der Wartezeit
-//   hart (TerminateProcess), dann warten, bis Windows die Datei freigibt.
-// Nur im Hauptthread (Stop wartet höchstens Wartezeit plus Abschluss).
+﻿/// <summary>Adapter zu Windows für das laufende Programm: Prozesse mit Pfad, geladene Module und Beenden.</summary>
+/// <remarks>
+/// Laufendes Programm vor dem Build beenden (#551), Adapter zu Windows:
+/// - Programs: alle laufenden Prozesse mit vollständigem Pfad (Toolhelp und
+///   QueryFullProcessImageName; Prozesse ohne Zugriff fehlen).
+/// - LoadingModule: Prozesse, die eine Datei (BPL) geladen haben (Modulliste,
+///   32- und 64-Bit-Module).
+/// - Stop: erst freundlich (WM_CLOSE an die Hauptfenster), nach der Wartezeit
+///   hart (TerminateProcess), dann warten, bis Windows die Datei freigibt.
+/// Nur im Hauptthread (Stop wartet höchstens Wartezeit plus Abschluss).</remarks>
+unit Atlas.IDE.Build.RunningProgram.Processes;
 
 interface
 

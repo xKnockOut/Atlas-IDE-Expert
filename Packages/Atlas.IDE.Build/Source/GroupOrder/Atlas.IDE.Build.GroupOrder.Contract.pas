@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Build.GroupOrder.Contract;
-
-// Vertrag der Prüfung der Kompilierreihenfolge einer Projektgruppe (#557): was die Prüfung von der IDE braucht, als
-// Methodenreferenzen. Die Gruppe liest und prüft der Server (atlas.server.groupOrder); das Plugin wertet die
-// .groupproj nicht selbst aus. Die Shell setzt die Dienste aus der Open Tools API zusammen, Tests aus Fälschungen.
+﻿/// <summary>Vertrag der Prüfung der Kompilierreihenfolge einer Projektgruppe: Befunde und Dienste der IDE als
+/// Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag der Prüfung der Kompilierreihenfolge einer Projektgruppe (#557): was die Prüfung von der IDE braucht, als
+/// Methodenreferenzen. Die Gruppe liest und prüft der Server (atlas.server.groupOrder); das Plugin wertet die
+/// .groupproj nicht selbst aus. Die Shell setzt die Dienste aus der Open Tools API zusammen, Tests aus Fälschungen.
+/// </remarks>
+unit Atlas.IDE.Build.GroupOrder.Contract;
 
 interface
 

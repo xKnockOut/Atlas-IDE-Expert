@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Build.Matrix.Hosting.Service;
-
-// Ablauf von „Alle Kombinationen bauen“ (#553), ohne VCL und Open Tools API (alles über
-// Atlas.IDE.Build.Matrix.Contract):
-// - Start wählt die Kombinationen (Einstellung build.matrix gegen das, was das Projekt kennt) und baut sie
-//   nacheinander; erst wenn ein Build fertig ist, beginnt der nächste. Kann eine Kombination nicht gebaut werden,
-//   steht sie als „nicht gebaut“ mit dem Grund da und der Lauf geht weiter.
-// - Cancel bricht nach dem laufenden Build ab (ein laufender Build der IDE lässt sich nicht anhalten); die übrigen
-//   Kombinationen stehen dann als „abgebrochen“ da. Konfiguration und Plattform stellt der Auftrag selbst wieder her
-//   (Builds auf Auftrag gelten nur für ihren Lauf), auch nach einem Abbruch.
-// - Am Ende markiert Atlas die Meldungen, die nur in einer Kombination vorkommen, und meldet das Ergebnis.
-// - Wird der Dienst freigegeben, während ein Build läuft, wird dessen spätere Antwort verworfen.
+﻿/// <summary>Ablauf von „Alle Kombinationen bauen“ ohne VCL und Open Tools API: Kombinationen wählen, nacheinander
+/// bauen, abbrechen und Ergebnis zeigen.</summary>
+/// <remarks>
+/// Ablauf von „Alle Kombinationen bauen“ (#553), ohne VCL und Open Tools API (alles über
+/// Atlas.IDE.Build.Matrix.Contract):
+/// - Start wählt die Kombinationen (Einstellung build.matrix gegen das, was das Projekt kennt) und baut sie
+///   nacheinander; erst wenn ein Build fertig ist, beginnt der nächste. Kann eine Kombination nicht gebaut werden,
+///   steht sie als „nicht gebaut“ mit dem Grund da und der Lauf geht weiter.
+/// - Cancel bricht nach dem laufenden Build ab (ein laufender Build der IDE lässt sich nicht anhalten); die übrigen
+///   Kombinationen stehen dann als „abgebrochen“ da. Konfiguration und Plattform stellt der Auftrag selbst wieder her
+///   (Builds auf Auftrag gelten nur für ihren Lauf), auch nach einem Abbruch.
+/// - Am Ende markiert Atlas die Meldungen, die nur in einer Kombination vorkommen, und meldet das Ergebnis.
+/// - Wird der Dienst freigegeben, während ein Build läuft, wird dessen spätere Antwort verworfen.</remarks>
+unit Atlas.IDE.Build.Matrix.Hosting.Service;
 
 interface
 
@@ -25,7 +27,9 @@ type
   private
     FAlive: Boolean;
   public
+    /// <summary>Legt die Lebensmarke lebend an.</summary>
     constructor Create;
+    /// <summary>Lebt der Dienst noch? Rückrufe nach dem Freigeben prüfen das und tun dann nichts.</summary>
     property Alive: Boolean read FAlive write FAlive;
   end;
 
@@ -38,27 +42,43 @@ type
     FProject: string;
     FRunning: Boolean;
     FCancelled: Boolean;
+    /// <summary>Name des Projekts ohne Pfad und Endung.</summary>
     function ProjectName: string;
     function GroupCombos(out AName: string): TArray<TAtlasMatrixCombo>;
     function Choose(AGroup: Boolean; out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): Boolean;
+    /// <summary>Grund, warum der Lauf nicht starten kann (läuft schon, keine Kombination); '' wenn er starten
+    /// kann.</summary>
     function Refusal(AGroup: Boolean; out AProject: string; out ACombos: TArray<TAtlasMatrixCombo>): string;
+    /// <summary>Rückruf für das Ende des Builds der Zeile AIndex; nach dem Freigeben des Dienstes tut er
+    /// nichts.</summary>
     function DoneProc(AIndex: Integer): TAtlasBuildDoneProc;
+    /// <summary>Baut die Zeile AIndex oder beendet den Lauf, wenn alle gebaut sind oder abgebrochen wurde.</summary>
     procedure Next(AIndex: Integer);
+    /// <summary>Startet den Build der Zeile AIndex; startet er nicht, steht sie mit dem Grund als „nicht gebaut“
+    /// da.</summary>
     procedure BuildRow(AIndex: Integer);
+    /// <summary>Übernimmt das Ergebnis des Builds der Zeile AIndex und geht zur nächsten.</summary>
     procedure RowDone(AIndex: Integer; const AReport: TAtlasBuildReport; const AError: string);
+    /// <summary>Beendet den Lauf, markiert Meldungen nur in einer Kombination und meldet das Ergebnis.</summary>
     procedure Finish;
+    /// <summary>Gibt AText als Meldung aus, wenn er nicht leer ist.</summary>
     procedure Say(const AText: string);
+    /// <summary>Zeigt den Fortschritt mit dem Namen der laufenden Kombination.</summary>
     procedure ShowProgress(ADone: Integer; const AName: string);
   public
+    /// <summary>Merkt die Dienste der IDE und legt die Lebensmarke an.</summary>
     constructor Create(const AServices: TAtlasMatrixServices);
     destructor Destroy; override;
     /// <summary>Lauf beginnen; False mit einer Meldung, wenn nichts zu bauen ist oder schon ein Build läuft.
     /// AGroup: alle Projekte der Projektgruppe statt nur des aktiven.</summary>
     function Start(AGroup: Boolean): Boolean; overload;
+    /// <summary>Startet den Lauf für das aktive Projekt.</summary>
     function Start: Boolean; overload;
     /// <summary>Nach dem laufenden Build abbrechen (nichts, wenn nichts läuft).</summary>
     procedure Cancel;
+    /// <summary>Läuft gerade ein Lauf?</summary>
     function Running: Boolean;
+    /// <summary>Kopie der Zeilen des Laufs.</summary>
     function Rows: TArray<TAtlasMatrixRow>;
   end;
 

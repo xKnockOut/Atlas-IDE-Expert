@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Build.Matrix.Hosting.Texts;
-
-// Oberflächentexte von „Alle Kombinationen bauen“ (#553), auf Deutsch und Englisch. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Oberflächentexte von „Alle Kombinationen bauen“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte von „Alle Kombinationen bauen“ (#553), auf Deutsch und Englisch. Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Build.Matrix.Hosting.Texts;
 
 interface
 
@@ -22,6 +23,7 @@ type
 
   TAtlasMatrixStrings = class
   public
+    /// <summary>Text AId in der eingestellten Sprache.</summary>
     class function Text(AId: TAtlasMatrixTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMatrixTextId; const AArgs: array of const): string; static;

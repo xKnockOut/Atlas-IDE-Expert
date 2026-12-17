@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Build.Snapshots.Contract;
-
-// Vertrag von „Was hat den Build kaputt gemacht?“ (#555): was der Ablauf von der IDE braucht, als Methodenreferenzen.
-// Die Schnappschüsse selbst liegen im Cache des Servers (atlas.server.buildSnapshots); die Shell setzt die Dienste
-// aus der Open Tools API zusammen, Tests aus Fälschungen.
+﻿/// <summary>Vertrag von „Was hat den Build kaputt gemacht?“: Änderungen, Ziel und Dienste als
+/// Methodenreferenzen.</summary>
+/// <remarks>
+/// Vertrag von „Was hat den Build kaputt gemacht?“ (#555): was der Ablauf von der IDE braucht, als Methodenreferenzen.
+/// Die Schnappschüsse selbst liegen im Cache des Servers (atlas.server.buildSnapshots); die Shell setzt die Dienste
+/// aus der Open Tools API zusammen, Tests aus Fälschungen.</remarks>
+unit Atlas.IDE.Build.Snapshots.Contract;
 
 interface
 

@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Build.Shell.InternalActions;
-
-// IDE-Dienste der Hilfe bei internen Compilerfehlern (#566), alles, was nur die IDE und Windows können:
-// - ListDcus: die .dcu-Dateien im Ausgabeordner des Projekts (Projektoption UnitOutputDir mit eingesetzter Plattform
-//   und Konfiguration, sonst neben den Quelltexten und im Projektordner, zuletzt Plattform\Konfiguration unter dem
-//   Projektordner),
-// - RemoveFile: Löschen einer .dcu-Datei (nie eine andere Datei),
-// - Rebuild: Neubau über die Builds auf Auftrag der Build-Pipeline (Vertrag in Base), bei „sauber“ vorher Bereinigen
-//   über den Projektbauer der IDE,
-// - Restart: Ungespeichertes nach Rückfrage speichern, eine Batchdatei starten, die auf das Ende dieses Prozesses
-//   wartet und die IDE mit dem Projekt neu startet, und das Hauptfenster schließen (die IDE fragt selbst, wenn noch
-//   etwas offen ist; bricht der Benutzer ab, läuft die Batchdatei nach drei Minuten ohne Start aus),
-// - MakeReport: der Ordner für den Fehlerbericht unter %LOCALAPPDATA%\Atlas\reports, im Explorer geöffnet.
-// Nur im Hauptthread.
+﻿/// <summary>IDE-Dienste der Hilfe bei internen Compilerfehlern: .dcu-Dateien, Löschen, Neubau, Neustart und
+/// Fehlerbericht.</summary>
+/// <remarks>
+/// IDE-Dienste der Hilfe bei internen Compilerfehlern (#566), alles, was nur die IDE und Windows können:
+/// - ListDcus: die .dcu-Dateien im Ausgabeordner des Projekts (Projektoption UnitOutputDir mit eingesetzter Plattform
+///   und Konfiguration, sonst neben den Quelltexten und im Projektordner, zuletzt Plattform\Konfiguration unter dem
+///   Projektordner),
+/// - RemoveFile: Löschen einer .dcu-Datei (nie eine andere Datei),
+/// - Rebuild: Neubau über die Builds auf Auftrag der Build-Pipeline (Vertrag in Base), bei „sauber“ vorher Bereinigen
+///   über den Projektbauer der IDE,
+/// - Restart: Ungespeichertes nach Rückfrage speichern, eine Batchdatei starten, die auf das Ende dieses Prozesses
+///   wartet und die IDE mit dem Projekt neu startet, und das Hauptfenster schließen (die IDE fragt selbst, wenn noch
+///   etwas offen ist; bricht der Benutzer ab, läuft die Batchdatei nach drei Minuten ohne Start aus),
+/// - MakeReport: der Ordner für den Fehlerbericht unter %LOCALAPPDATA%\Atlas\reports, im Explorer geöffnet.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.InternalActions;
 
 interface
 
@@ -22,10 +24,19 @@ uses
 type
   TAtlasBuildShellInternalActions = class
   public
+    /// <summary>Die .dcu-Dateien im Ausgabeordner des Projekts AProject (sonst neben den Quelltexten und im
+    /// Projektordner).</summary>
     class function ListDcus(const AProject: TAtlasCompileProject; const AUnitFile: string): TArray<string>; static;
+    /// <summary>Löscht die Datei AFile, aber nur eine .dcu; False sonst oder bei einem Fehler.</summary>
     class function RemoveFile(const AFile: string): Boolean; static;
+    /// <summary>Startet den Neubau von AProject über die Builds auf Auftrag, mit AClean vorher bereinigt; False mit
+    /// AReason, wenn das nicht geht.</summary>
     class function Rebuild(const AProject: TAtlasCompileProject; AClean: Boolean; out AReason: string): Boolean; static;
+    /// <summary>Speichert nach Rückfrage geänderte Dateien und startet die IDE neu mit der offenen Gruppe, sonst
+    /// AProject; False bei Abbruch.</summary>
     class function Restart(const AProject: string): Boolean; static;
+    /// <summary>Legt den Fehlerbericht AReport im Ordner AFolderName unter den lokalen Anwendungsdaten an, mit Kopie
+    /// der Projektdatei und öffnet ihn im Explorer; Ordner oder ''.</summary>
     class function MakeReport(const AFolderName, AReport, AProjectFile: string): string; static;
     /// <summary>Datei des Gedächtnisses der Schritte: %LOCALAPPDATA%\Atlas\internal-fixes.txt.</summary>
     class function MemoryFile: string; static;

@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.Shell.Snapshots;
-
-// „Was hat den Build kaputt gemacht?“ (#555) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Snapshots.Hosting.Service)
-// mit allem zusammen, was nur die IDE kann: Ziel des aktiven Projekts (Konfiguration und Plattform aus der IDE), den
-// Serverbefehl im Hintergrund, die Auswahl im Dialog, den jetzigen Text aus dem Editorpuffer und die Anzeige des
-// Unterschieds. Dazu meldet der Teil einen Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem
-// Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.
+﻿/// <summary>„Was hat den Build kaputt gemacht?“ in der IDE: setzt den Ablauf zusammen und meldet den Hörer auf beendete
+/// Compilerläufe an.</summary>
+/// <remarks>
+/// „Was hat den Build kaputt gemacht?“ (#555) in der IDE: setzt den Ablauf (Atlas.IDE.Build.Snapshots.Hosting.Service)
+/// mit allem zusammen, was nur die IDE kann: Ziel des aktiven Projekts (Konfiguration und Plattform aus der IDE), den
+/// Serverbefehl im Hintergrund, die Auswahl im Dialog, den jetzigen Text aus dem Editorpuffer und die Anzeige des
+/// Unterschieds. Dazu meldet der Teil einen Hörer auf beendete Compilerläufe über den Scope des Moduls an; mit dem
+/// Teil wird er wieder gelöst (Regel 4). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.Shell.Snapshots;
 
 interface
 
@@ -14,8 +16,11 @@ uses
 type
   TAtlasBuildShellSnapshots = class
   public
+    /// <summary>Legt den Ablauf mit dem Bereich AScope an und meldet den Hörer auf beendete Compilerläufe an.</summary>
     class procedure Start(const AScope: IAtlasModuleScope); static;
+    /// <summary>Löst den Hörer, gibt den Ablauf frei und vergisst den Bereich.</summary>
     class procedure Stop; static;
+    /// <summary>Ist der Ablauf angelegt?</summary>
     class function Started: Boolean; static;
     /// <summary>Der Teil der Feature-Tabelle; build.snapshots = 0 schaltet das Merken aus, der Befehl bleibt.
     /// </summary>

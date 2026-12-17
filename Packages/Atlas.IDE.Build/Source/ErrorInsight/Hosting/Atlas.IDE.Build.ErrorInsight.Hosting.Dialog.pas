@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Build.ErrorInsight.Hosting.Dialog;
-
-// Modaler Dialog „Error Insight: Fehler, die der Compiler nicht bestätigt“ (#567), reine VCL, im Code gebaut:
-// - Eine Liste der Fehler der Error Insight, die der Compiler nach dem letzten Build ohne Fehler nicht hat: Datei,
-//   Zeile und Meldung; Doppelklick oder „Zur Stelle“ schließt den Dialog und springt dorthin.
-// - Darunter eine Erklärung (je nach Anlass: Liste, einmaliges Angebot, Fehler der Error Insight nicht lesbar) und der
-//   Schalter, die eingebaute Error Insight abzuschalten bzw. wieder einzuschalten (wirkt ab dem nächsten Start der
-//   IDE). Der Schalter ändert nur den Wert der IDE; alles andere ändert der Dialog nicht.
+﻿/// <summary>Modaler Dialog der Fehler der Error Insight, die der Compiler nicht bestätigt (VCL, im Code gebaut), mit
+/// Schalter für die Error Insight.</summary>
+/// <remarks>
+/// Modaler Dialog „Error Insight: Fehler, die der Compiler nicht bestätigt“ (#567), reine VCL, im Code gebaut:
+/// - Eine Liste der Fehler der Error Insight, die der Compiler nach dem letzten Build ohne Fehler nicht hat: Datei,
+///   Zeile und Meldung; Doppelklick oder „Zur Stelle“ schließt den Dialog und springt dorthin.
+/// - Darunter eine Erklärung (je nach Anlass: Liste, einmaliges Angebot, Fehler der Error Insight nicht lesbar) und der
+///   Schalter, die eingebaute Error Insight abzuschalten bzw. wieder einzuschalten (wirkt ab dem nächsten Start der
+///   IDE). Der Schalter ändert nur den Wert der IDE; alles andere ändert der Dialog nicht.</remarks>
+unit Atlas.IDE.Build.ErrorInsight.Hosting.Dialog;
 
 interface
 
@@ -31,18 +33,30 @@ type
     FNote: TAtlasNoteLabel;
     FJump: TButton;
     FSwitch: TButton;
+    /// <summary>Legt die Liste in AParent an.</summary>
     procedure BuildList(AParent: TWinControl);
+    /// <summary>Füllt die Liste mit Datei, Zeile und Meldung der Fehler.</summary>
     procedure FillList;
+    /// <summary>Legt die Spalten der Liste an.</summary>
     procedure FillColumns;
+    /// <summary>Zeigt die Erklärung passend zum Anlass.</summary>
     procedure ShowNote;
+    /// <summary>Beschriftet den Schalter nach dem Zustand der Error Insight (ab- oder wieder einschalten).</summary>
     procedure UpdateSwitch;
+    /// <summary>Schaltet „Zur Stelle“ frei, wenn die gewählte Zeile eine Datei hat.</summary>
     procedure UpdateJump;
+    /// <summary>Merkt die gewählte Zeile als Sprungziel und schließt den Dialog.</summary>
     procedure JumpSelected;
+    /// <summary>Springt zur gewählten Zeile.</summary>
     procedure JumpClick(Sender: TObject);
+    /// <summary>Schaltet die Error Insight um.</summary>
     procedure SwitchClick(Sender: TObject);
+    /// <summary>Auswahl geändert: „Zur Stelle“ neu freischalten.</summary>
     procedure SelectionChanged(Sender: TObject; AItem: TListItem; ASelected: Boolean);
+    /// <summary>Doppelklick springt zur gewählten Zeile.</summary>
     procedure ListDblClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog mit den Fehlern AErrors, den Diensten AServices und dem Anlass AMode.</summary>
     constructor CreateDialog(AOwner: TComponent; const AErrors: TArray<TAtlasInsightError>;
       const AServices: TAtlasErrorInsightServices; AMode: TAtlasInsightMode);
     /// <summary>Eintrag AIndex der Liste wählen wie durch einen Klick.</summary>
@@ -61,6 +75,7 @@ type
     function NoteText: string;
     /// <summary>Beschriftung des Schalters für Error Insight.</summary>
     function SwitchCaption: string;
+    /// <summary>Anlass, zu dem der Dialog gezeigt wird.</summary>
     property Mode: TAtlasInsightMode read FMode;
     /// <summary>Liste der Fehler (Tests: Sortierung).</summary>
     property List: TAtlasListView read FList;

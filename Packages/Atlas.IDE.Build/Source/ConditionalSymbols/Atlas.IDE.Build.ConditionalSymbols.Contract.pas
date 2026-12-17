@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Build.ConditionalSymbols.Contract;
-
-// Bedingte Symbole (#572): Vertrag zwischen dem Kern (Atlas.IDE.Build.ConditionalSymbols.View: Antwort lesen) und der
-// IDE-Seite (Hosting); dazu die Zeilen des Fensters (je Symbol eine) und das Ziel des Sprungs. Den Bericht liefert der
-// Server (atlas.server.conditionalSymbols): je Symbol des Projekts der Befund (in Ordnung, unbekannt, ungenutzt), die
-// Zahl und die Stellen der Abfragen und woher das Symbol kommt; das Plugin liest weder die Projektdatei noch die
-// Quelltexte.
+﻿/// <summary>Vertrag der bedingten Symbole: Bericht des Servers, Zeilen des Fensters, Sprungziele und Dienste der
+/// IDE.</summary>
+/// <remarks>
+/// Bedingte Symbole (#572): Vertrag zwischen dem Kern (Atlas.IDE.Build.ConditionalSymbols.View: Antwort lesen) und der
+/// IDE-Seite (Hosting); dazu die Zeilen des Fensters (je Symbol eine) und das Ziel des Sprungs. Den Bericht liefert der
+/// Server (atlas.server.conditionalSymbols): je Symbol des Projekts der Befund (in Ordnung, unbekannt, ungenutzt), die
+/// Zahl und die Stellen der Abfragen und woher das Symbol kommt; das Plugin liest weder die Projektdatei noch die
+/// Quelltexte.</remarks>
+unit Atlas.IDE.Build.ConditionalSymbols.Contract;
 
 interface
 

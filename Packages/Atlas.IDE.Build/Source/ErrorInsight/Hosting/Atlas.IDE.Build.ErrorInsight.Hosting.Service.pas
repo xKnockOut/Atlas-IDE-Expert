@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Build.ErrorInsight.Hosting.Service;
-
-// Vergleich der Error Insight mit dem Compiler (#567) in der IDE:
-// - Evaluate (über den Hörer auf beendete Compilerläufe): Endet ein Lauf ohne Fehler (Build des Benutzers oder
-//   Hintergrundprüfung nach dem Speichern, #548), liest Atlas die Fehler der Error Insight in den offenen Dateien des
-//   Projekts (Dienst Read) und vergleicht sie mit den Meldungen des Compilers (Atlas.Plugin.Build.ErrorInsightCheck).
-//   Fehler ohne Gegenstück im Compiler zählt das Statusfeld „Error Insight: 4 unbestätigt“; ein Klick öffnet die Liste.
-//   Endet der Lauf mit Fehlern, urteilt Atlas nicht, und das Feld verschwindet.
-// - Das Angebot, die eingebaute Error Insight abzuschalten (einmal, mit Begründung): Gibt es zum ersten Mal
-//   unbestätigte Fehler, öffnet Atlas den Dialog im Anlass „Angebot“; danach nur noch auf Abruf (Statusfeld, Befehl).
-// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): der Dialog; sind die Fehler der Error Insight nicht
-//   lesbar, bleibt das Angebot mit der Erklärung, was Atlas stattdessen zeigt.
-// - Dienste (Lesen, Springen, Statusfeld, Schalter) reicht die Shell als TAtlasErrorInsightServices herein und nimmt
-//   sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.
+﻿/// <summary>Vergleich der Error Insight mit dem Compiler in der IDE: Statusfeld mit den unbestätigten Fehlern und Liste
+/// auf Klick.</summary>
+/// <remarks>
+/// Vergleich der Error Insight mit dem Compiler (#567) in der IDE:
+/// - Evaluate (über den Hörer auf beendete Compilerläufe): Endet ein Lauf ohne Fehler (Build des Benutzers oder
+///   Hintergrundprüfung nach dem Speichern, #548), liest Atlas die Fehler der Error Insight in den offenen Dateien des
+///   Projekts (Dienst Read) und vergleicht sie mit den Meldungen des Compilers (Atlas.Plugin.Build.ErrorInsightCheck).
+///   Fehler ohne Gegenstück im Compiler zählt das Statusfeld „Error Insight: 4 unbestätigt“; ein Klick öffnet die
+///   Liste. Endet der Lauf mit Fehlern, urteilt Atlas nicht, und das Feld verschwindet.
+/// - Das Angebot, die eingebaute Error Insight abzuschalten (einmal, mit Begründung): Gibt es zum ersten Mal
+///   unbestätigte Fehler, öffnet Atlas den Dialog im Anlass „Angebot“; danach nur noch auf Abruf (Statusfeld, Befehl).
+/// - Execute (Befehl der Palette und Eintrag im Untermenü „Build“): der Dialog; sind die Fehler der Error Insight nicht
+///   lesbar, bleibt das Angebot mit der Erklärung, was Atlas stattdessen zeigt.
+/// - Dienste (Lesen, Springen, Statusfeld, Schalter) reicht die Shell als TAtlasErrorInsightServices herein und nimmt
+///   sie beim Abmelden zurück (Regel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Build.ErrorInsight.Hosting.Service;
 
 interface
 
@@ -33,12 +35,20 @@ type
     /// <summary>Hat Atlas beim letzten Lauf ohne Fehler versucht, die Fehler der Error Insight zu lesen, und es ging
     /// nicht?</summary>
     FUnreadable: Boolean;
+    /// <summary>Vergisst die unbestätigten Fehler und blendet das Statusfeld aus.</summary>
     class procedure Clear; static;
+    /// <summary>Zeigt die Zahl der unbestätigten Fehler im Statusfeld; ohne Fehler oder ausgeschaltet leert es das
+    /// Feld.</summary>
     class procedure ShowStatus; static;
+    /// <summary>Zeigt den Dialog im Anlass AMode und springt danach zur gewählten Stelle.</summary>
     class procedure OpenDialog(AMode: TAtlasInsightMode); static;
   public
+    /// <summary>Übernimmt die Dienste AServices.</summary>
     class procedure Install(const AServices: TAtlasErrorInsightServices); static;
+    /// <summary>Leert das Statusfeld und vergisst die Dienste; ist der Dialog offen, räumt er nach dem Schließen
+    /// auf.</summary>
     class procedure Uninstall; static;
+    /// <summary>Sind die Dienste übernommen?</summary>
     class function Installed: Boolean; static;
     /// <summary>Ein Compilerlauf ist beendet (Ergebnis des Compilers in ASucceeded).</summary>
     class procedure Evaluate(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;

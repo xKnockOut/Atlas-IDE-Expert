@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Build.Tasks.Reports;
-
-// Befunde einer Projektaufgabe als Probleme (#900), ohne Open Tools API:
-// - Je Fundstelle mit Datei ein Problem mit Quelle = Aufgabenname; Zeile und
-//   Spalte der Ausgabe sind 1-basiert, Probleme 0-basiert. Ohne Zeile steht
-//   das Problem in der ersten Zeile.
-// - Bereich: ab der Spalte das Wort dort (sonst ein Zeichen), ohne Spalte die
-//   Zeile ohne Einrückung und Leerraum am Ende, wie die Fehlschläge der
-//   Tests. Den Text der Zeile liefert AReadLine (Puffer oder Platte); ohne
-//   ihn ein Zeichen ab der Spalte.
-// - Höchstens MaxProblems Probleme je Lauf; die übrigen Fundstellen bleiben
-//   in der Ausgabe.
+﻿/// <summary>Befunde einer Projektaufgabe als Probleme ohne Open Tools API.</summary>
+/// <remarks>
+/// Befunde einer Projektaufgabe als Probleme (#900), ohne Open Tools API:
+/// - Je Fundstelle mit Datei ein Problem mit Quelle = Aufgabenname; Zeile und
+///   Spalte der Ausgabe sind 1-basiert, Probleme 0-basiert. Ohne Zeile steht
+///   das Problem in der ersten Zeile.
+/// - Bereich: ab der Spalte das Wort dort (sonst ein Zeichen), ohne Spalte die
+///   Zeile ohne Einrückung und Leerraum am Ende, wie die Fehlschläge der
+///   Tests. Den Text der Zeile liefert AReadLine (Puffer oder Platte); ohne
+///   ihn ein Zeichen ab der Spalte.
+/// - Höchstens MaxProblems Probleme je Lauf; die übrigen Fundstellen bleiben
+///   in der Ausgabe.</remarks>
+unit Atlas.IDE.Build.Tasks.Reports;
 
 interface
 
@@ -27,6 +28,7 @@ type
   public const
     cMaxProblems = 2000;
   public
+    /// <summary>Schwere eines Problems zur Schwere ASeverity einer Fundstelle.</summary>
     class function Severity(ASeverity: TAtlasTaskSeverity): TAtlasProblemSeverity; static;
     /// <summary>Probleme der Fundstellen AFindings der Aufgabe ATask (Quelle).</summary>
     class function Problems(const ATask: string; const AFindings: TAtlasTaskFindings;

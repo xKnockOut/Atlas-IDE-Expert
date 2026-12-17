@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Build.Tasks.RunFlow;
-
-// Ablauf der Projektaufgaben (#590) ohne VCL und Open Tools API:
-// - Einzelne Läufe und Reihen („Alle Prüfungen“, Aufgaben vor dem Build).
-//   Eine Reihe startet nacheinander oder gleichzeitig; eine Aufgabe, die der
-//   Starter ablehnt (Refuses, etwa fehlender Kommandozeilen-Compiler), wird
-//   mit Grund übersprungen. Läuft dieselbe Aufgabe im selben Projekt schon,
-//   startet sie nicht noch einmal.
-// - Wirft der Starter beim Start, endet der Lauf sofort als nicht gestartet
-//   (StartFailed mit dem Fehlertext): Er gilt danach nicht als laufend, und
-//   eine Reihe zählt ihn wie einen Lauf, dessen Prozess nicht startete.
-// - Ist eine Reihe vor dem Build fertig, entscheidet TAtlasTaskGate über
-//   Abbruch; bestandene block-Läufe melden Passed (neu bauen).
-// - Prozess, Thread und Ausgabe übernimmt IAtlasTaskLauncher (Atlas.Core.Tasks.
-//   Contract): in der IDE ein
-//   Thread je Lauf, in den Tests eine Fälschung. Das Ende eines Laufs meldet
-//   der Aufrufer mit Finished im Hauptthread.
-// - Ausgelöste Läufe (#2299, nach dem Speichern): Läuft dieselbe Aufgabe schon, bricht der Ablauf sie ab und startet
-//   sie nach dem Ende des abgebrochenen Laufs genau einmal neu (nie gestapelt; mehrere Auslöser davor ergeben einen
-//   Neustart mit dem letzten). Gehört der laufende Lauf zu einer Reihe (Alle Prüfungen, vor dem Build), bleibt er
-//   unberührt. Ein ausgelöster Lauf ersetzt nicht „Letzte Aufgabe wiederholen“; sein Auslöser steht im Ergebnis
-//   (TAtlasTaskRun.Trigger).
-// - Was zu melden oder nachzuführen ist, geht als TAtlasTaskFlowNote an den
-//   Rückruf; die Texte macht der Aufrufer.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Ablauf der Projektaufgaben ohne VCL und Open Tools API: einzelne Läufe, Reihen und Neustarts.</summary>
+/// <remarks>
+/// Ablauf der Projektaufgaben (#590) ohne VCL und Open Tools API:
+/// - Einzelne Läufe und Reihen („Alle Prüfungen“, Aufgaben vor dem Build).
+///   Eine Reihe startet nacheinander oder gleichzeitig; eine Aufgabe, die der
+///   Starter ablehnt (Refuses, etwa fehlender Kommandozeilen-Compiler), wird
+///   mit Grund übersprungen. Läuft dieselbe Aufgabe im selben Projekt schon,
+///   startet sie nicht noch einmal.
+/// - Wirft der Starter beim Start, endet der Lauf sofort als nicht gestartet
+///   (StartFailed mit dem Fehlertext): Er gilt danach nicht als laufend, und
+///   eine Reihe zählt ihn wie einen Lauf, dessen Prozess nicht startete.
+/// - Ist eine Reihe vor dem Build fertig, entscheidet TAtlasTaskGate über
+///   Abbruch; bestandene block-Läufe melden Passed (neu bauen).
+/// - Prozess, Thread und Ausgabe übernimmt IAtlasTaskLauncher (Atlas.Core.Tasks.
+///   Contract): in der IDE ein
+///   Thread je Lauf, in den Tests eine Fälschung. Das Ende eines Laufs meldet
+///   der Aufrufer mit Finished im Hauptthread.
+/// - Ausgelöste Läufe (#2299, nach dem Speichern): Läuft dieselbe Aufgabe schon, bricht der Ablauf sie ab und startet
+///   sie nach dem Ende des abgebrochenen Laufs genau einmal neu (nie gestapelt; mehrere Auslöser davor ergeben einen
+///   Neustart mit dem letzten). Gehört der laufende Lauf zu einer Reihe (Alle Prüfungen, vor dem Build), bleibt er
+///   unberührt. Ein ausgelöster Lauf ersetzt nicht „Letzte Aufgabe wiederholen“; sein Auslöser steht im Ergebnis
+///   (TAtlasTaskRun.Trigger).
+/// - Was zu melden oder nachzuführen ist, geht als TAtlasTaskFlowNote an den
+///   Rückruf; die Texte macht der Aufrufer.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Build.Tasks.RunFlow;
 
 interface
 
@@ -39,6 +40,7 @@ type
   TAtlasTaskTarget = record
     Project: string;
     Key: string;
+    /// <summary>Ziel mit Projektdatei AProject und Schlüssel AKey.</summary>
     class function Create(const AProject, AKey: string): TAtlasTaskTarget; static;
   end;
 
@@ -117,20 +119,32 @@ type
     FNextId: Integer;
     FLast: TAtlasTaskTarget;
     FLastName: string;
+    /// <summary>Reicht ANote an den Empfänger der Meldungen weiter, wenn es einen gibt.</summary>
     procedure Note(const ANote: TAtlasTaskFlowNote);
+    /// <summary>Meldet den Lauf ARun mit der Art AKind.</summary>
     procedure NoteRun(AKind: TAtlasTaskFlowNoteKind; const ARun: TAtlasTaskRun);
+    /// <summary>Index des Laufs AId in der Liste der Läufe; -1 ohne.</summary>
     function JobIndex(AId: Integer): Integer;
     /// <summary>Index des laufenden Laufs von AName im Projekt AKey; -1 ohne.</summary>
     function RunningIndex(const AKey, AName: string): Integer;
+    /// <summary>Index des vorgemerkten Neustarts von AName im Projekt AKey; -1 ohne.</summary>
     function RestartIndex(const AKey, AName: string): Integer;
     /// <summary>AJob ist zu Ende: ein vorgemerkter Neustart startet jetzt.</summary>
     procedure StartRestartOf(const AJob: TJob);
+    /// <summary>Reihe mit der Kennung AId; nil ohne.</summary>
     function FindBatch(AId: Integer): TBatch;
+    /// <summary>Startet ATask für ATarget (in der Reihe ABatch, 0 = keine); läuft sie dort schon, startet sie nicht
+    /// noch einmal.</summary>
     function Start(const ATarget: TAtlasTaskTarget; const ATask: TAtlasTaskDefinition; ABatch: Integer;
       AMode: TAtlasTaskBeforeBuild; AShow: Boolean; const ATrigger: string): TStart;
+    /// <summary>Der Start von AJob ist mit AError gescheitert: nicht mehr als laufend führen und als Startfehler
+    /// melden.</summary>
     procedure LaunchFailed(const AJob: TJob; const ATask: TAtlasTaskDefinition; const AError: string);
+    /// <summary>Hängt den Lauf ARun mit der Einstellung AMode an die Einträge der Reihe ABatch an.</summary>
     class procedure AddEntry(ABatch: TBatch; AMode: TAtlasTaskBeforeBuild; const ARun: TAtlasTaskRun); static;
+    /// <summary>Startet die nächsten wartenden Aufgaben der Reihe ABatch.</summary>
     procedure StartNextOf(ABatch: TBatch);
+    /// <summary>Die Reihe ABatch ist fertig; vor dem Build entscheidet sie über Sperre und Warnung.</summary>
     procedure BatchDone(ABatch: TBatch);
   public
     /// <summary>ALauncher startet die Prozesse; AOnNote bekommt jede Meldung.</summary>
@@ -162,6 +176,7 @@ type
     property PreBuild: TAtlasTaskPreBuild read FPreBuild;
     /// <summary>Zuletzt einzeln gestartete Aufgabe ('' = keine).</summary>
     property LastName: string read FLastName;
+    /// <summary>Projekt der zuletzt einzeln gestarteten Aufgabe.</summary>
     property LastTarget: TAtlasTaskTarget read FLast;
   end;
 

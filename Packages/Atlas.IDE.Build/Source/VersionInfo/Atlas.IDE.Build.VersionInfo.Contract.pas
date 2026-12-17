@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Build.VersionInfo.Contract;
-
-// Fenster „Versionsinfo“ (#790): Vertrag zwischen dem Kern (Atlas.IDE.Build.VersionInfo.View: Tabelle aus dem Stand
-// der Projektoptionen, Pläne für Bearbeiten, „Für alle setzen“, „Abweichung entfernen“ und die Buildnummer) und der
-// IDE-Seite (Hosting, Shell). Der Stand kommt live aus den Projektoptionen der IDE, je Ebene mit den Werten, die die
-// Ebene selbst trägt; so zeigt das Fenster auch ungespeicherte Änderungen.
+﻿/// <summary>Fenster „Versionsinfo“: Vertrag zwischen dem Kern und der IDE-Seite.</summary>
+/// <remarks>
+/// Fenster „Versionsinfo“ (#790): Vertrag zwischen dem Kern (Atlas.IDE.Build.VersionInfo.View: Tabelle aus dem Stand
+/// der Projektoptionen, Pläne für Bearbeiten, „Für alle setzen“, „Abweichung entfernen“ und die Buildnummer) und der
+/// IDE-Seite (Hosting, Shell). Der Stand kommt live aus den Projektoptionen der IDE, je Ebene mit den Werten, die die
+/// Ebene selbst trägt; so zeigt das Fenster auch ungespeicherte Änderungen.</remarks>
+unit Atlas.IDE.Build.VersionInfo.Contract;
 
 interface
 
@@ -41,9 +42,12 @@ type
     IsBase: Boolean;
     Config: string;
     Platform: string;
+    /// <summary>Ebene: Basis (AIsBase, ohne Konfiguration) oder Konfiguration AConfig, jeweils mit Plattform
+    /// APlatform.</summary>
     class function Make(AIsBase: Boolean; const AConfig, APlatform: string): TAtlasVersionSite; static;
     /// <summary>Schlüssel für gleiche Ebenen: „B|“, „B|Win32“, „Release|“, „Release|Win64“.</summary>
     function Key: string;
+    /// <summary>Ist AOther dieselbe Ebene?</summary>
     function Same(const AOther: TAtlasVersionSite): Boolean;
   end;
 
@@ -60,7 +64,9 @@ type
     Values: TArray<string>;
     /// <summary>Eigener, nicht leerer Wert der Option.</summary>
     function TryGet(const AName: string; out AValue: string): Boolean;
+    /// <summary>Kopie der Ebene mit dem Wert AValue für den Namen AName.</summary>
     function WithValue(const AName, AValue: string): TAtlasVersionLevel;
+    /// <summary>Kopie der Ebene ohne den Namen AName.</summary>
     function Without(const AName: string): TAtlasVersionLevel;
   end;
 
@@ -88,6 +94,7 @@ type
   TAtlasVersionRowRef = record
     Kind: TAtlasVersionRowKind;
     Name: string;
+    /// <summary>Verweis auf die Zeile der Art AKind mit dem Namen AName.</summary>
     class function Make(AKind: TAtlasVersionRowKind; const AName: string): TAtlasVersionRowRef; static;
   end;
 
