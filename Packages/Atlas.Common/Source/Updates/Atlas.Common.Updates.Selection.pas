@@ -1,15 +1,17 @@
-﻿unit Atlas.Common.Updates.Selection;
-
-// Platform-Feature "Updates" (#1519), Root: welche Packages ein Update
-// installiert.
-// - Kern und Verträge immer; bisher eingetragene Module bleiben gewählt.
-// - Neue Module (in der installierten Version nicht vorhanden) nach
-//   updates.newModules: install wählt sie, skip nicht, ask fragt. Ein früher
-//   abgelehntes neues Modul wird nicht erneut vorgeschlagen.
-// - Vorhandene, aber nicht eingetragene Module (früher abgewählt) bleiben
-//   abgewählt.
-// - Abgelehnt ist ein neues Modul, das bei der Installation nicht gewählt
-//   war; wählt der Benutzer es später, verschwindet es aus der Liste.
+﻿/// <summary>Entscheidet, welche Packages ein Update installiert (#1519): Kern immer, bisherige Module, neue Module nach
+/// updates.newModules.</summary>
+/// <remarks>
+/// Platform-Feature "Updates" (#1519), Root: welche Packages ein Update
+/// installiert.
+/// - Kern und Verträge immer; bisher eingetragene Module bleiben gewählt.
+/// - Neue Module (in der installierten Version nicht vorhanden) nach
+///   updates.newModules: install wählt sie, skip nicht, ask fragt. Ein früher
+///   abgelehntes neues Modul wird nicht erneut vorgeschlagen.
+/// - Vorhandene, aber nicht eingetragene Module (früher abgewählt) bleiben
+///   abgewählt.
+/// - Abgelehnt ist ein neues Modul, das bei der Installation nicht gewählt
+///   war; wählt der Benutzer es später, verschwindet es aus der Liste.</remarks>
+unit Atlas.Common.Updates.Selection;
 
 interface
 
@@ -32,6 +34,8 @@ type
 
   TUpdateSelection = class
   public
+    /// <summary>Ein Kandidat je Package im neuen Aufbau: Pflicht, schon eingetragen, neu (weder vorhanden noch
+    /// eingetragen), früher abgelehnt und Vorschlag nach updates.newModules.</summary>
     class function Candidates(const AInput: TUpdateSelectionInput): TArray<TUpdateCandidate>; static;
     /// <summary>Neue, nie abgelehnte Module und updates.newModules = ask.</summary>
     class function MustAsk(const ACandidates: TArray<TUpdateCandidate>; ANewModules: TUpdateNewModules): Boolean;
@@ -43,9 +47,12 @@ type
     /// <summary>Liste der abgelehnten Module nach der Installation von ASelected.</summary>
     class function Declined(const AOld: TArray<string>; const ACandidates: TArray<TUpdateCandidate>;
       const ASelected: TArray<string>): TArray<string>; static;
+    /// <summary>True, wenn AName in ANames steht (ohne Groß-/Kleinschreibung).</summary>
     class function Contains(const ANames: TArray<string>; const AName: string): Boolean; static;
     /// <summary>Eine Zeile je Name; leere Zeilen und Leerraum fallen weg.</summary>
     class function ParseLines(const AText: string): TArray<string>; static;
+    /// <summary>Eine Zeile je Name mit CRLF, auch nach dem letzten; '' für eine leere Liste (Format von
+    /// declined.txt).</summary>
     class function JoinLines(const ANames: TArray<string>): string; static;
   end;
 

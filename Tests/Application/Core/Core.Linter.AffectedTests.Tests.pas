@@ -51,13 +51,10 @@ uses
   System.IOUtils,
   Atlas.Tests.Files,
   Atlas.VersionControl.Repository.Contract,
-  Atlas.Common.Documents.FileEncoding,
-  Atlas.Common.Projects.ConditionalSymbols,
   Core.CommandLine,
   Core.Linter.AffectedTests,
   Core.VersionControl.TestSupport,
   Core.VersionControlChanges,
-  Core.Workspace.Listings,
   Shell.Composition.Platform,
   Shell.Linter;
 
@@ -118,15 +115,8 @@ end;
 
 procedure TLinterAffectedTestsTests.TearDown;
 begin
-  RemoveFolder(FFolder);
-  if TFile.Exists(FOutput) then
-  begin
-    TFile.Delete(FOutput);
-  end;
   // Wie Shell.Linter.Tests: Der Leckmonitor misst den Saldo von Setup und TearDown.
-  TFileEncodingDefaults.Clear;
-  TSharedUnitListings.Clear;
-  TProjectConditionals.Forget;
+  RemoveLinterRun(FFolder, FOutput);
   FFolder := '';
   FOutput := '';
 end;
@@ -146,11 +136,7 @@ begin
   WriteFile('Tests.dpr', cTestProgram);
   WriteFile('Tests.dproj', cTestProject);
   mRunner := TShellPlatformAdapters.CreateVcsRunner(True, nil);
-  Exec(mRunner, AGit, ['init', '-q'], FFolder);
-  Exec(mRunner, AGit, ['config', 'user.name', 'Atlas Test'], FFolder);
-  Exec(mRunner, AGit, ['config', 'user.email', 'test@example.org'], FFolder);
-  Exec(mRunner, AGit, ['config', 'core.autocrlf', 'false'], FFolder);
-  Exec(mRunner, AGit, ['config', 'commit.gpgsign', 'false'], FFolder);
+  InitGit(mRunner, AGit, FFolder, 'Atlas Test');
   Exec(mRunner, AGit, ['add', '-A'], FFolder);
   Exec(mRunner, AGit, ['commit', '-q', '-m', 'Start'], FFolder);
 end;

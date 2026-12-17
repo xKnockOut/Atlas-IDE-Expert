@@ -1,20 +1,22 @@
-﻿unit Atlas.Common.Query.Engine.Usages;
-
-// Stellen, an denen ein Symbol verwendet wird, für die Menge usages der Code-Abfragen (#3924). Gelesen werden die
-// Token einer Unit (ohne Kommentare und Direktiven) und ihre Symbole aus dem Index; eine zweite Datenhaltung gibt es
-// nicht.
-//
-// - Stelle: jeder Bezeichner mit dem Kurznamen des Symbols (ohne Groß-/Kleinschreibung) außer der Deklaration
-//   selbst (Symbole des Index, Namen vor ":" in var-, const- und Parameterlisten) und den Köpfen der Rümpfe
-//   (procedure TFoo.Bar).
-// - Art: inherit (in class(…) bzw. interface(…)), assign (links von :=), call (vor "(" oder als Anweisung ohne
-//   Klammern), member (vor "."), type (nach ":", is, as, of, "<"), sonst read.
-// - Muster (Stufe 1): die Anweisung um die Stelle mit Platzhaltern: "_" für Namen außer dem Symbol, Mitgliedern nach
-//   "." und gerufenen Routinen, '_' für Texte, 0 für Zahlen. Bei inherit der Klassenkopf und die überschriebenen
-//   Methoden.
-// - Beispiel: die Anweisung wie geschrieben, bei inherit der Klassenkopf mit den Methoden mit override; höchstens
-//   cMaxExampleLines Zeilen.
-// - Routine: die Routine im implementation-Teil, in deren Rumpf die Stelle steht; '' außerhalb.
+﻿/// <summary>Fundstellen eines Symbols für die Menge usages der Code-Abfragen (#3924) aus den Token der Units und dem
+/// Index.</summary>
+/// <remarks>
+/// Stellen, an denen ein Symbol verwendet wird, für die Menge usages der Code-Abfragen (#3924). Gelesen werden die
+/// Token einer Unit (ohne Kommentare und Direktiven) und ihre Symbole aus dem Index; eine zweite Datenhaltung gibt es
+/// nicht.
+///
+/// - Stelle: jeder Bezeichner mit dem Kurznamen des Symbols (ohne Groß-/Kleinschreibung) außer der Deklaration
+///   selbst (Symbole des Index, Namen vor ":" in var-, const- und Parameterlisten) und den Köpfen der Rümpfe
+///   (procedure TFoo.Bar).
+/// - Art: inherit (in class(…) bzw. interface(…)), assign (links von :=), call (vor "(" oder als Anweisung ohne
+///   Klammern), member (vor "."), type (nach ":", is, as, of, "&lt;"), sonst read.
+/// - Muster (Stufe 1): die Anweisung um die Stelle mit Platzhaltern: "_" für Namen außer dem Symbol, Mitgliedern nach
+///   "." und gerufenen Routinen, '_' für Texte, 0 für Zahlen. Bei inherit der Klassenkopf und die überschriebenen
+///   Methoden.
+/// - Beispiel: die Anweisung wie geschrieben, bei inherit der Klassenkopf mit den Methoden mit override; höchstens
+///   cMaxExampleLines Zeilen.
+/// - Routine: die Routine im implementation-Teil, in deren Rumpf die Stelle steht; '' außerhalb.</remarks>
+unit Atlas.Common.Query.Engine.Usages;
 
 interface
 

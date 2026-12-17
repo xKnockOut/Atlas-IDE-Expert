@@ -1,8 +1,11 @@
-﻿unit Atlas.Common.Compiler.PitfallFixes;
-
-// Sichere Korrekturen aus dem Fallenkatalog der Compilermeldungen (#2621, TCompilerPitfalls): System. vor
-// TMonitor., eine Unit ins uses des Abschnitts der Zeile, Exit([...]) als Result := [...]; Exit;. Jede Korrektur
-// prüft ihre Voraussetzung am Text und liefert sonst nichts; eine unsichere Korrektur bleibt beim Text des Katalogs.
+﻿/// <summary>Sichere Korrekturen aus dem Fallenkatalog der Compilermeldungen (#2621), jeweils nur wenn ihre
+/// Voraussetzung am Text erfüllt ist.</summary>
+/// <remarks>
+/// Sichere Korrekturen aus dem Fallenkatalog der Compilermeldungen (#2621, TCompilerPitfalls): System. vor
+/// TMonitor., eine Unit ins uses des Abschnitts der Zeile, Exit([...]) als Result := [...]; Exit;. Jede Korrektur
+/// prüft ihre Voraussetzung am Text und liefert sonst nichts; eine unsichere Korrektur bleibt beim Text des
+/// Katalogs.</remarks>
+unit Atlas.Common.Compiler.PitfallFixes;
 
 interface
 

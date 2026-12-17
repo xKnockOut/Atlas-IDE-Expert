@@ -1,8 +1,11 @@
-﻿unit Atlas.Common.Sbom.JsonWriter;
-
-// Schreibt JSON in fester, lesbarer Form (#3613): zwei Leerzeichen je Ebene, Felder in der Reihenfolge, in der
-// sie gesetzt werden, Umlaute unverändert. Ohne System.JSON, damit das Ergebnis auf jedem System gleich ist und
-// ein zweiter Lauf mit gleichem Stand denselben Text liefert (SBOM-Dateien liegen in der Versionsverwaltung).
+﻿/// <summary>Schreibt JSON in fester, lesbarer Form für SBOM-Dateien (#3613), damit gleicher Stand gleichen Text
+/// ergibt.</summary>
+/// <remarks>
+/// Schreibt JSON in fester, lesbarer Form (#3613): zwei Leerzeichen je Ebene, Felder in der Reihenfolge, in der
+/// sie gesetzt werden, Umlaute unverändert. Ohne System.JSON, damit das Ergebnis auf jedem System gleich ist und
+/// ein zweiter Lauf mit gleichem Stand denselben Text liefert (SBOM-Dateien liegen in der
+/// Versionsverwaltung).</remarks>
+unit Atlas.Common.Sbom.JsonWriter;
 
 interface
 
@@ -15,19 +18,31 @@ type
   private
     FText: TStringBuilder;
     FFirst: TList<Boolean>;
+    /// <summary>Setzt vor jedem Wert außer dem ersten einer Ebene ein Komma und beginnt eine neue Zeile mit dem Einzug
+    /// der Ebene; auf oberster Ebene nichts.</summary>
     procedure Separate;
+    /// <summary>Trennt vom vorigen Wert und schreibt den Feldnamen mit Doppelpunkt; AName '' für Werte in einem
+    /// Array.</summary>
     procedure Name(const AName: string);
+    /// <summary>Einzug der aktuellen Ebene: zwei Leerzeichen je offenem Objekt oder Array.</summary>
     function Indent: string;
   public
+    /// <summary>Leerer Schreiber; der Aufrufer beginnt mit OpenObject oder OpenArray.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Beginnt ein Objekt; AName '' im Array und an der Wurzel.</summary>
     procedure OpenObject(const AName: string = '');
+    /// <summary>Schließt das innerste offene Objekt; ein leeres Objekt bleibt als {} auf einer Zeile.</summary>
     procedure CloseObject;
+    /// <summary>Öffnet ein Array, als Feld AName oder ohne Namen ('') als Element eines Arrays.</summary>
     procedure OpenArray(const AName: string = '');
+    /// <summary>Schließt das innerste offene Array; ein leeres Array bleibt als [] auf einer Zeile.</summary>
     procedure CloseArray;
+    /// <summary>Schreibt ein Textfeld, maskiert nach JSON; AName '' im Array.</summary>
     procedure Text(const AName, AValue: string);
+    /// <summary>Schreibt ein ganzzahliges Feld; AName '' im Array.</summary>
     procedure Number(const AName: string; AValue: Integer);
+    /// <summary>Schreibt ein Feld true bzw. false; AName '' im Array.</summary>
     procedure Flag(const AName: string; AValue: Boolean);
     /// <summary>Ein Text als Element eines Arrays.</summary>
     procedure Item(const AValue: string);

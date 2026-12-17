@@ -1,7 +1,8 @@
-﻿unit Atlas.Common.Query.Engine.Plan;
-
-// Reihenfolge der Bedingungen einer Code-Abfrage (Query.Engine): In einer and-Kette laufen billige Glieder zuerst
-// (Felder aus dem Index vor Metriken, Metriken vor Aufrufen); das Ergebnis bleibt gleich.
+﻿/// <summary>Ordnet die Glieder einer and-Kette einer Code-Abfrage nach Kosten, ohne das Ergebnis zu ändern.</summary>
+/// <remarks>
+/// Reihenfolge der Bedingungen einer Code-Abfrage (Query.Engine): In einer and-Kette laufen billige Glieder zuerst
+/// (Felder aus dem Index vor Metriken, Metriken vor Aufrufen); das Ergebnis bleibt gleich.</remarks>
+unit Atlas.Common.Query.Engine.Plan;
 
 interface
 

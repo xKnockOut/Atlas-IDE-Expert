@@ -1,8 +1,9 @@
-﻿unit Atlas.Common.Sbom.Cvss;
-
-// Schweregrad einer bekannten Sicherheitslücke aus ihrem CVSS-3-Vektor (#3616), z. B.
-// CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H = 9.8 = kritisch. Grundwert nach der Formel der Spezifikation 3.1
-// (gilt auch für 3.0); CVSS 2 und 4 ergeben keinen Wert, der Aufrufer nimmt dann die Angabe der Datenbank.
+﻿/// <summary>Berechnet den Grundwert und Schweregrad einer Sicherheitslücke aus ihrem CVSS-3-Vektor (#3616).</summary>
+/// <remarks>
+/// Schweregrad einer bekannten Sicherheitslücke aus ihrem CVSS-3-Vektor (#3616), z. B.
+/// CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H = 9.8 = kritisch. Grundwert nach der Formel der Spezifikation 3.1
+/// (gilt auch für 3.0); CVSS 2 und 4 ergeben keinen Wert, der Aufrufer nimmt dann die Angabe der Datenbank.</remarks>
+unit Atlas.Common.Sbom.Cvss;
 
 interface
 
