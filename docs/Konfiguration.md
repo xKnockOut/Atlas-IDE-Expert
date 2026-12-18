@@ -271,7 +271,7 @@ Jeder Schlüssel hat genau einen Ort (Spalte „Ort“): Projekt-Schlüssel steh
 
 | Schlüssel | Ort | Typ | Standard | Werte | Bedeutung |
 |---|---|---|---|---|---|
-| `check.cache` | global und Projekt | boolean | `true` |  | Befund-Cache (#3957): AtlasServer --check legt die Befunde jeder Datei neben dem Index-Cache ab und übernimmt sie im nächsten Lauf, solange sich Server, Einstellungen und Projekt nicht geändert haben (zweiter Lauf ohne Änderung ohne erneute Prüfung). Ändert sich eine Datei des Projekts, prüft der Lauf noch alles neu. --no-findings-cache schaltet ihn für einen Lauf ab, --verify-findings-cache prüft eine Stichprobe nach, --clear-cache bzw. „Index löschen“ leert ihn mit. false: immer alles prüfen. |
+| `check.cache` | global und Projekt | boolean | `true` |  | Befund-Cache (#3957): AtlasServer --check legt die Befunde jeder Datei neben dem Index-Cache ab und übernimmt sie im nächsten Lauf, solange sich Server, Einstellungen und Projekt nicht geändert haben (zweiter Lauf ohne Änderung ohne erneute Prüfung). Ändert sich eine Unit, prüft er nur sie und die Units neu, die ihren interface-Teil über ihre uses sehen; projektweite Regeln (unused-public-member, uses-cycle …) rechnen nach jeder Änderung für alle Units neu. --no-findings-cache schaltet ihn für einen Lauf ab, --verify-findings-cache prüft eine Stichprobe nach, --clear-cache bzw. „Index löschen“ leert ihn mit. false: immer alles prüfen. |
 
 ## index
 

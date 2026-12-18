@@ -273,7 +273,7 @@ The language of findings, light bulb, hover and settings follows the IDE (#1458)
 
 | Key | Place | Type | Default | Values | Meaning |
 |---|---|---|---|---|---|
-| `check.cache` | global and project | boolean | `true` |  | Findings cache (#3957): AtlasServer --check stores the findings of each file beside the index cache and reuses them in the next run as long as server, settings and project are unchanged (a second run without changes skips checking). If a file of the project changes, the run still checks everything again. --no-findings-cache turns it off for one run, --verify-findings-cache re-checks a sample, --clear-cache or "Clear index" empties it as well. false: always check everything. |
+| `check.cache` | global and project | boolean | `true` |  | Findings cache (#3957): AtlasServer --check stores the findings of each file beside the index cache and reuses them in the next run as long as server, settings and project are unchanged (a second run without changes skips checking). If a unit changes, only that unit and the units that see its interface section through their uses are checked again; project-wide rules (unused-public-member, uses-cycle …) re-check all units after any change. --no-findings-cache turns it off for one run, --verify-findings-cache re-checks a sample, --clear-cache or "Clear index" empties it as well. false: always check everything. |
 
 ## index
 
