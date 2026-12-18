@@ -7,8 +7,9 @@
 // sagt, was neu zu übersetzen ist: die geänderten Units samt ihren Abhängigen, bei geänderten Optionen alles.
 // - Poll fragt den Server (asynchron) und merkt sich den Befund je Projekt, Konfiguration und Plattform; der Compile
 //   wartet nie darauf.
-// - CancelCompile (vor einem Make des Benutzers; „Erzeugen“ übersetzt ohnehin alles und wird nie angehalten): Mit Befund und build.autoRebuild = always löscht der Dienst die .dcu
-//   sofort (vor dem Compile; der Make übersetzt sie neu) und meldet es; bei ask bricht er den Compile ab, fragt nach
+// - CancelCompile (vor einem Make des Benutzers; „Erzeugen“ übersetzt ohnehin alles und wird nie angehalten):
+//   Mit Befund und build.autoRebuild = always löscht der Dienst die .dcu sofort (vor dem Compile; der Make
+//   übersetzt sie neu) und meldet es; bei ask bricht er den Compile ab, fragt nach
 //   dem Abbruch (kein Dialog im Compile-Ereignis) einmal mit Grund und startet nach „Ja“ einen Make. „Nein“ merkt
 //   sich der Dienst für diesen Befund. Ohne Befund fragt er den Server für den nächsten Build.
 // - Finished: Nach einem erfolgreichen Build speichert der Server den Stand als neuen Fingerabdruck.
