@@ -74,8 +74,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Architecture.UsesGraph,
-  Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Text.Json;
+  Atlas.Common.Architecture.UsesGraph.Tests;
 
 const
   cProject = 'C:\Projekt\P.dproj';

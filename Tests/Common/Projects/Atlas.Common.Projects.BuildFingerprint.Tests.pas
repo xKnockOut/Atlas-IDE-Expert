@@ -260,7 +260,7 @@ begin
   mPlan := TBuildFingerprints.PlanFor(State([UnitFile('Base', '1'), IncludeFile('Defs.inc', '1', ['Mid'])]),
     State([UnitFile('Base', '2'), IncludeFile('Defs.inc', '2', ['Mid']), UnitFile('Neu', '1')]), Dependents,
     MakeSeesAll);
-  Assert.IsTrue(mPlan.Scope = TFingerprintScope.None);
+  Assert.AreEqual(Ord(TFingerprintScope.None), Ord(mPlan.Scope));
   Assert.AreEqual(0, Integer(Length(mPlan.Changes)));
   Assert.AreEqual(0, Integer(Length(mPlan.Units)));
 end;
@@ -271,7 +271,7 @@ var
 begin
   mPlan := TBuildFingerprints.PlanFor(State([UnitFile('Base', '1')]), State([UnitFile('Base', '2')]), Dependents,
     MakeSeesNothing);
-  Assert.IsTrue(mPlan.Scope = TFingerprintScope.Units);
+  Assert.AreEqual(Ord(TFingerprintScope.Units), Ord(mPlan.Scope));
   Assert.AreEqual(3, Integer(Length(mPlan.Units)));
 end;
 
@@ -283,7 +283,7 @@ begin
   mAfter := State([UnitFile('Base', '2')]);
   mAfter.Defines := ['DEBUG', 'TRACE'];
   mPlan := TBuildFingerprints.PlanFor(State([UnitFile('Base', '1')]), mAfter, Dependents, MakeSeesAll);
-  Assert.IsTrue(mPlan.Scope = TFingerprintScope.All);
+  Assert.AreEqual(Ord(TFingerprintScope.All), Ord(mPlan.Scope));
   Assert.AreEqual(1, Integer(Length(mPlan.Changes)), 'nur das Symbol, nicht die Unit');
 end;
 
@@ -294,8 +294,8 @@ begin
   // Ohne Quelltext nimmt der Make die alte .dcu weiter: das sieht er nicht.
   mPlan := TBuildFingerprints.PlanFor(State([UnitFile('Base', '1'), UnitFile('Mid', '1')]),
     State([UnitFile('Mid', '1')]), Dependents, MakeSeesAll);
-  Assert.IsTrue(mPlan.Scope = TFingerprintScope.Units);
-  Assert.IsTrue(mPlan.Changes[0].Kind = TFingerprintChangeKind.FileRemoved);
+  Assert.AreEqual(Ord(TFingerprintScope.Units), Ord(mPlan.Scope));
+  Assert.AreEqual(Ord(TFingerprintChangeKind.FileRemoved), Ord(mPlan.Changes[0].Kind));
 end;
 
 procedure TBuildFingerprintTests.HeaderReadsDefinesAndSwitchesFromTheProject;
