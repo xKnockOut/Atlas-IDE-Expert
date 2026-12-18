@@ -27,11 +27,11 @@ uses
 
 function FieldCost(const AField: string): Integer;
 begin
-  case IndexText(AField, ['callers', 'callees', 'complexity', 'cognitive', 'nesting', 'locals', 'exits', 'lines',
-    'usedBy', 'components']) of
-    0, 1:
+  case IndexText(AField, ['callers', 'callees', 'tested', 'findings', 'complexity', 'cognitive', 'nesting', 'locals',
+    'exits', 'lines', 'usedBy', 'components']) of
+    0..3:
       Result := 4;
-    2..9:
+    4..11:
       Result := 2;
   else
     Result := 1;

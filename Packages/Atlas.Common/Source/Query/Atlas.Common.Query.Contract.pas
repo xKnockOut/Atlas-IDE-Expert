@@ -123,6 +123,10 @@ type
   /// <summary>True, wenn die Auswertung abbrechen soll (Fenster, Zeitlimit).</summary>
   TQueryCancelled = reference to function: Boolean;
 
+  /// <summary>Zeilen (ab 0) der Befunde in der Datei AFileName, je Befund ein Eintrag; nil ohne Befunde. Für das Feld
+  /// findings der Menge usages (#3924).</summary>
+  TQueryFindingsFunc = reference to function(const AFileName: string): TArray<Integer>;
+
   /// <summary>Daten, über die eine Abfrage läuft.</summary>
   TQuerySource = record
     Index: ISymbolIndex;
@@ -136,6 +140,8 @@ type
     /// <summary>Aufrufhierarchie; nil = callers, callees und calls haben keinen Wert.</summary>
     Calls: TQueryCallsFunc;
     Cancelled: TQueryCancelled;
+    /// <summary>Befunde je Datei; nil = das Feld findings hat keinen Wert.</summary>
+    Findings: TQueryFindingsFunc;
   end;
 
   /// <summary>Eine Anfrage an ICodeQueries.</summary>
@@ -148,6 +154,9 @@ type
     /// <summary>Abbruch dieser Anfrage (LSP $/cancelRequest, Knopf „Abbrechen“); nil = nur der Abbruch der Quelle.
     /// </summary>
     Cancelled: TQueryCancelled;
+    /// <summary>Befunde je Datei für diese Anfrage (MCP query_code); nil = die der Quelle. Rechnet in einem eigenen
+    /// Eintrag des Zwischenspeichers.</summary>
+    Findings: TQueryFindingsFunc;
     /// <summary>Anfrage mit Abfragetext und Höchstzahl der Zeilen (0 = ohne Grenze), ohne weitere Felder und ohne
     /// eigenen Abbruch.</summary>
     class function Create(const AQuery: string; ALimit: Integer): TQueryRequest; static;

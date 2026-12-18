@@ -46,6 +46,8 @@ type
     procedure WithoutSourceReportsError;
     [Test]
     procedure CancelledIsNotCached;
+    [Test]
+    procedure RequestFindingsReachEngineWithOwnCacheEntry;
   end;
 
 implementation
@@ -345,6 +347,37 @@ begin
     mCancel := False;
     Assert.IsFalse(mQueries.Execute(TQueryRequest.Create('classes where methods > 0', 0)).Failed);
     Assert.AreEqual(1, mService.Computations);
+  finally
+    mQueries := nil;
+    mBox.Source := Default(TQuerySource);
+    mBox.Free;
+  end;
+end;
+
+procedure TQueryServiceTests.RequestFindingsReachEngineWithOwnCacheEntry;
+var
+  mBox: TSourceBox;
+  mQueries: ICodeQueries;
+  mRequest: TQueryRequest;
+begin
+  mBox := TSourceBox.Create;
+  try
+    mBox.Source := QueryTestSource;
+    mBox.Available := True;
+    mQueries := ServiceOf(mBox);
+    mRequest := TQueryRequest.Create('usages where symbol = TForm and findings > 0', 0);
+    Assert.AreEqual(0, mQueries.Execute(mRequest).Total);
+    // Befund in Zeile 5 von Main.pas (Ableitung von TForm): dieselbe Abfrage mit Befundquelle rechnet neu.
+    mRequest.Findings :=
+      function(const AFileName: string): TArray<Integer>
+      begin
+        Result := nil;
+        if SameText(AFileName, 'C:\P\Main.pas') then
+        begin
+          Result := [4];
+        end;
+      end;
+    Assert.AreEqual(1, mQueries.Execute(mRequest).Total);
   finally
     mQueries := nil;
     mBox.Source := Default(TQuerySource);
