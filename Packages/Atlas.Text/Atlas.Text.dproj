@@ -129,6 +129,7 @@
         <DCCReference Include="Source\Profile\Atlas.Text.Profile.Contract.pas"/>
         <DCCReference Include="Source\Profile\Atlas.Text.ProfileReport.pas"/>
         <DCCReference Include="Source\CrashReport\Atlas.Text.CrashReport.pas"/>
+        <DCCReference Include="Source\IssueDraft\Atlas.Text.IssueDraft.pas"/>
         <DCCReference Include="Source\Zip\Atlas.Text.Inflate.pas"/>
         <DCCReference Include="Source\Zip\Atlas.Text.ZipRead.pas"/>
         <DCCReference Include="Source\HangReport\Atlas.Text.HangReport.Contract.pas"/>

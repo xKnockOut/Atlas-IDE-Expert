@@ -787,6 +787,7 @@ Atlas.Text.PeImage.Tests
 Atlas.Text.LeakReport.Tests
 Atlas.Text.LeakReport.Contract.Tests
 Atlas.Text.CrashReport.Tests
+Atlas.Text.IssueDraft.Tests
 Atlas.Text.ZipRead.Tests
 Atlas.Text.HangReport.Log.Tests
 Atlas.Text.HangReport.Known.Tests
