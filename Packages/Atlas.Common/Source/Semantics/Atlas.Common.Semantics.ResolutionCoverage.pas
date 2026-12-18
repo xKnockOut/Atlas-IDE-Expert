@@ -20,7 +20,8 @@
 /// Text-Treffer (Namen in String-Literalen) sind keine Verwendung und kommen nicht vor.
 ///
 /// Die Gründe bestimmt der Verwendungs-Index nicht beim Aufbau; die Zählung liest jede Unit des Bereichs, parst sie
-/// und löst jede Verwendung einmal auf. Ausgabe: Atlas.Common.Semantics.ResolutionCoverage.Report.</remarks>
+/// und löst jede Verwendung einmal auf; im Server läuft sie dafür im Hintergrund (Core.IndexResolutionStatus) und
+/// lässt sich über Cancelled abbrechen. Ausgabe: Atlas.Common.Semantics.ResolutionCoverage.Report.</remarks>
 unit Atlas.Common.Semantics.ResolutionCoverage;
 
 interface
@@ -115,6 +116,8 @@ type
     ReadText: TDocumentReadText;
     /// <summary>Lädt fehlende Units nach (wie bei find_references); nil = nur der Index.</summary>
     EnsureUnit: TEnsureUnitFunc;
+    /// <summary>Abbruchabfrage vor jeder Unit (Zählung im Hintergrund); nil = nie abbrechen.</summary>
+    Cancelled: TFunc<Boolean>;
     /// <summary>Vorgaben: Bereich Projekt, alle Units, ohne Namespaces und ohne Leser (ReadText muss der Aufrufer
     /// setzen).</summary>
     class function Default: TResolutionCoverageOptions; static;
@@ -128,6 +131,9 @@ type
     Units: TArray<TUnitResolution>;
     /// <summary>Units im Bereich, deren Datei nicht lesbar war.</summary>
     Unreadable: Integer;
+    /// <summary>Die Zählung brach über TResolutionCoverageOptions.Cancelled ab; Units und Total sind unvollständig.
+    /// </summary>
+    Cancelled: Boolean;
   end;
 
   TResolutionCoverageAnalysis = class
@@ -641,6 +647,11 @@ begin
     mResolver.Namespaces := AOptions.Namespaces;
     for mUnit in AIndex.Units do
     begin
+      if Assigned(AOptions.Cancelled) and AOptions.Cancelled() then
+      begin
+        Result.Cancelled := True;
+        Break;
+      end;
       if not Selected(mUnit, AOptions, mFiltered) then
       begin
         Continue;
