@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Packages, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnPackages: array[0..836] of string = (
+  cCatalogLinesEnPackages: array[0..861] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -564,6 +564,46 @@ const
     '            "IOTAProjectManagerMenu"',
     '          ],',
     '          "description": "Interfaces whose methods are entry points (patterns with * and ?)."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "windows-hook-unsafe",',
+    '      "name": "Hook or window procedure without boundary, forwarding or teardown",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "A hook procedure (SetWindowsHookEx) or a replaced window procedure (SetWindowLong(Ptr) with GWL(P)_WNDPROC, also through MakeObjectInstance, or WindowProc := of a foreign control' +
+    ') runs in an IDE plug-in for every matching message of the IDE. Three findings: 1. Without boundary: the hook or raw window procedure contains something that can raise (same assessment as ota-entry-wi' +
+    'thout-guard: calls, raise, casts with as) outside a try … except that catches everything and outside a guard routine from the guards option; the exception runs back through Windows code and terminates' +
+    ' the IDE or leaves it broken. Methods assigned to WindowProc are not checked for this, the VCL catches their exceptions in TWinControl.MainWndProc. 2. Chain broken: the procedure passes the message on' +
+    ' on no path: a hook procedure never calls CallNextHookEx, a window procedure calls neither the saved old procedure (CallWindowProc, FOldWndProc(Message)) nor DefWindowProc, DefaultHandler, Dispatch or' +
+    ' inherited, and does not pass its var message parameter to another routine; other plug-ins and the IDE miss messages. A message swallowed on purpose (Exit(1) in one branch) stays silent as long as ano' +
+    'ther path forwards. 3. Not released: the handle from SetWindowsHookEx goes into a field or a unit variable and neither the destructor, BeforeDestruction, the finalization section, a finally block nor ' +
+    'a routine from the teardown option calls UnhookWindowsHookEx with it; likewise a window procedure that is not set back to the saved one. Routines of the unit that these call count too (up to four leve' +
+    'ls: Destroy → Cancel → Unhook). Silent: a hook released in the same routine (try … finally UnhookWindowsHookEx), handles and controls in local variables, window procedures of own controls (WndProc ove' +
+    'rridden, WindowProc := on Self). Confidence medium. Quick fix for 1: run the body through the first guard routine or wrap it in try … except with a message via an ILogger field; no quick fix for 2 and' +
+    ' 3.",',
+    '      "bad": "function PickMouse(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;\nbegin\n  if ACode = HC_ACTION then\n    GPicker.Pick(PMSLLHOOKSTRUCT(ALParam).pt);   // (1)\n  Re' +
+    'sult := 1;                                   // (2) CallNextHookEx missing\nend;\n\nprocedure TPicker.Start;\nbegin\n  FHook := SetWindowsHookEx(WH_MOUSE_LL, @PickMouse, HInstance, 0);  // (3) never r' +
+    'eleased\nend;",',
+    '      "good": "function PickMouse(ACode: Integer; AWParam: WPARAM; ALParam: LPARAM): LRESULT; stdcall;\nbegin\n  if ACode = HC_ACTION then\n    TAtlasGuard.Run(TAtlasFeature.Tracker,\n      procedure\' +
+    'n      begin\n        GPicker.Pick(PMSLLHOOKSTRUCT(ALParam).pt);\n      end);\n  Result := CallNextHookEx(GPicker.Hook, ACode, AWParam, ALParam);\nend;\n\ndestructor TPicker.Destroy;\nbegin\n  if FHoo' +
+    'k <> 0 then\n    UnhookWindowsHookEx(FHook);\n  inherited;\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "guards",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Guard routines that protect the body of a hook or window procedure, e.g. TAtlasGuard.Run; the text before a parenthesis counts. The quick fix uses the first entry, with a par' +
+    'enthesis as the beginning of the call."',
+    '        },',
+    '        {',
+    '          "name": "teardown",',
+    '          "type": "string-list",',
+    '          "default": [],',
+    '          "description": "Further teardown routines besides Destroy, BeforeDestruction, finalization and finally blocks, as Class.Method or name (patterns with * and ?)."',
     '        }',
     '      ],',
     '      "safeFix": false',
