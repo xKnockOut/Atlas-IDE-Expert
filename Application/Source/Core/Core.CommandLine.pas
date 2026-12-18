@@ -189,6 +189,13 @@
 ///                         (.html) oder Daten (.json) schreiben; Exit-Code 3 ohne
 ///                         Versionsverwaltung oder mit hotspots.enabled = false
 ///
+/// SCIP-Export (#3959):
+///   --export-scip &lt;Datei&gt; Symbolindex des Ziels aus --check (Standard: aktueller Ordner) als SCIP-Datei für
+///                         Sourcegraph (src code-intel upload): je Unit die Vorkommen mit Symbol und Rolle
+///                         (Definition, schreibend, lesend), je Symbol Signatur und Doku-Kommentar, Vorfahren als
+///                         Implementierung, Bibliothekssymbole extern ohne Quelltext; Exit-Code 3, wenn der Index
+///                         nicht fertig wird oder die Datei nicht geschrieben werden kann
+///
 /// Stückliste (#3613):
 ///   --sbom &lt;Projekt&gt;      Stückliste (Software Bill of Materials) des Projekts (.dproj) bzw. je Projekt einer
 ///                         Projektgruppe (.groupproj): Delphi-Installation je Bibliotheksgruppe, Bibliotheken,
@@ -321,6 +328,8 @@ type
     ArchitectureFile: string;
     /// <summary>--hotspots: Zieldatei des Hotspot-Berichts (#1354, .md, .html oder .json); '' = keiner.</summary>
     HotspotsFile: string;
+    /// <summary>--export-scip: Zieldatei des SCIP-Exports (#3959); '' = keiner.</summary>
+    ExportScipFile: string;
     /// <summary>--compare: gespeicherter Architekturstand für den Vergleich (#1121); '' = keiner.</summary>
     CompareFile: string;
     /// <summary>--replay: anfrage.json eines Absturzfalls (#1355); '' = kein Nachstellen.</summary>
@@ -803,6 +812,7 @@ begin
     StringOption('--index-verify-report', @AOptions.IndexVerifyFile),
     StringOption('--architecture', @AOptions.ArchitectureFile), StringOption('--compare', @AOptions.CompareFile),
     StringOption('--replay', @AOptions.ReplayFile), StringOption('--hotspots', @AOptions.HotspotsFile),
+    StringOption('--export-scip', @AOptions.ExportScipFile),
     StringOption('--query', @AOptions.QueryText), StringOption('--locale', @AOptions.Locale),
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget), StringOption('--leak-gaps', @AOptions.LeakGapsFile),
     StringOption('--doc-visibility', @AOptions.DocVisibilityText),
@@ -1179,6 +1189,10 @@ begin
   else if HotspotsFile <> '' then
   begin
     Result := 'hotspots';
+  end
+  else if ExportScipFile <> '' then
+  begin
+    Result := 'export-scip';
   end
   else if MutateFile <> '' then
   begin

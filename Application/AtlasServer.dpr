@@ -610,6 +610,7 @@ uses
   Core.Linter.DocCoverage in 'Source\Core\Core.Linter.DocCoverage.pas',
   Core.Linter.ProjectIndex in 'Source\Core\Core.Linter.ProjectIndex.pas',
   Core.Linter.DocServe in 'Source\Core\Core.Linter.DocServe.pas',
+  Core.Linter.ExportScip in 'Source\Core\Core.Linter.ExportScip.pas',
   Core.DocServe.Pages in 'Source\Core\Core.DocServe.Pages.pas',
   Core.DocServe.Site in 'Source\Core\Core.DocServe.Site.pas',
   Core.DocBrowser.TreeJob in 'Source\Core\Core.DocBrowser.TreeJob.pas',

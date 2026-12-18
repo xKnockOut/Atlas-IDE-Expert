@@ -6,6 +6,7 @@
 interface
 
 uses
+  System.SysUtils,
   System.Generics.Collections;
 
 type
@@ -52,12 +53,13 @@ type
     /// <summary>Löscht den Ordner AFolder samt Inhalt, wenn es ihn gibt (TearDown von Tests mit Temp-Ordner).
     /// </summary>
     class procedure DeleteFolder(const AFolder: string); static;
+    /// <summary>ABytes als Hex mit Leerzeichen, z. B. '08 96 01' (Vergleiche von Bytefolgen).</summary>
+    class function Hex(const ABytes: TBytes): string; static;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
   System.IOUtils;
 
 { TTestFiles }
@@ -190,6 +192,18 @@ begin
   begin
     TDirectory.Delete(AFolder, True);
   end;
+end;
+
+class function TTestData.Hex(const ABytes: TBytes): string;
+var
+  mByte: Byte;
+begin
+  Result := '';
+  for mByte in ABytes do
+  begin
+    Result := Result + IntToHex(mByte, 2) + ' ';
+  end;
+  Result := Trim(Result);
 end;
 
 end.
