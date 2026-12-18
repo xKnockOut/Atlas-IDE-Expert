@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Assistants.Access.LinkServer;
-
-// Assistenten-Kopplung (#2377), Adapter zu Windows Sockets: ein WebSocket-Server nur auf 127.0.0.1 mit einem
-// zufälligen Port aus dem Bereich, den der Client erwartet. Ein Thread nimmt Verbindungen an, je Verbindung liest
-// ein Thread Handschlag und Rahmen (Atlas.IDE.Assistants.Access.LinkFrames). Ohne gültiges Token, mit Origin eines
-// Browsers oder ohne Upgrade lehnt er ab. Ping beantwortet der Lesethread selbst; Textnachrichten, Verbinden und
-// Trennen legt er in eine Liste, die der Hauptthread mit TakeEvents abholt (über einen Zeitgeber der Kopplung,
-// nicht über TAtlasMainThread: Nach Destroy erreicht so nichts mehr das Modul, ADR 0017 Regel 3).
-// Gesendet wird aus dem Hauptthread (Send) unter einer Sperre je Verbindung, damit kein Pong mitten in einen
-// Rahmen gerät. Destroy schließt den Port, trennt alle Verbindungen und wartet auf alle Threads.
-// Die Funktionen von ws2_32.dll sind hier selbst deklariert (feste Signaturen für Delphi 12 und 13).
+﻿/// <summary>Assistenten-Kopplung, Adapter zu Windows Sockets: WebSocket-Server nur auf 127.0.0.1.</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377), Adapter zu Windows Sockets: ein WebSocket-Server nur auf 127.0.0.1 mit einem
+/// zufälligen Port aus dem Bereich, den der Client erwartet. Ein Thread nimmt Verbindungen an, je Verbindung liest
+/// ein Thread Handschlag und Rahmen (Atlas.IDE.Assistants.Access.LinkFrames). Ohne gültiges Token, mit Origin eines
+/// Browsers oder ohne Upgrade lehnt er ab. Ping beantwortet der Lesethread selbst; Textnachrichten, Verbinden und
+/// Trennen legt er in eine Liste, die der Hauptthread mit TakeEvents abholt (über einen Zeitgeber der Kopplung,
+/// nicht über TAtlasMainThread: Nach Destroy erreicht so nichts mehr das Modul, ADR 0017 Regel 3).
+/// Gesendet wird aus dem Hauptthread (Send) unter einer Sperre je Verbindung, damit kein Pong mitten in einen
+/// Rahmen gerät. Destroy schließt den Port, trennt alle Verbindungen und wartet auf alle Threads.
+/// Die Funktionen von ws2_32.dll sind hier selbst deklariert (feste Signaturen für Delphi 12 und 13).</remarks>
+unit Atlas.IDE.Assistants.Access.LinkServer;
 
 interface
 
@@ -47,13 +48,18 @@ type
       FId: Integer;
       FSendLock: TCriticalSection;
       FOpened: Boolean;
+      /// <summary>Handschlag lesen und prüfen (Token, Origin, Upgrade) und beantworten; ARest sind schon gelesene Bytes
+      /// danach. False bei Ablehnung.</summary>
       function Handshake(out ARest: TBytes): Boolean;
+      /// <summary>Rahmen lesen, bis die Verbindung endet: Nachrichten melden, Ping beantworten.</summary>
       procedure ReadFrames(const ARest: TBytes);
     protected
       procedure Execute; override;
     public
+      /// <summary>Lesethread für die angenommene Verbindung ASocket mit der Nummer AId starten.</summary>
       constructor Create(AServer: TAtlasLinkServer; ASocket: TAtlasLinkSocket; AId: Integer);
       destructor Destroy; override;
+      /// <summary>Bytes unter Sperre senden; False, wenn der Socket sie nicht nimmt.</summary>
       function SendBytes(const ABytes: TBytes): Boolean;
       /// <summary>Verbindung beenden: Lesen wacht auf, der Thread endet.</summary>
       procedure Cut;
@@ -65,6 +71,7 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Thread starten, der Verbindungen für AServer annimmt.</summary>
       constructor Create(AServer: TAtlasLinkServer);
     end;
   private
@@ -79,11 +86,16 @@ type
     FEvents: TList<TAtlasLinkServerEvent>;
     FNextId: Integer;
     FClosing: Boolean;
+    /// <summary>Ereignis für den Hauptthread einreihen; nach dem Schließen nicht mehr.</summary>
     procedure Post(AKind: TAtlasLinkServerEventKind; AConnection: Integer; const AText: string);
+    /// <summary>Angenommene Verbindung übernehmen oder ablehnen, wenn der Server schließt oder schon genug Clients
+    /// hat.</summary>
     procedure Accepted(ASocket: TAtlasLinkSocket);
+    /// <summary>Client mit der Nummer AConnection; nil, wenn es ihn nicht gibt.</summary>
     function FindClient(AConnection: Integer): TClient;
     /// <summary>Beendete Lesethreads freigeben (Hauptthread).</summary>
     procedure Reap;
+    /// <summary>Auf 127.0.0.1 am Port APort lauschen; False, wenn das nicht gelingt (etwa Port belegt).</summary>
     function Bind(APort: Integer): Boolean;
   public
     /// <summary>AToken: erwartetes Token; ATokenHeader: Name des Kopfs, in dem es kommt.</summary>
@@ -97,6 +109,7 @@ type
     function Send(AConnection: Integer; const AText: string): Boolean;
     /// <summary>Verbindung AConnection trennen (Statusfeld „Trennen“).</summary>
     procedure Drop(AConnection: Integer);
+    /// <summary>Port, an dem der Server lauscht.</summary>
     property Port: Integer read FPort;
   end;
 

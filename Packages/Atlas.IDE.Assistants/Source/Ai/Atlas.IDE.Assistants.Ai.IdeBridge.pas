@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Assistants.Ai.IdeBridge;
-
-// Der eigene KI-Anbieter von Atlas (#1922, #2056) als Anbieter der IDE (Smart CodeInsight, #2745), ohne Bezug auf
-// ToolsAPI.AI: Der Adapter Atlas.IDE.Assistants.Ai.Hosting.IdePlugin reicht die Aufrufe der IDE hierher und die
-// Rückmeldungen an die Notifier der IDE weiter.
-// - Name „Atlas (<Anbieter, Modell>)“; Funktionen Chat und Anweisung, Modelle nur, wenn der Anbieter eine Liste
-//   liefern kann. Bild, Sprache und Moderation meldet Atlas nicht.
-// - Jede Anfrage bekommt sofort eine Kennung; die Antwort geht später mit dieser Kennung an alle Notifier, auch
-//   ein sofortiger Fehler (die IDE kennt die Kennung erst nach der Rückkehr).
-// - Anfragen laufen über denselben Anbieter wie Atlas selbst und zählen zur selben Tagesgrenze
-//   (assistants.dailyLimit). Einen Dateibezug liefert die IDE nicht, assistants.exclude greift daher nicht.
-// - Cancel bricht alle laufenden Anfragen ab; Stop ebenso und trennt die Notifier: Danach erreicht nichts mehr die
-//   IDE über dieses Objekt, und Antworten aus dem Hintergrund finden es nicht mehr (Regel 3).
-// Alle Aufrufe im Hauptthread.
+﻿/// <summary>Der eigene KI-Anbieter von Atlas als Anbieter der IDE (Smart CodeInsight), ohne Bezug auf
+/// ToolsAPI.AI.</summary>
+/// <remarks>
+/// Der eigene KI-Anbieter von Atlas (#1922, #2056) als Anbieter der IDE (Smart CodeInsight, #2745), ohne Bezug auf
+/// ToolsAPI.AI: Der Adapter Atlas.IDE.Assistants.Ai.Hosting.IdePlugin reicht die Aufrufe der IDE hierher und die
+/// Rückmeldungen an die Notifier der IDE weiter.
+/// - Name „Atlas (&lt;Anbieter, Modell&gt;)“; Funktionen Chat und Anweisung, Modelle nur, wenn der Anbieter eine Liste
+///   liefern kann. Bild, Sprache und Moderation meldet Atlas nicht.
+/// - Jede Anfrage bekommt sofort eine Kennung; die Antwort geht später mit dieser Kennung an alle Notifier, auch
+///   ein sofortiger Fehler (die IDE kennt die Kennung erst nach der Rückkehr).
+/// - Anfragen laufen über denselben Anbieter wie Atlas selbst und zählen zur selben Tagesgrenze
+///   (assistants.dailyLimit). Einen Dateibezug liefert die IDE nicht, assistants.exclude greift daher nicht.
+/// - Cancel bricht alle laufenden Anfragen ab; Stop ebenso und trennt die Notifier: Danach erreicht nichts mehr die
+///   IDE über dieses Objekt, und Antworten aus dem Hintergrund finden es nicht mehr (Regel 3).
+/// Alle Aufrufe im Hauptthread.</remarks>
+unit Atlas.IDE.Assistants.Ai.IdeBridge;
 
 interface
 
@@ -36,9 +38,13 @@ type
   /// <summary>Notifier der IDE; nach Cut leer. Rückmeldungen aus dem Hintergrund halten nur diese Liste.</summary>
   IAtlasIdeAiNotifierList = interface
     ['{D84E7B21-5C0A-4F3E-8B69-1A2F7C9E4D05}']
+    /// <summary>Notifier ANotifier anmelden; Ergebnis ist sein Index.</summary>
     function Add(const ANotifier: IAtlasIdeAiAnswers): Integer;
+    /// <summary>Notifier mit dem Index AIndex abmelden.</summary>
     procedure Remove(AIndex: Integer);
+    /// <summary>Angemeldete Notifier als Kopie.</summary>
     function Snapshot: TArray<IAtlasIdeAiAnswers>;
+    /// <summary>Alle Notifier lösen; danach erreicht keine Rückmeldung die IDE mehr.</summary>
     procedure Cut;
   end;
 
@@ -62,9 +68,14 @@ type
     /// <summary>Kennung der IDE → Ticket beim eigenen Anbieter (0, solange Ask noch läuft).</summary>
     FTickets: TDictionary<string, Integer>;
     FStopped: Boolean;
+    /// <summary>Aufgabe ATask mit Anweisungen AInstructions schicken; Ergebnis ist die Kennung der Anfrage. Ohne
+    /// Bereitschaft oder über der Tagesgrenze kommt gleich ein Fehler.</summary>
     function Send(const AInstructions, ATask: string): string;
+    /// <summary>Rückruf für die Antwort zur Anfrage AId.</summary>
     function DoneFor(const AId: string): TAtlasAiTextDone;
+    /// <summary>Antwort zur Anfrage AId an die Notifier geben, wenn sie noch erwartet wird.</summary>
     procedure Finished(const AId: string; const AResult: TAtlasAiTextResult);
+    /// <summary>Text AText zur Anfrage AId an die Notifier geben, als Antwort oder als Fehler.</summary>
     procedure Deliver(const AId, AText: string; AIsError: Boolean);
   public
     /// <summary>AText: eigener Anbieter; ATake: Tagesgrenze; AModels: Modellliste oder nil; APost: später im
@@ -72,15 +83,23 @@ type
     constructor Create(const AText: IAtlasAiText; const ATake: TAtlasIdeAiTake; const AModels: TAtlasIdeAiModelLister;
       const APost: TAtlasIdeAiPost; const ATexts: TAtlasIdeAiBridgeTexts; const ANewId: TFunc<string>);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     function Features: TAtlasIdeAiFeatures;
+    /// <inheritdoc/>
     function Chat(const AQuestion: string): string;
+    /// <inheritdoc/>
     function Instruction(const AInput, AInstruction: string): string;
+    /// <inheritdoc/>
     function LoadModels: string;
     /// <summary>Alle laufenden Anfragen abbrechen; ihre Antworten kommen nicht mehr.</summary>
     procedure Cancel;
+    /// <inheritdoc/>
     function AddNotifier(const ANotifier: IAtlasIdeAiAnswers): Integer;
+    /// <inheritdoc/>
     procedure RemoveNotifier(AIndex: Integer);
     /// <summary>Alles abbrechen und die Notifier trennen.</summary>
     procedure Stop;

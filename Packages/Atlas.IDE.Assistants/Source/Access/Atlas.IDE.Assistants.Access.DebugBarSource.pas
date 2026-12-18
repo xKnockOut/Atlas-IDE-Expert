@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Access.DebugBarSource;
-
-// Quelle der Leiste „KI-Assistent debuggt“ (#1874): liest den Stand aus dem Debug-Eingang (TAtlasDebugGate) und
-// bildet den Inhalt der Leiste; die Knöpfe gehen an den Eingang („Pause für KI“/„Fortsetzen“ an SetPaused,
-// „Übernehmen“ an TakeOver). Läuft der Eingang nicht, ist die Leiste leer und verborgen.
+﻿/// <summary>Quelle der Leiste „KI-Assistent debuggt“: Stand aus dem Debug-Eingang, Knöpfe an den Eingang.</summary>
+/// <remarks>
+/// Quelle der Leiste „KI-Assistent debuggt“ (#1874): liest den Stand aus dem Debug-Eingang (TAtlasDebugGate) und
+/// bildet den Inhalt der Leiste; die Knöpfe gehen an den Eingang („Pause für KI“/„Fortsetzen“ an SetPaused,
+/// „Übernehmen“ an TakeOver). Läuft der Eingang nicht, ist die Leiste leer und verborgen.</remarks>
+unit Atlas.IDE.Assistants.Access.DebugBarSource;
 
 interface
 
@@ -18,8 +19,11 @@ type
   public
     /// <summary>AInbox liefert den Eingang (nil, solange er nicht läuft).</summary>
     constructor Create(const AInbox: TFunc<TAtlasIdeDebugInbox>);
+    /// <inheritdoc/>
     function Shown(ABanner: Boolean): Boolean;
+    /// <inheritdoc/>
     function View: TAtlasAssistantDebugView;
+    /// <inheritdoc/>
     procedure Press(AButton: TAtlasAssistantDebugButton);
     /// <summary>Text der Leiste aus dem Zustand des Eingangs.</summary>
     class function ViewOf(AInbox: TAtlasIdeDebugInbox): TAtlasAssistantDebugView; static;

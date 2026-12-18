@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Assistants.Ai.Contract;
-
-// KI-Anbieter des Moduls KI-Assistenten (#1922): eine Schnittstelle für alle
-// Anbieter (Anthropic-API, OpenAI-kompatible Server, #2056), damit
-// Schattentext und andere Nutzer nur „Text zu einer Aufgabe“ kennen.
-// - IAtlasAiProvider.Complete schickt eine Aufgabe (System- und Nutzertext,
-//   Höchstlänge der Antwort, Zeitlimit) und liefert Text oder einen Fehler.
-//   Läuft im Hintergrund-Thread; blockiert bis zur Antwort, zum Zeitlimit oder
-//   zum Abbruch über IAtlasAiHttp.Cancel.
-// - IAtlasAiHttp ist der Transport (HTTPS über THTTPClient in
-//   Atlas.IDE.Assistants.Ai.Providers.Http); Tests setzen eine Attrappe ein.
-// - Schlüssel liest ein Anbieter erst beim Senden aus dem Anmeldespeicher von
-//   Windows (TAtlasAiKeys.Target); sie stehen nie in Einstellungen, Dateien
-//   oder Protokollen, auch nicht in Fehlermeldungen.
-// Nur Records und Interfaces.
+﻿/// <summary>KI-Anbieter des Moduls KI-Assistenten: eine Schnittstelle für alle Anbieter.</summary>
+/// <remarks>
+/// KI-Anbieter des Moduls KI-Assistenten (#1922): eine Schnittstelle für alle
+/// Anbieter (Anthropic-API, OpenAI-kompatible Server, #2056), damit
+/// Schattentext und andere Nutzer nur „Text zu einer Aufgabe“ kennen.
+/// - IAtlasAiProvider.Complete schickt eine Aufgabe (System- und Nutzertext,
+///   Höchstlänge der Antwort, Zeitlimit) und liefert Text oder einen Fehler.
+///   Läuft im Hintergrund-Thread; blockiert bis zur Antwort, zum Zeitlimit oder
+///   zum Abbruch über IAtlasAiHttp.Cancel.
+/// - IAtlasAiHttp ist der Transport (HTTPS über THTTPClient in
+///   Atlas.IDE.Assistants.Ai.Providers.Http); Tests setzen eine Attrappe ein.
+/// - Schlüssel liest ein Anbieter erst beim Senden aus dem Anmeldespeicher von
+///   Windows (TAtlasAiKeys.Target); sie stehen nie in Einstellungen, Dateien
+///   oder Protokollen, auch nicht in Fehlermeldungen.
+/// Nur Records und Interfaces.</remarks>
+unit Atlas.IDE.Assistants.Ai.Contract;
 
 interface
 
@@ -42,6 +43,7 @@ type
     Status: Integer;
     /// <summary>Meldung des Anbieters ohne Schlüssel, höchstens cMaxDetail Zeichen.</summary>
     Detail: string;
+    /// <summary>Ohne Fehler?</summary>
     function Ok: Boolean;
     /// <summary>Fehler nach dem HTTP-Status einer Fehlerantwort (gleich für alle Anbieter).</summary>
     class function ErrorOfStatus(AStatus: Integer): TAtlasAiError; static;
@@ -50,6 +52,7 @@ type
   TAtlasAiHeader = record
     Name: string;
     Value: string;
+    /// <summary>Kopf aus Name und Wert.</summary>
     class function Create(const AName, AValue: string): TAtlasAiHeader; static;
   end;
 
@@ -79,6 +82,7 @@ type
     ['{A4C2E7D1-3B85-4F96-8E0A-6D1F2B9C5A47}']
     /// <summary>Wert von assistants.provider, z. B. "anthropic".</summary>
     function Id: string;
+    /// <summary>Aufgabe APrompt schicken und auf Text oder Fehler warten; läuft im Hintergrund-Thread.</summary>
     function Complete(const APrompt: TAtlasAiPrompt): TAtlasAiAnswer;
   end;
 

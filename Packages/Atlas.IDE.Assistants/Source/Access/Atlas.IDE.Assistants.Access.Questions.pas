@@ -1,17 +1,20 @@
-﻿unit Atlas.IDE.Assistants.Access.Questions;
-
-// Rückfragen von KI-Assistenten an den Menschen in der IDE (#2620, MCP-Werkzeug ask_user), ohne Windows und VCL.
-// Der MCP-Server legt je Frage einen Auftrag in den Eingang des Plugins:
-//   %LOCALAPPDATA%\Atlas\ide-questions\<pid>\<id>.json
-//   {"question": Text, "options": [Antworten], "allowText": true|false, "timeoutSeconds": n, "client": Name}
-// Das Plugin übernimmt ihn durch Umbenennen in <id>.taken (TAtlasFileInbox) und antwortet mit <id>.result.json:
-//   {"status": "answered", "answer": "…"}  bzw.  {"status": "declined"}  bzw.  {"status": "timeout"}
-// Gegenstück im MCP-Server: Mcp.IdeQuestions.
-// TAtlasQuestionQueue hält die offenen Fragen in der Reihenfolge ihres Eingangs: Das Fenster zeigt immer nur eine
-// (Current, die älteste nicht zurückgestellte), weitere warten. „Später“ stellt eine Frage zurück; sind nur noch
-// zurückgestellte offen, zeigt das Fenster keine, bis der Mensch sie über das Statusfeld wieder holt. Abgelaufene
-// Fragen (der MCP-Server wartet nicht länger) liefert TakeExpired; ihr Zeitpunkt kommt vom Aufrufer (Tickzähler in
-// Millisekunden).
+﻿/// <summary>Rückfragen von KI-Assistenten an den Menschen in der IDE (MCP-Werkzeug ask_user), ohne Windows und
+/// VCL.</summary>
+/// <remarks>
+/// Rückfragen von KI-Assistenten an den Menschen in der IDE (#2620, MCP-Werkzeug ask_user), ohne Windows und VCL.
+/// Der MCP-Server legt je Frage einen Auftrag in den Eingang des Plugins:
+///   %LOCALAPPDATA%\Atlas\ide-questions\&lt;pid&gt;\&lt;id&gt;.json
+///   {"question": Text, "options": [Antworten], "allowText": true|false, "timeoutSeconds": n, "client": Name}
+/// Das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken (TAtlasFileInbox) und antwortet mit
+/// &lt;id&gt;.result.json:
+///   {"status": "answered", "answer": "…"}  bzw.  {"status": "declined"}  bzw.  {"status": "timeout"}
+/// Gegenstück im MCP-Server: Mcp.IdeQuestions.
+/// TAtlasQuestionQueue hält die offenen Fragen in der Reihenfolge ihres Eingangs: Das Fenster zeigt immer nur eine
+/// (Current, die älteste nicht zurückgestellte), weitere warten. „Später“ stellt eine Frage zurück; sind nur noch
+/// zurückgestellte offen, zeigt das Fenster keine, bis der Mensch sie über das Statusfeld wieder holt. Abgelaufene
+/// Fragen (der MCP-Server wartet nicht länger) liefert TakeExpired; ihr Zeitpunkt kommt vom Aufrufer (Tickzähler in
+/// Millisekunden).</remarks>
+unit Atlas.IDE.Assistants.Access.Questions;
 
 interface
 
@@ -52,6 +55,7 @@ type
   protected
     function KeyOf(const AItem: TAtlasQuestion): string; override;
   public
+    /// <summary>Frage AQuestion hinten anfügen.</summary>
     procedure Add(const AQuestion: TAtlasQuestion);
     /// <summary>Frage, die das Fenster zeigt: die älteste nicht zurückgestellte, sonst die älteste. False ohne.
     /// </summary>

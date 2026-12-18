@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Assistants.Access.InboxPace;
-
-// Wann ein Auftragseingang seinen Ordner auflistet (#1984): nur, wenn das
-// Änderungssignal des Ordners kam, wenn beim letzten Mal Aufträge liegen
-// blieben (Läufer belegt, nur einer je Takt) oder als Sicherheitsnetz nach
-// cSafetyMs, falls ein Signal verloren ging oder der Ordner nicht beobachtet
-// werden kann. Ohne MCP-Client kostet ein Takt so nur die Abfrage des Signals.
-// Ohne Windows und VCL, die Zeit kommt vom Aufrufer. Default(TAtlasInboxPace)
-// ist ein Takt ohne bisherige Auflistung: Die erste Abfrage listet immer.
+﻿/// <summary>Wann ein Auftragseingang seinen Ordner auflistet: nach einem Signal, bei liegen gebliebenen Aufträgen oder
+/// als Sicherheitsnetz.</summary>
+/// <remarks>
+/// Wann ein Auftragseingang seinen Ordner auflistet (#1984): nur, wenn das
+/// Änderungssignal des Ordners kam, wenn beim letzten Mal Aufträge liegen
+/// blieben (Läufer belegt, nur einer je Takt) oder als Sicherheitsnetz nach
+/// cSafetyMs, falls ein Signal verloren ging oder der Ordner nicht beobachtet
+/// werden kann. Ohne MCP-Client kostet ein Takt so nur die Abfrage des Signals.
+/// Ohne Windows und VCL, die Zeit kommt vom Aufrufer. Default(TAtlasInboxPace)
+/// ist ein Takt ohne bisherige Auflistung: Die erste Abfrage listet immer.</remarks>
+unit Atlas.IDE.Assistants.Access.InboxPace;
 
 interface
 

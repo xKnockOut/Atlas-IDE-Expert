@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Assistants.Access.EditMarks;
-
-// Randmarken an Zeilen, die ein KI-Assistent geändert hat (#2616, Stufe 2), ohne Windows und VCL: Jede angewendete
-// Änderung (Edited) markiert die Zeilen ihres neuen Blocks (TAtlasEditChange.Between) mit Assistent, Nummer seiner
-// Sitzung (Farbe) und Zeit; eine reine Löschung markiert die Zeile danach. Bis die Datei gespeichert wird (Saved),
-// wandern die Marken mit: Track vergleicht den aktuellen Text mit dem zuletzt bekannten, Zeilen vor dem geänderten
-// Block bleiben, Zeilen dahinter verschieben sich, Zeilen im Block behalten ihre Marke nur, wenn ihr Text gleich
-// geblieben ist. Speichert der Eingang selbst (Datei war ungeändert), kommt die Meldung dieses Speicherns verzögert
-// (Prüfung der Zeitstempel); Saved übergeht sie daher bis cOwnSaveMs nach der Änderung. Die Marken leben mit dem
-// Modul.
+﻿/// <summary>Randmarken an Zeilen, die ein KI-Assistent geändert hat, ohne Windows und VCL.</summary>
+/// <remarks>
+/// Randmarken an Zeilen, die ein KI-Assistent geändert hat (#2616, Stufe 2), ohne Windows und VCL: Jede angewendete
+/// Änderung (Edited) markiert die Zeilen ihres neuen Blocks (TAtlasEditChange.Between) mit Assistent, Nummer seiner
+/// Sitzung (Farbe) und Zeit; eine reine Löschung markiert die Zeile danach. Bis die Datei gespeichert wird (Saved),
+/// wandern die Marken mit: Track vergleicht den aktuellen Text mit dem zuletzt bekannten, Zeilen vor dem geänderten
+/// Block bleiben, Zeilen dahinter verschieben sich, Zeilen im Block behalten ihre Marke nur, wenn ihr Text gleich
+/// geblieben ist. Speichert der Eingang selbst (Datei war ungeändert), kommt die Meldung dieses Speicherns verzögert
+/// (Prüfung der Zeitstempel); Saved übergeht sie daher bis cOwnSaveMs nach der Änderung. Die Marken leben mit dem
+/// Modul.</remarks>
+unit Atlas.IDE.Assistants.Access.EditMarks;
 
 interface
 
@@ -49,6 +50,7 @@ type
       Text: string;
       Marks: TDictionary<Integer, TAtlasEditMark>;
       IgnoreSavesUntil: UInt64;
+      /// <summary>Leerer Stand ohne Marken.</summary>
       constructor Create;
       destructor Destroy; override;
     end;
@@ -56,8 +58,12 @@ type
     FFiles: TObjectDictionary<string, TFileState>;
     FSessions: TAtlasAssistantSessions;
     FClock: TAtlasEditMarksClock;
+    /// <summary>Stand der Datei AFileName; nil, wenn sie keinen hat.</summary>
     function StateOf(const AFileName: string): TFileState;
+    /// <summary>Schlüssel einer Datei im Verzeichnis: Name in Kleinbuchstaben.</summary>
     class function KeyOf(const AFileName: string): string; static;
+    /// <summary>Marken von AState an den neuen Text ANewText anpassen: Zeilen nach dem geänderten Block
+    /// verschieben.</summary>
     class procedure Shift(AState: TFileState; const ANewText: string); static;
     /// <summary>Zeilen des neuen Blocks von AChange in AAfter mit AMark (Herkunft, Zeit) markieren.</summary>
     class procedure MarkBlock(AState: TFileState; AFirstLine, AAdded, ARemoved: Integer; const AAfter: string;
@@ -73,12 +79,14 @@ type
     procedure Saved(const AFileName: string);
     /// <summary>Aktueller Text von AFileName: Marken nachführen.</summary>
     procedure Track(const AFileName, AText: string);
+    /// <summary>Hat die Datei AFileName Marken?</summary>
     function HasMarks(const AFileName: string): Boolean;
     /// <summary>Marke an ALine (ab 0); mit AHasText nur, wenn ALineText noch der markierte Text ist.</summary>
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string; AHasText: Boolean;
       out AMark: TAtlasEditMark): Boolean;
     /// <summary>Zahl der Marken in AFileName.</summary>
     function CountIn(const AFileName: string): Integer;
+    /// <summary>Alle Marken aller Dateien entfernen.</summary>
     procedure Clear;
   end;
 
