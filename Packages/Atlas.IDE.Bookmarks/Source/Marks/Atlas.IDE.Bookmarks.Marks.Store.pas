@@ -30,7 +30,15 @@
 ///     Einchecken. Gibt es sie noch nicht, liest Load die lokale Datei, und
 ///     das nächste Speichern legt die Datei des Teams damit an.
 /// Projekte im selben Ordner teilen sich die Datei. Dateipfade stehen relativ
-/// zum Ordner der Datei (mit "/"), damit sie in jedem Klon gelten.
+/// zum Ordner der Datei (mit "/"), damit sie in jedem Klon gelten. Dateien
+/// außerhalb davon unter einer Wurzel der IDE (#3337: $(BDS), $(BDSCOMMONDIR),
+/// $(BDSUSERDIR); UsePathVariables) stehen mit der Variablen davor, etwa
+/// "$(BDS)/source/vcl/Vcl.Controls.pas", und gelten so auch nach einem
+/// Delphi-Update und bei Kollegen mit anderem Installationsort; die längste
+/// passende Wurzel gewinnt (TPortablePaths). Beim Lesen werden die Variablen
+/// aufgelöst; eine unbekannte macht das Lesezeichen „nicht gefunden“, der Pfad
+/// bleibt beim Schreiben erhalten. Gespeicherte absolute Pfade lesen sich
+/// unverändert, das nächste Speichern setzt die Variable ein.
 /// Lesbar ohne Server und ohne geöffnetes Projekt (Load), etwa für
 /// „Weiterarbeiten“ auf der Willkommensseite (#755).
 /// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt
@@ -73,6 +81,7 @@ interface
 
 uses
   System.SysUtils,
+  System.Generics.Collections,
   Atlas.Plugin.Editor.LineAnchor,
   Atlas.IDE.Bookmarks.Marks.Contract;
 
@@ -195,7 +204,18 @@ type
     cSharedFileName = 'atlas-bookmarks.json';
     /// <summary>Länge des Zeilenbeginns im Namensvorschlag.</summary>
     cSuggestLength = 40;
+  private
+    /// <summary>Mit UsePathVariables gesetzte Variablen, ohne Trenner am Ende.</summary>
+    class var FPathVariables: TArray<TPair<string, string>>;
+    /// <summary>UsePathVariables wurde aufgerufen; sonst gelten die Variablen aus der Umgebung.</summary>
+    class var FPathVariablesSet: Boolean;
+    /// <summary>Variablen für Dateipfade: die mit UsePathVariables gesetzten, sonst BDS, BDSCOMMONDIR und
+    /// BDSUSERDIR aus der Umgebung (die IDE setzt sie für ihren Prozess).</summary>
+    class function PathVariables: TArray<TPair<string, string>>; static;
   public
+    /// <summary>Variablen, deren Wurzeln Parse und ToJson als $(Name) lesen und schreiben (#3337), statt der aus
+    /// der Umgebung; nil = keine.</summary>
+    class procedure UsePathVariables(const AVariables: TArray<TPair<string, string>>); static;
     /// <summary>Datei der Lesezeichen zu AProject: lokal bzw. für das Team.</summary>
     class function FileFor(const AProject: string; AShared: Boolean): string; static;
     /// <summary>Anker, Methode, Parametertypen und Abstand für ALine von AText in ABookmark.</summary>
@@ -243,7 +263,6 @@ implementation
 
 uses
   Atlas.Plugin.Editor.MethodAnchor,
-  System.Generics.Collections,
 {$IFDEF MSWINDOWS}
   Winapi.Windows,
 {$ENDIF}
@@ -258,6 +277,7 @@ uses
   Atlas.Text.Json,
   Atlas.Text.Uris,
   Atlas.Text.Files,
+  Atlas.Text.PortablePaths,
   Atlas.Plugin.Files.Contract;
 
 const
@@ -266,6 +286,9 @@ const
   cMarkKeys: array[0..15] of string = ('id', 'name', 'kind', 'number', 'file', 'method', 'signature', 'offset',
     'line', 'lineText', 'before', 'after', 'created', 'lost', 'group', 'done');
   cKindNames: array[TAtlasBookmarkKind] of string = ('named', 'quick');
+  // Wurzeln der IDE, die Pfade als $(Name) speichern (#3337).
+  cIdeVariables: array[0..2] of string = ('BDS', 'BDSCOMMONDIR', 'BDSUSERDIR');
+  cVariableStart = '$(';
   // Kommentar in .git/info/exclude für Git, keine Oberfläche.
   cExcludeComment = '# Atlas: persönliche Lesezeichen (#622)'; // german-ok
 
@@ -750,13 +773,24 @@ begin
   Result := (APath <> '') and (CharInSet(APath[1], ['\', '/']) or ((Length(APath) >= 2) and (APath[2] = ':')));
 end;
 
-/// <summary>Pfad aus der Datei: "/" als Trenner, relativ zu AFolder.</summary>
-function FromStored(const AStored, AFolder: string): string;
+/// <summary>Pfad aus der Datei: "/" als Trenner, relativ zu AFolder, $(Name) aufgelöst. AUnknown: eine
+/// Variable ist unbekannt, der Pfad bleibt dann mit ihr stehen.</summary>
+function FromStored(const AStored, AFolder: string; out AUnknown: Boolean): string;
 var
-  mPath: string;
+  mStored, mPath: string;
 begin
-  mPath := AStored.Replace('\', PathDelim).Replace('/', PathDelim);
-  if IsAbsolute(AStored) or (AFolder = '') then
+  mStored := AStored;
+  AUnknown := False;
+  if Pos(cVariableStart, mStored) > 0 then
+  begin
+    AUnknown := TPortablePaths.UnknownVariable(mStored, TAtlasBookmarks.PathVariables) <> '';
+    if not AUnknown then
+    begin
+      mStored := TPortablePaths.Expand(mStored, TAtlasBookmarks.PathVariables);
+    end;
+  end;
+  mPath := mStored.Replace('\', PathDelim).Replace('/', PathDelim);
+  if AUnknown or IsAbsolute(mStored) or (AFolder = '') then
   begin
     Result := mPath;
   end
@@ -766,18 +800,36 @@ begin
   end;
 end;
 
-/// <summary>Pfad für die Datei: relativ zu AFolder, wenn möglich, mit "/".</summary>
+/// <summary>Pfad für die Datei mit "/": unter AFolder relativ dazu, sonst unter einer Wurzel der IDE mit $(Name)
+/// davor, sonst relativ zu AFolder, wenn möglich. Ein Pfad mit unbekannter Variable bleibt.</summary>
 function ToStored(const AFileName, AFolder: string): string;
+var
+  mRelative: string;
 begin
   Result := AFileName;
-  if AFolder <> '' then
+  if not Result.StartsWith(cVariableStart) then
   begin
-    Result := ExtractRelativePath(IncludeTrailingPathDelimiter(AFolder), AFileName);
+    mRelative := AFileName;
+    if AFolder <> '' then
+    begin
+      mRelative := ExtractRelativePath(IncludeTrailingPathDelimiter(AFolder), AFileName);
+    end;
+    // Unter dem Projektordner bleibt der Pfad relativ wie bisher.
+    if IsAbsolute(mRelative) or mRelative.StartsWith('..') then
+    begin
+      Result := TPortablePaths.Collapse(AFileName, TAtlasBookmarks.PathVariables);
+    end;
+    if not Result.StartsWith(cVariableStart) then
+    begin
+      Result := mRelative;
+    end;
   end;
   Result := Result.Replace('\', '/');
 end;
 
 function MarkOf(AObject: TJSONObject; const AFolder: string; out AMark: TAtlasBookmark): Boolean;
+var
+  mUnknown: Boolean;
 begin
   AMark := Default(TAtlasBookmark);
   AMark.Id := TJsonRead.Text(AObject, 'id');
@@ -788,7 +840,7 @@ begin
   begin
     Exit;
   end;
-  AMark.FileName := FromStored(AMark.FileName, AFolder);
+  AMark.FileName := FromStored(AMark.FileName, AFolder, mUnknown);
   AMark.Name := TJsonRead.Text(AObject, 'name');
   // Format 1 kennt nur benannte Lesezeichen; unbekannte Arten gelten ebenfalls als benannt.
   if SameText(TJsonRead.Text(AObject, 'kind'), cKindNames[TAtlasBookmarkKind.Quick]) then
@@ -808,7 +860,8 @@ begin
   AMark.Anchor.Before := TextsOf(AObject, 'before');
   AMark.Anchor.After := TextsOf(AObject, 'after');
   AMark.Created := SummaryTimeOf(TJsonRead.Text(AObject, 'created'));
-  AMark.Lost := TJsonRead.Flag(AObject, 'lost');
+  // Unbekannte Variable (#3337): die Datei lässt sich nicht finden, das Lesezeichen bleibt.
+  AMark.Lost := TJsonRead.Flag(AObject, 'lost') or mUnknown;
   AMark.Group := TJsonRead.Text(AObject, 'group');
   AMark.Done := TJsonRead.Flag(AObject, 'done');
   AMark.Extra := ExtraOf(AObject);
@@ -1034,6 +1087,34 @@ begin
   end;
 end;
 
+class function TAtlasBookmarks.PathVariables: TArray<TPair<string, string>>;
+begin
+  if not FPathVariablesSet then
+  begin
+    UsePathVariables(TPortablePaths.FromEnvironment(cIdeVariables));
+  end;
+  Result := FPathVariables;
+end;
+
+class procedure TAtlasBookmarks.UsePathVariables(const AVariables: TArray<TPair<string, string>>);
+var
+  mVariable: TPair<string, string>;
+  mValue: string;
+begin
+  FPathVariables := nil;
+  for mVariable in AVariables do
+  begin
+    // Ohne Trenner am Ende, damit $(BDS)/source beim Auflösen keinen doppelten Trenner bekommt.
+    mValue := mVariable.Value;
+    while (mValue.Length > 1) and CharInSet(mValue[mValue.Length], ['\', '/']) do
+    begin
+      SetLength(mValue, mValue.Length - 1);
+    end;
+    FPathVariables := FPathVariables + [TPair<string, string>.Create(mVariable.Key, mValue)];
+  end;
+  FPathVariablesSet := True;
+end;
+
 class function TAtlasBookmarks.Parse(const AJson, AFolder: string; out AList: TAtlasBookmarkList): Boolean;
 var
   mRoot: TJSONObject;
@@ -1041,6 +1122,7 @@ var
   mList: TJSONArray;
   mIndex: Integer;
   mMark: TAtlasBookmark;
+  mUnknown: Boolean;
 begin
   AList := TAtlasBookmarkList.Create('');
   Result := False;
@@ -1059,7 +1141,7 @@ begin
     AList.Project := TJsonRead.Text(mRoot, 'project');
     if AList.Project <> '' then
     begin
-      AList.Project := FromStored(AList.Project, AFolder);
+      AList.Project := FromStored(AList.Project, AFolder, mUnknown);
     end;
     AList.Groups := GroupsOf(mRoot);
     mValue := mRoot.GetValue('bookmarks');

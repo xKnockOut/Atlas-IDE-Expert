@@ -85,6 +85,8 @@ type
     FFolder: string;
     function Project: string;
     function UnitFile: string;
+    /// <summary>Ordner einer Delphi-Installation neben dem Projektordner, etwa …Bds/23.0.</summary>
+    function BdsRoot(const AVersion: string): string;
   public
     [Setup]
     procedure Setup;
@@ -94,6 +96,19 @@ type
     procedure FileForLiesNextToProject;
     [Test]
     procedure JsonRoundTripWithRelativePaths;
+    /// <summary>Akzeptanzkriterium (#3337): Datei unter $(BDS) wird mit $(BDS)/… gespeichert und nach Wechsel der
+    /// Delphi-Version (andere BDS-Wurzel) wiedergefunden.</summary>
+    [Test]
+    procedure BdsFileIsStoredWithVariable;
+    /// <summary>Dateien unter dem Projektordner bleiben relativ, auch wenn eine Variable darüber liegt.</summary>
+    [Test]
+    procedure ProjectFilesStayRelativeUnderVariable;
+    /// <summary>Gespeicherte absolute Pfade lesen sich unverändert; das nächste Speichern setzt $(BDS) ein.</summary>
+    [Test]
+    procedure ReadsStoredAbsolutePaths;
+    /// <summary>Unbekannte Variable: „nicht gefunden“, der Pfad bleibt beim Speichern erhalten.</summary>
+    [Test]
+    procedure UnknownVariableIsLostAndKept;
     [Test]
     procedure ParsesDocumentedFormat;
     [Test]
@@ -145,6 +160,25 @@ uses
   Atlas.IDE.Bookmarks.Marks.Ids,
   Atlas.Text.Json,
   Atlas.Tests.TempFolder;
+
+/// <summary>Variable AName mit dem Wert AValue.</summary>
+function PathVariable(const AName, AValue: string): TArray<TPair<string, string>>;
+begin
+  Result := [TPair<string, string>.Create(AName, AValue)];
+end;
+
+/// <summary>"file" des ersten Lesezeichens in AJson.</summary>
+function StoredFileOf(const AJson: string): string;
+var
+  mRoot: TJSONValue;
+begin
+  mRoot := TJSONObject.ParseJSONValue(AJson);
+  try
+    Result := TJSONObject(TJSONArray(TJSONObject(mRoot).GetValue('bookmarks')).Items[0]).GetValue('file').Value;
+  finally
+    mRoot.Free;
+  end;
+end;
 
 const
   cKundeFile = 'C:\Projekte\Source\Kunde.pas';
@@ -684,14 +718,22 @@ begin
   Result := TPath.Combine(TPath.Combine(FFolder, 'Source'), 'Kunde.pas');
 end;
 
+function TAtlasBookmarkStorageTests.BdsRoot(const AVersion: string): string;
+begin
+  Result := TPath.Combine(ExcludeTrailingPathDelimiter(FFolder) + 'Bds', AVersion);
+end;
+
 procedure TAtlasBookmarkStorageTests.Setup;
 begin
+  // Ohne Variablen aus der Umgebung: jeder Test setzt seine eigenen.
+  TAtlasBookmarks.UsePathVariables(nil);
   FFolder := TPath.Combine(TPath.GetTempPath, 'AtlasBookmarks' + IntToStr(Random(1000000)));
   ForceDirectories(TPath.Combine(FFolder, 'Source'));
 end;
 
 procedure TAtlasBookmarkStorageTests.TearDown;
 begin
+  TAtlasBookmarks.UsePathVariables(nil);
   TTestTempFolder.Remove(FFolder);
 end;
 
@@ -740,6 +782,64 @@ begin
   Assert.IsFalse(mBack.Bookmarks[0].Lost);
   Assert.IsTrue(mBack.Bookmarks[1].Lost);
   Assert.AreEqual('', mBack.Bookmarks[1].Method);
+end;
+
+procedure TAtlasBookmarkStorageTests.BdsFileIsStoredWithVariable;
+var
+  mList, mBack: TAtlasBookmarkList;
+  mJson: string;
+begin
+  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', BdsRoot('23.0')));
+  mList := TAtlasBookmarkList.Create(Project);
+  mList.Add(TPath.Combine(BdsRoot('23.0'), TPath.Combine('source', 'Kunde.pas')), Join(Code), 18, 'VCL', 0);
+  mJson := TAtlasBookmarks.ToJson(mList, IncludeTrailingPathDelimiter(FFolder));
+  Assert.AreEqual('$(BDS)/source/Kunde.pas', StoredFileOf(mJson));
+  // Andere Delphi-Version: dieselbe Datei unter der neuen Wurzel.
+  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', IncludeTrailingPathDelimiter(BdsRoot('37.0'))));
+  Assert.IsTrue(TAtlasBookmarks.Parse(mJson, IncludeTrailingPathDelimiter(FFolder), mBack));
+  Assert.AreEqual(TPath.Combine(BdsRoot('37.0'), TPath.Combine('source', 'Kunde.pas')), mBack.Bookmarks[0].FileName);
+  Assert.IsFalse(mBack.Bookmarks[0].Lost);
+end;
+
+procedure TAtlasBookmarkStorageTests.ProjectFilesStayRelativeUnderVariable;
+var
+  mList: TAtlasBookmarkList;
+begin
+  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', FFolder));
+  mList := TAtlasBookmarkList.Create(Project);
+  mList.Add(UnitFile, Join(Code), 18, 'Rundung', 0);
+  Assert.AreEqual('Source/Kunde.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList,
+    IncludeTrailingPathDelimiter(FFolder))));
+end;
+
+procedure TAtlasBookmarkStorageTests.ReadsStoredAbsolutePaths;
+var
+  mList: TAtlasBookmarkList;
+  mFile: string;
+begin
+  mFile := TPath.Combine(BdsRoot('23.0'), TPath.Combine('source', 'Kunde.pas'));
+  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', BdsRoot('23.0')));
+  Assert.IsTrue(TAtlasBookmarks.Parse('{"format": 2, "bookmarks": [{"id": "a1", "name": "VCL", "file": "' +
+    StringReplace(mFile, '', '/', [rfReplaceAll]) + '", "line": 3}]}', IncludeTrailingPathDelimiter(FFolder), mList));
+  Assert.AreEqual(1, Integer(mList.Count));
+  Assert.AreEqual(mFile, mList.Bookmarks[0].FileName);
+  Assert.IsFalse(mList.Bookmarks[0].Lost);
+  Assert.AreEqual('$(BDS)/source/Kunde.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList,
+    IncludeTrailingPathDelimiter(FFolder))), 'beim nächsten Speichern mit Variable');
+end;
+
+procedure TAtlasBookmarkStorageTests.UnknownVariableIsLostAndKept;
+var
+  mList: TAtlasBookmarkList;
+begin
+  TAtlasBookmarks.UsePathVariables(PathVariable('BDS', BdsRoot('37.0')));
+  Assert.IsTrue(TAtlasBookmarks.Parse('{"format": 2, "bookmarks": [{"id": "a1", "name": "Lib", ' +
+    '"file": "$(SPRING)/Source/Spring.pas", "line": 3}]}', IncludeTrailingPathDelimiter(FFolder), mList));
+  Assert.AreEqual(1, Integer(mList.Count), 'nichts wird gelöscht');
+  Assert.IsTrue(mList.Bookmarks[0].Lost);
+  Assert.IsTrue(mList.Bookmarks[0].FileName.StartsWith('$(SPRING)'), mList.Bookmarks[0].FileName);
+  Assert.AreEqual('$(SPRING)/Source/Spring.pas', StoredFileOf(TAtlasBookmarks.ToJson(mList,
+    IncludeTrailingPathDelimiter(FFolder))));
 end;
 
 procedure TAtlasBookmarkStorageTests.ParsesDocumentedFormat;

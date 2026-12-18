@@ -57,6 +57,9 @@ type
 
 implementation
 
+uses
+  Atlas.Text.PortablePaths;
+
 /// <summary>Trenner für APath: Ein Windows-Anfang (Laufwerk, "\\server", "\") gibt "\", ein POSIX-Anfang ("/")
 /// gibt "/" vor (#1109: unter Linux steht der Projektordner mit "/" vor den "\"-Pfaden aus dem .dproj). Ein
 /// relativer Pfad behält "\", wenn er einen enthält.</summary>
@@ -297,62 +300,11 @@ begin
   end;
 end;
 
-/// <summary>Wert der Variablen AName aus AVariables; False, wenn es sie nicht gibt.</summary>
-function TryVariable(const AVariables: TArray<TPair<string, string>>; const AName: string;
-  out AValue: string): Boolean;
-var
-  mVariable: TPair<string, string>;
-begin
-  for mVariable in AVariables do
-  begin
-    if SameText(mVariable.Key, AName) then
-    begin
-      AValue := mVariable.Value;
-      Exit(True);
-    end;
-  end;
-  AValue := '';
-  Result := False;
-end;
-
 class function TProjectPaths.ExpandVariables(const AText: string;
   const AVariables: TArray<TPair<string, string>>): string;
-var
-  mBuilder: TStringBuilder;
-  mIndex, mClose: Integer;
-  mValue: string;
 begin
-  if Pos('$(', AText) = 0 then
-  begin
-    Exit(AText);
-  end;
-  mBuilder := TStringBuilder.Create;
-  try
-    mIndex := 1;
-    while mIndex <= Length(AText) do
-    begin
-      mClose := 0;
-      if (AText[mIndex] = '$') and (mIndex < Length(AText)) and (AText[mIndex + 1] = '(') then
-      begin
-        mClose := Pos(')', AText, mIndex + 2);
-      end;
-      if mClose = 0 then
-      begin
-        mBuilder.Append(AText[mIndex]);
-        Inc(mIndex);
-        Continue;
-      end;
-      if not TryVariable(AVariables, Copy(AText, mIndex + 2, mClose - mIndex - 2), mValue) then
-      begin
-        mValue := Copy(AText, mIndex, mClose - mIndex + 1);
-      end;
-      mBuilder.Append(mValue);
-      mIndex := mClose + 1;
-    end;
-    Result := mBuilder.ToString;
-  finally
-    mBuilder.Free;
-  end;
+  // Gemeinsam mit dem Plugin (Lesezeichen, #3337): Atlas.Text.PortablePaths.
+  Result := TPortablePaths.Expand(AText, AVariables);
 end;
 
 class function TProjectPaths.DcuOutputOf(const AProject: TProjectInfo): string;

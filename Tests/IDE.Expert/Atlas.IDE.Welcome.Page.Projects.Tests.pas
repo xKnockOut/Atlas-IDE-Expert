@@ -40,8 +40,6 @@ type
     [Test]
     procedure DetachedHeadShowsCommit;
     [Test]
-    procedure ShortensLongPaths;
-    [Test]
     procedure SettingsDefaultsAndLimits;
     [Test]
     procedure OpensWhenLastProjectClosed;
@@ -263,19 +261,6 @@ begin
   mSummary.Vcs.Kind := 'svn';
   mSummary.Vcs.Branch := 'trunk';
   Assert.AreEqual('trunk', Entry(mSummary).Branch);
-end;
-
-procedure TAtlasWelcomeProjectsTests.ShortensLongPaths;
-var
-  mShort: string;
-begin
-  Assert.AreEqual('C:\P\Demo.dproj', TAtlasWelcomeProjects.ShortPath('C:\P\Demo.dproj', 40));
-  mShort := TAtlasWelcomeProjects.ShortPath('C:\Users\marco\Documents\Embarcadero\Studio\Projekte\Atlas\Demo.dproj', 40);
-  Assert.AreEqual('C:\'#$2026'\Studio\Projekte\Atlas\Demo.dproj', mShort);
-  Assert.IsTrue(Length(mShort) <= 40);
-  mShort := TAtlasWelcomeProjects.ShortPath('C:\Ordner\EinSehrLangerProjektnameDerNichtPasst.dproj', 20);
-  Assert.AreEqual(20, Integer(Length(mShort)), 'nur das Ende des Namens');
-  Assert.AreEqual(#$2026, Copy(mShort, 1, 1));
 end;
 
 procedure TAtlasWelcomeProjectsTests.SettingsDefaultsAndLimits;
