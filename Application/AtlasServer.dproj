@@ -238,6 +238,7 @@
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Naming.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.EntryGuard.pas"/>
+        <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.ModalInCallback.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.OpenTools.Register.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.pas"/>
         <DCCReference Include="Source\Features\Rules\Builtin\Rules.Builtin.Ownership.OwnedItemFreed.pas"/>

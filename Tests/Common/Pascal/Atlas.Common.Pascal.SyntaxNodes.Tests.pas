@@ -169,6 +169,9 @@ begin
     Assert.AreEqual('Y', TSyntaxNodes.DeepestAt(mTree.Root, Pos('Y))', cSource) - 1).Name);
     Assert.AreEqual(1, TSyntaxNodes.IndexOf(mAssign, mValue));
     Assert.AreEqual(-1, TSyntaxNodes.IndexOf(mAssign, mTree.Root));
+    Assert.IsTrue(TSyntaxNodes.AnyAt([mTree.Root, mValue], mValue.StartOffset));
+    Assert.IsFalse(TSyntaxNodes.AnyAt([mValue], mValue.EndOffset));
+    Assert.IsFalse(TSyntaxNodes.AnyAt([], mValue.StartOffset));
   finally
     mTree.Free;
   end;
