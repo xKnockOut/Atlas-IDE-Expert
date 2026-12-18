@@ -1607,6 +1607,7 @@ uses
   Atlas.Vcl.Options.CaptionRow in '..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.CaptionRow.pas',
   Atlas.Vcl.Options.CaptionRow.Tests in 'IDE.Expert\Atlas.Vcl.Options.CaptionRow.Tests.pas',
   Atlas.Vcl.Options.ChoiceBox in '..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas',
+  Atlas.Vcl.Options.ChoiceBox.Tests in 'IDE.Expert\Atlas.Vcl.Options.ChoiceBox.Tests.pas',
   Atlas.IDE.Base.Settings.Hosting.Bindings in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Bindings.pas',
   Atlas.IDE.Base.Settings.Hosting.OptionsTree in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.OptionsTree.pas',
   Atlas.IDE.Base.Settings.Hosting.Page.Sheets in '..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sheets.pas',

@@ -1,7 +1,8 @@
 ﻿unit Atlas.Vcl.Options.ChoiceBox;
 
 // Auswahlliste der Optionsseiten (eigene Unit, damit Dialoge der Seite sie
-// nutzen, ohne die Seite einzubinden, #1450).
+// nutzen, ohne die Seite einzubinden, #1450). Die aufgeklappte Liste ist so breit wie der längste Eintrag (höchstens
+// der Arbeitsbereich des Monitors), damit lange Einträge in schmalen Feldern lesbar bleiben.
 
 interface
 
@@ -17,11 +18,17 @@ type
   private
     function GetChoice: Integer;
     procedure SetChoice(AValue: Integer);
+    procedure FitDroppedWidth;
   protected
     /// <summary>Auswahl ohne Fenster, -1 = keine.</summary>
     FChoice: Integer;
+    procedure DropDown; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Breite der aufgeklappten Liste: der breiteste Text plus AExtra (Rand und Bildlaufleiste), nie
+    /// schmaler als das Feld (AWidth) und nie breiter als AMaxWidth (außer das Feld selbst ist breiter).</summary>
+    class function DroppedWidth(AWidth, AMaxWidth, AExtra: Integer; const ATextWidths: TArray<Integer>): Integer;
+      static;
     /// <summary>Gewählter Eintrag, -1 = keiner; gilt auch ohne Fenster.</summary>
     property Choice: Integer read GetChoice write SetChoice;
   end;
@@ -45,7 +52,52 @@ type
 
 implementation
 
+uses
+  System.Math,
+  Winapi.Windows,
+  Winapi.Messages,
+  Vcl.Forms;
+
+const
+  /// <summary>Rand links und rechts plus Bildlaufleiste der Liste, bei 96 dpi.</summary>
+  cDropExtra = 32;
+  cDesignPpi = 96;
+
 { TAtlasHeldChoiceBox }
+
+class function TAtlasHeldChoiceBox.DroppedWidth(AWidth, AMaxWidth, AExtra: Integer;
+  const ATextWidths: TArray<Integer>): Integer;
+var
+  mText: Integer;
+begin
+  Result := AWidth;
+  for mText in ATextWidths do
+  begin
+    Result := Max(Result, Min(mText + AExtra, AMaxWidth));
+  end;
+end;
+
+procedure TAtlasHeldChoiceBox.FitDroppedWidth;
+var
+  mWidths: TArray<Integer>;
+  mIndex: Integer;
+begin
+  Canvas.Font := Font;
+  SetLength(mWidths, Items.Count);
+  for mIndex := 0 to Items.Count - 1 do
+  begin
+    mWidths[mIndex] := Canvas.TextWidth(Items[mIndex]);
+  end;
+  SendMessage(Handle, CB_SETDROPPEDWIDTH, DroppedWidth(Width, Screen.MonitorFromWindow(Handle).WorkareaRect.Width,
+    MulDiv(cDropExtra, CurrentPPI, cDesignPpi), mWidths), 0);
+end;
+
+procedure TAtlasHeldChoiceBox.DropDown;
+begin
+  // Erst beim Aufklappen: Dann gibt es Fenster, Einträge und die endgültige Schrift (DPI, Thema).
+  FitDroppedWidth;
+  inherited DropDown;
+end;
 
 constructor TAtlasHeldChoiceBox.Create(AOwner: TComponent);
 begin

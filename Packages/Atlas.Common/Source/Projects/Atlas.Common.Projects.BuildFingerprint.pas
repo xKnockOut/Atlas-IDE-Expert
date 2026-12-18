@@ -60,6 +60,10 @@ type
   /// <summary>Alle Units, die AUnit (über alle Ebenen) verwenden; leer, wenn unbekannt.</summary>
   TFingerprintDependents = reference to function(const AUnit: string): TArray<string>;
 
+  /// <summary>Übersetzt der Make der IDE die geänderte oder neue Datei AChange.Name ohnehin neu (Quelltext neuer als
+  /// die .dcu jeder Unit, zu der sie gehört, oder keine .dcu)? Nur dann True; im Zweifel False.</summary>
+  TFingerprintMakeSees = reference to function(const AChange: TFingerprintChange): Boolean;
+
   TFingerprintPlan = record
     Scope: TFingerprintScope;
     Changes: TArray<TFingerprintChange>;
@@ -85,6 +89,11 @@ type
     /// <summary>Was neu zu übersetzen ist; ohne gespeicherten Stand (not ABefore.Known) nichts.</summary>
     class function Plan(const ABefore, AAfter: TBuildFingerprint; const ADependents: TFingerprintDependents):
       TFingerprintPlan; static;
+    /// <summary>Wie Plan, aber ohne geänderte und neue Dateien, die der Make ohnehin übersetzt (AMakeSees; nil = alle
+    /// zählen). Eine gewöhnlich bearbeitete und gespeicherte Unit ist neuer als ihre .dcu und kein Grund für einen
+    /// Neubau; nur Inhalt, den der Make am Zeitstempel nicht erkennt, zählt.</summary>
+    class function PlanFor(const ABefore, AAfter: TBuildFingerprint; const ADependents: TFingerprintDependents;
+      const AMakeSees: TFingerprintMakeSees): TFingerprintPlan; static;
     class function ToJson(const AFingerprint: TBuildFingerprint): string; static;
     /// <summary>False bei leerem, unlesbarem oder fremdem Text (AFingerprint dann leer).</summary>
     class function FromJson(const AText: string; out AFingerprint: TBuildFingerprint): Boolean; static;
@@ -383,6 +392,29 @@ end;
 
 class function TBuildFingerprints.Plan(const ABefore, AAfter: TBuildFingerprint;
   const ADependents: TFingerprintDependents): TFingerprintPlan;
+begin
+  Result := PlanFor(ABefore, AAfter, ADependents, nil);
+end;
+
+/// <summary>AChanges ohne die geänderten und neuen Dateien, die der Make ohnehin übersetzt.</summary>
+function Unseen(const AChanges: TArray<TFingerprintChange>; const AMakeSees: TFingerprintMakeSees):
+  TArray<TFingerprintChange>;
+var
+  mChange: TFingerprintChange;
+begin
+  Result := nil;
+  for mChange in AChanges do
+  begin
+    if not ((mChange.Kind in [TFingerprintChangeKind.FileChanged, TFingerprintChangeKind.FileAdded]) and
+      AMakeSees(mChange)) then
+    begin
+      Result := Result + [mChange];
+    end;
+  end;
+end;
+
+class function TBuildFingerprints.PlanFor(const ABefore, AAfter: TBuildFingerprint;
+  const ADependents: TFingerprintDependents; const AMakeSees: TFingerprintMakeSees): TFingerprintPlan;
 var
   mChange: TFingerprintChange;
 begin
@@ -393,6 +425,10 @@ begin
     Exit;
   end;
   Result.Changes := Compare(ABefore, AAfter);
+  if Assigned(AMakeSees) then
+  begin
+    Result.Changes := Unseen(Result.Changes, AMakeSees);
+  end;
   for mChange in Result.Changes do
   begin
     if IsHeaderChange(mChange.Kind) then
