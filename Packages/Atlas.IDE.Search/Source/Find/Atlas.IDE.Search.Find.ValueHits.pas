@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Search.Find.ValueHits;
-
-// Atlas-Suche mit dem Schalter „Wert“ (#2607, search.value), ohne VCL und Open Tools API: Treffer eines Werts
-// (Zahl, Zeichen, RGB, Farbe, Konstante, konstanter Ausdruck) in allen Schreibweisen. Erkennen und Vergleichen
-// macht der Server (atlas.server.findValue), weil er die Werte der Konstanten aus dem Index kennt; hier nur die
-// Anfrage über die Funktion der Komposition, das Lesen der Antwort und ein kleiner Zwischenspeicher: Leiste,
-// Hervorhebung und Zähler fragen bei jedem Tastendruck und Neuzeichnen mit demselben Text.
-// - Treffer über mehrere Zeilen (ein umbrochener Ausdruck) reichen bis zum Ende der ersten Zeile.
-// - Jeder Treffer trägt seine Schreibweise als Note („hex“, „rgb“, „constant cPanel“) für die Trefferliste.
-// - Threadsicher: Die Suche über Dateien fragt aus ihrem eigenen Thread.
+﻿/// <summary>Atlas-Suche mit dem Schalter „Wert“: Anfrage an den Server, Antwort und Zwischenspeicher.</summary>
+/// <remarks>
+/// Atlas-Suche mit dem Schalter „Wert“ (#2607, search.value), ohne VCL und Open Tools API: Treffer eines Werts
+/// (Zahl, Zeichen, RGB, Farbe, Konstante, konstanter Ausdruck) in allen Schreibweisen. Erkennen und Vergleichen
+/// macht der Server (atlas.server.findValue), weil er die Werte der Konstanten aus dem Index kennt; hier nur die
+/// Anfrage über die Funktion der Komposition, das Lesen der Antwort und ein kleiner Zwischenspeicher: Leiste,
+/// Hervorhebung und Zähler fragen bei jedem Tastendruck und Neuzeichnen mit demselben Text.
+/// - Treffer über mehrere Zeilen (ein umbrochener Ausdruck) reichen bis zum Ende der ersten Zeile.
+/// - Jeder Treffer trägt seine Schreibweise als Note („hex“, „rgb“, „constant cPanel“) für die Trefferliste.
+/// - Threadsicher: Die Suche über Dateien fragt aus ihrem eigenen Thread.</remarks>
+unit Atlas.IDE.Search.Find.ValueHits;
 
 interface
 
@@ -49,8 +50,11 @@ type
     FLock: TObject;
     FEntries: TArray<TEntry>;
     FNext: Integer;
+    /// <summary>Antwort aus dem Zwischenspeicher für Wert, Text und AWithText; False ohne passenden Eintrag.</summary>
     function Lookup(const AValue, AText: string; AWithText: Boolean; out AAnswer: TAtlasValueAnswer): Boolean;
+    /// <summary>Legt die Antwort AAnswer im Zwischenspeicher ab; der älteste Eintrag wird überschrieben.</summary>
     procedure Store(const AValue, AText: string; AWithText: Boolean; const AAnswer: TAtlasValueAnswer);
+    /// <summary>Treffer des Werts AValue: aus dem Zwischenspeicher oder per Anfrage an den Server.</summary>
     function Ask(const AValue, AText: string; AWithText: Boolean; const ALines: TArray<string>): TAtlasValueAnswer;
   public
     /// <summary>ARequest darf nil sein (dann nie eine Antwort).</summary>

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Tree;
-
-// Baum links auf der Optionsseite „Atlas“ (#890): Bereiche und Unterpunkte, gewählte Seite und
-// aufgeklappte Bereiche bis zum nächsten Öffnen. Dazu die Sperren durch Hauptschalter: Grund am Rahmen, Hinweis oben
-// auf der Seite, Spiegel in der Übersicht und graue Knoten.
+﻿/// <summary>Baum links auf der Optionsseite „Atlas“ mit Bereichen, Unterpunkten und den Sperren durch
+/// Hauptschalter.</summary>
+/// <remarks>
+/// Baum links auf der Optionsseite „Atlas“ (#890): Bereiche und Unterpunkte, gewählte Seite und
+/// aufgeklappte Bereiche bis zum nächsten Öffnen. Dazu die Sperren durch Hauptschalter: Grund am Rahmen, Hinweis oben
+/// auf der Seite, Spiegel in der Übersicht und graue Knoten.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Tree;
 
 interface
 
@@ -24,8 +26,11 @@ type
     FSearch: TAtlasSettingsSearchBox;
     /// <summary>Baum links und rechts daneben die Reiter der Knoten.</summary>
     procedure AddNavigation;
+    /// <summary>Füllt den Baum und wählt die zuletzt gezeigte Seite.</summary>
     procedure FillTree;
+    /// <summary>Index der gezeigten Seite oder -1.</summary>
     function ActiveNode: Integer;
+    /// <summary>Sperre der Einstellung AName.</summary>
     function LockOfName(const AName: string): TAtlasSettingsLock;
   private
     FFillingTree: Boolean;
@@ -35,34 +40,48 @@ type
     /// <summary>Modulschalter (x-module) der Einstellung AName: der eigene oder der eines Vorfahren; '' = Base.
     /// </summary>
     function ModuleOfName(const AName: string): string;
+    /// <summary>True, wenn AControl zum Bereich des gewählten Knotens gehört.</summary>
     function InScope(AControl: TControl): Boolean;
+    /// <summary>Zeigt in den Übersichten nur die Zeilen des gewählten Knotens.</summary>
     procedure ScopeOverviews;
     // Gewählte Seite und aufgeklappte Bereiche bis zum nächsten Öffnen; ohne verwaltete Typen, damit sie keinen
     // Speicher bis zum Entladen halten.
     class var FLastPage: Integer;
     class var FExpandedAreas: set of Byte;
     class var FStateKnown: Boolean;
+    /// <summary>Knoten gewählt: zeigt seine Seite.</summary>
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
+    /// <summary>Knoten aufgeklappt: merkt sich das bis zum nächsten Öffnen.</summary>
     procedure TreeExpanded(Sender: TObject; Node: TTreeNode);
+    /// <summary>Zeichnet abgeschaltete oder gesperrte Unterpunkte grau.</summary>
     procedure TreeCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       var DefaultDraw: Boolean);
+    /// <summary>True, wenn die Seite AIndex im Baum steht.</summary>
     function PageShown(AIndex: Integer): Boolean;
     /// <summary>Vom Knoten ausgeblendete Seite AIndex: nur ein Bereich mit sichtbaren Unterpunkten bleibt.</summary>
     function ScopeShown(AIndex: Integer): Boolean;
     /// <summary>Hauptknoten AIndex: trifft der Filter einen Unterpunkt seines Bereichs?</summary>
     function AreaHasMatch(AIndex: Integer): Boolean;
+    /// <summary>Frischt Text und Farbe der Knoten auf.</summary>
     procedure RefreshTree;
     /// <summary>Knoten der gezeigten Seiten; liefert den Knoten der Seite ASelected, sonst den ersten.</summary>
     function AddTreeNodes(ASelected: Integer): TTreeNode;
+    /// <summary>Klappt die Bereiche wie beim letzten Mal auf.</summary>
     procedure ExpandAreas;
+    /// <summary>Macht AWanted sichtbar und wählt ihn.</summary>
     procedure ShowWanted(AWanted: TTreeNode);
+    /// <summary>True, wenn die Einstellung AName eingeschaltet ist.</summary>
     function IsOn(const AName: string): Boolean;
+    /// <summary>Grund der Sperre ALock als Text.</summary>
     function LockText(const ALock: TAtlasSettingsLock): string;
+    /// <summary>Sperrt die Elemente in AContainer oder gibt sie frei; sammelt Namen außerhalb in AOutside.</summary>
     procedure ApplyLocks(AContainer: TWinControl; ALocked: Boolean; var AOutside: TArray<string>);
+    /// <summary>Sperrt den Rahmen AFrame samt Inhalt oder gibt ihn frei.</summary>
     procedure ApplyFrameLocks(AFrame: TAtlasSettingsGroup; ALocked: Boolean; var AOutside: TArray<string>);
     /// <summary>Gesperrt durch einen Hauptschalter, der nicht im selben Rahmen steht; dessen Grund nach AOutside.
     /// </summary>
     function RowLocked(AControl: TControl; var AOutside: TArray<string>): Boolean;
+    /// <summary>True, wenn auf der Seite AIndex nichts wirkt.</summary>
     function PageGray(AIndex: Integer): Boolean;
     /// <summary>Beim Zeigen eines Reiters: die Seite Versionsverwaltung fragt einmal „Aktuelles Projekt“ ab.
     /// </summary>
@@ -74,9 +93,11 @@ type
     procedure ApplyScope(const AScope: TAtlasSettingsNodeScope);
     /// <summary>Hat der Knoten etwas zu zeigen?</summary>
     function ScopeHasContent: Boolean;
+    /// <summary>Gewählter Knoten.</summary>
     property Scope: TAtlasSettingsNodeScope read FScope;
     /// <summary>Sperren, Grund, Spiegel und graue Knoten nach den aktuellen Werten (#890).</summary>
     procedure UpdateLocks;
+    /// <summary>True, wenn der Reiter ASheet grau gezeigt wird.</summary>
     function SheetGray(ASheet: TTabSheet): Boolean;
     /// <summary>Gemerkte Auswahl und aufgeklappte Bereiche vergessen (Tests).</summary>
     class procedure ForgetTreeState; static;

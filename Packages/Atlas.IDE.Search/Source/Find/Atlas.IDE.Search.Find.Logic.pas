@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Search.Find.Logic;
-
-// Atlas-Suche (#877, #878, #893, #2287): IAtlasFindLogic über die Logik des
-// Features (Treffer, Bereiche, Dateimasken, Suche über Dateien, Ersetzen,
-// Trefferliste, Suchleiste). Die Komposition erzeugt sie und reicht sie an
-// die Teile des Fensters weiter. Änderungen wendet sie über die Funktion an,
-// die ihr die Komposition mitgibt (Puffer der IDE, Änderungsprotokoll).
+﻿/// <summary>Logik der Atlas-Suche hinter IAtlasFindLogic: Treffer, Bereiche, Masken, Dateien, Ersetzen und
+/// Liste.</summary>
+/// <remarks>
+/// Atlas-Suche (#877, #878, #893, #2287): IAtlasFindLogic über die Logik des
+/// Features (Treffer, Bereiche, Dateimasken, Suche über Dateien, Ersetzen,
+/// Trefferliste, Suchleiste). Die Komposition erzeugt sie und reicht sie an
+/// die Teile des Fensters weiter. Änderungen wendet sie über die Funktion an,
+/// die ihr die Komposition mitgibt (Puffer der IDE, Änderungsprotokoll).</remarks>
+unit Atlas.IDE.Search.Find.Logic;
 
 interface
 
@@ -26,63 +28,100 @@ type
   public
     /// <summary>AValues findet Werte (#2607); nil = der Modus „Wert“ findet nichts.</summary>
     constructor Create(const AApply: TAtlasFindApplyEdit; const AValues: IAtlasValueSearch);
+    /// <inheritdoc/>
     function FindAll(const ALines: TArray<string>; const ANeedle: string; const AOptions: TAtlasSearchOptions;
       const AArea: TAtlasSearchArea): TArray<TAtlasSearchHit>;
+    /// <inheritdoc/>
     function NextHit(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; ABackward: Boolean;
       out AWrapped: Boolean): Integer;
+    /// <inheritdoc/>
     function RegexValid(const APattern: string; out AError: string): Boolean;
+    /// <inheritdoc/>
     function ParseMasks(const AText: string; out AMasks: TAtlasFileMasks; out AError: TAtlasFileMaskError;
       out ADetail: string): Boolean;
+    /// <inheritdoc/>
     function MasksOrEmpty(const AText: string): TAtlasFileMasks;
+    /// <inheritdoc/>
     function BaseDirFrom(const AGroupFile, AProjectFile: string): string;
+    /// <inheritdoc/>
     function IsSearchable(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function DiskLoader: TAtlasSearchLoader;
+    /// <inheritdoc/>
     function MaskedSources(const AFiles: TArray<string>; const ABuffers: TArray<TAtlasSearchSource>;
       const AFirst: string; const AMasks: TAtlasFileMasks; const ABase: string; out AMaskSkipped: Integer):
       TArray<TAtlasSearchSource>;
+    /// <inheritdoc/>
     function TakesFile(const AFileName: string; const AMasks: TAtlasFileMasks; const ABase: string): Boolean;
+    /// <inheritdoc/>
     function SearchText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery): TAtlasFileHits;
+    /// <inheritdoc/>
     function RunFiles(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
       const ALoad: TAtlasSearchLoader; const ACancelled: TFunc<Boolean>; const AFound: TProc<TAtlasFileHits>):
       TAtlasFileSearchSummary;
+    /// <inheritdoc/>
     function IndexOfFile(const AResults: TArray<TAtlasFileHits>; const AFileName: string): Integer;
+    /// <inheritdoc/>
     function NextLocation(const AResults: TArray<TAtlasFileHits>; const AFileName: string; const AFrom: TAtlasSearchPos;
       ABackward: Boolean; out ALocation: TAtlasFileLocation): Boolean;
+    /// <inheritdoc/>
     function ReplacePreview(const ALines: TArray<string>; const AHit: TAtlasSearchHit; const AQuery: TAtlasSearchQuery;
       const AReplace: string): TAtlasReplacePreview;
+    /// <inheritdoc/>
     function ReplacementText(const ALines: TArray<string>; const AHit: TAtlasSearchHit;
       const AQuery: TAtlasSearchQuery; const AReplace: string): string;
+    /// <inheritdoc/>
     function ReplaceInFile(const AFileName: string; const ALines: TArray<string>;
       const AHits: TArray<TAtlasSearchHit>; const AQuery: TAtlasSearchQuery; const AReplace, AAction: string): string;
+    /// <inheritdoc/>
     function NewReplaceList(const AQuery: TAtlasSearchQuery; const AReplace: string): IAtlasReplaceList;
+    /// <inheritdoc/>
     function IndexAt(const AHits: TArray<TAtlasSearchHit>; const APos: TAtlasSearchPos): Integer;
+    /// <inheritdoc/>
     function TypingTarget(const AHits: TArray<TAtlasSearchHit>; const AOrigin: TAtlasSearchPos; AFromFirstHit: Boolean):
       Integer;
+    /// <inheritdoc/>
     function Entries(const ALines: TArray<string>; const AHits: TArray<TAtlasSearchHit>; ATabWidth: Integer):
       TArray<TAtlasSearchEntry>;
+    /// <inheritdoc/>
     function RoutineName(const ACaption: string): string;
+    /// <inheritdoc/>
     function FollowSelection(const ALast: TAtlasSearchQuery; const ASelected: string; out AChanged: Boolean):
       TAtlasSearchQuery;
+    /// <inheritdoc/>
     function StartQuery(const ALast: TAtlasSearchQuery; const AProposal: string;
       AMultiLineSelection, AInMethod: Boolean): TAtlasSearchQuery;
+    /// <inheritdoc/>
     function GroupRoutines(const AText: string; const AEntries: TArray<TAtlasSearchEntry>; ATabWidth: Integer):
       TArray<TAtlasSearchRoutineGroup>;
+    /// <inheritdoc/>
     function GroupRoutineLines(const ALines: TArray<string>; const AEntries: TArray<TAtlasSearchEntry>;
       ATabWidth: Integer): TArray<TAtlasSearchRoutineGroup>;
+    /// <inheritdoc/>
     function RoutineCount(const AGroups: TArray<TAtlasSearchRoutineGroup>): Integer;
+    /// <inheritdoc/>
     function SpansFiles(AScope: TAtlasSearchScope): Boolean;
+    /// <inheritdoc/>
     function RoutinesAt(const AText: string; const APos: TAtlasSearchPos): TArray<TAtlasSearchRoutine>;
+    /// <inheritdoc/>
     function AreaFor(const AText: string; AScope: TAtlasSearchScope; const ACursor: TAtlasSearchPos;
       const ASelection: TAtlasSearchArea; ALevel: Integer; out AArea: TAtlasSearchArea): Boolean;
+    /// <inheritdoc/>
     function BarProposal(const ASelected: string; const ALines: TArray<string>; const ACursor: TAtlasSearchPos;
       const ALast: string): string;
+    /// <inheritdoc/>
     function BarLevels(const AText: string; const ACursor: TAtlasSearchPos): TArray<string>;
+    /// <inheritdoc/>
     function BarAsSelection(AHasSelection: Boolean; const ASelection: TAtlasSearchArea): Boolean;
+    /// <inheritdoc/>
     function BarOrigin(const ACursor: TAtlasSearchPos; AHasSelection: Boolean; const ASelection: TAtlasSearchArea):
       TAtlasSearchPos;
+    /// <inheritdoc/>
     function WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
+    /// <inheritdoc/>
     function BarPlaces(const AWidths: TArray<Integer>; AAvailable, ASeparator: Integer):
       TArray<TAtlasSearchBarPlace>;
+    /// <inheritdoc/>
     function SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; AMax: Integer;
       out ASpans: TArray<TAtlasCaretSpan>): TAtlasSelectAllCheck;
   end;

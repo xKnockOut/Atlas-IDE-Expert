@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Search.Shell.BookmarkHits;
-
-// Befehl „Atlas-Suche: Treffer als Lesezeichengruppe“ (#2557): reicht die Treffer der letzten Suche über Dateien
-// (Atlas.IDE.Search.Find.Hosting.Session) als Stellen (Atlas.IDE.Search.Find.BookmarkPlaces) an den Vertrag
-// IAtlasBookmarkGroups (Atlas.IDE.Base.Foundation.BookmarkGroups), den das Modul Lesezeichen über die Registry von Base
-// bereitstellt. Die Suche kennt das Modul nicht; ohne es ist der Befehl unsichtbar. Nur im Hauptthread.
+﻿/// <summary>Befehl, der die Treffer der letzten Suche über Dateien als Lesezeichengruppe ablegt.</summary>
+/// <remarks>
+/// Befehl „Atlas-Suche: Treffer als Lesezeichengruppe“ (#2557): reicht die Treffer der letzten Suche über Dateien
+/// (Atlas.IDE.Search.Find.Hosting.Session) als Stellen (Atlas.IDE.Search.Find.BookmarkPlaces) an den Vertrag
+/// IAtlasBookmarkGroups (Atlas.IDE.Base.Foundation.BookmarkGroups), den das Modul Lesezeichen über die Registry von
+/// Base
+/// bereitstellt. Die Suche kennt das Modul nicht; ohne es ist der Befehl unsichtbar. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Search.Shell.BookmarkHits;
 
 interface
 

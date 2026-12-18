@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Search.Meaning.Adapters.Palette;
-
-// Suche nach Bedeutung in der Befehlspalette (#2294), ohne VCL und Open Tools API: Beginnt die Eingabe mit „?“,
-// zeigt die Palette die Gruppe „Suche nach Bedeutung“ mit der Frage als einzigem Eintrag; Enter stellt die Frage
-// (AAsk), die Stellen erscheinen im Ergebnisfenster. Beim Tippen fragt sie den Server nicht: Die erste Frage liest
-// alle Projekt-Units. Ohne Frage („?“ allein) steht ein Beispiel in der Statuszeile.
+﻿/// <summary>Suche nach Bedeutung in der Befehlspalette, eingeleitet mit „?“.</summary>
+/// <remarks>
+/// Suche nach Bedeutung in der Befehlspalette (#2294), ohne VCL und Open Tools API: Beginnt die Eingabe mit „?“,
+/// zeigt die Palette die Gruppe „Suche nach Bedeutung“ mit der Frage als einzigem Eintrag; Enter stellt die Frage
+/// (AAsk), die Stellen erscheinen im Ergebnisfenster. Beim Tippen fragt sie den Server nicht: Die erste Frage liest
+/// alle Projekt-Units. Ohne Frage („?“ allein) steht ein Beispiel in der Statuszeile.</remarks>
+unit Atlas.IDE.Search.Meaning.Adapters.Palette;
 
 interface
 
@@ -34,13 +35,19 @@ type
     FShow: TProc<TAtlasPaletteGroup>;
     FQuestion: string;
   public
+    /// <summary>Quelle mit den Texten ATexts; AAsk stellt die Frage.</summary>
     constructor Create(const ATexts: TAtlasMeaningPaletteTexts; const AAsk: TProc<string>);
     /// <summary>Frage hinter „?“, ohne Leerzeichen am Rand; False ohne Präfix.</summary>
     class function QuestionOf(const APattern: string; out AQuestion: string): Boolean; static;
+    /// <inheritdoc/>
     function Prefix: string;
+    /// <inheritdoc/>
     procedure Opened(const AShow: TProc<TAtlasPaletteGroup>);
+    /// <inheritdoc/>
     procedure Changed(const APattern: string);
+    /// <inheritdoc/>
     procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+    /// <inheritdoc/>
     procedure Closed;
   end;
 

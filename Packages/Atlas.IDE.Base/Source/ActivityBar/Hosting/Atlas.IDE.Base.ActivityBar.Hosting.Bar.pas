@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Base.ActivityBar.Hosting.Bar;
-
-// Aktivitätsleiste (#3055), Darstellung: eine schmale, senkrechte, selbst gezeichnete Leiste (ein Fenster, keine
-// Kind-Knöpfe) links bzw. rechts am IDE-Hauptfenster.
-// - SetView setzt den Inhalt (TAtlasActivityBarView); gleicher Inhalt zeichnet nicht neu. Oben die Einträge der
-//   Leiste in Reihenfolge, unten (nur in der Leiste mit Footer) Atlas-Server mit Statuspunkt und das Zahnrad. Die
-//   Lage rechnet TAtlasActivitySlots: Reicht die Höhe nicht, steht im letzten Feld oben „Weitere …“.
-// - Ein aktiver Eintrag (sein Fenster ist zu sehen) bekommt einen Akzentstrich am Außenrand und volle Textfarbe,
-//   die anderen sind gedämpft; Hervorhebung beim Überfahren. Zähler als runde Plakette oben rechts am Symbol.
-// - Symbole sind Glyphen aus Segoe Fluent Icons bzw. Segoe MDL2 Assets (IconFont) in der Textfarbe; Farben aus
-//   SetColors (Thema der IDE), Breite 44 px bei 96 DPI, je Monitor skaliert (ChangeScale der VCL).
-// - Klick beim Loslassen (TAtlasEditorBar): Eintrag OnItem, „Weitere …“ OnMore, Server OnServer, Zahnrad
-//   OnSettings. Rechtsklick bzw. Menütaste: OnItemMenu mit der Kennung des Eintrags ('' außerhalb eines Eintrags).
-//   Tooltip je Feld aus der View.
-// - TAtlasActivityDragBar ergänzt das Ziehen eines Eintrags (linke Taste, ab der Ziehschwelle der VCL): OnDragMove
-//   meldet laufend Kennung und Ort auf dem Bildschirm, OnDragDrop beim Loslassen; der Klick fällt dann aus. Welche
-//   Leiste das Ziel ist, entscheiden die Leisten gemeinsam (TAtlasActivityBars); SetDropMark zeigt die
-//   Einfügestelle als Strich, DropIndexAt rechnet sie aus der Höhe.
-// Nur im Hauptthread.
+﻿/// <summary>Aktivitätsleiste: schmale, selbst gezeichnete Leiste links bzw. rechts am IDE-Hauptfenster mit Einträgen
+/// und Fußteil.</summary>
+/// <remarks>
+/// Aktivitätsleiste (#3055), Darstellung: eine schmale, senkrechte, selbst gezeichnete Leiste (ein Fenster, keine
+/// Kind-Knöpfe) links bzw. rechts am IDE-Hauptfenster.
+/// - SetView setzt den Inhalt (TAtlasActivityBarView); gleicher Inhalt zeichnet nicht neu. Oben die Einträge der
+///   Leiste in Reihenfolge, unten (nur in der Leiste mit Footer) Atlas-Server mit Statuspunkt und das Zahnrad. Die
+///   Lage rechnet TAtlasActivitySlots: Reicht die Höhe nicht, steht im letzten Feld oben „Weitere …“.
+/// - Ein aktiver Eintrag (sein Fenster ist zu sehen) bekommt einen Akzentstrich am Außenrand und volle Textfarbe,
+///   die anderen sind gedämpft; Hervorhebung beim Überfahren. Zähler als runde Plakette oben rechts am Symbol.
+/// - Symbole sind Glyphen aus Segoe Fluent Icons bzw. Segoe MDL2 Assets (IconFont) in der Textfarbe; Farben aus
+///   SetColors (Thema der IDE), Breite 44 px bei 96 DPI, je Monitor skaliert (ChangeScale der VCL).
+/// - Klick beim Loslassen (TAtlasEditorBar): Eintrag OnItem, „Weitere …“ OnMore, Server OnServer, Zahnrad
+///   OnSettings. Rechtsklick bzw. Menütaste: OnItemMenu mit der Kennung des Eintrags ('' außerhalb eines Eintrags).
+///   Tooltip je Feld aus der View.
+/// - TAtlasActivityDragBar ergänzt das Ziehen eines Eintrags (linke Taste, ab der Ziehschwelle der VCL): OnDragMove
+///   meldet laufend Kennung und Ort auf dem Bildschirm, OnDragDrop beim Loslassen; der Klick fällt dann aus. Welche
+///   Leiste das Ziel ist, entscheiden die Leisten gemeinsam (TAtlasActivityBars); SetDropMark zeigt die
+///   Einfügestelle als Strich, DropIndexAt rechnet sie aus der Höhe.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.ActivityBar.Hosting.Bar;
 
 interface
 
@@ -41,6 +43,7 @@ type
     Active: Boolean;
     /// <summary>Text der Plakette; '' = keine.</summary>
     Badge: string;
+    /// <summary>Feld mit Kennung AId, Bild AGlyph, Hinweis AHint, Zustand AActive und Plakette ABadge.</summary>
     class function Create(const AId: string; AGlyph: Integer; const AHint: string; AActive: Boolean;
       const ABadge: string): TAtlasActivityCell; static;
   end;
@@ -53,6 +56,8 @@ type
     ServerHint: string;
     SettingsHint: string;
     MoreHint: string;
+    /// <summary>True, wenn AOther dieselben Felder, denselben Fußteil und dieselben Hinweise zeigt; dann zeichnet die
+    /// Leiste nicht neu.</summary>
     function SameAs(const AOther: TAtlasActivityBarView): Boolean;
   end;
 
@@ -96,15 +101,26 @@ type
     FOnMore: TProc<TPoint>;
     FOnServer: TProc;
     FOnSettings: TProc<TPoint>;
+    /// <summary>Zahl der Felder unten: die Teile des Fußteils, ohne Fußteil 0.</summary>
     function BottomCount: Integer;
+    /// <summary>Bildschirmpunkt für ein Menü am Feld APart, neben der Leiste zur Mitte des Fensters hin.</summary>
     function ScreenPointOf(APart: Integer): TPoint;
+    /// <summary>Zeichnet das Bild AGlyph im Feld ARect, mit Hintergrund bei AHot und voller Textfarbe bei
+    /// AActive.</summary>
     procedure PaintSlot(const ARect: TRect; AGlyph: Integer; AActive, AHot: Boolean);
+    /// <summary>Zeichnet den Akzentstrich des aktiven Eintrags am Außenrand der Leiste.</summary>
     procedure PaintAccent(const ARect: TRect);
+    /// <summary>Zeichnet die Plakette AText in die Ecke des Felds ARect; leerer Text zeichnet nichts.</summary>
     procedure PaintBadge(const ARect: TRect; const AText: string);
+    /// <summary>Zeichnet den Statuspunkt des Atlas-Servers unten rechts am Serversymbol.</summary>
     procedure PaintServerDot(const ARect: TRect);
+    /// <summary>Füllt den Hintergrund der Leiste und zieht die Trennlinie zur Innenseite.</summary>
     procedure PaintEdge;
+    /// <summary>Setzt die Seite der Leiste und zeichnet neu, wenn sie sich ändert.</summary>
     procedure SetSide(AValue: TAtlasActivitySide);
   protected
+    /// <summary>Lage der Felder für die aktuelle Höhe: Einträge oben, Fußteil unten, bei Platzmangel „Weitere
+    /// …“.</summary>
     function Plan: TAtlasActivitySlotPlan;
     /// <summary>Kennung des Eintrags APart; '' außerhalb der Einträge.</summary>
     function ItemIdOf(APart: Integer): string;
@@ -117,6 +133,7 @@ type
     procedure Resize; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Setzt den Inhalt der Leiste; gleicher Inhalt zeichnet nicht neu.</summary>
     procedure SetView(const AView: TAtlasActivityBarView);
     /// <summary>Feld des Teils APart (Eintrag 0 … n-1, cPartMore, cPartServer, cPartSettings); leer, wenn er nicht
     /// zu sehen ist.</summary>
@@ -127,12 +144,19 @@ type
     class function IconFont: string; static;
     /// <summary>Breite der Leiste bei APPI.</summary>
     class function BarWidth(APPI: Integer): Integer; static;
+    /// <summary>Seite am IDE-Hauptfenster, links oder rechts.</summary>
     property Side: TAtlasActivitySide read FSide write SetSide;
+    /// <summary>Aktueller Inhalt der Leiste.</summary>
     property View: TAtlasActivityBarView read FView;
+    /// <summary>Klick auf einen Eintrag, mit seiner Kennung.</summary>
     property OnItem: TAtlasActivityIdEvent read FOnItem write FOnItem;
+    /// <summary>Rechtsklick auf einen Eintrag: Kennung und Bildschirmpunkt für das Kontextmenü.</summary>
     property OnItemMenu: TAtlasActivityMenuEvent read FOnItemMenu write FOnItemMenu;
+    /// <summary>Klick auf „Weitere …“ mit dem Bildschirmpunkt für das Menü.</summary>
     property OnMore: TProc<TPoint> read FOnMore write FOnMore;
+    /// <summary>Klick auf das Serversymbol im Fußteil.</summary>
     property OnServer: TProc read FOnServer write FOnServer;
+    /// <summary>Klick auf das Zahnrad mit dem Bildschirmpunkt für das Menü.</summary>
     property OnSettings: TProc<TPoint> read FOnSettings write FOnSettings;
   end;
 
@@ -152,6 +176,7 @@ type
     FSkipClick: Boolean;
     /// <summary>Einfügestelle beim Ziehen; -1 ohne.</summary>
     FDropMark: Integer;
+    /// <summary>Zeichnet den Einfügestrich an der Einfügestelle DropMark; ohne Einfügestelle nichts.</summary>
     procedure PaintDropMark;
   protected
     procedure PartClicked(APart: Integer; AShift: TShiftState; AX, AY: Integer); override;
@@ -165,8 +190,11 @@ type
     function DropIndexAt(AY: Integer): Integer;
     /// <summary>Einfügestelle zeigen (vor Eintrag AIndex, ab ihrer Zahl unter dem letzten); -1 = keine.</summary>
     procedure SetDropMark(AIndex: Integer);
+    /// <summary>Maus beim Ziehen eines Eintrags bewegt.</summary>
     property OnDragMove: TAtlasActivityDragEvent read FOnDragMove write FOnDragMove;
+    /// <summary>Eintrag beim Ziehen losgelassen.</summary>
     property OnDragDrop: TAtlasActivityDragEvent read FOnDragDrop write FOnDragDrop;
+    /// <summary>Einfügestelle beim Ziehen; -1 ohne.</summary>
     property DropMark: Integer read FDropMark;
   end;
 

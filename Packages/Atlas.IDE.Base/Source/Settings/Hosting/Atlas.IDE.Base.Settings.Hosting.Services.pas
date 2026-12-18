@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Services;
-
-// Dienste von Base für die Optionsseiten und Einstellungsbefehle (#3093): Das Feature Settings sieht von Base nur
-// die Foundation. Registry der Module, Schnellschalter, die globale Einstellungsdatei, die Projektdatei .atlas und
-// den Anker für Popups reicht die Shell (Atlas.IDE.Base.Shell.Composition.SettingsServices) ab der
-// Unit-Initialisierung herein und nimmt sie beim Abbau zurück. Ohne Dienste liefern die Abfragen leere Werte
-// (keine Module, keine Schnellschalter, Module an), und Befehle tun nichts.
-// Gelesene und gespeicherte Einstellungen kommen nicht von hier, sondern über TAtlasSettings
-// (Atlas.Plugin.Settings.Access).
+﻿/// <summary>Dienste von Base für die Optionsseiten und Einstellungsbefehle, gesetzt von der Shell.</summary>
+/// <remarks>
+/// Dienste von Base für die Optionsseiten und Einstellungsbefehle (#3093): Das Feature Settings sieht von Base nur
+/// die Foundation. Registry der Module, Schnellschalter, die globale Einstellungsdatei, die Projektdatei .atlas und
+/// den Anker für Popups reicht die Shell (Atlas.IDE.Base.Shell.Composition.SettingsServices) ab der
+/// Unit-Initialisierung herein und nimmt sie beim Abbau zurück. Ohne Dienste liefern die Abfragen leere Werte
+/// (keine Module, keine Schnellschalter, Module an), und Befehle tun nichts.
+/// Gelesene und gespeicherte Einstellungen kommen nicht von hier, sondern über TAtlasSettings
+/// (Atlas.Plugin.Settings.Access).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Services;
 
 interface
 
@@ -80,17 +81,25 @@ type
     class function Modules: TArray<IAtlasModule>; static;
     /// <summary>Jedes Modul, das sich einmal angemeldet hat; leer ohne Registry.</summary>
     class function Known: TArray<TAtlasKnownModule>; static;
+    /// <summary>Schnellschalter; leer ohne Dienst.</summary>
     class function QuickToggles: TArray<TAtlasQuickToggle>; static;
+    /// <summary>Werte der Sitzung; Vorgabe ohne Dienst.</summary>
     class function Session: TAtlasToggleSession; static;
+    /// <summary>Setzt die Werte der Sitzung ASession.</summary>
     class procedure SetSession(const ASession: TAtlasToggleSession); static;
     /// <summary>Ohne Dienste gilt jedes Modul als an.</summary>
     class function ModuleOn(const AModule: string): Boolean; static;
+    /// <summary>Namen der wirkenden experimentellen Funktionen.</summary>
     class function ActiveExperimental: TArray<string>; static;
+    /// <summary>Text der globalen Einstellungsdatei; leer ohne Dienst.</summary>
     class function GlobalText: string; static;
     /// <summary>False, wenn die Datei nicht geschrieben werden kann oder keine Dienste gesetzt sind.</summary>
     class function SaveGlobalText(const AText: string): Boolean; static;
+    /// <summary>Einstellungen der Projektdatei zu AProject.</summary>
     class function ReadTeamFile(const AProject: string): TAtlasTeamSettings; static;
+    /// <summary>Pfad der Projektdatei zu AProject; leer ohne.</summary>
     class function LocateTeamFile(const AProject: string): string; static;
+    /// <summary>Öffnet die Projektdatei.</summary>
     class procedure OpenTeamFile; static;
     /// <summary>Ohne Dienste: AOnAnchor, sonst (0, 0).</summary>
     class function PopupAnchor(const AOnAnchor: TFunc<TPoint>): TPoint; static;

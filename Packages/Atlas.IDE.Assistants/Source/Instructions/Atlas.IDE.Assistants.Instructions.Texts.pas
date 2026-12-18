@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Instructions.Texts;
-
-// Texte des Features Instructions (Anweisungsdateien) auf Deutsch und Englisch (#1888, #3093).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte des Features Instructions (Anweisungsdateien) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte des Features Instructions (Anweisungsdateien) auf Deutsch und Englisch (#1888, #3093).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Assistants.Instructions.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasInstructionsStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasInstructionsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasInstructionsTextId; const AArgs: array of const): string; static;

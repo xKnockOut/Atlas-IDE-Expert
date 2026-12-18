@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.RuleFromExample.Hosting.Probe;
-
-// Probelauf des Entwurfs im Dialog „Regel aus Beispiel“ (#2609): Jede Eingabe startet nach einer kurzen Pause einen
-// neuen Probelauf nur dieser Regel mit dem Entwurf und bricht den laufenden ab, damit nicht jeder Tastendruck den
-// Server fragt. Der Lauf (IAtlasRuleDraftRun) kommt vom Aufrufer; sein Hörer ist die Aktualisierung des Dialogs.
-// Reine VCL (TTimer).
+﻿/// <summary>Probelauf des Entwurfs im Dialog „Regel aus Beispiel“ nach einer kurzen Pause, reine VCL.</summary>
+/// <remarks>
+/// Probelauf des Entwurfs im Dialog „Regel aus Beispiel“ (#2609): Jede Eingabe startet nach einer kurzen Pause einen
+/// neuen Probelauf nur dieser Regel mit dem Entwurf und bricht den laufenden ab, damit nicht jeder Tastendruck den
+/// Server fragt. Der Lauf (IAtlasRuleDraftRun) kommt vom Aufrufer; sein Hörer ist die Aktualisierung des Dialogs.
+/// Reine VCL (TTimer).</remarks>
+unit Atlas.IDE.Rules.RuleFromExample.Hosting.Probe;
 
 interface
 
@@ -23,6 +24,7 @@ type
     FChanged: TProc;
     FRun: IAtlasRuleDraftRun;
     FTimer: TTimer;
+    /// <summary>Pause abgelaufen: Probelauf starten.</summary>
     procedure TimerTick(Sender: TObject);
   public
     /// <summary>ANewRun: Probelauf zu einem Entwurf, ADraft: der Entwurf jetzt, AChanged: der Lauf hat sich

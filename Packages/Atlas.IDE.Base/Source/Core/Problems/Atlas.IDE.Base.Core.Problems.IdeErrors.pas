@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Base.Core.Problems.IdeErrors;
-
-// Fehler der IDE (#1819, problems.ideErrors) für Base: Das Modul Prüfregeln
-// liest Error Insight über die Open Tools API und stellt IAtlasIdeErrors
-// bereit (Atlas.IDE.Base.Foundation.Rules). Der Problem-Controller ruft nach jeder
-// Prüfung einer Datei nur diese Unit; sie fragt bei jedem Aufruf die laufenden
-// Module (Regel 3: das Modul kann inzwischen fort sein) und rechnet die Werte
-// der IDE in Probleme um (Atlas.Plugin.Problems.IdeErrors). Ohne Modul gibt es
-// keine Fehler der IDE. Nur im Hauptthread verwenden.
-// Der Abruf lässt die IDE im Hauptthread kompilieren; dauert er einmal zu
-// lange (TAtlasIdeErrorPause), fragt Atlas in dieser Delphi-Version nicht mehr
-// nach, auch in späteren Sitzungen (problems.ideErrorsSlowIn), und sagt es
-// einmal über AReport (der Adapter schreibt ins Meldungsfenster). Wieder
-// einschalten von problems.ideErrors in den Optionen versucht es neu, ebenso
-// eine neue Delphi-Version oder ein Update der IDE (IdeVersion nennt auch die
-// Dateiversion der IDE).
+﻿/// <summary>Fehler der IDE für Base: liest sie über den Beitrag des Moduls Prüfregeln, ohne das Modul zu
+/// kennen.</summary>
+/// <remarks>
+/// Fehler der IDE (#1819, problems.ideErrors) für Base: Das Modul Prüfregeln
+/// liest Error Insight über die Open Tools API und stellt IAtlasIdeErrors
+/// bereit (Atlas.IDE.Base.Foundation.Rules). Der Problem-Controller ruft nach jeder
+/// Prüfung einer Datei nur diese Unit; sie fragt bei jedem Aufruf die laufenden
+/// Module (Regel 3: das Modul kann inzwischen fort sein) und rechnet die Werte
+/// der IDE in Probleme um (Atlas.Plugin.Problems.IdeErrors). Ohne Modul gibt es
+/// keine Fehler der IDE. Nur im Hauptthread verwenden.
+/// Der Abruf lässt die IDE im Hauptthread kompilieren; dauert er einmal zu
+/// lange (TAtlasIdeErrorPause), fragt Atlas in dieser Delphi-Version nicht mehr
+/// nach, auch in späteren Sitzungen (problems.ideErrorsSlowIn), und sagt es
+/// einmal über AReport (der Adapter schreibt ins Meldungsfenster). Wieder
+/// einschalten von problems.ideErrors in den Optionen versucht es neu, ebenso
+/// eine neue Delphi-Version oder ein Update der IDE (IdeVersion nennt auch die
+/// Dateiversion der IDE).</remarks>
+unit Atlas.IDE.Base.Core.Problems.IdeErrors;
 
 interface
 

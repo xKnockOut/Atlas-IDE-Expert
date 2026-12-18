@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.SectionEditPlan;
-
-// Neue Zeile am Ende eines Sichtbarkeitsabschnitts und fehlende Abschnitte
-// anlegen (#1768), Kern ohne VCL und OTA. Abschnitte und Mitglieder aus
-// TAtlasVisibilitySectionFinder.
-// - Append fügt hinter der letzten Zeile des letzten Mitglieds des
-//   Abschnitts eine leere Zeile ein, eingerückt wie das erste Mitglied;
-//   Kommentare und Leerzeilen danach bleiben darunter. Ohne Mitglieder steht
-//   die Zeile direkt unter dem Schlüsselwort (bzw. unter dem Typkopf), um
-//   eine Ebene tiefer eingerückt.
-// - Missing nennt die Abschnitte, die der Typ haben darf, aber nicht hat, in
-//   der üblichen Reihenfolge (strict private, private, strict protected,
-//   protected, public, published); Records kennen nur strict private,
-//   private und public, Objekte kein strict.
-// - Add setzt das Schlüsselwort vor den ersten vorhandenen Abschnitt, der in
-//   der Reihenfolge danach kommt, sonst vor das end des Typs, mit einer neuen
-//   eingerückten Zeile darunter.
-// - Beide geben nur Zeilen zurück (Edit); den Puffer ändert die IDE. Steht
-//   das Ende des Typs auf derselben Zeile wie das, wohinter eingefügt würde
-//   (einzeiliger Typ), ändert sich nichts.
+﻿/// <summary>Neue Zeile am Ende eines Sichtbarkeitsabschnitts und fehlende Abschnitte anlegen, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Neue Zeile am Ende eines Sichtbarkeitsabschnitts und fehlende Abschnitte
+/// anlegen (#1768), Kern ohne VCL und OTA. Abschnitte und Mitglieder aus
+/// TAtlasVisibilitySectionFinder.
+/// - Append fügt hinter der letzten Zeile des letzten Mitglieds des
+///   Abschnitts eine leere Zeile ein, eingerückt wie das erste Mitglied;
+///   Kommentare und Leerzeilen danach bleiben darunter. Ohne Mitglieder steht
+///   die Zeile direkt unter dem Schlüsselwort (bzw. unter dem Typkopf), um
+///   eine Ebene tiefer eingerückt.
+/// - Missing nennt die Abschnitte, die der Typ haben darf, aber nicht hat, in
+///   der üblichen Reihenfolge (strict private, private, strict protected,
+///   protected, public, published); Records kennen nur strict private,
+///   private und public, Objekte kein strict.
+/// - Add setzt das Schlüsselwort vor den ersten vorhandenen Abschnitt, der in
+///   der Reihenfolge danach kommt, sonst vor das end des Typs, mit einer neuen
+///   eingerückten Zeile darunter.
+/// - Beide geben nur Zeilen zurück (Edit); den Puffer ändert die IDE. Steht
+///   das Ende des Typs auf derselben Zeile wie das, wohinter eingefügt würde
+///   (einzeiliger Typ), ändert sich nichts.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.SectionEditPlan;
 
 interface
 

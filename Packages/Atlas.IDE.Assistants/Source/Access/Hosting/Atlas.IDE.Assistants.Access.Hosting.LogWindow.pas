@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.LogWindow;
-
-// Andockbares Fenster „Atlas-KI-Protokoll“ (#2049): verankerbar über TAtlasIdeDockWindow, Inhalt
-// TAtlasAssistantsLogFrame, IDE-Thema, Atlas-Symbol im Titel. TAtlasIdeAssistantsLogView verdrahtet den Frame mit
-// dem Zugang zum Protokoll (IAtlasAssistantsLogAccess), solange assistants.log an ist:
-// - nach jeder Änderung des Protokolls (Version, alle 500 ms geprüft) neu füllen,
-// - Doppelklick springt an die erste geänderte Zeile, „Unterschied“ zeigt alt und neu, „Alle dieser Sitzung“ den
-//   Unterschied aller Änderungen,
-// - „Zurücknehmen“ ersetzt genau den geänderten Block wieder durch den alten Text, als ein Rückgängig-Schritt, nur wenn
-//   er dort noch unverändert steht (über den Zugang); sonst ist der Knopf gesperrt und sagt warum.
-// Prepare meldet das Fenster früh bei der IDE an (Desktop speichert und stellt es wieder her), Release beim Abmelden
-// des Moduls: Danach erreicht nichts mehr das Modul (ADR 0017, Regel 3).
+﻿/// <summary>Andockbares Fenster „Atlas-KI-Protokoll“ und seine Verdrahtung mit dem Protokoll.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-KI-Protokoll“ (#2049): verankerbar über TAtlasIdeDockWindow, Inhalt
+/// TAtlasAssistantsLogFrame, IDE-Thema, Atlas-Symbol im Titel. TAtlasIdeAssistantsLogView verdrahtet den Frame mit
+/// dem Zugang zum Protokoll (IAtlasAssistantsLogAccess), solange assistants.log an ist:
+/// - nach jeder Änderung des Protokolls (Version, alle 500 ms geprüft) neu füllen,
+/// - Doppelklick springt an die erste geänderte Zeile, „Unterschied“ zeigt alt und neu, „Alle dieser Sitzung“ den
+///   Unterschied aller Änderungen,
+/// - „Zurücknehmen“ ersetzt genau den geänderten Block wieder durch den alten Text, als ein Rückgängig-Schritt, nur
+/// wenn
+///   er dort noch unverändert steht (über den Zugang); sonst ist der Knopf gesperrt und sagt warum.
+/// Prepare meldet das Fenster früh bei der IDE an (Desktop speichert und stellt es wieder her), Release beim Abmelden
+/// des Moduls: Danach erreicht nichts mehr das Modul (ADR 0017, Regel 3).</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.LogWindow;
 
 interface
 
@@ -30,14 +32,18 @@ type
     class function Show: TAtlasAssistantsLogFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasAssistantsLogFrame; static;
+    /// <summary>Ist das Fenster gezeigt?</summary>
     class function Visible: Boolean; static;
+    /// <summary>Fenster verbergen, falls es eines gibt.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>IDE-Thema an Inhalt und Symbol des Fensters geben.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt.
     /// </summary>
     class procedure Prepare; static;
+    /// <summary>Fenster abmelden und freigeben.</summary>
     class procedure Release; static;
   end;
 
@@ -48,13 +54,21 @@ type
     FLog: IAtlasAssistantsLogAccess;
     FTimer: TTimer;
     FShownVersion: Integer;
+    /// <summary>Takt: nach einer Änderung des Protokolls den Inhalt neu füllen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Ereignisse des Frames mit den Aktionen verbinden.</summary>
     procedure Wire(AFrame: TAtlasAssistantsLogFrame);
+    /// <summary>Frame mit Einträgen, Zahlen und Beginn des Protokolls füllen.</summary>
     procedure Fill(AFrame: TAtlasAssistantsLogFrame);
+    /// <summary>Eintrag öffnen: an die geänderte Zeile springen bzw. die Datei zeigen.</summary>
     procedure Open(const AEntry: TAtlasAssistantsLogEntry);
+    /// <summary>Unterschied des Eintrags zeigen, wenn seine Änderung erhalten ist.</summary>
     procedure Diff(const AEntry: TAtlasAssistantsLogEntry);
+    /// <summary>Eintrag gewählt: Stand für „Zurücknehmen“ nachführen.</summary>
     procedure Selected(const AEntry: TAtlasAssistantsLogEntry);
+    /// <summary>Unterschied aller Änderungen dieser Sitzung zeigen.</summary>
     procedure SessionDiff;
+    /// <summary>Protokoll leeren.</summary>
     procedure ClearLog;
   public
     /// <summary>ALog: Zugang zum Protokoll (lesen, Unterschiede, Zurücknehmen).</summary>

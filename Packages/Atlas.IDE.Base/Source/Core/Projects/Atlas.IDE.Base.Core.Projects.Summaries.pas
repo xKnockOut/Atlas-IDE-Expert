@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Base.Core.Projects.Summaries;
-
-// Projekt-Zusammenfassungen in %LOCALAPPDATA%\Atlas\projects pflegen (#592, #1455). Im Kern: Base schreibt sie
-// auch ohne die Willkommensseite; die Willkommensseite (Bereiche Projekte, Projektverlauf, Tests, Meine Issues),
-// „Fehlgeschlagene Tests erneut ausführen“ (Modul Tests) und der Release-Wächter lesen sie.
-// - Geschrieben wird nach jedem Build und jeder Hintergrundprüfung (Meldungen aus dem Reiter „Build“, #528; bei
-//   einer Projektgruppe auch in deren Zusammenfassung), beim Öffnen (lastOpened, hebt „Aus Liste entfernen“ auf)
-//   und beim Schließen eines Projekts (lastClosed, frischer Stand der Versionsverwaltung).
-// - Versionsverwaltung (#571): im Hintergrund abgefragt, je Projekt höchstens einmal je Minute (QueryIfStale),
-//   mit 2 s Zeitlimit; bis dahin gilt der gespeicherte Stand. Geänderte Dateien zählen nur im Projektordner.
-//   Startet die Abfrage nicht oder kommt sie nicht binnen 5 s zurück, endet „wird abgefragt …“.
-// - Regeltreffer (#97): beim Schließen und nach jedem Build aus den Problemen, die das Plugin vom Server hat
-//   (#398, Baseline schon abgezogen), gezählt im Projektordner; nur wenn Probleme an sind.
-// - Code-Metriken (#66), TODO-Übersicht (#68) und Baseline (#97): Antworten des Servers nach einem Build, nur
-//   für das Projekt, Zeitpunkt der des Builds. Nach „Baseline des Projekts aktualisieren“ (Modul Prüfregeln)
-//   ebenso mit den Zählern des Servers.
-// - Projektverlauf (#758, welcomePage.trends): nach jedem Build des Benutzers ein Messpunkt im Abschnitt
-//   "trends", auch für die Projektgruppe; Metriken, TODOs, Baseline, Branch und Commit mit demselben Zeitpunkt
-//   kommen in diesen Punkt (Fill).
-// - Tests (#69): nach jedem Testlauf (Modul Tests) der Abschnitt "tests" für das Testprojekt und seine
-//   Projektgruppe.
-// - Nach jeder Änderung bekommt jeder IAtlasProjectSummaryListener (Beitrag eines laufenden Moduls) die
-//   Meldung im Hauptthread.
+﻿/// <summary>Projekt-Zusammenfassungen unter AppData pflegen: geöffnet, geschlossen, Compile, Regeltreffer und
+/// Branch.</summary>
+/// <remarks>
+/// Projekt-Zusammenfassungen in %LOCALAPPDATA%\Atlas\projects pflegen (#592, #1455). Im Kern: Base schreibt sie
+/// auch ohne die Willkommensseite; die Willkommensseite (Bereiche Projekte, Projektverlauf, Tests, Meine Issues),
+/// „Fehlgeschlagene Tests erneut ausführen“ (Modul Tests) und der Release-Wächter lesen sie.
+/// - Geschrieben wird nach jedem Build und jeder Hintergrundprüfung (Meldungen aus dem Reiter „Build“, #528; bei
+///   einer Projektgruppe auch in deren Zusammenfassung), beim Öffnen (lastOpened, hebt „Aus Liste entfernen“ auf)
+///   und beim Schließen eines Projekts (lastClosed, frischer Stand der Versionsverwaltung).
+/// - Versionsverwaltung (#571): im Hintergrund abgefragt, je Projekt höchstens einmal je Minute (QueryIfStale),
+///   mit 2 s Zeitlimit; bis dahin gilt der gespeicherte Stand. Geänderte Dateien zählen nur im Projektordner.
+///   Startet die Abfrage nicht oder kommt sie nicht binnen 5 s zurück, endet „wird abgefragt …“.
+/// - Regeltreffer (#97): beim Schließen und nach jedem Build aus den Problemen, die das Plugin vom Server hat
+///   (#398, Baseline schon abgezogen), gezählt im Projektordner; nur wenn Probleme an sind.
+/// - Code-Metriken (#66), TODO-Übersicht (#68) und Baseline (#97): Antworten des Servers nach einem Build, nur
+///   für das Projekt, Zeitpunkt der des Builds. Nach „Baseline des Projekts aktualisieren“ (Modul Prüfregeln)
+///   ebenso mit den Zählern des Servers.
+/// - Projektverlauf (#758, welcomePage.trends): nach jedem Build des Benutzers ein Messpunkt im Abschnitt
+///   "trends", auch für die Projektgruppe; Metriken, TODOs, Baseline, Branch und Commit mit demselben Zeitpunkt
+///   kommen in diesen Punkt (Fill).
+/// - Tests (#69): nach jedem Testlauf (Modul Tests) der Abschnitt "tests" für das Testprojekt und seine
+///   Projektgruppe.
+/// - Nach jeder Änderung bekommt jeder IAtlasProjectSummaryListener (Beitrag eines laufenden Moduls) die
+///   Meldung im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Core.Projects.Summaries;
 
 interface
 
@@ -48,10 +50,16 @@ type
     FProblems: TFunc<TAtlasProblemStore>;
     // Laufende, frische und gelungene Abfragen der Versionsverwaltung in dieser Sitzung (Zeiten GetTickCount64).
     FQueries: TAtlasProjectVcsQueries;
+    /// <summary>Meldet allen Hörern, dass sich die Zusammenfassung von AProject geändert hat.</summary>
     procedure Changed(const AProject: string);
+    /// <summary>Projekt AProject geöffnet: Zeit merken und wieder in der Liste zeigen.</summary>
     procedure Opened(const AProject: string);
+    /// <summary>Projekt AProject wird geschlossen: Zeit, Regeltreffer und Stand der Versionsverwaltung
+    /// festhalten.</summary>
     procedure Closing(const AProject: string);
+    /// <summary>Datei AFileName geöffnet: bei einem Projekt dessen Öffnen festhalten.</summary>
     procedure FileOpened(AFileName: string);
+    /// <summary>Datei AFileName wird geschlossen: bei einem Projekt dessen Schließen festhalten.</summary>
     procedure FileClosing(AFileName: string);
     /// <summary>Mit ABuildUtc &gt; 0 trägt das Ergebnis Branch und Commit in den Messpunkt dieses Builds ein
     /// (#758).</summary>
@@ -60,11 +68,18 @@ type
     /// dieses Builds (#758).</summary>
     class procedure StoreVcs(const ARoot, AProject: string; const AState: TAtlasProjectVcs;
       ABuildUtc: TDateTime); static;
+    /// <summary>Schreibt die Regeltreffer im Projektordner von AProject in die Zusammenfassung; nur mit Problemen
+    /// an.</summary>
     procedure RecordRules(const AProject: string; ANowUtc: TDateTime);
+    /// <summary>Schreibt das Ergebnis eines Compiles von AProject samt Meldungen und Dauer in die
+    /// Zusammenfassung.</summary>
     class procedure RecordInto(const AProject: string; const AMessages: TArray<TAtlasCompilerMessage>;
       const AInfo: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64; ANowUtc: TDateTime); static;
+    /// <summary>Schreibt einen Messpunkt für die Trends von AProject, begrenzt auf die eingestellte Zahl.</summary>
     class procedure RecordTrend(const AProject: string; ANowUtc: TDateTime); static;
+    /// <summary>True, wenn die Trends auf der Willkommensseite an sind.</summary>
     class function TrendsOn: Boolean; static;
+    /// <summary>True, wenn AFileName eine Projektdatei ist.</summary>
     class function IsProjectFile(const AFileName: string): Boolean; static;
   public
     /// <summary>AProblems liefert die Probleme des Plugins (Regeltreffer, #97); die Kompositionswurzel reicht

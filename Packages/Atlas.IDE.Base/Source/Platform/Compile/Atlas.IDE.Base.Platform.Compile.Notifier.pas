@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Compile.Notifier;
-
-// Anbindung der Compile-Ereignisse (#527) an die Open Tools API.
-// - IOTAIDENotifier80: BeforeCompile mit Abbruch und IsCodeInsight,
-//   AfterCompile mit Projekt und Erfolg.
-// - IOTACompileNotifier: Art des Laufs (Make, Build, Syntaxprüfung) und
-//   Beginn/Ende des Gruppenlaufs.
-// Beide melden dasselbe Projekt; TAtlasCompileEvents zählt es nur einmal.
-// Ein Abbruch erscheint im Meldungsfenster in der Gruppe „Atlas“.
-// Destroy meldet beide Notifier ab, bevor der Dienst freigegeben wird (#493).
+﻿/// <summary>Anbindung der Compile-Ereignisse an die Open Tools API.</summary>
+/// <remarks>
+/// Anbindung der Compile-Ereignisse (#527) an die Open Tools API.
+/// - IOTAIDENotifier80: BeforeCompile mit Abbruch und IsCodeInsight,
+///   AfterCompile mit Projekt und Erfolg.
+/// - IOTACompileNotifier: Art des Laufs (Make, Build, Syntaxprüfung) und
+///   Beginn/Ende des Gruppenlaufs.
+/// Beide melden dasselbe Projekt; TAtlasCompileEvents zählt es nur einmal.
+/// Ein Abbruch erscheint im Meldungsfenster in der Gruppe „Atlas“.
+/// Destroy meldet beide Notifier ab, bevor der Dienst freigegeben wird (#493).</remarks>
+unit Atlas.IDE.Base.Platform.Compile.Notifier;
 
 interface
 
@@ -24,11 +25,18 @@ type
     private
       FOwner: TAtlasIdeCompileEvents;
     public
+      /// <summary>Datei-Ereignis der IDE: nichts zu tun.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
+      /// <summary>Vor dem Compile ohne Angabe zu Code Insight: nichts zu tun, die Überladung mit IsCodeInsight
+      /// übernimmt.</summary>
       procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
+      /// <summary>Vor dem Compile von Project: meldet ihn; ein Hörer kann ihn mit Begründung abbrechen.</summary>
       procedure BeforeCompile(const Project: IOTAProject; IsCodeInsight: Boolean; var Cancel: Boolean); overload;
+      /// <summary>Nach dem Compile ohne Projekt: nichts zu tun.</summary>
       procedure AfterCompile(Succeeded: Boolean); overload;
+      /// <summary>Nach dem Compile ohne Projekt: nichts zu tun.</summary>
       procedure AfterCompile(Succeeded: Boolean; IsCodeInsight: Boolean); overload;
+      /// <summary>Nach dem Compile von Project: meldet das Ende des Projekts bzw. von Code Insight.</summary>
       procedure AfterCompile(const Project: IOTAProject; Succeeded: Boolean; IsCodeInsight: Boolean); overload;
     end;
 
@@ -36,9 +44,13 @@ type
     private
       FOwner: TAtlasIdeCompileEvents;
     public
+      /// <summary>Ein Projekt beginnt: merkt die Art des Laufs und meldet den Start.</summary>
       procedure ProjectCompileStarted(const Project: IOTAProject; Mode: TOTACompileMode);
+      /// <summary>Ein Projekt ist fertig; ein Lauf im Hintergrund meldet sein Ende später über AfterCompile.</summary>
       procedure ProjectCompileFinished(const Project: IOTAProject; Result: TOTACompileResult);
+      /// <summary>Die Projektgruppe beginnt: merkt die Art des Laufs und meldet den Start.</summary>
       procedure ProjectGroupCompileStarted(Mode: TOTACompileMode);
+      /// <summary>Die Projektgruppe ist fertig: meldet das Ergebnis.</summary>
       procedure ProjectGroupCompileFinished(Result: TOTACompileResult);
     end;
   private
@@ -51,13 +63,17 @@ type
     FCompileIndex: Integer;
     // Art des laufenden Compiles; BeforeCompile kennt sie nicht selbst.
     FKind: TAtlasCompileKind;
+    /// <summary>Angaben zum Projekt AProject für die Ereignisse: Datei, Art, Konfiguration und Plattform.</summary>
     function ProjectInfo(const AProject: IOTAProject): TAtlasCompileProject;
+    /// <summary>Meldet den Abbruch eines Compiles mit Grund AReason in der Meldungsansicht.</summary>
     class procedure ShowCancel(const AReason: string); static;
+    /// <summary>Art des Laufs zur Betriebsart AMode der IDE.</summary>
     class function KindOf(AMode: TOTACompileMode): TAtlasCompileKind; static;
   public
     /// <summary>Übernimmt AEvents und meldet die Notifier an.</summary>
     constructor Create(AEvents: TAtlasCompileEvents);
     destructor Destroy; override;
+    /// <summary>Die Compile-Ereignisse für die Hörer.</summary>
     property Events: TAtlasCompileEvents read FEvents;
   end;
 

@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.LinkMenu;
-
-// Assistenten-Kopplung (#2377): Menü des Statusfelds „Assistent verbunden“ mit „Trennen“. Das Menü lebt so lange
-// wie die Kopplung, die es hält; die Wahl kommt erst nach Popup an (über die Nachrichtenschleife).
+﻿/// <summary>Assistenten-Kopplung: Menü des Statusfelds „Assistent verbunden“ mit „Trennen“.</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377): Menü des Statusfelds „Assistent verbunden“ mit „Trennen“. Das Menü lebt so lange
+/// wie die Kopplung, die es hält; die Wahl kommt erst nach Popup an (über die Nachrichtenschleife).</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.LinkMenu;
 
 interface
 
@@ -16,10 +17,13 @@ type
   private
     FMenu: TPopupMenu;
     FOnDisconnect: TProc;
+    /// <summary>Menüpunkt „Trennen“ gewählt: an OnDisconnect melden.</summary>
     procedure DisconnectClicked(Sender: TObject);
   public
+    /// <summary>Menü mit dem Eintrag „Trennen“.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Popup(const APoint: TPoint; const AOnDisconnect: TProc);
   end;
 

@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Platform.EditorPreview;
-
-// Vorschau des gewählten Eintrags im Editor (#434): Der noch fehlende Teil
-// steht kursiv und gedämpft hinter dem Cursor. Ebenso der Vorschlag von
-// „Muster fortsetzen“ (#671, Element PatternPreview, nur in der Cursorzeile). Nur gezeichnet über die
-// Zeichenereignisse der Code-Editor-API (ToolsAPI.Editor, PaintLine nach dem
-// Zeichnen der Zeile); Datei und Undo-Liste bleiben unberührt. Beim Wechsel
-// des Texts wird nur die betroffene Zeile neu gezeichnet. Die gezeichnete
-// Vorschau meldet sich bei TAtlasIdeElements (#628, nur „überall
-// ausblenden“: Einstellung Preview). Features erreichen sie nur über den Vertrag
-// Atlas.IDE.Base.Foundation.EditorPreview (Atlas.IDE.Base.Shell.Adapters.EditorPreview).
+﻿/// <summary>Vorschau im Editor: der fehlende Teil eines Eintrags kursiv und gedämpft hinter dem Cursor.</summary>
+/// <remarks>
+/// Vorschau des gewählten Eintrags im Editor (#434): Der noch fehlende Teil
+/// steht kursiv und gedämpft hinter dem Cursor. Ebenso der Vorschlag von
+/// „Muster fortsetzen“ (#671, Element PatternPreview, nur in der Cursorzeile). Nur gezeichnet über die
+/// Zeichenereignisse der Code-Editor-API (ToolsAPI.Editor, PaintLine nach dem
+/// Zeichnen der Zeile); Datei und Undo-Liste bleiben unberührt. Beim Wechsel
+/// des Texts wird nur die betroffene Zeile neu gezeichnet. Die gezeichnete
+/// Vorschau meldet sich bei TAtlasIdeElements (#628, nur „überall
+/// ausblenden“: Einstellung Preview). Features erreichen sie nur über den Vertrag
+/// Atlas.IDE.Base.Foundation.EditorPreview (Atlas.IDE.Base.Shell.Adapters.EditorPreview).</remarks>
+unit Atlas.IDE.Base.Platform.EditorPreview;
 
 interface
 
@@ -40,16 +41,20 @@ type
     FText: string;
     FElement: TAtlasDrawnElement;
     FFollowCursor: Boolean;
+    /// <summary>Zeichnet die Vorschau in die Zeile, die Context zeichnet; nicht unter dem mitlaufenden Kopf.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Gehört die Vorschau in die Zeile, die AContext zeichnet?</summary>
     function ShowsIn(const AContext: INTACodeEditorPaintContext): Boolean;
+    /// <summary>Lässt die Zeile ALine (1-basiert) im oberen Editor neu zeichnen.</summary>
     class procedure InvalidateLine(ALine: Integer); static;
   public
+    /// <summary>Vorschau ohne Text, angemeldet als Element der Vervollständigung.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>AText hinter der Editorspalte AColumn (1-basiert) in Zeile ALine von AFileName zeigen.</summary>
     procedure Show(const AFileName: string; ALine, AColumn: Integer; const AText: string);
+    /// <summary>Blendet die Vorschau aus und lässt ihre Zeile neu zeichnen.</summary>
     procedure Clear;
     /// <summary>Unter diesem Element meldet sich die gezeichnete Vorschau; Vorgabe CompletionPreview.</summary>
     property Element: TAtlasDrawnElement read FElement write FElement;

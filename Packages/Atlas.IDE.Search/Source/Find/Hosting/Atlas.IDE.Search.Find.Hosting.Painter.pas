@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Painter;
-
-// Atlas-Suche im Editor (#877, #1227): rahmt die Treffer der letzten Suche (TAtlasIdeSearchSession) im
-// Code-Editor über einen Zeichen-Notifier der IDE. Gerechnet wird je Datei, Suche und Text einmal, bei Bereich
-// Methode zusätzlich je Cursorzeile. Zeichnen darf die IDE nie stören: Fehler gehen an TAtlasGuard.
+﻿/// <summary>Rahmen um die Treffer der letzten Suche im Code-Editor über einen Zeichen-Notifier.</summary>
+/// <remarks>
+/// Atlas-Suche im Editor (#877, #1227): rahmt die Treffer der letzten Suche (TAtlasIdeSearchSession) im
+/// Code-Editor über einen Zeichen-Notifier der IDE. Gerechnet wird je Datei, Suche und Text einmal, bei Bereich
+/// Methode zusätzlich je Cursorzeile. Zeichnen darf die IDE nie stören: Fehler gehen an TAtlasGuard.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Painter;
 
 interface
 
@@ -30,16 +31,21 @@ type
     FTabWidth: Integer;
     // Je 0-basierter Zeile die Treffer.
     FHits: TArray<TArray<TAtlasSearchHit>>;
+    /// <summary>Beginn des Zeichnens im Editor: Treffer bei der nächsten Zeile neu prüfen.</summary>
     procedure BeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
+    /// <summary>Zeichnet nach dem Text einer Zeile die Rahmen ihrer Treffer; nie unter dem mitlaufenden Kopf.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Holt Datei, Text und Treffer des gezeichneten Editors; ohne Suche keine Treffer.</summary>
     procedure Refresh(const AContext: INTACodeEditorPaintContext);
     /// <summary>Treffer neu suchen, wenn sich Datei, Suche, Text oder (Methode) Cursorzeile geändert haben.</summary>
     procedure Recompute(const AContext: INTACodeEditorPaintContext; const AText: string);
     /// <summary>Hat die Zeile Treffer, und passt die gezeichnete Zeile zum berechneten Text?</summary>
     function HasHits(ALine: Integer; const AContext: INTACodeEditorPaintContext): Boolean;
+    /// <summary>Zeichnet die Rahmen der Treffer der Zeile ALine in ARect, beschnitten auf den Codebereich.</summary>
     procedure DrawHits(ALine: Integer; const ARect: TRect; const AContext: INTACodeEditorPaintContext);
   public
+    /// <summary>Legt den Zeichner an und meldet ihn beim Code-Editor der IDE an.</summary>
     constructor Create;
     destructor Destroy; override;
   end;

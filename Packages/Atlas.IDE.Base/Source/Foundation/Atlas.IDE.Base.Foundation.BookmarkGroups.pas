@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Foundation.BookmarkGroups;
-
-// Vertrag zwischen Modulen (#2557, Modulregeln 6 und 9): Treffer einer Suche als abhakbare Lesezeichengruppe. Das
-// Modul Lesezeichen stellt IAtlasBookmarkGroups über seinen Scope bereit; die Atlas-Suche reicht darüber die Treffer
-// einer Suche über Dateien weiter, ohne das Modul Lesezeichen zu kennen. Fehlt das Modul, steht der Vertrag nicht in
-// der Registry, und die Suche zeigt den Befehl nicht. Nur Typen und Interfaces, kein Code; alle Aufrufe im
-// Hauptthread der IDE.
+﻿/// <summary>Vertrag zwischen Modulen: Treffer einer Suche als abhakbare Lesezeichengruppe.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#2557, Modulregeln 6 und 9): Treffer einer Suche als abhakbare Lesezeichengruppe. Das
+/// Modul Lesezeichen stellt IAtlasBookmarkGroups über seinen Scope bereit; die Atlas-Suche reicht darüber die Treffer
+/// einer Suche über Dateien weiter, ohne das Modul Lesezeichen zu kennen. Fehlt das Modul, steht der Vertrag nicht in
+/// der Registry, und die Suche zeigt den Befehl nicht. Nur Typen und Interfaces, kein Code; alle Aufrufe im
+/// Hauptthread der IDE.</remarks>
+unit Atlas.IDE.Base.Foundation.BookmarkGroups;
 
 interface
 

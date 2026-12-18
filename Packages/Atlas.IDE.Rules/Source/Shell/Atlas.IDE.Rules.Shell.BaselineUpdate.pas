@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Rules.Shell.BaselineUpdate;
-
-// Baseline des Projekts im Modul Prüfregeln (#97, #1455):
-// - „Baseline des Projekts aktualisieren“ (Atlas.UpdateBaseline): nennt vorher
-//   die Einträge ohne Datei und fragt nach, dann lässt der Server
-//   (atlas.updateBaseline) alle Dateien des aktiven Projekts prüfen und die
-//   Baseline schreiben. Die Zähler stehen danach in der Meldungsansicht, den
-//   neuen Stand schreibt das Modul in die Projekt-Zusammenfassung von Base
-//   (TAtlasIdeProjectSummaries, Projektverlauf #758).
-//   StartUpdate ist zugleich IAtlasBaselineSource für die Einrichtung (#759).
-// - „Aktuelle Compilermeldungen in die Basislinie“ (#530): Warnungen und
-//   Hinweise des letzten Builds des aktiven Projekts
-//   (TAtlasIdeLastBuildMessages.Current) über atlas.baselineCompilerMessages.
-// Beide sind mit BaselineUpdate (baseline.update) abschaltbar. Befehle an den
-// Server gehen über TAtlasIdeHost: Antworten kommen im Hauptthread und nur,
-// solange das Modul angemeldet ist (Regel 3). Den Stand der Datei danach liest
-// das Modul deshalb im Hauptthread; das geschieht einmal je Aktualisieren,
-// das der Benutzer anstößt (vorher liest es ihn für die Rückfrage ebenso).
-// Install setzt den Scope des Moduls, Uninstall nimmt ihn zurück. Die Unit
-// steht in der Shell, weil sie nur Dienste von Base zusammensetzt: Auswertung
-// der Baseline, Projekt-Zusammenfassung, letzte Compilermeldungen und Server.
+﻿/// <summary>Baseline des Projekts im Modul Prüfregeln: aktualisieren und Compilermeldungen aufnehmen.</summary>
+/// <remarks>
+/// Baseline des Projekts im Modul Prüfregeln (#97, #1455):
+/// - „Baseline des Projekts aktualisieren“ (Atlas.UpdateBaseline): nennt vorher
+///   die Einträge ohne Datei und fragt nach, dann lässt der Server
+///   (atlas.updateBaseline) alle Dateien des aktiven Projekts prüfen und die
+///   Baseline schreiben. Die Zähler stehen danach in der Meldungsansicht, den
+///   neuen Stand schreibt das Modul in die Projekt-Zusammenfassung von Base
+///   (TAtlasIdeProjectSummaries, Projektverlauf #758).
+///   StartUpdate ist zugleich IAtlasBaselineSource für die Einrichtung (#759).
+/// - „Aktuelle Compilermeldungen in die Basislinie“ (#530): Warnungen und
+///   Hinweise des letzten Builds des aktiven Projekts
+///   (TAtlasIdeLastBuildMessages.Current) über atlas.baselineCompilerMessages.
+/// Beide sind mit BaselineUpdate (baseline.update) abschaltbar. Befehle an den
+/// Server gehen über TAtlasIdeHost: Antworten kommen im Hauptthread und nur,
+/// solange das Modul angemeldet ist (Regel 3). Den Stand der Datei danach liest
+/// das Modul deshalb im Hauptthread; das geschieht einmal je Aktualisieren,
+/// das der Benutzer anstößt (vorher liest es ihn für die Rückfrage ebenso).
+/// Install setzt den Scope des Moduls, Uninstall nimmt ihn zurück. Die Unit
+/// steht in der Shell, weil sie nur Dienste von Base zusammensetzt: Auswertung
+/// der Baseline, Projekt-Zusammenfassung, letzte Compilermeldungen und Server.</remarks>
+unit Atlas.IDE.Rules.Shell.BaselineUpdate;
 
 interface
 
@@ -31,7 +32,9 @@ type
   private class var
     FScope: IAtlasModuleScope;
   public
+    /// <summary>Scope des Moduls merken; Befehle an den Server laufen über ihn.</summary>
     class procedure Install(const AScope: IAtlasModuleScope); static;
+    /// <summary>Scope vergessen; danach erreicht nichts mehr das Modul.</summary>
     class procedure Uninstall; static;
     /// <summary>baseline.update an.</summary>
     class function Enabled: Boolean; static;

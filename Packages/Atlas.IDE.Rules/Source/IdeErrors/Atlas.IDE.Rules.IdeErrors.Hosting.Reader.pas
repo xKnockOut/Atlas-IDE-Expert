@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Rules.IdeErrors.Hosting.Reader;
-
-// Fehler der IDE (#1819, problems.ideErrors) im Modul Prüfregeln: liest
-// Error Insight über die Open Tools API (IOTAModuleServices.FindModule,
-// IOTAModuleErrors.GetErrors) und gibt die Werte unverändert über
-// IAtlasIdeErrors (Atlas.IDE.Base.Foundation.Rules) an Base. Umrechnen, Abgleich mit
-// den Atlas-Befunden und Protokoll liegen im Kern von Base. Base fragt nur nach
-// einer Prüfung, nie beim Tippen. Nur im Hauptthread.
-// Felder von TOTAError laut DocWiki: Text: string; Start, Stop: TOTACharPos
-// (Line, CharIndex); Severity: Integer. Ob Error Insight mit Atlas als
-// Code-Insight-Manager überhaupt etwas liefert, klärt die Probe EI1–EI4.
+﻿/// <summary>Fehler der IDE im Modul Prüfregeln: liest Error Insight über die Open Tools API.</summary>
+/// <remarks>
+/// Fehler der IDE (#1819, problems.ideErrors) im Modul Prüfregeln: liest
+/// Error Insight über die Open Tools API (IOTAModuleServices.FindModule,
+/// IOTAModuleErrors.GetErrors) und gibt die Werte unverändert über
+/// IAtlasIdeErrors (Atlas.IDE.Base.Foundation.Rules) an Base. Umrechnen, Abgleich mit
+/// den Atlas-Befunden und Protokoll liegen im Kern von Base. Base fragt nur nach
+/// einer Prüfung, nie beim Tippen. Nur im Hauptthread.
+/// Felder von TOTAError laut DocWiki: Text: string; Start, Stop: TOTACharPos
+/// (Line, CharIndex); Severity: Integer. Ob Error Insight mit Atlas als
+/// Code-Insight-Manager überhaupt etwas liefert, klärt die Probe EI1–EI4.</remarks>
+unit Atlas.IDE.Rules.IdeErrors.Hosting.Reader;
 
 interface
 
@@ -18,6 +19,7 @@ uses
 type
   TAtlasIdeRulesIdeErrors = class(TInterfacedObject, IAtlasIdeErrors)
   public
+    /// <inheritdoc/>
     function ErrorsOf(const AFileName: string; out AErrors: TArray<TAtlasIdeError>): Boolean;
   end;
 

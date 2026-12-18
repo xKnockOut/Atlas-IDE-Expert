@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.CrumbCardPlan;
-
-// Kennzahlen-Karte an Methoden- und Typgliedern der Brotkrumenleiste (#1787),
-// Kern ohne VCL und OTA:
-// - Quelle sind dieselben Metriken wie Metrik-Linse und Statusleiste
-//   (atlas.server.metrics, TAtlasFileMetrics); hier wird nichts gerechnet.
-// - Methoden: Kopfzeile wie „Mit Signatur kopieren“ (TAtlasCrumbMenu), dazu
-//   Zeilen, zyklomatische Komplexität, Verschachtelungstiefe und
-//   Parameterzahl des Rumpfs (die Metriken stehen am Namen im Rumpf).
-// - Typen: Kopfzeile der Deklaration, dazu Mitglieder und Vererbungstiefe aus
-//   den Kennzahlen des Aufbaus und die Zeilen der Deklaration aus der
-//   Gliederung.
-// - Jede Zeile trägt ihre Grenze aus atlas.json; Over sagt, ob der Wert
-//   darüber liegt. Fehlen die Metriken (Modul aus, Server indiziert noch,
-//   Rumpf nicht gefunden), bleibt nur die Kopfzeile, Available ist False.
+﻿/// <summary>Kennzahlen-Karte an Methoden- und Typgliedern der Brotkrumenleiste, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Kennzahlen-Karte an Methoden- und Typgliedern der Brotkrumenleiste (#1787),
+/// Kern ohne VCL und OTA:
+/// - Quelle sind dieselben Metriken wie Metrik-Linse und Statusleiste
+///   (atlas.server.metrics, TAtlasFileMetrics); hier wird nichts gerechnet.
+/// - Methoden: Kopfzeile wie „Mit Signatur kopieren“ (TAtlasCrumbMenu), dazu
+///   Zeilen, zyklomatische Komplexität, Verschachtelungstiefe und
+///   Parameterzahl des Rumpfs (die Metriken stehen am Namen im Rumpf).
+/// - Typen: Kopfzeile der Deklaration, dazu Mitglieder und Vererbungstiefe aus
+///   den Kennzahlen des Aufbaus und die Zeilen der Deklaration aus der
+///   Gliederung.
+/// - Jede Zeile trägt ihre Grenze aus atlas.json; Over sagt, ob der Wert
+///   darüber liegt. Fehlen die Metriken (Modul aus, Server indiziert noch,
+///   Rumpf nicht gefunden), bleibt nur die Kopfzeile, Available ist False.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.CrumbCardPlan;
 
 interface
 
@@ -32,6 +33,7 @@ type
     Limit: Integer;
     /// <summary>Value ist nur eine Untergrenze (Vererbungstiefe bei abgebrochener Kette).</summary>
     AtLeast: Boolean;
+    /// <summary>True, wenn der Wert über der Grenze liegt; ohne Grenze nie.</summary>
     function Over: Boolean;
     /// <summary>Wert als Text: „86“ bzw. „≥ 5“.</summary>
     function ValueText: string;

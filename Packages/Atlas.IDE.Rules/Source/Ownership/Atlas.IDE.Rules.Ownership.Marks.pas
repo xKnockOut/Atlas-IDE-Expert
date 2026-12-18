@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Rules.Ownership.Marks;
-
-// Marke „Wer gibt das frei?“ (#1877) ohne VCL und Open Tools API: Antwort des
-// Befehls atlas.server.ownership lesen, Ton und Beschriftung je Stelle, Filter
-// „nur Problemfälle“ (editor.ownershipHints.onlyProblems), Marke einer Zeile
-// samt Sprungziel und Tooltip, und wann neu zu fragen ist.
-// - Die Einstufung rechnet der Server (Rules.Ownership) mit den
-//   Befunden der Leck-Regeln desselben Textes: Rot steht nur, wo eine Regel
-//   meldet.
-// - Ton: grün (Safe) bei Destroy, finally, Owner, besitzender Liste und
-//   Referenzzählung; gelb (Elsewhere) bei Freigabe in einer anderen Methode,
-//   Rückgabe, Weitergabe, Freigabe oder Übernahme durch eine gerufene Routine,
-//   Leihgabe und unklar; rot (Never) bei „nie freigegeben“.
-// - Eine Marke zählt nur, solange ihre Zeile noch so lautet wie beim Abruf
-//   (lineText), damit sie nach dem Tippen nicht an fremden Zeilen steht.
-// - Neu fragen: bei einer anderen Datei und nach jeder neuen Prüfung dieser
-//   Datei (kein eigener Zeitgeber).
+﻿/// <summary>Marke „Wer gibt das frei?“ ohne VCL und Open Tools API: Antwort lesen, Ton, Beschriftung, Filter und
+/// Tooltip.</summary>
+/// <remarks>
+/// Marke „Wer gibt das frei?“ (#1877) ohne VCL und Open Tools API: Antwort des
+/// Befehls atlas.server.ownership lesen, Ton und Beschriftung je Stelle, Filter
+/// „nur Problemfälle“ (editor.ownershipHints.onlyProblems), Marke einer Zeile
+/// samt Sprungziel und Tooltip, und wann neu zu fragen ist.
+/// - Die Einstufung rechnet der Server (Rules.Ownership) mit den
+///   Befunden der Leck-Regeln desselben Textes: Rot steht nur, wo eine Regel
+///   meldet.
+/// - Ton: grün (Safe) bei Destroy, finally, Owner, besitzender Liste und
+///   Referenzzählung; gelb (Elsewhere) bei Freigabe in einer anderen Methode,
+///   Rückgabe, Weitergabe, Freigabe oder Übernahme durch eine gerufene Routine,
+///   Leihgabe und unklar; rot (Never) bei „nie freigegeben“.
+/// - Eine Marke zählt nur, solange ihre Zeile noch so lautet wie beim Abruf
+///   (lineText), damit sie nach dem Tippen nicht an fremden Zeilen steht.
+/// - Neu fragen: bei einer anderen Datei und nach jeder neuen Prüfung dieser
+///   Datei (kein eigener Zeitgeber).</remarks>
+unit Atlas.IDE.Rules.Ownership.Marks;
 
 interface
 

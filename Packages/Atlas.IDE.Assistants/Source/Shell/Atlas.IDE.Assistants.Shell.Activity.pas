@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Shell.Activity;
-
-// Modul Assistants, Teil der Komposition: das Fenster „Atlas-KI-Protokoll“ als Eintrag „Assistent“ der
-// Aktivitätsleisten (#3055), rechts. Atlas.IDE.Assistants.Shell.Composition meldet ihn über den Scope des Moduls an.
+﻿/// <summary>Das Fenster „Atlas-KI-Protokoll“ als Eintrag „Assistent“ der Aktivitätsleisten.</summary>
+/// <remarks>
+/// Modul Assistants, Teil der Komposition: das Fenster „Atlas-KI-Protokoll“ als Eintrag „Assistent“ der
+/// Aktivitätsleisten (#3055), rechts. Atlas.IDE.Assistants.Shell.Composition meldet ihn über den Scope des Moduls
+/// an.</remarks>
+unit Atlas.IDE.Assistants.Shell.Activity;
 
 interface
 

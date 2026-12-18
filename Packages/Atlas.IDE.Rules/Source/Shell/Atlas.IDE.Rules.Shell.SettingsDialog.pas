@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Rules.Shell.SettingsDialog;
-
-// Regel-Editor im Dialog der Server-Einstellungen (#909), Teil des Moduls
-// Prüfregeln (#1755; vorher Atlas.IDE.Base.Settings.Hosting.ProjectDialog in Base). Der
-// Dialog von Base (TAtlasProjectSettingsDialog) zeigt "rules" ohne Modul als
-// JSON-Text; TAtlasRulesSettingsDialog leitet ab und zeigt dort den
-// Regel-Editor (TAtlasRulesEditor) aus dem Regelkatalog (Catalog): auf der
-// Seite alle Regeln mit Suche, darunter im Seitenbaum ein Knoten je Gruppe mit
-// Hauptschalter. Schweregrad, Ausnahmen und Optionen; Werte der globalen Datei
-// als „(global: …)“. Geändert wird je Regel nur ihr Wert in der Datei. Die
-// Prüfregeln stehen nur hier (Projekt und „Weitere globale Einstellungen“),
-// nicht in Tools › Optionen. Den Dialog öffnet Base über
-// IAtlasSettingsDialogProvider (Atlas.IDE.Rules.Shell.DialogProvider).
+﻿/// <summary>Regel-Editor im Dialog der Server-Einstellungen.</summary>
+/// <remarks>
+/// Regel-Editor im Dialog der Server-Einstellungen (#909), Teil des Moduls
+/// Prüfregeln (#1755; vorher Atlas.IDE.Base.Settings.Hosting.ProjectDialog in Base). Der
+/// Dialog von Base (TAtlasProjectSettingsDialog) zeigt "rules" ohne Modul als
+/// JSON-Text; TAtlasRulesSettingsDialog leitet ab und zeigt dort den
+/// Regel-Editor (TAtlasRulesEditor) aus dem Regelkatalog (Catalog): auf der
+/// Seite alle Regeln mit Suche, darunter im Seitenbaum ein Knoten je Gruppe mit
+/// Hauptschalter. Schweregrad, Ausnahmen und Optionen; Werte der globalen Datei
+/// als „(global: …)“. Geändert wird je Regel nur ihr Wert in der Datei. Die
+/// Prüfregeln stehen nur hier (Projekt und „Weitere globale Einstellungen“),
+/// nicht in Tools › Optionen. Den Dialog öffnet Base über
+/// IAtlasSettingsDialogProvider (Atlas.IDE.Rules.Shell.DialogProvider).</remarks>
+unit Atlas.IDE.Rules.Shell.SettingsDialog;
 
 interface
 
@@ -36,10 +37,15 @@ type
     FConfigFile: string;
     /// <summary>Höhe des Regel-Editors, mit der die Felder darunter stehen (#1296).</summary>
     FRuleHeight: Integer;
+    /// <summary>Gibt es die Regel AId in den Zeilen?</summary>
     function HasRule(const AId: string): Boolean;
+    /// <summary>Knoten des Regel-Editors für die Gruppe der Regel AId; nil ohne Regel-Editor oder Katalog.</summary>
     function RuleTarget(const AId: string): TTreeNode;
+    /// <summary>Neuen Wert AUpdated von "rules" übernehmen; nur die geänderten Regeln gehen in die Datei.</summary>
     procedure ApplyRules(const AUpdated: string);
+    /// <summary>Regel-Editor geändert: Wert übernehmen und den Stand nachführen.</summary>
     procedure RuleEditorChange(Sender: TObject);
+    /// <summary>Regel-Editor in der Höhe geändert: die Felder darunter verschieben.</summary>
     procedure RuleEditorResize(Sender: TObject);
     /// <summary>„Folgen prüfen …“ (#2602): Probelauf der Regel, bei Wahl „Einschalten“ schaltet der Editor sie ein.
     /// </summary>
@@ -47,8 +53,11 @@ type
     /// <summary>Hinweis „Widerspruch mit einer Einstellung“ (#2612): Widerspruch der Regel ARuleId mit einer
     /// Einstellung, „setzen“ gleicht die Option an, „Ignorieren“ merkt sich es je Datei.</summary>
     function RuleConflict(const ARuleId: string): TAtlasRuleConflict;
+    /// <summary>Knopf „Setzen“ im Hinweis: Option der Regel angleichen.</summary>
     procedure RuleConflictSetValue(Sender: TObject; const AConflict: TAtlasRuleConflict);
+    /// <summary>Knopf „Ignorieren“ im Hinweis: Widerspruch für diese Einstellungsdatei merken.</summary>
     procedure RuleConflictIgnore(Sender: TObject; const AConflict: TAtlasRuleConflict);
+    /// <summary>Tabelle des Regel-Editors; nil ohne Regel-Editor.</summary>
     function GetRuleList: TListView;
   protected
     function RuleGroups: TArray<string>; override;
@@ -64,6 +73,7 @@ type
     /// <summary>Schweregrad einer Regel wie über die Tabelle setzen ('' = Vorgabe); False ohne die Regel.</summary>
     function SetRuleSeverity(const AId, ASeverity: string): Boolean;
     function SelectRule(const AId: string): Boolean; override;
+    /// <summary>Tabelle des Regel-Editors; nil ohne Regel-Editor.</summary>
     property RuleList: TListView read GetRuleList;
     /// <summary>Regel-Editor auf der gezeigten Seite; nil ohne "rules".</summary>
     property RuleEditor: TAtlasRulesEditor read FRuleEditor;

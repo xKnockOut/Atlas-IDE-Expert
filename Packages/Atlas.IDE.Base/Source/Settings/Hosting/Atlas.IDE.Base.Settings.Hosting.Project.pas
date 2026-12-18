@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Project;
-
-// Server-Einstellungen bearbeiten (#227): atlas.json neben der .dproj des
-// aktiven Projekts (Atlas > Projekt-Einstellungen) und die globale Datei
-// %APPDATA%\Atlas\settings.json (Tools › Optionen › Atlas › Server › „Weitere
-// globale Einstellungen“). Jede Einstellung hat genau einen Ort (x-scope): Der
-// Projektdialog zeigt nur Projekt-Schlüssel, der globale nur die globalen, die
-// nicht schon die Reiter der Optionsseite oder die IDE selbst setzen
-// (TAtlasSettingsScopes.IdeManagedPaths). Geschrieben werden nur die geänderten
-// Werte (TAtlasJsonText); Kommentare, unbekannte Schlüssel, Reihenfolge,
-// Kodierung und Zeilenenden bleiben (TAtlasTextFile, #121). Ohne Änderung
-// wird die Datei nicht angefasst. Der Server liest beide Dateien über seinen
-// Dateibeobachter neu ein.
-// Der laufende Server prüft vor dem Speichern (atlas.server.checkSettings) und
-// liefert den Regelkatalog (atlas.server.settingsCatalog); ohne ihn prüft der
-// Dialog nur die Syntax. Auswahllisten: installierte Delphi-Versionen aus der
-// Registry, Konfigurationen und Plattformen aus der .dproj, Profile.
-// Die Schnellschalter (#604) lesen und setzen einzelne Werte über
-// ReadProject und WriteValue.
+﻿/// <summary>Server-Einstellungen bearbeiten: atlas.json des Projekts und die globale settings.json.</summary>
+/// <remarks>
+/// Server-Einstellungen bearbeiten (#227): atlas.json neben der .dproj des
+/// aktiven Projekts (Atlas &gt; Projekt-Einstellungen) und die globale Datei
+/// %APPDATA%\Atlas\settings.json (Tools › Optionen › Atlas › Server › „Weitere
+/// globale Einstellungen“). Jede Einstellung hat genau einen Ort (x-scope): Der
+/// Projektdialog zeigt nur Projekt-Schlüssel, der globale nur die globalen, die
+/// nicht schon die Reiter der Optionsseite oder die IDE selbst setzen
+/// (TAtlasSettingsScopes.IdeManagedPaths). Geschrieben werden nur die geänderten
+/// Werte (TAtlasJsonText); Kommentare, unbekannte Schlüssel, Reihenfolge,
+/// Kodierung und Zeilenenden bleiben (TAtlasTextFile, #121). Ohne Änderung
+/// wird die Datei nicht angefasst. Der Server liest beide Dateien über seinen
+/// Dateibeobachter neu ein.
+/// Der laufende Server prüft vor dem Speichern (atlas.server.checkSettings) und
+/// liefert den Regelkatalog (atlas.server.settingsCatalog); ohne ihn prüft der
+/// Dialog nur die Syntax. Auswahllisten: installierte Delphi-Versionen aus der
+/// Registry, Konfigurationen und Plattformen aus der .dproj, Profile.
+/// Die Schnellschalter (#604) lesen und setzen einzelne Werte über
+/// ReadProject und WriteValue.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Project;
 
 interface
 
@@ -33,6 +34,8 @@ type
   private class var
     FCommand: TAtlasSettingsCommand;
   private
+    /// <summary>Öffnet den Dialog zur Datei AFileName, global mit AGlobal; ARuleId und AFieldPath wählen die
+    /// Stelle.</summary>
     class procedure ExecuteFile(const AFileName: string; AGlobal: Boolean; const ARuleId, AFieldPath: string);
       static;
   public const

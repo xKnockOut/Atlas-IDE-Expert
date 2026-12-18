@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Rules.DfmRules.Hosting.Apply;
-
-// „Eigenschaftsregeln anwenden“ (#309) in der Befehlspalette, je für das
-// Formular im Editor, das aktive Projekt oder die Projektgruppe: Atlas schickt
-// vorher die offenen Puffer und Formulare an den Server, holt dessen
-// WorkspaceEdit (atlas.server.applyDfmPropertyRules) mit den Korrekturen der
-// Regel dfm-property in den Formulardateien, zeigt die Vorschau wie beim
-// Umbenennen und übernimmt erst nach Bestätigung. Abgleich, Vorschau und
-// Übernehmen gehen über IAtlasCodeEdits von Base: Offene Formulare ändert es
-// im Designer, nicht geöffnete auf der Platte; die Units bleiben unverändert. Die Befehle verschwinden mit der
-// Einstellung DfmPropertyRules (dfmRules.apply). Nur im Hauptthread.
+﻿/// <summary>„Eigenschaftsregeln anwenden“: Korrekturen der Regel dfm-property mit Vorschau übernehmen.</summary>
+/// <remarks>
+/// „Eigenschaftsregeln anwenden“ (#309) in der Befehlspalette, je für das
+/// Formular im Editor, das aktive Projekt oder die Projektgruppe: Atlas schickt
+/// vorher die offenen Puffer und Formulare an den Server, holt dessen
+/// WorkspaceEdit (atlas.server.applyDfmPropertyRules) mit den Korrekturen der
+/// Regel dfm-property in den Formulardateien, zeigt die Vorschau wie beim
+/// Umbenennen und übernimmt erst nach Bestätigung. Abgleich, Vorschau und
+/// Übernehmen gehen über IAtlasCodeEdits von Base: Offene Formulare ändert es
+/// im Designer, nicht geöffnete auf der Platte; die Units bleiben unverändert. Die Befehle verschwinden mit der
+/// Einstellung DfmPropertyRules (dfmRules.apply). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Rules.DfmRules.Hosting.Apply;
 
 interface
 

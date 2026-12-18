@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Shell.Texts;
-
-// Texte der Shell (Optionsseite, Befehlsnamen, Meldungen der Komposition) auf Deutsch und Englisch (#1888, #3093).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte der Shell (Optionsseite, Befehlsnamen, Meldungen) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Shell (Optionsseite, Befehlsnamen, Meldungen der Komposition) auf Deutsch und Englisch (#1888, #3093).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Assistants.Shell.Texts;
 
 interface
 
@@ -26,6 +27,7 @@ type
 
   TAtlasAssistantsShellStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasAssistantsShellTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAssistantsShellTextId; const AArgs: array of const): string; static;

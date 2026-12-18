@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog;
-
-// Fenster „Prozesse am Projekt“ (#62), ohne Open Tools API:
-//   Atlas-Server für <Gruppe>                       [Arbeitsbereich ▾] (ab zwei)
-//   Index-Cache   3f9a…\Gruppe.idx
-//   Sperre        LSP · Atlas IDE Expert (pid 4711)  [schreibt]
-//   Stand         vor 12 s gespeichert · Format 17
-//   Art | Client                         | Zustand
-//   LSP | Atlas IDE Expert (pid 4711) (dieser Prozess) | baut Index
-//   MCP | Claude Code (pid 5120)          | liest Cache
-//   Index nur einmal aufgebaut · 412 Units                     3 Prozesse
-//   Ungespeicherte Stände bleiben je Prozess getrennt
-//   Datei | IDE (dieser Prozess) | MCP-Prozess
-//   MCP-Clients sehen den gespeicherten Stand, bis die IDE speichert.
-//   Protokoll (Sperr- und Cache-Ereignisse nach Zeit)
-//   [Aktualisieren] [Kopieren]                                  [Schließen]
-// Die Daten kommen von atlas.server.processes (TAtlasProcessesView); die
-// ungespeicherten Dateien liefert die IDE-Schicht (Tests setzen eigene).
-// Eine Antwort, die nach dem Schließen eintrifft, wird verworfen.
+﻿/// <summary>Fenster „Prozesse am Projekt“: Server, Index-Cache, Sperre, Prozesse und ungespeicherte Stände je
+/// Arbeitsbereich.</summary>
+/// <remarks>
+/// Fenster „Prozesse am Projekt“ (#62), ohne Open Tools API:
+///   Atlas-Server für &lt;Gruppe&gt;                       [Arbeitsbereich ▾] (ab zwei)
+///   Index-Cache   3f9a…\Gruppe.idx
+///   Sperre        LSP · Atlas IDE Expert (pid 4711)  [schreibt]
+///   Stand         vor 12 s gespeichert · Format 17
+///   Art | Client                         | Zustand
+///   LSP | Atlas IDE Expert (pid 4711) (dieser Prozess) | baut Index
+///   MCP | Claude Code (pid 5120)          | liest Cache
+///   Index nur einmal aufgebaut · 412 Units                     3 Prozesse
+///   Ungespeicherte Stände bleiben je Prozess getrennt
+///   Datei | IDE (dieser Prozess) | MCP-Prozess
+///   MCP-Clients sehen den gespeicherten Stand, bis die IDE speichert.
+///   Protokoll (Sperr- und Cache-Ereignisse nach Zeit)
+///   [Aktualisieren] [Kopieren]                                  [Schließen]
+/// Die Daten kommen von atlas.server.processes (TAtlasProcessesView); die
+/// ungespeicherten Dateien liefert die IDE-Schicht (Tests setzen eigene).
+/// Eine Antwort, die nach dem Schließen eintrifft, wird verworfen.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.ProcessesDialog;
 
 interface
 
@@ -49,6 +51,7 @@ type
   private
     FAlive: Boolean;
   public
+    /// <summary>True, solange das Fenster lebt.</summary>
     property Alive: Boolean read FAlive write FAlive;
   end;
 
@@ -92,34 +95,57 @@ type
     procedure CreateDirty;
     /// <summary>Zähler und Prozessliste, die den Rest füllt.</summary>
     procedure CreateList;
+    /// <summary>Arbeitsbereich gewechselt: zeigt den gewählten.</summary>
     procedure ChoiceChange(Sender: TObject);
+    /// <summary>Knopf zum Aktualisieren: liest die Prozesse neu.</summary>
     procedure RefreshClick(Sender: TObject);
+    /// <summary>Knopf zum Kopieren: reicht den Bericht als Markdown an die Zwischenablage.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Zeigt den Arbeitsbereich AIndex: Cache, Sperre, Stand, Prozesse und Protokoll.</summary>
     procedure ShowWorkspace(AIndex: Integer);
+    /// <summary>Zeigt die ungespeicherten Dateien und den Hinweis, ob ein MCP-Prozess sie liest.</summary>
     procedure ShowDirty;
   public
+    /// <summary>Fenster mit den Aktionen AActions; gelesen wird erst mit Reload.</summary>
     constructor CreateDialog(AOwner: TComponent; const AActions: TAtlasProcessesActions);
     destructor Destroy; override;
     /// <summary>Server fragen; die Antwort füllt das Fenster.</summary>
     procedure Reload;
     /// <summary>Antwort von atlas.server.processes anzeigen (nil: Server antwortet nicht).</summary>
     procedure ShowAnswer(const AAnswer: TJSONValue);
+    /// <summary>Liest die Prozesse und zeigt das Fenster modal.</summary>
     class procedure Execute(const AActions: TAtlasProcessesActions); static;
+    /// <summary>Gelesene Arbeitsbereiche.</summary>
     property Workspaces: TArray<TAtlasProcessWorkspace> read FWorkspaces;
+    /// <summary>Bericht als Markdown.</summary>
     property Markdown: string read FMarkdown;
+    /// <summary>Überschrift mit der Gruppe.</summary>
     property Heading: TLabel read FParts.Heading;
+    /// <summary>Auswahl des Arbeitsbereichs, ab zwei.</summary>
     property Choice: TComboBox read FParts.Choice;
+    /// <summary>Wert der Zeile Index-Cache.</summary>
     property CacheValue: TLabel read FParts.CacheValue;
+    /// <summary>Wert der Zeile Sperre.</summary>
     property LockValue: TLabel read FParts.LockValue;
+    /// <summary>Kennzeichen des schreibenden Prozesses.</summary>
     property WriterTag: TLabel read FParts.WriterTag;
+    /// <summary>Wert der Zeile Stand.</summary>
     property StateValue: TLabel read FParts.StateValue;
+    /// <summary>Liste der Prozesse.</summary>
     property List: TListView read FParts.List;
+    /// <summary>Hinweis, ob der Index schon einmal gebaut wurde.</summary>
     property BuiltOnceLabel: TLabel read FParts.BuiltOnce;
+    /// <summary>Zahl der Prozesse.</summary>
     property CountLabel: TLabel read FParts.Count;
+    /// <summary>Liste der ungespeicherten Dateien.</summary>
     property Dirty: TListView read FParts.Dirty;
+    /// <summary>Hinweis zu den ungespeicherten Dateien.</summary>
     property DirtyNote: TLabel read FParts.DirtyNote;
+    /// <summary>Protokoll.</summary>
     property Log: TMemo read FParts.Log;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FParts.Status;
+    /// <summary>Knopf zum Kopieren des Berichts.</summary>
     property CopyButton: TButton read FParts.CopyButton;
   end;
 

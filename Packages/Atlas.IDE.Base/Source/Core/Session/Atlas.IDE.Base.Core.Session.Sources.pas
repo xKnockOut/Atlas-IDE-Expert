@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Core.Session.Sources;
-
-// Quellen von Vervollständigung und Parameter-Hint (Atlas.IDE.Base.Foundation.CodeInsight) und das Einsetzen von
-// Vorlagen (Foundation.Snippets) aus der Registry: Der
-// CodeInsight-Manager fragt sie bei jedem Aufruf und hält keinen Verweis, damit nach dem Abmelden nichts mehr in
-// der Quelle landet (Modulregel 3). Nur im Hauptthread.
+﻿/// <summary>Quellen von Vervollständigung, Parameter-Hint und Vorlagen, bei jedem Aufruf aus der Registry.</summary>
+/// <remarks>
+/// Quellen von Vervollständigung und Parameter-Hint (Atlas.IDE.Base.Foundation.CodeInsight) und das Einsetzen von
+/// Vorlagen (Foundation.Snippets) aus der Registry: Der
+/// CodeInsight-Manager fragt sie bei jedem Aufruf und hält keinen Verweis, damit nach dem Abmelden nichts mehr in
+/// der Quelle landet (Modulregel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Core.Session.Sources;
 
 interface
 

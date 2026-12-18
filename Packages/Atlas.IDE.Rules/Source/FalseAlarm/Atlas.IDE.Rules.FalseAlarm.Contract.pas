@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Rules.FalseAlarm.Contract;
-
-// Verträge zwischen dem Melder (Adapter) und dem Dialog für „Fehlalarm melden …“ (#2604); nur Typen, kein Code und
-// kein VCL. Der Melder holt den Fall vom Server und reicht ihn dem Dialog; der Dialog baut ihn auf Wunsch neu
-// (Namen ersetzen an/aus) und führt Zwischenablage, Datei und Browser über TAtlasFalseAlarmActions aus.
+﻿/// <summary>Verträge zwischen Melder und Dialog für „Fehlalarm melden …“; nur Typen.</summary>
+/// <remarks>
+/// Verträge zwischen dem Melder (Adapter) und dem Dialog für „Fehlalarm melden …“ (#2604); nur Typen, kein Code und
+/// kein VCL. Der Melder holt den Fall vom Server und reicht ihn dem Dialog; der Dialog baut ihn auf Wunsch neu
+/// (Namen ersetzen an/aus) und führt Zwischenablage, Datei und Browser über TAtlasFalseAlarmActions aus.</remarks>
+unit Atlas.IDE.Rules.FalseAlarm.Contract;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Access.Contract.DebugBar;
-
-// Leiste „KI-Assistent debuggt“ (#1874) zwischen Eingang und Fenster: Inhalt und Knöpfe der Leiste und die Quelle,
-// aus der die Leiste ihren Stand liest und an die sie Klicks meldet. Die Quelle stellt der Eingang
-// (Atlas.IDE.Assistants.Access.DebugBarSource), die Leiste kennt ihn nicht.
+﻿/// <summary>Leiste „KI-Assistent debuggt“ zwischen Eingang und Fenster: Inhalt, Knöpfe und Quelle des Stands.</summary>
+/// <remarks>
+/// Leiste „KI-Assistent debuggt“ (#1874) zwischen Eingang und Fenster: Inhalt und Knöpfe der Leiste und die Quelle,
+/// aus der die Leiste ihren Stand liest und an die sie Klicks meldet. Die Quelle stellt der Eingang
+/// (Atlas.IDE.Assistants.Access.DebugBarSource), die Leiste kennt ihn nicht.</remarks>
+unit Atlas.IDE.Assistants.Access.Contract.DebugBar;
 
 interface
 

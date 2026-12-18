@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.SubPages;
-
-// Unterseiten von Tools › Optionen › Atlas (INTAAddInOptions, #227): Der Punkt
-// in der Überschrift („Atlas.Snippets“) hängt die Seite unter „Atlas“.
-// „Snippets“ (#51): Code-Vorlagen ansehen, eigene anlegen, bearbeiten und
-// löschen; gespeichert wird beim Schließen mit OK. Die Ordner mit den Vorlagen
-// (IDE-Live-Templates, eigene Vorlagen) liest ein Arbeiter-Thread, nicht der
-// Hauptthread (#3635): Die Liste füllt sich kurz nach dem Öffnen der Seite.
-// „Tastenkonflikte“ (#494): Wer welche Taste belegt, fragt die Seite über
-// IAtlasKeyBindings.Owner ab (Vertrag von Base); nach dem Speichern belegt die Komposition die Tasten
-// über Settings.OnChanged neu. Gespeichert wird nicht hier, sondern gesammelt
-// mit den übrigen Knoten des Dialogs (OnClosed, #2372).
-// „Server“ (#227): globale und Projekt-Einstellungen des Servers im Dialog,
-// Index-Cache über TAtlasIdeServerActions (Baseline und Unterdrückungen: Modul Prüfregeln, #1755).
+﻿/// <summary>Unterseiten von Tools › Optionen › Atlas: Snippets, Tastenkonflikte und Server.</summary>
+/// <remarks>
+/// Unterseiten von Tools › Optionen › Atlas (INTAAddInOptions, #227): Der Punkt
+/// in der Überschrift („Atlas.Snippets“) hängt die Seite unter „Atlas“.
+/// „Snippets“ (#51): Code-Vorlagen ansehen, eigene anlegen, bearbeiten und
+/// löschen; gespeichert wird beim Schließen mit OK. Die Ordner mit den Vorlagen
+/// (IDE-Live-Templates, eigene Vorlagen) liest ein Arbeiter-Thread, nicht der
+/// Hauptthread (#3635): Die Liste füllt sich kurz nach dem Öffnen der Seite.
+/// „Tastenkonflikte“ (#494): Wer welche Taste belegt, fragt die Seite über
+/// IAtlasKeyBindings.Owner ab (Vertrag von Base); nach dem Speichern belegt die Komposition die Tasten
+/// über Settings.OnChanged neu. Gespeichert wird nicht hier, sondern gesammelt
+/// mit den übrigen Knoten des Dialogs (OnClosed, #2372).
+/// „Server“ (#227): globale und Projekt-Einstellungen des Servers im Dialog,
+/// Index-Cache über TAtlasIdeServerActions (Baseline und Unterdrückungen: Modul Prüfregeln, #1755).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.SubPages;
 
 interface
 
@@ -35,18 +36,27 @@ type
     FPage: TAtlasSnippetsPage;
     FIdeTemplateFolder: TFunc<string>;
     FSnippetFolder: TFunc<string>;
+    /// <summary>Lädt die Vorlagen in die Seite APage im Hintergrund.</summary>
     procedure LoadPage(APage: TAtlasSnippetsPage);
   public
     /// <summary>AIdeTemplateFolder: Ordner der Live Templates der IDE (#487); ASnippetFolder: Ordner der eigenen
     /// Code-Vorlagen. Nicht gesetzt: ''.</summary>
     constructor Create(const AIdeTemplateFolder, ASnippetFolder: TFunc<string>);
+    /// <summary>INTAAddInOptions: kein eigener Bereich.</summary>
     function GetArea: string;
+    /// <summary>INTAAddInOptions: Überschrift „Atlas.Snippets“; der Punkt hängt die Seite unter „Atlas“.</summary>
     function GetCaption: string;
+    /// <summary>INTAAddInOptions: Klasse der Seite.</summary>
     function GetFrameClass: TCustomFrameClass;
+    /// <summary>INTAAddInOptions: Seite angelegt; lädt sie und misst die Zeit.</summary>
     procedure FrameCreated(AFrame: TCustomFrame);
+    /// <summary>INTAAddInOptions: Dialog geschlossen; speichert geänderte Vorlagen, wenn bestätigt.</summary>
     procedure DialogClosed(Accepted: Boolean);
+    /// <summary>INTAAddInOptions: prüft die Eingaben der Seite.</summary>
     function ValidateContents: Boolean;
+    /// <summary>INTAAddInOptions: keine Hilfe.</summary>
     function GetHelpContext: Integer;
+    /// <summary>INTAAddInOptions: Seite erscheint in IDE Insight.</summary>
     function IncludeInIDEInsight: Boolean;
   end;
 
@@ -57,17 +67,26 @@ type
     FOnClosed: TAtlasSettingsClosed;
     /// <summary>Stand beim Anlegen der Seite.</summary>
     FLoaded: TAtlasPluginSettings;
+    /// <summary>Lädt die Tasten in die Seite APage.</summary>
     procedure LoadPage(APage: TAtlasKeysPage);
   public
     /// <summary>AOnClosed bekommt beim Schließen beide Stände; nicht gesetzt: nichts wird gespeichert.</summary>
     constructor Create(const AOnClosed: TAtlasSettingsClosed);
+    /// <summary>INTAAddInOptions: kein eigener Bereich.</summary>
     function GetArea: string;
+    /// <summary>INTAAddInOptions: Überschrift als Unterseite von „Atlas“.</summary>
     function GetCaption: string;
+    /// <summary>INTAAddInOptions: Klasse der Seite.</summary>
     function GetFrameClass: TCustomFrameClass;
+    /// <summary>INTAAddInOptions: Seite angelegt; lädt sie und misst die Zeit.</summary>
     procedure FrameCreated(AFrame: TCustomFrame);
+    /// <summary>INTAAddInOptions: Dialog geschlossen; gibt den Stand der Seite an OnClosed.</summary>
     procedure DialogClosed(Accepted: Boolean);
+    /// <summary>INTAAddInOptions: keine Prüfung.</summary>
     function ValidateContents: Boolean;
+    /// <summary>INTAAddInOptions: keine Hilfe.</summary>
     function GetHelpContext: Integer;
+    /// <summary>INTAAddInOptions: Seite erscheint in IDE Insight.</summary>
     function IncludeInIDEInsight: Boolean;
   end;
 
@@ -75,15 +94,24 @@ type
   TAtlasServerOptions = class(TInterfacedObject, INTAAddInOptions)
   private
     FPage: TAtlasServerPage;
+    /// <summary>Verbindet die Knöpfe der Seite APage.</summary>
     procedure LoadPage(APage: TAtlasServerPage);
   public
+    /// <summary>INTAAddInOptions: kein eigener Bereich.</summary>
     function GetArea: string;
+    /// <summary>INTAAddInOptions: Überschrift als Unterseite von „Atlas“.</summary>
     function GetCaption: string;
+    /// <summary>INTAAddInOptions: Klasse der Seite.</summary>
     function GetFrameClass: TCustomFrameClass;
+    /// <summary>INTAAddInOptions: Seite angelegt; lädt sie und misst die Zeit.</summary>
     procedure FrameCreated(AFrame: TCustomFrame);
+    /// <summary>INTAAddInOptions: Dialog geschlossen; vergisst die Seite.</summary>
     procedure DialogClosed(Accepted: Boolean);
+    /// <summary>INTAAddInOptions: keine Prüfung.</summary>
     function ValidateContents: Boolean;
+    /// <summary>INTAAddInOptions: keine Hilfe.</summary>
     function GetHelpContext: Integer;
+    /// <summary>INTAAddInOptions: Seite erscheint in IDE Insight.</summary>
     function IncludeInIDEInsight: Boolean;
   end;
 

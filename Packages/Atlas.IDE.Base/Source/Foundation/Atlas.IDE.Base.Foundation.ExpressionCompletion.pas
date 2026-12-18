@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Foundation.ExpressionCompletion;
-
-// Vertrag für die Vervollständigung in Eingabefeldern außerhalb des Editors, etwa den Debugger-Dialogen (#538,
-// Modulregel 6): Das Feld (Debugger) liefert Text, Schreibmarke, Datei und Zeile und setzt den übernommenen Text
-// selbst ein; Liste, Popup und Anfrage an den Server gehören dem Anbieter (Editor-Funktionen). Ohne Anbieter bleibt
-// das Feld ohne Liste. Nur Interfaces, Records und Enums, keine Open Tools API.
+﻿/// <summary>Vertrag für die Vervollständigung in Eingabefeldern außerhalb des Editors, etwa in den
+/// Debugger-Dialogen.</summary>
+/// <remarks>
+/// Vertrag für die Vervollständigung in Eingabefeldern außerhalb des Editors, etwa den Debugger-Dialogen (#538,
+/// Modulregel 6): Das Feld (Debugger) liefert Text, Schreibmarke, Datei und Zeile und setzt den übernommenen Text
+/// selbst ein; Liste, Popup und Anfrage an den Server gehören dem Anbieter (Editor-Funktionen). Ohne Anbieter bleibt
+/// das Feld ohne Liste. Nur Interfaces, Records und Enums, keine Open Tools API.</remarks>
+unit Atlas.IDE.Base.Foundation.ExpressionCompletion;
 
 interface
 
@@ -46,6 +48,7 @@ type
     procedure Requery(const AContext: TAtlasContext; const ARequest: TAtlasExpressionRequest);
     /// <summary>Laufende Liste nach APrefix filtern.</summary>
     procedure UpdatePrefix(const APrefix: string);
+    /// <summary>Taste AKey in der offenen Liste: blättern, übernehmen oder abbrechen.</summary>
     procedure HandleKey(AKey: TAtlasExpressionKey);
     /// <summary>Liste schließen; danach ruft sie OnCommit nicht mehr.</summary>
     procedure Close;

@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage;
-
-// Reiter „Hauptthread“ des Diagnose-Fensters, reine VCL: oben je Funktion
-// Aufrufe, Summe, Mittel, Maximum (eigene Zeit), Aufrufe ab der Schwelle und
-// Anteil; darunter (mit Teiler) die langsamen Aufrufe, neueste zuerst.
-// Doppelklick oder „Nur … zeigen“ beschränkt die langsamen Aufrufe auf eine
-// Funktion. Das Kontextmenü schaltet eine Funktion bis zum Neustart aus
-// (OnDisable) und kopiert eine Zeile (OnCopyText). Die gewählte Funktion
-// bleibt gewählt, auch wenn sich die Reihenfolge mit neuen Zeiten ändert.
+﻿/// <summary>Reiter „Hauptthread“ des Diagnose-Fensters: Zeiten je Funktion und die langsamen Aufrufe.</summary>
+/// <remarks>
+/// Reiter „Hauptthread“ des Diagnose-Fensters, reine VCL: oben je Funktion
+/// Aufrufe, Summe, Mittel, Maximum (eigene Zeit), Aufrufe ab der Schwelle und
+/// Anteil; darunter (mit Teiler) die langsamen Aufrufe, neueste zuerst.
+/// Doppelklick oder „Nur … zeigen“ beschränkt die langsamen Aufrufe auf eine
+/// Funktion. Das Kontextmenü schaltet eine Funktion bis zum Neustart aus
+/// (OnDisable) und kopiert eine Zeile (OnCopyText). Die gewählte Funktion
+/// bleibt gewählt, auch wenn sich die Reihenfolge mit neuen Zeiten ändert.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.MainThreadPage;
 
 interface
 
@@ -36,27 +37,43 @@ type
     FFilter: TAtlasFeature;
     FOnDisable: TProc<TAtlasFeature>;
     FOnCopyText: TProc<string>;
+    /// <summary>Füllt die Tabelle der Funktionen und behält die Auswahl.</summary>
     procedure FillFeatures;
+    /// <summary>Füllt die Tabelle der langsamen Aufrufe, gefiltert nach Funktion, falls gewählt.</summary>
     procedure FillSlow;
+    /// <summary>Doppelklick auf eine Funktion: zeigt nur ihre langsamen Aufrufe.</summary>
     procedure FeatureOpen(Sender: TObject);
+    /// <summary>Bereitet das Kontextmenü für die gewählte Funktion vor.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Menüeintrag für alle Aufrufe: hebt den Filter der langsamen Aufrufe auf.</summary>
     procedure AllClick(Sender: TObject);
+    /// <summary>Menüeintrag zum Ausschalten: reicht die gewählte Funktion an OnDisable.</summary>
     procedure DisableClick(Sender: TObject);
+    /// <summary>Menüeintrag „Zeile kopieren“: reicht den Text der gewählten Zeile an OnCopyText.</summary>
     procedure CopyRowClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Zeigt den Stand ASnapshot in beiden Tabellen.</summary>
     procedure SetSnapshot(const ASnapshot: TAtlasPluginSnapshot);
+    /// <summary>Setzt die Farben beider Tabellen.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     /// <summary>Gewählte Funktion; False ohne Wahl.</summary>
     function SelectedFeature(out AFeature: TAtlasFeature): Boolean;
     /// <summary>Langsame Aufrufe nur von AFeature zeigen bzw. (ShowAllSlow) wieder alle.</summary>
     procedure ShowOnly(AFeature: TAtlasFeature);
+    /// <summary>Zeigt wieder alle langsamen Aufrufe.</summary>
     procedure ShowAllSlow;
+    /// <summary>Tabelle der Funktionen.</summary>
     property Features: TAtlasDiagnosticGrid read FFeatures;
+    /// <summary>Tabelle der langsamen Aufrufe.</summary>
     property Slow: TAtlasDiagnosticGrid read FSlow;
+    /// <summary>Überschrift der langsamen Aufrufe.</summary>
     property SlowCaption: TLabel read FSlowCaption;
+    /// <summary>Kontextmenü der Funktionen.</summary>
     property Menu: TAtlasFeatureMenu read FMenu;
+    /// <summary>True, wenn die langsamen Aufrufe nach einer Funktion gefiltert sind.</summary>
     property FilterOn: Boolean read FFilterOn;
+    /// <summary>Funktion, nach der gefiltert wird.</summary>
     property Filter: TAtlasFeature read FFilter;
     /// <summary>„… bis zum Neustart ausschalten“ für die gewählte Funktion.</summary>
     property OnDisable: TProc<TAtlasFeature> read FOnDisable write FOnDisable;

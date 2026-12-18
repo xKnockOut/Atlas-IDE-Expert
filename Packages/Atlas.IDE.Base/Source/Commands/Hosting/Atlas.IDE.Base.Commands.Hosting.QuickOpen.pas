@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.QuickOpen;
-
-// Datei und Symbol schnell öffnen (#503) in der IDE: das Fenster der
-// Befehlspalette (TAtlasPaletteWindow) mit eigener Reihenfolge (Presorted) und
-// ohne Wartezeit, nur bei "#" mit Tipppause wie die Symbolsuche (#400).
-// - Quellen: Projekte der Gruppe (sonst das aktive) mit Projektdatei, .dpr bzw.
-//   .dpk, eingetragenen Units samt Formular; Ordner der Projektdateien und die
-//   Suchpfade ($(…) aufgelöst wie bei „Suchpfade prüfen“, #759); mit
-//   quickOpen.librarySources auch $(BDS)\source.
-// - Die Liste baut TAtlasQuickOpenList im Hintergrund auf: beim Anmelden, wenn
-//   ein Projekt geöffnet oder geschlossen wird bzw. das aktive wechselt, und vor
-//   jedem Öffnen des Fensters (nur neu, wenn sich die Quellen geändert haben).
-// - Zuletzt geöffnete Dateien zählt ein IDE-Beobachter (alle Wege, nicht nur
-//   dieses Fenster) in %LOCALAPPDATA%\Atlas\quickopen.json.
-// - "@" fragt die Gliederung der obersten Datei einmal je Fenster ab, "#" bei
-//   jeder Eingabe workspace/symbol, ":123" springt in der obersten Datei.
-// Fehler nur ins Diagnoseprotokoll, nie als Dialog.
+﻿/// <summary>Datei und Symbol schnell öffnen: das Fenster der Befehlspalette mit Dateien der Projekte und
+/// Symbolen.</summary>
+/// <remarks>
+/// Datei und Symbol schnell öffnen (#503) in der IDE: das Fenster der
+/// Befehlspalette (TAtlasPaletteWindow) mit eigener Reihenfolge (Presorted) und
+/// ohne Wartezeit, nur bei "#" mit Tipppause wie die Symbolsuche (#400).
+/// - Quellen: Projekte der Gruppe (sonst das aktive) mit Projektdatei, .dpr bzw.
+///   .dpk, eingetragenen Units samt Formular; Ordner der Projektdateien und die
+///   Suchpfade ($(…) aufgelöst wie bei „Suchpfade prüfen“, #759); mit
+///   quickOpen.librarySources auch $(BDS)\source.
+/// - Die Liste baut TAtlasQuickOpenList im Hintergrund auf: beim Anmelden, wenn
+///   ein Projekt geöffnet oder geschlossen wird bzw. das aktive wechselt, und vor
+///   jedem Öffnen des Fensters (nur neu, wenn sich die Quellen geändert haben).
+/// - Zuletzt geöffnete Dateien zählt ein IDE-Beobachter (alle Wege, nicht nur
+///   dieses Fenster) in %LOCALAPPDATA%\Atlas\quickopen.json.
+/// - "@" fragt die Gliederung der obersten Datei einmal je Fenster ab, "#" bei
+///   jeder Eingabe workspace/symbol, ":123" springt in der obersten Datei.
+/// Fehler nur ins Diagnoseprotokoll, nie als Dialog.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.QuickOpen;
 
 interface
 
@@ -29,7 +31,9 @@ type
     FSessionOf: TFunc<TLspSession>;
     FState: TObject;
   private
+    /// <summary>Aktuelle Sitzung des Servers; nil ohne.</summary>
     class function Session: TLspSession; static;
+    /// <summary>Datei der zuletzt geöffneten Einträge unter AppData.</summary>
     class function RecentFile: string; static;
   public
     /// <summary>Beobachter anmelden und die Dateiliste im Hintergrund aufbauen.</summary>

@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Base.Platform.Files.Reloader;
-
-// Extern geänderte Dateien ohne Rückfrage neu laden (#536).
-// Ein Timer (500 ms, läuft auch, wenn die IDE im Hintergrund ist) meldet die
-// offenen Quelltexte an TAtlasExternalChanges. Ist ein Vorgang fertig, lädt
-// Atlas Dateien ohne ungespeicherte Änderungen über IOTAModule.Refresh neu,
-// bevor die IDE beim Zurückwechseln selbst vergleicht; Cursor und sichtbarer
-// Bereich bleiben. Puffer mit eigenen Änderungen fasst Atlas nie an: Für sie
-// bleibt die Rückfrage der IDE (mit „Alle Ja/Alle Nein“; sie lässt sich nicht
-// unterdrücken); den Unterschied Editor/Platte schreibt Atlas vorher ins
-// Meldungsfenster. Gelöschte Dateien meldet Atlas nur. Hat sich nur der Zeitstempel geändert
-// (z. B. eigenes Speichern), bleibt der Puffer unberührt.
-// Ergebnis im Meldungsfenster, Gruppe „Atlas“.
-// Benachrichtigungszentrale (#601, Quelle reload): Jedes Ergebnis ist auch ein
-// Eintrag („Dateien neu geladen: 3“, „Eigene Änderungen behalten: X“ mit
-// „Vergleichen“, „Datei gelöscht: X“). Die Zeilen im Meldungsfenster samt
-// Unterschied erscheinen nur bei „einblenden“; „Vergleichen“ schreibt den
-// Unterschied auf Abruf dorthin und zeigt das Fenster.
-// Die Platte liest TAtlasTextFile wie beim Speichern (Kodierung mit der
-// Vorgabe aus atlas.json, Lesen teilt Löschen): Ein gleichzeitiges
-// atomares Ersetzen scheitert nicht an diesem Vergleich.
-// Das Protokoll bekommt keine Zeile über seine eigene Datei (AReportFile): Sonst meldet sich ein im Editor
-// offenes Diagnoseprotokoll mit jeder Zeile erneut als extern geändert.
+﻿/// <summary>Extern geänderte Dateien ohne Rückfrage neu laden, sofern sie keine ungespeicherten Änderungen
+/// haben.</summary>
+/// <remarks>
+/// Extern geänderte Dateien ohne Rückfrage neu laden (#536).
+/// Ein Timer (500 ms, läuft auch, wenn die IDE im Hintergrund ist) meldet die
+/// offenen Quelltexte an TAtlasExternalChanges. Ist ein Vorgang fertig, lädt
+/// Atlas Dateien ohne ungespeicherte Änderungen über IOTAModule.Refresh neu,
+/// bevor die IDE beim Zurückwechseln selbst vergleicht; Cursor und sichtbarer
+/// Bereich bleiben. Puffer mit eigenen Änderungen fasst Atlas nie an: Für sie
+/// bleibt die Rückfrage der IDE (mit „Alle Ja/Alle Nein“; sie lässt sich nicht
+/// unterdrücken); den Unterschied Editor/Platte schreibt Atlas vorher ins
+/// Meldungsfenster. Gelöschte Dateien meldet Atlas nur. Hat sich nur der Zeitstempel geändert
+/// (z. B. eigenes Speichern), bleibt der Puffer unberührt.
+/// Ergebnis im Meldungsfenster, Gruppe „Atlas“.
+/// Benachrichtigungszentrale (#601, Quelle reload): Jedes Ergebnis ist auch ein
+/// Eintrag („Dateien neu geladen: 3“, „Eigene Änderungen behalten: X“ mit
+/// „Vergleichen“, „Datei gelöscht: X“). Die Zeilen im Meldungsfenster samt
+/// Unterschied erscheinen nur bei „einblenden“; „Vergleichen“ schreibt den
+/// Unterschied auf Abruf dorthin und zeigt das Fenster.
+/// Die Platte liest TAtlasTextFile wie beim Speichern (Kodierung mit der
+/// Vorgabe aus atlas.json, Lesen teilt Löschen): Ein gleichzeitiges
+/// atomares Ersetzen scheitert nicht an diesem Vergleich.
+/// Das Protokoll bekommt keine Zeile über seine eigene Datei (AReportFile): Sonst meldet sich ein im Editor
+/// offenes Diagnoseprotokoll mit jeder Zeile erneut als extern geändert.</remarks>
+unit Atlas.IDE.Base.Platform.Files.Reloader;
 
 interface
 
@@ -41,17 +43,25 @@ type
     FReport: TProc<string>;
     FReportFile: string;
     FOnSaved: TProc<string>;
+    /// <summary>Takt des Zeitgebers: meldet die offenen Quelltexte und arbeitet fertige Entscheidungen ab.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Offene Quelltexte der IDE zum Beobachten.</summary>
     class function OpenFiles: TArray<TAtlasObservedFile>; static;
+    /// <summary>Setzt die Entscheidungen ADecisions um: neu laden, melden und benachrichtigen.</summary>
     procedure Process(const ADecisions: TArray<TAtlasReloadDecision>);
+    /// <summary>Lädt AFileName über das Modul der IDE neu; True, wenn es geklappt hat.</summary>
     function Reload(const AFileName: string): Boolean;
     /// <summary>Unterschied Editor/Platte von AFileName ins Meldungsfenster; AShow zeigt das Fenster.</summary>
     class procedure ShowDiff(const AFileName: string; AShow: Boolean); static;
     /// <summary>Aktion „Vergleichen“ für AFileName (eigene Variable je Datei für die anonyme Methode).</summary>
     class function CompareAction(const AFileName: string): TAtlasNotificationAction; static;
+    /// <summary>Quelltext-Editor des Moduls AModule oder nil.</summary>
     class function SourceEditorOf(const AModule: IOTAModule): IOTASourceEditor; static;
+    /// <summary>Offenes Modul zu AFileName oder nil.</summary>
     class function FindModule(const AFileName: string): IOTAModule; static;
+    /// <summary>Zeitstempel der Datei AFileName auf der Platte; False, wenn er sich nicht lesen lässt.</summary>
     class function DiskStamp(const AFileName: string; out AStamp: Int64): Boolean; static;
+    /// <summary>True, wenn der Puffer von AEditor denselben Text hat wie AFileName auf der Platte.</summary>
     class function SameAsDisk(const AEditor: IOTASourceEditor; const AFileName: string): Boolean; static;
   public
     /// <summary>AReport erhält je Vorgang eine Zeile fürs Protokoll (was neu geladen bzw. behalten wurde), nie für

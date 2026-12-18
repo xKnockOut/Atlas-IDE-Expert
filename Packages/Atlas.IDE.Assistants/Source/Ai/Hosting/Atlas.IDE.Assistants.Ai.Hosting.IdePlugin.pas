@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Ai.Hosting.IdePlugin;
-
-// Adapter über ToolsAPI.AI (#2745): meldet den eigenen KI-Anbieter von Atlas als „Atlas (…)“ bei Smart CodeInsight
-// der IDE an (AIEngineService.RegisterPlugin) und reicht die Aufrufe der IDE an die Brücke (IAtlasIdeAiBridge) weiter.
-// - Funktionen: Chat, Anweisung und, wenn der Anbieter es kann, Modelle. Bild, Sprache und Moderation lehnt der
-//   Eintrag ab (leere Kennung); die IDE bietet sie ohnehin nicht an, weil AvailableFeatures sie nicht nennt.
-// - Die Notifier der IDE bekommt die Brücke als IAtlasIdeAiAnswers; Kennungen gehen als TGUID zurück.
-// - GetSettingFrame liefert die kurze Seite TAtlasAssistantsIdePluginFrame, ergänzt um IOTAAIPluginSetting; sie
-//   speichert nichts (die Einstellungen stehen auf der Atlas-Seite).
-// - Destroy meldet den Eintrag ab (UnregisterPlugin), stoppt die Brücke und trennt den Eintrag von ihr: Was die
-//   IDE danach noch aufruft, erreicht das Modul nicht mehr (Regel 3).
-// - Ohne ToolsAPI.AI (Delphi 12.0/12.1) meldet der Host nichts an.
+﻿/// <summary>Adapter über ToolsAPI.AI: meldet den eigenen KI-Anbieter als „Atlas (…)“ bei Smart CodeInsight
+/// an.</summary>
+/// <remarks>
+/// Adapter über ToolsAPI.AI (#2745): meldet den eigenen KI-Anbieter von Atlas als „Atlas (…)“ bei Smart CodeInsight
+/// der IDE an (AIEngineService.RegisterPlugin) und reicht die Aufrufe der IDE an die Brücke (IAtlasIdeAiBridge) weiter.
+/// - Funktionen: Chat, Anweisung und, wenn der Anbieter es kann, Modelle. Bild, Sprache und Moderation lehnt der
+///   Eintrag ab (leere Kennung); die IDE bietet sie ohnehin nicht an, weil AvailableFeatures sie nicht nennt.
+/// - Die Notifier der IDE bekommt die Brücke als IAtlasIdeAiAnswers; Kennungen gehen als TGUID zurück.
+/// - GetSettingFrame liefert die kurze Seite TAtlasAssistantsIdePluginFrame, ergänzt um IOTAAIPluginSetting; sie
+///   speichert nichts (die Einstellungen stehen auf der Atlas-Seite).
+/// - Destroy meldet den Eintrag ab (UnregisterPlugin), stoppt die Brücke und trennt den Eintrag von ihr: Was die
+///   IDE danach noch aufruft, erreicht das Modul nicht mehr (Regel 3).
+/// - Ohne ToolsAPI.AI (Delphi 12.0/12.1) meldet der Host nichts an.</remarks>
+unit Atlas.IDE.Assistants.Ai.Hosting.IdePlugin;
 
 interface
 
@@ -41,10 +43,12 @@ type
     FCut: TProc;
     FIndex: Integer;
   public
+    /// <summary>Eintrag bei der IDE anmelden; ohne KI-Dienst der IDE bleibt er abgemeldet.</summary>
     constructor Create(const ABridge: IAtlasIdeAiBridge; const AHooks: TAtlasIdeAiPluginHooks);
     destructor Destroy; override;
     /// <summary>Die IDE hat den Eintrag angenommen.</summary>
     function Registered: Boolean;
+    /// <summary>Brücke, an die die Aufrufe der IDE gehen.</summary>
     property Bridge: IAtlasIdeAiBridge read FBridge;
   end;
 

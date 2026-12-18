@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Nodes;
-
-// Knoten der Optionsseite „Atlas“ (#890): verteilt die Zeilen jedes Bereichs auf Unterpunkte (x-nodes) und Rahmen
-// der Hauptschalter, baut die Übersicht der Hauptknoten und hält die Seiten der Knoten mit ihren Reitern.
+﻿/// <summary>Knoten der Optionsseite „Atlas“: Zeilen auf Unterpunkte verteilen und Übersichten der Hauptknoten
+/// bauen.</summary>
+/// <remarks>
+/// Knoten der Optionsseite „Atlas“ (#890): verteilt die Zeilen jedes Bereichs auf Unterpunkte (x-nodes) und Rahmen
+/// der Hauptschalter, baut die Übersicht der Hauptknoten und hält die Seiten der Knoten mit ihren Reitern.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Nodes;
 
 interface
 
@@ -48,22 +50,29 @@ type
     procedure AddPages;
     /// <summary>Verteilt die Zeilen aller Bereiche auf Knoten und Rahmen (aus dem Schema).</summary>
     procedure BuildNodes;
+    /// <summary>True, wenn AFrame die Übersicht eines Hauptknotens ist.</summary>
     function IsOverview(AFrame: TAtlasSettingsGroup): Boolean;
   private
     FFrames: TArray<TAtlasSettingsGroup>;
     FPlaceTop: Integer;
     /// <summary>Seite des Knotens ANode im Bereich AArea; legt sie bei Bedarf an.</summary>
     function AddNodePage(AArea: Integer; const ANode: string): Integer;
+    /// <summary>Index der Seite des Knotens ANode im Bereich AArea; legt sie mit ACaption an.</summary>
     function AddNodePageCaption(AArea: Integer; const ANode, ACaption: string): Integer;
+    /// <summary>Setzt AControl in AHolder.</summary>
     procedure Place(AControl: TControl; AHolder: TWinControl);
+    /// <summary>Verteilt die Zeilen des Bereichs AArea auf seine Knoten.</summary>
     procedure BuildArea(AArea: Integer);
+    /// <summary>Baut die Übersicht des Bereichs AArea mit Spiegel und „Details“ je Hauptschalter.</summary>
     procedure AddOverview(AArea: Integer);
     /// <summary>Rahmen „Funktionen in diesem Bereich“ oben auf der Seite AMain.</summary>
     function NewOverview(AMain: Integer): TAtlasSettingsGroup;
     /// <summary>Zeile der Übersicht zum Rahmen AFrame: Spiegel des Hauptschalters und „Details“ zur Seite APage.
     /// </summary>
     procedure AddOverviewRow(AOverview, AFrame: TAtlasSettingsGroup; APage: Integer);
+    /// <summary>Spiegel geklickt: übernimmt den Wert in den Hauptschalter.</summary>
     procedure MirrorClick(Sender: TObject);
+    /// <summary>„Details“ geklickt: zeigt die Seite des Knotens.</summary>
     procedure DetailsClick(Sender: TObject);
   public
     destructor Destroy; override;
@@ -79,6 +88,7 @@ type
     function NodeOfSheet(ASheet: TTabSheet): string;
     /// <summary>Reiter der Seite, einer je Bereich (#227).</summary>
     property Pages: TPageControl read FPages;
+    /// <summary>Rahmen der Hauptschalter.</summary>
     property Groups: TAtlasSettingsGroups read FGroups;
   end;
 

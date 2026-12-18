@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Search.Find.Results;
-
-// Ergebnisse der Atlas-Suche für die Suchleiste und das Meldungsfenster
-// (#878), ohne VCL und Open Tools API:
-// - IndexAt: welcher Treffer gerade markiert ist bzw. den Cursor enthält (für
-//   den Zähler „n von m“ der Leiste).
-// - TypingTarget: Treffer, den die Suche beim Tippen markiert; ohne Treffer
-//   keiner, auch wenn ein kürzerer Suchtext vorher etwas gefunden hatte.
-// - Entries: je Treffer eine Zeile für den Reiter „Atlas-Suche“ im Fenster
-//   Meldungen: 1-basierte Zeile, 1-basierte Editorspalte (Tabs aufgelöst) und
-//   Zeilentext ohne Einzug; höchstens cMaxEntries.
-// - RoutineName: kurzer Name einer Routine aus ihrer Kopfzeile für die
-//   Kopfzeile der Liste („Methode TFoo.Bar“).
-// - FollowSelection: F3 mit einzeiliger Markierung sucht nach dem markierten
-//   Text, wenn er nicht der letzte Suchtext ist (etwa ein Bezeichner außerhalb
-//   jeder Methode).
-// - StartQuery: Suche beim Öffnen der Leiste. Vorgabe ist immer die Unit;
-//   Methode nur über „In Methode suchen“ oder gezielt in der Bereichsliste,
-//   eine mehrzeilige Markierung schlägt „Auswahl“ vor.
+﻿/// <summary>Ergebnisse der Atlas-Suche für Suchleiste und Meldungsfenster.</summary>
+/// <remarks>
+/// Ergebnisse der Atlas-Suche für die Suchleiste und das Meldungsfenster
+/// (#878), ohne VCL und Open Tools API:
+/// - IndexAt: welcher Treffer gerade markiert ist bzw. den Cursor enthält (für
+///   den Zähler „n von m“ der Leiste).
+/// - TypingTarget: Treffer, den die Suche beim Tippen markiert; ohne Treffer
+///   keiner, auch wenn ein kürzerer Suchtext vorher etwas gefunden hatte.
+/// - Entries: je Treffer eine Zeile für den Reiter „Atlas-Suche“ im Fenster
+///   Meldungen: 1-basierte Zeile, 1-basierte Editorspalte (Tabs aufgelöst) und
+///   Zeilentext ohne Einzug; höchstens cMaxEntries.
+/// - RoutineName: kurzer Name einer Routine aus ihrer Kopfzeile für die
+///   Kopfzeile der Liste („Methode TFoo.Bar“).
+/// - FollowSelection: F3 mit einzeiliger Markierung sucht nach dem markierten
+///   Text, wenn er nicht der letzte Suchtext ist (etwa ein Bezeichner außerhalb
+///   jeder Methode).
+/// - StartQuery: Suche beim Öffnen der Leiste. Vorgabe ist immer die Unit;
+///   Methode nur über „In Methode suchen“ oder gezielt in der Bereichsliste,
+///   eine mehrzeilige Markierung schlägt „Auswahl“ vor.</remarks>
+unit Atlas.IDE.Search.Find.Results;
 
 interface
 

@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Rules.RuleEditor.Ignored;
-
-// Ignorierte Widersprüche je Einstellungsdatei (#2612), ohne VCL und Open Tools API: „Ignorieren“ im Hinweis des
-// Regel-Editors merkt sich den Schlüssel des Widerspruchs (TAtlasRuleConflicts, "method-order.placement") für die
-// bearbeitete atlas.json bzw. die globale Datei. Die Ablage liegt lokal je Datei, nicht im Repository:
-//   %LOCALAPPDATA%\Atlas\ruleconflicts\<schlüssel>.json (Schlüssel wie die Projekt-Zusammenfassung #592,
-//   SummaryKeyOf des Dateipfads), Format 1, UTF-8 ohne BOM:
-//     {"format": 1, "file": "C:\\Projekte\\App\\atlas.json", "ignored": ["method-order.placement"]}
-// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt, eine unbrauchbare Datei liegt danach als .defekt daneben,
-// eine beim Lesen gesperrte wird nicht überschrieben.
+﻿/// <summary>Ignorierte Widersprüche je Einstellungsdatei, lokal abgelegt, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Ignorierte Widersprüche je Einstellungsdatei (#2612), ohne VCL und Open Tools API: „Ignorieren“ im Hinweis des
+/// Regel-Editors merkt sich den Schlüssel des Widerspruchs (TAtlasRuleConflicts, "method-order.placement") für die
+/// bearbeitete atlas.json bzw. die globale Datei. Die Ablage liegt lokal je Datei, nicht im Repository:
+///   %LOCALAPPDATA%\Atlas\ruleconflicts\&lt;schlüssel&gt;.json (Schlüssel wie die Projekt-Zusammenfassung #592,
+///   SummaryKeyOf des Dateipfads), Format 1, UTF-8 ohne BOM:
+///     {"format": 1, "file": "C:\\Projekte\\App\\atlas.json", "ignored": ["method-order.placement"]}
+/// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt, eine unbrauchbare Datei liegt danach als .defekt daneben,
+/// eine beim Lesen gesperrte wird nicht überschrieben.</remarks>
+unit Atlas.IDE.Rules.RuleEditor.Ignored;
 
 interface
 

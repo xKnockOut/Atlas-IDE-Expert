@@ -1,27 +1,28 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Marks;
-
-// Geänderte Werte auf der Optionsseite (#723), ohne Open Tools API: Jedes
-// Bedienelement ist an die Namen seiner Einstellungen gebunden (Registry-Namen
-// aus TAtlasPluginSettings.Load/Save). Weicht ein Wert vom Standard ab, steht
-// ein Punkt „● “ vor der Beschriftung (beim Kontrollkästchen vor dessen Text,
-// sonst vor der Beschriftung der Zeile) und ein Hinweis daran. Ein
-// Kontextmenü an Kontrollkästchen, Auswahllisten, Beschriftungen und Zeilen
-// setzt die Einstellung oder die ganze Seite auf den Standard zurück;
-// Textfelder behalten ihr eigenes Menü (Ausschneiden, Kopieren, Einfügen).
-// Welche Namen geändert sind, bestimmt die Seite (TAtlasSettingsTransfer);
-// diese Klasse zeigt es nur an und meldet Änderungen und Menüklicks.
-// Experimentelle Einstellungen (#834) tragen hinter ihrer Beschriftung das
-// Kennzeichen „[Experimentell]“ als Text (nicht nur Farbe, #447). Filter blendet
-// in den Reitern alles aus, was nicht geändert bzw. nicht experimentell ist.
-// Rahmen einer Funktion (#890, TAtlasSettingsGroup) zählen wie ein Reiter: Ihre
-// Zeilen werden einzeln gefiltert; angeheftete Elemente (Pin: Rahmen, Hauptschalter,
-// Grund der Sperre) bleiben immer sichtbar.
-// Abfragen nach Name und Element schlagen in Verzeichnissen nach (#2372). Fragen
-// über die Lage (NamesIn, NamesWithin, Zeile eines Elements) hängen an Parent, das
-// sich beim Aufbau noch ändert; zwischen BeginQueries und EndQueries gilt ein
-// einmal aufgebauter Stand. Sperren und Zuordnung zu den Knoten fragen das für
-// jedes Element; einzeln durch alle Bindungen dauerte das beim Öffnen jedes
-// Knotens und nach jeder Eingabe spürbar.
+﻿/// <summary>Geänderte Werte auf der Optionsseite: Punkt an abweichenden Werten, Zurücksetzen und Filter.</summary>
+/// <remarks>
+/// Geänderte Werte auf der Optionsseite (#723), ohne Open Tools API: Jedes
+/// Bedienelement ist an die Namen seiner Einstellungen gebunden (Registry-Namen
+/// aus TAtlasPluginSettings.Load/Save). Weicht ein Wert vom Standard ab, steht
+/// ein Punkt „● “ vor der Beschriftung (beim Kontrollkästchen vor dessen Text,
+/// sonst vor der Beschriftung der Zeile) und ein Hinweis daran. Ein
+/// Kontextmenü an Kontrollkästchen, Auswahllisten, Beschriftungen und Zeilen
+/// setzt die Einstellung oder die ganze Seite auf den Standard zurück;
+/// Textfelder behalten ihr eigenes Menü (Ausschneiden, Kopieren, Einfügen).
+/// Welche Namen geändert sind, bestimmt die Seite (TAtlasSettingsTransfer);
+/// diese Klasse zeigt es nur an und meldet Änderungen und Menüklicks.
+/// Experimentelle Einstellungen (#834) tragen hinter ihrer Beschriftung das
+/// Kennzeichen „[Experimentell]“ als Text (nicht nur Farbe, #447). Filter blendet
+/// in den Reitern alles aus, was nicht geändert bzw. nicht experimentell ist.
+/// Rahmen einer Funktion (#890, TAtlasSettingsGroup) zählen wie ein Reiter: Ihre
+/// Zeilen werden einzeln gefiltert; angeheftete Elemente (Pin: Rahmen, Hauptschalter,
+/// Grund der Sperre) bleiben immer sichtbar.
+/// Abfragen nach Name und Element schlagen in Verzeichnissen nach (#2372). Fragen
+/// über die Lage (NamesIn, NamesWithin, Zeile eines Elements) hängen an Parent, das
+/// sich beim Aufbau noch ändert; zwischen BeginQueries und EndQueries gilt ein
+/// einmal aufgebauter Stand. Sperren und Zuordnung zu den Knoten fragen das für
+/// jedes Element; einzeln durch alle Bindungen dauerte das beim Öffnen jedes
+/// Knotens und nach jeder Eingabe spürbar.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Marks;
 
 interface
 
@@ -75,16 +76,22 @@ type
     FFirstChild: TDictionary<TControl, Integer>;
     /// <summary>Namen jedes Elements samt allen Behältern darüber, einmal für den Stand.</summary>
     procedure BuildPlaces;
+    /// <summary>Verwirft den Stand der Lage.</summary>
     procedure DropPlaces;
+    /// <summary>Lesezugriff auf Count.</summary>
     function GetCount: Integer;
+    /// <summary>Lesezugriff auf Bindings.</summary>
     function GetBinding(AIndex: Integer): TAtlasSettingsBinding;
+    /// <summary>Schreibt Beschriftung und Tooltip der Bindung AIndex mit Punkt und Kennzeichen.</summary>
     procedure Render(AIndex: Integer);
   protected
     /// <summary>Bindung zu AControl (Element, Beschriftung oder Zeile); -1 ohne.</summary>
     function IndexOfControl(AControl: TObject): Integer;
     /// <summary>Bindung anhängen und in die Verzeichnisse aufnehmen.</summary>
     procedure AddBinding(const ABinding: TAtlasSettingsBinding);
+    /// <summary>Setzt oder entfernt den Punkt der Bindung AIndex.</summary>
     procedure Apply(AIndex: Integer; AMarked: Boolean);
+    /// <summary>Alle Bindungen.</summary>
     property List: TList<TAtlasSettingsBinding> read FBindings;
   public
     constructor Create(AOwner: TComponent); override;
@@ -93,6 +100,7 @@ type
     /// EndQueries aus einem einmal aufgebauten Stand. Dazwischen keine Elemente umhängen. Verschachtelbar.
     /// </summary>
     procedure BeginQueries;
+    /// <summary>Beendet eine Runde von BeginQueries; am Ende wird der Stand verworfen.</summary>
     procedure EndQueries;
     /// <summary>Punkte nach AModified (Registry-Namen) setzen; AEnabled False nimmt alle weg.</summary>
     procedure Show(const AModified: TArray<string>; AEnabled: Boolean);
@@ -116,7 +124,9 @@ type
     function HasExperimental: Boolean;
     /// <summary>Ist AControl (oder seine Beschriftung) als experimentell gekennzeichnet?</summary>
     function IsExperimental(AControl: TControl): Boolean;
+    /// <summary>Zahl der Bindungen.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Bindung Nummer AIndex.</summary>
     property Bindings[AIndex: Integer]: TAtlasSettingsBinding read GetBinding;
   end;
 
@@ -137,23 +147,31 @@ type
     FTops: TDictionary<TControl, Integer>;
     /// <summary>Elemente, die der Filter nie ausblendet (#890).</summary>
     FPinned: TList<TControl>;
+    /// <summary>Zeigt ausgeblendete Zeilen wieder und rückt sie an ihren Platz.</summary>
     procedure Restore;
+    /// <summary>Schiebt die sichtbaren Zeilen in AContainer ohne Lücken zusammen.</summary>
     procedure Compact(AContainer: TWinControl);
     /// <summary>Zeilen, die AFilter zeigt (samt angehefteten), in AShown; ihre Reiter bzw. Rahmen in
     /// AContainers.</summary>
     procedure CollectRows(AFilter: TAtlasSettingsFilter; AShown, AContainers: TList<TControl>);
     /// <summary>Lage aller Elemente von AContainer merken, die nicht in AShown stehen ausblenden.</summary>
     procedure HideRows(AContainer: TWinControl; AShown: TList<TControl>);
+    /// <summary>Beschriftung zu AControl in derselben Zeile; nil ohne.</summary>
     class function FindCaption(AControl: TControl): TLabel; static;
+    /// <summary>Gebundenes Element geändert: meldet es über den Haken der Bindung.</summary>
     procedure ControlChanged(Sender: TObject);
+    /// <summary>Kontextmenü öffnet sich: Zurücksetzen nur auf gebundenen Elementen.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Menüeintrag: setzt die Einstellungen des Elements zurück.</summary>
     procedure ResetClick(Sender: TObject);
+    /// <summary>Menüeintrag: setzt die ganze Seite zurück.</summary>
     procedure ResetPageClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     /// <summary>Bindet AControl an ANames; mit AMark False nur Kontextmenü und Zurücksetzen, kein Punkt.</summary>
     procedure Bind(AControl: TControl; const ANames: array of string; AMark: Boolean); overload;
+    /// <summary>Bindet AControl an ANames, mit Punkt.</summary>
     procedure Bind(AControl: TControl; const ANames: array of string); overload;
     /// <summary>Liegt in AParent eine Bindung, die der aktuelle Filter zeigt (sfAll: irgendeine)?</summary>
     function HasMatch(AParent: TWinControl): Boolean;
@@ -161,10 +179,13 @@ type
     procedure Pin(AControl: TControl);
     /// <summary>Zeilen der Reiter nach AFilter zeigen; sfAll stellt alles wieder her, wie es vorher war.</summary>
     procedure ApplyFilter(AFilter: TAtlasSettingsFilter);
+    /// <summary>Aktueller Filter.</summary>
     property Filter: TAtlasSettingsFilter read FFilter;
     /// <summary>Während des Ladens melden Änderungen nichts.</summary>
     procedure BeginLoad;
+    /// <summary>Beendet das Laden.</summary>
     procedure EndLoad;
+    /// <summary>Kontextmenü der gebundenen Elemente.</summary>
     property Menu: TPopupMenu read FMenu;
     /// <summary>Ein gebundenes Element wurde geändert (nicht während des Ladens).</summary>
     property OnChanged: TNotifyEvent read FOnChanged write FOnChanged;

@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Rules.FalseAlarm.Hosting.Actions;
-
-// Zwischenablage, Datei und Browser dieses Rechners für den Dialog „Fehlalarm melden …“ (#2604).
+﻿/// <summary>Zwischenablage, Datei und Browser dieses Rechners für den Dialog „Fehlalarm melden …“.</summary>
+/// <remarks>
+/// Zwischenablage, Datei und Browser dieses Rechners für den Dialog „Fehlalarm melden …“ (#2604).</remarks>
+unit Atlas.IDE.Rules.FalseAlarm.Hosting.Actions;
 
 interface
 

@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Assistants.Access.Link;
-
-// Assistenten-Kopplung (#2377, assistants.link): RAD Studio als verbundene IDE für Kommandozeilen-Assistenten. Die IDE
-// erreicht die Kopplung nur über TAtlasLinkHost (Editor, Vergleichsfenster, Menü) und TAtlasAccessServices (Meldungen,
-// Statusfeld, Änderungen anwenden); die Shell gibt beides beim Erzeugen mit und treibt Tick. Beim Start öffnet die
-// Kopplung den WebSocket-Server (Atlas.IDE.Assistants.Access.LinkServer) mit Zufallsport und Token je IDE-Sitzung und
-// kündigt ihn mit einer Lock-Datei im Konfigurationsordner des Clients an; Destroy löscht sie wieder. Der Takt der
-// Shell (Tick, alle cTickMs) holt die Ereignisse des Servers ab: Je Verbindung beantwortet eine TAtlasLinkSession die
-// Nachrichten, die IDE erreicht sie über einen eigenen Adapter je Verbindung. Daneben: - Auswahl im Editor alle
-// cSelectionMs lesen; ruht sie, geht selection_changed an alle Verbindungen
-//   (assistants.link.shareSelection).
-// - Vorschläge aus openDiff als Vergleichsfenster (IAtlasLinkDiffWindow). Annehmen wendet die Änderung
-//   als einen Rückgängig-Schritt an und speichert; erst dann geht die Antwort an den Assistenten. Hat sich die Datei
-//   seit dem Zeigen geändert, zeigt das Fenster den neuen Stand und wartet erneut. Trennt eine Verbindung, werden
-//   ihre Vorschläge abgelehnt und die Fenster geschlossen.
-// - Feld „Assistent verbunden“ im Statusfeld; Klick öffnet ein Menü mit „Trennen“.
-// - Mention: Datei und Zeilen der Auswahl als at_mentioned an alle Verbindungen (Befehl „Auswahl an den
-//   Assistenten“).
-// Nach Destroy erreicht nichts mehr das Modul: Server ist fort, Gegenstellen und Adapter abgehängt,
-// Fenster freigegeben (ADR 0017 Regel 3). Nur im Hauptthread.
+﻿/// <summary>Assistenten-Kopplung: RAD Studio als verbundene IDE für Kommandozeilen-Assistenten über einen
+/// WebSocket-Server.</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377, assistants.link): RAD Studio als verbundene IDE für Kommandozeilen-Assistenten. Die IDE
+/// erreicht die Kopplung nur über TAtlasLinkHost (Editor, Vergleichsfenster, Menü) und TAtlasAccessServices (Meldungen,
+/// Statusfeld, Änderungen anwenden); die Shell gibt beides beim Erzeugen mit und treibt Tick. Beim Start öffnet die
+/// Kopplung den WebSocket-Server (Atlas.IDE.Assistants.Access.LinkServer) mit Zufallsport und Token je IDE-Sitzung und
+/// kündigt ihn mit einer Lock-Datei im Konfigurationsordner des Clients an; Destroy löscht sie wieder. Der Takt der
+/// Shell (Tick, alle cTickMs) holt die Ereignisse des Servers ab: Je Verbindung beantwortet eine TAtlasLinkSession die
+/// Nachrichten, die IDE erreicht sie über einen eigenen Adapter je Verbindung. Daneben: - Auswahl im Editor alle
+/// cSelectionMs lesen; ruht sie, geht selection_changed an alle Verbindungen
+///   (assistants.link.shareSelection).
+/// - Vorschläge aus openDiff als Vergleichsfenster (IAtlasLinkDiffWindow). Annehmen wendet die Änderung
+///   als einen Rückgängig-Schritt an und speichert; erst dann geht die Antwort an den Assistenten. Hat sich die Datei
+///   seit dem Zeigen geändert, zeigt das Fenster den neuen Stand und wartet erneut. Trennt eine Verbindung, werden
+///   ihre Vorschläge abgelehnt und die Fenster geschlossen.
+/// - Feld „Assistent verbunden“ im Statusfeld; Klick öffnet ein Menü mit „Trennen“.
+/// - Mention: Datei und Zeilen der Auswahl als at_mentioned an alle Verbindungen (Befehl „Auswahl an den
+///   Assistenten“).
+/// Nach Destroy erreicht nichts mehr das Modul: Server ist fort, Gegenstellen und Adapter abgehängt,
+/// Fenster freigegeben (ADR 0017 Regel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Assistants.Access.Link;
 
 interface
 
@@ -44,10 +46,18 @@ type
     FDiffs: TAtlasLinkDiffs;
     FViews: TDictionary<Integer, IAtlasLinkDiffWindow>;
     FRetired: TList<IAtlasLinkDiffWindow>;
+    /// <summary>Entscheidung im Vergleichsfenster AId: ablehnen oder übernehmen; ohne offenen Vorschlag das Fenster
+    /// schließen.</summary>
     procedure ViewDecided(AId: Integer; ADecision: TAtlasLinkDecision);
+    /// <summary>Vorschlag ADiff in den Editor übernehmen; hat sich die Datei seit dem Zeigen geändert, AChanged = True
+    /// und neuen Stand zeigen. Ergebnis ist die Meldung für den Benutzer.</summary>
     function Apply(const ADiff: TAtlasLinkDiff; out AChanged: Boolean): string;
+    /// <summary>Vorschlag AId ablehnen: Fenster schließen und die Ablehnung melden.</summary>
     procedure Reject(AId: Integer);
+    /// <summary>Vergleichsfenster des Vorschlags AId schließen; freigegeben wird es im nächsten Takt.</summary>
     procedure Retire(AId: Integer);
+    /// <summary>Vorschläge AIds schließen und als abgelehnt beantworten; Ergebnis ist die Anzahl beantworteter
+    /// Vorschläge.</summary>
     function Close(const AIds: TArray<Integer>): Integer;
   public
     /// <summary>AActivity: Anzeige „KI-Assistent aktiv“; AClients: Namen der verbundenen Assistenten; AHost:
@@ -83,8 +93,11 @@ type
       FServer: TAtlasLinkServer;
       FConnection: Integer;
     public
+      /// <summary>Gegenstelle für die Verbindung AConnection des Servers AServer.</summary>
       constructor Create(AServer: TAtlasLinkServer; AConnection: Integer);
+      /// <inheritdoc/>
       procedure Send(const AJson: string);
+      /// <summary>Vom Server lösen; danach geht Send ins Leere.</summary>
       procedure Detach;
     end;
 
@@ -94,19 +107,33 @@ type
       FOwner: TAtlasIdeLink;
       FConnection: Integer;
     public
+      /// <summary>Sicht der IDE für die Verbindung AConnection der Kopplung AOwner.</summary>
       constructor Create(AOwner: TAtlasIdeLink; AConnection: Integer);
+      /// <summary>Von der Kopplung lösen; danach liefern die Abfragen leere Werte.</summary>
       procedure Detach;
+      /// <inheritdoc/>
       function WorkspaceFolders: TArray<string>;
+      /// <inheritdoc/>
       function OpenTabs: TArray<TAtlasLinkTab>;
+      /// <inheritdoc/>
       function CurrentSelection: TAtlasLinkSelection;
+      /// <inheritdoc/>
       function LatestSelection: TAtlasLinkSelection;
+      /// <inheritdoc/>
       function OpenFile(const ARequest: TAtlasLinkOpenRequest): TAtlasLinkOpenResult;
+      /// <inheritdoc/>
       function Document(const AFileName: string): TAtlasLinkDocument;
+      /// <inheritdoc/>
       function SaveDocument(const AFileName: string): Boolean;
+      /// <inheritdoc/>
       function Diagnostics(const AFileName: string): TArray<TAtlasLinkDiagnostic>;
+      /// <inheritdoc/>
       procedure OpenDiff(const ARequest: TAtlasLinkDiffRequest; const ADone: TAtlasLinkDiffDone);
+      /// <inheritdoc/>
       function CloseTab(const ATabName: string): Boolean;
+      /// <inheritdoc/>
       function CloseAllDiffs: Integer;
+      /// <inheritdoc/>
       function Paused: Boolean;
     end;
 
@@ -120,10 +147,14 @@ type
       FIdeRef: IAtlasLinkIde;
       FSession: TAtlasLinkSession;
     public
+      /// <summary>Verbindung AId mit Gegenstelle, Sicht der IDE und Sitzung des Protokolls.</summary>
       constructor Create(AOwner: TAtlasIdeLink; AServer: TAtlasLinkServer; AId: Integer);
       destructor Destroy; override;
+      /// <summary>Nummer der Verbindung beim Server.</summary>
       property Id: Integer read FId;
+      /// <summary>Gegenstelle zum Senden an den Client.</summary>
       property Peer: IAtlasLinkPeer read FPeerRef;
+      /// <summary>Sitzung des Protokolls dieser Verbindung.</summary>
       property Session: TAtlasLinkSession read FSession;
     end;
   private
@@ -144,17 +175,33 @@ type
     FShown: string;
     FShareSelection: Boolean;
     FDiffPreview: Boolean;
+    /// <summary>Ereignisse des Servers abholen und verteilen: Verbindung geöffnet, Nachricht empfangen, Verbindung
+    /// getrennt.</summary>
     procedure TakeEvents;
+    /// <summary>Neue Verbindung AConnection anlegen; sie erfährt danach die aktuelle Auswahl.</summary>
     procedure Opened(AConnection: Integer);
+    /// <summary>Nachricht AText der Verbindung AConnection an ihre Sitzung geben; nach der Anmeldung Statusfeld und
+    /// Lock-Datei nachführen.</summary>
     procedure Received(AConnection: Integer; const AText: string);
+    /// <summary>Verbindung AConnection entfernen und ihre offenen Vorschläge verwerfen.</summary>
     procedure Disconnected(AConnection: Integer);
+    /// <summary>Verbindung mit der Nummer AConnection; nil, wenn es sie nicht gibt.</summary>
     function FindConnection(AConnection: Integer): TConnection;
+    /// <summary>Nachricht AJson an alle angemeldeten Verbindungen senden.</summary>
     procedure Broadcast(const AJson: string);
+    /// <summary>Auswahl im Editor nachführen und, mit shareSelection und nach der Ruhezeit, als selection_changed
+    /// melden.</summary>
     procedure FollowSelection(ANowMs: UInt64);
+    /// <summary>Lock-Datei mit den Arbeitsordnern schreiben, wenn diese sich geändert haben oder AForce gilt.</summary>
     procedure WriteLock(AForce: Boolean);
+    /// <summary>Statusfeld der Kopplung mit den Namen der verbundenen Clients nachführen.</summary>
     procedure RefreshStatus;
+    /// <summary>Klick auf das Statusfeld: Menü mit „Trennen“ zeigen.</summary>
     procedure StatusClicked(APoint: TPoint);
+    /// <summary>Namen der angemeldeten Clients ohne Doppelte als ein Text.</summary>
     function ClientNames: string;
+    /// <summary>Datei öffnen und nach ARequest den Text auswählen; leeres Ergebnis, wenn die Datei fehlt oder sich
+    /// nicht zeigen lässt.</summary>
     function OpenFile(const ARequest: TAtlasLinkOpenRequest): TAtlasLinkOpenResult;
   public
     /// <summary>AActivity gehört der Composition und lebt länger als die Kopplung (Pause, Anzeige „KI-Assistent

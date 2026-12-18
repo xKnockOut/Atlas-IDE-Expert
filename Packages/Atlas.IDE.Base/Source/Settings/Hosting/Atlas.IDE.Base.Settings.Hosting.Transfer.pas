@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Transfer;
-
-// Einstellungen exportieren, importieren und zurücksetzen in der IDE (#723):
-// Dateidialoge, Sicherung vor dem Import, Projektwerte des aktiven Projekts
-// für die Vorschau, Speichern (settings.json, dann Registry über
-// TAtlasSettings.Update) und die Befehle der Befehlspalette
-// Atlas.SettingsExport, Atlas.SettingsImport, Atlas.SettingsProfile und
-// Atlas.SettingsReset (sichtbar mit settings.exportImport). Die Optionsseite
-// ruft dieselben Wege mit ihren ungespeicherten Werten auf.
-// - Sicherung: %APPDATA%\Atlas\Backups\atlas-settings-JJJJMMTT-HHMMSS.json,
-//   alles unverändert (auch Zustände und Rechnerwerte), die zehn neuesten
-//   bleiben (settings.backupBeforeImport).
-// - Eingebaute Profile kommen aus dem Plugin selbst (ProfileData, gleich den
-//   Dateien unter Setup\Profile).
+﻿/// <summary>Einstellungen exportieren, importieren und zurücksetzen in der IDE: Dialoge, Sicherung und
+/// Speichern.</summary>
+/// <remarks>
+/// Einstellungen exportieren, importieren und zurücksetzen in der IDE (#723):
+/// Dateidialoge, Sicherung vor dem Import, Projektwerte des aktiven Projekts
+/// für die Vorschau, Speichern (settings.json, dann Registry über
+/// TAtlasSettings.Update) und die Befehle der Befehlspalette
+/// Atlas.SettingsExport, Atlas.SettingsImport, Atlas.SettingsProfile und
+/// Atlas.SettingsReset (sichtbar mit settings.exportImport). Die Optionsseite
+/// ruft dieselben Wege mit ihren ungespeicherten Werten auf.
+/// - Sicherung: %APPDATA%\Atlas\Backups\atlas-settings-JJJJMMTT-HHMMSS.json,
+///   alles unverändert (auch Zustände und Rechnerwerte), die zehn neuesten
+///   bleiben (settings.backupBeforeImport).
+/// - Eingebaute Profile kommen aus dem Plugin selbst (ProfileData, gleich den
+///   Dateien unter Setup\Profile).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Transfer;
 
 interface
 
@@ -26,14 +28,23 @@ type
   private class var
     FCatalog: TAtlasSettingsCatalog;
   private
+    /// <summary>Stand aus ASettings und der globalen Datei.</summary>
     class function State(const ASettings: TAtlasPluginSettings): TAtlasSettingsState; static;
+    /// <summary>Ordner der Sicherungen vor dem Import.</summary>
     class function BackupFolder: string; static;
+    /// <summary>Texte der Projektdatei und der .atlas des aktiven Projekts; leer ohne Projekt.</summary>
     class procedure ProjectTexts(out AProject, ATeam: string); static;
+    /// <summary>Speichert den Stand AState: erst settings.json, dann die Registry.</summary>
     class function Save(const AState: TAtlasSettingsState): Boolean; static;
+    /// <summary>Zeigt AText als Hinweis.</summary>
     class procedure Inform(const AText: string); static;
+    /// <summary>Liest den Text AText aus AFileName und importiert ihn über den Dialog; AResult ist der neue
+    /// Stand.</summary>
     class function Import(const ACurrent: TAtlasPluginSettings; const AText, AFileName: string;
       out AResult: TAtlasPluginSettings): Boolean; static;
+    /// <summary>Lässt ein mitgeliefertes Profil wählen; False bei Abbruch.</summary>
     class function ChooseProfile(out AText, AFileName: string): Boolean; static;
+    /// <summary>Lässt eine Datei wählen und liest sie; False bei Abbruch.</summary>
     class function ChooseFile(out AText, AFileName: string): Boolean; static;
   public
     /// <summary>Katalog aus den eingebauten Schemata; lebt bis Release.</summary>
@@ -53,8 +64,11 @@ type
     class function ResetAll(const ACurrent: TAtlasPluginSettings; out AResult: TAtlasPluginSettings): Boolean; static;
     /// <summary>Befehle der Befehlspalette (gespeicherte Werte).</summary>
     class procedure ExportCommand; static;
+    /// <summary>Befehl: Einstellungen importieren.</summary>
     class procedure ImportCommand; static;
+    /// <summary>Befehl: Profil laden.</summary>
     class procedure ProfileCommand; static;
+    /// <summary>Befehl: alle Einstellungen zurücksetzen.</summary>
     class procedure ResetCommand; static;
     /// <summary>Beim Entladen.</summary>
     class procedure Release; static;

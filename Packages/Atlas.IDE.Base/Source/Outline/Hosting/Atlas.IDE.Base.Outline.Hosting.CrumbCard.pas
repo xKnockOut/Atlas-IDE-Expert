@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.CrumbCard;
-
-// Kennzahlen-Karte der Brotkrumenleiste (#1787): baut aus Gliederung, Zeilen
-// und Metriken der Datei die Karte (TAtlasCrumbCards) und zeigt sie als
-// Tooltip (TAtlasCrumbCardTip). Die Metriken kommen über einen Haken aus dem
-// Abruf von Base; die Karte fragt nichts selbst. Abgetrennt vom Stand der
-// Brotkrumen (TBreadcrumbsState). Nur im Hauptthread.
+﻿/// <summary>Kennzahlen-Karte der Brotkrumenleiste als Tooltip, gebaut aus Gliederung, Zeilen und Metriken der
+/// Datei.</summary>
+/// <remarks>
+/// Kennzahlen-Karte der Brotkrumenleiste (#1787): baut aus Gliederung, Zeilen
+/// und Metriken der Datei die Karte (TAtlasCrumbCards) und zeigt sie als
+/// Tooltip (TAtlasCrumbCardTip). Die Metriken kommen über einen Haken aus dem
+/// Abruf von Base; die Karte fragt nichts selbst. Abgetrennt vom Stand der
+/// Brotkrumen (TBreadcrumbsState). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.CrumbCard;
 
 interface
 
@@ -30,6 +32,7 @@ type
     /// Kopfzeile.</summary>
     procedure Show(const ASource: TAtlasCrumbSource; ANode: Integer; const AMetrics: TAtlasCrumbMetricsFunc;
       const APoint: TPoint);
+    /// <summary>Blendet die Karte aus, falls sie zu sehen ist.</summary>
     procedure Hide;
   end;
 

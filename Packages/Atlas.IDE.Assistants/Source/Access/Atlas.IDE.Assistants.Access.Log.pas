@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Assistants.Access.Log;
-
-// Protokoll der Aufträge von KI-Assistenten in dieser IDE-Sitzung (#2049, Fenster „Atlas-KI-Protokoll“), ohne
-// Windows und VCL. Die Eingänge des Moduls melden, was geschehen ist:
-// - Edited: Änderung an einer offenen Datei angewendet (mit geändertem Zeilenblock, TAtlasEditChange),
-// - Refused: abgelehnt (Grund), Held: zurückgehalten (#2605), Discarded: zurückgehaltene Änderung verworfen,
-// - Build: Build für einen KI-Assistenten (Art, Ergebnis),
-// - Question: Rückfrage (#2620) mit Antwort bzw. Ausgang,
-// - Reverted: im Fenster zurückgenommen (der Eintrag der Änderung ist danach als zurückgenommen markiert).
-// Jeder Eintrag nennt den Assistenten (Client und Sitzung, #2616); mit Sessions bekommt er dessen Nummer für die
-// Farbe (den Filter je Assistent bildet das Fenster, TAtlasLogFilter).
-// Neueste Einträge kommen ans Ende; über Max hinaus fallen die ältesten weg. Ausgeschaltet (Enabled = False) nimmt
-// das Protokoll nichts an und hält nichts. Nichts davon geht auf die Platte. Version zählt jede Änderung, damit das
-// Fenster nur bei Bedarf neu füllt.
+﻿/// <summary>Protokoll der Aufträge von KI-Assistenten in dieser IDE-Sitzung (Fenster „Atlas-KI-Protokoll“), ohne
+/// Windows und VCL.</summary>
+/// <remarks>
+/// Protokoll der Aufträge von KI-Assistenten in dieser IDE-Sitzung (#2049, Fenster „Atlas-KI-Protokoll“), ohne
+/// Windows und VCL. Die Eingänge des Moduls melden, was geschehen ist:
+/// - Edited: Änderung an einer offenen Datei angewendet (mit geändertem Zeilenblock, TAtlasEditChange),
+/// - Refused: abgelehnt (Grund), Held: zurückgehalten (#2605), Discarded: zurückgehaltene Änderung verworfen,
+/// - Build: Build für einen KI-Assistenten (Art, Ergebnis),
+/// - Question: Rückfrage (#2620) mit Antwort bzw. Ausgang,
+/// - Reverted: im Fenster zurückgenommen (der Eintrag der Änderung ist danach als zurückgenommen markiert).
+/// Jeder Eintrag nennt den Assistenten (Client und Sitzung, #2616); mit Sessions bekommt er dessen Nummer für die
+/// Farbe (den Filter je Assistent bildet das Fenster, TAtlasLogFilter).
+/// Neueste Einträge kommen ans Ende; über Max hinaus fallen die ältesten weg. Ausgeschaltet (Enabled = False) nimmt
+/// das Protokoll nichts an und hält nichts. Nichts davon geht auf die Platte. Version zählt jede Änderung, damit das
+/// Fenster nur bei Bedarf neu füllt.</remarks>
+unit Atlas.IDE.Assistants.Access.Log;
 
 interface
 
@@ -44,11 +46,16 @@ type
     FSince: TDateTime;
     FSessions: TAtlasAssistantSessions;
     FMethodAt: TAtlasLogMethodAt;
+    /// <summary>Protokoll ein- oder ausschalten; ausgeschaltet ist es leer.</summary>
     procedure SetEnabled(AValue: Boolean);
+    /// <summary>Höchstzahl der Einträge setzen (begrenzt) und die ältesten darüber entfernen.</summary>
     procedure SetMax(AValue: Integer);
+    /// <summary>Älteste Einträge über der Höchstzahl entfernen.</summary>
     procedure DropOldest;
+    /// <summary>Index des Eintrags AId; -1, wenn es ihn nicht gibt.</summary>
     function IndexOf(AId: Integer): Integer;
   public
+    /// <summary>Leeres Protokoll mit der vorgegebenen Höchstzahl.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Hängt AEntry an (Id und, wenn 0, Zeit setzt das Protokoll); liefert die Kennung, 0 ausgeschaltet.
@@ -60,9 +67,13 @@ type
     /// <summary>Eintrag ohne Änderung (Ablehnung, Build, Frage).</summary>
     class function PlainEntry(AKind: TAtlasAssistantsLogKind; const AFileName: string;
       const AOrigin: TAtlasAssistantOrigin; const ADetail: string): TAtlasAssistantsLogEntry; static;
+    /// <summary>Anzahl der Einträge.</summary>
     function Count: Integer;
+    /// <summary>Einträge, älteste zuerst.</summary>
     function Entries: TArray<TAtlasAssistantsLogEntry>;
+    /// <summary>Eintrag AId suchen; False, wenn es ihn nicht gibt.</summary>
     function TryGet(AId: Integer; out AEntry: TAtlasAssistantsLogEntry): Boolean;
+    /// <summary>Anzahl der Einträge je Art.</summary>
     function Counts: TAtlasAssistantsLogCounts;
     /// <summary>Lässt sich AId zurücknehmen, wenn in der Datei jetzt ACurrent steht? ANewText ist dann der Text
     /// danach.</summary>
@@ -71,6 +82,7 @@ type
     procedure MarkReverted(AId: Integer);
     /// <summary>Zeilen für den Unterschied aller Änderungen dieser Sitzung, Datei für Datei.</summary>
     function SessionDiffLines: TArray<string>;
+    /// <summary>Alle Einträge entfernen und den Beginn zurücksetzen.</summary>
     procedure Clear;
     /// <summary>Aus: nichts annehmen, alles verwerfen.</summary>
     property Enabled: Boolean read FEnabled write SetEnabled;

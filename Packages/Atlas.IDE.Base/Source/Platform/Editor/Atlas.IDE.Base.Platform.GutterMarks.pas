@@ -1,38 +1,39 @@
-﻿unit Atlas.IDE.Base.Platform.GutterMarks;
-
-// Gemeinsame Zeichenschicht der Rinne (#401) für Markierungen an Codezeilen,
-// genutzt von den persönlichen Notizen (#545) und den benannten Lesezeichen
-// (#622). Jede Art meldet sich als Schicht (IAtlasGutterLayer) an: Base
-// über Add, Module über ihren Scope (#1455; die Liste folgt der Registry
-// sofort, ein abgemeldetes Modul erreicht keine Zeichnung mehr); ein
-// einziger Editor-Notifier zeichnet, zeigt Tooltips und merkt Rechtsklicks:
-// - Zeichnen: am Ende des Zeichnens jeder Rinnenzeile (letzte Stufe von
-//   TPaintGutterStage, nach der IDE) je Schicht mit Markierung an der Zeile
-//   ein kleines Symbol, von links nach rechts in der Reihenfolge der
-//   Schichten (IconRect). Rechteck, Zeile und Symbole jeder gezeichneten
-//   Rinnenzeile werden gemerkt.
-// - Überfahren eines Symbols zeigt nach HoverMs den Tooltip seiner Schicht
-//   (TAtlasTitledTip), auf Wunsch der Schicht mit anklickbaren Links darunter
-//   (TipLinks, OpenLink; etwa die Kette der Rekursionssymbole #623).
-//   Verlässt die Maus Symbol und Tooltip, bleibt er wie der Hover im Text
-//   kurz stehen (TAtlasSymbolTipLeave), damit sie die Links erreicht.
-//   Wünscht die Schicht Code (TipCode, #2560), steht darunter ein Ausschnitt
-//   aus dem Text des oberen Editors (TAtlasCodeSnippets), der Titel nennt die
-//   umgebende Methode.
-// - Rechtsklick in die Rinne merkt die Zeile für die Befehle im
-//   Atlas-Untermenü des Kontextmenüs (TakeLine, höchstens LineMs alt, gleiche
-//   Datei); jeder andere Klick vergisst sie.
-// - Ein Zeitgeber meldet den Schichten die Datei im oberen Editor (neue Datei
-//   sofort, Änderungen nach einer Tipp-Pause QuietMs), damit sie ihre
-//   Markierungen neu verankern, und zeichnet den Editor bei Bedarf neu.
-// Jede Schicht ist über ihre Einstellung (Wanted) abschaltbar und über ihr
-// Feature gesichert (#493): Fehler einer Schicht schalten nur diese ab.
-// Ausblenden am Element (#628): Jede Schicht nennt ihr Element; ein in .atlas
-// ausgeblendetes Symbol (Datei oder Zeilentext) entfällt, jedes gezeichnete
-// meldet sich bei TAtlasIdeElements.
-// Die Entscheidungen (wann neu verankern, Rechtsklickzeile, Lage der Symbole) liegen in
-// Atlas.IDE.Base.Platform.GutterMarkPlan.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Gemeinsame Zeichenschicht der Rinne für Markierungen an Codezeilen, etwa Notizen und Lesezeichen.</summary>
+/// <remarks>
+/// Gemeinsame Zeichenschicht der Rinne (#401) für Markierungen an Codezeilen,
+/// genutzt von den persönlichen Notizen (#545) und den benannten Lesezeichen
+/// (#622). Jede Art meldet sich als Schicht (IAtlasGutterLayer) an: Base
+/// über Add, Module über ihren Scope (#1455; die Liste folgt der Registry
+/// sofort, ein abgemeldetes Modul erreicht keine Zeichnung mehr); ein
+/// einziger Editor-Notifier zeichnet, zeigt Tooltips und merkt Rechtsklicks:
+/// - Zeichnen: am Ende des Zeichnens jeder Rinnenzeile (letzte Stufe von
+///   TPaintGutterStage, nach der IDE) je Schicht mit Markierung an der Zeile
+///   ein kleines Symbol, von links nach rechts in der Reihenfolge der
+///   Schichten (IconRect). Rechteck, Zeile und Symbole jeder gezeichneten
+///   Rinnenzeile werden gemerkt.
+/// - Überfahren eines Symbols zeigt nach HoverMs den Tooltip seiner Schicht
+///   (TAtlasTitledTip), auf Wunsch der Schicht mit anklickbaren Links darunter
+///   (TipLinks, OpenLink; etwa die Kette der Rekursionssymbole #623).
+///   Verlässt die Maus Symbol und Tooltip, bleibt er wie der Hover im Text
+///   kurz stehen (TAtlasSymbolTipLeave), damit sie die Links erreicht.
+///   Wünscht die Schicht Code (TipCode, #2560), steht darunter ein Ausschnitt
+///   aus dem Text des oberen Editors (TAtlasCodeSnippets), der Titel nennt die
+///   umgebende Methode.
+/// - Rechtsklick in die Rinne merkt die Zeile für die Befehle im
+///   Atlas-Untermenü des Kontextmenüs (TakeLine, höchstens LineMs alt, gleiche
+///   Datei); jeder andere Klick vergisst sie.
+/// - Ein Zeitgeber meldet den Schichten die Datei im oberen Editor (neue Datei
+///   sofort, Änderungen nach einer Tipp-Pause QuietMs), damit sie ihre
+///   Markierungen neu verankern, und zeichnet den Editor bei Bedarf neu.
+/// Jede Schicht ist über ihre Einstellung (Wanted) abschaltbar und über ihr
+/// Feature gesichert (#493): Fehler einer Schicht schalten nur diese ab.
+/// Ausblenden am Element (#628): Jede Schicht nennt ihr Element; ein in .atlas
+/// ausgeblendetes Symbol (Datei oder Zeilentext) entfällt, jedes gezeichnete
+/// meldet sich bei TAtlasIdeElements.
+/// Die Entscheidungen (wann neu verankern, Rechtsklickzeile, Lage der Symbole) liegen in
+/// Atlas.IDE.Base.Platform.GutterMarkPlan.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Platform.GutterMarks;
 
 interface
 
@@ -95,18 +96,29 @@ type
   /// <summary>Grundlage einer Schicht: ohne Links im Tooltip.</summary>
   TAtlasGutterLayer = class abstract(TInterfacedObject, IAtlasGutterLayer)
   public
+    /// <inheritdoc/>
     function Feature: TAtlasFeature; virtual; abstract;
+    /// <inheritdoc/>
     function Element: TAtlasDrawnElement; virtual; abstract;
+    /// <inheritdoc/>
     function Wanted: Boolean; virtual; abstract;
+    /// <inheritdoc/>
     procedure Track(const AFileName, AText: string; AOpened: Boolean); virtual; abstract;
+    /// <inheritdoc/>
     function HasMarks(const AFileName: string): Boolean; virtual; abstract;
+    /// <inheritdoc/>
     function MarkAt(const AFileName: string; ALine: Integer; const ALineText: string;
       AHasText: Boolean): Boolean; virtual; abstract;
+    /// <inheritdoc/>
     procedure PaintIcon(ACanvas: TCanvas; const AIcon: TRect; const AColors: TAtlasColors;
       ABack: TAtlasColor); virtual; abstract;
+    /// <inheritdoc/>
     function TipText(const AFileName: string; ALine: Integer; out ATitle, AText: string): Boolean; virtual; abstract;
+    /// <inheritdoc/>
     function TipLinks(const AFileName: string; ALine: Integer): TArray<string>; virtual;
+    /// <inheritdoc/>
     procedure OpenLink(const AFileName: string; ALine, AIndex: Integer); virtual;
+    /// <inheritdoc/>
     function TipCode(const AFileName: string; ALine: Integer): Boolean; virtual;
   end;
 
@@ -164,17 +176,32 @@ type
     FTracker: TAtlasGutterTracker;
     FHover: THover;
     FShowing: Boolean;
+    /// <summary>True, wenn mindestens eine Schicht aktiv ist.</summary>
     function AnyActive: Boolean;
+    /// <summary>Feature der ersten aktiven Schicht; an sie gehen Fehler außerhalb einer Schicht.</summary>
     function GuardFeature: TAtlasFeature;
+    /// <summary>Rinnenzeile an der Mausstelle AX, AY im oberen Editor; False ohne Treffer.</summary>
     function RowAt(AX, AY: Integer; out ARow: TRow): Boolean;
+    /// <summary>Takt des Zeitgebers: Tooltip ausblenden, wenn nichts aktiv ist, sonst verankern und Maus
+    /// prüfen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Verankert die Schichten an der Datei im oberen Editor, wenn sie neu vorn ist oder sich geändert
+    /// hat.</summary>
     procedure Track;
+    /// <summary>Schließt den Tooltip, wenn die Maus ihn verlassen hat; zeigt ihn, wenn sie lange genug auf dem Symbol
+    /// ruht.</summary>
     procedure CheckHover;
+    /// <summary>Zeigt den Tooltip der Schicht unter der Maus.</summary>
     procedure ShowTip;
+    /// <summary>Blendet den Tooltip aus.</summary>
     procedure HideTip;
+    /// <summary>Zeichnet nach der letzten Stufe der Rinne die Symbole der Schichten in die Zeile.</summary>
     procedure PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Mausbewegung im Editor: merkt das Symbol unter der Maus für den Tooltip.</summary>
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Mausklick im Editor: blendet den Tooltip aus; Rechtsklick in die Rinne merkt die Zeile für das
+    /// Kontextmenü.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
   public
     /// <summary>AModuleLayers liefert die Schichten der Module (die Shell fragt die Registry); nach jeder
@@ -192,6 +219,7 @@ type
     class function IconRect(const AGutter: TRect; ASlot: Integer): TRect; static;
     /// <summary>Rechtsklick in die Rinne an ALine (0-basiert) von AFileName; gilt für die nächsten Befehle.</summary>
     class procedure RememberLine(const AFileName: string; ALine: Integer); static;
+    /// <summary>Vergisst die Zeile des letzten Rechtsklicks in die Rinne.</summary>
     class procedure ForgetLine; static;
     /// <summary>Zeile des letzten Rechtsklicks in die Rinne, wenn er zu AFileName gehört und höchstens LineMs
     /// alt ist; vergisst ihn in jedem Fall (ein Klick gilt für einen Befehl).</summary>

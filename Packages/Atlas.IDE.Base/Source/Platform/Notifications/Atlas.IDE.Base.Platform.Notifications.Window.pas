@@ -1,25 +1,26 @@
-﻿unit Atlas.IDE.Base.Platform.Notifications.Window;
-
-// Liste der Benachrichtigungszentrale (#601) im Stil der Atlas-Popups (#411):
-// oben Titel, Zahl der ungelesenen und der Filter nach Quelle, darunter die
-// Einträge der Zentrale, neueste zuerst (Symbol nach Schwere, Titel mit
-// Zähler „3 × …“, Quelle und Uhrzeit, Text, Aktionen als Knöpfe), ungelesene
-// hinterlegt. Unten „Alle gelesen“ und „Liste leeren“.
-// - Ein Klick auf einen Eintrag markiert ihn als gelesen; ein Klick auf eine
-//   Aktion schließt das Fenster und führt sie danach aus (die Zentrale
-//   markiert den Eintrag vorher als gelesen).
-// - Rechtsklick auf einen Eintrag: „Als gelesen markieren“ und das Verhalten
-//   seiner Quelle (einblenden und sammeln, nur sammeln, aus); die Wahl meldet
-//   OnModeChange, damit die IDE-Schicht sie speichert.
-// - Tastatur: Pfeile wählen, Eingabe führt die erste Aktion aus (ohne Aktion:
-//   gelesen), Entf markiert als gelesen, Esc schließt; Tab führt zu Filter
-//   und Knöpfen, dort gelten deren Tasten. Mausrad blättert.
-// Das Fenster liest nur IAtlasNotificationCenter; neue Quellen brauchen hier
-// keine Änderung (ihr Name ist ohne eigenen Text die Kennung der Quelle).
-// Es nimmt den Fokus (eigene Knöpfe, Filter, Menü) und schließt mit Esc oder
-// einem Klick daneben. Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten
-// und Dialogschrift, IDE-Thema an Filter und Knöpfen (ThemedControls) und
-// neue Farben bei jedem Themenwechsel.
+﻿/// <summary>Liste der Benachrichtigungszentrale im Stil der Atlas-Popups, neueste Meldung zuerst.</summary>
+/// <remarks>
+/// Liste der Benachrichtigungszentrale (#601) im Stil der Atlas-Popups (#411):
+/// oben Titel, Zahl der ungelesenen und der Filter nach Quelle, darunter die
+/// Einträge der Zentrale, neueste zuerst (Symbol nach Schwere, Titel mit
+/// Zähler „3 × …“, Quelle und Uhrzeit, Text, Aktionen als Knöpfe), ungelesene
+/// hinterlegt. Unten „Alle gelesen“ und „Liste leeren“.
+/// - Ein Klick auf einen Eintrag markiert ihn als gelesen; ein Klick auf eine
+///   Aktion schließt das Fenster und führt sie danach aus (die Zentrale
+///   markiert den Eintrag vorher als gelesen).
+/// - Rechtsklick auf einen Eintrag: „Als gelesen markieren“ und das Verhalten
+///   seiner Quelle (einblenden und sammeln, nur sammeln, aus); die Wahl meldet
+///   OnModeChange, damit die IDE-Schicht sie speichert.
+/// - Tastatur: Pfeile wählen, Eingabe führt die erste Aktion aus (ohne Aktion:
+///   gelesen), Entf markiert als gelesen, Esc schließt; Tab führt zu Filter
+///   und Knöpfen, dort gelten deren Tasten. Mausrad blättert.
+/// Das Fenster liest nur IAtlasNotificationCenter; neue Quellen brauchen hier
+/// keine Änderung (ihr Name ist ohne eigenen Text die Kennung der Quelle).
+/// Es nimmt den Fokus (eigene Knöpfe, Filter, Menü) und schließt mit Esc oder
+/// einem Klick daneben. Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten
+/// und Dialogschrift, IDE-Thema an Filter und Knöpfen (ThemedControls) und
+/// neue Farben bei jedem Themenwechsel.</remarks>
+unit Atlas.IDE.Base.Platform.Notifications.Window;
 
 interface
 
@@ -53,11 +54,13 @@ type
       Selected: Integer;
       HotRow: Integer;
       HotChip: Integer;
+      /// <summary>True, wenn AIndex auf eine Meldung zeigt.</summary>
       function Valid(AIndex: Integer): Boolean;
       /// <summary>Lage je Eintrag: Titel und Text (je ALine hoch) plus APad, mit Aktionen eine Zeile mehr.</summary>
       procedure Measure(ALine, APad: Integer);
       /// <summary>Blättern auf AValue, begrenzt auf einen Bereich der Höhe AVisible.</summary>
       procedure ScrollTo(AValue, AVisible: Integer);
+      /// <summary>Rollt so, dass die Meldung AIndex bei AVisible sichtbaren Zeilen zu sehen ist.</summary>
       procedure EnsureVisible(AIndex, AVisible: Integer);
       /// <summary>Kennung des gewählten Eintrags; -1 ohne Auswahl.</summary>
       function SelectedId: Integer;
@@ -99,15 +102,23 @@ type
     procedure Layout;
     /// <summary>Filter oben rechts, Knöpfe unten.</summary>
     procedure PlaceControls;
+    /// <summary>Füllt den Filter mit den Quellen der Zentrale.</summary>
     procedure FillFilter;
     /// <summary>Pfeile, Eingabe und Entf in der Liste; False, wenn die Taste nicht der Liste gilt.</summary>
     function ListKey(AKey: Word): Boolean;
+    /// <summary>Fenster verliert den Fokus: schließen, außer das eigene Kontextmenü ist offen.</summary>
     procedure FormDeactivate(Sender: TObject);
+    /// <summary>Anderer Filter gewählt: zeigt nur die Meldungen dieser Quelle.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>Markiert alle Meldungen als gelesen.</summary>
     procedure AllReadClick(Sender: TObject);
+    /// <summary>Leert die Zentrale.</summary>
     procedure ClearClick(Sender: TObject);
+    /// <summary>Kontextmenü einer Meldung: als gelesen markieren oder das Verhalten ihrer Quelle ändern.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Schließt die Liste und führt danach AProc aus.</summary>
     procedure CloseAndRun(const AProc: TProc);
+    /// <summary>Maus hat die Liste verlassen: keine Zeile und kein Knopf mehr hervorgehoben.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -116,6 +127,7 @@ type
     procedure MouseUp(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
+    /// <summary>Liste der Zentrale ACenter in den Farben AColors.</summary>
     constructor CreateList(AOwner: TComponent; const AColors: TAtlasColors;
       const ACenter: IAtlasNotificationCenter);
     /// <summary>Einträge, Zähler und Filter neu aus der Zentrale lesen (auch bei offenem Fenster).</summary>
@@ -132,11 +144,15 @@ type
     procedure SetFilter(const ASource: string);
     /// <summary>Angezeigte Einträge, neueste zuerst.</summary>
     property Rows: TArray<IAtlasNotification> read FRows.Items;
+    /// <summary>Quelle, nach der gefiltert wird; leer für alle.</summary>
     property Filter: string read FFilter.Source;
+    /// <summary>Gewählte Meldung.</summary>
     property Selected: Integer read FRows.Selected;
     /// <summary>Zum Testen: Filter und Knöpfe.</summary>
     property FilterBox: TComboBox read FParts.FilterBox;
+    /// <summary>Knopf, der alle Meldungen als gelesen markiert.</summary>
     property AllReadButton: TButton read FParts.AllReadButton;
+    /// <summary>Knopf, der die Zentrale leert.</summary>
     property ClearButton: TButton read FParts.ClearButton;
     /// <summary>Verhalten einer Quelle im Kontextmenü geändert (schon in der Zentrale gesetzt).</summary>
     property OnModeChange: TAtlasNotificationModeEvent read FOnModeChange write FOnModeChange;

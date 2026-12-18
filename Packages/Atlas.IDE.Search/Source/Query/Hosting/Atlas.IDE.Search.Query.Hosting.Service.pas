@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Search.Query.Hosting.Service;
-
-// Fenster „Atlas-Abfrage“ (#1351) in der IDE:
-// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Abfrage, Befehlspalette
-//   Atlas.Query) und holt den Katalog (atlas/queryCatalog: Mengen, Felder,
-//   Prädikate, gespeicherte Abfragen des aktiven Projekts) für die
-//   Vervollständigung und die Auswahl.
-// - „Ausführen“ schickt atlas/query für das aktive Projekt im Hintergrund an
-//   den laufenden Server (ARequest, abbrechbar). „Abbrechen“ meldet den Abbruch
-//   über $/cancelRequest; eine Antwort, die nach einer neueren Anfrage oder nach
-//   dem Abbruch kommt, fällt weg. Die Laufzeit des Servers steht in der
-//   Statuszeile.
-// - Symbolnamen für die Vervollständigung: hinter inherits, implements, calls
-//   und has attribute aus der Symbolsuche des Servers (ASymbols, kurzes
-//   Zeitlimit), hinter uses die Units des aktiven Projekts.
-// - Doppelklick springt zur Deklaration.
-// - „Als Regel speichern …“ fragt Name, Beschreibung und Meldung und schreibt
-//   den Eintrag nach queries in atlas.json des aktiven Projekts (failIfAny,
-//   severity warning; ein Eintrag gleichen Namens wird ersetzt). Der Server
-//   liest die Datei neu; danach meldet die Regel query:<name> Befunde.
-// - query.enabled aus (oder die Absturzsicherung „Code-Abfragen“): Enabled =
-//   False, das Fenster schließt, Menü und Palette blenden den Befehl aus.
-// Den Server erreicht der Dienst über ARequest (Install), damit er die
-// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.
+﻿/// <summary>Fenster „Atlas-Abfrage“ in der IDE: Katalog, Ausführen, Abbrechen, Symbolnamen und Speichern als
+/// Regel.</summary>
+/// <remarks>
+/// Fenster „Atlas-Abfrage“ (#1351) in der IDE:
+/// - ShowWindow zeigt das Fenster (Ansicht › Atlas › Abfrage, Befehlspalette
+///   Atlas.Query) und holt den Katalog (atlas/queryCatalog: Mengen, Felder,
+///   Prädikate, gespeicherte Abfragen des aktiven Projekts) für die
+///   Vervollständigung und die Auswahl.
+/// - „Ausführen“ schickt atlas/query für das aktive Projekt im Hintergrund an
+///   den laufenden Server (ARequest, abbrechbar). „Abbrechen“ meldet den Abbruch
+///   über $/cancelRequest; eine Antwort, die nach einer neueren Anfrage oder nach
+///   dem Abbruch kommt, fällt weg. Die Laufzeit des Servers steht in der
+///   Statuszeile.
+/// - Symbolnamen für die Vervollständigung: hinter inherits, implements, calls
+///   und has attribute aus der Symbolsuche des Servers (ASymbols, kurzes
+///   Zeitlimit), hinter uses die Units des aktiven Projekts.
+/// - Doppelklick springt zur Deklaration.
+/// - „Als Regel speichern …“ fragt Name, Beschreibung und Meldung und schreibt
+///   den Eintrag nach queries in atlas.json des aktiven Projekts (failIfAny,
+///   severity warning; ein Eintrag gleichen Namens wird ersetzt). Der Server
+///   liest die Datei neu; danach meldet die Regel query:&lt;name&gt; Befunde.
+/// - query.enabled aus (oder die Absturzsicherung „Code-Abfragen“): Enabled =
+///   False, das Fenster schließt, Menü und Palette blenden den Befehl aus.
+/// Den Server erreicht der Dienst über ARequest (Install), damit er die
+/// Zusammensetzung des Plugins nicht kennen muss. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Search.Query.Hosting.Service;
 
 interface
 
@@ -48,10 +50,14 @@ type
     /// Abfrage; AProject: atlas.json des Projekts.</summary>
     class procedure Install(const ARequest: TAtlasCodeQueryRequest; const ASymbols: TAtlasCodeQuerySymbols;
       const AModel: IAtlasQueryModel; const AProject: TAtlasQueryProjectFile); static;
+    /// <summary>Baut den Zustand ab und gibt das Fenster frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen; nichts, solange query.enabled aus ist.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Übernimmt geänderte Einstellungen; abgeschaltet bricht es eine Anfrage ab und schließt das
+    /// Fenster.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Gibt dem Fenster das aktuelle Thema.</summary>
     class procedure ThemeChanged; static;
     /// <summary>query.enabled an und die Sicherung nicht ausgelöst.</summary>
     class function Enabled: Boolean; static;

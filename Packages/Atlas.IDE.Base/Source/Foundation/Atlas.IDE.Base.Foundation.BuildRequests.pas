@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Foundation.BuildRequests;
-
-// Vertrag zwischen Modulen (#1888, Modulregel 6): Das Modul Build-Pipeline
-// stellt über seinen Scope einen IAtlasBuildRequests bereit (ein Projekt in
-// der laufenden IDE über IOTAProjectBuilder bauen, #261); das Modul
-// KI-Assistenten nimmt Build-Aufträge von MCP-Clients an und fragt ihn über die
-// Registry. Fehlt das Modul Build-Pipeline, lehnt der Eingang mit Grund ab.
-// Geht der Auftraggeber während eines Builds (Modul entladen, #1906), meldet er
-// sich mit Forget ab: Der Build läuft zu Ende, sein Rückruf wird verworfen (Regel 3).
-// Daten in Atlas.Plugin.Build.Contract.Requests; hier nur das Interface. Liegt in Base (Source/Foundation).
+﻿/// <summary>Vertrag zwischen Modulen: ein Projekt in der laufenden IDE bauen lassen.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1888, Modulregel 6): Das Modul Build-Pipeline
+/// stellt über seinen Scope einen IAtlasBuildRequests bereit (ein Projekt in
+/// der laufenden IDE über IOTAProjectBuilder bauen, #261); das Modul
+/// KI-Assistenten nimmt Build-Aufträge von MCP-Clients an und fragt ihn über die
+/// Registry. Fehlt das Modul Build-Pipeline, lehnt der Eingang mit Grund ab.
+/// Geht der Auftraggeber während eines Builds (Modul entladen, #1906), meldet er
+/// sich mit Forget ab: Der Build läuft zu Ende, sein Rückruf wird verworfen (Regel 3).
+/// Daten in Atlas.Plugin.Build.Contract.Requests; hier nur das Interface. Liegt in Base (Source/Foundation).</remarks>
+unit Atlas.IDE.Base.Foundation.BuildRequests;
 
 interface
 

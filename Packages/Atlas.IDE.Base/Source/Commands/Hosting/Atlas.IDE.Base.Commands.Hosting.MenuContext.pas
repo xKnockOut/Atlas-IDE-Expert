@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.MenuContext;
-
-// Lage beim Öffnen des Untermenüs „Atlas“ im Kontextmenü des Editors
-// (TAtlasMenuContext, Regeln in Atlas.IDE.Base.Commands.Hosting.MenuRules): Datei und
-// Text der obersten Editoransicht, ob ihr Modul ein Formular hat, ob ein
-// Prozess debuggt wird, Zahl der Befunde der Datei. Refresh liest sie beim
-// Öffnen des Menüs neu (nie im Leerlauf). Solange sie nie gelesen wurde oder
-// das Lesen scheiterte, gilt sie als unbekannt und alle Einträge bleiben
-// sichtbar.
-// Die Einstellungen commands.editorContextMenu.contextual (nur passende
-// Einträge) und commands.editorContextMenu.groups (gezeigte Untermenüs) fragt
-// das Kontextmenü hier ab.
-// Das Hauptmenü „Atlas“ fragt MainMenuApplies: Lage aus „Projekt offen“
-// (TAtlasIdeOpenWatch) und „Debug-Sitzung“, nach commands.atlasMenu.contextual.
+﻿/// <summary>Lage beim Öffnen des Untermenüs „Atlas“ im Editor: Datei, Formular, Debugger und Befunde.</summary>
+/// <remarks>
+/// Lage beim Öffnen des Untermenüs „Atlas“ im Kontextmenü des Editors
+/// (TAtlasMenuContext, Regeln in Atlas.IDE.Base.Commands.Hosting.MenuRules): Datei und
+/// Text der obersten Editoransicht, ob ihr Modul ein Formular hat, ob ein
+/// Prozess debuggt wird, Zahl der Befunde der Datei. Refresh liest sie beim
+/// Öffnen des Menüs neu (nie im Leerlauf). Solange sie nie gelesen wurde oder
+/// das Lesen scheiterte, gilt sie als unbekannt und alle Einträge bleiben
+/// sichtbar.
+/// Die Einstellungen commands.editorContextMenu.contextual (nur passende
+/// Einträge) und commands.editorContextMenu.groups (gezeigte Untermenüs) fragt
+/// das Kontextmenü hier ab.
+/// Das Hauptmenü „Atlas“ fragt MainMenuApplies: Lage aus „Projekt offen“
+/// (TAtlasIdeOpenWatch) und „Debug-Sitzung“, nach commands.atlasMenu.contextual.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.MenuContext;
 
 interface
 

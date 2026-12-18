@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Ai.Errors;
-
-// Texte zu den Fehlern der KI-Anbieter (TAtlasAiError) für Schattentext, Text für andere Module und die Proben der
-// Optionsseite. Steht für sich, damit die Adapter des Moduls einander nicht einbinden.
+﻿/// <summary>Texte zu den Fehlern der KI-Anbieter für Schattentext, Text für andere Module und die Proben der
+/// Optionsseite.</summary>
+/// <remarks>
+/// Texte zu den Fehlern der KI-Anbieter (TAtlasAiError) für Schattentext, Text für andere Module und die Proben der
+/// Optionsseite. Steht für sich, damit die Adapter des Moduls einander nicht einbinden.</remarks>
+unit Atlas.IDE.Assistants.Ai.Errors;
 
 interface
 

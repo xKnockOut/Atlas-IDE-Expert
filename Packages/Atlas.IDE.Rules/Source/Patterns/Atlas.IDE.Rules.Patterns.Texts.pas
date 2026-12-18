@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Rules.Patterns.Texts;
-
-// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): „Muster in Unterdrückungen“ (#2614),
-// Meldungen, die Zeilen der Liste, die Einzelheiten und der Text des Issues; die Texte des Dialogs stehen in
-// `Atlas.IDE.Rules.Patterns.Hosting.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
-// sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte zu „Muster in Unterdrückungen“ (Meldungen, Zeilen, Einzelheiten, Issue) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Prüfregeln auf Deutsch und Englisch (#1455): „Muster in Unterdrückungen“ (#2614),
+/// Meldungen, die Zeilen der Liste, die Einzelheiten und der Text des Issues; die Texte des Dialogs stehen in
+/// `Atlas.IDE.Rules.Patterns.Hosting.Texts`. Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest
+/// sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Rules.Patterns.Texts;
 
 interface
 
@@ -24,6 +26,7 @@ type
 
   TAtlasRulesPatternsStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasRulesPatternsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasRulesPatternsTextId; const AArgs: array of const): string; static;

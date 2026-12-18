@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Rules.Shell.SettingsProvider;
-
-// Abschnitt „Prüfregeln“ im Optionsdialog, IDE-Teil des Moduls Prüfregeln
-// (#1755; vorher Atlas.IDE.Base.Settings.Hosting.PageOptions und Atlas.IDE.Base.Settings.Hosting.SubPages
-// in Base). TAtlasIdeRulesSettings ist der IAtlasSettingsSectionProvider, den
-// die Composition des Moduls über seinen Scope anmeldet: Für jede Optionsseite
-// entsteht ein TAtlasRulesChecksSection mit den Haken dazu. Die Wege zu den
-// Regeln öffnen die Dialoge der Einstellungsdateien (TAtlasProjectSettings von
-// Base), Baseline und Unterdrückungen laufen über TAtlasIdeRulesMaintenance.
+﻿/// <summary>Abschnitt „Prüfregeln“ im Optionsdialog, IDE-Teil des Moduls Prüfregeln.</summary>
+/// <remarks>
+/// Abschnitt „Prüfregeln“ im Optionsdialog, IDE-Teil des Moduls Prüfregeln
+/// (#1755; vorher Atlas.IDE.Base.Settings.Hosting.PageOptions und Atlas.IDE.Base.Settings.Hosting.SubPages
+/// in Base). TAtlasIdeRulesSettings ist der IAtlasSettingsSectionProvider, den
+/// die Composition des Moduls über seinen Scope anmeldet: Für jede Optionsseite
+/// entsteht ein TAtlasRulesChecksSection mit den Haken dazu. Die Wege zu den
+/// Regeln öffnen die Dialoge der Einstellungsdateien (TAtlasProjectSettings von
+/// Base), Baseline und Unterdrückungen laufen über TAtlasIdeRulesMaintenance.</remarks>
+unit Atlas.IDE.Rules.Shell.SettingsProvider;
 
 interface
 
@@ -26,6 +27,7 @@ type
     /// </summary>
     constructor Create(const AFalseAlarm: TAtlasFalseAlarmServices; const AOpenBaselineView: TProc);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function CreateSection: IAtlasSettingsSection;
   end;
 

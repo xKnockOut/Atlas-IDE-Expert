@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Rules.RuleEditor.Table;
-
-// Tabelle der Prüfregeln im Einstellungsdialog (#227): Zeilen aus dem
-// Regelkatalog des Servers (atlas.server.settingsCatalog) und dem Wert von
-// "rules" der bearbeiteten Datei. Regeln, die nur in "rules" stehen, kommen
-// hinten dazu. Setzen eines Schweregrads behält Optionen einer Regel, die als
-// Objekt eingestellt ist: Dann ändert sich nur "severity".
-// Seite „Prüfregeln“ (#909): Gruppe, Beschreibung, Beispiele, Optionen mit
-// Typ und Vorgabe, Ausnahmen ("exclude") und der Hauptschalter je Gruppe
-// ("group:<gruppe>": "off", vom Server ausgewertet). Optionen und Ausnahmen
-// als Text für die Felder der Seite (OptionText, OptionJson, ListText,
-// ParseList); cAtlasRuleGroupIds (Contract) sind die Gruppen des Servers in Reihenfolge der Seite.
-// Optionen der Art "object-list" (#1133) als Tabelle mit den Spalten des
-// Katalogs (TableCells, TableJson).
+﻿/// <summary>Tabelle der Prüfregeln im Einstellungsdialog: Zeilen aus Katalog und "rules", Änderungen als neuer Wert von
+/// "rules".</summary>
+/// <remarks>
+/// Tabelle der Prüfregeln im Einstellungsdialog (#227): Zeilen aus dem
+/// Regelkatalog des Servers (atlas.server.settingsCatalog) und dem Wert von
+/// "rules" der bearbeiteten Datei. Regeln, die nur in "rules" stehen, kommen
+/// hinten dazu. Setzen eines Schweregrads behält Optionen einer Regel, die als
+/// Objekt eingestellt ist: Dann ändert sich nur "severity".
+/// Seite „Prüfregeln“ (#909): Gruppe, Beschreibung, Beispiele, Optionen mit
+/// Typ und Vorgabe, Ausnahmen ("exclude") und der Hauptschalter je Gruppe
+/// ("group:&lt;gruppe&gt;": "off", vom Server ausgewertet). Optionen und Ausnahmen
+/// als Text für die Felder der Seite (OptionText, OptionJson, ListText,
+/// ParseList); cAtlasRuleGroupIds (Contract) sind die Gruppen des Servers in Reihenfolge der Seite.
+/// Optionen der Art "object-list" (#1133) als Tabelle mit den Spalten des
+/// Katalogs (TableCells, TableJson).</remarks>
+unit Atlas.IDE.Rules.RuleEditor.Table;
 
 interface
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Search.Meaning.Answer;
-
-// Suche nach Bedeutung im Modul Suche (#2294, search.meaning), ohne VCL und Open Tools API: Argumente für
-// atlas.server.searchMeaning, Lesen der Antwort und die Liste für das Ergebnisfenster von Base. Die Suche selbst
-// macht der Server (Stufe 1 ohne KI); jede Stelle zeigt Name, Art und den Grund („Name: nachlass ≈ rabatt“),
-// gruppiert nach Datei in der Reihenfolge der besten Treffer. Enter springt an die Deklaration.
+﻿/// <summary>Suche nach Bedeutung: Argumente, Antwort des Servers und Liste für das Ergebnisfenster.</summary>
+/// <remarks>
+/// Suche nach Bedeutung im Modul Suche (#2294, search.meaning), ohne VCL und Open Tools API: Argumente für
+/// atlas.server.searchMeaning, Lesen der Antwort und die Liste für das Ergebnisfenster von Base. Die Suche selbst
+/// macht der Server (Stufe 1 ohne KI); jede Stelle zeigt Name, Art und den Grund („Name: nachlass ≈ rabatt“),
+/// gruppiert nach Datei in der Reihenfolge der besten Treffer. Enter springt an die Deklaration.</remarks>
+unit Atlas.IDE.Search.Meaning.Answer;
 
 interface
 

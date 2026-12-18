@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.PluginParts;
-
-// Teile des Diagnose-Fensters, reine VCL:
-// - TAtlasDiagnosticTabs: gezeichnete Reiterleiste (braucht vor dem Zeigen
-//   kein Fenster, anders als TTabControl.Tabs).
-// - TAtlasDiagnosticBar: Belegung des Hauptthreads (Verlauf der letzten 60 s
-//   und Mittel), Schwelle, Anhalten/Weiter, Zurücksetzen, Bericht kopieren und
-//   ein kurzer Hinweis. Passen Angaben und Knöpfe nicht nebeneinander (das
-//   Fenster in seiner Startgröße), stehen die Knöpfe in einer zweiten Zeile,
-//   statt über Verlauf und Schwelle zu liegen.
-// - TAtlasTablePage: eine Seite mit Kopfzeile und Tabelle (Server,
-//   Hintergrund, Hänger), auf Wunsch mit einem Knopf unter der Tabelle
-//   („Auswerten“ auf dem Reiter Hänger, #3636).
-// - TAtlasFeatureMenu: Kontextmenü der Funktionen (nur diese zeigen, alle
-//   zeigen, bis zum Neustart ausschalten, Zeile kopieren).
+﻿/// <summary>Teile des Diagnose-Fensters: Reiterleiste, Belegungsleiste, Tabellenseite und Kontextmenü.</summary>
+/// <remarks>
+/// Teile des Diagnose-Fensters, reine VCL:
+/// - TAtlasDiagnosticTabs: gezeichnete Reiterleiste (braucht vor dem Zeigen
+///   kein Fenster, anders als TTabControl.Tabs).
+/// - TAtlasDiagnosticBar: Belegung des Hauptthreads (Verlauf der letzten 60 s
+///   und Mittel), Schwelle, Anhalten/Weiter, Zurücksetzen, Bericht kopieren und
+///   ein kurzer Hinweis. Passen Angaben und Knöpfe nicht nebeneinander (das
+///   Fenster in seiner Startgröße), stehen die Knöpfe in einer zweiten Zeile,
+///   statt über Verlauf und Schwelle zu liegen.
+/// - TAtlasTablePage: eine Seite mit Kopfzeile und Tabelle (Server,
+///   Hintergrund, Hänger), auf Wunsch mit einem Knopf unter der Tabelle
+///   („Auswerten“ auf dem Reiter Hänger, #3636).
+/// - TAtlasFeatureMenu: Kontextmenü der Funktionen (nur diese zeigen, alle
+///   zeigen, bis zum Neustart ausschalten, Zeile kopieren).</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.PluginParts;
 
 interface
 
@@ -41,17 +42,22 @@ type
     FActive: TAtlasDiagnosticPage;
     FColors: TAtlasColors;
     FOnChange: TNotifyEvent;
+    /// <summary>Setzt den aktiven Reiter und zeichnet neu.</summary>
     procedure SetActive(AValue: TAtlasDiagnosticPage);
+    /// <summary>Setzt die Farben und zeichnet neu.</summary>
     procedure SetColors(const AValue: TAtlasColors);
   protected
     procedure Paint; override;
     procedure MouseDown(Button: TMouseButton; Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Beschriftung des Reiters APage.</summary>
     class function Caption(APage: TAtlasDiagnosticPage): string; static;
     /// <summary>Reiter an der Stelle AX (nach dem ersten Zeichnen); False daneben.</summary>
     function PageAt(AX, AY: Integer; out APage: TAtlasDiagnosticPage): Boolean;
+    /// <summary>Aktiver Reiter.</summary>
     property Active: TAtlasDiagnosticPage read FActive write SetActive;
+    /// <summary>Farben der Reiterleiste.</summary>
     property Colors: TAtlasColors read FColors write SetColors;
     /// <summary>Nach einem Klick auf einen anderen Reiter.</summary>
     property OnChange: TNotifyEvent read FOnChange write FOnChange;
@@ -68,6 +74,7 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Belegung je Sekunde in Prozent, älteste zuerst.</summary>
     procedure SetValues(const AValues: TArray<Double>);
+    /// <summary>Setzt die Farben und zeichnet neu.</summary>
     procedure SetColors(const AColors: TAtlasColors);
   end;
 
@@ -88,13 +95,21 @@ type
     FArranging: Boolean;
     /// <summary>Breite der Knöpfe nebeneinander; in der zweiten Zeile ist FButtons so breit wie die Leiste.</summary>
     FButtonsWidth: Integer;
+    /// <summary>Neuer Knopf mit dem Text AId rechts in der Knopfleiste, der AClick auslöst.</summary>
     function NewButton(AId: TAtlasDiagnosticsTextId; AClick: TNotifyEvent): TButton;
+    /// <summary>Neue Beschriftung links in der Leiste.</summary>
     function NewLabel: TLabel;
+    /// <summary>Höhe einer Zeile der Leiste.</summary>
     function RowHeight: Integer;
+    /// <summary>Breite der Angaben links; ein leerer Hinweis braucht keinen Platz.</summary>
     function InfoWidth: Integer;
+    /// <summary>Ordnet Angaben und Knöpfe in einer oder zwei Zeilen an.</summary>
     procedure Arrange;
+    /// <summary>Knopf zum Anhalten bzw. Weitermachen: reicht den neuen Zustand an OnPause.</summary>
     procedure PauseClick(Sender: TObject);
+    /// <summary>Knopf zum Zurücksetzen: löst OnReset aus.</summary>
     procedure ResetClick(Sender: TObject);
+    /// <summary>Knopf zum Kopieren: löst OnCopy aus.</summary>
     procedure CopyClick(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -103,21 +118,33 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Angaben links und Knöpfe rechts passen nicht in eine Zeile: Knöpfe darunter.</summary>
     class function NeedsTwoRows(AInfoWidth, AButtonsWidth, AClientWidth: Integer): Boolean; static;
+    /// <summary>Zeigt Belegung, Verlauf und Zustand aus ASnapshot.</summary>
     procedure SetSnapshot(const ASnapshot: TAtlasPluginSnapshot);
+    /// <summary>Setzt die Farben des Verlaufs.</summary>
     procedure SetColors(const AColors: TAtlasColors);
+    /// <summary>Zeigt den Hinweis AText und ordnet neu an.</summary>
     procedure ShowNote(const AText: string);
+    /// <summary>Belegung des Hauptthreads.</summary>
     property Busy: TLabel read FBusy;
+    /// <summary>Schwelle für langsame Aufrufe.</summary>
     property Threshold: TLabel read FThreshold;
+    /// <summary>Hinweis neben den Angaben.</summary>
     property Note: TLabel read FNote;
+    /// <summary>Verlauf der Belegung.</summary>
     property Spark: TAtlasBusySpark read FSpark;
     /// <summary>Knöpfe Anhalten, Zurücksetzen, Bericht kopieren; rechts bzw. (schmal) in der zweiten Zeile.</summary>
     property Buttons: TPanel read FButtons;
+    /// <summary>Knopf zum Anhalten bzw. Weitermachen.</summary>
     property PauseButton: TButton read FPause;
+    /// <summary>Knopf zum Zurücksetzen.</summary>
     property ResetButton: TButton read FReset;
+    /// <summary>Knopf zum Kopieren.</summary>
     property CopyButton: TButton read FCopy;
     /// <summary>Anhalten (True) bzw. Weiter (False).</summary>
     property OnPause: TProc<Boolean> read FOnPause write FOnPause;
+    /// <summary>Knopf zum Zurücksetzen geklickt.</summary>
     property OnReset: TProc read FOnReset write FOnReset;
+    /// <summary>Knopf zum Kopieren geklickt.</summary>
     property OnCopy: TProc read FOnCopy write FOnCopy;
   end;
 
@@ -132,10 +159,13 @@ type
     constructor CreatePage(AOwner: TComponent; AWithHeader: Boolean);
     /// <summary>Leiste unter der Tabelle mit einem Knopf ACaption links; liefert den Knopf.</summary>
     function AddFooterButton(const ACaption: string; AWidth96: Integer): TButton;
+    /// <summary>Zeile über der Tabelle; nil ohne.</summary>
     property Header: TLabel read FHeader;
+    /// <summary>Tabelle der Seite.</summary>
     property Grid: TAtlasDiagnosticGrid read FGrid;
     /// <summary>Leiste unter der Tabelle; nil ohne AddFooterButton.</summary>
     property Footer: TPanel read FFooter;
+    /// <summary>Knopf der Leiste unter der Tabelle; nil ohne.</summary>
     property FooterButton: TButton read FFooterButton;
   end;
 
@@ -145,14 +175,19 @@ type
     FAll: TMenuItem;
     FDisable: TMenuItem;
     FCopyRow: TMenuItem;
+    /// <summary>Neuer Eintrag am Ende des Menüs.</summary>
     function NewItem: TMenuItem;
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Beschriftung und Sichtbarkeit für die gewählte Funktion AName ('' = keine gewählt).</summary>
     procedure Prepare(const AName: string; AFiltered: Boolean);
+    /// <summary>Eintrag, der nur die gewählte Funktion zeigt.</summary>
     property OnlyItem: TMenuItem read FOnly;
+    /// <summary>Eintrag, der wieder alle Funktionen zeigt.</summary>
     property AllItem: TMenuItem read FAll;
+    /// <summary>Eintrag, der die gewählte Funktion ausschaltet.</summary>
     property DisableItem: TMenuItem read FDisable;
+    /// <summary>Eintrag „Zeile kopieren“.</summary>
     property CopyRowItem: TMenuItem read FCopyRow;
   end;
 

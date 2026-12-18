@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Base.Platform.Files.DirtyExport;
-
-// Ungespeicherte Dateien der IDE für schreibende MCP-Werkzeuge (#61, #99):
-// Jede Sekunde sammelt das Plugin die geänderten, nicht gespeicherten Dateien
-// aller offenen Module und schreibt sie bei Änderung nach
-// %LOCALAPPDATA%\Atlas\editor-dirty-<pid>.json ({"pid": …, "files": [...]}).
-// Der MCP-Server bricht Schreibaufrufe ab, die eine dieser Dateien betreffen.
-// Unter "open" stehen alle im Editor offenen Dateien: Diese ändert der
-// MCP-Server über den Eingang des Plugins statt auf der Platte (#397).
-// Unter "projects" stehen die offenen Projekte (.dproj), unter
-// "activeProject" das aktive: build_project wählt danach IDE und Projekt
-// (#261).
-// Beim Beenden löscht das Plugin seine Datei; Dateien beendeter Prozesse
-// übergeht der Server. Beim Start räumt das Plugin die Dateien, den Zustand
-// für KI-Assistenten (ide-context-<pid>.json, #2050) und Build-Eingänge
-// (ide-builds\<pid>) abgestürzter oder hart beendeter Prozesse weg
-// (Atlas.Plugin.Files.ProcessLeftovers).
+﻿/// <summary>Ungespeicherte Dateien der IDE für schreibende MCP-Werkzeuge: Liste je Prozess als JSON-Datei.</summary>
+/// <remarks>
+/// Ungespeicherte Dateien der IDE für schreibende MCP-Werkzeuge (#61, #99):
+/// Jede Sekunde sammelt das Plugin die geänderten, nicht gespeicherten Dateien
+/// aller offenen Module und schreibt sie bei Änderung nach
+/// %LOCALAPPDATA%\Atlas\editor-dirty-&lt;pid&gt;.json ({"pid": …, "files": [...]}).
+/// Der MCP-Server bricht Schreibaufrufe ab, die eine dieser Dateien betreffen.
+/// Unter "open" stehen alle im Editor offenen Dateien: Diese ändert der
+/// MCP-Server über den Eingang des Plugins statt auf der Platte (#397).
+/// Unter "projects" stehen die offenen Projekte (.dproj), unter
+/// "activeProject" das aktive: build_project wählt danach IDE und Projekt
+/// (#261).
+/// Beim Beenden löscht das Plugin seine Datei; Dateien beendeter Prozesse
+/// übergeht der Server. Beim Start räumt das Plugin die Dateien, den Zustand
+/// für KI-Assistenten (ide-context-&lt;pid&gt;.json, #2050) und Build-Eingänge
+/// (ide-builds\&lt;pid&gt;) abgestürzter oder hart beendeter Prozesse weg
+/// (Atlas.Plugin.Files.ProcessLeftovers).</remarks>
+unit Atlas.IDE.Base.Platform.Files.DirtyExport;
 
 interface
 
@@ -29,8 +30,10 @@ type
     FTimer: TTimer;
     FFileName: string;
     FLast: string;
+    /// <summary>Takt des Zeitgebers: sammelt die ungespeicherten Dateien und schreibt die Liste bei Änderung.</summary>
     procedure Tick(Sender: TObject);
   public
+    /// <summary>Ausfuhr in die Datei editor-dirty-&lt;Prozess-ID&gt;.json unter %LOCALAPPDATA%\Atlas.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Geänderte, nicht gespeicherte Dateien aller offenen Module.</summary>

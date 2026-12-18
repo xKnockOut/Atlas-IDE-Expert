@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Core.Generate.GalleryItems;
-
-// Assistenten der Kategorie „Atlas“ in Datei › Neu › Weitere (#1821), ohne VCL
-// und Open Tools API. Module bieten sie als Menüeintrag mit
-// TAtlasMenuPlace.Gallery an: CommandId nennt einen Befehl des Moduls, eine
-// gesetzte Caption ersetzt dessen Text, die Beschreibung des Befehls steht
-// unter dem Assistenten. Items macht daraus die Liste für die Galerie
-// (Trennlinien, Einträge ohne Befehl und Doppelte fallen weg); Same sagt, ob
-// sich die Liste geändert hat, damit die IDE-Schicht die Assistenten nur dann
-// neu anmeldet. Die IDE kennt einen Assistenten an WizardId; beim Ausführen
-// sucht die IDE-Schicht den Befehl über CommandIdOf neu (Regel 3).
+﻿/// <summary>Assistenten der Kategorie „Atlas“ aus den Menüeinträgen der Module, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Assistenten der Kategorie „Atlas“ in Datei › Neu › Weitere (#1821), ohne VCL
+/// und Open Tools API. Module bieten sie als Menüeintrag mit
+/// TAtlasMenuPlace.Gallery an: CommandId nennt einen Befehl des Moduls, eine
+/// gesetzte Caption ersetzt dessen Text, die Beschreibung des Befehls steht
+/// unter dem Assistenten. Items macht daraus die Liste für die Galerie
+/// (Trennlinien, Einträge ohne Befehl und Doppelte fallen weg); Same sagt, ob
+/// sich die Liste geändert hat, damit die IDE-Schicht die Assistenten nur dann
+/// neu anmeldet. Die IDE kennt einen Assistenten an WizardId; beim Ausführen
+/// sucht die IDE-Schicht den Befehl über CommandIdOf neu (Regel 3).</remarks>
+unit Atlas.IDE.Base.Core.Generate.GalleryItems;
 
 interface
 

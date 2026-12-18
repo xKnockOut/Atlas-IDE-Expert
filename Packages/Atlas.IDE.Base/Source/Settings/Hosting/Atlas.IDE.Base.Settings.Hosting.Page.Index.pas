@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Index;
-
-// Reiter „Index“ (#492): Umfang, Kennzahlen, neu aufbauen und löschen über den Server (#874).
+﻿/// <summary>Reiter „Index“: Umfang, Kennzahlen, neu aufbauen und löschen über den Server.</summary>
+/// <remarks>
+/// Reiter „Index“ (#492): Umfang, Kennzahlen, neu aufbauen und löschen über den Server (#874).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Index;
 
 interface
 
@@ -24,14 +25,20 @@ type
     /// <summary>Ein Befehl des Index läuft; Antwort über IndexAnswered (#874).</summary>
     FIndexBusy: Boolean;
     FConfirmClear: TFunc<Boolean>;
+    /// <summary>Baut den Abschnitt des Symbolindex.</summary>
     procedure AddIndexSection;
+    /// <summary>Knopf: Kennzahlen auffrischen.</summary>
     procedure IndexRefreshClick(Sender: TObject);
+    /// <summary>Knopf: Index neu aufbauen.</summary>
     procedure IndexRebuildClick(Sender: TObject);
+    /// <summary>Knopf: Index nach Rückfrage löschen.</summary>
     procedure IndexClearClick(Sender: TObject);
+    /// <summary>Gibt die Knöpfe nach Ereignissen und laufendem Befehl frei.</summary>
     procedure UpdateIndexButtons;
     /// <summary>Startet ACommand und zeigt bis zur Antwort „Frage den Server …“ (#874).</summary>
     procedure StartIndexCommand(const ACommand: TProc);
   public
+    /// <summary>Baut den Reiter.</summary>
     procedure Build;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     /// <summary>Kennzahlen des Index neu holen und anzeigen (#492).</summary>
@@ -43,12 +50,15 @@ type
     function IndexBusy: Boolean;
     /// <summary>Zum Testen: Kennzahlen und Schaltflächen des Index.</summary>
     property IndexInfo: TLabel read FIndexInfo;
+    /// <summary>Knopf zum Neuaufbau.</summary>
     property IndexRebuild: TButton read FIndexRebuild;
+    /// <summary>Knopf zum Löschen.</summary>
     property IndexClear: TButton read FIndexClear;
     /// <summary>Kennzahlen im Hintergrund holen; den Text liefert IndexAnswered. nil = nicht verfügbar.</summary>
     property OnIndexMetrics: TProc read FOnIndexMetrics write FOnIndexMetrics;
     /// <summary>„Index neu aufbauen“ bzw. „Index löschen“ im Hintergrund; das Ergebnis liefert IndexAnswered.</summary>
     property OnIndexRebuild: TProc read FOnIndexRebuild write FOnIndexRebuild;
+    /// <summary>Löscht den Index.</summary>
     property OnIndexClear: TProc read FOnIndexClear write FOnIndexClear;
     /// <summary>Rückfrage vor dem Löschen; Standard: Dialog mit Ja/Nein.</summary>
     property ConfirmClear: TFunc<Boolean> read FConfirmClear write FConfirmClear;

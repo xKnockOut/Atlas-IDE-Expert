@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.Sections;
-
-// Abschnitte der Module auf der Optionsseite „Atlas“ (#1455): Jeder
-// IAtlasSettingsSectionProvider der Registry liefert einen eigenen Abschnitt, den der Teil in den Reiter seiner
-// Seite (x-page) bzw. seines Bereichs (x-area) baut (Bausteine über IAtlasSettingsSectionHost). Reiter, die erst für
-// Abschnitte entstehen, folgen der Reihenfolge des Katalogs. Geht ein Modul, schließt er seinen Abschnitt; seine
-// Werte bleiben erhalten. Registry und Anmeldung für ihre Änderungen kommen aus den Diensten der Shell
-// (TAtlasSettingsHost, die IDE legt die Seite selbst an); ohne Registry zeigt die Seite keine Abschnitte der Module.
+﻿/// <summary>Abschnitte der Module auf der Optionsseite „Atlas“, je Anbieter aus der Registry.</summary>
+/// <remarks>
+/// Abschnitte der Module auf der Optionsseite „Atlas“ (#1455): Jeder
+/// IAtlasSettingsSectionProvider der Registry liefert einen eigenen Abschnitt, den der Teil in den Reiter seiner
+/// Seite (x-page) bzw. seines Bereichs (x-area) baut (Bausteine über IAtlasSettingsSectionHost). Reiter, die erst für
+/// Abschnitte entstehen, folgen der Reihenfolge des Katalogs. Geht ein Modul, schließt er seinen Abschnitt; seine
+/// Werte bleiben erhalten. Registry und Anmeldung für ihre Änderungen kommen aus den Diensten der Shell
+/// (TAtlasSettingsHost, die IDE legt die Seite selbst an); ohne Registry zeigt die Seite keine Abschnitte der Module.
+/// </remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.Sections;
 
 interface
 
@@ -42,8 +44,11 @@ type
     function SheetOfArea(const AArea: string): Integer;
     /// <summary>Beschriftung eines neuen Reiters für AArea: Bereich aus dem Katalog, sonst Name der Seite.</summary>
     function AreaSheetCaption(const AArea: string): string;
+    /// <summary>Abschnitt von AProvider; nil, wenn das Anlegen scheitert.</summary>
     function CreateSection(const AProvider: IAtlasSettingsSectionProvider): IAtlasSettingsSection;
+    /// <summary>Fügt den Abschnitt ASection von AProvider in seinen Reiter oder Knoten ein.</summary>
     procedure AddBuilt(const AProvider: IAtlasSettingsSectionProvider; const ASection: IAtlasSettingsSection);
+    /// <summary>Bindet AControl der Art AKind an die Einstellung AName, mit Punkt.</summary>
     procedure AddBinding(const AName: string; AControl: TControl; AKind: TAtlasSettingsBindingKind;
       const AValues: TArray<string>);
     /// <summary>Name der Plugin-Einstellung zum Schlüssel AKey (x-key); EAtlasSettingsKey ohne.</summary>
@@ -51,12 +56,16 @@ type
     /// <summary>Eigenes Element AControl eines Abschnitts an AKeys (x-key): Punkt nur mit AMark, Zurücksetzen,
     /// Unterpunkt, Sperre und Sprungziel.</summary>
     procedure MarkOwn(AControl: TControl; const AKeys: TArray<string>; AMark: Boolean);
+    /// <summary>Werte der Abschnitte aus AStore, mit den Vorgaben.</summary>
     function Values(const AStore: IAtlasMemorySettingsStore): IAtlasSettingsValues;
     /// <summary>Abschnitte abgemeldeter Module schließen (Regel 3).</summary>
     procedure DropMissing;
+    /// <summary>Registry geändert: Abschnitte entfernter Anbieter schließen.</summary>
     procedure RegistryChanged(const AChange: TAtlasRegistryChange);
+    /// <summary>Schließt alle Abschnitte und kündigt die Beobachtung der Registry.</summary>
     procedure CloseAll;
   public
+    /// <summary>Teil der Seite APage.</summary>
     constructor Create(APage: TAtlasSettingsPageHost);
     destructor Destroy; override;
     /// <summary>Abschnitte der Module aus der Registry bauen und auf Abmeldungen hören.</summary>

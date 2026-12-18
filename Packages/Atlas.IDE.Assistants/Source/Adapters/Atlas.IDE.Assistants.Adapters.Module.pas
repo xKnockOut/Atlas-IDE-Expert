@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Assistants.Adapters.Module;
-
-// Modulklasse der KI-Assistenten (#1888): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Assistants.Shell.Composition) über den Scope des Moduls bereitstellt: die Befehle „Pause für
-// KI-Assistenten“ (#1906), „Auswahl an den Assistenten“ (#2377) und „KI-Protokoll“ (#2049), den Eintrag im
-// Kontextmenü des Editors, die Taste, Einstellungen und Thema an die laufenden Teile und den letzten Build für den
-// IDE-Zustand (#2050). Die Teile der Feature-Tabelle baut die Composition; sie reicht den Zugriff darauf und die
-// Texte der Befehle als TAtlasAssistantsModuleHooks herein. Die Modulklasse kennt keine Unit der Features.
+﻿/// <summary>Modulklasse der KI-Assistenten: Befehle, Menü, Taste, Einstellungen und Thema.</summary>
+/// <remarks>
+/// Modulklasse der KI-Assistenten (#1888): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Assistants.Shell.Composition) über den Scope des Moduls bereitstellt: die Befehle „Pause für
+/// KI-Assistenten“ (#1906), „Auswahl an den Assistenten“ (#2377) und „KI-Protokoll“ (#2049), den Eintrag im
+/// Kontextmenü des Editors, die Taste, Einstellungen und Thema an die laufenden Teile und den letzten Build für den
+/// IDE-Zustand (#2050). Die Teile der Feature-Tabelle baut die Composition; sie reicht den Zugriff darauf und die
+/// Texte der Befehle als TAtlasAssistantsModuleHooks herein. Die Modulklasse kennt keine Unit der Features.</remarks>
+unit Atlas.IDE.Assistants.Adapters.Module;
 
 interface
 
@@ -58,16 +59,23 @@ type
     FName: string;
     FActive: Boolean;
     FHooks: TAtlasAssistantsModuleHooks;
+    /// <summary>Beschriftung des Befehls „Pause für KI-Assistenten“ nach dem Stand der Pause.</summary>
     function PauseCaption: string;
   public
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
     /// </summary>
     constructor Create(const AName: string; const AHooks: TAtlasAssistantsModuleHooks);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
     /// <summary>Befehl „Pause für KI-Assistenten“ (#1906).</summary>
     function Commands: TArray<TAtlasModuleCommand>;
@@ -75,6 +83,7 @@ type
     function MenuEntries: TArray<TAtlasMenuEntry>;
     /// <summary>Taste für „Auswahl an den Assistenten“ (#2377).</summary>
     function Keys: TArray<TAtlasModuleKey>;
+    /// <inheritdoc/>
     procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict);
   end;

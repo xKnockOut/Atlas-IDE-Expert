@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Rules.Adapters.Module;
-
-// Modulklasse der Prüfregeln (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Rules.Shell.Composition) über den Scope des Moduls bereitstellt:
-// - Befehle (Palette): Baseline des Projekts aktualisieren (#97), Compilermeldungen in die Baseline (#530),
-//   Eigenschaftsregeln anwenden (#309), den Assistenten „Eigene Prüfregel“ (#1821), auch in Datei › Neu ›
-//   Weitere, und „Regel daraus …“ (#2609), auch im Kontextmenü des Editors,
-// - das Aktualisieren der Baseline (IAtlasBaselineSource) für die Einrichtung der Willkommensseite (#759),
-// - übernommene Einstellungen an die Marke „Wer gibt das frei?“ (#1877); die Marke selbst startet die
-//   Composition als Teil der Feature-Tabelle,
-// - das IDE-Thema für das Fenster „Atlas-Baseline“ (#2606).
-// Befehle, Menüeinträge, Aktualisieren der Baseline, Übernehmen der Einstellungen und das Thema reicht die Shell
-// (Atlas.IDE.Rules.Shell.Commands, .Composition) als Methodenreferenzen im Konstruktor; die Modulklasse kennt
-// keine Unit eines Features.
+﻿/// <summary>Modulklasse der Prüfregeln: Befehle, Menüeinträge, Baseline, Einstellungen und Thema.</summary>
+/// <remarks>
+/// Modulklasse der Prüfregeln (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Rules.Shell.Composition) über den Scope des Moduls bereitstellt:
+/// - Befehle (Palette): Baseline des Projekts aktualisieren (#97), Compilermeldungen in die Baseline (#530),
+///   Eigenschaftsregeln anwenden (#309), den Assistenten „Eigene Prüfregel“ (#1821), auch in Datei › Neu ›
+///   Weitere, und „Regel daraus …“ (#2609), auch im Kontextmenü des Editors,
+/// - das Aktualisieren der Baseline (IAtlasBaselineSource) für die Einrichtung der Willkommensseite (#759),
+/// - übernommene Einstellungen an die Marke „Wer gibt das frei?“ (#1877); die Marke selbst startet die
+///   Composition als Teil der Feature-Tabelle,
+/// - das IDE-Thema für das Fenster „Atlas-Baseline“ (#2606).
+/// Befehle, Menüeinträge, Aktualisieren der Baseline, Übernehmen der Einstellungen und das Thema reicht die Shell
+/// (Atlas.IDE.Rules.Shell.Commands, .Composition) als Methodenreferenzen im Konstruktor; die Modulklasse kennt
+/// keine Unit eines Features.</remarks>
+unit Atlas.IDE.Rules.Adapters.Module;
 
 interface
 
@@ -50,14 +51,23 @@ type
     constructor Create(const AName: string; const ACommands: TFunc<TArray<TAtlasModuleCommand>>;
       const AMenu: TFunc<TArray<TAtlasMenuEntry>>; const AStartUpdate: TAtlasRulesBaselineStart;
       const AApplySettings, AThemeChanged: TProc);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     function StartUpdate(const AProject: string; const ADone: TAtlasBaselineUpdateDone): string;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
   end;
 

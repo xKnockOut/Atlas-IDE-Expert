@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Assistants.Access.BuildInbox;
-
-// Builds für KI-Assistenten über die IDE (#261, MCP-Werkzeug build_project), ohne
-// Open Tools API. Ohne Kommandozeilen-Compiler (Starter Edition) baut das
-// Plugin selbst über IOTAProjectBuilder (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner). Der
-// MCP-Server legt den Auftrag in den Eingang des Plugins:
-//   %LOCALAPPDATA%\Atlas\ide-builds\<pid>\<id>.json
-//   {"project": Pfad der .dproj, "mode": "make"|"build"|"check",
-//    "configuration": "", "platform": "",          ('' = wie in der IDE)
-//    "client": Name des MCP-Clients, "session": Sitzung des MCP-Prozesses}  (#2616, fehlen bei älteren Servern)
-// Das Plugin übernimmt ihn durch Umbenennen in <id>.taken (wer das Umbenennen
-// gewinnt, hat ihn; sonst zieht der MCP-Server ihn nach seiner Frist zurück)
-// und antwortet mit <id>.result.json:
-//   {"ok": true, "build": {project, kind, configuration, platform, success,
-//    durationMs, finishedAt, requestedBy: "mcp", messages[]}}
-//   {"ok": false, "reason": "…"}
-// "build" hat das Format der build-*.json des Servers (get_last_build);
-// Zeilen und Spalten sind 1-basiert, Info-Meldungen bleiben weg.
-// Gegenstück im MCP-Server: Mcp.IdeBuilds. Die Gründe einer
-// Ablehnung kommen in der Sprache der Oberfläche als TAtlasBuildInboxTexts
-// herein (#1458; Core kennt die Texttabellen nicht).
-// Finden, Übernehmen und Antworten teilt er mit dem anderen Eingang
-// (TAtlasFileInbox in Atlas.IDE.Assistants.Access.Inbox).
+﻿/// <summary>Protokoll des Eingangs für Builds von KI-Assistenten (MCP-Werkzeug build_project), ohne Open Tools
+/// API.</summary>
+/// <remarks>
+/// Builds für KI-Assistenten über die IDE (#261, MCP-Werkzeug build_project), ohne
+/// Open Tools API. Ohne Kommandozeilen-Compiler (Starter Edition) baut das
+/// Plugin selbst über IOTAProjectBuilder (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner). Der
+/// MCP-Server legt den Auftrag in den Eingang des Plugins:
+///   %LOCALAPPDATA%\Atlas\ide-builds\&lt;pid&gt;\&lt;id&gt;.json
+///   {"project": Pfad der .dproj, "mode": "make"|"build"|"check",
+///    "configuration": "", "platform": "",          ('' = wie in der IDE)
+///    "client": Name des MCP-Clients, "session": Sitzung des MCP-Prozesses}  (#2616, fehlen bei älteren Servern)
+/// Das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken (wer das Umbenennen
+/// gewinnt, hat ihn; sonst zieht der MCP-Server ihn nach seiner Frist zurück)
+/// und antwortet mit &lt;id&gt;.result.json:
+///   {"ok": true, "build": {project, kind, configuration, platform, success,
+///    durationMs, finishedAt, requestedBy: "mcp", messages[]}}
+///   {"ok": false, "reason": "…"}
+/// "build" hat das Format der build-*.json des Servers (get_last_build);
+/// Zeilen und Spalten sind 1-basiert, Info-Meldungen bleiben weg.
+/// Gegenstück im MCP-Server: Mcp.IdeBuilds. Die Gründe einer
+/// Ablehnung kommen in der Sprache der Oberfläche als TAtlasBuildInboxTexts
+/// herein (#1458; Core kennt die Texttabellen nicht).
+/// Finden, Übernehmen und Antworten teilt er mit dem anderen Eingang
+/// (TAtlasFileInbox in Atlas.IDE.Assistants.Access.Inbox).</remarks>
+unit Atlas.IDE.Assistants.Access.BuildInbox;
 
 interface
 

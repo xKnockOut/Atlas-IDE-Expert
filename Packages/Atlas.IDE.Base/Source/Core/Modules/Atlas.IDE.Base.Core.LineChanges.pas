@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Core.LineChanges;
-
-// Zugang von Base und den Modulen zu den Änderungsmarken und der Zeilenhistorie
-// (#507, #1905), Vertrag in Atlas.IDE.Base.Foundation.LineChanges: Das Modul
-// Versionsverwaltung meldet sein IAtlasLineChanges mit Bind an (Bind(nil) beim
-// Stoppen); ohne Modul antwortet ein Null-Objekt. Der Tracker legt seine Haken
-// der Zeilenhistorie mit SetBlameHooks ab (Default beim Stoppen, Regel 3). Alle
-// Aufrufe im Hauptthread.
+﻿/// <summary>Zugang von Base und den Modulen zu den Änderungsmarken und der Zeilenhistorie; ohne Modul ein
+/// Null-Objekt.</summary>
+/// <remarks>
+/// Zugang von Base und den Modulen zu den Änderungsmarken und der Zeilenhistorie
+/// (#507, #1905), Vertrag in Atlas.IDE.Base.Foundation.LineChanges: Das Modul
+/// Versionsverwaltung meldet sein IAtlasLineChanges mit Bind an (Bind(nil) beim
+/// Stoppen); ohne Modul antwortet ein Null-Objekt. Der Tracker legt seine Haken
+/// der Zeilenhistorie mit SetBlameHooks ab (Default beim Stoppen, Regel 3). Alle
+/// Aufrufe im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Core.LineChanges;
 
 interface
 
@@ -20,27 +22,37 @@ type
     FMarks: IAtlasLineChanges;
     FHooks: TAtlasBlameHooks;
   public
+    /// <summary>Vergisst Marken und Haken beim Entladen.</summary>
     class destructor Destroy;
     /// <summary>Das Modul meldet seine Marken an (nil beim Stoppen).</summary>
     class procedure Bind(const AMarks: IAtlasLineChanges); static;
     /// <summary>Angemeldete Marken oder ein Null-Objekt (keine Marken, keine Wirkung).</summary>
     class function Current: IAtlasLineChanges; static;
+    /// <summary>True, wenn ein Modul seine Marken angemeldet hat.</summary>
     class function Available: Boolean; static;
     /// <summary>Haken des Trackers ablegen bzw. mit Default(TAtlasBlameHooks) entfernen; meldet es den Marken.
     /// </summary>
     class procedure SetBlameHooks(const AHooks: TAtlasBlameHooks); static;
+    /// <summary>Abgelegte Haken des Trackers; leer ohne.</summary>
     class function BlameHooks: TAtlasBlameHooks; static;
   end;
 
   /// <summary>Antwort ohne Modul: nichts eingeschaltet, nichts zu zeigen.</summary>
   TAtlasNullLineChanges = class(TInterfacedObject, IAtlasLineChanges)
   public
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     procedure GoToChange(AForward: Boolean);
+    /// <inheritdoc/>
     function Snapshot(const AFileName: string; out AChanges: TAtlasLineChangeList; out ALineCount: Integer): Boolean;
+    /// <inheritdoc/>
     function BlameAt(AWnd: THandle; AX, AY: Integer; out ACommit: TAtlasBlameCommit): Boolean;
+    /// <inheritdoc/>
     procedure RefreshBlameTip;
+    /// <inheritdoc/>
     procedure HideBlameTip;
+    /// <inheritdoc/>
     procedure BlameHooksChanged;
   end;
 

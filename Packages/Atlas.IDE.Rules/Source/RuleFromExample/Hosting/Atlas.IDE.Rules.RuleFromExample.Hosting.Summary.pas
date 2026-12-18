@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Rules.RuleFromExample.Hosting.Summary;
-
-// Text des Dialogs „Regel aus Beispiel“ (#2609), ohne VCL: die Zeile mit der Trefferzahl zum Stand des Probelaufs
-// (läuft, Ergebnis, kein Projekt, Fehler), Beschriftung einer Stelle, Art und Schweregrad als Auswahl, der Hinweis bei
-// Überladungen und wohin der Eintrag geht. Der Dialog (Atlas.IDE.Rules.RuleFromExample.Hosting.Dialog) zeigt nur,
-// was hier steht.
+﻿/// <summary>Text des Dialogs „Regel aus Beispiel“ ohne VCL: Trefferzeile, Stellen, Auswahlen und Hinweise.</summary>
+/// <remarks>
+/// Text des Dialogs „Regel aus Beispiel“ (#2609), ohne VCL: die Zeile mit der Trefferzahl zum Stand des Probelaufs
+/// (läuft, Ergebnis, kein Projekt, Fehler), Beschriftung einer Stelle, Art und Schweregrad als Auswahl, der Hinweis bei
+/// Überladungen und wohin der Eintrag geht. Der Dialog (Atlas.IDE.Rules.RuleFromExample.Hosting.Dialog) zeigt nur,
+/// was hier steht.</remarks>
+unit Atlas.IDE.Rules.RuleFromExample.Hosting.Summary;
 
 interface
 

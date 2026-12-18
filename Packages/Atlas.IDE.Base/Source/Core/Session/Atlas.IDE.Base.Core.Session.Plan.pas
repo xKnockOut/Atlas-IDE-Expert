@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Core.Session.Plan;
-
-// Entscheidungen des Code Insight-Managers (Atlas.IDE.Base.Shell.Session.Manager und .Session), ohne Open Tools API:
-// welche Zeichen die Code Insight auslösen, welche Dateien Atlas übernimmt, ob der Server geprüft oder gestartet
-// wird, ob ein Start ein Neustart nach Absturz ist und in welcher Reihenfolge die Projekte der Gruppe an den Server
-// gehen.
+﻿/// <summary>Entscheidungen des Code-Insight-Managers ohne Open Tools API: Auslöser, Dateien und Start des
+/// Servers.</summary>
+/// <remarks>
+/// Entscheidungen des Code Insight-Managers (Atlas.IDE.Base.Shell.Session.Manager und .Session), ohne Open Tools API:
+/// welche Zeichen die Code Insight auslösen, welche Dateien Atlas übernimmt, ob der Server geprüft oder gestartet
+/// wird, ob ein Start ein Neustart nach Absturz ist und in welcher Reihenfolge die Projekte der Gruppe an den Server
+/// gehen.</remarks>
+unit Atlas.IDE.Base.Core.Session.Plan;
 
 {$SCOPEDENUMS ON}
 

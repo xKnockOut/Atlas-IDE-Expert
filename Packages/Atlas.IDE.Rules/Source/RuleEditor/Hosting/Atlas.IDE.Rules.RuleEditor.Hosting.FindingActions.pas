@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions;
-
-// Regel-Aktionen am Befund im Modul Prüfregeln (#909, #1755). Base fragt laufende Module nach
-// IAtlasRuleActions (Atlas.IDE.Base.Foundation.Rules), aus dem Fenster
-// „Atlas-Prüfung“, dem Befund-Hover und dem Serverfenster:
-// - „Regel einstellen…“ öffnet den Dialog der Projekt-Einstellungen (ohne
-//   Projekt den der globalen) im Knoten der Gruppe der Regel (Regel-Editor des Moduls).
-// - „Für diese Zeile unterdrücken“ springt zum Befund (außer er steht schon im
-//   oberen Editor) und wendet die Code-Aktion rule.suppressLine des Servers an.
-// - „Regel abschalten“ schreibt rules.<id> = "off" in atlas.json des Projekts
-//   bzw. ohne Projekt in die globale Datei; hat die Regel Optionen, nur
-//   "severity". Kommentare und andere Schlüssel bleiben.
-// Dateien, Dialog, Code-Aktionen und Meldungsansicht von Base reicht die Shell als TAtlasRuleActionServices herein,
-// die Regeltabelle als IAtlasRuleTable. Nur im Hauptthread.
+﻿/// <summary>Regel-Aktionen am Befund im Modul Prüfregeln: Regel einstellen, für eine Zeile unterdrücken,
+/// abschalten.</summary>
+/// <remarks>
+/// Regel-Aktionen am Befund im Modul Prüfregeln (#909, #1755). Base fragt laufende Module nach
+/// IAtlasRuleActions (Atlas.IDE.Base.Foundation.Rules), aus dem Fenster
+/// „Atlas-Prüfung“, dem Befund-Hover und dem Serverfenster:
+/// - „Regel einstellen…“ öffnet den Dialog der Projekt-Einstellungen (ohne
+///   Projekt den der globalen) im Knoten der Gruppe der Regel (Regel-Editor des Moduls).
+/// - „Für diese Zeile unterdrücken“ springt zum Befund (außer er steht schon im
+///   oberen Editor) und wendet die Code-Aktion rule.suppressLine des Servers an.
+/// - „Regel abschalten“ schreibt rules.&lt;id&gt; = "off" in atlas.json des Projekts
+///   bzw. ohne Projekt in die globale Datei; hat die Regel Optionen, nur
+///   "severity". Kommentare und andere Schlüssel bleiben.
+/// Dateien, Dialog, Code-Aktionen und Meldungsansicht von Base reicht die Shell als TAtlasRuleActionServices herein,
+/// die Regeltabelle als IAtlasRuleTable. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Rules.RuleEditor.Hosting.FindingActions;
 
 interface
 
@@ -52,9 +54,13 @@ type
     /// ist oder AWrite scheitert.</summary>
     function DisableIn(const AFile, AFileRules, ARule: string; const AWrite: TAtlasRuleSettingsWrite): Boolean;
   public
+    /// <summary>Aktionen mit der Logik der Regeltabelle ATable und den Diensten AServices.</summary>
     constructor Create(const ATable: IAtlasRuleTable; const AServices: TAtlasRuleActionServices);
+    /// <inheritdoc/>
     procedure Configure(const ARule: string);
+    /// <inheritdoc/>
     procedure Suppress(const APlace: TAtlasRuleFindingPlace);
+    /// <inheritdoc/>
     procedure Disable(const ARule: string);
   end;
 

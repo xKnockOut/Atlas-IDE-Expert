@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.QuickToggles;
-
-// Schnellschalter für Atlas-Funktionen (#604) in der IDE:
-// - Fenster TAtlasQuickToggleWindow über dem Atlas-Statusfeld (Rechtsklick
-//   auf das Feld) oder über das Tastenkürzel (Vorgabe Strg+Umschalt+Alt+A,
-//   änderbar auf der Seite „Tastenkonflikte“, #494).
-// - In der Befehlspalette je Schalter „Atlas: … ein/aus“, dazu „Alles aus
-//   für diese Sitzung“ und „Schnellschalter öffnen“.
-// - Ein Schalter schreibt dieselbe globale Einstellung wie die Optionsseite
-//   (Registry) und wirkt sofort. Setzt atlas.json des aktiven Projekts den
-//   Wert, fragt Atlas, ob die Änderung nur für diese Sitzung oder im Projekt
-//   gelten soll.
-// - „Alles aus für diese Sitzung“ schaltet alle Zeichnungen (x-drawing) ab,
-//   ohne die gespeicherten Einstellungen zu ändern; der nächste Klick stellt
-//   sie wieder her.
+﻿/// <summary>Schnellschalter für Atlas-Funktionen in der IDE: Fenster über dem Statusfeld oder per Taste.</summary>
+/// <remarks>
+/// Schnellschalter für Atlas-Funktionen (#604) in der IDE:
+/// - Fenster TAtlasQuickToggleWindow über dem Atlas-Statusfeld (Rechtsklick
+///   auf das Feld) oder über das Tastenkürzel (Vorgabe Strg+Umschalt+Alt+A,
+///   änderbar auf der Seite „Tastenkonflikte“, #494).
+/// - In der Befehlspalette je Schalter „Atlas: … ein/aus“, dazu „Alles aus
+///   für diese Sitzung“ und „Schnellschalter öffnen“.
+/// - Ein Schalter schreibt dieselbe globale Einstellung wie die Optionsseite
+///   (Registry) und wirkt sofort. Setzt atlas.json des aktiven Projekts den
+///   Wert, fragt Atlas, ob die Änderung nur für diese Sitzung oder im Projekt
+///   gelten soll.
+/// - „Alles aus für diese Sitzung“ schaltet alle Zeichnungen (x-drawing) ab,
+///   ohne die gespeicherten Einstellungen zu ändern; der nächste Klick stellt
+///   sie wieder her.</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.QuickToggles;
 
 interface
 
@@ -33,8 +34,11 @@ type
   private
     FKey: IAtlasKeyBinding;
     FOnAnchor: TFunc<TPoint>;
+    /// <summary>Frischt die Zeilen im offenen Fenster auf.</summary>
     procedure Refresh;
+    /// <summary>Schalter übernommen: Struktur der IDE abgleichen und neu zeichnen.</summary>
     class procedure Applied; static;
+    /// <summary>Fragt, ob der Schalter AItem für die Sitzung oder dauerhaft gilt; False bei Abbruch.</summary>
     class function AskTarget(const AItem: TAtlasQuickToggleItem; out ATarget: TAtlasToggleTarget): Boolean; static;
     /// <summary>Schalter AToggles mit Zustand (liest atlas.json des aktiven Projekts).</summary>
     class function ItemsOf(const AToggles: TArray<TAtlasQuickToggle>): TArray<TAtlasQuickToggleItem>; static;
@@ -45,6 +49,7 @@ type
     class function Items: TArray<TAtlasQuickToggleItem>; static;
     /// <summary>Schalter AKey umschalten (Palette, Menü Atlas); bei Projektwert mit Nachfrage.</summary>
     class procedure Switch(const AKey: string); static;
+    /// <summary>Schaltet AItem um, für die Sitzung oder dauerhaft.</summary>
     class procedure SwitchItem(const AItem: TAtlasQuickToggleItem); static;
     /// <summary>„Alles aus für diese Sitzung“ bzw. wieder an.</summary>
     class procedure ToggleAllOff; static;

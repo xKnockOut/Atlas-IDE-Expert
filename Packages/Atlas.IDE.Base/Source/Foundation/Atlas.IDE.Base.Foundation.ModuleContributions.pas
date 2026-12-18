@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Foundation.ModuleContributions;
-
-// Beiträge der Module für Features von Base (#1455, #3093): Befehle, Menüeinträge, Tasten und Hörer laufender Module,
-// bei jeder Frage neu aus der Registry. Hosted-Features von Base sehen nur die Foundation und erreichen die
-// Beiträge deshalb über diesen Vertrag; Base stellt ihn ab der Unit-Initialisierung bereit
-// (Atlas.IDE.Base.Adapters.ModuleContributions). Nur Interfaces, kein Code.
+﻿/// <summary>Beiträge der Module für Features von Base, bei jeder Frage neu aus der Registry.</summary>
+/// <remarks>
+/// Beiträge der Module für Features von Base (#1455, #3093): Befehle, Menüeinträge, Tasten und Hörer laufender Module,
+/// bei jeder Frage neu aus der Registry. Hosted-Features von Base sehen nur die Foundation und erreichen die
+/// Beiträge deshalb über diesen Vertrag; Base stellt ihn ab der Unit-Initialisierung bereit
+/// (Atlas.IDE.Base.Adapters.ModuleContributions). Nur Interfaces, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.ModuleContributions;
 
 interface
 

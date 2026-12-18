@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Access.DebugGate;
-
-// Debuggen für KI-Assistenten (#1874): Wer darf was, ohne Open Tools API. TAtlasDebugGate führt die Sitzung des
-// KI-Assistenten im Eingang des Plugins:
-//   - Pause für KI: Solange sie gilt, lehnt der Eingang jeden Auftrag ab; „Fortsetzen“ hebt sie auf.
-//   - Eigene Sitzung: Startet der Assistent ein Programm (debug_start), gehört die Sitzung ihm, bis der Debugger
-//     endet oder der Benutzer sie mit „Übernehmen“ an sich nimmt. Debuggt der Benutzer selbst, lehnt der Eingang
-//     jeden Auftrag ab, außer debug.mcp.attach ist an.
-//   - Rechte: Ausdrücke mit Aufrufen nur mit debug.mcp.sideEffects, Zuweisungen (Werte ändern) nur mit
-//     debug.mcp.modify; sonst Ablehnung mit Grund, damit der Assistent den Benutzer fragen kann.
-//   - Zähler für die Leiste: Schritte (debug_step, debug_continue) und das zuletzt benutzte Werkzeug.
-// TAtlasDebugWait entscheidet, wann ein Start, Weiterlaufen oder Schritt beantwortet wird: bei einem neuen Halt, am
-// Ende des Programms oder nach waitSeconds. Zeit und Zustand kommen vom Aufrufer.
+﻿/// <summary>Debuggen für KI-Assistenten: wer was darf (Pause, eigene Sitzung, Rechte), ohne Open Tools API.</summary>
+/// <remarks>
+/// Debuggen für KI-Assistenten (#1874): Wer darf was, ohne Open Tools API. TAtlasDebugGate führt die Sitzung des
+/// KI-Assistenten im Eingang des Plugins:
+///   - Pause für KI: Solange sie gilt, lehnt der Eingang jeden Auftrag ab; „Fortsetzen“ hebt sie auf.
+///   - Eigene Sitzung: Startet der Assistent ein Programm (debug_start), gehört die Sitzung ihm, bis der Debugger
+///     endet oder der Benutzer sie mit „Übernehmen“ an sich nimmt. Debuggt der Benutzer selbst, lehnt der Eingang
+///     jeden Auftrag ab, außer debug.mcp.attach ist an.
+///   - Rechte: Ausdrücke mit Aufrufen nur mit debug.mcp.sideEffects, Zuweisungen (Werte ändern) nur mit
+///     debug.mcp.modify; sonst Ablehnung mit Grund, damit der Assistent den Benutzer fragen kann.
+///   - Zähler für die Leiste: Schritte (debug_step, debug_continue) und das zuletzt benutzte Werkzeug.
+/// TAtlasDebugWait entscheidet, wann ein Start, Weiterlaufen oder Schritt beantwortet wird: bei einem neuen Halt, am
+/// Ende des Programms oder nach waitSeconds. Zeit und Zustand kommen vom Aufrufer.</remarks>
+unit Atlas.IDE.Assistants.Access.DebugGate;
 
 interface
 
@@ -29,6 +30,7 @@ type
     SideEffects: Boolean;
     Modify: Boolean;
     Attach: Boolean;
+    /// <summary>Rechte aus den drei Schaltern: Nebenwirkungen, Ändern von Werten, Anhängen an Prozesse.</summary>
     class function Make(ASideEffects, AModify, AAttach: Boolean): TAtlasDebugRights; static;
   end;
 
@@ -77,12 +79,17 @@ type
     /// <summary>Leiste im Editor zeigen? Mit ABanner (debug.mcp.banner), solange der Assistent eine Sitzung steuert
     /// oder „Pause für KI“ gilt (sonst fände der Benutzer „Fortsetzen“ nicht).</summary>
     function BarShown(ABanner: Boolean): Boolean;
+    /// <summary>Pause für KI: Solange True, lehnt der Eingang jeden Auftrag ab.</summary>
     property Paused: Boolean read FPaused;
     /// <summary>Der Assistent steuert gerade ein von ihm gestartetes Programm.</summary>
     property Own: Boolean read FOwn;
+    /// <summary>Kennung der Debug-Sitzung des Assistenten; '' = keine eigene Sitzung.</summary>
     property Session: string read FSession;
+    /// <summary>Name des Clients, der die Sitzung führt.</summary>
     property Client: string read FClient;
+    /// <summary>Name des zuletzt aufgerufenen Debug-Werkzeugs.</summary>
     property LastTool: string read FLastTool;
+    /// <summary>Anzahl der Schritte in der laufenden Sitzung.</summary>
     property Steps: Integer read FSteps;
   end;
 

@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Base.Core.Compile.CheckOnSave;
-
-// Compilerprüfung im Hintergrund nach dem Speichern (#548). Speichern einer
-// Unit des aktiven Projekts (erkannt über den Reloader, #536) merkt eine
-// Syntaxprüfung vor (TAtlasCheckOnSave); fällig startet sie über
-// IOTAProjectBuilder.BuildProject(cmOTACheck). Die Meldungen liest danach der
-// Reiter-Leser aus #528. Während der eigenen Prüfung gelten die
-// Compile-Ereignisse als Hintergrund (#527); Builds des Benutzers sperren die
-// Prüfung. Der Compiler läuft im Hauptthread; die Prüfung meldet sich beim
-// Einfrier-Wächter als Atlas-Aktion an (#501).
-// Der Zeitgeber läuft auch in der Nachrichtenschleife eines laufenden Builds
-// (Fortschrittsdialog). Ein Compileraufruf von dort aus träfe den laufenden
-// Compiler (interne Fehler F2084, GPF C0000029). Darum startet die Prüfung
-// nur, wenn Gruppe und Projekte gemeldet fertig sind, die Ruhezeit danach
-// vorbei ist und weder der Fortschrittsdialog noch ein anderer modaler
-// Dialog offen ist.
-// Vorab in RAD Studio 13 geprüft: Die Syntaxprüfung schreibt keine .exe und
-// keine .dcu (nur die .res des Ressourcencompilers), Mini-Projekt ~0,9 s.
-// Schlägt sie fehl, wartet der Fortschrittsdialog der IDE auf OK; nur während
-// der eigenen Prüfung drückt Atlas dort OK (nie Abbrechen, nie fremde Dialoge).
-// Strg+Alt+F9 prüft von Hand, auch wenn die Automatik abgeschaltet ist.
+﻿/// <summary>Compilerprüfung im Hintergrund nach dem Speichern einer Unit des aktiven Projekts.</summary>
+/// <remarks>
+/// Compilerprüfung im Hintergrund nach dem Speichern (#548). Speichern einer
+/// Unit des aktiven Projekts (erkannt über den Reloader, #536) merkt eine
+/// Syntaxprüfung vor (TAtlasCheckOnSave); fällig startet sie über
+/// IOTAProjectBuilder.BuildProject(cmOTACheck). Die Meldungen liest danach der
+/// Reiter-Leser aus #528. Während der eigenen Prüfung gelten die
+/// Compile-Ereignisse als Hintergrund (#527); Builds des Benutzers sperren die
+/// Prüfung. Der Compiler läuft im Hauptthread; die Prüfung meldet sich beim
+/// Einfrier-Wächter als Atlas-Aktion an (#501).
+/// Der Zeitgeber läuft auch in der Nachrichtenschleife eines laufenden Builds
+/// (Fortschrittsdialog). Ein Compileraufruf von dort aus träfe den laufenden
+/// Compiler (interne Fehler F2084, GPF C0000029). Darum startet die Prüfung
+/// nur, wenn Gruppe und Projekte gemeldet fertig sind, die Ruhezeit danach
+/// vorbei ist und weder der Fortschrittsdialog noch ein anderer modaler
+/// Dialog offen ist.
+/// Vorab in RAD Studio 13 geprüft: Die Syntaxprüfung schreibt keine .exe und
+/// keine .dcu (nur die .res des Ressourcencompilers), Mini-Projekt ~0,9 s.
+/// Schlägt sie fehl, wartet der Fortschrittsdialog der IDE auf OK; nur während
+/// der eigenen Prüfung drückt Atlas dort OK (nie Abbrechen, nie fremde Dialoge).
+/// Strg+Alt+F9 prüft von Hand, auch wenn die Automatik abgeschaltet ist.</remarks>
+unit Atlas.IDE.Base.Core.Compile.CheckOnSave;
 
 interface
 
@@ -61,11 +62,16 @@ type
     TBinding = class(TNotifierObject, IOTAKeyboardBinding)
     private
       FOwner: TAtlasIdeCheckOnSave;
+      /// <summary>Taste „Jetzt prüfen“: merkt die Prüfung vor; der Zeitgeber startet sie.</summary>
       procedure Check(const AContext: IOTAKeyContext; AKeyCode: TShortCut; var AResult: TKeyBindingResult);
     public
+      /// <summary>Art der Bindung für die IDE: teilweise, sie ergänzt die bestehende Belegung.</summary>
       function GetBindingType: TBindingType;
+      /// <summary>Anzeigename der Bindung in der IDE.</summary>
       function GetDisplayName: string;
+      /// <summary>Eindeutiger Name der Bindung in der IDE.</summary>
       function GetName: string;
+      /// <summary>Meldet die Taste „Jetzt prüfen“ bei der IDE an; ohne Taste nichts.</summary>
       procedure BindKeyboard(const BindingServices: IOTAKeyBindingServices);
     end;
   private
@@ -82,8 +88,12 @@ type
     FBindingIndex: Integer;
     FKey: Word;
     FKeys: TAtlasCheckOnSaveKeys;
+    /// <summary>Takt des Zeitgebers: startet eine fällige Prüfung; läuft auch in der modalen Schleife des
+    /// Compilers.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Prüft das Projekt AProject über die IDE; AManual bei Aufruf per Taste.</summary>
     procedure Run(const AProject: string; AManual: Boolean);
+    /// <summary>True, solange ein Prozess debuggt wird.</summary>
     class function Debugging: Boolean; static;
   public
     /// <summary>AEvents gehört dem Aufrufer und muss länger leben; der Wächter wird dort angemeldet.</summary>

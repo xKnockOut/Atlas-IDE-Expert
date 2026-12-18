@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Assistants.Access.LinkFrames;
-
-// Assistenten-Kopplung (#2377), Transport ohne Sockets: Handschlag und Rahmen von WebSocket (RFC 6455), wie sie
-// ein verbundener Kommandozeilen-Assistent spricht. Die IDE liest Bytes vom Socket und gibt sie hier hinein;
-// heraus kommen fertige Textnachrichten, Antworten auf Ping und das Ende der Verbindung. Ohne Threads, Sockets und
-// Open Tools API, damit alles ohne IDE testbar ist (Atlas.IDE.Assistants.Access.LinkServer ist der Adapter).
-// - TAtlasLinkHandshake: GET-Anfrage mit Upgrade lesen, Token im Kopf prüfen, Antwort 101 bzw. Ablehnung bauen.
-// - TAtlasLinkReader: Rahmen des Clients (immer maskiert) zerlegen, Fortsetzungen zusammensetzen, Ping, Close.
-// - TAtlasLinkWriter: Rahmen des Servers (nie maskiert) für Text, Pong und Close.
+﻿/// <summary>Assistenten-Kopplung, Transport ohne Sockets: Handschlag und Rahmen von WebSocket (RFC 6455).</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377), Transport ohne Sockets: Handschlag und Rahmen von WebSocket (RFC 6455), wie sie
+/// ein verbundener Kommandozeilen-Assistent spricht. Die IDE liest Bytes vom Socket und gibt sie hier hinein;
+/// heraus kommen fertige Textnachrichten, Antworten auf Ping und das Ende der Verbindung. Ohne Threads, Sockets und
+/// Open Tools API, damit alles ohne IDE testbar ist (Atlas.IDE.Assistants.Access.LinkServer ist der Adapter).
+/// - TAtlasLinkHandshake: GET-Anfrage mit Upgrade lesen, Token im Kopf prüfen, Antwort 101 bzw. Ablehnung bauen.
+/// - TAtlasLinkReader: Rahmen des Clients (immer maskiert) zerlegen, Fortsetzungen zusammensetzen, Ping, Close.
+/// - TAtlasLinkWriter: Rahmen des Servers (nie maskiert) für Text, Pong und Close.</remarks>
+unit Atlas.IDE.Assistants.Access.LinkFrames;
 
 interface
 
@@ -85,10 +86,17 @@ type
     FInMessage: Boolean;
     FMessageIsText: Boolean;
     FDone: Boolean;
+    /// <summary>Lesen beenden und ein Ereignis „Fehler“ mit Grund AReason liefern.</summary>
     function Fail(const AReason: string): TAtlasLinkEvent;
+    /// <summary>Die ersten ABytes Bytes aus dem Puffer entfernen.</summary>
     procedure Consume(ABytes: Integer);
+    /// <summary>Nutzdaten APayload an die laufende Nachricht anhängen.</summary>
     procedure AppendMessage(const APayload: TBytes);
+    /// <summary>Ereignis zu einem Datenrahmen: Teil einer Nachricht sammeln oder die fertige Nachricht liefern; Fehler
+    /// bei falscher Fortsetzung.</summary>
     function DataEvent(AOpcode: Byte; AFin: Boolean; const APayload: TBytes): TAtlasLinkEvent;
+    /// <summary>Ereignis zu einem Steuerrahmen (Ping, Pong, Close); Fehler bei geteiltem oder zu großem
+    /// Rahmen.</summary>
     function ControlEvent(AOpcode: Byte; AFin: Boolean; const APayload: TBytes): TAtlasLinkEvent;
     /// <summary>Erste zwei Bytes vorhanden und gültig; AEvent ist der Fehler, sonst leer.</summary>
     function HeadValid(out AEvent: TAtlasLinkEvent): Boolean;
@@ -99,6 +107,8 @@ type
     function BigEndian(AStart, ACount: Integer): UInt64;
     /// <summary>Nutzdaten hinter Kopf und Maske, entschlüsselt.</summary>
     function Unmask(AHead: Integer; ALength: UInt64): TBytes;
+    /// <summary>Nächsten vollständigen Rahmen aus dem Puffer nehmen und entmaskieren; False, solange er unvollständig
+    /// ist oder bei Fehler (dann AEvent).</summary>
     function TakeFrame(out AOpcode: Byte; out AFin: Boolean; out APayload: TBytes; out AEvent: TAtlasLinkEvent):
       Boolean;
   public
@@ -120,8 +130,11 @@ type
   public
     /// <summary>Rahmen mit AOpcode und APayload, ungeteilt und unmaskiert.</summary>
     class function Frame(AOpcode: Byte; const APayload: TBytes): TBytes; static;
+    /// <summary>Textrahmen mit AText als UTF-8.</summary>
     class function Text(const AText: string): TBytes; static;
+    /// <summary>Pong-Rahmen mit den Nutzdaten APayload des Pings.</summary>
     class function Pong(const APayload: TBytes): TBytes; static;
+    /// <summary>Close-Rahmen mit dem Statuscode ACode.</summary>
     class function Close(ACode: Word): TBytes; static;
   end;
 

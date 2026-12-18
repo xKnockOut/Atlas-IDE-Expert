@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Rules.RuleFromExample.Command;
-
-// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Palette, ohne VCL und Open Tools API: fragt den
-// Server (atlas.server.ruleExample) nach dem Symbol oder der uses-Klausel an der Stelle des Cursors, macht daraus
-// einen Entwurf (Atlas.IDE.Rules.RuleFromExample.Draft), zeigt den Dialog mit dem Probelauf des Entwurfs und trägt ihn
-// in "rules" der Projektdatei ein, ohne Projekt in die globale Datei (mit Hinweis). Auf Wunsch öffnet sich danach der
-// Regel-Editor bei der Regel. Server, Dateien, Dialog und Meldungsansicht reicht die Shell des Moduls herein
-// (TAtlasRuleFromExampleServices).
+﻿/// <summary>„Regel daraus …“ ohne VCL und Open Tools API: Vorschlag des Servers, Entwurf, Dialog und Eintrag in
+/// "rules".</summary>
+/// <remarks>
+/// „Regel daraus …“ (#2609) im Kontextmenü des Editors und in der Palette, ohne VCL und Open Tools API: fragt den
+/// Server (atlas.server.ruleExample) nach dem Symbol oder der uses-Klausel an der Stelle des Cursors, macht daraus
+/// einen Entwurf (Atlas.IDE.Rules.RuleFromExample.Draft), zeigt den Dialog mit dem Probelauf des Entwurfs und trägt ihn
+/// in "rules" der Projektdatei ein, ohne Projekt in die globale Datei (mit Hinweis). Auf Wunsch öffnet sich danach der
+/// Regel-Editor bei der Regel. Server, Dateien, Dialog und Meldungsansicht reicht die Shell des Moduls herein
+/// (TAtlasRuleFromExampleServices).</remarks>
+unit Atlas.IDE.Rules.RuleFromExample.Command;
 
 interface
 

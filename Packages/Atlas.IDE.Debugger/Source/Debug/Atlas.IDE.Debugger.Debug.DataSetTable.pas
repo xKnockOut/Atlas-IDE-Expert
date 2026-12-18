@@ -143,11 +143,11 @@ type
     function Step(const AContext: TAtlasVisualizerContext): Boolean;
     /// <inheritdoc/>
     procedure Cancel;
-    /// <summary>Bisher gelesene Zeilen in der Reihenfolge der Datenmenge.</summary>
+    /// <inheritdoc/>
     property Rows: TArray<TAtlasDataSetRow> read FRows;
     /// <summary>Weg, auf dem gelesen wird.</summary>
     property Way: TAtlasDataSetWay read FWay;
-    /// <summary>Lesen beendet, fertig oder abgebrochen.</summary>
+    /// <inheritdoc/>
     property Done: Boolean read GetDone;
     /// <inheritdoc/>
     property Problem: string read FProblem;

@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Search.Find.FormPlaces;
-
-// Treffer in Formulardateien (#2291), ohne VCL: Zu einer Zeile einer Text-DFM bzw. -FMX die Komponente und die
-// Eigenschaft, in deren Block sie steht. Gelesen wird Zeile für Zeile bis zum Treffer:
-// - object, inherited und inline eröffnen eine Komponente (Name vor dem Doppelpunkt; „object TFoo“ ohne Namen zählt
-//   nicht als Glied), end schließt sie.
-// - „Name = Wert“ ist eine Eigenschaft. Mehrzeilige Werte gehören zur Eigenschaft, die sie eröffnet: Liste „(“ bis
-//   „)“, Binärdaten „{“ bis „}“, Text, der mit „+“ weitergeht oder erst in der nächsten Zeile beginnt.
-// - Sammlungen „Name = <“ mit item … end bis „end>“: Eigenschaften darin heißen Name[Index].Eigenschaft (ab 0).
-// - Zeichen in Anführungszeichen zählen für Klammern und „+“ nicht mit ('' ist ein Anführungszeichen im Text).
-// Binäre Formulardateien kommen hier nicht an: Die Suche über Dateien liest nur Text.
+﻿/// <summary>Treffer in Formulardateien: Komponente und Eigenschaft zu einer Zeile einer Text-DFM bzw. -FMX.</summary>
+/// <remarks>
+/// Treffer in Formulardateien (#2291), ohne VCL: Zu einer Zeile einer Text-DFM bzw. -FMX die Komponente und die
+/// Eigenschaft, in deren Block sie steht. Gelesen wird Zeile für Zeile bis zum Treffer:
+/// - object, inherited und inline eröffnen eine Komponente (Name vor dem Doppelpunkt; „object TFoo“ ohne Namen zählt
+///   nicht als Glied), end schließt sie.
+/// - „Name = Wert“ ist eine Eigenschaft. Mehrzeilige Werte gehören zur Eigenschaft, die sie eröffnet: Liste „(“ bis
+///   „)“, Binärdaten „{“ bis „}“, Text, der mit „+“ weitergeht oder erst in der nächsten Zeile beginnt.
+/// - Sammlungen „Name = &lt;“ mit item … end bis „end&gt;“: Eigenschaften darin heißen Name[Index].Eigenschaft (ab 0).
+/// - Zeichen in Anführungszeichen zählen für Klammern und „+“ nicht mit ('' ist ein Anführungszeichen im Text).
+/// Binäre Formulardateien kommen hier nicht an: Die Suche über Dateien liest nur Text.</remarks>
+unit Atlas.IDE.Search.Find.FormPlaces;
 
 interface
 
@@ -18,6 +19,7 @@ uses
 type
   TAtlasFormPlaces = class
   public
+    /// <summary>Ist AFileName eine Formulardatei (.dfm oder .fmx)?</summary>
     class function IsFormFile(const AFileName: string): Boolean; static;
     /// <summary>Ort der Zeile ALine (ab 1) in ALines.</summary>
     class function PlaceAt(const ALines: TArray<string>; ALine: Integer): TAtlasFormPlace; static;
@@ -28,8 +30,11 @@ type
   /// <summary>IAtlasFormPlaces über die Klassenmethoden von TAtlasFormPlaces (für das Hosting).</summary>
   TAtlasFormPlacesService = class(TInterfacedObject, IAtlasFormPlaces)
   public
+    /// <inheritdoc/>
     function IsFormFile(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function PlaceAt(const ALines: TArray<string>; ALine: Integer): TAtlasFormPlace;
+    /// <inheritdoc/>
     function HitText(const APlace: TAtlasFormPlace; const ALineText: string): string;
   end;
 

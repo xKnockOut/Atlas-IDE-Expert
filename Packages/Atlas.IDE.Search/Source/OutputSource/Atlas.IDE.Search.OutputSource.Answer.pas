@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Search.OutputSource.Answer;
-
-// Herkunft einer Ausgabe im Modul Suche (#2613, search.output), ohne VCL und Open Tools API: Argumente für
-// atlas.server.findOutputSource, Lesen der Antwort und die Liste für das Ergebnisfenster von Base. Den Abgleich
-// macht der Server; je eingefügter Zeile eine Gruppe mit den passenden Mustern, beste zuerst, jedes mit Stelle,
-// eingesetzten Werten und dem Text der anderen Sprache. Enter springt an das Muster.
+﻿/// <summary>Herkunft einer Ausgabe: Argumente, Antwort des Servers und Liste für das Ergebnisfenster.</summary>
+/// <remarks>
+/// Herkunft einer Ausgabe im Modul Suche (#2613, search.output), ohne VCL und Open Tools API: Argumente für
+/// atlas.server.findOutputSource, Lesen der Antwort und die Liste für das Ergebnisfenster von Base. Den Abgleich
+/// macht der Server; je eingefügter Zeile eine Gruppe mit den passenden Mustern, beste zuerst, jedes mit Stelle,
+/// eingesetzten Werten und dem Text der anderen Sprache. Enter springt an das Muster.</remarks>
+unit Atlas.IDE.Search.OutputSource.Answer;
 
 interface
 

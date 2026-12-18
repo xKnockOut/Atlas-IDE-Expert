@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Assistants.Access.DebugInbox;
-
-// Debuggen für KI-Assistenten über die IDE (#1874, MCP-Werkzeuge debug_start … debug_evaluate), ohne Open Tools API.
-// Der MCP-Server legt je Aufruf einen Auftrag in den Eingang des Plugins:
-//   %LOCALAPPDATA%\Atlas\ide-debug\<pid>\<id>.json
-//   {"command": Werkzeugname, "client": clientInfo.name, …Argumente}
-// Das Plugin übernimmt ihn durch Umbenennen in <id>.taken (TAtlasFileInbox, im Eingang
-// Atlas.IDE.Assistants.Access.DebugIntake) und antwortet mit <id>.result.json:
-//   {"ok": true, "result": {…}}  bzw.  {"ok": false, "reason": "…"}
-// "result" je Befehl: Zustand der Sitzung (debug_start, debug_stop, debug_continue, debug_step, debug_state), der
-// gesetzte Haltepunkt (set_breakpoint), die Zahl der entfernten (remove_breakpoint) bzw. Wert und Typ
-// (debug_evaluate); Aufbau in docs/MCP.md. Zustände tragen nach einem Start "breakpointWarnings", wenn Haltepunkte
-// nicht greifen werden (#2895; die IDE zeigt dann keinen Dialog). Zeilen sind 1-basiert. Die Argumente hat der
-// MCP-Server schon geprüft (Mcp.IdeDebug); hier zählt nur, was das Plugin braucht. Gründe kommen in
-// der Sprache der Oberfläche als TAtlasDebugInboxTexts herein (Core kennt die Texttabellen nicht).
+﻿/// <summary>Protokoll des Eingangs für Debug-Aufträge von KI-Assistenten (MCP-Werkzeuge debug_start … debug_evaluate),
+/// ohne Open Tools API.</summary>
+/// <remarks>
+/// Debuggen für KI-Assistenten über die IDE (#1874, MCP-Werkzeuge debug_start … debug_evaluate), ohne Open Tools API.
+/// Der MCP-Server legt je Aufruf einen Auftrag in den Eingang des Plugins:
+///   %LOCALAPPDATA%\Atlas\ide-debug\&lt;pid&gt;\&lt;id&gt;.json
+///   {"command": Werkzeugname, "client": clientInfo.name, …Argumente}
+/// Das Plugin übernimmt ihn durch Umbenennen in &lt;id&gt;.taken (TAtlasFileInbox, im Eingang
+/// Atlas.IDE.Assistants.Access.DebugIntake) und antwortet mit &lt;id&gt;.result.json:
+///   {"ok": true, "result": {…}}  bzw.  {"ok": false, "reason": "…"}
+/// "result" je Befehl: Zustand der Sitzung (debug_start, debug_stop, debug_continue, debug_step, debug_state), der
+/// gesetzte Haltepunkt (set_breakpoint), die Zahl der entfernten (remove_breakpoint) bzw. Wert und Typ
+/// (debug_evaluate); Aufbau in docs/MCP.md. Zustände tragen nach einem Start "breakpointWarnings", wenn Haltepunkte
+/// nicht greifen werden (#2895; die IDE zeigt dann keinen Dialog). Zeilen sind 1-basiert. Die Argumente hat der
+/// MCP-Server schon geprüft (Mcp.IdeDebug); hier zählt nur, was das Plugin braucht. Gründe kommen in
+/// der Sprache der Oberfläche als TAtlasDebugInboxTexts herein (Core kennt die Texttabellen nicht).</remarks>
+unit Atlas.IDE.Assistants.Access.DebugInbox;
 
 interface
 
@@ -69,7 +71,9 @@ type
   public
     /// <summary>Eingang des Prozesses APid unter ABase (%LOCALAPPDATA%\Atlas).</summary>
     class function Folder(const ABase: string; APid: Cardinal): string; static;
+    /// <summary>Befehl zum Werkzeugnamen AName (Groß-/Kleinschreibung egal); False bei unbekanntem Namen.</summary>
     class function CommandOf(const AName: string; out ACommand: TAtlasDebugCommand): Boolean; static;
+    /// <summary>Art des Schritts zum Namen AName; '' = Over. False bei unbekanntem Namen.</summary>
     class function StepOf(const AName: string; out AKind: TAtlasDebugControlStep): Boolean; static;
     /// <summary>Liest einen Auftrag; False mit Grund in AReason.</summary>
     class function ParseRequest(const AText: string; const ATexts: TAtlasDebugInboxTexts;
@@ -79,8 +83,12 @@ type
     /// AState. Der Aufrufer gibt es frei.</summary>
     class function StateJson(const ASession, AStateName: string; const AState: TAtlasDebugControlState):
       TJSONObject; static;
+    /// <summary>Haltepunkt als JSON-Objekt (id, file, line, valid, group); der Aufrufer gibt es frei.</summary>
     class function BreakpointJson(const ABreakpoint: TAtlasDebugControlBreakpoint): TJSONObject; static;
+    /// <summary>Ergebnis einer Auswertung als JSON-Objekt (expression, value, type); der Aufrufer gibt es
+    /// frei.</summary>
     class function EvaluationJson(const AExpression, AValue, ATypeName: string): TJSONObject; static;
+    /// <summary>Anzahl entfernter Haltepunkte als JSON-Objekt (removed); der Aufrufer gibt es frei.</summary>
     class function RemovedJson(ACount: Integer): TJSONObject; static;
     /// <summary>{"ok": true, "result": AResult}; gibt AResult frei.</summary>
     class function SuccessText(AResult: TJSONObject): string; static;

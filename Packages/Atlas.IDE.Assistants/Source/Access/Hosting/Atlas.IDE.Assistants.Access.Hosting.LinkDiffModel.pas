@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel;
-
-// Vergleich eines Vorschlags der Assistenten-Kopplung (#2377) ohne Fenster (#3990): Titel und Zeilen des
-// vereinigten Unterschieds (ohne Unterschied ein Hinweis) und die Sperre, dass das Fenster nur einmal entscheidet,
-// bis die Kopplung es wieder freigibt. Das Fenster (Atlas.IDE.Assistants.Access.Hosting.LinkDiffView) zeigt nur an.
+﻿/// <summary>Vergleich eines Vorschlags der Assistenten-Kopplung ohne Fenster: Titel, Zeilen und Sperre der
+/// Entscheidung.</summary>
+/// <remarks>
+/// Vergleich eines Vorschlags der Assistenten-Kopplung (#2377) ohne Fenster (#3990): Titel und Zeilen des
+/// vereinigten Unterschieds (ohne Unterschied ein Hinweis) und die Sperre, dass das Fenster nur einmal entscheidet,
+/// bis die Kopplung es wieder freigibt. Das Fenster (Atlas.IDE.Assistants.Access.Hosting.LinkDiffView) zeigt nur
+/// an.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.LinkDiffModel;
 
 interface
 
@@ -30,6 +33,7 @@ type
     function TryDecide: Boolean;
     /// <summary>Entscheidung gilt nicht (Anwenden scheiterte): wieder offen.</summary>
     procedure Reopen;
+    /// <summary>Ist schon entschieden?</summary>
     property Decided: Boolean read FDecided;
   end;
 

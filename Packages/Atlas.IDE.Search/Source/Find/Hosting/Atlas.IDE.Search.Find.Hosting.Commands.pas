@@ -1,73 +1,74 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Commands;
-
-// Atlas-Suche im Editor (#877, #878):
-// - Show: Suchleiste (Atlas.IDE.Search.Find.Hosting.Bar) am unteren Rand des obersten
-//   Editorfensters (alBottom im Eltern-Steuerelement des Editors „Editor“, wie
-//   die Brotkrumenleiste oben). Jedes Editorfenster bekommt beim ersten Öffnen
-//   seine eigene Leiste. Vorschlag ist die einzeilige Markierung, sonst der
-//   Bezeichner am Cursor, sonst die letzte Suche. Bereich ist immer die Unit
-//   (mehrzeilige Markierung: Auswahl); ShowInMethod („In Methode suchen“,
-//   #877) stellt ihn auf Methode und die Stufe auf die innerste Routine.
-//   Sonst gilt Methode nur, wenn der Anwender sie in der Leiste wählt.
-// - Jede Änderung in der Leiste sucht neu: Treffer im Editor gerahmt, Sprung
-//   zum nächsten Treffer ab der Stelle, an der die Leiste geöffnet wurde,
-//   Zähler „n von m“. Bei Bereich Auswahl und Methode gelten Auswahl und
-//   Cursor beim Öffnen; die Auswahl wandert nicht mit den Treffern.
-// - Enter bzw. „In Meldungen“ listet alle Treffer im Reiter „Atlas-Suche“ des
-//   Fensters Meldungen (Atlas.IDE.Search.Find.Hosting.MessageList, search.resultsInMessages);
-//   dieselbe Suche wird nicht erneut aufgebaut. Der Fokus bleibt in der Leiste.
-// - TryNext (F3/Umschalt+F3, in der Leiste auch Enter/Umschalt+Enter):
-//   nächster bzw. voriger Treffer der letzten Suche mit Umlauf (Meldung in
-//   der Meldungsansicht), auch bei geschlossener Leiste. Ohne letzte Suche
-//   False: die Taste geht weiter (Markierung suchen bzw. „Erneut suchen“ der
-//   IDE). Ist ein anderer Text einzeilig markiert als zuletzt gesucht, sucht
-//   F3 im Editor nach der Markierung; in der Leiste gilt ihr Text. Bei Bereich Methode und Cursor außerhalb jeder
-//   Routine sucht F3 in der ganzen Unit (Meldung).
-// - Esc bzw. × schließt die Leiste, gibt den Fokus an den Editor zurück und
-//   beendet die Hervorhebung; F3 sucht weiter mit der letzten Suche.
-// - Solange die Leiste offen ist, prüft ein Takt (Probe): Holt die IDE den
-//   Fokus kurz nach dem Klick in die Leiste wieder in den Editor, kommt er
-//   einmal zurück; liegt über der Leiste ein anderes Fenster, wird sie nach
-//   vorn geholt. Beides steht mit Fensterklasse im Diagnoseprotokoll, ebenso
-//   beim ersten Öffnen je Fenster die Lage von Editor und Leiste.
-// Ersetzen, Regex, Verlauf und Bereiche über Dateien (#893):
-// - ShowReplace (Strg+H, search.replace) öffnet die Leiste mit Ersetzen-Zeile,
-//   Show ohne. „Ersetzen“ ersetzt den markierten Treffer und springt weiter;
-//   steht keiner markiert, springt es nur. „Alle ersetzen“ ersetzt im Bereich:
-//   in einer Datei als ein Rückgängig-Schritt (Schreiber der IDE), über Dateien
-//   über TAtlasIdeWorkspaceEdit mit dem Änderungsprotokoll (#721). Danach
-//   steht „n Ersetzungen in m Dateien“ in der Leiste.
-// - Regex (search.regex): ungültiger Ausdruck färbt das Suchfeld rot und zeigt
-//   den Fehlertext; dann wird nichts markiert, gezählt oder ersetzt. Bei
-//   offener Ersetzen-Zeile zeigt die Leiste die Vorschau des aktuellen
-//   Treffers.
-// - Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“ (search.multiFile):
-//   Der Editor hebt nur die aktive Datei hervor; nach einer kurzen Pause im
-//   Tippen sucht TAtlasIdeFileSearch im Hintergrund (Puffer vor Platte), der
-//   Zähler zeigt „n Treffer in m Dateien“. Enter bzw. „In Meldungen“ listet
-//   die Dateien nach und nach im Reiter „Atlas-Suche“; „Abbrechen“ beendet
-//   die Suche. F3 springt über Dateien (aktive Datei mit ihrem aktuellen
-//   Text). „Auswählen …“ zeigt die Treffer mit Häkchen im Fenster
-//   „Atlas-Suche: Ersetzen“; „Ausgewählte ersetzen“ ändert nur angehakte,
-//   schreibgeschützte und seit der Suche geänderte Dateien werden gemeldet und
-//   übersprungen. „Alle ersetzen“ sucht vorher neu.
-// - Verlauf (search.history): Such- und Ersetzen-Verlauf in
-//   %APPDATA%\Atlas\search-history.json über Neustarts (TAtlasDataFile).
-// Tasten: Strg+F/F3/Umschalt+F3 nur mit search.replaceIdeSearch, Strg+H
-// zusätzlich nur mit search.replace (Atlas.IDE.Base.Commands.Hosting.Bindings), „In
-// Methode suchen“ immer. Nur im Hauptthread.
-// - Anlegen je Editorfenster (auf Abruf, EnsureFor), Wächter, Freigabe nach
-//   der Sperre durch die IDE und Abbau übernimmt TAtlasEditorBarHost (#1248).
-//   Die Leisten sind verborgen, bis Show sie öffnet; deshalb kein Guard.
-// Trefferlisten festhalten (#2292): Knopf „Festhalten“ und keys.searchKeepResults in der Leiste,
-// Befehle KeepResults und ShowKeptResults; „In die Suchleiste“ öffnet die Leiste mit der Suche der Liste
-// (ShowQuery). Verwaltung und Menü in .Keep.
-// Alle Treffer markieren (#2284): Knopf „Alle markieren“ und keys.searchSelectAll in der Leiste, Befehl SelectAll;
-// stehen die Marken, schließt die Leiste und der Editor hat den Fokus. Gerechnet wird in .Stepping.
-// Aufteilung: Zustand in Atlas.IDE.Search.Find.Hosting.Session, Editorzugriff in .Editor,
-// Rahmen der Treffer in .Painter, Zähler und Vorschau in .Counter, Suche über Dateien in .AcrossFiles,
-// Sync/F3/Liste in .Stepping, Ersetzen in .Replacing, Verlauf in .HistoryFile. Diese Unit hält die Leisten,
-// den Takt und die Befehle.
+﻿/// <summary>Befehle der Atlas-Suche im Editor: Leiste zeigen, F3, Ersetzen, Markierungen und Aufräumen.</summary>
+/// <remarks>
+/// Atlas-Suche im Editor (#877, #878):
+/// - Show: Suchleiste (Atlas.IDE.Search.Find.Hosting.Bar) am unteren Rand des obersten
+///   Editorfensters (alBottom im Eltern-Steuerelement des Editors „Editor“, wie
+///   die Brotkrumenleiste oben). Jedes Editorfenster bekommt beim ersten Öffnen
+///   seine eigene Leiste. Vorschlag ist die einzeilige Markierung, sonst der
+///   Bezeichner am Cursor, sonst die letzte Suche. Bereich ist immer die Unit
+///   (mehrzeilige Markierung: Auswahl); ShowInMethod („In Methode suchen“,
+///   #877) stellt ihn auf Methode und die Stufe auf die innerste Routine.
+///   Sonst gilt Methode nur, wenn der Anwender sie in der Leiste wählt.
+/// - Jede Änderung in der Leiste sucht neu: Treffer im Editor gerahmt, Sprung
+///   zum nächsten Treffer ab der Stelle, an der die Leiste geöffnet wurde,
+///   Zähler „n von m“. Bei Bereich Auswahl und Methode gelten Auswahl und
+///   Cursor beim Öffnen; die Auswahl wandert nicht mit den Treffern.
+/// - Enter bzw. „In Meldungen“ listet alle Treffer im Reiter „Atlas-Suche“ des
+///   Fensters Meldungen (Atlas.IDE.Search.Find.Hosting.MessageList, search.resultsInMessages);
+///   dieselbe Suche wird nicht erneut aufgebaut. Der Fokus bleibt in der Leiste.
+/// - TryNext (F3/Umschalt+F3, in der Leiste auch Enter/Umschalt+Enter):
+///   nächster bzw. voriger Treffer der letzten Suche mit Umlauf (Meldung in
+///   der Meldungsansicht), auch bei geschlossener Leiste. Ohne letzte Suche
+///   False: die Taste geht weiter (Markierung suchen bzw. „Erneut suchen“ der
+///   IDE). Ist ein anderer Text einzeilig markiert als zuletzt gesucht, sucht
+///   F3 im Editor nach der Markierung; in der Leiste gilt ihr Text. Bei Bereich Methode und Cursor außerhalb jeder
+///   Routine sucht F3 in der ganzen Unit (Meldung).
+/// - Esc bzw. × schließt die Leiste, gibt den Fokus an den Editor zurück und
+///   beendet die Hervorhebung; F3 sucht weiter mit der letzten Suche.
+/// - Solange die Leiste offen ist, prüft ein Takt (Probe): Holt die IDE den
+///   Fokus kurz nach dem Klick in die Leiste wieder in den Editor, kommt er
+///   einmal zurück; liegt über der Leiste ein anderes Fenster, wird sie nach
+///   vorn geholt. Beides steht mit Fensterklasse im Diagnoseprotokoll, ebenso
+///   beim ersten Öffnen je Fenster die Lage von Editor und Leiste.
+/// Ersetzen, Regex, Verlauf und Bereiche über Dateien (#893):
+/// - ShowReplace (Strg+H, search.replace) öffnet die Leiste mit Ersetzen-Zeile,
+///   Show ohne. „Ersetzen“ ersetzt den markierten Treffer und springt weiter;
+///   steht keiner markiert, springt es nur. „Alle ersetzen“ ersetzt im Bereich:
+///   in einer Datei als ein Rückgängig-Schritt (Schreiber der IDE), über Dateien
+///   über TAtlasIdeWorkspaceEdit mit dem Änderungsprotokoll (#721). Danach
+///   steht „n Ersetzungen in m Dateien“ in der Leiste.
+/// - Regex (search.regex): ungültiger Ausdruck färbt das Suchfeld rot und zeigt
+///   den Fehlertext; dann wird nichts markiert, gezählt oder ersetzt. Bei
+///   offener Ersetzen-Zeile zeigt die Leiste die Vorschau des aktuellen
+///   Treffers.
+/// - Bereiche „Offene Dateien“, „Projekt“, „Projektgruppe“ (search.multiFile):
+///   Der Editor hebt nur die aktive Datei hervor; nach einer kurzen Pause im
+///   Tippen sucht TAtlasIdeFileSearch im Hintergrund (Puffer vor Platte), der
+///   Zähler zeigt „n Treffer in m Dateien“. Enter bzw. „In Meldungen“ listet
+///   die Dateien nach und nach im Reiter „Atlas-Suche“; „Abbrechen“ beendet
+///   die Suche. F3 springt über Dateien (aktive Datei mit ihrem aktuellen
+///   Text). „Auswählen …“ zeigt die Treffer mit Häkchen im Fenster
+///   „Atlas-Suche: Ersetzen“; „Ausgewählte ersetzen“ ändert nur angehakte,
+///   schreibgeschützte und seit der Suche geänderte Dateien werden gemeldet und
+///   übersprungen. „Alle ersetzen“ sucht vorher neu.
+/// - Verlauf (search.history): Such- und Ersetzen-Verlauf in
+///   %APPDATA%\Atlas\search-history.json über Neustarts (TAtlasDataFile).
+/// Tasten: Strg+F/F3/Umschalt+F3 nur mit search.replaceIdeSearch, Strg+H
+/// zusätzlich nur mit search.replace (Atlas.IDE.Base.Commands.Hosting.Bindings), „In
+/// Methode suchen“ immer. Nur im Hauptthread.
+/// - Anlegen je Editorfenster (auf Abruf, EnsureFor), Wächter, Freigabe nach
+///   der Sperre durch die IDE und Abbau übernimmt TAtlasEditorBarHost (#1248).
+///   Die Leisten sind verborgen, bis Show sie öffnet; deshalb kein Guard.
+/// Trefferlisten festhalten (#2292): Knopf „Festhalten“ und keys.searchKeepResults in der Leiste,
+/// Befehle KeepResults und ShowKeptResults; „In die Suchleiste“ öffnet die Leiste mit der Suche der Liste
+/// (ShowQuery). Verwaltung und Menü in .Keep.
+/// Alle Treffer markieren (#2284): Knopf „Alle markieren“ und keys.searchSelectAll in der Leiste, Befehl SelectAll;
+/// stehen die Marken, schließt die Leiste und der Editor hat den Fokus. Gerechnet wird in .Stepping.
+/// Aufteilung: Zustand in Atlas.IDE.Search.Find.Hosting.Session, Editorzugriff in .Editor,
+/// Rahmen der Treffer in .Painter, Zähler und Vorschau in .Counter, Suche über Dateien in .AcrossFiles,
+/// Sync/F3/Liste in .Stepping, Ersetzen in .Replacing, Verlauf in .HistoryFile. Diese Unit hält die Leisten,
+/// den Takt und die Befehle.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Commands;
 
 interface
 
@@ -89,7 +90,9 @@ type
     /// <summary>Besitzer der Takte bei offener Leiste.</summary>
     TProbeOwner = class(TComponent)
     public
+      /// <summary>Zeitgeber der Prüfung: ruft Probe geschützt auf.</summary>
       procedure Tick(Sender: TObject);
+      /// <summary>Zeitgeber der Suche über Dateien: ruft den Takt der Dateisuche auf.</summary>
       procedure FilesTick(Sender: TObject);
     end;
   private class var
@@ -102,6 +105,7 @@ type
     FEntered: TWinControl;
     FEnteredAt: UInt64;
   private
+    /// <summary>Legt die Zeitgeber für Prüfung und Dateisuche an, falls sie fehlen.</summary>
     class procedure CreateTimers; static;
     /// <summary>Leiste öffnen; APreset nicht leer: diese Suche statt Vorschlag (In die Suchleiste, #2292).</summary>
     class procedure Open(AInMethod, AReplace: Boolean; const APreset: TAtlasSearchQuery); static;
@@ -109,14 +113,21 @@ type
     class procedure ApplyKeep(ABar: TAtlasSearchBar); static;
     /// <summary>Alle Treffer als Mehrfachmarken; stehen sie, schließt die Leiste (Fokus in den Editor).</summary>
     class procedure MarkAll; static;
+    /// <summary>Freigaben der Leiste aus den aktuellen Einstellungen.</summary>
     class function Features: TAtlasSearchBarFeatures; static;
+    /// <summary>Leiste des Editorfensters AWindow; legt sie beim ersten Mal an.</summary>
     class function BarFor(const AWindow: INTAEditWindow): TAtlasSearchBar; static;
     class function ControlEntered(ABar: TAtlasSearchBar): TProc<TWinControl>; static;
     class function CreateBar: TAtlasSearchBar; static;
+    /// <summary>Hängt ABar unten in AParent ein, wenn sie dort noch nicht steht.</summary>
     class procedure Place(ABar: TAtlasSearchBar; AParent: TWinControl); static;
+    /// <summary>Eine Leiste wurde entfernt: vergisst sie als aktuelle Leiste und hält die Prüfung an.</summary>
     class procedure Removed(ABar: TControl); static;
+    /// <summary>Gibt ABar das Thema der IDE.</summary>
     class procedure ThemeBar(ABar: TAtlasSearchBar); static;
+    /// <summary>Schritt aus der Leiste: speichert den Verlauf und springt zum vorigen oder nächsten Treffer.</summary>
     class procedure BarStep(ABackward: Boolean); static;
+    /// <summary>Prüft regelmäßig die offene Leiste: Freigaben, Fokus und Wechsel des Editors.</summary>
     class procedure Probe; static;
     /// <summary>Kurz nach dem Klick in die Leiste wieder im Editor: Die IDE hat den Fokus zurückgeholt; einmal
     /// zurück.</summary>
@@ -124,13 +135,16 @@ type
     /// <summary>Von der IDE gesperrte Leisten wieder freigeben (Projektwechsel).</summary>
     class procedure EnableBars; static;
     class procedure LogLayout(ABar: TAtlasSearchBar); static;
+    /// <summary>Hält die Prüfung an und vergisst den gemerkten Stand.</summary>
     class procedure StopProbe; static;
   public
     /// <summary>Zeichner anmelden; AMessage schreibt eine Zeile in die Meldungsansicht.</summary>
     class procedure Install(const AMessage: TProc<string>); static;
+    /// <summary>Baut die Suche beim Entladen ab: Listen, Dateisuche, Fenster, Leisten und Zeitgeber.</summary>
     class procedure Uninstall; static;
     /// <summary>search.resultsInMessages aus: Reiter entfernen und Schaltfläche ausblenden.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Gibt allen Leisten das neue Thema der IDE.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Suchleiste (Strg+F, Befehl Atlas.Search).</summary>
     class procedure Show; static;
@@ -145,7 +159,9 @@ type
     class function TryNext(ABackward: Boolean): Boolean; static;
     /// <summary>Für Palette und Menü: wie TryNext, ohne letzte Suche öffnet sich die Leiste.</summary>
     class procedure FindNext; static;
+    /// <summary>Springt zum vorigen Treffer; ohne Treffer öffnet es die Leiste.</summary>
     class procedure FindPrevious; static;
+    /// <summary>Schließt die Leiste und entfernt die Markierung der Treffer.</summary>
     class procedure ClearHighlights; static;
     /// <summary>Liste im Reiter „Atlas-Suche“ festhalten (#2292, Befehl Atlas.SearchKeepResults).</summary>
     class procedure KeepResults; static;

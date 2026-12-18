@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Core.GhostSuggestions;
-
-// Angemeldete Anbieter von Schattentext-Vorschlägen nach Enter (#1890), Vertrag
-// in Atlas.IDE.Base.Foundation.GhostSuggestions: Ein Anbieter meldet sich mit
-// Add an und beim Stoppen mit Remove ab. Remove ist das Ende des Anbieters
-// (Regel 3, #1922): Base verwirft seinen sichtbaren Vorschlag und wartet, bis
-// keine seiner Arbeiten mehr läuft; danach hält Base keinen Verweis mehr auf ihn
-// oder seine Arbeit. Alles im Hauptthread.
+﻿/// <summary>Angemeldete Anbieter von Schattentext-Vorschlägen nach Enter; Abmelden wartet, bis Base sie nicht mehr
+/// erreicht.</summary>
+/// <remarks>
+/// Angemeldete Anbieter von Schattentext-Vorschlägen nach Enter (#1890), Vertrag
+/// in Atlas.IDE.Base.Foundation.GhostSuggestions: Ein Anbieter meldet sich mit
+/// Add an und beim Stoppen mit Remove ab. Remove ist das Ende des Anbieters
+/// (Regel 3, #1922): Base verwirft seinen sichtbaren Vorschlag und wartet, bis
+/// keine seiner Arbeiten mehr läuft; danach hält Base keinen Verweis mehr auf ihn
+/// oder seine Arbeit. Alles im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Core.GhostSuggestions;
 
 interface
 
@@ -19,7 +21,9 @@ type
     FProviders: TArray<IAtlasGhostProvider>;
     FRemoving: TAtlasGhostRemoving;
   public
+    /// <summary>Vergisst alle Anbieter beim Entladen.</summary>
     class destructor Destroy;
+    /// <summary>Meldet AProvider an; ein schon angemeldeter Anbieter bleibt an seiner Stelle.</summary>
     class procedure Add(const AProvider: IAtlasGhostProvider); static;
     /// <summary>Meldet AProvider ab; kehrt erst zurück, wenn Base ihn nicht mehr erreicht (siehe oben).</summary>
     class procedure Remove(const AProvider: IAtlasGhostProvider); static;
@@ -27,6 +31,7 @@ type
     class function Find(AProvider: Pointer): IAtlasGhostProvider; static;
     /// <summary>Aufräumen der Anzeige beim Abmelden (nur Base); nil löst es.</summary>
     class procedure Watch(const ARemoving: TAtlasGhostRemoving); static;
+    /// <summary>Kopie der angemeldeten Anbieter.</summary>
     class function List: TArray<IAtlasGhostProvider>; static;
     /// <summary>Mindestens ein eingeschalteter Anbieter?</summary>
     class function AnyEnabled: Boolean; static;

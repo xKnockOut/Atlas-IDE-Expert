@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Base.Platform.Files.Texts;
-
-// Meldungen des Neuladens geänderter Dateien (Atlas.IDE.Base.Platform.Files.Reloader) auf Deutsch und Englisch. Die
-// Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Meldungen des Neuladens geänderter Dateien auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Meldungen des Neuladens geänderter Dateien (Atlas.IDE.Base.Platform.Files.Reloader) auf Deutsch und Englisch. Die
+/// Sprache bestimmt `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Base.Platform.Files.Texts;
 
 interface
 
@@ -12,6 +13,7 @@ type
 
   TAtlasFilesStrings = class
   public
+    /// <summary>Text AId in der aktuellen Sprache.</summary>
     class function Text(AId: TAtlasFilesTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasFilesTextId; const AArgs: array of const): string; static;

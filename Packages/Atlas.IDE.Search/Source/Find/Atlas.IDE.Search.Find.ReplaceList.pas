@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Search.Find.ReplaceList;
-
-// Auswahl der Treffer zum Ersetzen über mehrere Dateien (#893), ohne VCL und
-// Open Tools API: das Modell hinter der Liste „Atlas-Suche: Ersetzen“.
-// - Jeder Treffer hat ein Häkchen (Vorgabe an), jede Datei eines für alle
-//   ihre Treffer: Es ist gesetzt, solange alle Treffer der Datei angehakt sind.
-// - Rows: Zeilen für die Liste, je Datei eine Kopfzeile, darunter die Treffer
-//   mit „Zeile: Text“ und der Vorschau „vorher → nachher“.
-// - Plan: Textänderungen für alle angehakten Treffer als WorkspaceEdit.
-//   Schreibgeschützte Dateien (AIsReadOnly) und Dateien, deren Text sich seit
-//   der Suche geändert hat (ACurrentText), fallen heraus und werden genannt:
-//   Die Positionen der Treffer stimmen dort nicht mehr sicher.
-// Mit allen Treffern angehakt ist Plan auch „Alle ersetzen“ (eine Datei oder
-// mehrere).
+﻿/// <summary>Auswahl der Treffer zum Ersetzen über mehrere Dateien: Häkchen, Zeilen und Plan.</summary>
+/// <remarks>
+/// Auswahl der Treffer zum Ersetzen über mehrere Dateien (#893), ohne VCL und
+/// Open Tools API: das Modell hinter der Liste „Atlas-Suche: Ersetzen“.
+/// - Jeder Treffer hat ein Häkchen (Vorgabe an), jede Datei eines für alle
+///   ihre Treffer: Es ist gesetzt, solange alle Treffer der Datei angehakt sind.
+/// - Rows: Zeilen für die Liste, je Datei eine Kopfzeile, darunter die Treffer
+///   mit „Zeile: Text“ und der Vorschau „vorher → nachher“.
+/// - Plan: Textänderungen für alle angehakten Treffer als WorkspaceEdit.
+///   Schreibgeschützte Dateien (AIsReadOnly) und Dateien, deren Text sich seit
+///   der Suche geändert hat (ACurrentText), fallen heraus und werden genannt:
+///   Die Positionen der Treffer stimmen dort nicht mehr sicher.
+/// Mit allen Treffern angehakt ist Plan auch „Alle ersetzen“ (eine Datei oder
+/// mehrere).</remarks>
+unit Atlas.IDE.Search.Find.ReplaceList;
 
 interface
 
@@ -36,19 +37,31 @@ type
     FQuery: TAtlasSearchQuery;
     FReplace: string;
   public
+    /// <summary>Leere Auswahl für die Suche AQuery mit dem Ersatztext AReplace.</summary>
     constructor Create(const AQuery: TAtlasSearchQuery; const AReplace: string);
     /// <summary>Datei mit Treffern dazu (die Suche meldet nach und nach); alle angehakt.</summary>
     procedure Add(const AFile: TAtlasFileHits);
+    /// <summary>Setzt die Häkchen aller Treffer der Datei AFile.</summary>
     procedure SetFileChecked(AFile: Integer; AValue: Boolean);
+    /// <summary>Setzt das Häkchen des Treffers AHit in der Datei AFile.</summary>
     procedure SetHitChecked(AFile, AHit: Integer; AValue: Boolean);
+    /// <summary>Sind alle Treffer der Datei AFile angehakt? False für eine unbekannte Datei.</summary>
     function FileChecked(AFile: Integer): Boolean;
+    /// <summary>Ist der Treffer AHit der Datei AFile angehakt?</summary>
     function HitChecked(AFile, AHit: Integer): Boolean;
+    /// <summary>Anzahl der angehakten Treffer.</summary>
     function CheckedCount: Integer;
+    /// <summary>Anzahl aller Treffer.</summary>
     function HitCount: Integer;
+    /// <summary>Zeilen für die Liste: je Datei eine Kopfzeile, darunter die Treffer mit Vorschau.</summary>
     function Rows: TArray<TAtlasReplaceRow>;
+    /// <summary>Textänderungen für alle angehakten Treffer; schreibgeschützte und geänderte Dateien fallen
+    /// heraus.</summary>
     function Plan(const AIsReadOnly: TAtlasReplaceFileCheck; const ACurrentText: TAtlasReplaceFileText):
       TAtlasReplacePlan;
+    /// <summary>Dateien mit ihren Treffern.</summary>
     property Results: TArray<TAtlasFileHits> read FResults;
+    /// <summary>Suche, zu der die Treffer gehören.</summary>
     property Query: TAtlasSearchQuery read FQuery;
     /// <summary>Ersatztext; die Leiste setzt ihn vor Rows und Plan neu (das Feld kann sich ändern).</summary>
     property Replace: string read FReplace write FReplace;

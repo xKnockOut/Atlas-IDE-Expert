@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.SnippetsPage;
-
-// Seite „Snippets“ unter Tools › Optionen › Drittanbieter › Atlas (#51, #227):
-// alle Code-Vorlagen mit Herkunft (eigene, IDE, mitgeliefert); eigene lassen
-// sich anlegen, bearbeiten und löschen, mitgelieferte und IDE-Vorlagen als
-// eigene kopieren. Reine VCL, im Code aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page;
-// das Datenmodell ist TAtlasSnippetCatalog. Gespeichert wird beim Schließen
-// des Dialogs mit OK (Atlas.IDE.Base.Settings.Hosting.Options).
+﻿/// <summary>Seite „Snippets“ unter Tools › Optionen: Code-Vorlagen mit Herkunft; eigene anlegen, bearbeiten,
+/// löschen.</summary>
+/// <remarks>
+/// Seite „Snippets“ unter Tools › Optionen › Drittanbieter › Atlas (#51, #227):
+/// alle Code-Vorlagen mit Herkunft (eigene, IDE, mitgeliefert); eigene lassen
+/// sich anlegen, bearbeiten und löschen, mitgelieferte und IDE-Vorlagen als
+/// eigene kopieren. Reine VCL, im Code aufgebaut wie Atlas.IDE.Base.Settings.Hosting.Page;
+/// das Datenmodell ist TAtlasSnippetCatalog. Gespeichert wird beim Schließen
+/// des Dialogs mit OK (Atlas.IDE.Base.Settings.Hosting.Options).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.SnippetsPage;
 
 interface
 
@@ -36,6 +38,7 @@ type
     FDelete: TButton;
     // Felder werden gerade aus dem Katalog gefüllt: Änderungen nicht zurückschreiben.
     FFilling: Boolean;
+    /// <summary>Neues Eingabefeld ACaption auf AParent bei ATop.</summary>
     function AddField(AParent: TWinControl; const ACaption: string; ATop: Integer): TEdit;
     /// <summary>Leiste unten mit „Neu“, „Kopieren“ und „Löschen“.</summary>
     procedure CreateButtons;
@@ -43,13 +46,21 @@ type
     procedure CreateList;
     /// <summary>Felder der gewählten Vorlage rechts.</summary>
     procedure CreateEditor;
+    /// <summary>Füllt die Liste und wählt ASelect.</summary>
     procedure FillList(ASelect: Integer);
+    /// <summary>Zeigt den gewählten Eintrag in den Feldern; mitgelieferte nur lesbar.</summary>
     procedure ShowEntry;
+    /// <summary>Index des gewählten Eintrags oder -1.</summary>
     function Selected: Integer;
+    /// <summary>Zeile gewählt: Eintrag zeigen.</summary>
     procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Feld geändert: übernimmt den Wert in einen eigenen Eintrag.</summary>
     procedure FieldChange(Sender: TObject);
+    /// <summary>Knopf: neuer eigener Eintrag.</summary>
     procedure NewClick(Sender: TObject);
+    /// <summary>Knopf: gewählten Eintrag als eigenen kopieren.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Knopf: gewählten eigenen Eintrag löschen.</summary>
     procedure DeleteClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
@@ -58,6 +69,7 @@ type
     procedure Load(ACatalog: TAtlasSnippetCatalog);
     /// <summary>'' ohne Fehler, sonst die Meldung zur ersten fehlerhaften Vorlage (die dann ausgewählt ist).</summary>
     function Validate: string;
+    /// <summary>Katalog der Vorlagen.</summary>
     property Catalog: TAtlasSnippetCatalog read FCatalog;
   end;
 

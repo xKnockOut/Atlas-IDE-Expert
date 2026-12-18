@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Base.Platform.Compile.IdleGate;
-
-// Anbindung von TAtlasBuildIdleGate an die IDE: ein eigener
-// IOTACompileNotifier (unabhängig vom Feature „Compile“, das abgeschaltet sein
-// kann) und ein Zeitgeber, der wartende Aufträge ausführt, sobald Ruhe ist.
-// Run reiht einen Auftrag ein, etwa das automatische Öffnen eines
-// Dockfensters oder das Erfassen von Rückgängig im Designer; Idle sagt, ob
-// gerade Ruhe ist. Destroy meldet den Notifier ab und verwirft offene
-// Aufträge.
-// Ruhe heißt auch: Kein Fortschrittsdialog des Compilers und kein modaler
-// Dialog ist offen (TAtlasIdeCompilerProgress.Busy). Beim Gruppenbau
-// („Alle erzeugen“) zeigt die IDE den Fortschrittsdialog je Projekt modal,
-// bevor sie das Projekt meldet. Der Zeitgeber liefe dann in dessen
-// Nachrichtenschleife, nach der Ruhezeit also mitten im Build (das Erfassen
-// im Designer schrieb so ein Formular, dessen Packages die IDE gerade neu
-// lädt: Zugriffsverletzung in TWriter).
+﻿/// <summary>Anbindung der Warte-Schranke für Builds an die IDE: eigener Compile-Notifier und Zeitgeber.</summary>
+/// <remarks>
+/// Anbindung von TAtlasBuildIdleGate an die IDE: ein eigener
+/// IOTACompileNotifier (unabhängig vom Feature „Compile“, das abgeschaltet sein
+/// kann) und ein Zeitgeber, der wartende Aufträge ausführt, sobald Ruhe ist.
+/// Run reiht einen Auftrag ein, etwa das automatische Öffnen eines
+/// Dockfensters oder das Erfassen von Rückgängig im Designer; Idle sagt, ob
+/// gerade Ruhe ist. Destroy meldet den Notifier ab und verwirft offene
+/// Aufträge.
+/// Ruhe heißt auch: Kein Fortschrittsdialog des Compilers und kein modaler
+/// Dialog ist offen (TAtlasIdeCompilerProgress.Busy). Beim Gruppenbau
+/// („Alle erzeugen“) zeigt die IDE den Fortschrittsdialog je Projekt modal,
+/// bevor sie das Projekt meldet. Der Zeitgeber liefe dann in dessen
+/// Nachrichtenschleife, nach der Ruhezeit also mitten im Build (das Erfassen
+/// im Designer schrieb so ein Formular, dessen Packages die IDE gerade neu
+/// lädt: Zugriffsverletzung in TWriter).</remarks>
+unit Atlas.IDE.Base.Platform.Compile.IdleGate;
 
 interface
 
@@ -32,9 +33,13 @@ type
     private
       FOwner: TAtlasIdeBuildIdleGate;
     public
+      /// <summary>Ein Projekt beginnt zu compilieren: meldet es der Schranke.</summary>
       procedure ProjectCompileStarted(const Project: IOTAProject; Mode: TOTACompileMode);
+      /// <summary>Ein Projekt ist fertig compiliert: meldet es der Schranke.</summary>
       procedure ProjectCompileFinished(const Project: IOTAProject; Result: TOTACompileResult);
+      /// <summary>Die Projektgruppe beginnt zu compilieren: meldet es der Schranke.</summary>
       procedure ProjectGroupCompileStarted(Mode: TOTACompileMode);
+      /// <summary>Die Projektgruppe ist fertig compiliert: meldet es der Schranke.</summary>
       procedure ProjectGroupCompileFinished(Result: TOTACompileResult);
     end;
   public const
@@ -47,7 +52,9 @@ type
     FTimer: TTimer;
     FFeature: TAtlasFeature;
     FPending: TList<TProc>;
+    /// <summary>Takt des Zeitgebers: führt wartende Aufträge aus, sobald Ruhe ist.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Millisekunden seit Systemstart.</summary>
     class function Now: UInt64; static;
   public
     /// <summary>AFeature: unter diesem Feature laufen die Aufträge (Fehler meldet TAtlasGuard).</summary>

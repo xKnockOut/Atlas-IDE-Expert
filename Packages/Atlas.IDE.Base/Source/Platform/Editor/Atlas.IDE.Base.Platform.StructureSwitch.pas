@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Base.Platform.StructureSwitch;
-
-// Schaltet Anzeigen der IDE ab, die Atlas selbst übernimmt, und stellt sie
-// wieder her, wenn die Atlas-Anzeige aus ist:
-//   - Strukturhervorhebung, solange Atlas eigene Blocklinien zeichnet (#514):
-//     <Basisschlüssel>\Editor\Highlight\Structural Highlighting, Enabled;
-//     Merker IdeStructureDisabled.
-//   - Help Insight, solange der Atlas-Tooltip an ist (#442): Wert Help Insight
-//     unter <Basisschlüssel>\Code Insight\<Ort>; Ort je Version und alle Orte,
-//     die den Wert schon tragen (TAtlasCodeInsightKeys, #1246: unter Delphi 12
-//     traf Atlas vorher nur den Ort von Delphi 13, und die IDE zeigte beide
-//     Hinweise). Merker IdeHelpInsightDisabled je Version und Ort.
-//   - Error Insight auf Knopfdruck aus der Einrichtung (#625), nie von selbst:
-//     Wert Error Insight an denselben Orten; gelesen am Ort der Version.
-//     Merker IdeErrorInsightDisabled. ErrorInsightChanged hält fest, dass die
-//     IDE den neuen Wert erst nach dem nächsten Start liest.
-// Es gibt dafür keine Open Tools API: Die Schalter stehen in der Registry und
-// werden von der IDE beim Start gelesen. Die Merker unter
-// HKCU\Software\Atlas\IdePlugin halten fest, was Atlas abgeschaltet hat; nur
-// das wird zurückgedreht. Sie gelten je Version (#1246), sonst drehte eine
-// zweite installierte IDE zurück, was Atlas in der anderen abgeschaltet hat.
-// Beim Entladen, während die IDE weiterläuft (Packages entfernt), gibt Release alle drei Schalter zurück
-// (#3379); beim Beenden der IDE nicht, denn die IDE liest sie beim nächsten Start, und Atlas lädt dann wieder.
+﻿/// <summary>Schaltet Anzeigen der IDE ab, die Atlas selbst übernimmt, und stellt sie wieder her.</summary>
+/// <remarks>
+/// Schaltet Anzeigen der IDE ab, die Atlas selbst übernimmt, und stellt sie
+/// wieder her, wenn die Atlas-Anzeige aus ist:
+///   - Strukturhervorhebung, solange Atlas eigene Blocklinien zeichnet (#514):
+///     &lt;Basisschlüssel&gt;\Editor\Highlight\Structural Highlighting, Enabled;
+///     Merker IdeStructureDisabled.
+///   - Help Insight, solange der Atlas-Tooltip an ist (#442): Wert Help Insight
+///     unter &lt;Basisschlüssel&gt;\Code Insight\&lt;Ort&gt;; Ort je Version und alle Orte,
+///     die den Wert schon tragen (TAtlasCodeInsightKeys, #1246: unter Delphi 12
+///     traf Atlas vorher nur den Ort von Delphi 13, und die IDE zeigte beide
+///     Hinweise). Merker IdeHelpInsightDisabled je Version und Ort.
+///   - Error Insight auf Knopfdruck aus der Einrichtung (#625), nie von selbst:
+///     Wert Error Insight an denselben Orten; gelesen am Ort der Version.
+///     Merker IdeErrorInsightDisabled. ErrorInsightChanged hält fest, dass die
+///     IDE den neuen Wert erst nach dem nächsten Start liest.
+/// Es gibt dafür keine Open Tools API: Die Schalter stehen in der Registry und
+/// werden von der IDE beim Start gelesen. Die Merker unter
+/// HKCU\Software\Atlas\IdePlugin halten fest, was Atlas abgeschaltet hat; nur
+/// das wird zurückgedreht. Sie gelten je Version (#1246), sonst drehte eine
+/// zweite installierte IDE zurück, was Atlas in der anderen abgeschaltet hat.
+/// Beim Entladen, während die IDE weiterläuft (Packages entfernt), gibt Release alle drei Schalter zurück
+/// (#3379); beim Beenden der IDE nicht, denn die IDE liest sie beim nächsten Start, und Atlas lädt dann wieder.
+/// </remarks>
+unit Atlas.IDE.Base.Platform.StructureSwitch;
 
 interface
 

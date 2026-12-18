@@ -1,17 +1,20 @@
-﻿unit Atlas.IDE.Rules.BulkFix.Adapters.Fixer;
-
-// Sammelkorrektur im Modul Prüfregeln (#1352, #1455): „Alle sicheren Treffer
-// von <Regel> korrigieren …“ im Kontextmenü von „Atlas-Prüfung“, nur mit
-// fix.bulk. Das Fenster (Base) fragt laufende Module nach IAtlasBulkFixer.
-// Dateien der angezeigten Befunde dieser Regel an atlas.server.fixFindings
-// (nebenläufig und mit längerer Frist: Der Server prüft alle Dateien der
-// Regel), Vorschau im Dialog, die gewählten Dateien anwenden (ein
-// Rückgängig-Schritt je Datei, ein Satz im Änderungsprotokoll); Regel, Anzahl
-// und Dateien stehen danach in der Meldungsansicht. Server, Meldung, Dialog
-// und Anwenden reicht die Shell des Moduls als TAtlasBulkFixServices herein;
-// die Antwort erreicht das Modul nur, solange es angemeldet ist (Regel 3).
-// Dieselbe Vorschau und dasselbe Anwenden dienen der sicheren Korrektur einer Compilermeldung aus dem Dialog
-// „Erklären“ (IAtlasCompilerFixer.FixOne, #2618): Die Antwort des Servers kommt dort schon mit der Erklärung.
+﻿/// <summary>Sammelkorrektur im Modul Prüfregeln: alle sicheren Treffer einer Regel über den Server
+/// korrigieren.</summary>
+/// <remarks>
+/// Sammelkorrektur im Modul Prüfregeln (#1352, #1455): „Alle sicheren Treffer
+/// von &lt;Regel&gt; korrigieren …“ im Kontextmenü von „Atlas-Prüfung“, nur mit
+/// fix.bulk. Das Fenster (Base) fragt laufende Module nach IAtlasBulkFixer.
+/// Dateien der angezeigten Befunde dieser Regel an atlas.server.fixFindings
+/// (nebenläufig und mit längerer Frist: Der Server prüft alle Dateien der
+/// Regel), Vorschau im Dialog, die gewählten Dateien anwenden (ein
+/// Rückgängig-Schritt je Datei, ein Satz im Änderungsprotokoll); Regel, Anzahl
+/// und Dateien stehen danach in der Meldungsansicht. Server, Meldung, Dialog
+/// und Anwenden reicht die Shell des Moduls als TAtlasBulkFixServices herein;
+/// die Antwort erreicht das Modul nur, solange es angemeldet ist (Regel 3).
+/// Dieselbe Vorschau und dasselbe Anwenden dienen der sicheren Korrektur einer Compilermeldung aus dem Dialog
+/// „Erklären“ (IAtlasCompilerFixer.FixOne, #2618): Die Antwort des Servers kommt dort schon mit der
+/// Erklärung.</remarks>
+unit Atlas.IDE.Rules.BulkFix.Adapters.Fixer;
 
 interface
 
@@ -46,14 +49,22 @@ type
   private
     FServices: TAtlasBulkFixServices;
   public
+    /// <summary>Sammelkorrektur mit den Diensten AServices der IDE.</summary>
     constructor Create(const AServices: TAtlasBulkFixServices);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function CanFixAll: Boolean;
+    /// <inheritdoc/>
     procedure FixAll(const ARule: string; const AFindings: TArray<TAtlasFinding>);
+    /// <inheritdoc/>
     procedure FixOne(const ATitle, AAnswerJson: string);
+    /// <inheritdoc/>
     procedure FixUnit(const AFileName: string);
+    /// <inheritdoc/>
     function CanFixMessages: Boolean;
+    /// <inheritdoc/>
     procedure ScanMessages(const AFindings: TArray<TAtlasFinding>; const ADone: TProc<TArray<string>>);
+    /// <inheritdoc/>
     procedure FixMessages(const ATitle: string; const AFindings: TArray<TAtlasFinding>);
     /// <summary>Sammelkorrektur der Regeln ARules in den Dateien AFiles (vollständige Pfade) mit den Treffern der
     /// Baseline (Ansicht „Baseline“, #2606); ADone läuft nach Vorschau und Anwenden. False = nicht gestartet (aus

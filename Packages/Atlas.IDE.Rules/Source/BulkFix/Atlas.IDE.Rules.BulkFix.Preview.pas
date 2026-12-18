@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Rules.BulkFix.Preview;
-
-// Sammelkorrektur aus dem Fenster „Atlas-Prüfung“ (#1352), ohne VCL und Open
-// Tools API: „Alle sicheren Treffer von <Regel> korrigieren …“.
-// - Dateien: die der angezeigten Befunde dieser Regel (gefiltert, Bereich des
-//   Fensters), jede einmal.
-// - Anfrage: Argumente für atlas.server.fixFindings ([{"rules": [Regel],
-//   "files": [...]}]); der Server korrigiert wie --check --fix und schreibt
-//   nichts.
-// - Vorschau: je Datei Korrekturen, Diff und WorkspaceEdit aus der Antwort;
-//   verworfene Dateien (neue Syntaxfehler) stehen mit drin, lassen sich aber
-//   nicht wählen. Gewählt sind anfangs alle übrigen; SelectedEdit fasst die
-//   gewählten zu einem WorkspaceEdit zusammen (ein Rückgängig-Schritt je Datei
-//   beim Anwenden, ein Satz im Änderungsprotokoll).
+﻿/// <summary>Sammelkorrektur aus dem Fenster „Atlas-Prüfung“ ohne VCL und Open Tools API: Dateien, Anfrage, Vorschau und
+/// Auswahl.</summary>
+/// <remarks>
+/// Sammelkorrektur aus dem Fenster „Atlas-Prüfung“ (#1352), ohne VCL und Open
+/// Tools API: „Alle sicheren Treffer von &lt;Regel&gt; korrigieren …“.
+/// - Dateien: die der angezeigten Befunde dieser Regel (gefiltert, Bereich des
+///   Fensters), jede einmal.
+/// - Anfrage: Argumente für atlas.server.fixFindings ([{"rules": [Regel],
+///   "files": [...]}]); der Server korrigiert wie --check --fix und schreibt
+///   nichts.
+/// - Vorschau: je Datei Korrekturen, Diff und WorkspaceEdit aus der Antwort;
+///   verworfene Dateien (neue Syntaxfehler) stehen mit drin, lassen sich aber
+///   nicht wählen. Gewählt sind anfangs alle übrigen; SelectedEdit fasst die
+///   gewählten zu einem WorkspaceEdit zusammen (ein Rückgängig-Schritt je Datei
+///   beim Anwenden, ein Satz im Änderungsprotokoll).</remarks>
+unit Atlas.IDE.Rules.BulkFix.Preview;
 
 interface
 
@@ -33,6 +35,7 @@ type
     FFiles: TArray<TAtlasBulkFixFile>;
     /// <summary>WorkspaceEdit je Datei, gleiche Reihenfolge wie FFiles.</summary>
     FEdits: TArray<TLspWorkspaceEdit>;
+    /// <summary>Datei AIndex der Vorschau.</summary>
     function GetFile(AIndex: Integer): TAtlasBulkFixFile;
   public
     /// <summary>Aus der Antwort von atlas.server.fixFindings; nil oder Unlesbares ergibt eine leere Vorschau.
@@ -46,17 +49,21 @@ type
     /// die Baseline ausblendet (Ansicht „Baseline“, #2606).</summary>
     class function ArgumentsJson(const ARules, AFiles: TArray<string>; AIgnoreBaseline: Boolean): string; overload;
       static;
+    /// <summary>Anzahl der Dateien.</summary>
     function Count: Integer;
     /// <summary>Datei wählen bzw. abwählen; verworfene bleiben abgewählt.</summary>
     procedure SetChecked(AIndex: Integer; AChecked: Boolean);
     /// <summary>Gewählte Dateien und ihre Korrekturen.</summary>
     function SelectedCount: Integer;
+    /// <summary>Summe der Korrekturen in den gewählten Dateien.</summary>
     function SelectedFixes: Integer;
     /// <summary>Alle Änderungen der gewählten Dateien in einem WorkspaceEdit.</summary>
     function SelectedEdit: TLspWorkspaceEdit;
+    /// <summary>Name der Regel.</summary>
     property Rule: string read FRule;
     /// <summary>Zusammenfassung des Servers (Korrekturen je Regel, Übersprungenes).</summary>
     property Summary: string read FSummary;
+    /// <summary>Dateien der Vorschau.</summary>
     property Files[AIndex: Integer]: TAtlasBulkFixFile read GetFile;
   end;
 

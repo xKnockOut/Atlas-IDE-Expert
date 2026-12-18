@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Search.Find.KeptLists;
-
-// Festgehaltene Trefferlisten der Atlas-Suche (#2292): Die Liste im Reiter „Atlas-Suche“ wird mitgeschrieben
-// (BeginCurrent, AddCurrent). „Festhalten“ legt sie unter einem freien Namen als eigene Meldungsgruppe ab; neue
-// Suchen ersetzen nur die aktuelle Liste. Höchstens AMax Listen, die älteste fällt weg; AMax 0 schaltet das
-// Festhalten aus. Namen vergleichen ohne Groß-/Kleinschreibung wie die Meldungsgruppen der IDE. Ohne VCL und
-// ToolsAPI; das Meldungsfenster beschreibt Atlas.IDE.Search.Find.Hosting.Keep.
+﻿/// <summary>Festgehaltene Trefferlisten der Atlas-Suche.</summary>
+/// <remarks>
+/// Festgehaltene Trefferlisten der Atlas-Suche (#2292): Die Liste im Reiter „Atlas-Suche“ wird mitgeschrieben
+/// (BeginCurrent, AddCurrent). „Festhalten“ legt sie unter einem freien Namen als eigene Meldungsgruppe ab; neue
+/// Suchen ersetzen nur die aktuelle Liste. Höchstens AMax Listen, die älteste fällt weg; AMax 0 schaltet das
+/// Festhalten aus. Namen vergleichen ohne Groß-/Kleinschreibung wie die Meldungsgruppen der IDE. Ohne VCL und
+/// ToolsAPI; das Meldungsfenster beschreibt Atlas.IDE.Search.Find.Hosting.Keep.</remarks>
+unit Atlas.IDE.Search.Find.KeptLists;
 
 interface
 
@@ -16,20 +17,31 @@ type
   private
     FCurrent: TAtlasSearchList;
     FLists: TArray<TAtlasSearchList>;
+    /// <summary>Stelle der Liste AName (Groß/klein egal); -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
+    /// <summary>Freier Name aus ABaseName, bei Bedarf mit Nummer „(2)“, „(3)“ ….</summary>
     function FreeName(const ABaseName: string): string;
     /// <summary>Älteste Liste entfernen; Ergebnis ihr Name.</summary>
     function DropOldest: string;
   public
+    /// <inheritdoc/>
     procedure BeginCurrent(const AQuery: TAtlasSearchQuery);
+    /// <inheritdoc/>
     function AddCurrent(const ALine: TAtlasSearchListLine): Integer;
+    /// <inheritdoc/>
     function Current: TAtlasSearchList;
+    /// <inheritdoc/>
     function Keep(const ABaseName: string; AMax: Integer; out AKept: TAtlasSearchList;
       out ADropped: TArray<string>): Boolean;
+    /// <inheritdoc/>
     function Trim(AMax: Integer): TArray<string>;
+    /// <inheritdoc/>
     function Lists: TArray<TAtlasSearchList>;
+    /// <inheritdoc/>
     function Find(const AName: string; out AList: TAtlasSearchList): Boolean;
+    /// <inheritdoc/>
     function Remove(const AName: string): Boolean;
+    /// <inheritdoc/>
     function Clear: TArray<string>;
   end;
 

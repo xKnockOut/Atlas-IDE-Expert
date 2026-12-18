@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Ai.Hosting.Texts;
-
-// Ansichtstexte des Features Ai (Seite bei Smart CodeInsight) auf Deutsch und Englisch (#1888, #3093).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Ansichtstexte des Features Ai (Seite bei Smart CodeInsight) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Ansichtstexte des Features Ai (Seite bei Smart CodeInsight) auf Deutsch und Englisch (#1888, #3093).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Assistants.Ai.Hosting.Texts;
 
 interface
 
@@ -14,6 +15,7 @@ type
 
   TAtlasAiViewStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasAiViewTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAiViewTextId; const AArgs: array of const): string; static;

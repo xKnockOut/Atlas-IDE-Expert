@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Base.Settings.Hosting.Page.TeamFile;
-
-// Reiter „Einfügen“ (Hinweis auf Vorlagen der Projektdatei, #486) und „Projektdatei“ (.atlas).
+﻿/// <summary>Reiter „Einfügen“ und „Projektdatei“ (.atlas).</summary>
+/// <remarks>
+/// Reiter „Einfügen“ (Hinweis auf Vorlagen der Projektdatei, #486) und „Projektdatei“ (.atlas).</remarks>
+unit Atlas.IDE.Base.Settings.Hosting.Page.TeamFile;
 
 interface
 
@@ -22,12 +23,18 @@ type
     FTeamSnippets: TLabel;
     FOnTeamFile: TFunc<TAtlasTeamSettings>;
     FOnOpenTeamFile: TProc;
+    /// <summary>Baut den Abschnitt der Projektdatei mit Schalter, Erklärung und Knopf zum Öffnen.</summary>
     procedure AddTeamFileSection;
+    /// <summary>Schalter der Projektdatei geklickt: Stand auffrischen.</summary>
     procedure TeamFileClick(Sender: TObject);
+    /// <summary>Knopf: öffnet die Projektdatei und frischt den Stand auf.</summary>
     procedure TeamFileOpenClick(Sender: TObject);
+    /// <summary>Schreibzugriff auf die Abfrage der Projektdatei; frischt den Stand auf.</summary>
     procedure SetOnTeamFile(const AValue: TFunc<TAtlasTeamSettings>);
   public
+    /// <summary>Baut den Reiter „Einfügen“.</summary>
     procedure Build;
+    /// <summary>Baut den Reiter „Projektdatei“.</summary>
     procedure Build2;
     procedure Load(const ASettings: TAtlasPluginSettings); override;
     /// <summary>Anzeige der Projektdatei neu aufbauen (#486).</summary>
@@ -38,8 +45,11 @@ type
     property OnOpenTeamFile: TProc read FOnOpenTeamFile write FOnOpenTeamFile;
     /// <summary>Zum Testen: Projektdatei (#486).</summary>
     property TeamFileCheck: TCheckBox read FTeamFile;
+    /// <summary>Stand der Projektdatei.</summary>
     property TeamFileInfo: TLabel read FTeamFileInfo;
+    /// <summary>Knopf zum Öffnen der Projektdatei.</summary>
     property TeamFileOpenButton: TButton read FTeamFileOpen;
+    /// <summary>Hinweis auf die Vorlagen der Projektdatei.</summary>
     property TeamSnippetsLabel: TLabel read FTeamSnippets;
   end;
 

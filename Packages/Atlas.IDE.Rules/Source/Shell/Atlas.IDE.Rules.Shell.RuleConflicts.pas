@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Rules.Shell.RuleConflicts;
-
-// Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor der Einstellungsdateien (#2612), Verbindung zwischen
-// dem Editor (Atlas.IDE.Rules.RuleEditor.Hosting.Editor), der Tabelle der Widersprüche
-// (Atlas.IDE.Rules.RuleEditor.Conflicts) und dem Plugin: Die Einstellung liest TAtlasSettings.Current, die ignorierten
-// Widersprüche liegen je Einstellungsdatei lokal (Atlas.IDE.Rules.RuleEditor.Ignored). Die bearbeitete Datei nennt
-// der Dialog (die globale oder die Projektdatei).
+﻿/// <summary>Hinweis „Widerspruch mit einer Einstellung“: Verbindung zwischen Regel-Editor, Tabelle der Widersprüche und
+/// Plugin.</summary>
+/// <remarks>
+/// Hinweis „Widerspruch mit einer Einstellung“ im Regel-Editor der Einstellungsdateien (#2612), Verbindung zwischen
+/// dem Editor (Atlas.IDE.Rules.RuleEditor.Hosting.Editor), der Tabelle der Widersprüche
+/// (Atlas.IDE.Rules.RuleEditor.Conflicts) und dem Plugin: Die Einstellung liest TAtlasSettings.Current, die ignorierten
+/// Widersprüche liegen je Einstellungsdatei lokal (Atlas.IDE.Rules.RuleEditor.Ignored). Die bearbeitete Datei nennt
+/// der Dialog (die globale oder die Projektdatei).</remarks>
+unit Atlas.IDE.Rules.Shell.RuleConflicts;
 
 interface
 

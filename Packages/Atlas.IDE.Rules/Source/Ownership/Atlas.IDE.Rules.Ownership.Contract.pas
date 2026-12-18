@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Rules.Ownership.Contract;
-
-// Vertrag der Marke „Wer gibt das frei?“ (#1877): Stellen der Antwort von atlas.server.ownership, Texte, Stand des
-// Abrufs und IAtlasOwnershipLogic, über die die Marke im Editor (Atlas.IDE.Rules.Ownership.Hosting.Hints) Lesen,
-// Ton, Texte und Entscheidungen (Atlas.IDE.Rules.Ownership.Marks, .Plan) erreicht.
+﻿/// <summary>Vertrag der Marke „Wer gibt das frei?“: Stellen der Antwort, Texte, Stand des Abrufs und Logik der
+/// Marke.</summary>
+/// <remarks>
+/// Vertrag der Marke „Wer gibt das frei?“ (#1877): Stellen der Antwort von atlas.server.ownership, Texte, Stand des
+/// Abrufs und IAtlasOwnershipLogic, über die die Marke im Editor (Atlas.IDE.Rules.Ownership.Hosting.Hints) Lesen,
+/// Ton, Texte und Entscheidungen (Atlas.IDE.Rules.Ownership.Marks, .Plan) erreicht.</remarks>
+unit Atlas.IDE.Rules.Ownership.Contract;
 
 interface
 
@@ -40,6 +42,7 @@ type
     ContainerOwner: string;
     Rule: string;
     Message: string;
+    /// <summary>Ton der Stelle nach ihrer Art: grün (sicher), gelb (anderswo) oder rot (nie).</summary>
     function Tone: TAtlasOwnershipTone;
   end;
 
@@ -74,6 +77,7 @@ type
     function Due(const AFileName, ACheckFile: string; ACheckAt: TDateTime): Boolean;
     /// <summary>Abruf für AFileName nach der Prüfung ACheckAt gestellt.</summary>
     procedure Asked(const AFileName, ACheckFile: string; ACheckAt: TDateTime);
+    /// <summary>Stand verwerfen: keine Datei, keine Prüfung.</summary>
     procedure Reset;
   end;
 
@@ -96,19 +100,35 @@ type
     function Arguments(const AUri: string): string;
     /// <summary>Stellen der Antwort AJson; nil bei leerer oder unlesbarer Antwort.</summary>
     function Parse(const AJson: string): TArray<TAtlasOwnershipMark>;
+    /// <summary>Stellen nach editor.ownershipHints.onlyProblems: ohne grüne, wenn AOnlyProblems.</summary>
     function Visible(const AMarks: TArray<TAtlasOwnershipMark>; AOnlyProblems: Boolean): TArray<TAtlasOwnershipMark>;
+    /// <summary>Stellen der Zeile ALine (ab 0), deren Zeilentext noch ALineText ist (ohne Leerraum am Ende).</summary>
     function AtLine(const AMarks: TArray<TAtlasOwnershipMark>; ALine: Integer;
       const ALineText: string): TArray<TAtlasOwnershipMark>;
+    /// <summary>Beschriftung der Stellen einer Zeile, mehrere mit „ | “ getrennt.</summary>
     function LineCaption(const AMarks: TArray<TAtlasOwnershipMark>; const ATexts: TAtlasOwnershipTexts): string;
+    /// <summary>Kräftigster Ton der Stellen: rot vor gelb vor grün.</summary>
     function LineTone(const AMarks: TArray<TAtlasOwnershipMark>): TAtlasOwnershipTone;
+    /// <summary>Zeile der ersten Freigabe (ab 0); -1 ohne.</summary>
     function JumpLine(const AMarks: TArray<TAtlasOwnershipMark>): Integer;
+    /// <summary>Überschrift des Tooltips (Ziel der ersten Stelle, sonst ihre Klasse).</summary>
     function TipTitle(const AMarks: TArray<TAtlasOwnershipMark>; const ATexts: TAtlasOwnershipTexts): string;
+    /// <summary>Text des Tooltips: je Stelle Beschriftung, Weg dorthin, Behälter, Meldung der Regel; am Ende der
+    /// Klick.</summary>
     function TipText(const AMarks: TArray<TAtlasOwnershipMark>; const ATexts: TAtlasOwnershipTexts): string;
+    /// <summary>Laufen die Marken? Atlas an (AEnabled), editor.ownershipHints an, Prüfung nicht abgeschaltet.</summary>
     function Wanted(AEnabled, AHints, ADisabled: Boolean): Boolean;
+    /// <summary>Bekommt AFileName Marken (.pas, .dpr)?</summary>
     function MarksFile(const AFileName: string): Boolean;
+    /// <summary>Springt der Klick? Linke Taste ohne Umschalt, Alt und Strg, Marken gezeichnet, eingeschaltet.</summary>
     function ClickJumps(ALeftButton, AModifier, AHasHits, AWanted: Boolean): Boolean;
+    /// <summary>Verfallen die gemerkten Marken (erste mit oberster Zeile AFirstTopRow), weil die neue bei ATopRow
+    /// gezeichnet wurde?</summary>
     function ForgetsHits(AHasHits: Boolean; AFirstTopRow, ATopRow: Integer): Boolean;
+    /// <summary>Index der gemerkten Marke derselben Zeile ALine unter ALines; -1 ohne.</summary>
     function SameLine(const ALines: TArray<Integer>; ALine: Integer): Integer;
+    /// <summary>Nächster Schritt des Tooltips: Maus über Marke oder Tooltip (AInside), Tooltip sichtbar, überfahren
+    /// seit ASince, Verzögerung ADelayMs.</summary>
     function TipStep(AInside, ATipShown: Boolean; ASince, ANowMs, ADelayMs: UInt64): TAtlasOwnershipTipStep;
   end;
 

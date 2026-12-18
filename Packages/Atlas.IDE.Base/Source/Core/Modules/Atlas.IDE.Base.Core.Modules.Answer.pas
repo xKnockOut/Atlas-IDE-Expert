@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Base.Core.Modules.Answer;
-
-// Antwort an ein Modul, die erst später kommt (#1455, Regel 3): Base hält
-// den Rückruf des Moduls nur, solange dessen Scope offen ist. Open
-// übergibt die Anmeldung dem Scope (Own); beim Abmelden des Moduls löst der
-// Scope sie und gibt den Rückruf frei, solange der Code des Moduls noch
-// geladen ist. Deliver ruft ihn danach nicht mehr. Ist der Scope schon zu,
-// ist die Anmeldung sofort gelöst. Deliver und Revoke dürfen aus
-// verschiedenen Threads kommen; der Rückruf läuft außerhalb der Sperre.
-// Nach dem Liefern ist die Anmeldung gelöst (der Scope räumt sie auf).
+﻿/// <summary>Antwort an ein Modul, die erst später kommt; Base hält den Rückruf nur, solange dessen Scope offen
+/// ist.</summary>
+/// <remarks>
+/// Antwort an ein Modul, die erst später kommt (#1455, Regel 3): Base hält
+/// den Rückruf des Moduls nur, solange dessen Scope offen ist. Open
+/// übergibt die Anmeldung dem Scope (Own); beim Abmelden des Moduls löst der
+/// Scope sie und gibt den Rückruf frei, solange der Code des Moduls noch
+/// geladen ist. Deliver ruft ihn danach nicht mehr. Ist der Scope schon zu,
+/// ist die Anmeldung sofort gelöst. Deliver und Revoke dürfen aus
+/// verschiedenen Threads kommen; der Rückruf läuft außerhalb der Sperre.
+/// Nach dem Liefern ist die Anmeldung gelöst (der Scope räumt sie auf).</remarks>
+unit Atlas.IDE.Base.Core.Modules.Answer;
 
 interface
 
@@ -34,8 +36,10 @@ type
   protected
     procedure DoRevoke; override;
   public
+    /// <summary>Antwort mit dem Rückruf ADone.</summary>
     constructor Create(const ADone: TProc<string>);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Deliver(const AText: string): Boolean;
     /// <summary>Antwort für das Modul von AScope anlegen; ohne Scope oder mit geschlossenem sofort gelöst.</summary>
     class function Open(const AScope: IAtlasModuleScope; const ADone: TProc<string>): IAtlasModuleAnswer; static;
