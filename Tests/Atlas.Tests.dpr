@@ -82,6 +82,7 @@ uses
   Atlas.Text.CrashReport.Tests in 'Text\Atlas.Text.CrashReport.Tests.pas',
   Atlas.Text.IssueDraft.Tests in 'Text\Atlas.Text.IssueDraft.Tests.pas',
   Atlas.Text.Notes.Handoff.Tests in 'Text\Atlas.Text.Notes.Handoff.Tests.pas',
+  Atlas.Text.IssueDraft.BugCheck.Tests in 'Text\Atlas.Text.IssueDraft.BugCheck.Tests.pas',
   Atlas.Text.ZipRead.Tests in 'Text\Atlas.Text.ZipRead.Tests.pas',
   Atlas.Text.HangReport.Log.Tests in 'Text\Atlas.Text.HangReport.Log.Tests.pas',
   Atlas.Text.HangReport.Known.Tests in 'Text\Atlas.Text.HangReport.Known.Tests.pas',
