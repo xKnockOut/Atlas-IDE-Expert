@@ -365,8 +365,12 @@ begin
 end;
 
 function TLinterFindingsCache.SameProjectFindings(const ACached, AFresh: TArray<TRuleFinding>): Boolean;
+var
+  mCached: TArray<TRuleFinding>;
 begin
-  Result := Length(TFindingsJson.Differences(PartOf(ACached, True), AFresh)) = 0;
+  mCached := PartOf(ACached, True);
+  // Meist gleich und in derselben Reihenfolge: Feldvergleich statt JSON (Teil 3); sonst ohne Reihenfolge.
+  Result := TFindingsJson.SameInOrder(mCached, AFresh) or (Length(TFindingsJson.Differences(mCached, AFresh)) = 0);
 end;
 
 function TLinterFindingsCache.Verifies(AIndex: Integer): Boolean;

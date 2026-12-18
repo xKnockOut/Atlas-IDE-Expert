@@ -12,8 +12,11 @@
 ///   interface-Teil der uses-Hülle). Ein Eintrag gilt nur mit gleichem Pfad und Schlüssel.
 /// - Stand des Projekts je Eintrag (Teil 2): der Schlüssel, unter dem die Befunde der projektweiten Regeln galten;
 ///   der Aufrufer entscheidet, ob sie neu rechnen.
-/// - Format: JSON {"format", "run", "units": [{"path", "key", "project", "scopes", "findings"}]}, Befunde wie
-///   TFindingsJson. Eine beschädigte oder fremde Datei ergibt einen leeren Cache, ohne Meldung.
+/// - Format 3 (Teil 3): JSON {"format", "run", "units": [{"path", "key", "project", "scopes", "findings"}],
+///   "texts"}, Befunde wie TFindingsJson mit Texttabelle: Ganze Dateitexte, die Korrekturen als Basis tragen (etwa
+///   die .dproj bei project-form-comment in jeder Formular-Unit), stehen nur einmal in "texts". Im Projekt mit 800
+///   Formularen schrumpft die Datei so von 34 MB auf unter 1 MB. Eine beschädigte oder fremde Datei ergibt einen
+///   leeren Cache, ohne Meldung; Dateien älterer Formate daneben entfernt Save.
 /// Threadsicher: TryGet und Put rufen die Arbeitsthreads der Prüfung (#2952).</remarks>
 unit Atlas.Common.Checks.FindingsCache;
 
@@ -28,7 +31,7 @@ uses
 type
   TFindingsCache = class
   public const
-    cFormatVersion = 2;
+    cFormatVersion = 3;
   private type
     TEntry = record
       Key: string;
@@ -48,6 +51,9 @@ type
     function ReadUnits(const AJson: string): Boolean;
     /// <summary>Alle Einträge als JSON mit Format und Laufschlüssel, wie ReadUnits sie liest.</summary>
     function Json: string;
+    /// <summary>Entfernt Dateien älterer Formate (findings-1 … findings-&lt;Format-1&gt;) im Ordner von AFileName.
+    /// </summary>
+    class procedure RemoveOlderFormats(const AFileName: string); static;
   public
     /// <summary>Leerer Cache für den Laufschlüssel ARunKey.</summary>
     constructor Create(const ARunKey: string);
@@ -59,8 +65,8 @@ type
     /// <summary>Liest AFileName; False (und leer), wenn die Datei fehlt, beschädigt ist oder einen anderen
     /// Laufschlüssel oder ein anderes Format hat.</summary>
     function Load(const AFileName: string): Boolean;
-    /// <summary>Schreibt den Cache nach AFileName, wenn Put ihn seit dem Laden geändert hat; False, wenn das
-    /// Schreiben scheitert.</summary>
+    /// <summary>Schreibt den Cache nach AFileName, wenn Put ihn seit dem Laden geändert hat, und entfernt Dateien
+    /// älterer Formate daneben; False, wenn das Schreiben scheitert.</summary>
     function Save(const AFileName: string): Boolean;
     /// <summary>Befunde, Bereiche und Stand des Projekts (AProjectKey) der Datei APath, wenn ein Eintrag mit dem
     /// Schlüssel AKey besteht.</summary>
@@ -87,6 +93,9 @@ uses
 
 const
   cUnits = 'units';
+  cTexts = 'texts';
+  /// <summary>Name der Datei mit Formatversion (findings-3.atlasidx).</summary>
+  cFileName = 'findings-%d.atlasidx';
 
 { TFindingsCache }
 
@@ -105,7 +114,7 @@ end;
 
 class function TFindingsCache.FileBeside(const AIndexCacheFile: string): string;
 begin
-  Result := TPath.Combine(ExtractFileDir(AIndexCacheFile), Format('findings-%d.atlasidx', [cFormatVersion]));
+  Result := TPath.Combine(ExtractFileDir(AIndexCacheFile), Format(cFileName, [cFormatVersion]));
 end;
 
 class function TFindingsCache.KeyOf(const AText: string): string;
@@ -122,11 +131,18 @@ function TFindingsCache.ReadUnits(const AJson: string): Boolean;
 var
   mRoot, mItem: TJSONObject;
   mEntry: TEntry;
+  mTexts: TArray<string>;
 begin
   mRoot := TJsonRead.ParseObject(AJson);
   try
     Result := (mRoot <> nil) and (TJsonRead.IntOr(mRoot, 'format', 0) = cFormatVersion) and
       (TJsonRead.Text(mRoot, 'run') = FRunKey);
+    if Result then
+    begin
+      // Ohne Tabelle lasen die Befunde ihre Texte aus sich selbst; Format 3 schreibt sie immer.
+      mTexts := TJsonRead.Strings(mRoot, cTexts);
+      Result := mTexts <> nil;
+    end;
     if not Result then
     begin
       Exit;
@@ -135,7 +151,7 @@ begin
     begin
       mEntry.Key := TJsonRead.Text(mItem, 'key');
       mEntry.ProjectKey := TJsonRead.Text(mItem, 'project');
-      mEntry.Findings := TFindingsJson.FindingsOf(TJsonRead.Items(mItem, 'findings'));
+      mEntry.Findings := TFindingsJson.FindingsOf(TJsonRead.Items(mItem, 'findings'), mTexts);
       mEntry.Scopes := TFindingsJson.ScopesOf(TJsonRead.Obj(mItem, 'scopes'));
       FEntries.AddOrSetValue(PathKey(TJsonRead.Text(mItem, 'path')), mEntry);
     end;
@@ -167,6 +183,9 @@ begin
         Result := False;
       on EEncodingError do
         Result := False;
+      // Verweis außerhalb der Texttabelle (TFindingsJson.FindingsOf).
+      on EConvertError do
+        Result := False;
     end;
     if not Result then
     begin
@@ -182,23 +201,48 @@ var
   mRoot, mItem: TJSONObject;
   mUnits: TJSONArray;
   mPair: TPair<string, TEntry>;
+  mTexts: TFindingsTexts;
 begin
   mRoot := TJSONObject.Create;
-  TJsonBuild.AddNumber(mRoot, 'format', cFormatVersion);
-  TJsonBuild.AddText(mRoot, 'run', FRunKey);
-  mUnits := TJSONArray.Create;
-  mRoot.AddPair(cUnits, mUnits);
-  for mPair in FEntries do
-  begin
-    mItem := TJSONObject.Create;
-    TJsonBuild.AddText(mItem, 'path', mPair.Key);
-    TJsonBuild.AddText(mItem, 'key', mPair.Value.Key);
-    TJsonBuild.AddText(mItem, 'project', mPair.Value.ProjectKey);
-    mItem.AddPair('scopes', TFindingsJson.ScopesToJson(mPair.Value.Scopes));
-    mItem.AddPair('findings', TFindingsJson.FindingsToJson(mPair.Value.Findings));
-    mUnits.AddElement(mItem);
+  mTexts := TFindingsTexts.Create;
+  try
+    TJsonBuild.AddNumber(mRoot, 'format', cFormatVersion);
+    TJsonBuild.AddText(mRoot, 'run', FRunKey);
+    mUnits := TJSONArray.Create;
+    mRoot.AddPair(cUnits, mUnits);
+    // Eintrag 0 ist der leere Text: Auch ein Cache ohne Korrekturen hat eine Tabelle (ReadUnits verlangt sie).
+    mTexts.IndexOf('');
+    for mPair in FEntries do
+    begin
+      mItem := TJSONObject.Create;
+      TJsonBuild.AddText(mItem, 'path', mPair.Key);
+      TJsonBuild.AddText(mItem, 'key', mPair.Value.Key);
+      TJsonBuild.AddText(mItem, 'project', mPair.Value.ProjectKey);
+      mItem.AddPair('scopes', TFindingsJson.ScopesToJson(mPair.Value.Scopes));
+      mItem.AddPair('findings', TFindingsJson.FindingsToJson(mPair.Value.Findings, mTexts));
+      mUnits.AddElement(mItem);
+    end;
+    mRoot.AddPair(cTexts, TJsonBuild.Strings(mTexts.Items));
+  finally
+    mTexts.Free;
   end;
   Result := TJsonBuild.TextAndFree(mRoot);
+end;
+
+class procedure TFindingsCache.RemoveOlderFormats(const AFileName: string);
+var
+  mVersion: Integer;
+  mOld: string;
+begin
+  for mVersion := 1 to cFormatVersion - 1 do
+  begin
+    mOld := TPath.Combine(ExtractFileDir(AFileName), Format(cFileName, [mVersion]));
+    // Scheitert das Löschen (Datei gesperrt), kostet das nur Platz; der nächste Lauf versucht es wieder.
+    if TFile.Exists(mOld) then
+    begin
+      DeleteFile(mOld);
+    end;
+  end;
 end;
 
 function TFindingsCache.Save(const AFileName: string): Boolean;
@@ -219,6 +263,7 @@ begin
     if Result then
     begin
       FChanged := False;
+      RemoveOlderFormats(AFileName);
     end;
   finally
     TMonitor.Exit(FEntries);

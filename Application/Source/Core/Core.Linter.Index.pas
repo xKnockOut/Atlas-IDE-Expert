@@ -9,6 +9,7 @@ interface
 
 uses
   Atlas.Common.Projects.PackageReader,
+  Atlas.Common.Projects.Facts,
   Atlas.Common.Diagnostics.CheckProfile,
   Atlas.Common.Diagnostics.CheckMemory,
   Core.CommandLine,
@@ -31,7 +32,7 @@ type
     /// <summary>Projekt einer geprüften Datei: Package aus APackages, Formulare der Programme, Formulardatei
     /// daneben und mit AGroup Index und Projektdienste (#1112) wie im Server.</summary>
     class function ProjectOf(const AFileName: string; const APackages: TArray<TPackageSource>;
-      const APrograms: TArray<string>; AGroup: TCoreWorkspaceGroup): TCheckProject; static;
+      const APrograms: TArray<TProgramFacts>; AGroup: TCoreWorkspaceGroup): TCheckProject; static;
     /// <summary>Speicher eines Laufs mit --timings (#1480), misst ab jetzt im Hintergrund den Gipfel; der
     /// Aufrufer gibt ihn nach der Gruppe frei.</summary>
     class function MemoryTrack: TCheckMemoryTrack; static;
@@ -52,8 +53,7 @@ uses
   Platform.Server,
   Core.Bootstrap,
   Core.Linter.Output,
-  Atlas.Common.Localization.Texts,
-  Atlas.Common.Projects.Facts;
+  Atlas.Common.Localization.Texts;
 
 type
 {$SCOPEDENUMS ON}
@@ -173,7 +173,7 @@ begin
 end;
 
 class function TLinterIndex.ProjectOf(const AFileName: string; const APackages: TArray<TPackageSource>;
-  const APrograms: TArray<string>; AGroup: TCoreWorkspaceGroup): TCheckProject;
+  const APrograms: TArray<TProgramFacts>; AGroup: TCoreWorkspaceGroup): TCheckProject;
 var
   mIndexed: TCheckProject;
 begin

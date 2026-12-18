@@ -119,6 +119,16 @@ type
     FProjectText: string;
     FProjectFile: string;
     FDirectory: string;
+    /// <summary>Units der .dproj nach Pfad (PathKey), die erste je Pfad; FindUnit ohne Suche über alle Units.
+    /// </summary>
+    FUnitsByPath: TDictionary<string, TProjectUnit>;
+    /// <summary>Pfade (PathKey) der Einträge der .dpr mit Pfad und Namen (groß) der Einträge ohne Pfad.</summary>
+    FEntryKeys: TDictionary<string, Boolean>;
+    /// <summary>Schlüssel eines Pfads wie SamePath: normalisiert, Groß-/Kleinschreibung egal.</summary>
+    class function PathKey(const APath: string): string; static;
+    /// <summary>Füllt FUnitsByPath und FEntryKeys: Mit 800 Units kostete die Suche je Eintrag über alle Units
+    /// Sekunden (#3957).</summary>
+    procedure IndexEntries;
     function SourceName: string;
     function ProjectName: string;
     function EntryFile(const AEntry: TPackageEntry): string;
@@ -138,6 +148,7 @@ type
   public
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport; const ASource: TPackageSource;
       const AProject: TProjectInfo; const AProjectText, AProjectFile: string);
+    destructor Destroy; override;
     procedure Run;
   end;
 
@@ -173,6 +184,44 @@ begin
   FProjectText := AProjectText;
   FProjectFile := AProjectFile;
   FDirectory := TProjectPaths.DirectoryOf(AContext.FileName);
+  FUnitsByPath := TDictionary<string, TProjectUnit>.Create;
+  FEntryKeys := TDictionary<string, Boolean>.Create;
+  IndexEntries;
+end;
+
+destructor TProjectFilesCompare.Destroy;
+begin
+  FEntryKeys.Free;
+  FUnitsByPath.Free;
+  inherited Destroy;
+end;
+
+class function TProjectFilesCompare.PathKey(const APath: string): string;
+begin
+  Result := UpperCase(TProjectPaths.Normalize(APath));
+end;
+
+procedure TProjectFilesCompare.IndexEntries;
+var
+  mUnit: TProjectUnit;
+  mEntry: TPackageEntry;
+begin
+  for mUnit in FProject.Units do
+  begin
+    FUnitsByPath.TryAdd(PathKey(mUnit.FileName), mUnit);
+  end;
+  for mEntry in FEntries do
+  begin
+    // Ohne Pfad sucht der Compiler die Unit über die Suchpfade; der Name genügt dann (Präfix trennt beide Arten).
+    if mEntry.Path <> '' then
+    begin
+      FEntryKeys.AddOrSetValue('P|' + PathKey(EntryFile(mEntry)), True);
+    end
+    else
+    begin
+      FEntryKeys.AddOrSetValue('N|' + UpperCase(mEntry.Name), True);
+    end;
+  end;
 end;
 
 function TProjectFilesCompare.SourceName: string;
@@ -191,35 +240,18 @@ begin
 end;
 
 function TProjectFilesCompare.FindUnit(const AEntry: TPackageEntry; out AUnit: TProjectUnit): Boolean;
-var
-  mUnit: TProjectUnit;
 begin
-  for mUnit in FProject.Units do
+  Result := FUnitsByPath.TryGetValue(PathKey(EntryFile(AEntry)), AUnit);
+  if not Result then
   begin
-    if SamePath(mUnit.FileName, EntryFile(AEntry)) then
-    begin
-      AUnit := mUnit;
-      Exit(True);
-    end;
+    AUnit := Default(TProjectUnit);
   end;
-  AUnit := Default(TProjectUnit);
-  Result := False;
 end;
 
 function TProjectFilesCompare.FindEntry(const AUnit: TProjectUnit): Boolean;
-var
-  mEntry: TPackageEntry;
 begin
-  for mEntry in FEntries do
-  begin
-    // Ohne Pfad sucht der Compiler die Unit über die Suchpfade; der Name genügt dann.
-    if ((mEntry.Path <> '') and SamePath(AUnit.FileName, EntryFile(mEntry))) or
-      ((mEntry.Path = '') and SameText(mEntry.Name, AUnit.Name)) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
+  Result := FEntryKeys.ContainsKey('P|' + PathKey(AUnit.FileName)) or
+    FEntryKeys.ContainsKey('N|' + UpperCase(AUnit.Name));
 end;
 
 function TProjectFilesCompare.RelativeToSource(const AFileName: string): string;

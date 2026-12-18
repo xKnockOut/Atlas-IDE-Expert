@@ -19,6 +19,8 @@ type
     [Test]
     procedure AutoCreatedForms;
     [Test]
+    procedure ProgramFactsGiveFormsOfProgram;
+    [Test]
     procedure PackageOfUnit;
     [Test]
     procedure WarningEntries;
@@ -89,6 +91,22 @@ begin
     '  Application.CreateForm(TfrmB, frmB);'#10'end.'], 'Haupt')));
   Assert.AreEqual(0, Integer(Length(TProjectFacts.FormsOfProgram(['program A;'#10'begin'#10'end.'],
     'Haupt'))));
+end;
+
+procedure TProjectFactsTests.ProgramFactsGiveFormsOfProgram;
+var
+  mPrograms: TArray<TProgramFacts>;
+begin
+  // Einmal je Lauf gelesen (#3957): uses und Formulare jeder .dpr, danach nur noch Nachschlagen je Unit.
+  mPrograms := TProjectFacts.ProgramsOf([
+    'program A;'#10'uses Vcl.Forms, Andere;'#10'begin'#10'  Application.CreateForm(TfrmA, frmA);'#10'end.',
+    'program B;'#10'uses Vcl.Forms, Haupt in ''Haupt.pas'' {frmB};'#10'begin'#10 +
+    '  Application.CreateForm(TfrmB, frmB);'#10'end.']);
+  Assert.AreEqual(2, Integer(Length(mPrograms)));
+  Assert.AreEqual('frmB', string.Join(',', TProjectFacts.FormsOfProgram(mPrograms, 'haupt')));
+  Assert.AreEqual('frmA', string.Join(',', TProjectFacts.FormsOfProgram(mPrograms, 'Andere')));
+  Assert.AreEqual(0, Integer(Length(TProjectFacts.FormsOfProgram(mPrograms, 'Fremd'))));
+  Assert.AreEqual(0, Integer(Length(TProjectFacts.FormsOfProgram(TArray<TProgramFacts>(nil), 'Haupt'))));
 end;
 
 procedure TProjectFactsTests.PackageOfUnit;

@@ -14,6 +14,13 @@ uses
   Atlas.Common.Projects.PackageReader;
 
 type
+  /// <summary>Was eine .dpr für die Prüfregeln liefert: die Units ihrer uses und die automatisch erzeugten Formulare
+  /// (#956). Der Linter liest sie einmal je Lauf statt je Unit (#3957).</summary>
+  TProgramFacts = record
+    Units: TArray<string>;
+    Forms: TArray<string>;
+  end;
+
   TProjectFacts = class
   public
     /// <summary>Anwendungsart aus DCC_ConsoleTarget der .dproj und dem Text der .dpr: Console bei
@@ -24,8 +31,15 @@ type
     /// <summary>Variablen aus Application.CreateForm(TKlasse, Variable) der .dpr in Aufrufreihenfolge.</summary>
     class function AutoCreatedForms(const AMainSource: string): TArray<string>; static;
     /// <summary>AutoCreatedForms des ersten Programms aus APrograms (Quelltexte der .dpr), dessen uses die Unit
-    /// AUnitName nennt; nil ohne (Linter, Golden-Korpus).</summary>
-    class function FormsOfProgram(const APrograms: TArray<string>; const AUnitName: string): TArray<string>; static;
+    /// AUnitName nennt; nil ohne (Golden-Korpus).</summary>
+    class function FormsOfProgram(const APrograms: TArray<string>; const AUnitName: string): TArray<string>;
+      overload; static;
+    /// <summary>Wie FormsOfProgram, aus den vorab gelesenen Programmen (ProgramsOf; Linter).</summary>
+    class function FormsOfProgram(const APrograms: TArray<TProgramFacts>; const AUnitName: string): TArray<string>;
+      overload; static;
+    /// <summary>uses und automatisch erzeugte Formulare jedes Programms aus APrograms (Quelltexte der .dpr).
+    /// </summary>
+    class function ProgramsOf(const APrograms: TArray<string>): TArray<TProgramFacts>; static;
     /// <summary>Name des Packages aus APackages, dessen contains die Unit AUnitName nennt; sonst ''.</summary>
     class function PackageNameOf(const APackages: TArray<TPackageSource>; const AUnitName: string): string; static;
     /// <summary>Eintrag für TCheckServices.ProjectWarnings aus einer Eigenschaft der .dproj ("DCC_SYMBOL_PLATFORM",
@@ -228,17 +242,35 @@ end;
 
 class function TProjectFacts.FormsOfProgram(const APrograms: TArray<string>;
   const AUnitName: string): TArray<string>;
-var
-  mMain: string;
 begin
-  for mMain in APrograms do
+  Result := FormsOfProgram(ProgramsOf(APrograms), AUnitName);
+end;
+
+class function TProjectFacts.FormsOfProgram(const APrograms: TArray<TProgramFacts>;
+  const AUnitName: string): TArray<string>;
+var
+  mProgram: TProgramFacts;
+begin
+  for mProgram in APrograms do
   begin
-    if MatchText(AUnitName, TPascalUses.UsedUnitsOf(mMain)) then
+    if MatchText(AUnitName, mProgram.Units) then
     begin
-      Exit(AutoCreatedForms(mMain));
+      Exit(mProgram.Forms);
     end;
   end;
   Result := nil;
+end;
+
+class function TProjectFacts.ProgramsOf(const APrograms: TArray<string>): TArray<TProgramFacts>;
+var
+  mIndex: Integer;
+begin
+  SetLength(Result, Length(APrograms));
+  for mIndex := 0 to High(APrograms) do
+  begin
+    Result[mIndex].Units := TPascalUses.UsedUnitsOf(APrograms[mIndex]);
+    Result[mIndex].Forms := AutoCreatedForms(APrograms[mIndex]);
+  end;
 end;
 
 class function TProjectFacts.PackageNameOf(const APackages: TArray<TPackageSource>;

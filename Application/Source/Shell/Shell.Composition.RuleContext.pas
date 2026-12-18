@@ -168,7 +168,7 @@ procedure TShellRuleContext.ApplyProject(const AProjects: TArray<TProjectInfo>; 
 var
   mRuleProject: TCheckProject;
 begin
-  mRuleProject := TCoreRuleProjects.RuleProjectOf(AProjects, AFileName, FServices.ReadText);
+  mRuleProject := TCoreRuleProjects.RuleProjectOf(AProjects, AFileName, FServices.ReadText, nil);
   AContext.Application := mRuleProject.Application;
   AContext.ProjectName := mRuleProject.Name;
   AContext.AutoCreateForms := mRuleProject.AutoCreateForms;
