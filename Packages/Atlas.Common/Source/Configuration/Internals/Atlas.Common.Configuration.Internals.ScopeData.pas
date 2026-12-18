@@ -11,7 +11,7 @@ interface
 
 const
   /// <summary>Schlüssel für alle Projekte (settings.json).</summary>
-  cGlobalSettingPaths: array[0..87] of string = (
+  cGlobalSettingPaths: array[0..88] of string = (
     'delphiVersion',
     'language',
     'rules',
@@ -91,6 +91,7 @@ const
     'mcp.statistics',
     'mcp.reportFindingsAfterEdit',
     'mcp.confirm',
+    'mcp.notes',
     'mcp.openProjects',
     'mcp.promptLanguage',
     'format',
