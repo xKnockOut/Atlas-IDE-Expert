@@ -1,25 +1,27 @@
-﻿unit Atlas.Plugin.Settings.Transfer;
-
-// Einstellungen exportieren, importieren und zurücksetzen (#723), ohne VCL und
-// ohne Open Tools API. Grundlage ist TAtlasSettingsCatalog (beide Schemata):
-// - Stand: TAtlasPluginSettings (Registry samt umgeleiteter Werte) und der Text
-//   von %APPDATA%\Atlas\settings.json. Projekt- und Teamwerte (atlas.json,
-//   .atlas) gehören nie dazu und werden nie geschrieben.
-// - Export (atlas-settings.json): nur geänderte Werte der gewählten Bereiche,
-//   mit Format-, Schema- und Atlas-Version. Ohne Zustände und Rechnerwerte,
-//   Zugangsdaten ausgelassen oder als Platzhalter, Benutzerordner als
-//   Pfadmakro ($(LOCALAPPDATA), $(APPDATA), $(USERPROFILE)); enthält ein Wert
-//   danach noch den Benutzernamen, bleibt er weg. Eine Sicherung (Backup)
-//   enthält alles unverändert und dient nur zum Zurückholen auf diesem Rechner.
-// - Import: Vorschau „aktuell → neu“ je Schlüssel. Zusammenführen übernimmt
-//   die gewählten Werte, Ersetzen setzt zusätzlich alle übrigen Werte der
-//   gewählten Bereiche auf den Standard. Unbekannte Schlüssel (neuere Version)
-//   werden gemeldet und übersprungen; Registry-Namen älterer Dateien, frühere
-//   Schlüssel (x-formerKeys) und 0/1 für Wahrheitswerte rechnet die Migration
-//   um. Projektwerte in der Datei werden übersprungen; überdeckt ein Wert aus
-//   atlas.json oder .atlas eine Einstellung, zeigt die Vorschau das.
-// - Zurücksetzen je Schlüssel, je Bereich oder alles; Zustände und
-//   Rechnerwerte bleiben.
+﻿/// <summary>Einstellungen exportieren, importieren und zurücksetzen auf Grundlage des Einstellungskatalogs.</summary>
+/// <remarks>
+/// Einstellungen exportieren, importieren und zurücksetzen (#723), ohne VCL und
+/// ohne Open Tools API. Grundlage ist TAtlasSettingsCatalog (beide Schemata):
+/// - Stand: TAtlasPluginSettings (Registry samt umgeleiteter Werte) und der Text
+///   von %APPDATA%\Atlas\settings.json. Projekt- und Teamwerte (atlas.json,
+///   .atlas) gehören nie dazu und werden nie geschrieben.
+/// - Export (atlas-settings.json): nur geänderte Werte der gewählten Bereiche,
+///   mit Format-, Schema- und Atlas-Version. Ohne Zustände und Rechnerwerte,
+///   Zugangsdaten ausgelassen oder als Platzhalter, Benutzerordner als
+///   Pfadmakro ($(LOCALAPPDATA), $(APPDATA), $(USERPROFILE)); enthält ein Wert
+///   danach noch den Benutzernamen, bleibt er weg. Eine Sicherung (Backup)
+///   enthält alles unverändert und dient nur zum Zurückholen auf diesem Rechner.
+/// - Import: Vorschau „aktuell → neu“ je Schlüssel. Zusammenführen übernimmt
+///   die gewählten Werte, Ersetzen setzt zusätzlich alle übrigen Werte der
+///   gewählten Bereiche auf den Standard. Unbekannte Schlüssel (neuere Version)
+///   werden gemeldet und übersprungen; Registry-Namen älterer Dateien, frühere
+///   Schlüssel (x-formerKeys) und 0/1 für Wahrheitswerte rechnet die Migration
+///   um. Projektwerte in der Datei werden übersprungen; überdeckt ein Wert aus
+///   atlas.json oder .atlas eine Einstellung, zeigt die Vorschau das.
+/// - Zurücksetzen je Schlüssel, je Bereich oder alles; Zustände und
+///   Rechnerwerte bleiben.
+/// </remarks>
+unit Atlas.Plugin.Settings.Transfer;
 
 interface
 
@@ -58,10 +60,13 @@ type
     /// Rechnerwerte bleiben.</summary>
     class function ResetNames(ACatalog: TAtlasSettingsCatalog; const ASettings: TAtlasPluginSettings;
       const ANames: TArray<string>): TAtlasPluginSettings; static;
+    /// <summary>Stand AState mit den Schlüsseln AKeys auf ihre Vorgabe zurückgesetzt.</summary>
     class function ResetKeys(ACatalog: TAtlasSettingsCatalog; const AState: TAtlasSettingsState;
       const AKeys: TArray<string>): TAtlasSettingsState; static;
+    /// <summary>Stand AState mit allen Einstellungen der Bereiche AAreas auf ihre Vorgabe zurückgesetzt.</summary>
     class function ResetAreas(ACatalog: TAtlasSettingsCatalog; const AState: TAtlasSettingsState;
       const AAreas: TArray<string>): TAtlasSettingsState; static;
+    /// <summary>Stand AState mit allen übertragbaren Einstellungen auf ihre Vorgabe zurückgesetzt.</summary>
     class function ResetAll(ACatalog: TAtlasSettingsCatalog; const AState: TAtlasSettingsState): TAtlasSettingsState;
       static;
     /// <summary>Exportdatei; AEnvironment liefert APPDATA, LOCALAPPDATA, USERPROFILE und USERNAME.</summary>

@@ -1,18 +1,20 @@
-﻿unit Atlas.Plugin.Settings.ToolbarItems;
-
-// Atlas-Editorleiste (#1101), Belegung ohne VCL und OTA. Gehört zu den
-// Einstellungen, weil der Parser (Atlas.Plugin.Settings.StoreIo) die Liste
-// bereinigt; die Symbole je Befehl stehen in Atlas.Plugin.Toolbar.Icons.
-// - editor.toolbar.items ist eine Liste von Befehlskennungen der Befehlspalette
-//   (#600), durch Komma getrennt; „|“ ist ein Trennstrich. Das Format ist so
-//   angelegt, dass eigene Werkzeugleisten (#633) es wiederverwenden.
-// - Parse liest die Liste, Normalize schreibt sie in einheitlicher Form:
-//   ohne Leerraum, ohne leere Einträge, ohne doppelte Knöpfe, ohne Trennstriche
-//   am Anfang, am Ende und doppelt. Eine leere Liste bleibt leer (alle Knöpfe
-//   entfernt), Default ist die Vorgabe-Belegung.
-// - Add, Remove und Move sind die Schritte des Dialogs „Leiste anpassen“.
-// - Die Abschnittsbefehle (interface, implementation, uses, initialization)
-//   am Anfang der Leiste wandern nie in das Überlaufmenü (PinnedCount).
+﻿/// <summary>Belegung der Atlas-Editorleiste (editor.toolbar.items) lesen und schreiben.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101), Belegung ohne VCL und OTA. Gehört zu den
+/// Einstellungen, weil der Parser (Atlas.Plugin.Settings.StoreIo) die Liste
+/// bereinigt; die Symbole je Befehl stehen in Atlas.Plugin.Toolbar.Icons.
+/// - editor.toolbar.items ist eine Liste von Befehlskennungen der Befehlspalette
+///   (#600), durch Komma getrennt; „|“ ist ein Trennstrich. Das Format ist so
+///   angelegt, dass eigene Werkzeugleisten (#633) es wiederverwenden.
+/// - Parse liest die Liste, Normalize schreibt sie in einheitlicher Form:
+///   ohne Leerraum, ohne leere Einträge, ohne doppelte Knöpfe, ohne Trennstriche
+///   am Anfang, am Ende und doppelt. Eine leere Liste bleibt leer (alle Knöpfe
+///   entfernt), Default ist die Vorgabe-Belegung.
+/// - Add, Remove und Move sind die Schritte des Dialogs „Leiste anpassen“.
+/// - Die Abschnittsbefehle (interface, implementation, uses, initialization)
+///   am Anfang der Leiste wandern nie in das Überlaufmenü (PinnedCount).
+/// </remarks>
+unit Atlas.Plugin.Settings.ToolbarItems;
 
 interface
 
@@ -47,7 +49,9 @@ type
     class function Normalize(const AText: string): string; static;
     /// <summary>Vorgabe-Belegung als Text bzw. als Liste.</summary>
     class function DefaultText: string; static;
+    /// <summary>Vorgabe der Leiste als Liste der Befehlskennungen.</summary>
     class function Default: TArray<string>; static;
+    /// <summary>Ist AId ein Trennstrich („|“)?</summary>
     class function IsSeparator(const AId: string): Boolean; static;
     /// <summary>Abschnittsbefehl (interface, implementation, uses, initialization)?</summary>
     class function IsSection(const AId: string): Boolean; static;

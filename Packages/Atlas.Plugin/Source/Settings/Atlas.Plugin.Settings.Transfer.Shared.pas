@@ -1,7 +1,10 @@
-﻿unit Atlas.Plugin.Settings.Transfer.Shared;
-
-// Gemeinsames von Export, Import und Zurücksetzen der Einstellungen (#723): Texte, Pfadmakros
-// der Benutzerordner, Zugangsdaten und die Werte des Stands (TStateValues).
+﻿/// <summary>Gemeinsames von Export, Import und Zurücksetzen der Einstellungen: Texte, Pfadmakros und Werte des
+/// Stands.</summary>
+/// <remarks>
+/// Gemeinsames von Export, Import und Zurücksetzen der Einstellungen (#723): Texte, Pfadmakros
+/// der Benutzerordner, Zugangsdaten und die Werte des Stands (TStateValues).
+/// </remarks>
+unit Atlas.Plugin.Settings.Transfer.Shared;
 
 interface
 
@@ -28,6 +31,7 @@ type
   TAtlasSettingsState = record
     Plugin: TAtlasPluginSettings;
     GlobalText: string;
+    /// <summary>Stand aus den Plugin-Einstellungen APlugin und dem Text AGlobalText von settings.json.</summary>
     class function Create(const APlugin: TAtlasPluginSettings; const AGlobalText: string): TAtlasSettingsState; static;
   end;
 
@@ -39,7 +43,9 @@ type
     Secrets: TAtlasSecretMode;
     /// <summary>Sicherung vor dem Import: alle Werte unverändert, auch Zustände und Rechnerwerte.</summary>
     Backup: Boolean;
+    /// <summary>Exportoptionen für die Bereiche AAreas mit Umgang ASecrets mit Geheimnissen.</summary>
     class function Create(const AAreas: TArray<string>; ASecrets: TAtlasSecretMode): TAtlasExportOptions; static;
+    /// <summary>Exportoptionen für eine Sicherung: alle Bereiche, alle Werte.</summary>
     class function ForBackup: TAtlasExportOptions; static;
   end;
 
@@ -135,6 +141,7 @@ type
     /// <summary>Ohne Projekt.</summary>
     class function Create(AMode: TAtlasImportMode; const AAreas: TArray<string>;
       const AEnvironment: TAtlasSettingsEnvironment): TAtlasImportOptions; overload; static;
+    /// <summary>Importoptionen mit Modus AMode und Bereichen AAreas.</summary>
     class function Create(AMode: TAtlasImportMode; const AAreas: TArray<string>;
       const AEnvironment: TAtlasSettingsEnvironment; const AProjectText, ATeamText: string): TAtlasImportOptions;
       overload; static;
@@ -148,7 +155,9 @@ type
     Items: TArray<TAtlasImportItem>;
     /// <summary>Datei aus einer neueren Atlas-Version (Schemaversion größer als die des Katalogs).</summary>
     Newer: Boolean;
+    /// <summary>Anzahl der gewählten Einträge.</summary>
     function SelectedCount: Integer;
+    /// <summary>Anzahl der Einträge mit Zustand AStatus.</summary>
     function CountOf(AStatus: TAtlasImportStatus): Integer;
   end;
 
@@ -167,8 +176,12 @@ type
     Macros: TArray<string>;
     Folders: TArray<string>;
     User: string;
+    /// <summary>Benutzerordner und -name aus den Pfadmakros von AEnvironment.</summary>
     class function From(const AEnvironment: TAtlasSettingsEnvironment): TUserFolders; static;
+    /// <summary>Benutzerordner in AText durch Pfadmakros ersetzen; AHasUser wird True, wenn der Benutzername
+    /// vorkommt.</summary>
     function Shorten(const AText: string; var AHasUser: Boolean): string;
+    /// <summary>Pfadmakros in AText durch die Benutzerordner ersetzen.</summary>
     function Expand(const AText: string): string;
   end;
 
@@ -179,37 +192,58 @@ type
     FStore: IAtlasMemorySettingsStore;
     FText: string;
     FRoot: TJSONObject;
+    /// <summary>JSON-Wurzel von settings.json, beim ersten Zugriff aus dem Text gelesen.</summary>
     function Root: TJSONObject;
+    /// <summary>Globalen Wert AJson ('' = entfernen) in den Text von settings.json schreiben.</summary>
     procedure PutGlobal(const AEntry: TAtlasCatalogEntry; const AJson: string);
+    /// <summary>Vorgabe des Plugin-Eintrags AEntry in den Speicher schreiben.</summary>
     procedure PutDefault(const AEntry: TAtlasCatalogEntry);
+    /// <summary>Wert AValue des Plugin-Eintrags AEntry nach seiner Art in den Speicher schreiben.</summary>
     procedure PutPlugin(const AEntry: TAtlasCatalogEntry; AValue: TJSONValue);
   public
+    /// <summary>Werte aus dem Stand AState, Einträge aus ACatalog.</summary>
     constructor Create(ACatalog: TAtlasSettingsCatalog; const AState: TAtlasSettingsState);
     destructor Destroy; override;
+    /// <summary>Wert des Katalogeintrags AIndex als JSON-Text; '' ohne Wert.</summary>
     function Get(AIndex: Integer): string;
+    /// <summary>Wert AJson des Katalogeintrags AIndex setzen; '' setzt die Vorgabe bzw. entfernt den globalen
+    /// Wert.</summary>
     procedure Put(AIndex: Integer; const AJson: string);
+    /// <summary>Stand mit allen gesetzten Werten.</summary>
     function State: TAtlasSettingsState;
   end;
 
+/// <summary>Text AId in der Sprache der IDE.</summary>
 function UiText(AId: TTransferText): string;
 
+/// <summary>Ist AValue der JSON-Wert true?</summary>
 function IsTrue(AValue: TJSONValue): Boolean;
 
+/// <summary>Steht AValue in AList (ohne Groß-/Kleinschreibung)?</summary>
 function Contains(const AList: TArray<string>; const AValue: string): Boolean;
 
+/// <summary>Teil des Schlüssels AKey nach dem letzten Punkt.</summary>
 function LastSegment(const AKey: string): string;
 
+/// <summary>Kopie von AValue, in der alle Strings Benutzerordner gegen Pfadmakros tauschen (AExpand:
+/// umgekehrt).</summary>
 function MapStrings(AValue: TJSONValue; const AFolders: TUserFolders; AExpand: Boolean;
   var AHasUser: Boolean): TJSONValue;
 
+/// <summary>Enthält AValue ein Geheimnis: ein nicht leerer String unter einem Schlüssel für Zugangsdaten oder mit
+/// AMarked?</summary>
 function HasSecret(AValue: TJSONValue; const AKey: string; AMarked: Boolean): Boolean;
 
+/// <summary>Speicher mit den Vorgaben aller Plugin-Einstellungen, einmal angelegt.</summary>
 function DefaultValues: IAtlasMemorySettingsStore;
 
+/// <summary>Wert des Plugin-Eintrags AEntry aus AStore als JSON-Text.</summary>
 function PluginJson(const AStore: IAtlasSettingsStore; const AEntry: TAtlasCatalogEntry): string;
 
+/// <summary>Weicht der Wert des Eintrags AIndex von der Vorgabe ab? False für nicht übertragbare Einträge.</summary>
 function Modified(ACatalog: TAtlasSettingsCatalog; AValues: TStateValues; AIndex: Integer): Boolean;
 
+/// <summary>AValue als JSON-Text; Strings in Anführungszeichen.</summary>
 function ValueText(AValue: TJSONValue): string;
 
 /// <summary>Standardwert des Katalogeintrags AIndex als JSON-Text.</summary>

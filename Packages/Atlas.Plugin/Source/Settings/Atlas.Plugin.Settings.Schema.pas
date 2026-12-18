@@ -1,18 +1,21 @@
-﻿unit Atlas.Plugin.Settings.Schema;
-
-// Einstellungen von atlas.json aus dem JSON-Schema (#227): Seite (x-page),
-// Beschreibung, Art des Bedienelements und Standardwert. Objekte mit nur
-// einfachen Gliedern (compiler, format, highlight …) werden zu einzelnen
-// Feldern "objekt.glied". Was sich nicht als einfaches Feld bearbeiten lässt
-// (Regeln, Profile, Listen von Objekten), ist Complex: Der Dialog bearbeitet es
-// als JSON-Text, die Regeln als Tabelle aus dem Regelkatalog.
-// So erscheint jede neue Einstellung im Schema ohne weiteren Code im Dialog.
-// x-control (Bedienelement laut Issue), examples (Vorschläge für Textfelder),
-// x-restart (wirkt erst nach Neustart) und x-scope (Ort: "global" =
-// settings.json, "project" = atlas.json; ein Glied erbt den Ort seines
-// Objekts) werden mitgelesen. Ein Glied mit eigenem x-page steht auf dieser
-// Seite (#896: diagnostics.usesCycleLive unter Prüfregeln, die übrigen
-// diagnostics.* unter Robustheit).
+﻿/// <summary>Einstellungen von atlas.json aus dem JSON-Schema: Seite, Beschreibung, Bedienelement und
+/// Standardwert.</summary>
+/// <remarks>
+/// Einstellungen von atlas.json aus dem JSON-Schema (#227): Seite (x-page),
+/// Beschreibung, Art des Bedienelements und Standardwert. Objekte mit nur
+/// einfachen Gliedern (compiler, format, highlight …) werden zu einzelnen
+/// Feldern "objekt.glied". Was sich nicht als einfaches Feld bearbeiten lässt
+/// (Regeln, Profile, Listen von Objekten), ist Complex: Der Dialog bearbeitet es
+/// als JSON-Text, die Regeln als Tabelle aus dem Regelkatalog.
+/// So erscheint jede neue Einstellung im Schema ohne weiteren Code im Dialog.
+/// x-control (Bedienelement laut Issue), examples (Vorschläge für Textfelder),
+/// x-restart (wirkt erst nach Neustart) und x-scope (Ort: "global" =
+/// settings.json, "project" = atlas.json; ein Glied erbt den Ort seines
+/// Objekts) werden mitgelesen. Ein Glied mit eigenem x-page steht auf dieser
+/// Seite (#896: diagnostics.usesCycleLive unter Prüfregeln, die übrigen
+/// diagnostics.* unter Robustheit).
+/// </remarks>
+unit Atlas.Plugin.Settings.Schema;
 
 interface
 

@@ -1,27 +1,29 @@
-﻿unit Atlas.Plugin.Settings.Catalog;
-
-// Katalog aller persönlichen Einstellungen für Export, Import und Zurücksetzen
-// (#723), ohne VCL und ohne Open Tools API. Quellen sind die beiden Schemata:
-// - schemas/atlas-plugin.schema.json (AtlasPluginSchemaJson): jede Einstellung
-//   aus TAtlasPluginSettings.Load/Save; Name = Registry-Name, x-key = Schlüssel
-//   in der Exportdatei, x-area = Bereich, x-page = Seite, x-parent = Hauptschalter
-//   und x-node = Unterpunkt im Baum der Optionsseite (#890, ausgewertet in
-//   Atlas.Plugin.Settings.Groups); die Unterpunkte selbst stehen in x-nodes.
-// - schemas/atlas.schema.json (AtlasSchemaJson): jeder globale Schlüssel der
-//   settings.json (x-scope "global" oder "both"); Objekte zerfallen eine Ebene
-//   tief in ihre globalen Glieder, der Bereich kommt aus x-area des Glieds oder
-//   des Objekts. Bei "both" (z. B. rules) gilt der Pfad zugleich als
-//   Projektpfad: Der globale Wert ist übertragbar, atlas.json überdeckt ihn.
-//   Ein Pfad, den schon eine Plugin-Einstellung trägt (umgeleitet, z. B.
-//   index.usages), steht nur einmal im Katalog: als Plugin-Einstellung.
-// Projektwerte (x-scope "project", atlas.json) und die Projektdatei .atlas
-// gehören nie dazu; ihre Pfade kennt der Katalog nur, um sie beim Import zu
-// erkennen und zu melden. Neue Einstellungen kommen damit ohne feste Liste in
-// Export, Import und Zurücksetzen (Voraussetzung für #767).
-// Beschreibung, Synonyme (x-keywords) und Schnellschalter trägt der Katalog für die Suche über die Einstellungen
-// (#1884, Atlas.Plugin.Settings.Search).
-// IndexOfKey und IndexOfName schlagen in einem Verzeichnis nach (#2372): Die Optionsseite fragt sie für jedes
-// Element und jeden Hauptschalter darüber; linear durch knapp 1000 Einträge kostete das je Knoten spürbar Zeit.
+﻿/// <summary>Katalog aller persönlichen Einstellungen aus beiden Schemata für Export, Import und Zurücksetzen.</summary>
+/// <remarks>
+/// Katalog aller persönlichen Einstellungen für Export, Import und Zurücksetzen
+/// (#723), ohne VCL und ohne Open Tools API. Quellen sind die beiden Schemata:
+/// - schemas/atlas-plugin.schema.json (AtlasPluginSchemaJson): jede Einstellung
+///   aus TAtlasPluginSettings.Load/Save; Name = Registry-Name, x-key = Schlüssel
+///   in der Exportdatei, x-area = Bereich, x-page = Seite, x-parent = Hauptschalter
+///   und x-node = Unterpunkt im Baum der Optionsseite (#890, ausgewertet in
+///   Atlas.Plugin.Settings.Groups); die Unterpunkte selbst stehen in x-nodes.
+/// - schemas/atlas.schema.json (AtlasSchemaJson): jeder globale Schlüssel der
+///   settings.json (x-scope "global" oder "both"); Objekte zerfallen eine Ebene
+///   tief in ihre globalen Glieder, der Bereich kommt aus x-area des Glieds oder
+///   des Objekts. Bei "both" (z. B. rules) gilt der Pfad zugleich als
+///   Projektpfad: Der globale Wert ist übertragbar, atlas.json überdeckt ihn.
+///   Ein Pfad, den schon eine Plugin-Einstellung trägt (umgeleitet, z. B.
+///   index.usages), steht nur einmal im Katalog: als Plugin-Einstellung.
+/// Projektwerte (x-scope "project", atlas.json) und die Projektdatei .atlas
+/// gehören nie dazu; ihre Pfade kennt der Katalog nur, um sie beim Import zu
+/// erkennen und zu melden. Neue Einstellungen kommen damit ohne feste Liste in
+/// Export, Import und Zurücksetzen (Voraussetzung für #767).
+/// Beschreibung, Synonyme (x-keywords) und Schnellschalter trägt der Katalog für die Suche über die Einstellungen
+/// (#1884, Atlas.Plugin.Settings.Search).
+/// IndexOfKey und IndexOfName schlagen in einem Verzeichnis nach (#2372): Die Optionsseite fragt sie für jedes
+/// Element und jeden Hauptschalter darüber; linear durch knapp 1000 Einträge kostete das je Knoten spürbar Zeit.
+/// </remarks>
+unit Atlas.Plugin.Settings.Catalog;
 
 interface
 
@@ -118,14 +120,23 @@ type
     FVersion: Integer;
     /// <summary>Eintrag anhängen und in FByKey und FByName aufnehmen.</summary>
     procedure AddEntry(const AEntry: TAtlasCatalogEntry);
+    /// <summary>Einträge aus dem Plugin-Schema (atlas-plugin.schema.json) lesen, samt Bereichen, Unterpunkten und
+    /// Version.</summary>
     procedure ReadPlugin(const AText: string);
+    /// <summary>Global gespeicherte Schlüssel aus atlas.schema.json lesen und Projektschlüssel merken.</summary>
     procedure ReadServer(const AText: string);
+    /// <summary>Einen Schlüssel aus atlas.schema.json als globalen Eintrag anhängen; AParent ist das umgebende Objekt
+    /// oder nil.</summary>
     procedure AddServerEntry(const AKey: string; ASchema, AParent: TJSONObject);
+    /// <summary>Den Pfad APath als Projektschlüssel von atlas.json merken (Liste für IsProjectPath).</summary>
     procedure SetProjectPath(AIndex: Integer; const APath: string);
     /// <summary>Ein Schlüssel aus atlas.schema.json nach seinem x-scope einordnen.</summary>
     procedure AddServerKey(const AKey, AScope: string; ASchema, AParent: TJSONObject);
+    /// <summary>Glieder eines Objekts AName aus atlas.schema.json einzeln nach ihrem x-scope einordnen.</summary>
     procedure AddServerMembers(const AName: string; ASchema, AMembers: TJSONObject; const AScope: string);
+    /// <summary>Anzahl der Einträge.</summary>
     function GetCount: Integer;
+    /// <summary>Eintrag AIndex.</summary>
     function GetEntry(AIndex: Integer): TAtlasCatalogEntry;
   public
     /// <summary>Katalog aus dem Text beider Schemata (APluginSchema darf x-areas und x-version tragen).</summary>
@@ -158,8 +169,11 @@ type
     /// <summary>Prüft AJson gegen das Schema von AEntry; AIssues: Meldungen.</summary>
     class function ValidValue(const AEntry: TAtlasCatalogEntry; const AJson: string;
       out AIssues: TArray<string>): Boolean; static;
+    /// <summary>Anzahl der Einträge.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Eintrag AIndex in Katalogreihenfolge.</summary>
     property Entries[AIndex: Integer]: TAtlasCatalogEntry read GetEntry; default;
+    /// <summary>Bereiche für Export, Import und Zurücksetzen aus x-areas, in Schemareihenfolge.</summary>
     property Areas: TArray<TAtlasCatalogArea> read FAreas;
     /// <summary>Unterpunkte der Optionsseite aus x-nodes (#890) in Schemareihenfolge.</summary>
     property Nodes: TArray<TAtlasCatalogArea> read FNodes;

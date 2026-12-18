@@ -1,24 +1,26 @@
-﻿unit Atlas.Plugin.Settings.Search;
-
-// Suche über die Einstellungen (#1884, zuerst #1903 für die Übersicht „Atlas“), ohne VCL und ohne Open Tools API.
-// Grundlage ist der Plugin-Katalog; gesucht wird in
-// - der Beschriftung in beiden Sprachen (x-caption, x-captionEn), unabhängig von der Sprache der IDE, dazu in
-//   der Beschriftung des Elements auf der Optionsseite, wenn der Aufrufer sie kennt (ALabel),
-// - dem Schlüssel (x-key, z. B. editor.minimap) und seinen Gliedern,
-// - den Synonymen (x-keywords, z. B. „Tooltip“ an editor.hoverTooltip); die eines Hauptschalters gelten
-//   abgeschwächt auch für seine Unteroptionen, Tastenkürzel (x-format shortcut) finden „Shortcut“ und „Taste“,
-// - der Beschreibung und der Beschriftung von Bereich und Unterpunkt (schwach).
-// Jedes Wort der Eingabe muss treffen; die Punkte addieren sich. Rangfolge wie in der Vervollständigung (#229):
-// genau, Anfang, Wortanfang, Teilstring, dann Tippfehler (Editierabstand aus Atlas.Text wie #485: ab 4 Zeichen,
-// bis 5 Zeichen einer, sonst zwei).
-// Bei Gleichstand gilt die Reihenfolge des Katalogs. Einstellungen nicht installierter Module (AInstalled)
-// fehlen; Zustände (x-state) ebenso.
-// Mit WithGlobal kommen die globalen Server-Einstellungen (settings.json, z. B. smartIndent.afterEnter) dazu, die nur
-// der Dialog „Weitere globale Einstellungen“ zeigt: Ihr Treffer trägt Global und die Seite des Dialogs; ohne sie
-// fand die Suche über den Optionen solche Einstellungen nie. Pfade, die die Optionsseite selbst zeigt (index.usages)
-// oder die IDE bestimmt (delphiVersion), fehlen wie im Dialog.
-// Annotate ergänzt den Zustand je Treffer nach den aktuellen Werten: geändert, gesperrt mit Grund, Modul aus.
-// StateText fasst ihn mit der Quelle (.atlas, atlas.json) für die Trefferliste zusammen.
+﻿/// <summary>Suche über die Einstellungen nach Beschriftung, Schlüssel, Stichwörtern und mit Tippfehlern.</summary>
+/// <remarks>
+/// Suche über die Einstellungen (#1884, zuerst #1903 für die Übersicht „Atlas“), ohne VCL und ohne Open Tools API.
+/// Grundlage ist der Plugin-Katalog; gesucht wird in
+/// - der Beschriftung in beiden Sprachen (x-caption, x-captionEn), unabhängig von der Sprache der IDE, dazu in
+///   der Beschriftung des Elements auf der Optionsseite, wenn der Aufrufer sie kennt (ALabel),
+/// - dem Schlüssel (x-key, z. B. editor.minimap) und seinen Gliedern,
+/// - den Synonymen (x-keywords, z. B. „Tooltip“ an editor.hoverTooltip); die eines Hauptschalters gelten
+///   abgeschwächt auch für seine Unteroptionen, Tastenkürzel (x-format shortcut) finden „Shortcut“ und „Taste“,
+/// - der Beschreibung und der Beschriftung von Bereich und Unterpunkt (schwach).
+/// Jedes Wort der Eingabe muss treffen; die Punkte addieren sich. Rangfolge wie in der Vervollständigung (#229):
+/// genau, Anfang, Wortanfang, Teilstring, dann Tippfehler (Editierabstand aus Atlas.Text wie #485: ab 4 Zeichen,
+/// bis 5 Zeichen einer, sonst zwei).
+/// Bei Gleichstand gilt die Reihenfolge des Katalogs. Einstellungen nicht installierter Module (AInstalled)
+/// fehlen; Zustände (x-state) ebenso.
+/// Mit WithGlobal kommen die globalen Server-Einstellungen (settings.json, z. B. smartIndent.afterEnter) dazu, die nur
+/// der Dialog „Weitere globale Einstellungen“ zeigt: Ihr Treffer trägt Global und die Seite des Dialogs; ohne sie
+/// fand die Suche über den Optionen solche Einstellungen nie. Pfade, die die Optionsseite selbst zeigt (index.usages)
+/// oder die IDE bestimmt (delphiVersion), fehlen wie im Dialog.
+/// Annotate ergänzt den Zustand je Treffer nach den aktuellen Werten: geändert, gesperrt mit Grund, Modul aus.
+/// StateText fasst ihn mit der Quelle (.atlas, atlas.json) für die Trefferliste zusammen.
+/// </remarks>
+unit Atlas.Plugin.Settings.Search;
 
 interface
 
@@ -81,6 +83,8 @@ type
     LabelOf: TAtlasSettingLabel;
     /// <summary>True: auch globale Server-Einstellungen (settings.json) finden; Create setzt False.</summary>
     WithGlobal: Boolean;
+    /// <summary>Hilfen mit AInstalled (welche Module installiert sind) und ALabelOf (Beschriftung auf der
+    /// Optionsseite).</summary>
     class function Create(const AInstalled: TAtlasModuleInstalled;
       const ALabelOf: TAtlasSettingLabel): TAtlasSettingsSearchHooks; static;
   end;
@@ -104,21 +108,32 @@ type
     cScoreSwap = 160;
     cScorePlace = 120;
   private
+    /// <summary>Punkte, wenn AWord in AText vorkommt (am Wortanfang mehr); 0 ohne Treffer.</summary>
     class function TextScore(const AWord, AText: string): Integer; static;
+    /// <summary>Punkte, wenn AWord im Schlüssel AKey oder einem seiner Teile vorkommt; 0 ohne Treffer.</summary>
     class function KeyScore(const AWord, AKey: string): Integer; static;
+    /// <summary>Punkte, wenn AWord eines der Stichwörter AKeywords trifft; 0 ohne Treffer.</summary>
     class function KeywordScore(const AWord: string; const AKeywords: TArray<string>;
       AInherited: Boolean): Integer; static;
+    /// <summary>Punkte, wenn AWord bis auf einen oder zwei Tippfehler einem Wort aus ATexts gleicht; 0 sonst.</summary>
     class function TypoScore(const AWord: string; const ATexts: TArray<string>): Integer; static;
+    /// <summary>Punkte eines Suchworts für den Eintrag AEntry: das beste Ergebnis über Beschriftung, Schlüssel und
+    /// Stichwörter.</summary>
     class function WordScore(const AWord: string; const AEntry: TAtlasCatalogEntry; const ALabel: string;
       const AInherited: TArray<string>; const APlace: string): Integer; static;
+    /// <summary>Stichwörter der Hauptschalter über der Einstellung AName, damit ihre Kinder mitgefunden
+    /// werden.</summary>
     class function InheritedKeywords(ACatalog: TAtlasSettingsCatalog; AGroups: TAtlasSettingsGroups;
       const AName: string): TArray<string>; static;
+    /// <summary>Treffer für AEntry mit Beschriftung, Schlüssel und Ort auf der Optionsseite, noch ohne
+    /// Punkte.</summary>
     class function HitOf(ACatalog: TAtlasSettingsCatalog; AGroups: TAtlasSettingsGroups;
       const AEntry: TAtlasCatalogEntry; AEnglish: Boolean; const ALabel: string): TAtlasSettingHit; static;
     /// <summary>Gehört AEntry in die Treffer? Plugin-Einstellungen immer, globale nur mit AWithGlobal und ohne die
     /// Pfade in AManaged (TAtlasSettingsScopes.IdeManagedPaths, wie im Dialog); Zustände nie.</summary>
     class function Searchable(const AEntry: TAtlasCatalogEntry; AWithGlobal: Boolean;
       const AManaged: TArray<string>): Boolean; static;
+    /// <summary>Treffer nach Punkten absteigend sortieren, bei Gleichstand nach Beschriftung.</summary>
     class procedure SortHits(var AHits: TArray<TAtlasSettingHit>); static;
   public
     /// <summary>Wörter der Eingabe in Kleinbuchstaben; Trennzeichen sind Leerzeichen.</summary>

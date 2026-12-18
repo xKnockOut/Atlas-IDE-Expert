@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Settings.QueryMigration;
-
-// Übernahme der einzelnen Abfrage für „Meine Issues“ in die Liste (#1262),
-// ohne VCL und Open Tools API. Ein früheres issues.query bzw.
-// welcomePage.issues.query (Registry IssuesQuery bzw. WelcomePageIssuesQuery)
-// wird einmal zur Abfrage „Standard“ vorn in issues.queries
-// (TAtlasPluginSettings.IssuesQueries); danach entfällt der Name. Gilt beim
-// Start, für Stände der Einstellungshistorie und beim Import.
-// Liegt bei den Einstellungen, nicht beim Tracker: Die Einstellungen hängen von
-// keinem Feature ab; gelesen wird die Liste mit TAtlasTrackerQueries.
+﻿/// <summary>Übernahme der früheren einzelnen Abfrage für „Meine Issues“ in die Liste issues.queries.</summary>
+/// <remarks>
+/// Übernahme der einzelnen Abfrage für „Meine Issues“ in die Liste (#1262),
+/// ohne VCL und Open Tools API. Ein früheres issues.query bzw.
+/// welcomePage.issues.query (Registry IssuesQuery bzw. WelcomePageIssuesQuery)
+/// wird einmal zur Abfrage „Standard“ vorn in issues.queries
+/// (TAtlasPluginSettings.IssuesQueries); danach entfällt der Name. Gilt beim
+/// Start, für Stände der Einstellungshistorie und beim Import.
+/// Liegt bei den Einstellungen, nicht beim Tracker: Die Einstellungen hängen von
+/// keinem Feature ab; gelesen wird die Liste mit TAtlasTrackerQueries.
+/// </remarks>
+unit Atlas.Plugin.Settings.QueryMigration;
 
 interface
 
@@ -24,6 +26,7 @@ type
     Moved: Boolean;
     /// <summary>Früherer Schlüssel für das Protokoll.</summary>
     OldKey: string;
+    /// <summary>Zeile für das Protokoll, die die Übernahme beschreibt.</summary>
     function LogLine: string;
   end;
 
@@ -45,6 +48,7 @@ type
     /// früheren Namen entfernt erst RemoveLegacy, nachdem der Aufrufer ATarget gespeichert hat.</summary>
     class function Migrate(const ALegacy: IAtlasSettingsStore; const ALegacyNames: IAtlasSettingsNames;
       const ATarget: IAtlasSettingsStore): TAtlasSettingsQueryMigration; static;
+    /// <summary>Die früheren Namen der einzelnen Abfrage aus ALegacyNames entfernen.</summary>
     class procedure RemoveLegacy(const ALegacyNames: IAtlasSettingsNames); static;
   end;
 

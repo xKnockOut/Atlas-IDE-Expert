@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Settings.StoreIo;
-
-// Einstellungen des IDE-Plugins aus Sicht von Base (#227, #2929): Die Werte (TAtlasPluginSettings) liegen in
-// Atlas.Plugin.Settings.Values, damit Module sie ohne Fachcode von Base lesen. Hier Laden und Speichern über
-// eine Ablage IAtlasSettingsStore (Atlas.Plugin.Settings.Contract.Store); SettingsIo macht daraus die Lese- und
-// Schreibfunktionen der Werte.
+﻿/// <summary>Laden und Speichern der Plugin-Einstellungen über eine Ablage IAtlasSettingsStore.</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins aus Sicht von Base (#227, #2929): Die Werte (TAtlasPluginSettings) liegen in
+/// Atlas.Plugin.Settings.Values, damit Module sie ohne Fachcode von Base lesen. Hier Laden und Speichern über
+/// eine Ablage IAtlasSettingsStore (Atlas.Plugin.Settings.Contract.Store); SettingsIo macht daraus die Lese- und
+/// Schreibfunktionen der Werte.
+/// </remarks>
+unit Atlas.Plugin.Settings.StoreIo;
 
 interface
 

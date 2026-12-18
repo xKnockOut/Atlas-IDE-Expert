@@ -1193,8 +1193,15 @@ function Sync-Unit([string] $Path, [string[]] $Lines) {
         Write-Host "Geschrieben: $Path"
     }
 }
-function Text-Unit([string] $UnitName, [string[]] $Comment, [string] $Summary, [string] $FunctionName, [string] $Source) {
-    return @("unit $UnitName;", '') + $Comment + @('', 'interface', '', "/// <summary>$Summary</summary>", "function $FunctionName`: string;", '',
+# Kopf einer erzeugten Unit (#4023): /// <summary> mit AUnitSummary, der Kommentar als <remarks>, dann unit.
+function Unit-Head([string] $UnitName, [string] $UnitSummary, [string[]] $Comment) {
+    $Remarks = $Comment | ForEach-Object { $_ -replace '^// ', '/// ' }
+    return @("/// <summary>$UnitSummary</summary>", '/// <remarks>') + $Remarks + @('/// </remarks>', "unit $UnitName;")
+}
+function Text-Unit([string] $UnitName, [string] $UnitSummary, [string[]] $Comment, [string] $Summary, [string] $FunctionName,
+    [string] $Source) {
+    return (Unit-Head $UnitName $UnitSummary $Comment) + @('', 'interface', '', "/// <summary>$Summary</summary>",
+        "function $FunctionName`: string;", '',
         'implementation', '', 'const') + (Pascal-Chunks 'cChunks' $Source) +
         @('', "function $FunctionName`: string;", 'var', '  mChunk: string;', 'begin', "  Result := '';",
         '  for mChunk in cChunks do', '  begin', '    Result := Result + mChunk;', '  end;', 'end;', '', 'end.')
@@ -1202,13 +1209,15 @@ function Text-Unit([string] $UnitName, [string[]] $Comment, [string] $Summary, [
 $SettingsFolder = Join-Path $Root 'Packages/Atlas.Plugin/Source/Settings'
 
 # Schema für den Einstellungsdialog im Plugin (#227)
-Sync-Unit (Join-Path $SettingsFolder 'Atlas.Plugin.Settings.SchemaData.pas') (Text-Unit 'Atlas.Plugin.Settings.SchemaData' @(
+$UnitSummary = 'JSON-Schema von atlas.json für den Einstellungsdialog, erzeugt aus schemas/atlas.schema.json.'
+Sync-Unit (Join-Path $SettingsFolder 'Atlas.Plugin.Settings.SchemaData.pas') (Text-Unit 'Atlas.Plugin.Settings.SchemaData' $UnitSummary @(
     '// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json;',
     '// nicht von Hand ändern. JSON-Schema von atlas.json für den Einstellungsdialog (#227).') `
     'Inhalt von atlas.schema.json.' 'AtlasSchemaJson' ([IO.File]::ReadAllText($SchemaPath, $Utf8)))
 
 # Katalog der Plugin-Einstellungen (#604, #723)
-Sync-Unit (Join-Path $SettingsFolder 'Atlas.Plugin.Settings.PluginSchemaData.pas') (Text-Unit 'Atlas.Plugin.Settings.PluginSchemaData' @(
+$UnitSummary = 'Katalog der Plugin-Einstellungen, erzeugt aus schemas/atlas-plugin.schema.json.'
+Sync-Unit (Join-Path $SettingsFolder 'Atlas.Plugin.Settings.PluginSchemaData.pas') (Text-Unit 'Atlas.Plugin.Settings.PluginSchemaData' $UnitSummary @(
     '// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas-plugin.schema.json;',
     '// nicht von Hand ändern. Katalog der Plugin-Einstellungen: Schnellschalter (#604),',
     '// Bereiche für Export, Import und Zurücksetzen (#723).') `
@@ -1217,9 +1226,10 @@ Sync-Unit (Join-Path $SettingsFolder 'Atlas.Plugin.Settings.PluginSchemaData.pas
 # Eingebaute Profile (#723) aus Setup/Profile/*.json
 $Profiles = @(Get-ChildItem -Path $ProfileFolder -Filter '*.json' -File | Sort-Object Name)
 if ($Profiles.Count -eq 0) { $Problems.Add('Setup/Profile: keine Profile gefunden') }
-$ProfileLines = @('unit Atlas.Plugin.Settings.ProfileData;', '',
+$UnitSummary = 'Eingebaute Profile für den Import der Einstellungen, erzeugt aus Setup/Profile.'
+$ProfileLines = (Unit-Head 'Atlas.Plugin.Settings.ProfileData' $UnitSummary @(
     '// Erzeugt von Tools/Update-ConfigDoc.ps1 aus Setup/Profile/*.json;',
-    '// nicht von Hand ändern. Eingebaute Profile für den Import der Einstellungen (#723).', '',
+    '// nicht von Hand ändern. Eingebaute Profile für den Import der Einstellungen (#723).')) + @('',
     'interface', '',
     '/// <summary>Dateinamen der eingebauten Profile (wie in Setup\Profile).</summary>',
     'function AtlasProfileFiles: TArray<string>;',
@@ -1464,7 +1474,8 @@ foreach ($Lang in 'de', 'en') {
     }
 }
 $DocsSource = '[' + "`n" + ($DocsLines -join (",`n")) + "`n" + ']'
-Sync-Unit $DocsUnitPath (Text-Unit 'Mcp.DocsIndexData' @(
+$UnitSummary = 'Suchindex für das MCP-Werkzeug search_atlas_docs, erzeugt aus den Schemas und docs/features.'
+Sync-Unit $DocsUnitPath (Text-Unit 'Mcp.DocsIndexData' $UnitSummary @(
     '// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json, schemas/atlas-plugin.schema.json und',
     '// docs/features/de|en; nicht von Hand ändern. Suchindex für das MCP-Werkzeug search_atlas_docs (#2376).') `
     'Suchindex als JSON-Array (Einstellungen, Tastenkürzel, Abschnitte der Funktionsseiten).' 'AtlasDocsIndexJson' $DocsSource)

@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Settings.KeyCodes;
-
-// Bausteine der Tastenkürzel in den Vorgaben der Einstellungen (TShortCut): Umschalttasten wie scShift, scCtrl
-// und scAlt und virtuelle Tasten wie VK_… in Windows. Eigene Namen, weil Core weder Winapi noch System.UITypes
-// einbindet (unter FPC fehlen dort die vk-Konstanten). Buchstaben und Ziffern als Ord('A') bzw. Ord('1').
+﻿/// <summary>Bausteine der Tastenkürzel in den Vorgaben der Einstellungen, ohne Winapi und System.UITypes.</summary>
+/// <remarks>
+/// Bausteine der Tastenkürzel in den Vorgaben der Einstellungen (TShortCut): Umschalttasten wie scShift, scCtrl
+/// und scAlt und virtuelle Tasten wie VK_… in Windows. Eigene Namen, weil Core weder Winapi noch System.UITypes
+/// einbindet (unter FPC fehlen dort die vk-Konstanten). Buchstaben und Ziffern als Ord('A') bzw. Ord('1').
+/// </remarks>
+unit Atlas.Plugin.Settings.KeyCodes;
 
 interface
 

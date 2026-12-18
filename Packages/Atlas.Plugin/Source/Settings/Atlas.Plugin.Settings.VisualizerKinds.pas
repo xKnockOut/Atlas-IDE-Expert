@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Settings.VisualizerKinds;
-
-// Arten und Grenzen der Visualisierer (#835) für debug.visualizers.*: Namen
-// der Arten (types), Auswertungsstufe (evaluation), Namensfelder (nameFields)
-// und die Grenzen von maxLength, timeoutMs und maxImagePixels. Liegt bei den
-// Einstellungen, damit der Parser ohne den Debug-Kern auskommt (sonst
-// Feature-Zyklus Settings -> Debug -> Files/Hover/Lsp -> Settings); die
-// Ersatztexte und Ansichten rechnet Atlas.IDE.Debugger.Debug.Visualizers.
+﻿/// <summary>Arten, Auswertungsstufe, Namensfelder und Grenzen der Visualisierer für debug.visualizers.*.</summary>
+/// <remarks>
+/// Arten und Grenzen der Visualisierer (#835) für debug.visualizers.*: Namen
+/// der Arten (types), Auswertungsstufe (evaluation), Namensfelder (nameFields)
+/// und die Grenzen von maxLength, timeoutMs und maxImagePixels. Liegt bei den
+/// Einstellungen, damit der Parser ohne den Debug-Kern auskommt (sonst
+/// Feature-Zyklus Settings -&gt; Debug -&gt; Files/Hover/Lsp -&gt; Settings); die
+/// Ersatztexte und Ansichten rechnet Atlas.IDE.Debugger.Debug.Visualizers.
+/// </remarks>
+unit Atlas.Plugin.Settings.VisualizerKinds;
 
 interface
 
@@ -37,12 +39,15 @@ type
   public
     /// <summary>Kommagetrennte Arten wie in debug.visualizers.types; unbekannte fallen weg, '' = keine.</summary>
     class function ParseKinds(const AText: string): TAtlasVisualizerKinds; static;
+    /// <summary>Arten AKinds als kommagetrennter Text.</summary>
     class function KindsText(AKinds: TAtlasVisualizerKinds): string; static;
     /// <summary>Normalisiert die Liste: bekannte Namen in fester Reihenfolge, Groß-/Kleinschreibung wie oben.</summary>
     class function NormalizeKinds(const AText: string): string; static;
+    /// <summary>Auswertungsstufe aus dem Text AText (ohne Groß-/Kleinschreibung); unbekannt = Properties.</summary>
     class function ParseEvaluation(const AText: string): TAtlasVisualizerEvaluation; static;
     /// <summary>Kommagetrennte Feldnamen (debug.visualizers.nameFields), getrimmt, ohne leere und doppelte.</summary>
     class function ParseNameFields(const AText: string): TArray<string>; static;
+    /// <summary>Namensfelder aus AText zerlegt und kommagetrennt wieder zusammengesetzt.</summary>
     class function NormalizeNameFields(const AText: string): string; static;
   end;
 

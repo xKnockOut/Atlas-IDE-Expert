@@ -1,26 +1,28 @@
-﻿unit Atlas.Plugin.Settings.Groups;
-
-// Gruppen und Sperren der Optionsseite (#890), ohne VCL und ohne Open Tools API.
-// Grundlage ist der Plugin-Katalog (schemas/atlas-plugin.schema.json):
-// - Hauptschalter einer Einstellung: x-parent (x-key einer booleschen
-//   Einstellung, "" = ausdrücklich keiner). Ohne x-parent gilt die Präfixregel:
-//   Von "a.b.c" aus wird erst "a.b", dann "a" geprüft; Hauptschalter ist das
-//   längste Präfix P, zu dem es eine boolesche Einstellung P oder P.enabled gibt
-//   (nie die Einstellung selbst). So gehört editor.minimap.width zu
-//   editor.minimap und welcomePage.search.key über welcomePage.search zu
-//   welcomePage.enabled.
-// - Unterpunkt im Baum: x-node (Kennung aus x-nodes, "" = Hauptknoten des
-//   Reiters); ohne x-node erbt die Einstellung den Unterpunkt des nächsten
-//   Hauptschalters, der einen hat, sonst liegt sie auf dem Hauptknoten.
-// - Hauptschalter (eigener Rahmen auf der Seite): boolesche Einstellung mit
-//   Unteroptionen, mit eigenem x-node oder experimentell.
-// - Sperre: Ist ein Hauptschalter darüber aus, ist die Einstellung gesperrt
-//   (Grund: der äußerste ausgeschaltete). Experimentelle Funktionen samt ihren
-//   Unteroptionen sind gesperrt, solange experimental.enabled aus ist; das geht
-//   vor. Werte bleiben dabei erhalten, die Sperre wirkt nur auf die Bedienung.
-// Fehler im Schema (unbekannter oder nicht boolescher Hauptschalter, Zyklus,
-// unbekannter Unterpunkt) stehen in Issues; Update-ConfigDoc.ps1 prüft dasselbe.
-// Alle Namen sind Registry-Namen (TAtlasPluginSettings.Load/Save).
+﻿/// <summary>Hauptschalter, Gruppen und Sperren der Einstellungen auf der Optionsseite aus dem Plugin-Katalog.</summary>
+/// <remarks>
+/// Gruppen und Sperren der Optionsseite (#890), ohne VCL und ohne Open Tools API.
+/// Grundlage ist der Plugin-Katalog (schemas/atlas-plugin.schema.json):
+/// - Hauptschalter einer Einstellung: x-parent (x-key einer booleschen
+///   Einstellung, "" = ausdrücklich keiner). Ohne x-parent gilt die Präfixregel:
+///   Von "a.b.c" aus wird erst "a.b", dann "a" geprüft; Hauptschalter ist das
+///   längste Präfix P, zu dem es eine boolesche Einstellung P oder P.enabled gibt
+///   (nie die Einstellung selbst). So gehört editor.minimap.width zu
+///   editor.minimap und welcomePage.search.key über welcomePage.search zu
+///   welcomePage.enabled.
+/// - Unterpunkt im Baum: x-node (Kennung aus x-nodes, "" = Hauptknoten des
+///   Reiters); ohne x-node erbt die Einstellung den Unterpunkt des nächsten
+///   Hauptschalters, der einen hat, sonst liegt sie auf dem Hauptknoten.
+/// - Hauptschalter (eigener Rahmen auf der Seite): boolesche Einstellung mit
+///   Unteroptionen, mit eigenem x-node oder experimentell.
+/// - Sperre: Ist ein Hauptschalter darüber aus, ist die Einstellung gesperrt
+///   (Grund: der äußerste ausgeschaltete). Experimentelle Funktionen samt ihren
+///   Unteroptionen sind gesperrt, solange experimental.enabled aus ist; das geht
+///   vor. Werte bleiben dabei erhalten, die Sperre wirkt nur auf die Bedienung.
+/// Fehler im Schema (unbekannter oder nicht boolescher Hauptschalter, Zyklus,
+/// unbekannter Unterpunkt) stehen in Issues; Update-ConfigDoc.ps1 prüft dasselbe.
+/// Alle Namen sind Registry-Namen (TAtlasPluginSettings.Load/Save).
+/// </remarks>
+unit Atlas.Plugin.Settings.Groups;
 
 interface
 
@@ -38,6 +40,7 @@ type
     /// <summary>Name des sperrenden Hauptschalters; bei lrExperimental der Hauptschalter der experimentellen
     /// Funktionen.</summary>
     Master: string;
+    /// <summary>Ist die Einstellung gesperrt, weil ein Hauptschalter darüber aus ist?</summary>
     function Locked: Boolean;
   end;
 
@@ -58,17 +61,28 @@ type
     FByKey: TDictionary<string, Integer>;
     FNodeList: TArray<TAtlasCatalogArea>;
     FIssues: TArray<string>;
+    /// <summary>Namen, Schlüssel, Hauptschalter und Unterpunkte aller Plugin-Einträge aus ACatalog lesen.</summary>
     procedure Read(ACatalog: TAtlasSettingsCatalog);
+    /// <summary>Hauptschalter des Eintrags AIndex bestimmen: x-parent, sonst die Präfixregel.</summary>
     procedure ResolveParent(AIndex: Integer; const AEntry: TAtlasCatalogEntry);
     /// <summary>Schlüssel der Kette ASeen und zuletzt wieder AIndex, mit Pfeilen verbunden.</summary>
     function CyclePath(ASeen: TList<Integer>; AIndex: Integer): string;
+    /// <summary>Ringe in der Kette der Hauptschalter auflösen und als Meldung festhalten.</summary>
     procedure CutCycles;
+    /// <summary>Unterpunkt der Optionsseite je Eintrag bestimmen: eigenes x-node, sonst der des
+    /// Hauptschalters.</summary>
     procedure ResolveNodes;
+    /// <summary>Hauptschalter nach der Präfixregel: längstes Präfix des Schlüssels mit boolescher Einstellung; -1
+    /// ohne.</summary>
     function PrefixParent(AIndex: Integer): Integer;
+    /// <summary>Index der booleschen Einstellung mit Schlüssel AKey; -1 ohne.</summary>
     function BooleanKey(const AKey: string): Integer;
+    /// <summary>Index der Einstellung mit Namen AName; -1 ohne.</summary>
     function Find(const AName: string): Integer;
+    /// <summary>Meldung AText an die Liste der Probleme des Katalogs anhängen.</summary>
     procedure AddIssue(const AText: string);
   public
+    /// <summary>Gruppen aus dem Katalog ACatalog bilden.</summary>
     constructor Create(ACatalog: TAtlasSettingsCatalog);
     destructor Destroy; override;
     /// <summary>Gibt es eine Plugin-Einstellung mit dem Namen AName?</summary>

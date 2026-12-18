@@ -1,7 +1,9 @@
-﻿unit Atlas.Plugin.Settings.Values.Editor.UnitSearch;
-
-// Einstellungen des IDE-Plugins, Bereich „Units suchen“ (unitSearch.*, #777): Felder, Vorgaben, Grenzen, Lesen und
-// Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values) reicht die Felder als Eigenschaften durch.
+﻿/// <summary>Einstellungen des Plugins, Bereich „Units suchen“ (unitSearch.*).</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins, Bereich „Units suchen“ (unitSearch.*, #777): Felder, Vorgaben, Grenzen, Lesen und
+/// Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.Values) reicht die Felder als Eigenschaften durch.
+/// </remarks>
+unit Atlas.Plugin.Settings.Values.Editor.UnitSearch;
 
 interface
 

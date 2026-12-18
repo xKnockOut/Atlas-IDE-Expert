@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Settings.Experimental;
-
-// Experimentelle Funktionen (#834), ohne VCL und ohne Open Tools API. Eine
-// Einstellung mit "x-experimental": true (Plugin-Katalog oder atlas.schema.json)
-// ist eine experimentelle Funktion: Vorgabe aus, Kennzeichen „Experimentell“ auf
-// der Optionsseite und im Schnellschalter. Sie wirkt nur, wenn der Hauptschalter
-// experimental.enabled an ist; sonst gilt ihre Vorgabe, der gespeicherte Wert
-// bleibt (Optionsseite und Export sehen ihn weiter). Der Server macht dasselbe
-// für seine Schlüssel beim Zusammensetzen der Ebenen
-// (TConfigurationScopes.WithoutExperimental).
+﻿/// <summary>Experimentelle Funktionen: Einstellungen mit x-experimental wirken nur mit dem Hauptschalter
+/// experimental.enabled.</summary>
+/// <remarks>
+/// Experimentelle Funktionen (#834), ohne VCL und ohne Open Tools API. Eine
+/// Einstellung mit "x-experimental": true (Plugin-Katalog oder atlas.schema.json)
+/// ist eine experimentelle Funktion: Vorgabe aus, Kennzeichen „Experimentell“ auf
+/// der Optionsseite und im Schnellschalter. Sie wirkt nur, wenn der Hauptschalter
+/// experimental.enabled an ist; sonst gilt ihre Vorgabe, der gespeicherte Wert
+/// bleibt (Optionsseite und Export sehen ihn weiter). Der Server macht dasselbe
+/// für seine Schlüssel beim Zusammensetzen der Ebenen
+/// (TConfigurationScopes.WithoutExperimental).
+/// </remarks>
+unit Atlas.Plugin.Settings.Experimental;
 
 interface
 

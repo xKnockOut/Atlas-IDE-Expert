@@ -1,21 +1,23 @@
-﻿unit Atlas.Plugin.Settings.HiddenPlaces;
-
-// Ausgeblendete Stellen in der Projektdatei .atlas (#628, #486), ohne VCL und
-// Open Tools API. „Nur hier ausblenden“ und „In dieser Datei ausblenden“ an
-// einem gezeichneten Element (außer Befunden mit Regel, die bekommen einen
-// Unterdrückungskommentar #147) legen einen Eintrag im Abschnitt "hidden" an:
-//   "hidden": [
-//     {"setting": "BlockEndLabels", "file": "Source/Kunde.pas", "anchor": "TKunde.Speichern"},
-//     {"setting": "InlayHints", "file": "Source/Kunde.pas"}
-//   ]
-// "setting" ist der Schlüssel der Einstellung des Elements, "file" der Pfad
-// relativ zum Ordner der .atlas (Trenner "/"), "anchor" der Anker des Elements
-// (Name der Methode, Beschriftung oder normierte Codezeile); ohne "anchor" gilt
-// der Eintrag für die ganze Datei. Der Anker hängt am Inhalt, nicht an der
-// Zeilennummer: Einfügen von Zeilen darüber ändert nichts.
-// TAtlasHiddenIndex beantwortet beim Zeichnen schnell, ob ein Element
-// ausgeblendet ist; AddTo und RemoveFrom ändern nur den Abschnitt "hidden" im
-// Text der Datei (Kommentare und übrige Werte bleiben, TAtlasJsonText).
+﻿/// <summary>Ausgeblendete Stellen im Abschnitt "hidden" der Projektdatei .atlas.</summary>
+/// <remarks>
+/// Ausgeblendete Stellen in der Projektdatei .atlas (#628, #486), ohne VCL und
+/// Open Tools API. „Nur hier ausblenden“ und „In dieser Datei ausblenden“ an
+/// einem gezeichneten Element (außer Befunden mit Regel, die bekommen einen
+/// Unterdrückungskommentar #147) legen einen Eintrag im Abschnitt "hidden" an:
+///   "hidden": [
+///     {"setting": "BlockEndLabels", "file": "Source/Kunde.pas", "anchor": "TKunde.Speichern"},
+///     {"setting": "InlayHints", "file": "Source/Kunde.pas"}
+///   ]
+/// "setting" ist der Schlüssel der Einstellung des Elements, "file" der Pfad
+/// relativ zum Ordner der .atlas (Trenner "/"), "anchor" der Anker des Elements
+/// (Name der Methode, Beschriftung oder normierte Codezeile); ohne "anchor" gilt
+/// der Eintrag für die ganze Datei. Der Anker hängt am Inhalt, nicht an der
+/// Zeilennummer: Einfügen von Zeilen darüber ändert nichts.
+/// TAtlasHiddenIndex beantwortet beim Zeichnen schnell, ob ein Element
+/// ausgeblendet ist; AddTo und RemoveFrom ändern nur den Abschnitt "hidden" im
+/// Text der Datei (Kommentare und übrige Werte bleiben, TAtlasJsonText).
+/// </remarks>
+unit Atlas.Plugin.Settings.HiddenPlaces;
 
 interface
 
@@ -31,10 +33,12 @@ type
     FileName: string;
     /// <summary>Anker des Elements; '' = ganze Datei.</summary>
     Anchor: string;
+    /// <summary>Stelle für Einstellung ASetting in Datei AFileName an Anker AAnchor ('' = ganze Datei).</summary>
     class function Create(const ASetting, AFileName, AAnchor: string): TAtlasHiddenPlace; static;
     /// <summary>Gleiche Einstellung und Datei (ohne Groß-/Kleinschreibung, "\" wie "/") und gleicher Anker.
     /// </summary>
     function SameAs(const AOther: TAtlasHiddenPlace): Boolean;
+    /// <summary>Gilt die Stelle für die ganze Datei (kein Anker)?</summary>
     function WholeFile: Boolean;
   end;
 
@@ -46,6 +50,7 @@ type
     class function Relative(const AFolder, AFileName: string; out ARelative: string): Boolean; static;
     /// <summary>Pfad mit "/" als Trenner, ohne "./" am Anfang.</summary>
     class function NormalizePath(const APath: string): string; static;
+    /// <summary>Index von APlace in APlaces; -1 ohne.</summary>
     class function IndexOf(const APlaces: TArray<TAtlasHiddenPlace>; const APlace: TAtlasHiddenPlace): Integer; static;
     /// <summary>JSON-Text des Abschnitts (Array, eine Zeile je Eintrag, eingerückt mit AIndent).</summary>
     class function ToJson(const APlaces: TArray<TAtlasHiddenPlace>; const AIndent, ALineBreak: string): string; static;
@@ -68,11 +73,13 @@ type
     FLastFile: string;
     FLastRelative: string;
     FLastInside: Boolean;
+    /// <summary>Anker der Einstellung ASetting in Datei AFileName; False, wenn dort nichts ausgeblendet ist.</summary>
     function Lookup(const ASetting, AFileName: string; out AAnchors: TList<string>): Boolean;
   public
     /// <summary>AFolder: Ordner der .atlas; leer = keine Einträge wirksam.</summary>
     constructor Create(const APlaces: TArray<TAtlasHiddenPlace>; const AFolder: string);
     destructor Destroy; override;
+    /// <summary>Enthält der Index keine Stellen?</summary>
     function IsEmpty: Boolean;
     /// <summary>Element mit ASetting in AFileName (vollständiger Pfad) ganz ausgeblendet?</summary>
     function FileHidden(const ASetting, AFileName: string): Boolean;

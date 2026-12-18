@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Settings.WindowBars;
-
-// Ausgeblendete Elemente der Leisten aller Andockfenster als ein Text (ui.windowBars.hiddenControls), ohne VCL und
-// OTA. Form: je Fenster „fenster:element,element“, Fenster durch Semikolon getrennt, z. B.
-// „atlas.tests:refresh,flaky;debugger.breakpoints:tag“. Gemerkt werden die AUSgeblendeten Elemente, damit neue
-// Elemente eines Fensters sichtbar dazukommen. Welche Elemente ein Fenster kennt, weiß nur das Fenster
-// (TAtlasBarCustomizer); hier gilt jede Kennung aus Buchstaben, Ziffern, Punkt, Binde- und Unterstrich.
-// - Normalize liest jede Kennung höchstens einmal je Fenster (ohne Groß-/Kleinschreibung, erste Schreibweise
-//   bleibt), führt doppelte Fenster zusammen, lässt leere Fenster und ungültige Kennungen weg und ordnet die
-//   Fenster nach Namen, damit gleiche Einstellungen gleich aussehen.
-// - HiddenOf liest die Liste eines Fensters, WithHidden ersetzt sie (leer = Fenster fällt weg).
+﻿/// <summary>Ausgeblendete Elemente der Leisten aller Andockfenster als ein Text
+/// (ui.windowBars.hiddenControls).</summary>
+/// <remarks>
+/// Ausgeblendete Elemente der Leisten aller Andockfenster als ein Text (ui.windowBars.hiddenControls), ohne VCL und
+/// OTA. Form: je Fenster „fenster:element,element“, Fenster durch Semikolon getrennt, z. B.
+/// „atlas.tests:refresh,flaky;debugger.breakpoints:tag“. Gemerkt werden die AUSgeblendeten Elemente, damit neue
+/// Elemente eines Fensters sichtbar dazukommen. Welche Elemente ein Fenster kennt, weiß nur das Fenster
+/// (TAtlasBarCustomizer); hier gilt jede Kennung aus Buchstaben, Ziffern, Punkt, Binde- und Unterstrich.
+/// - Normalize liest jede Kennung höchstens einmal je Fenster (ohne Groß-/Kleinschreibung, erste Schreibweise
+///   bleibt), führt doppelte Fenster zusammen, lässt leere Fenster und ungültige Kennungen weg und ordnet die
+///   Fenster nach Namen, damit gleiche Einstellungen gleich aussehen.
+/// - HiddenOf liest die Liste eines Fensters, WithHidden ersetzt sie (leer = Fenster fällt weg).
+/// </remarks>
+unit Atlas.Plugin.Settings.WindowBars;
 
 interface
 
@@ -21,6 +24,7 @@ type
   public
     /// <summary>Gültige Kennung eines Fensters oder Elements (nicht leer, nur a–z, A–Z, 0–9, Punkt, -, _).</summary>
     class function IsValidId(const AId: string): Boolean; static;
+    /// <summary>Text AText zerlegt und in Normalform wieder zusammengesetzt.</summary>
     class function Normalize(const AText: string): string; static;
     /// <summary>Ausgeblendete Elemente von AWindow in ihrer Reihenfolge; leer, wenn das Fenster fehlt.</summary>
     class function HiddenOf(const AText, AWindow: string): TArray<string>; static;

@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Settings.RuleChecksNotice;
-
-// Hinweis „Prüfregeln sind aus“ (#1454), ohne VCL und ohne IDE: Legt die
-// atlas.json eines geöffneten Projekts Prüfregeln fest (Schlüssel rules mit
-// mindestens einem Eintrag oder profile), ist das Modul Prüfregeln
-// (ruleChecks.enabled) aber aus, weist Atlas einmal je atlas.json und Sitzung
-// darauf hin. Die IDE-Seite (TAtlasIdeRuleChecksNotice) meldet geöffnete
-// Projekte und zeigt den Hinweis mit „Prüfregeln einschalten“.
+﻿/// <summary>Hinweis „Prüfregeln sind aus“, wenn atlas.json Prüfregeln festlegt, das Modul Prüfregeln aber aus
+/// ist.</summary>
+/// <remarks>
+/// Hinweis „Prüfregeln sind aus“ (#1454), ohne VCL und ohne IDE: Legt die
+/// atlas.json eines geöffneten Projekts Prüfregeln fest (Schlüssel rules mit
+/// mindestens einem Eintrag oder profile), ist das Modul Prüfregeln
+/// (ruleChecks.enabled) aber aus, weist Atlas einmal je atlas.json und Sitzung
+/// darauf hin. Die IDE-Seite (TAtlasIdeRuleChecksNotice) meldet geöffnete
+/// Projekte und zeigt den Hinweis mit „Prüfregeln einschalten“.
+/// </remarks>
+unit Atlas.Plugin.Settings.RuleChecksNotice;
 
 interface
 
@@ -22,6 +25,7 @@ type
   private
     /// <summary>Dateien, zu denen der Hinweis schon kam (volle Pfade).</summary>
     FShown: TArray<string>;
+    /// <summary>Wurde der Hinweis für AConfigFile in dieser Sitzung schon gezeigt?</summary>
     function WasShown(const AConfigFile: string): Boolean;
   public
     /// <summary>True, wenn der Text Prüfregeln festlegt: rules als Objekt mit mindestens einem Eintrag oder

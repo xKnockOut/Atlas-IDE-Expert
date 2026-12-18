@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Settings.Values.Editor.StickyScroll;
-
-// Einstellungen des IDE-Plugins, Bereich Brotkrumen und Sticky Scroll (editor.breadcrumbs*, editor.stickyScroll*,
-// #506, #590, #1230): Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings
-// (Atlas.Plugin.Settings.Values) reicht die Felder als Eigenschaften durch.
+﻿/// <summary>Einstellungen des Plugins, Bereich Brotkrumen und Sticky Scroll.</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins, Bereich Brotkrumen und Sticky Scroll (editor.breadcrumbs*, editor.stickyScroll*,
+/// #506, #590, #1230): Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings
+/// (Atlas.Plugin.Settings.Values) reicht die Felder als Eigenschaften durch.
+/// </remarks>
+unit Atlas.Plugin.Settings.Values.Editor.StickyScroll;
 
 interface
 

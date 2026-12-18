@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Settings.TeamFile.Reader;
-
-// Projektdatei .atlas (#486): liest das Wurzelobjekt in TAtlasTeamSettings und
-// prüft dabei Typen, Zugangsdaten und Pfade (Meldungen in Issues). Finden,
-// Vorrang und Anzeige der Werte stehen in Atlas.Plugin.Settings.TeamFile.
+﻿/// <summary>Liest die Projektdatei .atlas in TAtlasTeamSettings und prüft dabei Typen, Zugangsdaten und
+/// Pfade.</summary>
+/// <remarks>
+/// Projektdatei .atlas (#486): liest das Wurzelobjekt in TAtlasTeamSettings und
+/// prüft dabei Typen, Zugangsdaten und Pfade (Meldungen in Issues). Finden,
+/// Vorrang und Anzeige der Werte stehen in Atlas.Plugin.Settings.TeamFile.
+/// </remarks>
+unit Atlas.Plugin.Settings.TeamFile.Reader;
 
 interface
 
@@ -16,55 +19,89 @@ type
   TTeamReader = class
   private
     FTeam: TAtlasTeamSettings;
+    /// <summary>Problem AKind am JSON-Pfad APath in die Liste der Meldungen aufnehmen.</summary>
     procedure Report(AKind: TAtlasTeamIssueKind; const APath: string);
     /// <summary>Meldet AKey als Zugangsdaten, wenn er danach aussieht.</summary>
     function IsCredential(const AKey, APath: string): Boolean;
     /// <summary>Meldet Zugangsdaten in einem unbekannten Wert (Schlüssel, Adressen).</summary>
     procedure ScanCredentials(AValue: TJSONValue; const APath: string);
+    /// <summary>Text aus AValue; False und Meldung, wenn AValue kein String ist.</summary>
     function ReadString(AValue: TJSONValue; const APath: string; out AText: string): Boolean;
+    /// <summary>URL aus AValue; False und Meldung, wenn sie kein String ist oder Zugangsdaten enthält.</summary>
     function ReadUrl(AValue: TJSONValue; const APath: string; out AText: string): Boolean;
     /// <summary>Relativer Pfad, der in der Wurzel bleibt.</summary>
     function ReadPath(AValue: TJSONValue; const APath: string; out AText: string): Boolean;
+    /// <summary>Liste von Namen aus AValue; Einträge, die keine Strings sind, fallen mit Meldung weg.</summary>
     function ReadNames(AValue: TJSONValue; const APath: string): TArray<string>;
+    /// <summary>Einen Schlüssel AKey des Abschnitts "naming" lesen.</summary>
     procedure ReadNamingKey(const AKey, APath: string; AValue: TJSONValue);
+    /// <summary>Abschnitt "naming" lesen.</summary>
     procedure ReadNaming(AValue: TJSONValue);
+    /// <summary>Index einer Formatfunktion aus AValue lesen; False und Meldung bei ungültigem Wert.</summary>
     function ReadFormatIndex(AValue: TJSONValue; const APath: string; var AIndex: Integer): Boolean;
+    /// <summary>Eine Formatfunktion aus AEntry lesen; False und Meldung bei ungültigem Eintrag.</summary>
     function ReadFormatFunction(AEntry: TJSONObject; const APath: string;
       out AFunction: TAtlasFormatFunction): Boolean;
+    /// <summary>Parameter eines Startprofils aus AValue lesen (String oder Liste von Strings).</summary>
     function ReadParameters(AValue: TJSONValue; const APath: string; out AText: string): Boolean;
+    /// <summary>Einen Schlüssel AKey eines Startprofils in AProfile lesen; False bei ungültigem Wert.</summary>
     function ReadProfileKey(const AKey, APath: string; AValue: TJSONValue; var AProfile: TAtlasStartProfile): Boolean;
+    /// <summary>Eine ausgeblendete Stelle aus AItem lesen; False und Meldung bei ungültigem Eintrag.</summary>
     function ReadHiddenPlace(AItem: TJSONObject; const APath: string; out APlace: TAtlasHiddenPlace): Boolean;
+    /// <summary>Namen der Kinder einer Anzeigeregel aus AField lesen.</summary>
     function ReadChildren(AField: TJSONValue; const APath: string): TArray<string>;
+    /// <summary>Felder einer Anzeigeregel aus AValue in ARule lesen; False bei ungültigem Wert.</summary>
     function ReadDisplayFields(AValue: TJSONObject; const APath: string; var ARule: TAtlasTeamDisplayRule): Boolean;
     function ReadDisplayRule(AValue: TJSONValue; const APath: string; var ARule: TAtlasTeamDisplayRule;
       out AReported: Boolean): Boolean;
     function ReadProvider(AValue: TJSONValue; const APath: string; const AAllowed: array of string;
       out AProvider: string): Boolean;
+    /// <summary>Wahrheitswert aus AValue in AFlag; False und Meldung, wenn AValue kein Boolean ist.</summary>
     function ReadBool(AValue: TJSONValue; const APath: string; var AFlag: Boolean): Boolean;
+    /// <summary>Einen Schlüssel AKey des Abschnitts "ci" in ACi lesen; False bei unbekanntem Schlüssel.</summary>
     function ReadCiKey(const AKey, APath: string; AValue: TJSONValue; var ACi: TAtlasTeamCi): Boolean;
+    /// <summary>Einen Schlüssel AKey des Abschnitts "tracker" in ATracker lesen; False bei unbekanntem
+    /// Schlüssel.</summary>
     function ReadTrackerKey(const AKey, APath: string; AValue: TJSONValue; var ATracker: TAtlasTeamTracker): Boolean;
+    /// <summary>Einen Schlüssel AKey des Abschnitts "vcs" in AVcs lesen; unbekannte Schlüssel werden
+    /// gemeldet.</summary>
     procedure ReadVcsKey(const AKey, APath: string; AValue: TJSONValue; var AVcs: TAtlasTeamVcs);
+    /// <summary>Einen Listenschlüssel AKey der Wurzel lesen; False, wenn AKey keiner ist.</summary>
     function ReadListKey(const AKey: string; AValue: TJSONValue): Boolean;
+    /// <summary>Einen Schlüssel AKey der Wurzel lesen und an den passenden Leser geben; unbekannte Schlüssel werden
+    /// gemeldet.</summary>
     procedure ReadKey(const AKey: string; AValue: TJSONValue);
+    /// <summary>Abschnitt "formatFunctions" lesen.</summary>
     procedure ReadFormatFunctions(AValue: TJSONValue);
+    /// <summary>Umgebungsvariablen eines Startprofils aus AValue lesen; False bei ungültigem Wert.</summary>
     function ReadEnvironment(AValue: TJSONValue; const APath: string;
       out AVariables: TArray<TAtlasTeamVariable>): Boolean;
+    /// <summary>Ein Startprofil aus AValue lesen; False und Meldung bei ungültigem Eintrag.</summary>
     function ReadStartProfile(AValue: TJSONValue; const APath: string; out AProfile: TAtlasStartProfile): Boolean;
+    /// <summary>Abschnitt "startProfiles" lesen.</summary>
     procedure ReadStartProfiles(AValue: TJSONValue);
+    /// <summary>Abschnitt "ci" lesen.</summary>
     procedure ReadCi(AValue: TJSONValue);
+    /// <summary>Abschnitt "tracker" lesen.</summary>
     procedure ReadTracker(AValue: TJSONValue);
+    /// <summary>Abschnitt "vcs" lesen.</summary>
     procedure ReadVcs(AValue: TJSONValue);
+    /// <summary>Abschnitt "hidden" lesen.</summary>
     procedure ReadHidden(AValue: TJSONValue);
+    /// <summary>Abschnitt der Anzeigeregeln lesen.</summary>
     procedure ReadDisplayRules(AValue: TJSONValue);
     /// <summary>Array, das ein Modul selbst prüft, als JSON-Text; '' bei falschem Typ oder Zugangsdaten.</summary>
     function ArrayText(AValue: TJSONValue; const AKey: string): string;
+    /// <summary>Formatversion der Datei lesen und prüfen.</summary>
     procedure ReadVersion(AValue: TJSONValue);
   public
     /// <summary>AFolder = Ordner von AFileName.</summary>
     constructor Create(const AFileName, AFolder, ARoot: string);
+    /// <summary>Wurzelobjekt ARoot lesen.</summary>
     procedure Read(ARoot: TJSONObject);
     /// <summary>Datei ungültig; ALine/AColumn = erste fehlerhafte Stelle (0 = unbekannt).</summary>
     procedure Invalid(ALine, AColumn: Integer);
+    /// <summary>Gelesene Teameinstellungen samt Meldungen.</summary>
     property Team: TAtlasTeamSettings read FTeam;
   end;
 

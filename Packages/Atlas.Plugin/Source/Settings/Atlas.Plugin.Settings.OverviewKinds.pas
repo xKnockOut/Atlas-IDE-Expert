@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Settings.OverviewKinds;
-
-// Arten der Übersichtsleiste (#519) für editor.overviewRulerKinds:
-// kommagetrennte Namen ("diagnostics,search,changes,breakpoints,bookmarks,
-// cursor"); unbekannte fallen weg, die Reihenfolge ist fest. Liegt bei den
-// Einstellungen, damit der Parser ohne den Editor-Kern auskommt; die Marken
-// selbst rechnet Atlas.Plugin.Editor.Overview.
+﻿/// <summary>Arten der Übersichtsleiste für editor.overviewRulerKinds lesen und schreiben.</summary>
+/// <remarks>
+/// Arten der Übersichtsleiste (#519) für editor.overviewRulerKinds:
+/// kommagetrennte Namen ("diagnostics,search,changes,breakpoints,bookmarks,
+/// cursor"); unbekannte fallen weg, die Reihenfolge ist fest. Liegt bei den
+/// Einstellungen, damit der Parser ohne den Editor-Kern auskommt; die Marken
+/// selbst rechnet Atlas.Plugin.Editor.Overview.
+/// </remarks>
+unit Atlas.Plugin.Settings.OverviewKinds;
 
 interface
 
@@ -19,8 +21,11 @@ type
     cAll = [TAtlasOverviewKind.Diagnostics, TAtlasOverviewKind.Search, TAtlasOverviewKind.Changes,
       TAtlasOverviewKind.Breakpoints, TAtlasOverviewKind.Bookmarks, TAtlasOverviewKind.Cursor];
   public
+    /// <summary>Name der Art AKind, wie er in der Einstellung steht.</summary>
     class function Name(AKind: TAtlasOverviewKind): string; static;
+    /// <summary>Arten aus dem kommagetrennten Text AText; unbekannte Namen fallen weg.</summary>
     class function Parse(const AText: string): TAtlasOverviewKinds; static;
+    /// <summary>Arten AKinds als kommagetrennter Text in fester Reihenfolge.</summary>
     class function Text(AKinds: TAtlasOverviewKinds): string; static;
     /// <summary>Bekannte Namen in fester Reihenfolge, ohne Doppelte.</summary>
     class function Normalize(const AText: string): string; static;

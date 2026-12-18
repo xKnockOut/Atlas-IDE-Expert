@@ -1,6 +1,8 @@
-﻿unit Atlas.Plugin.Settings.Transfer.Export;
-
-// Export der Einstellungen (#723): Bereiche, Zeilen und Text von atlas-settings.json.
+﻿/// <summary>Export der Einstellungen: Bereiche, Zeilen und Text von atlas-settings.json.</summary>
+/// <remarks>
+/// Export der Einstellungen (#723): Bereiche, Zeilen und Text von atlas-settings.json.
+/// </remarks>
+unit Atlas.Plugin.Settings.Transfer.Export;
 
 interface
 
@@ -11,14 +13,20 @@ uses
   Atlas.Plugin.Settings.Catalog,
   Atlas.Plugin.Settings.Transfer.Shared;
 
+/// <summary>Bereiche für den Export: die gewählten aus AOptions, ohne Wahl alle, in Katalogreihenfolge.</summary>
 function ExportAreas(ACatalog: TAtlasSettingsCatalog; const AOptions: TAtlasExportOptions): TArray<string>;
 
+/// <summary>Aktueller Wert des Eintrags AIndex für den Export; False, wenn er ohne ABackup nicht geändert ist oder
+/// fehlt.</summary>
 function ExportCurrent(ACatalog: TAtlasSettingsCatalog; AValues: TStateValues; AIndex: Integer; ABackup: Boolean;
   out ACurrent: string): Boolean;
 
+/// <summary>Zeile des Eintrags AEntry mit Wert AValue; Benutzerordner werden zu Pfadmakros, Geheimnisse nach
+/// AOptions.</summary>
 function ExportLine(const AEntry: TAtlasCatalogEntry; AValue: TJSONValue; const AOptions: TAtlasExportOptions;
   const AFolders: TUserFolders; var AResult: TAtlasExportResult; out ALine: string): Boolean;
 
+/// <summary>Ganzer Text von atlas-settings.json mit Kopf, Bereichen AAreas und Zeilen ALines.</summary>
 function ExportText(ACatalog: TAtlasSettingsCatalog; const AAreas, ALines: TArray<string>; ABackup: Boolean): string;
 
 implementation

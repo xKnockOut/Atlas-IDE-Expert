@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Settings.StoreValues;
-
-// Werte der Plugin-Einstellungen nach Schlüssel (#1455): IAtlasSettingsValues
-// über einen Speicher mit den Werten von TAtlasPluginSettings. Die Optionsseite
-// gibt damit den Abschnitten der Module (IAtlasSettingsSection) die Werte, die
-// noch im zentralen Record stehen: Schlüssel (x-key) und Art kommen aus dem
-// Katalog, der Wert steht unter dem Registry-Namen im Speicher. Wahrheitswerte
-// stehen dort als Zahl 0/1 (wie TAtlasPluginSettings.Save), Listen und
-// Objekte (issues.connections …) als JSON-Text: ReadString und WriteString
-// gelten für Text und JSON.
+﻿/// <summary>Werte der Plugin-Einstellungen nach Schlüssel (IAtlasSettingsValues) über einen Speicher mit
+/// Registry-Namen.</summary>
+/// <remarks>
+/// Werte der Plugin-Einstellungen nach Schlüssel (#1455): IAtlasSettingsValues
+/// über einen Speicher mit den Werten von TAtlasPluginSettings. Die Optionsseite
+/// gibt damit den Abschnitten der Module (IAtlasSettingsSection) die Werte, die
+/// noch im zentralen Record stehen: Schlüssel (x-key) und Art kommen aus dem
+/// Katalog, der Wert steht unter dem Registry-Namen im Speicher. Wahrheitswerte
+/// stehen dort als Zahl 0/1 (wie TAtlasPluginSettings.Save), Listen und
+/// Objekte (issues.connections …) als JSON-Text: ReadString und WriteString
+/// gelten für Text und JSON.
+/// </remarks>
+unit Atlas.Plugin.Settings.StoreValues;
 
 interface
 
@@ -31,14 +34,23 @@ type
     /// <summary>ACatalog gehört weiter dem Aufrufer und muss länger leben. ADefaults: Speicher mit den Vorgaben
     /// (Reset).</summary>
     constructor Create(ACatalog: TAtlasSettingsCatalog; const AStore, ADefaults: IAtlasMemorySettingsStore);
+    /// <inheritdoc/>
     function Contains(const AKey: string): Boolean;
+    /// <inheritdoc/>
     function ReadBoolean(const AKey: string): Boolean;
+    /// <inheritdoc/>
     function ReadInteger(const AKey: string): Integer;
+    /// <inheritdoc/>
     function ReadString(const AKey: string): string;
+    /// <inheritdoc/>
     procedure WriteBoolean(const AKey: string; AValue: Boolean);
+    /// <inheritdoc/>
     procedure WriteInteger(const AKey: string; AValue: Integer);
+    /// <inheritdoc/>
     procedure WriteString(const AKey, AValue: string);
+    /// <inheritdoc/>
     procedure Reset(const AKey: string);
+    /// <inheritdoc/>
     function StoredKeys: TArray<string>;
     /// <summary>Registry-Name zu AKey (Plugin-Einstellung); '' ohne.</summary>
     class function PluginName(ACatalog: TAtlasSettingsCatalog; const AKey: string): string; static;

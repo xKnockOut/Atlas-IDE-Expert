@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Settings.Values;
-
-// Einstellungen des IDE-Plugins (#227, Teil Vervollständigung), ohne VCL und
-// ohne Registry: Vorgaben, Grenzen, Lesen und Schreiben über eine Ablage (TAtlasSettingsIo).
-// Die IDE-Schicht speichert in HKCU\Software\Atlas\IdePlugin, Tests im
-// Arbeitsspeicher. Breiten in logischen Pixeln (96 dpi, #412).
-// Die Server-Einstellungen unter den Feldern (Index, Speicher, XMLDoc,
-// Inlay-Hints, Schnellbefehle, Kompilieren nach dem Speichern) liegen in
-// %APPDATA%\Atlas\settings.json; TAtlasRoutedSettingsStore leitet sie dorthin
-// (Atlas.Plugin.Settings.Scopes).
-// Die Felder liegen je Bereich in Atlas.Plugin.Settings.Values.<Bereich> (Records je Bereich nach x-area des
-// Plugin-Schemas); TAtlasPluginSettings reicht sie als Eigenschaften durch, die Zugriffe bleiben gleich.
-// Platform (#2929), damit Module die Werte ohne Fachcode von Base lesen; Laden und Speichern über
-// IAtlasSettingsStore bietet Atlas.Plugin.Settings.StoreIo.
+﻿/// <summary>Wirksame Einstellungen des IDE-Plugins: alle Bereiche in einem Record, mit Vorgaben, Grenzen, Laden und
+/// Speichern.</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins (#227, Teil Vervollständigung), ohne VCL und
+/// ohne Registry: Vorgaben, Grenzen, Lesen und Schreiben über eine Ablage (TAtlasSettingsIo).
+/// Die IDE-Schicht speichert in HKCU\Software\Atlas\IdePlugin, Tests im
+/// Arbeitsspeicher. Breiten in logischen Pixeln (96 dpi, #412).
+/// Die Server-Einstellungen unter den Feldern (Index, Speicher, XMLDoc,
+/// Inlay-Hints, Schnellbefehle, Kompilieren nach dem Speichern) liegen in
+/// %APPDATA%\Atlas\settings.json; TAtlasRoutedSettingsStore leitet sie dorthin
+/// (Atlas.Plugin.Settings.Scopes).
+/// Die Felder liegen je Bereich in Atlas.Plugin.Settings.Values.&lt;Bereich&gt; (Records je Bereich nach x-area des
+/// Plugin-Schemas); TAtlasPluginSettings reicht sie als Eigenschaften durch, die Zugriffe bleiben gleich.
+/// Platform (#2929), damit Module die Werte ohne Fachcode von Base lesen; Laden und Speichern über
+/// IAtlasSettingsStore bietet Atlas.Plugin.Settings.StoreIo.
+/// </remarks>
+unit Atlas.Plugin.Settings.Values;
 
 interface
 
@@ -70,6 +73,7 @@ type
     FIssueWork: TAtlasPluginIssueWorkSettings;
     FVcs: TAtlasPluginVcsSettings;
     FAssistants: TAtlasPluginAssistantsSettings;
+    /// <summary>Alle Bereiche lesen oder schreiben, je nach Richtung von AIo.</summary>
     procedure Exchange(const AIo: TAtlasSettingsExchange);
   public const
     cMinVisibleRows = Atlas.Plugin.Settings.Values.Completion.cMinVisibleRows;
@@ -257,6 +261,7 @@ type
     cMinPairGuideOpacity = Atlas.Plugin.Settings.Values.Highlighting.cMinPairGuideOpacity;
     cDefaultHelpReportUrl = Atlas.Plugin.Settings.Values.Welcome.cDefaultHelpReportUrl;
   public
+    /// <summary>Vorgaben aller Bereiche.</summary>
     class function Defaults: TAtlasPluginSettings; static;
     /// <summary>Werte in ihre Grenzen bringen.</summary>
     procedure Normalize;

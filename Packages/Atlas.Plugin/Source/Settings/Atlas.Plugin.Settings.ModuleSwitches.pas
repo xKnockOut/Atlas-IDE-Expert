@@ -1,18 +1,20 @@
-﻿unit Atlas.Plugin.Settings.ModuleSwitches;
-
-// Modul-Schalter (#1454), ohne VCL und ohne Open Tools API. Ein Modul ist eine
-// Gruppe von Funktionen, die ab 2.0 ein eigenes Package wird:
-// Debugger, Issue-Tracker, Analyse, Tests, Build-Werkzeuge, Lesezeichen,
-// Designer, Prüfregeln, Suche, Willkommensseite. Sein Schalter ist eine
-// boolesche Plugin-Einstellung mit "x-module": "<Kennung>" im Plugin-Katalog;
-// zum Modul gehört alles, was darunter liegt (x-parent bzw. Präfixregel, wie
-// die Sperren der Optionsseite in Atlas.Plugin.Settings.Groups).
-// Ist ein Schalter aus, liefern die wirksamen Werte (TAtlasIdeSettings.Current)
-// für jede boolesche Einstellung des Moduls „aus“ und für eine mit x-offValue
-// diesen Wert. So startet kein Teil des Moduls, und jedes laufende Teil hört
-// über seine eigene Einstellung auf, ohne Neustart. Gespeichert bleiben die
-// eigenen Werte (Optionsseite, Export); nach dem Wiedereinschalten gelten sie
-// wieder. Zustände (x-state) und Rechnerwerte (x-machine) bleiben unberührt.
+﻿/// <summary>Modul-Schalter: boolesche Plugin-Einstellungen mit x-module und alles, was darunter liegt.</summary>
+/// <remarks>
+/// Modul-Schalter (#1454), ohne VCL und ohne Open Tools API. Ein Modul ist eine
+/// Gruppe von Funktionen, die ab 2.0 ein eigenes Package wird:
+/// Debugger, Issue-Tracker, Analyse, Tests, Build-Werkzeuge, Lesezeichen,
+/// Designer, Prüfregeln, Suche, Willkommensseite. Sein Schalter ist eine
+/// boolesche Plugin-Einstellung mit "x-module": "&lt;Kennung&gt;" im Plugin-Katalog;
+/// zum Modul gehört alles, was darunter liegt (x-parent bzw. Präfixregel, wie
+/// die Sperren der Optionsseite in Atlas.Plugin.Settings.Groups).
+/// Ist ein Schalter aus, liefern die wirksamen Werte (TAtlasIdeSettings.Current)
+/// für jede boolesche Einstellung des Moduls „aus“ und für eine mit x-offValue
+/// diesen Wert. So startet kein Teil des Moduls, und jedes laufende Teil hört
+/// über seine eigene Einstellung auf, ohne Neustart. Gespeichert bleiben die
+/// eigenen Werte (Optionsseite, Export); nach dem Wiedereinschalten gelten sie
+/// wieder. Zustände (x-state) und Rechnerwerte (x-machine) bleiben unberührt.
+/// </remarks>
+unit Atlas.Plugin.Settings.ModuleSwitches;
 
 interface
 

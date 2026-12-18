@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Settings.Values.Assistants;
-
-// Einstellungen des IDE-Plugins, Bereich KI-Anbieter des Moduls KI-Assistenten (assistants.*, #1922, #2056,
-// Anbieter der IDE #2744, #2745):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
-// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch. Schlüssel stehen nie hier,
-// nur im Anmeldespeicher von Windows.
+﻿/// <summary>Einstellungen des Plugins, Bereich KI-Anbieter des Moduls KI-Assistenten (assistants.*).</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins, Bereich KI-Anbieter des Moduls KI-Assistenten (assistants.*, #1922, #2056,
+/// Anbieter der IDE #2744, #2745):
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch. Schlüssel stehen nie hier,
+/// nur im Anmeldespeicher von Windows.
+/// </remarks>
+unit Atlas.Plugin.Settings.Values.Assistants;
 
 interface
 

@@ -1,7 +1,9 @@
-﻿unit Atlas.Plugin.Settings.Contract.VisualizerKinds;
-
-// Werttypen der Visualisierer (#835) für Verträge (#3093): Arten und Auswertungsstufe. Grenzen, Namen und Lesen der
-// Einstellungen stehen in Atlas.Plugin.Settings.VisualizerKinds, das die Typen unter denselben Namen weiterreicht.
+﻿/// <summary>Werttypen der Visualisierer für Verträge: Arten und Auswertungsstufe.</summary>
+/// <remarks>
+/// Werttypen der Visualisierer (#835) für Verträge (#3093): Arten und Auswertungsstufe. Grenzen, Namen und Lesen der
+/// Einstellungen stehen in Atlas.Plugin.Settings.VisualizerKinds, das die Typen unter denselben Namen weiterreicht.
+/// </remarks>
+unit Atlas.Plugin.Settings.Contract.VisualizerKinds;
 
 interface
 

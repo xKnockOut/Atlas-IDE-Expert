@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Settings.ProblemsBar;
-
-// Ausgeblendete Elemente der Werkzeugleiste und der Statuszeile im Fenster „Atlas-Prüfung“ (#3541), ohne VCL und
-// OTA. Gehört zu den Einstellungen, weil der Parser problems.window.hiddenControls damit bereinigt.
-// - problems.window.hiddenControls ist die Liste der AUSgeblendeten Elemente, durch Komma getrennt: scope
-//   (Bereich), error, warning, info (Umschalter je Art), category, groupBy, openFirst, filter (Textfilter),
-//   source (Quelle, nur mit IDE-Fehlern), live (Anzeige „Live“), status (Statuszeile). Leer = alles sichtbar;
-//   eine Ausblendliste, damit später dazukommende Elemente von selbst sichtbar sind.
-// - Parse, Normalize und Toggle wie bei der Atlas-Statusleiste über Atlas.Plugin.Settings.ItemList: nur bekannte
-//   Kennungen, jede einmal, immer in der Reihenfolge der Leiste.
+﻿/// <summary>Ausgeblendete Elemente der Werkzeugleiste und der Statuszeile im Fenster „Atlas-Prüfung“.</summary>
+/// <remarks>
+/// Ausgeblendete Elemente der Werkzeugleiste und der Statuszeile im Fenster „Atlas-Prüfung“ (#3541), ohne VCL und
+/// OTA. Gehört zu den Einstellungen, weil der Parser problems.window.hiddenControls damit bereinigt.
+/// - problems.window.hiddenControls ist die Liste der AUSgeblendeten Elemente, durch Komma getrennt: scope
+///   (Bereich), error, warning, info (Umschalter je Art), category, groupBy, openFirst, filter (Textfilter),
+///   source (Quelle, nur mit IDE-Fehlern), live (Anzeige „Live“), status (Statuszeile). Leer = alles sichtbar;
+///   eine Ausblendliste, damit später dazukommende Elemente von selbst sichtbar sind.
+/// - Parse, Normalize und Toggle wie bei der Atlas-Statusleiste über Atlas.Plugin.Settings.ItemList: nur bekannte
+///   Kennungen, jede einmal, immer in der Reihenfolge der Leiste.
+/// </remarks>
+unit Atlas.Plugin.Settings.ProblemsBar;
 
 interface
 
@@ -33,9 +35,11 @@ type
     class function All: TArray<string>; static;
     /// <summary>Ausgeblendete Elemente aus dem Text; Unbekanntes fällt weg.</summary>
     class function Parse(const AText: string): TArray<string>; static;
+    /// <summary>Ausgeblendete Elemente AHidden als kommagetrennter Text.</summary>
     class function Format(const AHidden: TArray<string>): string; static;
     /// <summary>Format über Parse.</summary>
     class function Normalize(const AText: string): string; static;
+    /// <summary>Ist das Element AId ausgeblendet?</summary>
     class function IsHidden(const AHidden: TArray<string>; const AId: string): Boolean; static;
     /// <summary>AId aus- bzw. wieder einblenden.</summary>
     class function Toggle(const AHidden: TArray<string>; const AId: string): TArray<string>; static;

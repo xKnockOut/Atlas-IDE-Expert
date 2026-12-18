@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Settings.Values.VersionControl;
-
-// Einstellungen des IDE-Plugins, Bereich Versionsverwaltung (vcs.*) (#227):
-// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
-// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
+﻿/// <summary>Einstellungen des Plugins, Bereich Versionsverwaltung (vcs.*).</summary>
+/// <remarks>
+/// Einstellungen des IDE-Plugins, Bereich Versionsverwaltung (vcs.*) (#227):
+/// Felder, Vorgaben, Grenzen, Lesen und Schreiben. TAtlasPluginSettings (Atlas.Plugin.Settings.StoreIo)
+/// fasst die Bereiche zusammen und reicht die Felder als Eigenschaften durch.
+/// </remarks>
+unit Atlas.Plugin.Settings.Values.VersionControl;
 
 interface
 
