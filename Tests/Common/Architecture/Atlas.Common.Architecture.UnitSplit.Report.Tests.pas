@@ -85,7 +85,7 @@ var
   mText: string;
 begin
   mText := TUnitSplitReport.Markdown(FProposal);
-  Assert.IsTrue(mText.StartsWith('Probe · 2400 Zeilen · 4 Deklarationen → 2 Units (Grenze 2000 Zeilen)'), mText);
+  Assert.IsTrue(mText.StartsWith('Probe · 2400 Codezeilen · 4 Deklarationen → 2 Units (Grenze 2000 Codezeilen)'), mText);
   Assert.IsTrue(mText.Contains('| Probe | bleibt | 2100 | TBuilder, cLimit |'), mText);
   Assert.IsTrue(mText.Contains('| Probe.Painter | neu | 300 | TPainter |'), mText);
   Assert.IsTrue(mText.Contains('- Probe → Probe.Painter (interface: TPainter)'), mText);
@@ -100,7 +100,7 @@ begin
   Assert.IsTrue(mText.Contains('TPainter.Scale'), mText);
   Assert.IsTrue(mText.Contains('- 2 Gruppen wegen Zyklen im interface verschmolzen.'), mText);
   Assert.IsTrue(mText.Contains('- 1 Gruppenpaare'), mText);
-  Assert.IsTrue(mText.Contains('- Probe bleibt mit 2100 Zeilen über der Grenze'), mText);
+  Assert.IsTrue(mText.Contains('- Probe bleibt mit 2100 Codezeilen über der Grenze'), mText);
 end;
 
 procedure TUnitSplitReportTests.LongMemberListIsCut;

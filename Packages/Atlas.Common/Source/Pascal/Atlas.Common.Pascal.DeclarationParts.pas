@@ -60,8 +60,9 @@ type
     UnitVisibleMembers: TArray<string>;
     /// <summary>Alle Mitgliedernamen eines Typs.</summary>
     Members: TArray<string>;
-    /// <summary>Zahl der Zeilen von StartLine bis EndLine, beide eingeschlossen.</summary>
-    function LineCount: Integer;
+    /// <summary>Codezeilen der Deklaration ohne Kommentare darüber, XML-Doku, Leerzeilen und Direktiven
+    /// (TSyntaxTree.CodeLines, wie metric-unit-length, #4158).</summary>
+    CodeLines: Integer;
   end;
 
   TDeclarationParts = class
@@ -105,11 +106,6 @@ type
     constructor Create(ATree: TSyntaxTree);
     function Run: TArray<TDeclarationPart>;
   end;
-
-function TDeclarationPart.LineCount: Integer;
-begin
-  Result := EndLine - StartLine + 1;
-end;
 
 /// <summary>Typknoten unter einer Typdeklaration (ohne GenericParams und Attribute); nil ohne.</summary>
 function TypeNodeOf(ADecl: TSyntaxNode): TSyntaxNode;
@@ -201,6 +197,7 @@ begin
   mPart.HeaderEndOffset := ANode.EndOffset;
   mPart.EndLine := ANode.EndPos.Line;
   mPart.DeclLine := ANode.StartPos.Line;
+  mPart.CodeLines := FTree.CodeLines(ANode.StartOffset, ANode.EndOffset, nil);
   if FCount = Length(FParts) then
   begin
     SetLength(FParts, 2 * FCount + 16);

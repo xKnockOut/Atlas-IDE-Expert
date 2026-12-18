@@ -1404,11 +1404,11 @@
     {
       "id": "metric-unit-length",
       "name": "Unit zu lang",
-      "description": "Die Unit hat mehr Zeilen als der Grenzwert (Vorgabe 2000), gezählt bis zum abschließenden end. Gemessen werden nur Units, keine Programme oder Packages. Erscheint auch in der Metrik-Linse über dem Unit-Namen. Klassen mit „Klasse in eigene Unit verschieben“ (#103) auslagern.",
+      "description": "Die Unit hat mehr Codezeilen als der Grenzwert (Vorgabe 2000), gezählt bis zum abschließenden end; Leerzeilen, Kommentare und XML-Doku zählen nicht (#4158), wie bei metric-method-length. Gemessen werden nur Units, keine Programme oder Packages. Erscheint auch in der Metrik-Linse über dem Unit-Namen. Klassen mit „Klasse in eigene Unit verschieben“ (#103) auslagern.",
       "options": [
         {
           "name": "max",
-          "description": "Höchstzahl der Zeilen je Unit."
+          "description": "Höchstzahl der Codezeilen je Unit."
         }
       ]
     },
