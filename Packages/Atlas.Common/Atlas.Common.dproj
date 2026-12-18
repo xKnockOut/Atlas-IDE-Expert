@@ -396,6 +396,8 @@
         <DCCReference Include="Source\History\Atlas.Common.History.TextReport.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredDiff.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.StructuredChanges.pas"/>
+        <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Symbols.pas"/>
+        <DCCReference Include="Source\CommitMessage\Atlas.Common.CommitMessage.Text.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Commits.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Service.pas"/>
         <DCCReference Include="Source\History\Atlas.Common.History.Report.pas"/>

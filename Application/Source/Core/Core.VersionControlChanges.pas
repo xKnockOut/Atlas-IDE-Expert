@@ -62,6 +62,8 @@ type
     FRepoRoot: string;
     FFiles: TArray<string>;
     FLines: TArray<TChangedLines>;
+    /// <summary>Verglichener Stand nach Load: Commit bei Git, Revision (BASE) bei SVN (#2587).</summary>
+    FBase: string;
     /// <summary>Startet AExecutable; mit ACheck Ausnahme bei Exit-Code &lt;&gt; 0.</summary>
     function Run(const AExecutable: string; const AArguments: TArray<string>; ACheck: Boolean;
       out AExitCode: Integer): TArray<string>;
@@ -100,6 +102,9 @@ type
     function HeadRef: string; virtual; abstract;
     /// <summary>Gibt es einen Abzweig vom Hauptzweig (Merge-Base)? Git ja, SVN nicht.</summary>
     function HasMergeBase: Boolean; virtual; abstract;
+    /// <summary>Text der geänderten Datei AFileName (voller Pfad) im verglichenen Stand nach Load (#2587); False,
+    /// wenn es sie dort nicht gibt (neue Datei) oder git bzw. svn scheitert; hier immer False.</summary>
+    function BaseText(const AFileName: string; out AText: string): Boolean; virtual;
     /// <summary>Wurzel der Arbeitskopie.</summary>
     property RepoRoot: string read FRepoRoot;
     /// <summary>Geänderte Dateien als vollständige Pfade.</summary>
@@ -124,6 +129,7 @@ type
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
     function HeadRef: string; override;
     function HasMergeBase: Boolean; override;
+    function BaseText(const AFileName: string; out AText: string): Boolean; override;
   end;
 
   TSvnChanges = class(TVcsChanges)
@@ -142,6 +148,7 @@ type
     function RefBefore(ADays: Integer; ANow: TDateTime): string; override;
     function HeadRef: string; override;
     function HasMergeBase: Boolean; override;
+    function BaseText(const AFileName: string; out AText: string): Boolean; override;
   end;
 
 implementation
@@ -308,6 +315,12 @@ begin
   Result := AName;
 end;
 
+function TVcsChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+begin
+  AText := '';
+  Result := False;
+end;
+
 { TGitChanges }
 
 constructor TGitChanges.Create(const AProcess: ICompilerProcess; const AWorkingDir, AGit: string);
@@ -337,6 +350,7 @@ begin
     end;
     mRef := Trim(mOutput[0]);
   end;
+  FBase := mRef;
   // Ohne HEAD vergleicht git diff mit dem Arbeitsverzeichnis, Index eingeschlossen.
   if AIncludeUncommitted then
   begin
@@ -393,6 +407,29 @@ begin
   if (Length(mOutput) > 0) and (Trim(mOutput[0]) <> '') then
   begin
     Result := Trim(mOutput[0]);
+  end;
+end;
+
+function TGitChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+var
+  mExitCode: Integer;
+  mOutput: TArray<string>;
+  mPath, mGit: string;
+begin
+  // git show braucht den Pfad relativ zur Wurzel mit "/".
+  mPath := StringReplace(ExtractRelativePath(IncludeTrailingPathDelimiter(FRepoRoot), AFileName), '\', '/',
+    [rfReplaceAll]);
+  mGit := FGit;
+  if mGit = '' then
+  begin
+    mGit := 'git';
+  end;
+  mOutput := Run(mGit, ['show', FBase + ':' + mPath], False, mExitCode);
+  Result := mExitCode = 0;
+  AText := '';
+  if Result then
+  begin
+    AText := string.Join(#10, mOutput);
   end;
 end;
 
@@ -455,6 +492,20 @@ begin
   Result := Run(FSvn, ['--non-interactive'] + AArguments, True, mExitCode);
 end;
 
+function TSvnChanges.BaseText(const AFileName: string; out AText: string): Boolean;
+var
+  mExitCode: Integer;
+  mOutput: TArray<string>;
+begin
+  mOutput := Run(FSvn, ['--non-interactive', 'cat', '-r', FBase, AFileName], False, mExitCode);
+  Result := mExitCode = 0;
+  AText := '';
+  if Result then
+  begin
+    AText := string.Join(#10, mOutput);
+  end;
+end;
+
 // Geänderte Dateien zum Prüfen: A, M und R; gelöschte und fehlende Dateien gibt es nicht zu prüfen.
 function CheckedPaths(const AChanges: TArray<TAtlasVcsChange>): TArray<string>;
 var
@@ -510,6 +561,11 @@ begin
   end;
   // SVN kennt keine Merge-Base: --changed ohne eigene Basis vergleicht mit BASE.
   mRange := nil;
+  FBase := ARef;
+  if ADefaultBase then
+  begin
+    FBase := 'BASE';
+  end;
   if ADefaultBase then
   begin
     FFiles := CheckedPaths(mChanges);

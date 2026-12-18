@@ -1,7 +1,8 @@
-﻿/// <summary>MCP-Werkzeuge rund um Änderungen: betroffene Tests, Hotspots und weitere.</summary>
+﻿/// <summary>MCP-Werkzeuge rund um Änderungen: betroffene Tests, Commit-Nachricht, Hotspots und weitere.</summary>
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge rund um Änderungen: betroffene Tests (#1353), auch zu
-/// genannten Units (#4053), Hotspots aus Änderungshäufigkeit (#1354).</remarks>
+/// genannten Units (#4053), Vorschlag einer Commit-Nachricht (#2587), Hotspots aus Änderungshäufigkeit (#1354).
+/// </remarks>
 unit Mcp.Tools.Change;
 
 interface
@@ -14,6 +15,9 @@ uses
 /// <summary>get_affected_tests (#1353): betroffene Tests der Änderungen gegenüber einer Basis oder (#4053) die
 /// Testunits zu Units; das Ergebnis im Format json passt mit "run" direkt in run_tests.tests.</summary>
 procedure RegisterAffectedTestsTool(const AContext: TMcpToolContext);
+/// <summary>suggest_commit_message (#2587): Vorschlag einer Commit-Nachricht aus den nicht übertragenen
+/// Änderungen.</summary>
+procedure RegisterCommitMessageTool(const AContext: TMcpToolContext);
 /// <summary>get_hotspots (#1354): derselbe Dienst wie atlas/hotspots und --hotspots.</summary>
 procedure RegisterHotspotTools(const AContext: TMcpToolContext);
 
@@ -22,6 +26,7 @@ implementation
 uses
   Mcp.Server,
   Mcp.Contract.AffectedTests,
+  Mcp.Contract.CommitMessage,
   Atlas.Common.Hotspots.Service,
   System.JSON,
   Atlas.Common.Configuration.Contract,
@@ -38,7 +43,7 @@ type
     GetAffectedTestsDepth, GetAffectedTestsFormat, GetAffectedTestsUnits, UnitsOrBase, GetHotspotsTool,
     GetHotspotsLevel, GetHotspotsLimit,
     GetHotspotsMonths, GetHotspotsSection, GetHotspotsFormat, LimitInvalid, HotspotsOff,
-    NoHotspots);
+    NoHotspots, SuggestCommitMessageTool, SuggestCommitMessageTitle);
 {$SCOPEDENUMS OFF}
 
 const
@@ -87,7 +92,20 @@ const
     (De: '"limit" ist eine ganze Zahl ab 1'; En: '"limit" is a whole number from 1'),
     (De: 'Hotspots sind ausgeschaltet (hotspots.enabled)'; En: 'Hotspots are turned off (hotspots.enabled)'),
     (De: 'Keine Hotspots: %s. Hotspots brauchen ein Git-Repository oder eine SVN-Arbeitskopie.';
-    En: 'No hotspots: %s. Hotspots need a Git repository or an SVN working copy.'));
+    En: 'No hotspots: %s. Hotspots need a Git repository or an SVN working copy.'),
+    (De: 'Vorschlag einer Commit-Nachricht (#2587) aus den nicht übertragenen Änderungen laut Git oder SVN ' +
+    '(Index, Arbeitsverzeichnis und neue Dateien gegenüber dem letzten Commit bzw. BASE), ohne KI: erste ' +
+    'Zeile der Titel (leer ohne "title"), darunter je Unit die neuen, geänderten und entfernten Klassen, ' +
+    'Methoden und Routinen (Felder und Konstanten gezählt; Leerzeilen und reine Kommentaränderungen zählen ' +
+    'nicht), eigene Zeilen für neue Einstellungen (x-key in *.schema.json), neue Tests und ' +
+    'Changelog-Fragmente (changelog.d). Lesend.';
+    En: 'Suggests a commit message (#2587) from the uncommitted changes according to Git or SVN (index, ' +
+    'working tree and new files compared with the last commit or BASE), without AI: first line the title ' +
+    '(empty without "title"), below it per unit the new, changed and removed classes, methods and routines ' +
+    '(fields and constants counted; blank lines and comment-only changes do not count), own lines for new ' +
+    'settings (x-key in *.schema.json), new tests and changelog fragments (changelog.d). Read-only.'),
+    (De: 'Erste Zeile, z. B. Titel des aktuellen Issues samt Kennung; leer = zum Ausfüllen';
+    En: 'First line, e.g. title of the current issue with its key; empty = to be filled in'));
 
 /// <summary>Basis, includeUncommitted (Vorgabe True), Tiefe, Format und Units aus den Argumenten von
 /// get_affected_tests; units und base zusammen sind ein Fehler.</summary>
@@ -148,6 +166,29 @@ end;
 procedure RegisterAffectedTestsTool(const AContext: TMcpToolContext);
 begin
   AddGetAffectedTests(AContext);
+end;
+
+function ToolSuggestCommitMessage(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
+var
+  mQuery: TMcpCommitMessageQuery;
+  mError: string;
+begin
+  mQuery.Root := AContext.Root;
+  mQuery.Title := TMcpArgs.OptionalString(AArguments, 'title');
+  if not AContext.Adapters.CommitMessage.Suggest(mQuery, Result, mError) then
+  begin
+    raise EMcpToolError.Create(mError);
+  end;
+end;
+
+/// <summary>suggest_commit_message (#2587): Vorschlag einer Commit-Nachricht aus den nicht übertragenen
+/// Änderungen.</summary>
+procedure RegisterCommitMessageTool(const AContext: TMcpToolContext);
+begin
+  AContext.Server.AddTool('suggest_commit_message', cTexts[TMcpChangeText.SuggestCommitMessageTool].Text,
+    SchemaWith('{"type":"object","properties":{"title":{"type":"string","description":%s}}}',
+      [cTexts[TMcpChangeText.SuggestCommitMessageTitle].Text]),
+    ContextTool(AContext, ToolSuggestCommitMessage), TMcpToolKind.Process);
 end;
 /// <summary>Format von get_hotspots: text, markdown oder json ('' = text).</summary>
 function HotspotFormatOf(const AArguments: TJSONObject): string;

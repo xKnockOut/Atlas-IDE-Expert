@@ -20,6 +20,7 @@ The server offers Claude Code 66 MCP tools:
 - find the shortest path between two symbols or units (`find_path`)
 - read declarations with their rationale comments (`get_rationale`) and type and call hierarchies
 - the impact of a change (`get_impact`)
+- suggest a commit message from the changed symbols (`suggest_commit_message`)
 - find only the tests affected by a change (`get_affected_tests`)
 - component and form info
 - query diagnostics, metrics and TODOs

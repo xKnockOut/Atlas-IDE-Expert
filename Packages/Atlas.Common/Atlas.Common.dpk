@@ -357,6 +357,8 @@ contains
   Atlas.Common.History.TextReport in 'Source\History\Atlas.Common.History.TextReport.pas',
   Atlas.Common.History.StructuredDiff in 'Source\History\Atlas.Common.History.StructuredDiff.pas',
   Atlas.Common.History.StructuredChanges in 'Source\History\Atlas.Common.History.StructuredChanges.pas',
+  Atlas.Common.CommitMessage.Symbols in 'Source\CommitMessage\Atlas.Common.CommitMessage.Symbols.pas',
+  Atlas.Common.CommitMessage.Text in 'Source\CommitMessage\Atlas.Common.CommitMessage.Text.pas',
   Atlas.Common.History.Commits in 'Source\History\Atlas.Common.History.Commits.pas',
   Atlas.Common.History.Service in 'Source\History\Atlas.Common.History.Service.pas',
   Atlas.Common.History.Report in 'Source\History\Atlas.Common.History.Report.pas',

@@ -99,6 +99,7 @@ uses
   Adapters.Mcp.Process,
   Adapters.Mcp.Vcs,
   Adapters.Mcp.AffectedTests,
+  Adapters.Mcp.CommitMessage,
   Adapters.Mcp.Sbom,
   Adapters.Mcp.CheckCi,
   Adapters.Mcp.BreakingCommit,
@@ -515,6 +516,7 @@ begin
   Result.Adapters := GroupAdapters(Group);
   Result.Adapters.AffectedTests := TMcpAffectedTestsAdapter.New(McpWorkspace, VcsAccess, Code.ImpactOptionsFor,
     Group.UsesGraph);
+  Result.Adapters.CommitMessage := TMcpCommitMessageAdapter.New(McpWorkspace, VcsAccess);
   Result.Adapters.Sbom := TMcpSbomAdapter.New(McpWorkspace, SbomHost);
   Result.Started := Now;
 end;

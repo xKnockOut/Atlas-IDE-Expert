@@ -1,0 +1,231 @@
+﻿unit Atlas.Common.CommitMessage.Symbols.Tests;
+
+// Tests der Zuordnung geänderter Dateien zu Symbolen für den Vorschlag einer Commit-Nachricht (#2587): neue,
+// geänderte und entfernte Methoden, geänderte Klasse, neue Felder (nur gezählt), neue Klasse ohne ihre Mitglieder,
+// neue Datei, nur Kommentar, uses, Routine im implementation-Teil, Formular, Include-Datei und andere Dateien.
+
+interface
+
+uses
+  DUnitX.TestFramework,
+  Atlas.Common.CommitMessage.Symbols;
+
+type
+  [TestFixture]
+  TCommitSymbolsTests = class
+  private
+    function MapUnit(const AOld, ANew: string): TCommitUnit;
+    function Describe(const AUnit: TCommitUnit): string;
+  public
+    [Test]
+    procedure NewMethodIsAddedOnce;
+    [Test]
+    procedure ChangedMethodBody;
+    [Test]
+    procedure RemovedMethod;
+    [Test]
+    procedure CommentOnlyCountsNothing;
+    [Test]
+    procedure BlankLinesCountNothing;
+    [Test]
+    procedure ChangedClassHeader;
+    [Test]
+    procedure NewFieldIsMember;
+    [Test]
+    procedure NewClassWithoutItsMembers;
+    [Test]
+    procedure NewFileListsItsSymbols;
+    [Test]
+    procedure UsesChangeIsWholeUnit;
+    [Test]
+    procedure ChangedRoutineInImplementation;
+    [Test]
+    procedure FormNamesItsClass;
+    [Test]
+    procedure IncludeFileIsWholeFile;
+    [Test]
+    procedure OtherFilesAreNotMapped;
+  end;
+
+implementation
+
+uses
+  System.SysUtils;
+
+const
+  cHead =
+    'unit Kasse.Drucken;'#10 +
+    'interface'#10 +
+    'type'#10 +
+    '  TBelegDrucker = class'#10 +
+    '  public'#10 +
+    '    procedure Drucke;'#10 +
+    '    procedure Alt;'#10 +
+    '  end;'#10 +
+    'implementation'#10;
+  cDrucke =
+    'procedure TBelegDrucker.Drucke;'#10 +
+    'begin'#10 +
+    '  Writeln(1);'#10 +
+    'end;'#10;
+  cAlt =
+    'procedure TBelegDrucker.Alt;'#10 +
+    'begin'#10 +
+    '  Writeln(2);'#10 +
+    'end;'#10;
+  cOld = cHead + cDrucke + cAlt + 'end.'#10;
+
+{ TCommitSymbolsTests }
+
+function TCommitSymbolsTests.MapUnit(const AOld, ANew: string): TCommitUnit;
+var
+  mFile: TCommitFile;
+begin
+  mFile := TCommitFile.Changed('C:\Kasse\Kasse.Drucken.pas', AOld, ANew);
+  Assert.IsTrue(TCommitSymbols.TryOf(mFile, Result));
+end;
+
+function TCommitSymbolsTests.Describe(const AUnit: TCommitUnit): string;
+const
+  cStates: array[TCommitSymbolState] of string = ('+', '*', '-');
+var
+  mSymbol: TCommitSymbol;
+begin
+  Result := '';
+  for mSymbol in AUnit.Symbols do
+  begin
+    Result := Result + cStates[mSymbol.State] + mSymbol.Name;
+    if mSymbol.Member then
+    begin
+      Result := Result + '(m)';
+    end;
+    Result := Result + ' ';
+  end;
+  Result := Trim(Result);
+end;
+
+procedure TCommitSymbolsTests.NewMethodIsAddedOnce;
+var
+  mNew: string;
+begin
+  mNew := StringReplace(cHead, '    procedure Alt;'#10, '    procedure Alt;'#10'    procedure Erneut;'#10, []) +
+    cDrucke + cAlt +
+    'procedure TBelegDrucker.Erneut;'#10'begin'#10'  Drucke;'#10'end;'#10 + 'end.'#10;
+  Assert.AreEqual('+TBelegDrucker.Erneut', Describe(MapUnit(cOld, mNew)));
+end;
+
+procedure TCommitSymbolsTests.ChangedMethodBody;
+begin
+  Assert.AreEqual('*TBelegDrucker.Drucke',
+    Describe(MapUnit(cOld, StringReplace(cOld, 'Writeln(1)', 'Writeln(10)', []))));
+end;
+
+procedure TCommitSymbolsTests.RemovedMethod;
+var
+  mNew: string;
+begin
+  mNew := StringReplace(cHead, '    procedure Alt;'#10, '', []) + cDrucke + 'end.'#10;
+  Assert.AreEqual('-TBelegDrucker.Alt', Describe(MapUnit(cOld, mNew)));
+end;
+
+procedure TCommitSymbolsTests.CommentOnlyCountsNothing;
+var
+  mUnit: TCommitUnit;
+begin
+  mUnit := MapUnit(cOld, StringReplace(cOld, 'Writeln(1);', 'Writeln(1); // Kopie', []));
+  Assert.AreEqual('', Describe(mUnit));
+  Assert.IsFalse(mUnit.WholeUnit);
+end;
+
+procedure TCommitSymbolsTests.BlankLinesCountNothing;
+var
+  mUnit: TCommitUnit;
+begin
+  mUnit := MapUnit(cOld, StringReplace(cOld, cAlt, #10#10 + cAlt, []));
+  Assert.AreEqual('', Describe(mUnit));
+  Assert.IsFalse(mUnit.WholeUnit);
+end;
+
+procedure TCommitSymbolsTests.ChangedClassHeader;
+begin
+  Assert.AreEqual('*TBelegDrucker',
+    Describe(MapUnit(cOld, StringReplace(cOld, '= class'#10, '= class(TObject)'#10, []))));
+end;
+
+procedure TCommitSymbolsTests.NewFieldIsMember;
+begin
+  Assert.AreEqual('+TBelegDrucker.FKopien(m)',
+    Describe(MapUnit(cOld, StringReplace(cOld, '  public'#10, '    FKopien: Integer;'#10'  public'#10, []))));
+end;
+
+procedure TCommitSymbolsTests.NewClassWithoutItsMembers;
+var
+  mNew: string;
+begin
+  mNew := StringReplace(cOld, '  end;'#10'implementation',
+    '  end;'#10'  TBelegListe = class'#10'    FAuswahl: Integer;'#10'    procedure Waehle;'#10'  end;'#10 +
+    'implementation', []);
+  mNew := StringReplace(mNew, 'end.', 'procedure TBelegListe.Waehle;'#10'begin'#10'end;'#10'end.', []);
+  Assert.AreEqual('+TBelegListe', Describe(MapUnit(cOld, mNew)));
+end;
+
+procedure TCommitSymbolsTests.NewFileListsItsSymbols;
+var
+  mUnit: TCommitUnit;
+begin
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Added('C:\Kasse\Kasse.Drucken.pas', cOld), mUnit));
+  Assert.AreEqual('Kasse.Drucken', mUnit.UnitName);
+  Assert.AreEqual('+TBelegDrucker', Describe(mUnit));
+end;
+
+procedure TCommitSymbolsTests.UsesChangeIsWholeUnit;
+var
+  mUnit: TCommitUnit;
+begin
+  mUnit := MapUnit(cOld, StringReplace(cOld, 'implementation'#10, 'implementation'#10'uses'#10'  SysUtils;'#10, []));
+  Assert.AreEqual('', Describe(mUnit));
+  Assert.IsTrue(mUnit.WholeUnit);
+end;
+
+procedure TCommitSymbolsTests.ChangedRoutineInImplementation;
+var
+  mOld: string;
+begin
+  mOld := StringReplace(cOld, 'end.', 'procedure Hilfe;'#10'begin'#10'  Writeln(3);'#10'end;'#10'end.', []);
+  Assert.AreEqual('*Hilfe', Describe(MapUnit(mOld, StringReplace(mOld, 'Writeln(3)', 'Writeln(4)', []))));
+end;
+
+procedure TCommitSymbolsTests.FormNamesItsClass;
+var
+  mUnit: TCommitUnit;
+begin
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Changed('C:\Kasse\Kasse.Main.dfm',
+    'object MainForm: TMainForm'#10'  Caption = ''A'''#10'end'#10,
+    'object MainForm: TMainForm'#10'  Caption = ''B'''#10'end'#10), mUnit));
+  Assert.AreEqual('Kasse.Main', mUnit.UnitName);
+  Assert.IsTrue(mUnit.Form);
+  Assert.AreEqual('*TMainForm', Describe(mUnit));
+end;
+
+procedure TCommitSymbolsTests.IncludeFileIsWholeFile;
+var
+  mUnit: TCommitUnit;
+begin
+  Assert.IsTrue(TCommitSymbols.TryOf(TCommitFile.Changed('C:\Kasse\Kasse.Defs.inc', '{$DEFINE A}'#10,
+    '{$DEFINE B}'#10), mUnit));
+  Assert.AreEqual('Kasse.Defs.inc', mUnit.UnitName);
+  Assert.IsTrue(mUnit.WholeUnit);
+  Assert.AreEqual('', Describe(mUnit));
+end;
+
+procedure TCommitSymbolsTests.OtherFilesAreNotMapped;
+var
+  mUnit: TCommitUnit;
+begin
+  Assert.IsFalse(TCommitSymbols.TryOf(TCommitFile.Changed('C:\Kasse\README.md', 'a', 'b'), mUnit));
+end;
+
+initialization
+  TDUnitX.RegisterTestFixture(TCommitSymbolsTests);
+
+end.
