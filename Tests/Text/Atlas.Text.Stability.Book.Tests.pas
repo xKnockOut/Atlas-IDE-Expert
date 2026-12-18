@@ -142,8 +142,9 @@ var
   mGood: string;
 begin
   mGood := TStabilityBook.LineOf(HangEvent(cNow));
-  mRead := TStabilityBook.Parse(mGood + #10 + '{kaputt' + #13#10 + #10 + '{"kind":"unknown","t":"2026-12-15T10:00:00Z"}' +
-    #10 + '{"kind":"hang"}' + #10 + '[1,2]' + #10 + mGood + #10 + Copy(mGood, 1, 20));
+  mRead := TStabilityBook.Parse(mGood + #10 + '{kaputt' + #13#10 + #10 +
+    '{"kind":"unknown","t":"2026-12-15T10:00:00Z"}' + #10 + '{"kind":"hang"}' + #10 + '[1,2]' + #10 + mGood + #10 +
+    Copy(mGood, 1, 20));
   Assert.AreEqual(2, Integer(Length(mRead.Events)));
   Assert.AreEqual(5, mRead.Skipped);
 end;

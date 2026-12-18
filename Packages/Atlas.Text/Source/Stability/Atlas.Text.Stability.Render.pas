@@ -20,6 +20,7 @@ implementation
 uses
   System.SysUtils,
   System.Classes,
+  System.StrUtils,
   Atlas.Text.Stability.Summary;
 
 type
@@ -46,13 +47,10 @@ const
     (De: ', %d beschädigte Zeile übersprungen'; En: ', %d damaged line skipped'),
     (De: ', %d beschädigte Zeilen übersprungen'; En: ', %d damaged lines skipped'));
 
+/// <summary>Text AId in der gewählten Sprache.</summary>
 function Say(AEnglish: Boolean; AId: TStabilityTextId): string;
 begin
-  Result := cTexts[AId].De;
-  if AEnglish then
-  begin
-    Result := cTexts[AId].En;
-  end;
+  Result := IfThen(AEnglish, cTexts[AId].En, cTexts[AId].De);
 end;
 
 /// <summary>Text für eine Zahl: AOne bei 1, sonst AMany, mit der Zahl eingesetzt.</summary>
@@ -68,12 +66,14 @@ begin
   end;
 end;
 
+/// <summary>Zeile der Tabelle zu einer Version.</summary>
 function RowOf(const AVersion: TStabilityVersion; AEnglish: Boolean): string;
 begin
   Result := Format(Say(AEnglish, TStabilityTextId.Row), [AVersion.Version, AVersion.Delphi, AVersion.Days,
     AVersion.Crashes, AVersion.LongHangs, AVersion.Trips, AVersion.ServerRestarts, AVersion.CompilerErrors]);
 end;
 
+/// <summary>Zeile unter der Tabelle: Zahl der Ereignisse und der übersprungenen Zeilen.</summary>
 function FootOf(const ARead: TStabilityRead; AEnglish: Boolean): string;
 begin
   Result := Counted(AEnglish, Length(ARead.Events), TStabilityTextId.EventsOne, TStabilityTextId.EventsMany);

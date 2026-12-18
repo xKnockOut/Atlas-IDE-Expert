@@ -76,6 +76,8 @@ const
   cWaitMs = 2000;
   cStepMs = 20;
   cMaxCodes = 3;
+  // Platz für so viele Ereignisse beim ersten Vergrößern der Liste.
+  cFirstCapacity = 64;
   cMaxLetters = 4;
   cMinDigits = 3;
   cMaxDigits = 5;
@@ -96,6 +98,7 @@ begin
   Result := Trim(Result);
 end;
 
+/// <summary>Art zum Namen AName aus der Zeile; False bei unbekanntem Namen.</summary>
 function TryKindOf(const AName: string; out AKind: TStabilityKind): Boolean;
 var
   mKind: TStabilityKind;
@@ -129,6 +132,7 @@ begin
   end;
 end;
 
+/// <summary>Zahl AValue unter AName; 0 bleibt weg, damit die Zeile kurz bleibt.</summary>
 procedure AddNumber(AObject: TJSONObject; const AName: string; AValue: Int64);
 begin
   if AValue <> 0 then
@@ -137,6 +141,7 @@ begin
   end;
 end;
 
+/// <summary>Text AValue unter AName; '' bleibt weg.</summary>
 procedure AddText(AObject: TJSONObject; const AName, AValue: string);
 begin
   if AValue <> '' then
@@ -145,6 +150,7 @@ begin
   end;
 end;
 
+/// <summary>Ursache, wie sie ins Buch kommt: ohne gekennzeichnete Werte, beim Compilerfehler nur die Codes.</summary>
 function DetailOf(const AEvent: TStabilityEvent): string;
 begin
   if AEvent.Kind = TStabilityKind.CompilerInternal then
@@ -168,10 +174,17 @@ begin
   end;
 end;
 
-procedure WriteText(AStream: TStream; const AText: string);
+/// <summary>Schreibt AText als UTF-8 in einem Schreibvorgang: mit AReplace statt des bisherigen Inhalts, sonst ans
+/// Ende.</summary>
+procedure Store(AStream: TStream; const AText: string; AReplace: Boolean);
 var
   mBytes: TBytes;
 begin
+  if AReplace then
+  begin
+    AStream.Size := 0;
+  end;
+  AStream.Position := AStream.Size;
   mBytes := TEncoding.UTF8.GetBytes(AText);
   if Length(mBytes) > 0 then
   begin
@@ -179,6 +192,7 @@ begin
   end;
 end;
 
+/// <summary>Ganzer Inhalt von AStream als UTF-8.</summary>
 function ReadText(AStream: TStream): string;
 var
   mBytes: TBytes;
@@ -256,7 +270,7 @@ begin
     begin
       if mCount = Length(Result.Events) then
       begin
-        SetLength(Result.Events, mCount * 2 + 8);
+        SetLength(Result.Events, mCount * 2 + cFirstCapacity);
       end;
       Result.Events[mCount] := mEvent;
       Inc(mCount);
@@ -323,8 +337,7 @@ begin
           begin
             mLine := cLineFeed + mLine;
           end;
-          mStream.Position := mStream.Size;
-          WriteText(mStream, mLine);
+          Store(mStream, mLine, False);
         finally
           mStream.Free;
         end;
@@ -366,8 +379,7 @@ begin
       mKept := Recent(mText, ANowUtc, ADays);
       if mKept <> mText then
       begin
-        mStream.Size := 0;
-        WriteText(mStream, mKept);
+        Store(mStream, mKept, True);
         Result := True;
       end;
     finally

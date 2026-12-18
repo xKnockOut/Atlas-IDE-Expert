@@ -47,6 +47,7 @@ begin
   Result := Trunc(AEvent.TimeUtc + AUtcOffset);
 end;
 
+/// <summary>Lässt AFilter das Ereignis durch (Zeitraum vor ANowUtc, Version, Art)?</summary>
 function Passes(const AEvent: TStabilityEvent; const AFilter: TStabilityFilter; ANowUtc: TDateTime): Boolean;
 begin
   Result := ((AFilter.Days <= 0) or (AEvent.TimeUtc >= ANowUtc - AFilter.Days)) and
