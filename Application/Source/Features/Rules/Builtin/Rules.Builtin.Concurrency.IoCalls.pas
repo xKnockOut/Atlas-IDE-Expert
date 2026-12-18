@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.Concurrency.IoCalls;
-
-// Aufrufe, die den Hauptthread nur in bestimmten Lagen blockieren (#3635, Liste ioCalls von
-// blocking-call-in-main-thread): Datei- und Verzeichnisaufrufe (TFile.*, TDirectory.GetFiles,
-// TStringList.LoadFromFile) in einer Schleife, synchrone HTTP-Aufrufe (TNetHTTPClient.Get, THTTPClient.Post,
-// TIdHTTP.Get) überall. Ein Eintrag heißt Typ.Methode oder Typ.* (jede Methode); enthält der Typname HTTP, gilt er
-// als Netzaufruf, sonst als Dateiaufruf. Prozess starten und warten melden schon die Wait-Aufrufe der Liste calls
-// (WaitForSingleObject nach CreateProcess).
-//
-// Der Empfänger ist der Typname selbst (TFile.ReadAllText, auch mit Unit davor) oder ein Ausdruck, dessen Typ die
-// Namensauflösung sicher kennt (FListe.LoadFromFile mit FListe: TStringList); Letzteres nur für Einträge mit
-// Methodennamen, nicht für Typ.*. Die Namensauflösung wird erst bei einem solchen Ausdruck angelegt.
+﻿/// <summary>Aufrufe, die den Hauptthread nur in bestimmten Lagen blockieren, etwa Dateizugriffe in Schleifen.</summary>
+/// <remarks>
+/// Aufrufe, die den Hauptthread nur in bestimmten Lagen blockieren (#3635, Liste ioCalls von
+/// blocking-call-in-main-thread): Datei- und Verzeichnisaufrufe (TFile.*, TDirectory.GetFiles,
+/// TStringList.LoadFromFile) in einer Schleife, synchrone HTTP-Aufrufe (TNetHTTPClient.Get, THTTPClient.Post,
+/// TIdHTTP.Get) überall. Ein Eintrag heißt Typ.Methode oder Typ.* (jede Methode); enthält der Typname HTTP, gilt er
+/// als Netzaufruf, sonst als Dateiaufruf. Prozess starten und warten melden schon die Wait-Aufrufe der Liste calls
+/// (WaitForSingleObject nach CreateProcess).
+///
+/// Der Empfänger ist der Typname selbst (TFile.ReadAllText, auch mit Unit davor) oder ein Ausdruck, dessen Typ die
+/// Namensauflösung sicher kennt (FListe.LoadFromFile mit FListe: TStringList); Letzteres nur für Einträge mit
+/// Methodennamen, nicht für Typ.*. Die Namensauflösung wird erst bei einem solchen Ausdruck angelegt.
+/// </remarks>
+unit Rules.Builtin.Concurrency.IoCalls;
 
 interface
 
@@ -39,8 +41,11 @@ type
     FPatterns: TArray<TIoCallPattern>;
     FScope: TTypedScope;
     FTypes: TExpressionTypes;
+    /// <summary>Typname des Ausdrucks ANode ohne Unit und Typargumente; '' bei unbekanntem Typ.</summary>
     function TypeNameOf(ANode: TSyntaxNode): string;
+    /// <summary>Passt der Eintrag APattern zum Aufrufziel ACallee (Typ.Methode)?</summary>
     function Match(const APattern: TIoCallPattern; ACallee: TSyntaxNode): Boolean;
+    /// <summary>Art des Aufrufs zum Eintrag APattern: Netz oder Dateisystem.</summary>
     function KindOf(const APattern: TIoCallPattern): TIoCallKind;
   public
     /// <summary>AEntries: die Liste ioCalls der Regel; AContext.Tree muss gesetzt sein.</summary>

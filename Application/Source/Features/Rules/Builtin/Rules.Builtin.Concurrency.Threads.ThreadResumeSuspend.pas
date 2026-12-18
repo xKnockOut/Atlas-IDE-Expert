@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Concurrency.Threads.ThreadResumeSuspend;
-
-// Regel thread-resume-suspend aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel thread-resume-suspend: veraltete Aufrufe Resume und Suspend.</summary>
+/// <remarks>
+/// Regel thread-resume-suspend aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Concurrency.Threads.ThreadResumeSuspend;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TThreadResumeSuspendRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

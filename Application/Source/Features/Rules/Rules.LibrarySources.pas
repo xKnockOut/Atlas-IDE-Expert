@@ -1,13 +1,16 @@
-﻿unit Rules.LibrarySources;
-
-// Fremde Quellen im Editor (diagnostics.librarySources): Units der Delphi-Installation
-// ($(BDS), also RTL und VCL) und der Bibliothekspfade, die zu keinem Projekt gehören,
-// prüft der Server nicht. Wer mit Strg+Klick in System.Net.HttpClient.pas springt,
-// bekam sonst Stilhinweise zu Embarcadero Code, die er weder ändern soll noch kann.
-//   IsLibraryFile  liegt unter einem Bibliotheksordner und unter keinem Projektordner.
-// Ein Bibliotheksordner, der einen Projektordner enthält (Suchpfad "C:\Projekte"),
-// zählt nicht: Sonst wären alle Nachbarprojekte fremd. Dass eine Datei zu einem
-// Projekt gehört (DCCReference, Suchpfad-Unit), prüft der Aufrufer vorher.
+﻿/// <summary>Fremde Quellen im Editor: Units der Delphi-Installation und der Bibliothekspfade prüft der Server
+/// nicht.</summary>
+/// <remarks>
+/// Fremde Quellen im Editor (diagnostics.librarySources): Units der Delphi-Installation
+/// ($(BDS), also RTL und VCL) und der Bibliothekspfade, die zu keinem Projekt gehören,
+/// prüft der Server nicht. Wer mit Strg+Klick in System.Net.HttpClient.pas springt,
+/// bekam sonst Stilhinweise zu Embarcadero Code, die er weder ändern soll noch kann.
+///   IsLibraryFile  liegt unter einem Bibliotheksordner und unter keinem Projektordner.
+/// Ein Bibliotheksordner, der einen Projektordner enthält (Suchpfad "C:\Projekte"),
+/// zählt nicht: Sonst wären alle Nachbarprojekte fremd. Dass eine Datei zu einem
+/// Projekt gehört (DCCReference, Suchpfad-Unit), prüft der Aufrufer vorher.
+/// </remarks>
+unit Rules.LibrarySources;
 
 interface
 
@@ -16,7 +19,10 @@ type
   private
     FRoots: TArray<string>;
     FProjectRoots: TArray<string>;
+    /// <summary>APath ohne Leerraum, mit / als Trenner und abschließendem /; '' bleibt ''.</summary>
     class function Normalized(const APath: string): string; static;
+    /// <summary>Ist APath ein absoluter Ordner (Laufwerk, UNC oder Wurzel) ohne unaufgelöste Makros wie
+    /// $(BDS)?</summary>
     class function IsFolder(const APath: string): Boolean; static;
   public
     /// <summary>ARoots: Installation und Bibliothekspfade (absolut, ohne Makros); AProjectRoots: Ordner der

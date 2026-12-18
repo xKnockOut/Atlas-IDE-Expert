@@ -1,9 +1,12 @@
-﻿unit Rules.Contract;
-
-// Gemeinsame Grundlage aller Prüfregeln: Beschreibung, Kontext einer Prüfung,
-// Treffer mit optionalen Korrekturen und die Schnittstelle einer Regel.
-// Regeln melden lieber zu wenig als zu viel (Spezifikation, Abschnitt 11).
-// Jeder Treffer trägt eine Konfidenz; sie begrenzt den Schweregrad (#144).
+﻿/// <summary>Gemeinsame Grundlage aller Prüfregeln: Beschreibung, Kontext, Treffer mit Korrekturen und Schnittstelle
+/// IRule.</summary>
+/// <remarks>
+/// Gemeinsame Grundlage aller Prüfregeln: Beschreibung, Kontext einer Prüfung,
+/// Treffer mit optionalen Korrekturen und die Schnittstelle einer Regel.
+/// Regeln melden lieber zu wenig als zu viel (Spezifikation, Abschnitt 11).
+/// Jeder Treffer trägt eine Konfidenz; sie begrenzt den Schweregrad (#144).
+/// </remarks>
+unit Rules.Contract;
 
 interface
 
@@ -31,6 +34,7 @@ type
     Description: string;
     // Ob die Regel experimentell ist (nur im Profil strict oder ausdrücklich eingeschaltet), steht allein im
     // Regelkatalog ("profiles", #145): TRuleProfiles.IsExperimental.
+    /// <summary>Beschreibung mit Kennung AId, Vorgabe-Schweregrad ADefaultSeverity und Kurztext ADescription.</summary>
     constructor Create(const AId: string; ADefaultSeverity: TRuleSeverity; const ADescription: string);
   end;
 
@@ -50,6 +54,8 @@ type
   /// Besitzt die abgelegten Objekte. Nicht threadsicher: ein Cache gehört genau einem Lauf.
   /// Zugriff typisiert über TRuleDerived (Rules.Derived).</summary>
   IRuleDerivedCache = interface
+    /// <summary>Sucht den abgelegten Wert zu AKey; False und AValue = nil, wenn es keinen gibt. Der Cache bleibt
+    /// Besitzer.</summary>
     ['{5CCE4184-2A0F-49C4-9B27-84C08CAC8109}']
     function TryGet(const AKey: string; out AValue: TObject): Boolean;
     /// <summary>Legt AValue ab und übernimmt den Besitz; ein vorhandener Wert wird freigegeben.</summary>
@@ -233,10 +239,14 @@ type
 
   /// <summary>Sammelt die Treffer einer Regel. Ohne Angabe gilt Konfidenz High.</summary>
   IRuleReport = interface
+    /// <summary>Treffer im Bereich ARange mit der Meldung AMessage, ohne Korrektur.</summary>
     ['{6E0D7E61-0B7B-4C4A-9C7F-3B0E5B6E2A11}']
     procedure Add(const ARange: TTextRange; const AMessage: string); overload;
+    /// <summary>Treffer mit den Korrekturen AFixes.</summary>
     procedure Add(const ARange: TTextRange; const AMessage: string; const AFixes: TArray<TRuleFix>); overload;
+    /// <summary>Treffer mit der Konfidenz AConfidence; sie begrenzt den Schweregrad.</summary>
     procedure Add(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence); overload;
+    /// <summary>Treffer mit der Konfidenz AConfidence und den Korrekturen AFixes.</summary>
     procedure Add(const ARange: TTextRange; const AMessage: string; AConfidence: TRuleConfidence;
       const AFixes: TArray<TRuleFix>); overload;
     /// <summary>Treffer mit eigenem Schweregrad aus der Konfiguration der Regel (#309);
@@ -266,8 +276,10 @@ type
   end;
 
   IRule = interface
+    /// <summary>Kennung, Vorgabe-Schweregrad und Kurztext der Regel.</summary>
     ['{2C4A1F3E-8D5B-4E7A-A1C2-7F9E0B3D4C55}']
     function Descriptor: TRuleDescriptor;
+    /// <summary>Prüft die Datei aus AContext und meldet jeden Treffer an AReport.</summary>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -312,6 +324,7 @@ type
   /// dort nicht „alles geprüft“. Ein Wächtertest sorgt dafür, dass jede Regel, die UsesKnown nutzt, sie anbietet.
   /// </summary>
   IRuleIndexDependency = interface
+    /// <summary>Wie die Regel auf fehlende Units aus uses reagiert: still, teilweise oder gar nicht.</summary>
     ['{3A5E7C19-D2B4-4F86-9C03-71E8B6A4D5F2}']
     function IndexDependency: TRuleIndexDependency;
   end;

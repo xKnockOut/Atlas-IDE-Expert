@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conversions.SignedUnsignedMix;
-
-// Regel signed-unsigned-mix aus Rules.Builtin.Conversions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel signed-unsigned-mix: vorzeichenbehaftete und vorzeichenlose Werte gemischt.</summary>
+/// <remarks>
+/// Regel signed-unsigned-mix aus Rules.Builtin.Conversions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Conversions.SignedUnsignedMix;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TSignedUnsignedMixRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

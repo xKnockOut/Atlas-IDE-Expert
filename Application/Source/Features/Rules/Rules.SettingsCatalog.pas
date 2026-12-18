@@ -1,9 +1,11 @@
-﻿unit Rules.SettingsCatalog;
-
-// Regeln des Katalogs für die Einstellungsseite des IDE-Plugins (#227, Befehl atlas.server.settingsCatalog): Name,
-// Kategorie, Vorgabe, Gruppe, Beschreibung, Beispiele, Optionen und die Kennzeichen „experimentell“ (#909) und
-// „Sammelkorrektur“ (safeFix, #1352), dazu Pfad der globalen Datei und Version des Servers. Die Komposition ruft es
-// auf; die Erklärungen der Compilermeldungen ergänzt Lsp.SettingsCommands.
+﻿/// <summary>Regeln des Katalogs für die Einstellungsseite des IDE-Plugins mit Optionen und Kennzeichen.</summary>
+/// <remarks>
+/// Regeln des Katalogs für die Einstellungsseite des IDE-Plugins (#227, Befehl atlas.server.settingsCatalog): Name,
+/// Kategorie, Vorgabe, Gruppe, Beschreibung, Beispiele, Optionen und die Kennzeichen „experimentell“ (#909) und
+/// „Sammelkorrektur“ (safeFix, #1352), dazu Pfad der globalen Datei und Version des Servers. Die Komposition ruft es
+/// auf; die Erklärungen der Compilermeldungen ergänzt Lsp.SettingsCommands.
+/// </remarks>
+unit Rules.SettingsCatalog;
 
 interface
 

@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.Concurrency.EntryPoints;
-
-// Einstiegspunkte des Hauptthreads für blocking-call-in-main-thread (#3635, Option entryPoints): Routinen, die die
-// VCL oder die IDE im Hauptthread aufruft. Ab hier folgt die Regel den Aufrufen in andere Routinen.
-//
-// - handlers: Methoden mit einem Parameter Sender (Ereignis-Handler).
-// - forms: Methoden von Formularen und Frames (TForm, TCustomForm, TFrame, TCustomFrame und Nachfahren).
-// - timers: Timer-Überschreibung in Nachfahren von TTimer und Methoden, die der Unit OnTimer zugewiesen werden.
-// - paint: Paint, CreateWnd und WndProc in Steuerelementen.
-// - notifiers: Methoden von Klassen, die ToolsAPI-Notifier (IOTA*Notifier, INTA*) umsetzen.
-// Methoden einer Thread-Klasse sind nie Einstiegspunkte und beenden jede Aufrufkette.
+﻿/// <summary>Einstiegspunkte des Hauptthreads für blocking-call-in-main-thread.</summary>
+/// <remarks>
+/// Einstiegspunkte des Hauptthreads für blocking-call-in-main-thread (#3635, Option entryPoints): Routinen, die die
+/// VCL oder die IDE im Hauptthread aufruft. Ab hier folgt die Regel den Aufrufen in andere Routinen.
+///
+/// - handlers: Methoden mit einem Parameter Sender (Ereignis-Handler).
+/// - forms: Methoden von Formularen und Frames (TForm, TCustomForm, TFrame, TCustomFrame und Nachfahren).
+/// - timers: Timer-Überschreibung in Nachfahren von TTimer und Methoden, die der Unit OnTimer zugewiesen werden.
+/// - paint: Paint, CreateWnd und WndProc in Steuerelementen.
+/// - notifiers: Methoden von Klassen, die ToolsAPI-Notifier (IOTA*Notifier, INTA*) umsetzen.
+/// Methoden einer Thread-Klasse sind nie Einstiegspunkte und beenden jede Aufrufkette.
+/// </remarks>
+unit Rules.Builtin.Concurrency.EntryPoints;
 
 interface
 
@@ -46,11 +48,18 @@ type
     FTimerHandlers: TArray<string>;
     FTimersRead: Boolean;
     FTree: TSyntaxTree;
+    /// <summary>Setzt die Klasse AOwner oder einer ihrer Vorfahren einen Notifier der ToolsAPI um?</summary>
     function Notifier(const AOwner: string): Boolean;
+    /// <summary>Ist AOwner ein Steuerelement, also eine bekannte Basisklasse oder ein Nachfahre davon?</summary>
     function Control(const AOwner: string): Boolean;
+    /// <summary>Ist ARoutine ein Timer-Ereignis: Methode Timer einer TTimer-Ableitung oder einem OnTimer
+    /// zugewiesen?</summary>
     function Timer(ARoutine: TSyntaxNode; const AOwner: string): Boolean;
+    /// <summary>Namen der Methoden, die in der Datei einem OnTimer zugewiesen werden.</summary>
     procedure ReadTimerHandlers;
   public
+    /// <summary>Einstiegspunkte der Arten AKinds über die Vorfahren AAncestry, die Thread-Klassen AThreads und den Baum
+    /// ATree.</summary>
     constructor Create(AAncestry: TAncestry; const AThreads: TArray<string>; AKinds: TMainThreadEntries;
       ATree: TSyntaxTree);
     /// <summary>Ist ARoutine (RoutineDecl mit Rumpf) ein Einstiegspunkt der gewählten Arten?</summary>

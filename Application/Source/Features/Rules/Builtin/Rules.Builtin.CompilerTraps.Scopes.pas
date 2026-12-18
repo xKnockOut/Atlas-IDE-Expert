@@ -1,24 +1,26 @@
-﻿unit Rules.Builtin.CompilerTraps.Scopes;
-
-// Namen, die Free Pascal findet, Delphi aber nicht oder anders (#2095, Gruppe Compiler vorab):
-//   class-constant-unqualified  Ein Bezeichner ohne Klassennamen ist eine Konstante einer anderen Klasse bzw. eines
-//                               anderen Records derselben Unit (cHeadCacheMs aus TWorkingCopies in einer Methode von
-//                               TWorkingHeads), oder in der Deklaration einer Klasse eine Konstante eines Vorfahren
-//                               (cRows = 2 * cGap): Delphi sieht beide dort nicht (wie E2003). Still, wenn ein
-//                               lokaler Name, ein Mitglied der eigenen Klasse samt Vorfahren und umgebenden Klassen
-//                               oder ein Name der Unit-Ebene so heißt, und in Routinen mit with. Korrektur (sicher):
-//                               Klassennamen davor setzen.
-//   enum-hides-keyword          Aufzählung ohne {$SCOPEDENUMS ON} mit einem Wert Continue, Break, Exit oder Halt: Der
-//                               Wert verdeckt die Standardprozedur in jeder Unit, die den Typ sieht; Continue; wird
-//                               dort zum Ausdruck (wie E2014).
-//   inline-reference-type       reference to direkt als Typ eines Felds oder einer Variablen: Delphi kennt
-//                               Methodenreferenztypen nur als benannten Typ (wie E2003 'reference'); FPC nimmt die
-//                               Schreibweise an.
-//   member-hides-unit-symbol    In einer Methode steht ohne Unit-Namen ein Name, den die Unit als Routine, Konstante
-//                               oder Variable deklariert und den die Klasse von einem Vorfahren erbt (Scaled
-//                               aus TCustomForm, AddLabel eines Vorfahren, Padding aus TControl). Delphi nimmt das
-//                               Mitglied (je nach Gebrauch E2066, E2010, E2015 oder E2034). Vorfahren außerhalb der
-//                               Datei kommen aus dem Symbolindex. Korrektur: Unit-Namen davor setzen.
+﻿/// <summary>Namen, die Free Pascal findet, Delphi aber nicht oder anders.</summary>
+/// <remarks>
+/// Namen, die Free Pascal findet, Delphi aber nicht oder anders (#2095, Gruppe Compiler vorab):
+///   class-constant-unqualified  Ein Bezeichner ohne Klassennamen ist eine Konstante einer anderen Klasse bzw. eines
+///                               anderen Records derselben Unit (cHeadCacheMs aus TWorkingCopies in einer Methode von
+///                               TWorkingHeads), oder in der Deklaration einer Klasse eine Konstante eines Vorfahren
+///                               (cRows = 2 * cGap): Delphi sieht beide dort nicht (wie E2003). Still, wenn ein
+///                               lokaler Name, ein Mitglied der eigenen Klasse samt Vorfahren und umgebenden Klassen
+///                               oder ein Name der Unit-Ebene so heißt, und in Routinen mit with. Korrektur (sicher):
+///                               Klassennamen davor setzen.
+///   enum-hides-keyword          Aufzählung ohne {$SCOPEDENUMS ON} mit einem Wert Continue, Break, Exit oder Halt: Der
+///                               Wert verdeckt die Standardprozedur in jeder Unit, die den Typ sieht; Continue; wird
+///                               dort zum Ausdruck (wie E2014).
+///   inline-reference-type       reference to direkt als Typ eines Felds oder einer Variablen: Delphi kennt
+///                               Methodenreferenztypen nur als benannten Typ (wie E2003 'reference'); FPC nimmt die
+///                               Schreibweise an.
+///   member-hides-unit-symbol    In einer Methode steht ohne Unit-Namen ein Name, den die Unit als Routine, Konstante
+///                               oder Variable deklariert und den die Klasse von einem Vorfahren erbt (Scaled
+///                               aus TCustomForm, AddLabel eines Vorfahren, Padding aus TControl). Delphi nimmt das
+///                               Mitglied (je nach Gebrauch E2066, E2010, E2015 oder E2034). Vorfahren außerhalb der
+///                               Datei kommen aus dem Symbolindex. Korrektur: Unit-Namen davor setzen.
+/// </remarks>
+unit Rules.Builtin.CompilerTraps.Scopes;
 
 interface
 
@@ -35,25 +37,33 @@ const
 type
   TClassConstantUnqualifiedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TEnumHidesKeywordRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInlineReferenceTypeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TMemberHidesUnitSymbolRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

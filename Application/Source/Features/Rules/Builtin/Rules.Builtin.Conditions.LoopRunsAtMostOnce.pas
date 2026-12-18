@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conditions.LoopRunsAtMostOnce;
-
-// Regel loop-runs-at-most-once aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel loop-runs-at-most-once: Jeder Weg durch den Schleifenrumpf verlässt die Schleife.</summary>
+/// <remarks>
+/// Regel loop-runs-at-most-once aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Conditions.LoopRunsAtMostOnce;
 
 interface
 
@@ -13,7 +15,9 @@ const
 type
   TLoopRunsAtMostOnceRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

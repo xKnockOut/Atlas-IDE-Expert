@@ -1,21 +1,23 @@
-﻿unit Rules.GoldenCorpus;
-
-// Messung der Regelqualität (#152). Der Golden-Korpus sind Quelltexte mit
-// Markierungen am Zeilenende:
-//   // ERWARTET: regel-a, regel-b   diese Treffer müssen auf der Zeile kommen
-//   // KEIN-TREFFER: regel-a        dieser Treffer darf hier nicht kommen
-//   // ERWARTET-INDEX: regel-a      Treffer, der den Symbolindex braucht (#1112):
-//                                    erwartet nur beim Lauf mit Index
-// Compare gleicht die Markierungen mit den Treffern ab. Regel-IDs, die weder
-// eine Regel noch geplant sind, gelten als Fehler; jede geplante ID nennt das
-// offene Issue, das sie umsetzt (#94). Dazu Fehlalarmquoten aus
-// den manuellen Bewertungen (bewertungen.csv) und die Laufzeit je Regel.
-//
-// Trefferquote über Mutationen (mutationen.txt): Jede Zeile
-//   regel-id | Datei | Suchtext | Ersatz
-// baut in eine fehlerfreie Datei des Korpus gezielt einen Fehler ein. Der
-// Suchtext muss genau einmal vorkommen; \n, \uXXXX, \| und \\ sind
-// Escapes. Die Regel muss danach mehr Treffer melden als vorher.
+﻿/// <summary>Messung der Regelqualität am Golden-Korpus: erwartete und verbotene Treffer je Zeile.</summary>
+/// <remarks>
+/// Messung der Regelqualität (#152). Der Golden-Korpus sind Quelltexte mit
+/// Markierungen am Zeilenende:
+///   // ERWARTET: regel-a, regel-b   diese Treffer müssen auf der Zeile kommen
+///   // KEIN-TREFFER: regel-a        dieser Treffer darf hier nicht kommen
+///   // ERWARTET-INDEX: regel-a      Treffer, der den Symbolindex braucht (#1112):
+///                                    erwartet nur beim Lauf mit Index
+/// Compare gleicht die Markierungen mit den Treffern ab. Regel-IDs, die weder
+/// eine Regel noch geplant sind, gelten als Fehler; jede geplante ID nennt das
+/// offene Issue, das sie umsetzt (#94). Dazu Fehlalarmquoten aus
+/// den manuellen Bewertungen (bewertungen.csv) und die Laufzeit je Regel.
+///
+/// Trefferquote über Mutationen (mutationen.txt): Jede Zeile
+///   regel-id | Datei | Suchtext | Ersatz
+/// baut in eine fehlerfreie Datei des Korpus gezielt einen Fehler ein. Der
+/// Suchtext muss genau einmal vorkommen; \n, \uXXXX, \| und \\ sind
+/// Escapes. Die Regel muss danach mehr Treffer melden als vorher.
+/// </remarks>
+unit Rules.GoldenCorpus;
 
 interface
 

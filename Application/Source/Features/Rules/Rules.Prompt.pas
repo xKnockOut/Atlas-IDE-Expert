@@ -1,12 +1,15 @@
-﻿unit Rules.Prompt;
-
-// Befund an einen KI-Assistenten übergeben (#158, #2570): Markdown mit Regel, Beschreibung, Codeausschnitt (±N
-// Zeilen, die betroffene Zeile markiert), Vorher/Nachher aus dem Regelkatalog (#145), weiteren Stellen (#896) und
-// einer Schlusszeile, mit welchem MCP-Werkzeug der Assistent sein Ergebnis prüft bzw. korrigiert. Dieselbe Ausgabe
-// liefern das MCP-Werkzeug explain_finding, die Code-Aktion „Befund als Auftrag kopieren“ und das Fenster
-// „Atlas-Prüfung“ (Befehl atlas.server.findingsPrompt).
-// Mehrere Befunde (Many): ein Auftrag „n Befunde in m Dateien beheben“, je Datei gruppiert, überlappende
-// Ausschnitte einmal, Erklärung jeder Regel einmal am Ende; über der Obergrenze ein Hinweis auf check_code.
+﻿/// <summary>Befund als Markdown-Auftrag an einen KI-Assistenten mit Regel, Ausschnitt, Beispielen und
+/// Prüfwerkzeug.</summary>
+/// <remarks>
+/// Befund an einen KI-Assistenten übergeben (#158, #2570): Markdown mit Regel, Beschreibung, Codeausschnitt (±N
+/// Zeilen, die betroffene Zeile markiert), Vorher/Nachher aus dem Regelkatalog (#145), weiteren Stellen (#896) und
+/// einer Schlusszeile, mit welchem MCP-Werkzeug der Assistent sein Ergebnis prüft bzw. korrigiert. Dieselbe Ausgabe
+/// liefern das MCP-Werkzeug explain_finding, die Code-Aktion „Befund als Auftrag kopieren“ und das Fenster
+/// „Atlas-Prüfung“ (Befehl atlas.server.findingsPrompt).
+/// Mehrere Befunde (Many): ein Auftrag „n Befunde in m Dateien beheben“, je Datei gruppiert, überlappende
+/// Ausschnitte einmal, Erklärung jeder Regel einmal am Ende; über der Obergrenze ein Hinweis auf check_code.
+/// </remarks>
+unit Rules.Prompt;
 
 interface
 

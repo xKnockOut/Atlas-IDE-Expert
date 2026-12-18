@@ -1,6 +1,8 @@
-﻿unit Rules.Registry;
-
-// Verzeichnis der Prüfregeln. Jede Kennung darf nur einmal vorkommen.
+﻿/// <summary>Verzeichnis der Prüfregeln; jede Kennung kommt nur einmal vor.</summary>
+/// <remarks>
+/// Verzeichnis der Prüfregeln. Jede Kennung darf nur einmal vorkommen.
+/// </remarks>
+unit Rules.Registry;
 
 interface
 
@@ -19,12 +21,15 @@ type
     /// den Deskriptor jeder schon angemeldeten Regel (quadratisch, je Anfrage im Server).</summary>
     FById: TDictionary<string, IRule>;
   public
+    /// <summary>Leeres Verzeichnis.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Nimmt ARule auf; ERuleRegistry bei leerer oder doppelter Kennung.</summary>
     /// <remarks>ARule ohne const: Aufrufer übergeben TXyzRule.Create direkt;
     /// so gibt die Referenzzählung die Regel auch bei einer Ausnahme frei.</remarks>
     procedure Register(ARule: IRule);
+    /// <summary>Sucht die Regel mit der Kennung AId (Groß- und Kleinschreibung egal); False und ARule = nil ohne
+    /// Treffer.</summary>
     function Find(const AId: string; out ARule: IRule): Boolean;
     /// <summary>Alle Regeln in Reihenfolge der Registrierung.</summary>
     function Rules: TArray<IRule>;

@@ -1,14 +1,17 @@
-﻿unit Rules.Providers.MinimalCase;
-
-// Anbieter von IRuleMinimalCase (Rules.Contract.Api, #2604): Minimalfall zu einem Befund. Die Logik des Verkleinerns
-// liegt in Atlas.Common.Findings.MinimalCase; hier kommt die Prüfung "schlägt die Regel noch an?" dazu:
-//   - Nur die gemeldete Regel läuft, dazu die Regeln, die Compilerfehler vorwegnehmen (Katalog: Compilercodes und
-//     Schweregrad Fehler); deren Zahl darf nicht wachsen, damit der Fall übersetzbar bleibt.
-//   - Der Index der Prüfung ist ein eigener: die Bibliotheks-Units des Arbeitsbereichs und der Fall selbst, so
-//     sehen Regeln mit Typauflösung die Stummel und nicht die Units des Projekts.
-//   - Kommentar-Ausschlüsse, Baseline, Formulardatei und Nachbardateien der Unit gelten nicht; der Fall ist eine
-//     eigene Datei.
-// Umfeld und Text der Datei kommen wie bei der Sammelkorrektur vom Host (TRuleContextProvider, Editor vor Platte).
+﻿/// <summary>Anbieter von IRuleMinimalCase: Minimalfall zu einem Befund mit der Prüfung, ob die Regel noch
+/// anschlägt.</summary>
+/// <remarks>
+/// Anbieter von IRuleMinimalCase (Rules.Contract.Api, #2604): Minimalfall zu einem Befund. Die Logik des Verkleinerns
+/// liegt in Atlas.Common.Findings.MinimalCase; hier kommt die Prüfung "schlägt die Regel noch an?" dazu:
+///   - Nur die gemeldete Regel läuft, dazu die Regeln, die Compilerfehler vorwegnehmen (Katalog: Compilercodes und
+///     Schweregrad Fehler); deren Zahl darf nicht wachsen, damit der Fall übersetzbar bleibt.
+///   - Der Index der Prüfung ist ein eigener: die Bibliotheks-Units des Arbeitsbereichs und der Fall selbst, so
+///     sehen Regeln mit Typauflösung die Stummel und nicht die Units des Projekts.
+///   - Kommentar-Ausschlüsse, Baseline, Formulardatei und Nachbardateien der Unit gelten nicht; der Fall ist eine
+///     eigene Datei.
+/// Umfeld und Text der Datei kommen wie bei der Sammelkorrektur vom Host (TRuleContextProvider, Editor vor Platte).
+/// </remarks>
+unit Rules.Providers.MinimalCase;
 
 interface
 
@@ -25,6 +28,7 @@ type
   public
     /// <summary>AContexts gibt das Umfeld je Datei (URI), ARead den Text (Editor vor Platte).</summary>
     constructor Create(const AContexts: TRuleContextProvider; const ARead: TDocumentReadText);
+    /// <inheritdoc/>
     function Build(const ARequest: TRuleMinimalCaseRequest; out AAnswer: TRuleMinimalCaseAnswer;
       out AError: string): Boolean;
   end;

@@ -1,9 +1,11 @@
-﻿unit Rules.Builtin.Concurrency.ThreadExecute;
-
-// Prüfregel thread-execute-without-except (Teil von Rules.Builtin.Concurrency, dort registriert): Eine
-// Ausnahme, die TThread.Execute verlässt, beendet den Thread still; Delphi legt sie nur in FatalException ab.
-// IsThreadExecuteGuard teilt die Erkennung mit catch-all-without-raise: Der äußere Handler von Execute fängt dort
-// zu Recht, ohne erneut auszulösen.
+﻿/// <summary>Regel thread-execute-without-except: Ausnahme verlässt TThread.Execute still.</summary>
+/// <remarks>
+/// Prüfregel thread-execute-without-except (Teil von Rules.Builtin.Concurrency, dort registriert): Eine
+/// Ausnahme, die TThread.Execute verlässt, beendet den Thread still; Delphi legt sie nur in FatalException ab.
+/// IsThreadExecuteGuard teilt die Erkennung mit catch-all-without-raise: Der äußere Handler von Execute fängt dort
+/// zu Recht, ohne erneut auszulösen.
+/// </remarks>
+unit Rules.Builtin.Concurrency.ThreadExecute;
 
 interface
 
@@ -16,7 +18,9 @@ uses
 type
   TThreadExecuteWithoutExceptRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -43,6 +47,7 @@ type
     FRoutines: TArray<TSyntaxNode>;
     FAncestry: TAncestry;
   public
+    /// <summary>Lauf über die Unit aus AContext mit Bericht AReport.</summary>
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     destructor Destroy; override;
   end;

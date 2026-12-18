@@ -1,48 +1,50 @@
-﻿unit Rules.Builtin.Components;
-
-// Prüfregeln für VCL-Komponenten (#55, Teil A: alles innerhalb einer Unit):
-//   component-missing-inherited          Loaded, Paint, CreateParams … ohne inherited
-//   component-default-mismatch           default passt nicht zum Wert im Konstruktor
-//   component-missing-free-notification  Komponentenreferenz ohne FreeNotification
-//   component-setter-without-invalidate  Setter eines in Paint gelesenen Felds ohne Invalidate
-//   component-fixed-pixels               feste Pixelwerte in Paint/Resize ohne ScaleValue
-//   component-hardcoded-color            RGB-Literale und TColor-Casts in Paint
-//   control-fixed-bounds                 feste Pixelwerte an Width/Height/Left/Top/ClientWidth/
-//                                        ClientHeight, an Right/Bottom von Margins und Padding und in
-//                                        SetBounds in VCL-Units ohne ScaleValue (#1982, #2675)
-//   missing-inherited                    Konstruktor, Destroy, AfterConstruction
-//                                        oder BeforeDestruction ohne inherited, für
-//                                        alle Klassen (#919); Destroy von
-//                                        Komponenten meldet nur
-//                                        component-missing-inherited
-//   message-handler-without-inherited    Methode mit "message WM_…"/"CM_…" ohne inherited,
-//                                        DefaultHandler, DefWindowProc oder CallWindowProc
-//                                        (#949); Nachrichten aus "swallow" und Handler, die
-//                                        Msg.Result selbst setzen, bleiben still
-//   inherited-order                      inherited an der falschen Stelle (#1049): im Destruktor vor
-//                                        dem Freigeben eigener Felder (nicht bei Threads, deren
-//                                        Destroy auf den Thread wartet), im Konstruktor nach einem
-//                                        Zugriff auf ein geerbtes Feld bzw. eine geerbte Property
-//                                        (über TAncestry.FindMember); Korrektur verschiebt inherited
-//   inherited-wrong-method               inherited Laden in der überschriebenen Methode Speichern
-//                                        (#1050), meist nach Kopieren; nur Aufrufe (Anweisung oder
-//                                        mit Klammern), nicht in Konstruktoren, nicht wenn die Methode
-//                                        auch sich selbst geerbt aufruft; Ausnahmen über "allowed"
-//   getter-side-effect                   read-Methode einer Property ändert Felder oder Properties des
-//                                        Objekts (#1052): Zuweisung, Inc/Dec/Include/Exclude oder ein neu
-//                                        angelegtes Objekt an eine Methode eines Felds (FListe.Add(T.Create));
-//                                        Lazy-Initialisierung (if prüft, was der Zweig zuweist) ist mit
-//                                        "allowLazyInit" (Standard true) erlaubt; geerbte Felder über TAncestry
-//   equals-without-gethashcode           Equals ohne GetHashCode überschrieben oder umgekehrt (#1053), still,
-//                                        wenn ein Vorfahr das Gegenstück überschreibt oder die Kette unbekannt
-//                                        ist; Korrektur GetHashCode über THashBobJenkins mit den Feldern aus
-//                                        Equals. Records der Datei mit class operator Equal und Feldern, die der
-//                                        Byte-Vergleich falsch vergleicht (string, Variant, Gleitkomma,
-//                                        Interface, TArray), als Schlüssel von TDictionary/THashSet ohne Comparer
-//
-// Die Komponentenregeln prüfen nur Klassen, deren Vorfahrenkette (Datei, Symbolindex) eine
-// bekannte VCL-Basisklasse erreicht. Teil B (nicht registriert, Design-Time-Units
-// in Runtime-Packages) braucht Package-Dateien und folgt getrennt.
+﻿/// <summary>Prüfregeln für VCL-Komponenten innerhalb einer Unit.</summary>
+/// <remarks>
+/// Prüfregeln für VCL-Komponenten (#55, Teil A: alles innerhalb einer Unit):
+///   component-missing-inherited          Loaded, Paint, CreateParams … ohne inherited
+///   component-default-mismatch           default passt nicht zum Wert im Konstruktor
+///   component-missing-free-notification  Komponentenreferenz ohne FreeNotification
+///   component-setter-without-invalidate  Setter eines in Paint gelesenen Felds ohne Invalidate
+///   component-fixed-pixels               feste Pixelwerte in Paint/Resize ohne ScaleValue
+///   component-hardcoded-color            RGB-Literale und TColor-Casts in Paint
+///   control-fixed-bounds                 feste Pixelwerte an Width/Height/Left/Top/ClientWidth/
+///                                        ClientHeight, an Right/Bottom von Margins und Padding und in
+///                                        SetBounds in VCL-Units ohne ScaleValue (#1982, #2675)
+///   missing-inherited                    Konstruktor, Destroy, AfterConstruction
+///                                        oder BeforeDestruction ohne inherited, für
+///                                        alle Klassen (#919); Destroy von
+///                                        Komponenten meldet nur
+///                                        component-missing-inherited
+///   message-handler-without-inherited    Methode mit "message WM_…"/"CM_…" ohne inherited,
+///                                        DefaultHandler, DefWindowProc oder CallWindowProc
+///                                        (#949); Nachrichten aus "swallow" und Handler, die
+///                                        Msg.Result selbst setzen, bleiben still
+///   inherited-order                      inherited an der falschen Stelle (#1049): im Destruktor vor
+///                                        dem Freigeben eigener Felder (nicht bei Threads, deren
+///                                        Destroy auf den Thread wartet), im Konstruktor nach einem
+///                                        Zugriff auf ein geerbtes Feld bzw. eine geerbte Property
+///                                        (über TAncestry.FindMember); Korrektur verschiebt inherited
+///   inherited-wrong-method               inherited Laden in der überschriebenen Methode Speichern
+///                                        (#1050), meist nach Kopieren; nur Aufrufe (Anweisung oder
+///                                        mit Klammern), nicht in Konstruktoren, nicht wenn die Methode
+///                                        auch sich selbst geerbt aufruft; Ausnahmen über "allowed"
+///   getter-side-effect                   read-Methode einer Property ändert Felder oder Properties des
+///                                        Objekts (#1052): Zuweisung, Inc/Dec/Include/Exclude oder ein neu
+///                                        angelegtes Objekt an eine Methode eines Felds (FListe.Add(T.Create));
+///                                        Lazy-Initialisierung (if prüft, was der Zweig zuweist) ist mit
+///                                        "allowLazyInit" (Standard true) erlaubt; geerbte Felder über TAncestry
+///   equals-without-gethashcode           Equals ohne GetHashCode überschrieben oder umgekehrt (#1053), still,
+///                                        wenn ein Vorfahr das Gegenstück überschreibt oder die Kette unbekannt
+///                                        ist; Korrektur GetHashCode über THashBobJenkins mit den Feldern aus
+///                                        Equals. Records der Datei mit class operator Equal und Feldern, die der
+///                                        Byte-Vergleich falsch vergleicht (string, Variant, Gleitkomma,
+///                                        Interface, TArray), als Schlüssel von TDictionary/THashSet ohne Comparer
+///
+/// Die Komponentenregeln prüfen nur Klassen, deren Vorfahrenkette (Datei, Symbolindex) eine
+/// bekannte VCL-Basisklasse erreicht. Teil B (nicht registriert, Design-Time-Units
+/// in Runtime-Packages) braucht Package-Dateien und folgt getrennt.
+/// </remarks>
+unit Rules.Builtin.Components;
 
 interface
 
@@ -54,46 +56,61 @@ uses
 type
   TComponentMissingInheritedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TComponentDefaultMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TComponentMissingFreeNotificationRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TComponentSetterWithoutInvalidateRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TComponentFixedPixelsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TComponentHardcodedColorRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TControlFixedBoundsRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die 13 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterComponentRules(const ARegistry: TRuleRegistry);
 
 implementation

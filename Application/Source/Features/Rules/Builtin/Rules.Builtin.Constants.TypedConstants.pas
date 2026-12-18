@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Constants.TypedConstants;
-
-// Regel typed-constant-modified (Teil von Rules.Builtin.Constants, dort registriert; Beschreibung
-// dort).
+﻿/// <summary>Regel typed-constant-modified: Zuweisung an eine typisierte Konstante.</summary>
+/// <remarks>
+/// Regel typed-constant-modified (Teil von Rules.Builtin.Constants, dort registriert; Beschreibung
+/// dort).
+/// </remarks>
+unit Rules.Builtin.Constants.TypedConstants;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TTypedConstantModifiedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Je Parameter der Signatur (mehrere Namen einzeln), ob er var oder out ist; nil ohne
     /// Parameterliste.</summary>

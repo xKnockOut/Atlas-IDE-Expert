@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Constants.ConstantExpressionError;
-
-// Regel constant-expression-error aus Rules.Builtin.Constants (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel constant-expression-error: Fehler in einem konstanten Ausdruck.</summary>
+/// <remarks>
+/// Regel constant-expression-error aus Rules.Builtin.Constants (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Constants.ConstantExpressionError;
 
 interface
 
@@ -14,7 +16,9 @@ const
 type
   TConstantExpressionErrorRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ist das Zahl-Token ATokenText ein Hex-, Binär- oder Oktalliteral, das nicht in 64 Bit passt
     /// (wie E2102)? Dezimalzahlen macht Delphi zu Gleitkommazahlen, sie zählen nicht.</summary>

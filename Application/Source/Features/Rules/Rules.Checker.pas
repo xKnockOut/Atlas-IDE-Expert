@@ -1,21 +1,23 @@
-﻿unit Rules.Checker;
-
-// Prüft einen Dateitext ohne Editor: Syntaxfehler des Parsers (Regel
-// "syntax", Fehler mit hoher Konfidenz, Meldungen mit Compilercode, #1022) und alle Prüfregeln über die
-// Engine. Grundlage für den Kommandozeilen-Linter (#95).
-// Für die Baseline (#97) liefert CheckText auf Wunsch die Routinen der Datei
-// aus demselben Syntaxbaum mit, damit nicht zweimal geparst wird.
-// Gehört die Datei zu einem Package (contains einer .dpk), erfahren die Regeln
-// das über TCheckProject (queue-nil-in-package, #943). Den Symbolindex und die
-// übrigen Projektdienste bringt TCheckProject.Services mit (#1112), wie im Server.
-// Syntaxfehler und Regeln sehen nur die aktiven {$IFDEF}-Zweige (#845, #860),
-// wie im Editor: TPascalSource bringt die Symbole des Projekts (Plattform,
-// Konfiguration, .dproj-Defines), den Dateinamen und den Include-Resolver mit,
-// damit $DEFINE aus {$I datei.inc} wirken. Ohne Angabe gelten die
-// Vordefinitionen von Delphi 13 für Win32.
-// Sprachmerkmale, die der Sprachstand des Projekts nicht kennt (#109), meldet die
-// Regel "language-feature" (#1126); Maßstab ist die ältere aus delphiVersion und
-// minDelphiVersion. Editor, Linter und MCP nutzen dieselbe Funktion.
+﻿/// <summary>Prüft einen Dateitext ohne Editor: Syntaxfehler des Parsers und alle Prüfregeln über die Engine.</summary>
+/// <remarks>
+/// Prüft einen Dateitext ohne Editor: Syntaxfehler des Parsers (Regel
+/// "syntax", Fehler mit hoher Konfidenz, Meldungen mit Compilercode, #1022) und alle Prüfregeln über die
+/// Engine. Grundlage für den Kommandozeilen-Linter (#95).
+/// Für die Baseline (#97) liefert CheckText auf Wunsch die Routinen der Datei
+/// aus demselben Syntaxbaum mit, damit nicht zweimal geparst wird.
+/// Gehört die Datei zu einem Package (contains einer .dpk), erfahren die Regeln
+/// das über TCheckProject (queue-nil-in-package, #943). Den Symbolindex und die
+/// übrigen Projektdienste bringt TCheckProject.Services mit (#1112), wie im Server.
+/// Syntaxfehler und Regeln sehen nur die aktiven {$IFDEF}-Zweige (#845, #860),
+/// wie im Editor: TPascalSource bringt die Symbole des Projekts (Plattform,
+/// Konfiguration, .dproj-Defines), den Dateinamen und den Include-Resolver mit,
+/// damit $DEFINE aus {$I datei.inc} wirken. Ohne Angabe gelten die
+/// Vordefinitionen von Delphi 13 für Win32.
+/// Sprachmerkmale, die der Sprachstand des Projekts nicht kennt (#109), meldet die
+/// Regel "language-feature" (#1126); Maßstab ist die ältere aus delphiVersion und
+/// minDelphiVersion. Editor, Linter und MCP nutzen dieselbe Funktion.
+/// </remarks>
+unit Rules.Checker;
 
 interface
 
@@ -40,6 +42,7 @@ type
   TCheckOrigin = record
     Project: TCheckProject;
     Source: TPascalSource;
+    /// <summary>Herkunft aus dem Projekt AProject und den Symbolen ASource.</summary>
     class function Make(const AProject: TCheckProject; const ASource: TPascalSource): TCheckOrigin; static;
     /// <summary>Projekt und Quelle für AFileName aus AProject und ASource; nil wie TFileChecker.ProjectOf und
     /// TFileChecker.SourceOf.</summary>
@@ -114,6 +117,8 @@ type
     /// <summary>Wie oben mit den Symbolen und Include-Dateien aus ASource (#860).</summary>
     class function CheckText(const ARules: TArray<IRule>; const ASettings: TServerSettings;
       const ARelativePath, AText: string; const ASource: TPascalSource): TArray<TRuleFinding>; overload; static;
+    /// <summary>Wie oben mit den Symbolen aus ASource; AScopes liefert die Routinen der Datei für die
+    /// Baseline.</summary>
     class function CheckText(const ARules: TArray<IRule>; const ASettings: TServerSettings;
       const ARelativePath, AText: string; const ASource: TPascalSource;
       out AScopes: TFindingScopes): TArray<TRuleFinding>; overload; static;

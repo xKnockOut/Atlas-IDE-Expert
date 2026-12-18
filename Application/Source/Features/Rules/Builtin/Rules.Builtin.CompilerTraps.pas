@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.CompilerTraps;
-
-// Fallen, die erst dcc meldet (#1345, Gruppe Compiler vorab); FPC übersetzt die Fälle oft:
-//   exit-array-literal         Exit([...]) in einer Funktion mit dynamischem Array als Ergebnis: Delphi liest
-//                              [...] dort als Menge (wie E2001 bzw. E2010). Korrektur: Result := [...]; Exit;
-//   caption-string-helper      Methode von TStringHelper auf einem Ausdruck vom Typ TCaption (Caption, Text von
-//                              Steuerelementen). TCaption ist ein eigener String-Typ (type string), der Helfer
-//                              gilt nicht (wie E2018). Korrektur: string(...) darum.
-//   uses-order-hides-type      Winapi.Windows steht in uses hinter Vcl.Graphics bzw. FMX.Graphics, und die Unit
-//                              nennt TBitmap: Gemeint ist dann der Record aus Winapi.Windows (wie E2003 bei
-//                              TBitmap.Create). interface- und implementation-uses zählen zusammen, gezählt wird
-//                              TBitmap aber nur hinter dem Windows-Eintrag. Korrektur nur,
-//                              wenn beide in derselben Liste stehen: Winapi.Windows davor stellen.
-//   interface-uses-missing     Ein Name im interface-Teil kommt aus einer Unit, die nur im uses des
-//                              implementation-Teils steht (wie E2003). Gemeldet wird nur, was die Namensauflösung
-//                              sicher einer solchen Unit zuordnet. Korrektur: Unit ins interface-uses verschieben.
+﻿/// <summary>Fallen, die erst dcc meldet und Free Pascal oft übersetzt.</summary>
+/// <remarks>
+/// Fallen, die erst dcc meldet (#1345, Gruppe Compiler vorab); FPC übersetzt die Fälle oft:
+///   exit-array-literal         Exit([...]) in einer Funktion mit dynamischem Array als Ergebnis: Delphi liest
+///                              [...] dort als Menge (wie E2001 bzw. E2010). Korrektur: Result := [...]; Exit;
+///   caption-string-helper      Methode von TStringHelper auf einem Ausdruck vom Typ TCaption (Caption, Text von
+///                              Steuerelementen). TCaption ist ein eigener String-Typ (type string), der Helfer
+///                              gilt nicht (wie E2018). Korrektur: string(...) darum.
+///   uses-order-hides-type      Winapi.Windows steht in uses hinter Vcl.Graphics bzw. FMX.Graphics, und die Unit
+///                              nennt TBitmap: Gemeint ist dann der Record aus Winapi.Windows (wie E2003 bei
+///                              TBitmap.Create). interface- und implementation-uses zählen zusammen, gezählt wird
+///                              TBitmap aber nur hinter dem Windows-Eintrag. Korrektur nur,
+///                              wenn beide in derselben Liste stehen: Winapi.Windows davor stellen.
+///   interface-uses-missing     Ein Name im interface-Teil kommt aus einer Unit, die nur im uses des
+///                              implementation-Teils steht (wie E2003). Gemeldet wird nur, was die Namensauflösung
+///                              sicher einer solchen Unit zuordnet. Korrektur: Unit ins interface-uses verschieben.
+/// </remarks>
+unit Rules.Builtin.CompilerTraps;
 
 interface
 
@@ -31,25 +33,33 @@ const
 type
   TExitArrayLiteralRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TCaptionStringHelperRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TUsesOrderHidesTypeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInterfaceUsesMissingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

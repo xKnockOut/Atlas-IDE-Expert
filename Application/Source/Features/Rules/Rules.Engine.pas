@@ -1,68 +1,71 @@
-﻿unit Rules.Engine;
-
-// Führt Prüfregeln auf einer Datei aus. Beachtet aus atlas.json den
-// Schweregrad je Regel ("off" schaltet ab), den globalen Ausschluss und die
-// Ausnahmen je Regel in den Optionen:
-//   "rules": { "empty-except": { "severity": "hint", "exclude": ["Legacy/**", "Alt.Unit"] } }
-// Muster in "exclude" gelten für den relativen Pfad (Glob) oder den Unit-Namen.
-// Danach filtert sie Treffer, die per Kommentar unterdrückt sind.
-//
-// Konfidenzpolitik (#144): Fehler nur bei hoher Konfidenz, mittlere höchstens
-// Warnung, niedrige höchstens Hinweis. Treffer unter "minConfidence" (Vorgabe
-// medium) entfallen. Experimentelle Regeln laufen nur, wenn sie in "rules"
-// stehen.
-//
-// Unterdrückungskommentare, die nichts unterdrücken, meldet die Engine als
-// Hinweis "unused-suppression" mit Korrektur zum Entfernen (#147); nur wenn
-// alle genannten Regeln gelaufen sind, damit Kommentare für abgeschaltete
-// oder unbekannte Regeln nicht stören, und nur, wenn jede genannte Regel mit
-// IRuleLineCertainty die Zeile entscheiden konnte (sonst fehlt ihr Wissen,
-// etwa der Index der RTL).
-//
-// Eine Kennung im Unterdrückungskommentar, die weder im Regelkatalog noch
-// unter den übergebenen Regeln steht, meldet die Engine als Hinweis
-// "unknown-rule-id" mit Tippfehler-Vorschlag und Korrektur (#41). Ein solcher
-// Kommentar zählt nicht zusätzlich als "unused-suppression".
-//
-// Hauptschalter je Gruppe (#909): "rules": { "group:threads": "off" } schaltet
-// alle Regeln der Gruppe ab, auch einzeln eingestellte; die Gruppe steht im
-// Regelkatalog. Für die Gruppe „Compiler vorab“ (#1024) auch als Objekt:
-// "group:compiler": {"severity": "off", "typeLevel": "off"}; typeLevel "off"
-// schaltet die Regeln der Stufe T (Katalogfeld "level") ab, "certain" (Vorgabe)
-// lässt sie laufen, sie melden dann nur bei sicher bekanntem Typ.
-//
-// Gegenregeln (#1025): Nennt der Katalog unter "overriddenBy" eine Regel, die
-// für die Datei an ist, läuft die übersteuerte Regel nicht (redundant-begin-end
-// schweigt, solange missing-begin-end an ist). Ob die Gegenregel selbst unter
-// den übergebenen Regeln ist, spielt keine Rolle: Es zählt die Einstellung.
-//
-// Regelprofile, Pfadregeln und das Ausnehmen von Test-Units (#146) wertet
-// TRuleProfiles aus; maßgeblich ist das Profil in ASettings.Profile, für
-// Test-Units und Testprojekte ASettings.TestProfile, falls gesetzt.
-//
-// Laufzeit: Vor jeder Regel fragt die Engine AContext.Cancelled und bricht
-// mit ERuleCheckCancelled ab, damit eine abgebrochene oder überholte Prüfung
-// nicht bis zum Ende weiterläuft. Die
-// langsamste Regel ab SlowRuleMs geht als slowRule/slowRuleMs ins Diagnoselog.
-// Dieselbe Messung geht an den Profiler des Threads (TCheckProfiler, #1356),
-// wenn die Projektprüfung oder --check einen angehängt hat: Summe je Regel
-// über den Prüflauf für das Fenster „Atlas-Server“ und --timings.
-//
-// Robustheit (#1094): Die Regeln und ihre Dienste gehen iterativ
-// durch den Baum (TSyntaxNode.Walk/Search oder eigener Stapel), auch lange
-// Ketten wie 1 - 1 - … - 1 sprengen den Stapel nicht. MaxTreeDepth bleibt als
-// Netz für unbekannte rekursive Wege: Ist der Baum tiefer, laufen die Regeln
-// für diese Datei nicht; die Datei bekommt den Hinweis unit-too-deep an der
-// tiefsten Stelle und steht als deepUnit im Diagnoselog, statt still alle
-// Befunde zu verlieren.
-// Wirft eine Regel eine Ausnahme, laufen die übrigen weiter; die
-// Regel steht mit Unit und Ausnahmeklasse als failRule im Diagnoselog, und die
-// Datei bekommt den Fehler rule-failed an Zeile 1 (#3090): Sonst sähe eine
-// abgestürzte Regel im Prüflauf (--check, Baseline, CI) aus wie eine saubere
-// Unit. rule-failed lässt sich nicht per Kommentar unterdrücken; eine
-// gescheiterte Regel gilt nicht als gelaufen, ihr lsp-ignore also nicht als
-// unnötig. Nur der Abbruch beendet den Lauf, auch wenn er während des Fehlers
-// einer Regel eintritt: dann als ERuleCheckCancelled, nicht als deren Ausnahme.
+﻿/// <summary>Führt die Prüfregeln auf einer Datei aus und beachtet Schweregrad, Ausschlüsse und Ausnahmen aus
+/// atlas.json.</summary>
+/// <remarks>
+/// Führt Prüfregeln auf einer Datei aus. Beachtet aus atlas.json den
+/// Schweregrad je Regel ("off" schaltet ab), den globalen Ausschluss und die
+/// Ausnahmen je Regel in den Optionen:
+///   "rules": { "empty-except": { "severity": "hint", "exclude": ["Legacy/**", "Alt.Unit"] } }
+/// Muster in "exclude" gelten für den relativen Pfad (Glob) oder den Unit-Namen.
+/// Danach filtert sie Treffer, die per Kommentar unterdrückt sind.
+///
+/// Konfidenzpolitik (#144): Fehler nur bei hoher Konfidenz, mittlere höchstens
+/// Warnung, niedrige höchstens Hinweis. Treffer unter "minConfidence" (Vorgabe
+/// medium) entfallen. Experimentelle Regeln laufen nur, wenn sie in "rules"
+/// stehen.
+///
+/// Unterdrückungskommentare, die nichts unterdrücken, meldet die Engine als
+/// Hinweis "unused-suppression" mit Korrektur zum Entfernen (#147); nur wenn
+/// alle genannten Regeln gelaufen sind, damit Kommentare für abgeschaltete
+/// oder unbekannte Regeln nicht stören, und nur, wenn jede genannte Regel mit
+/// IRuleLineCertainty die Zeile entscheiden konnte (sonst fehlt ihr Wissen,
+/// etwa der Index der RTL).
+///
+/// Eine Kennung im Unterdrückungskommentar, die weder im Regelkatalog noch
+/// unter den übergebenen Regeln steht, meldet die Engine als Hinweis
+/// "unknown-rule-id" mit Tippfehler-Vorschlag und Korrektur (#41). Ein solcher
+/// Kommentar zählt nicht zusätzlich als "unused-suppression".
+///
+/// Hauptschalter je Gruppe (#909): "rules": { "group:threads": "off" } schaltet
+/// alle Regeln der Gruppe ab, auch einzeln eingestellte; die Gruppe steht im
+/// Regelkatalog. Für die Gruppe „Compiler vorab“ (#1024) auch als Objekt:
+/// "group:compiler": {"severity": "off", "typeLevel": "off"}; typeLevel "off"
+/// schaltet die Regeln der Stufe T (Katalogfeld "level") ab, "certain" (Vorgabe)
+/// lässt sie laufen, sie melden dann nur bei sicher bekanntem Typ.
+///
+/// Gegenregeln (#1025): Nennt der Katalog unter "overriddenBy" eine Regel, die
+/// für die Datei an ist, läuft die übersteuerte Regel nicht (redundant-begin-end
+/// schweigt, solange missing-begin-end an ist). Ob die Gegenregel selbst unter
+/// den übergebenen Regeln ist, spielt keine Rolle: Es zählt die Einstellung.
+///
+/// Regelprofile, Pfadregeln und das Ausnehmen von Test-Units (#146) wertet
+/// TRuleProfiles aus; maßgeblich ist das Profil in ASettings.Profile, für
+/// Test-Units und Testprojekte ASettings.TestProfile, falls gesetzt.
+///
+/// Laufzeit: Vor jeder Regel fragt die Engine AContext.Cancelled und bricht
+/// mit ERuleCheckCancelled ab, damit eine abgebrochene oder überholte Prüfung
+/// nicht bis zum Ende weiterläuft. Die
+/// langsamste Regel ab SlowRuleMs geht als slowRule/slowRuleMs ins Diagnoselog.
+/// Dieselbe Messung geht an den Profiler des Threads (TCheckProfiler, #1356),
+/// wenn die Projektprüfung oder --check einen angehängt hat: Summe je Regel
+/// über den Prüflauf für das Fenster „Atlas-Server“ und --timings.
+///
+/// Robustheit (#1094): Die Regeln und ihre Dienste gehen iterativ
+/// durch den Baum (TSyntaxNode.Walk/Search oder eigener Stapel), auch lange
+/// Ketten wie 1 - 1 - … - 1 sprengen den Stapel nicht. MaxTreeDepth bleibt als
+/// Netz für unbekannte rekursive Wege: Ist der Baum tiefer, laufen die Regeln
+/// für diese Datei nicht; die Datei bekommt den Hinweis unit-too-deep an der
+/// tiefsten Stelle und steht als deepUnit im Diagnoselog, statt still alle
+/// Befunde zu verlieren.
+/// Wirft eine Regel eine Ausnahme, laufen die übrigen weiter; die
+/// Regel steht mit Unit und Ausnahmeklasse als failRule im Diagnoselog, und die
+/// Datei bekommt den Fehler rule-failed an Zeile 1 (#3090): Sonst sähe eine
+/// abgestürzte Regel im Prüflauf (--check, Baseline, CI) aus wie eine saubere
+/// Unit. rule-failed lässt sich nicht per Kommentar unterdrücken; eine
+/// gescheiterte Regel gilt nicht als gelaufen, ihr lsp-ignore also nicht als
+/// unnötig. Nur der Abbruch beendet den Lauf, auch wenn er während des Fehlers
+/// einer Regel eintritt: dann als ERuleCheckCancelled, nicht als deren Ausnahme.
+/// </remarks>
+unit Rules.Engine;
 
 interface
 
@@ -94,6 +97,7 @@ type
     /// <summary>Wirksamer Schweregrad einer Regel; Off = nicht ausführen.</summary>
     class function EffectiveSeverity(const ARule: TRuleDescriptor;
       const ASettings: TServerSettings; const ARelativePath: string): TRuleSeverity; overload; static;
+    /// <summary>Wie oben; AEnabled sagt zusätzlich, ob die Regel überhaupt läuft.</summary>
     class function EffectiveSeverity(const ARule: TRuleDescriptor; const ASettings: TServerSettings;
       const ARelativePath: string; out AEnabled: Boolean): TRuleSeverity; overload; static;
     /// <summary>Ist die Gruppe der Regel über "group:&lt;gruppe&gt;": "off" abgeschaltet (#909)?</summary>

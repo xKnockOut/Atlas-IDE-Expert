@@ -1,8 +1,11 @@
-﻿unit Rules.Builtin.ConstantStrings;
-
-// Text eines Ausdrucks, der nur aus Literalen, Zeichencodes, sLineBreak, + und Konstanten ohne Typ der eigenen Unit
-// besteht (#3399 SQL einer Datenmenge, #3400 Text einer Umwandlung). Was sich nicht sicher auswerten lässt, hat
-// keinen Wert.
+﻿/// <summary>Text eines Ausdrucks aus Literalen, Zeichencodes und Konstanten ohne Typ, sofern er sicher
+/// feststeht.</summary>
+/// <remarks>
+/// Text eines Ausdrucks, der nur aus Literalen, Zeichencodes, sLineBreak, + und Konstanten ohne Typ der eigenen Unit
+/// besteht (#3399 SQL einer Datenmenge, #3400 Text einer Umwandlung). Was sich nicht sicher auswerten lässt, hat
+/// keinen Wert.
+/// </remarks>
+unit Rules.Builtin.ConstantStrings;
 
 interface
 
@@ -15,6 +18,8 @@ type
   private
     FScope: TTypedScope;
     FTree: TSyntaxTree;
+    /// <summary>Text des Ausdrucks ANode bis zur Tiefe ADepth; False, wenn er sich nicht sicher auswerten
+    /// lässt.</summary>
     function TextAt(ANode: TSyntaxNode; ADepth: Integer; out AText: string): Boolean;
     function NamedText(ANode: TSyntaxNode; ADepth: Integer; out AText: string): Boolean;
   public

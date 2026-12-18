@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Concurrency.Threads.TaskExceptionUnobserved;
-
-// Regel task-exception-unobserved aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel task-exception-unobserved: Ausnahme einer Task, deren Ergebnis niemand abfragt.</summary>
+/// <remarks>
+/// Regel task-exception-unobserved aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Concurrency.Threads.TaskExceptionUnobserved;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TTaskExceptionUnobservedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

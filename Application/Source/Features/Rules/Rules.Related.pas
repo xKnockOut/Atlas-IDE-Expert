@@ -1,9 +1,11 @@
-﻿unit Rules.Related;
-
-// Weitere Stellen eines Befunds (#2569): Eine Regel mit zweitem Ort (freigegeben in, erste Deklaration, Methode
-// im Vorfahr) meldet ihn über diesen Helfer, statt selbst nach IRuleRelatedReport zu fragen. Ein Bericht ohne die
-// Erweiterung (Test-Double) meldet den Treffer ohne die weiteren Stellen. Datenflussregeln geben dazu den Weg zum
-// Befund mit (#2574, Path).
+﻿/// <summary>Weitere Stellen eines Befunds: meldet sie über IRuleRelatedReport, sofern der Bericht das kann.</summary>
+/// <remarks>
+/// Weitere Stellen eines Befunds (#2569): Eine Regel mit zweitem Ort (freigegeben in, erste Deklaration, Methode
+/// im Vorfahr) meldet ihn über diesen Helfer, statt selbst nach IRuleRelatedReport zu fragen. Ein Bericht ohne die
+/// Erweiterung (Test-Double) meldet den Treffer ohne die weiteren Stellen. Datenflussregeln geben dazu den Weg zum
+/// Befund mit (#2574, Path).
+/// </remarks>
+unit Rules.Related;
 
 interface
 

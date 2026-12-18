@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Concurrency.Threads.SynchronizeInDestructor;
-
-// Regel synchronize-in-destructor aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel synchronize-in-destructor: Synchronize im Destruktor eines Threads.</summary>
+/// <remarks>
+/// Regel synchronize-in-destructor aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Concurrency.Threads.SynchronizeInDestructor;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TSynchronizeInDestructorRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

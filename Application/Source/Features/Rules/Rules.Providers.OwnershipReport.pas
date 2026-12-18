@@ -1,18 +1,20 @@
-﻿unit Rules.Providers.OwnershipReport;
-
-// Anbieter von IRuleOwnershipReport (Rules.Contract.Api) für den Befehl atlas.server.ownership
-// [uri] (#1877): „Wer gibt das frei?“ für jede Erzeugung T.Create(…) der Unit, für die Marke am Zeilenende im
-// Plugin. Die Einstufung kommt aus Rules.Ownership; „nie freigegeben“ nur dort, wo die Leck-Regeln
-// (TOwnershipSites.cRuleIds) mit den Einstellungen der Datei einen Befund melden, damit Marke und Problem nie
-// auseinanderlaufen. Text und Umfeld der Regeln liefert die Komposition (TRuleOwnershipInput).
-//
-// Antwort (Zeilen und Zeichen ab 0):
-//   { uri, sites: [{line, character, endLine, endCharacter, lineText, className, target, kind, freeLine?, detail,
-//                   container?, containerOwner?, rule?, message?}] }
-// kind wie TOwnershipSites.cKindNames, container wie cContainerNames; freeLine
-// nur bei destroy, finally und freed. lineText ist die Zeile der Erzeugung ohne
-// Leerraum am Ende: Das Plugin zeichnet nur, solange die Zeile noch so lautet.
-// Ist die Datei weder geöffnet noch lesbar, ist sites leer.
+﻿/// <summary>Anbieter von IRuleOwnershipReport: „Wer gibt das frei?“ für jede Erzeugung einer Unit.</summary>
+/// <remarks>
+/// Anbieter von IRuleOwnershipReport (Rules.Contract.Api) für den Befehl atlas.server.ownership
+/// [uri] (#1877): „Wer gibt das frei?“ für jede Erzeugung T.Create(…) der Unit, für die Marke am Zeilenende im
+/// Plugin. Die Einstufung kommt aus Rules.Ownership; „nie freigegeben“ nur dort, wo die Leck-Regeln
+/// (TOwnershipSites.cRuleIds) mit den Einstellungen der Datei einen Befund melden, damit Marke und Problem nie
+/// auseinanderlaufen. Text und Umfeld der Regeln liefert die Komposition (TRuleOwnershipInput).
+///
+/// Antwort (Zeilen und Zeichen ab 0):
+///   { uri, sites: [{line, character, endLine, endCharacter, lineText, className, target, kind, freeLine?, detail,
+///                   container?, containerOwner?, rule?, message?}] }
+/// kind wie TOwnershipSites.cKindNames, container wie cContainerNames; freeLine
+/// nur bei destroy, finally und freed. lineText ist die Zeile der Erzeugung ohne
+/// Leerraum am Ende: Das Plugin zeichnet nur, solange die Zeile noch so lautet.
+/// Ist die Datei weder geöffnet noch lesbar, ist sites leer.
+/// </remarks>
+unit Rules.Providers.OwnershipReport;
 
 interface
 
@@ -31,7 +33,9 @@ type
   private
     FInput: TRuleOwnershipInput;
   public
+    /// <summary>Bericht über AInput, das Text und Regelumfeld einer Datei liefert.</summary>
     constructor Create(const AInput: TRuleOwnershipInput);
+    /// <inheritdoc/>
     function Report(const AUri: string): TJSONObject;
     /// <summary>Stellen von AText (Umfeld ARules; ohne Regeln keine „nie freigegeben“).</summary>
     class function Sites(const AText: string; const ARules: TRuleCheckContext): TArray<TOwnershipSite>; static;

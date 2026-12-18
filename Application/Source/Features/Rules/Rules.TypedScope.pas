@@ -1,9 +1,12 @@
-﻿unit Rules.TypedScope;
-
-// Gemeinsamer Rahmen der Regeln, die Typen von Ausdrücken brauchen (#1024,
-// #1129): Namensauflösung über den gepinnten Baum, Konstantenwerte und die
-// Prüfung, ob eine Deklaration immer mit einer Stelle übersetzt wird. Gemeldet
-// wird nur, was sicher bekannt ist.
+﻿/// <summary>Gemeinsamer Rahmen der Regeln, die Typen von Ausdrücken brauchen: Namensauflösung und
+/// Konstantenwerte.</summary>
+/// <remarks>
+/// Gemeinsamer Rahmen der Regeln, die Typen von Ausdrücken brauchen (#1024,
+/// #1129): Namensauflösung über den gepinnten Baum, Konstantenwerte und die
+/// Prüfung, ob eine Deklaration immer mit einer Stelle übersetzt wird. Gemeldet
+/// wird nur, was sicher bekannt ist.
+/// </remarks>
+unit Rules.TypedScope;
 
 interface
 
@@ -30,6 +33,7 @@ type
     FPaths: TArray<string>;
     FTokens: TArray<TPascalToken>;
   public
+    /// <summary>Typbereich der Datei aus AContext mit dem Resolver des Laufs.</summary>
     constructor Create(const AContext: TRuleContext);
     destructor Destroy; override;
     /// <summary>Quelltext von ANode, Leerraum zu einem Leerzeichen zusammengefasst.</summary>
@@ -46,9 +50,13 @@ type
     function SureType(ANode: TSyntaxNode; out ASymbol, AType: TResolvedSymbol): Boolean;
     /// <summary>Steht der Interface-Typ ATypeName unter diesem Namen auch in dieser Unit zur Verfügung?</summary>
     function InterfaceVisible(const ATypeName: string): Boolean;
+    /// <summary>Namensauflösung des Laufs.</summary>
     property Resolver: TNameResolver read FResolver;
+    /// <summary>Konstantenwerte der Datei.</summary>
     property Values: TConstantValues read FValues;
+    /// <summary>Dateiname, unter dem der Resolver die geprüfte Datei kennt.</summary>
     property FileName: string read FFileName;
+    /// <summary>Token der geprüften Datei.</summary>
     property Tokens: TArray<TPascalToken> read FTokens;
   end;
 
@@ -61,6 +69,7 @@ type
     FReport: IRuleReport;
     FScope: TTypedScope;
   public
+    /// <summary>Lauf über AContext mit Bericht AReport; legt den Typbereich der Unit an.</summary>
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     destructor Destroy; override;
   end;
@@ -77,6 +86,7 @@ type
     /// </summary>
     procedure CheckCall(ACall: TSyntaxNode); virtual;
   public
+    /// <summary>Wie TTypedScopeRun.Create, dazu die Ausdruckstypen der Unit.</summary>
     constructor Create(const AContext: TRuleContext; const AReport: IRuleReport);
     destructor Destroy; override;
     /// <summary>Ruft CheckCall für jeden Aufruf des Baums der Unit.</summary>

@@ -1,10 +1,13 @@
-﻿unit Rules.Derived;
-
-// Ableitungscache einer Prüfung: Index der Datei, Routinen,
-// Signaturen, Kontrollflussgraphen, Code-Token und Zeilentabelle werden je
-// Lauf einmal berechnet und von allen Regeln geteilt. Die Engine legt den
-// Cache an; ruft jemand Check direkt auf, liefert Open einen eigenen, der mit
-// der Interface-Variablen der Regel endet.
+﻿/// <summary>Ableitungscache einer Prüfung: Index, Routinen, Signaturen, Graphen und Token je Lauf einmal
+/// berechnet.</summary>
+/// <remarks>
+/// Ableitungscache einer Prüfung: Index der Datei, Routinen,
+/// Signaturen, Kontrollflussgraphen, Code-Token und Zeilentabelle werden je
+/// Lauf einmal berechnet und von allen Regeln geteilt. Die Engine legt den
+/// Cache an; ruft jemand Check direkt auf, liefert Open einen eigenen, der mit
+/// der Interface-Variablen der Regel endet.
+/// </remarks>
+unit Rules.Derived;
 
 interface
 
@@ -26,10 +29,14 @@ type
   private
     FValues: TObjectDictionary<string, TObject>;
   public
+    /// <summary>Leerer Cache; er besitzt die abgelegten Objekte.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function TryGet(const AKey: string; out AValue: TObject): Boolean;
+    /// <inheritdoc/>
     procedure Put(const AKey: string; AValue: TObject);
+    /// <inheritdoc/>
     procedure Clear;
   end;
 
@@ -37,6 +44,7 @@ type
   TRuleDerivedValue<T> = class
   public
     Value: T;
+    /// <summary>Hülle um den Wert AValue.</summary>
     constructor Create(const AValue: T);
   end;
 

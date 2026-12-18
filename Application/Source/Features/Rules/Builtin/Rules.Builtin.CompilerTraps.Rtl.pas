@@ -1,23 +1,26 @@
-﻿unit Rules.Builtin.CompilerTraps.Rtl;
-
-// Lücken der Delphi-RTL, die Free Pascal nicht hat (#2309, Gruppe Compiler vorab); FPC übersetzt die Fälle:
-//   winapi-declaration-missing Die Unit bindet Winapi.Windows (bzw. Windows) ein und nennt einen Namen, den FPCs
-//                              Windows deklariert, Delphis Winapi.Windows aber nicht (OpenThread,
-//                              THREAD_SUSPEND_RESUME, PROCESS_QUERY_LIMITED_INFORMATION, ERROR_NOT_FOUND …; wie E2003).
-//                              Still, wenn die Datei den Namen selbst deklariert oder die Namensauflösung ihn in
-//                              einer anderen Unit als FPCs Windows findet (Delphis Quellen im Index). Je Name eine
-//                              Meldung; sie nennt die Deklaration, die die Unit selbst anlegen muss.
-//   winapi-uses-missing        Eine Routine, die Delphi nur in Winapi.Windows deklariert, FPC aber auch in SysUtils
-//                              (GetTickCount64, GetTickCount, MulDiv), steht ohne Winapi.Windows in uses (wie
-//                              E2003). TThread.GetTickCount64 und Namen hinter einem Punkt zählen nicht. Eine
-//                              Meldung je Datei. Korrektur: Winapi.Windows in uses aufnehmen. Still bei Units, die
-//                              aktiv BaseUnix, Unix usw. einbinden: Die übersetzt nur Free Pascal.
-//   stream-write-nativeint     Eine Klasse überschreibt Write(const Buffer; Count: Longint): Longint von TStream,
-//                              aber nicht die Überladung Write(const Buffer; Count: NativeInt): NativeInt, die es ab
-//                              Delphi 13 gibt. WriteBuffer und CopyFrom rufen unter Win64 diese Überladung auf und
-//                              gehen an der eigenen Fassung vorbei (still, ohne Compilermeldung). Gesucht wird die
-//                              zweite Fassung im ganzen Text der Klasse, auch in {$IF}-Zweigen. Still bei
-//                              eingestellter Delphi-Version vor 13.
+﻿/// <summary>Lücken der Delphi-RTL, die Free Pascal nicht hat.</summary>
+/// <remarks>
+/// Lücken der Delphi-RTL, die Free Pascal nicht hat (#2309, Gruppe Compiler vorab); FPC übersetzt die Fälle:
+///   winapi-declaration-missing Die Unit bindet Winapi.Windows (bzw. Windows) ein und nennt einen Namen, den FPCs
+///                              Windows deklariert, Delphis Winapi.Windows aber nicht (OpenThread,
+///                              THREAD_SUSPEND_RESUME, PROCESS_QUERY_LIMITED_INFORMATION, ERROR_NOT_FOUND …; wie
+///                              E2003).
+///                              Still, wenn die Datei den Namen selbst deklariert oder die Namensauflösung ihn in
+///                              einer anderen Unit als FPCs Windows findet (Delphis Quellen im Index). Je Name eine
+///                              Meldung; sie nennt die Deklaration, die die Unit selbst anlegen muss.
+///   winapi-uses-missing        Eine Routine, die Delphi nur in Winapi.Windows deklariert, FPC aber auch in SysUtils
+///                              (GetTickCount64, GetTickCount, MulDiv), steht ohne Winapi.Windows in uses (wie
+///                              E2003). TThread.GetTickCount64 und Namen hinter einem Punkt zählen nicht. Eine
+///                              Meldung je Datei. Korrektur: Winapi.Windows in uses aufnehmen. Still bei Units, die
+///                              aktiv BaseUnix, Unix usw. einbinden: Die übersetzt nur Free Pascal.
+///   stream-write-nativeint     Eine Klasse überschreibt Write(const Buffer; Count: Longint): Longint von TStream,
+///                              aber nicht die Überladung Write(const Buffer; Count: NativeInt): NativeInt, die es ab
+///                              Delphi 13 gibt. WriteBuffer und CopyFrom rufen unter Win64 diese Überladung auf und
+///                              gehen an der eigenen Fassung vorbei (still, ohne Compilermeldung). Gesucht wird die
+///                              zweite Fassung im ganzen Text der Klasse, auch in {$IF}-Zweigen. Still bei
+///                              eingestellter Delphi-Version vor 13.
+/// </remarks>
+unit Rules.Builtin.CompilerTraps.Rtl;
 
 interface
 
@@ -33,19 +36,25 @@ const
 type
   TWinapiDeclarationMissingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TWinapiUsesMissingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TStreamWriteNativeIntRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Components.Members;
-
-// Prüfregeln zu Zugriffsmethoden und Gleichheit (Teil von Rules.Builtin.Components, dort
-// registriert): getter-side-effect, equals-without-gethashcode.
+﻿/// <summary>Prüfregeln getter-side-effect und equals-without-gethashcode.</summary>
+/// <remarks>
+/// Prüfregeln zu Zugriffsmethoden und Gleichheit (Teil von Rules.Builtin.Components, dort
+/// registriert): getter-side-effect, equals-without-gethashcode.
+/// </remarks>
+unit Rules.Builtin.Components.Members;
 
 interface
 
@@ -12,13 +14,17 @@ uses
 type
   TGetterSideEffectRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TEqualsWithoutGetHashCodeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Hashwert des Felds AField vom Typ ATypeName, verkettet mit AInitial; ACompare ist die Funktion, in
     /// der Equals das Feld vergleicht (SameText: ohne Groß-/Kleinschreibung, also auch der Hashwert).</summary>

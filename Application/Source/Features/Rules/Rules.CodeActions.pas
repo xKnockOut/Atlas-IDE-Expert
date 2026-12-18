@@ -1,8 +1,11 @@
-﻿unit Rules.CodeActions;
-
-// Brücke von Regeltreffern zu Code-Aktionen (#42, #182): Korrekturen der Treffer,
-// "Regel unterdrücken" und "Alle sicheren Korrekturen anwenden"; try/finally
-// ergänzen kommt aus Pascal.TryFinally.
+﻿/// <summary>Brücke von Regeltreffern zu Code-Aktionen: Korrekturen, „Regel unterdrücken“ und sichere
+/// Sammelkorrektur.</summary>
+/// <remarks>
+/// Brücke von Regeltreffern zu Code-Aktionen (#42, #182): Korrekturen der Treffer,
+/// "Regel unterdrücken" und "Alle sicheren Korrekturen anwenden"; try/finally
+/// ergänzen kommt aus Pascal.TryFinally.
+/// </remarks>
+unit Rules.CodeActions;
 
 interface
 

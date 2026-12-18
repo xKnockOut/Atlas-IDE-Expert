@@ -1,48 +1,50 @@
-﻿unit Rules.Builtin.Concurrency;
-
-// Nebenläufigkeitsregeln (#148, mit der VCL-Thread-Regel aus #56):
-//   thread-vcl-access                   VCL-Zugriff (Application, Screen, ShowMessage …) in
-//                                       TThread.Execute, CreateAnonymousThread oder TTask
-//                                       außerhalb von Synchronize/Queue; Korrektur: in Queue einschließen
-//   lock-without-finally                Sperre ohne direkt folgendes try/finally mit Freigabe;
-//                                       Korrektur, wenn die Freigabe später im selben Block steht
-//   thread-use-after-free-on-terminate  Variable nach FreeOnTerminate := True und Start weiter benutzt
-//   thread-free-with-free-on-terminate  Free auf einem Thread mit FreeOnTerminate (Doppelfreigabe)
-//   synchronize-in-destructor           Synchronize im Destruktor eines TThread-Nachfahren
-//   thread-resume-suspend               veraltetes Resume/Suspend; Korrektur Resume → Start
-//   pair-without-finally                beliebige Paare wie DisableControls/EnableControls, BeginUpdate/
-//                                       EndUpdate, FindFirst/FindClose, Reset/CloseFile, GetMem/FreeMem und
-//                                       Screen.Cursor := … ohne try/finally (#930); die Sperrpaare bleiben
-//                                       bei lock-without-finally. Erweiterbar über die Option "pairs".
-//   processmessages-in-loop             Application.ProcessMessages in einer Schleife oder direkt in einem
-//                                       Ereignis-Handler (Methode mit Parameter Sender) öffnet die Tür für
-//                                       Wiedereintritt (#931); Ausnahmen über die Option "allowIn".
-//   queue-nil-in-package                TThread.Queue(nil, …) bzw. ForceQueue(nil, …) in einer Unit eines
-//                                       Packages (#943): der Eintrag gehört keinem Thread und kann nach dem
-//                                       Entladen laufen. Korrektur auf den Wrapper aus "wrapper" (Vorgabe
-//                                       TAtlasMainThread.Queue, für ForceQueue …ForceQueue); eine Zeile mit
-//                                       dem Kommentar aus "okMarker" (Vorgabe mainthread-ok) bleibt still.
-//   blocking-call-in-main-thread        Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects und Wait
-//                                       in Methoden von Formularen und Frames sowie in Ereignis-Handlern
-//                                       (#959); kurzes Sleep unter "maxSleepMs" nur in Warteschleifen.
-//   thread-loop-without-terminated      while/repeat ohne Terminated in Execute eines Threads und in Methoden,
-//                                       die nur von dort kommen (#960); nur Endlos- und Warteschleifen.
-//   anonymous-thread-not-started        TThread.CreateAnonymousThread(…) ohne Start, als Anweisung oder in
-//                                       einer lokalen Variablen, die weder gestartet noch weitergegeben wird (#961).
-//   task-exception-unobserved           TTask.Run(…) bzw. TTask.Create(…).Start, das nie abgefragt wird und
-//                                       dessen anonymer Rumpf kein try … except hat (#962).
-//   queue-without-remove                Thread-Klasse reiht mit Queue am eigenen Thread ein, entfernt die
-//                                       Einträge aber nie mit RemoveQueuedEvents (#2753; Unit QueueRemove).
-//   field-lock-inconsistent             Feld an mindestens zwei Stellen unter derselben Sperre geschrieben, an
-//                                       einer anderen ohne (#3920; Unit FieldLock).
-//
-// Ein Thread mit Free ohne Terminate und WaitFor wird nicht gemeldet:
-// TThread.Destroy ruft beides selbst auf.
-//
-// Typen kennt die Regel nicht. Thread-Klassen sind Klassen dieser Unit, die
-// (auch über Zwischenklassen der Unit) von TThread erben; Sperren erkennt sie
-// an den Methodenpaaren, erweiterbar über die Option
-//   "rules": { "lock-without-finally": { "lockPairs": [["Lock", "Unlock"]] } }
+﻿/// <summary>Nebenläufigkeitsregeln: VCL-Zugriffe aus Threads, Sperren, Hauptthread und Thread-Lebensdauer.</summary>
+/// <remarks>
+/// Nebenläufigkeitsregeln (#148, mit der VCL-Thread-Regel aus #56):
+///   thread-vcl-access                   VCL-Zugriff (Application, Screen, ShowMessage …) in
+///                                       TThread.Execute, CreateAnonymousThread oder TTask
+///                                       außerhalb von Synchronize/Queue; Korrektur: in Queue einschließen
+///   lock-without-finally                Sperre ohne direkt folgendes try/finally mit Freigabe;
+///                                       Korrektur, wenn die Freigabe später im selben Block steht
+///   thread-use-after-free-on-terminate  Variable nach FreeOnTerminate := True und Start weiter benutzt
+///   thread-free-with-free-on-terminate  Free auf einem Thread mit FreeOnTerminate (Doppelfreigabe)
+///   synchronize-in-destructor           Synchronize im Destruktor eines TThread-Nachfahren
+///   thread-resume-suspend               veraltetes Resume/Suspend; Korrektur Resume → Start
+///   pair-without-finally                beliebige Paare wie DisableControls/EnableControls, BeginUpdate/
+///                                       EndUpdate, FindFirst/FindClose, Reset/CloseFile, GetMem/FreeMem und
+///                                       Screen.Cursor := … ohne try/finally (#930); die Sperrpaare bleiben
+///                                       bei lock-without-finally. Erweiterbar über die Option "pairs".
+///   processmessages-in-loop             Application.ProcessMessages in einer Schleife oder direkt in einem
+///                                       Ereignis-Handler (Methode mit Parameter Sender) öffnet die Tür für
+///                                       Wiedereintritt (#931); Ausnahmen über die Option "allowIn".
+///   queue-nil-in-package                TThread.Queue(nil, …) bzw. ForceQueue(nil, …) in einer Unit eines
+///                                       Packages (#943): der Eintrag gehört keinem Thread und kann nach dem
+///                                       Entladen laufen. Korrektur auf den Wrapper aus "wrapper" (Vorgabe
+///                                       TAtlasMainThread.Queue, für ForceQueue …ForceQueue); eine Zeile mit
+///                                       dem Kommentar aus "okMarker" (Vorgabe mainthread-ok) bleibt still.
+///   blocking-call-in-main-thread        Sleep, WaitFor, WaitForSingleObject, WaitForMultipleObjects und Wait
+///                                       in Methoden von Formularen und Frames sowie in Ereignis-Handlern
+///                                       (#959); kurzes Sleep unter "maxSleepMs" nur in Warteschleifen.
+///   thread-loop-without-terminated      while/repeat ohne Terminated in Execute eines Threads und in Methoden,
+///                                       die nur von dort kommen (#960); nur Endlos- und Warteschleifen.
+///   anonymous-thread-not-started        TThread.CreateAnonymousThread(…) ohne Start, als Anweisung oder in
+///                                       einer lokalen Variablen, die weder gestartet noch weitergegeben wird (#961).
+///   task-exception-unobserved           TTask.Run(…) bzw. TTask.Create(…).Start, das nie abgefragt wird und
+///                                       dessen anonymer Rumpf kein try … except hat (#962).
+///   queue-without-remove                Thread-Klasse reiht mit Queue am eigenen Thread ein, entfernt die
+///                                       Einträge aber nie mit RemoveQueuedEvents (#2753; Unit QueueRemove).
+///   field-lock-inconsistent             Feld an mindestens zwei Stellen unter derselben Sperre geschrieben, an
+///                                       einer anderen ohne (#3920; Unit FieldLock).
+///
+/// Ein Thread mit Free ohne Terminate und WaitFor wird nicht gemeldet:
+/// TThread.Destroy ruft beides selbst auf.
+///
+/// Typen kennt die Regel nicht. Thread-Klassen sind Klassen dieser Unit, die
+/// (auch über Zwischenklassen der Unit) von TThread erben; Sperren erkennt sie
+/// an den Methodenpaaren, erweiterbar über die Option
+///   "rules": { "lock-without-finally": { "lockPairs": [["Lock", "Unlock"]] } }
+/// </remarks>
+unit Rules.Builtin.Concurrency;
 
 interface
 
@@ -60,13 +62,17 @@ type
 
   TThreadVclAccessRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TLockWithoutFinallyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Eingebaute Paare und die aus "lockPairs" in AOptions.</summary>
     class function LockPairs(const AOptions: string): TArray<TLockPair>; static;
@@ -86,7 +92,9 @@ type
 
   TPairWithoutFinallyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Eingebaute Paare und die aus "pairs" in AOptions.</summary>
     class function Pairs(const AOptions: string): TArray<TStatePair>; static;
@@ -95,6 +103,7 @@ type
 /// <summary>Klassen der Unit, die direkt oder über Klassen der Unit von TThread erben.</summary>
 function ThreadClasses(ARoot: TSyntaxNode): TArray<string>;
 
+/// <summary>Trägt die 17 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterConcurrencyRules(const ARegistry: TRuleRegistry);
 
 implementation

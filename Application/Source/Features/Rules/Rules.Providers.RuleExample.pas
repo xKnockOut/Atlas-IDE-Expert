@@ -1,9 +1,11 @@
-﻿unit Rules.Providers.RuleExample;
-
-// Anbieter von IRuleWorkspaceExample (Rules.Contract.Api): Was an einer Stelle im Code taugt für eine Regel? Das
-// Symbol löst forbidden-symbol selbst auf (TForbiddenSymbolRule.Suggest), also trägt der Vorschlag den Namen so, wie
-// die Regel ihn vergleicht; steht die Stelle in einer uses-Klausel, ist es die Unit (forbidden-uses). Umfeld und
-// Text je Datei wie bei der Prüfung im Editor (TRuleContextProvider, offene Dokumente vor der Platte) (#2609).
+﻿/// <summary>Anbieter von IRuleWorkspaceExample: Vorschlag einer Regel aus einer Stelle im Code.</summary>
+/// <remarks>
+/// Anbieter von IRuleWorkspaceExample (Rules.Contract.Api): Was an einer Stelle im Code taugt für eine Regel? Das
+/// Symbol löst forbidden-symbol selbst auf (TForbiddenSymbolRule.Suggest), also trägt der Vorschlag den Namen so, wie
+/// die Regel ihn vergleicht; steht die Stelle in einer uses-Klausel, ist es die Unit (forbidden-uses). Umfeld und
+/// Text je Datei wie bei der Prüfung im Editor (TRuleContextProvider, offene Dokumente vor der Platte) (#2609).
+/// </remarks>
+unit Rules.Providers.RuleExample;
 
 interface
 
@@ -20,6 +22,7 @@ type
   public
     /// <summary>AContexts gibt das Umfeld je Datei (URI), ARead den Text (Editor vor Platte).</summary>
     constructor Create(const AContexts: TRuleContextProvider; const ARead: TDocumentReadText);
+    /// <inheritdoc/>
     function Suggest(const AFileName: string; ALine, ACharacter: Integer;
       out ASuggestion: TRuleExampleSuggestion): Boolean;
   end;

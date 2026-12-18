@@ -1,8 +1,10 @@
-﻿unit Rules.Trees;
-
-// Syntaxbaum einer Prüfung: Rules.Contract reicht den Baum nur als Handle (TRuleContext.TreeHandle,
-// IPascalSyntaxTree aus dem Pascal-Contract), damit der Contract den Syntaxbaum nicht einbindet. Regeln und wer
-// einen Kontext baut, lesen und setzen ihn über diesen Helfer als TSyntaxTree (AContext.Tree).
+﻿/// <summary>Syntaxbaum einer Prüfung: liest und setzt den Baum hinter dem Handle von TRuleContext.</summary>
+/// <remarks>
+/// Syntaxbaum einer Prüfung: Rules.Contract reicht den Baum nur als Handle (TRuleContext.TreeHandle,
+/// IPascalSyntaxTree aus dem Pascal-Contract), damit der Contract den Syntaxbaum nicht einbindet. Regeln und wer
+/// einen Kontext baut, lesen und setzen ihn über diesen Helfer als TSyntaxTree (AContext.Tree).
+/// </remarks>
+unit Rules.Trees;
 
 interface
 
@@ -14,7 +16,9 @@ type
   /// <summary>Baum hinter TRuleContext.TreeHandle.</summary>
   TRuleContextTree = record helper for TRuleContext
   private
+    /// <summary>Der Syntaxbaum hinter TreeHandle.</summary>
     function GetTree: TSyntaxTree;
+    /// <summary>Setzt TreeHandle auf den Baum ATree.</summary>
     procedure SetTree(ATree: TSyntaxTree);
   public
     /// <summary>Syntaxbaum des Textes; gehört dem Aufrufer. nil ohne Baum.</summary>

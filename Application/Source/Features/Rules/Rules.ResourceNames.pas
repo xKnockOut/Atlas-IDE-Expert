@@ -1,9 +1,11 @@
-﻿unit Rules.ResourceNames;
-
-// Namen der Ressourcen in einer 32-Bit-Ressourcendatei (.res, .dcr) für #114 und der Dateiname aus einer
-// {$R …}-Direktive (Palettensymbole, Formulardateien; #3986).
-// Aufbau je Eintrag: DataSize, HeaderSize, Typ, Name (jeweils Ordinalzahl $FFFF+Wort oder
-// UTF-16 mit Null-Ende), Rest des Kopfes; Daten und nächster Eintrag auf 4 Byte ausgerichtet.
+﻿/// <summary>Namen der Ressourcen einer 32-Bit-Ressourcendatei und der Dateiname aus einer {$R}-Direktive.</summary>
+/// <remarks>
+/// Namen der Ressourcen in einer 32-Bit-Ressourcendatei (.res, .dcr) für #114 und der Dateiname aus einer
+/// {$R …}-Direktive (Palettensymbole, Formulardateien; #3986).
+/// Aufbau je Eintrag: DataSize, HeaderSize, Typ, Name (jeweils Ordinalzahl $FFFF+Wort oder
+/// UTF-16 mit Null-Ende), Rest des Kopfes; Daten und nächster Eintrag auf 4 Byte ausgerichtet.
+/// </remarks>
+unit Rules.ResourceNames;
 
 interface
 

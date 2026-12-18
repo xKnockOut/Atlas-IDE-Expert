@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conditions.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Conditions (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln zu Bedingungen und Schleifen.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Conditions (#3096).
+/// </remarks>
+unit Rules.Builtin.Conditions.Shared;
 
 interface
 
@@ -52,6 +54,7 @@ const
 
 {$SCOPEDENUMS OFF}
 
+/// <summary>Bereich des Knotens ANode.</summary>
 function NodeRange(ANode: TSyntaxNode): TTextRange;
 
 /// <summary>Bereich, der eine ganze Anweisung entfernt: mit folgendem Semikolon und, wenn sie allein auf ihren
@@ -65,6 +68,7 @@ function Contains(ANode: TSyntaxNode; AKind: TSyntaxKind): Boolean;
 /// bei anderen Knoten nil.</summary>
 function LoopBody(ALoop: TSyntaxNode): TSyntaxNode;
 
+/// <summary>Ist ANode eine for-, for-in-, while- oder repeat-Schleife?</summary>
 function IsLoop(ANode: TSyntaxNode): Boolean;
 
 /// <summary>Verlässt auch AOther die Schleife? Merkt verschiedene Sprünge in AMixed.</summary>
@@ -91,6 +95,7 @@ function RoutineDecls(ARoot: TSyntaxNode): TArray<TSyntaxNode>;
 /// <summary>Schlüsselwort der Schleife für den Meldungsbereich.</summary>
 function KeywordRange(ALoop: TSyntaxNode): TTextRange;
 
+/// <summary>Meldung für die Schleife ALoop, die der Sprung AJump schon im ersten Durchlauf verlässt.</summary>
 function LoopOnceMessage(const AText: string; ALoop: TSyntaxNode; const AJump: string): string;
 
 /// <summary>Ruft ANode (Name, Name(…), Self.Name(…)) eine Methode des eigenen Objekts? Bei X.Name(…) gehört die

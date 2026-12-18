@@ -1,12 +1,16 @@
-﻿unit Rules.Builtin.ControlWithoutParent.Constructors;
-
-// Zweiter Fall der Regel control-without-parent (#3390): Im Konstruktor einer Ableitung von TWinControl (Rahmen,
-// Panels, eigene Steuerelemente; keine Formulare) hat das Steuerelement noch keinen Parent, denn den setzt der Aufrufer
-// erst nach dem Anlegen. Greift der Konstruktor auf eigene Mitglieder zu, die ein Fenster brauchen (Handle,
-// SetFocus …), oder auf Kinder aus der Formulardatei, deren Fenster das des Rahmens voraussetzt (ListBox1.Items.Add,
-// PageControl1.ActivePage := …), löst das EInvalidOperation aus. Ab einer Zuweisung an Parent bzw. ParentWindow des
-// jeweiligen Steuerelements zählt der Zugriff nicht mehr. Anonyme Methoden laufen später und zählen nicht.
-// Kinder, die der Konstruktor selbst anlegt und mit Parent := Self einhängt, kennt TParentScan.
+﻿/// <summary>Zweiter Fall von control-without-parent: Zugriff im Konstruktor, bevor das Steuerelement einen Parent
+/// hat.</summary>
+/// <remarks>
+/// Zweiter Fall der Regel control-without-parent (#3390): Im Konstruktor einer Ableitung von TWinControl (Rahmen,
+/// Panels, eigene Steuerelemente; keine Formulare) hat das Steuerelement noch keinen Parent, denn den setzt der
+/// Aufrufer
+/// erst nach dem Anlegen. Greift der Konstruktor auf eigene Mitglieder zu, die ein Fenster brauchen (Handle,
+/// SetFocus …), oder auf Kinder aus der Formulardatei, deren Fenster das des Rahmens voraussetzt (ListBox1.Items.Add,
+/// PageControl1.ActivePage := …), löst das EInvalidOperation aus. Ab einer Zuweisung an Parent bzw. ParentWindow des
+/// jeweiligen Steuerelements zählt der Zugriff nicht mehr. Anonyme Methoden laufen später und zählen nicht.
+/// Kinder, die der Konstruktor selbst anlegt und mit Parent := Self einhängt, kennt TParentScan.
+/// </remarks>
+unit Rules.Builtin.ControlWithoutParent.Constructors;
 
 interface
 
@@ -44,14 +48,24 @@ type
     FChildren: TArray<TFormChild>;
     FCutoffs: TArray<TParentCutoff>;
     procedure LoadChildren;
+    /// <summary>Stellen im Konstruktor, ab denen ein Steuerelement über eine Zuweisung an Parent einen Parent
+    /// hat.</summary>
     procedure FindCutoffs;
+    /// <summary>Sucht das Unterelement AName aus der Formulardatei.</summary>
     function ChildNamed(const AName: string; out AChild: TFormChild): Boolean;
+    /// <summary>Ist AName an AOffset eine lokale Variable der Routine oder Result?</summary>
     function IsLocal(const AName: string; AOffset: Integer): Boolean;
+    /// <summary>Liegt AOffset hinter der Stelle, an der das Steuerelement mit dem Schlüssel AKey einen Parent
+    /// bekommt?</summary>
     function BeyondCutoff(const AKey: string; AOffset: Integer): Boolean;
+    /// <summary>Treffer für die Verwendung AUse, wenn sie ein Fenster braucht, das Steuerelement aber noch keinen
+    /// Parent hat.</summary>
     function HitOf(AUse: TSyntaxNode; ABare: Boolean; const AChain: TArray<string>; const ADisplay: string;
       AOwnerData: Boolean; out AHit: TWindowHit): Boolean;
     function Skipped(AUse: TSyntaxNode): Boolean;
   public
+    /// <summary>Prüft den Konstruktor ARoutine der Klasse AClassName mit den Steuerelementen AControls und Locals
+    /// ALocals.</summary>
     constructor Create(const AContext: TRuleContext; AControls: TWindowControls; ARoutine: TSyntaxNode;
       const AClassName: string; const ALocals: TArray<TRoutineLocal>);
     /// <summary>Zugriffe im Rumpf des Konstruktors, die ein Fenster brauchen, in Quelltextreihenfolge.</summary>

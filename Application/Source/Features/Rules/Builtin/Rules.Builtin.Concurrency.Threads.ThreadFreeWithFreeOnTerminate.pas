@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Concurrency.Threads.ThreadFreeWithFreeOnTerminate;
-
-// Regel thread-free-with-free-on-terminate aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel thread-free-with-free-on-terminate: Free an einem Thread, der sich selbst freigibt.</summary>
+/// <remarks>
+/// Regel thread-free-with-free-on-terminate aus Rules.Builtin.Concurrency.Threads (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Concurrency.Threads.ThreadFreeWithFreeOnTerminate;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TThreadFreeWithFreeOnTerminateRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

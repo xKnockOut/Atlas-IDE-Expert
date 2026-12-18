@@ -1,9 +1,12 @@
-﻿unit Rules.Providers.DeadCode;
-
-// Anbieter von IRuleDeadCode (Rules.Contract.Api) für find_unused_code (#64): die Regeln für
-// ungenutzten Code (unused-private-member, unused-public-member, unused-declaration, unused-unit) aus den Regeln des
-// Hosts, mit Index, Projekten und Namensräumen wie im Editor; die Formulardatei neben einer .pas sehen die Regeln
-// mit.
+﻿/// <summary>Anbieter von IRuleDeadCode für find_unused_code: die Regeln für ungenutzten Code mit Index und
+/// Projekten.</summary>
+/// <remarks>
+/// Anbieter von IRuleDeadCode (Rules.Contract.Api) für find_unused_code (#64): die Regeln für
+/// ungenutzten Code (unused-private-member, unused-public-member, unused-declaration, unused-unit) aus den Regeln des
+/// Hosts, mit Index, Projekten und Namensräumen wie im Editor; die Formulardatei neben einer .pas sehen die Regeln
+/// mit.
+/// </remarks>
+unit Rules.Providers.DeadCode;
 
 interface
 
@@ -27,10 +30,15 @@ type
     /// gilt als vollständig.</summary>
     constructor Create(const ARules: TArray<IRule>; const AIndex: ISymbolIndex;
       const AProjectFiles: IProjectGroupFiles; const ANamespaces: TArray<string>);
+    /// <inheritdoc/>
     function RuleIds: TArray<string>;
+    /// <inheritdoc/>
     function Available: Boolean;
+    /// <inheritdoc/>
     function Complete(out AReason: string): Boolean;
+    /// <inheritdoc/>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function Check(const AFileName, ARelativePath, AText: string; const ASettings: TServerSettings):
       TArray<TRuleFinding>;
   end;

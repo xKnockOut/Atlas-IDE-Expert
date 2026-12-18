@@ -1,9 +1,11 @@
-﻿unit Rules.Providers.DocumentActions;
-
-// Anbieter von IRuleCodeActions (Rules.Contract.Api) für die Code-Aktionen im Editor: Das Umfeld je
-// Datei liefert die Komposition (TRuleContextProvider) wie bei der Diagnose. Daraus kommen die Syntaxfehler mit
-// Korrektur (#1022), die Treffer der Prüfregeln aus dem gemeinsamen Speicher (#1761, #2008), ihre Korrekturen
-// (TRuleCodeActions) und der Auftrag für KI-Assistenten (TFindingPrompt).
+﻿/// <summary>Anbieter von IRuleCodeActions: Code-Aktionen im Editor aus Syntaxfehlern und Regeltreffern.</summary>
+/// <remarks>
+/// Anbieter von IRuleCodeActions (Rules.Contract.Api) für die Code-Aktionen im Editor: Das Umfeld je
+/// Datei liefert die Komposition (TRuleContextProvider) wie bei der Diagnose. Daraus kommen die Syntaxfehler mit
+/// Korrektur (#1022), die Treffer der Prüfregeln aus dem gemeinsamen Speicher (#1761, #2008), ihre Korrekturen
+/// (TRuleCodeActions) und der Auftrag für KI-Assistenten (TFindingPrompt).
+/// </remarks>
+unit Rules.Providers.DocumentActions;
 
 interface
 
@@ -23,6 +25,7 @@ type
   public
     /// <summary>AProvider nil = nie ein Umfeld.</summary>
     constructor Create(const AProvider: TRuleContextProvider);
+    /// <inheritdoc/>
     function ForDocument(const AUri: string; const ACancelled: TRuleCancelled): IRuleDocumentActions;
   end;
 
@@ -34,14 +37,22 @@ type
   public
     /// <summary>AWaitCancelled beendet nur das Warten auf einen fremden Lauf, nicht den eigenen.</summary>
     constructor Create(const AContext: TRuleCheckContext; const AWaitCancelled: TRuleCancelled);
+    /// <inheritdoc/>
     function SyntaxFindings(const ADocument: ITextDocument): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function SharedRuleFindings(const ADocument: ITextDocument): TArray<TRuleFinding>;
+    /// <inheritdoc/>
     function CachedRuleFindings(const ADocument: ITextDocument; out AFindings: TArray<TRuleFinding>): Boolean;
+    /// <inheritdoc/>
     function Fixes(const AFindings: TArray<TRuleFinding>; const ADocument: ITextDocument; const ARange: TTextRange;
       const AStyle: TFormatStyle; ATryFinally: Boolean): TArray<TCodeAction>;
+    /// <inheritdoc/>
     function FixAll(const AFindings: TArray<TRuleFinding>; out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function UnitSummary(const ADocument: ITextDocument; out AFixable, ABaselined: Integer): Boolean;
+    /// <inheritdoc/>
     function Prompt(const AFinding: TRuleFinding; const AFileName, AText: string): string;
+    /// <inheritdoc/>
     function Index: ISymbolIndex;
   end;
 

@@ -1,19 +1,21 @@
-﻿unit Rules.Builtin.Concurrency.FieldLock;
-
-// Prüfregel field-lock-inconsistent (#3920; Teil von Rules.Builtin.Concurrency, dort registriert): Ein Feld wird in
-// Methoden seiner Klasse an mindestens zwei Stellen unter derselben Sperre geschrieben, an einer anderen Stelle aber
-// ohne Sperre. Gemeldet wird die ungeschützte Stelle.
-//
-// Als Sperre gelten TMonitor.Enter/Exit(X), X.Enter/Leave bzw. X.Enter/Exit (TCriticalSection, TSpinLock),
-// X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer,
-// TLightweightMREW), X.Lock/Unlock und EnterCriticalSection/LeaveCriticalSection(X); die Sperre heißt nach X. Ein
-// mit TAtlasSharedLock.New angelegtes Sperrobjekt wird über TMonitor gesperrt und zählt damit ebenso. Der Bereich
-// reicht von der Sperre bis zur Freigabe in derselben Anweisungsliste oder im finally eines folgenden try.
-//
-// Konstruktoren, Destruktoren, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread).
-// Eine private Methode, die in der Klasse nur unter derselben Sperre aufgerufen wird, gilt als geschützt. Ein Feld mit
-// dem Kommentar "// lock-free: <Grund>" an seiner Deklaration bleibt still. Anonyme Methoden und lokale Routinen
-// werden nicht betrachtet (sie laufen woanders bzw. später).
+﻿/// <summary>Regel field-lock-inconsistent: Feld mal unter einer Sperre, mal ohne sie geschrieben.</summary>
+/// <remarks>
+/// Prüfregel field-lock-inconsistent (#3920; Teil von Rules.Builtin.Concurrency, dort registriert): Ein Feld wird in
+/// Methoden seiner Klasse an mindestens zwei Stellen unter derselben Sperre geschrieben, an einer anderen Stelle aber
+/// ohne Sperre. Gemeldet wird die ungeschützte Stelle.
+///
+/// Als Sperre gelten TMonitor.Enter/Exit(X), X.Enter/Leave bzw. X.Enter/Exit (TCriticalSection, TSpinLock),
+/// X.Acquire/Release, X.BeginRead/EndRead und X.BeginWrite/EndWrite (TMultiReadExclusiveWriteSynchronizer,
+/// TLightweightMREW), X.Lock/Unlock und EnterCriticalSection/LeaveCriticalSection(X); die Sperre heißt nach X. Ein
+/// mit TAtlasSharedLock.New angelegtes Sperrobjekt wird über TMonitor gesperrt und zählt damit ebenso. Der Bereich
+/// reicht von der Sperre bis zur Freigabe in derselben Anweisungsliste oder im finally eines folgenden try.
+///
+/// Konstruktoren, Destruktoren, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread).
+/// Eine private Methode, die in der Klasse nur unter derselben Sperre aufgerufen wird, gilt als geschützt. Ein Feld mit
+/// dem Kommentar "// lock-free: &lt;Grund>" an seiner Deklaration bleibt still. Anonyme Methoden und lokale Routinen
+/// werden nicht betrachtet (sie laufen woanders bzw. später).
+/// </remarks>
+unit Rules.Builtin.Concurrency.FieldLock;
 
 interface
 
@@ -23,7 +25,9 @@ uses
 type
   TFieldLockInconsistentRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

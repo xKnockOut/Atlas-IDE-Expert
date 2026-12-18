@@ -1,7 +1,10 @@
-﻿unit Rules.Providers.Conventions;
-
-// Anbieter von IRuleConventions (Rules.Contract.Api): TRuleConventions mit den Regeln, die der Host
-// beim Anlegen mitgibt, und dem deutschen Regelkatalog wie bisher bei der MCP-Ressource atlas://conventions.
+﻿/// <summary>Anbieter von IRuleConventions: Projektkonventionen mit den Regeln des Hosts und dem deutschen
+/// Katalog.</summary>
+/// <remarks>
+/// Anbieter von IRuleConventions (Rules.Contract.Api): TRuleConventions mit den Regeln, die der Host
+/// beim Anlegen mitgibt, und dem deutschen Regelkatalog wie bisher bei der MCP-Ressource atlas://conventions.
+/// </remarks>
+unit Rules.Providers.Conventions;
 
 interface
 
@@ -15,7 +18,9 @@ type
   private
     FRules: TArray<IRule>;
   public
+    /// <summary>Konventionen über die Regeln ARules.</summary>
     constructor Create(const ARules: TArray<IRule>);
+    /// <inheritdoc/>
     function Markdown(const ASettings: TServerSettings): string;
   end;
 

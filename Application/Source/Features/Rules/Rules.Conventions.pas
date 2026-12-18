@@ -1,10 +1,13 @@
-﻿unit Rules.Conventions;
-
-// Projektkonventionen für KI-Assistenten (#272), als MCP-Ressource
-// atlas://conventions: Regelprofil (#146), Formatstil (#43), Benennungsregeln
-// und jede aktive Regel mit Schweregrad und Kurztext aus dem Katalog (#145).
-// Damit hält sich ein Assistent beim Schreiben an die Konventionen, bevor
-// check_code (#178) prüft.
+﻿/// <summary>Projektkonventionen für KI-Assistenten (atlas://conventions): Profil, Formatstil, Benennung und aktive
+/// Regeln.</summary>
+/// <remarks>
+/// Projektkonventionen für KI-Assistenten (#272), als MCP-Ressource
+/// atlas://conventions: Regelprofil (#146), Formatstil (#43), Benennungsregeln
+/// und jede aktive Regel mit Schweregrad und Kurztext aus dem Katalog (#145).
+/// Damit hält sich ein Assistent beim Schreiben an die Konventionen, bevor
+/// check_code (#178) prüft.
+/// </remarks>
+unit Rules.Conventions;
 
 interface
 

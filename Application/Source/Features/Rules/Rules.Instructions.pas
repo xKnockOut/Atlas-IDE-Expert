@@ -1,11 +1,14 @@
-﻿unit Rules.Instructions;
-
-// Abschnitt für die Anweisungsdatei eines KI-Assistenten (#2615): kurze Fassung der Projektkonventionen aus
-// atlas.json und dem Regelkatalog (Profil, Grenzwerte der Metriken, Benennung, verbotene Symbole, Regeln, die
-// atlas.json auf Fehler setzt, geschützte Dateien aus assistants.protected, Pflichtprüfungen aus
-// assistants.instructions.checks). Der Abschnitt steht zwischen
-// <!-- atlas:begin … --> und <!-- atlas:end -->; Apply ersetzt nur ihn und lässt den übrigen Text Zeichen für Zeichen
-// stehen. Die Sprache wählt der Aufrufer (mcp.promptLanguage), nicht die Oberfläche. Kein Text nennt ein Produkt.
+﻿/// <summary>Abschnitt für die Anweisungsdatei eines KI-Assistenten: kurze Fassung der Projektkonventionen.</summary>
+/// <remarks>
+/// Abschnitt für die Anweisungsdatei eines KI-Assistenten (#2615): kurze Fassung der Projektkonventionen aus
+/// atlas.json und dem Regelkatalog (Profil, Grenzwerte der Metriken, Benennung, verbotene Symbole, Regeln, die
+/// atlas.json auf Fehler setzt, geschützte Dateien aus assistants.protected, Pflichtprüfungen aus
+/// assistants.instructions.checks). Der Abschnitt steht zwischen
+/// &lt;!-- atlas:begin … --> und &lt;!-- atlas:end -->; Apply ersetzt nur ihn und lässt den übrigen Text Zeichen für
+/// Zeichen
+/// stehen. Die Sprache wählt der Aufrufer (mcp.promptLanguage), nicht die Oberfläche. Kein Text nennt ein Produkt.
+/// </remarks>
+unit Rules.Instructions;
 
 interface
 

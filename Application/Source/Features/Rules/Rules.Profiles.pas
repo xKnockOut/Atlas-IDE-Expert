@@ -1,21 +1,23 @@
-﻿unit Rules.Profiles;
-
-// Regelprofile und Pfadregeln (#146). Der wirksame Schweregrad einer Regel
-// entsteht in dieser Reihenfolge, spätere Stufen haben Vorrang:
-//   1. Vorgabe der Regel;
-//   2. eingebautes Profil: fast (nur Bugs und Schwachstellen), security
-//      (Schwachstellen und Security-Hotspots), style (nur Code-Smells),
-//      strict (experimentelle Regeln an), standard (unverändert);
-//      experimentell ist eine Regel, deren "profiles" im Regelkatalog
-//      standard nicht nennt (#145, IsExperimental);
-//   3. eigene Profile aus "profiles", vom Grundprofil nach außen;
-//   4. "rules" der Konfiguration;
-//   5. "overrides", deren Muster den Pfad treffen ("*" = alle Regeln).
-// Die Mindestkonfidenz ist low bei strict, sonst medium; ein ausdrückliches
-// "minConfidence" geht vor.
-// Test-Units und Testprojekte (.dpr mit uses DUnitX.TestFramework,
-// TestFramework oder TestInsight.*) erkennt IsTestUnit; mit "excludeTests"
-// prüft die Engine sie nicht, mit "testProfile" unter eigenem Profil.
+﻿/// <summary>Regelprofile und Pfadregeln: Stufen, aus denen der wirksame Schweregrad einer Regel entsteht.</summary>
+/// <remarks>
+/// Regelprofile und Pfadregeln (#146). Der wirksame Schweregrad einer Regel
+/// entsteht in dieser Reihenfolge, spätere Stufen haben Vorrang:
+///   1. Vorgabe der Regel;
+///   2. eingebautes Profil: fast (nur Bugs und Schwachstellen), security
+///      (Schwachstellen und Security-Hotspots), style (nur Code-Smells),
+///      strict (experimentelle Regeln an), standard (unverändert);
+///      experimentell ist eine Regel, deren "profiles" im Regelkatalog
+///      standard nicht nennt (#145, IsExperimental);
+///   3. eigene Profile aus "profiles", vom Grundprofil nach außen;
+///   4. "rules" der Konfiguration;
+///   5. "overrides", deren Muster den Pfad treffen ("*" = alle Regeln).
+/// Die Mindestkonfidenz ist low bei strict, sonst medium; ein ausdrückliches
+/// "minConfidence" geht vor.
+/// Test-Units und Testprojekte (.dpr mit uses DUnitX.TestFramework,
+/// TestFramework oder TestInsight.*) erkennt IsTestUnit; mit "excludeTests"
+/// prüft die Engine sie nicht, mit "testProfile" unter eigenem Profil.
+/// </remarks>
+unit Rules.Profiles;
 
 interface
 

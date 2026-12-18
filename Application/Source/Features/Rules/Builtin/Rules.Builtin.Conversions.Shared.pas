@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conversions.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Conversions (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln zur Breite von Zahl- und Stringtypen.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Conversions (#3096).
+/// </remarks>
+unit Rules.Builtin.Conversions.Shared;
 
 interface
 

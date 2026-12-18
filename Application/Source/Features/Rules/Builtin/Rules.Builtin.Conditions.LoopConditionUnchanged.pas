@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Conditions.LoopConditionUnchanged;
-
-// Regel loop-condition-unchanged aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel loop-condition-unchanged: Schleifenbedingung, die der Rumpf nie ändert.</summary>
+/// <remarks>
+/// Regel loop-condition-unchanged aus Rules.Builtin.Conditions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Conditions.LoopConditionUnchanged;
 
 interface
 
@@ -13,7 +15,9 @@ const
 type
   TLoopConditionUnchangedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

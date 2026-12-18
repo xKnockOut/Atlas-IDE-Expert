@@ -1,31 +1,33 @@
-﻿unit Rules.Builtin.Assembler;
-
-// Inline-Assembler (#1375, Gruppe „Compiler vorab“):
-//   asm-invalid   Anweisungen in asm-Blöcken, die dcc nicht übersetzt. Die
-//                 Anweisungen zerlegt Pascal.AsmStatements. Gemeldet werden
-//                 nur Formen, die dcc 13 im Testprojekt Tests/Compilermeldungen
-//                 meldet (#1361), je Anweisung höchstens ein Befund:
-//                   E2105  Operand fehlt (mov eax, ), esp als Indexregister
-//                          mit Faktor ([eax + esp * 2]; dcc meldet hier E2105,
-//                          nicht E2112)
-//                   E2113  Zahl über 64 Bit
-//                   E2118  Division durch null (/ 0, mod 0)
-//                   E2111  OFFSET a + OFFSET b
-//                   E2114  Stringkonstante über 4 Zeichen an einem
-//                          32-Bit-Register (mov eax, 'abcdefgh')
-//                   E2107  zwei Register verschiedener Größe (mov al, ebx),
-//                          lea mit einer Zahl (lea eax, 5; dcc: E2107 statt
-//                          E2108), Zahl als Ziel von mov (mov 5, eax; dcc:
-//                          E2107 statt E2116)
-//                   E2109  db mit einer lokalen Variablen der Routine
-//                 Nur Token, die immer mit dem asm übersetzt werden (bei
-//                 {$IFDEF X} asm … {$ELSE} … begin … {$ENDIF} end; gehört der
-//                 Pascal-Zweig nicht zum Block).
-//                 Nicht gemeldet: Anweisungen mit Direktive (bedingte Teile)
-//                 oder { }-Kommentar (ARM-Registerlisten bei Free Pascal),
-//                 Datenbefehle außer db mit Variable, Register von Win64 (rax,
-//                 r8 …, unter Win32 mögliche Variablennamen) und Dateien für
-//                 Free Pascal ({$MODE …}, {$ASMMODE …}).
+﻿/// <summary>Regel asm-invalid: Anweisungen in asm-Blöcken, die dcc nicht übersetzt.</summary>
+/// <remarks>
+/// Inline-Assembler (#1375, Gruppe „Compiler vorab“):
+///   asm-invalid   Anweisungen in asm-Blöcken, die dcc nicht übersetzt. Die
+///                 Anweisungen zerlegt Pascal.AsmStatements. Gemeldet werden
+///                 nur Formen, die dcc 13 im Testprojekt Tests/Compilermeldungen
+///                 meldet (#1361), je Anweisung höchstens ein Befund:
+///                   E2105  Operand fehlt (mov eax, ), esp als Indexregister
+///                          mit Faktor ([eax + esp * 2]; dcc meldet hier E2105,
+///                          nicht E2112)
+///                   E2113  Zahl über 64 Bit
+///                   E2118  Division durch null (/ 0, mod 0)
+///                   E2111  OFFSET a + OFFSET b
+///                   E2114  Stringkonstante über 4 Zeichen an einem
+///                          32-Bit-Register (mov eax, 'abcdefgh')
+///                   E2107  zwei Register verschiedener Größe (mov al, ebx),
+///                          lea mit einer Zahl (lea eax, 5; dcc: E2107 statt
+///                          E2108), Zahl als Ziel von mov (mov 5, eax; dcc:
+///                          E2107 statt E2116)
+///                   E2109  db mit einer lokalen Variablen der Routine
+///                 Nur Token, die immer mit dem asm übersetzt werden (bei
+///                 {$IFDEF X} asm … {$ELSE} … begin … {$ENDIF} end; gehört der
+///                 Pascal-Zweig nicht zum Block).
+///                 Nicht gemeldet: Anweisungen mit Direktive (bedingte Teile)
+///                 oder { }-Kommentar (ARM-Registerlisten bei Free Pascal),
+///                 Datenbefehle außer db mit Variable, Register von Win64 (rax,
+///                 r8 …, unter Win32 mögliche Variablennamen) und Dateien für
+///                 Free Pascal ({$MODE …}, {$ASMMODE …}).
+/// </remarks>
+unit Rules.Builtin.Assembler;
 
 interface
 
@@ -39,10 +41,13 @@ const
 type
   TAsmInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TAsmInvalidRule in ARegistry ein.</summary>
 procedure RegisterAssemblerRules(const ARegistry: TRuleRegistry);
 
 implementation

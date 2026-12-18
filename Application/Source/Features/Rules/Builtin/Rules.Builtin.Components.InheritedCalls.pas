@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Components.InheritedCalls;
-
-// Prüfregeln zu inherited-Aufrufen für alle Klassen (Teil von Rules.Builtin.Components, dort
-// registriert): missing-inherited, message-handler-without-inherited, inherited-order, inherited-wrong-method.
+﻿/// <summary>Prüfregeln zu inherited-Aufrufen für alle Klassen.</summary>
+/// <remarks>
+/// Prüfregeln zu inherited-Aufrufen für alle Klassen (Teil von Rules.Builtin.Components, dort
+/// registriert): missing-inherited, message-handler-without-inherited, inherited-order, inherited-wrong-method.
+/// </remarks>
+unit Rules.Builtin.Components.InheritedCalls;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TMissingInheritedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Vorgabe der Option methods.</summary>
     class function DefaultMethods: TArray<string>; static;
@@ -20,7 +24,9 @@ type
 
   TMessageHandlerWithoutInheritedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Vorgabe der Option swallow: WM_ERASEBKGND.</summary>
     class function DefaultSwallow: TArray<string>; static;
@@ -30,13 +36,17 @@ type
 
   TInheritedOrderRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInheritedWrongMethodRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Erlaubt die Option allowed (Paare "Methode&gt;geerbte Methode", Muster mit * und ?) den Aufruf
     /// inherited AInherited in AMethod?</summary>
