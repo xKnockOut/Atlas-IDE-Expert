@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Adapters.StickyHeader;
-
-// Der mitlaufende Kopf als IAtlasStickyHeader für den CodeInsight-Manager (#2935): Tooltip und Gehe zu Definition
-// der IDE fragen ihn in der Ansicht, in der Code Insight läuft. Den Kopf reicht die Composition des Features Struktur
-// als TAtlasStickyHeaderSource; Composition.Sources legt den Adapter an und meldet ihn an und ab. Nur im Hauptthread.
+﻿/// <summary>Der mitlaufende Kopf als IAtlasStickyHeader für den CodeInsight-Manager.</summary>
+/// <remarks>
+/// Der mitlaufende Kopf als IAtlasStickyHeader für den CodeInsight-Manager (#2935): Tooltip und Gehe zu Definition
+/// der IDE fragen ihn in der Ansicht, in der Code Insight läuft. Den Kopf reicht die Composition des Features Struktur
+/// als TAtlasStickyHeaderSource; Composition.Sources legt den Adapter an und meldet ihn an und ab. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Adapters.StickyHeader;
 
 interface
 
@@ -15,8 +17,11 @@ type
   private
     FSource: TAtlasStickyHeaderSource;
   public
+    /// <summary>Adapter über die Quelle ASource des mitlaufenden Kopfs.</summary>
     constructor Create(const ASource: TAtlasStickyHeaderSource);
+    /// <inheritdoc/>
     function MouseSourceAt(AColumn: Integer; out ALine, AIndex: Integer): TAtlasStickyHit;
+    /// <inheritdoc/>
     function TakeCtrlClick(const AFileName: string): Boolean;
   end;
 

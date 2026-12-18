@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Completion.Providers.Expression;
-
-// Datenquelle für die Vervollständigung in den Debugger-Dialogen (#538) über
-// den Controller (#410). Der Kontext trägt hier den Ausdruck in Text, die
-// Bezugszeile (0-basiert) in Line und die Schreibmarke im Feld in Character;
-// FileName ist die Datei der Bezugszeile. Die IDE-Schicht gleicht diese Datei
-// vorher im Hauptthread ab; Fetch fragt atlas/expressionCompletion im
-// Hintergrund. Mit Trigger = TAtlasTriggers.cHistory kommt statt der
-// Anfrage der Verlauf (Atlas.IDE.Debugger.Debug.DialogCompletion). Die LSP-Einträge
-// übersetzt AItemsOf, das die Komposition mit der Übersetzung der Quelle
-// Server belegt (Rollenmatrix: keine Providers untereinander).
+﻿/// <summary>Datenquelle der Vervollständigung in den Debugger-Dialogen über atlas/expressionCompletion.</summary>
+/// <remarks>
+/// Datenquelle für die Vervollständigung in den Debugger-Dialogen (#538) über
+/// den Controller (#410). Der Kontext trägt hier den Ausdruck in Text, die
+/// Bezugszeile (0-basiert) in Line und die Schreibmarke im Feld in Character;
+/// FileName ist die Datei der Bezugszeile. Die IDE-Schicht gleicht diese Datei
+/// vorher im Hauptthread ab; Fetch fragt atlas/expressionCompletion im
+/// Hintergrund. Mit Trigger = TAtlasTriggers.cHistory kommt statt der
+/// Anfrage der Verlauf (Atlas.IDE.Debugger.Debug.DialogCompletion). Die LSP-Einträge
+/// übersetzt AItemsOf, das die Komposition mit der Übersetzung der Quelle
+/// Server belegt (Rollenmatrix: keine Providers untereinander).</remarks>
+unit Atlas.IDE.Editor.Completion.Providers.Expression;
 
 interface
 

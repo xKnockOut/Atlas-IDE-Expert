@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Tracker.Issues.Workflow;
-
-// Tracker-Zustand und Kommentar beim Beginnen und Beenden (#1266), ohne VCL
-// und Open Tools API.
-// - TAtlasTrackerSyncOptions: Einstellungen issues.syncState, .stateField,
-//   .assigneeField, .startState, .assignOnStart, .startComment, .endStates
-//   und .endComment; ForConnection setzt die Werte der Verbindung mit
-//   demselben Server darüber (Liste issues.connections, #1260).
-// - Platzhalter der Kommentarvorlagen: {branch}, {commits} (Kurz-Hash und
-//   Betreff der Commits mit der Kennung, älteste zuerst), {pr} (Adresse des
-//   Pull Requests), {time} (erfasste Zeit, #1267), {closes} („Closes #n“,
-//   #2136) und {kennung}; "\n" in
-//   der Vorlage wird ein Zeilenumbruch (die Einstellung ist einzeilig).
-// - StartChange bzw. EndChange bauen die Änderung (TAtlasTrackerWrite), die
-//   der Anbieter (IAtlasTrackerWriter) schreibt. Geschrieben wird nur nach
-//   „Beginnen“ bzw. dem Klick auf „Senden“ im Beenden-Dialog.
-// - Unter einer Zustandsmaschine (#2122) gilt der Zustand als Wunschziel:
-//   FitStart ersetzt issues.startState durch den Übergang dorthin (oder
-//   lässt den Zustand, wenn keiner hinführt); EndTransition baut die
-//   Änderung beim Beenden mit dem gewählten Übergang.
-// - Schließgrund beim Beenden (#2135, nur GitHub): WithClose setzt
-//   Abschluss, Original eines Duplikats und den Kommentar für den Ersatzweg;
-//   DefaultClose belegt nach dem Endzustand vor; Abandons heißt „nicht
-//   geplant“ oder „Duplikat“ (keine Zeitbuchung, Arbeitsstand vergessen).
-// - LoadValues holt Zustände und Felder für die Klapplisten (bricht beim
-//   ersten Fehler ab); CommitsFor sucht die Commits mit der Kennung gegen
-//   issues.branchBase, sonst main bzw. master.
+﻿/// <summary>Tracker-Zustand und Kommentar beim Beginnen und Beenden, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Tracker-Zustand und Kommentar beim Beginnen und Beenden (#1266), ohne VCL
+/// und Open Tools API.
+/// - TAtlasTrackerSyncOptions: Einstellungen issues.syncState, .stateField,
+///   .assigneeField, .startState, .assignOnStart, .startComment, .endStates
+///   und .endComment; ForConnection setzt die Werte der Verbindung mit
+///   demselben Server darüber (Liste issues.connections, #1260).
+/// - Platzhalter der Kommentarvorlagen: {branch}, {commits} (Kurz-Hash und
+///   Betreff der Commits mit der Kennung, älteste zuerst), {pr} (Adresse des
+///   Pull Requests), {time} (erfasste Zeit, #1267), {closes} („Closes #n“,
+///   #2136) und {kennung}; "\n" in
+///   der Vorlage wird ein Zeilenumbruch (die Einstellung ist einzeilig).
+/// - StartChange bzw. EndChange bauen die Änderung (TAtlasTrackerWrite), die
+///   der Anbieter (IAtlasTrackerWriter) schreibt. Geschrieben wird nur nach
+///   „Beginnen“ bzw. dem Klick auf „Senden“ im Beenden-Dialog.
+/// - Unter einer Zustandsmaschine (#2122) gilt der Zustand als Wunschziel:
+///   FitStart ersetzt issues.startState durch den Übergang dorthin (oder
+///   lässt den Zustand, wenn keiner hinführt); EndTransition baut die
+///   Änderung beim Beenden mit dem gewählten Übergang.
+/// - Schließgrund beim Beenden (#2135, nur GitHub): WithClose setzt
+///   Abschluss, Original eines Duplikats und den Kommentar für den Ersatzweg;
+///   DefaultClose belegt nach dem Endzustand vor; Abandons heißt „nicht
+///   geplant“ oder „Duplikat“ (keine Zeitbuchung, Arbeitsstand vergessen).
+/// - LoadValues holt Zustände und Felder für die Klapplisten (bricht beim
+///   ersten Fehler ab); CommitsFor sucht die Commits mit der Kennung gegen
+///   issues.branchBase, sonst main bzw. master.</remarks>
+unit Atlas.IDE.Tracker.Issues.Workflow;
 
 interface
 
@@ -48,6 +49,7 @@ type
     PullRequest: string;
     /// <summary>Erfasste Zeit („1 h 25 min“, #1267); '' ohne.</summary>
     Time: string;
+    /// <summary>Platzhalter mit Issue AKey und Branch ABranch.</summary>
     class function Create(const AKey, ABranch: string): TAtlasTrackerPlaceholders; static;
   end;
 

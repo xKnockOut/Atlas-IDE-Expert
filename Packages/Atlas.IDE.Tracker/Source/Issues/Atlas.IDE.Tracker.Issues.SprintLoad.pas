@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.SprintLoad;
-
-// Abfrage des Bereichs „Sprint“ (#1277) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.SprintTile) ruft
-// nur noch Hintergrundarbeiter, Willkommensseite und Einstellungen:
-// - Eine Abfrage im Hintergrund: aktueller Sprint (gewähltes Board, ist es weg: das erste des Projekts),
-//   Arbeitstage und mit Vergleich die Vorsprints, abgeschlossene nur einmal (Zwischenspeicher), höchstens so
-//   lange, wie Zeit übrig ist.
-// - Stand der Kachel je Tracker: aus dem Zwischenspeicher, nach Antwort bzw. Fehler.
-// - Wann neu geladen wird.
+﻿/// <summary>Abfrage des Bereichs „Sprint“, ohne IDE prüfbar: Lauf im Hintergrund und Zeitpunkt der nächsten
+/// Abfrage.</summary>
+/// <remarks>
+/// Abfrage des Bereichs „Sprint“ (#1277) ohne IDE prüfbar (#1967); die IDE (Atlas.IDE.Tracker.Issues.SprintTile) ruft
+/// nur noch Hintergrundarbeiter, Willkommensseite und Einstellungen:
+/// - Eine Abfrage im Hintergrund: aktueller Sprint (gewähltes Board, ist es weg: das erste des Projekts),
+///   Arbeitstage und mit Vergleich die Vorsprints, abgeschlossene nur einmal (Zwischenspeicher), höchstens so
+///   lange, wie Zeit übrig ist.
+/// - Stand der Kachel je Tracker: aus dem Zwischenspeicher, nach Antwort bzw. Fehler.
+/// - Wann neu geladen wird.</remarks>
+unit Atlas.IDE.Tracker.Issues.SprintLoad;
 
 interface
 
@@ -70,9 +72,13 @@ type
     Compare: Boolean;
     Watch: TStopwatch;
     Outcome: TAtlasSprintResult;
+    /// <summary>Abfrage ausführen: aktuellen Sprint, Arbeitstage und auf Wunsch frühere Sprints laden.</summary>
     procedure Execute;
+    /// <summary>Board des aktuellen Sprints laden.</summary>
     function LoadCurrent: Boolean;
+    /// <summary>Arbeitstage des Trackers laden, wenn der Anbieter sie kennt.</summary>
     procedure LoadWorkDays;
+    /// <summary>Frühere Sprints für den Vergleich laden.</summary>
     procedure LoadPrevious;
   end;
 
@@ -94,6 +100,7 @@ type
     /// ist, die Vorsprints aber ohne Vergleich geladen wurden.</summary>
     class function Due(ALoadedTick, ANowMs: UInt64; ADueMinutes: Integer; ACompare, AWithPrevious: Boolean): Boolean;
       static;
+    /// <summary>Aktuelle Zeit in UTC.</summary>
     class function NowUtc: TDateTime; static;
   end;
 

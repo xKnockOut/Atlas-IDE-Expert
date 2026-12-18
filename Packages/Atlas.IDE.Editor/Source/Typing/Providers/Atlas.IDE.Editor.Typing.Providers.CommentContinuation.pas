@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Typing.Providers.CommentContinuation;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.CommentContinuation als IAtlasCommentContinuationRules für den
-// Editorteil bereit (#696); die Composition reicht sie beim Anmelden an
-// Atlas.IDE.Editor.Typing.Hosting.CommentContinuation.
+﻿/// <summary>Stellt die Rechnungen von „Kommentar beim Enter fortsetzen“ als IAtlasCommentContinuationRules
+/// bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Typing.CommentContinuation als IAtlasCommentContinuationRules für den
+/// Editorteil bereit (#696); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.Typing.Hosting.CommentContinuation.</remarks>
+unit Atlas.IDE.Editor.Typing.Providers.CommentContinuation;
 
 interface
 
@@ -13,6 +15,7 @@ uses
 type
   TAtlasCommentContinuationRules = class(TInterfacedObject, IAtlasCommentContinuationRules)
   public
+    /// <inheritdoc/>
     function OnEnter(const AText: string; ALine, ACharacter: Integer; const AOptions: TAtlasCommentOptions;
       out AEdit: TAtlasCommentEdit): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>

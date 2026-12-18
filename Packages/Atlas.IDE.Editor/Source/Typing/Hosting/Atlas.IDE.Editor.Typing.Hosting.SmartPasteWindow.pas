@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow;
-
-// Einfügen mit uses-Ergänzung (#515), Fensterteil (nur VCL): kleines, nicht
-// modales Fenster an der Einfügestelle.
-//   3 Units ergänzen: Data.DB, System.JSON, …
-//   › TList:  keine · System.Classes · System.Generics.Collections
-//   Übernehmen (Enter) · Verwerfen (Esc)
-// Mehrdeutige Bezeichner stehen je in einer Zeile; gewählt ist zuerst
-// „keine“. ↑/↓ wechseln die Zeile, ←/→ die Unit (die IDE-Seite leitet die
-// Tasten weiter, das Fenster bekommt nie den Fokus), ein Klick wählt direkt.
-// Die Überschrift zählt eindeutige und gewählte Units.
+﻿/// <summary>Einfügen mit uses-Ergänzung, Fensterteil (nur VCL): kleines, nicht modales Fenster an der
+/// Einfügestelle.</summary>
+/// <remarks>
+/// Einfügen mit uses-Ergänzung (#515), Fensterteil (nur VCL): kleines, nicht
+/// modales Fenster an der Einfügestelle.
+///   3 Units ergänzen: Data.DB, System.JSON, …
+///   › TList:  keine · System.Classes · System.Generics.Collections
+///   Übernehmen (Enter) · Verwerfen (Esc)
+/// Mehrdeutige Bezeichner stehen je in einer Zeile; gewählt ist zuerst
+/// „keine“. ↑/↓ wechseln die Zeile, ←/→ die Unit (die IDE-Seite leitet die
+/// Tasten weiter, das Fenster bekommt nie den Fokus), ein Klick wählt direkt.
+/// Die Überschrift zählt eindeutige und gewählte Units.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.SmartPasteWindow;
 
 interface
 
@@ -40,6 +42,7 @@ type
     function LayoutChoice(ADraw: Boolean; AIndex, AY, ATextHeight: Integer): Integer;
     /// <summary>Fußzeile „Übernehmen · Verwerfen“ bei AY; merkt beide Flächen und liefert das rechte Ende.</summary>
     function LayoutFooter(ADraw: Boolean; AY, ATextHeight: Integer): Integer;
+    /// <summary>Überschrift: wie viele bzw. welche Units ergänzt werden.</summary>
     function Title: string;
   protected
     function Layout(ADraw: Boolean): TSize; override;
@@ -58,11 +61,17 @@ type
     procedure Choose(ARow, AOption: Integer);
     /// <summary>Fläche der Wahl AOption (-1 = keine) in Zeile ARow; leer, wenn es sie nicht gibt.</summary>
     function OptionRect(ARow, AOption: Integer): TRect;
+    /// <summary>Schließt das Fenster und meldet OnAccept.</summary>
     procedure Accept;
+    /// <summary>Fläche des Links „Übernehmen“.</summary>
     function AcceptRect: TRect;
+    /// <summary>Gezeigte Analyse.</summary>
     property Analysis: TAtlasPasteAnalysis read FAnalysis;
+    /// <summary>Zeile mit Auswahl, auf der die Tastatur steht.</summary>
     property Row: Integer read FRow;
+    /// <summary>Überschrift des Fensters.</summary>
     property Caption: string read Title;
+    /// <summary>„Übernehmen“ wurde gewählt.</summary>
     property OnAccept: TProc read FOnAccept write FOnAccept;
     /// <summary>Wählt die Units und bildet die Namen der Überschrift; ohne bleibt die Überschrift leer.</summary>
     property Rules: IAtlasSmartPasteRules read FRules write FRules;

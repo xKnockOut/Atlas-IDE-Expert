@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Core.Problems.RuleActions;
-
-// Regel-Aktionen am Befund (#909, #1755) für Base: „Regel einstellen…“, „Für
-// diese Zeile unterdrücken“ und „Regel abschalten“ setzt das Modul Prüfregeln
-// über IAtlasRuleActions um, „Fehlalarm melden …“ (#2604) über
-// IAtlasFalseAlarmReporter (Atlas.IDE.Base.Foundation.Rules). Fenster
-// „Atlas-Prüfung“, Befund-Hover, Statusleiste und Serverfenster rufen nur diese
-// Unit; sie fragt bei jedem Aufruf die laufenden Module (Regel 3: das Modul
-// kann inzwischen fort sein). Ohne Modul geschieht nichts, Available ist dann
-// False und die Einträge fehlen. Nur im Hauptthread verwenden.
+﻿/// <summary>Regel-Aktionen am Befund für Base: einstellen, unterdrücken, abschalten und Fehlalarm melden.</summary>
+/// <remarks>
+/// Regel-Aktionen am Befund (#909, #1755) für Base: „Regel einstellen…“, „Für
+/// diese Zeile unterdrücken“ und „Regel abschalten“ setzt das Modul Prüfregeln
+/// über IAtlasRuleActions um, „Fehlalarm melden …“ (#2604) über
+/// IAtlasFalseAlarmReporter (Atlas.IDE.Base.Foundation.Rules). Fenster
+/// „Atlas-Prüfung“, Befund-Hover, Statusleiste und Serverfenster rufen nur diese
+/// Unit; sie fragt bei jedem Aufruf die laufenden Module (Regel 3: das Modul
+/// kann inzwischen fort sein). Ohne Modul geschieht nichts, Available ist dann
+/// False und die Einträge fehlen. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Core.Problems.RuleActions;
 
 interface
 
@@ -20,8 +21,11 @@ type
   public
     /// <summary>Ein laufendes Modul bietet die Aktionen an.</summary>
     class function Available: Boolean; static;
+    /// <summary>Öffnet die Einstellungen der Regel ARule; ohne Modul nichts.</summary>
     class procedure Configure(const ARule: string); static;
+    /// <summary>Unterdrückt den Befund an der Stelle APlace für diese Zeile; ohne Modul nichts.</summary>
     class procedure Suppress(const APlace: TAtlasRuleFindingPlace); static;
+    /// <summary>Schaltet die Regel ARule ab; ohne Modul nichts.</summary>
     class procedure Disable(const ARule: string); static;
     /// <summary>Ein laufendes Modul bietet „Fehlalarm melden …“ an und die Funktion ist eingeschaltet.</summary>
     class function CanReportFalseAlarm: Boolean; static;

@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.BarParts;
-
-// Steuerelemente der Suchleiste (#877, #878, #893) und ihr Aufbau, reine VCL:
-// Such- bzw. Ersetzen-Feld mit Verlauf (TAtlasSearchCombo, #1243),
-// Hinweiszeile (TAtlasSearchInfoLine), Ereignisse für den Aufrufer
-// (TAtlasSearchBarEvents), die Steuerelemente selbst (TAtlasSearchBarParts)
-// und der Aufbau der Zeilen (TAtlasSearchBarBuilder). Was die Felder zeigen,
-// hält TAtlasSearchBarFields, die Leiste selbst ist TAtlasSearchBar.
-// Die Suchzeile besteht aus Gruppen (TAtlasSearchBarGroup, #3552), die als Ganzes umbrechen: Suchfeld mit ↑, ↓
-// und Zähler; Optionen als Umschalter (Aa, ab, Id, .*, Wert); Bereich mit Masken und Stufe; Knöpfe. Lage,
-// Trennstriche und Schließen setzt TAtlasSearchBarArrange (…Hosting.BarArrange); Beschriftungen gibt es nicht
-// mehr, die Felder tragen Hinweistexte.
+﻿/// <summary>Steuerelemente der Suchleiste, ihre Ereignisse und der Aufbau der Zeilen.</summary>
+/// <remarks>
+/// Steuerelemente der Suchleiste (#877, #878, #893) und ihr Aufbau, reine VCL:
+/// Such- bzw. Ersetzen-Feld mit Verlauf (TAtlasSearchCombo, #1243),
+/// Hinweiszeile (TAtlasSearchInfoLine), Ereignisse für den Aufrufer
+/// (TAtlasSearchBarEvents), die Steuerelemente selbst (TAtlasSearchBarParts)
+/// und der Aufbau der Zeilen (TAtlasSearchBarBuilder). Was die Felder zeigen,
+/// hält TAtlasSearchBarFields, die Leiste selbst ist TAtlasSearchBar.
+/// Die Suchzeile besteht aus Gruppen (TAtlasSearchBarGroup, #3552), die als Ganzes umbrechen: Suchfeld mit ↑, ↓
+/// und Zähler; Optionen als Umschalter (Aa, ab, Id, .*, Wert); Bereich mit Masken und Stufe; Knöpfe. Lage,
+/// Trennstriche und Schließen setzt TAtlasSearchBarArrange (…Hosting.BarArrange); Beschriftungen gibt es nicht
+/// mehr, die Felder tragen Hinweistexte.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.BarParts;
 
 interface
 
@@ -45,6 +46,7 @@ type
   public
     /// <summary>Breite der sichtbaren Elemente samt Rändern; 0 = nichts sichtbar.</summary>
     function ContentWidth: Integer;
+    /// <summary>Wird ausgelöst, nachdem die Gruppe ihre Elemente neu ausgerichtet hat.</summary>
     property OnRealigned: TNotifyEvent read FOnRealigned write FOnRealigned;
   end;
 
@@ -64,6 +66,7 @@ type
     Value: Boolean;
     /// <summary>search.regexSnippets (#2293): eigene Regex-Bausteine als JSON-Text; '' oder '[]' = keine.</summary>
     RegexSnippets: string;
+    /// <summary>Freigaben mit Ersetzen, Regex, Dateien und Masken; Schreibweise erhalten und Wert aus.</summary>
     class function Create(AReplace, ARegex, AMultiFile, AFileMasks: Boolean): TAtlasSearchBarFeatures; static;
   end;
 
@@ -73,6 +76,7 @@ type
   TAtlasSearchCombo = class(TComboBox)
   private
     FHistory: TAtlasSearchHistory;
+    /// <summary>Behält Tastenkürzel des Feldes, bevor das Formular sie als Menütaste auswertet.</summary>
     procedure CNKeyDown(var Message: TWMKeyDown); message CN_KEYDOWN;
   public
     /// <summary>Verlauf des Felds (gehört dem Aufrufer; nil = kein Verlauf).</summary>
@@ -100,17 +104,22 @@ type
   protected
     procedure Paint; override;
   public
+    /// <summary>Zeigt AText als Fehler des regulären Ausdrucks.</summary>
     procedure ShowError(const AText: string);
     /// <summary>Fehler mit fertigem Text (etwa eine ungültige Dateimaske), ohne den Rahmen „Ungültiger Ausdruck“.
     /// </summary>
     procedure ShowErrorText(const AText: string);
+    /// <summary>Entfernt einen angezeigten Fehler.</summary>
     procedure ClearError;
+    /// <summary>Zeigt die Vorschau der Ersetzung von ABefore nach AAfter.</summary>
     procedure ShowPreview(const ABefore, AAfter: string);
+    /// <summary>Entfernt die Vorschau der Ersetzung.</summary>
     procedure ClearPreview;
     /// <summary>Meldung ('' = keine); bei einem Fehler ohne Wirkung.</summary>
     procedure ShowNotice(const AText: string);
     /// <summary>Text der Zeile, wie er gezeichnet wird.</summary>
     function Content: string;
+    /// <summary>Zeigt die Zeile gerade einen Fehler?</summary>
     function IsError: Boolean;
     /// <summary>Gibt es etwas zu zeigen?</summary>
     function HasContent: Boolean;
@@ -183,18 +192,25 @@ type
   public
     /// <summary>Text, Optionen oder Bereich geändert.</summary>
     property OnQueryChanged: TProc read FOnQueryChanged write FOnQueryChanged;
+    /// <summary>Schritt zum vorigen oder nächsten Treffer.</summary>
     property OnStep: TAtlasSearchBarStep read FOnStep write FOnStep;
+    /// <summary>Treffer im Reiter „Atlas-Suche“ auflisten.</summary>
     property OnList: TProc read FOnList write FOnList;
     /// <summary>„Festhalten“ bzw. keys.searchKeepResults in der Leiste (#2292).</summary>
     property OnKeep: TProc read FOnKeep write FOnKeep;
     /// <summary>„Alle markieren“ bzw. keys.searchSelectAll in der Leiste (#2284).</summary>
     property OnSelectAll: TProc read FOnSelectAll write FOnSelectAll;
+    /// <summary>Leiste schließen.</summary>
     property OnClose: TProc read FOnClose write FOnClose;
     /// <summary>Ein Feld der Leiste hat den Fokus bekommen.</summary>
     property OnControlEnter: TProc<TWinControl> read FOnControlEnter write FOnControlEnter;
+    /// <summary>Den aktuellen Treffer ersetzen.</summary>
     property OnReplace: TProc read FOnReplace write FOnReplace;
+    /// <summary>Alle Treffer ersetzen.</summary>
     property OnReplaceAll: TProc read FOnReplaceAll write FOnReplaceAll;
+    /// <summary>Auswahl in einem Feld bestätigt.</summary>
     property OnChoose: TProc read FOnChoose write FOnChoose;
+    /// <summary>Abbruch mit Esc.</summary>
     property OnCancel: TProc read FOnCancel write FOnCancel;
     /// <summary>Ersetzen-Zeile auf- oder zugeklappt bzw. Ersatztext geändert.</summary>
     property OnReplaceShown: TProc read FOnReplaceShown write FOnReplaceShown;
@@ -256,13 +272,21 @@ type
     FParts: TAtlasSearchBarParts;
     FHandlers: TAtlasSearchBarHandlers;
     FScale: TFunc<Integer, Integer>;
+    /// <summary>Legt eine neue Zeile der Leiste an der Position ATop an.</summary>
     function AddRow(ATop: Integer): TPanel;
+    /// <summary>Hängt AControl mit der Breite AWidth rechts an die bisherigen Elemente der Zeile ARow.</summary>
     procedure Place(ARow: TPanel; AControl: TControl; AWidth: Integer);
+    /// <summary>Legt eine Beschriftung ACaption in der Zeile ARow an.</summary>
     function AddLabel(ARow: TPanel; const ACaption: string): TLabel;
+    /// <summary>Legt ein leeres Panel der Breite AWidth in der Zeile ARow an.</summary>
     function AddPanel(ARow: TPanel; AWidth: Integer): TPanel;
+    /// <summary>Legt eine Gruppe der Suchzeile an, die als Ganzes umbricht.</summary>
     function AddGroup(AKind: TAtlasSearchBarGroupKind): TAtlasSearchBarGroup;
+    /// <summary>Legt einen Umschalter mit Text ACaption und Tooltip AHint in der Zeile ARow an.</summary>
     function AddToggle(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId): TAtlasToggleButton;
+    /// <summary>Legt einen Knopf mit Text ACaption, Tooltip AHint und Breite AWidth in der Zeile ARow an.</summary>
     function AddButton(ARow: TPanel; const ACaption: string; AHint: TAtlasFindTextId; AWidth: Integer): TButton;
+    /// <summary>Legt ein Feld mit Verlauf und den Tasten des Suchfelds in AParent an.</summary>
     function AddCombo(AParent: TWinControl; AStyle: TComboBoxStyle): TAtlasSearchCombo;
     procedure BuildTextPart;
     procedure BuildMaskPart;

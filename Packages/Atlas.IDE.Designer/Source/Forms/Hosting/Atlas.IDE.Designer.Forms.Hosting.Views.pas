@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Views;
-
-// Eigene Knöpfe der Designer-Leiste für die größeren Designer-Funktionen
-// (#605 ff.), an einer Stelle für TAtlasIdeDesignerCommands; jede Funktion
-// hat einen eigenen Knopf und eine eigene Einstellung, damit sie nicht mit
-// dem Menü „Anordnen“ kollidiert:
-// - Abstände messen (#605, designer.measureDistances und
-//   designer.measureAltKey, TAtlasIdeDesignerMeasure): Schalter.
-// - Größe ausprobieren (#606, designer.resizePreview, TAtlasIdeResizePreview):
-//   Fenster mit der Probegröße.
-// - Skalierung und Texte (#607, designer.scalePreview, TAtlasIdeScalePreview):
-//   Fenster mit Skalierung, Bildschirm und langen Texten.
-// - Sprechende Namen (#608, designer.nameSuggest, TAtlasIdeNameSuggest):
-//   Dialog mit Vorschlägen für Standardnamen.
-// - Atlas-Struktur (#609, designer.structure, TAtlasIdeStructure):
-//   andockbares Fenster mit Baum, Gruppen und Verknüpfungen.
-// - Datenbindung (#610, designer.dataBindings, TAtlasIdeDataBindings):
-//   Brotkrumenleiste mit dem Datenkonstrukt der Auswahl unter dem Designer.
-// - In Frame auslagern (#611, designer.extractFrame, TAtlasIdeExtractFrame):
-//   Dialog mit Vorschau je Datei.
-// - Ereignis-Karte (#612, designer.eventMap, TAtlasIdeEventMap): andockbares
-//   Fenster mit allen Ereignissen des Formulars.
-// Die beiden andockbaren Fenster öffnet Present auch aus dem Hauptmenü
-// (Ansicht › Atlas › Designer, Atlas › Designer).
-// Nur im Hauptthread.
+﻿/// <summary>Eigene Knöpfe der Designer-Leiste für die größeren Designer-Funktionen.</summary>
+/// <remarks>
+/// Eigene Knöpfe der Designer-Leiste für die größeren Designer-Funktionen
+/// (#605 ff.), an einer Stelle für TAtlasIdeDesignerCommands; jede Funktion
+/// hat einen eigenen Knopf und eine eigene Einstellung, damit sie nicht mit
+/// dem Menü „Anordnen“ kollidiert:
+/// - Abstände messen (#605, designer.measureDistances und
+///   designer.measureAltKey, TAtlasIdeDesignerMeasure): Schalter.
+/// - Größe ausprobieren (#606, designer.resizePreview, TAtlasIdeResizePreview):
+///   Fenster mit der Probegröße.
+/// - Skalierung und Texte (#607, designer.scalePreview, TAtlasIdeScalePreview):
+///   Fenster mit Skalierung, Bildschirm und langen Texten.
+/// - Sprechende Namen (#608, designer.nameSuggest, TAtlasIdeNameSuggest):
+///   Dialog mit Vorschlägen für Standardnamen.
+/// - Atlas-Struktur (#609, designer.structure, TAtlasIdeStructure):
+///   andockbares Fenster mit Baum, Gruppen und Verknüpfungen.
+/// - Datenbindung (#610, designer.dataBindings, TAtlasIdeDataBindings):
+///   Brotkrumenleiste mit dem Datenkonstrukt der Auswahl unter dem Designer.
+/// - In Frame auslagern (#611, designer.extractFrame, TAtlasIdeExtractFrame):
+///   Dialog mit Vorschau je Datei.
+/// - Ereignis-Karte (#612, designer.eventMap, TAtlasIdeEventMap): andockbares
+///   Fenster mit allen Ereignissen des Formulars.
+/// Die beiden andockbaren Fenster öffnet Present auch aus dem Hauptmenü
+/// (Ansicht › Atlas › Designer, Atlas › Designer).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Views;
 
 interface
 
@@ -68,6 +69,7 @@ type
     function HideView(const AId: string): Boolean;
     /// <summary>Andockbares Fenster AId auf der Seite ASide andocken; False ohne solches Fenster.</summary>
     function DockView(const AId: string; ASide: TAtlasActivitySide): Boolean;
+    /// <summary>Übernimmt die Farben der IDE in alle Funktionen.</summary>
     procedure ApplyTheme;
   end;
 

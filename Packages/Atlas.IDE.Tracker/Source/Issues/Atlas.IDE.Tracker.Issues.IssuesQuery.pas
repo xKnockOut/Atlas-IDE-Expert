@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssuesQuery;
-
-// Abfrage von „Meine Issues“ beim Issue-Tracker (aus
-// Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455): nur mit welcomePage.issues, beim
-// Anzeigen, höchstens alle 10 Minuten, im Hintergrund mit 5 s; eine Abfrage
-// zur Zeit. Ohne Token kein Netzzugriff. Dazu die Schaltflächen der Kachel,
-// die neu abfragen: „Jetzt abfragen“, „Zugang hinterlegen“, Wahl der Abfrage
-// (#1262), „Abfragen bearbeiten …“ und „zuordnen …“ (#1261).
-// Bei „Alle Tracker-Projekte“ (#1928) kommen die Projekte nacheinander dran:
-// je Fetch das erste fällige; „Jetzt abfragen“ fragt jedes einmal.
-// Protokoll anonym: Anbieter, Anzahl bzw. Fehlerart.
+﻿/// <summary>Abfrage von „Meine Issues“ beim Issue-Tracker: beim Anzeigen, mit Abstand, im Hintergrund.</summary>
+/// <remarks>
+/// Abfrage von „Meine Issues“ beim Issue-Tracker (aus
+/// Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455): nur mit welcomePage.issues, beim
+/// Anzeigen, höchstens alle 10 Minuten, im Hintergrund mit 5 s; eine Abfrage
+/// zur Zeit. Ohne Token kein Netzzugriff. Dazu die Schaltflächen der Kachel,
+/// die neu abfragen: „Jetzt abfragen“, „Zugang hinterlegen“, Wahl der Abfrage
+/// (#1262), „Abfragen bearbeiten …“ und „zuordnen …“ (#1261).
+/// Bei „Alle Tracker-Projekte“ (#1928) kommen die Projekte nacheinander dran:
+/// je Fetch das erste fällige; „Jetzt abfragen“ fragt jedes einmal.
+/// Protokoll anonym: Anbieter, Anzahl bzw. Fehlerart.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssuesQuery;
 
 interface
 
@@ -47,13 +48,18 @@ type
     FForced: TArray<string>;
     /// <summary>Nächstes Projekt: zuerst die noch zu fragenden, sonst das erste fällige; False ohne.</summary>
     function NextProject(AForce: Boolean; out AProject: string; out AForced: Boolean): Boolean;
+    /// <summary>Abfrage vorbereiten; False, wenn aus, ohne Transport, ohne fälliges Projekt oder wenn eine
+    /// läuft.</summary>
     function Prepare(AForce: Boolean; out AJob: TAtlasIssuesFetchJob): Boolean;
+    /// <summary>Ergebnis der Abfrage übernehmen und die Kachel nachziehen.</summary>
     procedure Fetched(const AJob: TAtlasIssuesFetchJob);
     /// <summary>Fetch(False) über die Nachrichtenschleife, z. B. nach einer Abfrage.</summary>
     procedure QueueFetch;
+    /// <summary>Ergebnis im Hauptthread an AOwner übergeben.</summary>
     class procedure Deliver(const AKeep: IAtlasIdeIssuesActions; AOwner: TAtlasIdeIssuesQuery;
       const AJob: TAtlasIssuesFetchJob); static;
   public
+    /// <summary>Abfrage über Kontext und Dienste der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
       AStatus: TAtlasIdeIssuesStatus);
     destructor Destroy; override;
@@ -70,7 +76,9 @@ type
     procedure EnterCredentialsForActive;
     /// <summary>Abfrage AName für das Projekt merken (#1262) und gleich fragen.</summary>
     procedure SelectQuery(const AName: string);
+    /// <summary>Seite Issue-Tracker der Optionen öffnen.</summary>
     procedure EditQueries;
+    /// <summary>Dem Projekt einen Tracker zuordnen.</summary>
     procedure AssignProject;
   end;
 

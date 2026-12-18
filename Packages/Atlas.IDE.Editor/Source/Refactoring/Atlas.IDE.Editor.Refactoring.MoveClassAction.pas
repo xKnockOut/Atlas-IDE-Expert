@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Refactoring.MoveClassAction;
-
-// Code-Aktion „Klasse in eigene Unit verschieben …“ (#103 Teil B): Der Server
-// bietet sie als Client-Befehl atlas.moveClass mit URI, Position und dem
-// vorgeschlagenen Unit-Namen an. Atlas schickt die offenen Puffer, fragt den
-// Namen ab (Vorschlag: Klassenname ohne T), holt das WorkspaceEdit
-// (atlas.server.moveClass), zeigt die Vorschau wie beim Umbenennen mit den
-// Hinweisen des Servers, übernimmt erst nach Bestätigung und öffnet danach
-// die neue Unit. Abbrüche (Datei vorhanden, Zugriff auf implementation-lokale
-// Namen) meldet der Server als Fehler. Abschaltbar über refactoring.moveClass:
-// Dann bietet der Server die Aktion nicht an. Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „Klasse in eigene Unit verschieben …“: Unit-Namen abfragen und die Änderung
+/// übernehmen.</summary>
+/// <remarks>
+/// Code-Aktion „Klasse in eigene Unit verschieben …“ (#103 Teil B): Der Server
+/// bietet sie als Client-Befehl atlas.moveClass mit URI, Position und dem
+/// vorgeschlagenen Unit-Namen an. Atlas schickt die offenen Puffer, fragt den
+/// Namen ab (Vorschlag: Klassenname ohne T), holt das WorkspaceEdit
+/// (atlas.server.moveClass), zeigt die Vorschau wie beim Umbenennen mit den
+/// Hinweisen des Servers, übernimmt erst nach Bestätigung und öffnet danach
+/// die neue Unit. Abbrüche (Datei vorhanden, Zugriff auf implementation-lokale
+/// Namen) meldet der Server als Fehler. Abschaltbar über refactoring.moveClass:
+/// Dann bietet der Server die Aktion nicht an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.MoveClassAction;
 
 interface
 

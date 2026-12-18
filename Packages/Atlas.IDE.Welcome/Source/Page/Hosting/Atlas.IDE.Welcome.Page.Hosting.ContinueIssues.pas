@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.ContinueIssues;
-
-// Reiter „Issues“ des Bereichs „Weiterarbeiten“ (#2052), ohne Open Tools API:
-// je gespeichertem Arbeitsstand eines offenen Issues eine Zeile, neueste
-// zuerst, selbst gezeichnet:
-//   #1926  Arbeitskopien je Tracker-Projekt hinterlegen          [Fortsetzen]
-//          vor 2 Std. · 4 Reiter · zuletzt TAtlasIdeIssueStart.Branch (IssueStart.pas:212)
-//          Branch claude/project-thread-h0zerj
-// Ist der Zustand im Tracker unbekannt (ohne Netz), steht „Zustand unbekannt“
-// hinter dem Branch. Klick auf „Fortsetzen“ (bzw. Doppelklick auf die Zeile)
-// geht über die Nachrichtenschleife an die Quelle, weil sie den Bereich
-// daraufhin neu füllt. Daten und Aktion kommen über
-// IAtlasContinueIssuesSource aus der IDE-Schicht. Zeitangabe und Zahl der
-// Reiter teilt sich der Reiter „Zuletzt“ (Atlas.IDE.Welcome.Page.Hosting.Continue) mit
-// diesem Reiter.
+﻿/// <summary>Reiter „Issues“ des Bereichs „Weiterarbeiten“: je Arbeitsstand eines offenen Issues eine Zeile.</summary>
+/// <remarks>
+/// Reiter „Issues“ des Bereichs „Weiterarbeiten“ (#2052), ohne Open Tools API:
+/// je gespeichertem Arbeitsstand eines offenen Issues eine Zeile, neueste
+/// zuerst, selbst gezeichnet:
+///   #1926  Arbeitskopien je Tracker-Projekt hinterlegen          [Fortsetzen]
+///          vor 2 Std. · 4 Reiter · zuletzt TAtlasIdeIssueStart.Branch (IssueStart.pas:212)
+///          Branch claude/project-thread-h0zerj
+/// Ist der Zustand im Tracker unbekannt (ohne Netz), steht „Zustand unbekannt“
+/// hinter dem Branch. Klick auf „Fortsetzen“ (bzw. Doppelklick auf die Zeile)
+/// geht über die Nachrichtenschleife an die Quelle, weil sie den Bereich
+/// daraufhin neu füllt. Daten und Aktion kommen über
+/// IAtlasContinueIssuesSource aus der IDE-Schicht. Zeitangabe und Zahl der
+/// Reiter teilt sich der Reiter „Zuletzt“ (Atlas.IDE.Welcome.Page.Hosting.Continue) mit
+/// diesem Reiter.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.ContinueIssues;
 
 interface
 
@@ -68,9 +69,13 @@ type
     FNotice: string;
     FButtonRects: TArray<TRect>;
     FHintRow: Integer;
+    /// <summary>Zeichnet die Zeilen der Issues.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Maus über der Liste: Zeiger und Tooltip nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick auf „Fortsetzen“ setzt den Arbeitsstand der Zeile fort.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Doppelklick auf die Zeile setzt fort, sofern der erste Klick nicht schon den Knopf traf.</summary>
     procedure BoxDblClick(Sender: TObject);
   public
     /// <summary>Zeichnet mit Schrift und Skalierung von AFrame.</summary>
@@ -87,8 +92,11 @@ type
     procedure ResumeRow(ARow: Integer);
     /// <summary>Oberkante der Zeile ARow (Koordinaten der Zeichenfläche).</summary>
     function RowTop(ARow: Integer): Integer;
+    /// <summary>Quelle der Arbeitsstände je Issue.</summary>
     property Source: IAtlasContinueIssuesSource read FSource write FSource;
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TAtlasIssueWorkRows read FRows;
+    /// <summary>Hinweis unter den Zeilen; leer ohne.</summary>
     property Notice: string read FNotice;
   end;
 

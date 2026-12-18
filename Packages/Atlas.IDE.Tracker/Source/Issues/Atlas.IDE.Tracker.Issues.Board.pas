@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Tracker.Issues.Board;
-
-// Board des Issue-Trackers (#1272), ohne VCL und Open Tools API.
-// - Stand einer Abfrage (TAtlasBoardSnapshot): Boards zur Auswahl, das
-//   gezeigte Board mit seinen Spalten (Werte des Spaltenfeldes je Spalte, wie
-//   auf dem Board des Servers), Sprints, Karten und der eigene Anmeldename.
-// - Zuordnung Zustand → Spalte über die Werte der Spalten (ohne Groß- und
-//   Kleinschreibung); Karten ohne passende Spalte stehen unter -1.
-// - Filter „Nur meine“ und Suche (Kennung, Titel, Zuständig; lokal).
-// - Kürzel der Zuständigen ("Marco Bähring" → "MB"), Stufe der Priorität für
-//   den Farbbalken, wenn der Tracker keine Farbe liefert.
-// - Zwischenspeicher als JSON („Stand vom …“ ohne Netz): eine Datei je Tracker
-//   im Ordner der Issue-Vorschau; die Sprint-Kachel (#1277) legt mit eigenem
-//   Namen daneben ab.
-// - Für den Burndown (#1277) trägt jede Karte den Zeitpunkt der Erledigung und
-//   die Schätzung aus dem Schätzfeld des Boards (PointsField).
-// - Swimlanes wie auf dem Board des Servers (Swimlanes): jede Karte trägt den
-//   Wert des Swimlane-Feldes (Lane, LaneId); Zeilen bildet
-//   TAtlasBoardLanes.
-// Netz und Schreiben liegen beim Anbieter (IAtlasTrackerBoards); der Wechsel
-// des Zustands nutzt dessen Schreibweg (#1266).
+﻿/// <summary>Board des Issue-Trackers ohne VCL: Stand, Sichtbarkeit, Verschieben und Zwischenspeicher.</summary>
+/// <remarks>
+/// Board des Issue-Trackers (#1272), ohne VCL und Open Tools API.
+/// - Stand einer Abfrage (TAtlasBoardSnapshot): Boards zur Auswahl, das
+///   gezeigte Board mit seinen Spalten (Werte des Spaltenfeldes je Spalte, wie
+///   auf dem Board des Servers), Sprints, Karten und der eigene Anmeldename.
+/// - Zuordnung Zustand → Spalte über die Werte der Spalten (ohne Groß- und
+///   Kleinschreibung); Karten ohne passende Spalte stehen unter -1.
+/// - Filter „Nur meine“ und Suche (Kennung, Titel, Zuständig; lokal).
+/// - Kürzel der Zuständigen ("Marco Bähring" → "MB"), Stufe der Priorität für
+///   den Farbbalken, wenn der Tracker keine Farbe liefert.
+/// - Zwischenspeicher als JSON („Stand vom …“ ohne Netz): eine Datei je Tracker
+///   im Ordner der Issue-Vorschau; die Sprint-Kachel (#1277) legt mit eigenem
+///   Namen daneben ab.
+/// - Für den Burndown (#1277) trägt jede Karte den Zeitpunkt der Erledigung und
+///   die Schätzung aus dem Schätzfeld des Boards (PointsField).
+/// - Swimlanes wie auf dem Board des Servers (Swimlanes): jede Karte trägt den
+///   Wert des Swimlane-Feldes (Lane, LaneId); Zeilen bildet
+///   TAtlasBoardLanes.
+/// Netz und Schreiben liegen beim Anbieter (IAtlasTrackerBoards); der Wechsel
+/// des Zustands nutzt dessen Schreibweg (#1266).</remarks>
+unit Atlas.IDE.Tracker.Issues.Board;
 
 interface
 
@@ -49,8 +50,11 @@ type
     /// <summary>Sprint, der ANow (UTC) enthält; sonst der nächste künftige; sonst der letzte; -1 ohne Sprints.
     /// </summary>
     class function CurrentSprint(const ASprints: TArray<TAtlasBoardSprint>; ANow: TDateTime): Integer; static;
+    /// <summary>Schlüssel der Art AKind ('project', 'repository', sonst 'agile').</summary>
     class function KindKey(AKind: TAtlasBoardKind): string; static;
+    /// <summary>Art zum Schlüssel AKey (Umkehrung von KindKey).</summary>
     class function KindOf(const AKey: string): TAtlasBoardKind; static;
+    /// <summary>Stand ASnapshot als JSON für den Zwischenspeicher.</summary>
     class function ToJson(const ASnapshot: TAtlasBoardSnapshot): string; static;
     /// <summary>False bei ungültigem JSON oder anderer Version.</summary>
     class function FromJson(const AJson: string; out ASnapshot: TAtlasBoardSnapshot): Boolean; static;
@@ -64,19 +68,23 @@ type
     /// <summary>ASnapshot als letzten Stand von ATarget merken; Fehler beim Schreiben werden übergangen.</summary>
     class procedure Save(const AFolder: string; const ATarget: TAtlasTrackerTarget;
       const ASnapshot: TAtlasBoardSnapshot); overload; static;
+    /// <summary>ASnapshot als letzten Stand von ATarget unter dem Namen AName merken.</summary>
     class procedure Save(const AFolder: string; const ATarget: TAtlasTrackerTarget; const AName: string;
       const ASnapshot: TAtlasBoardSnapshot); overload; static;
     /// <summary>Letzter Stand von ATarget; False ohne (lesbare) Datei.</summary>
     class function Load(const AFolder: string; const ATarget: TAtlasTrackerTarget;
       out ASnapshot: TAtlasBoardSnapshot): Boolean; overload; static;
+    /// <summary>Letzter Stand von ATarget unter dem Namen AName; False ohne (lesbare) Datei.</summary>
     class function Load(const AFolder: string; const ATarget: TAtlasTrackerTarget; const AName: string;
       out ASnapshot: TAtlasBoardSnapshot): Boolean; overload; static;
     /// <summary>Text in AFile schreiben bzw. lesen, Fehler übergangen ('' bzw. False); für die Sprint-Kachel.
     /// </summary>
     class procedure WriteText(const AFile, AText: string); static;
+    /// <summary>Text aus AFile lesen; False bei fehlender, gesperrter oder kaputter Datei.</summary>
     class function ReadText(const AFile: string; out AText: string): Boolean; static;
     /// <summary>Zeit als ISO 8601 (UTC) bzw. zurück; '' bzw. 0 ohne.</summary>
     class function TimeText(AValue: TDateTime): string; static;
+    /// <summary>Zeit aus ISO 8601 (UTC); 0 bei leerem oder ungültigem Text.</summary>
     class function TimeValue(const AText: string): TDateTime; static;
   end;
 
@@ -100,9 +108,12 @@ type
   /// <summary>Regeln für das Fenster (IAtlasBoardRules) über TAtlasTrackerBoard und TAtlasBoardTransitions.</summary>
   TAtlasBoardRules = class(TInterfacedObject, IAtlasBoardRules)
   public
+    /// <inheritdoc/>
     function Visible(const ASnapshot: TAtlasBoardSnapshot; AOnlyMine: Boolean;
       const ASearch: string): TArray<Integer>;
+    /// <inheritdoc/>
     function CanMove(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
+    /// <inheritdoc/>
     function Allowed(const ASnapshot: TAtlasBoardSnapshot; ACard, AColumn: Integer): Boolean;
   end;
 

@@ -1,34 +1,35 @@
-﻿unit Atlas.IDE.Base.Core.Diagnostics.Timing;
-
-// Diagnosemodus (#479) in der IDE:
-// - Ein und aus über die Einstellung diagnosticMode.enabled (Seite Allgemein,
-//   Registry DiagnosticMode, Vorgabe aus), den Schnellschalter „Diagnosemodus“
-//   (#604, auch „Atlas: Diagnosemodus ein/aus“ in der Palette) oder das
-//   Tastenkürzel (Vorgabe Strg+Alt+Umschalt+D, änderbar auf der Seite
-//   „Tastenkonflikte“; Strg+Alt+Umschalt+A gehört den Schnellschaltern).
-//   Taste und Schalter schreiben dieselbe Einstellung wie die Optionsseite.
-// - An: TAtlasQueryTimings misst, das andockbare Fenster „Atlas-Diagnose“
-//   öffnet, eine gelbe Zeile „Diagnosemodus: an“ steht im Atlas-Statusfeld
-//   (#591; Klick öffnet das Fenster; die Zustandskachel #754 liest dieselbe
-//   Zeile), ein Zeitgeber zeichnet das Fenster bei neuem Stand neu (alle
-//   500 ms) und schreibt höchstens alle 30 s die letzten Diagnosedaten.
-//   Das Fenster öffnet erst, wenn kein Compile läuft (RunWhenIdle der Shell):
-//   Lädt die IDE das Plugin mitten in einem Gruppen-Build neu, stürzte sie
-//   sonst am nächsten Projekt ab.
-// - Aus: keine Messung, kein Zeitgeber, Fenster zu, keine Statuszeile; die
-//   letzten Diagnosedaten werden noch einmal geschrieben.
-// - Letzte Diagnosedaten (für „Problem melden“, #766): der Bericht ohne
-//   Dateinamen in %LOCALAPPDATA%\Atlas\Logs\Diagnose\atlas-diagnosemodus.txt.
-// - „Bericht kopieren“: Zeitwerte, Atlas- und IDE-Version, Einstellungen mit
-//   gekürzten Pfaden, kein Quelltext, Dateinamen nur mit Häkchen.
-// - Plugin-Zeiten: Mit dem Modus misst TAtlasIdePluginTimings
-//   auch Hauptthread je Funktion, Server, Hintergrund und Hänger (abschaltbar
-//   mit diagnosticMode.pluginTimings); Bericht und letzte Diagnosedaten
-//   enthalten dann den Abschnitt „Plugin-Zeiten“.
-// - „Auswerten“ unter den Hängern (#3636): wertet Protokolle und letzte
-//   Diagnosedaten im Hintergrund aus (TAtlasHangEvaluation) und zeigt die
-//   Hänger nach Ursache mit Urteil; ein- und ausgeblendet mit
-//   diagnostics.hangAnalysis.
+﻿/// <summary>Diagnosemodus in der IDE: Zeiten der Anfragen und des Plugins messen und im Fenster zeigen.</summary>
+/// <remarks>
+/// Diagnosemodus (#479) in der IDE:
+/// - Ein und aus über die Einstellung diagnosticMode.enabled (Seite Allgemein,
+///   Registry DiagnosticMode, Vorgabe aus), den Schnellschalter „Diagnosemodus“
+///   (#604, auch „Atlas: Diagnosemodus ein/aus“ in der Palette) oder das
+///   Tastenkürzel (Vorgabe Strg+Alt+Umschalt+D, änderbar auf der Seite
+///   „Tastenkonflikte“; Strg+Alt+Umschalt+A gehört den Schnellschaltern).
+///   Taste und Schalter schreiben dieselbe Einstellung wie die Optionsseite.
+/// - An: TAtlasQueryTimings misst, das andockbare Fenster „Atlas-Diagnose“
+///   öffnet, eine gelbe Zeile „Diagnosemodus: an“ steht im Atlas-Statusfeld
+///   (#591; Klick öffnet das Fenster; die Zustandskachel #754 liest dieselbe
+///   Zeile), ein Zeitgeber zeichnet das Fenster bei neuem Stand neu (alle
+///   500 ms) und schreibt höchstens alle 30 s die letzten Diagnosedaten.
+///   Das Fenster öffnet erst, wenn kein Compile läuft (RunWhenIdle der Shell):
+///   Lädt die IDE das Plugin mitten in einem Gruppen-Build neu, stürzte sie
+///   sonst am nächsten Projekt ab.
+/// - Aus: keine Messung, kein Zeitgeber, Fenster zu, keine Statuszeile; die
+///   letzten Diagnosedaten werden noch einmal geschrieben.
+/// - Letzte Diagnosedaten (für „Problem melden“, #766): der Bericht ohne
+///   Dateinamen in %LOCALAPPDATA%\Atlas\Logs\Diagnose\atlas-diagnosemodus.txt.
+/// - „Bericht kopieren“: Zeitwerte, Atlas- und IDE-Version, Einstellungen mit
+///   gekürzten Pfaden, kein Quelltext, Dateinamen nur mit Häkchen.
+/// - Plugin-Zeiten: Mit dem Modus misst TAtlasIdePluginTimings
+///   auch Hauptthread je Funktion, Server, Hintergrund und Hänger (abschaltbar
+///   mit diagnosticMode.pluginTimings); Bericht und letzte Diagnosedaten
+///   enthalten dann den Abschnitt „Plugin-Zeiten“.
+/// - „Auswerten“ unter den Hängern (#3636): wertet Protokolle und letzte
+///   Diagnosedaten im Hintergrund aus (TAtlasHangEvaluation) und zeigt die
+///   Hänger nach Ursache mit Urteil; ein- und ausgeblendet mit
+///   diagnostics.hangAnalysis.</remarks>
+unit Atlas.IDE.Base.Core.Diagnostics.Timing;
 
 interface
 
@@ -101,24 +102,37 @@ type
     FSavedVersion: Integer;
     FSavedAt: UInt64;
     FHang: TAtlasHangEvaluation;
+    /// <summary>Takt des Zeitgebers: frischt das sichtbare Fenster auf und sichert neue Daten in Abständen.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Ein neuer Rahmen des Fensters: verbindet Knöpfe und Kopieren und zeigt den Stand.</summary>
     procedure FrameCreated(AFrame: TAtlasDiagnosticsFrame);
     /// <summary>Knopf „Auswerten“ (#3636): Pakete aus Protokollen und letzten Diagnosedaten auswerten.</summary>
     procedure AnalyzeClick(Sender: TObject);
+    /// <summary>Zeigt im Fenster, ob die Hängeranalyse gerade läuft.</summary>
     procedure HangBusy(ABusy: Boolean);
     /// <summary>Einstellungen der Auswertung (Pfad von known-hangs.json neben dem Plugin).</summary>
     class function HangSetup: TAtlasHangSetup; static;
+    /// <summary>Füllt den Rahmen AFrame mit den aktuellen Zeiten; ohne AForce nur bei neuen Daten.</summary>
     procedure Refresh(AFrame: TAtlasDiagnosticsFrame; AForce: Boolean);
     /// <summary>Stand von Vervollständigung und Plugin-Zeiten; ändert sich mit jeder neuen Messung.</summary>
     class function DataVersion: Integer; static;
+    /// <summary>Kopiert den Bericht in die Zwischenablage, mit Dateinamen bei AFileNames, und meldet es im
+    /// Fenster.</summary>
     procedure CopyReport(AFileNames: Boolean);
+    /// <summary>Fügt die Zeile des Diagnosemodus ins Atlas-Statusfeld ein, falls noch nicht da.</summary>
     procedure AddStatusLine;
+    /// <summary>Entfernt die Zeile des Diagnosemodus aus dem Statusfeld.</summary>
     procedure RemoveStatusLine;
+    /// <summary>Speichert die Daten der Sitzung, wenn es neue gibt.</summary>
     procedure SaveLastData;
+    /// <summary>Rahmen des Fensters, falls angelegt; sonst nil.</summary>
     function ExistingFrame: TAtlasDiagnosticsFrame;
+    /// <summary>True, wenn das Fenster zu sehen ist.</summary>
     function WindowVisible: Boolean;
+    /// <summary>Blendet das Fenster aus.</summary>
     procedure HideWindow;
   public
+    /// <summary>Diagnosemodus mit dem Statusfeld ARegistry und dem Fenster des Gastgebers AHost.</summary>
     constructor Create(const ARegistry: IAtlasStatusRegistry; const AHost: TAtlasDiagnosticModeHost);
     destructor Destroy; override;
     /// <summary>Einstellung diagnosticMode.enabled übernehmen (nach jeder Änderung der Einstellungen).</summary>
@@ -129,6 +143,7 @@ type
     procedure ShowWindow;
     /// <summary>Befehl „Atlas: Diagnosefenster zeigen“ (schaltet bei Bedarf ein).</summary>
     class procedure RegisterCommands(const ARegistry: IAtlasCommandRegistry); static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in das Fenster.</summary>
     procedure ThemeChanged;
     /// <summary>Modus umschalten wie der Schnellschalter (Taste, Palette).</summary>
     class procedure Toggle; static;
@@ -139,6 +154,7 @@ type
     /// <summary>Schnellschalter mit dem Schlüssel umschalten (Ablage der Einstellungen); setzt die Shell, ohne
     /// Zuweisung schaltet Toggle nichts.</summary>
     class property OnSwitch: TProc<string> read FOnSwitch write FOnSwitch;
+    /// <summary>True, solange der Diagnosemodus an ist.</summary>
     property Active: Boolean read FActive;
   end;
 

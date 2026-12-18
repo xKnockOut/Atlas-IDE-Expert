@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.TestResults;
-
-// Vertrag der Kachel „Testergebnisse“ (#763, #1443): Zeilen, Fehlschläge und
-// Ansicht, die Atlas.IDE.Tracker.Issues.TestResults berechnet, die IDE-Seite liefert
-// und Atlas.IDE.Tracker.Issues.Hosting.TestResults zeichnet; dazu die Aktionen
-// der Kachel (IAtlasTestResultsActions, umgesetzt in der Shell).
+﻿/// <summary>Vertrag der Kachel „Testergebnisse“: Zeilen, Fehlschläge, Ansicht und Aktionen der Kachel.</summary>
+/// <remarks>
+/// Vertrag der Kachel „Testergebnisse“ (#763, #1443): Zeilen, Fehlschläge und
+/// Ansicht, die Atlas.IDE.Tracker.Issues.TestResults berechnet, die IDE-Seite liefert
+/// und Atlas.IDE.Tracker.Issues.Hosting.TestResults zeichnet; dazu die Aktionen
+/// der Kachel (IAtlasTestResultsActions, umgesetzt in der Shell).</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.TestResults;
 
 interface
 
@@ -68,7 +69,9 @@ type
     Rerun: TArray<string>;
     /// <summary>Die langsamsten Tests des lokalen Laufs der gewählten Zeile (#1772).</summary>
     Slowest: TArray<TAtlasProjectSlowTest>;
+    /// <summary>Gibt es keine Zeilen?</summary>
     function Empty: Boolean;
+    /// <summary>Gewählte Zeile in ARow; False ohne gültige Auswahl.</summary>
     function SelectedRow(out ARow: TAtlasTestRow): Boolean;
   end;
 
@@ -76,15 +79,19 @@ type
   /// Modul Tests), „Vergleichen“ (#1779), Seite des Builds. Umgesetzt in Atlas.IDE.Tracker.Shell.TestActions.
   /// Hauptthread.</summary>
   IAtlasTestResultsActions = interface
+    /// <summary>Test des Fehlschlags AItem im Editor öffnen.</summary>
     ['{C41F7A92-3E5D-4B08-9A6C-2D8E1B75F039}']
     procedure OpenTest(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
+    /// <summary>Die fehlgeschlagenen Tests ATests der Zeile ARow erneut ausführen.</summary>
     procedure RerunFailed(const ARow: TAtlasTestRow; const ATests: TArray<string>);
+    /// <summary>Test des Fehlschlags AItem im Debugger ausführen.</summary>
     procedure Debug(const ARow: TAtlasTestRow; const AItem: TAtlasTestFailureItem);
     /// <summary>„Vergleichen“ (#1779): Kennt das Modul Tests erwartet und erhalten des Fehlschlags AItem? Nur
     /// lokale Fehlschläge; False ohne Modul.</summary>
     function CanCompare(const AItem: TAtlasTestFailureItem): Boolean;
     /// <summary>Fenster „Erwartet und erhalten“ des Fehlschlags AItem über das Modul Tests.</summary>
     procedure Compare(const AItem: TAtlasTestFailureItem);
+    /// <summary>Testprojekt der Zeile ARow öffnen.</summary>
     procedure OpenProject(const ARow: TAtlasTestRow);
     /// <summary>Seite des Builds ANumber; nur Web-Adressen aus der eingetragenen Adresse.</summary>
     procedure OpenBuildPage(const AJob: TAtlasCiJob; ANumber: Integer);

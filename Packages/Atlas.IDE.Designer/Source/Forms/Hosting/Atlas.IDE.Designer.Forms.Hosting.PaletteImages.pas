@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.PaletteImages;
-
-// Symbole der Komponentenpalette als 16-px-Bildliste für die Atlas-Struktur
-// (#609) und die Brotkrumenleiste der Datenbindung (#610).
-// - Symbol einer Klasse: Bitmap-Ressource mit dem Klassennamen in Großbuchstaben
-//   im Package der Klasse oder in einem anderen geladenen Package (die VCL-
-//   Symbole liegen in den Entwurfszeit-Packages), sonst die des nächsten
-//   Vorfahren; verkleinert auf 16 px, je Klasse einmal geladen.
-// - Remember merkt sich die Klasse zum Namen; IndexOfName findet so das Symbol
-//   zu einem Klassennamen aus dem Kern (der nur Namen kennt).
-// Nur im Hauptthread.
+﻿/// <summary>Symbole der Komponentenpalette als Bildliste für die Atlas-Struktur und die Brotkrumenleiste der
+/// Datenbindung.</summary>
+/// <remarks>
+/// Symbole der Komponentenpalette als 16-px-Bildliste für die Atlas-Struktur
+/// (#609) und die Brotkrumenleiste der Datenbindung (#610).
+/// - Symbol einer Klasse: Bitmap-Ressource mit dem Klassennamen in Großbuchstaben
+///   im Package der Klasse oder in einem anderen geladenen Package (die VCL-
+///   Symbole liegen in den Entwurfszeit-Packages), sonst die des nächsten
+///   Vorfahren; verkleinert auf 16 px, je Klasse einmal geladen.
+/// - Remember merkt sich die Klasse zum Namen; IndexOfName findet so das Symbol
+///   zu einem Klassennamen aus dem Kern (der nur Namen kennt).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.PaletteImages;
 
 interface
 
@@ -27,6 +29,7 @@ type
     /// </summary>
     function PaintedIndex(const AClassName: string): Integer;
   public
+    /// <summary>Legt die leere Bildliste an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Klasse zum Namen merken (für IndexOfName).</summary>
@@ -37,6 +40,7 @@ type
     function IndexOf(AClass: TClass): Integer;
     /// <summary>Index des Symbols zu einem gemerkten Klassennamen; -1 ohne.</summary>
     function IndexOfName(const AClassName: string): Integer;
+    /// <summary>Bildliste der Symbole.</summary>
     property Images: TImageList read FImages;
   end;
 

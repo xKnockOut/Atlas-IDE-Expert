@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Hide.Hosting.Texts;
-
-// Oberflächentexte des Features Ausblenden (#628) auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Features Ausblenden auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Features Ausblenden (#628) auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Gemeinsame Texte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Editor.Hide.Hosting.Texts;
 
 interface
 
@@ -33,6 +34,7 @@ type
 
   TAtlasHideTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasHideTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasHideTextId; const AArgs: array of const): string; static;

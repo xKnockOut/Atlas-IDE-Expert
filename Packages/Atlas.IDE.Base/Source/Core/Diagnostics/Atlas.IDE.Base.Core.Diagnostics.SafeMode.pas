@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Base.Core.Diagnostics.SafeMode;
-
-// Abgesicherter Start (#722) in der IDE:
-// - Start: Marken früherer Sitzungen in %LOCALAPPDATA%\Atlas\Session prüfen
-//   (Prozess beendet oder Nummer neu vergeben = Absturz), Taste beim Laden
-//   (GetAsyncKeyState), Kommandozeile -AtlasSafeMode bzw. ATLAS_SAFE_MODE
-//   auswerten, entscheiden (TAtlasSafeMode.Decide) und die eigene Marke
-//   schreiben. Abgesichert bzw. minimal schaltet alle Schnellschalter (#604)
-//   für diese Sitzung aus; die Composition meldet danach nur an, was die
-//   Stufe erlaubt.
-// - Hinweis: nicht modal (TAtlasSafeModeNotice) mit Rückfrage bzw. Knöpfen,
-//   dazu eine gelbe Zeile „Abgesichert gestartet“ im Atlas-Statusfeld (#591),
-//   die den Hinweis wieder öffnet.
-// - Loaded: Ladezeit in die Marke (für „Details“ nach einem Absturz). Ein
-//   langsamer Start ist kein Absturz; was Atlas daran hatte,
-//   meldet die Composition mit den Startanteilen.
-// - RecordFailure: Fehler je Feature (#493) in die Marke.
-// - Stop (sauberes Entladen): Marke löschen, Absturzzähler zurücksetzen.
-// - ATLAS_NO_SESSION_MARKER=1 (Bau-IDE von Tools/Build-Ide.ps1): kein Sitzungsbuch, also
-//   keine Marke, keine Auswertung fremder Marken, Zustand unberührt
-//   (TAtlasSessionBook) und keine Taste beim Start; ATLAS_SAFE_MODE wirkt weiter.
+﻿/// <summary>Abgesicherter Start in der IDE: erkennt Abstürze und Startwünsche und startet dann nur mit wenigen
+/// Teilen.</summary>
+/// <remarks>
+/// Abgesicherter Start (#722) in der IDE:
+/// - Start: Marken früherer Sitzungen in %LOCALAPPDATA%\Atlas\Session prüfen
+///   (Prozess beendet oder Nummer neu vergeben = Absturz), Taste beim Laden
+///   (GetAsyncKeyState), Kommandozeile -AtlasSafeMode bzw. ATLAS_SAFE_MODE
+///   auswerten, entscheiden (TAtlasSafeMode.Decide) und die eigene Marke
+///   schreiben. Abgesichert bzw. minimal schaltet alle Schnellschalter (#604)
+///   für diese Sitzung aus; die Composition meldet danach nur an, was die
+///   Stufe erlaubt.
+/// - Hinweis: nicht modal (TAtlasSafeModeNotice) mit Rückfrage bzw. Knöpfen,
+///   dazu eine gelbe Zeile „Abgesichert gestartet“ im Atlas-Statusfeld (#591),
+///   die den Hinweis wieder öffnet.
+/// - Loaded: Ladezeit in die Marke (für „Details“ nach einem Absturz). Ein
+///   langsamer Start ist kein Absturz; was Atlas daran hatte,
+///   meldet die Composition mit den Startanteilen.
+/// - RecordFailure: Fehler je Feature (#493) in die Marke.
+/// - Stop (sauberes Entladen): Marke löschen, Absturzzähler zurücksetzen.
+/// - ATLAS_NO_SESSION_MARKER=1 (Bau-IDE von Tools/Build-Ide.ps1): kein Sitzungsbuch, also
+///   keine Marke, keine Auswertung fremder Marken, Zustand unberührt
+///   (TAtlasSessionBook) und keine Taste beim Start; ATLAS_SAFE_MODE wirkt weiter.</remarks>
+unit Atlas.IDE.Base.Core.Diagnostics.SafeMode;
 
 interface
 
@@ -83,8 +85,11 @@ type
     FOnExportLog: TProc;
     FOnBugReport: TProc;
     FSettings: TAtlasSafeModeSettings;
+    /// <summary>Schreibt die Marke dieser Sitzung; nach dem Start, Dateifehler stören die IDE nicht.</summary>
     procedure WriteMarker;
+    /// <summary>Zeigt die Zeile des abgesicherten Starts im Atlas-Statusfeld, falls noch nicht da.</summary>
     procedure ShowLine;
+    /// <summary>Entfernt die Zeile des abgesicherten Starts aus dem Statusfeld.</summary>
     procedure HideLine;
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -108,13 +113,19 @@ type
     procedure Leave;
     /// <summary>Hinweis (wieder) zeigen; im normalen Betrieb nichts.</summary>
     procedure ShowNotice;
+    /// <summary>Stufe des abgesicherten Starts für diese Sitzung.</summary>
     property Level: TAtlasSafeLevel read FLevel;
+    /// <summary>Entscheidung beim Start samt Grund.</summary>
     property Decision: TAtlasSafeDecision read FDecision;
+    /// <summary>Hinweis an den Benutzer zum abgesicherten Start.</summary>
     property Notice: TAtlasSafeModeNotice read FNotice;
+    /// <summary>Aufruf „Schalter zeigen“ aus dem Hinweis.</summary>
     property OnShowToggles: TProc read FOnShowToggles write FOnShowToggles;
+    /// <summary>Aufruf „Protokoll exportieren“ aus dem Hinweis.</summary>
     property OnExportLog: TProc read FOnExportLog write FOnExportLog;
     /// <summary>Fehlerbericht (#108); ohne Zuweisung kein Knopf.</summary>
     property OnBugReport: TProc read FOnBugReport write FOnBugReport;
+    /// <summary>Einstellungen, nach denen der Start entscheidet.</summary>
     property Settings: TAtlasSafeModeSettings read FSettings write FSettings;
   end;
 

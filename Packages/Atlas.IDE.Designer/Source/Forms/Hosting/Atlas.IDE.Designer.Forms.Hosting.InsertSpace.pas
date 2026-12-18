@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.InsertSpace;
-
-// Befehle „Platz einfügen …“ und „Platz entfernen …“ (#740) im Menü
-// „Anordnen“ in der IDE. Die Linie liegt an der Ober- (Zeilen) bzw. linken
-// Kante (Spalten) der Auswahl im Elternelement der ersten Auswahl; die neue
-// Lage rechnet TAtlasInsertSpace Ebene für Ebene:
-// - Wächst bzw. schrumpft der Parent, geht es eine Ebene höher weiter: Linie
-//   an seiner alten Unterkante, Betrag = sein Wachstum, bis zum Formular
-//   (ClientHeight bzw. ClientWidth). Füllt der Parent seinen Parent entlang
-//   der Achse (alClient, quer ausgerichtet), wächst gleich dieser.
-// - Erst wachsen die Parents, dann bekommen alle Steuerelemente ohne Align
-//   ihre Lage ausdrücklich: Anker hätten sie beim Wachsen sonst mitgezogen.
-// - Rückgängig: „Platz rückgängig“ setzt Lage und Größe aller
-//   Steuerelemente und des Formulars auf den Stand vor dem Befehl
-//   (TAtlasDesignerSnapshot).
-// Der Betrag rastet am Raster des Designers ein (Umgebungsoptionen
-// GridSizeX/GridSizeY, sonst cDefaultGrid). Nur im Hauptthread.
+﻿/// <summary>Befehle „Platz einfügen …“ und „Platz entfernen …“ im Menü „Anordnen“ in der IDE.</summary>
+/// <remarks>
+/// Befehle „Platz einfügen …“ und „Platz entfernen …“ (#740) im Menü
+/// „Anordnen“ in der IDE. Die Linie liegt an der Ober- (Zeilen) bzw. linken
+/// Kante (Spalten) der Auswahl im Elternelement der ersten Auswahl; die neue
+/// Lage rechnet TAtlasInsertSpace Ebene für Ebene:
+/// - Wächst bzw. schrumpft der Parent, geht es eine Ebene höher weiter: Linie
+///   an seiner alten Unterkante, Betrag = sein Wachstum, bis zum Formular
+///   (ClientHeight bzw. ClientWidth). Füllt der Parent seinen Parent entlang
+///   der Achse (alClient, quer ausgerichtet), wächst gleich dieser.
+/// - Erst wachsen die Parents, dann bekommen alle Steuerelemente ohne Align
+///   ihre Lage ausdrücklich: Anker hätten sie beim Wachsen sonst mitgezogen.
+/// - Rückgängig: „Platz rückgängig“ setzt Lage und Größe aller
+///   Steuerelemente und des Formulars auf den Stand vor dem Befehl
+///   (TAtlasDesignerSnapshot).
+/// Der Betrag rastet am Raster des Designers ein (Umgebungsoptionen
+/// GridSizeX/GridSizeY, sonst cDefaultGrid). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.InsertSpace;
 
 interface
 
@@ -37,7 +38,9 @@ type
     destructor Destroy; override;
     /// <summary>Dialog zeigen und Platz einfügen bzw. (ARemove) entfernen.</summary>
     procedure Execute(ARemove: Boolean);
+    /// <summary>Lässt sich der letzte Schritt rückgängig machen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Stellt die Lagen vor dem letzten Schritt wieder her.</summary>
     procedure Undo;
   end;
 

@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.EditorDrawing;
-
-// Zeichnungen der Editor-Funktionen als Teile der Feature-Tabelle von Base (#2935): Ausblenden am Element (#628),
-// Klammerpaare, Atlas-Spalte in der Zeilenleiste (#768), gleicher Text wie die Markierung (#709) und neu
-// zugewiesene Variablen (#712); dazu die Rekursionssymbole (#623) als Schicht der Rinne, Code-Aktionen am Befund
-// für das Fenster „Atlas-Prüfung“ und dessen Liste für „nächster Befund“ (#909). Base trägt die Teile hinter
-// seinen eigenen ein und startet sie nach Stufe und Einstellung; Composition.Editor meldet sie über den Scope des
-// Moduls an und ab.
+﻿/// <summary>Zeichnungen der Editor-Funktionen als Teile der Feature-Tabelle von Base.</summary>
+/// <remarks>
+/// Zeichnungen der Editor-Funktionen als Teile der Feature-Tabelle von Base (#2935): Ausblenden am Element (#628),
+/// Klammerpaare, Atlas-Spalte in der Zeilenleiste (#768), gleicher Text wie die Markierung (#709) und neu
+/// zugewiesene Variablen (#712); dazu die Rekursionssymbole (#623) als Schicht der Rinne, Code-Aktionen am Befund
+/// für das Fenster „Atlas-Prüfung“ und dessen Liste für „nächster Befund“ (#909). Base trägt die Teile hinter
+/// seinen eigenen ein und startet sie nach Stufe und Einstellung; Composition.Editor meldet sie über den Scope des
+/// Moduls an und ab.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.EditorDrawing;
 
 interface
 

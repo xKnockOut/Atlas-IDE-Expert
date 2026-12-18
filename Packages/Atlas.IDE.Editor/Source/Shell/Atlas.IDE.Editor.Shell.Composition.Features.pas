@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.Features;
-
-// Legt Hover-Tooltip (#442), Parameter-Hint (#436) und Inlay-Hints (#401) der Editor-Features an: die Fenster und
-// Editor-Anbindungen (Hosting) mit ihren Entscheidungen (Providers.Rules) und den Quellen aus dem Kern. Die
-// Editor-Features (Adapters.EditorFeatures) bekommen nur die Fabriken und halten von jedem Feature seine
-// Handgriffe (TAtlasEditorFeaturePart). Nur im Hauptthread.
+﻿/// <summary>Legt Hover-Tooltip, Parameter-Hint und Inlay-Hints mit ihren Fenstern, Regeln und Quellen an.</summary>
+/// <remarks>
+/// Legt Hover-Tooltip (#442), Parameter-Hint (#436) und Inlay-Hints (#401) der Editor-Features an: die Fenster und
+/// Editor-Anbindungen (Hosting) mit ihren Entscheidungen (Providers.Rules) und den Quellen aus dem Kern. Die
+/// Editor-Features (Adapters.EditorFeatures) bekommen nur die Fabriken und halten von jedem Feature seine
+/// Handgriffe (TAtlasEditorFeaturePart). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Shell.Composition.Features;
 
 interface
 

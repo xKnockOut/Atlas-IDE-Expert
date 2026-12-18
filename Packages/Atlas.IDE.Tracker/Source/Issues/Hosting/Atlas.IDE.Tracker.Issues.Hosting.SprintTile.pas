@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SprintTile;
-
-// Bereich „Sprint“ der Willkommensseite (#1277), ohne Open Tools
-// API. Selbst gezeichnet:
-//   Sprint 12 · 27.10.–07.11. · noch 4 Tage            (Klick: Board im Browser)
-//   ┌ MEINE OFFEN ┐ ┌ MEINE ERLEDIGT ┐ ┌ TEAM ÜBRIG ┐
-//   │ 3           │ │ 5              │ │ 21 Punkte  │
-//   erledigt 5 · Vorsprint 4 am selben Tag ▲1        Velocity ▂▅▇
-//   ╲ Ist (Linie), - - ideal (gestrichelt), Vorsprint blass, | heute
-//   Stand vom 28.10. 09:12 · nicht erreichbar
-// „meine offen“ und „meine erledigt“ filtern „Meine Issues“, „Team übrig“ und
-// das Diagramm öffnen das Fenster „Atlas-Board“ (#1272), der Titel das Board
-// im Browser. Tooltip über dem Diagramm mit den Werten des Tages. Farben aus
-// dem IDE-Thema (clHighlight, clGrayText, clWindowText). Daten kommen fertig
-// über IAtlasSprintSource aus der IDE-Schicht; hier wird nur gezeichnet.
-// Ohne Board bzw. Tracker: Hinweis „Kein Board für dieses Projekt –
-// zuordnen …“ als Link auf die Seite Issue-Tracker (#1261).
+﻿/// <summary>Bereich „Sprint“ der Willkommensseite, selbst gezeichnet, ohne Open Tools API.</summary>
+/// <remarks>
+/// Bereich „Sprint“ der Willkommensseite (#1277), ohne Open Tools
+/// API. Selbst gezeichnet:
+///   Sprint 12 · 27.10.–07.11. · noch 4 Tage            (Klick: Board im Browser)
+///   ┌ MEINE OFFEN ┐ ┌ MEINE ERLEDIGT ┐ ┌ TEAM ÜBRIG ┐
+///   │ 3           │ │ 5              │ │ 21 Punkte  │
+///   erledigt 5 · Vorsprint 4 am selben Tag ▲1        Velocity ▂▅▇
+///   ╲ Ist (Linie), - - ideal (gestrichelt), Vorsprint blass, | heute
+///   Stand vom 28.10. 09:12 · nicht erreichbar
+/// „meine offen“ und „meine erledigt“ filtern „Meine Issues“, „Team übrig“ und
+/// das Diagramm öffnen das Fenster „Atlas-Board“ (#1272), der Titel das Board
+/// im Browser. Tooltip über dem Diagramm mit den Werten des Tages. Farben aus
+/// dem IDE-Thema (clHighlight, clGrayText, clWindowText). Daten kommen fertig
+/// über IAtlasSprintSource aus der IDE-Schicht; hier wird nur gezeichnet.
+/// Ohne Board bzw. Tracker: Hinweis „Kein Board für dieses Projekt –
+/// zuordnen …“ als Link auf die Seite Issue-Tracker (#1261).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.SprintTile;
 
 interface
 
@@ -52,15 +53,25 @@ type
     FTile: TAtlasSprintTile;
     FHintKey: string;
     FContentHeight: Integer;
+    /// <summary>Quelle AValue setzen.</summary>
     procedure SetSource(const AValue: IAtlasSprintSource);
+    /// <summary>Kachel zeichnen.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Maus bewegt: Zeiger und Hinweis nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Linksklick an AX, AY ausführen.</summary>
     procedure BoxLeftClick(Sender: TObject; AX, AY: Integer);
+    /// <summary>Größe geändert: Höhe neu bestimmen.</summary>
     procedure BodyResize(Sender: TObject);
+    /// <summary>Höhe des Inhalts bei der Breite AWidth.</summary>
     function HeightFor(AWidth: Integer): Integer;
+    /// <summary>AAction später im Hauptthread ausführen, nicht im eigenen Mausereignis.</summary>
     class procedure Post(const AAction: TThreadProcedure); static;
+    /// <summary>Kennzahlen bis zur Breite AWidth zeichnen.</summary>
     procedure PaintNumbers(ACanvas: TCanvas; AWidth: Integer);
+    /// <summary>Verlauf des Sprints in ARect zeichnen.</summary>
     procedure PaintChart(ACanvas: TCanvas; const ARect: TRect);
+    /// <summary>Geschwindigkeit der früheren Sprints in ARect zeichnen.</summary>
     procedure PaintVelocity(ACanvas: TCanvas; const ARect: TRect);
   public
     constructor Create(AOwner: TComponent); override;
@@ -68,14 +79,19 @@ type
     procedure UpdateContent; override;
     /// <summary>Zeilen von oben: Kopf, Zahlen, Vergleich, Diagramm, Stand (Breite AWidth).</summary>
     function NumberRect(AIndex, AWidth: Integer): TRect;
+    /// <summary>Oberkante des Vergleichs.</summary>
     function CompareTop: Integer;
+    /// <summary>Fläche des Verlaufs bei der Breite AWidth.</summary>
     function ChartRect(AWidth: Integer): TRect;
+    /// <summary>Oberkante der Statuszeile bei der Breite AWidth.</summary>
     function StatusTop(AWidth: Integer): Integer;
+    /// <summary>Treffer an AX, AY.</summary>
     function HitTest(AX, AY: Integer): TAtlasSprintHitKind;
     /// <summary>Klick wie mit der Maus (auch für Tests).</summary>
     procedure ClickAt(AKind: TAtlasSprintHitKind);
     /// <summary>Tag des Diagramms unter X (0 … DayCount); -1 außerhalb.</summary>
     function DayAt(AX, AWidth: Integer): Integer;
+    /// <summary>Titel der Kachel.</summary>
     class function TitleText: string; static;
     /// <summary>„Sprint 12 · 27.10.–07.11. · noch 4 Tage“.</summary>
     class function HeadingText(const ATile: TAtlasSprintTile): string; static;
@@ -89,11 +105,15 @@ type
     class function NumberText(AValue: Double): string; static;
     /// <summary>Beschriftung und Wert der Zahl AIndex (0 meine offen, 1 meine erledigt, 2 Team übrig).</summary>
     class function NumberCaption(AIndex: Integer): string; static;
+    /// <summary>Wert der Kennzahl AIndex aus ATile.</summary>
     class function NumberValue(const ATile: TAtlasSprintTile; AIndex: Integer): string; static;
     /// <summary>Tooltip zum Tag ADay.</summary>
     class function DayHint(const ATile: TAtlasSprintTile; ADay: Integer): string; static;
+    /// <summary>Quelle der Kachel.</summary>
     property Source: IAtlasSprintSource read FSource write SetSource;
+    /// <summary>Gezeigter Stand.</summary>
     property Tile: TAtlasSprintTile read FTile;
+    /// <summary>Zeichenfläche.</summary>
     property PaintBox: TAtlasStyledCanvas read FBox;
   end;
 

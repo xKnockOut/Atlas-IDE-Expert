@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueLinkWrites;
-
-// Verknüpfungen im Fenster „Atlas-Issue“ (#1279, issues.preview.links): kann
-// der Anbieter schreiben (IAtlasTrackerLinkWriter), legen „Unteraufgabe
-// anlegen …“ und „Verknüpfen …“ nach dem Dialog im Hintergrund an
-// (Zeitgrenze WriteTimeoutMs), danach lädt das Fenster neu und meldet das
-// Ergebnis über dem Inhalt. CheckBlocked liest für „Beginnen“
-// (issues.warnBlocked) die Verknüpfungen frisch (BlockedTimeoutMs, ohne
-// Kommentare), ohne Netz aus dem Zwischenspeicher.
+﻿/// <summary>Verknüpfungen im Fenster „Atlas-Issue“ schreiben: „Unteraufgabe anlegen …“ und „Verknüpfen …“.</summary>
+/// <remarks>
+/// Verknüpfungen im Fenster „Atlas-Issue“ (#1279, issues.preview.links): kann
+/// der Anbieter schreiben (IAtlasTrackerLinkWriter), legen „Unteraufgabe
+/// anlegen …“ und „Verknüpfen …“ nach dem Dialog im Hintergrund an
+/// (Zeitgrenze WriteTimeoutMs), danach lädt das Fenster neu und meldet das
+/// Ergebnis über dem Inhalt. CheckBlocked liest für „Beginnen“
+/// (issues.warnBlocked) die Verknüpfungen frisch (BlockedTimeoutMs, ohne
+/// Kommentare), ohne Netz aus dem Zwischenspeicher.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueLinkWrites;
 
 interface
 
@@ -42,6 +43,7 @@ type
     /// <summary>Meldung nach Anlegen bzw. Verknüpfen, gezeigt mit dem frisch geladenen Stand.</summary>
     FNotice: string;
   public
+    /// <summary>Über den Kontext AContext; ARefresh lädt das Issue danach neu.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext; const ARefresh: TProc);
     destructor Destroy; override;
     /// <summary>„Unteraufgabe anlegen …“ für das gezeigte Issue.</summary>

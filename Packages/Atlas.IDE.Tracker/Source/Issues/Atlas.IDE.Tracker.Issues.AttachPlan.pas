@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.AttachPlan;
-
-// Entscheidungen von „An Issue anhängen …“ (#1276) ohne IDE prüfbar (#1967); die IDE
-// (Atlas.IDE.Tracker.Issues.IdeAttach) ruft nur noch Dialog, Hintergrund-Thread, Zwischenablage und Browser:
-// - ob es etwas zu senden gibt;
-// - welche Meldung nach dem Senden erscheint (abgebrochen still, Fehler mit bzw. ohne hochgeladene Dateien,
-//   GitHub über die Zwischenablage, hochgeladen mit bzw. ohne Kommentar, nur Kommentar);
-// - das anonyme Protokoll (Anbieter, Anzahl, Ergebnis, Fehlerart; nie Kennung, Adresse oder Inhalt).
+﻿/// <summary>Entscheidungen von „An Issue anhängen …“, ohne IDE prüfbar.</summary>
+/// <remarks>
+/// Entscheidungen von „An Issue anhängen …“ (#1276) ohne IDE prüfbar (#1967); die IDE
+/// (Atlas.IDE.Tracker.Issues.IdeAttach) ruft nur noch Dialog, Hintergrund-Thread, Zwischenablage und Browser:
+/// - ob es etwas zu senden gibt;
+/// - welche Meldung nach dem Senden erscheint (abgebrochen still, Fehler mit bzw. ohne hochgeladene Dateien,
+///   GitHub über die Zwischenablage, hochgeladen mit bzw. ohne Kommentar, nur Kommentar);
+/// - das anonyme Protokoll (Anbieter, Anzahl, Ergebnis, Fehlerart; nie Kennung, Adresse oder Inhalt).</remarks>
+unit Atlas.IDE.Tracker.Issues.AttachPlan;
 
 interface
 

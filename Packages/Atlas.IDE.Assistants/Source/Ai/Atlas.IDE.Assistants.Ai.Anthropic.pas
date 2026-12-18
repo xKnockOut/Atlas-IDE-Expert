@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Ai.Anthropic;
-
-// Anbieter Anthropic-API (#1922): POST https://api.anthropic.com/v1/messages
-// über IAtlasAiHttp, kein SDK. Der Schlüssel geht nur als Kopf x-api-key an
-// diese Adresse; ohne Schlüssel geht nichts hinaus.
-// - Anfrage: Modell aus assistants.model, max_tokens, Anweisungen als system,
-//   Aufgabe als eine Nachricht des Nutzers; ohne Streaming. Das Modell steht
-//   nur in den Einstellungen, nie hier.
-// - Antwort: alle Blöcke vom Typ text hintereinander; stop_reason refusal ist
-//   ein Fehler. Fehlerantworten ({"type":"error","error":{…}}) werden nach
-//   Status und Art eingeordnet (Schlüssel falsch, Modell fehlt, Grenze,
-//   überlastet); ihre Meldung landet gekürzt in Detail.
-// Reine Funktionen bis auf Complete (Transport im Hintergrund-Thread).
+﻿/// <summary>Anbieter Anthropic-API über IAtlasAiHttp, ohne SDK.</summary>
+/// <remarks>
+/// Anbieter Anthropic-API (#1922): POST https://api.anthropic.com/v1/messages
+/// über IAtlasAiHttp, kein SDK. Der Schlüssel geht nur als Kopf x-api-key an
+/// diese Adresse; ohne Schlüssel geht nichts hinaus.
+/// - Anfrage: Modell aus assistants.model, max_tokens, Anweisungen als system,
+///   Aufgabe als eine Nachricht des Nutzers; ohne Streaming. Das Modell steht
+///   nur in den Einstellungen, nie hier.
+/// - Antwort: alle Blöcke vom Typ text hintereinander; stop_reason refusal ist
+///   ein Fehler. Fehlerantworten ({"type":"error","error":{…}}) werden nach
+///   Status und Art eingeordnet (Schlüssel falsch, Modell fehlt, Grenze,
+///   überlastet); ihre Meldung landet gekürzt in Detail.
+/// Reine Funktionen bis auf Complete (Transport im Hintergrund-Thread).</remarks>
+unit Atlas.IDE.Assistants.Ai.Anthropic;
 
 interface
 
@@ -41,8 +42,11 @@ type
     FKeys: TAtlasAiKeyReader;
     FModel: string;
   public
+    /// <summary>Anbieter mit Transport AHttp, Zugriff auf den Schlüssel AKeys und Modell AModel.</summary>
     constructor Create(const AHttp: IAtlasAiHttp; const AKeys: TAtlasAiKeyReader; const AModel: string);
+    /// <inheritdoc/>
     function Id: string;
+    /// <inheritdoc/>
     function Complete(const APrompt: TAtlasAiPrompt): TAtlasAiAnswer;
   end;
 

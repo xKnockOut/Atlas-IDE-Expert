@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks;
-
-// Markierung und Hover der Issue-Kennungen im Editor (#1265), Teil von
-// Atlas.IDE.Tracker.Issues.Hosting.CodeLinks:
-// - TAtlasCodeLinkPainter unterstreicht die Kennungen einer gezeichneten Zeile
-//   gepunktet und liefert, wo sie stehen (TAtlasCodeLinkHit).
-// - TAtlasCodeLinkHover zeigt nach TAtlasCloseRules.cTooltipShowDelayMs die
-//   Kurzvorschau: Stand aus dem Zwischenspeicher der Vorschau (Peek), sonst
-//   „Wird geladen …“ und eine Kurzabfrage im Hintergrund (Lookup); ein nicht
-//   mehr frischer Stand (IAtlasIssueLookups.Fresh) wird dabei aufgefrischt.
-// Gesichert über TAtlasFeature.IssueLinks (#493). Nur im Hauptthread.
+﻿/// <summary>Markierung und Hover der Issue-Kennungen im Editor.</summary>
+/// <remarks>
+/// Markierung und Hover der Issue-Kennungen im Editor (#1265), Teil von
+/// Atlas.IDE.Tracker.Issues.Hosting.CodeLinks:
+/// - TAtlasCodeLinkPainter unterstreicht die Kennungen einer gezeichneten Zeile
+///   gepunktet und liefert, wo sie stehen (TAtlasCodeLinkHit).
+/// - TAtlasCodeLinkHover zeigt nach TAtlasCloseRules.cTooltipShowDelayMs die
+///   Kurzvorschau: Stand aus dem Zwischenspeicher der Vorschau (Peek), sonst
+///   „Wird geladen …“ und eine Kurzabfrage im Hintergrund (Lookup); ein nicht
+///   mehr frischer Stand (IAtlasIssueLookups.Fresh) wird dabei aufgefrischt.
+/// Gesichert über TAtlasFeature.IssueLinks (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks;
 
 interface
 
@@ -63,10 +64,14 @@ type
     FScreen: TRect;
     FTipKey: string;
     FTarget: TAtlasTrackerTarget;
+    /// <summary>Abfragen beim Tracker; nil ohne.</summary>
     function Lookups: IAtlasIssueLookups;
+    /// <summary>Tooltip zur Kennung unter der Maus zeigen.</summary>
     procedure ShowTip;
+    /// <summary>Tooltip der Kennung AKey mit Zustand AState und Einzelheiten ADetails füllen.</summary>
     procedure ShowState(const AKey: string; AState: TAtlasIssueTipState; const ADetails: TAtlasTrackerDetails;
       AError: TAtlasCiFetchError);
+    /// <summary>Antwort zur Kennung AKey übernehmen, solange der Tooltip sie noch zeigt.</summary>
     procedure LookedUp(const AKey: string; ASucceeded: Boolean; const ADetails: TAtlasTrackerDetails;
       AError: TAtlasCiFetchError);
   public
@@ -81,9 +86,11 @@ type
     /// <summary>Takt: Tooltip zeigen, wenn die Maus lange genug da ist, schließen, wenn sie weg ist.
     /// ATarget: Tracker des Stands.</summary>
     procedure Check(AShown: Boolean; const ATarget: TAtlasTrackerTarget);
+    /// <summary>Tooltip ausblenden.</summary>
     procedure Hide;
     /// <summary>Liegt APoint (Bildschirm) über dem offenen Tooltip?</summary>
     function Over(const APoint: TPoint): Boolean;
+    /// <summary>Steht die Maus über einer Kennung?</summary>
     property Hovering: Boolean read FOn;
   end;
 

@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ResizePreview;
-
-// Knopf „Größe ausprobieren“ der Designer-Leiste (#606) in der IDE: zeigt das
-// Formular des aktiven Designers im Fenster TAtlasFormPreviewWindow bei einer
-// Probegröße (Grundlage TAtlasIdePreviewTool).
-// - Minimum aus Constraints.MinWidth/MinHeight des Formulars (auf den Client
-//   umgerechnet), Schnellwerte aus designer.resizePreviewSizes, Nadeln und
-//   Align-Flächen nach designer.resizePreviewShowAnchors.
-// Nur im Hauptthread.
+﻿/// <summary>Knopf „Größe ausprobieren“ der Designer-Leiste in der IDE.</summary>
+/// <remarks>
+/// Knopf „Größe ausprobieren“ der Designer-Leiste (#606) in der IDE: zeigt das
+/// Formular des aktiven Designers im Fenster TAtlasFormPreviewWindow bei einer
+/// Probegröße (Grundlage TAtlasIdePreviewTool).
+/// - Minimum aus Constraints.MinWidth/MinHeight des Formulars (auf den Client
+///   umgerechnet), Schnellwerte aus designer.resizePreviewSizes, Nadeln und
+///   Align-Flächen nach designer.resizePreviewShowAnchors.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ResizePreview;
 
 interface
 

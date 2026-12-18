@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Hide.Providers.TeamFile;
-
-// IAtlasHideTeamFile über Atlas.IDE.Editor.Hide.TeamFile; die Composition des Features reicht die Instanz dem
-// Hosting.
+﻿/// <summary>IAtlasHideTeamFile über die Rechnung in Atlas.IDE.Editor.Hide.TeamFile.</summary>
+/// <remarks>
+/// IAtlasHideTeamFile über Atlas.IDE.Editor.Hide.TeamFile; die Composition des Features reicht die Instanz dem
+/// Hosting.</remarks>
+unit Atlas.IDE.Editor.Hide.Providers.TeamFile;
 
 interface
 
@@ -16,9 +17,12 @@ type
   public
     /// <summary>AProject ist die Teamdatei des aktiven Projekts.</summary>
     constructor Create(const AProject: TAtlasHideProjectFile);
+    /// <inheritdoc/>
     function Folder(out AFileName: string): string;
+    /// <inheritdoc/>
     function Add(const ASetting, APlaceFile, AAnchor: string; out AFileName: string;
       out AFailure: TAtlasHideTeamFileFailure; out AError: string): Boolean;
+    /// <inheritdoc/>
     function Remove(const AFileName, ASetting, APlaceFile, AAnchor: string): Boolean;
   end;
 

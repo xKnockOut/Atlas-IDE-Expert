@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.AttachSources;
-
-// Gruppe „Was anhängen?“ im Dialog „An Issue anhängen“ (#1276), reine VCL ohne Open Tools API:
-//   [x] Bildschirmfoto des laufenden Programms: [Fenster ▼] [Per Klick wählen] [Markieren …]
-//   [ ] Formular im Designer: Form1                                           [Markieren …]
-//   [ ] Logdatei: [C:\…\app.log ▼] […]   [x] nur die letzten Zeilen: [200]
-//   [ ] Debug-Notiz (Ort, Aufrufstapel, letzte Exception)
-//   [ ] Exception-Verlauf (3 Einträge)
-//   [ ] Dateien des Absturzfalls
-// - Hält Bildschirmfoto und Formularbild samt zwischengespeichertem PNG und
-//   sammelt die gewählten Quellen als Dateien (Collect). Jede Änderung meldet
-//   OnChanged; der Dialog baut daraufhin seine Liste neu.
-// - Bilder werden auf issues.attach.maxImageWidth verkleinert und als PNG
-//   angehängt; „Markieren …“ zeichnet Rahmen, Pfeile und Schwärzungen in das
-//   Bild selbst (TAtlasImageMarkupForm).
-// - Bildschirmfoto: Fenster des debuggten Prozesses (das Hauptfenster zuerst)
-//   oder per Klick gewählt; Fenster der IDE selbst gelten nicht. „Per Klick
-//   wählen“ holt das debuggte Programm dafür nach vorn
-//   (issues.attach.raiseProgram) und danach den Dialog zurück.
-// - Ein Pfad bei „Logdatei“ setzt den Haken davor.
+﻿/// <summary>Gruppe „Was anhängen?“ im Dialog „An Issue anhängen“, reine VCL ohne Open Tools API.</summary>
+/// <remarks>
+/// Gruppe „Was anhängen?“ im Dialog „An Issue anhängen“ (#1276), reine VCL ohne Open Tools API:
+///   [x] Bildschirmfoto des laufenden Programms: [Fenster ▼] [Per Klick wählen] [Markieren …]
+///   [ ] Formular im Designer: Form1                                           [Markieren …]
+///   [ ] Logdatei: [C:\…\app.log ▼] […]   [x] nur die letzten Zeilen: [200]
+///   [ ] Debug-Notiz (Ort, Aufrufstapel, letzte Exception)
+///   [ ] Exception-Verlauf (3 Einträge)
+///   [ ] Dateien des Absturzfalls
+/// - Hält Bildschirmfoto und Formularbild samt zwischengespeichertem PNG und
+///   sammelt die gewählten Quellen als Dateien (Collect). Jede Änderung meldet
+///   OnChanged; der Dialog baut daraufhin seine Liste neu.
+/// - Bilder werden auf issues.attach.maxImageWidth verkleinert und als PNG
+///   angehängt; „Markieren …“ zeichnet Rahmen, Pfeile und Schwärzungen in das
+///   Bild selbst (TAtlasImageMarkupForm).
+/// - Bildschirmfoto: Fenster des debuggten Prozesses (das Hauptfenster zuerst)
+///   oder per Klick gewählt; Fenster der IDE selbst gelten nicht. „Per Klick
+///   wählen“ holt das debuggte Programm dafür nach vorn
+///   (issues.attach.raiseProgram) und danach den Dialog zurück.
+/// - Ein Pfad bei „Logdatei“ setzt den Haken davor.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.AttachSources;
 
 interface
 
@@ -56,6 +57,7 @@ type
     LogLines: Integer;
     /// <summary>Ende einer Protokolldatei lesen; nil = keine lesbar.</summary>
     ReadLog: TAtlasAttachLogRead;
+    /// <summary>Leere Eingabe mit der vorgegebenen Höchstbreite der Bilder.</summary>
     class function Empty: TAtlasAttachSourcesInput; static;
   end;
 
@@ -101,21 +103,35 @@ type
     /// <summary>„Per Klick wählen“ hat das Programm nach vorn geholt: danach den Dialog zurückholen.</summary>
     FRaised: Boolean;
     FOnChanged: TNotifyEvent;
+    /// <summary>Zeilen für das Bildschirmfoto in AGroup ab ARow anlegen.</summary>
     procedure AddScreenshotRows(AGroup: TWinControl; var ARow: Integer);
+    /// <summary>Zeile für das Formular im Designer in AGroup ab ARow anlegen.</summary>
     procedure AddFormRow(AGroup: TWinControl; var ARow: Integer);
+    /// <summary>Zeilen für die Logdatei in AGroup ab ARow anlegen.</summary>
     procedure AddLogRows(AGroup: TWinControl; var ARow: Integer);
+    /// <summary>Zeile für den Bericht des Debuggers in AGroup ab ARow anlegen.</summary>
     procedure AddNoteRows(AGroup: TWinControl; var ARow: Integer);
+    /// <summary>Gewählte Bilder an AFiles anhängen.</summary>
     procedure AddImages(var AFiles: TAtlasAttachFiles);
+    /// <summary>Gewählte Texte an AFiles anhängen.</summary>
     procedure AddNotes(var AFiles: TAtlasAttachFiles);
+    /// <summary>Auswahl geändert: OnChanged melden.</summary>
     procedure Changed(Sender: TObject);
+    /// <summary>Pfad der Logdatei geändert: Haken setzen bzw. Änderung melden.</summary>
     procedure LogChanged(Sender: TObject);
+    /// <summary>Anderes Fenster gewählt: Bild davon aufnehmen.</summary>
     procedure WindowChanged(Sender: TObject);
+    /// <summary>Fenster per Klick wählen lassen.</summary>
     procedure PickClick(Sender: TObject);
+    /// <summary>Wahl per Klick beendet mit dem Fenster AWindow; Dialog wieder nach vorn holen.</summary>
     procedure Picked(AWindow: HWND);
+    /// <summary>Bild des per Klick gewählten Fensters AWindow übernehmen; Fenster der IDE zählen nicht.</summary>
     procedure PickedWindow(AWindow: HWND);
     /// <summary>„Markieren …“ beim Bildschirmfoto oder beim Formular.</summary>
     procedure MarkupClick(Sender: TObject);
+    /// <summary>Logdatei im Dateidialog wählen.</summary>
     procedure LogBrowseClick(Sender: TObject);
+    /// <summary>Bild des Fensters AWindow aufnehmen.</summary>
     procedure CaptureWindow(AWindow: HWND);
   public
     /// <summary>ADialog: Besitzer der Steuerelemente; ihn holt „Per Klick wählen“ nach dem Bild nach vorn. Das
@@ -135,7 +151,9 @@ type
     procedure SetScreenshot(ABitmap: TBitmap);
     /// <summary>Laufendes „Per Klick wählen“ beenden (Dialog schließt).</summary>
     procedure Cancel;
+    /// <summary>Steuerelemente der Gruppe.</summary>
     property Parts: TAtlasAttachSourceParts read FParts;
+    /// <summary>Meldet geänderte Auswahl.</summary>
     property OnChanged: TNotifyEvent read FOnChanged write FOnChanged;
   end;
 

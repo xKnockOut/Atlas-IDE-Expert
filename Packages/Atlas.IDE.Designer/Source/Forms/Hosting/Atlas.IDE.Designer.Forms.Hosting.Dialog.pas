@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Dialog;
-
-// Gemeinsames Gerüst der kleinen Dialoge des Designers, reine VCL. Erbt von
-// TAtlasDialog (Dialogschrift, Position, IDE-Thema samt Wechsel) und ergänzt
-// den Rahmen je Dialog, Zeilen als TFlowPanel (Höhe nach Inhalt) und den
-// skalierten Abstand. Die Dialoge erben davon statt dieselben Zeilen je
-// Dialog zu wiederholen.
+﻿/// <summary>Gemeinsames Gerüst der kleinen Dialoge des Designers, reine VCL.</summary>
+/// <remarks>
+/// Gemeinsames Gerüst der kleinen Dialoge des Designers, reine VCL. Erbt von
+/// TAtlasDialog (Dialogschrift, Position, IDE-Thema samt Wechsel) und ergänzt
+/// den Rahmen je Dialog, Zeilen als TFlowPanel (Höhe nach Inhalt) und den
+/// skalierten Abstand. Die Dialoge erben davon statt dieselben Zeilen je
+/// Dialog zu wiederholen.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Dialog;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Adapters.EditorKeys;
-
-// Tasten der Editorbefehle als IAtlasEditorKeyGroups für die Tastaturbindung in Base (#399, #2935). Die Shell reicht
-// das Eintragen der Gruppen (TAtlasEditingKeys, TAtlasNavigationKeys) als Methodenreferenz herein und meldet den
-// Adapter mit den Bearbeitungshilfen an und ab. Nur im Hauptthread.
+﻿/// <summary>Tasten der Editorbefehle als IAtlasEditorKeyGroups für die Tastaturbindung in Base.</summary>
+/// <remarks>
+/// Tasten der Editorbefehle als IAtlasEditorKeyGroups für die Tastaturbindung in Base (#399, #2935). Die Shell reicht
+/// das Eintragen der Gruppen (TAtlasEditingKeys, TAtlasNavigationKeys) als Methodenreferenz herein und meldet den
+/// Adapter mit den Bearbeitungshilfen an und ab. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Adapters.EditorKeys;
 
 interface
 
@@ -16,7 +17,9 @@ type
   private
     FAddKeys: TAtlasEditorKeysProc;
   public
+    /// <summary>Adapter über AAddKeys, das die Tasten einer Gruppe einträgt.</summary>
     constructor Create(const AAddKeys: TAtlasEditorKeysProc);
+    /// <inheritdoc/>
     procedure AddKeys(AGroup: TAtlasEditorKeyGroup; const AKeys: IAtlasEditorKeySink);
   end;
 

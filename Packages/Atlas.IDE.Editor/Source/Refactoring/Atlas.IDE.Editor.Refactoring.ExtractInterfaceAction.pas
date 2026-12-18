@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction;
-
-// Code-Aktion „Interface aus … herauslösen …“ (#664) auf der Kopfzeile einer
-// Klasse: Der Server bietet sie als Client-Befehl atlas.extractInterface
-// mit URI und Position an. Atlas schickt die offenen Puffer, holt die Kandidaten
-// (atlas.server.extractInterface.prepare), zeigt den Dialog „Mitglieder
-// herauslösen“ (Name, Ziel-Unit, Mitglieder), holt das WorkspaceEdit
-// (atlas.server.extractInterface), zeigt die Vorschau wie beim Umbenennen mit
-// den Hinweisen des Servers, übernimmt erst nach Bestätigung und öffnet danach
-// die Unit mit dem Interface. Abbrüche (Name vergeben, Kreisverweis, ungültige
-// Auswahl) meldet der Server als Fehler. Abschaltbar über
-// refactoring.extractInterface: Dann bietet der Server die Aktion nicht an.
-// Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „Interface aus … herauslösen …“: Kandidaten holen, Dialog zeigen und die Änderung
+/// übernehmen.</summary>
+/// <remarks>
+/// Code-Aktion „Interface aus … herauslösen …“ (#664) auf der Kopfzeile einer
+/// Klasse: Der Server bietet sie als Client-Befehl atlas.extractInterface
+/// mit URI und Position an. Atlas schickt die offenen Puffer, holt die Kandidaten
+/// (atlas.server.extractInterface.prepare), zeigt den Dialog „Mitglieder
+/// herauslösen“ (Name, Ziel-Unit, Mitglieder), holt das WorkspaceEdit
+/// (atlas.server.extractInterface), zeigt die Vorschau wie beim Umbenennen mit
+/// den Hinweisen des Servers, übernimmt erst nach Bestätigung und öffnet danach
+/// die Unit mit dem Interface. Abbrüche (Name vergeben, Kreisverweis, ungültige
+/// Auswahl) meldet der Server als Fehler. Abschaltbar über
+/// refactoring.extractInterface: Dann bietet der Server die Aktion nicht an.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ExtractInterfaceAction;
 
 interface
 

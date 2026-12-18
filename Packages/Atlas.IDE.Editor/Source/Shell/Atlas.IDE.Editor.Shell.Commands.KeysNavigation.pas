@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.KeysNavigation;
-
-// Tasten der Editorbefehle für Navigation und Fenster, Teil von
-// TAtlasIdeEditorKeys.Rebind (Atlas.IDE.Base.Commands.Hosting.Bindings, Beschreibung dort):
-// Schnell öffnen (#503), Navigationsverlauf (#504), Definition und Referenzen
-// einblenden (#505), Erzeugen-Menü (#719), Benachrichtigungen (#601), Sprung zum
-// Gegenstück (#635), Brotkrumenleiste (#590) und nächste/vorherige Änderung
-// (#507). Jede Gruppe nur, solange ihre Einstellung an ist; sonst bleibt die
-// Taste der IDE bzw. frei.
+﻿/// <summary>Tasten der Editorbefehle für Navigation und Fenster.</summary>
+/// <remarks>
+/// Tasten der Editorbefehle für Navigation und Fenster, Teil von
+/// TAtlasIdeEditorKeys.Rebind (Atlas.IDE.Base.Commands.Hosting.Bindings, Beschreibung dort):
+/// Schnell öffnen (#503), Navigationsverlauf (#504), Definition und Referenzen
+/// einblenden (#505), Erzeugen-Menü (#719), Benachrichtigungen (#601), Sprung zum
+/// Gegenstück (#635), Brotkrumenleiste (#590) und nächste/vorherige Änderung
+/// (#507). Jede Gruppe nur, solange ihre Einstellung an ist; sonst bleibt die
+/// Taste der IDE bzw. frei.</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.KeysNavigation;
 
 interface
 

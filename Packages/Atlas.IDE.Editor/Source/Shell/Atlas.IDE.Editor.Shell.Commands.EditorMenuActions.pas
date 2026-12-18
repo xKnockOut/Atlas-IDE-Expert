@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.EditorMenuActions;
-
-// Was die Editorbefehle im Hauptmenü „Atlas“ ausführen (#399, #2935): Code-Aktionen, Auswahl, Typdefinition,
-// qualifizierter Name, Methodenwechsel, Testunit, Erzeugen (#719), Formatieren (#43), Methodenreihenfolge (#660),
-// Regionen (#1814) und Blöcke (#2795) falten, die Abschnittssprünge der Editorleiste (#1101) und das
-// Gliederungsfenster (#537). Jeder Befehl meldet
-// sich vorher bei den Tastenkürzel-Tipps (#600) als Aufruf per Menü. Das Menü baut Base; es erreicht die Befehle über
-// IAtlasEditorMenu (Atlas.IDE.Editor.Adapters.EditorMenu).
+﻿/// <summary>Was die Editorbefehle im Hauptmenü „Atlas“ ausführen.</summary>
+/// <remarks>
+/// Was die Editorbefehle im Hauptmenü „Atlas“ ausführen (#399, #2935): Code-Aktionen, Auswahl, Typdefinition,
+/// qualifizierter Name, Methodenwechsel, Testunit, Erzeugen (#719), Formatieren (#43), Methodenreihenfolge (#660),
+/// Regionen (#1814) und Blöcke (#2795) falten, die Abschnittssprünge der Editorleiste (#1101) und das
+/// Gliederungsfenster (#537). Jeder Befehl meldet
+/// sich vorher bei den Tastenkürzel-Tipps (#600) als Aufruf per Menü. Das Menü baut Base; es erreicht die Befehle über
+/// IAtlasEditorMenu (Atlas.IDE.Editor.Adapters.EditorMenu).</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.EditorMenuActions;
 
 interface
 

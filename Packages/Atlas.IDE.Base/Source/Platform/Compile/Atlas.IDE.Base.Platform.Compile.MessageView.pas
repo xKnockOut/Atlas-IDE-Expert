@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Base.Platform.Compile.MessageView;
-
-// Compilermeldungen aus dem Meldungsfenster der IDE lesen (#528). Die Open
-// Tools API kann Meldungen nur hinzufügen, nicht lesen.
-//
-// Weg (in RAD Studio 13 erprobt): Der Reiter „Build“ ist
-// ein selbst gezeichneter Virtual Tree (TMessageViewForm › MessageTreeView0,
-// Klasse TBetterHintWindowVirtualDrawTree) ohne Text-Eigenschaft. Über RTTI
-// sind GetFirst/GetNext/GetNodeData erreichbar; hinter den Knotendaten liegen
-// Objekte der IDE. Meldungen des Compilers sind TCompilerMsgLine-Nachfahren
-// (TToolCompilerMessageLine) mit den Eigenschaften Kind (msgError, msgWarning,
-// msgHint, msgInfo …), Message ("E2003 …"), FileName, Line und Column.
-// Ohne Zwischenablage, ohne Fenster nach vorn zu holen, im Hauptthread.
-// Ausweichwege, falls eine IDE-Version das ändert: „Alles auswählen“ +
-// „Kopieren“ über die Zwischenablage oder der Reiter
-// „Ausgabe“ bei ausführlicher Compilerausgabe. Ist der Baum nicht lesbar,
-// meldet Read das mit Grund; Atlas arbeitet dann ohne Compilermeldungen.
+﻿/// <summary>Compilermeldungen aus dem Meldungsfenster der IDE lesen.</summary>
+/// <remarks>
+/// Compilermeldungen aus dem Meldungsfenster der IDE lesen (#528). Die Open
+/// Tools API kann Meldungen nur hinzufügen, nicht lesen.
+///
+/// Weg (in RAD Studio 13 erprobt): Der Reiter „Build“ ist
+/// ein selbst gezeichneter Virtual Tree (TMessageViewForm › MessageTreeView0,
+/// Klasse TBetterHintWindowVirtualDrawTree) ohne Text-Eigenschaft. Über RTTI
+/// sind GetFirst/GetNext/GetNodeData erreichbar; hinter den Knotendaten liegen
+/// Objekte der IDE. Meldungen des Compilers sind TCompilerMsgLine-Nachfahren
+/// (TToolCompilerMessageLine) mit den Eigenschaften Kind (msgError, msgWarning,
+/// msgHint, msgInfo …), Message ("E2003 …"), FileName, Line und Column.
+/// Ohne Zwischenablage, ohne Fenster nach vorn zu holen, im Hauptthread.
+/// Ausweichwege, falls eine IDE-Version das ändert: „Alles auswählen“ +
+/// „Kopieren“ über die Zwischenablage oder der Reiter
+/// „Ausgabe“ bei ausführlicher Compilerausgabe. Ist der Baum nicht lesbar,
+/// meldet Read das mit Grund; Atlas arbeitet dann ohne Compilermeldungen.</remarks>
+unit Atlas.IDE.Base.Platform.Compile.MessageView;
 
 interface
 
@@ -42,6 +43,7 @@ type
     FPending: Boolean;
     FProject: TAtlasCompileProject;
     FSucceeded: Boolean;
+    /// <summary>Merkt das Lesen nach dem Lauf vor, einmal je Lauf; ASucceeded ist das Ergebnis.</summary>
     procedure ReadSoon(ASucceeded: Boolean);
   public
     /// <summary>AOnMessages im Hauptthread, nachdem die IDE die Meldungen eingetragen hat.</summary>

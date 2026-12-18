@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Welcome.Page.Search;
-
-// Suchfeld der Willkommensseite (#760), Teil ohne VCL und Open Tools API:
-// Kandidaten aus vier Gruppen (Projekte, Dateien, Symbole, Befehle) werden
-// unscharf bewertet, je Gruppe sortiert und auf höchstens vier Treffer
-// begrenzt. Die Bewertung ist die der Vervollständigung (#409, #229: genauer
-// Name, Anfang, Wortanfänge, Teilstring, Teilfolge) mit Tippfehler-Toleranz
-// (#485), die hier auch ab jedem Wortanfang greift: „Wlecome“ trifft
-// „Atlas.IDE.Expert.WelcomePage.pas“. Befehle passen zusätzlich über ihre
-// Kennung („wel“ → „Atlas-Layout anwenden“ über Atlas.WelcomeApply).
-// Symbole kommen vom Server, der schon unscharf gefiltert hat; sie behalten
-// dessen Reihenfolge. Läuft kein Server, zeigt die Gruppe statt Treffern
-// einen Hinweis.
-// RecentProjects liest die Liste „Closed Projects“ der IDE: Werte File_0,
-// File_1 … mit Text wie „TProject,C:\Pfad\Projekt.dproj,…“; gezählt wird
-// nach der Nummer im Namen.
+﻿/// <summary>Suchfeld der Willkommensseite: unscharfe Bewertung von Projekten, Dateien, Symbolen und Befehlen.</summary>
+/// <remarks>
+/// Suchfeld der Willkommensseite (#760), Teil ohne VCL und Open Tools API:
+/// Kandidaten aus vier Gruppen (Projekte, Dateien, Symbole, Befehle) werden
+/// unscharf bewertet, je Gruppe sortiert und auf höchstens vier Treffer
+/// begrenzt. Die Bewertung ist die der Vervollständigung (#409, #229: genauer
+/// Name, Anfang, Wortanfänge, Teilstring, Teilfolge) mit Tippfehler-Toleranz
+/// (#485), die hier auch ab jedem Wortanfang greift: „Wlecome“ trifft
+/// „Atlas.IDE.Expert.WelcomePage.pas“. Befehle passen zusätzlich über ihre
+/// Kennung („wel“ → „Atlas-Layout anwenden“ über Atlas.WelcomeApply).
+/// Symbole kommen vom Server, der schon unscharf gefiltert hat; sie behalten
+/// dessen Reihenfolge. Läuft kein Server, zeigt die Gruppe statt Treffern
+/// einen Hinweis.
+/// RecentProjects liest die Liste „Closed Projects“ der IDE: Werte File_0,
+/// File_1 … mit Text wie „TProject,C:\Pfad\Projekt.dproj,…“; gezählt wird
+/// nach der Nummer im Namen.</remarks>
+unit Atlas.IDE.Welcome.Page.Search;
 
 interface
 

@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Search;
-
-// Fenster „Komponenten suchen“ (#1442) für das Formular im Designer, im Stil
-// von „Units suchen“ (#777): Akzentrahmen, runde Ecken, Farben aus
-// TAtlasColors. Zwei Arten (editor.designerBar.searchStyle):
-// - Groß (Vorgabe): nicht modal, verschieb- und vergrößerbar.
-//     Kopf:     Suchfeld, rechts Hierarchie / Klasse / Flach.
-//     Chips:    Art (Alle, Steuerelemente, Nichtvisuelle, Container) und
-//               Suche in (Name, Caption, Klasse).
-//     Liste:    selbst gezeichnet, zwei Zeilen je Komponente (Name mit
-//               Treffer und Caption; Klasse und Elternelement), Gruppenköpfe
-//               mit Trefferzahl.
-//     Vorschau: Lage im Formular als kleine Karte mit hervorgehobener
-//               Komponente, Position und Größe, Eigenschaften, Ereignisse (F4).
-//     Aktionen: Im Designer auswählen (Enter), Zur Auswahl hinzufügen
-//               (Strg+Enter, #539; das Fenster bleibt offen), Zum Ereignis
-//               (Umschalt+Enter), Name kopieren; Fußzeile mit Tasten und
-//               „n von m“.
-// - Klein wie Strg+P: nur Suchfeld und einzeilige, flache Liste; schließt,
-//   sobald es den Fokus verliert.
-// Was die Aktionen in der IDE tun, entscheidet Atlas.IDE.Designer.Forms.Hosting.Bar
-// (OnAction); Name kopieren erledigt das Fenster selbst.
-// Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten, runden Ecken und
-// Akzentrand (Rounded); bei einem Wechsel des IDE-Themas holt das offene
-// Fenster die Farben neu (ColorsChanged). Gezeichnet wird alles selbst, der
-// VCL-Stil bleibt außen vor (StyleElements leer). Größer ziehen geht an den
-// Rändern über WM_NCHITTEST.
+﻿/// <summary>Fenster „Komponenten suchen“ für das Formular im Designer.</summary>
+/// <remarks>
+/// Fenster „Komponenten suchen“ (#1442) für das Formular im Designer, im Stil
+/// von „Units suchen“ (#777): Akzentrahmen, runde Ecken, Farben aus
+/// TAtlasColors. Zwei Arten (editor.designerBar.searchStyle):
+/// - Groß (Vorgabe): nicht modal, verschieb- und vergrößerbar.
+///     Kopf:     Suchfeld, rechts Hierarchie / Klasse / Flach.
+///     Chips:    Art (Alle, Steuerelemente, Nichtvisuelle, Container) und
+///               Suche in (Name, Caption, Klasse).
+///     Liste:    selbst gezeichnet, zwei Zeilen je Komponente (Name mit
+///               Treffer und Caption; Klasse und Elternelement), Gruppenköpfe
+///               mit Trefferzahl.
+///     Vorschau: Lage im Formular als kleine Karte mit hervorgehobener
+///               Komponente, Position und Größe, Eigenschaften, Ereignisse (F4).
+///     Aktionen: Im Designer auswählen (Enter), Zur Auswahl hinzufügen
+///               (Strg+Enter, #539; das Fenster bleibt offen), Zum Ereignis
+///               (Umschalt+Enter), Name kopieren; Fußzeile mit Tasten und
+///               „n von m“.
+/// - Klein wie Strg+P: nur Suchfeld und einzeilige, flache Liste; schließt,
+///   sobald es den Fokus verliert.
+/// Was die Aktionen in der IDE tun, entscheidet Atlas.IDE.Designer.Forms.Hosting.Bar
+/// (OnAction); Name kopieren erledigt das Fenster selbst.
+/// Basis ist TAtlasPopupForm: ohne Rahmen, mit Schatten, runden Ecken und
+/// Akzentrand (Rounded); bei einem Wechsel des IDE-Themas holt das offene
+/// Fenster die Farben neu (ColorsChanged). Gezeichnet wird alles selbst, der
+/// VCL-Stil bleibt außen vor (StyleElements leer). Größer ziehen geht an den
+/// Rändern über WM_NCHITTEST.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Search;
 
 interface
 
@@ -100,15 +101,24 @@ type
       RowTops: TArray<Integer>;
       Selected: Integer;
       Scroll: Integer;
+      /// <summary>Baut die Zeilen aus AItems und den Treffern neu auf.</summary>
       procedure Rebuild(const AItems: TArray<TAtlasDesignerItem>; const AFormName: string;
         const AMetrics: TMetrics);
+      /// <summary>Wählt den ersten Treffer.</summary>
       procedure SelectFirstItem;
+      /// <summary>Wählt die Komponente AName.</summary>
       procedure SelectName(const AItems: TArray<TAtlasDesignerItem>; const AName: string);
+      /// <summary>Index des gewählten Treffers in den Komponenten; -1 ohne.</summary>
       function SelectedItem: Integer;
+      /// <summary>Name der gewählten Komponente; '' ohne.</summary>
       function SelectedName(const AItems: TArray<TAtlasDesignerItem>): string;
+      /// <summary>Ist die Aktion AAction für den gewählten Treffer möglich?</summary>
       function ActionEnabled(const AItems: TArray<TAtlasDesignerItem>; AAction: TAtlasComponentSearchAction): Boolean;
+      /// <summary>Bewegt die Auswahl um ADelta Treffer, Köpfe übersprungen.</summary>
       procedure Move(ADelta: Integer);
+      /// <summary>Rollt so, dass die Auswahl im sichtbaren Bereich AVisible liegt.</summary>
       procedure Reveal(AVisible: Integer);
+      /// <summary>Rollt um ADelta, begrenzt auf die Liste.</summary>
       procedure ScrollBy(ADelta, AVisible: Integer);
     end;
     /// <summary>Rückrufe und Schließzustand.</summary>
@@ -127,37 +137,62 @@ type
       FAreas: TList<THitArea>;
       FListRect: TRect;
       FPreviewRect: TRect;
+      /// <summary>Zeichenfläche des Fensters.</summary>
       function Canvas: TCanvas;
+      /// <summary>AValue in der Skalierung des Fensters.</summary>
       function S(AValue: Integer): Integer;
+      /// <summary>Merkt eine Klickfläche ARect der Art AKind.</summary>
       procedure AddArea(AKind: THit; const ARect: TRect; AValue: Integer);
+      /// <summary>Zeichnet einen Umschalter ACaption an AX und rückt AX weiter.</summary>
       procedure DrawChip(var AX: Integer; AY: Integer; const ACaption: string; AOn: Boolean; AValue: Integer);
       function DrawGroupings: Integer;
+      /// <summary>Zeichnet den Kopf mit Suchfeld und Umschaltern.</summary>
       procedure DrawHeader;
+      /// <summary>Zeichnet die Umschalter der Suchfelder.</summary>
       procedure DrawChips;
+      /// <summary>Zeichnet die Liste der Treffer.</summary>
       procedure DrawList;
+      /// <summary>Zeichnet die Zeile ARow in ARect.</summary>
       procedure DrawRow(ARow: Integer; const ARect: TRect);
       procedure DrawCompactRow(const AItem: TAtlasDesignerItem; const APart: TRect);
       procedure DrawFullRow(const AItem: TAtlasDesignerItem; const ARect, APart: TRect);
+      /// <summary>Zeichnet AText mit hervorgehobenem Suchwort; Ergebnis: Breite.</summary>
       function DrawHighlighted(const AText: string; const ARect: TRect; ABase: TAtlasColor; AMatch: Boolean): Integer;
+      /// <summary>Zeichnet die Vorschau der gewählten Komponente.</summary>
       procedure DrawPreview;
+      /// <summary>Überschrift ACaption der Vorschau; rückt ATop weiter.</summary>
       procedure PreviewHead(const ACaption: string; const AArea: TRect; var ATop: Integer);
+      /// <summary>Zeile AText der Vorschau; rückt ATop weiter.</summary>
       procedure PreviewLine(const AText: string; AColor: TAtlasColor; const AArea: TRect; var ATop: Integer);
       procedure PreviewPlace(const AItem: TAtlasDesignerItem; const AArea: TRect; var ATop: Integer);
       procedure PreviewDetails(const AItem: TAtlasDesignerItem; const AArea: TRect; var ATop: Integer);
+      /// <summary>Karte des Formulars mit der Lage von AItem.</summary>
       procedure DrawMap(const AArea: TRect; const AItem: TAtlasDesignerItem);
+      /// <summary>Zeichnet die Aktionsknöpfe.</summary>
       procedure DrawActions;
+      /// <summary>Zeichnet die Fußzeile.</summary>
       procedure DrawFooter;
     public
+      /// <summary>Maler für das Fenster AWindow mit den Farben AColors.</summary>
       constructor Create(AWindow: TAtlasComponentSearchWindow; const AColors: TAtlasColors);
       destructor Destroy; override;
+      /// <summary>Setzt die Farben AColors.</summary>
       procedure SetColors(const AColors: TAtlasColors);
+      /// <summary>Maße der Bereiche in der Skalierung des Fensters.</summary>
       function Metrics: TMetrics;
+      /// <summary>Berechnet die Bereiche.</summary>
       procedure Layout;
+      /// <summary>Zeichnet das ganze Fenster.</summary>
       procedure Paint;
+      /// <summary>Klickfläche unter AX, AY in AArea; False ohne.</summary>
       function HitAt(AX, AY: Integer; out AArea: THitArea): Boolean;
+      /// <summary>Zeile unter AY; -1 außerhalb der Liste.</summary>
       function RowAt(AY: Integer): Integer;
+      /// <summary>Farben des Fensters.</summary>
       property Colors: TAtlasColors read FColors;
+      /// <summary>Bereich der Liste.</summary>
       property ListRect: TRect read FListRect;
+      /// <summary>Schrift der Oberfläche.</summary>
       property UIFont: TFont read FUIFont;
     end;
   private const
@@ -169,12 +204,18 @@ type
     FState: TState;
     FHooks: THooks;
     FPainter: TPainter;
+    /// <summary>Sucht neu und behält die Auswahl AKeep, wenn sie noch passt.</summary>
     procedure Refilter(const AKeep: string);
+    /// <summary>Rollt die Auswahl in den sichtbaren Bereich.</summary>
     procedure EnsureVisible;
     function EditKey(AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>Fenster geschlossen: freigeben und melden.</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    /// <summary>Fokus verloren: im kompakten Modus schließen.</summary>
     procedure FormDeactivate(Sender: TObject);
+    /// <summary>Ziehen am Kopf verschiebt das Fenster (nicht im kompakten Modus).</summary>
     procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+    /// <summary>Das Fenster will alle Tasten.</summary>
     procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
   protected
     /// <summary>Farben des neuen Themas an den Zeichner.</summary>
@@ -187,6 +228,7 @@ type
     procedure DblClick; override;
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
+    /// <summary>Suchfenster mit den Optionen AOptions über den Komponenten.</summary>
     constructor CreateSearch(AOwner: TComponent; const AOptions: TAtlasComponentSearchOptions;
       const AItems: TArray<TAtlasDesignerItem>; const AColors: TAtlasColors);
     destructor Destroy; override;
@@ -194,8 +236,11 @@ type
     procedure ShowOver(const AArea: TRect);
     /// <summary>Suchwort setzen wie getippt (Tests).</summary>
     procedure SetPattern(const APattern: string);
+    /// <summary>Setzt die Art AKind und sucht neu.</summary>
     procedure SetKind(AKind: TAtlasDesignerKind);
+    /// <summary>Setzt die Suchfelder AFields und sucht neu; leer wirkt nicht.</summary>
     procedure SetFields(AFields: TAtlasDesignerFields);
+    /// <summary>Setzt die Gruppierung AGrouping und baut die Zeilen neu.</summary>
     procedure SetGrouping(AGrouping: TAtlasDesignerGrouping);
     /// <summary>Gewählte Zeile um ADelta verschieben; Gruppenköpfe werden übersprungen.</summary>
     procedure MoveSelection(ADelta: Integer);
@@ -203,12 +248,19 @@ type
     procedure Run(AAction: TAtlasComponentSearchAction);
     /// <summary>Index der gewählten Komponente in den Einträgen; -1 ohne.</summary>
     function SelectedItem: Integer;
+    /// <summary>Zeilen der Liste.</summary>
     property Rows: TArray<TAtlasDesignerRow> read FState.Rows;
+    /// <summary>Treffer, beste zuerst.</summary>
     property Hits: TArray<Integer> read FState.Hits;
+    /// <summary>Gewählte Art.</summary>
     property Kind: TAtlasDesignerKind read FState.Kind;
+    /// <summary>Gewählte Suchfelder.</summary>
     property Fields: TAtlasDesignerFields read FState.Fields;
+    /// <summary>Gewählte Gruppierung.</summary>
     property Grouping: TAtlasDesignerGrouping read FState.Grouping;
+    /// <summary>Ist die Vorschau zu sehen?</summary>
     property PreviewVisible: Boolean read FState.PreviewVisible;
+    /// <summary>Aktion auf dem gewählten Treffer.</summary>
     property OnAction: TAtlasComponentSearchActionEvent read FHooks.OnAction write FHooks.OnAction;
     /// <summary>Nach dem Schließen; das Fenster gibt sich selbst frei.</summary>
     property OnClosed: TProc read FHooks.OnClosed write FHooks.OnClosed;

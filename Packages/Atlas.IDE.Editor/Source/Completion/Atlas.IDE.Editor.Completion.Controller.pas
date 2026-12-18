@@ -1,57 +1,59 @@
-﻿unit Atlas.IDE.Editor.Completion.Controller;
-
-// Ablauf der Vervollständigung ohne Fenster und ohne IDE (#410, #414): Start
-// fragt die Datenquelle (#408), eintreffende Einträge werden lokal nach dem
-// getippten Präfix gefiltert (#409) und an die Ansicht gegeben. Tasten
-// verschieben die Auswahl, Enter/Tab übernehmen, Esc schließt. Ohne Treffer
-// zeigt die Ansicht den leeren Zustand (#423), statt zu verschwinden.
-//
-// Alle öffentlichen Methoden laufen im Hauptthread. Einträge aus anderen
-// Threads stellt die Senke über TAtlasMainThread.Queue in den Hauptthread
-// (beim Entladen verworfen); was nach
-// Close, einem neuen Start oder dem Freigeben ankommt, wird verworfen.
-//
-// Gekürzte Listen (#431, LSP isIncomplete): Beim Weitertippen filtert Requery
-// sofort lokal und fragt im Hintergrund neu; die neue Liste ersetzt die alte,
-// sobald sie eintrifft, und die Auswahl bleibt auf demselben Eintrag.
-// Der Server liefert nur Namen, die zum Präfix der Anfrage passen (#616). Eine Liste gilt daher nur, solange
-// das getippte Wort mit diesem Präfix beginnt; kürzer oder anders (Rücktaste) heißt neu fragen (NeedsQuery).
-// Teilergebnisse (#616) kommen als mehrere AddItems: Das erste ersetzt bei Requery die Liste, die weiteren
-// hängen an.
-//
-// Rangfolge über TAtlasRanking: Lernzuschlag (#418, Usage), Gruppen geerbter
-// Member mit Überschriften (#419; Header in der Reihenfolge, die Auswahl
-// überspringt sie), Filter-Chips (#422).
-//
-// Favoriten (#458, Favorites): Eintreffende Einträge bekommen Favorite gesetzt; ToggleFavorite heftet den
-// Eintrag an einer Position an bzw. löst ihn, sortiert neu und lässt die Auswahl auf dem gewählten Eintrag.
-// Gespeichert wird vom Aufrufer (IDE-Schicht).
-//
-// Mengenmodus (#448, TAtlasCompletionSets): Toggle (Leertaste) hakt den gewählten Wert an oder ab, Accept
-// übernimmt die ganze Klammer. Hat niemand umgeschaltet, nimmt Enter den gewählten Wert dazu. Nach "[" geöffnet
-// (Trigger) und ohne Einträge schließt die Liste still, statt den leeren Zustand zu zeigen.
-//
-// Unbekannter Name (#471): Stehen nur Deklarationen in der Liste, ist nichts gewählt (Passive). Enter gehört dann
-// dem Editor und schließt die Liste, damit ein neuer Name nicht ungefragt deklariert wird; eine Pfeiltaste wählt
-// die erste Deklaration. Ebenso, wenn oben nur ein Hinweis „n Methoden von I fehlen“ (#466) steht und sonst nichts:
-// Der Hinweis wird nie vorgewählt, die Auswahl beginnt beim ersten Eintrag danach.
-//
-// Listenmodus (#497, TAtlasListMode): Mit All bzw. Rest bleiben beim Tippen auch die Einträge ohne Treffer
-// sichtbar, je nach ListScope nur in Mitgliederlisten nach "." oder überall. Steht kein Treffer oben, ist nichts
-// gewählt (wie bei #471): Enter gehört dem Editor, eine Pfeiltaste wählt den ersten Eintrag.
-//
-// Freigabe absichern (#489): Steht nur dieses Angebot in der Liste, schließt jedes getippte Zeichen sie.
-//
-// Hinweis bei unvollständigem Code (#457): Meldet die Quelle MarkSyntax, gibt der Controller den Hinweis an eine
-// Ansicht mit IAtlasCompletionSyntaxView, sofort und noch einmal beim Abschluss der Abfrage (ohne Meldung dann
-// „sicher“, damit ein alter Hinweis nach Requery verschwindet).
-//
-// Esc (#414): Nach dem Schließen mit Esc öffnet ein automatischer Start im selben Wort (Datei, Zeile,
-// Wortanfang) die Liste nicht wieder; Strg+Leer öffnet sie und hebt die Sperre auf.
-//
-// Diagnosemodus (#479): Ist TAtlasQueryTimings.Enabled, beginnt Start eine gemessene Abfrage (Kontext ab
-// AContext.Started, Art des Kontexts, nur der Dateiname), Refresh meldet die Dauer von Filtern und Sortieren
-// samt Anzahl der Einträge und die erste sichtbare Liste. Aus wird nichts gemessen.
+﻿/// <summary>Ablauf der Vervollständigung ohne Fenster und IDE: Anfrage, Filtern, Auswahl, Chips, Favoriten und
+/// Übernehmen.</summary>
+/// <remarks>
+/// Ablauf der Vervollständigung ohne Fenster und ohne IDE (#410, #414): Start
+/// fragt die Datenquelle (#408), eintreffende Einträge werden lokal nach dem
+/// getippten Präfix gefiltert (#409) und an die Ansicht gegeben. Tasten
+/// verschieben die Auswahl, Enter/Tab übernehmen, Esc schließt. Ohne Treffer
+/// zeigt die Ansicht den leeren Zustand (#423), statt zu verschwinden.
+///
+/// Alle öffentlichen Methoden laufen im Hauptthread. Einträge aus anderen
+/// Threads stellt die Senke über TAtlasMainThread.Queue in den Hauptthread
+/// (beim Entladen verworfen); was nach
+/// Close, einem neuen Start oder dem Freigeben ankommt, wird verworfen.
+///
+/// Gekürzte Listen (#431, LSP isIncomplete): Beim Weitertippen filtert Requery
+/// sofort lokal und fragt im Hintergrund neu; die neue Liste ersetzt die alte,
+/// sobald sie eintrifft, und die Auswahl bleibt auf demselben Eintrag.
+/// Der Server liefert nur Namen, die zum Präfix der Anfrage passen (#616). Eine Liste gilt daher nur, solange
+/// das getippte Wort mit diesem Präfix beginnt; kürzer oder anders (Rücktaste) heißt neu fragen (NeedsQuery).
+/// Teilergebnisse (#616) kommen als mehrere AddItems: Das erste ersetzt bei Requery die Liste, die weiteren
+/// hängen an.
+///
+/// Rangfolge über TAtlasRanking: Lernzuschlag (#418, Usage), Gruppen geerbter
+/// Member mit Überschriften (#419; Header in der Reihenfolge, die Auswahl
+/// überspringt sie), Filter-Chips (#422).
+///
+/// Favoriten (#458, Favorites): Eintreffende Einträge bekommen Favorite gesetzt; ToggleFavorite heftet den
+/// Eintrag an einer Position an bzw. löst ihn, sortiert neu und lässt die Auswahl auf dem gewählten Eintrag.
+/// Gespeichert wird vom Aufrufer (IDE-Schicht).
+///
+/// Mengenmodus (#448, TAtlasCompletionSets): Toggle (Leertaste) hakt den gewählten Wert an oder ab, Accept
+/// übernimmt die ganze Klammer. Hat niemand umgeschaltet, nimmt Enter den gewählten Wert dazu. Nach "[" geöffnet
+/// (Trigger) und ohne Einträge schließt die Liste still, statt den leeren Zustand zu zeigen.
+///
+/// Unbekannter Name (#471): Stehen nur Deklarationen in der Liste, ist nichts gewählt (Passive). Enter gehört dann
+/// dem Editor und schließt die Liste, damit ein neuer Name nicht ungefragt deklariert wird; eine Pfeiltaste wählt
+/// die erste Deklaration. Ebenso, wenn oben nur ein Hinweis „n Methoden von I fehlen“ (#466) steht und sonst nichts:
+/// Der Hinweis wird nie vorgewählt, die Auswahl beginnt beim ersten Eintrag danach.
+///
+/// Listenmodus (#497, TAtlasListMode): Mit All bzw. Rest bleiben beim Tippen auch die Einträge ohne Treffer
+/// sichtbar, je nach ListScope nur in Mitgliederlisten nach "." oder überall. Steht kein Treffer oben, ist nichts
+/// gewählt (wie bei #471): Enter gehört dem Editor, eine Pfeiltaste wählt den ersten Eintrag.
+///
+/// Freigabe absichern (#489): Steht nur dieses Angebot in der Liste, schließt jedes getippte Zeichen sie.
+///
+/// Hinweis bei unvollständigem Code (#457): Meldet die Quelle MarkSyntax, gibt der Controller den Hinweis an eine
+/// Ansicht mit IAtlasCompletionSyntaxView, sofort und noch einmal beim Abschluss der Abfrage (ohne Meldung dann
+/// „sicher“, damit ein alter Hinweis nach Requery verschwindet).
+///
+/// Esc (#414): Nach dem Schließen mit Esc öffnet ein automatischer Start im selben Wort (Datei, Zeile,
+/// Wortanfang) die Liste nicht wieder; Strg+Leer öffnet sie und hebt die Sperre auf.
+///
+/// Diagnosemodus (#479): Ist TAtlasQueryTimings.Enabled, beginnt Start eine gemessene Abfrage (Kontext ab
+/// AContext.Started, Art des Kontexts, nur der Dateiname), Refresh meldet die Dauer von Filtern und Sortieren
+/// samt Anzahl der Einträge und die erste sichtbare Liste. Aus wird nichts gemessen.</remarks>
+unit Atlas.IDE.Editor.Completion.Controller;
 
 interface
 
@@ -93,6 +95,7 @@ type
     function RankOptions(AChip: TAtlasChip; AMembers: Boolean;
       const AItems: TAtlasCompletionItems): TAtlasRankOptions;
   public
+    /// <summary>Aufruf beim Übernehmen eines Eintrags.</summary>
     property OnCommit: TAtlasCommitEvent read FOnCommit write FOnCommit;
     /// <summary>Enter auf einem nicht sichtbaren Mitglied mit Befehl (#2108): Statt einzusetzen schließt die
     /// Liste, der Aufrufer bietet die Aktionen des Befehls an (Sichtbarkeit anheben, Eigenschaft anlegen).
@@ -103,6 +106,7 @@ type
     /// <summary>Nach erwartetem Typ ordnen (#3233, #3248, TAtlasRankOptions.ExpectedTypeGroups); Vorgabe an.
     /// </summary>
     property ExpectedTypeGroups: Boolean read FExpectedTypeGroups write FExpectedTypeGroups;
+    /// <summary>Filter-Chips über der Liste zeigen (#422).</summary>
     property ChipsEnabled: Boolean read FChipsEnabled write FChipsEnabled;
     /// <summary>Einträge ohne Treffer zeigen (#497); Filter = nur Treffer.</summary>
     property ListMode: TAtlasListMode read FListMode write FListMode;
@@ -143,9 +147,13 @@ type
     FTrigger: string;
     /// <summary>Im Mengenmodus schon umgeschaltet.</summary>
     FToggled: Boolean;
+    /// <summary>Lesezugriff für Visible: Liste aktiv, mit Einträgen und Auswahl.</summary>
     function GetVisible: Boolean;
+    /// <summary>Wählt den ersten Eintrag mit dem Namen AName; sonst bleibt die Auswahl.</summary>
     procedure SelectByName(const AName: string);
   public
+    /// <summary>Gewählter Eintrag in AItem; False, wenn die Liste nicht sichtbar, passiv oder ohne Auswahl
+    /// ist.</summary>
     function SelectedItem(out AItem: TAtlasCompletionItem): Boolean;
     /// <summary>Ein Commit-Zeichen (#429) darf übernehmen: Liste offen und der gewählte Eintrag
     /// trifft das Präfix klar (genau, Anfang, Wortanfänge), nicht nur unscharf.</summary>
@@ -155,7 +163,9 @@ type
     function NeedsQuery(const APrefix: string): Boolean;
     /// <summary>Mengenmodus (#448): Kontrollkästchen statt einfacher Auswahl.</summary>
     function SetMode: Boolean;
+    /// <summary>Ist eine Vervollständigung gestartet und noch nicht geschlossen?</summary>
     property Active: Boolean read FActive;
+    /// <summary>Wartet die Liste noch auf Quellen?</summary>
     property Loading: Boolean read FLoading;
     /// <summary>Liste ist offen und hat Treffer.</summary>
     property Visible: Boolean read GetVisible;
@@ -168,9 +178,13 @@ type
     property Incomplete: Boolean read FIncomplete;
     /// <summary>Gezeigter Hinweis bei unvollständigem Code (#457); Trust Sure ohne.</summary>
     property Syntax: TAtlasSyntaxNotice read FSyntax;
+    /// <summary>Getippter Anfang des Worts, nach dem gefiltert wird.</summary>
     property Prefix: string read FPrefix;
+    /// <summary>Alle Einträge der Quellen, ungefiltert.</summary>
     property Items: TAtlasCompletionItems read FItems;
+    /// <summary>Indizes in Items in Anzeigereihenfolge; Überschriften als eigene Marken.</summary>
     property Order: TArray<Integer> read FOrder;
+    /// <summary>Position der Auswahl in Order; -1 ohne.</summary>
     property Selected: Integer read FSelected;
     /// <summary>Position des ersten Eintrags ohne Treffer in Order (#497); -1 ohne.</summary>
     property RestStart: Integer read FRestStart;
@@ -192,10 +206,15 @@ type
       FFlagRef: IInterface;
       FGeneration: Integer;
     public
+      /// <summary>Senke der Abfrage AGeneration für AController; AFlag sagt, ob der Ablauf noch lebt.</summary>
       constructor Create(AController: TAtlasCompletionController; AFlag: TAliveFlag; AGeneration: Integer);
+      /// <inheritdoc/>
       procedure AddItems(const AItems: TAtlasCompletionItems);
+      /// <inheritdoc/>
       procedure MarkIncomplete;
+      /// <inheritdoc/>
       procedure MarkSyntax(const ANotice: TAtlasSyntaxNotice);
+      /// <inheritdoc/>
       procedure Complete;
     end;
 
@@ -204,7 +223,9 @@ type
       FileName: string;
       Line: Integer;
       Start: Integer;
+      /// <summary>Stelle des Worts von AContext.</summary>
       class function At(const AContext: TAtlasContext): TWordPlace; static;
+      /// <summary>Liegt AContext im selben Wort (Datei, Zeile, Wortanfang)?</summary>
       function Matches(const AContext: TAtlasContext): Boolean;
     end;
   private
@@ -217,27 +238,45 @@ type
     FWord: TWordPlace;
     /// <summary>Mit Esc geschlossenes Wort; Line &lt; 0 ohne.</summary>
     FDismissed: TWordPlace;
+    /// <summary>Esc: merkt das Wort als geschlossen und schließt die Liste.</summary>
     procedure Dismiss;
+    /// <summary>Mengenmodus: schaltet das Häkchen des gewählten Eintrags um.</summary>
     procedure ToggleSelected;
+    /// <summary>Mengenmodus: übernimmt die angehakten Werte (ohne Häkchen den gewählten) als einen Eintrag.</summary>
     procedure CommitSet;
+    /// <summary>Zeigt die Chips mit den Treffern je Art oder blendet sie aus.</summary>
     procedure ShowChips;
+    /// <summary>Einträge der Abfrage AGeneration sind da: anhängen bzw. nach Requery ersetzen und neu
+    /// sortieren.</summary>
     procedure ItemsArrived(AGeneration: Integer; const AItems: TAtlasCompletionItems);
+    /// <summary>Die Abfrage AGeneration ist gekürzt; beim Weitertippen neu fragen.</summary>
     procedure IncompleteArrived(AGeneration: Integer);
+    /// <summary>Hinweis bei unvollständigem Code der Abfrage AGeneration merken und zeigen.</summary>
     procedure SyntaxArrived(AGeneration: Integer; const ANotice: TAtlasSyntaxNotice);
     /// <summary>FSyntax an eine Ansicht mit IAtlasCompletionSyntaxView.</summary>
     procedure ShowSyntax;
+    /// <summary>Fragt die Quelle für AContext mit einer neuen Senke an.</summary>
     procedure Query(const AContext: TAtlasContext);
+    /// <summary>Die Abfrage AGeneration ist fertig: Hinweis übernehmen, Ergebnis bzw. leeren Zustand zeigen.</summary>
     procedure Completed(AGeneration: Integer);
+    /// <summary>Filtert und sortiert die Einträge nach dem Präfix neu; AKeepSelection behält den gewählten
+    /// Eintrag.</summary>
     procedure Refresh(AKeepSelection: Boolean);
     /// <summary>Liste, Liste ohne Auswahl (Passive) oder leeren Zustand zeigen.</summary>
     procedure ShowResult;
+    /// <summary>Bewegt die Auswahl nach APosition und überspringt Überschriften in Richtung ADirection.</summary>
     procedure MoveSelection(APosition, ADirection: Integer); overload;
+    /// <summary>Bewegt die Auswahl nach APosition, Überschriften abwärts übersprungen.</summary>
     procedure MoveSelection(APosition: Integer); overload;
     /// <summary>Pfeile, Bild auf/ab, Pos1, Ende; False bei anderen Tasten.</summary>
     function MoveByKey(AKey: TAtlasNavigationKey; APage: Integer): Boolean;
+    /// <summary>Enter bzw. Tab: übernimmt den gewählten Eintrag; False bei passiver Liste (Taste gehört dem
+    /// Editor).</summary>
     function AcceptKey: Boolean;
+    /// <summary>Leertaste im Mengenmodus: schaltet das Häkchen um; False außerhalb des Mengenmodus.</summary>
     function ToggleKey: Boolean;
   public
+    /// <summary>Ablauf über die Quelle AProvider, gezeigt in AView.</summary>
     constructor Create(const AProvider: IAtlasCompletionProvider; const AView: IAtlasCompletionView);
     destructor Destroy; override;
     /// <summary>Neue Vervollständigung an AContext; schließt eine offene. Ein automatischer Start im mit Esc
@@ -249,11 +288,14 @@ type
     procedure UpdatePrefix(const APrefix: string);
     /// <summary>Wie UpdatePrefix, fragt aber zusätzlich neu an (gekürzte Liste, #431).</summary>
     procedure Requery(const AContext: TAtlasContext);
+    /// <summary>Schließt die Liste, bricht die Abfrage ab und blendet die Ansicht aus.</summary>
     procedure Close;
     /// <summary>True, wenn die Taste verbraucht wurde; nur bei sichtbarer Liste.</summary>
     function HandleKey(AKey: TAtlasNavigationKey): Boolean;
     /// <summary>Auswahl per Maus; APosition in der Anzeigereihenfolge.</summary>
     procedure Select(APosition: Integer);
+    /// <summary>Übernimmt den gewählten Eintrag (OnCommit); ein nicht sichtbares Mitglied geht an
+    /// OnInaccessible.</summary>
     procedure CommitSelected;
     /// <summary>Filter-Chip wählen (#422); gilt bis zum Schließen.</summary>
     procedure SelectChip(AChip: TAtlasChip);

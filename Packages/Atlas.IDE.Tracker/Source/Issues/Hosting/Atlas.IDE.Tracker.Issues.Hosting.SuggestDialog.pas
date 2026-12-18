@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog;
-
-// Dialog „Arbeitskopien vorschlagen“ (#1929), reine VCL:
-//   Arbeitskopien vorschlagen – YouTrack · KASSE
-//   Gefunden in … Häkchen setzen, dann „Übernehmen“.
-//   [x] D:\SVN\Kasse\trunk          svn  Arbeitskopie von Kasse.groupproj
-//   [x] D:\SVN\Basis\Packages\trunk svn  svn:externals in D:\SVN\Kasse\trunk
-//   [ ] D:\Kunden\Kasse\Fremd\Lib   git  Projekt der Gruppe: Kasse.groupproj
-//                                      [Übernehmen] [Abbrechen]
-// Basis TAtlasDialog (Thema, Schrift, Knopfleiste). Die Suche startet die
-// IDE-Schicht im Hintergrund; ihr Ergebnis kommt über Fill, solange der
-// Dialog offen ist (IAtlasTrackerPathsAlive). Ohne Fund
-// steht dort „Nichts gefunden – Ordner selbst wählen …“; der Knopf schließt
-// mit Browse, „Ordner hinzufügen …“ übernimmt dann.
+﻿/// <summary>Dialog „Arbeitskopien vorschlagen“, reine VCL.</summary>
+/// <remarks>
+/// Dialog „Arbeitskopien vorschlagen“ (#1929), reine VCL:
+///   Arbeitskopien vorschlagen – YouTrack · KASSE
+///   Gefunden in … Häkchen setzen, dann „Übernehmen“.
+///   [x] D:\SVN\Kasse\trunk          svn  Arbeitskopie von Kasse.groupproj
+///   [x] D:\SVN\Basis\Packages\trunk svn  svn:externals in D:\SVN\Kasse\trunk
+///   [ ] D:\Kunden\Kasse\Fremd\Lib   git  Projekt der Gruppe: Kasse.groupproj
+///                                      [Übernehmen] [Abbrechen]
+/// Basis TAtlasDialog (Thema, Schrift, Knopfleiste). Die Suche startet die
+/// IDE-Schicht im Hintergrund; ihr Ergebnis kommt über Fill, solange der
+/// Dialog offen ist (IAtlasTrackerPathsAlive). Ohne Fund
+/// steht dort „Nichts gefunden – Ordner selbst wählen …“; der Knopf schließt
+/// mit Browse, „Ordner hinzufügen …“ übernimmt dann.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.SuggestDialog;
 
 interface
 
@@ -28,8 +29,10 @@ uses
 type
   /// <summary>Lebt der Empfänger noch? Eine Arbeit im Hintergrund hält die Marke, nicht den Empfänger.</summary>
   IAtlasTrackerPathsAlive = interface
+    /// <summary>Besteht der Dialog noch?</summary>
     ['{5B7D2E91-0C4A-4F38-9E6B-A12C3D4E5F60}']
     function Alive: Boolean;
+    /// <summary>Als beendet markieren: Alive liefert danach False.</summary>
     procedure Release;
   end;
 
@@ -37,8 +40,11 @@ type
   private
     FAlive: Boolean;
   public
+    /// <summary>Lebt, bis Release gerufen wird.</summary>
     constructor Create;
+    /// <inheritdoc/>
     function Alive: Boolean;
+    /// <inheritdoc/>
     procedure Release;
   end;
 
@@ -66,9 +72,12 @@ type
     FApply: TButton;
     FCancel: TButton;
     FItems: TArray<TAtlasTrackerPathSuggestion>;
+    /// <summary>Schalter anlegen.</summary>
     procedure AddButtons;
+    /// <summary>Spalte ACaption der Breite AWidth anlegen.</summary>
     procedure AddColumn(const ACaption: string; AWidth: Integer);
   public
+    /// <summary>Dialog für den Tracker ATitle.</summary>
     constructor CreateDialog(AOwner: TComponent; const ATitle: string);
     /// <summary>Funde zeigen (ersetzt die Liste); ohne Fund den Hinweis mit „Ordner selbst wählen …“.</summary>
     procedure Fill(const AItems: TArray<TAtlasTrackerPathSuggestion>);
@@ -80,9 +89,13 @@ type
     /// Browse nach „Ordner selbst wählen …“.</summary>
     class function Execute(const ATitle: string; const AStart: TAtlasTrackerSuggestStart;
       out APaths: TArray<string>): TAtlasTrackerSuggestAnswer; static;
+    /// <summary>Liste der Vorschläge.</summary>
     property List: TListView read FList;
+    /// <summary>Hinweis.</summary>
     property Note: TLabel read FNote;
+    /// <summary>Schalter Im Browser.</summary>
     property BrowseButton: TButton read FBrowse;
+    /// <summary>Schalter Übernehmen.</summary>
     property ApplyButton: TButton read FApply;
   end;
 

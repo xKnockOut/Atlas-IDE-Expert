@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Designer.Forms.DuplicateRow;
-
-// Auswahl im Designer in Reihe duplizieren (#736), ohne VCL und Windows:
-// - Liste „Fax, Mobil, Privat“ (Komma oder Semikolon) ergibt die Anzahl der
-//   Kopien, sonst die angegebene Anzahl.
-// - Lage: die Auswahl als Block, je Kopie um Höhe (nach unten) bzw. Breite
-//   (nach rechts) plus Abstand weiter. Abstand ohne Vorgabe: der kleinste zu
-//   einem Nachbarn darüber oder darunter (bzw. links oder rechts), der den
-//   Block quer zur Richtung überlappt.
-// - Namen: mit Liste Präfix des Originals (Kleinbuchstaben vor dem ersten
-//   Großbuchstaben, „lbl“ in lblTelefon; ohne Präfix der Name ohne Zahl am
-//   Ende) plus Listeneintrag als Bezeichner; ohne Liste der Name mit
-//   hochgezählter Zahl (edtTelefon2, Edit4). Vergebene Namen werden
-//   übersprungen.
-// - Captions: mit Liste der Eintrag, mit Doppelpunkt, wenn das Original einen
-//   hat; ohne Liste unverändert.
-// - TabOrder: Kopien hinter dem Original, je Kopie in der Folge des Originals.
-// - Überlauf: Kopie ragt aus dem Elternelement oder überdeckt ein anderes
-//   Steuerelement. Mit „Nachfolgende verschieben“ rücken die Steuerelemente
-//   hinter dem Block um die Fläche aller Kopien weiter.
-// - Kopieren: welche Eigenschaften nicht übernommen werden, Reihenfolge der
-//   fokussierbaren Originale, Abstand ohne Nachbarn nach Bildschirmdichte,
-//   Text der Vorschau.
+﻿/// <summary>Auswahl im Designer in Reihe duplizieren, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Auswahl im Designer in Reihe duplizieren (#736), ohne VCL und Windows:
+/// - Liste „Fax, Mobil, Privat“ (Komma oder Semikolon) ergibt die Anzahl der
+///   Kopien, sonst die angegebene Anzahl.
+/// - Lage: die Auswahl als Block, je Kopie um Höhe (nach unten) bzw. Breite
+///   (nach rechts) plus Abstand weiter. Abstand ohne Vorgabe: der kleinste zu
+///   einem Nachbarn darüber oder darunter (bzw. links oder rechts), der den
+///   Block quer zur Richtung überlappt.
+/// - Namen: mit Liste Präfix des Originals (Kleinbuchstaben vor dem ersten
+///   Großbuchstaben, „lbl“ in lblTelefon; ohne Präfix der Name ohne Zahl am
+///   Ende) plus Listeneintrag als Bezeichner; ohne Liste der Name mit
+///   hochgezählter Zahl (edtTelefon2, Edit4). Vergebene Namen werden
+///   übersprungen.
+/// - Captions: mit Liste der Eintrag, mit Doppelpunkt, wenn das Original einen
+///   hat; ohne Liste unverändert.
+/// - TabOrder: Kopien hinter dem Original, je Kopie in der Folge des Originals.
+/// - Überlauf: Kopie ragt aus dem Elternelement oder überdeckt ein anderes
+///   Steuerelement. Mit „Nachfolgende verschieben“ rücken die Steuerelemente
+///   hinter dem Block um die Fläche aller Kopien weiter.
+/// - Kopieren: welche Eigenschaften nicht übernommen werden, Reihenfolge der
+///   fokussierbaren Originale, Abstand ohne Nachbarn nach Bildschirmdichte,
+///   Text der Vorschau.</remarks>
+unit Atlas.IDE.Designer.Forms.DuplicateRow;
 
 interface
 
@@ -45,6 +46,8 @@ type
     /// <summary>Verschiebung der Kopie AIndex (ab 0) gegenüber dem Original.</summary>
     class function Offset(const AGroup: TRect; ADirection: TAtlasDuplicateDirection; AGap, AIndex: Integer): TPoint;
       static;
+    /// <summary>Lage der Kopien und der verschobenen übrigen Steuerelemente zur Anfrage ARequest; Bad markiert Kopien
+    /// außerhalb des Clients.</summary>
     class function Layout(const ARequest: TAtlasDuplicateRequest): TAtlasDuplicateLayout; static;
     /// <summary>Indizes der Steuerelemente hinter dem Block (darunter bzw. rechts davon).</summary>
     class function Followers(const AGroup: TRect; const AOthers: TArray<TRect>;
@@ -89,24 +92,41 @@ type
   /// <summary>IAtlasDuplicateRow über die Klassenmethoden von TAtlasDuplicateRow (für das Hosting).</summary>
   TAtlasDuplicateRowService = class(TInterfacedObject, IAtlasDuplicateRow)
   public
+    /// <inheritdoc/>
     function ParseList(const AText: string): TArray<string>;
+    /// <inheritdoc/>
     function CopyCount(const AList: TArray<string>; ACount: Integer): Integer;
+    /// <inheritdoc/>
     function UnionOf(const ARects: TArray<TRect>): TRect;
+    /// <inheritdoc/>
     function DetectGap(const AGroup: TRect; const AOthers: TArray<TRect>;
       ADirection: TAtlasDuplicateDirection): Integer;
+    /// <inheritdoc/>
     function Layout(const ARequest: TAtlasDuplicateRequest): TAtlasDuplicateLayout;
+    /// <inheritdoc/>
     function Identifier(const AEntry: string): string;
+    /// <inheritdoc/>
     function UniqueName(const AName: string; const ATaken: TArray<string>): string;
+    /// <inheritdoc/>
     function Names(const ANames, AEntries: TArray<string>; ACount: Integer;
       const ATaken: TArray<string>): TArray<TArray<string>>;
+    /// <inheritdoc/>
     function CaptionFor(const ACaption, AEntry: string): string;
+    /// <inheritdoc/>
     function TabOrders(AAfter, AWinCount, ACount: Integer): TArray<TArray<Integer>>;
+    /// <inheritdoc/>
     function MapReference(const ATarget: string; const AOriginals, ACopies: TArray<string>): string;
+    /// <inheritdoc/>
     function SkippedProperty(const AName: string): Boolean;
+    /// <inheritdoc/>
     function TabSequence(const ATabOrders: TArray<Integer>): TArray<Integer>;
+    /// <inheritdoc/>
     function ScaledGap(AGap, APpi: Integer): Integer;
+    /// <inheritdoc/>
     function ShiftOf(const AGroup: TRect; const ALayout: TAtlasDuplicateLayout; ACopy: Integer): TPoint;
+    /// <inheritdoc/>
     function EntryOf(const AEntries: TArray<string>; AIndex: Integer): string;
+    /// <inheritdoc/>
     function PreviewText(const ANames: TArray<TArray<string>>): string;
   end;
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.PackageLoadsDialog;
-
-// Fenster „Ladezeit der Packages“ (#516), reine VCL, im Code gebaut: oben die Zusammenfassung, darunter je Package
-// eine Zeile (Name, Zeit, Übliches der letzten Starts, Hinweis „geschätzt“ oder „langsamer als sonst“),
-// teuerste zuerst, und der Weg, ein Package abzuschalten (Atlas schaltet nichts ab). Die Werte liefert
-// TAtlasPackageLoads.Build; das Fenster ändert nichts.
+﻿/// <summary>Fenster „Ladezeit der Packages“: Zusammenfassung und je Package eine Zeile mit Zeit und Hinweis.</summary>
+/// <remarks>
+/// Fenster „Ladezeit der Packages“ (#516), reine VCL, im Code gebaut: oben die Zusammenfassung, darunter je Package
+/// eine Zeile (Name, Zeit, Übliches der letzten Starts, Hinweis „geschätzt“ oder „langsamer als sonst“),
+/// teuerste zuerst, und der Weg, ein Package abzuschalten (Atlas schaltet nichts ab). Die Werte liefert
+/// TAtlasPackageLoads.Build; das Fenster ändert nichts.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.PackageLoadsDialog;
 
 interface
 
@@ -23,7 +24,9 @@ type
     FResult: TAtlasPackageLoadResult;
     FSummary: TAtlasNoteLabel;
     FList: TAtlasListView;
+    /// <summary>Füllt Spalten und Zeilen der Liste aus dem Ergebnis.</summary>
     procedure FillRows;
+    /// <summary>Knopf zum Kopieren: kopiert den Bericht in die Zwischenablage.</summary>
     procedure CopyClick(Sender: TObject);
   public
     /// <summary>AEnabled ist die Einstellung diagnostics.packageLoadTimes: aus, sagt das Fenster es statt „noch keine
@@ -37,7 +40,9 @@ type
     class function ReportText(const AResult: TAtlasPackageLoadResult): string; static;
     /// <summary>Öffnet das Fenster modal.</summary>
     class procedure Execute(const AResult: TAtlasPackageLoadResult; AEnabled: Boolean); static;
+    /// <summary>Liste der Packages.</summary>
     property List: TAtlasListView read FList;
+    /// <summary>Zusammenfassung über der Liste.</summary>
     property Summary: TAtlasNoteLabel read FSummary;
   end;
 

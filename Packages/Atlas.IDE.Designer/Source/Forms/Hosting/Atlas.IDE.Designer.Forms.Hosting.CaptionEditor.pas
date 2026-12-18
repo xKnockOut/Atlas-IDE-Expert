@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.CaptionEditor;
-
-// Eingabefeld für die Beschriftung direkt im Designer (#748): randloses
-// Fenster genau über dem Text der Komponente, in deren Schrift, mit
-// Akzentrahmen; mindestens so breit wie die Komponente, wächst beim Tippen.
-//   ┌──────────────┐
-//   │Name:|        │   Enter übernimmt, Esc verwirft, Tab/Umschalt+Tab
-//   └──────────────┘   übernimmt und geht weiter, Strg+H: Text/TextHint.
-// Umschalt+Enter fügt bei mehrzeiligen Captions einen Zeilenumbruch ein. Ein
-// Klick daneben übernimmt. Tastenkürzel der IDE greifen während der Eingabe
-// nicht (IsShortCut); Strg+A/C/X/V/Z bedient das Feld selbst.
-// Basis ist TAtlasPopupForm (ohne Rahmen, Abo beim Themendienst): Bei einem
-// Wechsel des IDE-Themas holt das Feld Akzent und Grund neu. Rahmen und Feld
-// zeichnet nicht der VCL-Stil, sondern die Farben der Palette (StyleElements
-// leer), damit der Akzentrahmen sichtbar bleibt. Die Schrift übernimmt Name,
-// Größe und Stil der Komponente, die Farbe aber vom Thema: Der Grund ist die
-// Fläche des Themas, schwarzer Text wäre im dunklen Thema kaum lesbar.
+﻿/// <summary>Eingabefeld für die Beschriftung direkt im Designer.</summary>
+/// <remarks>
+/// Eingabefeld für die Beschriftung direkt im Designer (#748): randloses
+/// Fenster genau über dem Text der Komponente, in deren Schrift, mit
+/// Akzentrahmen; mindestens so breit wie die Komponente, wächst beim Tippen.
+///   ┌──────────────┐
+///   │Name:|        │   Enter übernimmt, Esc verwirft, Tab/Umschalt+Tab
+///   └──────────────┘   übernimmt und geht weiter, Strg+H: Text/TextHint.
+/// Umschalt+Enter fügt bei mehrzeiligen Captions einen Zeilenumbruch ein. Ein
+/// Klick daneben übernimmt. Tastenkürzel der IDE greifen während der Eingabe
+/// nicht (IsShortCut); Strg+A/C/X/V/Z bedient das Feld selbst.
+/// Basis ist TAtlasPopupForm (ohne Rahmen, Abo beim Themendienst): Bei einem
+/// Wechsel des IDE-Themas holt das Feld Akzent und Grund neu. Rahmen und Feld
+/// zeichnet nicht der VCL-Stil, sondern die Farben der Palette (StyleElements
+/// leer), damit der Akzentrahmen sichtbar bleibt. Die Schrift übernimmt Name,
+/// Größe und Stil der Komponente, die Farbe aber vom Thema: Der Grund ist die
+/// Fläche des Themas, schwarzer Text wäre im dunklen Thema kaum lesbar.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.CaptionEditor;
 
 interface
 
@@ -51,12 +52,19 @@ type
     FMinHeight: Integer;
     FDone: Boolean;
     FPassChar: Boolean;
+    /// <summary>Tasten: Enter, Tab und Esc beenden die Eingabe, Strg-Tasten bearbeiten.</summary>
     procedure MemoKeyDown(Sender: TObject; var AKey: Word; AShift: TShiftState);
+    /// <summary>Schluckt die Zeichen von Tab, Enter und Esc.</summary>
     procedure MemoKeyPress(Sender: TObject; var AKey: Char);
+    /// <summary>Text geändert: Feld wachsen lassen.</summary>
     procedure MemoChange(Sender: TObject);
+    /// <summary>Fokus verloren: Eingabe übernehmen.</summary>
     procedure FormDeactivate(Sender: TObject);
+    /// <summary>Beendet die Eingabe einmal mit AEnd.</summary>
     procedure Finish(AEnd: TAtlasCaptionEnd);
+    /// <summary>Passt die Größe des Felds an den Text an.</summary>
     procedure Grow;
+    /// <summary>Bearbeitungstaste AKey mit Strg (alles markieren, …).</summary>
     procedure EditKey(AKey: Word);
   protected
     procedure CreateParams(var Params: TCreateParams); override;
@@ -71,6 +79,7 @@ type
     /// <summary>Über AScreen (Bildschirm) öffnen; AOnDone meldet das Ende genau einmal.</summary>
     procedure Open(const AScreen: TRect; AFont: TFont; AAlignment: TAlignment; const AText: string;
       AMultiLine: Boolean; const AOnDone: TAtlasCaptionDone);
+    /// <summary>Eingabefeld.</summary>
     property Memo: TMemo read FMemo;
   end;
 

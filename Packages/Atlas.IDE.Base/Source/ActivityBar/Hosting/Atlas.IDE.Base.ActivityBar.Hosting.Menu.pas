@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Base.ActivityBar.Hosting.Menu;
-
-// Aktivitätsleisten (#3055), Kontextmenü: ein Aufklappmenü, das je Aufruf neu gefüllt wird. Jeder Eintrag trägt
-// eine Aktion; ein Klick reicht sie an ARun weiter (die Leisten führen sie nach dem Schließen des Menüs aus).
-// Nur im Hauptthread.
+﻿/// <summary>Kontextmenü der Aktivitätsleisten, je Aufruf neu gefüllt; ein Klick reicht die Aktion des Eintrags
+/// weiter.</summary>
+/// <remarks>
+/// Aktivitätsleisten (#3055), Kontextmenü: ein Aufklappmenü, das je Aufruf neu gefüllt wird. Jeder Eintrag trägt
+/// eine Aktion; ein Klick reicht sie an ARun weiter (die Leisten führen sie nach dem Schließen des Menüs aus).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.ActivityBar.Hosting.Menu;
 
 interface
 
@@ -17,6 +19,7 @@ type
     FMenu: TPopupMenu;
     FActions: TArray<TProc>;
     FRun: TProc<TProc>;
+    /// <summary>Klick auf einen Menüeintrag: reicht dessen Aktion (Index im Tag) an ARun weiter.</summary>
     procedure Clicked(Sender: TObject);
   public
     /// <summary>ARun führt die Aktion eines gewählten Eintrags aus.</summary>
@@ -28,11 +31,13 @@ type
     procedure Add(AParent: TMenuItem; const ACaption: string; const AAction: TProc);
     /// <summary>Eintrag mit Zustand: gesperrt bzw. mit Häkchen.</summary>
     procedure AddState(AParent: TMenuItem; const ACaption: string; const AAction: TProc; AEnabled, AChecked: Boolean);
+    /// <summary>Fügt eine Trennlinie an.</summary>
     procedure AddLine;
     /// <summary>Untermenü auf oberster Ebene.</summary>
     function AddSub(const ACaption: string): TMenuItem;
     /// <summary>Aufklappen an APoint (Bildschirm).</summary>
     procedure Popup(const APoint: TPoint);
+    /// <summary>Das Aufklappmenü.</summary>
     property Menu: TPopupMenu read FMenu;
   end;
 

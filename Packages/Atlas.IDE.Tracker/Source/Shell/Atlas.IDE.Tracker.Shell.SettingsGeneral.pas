@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsGeneral;
-
-// Übrige Schalter der Seite Issue-Tracker: Anbieter, „Beginnen“, Muster für
-// Branch und Commit, Vorschau, Verweise im Code, Zeiterfassung (#1267),
-// Checklisten, Board, Sprint, Meldungen und Anhänge. Alle hängen an ihrem
-// Schlüssel; die Seite liest und schreibt sie selbst. Nur das Muster des
-// Commits schreibt Save ungekürzt nach (das Leerzeichen am Ende trennt
-// Kennung und Nachricht).
+﻿/// <summary>Übrige Schalter der Seite Issue-Tracker (Anbieter, Vorschau, Checklisten, Board, Meldungen, Anhänge und
+/// weitere).</summary>
+/// <remarks>
+/// Übrige Schalter der Seite Issue-Tracker: Anbieter, „Beginnen“, Muster für
+/// Branch und Commit, Vorschau, Verweise im Code, Zeiterfassung (#1267),
+/// Checklisten, Board, Sprint, Meldungen und Anhänge. Alle hängen an ihrem
+/// Schlüssel; die Seite liest und schreibt sie selbst. Nur das Muster des
+/// Commits schreibt Save ungekürzt nach (das Leerzeichen am Ende trennt
+/// Kennung und Nachricht).</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsGeneral;
 
 interface
 
@@ -61,17 +63,28 @@ type
   private
     FRows: TAtlasTrackerSettingsRows;
     FView: TAtlasTrackerGeneralView;
+    /// <summary>Auswahl des Anbieters anlegen.</summary>
     procedure BuildTracker;
+    /// <summary>Schalter für die Anmeldung anlegen.</summary>
     procedure BuildPatterns;
+    /// <summary>Schalter für Vorschau, Verweise im Code, Zeilenhistorie, Palette und Kommentarfeld anlegen.</summary>
     procedure BuildPreview;
+    /// <summary>Schalter der Checklisten und des Statusfelds anlegen.</summary>
     procedure BuildChecklists;
+    /// <summary>Schalter des Boards anlegen.</summary>
     procedure BuildBoard;
+    /// <summary>Schalter und Felder der Meldungen anlegen.</summary>
     procedure BuildNotify;
+    /// <summary>Schalter und Felder für Anhänge anlegen.</summary>
     procedure BuildAttach;
+    /// <summary>Gebundenen Schalter AKey mit Text AText anlegen.</summary>
     function Check(const AKey: string; AText: TAtlasOptionsTextId): TCheckBox;
+    /// <summary>Gebundenes Zahlenfeld AKey mit Text AText anlegen.</summary>
     function Number(const AKey: string; AText: TAtlasOptionsTextId): TEdit;
+    /// <summary>Gebundenes Textfeld AKey mit Text AText anlegen.</summary>
     function Line(const AKey: string; AText: TAtlasOptionsTextId): TEdit;
   public
+    /// <summary>Teil über die Zeilen ARows.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows);
     /// <summary>Anbieter bis Kommentar-Editor (unter den Abfragen).</summary>
     procedure BuildStart;
@@ -79,6 +92,7 @@ type
     procedure BuildTime;
     /// <summary>Checklisten bis Anhänge (unter den Textbausteinen).</summary>
     procedure BuildMore;
+    /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerGeneralView read FView;
   end;
 

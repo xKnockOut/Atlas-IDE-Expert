@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Hosting.Editor;
-
-// Aktive Ansicht des Editors und Zeitgeber für die Refactorings (#3093) über Open Tools API und VCL: Text lesen,
-// zurücknehmen, ersetzen, Schreibmarke setzen. Nur im Hauptthread.
+﻿/// <summary>Aktive Ansicht des Editors und Zeitgeber für die Refactorings über Open Tools API und VCL.</summary>
+/// <remarks>
+/// Aktive Ansicht des Editors und Zeitgeber für die Refactorings (#3093) über Open Tools API und VCL: Text lesen,
+/// zurücknehmen, ersetzen, Schreibmarke setzen. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.Hosting.Editor;
 
 interface
 

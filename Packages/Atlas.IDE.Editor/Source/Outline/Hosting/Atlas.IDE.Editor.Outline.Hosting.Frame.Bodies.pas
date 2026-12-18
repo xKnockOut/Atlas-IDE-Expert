@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Frame.Bodies;
-
-// Stelle der Schreibmarke und Anlegen fehlender Rümpfe in der Gliederung
-// (#2577, #3096).
+﻿/// <summary>Stelle der Schreibmarke und Anlegen fehlender Rümpfe im Seitenfenster „Gliederung“.</summary>
+/// <remarks>
+/// Stelle der Schreibmarke und Anlegen fehlender Rümpfe in der Gliederung
+/// (#2577, #3096).</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Frame.Bodies;
 
 interface
 
@@ -21,6 +22,7 @@ type
     FCanCreateBodies: Boolean;
     /// <summary>Knopf „Alle fehlenden anlegen (n)“ für den Typ am Cursor zeigen oder verbergen.</summary>
     procedure UpdateBodiesButton;
+    /// <summary>Rümpfe anlegen möglich? Schaltet den Knopf mit.</summary>
     procedure SetCanCreateBodies(AValue: Boolean);
   protected
     procedure NodesChanged; override;

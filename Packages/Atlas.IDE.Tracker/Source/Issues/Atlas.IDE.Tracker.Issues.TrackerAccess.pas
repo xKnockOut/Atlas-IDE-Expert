@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.TrackerAccess;
-
-// Zugang des Moduls Tracker zum Issue-Tracker (#765, #1260): TAtlasTrackerAccess erfüllt IAtlasTrackerAccess aus
-// Atlas.IDE.Tracker.Issues.Contract mit Anbietern, Token und Transport für „Meine Issues“ und den Abschnitt
-// Issue-Tracker; der Dialog kommt über TAtlasTrackerViews.Prompts. Token im Anmeldespeicher (Ziel
-// "Atlas:tracker:<Server>", Benutzer = Anbieter), verdeckter Dialog, „Authorization: Bearer“ nur über https an die API
-// des Trackers. Meldungen anonym, ohne Server und Token. Anlegen nur in Atlas.IDE.Tracker.Shell.Composition.
+﻿/// <summary>Zugang des Moduls Tracker zum Issue-Tracker: Anbieter, Token und Transport.</summary>
+/// <remarks>
+/// Zugang des Moduls Tracker zum Issue-Tracker (#765, #1260): TAtlasTrackerAccess erfüllt IAtlasTrackerAccess aus
+/// Atlas.IDE.Tracker.Issues.Contract mit Anbietern, Token und Transport für „Meine Issues“ und den Abschnitt
+/// Issue-Tracker; der Dialog kommt über TAtlasTrackerViews.Prompts. Token im Anmeldespeicher (Ziel
+/// "Atlas:tracker:&lt;Server&gt;", Benutzer = Anbieter), verdeckter Dialog, „Authorization: Bearer“ nur über https an
+/// die API des Trackers. Meldungen anonym, ohne Server und Token. Anlegen nur in Atlas.IDE.Tracker.Shell.Composition.
+/// </remarks>
+unit Atlas.IDE.Tracker.Issues.TrackerAccess;
 
 interface
 
@@ -20,14 +22,22 @@ type
   private
     FProviders: TAtlasTrackerProvidersFactory;
     FParts: TAtlasAccessParts;
+    /// <summary>Meldung nach dem Speichern der Anmeldung; AOk sagt, ob es gelang.</summary>
     procedure SavedOrFailed(AOk: Boolean);
   public
+    /// <summary>Zugang mit den Anbietern aus AProviders und den Teilen AParts.</summary>
     constructor Create(const AProviders: TAtlasTrackerProvidersFactory; const AParts: TAtlasAccessParts);
+    /// <inheritdoc/>
     function Providers: TArray<IAtlasTrackerProvider>;
+    /// <inheritdoc/>
     function Provider(const AName: string): IAtlasTrackerProvider;
+    /// <inheritdoc/>
     function HasToken(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <inheritdoc/>
     function EnterToken(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <inheritdoc/>
     function RemoveToken(const ATarget: TAtlasTrackerTarget): Boolean;
+    /// <inheritdoc/>
     function Transport(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget): IAtlasCiTransport;
   end;
 

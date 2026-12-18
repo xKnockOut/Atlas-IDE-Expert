@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Hover.Contract.Rules;
-
-// Entscheidungen des Hover-Tooltips als Vertrag (#3093): Fenster und Editor-Anbindung (Hover.Hosting.*) kennen nur
-// diese Typen und Interfaces. Die Logik ohne Fenster (TAtlasHoverPlan, TAtlasHoverKeys, TAtlasHoverHistory,
-// TAtlasIdeHelpInsight) reicht Atlas.IDE.Editor.Hover.Providers.Rules hindurch; die Komposition setzt sie ein.
+﻿/// <summary>Entscheidungen des Hover-Tooltips als Vertrag: Verlauf und Regeln für Editor und Fenster.</summary>
+/// <remarks>
+/// Entscheidungen des Hover-Tooltips als Vertrag (#3093): Fenster und Editor-Anbindung (Hover.Hosting.*) kennen nur
+/// diese Typen und Interfaces. Die Logik ohne Fenster (TAtlasHoverPlan, TAtlasHoverKeys, TAtlasHoverHistory,
+/// TAtlasIdeHelpInsight) reicht Atlas.IDE.Editor.Hover.Providers.Rules hindurch; die Komposition setzt sie ein.
+/// </remarks>
+unit Atlas.IDE.Editor.Hover.Contract.Rules;
 
 interface
 
@@ -93,14 +95,20 @@ type
 
   /// <summary>Verlauf im Tooltip (#588, TAtlasHoverHistory).</summary>
   IAtlasHoverHistory = interface
+    /// <summary>Lesezugriff für Current.</summary>
     ['{CF2B8B1A-CC70-47D3-92B9-7EE49CC56C9F}']
     function GetCurrent: TAtlasHoverData;
+    /// <summary>Lesezugriff für Count.</summary>
     function GetCount: Integer;
+    /// <summary>Lesezugriff für Pinned.</summary>
     function GetPinned: Boolean;
+    /// <summary>Schreibzugriff für Pinned.</summary>
     procedure SetPinned(AValue: Boolean);
+    /// <summary>Lesezugriff für Stamp.</summary>
     function GetStamp: Integer;
     /// <summary>Neuer Tooltip (Kurzform, nicht angeheftet).</summary>
     procedure Start(const AData: TAtlasHoverData);
+    /// <summary>Leert den Verlauf und löst das Anheften.</summary>
     procedure Clear;
     /// <summary>Klick auf den Typ ARef: None ohne Verlauf oder Fundort; Shown bei demselben Typ; Fetch heftet an,
     /// der Aufrufer holt den Inhalt und ruft FinishOpen mit dem jetzigen Stamp.</summary>
@@ -112,11 +120,15 @@ type
     function Back: Boolean;
     /// <summary>Springt auf den Eintrag AIndex; spätere Einträge fallen weg.</summary>
     function JumpTo(AIndex: Integer): Boolean;
+    /// <summary>Gibt es einen Schritt zurück (mehr als ein Eintrag)?</summary>
     function CanGoBack: Boolean;
     /// <summary>Einträge der Pfadzeile.</summary>
     function Path: TArray<TAtlasHoverPathItem>;
+    /// <summary>Gezeigter Inhalt, der letzte Eintrag; leer ohne.</summary>
     property Current: TAtlasHoverData read GetCurrent;
+    /// <summary>Zahl der Einträge.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Ist der Tooltip angeheftet?</summary>
     property Pinned: Boolean read GetPinned write SetPinned;
     /// <summary>Zählt jede Änderung der Einträge.</summary>
     property Stamp: Integer read GetStamp;

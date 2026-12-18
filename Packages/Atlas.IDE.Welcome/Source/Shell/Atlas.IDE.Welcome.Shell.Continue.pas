@@ -1,50 +1,51 @@
-﻿unit Atlas.IDE.Welcome.Shell.Continue;
-
-// Bereich „Weiterarbeiten“ in der IDE (#755): Quelle des Bereichs
-// (IAtlasContinueSource), Anmeldung als Bereich atlas.continue der
-// Willkommensseite (bzw. des Fensters „Atlas-Start“), Mitschreiben des
-// Arbeitsstands und die Aktionen.
-// - Mitschreiben (nur mit welcomePage.continue): EditorViewModified merkt je
-//   Datei die letzte Änderungsstelle. Beim Schließen eines Projekts bzw. einer
-//   Projektgruppe und beim Beenden der IDE gehen die offenen Reiter (Reihenfolge
-//   aus den Beschriftungen des Editorfensters, sonst die der Puffer), der aktive
-//   Reiter, die Änderungsstellen samt Methode (Gliederung), Zeitpunkt und der
-//   zuletzt bekannte HEAD in den Abschnitt "continue" der
-//   Projekt-Zusammenfassung (#592); Ziel ist die gespeicherte Projektgruppe,
-//   sonst das Projekt. Die IDE schließt beim Schließen eines Projekts erst die
-//   Dateien: Die Reiter werden deshalb beim ersten Schließen einer Datei
-//   festgehalten und gelten für ein Projekt, das binnen BatchMs folgt. Ohne
-//   offene Reiter bleibt der vorige Stand.
-// - HEAD und verfolgter Branch (#571) kommen aus einer Abfrage im
-//   Hintergrund beim Öffnen und höchstens einmal je Minute beim Arbeiten;
-//   nach dem Schließen wird frisch abgefragt und nachgetragen.
-// - Eingehende Commits (welcomePage.continue.incoming) für den obersten
-//   Eintrag im Hintergrund beim Anzeigen, höchstens einmal je Minute; fetch nur
-//   mit welcomePage.continue.fetch (5 s, ohne Rückfrage nach Zugangsdaten).
-//   Klick auf einen Commit listet seine Dateien im Fenster „Atlas-Ergebnisse“
-//   (#400, Atlas.IDE.Welcome.Shell.Continue.Commit); eine eigene Commit-Ansicht hat
-//   #571 nicht.
-// - „Fortsetzen“ öffnet das Projekt, dann die Reiter in ihrer Reihenfolge mit
-//   dem Cursor an der letzten Änderung und aktiviert zuletzt den zuvor aktiven
-//   Reiter. Fehlende Dateien werden übersprungen und als Hinweis im Bereich und
-//   in der Meldungsansicht genannt. Palettenbefehl Atlas.Continue setzt den
-//   obersten Eintrag fort.
-// - „Gemerkt“ (welcomePage.saved) liest nur Dateien: Notizen (#545),
-//   Lesezeichen (#622) der zuletzt geöffneten Projekte (bei Projektgruppen
-//   auch ihrer Projekte) und Favoriten (#458). Doppelklick öffnet das Projekt
-//   und springt hin; ein Favorit springt zur Deklaration in der Unit, deren
-//   Datei aus den Index-Caches auf der Platte kommt.
-// - welcomePage.continue aus: kein Bereich, kein Mitschreiben, keine Abfrage.
-// - Schnellaktionen (#764): Die Quelle der Knopfleiste (QuickActions, aus der
-//   Composition) bekommt jeder Frame.
-// - Reiter „Issues“ (#2052): Arbeitsstand je Issue in
-//   Atlas.IDE.Welcome.Shell.ContinueIssues.Link (legt die Composition an); WriteState schreibt denselben Stand
-//   dort unter dem aktiven Issue.
-// - Der Ablauf (Mitschreiben, Schreiben, Abfragen, Fortsetzen) liegt in
-//   Atlas.IDE.Welcome.Page.ContinueWork; die IDE erreicht er über
-//   IAtlasContinueHost (Atlas.IDE.Welcome.Shell.Continue.Host, legt die
-//   Composition an). Hier bleiben die Beobachter der IDE, der Bereich und
-//   „Gemerkt“ (Atlas.IDE.Welcome.Shell.Continue.Saved).
+﻿/// <summary>Bereich „Weiterarbeiten“ in der IDE: Quelle, Anmeldung als Bereich, Mitschreiben und Aktionen.</summary>
+/// <remarks>
+/// Bereich „Weiterarbeiten“ in der IDE (#755): Quelle des Bereichs
+/// (IAtlasContinueSource), Anmeldung als Bereich atlas.continue der
+/// Willkommensseite (bzw. des Fensters „Atlas-Start“), Mitschreiben des
+/// Arbeitsstands und die Aktionen.
+/// - Mitschreiben (nur mit welcomePage.continue): EditorViewModified merkt je
+///   Datei die letzte Änderungsstelle. Beim Schließen eines Projekts bzw. einer
+///   Projektgruppe und beim Beenden der IDE gehen die offenen Reiter (Reihenfolge
+///   aus den Beschriftungen des Editorfensters, sonst die der Puffer), der aktive
+///   Reiter, die Änderungsstellen samt Methode (Gliederung), Zeitpunkt und der
+///   zuletzt bekannte HEAD in den Abschnitt "continue" der
+///   Projekt-Zusammenfassung (#592); Ziel ist die gespeicherte Projektgruppe,
+///   sonst das Projekt. Die IDE schließt beim Schließen eines Projekts erst die
+///   Dateien: Die Reiter werden deshalb beim ersten Schließen einer Datei
+///   festgehalten und gelten für ein Projekt, das binnen BatchMs folgt. Ohne
+///   offene Reiter bleibt der vorige Stand.
+/// - HEAD und verfolgter Branch (#571) kommen aus einer Abfrage im
+///   Hintergrund beim Öffnen und höchstens einmal je Minute beim Arbeiten;
+///   nach dem Schließen wird frisch abgefragt und nachgetragen.
+/// - Eingehende Commits (welcomePage.continue.incoming) für den obersten
+///   Eintrag im Hintergrund beim Anzeigen, höchstens einmal je Minute; fetch nur
+///   mit welcomePage.continue.fetch (5 s, ohne Rückfrage nach Zugangsdaten).
+///   Klick auf einen Commit listet seine Dateien im Fenster „Atlas-Ergebnisse“
+///   (#400, Atlas.IDE.Welcome.Shell.Continue.Commit); eine eigene Commit-Ansicht hat
+///   #571 nicht.
+/// - „Fortsetzen“ öffnet das Projekt, dann die Reiter in ihrer Reihenfolge mit
+///   dem Cursor an der letzten Änderung und aktiviert zuletzt den zuvor aktiven
+///   Reiter. Fehlende Dateien werden übersprungen und als Hinweis im Bereich und
+///   in der Meldungsansicht genannt. Palettenbefehl Atlas.Continue setzt den
+///   obersten Eintrag fort.
+/// - „Gemerkt“ (welcomePage.saved) liest nur Dateien: Notizen (#545),
+///   Lesezeichen (#622) der zuletzt geöffneten Projekte (bei Projektgruppen
+///   auch ihrer Projekte) und Favoriten (#458). Doppelklick öffnet das Projekt
+///   und springt hin; ein Favorit springt zur Deklaration in der Unit, deren
+///   Datei aus den Index-Caches auf der Platte kommt.
+/// - welcomePage.continue aus: kein Bereich, kein Mitschreiben, keine Abfrage.
+/// - Schnellaktionen (#764): Die Quelle der Knopfleiste (QuickActions, aus der
+///   Composition) bekommt jeder Frame.
+/// - Reiter „Issues“ (#2052): Arbeitsstand je Issue in
+///   Atlas.IDE.Welcome.Shell.ContinueIssues.Link (legt die Composition an); WriteState schreibt denselben Stand
+///   dort unter dem aktiven Issue.
+/// - Der Ablauf (Mitschreiben, Schreiben, Abfragen, Fortsetzen) liegt in
+///   Atlas.IDE.Welcome.Page.ContinueWork; die IDE erreicht er über
+///   IAtlasContinueHost (Atlas.IDE.Welcome.Shell.Continue.Host, legt die
+///   Composition an). Hier bleiben die Beobachter der IDE, der Bereich und
+///   „Gemerkt“ (Atlas.IDE.Welcome.Shell.Continue.Saved).</remarks>
+unit Atlas.IDE.Welcome.Shell.Continue;
 
 interface
 
@@ -81,8 +82,11 @@ type
     private
       FOwner: TAtlasIdeContinue;
     public
+      /// <summary>Öffnen und Schließen von Projekten an den Ablauf melden; keine Exception an die IDE.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
+      /// <summary>Vor dem Übersetzen: nichts zu tun.</summary>
       procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
+      /// <summary>Nach dem Übersetzen: nichts zu tun.</summary>
       procedure AfterCompile(Succeeded: Boolean); overload;
     end;
 
@@ -90,14 +94,23 @@ type
     private
       FOwner: TAtlasIdeContinue;
     public
+      /// <summary>Editorfenster gezeigt oder verborgen: nichts zu tun.</summary>
       procedure WindowShow(const EditWindow: INTAEditWindow; Show, LoadedFromDesktop: Boolean);
+      /// <summary>Editorfenster hinzugefügt oder entfernt: nichts zu tun.</summary>
       procedure WindowNotification(const EditWindow: INTAEditWindow; Operation: TOperation);
+      /// <summary>Editorfenster aktiviert: nichts zu tun.</summary>
       procedure WindowActivated(const EditWindow: INTAEditWindow);
+      /// <summary>Befehl im Editorfenster: nichts zu tun, Handled bleibt.</summary>
       procedure WindowCommand(const EditWindow: INTAEditWindow; Command, Param: Integer; var Handled: Boolean);
+      /// <summary>Editor aktiviert: HEAD des offenen Projekts aktuell halten.</summary>
       procedure EditorViewActivated(const EditWindow: INTAEditWindow; const EditView: IOTAEditView);
+      /// <summary>Editor geändert: Änderungsstelle der Datei merken.</summary>
       procedure EditorViewModified(const EditWindow: INTAEditWindow; const EditView: IOTAEditView);
+      /// <summary>Andockfenster ein- oder ausgeblendet: nichts zu tun.</summary>
       procedure DockFormVisibleChanged(const EditWindow: INTAEditWindow; DockForm: TDockableForm);
+      /// <summary>Andockfenster aktualisiert: nichts zu tun.</summary>
       procedure DockFormUpdated(const EditWindow: INTAEditWindow; DockForm: TDockableForm);
+      /// <summary>Andockfenster neu aufgebaut: nichts zu tun.</summary>
       procedure DockFormRefresh(const EditWindow: INTAEditWindow; DockForm: TDockableForm);
     end;
 
@@ -117,13 +130,18 @@ type
     // Reiter „Issues“ (#2052); die Referenz hält es am Leben, auch solange Frames es noch kennen.
     FIssues: IInterface;
     FHooks: TAtlasIdeContinueHooks;
+    /// <summary>Lässt den Bereich neu zeichnen, solange nicht angehalten.</summary>
     procedure Changed;
+    /// <summary>Ist „Weiterarbeiten“ eingeschaltet und nicht angehalten?</summary>
     function Enabled: Boolean;
+    /// <summary>Merkt die Cursorstelle von AView als Änderungsstelle seiner Datei.</summary>
     procedure Modified(const AView: IOTAEditView);
+    /// <summary>Springt zur Deklaration des Favoriten AItem; meldet, wenn die Unit fehlt.</summary>
     procedure OpenFavorite(const AItem: TAtlasSavedItem);
   public
     /// <summary>Quelle der Schnellaktionen und Seite Versionsverwaltung; setzt die Komposition.</summary>
     property QuickActions: IAtlasQuickActionsSource read FHooks.QuickActions write FHooks.QuickActions;
+    /// <summary>Öffnet die Zugangsdaten des Servers für einen Ordner (Anmelden für eingehende Commits).</summary>
     property OnServerAccess: TProc<string> read FHooks.OnServerAccess write FHooks.OnServerAccess;
     /// <summary>AMessage: Zeile in die Meldungsansicht; AHost: die IDE für den Ablauf; AIssues legt den Reiter
     /// „Issues“ an (#2052).</summary>
@@ -134,22 +152,34 @@ type
     procedure Start;
     /// <summary>Stand des offenen Projekts schreiben (Beenden der IDE), alles abmelden; danach wirkungslos.</summary>
     procedure Stop;
+    /// <summary>Anmeldung des Bereichs „Weiterarbeiten“ mit Titel, Spalte und Schalter.</summary>
     function Section: TAtlasWelcomeSection;
     /// <summary>Palettenbefehl Atlas.Continue: obersten Arbeitsstand fortsetzen.</summary>
     procedure ResumeLatest;
     /// <summary>Arbeitsstand je Issue (#2052); bis zur Freigabe vorhanden.</summary>
     function Issues: TAtlasIdeContinueIssueLink;
     { IAtlasContinueSource }
+    /// <inheritdoc/>
     function Entries: TAtlasContinueEntries;
+    /// <inheritdoc/>
     function Incoming: TAtlasContinueIncoming;
+    /// <inheritdoc/>
     function IncomingQuerying: Boolean;
+    /// <inheritdoc/>
     function SavedEnabled: Boolean;
+    /// <inheritdoc/>
     function Saved: TAtlasSavedItems;
+    /// <inheritdoc/>
     function Notice: string;
+    /// <inheritdoc/>
     procedure Resume(const AProject: string);
+    /// <inheritdoc/>
     procedure ShowCommit(const AProject: string; const ACommit: TAtlasContinueCommit);
+    /// <inheritdoc/>
     procedure OpenSaved(const AItem: TAtlasSavedItem);
+    /// <inheritdoc/>
     procedure ShowServerAccess(const AProject: string);
+    /// <inheritdoc/>
     procedure Shown;
   end;
 

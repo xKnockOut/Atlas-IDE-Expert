@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
-
-// Dateizugriff des Trackers auf der lokalen Platte (#1455 Paket 2d), ohne VCL
-// und Open Tools API: IAtlasTrackerFiles über System.IOUtils und TFileStream.
-// Jede Methode fängt die Ausnahmen der RTL (gesperrt, keine Rechte, kein
-// Platz) und meldet sie als False, leeres Ergebnis bzw. nil. Ersetzt wird
-// über TAtlasTextFile.Replace (erst daneben schreiben, dann in einem Schritt
-// ersetzen). Erzeugt nur Atlas.IDE.Tracker.Shell.Composition (und die Tests).
+﻿/// <summary>Dateizugriff des Trackers auf der lokalen Platte (IAtlasTrackerFiles); Fehler der RTL werden zu False bzw.
+/// leer.</summary>
+/// <remarks>
+/// Dateizugriff des Trackers auf der lokalen Platte (#1455 Paket 2d), ohne VCL
+/// und Open Tools API: IAtlasTrackerFiles über System.IOUtils und TFileStream.
+/// Jede Methode fängt die Ausnahmen der RTL (gesperrt, keine Rechte, kein
+/// Platz) und meldet sie als False, leeres Ergebnis bzw. nil. Ersetzt wird
+/// über TAtlasTextFile.Replace (erst daneben schreiben, dann in einem Schritt
+/// ersetzen). Erzeugt nur Atlas.IDE.Tracker.Shell.Composition (und die Tests).</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.LocalFiles;
 
 interface
 
@@ -19,23 +21,41 @@ type
     /// <summary>So lange wartet Lock zwischen zwei Versuchen.</summary>
     cLockStepMs = 25;
   public
+    /// <inheritdoc/>
     function FileExists(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function FolderExists(const AFolder: string): Boolean;
+    /// <inheritdoc/>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function ReadHead(const AFileName: string; AMaxBytes: Integer; out AData: TBytes): Boolean;
+    /// <inheritdoc/>
     function ReadTail(const AFileName: string; AMaxBytes: Integer; out AData: TBytes; out ACut: Boolean): Boolean;
+    /// <inheritdoc/>
     function WriteText(const AFileName, AText: string): Boolean;
+    /// <inheritdoc/>
     function ReplaceText(const AFileName, AText: string): Boolean;
+    /// <inheritdoc/>
     function WriteBytes(const AFileName: string; const AData: TBytes): Boolean;
+    /// <inheritdoc/>
     function DeleteFile(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function DeleteFolder(const AFolder: string): Boolean;
+    /// <inheritdoc/>
     function RemoveEmptyFolder(const AFolder: string): Boolean;
+    /// <inheritdoc/>
     function ForceFolder(const AFolder: string): Boolean;
+    /// <inheritdoc/>
     function Files(const AFolder, AMask: string): TArray<string>;
+    /// <inheritdoc/>
     function Folders(const AFolder: string): TArray<string>;
+    /// <inheritdoc/>
     function WriteTime(const APath: string): TDateTime;
+    /// <inheritdoc/>
     function Lock(const AFileName: string; AWaitMs: Integer): IInterface;
+    /// <inheritdoc/>
     function Environment(const AName: string): string;
+    /// <inheritdoc/>
     function TempFolder: string;
   end;
 

@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueDevelopment;
-
-// Reiter „Entwicklung“ im Fenster „Atlas-Issue“ (#1269): Steuerung zwischen
-// IAtlasIssueDevelopmentView und Versionsverwaltung bzw. Tracker.
-// - Gesucht wird erst, wenn der Reiter sichtbar ist (bzw. beim Wechsel des
-//   Issues mit sichtbarem Reiter), im Hintergrund: Log, Branches und Abstand
-//   aus der Arbeitskopie des aktuellen Projekts (TAtlasTrackerVcs.ForFolder),
-//   dazu Pull Requests bzw. VCS-Änderungen vom Tracker. Ergebnis je Tracker
-//   und Kennung im Speicher; „Aktualisieren“ fragt neu.
-// - Klick auf einen Commit: Diff der Dateien (vorher/nachher) im Diff-Fenster
-//   von Atlas; Doppelklick: erste geänderte Unit an der ersten geänderten
-//   Zeile öffnen. Klick auf eine Unit öffnet sie.
-// - „Wechseln“: mit lokalen Änderungen erst fragen; danach neu suchen.
-// - issues.preview.development aus: Reiter fehlt, nichts wird abgefragt.
-// - Eine Suche zur Zeit: Ein neuer Wunsch zählt, ältere Ergebnisse verfallen
-//   (Generation); die Abfrage beim Tracker bricht „Abbrechen“ ab.
-// - Protokoll anonym: nur Ergebnis, nie Kennung, Branch oder Pfad.
+﻿/// <summary>Reiter „Entwicklung“ im Fenster „Atlas-Issue“: Steuerung zwischen Ansicht, Versionsverwaltung und
+/// Tracker.</summary>
+/// <remarks>
+/// Reiter „Entwicklung“ im Fenster „Atlas-Issue“ (#1269): Steuerung zwischen
+/// IAtlasIssueDevelopmentView und Versionsverwaltung bzw. Tracker.
+/// - Gesucht wird erst, wenn der Reiter sichtbar ist (bzw. beim Wechsel des
+///   Issues mit sichtbarem Reiter), im Hintergrund: Log, Branches und Abstand
+///   aus der Arbeitskopie des aktuellen Projekts (TAtlasTrackerVcs.ForFolder),
+///   dazu Pull Requests bzw. VCS-Änderungen vom Tracker. Ergebnis je Tracker
+///   und Kennung im Speicher; „Aktualisieren“ fragt neu.
+/// - Klick auf einen Commit: Diff der Dateien (vorher/nachher) im Diff-Fenster
+///   von Atlas; Doppelklick: erste geänderte Unit an der ersten geänderten
+///   Zeile öffnen. Klick auf eine Unit öffnet sie.
+/// - „Wechseln“: mit lokalen Änderungen erst fragen; danach neu suchen.
+/// - issues.preview.development aus: Reiter fehlt, nichts wird abgefragt.
+/// - Eine Suche zur Zeit: Ein neuer Wunsch zählt, ältere Ergebnisse verfallen
+///   (Generation); die Abfrage beim Tracker bricht „Abbrechen“ ab.
+/// - Protokoll anonym: nur Ergebnis, nie Kennung, Branch oder Pfad.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueDevelopment;
 
 interface
 
@@ -65,23 +67,39 @@ type
     FGeneration: Integer;
     FCancel: IAtlasCiCancel;
     FWorkers: TAtlasWorkerSlot;
+    /// <summary>Inhalt des Reiters; nil ohne.</summary>
     function View: IAtlasIssueDevelopmentView;
+    /// <summary>Projektdatei des gezeigten Issues; '' ohne.</summary>
     function ProjectFile: string;
+    /// <summary>Entwicklung des gezeigten Issues im Hintergrund suchen, wenn der Reiter sichtbar ist; AForce: neu
+    /// suchen.</summary>
     procedure Load(AForce: Boolean);
+    /// <summary>Ergebnis der Suche AGeneration zeigen, wenn es noch zählt; ANoProject: ohne Projekt.</summary>
     procedure Loaded(AGeneration: Integer; ANoProject: Boolean; const ADevelopment: TAtlasIssueDevelopment);
+    /// <summary>Ergebnis ADevelopment im Reiter zeigen.</summary>
     procedure Show(const ADevelopment: TAtlasIssueDevelopment);
+    /// <summary>Hinweis AText im Reiter zeigen.</summary>
     procedure Notice(const AText: string);
+    /// <summary>Diff des Commits AEntry im Hintergrund laden.</summary>
     procedure ShowDiff(const AEntry: TAtlasVcsLogEntry);
+    /// <summary>Geladenen Diff zeigen bzw. den Fehler melden.</summary>
     procedure DiffLoaded(const AEntry: TAtlasVcsLogEntry; AOutcome: TAtlasVcsOutcome;
       const AFiles: TArray<TAtlasIssueFileDiff>);
+    /// <summary>Erste geänderte Unit des Commits AEntry an der Stelle öffnen.</summary>
     procedure OpenCommit(const AEntry: TAtlasVcsLogEntry);
+    /// <summary>Unit AUnit im Editor öffnen; gelöschte nicht.</summary>
     procedure OpenUnit(const AUnit: TAtlasIssueUnit);
+    /// <summary>Auf den Branch ABranch wechseln; vorher lokale Änderungen zählen.</summary>
     procedure SwitchBranch(const ABranch: TAtlasIssueBranch);
+    /// <summary>Bei lokalen Änderungen fragen, dann wechseln.</summary>
     procedure SwitchChecked(const ABranch: TAtlasIssueBranch; AChanges: Integer);
+    /// <summary>Ergebnis des Wechsels melden und neu suchen.</summary>
     procedure Switched(const ABranch: TAtlasIssueBranch; AOutcome: TAtlasVcsOutcome);
   public
+    /// <summary>Steuerung mit den Haken AHooks.</summary>
     constructor Create(const AHooks: TAtlasIssueDevelopmentHooks);
     destructor Destroy; override;
+    /// <summary>Steuerung starten.</summary>
     procedure Start;
     /// <summary>Abbrechen und kurz warten; danach wirkungslos.</summary>
     procedure Stop;

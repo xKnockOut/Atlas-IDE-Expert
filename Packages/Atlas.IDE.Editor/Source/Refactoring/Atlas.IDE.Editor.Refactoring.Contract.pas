@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Contract;
-
-// Vertrag der Refactorings im Editor (#3093): Was die Abläufe (Root) von Fenstern, Projekten und Editor brauchen,
-// steht hier als Interface; die Umsetzungen mit VCL und Open Tools API liegen im Hosting des Features. Gebündelt mit
-// den Diensten von Base in TAtlasRefactoringServices (Atlas.IDE.Editor.Refactoring.Services). Nur im Hauptthread.
+﻿/// <summary>Vertrag der Refactorings im Editor: was die Abläufe von Fenstern, Projekten und Editor brauchen.</summary>
+/// <remarks>
+/// Vertrag der Refactorings im Editor (#3093): Was die Abläufe (Root) von Fenstern, Projekten und Editor brauchen,
+/// steht hier als Interface; die Umsetzungen mit VCL und Open Tools API liegen im Hosting des Features. Gebündelt mit
+/// den Diensten von Base in TAtlasRefactoringServices (Atlas.IDE.Editor.Refactoring.Services). Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Refactoring.Contract;
 
 interface
 
@@ -33,6 +35,7 @@ type
     Line: Integer;
     Character: Integer;
     Text: string;
+    /// <summary>Stelle in AFileName an ALine/ACharacter mit dem Text AText.</summary>
     class function Create(const AFileName: string; ALine, ACharacter: Integer; const AText: string):
       TAtlasRefactoringEntry; static;
   end;
@@ -66,11 +69,13 @@ type
     function ProjectOf(const AFileName: string): string;
     /// <summary>Gehört AProject zur offenen Gruppe?</summary>
     function HasProject(const AProject: string): Boolean;
+    /// <summary>Hat AProject die Konfiguration AConfiguration?</summary>
     function HasConfiguration(const AProject, AConfiguration: string): Boolean;
     /// <summary>Wert der Option AName; AInherited: mit dem Geerbten.</summary>
     function OptionValue(const AProject, AConfiguration, AName: string; AInherited: Boolean): string;
     /// <summary>Setzt die Option und markiert das Projekt als geändert; wirft, wenn die IDE ablehnt.</summary>
     procedure SetOption(const AProject, AConfiguration, AName, AValue: string);
+    /// <summary>Gehört AFileName zum Projekt AProject?</summary>
     function ContainsFile(const AProject, AFileName: string): Boolean;
     /// <summary>Nimmt AFileName ins Projekt auf; wirft, wenn die IDE ablehnt.</summary>
     procedure AddFile(const AProject, AFileName: string);
@@ -83,6 +88,7 @@ type
     function ActiveText(out AFileName, AText: string): Boolean;
     /// <summary>Letzten Schritt im Puffer zurücknehmen bzw. wiederholen; False, wenn nichts geschah.</summary>
     function Undo: Boolean;
+    /// <summary>Zurückgenommenen Schritt im Puffer wiederholen.</summary>
     procedure Redo;
     /// <summary>Text des Puffers der aktiven Ansicht; '' ohne.</summary>
     function BufferText: string;
@@ -92,6 +98,7 @@ type
     function CaretLine: Integer;
     /// <summary>Schreibmarke in die Zeile ALine (0-basiert), Ansicht dorthin und neu zeichnen.</summary>
     procedure MoveCaret(ALine: Integer);
+    /// <summary>Aktive Ansicht neu zeichnen.</summary>
     procedure Paint;
   end;
 
@@ -100,6 +107,7 @@ type
     ['{2E61EF4E-70FB-4190-B635-C06650CACEC7}']
     /// <summary>Pause neu beginnen.</summary>
     procedure Restart;
+    /// <summary>Zeitgeber anhalten.</summary>
     procedure Halt;
   end;
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.CodeLinks;
-
-// Issue-Kennungen im Quelltext (#1265): Typen, die Editor und Erkennung teilen, die Regeln der Erkennung für den
-// Editor (IAtlasCodeLinkRules) und die Kurzabfrage des Hovers (IAtlasIssueLookups). Die Erkennung
-// (Atlas.IDE.Tracker.Issues.CodeLinks, Atlas.IDE.Tracker.Issues.CodeLinkPlan) setzt die Regeln um, die Shell
-// reicht sie dem Editor.
+﻿/// <summary>Vertrag der Issue-Kennungen im Quelltext: Treffer, Regeln der Erkennung und Kurzabfrage des
+/// Hovers.</summary>
+/// <remarks>
+/// Issue-Kennungen im Quelltext (#1265): Typen, die Editor und Erkennung teilen, die Regeln der Erkennung für den
+/// Editor (IAtlasCodeLinkRules) und die Kurzabfrage des Hovers (IAtlasIssueLookups). Die Erkennung
+/// (Atlas.IDE.Tracker.Issues.CodeLinks, Atlas.IDE.Tracker.Issues.CodeLinkPlan) setzt die Regeln um, die Shell
+/// reicht sie dem Editor.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.CodeLinks;
 
 interface
 
@@ -43,7 +45,9 @@ type
     Projects: TArray<string>;
     /// <summary>GitHub: "owner/repo" des Projekts in Kleinbuchstaben.</summary>
     Repository: string;
+    /// <summary>Muster ohne Tracker (erkennt nichts).</summary>
     class function Empty: TAtlasIssueKeyPattern; static;
+    /// <summary>Ist ein Tracker eingestellt?</summary>
     function Active: Boolean;
     /// <summary>Für Vergleiche: Anbieter, Projekte und Repository.</summary>
     function Key: string;

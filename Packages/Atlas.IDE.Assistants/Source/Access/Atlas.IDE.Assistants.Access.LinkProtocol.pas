@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Access.LinkProtocol;
-
-// Assistenten-Kopplung (#2377): das Protokoll eines verbundenen Kommandozeilen-Assistenten, MCP (JSON-RPC 2.0,
-// Stand 2025-03-26) über WebSocket. Die IDE ist der Server: Der Client fragt mit initialize, tools/list und
-// tools/call, die IDE meldet von sich aus selection_changed und at_mentioned. Die Namen der Werkzeuge, ihre
-// Parameter und die Form der Antworten stehen nur hier; ändert der Client das Protokoll, betrifft das diese Unit.
-// Angeboten werden openFile, openDiff, getCurrentSelection, getLatestSelection, getOpenEditors,
-// getWorkspaceFolders, getDiagnostics, checkDocumentDirty, saveDocument, close_tab und closeAllDiffTabs;
-// executeCode bewusst nicht (keine Ausführung von Code). openDiff fehlt, solange die Vorschau aus ist
-// (assistants.link.diffPreview); seine Antwort geht erst nach der Entscheidung des Benutzers zurück.
-// Ohne Sockets und Open Tools API: Was die IDE weiß und tut, kommt über IAtlasLinkIde, was hinausgeht, über
-// IAtlasLinkPeer (Atlas.IDE.Assistants.Access.Contract.Link). Zeilen und Zeichen sind 0-basiert wie im LSP.
+﻿/// <summary>Assistenten-Kopplung: Protokoll eines verbundenen Kommandozeilen-Assistenten, MCP (JSON-RPC 2.0) über
+/// WebSocket.</summary>
+/// <remarks>
+/// Assistenten-Kopplung (#2377): das Protokoll eines verbundenen Kommandozeilen-Assistenten, MCP (JSON-RPC 2.0,
+/// Stand 2025-03-26) über WebSocket. Die IDE ist der Server: Der Client fragt mit initialize, tools/list und
+/// tools/call, die IDE meldet von sich aus selection_changed und at_mentioned. Die Namen der Werkzeuge, ihre
+/// Parameter und die Form der Antworten stehen nur hier; ändert der Client das Protokoll, betrifft das diese Unit.
+/// Angeboten werden openFile, openDiff, getCurrentSelection, getLatestSelection, getOpenEditors,
+/// getWorkspaceFolders, getDiagnostics, checkDocumentDirty, saveDocument, close_tab und closeAllDiffTabs;
+/// executeCode bewusst nicht (keine Ausführung von Code). openDiff fehlt, solange die Vorschau aus ist
+/// (assistants.link.diffPreview); seine Antwort geht erst nach der Entscheidung des Benutzers zurück.
+/// Ohne Sockets und Open Tools API: Was die IDE weiß und tut, kommt über IAtlasLinkIde, was hinausgeht, über
+/// IAtlasLinkPeer (Atlas.IDE.Assistants.Access.Contract.Link). Zeilen und Zeichen sind 0-basiert wie im LSP.</remarks>
+unit Atlas.IDE.Assistants.Access.LinkProtocol;
 
 interface
 
@@ -39,14 +41,24 @@ type
     FClientName: string;
     FInitialized: Boolean;
     FOffersDiffs: Boolean;
+    /// <summary>Anfrage AMethod mit Kennung AId an die passende Behandlung geben; Ergebnis ist die Antwort als
+    /// JSON.</summary>
     function Route(const AMethod, AId: string; AParams: TJSONObject): string;
+    /// <summary>initialize beantworten: Namen des Clients merken und Version, Fähigkeiten und Server nennen.</summary>
     function Initialize(AParams: TJSONObject): string;
+    /// <summary>tools/call beantworten; ohne Werkzeugname Fehler, aufgeschobene Werkzeuge antworten später.</summary>
     function CallTool(const AId: string; AParams: TJSONObject): string;
+    /// <summary>Werkzeug AName ausführen; ADeferred = True, wenn die Antwort später kommt (openDiff).</summary>
     function RunTool(const AName, AId: string; AArguments: TJSONObject; out ADeferred: Boolean): string;
+    /// <summary>Werkzeug openFile: Datei öffnen und gegebenenfalls Text auswählen.</summary>
     function OpenFile(AArguments: TJSONObject): string;
+    /// <summary>Werkzeug checkDocumentDirty: Ist die offene Datei ungespeichert geändert?</summary>
     function DocumentDirty(AArguments: TJSONObject): string;
+    /// <summary>Werkzeug saveDocument: offene Datei speichern; bei Pause für KI ablehnen.</summary>
     function SaveDocument(AArguments: TJSONObject): string;
+    /// <summary>Werkzeug getDiagnostics: Meldungen der Datei aus dem Argument uri.</summary>
     function Diagnostics(AArguments: TJSONObject): string;
+    /// <summary>Werkzeug openDiff: Vergleich zeigen; die Antwort folgt, wenn der Benutzer entschieden hat.</summary>
     procedure OpenDiff(const AId: string; AArguments: TJSONObject);
   public
     /// <summary>AIde: Daten und Aktionen der IDE; APeer: Ausgang dieser Verbindung; AVersion: Version von Atlas.
@@ -56,6 +68,7 @@ type
     procedure Handle(const AText: string);
     /// <summary>clientInfo.name aus initialize; '' vorher.</summary>
     property ClientName: string read FClientName;
+    /// <summary>Hat der Client initialize geschickt?</summary>
     property Initialized: Boolean read FInitialized;
     /// <summary>openDiff anbieten (assistants.link.diffPreview); gilt ab dem nächsten tools/list.</summary>
     property OffersDiffs: Boolean read FOffersDiffs write FOffersDiffs;
@@ -68,9 +81,13 @@ type
     class function UriOf(const AFileName: string): string; static;
     /// <summary>Pfad zu einer file-URI; andere Werte unverändert.</summary>
     class function FileNameOf(const AUri: string): string; static;
+    /// <summary>Sprache der Datei nach ihrer Endung (pascal, xml, …) für den Client.</summary>
     class function LanguageOf(const AFileName: string): string; static;
+    /// <summary>Antwort mit Ergebnis AResultJson zur Anfrage AId.</summary>
     class function Answer(const AId, AResultJson: string): string; static;
+    /// <summary>Fehlerantwort mit Code und Meldung zur Anfrage AId; ohne Kennung mit id null.</summary>
     class function Error(const AId: string; ACode: Integer; const AMessage: string): string; static;
+    /// <summary>Benachrichtigung AMethod mit Parametern AParamsJson.</summary>
     class function Notification(const AMethod, AParamsJson: string): string; static;
     /// <summary>Ergebnis von tools/call mit den Texten ATexts; AIsError markiert einen Fehler.</summary>
     class function ToolResult(const ATexts: array of string; AIsError: Boolean): string; static;
@@ -80,8 +97,11 @@ type
     class function AtMentioned(const AFileName: string; ALineStart, ALineEnd: Integer): string; static;
     /// <summary>Antwort von getCurrentSelection bzw. getLatestSelection; ANone ist der Text ohne Auswahl.</summary>
     class function SelectionResult(const ASelection: TAtlasLinkSelection; const ANone: string): string; static;
+    /// <summary>Ergebnis von getOpenEditors: Reiter mit URI, Aktiv und Beschriftung.</summary>
     class function TabsResult(const ATabs: TArray<TAtlasLinkTab>): string; static;
+    /// <summary>Ergebnis von getWorkspaceFolders: Ordner mit Name, URI und Pfad.</summary>
     class function FoldersResult(const AFolders: TArray<string>): string; static;
+    /// <summary>Ergebnis von getDiagnostics: je Datei ein Eintrag mit ihren Meldungen.</summary>
     class function DiagnosticsResult(const AItems: TArray<TAtlasLinkDiagnostic>): string; static;
     /// <summary>Die Werkzeuge für tools/list; AWithDiffs nimmt openDiff, close_tab und closeAllDiffTabs auf.
     /// </summary>

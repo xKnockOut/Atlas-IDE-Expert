@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Issues.CurrentIssue;
-
-// Begonnenes Issue für KI-Assistenten (#2051, issues.shareWithAssistants) in
-// der IDE: TAtlasIdeIssuesStatus ruft Sync bei jeder Aktualisierung der
-// Statuszeile (nach „Beginnen“, „Beenden“, Projektwechsel und alle paar
-// Sekunden). Sync liest den Stand der Issue-Vorschau aus dem Zwischenspeicher
-// (ohne Netz), stößt höchstens alle paar Minuten eine Auffrischung im
-// Hintergrund an und schreibt <gitdir>/atlas-current-issue.json nur bei
-// geändertem Inhalt (TAtlasCurrentIssuePlan). So kommt ein im Tracker
-// abgehakter Punkt mit der nächsten Auffrischung in die Datei. Clear löscht
-// sie, wenn der Bereich abgeschaltet wird; beim Entladen bleibt sie wie das
-// Präfix für den Git-Hook. Nur im Hauptthread.
+﻿/// <summary>Begonnenes Issue für KI-Assistenten in der IDE: atlas-current-issue.json im Git-Ordner
+/// nachführen.</summary>
+/// <remarks>
+/// Begonnenes Issue für KI-Assistenten (#2051, issues.shareWithAssistants) in
+/// der IDE: TAtlasIdeIssuesStatus ruft Sync bei jeder Aktualisierung der
+/// Statuszeile (nach „Beginnen“, „Beenden“, Projektwechsel und alle paar
+/// Sekunden). Sync liest den Stand der Issue-Vorschau aus dem Zwischenspeicher
+/// (ohne Netz), stößt höchstens alle paar Minuten eine Auffrischung im
+/// Hintergrund an und schreibt &lt;gitdir&gt;/atlas-current-issue.json nur bei
+/// geändertem Inhalt (TAtlasCurrentIssuePlan). So kommt ein im Tracker
+/// abgehakter Punkt mit der nächsten Auffrischung in die Datei. Clear löscht
+/// sie, wenn der Bereich abgeschaltet wird; beim Entladen bleibt sie wie das
+/// Präfix für den Git-Hook. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.CurrentIssue;
 
 interface
 
@@ -26,8 +28,10 @@ type
     // Zuletzt bedientes Projekt und sein Git-Ordner.
     FProject: string;
     FGitDir: string;
+    /// <summary>Git-Ordner des Projekts AProject (gemerkt für dasselbe Projekt); '' ohne Git.</summary>
     function GitDirFor(const AProject: string): string;
   public
+    /// <summary>Über Kontext und Dienste der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
     /// <summary>Datei des Projekts AProject auf das aktive Issue AActive bringen.</summary>
     procedure Sync(const AProject: string; const AActive: TAtlasActiveIssue);

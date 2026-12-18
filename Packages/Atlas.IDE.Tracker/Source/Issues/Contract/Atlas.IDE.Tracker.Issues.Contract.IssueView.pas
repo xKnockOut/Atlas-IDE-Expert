@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.IssueView;
-
-// Fenster „Atlas-Issue“ (#1264) als Ansicht: Schalter, Zustand und Ereignisse des Inhalts, die Ansicht
-// selbst (IAtlasIssueView) und das Dockfenster (IAtlasIssueWindow). Die IDE-Fassung liefert das Hosting, ohne
-// Fenster gibt es keine Ansicht.
+﻿/// <summary>Vertrag des Fensters „Atlas-Issue“: Schalter, Zustand und Ereignisse, die Ansicht und das
+/// Dockfenster.</summary>
+/// <remarks>
+/// Fenster „Atlas-Issue“ (#1264) als Ansicht: Schalter, Zustand und Ereignisse des Inhalts, die Ansicht
+/// selbst (IAtlasIssueView) und das Dockfenster (IAtlasIssueWindow). Die IDE-Fassung liefert das Hosting, ohne
+/// Fenster gibt es keine Ansicht.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.IssueView;
 
 interface
 
@@ -178,18 +180,23 @@ type
     procedure SetAnchor(AAnchor: TDateTime);
     /// <summary>Meldung mit Knopf zum Beheben (None: ohne Knopf).</summary>
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
+    /// <summary>Hinweis AText ohne Knopf zeigen (wie ShowError ohne Beheben).</summary>
     procedure ShowNotice(const AText: string);
     /// <summary>Geladenes Bild zu AUrl zeigen; False, wenn es nicht lesbar ist (bleibt ein Link).</summary>
     function SetImage(const AUrl: string; const AData: TBytes): Boolean;
+    /// <summary>Knöpfe ◀/▶ des Verlaufs freigeben bzw. sperren.</summary>
     procedure SetHistory(ACanBack, ACanForward: Boolean);
+    /// <summary>KI-Zusammenfassung AShown merken und, wenn ein Issue gezeigt wird, an ihrer Stelle zeigen.</summary>
     procedure ShowSummary(const AShown: TAtlasIssueSummaryShown);
     /// <summary>Kommentar gesendet: Feld leeren, sonst AError zeigen.</summary>
     procedure CommentDone(const AError: string);
     /// <summary>Kommentarfeld an AAssist binden (nil = schlichtes Feld); ein gebundenes Feld beginnt leer.</summary>
     procedure BindComment(const AAssist: IAtlasCommentAssist);
+    /// <summary>Beschreibung des gezeigten Issues durch AText ersetzen; die Bildlaufposition bleibt.</summary>
     procedure ReplaceDescription(const AText: string);
     /// <summary>Zur Checkliste blättern, sobald sie zu sehen ist.</summary>
     procedure RevealChecklist;
+    /// <summary>Schalter AFlag setzen bzw. löschen.</summary>
     procedure SetFlag(AFlag: TAtlasIssueFlag; AValue: Boolean);
     /// <summary>Entscheidungen der Ansicht; vor dem ersten ShowDetails.</summary>
     procedure SetRules(const ARules: IAtlasIssueViewRules);
@@ -197,15 +204,23 @@ type
     function StatusText: string;
     /// <summary>Reiter „Entwicklung“ ist gewählt.</summary>
     function DevelopmentActive: Boolean;
+    /// <summary>Reiter „Entwicklung“ (True) bzw. „Issue“ (False) wählen.</summary>
     procedure SelectTab(ADevelopment: Boolean);
     /// <summary>Inhalt des Reiters „Entwicklung“.</summary>
     function DevelopmentView: IAtlasIssueDevelopmentView;
+    /// <summary>Lesezugriff für State.</summary>
     function GetState: TAtlasIssueViewState;
+    /// <summary>Lesezugriff für Flags.</summary>
     function GetFlags: TAtlasIssueFlags;
+    /// <summary>Lesezugriff für Events.</summary>
     function GetEvents: TAtlasIssueViewEvents;
+    /// <summary>Schreibzugriff für Events.</summary>
     procedure SetEvents(const AEvents: TAtlasIssueViewEvents);
+    /// <summary>Gezeigtes Issue und Stand der Ansicht.</summary>
     property State: TAtlasIssueViewState read GetState;
+    /// <summary>Gesetzte Schalter.</summary>
     property Flags: TAtlasIssueFlags read GetFlags;
+    /// <summary>Ereignisse der Ansicht.</summary>
     property Events: TAtlasIssueViewEvents read GetEvents write SetEvents;
   end;
 

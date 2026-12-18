@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.StructureDock;
-
-// Andockbares Fenster „Atlas-Struktur“ (#609) für die IDE
-// (INTACustomDockableForm): Titel, Kennung, Frame-Klasse; der neue Frame geht
-// an OnFrame und bekommt das Thema der IDE. Menüs, Werkzeugleiste und
-// Desktop-Zustand bleiben leer. NewHost meldet es über TAtlasIdeDockWindow
-// im Desktop an (angedockt behält es so seinen Platz). Eigene Unit, damit
-// Atlas.IDE.Designer.Forms.Hosting.Structure nur den Ablauf des Fensters trägt.
-// Nur im Hauptthread.
+﻿/// <summary>Andockbares Fenster „Atlas-Struktur“ für die IDE.</summary>
+/// <remarks>
+/// Andockbares Fenster „Atlas-Struktur“ (#609) für die IDE
+/// (INTACustomDockableForm): Titel, Kennung, Frame-Klasse; der neue Frame geht
+/// an OnFrame und bekommt das Thema der IDE. Menüs, Werkzeugleiste und
+/// Desktop-Zustand bleiben leer. NewHost meldet es über TAtlasIdeDockWindow
+/// im Desktop an (angedockt behält es so seinen Platz). Eigene Unit, damit
+/// Atlas.IDE.Designer.Forms.Hosting.Structure nur den Ablauf des Fensters trägt.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.StructureDock;
 
 interface
 
@@ -30,20 +31,35 @@ type
   private
     FOnFrame: TProc<TCustomFrame>;
   public
+    /// <summary>Titel des Fensters.</summary>
     function GetCaption: string;
+    /// <summary>Kennung des Fensters für den Desktop der IDE.</summary>
     function GetIdentifier: string;
+    /// <summary>Klasse des Frames im Fenster.</summary>
     function GetFrameClass: TCustomFrameClass;
+    /// <summary>Meldet den neuen Frame AFrame an OnFrame und übernimmt die Farben der IDE.</summary>
     procedure FrameCreated(AFrame: TCustomFrame);
+    /// <summary>Keine Aktionen im Menü; liefert nil.</summary>
     function GetMenuActionList: TCustomActionList;
+    /// <summary>Keine Bilder im Menü; liefert nil.</summary>
     function GetMenuImageList: TCustomImageList;
+    /// <summary>Ohne Wirkung.</summary>
     procedure CustomizePopupMenu(PopupMenu: TPopupMenu);
+    /// <summary>Keine Aktionen in der Werkzeugleiste; liefert nil.</summary>
     function GetToolbarActionList: TCustomActionList;
+    /// <summary>Keine Bilder in der Werkzeugleiste; liefert nil.</summary>
     function GetToolbarImageList: TCustomImageList;
+    /// <summary>Ohne Wirkung.</summary>
     procedure CustomizeToolBar(ToolBar: TToolBar);
+    /// <summary>Ohne Wirkung.</summary>
     procedure SaveWindowState(Desktop: TCustomIniFile; const Section: string; IsProject: Boolean);
+    /// <summary>Ohne Wirkung.</summary>
     procedure LoadWindowState(Desktop: TCustomIniFile; const Section: string);
+    /// <summary>Kein Bearbeitungszustand; liefert eine leere Menge.</summary>
     function GetEditState: TEditState;
+    /// <summary>Keine Bearbeitungsaktionen; liefert False.</summary>
     function EditAction(Action: TEditAction): Boolean;
+    /// <summary>Wird mit dem neuen Frame gerufen.</summary>
     property OnFrame: TProc<TCustomFrame> read FOnFrame write FOnFrame;
     /// <summary>Fenster bei der IDE anmelden (Desktop), noch ohne es anzulegen; AOnFrame: neuer Frame.</summary>
     class function NewHost(const AOnFrame: TProc<TCustomFrame>): TAtlasIdeDockWindow; static;

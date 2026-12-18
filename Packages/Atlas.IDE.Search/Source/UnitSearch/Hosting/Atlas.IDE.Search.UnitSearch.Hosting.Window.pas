@@ -1,33 +1,34 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Hosting.Window;
-
-// Fenster „Units suchen“ (#777) im Stil der Atlas-Popups (#410, #411):
-// Akzentrahmen, runde Ecken, Farben aus TAtlasColors (hell oder dunkel nach
-// dem IDE-Thema). Nicht modal, frei verschieb- und vergrößerbar; Lage, Größe
-// und Breite der Vorschau merkt sich IAtlasUnitSearchState.
-//   Kopf:    Suchfeld mit Filterchips aus der Tippsyntax, rechts Projekt /
-//            Ordner / Flach.
-//   Chips:   Herkunft (Aktives Projekt, Projektgruppe, Suchpfad, Bibliothek)
-//            und Art (Formular, Frame, Datenmodul, Unit, Test, Include).
-//   Liste:   selbst gezeichnet und virtuell (nur sichtbare Zeilen), zwei
-//            Zeilen je Unit, Gruppenköpfe mit Trefferzahl und Pfeil.
-//   Vorschau rechts (F4), Aktionsleiste, Fußzeile mit Tasten und „n von m“.
-// Alles, was die IDE braucht (Öffnen, uses, Projektmanager, Testunits,
-// Vorschau beim Server), kommt über Ereignisse von der IDE-Schicht.
-// Modi (#786, TAtlasUnitSearchOptions.Mode):
-//   Unit verwenden (Alt+F11): Zeile unter dem Kopf mit „Unit verwenden in
-//            <Unit>“ und dem Umschalter interface / implementation (Strg+I,
-//            Vorgabe implementation). Units aus den uses der Unit sind
-//            ausgegraut („schon in uses“); ein Kreis zeigt „Kreis über X“,
-//            als Warnung nur, wenn ihn der Compiler im gewählten Abschnitt
-//            ablehnt, den Weg in der Fußzeile. Enter fügt die markierten
-//            (sonst die aktuelle) über OnUse ein und schließt.
-//   Formulare suchen (Umschalt+F12): Filter t:form|frame|dm (ohne
-//            Tippsyntax fest die Arten); Enter öffnet den Designer,
-//            Umschalt+Enter den Quelltext.
-//
-// Aufgeteilt (#777): Zustand und Filter in Atlas.IDE.Search.UnitSearch.Hosting.Data,
-// Zeichnen in Atlas.IDE.Search.UnitSearch.Hosting.Painter; das Fenster verarbeitet Tasten
-// und Maus und meldet die Aktionen.
+﻿/// <summary>Fenster „Units suchen“ im Stil der Atlas-Popups: nicht modal, selbst gezeichnet.</summary>
+/// <remarks>
+/// Fenster „Units suchen“ (#777) im Stil der Atlas-Popups (#410, #411):
+/// Akzentrahmen, runde Ecken, Farben aus TAtlasColors (hell oder dunkel nach
+/// dem IDE-Thema). Nicht modal, frei verschieb- und vergrößerbar; Lage, Größe
+/// und Breite der Vorschau merkt sich IAtlasUnitSearchState.
+///   Kopf:    Suchfeld mit Filterchips aus der Tippsyntax, rechts Projekt /
+///            Ordner / Flach.
+///   Chips:   Herkunft (Aktives Projekt, Projektgruppe, Suchpfad, Bibliothek)
+///            und Art (Formular, Frame, Datenmodul, Unit, Test, Include).
+///   Liste:   selbst gezeichnet und virtuell (nur sichtbare Zeilen), zwei
+///            Zeilen je Unit, Gruppenköpfe mit Trefferzahl und Pfeil.
+///   Vorschau rechts (F4), Aktionsleiste, Fußzeile mit Tasten und „n von m“.
+/// Alles, was die IDE braucht (Öffnen, uses, Projektmanager, Testunits,
+/// Vorschau beim Server), kommt über Ereignisse von der IDE-Schicht.
+/// Modi (#786, TAtlasUnitSearchOptions.Mode):
+///   Unit verwenden (Alt+F11): Zeile unter dem Kopf mit „Unit verwenden in
+///            &lt;Unit&gt;“ und dem Umschalter interface / implementation (Strg+I,
+///            Vorgabe implementation). Units aus den uses der Unit sind
+///            ausgegraut („schon in uses“); ein Kreis zeigt „Kreis über X“,
+///            als Warnung nur, wenn ihn der Compiler im gewählten Abschnitt
+///            ablehnt, den Weg in der Fußzeile. Enter fügt die markierten
+///            (sonst die aktuelle) über OnUse ein und schließt.
+///   Formulare suchen (Umschalt+F12): Filter t:form|frame|dm (ohne
+///            Tippsyntax fest die Arten); Enter öffnet den Designer,
+///            Umschalt+Enter den Quelltext.
+///
+/// Aufgeteilt (#777): Zustand und Filter in Atlas.IDE.Search.UnitSearch.Hosting.Data,
+/// Zeichnen in Atlas.IDE.Search.UnitSearch.Hosting.Painter; das Fenster verarbeitet Tasten
+/// und Maus und meldet die Aktionen.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Hosting.Window;
 
 interface
 
@@ -59,20 +60,32 @@ type
     FDragSplitter: Boolean;
     /// <summary>Nach einer Änderung der Liste: Vorschau nachziehen, neu zeichnen.</summary>
     procedure Changed;
+    /// <summary>Ordnet die Teile an, filtert neu und zeichnet; AKeepSelection bleibt auf derselben Unit.</summary>
     procedure Refilter(AKeepSelection: Boolean);
+    /// <summary>Führt die Aktion AAction für die gewählten Einträge aus; im Modus „Unit verwenden“ fügt es in uses
+    /// ein.</summary>
     procedure Run(AAction: TAtlasUnitSearchAction);
+    /// <summary>Fügt die einfügbaren Units in den gewählten Abschnitt ein und schließt das Fenster.</summary>
     procedure RunUse;
+    /// <summary>Startet den Zeitgeber der Vorschau neu, wenn sie sichtbar ist.</summary>
     procedure SchedulePreview;
+    /// <summary>Holt die Vorschau der gewählten Unit; ohne Eintrag leert es sie.</summary>
     procedure PreviewTick(Sender: TObject);
+    /// <summary>Klick im Aktionsmenü: führt die Aktion (Tag) aus.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Klick auf eine Fläche: wählt die Zeile (rechts mit Aktionsmenü), links Trenner, Aktion oder andere
+    /// Fläche.</summary>
     procedure ClickArea(const AArea: TAtlasUnitSearchHitArea; AButton: TMouseButton; AShift: TShiftState;
       AX, AY: Integer);
     /// <summary>Taste außer Navigation verarbeiten; False, wenn sie nichts tut.</summary>
     function KeyCommand(AKey: Word; AShift: TShiftState): Boolean;
     /// <summary>Strg+Buchstabe; False, wenn er nichts tut.</summary>
     function CtrlCommand(AKey: Word): Boolean;
+    /// <summary>Rand und freie Stellen im Kopf: Größe ändern bzw. Fenster verschieben.</summary>
     procedure WMNCHitTest(var Message: TWMNCHitTest); message WM_NCHITTEST;
+    /// <summary>Das Fenster will alle Tasten, auch Pfeile, Zeichen und Tab.</summary>
     procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
+    /// <summary>Beim Schließen: Zustand speichern und das Fenster freigeben.</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
   protected
     procedure ColorsChanged; override;
@@ -97,7 +110,9 @@ type
     procedure SetUseInfo(const AInfo: TAtlasUseUnitInfo);
     /// <summary>Zeigen: gemerkte Lage oder mittig über AArea.</summary>
     procedure ShowOver(const AArea: TRect);
+    /// <summary>Wird ausgelöst, wenn eine Aktion für Einträge ausgeführt werden soll.</summary>
     property OnAction: TAtlasUnitSearchActionEvent read FEvents.OnAction write FEvents.OnAction;
+    /// <summary>Holt die Vorschau einer Unit.</summary>
     property OnPreview: TAtlasUnitSearchPreviewFunc read FEvents.OnPreview write FEvents.OnPreview;
     /// <summary>„Unit verwenden“: einfügbare Units und Abschnitt (#786).</summary>
     property OnUse: TAtlasUnitSearchUseEvent read FEvents.OnUse write FEvents.OnUse;

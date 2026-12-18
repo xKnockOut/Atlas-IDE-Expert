@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.SafeModeNotice;
-
-// Hinweis des abgesicherten Starts (#722): ein kleines, nicht modales Fenster
-// unten rechts im Hauptfenster, das den Start der IDE nie blockiert.
-// - Rückfrage nach einem Absturz: „Abgesichert starten“, „Normal starten“,
-//   „Details“.
-// - Abgesichert gestartet: „Normal weiterarbeiten“, „Schnellschalter…“,
-//   „Einstellungen auf den Stand vor … zurücksetzen“ (nur mit gemerktem
-//   Stand), „Details“.
-// „Details“ klappt die Angaben zur abgestürzten Sitzung und ihr anonymes
-// Protokoll auf, dazu „Diagnoselog exportieren…“ und „Fehlerbericht…“ (nur,
-// wenn der Aufrufer OnBugReport setzt). Die Knöpfe außer „Details“ schließen
-// das Fenster und führen die Aktion danach aus. Das Fenster kennt weder
-// Einstellungen noch Dateien: Text, Vorschlag und Details kommen vom Aufrufer.
+﻿/// <summary>Hinweis des abgesicherten Starts: kleines, nicht modales Fenster unten rechts im Hauptfenster.</summary>
+/// <remarks>
+/// Hinweis des abgesicherten Starts (#722): ein kleines, nicht modales Fenster
+/// unten rechts im Hauptfenster, das den Start der IDE nie blockiert.
+/// - Rückfrage nach einem Absturz: „Abgesichert starten“, „Normal starten“,
+///   „Details“.
+/// - Abgesichert gestartet: „Normal weiterarbeiten“, „Schnellschalter…“,
+///   „Einstellungen auf den Stand vor … zurücksetzen“ (nur mit gemerktem
+///   Stand), „Details“.
+/// „Details“ klappt die Angaben zur abgestürzten Sitzung und ihr anonymes
+/// Protokoll auf, dazu „Diagnoselog exportieren…“ und „Fehlerbericht…“ (nur,
+/// wenn der Aufrufer OnBugReport setzt). Die Knöpfe außer „Details“ schließen
+/// das Fenster und führen die Aktion danach aus. Das Fenster kennt weder
+/// Einstellungen noch Dateien: Text, Vorschlag und Details kommen vom Aufrufer.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.SafeModeNotice;
 
 interface
 
@@ -66,13 +67,21 @@ type
     procedure CreateButtons(const ARestore: string; AHasDetails: Boolean);
     /// <summary>Aufklappbare Details mit Export und Fehlerbericht.</summary>
     procedure CreateDetails(const ADetails: TArray<string>);
+    /// <summary>Neuer Knopf ACaption in AParent, der AClick auslöst.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AClick: TNotifyEvent): TButton;
+    /// <summary>Erster Knopf: bei der Rückfrage abgesichert starten, sonst normal weiterarbeiten.</summary>
     procedure PrimaryClick(Sender: TObject);
+    /// <summary>Zweiter Knopf: bei der Rückfrage normal starten, sonst die Schalter zeigen.</summary>
     procedure SecondaryClick(Sender: TObject);
+    /// <summary>Knopf zum Wiederherstellen: antwortet mit OnRestore.</summary>
     procedure RestoreClick(Sender: TObject);
+    /// <summary>Knopf für die Details: blendet sie ein oder aus.</summary>
     procedure DetailsClick(Sender: TObject);
+    /// <summary>Knopf zum Exportieren des Protokolls: löst OnExportLog aus.</summary>
     procedure ExportClick(Sender: TObject);
+    /// <summary>Knopf für den Fehlerbericht: löst OnBugReport aus.</summary>
     procedure BugClick(Sender: TObject);
+    /// <summary>Gibt das Fenster beim Schließen frei.</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     /// <summary>Höhe nach dem tatsächlichen Umbruch von Text und Knöpfen (erst mit Fenster bekannt).</summary>
     procedure FitNoticeHeight;
@@ -85,23 +94,37 @@ type
     procedure ShowIn(const AArea: TRect);
     /// <summary>Details auf- bzw. zuklappen.</summary>
     procedure ToggleDetails;
+    /// <summary>True, wenn die Details zu sehen sind.</summary>
     function DetailsVisible: Boolean;
+    /// <summary>Rückfrage nach Absturz oder Hinweis auf den abgesicherten Start.</summary>
     property Kind: TAtlasSafeNoticeKind read FKind;
+    /// <summary>Text des Hinweises.</summary>
     property TextLabel: TLabel read FParts.Text;
+    /// <summary>Vorschlag unter dem Text.</summary>
     property SuggestionLabel: TLabel read FParts.Suggestion;
+    /// <summary>Erster Knopf.</summary>
     property PrimaryButton: TButton read FParts.PrimaryButton;
+    /// <summary>Zweiter Knopf.</summary>
     property SecondaryButton: TButton read FParts.SecondaryButton;
+    /// <summary>Knopf zum Wiederherstellen.</summary>
     property RestoreButton: TButton read FParts.RestoreButton;
+    /// <summary>Knopf für die Details.</summary>
     property DetailsButton: TButton read FParts.DetailsButton;
+    /// <summary>Knopf zum Exportieren des Protokolls.</summary>
     property ExportButton: TButton read FParts.ExportButton;
+    /// <summary>Knopf für den Fehlerbericht.</summary>
     property BugButton: TButton read FParts.BugButton;
+    /// <summary>Textfeld mit den Details.</summary>
     property Details: TMemo read FParts.Details;
     /// <summary>Rückfrage: „Abgesichert starten“.</summary>
     property OnSafe: TProc read FHandlers.OnSafe write FHandlers.OnSafe;
     /// <summary>„Normal starten“ bzw. „Normal weiterarbeiten“.</summary>
     property OnNormal: TProc read FHandlers.OnNormal write FHandlers.OnNormal;
+    /// <summary>Die Schnellschalter zeigen.</summary>
     property OnToggles: TProc read FHandlers.OnToggles write FHandlers.OnToggles;
+    /// <summary>Wiederherstellen gewählt.</summary>
     property OnRestore: TProc read FHandlers.OnRestore write FHandlers.OnRestore;
+    /// <summary>Protokoll exportieren gewählt.</summary>
     property OnExportLog: TProc read FHandlers.OnExportLog write FHandlers.OnExportLog;
     /// <summary>Fehlerbericht (#108); ohne Zuweisung kein Knopf.</summary>
     property OnBugReport: TProc read FHandlers.OnBugReport write FHandlers.OnBugReport;

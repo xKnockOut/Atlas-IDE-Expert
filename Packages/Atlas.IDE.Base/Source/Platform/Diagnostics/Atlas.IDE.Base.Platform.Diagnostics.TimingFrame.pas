@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.TimingFrame;
-
-// Inhalt des Diagnosefensters (#479), reine VCL: oben die letzte Abfrage (Art
-// des Kontexts, Uhrzeit), darunter eine gezeichnete Tabelle mit je Schritt
-// der letzten Abfrage, Mittelwert und Maximum der letzten 50 Abfragen und dem
-// Budget aus #409; Werte über dem Budget stehen fett in Warnfarbe auf
-// abgesetzter Fläche. Je Quelle der Vervollständigung eine Zeile mit ihrem
-// Namen. Unten „Dateinamen in den Bericht“ (aus) und „Bericht kopieren“, das
-// OnCopy mit dieser Wahl aufruft; beide lassen sich ausblenden (Leiste
-// anpassen, #3546). Die Zeilen kommen aus TAtlasTimingRows; die
-// IDE-Schicht bettet den Frame in ein andockbares Fenster ein und ruft
-// SetQueries. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
-// Frames eine Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Reiter „Vervollständigung“ des Diagnosefensters: Schritte der letzten Abfrage mit Mittelwert, Maximum und
+/// Budget.</summary>
+/// <remarks>
+/// Inhalt des Diagnosefensters (#479), reine VCL: oben die letzte Abfrage (Art
+/// des Kontexts, Uhrzeit), darunter eine gezeichnete Tabelle mit je Schritt
+/// der letzten Abfrage, Mittelwert und Maximum der letzten 50 Abfragen und dem
+/// Budget aus #409; Werte über dem Budget stehen fett in Warnfarbe auf
+/// abgesetzter Fläche. Je Quelle der Vervollständigung eine Zeile mit ihrem
+/// Namen. Unten „Dateinamen in den Bericht“ (aus) und „Bericht kopieren“, das
+/// OnCopy mit dieser Wahl aufruft; beide lassen sich ausblenden (Leiste
+/// anpassen, #3546). Die Zeilen kommen aus TAtlasTimingRows; die
+/// IDE-Schicht bettet den Frame in ein andockbares Fenster ein und ruft
+/// SetQueries. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
+/// Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.TimingFrame;
 
 interface
 
@@ -40,16 +42,23 @@ type
     FQueries: TArray<TAtlasQueryTiming>;
     FRows: TArray<TAtlasTimingRow>;
     FOnCopy: TProc<Boolean>;
+    /// <summary>AValue in Pixeln für die aktuelle Bildschirmauflösung.</summary>
     function Scale(AValue: Integer): Integer;
+    /// <summary>Höhe einer Zeile der Tabelle.</summary>
     function RowHeight: Integer;
+    /// <summary>Zeichnet Kopfzeile und Zeilen der Tabelle.</summary>
     procedure GridPaint(Sender: TObject);
     /// <summary>Zelle der Spalte AColumn (0 = Schritt, 1–4 = Werte) in der Zeile ab ATop.</summary>
     function CellRect(const ABounds: TRect; ATop, AColumn: Integer): TRect;
     /// <summary>Text einer Zelle; AWarn hebt über dem Budget hervor, AMuted zeichnet gedämpft.</summary>
     procedure DrawCell(const ARect: TRect; const AText: string; AWarn, ARight, AMuted: Boolean);
+    /// <summary>Zeichnet die Kopfzeile in ABounds.</summary>
     procedure DrawHeader(const ABounds: TRect);
+    /// <summary>Zeichnet die Zeile ARow ab ATop, Werte über dem Budget in der Warnfarbe.</summary>
     procedure DrawRow(const ABounds: TRect; ATop: Integer; const ARow: TAtlasTimingRow);
+    /// <summary>Knopf zum Kopieren: reicht an OnCopy, ob Dateinamen dazugehören.</summary>
     procedure CopyClick(Sender: TObject);
+    /// <summary>Zeigt Art und Uhrzeit der letzten Abfrage im Titel; ohne Abfrage einen Hinweis.</summary>
     procedure UpdateTitle;
     /// <summary>Leiste anpassen (#3546): Dateinamen, Kopieren samt Hinweis.</summary>
     procedure CustomizeBar;
@@ -63,11 +72,17 @@ type
     procedure ShowNote(const AText: string);
     /// <summary>Beschriftung einer Zeile in der Sprache der IDE.</summary>
     class function Caption(const ARow: TAtlasTimingRow): string; static;
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasTimingRow> read FRows;
+    /// <summary>Titel mit der letzten Abfrage.</summary>
     property Title: TLabel read FTitle;
+    /// <summary>Fläche der Tabelle.</summary>
     property Grid: TPaintBox read FGrid;
+    /// <summary>Haken „Dateinamen in den Bericht“.</summary>
     property FileNames: TCheckBox read FFileNames;
+    /// <summary>Knopf zum Kopieren.</summary>
     property CopyButton: TButton read FCopy;
+    /// <summary>Hinweis unter der Tabelle.</summary>
     property Note: TLabel read FNote;
     /// <summary>„Bericht kopieren“; Argument: Dateinamen aufnehmen.</summary>
     property OnCopy: TProc<Boolean> read FOnCopy write FOnCopy;

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Signature.Hosting.ProbeView;
-
-// Ansicht des Parameter-Hints, die den Stand für den Selbsttest meldet (#3638): reicht ShowSignature und
-// HideSignature an die eigentliche Ansicht weiter und meldet danach die Prüfpunkte signature.text (ganze Signatur)
-// und signature.parameter (aktiver Parameter). Ohne VCL; die Kompositionswurzel setzt sie in TAtlasSignatureViews
-// vor die Ansicht des Hints.
+﻿/// <summary>Ansicht des Parameter-Hints, die den Stand für den Selbsttest meldet.</summary>
+/// <remarks>
+/// Ansicht des Parameter-Hints, die den Stand für den Selbsttest meldet (#3638): reicht ShowSignature und
+/// HideSignature an die eigentliche Ansicht weiter und meldet danach die Prüfpunkte signature.text (ganze Signatur)
+/// und signature.parameter (aktiver Parameter). Ohne VCL; die Kompositionswurzel setzt sie in TAtlasSignatureViews
+/// vor die Ansicht des Hints.</remarks>
+unit Atlas.IDE.Editor.Signature.Hosting.ProbeView;
 
 interface
 
@@ -17,12 +18,15 @@ type
     FInner: IAtlasSignatureView;
     FSignature: TAtlasSelfTestPublish;
     FParameter: TAtlasSelfTestPublish;
+    /// <summary>ANew an AValue melden, wenn gesetzt.</summary>
     procedure Publish(const AValue: TAtlasSelfTestPublish; const ANew: TAtlasSelfTestValue);
   public
     /// <summary>AInner zeigt den Hint; ASignature und AParameter melden die Prüfpunkte (nil: nicht melden).</summary>
     constructor Create(const AInner: IAtlasSignatureView; const ASignature, AParameter: TAtlasSelfTestPublish);
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure ShowSignature(const AHelp: TAtlasSignatureHelp; ASignature, AParameter: Integer);
+    /// <inheritdoc/>
     procedure HideSignature;
   end;
 

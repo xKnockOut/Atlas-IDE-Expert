@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Base.Foundation.Rules;
-
-// Vertrag zwischen Modulen (#1455, Modulregel 6): Das Modul Prüfregeln
-// stellt über seinen Scope eine IAtlasBaselineSource bereit (Baseline des
-// Projekts über den Server aktualisieren, #97); die Einrichtung der
-// Willkommensseite (#759) fragt sie über die Registry und kommt ohne das
-// Modul aus. Den neuen Stand schreibt das Modul in die Projekt-Zusammenfassung
-// (Base, Projektverlauf #758); wer ihn zeigt, hört auf
-// IAtlasProjectSummaryListener. Den Stand der Datei liest jeder selbst über
-// TAtlasProjectBaselines.StateOnDisk (Base).
-// Regel-Aktionen am Befund (#1755): „Regel einstellen…“, „Für diese Zeile
-// unterdrücken“ und „Regel abschalten“ setzt das Modul um (IAtlasRuleActions);
-// Fenster „Atlas-Prüfung“, Befund-Hover und Serverfenster fragen danach. Ohne
-// Modul fehlen die Einträge (ohne Prüfregeln gibt es auch keine Regeltreffer).
-// „Fehlalarm melden …“ (#2604) setzt das Modul über IAtlasFalseAlarmReporter um: Es lässt den Server den Befund zu
-// einem kleinen Fall verkleinern und zeigt ihn im Dialog; gesendet wird nichts.
-// Fehler der IDE (#1819, Error Insight): Das Modul liest sie über die Open
-// Tools API (IAtlasIdeErrors); der Problem-Controller von Base fragt nach jeder
-// Prüfung einer Datei danach (problems.ideErrors) und stellt sie neben die
-// Atlas-Befunde. Die Werte kommen roh wie von der IDE, umgerechnet wird in Base
-// (Atlas.Plugin.Problems.IdeErrors). Ohne Modul gibt es keine Fehler der IDE.
-// Nur Interfaces und Typen, kein Code. Liegt in Base (Source/Foundation, #1456).
+﻿/// <summary>Vertrag zwischen Modulen: Baseline, Regel-Aktionen, Fehlalarme und Fehler der IDE über das Modul
+/// Prüfregeln.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1455, Modulregel 6): Das Modul Prüfregeln
+/// stellt über seinen Scope eine IAtlasBaselineSource bereit (Baseline des
+/// Projekts über den Server aktualisieren, #97); die Einrichtung der
+/// Willkommensseite (#759) fragt sie über die Registry und kommt ohne das
+/// Modul aus. Den neuen Stand schreibt das Modul in die Projekt-Zusammenfassung
+/// (Base, Projektverlauf #758); wer ihn zeigt, hört auf
+/// IAtlasProjectSummaryListener. Den Stand der Datei liest jeder selbst über
+/// TAtlasProjectBaselines.StateOnDisk (Base).
+/// Regel-Aktionen am Befund (#1755): „Regel einstellen…“, „Für diese Zeile
+/// unterdrücken“ und „Regel abschalten“ setzt das Modul um (IAtlasRuleActions);
+/// Fenster „Atlas-Prüfung“, Befund-Hover und Serverfenster fragen danach. Ohne
+/// Modul fehlen die Einträge (ohne Prüfregeln gibt es auch keine Regeltreffer).
+/// „Fehlalarm melden …“ (#2604) setzt das Modul über IAtlasFalseAlarmReporter um: Es lässt den Server den Befund zu
+/// einem kleinen Fall verkleinern und zeigt ihn im Dialog; gesendet wird nichts.
+/// Fehler der IDE (#1819, Error Insight): Das Modul liest sie über die Open
+/// Tools API (IAtlasIdeErrors); der Problem-Controller von Base fragt nach jeder
+/// Prüfung einer Datei danach (problems.ideErrors) und stellt sie neben die
+/// Atlas-Befunde. Die Werte kommen roh wie von der IDE, umgerechnet wird in Base
+/// (Atlas.Plugin.Problems.IdeErrors). Ohne Modul gibt es keine Fehler der IDE.
+/// Nur Interfaces und Typen, kein Code. Liegt in Base (Source/Foundation, #1456).</remarks>
+unit Atlas.IDE.Base.Foundation.Rules;
 
 interface
 

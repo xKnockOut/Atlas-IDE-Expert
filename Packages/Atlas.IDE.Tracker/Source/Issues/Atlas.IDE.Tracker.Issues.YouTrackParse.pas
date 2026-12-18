@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.YouTrackParse;
-
-// Antworten der YouTrack-REST-API lesen (#765, #1264, #1266, #1267, #1269,
-// #1271, #1278, #1279), ohne Netz und daher testbar: Issues, Einzelheiten der
-// Vorschau, Werte der Klapplisten, Zeiterfassung, Linktypen, Benutzer,
-// VCS-Änderungen und Aktivitäten. Den Ablauf der Abfragen hat der Anbieter
-// (Providers.YouTrack).
+﻿/// <summary>Antworten der YouTrack-REST-API lesen, ohne Netz und daher testbar.</summary>
+/// <remarks>
+/// Antworten der YouTrack-REST-API lesen (#765, #1264, #1266, #1267, #1269,
+/// #1271, #1278, #1279), ohne Netz und daher testbar: Issues, Einzelheiten der
+/// Vorschau, Werte der Klapplisten, Zeiterfassung, Linktypen, Benutzer,
+/// VCS-Änderungen und Aktivitäten. Den Ablauf der Abfragen hat der Anbieter
+/// (Providers.YouTrack).</remarks>
+unit Atlas.IDE.Tracker.Issues.YouTrackParse;
 
 interface
 

@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.Capture;
-
-// Bilder für „An Issue anhängen“ (#1276), reine VCL und Windows-API ohne Open
-// Tools API:
-// - TAtlasWindowCapture.WindowsOf: sichtbare Hauptfenster eines Prozesses (das
-//   debuggte Programm), das Fenster ohne Besitzer zuerst. GetWindowText liest
-//   bei fremden Prozessen den gespeicherten Titel, ohne eine Nachricht zu
-//   senden.
-// - Capture: Antwortet das Fenster (SendMessageTimeout mit WM_NULL), zeichnet
-//   PrintWindow es samt verdeckter Teile; ein angehaltenes Programm (Halt im
-//   Debugger) bekäme keine Nachricht und würde die IDE blockieren, dort nimmt
-//   Atlas den Bildschirmbereich des Fensters (es sollte sichtbar sein).
-// - TAtlasWindowPicker: „Fenster per Klick wählen“. Ein Maus-Hook (nur bis zum
-//   nächsten Klick, höchstens TimeoutMs, Esc bricht ab) schluckt den Klick,
-//   damit im Programm nichts ausgelöst wird, und meldet das Hauptfenster
-//   unter dem Zeiger.
-// - BringToFront: Fenster des Programms über die IDE legen, ohne es zu
-//   aktivieren (der Dialog bleibt aktiv und darf sich danach wieder nach vorn
-//   holen). Asynchron: Ein angehaltenes Programm würde sonst die IDE
-//   blockieren; es bleibt dann einfach, wo es ist.
-// - TAtlasAttachImages: Verkleinern auf issues.attach.maxImageWidth, PNG,
-//   Bilder untereinander (GitHub: ein Bild in der Zwischenablage).
-// Nur im Hauptthread.
+﻿/// <summary>Bilder für „An Issue anhängen“: Fenster aufnehmen und per Klick wählen, reine VCL und
+/// Windows-API.</summary>
+/// <remarks>
+/// Bilder für „An Issue anhängen“ (#1276), reine VCL und Windows-API ohne Open
+/// Tools API:
+/// - TAtlasWindowCapture.WindowsOf: sichtbare Hauptfenster eines Prozesses (das
+///   debuggte Programm), das Fenster ohne Besitzer zuerst. GetWindowText liest
+///   bei fremden Prozessen den gespeicherten Titel, ohne eine Nachricht zu
+///   senden.
+/// - Capture: Antwortet das Fenster (SendMessageTimeout mit WM_NULL), zeichnet
+///   PrintWindow es samt verdeckter Teile; ein angehaltenes Programm (Halt im
+///   Debugger) bekäme keine Nachricht und würde die IDE blockieren, dort nimmt
+///   Atlas den Bildschirmbereich des Fensters (es sollte sichtbar sein).
+/// - TAtlasWindowPicker: „Fenster per Klick wählen“. Ein Maus-Hook (nur bis zum
+///   nächsten Klick, höchstens TimeoutMs, Esc bricht ab) schluckt den Klick,
+///   damit im Programm nichts ausgelöst wird, und meldet das Hauptfenster
+///   unter dem Zeiger.
+/// - BringToFront: Fenster des Programms über die IDE legen, ohne es zu
+///   aktivieren (der Dialog bleibt aktiv und darf sich danach wieder nach vorn
+///   holen). Asynchron: Ein angehaltenes Programm würde sonst die IDE
+///   blockieren; es bleibt dann einfach, wo es ist.
+/// - TAtlasAttachImages: Verkleinern auf issues.attach.maxImageWidth, PNG,
+///   Bilder untereinander (GitHub: ein Bild in der Zwischenablage).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.Capture;
 
 interface
 
@@ -67,13 +69,17 @@ type
     FTimer: TTimer;
     FOnPicked: TAtlasWindowPicked;
     FStarted: UInt64;
+    /// <summary>Takt: Klick erkannt, Wahl beenden.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Wahl mit dem Fenster AWindow beenden.</summary>
     procedure Finish(AWindow: HWND);
   public
     destructor Destroy; override;
     /// <summary>Auf den nächsten Klick warten; AOnPicked bekommt das Fenster bzw. 0 (Esc, Zeitgrenze).</summary>
     procedure Start(const AOnPicked: TAtlasWindowPicked);
+    /// <summary>Wahl abbrechen.</summary>
     procedure Cancel;
+    /// <summary>Läuft eine Wahl?</summary>
     function Active: Boolean;
   end;
 

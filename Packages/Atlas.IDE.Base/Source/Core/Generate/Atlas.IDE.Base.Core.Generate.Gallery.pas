@@ -1,18 +1,20 @@
-﻿unit Atlas.IDE.Base.Core.Generate.Gallery;
-
-// Kategorie „Atlas“ in Datei › Neu › Weitere (#1821, generate.galleryWizards).
-// Die Assistenten bieten die Module als Menüeinträge mit
-// TAtlasMenuPlace.Gallery an (Atlas.IDE.Base.Core.Generate.GalleryItems). Dieser Ablauf
-// entscheidet, welche Assistenten gelten, und baut die Liste neu, wenn sich die Registry ändert
-// (Modul an- oder abgemeldet, Beitrag bereitgestellt oder zurückgezogen) und
-// nach geänderten Einstellungen (Modulschalter, generate.galleryWizards; aus
-// = keine Assistenten und keine Kategorie). Das Anmelden in der IDE (IOTARepositoryWizard80 unter der
-// Kategorie „Atlas“) übernimmt der Adapter Atlas.IDE.Base.Adapters.Gallery, den die Shell über
-// TAtlasGalleryIde hereinreicht. Ein Assistent sucht beim
-// Ausführen seinen Befehl über die Id neu: Ein abgemeldetes Modul erreicht er
-// nicht mehr (Regel 3). Uninstall meldet alle Assistenten ab und löscht die
-// Kategorie, damit die Galerie nach dem Entladen keine toten Einträge behält.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Kategorie „Atlas“ in Datei › Neu › Weitere: entscheidet, welche Assistenten der Module angemeldet
+/// werden.</summary>
+/// <remarks>
+/// Kategorie „Atlas“ in Datei › Neu › Weitere (#1821, generate.galleryWizards).
+/// Die Assistenten bieten die Module als Menüeinträge mit
+/// TAtlasMenuPlace.Gallery an (Atlas.IDE.Base.Core.Generate.GalleryItems). Dieser Ablauf
+/// entscheidet, welche Assistenten gelten, und baut die Liste neu, wenn sich die Registry ändert
+/// (Modul an- oder abgemeldet, Beitrag bereitgestellt oder zurückgezogen) und
+/// nach geänderten Einstellungen (Modulschalter, generate.galleryWizards; aus
+/// = keine Assistenten und keine Kategorie). Das Anmelden in der IDE (IOTARepositoryWizard80 unter der
+/// Kategorie „Atlas“) übernimmt der Adapter Atlas.IDE.Base.Adapters.Gallery, den die Shell über
+/// TAtlasGalleryIde hereinreicht. Ein Assistent sucht beim
+/// Ausführen seinen Befehl über die Id neu: Ein abgemeldetes Modul erreicht er
+/// nicht mehr (Regel 3). Uninstall meldet alle Assistenten ab und löscht die
+/// Kategorie, damit die Galerie nach dem Entladen keine toten Einträge behält.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Core.Generate.Gallery;
 
 interface
 
@@ -44,6 +46,7 @@ type
     class procedure Refresh; static;
     /// <summary>Assistenten abmelden, Kategorie löschen, nicht mehr hören.</summary>
     class procedure Uninstall; static;
+    /// <summary>True, solange die Assistenten in der Galerie angemeldet sind.</summary>
     class function Installed: Boolean; static;
   end;
 

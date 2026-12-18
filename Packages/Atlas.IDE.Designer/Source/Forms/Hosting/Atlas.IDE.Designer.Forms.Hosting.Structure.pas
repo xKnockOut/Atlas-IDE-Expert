@@ -1,46 +1,47 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Structure;
-
-// Fenster „Atlas-Struktur“ (#609, designer.structure): Knopf in der
-// Designer-Leiste, der ein andockbares Fenster (TAtlasIdeDockWindow) mit
-// TAtlasStructureFrame öffnet und schließt.
-// - Inhalt: das Formular im aktiven Designer, seine Steuerelemente (nach
-//   Parent) und seine nichtvisuellen Komponenten (ohne Elternobjekt, also
-//   ohne Menüeinträge, Aktionen und Felder), als Zeilen von TAtlasStructure.
-//   Verweise sind die veröffentlichten Eigenschaften vom Typ einer
-//   Komponente (RTTI); Ziele in einem Datenmodul heißen „dmDaten.dsKunden“.
-//   Ein Takt (300 ms) vergleicht eine Kennung aus Namen, Klassen, Eltern und
-//   Verweisen und füllt bei Änderung neu; so erscheinen neue, gelöschte und
-//   umbenannte Komponenten sofort. Die Kennung rechnet er nur, wenn der
-//   Designer eine Änderung gemeldet hat (TAtlasDesignerOpenWatch.Revision),
-//   das Formular gewechselt hat oder seit dem letzten Mal 3 s vergangen sind
-//   (TAtlasDesignerChanges): Sie liest alle Komponenten.
-// - Ist das Fenster nicht zu sehen (Reiter im Hintergrund, eingeklappte
-//   Leiste, vom Desktop-Wechsel versteckt, mit dem X geschlossen), ruht der
-//   Takt. Er wacht auf, sobald der Baum wieder gezeichnet wird (OnPainted):
-//   Nur daran merkt man das Wiederzeigen, denn Reiter, Leiste und Desktop
-//   zeigen das Fenster ohne Atlas wieder.
-// - Auch über Ansicht › Atlas › Designer und Atlas › Designer zu öffnen
-//   (Present: öffnet oder holt nach vorn, schließt nie).
-// - Klick wählt im Designer (bei einer Verknüpfung ihr Ziel), Doppelklick
-//   ruft den Komponenten-Editor (wie im Designer), Rechtsklick zeigt dessen
-//   Befehle. Die Auswahl im Designer wird im Baum markiert.
-// - Ziehen aus der Palette auf den Baum legt die dort gewählte nichtvisuelle
-//   Komponente an einer freien Stelle am unteren Rand des Formulars an.
-// - Ziehen eines Steuerelements auf einen Container im Baum hängt es (samt
-//   Auswahl) dorthin um (#2565, designer.structureReparent, TAtlasIdeReparent).
-// - Symbole auf der Formularfläche: über den Befehl der IDE
-//   „Nichtvisuelle Komponenten ausblenden“
-//   (ToggleNonVisualComponentVisibilityCommand), wenn
-//   designer.structureHideOnForm an ist; beim Schließen gilt wieder der
-//   vorherige Zustand. Left/Top (DesignInfo) bleiben unverändert.
-//   Der Befehl schaltet eine Umgebungsoption, und die IDE meldet das jedem
-//   Designer (DesignerOptionsChanged). Mit einem Datenmodul oder einem
-//   halb auf- bzw. abgebauten Designer (Öffnen, Schließen, Formularwechsel)
-//   stürzt die IDE dabei ab. Öffnen und Schließen merken daher nur den
-//   Wunsch; ausgeführt wird im Takt, sobald ein visuelles Formular seit dem
-//   vorigen Takt unverändert im Designer steht (TAtlasIdeStructureHide in
-//   Atlas.IDE.Designer.Forms.Hosting.StructureHide).
-// Nur im Hauptthread.
+﻿/// <summary>Fenster „Atlas-Struktur“: Knopf in der Designer-Leiste und andockbares Fenster.</summary>
+/// <remarks>
+/// Fenster „Atlas-Struktur“ (#609, designer.structure): Knopf in der
+/// Designer-Leiste, der ein andockbares Fenster (TAtlasIdeDockWindow) mit
+/// TAtlasStructureFrame öffnet und schließt.
+/// - Inhalt: das Formular im aktiven Designer, seine Steuerelemente (nach
+///   Parent) und seine nichtvisuellen Komponenten (ohne Elternobjekt, also
+///   ohne Menüeinträge, Aktionen und Felder), als Zeilen von TAtlasStructure.
+///   Verweise sind die veröffentlichten Eigenschaften vom Typ einer
+///   Komponente (RTTI); Ziele in einem Datenmodul heißen „dmDaten.dsKunden“.
+///   Ein Takt (300 ms) vergleicht eine Kennung aus Namen, Klassen, Eltern und
+///   Verweisen und füllt bei Änderung neu; so erscheinen neue, gelöschte und
+///   umbenannte Komponenten sofort. Die Kennung rechnet er nur, wenn der
+///   Designer eine Änderung gemeldet hat (TAtlasDesignerOpenWatch.Revision),
+///   das Formular gewechselt hat oder seit dem letzten Mal 3 s vergangen sind
+///   (TAtlasDesignerChanges): Sie liest alle Komponenten.
+/// - Ist das Fenster nicht zu sehen (Reiter im Hintergrund, eingeklappte
+///   Leiste, vom Desktop-Wechsel versteckt, mit dem X geschlossen), ruht der
+///   Takt. Er wacht auf, sobald der Baum wieder gezeichnet wird (OnPainted):
+///   Nur daran merkt man das Wiederzeigen, denn Reiter, Leiste und Desktop
+///   zeigen das Fenster ohne Atlas wieder.
+/// - Auch über Ansicht › Atlas › Designer und Atlas › Designer zu öffnen
+///   (Present: öffnet oder holt nach vorn, schließt nie).
+/// - Klick wählt im Designer (bei einer Verknüpfung ihr Ziel), Doppelklick
+///   ruft den Komponenten-Editor (wie im Designer), Rechtsklick zeigt dessen
+///   Befehle. Die Auswahl im Designer wird im Baum markiert.
+/// - Ziehen aus der Palette auf den Baum legt die dort gewählte nichtvisuelle
+///   Komponente an einer freien Stelle am unteren Rand des Formulars an.
+/// - Ziehen eines Steuerelements auf einen Container im Baum hängt es (samt
+///   Auswahl) dorthin um (#2565, designer.structureReparent, TAtlasIdeReparent).
+/// - Symbole auf der Formularfläche: über den Befehl der IDE
+///   „Nichtvisuelle Komponenten ausblenden“
+///   (ToggleNonVisualComponentVisibilityCommand), wenn
+///   designer.structureHideOnForm an ist; beim Schließen gilt wieder der
+///   vorherige Zustand. Left/Top (DesignInfo) bleiben unverändert.
+///   Der Befehl schaltet eine Umgebungsoption, und die IDE meldet das jedem
+///   Designer (DesignerOptionsChanged). Mit einem Datenmodul oder einem
+///   halb auf- bzw. abgebauten Designer (Öffnen, Schließen, Formularwechsel)
+///   stürzt die IDE dabei ab. Öffnen und Schließen merken daher nur den
+///   Wunsch; ausgeführt wird im Takt, sobald ein visuelles Formular seit dem
+///   vorigen Takt unverändert im Designer steht (TAtlasIdeStructureHide in
+///   Atlas.IDE.Designer.Forms.Hosting.StructureHide).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Structure;
 
 interface
 
@@ -83,28 +84,42 @@ type
     /// <summary>Fenster offen (Form sichtbar, auch als Reiter im Hintergrund): Symbole auf der Formularfläche
     /// folgen designer.structureHideOnForm.</summary>
     FOpen: Boolean;
+    /// <summary>Frame im Fenster; nil ohne.</summary>
     function Frame: TAtlasStructureFrame;
     /// <summary>Fenster bei der IDE anmelden (Desktop), noch ohne es anzulegen.</summary>
     procedure EnsureHost;
     /// <summary>Neuer Frame, auch vom Desktop beim Start angelegt: verdrahten und dem Designer folgen.</summary>
     procedure FrameArrived(AFrame: TCustomFrame);
+    /// <summary>Öffnet das Fenster; False, wenn das nicht geht.</summary>
     function Open: Boolean;
+    /// <summary>Schließt das Fenster.</summary>
     procedure CloseWindow;
     /// <summary>Offen bzw. geschlossen merken; beim Wechsel das Umschalten der Symbole auf der Formularfläche
     /// vormerken (TAtlasIdeStructureHide.Apply im Takt).</summary>
     procedure SetOpen(AOpen: Boolean);
+    /// <summary>Verbindet Bilder und Ereignisse des Frames AFrame.</summary>
     procedure Wire(AFrame: TAtlasStructureFrame);
+    /// <summary>Setzt ein schwebendes Fenster an seine Stelle.</summary>
     procedure Place;
+    /// <summary>Takt: folgt Sichtbarkeit, Formular und Auswahl.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Der Baum wird gezeichnet: ruhenden Takt wecken.</summary>
     procedure Painted;
+    /// <summary>Einträge der Komponenten von ARoot.</summary>
     function Items(ARoot: TComponent): TArray<TAtlasStructureItem>;
+    /// <summary>Füllt den Baum neu, wenn sich etwas geändert hat oder AForce gesetzt ist.</summary>
     procedure Fill(AForce: Boolean);
+    /// <summary>Markiert im Baum die Auswahl des Designers.</summary>
     procedure SyncSelection;
+    /// <summary>Bild der Klasse des Knotens ANode.</summary>
     function NodeImage(const ANode: TAtlasStructureNode): Integer;
+    /// <summary>Wählt die Komponente AName im Designer.</summary>
     procedure SelectName(const AName: string);
+    /// <summary>Kontextmenü für die Komponente AName an APoint.</summary>
     procedure MenuFor(const AName: string; const APoint: TPoint);
+    /// <summary>Klick im Kontextmenü: führt den Befehl geschützt aus.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Legt die in der Palette gewählte Komponente an einer freien Stelle des Formulars an.</summary>
     procedure Drop;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
@@ -122,6 +137,7 @@ type
     procedure HideWindow;
     /// <summary>Auf der Seite ASide einer Aktivitätsleiste andocken; nichts ohne Fenster.</summary>
     procedure DockTo(ASide: TAtlasActivitySide);
+    /// <summary>Übernimmt die Farben der IDE in den Frame.</summary>
     procedure ApplyTheme;
   end;
 

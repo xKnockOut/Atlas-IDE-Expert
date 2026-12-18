@@ -1,27 +1,29 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeCommentAssist;
-
-// Kommentar-Editor in der IDE (#1278): was TAtlasCommentEditor von der IDE
-// bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist, sobald die Shell
-// sie über den Hook Adapt freigibt.
-// - Benutzer für "@": über IAtlasTrackerPeople des Anbieters (YouTrack
-//   /api/users, GitHub zuweisbare Benutzer), höchstens MaxSuggestions, im
-//   Hintergrund mit TimeoutMs; dieselbe Anfrage binnen CacheMs ohne Netz.
-// - Issues für "#…" bzw. "ATL-…": wie die Befehlspalette (#1270, Search bzw.
-//   Lookup); "ATL-" ohne Text zeigt die zuletzt geöffneten ohne Netz.
-// - Platzhalter: {issue} = Kennung, {branch}/{commit} aus der
-//   Versionsverwaltung des Projektordners (TAtlasTrackerVcs.Run im Hintergrund),
-//   {version} aus den Versionsinformationen des aktiven Projekts
-//   (Dienst ProjectVersion der Shell, aktive Konfiguration und Plattform).
-// - Entwürfe in <Zwischenspeicher>\drafts.json (TAtlasCommentDrafts); die
-//   Datei liest der Dienst einmal und schreibt sie bei jeder Änderung atomar.
-// - Eine neue Anfrage derselben Art ersetzt die alte, Cancel verwirft alle;
-//   Antworten kommen im Hauptthread über TAtlasMainThread, nach Cancel oder
-//   Stop nie.
-// - issues.commentEditor aus: Assist liefert nil, das Feld bleibt einfach.
-// - Protokoll anonym: Anbieter, Anzahl und Fehlerart, nie Suchtext, Kennung,
-//   Kommentar oder Adresse.
-// Anbieter, Transport, zuletzt geöffnete Issues und Projektordner kommen über
-// Hooks („Meine Issues“).
+﻿/// <summary>Kommentar-Editor in der IDE: was TAtlasCommentEditor je Tracker, Issue und Feld von der IDE
+/// bekommt.</summary>
+/// <remarks>
+/// Kommentar-Editor in der IDE (#1278): was TAtlasCommentEditor von der IDE
+/// bekommt, je Tracker, Issue und Feld; als IAtlasCommentAssist, sobald die Shell
+/// sie über den Hook Adapt freigibt.
+/// - Benutzer für "@": über IAtlasTrackerPeople des Anbieters (YouTrack
+///   /api/users, GitHub zuweisbare Benutzer), höchstens MaxSuggestions, im
+///   Hintergrund mit TimeoutMs; dieselbe Anfrage binnen CacheMs ohne Netz.
+/// - Issues für "#…" bzw. "ATL-…": wie die Befehlspalette (#1270, Search bzw.
+///   Lookup); "ATL-" ohne Text zeigt die zuletzt geöffneten ohne Netz.
+/// - Platzhalter: {issue} = Kennung, {branch}/{commit} aus der
+///   Versionsverwaltung des Projektordners (TAtlasTrackerVcs.Run im Hintergrund),
+///   {version} aus den Versionsinformationen des aktiven Projekts
+///   (Dienst ProjectVersion der Shell, aktive Konfiguration und Plattform).
+/// - Entwürfe in &lt;Zwischenspeicher&gt;\drafts.json (TAtlasCommentDrafts); die
+///   Datei liest der Dienst einmal und schreibt sie bei jeder Änderung atomar.
+/// - Eine neue Anfrage derselben Art ersetzt die alte, Cancel verwirft alle;
+///   Antworten kommen im Hauptthread über TAtlasMainThread, nach Cancel oder
+///   Stop nie.
+/// - issues.commentEditor aus: Assist liefert nil, das Feld bleibt einfach.
+/// - Protokoll anonym: Anbieter, Anzahl und Fehlerart, nie Suchtext, Kennung,
+///   Kommentar oder Adresse.
+/// Anbieter, Transport, zuletzt geöffnete Issues und Projektordner kommen über
+/// Hooks („Meine Issues“).</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeCommentAssist;
 
 interface
 
@@ -77,18 +79,30 @@ type
     FDraftsLoaded: Boolean;
     FUsers: TDictionary<string, TCachedUsers>;
     FWorkers: TAtlasWorkerSlot;
+    /// <summary>Datei der Entwürfe im Ordner des Dienstes; '' ohne Ordner.</summary>
     function DraftFile: string;
+    /// <summary>Entwürfe einmal aus der Datei laden.</summary>
     procedure LoadDrafts;
+    /// <summary>Entwürfe in die Datei schreiben.</summary>
     procedure SaveDrafts;
+    /// <summary>Hintergrund-Threads freigeben; mit AWait auf ihr Ende warten.</summary>
     procedure ReleaseThreads(AWait: Boolean);
+    /// <summary>Hintergrund-Thread AThread starten und halten.</summary>
     procedure AddWorker(AThread: TThread);
+    /// <summary>Gemerkte Benutzer zu AKey, solange sie frisch sind.</summary>
     function CachedUsers(const AKey: string; out AUsers: TArray<TAtlasTrackerUser>): Boolean;
+    /// <summary>Benutzer zu AKey merken (nur nach dem Start).</summary>
     procedure CacheUsers(const AKey: string; const AUsers: TArray<TAtlasTrackerUser>);
+    /// <summary>Anbieter des Trackers ATarget; nil vor dem Start oder ohne.</summary>
     function ProviderOf(const ATarget: TAtlasTrackerTarget): IAtlasTrackerProvider;
+    /// <summary>Transport für AProvider und ATarget; nil vor dem Start oder ohne.</summary>
     function TransportOf(const AProvider: IAtlasTrackerProvider; const ATarget: TAtlasTrackerTarget):
       IAtlasCiTransport;
+    /// <summary>Zuletzt geöffnete Issues des Trackers ATarget.</summary>
     function RecentOf(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
+    /// <summary>Ordner des aktiven Projekts; '' ohne.</summary>
     function ProjectFolder: string;
+    /// <summary>Millisekunden seit dem Systemstart.</summary>
     class function NowMs: UInt64; static;
   public
     /// <summary>ACacheFolder: Ordner der Entwurfsdatei ('' = nur im Speicher).</summary>
@@ -119,29 +133,47 @@ type
     FValueGeneration: Integer;
     FUserCancel: IAtlasCiCancel;
     FIssueCancel: IAtlasCiCancel;
+    /// <summary>Laufende Suche nach Benutzern verwerfen.</summary>
     procedure CancelUsers;
+    /// <summary>Laufende Suche nach Issues verwerfen.</summary>
     procedure CancelIssues;
+    /// <summary>Antwort der Benutzersuche AGeneration: merken und an ADone, wenn sie noch zählt.</summary>
     procedure UsersAnswered(AGeneration: Integer; const AKey: string; ASucceeded: Boolean;
       const AUsers: TArray<TAtlasTrackerUser>; AError: TAtlasCiFetchError; const ADone: TAtlasCommentUsersDone);
+    /// <summary>Antwort der Issue-Suche AGeneration an ADone, wenn sie noch zählt.</summary>
     procedure IssuesAnswered(AGeneration: Integer; ASucceeded: Boolean; const AIssues: TArray<TAtlasTrackerIssue>;
       AError: TAtlasCiFetchError; const ADone: TAtlasCommentIssuesDone);
+    /// <summary>Werte der Platzhalter an ADone, wenn AGeneration noch zählt.</summary>
     procedure ValuesAnswered(AGeneration: Integer; const AValues: TAtlasCommentValues;
       const ADone: TAtlasCommentValuesDone);
+    /// <summary>Lebt der Dienst noch (gestartet)?</summary>
     function Alive: Boolean;
+    /// <summary>Version des aktiven Projekts in aktiver Konfiguration und Plattform; '' ohne
+    /// Versionsinformationen.</summary>
     function VersionValue: string;
   public
+    /// <summary>Hilfe für das Feld AField des Issues AKey beim Tracker ATarget über den Dienst AService.</summary>
     constructor Create(AService: TAtlasIdeCommentService; const ATarget: TAtlasTrackerTarget;
       const AKey, AField: string);
     destructor Destroy; override;
     { IAtlasCommentAssist }
+    /// <inheritdoc/>
     function Target: TAtlasTrackerTarget;
+    /// <inheritdoc/>
     function Snippets: TArray<TAtlasCommentSnippet>;
+    /// <inheritdoc/>
     procedure FindUsers(const AText: string; const ADone: TAtlasCommentUsersDone);
+    /// <inheritdoc/>
     procedure FindIssues(const AQuery: TAtlasIssueSearchQuery; const ADone: TAtlasCommentIssuesDone);
+    /// <inheritdoc/>
     procedure Values(const ADone: TAtlasCommentValuesDone);
+    /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
     function LoadDraft(out AText: string; out ASaved: TDateTime): Boolean;
+    /// <inheritdoc/>
     procedure SaveDraft(const AText: string);
+    /// <inheritdoc/>
     procedure DeleteDraft;
   end;
 

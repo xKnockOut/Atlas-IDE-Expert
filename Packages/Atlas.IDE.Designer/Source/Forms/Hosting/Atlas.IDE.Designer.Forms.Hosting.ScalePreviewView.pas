@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.ScalePreviewView;
-
-// Fenster „Skalierung und Texte“ (#607), reine VCL. Zeigt das Formular als
-// Abbild in einer anderen Skalierung, auf einem kleineren Bildschirm und mit
-// längeren Texten; die DFM bleibt unverändert.
-//   Skalierung: [150 % ▾]  Bildschirm: [1366 × 768 ▾]  Texte: [Lange Texte ▾]
-//   ┌──────────── Abbild 1:1 in Bildschirmpixeln ────────────┐
-//   │ Texte der Komponenten, rot = Befund                    │
-//   ┆ gestrichelt: nutzbare Fläche des Bildschirms           ┆
-//   └────────────────────────────────────────────────────────┘
-//   btnSave: Text 13 px breiter als die Komponente            ← Klick wählt
-//   Formular: 119 px höher als der Bildschirm                 ← im Designer
-// - Rechnung in TAtlasFormScale; Textbreiten misst das Fenster über GDI in
-//   der Schrift der Komponente bei der gewählten Skalierung.
-// - Grundlage ist TAtlasFormPreviewWindow (Abbild, Tooltip, Esc).
+﻿/// <summary>Fenster „Skalierung und Texte“, reine VCL.</summary>
+/// <remarks>
+/// Fenster „Skalierung und Texte“ (#607), reine VCL. Zeigt das Formular als
+/// Abbild in einer anderen Skalierung, auf einem kleineren Bildschirm und mit
+/// längeren Texten; die DFM bleibt unverändert.
+///   Skalierung: [150 % ▾]  Bildschirm: [1366 × 768 ▾]  Texte: [Lange Texte ▾]
+///   ┌──────────── Abbild 1:1 in Bildschirmpixeln ────────────┐
+///   │ Texte der Komponenten, rot = Befund                    │
+///   ┆ gestrichelt: nutzbare Fläche des Bildschirms           ┆
+///   └────────────────────────────────────────────────────────┘
+///   btnSave: Text 13 px breiter als die Komponente            ← Klick wählt
+///   Formular: 119 px höher als der Bildschirm                 ← im Designer
+/// - Rechnung in TAtlasFormScale; Textbreiten misst das Fenster über GDI in
+///   der Schrift der Komponente bei der gewählten Skalierung.
+/// - Grundlage ist TAtlasFormPreviewWindow (Abbild, Tooltip, Esc).</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.ScalePreviewView;
 
 interface
 
@@ -54,12 +55,19 @@ type
     FList: TListBox;
     FListNodes: TArray<Integer>;
     FOnSelect: TProc<string>;
+    /// <summary>Auswahlliste ACaption mit AItems in der Leiste; AIndex vorgewählt.</summary>
     function AddChoice(const ACaption: string; const AItems: TArray<string>; AIndex: Integer): TComboBox;
+    /// <summary>Eingestellte Skalierung, Bildschirm und Textlänge.</summary>
     function Setup: TAtlasScaleSetup;
+    /// <summary>Misst Textbreiten in der Schrift des Formulars bei einer Skalierung.</summary>
     function TextWidth: TAtlasTextWidth;
+    /// <summary>Name des Knotens ANode; sonst der des Formulars.</summary>
     function NameOf(ANode: Integer): string;
+    /// <summary>Auswahl geändert: neu rechnen.</summary>
     procedure ChoiceChanged(Sender: TObject);
+    /// <summary>Klick auf einen Befund: Komponente melden.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Füllt die Liste der Befunde.</summary>
     procedure FillList;
   protected
     function Px(AValue: Integer): Integer; override;
@@ -69,10 +77,12 @@ type
     procedure Recalculate; override;
     procedure PaintOver; override;
   public
+    /// <summary>Fenster zum Formular AData mit den Farben AColors.</summary>
     constructor CreateScale(AOwner: TComponent; const AData: TAtlasScalePreviewData; const AColors: TAtlasColors);
     destructor Destroy; override;
     /// <summary>Skalierung in Prozent (100 = Designgröße).</summary>
     function Percent: Integer;
+    /// <summary>Berechnete Ansicht.</summary>
     property View: TAtlasScaleView read FView;
     /// <summary>Klick in der Liste der Befunde: Name der Komponente (Formular: sein Name).</summary>
     property OnSelect: TProc<string> read FOnSelect write FOnSelect;

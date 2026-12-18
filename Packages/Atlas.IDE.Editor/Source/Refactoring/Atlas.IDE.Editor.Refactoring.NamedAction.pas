@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Editor.Refactoring.NamedAction;
-
-// Ablauf für Code-Aktionen, die einen Namen brauchen und projektweit ändern
-// (Boolean umkehren #715, Variable und Feld umwandeln #668, anonyme Methode
-// umwandeln #680, Typ-Alias einführen #681): Der Server bietet sie als
-// Client-Befehl mit [uri, position, vorgeschlagener Name, weitere …] an;
-// weitere Argumente (die Reichweite bei #681) gehen unverändert mit. Atlas
-// fragt den Namen ab, schickt die offenen Puffer, holt die Antwort des
-// Server-Befehls ({"edit", "warnings", "places", "files", optional
-// "preview"}), zeigt die Vorschau wie beim
-// Umbenennen mit dem Vorschautext und den Warnungen und übernimmt erst nach
-// Bestätigung, je Datei ein Rückgängig-Schritt. Die Texte kommen je Aktion
-// aus TAtlasNamedRefactoringTexts. Aktionen ohne Namen (Methode ohne Self
-// #686) reichen ihre Argumente unverändert über ExecuteWithoutName weiter.
-// Nur im Hauptthread.
+﻿/// <summary>Gemeinsamer Ablauf der Code-Aktionen, die einen Namen brauchen und projektweit ändern.</summary>
+/// <remarks>
+/// Ablauf für Code-Aktionen, die einen Namen brauchen und projektweit ändern
+/// (Boolean umkehren #715, Variable und Feld umwandeln #668, anonyme Methode
+/// umwandeln #680, Typ-Alias einführen #681): Der Server bietet sie als
+/// Client-Befehl mit [uri, position, vorgeschlagener Name, weitere …] an;
+/// weitere Argumente (die Reichweite bei #681) gehen unverändert mit. Atlas
+/// fragt den Namen ab, schickt die offenen Puffer, holt die Antwort des
+/// Server-Befehls ({"edit", "warnings", "places", "files", optional
+/// "preview"}), zeigt die Vorschau wie beim
+/// Umbenennen mit dem Vorschautext und den Warnungen und übernimmt erst nach
+/// Bestätigung, je Datei ein Rückgängig-Schritt. Die Texte kommen je Aktion
+/// aus TAtlasNamedRefactoringTexts. Aktionen ohne Namen (Methode ohne Self
+/// #686) reichen ihre Argumente unverändert über ExecuteWithoutName weiter.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.NamedAction;
 
 interface
 

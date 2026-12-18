@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction;
-
-// Code-Aktion „Basisklasse aus … herauslösen …“ (#713) auf der Kopfzeile einer
-// Klasse: Der Server bietet sie als Client-Befehl atlas.extractSuperclass
-// mit URI und Position an. Atlas schickt die offenen Puffer, holt die Kandidaten
-// (atlas.server.extractSuperclass.prepare), zeigt den Dialog „Mitglieder
-// herauslösen“ (Name, Ziel-Unit, Felder, Methoden und Properties, Methoden
-// wahlweise nur abstrakt, Abhängigkeiten mitnehmen), holt das WorkspaceEdit
-// (atlas.server.extractSuperclass), zeigt die Vorschau wie beim Umbenennen mit
-// den Hinweisen des Servers, übernimmt erst nach Bestätigung und öffnet danach
-// die Basisklasse. Abbrüche (Name vergeben, fehlende
-// Abhängigkeit, Kreisverweis) meldet der Server als Fehler. Abschaltbar über
-// refactoring.extractSuperclass: Dann bietet der Server die Aktion nicht an.
-// Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „Basisklasse aus … herauslösen …“: Kandidaten holen, Dialog zeigen und die Änderung
+/// übernehmen.</summary>
+/// <remarks>
+/// Code-Aktion „Basisklasse aus … herauslösen …“ (#713) auf der Kopfzeile einer
+/// Klasse: Der Server bietet sie als Client-Befehl atlas.extractSuperclass
+/// mit URI und Position an. Atlas schickt die offenen Puffer, holt die Kandidaten
+/// (atlas.server.extractSuperclass.prepare), zeigt den Dialog „Mitglieder
+/// herauslösen“ (Name, Ziel-Unit, Felder, Methoden und Properties, Methoden
+/// wahlweise nur abstrakt, Abhängigkeiten mitnehmen), holt das WorkspaceEdit
+/// (atlas.server.extractSuperclass), zeigt die Vorschau wie beim Umbenennen mit
+/// den Hinweisen des Servers, übernimmt erst nach Bestätigung und öffnet danach
+/// die Basisklasse. Abbrüche (Name vergeben, fehlende
+/// Abhängigkeit, Kreisverweis) meldet der Server als Fehler. Abschaltbar über
+/// refactoring.extractSuperclass: Dann bietet der Server die Aktion nicht an.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ExtractSuperclassAction;
 
 interface
 

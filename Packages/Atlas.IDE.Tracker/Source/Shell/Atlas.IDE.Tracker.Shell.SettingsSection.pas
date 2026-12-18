@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsSection;
-
-// Abschnitt „Issue-Tracker“ des Moduls Tracker im Optionsdialog (#1455), auf
-// Grundlage von TAtlasSettingsSection (Base). Die Seite von Base baut ihn über
-// IAtlasSettingsSectionHost in den Bereich „issues“. Der Abschnitt fügt nur
-// die Teile zusammen:
-// - TAtlasTrackerSettingsTables (Core): Zeilen der Tabellen und ihre Regeln.
-// - Teile der Oberfläche: Verbindungen (#1260), Projekte (#1261), Abfragen
-//   (#1262), Allgemein, Zustand im Tracker (#1266), Textbausteine (#1278).
-// - TAtlasTrackerSettingsHooks: Netz, Anmeldespeicher und Projekt der IDE;
-//   sie setzt Atlas.IDE.Tracker.Shell.SettingsProvider. Ohne Haken: keine Prüfung, kein
-//   Token.
-// Close gibt Teile, Steuerelemente und Haken frei; danach erreicht den
-// Abschnitt nichts mehr (Regel 3).
+﻿/// <summary>Abschnitt „Issue-Tracker“ im Optionsdialog: fügt Tabellen und Teile der Oberfläche zusammen.</summary>
+/// <remarks>
+/// Abschnitt „Issue-Tracker“ des Moduls Tracker im Optionsdialog (#1455), auf
+/// Grundlage von TAtlasSettingsSection (Base). Die Seite von Base baut ihn über
+/// IAtlasSettingsSectionHost in den Bereich „issues“. Der Abschnitt fügt nur
+/// die Teile zusammen:
+/// - TAtlasTrackerSettingsTables (Core): Zeilen der Tabellen und ihre Regeln.
+/// - Teile der Oberfläche: Verbindungen (#1260), Projekte (#1261), Abfragen
+///   (#1262), Allgemein, Zustand im Tracker (#1266), Textbausteine (#1278).
+/// - TAtlasTrackerSettingsHooks: Netz, Anmeldespeicher und Projekt der IDE;
+///   sie setzt Atlas.IDE.Tracker.Shell.SettingsProvider. Ohne Haken: keine Prüfung, kein
+///   Token.
+/// Close gibt Teile, Steuerelemente und Haken frei; danach erreicht den
+/// Abschnitt nichts mehr (Regel 3).</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsSection;
 
 interface
 
@@ -47,8 +48,11 @@ type
     FSnippets: TAtlasTrackerSnippetsPart;
     FWorkflow: TAtlasTrackerWorkflowPart;
     FGeneral: TAtlasTrackerGeneralPart;
+    /// <summary>Ist der Abschnitt offen und sein Host noch da?</summary>
     function Active: Boolean;
+    /// <summary>Verbindungen geändert: Projekte neu zeigen.</summary>
     procedure ConnectionsChanged;
+    /// <summary>Projekte geändert: Abfragen neu zeigen.</summary>
     procedure ProjectsChanged;
   protected
     procedure BuildRows; override;
@@ -72,13 +76,21 @@ type
     procedure AssignTrackerProject(const AMatch: string);
     /// <summary>Schalter des Moduls (issues.enabled); früher in Base (#1456).</summary>
     property Enabled: TCheckBox read FEnabled;
+    /// <summary>Haken zur IDE.</summary>
     property Hooks: TAtlasTrackerSettingsHooks read FHooks;
+    /// <summary>Zeilen und Regeln der Tabellen.</summary>
     property Tables: TAtlasTrackerSettingsTables read FTables;
+    /// <summary>Teil Verbindungen.</summary>
     property Connections: TAtlasTrackerConnectionsPart read FConnections;
+    /// <summary>Teil Projekte.</summary>
     property Projects: TAtlasTrackerProjectsPart read FProjects;
+    /// <summary>Teil Abfragen.</summary>
     property Queries: TAtlasTrackerQueriesPart read FQueries;
+    /// <summary>Teil Textbausteine.</summary>
     property Snippets: TAtlasTrackerSnippetsPart read FSnippets;
+    /// <summary>Teil Zustand im Tracker.</summary>
     property Workflow: TAtlasTrackerWorkflowPart read FWorkflow;
+    /// <summary>Teil mit den übrigen Schaltern.</summary>
     property General: TAtlasTrackerGeneralPart read FGeneral;
   end;
 

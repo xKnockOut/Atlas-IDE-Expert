@@ -1,54 +1,56 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.EndDialog;
-
-// Dialog „ATL-123 beenden“ (#1266), ohne Open Tools API: Zielzustand
-// (issues.endStates und „Zustand nicht ändern“, dazu Werte vom Tracker,
-// Eingabe von Hand), Kommentar vorgefüllt aus issues.endComment und das
-// Häkchen „Zuständigkeit übergeben an“ mit der Benutzerliste vom Tracker.
-// - Geschrieben wird nur mit „Senden“: OnSend schreibt im Hintergrund und
-//   meldet über StepsDone im Hauptthread. Solange gesendet wird, sind Felder
-//   und „Abbrechen“ gesperrt und der Dialog schließt nicht (die Zeitgrenze
-//   des Schreibens setzt der Aufrufer).
-// - Fehler erscheinen im Dialog mit dem Text des Trackers (ErrorText, z. B.
-//   „Keine Schreibrechte für ATL-123 (403).“); nichts wird wiederholt, der
-//   Benutzer kann ändern und erneut senden oder abbrechen.
-// - Strg+Enter sendet; Esc bricht ab.
-// - Das Kommentarfeld ist der Kommentar-Editor (#1278): Vorschläge, Textbausteine
-//   und Entwurf, sobald APrepare ihn bindet; die Vorlage gilt nicht als Entwurf,
-//   ein vorhandener Entwurf wird mit „Übernehmen“ angeboten. Abbrechen behält
-//   den Entwurf, erfolgreiches Senden löscht ihn.
-// - Unter einer Zustandsmaschine (#2122, SetRules) heißt die Klappliste
-//   „Übergang (ab „In Bearbeitung“)“ und bietet nur „Zustand nicht ändern“
-//   und die erlaubten Übergänge an, mit bekanntem Ziel dahinter („Zur Prüfung
-//   geben → Zur Prüfung“). Vorgewählt ist der erste Übergang in einen
-//   Zustand aus issues.endStates (Reihenfolge = Vorliebe); ist der erste
-//   Wunsch ab hier nicht erlaubt, sagt es die Hinweiszeile.
-// - Ablauf-Reihenfolge (#2123): Mit erfasster Zeit (TAtlasTrackerEndTime,
-//   issues.endTime) steht oben „Zeit“ mit Dauer und Arbeitstyp, darunter je
-//   Feld aus issues.endFields eine Zeile mit den Werten vom Tracker
-//   (Rows.SetFieldValues). „Senden“ übergibt den Plan (TAtlasTrackerEndPlan) mit
-//   dem bisherigen Fortschritt an OnSend; geschrieben wird Zeit → Felder →
-//   Kommentar → Zustand bzw. Übergang (IAtlasEndRules). Die Zeile über
-//   den Knöpfen zeigt die Schritte mit ✓/✗; Geschriebenes wird gesperrt und
-//   beim erneuten Senden übersprungen. Nennt die Ablehnung ein gezeigtes Feld,
-//   wird seine Zeile markiert; nennt sie ein anderes Feld des Projekts
-//   (Rows.SetKnownFields), bietet „Feld „…“ hinzufügen“ eine Zeile dafür an (nur
-//   für dieses Mal). Abbrechen nach einem Teilerfolg liefert den Fortschritt
-//   trotzdem (Execute), damit gebuchte Zeit nicht noch einmal angeboten wird.
-// - Abschluss (#2135, nur GitHub, Request.CloseReasons; TAtlasEndCloseRows):
-//   „Erledigt“, „Nicht geplant“, „Duplikat von [#123]“ oder „Offen lassen“.
-//   Vorbelegt nach dem Zielzustand (Request.Rules.DefaultClose), bis
-//   der Benutzer selbst wählt; „Senden“ heißt dann „Als Duplikat schließen“
-//   bzw. „Als nicht geplant schließen“. Ein gültiges Original setzt
-//   „Duplikat von #n.“ in den Kommentar, solange er nicht von Hand geändert
-//   ist. Ohne gültiges Original wird nicht gesendet; ob es das Original gibt,
-//   prüft der Lauf vor dem ersten Schreiben (Progress.DuplicateMissing).
-// - Pull Request (#2136, nur GitHub mit Git, Request.Pull; TAtlasEndPullRows):
-//   Abschnitt „Pull Request anlegen“ nach dem Abschluss; angehakt heißt
-//   „Offen lassen“ „Schließt der Merge“ und ist vorbelegt (das Issue schließt
-//   „Closes #n“ beim Merge), „Senden“ heißt „Pushen und PR anlegen“. Bei
-//   „Nicht geplant“ und „Duplikat“ entfällt der Pull Request.
-// Entscheidungen (Übergang, Abschluss, Fehlertexte) kommen über IAtlasEndRules
-// aus dem Root; die Zusammenfassung nach dem Beenden bildet der Root.
+﻿/// <summary>Dialog „ATL-123 beenden“ ohne Open Tools API: Zielzustand, Kommentar, Übergabe, Zeit und Pull
+/// Request.</summary>
+/// <remarks>
+/// Dialog „ATL-123 beenden“ (#1266), ohne Open Tools API: Zielzustand
+/// (issues.endStates und „Zustand nicht ändern“, dazu Werte vom Tracker,
+/// Eingabe von Hand), Kommentar vorgefüllt aus issues.endComment und das
+/// Häkchen „Zuständigkeit übergeben an“ mit der Benutzerliste vom Tracker.
+/// - Geschrieben wird nur mit „Senden“: OnSend schreibt im Hintergrund und
+///   meldet über StepsDone im Hauptthread. Solange gesendet wird, sind Felder
+///   und „Abbrechen“ gesperrt und der Dialog schließt nicht (die Zeitgrenze
+///   des Schreibens setzt der Aufrufer).
+/// - Fehler erscheinen im Dialog mit dem Text des Trackers (ErrorText, z. B.
+///   „Keine Schreibrechte für ATL-123 (403).“); nichts wird wiederholt, der
+///   Benutzer kann ändern und erneut senden oder abbrechen.
+/// - Strg+Enter sendet; Esc bricht ab.
+/// - Das Kommentarfeld ist der Kommentar-Editor (#1278): Vorschläge, Textbausteine
+///   und Entwurf, sobald APrepare ihn bindet; die Vorlage gilt nicht als Entwurf,
+///   ein vorhandener Entwurf wird mit „Übernehmen“ angeboten. Abbrechen behält
+///   den Entwurf, erfolgreiches Senden löscht ihn.
+/// - Unter einer Zustandsmaschine (#2122, SetRules) heißt die Klappliste
+///   „Übergang (ab „In Bearbeitung“)“ und bietet nur „Zustand nicht ändern“
+///   und die erlaubten Übergänge an, mit bekanntem Ziel dahinter („Zur Prüfung
+///   geben → Zur Prüfung“). Vorgewählt ist der erste Übergang in einen
+///   Zustand aus issues.endStates (Reihenfolge = Vorliebe); ist der erste
+///   Wunsch ab hier nicht erlaubt, sagt es die Hinweiszeile.
+/// - Ablauf-Reihenfolge (#2123): Mit erfasster Zeit (TAtlasTrackerEndTime,
+///   issues.endTime) steht oben „Zeit“ mit Dauer und Arbeitstyp, darunter je
+///   Feld aus issues.endFields eine Zeile mit den Werten vom Tracker
+///   (Rows.SetFieldValues). „Senden“ übergibt den Plan (TAtlasTrackerEndPlan) mit
+///   dem bisherigen Fortschritt an OnSend; geschrieben wird Zeit → Felder →
+///   Kommentar → Zustand bzw. Übergang (IAtlasEndRules). Die Zeile über
+///   den Knöpfen zeigt die Schritte mit ✓/✗; Geschriebenes wird gesperrt und
+///   beim erneuten Senden übersprungen. Nennt die Ablehnung ein gezeigtes Feld,
+///   wird seine Zeile markiert; nennt sie ein anderes Feld des Projekts
+///   (Rows.SetKnownFields), bietet „Feld „…“ hinzufügen“ eine Zeile dafür an (nur
+///   für dieses Mal). Abbrechen nach einem Teilerfolg liefert den Fortschritt
+///   trotzdem (Execute), damit gebuchte Zeit nicht noch einmal angeboten wird.
+/// - Abschluss (#2135, nur GitHub, Request.CloseReasons; TAtlasEndCloseRows):
+///   „Erledigt“, „Nicht geplant“, „Duplikat von [#123]“ oder „Offen lassen“.
+///   Vorbelegt nach dem Zielzustand (Request.Rules.DefaultClose), bis
+///   der Benutzer selbst wählt; „Senden“ heißt dann „Als Duplikat schließen“
+///   bzw. „Als nicht geplant schließen“. Ein gültiges Original setzt
+///   „Duplikat von #n.“ in den Kommentar, solange er nicht von Hand geändert
+///   ist. Ohne gültiges Original wird nicht gesendet; ob es das Original gibt,
+///   prüft der Lauf vor dem ersten Schreiben (Progress.DuplicateMissing).
+/// - Pull Request (#2136, nur GitHub mit Git, Request.Pull; TAtlasEndPullRows):
+///   Abschnitt „Pull Request anlegen“ nach dem Abschluss; angehakt heißt
+///   „Offen lassen“ „Schließt der Merge“ und ist vorbelegt (das Issue schließt
+///   „Closes #n“ beim Merge), „Senden“ heißt „Pushen und PR anlegen“. Bei
+///   „Nicht geplant“ und „Duplikat“ entfällt der Pull Request.
+/// Entscheidungen (Übergang, Abschluss, Fehlertexte) kommen über IAtlasEndRules
+/// aus dem Root; die Zusammenfassung nach dem Beenden bildet der Root.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.EndDialog;
 
 interface
 
@@ -121,10 +123,14 @@ type
     FKnownFields: TArray<string>;
     FMissingField: string;
     FTimeOff: Boolean;
+    /// <summary>Zeile für die erfasste Zeit anlegen.</summary>
     procedure AddTime;
+    /// <summary>Zeile für das Feld AName bei ATop anlegen.</summary>
     function NewFieldRow(const AName: string; ATop: Integer): TAtlasEndFieldRow;
+    /// <summary>Fehlendes Feld hinzufügen.</summary>
     procedure AddFieldClick(Sender: TObject);
   public
+    /// <summary>Zeilen der Schritte im Dialog ADialog.</summary>
     constructor CreateRows(ADialog: TAtlasTrackerEndDialog; const ATime: TAtlasTrackerEndTime;
       const AFields: TArray<string>);
     /// <summary>Arbeitstypen vom Tracker für den Abschnitt „Zeit“.</summary>
@@ -160,16 +166,23 @@ type
     FUpdating: Boolean;
     /// <summary>Kommentar, den der Dialog zuletzt selbst eingesetzt hat (Vorlage bzw. „Duplikat von #n.“).</summary>
     FFilled: string;
+    /// <summary>Auswahl der Art des Abschlusses anlegen.</summary>
     procedure AddRadios;
+    /// <summary>Zielzustand geändert: Abschluss vorbelegen, bis der Benutzer ihn selbst wählt.</summary>
     procedure StateChange(Sender: TObject);
+    /// <summary>Abschluss vom Benutzer gewählt.</summary>
     procedure RadioClick(Sender: TObject);
+    /// <summary>Duplikat geändert: Kommentar vorbelegen, solange er unverändert ist.</summary>
     procedure DuplicateChange(Sender: TObject);
+    /// <summary>Kommentar mit LF als Zeilenende.</summary>
     function CommentText: string;
+    /// <summary>Abschluss AClose zeigen.</summary>
     procedure Show(AClose: TAtlasTrackerClose);
     /// <summary>Vorbelegung: mit Pull Request „Offen lassen“ (schließt der Merge), sonst nach dem Zielzustand.
     /// </summary>
     function Preset: TAtlasTrackerClose;
   public
+    /// <summary>Zeilen des Abschlusses im Dialog ADialog; AShow blendet sie ein.</summary>
     constructor CreateRows(ADialog: TAtlasTrackerEndDialog; AShow: Boolean);
     /// <summary>Nach dem Aufbau des Dialogs: Vorbelegung nach dem Zielzustand, Kommentar merken.</summary>
     procedure Start;
@@ -213,20 +226,34 @@ type
     FOnSend: TAtlasTrackerEndSendEvent;
     FInput: TAtlasEndDialogInput;
     FRun: TAtlasEndDialogRun;
+    /// <summary>Zeile für den Zielzustand anlegen.</summary>
     procedure AddState;
+    /// <summary>Kommentarfeld mit AComment anlegen.</summary>
     procedure AddComment(const AComment: string);
+    /// <summary>Zeile für die Übergabe anlegen.</summary>
     function AddHandOver: TPanel;
+    /// <summary>Schalter bei ATop anlegen.</summary>
     procedure AddButtons(ATop: Integer);
+    /// <summary>Senden.</summary>
     procedure SendClick(Sender: TObject);
+    /// <summary>Name eingetragen: übergeben.</summary>
     procedure AssigneeChange(Sender: TObject);
+    /// <summary>Während des Sendens nicht schließen.</summary>
     procedure DialogCloseQuery(Sender: TObject; var CanClose: Boolean);
+    /// <summary>Tasten des Dialogs; im Kommentarfeld sendet der Editor selbst.</summary>
     procedure DialogKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Sendezustand AValue setzen.</summary>
     procedure SetBusy(AValue: Boolean);
+    /// <summary>Esc im Kommentarfeld: schließen, außer beim Senden.</summary>
     procedure EditorCancel(Sender: TObject);
+    /// <summary>Übergänge des aktuellen Zustands zeigen.</summary>
     procedure ShowTransitions;
+    /// <summary>Index des gewählten Übergangs.</summary>
     function ChosenTransition: Integer;
+    /// <summary>Schritte erledigt mit Fortschritt AProgress.</summary>
     procedure StepsDone(const AProgress: TAtlasTrackerEndProgress);
   public
+    /// <summary>Dialog für die Anfrage ARequest.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARequest: TAtlasTrackerEndRequest);
     /// <summary>Plan nach den Feldern; False bei ungültiger Dauer.</summary>
     function Plan(out APlan: TAtlasTrackerEndPlan): Boolean;
@@ -241,9 +268,13 @@ type
     function FieldNames: TArray<string>;
     /// <inheritdoc/>
     function ShowsTime: Boolean;
+    /// <inheritdoc/>
     procedure SetFieldValues(const AName: string; const AValues: TArray<string>);
+    /// <inheritdoc/>
     procedure SetKnownFields(const ANames: TArray<string>);
+    /// <inheritdoc/>
     procedure SetWorkTypes(const ATypes: TArray<string>);
+    /// <inheritdoc/>
     procedure SetTimeOff;
     /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf binden; nil = einfaches Feld.</summary>
     procedure BindAssist(const AAssist: IAtlasCommentAssist);
@@ -254,14 +285,17 @@ type
     /// (SetUsers, SetFieldValues, SetWorkTypes).</summary>
     class function Execute(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
       const APrepare: TProc<TAtlasTrackerEndDialog>; out AOutcome: TAtlasTrackerEndOutcome): Boolean; static;
+    /// <summary>Meldet das Senden.</summary>
     property OnSend: TAtlasTrackerEndSendEvent read FOnSend write FOnSend;
     /// <summary>Abschnitte „Zeit“ und Felder (#2123).</summary>
     property Rows: TAtlasEndStepRows read FRows;
     /// <summary>Senden war erfolgreich.</summary>
     property Sent: Boolean read FRun.Sent;
+    /// <summary>Wird gesendet?</summary>
     property Sending: Boolean read FRun.Sending;
     /// <summary>Gesendete Änderung (gilt mit Sent).</summary>
     property SentChange: TAtlasTrackerWrite read FRun.Plan.Change;
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasEndDialogParts read FParts;
   end;
 
@@ -272,8 +306,10 @@ type
   public
     /// <summary>ACommentRules: Entscheidungen der Kommentarfelder beider Dialoge.</summary>
     constructor Create(const ACommentRules: IAtlasCommentRules);
+    /// <inheritdoc/>
     function EndIssue(const ARequest: TAtlasTrackerEndRequest; const AOnSend: TAtlasTrackerEndSendEvent;
       const APrepare: TAtlasEndPrepared; out AOutcome: TAtlasTrackerEndOutcome): Boolean;
+    /// <inheritdoc/>
     function AskState(const AKey: string; const ACaptions: TArray<string>; const AAssist: IAtlasCommentAssist;
       out AEntry: Integer; out AComment: string): Boolean;
   end;

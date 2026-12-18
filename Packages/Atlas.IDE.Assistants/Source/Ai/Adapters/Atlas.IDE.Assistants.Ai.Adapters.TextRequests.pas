@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Assistants.Ai.Adapters.TextRequests;
-
-// Text für einfache Aufgaben von einem KI-Anbieter der IDE (Smart CodeInsight, #2744) hinter dem Vertrag
-// IAtlasAiText. Die IDE antwortet asynchron mit der Kennung der Anfrage; diese Klasse ordnet die Antwort dem
-// Aufrufer zu.
-// - Ready: assistants.ideProvider an und ein passender Anbieter (TAtlasIdeAiProviders.Pick) da.
-// - Hat der Anbieter „Anweisung“, geht Aufgabe und Anweisung getrennt hinaus, sonst beides als ein Chat-Text.
-// - Antworten mit unbekannter Kennung (abgebrochen, fremd) werden verworfen; gleichzeitige Anfragen vermischen
-//   sich nicht.
-// - Cancel eines Tickets bricht beim Anbieter erst ab, wenn keine andere Anfrage an ihn mehr offen ist: Die IDE
-//   kennt nur „alles abbrechen“.
-// - Stop (Abmelden des Moduls) bricht alles ab und meldet offenen Tickets Cancelled; danach erreicht keine
-//   Antwort mehr einen Aufrufer (Regel 3).
-// Alle Aufrufe im Hauptthread; der Adapter reiht die Antworten der IDE über TAtlasMainThread ein.
+﻿/// <summary>Text für einfache Aufgaben von einem KI-Anbieter der IDE (Smart CodeInsight) hinter dem Vertrag
+/// IAtlasAiText.</summary>
+/// <remarks>
+/// Text für einfache Aufgaben von einem KI-Anbieter der IDE (Smart CodeInsight, #2744) hinter dem Vertrag
+/// IAtlasAiText. Die IDE antwortet asynchron mit der Kennung der Anfrage; diese Klasse ordnet die Antwort dem
+/// Aufrufer zu.
+/// - Ready: assistants.ideProvider an und ein passender Anbieter (TAtlasIdeAiProviders.Pick) da.
+/// - Hat der Anbieter „Anweisung“, geht Aufgabe und Anweisung getrennt hinaus, sonst beides als ein Chat-Text.
+/// - Antworten mit unbekannter Kennung (abgebrochen, fremd) werden verworfen; gleichzeitige Anfragen vermischen
+///   sich nicht.
+/// - Cancel eines Tickets bricht beim Anbieter erst ab, wenn keine andere Anfrage an ihn mehr offen ist: Die IDE
+///   kennt nur „alles abbrechen“.
+/// - Stop (Abmelden des Moduls) bricht alles ab und meldet offenen Tickets Cancelled; danach erreicht keine
+///   Antwort mehr einen Aufrufer (Regel 3).
+/// Alle Aufrufe im Hauptthread; der Adapter reiht die Antworten der IDE über TAtlasMainThread ein.</remarks>
+unit Atlas.IDE.Assistants.Ai.Adapters.TextRequests;
 
 interface
 
@@ -48,7 +50,10 @@ type
     FPending: TDictionary<string, TPending>;
     FNext: Integer;
     FStopped: Boolean;
+    /// <summary>Passender Anbieter der IDE nach den Einstellungen; False, wenn keiner da ist oder die Quelle angehalten
+    /// ist.</summary>
     function Current(out AProvider: TAtlasIdeAiProvider): Boolean;
+    /// <summary>Wartet beim Anbieter AProvider schon eine Anfrage?</summary>
     function Busy(const AProvider: string): Boolean;
     /// <summary>Offene Anfrage zur Kennung AId herausnehmen; False, wenn sie nicht (mehr) offen ist.</summary>
     function Take(const AId: string; out APending: TPending): Boolean;
@@ -59,9 +64,13 @@ type
     destructor Destroy; override;
     /// <summary>Alles abbrechen und offenen Tickets Cancelled melden; danach nie mehr bereit.</summary>
     procedure Stop;
+    /// <inheritdoc/>
     function Ready: Boolean;
+    /// <inheritdoc/>
     function ProviderName: string;
+    /// <inheritdoc/>
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
+    /// <inheritdoc/>
     procedure Cancel(ATicket: Integer);
     /// <summary>Antwort der IDE auf die Anfrage AId.</summary>
     procedure Answered(const AId, AText: string);

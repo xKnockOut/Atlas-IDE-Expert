@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Welcome.Page.Sections;
-
-// Bereiche der Atlas-Willkommensseite (#753), ohne VCL und Open Tools API.
-// Jeder Bereich (Zustandskachel #754, Weiterarbeiten #755, Projekte #592 …)
-// meldet sich mit Kennung, Titel, Reihenfolge, Vorgabespalte und der Abfrage
-// seines Einstellungsschalters an. Die IDE-Schicht zeigt nur Bereiche, deren
-// Schalter an ist; ein Bereich mit ausgeschaltetem Schalter wird nicht
-// registriert. Ändert sich der Inhalt eines Bereichs oder die Auswahl,
-// benachrichtigt TAtlasWelcomeSections ihre Beobachter (aus jedem Thread; die
-// Beobachter wechseln selbst in den Hauptthread).
+﻿/// <summary>Anmeldung der Bereiche der Atlas-Willkommensseite und Benachrichtigung ihrer Beobachter.</summary>
+/// <remarks>
+/// Bereiche der Atlas-Willkommensseite (#753), ohne VCL und Open Tools API.
+/// Jeder Bereich (Zustandskachel #754, Weiterarbeiten #755, Projekte #592 …)
+/// meldet sich mit Kennung, Titel, Reihenfolge, Vorgabespalte und der Abfrage
+/// seines Einstellungsschalters an. Die IDE-Schicht zeigt nur Bereiche, deren
+/// Schalter an ist; ein Bereich mit ausgeschaltetem Schalter wird nicht
+/// registriert. Ändert sich der Inhalt eines Bereichs oder die Auswahl,
+/// benachrichtigt TAtlasWelcomeSections ihre Beobachter (aus jedem Thread; die
+/// Beobachter wechseln selbst in den Hauptthread).</remarks>
+unit Atlas.IDE.Welcome.Page.Sections;
 
 interface
 
@@ -64,14 +65,18 @@ type
     FListeners: TAtlasListeners<string>;
     class var FDefault: TAtlasWelcomeSections;
   public
+    /// <summary>Leere Liste der Bereiche und Beobachter.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Bereiche des Plugins; Tests legen eigene an.</summary>
     class function Default: TAtlasWelcomeSections; static;
+    /// <summary>Gibt die gemeinsame Liste frei.</summary>
     class procedure ReleaseDefault; static;
     /// <summary>Meldet ASection an; ein Bereich mit derselben Kennung wird ersetzt.</summary>
     procedure Add(const ASection: TAtlasWelcomeSection);
+    /// <summary>Meldet den Bereich AId ab und benachrichtigt die Beobachter.</summary>
     procedure Remove(const AId: string);
+    /// <summary>Angemeldeter Bereich AId; False, wenn es ihn nicht gibt.</summary>
     function Find(const AId: string; out ASection: TAtlasWelcomeSection): Boolean;
     /// <summary>Alle angemeldeten Bereiche nach Order, dann Kennung.</summary>
     function All: TArray<TAtlasWelcomeSection>;
@@ -87,6 +92,7 @@ type
     function Version: Integer;
     /// <summary>Beobachter; AId = geänderter Bereich oder '' für alle.</summary>
     function AddListener(const AListener: TProc<string>): Integer;
+    /// <summary>Meldet den Beobachter AHandle ab.</summary>
     procedure RemoveListener(AHandle: Integer);
   end;
 
@@ -98,6 +104,7 @@ type
     /// und je sichtbarem Bereich mit Ansicht (ASections, in ihrer Reihenfolge) eins.</summary>
     class function Wanted(AIdePage, AAtlasLayout, AHeader: Boolean; const ASections: TArray<string>):
       TArray<string>; static;
+    /// <summary>Steht AValue in AList (Groß/klein egal)?</summary>
     class function Contains(const AList: TArray<string>; const AValue: string): Boolean; static;
     /// <summary>Angemeldete Plugins aus ARegistered, die nicht mehr in AWanted stehen.</summary>
     class function Stale(const ARegistered, AWanted: TArray<string>): TArray<string>; static;

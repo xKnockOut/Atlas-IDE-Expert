@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.Scale;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.Scale (#3093): Datentypen und die Schnittstelle der Logik, über die das Hosting
-// des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge TAtlasLayoutLogic,
-// TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic) an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Scale: Datentypen und die Schnittstelle der Logik, über die das Hosting
+/// rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Scale (#3093): Datentypen und die Schnittstelle der Logik, über die das Hosting
+/// des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge TAtlasLayoutLogic,
+/// TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic) an das Hosting.
+/// </remarks>
+unit Atlas.IDE.Designer.Forms.Contract.Scale;
 
 interface
 
@@ -66,9 +69,12 @@ type
 
   /// <summary>Logik von TAtlasFormScale für das Hosting.</summary>
   IAtlasFormScale = interface
+    /// <summary>AValue von ADesignPpi auf APpi, gerundet wie MulDiv.</summary>
     ['{A9B3FD55-5ED6-4C61-A44B-B1D3852AFF86}']
     function Value(AValue, ADesignPpi, APpi: Integer): Integer;
+    /// <summary>Prozentwerte aus „100, 125, 150“ (50 bis 400); Unbrauchbares entfällt, leer ergibt [100].</summary>
     function ParseLevels(const AText: string): TArray<Integer>;
+    /// <summary>Formular nach ASetup: skalierte Lagen, gezeigte Texte und Befunde.</summary>
     function View(const ANodes: TArray<TAtlasLayoutNode>; const ATexts: TArray<TAtlasScaleText>;
       const ASetup: TAtlasScaleSetup; const AWidth: TAtlasTextWidth): TAtlasScaleView;
   end;

@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.HangResult;
-
-// Fenster mit dem Ergebnis von „Auswerten“ (#3636):
-//   [Issues: #3603  #2604]            die Issues der bekannten Ursachen als Links zum Browser
-//   Text der Auswertung               schreibgeschützt, umbrechend
-//   [Kopieren] [Schließen]
-// Der Text kommt fertig aus TAtlasIdeHangAnalysis (ohne Markdown); ohne Auswertung steht der Grund dort. Atlas selbst
-// greift nicht aufs Netz zu: Eine Adresse öffnet nur der Klick auf einen Link, und zwar über OpenUrl des Aufrufers
-// (Dialog „Problem melden“) oder, ohne, den Browser (ShellExecute).
+﻿/// <summary>Fenster mit dem Ergebnis von „Auswerten“: Issues der bekannten Ursachen als Links und der Text der
+/// Auswertung.</summary>
+/// <remarks>
+/// Fenster mit dem Ergebnis von „Auswerten“ (#3636):
+///   [Issues: #3603  #2604]            die Issues der bekannten Ursachen als Links zum Browser
+///   Text der Auswertung               schreibgeschützt, umbrechend
+///   [Kopieren] [Schließen]
+/// Der Text kommt fertig aus TAtlasIdeHangAnalysis (ohne Markdown); ohne Auswertung steht der Grund dort. Atlas selbst
+/// greift nicht aufs Netz zu: Eine Adresse öffnet nur der Klick auf einen Link, und zwar über OpenUrl des Aufrufers
+/// (Dialog „Problem melden“) oder, ohne, den Browser (ShellExecute).</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.HangResult;
 
 interface
 
@@ -31,10 +33,15 @@ type
     FText: string;
     FMemo: TMemo;
     FLinks: TArray<TLabel>;
+    /// <summary>Legt die Knopfleiste zum Kopieren und Schließen an.</summary>
     procedure BuildBar;
+    /// <summary>Legt je Issue aus AIssues einen Link an; ohne Issues nichts.</summary>
     procedure BuildLinks(const AIssues: TArray<Integer>);
+    /// <summary>Legt das schreibgeschützte, umbrechende Textfeld an.</summary>
     procedure BuildMemo;
+    /// <summary>Klick auf einen Link: öffnet das Issue im Browser.</summary>
     procedure LinkClick(Sender: TObject);
+    /// <summary>Knopf zum Kopieren: kopiert den Text in die Zwischenablage.</summary>
     procedure CopyClick(Sender: TObject);
   public
     /// <summary>AOpenUrl öffnet die Adresse eines Issues; nil = Browser über ShellExecute.</summary>
@@ -49,8 +56,11 @@ type
     procedure OpenIssue(AIssue: Integer);
     /// <summary>Legt den Text in die Zwischenablage.</summary>
     procedure CopyText;
+    /// <summary>Zahl der Links.</summary>
     function LinkCount: Integer;
+    /// <summary>Link AIndex.</summary>
     function LinkAt(AIndex: Integer): TLabel;
+    /// <summary>Textfeld mit dem Ergebnis.</summary>
     property Memo: TMemo read FMemo;
   end;
 

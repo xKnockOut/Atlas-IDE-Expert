@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.Expression;
-
-// Vervollständigung für Eingabefelder außerhalb des Editors (IAtlasExpressionCompletion, #538): ein Popup mit
-// Controller für das Feld, das gerade fragt (Debugger-Dialoge, Fenster „Auswerten“). Popup und Quelle entstehen
-// bei der ersten Anfrage; Quelle und Ablauf legt die Komposition an (Rollenmatrix: Providers nur dort). Nur im
-// Hauptthread; der Verlauf wird unter der Sperre auch im Hintergrund gelesen.
+﻿/// <summary>Vervollständigung für Eingabefelder außerhalb des Editors (Debugger-Dialoge, „Auswerten“) mit eigenem
+/// Popup.</summary>
+/// <remarks>
+/// Vervollständigung für Eingabefelder außerhalb des Editors (IAtlasExpressionCompletion, #538): ein Popup mit
+/// Controller für das Feld, das gerade fragt (Debugger-Dialoge, Fenster „Auswerten“). Popup und Quelle entstehen
+/// bei der ersten Anfrage; Quelle und Ablauf legt die Komposition an (Rollenmatrix: Providers nur dort). Nur im
+/// Hauptthread; der Verlauf wird unter der Sperre auch im Hintergrund gelesen.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.Expression;
 
 interface
 
@@ -21,6 +23,8 @@ type
   TAtlasExpressionProviderFactory = reference to function(const AHistory: TFunc<TArray<string>>;
     const ACaption: string): IAtlasCompletionProvider;
 
+  /// <summary>Vervollständigung für das Eingabefeld, das gerade fragt; Popup und Quelle entstehen bei der ersten
+  /// Anfrage.</summary>
   TAtlasExpressionCompletion = class(TInterfacedObject, IAtlasExpressionCompletion)
   private
     FNewProvider: TAtlasExpressionProviderFactory;
@@ -31,21 +35,33 @@ type
     FProvider: IAtlasCompletionProvider;
     FPopup: TAtlasCompletionPopup;
     FController: IAtlasCompletionController;
+    /// <summary>Legt beim ersten Aufruf Quelle, Popup und Ablauf an und übernimmt Verlauf und Übernahme von
+    /// ARequest.</summary>
     procedure Prepare(const ARequest: TAtlasExpressionRequest);
+    /// <summary>Kopie des Verlaufs unter der Sperre; auch aus dem Hintergrund.</summary>
     function History: TArray<string>;
+    /// <summary>Gibt den einzusetzenden Text von AItem an das fragende Feld.</summary>
     procedure Commit(const AItem: TAtlasCompletionItem);
   public
     /// <summary>ANewProvider legt die Quelle an, ANewController den Ablauf der Liste.</summary>
     constructor Create(const ANewProvider: TAtlasExpressionProviderFactory;
       const ANewController: TAtlasCompletionControllerFactory);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Active: Boolean;
+    /// <inheritdoc/>
     function Visible: Boolean;
+    /// <inheritdoc/>
     function NeedsQuery(const APrefix: string): Boolean;
+    /// <inheritdoc/>
     procedure Start(const AContext: TAtlasContext; const ARequest: TAtlasExpressionRequest);
+    /// <inheritdoc/>
     procedure Requery(const AContext: TAtlasContext; const ARequest: TAtlasExpressionRequest);
+    /// <inheritdoc/>
     procedure UpdatePrefix(const APrefix: string);
+    /// <inheritdoc/>
     procedure HandleKey(AKey: TAtlasExpressionKey);
+    /// <inheritdoc/>
     procedure Close;
   end;
 

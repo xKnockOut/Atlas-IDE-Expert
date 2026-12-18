@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.PreviewLoad;
-
-// Ablauf des Ladens im Fenster „Atlas-Issue“ (#1264) ohne IDE prüfbar:
-// - Eine Abfrage zur Zeit: Ein Wunsch, während eine Abfrage läuft, merkt sich
-//   vor (ein späterer ersetzt ihn) und bricht die laufende ab. Kommt deren
-//   Antwort, zählt sie nicht; der vorgemerkte Wunsch folgt.
-// - Antworten werden über die Generation eingeordnet: Nur die Antwort der
-//   laufenden Abfrage beendet sie; eine fremde (verspätete) Antwort ist
-//   veraltet und lässt Lauf und Abbruch der laufenden unberührt.
-// - Abbrechen vergisst den vorgemerkten Wunsch und erreicht nur eine laufende
-//   Abfrage.
-// Zeigen, Abfrage im Hintergrund und Abbruch-Griff übernimmt der Lader
-// (TAtlasIssueLoader): in der IDE Atlas.IDE.Tracker.Issues.IssueLoad, in den Tests
-// eine Fälschung. Nur im Hauptthread verwenden.
+﻿/// <summary>Ablauf des Ladens im Fenster „Atlas-Issue“, ohne IDE prüfbar: eine Abfrage zur Zeit, vorgemerkte
+/// Wünsche.</summary>
+/// <remarks>
+/// Ablauf des Ladens im Fenster „Atlas-Issue“ (#1264) ohne IDE prüfbar:
+/// - Eine Abfrage zur Zeit: Ein Wunsch, während eine Abfrage läuft, merkt sich
+///   vor (ein späterer ersetzt ihn) und bricht die laufende ab. Kommt deren
+///   Antwort, zählt sie nicht; der vorgemerkte Wunsch folgt.
+/// - Antworten werden über die Generation eingeordnet: Nur die Antwort der
+///   laufenden Abfrage beendet sie; eine fremde (verspätete) Antwort ist
+///   veraltet und lässt Lauf und Abbruch der laufenden unberührt.
+/// - Abbrechen vergisst den vorgemerkten Wunsch und erreicht nur eine laufende
+///   Abfrage.
+/// Zeigen, Abfrage im Hintergrund und Abbruch-Griff übernimmt der Lader
+/// (TAtlasIssueLoader): in der IDE Atlas.IDE.Tracker.Issues.IssueLoad, in den Tests
+/// eine Fälschung. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Tracker.Issues.PreviewLoad;
 
 interface
 
@@ -30,6 +32,7 @@ type
     Succeeded: Boolean;
     Details: TAtlasTrackerDetails;
     Error: TAtlasCiFetchError;
+    /// <summary>Antwort der Abfrage AGeneration für AEntry.</summary>
     class function Create(AGeneration: Integer; const AEntry: TAtlasIssueHistoryEntry; ASucceeded: Boolean;
       const ADetails: TAtlasTrackerDetails; AError: TAtlasCiFetchError): TAtlasIssueLoadAnswer; static;
     /// <summary>Keine Antwort mit Grund AError.</summary>
@@ -64,8 +67,10 @@ type
     FRunningGeneration: Integer;
     FPending: TAtlasIssueHistoryEntry;
     FHasPending: Boolean;
+    /// <summary>Antwort AAnswer im Schritt AStep an den Lader geben.</summary>
     procedure Arrive(const AAnswer: TAtlasIssueLoadAnswer; AStep: TAtlasIssueLoadStep);
   public
+    /// <summary>Ablauf über den Lader ALoader.</summary>
     constructor Create(const ALoader: TAtlasIssueLoader);
     /// <summary>AEntry laden; läuft schon eine Abfrage, wird sie abgebrochen und dieser Wunsch folgt ihr.</summary>
     procedure Request(const AEntry: TAtlasIssueHistoryEntry);

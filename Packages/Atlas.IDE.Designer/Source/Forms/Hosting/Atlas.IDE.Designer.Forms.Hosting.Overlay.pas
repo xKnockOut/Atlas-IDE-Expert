@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Overlay;
-
-// Gemeinsame Basis der Fenster über dem Formular-Designer (Umrisse, Griffe,
-// Marken, Maße, Aufblitzen, Auswahlleiste, Lupe), reine VCL. Jedes Fenster
-// gehört dem Hauptfenster der IDE und nimmt nie den Fokus, damit Auswahl und
-// Tastatur im Designer bleiben. Je nach Art ist es rahmenlos (Popup), an der
-// Schlüsselfarbe durchsichtig und lässt alle Klicks durch. Damit steht das
-// nicht wortgleich in jedem Fenster.
+﻿/// <summary>Gemeinsame Basis der Fenster über dem Formular-Designer, reine VCL.</summary>
+/// <remarks>
+/// Gemeinsame Basis der Fenster über dem Formular-Designer (Umrisse, Griffe,
+/// Marken, Maße, Aufblitzen, Auswahlleiste, Lupe), reine VCL. Jedes Fenster
+/// gehört dem Hauptfenster der IDE und nimmt nie den Fokus, damit Auswahl und
+/// Tastatur im Designer bleiben. Je nach Art ist es rahmenlos (Popup), an der
+/// Schlüsselfarbe durchsichtig und lässt alle Klicks durch. Damit steht das
+/// nicht wortgleich in jedem Fenster.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Overlay;
 
 interface
 
@@ -40,6 +41,7 @@ type
     FColors: TAtlasColors;
     FOwnerWindow: HWND;
     FOptions: TAtlasOverlayOptions;
+    /// <summary>Ein Klick aktiviert das Fenster nicht.</summary>
     procedure WMMouseActivate(var Message: TWMMouseActivate); message WM_MOUSEACTIVATE;
   protected
     procedure CreateParams(var Params: TCreateParams); override;

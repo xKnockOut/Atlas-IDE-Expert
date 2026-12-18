@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Shell.Composition.Sources;
-
-// Quellen der Bereiche der Willkommensseite (#753) anlegen und verbinden:
-// „Neu in Atlas“, „Projekte“, „Projektverlauf“, „Nicht gesichert“,
-// Schnellaktionen, „Weiterarbeiten“ mit dem Reiter „Issues“, Zustand,
-// „Atlas entdecken“, Hilfe und Einrichtung. Die Dienste kommen von Base
-// (TAtlasIdeHost) und anderen Modulen (TAtlasWelcomeNeighbors). Dazu die Ziele
-// der Ereignisse anderer Module (Aufgaben, Testläufe, Befehlsnutzung).
+﻿/// <summary>Quellen der Bereiche der Willkommensseite anlegen und mit Base und anderen Modulen verbinden.</summary>
+/// <remarks>
+/// Quellen der Bereiche der Willkommensseite (#753) anlegen und verbinden:
+/// „Neu in Atlas“, „Projekte“, „Projektverlauf“, „Nicht gesichert“,
+/// Schnellaktionen, „Weiterarbeiten“ mit dem Reiter „Issues“, Zustand,
+/// „Atlas entdecken“, Hilfe und Einrichtung. Die Dienste kommen von Base
+/// (TAtlasIdeHost) und anderen Modulen (TAtlasWelcomeNeighbors). Dazu die Ziele
+/// der Ereignisse anderer Module (Aufgaben, Testläufe, Befehlsnutzung).</remarks>
+unit Atlas.IDE.Welcome.Shell.Composition.Sources;
 
 interface
 
@@ -22,8 +23,11 @@ type
 
   TAtlasWelcomeSourcesBuild = class
   public
+    /// <summary>Warnung in der Meldungsansicht.</summary>
     class procedure Warn(AText: string); static;
+    /// <summary>Führt den Befehl AId der IDE aus.</summary>
     class procedure Execute(AId: string); static;
+    /// <summary>Befehle der Palette.</summary>
     class function PaletteCommands: TArray<TAtlasCommand>; static;
     /// <summary>„Neu in Atlas“ (#756), „Projekte“ (#592), „Projektverlauf“ (#758) und „Nicht gesichert“ (#762).
     /// </summary>

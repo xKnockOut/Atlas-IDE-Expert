@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Tracker.Issues.Attach;
-
-// „An Issue anhängen …“ (#1276) ohne VCL und Open Tools API, damit alles
-// außer dem Aufnehmen der Bilder ohne IDE testbar ist:
-// - TAtlasAttachFile: eine Datei (Bildschirmfoto, Formular, Protokoll,
-//   Debug-Notiz, Exception-Verlauf) mit Namen, Anzeigetext und Inhalt;
-//   UniqueNames macht gleiche Namen eindeutig.
-// - TAtlasAttachMultipart: Rumpf einer multipart/form-data-Anfrage (YouTrack:
-//   POST /api/issues/<Kennung>/attachments).
-// - TAtlasAttachLog: Protokolldateien aus issues.attach.logFiles (Platzhalter
-//   $(ProjectDir), $(ProjectName) und Umgebungsvariablen wie $(TEMP); * und ?
-//   wählen die neueste passende Datei) und ihr Ende (letzte N Zeilen, von
-//   hinten höchstens MaxBytes gelesen, auch während das Programm schreibt).
-// - TAtlasAttachImage: Zielgröße nach issues.attach.maxImageWidth.
-// - IAtlasTrackerAttach: optionale Schnittstelle eines Anbieters. YouTrack lädt
-//   Dateien hoch und verweist im Kommentar auf sie; GitHub nimmt per
-//   Schnittstelle keine Dateien an, dort gehen Texte als Codeblock in einen
-//   Kommentar.
-// - TAtlasAttachSender: Ablauf im Hintergrund. Beim Rückfall (GitHub) bleiben
-//   die Bilder für die Zwischenablage und die Seite des Issues für den Browser.
-// - TAtlasAttachTemp: Ordner %TEMP%\Atlas\attach\<Lauf> mit genau den Dateien,
-//   die gesendet werden; nach Senden oder Abbrechen gelöscht. Reste
-//   abgestürzter Läufe räumt PruneStale beim nächsten Start weg.
-// Gesendet wird erst, wenn die IDE-Schicht nach dem Klick auf „Senden“
-// TAtlasAttachSender.Send aufruft. Kein Inhalt kommt ins Protokoll.
+﻿/// <summary>„An Issue anhängen …“ ohne VCL und Open Tools API: Dateien, Multipart, Kommentar und Senden.</summary>
+/// <remarks>
+/// „An Issue anhängen …“ (#1276) ohne VCL und Open Tools API, damit alles
+/// außer dem Aufnehmen der Bilder ohne IDE testbar ist:
+/// - TAtlasAttachFile: eine Datei (Bildschirmfoto, Formular, Protokoll,
+///   Debug-Notiz, Exception-Verlauf) mit Namen, Anzeigetext und Inhalt;
+///   UniqueNames macht gleiche Namen eindeutig.
+/// - TAtlasAttachMultipart: Rumpf einer multipart/form-data-Anfrage (YouTrack:
+///   POST /api/issues/&lt;Kennung&gt;/attachments).
+/// - TAtlasAttachLog: Protokolldateien aus issues.attach.logFiles (Platzhalter
+///   $(ProjectDir), $(ProjectName) und Umgebungsvariablen wie $(TEMP); * und ?
+///   wählen die neueste passende Datei) und ihr Ende (letzte N Zeilen, von
+///   hinten höchstens MaxBytes gelesen, auch während das Programm schreibt).
+/// - TAtlasAttachImage: Zielgröße nach issues.attach.maxImageWidth.
+/// - IAtlasTrackerAttach: optionale Schnittstelle eines Anbieters. YouTrack lädt
+///   Dateien hoch und verweist im Kommentar auf sie; GitHub nimmt per
+///   Schnittstelle keine Dateien an, dort gehen Texte als Codeblock in einen
+///   Kommentar.
+/// - TAtlasAttachSender: Ablauf im Hintergrund. Beim Rückfall (GitHub) bleiben
+///   die Bilder für die Zwischenablage und die Seite des Issues für den Browser.
+/// - TAtlasAttachTemp: Ordner %TEMP%\Atlas\attach\&lt;Lauf&gt; mit genau den Dateien,
+///   die gesendet werden; nach Senden oder Abbrechen gelöscht. Reste
+///   abgestürzter Läufe räumt PruneStale beim nächsten Start weg.
+/// Gesendet wird erst, wenn die IDE-Schicht nach dem Klick auf „Senden“
+/// TAtlasAttachSender.Send aufruft. Kein Inhalt kommt ins Protokoll.</remarks>
+unit Atlas.IDE.Tracker.Issues.Attach;
 
 interface
 
@@ -44,6 +45,7 @@ type
   public
     /// <summary>Zufällige Grenze, die in keinem Inhalt vorkommt.</summary>
     class function NewBoundary: string; static;
+    /// <summary>Inhaltstyp multipart/form-data mit der Grenze ABoundary.</summary>
     class function ContentType(const ABoundary: string): string; static;
     /// <summary>Rumpf mit allen Dateien in Reihenfolge.</summary>
     class function Build(const ABoundary: string; const AFiles: TAtlasAttachFiles): TBytes; static;
@@ -127,6 +129,7 @@ type
     Images: TAtlasAttachFiles;
     Page: string;
     Error: TAtlasCiFetchError;
+    /// <summary>Ohne Fehler?</summary>
     function Succeeded: Boolean;
   end;
 

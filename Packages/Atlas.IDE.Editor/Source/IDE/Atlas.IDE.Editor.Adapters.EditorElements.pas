@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Adapters.EditorElements;
-
-// Gezeichnete Elemente für die Editor-Funktionen (#2929): meldet und fragt über IAtlasEditorElements, das Base
-// bereitstellt; Atlas.IDE.Editor.Shell.Composition.Start setzt die Quelle beim Start (Use) und nimmt sie beim Abbau
-// zurück. Ohne Quelle ist nichts ausgeblendet, Painted, Reset und SetOverlayMenu tun nichts. Nur im Hauptthread.
+﻿/// <summary>Gezeichnete Elemente für die Editor-Funktionen über IAtlasEditorElements aus Base.</summary>
+/// <remarks>
+/// Gezeichnete Elemente für die Editor-Funktionen (#2929): meldet und fragt über IAtlasEditorElements, das Base
+/// bereitstellt; Atlas.IDE.Editor.Shell.Composition.Start setzt die Quelle beim Start (Use) und nimmt sie beim Abbau
+/// zurück. Ohne Quelle ist nichts ausgeblendet, Painted, Reset und SetOverlayMenu tun nichts. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Adapters.EditorElements;
 
 interface
 

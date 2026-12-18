@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.ExpressionType.Providers.Answer;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.ExpressionType.Answer als IAtlasExpressionTypeAnswers für den
-// Editorteil bereit (#689); die Composition reicht sie beim Anmelden an
-// Atlas.IDE.Editor.ExpressionType.Hosting.Command.
+﻿/// <summary>Stellt die Rechnungen zum Typ des Ausdrucks als IAtlasExpressionTypeAnswers für den Editorteil
+/// bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.ExpressionType.Answer als IAtlasExpressionTypeAnswers für den
+/// Editorteil bereit (#689); die Composition reicht sie beim Anmelden an
+/// Atlas.IDE.Editor.ExpressionType.Hosting.Command.</remarks>
+unit Atlas.IDE.Editor.ExpressionType.Providers.Answer;
 
 interface
 
@@ -14,15 +16,22 @@ uses
 type
   TAtlasExpressionTypeAnswers = class(TInterfacedObject, IAtlasExpressionTypeAnswers)
   public
+    /// <inheritdoc/>
     function Arguments(const AUri: string; const ARange: TLspRange; AExpand, AConversions,
       AConstValue: Boolean): string;
+    /// <inheritdoc/>
     function Read(const AAnswer: TJSONValue; out AInfo: TAtlasExpressionTypeInfo): Boolean;
+    /// <inheritdoc/>
     function Rows(const AInfo: TAtlasExpressionTypeInfo; const ATexts: TAtlasExpressionTypeTexts;
       ARadix: Boolean): TArray<TAtlasExpressionTypeRow>;
+    /// <inheritdoc/>
     procedure NextRequest(const AShown: TAtlasExpressionTypeShown; const AFileName, AText: string;
       const ASelection: TLspRange; out ARange: TLspRange; out AExpand: Boolean);
+    /// <inheritdoc/>
     function KeepShown(AExpand: Boolean; const AInfo: TAtlasExpressionTypeInfo): Boolean;
+    /// <inheritdoc/>
     function SpanOnLine(const ARange: TLspRange; ALine, ALength: Integer; out ASpan: TAtlasExpressionTypeSpan): Boolean;
+    /// <inheritdoc/>
     function Handles(const AFileName: string): Boolean;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasExpressionTypeAnswers; static;

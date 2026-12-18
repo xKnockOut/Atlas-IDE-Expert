@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueCommands;
-
-// Befehle von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
-// Issue anzeigen (Vorschau „Atlas-Issue“ bzw. Browser, #1264), Issue-Kennungen
-// im Editor (#1265: CodeTarget, ShowIssue, BrowseIssue, StartIssue), Links
-// "#312" in Begründungen (#1123, IssueUrl), „An Issue anhängen“ (#1276),
-// Browser und Pull-Request aus der Liste und der Filter der Sprint-Kachel.
+﻿/// <summary>Befehle von „Meine Issues“: Issue anzeigen, Kennungen im Editor, Links und Filter.</summary>
+/// <remarks>
+/// Befehle von „Meine Issues“ (aus Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
+/// Issue anzeigen (Vorschau „Atlas-Issue“ bzw. Browser, #1264), Issue-Kennungen
+/// im Editor (#1265: CodeTarget, ShowIssue, BrowseIssue, StartIssue), Links
+/// "#312" in Begründungen (#1123, IssueUrl), „An Issue anhängen“ (#1276),
+/// Browser und Pull-Request aus der Liste und der Filter der Sprint-Kachel.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueCommands;
 
 interface
 
@@ -21,6 +22,7 @@ type
     FContext: TAtlasIdeIssuesContext;
     FServices: TAtlasIdeIssuesServices;
   public
+    /// <summary>Befehle über Kontext und Dienste der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
     /// <summary>Issue-Links "#312" in Begründungen (#1123) anmelden.</summary>
     procedure Start;
@@ -55,9 +57,11 @@ type
     procedure Browse(const AIssue: TAtlasTrackerIssue);
     /// <summary>AIssue in „Atlas-Issue“, mit Punkt am ersten neuen Kommentar (#1271).</summary>
     procedure Preview(const AIssue: TAtlasTrackerIssue);
+    /// <summary>Pull Request des Issues im Browser öffnen.</summary>
     procedure BrowsePullRequest(const AIssue: TAtlasTrackerIssue);
     /// <summary>Liste auf AIssues beschränken (Sprint-Kachel); ohne den Bereich öffnet es das Board.</summary>
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
+    /// <summary>Filter aufheben.</summary>
     procedure ClearFilter;
   end;
 

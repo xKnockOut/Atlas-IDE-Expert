@@ -1,31 +1,32 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeNotify;
-
-// Meldungen zu meinen Issues (#1271, issues.notify, Vorgabe aus): fragt alle
-// issues.notify.intervalMinutes (mindestens 2) im Hintergrund nach Änderungen
-// und meldet sie in der Benachrichtigungszentrale (Quelle issues).
-// - Verbindungen: der Tracker des aktuellen Projekts und die persönlichen
-//   Verbindungen (issues.connections), je Anbieter und Server einmal; jede
-//   fragt alle Projekte ihres Servers ab (IAtlasTrackerProvider.Changes).
-// - Umfang issues.notify.scope: mir zugewiesen, dazu von mir erstellt
-//   (Vorgabe), dazu beobachtete. Eigene Änderungen melden nicht.
-// - Eine Meldung je Issue: „ATL-123: neuer Kommentar von …“, „… dir
-//   zugewiesen“, „Zustand → …“; mehr als 10 auf einmal ergeben eine
-//   Sammelmeldung. „Öffnen“ (in der Liste und in der Einblendung) zeigt das
-//   Issue in „Atlas-Issue“ am ersten neuen Kommentar (#1264), sonst im Browser.
-// - Bis zum Öffnen tragen die Issues in „Meine Issues“ einen Punkt, der Titel
-//   des Bereichs ebenso. Stand (letzte Abfrage, Anmeldename, Punkte) in
-//   %LOCALAPPDATA%\Atlas\issues\notify.json; beim Einschalten gilt „jetzt“,
-//   damit Altes nicht als neu kommt.
-// - Nur bei aktiver IDE (nicht minimiert, eine Eingabe in den letzten 30
-//   Minuten); beim Öffnen von „Meine Issues“ sofort, höchstens einmal je
-//   Minute. GitHub: If-Modified-Since und X-Poll-Interval.
-// - Fehler: Abstand verdoppelt bis 60 Minuten, eine Meldung bis zum nächsten
-//   Erfolg („Tracker-Einstellungen …“). Ohne Token kein Netzzugriff und keine
-//   Meldung.
-// - Protokoll anonym: nur Anbieter, Anzahl und Fehlerart, nie Adresse,
-//   Kennung, Titel, Benutzer oder Token.
-// Anbieter, Transport, Ziele, Öffnen und die Einstellungsseite kommen über
-// Hooks aus „Meine Issues“.
+﻿/// <summary>Meldungen zu meinen Issues: fragt im Abstand im Hintergrund nach Änderungen und meldet sie.</summary>
+/// <remarks>
+/// Meldungen zu meinen Issues (#1271, issues.notify, Vorgabe aus): fragt alle
+/// issues.notify.intervalMinutes (mindestens 2) im Hintergrund nach Änderungen
+/// und meldet sie in der Benachrichtigungszentrale (Quelle issues).
+/// - Verbindungen: der Tracker des aktuellen Projekts und die persönlichen
+///   Verbindungen (issues.connections), je Anbieter und Server einmal; jede
+///   fragt alle Projekte ihres Servers ab (IAtlasTrackerProvider.Changes).
+/// - Umfang issues.notify.scope: mir zugewiesen, dazu von mir erstellt
+///   (Vorgabe), dazu beobachtete. Eigene Änderungen melden nicht.
+/// - Eine Meldung je Issue: „ATL-123: neuer Kommentar von …“, „… dir
+///   zugewiesen“, „Zustand → …“; mehr als 10 auf einmal ergeben eine
+///   Sammelmeldung. „Öffnen“ (in der Liste und in der Einblendung) zeigt das
+///   Issue in „Atlas-Issue“ am ersten neuen Kommentar (#1264), sonst im Browser.
+/// - Bis zum Öffnen tragen die Issues in „Meine Issues“ einen Punkt, der Titel
+///   des Bereichs ebenso. Stand (letzte Abfrage, Anmeldename, Punkte) in
+///   %LOCALAPPDATA%\Atlas\issues\notify.json; beim Einschalten gilt „jetzt“,
+///   damit Altes nicht als neu kommt.
+/// - Nur bei aktiver IDE (nicht minimiert, eine Eingabe in den letzten 30
+///   Minuten); beim Öffnen von „Meine Issues“ sofort, höchstens einmal je
+///   Minute. GitHub: If-Modified-Since und X-Poll-Interval.
+/// - Fehler: Abstand verdoppelt bis 60 Minuten, eine Meldung bis zum nächsten
+///   Erfolg („Tracker-Einstellungen …“). Ohne Token kein Netzzugriff und keine
+///   Meldung.
+/// - Protokoll anonym: nur Anbieter, Anzahl und Fehlerart, nie Adresse,
+///   Kennung, Titel, Benutzer oder Token.
+/// Anbieter, Transport, Ziele, Öffnen und die Einstellungsseite kommen über
+/// Hooks aus „Meine Issues“.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeNotify;
 
 interface
 
@@ -98,30 +99,49 @@ type
     FLoaded: Boolean;
     FSchedules: TDictionary<string, TAtlasTrackerNotifySchedule>;
     FGeneration: Integer;
+    /// <summary>Takt der IDE: geschützt Poll(False) aufrufen.</summary>
     procedure Tick;
+    /// <summary>Tracker im Hintergrund abfragen; AOnDemand: sofort, ohne auf den Abstand zu warten.</summary>
     procedure Poll(AOnDemand: Boolean);
+    /// <summary>Ergebnis einer Abfrage übernehmen, speichern und melden, wenn es noch zählt.</summary>
     procedure Delivered(const AOutcome: TOutcome);
+    /// <summary>Meldungen ANotices zeigen; ARest: weitere, die nicht mehr gezeigt werden.</summary>
     procedure Notify(const AJob: TJob; const ANotices: TArray<TAtlasTrackerNotice>; ARest: Integer);
+    /// <summary>Fehler AError der Abfrage AJob melden.</summary>
     procedure NotifyError(const AJob: TJob; AError: TAtlasCiFetchError);
+    /// <summary>Einblendung mit Titel, Text und Aktion AAction (ARun) zeigen.</summary>
     procedure ShowToast(const ATitle, AText, AAction: string; const ARun: TProc);
+    /// <summary>Issue AKey des Trackers ATarget am Kommentar AAnchor öffnen.</summary>
     procedure OpenIssue(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime);
+    /// <summary>Gemerkten Stand einmal aus der Datei laden.</summary>
     procedure EnsureLoaded;
+    /// <summary>Sind die Meldungen an (Stand geladen)?</summary>
     function SyncEnabled: Boolean;
+    /// <summary>Gemerkten Stand speichern; Fehler nur protokolliert.</summary>
     procedure SaveFile;
+    /// <summary>Abstand der Abfrage AId; leer ohne.</summary>
     function ScheduleOf(const AId: string): TAtlasTrackerNotifySchedule;
+    /// <summary>Fällige Abfragen je Tracker; AOnDemand: alle.</summary>
     function Jobs(AOnDemand: Boolean): TArray<TJob>;
+    /// <summary>Arbeit des Hintergrund-Threads für AJobs; hält AKeep bis zum Ende.</summary>
     class function Worker(const AKeep: IInterface; AOwner: TAtlasIdeIssueNotify; const AJobs: TArray<TJob>;
       const ATransport: TAtlasIssuePreviewTransportHook): TProc; static;
+    /// <summary>Ergebnis AOutcome im Hauptthread an AOwner übergeben.</summary>
     class procedure Deliver(const AKeep: IInterface; AOwner: TAtlasIdeIssueNotify; const AOutcome: TOutcome); static;
+    /// <summary>Aktion „Öffnen“ einer Meldung: Issue AKey am Kommentar AAnchor.</summary>
     class function OpenAction(const AKeep: IInterface; AOwner: TAtlasIdeIssueNotify; const ATarget: TAtlasTrackerTarget;
       const AKey: string; AAnchor: TDateTime): TProc; static;
+    /// <summary>Aktion „Einstellungen“ einer Meldung.</summary>
     class function SettingsAction(const AKeep: IInterface; AOwner: TAtlasIdeIssueNotify): TProc; static;
+    /// <summary>Ist der Benutzer an der IDE aktiv (ohne Angabe von Windows: ja)?</summary>
     class function UserIsActive: Boolean; static;
+    /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
   public
     /// <summary>AFolder: Ordner für notify.json (%LOCALAPPDATA%\Atlas\issues).</summary>
     constructor Create(const AHooks: TAtlasIssueNotifyHooks; const AFolder: string);
     destructor Destroy; override;
+    /// <summary>Meldungen starten: Takt bei der IDE anmelden; ein zweiter Aufruf wirkt nicht.</summary>
     procedure Start;
     /// <summary>Takt und Einblendung abmelden, kurz auf die Abfrage warten; danach wirkungslos.</summary>
     procedure Stop;

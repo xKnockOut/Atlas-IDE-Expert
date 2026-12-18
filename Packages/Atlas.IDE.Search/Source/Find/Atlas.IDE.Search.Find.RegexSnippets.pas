@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Search.Find.RegexSnippets;
-
-// Regex-Bausteine der Suchleiste (#2293), ohne VCL und Open Tools API: die eingebauten Bausteine für das Suchfeld
-// (Allgemein, Delphi) und das Ersetzen-Feld, eigene aus search.regexSnippets (JSON-Liste aus name und pattern;
-// ungültige fallen mit Fehler heraus, höchstens cMaxOwn) und das Einfügen an der Markierung eines Felds. Die
-// Namen der eingebauten Bausteine kennt die Leiste (Texte in beiden Sprachen), die Ausdrücke bleiben gleich.
+﻿/// <summary>Regex-Bausteine der Suchleiste: eingebaute, eigene und das Einfügen an der Markierung.</summary>
+/// <remarks>
+/// Regex-Bausteine der Suchleiste (#2293), ohne VCL und Open Tools API: die eingebauten Bausteine für das Suchfeld
+/// (Allgemein, Delphi) und das Ersetzen-Feld, eigene aus search.regexSnippets (JSON-Liste aus name und pattern;
+/// ungültige fallen mit Fehler heraus, höchstens cMaxOwn) und das Einfügen an der Markierung eines Felds. Die
+/// Namen der eingebauten Bausteine kennt die Leiste (Texte in beiden Sprachen), die Ausdrücke bleiben gleich.</remarks>
+unit Atlas.IDE.Search.Find.RegexSnippets;
 
 interface
 
@@ -16,9 +17,13 @@ type
     /// <summary>Höchstzahl eigener Bausteine.</summary>
     cMaxOwn = 50;
   public
+    /// <inheritdoc/>
     function Search: TArray<TAtlasRegexSnippet>;
+    /// <inheritdoc/>
     function Replace: TArray<TAtlasRegexSnippet>;
+    /// <inheritdoc/>
     function Own(const AJson: string; out AErrors: TArray<TAtlasRegexSnippetError>): TArray<TAtlasRegexSnippet>;
+    /// <inheritdoc/>
     function Insert(const AText: string; ASelStart, ASelLength: Integer; const ASnippet: TAtlasRegexSnippet):
       TAtlasRegexSnippetInsert;
     /// <summary>Eingebauter Baustein AId.</summary>

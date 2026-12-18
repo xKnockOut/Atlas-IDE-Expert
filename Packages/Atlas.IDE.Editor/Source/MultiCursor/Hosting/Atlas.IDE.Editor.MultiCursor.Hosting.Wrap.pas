@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Hosting.Wrap;
-
-// Markierung beim Tippen umschließen (#672) im Editor. Was mit dem Text
-// geschieht, rechnet Atlas.IDE.Editor.MultiCursor.Wrap aus; hier bleiben Taste,
-// Puffer und Markierung.
-// - Application.OnMessage fängt im Editor ein Zeichen (WM_CHAR, also auch
-//   AltGr wie { und [) nur ab, wenn Text markiert ist und das Zeichen nach
-//   editor.wrapSelection.chars umschließt; sonst tippt die IDE wie immer.
-//   Lässt sich die Markierung nicht umschließen (' in einem String, < ohne
-//   Typnamen davor), geht das Zeichen ebenfalls an die IDE.
-// - Spaltenblock: jede Zeile einzeln; mehrere Einfügemarken (#589) erledigt
-//   Atlas.IDE.Editor.MultiCursor.Hosting.Editor mit demselben Kern.
-// - Ein Schreiber (CreateUndoableWriter), also ein Rückgängig-Schritt; danach
-//   liegt die Markierung wieder auf dem ursprünglichen Text.
-// - Nie bei offener Vervollständigung, im Platzhalter-Modus, mit mehreren
-//   Einfügemarken oder beim Mitziehen von Bezeichnern (#658).
-// - editor.wrapSelection aus: keine Wirkung.
-// Nur im Hauptthread.
+﻿/// <summary>Markierung beim Tippen umschließen im Editor: Taste, Puffer und Markierung.</summary>
+/// <remarks>
+/// Markierung beim Tippen umschließen (#672) im Editor. Was mit dem Text
+/// geschieht, rechnet Atlas.IDE.Editor.MultiCursor.Wrap aus; hier bleiben Taste,
+/// Puffer und Markierung.
+/// - Application.OnMessage fängt im Editor ein Zeichen (WM_CHAR, also auch
+///   AltGr wie { und [) nur ab, wenn Text markiert ist und das Zeichen nach
+///   editor.wrapSelection.chars umschließt; sonst tippt die IDE wie immer.
+///   Lässt sich die Markierung nicht umschließen (' in einem String, &lt; ohne
+///   Typnamen davor), geht das Zeichen ebenfalls an die IDE.
+/// - Spaltenblock: jede Zeile einzeln; mehrere Einfügemarken (#589) erledigt
+///   Atlas.IDE.Editor.MultiCursor.Hosting.Editor mit demselben Kern.
+/// - Ein Schreiber (CreateUndoableWriter), also ein Rückgängig-Schritt; danach
+///   liegt die Markierung wieder auf dem ursprünglichen Text.
+/// - Nie bei offener Vervollständigung, im Platzhalter-Modus, mit mehreren
+///   Einfügemarken oder beim Mitziehen von Bezeichnern (#658).
+/// - editor.wrapSelection aus: keine Wirkung.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Hosting.Wrap;
 
 interface
 
@@ -34,13 +35,17 @@ type
   private
     FBusy: TFunc<Boolean>;
     FMessages: TApplicationEvents;
+    /// <summary>Zeichen im Editor: bei Markierung und öffnendem Zeichen die Markierung umschließen statt
+    /// überschreiben.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
   public
+    /// <summary>ABusy: Vervollständigung offen oder Platzhalter-Modus aktiv?</summary>
     constructor Create(const ABusy: TFunc<Boolean>);
     destructor Destroy; override;
     /// <summary>ABusy: True, solange Atlas keine Taste abfangen darf (Vervollständigung, Platzhalter, mehrere
     /// Einfügemarken, Mitziehen). ARules rechnet das Umschließen.</summary>
     class procedure Install(const ABusy: TFunc<Boolean>; const ARules: IAtlasMultiCursorRules); static;
+    /// <summary>Meldet das Feature ab und gibt Instanz und Regeln frei.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.wrapSelection an (und Atlas an)?</summary>
     class function Enabled: Boolean; static;

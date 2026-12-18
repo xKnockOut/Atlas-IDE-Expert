@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Markdown;
-
-// Blöcke und Stücke des Markdowns einer Issue-Beschreibung (#1264, #1273), die Fenster und Ablauf teilen.
+﻿/// <summary>Blöcke und Stücke des Markdowns einer Issue-Beschreibung, die Fenster und Ablauf teilen.</summary>
+/// <remarks>
+/// Blöcke und Stücke des Markdowns einer Issue-Beschreibung (#1264, #1273), die Fenster und Ablauf teilen.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Markdown;
 
 interface
 
@@ -23,6 +24,7 @@ type
     Text: string;
     /// <summary>Wie im Text: absolut oder relativ (YouTrack: Name eines Anhangs).</summary>
     Url: string;
+    /// <summary>Verweis mit Text AText auf AUrl.</summary>
     class function Create(const AText, AUrl: string): TAtlasMarkdownLink; static;
   end;
 

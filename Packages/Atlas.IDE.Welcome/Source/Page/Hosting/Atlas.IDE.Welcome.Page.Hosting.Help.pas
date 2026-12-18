@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Help;
-
-// Bereich „Hilfe und Rückmeldung“ der Willkommensseite (#766), ohne Open
-// Tools API:
-//   [Atlas-Doku] [Tastenkürzel] [Problem melden …] [Atlas unterstützen ♥]
-//   Nichts wird automatisch gesendet.
-// Ein schmaler Bereich mit vier Knöpfen, bei zu wenig Breite in weiteren
-// Reihen. „Tastenkürzel“ ist ausgegraut, wenn die Übersicht aus #520
-// abgeschaltet ist (keys.overview). Aktionen kommen über IAtlasHelpSource
-// aus der IDE-Schicht; Klicks rufen die Quelle über die Nachrichtenschleife
-// auf, damit ein modaler Dialog nicht im Klick des Knopfs läuft.
+﻿/// <summary>Bereich „Hilfe und Rückmeldung“: Knöpfe für Doku, Tastenkürzel, Problem melden und Unterstützen.</summary>
+/// <remarks>
+/// Bereich „Hilfe und Rückmeldung“ der Willkommensseite (#766), ohne Open
+/// Tools API:
+///   [Atlas-Doku] [Tastenkürzel] [Problem melden …] [Atlas unterstützen ♥]
+///   Nichts wird automatisch gesendet.
+/// Ein schmaler Bereich mit vier Knöpfen, bei zu wenig Breite in weiteren
+/// Reihen. „Tastenkürzel“ ist ausgegraut, wenn die Übersicht aus #520
+/// abgeschaltet ist (keys.overview). Aktionen kommen über IAtlasHelpSource
+/// aus der IDE-Schicht; Klicks rufen die Quelle über die Nachrichtenschleife
+/// auf, damit ein modaler Dialog nicht im Klick des Knopfs läuft.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Help;
 
 interface
 
@@ -36,9 +37,13 @@ type
     FNote: TLabel;
     FContentHeight: Integer;
     FArranging: Boolean;
+    /// <summary>Setzt die Quelle der Aktionen und füllt den Bereich neu.</summary>
     procedure SetSource(const AValue: IAtlasHelpSource);
+    /// <summary>Verteilt die Knöpfe nach der Breite auf eine oder mehrere Reihen.</summary>
     procedure Arrange;
+    /// <summary>Größe geändert: neu anordnen.</summary>
     procedure BodyResize(Sender: TObject);
+    /// <summary>Klick auf einen der Knöpfe.</summary>
     procedure ButtonClick(Sender: TObject);
   protected
     function BodyHeight: Integer; override;
@@ -47,11 +52,15 @@ type
     procedure UpdateContent; override;
     /// <summary>Klick auf einen Knopf wie mit der Maus (auch für Tests).</summary>
     procedure ClickButton(AButton: TAtlasHelpButton);
+    /// <summary>Knopf AButton des Bereichs.</summary>
     function Button(AButton: TAtlasHelpButton): TButton;
     /// <summary>„Hilfe und Rückmeldung“ in der Sprache der IDE.</summary>
     class function TitleText: string; static;
+    /// <summary>Text des Knopfs AButton.</summary>
     class function ButtonCaption(AButton: TAtlasHelpButton): string; static;
+    /// <summary>Quelle der Aktionen.</summary>
     property Source: IAtlasHelpSource read FSource write SetSource;
+    /// <summary>Hinweis „Nichts wird automatisch gesendet“.</summary>
     property NoteLabel: TLabel read FNote;
   end;
 

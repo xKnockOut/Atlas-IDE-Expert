@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Tracker.Issues.Notify;
-
-// Meldungen zu meinen Issues (#1271), ohne VCL und Open Tools API: Atlas
-// fragt jede Tracker-Verbindung in einstellbarem Abstand nach Änderungen
-// (IAtlasTrackerProvider.Changes) und meldet sie in der
-// Benachrichtigungszentrale (#601, Quelle „Issues“). Ein selbst gehosteter
-// Tracker kann die IDE nicht erreichen, daher fragt Atlas („Pull“).
-// - Verbindung: Anbieter und Server (ConnectionId); jede Verbindung hat ihren
-//   eigenen Stand, die Abfrage gilt allen Projekten des Servers.
-// - Eigene Änderungen (Urheber = angemeldeter Benutzer) entfallen (Foreign).
-// - Summarize fasst die Änderungen je Issue zu einer Meldung zusammen
-//   (Kommentare mit ihren Urhebern, Zuweisung, letzter Zustand), neueste
-//   zuerst; der erste neue Kommentar ist der Anker für die Vorschau.
-// - TAtlasTrackerNotifySchedule: Abstand issues.notify.intervalMinutes
-//   (kleinster Wert MinInterval, bei GitHub mindestens X-Poll-Interval);
-//   nach einem Fehler verdoppelt er sich bis MaxBackoffMinutes und fällt
-//   nach dem nächsten Erfolg zurück. Ein Fehler wird einmal gemeldet, dann
-//   erst nach einem Erfolg wieder. Gefragt wird nur bei aktiver IDE
-//   (UserActive); was beim Aussetzen fällig wurde, kommt beim Zurückkehren
-//   mit einer Abfrage.
-// - Stand je Verbindung in %LOCALAPPDATA%\Atlas\issues\notify.json (Ordner von
-//   außen): seit wann, angemeldeter Benutzer, Last-Modified und die Issues
-//   mit Punkt in „Meine Issues“ (Unseen), bis sie geöffnet wurden. Ohne Stand
-//   oder nach dem Einschalten gilt „jetzt“ (Fresh), damit keine Flut alter
-//   Änderungen kommt. Nie ein Token.
-// Nur im Hauptthread benutzen; die Abfrage selbst läuft im Hintergrund.
+﻿/// <summary>Meldungen zu meinen Issues ohne VCL: Abstand, Änderungen je Verbindung, Ungesehenes und Datei.</summary>
+/// <remarks>
+/// Meldungen zu meinen Issues (#1271), ohne VCL und Open Tools API: Atlas
+/// fragt jede Tracker-Verbindung in einstellbarem Abstand nach Änderungen
+/// (IAtlasTrackerProvider.Changes) und meldet sie in der
+/// Benachrichtigungszentrale (#601, Quelle „Issues“). Ein selbst gehosteter
+/// Tracker kann die IDE nicht erreichen, daher fragt Atlas („Pull“).
+/// - Verbindung: Anbieter und Server (ConnectionId); jede Verbindung hat ihren
+///   eigenen Stand, die Abfrage gilt allen Projekten des Servers.
+/// - Eigene Änderungen (Urheber = angemeldeter Benutzer) entfallen (Foreign).
+/// - Summarize fasst die Änderungen je Issue zu einer Meldung zusammen
+///   (Kommentare mit ihren Urhebern, Zuweisung, letzter Zustand), neueste
+///   zuerst; der erste neue Kommentar ist der Anker für die Vorschau.
+/// - TAtlasTrackerNotifySchedule: Abstand issues.notify.intervalMinutes
+///   (kleinster Wert MinInterval, bei GitHub mindestens X-Poll-Interval);
+///   nach einem Fehler verdoppelt er sich bis MaxBackoffMinutes und fällt
+///   nach dem nächsten Erfolg zurück. Ein Fehler wird einmal gemeldet, dann
+///   erst nach einem Erfolg wieder. Gefragt wird nur bei aktiver IDE
+///   (UserActive); was beim Aussetzen fällig wurde, kommt beim Zurückkehren
+///   mit einer Abfrage.
+/// - Stand je Verbindung in %LOCALAPPDATA%\Atlas\issues\notify.json (Ordner von
+///   außen): seit wann, angemeldeter Benutzer, Last-Modified und die Issues
+///   mit Punkt in „Meine Issues“ (Unseen), bis sie geöffnet wurden. Ohne Stand
+///   oder nach dem Einschalten gilt „jetzt“ (Fresh), damit keine Flut alter
+///   Änderungen kommt. Nie ein Token.
+/// Nur im Hauptthread benutzen; die Abfrage selbst läuft im Hintergrund.</remarks>
+unit Atlas.IDE.Tracker.Issues.Notify;
 
 interface
 
@@ -89,7 +90,9 @@ type
     /// </summary>
     Language: string;
     Unseen: TArray<TAtlasTrackerUnseen>;
+    /// <summary>Verbindung AId mit Änderungen seit ASince.</summary>
     class function Create(const AId: string; ASince: TDateTime): TAtlasTrackerNotifyConnection; static;
+    /// <summary>Index des ungesehenen Issues AKey im Projekt AProject; -1 ohne.</summary>
     function IndexOfUnseen(const AKey, AProject: string): Integer;
   end;
 
@@ -98,9 +101,13 @@ type
     /// <summary>issues.notify war beim letzten Speichern an; aus → beim Einschalten gilt „jetzt“.</summary>
     Enabled: Boolean;
     Connections: TArray<TAtlasTrackerNotifyConnection>;
+    /// <summary>Leerer Stand, Meldungen aus.</summary>
     class function Empty: TAtlasTrackerNotifyFile; static;
+    /// <summary>Index der Verbindung AId; -1 ohne.</summary>
     function IndexOf(const AId: string): Integer;
+    /// <summary>Verbindung AId; False ohne.</summary>
     function Find(const AId: string; out AConnection: TAtlasTrackerNotifyConnection): Boolean;
+    /// <summary>Verbindung eintragen bzw. ersetzen.</summary>
     procedure Put(const AConnection: TAtlasTrackerNotifyConnection);
   end;
 
@@ -124,6 +131,7 @@ type
     /// <summary>Beim Öffnen von „Meine Issues“: ohne laufende Fehler und frühestens OnDemandMs (bzw. PollSeconds)
     /// nach der letzten Abfrage.</summary>
     function DueOnDemand(ANowMs: UInt64): Boolean;
+    /// <summary>Abfrage beginnt zum Zeitpunkt ANowMs.</summary>
     procedure Started(ANowMs: UInt64);
     /// <summary>Erfolg: Abstand zurück auf den eingestellten, Fehler wieder meldbar.</summary>
     procedure Succeeded(APollSeconds: Integer);
@@ -160,6 +168,7 @@ type
     /// <summary>Projekt, unter dem die Issues von ATarget Punkte tragen: GitHub "owner/repo" (Kennungen "#12"
     /// gelten je Repository), sonst '' (YouTrack-Kennungen enthalten das Projekt).</summary>
     class function UnseenProject(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Name des Umfangs AScope für die Einstellungen.</summary>
     class function ScopeName(AScope: TAtlasTrackerNotifyScope): string; static;
     /// <summary>Umkehrung von ScopeName (ohne Groß-/Kleinschreibung); AssignedOrCreated für fremde Texte.</summary>
     class function ScopeOf(const AName: string): TAtlasTrackerNotifyScope; static;
@@ -186,6 +195,7 @@ type
     /// <summary>Anmeldename aus der Antwort der Prüfadresse (YouTrack /api/users/me, GitHub /user); '' ohne.
     /// </summary>
     class function LoginOf(const AJson: string): string; static;
+    /// <summary>Stand AFile als JSON.</summary>
     class function ToJson(const AFile: TAtlasTrackerNotifyFile): string; static;
     /// <summary>False bei ungültigem JSON oder anderer Version (dann gilt Empty).</summary>
     class function FromJson(const AJson: string; out AFile: TAtlasTrackerNotifyFile): Boolean; static;

@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsProjects;
-
-// Tabelle Projekte der Seite Issue-Tracker (#1261): Zuordnung
-// Delphi-Projekt → Tracker-Projekt. Zeilen aus der .atlas sind
-// schreibgeschützt, von ihr überdeckte persönliche Zeilen grau. „Hinzufügen …“
-// fragt nach Projektdatei oder Ordner (Haken OnBrowse, sonst die Dialoge von
-// Windows). Die Zeilen und alle Prüfungen hält TAtlasTrackerProjectTable.
-// Spalte und Feld „Arbeitskopien“ (#1926) liefert TAtlasTrackerPathsPart.
+﻿/// <summary>Tabelle Projekte der Seite Issue-Tracker: Zuordnung Delphi-Projekt zu Tracker-Projekt.</summary>
+/// <remarks>
+/// Tabelle Projekte der Seite Issue-Tracker (#1261): Zuordnung
+/// Delphi-Projekt → Tracker-Projekt. Zeilen aus der .atlas sind
+/// schreibgeschützt, von ihr überdeckte persönliche Zeilen grau. „Hinzufügen …“
+/// fragt nach Projektdatei oder Ordner (Haken OnBrowse, sonst die Dialoge von
+/// Windows). Die Zeilen und alle Prüfungen hält TAtlasTrackerProjectTable.
+/// Spalte und Feld „Arbeitskopien“ (#1926) liefert TAtlasTrackerPathsPart.</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsProjects;
 
 interface
 
@@ -41,37 +42,61 @@ type
     FAnchor: TWinControl;
     FOnChanged: TAtlasTrackerTableChanged;
     FPaths: TAtlasTrackerPathsPart;
+    /// <summary>Zeilen und Prüfungen der Projekte.</summary>
     function Table: TAtlasTrackerProjectTable;
+    /// <summary>Neue Arbeitskopien APaths in die gewählte Zeile und ihre Zelle übernehmen.</summary>
     procedure PathsChanged(APaths: TArray<string>);
+    /// <summary>Überschrift und Liste der Projekte anlegen.</summary>
     procedure BuildList;
+    /// <summary>Felder der gewählten Zeile anlegen.</summary>
     procedure BuildFields;
+    /// <summary>Knöpfe und das Menü von „Hinzufügen …“ anlegen.</summary>
     procedure BuildButtons;
+    /// <summary>Herkunft der Zuordnung AMapping als Text (persönlich, überdeckt, Team).</summary>
     function SourceText(const AMapping: TAtlasTrackerProjectMapping): string;
+    /// <summary>Hinweis zur Zuordnung AMapping (etwa schreibgeschützt).</summary>
     function NoteText(const AMapping: TAtlasTrackerProjectMapping): string;
+    /// <summary>Liste der Projekte aus der Tabelle füllen.</summary>
     procedure FillList;
+    /// <summary>Felder aus der gewählten Zeile füllen.</summary>
     procedure FillFields;
+    /// <summary>Hat die Liste ein Fenster und eine Zeile zur gewählten Zuordnung?</summary>
     function ItemReady: Boolean;
+    /// <summary>Projektdatei bzw. Ordner (AFolder) wählen; über OnBrowse, sonst mit dem Dialog von Windows.</summary>
     function Browse(AFolder: Boolean; out APath: string): Boolean;
+    /// <summary>Gewählte Zeile der Liste übernehmen.</summary>
     procedure SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Von der .atlas überdeckte persönliche Zeilen grau zeichnen.</summary>
     procedure DrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState; var DefaultDraw: Boolean);
+    /// <summary>Neues Muster in die gewählte Zeile übernehmen.</summary>
     procedure MatchChange(Sender: TObject);
+    /// <summary>Neue Verbindung in die gewählte Zeile übernehmen.</summary>
     procedure ConnectionChange(Sender: TObject);
+    /// <summary>Neues Tracker-Projekt in die gewählte Zeile übernehmen.</summary>
     procedure ProjectChange(Sender: TObject);
+    /// <summary>Zeile für das aktuelle Projekt anlegen; ohne Projekt mit Hinweis.</summary>
     procedure AddCurrentClick(Sender: TObject);
+    /// <summary>Menü von „Hinzufügen …“ unter dem Knopf aufklappen.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>Zeile für eine gewählte Projektdatei anlegen.</summary>
     procedure AddFileClick(Sender: TObject);
+    /// <summary>Zeile für einen gewählten Ordner anlegen.</summary>
     procedure AddFolderClick(Sender: TObject);
+    /// <summary>Gewählte Zeile entfernen.</summary>
     procedure RemoveClick(Sender: TObject);
   public
+    /// <summary>Teil über Zeilen, Haken und Tabellen; AOnChanged meldet jede Änderung der Projekte.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
       ATables: TAtlasTrackerSettingsTables; AOnChanged: TAtlasTrackerTableChanged);
     destructor Destroy; override;
+    /// <summary>Liste, Felder und Knöpfe anlegen.</summary>
     procedure Build;
     /// <summary>Kontext der IDE holen, Auswahl der Verbindungen, Tabelle und Felder neu; meldet OnChanged.
     /// </summary>
     procedure Refresh;
     /// <summary>Zeile für AMatch anlegen bzw. wählen und das Feld Tracker-Projekt zeigen.</summary>
     procedure AddMatch(const AMatch: string);
+    /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerProjectsView read FView;
     /// <summary>Feld „Arbeitskopien“ (#1926); nil vor Build.</summary>
     property Paths: TAtlasTrackerPathsPart read FPaths;

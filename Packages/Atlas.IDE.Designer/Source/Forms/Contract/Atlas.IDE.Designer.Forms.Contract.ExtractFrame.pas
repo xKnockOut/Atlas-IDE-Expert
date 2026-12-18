@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.ExtractFrame;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.ExtractFrame (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.ExtractFrame: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.ExtractFrame (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.ExtractFrame;
 
 interface
 
@@ -51,9 +53,11 @@ type
 
   /// <summary>Logik von TAtlasExtractFrame für das Hosting.</summary>
   IAtlasExtractFrame = interface
+    /// <summary>Alle Änderungen für AOptions; AFormClass ist die Klasse des Formulars (TfrmKunden).</summary>
     ['{6DB242EC-660D-48A7-B966-BA51D62B154D}']
     function Run(const AFormDfm, AFormUnit, AFormClass: string; const AOptions: TAtlasExtractOptions)
       : TAtlasExtractResult;
+    /// <summary>Vorschlag für den Frame-Namen aus der ersten Komponente (pnlAdresse → Adresse).</summary>
     function Suggest(const AName: string; out AFrameClass, AFrameUnit, AInstance: string): Boolean;
   end;
 

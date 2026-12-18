@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Tracker.Issues.CommentEditor;
-
-// Kommentar-Editor für Issues (#1278), ohne VCL und Open Tools API. Gilt für
-// alle Kommentarfelder von Atlas (Vorschau #1264, Beenden-Dialog #1266; die
-// Beschreibung #1268 und die Rückfrage beim Ziehen #1272 nutzen dasselbe).
-// - Auslöser an der Schreibmarke (TAtlasCommentEditing.Trigger): "@" mit
-//   Buchstaben schlägt Benutzer vor, "#" mit Text oder Nummer bzw. bei
-//   YouTrack das Projektkürzel mit "-" ("ATL-12", "ATL-Speicher") schlägt
-//   Issues vor; die Anfrage baut TAtlasIssuePaletteSearch.Parse wie in der
-//   Befehlspalette (#1270). Mitten im Wort, in E-Mail-Adressen ("a@b") und
-//   Pfaden gibt es keinen Auslöser.
-// - Ersetzen (Replace) setzt "@login" bzw. die Kennung an die Stelle des
-//   getippten Worts; Markdown-Kürzel: Strg+B "**", Strg+I "_" (an und aus),
-//   Strg+Umschalt+K Code-Block mit Sprache pascal.
-// - Textbausteine (TAtlasCommentSnippets, issues.commentSnippets): Name und
-//   Text, Platzhalter {branch}, {commit} (Kurz-Hash), {issue} und {version}
-//   (Version des aktiven Projekts); ein unbekannter Wert lässt den Platzhalter
-//   stehen, damit er beim Lesen auffällt.
-// - Entwürfe (TAtlasCommentDrafts): Text je Tracker, Issue und Feld in
-//   %LOCALAPPDATA%\Atlas\issues\drafts.json, über TAtlasDataFile gelesen und
-//   atomar geschrieben, höchstens MaxDrafts (die ältesten fallen weg). Nie ein
-//   Token, als Tracker nur Server und Projekt.
-// - IAtlasCommentAssist steht in Atlas.IDE.Tracker.Issues.Contract.CommentAssist.
+﻿/// <summary>Kommentar-Editor für Issues ohne VCL: Auslöser, Einfügen, Markdown, Textbausteine, Entwürfe und
+/// Regeln.</summary>
+/// <remarks>
+/// Kommentar-Editor für Issues (#1278), ohne VCL und Open Tools API. Gilt für
+/// alle Kommentarfelder von Atlas (Vorschau #1264, Beenden-Dialog #1266; die
+/// Beschreibung #1268 und die Rückfrage beim Ziehen #1272 nutzen dasselbe).
+/// - Auslöser an der Schreibmarke (TAtlasCommentEditing.Trigger): "@" mit
+///   Buchstaben schlägt Benutzer vor, "#" mit Text oder Nummer bzw. bei
+///   YouTrack das Projektkürzel mit "-" ("ATL-12", "ATL-Speicher") schlägt
+///   Issues vor; die Anfrage baut TAtlasIssuePaletteSearch.Parse wie in der
+///   Befehlspalette (#1270). Mitten im Wort, in E-Mail-Adressen ("a@b") und
+///   Pfaden gibt es keinen Auslöser.
+/// - Ersetzen (Replace) setzt "@login" bzw. die Kennung an die Stelle des
+///   getippten Worts; Markdown-Kürzel: Strg+B "**", Strg+I "_" (an und aus),
+///   Strg+Umschalt+K Code-Block mit Sprache pascal.
+/// - Textbausteine (TAtlasCommentSnippets, issues.commentSnippets): Name und
+///   Text, Platzhalter {branch}, {commit} (Kurz-Hash), {issue} und {version}
+///   (Version des aktiven Projekts); ein unbekannter Wert lässt den Platzhalter
+///   stehen, damit er beim Lesen auffällt.
+/// - Entwürfe (TAtlasCommentDrafts): Text je Tracker, Issue und Feld in
+///   %LOCALAPPDATA%\Atlas\issues\drafts.json, über TAtlasDataFile gelesen und
+///   atomar geschrieben, höchstens MaxDrafts (die ältesten fallen weg). Nie ein
+///   Token, als Tracker nur Server und Projekt.
+/// - IAtlasCommentAssist steht in Atlas.IDE.Tracker.Issues.Contract.CommentAssist.</remarks>
+unit Atlas.IDE.Tracker.Issues.CommentEditor;
 
 interface
 
@@ -77,20 +79,32 @@ type
   /// TAtlasCommentSnippets, das Markdown und die Tasten (TAtlasCommentKeyPlan).</summary>
   TAtlasCommentRules = class(TInterfacedObject, IAtlasCommentRules)
   public
+    /// <inheritdoc/>
     function Trigger(const AText: string; ACaret: Integer; const ATarget: TAtlasTrackerTarget): TAtlasCommentTrigger;
+    /// <inheritdoc/>
     function Replace(const AText: string; const ATrigger: TAtlasCommentTrigger; const AValue: string;
       out ACaret: Integer): string;
+    /// <inheritdoc/>
     function Insert(const AText: string; ASelStart, ASelLength: Integer; const AValue: string;
       out ACaret: Integer): string;
+    /// <inheritdoc/>
     function ToggleInline(const AText: string; ASelStart, ASelLength: Integer; const AMarker: string;
       out AStart, ALength: Integer): string;
+    /// <inheritdoc/>
     function CodeBlock(const AText: string; ASelStart, ASelLength: Integer; out AStart, ALength: Integer): string;
+    /// <inheritdoc/>
     function MentionText(const AUser: TAtlasTrackerUser): string;
+    /// <inheritdoc/>
     function UserRow(const AUser: TAtlasTrackerUser): string;
+    /// <inheritdoc/>
     function IssueRow(const AIssue: TAtlasTrackerIssue): string;
+    /// <inheritdoc/>
     function Expand(const AText: string; const AValues: TAtlasCommentValues): string;
+    /// <inheritdoc/>
     function Segments(const AText: string): TArray<TAtlasMarkdownSegment>;
+    /// <inheritdoc/>
     function KeyAction(AKey: Word; AShift: TShiftState; AEnhanced, AListShown: Boolean): TAtlasCommentKey;
+    /// <inheritdoc/>
     function KeySwallows(AAction: TAtlasCommentKey): Boolean;
   end;
 
@@ -112,6 +126,7 @@ type
     /// Sprache ergeben die Vorgaben in AEnglish, so folgen sie der Sprache der IDE; eine leere Liste bleibt leer.
     /// </summary>
     class function Read(const AJson: string; AEnglish: Boolean): TArray<TAtlasCommentSnippet>; static;
+    /// <summary>Textbausteine ASnippets als JSON (für issues.commentSnippets).</summary>
     class function ToJson(const ASnippets: TArray<TAtlasCommentSnippet>): string; static;
     /// <summary>Platzhalter ersetzen ({branch}, {commit}, {issue}, {version}, ohne Groß-/Kleinschreibung); ein
     /// leerer Wert lässt den Platzhalter stehen.</summary>
@@ -144,8 +159,10 @@ type
     FEntries: TList<TEntry>;
     FKept: string;
     FKind: string;
+    /// <summary>Index des Entwurfs zu Tracker, Issue und Feld; -1 ohne.</summary>
     function IndexOf(const ATracker, AIssue, AField: string): Integer;
   public
+    /// <summary>Leere Entwürfe.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Entwurf zu Tracker, Issue und Feld; False ohne.</summary>
@@ -154,8 +171,11 @@ type
     procedure Put(const ATracker, AIssue, AField, AText: string; ASaved: TDateTime);
     /// <summary>True, wenn es einen Entwurf gab.</summary>
     function Delete(const ATracker, AIssue, AField: string): Boolean;
+    /// <summary>Anzahl der Entwürfe.</summary>
     function Count: Integer;
+    /// <summary>Alle Entwürfe löschen.</summary>
     procedure Clear;
+    /// <summary>Entwürfe als JSON (für Parse).</summary>
     function ToJson: string;
     /// <summary>Übernimmt AText; Einträge anderer Form fallen weg. False, wenn AText kein Objekt der Version ist.
     /// </summary>
@@ -167,6 +187,7 @@ type
     function SaveToFile(const AFileName: string): Boolean;
     /// <summary>Schlüssel des Trackers: Server und Projekt (klein) wie bei den zuletzt geöffneten Issues.</summary>
     class function TrackerKey(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Art der Datei für Meldungen („Kommentar-Entwürfe“).</summary>
     property Kind: string read FKind;
   end;
 

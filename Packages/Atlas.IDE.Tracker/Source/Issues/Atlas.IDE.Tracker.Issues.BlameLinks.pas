@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Tracker.Issues.BlameLinks;
-
-// Issues in der Zeilenhistorie (#1275), ohne VCL, Open Tools API und Netz.
-// - Keys und CaptionSuffix: Kennungen einer Commit-Nachricht (Erkennung wie im
-//   Quelltext, Atlas.IDE.Tracker.Issues.CodeLinks) für die Randanzeige
-//   „anna, vor 3 Mon. · ATL-97“. Git-blame liefert nur die erste Zeile, SVN gar
-//   keine Nachricht; die ganzen Nachrichten holt die Zeilenhistorie einmal je
-//   blame (IAtlasVcsLineHistory.Messages, BlameRevisions).
-// - Scope: Bereich für „Issues zu dieser Methode“: innerster Methodenrumpf um
-//   die Cursorzeile (TAtlasMethodToggle.BodyAt), außerhalb
-//   jeder Methode die ganze Unit.
-// - RepositoryRange: git log -L und svn log zählen Zeilen im Stand des
-//   Repositorys (Git HEAD, SVN BASE); der Puffer kann davon abweichen
-//   (ungespeichert, nicht übernommen). Die Zeilen werden über den
-//   Zeilenvergleich zugeordnet; neue Zeilen am Rand des Bereichs fallen weg.
-// - History: Stand im Repository holen (FileAt), Bereich zuordnen
-//   (RepositoryRange) und die Commits des Bereichs lesen
-//   (IAtlasVcsLineHistory.LineHistory); läuft im Hintergrund.
-// - Group: Commits (neueste zuerst) je Kennung, mit Anzahl und Zeit des
-//   neuesten; Issues mit dem neuesten Commit zuerst, bei Gleichstand nach
-//   Kennung. Commits ohne Kennung zählen nur.
+﻿/// <summary>Issues in der Zeilenhistorie ohne VCL, Open Tools API und Netz: Kennungen, Gruppen, Bereich und
+/// Regeln.</summary>
+/// <remarks>
+/// Issues in der Zeilenhistorie (#1275), ohne VCL, Open Tools API und Netz.
+/// - Keys und CaptionSuffix: Kennungen einer Commit-Nachricht (Erkennung wie im
+///   Quelltext, Atlas.IDE.Tracker.Issues.CodeLinks) für die Randanzeige
+///   „anna, vor 3 Mon. · ATL-97“. Git-blame liefert nur die erste Zeile, SVN gar
+///   keine Nachricht; die ganzen Nachrichten holt die Zeilenhistorie einmal je
+///   blame (IAtlasVcsLineHistory.Messages, BlameRevisions).
+/// - Scope: Bereich für „Issues zu dieser Methode“: innerster Methodenrumpf um
+///   die Cursorzeile (TAtlasMethodToggle.BodyAt), außerhalb
+///   jeder Methode die ganze Unit.
+/// - RepositoryRange: git log -L und svn log zählen Zeilen im Stand des
+///   Repositorys (Git HEAD, SVN BASE); der Puffer kann davon abweichen
+///   (ungespeichert, nicht übernommen). Die Zeilen werden über den
+///   Zeilenvergleich zugeordnet; neue Zeilen am Rand des Bereichs fallen weg.
+/// - History: Stand im Repository holen (FileAt), Bereich zuordnen
+///   (RepositoryRange) und die Commits des Bereichs lesen
+///   (IAtlasVcsLineHistory.LineHistory); läuft im Hintergrund.
+/// - Group: Commits (neueste zuerst) je Kennung, mit Anzahl und Zeit des
+///   neuesten; Issues mit dem neuesten Commit zuerst, bei Gleichstand nach
+///   Kennung. Commits ohne Kennung zählen nur.</remarks>
+unit Atlas.IDE.Tracker.Issues.BlameLinks;
 
 interface
 
@@ -64,28 +66,48 @@ type
   /// TAtlasBlamePlan; ohne Zustand.</summary>
   TAtlasBlameRules = class(TInterfacedObject, IAtlasBlameRules)
   public
+    /// <inheritdoc/>
     function Keys(const APattern: TAtlasIssueKeyPattern; const AMessage: string): TArray<TAtlasIssueKeyMatch>;
+    /// <inheritdoc/>
     function CaptionSuffix(const AKeys: TArray<TAtlasIssueKeyMatch>): string;
+    /// <inheritdoc/>
     function Group(const APattern: TAtlasIssueKeyPattern; const ACommits: TArray<TAtlasVcsLineCommit>):
       TAtlasBlameIssueList;
+    /// <inheritdoc/>
     function Scope(const AText: string; ALine: Integer; out AFirst, ALast: Integer; out AName: string): Boolean;
+    /// <inheritdoc/>
     function History(const AVcs: IAtlasVersionControl; const AFileName: string; const ABuffer: TArray<string>;
       AFirst, ALast, AMaxRevisions: Integer): TAtlasBlameHistory;
+    /// <inheritdoc/>
     function Vcs(const AFolder: string): IAtlasVersionControl;
+    /// <inheritdoc/>
     function Run(const AWork, ADone: TProc): Boolean;
+    /// <inheritdoc/>
     function BlameRevisions(const ALines: TArray<TAtlasVcsBlameLine>): TArray<string>;
+    /// <inheritdoc/>
     function ShortRevision(AKind: TAtlasVcsKind; const ARevision: string): string;
+    /// <inheritdoc/>
     function Subject(const AMessage: string): string;
+    /// <inheritdoc/>
     function StateKey(const APatternKey, AKey: string): string;
+    /// <inheritdoc/>
     function CountKey(const AFileName: string; AFirst, ALast: Integer; const AName, AMarker,
       APatternKey: string): string;
+    /// <inheritdoc/>
     function LookupState(ASucceeded: Boolean; AError: TAtlasCiFetchError): TAtlasBlameKeyState;
+    /// <inheritdoc/>
     function ShownState(AKnown: Boolean; AState: TAtlasBlameKeyState; ACached: Boolean): TAtlasBlameKeyState;
+    /// <inheritdoc/>
     function ShownError(AShown: TAtlasBlameKeyState; AError: TAtlasCiFetchError): TAtlasCiFetchError;
+    /// <inheritdoc/>
     function MenuTag(AKey, ACommand: Integer): Integer;
+    /// <inheritdoc/>
     function MenuCommand(ATag: Integer): Integer;
+    /// <inheritdoc/>
     function MenuKey(ATag: Integer): Integer;
+    /// <inheritdoc/>
     function Catches(ALeft, ARight, ACtrl, AShift: Boolean): Boolean;
+    /// <inheritdoc/>
     function ClickCommand(AShift: Boolean): Integer;
   end;
 

@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.FontsColors;
-
-// Schriften und Farben eines Formulars (#741), ohne VCL und Windows.
-// - Eingabe: je Komponente ihre Schrift (Name, Größe in Punkt, Stil als
-//   Bitmaske, Farbe als Text wie „clRed“ oder „$00102030“), ParentFont,
-//   Color, ParentColor und der Name des Parents ('' beim Formular).
-// - Schriften: je Kombination eine Zeile mit den Komponenten, die sie selbst
-//   setzen, und denen, die sie erben; die Schrift des Formulars ist markiert.
-// - Farben: je Wert von Color und Font.Color (selbst gesetzt) eine Zeile;
-//   Werte aus der Ignorierliste fehlen.
-// - Ausreißer: Zeilen mit höchstens zwei eigenen Komponenten.
-// - Ersetzen: nur die gewählten Teile (Name, Größe, Stil, Farbe). Gleicht der
-//   neue Wert dem des Parents (nach allen Änderungen, über mehrere Ebenen),
-//   wird mit ARestoreParent wieder ParentFont bzw. ParentColor gesetzt.
-// - Höhe: Font.Height = -Size * PixelsPerInch / 72, gerundet.
+﻿/// <summary>Schriften und Farben eines Formulars, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Schriften und Farben eines Formulars (#741), ohne VCL und Windows.
+/// - Eingabe: je Komponente ihre Schrift (Name, Größe in Punkt, Stil als
+///   Bitmaske, Farbe als Text wie „clRed“ oder „$00102030“), ParentFont,
+///   Color, ParentColor und der Name des Parents ('' beim Formular).
+/// - Schriften: je Kombination eine Zeile mit den Komponenten, die sie selbst
+///   setzen, und denen, die sie erben; die Schrift des Formulars ist markiert.
+/// - Farben: je Wert von Color und Font.Color (selbst gesetzt) eine Zeile;
+///   Werte aus der Ignorierliste fehlen.
+/// - Ausreißer: Zeilen mit höchstens zwei eigenen Komponenten.
+/// - Ersetzen: nur die gewählten Teile (Name, Größe, Stil, Farbe). Gleicht der
+///   neue Wert dem des Parents (nach allen Änderungen, über mehrere Ebenen),
+///   wird mit ARestoreParent wieder ParentFont bzw. ParentColor gesetzt.
+/// - Höhe: Font.Height = -Size * PixelsPerInch / 72, gerundet.</remarks>
+unit Atlas.IDE.Designer.Forms.FontsColors;
 
 interface
 
@@ -25,7 +26,10 @@ type
     cOutlierMax = 2;
     cDefaultIgnore = 'clWindow, clBtnFace, clWindowText, clDefault';
   public
+    /// <summary>Je Schrift eine Zeile mit den Komponenten, die sie setzen oder erben; die Schrift des Formulars
+    /// AFormName ist markiert.</summary>
     class function FontRows(const AUses: TArray<TAtlasFontUse>; const AFormName: string): TArray<TAtlasFontRow>; static;
+    /// <summary>Je Farbe eine Zeile mit den Komponenten, die sie verwenden; Farben in AIgnore fallen weg.</summary>
     class function ColorRows(const AUses: TArray<TAtlasFontUse>; const AIgnore: string): TArray<TAtlasColorRow>; static;
     /// <summary>AFont mit den Teilen AParts aus ATarget.</summary>
     class function Merge(const AFont, ATarget: TAtlasFontKey; AParts: TAtlasFontParts): TAtlasFontKey; static;
@@ -44,13 +48,19 @@ type
   /// <summary>IAtlasFontsColors über die Klassenmethoden von TAtlasFontsColors (für das Hosting).</summary>
   TAtlasFontsColorsService = class(TInterfacedObject, IAtlasFontsColors)
   public
+    /// <inheritdoc/>
     function FontRows(const AUses: TArray<TAtlasFontUse>; const AFormName: string): TArray<TAtlasFontRow>;
+    /// <inheritdoc/>
     function ColorRows(const AUses: TArray<TAtlasFontUse>; const AIgnore: string): TArray<TAtlasColorRow>;
+    /// <inheritdoc/>
     function FontPlan(const AUses: TArray<TAtlasFontUse>; const ARule: TAtlasFontRule; ARestoreParent: Boolean;
       const AOnly: TArray<string>): TArray<TAtlasFontChange>;
+    /// <inheritdoc/>
     function ColorPlan(const AUses: TArray<TAtlasFontUse>; const AFrom, ATarget: string;
       ARestoreParent: Boolean; const AOnly: TArray<string>): TArray<TAtlasColorChange>;
+    /// <inheritdoc/>
     function HeightOf(ASize, APixelsPerInch: Integer): Integer;
+    /// <inheritdoc/>
     function FontText(const AFont: TAtlasFontKey; const AStyleNames: array of string): string;
   end;
 

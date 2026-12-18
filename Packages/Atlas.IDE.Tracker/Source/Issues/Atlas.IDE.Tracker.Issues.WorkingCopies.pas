@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.WorkingCopies;
-
-// Arbeitskopien je Tracker-Projekt (#1926) in der IDE.
-// - FolderOf: Haupt-Arbeitskopie eines Projekts (bzw. des „Gilt für“ eines
-//   gewählten Tracker-Projekts, #1927) aus issues.projects über
-//   TAtlasTrackerProjects.WorkingFolder; ohne "paths" der Ordner der Datei.
-//   „Beginnen“, „Beenden“, Zeiterfassung und der Reiter „Entwicklung“ arbeiten
-//   dort.
-// - Heads: Branch und Art dort, wenn die Zeile eigene Arbeitskopien nennt
-//   (sonst gilt der Stand aus der Projekt-Zusammenfassung wie bisher). Im
-//   Hintergrund abgefragt (TAtlasTrackerVcs.Run), eine Minute gemerkt; danach
-//   meldet der Haken Changed. Nur im Hauptthread aufrufen.
+﻿/// <summary>Arbeitskopien je Tracker-Projekt in der IDE.</summary>
+/// <remarks>
+/// Arbeitskopien je Tracker-Projekt (#1926) in der IDE.
+/// - FolderOf: Haupt-Arbeitskopie eines Projekts (bzw. des „Gilt für“ eines
+///   gewählten Tracker-Projekts, #1927) aus issues.projects über
+///   TAtlasTrackerProjects.WorkingFolder; ohne "paths" der Ordner der Datei.
+///   „Beginnen“, „Beenden“, Zeiterfassung und der Reiter „Entwicklung“ arbeiten
+///   dort.
+/// - Heads: Branch und Art dort, wenn die Zeile eigene Arbeitskopien nennt
+///   (sonst gilt der Stand aus der Projekt-Zusammenfassung wie bisher). Im
+///   Hintergrund abgefragt (TAtlasTrackerVcs.Run), eine Minute gemerkt; danach
+///   meldet der Haken Changed. Nur im Hauptthread aufrufen.</remarks>
+unit Atlas.IDE.Tracker.Issues.WorkingCopies;
 
 interface
 

@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Designer.Shell.Activity;
-
-// Modul Designer, Teil der Komposition: die andockbaren Fenster der Designer-Leiste als Einträge der
-// Aktivitätsleisten (#3055). Atlas.IDE.Designer.Shell.Composition meldet sie über den Scope des Moduls an.
-// - Atlas-Struktur (designer.structure) belegt links dieselbe Stelle wie die Gliederung des Editor-Moduls und ist
-//   ohne Wahl des Nutzers nur im Kontext Designer zu sehen: So zeigt der Knopf „Struktur“ im Designer die
-//   Atlas-Struktur, im Editor die Gliederung, ohne dass Base eines der Module kennt.
-// - Ereignis-Karte (designer.eventMap) ist in jedem Kontext nur wählbar.
-// Beide laufen über TAtlasIdeDesignerBar: Ohne laufende Designer-Leiste sind sie ausgeblendet und ein Klick tut
-// nichts.
+﻿/// <summary>Modul Designer, Teil der Komposition: die andockbaren Fenster der Designer-Leiste als Einträge der
+/// Aktivitätsleisten.</summary>
+/// <remarks>
+/// Modul Designer, Teil der Komposition: die andockbaren Fenster der Designer-Leiste als Einträge der
+/// Aktivitätsleisten (#3055). Atlas.IDE.Designer.Shell.Composition meldet sie über den Scope des Moduls an.
+/// - Atlas-Struktur (designer.structure) belegt links dieselbe Stelle wie die Gliederung des Editor-Moduls und ist
+///   ohne Wahl des Nutzers nur im Kontext Designer zu sehen: So zeigt der Knopf „Struktur“ im Designer die
+///   Atlas-Struktur, im Editor die Gliederung, ohne dass Base eines der Module kennt.
+/// - Ereignis-Karte (designer.eventMap) ist in jedem Kontext nur wählbar.
+/// Beide laufen über TAtlasIdeDesignerBar: Ohne laufende Designer-Leiste sind sie ausgeblendet und ein Klick tut
+/// nichts.</remarks>
+unit Atlas.IDE.Designer.Shell.Activity;
 
 interface
 

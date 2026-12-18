@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.Shell.Composition.WheelUndo;
-
-// Mausrad im Editor und Strg+Z nur für Textänderungen (#3412): meldet beide Features an bzw. ab und setzt die Befehle
-// für die Tasten (TAtlasEditorFeatureActions.TextUndo). Composition.Editing ruft es mit den Bearbeitungshilfen.
+﻿/// <summary>Mausrad im Editor und Strg+Z nur für Textänderungen: meldet beide Features an bzw. ab.</summary>
+/// <remarks>
+/// Mausrad im Editor und Strg+Z nur für Textänderungen (#3412): meldet beide Features an bzw. ab und setzt die Befehle
+/// für die Tasten (TAtlasEditorFeatureActions.TextUndo). Composition.Editing ruft es mit den Bearbeitungshilfen.
+/// </remarks>
+unit Atlas.IDE.Editor.Shell.Composition.WheelUndo;
 
 interface
 

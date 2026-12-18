@@ -1,38 +1,40 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeTestResults;
-
-// Kachel „Testergebnisse“ in der IDE (#763; Kachel des Moduls
-// Tracker über Atlas.IDE.Base.Foundation.WelcomeTiles): Quelle der Kachel
-// (IAtlasTestResultsSource), Abfrage beim Build-Server im Hintergrund und die
-// Aktionen.
-// - Projekte: dieselbe Liste wie der Bereich „Projekte“ der Willkommensseite
-//   (IAtlasWelcomeProjects), Zusammenfassungen aus Base samt Branch (#571).
-//   Lokal gilt der Abschnitt "tests" (letzter DUnitX-Lauf aus der IDE, #69).
-// - Build-Server: Server, Job und Multibranch aus der Projektdatei .atlas
-//   (#486, Abschnitt ci; ohne Anbieter gilt welcomePage.tests.ci.provider),
-//   bei Multibranch der Job des aktuellen Branches. Nur mit
-//   welcomePage.tests.ci; sonst kein Netzzugriff. Abgefragt wird beim Anzeigen
-//   der Kachel, je Job höchstens alle welcomePage.tests.ci.intervalMinutes
-//   (auch nach einem Fehler; gemerkt im Abschnitt "ci" der Zusammenfassung,
-//   also auch über einen Neustart hinweg), im Hintergrund mit 5 s für beide
-//   Aufrufe zusammen. Ist der Server nicht erreichbar, bleibt der letzte Stand
-//   mit „Stand vom …“ stehen; kein Dialog, keine Meldung.
-// - Anmeldung: Benutzer und API-Token im Anmeldespeicher von Windows, nie in
-//   einer Datei; hinterlegt über „Zugang zum Build-Server hinterlegen …“
-//   (Befehl Atlas.CiLogin oder Kontextmenü der Kachel). Ohne Eintrag fragt
-//   Atlas ohne Anmeldung (offene Server). Anbieter, Transport und Dialog kommen
-//   über IAtlasCiAccess aus der Komposition des Moduls.
-// - Rot geworden (neuer Build rot, voriger nicht): Hinweis in der
-//   Benachrichtigungszentrale (#601, Quelle buildServer) mit „Im Browser“,
-//   abschaltbar mit welcomePage.tests.ci.notify.
-// - Aktionen (IAtlasTestResultsActions aus der Shell): Projekt und Test öffnen,
-//   „Fehlgeschlagene erneut ausführen“, „Im Debugger“, „Vergleichen“ (#1779)
-//   und „Im Browser“. Willkommensseite und Zusammenfassungen kommen über
-//   IAtlasTrackerWelcome, die .atlas über TAtlasTestResultsServices.TeamOf.
-// - Geänderte Zusammenfassungen (Testlauf, Branch) meldet Base über
-//   IAtlasProjectSummaryListener (Atlas.IDE.Tracker.Shell.HostAdapters);
-//   die Kachel liest dann neu.
-// - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse, Job,
-//   Benutzer oder Token.
+﻿/// <summary>Kachel „Testergebnisse“ in der IDE: Quelle der Kachel, Abfrage beim Build-Server im Hintergrund,
+/// Meldungen.</summary>
+/// <remarks>
+/// Kachel „Testergebnisse“ in der IDE (#763; Kachel des Moduls
+/// Tracker über Atlas.IDE.Base.Foundation.WelcomeTiles): Quelle der Kachel
+/// (IAtlasTestResultsSource), Abfrage beim Build-Server im Hintergrund und die
+/// Aktionen.
+/// - Projekte: dieselbe Liste wie der Bereich „Projekte“ der Willkommensseite
+///   (IAtlasWelcomeProjects), Zusammenfassungen aus Base samt Branch (#571).
+///   Lokal gilt der Abschnitt "tests" (letzter DUnitX-Lauf aus der IDE, #69).
+/// - Build-Server: Server, Job und Multibranch aus der Projektdatei .atlas
+///   (#486, Abschnitt ci; ohne Anbieter gilt welcomePage.tests.ci.provider),
+///   bei Multibranch der Job des aktuellen Branches. Nur mit
+///   welcomePage.tests.ci; sonst kein Netzzugriff. Abgefragt wird beim Anzeigen
+///   der Kachel, je Job höchstens alle welcomePage.tests.ci.intervalMinutes
+///   (auch nach einem Fehler; gemerkt im Abschnitt "ci" der Zusammenfassung,
+///   also auch über einen Neustart hinweg), im Hintergrund mit 5 s für beide
+///   Aufrufe zusammen. Ist der Server nicht erreichbar, bleibt der letzte Stand
+///   mit „Stand vom …“ stehen; kein Dialog, keine Meldung.
+/// - Anmeldung: Benutzer und API-Token im Anmeldespeicher von Windows, nie in
+///   einer Datei; hinterlegt über „Zugang zum Build-Server hinterlegen …“
+///   (Befehl Atlas.CiLogin oder Kontextmenü der Kachel). Ohne Eintrag fragt
+///   Atlas ohne Anmeldung (offene Server). Anbieter, Transport und Dialog kommen
+///   über IAtlasCiAccess aus der Komposition des Moduls.
+/// - Rot geworden (neuer Build rot, voriger nicht): Hinweis in der
+///   Benachrichtigungszentrale (#601, Quelle buildServer) mit „Im Browser“,
+///   abschaltbar mit welcomePage.tests.ci.notify.
+/// - Aktionen (IAtlasTestResultsActions aus der Shell): Projekt und Test öffnen,
+///   „Fehlgeschlagene erneut ausführen“, „Im Debugger“, „Vergleichen“ (#1779)
+///   und „Im Browser“. Willkommensseite und Zusammenfassungen kommen über
+///   IAtlasTrackerWelcome, die .atlas über TAtlasTestResultsServices.TeamOf.
+/// - Geänderte Zusammenfassungen (Testlauf, Branch) meldet Base über
+///   IAtlasProjectSummaryListener (Atlas.IDE.Tracker.Shell.HostAdapters);
+///   die Kachel liest dann neu.
+/// - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse, Job,
+///   Benutzer oder Token.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeTestResults;
 
 interface
 
@@ -75,6 +77,7 @@ type
     Owner: TAtlasIdeTestResults;
     /// <summary>Ein Job; Ausnahmen gelten als Netzfehler (kein Dialog, kein Fehler an die IDE).</summary>
     function FetchOne(const AJob: TAtlasCiJob; out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+    /// <summary>Builds der Aufträge im Hintergrund abfragen; bricht beim Entladen ab.</summary>
     procedure Execute;
     /// <summary>Ergebnis eines Jobs an den Hauptthread; eigene Prozedur, damit jede Rückgabe ihre eigenen Werte
     /// behält (die Schleife im Thread läuft weiter).</summary>
@@ -99,16 +102,22 @@ type
     FStarted: Boolean;
     FActive: Boolean;
     FWorker: TAtlasWorkerSlot;
+    /// <summary>Kachel als geändert melden.</summary>
     procedure Changed;
     /// <summary>Fällige Jobs; AForce ohne Intervall, AOnly nur dieses Projekt, AServer nur Jobs dieses Servers
     /// ('' = alle). Derselbe Job (Projektgruppe und ihr Testprojekt) einmal.</summary>
     function DueJobs(AForce: Boolean; const AOnly, AServer: string): TArray<TAtlasTestResultsFetch>;
+    /// <summary>Fällige Aufträge im Hintergrund abfragen; AForce: alle, AOnly/AServer schränken ein.</summary>
     procedure Fetch(AForce: Boolean; const AOnly, AServer: string);
+    /// <summary>Build von AProject ist rot geworden: melden, wenn eingeschaltet.</summary>
     procedure TurnedRed(const AProject: string; const AJob: TAtlasCiJob; const ABuild: TAtlasCiBuild);
+    /// <summary>AProc nur nach dem Start und geschützt ausführen.</summary>
     procedure Guarded(const AProc: TProc);
   public
+    /// <summary>Quelle über die Dienste AServices.</summary>
     constructor Create(const AServices: TAtlasTestResultsServices);
     destructor Destroy; override;
+    /// <summary>Kachel starten; merkt, ob die Abfrage eingeschaltet ist.</summary>
     procedure Start;
     /// <summary>Alles lösen und auf die Abfrage warten (beim Entladen); danach wirkungslos.</summary>
     procedure Stop;
@@ -116,6 +125,7 @@ type
     procedure Refresh;
     /// <summary>welcomePage.tests an?</summary>
     class function Active: Boolean; static;
+    /// <summary>Titel der Kachel.</summary>
     class function Title: string; static;
     /// <summary>Ergebnis eines Jobs im Hauptthread.</summary>
     procedure Fetched(const AFetch: TAtlasTestResultsFetch; ASucceeded: Boolean; const ABuild: TAtlasCiBuild;
@@ -127,18 +137,31 @@ type
     /// <summary>Geänderte Zusammenfassung (über Atlas.IDE.Tracker.Shell.HostAdapters).</summary>
     procedure SummaryChanged(const AProject: string);
     { IAtlasTestResultsSource }
+    /// <inheritdoc/>
     function View: TAtlasTestResultsView;
+    /// <inheritdoc/>
     procedure Select(const AProject: string);
+    /// <inheritdoc/>
     procedure OpenTest(const ARow: TAtlasTestRow; const AFailure: TAtlasTestFailureItem);
+    /// <inheritdoc/>
     procedure RerunFailed(const ARow: TAtlasTestRow; const ATests: TArray<string>);
+    /// <inheritdoc/>
     procedure Debug(const ARow: TAtlasTestRow; const AFailure: TAtlasTestFailureItem);
+    /// <inheritdoc/>
     function CanCompare(const AFailure: TAtlasTestFailureItem): Boolean;
+    /// <inheritdoc/>
     procedure Compare(const AFailure: TAtlasTestFailureItem);
+    /// <inheritdoc/>
     procedure Browse(const ARow: TAtlasTestRow);
+    /// <inheritdoc/>
     procedure QueryNow(const ARow: TAtlasTestRow);
+    /// <inheritdoc/>
     procedure Credentials(const ARow: TAtlasTestRow);
+    /// <inheritdoc/>
     procedure OpenProject(const ARow: TAtlasTestRow);
+    /// <inheritdoc/>
     function CanEnterCredentials: Boolean;
+    /// <inheritdoc/>
     procedure Shown;
   end;
 

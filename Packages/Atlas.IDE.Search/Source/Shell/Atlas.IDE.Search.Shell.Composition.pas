@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Search.Shell.Composition;
-
-// Modul Suche (#1455): einzige Unit, die die Atlas-Suche (#877,
-// #878, Ersetzen #893), „Units suchen“ (#777, Unit verwenden und Formulare
-// #786) und das Fenster „Atlas-Abfrage“ (#1351) einbindet. Sie meldet in ihrer
-// Initialisierung das Modul „atlas.search“ (Modulschalter search, #1454) bei
-// der Registry von Base an und stellt über dessen Scope bereit:
-// - die Teile Search, UnitSearch und Query der Feature-Tabelle,
-// - die Suche nach Bedeutung (#2294) als Zusatzquelle der Palette mit „?“ (Atlas.IDE.Search.Shell.Meaning),
-// - den Befehl „Herkunft einer Ausgabe“ (#2613, Atlas.IDE.Search.Shell.OutputSource),
-// - Befehle (Palette), darunter „Treffer als Lesezeichengruppe“ (#2557) über den Vertrag IAtlasBookmarkGroups,
-//   den das Modul Lesezeichen bereitstellt (sichtbar nur mit diesem Modul), Einträge im Atlas-Menü und unter
-//   Ansicht › Atlas,
-// - die Tasten (Strg+F, Strg+H, F3/Umschalt+F3 samt Austrittspunkten und
-//   Markierungssuche von Base, In Methode suchen, Units suchen),
-// - Hörer für Einstellungen und Thema,
-// - die übernommene IDE-Aktion „Units“ (Strg+F12) für die
-//   Tastenkürzel-Übersicht (IAtlasTakenActions),
-// - den Eintrag „Suche“ der Aktivitätsleisten (#3055): öffnet bzw. schließt die Suchleiste, Plakette mit den
-//   Treffern der letzten Suche über Dateien.
-// Anfragen der Abfrage gehen über TAtlasIdeHost.RunRequestAsync: Antworten
-// erreichen das Modul nur, solange es angemeldet ist (Regel 3).
-// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
-// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
-// Modulklasse, Befehle, Menü und Tasten stehen in Atlas.IDE.Search.Adapters.Module.
+﻿/// <summary>Komposition des Moduls Suche: meldet das Modul an und stellt seine Teile über den Scope bereit.</summary>
+/// <remarks>
+/// Modul Suche (#1455): einzige Unit, die die Atlas-Suche (#877,
+/// #878, Ersetzen #893), „Units suchen“ (#777, Unit verwenden und Formulare
+/// #786) und das Fenster „Atlas-Abfrage“ (#1351) einbindet. Sie meldet in ihrer
+/// Initialisierung das Modul „atlas.search“ (Modulschalter search, #1454) bei
+/// der Registry von Base an und stellt über dessen Scope bereit:
+/// - die Teile Search, UnitSearch und Query der Feature-Tabelle,
+/// - die Suche nach Bedeutung (#2294) als Zusatzquelle der Palette mit „?“ (Atlas.IDE.Search.Shell.Meaning),
+/// - den Befehl „Herkunft einer Ausgabe“ (#2613, Atlas.IDE.Search.Shell.OutputSource),
+/// - Befehle (Palette), darunter „Treffer als Lesezeichengruppe“ (#2557) über den Vertrag IAtlasBookmarkGroups,
+///   den das Modul Lesezeichen bereitstellt (sichtbar nur mit diesem Modul), Einträge im Atlas-Menü und unter
+///   Ansicht › Atlas,
+/// - die Tasten (Strg+F, Strg+H, F3/Umschalt+F3 samt Austrittspunkten und
+///   Markierungssuche von Base, In Methode suchen, Units suchen),
+/// - Hörer für Einstellungen und Thema,
+/// - die übernommene IDE-Aktion „Units“ (Strg+F12) für die
+///   Tastenkürzel-Übersicht (IAtlasTakenActions),
+/// - den Eintrag „Suche“ der Aktivitätsleisten (#3055): öffnet bzw. schließt die Suchleiste, Plakette mit den
+///   Treffern der letzten Suche über Dateien.
+/// Anfragen der Abfrage gehen über TAtlasIdeHost.RunRequestAsync: Antworten
+/// erreichen das Modul nur, solange es angemeldet ist (Regel 3).
+/// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
+/// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
+/// Modulklasse, Befehle, Menü und Tasten stehen in Atlas.IDE.Search.Adapters.Module.</remarks>
+unit Atlas.IDE.Search.Shell.Composition;
 
 interface
 

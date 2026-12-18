@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.TabOrder;
-
-// Knopf „Tab-Reihenfolge“ der Designer-Leiste (#1442, #603) in der IDE:
-// - Klick auf das Symbol blendet die Marken ein und aus
-//   (TAtlasTabOrderOverlay); mit designer.tabOrderOverlay gehen sie für jedes
-//   Formular beim ersten Zeigen von selbst an. Auffällige Marken (Rücksprung
-//   gegen die Lesereihenfolge, Lücke, Doppelte; TAtlasTabOrder.Issues) in
-//   Fehlerfarbe mit Hinweis, Steuerelemente ohne TabStop grau mit „–“,
-//   verschachtelte als Pfad „2.1“ mit designer.tabOrderPaths, in Farben je
-//   Container mit Rahmen mit designer.tabOrderColors (nicht im Modus
-//   „Reihenfolge klicken“). Der Hinweis an einer verschachtelten Marke nennt
-//   den Weg mit Namen. Nur sichtbare Steuerelemente bekommen eine Marke,
-//   nicht die auf verborgenen Registerseiten. Leserichtung rechts nach
-//   links, wenn das Formular BiDiMode bdRightToLeft hat.
-// - Menü am Pfeil: Zeigen, „Reihenfolge klicken“, „Nach Lesereihenfolge
-//   sortieren“ und „Tab-Reihenfolge rückgängig“; die ändernden Befehle nur mit
-//   editor.designerBar.tabOrderClick.
-// - Modus „Reihenfolge klicken“: Klicks auf die Marken vergeben je
-//   Elternelement 0, 1, 2 …, nicht geklickte rücken dahinter (Setter der
-//   VCL). Enter oder ein Klick auf das Symbol übernimmt, Esc stellt den
-//   alten Stand her. Andere Datei oder Designer weg: übernehmen.
-// - Rückgängig: Stand vor dem letzten Sortieren bzw. Klicken; solange die
-//   Marken zu sehen sind und der Designer den Fokus hat, auch mit Strg+Z.
-// Tasten über TAtlasKeyHook, angemeldet nur, solange sie etwas tun. Nur im
-// Hauptthread.
+﻿/// <summary>Knopf „Tab-Reihenfolge“ der Designer-Leiste in der IDE.</summary>
+/// <remarks>
+/// Knopf „Tab-Reihenfolge“ der Designer-Leiste (#1442, #603) in der IDE:
+/// - Klick auf das Symbol blendet die Marken ein und aus
+///   (TAtlasTabOrderOverlay); mit designer.tabOrderOverlay gehen sie für jedes
+///   Formular beim ersten Zeigen von selbst an. Auffällige Marken (Rücksprung
+///   gegen die Lesereihenfolge, Lücke, Doppelte; TAtlasTabOrder.Issues) in
+///   Fehlerfarbe mit Hinweis, Steuerelemente ohne TabStop grau mit „–“,
+///   verschachtelte als Pfad „2.1“ mit designer.tabOrderPaths, in Farben je
+///   Container mit Rahmen mit designer.tabOrderColors (nicht im Modus
+///   „Reihenfolge klicken“). Der Hinweis an einer verschachtelten Marke nennt
+///   den Weg mit Namen. Nur sichtbare Steuerelemente bekommen eine Marke,
+///   nicht die auf verborgenen Registerseiten. Leserichtung rechts nach
+///   links, wenn das Formular BiDiMode bdRightToLeft hat.
+/// - Menü am Pfeil: Zeigen, „Reihenfolge klicken“, „Nach Lesereihenfolge
+///   sortieren“ und „Tab-Reihenfolge rückgängig“; die ändernden Befehle nur mit
+///   editor.designerBar.tabOrderClick.
+/// - Modus „Reihenfolge klicken“: Klicks auf die Marken vergeben je
+///   Elternelement 0, 1, 2 …, nicht geklickte rücken dahinter (Setter der
+///   VCL). Enter oder ein Klick auf das Symbol übernimmt, Esc stellt den
+///   alten Stand her. Andere Datei oder Designer weg: übernehmen.
+/// - Rückgängig: Stand vor dem letzten Sortieren bzw. Klicken; solange die
+///   Marken zu sehen sind und der Designer den Fokus hat, auch mit Strg+Z.
+/// Tasten über TAtlasKeyHook, angemeldet nur, solange sie etwas tun. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.TabOrder;
 
 interface
 
@@ -69,13 +70,22 @@ type
     FPathsToggled: Boolean;
     /// <summary>Farben für diese Sitzung umgeschaltet (Menü); Vorgabe aus designer.tabOrderColors.</summary>
     FColorsToggled: Boolean;
+    /// <summary>Sollen die Marken Pfade zeigen (Einstellung, für die Sitzung umgeschaltet)?</summary>
     function PathsWanted: Boolean;
+    /// <summary>Sollen die Marken Farbgruppen zeigen (Einstellung, für die Sitzung umgeschaltet)?</summary>
     function ColorsWanted: Boolean;
+    /// <summary>Legt das Overlay beim ersten Bedarf an und verbindet die Klicks auf die Marken.</summary>
     procedure EnsureOverlay;
+    /// <summary>Klick im Menü: führt den Befehl geschützt aus.</summary>
     procedure ItemClick(Sender: TObject);
+    /// <summary>Eintrag ACaption mit ATag am Ende des Menüs; AEnabled und AChecked setzen Zustand und Haken.</summary>
     function AddItem(const ACaption: string; ATag: Integer; AEnabled, AChecked: Boolean): TMenuItem;
+    /// <summary>Setzt unter ARoot die TabOrder aus AList, nur wo sie abweicht.</summary>
     procedure Apply(ARoot: TComponent; const AList: TArray<TAtlasTabAssignment>);
+    /// <summary>Klick auf die Marke AName im Modus „Reihenfolge klicken“: vergibt die nächste Nummer.</summary>
     procedure BadgeClicked(const AName: string);
+    /// <summary>Anderes Formular AFileName: beendet einen laufenden Modus und blendet nach designer.tabOrderOverlay
+    /// ein.</summary>
     procedure FormChanged(const AFileName: string);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
@@ -97,11 +107,14 @@ type
     procedure FinishClicks(AKeep: Boolean);
     /// <summary>Nach Lesereihenfolge sortieren.</summary>
     procedure SortByReading;
+    /// <summary>Lässt sich die letzte Änderung der Tab-Reihenfolge im aktuellen Formular zurücknehmen?</summary>
     function CanUndo: Boolean;
+    /// <summary>Stellt die Tab-Reihenfolge vor der letzten Änderung wieder her.</summary>
     procedure Undo;
     /// <summary>Tasten an- oder abmelden (Designer gezeigt).</summary>
     procedure UpdateKeys(AWanted: Boolean);
     procedure ApplyTheme; override;
+    /// <summary>Sind die Marken eingeblendet?</summary>
     property Shown: Boolean read FShown;
   end;
 

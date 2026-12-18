@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Notice;
-
-// Ansicht der Issue-Meldungen (#1271): Einblendung über der IDE und Zustand des IDE-Fensters. Die Steuerung
-// (Atlas.IDE.Tracker.Issues.IdeNotify) holt sie über TAtlasTrackerViews.Notice, die Shell setzt die VCL-Fassung
-// aus Hosting.
+﻿/// <summary>Ansicht der Issue-Meldungen: Einblendung über der IDE und Zustand des IDE-Fensters.</summary>
+/// <remarks>
+/// Ansicht der Issue-Meldungen (#1271): Einblendung über der IDE und Zustand des IDE-Fensters. Die Steuerung
+/// (Atlas.IDE.Tracker.Issues.IdeNotify) holt sie über TAtlasTrackerViews.Notice, die Shell setzt die VCL-Fassung
+/// aus Hosting.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Notice;
 
 interface
 

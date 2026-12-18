@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Layers;
-
-// Ebenen im Designer schrittweise ordnen (#749) in der IDE: Untermenü „Ebene“
-// im Menü „Anordnen“ und Strg+Bild auf/ab, solange der Designer den Fokus hat
-// (TAtlasKeyHook, designer.zOrder.shortcuts). Die Rechnung macht
-// TAtlasLayers unter den Geschwistern des markierten Steuerelements.
-// - Eine Ebene nach vorn/hinten bezieht sich nur auf überlappende
-//   Steuerelemente derselben Art (fensterlos oder fensterbehaftet); ganz nach
-//   vorn/hinten an den Rand der eigenen Art. Die neue Reihenfolge setzt
-//   BringToFront in Folge; das ändert auch die Reihenfolge in der DFM.
-// - Stapel: alle Geschwister, die das markierte Steuerelement überlappen,
-//   oberstes zuerst, mit Trennlinie vor den fensterlosen; mit
-//   designer.zOrder.includeParents dahinter die Container-Vorfahren. Ein Klick
-//   wählt das Steuerelement, auch wenn es verdeckt ist.
-// - „Ebene rückgängig“ stellt die Reihenfolge vor dem letzten Schritt her.
-// Nur im Hauptthread.
+﻿/// <summary>Ebenen im Designer schrittweise ordnen in der IDE.</summary>
+/// <remarks>
+/// Ebenen im Designer schrittweise ordnen (#749) in der IDE: Untermenü „Ebene“
+/// im Menü „Anordnen“ und Strg+Bild auf/ab, solange der Designer den Fokus hat
+/// (TAtlasKeyHook, designer.zOrder.shortcuts). Die Rechnung macht
+/// TAtlasLayers unter den Geschwistern des markierten Steuerelements.
+/// - Eine Ebene nach vorn/hinten bezieht sich nur auf überlappende
+///   Steuerelemente derselben Art (fensterlos oder fensterbehaftet); ganz nach
+///   vorn/hinten an den Rand der eigenen Art. Die neue Reihenfolge setzt
+///   BringToFront in Folge; das ändert auch die Reihenfolge in der DFM.
+/// - Stapel: alle Geschwister, die das markierte Steuerelement überlappen,
+///   oberstes zuerst, mit Trennlinie vor den fensterlosen; mit
+///   designer.zOrder.includeParents dahinter die Container-Vorfahren. Ein Klick
+///   wählt das Steuerelement, auch wenn es verdeckt ist.
+/// - „Ebene rückgängig“ stellt die Reihenfolge vor dem letzten Schritt her.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Layers;
 
 interface
 
@@ -55,13 +56,18 @@ type
     FUndoFile: string;
     FUndoParent: string;
     FUndoOrder: TArray<string>;
+    /// <summary>Ordnet das markierte Steuerelement nach ACommand um.</summary>
     procedure Reorder(ACommand: TAtlasLayersCommand);
+    /// <summary>Stellt die Reihenfolge vor dem letzten Schritt wieder her.</summary>
     procedure Restore;
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
+    /// <summary>Meldet die Tasten Strg+Bild auf/ab an (AWanted), wenn eingestellt, sonst ab.</summary>
     procedure UpdateKeys(AWanted: Boolean);
+    /// <summary>Führt den Befehl ACommand aus.</summary>
     procedure Execute(ACommand: TAtlasLayersCommand);
+    /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
     function CanUndo: Boolean;
     /// <summary>Genau ein Steuerelement mit Parent markiert?</summary>
     class function HasTarget: Boolean; static;

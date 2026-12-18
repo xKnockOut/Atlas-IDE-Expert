@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Adapters.EditSurface;
-
-// IAtlasEditSurface über eine Ansicht der IDE (IOTAEditView und ihr
-// IOTAEditBuffer): Text, Cursor und Markierung lesen und setzen, Ersetzungen mit
-// einem Schreiber (ein Rückgängig-Schritt) schreiben, Rückgängig und
-// Wiederholen des Puffers. Zeichen werden mit der Tabulatorweite des Puffers
-// in Spalten der IDE umgerechnet. Erzeugt nur die Kompositionswurzel (TAtlasIdeEditSurfaces.Factory); die
-// Features fragen TAtlasIdeEditSurfaces.Wrap. Nur im Hauptthread.
+﻿/// <summary>IAtlasEditSurface über eine Editoransicht der IDE: Text, Cursor, Markierung, Ersetzungen und
+/// Rückgängig.</summary>
+/// <remarks>
+/// IAtlasEditSurface über eine Ansicht der IDE (IOTAEditView und ihr
+/// IOTAEditBuffer): Text, Cursor und Markierung lesen und setzen, Ersetzungen mit
+/// einem Schreiber (ein Rückgängig-Schritt) schreiben, Rückgängig und
+/// Wiederholen des Puffers. Zeichen werden mit der Tabulatorweite des Puffers
+/// in Spalten der IDE umgerechnet. Erzeugt nur die Kompositionswurzel (TAtlasIdeEditSurfaces.Factory); die
+/// Features fragen TAtlasIdeEditSurfaces.Wrap. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Adapters.EditSurface;
 
 interface
 
@@ -22,21 +24,37 @@ type
   public
     /// <summary>AView hat einen Puffer (TAtlasIdeEditSurfaces.Wrap prüft das).</summary>
     constructor Create(const AView: IOTAEditView);
+    /// <inheritdoc/>
     function FileName: string;
+    /// <inheritdoc/>
     function IsReadOnly: Boolean;
+    /// <inheritdoc/>
     function IsModified: Boolean;
+    /// <inheritdoc/>
     function TabWidth: Integer;
+    /// <inheritdoc/>
     function Text: string;
+    /// <inheritdoc/>
     function LineText(ALine: Integer): string;
+    /// <inheritdoc/>
     function HasSelection: Boolean;
+    /// <inheritdoc/>
     procedure ReadCaret(out ALine, ACharacter: Integer);
+    /// <inheritdoc/>
     procedure WriteCaret(ALine, ACharacter: Integer);
+    /// <inheritdoc/>
     procedure ReadSelection(out AAnchorLine, AAnchorCharacter, ALine, ACharacter: Integer);
+    /// <inheritdoc/>
     procedure WriteSelection(AAnchorLine, AAnchorCharacter, ALine, ACharacter: Integer);
+    /// <inheritdoc/>
     procedure Reveal(ALine: Integer);
+    /// <inheritdoc/>
     procedure Paint;
+    /// <inheritdoc/>
     procedure Write(const ABase: string; const AEdits: TAtlasTextEdits);
+    /// <inheritdoc/>
     function Undo: Boolean;
+    /// <inheritdoc/>
     function Redo: Boolean;
   end;
 

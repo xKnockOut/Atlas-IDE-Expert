@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Designer.Forms.StateLogic;
-
-// Logik des Features Forms für das Hosting, Gruppe State (#3093): erzeugt je Bereich die Schnittstelle über die
-// Root-Units. Die Shell übergibt das Ergebnis an TAtlasStateLogic.
+﻿/// <summary>Logik des Features Forms für das Hosting, Gruppe State.</summary>
+/// <remarks>
+/// Logik des Features Forms für das Hosting, Gruppe State (#3093): erzeugt je Bereich die Schnittstelle über die
+/// Root-Units. Die Shell übergibt das Ergebnis an TAtlasStateLogic.</remarks>
+unit Atlas.IDE.Designer.Forms.StateLogic;
 
 interface
 
@@ -11,6 +12,7 @@ uses
 type
   TAtlasDesignerStateLogics = class
   public
+    /// <summary>Schnittstellen der Gruppe State über die Root-Units.</summary>
     class function New: TAtlasDesignerStateLogic; static;
   end;
 

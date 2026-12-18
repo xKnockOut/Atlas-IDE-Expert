@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Assistants.Access.Activity;
-
-// Was KI-Assistenten gerade in der IDE tun, für die Anzeige „KI-Assistent
-// aktiv“ im Statusfeld (#1906), ohne Windows und VCL. Die Eingänge melden
-// Builds (Beginn, Ende) und angewendete Änderungen an offenen Dateien; View
-// sagt, was das Feld zeigt:
-// - Pause: KI-Assistenten angehalten; das Feld bleibt stehen, damit man die
-//   Pause wieder aufheben kann. Die Eingänge lehnen neue Aufträge mit Grund ab.
-// - Building: ein Build für einen KI-Assistenten läuft.
-// - Edited: ein KI-Assistent hat vor höchstens cEditShownMs eine offene Datei
-//   geändert.
-// - Idle: nichts davon; das Feld verschwindet.
-// Die Zeit kommt vom Aufrufer (Tickzähler in Millisekunden).
+﻿/// <summary>Was KI-Assistenten gerade in der IDE tun, für die Anzeige „KI-Assistent aktiv“ im Statusfeld, ohne Windows
+/// und VCL.</summary>
+/// <remarks>
+/// Was KI-Assistenten gerade in der IDE tun, für die Anzeige „KI-Assistent
+/// aktiv“ im Statusfeld (#1906), ohne Windows und VCL. Die Eingänge melden
+/// Builds (Beginn, Ende) und angewendete Änderungen an offenen Dateien; View
+/// sagt, was das Feld zeigt:
+/// - Pause: KI-Assistenten angehalten; das Feld bleibt stehen, damit man die
+///   Pause wieder aufheben kann. Die Eingänge lehnen neue Aufträge mit Grund ab.
+/// - Building: ein Build für einen KI-Assistenten läuft.
+/// - Edited: ein KI-Assistent hat vor höchstens cEditShownMs eine offene Datei
+///   geändert.
+/// - Idle: nichts davon; das Feld verschwindet.
+/// Die Zeit kommt vom Aufrufer (Tickzähler in Millisekunden).</remarks>
+unit Atlas.IDE.Assistants.Access.Activity;
 
 interface
 

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsQueries;
-
-// Tabelle Abfragen der Seite Issue-Tracker (#1262): benannte
-// Abfragen mit Verbindung und Tracker-Projekt, „Bearbeiten …“ öffnet den
-// Dialog mit Vorlagen und „Testen“ (#1263, Atlas.IDE.Tracker.Shell.QueryDialog).
-// Darunter die Schalter der Klappliste und von „Issue anlegen …“ (#1268).
-// Die Zeilen und alle Prüfungen hält TAtlasTrackerQueryTable.
+﻿/// <summary>Tabelle Abfragen der Seite Issue-Tracker: benannte Abfragen, Dialog „Bearbeiten …“ und Schalter.</summary>
+/// <remarks>
+/// Tabelle Abfragen der Seite Issue-Tracker (#1262): benannte
+/// Abfragen mit Verbindung und Tracker-Projekt, „Bearbeiten …“ öffnet den
+/// Dialog mit Vorlagen und „Testen“ (#1263, Atlas.IDE.Tracker.Shell.QueryDialog).
+/// Darunter die Schalter der Klappliste und von „Issue anlegen …“ (#1268).
+/// Die Zeilen und alle Prüfungen hält TAtlasTrackerQueryTable.</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsQueries;
 
 interface
 
@@ -46,27 +47,46 @@ type
   private
     FView: TAtlasTrackerQueriesView;
     FAnchor: TWinControl;
+    /// <summary>Zeilen und Prüfungen der Abfragen.</summary>
     function Table: TAtlasTrackerQueryTable;
+    /// <summary>Überschrift und Liste der Abfragen anlegen.</summary>
     procedure BuildList;
+    /// <summary>Felder der gewählten Abfrage anlegen.</summary>
     procedure BuildFields;
+    /// <summary>Knöpfe Hinzufügen, Entfernen und Bearbeiten anlegen.</summary>
     procedure BuildButtons;
+    /// <summary>Schalter der Klappliste und von „Issue anlegen …“ anlegen.</summary>
     procedure BuildSwitches;
+    /// <summary>Hinweis zur Abfrage AQuery (etwa leer).</summary>
     function NoteText(const AQuery: TAtlasTrackerQuery): string;
+    /// <summary>Liste der Abfragen aus der Tabelle füllen.</summary>
     procedure FillList;
+    /// <summary>Felder aus der gewählten Zeile füllen.</summary>
     procedure FillFields;
+    /// <summary>Hinweis und Zelle der gewählten Zeile nachziehen.</summary>
     procedure RowChanged;
+    /// <summary>Gewählte Zeile der Liste übernehmen.</summary>
     procedure SelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Neuen Namen in die gewählte Abfrage übernehmen.</summary>
     procedure NameChange(Sender: TObject);
+    /// <summary>Neuen Abfragetext übernehmen.</summary>
     procedure TextChange(Sender: TObject);
+    /// <summary>Neue Verbindung übernehmen.</summary>
     procedure ConnectionChange(Sender: TObject);
+    /// <summary>Neues Tracker-Projekt übernehmen.</summary>
     procedure ProjectChange(Sender: TObject);
+    /// <summary>Neue Abfrage ohne Text anlegen.</summary>
     procedure AddClick(Sender: TObject);
+    /// <summary>Gewählte Abfrage entfernen.</summary>
     procedure RemoveClick(Sender: TObject);
+    /// <summary>Gewählte Abfrage im Dialog „Abfrage bearbeiten“ ändern.</summary>
     procedure EditClick(Sender: TObject);
   public
+    /// <summary>Liste, Felder, Knöpfe und Schalter anlegen.</summary>
     procedure Build;
     /// <summary>Auswahl der Verbindungen, Tabelle und Felder neu.</summary>
     procedure Refresh;
+    /// <summary>Steuerelemente des Teils.</summary>
     property View: TAtlasTrackerQueriesView read FView;
   end;
 

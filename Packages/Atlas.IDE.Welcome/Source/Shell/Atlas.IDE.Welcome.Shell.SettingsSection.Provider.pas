@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Welcome.Shell.SettingsSection.Provider;
-
-// Abschnitt „Willkommensseite“ im Optionsdialog, IDE-Teil des Moduls
-// Willkommensseite (#1456).
-// TAtlasIdeWelcomeSettings ist der IAtlasSettingsSectionProvider, den die
-// Composition des Moduls über seinen Scope anmeldet: Für jede Optionsseite
-// entsteht ein TAtlasWelcomeSettingsSection mit den Haken dazu, den die
-// Composition in den Vertrag hüllt.
-// - „Zählung zurücksetzen“ leert die Befehlsnutzung von Base
-//   (TAtlasIdeCommandUsage, meldet das selbst an alle Hörer),
-// - „Gesperrte Tipps wieder zeigen“ hebt die Sperren von „Atlas entdecken“
-//   (#757) auf und speichert sie sofort (Haken der Composition).
-// - Schalter der Kacheln anderer Module (#1903): aus dem Kachel-Vertrag
-//   (SwitchKey, SettingsKey), in Reihenfolge der Kacheln; die Willkommensseite
-//   kennt die Schlüssel der Module nicht.
+﻿/// <summary>Abschnitt „Willkommensseite“ im Optionsdialog: Anbieter für die Optionsseite von Base.</summary>
+/// <remarks>
+/// Abschnitt „Willkommensseite“ im Optionsdialog, IDE-Teil des Moduls
+/// Willkommensseite (#1456).
+/// TAtlasIdeWelcomeSettings ist der IAtlasSettingsSectionProvider, den die
+/// Composition des Moduls über seinen Scope anmeldet: Für jede Optionsseite
+/// entsteht ein TAtlasWelcomeSettingsSection mit den Haken dazu, den die
+/// Composition in den Vertrag hüllt.
+/// - „Zählung zurücksetzen“ leert die Befehlsnutzung von Base
+///   (TAtlasIdeCommandUsage, meldet das selbst an alle Hörer),
+/// - „Gesperrte Tipps wieder zeigen“ hebt die Sperren von „Atlas entdecken“
+///   (#757) auf und speichert sie sofort (Haken der Composition).
+/// - Schalter der Kacheln anderer Module (#1903): aus dem Kachel-Vertrag
+///   (SwitchKey, SettingsKey), in Reihenfolge der Kacheln; die Willkommensseite
+///   kennt die Schlüssel der Module nicht.</remarks>
+unit Atlas.IDE.Welcome.Shell.SettingsSection.Provider;
 
 interface
 
@@ -31,6 +32,7 @@ type
     /// von „Atlas entdecken“ auf.</summary>
     constructor Create(const AWrap: TFunc<TAtlasWelcomeSettingsSection, IAtlasSettingsSection>;
       const AUnblockTips: TProc);
+    /// <inheritdoc/>
     function CreateSection: IAtlasSettingsSection;
   end;
 

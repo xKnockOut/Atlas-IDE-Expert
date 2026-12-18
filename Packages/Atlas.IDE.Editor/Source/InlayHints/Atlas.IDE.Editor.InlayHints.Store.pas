@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Editor.InlayHints.Store;
-
-// Inlay-Hints im Editor (#401, ARG-040), ohne VCL und Open Tools API:
-// Parameternamen vor Literal-Argumenten (Zahl, String, Zeichen, True/False,
-// nil) aus textDocument/inlayHint. Zwischenspeicher je Datei und Textstand:
-// Ändert sich der Text, verfällt alles; geholt wird nur, was in den sichtbaren
-// Zeilen (mit Rand) noch fehlt. Der RAD-Studio-Editor kennt keinen
-// eingeschobenen Text; die Hinweise erscheinen deshalb in Zeilenreihenfolge
-// hinter dem Zeilenende und verschieben weder Text noch Cursor. Weil dort der
-// Bezug zum Argument fehlt, steht der Wert dabei („Name = 'LOCALAPPDATA'“), und
-// es bleiben nur Hinweise, die etwas sagen: nicht beim einzigen Argument eines
-// Aufrufs, nicht bei Namen wie S1, A oder X und nicht, wenn das Argument den
-// Namen schon enthält.
-// Blockende-Beschriftungen (#620): Die Endmarken des Servers ("// TKunde.Speichern"
-// hinter dem end langer Blöcke, inlayHints.endMarkers) liegen getrennt von den
-// Parameternamen und haben eine eigene Einstellung (BlockEndLabels). Keine Marke,
-// wenn hinter dem end schon ein Kommentar steht; lange Texte enden mit „…“.
-// Typmarken (#453): der abgeleitete Typ von var X := …, const X = … und for var X in … (kind 1) liegt
-// ebenfalls getrennt, mit eigener Einstellung (InlayTypeHints), und erscheint als „: TStringList“.
-// Include-Symbole (#860): hinter {$I datei.inc} die dort gesetzten Symbole, die die Unit prüft
-// (data.includeDefines), mit eigener Einstellung (InlayDefineHints); die Beschriftung baut die
-// Oberfläche in der Sprache der IDE („definiert COMPLIB_VCL“).
-// Steuerzeichen (#862): hinter ^C im Wert einer Konstanten der Code „#3“ (data.controlChar), mit eigener
-// Einstellung (InlayCharHints).
-// Methoden ohne Self (#686): am Ende des Kopfs die Marke „braucht kein Self“ (data.methodWithoutSelf); ob sie
-// kommt, entscheidet der Server (refactoring.methodKindMarker), die Beschriftung baut die Oberfläche. Die Stelle
-// der Marke ist das Ziel des Klicks, der dort die Code-Aktionen öffnet.
+﻿/// <summary>Speicher der Inlay-Hints je Datei und Textstand, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Inlay-Hints im Editor (#401, ARG-040), ohne VCL und Open Tools API:
+/// Parameternamen vor Literal-Argumenten (Zahl, String, Zeichen, True/False,
+/// nil) aus textDocument/inlayHint. Zwischenspeicher je Datei und Textstand:
+/// Ändert sich der Text, verfällt alles; geholt wird nur, was in den sichtbaren
+/// Zeilen (mit Rand) noch fehlt. Der RAD-Studio-Editor kennt keinen
+/// eingeschobenen Text; die Hinweise erscheinen deshalb in Zeilenreihenfolge
+/// hinter dem Zeilenende und verschieben weder Text noch Cursor. Weil dort der
+/// Bezug zum Argument fehlt, steht der Wert dabei („Name = 'LOCALAPPDATA'“), und
+/// es bleiben nur Hinweise, die etwas sagen: nicht beim einzigen Argument eines
+/// Aufrufs, nicht bei Namen wie S1, A oder X und nicht, wenn das Argument den
+/// Namen schon enthält.
+/// Blockende-Beschriftungen (#620): Die Endmarken des Servers ("// TKunde.Speichern"
+/// hinter dem end langer Blöcke, inlayHints.endMarkers) liegen getrennt von den
+/// Parameternamen und haben eine eigene Einstellung (BlockEndLabels). Keine Marke,
+/// wenn hinter dem end schon ein Kommentar steht; lange Texte enden mit „…“.
+/// Typmarken (#453): der abgeleitete Typ von var X := …, const X = … und for var X in … (kind 1) liegt
+/// ebenfalls getrennt, mit eigener Einstellung (InlayTypeHints), und erscheint als „: TStringList“.
+/// Include-Symbole (#860): hinter {$I datei.inc} die dort gesetzten Symbole, die die Unit prüft
+/// (data.includeDefines), mit eigener Einstellung (InlayDefineHints); die Beschriftung baut die
+/// Oberfläche in der Sprache der IDE („definiert COMPLIB_VCL“).
+/// Steuerzeichen (#862): hinter ^C im Wert einer Konstanten der Code „#3“ (data.controlChar), mit eigener
+/// Einstellung (InlayCharHints).
+/// Methoden ohne Self (#686): am Ende des Kopfs die Marke „braucht kein Self“ (data.methodWithoutSelf); ob sie
+/// kommt, entscheidet der Server (refactoring.methodKindMarker), die Beschriftung baut die Oberfläche. Die Stelle
+/// der Marke ist das Ziel des Klicks, der dort die Code-Aktionen öffnet.</remarks>
+unit Atlas.IDE.Editor.InlayHints.Store;
 
 interface
 
@@ -38,6 +39,8 @@ type
   // Der Eintrag steht in Atlas.Plugin.Lsp.Contract, weil die Sitzung ihn liefert; hier als Alias weiter.
   TAtlasInlayHint = Atlas.Plugin.Lsp.Contract.TAtlasInlayHint;
 
+  /// <summary>Marken je Datei und Textstand: Parameternamen, Blockenden, Typen, Include-Symbole, Steuerzeichen,
+  /// Methoden.</summary>
   TAtlasInlayHintStore = class
   public const
     /// <summary>Zusätzlich geholte Zeilen ober- und unterhalb des sichtbaren Bereichs.</summary>
@@ -59,18 +62,24 @@ type
       FDefines: TArray<TAtlasInlayHint>;
       FChars: TArray<TAtlasInlayHint>;
       FMethods: TArray<TAtlasInlayHint>;
+      /// <summary>Übernimmt die Blockende-Beschriftung AHint, nur ohne Kommentar dahinter und je Zeile
+      /// einmal.</summary>
       procedure PutEnd(const AHint: TAtlasInlayHint);
       /// <summary>Typmarke, Include-Symbole, Steuerzeichen oder Methode ohne Self.</summary>
       procedure PutMarker(const AHint: TAtlasInlayHint);
+      /// <summary>Übernimmt den Parameternamen AHint, nur vor einem Literal und nicht doppelt.</summary>
       procedure PutParameter(const AHint: TAtlasInlayHint);
       /// <summary>AHint übernehmen, wenn er in AFrom..ATo liegt und passt.</summary>
       procedure PutHint(const AHint: TAtlasInlayHint; AFrom, ATo: Integer);
+      /// <summary>Sortiert alle Marken nach Zeile und Zeichen.</summary>
       procedure Sort;
     end;
   private
     FEntries: TAtlasFileEntries<TEntry>;
+    /// <summary>Eintrag der Datei AFileName; nil ohne.</summary>
     function Find(const AFileName: string): TEntry;
   public
+    /// <summary>Leerer Speicher.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Zeilen wie der Server sie zählt: CR, LF und CRLF trennen.</summary>
@@ -119,6 +128,7 @@ type
       out AHint: TAtlasInlayHint): Boolean; overload;
     /// <summary>Zeile im Speicher, zum Vergleich mit dem Editor.</summary>
     function LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
+    /// <summary>Vergisst alle Dateien und Marken.</summary>
     procedure Clear;
   end;
 

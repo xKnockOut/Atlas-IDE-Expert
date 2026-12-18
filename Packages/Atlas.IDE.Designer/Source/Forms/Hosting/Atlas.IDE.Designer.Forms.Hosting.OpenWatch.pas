@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.OpenWatch;
-
-// Zählt offene Formular-Designer (IDesignNotification), damit Takte des
-// Designer-Moduls nur laufen, solange es einen gibt: Designer-Leiste (200 ms)
-// und Desktop-Layout (100 ms) liefen vorher auch auf der Willkommensseite.
-// - Beim Anlegen zählt die Unit schon offene Formulare (Plugin nach dem
-//   Projekt geladen), danach DesignerOpened/DesignerClosed.
-// - AOnChange kommt, wenn sich „mindestens einer offen“ ändert; der Besitzer
-//   schaltet damit seinen Timer und räumt beim letzten Schließen ab.
-// - Revision zählt jede Meldung des Designers (Komponente eingefügt,
-//   gelöscht, geändert, Designer geöffnet oder geschlossen). Takte, die das
-//   ganze Formular lesen, arbeiten nur bei neuem Stand
-//   (TAtlasDesignerChangePoll).
-// - SelectionRevision zählt Wechsel der Auswahl. Werkzeuge der
-//   Designer-Leiste, die aus der Auswahl rechnen, lesen sie nur nach einer
-//   Meldung neu (TAtlasDesignerChanges.Changed, #3504).
-// Nur im Hauptthread.
+﻿/// <summary>Zählt offene Formular-Designer, damit Takte des Designer-Moduls nur laufen, solange es einen
+/// gibt.</summary>
+/// <remarks>
+/// Zählt offene Formular-Designer (IDesignNotification), damit Takte des
+/// Designer-Moduls nur laufen, solange es einen gibt: Designer-Leiste (200 ms)
+/// und Desktop-Layout (100 ms) liefen vorher auch auf der Willkommensseite.
+/// - Beim Anlegen zählt die Unit schon offene Formulare (Plugin nach dem
+///   Projekt geladen), danach DesignerOpened/DesignerClosed.
+/// - AOnChange kommt, wenn sich „mindestens einer offen“ ändert; der Besitzer
+///   schaltet damit seinen Timer und räumt beim letzten Schließen ab.
+/// - Revision zählt jede Meldung des Designers (Komponente eingefügt,
+///   gelöscht, geändert, Designer geöffnet oder geschlossen). Takte, die das
+///   ganze Formular lesen, arbeiten nur bei neuem Stand
+///   (TAtlasDesignerChangePoll).
+/// - SelectionRevision zählt Wechsel der Auswahl. Werkzeuge der
+///   Designer-Leiste, die aus der Auswahl rechnen, lesen sie nur nach einer
+///   Meldung neu (TAtlasDesignerChanges.Changed, #3504).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.OpenWatch;
 
 interface
 
@@ -31,9 +33,13 @@ type
     FOnChange: TProc;
     FRevision: Cardinal;
     FSelectionRevision: Cardinal;
+    /// <summary>Ein Designer wurde geöffnet; beim ersten meldet es OnChange.</summary>
     procedure Opened;
+    /// <summary>Ein Designer wurde geschlossen; beim letzten meldet es OnChange.</summary>
     procedure Closed;
+    /// <summary>Zählt die Änderungen im Designer hoch.</summary>
     procedure Changed;
+    /// <summary>Auswahl im Designer geändert: an den Besitzer melden.</summary>
     procedure SelectionChanged;
   public
     /// <summary>AOnChange: Wechsel zwischen „kein Designer“ und „mindestens einer“.</summary>
@@ -54,6 +60,7 @@ type
     FWatch: TAtlasDesignerOpenWatch;
     FPoll: TAtlasDesignerChangePoll;
   public
+    /// <summary>Merkt den Stand der Änderungen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Fällig für das Formular AKey: neues Formular, Meldung des Designers seit dem letzten Mal oder

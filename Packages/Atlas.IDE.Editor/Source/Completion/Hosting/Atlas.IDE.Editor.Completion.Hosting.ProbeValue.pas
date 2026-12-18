@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.ProbeValue;
-
-// Wert des Prüfpunkts completion.items für den Selbsttest (#3638): die Namen der Einträge, die die Liste der
-// Vervollständigung zeigt, in Anzeigereihenfolge. Ohne VCL; die Ansicht des Popups meldet beim Zeigen, Leeren und
-// Schließen über Show, ShowEmpty und Hide, die Kompositionswurzel des Moduls setzt den Meldeweg (Publish).
+﻿/// <summary>Wert des Prüfpunkts completion.items für den Selbsttest: die gezeigten Namen der Liste.</summary>
+/// <remarks>
+/// Wert des Prüfpunkts completion.items für den Selbsttest (#3638): die Namen der Einträge, die die Liste der
+/// Vervollständigung zeigt, in Anzeigereihenfolge. Ohne VCL; die Ansicht des Popups meldet beim Zeigen, Leeren und
+/// Schließen über Show, ShowEmpty und Hide, die Kompositionswurzel des Moduls setzt den Meldeweg (Publish).</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.ProbeValue;
 
 interface
 
@@ -14,6 +15,7 @@ type
   TAtlasCompletionProbe = class
   private class var
     FPublish: TAtlasSelfTestPublish;
+    /// <summary>Gibt AValue an den Meldeweg weiter, wenn die Kompositionswurzel ihn gesetzt hat.</summary>
     class procedure Send(const AValue: TAtlasSelfTestValue); static;
   public
     /// <summary>Die Liste zeigt AItems in der Reihenfolge AOrder (Indizes in AItems; ungültige entfallen): bereite

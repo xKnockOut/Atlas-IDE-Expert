@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Adapters.KnownErrors;
-
-// Bekannte Fehler beim Exception-Halt (#2460), Rolle Adapters: TAtlasKnownErrorsAdapter erfüllt IAtlasKnownErrors
-// aus Atlas.IDE.Base.Foundation.KnownErrors (Debugger und Tracker kennen sich nicht) und reicht an
-// IAtlasTrackerKnownErrors (Atlas.IDE.Tracker.Issues.Contract.KnownErrors) weiter. Anlegen nur in der Shell des
-// Moduls. Hauptthread.
+﻿/// <summary>Adapter: erfüllt IAtlasKnownErrors des Debuggers über die bekannten Fehler des Trackers.</summary>
+/// <remarks>
+/// Bekannte Fehler beim Exception-Halt (#2460), Rolle Adapters: TAtlasKnownErrorsAdapter erfüllt IAtlasKnownErrors
+/// aus Atlas.IDE.Base.Foundation.KnownErrors (Debugger und Tracker kennen sich nicht) und reicht an
+/// IAtlasTrackerKnownErrors (Atlas.IDE.Tracker.Issues.Contract.KnownErrors) weiter. Anlegen nur in der Shell des
+/// Moduls. Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Adapters.KnownErrors;
 
 interface
 
@@ -17,8 +18,11 @@ type
   private
     FErrors: IAtlasTrackerKnownErrors;
   public
+    /// <summary>Adapter, der an AErrors weiterreicht.</summary>
     constructor Create(const AErrors: IAtlasTrackerKnownErrors);
+    /// <inheritdoc/>
     function Lookup(const AReport: TAtlasDebugExceptionReport): TAtlasKnownErrorsResult;
+    /// <inheritdoc/>
     procedure Run(AAction: TAtlasKnownErrorAction; const AReport: TAtlasDebugExceptionReport; const AKey: string);
   end;
 

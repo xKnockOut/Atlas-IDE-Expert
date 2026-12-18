@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Typing.Contract.SmartPaste;
-
-// Vertrag von „Einfügen mit uses-Ergänzung“ (#515): Modus, Einrückung, Analyse und die Rechnungen, die der Editorteil
-// (Atlas.IDE.Editor.Typing.Hosting.SmartPaste, .Hosting.SmartPasteWindow) braucht. Gerechnet wird in
-// Atlas.IDE.Editor.Typing.SmartPaste; Atlas.IDE.Editor.Typing.Providers.SmartPaste stellt das als IAtlasSmartPasteRules
-// bereit.
+﻿/// <summary>Vertrag von „Einfügen mit uses-Ergänzung“: Modus, Einrückung, Analyse und Rechnungen für den
+/// Editorteil.</summary>
+/// <remarks>
+/// Vertrag von „Einfügen mit uses-Ergänzung“ (#515): Modus, Einrückung, Analyse und die Rechnungen, die der Editorteil
+/// (Atlas.IDE.Editor.Typing.Hosting.SmartPaste, .Hosting.SmartPasteWindow) braucht. Gerechnet wird in
+/// Atlas.IDE.Editor.Typing.SmartPaste; Atlas.IDE.Editor.Typing.Providers.SmartPaste stellt das als
+/// IAtlasSmartPasteRules bereit.</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.SmartPaste;
 
 interface
 
@@ -36,6 +38,7 @@ type
     TabWidth: Integer;
     Step: Integer;
     Column: Integer;
+    /// <summary>Einrückung aus Tabweite, Einrückschritt und Spalte der Einfügestelle.</summary>
     class function Create(ATabWidth, AStep, AColumn: Integer): TAtlasPasteIndent; static;
   end;
 
@@ -55,9 +58,12 @@ type
 
   /// <summary>Rechnungen für den Editorteil.</summary>
   IAtlasSmartPasteRules = interface
+    /// <summary>Modus aus editor.smartPaste ("both", "uses", "indent"); alles andere ist Off.</summary>
     ['{B7CC5FCB-5BBF-4B83-8828-AAF3AAA3FEAB}']
     function ModeOf(const AValue: string): TAtlasPasteMode;
+    /// <summary>Ergänzt der Modus die uses-Klausel?</summary>
     function WantsUses(AMode: TAtlasPasteMode): Boolean;
+    /// <summary>Rückt der Modus den eingefügten Block ein?</summary>
     function WantsIndent(AMode: TAtlasPasteMode): Boolean;
     /// <summary>Zählt das als Einfügen eines Blocks (Zeilenumbruch oder ab MinChars Zeichen)?</summary>
     function Qualifies(const AText: string): Boolean;
@@ -82,6 +88,7 @@ type
     /// <summary>JSON-Argumente [uri, range] bzw. [uri, range, [Units]] (Zeilen und Zeichen 0-basiert).</summary>
     function Arguments(const AUri: string; AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer):
       string; overload;
+    /// <summary>Wie oben, mit den gewählten Units als drittem Argument.</summary>
     function Arguments(const AUri: string; AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer;
       const AUnits: TArray<string>): string; overload;
     /// <summary>Einfügen mit Einrückung gibt es in Pascal-Quelltexten (.pas, .dpr, .dpk, .inc).</summary>

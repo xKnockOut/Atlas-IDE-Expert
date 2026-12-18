@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.Edition;
-
-// Kommandozeilen-Compiler der IDE (#1822): TAtlasIdeEdition sieht einmal je Sitzung im Ordner der Installation nach
-// (den Ordner reicht die Kompositionswurzel über UseRootDirectory herein, sonst $(BDS)) und beantwortet für Base und
-// Module, ob er fehlt; die Startzeile des Protokolls nennt das Ergebnis (LogNote). TAtlasIdeEditionNotice zeigt ohne
-// Compiler einmal überhaupt einen Hinweis mit „Einstellungen“ (Benachrichtigungszentrale, Quelle edition; gemerkt in
-// ui.editionNoticeShown). diagnostics.editionCheck aus: der Compiler gilt als vorhanden, kein Hinweis, Startzeile wie
-// vorher. Builds für KI-Assistenten laufen ohnehin über IOTAProjectBuilder (Modul Build-Pipeline) und brauchen keinen.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Kommandozeilen-Compiler der IDE: prüft einmal je Sitzung, welche Compiler die Installation hat.</summary>
+/// <remarks>
+/// Kommandozeilen-Compiler der IDE (#1822): TAtlasIdeEdition sieht einmal je Sitzung im Ordner der Installation nach
+/// (den Ordner reicht die Kompositionswurzel über UseRootDirectory herein, sonst $(BDS)) und beantwortet für Base und
+/// Module, ob er fehlt; die Startzeile des Protokolls nennt das Ergebnis (LogNote). TAtlasIdeEditionNotice zeigt ohne
+/// Compiler einmal überhaupt einen Hinweis mit „Einstellungen“ (Benachrichtigungszentrale, Quelle edition; gemerkt in
+/// ui.editionNoticeShown). diagnostics.editionCheck aus: der Compiler gilt als vorhanden, kein Hinweis, Startzeile wie
+/// vorher. Builds für KI-Assistenten laufen ohnehin über IOTAProjectBuilder (Modul Build-Pipeline) und brauchen keinen.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.Edition;
 
 interface
 
@@ -38,6 +39,7 @@ type
   private
     FShowSettings: TProc;
     FToast: TAtlasNoticeWindow;
+    /// <summary>Zeigt den Hinweis zur Edition in der Benachrichtigungszentrale.</summary>
     procedure Show;
   public
     /// <summary>Zeigt den Hinweis sofort, wenn er fällig ist; AShowSettings öffnet die Einstellung.</summary>

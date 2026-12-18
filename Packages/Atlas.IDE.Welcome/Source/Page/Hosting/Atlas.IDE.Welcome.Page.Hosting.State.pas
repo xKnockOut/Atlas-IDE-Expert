@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.State;
-
-// Zustandskachel „Atlas“ der Willkommensseite (#754), ohne Open Tools API:
-//   ● Server läuft                                   seit 19:02
-//   ● Update 1.0.1 bereit                       installiert 1.0.0
-//   ● Index: 1284 Units                           indiziert 18:40
-//   ● Einrichtung: 5 von 6 erledigt
-//   ● Diagnosemodus aus
-//   [Server neu starten] [Einstellungen] [Log-Ordner öffnen] [Jetzt aktualisieren]
-// Je Zeile Ampelpunkt, Text und Zusatz rechts, selbst gezeichnet; der Tooltip
-// zeigt den vollen Text der Zeile im Statusfeld (#591). Zeilen mit Aktion
-// (Einrichtung öffnet die Prüfliste, Diagnosemodus das Diagnosefenster,
-// Update die Änderungen) sind anklickbar. „Jetzt aktualisieren“ erscheint
-// nur, wenn ein Update bereitsteht. Fehlt eine Zeile im Statusfeld, steht
-// hier eine neutrale Ersatzzeile (z. B. „Diagnosemodus aus“).
-// Daten und Aktionen kommen über IAtlasStateSource aus der IDE-Schicht;
-// Klicks gehen über die Nachrichtenschleife. Neu gezeichnet wird bei einer
-// Zustandsänderung (UpdateContent → Invalidate), nie per Zeitgeber.
+﻿/// <summary>Zustandskachel „Atlas“: Zeilen mit Ampelpunkt, Text und Zusatz sowie die Knöpfe darunter.</summary>
+/// <remarks>
+/// Zustandskachel „Atlas“ der Willkommensseite (#754), ohne Open Tools API:
+///   ● Server läuft                                   seit 19:02
+///   ● Update 1.0.1 bereit                       installiert 1.0.0
+///   ● Index: 1284 Units                           indiziert 18:40
+///   ● Einrichtung: 5 von 6 erledigt
+///   ● Diagnosemodus aus
+///   [Server neu starten] [Einstellungen] [Log-Ordner öffnen] [Jetzt aktualisieren]
+/// Je Zeile Ampelpunkt, Text und Zusatz rechts, selbst gezeichnet; der Tooltip
+/// zeigt den vollen Text der Zeile im Statusfeld (#591). Zeilen mit Aktion
+/// (Einrichtung öffnet die Prüfliste, Diagnosemodus das Diagnosefenster,
+/// Update die Änderungen) sind anklickbar. „Jetzt aktualisieren“ erscheint
+/// nur, wenn ein Update bereitsteht. Fehlt eine Zeile im Statusfeld, steht
+/// hier eine neutrale Ersatzzeile (z. B. „Diagnosemodus aus“).
+/// Daten und Aktionen kommen über IAtlasStateSource aus der IDE-Schicht;
+/// Klicks gehen über die Nachrichtenschleife. Neu gezeichnet wird bei einer
+/// Zustandsänderung (UpdateContent → Invalidate), nie per Zeitgeber.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.State;
 
 interface
 
@@ -51,16 +52,25 @@ type
     FRows: TAtlasStateRows;
     FHintRow: Integer;
     FBarRows: Integer;
+    /// <summary>Setzt die Quelle der Zeilen und füllt die Kachel neu.</summary>
     procedure SetSource(const AValue: IAtlasStateSource);
+    /// <summary>Zeichnet alle Zeilen in den Farben des IDE-Themas.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Zeichnet die Zeile AIndex: Ampelpunkt, Text und Zusatz rechts bis ARight.</summary>
     procedure PaintRow(ACanvas: TCanvas; AIndex, ARight: Integer; ATextColor, AMutedColor: TColor);
+    /// <summary>Maus über der Kachel: Zeiger und Tooltip nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick auf eine Zeile mit Aktion.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick auf einen der Knöpfe.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Leiste geändert: Knöpfe neu verteilen; bei anderer Reihenzahl die Höhe anpassen.</summary>
     procedure BarResize(Sender: TObject);
     /// <summary>Knöpfe von links nach rechts, bei zu wenig Breite in weiteren Reihen; Zahl der Reihen.</summary>
     function LayoutButtons: Integer;
+    /// <summary>Obere Kante der Zeile ARow.</summary>
     function RowTop(ARow: Integer): Integer;
+    /// <summary>Höhe der Leiste mit den Knöpfen.</summary>
     function BarHeight: Integer;
   protected
     function BodyHeight: Integer; override;
@@ -77,11 +87,15 @@ type
     class function RowText(const ARow: TAtlasStateRow): string; static;
     /// <summary>Zusatz rechts; bei der Ersatzzeile „Diagnosemodus“ leer.</summary>
     class function DetailText(const ARow: TAtlasStateRow): string; static;
+    /// <summary>Farbe des Ampelpunkts zum Zustand AState.</summary>
     class function DotColor(AState: TAtlasStatusState): TColor; static;
+    /// <summary>Text des Knopfs AButton.</summary>
     class function ButtonCaption(AButton: TAtlasStateButton): string; static;
     /// <summary>Knopf (für Tests).</summary>
     function Button(AButton: TAtlasStateButton): TButton;
+    /// <summary>Quelle der Zeilen.</summary>
     property Source: IAtlasStateSource read FSource write SetSource;
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TAtlasStateRows read FRows;
   end;
 

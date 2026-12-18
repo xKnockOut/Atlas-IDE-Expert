@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.Reparent;
-
-// Steuerelemente in einen vorhandenen Container umhängen (#2565), ohne VCL und Windows. Alle Lagen im Client der
-// Wurzel (Formular), das Ergebnis im Client des Ziels.
-// - Ziel: nicht das bisherige Elternelement, nicht eines der umgehängten Steuerelemente und keines ihrer Kinder
-//   (ATargetChain: das Ziel und seine Eltern bis zur Wurzel).
-// - Lage: bildschirmgleich, wenn das Ziel das umschließende Rechteck der Auswahl ganz enthält; sonst links oben im
-//   Ziel mit AMargin Abstand. Die Steuerelemente behalten ihre Lage zueinander und ragen nie rechts oder unten aus
-//   dem Ziel, solange sie hineinpassen (Rechnung wie beim Einpacken, TAtlasContainerWrap).
-// - Anker bleiben. Ragt ein rechts bzw. unten verankertes Steuerelement trotzdem aus dem Ziel (breiter oder höher
-//   als das Ziel), meldet der Plan das.
-// - Align: Ein zweites alClient im Ziel meldet der Plan und sperrt das Umhängen (Blocked); alTop usw. reihen sich
-//   im Hosting über die neue Lage ein.
-// - TabOrder: Die Kinder des Ziels behalten ihre Reihenfolge; jedes umgehängte kommt vor das erste, vor dem es in
-//   Lesereihenfolge steht (TAtlasTabOrder.ReadsBefore). Das Ergebnis ist aufsteigend zu setzen; die Lücke im alten
-//   Elternelement schließt die VCL beim Umhängen selbst.
+﻿/// <summary>Steuerelemente in einen vorhandenen Container umhängen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Steuerelemente in einen vorhandenen Container umhängen (#2565), ohne VCL und Windows. Alle Lagen im Client der
+/// Wurzel (Formular), das Ergebnis im Client des Ziels.
+/// - Ziel: nicht das bisherige Elternelement, nicht eines der umgehängten Steuerelemente und keines ihrer Kinder
+///   (ATargetChain: das Ziel und seine Eltern bis zur Wurzel).
+/// - Lage: bildschirmgleich, wenn das Ziel das umschließende Rechteck der Auswahl ganz enthält; sonst links oben im
+///   Ziel mit AMargin Abstand. Die Steuerelemente behalten ihre Lage zueinander und ragen nie rechts oder unten aus
+///   dem Ziel, solange sie hineinpassen (Rechnung wie beim Einpacken, TAtlasContainerWrap).
+/// - Anker bleiben. Ragt ein rechts bzw. unten verankertes Steuerelement trotzdem aus dem Ziel (breiter oder höher
+///   als das Ziel), meldet der Plan das.
+/// - Align: Ein zweites alClient im Ziel meldet der Plan und sperrt das Umhängen (Blocked); alTop usw. reihen sich
+///   im Hosting über die neue Lage ein.
+/// - TabOrder: Die Kinder des Ziels behalten ihre Reihenfolge; jedes umgehängte kommt vor das erste, vor dem es in
+///   Lesereihenfolge steht (TAtlasTabOrder.ReadsBefore). Das Ergebnis ist aufsteigend zu setzen; die Lücke im alten
+///   Elternelement schließt die VCL beim Umhängen selbst.</remarks>
+unit Atlas.IDE.Designer.Forms.Reparent;
 
 interface
 
@@ -36,6 +37,8 @@ type
     /// </summary>
     class function TabOrders(const AMoving: TArray<TAtlasReparentItem>; const ABounds: TArray<TRect>;
       const AExisting: TArray<TAtlasReparentItem>; ARightToLeft: Boolean): TArray<TAtlasTabAssignment>; static;
+    /// <summary>Plan für das Umhängen von AMoving in den Client ATargetClient neben AExisting; gesperrt bei zwei
+    /// Steuerelementen mit Align Client.</summary>
     class function Plan(const AMoving, AExisting: TArray<TAtlasReparentItem>; const ATargetClient: TRect;
       AMargin: Integer; ARightToLeft: Boolean): TAtlasReparentPlan; static;
   end;
@@ -43,7 +46,9 @@ type
   /// <summary>IAtlasReparent über die Klassenmethoden von TAtlasReparent (für das Hosting).</summary>
   TAtlasReparentService = class(TInterfacedObject, IAtlasReparent)
   public
+    /// <inheritdoc/>
     function CanTarget(const AMoving, ATargetChain: TArray<string>; const ACurrentParent: string): Boolean;
+    /// <inheritdoc/>
     function Plan(const AMoving, AExisting: TArray<TAtlasReparentItem>; const ATargetClient: TRect;
       AMargin: Integer; ARightToLeft: Boolean): TAtlasReparentPlan;
   end;

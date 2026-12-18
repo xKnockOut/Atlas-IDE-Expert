@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssueChecklists;
-
-// Checklisten im Fenster „Atlas-Issue“ (#1273, issues.preview.checklists):
-// Klick auf ein Kästchen bzw. „Punkt hinzufügen …“ lädt im Hintergrund die
-// aktuelle Beschreibung (IAtlasTrackerDescriptions), prüft die Zeile
-// (TAtlasTrackerChecklist), schreibt zurück und zeigt den neuen Text; ein
-// Schreiben zur Zeit. Wurde die Beschreibung inzwischen geändert, schreibt
-// Atlas nichts, lädt neu und meldet es. Lehnt der Tracker ab (401/403) oder
-// kann der Anbieter nicht schreiben, bleibt die Liste für dieses Issue in der
-// Sitzung nur lesbar.
-// Statusfeld (issues.checklistStatus): Progress liest den Fortschritt aus dem
-// Zwischenspeicher, Prefetch frischt ihn höchstens alle PrefetchMinutes im
-// Hintergrund auf.
+﻿/// <summary>Checklisten im Fenster „Atlas-Issue“: Punkte abhaken und hinzufügen über die aktuelle
+/// Beschreibung.</summary>
+/// <remarks>
+/// Checklisten im Fenster „Atlas-Issue“ (#1273, issues.preview.checklists):
+/// Klick auf ein Kästchen bzw. „Punkt hinzufügen …“ lädt im Hintergrund die
+/// aktuelle Beschreibung (IAtlasTrackerDescriptions), prüft die Zeile
+/// (TAtlasTrackerChecklist), schreibt zurück und zeigt den neuen Text; ein
+/// Schreiben zur Zeit. Wurde die Beschreibung inzwischen geändert, schreibt
+/// Atlas nichts, lädt neu und meldet es. Lehnt der Tracker ab (401/403) oder
+/// kann der Anbieter nicht schreiben, bleibt die Liste für dieses Issue in der
+/// Sitzung nur lesbar.
+/// Statusfeld (issues.checklistStatus): Progress liest den Fortschritt aus dem
+/// Zwischenspeicher, Prefetch frischt ihn höchstens alle PrefetchMinutes im
+/// Hintergrund auf.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssueChecklists;
 
 interface
 
@@ -41,6 +43,7 @@ type
     FPrefetchAt: TDateTime;
     FPrefetching: Boolean;
   public
+    /// <summary>Checklisten über den Kontext AContext; AReload lädt das Issue danach neu.</summary>
     constructor Create(AContext: TAtlasIdeIssueContext; const AReload: TProc<TAtlasIssueHistoryEntry>);
     destructor Destroy; override;
     /// <summary>Schalter der Checkliste für AEntry am Frame setzen.</summary>

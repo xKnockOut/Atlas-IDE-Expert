@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper;
-
-// Abschnitt „Willkommensseite“ (#1456) für die Optionsseite von Base: hüllt
-// TAtlasWelcomeSettingsSection in den Vertrag IAtlasSettingsSection und gibt
-// ihn mit der letzten Referenz frei.
+﻿/// <summary>Abschnitt „Willkommensseite“ im Vertrag der Optionsseite von Base.</summary>
+/// <remarks>
+/// Abschnitt „Willkommensseite“ (#1456) für die Optionsseite von Base: hüllt
+/// TAtlasWelcomeSettingsSection in den Vertrag IAtlasSettingsSection und gibt
+/// ihn mit der letzten Referenz frei.</remarks>
+unit Atlas.IDE.Welcome.Shell.SettingsSection.Wrapper;
 
 interface
 
@@ -19,13 +20,21 @@ type
     /// <summary>ASection gehört danach dieser Hülle.</summary>
     constructor Create(ASection: TAtlasWelcomeSettingsSection);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function OwnerId: string;
+    /// <inheritdoc/>
     function AreaId: string;
+    /// <inheritdoc/>
     procedure Build(const AHost: IAtlasSettingsSectionHost);
+    /// <inheritdoc/>
     procedure Load(const AValues: IAtlasSettingsValues);
+    /// <inheritdoc/>
     procedure Save(const AValues: IAtlasSettingsValues);
+    /// <inheritdoc/>
     procedure WindowReady;
+    /// <inheritdoc/>
     function Show(const AKey, AArgument: string): Boolean;
+    /// <inheritdoc/>
     procedure Close;
   end;
 

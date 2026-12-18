@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Welcome.Shell.Setup.ProjectEvents;
-
-// Beobachter der IDE für die Karte „<Projekt> für Atlas einrichten“ (#759):
-// meldet, wenn sich das Ziel der Karte ändern kann, also bei einem anderen
-// aktiven Projekt (ofnActiveProjectChanged) und beim Öffnen oder Schließen
-// eines Projekts bzw. einer Projektgruppe (dann ändert sich auch die Liste
-// „Wieder öffnen“). Ersetzt das Vergleichen jede Sekunde: Es lief auch bei
-// geschlossener Willkommensseite und prüfte jedes Mal Dateien im Hauptthread
-// (im Diagnose-Fenster die Willkommensseite alle 1 bis 2 s mit 20 bis 60 ms).
-// Die IDE meldet beim Wechsel mehrere Ereignisse hintereinander (eine Gruppe
-// schließt ihre Projekte einzeln, ofnActiveProjectChanged kommt vor dem
-// Einlesen): OnChanged kommt einmal danach über die Nachrichtenschleife.
+﻿/// <summary>Beobachter für die Karte „Projekt für Atlas einrichten“: meldet, wenn sich ihr Ziel ändern kann.</summary>
+/// <remarks>
+/// Beobachter der IDE für die Karte „&lt;Projekt&gt; für Atlas einrichten“ (#759):
+/// meldet, wenn sich das Ziel der Karte ändern kann, also bei einem anderen
+/// aktiven Projekt (ofnActiveProjectChanged) und beim Öffnen oder Schließen
+/// eines Projekts bzw. einer Projektgruppe (dann ändert sich auch die Liste
+/// „Wieder öffnen“). Ersetzt das Vergleichen jede Sekunde: Es lief auch bei
+/// geschlossener Willkommensseite und prüfte jedes Mal Dateien im Hauptthread
+/// (im Diagnose-Fenster die Willkommensseite alle 1 bis 2 s mit 20 bis 60 ms).
+/// Die IDE meldet beim Wechsel mehrere Ereignisse hintereinander (eine Gruppe
+/// schließt ihre Projekte einzeln, ofnActiveProjectChanged kommt vor dem
+/// Einlesen): OnChanged kommt einmal danach über die Nachrichtenschleife.</remarks>
+unit Atlas.IDE.Welcome.Shell.Setup.ProjectEvents;
 
 interface
 
@@ -25,7 +26,9 @@ type
     // Meldung ist eingereiht.
     FQueued: Boolean;
     FOnChanged: TProc;
+    /// <summary>Ereignis der IDE: einmal über die Nachrichtenschleife melden.</summary>
     procedure Notified;
+    /// <summary>Meldet die Änderung an OnChanged.</summary>
     procedure Deliver;
   public
     /// <summary>AOnChanged: Ziel der Karte neu bestimmen (im Hauptthread). Meldet den Beobachter an.</summary>

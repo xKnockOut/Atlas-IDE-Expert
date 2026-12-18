@@ -1,6 +1,7 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Flow;
-
-// Typen der Ablauf-Karte (Wechsel, Daten, ausgewertete Karte), gemeinsam für Logik und Fenster.
+﻿/// <summary>Vertrag der Ablauf-Karte: Wechsel, Daten, ausgewertete Karte, Ansicht und Fenster „Atlas-Ablauf“.</summary>
+/// <remarks>
+/// Typen der Ablauf-Karte (Wechsel, Daten, ausgewertete Karte), gemeinsam für Logik und Fenster.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Flow;
 
 interface
 
@@ -24,6 +25,7 @@ type
     /// <summary>Zustand vorher bzw. nachher; '' = leer.</summary>
     FromState: string;
     ToState: string;
+    /// <summary>Wechsel AId des Issues AKey zum Zeitpunkt ATime von AFrom nach ATo.</summary>
     class function Create(const AId, AKey: string; ATime: TDateTime; const AFrom, ATo: string): TAtlasFlowChange;
       static;
   end;
@@ -39,6 +41,7 @@ type
     Created: TDateTime;
     /// <summary>Mir zugewiesen.</summary>
     Mine: Boolean;
+    /// <summary>Issue mit Kennung, Titel und Zustand.</summary>
     class function Create(const AKey, ATitle, AState: string): TAtlasFlowIssue; static;
   end;
 
@@ -59,6 +62,7 @@ type
     Resolved: TArray<string>;
     /// <summary>Nicht alles geholt (Seiten- oder Zeitgrenze).</summary>
     Truncated: Boolean;
+    /// <summary>Leere Daten ohne Issues und Wechsel.</summary>
     class function Empty: TAtlasFlowData; static;
   end;
 
@@ -71,6 +75,8 @@ type
     /// <summary>Wechsel ab diesem Zeitpunkt (UTC).</summary>
     Since: TDateTime;
     TimeoutMs: Integer;
+    /// <summary>Anfrage der Wechsel im Feld AStateField seit ASince beim Tracker ATarget, höchstens
+    /// ATimeoutMs.</summary>
     class function Create(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport;
       const AStateField: string; ASince: TDateTime; ATimeoutMs: Integer): TAtlasFlowRequest; static;
   end;
@@ -162,6 +168,7 @@ type
   /// <summary>Inhalt des Fensters „Atlas-Ablauf“, wie ihn die Steuerung (Atlas.IDE.Tracker.Issues.IdeFlowMap)
   /// sieht.</summary>
   IAtlasFlowView = interface
+    /// <summary>Ereignisse des Inhalts setzen.</summary>
     ['{800D56D9-EC2F-4EB1-993E-91A43E04D92D}']
     procedure SetEvents(const AEvents: TAtlasFlowFrameEvents);
     /// <summary>Farben des IDE-Themas (issues.ideColors) oder die eigenen.</summary>
@@ -170,9 +177,13 @@ type
     procedure SetMap(const AMap: TAtlasFlowMap; const AProject: string; AStuckDays: Integer; const AStatus: string);
     /// <summary>Keine Karte (kein Tracker, Fehler): Text in der Mitte.</summary>
     procedure ShowNotice(const AText: string);
+    /// <summary>Statuszeile setzen; '' blendet sie aus.</summary>
     procedure SetStatus(const AText: string);
+    /// <summary>Laden an: „Aktualisieren“ gesperrt und Ladehinweis in der Statuszeile; aus: wieder frei.</summary>
     procedure SetLoading(AValue: Boolean);
+    /// <summary>Lesezugriff für HasMap.</summary>
     function GetHasMap: Boolean;
+    /// <summary>Wird eine Karte gezeigt?</summary>
     property HasMap: Boolean read GetHasMap;
   end;
 
@@ -181,17 +192,22 @@ type
 
   /// <summary>Fenster „Atlas-Ablauf“: andockbar, im Desktop der IDE gespeichert (#879).</summary>
   IAtlasFlowWindow = interface
+    /// <summary>Ereignis für jeden neuen Inhalt des Fensters setzen.</summary>
     ['{EA4E228D-6DBA-4E78-86E1-5E1F3A30492A}']
     procedure SetOnView(const AEvent: TAtlasFlowViewCreated);
     /// <summary>Fenster zeigen (bei Bedarf anlegen); nil, wenn die IDE keine andockbaren Fenster anbietet.</summary>
     function Show: IAtlasFlowView;
     /// <summary>Inhalt, falls das Fenster existiert; legt nichts an.</summary>
     function View: IAtlasFlowView;
+    /// <summary>Ist das Fenster sichtbar?</summary>
     function Visible: Boolean;
+    /// <summary>Fenster ausblenden.</summary>
     procedure Hide;
+    /// <summary>Farben des IDE-Themas neu übernehmen.</summary>
     procedure ApplyTheme;
     /// <summary>Früh bei der IDE anmelden, damit der Desktop das Fenster wiederherstellt (#879).</summary>
     procedure Prepare;
+    /// <summary>Fenster abmelden und freigeben (Entladen des Moduls).</summary>
     procedure Release;
   end;
 

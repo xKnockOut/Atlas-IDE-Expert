@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.SectionEdit;
-
-// „Neue Zeile am Ende von …“ und „Abschnitt anlegen“ im Editor (#1768). Was
-// eingefügt wird, rechnet TAtlasSectionEditor aus der Gliederung
-// (TAtlasIdeOutlineCache); hier bleiben Puffer und Cursor.
-// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
-//   Rückgängig-Schritt; Einrückungsebene ist der Blockeinzug der IDE.
-// - Geändert wird nur, wenn der Puffer noch genau den Text hat, zu dem die
-//   Gliederung gehört; sonst (gerade getippt, Gliederung noch nicht neu)
-//   bleibt der Puffer unverändert und das Protokoll sagt es.
-// - AppendAtCursor (Befehlspalette, keys.sectionAppend) nimmt den Abschnitt
-//   am Cursor, Append und Add die Auswahl im Sprungmenü des
-//   Sichtbarkeitsglieds.
-// Nur im Hauptthread.
+﻿/// <summary>„Neue Zeile am Ende von …“ und „Abschnitt anlegen“ im Editor.</summary>
+/// <remarks>
+/// „Neue Zeile am Ende von …“ und „Abschnitt anlegen“ im Editor (#1768). Was
+/// eingefügt wird, rechnet TAtlasSectionEditor aus der Gliederung
+/// (TAtlasIdeOutlineCache); hier bleiben Puffer und Cursor.
+/// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
+///   Rückgängig-Schritt; Einrückungsebene ist der Blockeinzug der IDE.
+/// - Geändert wird nur, wenn der Puffer noch genau den Text hat, zu dem die
+///   Gliederung gehört; sonst (gerade getippt, Gliederung noch nicht neu)
+///   bleibt der Puffer unverändert und das Protokoll sagt es.
+/// - AppendAtCursor (Befehlspalette, keys.sectionAppend) nimmt den Abschnitt
+///   am Cursor, Append und Add die Auswahl im Sprungmenü des
+///   Sichtbarkeitsglieds.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.SectionEdit;
 
 interface
 

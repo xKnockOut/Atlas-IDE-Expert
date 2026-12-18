@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.StateDialog;
-
-// „Mit Kommentar …“ am Statusfeld (#2124), reine VCL:
-//   ATL-2052: Zustand ändern
-//   Übergang:  [Zustand behalten (nur Kommentar) ▾]
-//   Kommentar:
-//   [ Kommentar-Editor (#1278)                    ]
-//                                 [Senden] [Abbrechen]
-// Die Liste bringt die erlaubten Übergänge bzw. die Werte des Zustandsfeldes
-// in der Reihenfolge des Menüs; davor „Zustand behalten“. Strg+Enter sendet,
-// Esc bricht ab. Geschrieben wird in der IDE-Schicht.
+﻿/// <summary>„Mit Kommentar …“ am Statusfeld: Übergang wählen und kommentieren, reine VCL.</summary>
+/// <remarks>
+/// „Mit Kommentar …“ am Statusfeld (#2124), reine VCL:
+///   ATL-2052: Zustand ändern
+///   Übergang:  [Zustand behalten (nur Kommentar) ▾]
+///   Kommentar:
+///   [ Kommentar-Editor (#1278)                    ]
+///                                 [Senden] [Abbrechen]
+/// Die Liste bringt die erlaubten Übergänge bzw. die Werte des Zustandsfeldes
+/// in der Reihenfolge des Menüs; davor „Zustand behalten“. Strg+Enter sendet,
+/// Esc bricht ab. Geschrieben wird in der IDE-Schicht.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.StateDialog;
 
 interface
 
@@ -25,7 +26,9 @@ type
     FChoice: TAtlasChoiceBox;
     FEditor: TAtlasCommentEditor;
     FSend: TButton;
+    /// <summary>Senden im Editor: Dialog mit OK schließen.</summary>
     procedure EditorSend(Sender: TObject);
+    /// <summary>Esc im Editor: Dialog abbrechen.</summary>
     procedure EditorCancel(Sender: TObject);
   public
     /// <summary>Dialog für AKey; AChoices sind die Einträge des Menüs, APreselect der vorgewählte (-1 = Zustand
@@ -36,8 +39,11 @@ type
     function Entry: Integer;
     /// <summary>Kommentar mit #10 als Zeilenumbruch, ohne Leerraum außen; '' = keiner.</summary>
     function Comment: string;
+    /// <summary>Auswahl des Übergangs.</summary>
     property ChoiceBox: TAtlasChoiceBox read FChoice;
+    /// <summary>Kommentarfeld.</summary>
     property Editor: TAtlasCommentEditor read FEditor;
+    /// <summary>Schalter Senden.</summary>
     property SendButton: TButton read FSend;
   end;
 

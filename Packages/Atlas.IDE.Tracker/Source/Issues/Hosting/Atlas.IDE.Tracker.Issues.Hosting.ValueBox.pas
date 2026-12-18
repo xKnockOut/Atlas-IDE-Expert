@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.ValueBox;
-
-// Klappliste mit Eingabe von Hand für Werte vom Tracker (#1266): Zustände,
-// Felder und Benutzer kommen als Vorschläge, der Text bleibt frei. Hält Text
-// und Vorschläge ohne Fensterhandle (die IDE erzeugt Optionsseiten, bevor sie
-// ein übergeordnetes Fenster haben; Items.Add bräuchte dann schon eins).
-// Genutzt von der Seite Issue-Tracker und dem Beenden-Dialog.
+﻿/// <summary>Klappliste mit Eingabe von Hand für Werte vom Tracker; hält Text und Vorschläge ohne
+/// Fensterhandle.</summary>
+/// <remarks>
+/// Klappliste mit Eingabe von Hand für Werte vom Tracker (#1266): Zustände,
+/// Felder und Benutzer kommen als Vorschläge, der Text bleibt frei. Hält Text
+/// und Vorschläge ohne Fensterhandle (die IDE erzeugt Optionsseiten, bevor sie
+/// ein übergeordnetes Fenster haben; Items.Add bräuchte dann schon eins).
+/// Genutzt von der Seite Issue-Tracker und dem Beenden-Dialog.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.ValueBox;
 
 interface
 
@@ -19,7 +21,9 @@ type
   private
     FValues: TArray<string>;
     FValue: string;
+    /// <summary>Eingegebener Text, ohne Fenster der gehaltene Wert.</summary>
     function GetValue: string;
+    /// <summary>Text AValue setzen, auch ohne Fenster.</summary>
     procedure SetValue(const AValue: string);
   protected
     procedure CreateWnd; override;
@@ -28,6 +32,7 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Vorschläge ersetzen; der Text bleibt.</summary>
     procedure SetValues(const AItems: TArray<string>);
+    /// <summary>Vorschläge.</summary>
     property Values: TArray<string> read FValues;
     /// <summary>Eingegebener Text ohne Leerraum außen; gilt auch ohne Fenster.</summary>
     property Value: string read GetValue write SetValue;

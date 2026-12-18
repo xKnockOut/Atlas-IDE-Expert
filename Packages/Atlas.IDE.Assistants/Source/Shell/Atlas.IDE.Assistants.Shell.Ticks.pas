@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Shell.Ticks;
-
-// Takt für die Teile des Moduls KI-Assistenten (#3093): Eingänge, Anzeige, IDE-Zustand und Kopplung haben keinen
-// eigenen Zeitgeber, sondern eine Methode Tick; die Shell ruft sie über einen TAtlasAssistantsTick im Hauptthread
-// auf. Freigeben hält den Zeitgeber an; danach erreicht er das Modul nicht mehr (ADR 0017, Regel 3).
+﻿/// <summary>Takt für die Teile des Moduls KI-Assistenten über einen Zeitgeber im Hauptthread.</summary>
+/// <remarks>
+/// Takt für die Teile des Moduls KI-Assistenten (#3093): Eingänge, Anzeige, IDE-Zustand und Kopplung haben keinen
+/// eigenen Zeitgeber, sondern eine Methode Tick; die Shell ruft sie über einen TAtlasAssistantsTick im Hauptthread
+/// auf. Freigeben hält den Zeitgeber an; danach erreicht er das Modul nicht mehr (ADR 0017, Regel 3).</remarks>
+unit Atlas.IDE.Assistants.Shell.Ticks;
 
 interface
 
@@ -15,6 +16,7 @@ type
   private
     FTimer: TTimer;
     FOnTick: TProc;
+    /// <summary>Zeitgeber abgelaufen: OnTick aufrufen.</summary>
     procedure Fired(Sender: TObject);
   public
     /// <summary>AOnTick alle AIntervalMs im Hauptthread.</summary>

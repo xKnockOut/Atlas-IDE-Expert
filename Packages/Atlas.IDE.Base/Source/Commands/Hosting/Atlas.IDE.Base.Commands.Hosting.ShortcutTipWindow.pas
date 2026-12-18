@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow;
-
-// Tastenkürzel-Tipp (#600) als kleines Atlas-Popup (#410/#411): ohne Fokus,
-// unten rechts in der übergebenen Fläche (Editorfenster). Erste Zeile
-// „Tipp: [Strg]+[Umschalt]+[C] für „Klasse vervollständigen““ mit den Tasten als
-// Tastenkappen, bei Kürzeln mit zwei Schritten beide („[Strg]+[K], [Strg]+[D]“);
-// darunter die Links „Nicht mehr zeigen“ (OnNever, nur für diesen Befehl) und
-// „Alle Kürzel“ (OnAllKeys, öffnet die Übersicht aus #520; nur, wenn die
-// Übersicht eingeschaltet ist). Nach TAtlasShortcutTips.cVisibleMs (4 s)
-// verschwindet der Tipp von selbst, solange die Maus nicht darüber steht; die
-// nächste Taste schließt ihn über die IDE-Schicht (Dismiss). Reine VCL, ohne
-// Open Tools API.
+﻿/// <summary>Tastenkürzel-Tipp als kleines Popup ohne Fokus unten rechts im Editorfenster.</summary>
+/// <remarks>
+/// Tastenkürzel-Tipp (#600) als kleines Atlas-Popup (#410/#411): ohne Fokus,
+/// unten rechts in der übergebenen Fläche (Editorfenster). Erste Zeile
+/// „Tipp: [Strg]+[Umschalt]+[C] für „Klasse vervollständigen““ mit den Tasten als
+/// Tastenkappen, bei Kürzeln mit zwei Schritten beide („[Strg]+[K], [Strg]+[D]“);
+/// darunter die Links „Nicht mehr zeigen“ (OnNever, nur für diesen Befehl) und
+/// „Alle Kürzel“ (OnAllKeys, öffnet die Übersicht aus #520; nur, wenn die
+/// Übersicht eingeschaltet ist). Nach TAtlasShortcutTips.cVisibleMs (4 s)
+/// verschwindet der Tipp von selbst, solange die Maus nicht darüber steht; die
+/// nächste Taste schließt ihn über die IDE-Schicht (Dismiss). Reine VCL, ohne
+/// Open Tools API.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.ShortcutTipWindow;
 
 interface
 
@@ -49,6 +50,8 @@ type
     FRowHeight: Integer;
     FTextHeight: Integer;
     FDraw: Boolean;
+    /// <summary>Zeitgeber abgelaufen: schließt den Tipp; zeigt die Maus darauf, bleibt er noch einmal so
+    /// lange.</summary>
     procedure TimerTick(Sender: TObject);
     /// <summary>Text an der Schreibstelle, rückt sie weiter.</summary>
     procedure PutText(const AText: string; AColor: TColor);
@@ -60,6 +63,7 @@ type
     procedure PutKeys;
     /// <summary>Befehlsname, höchstens MaxCommandWidth breit.</summary>
     procedure PutCommand;
+    /// <summary>Maus verlässt den Tipp: hebt die Markierung des Links auf.</summary>
     procedure CMMouseLeave(var Message: TMessage); message CM_MOUSELEAVE;
   protected
     /// <summary>Misst bzw. zeichnet (ADraw) den Inhalt; setzt die Flächen der Links.</summary>
@@ -81,9 +85,13 @@ type
     procedure ClickLink(ALink: TAtlasShortcutTipLink);
     /// <summary>Text für die Sprachausgabe: „Tipp: Strg+Umschalt+C für Klasse vervollständigen“.</summary>
     function SpokenText: string;
+    /// <summary>Gezeigter Inhalt des Tipps.</summary>
     property View: TAtlasShortcutTipView read FView;
+    /// <summary>Zeitgeber, nach dem der Tipp verschwindet.</summary>
     property Timer: TTimer read FTimer;
+    /// <summary>Klick auf „Nicht mehr zeigen“.</summary>
     property OnNever: TNotifyEvent read FOnNever write FOnNever;
+    /// <summary>Klick auf „Alle Tastenkürzel“.</summary>
     property OnAllKeys: TNotifyEvent read FOnAllKeys write FOnAllKeys;
   end;
 

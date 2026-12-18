@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Core.DebugSource;
-
-// Quelle der Debugwerte (IAtlasDebugValueSource, Atlas.IDE.Base.Foundation.DebugValues) und Ergänzungen des
-// Debuggers zum Wert (IAtlasDebugValueDetails, #2929) aus der Registry: Hover und
-// Tooltip fragen sie bei jedem Aufruf und halten keinen Verweis, damit nach dem Abmelden des Moduls nichts mehr
-// in ihm landet (Modulregel 3). Nur im Hauptthread.
+﻿/// <summary>Quelle der Debugwerte und Ergänzungen des Debuggers für Hover und Tooltip, bei jedem Aufruf aus der
+/// Registry.</summary>
+/// <remarks>
+/// Quelle der Debugwerte (IAtlasDebugValueSource, Atlas.IDE.Base.Foundation.DebugValues) und Ergänzungen des
+/// Debuggers zum Wert (IAtlasDebugValueDetails, #2929) aus der Registry: Hover und
+/// Tooltip fragen sie bei jedem Aufruf und halten keinen Verweis, damit nach dem Abmelden des Moduls nichts mehr
+/// in ihm landet (Modulregel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Core.DebugSource;
 
 interface
 

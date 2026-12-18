@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Outlines;
-
-// Umrisse geplanter Steuerelemente im Designer (#736, Vorschau von „In Reihe
-// duplizieren“): gestrichelte Rahmen mit Namen in der Akzentfarbe, in der
-// Fehlerfarbe, wenn eine Kopie herausragt oder etwas überdeckt.
-// Durchsichtiges Fenster über dem Elternelement wie die Tab-Reihenfolge
-// (TAtlasTabOrderOverlay): gehört dem Hauptfenster der IDE, nimmt nie den
-// Fokus, alle Klicks gehen durch (WS_EX_TRANSPARENT).
+﻿/// <summary>Umrisse geplanter Steuerelemente im Designer.</summary>
+/// <remarks>
+/// Umrisse geplanter Steuerelemente im Designer (#736, Vorschau von „In Reihe
+/// duplizieren“): gestrichelte Rahmen mit Namen in der Akzentfarbe, in der
+/// Fehlerfarbe, wenn eine Kopie herausragt oder etwas überdeckt.
+/// Durchsichtiges Fenster über dem Elternelement wie die Tab-Reihenfolge
+/// (TAtlasTabOrderOverlay): gehört dem Hauptfenster der IDE, nimmt nie den
+/// Fokus, alle Klicks gehen durch (WS_EX_TRANSPARENT).</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Outlines;
 
 interface
 
@@ -26,6 +27,7 @@ type
     Bounds: TRect;
     Name: string;
     Bad: Boolean;
+    /// <summary>Umriss mit Lage ABounds und Namen AName; ABad: außerhalb des Parents.</summary>
     class function Create(const ABounds: TRect; const AName: string; ABad: Boolean): TAtlasOutline; static;
   end;
 
@@ -39,7 +41,9 @@ type
     constructor CreateOutlines(AOwner: TComponent; AOwnerWindow: HWND; const AColors: TAtlasColors);
     /// <summary>Umrisse über AScreen (Bildschirm) zeigen, ohne den Fokus zu nehmen.</summary>
     procedure ShowOutlines(const AScreen: TRect; const AOutlines: TArray<TAtlasOutline>);
+    /// <summary>Blendet die Umrisse aus.</summary>
     procedure HideOutlines;
+    /// <summary>Gezeigte Umrisse.</summary>
     property Outlines: TArray<TAtlasOutline> read FOutlines;
   end;
 

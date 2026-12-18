@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.KeptForm;
-
-// Gemerkte Komponenten des aktiven Designers über einen modalen Dialog oder
-// einen Zug mit der Maus hinweg (TAtlasKeptComponents), in der IDE: Take
-// merkt Datei, Formular und Komponenten; Holds fragt den aktiven Designer
-// neu und ist nur wahr, wenn dieselbe Datei mit demselben Formular offen ist
-// und alle gemerkten Komponenten noch darin leben. Werkzeuge rufen Holds
-// nach jedem modalen Dialog und vor jedem Schreiben während eines Zugs; bei
-// False brechen sie ab (LostText in die Meldungen), statt auf gemerkte
-// Verweise zuzugreifen. Nur im Hauptthread.
+﻿/// <summary>Gemerkte Komponenten des aktiven Designers über einen Dialog oder einen Zug mit der Maus hinweg, in der
+/// IDE.</summary>
+/// <remarks>
+/// Gemerkte Komponenten des aktiven Designers über einen modalen Dialog oder
+/// einen Zug mit der Maus hinweg (TAtlasKeptComponents), in der IDE: Take
+/// merkt Datei, Formular und Komponenten; Holds fragt den aktiven Designer
+/// neu und ist nur wahr, wenn dieselbe Datei mit demselben Formular offen ist
+/// und alle gemerkten Komponenten noch darin leben. Werkzeuge rufen Holds
+/// nach jedem modalen Dialog und vor jedem Schreiben während eines Zugs; bei
+/// False brechen sie ab (LostText in die Meldungen), statt auf gemerkte
+/// Verweise zuzugreifen. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.KeptForm;
 
 interface
 
@@ -26,8 +28,11 @@ type
   public
     /// <summary>Datei von AEditor und Formular ARoot merken.</summary>
     class function Take(const AEditor: IOTAFormEditor; ARoot: TComponent): TAtlasDesignerKept; static;
+    /// <summary>Merkt die Komponente AItem.</summary>
     procedure Add(AItem: TComponent); overload;
+    /// <summary>Merkt die Komponenten AItems.</summary>
     procedure Add(const AItems: TArray<TComponent>); overload;
+    /// <summary>Merkt die Steuerelemente AItems.</summary>
     procedure Add(const AItems: TArray<TControl>); overload;
     /// <summary>True, wenn der aktive Designer noch dieselbe Datei mit demselben Formular zeigt und alle
     /// gemerkten Komponenten darin leben.</summary>

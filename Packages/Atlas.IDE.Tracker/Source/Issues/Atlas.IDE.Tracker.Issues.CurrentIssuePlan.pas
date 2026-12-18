@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Tracker.Issues.CurrentIssuePlan;
-
-// Aufbau und Ablage von atlas-current-issue.json (#2051) ohne VCL und Open
-// Tools API; die IDE (Atlas.IDE.Tracker.Issues.IssuesStatus) ruft nur Sync.
-// - Build: aus dem aktiven Issue (Kennung, Titel, Branch, begonnen am), dem
-//   Tracker und dem letzten Stand aus dem Zwischenspeicher der Issue-Vorschau.
-//   Checkliste über TAtlasTrackerChecklist, die letzten Kommentare,
-//   Codeverweise aus der Beschreibung.
-// - CodeRefs: „Unit.pas:212 TFoo.Bar“, „Unit.pas:12:5“ (Befunde) und die
-//   Fundstelle von „Issue anlegen …“ (#1268: „`Unit.pas`, Zeile 12“ und in der
-//   Zeile darauf „Methode: `TFoo.Bar`“).
-// - GitDirOf: <gitdir> der Arbeitskopie über dem Ordner (.git als Ordner bzw.
-//   bei Worktrees als Datei mit „gitdir: …“), wie der Server für
-//   get_current_issue und prepare_commit.
-// - Sync schreibt nur, wenn sich der Inhalt geändert hat, und löscht die Datei
-//   ohne Issue bzw. mit issues.shareWithAssistants aus.
+﻿/// <summary>Aufbau und Ablage von atlas-current-issue.json ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Aufbau und Ablage von atlas-current-issue.json (#2051) ohne VCL und Open
+/// Tools API; die IDE (Atlas.IDE.Tracker.Issues.IssuesStatus) ruft nur Sync.
+/// - Build: aus dem aktiven Issue (Kennung, Titel, Branch, begonnen am), dem
+///   Tracker und dem letzten Stand aus dem Zwischenspeicher der Issue-Vorschau.
+///   Checkliste über TAtlasTrackerChecklist, die letzten Kommentare,
+///   Codeverweise aus der Beschreibung.
+/// - CodeRefs: „Unit.pas:212 TFoo.Bar“, „Unit.pas:12:5“ (Befunde) und die
+///   Fundstelle von „Issue anlegen …“ (#1268: „`Unit.pas`, Zeile 12“ und in der
+///   Zeile darauf „Methode: `TFoo.Bar`“).
+/// - GitDirOf: &lt;gitdir&gt; der Arbeitskopie über dem Ordner (.git als Ordner bzw.
+///   bei Worktrees als Datei mit „gitdir: …“), wie der Server für
+///   get_current_issue und prepare_commit.
+/// - Sync schreibt nur, wenn sich der Inhalt geändert hat, und löscht die Datei
+///   ohne Issue bzw. mit issues.shareWithAssistants aus.</remarks>
+unit Atlas.IDE.Tracker.Issues.CurrentIssuePlan;
 
 interface
 
@@ -43,6 +44,7 @@ type
 
   TAtlasCurrentIssuePlan = class
   public
+    /// <summary>Inhalt der Datei aus ASource; Werte ohne Leerraum am Rand.</summary>
     class function Build(const ASource: TAtlasCurrentIssueSource): TAtlasCurrentIssue; static;
     /// <summary>Codeverweise in AText, ohne doppelte; höchstens TAtlasCurrentIssue.cMaxCodeRefs.</summary>
     class function CodeRefs(const AText: string): TArray<TAtlasCurrentIssueCodeRef>; static;

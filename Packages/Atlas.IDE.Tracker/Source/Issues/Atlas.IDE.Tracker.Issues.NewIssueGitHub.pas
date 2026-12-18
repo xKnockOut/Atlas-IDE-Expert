@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Tracker.Issues.NewIssueGitHub;
-
-// GitHub-Teil von „Issue anlegen …“ (#2137), ohne VCL und Open Tools API:
-// - Issue-Vorlagen: aus der Arbeitskopie (LocalFiles sucht den Ordner
-//   .github/ISSUE_TEMPLATE nach oben bis zur Wurzel des Repositorys), sonst GET …/contents/.github/ISSUE_TEMPLATE und
-//   je Datei …/contents/<pfad> (base64).
-// - Meilensteine (GET …/milestones?state=open), Issue-Typen (GET
-//   …/repos/<o>/<r>/issue-types, sonst …/orgs/<owner>/issue-types) und
-//   Issue-Felder (…/issue-fields ebenso; Text, Zahl, Datum, Einfachauswahl).
-//   Fehlt etwas, bleibt die Liste leer und der Dialog blendet die Zeile aus.
-// - Beim Anlegen: Labels und Zuständige der Vorlage, milestone (Nummer), type
-//   (Name) und issue_field_values im selben POST …/issues. GitHub übernimmt
-//   Typ und Meilenstein nur mit Push-Rechten und schweigt sonst; Dropped liest
-//   die Antwort und nennt, was fehlt. Projekte der Vorlage nimmt Atlas danach
-//   über GraphQL auf (Internals.GitHubProjects).
+﻿/// <summary>GitHub-Teil von „Issue anlegen …“ ohne VCL: Vorlagen, Meilensteine, Typen, Felder und Projekte.</summary>
+/// <remarks>
+/// GitHub-Teil von „Issue anlegen …“ (#2137), ohne VCL und Open Tools API:
+/// - Issue-Vorlagen: aus der Arbeitskopie (LocalFiles sucht den Ordner
+///   .github/ISSUE_TEMPLATE nach oben bis zur Wurzel des Repositorys), sonst GET …/contents/.github/ISSUE_TEMPLATE und
+///   je Datei …/contents/&lt;pfad&gt; (base64).
+/// - Meilensteine (GET …/milestones?state=open), Issue-Typen (GET
+///   …/repos/&lt;o&gt;/&lt;r&gt;/issue-types, sonst …/orgs/&lt;owner&gt;/issue-types) und
+///   Issue-Felder (…/issue-fields ebenso; Text, Zahl, Datum, Einfachauswahl).
+///   Fehlt etwas, bleibt die Liste leer und der Dialog blendet die Zeile aus.
+/// - Beim Anlegen: Labels und Zuständige der Vorlage, milestone (Nummer), type
+///   (Name) und issue_field_values im selben POST …/issues. GitHub übernimmt
+///   Typ und Meilenstein nur mit Push-Rechten und schweigt sonst; Dropped liest
+///   die Antwort und nennt, was fehlt. Projekte der Vorlage nimmt Atlas danach
+///   über GraphQL auf (Internals.GitHubProjects).</remarks>
+unit Atlas.IDE.Tracker.Issues.NewIssueGitHub;
 
 interface
 
@@ -33,6 +34,7 @@ type
     Templates: Boolean;
     /// <summary>Dateien aus .github/ISSUE_TEMPLATE der Arbeitskopie; leer = aus dem Repository laden.</summary>
     LocalFiles: TArray<TAtlasIssueFormFile>;
+    /// <summary>Anfrage mit oder ohne Vorlagen; ALocalFiles: Vorlagen aus der Arbeitskopie.</summary>
     class function Create(ATemplates: Boolean; const ALocalFiles: TArray<TAtlasIssueFormFile>):
       TAtlasGitHubMetaRequest; static;
   end;
@@ -57,6 +59,7 @@ type
     class function ParseListing(const AText: string): TArray<string>; static;
     /// <summary>Inhalt einer Datei von …/contents (base64, UTF-8); False ohne.</summary>
     class function ParseContent(const AText: string; out AContent: string): Boolean; static;
+    /// <summary>Adresse der offenen Meilensteine; '' ohne Repository.</summary>
     class function MilestonesUrl(const ATarget: TAtlasTrackerTarget): string; static;
     /// <summary>Offene Meilensteine (number, title); False bei ungültigem JSON.</summary>
     class function ParseMilestones(const AText: string; out AMilestones: TArray<TAtlasGitHubMilestone>): Boolean;

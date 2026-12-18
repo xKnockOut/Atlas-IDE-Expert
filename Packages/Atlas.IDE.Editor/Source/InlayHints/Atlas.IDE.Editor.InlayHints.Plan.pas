@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.InlayHints.Plan;
-
-// Entscheidungen der Inlay-Hints im Editor (#401), ohne VCL und Open Tools API.
-// Atlas.IDE.Editor.InlayHints.Hosting.Editor liest Editor, Einstellungen und Zeitgeber und zeichnet mit GDI; was
-// gezeichnet wird, steht hier:
-//   - TAtlasInlayPlan: welche Dateien Marken bekommen, wann neu geholt wird (Tipp-Pause, Wartezeit nach einem
-//     Fehler, Code sichtbar), welche Zeilen sichtbar sind, die Marken einer Zeile aus dem Speicher und welche Arten
-//     davon bleiben (Einstellungen, Ausblenden am Element #628), ob die Zeile im Editor der im Speicher entspricht,
-//     Spalte hinter dem Zeilenende, Schriftgröße der Pillen.
-//   - TAtlasInlayPillHits: gezeichnete klickbare Marken (Blockende #620, „braucht kein Self“ #686) und welche unter
-//     einem Linksklick liegt.
+﻿/// <summary>Entscheidungen der Inlay-Hints im Editor, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Entscheidungen der Inlay-Hints im Editor (#401), ohne VCL und Open Tools API.
+/// Atlas.IDE.Editor.InlayHints.Hosting.Editor liest Editor, Einstellungen und Zeitgeber und zeichnet mit GDI; was
+/// gezeichnet wird, steht hier:
+///   - TAtlasInlayPlan: welche Dateien Marken bekommen, wann neu geholt wird (Tipp-Pause, Wartezeit nach einem
+///     Fehler, Code sichtbar), welche Zeilen sichtbar sind, die Marken einer Zeile aus dem Speicher und welche Arten
+///     davon bleiben (Einstellungen, Ausblenden am Element #628), ob die Zeile im Editor der im Speicher entspricht,
+///     Spalte hinter dem Zeilenende, Schriftgröße der Pillen.
+///   - TAtlasInlayPillHits: gezeichnete klickbare Marken (Blockende #620, „braucht kein Self“ #686) und welche unter
+///     einem Linksklick liegt.</remarks>
+unit Atlas.IDE.Editor.InlayHints.Plan;
 
 {$SCOPEDENUMS ON}
 
@@ -72,7 +73,9 @@ type
   public
     /// <summary>Fläche merken; eine ältere derselben Art in derselben Zeile ersetzt sie.</summary>
     procedure Remember(const AHit: TAtlasInlayPillHit);
+    /// <summary>Vergisst alle gemerkten Flächen.</summary>
     procedure Clear;
+    /// <summary>Zahl der gemerkten Flächen.</summary>
     function Count: Integer;
     /// <summary>Gemerkte Fläche unter APoint in AFileName bei oberster Zeile ATopRow, die AShown noch gelten lässt.
     /// </summary>

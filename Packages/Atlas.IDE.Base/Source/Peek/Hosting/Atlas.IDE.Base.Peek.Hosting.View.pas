@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Base.Peek.Hosting.View;
-
-// Fenster für Definition und Referenzen einblenden (#505), nur VCL:
-// - Nimmt dem Editor nie den Fokus (TAtlasPopupWindow, #410); Tasten kommen
-//   über den Tastatur-Hook aus Atlas.IDE.Base.Peek.Hosting.Commands.
-// - Kopfzeile mit Titel und Tastenhinweis, bei mehreren Zielen links eine
-//   Liste (Datei:Zeile, darunter der Auszug), rechts der Ausschnitt mit
-//   Zeilennummern, Syntaxfarben, Editorschrift und Zoom (#445); die Zeilen
-//   zeichnet TAtlasPeekPainter, gemeinsam mit dem Gegenstück (#2564).
-// - Klick in die Liste wählt, Doppelklick öffnet (OnOpen).
+﻿/// <summary>Fenster für Definition und Referenzen einblenden: Kopfzeile, Liste der Fundstellen und Code.</summary>
+/// <remarks>
+/// Fenster für Definition und Referenzen einblenden (#505), nur VCL:
+/// - Nimmt dem Editor nie den Fokus (TAtlasPopupWindow, #410); Tasten kommen
+///   über den Tastatur-Hook aus Atlas.IDE.Base.Peek.Hosting.Commands.
+/// - Kopfzeile mit Titel und Tastenhinweis, bei mehreren Zielen links eine
+///   Liste (Datei:Zeile, darunter der Auszug), rechts der Ausschnitt mit
+///   Zeilennummern, Syntaxfarben, Editorschrift und Zoom (#445); die Zeilen
+///   zeichnet TAtlasPeekPainter, gemeinsam mit dem Gegenstück (#2564).
+/// - Klick in die Liste wählt, Doppelklick öffnet (OnOpen).</remarks>
+unit Atlas.IDE.Base.Peek.Hosting.View;
 
 interface
 
@@ -30,15 +31,25 @@ type
     FTokens: TArray<TAtlasTokens>;
     FTokensOf: Integer;
     FOnOpen: TNotifyEvent;
+    /// <summary>Höhe einer Codezeile.</summary>
     function RowHeight: Integer;
+    /// <summary>Höhe der Kopfzeile.</summary>
     function HeaderHeight: Integer;
+    /// <summary>Breite der Liste der Fundstellen; 0 bei nur einer Fundstelle.</summary>
     function ListWidth: Integer;
+    /// <summary>Höhe eines Eintrags der Liste: zwei Textzeilen.</summary>
     function EntryHeight: Integer;
+    /// <summary>Fläche des Codes rechts neben der Liste.</summary>
     function CodeRect: TRect;
+    /// <summary>Setzt die Zahl der Zeilen einer Seite nach der Höhe der Codefläche.</summary>
     procedure UpdatePage;
+    /// <summary>Färbt die Zeilen der gewählten Fundstelle ein, falls noch nicht geschehen.</summary>
     procedure PrepareTokens;
+    /// <summary>Zeichnet die Kopfzeile mit Titel und Tastenhinweis.</summary>
     procedure PaintHeader;
+    /// <summary>Zeichnet die Liste der Fundstellen; bei nur einer nichts.</summary>
     procedure PaintList;
+    /// <summary>Zeichnet die Codezeilen der gewählten Fundstelle.</summary>
     procedure PaintCode;
   protected
     procedure Paint; override;
@@ -58,6 +69,7 @@ type
     procedure ViewChanged;
     /// <summary>Eintrag der Liste an der Stelle (Client); -1 außerhalb.</summary>
     function EntryAt(const APoint: TPoint): Integer;
+    /// <summary>Gezeigte Ansicht.</summary>
     property View: TAtlasPeekView read FView;
     /// <summary>Doppelklick in Liste oder Ausschnitt: die gewählte Stelle öffnen.</summary>
     property OnOpen: TNotifyEvent read FOnOpen write FOnOpen;

@@ -1,20 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssuesStatus;
-
-// Anzeigen von „Meine Issues“ außerhalb der Kachel (aus
-// Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
-// - Zustand und Zeit im Zusatzfeld (#2124) über SyncTime mit dem Zustand aus
-//   der Liste.
-// - Statusfeld (#591): Zeile atlas.issue „Issue: ATL-123 Titel“ (Klick beendet
-//   das Issue nach Rückfrage), darunter die Checkliste (#1273,
-//   issues.checklistStatus) und „Anhängen …“ (#1276).
-// - Commit-Präfix (issues.commitPattern), solange ein Issue aktuell ist: im
-//   Commit-Dialog der IDE (das Nachrichtenfeld wird einmal je Dialog vorne
-//   ergänzt) und über den Git-Hook prepare-commit-msg
-//   (Atlas.IDE.Tracker.Issues.CommitHook).
-// - Begonnenes Issue für KI-Assistenten (#2051) in <gitdir>/atlas-current-issue.json
-//   (Atlas.IDE.Tracker.Issues.CurrentIssue).
-// - Titel der Kachel (TAtlasIdeIssuesTitle): „Meine Issues · Projekt“, mit
-//   Punkt bei neuen Änderungen (#1271).
+﻿/// <summary>Anzeigen von „Meine Issues“ außerhalb der Kachel: Statusfeld, Checkliste, Anhängen,
+/// Commit-Präfix.</summary>
+/// <remarks>
+/// Anzeigen von „Meine Issues“ außerhalb der Kachel (aus
+/// Atlas.IDE.Tracker.Issues.IdeMyIssues gelöst, #1455):
+/// - Zustand und Zeit im Zusatzfeld (#2124) über SyncTime mit dem Zustand aus
+///   der Liste.
+/// - Statusfeld (#591): Zeile atlas.issue „Issue: ATL-123 Titel“ (Klick beendet
+///   das Issue nach Rückfrage), darunter die Checkliste (#1273,
+///   issues.checklistStatus) und „Anhängen …“ (#1276).
+/// - Commit-Präfix (issues.commitPattern), solange ein Issue aktuell ist: im
+///   Commit-Dialog der IDE (das Nachrichtenfeld wird einmal je Dialog vorne
+///   ergänzt) und über den Git-Hook prepare-commit-msg
+///   (Atlas.IDE.Tracker.Issues.CommitHook).
+/// - Begonnenes Issue für KI-Assistenten (#2051) in &lt;gitdir&gt;/atlas-current-issue.json
+///   (Atlas.IDE.Tracker.Issues.CurrentIssue).
+/// - Titel der Kachel (TAtlasIdeIssuesTitle): „Meine Issues · Projekt“, mit
+///   Punkt bei neuen Änderungen (#1271).</remarks>
+unit Atlas.IDE.Tracker.Issues.IssuesStatus;
 
 interface
 
@@ -54,18 +56,31 @@ type
     // Git-Ordner, in die diese Sitzung ein Präfix für den Hook geschrieben hat (Abschalten löscht es dort).
     FPrefixDirs: TList<string>;
     FCurrentIssue: TAtlasIdeCurrentIssue;
+    /// <summary>Kein aktives Issue: Felder entfernen, Zeit und Präfix leeren; außer beim Entladen auch die Präfixe im
+    /// Git-Ordner.</summary>
     procedure Inactive;
+    /// <summary>Feld für das Issue im Statusfeld anlegen.</summary>
     procedure EnsureLine;
+    /// <summary>Feld mit dem Fortschritt der Checkliste von AKey nachziehen.</summary>
     procedure UpdateChecklist(const AProject, AKey: string);
+    /// <summary>Feld der Checkliste entfernen.</summary>
     procedure RemoveChecklist;
+    /// <summary>Klick auf das Feld der Checkliste: Checkliste zeigen.</summary>
     procedure ChecklistClicked;
+    /// <summary>Feld „Anhängen“ für AKey nachziehen.</summary>
     procedure UpdateAttach(const AKey: string);
+    /// <summary>Feld „Anhängen“ entfernen.</summary>
     procedure RemoveAttach;
+    /// <summary>Takt: mit Präfix den Commit-Dialog füllen, seltener auch das Statusfeld nachziehen.</summary>
     procedure WatchTick;
+    /// <summary>Commit-Präfix in den Commit-Dialog einsetzen.</summary>
     procedure FillCommitDialog;
+    /// <summary>Commit-Präfix im Git-Ordner von AProject nachführen.</summary>
     procedure SyncPrefix(const AProject: string);
+    /// <summary>Commit-Präfixe in allen bekannten Git-Ordnern löschen.</summary>
     procedure ClearPrefixes;
   public
+    /// <summary>Anzeigen über Kontext und Dienste der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices;
       ACommands: TAtlasIdeIssueCommands);
     destructor Destroy; override;
@@ -87,6 +102,7 @@ type
     FText: string;
     FActive: Boolean;
   public
+    /// <summary>Titel über Kontext und Dienste der Sitzung.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext; AServices: TAtlasIdeIssuesServices);
     /// <summary>„Meine Issues · Projekt“, mit Punkt bei neuen Änderungen (#1271).</summary>
     function Text: string;

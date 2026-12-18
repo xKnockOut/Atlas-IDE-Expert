@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Editor.Refactoring.PromoteVariableAction;
-
-// Code-Aktionen „In Feld umwandeln“ und „In lokale Variable umwandeln“ (#668):
-// Der Server bietet sie als Client-Befehl atlas.promoteVariable mit URI,
-// Position und dem vorgeschlagenen Namen an. Atlas fragt den Namen ab, holt
-// das WorkspaceEdit (atlas.server.promoteVariable; ein vergebener Name kommt
-// als Fehler mit Grund zurück), zeigt die Vorschau mit den Warnungen (z. B.
-// zur Lebensdauer) und übernimmt erst nach Bestätigung als ein
-// Rückgängig-Schritt; der Ablauf liegt in TAtlasIdeNamedRefactoring.
-// Abschaltbar über refactoring.promoteVariable. Nur im Hauptthread.
+﻿/// <summary>Code-Aktionen „In Feld umwandeln“ und „In lokale Variable umwandeln“.</summary>
+/// <remarks>
+/// Code-Aktionen „In Feld umwandeln“ und „In lokale Variable umwandeln“ (#668):
+/// Der Server bietet sie als Client-Befehl atlas.promoteVariable mit URI,
+/// Position und dem vorgeschlagenen Namen an. Atlas fragt den Namen ab, holt
+/// das WorkspaceEdit (atlas.server.promoteVariable; ein vergebener Name kommt
+/// als Fehler mit Grund zurück), zeigt die Vorschau mit den Warnungen (z. B.
+/// zur Lebensdauer) und übernimmt erst nach Bestätigung als ein
+/// Rückgängig-Schritt; der Ablauf liegt in TAtlasIdeNamedRefactoring.
+/// Abschaltbar über refactoring.promoteVariable. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.PromoteVariableAction;
 
 interface
 

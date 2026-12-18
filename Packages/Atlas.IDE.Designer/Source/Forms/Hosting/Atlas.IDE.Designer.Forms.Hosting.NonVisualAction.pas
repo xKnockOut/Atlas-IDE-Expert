@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.NonVisualAction;
-
-// Aktion der IDE hinter Strg+H im Formular-Designer (nicht sichtbare Komponenten ein- und ausblenden) für den Knopf
-// der Designer-Leiste (Atlas.IDE.Designer.Forms.Hosting.Bar): finden, Zustand lesen, auslösen. Die Aktionsliste der
-// IDE hat Tausende Einträge, der Takt der Leiste fragt fünfmal je Sekunde; der Index der Aktion wird deshalb gemerkt.
-// Auslösen läuft über TAtlasGuard.RunIde: Die IDE blendet dabei in allen offenen Designern um, und diese Zeit
-// gehört im Diagnosebericht nicht der Designer-Leiste.
-// Den Zustand liest State nur nach einer Meldung des Designers, nach dem eigenen Auslösen oder spätestens nach
-// cFullMs neu (Update der IDE-Aktion bei großen Formularen, #3504); ein Umschalten über Strg+H zeigt der Knopf
-// damit spätestens nach einer Sekunde.
-// Nur im Hauptthread.
+﻿/// <summary>Aktion der IDE hinter Strg+H im Formular-Designer für den Knopf der Designer-Leiste.</summary>
+/// <remarks>
+/// Aktion der IDE hinter Strg+H im Formular-Designer (nicht sichtbare Komponenten ein- und ausblenden) für den Knopf
+/// der Designer-Leiste (Atlas.IDE.Designer.Forms.Hosting.Bar): finden, Zustand lesen, auslösen. Die Aktionsliste der
+/// IDE hat Tausende Einträge, der Takt der Leiste fragt fünfmal je Sekunde; der Index der Aktion wird deshalb gemerkt.
+/// Auslösen läuft über TAtlasGuard.RunIde: Die IDE blendet dabei in allen offenen Designern um, und diese Zeit
+/// gehört im Diagnosebericht nicht der Designer-Leiste.
+/// Den Zustand liest State nur nach einer Meldung des Designers, nach dem eigenen Auslösen oder spätestens nach
+/// cFullMs neu (Update der IDE-Aktion bei großen Formularen, #3504); ein Umschalten über Strg+H zeigt der Knopf
+/// damit spätestens nach einer Sekunde.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.NonVisualAction;
 
 interface
 
@@ -29,8 +30,10 @@ type
     FHas: Boolean;
     FEnabled: Boolean;
     FPressed: Boolean;
+    /// <summary>Aktion der IDE; nil, wenn es sie nicht gibt.</summary>
     function Find: TContainedAction;
   public
+    /// <summary>Legt die Suche ohne gemerkte Aktion an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>False, wenn die IDE die Aktion nicht hat. Sonst nach Update der Aktion AEnabled und APressed

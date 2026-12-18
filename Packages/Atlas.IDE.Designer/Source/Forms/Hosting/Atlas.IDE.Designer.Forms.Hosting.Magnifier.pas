@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Magnifier;
-
-// Lupe für den Designer (#743, designer.magnifier) in der IDE:
-// - Eigener Knopf in der Designer-Leiste: Symbol öffnet und schließt die
-//   Lupe (TAtlasMagnifierWindow), Pfeil = Menü (auch Kontextmenü der Lupe)
-//   mit Einfrieren, Stufe, Raster, Kanten und Kopieren.
-// - Taste designer.magnifier.key (Vorgabe Strg+Alt+L), solange ein Designer
-//   gezeigt wird: öffnet die Lupe, bei offener Lupe friert sie den Ausschnitt
-//   ein bzw. lässt ihn wieder der Maus folgen. Eingefroren verschieben die
-//   Pfeiltasten im Designer den Ausschnitt um ein Pixel.
-// - Ein eigener Takt (30 ms) holt den Ausschnitt nur, wenn sich die Maus
-//   bewegt hat oder seit dem letzten Mal 300 ms vergangen sind (Designer
-//   geändert). Über der Lupe selbst bleibt das letzte Bild stehen.
-// - Kopfzeile: Koordinaten in DFM-Pixeln des Formulars (Bildschirmpixel über
-//   CurrentPPI und PixelsPerInch des Formulars, TAtlasToolLogic.Magnifier.ToDesign) und
-//   relativ zum Elternelement der Komponente darunter. Fußzeile: Farbe als
-//   Hex, Systemfarben und VCL-Name, Name der Komponente.
-// Nur im Hauptthread.
+﻿/// <summary>Lupe für den Designer in der IDE.</summary>
+/// <remarks>
+/// Lupe für den Designer (#743, designer.magnifier) in der IDE:
+/// - Eigener Knopf in der Designer-Leiste: Symbol öffnet und schließt die
+///   Lupe (TAtlasMagnifierWindow), Pfeil = Menü (auch Kontextmenü der Lupe)
+///   mit Einfrieren, Stufe, Raster, Kanten und Kopieren.
+/// - Taste designer.magnifier.key (Vorgabe Strg+Alt+L), solange ein Designer
+///   gezeigt wird: öffnet die Lupe, bei offener Lupe friert sie den Ausschnitt
+///   ein bzw. lässt ihn wieder der Maus folgen. Eingefroren verschieben die
+///   Pfeiltasten im Designer den Ausschnitt um ein Pixel.
+/// - Ein eigener Takt (30 ms) holt den Ausschnitt nur, wenn sich die Maus
+///   bewegt hat oder seit dem letzten Mal 300 ms vergangen sind (Designer
+///   geändert). Über der Lupe selbst bleibt das letzte Bild stehen.
+/// - Kopfzeile: Koordinaten in DFM-Pixeln des Formulars (Bildschirmpixel über
+///   CurrentPPI und PixelsPerInch des Formulars, TAtlasToolLogic.Magnifier.ToDesign) und
+///   relativ zum Elternelement der Komponente darunter. Fußzeile: Farbe als
+///   Hex, Systemfarben und VCL-Name, Name der Komponente.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Magnifier;
 
 interface
 
@@ -67,27 +68,42 @@ type
     FLastCapture: UInt64;
     FCoordinates: string;
     FColorText: string;
+    /// <summary>Legt das Fenster der Lupe an, wenn es fehlt.</summary>
     procedure EnsureWindow;
+    /// <summary>Öffnet die Lupe über dem aktuellen Formular; False, wenn das nicht geht.</summary>
     function Open: Boolean;
     /// <summary>Ausschnitt holen, wenn sich die Maus bewegt hat, AForce gilt oder
     /// TAtlasMagnifier.cRefreshMs vergangen ist.</summary>
     procedure UpdateView(AForce: Boolean);
+    /// <summary>Takt: aktualisiert die Ansicht geschützt.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Kopf- und Fußzeile: Stufe, Koordinaten, Steuerelement und Farbe unter der Maus.</summary>
     procedure Describe;
+    /// <summary>Koordinaten der Maus in Pixeln der DFM; AControl: Steuerelement darunter.</summary>
     function CoordinatesOf(ARoot: TWinControl; out AControl: TControl): string;
+    /// <summary>Text der Farbe ARgb mit Namen; leer ohne.</summary>
     function ColorTextOf(ARgb: Cardinal): string;
+    /// <summary>Kanten der Steuerelemente im Ausschnitt.</summary>
     function EdgeLines: TArray<TAtlasMagnifierLine>;
+    /// <summary>Hängt die Kanten von AControl an ALines an; ASelected: markiert.</summary>
     procedure AddEdges(var ALines: TArray<TAtlasMagnifierLine>; AControl: TControl; ASelected: Boolean);
+    /// <summary>Baut das Kontextmenü auf.</summary>
     procedure BuildMenu;
+    /// <summary>Eintrag ACaption mit ATag im Kontextmenü.</summary>
     procedure AddEntry(const ACaption: string; ATag: Integer; AChecked: Boolean);
+    /// <summary>Öffnet das Kontextmenü neu aufgebaut.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>Klick im Kontextmenü: führt den Befehl geschützt aus.</summary>
     procedure MenuClick(Sender: TObject);
+    /// <summary>Kopiert AText in die Zwischenablage.</summary>
     procedure CopyText(const AText: string);
+    /// <summary>Setzt die Stufe AZoom und zeichnet neu.</summary>
     procedure SetZoom(AZoom: Integer);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
     constructor Create(const AOnMessage: TProc<string>);
     destructor Destroy; override;
+    /// <summary>Ist die Lupe eingeschaltet?</summary>
     class function Available(const ASettings: TAtlasPluginSettings): Boolean; static;
     /// <summary>Knopf der Designer-Leiste: gedrückt, solange die Lupe offen ist.</summary>
     function Button: TAtlasDesignerButton;
@@ -97,12 +113,16 @@ type
     procedure KeyPressed;
     /// <summary>Eingefroren: Ausschnitt um ADX, ADY Pixel verschieben.</summary>
     procedure Nudge(ADX, ADY: Integer);
+    /// <summary>Öffnet das Kontextmenü an APoint.</summary>
     procedure Popup(const APoint: TPoint);
     /// <summary>Takt der Leiste: Tasten an- und abmelden.</summary>
     procedure Tick;
+    /// <summary>Schließt die Lupe.</summary>
     procedure Hide;
     procedure ApplyTheme; override;
+    /// <summary>Ist die Lupe zu sehen?</summary>
     function Shown: Boolean;
+    /// <summary>Ist die Ansicht eingefroren?</summary>
     property Frozen: Boolean read FState.Frozen;
   end;
 

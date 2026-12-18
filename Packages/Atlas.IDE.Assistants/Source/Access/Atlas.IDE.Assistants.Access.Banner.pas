@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Assistants.Access.Banner;
-
-// Anzeige „KI-Assistent aktiv“ im Atlas-Statusfeld (#1906, assistants.banner):
-// Zusatzfeld mit dem, was TAtlasAssistantsActivity.View gerade sagt (Build
-// läuft, Datei geändert, Pause). Ein Klick schaltet die Pause für
-// KI-Assistenten um; die Eingänge lehnen dann neue Aufträge mit Grund ab.
-// Ein Rechtsklick öffnet das Fenster „Atlas-KI-Protokoll“ (#2049).
-// Das Feld wird alle cTickMs nachgeführt (eine angewendete Änderung
-// verschwindet nach einer Minute) und nur neu gesetzt, wenn sich etwas
-// geändert hat. Destroy entfernt das Feld, damit Base keinen Klick des Moduls
-// mehr hält (Regel 3).
+﻿/// <summary>Anzeige „KI-Assistent aktiv“ im Atlas-Statusfeld: Klick schaltet die Pause für KI-Assistenten um,
+/// Rechtsklick öffnet das Protokoll.</summary>
+/// <remarks>
+/// Anzeige „KI-Assistent aktiv“ im Atlas-Statusfeld (#1906, assistants.banner):
+/// Zusatzfeld mit dem, was TAtlasAssistantsActivity.View gerade sagt (Build
+/// läuft, Datei geändert, Pause). Ein Klick schaltet die Pause für
+/// KI-Assistenten um; die Eingänge lehnen dann neue Aufträge mit Grund ab.
+/// Ein Rechtsklick öffnet das Fenster „Atlas-KI-Protokoll“ (#2049).
+/// Das Feld wird alle cTickMs nachgeführt (eine angewendete Änderung
+/// verschwindet nach einer Minute) und nur neu gesetzt, wenn sich etwas
+/// geändert hat. Destroy entfernt das Feld, damit Base keinen Klick des Moduls
+/// mehr hält (Regel 3).</remarks>
+unit Atlas.IDE.Assistants.Access.Banner;
 
 interface
 
@@ -29,7 +31,9 @@ type
     FOnToggle: TProc;
     FOnLog: TProc;
     FStatusItem: TAtlasAccessStatusItem;
+    /// <summary>Klick auf das Feld: Pause für KI-Assistenten umschalten und das Feld neu zeichnen.</summary>
     procedure Clicked(APoint: TPoint);
+    /// <summary>Rechtsklick auf das Feld: Fenster „Atlas-KI-Protokoll“ öffnen.</summary>
     procedure ContextClicked(APoint: TPoint);
   public
     /// <summary>AActivity gehört der Composition und lebt länger als die Anzeige; AOnToggle schaltet die Pause um

@@ -61,11 +61,11 @@ type
     procedure Cancel;
     /// <inheritdoc/>
     function Active: Boolean;
-    /// <summary>Art des laufenden Schritts.</summary>
+    /// <inheritdoc/>
     property Mode: TAtlasReturnMode read FMode;
     /// <summary>Phase des Ablaufs (ruht, läuft, wertet aus).</summary>
     property Phase: TAtlasReturnPhase read FPhase;
-    /// <summary>Halt, an dem der Ablauf begann.</summary>
+    /// <inheritdoc/>
     property Origin: TAtlasReturnStop read FOrigin;
     /// <inheritdoc/>
     property Current: TAtlasReturnWatch read FCurrent;

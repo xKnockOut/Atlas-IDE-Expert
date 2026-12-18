@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Hover.Hosting.ProbeValue;
-
-// Wert des Prüfpunkts hover.text für den Selbsttest (#3638): der Text, den der Hover-Tooltip zeigt. Zeilen getrennt
-// durch #10: Deklaration, Doku als Klartext, Wert im angehaltenen Debugger, dann die Befunde an der Stelle als
-// „Regel: Meldung“ (Fehler zuerst wie im Tooltip). Ohne VCL; der Tooltip meldet beim Zeigen, Auffrischen und
-// Schließen über Show und Hide, die Kompositionswurzel des Moduls setzt den Meldeweg (Publish).
+﻿/// <summary>Wert des Prüfpunkts hover.text für den Selbsttest: der Text, den der Hover-Tooltip zeigt.</summary>
+/// <remarks>
+/// Wert des Prüfpunkts hover.text für den Selbsttest (#3638): der Text, den der Hover-Tooltip zeigt. Zeilen getrennt
+/// durch #10: Deklaration, Doku als Klartext, Wert im angehaltenen Debugger, dann die Befunde an der Stelle als
+/// „Regel: Meldung“ (Fehler zuerst wie im Tooltip). Ohne VCL; der Tooltip meldet beim Zeigen, Auffrischen und
+/// Schließen über Show und Hide, die Kompositionswurzel des Moduls setzt den Meldeweg (Publish).</remarks>
+unit Atlas.IDE.Editor.Hover.Hosting.ProbeValue;
 
 interface
 

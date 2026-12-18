@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.TestResultsView;
-
-// Vertrag der Kachel „Testergebnisse“ zwischen IDE und Oberfläche (#763, #1443):
-// was die Kachel auslöst (IAtlasTestResultsSource). Die Quelle setzt
-// Atlas.IDE.Tracker.Issues.IdeTestResults um, gezeichnet wird in
-// Atlas.IDE.Tracker.Issues.Hosting.TestResults.
+﻿/// <summary>Vertrag der Kachel „Testergebnisse“ zwischen IDE und Oberfläche: was die Kachel auslöst.</summary>
+/// <remarks>
+/// Vertrag der Kachel „Testergebnisse“ zwischen IDE und Oberfläche (#763, #1443):
+/// was die Kachel auslöst (IAtlasTestResultsSource). Die Quelle setzt
+/// Atlas.IDE.Tracker.Issues.IdeTestResults um, gezeichnet wird in
+/// Atlas.IDE.Tracker.Issues.Hosting.TestResults.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.TestResultsView;
 
 interface
 
@@ -13,6 +14,7 @@ uses
 
 type
   IAtlasTestResultsSource = interface(IAtlasShownSource)
+    /// <summary>Was die Kachel jetzt zeigt.</summary>
     ['{5B7E2C94-1D3A-4F68-9E05-C4A1B8D6F273}']
     function View: TAtlasTestResultsView;
     /// <summary>Zeile wählen (Projektdatei); die Liste zeigt danach deren Fehlschläge.</summary>
@@ -33,6 +35,7 @@ type
     procedure QueryNow(const ARow: TAtlasTestRow);
     /// <summary>„Zugang zum Build-Server hinterlegen …“.</summary>
     procedure Credentials(const ARow: TAtlasTestRow);
+    /// <summary>Testprojekt der Zeile ARow öffnen.</summary>
     procedure OpenProject(const ARow: TAtlasTestRow);
     /// <summary>Befehl für den Zugang eingeschaltet (Einstellung CiLogin).</summary>
     function CanEnterCredentials: Boolean;

@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.PopupState;
-
-// Vervollständigungs-Popup (#410), unterste Stufe: Typen, Zustand und gemessene Höhen. Die Klasse ist nach
-// Aufgaben in eine Kette geteilt, damit jede Stufe überschaubar bleibt:
-//   TAtlasCompletionPopupState (Zustand, Höhen) → TAtlasCompletionPopupLayout (Lage von Liste, Panel und
-//   Fenster, Panel-Schnittstelle) → TAtlasCompletionPopupPainter (Zeichnen, Tooltip) → TAtlasCompletionPopup
-//   (Atlas.IDE.Editor.Completion.Hosting.Popup: Maus, Anzeige der Liste, Barrierefreiheit).
-// Aufrufer verwenden nur TAtlasCompletionPopup; Beschreibung des Aussehens dort.
+﻿/// <summary>Vervollständigungs-Popup, unterste Stufe: Typen, Zustand und gemessene Höhen.</summary>
+/// <remarks>
+/// Vervollständigungs-Popup (#410), unterste Stufe: Typen, Zustand und gemessene Höhen. Die Klasse ist nach
+/// Aufgaben in eine Kette geteilt, damit jede Stufe überschaubar bleibt:
+///   TAtlasCompletionPopupState (Zustand, Höhen) → TAtlasCompletionPopupLayout (Lage von Liste, Panel und
+///   Fenster, Panel-Schnittstelle) → TAtlasCompletionPopupPainter (Zeichnen, Tooltip) → TAtlasCompletionPopup
+///   (Atlas.IDE.Editor.Completion.Hosting.Popup: Maus, Anzeige der Liste, Barrierefreiheit).
+/// Aufrufer verwenden nur TAtlasCompletionPopup; Beschreibung des Aussehens dort.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.PopupState;
 
 interface
 
@@ -114,6 +115,7 @@ type
     SelectionMarker: Boolean;
   end;
 
+  /// <summary>Unterste Stufe des Vervollständigungs-Popups: Zustand, Optionen und Maße.</summary>
   TAtlasCompletionPopupState = class(TAtlasPopupWindow)
   public const
     cDefaultVisibleRows = 9;
@@ -183,13 +185,21 @@ type
     // Gerade gezeichnete Zeile: gedämpft (#419, #476, #497) bzw. Aktion in Akzentfarbe (#444).
     FDimRow: Boolean;
     FActionRow: Boolean;
+    /// <summary>Andere Schrift: Maße neu messen.</summary>
     procedure CMFontChanged(var Message: TMessage); message CM_FONTCHANGED;
+    /// <summary>Verwirft die gemessenen Maße; EnsureMetrics misst neu.</summary>
     procedure InvalidateMetrics;
+    /// <summary>Misst Zeilen-, Chip- und Fußzeilenhöhe, wenn Schrift oder DPI sich geändert haben.</summary>
     procedure EnsureMetrics;
+    /// <summary>Innenabstand des Fensters in Pixeln.</summary>
     function Pad: Integer;
+    /// <summary>Höhe einer Zeile in Pixeln.</summary>
     function RowHeight: Integer;
+    /// <summary>Höhe der Fußzeile in Pixeln.</summary>
     function FooterHeight: Integer;
+    /// <summary>Breite, die rechts für die Scrollleiste frei bleibt.</summary>
     function ScrollReserve: Integer;
+    /// <summary>Zahl der gezeigten Zeilen: höchstens VisibleRows, nicht mehr als Einträge.</summary>
     function RowCount: Integer;
   public
     constructor Create(AOwner: TComponent); override;

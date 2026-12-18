@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.BoardFrame;
-
-// Inhalt des andockbaren Fensters „Atlas-Board“ (#1272), reine VCL ohne Open
-// Tools API (Anordnung: TAtlasBoardLayout, Zeichnen: TAtlasBoardPainter):
-//   [Board ▾] [Sprint ▾] [Nur meine|Alle] [Suchen …] [Aktualisieren]
-//   (Stand vom … bzw. Fehler, Verschieben …)
-//   OFFEN (3)        IN ARBEIT (2)      ZUR PRÜFUNG (1)    ERLEDIGT (4)
-//   ┃ATL-123   ⛔ 3/5 MB
-//   ┃Titel in zwei
-//   ┃Zeilen …
-// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kürzel, Priorität als
-// Farbbalken links, Fortschritt der Checkliste (#1273), Schloss bei offenem
-// „hängt ab von“ (#1279), Rahmen in Akzentfarbe beim aktuellen Issue (#765).
-// Schmaler als 360 px: Spalten untereinander als einklappbare Gruppen (Klick
-// auf die Kopfzeile). Hat das Board Swimlanes (TAtlasBoardLanes), steht breit
-// links eine Spalte mit einer Zeile je Wert (z. B. je Zuständigem), die Karten
-// in den Zellen darunter; Klick auf den Namen klappt die Zeile, die eigene
-// Zeile ist links in Akzentfarbe markiert. Ziehen in eine andere Zeile ändert
-// nur die Spalte. Ziehen einer Karte in eine andere Spalte meldet
-// Events.Move; die IDE-Schicht fragt nach, schreibt und ruft danach MoveCard
-// (sofort sichtbar) bzw. RevertMove (springt zurück); Spalten, die der
-// Workflow des Trackers sicher ausschließt (TAtlasBoardTransitions), werden
-// beim Ziehen nicht hervorgehoben. Klick meldet Events.Open,
-// Doppelklick Events.Start, Rechtsklick zeigt das Kontextmenü (Beginnen, Prüfen …,
-// Vorschau, Im Browser öffnen, Kennung kopieren, Mir zuweisen). Mit
-// CanDrag = False (ohne Netz) lässt sich nichts ziehen. Filter „Nur meine“
-// und Suche wirken lokal. Netz, Zwischenspeicher und Schreiben liegen in der
-// IDE-Schicht. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
-// Frames eine Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des andockbaren Fensters „Atlas-Board“, reine VCL ohne Open Tools API.</summary>
+/// <remarks>
+/// Inhalt des andockbaren Fensters „Atlas-Board“ (#1272), reine VCL ohne Open
+/// Tools API (Anordnung: TAtlasBoardLayout, Zeichnen: TAtlasBoardPainter):
+///   [Board ▾] [Sprint ▾] [Nur meine|Alle] [Suchen …] [Aktualisieren]
+///   (Stand vom … bzw. Fehler, Verschieben …)
+///   OFFEN (3)        IN ARBEIT (2)      ZUR PRÜFUNG (1)    ERLEDIGT (4)
+///   ┃ATL-123   ⛔ 3/5 MB
+///   ┃Titel in zwei
+///   ┃Zeilen …
+/// Karte: Kennung, Titel (zwei Zeilen), Zuständig als Kürzel, Priorität als
+/// Farbbalken links, Fortschritt der Checkliste (#1273), Schloss bei offenem
+/// „hängt ab von“ (#1279), Rahmen in Akzentfarbe beim aktuellen Issue (#765).
+/// Schmaler als 360 px: Spalten untereinander als einklappbare Gruppen (Klick
+/// auf die Kopfzeile). Hat das Board Swimlanes (TAtlasBoardLanes), steht breit
+/// links eine Spalte mit einer Zeile je Wert (z. B. je Zuständigem), die Karten
+/// in den Zellen darunter; Klick auf den Namen klappt die Zeile, die eigene
+/// Zeile ist links in Akzentfarbe markiert. Ziehen in eine andere Zeile ändert
+/// nur die Spalte. Ziehen einer Karte in eine andere Spalte meldet
+/// Events.Move; die IDE-Schicht fragt nach, schreibt und ruft danach MoveCard
+/// (sofort sichtbar) bzw. RevertMove (springt zurück); Spalten, die der
+/// Workflow des Trackers sicher ausschließt (TAtlasBoardTransitions), werden
+/// beim Ziehen nicht hervorgehoben. Klick meldet Events.Open,
+/// Doppelklick Events.Start, Rechtsklick zeigt das Kontextmenü (Beginnen, Prüfen …,
+/// Vorschau, Im Browser öffnen, Kennung kopieren, Mir zuweisen). Mit
+/// CanDrag = False (ohne Netz) lässt sich nichts ziehen. Filter „Nur meine“
+/// und Suche wirken lokal. Netz, Zwischenspeicher und Schreiben liegen in der
+/// IDE-Schicht. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete
+/// Frames eine Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.BoardFrame;
 
 interface
 
@@ -80,8 +81,11 @@ type
     FRules: IAtlasBoardRules;
     /// <summary>Die Spalte unter der gezogenen Karte nimmt sie an (Regeln des Trackers).</summary>
     FDropAllowed: Boolean;
+    /// <summary>Maße der Karten und Spalten für die aktuelle Schrift.</summary>
     function Metrics: TAtlasBoardMetrics;
+    /// <summary>Laufendes Ziehen abbrechen.</summary>
     procedure CancelDrag;
+    /// <summary>Maus verlässt das Board: gedrückte Karte vergessen, außer beim Ziehen.</summary>
     procedure CMMouseLeave(var AMessage: TMessage); message CM_MOUSELEAVE;
   protected
     procedure Paint; override;
@@ -96,15 +100,22 @@ type
     destructor Destroy; override;
     /// <summary>Neu anordnen für die Breite AWidth; setzt Width und Height auf den Inhalt.</summary>
     procedure Relayout(AWidth: Integer);
+    /// <summary>Stand ASnapshot mit den sichtbaren Karten AVisible zeigen.</summary>
     procedure SetData(const ASnapshot: TAtlasBoardSnapshot; const AVisible: TArray<Integer>);
+    /// <summary>Gezeigter Stand des Boards.</summary>
     property Snapshot: TAtlasBoardSnapshot read FSnapshot;
+    /// <summary>Anordnung der Spalten und Karten.</summary>
     property Layout: TAtlasBoardLayout read FLayout;
     /// <summary>Eingeklappte Spalten (nur schmal) und Swimlanes; Klick auf Kopfzeile bzw. Namen schaltet um.
     /// </summary>
     property Folds: TAtlasBoardFolds read FFolds;
+    /// <summary>Farben.</summary>
     property Colors: TAtlasColors read FColors write FColors;
+    /// <summary>Kennung des aktuellen Issues, hervorgehoben.</summary>
     property ActiveKey: string read FActiveKey write FActiveKey;
+    /// <summary>Dürfen Karten gezogen werden?</summary>
     property CanDrag: Boolean read FCanDrag write FCanDrag;
+    /// <summary>Ereignisse der Ansicht.</summary>
     property Events: TAtlasBoardViewEvents read FEvents write FEvents;
     /// <summary>Regeln für Ziehen und Ablegen; nil = nichts lässt sich verschieben.</summary>
     property Rules: IAtlasBoardRules read FRules write FRules;
@@ -136,14 +147,17 @@ type
     FFilling: Boolean;
     /// <summary>Leiste anpassen (#3546); zeigt die Auswahlen statt Fill, sobald gesetzt.</summary>
     FBars: TAtlasBarCustomizer;
+    /// <summary>Kennung AId des in ABox gewählten Eintrags aus AIds; False beim Füllen oder ohne Wahl.</summary>
     function Chosen(ABox: TComboBox; const AIds: TArray<string>; out AId: string): Boolean;
   public
+    /// <summary>Auswahl über die Klapplisten ABoards und ASprints.</summary>
     constructor Create(ABoards, ASprints: TComboBox);
     destructor Destroy; override;
     /// <summary>Klapplisten aus dem Stand füllen (brauchen ein Fenster).</summary>
     procedure Fill(const ASnapshot: TAtlasBoardSnapshot);
     /// <summary>Gewähltes Board; False beim Füllen oder ohne Auswahl.</summary>
     function ChosenBoard(out AId: string): Boolean;
+    /// <summary>Kennung AId des gewählten Sprints; False ohne.</summary>
     function ChosenSprint(out AId: string): Boolean;
   end;
 
@@ -159,9 +173,11 @@ type
     /// <summary>Eintrag des Menüs (Tag: TBoardMenu).</summary>
     procedure ItemClick(Sender: TObject);
   public
+    /// <summary>Menü zu Karten des Frames AFrame.</summary>
     constructor Create(AFrame: TAtlasBoardFrame);
     /// <summary>Menü zur Karte ACard an APoint (Bildschirmkoordinaten).</summary>
     procedure Popup(ACard: Integer; const APoint: TPoint);
+    /// <summary>Menü.</summary>
     property Menu: TPopupMenu read FMenu;
   end;
 
@@ -187,22 +203,28 @@ type
     procedure AddBody;
     /// <summary>Ereignisse der Zeichenfläche an die des Frames weiterreichen.</summary>
     function ViewEvents: TAtlasBoardViewEvents;
+    /// <summary>Ansicht mit den sichtbaren Karten nachführen.</summary>
     procedure UpdateView;
     /// <summary>Board, Sprint oder Suche geändert.</summary>
     procedure ChoiceChange(Sender: TObject);
     /// <summary>„Nur meine“, „Alle“ oder „Aktualisieren“.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Größe geändert: neu anordnen.</summary>
     procedure ScrollResize(Sender: TObject);
+    /// <summary>Fenster aus- oder eingeblendet; Verstecken gilt wie Schließen.</summary>
     procedure CMShowingChanged(var AMessage: TMessage); message CM_SHOWINGCHANGED;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <inheritdoc/>
     procedure SetSnapshot(const ASnapshot: TAtlasBoardSnapshot; const AStatus: string);
     /// <inheritdoc/>
     procedure ShowNotice(const AText: string);
+    /// <inheritdoc/>
     procedure SetStatus(const AText: string);
+    /// <inheritdoc/>
     procedure SetLoading(AValue: Boolean);
     /// <inheritdoc/>
     function MoveCard(ACard, AColumn: Integer): string;
@@ -216,20 +238,30 @@ type
     procedure SetOnlyMine(AValue: Boolean);
     /// <summary>Karten nach Filter und Suche.</summary>
     function VisibleCards: TArray<Integer>;
+    /// <summary>Gezeigter Text der Statuszeile.</summary>
     function StatusText: string;
+    /// <inheritdoc/>
     function Card(AIndex: Integer): TAtlasBoardCard;
     /// <inheritdoc/>
     function ColumnCaption(AColumn: Integer): string;
     { IAtlasBoardView }
+    /// <inheritdoc/>
     procedure SetRules(const ARules: IAtlasBoardRules);
+    /// <inheritdoc/>
     procedure SetEvents(const AEvents: TAtlasBoardFrameEvents);
+    /// <inheritdoc/>
     procedure UseIdeColors(AEnabled: Boolean);
+    /// <inheritdoc/>
     function GetSnapshot: TAtlasBoardSnapshot;
+    /// <inheritdoc/>
     function GetHasSnapshot: Boolean;
     /// <summary>Alle Karten ohne Regeln (vor SetRules).</summary>
     class function AllCards(const ASnapshot: TAtlasBoardSnapshot): TArray<Integer>; static;
+    /// <summary>Nur eigene Karten?</summary>
     property OnlyMine: Boolean read FBoard.OnlyMine;
+    /// <summary>Steuerelemente des Frames.</summary>
     property Parts: TAtlasBoardFrameParts read FParts;
+    /// <summary>Ereignisse des Frames.</summary>
     property Events: TAtlasBoardFrameEvents read FEvents write FEvents;
   end;
 

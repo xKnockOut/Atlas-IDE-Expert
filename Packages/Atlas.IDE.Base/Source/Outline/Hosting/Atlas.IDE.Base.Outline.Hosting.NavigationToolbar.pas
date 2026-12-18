@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.NavigationToolbar;
-
-// Navigationsleiste der IDE ausblenden (editor.breadcrumbsHideIdeToolbar):
-// Über dem Editor steht die IDE-eigene Leiste mit „Typ suchen“ und „Methode
-// suchen“. Die Open Tools API bietet keinen Zugang zu ihren Listen; füllen
-// kann Atlas sie nicht. Die Brotkrumenleiste (#590) ersetzt sie (Menü am
-// Unit-Glied, „›“ hinter Typen).
-// Netz, nicht der Regelweg: Ausgeblendet wird über die Option
-// „Navigationssymbolleiste anzeigen“ der IDE (TAtlasIdeNavigationOption).
-// Umhängen greift in das Editorfenster der IDE ein und läuft nur, wenn die
-// IDE diese Option nicht hat oder ablehnt.
-// - Gefunden wird das Steuerelement am Namen TEditorNavigationToolbar bzw.
-//   am Klassennamen (…NavigationToolbar…).
-// - Die IDE setzt Visible der Leiste bei jedem neuen Reiter wieder auf True.
-//   Deshalb kommt die Leiste in ein eigenes, 0 Pixel hohes Panel an ihrer
-//   Stelle; dieses Panel kennt die IDE nicht.
-// - Restore bzw. Apply mit AHide = False hängt die Leiste an ihren alten
-//   Platz zurück und gibt das Panel frei (Einstellung aus, Entladen).
-// - Nach jedem Umhängen legt Atlas die Fenster von Halter und Leiste sofort
-//   neu an. Sonst entstehen sie erst beim nächsten Zugriff, und den macht der
-//   Parser-Thread der IDE (er aktualisiert die Leiste): Die Fenster gehörten
-//   dann ihm, und jedes Popup unter dem IDE-Hauptfenster wartete auf diesen
-//   Thread, solange er selbst wartet. Die IDE hing beim Klick in den Editor
-//   oder aufs Statusfeld ohne Meldung.
-// Nur VCL, keine Open Tools API; nur im Hauptthread.
+﻿/// <summary>Navigationsleiste der IDE ausblenden, wenn die IDE keine Option dafür hat.</summary>
+/// <remarks>
+/// Navigationsleiste der IDE ausblenden (editor.breadcrumbsHideIdeToolbar):
+/// Über dem Editor steht die IDE-eigene Leiste mit „Typ suchen“ und „Methode
+/// suchen“. Die Open Tools API bietet keinen Zugang zu ihren Listen; füllen
+/// kann Atlas sie nicht. Die Brotkrumenleiste (#590) ersetzt sie (Menü am
+/// Unit-Glied, „›“ hinter Typen).
+/// Netz, nicht der Regelweg: Ausgeblendet wird über die Option
+/// „Navigationssymbolleiste anzeigen“ der IDE (TAtlasIdeNavigationOption).
+/// Umhängen greift in das Editorfenster der IDE ein und läuft nur, wenn die
+/// IDE diese Option nicht hat oder ablehnt.
+/// - Gefunden wird das Steuerelement am Namen TEditorNavigationToolbar bzw.
+///   am Klassennamen (…NavigationToolbar…).
+/// - Die IDE setzt Visible der Leiste bei jedem neuen Reiter wieder auf True.
+///   Deshalb kommt die Leiste in ein eigenes, 0 Pixel hohes Panel an ihrer
+///   Stelle; dieses Panel kennt die IDE nicht.
+/// - Restore bzw. Apply mit AHide = False hängt die Leiste an ihren alten
+///   Platz zurück und gibt das Panel frei (Einstellung aus, Entladen).
+/// - Nach jedem Umhängen legt Atlas die Fenster von Halter und Leiste sofort
+///   neu an. Sonst entstehen sie erst beim nächsten Zugriff, und den macht der
+///   Parser-Thread der IDE (er aktualisiert die Leiste): Die Fenster gehörten
+///   dann ihm, und jedes Popup unter dem IDE-Hauptfenster wartete auf diesen
+///   Thread, solange er selbst wartet. Die IDE hing beim Klick in den Editor
+///   oder aufs Statusfeld ohne Meldung.
+/// Nur VCL, keine Open Tools API; nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.NavigationToolbar;
 
 interface
 

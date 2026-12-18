@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Editor.Refactoring.AnonymousMethodAction;
-
-// Code-Aktion „In Methode umwandeln“ für anonyme Methoden (#680): Der Server
-// bietet sie als Client-Befehl atlas.anonymousMethod mit URI, Position und
-// dem vorgeschlagenen Namen an (HandleClick, CompareByName …). Atlas fragt
-// den Namen ab, holt das WorkspaceEdit (atlas.server.anonymousMethod; ein
-// vergebener Name kommt als Fehler mit Grund zurück), zeigt die Vorschau mit
-// der Erklärung der Form (Methodenname, Weiterleitung oder Felder) und den
-// Warnungen und übernimmt erst nach Bestätigung als ein Rückgängig-Schritt;
-// der Ablauf liegt in TAtlasIdeNamedRefactoring. „Als anonyme Methode
-// einbetten“ ist eine gewöhnliche Code-Aktion mit Vorschau. Abschaltbar über
-// refactoring.anonymousMethod. Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „In Methode umwandeln“ für anonyme Methoden: Namen abfragen und die Änderung
+/// übernehmen.</summary>
+/// <remarks>
+/// Code-Aktion „In Methode umwandeln“ für anonyme Methoden (#680): Der Server
+/// bietet sie als Client-Befehl atlas.anonymousMethod mit URI, Position und
+/// dem vorgeschlagenen Namen an (HandleClick, CompareByName …). Atlas fragt
+/// den Namen ab, holt das WorkspaceEdit (atlas.server.anonymousMethod; ein
+/// vergebener Name kommt als Fehler mit Grund zurück), zeigt die Vorschau mit
+/// der Erklärung der Form (Methodenname, Weiterleitung oder Felder) und den
+/// Warnungen und übernimmt erst nach Bestätigung als ein Rückgängig-Schritt;
+/// der Ablauf liegt in TAtlasIdeNamedRefactoring. „Als anonyme Methode
+/// einbetten“ ist eine gewöhnliche Code-Aktion mit Vorschau. Abschaltbar über
+/// refactoring.anonymousMethod. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.AnonymousMethodAction;
 
 interface
 

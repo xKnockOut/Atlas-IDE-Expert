@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.InlayHints.Contract;
-
-// Vertrag der Inlay-Hints (#401, #3093): Marken einer Zeile, ihre Arten und klickbaren Flächen, dazu die
-// Entscheidungen ohne Fenster (IAtlasInlayRules), den Speicher der Marken (IAtlasInlayHintStore) und die gemerkten
-// Klickflächen (IAtlasInlayPillHits). Das Zeichnen im Editor (Atlas.IDE.Editor.InlayHints.Hosting.Editor) kennt
-// nur diesen Vertrag; die Umsetzung (Atlas.IDE.Editor.InlayHints.Providers.Rules) setzt die Komposition ein.
+﻿/// <summary>Vertrag der Inlay-Hints: Marken einer Zeile, Arten, Klickflächen, Speicher und Entscheidungen.</summary>
+/// <remarks>
+/// Vertrag der Inlay-Hints (#401, #3093): Marken einer Zeile, ihre Arten und klickbaren Flächen, dazu die
+/// Entscheidungen ohne Fenster (IAtlasInlayRules), den Speicher der Marken (IAtlasInlayHintStore) und die gemerkten
+/// Klickflächen (IAtlasInlayPillHits). Das Zeichnen im Editor (Atlas.IDE.Editor.InlayHints.Hosting.Editor) kennt
+/// nur diesen Vertrag; die Umsetzung (Atlas.IDE.Editor.InlayHints.Providers.Rules) setzt die Komposition ein.</remarks>
+unit Atlas.IDE.Editor.InlayHints.Contract;
 
 interface
 
@@ -93,7 +94,9 @@ type
     ['{327701D6-5824-460C-A261-D4B05085FB3E}']
     /// <summary>Fläche merken; eine ältere derselben Art in derselben Zeile ersetzt sie.</summary>
     procedure Remember(const AHit: TAtlasInlayPillHit);
+    /// <summary>Vergisst alle gemerkten Flächen.</summary>
     procedure Clear;
+    /// <summary>Zahl der gemerkten Flächen.</summary>
     function Count: Integer;
     /// <summary>Gemerkte Fläche unter APoint in AFileName bei oberster Zeile ATopRow, die AShown noch gelten lässt.
     /// </summary>
@@ -103,13 +106,19 @@ type
 
   /// <summary>Speicher der Marken je Datei und Textstand (TAtlasInlayHintStore).</summary>
   IAtlasInlayHintStore = interface
+    /// <summary>Vergisst alle Dateien und Marken.</summary>
     ['{91808FF4-06BF-434B-8350-83992940E6C1}']
     procedure Clear;
+    /// <summary>Aktueller Text AText der Datei AFileName; ein anderer Text verwirft ihre Marken.</summary>
     procedure SetText(const AFileName, AText: string);
     /// <summary>Fehlen im Bereich AFirst bis ALast Zeilen? Dann der zu holende Bereich AFrom bis ATo.</summary>
     function Missing(const AFileName: string; AFirst, ALast: Integer; out AFrom, ATo: Integer): Boolean;
+    /// <summary>Übernimmt die Marken AHints des Servers für die Zeilen AFrom bis ATo zu AText; veraltet
+    /// verworfen.</summary>
     procedure Put(const AFileName, AText: string; AFrom, ATo: Integer; const AHints: TArray<TAtlasInlayHint>);
+    /// <summary>Steht in Zeile ALine die Marke einer Methode ohne Self? ACharacter: Ende des Methodenkopfs.</summary>
     function MethodOnLine(const AFileName: string; ALine: Integer; out ACharacter: Integer): Boolean;
+    /// <summary>Text der Zeile ALine im Speicher in AText; False ohne.</summary>
     function LineText(const AFileName: string; ALine: Integer; out AText: string): Boolean;
     /// <summary>Marken der Zeile ALine, ohne Einstellungen; False, wenn es keine gibt.</summary>
     function StoredLine(const AFileName: string; ALine: Integer; const ATexts: TAtlasInlayTexts;
@@ -140,7 +149,9 @@ type
     /// <summary>Gilt die gemerkte Fläche AHit noch?</summary>
     function HitStillShown(const AHit: TAtlasInlayPillHit; AEndOn, AMethodOn, AMethodStored: Boolean;
       AMethodCharacter: Integer): Boolean;
+    /// <summary>Neuer, leerer Speicher der Marken.</summary>
     function NewStore: IAtlasInlayHintStore;
+    /// <summary>Neue, leere Liste der Klickflächen.</summary>
     function NewHits: IAtlasInlayPillHits;
   end;
 

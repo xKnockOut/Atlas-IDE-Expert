@@ -1,49 +1,51 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.ShortcutTips;
-
-// Tastenkürzel-Tipps (#600) in der IDE. Wer eine Aktion, für die es ein
-// Kürzel gibt, per Maus aufruft, sieht kurz unten rechts im Editorfenster einen
-// Tipp mit dem Kürzel (TAtlasShortcutTipWindow).
-// Erkennen, wie ein Befehl aufgerufen wurde (vorher geprüft, siehe
-// docs/architektur/Plugin-Dienste.md):
-// - Aktionen der IDE und anderer Erweiterungen: Application.OnActionExecute
-//   über TApplicationEvents (mehrere Abonnenten möglich, ändert keine Aktion).
-//   Die VCL ruft es für jede TContainedAction, deren Aktionsliste sie nicht
-//   selbst ausführt – gleich, ob Hauptmenü, Kontextmenü, Werkzeugleiste oder
-//   Tastenkürzel sie auslöst. Per Tastatur heißt: Haupttaste und Umschalttasten
-//   eines Kürzels der Aktion sind in diesem Augenblick gedrückt bzw. waren die
-//   letzte Taste (TAtlasShortcutTips.cChordMs); sonst per Maus. Nur bei einer
-//   Eingabe des Benutzers in den letzten UserInputMs (GetLastInputInfo), damit
-//   Aufrufe der IDE aus dem Programm heraus nicht zählen. Kürzel und
-//   Beschriftung kommen von der Aktion selbst (auch Aktionen des
-//   Editor-Kontextmenüs, die nicht in INTAServices.ActionList stehen, z. B.
-//   „Klasse beim Cursor vervollständigen“), sonst aus dem Text hinter dem Tab
-//   im Hauptmenü bzw. in den Kontextmenüs des Editorfensters. Solche Kürzel
-//   merkt sich die Tabelle für die Tastatur (FLearned).
-// - Befehle von Atlas: Hauptmenü Atlas, Kontextmenü und Befehlspalette melden
-//   sich selbst (Invoked); die Palette meldet auch Aktionen der IDE, die sie
-//   ausführt, OnActionExecute zählt diese dann nicht doppelt.
-// - Tastatur: Application.OnMessage sieht jedes WM_KEYDOWN, bevor die IDE es
-//   verarbeitet, auch Kürzel, die eine Tastaturbelegung des Editors ausführt
-//   und die nie eine Aktion auslösen (z. B. Strg+Umschalt+C). Kürzel mit Strg,
-//   Alt oder F-Tasten werden über eine Tabelle Kürzel → Befehle (Aktionen der
-//   IDE mit Haupt- und Zweittasten, Kürzel mit zwei Schritten aus den
-//   Menübeschriftungen, Atlas-Tasten, die Atlas tatsächlich hält) gezählt; die
-//   Tabelle wird nach KeysMaxAgeMs, nach Package-Änderungen und nach
-//   geänderten Einstellungen neu gebaut. Jede Taste schließt einen offenen Tipp.
-// Zählung je Befehl in %LOCALAPPDATA%\Atlas\usage.json und Merker der Tipps
-// in %LOCALAPPDATA%\Atlas\shortcut-tips.json über die gemeinsame Zählung
-// TAtlasIdeCommandUsage (#757, nur lokal), gespeichert dort SaveDelayMs nach
-// der letzten Änderung und beim Entladen; die Tastenkürzel-Übersicht (#520)
-// und „Atlas entdecken“ (#757) lesen dieselbe Zählung. Mit tips.usageTracking
-// aus zählt sie nichts. Ohne shortcutTips.enabled beobachtet Atlas nichts
-// (außer CountAlways ist gesetzt: Karte „Atlas entdecken“ mit Zählung an).
-// Der Titel eines Tipps kommt aus tips.json, wenn es dort einen Tipp zum
-// Befehl gibt (dieselbe Tippquelle wie #757), sonst von der Aktion.
-// Kein Tipp während einer angehaltenen Debug-Sitzung, bei offenem modalem
-// Dialog und häufiger als alle 30 s; die Regeln stehen im Core.
-// Benachrichtigungszentrale (#601, Quelle shortcutTips): Jeder Tipp ist auch
-// ein Eintrag mit „Alle Kürzel“ und „Nicht mehr zeigen“; „nur sammeln“ zeigt
-// kein Fenster (der Tipp gilt trotzdem als gezeigt), „aus“ unterdrückt ihn.
+﻿/// <summary>Tastenkürzel-Tipps in der IDE: wer eine Aktion mit Kürzel per Maus aufruft, sieht kurz einen
+/// Tipp.</summary>
+/// <remarks>
+/// Tastenkürzel-Tipps (#600) in der IDE. Wer eine Aktion, für die es ein
+/// Kürzel gibt, per Maus aufruft, sieht kurz unten rechts im Editorfenster einen
+/// Tipp mit dem Kürzel (TAtlasShortcutTipWindow).
+/// Erkennen, wie ein Befehl aufgerufen wurde (vorher geprüft, siehe
+/// docs/architektur/Plugin-Dienste.md):
+/// - Aktionen der IDE und anderer Erweiterungen: Application.OnActionExecute
+///   über TApplicationEvents (mehrere Abonnenten möglich, ändert keine Aktion).
+///   Die VCL ruft es für jede TContainedAction, deren Aktionsliste sie nicht
+///   selbst ausführt – gleich, ob Hauptmenü, Kontextmenü, Werkzeugleiste oder
+///   Tastenkürzel sie auslöst. Per Tastatur heißt: Haupttaste und Umschalttasten
+///   eines Kürzels der Aktion sind in diesem Augenblick gedrückt bzw. waren die
+///   letzte Taste (TAtlasShortcutTips.cChordMs); sonst per Maus. Nur bei einer
+///   Eingabe des Benutzers in den letzten UserInputMs (GetLastInputInfo), damit
+///   Aufrufe der IDE aus dem Programm heraus nicht zählen. Kürzel und
+///   Beschriftung kommen von der Aktion selbst (auch Aktionen des
+///   Editor-Kontextmenüs, die nicht in INTAServices.ActionList stehen, z. B.
+///   „Klasse beim Cursor vervollständigen“), sonst aus dem Text hinter dem Tab
+///   im Hauptmenü bzw. in den Kontextmenüs des Editorfensters. Solche Kürzel
+///   merkt sich die Tabelle für die Tastatur (FLearned).
+/// - Befehle von Atlas: Hauptmenü Atlas, Kontextmenü und Befehlspalette melden
+///   sich selbst (Invoked); die Palette meldet auch Aktionen der IDE, die sie
+///   ausführt, OnActionExecute zählt diese dann nicht doppelt.
+/// - Tastatur: Application.OnMessage sieht jedes WM_KEYDOWN, bevor die IDE es
+///   verarbeitet, auch Kürzel, die eine Tastaturbelegung des Editors ausführt
+///   und die nie eine Aktion auslösen (z. B. Strg+Umschalt+C). Kürzel mit Strg,
+///   Alt oder F-Tasten werden über eine Tabelle Kürzel → Befehle (Aktionen der
+///   IDE mit Haupt- und Zweittasten, Kürzel mit zwei Schritten aus den
+///   Menübeschriftungen, Atlas-Tasten, die Atlas tatsächlich hält) gezählt; die
+///   Tabelle wird nach KeysMaxAgeMs, nach Package-Änderungen und nach
+///   geänderten Einstellungen neu gebaut. Jede Taste schließt einen offenen Tipp.
+/// Zählung je Befehl in %LOCALAPPDATA%\Atlas\usage.json und Merker der Tipps
+/// in %LOCALAPPDATA%\Atlas\shortcut-tips.json über die gemeinsame Zählung
+/// TAtlasIdeCommandUsage (#757, nur lokal), gespeichert dort SaveDelayMs nach
+/// der letzten Änderung und beim Entladen; die Tastenkürzel-Übersicht (#520)
+/// und „Atlas entdecken“ (#757) lesen dieselbe Zählung. Mit tips.usageTracking
+/// aus zählt sie nichts. Ohne shortcutTips.enabled beobachtet Atlas nichts
+/// (außer CountAlways ist gesetzt: Karte „Atlas entdecken“ mit Zählung an).
+/// Der Titel eines Tipps kommt aus tips.json, wenn es dort einen Tipp zum
+/// Befehl gibt (dieselbe Tippquelle wie #757), sonst von der Aktion.
+/// Kein Tipp während einer angehaltenen Debug-Sitzung, bei offenem modalem
+/// Dialog und häufiger als alle 30 s; die Regeln stehen im Core.
+/// Benachrichtigungszentrale (#601, Quelle shortcutTips): Jeder Tipp ist auch
+/// ein Eintrag mit „Alle Kürzel“ und „Nicht mehr zeigen“; „nur sammeln“ zeigt
+/// kein Fenster (der Tipp gilt trotzdem als gezeigt), „aus“ unterdrückt ihn.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.ShortcutTips;
 
 interface
 
@@ -73,15 +75,23 @@ type
     /// <summary>Befehl des gerade gezeigten Tipps.</summary>
     FTipId: string;
     FLastTipAt: TDateTime;
+    /// <summary>Nachrichten der Anwendung: ein Tastendruck schließt den Tipp und zählt die Befehle seines
+    /// Kürzels.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Aktion ausgeführt: zählt den Aufruf per Maus und prüft den Tipp; die Aktion läuft
+    /// unverändert.</summary>
     procedure AppActionExecute(Action: TBasicAction; var Handled: Boolean);
+    /// <summary>„Nicht mehr zeigen“ für den gezeigten Tipp.</summary>
     procedure NeverClick(Sender: TObject);
+    /// <summary>„Alle Tastenkürzel“: öffnet die Tastenkürzel-Übersicht.</summary>
     procedure AllKeysClick(Sender: TObject);
     /// <summary>„Nicht mehr zeigen“ für den Tipp zu AId (Fenster und Benachrichtigung).</summary>
     procedure SetNever(const AId: string);
     /// <summary>Aktionen des Eintrags in der Benachrichtigungszentrale (#601).</summary>
     class function TipActions(const AId: string): TArray<TAtlasNotificationAction>; static;
+    /// <summary>Merkt die Zählung als geändert; gespeichert wird gesammelt.</summary>
     procedure Changed;
+    /// <summary>Speichert die Zählung sofort.</summary>
     procedure Save;
     /// <summary>Aufrufe über die Tastatur zählen.</summary>
     procedure CountKeys(const AIds: TArray<string>);
@@ -90,12 +100,19 @@ type
     procedure MouseUse(const AId: string); overload;
     /// <summary>Wie oben mit schon bekanntem Kürzel und Beschriftung (Aktion der IDE).</summary>
     procedure MouseUse(const AId, AKeyText, ACaption: string); overload;
+    /// <summary>Prüft den Tipp zu AId nach der Aktion im Hauptthread; nur bei eingeschalteten Tipps.</summary>
     class procedure Queue(const AId, AKeyText, ACaption: string; AKnown: Boolean); static;
+    /// <summary>Prüft den Tipp zu AId; Kürzel und Beschriftung kommen aus der Aktion.</summary>
     procedure Consider(const AId: string); overload;
+    /// <summary>Prüft, ob der Tipp zu AId mit Kürzel AKeyText und Beschriftung ACaption jetzt gezeigt wird.</summary>
     procedure Consider(const AId, AKeyText, ACaption: string; AIsAtlas: Boolean); overload;
+    /// <summary>Zeigt den Tipp zu AId über die Benachrichtigungszentrale, falls sie ihn nicht unterdrückt.</summary>
     procedure ShowTip(const AId, AKeyText, ACaption: string);
+    /// <summary>Beobachtet Tasten und Aktionen nur, wenn Tipps an sind oder immer gezählt wird.</summary>
     procedure UpdateActive;
+    /// <summary>Zählt auch ohne Tipps, wenn AValue gesetzt ist.</summary>
     procedure SetCountAlways(AValue: Boolean);
+    /// <summary>Lesezugriff für Usage.</summary>
     function GetUsage: TAtlasCommandUsage;
     /// <summary>Titel des Tipps zum Befehl aus tips.json in der Sprache der IDE; '' ohne.</summary>
     function TipTitle(const AId: string): string;
@@ -116,7 +133,9 @@ type
     procedure ApplySettings;
     /// <summary>Packages geändert: Tabelle der Kürzel neu bauen.</summary>
     procedure KeysChanged;
+    /// <summary>Übernimmt die Farben des IDE-Themas in den offenen Tipp.</summary>
     procedure ThemeChanged;
+    /// <summary>Gemeinsame Nutzungszählung der Befehle.</summary>
     property Usage: TAtlasCommandUsage read GetUsage;
     /// <summary>Zählen auch ohne shortcutTips.enabled (Karte „Atlas entdecken“, #757); Tipps nur mit.
     /// </summary>

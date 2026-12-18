@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes;
-
-// Bausteine des Fensters „Atlas-Issue“ (#1264), reine VCL ohne Open Tools API:
-// Bild in Fensterbreite (Klick vergrößert in einem eigenen Fenster), Felder
-// als Abzeichen mit Tooltip und die Texte des Verknüpfungsbaums (#1279).
+﻿/// <summary>Bausteine des Fensters „Atlas-Issue“, reine VCL: Bild, Felder als Abzeichen und Texte des
+/// Verknüpfungsbaums.</summary>
+/// <remarks>
+/// Bausteine des Fensters „Atlas-Issue“ (#1264), reine VCL ohne Open Tools API:
+/// Bild in Fensterbreite (Klick vergrößert in einem eigenen Fenster), Felder
+/// als Abzeichen mit Tooltip und die Texte des Verknüpfungsbaums (#1279).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueBoxes;
 
 interface
 
@@ -31,6 +33,7 @@ type
     FGraphic: TGraphic;
     FColors: TAtlasColors;
     FOnEnlarge: TNotifyEvent;
+    /// <summary>Bild auf die Breite einpassen.</summary>
     procedure Fit;
   protected
     procedure Paint; override;
@@ -41,10 +44,15 @@ type
     destructor Destroy; override;
     /// <summary>Übernimmt AGraphic (gibt es frei).</summary>
     procedure SetGraphic(AGraphic: TGraphic);
+    /// <summary>Adresse des Bildes.</summary>
     property Url: string read FUrl write FUrl;
+    /// <summary>Ersatztext.</summary>
     property Alt: string read FAlt write FAlt;
+    /// <summary>Bild.</summary>
     property Graphic: TGraphic read FGraphic;
+    /// <summary>Farben.</summary>
     property Colors: TAtlasColors read FColors write FColors;
+    /// <summary>Klick vergrößert.</summary>
     property OnEnlarge: TNotifyEvent read FOnEnlarge write FOnEnlarge;
   end;
 
@@ -56,6 +64,7 @@ type
     FRects: TArray<TRect>;
     FColors: TAtlasColors;
     FHintIndex: Integer;
+    /// <summary>Abzeichen anordnen.</summary>
     procedure Arrange;
   protected
     procedure Paint; override;
@@ -63,8 +72,11 @@ type
     procedure MouseMove(Shift: TShiftState; X, Y: Integer); override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Abzeichen ATexts mit Tooltips AHints und Farben AColors setzen.</summary>
     procedure SetBadges(const ATexts, AHints: TArray<string>; const AColors: TAtlasColors);
+    /// <summary>Texte der Abzeichen.</summary>
     property Texts: TArray<string> read FTexts;
+    /// <summary>Tooltips der Abzeichen.</summary>
     property Hints: TArray<string> read FHints;
   end;
 
@@ -81,6 +93,7 @@ type
     procedure Paint; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Farben AColors setzen.</summary>
     procedure SetColors(const AColors: TAtlasColors);
     property Caption;
   end;
@@ -100,6 +113,7 @@ type
     /// </summary>
     FOrder: TDictionary<TControl, Integer>;
     FNextOrder: Integer;
+    /// <summary>Steuerelement hinzugefügt oder entfernt: Reihenfolge merken.</summary>
     procedure CMControlListChange(var AMessage: TCMControlListChange); message CM_CONTROLLISTCHANGE;
     /// <summary>Sichtbare, lebende direkte Kinder in der Reihenfolge des Einhängens.</summary>
     function OrderedItems: TArray<TControl>;
@@ -130,7 +144,9 @@ type
     procedure Paint; override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Füllung AFill und Rand ABorder setzen.</summary>
     procedure SetColors(AFill, ABorder: TAtlasColor);
+    /// <summary>Füllung.</summary>
     property Fill: TAtlasColor read FFill;
   end;
 

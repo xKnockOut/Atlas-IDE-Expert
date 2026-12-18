@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Tracker.Issues.SprintStart;
-
-// Beim Beginnen in den laufenden Sprint aufnehmen (#2128, issues.sprintOnStart),
-// ohne VCL und Open Tools API.
-// - Quelle ist der zuletzt gelesene Stand des eingestellten Boards
-//   (Zwischenspeicher der Sprint-Kachel, sonst des Boards, #1272/#1277); ohne
-//   Stand fragt „Beginnen“ nicht und geht nicht ins Netz.
-// - Missing: Der Stand ist ein YouTrack-Agile-Board mit einem laufenden
-//   Sprint (nicht archiviert, Beginn erreicht, Ende nicht erreicht; fehlende
-//   Daten zählen als offen), und das Issue ist keine Karte darin. Ein Stand
-//   mit cMaxCards Karten kann unvollständig sein: dann keine Frage.
-//   GitHub-Projekte fragen nicht (der Anbieter schreibt keine Iteration).
-// - Geschrieben wird mit TAtlasTrackerWrite.Sprint im Befehl des Beginnens.
+﻿/// <summary>Beim Beginnen ein Issue in den laufenden Sprint aufnehmen, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Beim Beginnen in den laufenden Sprint aufnehmen (#2128, issues.sprintOnStart),
+/// ohne VCL und Open Tools API.
+/// - Quelle ist der zuletzt gelesene Stand des eingestellten Boards
+///   (Zwischenspeicher der Sprint-Kachel, sonst des Boards, #1272/#1277); ohne
+///   Stand fragt „Beginnen“ nicht und geht nicht ins Netz.
+/// - Missing: Der Stand ist ein YouTrack-Agile-Board mit einem laufenden
+///   Sprint (nicht archiviert, Beginn erreicht, Ende nicht erreicht; fehlende
+///   Daten zählen als offen), und das Issue ist keine Karte darin. Ein Stand
+///   mit cMaxCards Karten kann unvollständig sein: dann keine Frage.
+///   GitHub-Projekte fragen nicht (der Anbieter schreibt keine Iteration).
+/// - Geschrieben wird mit TAtlasTrackerWrite.Sprint im Befehl des Beginnens.</remarks>
+unit Atlas.IDE.Tracker.Issues.SprintStart;
 
 interface
 

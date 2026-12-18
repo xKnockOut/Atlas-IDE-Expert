@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.AnchorDialog;
-
-// Dialog „Anchors vorschlagen“ (#727), reine VCL: eine Zeile je Komponente
-// mit Häkchen, Name, vorgeschlagenen Anchors („L T R B“) und Grund.
-//   [x] btnOk      - - R B   unten rechts am Rand
-//   [ ] pnlBottom  L T R -   durch Align geregelt
-//                                       [Übernehmen] [Abbrechen]
-// Nur Zeilen mit Änderung lassen sich abhaken; ein Klick auf eine Zeile meldet
-// den Namen (Auswahl im Designer). Enter übernimmt, Esc verwirft.
+﻿/// <summary>Dialog „Anchors vorschlagen“, reine VCL: eine Zeile je Komponente mit Häkchen, Anchors und Grund.</summary>
+/// <remarks>
+/// Dialog „Anchors vorschlagen“ (#727), reine VCL: eine Zeile je Komponente
+/// mit Häkchen, Name, vorgeschlagenen Anchors („L T R B“) und Grund.
+///   [x] btnOk      - - R B   unten rechts am Rand
+///   [ ] pnlBottom  L T R -   durch Align geregelt
+///                                       [Übernehmen] [Abbrechen]
+/// Nur Zeilen mit Änderung lassen sich abhaken; ein Klick auf eine Zeile meldet
+/// den Namen (Auswahl im Designer). Enter übernimmt, Esc verwirft.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.AnchorDialog;
 
 interface
 
@@ -37,16 +38,22 @@ type
     FRows: TArray<TAtlasAnchorRow>;
     FList: TListView;
     FOnSelect: TProc<string>;
+    /// <summary>Klick in die Liste: markiert die Komponente der gewählten Zeile im Designer.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Häkchen geändert: Zeilen ohne Vorschlag lassen sich nicht anhaken.</summary>
     procedure ListItemChecked(Sender: TObject; AItem: TListItem);
+    /// <summary>Legt die Knöpfe des Dialogs an.</summary>
     procedure AddButtons;
   public
+    /// <summary>Dialog mit den Zeilen ARows.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARows: TArray<TAtlasAnchorRow>;
       const AOnSelect: TProc<string>);
+    /// <summary>Häkchen je Zeile.</summary>
     function Checked: TArray<Boolean>;
     /// <summary>Modal zeigen; True nach „Übernehmen“, AChecked dann mit den Häkchen.</summary>
     class function Execute(const ARows: TArray<TAtlasAnchorRow>; const AOnSelect: TProc<string>;
       out AChecked: TArray<Boolean>): Boolean; static;
+    /// <summary>Liste der Komponenten.</summary>
     property List: TListView read FList;
   end;
 

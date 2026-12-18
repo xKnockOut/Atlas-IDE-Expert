@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.PopupView;
-
-// Das Popup der Vervollständigung (TAtlasCompletionPopup) als Ansicht des Controllers (IAtlasCompletionView,
-// IAtlasCompletionSyntaxView, IAtlasCompletionHiddenView aus Atlas.Plugin.Completion.Contract) und als Quelle der
-// Einträge für UI Automation (IAtlasAccessibleItems, #447). Reicht weiter und meldet den Stand der Liste für den
-// Selbsttest (TAtlasCompletionProbe, #3638); Controller und UI-Automation-Liste halten den Adapter, die
-// Kompositionswurzel setzt ihn über TAtlasCompletionViews.Factory ein.
+﻿/// <summary>Popup der Vervollständigung als Ansicht des Controllers und als Quelle der Einträge für UI
+/// Automation.</summary>
+/// <remarks>
+/// Das Popup der Vervollständigung (TAtlasCompletionPopup) als Ansicht des Controllers (IAtlasCompletionView,
+/// IAtlasCompletionSyntaxView, IAtlasCompletionHiddenView aus Atlas.Plugin.Completion.Contract) und als Quelle der
+/// Einträge für UI Automation (IAtlasAccessibleItems, #447). Reicht weiter und meldet den Stand der Liste für den
+/// Selbsttest (TAtlasCompletionProbe, #3638); Controller und UI-Automation-Liste halten den Adapter, die
+/// Kompositionswurzel setzt ihn über TAtlasCompletionViews.Factory ein.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.PopupView;
 
 interface
 
@@ -17,6 +19,8 @@ uses
   Atlas.Vcl.Popup.Contract;
 
 type
+  /// <summary>Adapter: das Popup als Ansicht des Controllers und Liste für UI Automation; meldet dem
+  /// Selbsttest.</summary>
   TAtlasCompletionPopupView = class(TInterfacedObject, IAtlasCompletionView, IAtlasCompletionSyntaxView,
     IAtlasCompletionHiddenView, IAtlasAccessibleItems)
   private
@@ -25,25 +29,41 @@ type
     /// <summary>APopup lebt so lange wie die Nutzer des Adapters (Controller, UI Automation).</summary>
     constructor Create(APopup: TAtlasCompletionPopup);
     { IAtlasCompletionView }
+    /// <inheritdoc/>
     procedure ShowList(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>; ASelected: Integer;
       const APattern: string);
+    /// <inheritdoc/>
     procedure HideList;
+    /// <inheritdoc/>
     procedure ShowEmpty(const APrefix: string; ATotal: Integer);
+    /// <inheritdoc/>
     function PageSize: Integer;
+    /// <inheritdoc/>
     procedure ShowChips(const ACounts: TAtlasChipCounts; AActive: TAtlasChip; AVisible: Boolean);
     { IAtlasCompletionSyntaxView }
+    /// <inheritdoc/>
     procedure ShowSyntax(const ANotice: TAtlasSyntaxNotice);
     { IAtlasCompletionHiddenView }
+    /// <inheritdoc/>
     procedure ShowInaccessible(const AItems: TAtlasCompletionItems);
     { IAtlasAccessibleItems }
+    /// <inheritdoc/>
     function AccessibleCount: Integer;
+    /// <inheritdoc/>
     function AccessibleSelected: Integer;
+    /// <inheritdoc/>
     function AccessibleId(APosition: Integer): Integer;
+    /// <inheritdoc/>
     function AccessibleName(APosition: Integer): string;
+    /// <inheritdoc/>
     function AccessibleStatus(APosition: Integer): string;
+    /// <inheritdoc/>
     function AccessibleHelp(APosition: Integer): string;
+    /// <inheritdoc/>
     function AccessibleIsHeader(APosition: Integer): Boolean;
+    /// <inheritdoc/>
     function AccessibleBounds(APosition: Integer; out ARect: TRect): Boolean;
+    /// <inheritdoc/>
     procedure AccessibleSelect(APosition: Integer);
   end;
 

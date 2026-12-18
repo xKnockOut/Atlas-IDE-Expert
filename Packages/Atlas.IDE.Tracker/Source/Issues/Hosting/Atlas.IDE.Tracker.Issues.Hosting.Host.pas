@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.Host;
-
-// IAtlasTrackerHost in der IDE: Takt über TTimer, Application.Active, laufender Prozess des Debuggers (Open Tools
-// API) und Kontextmenü als TPopupMenu. Ein Menü für die ganze Sitzung: Die Klicks kommen erst nach Popup an.
-// Commit-Dialog der Versionsverwaltung der IDE (Git, SVN, Mercurial): am Namen der Formularklasse erkannt, das
-// erste beschreibbare, sichtbare Memo ist das Nachrichtenfeld.
-// Ohne Open Tools API (#3536): Ob der Debugger einen Prozess hat, reicht die Shell herein; die Klasse ist so ohne IDE
-// prüfbar (Atlas.Tests).
+﻿/// <summary>IAtlasTrackerHost in der IDE: Takt, aktive Anwendung, Debugger, Kontextmenü und Commit-Dialog.</summary>
+/// <remarks>
+/// IAtlasTrackerHost in der IDE: Takt über TTimer, Application.Active, laufender Prozess des Debuggers (Open Tools
+/// API) und Kontextmenü als TPopupMenu. Ein Menü für die ganze Sitzung: Die Klicks kommen erst nach Popup an.
+/// Commit-Dialog der Versionsverwaltung der IDE (Git, SVN, Mercurial): am Namen der Formularklasse erkannt, das
+/// erste beschreibbare, sichtbare Memo ist das Nachrichtenfeld.
+/// Ohne Open Tools API (#3536): Ob der Debugger einen Prozess hat, reicht die Shell herein; die Klasse ist so ohne IDE
+/// prüfbar (Atlas.Tests).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.Host;
 
 interface
 
@@ -24,15 +25,21 @@ type
     // Nachrichtenfelder von Commit-Dialogen, die schon ergänzt wurden.
     FFilled: TList<THandle>;
     FDebuggerRunning: TFunc<Boolean>;
+    /// <summary>Eintrag des Menüs gewählt.</summary>
     procedure EntryClick(Sender: TObject);
   public
     /// <summary>ADebuggerRunning: Hat der Debugger der IDE einen Prozess? Ohne Angabe gilt: nein.</summary>
     constructor Create(const ADebuggerRunning: TFunc<Boolean>);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function StartTicker(AIntervalMs: Integer; const AOnTick: TProc): IInterface;
+    /// <inheritdoc/>
     function AppActive: Boolean;
+    /// <inheritdoc/>
     function DebuggerRunning: Boolean;
+    /// <inheritdoc/>
     procedure PopupMenu(const AEntries: TAtlasTrackerMenuEntries; const APoint: TPoint);
+    /// <inheritdoc/>
     function EditCommitMessage(const AEdit: TFunc<string, string>): Boolean;
     /// <summary>Das zuletzt gezeigte Menü (für Tests); nil vor dem ersten.</summary>
     property Menu: TPopupMenu read FMenu;

@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Welcome.Shell.Headers;
-
-// Kopf der Atlas-Willkommensseite (#753) in der IDE: Grußzeile nach Uhrzeit
-// und Vorname des Windows-Kontos, Version, Kurzstatus aus Server und Index,
-// Suchfeld (#760) und Kontextmenü „Neu in Atlas“ (#756) an allen gezeigten
-// Köpfen (eigener Bereich und Tafel auf der Willkommensseite der IDE, Tafel im
-// Fenster „Atlas-Start“).
-// Den Anzeigenamen des Kontos schlägt TAtlasWelcomeAccountName einmal im
-// Hintergrund nach (bei Domänenkonten fragt Windows dafür den
-// Domänencontroller; im Hauptthread kostete das bei jedem Neuzeichnen).
-// Teil der Steuerung TAtlasIdeWelcome (Atlas.IDE.Welcome.Shell.Commands); nur im
-// Hauptthread.
+﻿/// <summary>Kopf der Atlas-Willkommensseite in der IDE: Gruß, Version, Kurzstatus, Suchfeld und Kontextmenü.</summary>
+/// <remarks>
+/// Kopf der Atlas-Willkommensseite (#753) in der IDE: Grußzeile nach Uhrzeit
+/// und Vorname des Windows-Kontos, Version, Kurzstatus aus Server und Index,
+/// Suchfeld (#760) und Kontextmenü „Neu in Atlas“ (#756) an allen gezeigten
+/// Köpfen (eigener Bereich und Tafel auf der Willkommensseite der IDE, Tafel im
+/// Fenster „Atlas-Start“).
+/// Den Anzeigenamen des Kontos schlägt TAtlasWelcomeAccountName einmal im
+/// Hintergrund nach (bei Domänenkonten fragt Windows dafür den
+/// Domänencontroller; im Hauptthread kostete das bei jedem Neuzeichnen).
+/// Teil der Steuerung TAtlasIdeWelcome (Atlas.IDE.Welcome.Shell.Commands); nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Welcome.Shell.Headers;
 
 interface
 

@@ -1,52 +1,54 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.Popup;
-
-// Vervollständigungs-Popup (#410, #413): virtuelle Liste ohne Fokus. Gezeichnet
-// werden nur die sichtbaren Zeilen; Filtern liefert nur ein neues Index-Array
-// (AOrder), die Einträge selbst werden nicht kopiert.
-// Aussehen nach dem Entwurf (#411, #420, #421):
-//   - Zeile: farbiges Badge mit Kürzel (fn, pr, pp, ...), Name in der
-//     Editorschrift mit den getippten Zeichen in Akzentfarbe, rechtsbündig
-//     gedämpft das Detail und Tags ("+ Unit", deprecated). Zu lang: erst das
-//     Detail kürzen, dann den Namen.
-//   - Gewählte Zeile auf einer abgerundeten Akzentfläche, Text bleibt lesbar.
-//   - Fußzeile mit Tasten und "n von m"; schmale Scrollleiste.
-//   - Gekürzte Zeilen zeigen nach 600 ms Verweilen mit der Maus den vollen Text (#420).
-//   - Detailpanel (#424) im selben Fenster, durch eine Linie abgetrennt auf
-//     abgesetzter Fläche; rechts der Liste, ohne Platz dort links davon. Ist
-//     es einmal offen, bleibt sein Bereich bis zum Schließen stehen. Strg+Q bzw.
-//     Klick auf die Leiste klappt es auf eine schmale Leiste ein und wieder auf
-//     (#428); passt es weder rechts noch links, ist es automatisch eingeklappt.
-//   - Breiten (#416): Splitter zwischen Liste und Panel, rechter Rand und Griff
-//     unten rechts mit der Maus ziehbar; Doppelklick auf den Griff stellt die
-//     automatische Breite wieder her. Ohne gezogene Breite wächst die Liste mit
-//     dem breitesten Eintrag. Gezogen wird ohne Aktivierung, der Editor behält
-//     den Fokus.
-// Die Position ergibt sich aus dem Anker (Caret-Rechteck in Bildschirm-
-// koordinaten): darunter, sonst darüber; nie über den Monitorrand hinaus.
-// Ohne Treffer zeigt es den leeren Zustand (#423). Breite und Höhe wachsen bei
-// Bedarf, schrumpfen während einer Sitzung aber nicht (#416), damit es beim
-// Filtern und Blättern nicht springt.
-// Mengenmodus (#448): Kontrollkästchen vor dem Badge, Überschrift „TAnchors ·
-// Menge von TAnchorKind“, Fußzeile mit Leertaste und „n gewählt“.
-// Diagnosemodus (#479): Ist die Messung an, meldet Paint seine Dauer an
-// TAtlasQueryTimings (Schritt „Zeichnen“); aus kein Zeitstempel.
-// Favoriten (#458, FavoritesEnabled): Spalte vor dem Badge; angeheftete Einträge tragen dort einen gefüllten
-// Stern, beim Überfahren einer Zeile erscheint ein leerer. Klick auf den Stern meldet OnFavorite, ohne die
-// Auswahl zu ändern. ShowNotice zeigt einen Hinweis links in der Fußzeile („Schon 5 Favoriten bei TDataSet …“)
-// bis zum nächsten getippten Zeichen bzw. Schließen.
-// Rest der Liste (#497): Einträge unter der Überschrift „Weitere Einträge“ (TAtlasRanking.cRestHeader) sind
-// gedämpft; die Fußzeile nennt „n Treffer · m weitere“ bzw. „Keine Treffer“, wenn nur der Rest steht.
-// Barrierefreiheit (#447): Die Einträge sind für UI Automation Listeneinträge (IAtlasAccessibleItems) mit
-// Zustand aus den Tags; die gewählte Zeile trägt mit SelectionMarker zusätzlich Rahmen und Marke ▸, damit sie
-// nicht nur an der Farbe erkennbar ist.
-// Unvollständiger Code (#457, IAtlasCompletionSyntaxView): Unter den Chips steht eine Leiste in Warnfarbe
-// „Ergebnisse möglicherweise unvollständig · Syntaxfehler in Zeile n“ (unbekannt: „Kontext unklar · …“), auch im
-// leeren Zustand, der dann den Fehlertext nennt. Klick auf die unterstrichene Zeilenangabe meldet OnSyntaxLine.
-// Aufbau: Die Klasse erbt ihre Teile über die Kette TAtlasCompletionPopupState (Zustand, Höhen) →
-// TAtlasCompletionPopupLayout (Lage, Panel) → TAtlasCompletionPopupPainter (Zeichnen, Tooltip); hier stehen Maus,
-// Anzeige der Liste und Barrierefreiheit. Texte in Atlas.IDE.Editor.Completion.Hosting.PopupTexts.
-// Als Ansicht des Controllers und Quelle für UI Automation dient das Popup über TAtlasCompletionViews
-// (Atlas.IDE.Editor.Completion.Hosting.PopupView, eingesetzt von der Kompositionswurzel).
+﻿/// <summary>Popup der Vervollständigung: Liste, Chips, Detailpanel, Maus und Barrierefreiheit, ohne eigenen
+/// Fokus.</summary>
+/// <remarks>
+/// Vervollständigungs-Popup (#410, #413): virtuelle Liste ohne Fokus. Gezeichnet
+/// werden nur die sichtbaren Zeilen; Filtern liefert nur ein neues Index-Array
+/// (AOrder), die Einträge selbst werden nicht kopiert.
+/// Aussehen nach dem Entwurf (#411, #420, #421):
+///   - Zeile: farbiges Badge mit Kürzel (fn, pr, pp, ...), Name in der
+///     Editorschrift mit den getippten Zeichen in Akzentfarbe, rechtsbündig
+///     gedämpft das Detail und Tags ("+ Unit", deprecated). Zu lang: erst das
+///     Detail kürzen, dann den Namen.
+///   - Gewählte Zeile auf einer abgerundeten Akzentfläche, Text bleibt lesbar.
+///   - Fußzeile mit Tasten und "n von m"; schmale Scrollleiste.
+///   - Gekürzte Zeilen zeigen nach 600 ms Verweilen mit der Maus den vollen Text (#420).
+///   - Detailpanel (#424) im selben Fenster, durch eine Linie abgetrennt auf
+///     abgesetzter Fläche; rechts der Liste, ohne Platz dort links davon. Ist
+///     es einmal offen, bleibt sein Bereich bis zum Schließen stehen. Strg+Q bzw.
+///     Klick auf die Leiste klappt es auf eine schmale Leiste ein und wieder auf
+///     (#428); passt es weder rechts noch links, ist es automatisch eingeklappt.
+///   - Breiten (#416): Splitter zwischen Liste und Panel, rechter Rand und Griff
+///     unten rechts mit der Maus ziehbar; Doppelklick auf den Griff stellt die
+///     automatische Breite wieder her. Ohne gezogene Breite wächst die Liste mit
+///     dem breitesten Eintrag. Gezogen wird ohne Aktivierung, der Editor behält
+///     den Fokus.
+/// Die Position ergibt sich aus dem Anker (Caret-Rechteck in Bildschirm-
+/// koordinaten): darunter, sonst darüber; nie über den Monitorrand hinaus.
+/// Ohne Treffer zeigt es den leeren Zustand (#423). Breite und Höhe wachsen bei
+/// Bedarf, schrumpfen während einer Sitzung aber nicht (#416), damit es beim
+/// Filtern und Blättern nicht springt.
+/// Mengenmodus (#448): Kontrollkästchen vor dem Badge, Überschrift „TAnchors ·
+/// Menge von TAnchorKind“, Fußzeile mit Leertaste und „n gewählt“.
+/// Diagnosemodus (#479): Ist die Messung an, meldet Paint seine Dauer an
+/// TAtlasQueryTimings (Schritt „Zeichnen“); aus kein Zeitstempel.
+/// Favoriten (#458, FavoritesEnabled): Spalte vor dem Badge; angeheftete Einträge tragen dort einen gefüllten
+/// Stern, beim Überfahren einer Zeile erscheint ein leerer. Klick auf den Stern meldet OnFavorite, ohne die
+/// Auswahl zu ändern. ShowNotice zeigt einen Hinweis links in der Fußzeile („Schon 5 Favoriten bei TDataSet …“)
+/// bis zum nächsten getippten Zeichen bzw. Schließen.
+/// Rest der Liste (#497): Einträge unter der Überschrift „Weitere Einträge“ (TAtlasRanking.cRestHeader) sind
+/// gedämpft; die Fußzeile nennt „n Treffer · m weitere“ bzw. „Keine Treffer“, wenn nur der Rest steht.
+/// Barrierefreiheit (#447): Die Einträge sind für UI Automation Listeneinträge (IAtlasAccessibleItems) mit
+/// Zustand aus den Tags; die gewählte Zeile trägt mit SelectionMarker zusätzlich Rahmen und Marke ▸, damit sie
+/// nicht nur an der Farbe erkennbar ist.
+/// Unvollständiger Code (#457, IAtlasCompletionSyntaxView): Unter den Chips steht eine Leiste in Warnfarbe
+/// „Ergebnisse möglicherweise unvollständig · Syntaxfehler in Zeile n“ (unbekannt: „Kontext unklar · …“), auch im
+/// leeren Zustand, der dann den Fehlertext nennt. Klick auf die unterstrichene Zeilenangabe meldet OnSyntaxLine.
+/// Aufbau: Die Klasse erbt ihre Teile über die Kette TAtlasCompletionPopupState (Zustand, Höhen) →
+/// TAtlasCompletionPopupLayout (Lage, Panel) → TAtlasCompletionPopupPainter (Zeichnen, Tooltip); hier stehen Maus,
+/// Anzeige der Liste und Barrierefreiheit. Texte in Atlas.IDE.Editor.Completion.Hosting.PopupTexts.
+/// Als Ansicht des Controllers und Quelle für UI Automation dient das Popup über TAtlasCompletionViews
+/// (Atlas.IDE.Editor.Completion.Hosting.PopupView, eingesetzt von der Kompositionswurzel).</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.Popup;
 
 interface
 
@@ -62,12 +64,14 @@ uses
   Atlas.IDE.Editor.Completion.Hosting.PopupPainter;
 
 type
+  /// <summary>Popup der Vervollständigung: Maus, Anzeige der Liste und Einträge für UI Automation.</summary>
   TAtlasCompletionPopup = class(TAtlasCompletionPopupPainter)
   private
     /// <summary>Breite ziehen (#416): Bildschirmkoordinaten, weil das Fenster beim Ziehen mitwächst.</summary>
     procedure DragTo;
     /// <summary>Mauszeiger über Splitter, Rand, Leiste, Verweis, Stern, Warnleiste oder Doku.</summary>
     procedure UpdateCursor(AX, AY: Integer);
+    /// <summary>Meldet den gewählten Eintrag mit Art und Favorit der Sprachausgabe; Überschriften nicht.</summary>
     procedure AnnounceSelected;
     /// <summary>Liste für UI Automation, sofern schon angefragt.</summary>
     function AccessibleList: TAtlasAccessibleList;
@@ -80,33 +84,55 @@ type
     function DoMouseWheel(Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint): Boolean; override;
   public
     { Einträge für UI Automation (IAtlasAccessibleItems über TAtlasCompletionViews) }
+    /// <summary>Zahl der Positionen der Liste mit Überschriften, für UI Automation.</summary>
     function AccessibleCount: Integer;
+    /// <summary>Gewählte Position für UI Automation; -1 ohne.</summary>
     function AccessibleSelected: Integer;
+    /// <summary>Beim Filtern gleichbleibender Schlüssel des Eintrags an APosition.</summary>
     function AccessibleId(APosition: Integer): Integer;
+    /// <summary>Vorgelesener Text des Eintrags an APosition.</summary>
     function AccessibleName(APosition: Integer): string;
+    /// <summary>Zustand des Eintrags an APosition in Worten (Tags); '' ohne.</summary>
     function AccessibleStatus(APosition: Integer): string;
+    /// <summary>Kurzbeschreibung des Eintrags an APosition (Signatur, Herkunft); '' ohne.</summary>
     function AccessibleHelp(APosition: Integer): string;
+    /// <summary>Ist APosition eine Gruppenüberschrift?</summary>
     function AccessibleIsHeader(APosition: Integer): Boolean;
+    /// <summary>Zeile an APosition in Bildschirmkoordinaten in ARect; False, wenn sie nicht sichtbar ist.</summary>
     function AccessibleBounds(APosition: Integer; out ARect: TRect): Boolean;
+    /// <summary>Wählt den Eintrag an APosition wie ein Klick (OnSelect).</summary>
     procedure AccessibleSelect(APosition: Integer);
     /// <summary>Hinweis links in der Fußzeile (#458), auch für die Sprachausgabe; gilt bis zum nächsten
     /// getippten Zeichen bzw. Schließen.</summary>
     procedure ShowNotice(const AText: string);
     { Ansicht des Controllers (IAtlasCompletionView über TAtlasCompletionViews) }
+    /// <summary>Zeigt AItems in der Reihenfolge AOrder mit Auswahl ASelected; APattern hebt die Treffer
+    /// hervor.</summary>
     procedure ShowList(const AItems: TAtlasCompletionItems; const AOrder: TArray<Integer>; ASelected: Integer;
       const APattern: string);
+    /// <summary>Blendet das Popup aus und beendet die Sitzung von Breite und Höhe.</summary>
     procedure HideList;
+    /// <summary>Zeigt den leeren Zustand: keine Treffer für APrefix unter ATotal Einträgen.</summary>
     procedure ShowEmpty(const APrefix: string; ATotal: Integer);
+    /// <summary>Zeigt die Chips mit den Treffern je Art ACounts und dem gewählten AActive; AVisible = False blendet sie
+    /// aus.</summary>
     procedure ShowChips(const ACounts: TAtlasChipCounts; AActive: TAtlasChip; AVisible: Boolean);
     { IAtlasCompletionSyntaxView über TAtlasCompletionViews }
+    /// <summary>Zeigt bzw. verbirgt die Warnleiste bei unvollständigem Code.</summary>
     procedure ShowSyntax(const ANotice: TAtlasSyntaxNotice);
     { IAtlasCompletionHiddenView über TAtlasCompletionViews }
+    /// <summary>Merkt die nur wegen der Sichtbarkeit fehlenden Treffer AItems für die Fußzeile (#2108); neuer Text wird
+    /// angesagt.</summary>
     procedure ShowInaccessible(const AItems: TAtlasCompletionItems);
+    /// <summary>Klick auf eine Zeile; APosition in der Anzeigereihenfolge.</summary>
     property OnSelect: TAtlasPositionEvent read FEvents.OnSelect write FEvents.OnSelect;
+    /// <summary>Doppelklick auf eine Zeile: übernehmen.</summary>
     property OnAccept: TAtlasPositionEvent read FEvents.OnAccept write FEvents.OnAccept;
+    /// <summary>Klick auf einen Chip.</summary>
     property OnChip: TAtlasChipEvent read FEvents.OnChip write FEvents.OnChip;
     /// <summary>Klick auf ‹ bzw. › im Panel (#425).</summary>
     property OnOverload: TAtlasOverloadEvent read FEvents.OnOverload write FEvents.OnOverload;
+    /// <summary>Klick auf einen Verweis in der Doku des Panels.</summary>
     property OnDocLink: TAtlasDocLinkEvent read FEvents.OnDocLink write FEvents.OnDocLink;
     /// <summary>Klick auf den Stern einer Zeile (#458); APosition in der Anzeigereihenfolge.</summary>
     property OnFavorite: TAtlasPositionEvent read FEvents.OnFavorite write FEvents.OnFavorite;
@@ -126,6 +152,7 @@ type
   public
     /// <summary>Ansicht zu APopup; nil ohne Fabrik.</summary>
     class function ViewOf(APopup: TAtlasCompletionPopup): IAtlasCompletionView; static;
+    /// <summary>Fabrik der Ansicht; setzt die Kompositionswurzel.</summary>
     class property Factory: TAtlasCompletionViewFactory read FFactory write FFactory;
   end;
 

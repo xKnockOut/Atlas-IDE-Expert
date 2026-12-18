@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Welcome.Page.State;
-
-// Zustandskachel „Atlas“ der Willkommensseite (#754), ohne VCL und Open Tools
-// API: fünf Zeilen Server, Version, Index, Einrichtung und Diagnosemodus mit
-// Ampelpunkt, Text und Zusatz rechts, darunter die Knöpfe.
-// - Die Zeilen kommen aus denselben Anbietern wie das Atlas-Statusfeld (#591):
-//   Rows liest die Zeilen der Registry über ihre Kennung. Zustand und Aktion
-//   sind die der Statusfeld-Zeile, der Text ihre Kurzform (IAtlasStatusBrief)
-//   oder ihr Text. Kachel und Statusfeld können so keine verschiedene Ampel
-//   zeigen.
-// - Fehlt eine Zeile im Statusfeld (Diagnosemodus aus, Einrichtung noch nicht
-//   geprüft, abgesicherter Start ohne Update-Prüfung …), steht in der Kachel
-//   eine neutrale Ersatzzeile (Present = False); den Text wählt die UI.
-// - Visible: welcomePage.statusTile und welcomePage.statusTile.onlyProblems
-//   (nur zeigen, wenn eine Zeile gelb oder rot ist).
-// - Buttons: „Server neu starten“, „Einstellungen“, „Log-Ordner öffnen“, bei
-//   bereitstehendem Update (Zeile „Version“ gelb) „Jetzt aktualisieren“.
-// - Signature: ändert sich nur, wenn sich in der Kachel etwas Sichtbares
-//   ändert; danach wird neu gezeichnet (Invalidate), nicht per Zeitgeber.
+﻿/// <summary>Zustandskachel „Atlas“: Zeilen für Server, Version, Index, Einrichtung und Diagnosemodus und ihre
+/// Knöpfe.</summary>
+/// <remarks>
+/// Zustandskachel „Atlas“ der Willkommensseite (#754), ohne VCL und Open Tools
+/// API: fünf Zeilen Server, Version, Index, Einrichtung und Diagnosemodus mit
+/// Ampelpunkt, Text und Zusatz rechts, darunter die Knöpfe.
+/// - Die Zeilen kommen aus denselben Anbietern wie das Atlas-Statusfeld (#591):
+///   Rows liest die Zeilen der Registry über ihre Kennung. Zustand und Aktion
+///   sind die der Statusfeld-Zeile, der Text ihre Kurzform (IAtlasStatusBrief)
+///   oder ihr Text. Kachel und Statusfeld können so keine verschiedene Ampel
+///   zeigen.
+/// - Fehlt eine Zeile im Statusfeld (Diagnosemodus aus, Einrichtung noch nicht
+///   geprüft, abgesicherter Start ohne Update-Prüfung …), steht in der Kachel
+///   eine neutrale Ersatzzeile (Present = False); den Text wählt die UI.
+/// - Visible: welcomePage.statusTile und welcomePage.statusTile.onlyProblems
+///   (nur zeigen, wenn eine Zeile gelb oder rot ist).
+/// - Buttons: „Server neu starten“, „Einstellungen“, „Log-Ordner öffnen“, bei
+///   bereitstehendem Update (Zeile „Version“ gelb) „Jetzt aktualisieren“.
+/// - Signature: ändert sich nur, wenn sich in der Kachel etwas Sichtbares
+///   ändert; danach wird neu gezeichnet (Invalidate), nicht per Zeitgeber.</remarks>
+unit Atlas.IDE.Welcome.Page.State;
 
 interface
 

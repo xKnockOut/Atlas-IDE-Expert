@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.ButtonBar;
-
-// Knopfleiste im Designer anordnen (#732), ohne VCL und Windows:
-// - Rolle je Knopf aus ModalResult (mrOk/mrYes → ok, mrCancel/mrNo →
-//   cancel), sonst aus Caption (ohne „&amp;“) und Name, Groß- und
-//   Kleinschreibung egal. Die Begriffe gibt der Aufrufer: eigene aus
-//   designer.buttonBar.roles („ok=Weiter|Los; cancel=Zurück“) vor den
-//   Beschriftungen beider Sprachen (Sprachtabelle); die Komponentennamen
-//   (btnOk …) stehen hier.
-// - Reihenfolge nach designer.buttonBar.order, „other“ vor help in der
-//   bisherigen Reihenfolge.
-// - Lage unten rechts, unten links, rechts oben oder rechts unten (senkrecht)
-//   mit Abstand zum Rand und untereinander; Anchors passend zur Lage.
-// - Erkennt Handler, die ModalResult selbst setzen oder Close aufrufen: dort
-//   setzt Atlas kein ModalResult.
+﻿/// <summary>Knopfleiste im Designer anordnen, ohne VCL und Windows: Rollen, Reihenfolge und Lage der Knöpfe.</summary>
+/// <remarks>
+/// Knopfleiste im Designer anordnen (#732), ohne VCL und Windows:
+/// - Rolle je Knopf aus ModalResult (mrOk/mrYes → ok, mrCancel/mrNo →
+///   cancel), sonst aus Caption (ohne „&amp;“) und Name, Groß- und
+///   Kleinschreibung egal. Die Begriffe gibt der Aufrufer: eigene aus
+///   designer.buttonBar.roles („ok=Weiter|Los; cancel=Zurück“) vor den
+///   Beschriftungen beider Sprachen (Sprachtabelle); die Komponentennamen
+///   (btnOk …) stehen hier.
+/// - Reihenfolge nach designer.buttonBar.order, „other“ vor help in der
+///   bisherigen Reihenfolge.
+/// - Lage unten rechts, unten links, rechts oben oder rechts unten (senkrecht)
+///   mit Abstand zum Rand und untereinander; Anchors passend zur Lage.
+/// - Erkennt Handler, die ModalResult selbst setzen oder Close aufrufen: dort
+///   setzt Atlas kein ModalResult.</remarks>
+unit Atlas.IDE.Designer.Forms.ButtonBar;
 
 interface
 
@@ -36,6 +37,7 @@ type
       static;
     /// <summary>Rolle aus ihrem Namen (ok, cancel, apply, help, other); False bei unbekanntem.</summary>
     class function TryParseRole(const AText: string; out ARole: TAtlasButtonRole): Boolean; static;
+    /// <summary>Name der Rolle ARole (ok, cancel, apply, help, other).</summary>
     class function RoleName(ARole: TAtlasButtonRole): string; static;
     /// <summary>Position aus bottomRight, bottomLeft, rightTop, rightBottom; sonst BottomRight.</summary>
     class function PositionOf(const AText: string): TAtlasButtonBarPosition; static;
@@ -44,6 +46,7 @@ type
     /// <summary>Lage von ACount Knöpfen der Größe ASize im Rechteck AClient.</summary>
     class function Layout(ACount: Integer; const ASize: TSize; APosition: TAtlasButtonBarPosition; const AClient: TRect;
       AMargin, AGap: Integer): TArray<TRect>; static;
+    /// <summary>Anchors der Knöpfe für die Position APosition.</summary>
     class function AnchorsOf(APosition: TAtlasButtonBarPosition): TAtlasButtonAnchors; static;
     /// <summary>Häufigste Höhe; bei Gleichstand die zuerst genannte, ohne Höhen 0.</summary>
     class function CommonHeight(const AHeights: TArray<Integer>): Integer; static;
@@ -54,14 +57,22 @@ type
   /// <summary>IAtlasButtonBar über die Klassenmethoden von TAtlasButtonBar (für das Hosting).</summary>
   TAtlasButtonBarService = class(TInterfacedObject, IAtlasButtonBar)
   public
+    /// <inheritdoc/>
     function RoleOf(const AName, ACaption: string; AModalResult: Integer; const ATerms: string): TAtlasButtonRole;
+    /// <inheritdoc/>
     function RoleName(ARole: TAtlasButtonRole): string;
+    /// <inheritdoc/>
     function PositionOf(const AText: string): TAtlasButtonBarPosition;
+    /// <inheritdoc/>
     function Order(const ARoles: TArray<TAtlasButtonRole>; const AOrder: string): TArray<Integer>;
+    /// <inheritdoc/>
     function Layout(ACount: Integer; const ASize: TSize; APosition: TAtlasButtonBarPosition; const AClient: TRect;
       AMargin, AGap: Integer): TArray<TRect>;
+    /// <inheritdoc/>
     function AnchorsOf(APosition: TAtlasButtonBarPosition): TAtlasButtonAnchors;
+    /// <inheritdoc/>
     function CommonHeight(const AHeights: TArray<Integer>): Integer;
+    /// <inheritdoc/>
     function HandlerCloses(const ASource, AMethod: string): Boolean;
   end;
 

@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.SprintDialog;
-
-// Rückfrage beim Beginnen, wenn das Issue in keinem laufenden Sprint des
-// Boards steht (#2128, issues.sprintOnStart = ask), reine VCL:
-//   ATL-2071 beginnen
-//   ATL-2071 „Absturz beim Schließen“ ist in keinem Sprint von „Atlas-Board“.
-//   In den laufenden Sprint „Sprint 47“ (bis 19.11.) aufnehmen?
-//   [ ] Nicht mehr fragen
-//        [Ohne Sprint beginnen] [Aufnehmen und beginnen] [Abbrechen]
-// Eingabe nimmt auf, Esc bricht das Beginnen ab.
+﻿/// <summary>Rückfrage beim Beginnen, wenn das Issue in keinem laufenden Sprint steht, reine VCL.</summary>
+/// <remarks>
+/// Rückfrage beim Beginnen, wenn das Issue in keinem laufenden Sprint des
+/// Boards steht (#2128, issues.sprintOnStart = ask), reine VCL:
+///   ATL-2071 beginnen
+///   ATL-2071 „Absturz beim Schließen“ ist in keinem Sprint von „Atlas-Board“.
+///   In den laufenden Sprint „Sprint 47“ (bis 19.11.) aufnehmen?
+///   [ ] Nicht mehr fragen
+///        [Ohne Sprint beginnen] [Aufnehmen und beginnen] [Abbrechen]
+/// Eingabe nimmt auf, Esc bricht das Beginnen ab.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.SprintDialog;
 
 interface
 
@@ -32,6 +33,7 @@ type
     FAdd: TButton;
     FWithout: TButton;
   public
+    /// <summary>Rückfrage zu AKey mit Titel ATitle und dem Sprint ASprint.</summary>
     constructor CreateDialog(AOwner: TComponent; const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef);
     /// <summary>Text der Frage; ohne Ende des Sprints ohne „(bis …)“.</summary>
     class function QuestionText(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef): string; static;
@@ -40,9 +42,13 @@ type
     /// <summary>Modal fragen; ADontAsk nur bei einer Antwort außer Cancel.</summary>
     class function Ask(const AKey, ATitle: string; const ASprint: TAtlasTrackerSprintRef;
       out ADontAsk: Boolean): TAtlasSprintAnswer; static;
+    /// <summary>Frage.</summary>
     property Question: TAtlasWrapLabel read FQuestion;
+    /// <summary>Haken „Nicht mehr fragen“.</summary>
     property DontAskCheck: TCheckBox read FDontAsk;
+    /// <summary>Schalter In den Sprint aufnehmen.</summary>
     property AddButton: TButton read FAdd;
+    /// <summary>Schalter Ohne Sprint.</summary>
     property WithoutButton: TButton read FWithout;
   end;
 

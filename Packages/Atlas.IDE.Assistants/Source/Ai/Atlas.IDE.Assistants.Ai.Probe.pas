@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Assistants.Ai.Probe;
-
-// „Verbindung testen“ und „Modelle abrufen“ auf der Optionsseite (#2056): eine
-// kleine Anfrage bzw. GET /models im Hintergrund mit den Werten, wie sie gerade
-// auf der Seite stehen; das Ergebnis kommt als Text im Hauptthread an
-// (TAtlasMainThread, verworfen, wenn das Modul abgemeldet ist).
-// - Probe: Dauer und Modell; dauert die Antwort länger als die Tipppause
-//   (suggestions.delayMs), sagt der Text, dass der Schattentext darauf wartet.
-// - Modelle: nur der OpenAI-kompatible Anbieter kennt eine Liste; ohne Liste
-//   bleibt das Feld zum Eintragen.
-// Destroy bricht laufende Anfragen ab und wartet die Threads ab (Regel 3).
+﻿/// <summary>„Verbindung testen“ und „Modelle abrufen“ auf der Optionsseite, im Hintergrund mit den Werten der
+/// Seite.</summary>
+/// <remarks>
+/// „Verbindung testen“ und „Modelle abrufen“ auf der Optionsseite (#2056): eine
+/// kleine Anfrage bzw. GET /models im Hintergrund mit den Werten, wie sie gerade
+/// auf der Seite stehen; das Ergebnis kommt als Text im Hauptthread an
+/// (TAtlasMainThread, verworfen, wenn das Modul abgemeldet ist).
+/// - Probe: Dauer und Modell; dauert die Antwort länger als die Tipppause
+///   (suggestions.delayMs), sagt der Text, dass der Schattentext darauf wartet.
+/// - Modelle: nur der OpenAI-kompatible Anbieter kennt eine Liste; ohne Liste
+///   bleibt das Feld zum Eintragen.
+/// Destroy bricht laufende Anfragen ab und wartet die Threads ab (Regel 3).</remarks>
+unit Atlas.IDE.Assistants.Ai.Probe;
 
 interface
 
@@ -24,11 +26,15 @@ type
     FWorkers: TAtlasWorkerSlot;
     FHttp: IAtlasAiHttp;
     FKeys: TAtlasAiKeyReader;
+    /// <summary>Anbieter aus den Werten der Seite; nil ohne Anbieter.</summary>
     function ProviderOf(const AInput: TAtlasAssistantsProbeInput): IAtlasAiProvider;
   public
+    /// <summary>Probe mit Transport AHttp und Zugriff auf die Schlüssel AKeys.</summary>
     constructor Create(const AHttp: IAtlasAiHttp; const AKeys: TAtlasAiKeyReader);
     destructor Destroy; override;
+    /// <summary>Kleine Anfrage im Hintergrund schicken; ADone bekommt den Text mit Dauer und Modell.</summary>
     procedure Probe(const AInput: TAtlasAssistantsProbeInput; const ADone: TAtlasAssistantsProbeDone);
+    /// <summary>Modelle im Hintergrund abrufen; ADone bekommt die Liste oder den Fehler.</summary>
     procedure Models(const AInput: TAtlasAssistantsProbeInput; const ADone: TAtlasAssistantsModelsDone);
     /// <summary>Text zum Ergebnis einer Probe; ADelayMs ist die Tipppause.</summary>
     class function ProbeText(const AResult: TAtlasAiProbeResult; ADelayMs: Integer): string; static;

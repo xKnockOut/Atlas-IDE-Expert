@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Shell.SettingsRows;
-
-// Bausteine für den Abschnitt Issue-Tracker im Optionsdialog (#1455):
-// - TAtlasTrackerSettingsRows legt Zeilen über IAtlasSettingsSectionHost an
-//   (gebundene Felder, eigene Zeilen mit Beschriftung, Knöpfe, Tabellen,
-//   Hinweise). Eigene Steuerelemente gehören einem Besitzer, den Detach
-//   freigibt; danach legt nichts mehr Zeilen an.
-// - TAtlasTrackerSettingsHooks: Haken zur IDE (Token, Prüfung, Projekt, Werte
-//   vom Tracker …). Atlas.IDE.Tracker.Shell.SettingsProvider setzt sie; ohne Haken keine
-//   Prüfung, kein Token. Der Abschnitt gibt sie in Close frei (Regel 3).
+﻿/// <summary>Bausteine für den Abschnitt Issue-Tracker im Optionsdialog: Zeilen, Haken zur IDE und Grundklasse der
+/// Teile.</summary>
+/// <remarks>
+/// Bausteine für den Abschnitt Issue-Tracker im Optionsdialog (#1455):
+/// - TAtlasTrackerSettingsRows legt Zeilen über IAtlasSettingsSectionHost an
+///   (gebundene Felder, eigene Zeilen mit Beschriftung, Knöpfe, Tabellen,
+///   Hinweise). Eigene Steuerelemente gehören einem Besitzer, den Detach
+///   freigibt; danach legt nichts mehr Zeilen an.
+/// - TAtlasTrackerSettingsHooks: Haken zur IDE (Token, Prüfung, Projekt, Werte
+///   vom Tracker …). Atlas.IDE.Tracker.Shell.SettingsProvider setzt sie; ohne Haken keine
+///   Prüfung, kein Token. Der Abschnitt gibt sie in Close frei (Regel 3).</remarks>
+unit Atlas.IDE.Tracker.Shell.SettingsRows;
 
 interface
 
@@ -113,20 +115,29 @@ type
   private
     FHost: IAtlasSettingsSectionHost;
     FOwner: TComponent;
+    /// <summary>Beschriftung ACaption auf AParent anlegen.</summary>
     function AddLabel(AParent: TWinControl; const ACaption: string): TLabel;
   public
+    /// <summary>Zeilen über AHost; eigene Steuerelemente gehören einem eigenen Besitzer.</summary>
     constructor Create(const AHost: IAtlasSettingsSectionHost);
     destructor Destroy; override;
     /// <summary>Die Seite schließt: eigene Steuerelemente freigeben, den Host vergessen.</summary>
     procedure Detach;
+    /// <summary>Ist der Host noch da (vor Detach)?</summary>
     function Active: Boolean;
+    /// <summary>Überschrift ACaption anfügen.</summary>
     procedure AddTitle(const ACaption: string);
+    /// <summary>Leere Zeile der Höhe AHeight anfügen.</summary>
     function AddPanel(AHeight: Integer): TWinControl;
     /// <summary>Eigene Zeile, deren Wert unter AKey steht (Punkt, Zurücksetzen, Sperre).</summary>
     function AddKeyedPanel(AHeight: Integer; const AKey: string): TWinControl;
+    /// <summary>Gebundenen Schalter AKey anfügen.</summary>
     function AddCheck(const AKey, ACaption: string): TCheckBox;
+    /// <summary>Gebundenes Zahlenfeld AKey anfügen.</summary>
     function AddNumber(const AKey, ACaption: string): TEdit;
+    /// <summary>Gebundenes Textfeld AKey anfügen.</summary>
     function AddText(const AKey, ACaption: string): TEdit;
+    /// <summary>Gebundene Klappliste AKey mit Beschriftungen und Werten anfügen.</summary>
     function AddChoice(const AKey, ACaption: string; const ACaptions, AValues: TArray<string>): TAtlasChoiceBox;
     /// <summary>Zeile: Beschriftung links, AControl (Breite AWidth) rechts daneben.</summary>
     function AddLabelled(const ACaption: string; AControl: TWinControl; AWidth: Integer): TWinControl;
@@ -137,6 +148,7 @@ type
       AClick: TNotifyEvent): TButton;
     /// <summary>Tabelle in voller Größe von AParent; Zeilen erst mit Fenster (ListReady).</summary>
     function AddList(AParent: TWinControl; ASelect: TLVSelectItemEvent): TListView;
+    /// <summary>Spalte ACaption mit Breite AWidth an AList anfügen.</summary>
     class procedure AddColumn(AList: TListView; const ACaption: string; AWidth: Integer); static;
     /// <summary>Zeile mit einem Hinweis unter den Feldern (Grund, warum eine Eingabe nicht greift) bei AAnchor.
     /// </summary>
@@ -145,14 +157,19 @@ type
     procedure AddHint(const ACaption: string; AAnchor: TControl);
     /// <summary>Klappliste mit Werten vom Tracker in eigener Zeile unter AKey (#1266).</summary>
     function AddValueBox(const AKey, ACaption: string; ALeft: Integer): TAtlasValueBox;
+    /// <summary>Eingabefeld mit Änderungsereignis AChange anlegen (noch ohne Zeile).</summary>
     function NewEdit(AChange: TNotifyEvent): TEdit;
+    /// <summary>Zeile ARow unter AAnchor einordnen.</summary>
     procedure Attach(ARow, AAnchor: TControl);
     /// <summary>Über den Host: Eine Sperre durch den Hauptschalter bleibt bestehen.</summary>
     procedure Allow(AControl: TControl; AEnabled: Boolean);
+    /// <summary>Hat AControl schon ein Fenster für Zeilen?</summary>
     function ListReady(AControl: TWinControl): Boolean;
+    /// <summary>Zur Zeile AKey blättern; False, wenn es sie nicht gibt.</summary>
     function Reveal(const AKey: string): Boolean;
     /// <summary>Fokus auf AControl, wenn es ihn nehmen kann.</summary>
     class procedure Focus(AControl: TWinControl); static;
+    /// <summary>Besitzer der eigenen Steuerelemente.</summary>
     property Owner: TComponent read FOwner;
   end;
 
@@ -171,6 +188,7 @@ type
     /// <summary>Gewählte Zeile entfernen (ARemove) und die Seite neu zeigen (ARefresh), wenn AEditable.</summary>
     class procedure RemoveSelected(AEditable: Boolean; const ARemove, ARefresh: TProc); static;
   public
+    /// <summary>Teil über Zeilen, Haken und Tabellen.</summary>
     constructor Create(ARows: TAtlasTrackerSettingsRows; AHooks: TAtlasTrackerSettingsHooks;
       ATables: TAtlasTrackerSettingsTables);
   end;

@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.MenuRules;
-
-// Lage beim Öffnen des Kontextmenüs im Editor (TAtlasMenuContext) und die
-// Regeln, nach denen das Untermenü „Atlas“ daraus nur passende Einträge zeigt:
-// Debuggen nur während einer Debug-Sitzung, Tests nur in einer DUnitX-
-// Testunit, „Im Designer zeigen“ nur mit Formular, Regionen nur, wenn die Unit
-// welche hat, die Zahl der Befunde am Untermenü „Befunde“. Dazu Trennlinien
-// nur zwischen sichtbaren Einträgen, weil ausgeblendete Einträge sonst doppelte
-// Linien hinterlassen.
-// Im Hauptmenü „Atlas“ gelten dieselben Bedingungen (commands.atlasMenu.contextual)
-// mit einer Lage aus „Projekt offen“ und „Debug-Sitzung“ (MainMenu); Texte der
-// Befehle stehen dort ohne „Atlas: “ (MenuCaption).
-// Ohne VCL und Open Tools API; die IDE-Seite liest die Lage in
-// Atlas.IDE.Base.Commands.Hosting.MenuContext.
+﻿/// <summary>Regeln, nach denen das Untermenü „Atlas“ im Editor nur die zur Lage passenden Einträge zeigt.</summary>
+/// <remarks>
+/// Lage beim Öffnen des Kontextmenüs im Editor (TAtlasMenuContext) und die
+/// Regeln, nach denen das Untermenü „Atlas“ daraus nur passende Einträge zeigt:
+/// Debuggen nur während einer Debug-Sitzung, Tests nur in einer DUnitX-
+/// Testunit, „Im Designer zeigen“ nur mit Formular, Regionen nur, wenn die Unit
+/// welche hat, die Zahl der Befunde am Untermenü „Befunde“. Dazu Trennlinien
+/// nur zwischen sichtbaren Einträgen, weil ausgeblendete Einträge sonst doppelte
+/// Linien hinterlassen.
+/// Im Hauptmenü „Atlas“ gelten dieselben Bedingungen (commands.atlasMenu.contextual)
+/// mit einer Lage aus „Projekt offen“ und „Debug-Sitzung“ (MainMenu); Texte der
+/// Befehle stehen dort ohne „Atlas: “ (MenuCaption).
+/// Ohne VCL und Open Tools API; die IDE-Seite liest die Lage in
+/// Atlas.IDE.Base.Commands.Hosting.MenuContext.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.MenuRules;
 
 interface
 

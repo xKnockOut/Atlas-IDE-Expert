@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Adapters.IssueWork;
-
-// Arbeitsstand je Issue (#2052), Rolle Adapters: TAtlasIssueWorkSourceAdapter erfüllt IAtlasIssueWorkSource aus
-// Atlas.IDE.Base.Foundation.IssueWork (Willkommensseite und Tracker kennen sich nicht) und reicht an
-// IAtlasTrackerIssueWork (Atlas.IDE.Tracker.Issues.Contract.IssueWork) weiter. Anlegen nur in der Shell des
-// Moduls. Hauptthread.
+﻿/// <summary>Adapter: erfüllt IAtlasIssueWorkSource der Willkommensseite über den Arbeitsstand je Issue des
+/// Trackers.</summary>
+/// <remarks>
+/// Arbeitsstand je Issue (#2052), Rolle Adapters: TAtlasIssueWorkSourceAdapter erfüllt IAtlasIssueWorkSource aus
+/// Atlas.IDE.Base.Foundation.IssueWork (Willkommensseite und Tracker kennen sich nicht) und reicht an
+/// IAtlasTrackerIssueWork (Atlas.IDE.Tracker.Issues.Contract.IssueWork) weiter. Anlegen nur in der Shell des
+/// Moduls. Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Adapters.IssueWork;
 
 interface
 
@@ -16,8 +18,11 @@ type
   private
     FWork: IAtlasTrackerIssueWork;
   public
+    /// <summary>Adapter, der an AWork weiterreicht.</summary>
     constructor Create(const AWork: IAtlasTrackerIssueWork);
+    /// <inheritdoc/>
     function ActiveIssue(const AProject: string; out AIssue: TAtlasIssueWorkIssue): Boolean;
+    /// <inheritdoc/>
     function Statuses(const AProject: string; const AKeys: TArray<string>): TArray<TAtlasIssueWorkInfo>;
   end;
 

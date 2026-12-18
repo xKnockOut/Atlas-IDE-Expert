@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Workflow;
-
-// Beginnen und Beenden (#1266, #2123), ohne VCL und Open Tools API: Einstellungen des Ablaufs, Plan und
-// Fortschritt der Schritte sowie Beenden- und Zustandsdialog als Ansichten (die Fenster liegen im Hosting).
+﻿/// <summary>Vertrag von Beginnen und Beenden ohne VCL: Einstellungen, Plan und Fortschritt, Beenden- und
+/// Zustandsdialog.</summary>
+/// <remarks>
+/// Beginnen und Beenden (#1266, #2123), ohne VCL und Open Tools API: Einstellungen des Ablaufs, Plan und
+/// Fortschritt der Schritte sowie Beenden- und Zustandsdialog als Ansichten (die Fenster liegen im Hosting).</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Workflow;
 
 interface
 
@@ -22,6 +24,7 @@ type
   TAtlasTrackerFieldValue = record
     Name: string;
     Value: string;
+    /// <summary>Feldwert ohne Leerraum am Rand.</summary>
     class function Create(const AName, AValue: string): TAtlasTrackerFieldValue; static;
     /// <summary>Vergleichsform mit Wert: Name klein, „name=wert“.</summary>
     function Key: string;
@@ -74,7 +77,9 @@ type
     Project: TAtlasTrackerProjectStatus;
     /// <summary>Pull Request (#2136) aus dem letzten Versuch; Outcome None ohne.</summary>
     Pull: TAtlasTrackerPullResult;
+    /// <summary>Fortschritt vor dem ersten Schritt.</summary>
     class function Empty: TAtlasTrackerEndProgress; static;
+    /// <summary>Wurde das Feld AField schon geschrieben?</summary>
     function FieldDone(const AField: TAtlasTrackerFieldValue): Boolean;
     /// <summary>Stand von AStep für APlan.</summary>
     function StateOf(const APlan: TAtlasTrackerEndPlan; AStep: TAtlasTrackerEndStep): TAtlasTrackerStepState;
@@ -165,6 +170,7 @@ type
     Existing: string;
     /// <summary>Repository des Trackers „owner/repo“ (für den Hinweis bei einem Fork).</summary>
     Repository: string;
+    /// <summary>Kein Pull Request angeboten.</summary>
     class function None: TAtlasEndPullOffer; static;
   end;
 
@@ -183,7 +189,9 @@ type
     Rounding: Integer;
     Date: TDateTime;
     Text: string;
+    /// <summary>Keine Zeit zu buchen.</summary>
     class function None: TAtlasTrackerEndTime; static;
+    /// <summary>Zeit von ASeconds Sekunden mit Rundung, Datum und Text.</summary>
     class function Create(ASeconds: Int64; ARounding: Integer; ADate: TDateTime;
       const AText: string): TAtlasTrackerEndTime; static;
   end;
@@ -226,6 +234,7 @@ type
     Pull: TAtlasEndPullOffer;
     /// <summary>Entscheidungen des Dialogs (Änderung, Abschluss, Fehlertexte).</summary>
     Rules: IAtlasEndRules;
+    /// <summary>Anfrage zum Beenden von AKey mit Optionen und Kommentar.</summary>
     class function Create(const AKey: string; const AOptions: TAtlasTrackerSyncOptions;
       const AComment: string): TAtlasTrackerEndRequest; static;
   end;
@@ -247,12 +256,19 @@ type
     function FieldNames: TArray<string>;
     /// <summary>Der Dialog zeigt den Abschnitt „Zeit“.</summary>
     function ShowsTime: Boolean;
+    /// <summary>Benutzer vom Tracker für „Zuständigkeit übergeben an“ setzen.</summary>
     procedure SetUsers(const AUsers: TArray<string>);
+    /// <summary>Zustände vom Tracker für die Klappliste setzen.</summary>
     procedure SetStates(const AStates: TArray<string>);
+    /// <summary>Regeln des Zustandsfeldes setzen: unter einer Zustandsmaschine nur die erlaubten Übergänge.</summary>
     procedure SetRules(const ARules: TAtlasTrackerStateRules);
+    /// <summary>Werte vom Tracker für die Zeile des Feldes AName setzen.</summary>
     procedure SetFieldValues(const AName: string; const AValues: TArray<string>);
+    /// <summary>Felder des Projekts setzen, damit eine Ablehnung „Feld hinzufügen“ anbieten kann.</summary>
     procedure SetKnownFields(const ANames: TArray<string>);
+    /// <summary>Arbeitstypen vom Tracker für die Zeile „Zeit“ setzen.</summary>
     procedure SetWorkTypes(const ATypes: TArray<string>);
+    /// <summary>Zeiterfassung im Projekt aus: „Zeit“ abgewählt und gesperrt.</summary>
     procedure SetTimeOff;
     /// <summary>Kommentar-Editor mit Vorschlägen und Entwurf; nil = einfaches Feld.</summary>
     procedure BindAssist(const AAssist: IAtlasCommentAssist);

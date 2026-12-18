@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Base.Platform.Elements;
-
-// Gezeichnete Elemente im Editor (#628): Jeder Zeichner von Atlas meldet,
-// was er wo gezeichnet hat (Painted), und fragt vorher, ob das Element an
-// dieser Stelle ausgeblendet ist (Hidden, FileHidden). Grundlage für
-// „Ausblenden direkt am Element“ (Atlas.IDE.Editor.Hide.Hosting.Service).
-// - Treffer: je Datei und Zeile die Elemente mit Rechteck (Koordinaten des
-//   Editors), oberster Zeile der Ansicht und Zeilenhöhe. Jedes Zeichnen des
-//   Editors beginnt eine neue Runde (OnEditorBeginPaint); beim Zeichnen einer
-//   Zeile fallen die Treffer älterer Runden weg, die der laufenden bleiben.
-//   So stimmen die Treffer mit dem, was zu sehen ist, auch wenn Zeichner vor
-//   oder nach dieser Unit an die Reihe kommen. Nach Scrollen verschiebt At die
-//   Rechtecke um die Zahl der Zeilen.
-// - Ausgeblendet: Einträge "hidden" der Projektdatei .atlas (#486) über
-//   TAtlasHiddenIndex; neu aufgebaut, sobald die Projektdatei einen neuen
-//   Stand hat (Version und Stand reicht die Shell bei Start herein).
-// - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
-//   Blockende-Beschriftung): Atlas schluckt das Loslassen der rechten Taste
-//   für dieses Editorfenster (das Kontextmenü der IDE bleibt zu) und ruft
-//   OnOverlayMenu mit den Elementen und der Mausposition. Jeder Rechtsklick
-//   auf ein Element merkt die Elemente für den Befehl „Element ausblenden …“
-//   im Atlas-Untermenü (TakeClick, höchstens ClickMs alt).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Gezeichnete Elemente im Editor: wer was wo zeichnet, was ausgeblendet ist, und das Ausblenden direkt am
+/// Element.</summary>
+/// <remarks>
+/// Gezeichnete Elemente im Editor (#628): Jeder Zeichner von Atlas meldet,
+/// was er wo gezeichnet hat (Painted), und fragt vorher, ob das Element an
+/// dieser Stelle ausgeblendet ist (Hidden, FileHidden). Grundlage für
+/// „Ausblenden direkt am Element“ (Atlas.IDE.Editor.Hide.Hosting.Service).
+/// - Treffer: je Datei und Zeile die Elemente mit Rechteck (Koordinaten des
+///   Editors), oberster Zeile der Ansicht und Zeilenhöhe. Jedes Zeichnen des
+///   Editors beginnt eine neue Runde (OnEditorBeginPaint); beim Zeichnen einer
+///   Zeile fallen die Treffer älterer Runden weg, die der laufenden bleiben.
+///   So stimmen die Treffer mit dem, was zu sehen ist, auch wenn Zeichner vor
+///   oder nach dieser Unit an die Reihe kommen. Nach Scrollen verschiebt At die
+///   Rechtecke um die Zahl der Zeilen.
+/// - Ausgeblendet: Einträge "hidden" der Projektdatei .atlas (#486) über
+///   TAtlasHiddenIndex; neu aufgebaut, sobald die Projektdatei einen neuen
+///   Stand hat (Version und Stand reicht die Shell bei Start herein).
+/// - Rechtsklick auf ein überlagertes Element (Code Lens, Inlay-Hint,
+///   Blockende-Beschriftung): Atlas schluckt das Loslassen der rechten Taste
+///   für dieses Editorfenster (das Kontextmenü der IDE bleibt zu) und ruft
+///   OnOverlayMenu mit den Elementen und der Mausposition. Jeder Rechtsklick
+///   auf ein Element merkt die Elemente für den Befehl „Element ausblenden …“
+///   im Atlas-Untermenü (TakeClick, höchstens ClickMs alt).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Platform.Elements;
 
 interface
 
@@ -90,20 +92,34 @@ type
     FPendingWnd: HWND;
     FPendingAt: UInt64;
     FPendingTargets: TArray<TAtlasHideTarget>;
+    /// <summary>Schlüssel für Zeile ALine der Datei AFileName.</summary>
     class function KeyOf(const AFileName: string; ALine: Integer): string; static;
+    /// <summary>True, wenn A und B dieselbe Datei nennen.</summary>
     class function SameFile(const A, B: string): Boolean; static;
+    /// <summary>Ausgeblendete Elemente aus der Projektdatei .atlas, neu gebaut, wenn sie sich geändert hat.</summary>
     function Index: TAtlasHiddenIndex;
+    /// <summary>Beginn des Zeichnens: neue Runde für die gemerkten Treffer.</summary>
     procedure BeginPaint(const Editor: TWinControl; const ForceFullRepaint: Boolean);
+    /// <summary>Vergisst für die gezeichnete Zeile die Treffer früherer Runden.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Rechtsklick im Editor: merkt die Elemente unter der Maus; über einem überlagerten Element ersetzt das
+    /// eigene Menü das der IDE.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Schluckt das Loslassen der rechten Taste nach einem Klick auf ein überlagertes Element und öffnet das
+    /// eigene Menü.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Behält zu AKey nur die Treffer der laufenden Runde.</summary>
     procedure DropOld(const AKey: string);
+    /// <summary>Elemente an der Mausstelle AX, AY in der Datei AFileName ab Zeile ATopRow.</summary>
     function HitsAt(const AFileName: string; ATopRow, AX, AY: Integer): TArray<TAtlasHideTarget>;
   public
+    /// <summary>Leere Ablage der Treffer.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Startet das Merken mit dem Zugang ATeamFile zur Projektdatei .atlas.</summary>
     class procedure Start(const ATeamFile: TAtlasElementsTeamFile); static;
+    /// <summary>Beendet das Merken und vergisst die Haken.</summary>
     class procedure Stop; static;
     /// <summary>AElement an ALine (0-basiert) von AFileName gezeichnet; ARect in Koordinaten des Editors,
     /// ATopRow die oberste Zeile der Ansicht, ALineHeight die Zeilenhöhe in Pixeln.</summary>
@@ -124,6 +140,7 @@ type
     class function TakeClick(const AFileName: string; out ATargets: TArray<TAtlasHideTarget>): Boolean; static;
     /// <summary>Alle Treffer vergessen und den Editor neu zeichnen lassen (nach dem Ausblenden).</summary>
     class procedure Reset; static;
+    /// <summary>Öffnet das Menü zu überlagerten Elementen am Bildschirmpunkt.</summary>
     class property OnOverlayMenu: TAtlasOverlayMenuProc read FOnOverlayMenu write FOnOverlayMenu;
   end;
 

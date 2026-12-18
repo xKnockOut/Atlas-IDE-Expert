@@ -1,29 +1,31 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
-
-// Issue-Kennungen im Editor (#1265): ATL-123, #42 und owner/repo#42 in
-// Kommentaren (und in Literalen, die mit dem Commit-Präfix beginnen) werden
-// gepunktet unterstrichen; Überfahren zeigt eine Kurzvorschau, Strg+Klick die
-// Issue-Vorschau (#1264), Strg+Umschalt+Klick den Browser, Rechtsklick ein
-// eigenes Menü. Was eine Kennung ist, rechnet die Erkennung (IAtlasCodeLinkRules,
-// von der Shell gesetzt); hier bleiben Zeitgeber, Zeichnen, Maus und Menü.
-// - Muster aus dem Tracker des aktiven Projekts (Haken Target, in der
-//   Komposition TAtlasIdeIssueCommands.CodeTarget: .atlas, sonst die Zuordnung
-//   #1261). Ohne Tracker keine Erkennung.
-// - Ein Zeitgeber (TickMs) liest den Stand des Puffers der Ansicht vorn
-//   (TAtlasEditorSnapshots) und rechnet bei neuem Stand nur die Zustände der
-//   Zeilen (Kommentar über mehrere Zeilen) neu. Kennungen sucht PaintLine nur in
-//   den Zeilen, die der Editor zeichnet, und merkt sie je Zeile bis zum
-//   nächsten Stand. Beim Zeichnen nie ein Netzzugriff.
-// - Unterstreichen und Hover (Kurzvorschau aus dem Zwischenspeicher, sonst
-//   Kurzabfrage) stehen in Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks. Nicht gefunden:
-//   „Issue … nicht gefunden.“, die Unterstreichung bleibt.
-// - Strg+Klick und Rechtsklick werden vor dem Editor abgefangen
-//   (TApplicationEvents.OnMessage wie bei den schnellen Lesezeichen #1104):
-//   Die IDE springt dann nicht und öffnet ihr Kontextmenü nicht.
-//   Umschalt+Rechtsklick lässt das Kontextmenü der IDE offen.
-// - issues.codeLinks aus oder Atlas aus: keine Unterstreichung, kein Hover,
-//   keine Abfrage.
-// Gesichert über TAtlasFeature.IssueLinks (#493). Nur im Hauptthread.
+﻿/// <summary>Issue-Kennungen im Editor: gepunktet unterstrichen, Kurzvorschau beim Überfahren, Strg+Klick und
+/// Menü.</summary>
+/// <remarks>
+/// Issue-Kennungen im Editor (#1265): ATL-123, #42 und owner/repo#42 in
+/// Kommentaren (und in Literalen, die mit dem Commit-Präfix beginnen) werden
+/// gepunktet unterstrichen; Überfahren zeigt eine Kurzvorschau, Strg+Klick die
+/// Issue-Vorschau (#1264), Strg+Umschalt+Klick den Browser, Rechtsklick ein
+/// eigenes Menü. Was eine Kennung ist, rechnet die Erkennung (IAtlasCodeLinkRules,
+/// von der Shell gesetzt); hier bleiben Zeitgeber, Zeichnen, Maus und Menü.
+/// - Muster aus dem Tracker des aktiven Projekts (Haken Target, in der
+///   Komposition TAtlasIdeIssueCommands.CodeTarget: .atlas, sonst die Zuordnung
+///   #1261). Ohne Tracker keine Erkennung.
+/// - Ein Zeitgeber (TickMs) liest den Stand des Puffers der Ansicht vorn
+///   (TAtlasEditorSnapshots) und rechnet bei neuem Stand nur die Zustände der
+///   Zeilen (Kommentar über mehrere Zeilen) neu. Kennungen sucht PaintLine nur in
+///   den Zeilen, die der Editor zeichnet, und merkt sie je Zeile bis zum
+///   nächsten Stand. Beim Zeichnen nie ein Netzzugriff.
+/// - Unterstreichen und Hover (Kurzvorschau aus dem Zwischenspeicher, sonst
+///   Kurzabfrage) stehen in Atlas.IDE.Tracker.Issues.Hosting.CodeLinkMarks. Nicht gefunden:
+///   „Issue … nicht gefunden.“, die Unterstreichung bleibt.
+/// - Strg+Klick und Rechtsklick werden vor dem Editor abgefangen
+///   (TApplicationEvents.OnMessage wie bei den schnellen Lesezeichen #1104):
+///   Die IDE springt dann nicht und öffnet ihr Kontextmenü nicht.
+///   Umschalt+Rechtsklick lässt das Kontextmenü der IDE offen.
+/// - issues.codeLinks aus oder Atlas aus: keine Unterstreichung, kein Hover,
+///   keine Abfrage.
+/// Gesichert über TAtlasFeature.IssueLinks (#493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.CodeLinks;
 
 interface
 
@@ -132,19 +134,32 @@ type
     // Gefundene Kennungen je Zeile (0-basiert) des Stands; gezeichnete je Zeile des Editors.
     FMatches: TDictionary<Integer, TArray<TAtlasIssueKeyMatch>>;
     FHits: TDictionary<Integer, TArray<TAtlasCodeLinkHit>>;
+    /// <summary>Ist die Funktion eingeschaltet und eingerichtet?</summary>
     function Active: Boolean;
+    /// <summary>Werden in der aktuellen Datei Kennungen markiert?</summary>
     function Shown: Boolean;
+    /// <summary>Takt: Zustand nachführen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Datei, Tracker und Muster des aktiven Editors übernehmen.</summary>
     procedure Update;
+    /// <summary>Zustand zurücksetzen.</summary>
     procedure Clear;
+    /// <summary>Kennungen der Zeile ALine, zwischengespeichert.</summary>
     function MatchesOf(ALine: Integer): TArray<TAtlasIssueKeyMatch>;
+    /// <summary>Kennungen der gezeichneten Zeile unterstreichen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Kennung AHit an AX, AY im Editorfenster AWnd; False ohne.</summary>
     function HitAt(AWnd: HWND; AX, AY: Integer; out AHit: TAtlasCodeLinkHit): Boolean;
+    /// <summary>Maus über dem Editor: Tooltip zur Kennung unter der Maus.</summary>
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Nachrichten der Anwendung: Klicks auf Kennungen abfangen.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
+    /// <summary>Befehl ACommand für die Kennung AHit ausführen.</summary>
     procedure Act(const AHit: TAtlasCodeLinkHit; ACommand: Integer);
+    /// <summary>Menü zur Kennung AHit an APoint zeigen.</summary>
     procedure ShowMenu(const AHit: TAtlasCodeLinkHit; const APoint: TPoint);
+    /// <summary>Eintrag des Menüs gewählt.</summary>
     procedure MenuClick(Sender: TObject);
   public
     /// <summary>AHooks: Tracker, Vorschau und Beginnen aus „Meine Issues“ (alle gesetzt).</summary>

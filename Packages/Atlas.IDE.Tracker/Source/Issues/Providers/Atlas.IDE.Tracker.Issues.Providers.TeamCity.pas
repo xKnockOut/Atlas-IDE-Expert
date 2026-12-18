@@ -1,24 +1,26 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.TeamCity;
-
-// CI-Anbieter TeamCity (#1435), ohne VCL und Open Tools API: Adressen der
-// REST-API, Lesen der Antworten und Ablauf einer Abfrage. Das Netz kommt über
-// IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
-// - Job: Kennung der Build-Konfiguration ("Atlas_Tests").
-// - Build: <url>/app/rest/builds?locator=buildType:(id:<Job>),state:finished,
-//   count:1, bei Multibranch dazu branch:(name:<Branch>) (sonst der
-//   Standard-Branch), mit fields nur für Kennung, Status, Zeiten, Abbruch und
-//   die Zähler aus testOccurrences. Nummer = Kennung des Builds (die
-//   Build-Nummer von TeamCity ist Text, z. B. "2.6.0.482"). SUCCESS = Erfolg,
-//   FAILURE und ERROR = Fehlschlag, abgebrochen = Aborted. Kein Build =
-//   NotFound.
-// - Fehlschläge: nur wenn der Build welche zählt, über
-//   /app/rest/testOccurrences?locator=build:(id:<n>),status:FAILURE; der Name
-//   ohne die Suite davor ("Suite: Klasse.Methode"). Fehlt die Antwort, bleiben
-//   die Zähler.
-// - Zeiten von TeamCity: ISO 8601 in der Grundform, "20261215T101500+0100"
-//   (auch mit Z), gelesen von TTextTimestamp (Atlas.Text.Timestamps).
-// - Browser: viewLog.html?buildId=<n> aus der eingetragenen Adresse.
-// Die Zeitgrenze gilt für die ganze Abfrage (beide Aufrufe zusammen).
+﻿/// <summary>CI-Anbieter TeamCity ohne VCL: Adressen der REST-API, Lesen der Antworten und Ablauf einer
+/// Abfrage.</summary>
+/// <remarks>
+/// CI-Anbieter TeamCity (#1435), ohne VCL und Open Tools API: Adressen der
+/// REST-API, Lesen der Antworten und Ablauf einer Abfrage. Das Netz kommt über
+/// IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
+/// - Job: Kennung der Build-Konfiguration ("Atlas_Tests").
+/// - Build: &lt;url&gt;/app/rest/builds?locator=buildType:(id:&lt;Job&gt;),state:finished,
+///   count:1, bei Multibranch dazu branch:(name:&lt;Branch&gt;) (sonst der
+///   Standard-Branch), mit fields nur für Kennung, Status, Zeiten, Abbruch und
+///   die Zähler aus testOccurrences. Nummer = Kennung des Builds (die
+///   Build-Nummer von TeamCity ist Text, z. B. "2.6.0.482"). SUCCESS = Erfolg,
+///   FAILURE und ERROR = Fehlschlag, abgebrochen = Aborted. Kein Build =
+///   NotFound.
+/// - Fehlschläge: nur wenn der Build welche zählt, über
+///   /app/rest/testOccurrences?locator=build:(id:&lt;n&gt;),status:FAILURE; der Name
+///   ohne die Suite davor ("Suite: Klasse.Methode"). Fehlt die Antwort, bleiben
+///   die Zähler.
+/// - Zeiten von TeamCity: ISO 8601 in der Grundform, "20261215T101500+0100"
+///   (auch mit Z), gelesen von TTextTimestamp (Atlas.Text.Timestamps).
+/// - Browser: viewLog.html?buildId=&lt;n&gt; aus der eingetragenen Adresse.
+/// Die Zeitgrenze gilt für die ganze Abfrage (beide Aufrufe zusammen).</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.TeamCity;
 
 interface
 
@@ -48,9 +50,12 @@ type
     /// </summary>
     class function ParseFailures(const AJson: string; var ABuild: TAtlasCiBuild): Boolean; static;
     { IAtlasCiProvider }
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
   end;
 

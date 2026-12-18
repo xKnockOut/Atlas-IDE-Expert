@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.Adapters.CodeEdits;
-
-// Änderungen am Code für die Editor-Funktionen (#2929): übernimmt über IAtlasCodeEdits, das Base bereitstellt;
-// Atlas.IDE.Editor.Shell.Composition.Start setzt die Quelle beim Start (Use) und nimmt sie beim Abbau zurück.
-// Ohne Quelle ändert Apply nichts und meldet das als Fehler, CurrentText liefert '', Confirm False.
-// Nur im Hauptthread.
+﻿/// <summary>Änderungen am Code für die Editor-Funktionen über IAtlasCodeEdits aus Base.</summary>
+/// <remarks>
+/// Änderungen am Code für die Editor-Funktionen (#2929): übernimmt über IAtlasCodeEdits, das Base bereitstellt;
+/// Atlas.IDE.Editor.Shell.Composition.Start setzt die Quelle beim Start (Use) und nimmt sie beim Abbau zurück.
+/// Ohne Quelle ändert Apply nichts und meldet das als Fehler, CurrentText liefert '', Confirm False.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Adapters.CodeEdits;
 
 interface
 

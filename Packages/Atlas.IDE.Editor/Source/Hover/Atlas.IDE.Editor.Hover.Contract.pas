@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Editor.Hover.Contract;
-
-// Inhalt des Hover-Tooltips (#442, #588) aus dem Objekt "atlas" der Hover-
-// Antwort: Deklaration, Unit, Doku (Klartext und strukturiert samt
-// Anzeige-Einstellungen), Wert, Veraltung, dazu Art und Herkunft für
-// die Kopfzeile, Fundort, Typnamen in der Deklaration als Links und die
-// Vererbungskette. Ohne "atlas" (fremder Server, Direktiven, Schlüsselwörter)
-// wird der Klartext wie bisher in Deklaration und Doku geteilt.
-// Bei Komponentenklassen (#110) kommen die published-Properties und Ereignisse
-// samt geerbter aus "atlas.published", dazu die Standard-Property.
-// Neu zugewiesene Variablen (#712) aus "atlas.reassigned": Art, Zahl der
-// Zuweisungen und ihre Zeilen.
-// Weitere Abschnitte (TAtlasHoverFacts): eingesetzte Typargumente bei Mitgliedern generischer Typen (#2566,
-// "atlas.bindings"), verdrahtete Handler einer Ereignis-Eigenschaft (#2592, "atlas.eventBindings") und die
-// Ausnahmen, die eine Routine auslösen kann (#2598, "atlas.raises"). Alles Anklickbare (Typ einer Bindung, Rumpf
-// eines Handlers, Fundstelle einer Ausnahme) steht einmal in Facts.Jumps; die Einträge tragen den Index darin (-1
-// ohne Fundort). Ist ein Abschnitt auf dem Server abgeschaltet, fehlt sein Feld.
-// Mitglieder von Records, Klassen und Interfaces (#3076, "atlas.members", Facts.TypeMembers): je Deklaration Name,
-// Art, Typ, Zugriff, Zweig des varianten Teils und deklarierender Typ, nur was an der Hover-Stelle sichtbar ist.
+﻿/// <summary>Inhalt des Hover-Tooltips aus dem Objekt "atlas" der Hover-Antwort, dazu Schriften und Messen.</summary>
+/// <remarks>
+/// Inhalt des Hover-Tooltips (#442, #588) aus dem Objekt "atlas" der Hover-
+/// Antwort: Deklaration, Unit, Doku (Klartext und strukturiert samt
+/// Anzeige-Einstellungen), Wert, Veraltung, dazu Art und Herkunft für
+/// die Kopfzeile, Fundort, Typnamen in der Deklaration als Links und die
+/// Vererbungskette. Ohne "atlas" (fremder Server, Direktiven, Schlüsselwörter)
+/// wird der Klartext wie bisher in Deklaration und Doku geteilt.
+/// Bei Komponentenklassen (#110) kommen die published-Properties und Ereignisse
+/// samt geerbter aus "atlas.published", dazu die Standard-Property.
+/// Neu zugewiesene Variablen (#712) aus "atlas.reassigned": Art, Zahl der
+/// Zuweisungen und ihre Zeilen.
+/// Weitere Abschnitte (TAtlasHoverFacts): eingesetzte Typargumente bei Mitgliedern generischer Typen (#2566,
+/// "atlas.bindings"), verdrahtete Handler einer Ereignis-Eigenschaft (#2592, "atlas.eventBindings") und die
+/// Ausnahmen, die eine Routine auslösen kann (#2598, "atlas.raises"). Alles Anklickbare (Typ einer Bindung, Rumpf
+/// eines Handlers, Fundstelle einer Ausnahme) steht einmal in Facts.Jumps; die Einträge tragen den Index darin (-1
+/// ohne Fundort). Ist ein Abschnitt auf dem Server abgeschaltet, fehlt sein Feld.
+/// Mitglieder von Records, Klassen und Interfaces (#3076, "atlas.members", Facts.TypeMembers): je Deklaration Name,
+/// Art, Typ, Zugriff, Zweig des varianten Teils und deklarierender Typ, nur was an der Hover-Stelle sichtbar ist.
+/// </remarks>
+unit Atlas.IDE.Editor.Hover.Contract;
 
 interface
 
@@ -33,9 +35,11 @@ type
     FileName: string;
     Line: Integer;
     Character: Integer;
+    /// <summary>Ist der Fundort bekannt (FileName nicht leer)?</summary>
     function HasLocation: Boolean;
     /// <summary>Schlüssel für "derselbe Typ" (Datei und Position bzw. Name).</summary>
     function Key: string;
+    /// <summary>Typ aus dem JSON-Objekt AObject; leer ohne Objekt.</summary>
     class function FromJson(const AObject: TJSONObject): TAtlasHoverTypeRef; static;
   end;
 
@@ -156,6 +160,7 @@ type
     Members: TArray<TAtlasHoverTypeMember>;
     /// <summary>Mitglieder, die der Server nicht mehr geschickt hat.</summary>
     Omitted: Integer;
+    /// <summary>Hat der Typ eine Deklaration?</summary>
     function Found: Boolean;
     /// <summary>Indizes in Members: ARoutines Methoden usw., sonst Felder und Properties; ohne AInherited nur die
     /// des Typs selbst.</summary>
@@ -189,8 +194,11 @@ type
     TypeMembers: TAtlasHoverTypeMembers;
     /// <summary>Alle Sprungziele der Abschnitte.</summary>
     Jumps: TArray<TAtlasHoverTypeRef>;
+    /// <summary>Gibt es Typargumente der generischen Bindung (#2566)?</summary>
     function HasBindings: Boolean;
+    /// <summary>Gibt es den Abschnitt zum Ereignis (#2592)?</summary>
     function HasEvents: Boolean;
+    /// <summary>Gibt es den Abschnitt „Kann auslösen“ (#2598)?</summary>
     function HasRaises: Boolean;
     /// <summary>„unvollständig: 2 virtuelle Aufrufe nicht verfolgt, Grenze erreicht“ aus den Formaten; '' wenn
     /// vollständig.</summary>
@@ -241,6 +249,7 @@ type
     ReassignedLines: TArray<Integer>;
     /// <summary>Typargumente, verdrahtete Handler und „Kann auslösen“ (#2566, #2592, #2598).</summary>
     Facts: TAtlasHoverFacts;
+    /// <summary>Hat der Hover eine Deklaration?</summary>
     function Found: Boolean;
     /// <summary>Zeile „Neu zugewiesen: …“ (#712) mit 1-basierten Zeilen, höchstens MaxReassignedLines, dann
     /// „…“; AOne mit %s für die Zeile, ACount mit %d und %s. '' ohne Angabe.</summary>
@@ -269,6 +278,7 @@ type
     function VisibleChain: TArray<Integer>;
     /// <summary>Index des Links an der Textstelle AIndex (0-basiert); -1 ohne.</summary>
     function LinkAt(AIndex: Integer): Integer;
+    /// <summary>Inhalt aus dem Objekt "atlas" der Hover-Antwort AHover; leer ohne.</summary>
     class function FromHover(const AHover: TJSONValue): TAtlasHoverData; static;
     /// <summary>Wie FromHover; gibt AResponse danach frei (Antwort von TLspSession.HoverResponseAt).</summary>
     class function FromResponse(AResponse: TJSONValue): TAtlasHoverData; static;
@@ -279,15 +289,18 @@ type
   TAtlasHoverFont = (Ui, Mono, SmallUi, SmallMono, Badge);
   {$SCOPEDENUMS OFF}
 
+  /// <summary>Schrift mit Schnitt für ein Textstück des Tooltips.</summary>
   TAtlasHoverFace = record
     Font: TAtlasHoverFont;
     Bold: Boolean;
     Underline: Boolean;
+    /// <summary>Schrift AFont, fett mit ABold, unterstrichen mit AUnderline.</summary>
     class function Create(AFont: TAtlasHoverFont; ABold, AUnderline: Boolean): TAtlasHoverFace; static;
   end;
 
   /// <summary>Messen in der Oberfläche; Build ruft nur diese Funktionen.</summary>
   IAtlasHoverMeasure = interface
+    /// <summary>Breite von AText in der Schrift AFace.</summary>
     ['{96C7EBD2-5C83-4DC6-8E88-88DB86BCD6D5}']
     function TextWidth(const AFace: TAtlasHoverFace; const AText: string): Integer;
     /// <summary>Zeilenhöhe der Schrift (Höhe von „Wg“).</summary>

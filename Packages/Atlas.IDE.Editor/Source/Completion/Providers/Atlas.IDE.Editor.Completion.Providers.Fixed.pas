@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Completion.Providers.Fixed;
-
-// Datenquelle mit festen Einträgen (#408): für Tests der Oberfläche ohne
-// Server (#415) und für den Fall eines langsamen Providers (#409, #431). Mit
-// ADelayMs > 0 liefert sie erst nach dieser Zeit und lässt sich solange abbrechen.
+﻿/// <summary>Datenquelle mit festen Einträgen, für Tests der Oberfläche ohne Server, wahlweise verzögert.</summary>
+/// <remarks>
+/// Datenquelle mit festen Einträgen (#408): für Tests der Oberfläche ohne
+/// Server (#415) und für den Fall eines langsamen Providers (#409, #431). Mit
+/// ADelayMs &gt; 0 liefert sie erst nach dieser Zeit und lässt sich solange abbrechen.</remarks>
+unit Atlas.IDE.Editor.Completion.Providers.Fixed;
 
 interface
 

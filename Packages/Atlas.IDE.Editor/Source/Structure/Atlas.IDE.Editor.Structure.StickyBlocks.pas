@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Editor.Structure.StickyBlocks;
-
-// Mitlaufender Kopf (#506), Kern ohne VCL und OTA:
-// - Blöcke sind Klassen, Records, Interfaces und Objekte sowie Routinen mit
-//   Rumpf (Methodenrümpfe, Routinen der Unit, verschachtelte Routinen) aus
-//   der Gliederung (TAtlasOutline.FromJson). Deklarationen in Typen und im
-//   interface sind keine Blöcke.
-// - Scopes wählt die Blöcke, deren Kopf oben aus dem Bild ist und die die
-//   erste Zeile unter dem Kopf noch umschließen, die äußeren zuerst. Im
-//   Rumpf der äußeren Routine nach inneren Routinen steht nur ihr Kopf, weil
-//   die inneren die Zeile nicht umschließen.
-// - Rows macht daraus höchstens AMaxLines Zeilen: Bei tieferer Verschachtelung
-//   bleiben die inneren Ebenen einzeln sichtbar, die äußeren werden zu einer
-//   Zeile „A › B › C“ zusammengefasst. Mehrzeilige Köpfe kürzt Header auf eine
-//   Zeile (Parameterliste „(…)“).
-// - Zusätzliche Blöcke (#1230): große Anweisungsblöcke (aus der Paaranalyse,
-//   ausgewählt vom Aufrufer) zählen wie Routinen; ihr Kopf ist die Zeile des
-//   Besitzerworts (if, else, for …) ohne Einrückung. Alle Ebenen sind nach
-//   ihrer Kopfzeile geordnet, die äußeren zuerst.
-// - Arten (TAtlasStickyKind): Welche Blöcke eine Kopfzeile bekommen, wählt der
-//   Aufrufer; Typen und Routinen filtert Rows, die Anweisungsblöcke ordnet
-//   OwnerKind ihrem Besitzerwort zu.
-// - Blocklinien im Kopf (GuideStart): Eine Linie beginnt mit ihrem Haken in
-//   der Kopfzeile ihres Elements. Hat das Element keine Kopfzeile (Art aus,
-//   zu kurz oder zusammengefasst), blendet sie in der letzten Kopfzeile von
-//   oben ein (FadeWeight), statt ohne Anfang unter der Trennlinie aufzutauchen.
-// - Hover über dem Kopf: SourceIndex ordnet ein Zeichen der Kopfzeile dem
-//   Quelltext zu, den sie zeigt; der Hover meint dann diesen statt der
-//   verdeckten Zeile darunter.
+﻿/// <summary>Mitlaufender Kopf ohne VCL und Open Tools API: Kopfzeilen, Hervorhebung und Blocklinien.</summary>
+/// <remarks>
+/// Mitlaufender Kopf (#506), Kern ohne VCL und OTA:
+/// - Blöcke sind Klassen, Records, Interfaces und Objekte sowie Routinen mit
+///   Rumpf (Methodenrümpfe, Routinen der Unit, verschachtelte Routinen) aus
+///   der Gliederung (TAtlasOutline.FromJson). Deklarationen in Typen und im
+///   interface sind keine Blöcke.
+/// - Scopes wählt die Blöcke, deren Kopf oben aus dem Bild ist und die die
+///   erste Zeile unter dem Kopf noch umschließen, die äußeren zuerst. Im
+///   Rumpf der äußeren Routine nach inneren Routinen steht nur ihr Kopf, weil
+///   die inneren die Zeile nicht umschließen.
+/// - Rows macht daraus höchstens AMaxLines Zeilen: Bei tieferer Verschachtelung
+///   bleiben die inneren Ebenen einzeln sichtbar, die äußeren werden zu einer
+///   Zeile „A › B › C“ zusammengefasst. Mehrzeilige Köpfe kürzt Header auf eine
+///   Zeile (Parameterliste „(…)“).
+/// - Zusätzliche Blöcke (#1230): große Anweisungsblöcke (aus der Paaranalyse,
+///   ausgewählt vom Aufrufer) zählen wie Routinen; ihr Kopf ist die Zeile des
+///   Besitzerworts (if, else, for …) ohne Einrückung. Alle Ebenen sind nach
+///   ihrer Kopfzeile geordnet, die äußeren zuerst.
+/// - Arten (TAtlasStickyKind): Welche Blöcke eine Kopfzeile bekommen, wählt der
+///   Aufrufer; Typen und Routinen filtert Rows, die Anweisungsblöcke ordnet
+///   OwnerKind ihrem Besitzerwort zu.
+/// - Blocklinien im Kopf (GuideStart): Eine Linie beginnt mit ihrem Haken in
+///   der Kopfzeile ihres Elements. Hat das Element keine Kopfzeile (Art aus,
+///   zu kurz oder zusammengefasst), blendet sie in der letzten Kopfzeile von
+///   oben ein (FadeWeight), statt ohne Anfang unter der Trennlinie aufzutauchen.
+/// - Hover über dem Kopf: SourceIndex ordnet ein Zeichen der Kopfzeile dem
+///   Quelltext zu, den sie zeigt; der Hover meint dann diesen statt der
+///   verdeckten Zeile darunter.</remarks>
+unit Atlas.IDE.Editor.Structure.StickyBlocks;
 
 interface
 

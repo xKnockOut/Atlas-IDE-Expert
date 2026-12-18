@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.DefaultSizes;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.DefaultSizes (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.DefaultSizes: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.DefaultSizes (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.DefaultSizes;
 
 interface
 
@@ -25,9 +27,13 @@ type
   TAtlasSizeValue = record
     Kind: TAtlasSizeKind;
     Value: Integer;
+    /// <summary>Wert, der unverändert bleibt.</summary>
     class function Keep: TAtlasSizeValue; static;
+    /// <summary>Fester Wert AValue.</summary>
     class function Fixed(AValue: Integer): TAtlasSizeValue; static;
+    /// <summary>Wert nach Text („text“).</summary>
     class function Text: TAtlasSizeValue; static;
+    /// <summary>Wert als Text der Tabelle: Zahl, „text“ oder leer.</summary>
     function ToText: string;
   end;
 
@@ -35,6 +41,7 @@ type
     ClassName: string;
     Width: TAtlasSizeValue;
     Height: TAtlasSizeValue;
+    /// <summary>Eintrag der Tabelle für die Klasse AClassName mit Breite AWidth und Höhe AHeight.</summary>
     class function Create(const AClassName: string; const AWidth, AHeight: TAtlasSizeValue): TAtlasSizeEntry; static;
   end;
 
@@ -45,6 +52,7 @@ type
     Height: Integer;
     AnchorRight: Boolean;
     AnchorBottom: Boolean;
+    /// <summary>Komponente mit Lage ABounds und den Sollmaßen AWidth und AHeight.</summary>
     class function Create(const ABounds: TRect; AWidth, AHeight: Integer; AAnchorRight,
       AAnchorBottom: Boolean): TAtlasSizeItem; static;
   end;
@@ -53,18 +61,25 @@ type
   TAtlasSizeSample = record
     ClassName: string;
     Size: TSize;
+    /// <summary>Beobachtete Größe AWidth × AHeight einer Komponente der Klasse AClassName.</summary>
     class function Create(const AClassName: string; AWidth, AHeight: Integer): TAtlasSizeSample; static;
   end;
 
   /// <summary>Logik von TAtlasDefaultSizes für das Hosting.</summary>
   IAtlasDefaultSizes = interface
+    /// <summary>Tabelle aus dem Text; unbrauchbare Einträge fallen weg.</summary>
     ['{BC4A773C-A297-4BF2-8A25-E45706FF0E2B}']
     function Parse(const AText: string): TArray<TAtlasSizeEntry>;
+    /// <summary>Tabelle AEntries als Text „Klasse=Breite,Höhe; …“.</summary>
     function ToText(const AEntries: TArray<TAtlasSizeEntry>): string;
+    /// <summary>Eintrag für die Ahnenreihe AClassChain (die Klasse zuerst); False ohne.</summary>
     function Resolve(const AEntries: TArray<TAtlasSizeEntry>; const AClassChain: TArray<string>;
       out AEntry: TAtlasSizeEntry): Boolean;
+    /// <summary>Sollwert: -1 bleibt; ATextSize für „text“ (-1 ohne Text).</summary>
     function Target(const AValue: TAtlasSizeValue; ATextSize: Integer): Integer;
+    /// <summary>Neue Lage aller Komponenten eines Parents der Breite AParentWidth.</summary>
     function Layout(const AItems: TArray<TAtlasSizeItem>; AParentWidth: Integer): TArray<TRect>;
+    /// <summary>Häufigste Größe je Klasse, Klassen in der Reihenfolge des ersten Auftretens.</summary>
     function Learn(const ASamples: TArray<TAtlasSizeSample>): TArray<TAtlasSizeEntry>;
   end;
 

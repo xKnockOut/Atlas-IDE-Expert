@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Shell.TestResults;
-
-// Teil „Testergebnisse“ (#763) des Moduls Tracker, Rolle Shell: Kachel mit eigener Verbindung zur Willkommensseite,
-// Aktionen und Zuhörer der Zusammenfassungen; abgefragt wird erst beim Anzeigen. Alle Anmeldungen laufen über den
-// Scope des Moduls (Regel 4). Hauptthread.
+﻿/// <summary>Teil „Testergebnisse“ des Moduls Tracker: Kachel, Aktionen und Zuhörer der Zusammenfassungen.</summary>
+/// <remarks>
+/// Teil „Testergebnisse“ (#763) des Moduls Tracker, Rolle Shell: Kachel mit eigener Verbindung zur Willkommensseite,
+/// Aktionen und Zuhörer der Zusammenfassungen; abgefragt wird erst beim Anzeigen. Alle Anmeldungen laufen über den
+/// Scope des Moduls (Regel 4). Hauptthread.</remarks>
+unit Atlas.IDE.Tracker.Shell.TestResults;
 
 interface
 
@@ -17,6 +18,7 @@ type
     class procedure Start(const AScope: IAtlasModuleScope; const ACiAccess: IAtlasCiAccess); static;
     /// <summary>Löst zuerst Kachel und Zuhörer, dann die Abfrage (wartet kurz auf den Build-Server).</summary>
     class procedure Stop; static;
+    /// <summary>Läuft der Teil?</summary>
     class function Started: Boolean; static;
     /// <summary>Zugang zum Build-Server für die .atlas des aktiven Projekts (#763).</summary>
     class procedure EnterCredentials; static;

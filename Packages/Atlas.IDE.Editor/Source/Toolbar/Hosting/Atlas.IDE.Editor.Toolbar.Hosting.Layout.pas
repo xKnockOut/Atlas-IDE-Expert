@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Layout;
-
-// Atlas-Editorleiste (#1101), Überlauf-Layout ohne VCL und OTA: Die Leiste
-// hat eine feste Höhe; reicht die Breite nicht, wandern die hinteren Knöpfe in
-// das Menü ». Fit verteilt die Einträge:
-// - Passen alle, braucht es kein ».
-// - Sonst bleibt Platz für » frei. Von vorn bleibt sichtbar, was passt; ab
-//   dem ersten Knopf, der nicht passt, kommt alles Weitere ins Menü (die
-//   Reihenfolge bleibt, kein kleinerer Knopf rückt nach). Angeheftete Einträge
-//   (Abschnittssymbole und Rücksprung) bleiben immer sichtbar.
-// - Trennstriche stehen nur zwischen zwei sichtbaren Knöpfen; im Menü nur
-//   zwischen zwei Einträgen, nie am Anfang, am Ende oder doppelt.
+﻿/// <summary>Atlas-Editorleiste, Überlauf-Layout ohne VCL und Open Tools API: was in die Breite passt.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101), Überlauf-Layout ohne VCL und OTA: Die Leiste
+/// hat eine feste Höhe; reicht die Breite nicht, wandern die hinteren Knöpfe in
+/// das Menü ». Fit verteilt die Einträge:
+/// - Passen alle, braucht es kein ».
+/// - Sonst bleibt Platz für » frei. Von vorn bleibt sichtbar, was passt; ab
+///   dem ersten Knopf, der nicht passt, kommt alles Weitere ins Menü (die
+///   Reihenfolge bleibt, kein kleinerer Knopf rückt nach). Angeheftete Einträge
+///   (Abschnittssymbole und Rücksprung) bleiben immer sichtbar.
+/// - Trennstriche stehen nur zwischen zwei sichtbaren Knöpfen; im Menü nur
+///   zwischen zwei Einträgen, nie am Anfang, am Ende oder doppelt.</remarks>
+unit Atlas.IDE.Editor.Toolbar.Hosting.Layout;
 
 interface
 
@@ -22,6 +23,7 @@ type
     Separator: Boolean;
     /// <summary>Wandert nie in den Überlauf.</summary>
     Pinned: Boolean;
+    /// <summary>Platz der Breite AWidth; ASeparator: Trennstrich, APinned: nie im Überlauf.</summary>
     class function Create(AWidth: Integer; ASeparator, APinned: Boolean): TAtlasToolbarSlot; static;
   end;
 

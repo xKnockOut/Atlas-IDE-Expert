@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Designer.Forms.GridSnap;
-
-// Einrasten am Raster des Designers, ohne VCL und Windows. Gemeinsam für
-// „Platz einfügen“ und das Ziehen mehrerer Steuerelemente.
+﻿/// <summary>Einrasten am Raster des Designers, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Einrasten am Raster des Designers, ohne VCL und Windows. Gemeinsam für
+/// „Platz einfügen“ und das Ziehen mehrerer Steuerelemente.</remarks>
+unit Atlas.IDE.Designer.Forms.GridSnap;
 
 interface
 
@@ -18,6 +19,7 @@ type
   /// <summary>IAtlasGridSnap über die Klassenmethoden von TAtlasGridSnap (für das Hosting).</summary>
   TAtlasGridSnapService = class(TInterfacedObject, IAtlasGridSnap)
   public
+    /// <inheritdoc/>
     function Snap(AValue, AGrid: Integer): Integer;
   end;
 

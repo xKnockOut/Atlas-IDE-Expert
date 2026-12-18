@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Assistants.Ai.Providers.Http;
-
-// HTTPS für die KI-Anbieter (#1922) über THTTPClient, aus einem
-// Hintergrund-Thread. Wie die Abfragen des Build-Servers: asynchron, beendet
-// beim Abbruchsignal des Plugins (TAtlasShutdown), bei Cancel oder nach der
-// Zeitgrenze; Client und Streams werden erst nach dem Ende einer abgebrochenen
-// Anfrage freigegeben (TAtlasAsyncWait.AwaitSettled). Die Antwort liest ein
-// Stream mit Größengrenze.
-// Keine Cookies und keine Weiterleitungen: Der Schlüssel geht nur an die
-// eingetragene Adresse. Weder Adresse noch Köpfe kommen ins Protokoll.
+﻿/// <summary>HTTPS für die KI-Anbieter über THTTPClient, aus einem Hintergrund-Thread, mit Abbruch und
+/// Zeitgrenze.</summary>
+/// <remarks>
+/// HTTPS für die KI-Anbieter (#1922) über THTTPClient, aus einem
+/// Hintergrund-Thread. Wie die Abfragen des Build-Servers: asynchron, beendet
+/// beim Abbruchsignal des Plugins (TAtlasShutdown), bei Cancel oder nach der
+/// Zeitgrenze; Client und Streams werden erst nach dem Ende einer abgebrochenen
+/// Anfrage freigegeben (TAtlasAsyncWait.AwaitSettled). Die Antwort liest ein
+/// Stream mit Größengrenze.
+/// Keine Cookies und keine Weiterleitungen: Der Schlüssel geht nur an die
+/// eingetragene Adresse. Weder Adresse noch Köpfe kommen ins Protokoll.</remarks>
+unit Atlas.IDE.Assistants.Ai.Providers.Http;
 
 interface
 
@@ -33,12 +35,17 @@ type
     end;
   private
     FCancelled: Integer;
+    /// <summary>Wurde Cancel gerufen?</summary>
     function Cancelled: Boolean;
+    /// <summary>Anfrage AMethod an AUrl asynchron ausführen und bis zum Ende, zum Abbruch oder zur Zeitgrenze
+    /// warten.</summary>
     function Run(const AExchange: TExchange; const AMethod, AUrl: string; const AHeaders: TNetHeaders;
       ATimeoutMs: Integer): TAtlasAiHttpReply;
   public
+    /// <inheritdoc/>
     function Send(const AMethod, AUrl: string; const AHeaders: TArray<TAtlasAiHeader>; const ABody: string;
       ATimeoutMs: Integer): TAtlasAiHttpReply;
+    /// <inheritdoc/>
     procedure Cancel;
   end;
 

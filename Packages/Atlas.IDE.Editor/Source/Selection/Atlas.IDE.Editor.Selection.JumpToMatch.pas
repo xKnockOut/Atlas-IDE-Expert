@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Editor.Selection.JumpToMatch;
-
-// Sprung zum Gegenstück (#635), ohne Open Tools API und ohne Server. Find
-// liefert zur Stelle am Cursor alle zusammengehörenden Stellen in
-// Textreihenfolge; Next ist die reihum folgende:
-// - Blöcke aus TAtlasPairs (#514): begin ⇄ end, case ⇄ end, record/class/
-//   object/interface ⇄ end, asm ⇄ end, repeat ⇄ until,
-//   try → finally/except → end → try. Besitzer (if, then, procedure …) zählen
-//   nicht. Strings und Kommentare überspringt der Lexer von TAtlasPairs.
-// - Klammern ( ) und [ ].
-// - Bedingte Direktiven {$IFDEF}/{$IFNDEF}/{$IF}/{$IFOPT} → {$ELSE}/
-//   {$ELSEIF} → {$ENDIF}/{$IFEND}, auch über inaktive Zweige (es zählt nur
-//   der Text, nicht die Auswertung).
-// - Methodenname in Deklaration ⇄ Implementierung (TAtlasMethodToggle, #775),
-//   nur wenn der Cursor auf dem Namen steht.
-// Fehlertoleranz: Ein unpaariger Öffner davor (er umschließt das Paar) oder
-// ein unpaariger Schließer dahinter derselben Art macht das Paar mehrdeutig;
-// dann gibt es keinen Sprung, ebenso für Teile ohne Gegenstück.
-// Der Cursor gehört zu einem Wort, wenn er darin oder direkt dahinter steht.
-// Zeilen und Zeichen sind 0-basiert, #13 zählt nicht.
+﻿/// <summary>Sprung zum Gegenstück: alle zusammengehörenden Stellen zur Stelle am Cursor, ohne Server.</summary>
+/// <remarks>
+/// Sprung zum Gegenstück (#635), ohne Open Tools API und ohne Server. Find
+/// liefert zur Stelle am Cursor alle zusammengehörenden Stellen in
+/// Textreihenfolge; Next ist die reihum folgende:
+/// - Blöcke aus TAtlasPairs (#514): begin ⇄ end, case ⇄ end, record/class/
+///   object/interface ⇄ end, asm ⇄ end, repeat ⇄ until,
+///   try → finally/except → end → try. Besitzer (if, then, procedure …) zählen
+///   nicht. Strings und Kommentare überspringt der Lexer von TAtlasPairs.
+/// - Klammern ( ) und [ ].
+/// - Bedingte Direktiven {$IFDEF}/{$IFNDEF}/{$IF}/{$IFOPT} → {$ELSE}/
+///   {$ELSEIF} → {$ENDIF}/{$IFEND}, auch über inaktive Zweige (es zählt nur
+///   der Text, nicht die Auswertung).
+/// - Methodenname in Deklaration ⇄ Implementierung (TAtlasMethodToggle, #775),
+///   nur wenn der Cursor auf dem Namen steht.
+/// Fehlertoleranz: Ein unpaariger Öffner davor (er umschließt das Paar) oder
+/// ein unpaariger Schließer dahinter derselben Art macht das Paar mehrdeutig;
+/// dann gibt es keinen Sprung, ebenso für Teile ohne Gegenstück.
+/// Der Cursor gehört zu einem Wort, wenn er darin oder direkt dahinter steht.
+/// Zeilen und Zeichen sind 0-basiert, #13 zählt nicht.</remarks>
+unit Atlas.IDE.Editor.Selection.JumpToMatch;
 
 interface
 
@@ -33,6 +34,7 @@ type
     Line: Integer;
     Character: Integer;
     Length: Integer;
+    /// <summary>Stelle an ALine/ACharacter mit ALength Zeichen.</summary>
     class function Create(ALine, ACharacter, ALength: Integer): TAtlasMatchSpot; static;
   end;
 

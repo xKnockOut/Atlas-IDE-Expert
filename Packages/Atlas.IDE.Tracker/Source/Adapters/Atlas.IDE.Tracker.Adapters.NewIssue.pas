@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Adapters.NewIssue;
-
-// „Issue anlegen“ für Base (#1268, #1355), Rolle Adapters: TAtlasIdeIssueCreation
-// erfüllt IAtlasIssueCreation aus Atlas.IDE.Base.Foundation.Modules, wandelt die
-// Records des Vertrags und ruft IAtlasNewIssueEntry (Atlas.IDE.Tracker.Issues.Contract.NewIssue,
-// in der IDE TAtlasNewIssueEntry aus Atlas.IDE.Tracker.Issues.IdeNewIssue). Anlegen nur in der Komposition des
-// Moduls.
+﻿/// <summary>Adapter: erfüllt IAtlasIssueCreation („Issue anlegen“) aus Base über IAtlasNewIssueEntry des
+/// Trackers.</summary>
+/// <remarks>
+/// „Issue anlegen“ für Base (#1268, #1355), Rolle Adapters: TAtlasIdeIssueCreation
+/// erfüllt IAtlasIssueCreation aus Atlas.IDE.Base.Foundation.Modules, wandelt die
+/// Records des Vertrags und ruft IAtlasNewIssueEntry (Atlas.IDE.Tracker.Issues.Contract.NewIssue,
+/// in der IDE TAtlasNewIssueEntry aus Atlas.IDE.Tracker.Issues.IdeNewIssue). Anlegen nur in der Komposition des
+/// Moduls.</remarks>
+unit Atlas.IDE.Tracker.Adapters.NewIssue;
 
 interface
 
@@ -19,9 +21,13 @@ type
   private
     FEntry: IAtlasNewIssueEntry;
   public
+    /// <summary>Adapter, der an AEntry weiterreicht.</summary>
     constructor Create(const AEntry: IAtlasNewIssueEntry);
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     procedure FromFindings(const AFindings: TArray<TAtlasIssueFinding>);
+    /// <inheritdoc/>
     procedure FromCrash(const ATitle, ADescription: string; const AFiles: TArray<TAtlasIssueTextFile>);
   end;
 

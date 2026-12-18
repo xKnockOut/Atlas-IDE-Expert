@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.Shell;
-
-// Shell des Trackers unter Windows (#1455 Paket 2d), ohne VCL und Open Tools
-// API: IAtlasTrackerShell über ShellExecute (Verb "open"). Adressen und Dateien
-// prüfen die Aufrufer vorher (nur https bzw. derselbe Server, ausführbare
-// Dateien nur im Explorer zeigen). Erzeugt nur Atlas.IDE.Tracker.Shell.Composition.
+﻿/// <summary>Shell des Trackers unter Windows (IAtlasTrackerShell) über ShellExecute.</summary>
+/// <remarks>
+/// Shell des Trackers unter Windows (#1455 Paket 2d), ohne VCL und Open Tools
+/// API: IAtlasTrackerShell über ShellExecute (Verb "open"). Adressen und Dateien
+/// prüfen die Aufrufer vorher (nur https bzw. derselbe Server, ausführbare
+/// Dateien nur im Explorer zeigen). Erzeugt nur Atlas.IDE.Tracker.Shell.Composition.</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.Shell;
 
 interface
 
@@ -13,8 +14,11 @@ uses
 type
   TAtlasTrackerShellExecute = class(TInterfacedObject, IAtlasTrackerShell)
   public
+    /// <inheritdoc/>
     function Open(const ATarget: string): Boolean;
+    /// <inheritdoc/>
     function OpenFile(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Reveal(const AFileName: string): Boolean;
   end;
 

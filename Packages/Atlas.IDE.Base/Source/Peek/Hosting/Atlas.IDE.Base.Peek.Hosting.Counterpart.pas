@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Base.Peek.Hosting.Counterpart;
-
-// Gegenstück neben dem Editor (#2564), Kern ohne IDE und VCL:
-// - SpotAt sucht in der Gliederung (TAtlasIdeOutlineCache, dieselbe wie
-//   Brotkrumen und Gliederungsfenster) die Routine am Cursor und ihr
-//   Gegenstück: Deklaration und Rumpf verbindet schon die Gliederung
-//   (Body bzw. Declaration, Überladungen in Reihenfolge). Lokale Routinen
-//   zählen zu ihrer äußeren Routine. So fragt das Folgen nie den Server.
-// - Content baut die Zeilen der Ansicht: Steht der Cursor in der
-//   Deklaration, den Rumpf; steht er im Rumpf, die Deklaration samt
-//   ///-Kommentaren und Attributen (TAtlasPeek.DeclarationStart). Ohne
-//   Rumpf (abstract, Interface, external) bzw. ohne eigene Deklaration
-//   (Routine nur in implementation) steht ein Hinweis statt Code.
-// - TAtlasCounterpartFollow entprellt: Erst wenn dieselbe Stelle DelayMs
-//   lang am Cursor steht und sich vom Gezeigten unterscheidet, ist ein neuer
-//   Inhalt fällig. Tippen in derselben Methode ändert die Stelle nicht.
+﻿/// <summary>Gegenstück neben dem Editor ohne IDE und VCL: Routine am Cursor, ihr Gegenstück und wann es neu zu holen
+/// ist.</summary>
+/// <remarks>
+/// Gegenstück neben dem Editor (#2564), Kern ohne IDE und VCL:
+/// - SpotAt sucht in der Gliederung (TAtlasIdeOutlineCache, dieselbe wie
+///   Brotkrumen und Gliederungsfenster) die Routine am Cursor und ihr
+///   Gegenstück: Deklaration und Rumpf verbindet schon die Gliederung
+///   (Body bzw. Declaration, Überladungen in Reihenfolge). Lokale Routinen
+///   zählen zu ihrer äußeren Routine. So fragt das Folgen nie den Server.
+/// - Content baut die Zeilen der Ansicht: Steht der Cursor in der
+///   Deklaration, den Rumpf; steht er im Rumpf, die Deklaration samt
+///   ///-Kommentaren und Attributen (TAtlasPeek.DeclarationStart). Ohne
+///   Rumpf (abstract, Interface, external) bzw. ohne eigene Deklaration
+///   (Routine nur in implementation) steht ein Hinweis statt Code.
+/// - TAtlasCounterpartFollow entprellt: Erst wenn dieselbe Stelle DelayMs
+///   lang am Cursor steht und sich vom Gezeigten unterscheidet, ist ein neuer
+///   Inhalt fällig. Tippen in derselben Methode ändert die Stelle nicht.</remarks>
+unit Atlas.IDE.Base.Peek.Hosting.Counterpart;
 
 interface
 
@@ -76,6 +78,7 @@ type
     function Due(const AKey: string; ANow: UInt64): Boolean;
     /// <summary>Gezeigtes vergessen: die nächste Stelle ist nach der Wartezeit fällig, auch die alte.</summary>
     procedure Reset;
+    /// <summary>Zuletzt gezeigte Stelle.</summary>
     property Shown: string read FShown;
   end;
 

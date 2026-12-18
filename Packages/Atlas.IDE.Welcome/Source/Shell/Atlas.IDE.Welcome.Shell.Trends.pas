@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Welcome.Shell.Trends;
-
-// Bereich „Projektverlauf“ in der IDE (#758): Quelle des Bereichs
-// (IAtlasTrendsSource) und Bereich atlas.history der Willkommensseite.
-// - Projekt: das im Bereich „Projekte“ (#592) gewählte, ohne Auswahl das
-//   oberste der Liste. Die Liste und die Zusammenfassungen kommen von
-//   TAtlasIdeProjects (dieselben Dateien, schon geladen); der Bereich
-//   „Projekte“ meldet Änderungen und Auswahl auch an diesen Bereich.
-// - Messpunkte schreibt TAtlasIdeProjects nach jedem Build
-//   (TAtlasProjectTrendLog); hier wird nur gelesen und nichts gerechnet.
-// - welcomePage.trends aus: kein Bereich (und keine neuen Messpunkte);
-//   welcomePage.trends.series wählt die Kacheln, welcomePage.trends.points
-//   begrenzt die gezeigten Builds.
+﻿/// <summary>Bereich „Projektverlauf“ in der IDE: Quelle des Bereichs und Bereich atlas.history.</summary>
+/// <remarks>
+/// Bereich „Projektverlauf“ in der IDE (#758): Quelle des Bereichs
+/// (IAtlasTrendsSource) und Bereich atlas.history der Willkommensseite.
+/// - Projekt: das im Bereich „Projekte“ (#592) gewählte, ohne Auswahl das
+///   oberste der Liste. Die Liste und die Zusammenfassungen kommen von
+///   TAtlasIdeProjects (dieselben Dateien, schon geladen); der Bereich
+///   „Projekte“ meldet Änderungen und Auswahl auch an diesen Bereich.
+/// - Messpunkte schreibt TAtlasIdeProjects nach jedem Build
+///   (TAtlasProjectTrendLog); hier wird nur gelesen und nichts gerechnet.
+/// - welcomePage.trends aus: kein Bereich (und keine neuen Messpunkte);
+///   welcomePage.trends.series wählt die Kacheln, welcomePage.trends.points
+///   begrenzt die gezeigten Builds.</remarks>
+unit Atlas.IDE.Welcome.Shell.Trends;
 
 interface
 
@@ -39,10 +40,12 @@ type
     procedure Stop;
     /// <summary>Nach geänderten Einstellungen: Sichtbarkeit, Reihen und Anzahl der Punkte neu.</summary>
     procedure Refresh;
+    /// <summary>Anmeldung des Bereichs „Projektverlauf“ mit Titel, Spalte und Schalter.</summary>
     function Section: TAtlasWelcomeSection;
     /// <summary>welcomePage.trends an?</summary>
     class function Active: Boolean; static;
     { IAtlasTrendsSource }
+    /// <inheritdoc/>
     function View: TAtlasTrendView;
   end;
 

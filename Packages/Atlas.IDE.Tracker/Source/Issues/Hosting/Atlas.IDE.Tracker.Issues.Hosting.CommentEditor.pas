@@ -1,33 +1,35 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.CommentEditor;
-
-// Kommentarfeld von Atlas (#1278), reine VCL ohne Open Tools API, für die
-// Vorschau (#1264) und den Beenden-Dialog (#1266); Beschreibung (#1268) und
-// Rückfrage beim Ziehen (#1272) setzen es genauso ein:
-//   ┌──────────────────────────────────────────────┐
-//   │ Behoben in 4f2c9e1, @an                      │  Memo (Markdown)
-//   │   ┌──────────────────────────┐               │
-//   │   │ @anna · Anna Berger      │               │  Vorschläge an der
-//   │   │ @andreas · Andreas Koch  │               │  Schreibmarke
-//   └───┴──────────────────────────┴───────────────┘
-//   [Vorschau] [Textbaustein ▾]   Entwurf gespeichert  [Verwerfen]
-// - "@" mit Buchstaben schlägt Benutzer vor, "#…" bzw. "ATL-…" Issues (über
-//   IAtlasCommentAssist im Hintergrund, 300 ms nach der letzten Eingabe).
-//   Pfeile wählen, Enter oder Tab fügen ein, Esc schließt die Liste.
-// - Strg+Leer oder „Textbaustein ▾“: Textbausteine mit Platzhaltern.
-// - Strg+B fett, Strg+I kursiv, Strg+Umschalt+K Code-Block (pascal);
-//   „Vorschau“ setzt den Text mit demselben Renderer wie die Vorschau (#1264).
-// - Entwurf: beim Binden angeboten (leeres Feld: gleich eingesetzt, sonst
-//   „Übernehmen“), 2 s nach der letzten Änderung und beim Lösen gespeichert,
-//   nach dem Senden (Sent) gelöscht. Unveränderte Vorgaben (Vorlage des
-//   Beenden-Dialogs) werden nicht als Entwurf gespeichert.
-// - Strg+Enter löst OnSend aus, Esc (ohne Liste) OnCancel.
-// - Enhanced = False (issues.commentEditor aus): ein einfaches Textfeld wie
-//   bisher, nur Strg+Enter sendet.
-// Die Liste liegt auf der Form (nicht im Feld), damit sie nicht abgeschnitten
-// wird; das Memo behält den Fokus. Was eine Taste bewirkt, Vorschläge,
-// Formatieren und die Vorschau entscheiden die Regeln (IAtlasCommentRules, Root),
-// die setzt, wer das Feld anlegt; Tasten, Formatieren und Textbausteine führt
-// TAtlasCommentCommands aus.
+﻿/// <summary>Kommentarfeld von Atlas, reine VCL ohne Open Tools API: Vorschläge, Entwurf, Vorschau und
+/// Befehle.</summary>
+/// <remarks>
+/// Kommentarfeld von Atlas (#1278), reine VCL ohne Open Tools API, für die
+/// Vorschau (#1264) und den Beenden-Dialog (#1266); Beschreibung (#1268) und
+/// Rückfrage beim Ziehen (#1272) setzen es genauso ein:
+///   ┌──────────────────────────────────────────────┐
+///   │ Behoben in 4f2c9e1, @an                      │  Memo (Markdown)
+///   │   ┌──────────────────────────┐               │
+///   │   │ @anna · Anna Berger      │               │  Vorschläge an der
+///   │   │ @andreas · Andreas Koch  │               │  Schreibmarke
+///   └───┴──────────────────────────┴───────────────┘
+///   [Vorschau] [Textbaustein ▾]   Entwurf gespeichert  [Verwerfen]
+/// - "@" mit Buchstaben schlägt Benutzer vor, "#…" bzw. "ATL-…" Issues (über
+///   IAtlasCommentAssist im Hintergrund, 300 ms nach der letzten Eingabe).
+///   Pfeile wählen, Enter oder Tab fügen ein, Esc schließt die Liste.
+/// - Strg+Leer oder „Textbaustein ▾“: Textbausteine mit Platzhaltern.
+/// - Strg+B fett, Strg+I kursiv, Strg+Umschalt+K Code-Block (pascal);
+///   „Vorschau“ setzt den Text mit demselben Renderer wie die Vorschau (#1264).
+/// - Entwurf: beim Binden angeboten (leeres Feld: gleich eingesetzt, sonst
+///   „Übernehmen“), 2 s nach der letzten Änderung und beim Lösen gespeichert,
+///   nach dem Senden (Sent) gelöscht. Unveränderte Vorgaben (Vorlage des
+///   Beenden-Dialogs) werden nicht als Entwurf gespeichert.
+/// - Strg+Enter löst OnSend aus, Esc (ohne Liste) OnCancel.
+/// - Enhanced = False (issues.commentEditor aus): ein einfaches Textfeld wie
+///   bisher, nur Strg+Enter sendet.
+/// Die Liste liegt auf der Form (nicht im Feld), damit sie nicht abgeschnitten
+/// wird; das Memo behält den Fokus. Was eine Taste bewirkt, Vorschläge,
+/// Formatieren und die Vorschau entscheiden die Regeln (IAtlasCommentRules, Root),
+/// die setzt, wer das Feld anlegt; Tasten, Formatieren und Textbausteine führt
+/// TAtlasCommentCommands aus.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.CommentEditor;
 
 interface
 
@@ -71,6 +73,7 @@ type
   TAtlasCommentEditorEvents = record
     Send: TNotifyEvent;
     Cancel: TNotifyEvent;
+    /// <summary>Ereignisse ASend und ACancel.</summary>
     constructor Create(const ASend, ACancel: TNotifyEvent);
   end;
 
@@ -90,18 +93,28 @@ type
     FKind: TAtlasCommentTriggerKind;
     FGeneration: Integer;
     FRequestDelay: Integer;
+    /// <summary>Vorschläge zum Wort an der Schreibmarke beim Tracker abfragen.</summary>
     procedure Request;
     /// <summary>Auslöser an der Schreibmarke; None, wenn das Feld gerade nichts vorschlägt.</summary>
     function TriggerAt: TAtlasCommentTrigger;
+    /// <summary>Antwort AUsers zu Erwähnungen übernehmen, sofern AGeneration noch aktuell ist.</summary>
     procedure UsersAnswered(AGeneration: Integer; const AUsers: TArray<TAtlasTrackerUser>);
+    /// <summary>Antwort AIssues zu Issue-Verweisen übernehmen, sofern AGeneration noch aktuell ist.</summary>
     procedure IssuesAnswered(AGeneration: Integer; const AIssues: TArray<TAtlasTrackerIssue>);
+    /// <summary>Liste mit den Zeilen ARows der Art AKind zeigen.</summary>
     procedure ShowRows(AKind: TAtlasCommentTriggerKind; const ARows: TArray<string>);
+    /// <summary>Liste unter die Schreibmarke legen.</summary>
     procedure PlaceList;
+    /// <summary>Klick in die Liste: Eintrag übernehmen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Verzögerung abgelaufen: abfragen.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Klick ins Memo: Vorschläge zum neuen Wort.</summary>
     procedure MemoClick(Sender: TObject);
+    /// <summary>Memo verlässt den Fokus: Liste schließen, außer beim Klick in die Liste.</summary>
     procedure MemoExit(Sender: TObject);
   public
+    /// <summary>Vorschläge für das Kommentarfeld AEditor.</summary>
     constructor Create(AEditor: TAtlasCommentEditor);
     destructor Destroy; override;
     /// <summary>Auslöser an der Schreibmarke neu bestimmen (nach Eingabe, für Tests auch direkt).</summary>
@@ -110,11 +123,15 @@ type
     procedure Hide;
     /// <summary>Vorschlag AIndex der Liste einfügen.</summary>
     procedure Accept(AIndex: Integer);
+    /// <summary>Auswahl in der Liste um ADelta verschieben.</summary>
     procedure Move(ADelta: Integer);
+    /// <summary>Ist die Liste offen?</summary>
     function Shown: Boolean;
+    /// <summary>Wort an der Schreibmarke, zu dem vorgeschlagen wird.</summary>
     property Trigger: TAtlasCommentTrigger read FTrigger;
     /// <summary>Zeilen der Liste und die gewählte (-1 ohne).</summary>
     property Rows: TArray<string> read FRows;
+    /// <summary>Index des gewählten Eintrags.</summary>
     property Selected: Integer read FSelected;
     /// <summary>Wartezeit vor der Anfrage (Vorgabe DelayMs des Felds); 0 fragt sofort (Tests).</summary>
     property RequestDelay: Integer read FRequestDelay write FRequestDelay;
@@ -132,21 +149,27 @@ type
     FInitialText: string;
     FOffered: string;
     FRestored: Boolean;
+    /// <summary>Verzögerung abgelaufen: geänderten Text als Entwurf sichern.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Hinweis AText mit Schalter AButton zeigen.</summary>
     procedure ShowNote(const AText, AButton: string);
+    /// <summary>Schalter des Hinweises: angebotenen Entwurf übernehmen.</summary>
     procedure ButtonClick(Sender: TObject);
   public
+    /// <summary>Entwurf für das Kommentarfeld AEditor.</summary>
     constructor Create(AEditor: TAtlasCommentEditor);
     destructor Destroy; override;
     /// <summary>Gebunden: Entwurf in ein leeres Feld setzen, sonst anbieten.</summary>
     procedure Offer;
     /// <summary>Jetzt speichern, wenn sich der Text gegenüber der Vorgabe geändert hat.</summary>
     procedure Keep;
+    /// <summary>Entwurf neu beginnen.</summary>
     procedure Restart;
     /// <summary>Gesendet: Entwurf löschen.</summary>
     procedure Discard;
     /// <summary>Angebot und Hinweis zurücksetzen; AInitial gilt als Vorgabe.</summary>
     procedure Reset(const AInitial: string);
+    /// <summary>Weicht der Text vom Ausgangstext ab?</summary>
     function Changed: Boolean;
     /// <summary>Entwurf, der angeboten, aber nicht eingesetzt wurde; '' ohne.</summary>
     property Offered: string read FOffered;
@@ -161,14 +184,21 @@ type
     FMono: TFont;
     FText: string;
     FRules: IAtlasCommentRules;
+    /// <summary>AControl unten im Feld anfügen.</summary>
     procedure Place(AControl: TControl);
+    /// <summary>Schrift AValue für Code übernehmen.</summary>
     procedure SetMono(AValue: TFont);
   public
+    /// <summary>Vorschau im Feld ABox.</summary>
     constructor Create(ABox: TScrollBox);
     destructor Destroy; override;
+    /// <summary>Vorschau des Texts AText aufbauen.</summary>
     procedure Build(const AText: string);
+    /// <summary>Vorschau leeren.</summary>
     procedure Clear;
+    /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
+    /// <summary>Schrift für Code.</summary>
     property Mono: TFont read FMono write SetMono;
     /// <summary>Zerlegt das Markdown; ohne zeigt die Vorschau nur den Hinweis bei leerem Text.</summary>
     property Rules: IAtlasCommentRules read FRules write FRules;
@@ -181,13 +211,18 @@ type
     FEditor: TAtlasCommentEditor;
     FMenu: TPopupMenu;
     FSwallowChar: Boolean;
+    /// <summary>Taste im Memo: Tastenkürzel ausführen.</summary>
     procedure MemoKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Zeichen der ausgeführten Taste verschlucken.</summary>
     procedure MemoKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>Befehl AKey ausführen.</summary>
     procedure Run(AKey: TAtlasCommentKey);
+    /// <summary>Eintrag des Menüs: Baustein einfügen.</summary>
     procedure MenuClick(Sender: TObject);
     /// <summary>Textbaustein mit den Werten der Platzhalter an der Schreibmarke einsetzen.</summary>
     procedure SnippetReady(const AText: string; const AValues: TAtlasCommentValues);
   public
+    /// <summary>Befehle für das Kommentarfeld AEditor.</summary>
     constructor Create(AEditor: TAtlasCommentEditor);
     destructor Destroy; override;
     /// <summary>Fett, kursiv bzw. Code-Block auf die Auswahl anwenden.</summary>
@@ -196,6 +231,7 @@ type
     procedure PopupSnippets(const AScreen: TPoint);
     /// <summary>Textbaustein AIndex an der Schreibmarke einfügen (Platzhalter über die IDE).</summary>
     procedure InsertSnippet(AIndex: Integer);
+    /// <summary>Menü der Textbausteine.</summary>
     property Menu: TPopupMenu read FMenu;
   end;
 
@@ -222,11 +258,15 @@ type
     procedure AddMemo;
     /// <summary>Text des Memos setzen, ohne dass es als Eingabe zählt.</summary>
     procedure SetMemoText(const AText: string);
+    /// <summary>Text geändert: Vorschläge und Entwurf nachführen.</summary>
     procedure MemoChange(Sender: TObject);
     /// <summary>Vorschau und Textbaustein-Knopf.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Leiste und Hilfen ein- oder ausschalten.</summary>
     procedure SetEnhanced(AValue: Boolean);
+    /// <summary>Zwischen Vorschau und Bearbeiten umschalten.</summary>
     procedure SetPreviewing(AValue: Boolean);
+    /// <summary>Regeln AValue setzen.</summary>
     procedure SetRules(const AValue: IAtlasCommentRules);
   protected
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
@@ -245,19 +285,28 @@ type
     procedure ApplyEdit(const AText: string; AStart, ALength: Integer);
     /// <summary>Text mit #10 als Zeilenumbruch, wie er an den Tracker geht.</summary>
     function Text: string;
+    /// <summary>Eingabefeld.</summary>
     property Memo: TMemo read FParts.Memo;
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasCommentEditorParts read FParts;
+    /// <summary>Hilfen beim Tracker; nil ohne.</summary>
     property Assist: IAtlasCommentAssist read FAssist;
     /// <summary>Entscheidungen des Felds (Tasten, Formatieren, Vorschläge, Vorschau); wer das Feld anlegt, setzt
     /// sie. Ohne bleibt es ein schlichtes Memo.</summary>
     property Rules: IAtlasCommentRules read FRules write SetRules;
     /// <summary>issues.commentEditor: Ergänzung, Textbausteine, Vorschau und Entwürfe.</summary>
     property Enhanced: Boolean read FEnhanced write SetEnhanced;
+    /// <summary>Wird die Vorschau gezeigt?</summary>
     property Previewing: Boolean read FPreviewing write SetPreviewing;
+    /// <summary>Vorschläge.</summary>
     property Suggest: TAtlasCommentSuggest read FSuggest;
+    /// <summary>Entwurf.</summary>
     property Draft: TAtlasCommentDraft read FDraft;
+    /// <summary>Vorschau.</summary>
     property Preview: TAtlasCommentPreview read FPreview;
+    /// <summary>Ereignisse.</summary>
     property Events: TAtlasCommentEditorEvents read FEvents write FEvents;
+    /// <summary>Befehle.</summary>
     property Commands: TAtlasCommentCommands read FCommands;
   end;
 

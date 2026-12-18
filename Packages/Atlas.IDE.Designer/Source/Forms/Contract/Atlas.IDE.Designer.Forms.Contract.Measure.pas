@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.Measure;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.Measure (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Measure: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Measure (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.Measure;
 
 interface
 
@@ -14,6 +16,7 @@ type
   TAtlasMeasureItem = record
     Name: string;
     Bounds: TRect;
+    /// <summary>Komponente AName mit Lage ABounds.</summary>
     class function Create(const AName: string; const ABounds: TRect): TAtlasMeasureItem; static;
   end;
 {$SCOPEDENUMS ON}
@@ -44,12 +47,19 @@ type
 
   /// <summary>Logik von TAtlasMeasure für das Hosting.</summary>
   IAtlasMeasure = interface
+    /// <summary>Bis zu vier Linien von ASubject zu den nächsten Nachbarn in ASiblings (ohne den Bezug selbst) bzw. zum
+    /// Innenrand AInner. Linien mit negativem Abstand (Überlappung) entfallen.</summary>
     ['{D595AA47-77A0-4243-B812-72086EB0B6B4}']
     function Lines(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
       const AInner: TRect): TArray<TAtlasMeasureLine>;
+    /// <summary>Breite, Höhe und Geschwister gleicher Größe.</summary>
     function Size(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>): TAtlasMeasureSize;
+    /// <summary>Abstände zwischen AFrom und ATarget (Alt-Taste): waagrecht und senkrecht von Kante zu Kante, enthält
+    /// ATarget AFrom, die vier Abstände zu seinem Rand.</summary>
     function Between(const AFrom, ATarget: TRect; const ATargetName: string): TArray<TAtlasMeasureLine>;
+    /// <summary>Innenrand: AClient um das Padding verkleinert.</summary>
     function Inner(const AClient: TRect; APadLeft, APadTop, APadRight, APadBottom: Integer): TRect;
+    /// <summary>Text an der Linie: „8 px“, gleich „8 px wie oben“; APlaceTexts je Ort (None ungenutzt).</summary>
     function Caption(const ALine: TAtlasMeasureLine; const APlaceTexts: array of string): string;
   end;
 

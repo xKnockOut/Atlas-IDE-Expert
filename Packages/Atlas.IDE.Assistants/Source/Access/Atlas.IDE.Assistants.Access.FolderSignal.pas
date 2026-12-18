@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Assistants.Access.FolderSignal;
-
-// Änderungssignal eines Auftragsordners (#1984) über
-// FindFirstChangeNotification: Changed fragt das Signal ohne Warten ab
-// (WaitForSingleObject mit 0) und meldet neue, umbenannte oder gelöschte
-// Dateien seit der letzten Abfrage. Kein Thread und keine Verzeichnisabfrage
-// im Hauptthread; aufgelistet wird nur nach einem Signal (TAtlasInboxPace).
-// Lässt sich der Ordner nicht beobachten, meldet Available False, und der
-// Eingang verlässt sich auf das Sicherheitsnetz seines Takts.
+﻿/// <summary>Änderungssignal eines Auftragsordners über FindFirstChangeNotification, ohne Thread und ohne
+/// Warten.</summary>
+/// <remarks>
+/// Änderungssignal eines Auftragsordners (#1984) über
+/// FindFirstChangeNotification: Changed fragt das Signal ohne Warten ab
+/// (WaitForSingleObject mit 0) und meldet neue, umbenannte oder gelöschte
+/// Dateien seit der letzten Abfrage. Kein Thread und keine Verzeichnisabfrage
+/// im Hauptthread; aufgelistet wird nur nach einem Signal (TAtlasInboxPace).
+/// Lässt sich der Ordner nicht beobachten, meldet Available False, und der
+/// Eingang verlässt sich auf das Sicherheitsnetz seines Takts.</remarks>
+unit Atlas.IDE.Assistants.Access.FolderSignal;
 
 interface
 
@@ -18,6 +20,7 @@ type
   private
     FFolder: string;
     FHandle: THandle;
+    /// <summary>Ordner anlegen und das Signal öffnen; scheitert das, bleibt das Signal geschlossen.</summary>
     procedure Open;
   public
     /// <summary>Legt AFolder bei Bedarf an und beobachtet ihn (ohne Unterordner).</summary>

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.Structure.Composition;
-
-// Setzt das Feature Struktur zusammen: Die Rechnung des mitlaufenden Kopfs (Providers) geht ins Hosting
-// (TAtlasIdeStickyScroll); HeaderSource reicht den Kopf dem Adapter IAtlasStickyHeader des Moduls für den
-// CodeInsight-Manager (#2935), damit Tooltip und Gehe zu Definition der IDE ihn in der Ansicht von Code Insight
-// fragen. Die Paarfarben und Blocklinien
-// im Editor (#514) startet und stoppt die Feature-Tabelle des Moduls. Nur im Hauptthread.
+﻿/// <summary>Setzt das Feature Struktur zusammen: mitlaufender Kopf, Paarfarben und Blocklinien.</summary>
+/// <remarks>
+/// Setzt das Feature Struktur zusammen: Die Rechnung des mitlaufenden Kopfs (Providers) geht ins Hosting
+/// (TAtlasIdeStickyScroll); HeaderSource reicht den Kopf dem Adapter IAtlasStickyHeader des Moduls für den
+/// CodeInsight-Manager (#2935), damit Tooltip und Gehe zu Definition der IDE ihn in der Ansicht von Code Insight
+/// fragen. Die Paarfarben und Blocklinien
+/// im Editor (#514) startet und stoppt die Feature-Tabelle des Moduls. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Structure.Composition;
 
 interface
 
@@ -24,9 +25,11 @@ type
     /// <summary>Mitlaufenden Kopf anlegen (TAtlasIdeOutlineCache vorher installieren); AElements kennt die
     /// ausgeblendeten Elemente.</summary>
     class procedure Install(const AElements: IAtlasEditorElements); static;
+    /// <summary>Meldet den mitlaufenden Kopf ab.</summary>
     class procedure Uninstall; static;
     /// <summary>editor.stickyScroll* neu lesen.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Thema der IDE geändert: Kopf neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Sprung für Strg+Klick auf einen Bezeichner im Kopf; nil meldet ab.</summary>
     class procedure SetDefinitionJump(const AJump: TAtlasStructureJump); static;
@@ -35,7 +38,9 @@ type
     /// <summary>Paarfarben und Blocklinien im Editor (#514); AElements: gezeichnete Elemente, AProblems: Befunde.
     /// </summary>
     class procedure StartPairs(const AElements: IAtlasEditorElements; const AProblems: IAtlasProblemStore); static;
+    /// <summary>Paarfarben und Blocklinien abmelden.</summary>
     class procedure StopPairs; static;
+    /// <summary>Laufen Paarfarben und Blocklinien?</summary>
     class function PairsStarted: Boolean; static;
   end;
 

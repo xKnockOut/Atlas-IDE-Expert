@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.ProjectMenu;
-
-// Untermenü „Atlas“ im Kontextmenü der Projektverwaltung (#1817,
-// commands.projectContextMenu). Die IDE fragt bei jedem Rechtsklick die
-// angemeldeten IOTAProjectMenuItemCreatorNotifier nach Einträgen
-// (IOTAProjectManagerMenu) und gibt sie nach dem Menü wieder frei; anders als
-// im Editor gibt es deshalb keinen Vorrat fester Plätze.
-// - Beim Aufbau kennt die IDE nur die Art der gewählten Knoten (IdentList:
-//   Datei, Ordner, Projekt) und das Projekt; Atlas legt daraus eine ungeklärte
-//   Auswahl in TAtlasProjectMenuContext (Atlas.Plugin.Commands.ProjectSelection),
-//   fragt Text und Sichtbarkeit der Befehle und lässt Einträge, die nicht
-//   passen, weg (statt sie grau zu zeigen).
-// - Beim Ausführen nennt MenuContextList je Knoten Kennung und Projekt; daraus
-//   wird die Auswahl geklärt (Units der Dateien, Ordner und Projekte) und liegt
-//   während des Befehls in TAtlasProjectMenuContext.
-// - Einträge: „Mit Atlas prüfen“ von Base, danach die Einträge der Module mit
-//   TAtlasMenuPlace.ProjectContext (Section = Untermenü, Trennlinien „-“, wie
-//   im Kontextmenü des Editors verteilt von Atlas.Plugin.Commands.MenuSlots). Der
-//   Befehl wird beim Klick über seine Id neu gesucht: Ein abgemeldetes Modul
-//   erreicht er nicht mehr (Regel 3).
-// - Name und Verb jedes Eintrags sind gültige Komponentennamen
-//   (TAtlasMenuSlots.MenuName): Die IDE übernimmt Name als TMenuItem.Name, ein
-//   Punkt darin ließ jeden Rechtsklick in der Projektverwaltung scheitern.
-// - Uninstall meldet den Notifier ab; danach baut die IDE kein Atlas-Menü
-//   mehr, und ein noch offenes Menü ruft nichts mehr auf.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Untermenü „Atlas“ im Kontextmenü der Projektverwaltung.</summary>
+/// <remarks>
+/// Untermenü „Atlas“ im Kontextmenü der Projektverwaltung (#1817,
+/// commands.projectContextMenu). Die IDE fragt bei jedem Rechtsklick die
+/// angemeldeten IOTAProjectMenuItemCreatorNotifier nach Einträgen
+/// (IOTAProjectManagerMenu) und gibt sie nach dem Menü wieder frei; anders als
+/// im Editor gibt es deshalb keinen Vorrat fester Plätze.
+/// - Beim Aufbau kennt die IDE nur die Art der gewählten Knoten (IdentList:
+///   Datei, Ordner, Projekt) und das Projekt; Atlas legt daraus eine ungeklärte
+///   Auswahl in TAtlasProjectMenuContext (Atlas.Plugin.Commands.ProjectSelection),
+///   fragt Text und Sichtbarkeit der Befehle und lässt Einträge, die nicht
+///   passen, weg (statt sie grau zu zeigen).
+/// - Beim Ausführen nennt MenuContextList je Knoten Kennung und Projekt; daraus
+///   wird die Auswahl geklärt (Units der Dateien, Ordner und Projekte) und liegt
+///   während des Befehls in TAtlasProjectMenuContext.
+/// - Einträge: „Mit Atlas prüfen“ von Base, danach die Einträge der Module mit
+///   TAtlasMenuPlace.ProjectContext (Section = Untermenü, Trennlinien „-“, wie
+///   im Kontextmenü des Editors verteilt von Atlas.Plugin.Commands.MenuSlots). Der
+///   Befehl wird beim Klick über seine Id neu gesucht: Ein abgemeldetes Modul
+///   erreicht er nicht mehr (Regel 3).
+/// - Name und Verb jedes Eintrags sind gültige Komponentennamen
+///   (TAtlasMenuSlots.MenuName): Die IDE übernimmt Name als TMenuItem.Name, ein
+///   Punkt darin ließ jeden Rechtsklick in der Projektverwaltung scheitern.
+/// - Uninstall meldet den Notifier ab; danach baut die IDE kein Atlas-Menü
+///   mehr, und ein noch offenes Menü ruft nichts mehr auf.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.ProjectMenu;
 
 interface
 
@@ -36,7 +37,9 @@ type
     /// <summary>Beim Projektmanager anmelden. ACheck prüft die Units der Auswahl („Mit Atlas prüfen“),
     /// ACheckVisible sagt, ob es den Eintrag gibt.</summary>
     class procedure Install(const ACheck: TProc<TArray<string>>; const ACheckVisible: TFunc<Boolean>); static;
+    /// <summary>Meldet den Menü-Notifier bei der IDE ab.</summary>
     class procedure Uninstall; static;
+    /// <summary>True, solange der Menü-Notifier angemeldet ist.</summary>
     class function Installed: Boolean; static;
   end;
 

@@ -1,30 +1,32 @@
-﻿unit Atlas.IDE.Tracker.Issues.Connections;
-
-// Tracker-Verbindungen (#1260), ohne VCL und Open Tools API.
-// - TAtlasTrackerConnection: Name, Anbieter und Adresse eines Trackers.
-//   Persönliche Verbindungen stehen in %APPDATA%\Atlas\settings.json unter
-//   issues.connections (TAtlasPluginSettings.IssuesConnections, JSON-Text);
-//   eine Verbindung aus dem Abschnitt tracker der .atlas (#486) kommt
-//   schreibgeschützt dazu („aus .atlas“).
-// - TAtlasTrackerConnections: Liste lesen und schreiben (Read, ToJson),
-//   Adresse prüfen (nur https, ohne Benutzer, wie TAtlasTrackerTarget),
-//   eindeutige Namen.
-// - Token: liegt nur im Anmeldespeicher von Windows unter
-//   TAtlasTrackerTarget.CredentialTarget ("Atlas:tracker:<Server>"), nie in
-//   der Liste. Zustand je Server: fehlt, gespeichert, geprüft, abgelehnt,
-//   nicht erreichbar oder unerwartete Antwort.
-// - Check: „Verbindung prüfen“ fragt den Tracker einmal (ProbeUrl des
-//   Anbieters, Zeitgrenze CheckTimeoutMs) und ordnet die Antwort einem
-//   Zustand zu. Ohne Klick kein Netz; das Netz kommt über IAtlasCiTransport.
-//   Bei geprüftem Token erkennt sie auch die Sprache der Oberfläche
-//   (YouTrack, #1263); die Seite merkt sie an der Verbindung ("language"),
-//   damit die Vorgabe „Mir zugewiesen“ in dieser Sprache gilt.
-// - Zustand beim Beginnen und Beenden (#1266): je Verbindung optional
-//   stateField, assigneeField, startState, endStates und endFields (#2123),
-//   dazu reviewStates (#2126, #2127) und für GitHub githubStateTarget,
-//   githubProject (#2134), githubLinkBranch (#2138) und githubPrBase (#2136);
-//   leer gelten die globalen Einstellungen issues.*
-//   (TAtlasTrackerWorkflow.ForConnection).
+﻿/// <summary>Tracker-Verbindungen ohne VCL: persönliche und aus der Teamdatei, Token-Zustand und Prüfung der
+/// Adresse.</summary>
+/// <remarks>
+/// Tracker-Verbindungen (#1260), ohne VCL und Open Tools API.
+/// - TAtlasTrackerConnection: Name, Anbieter und Adresse eines Trackers.
+///   Persönliche Verbindungen stehen in %APPDATA%\Atlas\settings.json unter
+///   issues.connections (TAtlasPluginSettings.IssuesConnections, JSON-Text);
+///   eine Verbindung aus dem Abschnitt tracker der .atlas (#486) kommt
+///   schreibgeschützt dazu („aus .atlas“).
+/// - TAtlasTrackerConnections: Liste lesen und schreiben (Read, ToJson),
+///   Adresse prüfen (nur https, ohne Benutzer, wie TAtlasTrackerTarget),
+///   eindeutige Namen.
+/// - Token: liegt nur im Anmeldespeicher von Windows unter
+///   TAtlasTrackerTarget.CredentialTarget ("Atlas:tracker:&lt;Server&gt;"), nie in
+///   der Liste. Zustand je Server: fehlt, gespeichert, geprüft, abgelehnt,
+///   nicht erreichbar oder unerwartete Antwort.
+/// - Check: „Verbindung prüfen“ fragt den Tracker einmal (ProbeUrl des
+///   Anbieters, Zeitgrenze CheckTimeoutMs) und ordnet die Antwort einem
+///   Zustand zu. Ohne Klick kein Netz; das Netz kommt über IAtlasCiTransport.
+///   Bei geprüftem Token erkennt sie auch die Sprache der Oberfläche
+///   (YouTrack, #1263); die Seite merkt sie an der Verbindung ("language"),
+///   damit die Vorgabe „Mir zugewiesen“ in dieser Sprache gilt.
+/// - Zustand beim Beginnen und Beenden (#1266): je Verbindung optional
+///   stateField, assigneeField, startState, endStates und endFields (#2123),
+///   dazu reviewStates (#2126, #2127) und für GitHub githubStateTarget,
+///   githubProject (#2134), githubLinkBranch (#2138) und githubPrBase (#2136);
+///   leer gelten die globalen Einstellungen issues.*
+///   (TAtlasTrackerWorkflow.ForConnection).</remarks>
+unit Atlas.IDE.Tracker.Issues.Connections;
 
 interface
 
@@ -77,6 +79,7 @@ type
     GitHubLinkBranch: string;
     /// <summary>GitHub: Ziel-Branch des Pull Requests beim Beenden (#2136); '' = issues.github.prBase.</summary>
     GitHubPrBase: string;
+    /// <summary>Verbindung ohne Leerraum am Rand; Anbieter klein.</summary>
     class function Create(const AName, AProvider, AUrl: string): TAtlasTrackerConnection; static;
     /// <summary>Verbindung aus dem Abschnitt tracker der .atlas (schreibgeschützt); Name = AName.</summary>
     class function FromTeamFile(const AName: string; const ATarget: TAtlasTrackerTarget): TAtlasTrackerConnection;
@@ -86,6 +89,7 @@ type
     function WithUrl(const AUrl: string): TAtlasTrackerConnection;
     /// <summary>Ziel ohne Projekt und Abfrage: genug für Server, Token und Prüfung.</summary>
     function Target: TAtlasTrackerTarget;
+    /// <summary>Stammt die Verbindung aus der Teamdatei (nicht änderbar)?</summary>
     function ReadOnly: Boolean;
   end;
 
@@ -98,6 +102,7 @@ type
     HttpStatus: Integer;
     /// <summary>Bei der Prüfung erkannte Sprache der Oberfläche (#1263); '' unbekannt.</summary>
     Language: string;
+    /// <summary>Zustand AState des Tokens, geprüft zum Zeitpunkt ACheckedAt.</summary>
     class function Create(AState: TAtlasTrackerTokenState; ACheckedAt: TDateTime;
       AHttpStatus: Integer): TAtlasTrackerTokenStatus; static;
     /// <summary>Ohne Prüfung: gespeichert oder fehlt.</summary>
@@ -114,6 +119,7 @@ type
     class function Read(const AJson: string): TArray<TAtlasTrackerConnection>; static;
     /// <summary>Persönliche Verbindungen als JSON-Liste; Verbindungen aus der .atlas entfallen.</summary>
     class function ToJson(const AItems: TArray<TAtlasTrackerConnection>): string; static;
+    /// <summary>Prüft die Adresse AUrl einer Verbindung: nicht leer, nur https, ohne Benutzer in der Adresse.</summary>
     class function CheckUrl(const AUrl: string): TAtlasTrackerUrlCheck; static;
     /// <summary>Index des Namens (ohne Groß-/Kleinschreibung, ohne Leerraum außen); -1 ohne.</summary>
     class function IndexOfName(const AItems: TArray<TAtlasTrackerConnection>; const AName: string): Integer; static;

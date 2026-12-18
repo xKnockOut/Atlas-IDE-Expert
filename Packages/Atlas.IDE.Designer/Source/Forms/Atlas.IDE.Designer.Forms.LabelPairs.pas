@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Designer.Forms.LabelPairs;
-
-// Label und Eingabefeld als Paar im Designer (#729), ohne VCL und Windows.
-// - Paar: Label links neben dem Feld (Lücke 0 bis ADistance, senkrecht
-//   überlappend) oder darüber (Lücke 0 bis ADistance, linke Kanten höchstens
-//   ADistance auseinander); bei mehreren das nächste, links vor darüber.
-// - Grundlinie: Ein Label links rückt so, dass seine Textgrundlinie auf der
-//   des Felds liegt; darüber rückt seine linke Kante auf die Textkante im Feld.
-// - Neues Label: Text aus dem Feldnamen ohne Präfix (kleine Buchstaben am
-//   Anfang), Wörter an Großbuchstaben getrennt, Abkürzungen aus der Liste in
-//   ihrer Schreibweise, mit Doppelpunkt: edtPlz → „PLZ:“, cbxZahlungsart →
-//   „Zahlungsart:“; Name „lbl“ + Rest (lblPlz).
-// - Tastenkürzel: erster Buchstabe der Caption, der in AUsed noch frei ist.
-// - Mitziehen: Snapped (Lage am Feld), Follow (mit dem Feld verschoben);
-//   NewSide/GapOf für neue Labels.
+﻿/// <summary>Label und Eingabefeld als Paar im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Label und Eingabefeld als Paar im Designer (#729), ohne VCL und Windows.
+/// - Paar: Label links neben dem Feld (Lücke 0 bis ADistance, senkrecht
+///   überlappend) oder darüber (Lücke 0 bis ADistance, linke Kanten höchstens
+///   ADistance auseinander); bei mehreren das nächste, links vor darüber.
+/// - Grundlinie: Ein Label links rückt so, dass seine Textgrundlinie auf der
+///   des Felds liegt; darüber rückt seine linke Kante auf die Textkante im Feld.
+/// - Neues Label: Text aus dem Feldnamen ohne Präfix (kleine Buchstaben am
+///   Anfang), Wörter an Großbuchstaben getrennt, Abkürzungen aus der Liste in
+///   ihrer Schreibweise, mit Doppelpunkt: edtPlz → „PLZ:“, cbxZahlungsart →
+///   „Zahlungsart:“; Name „lbl“ + Rest (lblPlz).
+/// - Tastenkürzel: erster Buchstabe der Caption, der in AUsed noch frei ist.
+/// - Mitziehen: Snapped (Lage am Feld), Follow (mit dem Feld verschoben);
+///   NewSide/GapOf für neue Labels.</remarks>
+unit Atlas.IDE.Designer.Forms.LabelPairs;
 
 interface
 
@@ -65,18 +66,28 @@ type
   /// <summary>IAtlasLabelPairs über die Klassenmethoden von TAtlasLabelPairs (für das Hosting).</summary>
   TAtlasLabelPairsService = class(TInterfacedObject, IAtlasLabelPairs)
   public
+    /// <inheritdoc/>
     function FindField(const ALabel: TRect; const AFields: TArray<TRect>;
       ADistance: Integer): TAtlasPairMatch;
+    /// <inheritdoc/>
     function Place(const AField: TRect; const ASize: TSize; ASide: TAtlasPairSide;
       AGap, AFieldBaseline, ALabelAscent: Integer): TPoint;
+    /// <inheritdoc/>
     function CaptionFor(const AFieldName, AAbbreviations: string): string;
+    /// <inheritdoc/>
     function NameFor(const AFieldName: string): string;
+    /// <inheritdoc/>
     function FreeAccelerator(const ACaption, AUsed: string): string;
+    /// <inheritdoc/>
     function AcceleratorOf(const ACaption: string): string;
+    /// <inheritdoc/>
     function Snapped(const ALabel, AField: TRect; ASide: TAtlasPairSide;
       ALabelAscent, AFieldBaseline: Integer): TPoint;
+    /// <inheritdoc/>
     function Follow(const ALabel, AOldField, ANewField: TRect): TPoint;
+    /// <inheritdoc/>
     function NewSide(AAbove: Boolean): TAtlasPairSide;
+    /// <inheritdoc/>
     function GapOf(ASide: TAtlasPairSide): Integer;
   end;
 

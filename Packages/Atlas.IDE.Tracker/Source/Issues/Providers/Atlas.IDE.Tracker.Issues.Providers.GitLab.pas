@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.GitLab;
-
-// CI-Anbieter GitLab CI (#1435), ohne VCL und Open Tools API: Adressen der
-// REST-API (v4), Lesen der Antworten und Ablauf einer Abfrage. Das Netz kommt
-// über IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
-// - Server: https://gitlab.com oder die Adresse einer selbst gehosteten
-//   Instanz (auch mit Pfad, z. B. https://git.firma.de/gitlab). Job: Pfad des
-//   Projekts ("gruppe/projekt") oder seine Nummer.
-// - Pipeline: <url>/api/v4/projects/<Projekt>/pipelines mit scope=finished
-//   und per_page=1, bei Multibranch dazu ref=<Branch>. Nummer = iid (Nummer im
-//   Projekt); die Kennung (id, auch über MaxInt) braucht nur der Testbericht.
-//   Keine Pipeline = NotFound.
-// - Testbericht: .../pipelines/<id>/test_report mit den Zählern und den
-//   Fällen der Suites; failed und error zählen als fehlgeschlagen. Ohne
-//   JUnit-Bericht liefert GitLab nur Nullen: Die Tests bleiben unbekannt, ein
-//   fehlender Bericht ist kein Fehler der Abfrage.
-// - Browser: die Pipelines des Projekts (und Branches) aus der eingetragenen
-//   Adresse; mit einer Projektnummer statt Pfad keine Seite.
-// Die Zeitgrenze gilt für die ganze Abfrage (beide Aufrufe zusammen).
+﻿/// <summary>CI-Anbieter GitLab CI ohne VCL: Adressen der REST-API v4, Lesen der Antworten und Ablauf einer
+/// Abfrage.</summary>
+/// <remarks>
+/// CI-Anbieter GitLab CI (#1435), ohne VCL und Open Tools API: Adressen der
+/// REST-API (v4), Lesen der Antworten und Ablauf einer Abfrage. Das Netz kommt
+/// über IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
+/// - Server: https://gitlab.com oder die Adresse einer selbst gehosteten
+///   Instanz (auch mit Pfad, z. B. https://git.firma.de/gitlab). Job: Pfad des
+///   Projekts ("gruppe/projekt") oder seine Nummer.
+/// - Pipeline: &lt;url&gt;/api/v4/projects/&lt;Projekt&gt;/pipelines mit scope=finished
+///   und per_page=1, bei Multibranch dazu ref=&lt;Branch&gt;. Nummer = iid (Nummer im
+///   Projekt); die Kennung (id, auch über MaxInt) braucht nur der Testbericht.
+///   Keine Pipeline = NotFound.
+/// - Testbericht: .../pipelines/&lt;id&gt;/test_report mit den Zählern und den
+///   Fällen der Suites; failed und error zählen als fehlgeschlagen. Ohne
+///   JUnit-Bericht liefert GitLab nur Nullen: Die Tests bleiben unbekannt, ein
+///   fehlender Bericht ist kein Fehler der Abfrage.
+/// - Browser: die Pipelines des Projekts (und Branches) aus der eingetragenen
+///   Adresse; mit einer Projektnummer statt Pfad keine Seite.
+/// Die Zeitgrenze gilt für die ganze Abfrage (beide Aufrufe zusammen).</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.GitLab;
 
 interface
 
@@ -41,9 +43,12 @@ type
     /// <summary>Antwort von .../test_report in ABuild eintragen; False bei ungültigem JSON.</summary>
     class function ParseTestReport(const AJson: string; var ABuild: TAtlasCiBuild): Boolean; static;
     { IAtlasCiProvider }
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
   end;
 

@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Review;
-
-// „Prüfen“ (#2126) zwischen Steuerung (Atlas.IDE.Tracker.Issues.IdeReview) und Dialog, ohne VCL: Schritte und
-// Stand einer Prüfung, Ereignisse und Regeln des Dialogs, der Dialog selbst (in der IDE aus
-// Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog, ohne Fenster still) und das Ende der Testläufe (Modul Tests über
-// Atlas.IDE.Tracker.Adapters.Review).
+﻿/// <summary>Vertrag von „Prüfen“ ohne VCL: Schritte, Stand, Ereignisse und Regeln des Dialogs, Dialog und Ende der
+/// Tests.</summary>
+/// <remarks>
+/// „Prüfen“ (#2126) zwischen Steuerung (Atlas.IDE.Tracker.Issues.IdeReview) und Dialog, ohne VCL: Schritte und
+/// Stand einer Prüfung, Ereignisse und Regeln des Dialogs, der Dialog selbst (in der IDE aus
+/// Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog, ohne Fenster still) und das Ende der Testläufe (Modul Tests über
+/// Atlas.IDE.Tracker.Adapters.Review).</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Review;
 
 interface
 
@@ -108,6 +110,7 @@ type
     ['{0D7B35E8-91A2-4C6F-B4E3-58F2C9A71D04}']
     /// <summary>Dialog zeigen bzw. nach vorn holen.</summary>
     procedure Show;
+    /// <summary>Ereignisse des Dialogs setzen.</summary>
     procedure SetEvents(const AEvents: TAtlasReviewDialogEvents);
     /// <summary>Neuer Stand der Schritte: Zeilen, Kommentarvorlage und Rückweg nachziehen.</summary>
     procedure ShowState(const AState: TAtlasReviewState);
@@ -123,12 +126,14 @@ type
 
   /// <summary>Dialog „Prüfen“; ohne Fenster die stille Fassung (Open liefert nil).</summary>
   IAtlasReviewDialogs = interface
+    /// <summary>Dialog für AAsk öffnen; nil ohne Fenster.</summary>
     ['{B85C1F27-6D40-4A93-8E7B-2F1C6D0A9E35}']
     function Open(const AAsk: TAtlasReviewAsk): IAtlasReviewDialog;
   end;
 
   /// <summary>Ende der betroffenen Tests (Modul Tests) an die laufende Prüfung.</summary>
   IAtlasReviewTests = interface
+    /// <summary>Die Tests sind gelaufen: APassed bestanden, AFailed fehlgeschlagen.</summary>
     ['{4C1A8E93-27F5-4D6B-A0C9-E3B71F5D2864}']
     procedure TestsFinished(APassed, AFailed: Integer);
   end;

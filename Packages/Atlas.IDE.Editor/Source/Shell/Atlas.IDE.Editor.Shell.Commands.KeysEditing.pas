@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.KeysEditing;
-
-// Tasten der Editorbefehle zum Bearbeiten und Springen im Quelltext, Teil
-// von TAtlasIdeEditorKeys.Rebind (Atlas.IDE.Base.Commands.Hosting.Bindings, Beschreibung dort):
-// Code-Aktionen, Auswahl, Implementierung, Typdefinition, Deklaration ⇄
-// Implementierung (#775), Ausblenden (#628), Befunde (#509, #909, #1744), Testunit
-// (#189), Abschnittssprünge (#1101), Formatieren (#43), Blockkommentar (#703),
-// neue Zeile (#700), Umschließung entfernen (#657), F3/Umschalt+F3 (#698),
-// Typ des Ausdrucks (#689), Sicher löschen (#716), Zeilen verschieben (#634),
-// Anweisung vervollständigen (#697), Mehrfachmarken (#589) und
-// Atlas-Änderungen (#721), Strg+Z nach der Einrückung beim Tippen (#3325). Die Reihenfolge der Gruppen bestimmt Rebind.
+﻿/// <summary>Tasten der Editorbefehle zum Bearbeiten und Springen im Quelltext.</summary>
+/// <remarks>
+/// Tasten der Editorbefehle zum Bearbeiten und Springen im Quelltext, Teil
+/// von TAtlasIdeEditorKeys.Rebind (Atlas.IDE.Base.Commands.Hosting.Bindings, Beschreibung dort):
+/// Code-Aktionen, Auswahl, Implementierung, Typdefinition, Deklaration ⇄
+/// Implementierung (#775), Ausblenden (#628), Befunde (#509, #909, #1744), Testunit
+/// (#189), Abschnittssprünge (#1101), Formatieren (#43), Blockkommentar (#703),
+/// neue Zeile (#700), Umschließung entfernen (#657), F3/Umschalt+F3 (#698),
+/// Typ des Ausdrucks (#689), Sicher löschen (#716), Zeilen verschieben (#634),
+/// Anweisung vervollständigen (#697), Mehrfachmarken (#589) und
+/// Atlas-Änderungen (#721), Strg+Z nach der Einrückung beim Tippen (#3325). Die Reihenfolge der Gruppen bestimmt
+/// Rebind.</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.KeysEditing;
 
 interface
 

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.MyIssues;
-
-// Vertrag des Bereichs „Meine Issues“ (#765, #1443): was die Kachel zeigt
-// (TAtlasIssuesView mit aktivem Issue, Abfragen, Gruppen und wieder geöffneten
-// Issues) und die Optionen von „Beginnen“. Berechnet in Atlas.IDE.Tracker.Issues.MyIssues
-// und Atlas.IDE.Tracker.Issues.IdeMyIssues, gezeigt über Atlas.IDE.Tracker.Issues.Contract.MyIssuesView.
+﻿/// <summary>Vertrag des Bereichs „Meine Issues“: was die Kachel zeigt und die Optionen von „Beginnen“.</summary>
+/// <remarks>
+/// Vertrag des Bereichs „Meine Issues“ (#765, #1443): was die Kachel zeigt
+/// (TAtlasIssuesView mit aktivem Issue, Abfragen, Gruppen und wieder geöffneten
+/// Issues) und die Optionen von „Beginnen“. Berechnet in Atlas.IDE.Tracker.Issues.MyIssues
+/// und Atlas.IDE.Tracker.Issues.IdeMyIssues, gezeigt über Atlas.IDE.Tracker.Issues.Contract.MyIssuesView.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.MyIssues;
 
 interface
 
@@ -31,6 +32,7 @@ type
     Project: string;
     /// <summary>Vorgabe des Anbieters, wenn keine eigene Abfrage passt; nie gespeichert.</summary>
     Builtin: Boolean;
+    /// <summary>Abfrage ohne Leerraum am Rand; AQuery wird einzeilig.</summary>
     class function Create(const AName, AQuery, AConnection, AProject: string): TAtlasTrackerQuery; static;
     /// <summary>Vorgabe des Anbieters mit Anzeigename AName (z. B. „Mir zugewiesen“).</summary>
     class function Fallback(const AName: string): TAtlasTrackerQuery; static;
@@ -100,7 +102,9 @@ type
     StartedUtc: TDateTime;
     /// <summary>Nur aus dem Branch-Namen erkannt (nicht mit „Beginnen“).</summary>
     FromBranch: Boolean;
+    /// <summary>Kein aktives Issue.</summary>
     class function Empty: TAtlasActiveIssue; static;
+    /// <summary>Gibt es ein aktives Issue (Kennung gesetzt)?</summary>
     function Active: Boolean;
   end;
 
@@ -122,6 +126,7 @@ type
     /// <summary>SVN-Optionen (#1290, vcs.branch.svn.*): Ort, Quelle, Danach und Nachricht; Create setzt die
     /// Vorgaben, der Aufrufer die Einstellungen und den Projektnamen.</summary>
     Svn: TAtlasVcsSvnBranchOptions;
+    /// <summary>Optionen von „Beginnen“ mit Modus AStart und Branch-Vorgaben ohne Leerraum am Rand.</summary>
     class function Create(AStart: TAtlasIssueStart; const ABranchPattern, ABranchBase,
       ACommitPattern: string): TAtlasIssuesOptions; static;
   end;

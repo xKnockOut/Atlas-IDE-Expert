@@ -1,35 +1,37 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.Editor;
-
-// Vervollständigung im Editor der IDE (#410, #414, #407): verbindet Datenquelle
-// (#408), Ablauf (TAtlasCompletionController) und Popup (Atlas.UI) mit dem
-// Editor. Der Code Insight-Manager ruft Invoke statt der eingebauten Liste.
-//   - Start: Wort vor dem Cursor als Präfix, Caret-Rechteck als Anker des Popups.
-//   - Weitertippen: EditorViewModified und ein Zeitgeber (für Cursorbewegungen)
-//     lesen die aktuelle Zeile und filtern neu.
-//   - Schließen (#414): Cursor verlässt das Wort oder die Zeile, Editor verliert
-//     den Fokus, IDE wird inaktiv, Editor scrollt, Ansicht wechselt.
-//   - Tasten: Nur solange das Popup offen ist, nimmt es über den gemeinsamen
-//     Tastatur-Hook (Atlas.ToolsApi.Keys.Hook) ↑ ↓ Bild↑ Bild↓ Pos1 Ende Enter Tab Esc
-//     ohne Umschalt/Strg/Alt entgegen; sonst gehen alle Tasten an den Editor.
-//   - Übernahme: ein Undo-Schritt (CreateUndoableWriter) für Name und uses-Ergänzung.
-//   - Detailpanel (#424): 80 ms nach einem Wechsel der Auswahl fragt die Quelle die
-//     Details nach (completionItem/resolve); das Panel ist Teil des Popups (rechts der Liste).
-//   - Commit-Zeichen (#429): Wird hinter dem Wort "(", ";" oder "." getippt und trifft
-//     der gewählte Eintrag klar, wird er übernommen und das Zeichen bleibt stehen;
-//     sonst bleibt nur das Zeichen und das Popup schließt. Erkannt nach dem Tippen im
-//     Puffer, nicht über eine Tastenbindung: unabhängig vom Tastaturlayout.
-//   - Code-Vorlagen (#51): eigene Quelle mit den mitgelieferten Vorlagen, den Live Templates
-//     der IDE (abschaltbar, ImportIdeTemplates) und denen aus %APPDATA%\Atlas\Snippets (bei
-//     Änderung neu gelesen; eigene vor IDE vor mitgelieferten), dazu die des Projekts aus dem Ordner
-//     "snippets" der Projektdatei .atlas (#486; vor den eigenen). Übernehmen setzt den Text mit der
-//     Einrückung der Zeile ein und startet den Platzhalter-Modus (Atlas.IDE.Editor.Completion.Hosting.Placeholders).
-//   - Diagnosemodus (#479): Invoke nimmt nur bei eingeschalteter Messung beim Aufruf einen Zeitstempel
-//     (TAtlasContext.Started); der Kontext reicht von dort bis zur Anfrage.
-//   - Favoriten (#458, Einstellung Favorites): Strg+D im offenen Popup bzw. Klick auf den Stern heftet den
-//     Eintrag an oder löst ihn (TAtlasIdeFavorites, sofort gespeichert); Ergebnis bzw. „Schon 5 Favoriten …“
-//     als Hinweis in der Fußzeile. Strg+D gehört bei offener Liste immer dem Popup, nie dem Editor.
-// Aufgeteilt in eine Kette von Stufen (Atlas.IDE.Editor.Completion.Hosting.EditorState …EditorCommit); hier Tasten,
-// Weitertippen, Detailpanel und Vorschau.
+﻿/// <summary>Vervollständigung im Editor der IDE: oberste Stufe mit Überwachung, Details, Vorschau und Befehlen im
+/// Popup.</summary>
+/// <remarks>
+/// Vervollständigung im Editor der IDE (#410, #414, #407): verbindet Datenquelle
+/// (#408), Ablauf (TAtlasCompletionController) und Popup (Atlas.UI) mit dem
+/// Editor. Der Code Insight-Manager ruft Invoke statt der eingebauten Liste.
+///   - Start: Wort vor dem Cursor als Präfix, Caret-Rechteck als Anker des Popups.
+///   - Weitertippen: EditorViewModified und ein Zeitgeber (für Cursorbewegungen)
+///     lesen die aktuelle Zeile und filtern neu.
+///   - Schließen (#414): Cursor verlässt das Wort oder die Zeile, Editor verliert
+///     den Fokus, IDE wird inaktiv, Editor scrollt, Ansicht wechselt.
+///   - Tasten: Nur solange das Popup offen ist, nimmt es über den gemeinsamen
+///     Tastatur-Hook (Atlas.ToolsApi.Keys.Hook) ↑ ↓ Bild↑ Bild↓ Pos1 Ende Enter Tab Esc
+///     ohne Umschalt/Strg/Alt entgegen; sonst gehen alle Tasten an den Editor.
+///   - Übernahme: ein Undo-Schritt (CreateUndoableWriter) für Name und uses-Ergänzung.
+///   - Detailpanel (#424): 80 ms nach einem Wechsel der Auswahl fragt die Quelle die
+///     Details nach (completionItem/resolve); das Panel ist Teil des Popups (rechts der Liste).
+///   - Commit-Zeichen (#429): Wird hinter dem Wort "(", ";" oder "." getippt und trifft
+///     der gewählte Eintrag klar, wird er übernommen und das Zeichen bleibt stehen;
+///     sonst bleibt nur das Zeichen und das Popup schließt. Erkannt nach dem Tippen im
+///     Puffer, nicht über eine Tastenbindung: unabhängig vom Tastaturlayout.
+///   - Code-Vorlagen (#51): eigene Quelle mit den mitgelieferten Vorlagen, den Live Templates
+///     der IDE (abschaltbar, ImportIdeTemplates) und denen aus %APPDATA%\Atlas\Snippets (bei
+///     Änderung neu gelesen; eigene vor IDE vor mitgelieferten), dazu die des Projekts aus dem Ordner
+///     "snippets" der Projektdatei .atlas (#486; vor den eigenen). Übernehmen setzt den Text mit der
+///     Einrückung der Zeile ein und startet den Platzhalter-Modus (Atlas.IDE.Editor.Completion.Hosting.Placeholders).
+///   - Diagnosemodus (#479): Invoke nimmt nur bei eingeschalteter Messung beim Aufruf einen Zeitstempel
+///     (TAtlasContext.Started); der Kontext reicht von dort bis zur Anfrage.
+///   - Favoriten (#458, Einstellung Favorites): Strg+D im offenen Popup bzw. Klick auf den Stern heftet den
+///     Eintrag an oder löst ihn (TAtlasIdeFavorites, sofort gespeichert); Ergebnis bzw. „Schon 5 Favoriten …“
+///     als Hinweis in der Fußzeile. Strg+D gehört bei offener Liste immer dem Popup, nie dem Editor.
+/// Aufgeteilt in eine Kette von Stufen (Atlas.IDE.Editor.Completion.Hosting.EditorState …EditorCommit); hier Tasten,
+/// Weitertippen, Detailpanel und Vorschau.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.Editor;
 
 interface
 
@@ -53,8 +55,10 @@ type
   /// </summary>
   TAtlasOfferActionsProc = Atlas.IDE.Editor.Completion.Hosting.EditorCommit.TAtlasOfferActionsProc;
 
+  /// <summary>Vervollständigung im Editor: verbindet Datenquellen, Ablauf und Popup mit dem Editor der IDE.</summary>
   TAtlasEditorCompletion = class(TAtlasEditorCompletionCommit)
   private
+    /// <summary>Prüft je Takt Fenster, Cursor und Präfix der offenen Liste; filtert neu oder schließt.</summary>
     procedure Recheck;
     /// <summary>IDE inaktiv, anderes Fenster im Fokus, gescrollt, Größe geändert (#414): schließt; True dann.
     /// </summary>
@@ -63,11 +67,17 @@ type
     procedure LeaveWord(AReason: TAtlasCloseReason; const ALineText: string; AIndex, ACharacter: Integer);
     /// <summary>Neues Präfix: lokal weiterfiltern, bei Bedarf im Hintergrund neu fragen.</summary>
     procedure Refilter(const ALineText: string; ALine, ACharacter: Integer);
+    /// <summary>Takt der offenen Liste: Recheck, Details und Vorschau; Fehler gehen an Protokoll und
+    /// Sicherung.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Fragt die Details des gewählten Eintrags nach kurzer Ruhe nach bzw. blendet sie ohne Auswahl
+    /// aus.</summary>
     procedure UpdateDetails;
     /// <summary>Details zu AItem beim Server nachfragen und zeigen; AKey: Schlüssel des Eintrags.</summary>
     procedure ResolveDetails(const AItem: TAtlasCompletionItem; const AKey: string);
+    /// <summary>Blättert die gezeigte Überladung um ADelta und fragt ihre Details sofort nach.</summary>
     procedure ChangeOverload(ADelta: Integer);
+    /// <summary>Zeigt den Rest des gewählten Namens als Vorschau hinter dem Cursor bzw. löscht sie.</summary>
     procedure UpdatePreview;
     /// <summary>Rest des gewählten Namens hinter dem Cursor (#434); '' ohne Vorschau.</summary>
     function PreviewText: string;
@@ -81,6 +91,7 @@ type
     /// <summary>Gleich nach der Benachrichtigung automatisch öffnen; ATrigger: woher (TAtlasPendingTrigger).
     /// </summary>
     procedure QueueInvoke(const AView: IOTAEditView; ATrigger: TAtlasPendingTrigger);
+    /// <summary>Setzt die Vormerkung für das automatische Öffnen aus ATrigger auf AValue.</summary>
     procedure SetPending(ATrigger: TAtlasPendingTrigger; AValue: Boolean);
     /// <summary>"(" hinter einem Namen (#472): fragen, ob der Server die Methode anlegen kann; einmal je Stelle.
     /// </summary>
@@ -100,6 +111,8 @@ type
     /// <summary>Befehle im offenen Popup: Strg+Q Panel ein/aus (#428), Alt+1 … Alt+6 Chips (#422), Strg+D
     /// Favorit (#458).</summary>
     function WantsCommand(AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>Führt einen Befehl im offenen Popup aus (Panel, Doku kopieren, Chips, Favorit), wenn WantsCommand ihn
+    /// kennt.</summary>
     procedure HandleCommand(AKey: Word; AShift: TShiftState);
     /// <summary>Editortext wurde geändert.</summary>
     procedure EditorModified(const AView: IOTAEditView);

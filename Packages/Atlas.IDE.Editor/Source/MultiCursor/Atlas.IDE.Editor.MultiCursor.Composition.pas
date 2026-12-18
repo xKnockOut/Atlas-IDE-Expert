@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Composition;
-
-// Setzt die Befehle des Features „Mehrere Einfügemarken“ (#589) aus dem Hosting zusammen (TAtlasMultiCursorActions);
-// Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell. Für andere Module (#2284)
-// meldet ProvideMultiCarets die Marken als IAtlasMultiCarets an, RevokeMultiCarets ab.
+﻿/// <summary>Setzt die Befehle des Features „Mehrere Einfügemarken“ aus dem Hosting zusammen und meldet es an und
+/// ab.</summary>
+/// <remarks>
+/// Setzt die Befehle des Features „Mehrere Einfügemarken“ (#589) aus dem Hosting zusammen (TAtlasMultiCursorActions);
+/// Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell. Für andere Module (#2284)
+/// meldet ProvideMultiCarets die Marken als IAtlasMultiCarets an, RevokeMultiCarets ab.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Composition;
 
 interface
 

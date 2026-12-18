@@ -1,33 +1,34 @@
-﻿unit Atlas.IDE.Search.Query.Hosting.Frame;
-
-// Inhalt des Fensters „Atlas-Abfrage“ (#1351), reine VCL:
-// - oben die Auswahl gespeicherter Abfragen (queries aus atlas.json; Wahl
-//   setzt die Abfrage ein und führt sie aus), „Ausführen“, „Abbrechen“,
-//   „Als Regel speichern …“ und „Als CSV kopieren“,
-// - darunter die Eingabezeile mit Vervollständigung: Mengen, Felder,
-//   Prädikate, Schlüsselwörter und @name aus dem Katalog des Servers
-//   (TAtlasQueryCompletion), hinter inherits, implements, uses, calls und has
-//   attribute Symbolnamen über OnSymbols. Die Liste erscheint beim Tippen und
-//   mit Strg+Leer; Pfeile wählen, Enter oder Tab übernimmt, Esc schließt.
-//   Enter ohne Liste führt aus. Ein Fehler steht unter der Zeile mit Spalte
-//   und Vorschlag, die Schreibmarke springt an die Spalte.
-// - die Ergebnisliste mit einer Spalte je Feld der Antwort und „Datei“
-//   (Pfad:Zeile, erschlossene Treffer mit Vermerk). Klick auf eine Spalte
-//   sortiert (nochmals: umgekehrt; bei Gleichstand eindeutig nach Pfad,
-//   Zeile, Spalte), Doppelklick oder Enter springt zur Deklaration
-//   (OnOpenLocation, Zeile und Spalte ab 1). Die Liste ist virtuell
-//   (OwnerData), auch viele Zeilen füllen sofort.
-// - unten die Statuszeile mit Treffern, Laufzeit und erschlossenen Treffern
-//   bzw. einem Hinweis.
-// - „Hilfe“: Aufbau einer Abfrage, Beispiele und die Mengen mit ihren Feldern
-//   aus dem Katalog des Servers; steht an der Stelle der Liste, solange kein
-//   Ergebnis da ist, und lässt sich über den Knopf ein- und ausblenden.
-// Die IDE-Schicht bettet den Frame in ein andockbares Fenster ein, fragt den
-// Server und ruft SetCatalog, SetAnswer, SetRunning bzw. SetMessage. Die DFM
-// ist leer (TCustomFrame.Create verlangt eine Ressource); aufgebaut wird im
-// Code, gefüllt erst mit Fenster (CreateWnd).
-// Die Teile (Leiste, Eingabezeile, Ergebnisliste, Ereignisse) stehen in
-// Atlas.IDE.Search.Query.Hosting.Parts; der Frame verbindet sie mit Hilfe und Statuszeile.
+﻿/// <summary>Inhalt des Fensters „Atlas-Abfrage“: Werkzeugleiste, Eingabe, Ergebnisse, Hilfe und Statuszeile.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Abfrage“ (#1351), reine VCL:
+/// - oben die Auswahl gespeicherter Abfragen (queries aus atlas.json; Wahl
+///   setzt die Abfrage ein und führt sie aus), „Ausführen“, „Abbrechen“,
+///   „Als Regel speichern …“ und „Als CSV kopieren“,
+/// - darunter die Eingabezeile mit Vervollständigung: Mengen, Felder,
+///   Prädikate, Schlüsselwörter und @name aus dem Katalog des Servers
+///   (TAtlasQueryCompletion), hinter inherits, implements, uses, calls und has
+///   attribute Symbolnamen über OnSymbols. Die Liste erscheint beim Tippen und
+///   mit Strg+Leer; Pfeile wählen, Enter oder Tab übernimmt, Esc schließt.
+///   Enter ohne Liste führt aus. Ein Fehler steht unter der Zeile mit Spalte
+///   und Vorschlag, die Schreibmarke springt an die Spalte.
+/// - die Ergebnisliste mit einer Spalte je Feld der Antwort und „Datei“
+///   (Pfad:Zeile, erschlossene Treffer mit Vermerk). Klick auf eine Spalte
+///   sortiert (nochmals: umgekehrt; bei Gleichstand eindeutig nach Pfad,
+///   Zeile, Spalte), Doppelklick oder Enter springt zur Deklaration
+///   (OnOpenLocation, Zeile und Spalte ab 1). Die Liste ist virtuell
+///   (OwnerData), auch viele Zeilen füllen sofort.
+/// - unten die Statuszeile mit Treffern, Laufzeit und erschlossenen Treffern
+///   bzw. einem Hinweis.
+/// - „Hilfe“: Aufbau einer Abfrage, Beispiele und die Mengen mit ihren Feldern
+///   aus dem Katalog des Servers; steht an der Stelle der Liste, solange kein
+///   Ergebnis da ist, und lässt sich über den Knopf ein- und ausblenden.
+/// Die IDE-Schicht bettet den Frame in ein andockbares Fenster ein, fragt den
+/// Server und ruft SetCatalog, SetAnswer, SetRunning bzw. SetMessage. Die DFM
+/// ist leer (TCustomFrame.Create verlangt eine Ressource); aufgebaut wird im
+/// Code, gefüllt erst mit Fenster (CreateWnd).
+/// Die Teile (Leiste, Eingabezeile, Ergebnisliste, Ereignisse) stehen in
+/// Atlas.IDE.Search.Query.Hosting.Parts; der Frame verbindet sie mit Hilfe und Statuszeile.</remarks>
+unit Atlas.IDE.Search.Query.Hosting.Frame;
 
 interface
 
@@ -57,16 +58,25 @@ type
     FStatus: TLabel;
     FRunning: Boolean;
     FMessageText: string;
+    /// <summary>Gibt die Knöpfe nach Laufzustand, Eingabe und Antwort frei.</summary>
     procedure UpdateButtons;
     /// <summary>Hilfe zeigen, solange kein Ergebnis da ist oder sie eingeschaltet ist; Text aus dem Katalog.</summary>
     procedure UpdateHelp;
+    /// <summary>Setzt die Statuszeile: Meldung, sonst Anzahl und Laufzeit der Antwort.</summary>
     procedure UpdateStatus;
+    /// <summary>Klick auf „Hilfe“: blendet die Hilfe ein oder aus.</summary>
     procedure HelpClick(Sender: TObject);
+    /// <summary>Wahl einer gespeicherten Abfrage: setzt sie ein und führt sie aus.</summary>
     procedure SavedChange(Sender: TObject);
+    /// <summary>Klick auf „Ausführen“.</summary>
     procedure RunClick(Sender: TObject);
+    /// <summary>Klick auf „Abbrechen“: meldet OnCancel, solange eine Abfrage läuft.</summary>
     procedure CancelClick(Sender: TObject);
+    /// <summary>Klick auf „Als Regel speichern …“: meldet OnSaveRule mit der Abfrage.</summary>
     procedure SaveRuleClick(Sender: TObject);
+    /// <summary>Klick auf „Als CSV kopieren“: legt die Ergebnisse als CSV in die Zwischenablage.</summary>
     procedure CopyCsvClick(Sender: TObject);
+    /// <summary>Die Eingabe hat sich geändert: Knöpfe neu freigeben.</summary>
     procedure InputEdited(Sender: TObject);
   protected
     procedure CreateWnd; override;
@@ -85,11 +95,17 @@ type
     procedure Run;
     /// <summary>Ereignisse für die IDE-Schicht.</summary>
     property Events: TAtlasCodeQueryEvents read FEvents;
+    /// <summary>Werkzeugleiste.</summary>
     property Toolbar: TAtlasQueryToolbar read FToolbar;
+    /// <summary>Eingabezeile mit Vervollständigung.</summary>
     property InputBar: TAtlasQueryInput read FInputBar;
+    /// <summary>Ergebnisliste.</summary>
     property ResultList: TAtlasQueryResults read FResults;
+    /// <summary>Hilfetext.</summary>
     property HelpMemo: TMemo read FHelp;
+    /// <summary>Statuszeile.</summary>
     property StatusLabel: TLabel read FStatus;
+    /// <summary>Läuft gerade eine Abfrage?</summary>
     property Running: Boolean read FRunning;
   end;
 

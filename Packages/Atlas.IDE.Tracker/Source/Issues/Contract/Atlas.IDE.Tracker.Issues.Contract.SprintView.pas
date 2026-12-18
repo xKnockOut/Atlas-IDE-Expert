@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.SprintView;
-
-// Vertrag der Sprint-Kachel zwischen IDE und Oberfläche (#1277, #1443): was die
-// Kachel zeigt (TAtlasSprintTile) und was sie auslöst (IAtlasSprintSource). Die
-// Quelle setzt Atlas.IDE.Tracker.Issues.SprintTile um, gezeichnet wird in
-// Atlas.IDE.Tracker.Issues.Hosting.SprintTile.
+﻿/// <summary>Vertrag der Sprint-Kachel zwischen IDE und Oberfläche: was sie zeigt und was sie auslöst.</summary>
+/// <remarks>
+/// Vertrag der Sprint-Kachel zwischen IDE und Oberfläche (#1277, #1443): was die
+/// Kachel zeigt (TAtlasSprintTile) und was sie auslöst (IAtlasSprintSource). Die
+/// Quelle setzt Atlas.IDE.Tracker.Issues.SprintTile um, gezeichnet wird in
+/// Atlas.IDE.Tracker.Issues.Hosting.SprintTile.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.SprintView;
 
 interface
 
@@ -35,15 +36,18 @@ type
   end;
 
   IAtlasSprintSource = interface(IAtlasShownSource)
+    /// <summary>Was die Kachel jetzt zeigt.</summary>
     ['{2F7C9B14-6E3A-4D58-8B1F-0A4C7E2D9561}']
     function View: TAtlasSprintTile;
     // Shown (IAtlasShownSource): Der Bereich wird gezeigt: bei Bedarf den Sprint im Hintergrund laden.
     /// <summary>Fenster „Atlas-Board“ (#1272).</summary>
     procedure OpenBoard;
+    /// <summary>Board des Sprints im Browser öffnen.</summary>
     procedure BrowseBoard;
     /// <summary>„Meine Issues“ auf die eigenen offenen (ADone = False) bzw. erledigten Issues des Sprints
     /// filtern.</summary>
     procedure FilterIssues(ADone: Boolean);
+    /// <summary>Dem Projekt einen Tracker zuordnen.</summary>
     procedure AssignProject;
   end;
 

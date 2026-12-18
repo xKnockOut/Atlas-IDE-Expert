@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.TimeDialog;
-
-// Dialog „1 h 25 min auf ATL-123 buchen?“ (#1267), ohne Open Tools API.
-// - Dauer (gerundet auf issues.timeRounding, als "1:25"; Eingabe auch "85",
-//   "1 h 25 min"), Beschreibung (Vorlage: Commit-Betreffe) und je nach
-//   Tracker der Arbeitstyp (YouTrack, Liste vom Tracker nachgeladen, Eingabe
-//   von Hand) bzw. das Häkchen „Als Kommentar … senden“ (GitHub, Vorgabe aus;
-//   ohne Häkchen wird nur lokal als gebucht vermerkt).
-// - Knöpfe Buchen, Später (Esc) und Verwerfen. Gebucht wird nur mit „Buchen“:
-//   OnBook bucht im Hintergrund und meldet über BookDone im Hauptthread;
-//   solange sind die Knöpfe gesperrt und der Dialog schließt nicht. Fehler
-//   stehen im Dialog, nichts wird wiederholt.
-// - SetTrackingOff (Zeiterfassung im YouTrack-Projekt aus): Hinweis, „Buchen“
-//   gesperrt, die Zeit bleibt lokal.
+﻿/// <summary>Dialog „1 h 25 min auf ATL-123 buchen?“, ohne Open Tools API.</summary>
+/// <remarks>
+/// Dialog „1 h 25 min auf ATL-123 buchen?“ (#1267), ohne Open Tools API.
+/// - Dauer (gerundet auf issues.timeRounding, als "1:25"; Eingabe auch "85",
+///   "1 h 25 min"), Beschreibung (Vorlage: Commit-Betreffe) und je nach
+///   Tracker der Arbeitstyp (YouTrack, Liste vom Tracker nachgeladen, Eingabe
+///   von Hand) bzw. das Häkchen „Als Kommentar … senden“ (GitHub, Vorgabe aus;
+///   ohne Häkchen wird nur lokal als gebucht vermerkt).
+/// - Knöpfe Buchen, Später (Esc) und Verwerfen. Gebucht wird nur mit „Buchen“:
+///   OnBook bucht im Hintergrund und meldet über BookDone im Hauptthread;
+///   solange sind die Knöpfe gesperrt und der Dialog schließt nicht. Fehler
+///   stehen im Dialog, nichts wird wiederholt.
+/// - SetTrackingOff (Zeiterfassung im YouTrack-Projekt aus): Hinweis, „Buchen“
+///   gesperrt, die Zeit bleibt lokal.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.TimeDialog;
 
 interface
 
@@ -58,17 +59,28 @@ type
     FDecision: TAtlasTimeDecision;
     FItem: TAtlasTrackerWorkItem;
     FSent: Boolean;
+    /// <summary>Zeile für die Dauer AMinutes anlegen.</summary>
     procedure AddDuration(AMinutes: Integer);
+    /// <summary>Art der Arbeit und Haken „Als Kommentar“ anlegen.</summary>
     procedure AddKind;
+    /// <summary>Beschreibung anlegen.</summary>
     function AddText: TPanel;
+    /// <summary>Schalter bei ATop anlegen.</summary>
     procedure AddButtons(ATop: Integer);
+    /// <summary>Buchen.</summary>
     procedure BookClick(Sender: TObject);
+    /// <summary>Verwerfen.</summary>
     procedure DiscardClick(Sender: TObject);
+    /// <summary>Dauer geändert: Frage nachführen.</summary>
     procedure DurationChange(Sender: TObject);
+    /// <summary>Während der Buchung nicht schließen.</summary>
     procedure DialogCloseQuery(Sender: TObject; var CanClose: Boolean);
+    /// <summary>Buchungszustand AValue setzen.</summary>
     procedure SetBusy(AValue: Boolean);
+    /// <summary>Hinweis AText zeigen, als Fehler in eigener Farbe.</summary>
     procedure ShowNote(const AText: string; AError: Boolean);
   public
+    /// <summary>Dialog für die Anfrage ARequest.</summary>
     constructor CreateDialog(AOwner: TComponent; const ARequest: TAtlasTimeRequest);
     /// <inheritdoc/>
     procedure SetWorkTypes(const ATypes: TArray<string>);
@@ -86,23 +98,31 @@ type
     /// sein) setzt OnBook-Ergänzungen und lädt Arbeitstypen nach.</summary>
     class function Execute(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
       const APrepare: TProc<TAtlasTrackerTimeDialog>; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision; static;
+    /// <summary>Meldet das Buchen.</summary>
     property OnBook: TAtlasTimeBookEvent read FOnBook write FOnBook;
+    /// <summary>Prüft, ob die Zeiterfassung beim Tracker aus ist.</summary>
     property IsTrackingOff: TAtlasTimeOffCheck read FIsTrackingOff write FIsTrackingOff;
+    /// <summary>Entscheidung des Benutzers.</summary>
     property Decision: TAtlasTimeDecision read FDecision;
     /// <summary>Gebuchte Zeit (gilt mit Decision = Booked).</summary>
     property BookedItem: TAtlasTrackerWorkItem read FItem;
     /// <summary>Beim Tracker gebucht (nicht nur lokal vermerkt).</summary>
     property Sent: Boolean read FSent;
+    /// <summary>Wird gebucht?</summary>
     property Sending: Boolean read FSending;
+    /// <summary>Ist die Zeiterfassung beim Tracker aus?</summary>
     property TrackingOff: Boolean read FTrackingOff;
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasTimeDialogParts read FParts;
   end;
 
   /// <summary>Die Dialoge der Zeiterfassung als Fenster (Buchen, Offene Zeitbuchungen).</summary>
   TAtlasTimeDialogs = class(TInterfacedObject, IAtlasTimeDialogs)
   public
+    /// <inheritdoc/>
     function Book(const ARequest: TAtlasTimeRequest; const AOnBook: TAtlasTimeBookEvent;
       const APrepare: TAtlasTimeBookPrepared; out AItem: TAtlasTrackerWorkItem): TAtlasTimeDecision;
+    /// <inheritdoc/>
     function ChooseOpen(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction;
   end;
 

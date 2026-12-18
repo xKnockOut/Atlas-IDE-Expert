@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Typing.Contract.StatementCompletion;
-
-// Vertrag von „Anweisung vervollständigen“ (#697): die Typen und Rechnungen, die der Editorteil
-// (Atlas.IDE.Editor.Typing.Hosting.StatementCompletion) braucht. Gerechnet wird in
-// Atlas.IDE.Editor.Typing.StatementCompletion; Atlas.IDE.Editor.Typing.Providers.StatementCompletion stellt das als
-// IAtlasStatementCompletionRules bereit.
+﻿/// <summary>Vertrag von „Anweisung vervollständigen“: Einstellungen, Änderung und Rechnungen für den
+/// Editorteil.</summary>
+/// <remarks>
+/// Vertrag von „Anweisung vervollständigen“ (#697): die Typen und Rechnungen, die der Editorteil
+/// (Atlas.IDE.Editor.Typing.Hosting.StatementCompletion) braucht. Gerechnet wird in
+/// Atlas.IDE.Editor.Typing.StatementCompletion; Atlas.IDE.Editor.Typing.Providers.StatementCompletion stellt das als
+/// IAtlasStatementCompletionRules bereit.</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.StatementCompletion;
 
 interface
 
@@ -26,6 +28,7 @@ type
     IndentWidth: Integer;
     /// <summary>Bei Methodendeklarationen im Typ den Rumpf anlegen lassen (FollowUp).</summary>
     MethodBody: Boolean;
+    /// <summary>Vorgabe: BeginEnd MultiLine, try/finally, Einzug 2, Methodenrumpf anlegen.</summary>
     class function Defaults: TAtlasStatementOptions; static;
   end;
 

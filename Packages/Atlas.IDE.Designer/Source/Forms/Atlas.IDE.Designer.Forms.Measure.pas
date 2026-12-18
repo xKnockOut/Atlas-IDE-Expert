@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.Measure;
-
-// Maßlinien im Designer (#605), ohne VCL und Windows: Abstände einer
-// Komponente zu ihren Nachbarn im selben Parent und zum Innenrand des
-// Parents, alles auf Rechtecken in einem gemeinsamen Koordinatensystem (der
-// Aufrufer rechnet vorher in die Designgröße der DFM um).
-// - Nachbar in einer Richtung: Geschwister, die quer zur Richtung mit dem
-//   Bezug überlappen und ganz jenseits seiner Kante liegen; der nächste
-//   gewinnt. Ohne Nachbarn misst die Linie bis zum Innenrand (Client minus
-//   Padding).
-// - Gleiche Abstände: Kommt derselbe Abstand bei einem anderen Paar im
-//   selben Parent vor (Nachbar–Nachbar oder Nachbar–Innenrand auf derselben
-//   Achse), ist die Linie „gleich“; der Hinweis nennt, wo das Paar liegt
-//   (oben, unten, links, rechts vom Bezug).
-// - Größe: Breite und Höhe des Bezugs, dazu Geschwister mit gleicher Breite
-//   bzw. Höhe.
-// - Zwischen zwei Rechtecken (Alt-Taste): waagrechter und senkrechter Abstand
-//   von Kante zu Kante; liegt eines im anderen, die vier Abstände zum Rand.
+﻿/// <summary>Maßlinien im Designer, ohne VCL und Windows: Abstände zu Nachbarn und zum Innenrand des Parents.</summary>
+/// <remarks>
+/// Maßlinien im Designer (#605), ohne VCL und Windows: Abstände einer
+/// Komponente zu ihren Nachbarn im selben Parent und zum Innenrand des
+/// Parents, alles auf Rechtecken in einem gemeinsamen Koordinatensystem (der
+/// Aufrufer rechnet vorher in die Designgröße der DFM um).
+/// - Nachbar in einer Richtung: Geschwister, die quer zur Richtung mit dem
+///   Bezug überlappen und ganz jenseits seiner Kante liegen; der nächste
+///   gewinnt. Ohne Nachbarn misst die Linie bis zum Innenrand (Client minus
+///   Padding).
+/// - Gleiche Abstände: Kommt derselbe Abstand bei einem anderen Paar im
+///   selben Parent vor (Nachbar–Nachbar oder Nachbar–Innenrand auf derselben
+///   Achse), ist die Linie „gleich“; der Hinweis nennt, wo das Paar liegt
+///   (oben, unten, links, rechts vom Bezug).
+/// - Größe: Breite und Höhe des Bezugs, dazu Geschwister mit gleicher Breite
+///   bzw. Höhe.
+/// - Zwischen zwei Rechtecken (Alt-Taste): waagrechter und senkrechter Abstand
+///   von Kante zu Kante; liegt eines im anderen, die vier Abstände zum Rand.</remarks>
+unit Atlas.IDE.Designer.Forms.Measure;
 
 interface
 
@@ -46,11 +47,16 @@ type
   /// <summary>IAtlasMeasure über die Klassenmethoden von TAtlasMeasure (für das Hosting).</summary>
   TAtlasMeasureService = class(TInterfacedObject, IAtlasMeasure)
   public
+    /// <inheritdoc/>
     function Lines(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>;
       const AInner: TRect): TArray<TAtlasMeasureLine>;
+    /// <inheritdoc/>
     function Size(const ASubject: TRect; const ASiblings: TArray<TAtlasMeasureItem>): TAtlasMeasureSize;
+    /// <inheritdoc/>
     function Between(const AFrom, ATarget: TRect; const ATargetName: string): TArray<TAtlasMeasureLine>;
+    /// <inheritdoc/>
     function Inner(const AClient: TRect; APadLeft, APadTop, APadRight, APadBottom: Integer): TRect;
+    /// <inheritdoc/>
     function Caption(const ALine: TAtlasMeasureLine; const APlaceTexts: array of string): string;
   end;
 

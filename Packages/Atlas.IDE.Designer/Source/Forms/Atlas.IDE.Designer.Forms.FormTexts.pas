@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Designer.Forms.FormTexts;
-
-// Alle Texte des Formulars als Tabelle (#728), ohne VCL und Windows: Hinweise
-// zu den Texten, die das Plugin aus den Komponenten liest.
-// - Tastenkürzel: dasselbe „&“-Zeichen zweimal in derselben Gruppe (Parent
-//   bzw. Menüebene); Einträge ohne Gruppe werden nicht verglichen.
-// - Schreibweisen: dasselbe Wort ohne Bindestriche und ohne Groß-/Klein-
-//   schreibung, aber anders geschrieben („E-Mail“/„Email“/„eMail“), dazu
-//   eigene Synonymgruppen („Lieferant, Lieferer; Kunde, Abnehmer“). Der erste
-//   Buchstabe zählt nicht, damit Satzanfänge kein Hinweis sind.
-// - Abgeschnitten: misst das Plugin (Textbreite mit der Schrift), hier nur
-//   übernommen. Leerzeichen am Anfang/Ende oder doppelt. Doppelpunkt fehlt bei
-//   Labels vor einem Eingabefeld.
+﻿/// <summary>Alle Texte des Formulars als Tabelle mit Hinweisen zu Tastenkürzeln und Schreibweisen, ohne VCL und
+/// Windows.</summary>
+/// <remarks>
+/// Alle Texte des Formulars als Tabelle (#728), ohne VCL und Windows: Hinweise
+/// zu den Texten, die das Plugin aus den Komponenten liest.
+/// - Tastenkürzel: dasselbe „&amp;“-Zeichen zweimal in derselben Gruppe (Parent
+///   bzw. Menüebene); Einträge ohne Gruppe werden nicht verglichen.
+/// - Schreibweisen: dasselbe Wort ohne Bindestriche und ohne Groß-/Klein-
+///   schreibung, aber anders geschrieben („E-Mail“/„Email“/„eMail“), dazu
+///   eigene Synonymgruppen („Lieferant, Lieferer; Kunde, Abnehmer“). Der erste
+///   Buchstabe zählt nicht, damit Satzanfänge kein Hinweis sind.
+/// - Abgeschnitten: misst das Plugin (Textbreite mit der Schrift), hier nur
+///   übernommen. Leerzeichen am Anfang/Ende oder doppelt. Doppelpunkt fehlt bei
+///   Labels vor einem Eingabefeld.</remarks>
+unit Atlas.IDE.Designer.Forms.FormTexts;
 
 interface
 
@@ -44,11 +46,16 @@ type
   /// <summary>IAtlasFormTexts über die Klassenmethoden von TAtlasFormTexts (für das Hosting).</summary>
   TAtlasFormTextsService = class(TInterfacedObject, IAtlasFormTexts)
   public
+    /// <inheritdoc/>
     function ParseChecks(const AText: string): TAtlasTextChecks;
+    /// <inheritdoc/>
     function ParseSynonyms(const AText: string): TArray<TArray<string>>;
+    /// <inheritdoc/>
     function Excluded(const APath, AExcluded: string): Boolean;
+    /// <inheritdoc/>
     function Check(const AEntries: TArray<TAtlasTextEntry>; AChecks: TAtlasTextChecks;
       const ASynonyms: TArray<TArray<string>>): TArray<TAtlasTextEntry>;
+    /// <inheritdoc/>
     function Matches(const AEntry: TAtlasTextEntry; const AFilter: string;
       AOnlyFindings: Boolean): Boolean;
   end;

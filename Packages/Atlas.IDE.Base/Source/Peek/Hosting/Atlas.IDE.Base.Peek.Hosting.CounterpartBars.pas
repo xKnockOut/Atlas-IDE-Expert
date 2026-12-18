@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Base.Peek.Hosting.CounterpartBars;
-
-// Gegenstück neben dem Editor (#2564) in der IDE:
-// - Toggle (Befehl „Gegenstück neben dem Editor“, Palette, Kontextmenü,
-//   keys.counterpartView) schaltet die Leiste für das vorderste
-//   Editorfenster ein bzw. aus; jedes Fenster merkt sich das selbst, solange
-//   es offen ist (eine Leiste je Fenster, angelegt auf Abruf über
-//   TAtlasEditorBarHost.EnsureFor, ausgeschaltet mit Release).
-// - Die Leiste (TAtlasCounterpartBar) steht rechts neben bzw. unter dem
-//   Editor (editor.counterpartView.position), editor.counterpartView.width
-//   Prozent breit bzw. hoch, nur im Code-Editor (nicht im Designer).
-// - Ein Zeitgeber (100 ms, nur solange eine Leiste besteht) liest die
-//   Routine am Cursor aus dem gemeinsamen Stand der Gliederung
-//   (TAtlasIdeOutlineCache; Caret-Bewegung fragt nie den Server) und zeigt
-//   nach der Entprellung (TAtlasCounterpartFollow) ihr Gegenstück. Tippen in
-//   derselben Methode lässt die Ansicht stehen; nach einer Tipppause kommt
-//   der neue Stand der Gliederung und mit ihm der neue Inhalt.
-// - Außerhalb einer Methode bleibt der letzte Inhalt grau stehen.
-// - Schrift wie der Editor (Editoroptionen), Zoom aus der Caret-Höhe.
-// - Doppelklick in der Leiste springt an die Stelle (TAtlasIdeNavigation).
-// - peek aus: alle Leisten weg. Sicherung TAtlasFeature.Peek.
-// Nur im Hauptthread.
+﻿/// <summary>Gegenstück neben dem Editor in der IDE: Leiste je Editorfenster ein- und ausschalten und dem Cursor
+/// folgen.</summary>
+/// <remarks>
+/// Gegenstück neben dem Editor (#2564) in der IDE:
+/// - Toggle (Befehl „Gegenstück neben dem Editor“, Palette, Kontextmenü,
+///   keys.counterpartView) schaltet die Leiste für das vorderste
+///   Editorfenster ein bzw. aus; jedes Fenster merkt sich das selbst, solange
+///   es offen ist (eine Leiste je Fenster, angelegt auf Abruf über
+///   TAtlasEditorBarHost.EnsureFor, ausgeschaltet mit Release).
+/// - Die Leiste (TAtlasCounterpartBar) steht rechts neben bzw. unter dem
+///   Editor (editor.counterpartView.position), editor.counterpartView.width
+///   Prozent breit bzw. hoch, nur im Code-Editor (nicht im Designer).
+/// - Ein Zeitgeber (100 ms, nur solange eine Leiste besteht) liest die
+///   Routine am Cursor aus dem gemeinsamen Stand der Gliederung
+///   (TAtlasIdeOutlineCache; Caret-Bewegung fragt nie den Server) und zeigt
+///   nach der Entprellung (TAtlasCounterpartFollow) ihr Gegenstück. Tippen in
+///   derselben Methode lässt die Ansicht stehen; nach einer Tipppause kommt
+///   der neue Stand der Gliederung und mit ihm der neue Inhalt.
+/// - Außerhalb einer Methode bleibt der letzte Inhalt grau stehen.
+/// - Schrift wie der Editor (Editoroptionen), Zoom aus der Caret-Höhe.
+/// - Doppelklick in der Leiste springt an die Stelle (TAtlasIdeNavigation).
+/// - peek aus: alle Leisten weg. Sicherung TAtlasFeature.Peek.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Peek.Hosting.CounterpartBars;
 
 interface
 
@@ -28,13 +30,17 @@ type
   private class var
     FState: TObject;
   public
+    /// <summary>Legt den Zustand an, falls noch nicht da.</summary>
     class procedure Install; static;
+    /// <summary>Gibt den Zustand mit allen Leisten frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Gegenstück im vordersten Editorfenster ein- bzw. ausschalten.</summary>
     class procedure Toggle; static;
     /// <summary>Steht im vordersten Editorfenster eine Leiste?</summary>
     class function Shown: Boolean; static;
+    /// <summary>Übernimmt die Einstellungen in alle Leisten.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in alle Leisten.</summary>
     class procedure ThemeChanged; static;
   end;
 

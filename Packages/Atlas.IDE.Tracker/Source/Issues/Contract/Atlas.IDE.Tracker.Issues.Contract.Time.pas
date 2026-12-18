@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Time;
-
-// Zeiterfassung (#1267), ohne VCL und Open Tools API: Issue, offene Zeit, Rundung und Anzeige der Dauer
-// sowie Buchungs- und Listendialog als Ansichten (die Fenster liegen im Hosting).
+﻿/// <summary>Vertrag der Zeiterfassung ohne VCL: Issue, offene Zeit, Rundung, Anzeige der Dauer, Buchungs- und
+/// Listendialog.</summary>
+/// <remarks>
+/// Zeiterfassung (#1267), ohne VCL und Open Tools API: Issue, offene Zeit, Rundung und Anzeige der Dauer
+/// sowie Buchungs- und Listendialog als Ansichten (die Fenster liegen im Hosting).</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Time;
 
 interface
 
@@ -19,11 +21,15 @@ type
     /// <summary>Projekt wie in TAtlasTrackerTarget ('' erlaubt).</summary>
     Project: string;
     Key: string;
+    /// <summary>Issue AKey; Anbieter klein, Adresse ohne Leerraum und Schrägstrich am Ende.</summary>
     class function Create(const AProvider, AUrl, AProject, AKey: string): TAtlasTimeIssue; static;
+    /// <summary>Kein Issue.</summary>
     class function None: TAtlasTimeIssue; static;
+    /// <summary>Ist kein Issue gesetzt (Kennung leer)?</summary>
     function IsEmpty: Boolean;
     /// <summary>Vergleichswert: Adresse und Projekt klein, Kennung groß.</summary>
     function Id: string;
+    /// <summary>Dasselbe Issue wie AOther (gleiche Id)?</summary>
     function Same(const AOther: TAtlasTimeIssue): Boolean;
   end;
 
@@ -82,6 +88,7 @@ type
     Text: string;
     Mode: TAtlasTimeBookMode;
     ErrorText: TAtlasTimeErrorText;
+    /// <summary>Buchung von ASeconds Sekunden auf AKey mit Rundung, Datum, Text und Modus.</summary>
     class function Create(const AKey: string; ASeconds: Int64; ARounding: Integer; ADate: TDateTime;
       const AText: string; AMode: TAtlasTimeBookMode): TAtlasTimeRequest; static;
   end;

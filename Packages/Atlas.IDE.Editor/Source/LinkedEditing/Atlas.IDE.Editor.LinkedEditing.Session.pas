@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Session;
-
-// Ablauf einer Sitzung „Bezeichner live mitziehen“ (#658) über einen
-// Editorpuffer (IAtlasEditSurface), ohne Open Tools API. Was eine Taste aus
-// dem Namen macht und wie er in alle Vorkommen kommt, rechnet
-// Atlas.IDE.Editor.LinkedEditing.Ranges; hier steht, was die Sitzung im Puffer tut:
-// - Start: mit der Antwort des Servers, wenn sie noch zum Text passt und der
-//   Cursor in einem Vorkommen steht (ohne Markierung, nicht schreibgeschützt).
-// - Key: Taste im bearbeiteten Namen. Die erste schreibt die Umbenennung als
-//   einen Rückgängig-Schritt; jede weitere nimmt den eigenen Schritt zurück
-//   und schreibt die ganze Sitzung ab dem Stand zu Beginn neu. Strg+Z nimmt
-//   so die Sitzung auf einmal zurück. Sieht der Puffer danach anders aus als
-//   gerechnet, endet die Sitzung, ohne weiter zu schreiben.
-// - BufferChanged: Hat die IDE den Namen selbst geändert (Einfügen, Vorschlag
-//   übernommen), zieht die Sitzung die übrigen Vorkommen nach (eigener
-//   Rückgängig-Schritt, ab dann einer je Taste); jede andere Änderung beendet
-//   sie.
-// - Check: Takt; Änderung nachziehen, deren Meldung aussteht, und enden, wenn
-//   der Cursor den Namen verlassen hat.
-// - Restore: Esc bei Konflikt stellt den alten Namen wieder her.
-// - Wirft der Puffer beim Schreiben, endet die Sitzung (der Stand des Puffers
-//   ist unbekannt), und die Ausnahme geht an den Aufrufer.
-// Die IDE (Atlas.IDE.Editor.LinkedEditing.Hosting.Editor) fragt den Server, fängt die Tasten
-// ab, zeichnet und erfährt über AOnRefresh und AOnFinish, wann sie neu zeigen
-// bzw. aufräumen muss. Nur im Hauptthread.
+﻿/// <summary>Ablauf einer Sitzung „Bezeichner live mitziehen“ über eine Editierfläche.</summary>
+/// <remarks>
+/// Ablauf einer Sitzung „Bezeichner live mitziehen“ (#658) über einen
+/// Editorpuffer (IAtlasEditSurface), ohne Open Tools API. Was eine Taste aus
+/// dem Namen macht und wie er in alle Vorkommen kommt, rechnet
+/// Atlas.IDE.Editor.LinkedEditing.Ranges; hier steht, was die Sitzung im Puffer tut:
+/// - Start: mit der Antwort des Servers, wenn sie noch zum Text passt und der
+///   Cursor in einem Vorkommen steht (ohne Markierung, nicht schreibgeschützt).
+/// - Key: Taste im bearbeiteten Namen. Die erste schreibt die Umbenennung als
+///   einen Rückgängig-Schritt; jede weitere nimmt den eigenen Schritt zurück
+///   und schreibt die ganze Sitzung ab dem Stand zu Beginn neu. Strg+Z nimmt
+///   so die Sitzung auf einmal zurück. Sieht der Puffer danach anders aus als
+///   gerechnet, endet die Sitzung, ohne weiter zu schreiben.
+/// - BufferChanged: Hat die IDE den Namen selbst geändert (Einfügen, Vorschlag
+///   übernommen), zieht die Sitzung die übrigen Vorkommen nach (eigener
+///   Rückgängig-Schritt, ab dann einer je Taste); jede andere Änderung beendet
+///   sie.
+/// - Check: Takt; Änderung nachziehen, deren Meldung aussteht, und enden, wenn
+///   der Cursor den Namen verlassen hat.
+/// - Restore: Esc bei Konflikt stellt den alten Namen wieder her.
+/// - Wirft der Puffer beim Schreiben, endet die Sitzung (der Stand des Puffers
+///   ist unbekannt), und die Ausnahme geht an den Aufrufer.
+/// Die IDE (Atlas.IDE.Editor.LinkedEditing.Hosting.Editor) fragt den Server, fängt die Tasten
+/// ab, zeichnet und erfährt über AOnRefresh und AOnFinish, wann sie neu zeigen
+/// bzw. aufräumen muss. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Session;
 
 interface
 
@@ -38,11 +39,13 @@ type
     Text: string;
     Lines: TArray<string>;
     Ranges: TAtlasLinkedRanges;
+    /// <summary>Stand aus dem Text AText mit seinen Zeilen und den Vorkommen ARanges.</summary>
     class function Create(const AText: string; const ARanges: TAtlasLinkedRanges): TAtlasLinkedState; static;
     /// <summary>Hat sich von Lines zu ALines höchstens Zeile ALine geändert?</summary>
     function OnlyLineChanged(const ALines: TArray<string>; ALine: Integer): Boolean;
   end;
 
+  /// <summary>Sitzung „Bezeichner live mitziehen“: schreibt den Namen in alle Vorkommen und merkt Konflikte.</summary>
   TAtlasLinkedSession = class
   private
     FOnRefresh: TProc;
@@ -59,6 +62,7 @@ type
     FProblem: TAtlasLinkedProblem;
     FDetail: string;
     FWriting: Boolean;
+    /// <summary>Prüft den neuen Namen gegen den alten und die bekannten Konflikte.</summary>
     procedure UpdateProblem;
     /// <summary>Neuer Name und Cursorversatz für die Taste AKind am Cursor; False außerhalb des Namens oder wenn
     /// die Taste die Sitzung beendet.</summary>
@@ -84,10 +88,13 @@ type
     /// einmal, ARanges[ASkip] ausgenommen (-1: keiner).</summary>
     class function Edits(const ABase: string; const ARanges: TAtlasLinkedRanges; const AName: string;
       ASkip: Integer): TAtlasTextEdits; static;
+    /// <summary>Läuft eine Sitzung (gibt es Vorkommen)?</summary>
     function Active: Boolean;
     /// <summary>Datei der Sitzung; '' ohne.</summary>
     function FileName: string;
+    /// <summary>Bereich des bearbeiteten Vorkommens.</summary>
     function PrimaryRange: TAtlasLinkedRange;
+    /// <summary>Name im bearbeiteten Vorkommen.</summary>
     function PrimaryName: string;
     /// <summary>Zeilen des bekannten Stands.</summary>
     function Lines: TArray<string>;
@@ -107,9 +114,13 @@ type
     procedure BufferChanged;
     /// <summary>Esc bei Konflikt: alten Namen wiederherstellen.</summary>
     procedure Restore;
+    /// <summary>Beendet die Sitzung und ruft AOnFinish, wenn eine lief.</summary>
     procedure Finish;
+    /// <summary>Index des bearbeiteten Vorkommens in Ranges.</summary>
     property Primary: Integer read FPrimary;
+    /// <summary>Name zu Beginn der Sitzung.</summary>
     property Original: string read FOriginal;
+    /// <summary>Konflikt des neuen Namens; None ohne.</summary>
     property Problem: TAtlasLinkedProblem read FProblem;
     /// <summary>Beschreibung des sichtbaren Namens bei Problem Visible.</summary>
     property Detail: string read FDetail;

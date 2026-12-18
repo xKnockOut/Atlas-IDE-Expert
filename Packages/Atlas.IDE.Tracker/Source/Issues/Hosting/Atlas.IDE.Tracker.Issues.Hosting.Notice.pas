@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.Notice;
-
-// IAtlasNoticeView in der IDE (#1271): TAtlasNoticeWindow über dem Hauptfenster im Thema der IDE, minimiert über
-// IsIconic von Anwendung und Hauptfenster.
+﻿/// <summary>IAtlasNoticeView in der IDE: Einblendung über dem Hauptfenster im Thema der IDE.</summary>
+/// <remarks>
+/// IAtlasNoticeView in der IDE (#1271): TAtlasNoticeWindow über dem Hauptfenster im Thema der IDE, minimiert über
+/// IsIconic von Anwendung und Hauptfenster.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.Notice;
 
 interface
 
@@ -17,8 +18,11 @@ type
     FOnAction: TProc;
   public
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure ShowNotice(const ATitle, AText, AAction: string; const AOnAction: TProc);
+    /// <inheritdoc/>
     procedure CloseNotice;
+    /// <inheritdoc/>
     function Minimized: Boolean;
   end;
 

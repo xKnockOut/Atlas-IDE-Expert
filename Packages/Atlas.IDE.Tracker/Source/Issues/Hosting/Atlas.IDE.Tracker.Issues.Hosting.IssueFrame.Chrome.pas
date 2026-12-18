@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome;
-
-// Feste Steuerelemente des Fensters „Atlas-Issue“ (#1264), die über jedem Issue gleich bleiben:
-//   Werkzeugleiste [◀] [▶] [Beginnen] [Beenden …] [Prüfen …] [Im Browser öffnen] [Kennung kopieren] [Anhängen …]
-//   [Zusammenfassen] [Aktualisieren] mit Kontextmenü (#1276, #2462) und Alt+Links/Alt+Rechts;
-//   Ladeleiste und Statuszeile (Stand, Fehler mit Knopf zum Beheben, „Wird gespeichert …“);
-//   Kommentarfeld unten (#1266, #1278);
-//   Reiter „Details“ (Bildlauf des Inhalts) und „Entwicklung“ (#1269).
-// Was die Knöpfe bewirken, entscheidet der Frame: Jeder Klick geht an AOnClick, der Tag ist
-// cAtlasIssueToolTag + Ord(TAtlasIssueTool). Freischalten, Statuszeile und Reiter folgen dem Zustand, den der Frame
-// übergibt.
+﻿/// <summary>Feste Steuerelemente des Fensters „Atlas-Issue“: Werkzeugleiste, Menü, Status, Kommentarfeld und
+/// Reiter.</summary>
+/// <remarks>
+/// Feste Steuerelemente des Fensters „Atlas-Issue“ (#1264), die über jedem Issue gleich bleiben:
+///   Werkzeugleiste [◀] [▶] [Beginnen] [Beenden …] [Prüfen …] [Im Browser öffnen] [Kennung kopieren] [Anhängen …]
+///   [Zusammenfassen] [Aktualisieren] mit Kontextmenü (#1276, #2462) und Alt+Links/Alt+Rechts;
+///   Ladeleiste und Statuszeile (Stand, Fehler mit Knopf zum Beheben, „Wird gespeichert …“);
+///   Kommentarfeld unten (#1266, #1278);
+///   Reiter „Details“ (Bildlauf des Inhalts) und „Entwicklung“ (#1269).
+/// Was die Knöpfe bewirken, entscheidet der Frame: Jeder Klick geht an AOnClick, der Tag ist
+/// cAtlasIssueToolTag + Ord(TAtlasIssueTool). Freischalten, Statuszeile und Reiter folgen dem Zustand, den der Frame
+/// übergibt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Chrome;
 
 interface
 
@@ -49,17 +51,27 @@ type
     function AddTool(const ACaption: string; ATool: TAtlasIssueTool): TButton;
     /// <summary>Knopf mit Text und Tooltip aus den Texten des Fensters.</summary>
     function AddHintedTool(ACaption, AHint: TAtlasIssueTextId; ATool: TAtlasIssueTool): TButton;
+    /// <summary>Kontextmenü der Werkzeugleiste anlegen.</summary>
     procedure AddMenu;
+    /// <summary>Eintrag mit Text AText für das Werkzeug ATool anlegen.</summary>
     function AddMenuItem(AText: TAtlasIssueTextId; ATool: TAtlasIssueTool): TMenuItem;
     /// <summary>„Zusammenfassen“ (#2462) in Leiste und Kontextmenü.</summary>
     procedure UpdateSummarize(AHasDetails: Boolean; AFlags: TAtlasIssueFlags);
+    /// <summary>Werkzeugleiste anlegen.</summary>
     procedure AddToolbar;
+    /// <summary>Fortschritt und Statuszeile anlegen.</summary>
     procedure AddStatus;
+    /// <summary>Beschriftung ACaption im Kommentarfeld mit Ausrichtung AAlign anlegen.</summary>
     function AddCommentLabel(AAlign: TAlign; const ACaption: string): TLabel;
+    /// <summary>Kommentarfeld anlegen.</summary>
     procedure AddCommentPanel;
+    /// <summary>Verborgenen Reiter mit Text AText anlegen.</summary>
     function AddSheet(AText: TAtlasIssueTextId): TTabSheet;
+    /// <summary>Reiter anlegen.</summary>
     procedure AddPages;
+    /// <summary>Aktionen für Zurück und Vor anlegen.</summary>
     procedure AddActions;
+    /// <summary>Mausrad scrollt den Inhalt.</summary>
     procedure ScrollWheel(Sender: TObject; Shift: TShiftState; WheelDelta: Integer; MousePos: TPoint;
       var Handled: Boolean);
   public
@@ -71,6 +83,7 @@ type
     procedure ShowStatusLine(const AText: string; AVisible: Boolean);
     /// <summary>Fehler bzw. Hinweis mit Knopf zum Beheben (TAtlasIssueFix.None: ohne Knopf).</summary>
     procedure ShowError(const AText: string; AFix: TAtlasIssueFix);
+    /// <summary>Statuszeile ausblenden.</summary>
     procedure HideStatus;
     /// <summary>Laden beginnt bzw. endet; ohne bisherigen Inhalt (AHasDetails) steht „Wird geladen …“ da.</summary>
     procedure LoadingChanged(AValue, AHasDetails: Boolean);
@@ -90,11 +103,15 @@ type
     procedure ApplyTabs(AShowDevelopment: Boolean);
     /// <summary>Reiter wählen; True, wenn „Entwicklung“ dadurch neu gewählt wurde.</summary>
     function SelectPage(ADevelopment: Boolean): Boolean;
+    /// <summary>Ist der Reiter „Entwicklung“ gewählt?</summary>
     function DevelopmentSelected: Boolean;
+    /// <summary>Zurück mit ACanBack und Vor mit ACanForward freigeben.</summary>
     procedure SetHistory(ACanBack, ACanForward: Boolean);
+    /// <summary>Farben AColors übernehmen.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <summary>Text der Statuszeile; '' wenn sie verborgen ist.</summary>
     function StatusText: string;
+    /// <summary>Steuerelemente.</summary>
     property Parts: TAtlasIssueFrameParts read FParts;
     /// <summary>Was der Knopf der Statuszeile beheben soll.</summary>
     property FixKind: TAtlasIssueFix read FFixKind;

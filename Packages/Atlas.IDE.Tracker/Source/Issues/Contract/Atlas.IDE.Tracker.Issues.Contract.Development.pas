@@ -1,6 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.Development;
-
-// Reiter „Entwicklung“ (#1269): Branches, Units, Projekte, Anfrage und Ergebnis der Suche, Diff einer Datei.
+﻿/// <summary>Vertrag des Reiters „Entwicklung“: Branches, Units, Projekte, Anfrage, Ergebnis und Diff einer
+/// Datei.</summary>
+/// <remarks>
+/// Reiter „Entwicklung“ (#1269): Branches, Units, Projekte, Anfrage und Ergebnis der Suche, Diff einer Datei.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.Development;
 
 interface
 
@@ -60,6 +62,7 @@ type
     Folder: string;
     /// <summary>Dateien des Projekts (Module), vollständige Pfade.</summary>
     Files: TArray<string>;
+    /// <summary>Projekt AFileName mit seinen Dateien; Name ist der Dateiname ohne Endung.</summary>
     class function Create(const AFileName: string; const AFiles: TArray<string>): TAtlasIssueProject; static;
   end;
 
@@ -82,6 +85,7 @@ type
     MaxCommits: Integer;
     /// <summary>Beim Tracker mit dem Issue verknüpfte Branches (#2138), Namen ohne Remote; leer ohne.</summary>
     Linked: TArray<string>;
+    /// <summary>Anfrage für das Issue AKey beim Anbieter AProvider im Projekt AProject.</summary>
     class function Create(const AProvider, AProject, AKey: string; const ABases: TArray<string>;
       const AProjects: TArray<TAtlasIssueProject>): TAtlasIssueDevelopmentRequest; static;
   end;
@@ -104,6 +108,7 @@ type
     TrackerError: TAtlasCiFetchError;
     /// <summary>Zeitpunkt der Abfrage (UTC).</summary>
     Fetched: TDateTime;
+    /// <summary>Leeres Ergebnis ohne Branches, Commits und Units.</summary>
     class function Empty: TAtlasIssueDevelopment; static;
     /// <summary>Anzahl der Dateien über alle Gruppen.</summary>
     function UnitCount: Integer;
@@ -130,21 +135,29 @@ type
 
   /// <summary>Inhalt des Reiters „Entwicklung“ (#1269) im Fenster „Atlas-Issue“.</summary>
   IAtlasIssueDevelopmentView = interface
+    /// <summary>Ladeanzeige statt Ergebnis zeigen.</summary>
     ['{76F81087-5F7A-4129-9293-1F082EDE2E1E}']
     procedure ShowLoading;
+    /// <summary>Hinweis AText statt Ergebnis zeigen.</summary>
     procedure ShowNote(const AText: string);
     /// <summary>Ergebnis zeigen; ATrackerNote bzw. AVcsNote: Hinweis statt Pull Requests bzw. Branches ('' ohne).
     /// </summary>
     procedure ShowDevelopment(const ADevelopment: TAtlasIssueDevelopment; const ATrackerNote, AVcsNote: string);
     /// <summary>Diff eines Commits im Diff-Fenster zeigen.</summary>
     procedure ShowDiff(const ATitle: string; const ALines: TArray<string>);
+    /// <summary>Lesezugriff für Development.</summary>
     function GetDevelopment: TAtlasIssueDevelopment;
+    /// <summary>Lesezugriff für HasDevelopment.</summary>
     function GetHasDevelopment: Boolean;
+    /// <summary>Lesezugriff für Events.</summary>
     function GetEvents: TAtlasIssueDevelopmentEvents;
+    /// <summary>Schreibzugriff für Events.</summary>
     procedure SetEvents(const AEvents: TAtlasIssueDevelopmentEvents);
     /// <summary>Zuletzt gezeigtes Ergebnis.</summary>
     property Development: TAtlasIssueDevelopment read GetDevelopment;
+    /// <summary>Wurde schon ein Ergebnis gezeigt?</summary>
     property HasDevelopment: Boolean read GetHasDevelopment;
+    /// <summary>Ereignisse der Ansicht (Diff, Commit öffnen, Branch wechseln, Unit, Pull Request).</summary>
     property Events: TAtlasIssueDevelopmentEvents read GetEvents write SetEvents;
   end;
 

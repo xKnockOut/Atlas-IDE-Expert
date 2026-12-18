@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.InlineCaption;
-
-// Beschriftung direkt im Designer bearbeiten (#748) in der IDE:
-// - F2 (designer.inlineCaption.key) auf der markierten Komponente oder ein
-//   langsamer Doppelklick (designer.inlineCaption.slowDoubleClick: ein Klick
-//   auf die schon markierte Komponente, ohne Ziehen, nach dem kein
-//   Doppelklick folgt) öffnet das Eingabefeld (TAtlasCaptionEditor) über
-//   ihrem Text. Der normale Doppelklick bleibt bei der IDE.
-// - Die Eigenschaft wählt TAtlasToolLogic.InlineCaption.PropertyFor mit
-//   designer.inlineCaption.properties; bei DB-Grids der Titel der Spalte
-//   unter dem Mauszeiger. Ohne passende Eigenschaft bleibt F2 bei der IDE.
-// - Tab übernimmt und öffnet die nächste Komponente in Tab-Reihenfolge
-//   (TAtlasToolLogic.InlineCaption.Order), Umschalt+Tab die vorige; Strg+H tauscht
-//   Text und TextHint.
-// - Nach dem Übernehmen: mit designer.inlineCaption.autoWidth die Breite
-//   nach #730, doppelte Tastenkürzel im selben Container kurz rot umrandet.
-//   Jede Übernahme ist ein Schritt für „Beschriftung rückgängig“.
-// Nur im Hauptthread.
+﻿/// <summary>Beschriftung direkt im Designer bearbeiten in der IDE.</summary>
+/// <remarks>
+/// Beschriftung direkt im Designer bearbeiten (#748) in der IDE:
+/// - F2 (designer.inlineCaption.key) auf der markierten Komponente oder ein
+///   langsamer Doppelklick (designer.inlineCaption.slowDoubleClick: ein Klick
+///   auf die schon markierte Komponente, ohne Ziehen, nach dem kein
+///   Doppelklick folgt) öffnet das Eingabefeld (TAtlasCaptionEditor) über
+///   ihrem Text. Der normale Doppelklick bleibt bei der IDE.
+/// - Die Eigenschaft wählt TAtlasToolLogic.InlineCaption.PropertyFor mit
+///   designer.inlineCaption.properties; bei DB-Grids der Titel der Spalte
+///   unter dem Mauszeiger. Ohne passende Eigenschaft bleibt F2 bei der IDE.
+/// - Tab übernimmt und öffnet die nächste Komponente in Tab-Reihenfolge
+///   (TAtlasToolLogic.InlineCaption.Order), Umschalt+Tab die vorige; Strg+H tauscht
+///   Text und TextHint.
+/// - Nach dem Übernehmen: mit designer.inlineCaption.autoWidth die Breite
+///   nach #730, doppelte Tastenkürzel im selben Container kurz rot umrandet.
+///   Jede Übernahme ist ein Schritt für „Beschriftung rückgängig“.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.InlineCaption;
 
 interface
 
@@ -64,18 +65,31 @@ type
     FClick: TAtlasCaptionSpot;
     FEdit: TAtlasCaptionSpot;
     FUndo: TAtlasCaptionHistory;
+    /// <summary>Markierte Komponente AComponent und die Eigenschaft APath für ihren Text; False ohne.</summary>
     function Target(out AComponent: TComponent; out APath: string): Boolean;
+    /// <summary>Öffnet das Eingabefeld für APath von AComponent an APoint.</summary>
     procedure OpenFor(AComponent: TComponent; const APath: string; const APoint: TPoint);
+    /// <summary>Reiht das Ende der Eingabe nach dem laufenden Ereignis ein.</summary>
     procedure Queue(AEnd: TAtlasCaptionEnd; const AText: string);
+    /// <summary>Eingabe beendet: übernehmen und je nach AEnd weiter zur nächsten Komponente.</summary>
     procedure Done(AEnd: TAtlasCaptionEnd; const AText: string);
+    /// <summary>Schreibt AText in die Komponente.</summary>
     procedure Apply(const AText: string);
+    /// <summary>Passt die Breite von AControl an den neuen Text an, wenn eingestellt.</summary>
     procedure FitWidth(AControl: TControl; ARoot: TComponent; var AChange: TAtlasCaptionChange);
+    /// <summary>Markiert Komponenten mit demselben Tastenkürzel.</summary>
     procedure ShowDuplicates(AControl: TControl; ARoot: TComponent);
+    /// <summary>Wechselt zur nächsten (ABack: vorherigen) Komponente mit Text.</summary>
     procedure Move(ABack: Boolean);
+    /// <summary>Langsamer Doppelklick im Designer öffnet die Eingabe, wenn eingestellt.</summary>
     procedure AppMessage(var AMsg: TMsg; var AHandled: Boolean);
+    /// <summary>Maustaste gedrückt: Klick vormerken.</summary>
     procedure MouseDown;
+    /// <summary>Maustaste losgelassen: zweiter Klick ohne Ziehen öffnet die Eingabe nach der Wartezeit.</summary>
     procedure MouseUp;
+    /// <summary>Wartezeit vorbei: Eingabe öffnen, wenn die Komponente noch gewählt ist.</summary>
     procedure ClickTick(Sender: TObject);
+    /// <summary>Blendet die Markierungen aus.</summary>
     procedure HideTick(Sender: TObject);
   public
     /// <summary>AOnMessage: Zeile in der Meldungsansicht.</summary>
@@ -85,6 +99,7 @@ type
     procedure Edit;
     /// <summary>Hat die markierte Komponente eine Beschriftung?</summary>
     function CanEdit: Boolean;
+    /// <summary>Lässt sich der letzte Schritt im aktuellen Formular rückgängig machen?</summary>
     function CanUndo: Boolean;
     /// <summary>Letzte Übernahme zurücknehmen.</summary>
     procedure Undo;

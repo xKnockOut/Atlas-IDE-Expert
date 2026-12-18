@@ -1,23 +1,24 @@
-﻿unit Atlas.IDE.Welcome.Shell.Projects;
-
-// Bereich „Projekte“ in der IDE (#592): Quelle des Bereichs
-// (IAtlasProjectsSource) und Anmeldung als Bereich atlas.projects der
-// Willkommensseite (bzw. des Fensters „Atlas-Start“).
-// - Liste: zuletzt geöffnete Projekte und Projektgruppen der IDE (Registry
-//   <Basis>\Closed Projects), höchstens welcomePage.maxProjects; Schalter
-//   welcomePage.projectStatus.
-// - Die Projekt-Zusammenfassungen schreibt der Kern
-//   (TAtlasIdeProjectSummaries, #1455), auch ohne Willkommensseite. Der Bereich
-//   hört als IAtlasProjectSummaryListener auf Änderungen und zeichnet neu;
-//   beim Anzeigen fragt er die Versionsverwaltung über den Kern frisch ab
-//   (welcomePage.refreshVcs, je Projekt höchstens einmal je Minute).
-// - Auswahl (#758): Mit eingeschaltetem Projektverlauf oder „Meine Issues“
-//   (#765) wählt ein Klick auf eine Zeile das Projekt für diese Bereiche
-//   (Doppelklick öffnet); Select meldet ihnen die Änderung.
-// - Schnellaktionen (#764): Die Quelle der Knopfleiste (QuickActions) bekommt
-//   jeder Frame; VcsOf liefert ihr den Stand der Versionsverwaltung, Refresh
-//   fragt nach Pull neu ab.
-// - Die Willkommensseite startet keinen Server und liest nur lokale Dateien.
+﻿/// <summary>Bereich „Projekte“ in der IDE: Quelle des Bereichs und Anmeldung als Bereich atlas.projects.</summary>
+/// <remarks>
+/// Bereich „Projekte“ in der IDE (#592): Quelle des Bereichs
+/// (IAtlasProjectsSource) und Anmeldung als Bereich atlas.projects der
+/// Willkommensseite (bzw. des Fensters „Atlas-Start“).
+/// - Liste: zuletzt geöffnete Projekte und Projektgruppen der IDE (Registry
+///   &lt;Basis&gt;\Closed Projects), höchstens welcomePage.maxProjects; Schalter
+///   welcomePage.projectStatus.
+/// - Die Projekt-Zusammenfassungen schreibt der Kern
+///   (TAtlasIdeProjectSummaries, #1455), auch ohne Willkommensseite. Der Bereich
+///   hört als IAtlasProjectSummaryListener auf Änderungen und zeichnet neu;
+///   beim Anzeigen fragt er die Versionsverwaltung über den Kern frisch ab
+///   (welcomePage.refreshVcs, je Projekt höchstens einmal je Minute).
+/// - Auswahl (#758): Mit eingeschaltetem Projektverlauf oder „Meine Issues“
+///   (#765) wählt ein Klick auf eine Zeile das Projekt für diese Bereiche
+///   (Doppelklick öffnet); Select meldet ihnen die Änderung.
+/// - Schnellaktionen (#764): Die Quelle der Knopfleiste (QuickActions) bekommt
+///   jeder Frame; VcsOf liefert ihr den Stand der Versionsverwaltung, Refresh
+///   fragt nach Pull neu ab.
+/// - Die Willkommensseite startet keinen Server und liest nur lokale Dateien.</remarks>
+unit Atlas.IDE.Welcome.Shell.Projects;
 
 interface
 
@@ -46,9 +47,13 @@ type
     FSelected: string;
     // Quelle der Schnellaktionen (#764); nil = keine Knöpfe.
     FQuickActions: IAtlasQuickActionsSource;
+    /// <summary>Lässt „Projekte“ und den Projektverlauf neu zeichnen, solange nicht angehalten.</summary>
     procedure Changed;
+    /// <summary>Ist der Projektverlauf eingeschaltet?</summary>
     class function TrendsOn: Boolean; static;
+    /// <summary>Ist das Projekt AFileName in der IDE geöffnet?</summary>
     class function ProjectOpen(const AFileName: string): Boolean; static;
+    /// <summary>Projekt-Zusammenfassungen des Kerns.</summary>
     class function Summaries: TAtlasIdeProjectSummaries; static;
   public
     /// <summary>AMessage: Zeile in die Meldungsansicht.</summary>
@@ -58,6 +63,7 @@ type
     procedure Start;
     /// <summary>Alles abmelden (beim Entladen); danach wirkungslos.</summary>
     procedure Stop;
+    /// <summary>Anmeldung des Bereichs „Projekte“ mit Titel, Spalte und Schalter.</summary>
     function Section: TAtlasWelcomeSection;
     /// <summary>Stand der Versionsverwaltung von AProject: frisch abgefragt (diese Sitzung), sonst aus der
     /// Zusammenfassung; Empty ohne (#764).</summary>
@@ -66,20 +72,32 @@ type
     /// </summary>
     procedure Refresh(const AProject: string);
     { IAtlasProjectSummaryListener }
+    /// <inheritdoc/>
     procedure SummaryChanged(const AProject: string);
     { IAtlasProjectsSource }
+    /// <inheritdoc/>
     function Entries: TAtlasProjectEntries;
+    /// <inheritdoc/>
     procedure Open(const AProject: string);
+    /// <inheritdoc/>
     procedure OpenAt(const AProject: string; const ATarget: TAtlasProjectLocation);
+    /// <inheritdoc/>
     procedure OpenFolder(const AProject: string);
+    /// <inheritdoc/>
     procedure CreateBranch(const AProject: string);
     /// <summary>„Arbeitskopien …“ (#1292): Tabelle; danach die Zeile neu abfragen.</summary>
     procedure ShowWorkingCopies(const AProject: string);
+    /// <inheritdoc/>
     function WorkingCopies: Boolean;
+    /// <inheritdoc/>
     procedure Remove(const AProject: string);
+    /// <inheritdoc/>
     procedure Shown;
+    /// <inheritdoc/>
     function Selectable: Boolean;
+    /// <inheritdoc/>
     procedure Select(const AProject: string);
+    /// <inheritdoc/>
     function Selected: string;
     /// <summary>Quelle der Schnellaktionen (#764) für neue Frames; vor Start setzen.</summary>
     property QuickActions: IAtlasQuickActionsSource read FQuickActions write FQuickActions;

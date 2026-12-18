@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.Refactoring.Composition;
-
-// Komposition der Refactorings (#3093): setzt die Dienste aus dem Hosting (Fenster, Projekte, Editor, Zeitgeber)
-// und den Diensten von Base, die die Komposition des Moduls hereinreicht, und leert sie beim Abmelden.
-// Nur im Hauptthread.
+﻿/// <summary>Komposition der Refactorings: setzt die Dienste aus Hosting und Base und leert sie beim Abmelden.</summary>
+/// <remarks>
+/// Komposition der Refactorings (#3093): setzt die Dienste aus dem Hosting (Fenster, Projekte, Editor, Zeitgeber)
+/// und den Diensten von Base, die die Komposition des Moduls hereinreicht, und leert sie beim Abmelden.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.Composition;
 
 interface
 
@@ -16,6 +17,7 @@ type
     /// <summary>Dienste setzen; ACodeEdits, AShowResults und APreview dürfen fehlen.</summary>
     class procedure Start(const ACodeEdits: IAtlasCodeEdits; const AShowResults: TAtlasRefactoringShowResults;
       const APreview: TAtlasRefactoringPreview); static;
+    /// <summary>Dienste leeren.</summary>
     class procedure Stop; static;
   end;
 

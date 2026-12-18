@@ -1,4 +1,5 @@
-﻿unit Atlas.IDE.Tracker.Issues.YouTrackBoards;
+﻿/// <summary>Agile Boards von YouTrack: Board laden, Karten verschieben und Arbeitstage lesen.</summary>
+unit Atlas.IDE.Tracker.Issues.YouTrackBoards;
 
 interface
 
@@ -58,7 +59,9 @@ type
       'links(direction,linkType(name,localizedName,sourceToTarget,localizedSourceToTarget,targetToSource,' +
       'localizedTargetToSource,aggregation),issues(idReadable,summary,resolved,customFields(name,value(name))))';
   public
+    /// <summary>Adresse der Agile Boards; '' ohne Server.</summary>
     class function AgilesUrl(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Adresse der Sprints des Boards ABoardId; '' ohne Server oder gültige Kennung.</summary>
     class function SprintsUrl(const ATarget: TAtlasTrackerTarget; const ABoardId: string): string; static;
     /// <summary>ASprintId '' = "current".</summary>
     class function SprintUrl(const ATarget: TAtlasTrackerTarget; const ABoardId, ASprintId: string): string; static;
@@ -82,10 +85,13 @@ type
     /// <summary>Board im Browser: …/agiles/&lt;Board&gt;/&lt;Sprint|current&gt;.</summary>
     class function BoardPage(const ATarget: TAtlasTrackerTarget; const ABoardId, ASprintId: string): string; static;
     { IAtlasTrackerBoards }
+    /// <inheritdoc/>
     function LoadBoard(const ARequest: TAtlasBoardRequest; out ASnapshot: TAtlasBoardSnapshot;
       out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function MoveCard(const AMove: TAtlasBoardMove; const ASnapshot: TAtlasBoardSnapshot): TAtlasTrackerWriteResult;
     { IAtlasTrackerWorkDays }
+    /// <inheritdoc/>
     function WorkDays(const ATarget: TAtlasTrackerTarget; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ADays: TArray<Integer>): Boolean;
   end;

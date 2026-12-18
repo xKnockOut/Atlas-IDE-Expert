@@ -1,31 +1,32 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.TestResults;
-
-// Kachel „Testergebnisse“ des Moduls Tracker (#763; Kachel
-// über Atlas.IDE.Base.Foundation.WelcomeTiles), ohne Open Tools API. Selbst
-// gezeichnet:
-//   ● Atlas.Tests  [2 fehlgeschlagen]  412 ok · 3 übersprungen · 18,4 s · 19:41
-//     ● Jenkins #482 · 2 fehlgeschlagen · vor 40 Min. · main   lokal grün, Server rot
-//   ● Kasse.Tests  [alle 57 ok]        2,1 s · gestern
-//   ┃ Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations
-//   ┃ Erwartet 3 Deklarationen, gefunden 0 · Atlas.Core.Index.Tests.pas:214
-//   ┃ Atlas.Server.Tests.TServerTests.Startet                       [Server]
-//   Langsamste Tests
-//     2,4 s  Atlas.Core.Index.Tests.TIndexTests.Builds
-//   [Fehlgeschlagene erneut ausführen] [Im Debugger] [Vergleichen] [Im Browser]
-// Je Projekt eine Zeile mit Ampel und Marke (lokaler Lauf), darunter bei
-// eingetragenem Build-Server die Zeile des letzten Builds; „Stand vom …“, wenn
-// der letzte Abruf fehlschlug. Unter den Zeilen die Fehlschläge des gewählten
-// Projekts (Klick auf eine Zeile wählt), Server-Fehlschläge mit Marke
-// „Server“. Klick wählt einen Fehlschlag (für „Im Debugger“ und „Vergleichen“; diesen Knopf gibt es nur,
-// wenn der Fehlschlag erwarteten und erhaltenen Wert hat, #1779), Doppelklick
-// öffnet den Test. Darunter die langsamsten Tests des lokalen Laufs (#1772,
-// mit tests.showDuration); Doppelklick öffnet den Test. Kontextmenü: Build-Server jetzt abfragen, Zugang zum
-// Build-Server hinterlegen, Projekt öffnen.
-// Texte (TAtlasTrackerTestResultsText), Raster und Zeichnen
-// (TAtlasTrackerTestResultsPainter) und Kontextmenü
-// (TAtlasTrackerTestResultsMenu) sind eigene Klassen. Daten und Aktionen
-// kommen über IAtlasTestResultsSource aus der IDE-Schicht; Aktionen gehen über
-// die Nachrichtenschleife, weil die Quelle die Kachel daraufhin neu füllt.
+﻿/// <summary>Kachel „Testergebnisse“ des Moduls Tracker, selbst gezeichnet, ohne Open Tools API.</summary>
+/// <remarks>
+/// Kachel „Testergebnisse“ des Moduls Tracker (#763; Kachel
+/// über Atlas.IDE.Base.Foundation.WelcomeTiles), ohne Open Tools API. Selbst
+/// gezeichnet:
+///   ● Atlas.Tests  [2 fehlgeschlagen]  412 ok · 3 übersprungen · 18,4 s · 19:41
+///     ● Jenkins #482 · 2 fehlgeschlagen · vor 40 Min. · main   lokal grün, Server rot
+///   ● Kasse.Tests  [alle 57 ok]        2,1 s · gestern
+///   ┃ Atlas.Core.Index.Tests.TIndexTests.FindsDeclarations
+///   ┃ Erwartet 3 Deklarationen, gefunden 0 · Atlas.Core.Index.Tests.pas:214
+///   ┃ Atlas.Server.Tests.TServerTests.Startet                       [Server]
+///   Langsamste Tests
+///     2,4 s  Atlas.Core.Index.Tests.TIndexTests.Builds
+///   [Fehlgeschlagene erneut ausführen] [Im Debugger] [Vergleichen] [Im Browser]
+/// Je Projekt eine Zeile mit Ampel und Marke (lokaler Lauf), darunter bei
+/// eingetragenem Build-Server die Zeile des letzten Builds; „Stand vom …“, wenn
+/// der letzte Abruf fehlschlug. Unter den Zeilen die Fehlschläge des gewählten
+/// Projekts (Klick auf eine Zeile wählt), Server-Fehlschläge mit Marke
+/// „Server“. Klick wählt einen Fehlschlag (für „Im Debugger“ und „Vergleichen“; diesen Knopf gibt es nur,
+/// wenn der Fehlschlag erwarteten und erhaltenen Wert hat, #1779), Doppelklick
+/// öffnet den Test. Darunter die langsamsten Tests des lokalen Laufs (#1772,
+/// mit tests.showDuration); Doppelklick öffnet den Test. Kontextmenü: Build-Server jetzt abfragen, Zugang zum
+/// Build-Server hinterlegen, Projekt öffnen.
+/// Texte (TAtlasTrackerTestResultsText), Raster und Zeichnen
+/// (TAtlasTrackerTestResultsPainter) und Kontextmenü
+/// (TAtlasTrackerTestResultsMenu) sind eigene Klassen. Daten und Aktionen
+/// kommen über IAtlasTestResultsSource aus der IDE-Schicht; Aktionen gehen über
+/// die Nachrichtenschleife, weil die Quelle die Kachel daraufhin neu füllt.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.TestResults;
 
 interface
 
@@ -53,6 +54,7 @@ type
     Kind: TAtlasTestResultsHitKind;
     /// <summary>Zeile bzw. Fehlschlag; -1 sonst.</summary>
     Index: Integer;
+    /// <summary>Treffer der Art AKind mit Index AIndex.</summary>
     class function Create(AKind: TAtlasTestResultsHitKind; AIndex: Integer): TAtlasTestResultsHit; static;
   end;
 
@@ -71,9 +73,12 @@ type
     class function FinishedUtc(const ARow: TAtlasTestRow): TDateTime; static;
     /// <summary>„Stand vom …“ bzw. „wird abgefragt …“ hinter der Zeile; '' ohne.</summary>
     class function CiTail(const ARow: TAtlasTestRow): string; static;
+    /// <summary>Konfiguration und Plattform des lokalen Laufs der Zeile ARow.</summary>
     class function RunText(const ARow: TAtlasTestRow): string; static;
+    /// <summary>Dateiname ohne Pfad aus APath.</summary>
     class function FileNameOnly(const APath: string): string; static;
   public
+    /// <summary>Aktuelle Zeit in UTC.</summary>
     class function NowUtc: TDateTime; static;
     /// <summary>Marke des lokalen Laufs: „2 fehlgeschlagen“, „alle 57 ok“, „keine Tests gelaufen“, „noch kein Lauf“.
     /// </summary>
@@ -99,7 +104,9 @@ type
     class function FailureDetail(const AItem: TAtlasTestFailureItem): string; static;
     /// <summary>Hinweis über einem Fehlschlag.</summary>
     class function FailureHint(const AItem: TAtlasTestFailureItem): string; static;
+    /// <summary>Text ohne Projekte.</summary>
     class function EmptyText: string; static;
+    /// <summary>Text zu ACount weiteren Fehlschlägen.</summary>
     class function MoreText(ACount: Integer): string; static;
     /// <summary>„Langsamste Tests“ (#1772).</summary>
     class function SlowestTitle: string; static;
@@ -107,9 +114,13 @@ type
     class function SlowDuration(const ASlow: TAtlasProjectSlowTest): string; static;
     /// <summary>Eintrag für „Test öffnen“ (lokal, mit Fundstelle, sofern bekannt).</summary>
     class function SlowItem(const ASlow: TAtlasProjectSlowTest): TAtlasTestFailureItem; static;
+    /// <summary>Kennzeichen für Ergebnisse vom Server.</summary>
     class function ServerTag: string; static;
+    /// <summary>Beschriftung des Schalters AButton.</summary>
     class function ButtonText(AButton: TAtlasTestResultsButton): string; static;
+    /// <summary>Farbe der Ampel ALevel.</summary>
     class function LevelColor(ALevel: TAtlasTestLevel): TColor; static;
+    /// <summary>Hinweis zur Zeile ARow.</summary>
     class function RowHint(const ARow: TAtlasTestRow): string; static;
   end;
 
@@ -152,35 +163,56 @@ type
   private
     FOwner: TAtlasTrackerTestResultsView;
     FButtonRects: array[TAtlasTestResultsButton] of TRect;
+    /// <summary>AValue auf die Bildschirmauflösung skaliert.</summary>
     function Scaled(AValue: Integer): Integer;
+    /// <summary>Rechte Grenze der Zeichenfläche.</summary>
     function Limit: Integer;
+    /// <summary>Punkt der Farbe AColor in AArea zeichnen.</summary>
     procedure PaintDot(ACanvas: TCanvas; const AArea: TRect; AColor: TColor);
     /// <summary>Marke mit weißer Schrift; Ergebnis ist ihre Fläche.</summary>
     function PaintPill(ACanvas: TCanvas; ALeft, ATop: Integer; const AText: string; AColor: TColor): TRect;
+    /// <summary>Gewählte Zeile AIndex bei ATop mit einem Balken markieren.</summary>
     procedure PaintSelection(ACanvas: TCanvas; AIndex, ATop: Integer);
+    /// <summary>Lokale Zeile des Projekts AIndex zeichnen.</summary>
     procedure PaintLocalLine(ACanvas: TCanvas; AIndex: Integer; ANowUtc: TDateTime);
+    /// <summary>Zeile des Build-Servers zum Projekt AIndex zeichnen.</summary>
     procedure PaintCiLine(ACanvas: TCanvas; AIndex: Integer; ANowUtc: TDateTime);
+    /// <summary>Widerspruch zwischen lokal und Server zur Zeile ARow ab ALeft zeichnen.</summary>
     procedure PaintMismatch(ACanvas: TCanvas; const ARow: TAtlasTestRow; ALeft, ATop: Integer);
+    /// <summary>Fehlschlag AIndex zeichnen.</summary>
     procedure PaintFailure(ACanvas: TCanvas; AIndex: Integer);
+    /// <summary>Schalter AButton ab ALeft zeichnen; ALeft rückt weiter.</summary>
     procedure PaintButton(ACanvas: TCanvas; AButton: TAtlasTestResultsButton; var ALeft: Integer);
+    /// <summary>Schalter zeichnen.</summary>
     procedure PaintButtons(ACanvas: TCanvas);
+    /// <summary>Text ohne Projekte zeichnen.</summary>
     procedure PaintEmpty(ACanvas: TCanvas);
+    /// <summary>Hinweis auf weitere Fehlschläge zeichnen.</summary>
     procedure PaintMore(ACanvas: TCanvas);
     /// <summary>Überschrift „Langsamste Tests“ und je Test Dauer und Name (#1772).</summary>
     procedure PaintSlowest(ACanvas: TCanvas);
+    /// <summary>Schalter an APoint.</summary>
     function ButtonHit(const APoint: TPoint): TAtlasTestResultsHit;
     /// <summary>Zeile, Fehlschlag, langsamer Test oder „… weitere“ auf der Höhe AY; sonst None.</summary>
     function ListHit(AY: Integer): TAtlasTestResultsHit;
   public
+    /// <summary>Zeichnet die Kachel AOwner.</summary>
     constructor Create(AOwner: TAtlasTrackerTestResultsView);
+    /// <summary>Kachel auf ACanvas zeichnen.</summary>
     procedure Paint(ACanvas: TCanvas);
+    /// <summary>Treffer an AX, AY.</summary>
     function HitTest(AX, AY: Integer): TAtlasTestResultsHit;
+    /// <summary>Höhe der Zeile AIndex.</summary>
     function RowHeight(AIndex: Integer): Integer;
+    /// <summary>Oberkante der Zeile AIndex.</summary>
     function RowTop(AIndex: Integer): Integer;
+    /// <summary>Oberkante der Liste der Fehlschläge.</summary>
     function ListTop: Integer;
+    /// <summary>Oberkante des Fehlschlags AIndex.</summary>
     function FailureTop(AIndex: Integer): Integer;
     /// <summary>Oberkante der Zeile AIndex der langsamsten Tests; die Überschrift steht darüber (#1772).</summary>
     function SlowTop(AIndex: Integer): Integer;
+    /// <summary>Oberkante der Schalter.</summary>
     function ButtonsTop: Integer;
     /// <summary>Höhe der Kachel ohne Titelzeile.</summary>
     function Height: Integer;
@@ -195,18 +227,30 @@ type
     FCredentialsItem: TMenuItem;
     FOpenItem: TMenuItem;
     FMenuRow: Integer;
+    /// <summary>Eintrag ACaption mit Klick AClick anlegen.</summary>
     function AddItem(const ACaption: string; const AClick: TNotifyEvent): TMenuItem;
+    /// <summary>Menü öffnet sich: Zeile unter der Maus merken.</summary>
     procedure MenuPopup(Sender: TObject);
+    /// <summary>AAction für die Zeile des Menüs ausführen.</summary>
     procedure SendMenuRow(const AAction: TAtlasTestResultsRowAction);
+    /// <summary>Build-Server jetzt fragen.</summary>
     procedure QueryClick(Sender: TObject);
+    /// <summary>Zugang eintragen.</summary>
     procedure CredentialsClick(Sender: TObject);
+    /// <summary>Projekt öffnen.</summary>
     procedure OpenClick(Sender: TObject);
   public
+    /// <summary>Kontextmenü der Kachel AOwner.</summary>
     constructor Create(AOwner: TAtlasTrackerTestResultsView);
+    /// <summary>Menü.</summary>
     property Menu: TPopupMenu read FMenu;
+    /// <summary>Eintrag Abfrage.</summary>
     property QueryItem: TMenuItem read FQueryItem;
+    /// <summary>Eintrag Zugang.</summary>
     property CredentialsItem: TMenuItem read FCredentialsItem;
+    /// <summary>Eintrag Öffnen.</summary>
     property OpenItem: TMenuItem read FOpenItem;
+    /// <summary>Zeile, zu der das Menü gehört.</summary>
     property MenuRow: Integer read FMenuRow write FMenuRow;
   end;
 
@@ -221,21 +265,32 @@ type
     FHintKey: string;
     FLastMouse: TPoint;
     FDoubleDown: Boolean;
+    /// <summary>Quelle AValue setzen.</summary>
     procedure SetSource(const AValue: IAtlasTestResultsSource);
+    /// <summary>Kachel zeichnen.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Maus bewegt: Zeiger und Hinweis nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Maustaste gedrückt: Stelle und Doppelklick merken.</summary>
     procedure BoxMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Klick ausführen; der zweite Klick eines Doppelklicks nicht.</summary>
     procedure BoxMouseUp(Sender: TObject; Button: TMouseButton; Shift: TShiftState; AX, AY: Integer);
+    /// <summary>Doppelklick ausführen.</summary>
     procedure BoxDblClick(Sender: TObject);
+    /// <summary>Zeile AIndex wählen.</summary>
     procedure ClickRow(AIndex: Integer);
+    /// <summary>Schalter AKind für die Zeile ARow ausführen.</summary>
     procedure ClickButton(AKind: TAtlasTestResultsHitKind; const ARow: TAtlasTestRow);
+    /// <summary>Hinweis zum Treffer AHit.</summary>
     function HintOf(const AHit: TAtlasTestResultsHit): string;
+    /// <summary>AAction später im Hauptthread ausführen, nicht im eigenen Ereignis.</summary>
     class procedure Post(const AAction: TThreadProcedure); static;
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
     function BodyHeight: Integer; override;
     procedure UpdateContent; override;
+    /// <summary>Treffer an AX, AY.</summary>
     function HitTest(AX, AY: Integer): TAtlasTestResultsHit;
     /// <summary>Klick wie mit der Maus (auch für Tests): Zeile wählen, Fehlschlag wählen, Schaltfläche.</summary>
     procedure ClickAt(const AHit: TAtlasTestResultsHit);
@@ -243,18 +298,24 @@ type
     procedure DoubleClickAt(const AHit: TAtlasTestResultsHit);
     /// <summary>Schaltfläche nutzbar: Rerun mit Namen, Debug mit lokalem Fehlschlag, Browse mit Build.</summary>
     function ButtonEnabled(AButton: TAtlasTestResultsButton): Boolean;
+    /// <summary>Wird der Schalter AButton für die gewählte Zeile gezeigt?</summary>
     function ButtonVisible(AButton: TAtlasTestResultsButton): Boolean;
     /// <summary>Gewählter Fehlschlag, ohne Wahl der erste lokale bzw. der erste überhaupt.</summary>
     function SelectedFailure(out AItem: TAtlasTestFailureItem): Boolean;
     /// <summary>AAction mit der Quelle und ARow nach dem eigenen Ereignis; nichts ohne Quelle.</summary>
     procedure SendRow(const ARow: TAtlasTestRow; const AAction: TAtlasTestResultsRowAction);
+    /// <summary>Quelle der Kachel.</summary>
     property Source: IAtlasTestResultsSource read FSource write SetSource;
+    /// <summary>Gezeigter Stand.</summary>
     property View: TAtlasTestResultsView read FView;
     /// <summary>Gewählter Fehlschlag in der Liste; -1 = keiner (Im Debugger nimmt dann den ersten lokalen).
     /// </summary>
     property Failure: Integer read FFailure write FFailure;
+    /// <summary>Zeichenfläche.</summary>
     property PaintBox: TAtlasStyledCanvas read FBox;
+    /// <summary>Zeichnen.</summary>
     property Painter: TAtlasTrackerTestResultsPainter read FPainter;
+    /// <summary>Kontextmenü.</summary>
     property Menus: TAtlasTrackerTestResultsMenu read FMenus;
   end;
 

@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Base.Foundation.AiText;
-
-// Vertrag zwischen Modulen (#2462, Modulregeln 6 und 9): Text vom eingestellten KI-Anbieter. Das Modul
-// KI-Assistenten stellt über seinen Scope ein IAtlasAiText bereit (Anbieter, Modell und Schlüssel aus seinen
-// Einstellungen bzw. dem Anmeldespeicher); andere Module (der Tracker für „Zusammenfassen“) fragen es über die
-// Registry, ohne den Anbieter zu kennen. Fehlt das Modul oder ist kein Anbieter eingerichtet, gibt es nichts zu
-// fragen (Ready = False) und der Aufrufer zeigt seine Funktion nicht.
-// - Ask schickt die Anfrage im Hintergrund; ADone kommt genau einmal im Hauptthread, außer nach Cancel des Tickets:
-//   Dann nie. Der Aufrufer bricht seine Tickets ab, bevor er selbst geht (Regel 3).
-// - Geht der Anbieter (Modul abgemeldet), ruft er ADone offener Anfragen sofort mit Cancelled auf.
-// - Inhalte gehen an einen fremden Dienst: Der Aufrufer weist vorher darauf hin (ProviderName).
-// - Hinter dem Vertrag steht je nach assistants.textSource der eigene Anbieter des Moduls oder ein Anbieter der IDE
-//   (Smart CodeInsight, #2744); der Aufrufer weiß es nicht und braucht es nicht.
-// Nur Records und Interfaces; alle Aufrufe im Hauptthread der IDE.
+﻿/// <summary>Vertrag zwischen Modulen: Text vom eingestellten KI-Anbieter.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#2462, Modulregeln 6 und 9): Text vom eingestellten KI-Anbieter. Das Modul
+/// KI-Assistenten stellt über seinen Scope ein IAtlasAiText bereit (Anbieter, Modell und Schlüssel aus seinen
+/// Einstellungen bzw. dem Anmeldespeicher); andere Module (der Tracker für „Zusammenfassen“) fragen es über die
+/// Registry, ohne den Anbieter zu kennen. Fehlt das Modul oder ist kein Anbieter eingerichtet, gibt es nichts zu
+/// fragen (Ready = False) und der Aufrufer zeigt seine Funktion nicht.
+/// - Ask schickt die Anfrage im Hintergrund; ADone kommt genau einmal im Hauptthread, außer nach Cancel des Tickets:
+///   Dann nie. Der Aufrufer bricht seine Tickets ab, bevor er selbst geht (Regel 3).
+/// - Geht der Anbieter (Modul abgemeldet), ruft er ADone offener Anfragen sofort mit Cancelled auf.
+/// - Inhalte gehen an einen fremden Dienst: Der Aufrufer weist vorher darauf hin (ProviderName).
+/// - Hinter dem Vertrag steht je nach assistants.textSource der eigene Anbieter des Moduls oder ein Anbieter der IDE
+///   (Smart CodeInsight, #2744); der Aufrufer weiß es nicht und braucht es nicht.
+/// Nur Records und Interfaces; alle Aufrufe im Hauptthread der IDE.</remarks>
+unit Atlas.IDE.Base.Foundation.AiText;
 
 interface
 

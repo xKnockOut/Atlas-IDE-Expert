@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.TimeList;
-
-// Dialog „Offene Zeitbuchungen“ (#1267), ohne Open Tools API: noch nicht
-// gebuchte Zeit je Issue („ATL-123 · 1 h 25 min · 27.10.2026 – 28.10.2026“),
-// zuletzt bearbeitete zuerst. „Buchen …“ bzw. „Verwerfen …“ gelten für die
-// gewählte Zeile; der Aufrufer zeigt danach den Buchungsdialog bzw. fragt
-// vor dem Verwerfen. Die Liste wird erst mit Fenster gefüllt (TListBox).
+﻿/// <summary>Dialog „Offene Zeitbuchungen“, ohne Open Tools API.</summary>
+/// <remarks>
+/// Dialog „Offene Zeitbuchungen“ (#1267), ohne Open Tools API: noch nicht
+/// gebuchte Zeit je Issue („ATL-123 · 1 h 25 min · 27.10.2026 – 28.10.2026“),
+/// zuletzt bearbeitete zuerst. „Buchen …“ bzw. „Verwerfen …“ gelten für die
+/// gewählte Zeile; der Aufrufer zeigt danach den Buchungsdialog bzw. fragt
+/// vor dem Verwerfen. Die Liste wird erst mit Fenster gefüllt (TListBox).</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.TimeList;
 
 interface
 
@@ -35,13 +36,18 @@ type
     FClose: TButton;
     FAction: TAtlasTimeListAction;
     FChosen: Integer;
+    /// <summary>Gewählte Zeit buchen.</summary>
     procedure BookClick(Sender: TObject);
+    /// <summary>Gewählte Zeit verwerfen.</summary>
     procedure DiscardClick(Sender: TObject);
+    /// <summary>Klick in die Liste: Schalter nachführen.</summary>
     procedure ListClick(Sender: TObject);
+    /// <summary>Schalter nur mit Auswahl freigeben.</summary>
     procedure UpdateButtons;
   protected
     procedure DoShow; override;
   public
+    /// <summary>Dialog mit den offenen Buchungen AItems.</summary>
     constructor CreateDialog(AOwner: TComponent; const AItems: TArray<TAtlasTimeOpen>);
     /// <summary>Gewählte Zeile; -1 ohne.</summary>
     function Selected: Integer;
@@ -49,13 +55,19 @@ type
     class function RowText(const AItem: TAtlasTimeOpen): string; static;
     /// <summary>Modal zeigen; Book bzw. Discard mit der gewählten Zeile in AIndex.</summary>
     class function Execute(const AItems: TArray<TAtlasTimeOpen>; out AIndex: Integer): TAtlasTimeListAction; static;
+    /// <summary>Gewählte Aktion.</summary>
     property Action: TAtlasTimeListAction read FAction;
     /// <summary>Zeile, für die Buchen bzw. Verwerfen gewählt wurde; -1 ohne.</summary>
     property Chosen: Integer read FChosen;
+    /// <summary>Liste.</summary>
     property List: TListBox read FList;
+    /// <summary>Hinweis ohne Einträge.</summary>
     property EmptyLabel: TLabel read FEmpty;
+    /// <summary>Schalter Buchen.</summary>
     property BookButton: TButton read FBook;
+    /// <summary>Schalter Verwerfen.</summary>
     property DiscardButton: TButton read FDiscard;
+    /// <summary>Schalter Schließen.</summary>
     property CloseButton: TButton read FClose;
   end;
 

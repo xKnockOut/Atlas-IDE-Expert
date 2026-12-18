@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Designer.Forms.Layers;
-
-// Ebenen im Designer schrittweise ordnen (#749), ohne VCL und Windows. Die
-// Steuerelemente eines Parents kommen in der Reihenfolge seiner Controls, von
-// unten nach oben: erst die fensterlosen (TGraphicControl), dann die
-// fensterbehafteten. Fensterlose liegen immer unter fensterbehafteten; jede
-// Verschiebung bleibt deshalb unter den Steuerelementen derselben Art.
-// - Stapel: alle, die ein Rechteck schneiden, oberstes zuerst.
-// - Eine Ebene nach vorn: über das nächsthöhere überlappende Steuerelement
-//   derselben Art; nach hinten entsprechend unter das nächsttiefere. Ohne
-//   Überlappung in dieser Richtung bleibt alles (nil).
-// - Ganz nach vorn/hinten: an das Ende bzw. den Anfang der eigenen Art.
-// Ergebnis ist die neue Reihenfolge als Indizes, von unten nach oben.
+﻿/// <summary>Ebenen im Designer schrittweise ordnen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Ebenen im Designer schrittweise ordnen (#749), ohne VCL und Windows. Die
+/// Steuerelemente eines Parents kommen in der Reihenfolge seiner Controls, von
+/// unten nach oben: erst die fensterlosen (TGraphicControl), dann die
+/// fensterbehafteten. Fensterlose liegen immer unter fensterbehafteten; jede
+/// Verschiebung bleibt deshalb unter den Steuerelementen derselben Art.
+/// - Stapel: alle, die ein Rechteck schneiden, oberstes zuerst.
+/// - Eine Ebene nach vorn: über das nächsthöhere überlappende Steuerelement
+///   derselben Art; nach hinten entsprechend unter das nächsttiefere. Ohne
+///   Überlappung in dieser Richtung bleibt alles (nil).
+/// - Ganz nach vorn/hinten: an das Ende bzw. den Anfang der eigenen Art.
+/// Ergebnis ist die neue Reihenfolge als Indizes, von unten nach oben.</remarks>
+unit Atlas.IDE.Designer.Forms.Layers;
 
 interface
 
@@ -36,9 +37,12 @@ type
   /// <summary>IAtlasLayers über die Klassenmethoden von TAtlasLayers (für das Hosting).</summary>
   TAtlasLayersService = class(TInterfacedObject, IAtlasLayers)
   public
+    /// <inheritdoc/>
     function Stack(const AItems: TArray<TAtlasLayerItem>; const ARect: TRect): TArray<Integer>;
+    /// <inheritdoc/>
     function Step(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
       AForward: Boolean): TArray<Integer>;
+    /// <inheritdoc/>
     function Extreme(const AItems: TArray<TAtlasLayerItem>; AIndex: Integer;
       AFront: Boolean): TArray<Integer>;
   end;

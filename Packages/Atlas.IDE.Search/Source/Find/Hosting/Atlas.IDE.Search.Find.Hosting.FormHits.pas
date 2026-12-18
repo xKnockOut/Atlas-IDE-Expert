@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.FormHits;
-
-// Treffer in Formulardateien (#2291) im Reiter „Atlas-Suche“: Je Treffer in einer .dfm/.fmx eine eigene Meldung
-// „Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'“ (Komponente und Eigenschaft aus IAtlasFormPlaces).
-// Doppelklick zeigt die Komponente im Designer über IAtlasFormLocate (Atlas.IDE.Base.Foundation.FormLocate, stellt
-// das Modul Designer bereit); Umschalt+Doppelklick, ohne Modul oder wenn der Designer sie nicht findet, öffnet Atlas
-// den Text an der Zeile (TAtlasSearchFormHitMessage). Abschaltbar über search.formHitsInDesigner. Nur im Hauptthread.
+﻿/// <summary>Treffer in Formulardateien als eigene Meldungen im Reiter „Atlas-Suche“.</summary>
+/// <remarks>
+/// Treffer in Formulardateien (#2291) im Reiter „Atlas-Suche“: Je Treffer in einer .dfm/.fmx eine eigene Meldung
+/// „Kunden.dfm(17): grdDaten · Columns[1].FieldName = 'Kunde'“ (Komponente und Eigenschaft aus IAtlasFormPlaces).
+/// Doppelklick zeigt die Komponente im Designer über IAtlasFormLocate (Atlas.IDE.Base.Foundation.FormLocate, stellt
+/// das Modul Designer bereit); Umschalt+Doppelklick, ohne Modul oder wenn der Designer sie nicht findet, öffnet Atlas
+/// den Text an der Zeile (TAtlasSearchFormHitMessage). Abschaltbar über search.formHitsInDesigner. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.FormHits;
 
 interface
 

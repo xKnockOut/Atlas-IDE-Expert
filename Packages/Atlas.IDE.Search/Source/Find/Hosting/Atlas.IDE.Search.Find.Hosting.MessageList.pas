@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.MessageList;
-
-// Reiter „Atlas-Suche“ im Fenster Meldungen (#878): eine eigene
-// Meldungsgruppe mit einer Kopfzeile (Suchtext, Modus, Datei, Bereich,
-// Anzahl) und je Treffer einer Zeile mit Datei, Zeile, Spalte und
-// Zeilentext; Doppelklick springt hin (Werkzeugmeldung der IDE). Jede neue
-// Liste ersetzt die vorige. Ist search.resultsInMessages aus, verschwindet
-// der Reiter (Clear). Suche über Dateien (#893): Start mit der Kopfzeile,
-// dann je Datei AddFile, sobald sie durchsucht ist, zuletzt AddTitle mit der
-// Zusammenfassung. Nach Routine gruppiert (#2286, ByRoutine): je Routine eine
-// Kopfzeile „Name · Anzahl“ (Doppelklick springt zur Routine), die Treffer
-// darunter als Kindmeldungen; Treffer außerhalb jeder Routine stehen unter
-// „Unit-Ebene“. Nur im Hauptthread.
-// Festhalten (#2292): Was in den Reiter „Atlas-Suche“ geht, schreibt FindKeptLists mit (Start und Show beginnen
-// eine neue Liste mit der letzten Suche). Into leitet alle Aufrufe in eine festgehaltene Gruppe um („Neu suchen“);
-// WriteList schreibt eine mitgeschriebene Liste in eine eigene Gruppe, RemoveGroup entfernt sie.
+﻿/// <summary>Reiter „Atlas-Suche“ im Fenster Meldungen: Kopfzeile und je Treffer eine Zeile.</summary>
+/// <remarks>
+/// Reiter „Atlas-Suche“ im Fenster Meldungen (#878): eine eigene
+/// Meldungsgruppe mit einer Kopfzeile (Suchtext, Modus, Datei, Bereich,
+/// Anzahl) und je Treffer einer Zeile mit Datei, Zeile, Spalte und
+/// Zeilentext; Doppelklick springt hin (Werkzeugmeldung der IDE). Jede neue
+/// Liste ersetzt die vorige. Ist search.resultsInMessages aus, verschwindet
+/// der Reiter (Clear). Suche über Dateien (#893): Start mit der Kopfzeile,
+/// dann je Datei AddFile, sobald sie durchsucht ist, zuletzt AddTitle mit der
+/// Zusammenfassung. Nach Routine gruppiert (#2286, ByRoutine): je Routine eine
+/// Kopfzeile „Name · Anzahl“ (Doppelklick springt zur Routine), die Treffer
+/// darunter als Kindmeldungen; Treffer außerhalb jeder Routine stehen unter
+/// „Unit-Ebene“. Nur im Hauptthread.
+/// Festhalten (#2292): Was in den Reiter „Atlas-Suche“ geht, schreibt FindKeptLists mit (Start und Show beginnen
+/// eine neue Liste mit der letzten Suche). Into leitet alle Aufrufe in eine festgehaltene Gruppe um („Neu suchen“);
+/// WriteList schreibt eine mitgeschriebene Liste in eine eigene Gruppe, RemoveGroup entfernt sie.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.MessageList;
 
 interface
 
@@ -29,6 +30,8 @@ type
     // Name der Gruppe, in die geschrieben wird; '' = Reiter „Atlas-Suche“ der aktuellen Suche.
     FTarget: string;
   private
+    /// <summary>Wird gerade in den Reiter „Atlas-Suche“ geschrieben, während Listen festgehalten werden
+    /// können?</summary>
     class function Recording: Boolean; static;
   public
     /// <summary>Gruppe neu füllen und zeigen. ATotal: Anzahl aller Treffer (AEntries ist gekappt).</summary>

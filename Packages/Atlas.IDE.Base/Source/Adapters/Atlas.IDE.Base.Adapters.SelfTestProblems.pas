@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Adapters.SelfTestProblems;
-
-// Prüfpunkt problems.forFile für den Selbsttest (#3638): die Befunde, die Atlas für eine Datei kennt, als Liste von
-// „Zeile:Spalte Schweregrad Regel: Meldung“ (Zeile und Spalte ab 1, Schweregrad error, warning, information oder
-// hint).
-// Das Argument nennt die Datei; ohne Argument gilt die Datei des oberen Editors. Der Wert ist erst bereit, wenn der
-// Problemspeicher die Datei schon kennt (Stamp <> 0), sonst wartet der Selbsttest, statt „keine Befunde“ zu lesen.
-// Base besitzt den Problemspeicher und meldet die Quelle selbst an (ProvideBaseContracts). Ohne VCL; nur im
-// Hauptthread.
+﻿/// <summary>Prüfpunkt problems.forFile für den Selbsttest: die bekannten Befunde einer Datei als Liste.</summary>
+/// <remarks>
+/// Prüfpunkt problems.forFile für den Selbsttest (#3638): die Befunde, die Atlas für eine Datei kennt, als Liste von
+/// „Zeile:Spalte Schweregrad Regel: Meldung“ (Zeile und Spalte ab 1, Schweregrad error, warning, information oder
+/// hint).
+/// Das Argument nennt die Datei; ohne Argument gilt die Datei des oberen Editors. Der Wert ist erst bereit, wenn der
+/// Problemspeicher die Datei schon kennt (Stamp &lt;&gt; 0), sonst wartet der Selbsttest, statt „keine Befunde“ zu
+/// lesen. Base besitzt den Problemspeicher und meldet die Quelle selbst an (ProvideBaseContracts). Ohne VCL; nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Base.Adapters.SelfTestProblems;
 
 interface
 
@@ -35,6 +36,7 @@ type
     /// <summary>AStore: Befunde der offenen Dateien; AActiveFile: Datei für das leere Argument (nil: keine).</summary>
     constructor Create(const AStore: IAtlasProblemStore; const AActiveFile: TAtlasSelfTestActiveFile);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Probes: TArray<TAtlasSelfTestProbe>;
     /// <summary>Zeile eines Befunds im Format des Prüfpunkts.</summary>
     class function Describe(const AProblem: TAtlasProblem): string; static;

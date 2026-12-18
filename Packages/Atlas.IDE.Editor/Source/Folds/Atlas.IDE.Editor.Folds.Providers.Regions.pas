@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Folds.Providers.Regions;
-
-// IAtlasRegionFolds über die Rechnung in Atlas.IDE.Editor.Folds.Regions; die Composition des Features reicht die
-// Instanz dem Hosting.
+﻿/// <summary>IAtlasRegionFolds über die Rechnung in Atlas.IDE.Editor.Folds.Regions.</summary>
+/// <remarks>
+/// IAtlasRegionFolds über die Rechnung in Atlas.IDE.Editor.Folds.Regions; die Composition des Features reicht die
+/// Instanz dem Hosting.</remarks>
+unit Atlas.IDE.Editor.Folds.Providers.Regions;
 
 interface
 
@@ -11,11 +12,16 @@ uses
 type
   TAtlasRegionFoldsProvider = class(TInterfacedObject, IAtlasRegionFolds)
   public
+    /// <inheritdoc/>
     function ModeOf(const AValue: string): TAtlasRegionFoldMode;
+    /// <inheritdoc/>
     function IsPascal(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function Find(const AText: string): TArray<TAtlasRegion>;
+    /// <inheritdoc/>
     function Order(const ARegions: TArray<TAtlasRegion>; AMode: TAtlasRegionFoldMode;
       AKeepLine: Integer): TArray<Integer>;
+    /// <inheritdoc/>
     function VisibleLine(const ARegions: TArray<TAtlasRegion>; ALine: Integer): Integer;
   end;
 

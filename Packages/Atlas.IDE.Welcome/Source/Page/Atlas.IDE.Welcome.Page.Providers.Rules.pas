@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Welcome.Page.Providers.Rules;
-
-// Umsetzung der Regeln aus Atlas.IDE.Welcome.Page.Contract.Rules: reicht jede Frage der Ansichten an die Logik
-// des Features weiter. Die Shell holt den Satz über TAtlasWelcomeRuleProviders.All.
+﻿/// <summary>Umsetzung der Regeln der Willkommensseite, die jede Frage an die Logik des Features weiterreicht.</summary>
+/// <remarks>
+/// Umsetzung der Regeln aus Atlas.IDE.Welcome.Page.Contract.Rules: reicht jede Frage der Ansichten an die Logik
+/// des Features weiter. Die Shell holt den Satz über TAtlasWelcomeRuleProviders.All.</remarks>
+unit Atlas.IDE.Welcome.Page.Providers.Rules;
 
 interface
 
@@ -15,78 +16,119 @@ uses
 type
   TAtlasWelcomeBoardRules = class(TInterfacedObject, IAtlasWelcomeBoardRules)
   public
+    /// <inheritdoc/>
     function Atlas: TAtlasWelcomeLayout;
+    /// <inheritdoc/>
     function Cells(const ALayout: TAtlasWelcomeLayout; const ASections: TArray<TAtlasWelcomeSection>;
       AColumns: Integer): TAtlasWelcomeCells;
+    /// <inheritdoc/>
     function MovedTo(const ALayout: TAtlasWelcomeLayout; const AId: string; AColumn: Integer;
       const ABeforeId: string): TAtlasWelcomeLayout;
+    /// <inheritdoc/>
     function MovedBy(const ALayout: TAtlasWelcomeLayout; const AId: string; ADirection: TAtlasWelcomeMove;
       const ASections: TArray<TAtlasWelcomeSection>; out AMoved: TAtlasWelcomeLayout): Boolean;
+    /// <inheritdoc/>
     function WithWidth(const ALayout: TAtlasWelcomeLayout; const AId: string; AWidth: Integer): TAtlasWelcomeLayout;
+    /// <inheritdoc/>
     function WidthOf(const ALayout: TAtlasWelcomeLayout; const AId: string): Integer;
+    /// <inheritdoc/>
     function WithColumns(const ALayout: TAtlasWelcomeLayout; AColumns: Integer): TAtlasWelcomeLayout;
+    /// <inheritdoc/>
     function Same(const ALeft, ARight: TAtlasWelcomeLayout): Boolean;
   end;
 
   TAtlasWelcomeContinueRules = class(TInterfacedObject, IAtlasWelcomeContinueRules)
   public
+    /// <inheritdoc/>
     function Age(AAtLocal, ANowLocal: TDateTime; out AValue: Integer): TAtlasContinueAge;
+    /// <inheritdoc/>
     function Place(const AItem: TAtlasSavedItem): string;
+    /// <inheritdoc/>
     function Filter(const AItems: TAtlasSavedItems; const APattern: string): TAtlasSavedItems;
   end;
 
   TAtlasWelcomeHeaderRules = class(TInterfacedObject, IAtlasWelcomeHeaderRules)
   public
+    /// <inheritdoc/>
     function DayTimeOf(AHour: Integer): TAtlasDayTime;
+    /// <inheritdoc/>
     function HelpEnabled(AButton: TAtlasHelpButton; AKeysAvailable: Boolean): Boolean;
+    /// <inheritdoc/>
     function TipImage(const AFileName: string; AShownWidth: Integer): string;
+    /// <inheritdoc/>
     function TipImageWidth: Integer;
+    /// <inheritdoc/>
     function TipImageHeight: Integer;
   end;
 
   TAtlasWelcomeProjectRules = class(TInterfacedObject, IAtlasWelcomeProjectRules)
   public
+    /// <inheritdoc/>
     function Pills(const AEntry: TAtlasProjectEntry): TArray<TAtlasProjectPill>;
+    /// <inheritdoc/>
     function Level(const APills: TArray<TAtlasProjectPill>): TAtlasProjectPillLevel;
+    /// <inheritdoc/>
     function ShortPath(const APath: string; AMaxLength: Integer): string;
   end;
 
   TAtlasWelcomeQuickActionRules = class(TInterfacedObject, IAtlasWelcomeQuickActionRules)
   public
+    /// <inheritdoc/>
     function ActionForKey(AShortCut, ABuildKey, ATestKey: Integer; AItems: TAtlasQuickActions;
       out AAction: TAtlasQuickAction): Boolean;
+    /// <inheritdoc/>
     function IndexOf(const AButtons: TAtlasQuickActionButtons; AAction: TAtlasQuickAction): Integer;
+    /// <inheritdoc/>
     function MoveButton(const AButtons: TAtlasQuickActionButtons; ACurrent, ADelta: Integer): Integer;
+    /// <inheritdoc/>
     function MoveRow(ARow, ADelta, ACount: Integer): Integer;
+    /// <inheritdoc/>
     function NormalizedConsole(const AText: string): string;
   end;
 
   TAtlasWelcomeSearchRules = class(TInterfacedObject, IAtlasWelcomeSearchRules)
   public
+    /// <inheritdoc/>
     function Flatten(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeHit>;
+    /// <inheritdoc/>
     function Rows(const AResults: TArray<TAtlasWelcomeSearchResult>): TArray<TAtlasWelcomeSearchRow>;
   end;
 
   TAtlasWelcomeSetupRules = class(TInterfacedObject, IAtlasWelcomeSetupRules)
   public
+    /// <inheritdoc/>
     function Elapsed(AStarted, ANow: UInt64): Integer;
+    /// <inheritdoc/>
     function Lines(const ASetup: TAtlasProjectSetup; AMax: Integer; out AMore: Integer): TArray<TAtlasSetupLine>;
+    /// <inheritdoc/>
     function MacroList(const AMacros: TArray<string>): string;
+    /// <inheritdoc/>
     function StepDone(const ACard: TAtlasSetupCard; AStep: TAtlasSetupStep): Boolean;
   end;
 
   TAtlasWelcomeStatusRules = class(TInterfacedObject, IAtlasWelcomeStatusRules)
   public
+    /// <inheritdoc/>
     function StateButtons(const ARows: TAtlasStateRows): TArray<TAtlasStateButton>;
+    /// <inheritdoc/>
     function NearestPoint(AX, ACount, ALeft, AWidth: Integer): Integer;
+    /// <inheritdoc/>
     function PointX(AIndex, ACount, ALeft, AWidth: Integer): Integer;
+    /// <inheritdoc/>
     function PointY(AValue, ALow, AHigh, ATop, AHeight: Integer): Integer;
+    /// <inheritdoc/>
     function ShortCommit(const ARevision: string): string;
+    /// <inheritdoc/>
     function ValueText(ASeries: TAtlasTrendSeries; ATenths: Integer; ADecimal: Char): string;
+    /// <inheritdoc/>
     procedure UnsavedAge(ASince, ANowUtc: TDateTime; out AValue: Integer; out AUnit: TAtlasUnsavedAgeUnit);
+    /// <inheritdoc/>
     function PlacesText(const AItem: TAtlasUnsavedItem; const AName: string): string;
+    /// <inheritdoc/>
     function NewsOrdered(const AItems: TArray<TAtlasWhatsNewItem>): TArray<TAtlasWhatsNewItem>;
+    /// <inheritdoc/>
     function NewsTitle(const AItem: TAtlasWhatsNewItem; AEnglish: Boolean): string;
+    /// <inheritdoc/>
     function NewsText(const AItem: TAtlasWhatsNewItem; AEnglish: Boolean): string;
   end;
 

@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Editor.Refactoring.OverloadsAction;
-
-// Überladung anlegen (#674): Der Server bietet „Überladung anlegen (als
-// Weiterleitung)“ und „Überladung anlegen (Kopie)“ als Client-Befehl
-// atlas.createOverload mit URI, Position und Art an. Atlas holt das
-// WorkspaceEdit samt Platzhaltern (atlas.server.createOverload), wendet es
-// als einen Rückgängig-Schritt an und startet in der Ansicht der Datei den
-// Platzhalter-Modus (#51): erst die Parameterliste der neuen Überladung (in
-// Deklaration und Implementierung verknüpft), dann Rumpf bzw. Standardwert;
-// endet der Modus regulär, bleibt es bei einem Rückgängig-Schritt. Ein Grund
-// dagegen kommt als Fehler, Hinweise (override) als Zeile in der
-// Meldungsansicht. Abschaltbar über refactoring.overloads. Nur im Hauptthread.
+﻿/// <summary>Überladung anlegen, als Weiterleitung oder Kopie, mit Platzhaltern für die neuen Parameter.</summary>
+/// <remarks>
+/// Überladung anlegen (#674): Der Server bietet „Überladung anlegen (als
+/// Weiterleitung)“ und „Überladung anlegen (Kopie)“ als Client-Befehl
+/// atlas.createOverload mit URI, Position und Art an. Atlas holt das
+/// WorkspaceEdit samt Platzhaltern (atlas.server.createOverload), wendet es
+/// als einen Rückgängig-Schritt an und startet in der Ansicht der Datei den
+/// Platzhalter-Modus (#51): erst die Parameterliste der neuen Überladung (in
+/// Deklaration und Implementierung verknüpft), dann Rumpf bzw. Standardwert;
+/// endet der Modus regulär, bleibt es bei einem Rückgängig-Schritt. Ein Grund
+/// dagegen kommt als Fehler, Hinweise (override) als Zeile in der
+/// Meldungsansicht. Abschaltbar über refactoring.overloads. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.OverloadsAction;
 
 interface
 

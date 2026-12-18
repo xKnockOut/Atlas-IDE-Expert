@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Find.BookmarkPlaces;
-
-// Treffer einer Suche über Dateien als Stellen einer Lesezeichengruppe (#2557): je Treffer eine Stelle (Datei,
-// Zeile 0-basiert) für den Vertrag IAtlasBookmarkGroups (Atlas.IDE.Base.Foundation.BookmarkGroups), den das Modul
-// Lesezeichen erfüllt; mehrere Treffer in einer Zeile ergeben eine Stelle. Ohne VCL und Open Tools API.
+﻿/// <summary>Treffer einer Suche über Dateien als Stellen einer Lesezeichengruppe.</summary>
+/// <remarks>
+/// Treffer einer Suche über Dateien als Stellen einer Lesezeichengruppe (#2557): je Treffer eine Stelle (Datei,
+/// Zeile 0-basiert) für den Vertrag IAtlasBookmarkGroups (Atlas.IDE.Base.Foundation.BookmarkGroups), den das Modul
+/// Lesezeichen erfüllt; mehrere Treffer in einer Zeile ergeben eine Stelle. Ohne VCL und Open Tools API.</remarks>
+unit Atlas.IDE.Search.Find.BookmarkPlaces;
 
 interface
 

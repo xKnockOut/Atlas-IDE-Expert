@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Designer.Shell.Texts;
-
-// Texte der Shell des Moduls Designer auf Deutsch und Englisch (#3093): Optionsseite und Namen der Befehle. Die
-// Texte der Fenster und Werkzeuge stehen im Hosting (Atlas.IDE.Designer.Forms.Hosting.Texts, ViewTexts,
-// ToolTexts). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.
+﻿/// <summary>Texte der Shell des Moduls Designer auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Shell des Moduls Designer auf Deutsch und Englisch (#3093): Optionsseite und Namen der Befehle. Die
+/// Texte der Fenster und Werkzeuge stehen im Hosting (Atlas.IDE.Designer.Forms.Hosting.Texts, ViewTexts,
+/// ToolTexts). Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Designer.Shell.Texts;
 
 interface
 

@@ -1,26 +1,28 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeReview;
-
-// „Prüfen“ (#2126): Branch eines Issues auschecken, bauen, die betroffenen
-// Tests ausführen und das Ergebnis in den Tracker schreiben; danach zurück auf
-// den eigenen Stand. Dialog über TAtlasTrackerViews.Review (IAtlasReviewDialogs,
-// in der IDE Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog, nicht modal).
-// - Eigener Stand: Arbeitsstand des aktiven Issues sichern (IAtlasIssueWork,
-//   #2052), eigenen Branch aus dem Stand der Arbeitskopie merken.
-// - Im Hintergrund: Stand, lokale Änderungen und alle Branches; Kandidaten aus
-//   Muster und Kennung (TAtlasTrackerReview.Candidates). Bei genau einem
-//   wechselt Atlas gleich, sonst wählt der Benutzer im Dialog.
-// - Build über IAtlasBuildRequests des Moduls Build-Pipeline (aktive
-//   Konfiguration, issues.reviewBuild), danach der Befehl
-//   Atlas.RunAffectedTests; beides und das aktive Projekt reicht die Shell über
-//   TAtlasTrackerViews.Services herein. Das Ende meldet das Modul Tests über
-//   IAtlasTestsListener (Atlas.IDE.Tracker.Adapters.Review an IAtlasReviewTests,
-//   angemeldet in Atlas.IDE.Tracker.Shell.Parts).
-// - „Senden“ schreibt über TAtlasIdeTrackerSync.Apply. Der Rückweg wechselt auf
-//   den eigenen Branch und stellt den Arbeitsstand ohne Rückfrage her.
-// - Regel 3: Nach Stop erreicht kein Rückruf mehr den Ablauf (FStopped,
-//   Laufnummer, Forget beim Build); der Dialog schließt.
-// Hauptthread; Versionsverwaltung im Hintergrund (TAtlasTrackerVcs.Run). Protokoll
-// ohne Kennung, Branch oder Pfad.
+﻿/// <summary>„Prüfen“: Branch eines Issues auschecken, bauen, Tests ausführen, Ergebnis in den Tracker schreiben,
+/// zurückkehren.</summary>
+/// <remarks>
+/// „Prüfen“ (#2126): Branch eines Issues auschecken, bauen, die betroffenen
+/// Tests ausführen und das Ergebnis in den Tracker schreiben; danach zurück auf
+/// den eigenen Stand. Dialog über TAtlasTrackerViews.Review (IAtlasReviewDialogs,
+/// in der IDE Atlas.IDE.Tracker.Issues.Hosting.ReviewDialog, nicht modal).
+/// - Eigener Stand: Arbeitsstand des aktiven Issues sichern (IAtlasIssueWork,
+///   #2052), eigenen Branch aus dem Stand der Arbeitskopie merken.
+/// - Im Hintergrund: Stand, lokale Änderungen und alle Branches; Kandidaten aus
+///   Muster und Kennung (TAtlasTrackerReview.Candidates). Bei genau einem
+///   wechselt Atlas gleich, sonst wählt der Benutzer im Dialog.
+/// - Build über IAtlasBuildRequests des Moduls Build-Pipeline (aktive
+///   Konfiguration, issues.reviewBuild), danach der Befehl
+///   Atlas.RunAffectedTests; beides und das aktive Projekt reicht die Shell über
+///   TAtlasTrackerViews.Services herein. Das Ende meldet das Modul Tests über
+///   IAtlasTestsListener (Atlas.IDE.Tracker.Adapters.Review an IAtlasReviewTests,
+///   angemeldet in Atlas.IDE.Tracker.Shell.Parts).
+/// - „Senden“ schreibt über TAtlasIdeTrackerSync.Apply. Der Rückweg wechselt auf
+///   den eigenen Branch und stellt den Arbeitsstand ohne Rückfrage her.
+/// - Regel 3: Nach Stop erreicht kein Rückruf mehr den Ablauf (FStopped,
+///   Laufnummer, Forget beim Build); der Dialog schließt.
+/// Hauptthread; Versionsverwaltung im Hintergrund (TAtlasTrackerVcs.Run). Protokoll
+/// ohne Kennung, Branch oder Pfad.</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeReview;
 
 interface
 
@@ -69,28 +71,52 @@ type
     FTarget: TAtlasTrackerTarget;
     FRun: Integer;
     FStopped: Boolean;
+    /// <summary>Gehört ARun zur laufenden Prüfung mit offenem Dialog?</summary>
     function Current(ARun: Integer): Boolean;
+    /// <summary>Dialog „Prüfen“ öffnen.</summary>
     procedure OpenDialog;
+    /// <summary>Ereignisse des Dialogs; sie halten das Objekt, bis der Dialog sie löst.</summary>
     function DialogEvents: TAtlasReviewDialogEvents;
+    /// <summary>Zustände und Felder des Trackers im Hintergrund lesen.</summary>
     procedure ReadStates;
+    /// <summary>Arbeitskopie zum Issue AIssue im Hintergrund untersuchen (Art, Branches, Änderungen).</summary>
     procedure Inspect(const AIssue: TAtlasTrackerIssue; const AOptions: TAtlasIssuesOptions);
+    /// <summary>Ergebnis der Untersuchung übernehmen und den nächsten Schritt anbieten.</summary>
     procedure Inspected(const AInspection: TAtlasReviewInspection);
+    /// <summary>Branch zur Auswahl anbieten.</summary>
     procedure AskBranch;
+    /// <summary>Auf den Branch ABranch wechseln; bei lokalen Änderungen vorher fragen.</summary>
     procedure Switch(const ABranch: string);
+    /// <summary>Ergebnis des Wechsels: weiter zum Bauen, sonst Grund zeigen und einen anderen Branch wählen
+    /// lassen.</summary>
     procedure Switched(AOutcome: TAtlasVcsOutcome);
+    /// <summary>Bauen starten, wenn der Schritt wartet.</summary>
     procedure StartBuild;
+    /// <summary>Ohne Build-Ergebnis: Grund AReason zeigen, die Tests entfallen.</summary>
     procedure NotBuilt(const AReason: string);
+    /// <summary>Build beendet: Bericht AReport übernehmen bzw. Fehler AError zeigen.</summary>
     procedure BuildDone(const AReport: TAtlasBuildReport; const AError: string);
+    /// <summary>Betroffene Tests starten, wenn der Schritt wartet.</summary>
     procedure StartTests;
+    /// <summary>Änderung AChange in den Tracker schreiben; ADone mit dem Ergebnis.</summary>
     procedure Send(const AChange: TAtlasTrackerWrite; const ADone: TAtlasTrackerSendDone);
+    /// <summary>Dialog geschlossen; mit AReturn zurück auf den eigenen Stand.</summary>
     procedure Closed(AReturn: Boolean);
+    /// <summary>Im Hintergrund zurück auf den Stand vor der Prüfung.</summary>
     procedure GoBack(const AState: TAtlasReviewState);
+    /// <summary>Ergebnis der Rückkehr melden.</summary>
     procedure WentBack(const AState: TAtlasReviewState; AOutcome: TAtlasVcsOutcome);
+    /// <summary>Stand der Schritte im Dialog zeigen.</summary>
     procedure ShowState;
+    /// <summary>Dialog schließen und vergessen.</summary>
     procedure CloseDialog;
+    /// <summary>Branch hat gewechselt: gemerkten Stand vergessen und die Willkommensseite nachziehen.</summary>
     procedure Moved;
+    /// <summary>Zu bauendes Projekt; bei einem Ordner als Tracker-Projekt das aktive Projekt der IDE.</summary>
     function BuildProject: string;
+    /// <summary>Build-Aufträge des Moduls Build-Pipeline; nil ohne.</summary>
     class function BuildRequests: IAtlasBuildRequests; static;
+    /// <summary>Gibt es den Befehl AId in der Palette?</summary>
     class function HasCommand(const AId: string): Boolean; static;
   public
     /// <summary>AContext und ASync (nicht nil) gehören „Meine Issues“ und leben bis Stop.</summary>

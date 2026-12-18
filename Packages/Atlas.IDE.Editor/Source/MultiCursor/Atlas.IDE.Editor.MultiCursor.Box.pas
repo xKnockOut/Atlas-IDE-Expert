@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Box;
-
-// Rahmen mit Alt+Ziehen bzw. Alt+Umschalt+Pfeilen (#2290), ohne Open Tools API: Aus dem Rahmen werden Marken, je
-// überstrichener Zeile eine, von oben nach unten ([0] = Hauptmarke). Anker an der Startspalte, Marke an der
-// Stopspalte, also an der Maus; ein Rahmen der Breite 0 setzt Marken ohne Markierung. Spalten sind
-// Anzeigespalten (Atlas.IDE.Editor.MultiCursor.Columns). Zeilen, die die linke Kante nicht erreichen, bekommen
-// eine Marke am Zeilenende oder keine (TAtlasBoxShortLines).
+﻿/// <summary>Rahmen mit Alt+Ziehen bzw. Alt+Umschalt+Pfeilen: aus dem Rahmen werden Marken, je Zeile eine.</summary>
+/// <remarks>
+/// Rahmen mit Alt+Ziehen bzw. Alt+Umschalt+Pfeilen (#2290), ohne Open Tools API: Aus dem Rahmen werden Marken, je
+/// überstrichener Zeile eine, von oben nach unten ([0] = Hauptmarke). Anker an der Startspalte, Marke an der
+/// Stopspalte, also an der Maus; ein Rahmen der Breite 0 setzt Marken ohne Markierung. Spalten sind
+/// Anzeigespalten (Atlas.IDE.Editor.MultiCursor.Columns). Zeilen, die die linke Kante nicht erreichen, bekommen
+/// eine Marke am Zeilenende oder keine (TAtlasBoxShortLines).</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Box;
 
 interface
 

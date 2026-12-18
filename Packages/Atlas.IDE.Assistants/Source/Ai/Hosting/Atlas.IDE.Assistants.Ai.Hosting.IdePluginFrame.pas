@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame;
-
-// Kurze Seite des Eintrags „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight (#2745): Anbieter und Modell,
-// Anfragen heute und „In Atlas einrichten …“. Die Einstellungen selbst stehen nur auf der Seite Atlas ›
-// KI-Assistenten (eine Stelle); die IDE bekommt den Rahmen über den Adapter
-// Atlas.IDE.Assistants.Ai.Hosting.IdePlugin, der ihn um die Schnittstelle der IDE ergänzt. Was die Seite zeigt und
-// ihre Zeilen stehen in Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.
+﻿/// <summary>Kurze Seite des Eintrags „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight.</summary>
+/// <remarks>
+/// Kurze Seite des Eintrags „Atlas (…)“ unter Tools › Optionen › Smart CodeInsight (#2745): Anbieter und Modell,
+/// Anfragen heute und „In Atlas einrichten …“. Die Einstellungen selbst stehen nur auf der Seite Atlas ›
+/// KI-Assistenten (eine Stelle); die IDE bekommt den Rahmen über den Adapter
+/// Atlas.IDE.Assistants.Ai.Hosting.IdePlugin, der ihn um die Schnittstelle der IDE ergänzt. Was die Seite zeigt und
+/// ihre Zeilen stehen in Atlas.IDE.Assistants.Ai.Hosting.IdePluginView.</remarks>
+unit Atlas.IDE.Assistants.Ai.Hosting.IdePluginFrame;
 
 interface
 
@@ -24,14 +25,19 @@ type
     FHint: TLabel;
     FOpen: TButton;
     FOnOpenAtlas: TProc;
+    /// <summary>Knopf „In Atlas einrichten …“: an OnOpenAtlas melden.</summary>
     procedure OpenClick(Sender: TObject);
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Zeilen der Seite aus AView setzen.</summary>
     procedure ShowView(const AView: TAtlasIdePluginFrameView);
     /// <summary>Klick auf „In Atlas einrichten …“.</summary>
     property OnOpenAtlas: TProc read FOnOpenAtlas write FOnOpenAtlas;
+    /// <summary>Zeile mit Anbieter und Modell.</summary>
     property ProviderLabel: TLabel read FProvider;
+    /// <summary>Zeile mit den Anfragen heute.</summary>
     property TodayLabel: TLabel read FToday;
+    /// <summary>Knopf „In Atlas einrichten …“.</summary>
     property OpenButton: TButton read FOpen;
   end;
 

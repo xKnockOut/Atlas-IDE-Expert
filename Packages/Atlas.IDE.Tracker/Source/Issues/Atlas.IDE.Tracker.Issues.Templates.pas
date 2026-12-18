@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.Templates;
-
-// Vorlagen für Abfragen des Issue-Trackers (#1263), ohne VCL und Open Tools
-// API. YouTrack übersetzt die Schlüsselwörter seiner Suchsprache mit der
-// Oberfläche: Bei deutscher Oberfläche findet "assignee: me #Unresolved"
-// nichts, "assignee: meine #Ungelöst" dagegen die eigenen Issues. Deshalb
-// gibt es die Vorlagen für YouTrack auf Deutsch und Englisch; die Vorgabe
-// „Mir zugewiesen“ richtet sich nach der erkannten Sprache der Verbindung
-// (TAtlasTrackerTarget.Language, erkannt in Atlas.IDE.Tracker.Issues.QueryTest).
-// GitHub kennt nur die englischen Suchbegriffe und keinen Sprint.
-// Die Anzeigenamen der Vorlagen liefert die Oberfläche zu Kind.
+﻿/// <summary>Vorlagen für Abfragen des Issue-Trackers, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Vorlagen für Abfragen des Issue-Trackers (#1263), ohne VCL und Open Tools
+/// API. YouTrack übersetzt die Schlüsselwörter seiner Suchsprache mit der
+/// Oberfläche: Bei deutscher Oberfläche findet "assignee: me #Unresolved"
+/// nichts, "assignee: meine #Ungelöst" dagegen die eigenen Issues. Deshalb
+/// gibt es die Vorlagen für YouTrack auf Deutsch und Englisch; die Vorgabe
+/// „Mir zugewiesen“ richtet sich nach der erkannten Sprache der Verbindung
+/// (TAtlasTrackerTarget.Language, erkannt in Atlas.IDE.Tracker.Issues.QueryTest).
+/// GitHub kennt nur die englischen Suchbegriffe und keinen Sprint.
+/// Die Anzeigenamen der Vorlagen liefert die Oberfläche zu Kind.</remarks>
+unit Atlas.IDE.Tracker.Issues.Templates;
 
 interface
 

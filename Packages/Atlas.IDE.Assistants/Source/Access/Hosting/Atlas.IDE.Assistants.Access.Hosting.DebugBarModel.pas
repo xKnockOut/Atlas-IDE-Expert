@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.DebugBarModel;
-
-// Leiste „KI-Assistent debuggt“ (#1874) ohne Steuerelement (#3990): Beschriftung und Sichtbarkeit der Knöpfe, ihre
-// Lage rechtsbündig, die Fläche des Texts davor, Treffer und Tooltip je Stelle. Die Leiste
-// (Atlas.IDE.Assistants.Access.Hosting.DebugBarView) misst die Texte und zeichnet.
+﻿/// <summary>Leiste „KI-Assistent debuggt“ ohne Steuerelement: Beschriftung, Lage, Treffer und Tooltips der
+/// Knöpfe.</summary>
+/// <remarks>
+/// Leiste „KI-Assistent debuggt“ (#1874) ohne Steuerelement (#3990): Beschriftung und Sichtbarkeit der Knöpfe, ihre
+/// Lage rechtsbündig, die Fläche des Texts davor, Treffer und Tooltip je Stelle. Die Leiste
+/// (Atlas.IDE.Assistants.Access.Hosting.DebugBarView) misst die Texte und zeichnet.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.DebugBarModel;
 
 interface
 
@@ -32,6 +34,7 @@ type
     /// <summary>Keine Stelle (wie TAtlasEditorBar.cPartNone).</summary>
     cNoPart = -1;
   public
+    /// <summary>Beschriftung des Knopfs AButton nach dem Stand AView.</summary>
     class function Caption(const AView: TAtlasAssistantDebugView; AButton: TAtlasAssistantDebugButton): string;
       static;
     /// <summary>„Pause“ immer, „Übernehmen“ nur mit eigener Sitzung des Assistenten.</summary>

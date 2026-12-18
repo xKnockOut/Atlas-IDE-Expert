@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Foundation.Results;
-
-// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): Verwendungen, Implementierungen,
-// Aufrufdiagramm und Auswirkungen im Ergebnisfenster von Base. Base stellt IAtlasResultsCommands ab der
-// Unit-Initialisierung bereit (TAtlasIdeResults, TAtlasIdeImpact); Editormenü, Tasten und Hover der
-// Editor-Funktionen rufen darüber, ohne Atlas.IDE.Base.Platform.Results.Commands einzubinden. Listen mit
-// Kennungen eines Moduls (Notizen, Suchtreffer im Designer, Deadlocks) zeigt es über IAtlasResultsItems (#3093);
-// deren Werte stehen in Atlas.Plugin.Results.Contract. Nur Interfaces und Records, kein Code.
+﻿/// <summary>Vertrag zwischen Base und den Editor-Funktionen: Ergebnisse im Ergebnisfenster von Base.</summary>
+/// <remarks>
+/// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): Verwendungen, Implementierungen,
+/// Aufrufdiagramm und Auswirkungen im Ergebnisfenster von Base. Base stellt IAtlasResultsCommands ab der
+/// Unit-Initialisierung bereit (TAtlasIdeResults, TAtlasIdeImpact); Editormenü, Tasten und Hover der
+/// Editor-Funktionen rufen darüber, ohne Atlas.IDE.Base.Platform.Results.Commands einzubinden. Listen mit
+/// Kennungen eines Moduls (Notizen, Suchtreffer im Designer, Deadlocks) zeigt es über IAtlasResultsItems (#3093);
+/// deren Werte stehen in Atlas.Plugin.Results.Contract. Nur Interfaces und Records, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.Results;
 
 interface
 

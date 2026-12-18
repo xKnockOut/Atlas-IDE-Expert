@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Base.Foundation.Problems;
-
-// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2935): Base besitzt die Probleme der offenen
-// Dateien (Problem-Controller des CodeInsight-Managers) und stellt sie über IAtlasProblemsAt bereit, etwa für den
-// Hover über einem Befund. Fehlt die Anmeldung (Server aus), zeigt der Hover keine Befunde. Umgekehrt wenden die
-// Editor-Funktionen Code-Aktionen an einem Befund an (IAtlasProblemFixes), etwa aus dem Fenster „Atlas-Prüfung“;
-// ohne sie bietet das Fenster keine an. Fenster und Prüfen der Datei rufen die Editor-Funktionen über
-// IAtlasProblemsCommands, die Befunde der Dateien für Rand, Übersicht und Dimmen über IAtlasProblemStore (#2929).
-// Nur Interfaces, kein Code; die Records stehen in Atlas.Plugin.Problems.Contract.
+﻿/// <summary>Vertrag zwischen Base und den Editor-Funktionen: Probleme der offenen Dateien und ihre
+/// Korrekturen.</summary>
+/// <remarks>
+/// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2935): Base besitzt die Probleme der offenen
+/// Dateien (Problem-Controller des CodeInsight-Managers) und stellt sie über IAtlasProblemsAt bereit, etwa für den
+/// Hover über einem Befund. Fehlt die Anmeldung (Server aus), zeigt der Hover keine Befunde. Umgekehrt wenden die
+/// Editor-Funktionen Code-Aktionen an einem Befund an (IAtlasProblemFixes), etwa aus dem Fenster „Atlas-Prüfung“;
+/// ohne sie bietet das Fenster keine an. Fenster und Prüfen der Datei rufen die Editor-Funktionen über
+/// IAtlasProblemsCommands, die Befunde der Dateien für Rand, Übersicht und Dimmen über IAtlasProblemStore (#2929).
+/// Nur Interfaces, kein Code; die Records stehen in Atlas.Plugin.Problems.Contract.</remarks>
+unit Atlas.IDE.Base.Foundation.Problems;
 
 interface
 

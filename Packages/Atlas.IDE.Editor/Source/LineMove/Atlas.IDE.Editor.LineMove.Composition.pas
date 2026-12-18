@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.LineMove.Composition;
-
-// Setzt die Befehle des Features „Zeilen verschieben und duplizieren“ (#634) aus dem Hosting zusammen
-// (TAtlasLineMoveActions); Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell.
+﻿/// <summary>Setzt die Befehle von „Zeilen verschieben und duplizieren“ aus dem Hosting zusammen.</summary>
+/// <remarks>
+/// Setzt die Befehle des Features „Zeilen verschieben und duplizieren“ (#634) aus dem Hosting zusammen
+/// (TAtlasLineMoveActions); Install meldet das Hosting an, Uninstall meldet es ab. Die Befehle setzt die Shell.
+/// </remarks>
+unit Atlas.IDE.Editor.LineMove.Composition;
 
 interface
 

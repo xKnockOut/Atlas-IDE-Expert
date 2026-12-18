@@ -1,16 +1,19 @@
-﻿unit Atlas.IDE.Base.Core.Projects.VcsQueries;
-
-// Buchführung der Abfragen der Versionsverwaltung für die Projekt-Zusammenfassungen (#571, #1967), ohne Open
-// Tools API. Atlas.IDE.Base.Core.Projects.Summaries startet die Abfrage im Hintergrund und meldet ihr Ende; hier fällt:
-// - Je Projekt läuft höchstens eine Abfrage. Eine, die nicht binnen TAtlasProjectRecording.cVcsQueryLimitMs
-//   zurückkommt, gilt als beendet („wird abgefragt …“ endet).
-// - Am Ende beendet nur die eigene Abfrage ihren Eintrag, nicht eine neuere, die nach Ablauf des Zeitlimits
-//   begann.
-// - Frisch ist ein Projekt cVcsRefreshMs lang nach der letzten beendeten (oder nicht gestarteten) Abfrage;
-//   QueryIfStale fragt erst danach wieder.
-// - Das Ergebnis einer gelungenen Abfrage gilt bis zum Ende der Sitzung vor dem gespeicherten Stand.
-// Schlüssel ist der vereinheitlichte Pfad (TAtlasProjectSummaries.NormalizedPath). Zeiten in Millisekunden eines
-// fortlaufenden Zählers; der Aufrufer nennt die aktuelle Zeit (ANow).
+﻿/// <summary>Buchführung der Abfragen der Versionsverwaltung für die Projekt-Zusammenfassungen, ohne Open Tools
+/// API.</summary>
+/// <remarks>
+/// Buchführung der Abfragen der Versionsverwaltung für die Projekt-Zusammenfassungen (#571, #1967), ohne Open
+/// Tools API. Atlas.IDE.Base.Core.Projects.Summaries startet die Abfrage im Hintergrund und meldet ihr Ende; hier
+/// fällt:
+/// - Je Projekt läuft höchstens eine Abfrage. Eine, die nicht binnen TAtlasProjectRecording.cVcsQueryLimitMs
+///   zurückkommt, gilt als beendet („wird abgefragt …“ endet).
+/// - Am Ende beendet nur die eigene Abfrage ihren Eintrag, nicht eine neuere, die nach Ablauf des Zeitlimits
+///   begann.
+/// - Frisch ist ein Projekt cVcsRefreshMs lang nach der letzten beendeten (oder nicht gestarteten) Abfrage;
+///   QueryIfStale fragt erst danach wieder.
+/// - Das Ergebnis einer gelungenen Abfrage gilt bis zum Ende der Sitzung vor dem gespeicherten Stand.
+/// Schlüssel ist der vereinheitlichte Pfad (TAtlasProjectSummaries.NormalizedPath). Zeiten in Millisekunden eines
+/// fortlaufenden Zählers; der Aufrufer nennt die aktuelle Zeit (ANow).</remarks>
+unit Atlas.IDE.Base.Core.Projects.VcsQueries;
 
 interface
 
@@ -27,8 +30,10 @@ type
     FFresh: TDictionary<string, UInt64>;
     /// <summary>Ergebnis der letzten gelungenen Abfrage.</summary>
     FLive: TDictionary<string, TAtlasProjectVcs>;
+    /// <summary>True, wenn die Abfrage zu AKey noch läuft; eine zu alte gilt als beendet und wird vergessen.</summary>
     function RunningKey(const AKey: string; ANow: UInt64): Boolean;
   public
+    /// <summary>Leere Buchführung.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Schlüssel zu AProject.</summary>

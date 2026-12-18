@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
-
-// Minimap neben der Scrollleiste (#873, experimentell), ohne VCL und OTA:
-// - Options liest die Einstellungen editor.minimap.* (Darstellung, Breite,
-//   Maßstab, höchste Spalte, Seite, Schieber, Überschriften, Methode, Marken,
-//   Klick) und klemmt sie; unbekannte Namen fallen auf die Vorgabe.
-// - TAtlasMinimapMap rechnet zwischen Editorzeile, Minimap-Zeile und Pixel:
-//   Ein gefalteter Bereich nimmt nur eine Zeile ein (die Kopfzeile), damit
-//   Mausposition und Editorzeile übereinstimmen. Passt die Datei mit festen
-//   Pixeln je Zeile (2 × Maßstab) nicht in die Höhe, wird sie gestaucht:
-//   Jede Zeile bekommt ihren Anteil an der Höhe.
-// - Schieber: Lage und Höhe des sichtbaren Bereichs, Ziel beim Ziehen und
-//   beim Klick (Klick zentriert die Zeile unter der Maus).
-// - Headers wählt Klassen-, Record- und Interface-Namen sowie Routinen
-//   außerhalb von Typen (Rümpfe im implementation-Teil) aus der Gliederung
-//   (#395) als Überschriften; überlappende Beschriftungen fallen weg.
-// - MethodAt findet die innerste Routine am Cursor (Hinterlegung).
-// - MarkerBars ordnet die Marken der Übersichtsleiste (#519) der Minimap zu:
-//   Änderungen als Streifen am linken Rand, Befunde und Suchtreffer als
-//   Zeilenband; gefaltete Zeilen landen auf ihrer Kopfzeile.
-// - Runs zerlegt die Zeilen nach der Syntaxfärbung in Balken je Wort, mit
-//   ausgeklappten Tabulatoren und bis zur höchsten Spalte; GlyphHeight gibt
-//   die Höhe eines winzigen Zeichens in der Darstellung „characters“.
-// - Folds erkennt gefaltete Bereiche aus den gezeichneten Zeilen: Folgen
-//   zwei Bildschirmzeilen mit einem Sprung in der Editorzeile aufeinander,
-//   ist dazwischen gefaltet.
-// Zeilen sind 0-basiert.
+﻿/// <summary>Rechnung der Minimap: Einstellungen, Zeile ↔ Pixel, Faltung, Marken und Überschriften.</summary>
+/// <remarks>
+/// Minimap neben der Scrollleiste (#873, experimentell), ohne VCL und OTA:
+/// - Options liest die Einstellungen editor.minimap.* (Darstellung, Breite,
+///   Maßstab, höchste Spalte, Seite, Schieber, Überschriften, Methode, Marken,
+///   Klick) und klemmt sie; unbekannte Namen fallen auf die Vorgabe.
+/// - TAtlasMinimapMap rechnet zwischen Editorzeile, Minimap-Zeile und Pixel:
+///   Ein gefalteter Bereich nimmt nur eine Zeile ein (die Kopfzeile), damit
+///   Mausposition und Editorzeile übereinstimmen. Passt die Datei mit festen
+///   Pixeln je Zeile (2 × Maßstab) nicht in die Höhe, wird sie gestaucht:
+///   Jede Zeile bekommt ihren Anteil an der Höhe.
+/// - Schieber: Lage und Höhe des sichtbaren Bereichs, Ziel beim Ziehen und
+///   beim Klick (Klick zentriert die Zeile unter der Maus).
+/// - Headers wählt Klassen-, Record- und Interface-Namen sowie Routinen
+///   außerhalb von Typen (Rümpfe im implementation-Teil) aus der Gliederung
+///   (#395) als Überschriften; überlappende Beschriftungen fallen weg.
+/// - MethodAt findet die innerste Routine am Cursor (Hinterlegung).
+/// - MarkerBars ordnet die Marken der Übersichtsleiste (#519) der Minimap zu:
+///   Änderungen als Streifen am linken Rand, Befunde und Suchtreffer als
+///   Zeilenband; gefaltete Zeilen landen auf ihrer Kopfzeile.
+/// - Runs zerlegt die Zeilen nach der Syntaxfärbung in Balken je Wort, mit
+///   ausgeklappten Tabulatoren und bis zur höchsten Spalte; GlyphHeight gibt
+///   die Höhe eines winzigen Zeichens in der Darstellung „characters“.
+/// - Folds erkennt gefaltete Bereiche aus den gezeichneten Zeilen: Folgen
+///   zwei Bildschirmzeilen mit einem Sprung in der Editorzeile aufeinander,
+///   ist dazwischen gefaltet.
+/// Zeilen sind 0-basiert.</remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.MinimapModel;
 
 interface
 
@@ -67,6 +68,7 @@ type
   TAtlasMinimapFold = record
     Line: Integer;
     Hidden: Integer;
+    /// <summary>Gefalteter Bereich ab Kopfzeile ALine mit AHidden verborgenen Zeilen.</summary>
     class function Create(ALine, AHidden: Integer): TAtlasMinimapFold; static;
   end;
 
@@ -76,6 +78,7 @@ type
   TAtlasMinimapPainted = record
     Top: Integer;
     Line: Integer;
+    /// <summary>Gezeichnete Zeile mit oberem Rand ATop und Editorzeile ALine.</summary>
     class function Create(ATop, ALine: Integer): TAtlasMinimapPainted; static;
   end;
 
@@ -110,11 +113,13 @@ type
     function ContentHeight: Integer;
     /// <summary>Minimap-Zeile der Editorzeile; verborgene Zeilen gehören zu ihrer Kopfzeile.</summary>
     function RowOf(ALine: Integer): Integer;
+    /// <summary>Editorzeile der Minimap-Zeile ARow (geklemmt); bei Faltung die Kopfzeile.</summary>
     function LineOf(ARow: Integer): Integer;
     /// <summary>Oberer Rand der Minimap-Zeile ARow; ARow = RowCount ist das Ende des Inhalts.</summary>
     function PixelOfRow(ARow: Integer): Integer;
     /// <summary>Minimap-Zeile am Pixel AY (geklemmt).</summary>
     function RowAt(AY: Integer): Integer;
+    /// <summary>Oberer Rand der Editorzeile ALine in Pixeln.</summary>
     function PixelOfLine(ALine: Integer): Integer;
     /// <summary>Editorzeile am Pixel AY (geklemmt).</summary>
     function LineAt(AY: Integer): Integer;
@@ -174,11 +179,17 @@ type
     /// <summary>Einstellungen (Minimap*) als Optionen: Namen ohne Groß-/Kleinschreibung, unbekannte als Vorgabe,
     /// Zahlen geklemmt.</summary>
     class function Options(const ASettings: TAtlasPluginSettings): TAtlasMinimapOptions; static;
+    /// <summary>Darstellung zum Namen AName; unbekannt: Zeichen.</summary>
     class function RenderOf(const AName: string): TAtlasMinimapRender; static;
+    /// <summary>Seite zum Namen AName; unbekannt: rechts.</summary>
     class function SideOf(const AName: string): TAtlasMinimapSide; static;
+    /// <summary>Sichtbarkeit des Schiebers zum Namen AName; unbekannt: immer.</summary>
     class function SliderOf(const AName: string): TAtlasMinimapSlider; static;
+    /// <summary>Breite in die erlaubten Grenzen geklemmt.</summary>
     class function ClampWidth(AValue: Integer): Integer; static;
+    /// <summary>Maßstab in die erlaubten Grenzen geklemmt.</summary>
     class function ClampScale(AValue: Integer): Integer; static;
+    /// <summary>Höchste Spalte in die erlaubten Grenzen geklemmt.</summary>
     class function ClampColumn(AValue: Integer): Integer; static;
     /// <summary>Aufsteigend nach Kopfzeile; Bereiche ohne verborgene Zeilen fallen weg, verschachtelte gehen im
     /// äußeren auf, das Ende bleibt in der Datei.</summary>
@@ -190,6 +201,7 @@ type
     /// stehen, ist aufgeklappt.</summary>
     class function Folds(const AKnown: TAtlasMinimapFolds; const APainted: TArray<TAtlasMinimapPainted>;
       ARowHeight, ALineCount: Integer): TAtlasMinimapFolds; static;
+    /// <summary>Gleiche Faltungen in derselben Reihenfolge?</summary>
     class function SameFolds(const A, B: TAtlasMinimapFolds): Boolean; static;
     /// <summary>Überschriften für Typen und Routinen außerhalb von Typen, je ALabelHeight Pixel hoch; eine, die
     /// eine frühere überdecken würde, fällt weg.</summary>
@@ -210,6 +222,7 @@ type
     /// <summary>Balken einer Zeile zu ihren Tokens.</summary>
     class function LineRuns(const ALine: string; const ATokens: TAtlasTokens;
       AMaxColumn, ATabWidth: Integer): TAtlasMinimapLine; static;
+    /// <summary>Gleiche Strecken in derselben Reihenfolge?</summary>
     class function SameLine(const A, B: TAtlasMinimapLine): Boolean; static;
     /// <summary>Zeile mit ausgeklappten Tabulatoren, höchstens AMaxColumn Zeichen: Zeichen der Spalte c ist
     /// Result[c + 1] (Darstellung „characters“).</summary>

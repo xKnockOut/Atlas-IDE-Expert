@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Created;
-
-// Komponenten, die ein Designer-Werkzeug angelegt hat, für sein
-// „… rückgängig“ („Label erzeugen“, „In Reihe duplizieren“, „Einpacken in“),
-// ohne VCL und Open Tools API über IAtlasDesignSurface.
-// Zwischen Anlegen und Rückgängig geschieht im Designer viel: Der Benutzer
-// löscht eine Kopie oder benennt sie um, legt eine neue unter dem frei
-// gewordenen Namen an, wechselt das Formular oder schließt es und öffnet es
-// wieder. Gemerkt wird deshalb die Komponente selbst, nicht ihr Name: Über
-// FreeNotification fällt sie aus der Liste, sobald sie freigegeben wird,
-// auch zusammen mit ihrem Container oder Formular. Rückgängig löscht die
-// übrigen über den Designer (samt Feld in der Klasse) unter ihrem jetzigen
-// Namen, rückwärts, damit Kinder vor ihren Containern gehen. Wirft der
-// Designer dabei, sind die übrigen trotzdem vergessen (ein zweites
-// Rückgängig scheiterte an derselben Stelle), und die Ausnahme geht an den
-// Aufrufer.
-// Nur im Hauptthread.
+﻿/// <summary>Komponenten, die ein Designer-Werkzeug angelegt hat, für sein „… rückgängig“.</summary>
+/// <remarks>
+/// Komponenten, die ein Designer-Werkzeug angelegt hat, für sein
+/// „… rückgängig“ („Label erzeugen“, „In Reihe duplizieren“, „Einpacken in“),
+/// ohne VCL und Open Tools API über IAtlasDesignSurface.
+/// Zwischen Anlegen und Rückgängig geschieht im Designer viel: Der Benutzer
+/// löscht eine Kopie oder benennt sie um, legt eine neue unter dem frei
+/// gewordenen Namen an, wechselt das Formular oder schließt es und öffnet es
+/// wieder. Gemerkt wird deshalb die Komponente selbst, nicht ihr Name: Über
+/// FreeNotification fällt sie aus der Liste, sobald sie freigegeben wird,
+/// auch zusammen mit ihrem Container oder Formular. Rückgängig löscht die
+/// übrigen über den Designer (samt Feld in der Klasse) unter ihrem jetzigen
+/// Namen, rückwärts, damit Kinder vor ihren Containern gehen. Wirft der
+/// Designer dabei, sind die übrigen trotzdem vergessen (ein zweites
+/// Rückgängig scheiterte an derselben Stelle), und die Ausnahme geht an den
+/// Aufrufer.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Created;
 
 interface
 

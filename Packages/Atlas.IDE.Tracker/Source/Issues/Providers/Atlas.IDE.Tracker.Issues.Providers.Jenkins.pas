@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Tracker.Issues.Providers.Jenkins;
-
-// CI-Anbieter Jenkins (#763), ohne VCL und Open Tools API: Adressen der
-// REST-API, Lesen der Antworten und Ablauf einer Abfrage. Das Netz kommt über
-// IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
-// - Job: "kasse" → <url>/job/kasse; Ordner "team/kasse" →
-//   <url>/job/team/job/kasse. Multibranch: dazu /job/<Branch>, der Branch
-//   doppelt kodiert, wie Jenkins ihn führt („feature/x“ → feature%252Fx).
-// - Build: <job>/lastCompletedBuild/api/json mit tree=number,result,
-//   timestamp,duration (nur diese Felder kommen über das Netz).
-// - Testbericht des JUnit-Plugins: <job>/<nummer>/testReport/api/json mit
-//   passCount, failCount, skipCount und den Fällen (className, name, status,
-//   errorDetails); bei Matrix- und Pipeline-Berichten unter childReports.
-//   Status FAILED und REGRESSION gelten als fehlgeschlagen. 404 = kein
-//   Testbericht: Der Build zählt, die Tests bleiben unbekannt.
-// - Browser: <job>/<nummer>/ aus der eingetragenen Adresse, nicht aus der
-//   Antwort des Servers.
-// Die Zeitgrenze gilt für die ganze Abfrage (beide Aufrufe zusammen).
+﻿/// <summary>CI-Anbieter Jenkins ohne VCL: Adressen der REST-API, Lesen der Antworten und Ablauf einer
+/// Abfrage.</summary>
+/// <remarks>
+/// CI-Anbieter Jenkins (#763), ohne VCL und Open Tools API: Adressen der
+/// REST-API, Lesen der Antworten und Ablauf einer Abfrage. Das Netz kommt über
+/// IAtlasCiTransport von außen, damit alles hier ohne Server testbar ist.
+/// - Job: "kasse" → &lt;url&gt;/job/kasse; Ordner "team/kasse" →
+///   &lt;url&gt;/job/team/job/kasse. Multibranch: dazu /job/&lt;Branch&gt;, der Branch
+///   doppelt kodiert, wie Jenkins ihn führt („feature/x“ → feature%252Fx).
+/// - Build: &lt;job&gt;/lastCompletedBuild/api/json mit tree=number,result,
+///   timestamp,duration (nur diese Felder kommen über das Netz).
+/// - Testbericht des JUnit-Plugins: &lt;job&gt;/&lt;nummer&gt;/testReport/api/json mit
+///   passCount, failCount, skipCount und den Fällen (className, name, status,
+///   errorDetails); bei Matrix- und Pipeline-Berichten unter childReports.
+///   Status FAILED und REGRESSION gelten als fehlgeschlagen. 404 = kein
+///   Testbericht: Der Build zählt, die Tests bleiben unbekannt.
+/// - Browser: &lt;job&gt;/&lt;nummer&gt;/ aus der eingetragenen Adresse, nicht aus der
+///   Antwort des Servers.
+/// Die Zeitgrenze gilt für die ganze Abfrage (beide Aufrufe zusammen).</remarks>
+unit Atlas.IDE.Tracker.Issues.Providers.Jenkins;
 
 interface
 
@@ -36,7 +38,9 @@ type
     class function Encode(const AText: string): string; static;
     /// <summary>Adresse des Jobs ohne „/“ am Ende; '' ohne Server oder Job.</summary>
     class function JobUrl(const AJob: TAtlasCiJob): string; static;
+    /// <summary>Adresse lastCompletedBuild/api/json des Jobs mit den nötigen Feldern; '' ohne Job-Adresse.</summary>
     class function BuildApiUrl(const AJob: TAtlasCiJob): string; static;
+    /// <summary>Adresse des Testberichts von Build ANumber; '' ohne Job-Adresse oder ohne gültige Nummer.</summary>
     class function TestReportApiUrl(const AJob: TAtlasCiJob; ANumber: Integer): string; static;
     /// <summary>Antwort von lastCompletedBuild/api/json; False ohne Nummer oder bei ungültigem JSON.</summary>
     class function ParseBuild(const AJson: string; out ABuild: TAtlasCiBuild): Boolean; static;
@@ -45,9 +49,12 @@ type
     /// <summary>Fehler zu einem HTTP-Status außer 200.</summary>
     class function ErrorOfStatus(AStatus: Integer): TAtlasCiFetchError; static;
     { IAtlasCiProvider }
+    /// <inheritdoc/>
     function Name: string;
+    /// <inheritdoc/>
     function Fetch(const AJob: TAtlasCiJob; const ATransport: IAtlasCiTransport; ATimeoutMs: Integer;
       out ABuild: TAtlasCiBuild; out AError: TAtlasCiFetchError): Boolean;
+    /// <inheritdoc/>
     function BuildPage(const AJob: TAtlasCiJob; ANumber: Integer): string;
   end;
 

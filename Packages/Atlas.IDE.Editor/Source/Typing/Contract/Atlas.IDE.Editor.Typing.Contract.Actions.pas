@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Typing.Contract.Actions;
-
-// Vertrag der Tipphilfen für Tasten, Menü und Editor-Ereignisse (#3093): Muster fortsetzen (#671), Schattentext
-// (#1890), intelligentes Einrücken (#1827), Einfügen mit uses (#515), Blockkommentar (#703), neue Zeile (#700),
-// Anweisung vervollständigen (#697), gelernte Vorschläge und Einfügen als Delphi-Typen (#2558). Die Composition des
-// Features füllt TAtlasTypingActions aus dem Hosting.
+﻿/// <summary>Vertrag der Tipphilfen für Tasten, Menü und Editor-Ereignisse: die Aktionen, die das Hosting
+/// bereitstellt.</summary>
+/// <remarks>
+/// Vertrag der Tipphilfen für Tasten, Menü und Editor-Ereignisse (#3093): Muster fortsetzen (#671), Schattentext
+/// (#1890), intelligentes Einrücken (#1827), Einfügen mit uses (#515), Blockkommentar (#703), neue Zeile (#700),
+/// Anweisung vervollständigen (#697), gelernte Vorschläge und Einfügen als Delphi-Typen (#2558). Die Composition des
+/// Features füllt TAtlasTypingActions aus dem Hosting.</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.Actions;
 
 interface
 

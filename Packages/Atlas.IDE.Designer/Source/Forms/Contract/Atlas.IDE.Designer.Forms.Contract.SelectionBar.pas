@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.SelectionBar;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.SelectionBar (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.SelectionBar: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.SelectionBar (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.SelectionBar;
 
 interface
 
@@ -23,7 +25,9 @@ type
   TAtlasBarProp = record
     Present: Boolean;
     Value: string;
+    /// <summary>Vorhandener Wert AValue.</summary>
     class function Create(const AValue: string): TAtlasBarProp; static;
+    /// <summary>Eigenschaft fehlt bei der Komponente.</summary>
     class function Missing: TAtlasBarProp; static;
   end;
 
@@ -59,6 +63,7 @@ type
     Name: string;
     Path: string;
     Value: string;
+    /// <summary>Alter Wert AValue der Eigenschaft APath der Komponente AName.</summary>
     class function Create(const AName, APath, AValue: string): TAtlasBarChange; static;
   end;
 
@@ -91,31 +96,54 @@ type
 
   /// <summary>Logik von TAtlasBarItems für das Hosting.</summary>
   IAtlasBarItems = interface
+    /// <summary>Pfad der Eigenschaft wie Font.Size; leer bei transfer.</summary>
     ['{4482DD6B-5F86-44D6-8402-0B2AD5246E8E}']
     function PathOf(AItem: TAtlasBarItem): string;
+    /// <summary>Verlangter Typ der Eigenschaft; leer = jeder (TCheckBox.Alignment ist kein TAlignment).</summary>
     function PropTypeOf(AItem: TAtlasBarItem): string;
+    /// <summary>Element der Menge bzw. eingeschalteter Wert der Umschalter.</summary>
     function ElementOf(AItem: TAtlasBarItem): string;
+    /// <summary>Beschriftung des Knopfs.</summary>
     function TextOf(AItem: TAtlasBarItem): string;
+    /// <summary>Zustand des Knopfs: Mengen und Umschalter aus den Werten, alle übrigen Off.</summary>
     function StateOf(AItem: TAtlasBarItem; const AProps: TArray<TAtlasBarProp>): TAtlasBarState;
+    /// <summary>Argument des Tooltips: Name des Umschalters, Element des Ankers oder Name des ersten Steuerelements
+    /// (gleiche Breite/Höhe wie AFirstName); sonst leer.</summary>
     function HintArgument(AItem: TAtlasBarItem; const AFirstName: string): string;
   end;
 
   /// <summary>Logik von TAtlasSelectionBar für das Hosting.</summary>
   IAtlasSelectionBar = interface
+    /// <summary>Knöpfe aus „fontSmaller, bold, …“ in dieser Reihenfolge, ohne Doppelte und Unbekanntes.</summary>
     ['{ACD92477-B244-42E1-8871-249ACF6FE82C}']
     function ParseItems(const AText: string): TArray<TAtlasBarItem>;
+    /// <summary>Gruppe des Knopfs (Schrift, Zustand, Layout, Text, Weitere): Trennstrich bei Wechsel.</summary>
     function GroupOf(AItem: TAtlasBarItem): Integer;
+    /// <summary>Werte zusammenfassen (Vergleich ohne Groß-/Kleinschreibung).</summary>
     function Combine(const AProps: TArray<TAtlasBarProp>): TAtlasBarValue;
+    /// <summary>Enthält die Menge („[a,b]“ oder „a,b“) das Element?</summary>
     function SetHas(const ASet, AElement: string): Boolean;
+    /// <summary>Menge mit (AOn) oder ohne das Element, als „[a,b]“; Reihenfolge bleibt, ein neues Element kommt ans
+    /// Ende.</summary>
     function SetWith(const ASet, AElement: string; AOn: Boolean): string;
+    /// <summary>Wert nach dem Klick auf einen Umschalter: an außer bei On.</summary>
     function Target(AState: TAtlasBarState): Boolean;
+    /// <summary>Schriftgröße um AStep Punkte, zwischen cMinFontSize und cMaxFontSize.</summary>
     function NextFontSize(ASize, AStep: Integer): Integer;
+    /// <summary>Leiste der Größe ASize über ASelection (Abstand AGap), sonst darunter; waagerecht in AArea. Leeres
+    /// Rechteck, wenn die Auswahl nicht in AArea liegt.</summary>
     function Place(const ASelection: TRect; const ASize: TSize; const AArea: TRect;
       AGap: Integer): TRect;
+    /// <summary>Modus designer.selectionBar.mode = shortcut (nur auf Tastendruck)?</summary>
     function IsShortcut(const AMode: string): Boolean;
+    /// <summary>Darf die Leiste jetzt stehen? Nur mit Fokus im Designer; im Modus shortcut erst nach dem Tastendruck,
+    /// sonst erst ADelayMs nach ASince.</summary>
     function Due(AFocused, AShortcut, ARequested: Boolean; ANow, ASince: UInt64;
       ADelayMs: Integer): Boolean;
+    /// <summary>Eingabe im Dialog „Schriftgröße“: ganze Zahl zwischen cMinFontSize und cMaxFontSize.</summary>
     function TryFontSize(const AText: string; out ASize: Integer): Boolean;
+    /// <summary>Farben des Farbmenüs: zuerst die im Formular verwendeten (AUsed), dann die üblichen (AStandard), ohne
+    /// Doppelte. AUsedCount: Zahl der verwendeten vorn (Trennstrich danach).</summary>
     function ColorChoices(const AUsed, AStandard: TArray<Integer>; out AUsedCount: Integer): TArray<Integer>;
   end;
 

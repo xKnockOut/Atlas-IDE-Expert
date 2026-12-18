@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Base.Adapters.ModuleContributions;
-
-// IAtlasModuleContributions (#3093) über TAtlasModuleContributions: fragt bei jedem Aufruf die Registry, die die
-// Shell als Methodenreferenz hereinreicht. Ohne Registry (nil) leer wie TAtlasModuleContributions.
+﻿/// <summary>IAtlasModuleContributions über TAtlasModuleContributions; fragt bei jedem Aufruf die Registry der
+/// Shell.</summary>
+/// <remarks>
+/// IAtlasModuleContributions (#3093) über TAtlasModuleContributions: fragt bei jedem Aufruf die Registry, die die
+/// Shell als Methodenreferenz hereinreicht. Ohne Registry (nil) leer wie TAtlasModuleContributions.</remarks>
+unit Atlas.IDE.Base.Adapters.ModuleContributions;
 
 interface
 
@@ -14,22 +16,38 @@ type
   TAtlasModuleContributionsAdapter = class(TInterfacedObject, IAtlasModuleContributions)
   private
     FRegistry: TFunc<IAtlasModuleRegistry>;
+    /// <summary>Aktuelle Registry der Shell; nil ohne Registry.</summary>
     function Registry: IAtlasModuleRegistry;
   public
+    /// <summary>Beiträge aus der Registry, die ARegistry bei jedem Aufruf liefert.</summary>
     constructor Create(const ARegistry: TFunc<IAtlasModuleRegistry>);
+    /// <inheritdoc/>
     function Active(const AIID: TGUID): TArray<IInterface>;
+    /// <inheritdoc/>
     function First(const AIID: TGUID; out AItem): Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function FindCommand(const AId: string; out ACommand: TAtlasModuleCommand): Boolean;
+    /// <inheritdoc/>
     function IsVisible(const ACommand: TAtlasModuleCommand): Boolean;
+    /// <inheritdoc/>
     function Offers(const AId: string): Boolean;
+    /// <inheritdoc/>
     function MenuEntries(APlace: TAtlasMenuPlace): TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     function FindMenuEntry(APlace: TAtlasMenuPlace; const AId: string; out AEntry: TAtlasMenuEntry): Boolean;
+    /// <inheritdoc/>
     function Keys: TArray<TAtlasModuleKey>;
+    /// <inheritdoc/>
     function EditorViewActivated: TArray<string>;
+    /// <inheritdoc/>
     function ApplySettings: TArray<string>;
+    /// <inheritdoc/>
     function ThemeChanged: TArray<string>;
+    /// <inheritdoc/>
     function FileSaved(const AFileName: string): TArray<string>;
+    /// <inheritdoc/>
     function HoverValue(const AExpression: string; const ATypeChain: TArray<string>; const AText: string): string;
   end;
 

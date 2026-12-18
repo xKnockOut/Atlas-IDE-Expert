@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Base.Adapters.ProblemsServer;
-
-// Der Server für den Ablauf der Probleme (IAtlasProblemsServer, #398): die
-// Sitzung des Plugins und zwei Threads.
-//   - Der Dokument-Thread arbeitet die Aufträge an textDocument/diagnostic ab.
-//   - Der Projekt-Thread fragt workspace/diagnostic mit Long-Polling für alle
-//     anderen Projektdateien (#82) und liefert auch ohne neue Befunde den Stand
-//     der Projektprüfung des Servers (#1247).
-// Antworten kommen über TThread.Queue des jeweiligen Threads in den
-// Hauptthread; beim Anhalten verwirft RemoveQueuedEvents, was noch wartet.
-// Angehaltene Threads warten oft noch auf eine Antwort: Sie bleiben, bis sie
-// fertig sind (Collect) bzw. bis WaitStopped auf sie wartet. Der Manager
-// schließt dazwischen die Verbindung, damit laufende Anfragen sofort
-// zurückkehren. Nebenbei meldet UpdateTarget Konfiguration, Plattform und
-// Defines der IDE an den Server (Atlas.ToolsApi.Build.Target).
-// Nur die Kompositionswurzel legt den Adapter an
-// (Atlas.IDE.Base.Shell.Composition.IdeAdapters).
+﻿/// <summary>Der Server für den Ablauf der Probleme: Sitzung des Plugins, Dokument-Thread und Projekt-Thread.</summary>
+/// <remarks>
+/// Der Server für den Ablauf der Probleme (IAtlasProblemsServer, #398): die
+/// Sitzung des Plugins und zwei Threads.
+///   - Der Dokument-Thread arbeitet die Aufträge an textDocument/diagnostic ab.
+///   - Der Projekt-Thread fragt workspace/diagnostic mit Long-Polling für alle
+///     anderen Projektdateien (#82) und liefert auch ohne neue Befunde den Stand
+///     der Projektprüfung des Servers (#1247).
+/// Antworten kommen über TThread.Queue des jeweiligen Threads in den
+/// Hauptthread; beim Anhalten verwirft RemoveQueuedEvents, was noch wartet.
+/// Angehaltene Threads warten oft noch auf eine Antwort: Sie bleiben, bis sie
+/// fertig sind (Collect) bzw. bis WaitStopped auf sie wartet. Der Manager
+/// schließt dazwischen die Verbindung, damit laufende Anfragen sofort
+/// zurückkehren. Nebenbei meldet UpdateTarget Konfiguration, Plattform und
+/// Defines der IDE an den Server (Atlas.ToolsApi.Build.Target).
+/// Nur die Kompositionswurzel legt den Adapter an
+/// (Atlas.IDE.Base.Shell.Composition.IdeAdapters).</remarks>
+unit Atlas.IDE.Base.Adapters.ProblemsServer;
 
 interface
 
@@ -40,22 +41,28 @@ type
       FBusy: Integer;
       FDeliver: TAtlasProblemsDocumentProc;
       FLog: TAtlasProblemsLogProc;
+      /// <summary>Reicht das Ergebnis AReport des Auftrags APull im Hauptthread an die Ablieferung weiter.</summary>
       procedure Deliver(const APull: TAtlasProblemsPull; const AReport: TLspDiagnosticReport);
+      /// <summary>Schreibt AMessage im Hauptthread ins Protokoll.</summary>
       procedure LogLater(const AMessage: string);
       /// <summary>Befundzahlen des Servers (#2571) nach einer vollständigen Prüfung, wenn der Auftrag sie will; sonst
       /// ohne (Known = False). Eine fehlgeschlagene Anfrage kostet nicht den Bericht.</summary>
       function FactsOf(const AJob: TAtlasProblemsPull; const AReport: TLspDiagnosticReport): TAtlasUnitFacts;
       /// <summary>Wartende Aufträge übernehmen; setzt dabei „in Arbeit“.</summary>
       function TakeJobs: TAtlasProblemsPulls;
+      /// <summary>Setzt den Thread auf untätig: kein Auftrag mehr in Arbeit.</summary>
       procedure SetIdle;
     protected
       procedure Execute; override;
       procedure TerminatedSet; override;
     public
+      /// <summary>Dokument-Thread auf ASession; Ergebnisse gehen an ADeliver, Meldungen an ALog.</summary>
       constructor Create(ASession: TLspSession; const ADeliver: TAtlasProblemsDocumentProc;
         const ALog: TAtlasProblemsLogProc);
       destructor Destroy; override;
+      /// <summary>Reiht die Aufträge APulls ein und weckt den Thread.</summary>
       procedure Add(const APulls: TAtlasProblemsPulls);
+      /// <summary>True, wenn kein Auftrag mehr wartet oder in Arbeit ist.</summary>
       function Idle: Boolean;
     end;
 
@@ -66,7 +73,9 @@ type
       FStop: TEvent;
       FDeliver: TAtlasProblemsWorkspaceProc;
       FLog: TAtlasProblemsLogProc;
+      /// <summary>Reicht die Berichte AReports des Laufs ARun im Hauptthread an die Ablieferung weiter.</summary>
       procedure Deliver(const AReports: TArray<TLspDiagnosticReport>; const ARun: TLspWorkspaceRun);
+      /// <summary>Schreibt AMessage im Hauptthread ins Protokoll.</summary>
       procedure LogLater(const AMessage: string);
       /// <summary>Stände von AReports merken; geändert gelieferte zurück.</summary>
       function Remember(const AReports: TArray<TLspDiagnosticReport>): TArray<TLspDiagnosticReport>;
@@ -76,6 +85,7 @@ type
       procedure Execute; override;
       procedure TerminatedSet; override;
     public
+      /// <summary>Projekt-Thread auf ASession; Ergebnisse gehen an ADeliver, Meldungen an ALog.</summary>
       constructor Create(ASession: TLspSession; const ADeliver: TAtlasProblemsWorkspaceProc;
         const ALog: TAtlasProblemsLogProc);
       destructor Destroy; override;
@@ -105,6 +115,7 @@ type
     // Angehaltene Threads, die noch auf eine Antwort warten; frei, sobald fertig.
     FRetired: TObjectList<TThread>;
     FBuildTarget: TAtlasIdeBuildTarget;
+    /// <summary>Hält den Thread AThread an und gibt ihn frei, sobald er fertig ist.</summary>
     procedure Retire(AThread: TThread);
   public
     /// <summary>ASession liefert die Sitzung des Plugins; Antworten gehen an ADeliverDocument bzw.
@@ -112,21 +123,37 @@ type
     constructor Create(const ASession: TAtlasProblemsSessionFunc; const ADeliverDocument: TAtlasProblemsDocumentProc;
       const ADeliverWorkspace: TAtlasProblemsWorkspaceProc; const ALog: TAtlasProblemsLogProc);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Connect(AStart: Boolean): Integer;
+    /// <inheritdoc/>
     procedure Sync(const AFileName, AText: string);
+    /// <inheritdoc/>
     procedure Close(const AFileName: string);
+    /// <inheritdoc/>
     function SyncedFiles: TArray<string>;
+    /// <inheritdoc/>
     function SyncedText(const AFileName: string; out AText: string): Boolean;
+    /// <inheritdoc/>
     function RefreshCount: Integer;
+    /// <inheritdoc/>
     function ProjectsRemoved: Integer;
+    /// <inheritdoc/>
     procedure PauseProjectCheck(APaused: Boolean);
+    /// <inheritdoc/>
     procedure UpdateTarget;
+    /// <inheritdoc/>
     procedure StartPulls(AWorkspace: Boolean);
+    /// <inheritdoc/>
     procedure StopPulls;
+    /// <inheritdoc/>
     function Pulling: Boolean;
+    /// <inheritdoc/>
     procedure Pull(const APulls: TAtlasProblemsPulls);
+    /// <inheritdoc/>
     function Idle: Boolean;
+    /// <inheritdoc/>
     procedure Collect;
+    /// <inheritdoc/>
     procedure WaitStopped;
   end;
 

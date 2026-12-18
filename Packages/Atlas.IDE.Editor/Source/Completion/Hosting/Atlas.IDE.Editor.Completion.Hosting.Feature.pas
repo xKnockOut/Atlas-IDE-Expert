@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.Feature;
-
-// Vervollständigung einer Editor-Sitzung (#410) für die Editor-Features des Moduls: legt TAtlasEditorCompletion
-// erst beim ersten Gebrauch an und stellt sie als Quelle des CodeInsight-Managers (IAtlasEditorCompletion) und zum
-// Einsetzen von Vorlagen (IAtlasSnippetEditing) bereit. Die Komposition setzt Sitzung, Quellen und Aktionen ein;
-// Release gibt die Liste frei, bevor die Sitzung endet. Nur im Hauptthread.
+﻿/// <summary>Vervollständigung einer Editor-Sitzung: legt die Liste beim ersten Gebrauch an, für CodeInsight und
+/// Vorlagen.</summary>
+/// <remarks>
+/// Vervollständigung einer Editor-Sitzung (#410) für die Editor-Features des Moduls: legt TAtlasEditorCompletion
+/// erst beim ersten Gebrauch an und stellt sie als Quelle des CodeInsight-Managers (IAtlasEditorCompletion) und zum
+/// Einsetzen von Vorlagen (IAtlasSnippetEditing) bereit. Die Komposition setzt Sitzung, Quellen und Aktionen ein;
+/// Release gibt die Liste frei, bevor die Sitzung endet. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.Feature;
 
 interface
 
@@ -35,6 +37,7 @@ type
     Snippets: TAtlasCompletionSnippetLibrary;
   end;
 
+  /// <summary>Vervollständigung einer Editor-Sitzung für CodeInsight-Manager und Vorlagen.</summary>
   TAtlasCompletionFeature = class(TInterfacedObject, IAtlasCompletionFeature, IAtlasEditorCompletion,
     IAtlasSnippetEditing)
   private
@@ -51,15 +54,23 @@ type
     constructor Create(const AParts: TAtlasCompletionFeatureParts; const AOpenSignature: TProc);
     destructor Destroy; override;
     { IAtlasCompletionFeature }
+    /// <inheritdoc/>
     function Visible: Boolean;
+    /// <inheritdoc/>
     procedure Shutdown;
+    /// <inheritdoc/>
     procedure Release;
     { IAtlasEditorCompletion }
+    /// <inheritdoc/>
     function Open(AAutomatic: Boolean): Boolean;
+    /// <inheritdoc/>
     function PlaceholdersActive: Boolean;
+    /// <inheritdoc/>
     function GuardPending: Boolean;
     { IAtlasSnippetEditing }
+    /// <inheritdoc/>
     procedure Insert(const AFileName: string; const ASnippet: TAtlasSnippet);
+    /// <inheritdoc/>
     procedure StartPlaceholders(const AFileName, ABefore: string; AOffset: Integer;
       const AExpansion: TAtlasSnippetExpansion);
   end;

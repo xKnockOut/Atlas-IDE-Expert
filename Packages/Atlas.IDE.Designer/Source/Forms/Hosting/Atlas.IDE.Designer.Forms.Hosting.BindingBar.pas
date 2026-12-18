@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.BindingBar;
-
-// Brotkrumenleiste der Datenbindung (#610), Darstellung: eine Zeile am
-// unteren Rand des Designers mit den Gliedern von TAtlasModelLogic.DataBindings.Trail.
-// - Glied: Symbol der Palette (OnImage, Bildliste Images), Name, bei
-//   Steuerelementen klein das Feld. Die Auswahl ist hervorgehoben, ein Glied
-//   mit Befund rot. Sammelglied „10 Verbraucher“ bzw. „4 TDBEdit“.
-// - Hat eine Stufe mehrere Glieder, trägt das Glied den Schalter „n ▾“; er
-//   (und ein Klick auf ein Sammelglied) klappt die Liste der Stufe nach oben
-//   auf. Klick auf ein Glied oder einen Eintrag meldet OnSelect mit der
-//   Kennung „Modul.Name“.
-// - Rechts: Hinweis zum Befund der Auswahl (rot) und die Zahl der Glieder.
-//   Passt der Weg nicht in die Zeile, fallen vorne Glieder weg („…“).
-// Höhe, Farben, Hervorhebung und Klick beim Loslassen kommen vom Vorfahr
-// TAtlasEditorBar. Reine VCL; was ein Klick tut, entscheidet
-// Atlas.IDE.Designer.Forms.Hosting.DataBindings.
+﻿/// <summary>Brotkrumenleiste der Datenbindung, Darstellung: eine Zeile am unteren Rand des Designers.</summary>
+/// <remarks>
+/// Brotkrumenleiste der Datenbindung (#610), Darstellung: eine Zeile am
+/// unteren Rand des Designers mit den Gliedern von TAtlasModelLogic.DataBindings.Trail.
+/// - Glied: Symbol der Palette (OnImage, Bildliste Images), Name, bei
+///   Steuerelementen klein das Feld. Die Auswahl ist hervorgehoben, ein Glied
+///   mit Befund rot. Sammelglied „10 Verbraucher“ bzw. „4 TDBEdit“.
+/// - Hat eine Stufe mehrere Glieder, trägt das Glied den Schalter „n ▾“; er
+///   (und ein Klick auf ein Sammelglied) klappt die Liste der Stufe nach oben
+///   auf. Klick auf ein Glied oder einen Eintrag meldet OnSelect mit der
+///   Kennung „Modul.Name“.
+/// - Rechts: Hinweis zum Befund der Auswahl (rot) und die Zahl der Glieder.
+///   Passt der Weg nicht in die Zeile, fallen vorne Glieder weg („…“).
+/// Höhe, Farben, Hervorhebung und Klick beim Loslassen kommen vom Vorfahr
+/// TAtlasEditorBar. Reine VCL; was ein Klick tut, entscheidet
+/// Atlas.IDE.Designer.Forms.Hosting.DataBindings.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.BindingBar;
 
 interface
 
@@ -43,17 +44,29 @@ type
     FOnSelect: TProc<string>;
     FMenu: TPopupMenu;
     FMenuIds: TArray<string>;
+    /// <summary>Schreibzugriff auf Images.</summary>
     procedure SetImages(AValue: TCustomImageList);
+    /// <summary>Berechnet die Lage der Glieder.</summary>
     procedure Layout;
+    /// <summary>Breite des Pfeils für die Liste eines Glieds mit mehreren Mitgliedern; 0 ohne.</summary>
     function DropWidth(const ACrumb: TAtlasBindingCrumb): Integer;
+    /// <summary>Breite des Glieds ACrumb.</summary>
     function CrumbWidth(const ACrumb: TAtlasBindingCrumb): Integer;
+    /// <summary>Platz für die Glieder neben dem Text rechts.</summary>
     function FreeWidth: Integer;
+    /// <summary>Zeichnet den Hintergrund des Glieds AIndex; Ergebnis: Schriftfarbe.</summary>
     function DrawBack(AIndex: Integer): TColor;
+    /// <summary>Text des Glieds ACrumb.</summary>
     function CrumbText(const ACrumb: TAtlasBindingCrumb): string;
+    /// <summary>Text rechts (Befund oder „keine Auswahl“); AHint: Hinweis dazu.</summary>
     function RightText(out AHint: string): string;
+    /// <summary>Bild der Klasse AClassName in der Liste; -1 ohne.</summary>
     function ImageOf(const AClassName: string): Integer;
+    /// <summary>Zeichnet das Glied AIndex.</summary>
     procedure DrawCrumb(AIndex: Integer);
+    /// <summary>Öffnet die Liste der Mitglieder des Glieds AIndex.</summary>
     procedure OpenList(AIndex: Integer);
+    /// <summary>Wahl in der Liste: meldet das Mitglied.</summary>
     procedure MenuClick(Sender: TObject);
   protected
     class function BaseHeight: Integer; override;
@@ -65,11 +78,13 @@ type
     procedure Notification(AComponent: TComponent; Operation: TOperation); override;
   public
     constructor Create(AOwner: TComponent); override;
+    /// <summary>Übernimmt die Farben AColors.</summary>
     procedure ApplyColors(const AColors: TAtlasColors);
     /// <summary>Glieder zeigen; AHasSelection False = keine Komponente gewählt.</summary>
     procedure ShowTrail(const ATrail: TAtlasBindingTrail; AHasSelection: Boolean);
     /// <summary>Text des Befunds eines Glieds; leer ohne.</summary>
     class function FindingText(const ANode: TAtlasBindingNode): string; static;
+    /// <summary>Bilder der Klassen.</summary>
     property Images: TCustomImageList read FImages write SetImages;
     /// <summary>Index des Symbols zur Klasse in Images; -1 = keins.</summary>
     property OnImage: TFunc<string, Integer> read FOnImage write FOnImage;

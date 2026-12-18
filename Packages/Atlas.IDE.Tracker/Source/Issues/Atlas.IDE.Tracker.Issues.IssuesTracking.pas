@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssuesTracking;
-
-// Arbeit am aktuellen Issue für „Meine Issues“ (aus
-// Atlas.IDE.Tracker.Issues.IssuesServices gelöst): Tracker nachführen (#1266),
-// Zeiterfassung (#1267), Zustand im Statusfeld (#2124) und „Prüfen“ (#2126).
-// Legt sie an, verbindet die Zeit mit Statusfeld und Beenden-Dialog (#2123),
-// stellt Uhr und Statusfeld auf das aktuelle Issue und hält sie in der
-// richtigen Reihenfolge an.
+﻿/// <summary>Arbeit am aktuellen Issue: Tracker nachführen, Zeiterfassung, Zustand im Statusfeld und „Prüfen“.</summary>
+/// <remarks>
+/// Arbeit am aktuellen Issue für „Meine Issues“ (aus
+/// Atlas.IDE.Tracker.Issues.IssuesServices gelöst): Tracker nachführen (#1266),
+/// Zeiterfassung (#1267), Zustand im Statusfeld (#2124) und „Prüfen“ (#2126).
+/// Legt sie an, verbindet die Zeit mit Statusfeld und Beenden-Dialog (#2123),
+/// stellt Uhr und Statusfeld auf das aktuelle Issue und hält sie in der
+/// richtigen Reihenfolge an.</remarks>
+unit Atlas.IDE.Tracker.Issues.IssuesTracking;
 
 interface
 
@@ -27,8 +28,10 @@ type
     FTimeRef: IInterface;
     FReview: TAtlasIdeIssueReview;
     FReviewRef: IInterface;
+    /// <summary>Zeiterfassung und Zustand im Statusfeld mit den Haken AHooks anlegen.</summary>
     procedure CreateTime(const AHooks: TAtlasIdeIssueStateHooks);
   public
+    /// <summary>Über den Kontext AContext.</summary>
     constructor Create(AContext: TAtlasIdeIssuesContext);
     /// <summary>Stop und Release, falls noch nicht geschehen.</summary>
     destructor Destroy; override;
@@ -39,6 +42,7 @@ type
     procedure Stop;
     /// <summary>Tracker nachführen freigeben; erst nach den Ansichten, die ihn nutzen.</summary>
     procedure Release;
+    /// <summary>Issue der Zeiterfassung zu AKey im Projekt AProject.</summary>
     function TimeIssueOf(const AProject, AKey: string): TAtlasTimeIssue;
     /// <summary>Uhr der Zeiterfassung und Statusfeld auf das aktuelle Issue AKey von AProject stellen ('' = keins);
     /// AState ist sein Zustand aus „Meine Issues“ ('' unbekannt).</summary>

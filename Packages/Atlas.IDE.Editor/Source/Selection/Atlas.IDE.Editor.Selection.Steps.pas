@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Editor.Selection.Steps;
-
-// Auswahl erweitern und verkleinern (#399), Teil ohne Open Tools API. Der
-// Server liefert zu einer Position die Kette der umgebenden Bereiche
-// (textDocument/selectionRange, innen zuerst: Bezeichner, Ausdruck,
-// Anweisung, Block, Routine, … Datei).
-// - Erweitern wählt den kleinsten Bereich, der die Auswahl echt enthält.
-// - Verkleinern wählt den größten Bereich, der echt in der Auswahl liegt;
-//   gibt es keinen, bleibt eine leere Auswahl an ihrem Anfang.
-// Die Kette wird am Anker geholt (der Cursor beim ersten Erweitern), solange
-// die Auswahl ihn enthält; so führt Verkleinern zum Ausgangspunkt zurück.
-// Markierung suchen (F3 bzw. Umschalt+F3 mit einzeiliger Markierung): nächstes
-// bzw. vorheriges Vorkommen ohne Beachtung der Groß-/Kleinschreibung, am
-// Dateiende bzw. -anfang geht es von der anderen Seite weiter.
+﻿/// <summary>Auswahl erweitern und verkleinern: Schritte aus der Kette der umgebenden Bereiche des Servers.</summary>
+/// <remarks>
+/// Auswahl erweitern und verkleinern (#399), Teil ohne Open Tools API. Der
+/// Server liefert zu einer Position die Kette der umgebenden Bereiche
+/// (textDocument/selectionRange, innen zuerst: Bezeichner, Ausdruck,
+/// Anweisung, Block, Routine, … Datei).
+/// - Erweitern wählt den kleinsten Bereich, der die Auswahl echt enthält.
+/// - Verkleinern wählt den größten Bereich, der echt in der Auswahl liegt;
+///   gibt es keinen, bleibt eine leere Auswahl an ihrem Anfang.
+/// Die Kette wird am Anker geholt (der Cursor beim ersten Erweitern), solange
+/// die Auswahl ihn enthält; so führt Verkleinern zum Ausgangspunkt zurück.
+/// Markierung suchen (F3 bzw. Umschalt+F3 mit einzeiliger Markierung): nächstes
+/// bzw. vorheriges Vorkommen ohne Beachtung der Groß-/Kleinschreibung, am
+/// Dateiende bzw. -anfang geht es von der anderen Seite weiter.</remarks>
+unit Atlas.IDE.Editor.Selection.Steps;
 
 interface
 

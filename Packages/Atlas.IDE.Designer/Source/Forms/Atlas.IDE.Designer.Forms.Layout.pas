@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Designer.Forms.Layout;
-
-// Layout eines Formulars bei einer anderen Größe (#606, Probegröße), ohne VCL
-// und Windows: rechnet nach den Regeln der VCL, wo die Steuerelemente landen,
-// wenn der Client des Formulars eine andere Größe bekommt. Die echten
-// Komponenten im Designer werden nicht angefasst.
-// - Knoten in Elternreihenfolge (Eltern vor Kindern), Lagen im Client des
-//   Parents, Werte in Pixeln der DFM.
-// - Align: erst alTop (nach Top), dann alBottom (von unten nach oben), alLeft
-//   (nach Left), alRight (von rechts), zuletzt alClient im Rest; mit
-//   AlignWithMargins zählen die Margins mit, der Rest ist Client minus
-//   Padding.
-// - Anchors ohne Align: akLeft+akRight dehnt, nur akRight verschiebt, keiner
-//   von beiden verschiebt um die halbe Änderung (Mitte bleibt); senkrecht
-//   ebenso. Bezug ist die Änderung des Clients des Parents.
-// - Constraints (Min/Max) begrenzen Breite und Höhe, auch des Formulars.
-// - Befunde: zu klein (Breite oder Höhe ≤ 0), ragt aus dem Client des Parents
-//   (mit Betrag), überlappt ein Geschwister, das vorher frei war, zwei alClient
-//   im selben Parent, Anchors auf allen Seiten bei Align.
+﻿/// <summary>Layout eines Formulars bei einer anderen Größe (Probegröße), ohne VCL und Windows.</summary>
+/// <remarks>
+/// Layout eines Formulars bei einer anderen Größe (#606, Probegröße), ohne VCL
+/// und Windows: rechnet nach den Regeln der VCL, wo die Steuerelemente landen,
+/// wenn der Client des Formulars eine andere Größe bekommt. Die echten
+/// Komponenten im Designer werden nicht angefasst.
+/// - Knoten in Elternreihenfolge (Eltern vor Kindern), Lagen im Client des
+///   Parents, Werte in Pixeln der DFM.
+/// - Align: erst alTop (nach Top), dann alBottom (von unten nach oben), alLeft
+///   (nach Left), alRight (von rechts), zuletzt alClient im Rest; mit
+///   AlignWithMargins zählen die Margins mit, der Rest ist Client minus
+///   Padding.
+/// - Anchors ohne Align: akLeft+akRight dehnt, nur akRight verschiebt, keiner
+///   von beiden verschiebt um die halbe Änderung (Mitte bleibt); senkrecht
+///   ebenso. Bezug ist die Änderung des Clients des Parents.
+/// - Constraints (Min/Max) begrenzen Breite und Höhe, auch des Formulars.
+/// - Befunde: zu klein (Breite oder Höhe ≤ 0), ragt aus dem Client des Parents
+///   (mit Betrag), überlappt ein Geschwister, das vorher frei war, zwei alClient
+///   im selben Parent, Anchors auf allen Seiten bei Align.</remarks>
+unit Atlas.IDE.Designer.Forms.Layout;
 
 interface
 
@@ -49,12 +50,17 @@ type
   /// <summary>IAtlasFormLayout über die Klassenmethoden von TAtlasFormLayout (für das Hosting).</summary>
   TAtlasFormLayoutService = class(TInterfacedObject, IAtlasFormLayout)
   public
+    /// <inheritdoc/>
     function Arrange(const ANodes: TArray<TAtlasLayoutNode>; const AOldClient, ANewClient: TSize): TArray<TRect>;
+    /// <inheritdoc/>
     function Problems(const ANodes: TArray<TAtlasLayoutNode>; const ANew: TArray<TRect>;
       const ANewClient: TSize): TArray<TAtlasLayoutFinding>;
+    /// <inheritdoc/>
     function Constrain(const AClient: TSize; AMinWidth, AMinHeight, AMaxWidth, AMaxHeight: Integer): TSize;
+    /// <inheritdoc/>
     function InForm(const ANodes: TArray<TAtlasLayoutNode>; const ABounds: TArray<TRect>;
       AIndex: Integer): TRect;
+    /// <inheritdoc/>
     function ParseSizes(const AText: string): TArray<TSize>;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Editor.MultiCursor.Hosting.Texts;
-
-// Texte von „Mehrere Einfügemarken“ im Editor (#3093) und der Leiste „Fortlaufende Werte“ (#2559) auf Deutsch und
-// Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.
+﻿/// <summary>Texte von „Mehrere Einfügemarken“ und der Leiste „Fortlaufende Werte“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte von „Mehrere Einfügemarken“ im Editor (#3093) und der Leiste „Fortlaufende Werte“ (#2559) auf Deutsch und
+/// Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu.</remarks>
+unit Atlas.IDE.Editor.MultiCursor.Hosting.Texts;
 
 interface
 
@@ -16,6 +17,7 @@ type
 
   TAtlasMultiCursorUiTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasMultiCursorUiTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMultiCursorUiTextId; const AArgs: array of const): string; static;

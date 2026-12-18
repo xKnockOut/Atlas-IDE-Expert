@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.FormGrid;
-
-// Label-Feld-Paare als Formularraster anordnen (#731), ohne VCL und Windows.
-// - Paare: Partner aus FocusControl (#729), sonst das nächste Feld rechts
-//   daneben (senkrecht überlappend) bzw. darunter (waagerecht überlappend).
-// - Einträge: Felder zeilenweise nach der alten Lage (ähnliche Oberkante,
-//   ± halbe Höhe), in der Zeile von links nach rechts. Ein Feld mit Label
-//   beginnt einen Eintrag; Felder ohne Label hängen am Eintrag links von
-//   ihnen („PLZ / Ort“), sonst stehen sie allein in der Feldspalte. Labels
-//   ohne Feld zählen wie Felder.
-// - Raster ab der linken oberen Ecke der Auswahl: Labelspalte so breit wie
-//   das breiteste Label plus ALabelGap, Labels links- oder rechtsbündig oder
-//   über dem Feld; Felder oben in der Zeile, Labels auf deren Grundlinie,
-//   bei mehrzeiligen Feldern oben bündig. Zeilenabstand ARowGap; mit
-//   TwoPerRow zwei Einträge je Zeile. EqualWidth macht einzelne Felder so
-//   breit wie das breiteste.
-// - TabOrder: Felder in der neuen Lesereihenfolge.
+﻿/// <summary>Label-Feld-Paare als Formularraster anordnen, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Label-Feld-Paare als Formularraster anordnen (#731), ohne VCL und Windows.
+/// - Paare: Partner aus FocusControl (#729), sonst das nächste Feld rechts
+///   daneben (senkrecht überlappend) bzw. darunter (waagerecht überlappend).
+/// - Einträge: Felder zeilenweise nach der alten Lage (ähnliche Oberkante,
+///   ± halbe Höhe), in der Zeile von links nach rechts. Ein Feld mit Label
+///   beginnt einen Eintrag; Felder ohne Label hängen am Eintrag links von
+///   ihnen („PLZ / Ort“), sonst stehen sie allein in der Feldspalte. Labels
+///   ohne Feld zählen wie Felder.
+/// - Raster ab der linken oberen Ecke der Auswahl: Labelspalte so breit wie
+///   das breiteste Label plus ALabelGap, Labels links- oder rechtsbündig oder
+///   über dem Feld; Felder oben in der Zeile, Labels auf deren Grundlinie,
+///   bei mehrzeiligen Feldern oben bündig. Zeilenabstand ARowGap; mit
+///   TwoPerRow zwei Einträge je Zeile. EqualWidth macht einzelne Felder so
+///   breit wie das breiteste.
+/// - TabOrder: Felder in der neuen Lesereihenfolge.</remarks>
+unit Atlas.IDE.Designer.Forms.FormGrid;
 
 interface
 
@@ -37,6 +38,7 @@ type
     class function Partners(const AItems: TArray<TAtlasGridItem>): TArray<Integer>; static;
     /// <summary>Einträge in alter Lesereihenfolge.</summary>
     class function Entries(const AItems: TArray<TAtlasGridItem>): TArray<TAtlasGridEntry>; static;
+    /// <summary>Neue Lage der Steuerelemente AItems als Raster aus Label-Feld-Einträgen.</summary>
     class function Arrange(const AItems: TArray<TAtlasGridItem>;
       const AOptions: TAtlasGridOptions): TAtlasGridResult; static;
   end;
@@ -44,6 +46,7 @@ type
   /// <summary>IAtlasFormGrid über die Klassenmethoden von TAtlasFormGrid (für das Hosting).</summary>
   TAtlasFormGridService = class(TInterfacedObject, IAtlasFormGrid)
   public
+    /// <inheritdoc/>
     function Arrange(const AItems: TArray<TAtlasGridItem>;
       const AOptions: TAtlasGridOptions): TAtlasGridResult;
   end;

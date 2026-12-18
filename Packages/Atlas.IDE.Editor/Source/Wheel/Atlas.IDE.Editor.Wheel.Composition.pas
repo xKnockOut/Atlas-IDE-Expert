@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Wheel.Composition;
-
-// Setzt das Feature „Mausrad im Editor“ (#3412) zusammen: Install meldet das Hosting mit den Rechnungen aus den
-// Providers an, Uninstall meldet es ab. Aufgerufen von der Shell des Moduls.
+﻿/// <summary>Setzt das Feature „Mausrad im Editor“ zusammen und meldet es an und ab.</summary>
+/// <remarks>
+/// Setzt das Feature „Mausrad im Editor“ (#3412) zusammen: Install meldet das Hosting mit den Rechnungen aus den
+/// Providers an, Uninstall meldet es ab. Aufgerufen von der Shell des Moduls.</remarks>
+unit Atlas.IDE.Editor.Wheel.Composition;
 
 interface
 

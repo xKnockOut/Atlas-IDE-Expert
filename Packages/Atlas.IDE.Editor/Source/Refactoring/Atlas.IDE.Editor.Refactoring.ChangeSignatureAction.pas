@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Editor.Refactoring.ChangeSignatureAction;
-
-// Code-Aktion „Signatur ändern …“ (#100): Der Server bietet sie als
-// Client-Befehl atlas.changeSignature mit URI und Position an. Atlas schickt
-// die offenen Puffer, holt die heutige Signatur
-// (atlas.server.changeSignature.prepare), zeigt den Dialog als Eingabemaske,
-// holt mit der neuen Liste das WorkspaceEdit (atlas.server.changeSignature),
-// zeigt die Vorschau wie beim Umbenennen mit den Warnungen des Servers und
-// übernimmt erst nach Bestätigung. Abbrüche (gebundener Bibliothekshandler,
-// im Rumpf benutzter Parameter, Kollision) meldet der Server als Fehler.
-// Abschaltbar über refactoring.changeSignature: Dann bietet der Server die
-// Aktion nicht an. Nur im Hauptthread.
+﻿/// <summary>Code-Aktion „Signatur ändern …“: Signatur holen, Dialog zeigen und die Änderung übernehmen.</summary>
+/// <remarks>
+/// Code-Aktion „Signatur ändern …“ (#100): Der Server bietet sie als
+/// Client-Befehl atlas.changeSignature mit URI und Position an. Atlas schickt
+/// die offenen Puffer, holt die heutige Signatur
+/// (atlas.server.changeSignature.prepare), zeigt den Dialog als Eingabemaske,
+/// holt mit der neuen Liste das WorkspaceEdit (atlas.server.changeSignature),
+/// zeigt die Vorschau wie beim Umbenennen mit den Warnungen des Servers und
+/// übernimmt erst nach Bestätigung. Abbrüche (gebundener Bibliothekshandler,
+/// im Rumpf benutzter Parameter, Kollision) meldet der Server als Fehler.
+/// Abschaltbar über refactoring.changeSignature: Dann bietet der Server die
+/// Aktion nicht an. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Refactoring.ChangeSignatureAction;
 
 interface
 

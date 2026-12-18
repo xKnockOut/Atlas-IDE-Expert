@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Handles;
-
-// Griffe über dem Designer (#734 Abstandsgriffe, #737 gemeinsame
-// Größengriffe): durchsichtiges Fenster über dem Elternelement wie die
-// Tab-Reihenfolge (TAtlasTabOrderOverlay), gehört dem Hauptfenster der IDE
-// und nimmt nie den Fokus. Durchsichtig über eine Schlüsselfarbe: Klicks
-// neben die Griffe gehen an den Designer.
-// - Griffe: Pillen mit Text (Akzentfarbe, abweichende gedämpft) oder kleine
-//   Quadrate; je Griff ein Mauszeiger.
-// - Rahmen: rot (ragt heraus) oder gestrichelt (übersprungen).
-// - Beschriftung: ein Text an einem Punkt (etwa „180 → 260 px (3×)“).
-// Ziehen: Druck auf einen Griff fängt die Maus; OnDrag meldet den Versatz
-// zum Druckpunkt in Bildschirmpixeln, OnUp das Ende. Doppelklick meldet
-// OnDoubleClick. Lage und Inhalt setzt die IDE-Schicht.
+﻿/// <summary>Griffe über dem Designer: durchsichtiges Fenster über dem Elternelement.</summary>
+/// <remarks>
+/// Griffe über dem Designer (#734 Abstandsgriffe, #737 gemeinsame
+/// Größengriffe): durchsichtiges Fenster über dem Elternelement wie die
+/// Tab-Reihenfolge (TAtlasTabOrderOverlay), gehört dem Hauptfenster der IDE
+/// und nimmt nie den Fokus. Durchsichtig über eine Schlüsselfarbe: Klicks
+/// neben die Griffe gehen an den Designer.
+/// - Griffe: Pillen mit Text (Akzentfarbe, abweichende gedämpft) oder kleine
+///   Quadrate; je Griff ein Mauszeiger.
+/// - Rahmen: rot (ragt heraus) oder gestrichelt (übersprungen).
+/// - Beschriftung: ein Text an einem Punkt (etwa „180 → 260 px (3×)“).
+/// Ziehen: Druck auf einen Griff fängt die Maus; OnDrag meldet den Versatz
+/// zum Druckpunkt in Bildschirmpixeln, OnUp das Ende. Doppelklick meldet
+/// OnDoubleClick. Lage und Inhalt setzt die IDE-Schicht.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Handles;
 
 interface
 
@@ -44,6 +45,7 @@ type
     Cursor: TCursor;
     /// <summary>Frei für den Aufrufer.</summary>
     Tag: Integer;
+    /// <summary>Griff mit Lage ABounds, Art AKind und Text AText.</summary>
     class function Create(const ABounds: TRect; AKind: TAtlasHandleKind; const AText: string;
       ACursor: TCursor; ATag: Integer): TAtlasHandle; static;
   end;
@@ -51,6 +53,7 @@ type
   TAtlasHandleFrame = record
     Bounds: TRect;
     Kind: TAtlasHandleFrameKind;
+    /// <summary>Rahmen mit Lage ABounds der Art AKind.</summary>
     class function Create(const ABounds: TRect; AKind: TAtlasHandleFrameKind): TAtlasHandleFrame; static;
   end;
 
@@ -67,11 +70,16 @@ type
     FOnDrag: TProc<TPoint, TShiftState>;
     FOnUp: TProc<TShiftState>;
     FOnDoubleClick: TProc<Integer, TShiftState>;
+    /// <summary>Gleicht der Inhalt den Griffen AHandles, Rahmen AFrames und der Beschriftung?</summary>
     function SameContent(const AHandles: TArray<TAtlasHandle>; const AFrames: TArray<TAtlasHandleFrame>;
       const ALabel: string): Boolean;
+    /// <summary>Zeichnet die Rahmen.</summary>
     procedure PaintFrames;
+    /// <summary>Zeichnet den Griff AHandle.</summary>
     procedure PaintHandle(const AHandle: TAtlasHandle);
+    /// <summary>Zeichnet die Beschriftung.</summary>
     procedure PaintLabel;
+    /// <summary>Maus verloren: Ziehen abbrechen.</summary>
     procedure WMCaptureChanged(var Message: TMessage); message WM_CAPTURECHANGED;
   protected
     procedure Paint; override;
@@ -88,18 +96,25 @@ type
     function HandleAt(AX, AY: Integer): Integer;
     /// <summary>Über AScreen zeigen, ohne den Fokus zu nehmen.</summary>
     procedure ShowAt(const AScreen: TRect);
+    /// <summary>Blendet die Griffe aus.</summary>
     procedure HideHandles;
     /// <summary>Ziehen beenden ohne OnUp (Abbruch von außen).</summary>
     procedure CancelDrag;
+    /// <summary>Wird gerade ein Griff gezogen?</summary>
     function Dragging: Boolean;
+    /// <summary>Gezeigte Griffe.</summary>
     property Handles: TArray<TAtlasHandle> read FHandles;
+    /// <summary>Gezeigte Rahmen.</summary>
     property Frames: TArray<TAtlasHandleFrame> read FFrames;
+    /// <summary>Sind die Griffe zu sehen?</summary>
     property Shown: Boolean read FShown;
     /// <summary>Druck auf Griff (Index) zu Beginn des Ziehens.</summary>
     property OnDown: TProc<Integer, TShiftState> read FOnDown write FOnDown;
     /// <summary>Versatz zum Druckpunkt (Bildschirmpixel) beim Ziehen.</summary>
     property OnDrag: TProc<TPoint, TShiftState> read FOnDrag write FOnDrag;
+    /// <summary>Maus über einem Griff losgelassen.</summary>
     property OnUp: TProc<TShiftState> read FOnUp write FOnUp;
+    /// <summary>Doppelklick auf einen Griff.</summary>
     property OnDoubleClick: TProc<Integer, TShiftState> read FOnDoubleClick write FOnDoubleClick;
   end;
 

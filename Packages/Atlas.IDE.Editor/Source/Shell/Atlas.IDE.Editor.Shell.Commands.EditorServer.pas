@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Editor.Shell.Commands.EditorServer;
-
-// Editorbefehle mit Anfrage an den Server (#399), Vorfahr von
-// TAtlasIdeEditorCommands (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort):
-// qualifizierter Name (#128), Formatieren (#43), Unit ⇄ Testunit (#189) und die
-// Schnellbefehle mit „/“ samt ///-Gerüsten (#293, #88).
-// Die Schnellbefehle fragen im Hintergrund (TAtlasBackgroundRequest), die IDE wartet nicht auf
-// onTypeFormatting. Die Antwort gilt nur für den unveränderten Text
-// (TAtlasSlashTrigger.StillValid). Verfällt sie, weil sich der Text geändert hat, fragt Atlas mit dem neuen Stand
-// erneut; ein Auslöser während einer laufenden Anfrage wird nachgeholt. Kommt keine Antwort (Zeitlimit, Fehler),
-// steht ein Hinweis im Meldungsfenster, und Enter an derselben Stelle löst wieder aus. Vorher verschwand der Befehl
-// in allen drei Fällen still. Jeder Befehl schreibt seine Zeiten ins Protokoll
-// (TAtlasSlashTrigger.TimingText).
-// Das Zeitlimit stammt aus der Zeit, als der Hauptthread auf die Antwort wartete (3 s). Seit der Anfrage im
-// Hintergrund hält es niemanden mehr auf, verwarf aber in großen Units Antworten, die kurz danach gekommen wären:
-// Der Befehl wirkte dann gar nicht, und die nächste Anfrage begann von vorn. Jetzt gilt das Zeitlimit des Servers.
-// Ebenso Unit ⇄ Testunit: Ein Klick auf die Code Lens hielt die IDE 9 s an,
-// solange atlas.server.testUnit lief; jetzt öffnet die Antwort das Ziel.
+﻿/// <summary>Editorbefehle mit Anfrage an den Server: qualifizierter Name, Formatieren, Unit ⇄ Testunit,
+/// Schnellbefehle.</summary>
+/// <remarks>
+/// Editorbefehle mit Anfrage an den Server (#399), Vorfahr von
+/// TAtlasIdeEditorCommands (Atlas.IDE.Editor.Shell.Commands.Editor, Beschreibung dort):
+/// qualifizierter Name (#128), Formatieren (#43), Unit ⇄ Testunit (#189) und die
+/// Schnellbefehle mit „/“ samt ///-Gerüsten (#293, #88).
+/// Die Schnellbefehle fragen im Hintergrund (TAtlasBackgroundRequest), die IDE wartet nicht auf
+/// onTypeFormatting. Die Antwort gilt nur für den unveränderten Text
+/// (TAtlasSlashTrigger.StillValid). Verfällt sie, weil sich der Text geändert hat, fragt Atlas mit dem neuen Stand
+/// erneut; ein Auslöser während einer laufenden Anfrage wird nachgeholt. Kommt keine Antwort (Zeitlimit, Fehler),
+/// steht ein Hinweis im Meldungsfenster, und Enter an derselben Stelle löst wieder aus. Vorher verschwand der Befehl
+/// in allen drei Fällen still. Jeder Befehl schreibt seine Zeiten ins Protokoll
+/// (TAtlasSlashTrigger.TimingText).
+/// Das Zeitlimit stammt aus der Zeit, als der Hauptthread auf die Antwort wartete (3 s). Seit der Anfrage im
+/// Hintergrund hält es niemanden mehr auf, verwarf aber in großen Units Antworten, die kurz danach gekommen wären:
+/// Der Befehl wirkte dann gar nicht, und die nächste Anfrage begann von vorn. Jetzt gilt das Zeitlimit des Servers.
+/// Ebenso Unit ⇄ Testunit: Ein Klick auf die Code Lens hielt die IDE 9 s an,
+/// solange atlas.server.testUnit lief; jetzt öffnet die Antwort das Ziel.</remarks>
+unit Atlas.IDE.Editor.Shell.Commands.EditorServer;
 
 interface
 
@@ -79,6 +81,8 @@ type
     class procedure PlaceDocComment(const AView: IOTAEditView; const ABefore: string;
       const AEdit: TLspTextEdit); static;
   public
+    /// <summary>Qualifizierten Namen am Cursor in die Zwischenablage kopieren und melden, mit Parametern, wenn
+    /// AWithParameters.</summary>
     class procedure CopyQualifiedName(AWithParameters: Boolean); static;
     /// <summary>Qualifizierter Name am Cursor der oberen Datei (ohne Parameter); False mit Meldung ohne Server,
     /// Editor oder Symbol.</summary>

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Editor.LinkedEditing.Contract;
-
-// Vertrag von „Bezeichner live mitziehen“ (#658): Vorkommen, Konflikte, Tasten und die Sitzung, wie sie der
-// Editorteil (Atlas.IDE.Editor.LinkedEditing.Hosting.Editor, .Hosting.Query) braucht. Gerechnet wird in
-// Atlas.IDE.Editor.LinkedEditing.Ranges, .Keys und .Session; Atlas.IDE.Editor.LinkedEditing.Providers.Rules stellt
-// das als IAtlasLinkedEditingRules bereit.
+﻿/// <summary>Vertrag von „Bezeichner live mitziehen“: Vorkommen, Konflikte, Tasten, Sitzung und Rechnungen.</summary>
+/// <remarks>
+/// Vertrag von „Bezeichner live mitziehen“ (#658): Vorkommen, Konflikte, Tasten und die Sitzung, wie sie der
+/// Editorteil (Atlas.IDE.Editor.LinkedEditing.Hosting.Editor, .Hosting.Query) braucht. Gerechnet wird in
+/// Atlas.IDE.Editor.LinkedEditing.Ranges, .Keys und .Session; Atlas.IDE.Editor.LinkedEditing.Providers.Rules stellt
+/// das als IAtlasLinkedEditingRules bereit.</remarks>
+unit Atlas.IDE.Editor.LinkedEditing.Contract;
 
 interface
 
@@ -24,7 +25,9 @@ type
     Line: Integer;
     Character: Integer;
     Length: Integer;
+    /// <summary>Vorkommen in Zeile ALine ab Zeichen ACharacter mit Länge ALength.</summary>
     class function Create(ALine, ACharacter, ALength: Integer): TAtlasLinkedRange; static;
+    /// <summary>Zeichen hinter dem Vorkommen (exklusiv).</summary>
     function EndCharacter: Integer;
     /// <summary>(ALine, ACharacter) im Bereich, beide Ränder eingeschlossen.</summary>
     function Contains(ALine, ACharacter: Integer): Boolean;
@@ -71,6 +74,7 @@ type
     ['{1BAEBFD2-A4DC-4DC7-A1AC-281F03797A07}']
     /// <summary>Läuft eine Sitzung?</summary>
     function Active: Boolean;
+    /// <summary>Datei der Sitzung; '' ohne.</summary>
     function FileName: string;
     /// <summary>Bereich des bearbeiteten Vorkommens.</summary>
     function PrimaryRange: TAtlasLinkedRange;
@@ -78,6 +82,7 @@ type
     function PrimaryName: string;
     /// <summary>Zeilen des bekannten Stands.</summary>
     function Lines: TArray<string>;
+    /// <summary>Vorkommen im bekannten Stand.</summary>
     function Ranges: TAtlasLinkedRanges;
     /// <summary>Beginnt eine Sitzung in AFileName mit Text AText; False, wenn die Vorkommen nicht passen.</summary>
     function Start(const ASurface: IAtlasEditSurface; const AFileName, AText: string;
@@ -90,8 +95,11 @@ type
     procedure BufferChanged;
     /// <summary>Alten Namen wiederherstellen.</summary>
     procedure Restore;
+    /// <summary>Beendet die Sitzung und meldet das Ende.</summary>
     procedure Finish;
+    /// <summary>Konflikt des neuen Namens; None ohne.</summary>
     function Problem: TAtlasLinkedProblem;
+    /// <summary>Beschreibung des Namens, mit dem der neue zusammenstößt; '' ohne.</summary>
     function Detail: string;
     /// <summary>Schreibt die Sitzung gerade selbst?</summary>
     function Writing: Boolean;

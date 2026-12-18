@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout;
-
-// Ablage des Inhalts im Bildlauf des Fensters „Atlas-Issue“ (#1264): Teile stehen untereinander in der Reihenfolge,
-// in der sie angelegt werden, in einer Ablagefläche (TAtlasIssueStack) im Bildlauf oder in einer Karte (Kopf,
-// Kommentar). Die Fläche legt selbst ab statt über alTop, damit nichts überlappt, wenn Teile ihre Höhe erst beim
-// Ausrichten aus der Breite rechnen (Fenstergröße, DPI). Grundbausteine:
-// Abschnittsüberschrift mit Linie, umbrechender Text, gedämpfte Zeile, Verweis in Akzentfarbe, Liste und Knopf.
-// Klicks gehen an AOnClick, der Tag ist cAtlasIssuePartTag + Ord(TAtlasIssuePart). Clear gibt alles wieder frei.
-// Welche Abschnitte ein Issue hat, baut Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections.
+﻿/// <summary>Ablage des Inhalts im Bildlauf des Fensters „Atlas-Issue“: Teile untereinander, in einer Fläche oder
+/// Karte.</summary>
+/// <remarks>
+/// Ablage des Inhalts im Bildlauf des Fensters „Atlas-Issue“ (#1264): Teile stehen untereinander in der Reihenfolge,
+/// in der sie angelegt werden, in einer Ablagefläche (TAtlasIssueStack) im Bildlauf oder in einer Karte (Kopf,
+/// Kommentar). Die Fläche legt selbst ab statt über alTop, damit nichts überlappt, wenn Teile ihre Höhe erst beim
+/// Ausrichten aus der Breite rechnen (Fenstergröße, DPI). Grundbausteine:
+/// Abschnittsüberschrift mit Linie, umbrechender Text, gedämpfte Zeile, Verweis in Akzentfarbe, Liste und Knopf.
+/// Klicks gehen an AOnClick, der Tag ist cAtlasIssuePartTag + Ord(TAtlasIssuePart). Clear gibt alles wieder frei.
+/// Welche Abschnitte ein Issue hat, baut Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Sections.</remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.IssueFrame.Layout;
 
 interface
 
@@ -42,6 +44,7 @@ type
     /// <summary>Oberkante von AControl im Inhalt des Bildlaufs (unabhängig von der Bildlaufposition).</summary>
     function ContentTop(AControl: TControl): Integer;
   public
+    /// <summary>Ablage im Bildlauf ABox; Teile gehören AOwner, Klicks gehen an AOnClick.</summary>
     constructor Create(AOwner: TComponent; ABox: TScrollBox; AOnClick: TNotifyEvent);
     destructor Destroy; override;
     /// <summary>Alle Teile freigeben; die nächste Ablage beginnt oben.</summary>
@@ -53,9 +56,11 @@ type
     /// <summary>Neue Karte; Place legt danach in ihr ab, bis EndCard. AFillAlpha: Deckkraft der Schrift über der
     /// Fläche.</summary>
     function BeginCard(AFillAlpha: Double): TAtlasIssueCard;
+    /// <summary>Karte schließen: Weitere Teile kommen wieder in die Fläche.</summary>
     procedure EndCard;
     /// <summary>Überschrift eines Abschnitts mit Linie.</summary>
     procedure AddSection(const ACaption: string);
+    /// <summary>Text ACaption anlegen, auf Wunsch fett.</summary>
     function AddText(const ACaption: string; ABold: Boolean): TLabel;
     /// <summary>Gedämpfte Zeile (Hinweis).</summary>
     procedure AddMuted(const ACaption: string; ABold: Boolean);
@@ -76,11 +81,17 @@ type
     procedure ScrollToControl(AControl: TControl);
     /// <summary>Ablage aussetzen, solange viele Teile entstehen; EndUpdate legt einmal ab.</summary>
     procedure BeginUpdate;
+    /// <summary>Änderungen abschließen und ausrichten.</summary>
     procedure EndUpdate;
+    /// <summary>Besitzer der Teile.</summary>
     property Owner: TComponent read FOwner;
+    /// <summary>Bildlauf.</summary>
     property Box: TScrollBox read FBox;
+    /// <summary>Ablagefläche.</summary>
     property Stack: TAtlasIssueStack read FStack;
+    /// <summary>Klick auf einen Teil.</summary>
     property OnClick: TNotifyEvent read FOnClick;
+    /// <summary>Farben.</summary>
     property Colors: TAtlasColors read FColors write FColors;
     /// <summary>Editorschrift für Code (Vorgabe Consolas).</summary>
     property Mono: TFont read FMono;

@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Editor;
-
-// Atlas-Suche im Editor (#877, #893): Zugriff auf den obersten Editor der IDE. Cursor, Markierung und Bereich
-// als Positionen im Text, Treffer markieren und die Treffer der letzten Suche an der Schreibmarke. Ohne Zustand;
-// genutzt von Leiste, Zeichner, Zähler, Schritten und Ersetzen. Nur im Hauptthread.
+﻿/// <summary>Zugriff auf den obersten Editor für die Atlas-Suche: Cursor, Markierung, Bereich und Treffer.</summary>
+/// <remarks>
+/// Atlas-Suche im Editor (#877, #893): Zugriff auf den obersten Editor der IDE. Cursor, Markierung und Bereich
+/// als Positionen im Text, Treffer markieren und die Treffer der letzten Suche an der Schreibmarke. Ohne Zustand;
+/// genutzt von Leiste, Zeichner, Zähler, Schritten und Ersetzen. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Editor;
 
 interface
 
@@ -13,8 +14,11 @@ uses
 type
   TAtlasIdeSearchEditor = class
   public
+    /// <summary>Liefert die oberste Quelltextansicht in AView; False, wenn keine offen ist.</summary>
     class function TopView(out AView: IOTAEditView): Boolean; static;
+    /// <summary>Cursor von AView als Stelle im Text ALines (0-basiert, Tabulatoren aufgelöst).</summary>
     class function CursorOf(const AView: IOTAEditView; const ALines: TArray<string>): TAtlasSearchPos; static;
+    /// <summary>Markierung von AView als Bereich AArea in ALines; False ohne gültige Markierung.</summary>
     class function SelectionOf(const AView: IOTAEditView; const ALines: TArray<string>;
       out AArea: TAtlasSearchArea): Boolean; static;
     /// <summary>Text einer einzeiligen Markierung; '' ohne oder bei mehrzeiliger.</summary>
@@ -26,6 +30,7 @@ type
     /// <summary>Treffer von AQuery im Bereich an der Schreibmarke (Anfang einer Markierung, sonst Cursor).</summary>
     class function HitsAtCursor(const AView: IOTAEditView; const AQuery: TAtlasSearchQuery;
       out ALines: TArray<string>; out AAt: TAtlasSearchPos): TArray<TAtlasSearchHit>; static;
+    /// <summary>Markiert den Treffer AHit in AView und bringt ihn in Sicht.</summary>
     class procedure SelectHit(const AView: IOTAEditView; const ALines: TArray<string>;
       const AHit: TAtlasSearchHit); static;
     /// <summary>Markierung aufheben und den Cursor an APos setzen (in den Text geklemmt).</summary>

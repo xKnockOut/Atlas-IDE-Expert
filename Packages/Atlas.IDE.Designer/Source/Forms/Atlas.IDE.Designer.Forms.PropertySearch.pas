@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Designer.Forms.PropertySearch;
-
-// Formularweite Eigenschaftssuche (#524), ohne VCL und Windows:
-// - Bedingungen als Text: „Font.Name = 'Tahoma'“, „Visible = False“,
-//   „Klasse = TDBGrid“, „Caption enthält 'Kunde'“, „Hint gesetzt“,
-//   „Hint nicht gesetzt“, „Tag <> 0“; mehrere mit „und“. Englisch ebenso
-//   („Class“, „contains“, „is set“, „not set“, „and“). Vergleiche ohne
-//   Groß-/Kleinschreibung; Strings der DFM ('a' + 'b', #13) als Text.
-// - Suche über ein Formular und seine Vorfahren (Formularmodell aus dem
-//   Designer oder der .dfm): Ein Wert, der nur in einem Vorfahrformular
-//   steht, gilt und macht den Treffer „geerbt“.
-// - AncestorOf liest die Vorfahrklasse aus dem Quelltext der Unit.
+﻿/// <summary>Formularweite Eigenschaftssuche, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Formularweite Eigenschaftssuche (#524), ohne VCL und Windows:
+/// - Bedingungen als Text: „Font.Name = 'Tahoma'“, „Visible = False“,
+///   „Klasse = TDBGrid“, „Caption enthält 'Kunde'“, „Hint gesetzt“,
+///   „Hint nicht gesetzt“, „Tag &lt;&gt; 0“; mehrere mit „und“. Englisch ebenso
+///   („Class“, „contains“, „is set“, „not set“, „and“). Vergleiche ohne
+///   Groß-/Kleinschreibung; Strings der DFM ('a' + 'b', #13) als Text.
+/// - Suche über ein Formular und seine Vorfahren (Formularmodell aus dem
+///   Designer oder der .dfm): Ein Wert, der nur in einem Vorfahrformular
+///   steht, gilt und macht den Treffer „geerbt“.
+/// - AncestorOf liest die Vorfahrklasse aus dem Quelltext der Unit.</remarks>
+unit Atlas.IDE.Designer.Forms.PropertySearch;
 
 interface
 
@@ -33,9 +34,12 @@ type
   /// <summary>IAtlasPropertySearch über die Klassenmethoden von TAtlasPropertySearch (für das Hosting).</summary>
   TAtlasPropertySearchService = class(TInterfacedObject, IAtlasPropertySearch)
   public
+    /// <inheritdoc/>
     function ParseQuery(const AText: string): TAtlasPropertyQuery;
+    /// <inheritdoc/>
     function Search(const AQuery: TAtlasPropertyQuery;
       const AChain: TArray<TArray<TAtlasFormObject>>): TArray<TAtlasPropertyHit>;
+    /// <inheritdoc/>
     function AncestorOf(const AUnitText, AClassName: string): string;
   end;
 

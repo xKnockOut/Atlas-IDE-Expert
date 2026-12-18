@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.Flash;
-
-// Kurzer Rahmen um ein Steuerelement im Designer (#745): zeigt nach einem
-// Sprung mit der räumlichen Navigation, wohin es ging. Durchsichtiges
-// Fenster über dem Designer wie die Tab-Reihenfolge (TAtlasTabOrderOverlay):
-// gehört dem Hauptfenster der IDE, nimmt nie den Fokus, alle Klicks gehen
-// durch (WS_EX_TRANSPARENT). Verschwindet nach cDuration Millisekunden von
-// selbst.
+﻿/// <summary>Kurzer Rahmen um ein Steuerelement im Designer nach einem Sprung.</summary>
+/// <remarks>
+/// Kurzer Rahmen um ein Steuerelement im Designer (#745): zeigt nach einem
+/// Sprung mit der räumlichen Navigation, wohin es ging. Durchsichtiges
+/// Fenster über dem Designer wie die Tab-Reihenfolge (TAtlasTabOrderOverlay):
+/// gehört dem Hauptfenster der IDE, nimmt nie den Fokus, alle Klicks gehen
+/// durch (WS_EX_TRANSPARENT). Verschwindet nach cDuration Millisekunden von
+/// selbst.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.Flash;
 
 interface
 
@@ -27,6 +28,7 @@ type
     cDuration = 600;
   private
     FTimer: TTimer;
+    /// <summary>Blendet den Rahmen nach Ablauf der Zeit aus.</summary>
     procedure TimerTick(Sender: TObject);
   protected
     procedure Paint; override;

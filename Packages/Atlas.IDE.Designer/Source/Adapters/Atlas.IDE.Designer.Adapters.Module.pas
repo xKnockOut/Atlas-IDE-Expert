@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Designer.Adapters.Module;
-
-// Modulklasse des Designers (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Designer.Shell.Composition) über den Scope des Moduls bereitstellt: die Befehle „Im Designer zeigen“
-// (#511), „Eigenschaften suchen“ (#524), „Verwendungen im Code“ (#750), „Designer-Layout speichern“ (#2079) und
-// die Fenster Struktur (#609) und Ereignis-Karte (#612), ihre Menüeinträge, die Taste, übernommene Einstellungen
-// und das Thema an die Designer-Leiste (#1442). Was die Befehle tun, wann sie sichtbar sind, ihre Namen sowie
-// Start, Stopp, Einstellungen und Thema reicht die Shell als Methodenreferenzen im Konstruktor (#3093); die
-// Modulklasse kennt keine Unit des Features.
+﻿/// <summary>Modulklasse des Designers: Befehle, Menüeinträge, Taste, Einstellungen und Thema des Moduls.</summary>
+/// <remarks>
+/// Modulklasse des Designers (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Designer.Shell.Composition) über den Scope des Moduls bereitstellt: die Befehle „Im Designer zeigen“
+/// (#511), „Eigenschaften suchen“ (#524), „Verwendungen im Code“ (#750), „Designer-Layout speichern“ (#2079) und
+/// die Fenster Struktur (#609) und Ereignis-Karte (#612), ihre Menüeinträge, die Taste, übernommene Einstellungen
+/// und das Thema an die Designer-Leiste (#1442). Was die Befehle tun, wann sie sichtbar sind, ihre Namen sowie
+/// Start, Stopp, Einstellungen und Thema reicht die Shell als Methodenreferenzen im Konstruktor (#3093); die
+/// Modulklasse kennt keine Unit des Features.</remarks>
+unit Atlas.IDE.Designer.Adapters.Module;
 
 interface
 
@@ -57,15 +58,25 @@ type
     function AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
     function ViewEntry(const ACommandId: string): TAtlasMenuEntry;
   public
+    /// <summary>Modul mit den Methodenreferenzen AHooks der Shell.</summary>
     constructor Create(const AHooks: TAtlasDesignerModuleHooks);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     function Keys: TArray<TAtlasModuleKey>;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
   end;
 

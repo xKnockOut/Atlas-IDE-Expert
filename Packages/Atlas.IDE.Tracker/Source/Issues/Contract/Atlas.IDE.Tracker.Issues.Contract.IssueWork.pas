@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Tracker.Issues.Contract.IssueWork;
-
-// Arbeitsstand je Issue (#2052): was der Vertrag Atlas.IDE.Base.Foundation.IssueWork vom Tracker braucht.
-// Umgesetzt in Atlas.IDE.Tracker.Issues.IssueWorkStatus, für Base erfüllt von
-// Atlas.IDE.Tracker.Adapters.IssueWork.
+﻿/// <summary>Was der Vertrag Arbeitsstand je Issue (Base) vom Tracker braucht.</summary>
+/// <remarks>
+/// Arbeitsstand je Issue (#2052): was der Vertrag Atlas.IDE.Base.Foundation.IssueWork vom Tracker braucht.
+/// Umgesetzt in Atlas.IDE.Tracker.Issues.IssueWorkStatus, für Base erfüllt von
+/// Atlas.IDE.Tracker.Adapters.IssueWork.</remarks>
+unit Atlas.IDE.Tracker.Issues.Contract.IssueWork;
 
 interface
 

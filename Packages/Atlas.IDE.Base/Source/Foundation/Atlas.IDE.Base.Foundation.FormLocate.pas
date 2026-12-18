@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Foundation.FormLocate;
-
-// Vertrag zwischen Modulen (#2291, Modulregeln 6 und 9): Treffer in Formulardateien im Designer zeigen. Die Suche
-// kennt den Treffer in der .dfm/.fmx und den Ort darin (Komponente, Eigenschaft), der Designer kann das Formular
-// öffnen und die Komponente wählen. Der Designer stellt über seinen Scope IAtlasFormLocate bereit; fehlt das Modul,
-// öffnet die Suche die Formulardatei wie bisher als Text. Nur Interfaces, kein Code. Aufrufe im Hauptthread der IDE.
+﻿/// <summary>Vertrag zwischen Modulen: Treffer in Formulardateien im Designer zeigen.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#2291, Modulregeln 6 und 9): Treffer in Formulardateien im Designer zeigen. Die Suche
+/// kennt den Treffer in der .dfm/.fmx und den Ort darin (Komponente, Eigenschaft), der Designer kann das Formular
+/// öffnen und die Komponente wählen. Der Designer stellt über seinen Scope IAtlasFormLocate bereit; fehlt das Modul,
+/// öffnet die Suche die Formulardatei wie bisher als Text. Nur Interfaces, kein Code. Aufrufe im Hauptthread der IDE.
+/// </remarks>
+unit Atlas.IDE.Base.Foundation.FormLocate;
 
 interface
 

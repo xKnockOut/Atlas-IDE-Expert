@@ -1,10 +1,13 @@
-﻿unit Atlas.IDE.Editor.Overview.Hosting.Marks;
-
-// Marken der Übersichtsleiste (#519) und der Minimap (#873) aus der IDE einsammeln: Befunde aus
-// IAtlasProblemStore (ohne inaktive Zweige und uses-Einträge), Treffer eines Suchtexts, Änderungen aus
-// IAtlasLineChangesLookup (#507), Haltepunkte des Debuggers, Lesezeichen eines Moduls (IAtlasOverviewBookmarks,
-// #1455, Quelle aus der Composition des Features) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Eigene Unit,
-// damit Atlas.IDE.Editor.Overview.Hosting.Ruler nur Streifen, Takt und Vorschau verwaltet. Nur im Hauptthread.
+﻿/// <summary>Marken der Übersichtsleiste und der Minimap aus der IDE einsammeln: Befunde, Suchtreffer,
+/// Änderungen.</summary>
+/// <remarks>
+/// Marken der Übersichtsleiste (#519) und der Minimap (#873) aus der IDE einsammeln: Befunde aus
+/// IAtlasProblemStore (ohne inaktive Zweige und uses-Einträge), Treffer eines Suchtexts, Änderungen aus
+/// IAtlasLineChangesLookup (#507), Haltepunkte des Debuggers, Lesezeichen eines Moduls (IAtlasOverviewBookmarks,
+/// #1455, Quelle aus der Composition des Features) bzw. die Lesezeichen 0–9 der IDE und der Cursor. Eigene Unit,
+/// damit Atlas.IDE.Editor.Overview.Hosting.Ruler nur Streifen, Takt und Vorschau verwaltet. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Overview.Hosting.Marks;
 
 interface
 
@@ -26,6 +29,7 @@ type
     /// (ALineChanges) setzen; aus der Composition des Features.</summary>
     class procedure Install(const AModuleBookmarks: TAtlasOverviewModuleBookmarks; const AProblems: IAtlasProblemStore;
       const ALineChanges: IAtlasLineChangesLookup); static;
+    /// <summary>Quellen der Marken vergessen.</summary>
     class procedure Uninstall; static;
     /// <summary>Marken der Arten AKinds für AView (ALineCount Zeilen): Befunde, Treffer von ASearchTerm in den
     /// Zeilen ASearchLines, Änderungen, Haltepunkte, Lesezeichen, Cursor.</summary>

@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Editor.ExpressionType.Hosting.Tip;
-
-// Typ des markierten Ausdrucks (#689), Fensterteil (nur VCL): kleiner Tooltip
-// unter der Schreibmarke mit den Zeilen aus Atlas.IDE.Editor.ExpressionType.Answer.
-//   Price * Count + Shipping                     (Editorschrift, gedämpft)
-//   TPreis = Currency                            (Editorschrift, fett, Akzent)
-//   = 48 · $30 · %0011_0000                      (je Schreibweise anklickbar: kopieren; #2561)
-//   Wert einsetzen · Als Kommentar anhängen      (Aktionen, Akzent)
-//   Count: Integer wird zu Currency erweitert    (UI-Schrift)
-//   Überladung: function Max(A, B: Double): Double;
-//   Strg+Umschalt+T erneut: umschließender Ausdruck   (gedämpft)
-// Hat der Typ einen Fundort, ist seine Zeile unterstrichen; ein Klick meldet
-// OnNavigate (Sprung zur Deklaration); ein Klick auf eine Schreibweise des
-// Werts kopiert sie, ein Klick auf eine andere Aktion (#2561) meldet OnAction
-// mit der Zeile. Zeilen mit Join stehen hinter der
-// Zeile davor, abgesetzt mit „ · “. Ein Fehler steht statt des Typs in der
-// Fehlerfarbe. Das Fenster bekommt nie den Fokus; Esc und das Schließen bei
-// Bewegung der Schreibmarke regelt die IDE-Seite.
+﻿/// <summary>Tooltip zum Typ des markierten Ausdrucks unter der Schreibmarke, mit anklickbaren Zeilen.</summary>
+/// <remarks>
+/// Typ des markierten Ausdrucks (#689), Fensterteil (nur VCL): kleiner Tooltip
+/// unter der Schreibmarke mit den Zeilen aus Atlas.IDE.Editor.ExpressionType.Answer.
+///   Price * Count + Shipping                     (Editorschrift, gedämpft)
+///   TPreis = Currency                            (Editorschrift, fett, Akzent)
+///   = 48 · $30 · %0011_0000                      (je Schreibweise anklickbar: kopieren; #2561)
+///   Wert einsetzen · Als Kommentar anhängen      (Aktionen, Akzent)
+///   Count: Integer wird zu Currency erweitert    (UI-Schrift)
+///   Überladung: function Max(A, B: Double): Double;
+///   Strg+Umschalt+T erneut: umschließender Ausdruck   (gedämpft)
+/// Hat der Typ einen Fundort, ist seine Zeile unterstrichen; ein Klick meldet
+/// OnNavigate (Sprung zur Deklaration); ein Klick auf eine Schreibweise des
+/// Werts kopiert sie, ein Klick auf eine andere Aktion (#2561) meldet OnAction
+/// mit der Zeile. Zeilen mit Join stehen hinter der
+/// Zeile davor, abgesetzt mit „ · “. Ein Fehler steht statt des Typs in der
+/// Fehlerfarbe. Das Fenster bekommt nie den Fokus; Esc und das Schließen bei
+/// Bewegung der Schreibmarke regelt die IDE-Seite.</remarks>
+unit Atlas.IDE.Editor.ExpressionType.Hosting.Tip;
 
 interface
 
@@ -30,6 +31,7 @@ uses
   Atlas.Vcl.Popup.Window;
 
 type
+  /// <summary>Tooltip mit den Zeilen zum Typ des Ausdrucks.</summary>
   TAtlasExpressionTypeTip = class(TAtlasLayoutPopupWindow)
   public const
     /// <summary>Abstand unter der Schreibmarke, logische Pixel.</summary>
@@ -39,7 +41,10 @@ type
     FRowRects: TArray<TRect>;
     FOnNavigate: TProc;
     FOnAction: TProc<TAtlasExpressionTypeRow>;
+    /// <summary>Index der Zeile mit dem Sprung zum Typ; -1 ohne.</summary>
     function LinkIndex: Integer;
+    /// <summary>Setzt die Schrift für Zeilen der Art AKind: Editorschrift für Ausdruck, Typ und Wert, sonst die der
+    /// Oberfläche.</summary>
     procedure ApplyFont(AKind: TAtlasExpressionTypeRowKind);
     /// <summary>Zeile AIndex ab AX, AY setzen (Join: hinter der Zeile davor) und mit ADraw zeichnen; AX, AY und
     /// AHeight (Höhe der Zeile davor) wandern mit.</summary>
@@ -55,6 +60,7 @@ type
     class function Texts(const AKey: string): TAtlasExpressionTypeTexts; static;
     /// <summary>Zeigt ARows unter APoint (Bildschirm).</summary>
     procedure ShowFor(const ARows: TArray<TAtlasExpressionTypeRow>; const APoint: TPoint);
+    /// <summary>Blendet den Tooltip aus.</summary>
     procedure Dismiss;
     /// <summary>Fläche der anklickbaren Typzeile; leer ohne.</summary>
     function LinkRect: TRect;
@@ -66,8 +72,11 @@ type
     procedure Navigate;
     /// <summary>Klick auf Zeile AIndex: Sprung, Kopieren bzw. OnAction (#2561), danach zu.</summary>
     procedure ClickRow(AIndex: Integer);
+    /// <summary>Gezeigte Zeilen.</summary>
     property Rows: TArray<TAtlasExpressionTypeRow> read FRows;
+    /// <summary>Klick auf den Typ: zur Deklaration springen.</summary>
     property OnNavigate: TProc read FOnNavigate write FOnNavigate;
+    /// <summary>Klick auf eine Aktionszeile (einsetzen, Kommentar anhängen).</summary>
     property OnAction: TProc<TAtlasExpressionTypeRow> read FOnAction write FOnAction;
   end;
 

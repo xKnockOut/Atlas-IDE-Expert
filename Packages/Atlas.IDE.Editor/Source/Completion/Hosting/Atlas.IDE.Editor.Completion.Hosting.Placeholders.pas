@@ -1,30 +1,32 @@
-﻿unit Atlas.IDE.Editor.Completion.Hosting.Placeholders;
-
-// Platzhalter-Modus im Editor nach dem Einsetzen einer Code-Vorlage (#51).
-// Die IDE kennt keine LSP-Snippets; Atlas führt die Platzhalter selbst
-// (Modell: Atlas.IDE.Editor.Completion.Placeholders).
-//   - Der aktuelle Platzhalter ist markiert, Tippen ersetzt die Vorgabe.
-//   - Tab springt weiter, Umschalt+Tab zurück, nach dem letzten an die
-//     Endposition ($0). Enter beendet und springt an die Endposition, Esc
-//     beendet an Ort und Stelle. Die Tasten kommen über den gemeinsamen Hook
-//     (Priorität nach Vervollständigung und Parameter-Hint), nur solange der
-//     Modus läuft.
-//   - Verknüpfte Platzhalter: Nach jeder Änderung im aktuellen Platzhalter
-//     gleicht Atlas die übrigen mit derselben Nummer an (gleich danach per
-//     ForceQueue, nicht in der Benachrichtigung).
-//   - Zeichnen: aktueller Platzhalter durchgezogen umrahmt, verknüpfte
-//     gestrichelt, die übrigen gepunktet; hinter der Zeile die Fußzeile
-//     „Platzhalter 1 / 3 · Tab weiter · Esc fertig“.
-//   - Eine Änderung außerhalb, ein Wechsel der Ansicht oder Esc beendet den Modus.
-//   - Ein Undo-Schritt: Endet der Modus regulär (Esc, Enter, Tab nach dem
-//     letzten Platzhalter), nimmt Atlas das Einsetzen, alle Eingaben und
-//     Angleichungen über IOTAEditBuffer.Undo bis zum Stand vor dem Einsetzen
-//     zurück und schreibt das Ergebnis mit einem einzigen Schreiber neu. Ein
-//     Strg+Z danach stellt den Stand vor der Vorlage wieder her. Wird der Stand
-//     vor dem Einsetzen nicht erreicht (z. B. weil die IDE Schritte
-//     zusammengefasst hat), stellt Redo alles wieder her und es bleibt bei
-//     mehreren Schritten. Endet der Modus durch eine Änderung außerhalb, bleibt
-//     die Undo-Liste unberührt.
+﻿/// <summary>Platzhalter-Modus im Editor: markiert Platzhalter, springt mit Tab und gleicht verknüpfte Platzhalter
+/// an.</summary>
+/// <remarks>
+/// Platzhalter-Modus im Editor nach dem Einsetzen einer Code-Vorlage (#51).
+/// Die IDE kennt keine LSP-Snippets; Atlas führt die Platzhalter selbst
+/// (Modell: Atlas.IDE.Editor.Completion.Placeholders).
+///   - Der aktuelle Platzhalter ist markiert, Tippen ersetzt die Vorgabe.
+///   - Tab springt weiter, Umschalt+Tab zurück, nach dem letzten an die
+///     Endposition ($0). Enter beendet und springt an die Endposition, Esc
+///     beendet an Ort und Stelle. Die Tasten kommen über den gemeinsamen Hook
+///     (Priorität nach Vervollständigung und Parameter-Hint), nur solange der
+///     Modus läuft.
+///   - Verknüpfte Platzhalter: Nach jeder Änderung im aktuellen Platzhalter
+///     gleicht Atlas die übrigen mit derselben Nummer an (gleich danach per
+///     ForceQueue, nicht in der Benachrichtigung).
+///   - Zeichnen: aktueller Platzhalter durchgezogen umrahmt, verknüpfte
+///     gestrichelt, die übrigen gepunktet; hinter der Zeile die Fußzeile
+///     „Platzhalter 1 / 3 · Tab weiter · Esc fertig“.
+///   - Eine Änderung außerhalb, ein Wechsel der Ansicht oder Esc beendet den Modus.
+///   - Ein Undo-Schritt: Endet der Modus regulär (Esc, Enter, Tab nach dem
+///     letzten Platzhalter), nimmt Atlas das Einsetzen, alle Eingaben und
+///     Angleichungen über IOTAEditBuffer.Undo bis zum Stand vor dem Einsetzen
+///     zurück und schreibt das Ergebnis mit einem einzigen Schreiber neu. Ein
+///     Strg+Z danach stellt den Stand vor der Vorlage wieder her. Wird der Stand
+///     vor dem Einsetzen nicht erreicht (z. B. weil die IDE Schritte
+///     zusammengefasst hat), stellt Redo alles wieder her und es bleibt bei
+///     mehreren Schritten. Endet der Modus durch eine Änderung außerhalb, bleibt
+///     die Undo-Liste unberührt.</remarks>
+unit Atlas.IDE.Editor.Completion.Hosting.Placeholders;
 
 interface
 
@@ -46,6 +48,7 @@ type
   TAtlasPlaceholderSessionFactory = reference to function(const ADocument: string; AOffset: Integer;
     const AExpansion: TAtlasSnippetExpansion): IAtlasPlaceholderSession;
 
+  /// <summary>Platzhalter-Modus einer eingesetzten Vorlage im Editor der IDE.</summary>
   TAtlasEditorPlaceholders = class
   private type
     TEvents = class(TNTACodeEditorNotifier)
@@ -61,6 +64,7 @@ type
       function WantsKey(AKey: Word; AShift: TShiftState): Boolean; override;
       procedure HandleKey(AKey: Word; AShift: TShiftState); override;
     public
+      /// <summary>Tasten des Modus für AOwner; nach Vervollständigung und Parameter-Hint an der Reihe.</summary>
       constructor Create(AOwner: TAtlasEditorPlaceholders);
     end;
   private
@@ -77,16 +81,28 @@ type
     FMirrorQueued: Boolean;
     // Puffertext vor dem Einsetzen, für den gemeinsamen Undo-Schritt.
     FBefore: string;
+    /// <summary>Fasst Einsetzen und Änderungen in den Platzhaltern zu einem Undo-Schritt zusammen.</summary>
     procedure CollapseUndo;
+    /// <summary>Markiert den aktuellen Platzhalter bzw. setzt den Cursor in einen leeren.</summary>
     procedure SelectCurrent;
+    /// <summary>Setzt den Cursor auf AOffset im Puffer und zeigt die Stelle.</summary>
     procedure MoveTo(AOffset: Integer);
+    /// <summary>Beendet den Modus; AToEnd setzt den Cursor an die Endposition.</summary>
     procedure Finish(AToEnd: Boolean);
+    /// <summary>Gleicht nach einer Änderung die verknüpften Platzhalter an; beendet den Modus außerhalb der
+    /// Platzhalter.</summary>
     procedure ApplyMirrors;
+    /// <summary>Offset des Cursors in AText.</summary>
     function CursorOffset(const AText: string): Integer;
+    /// <summary>Editorstelle des Offsets AOffset in AText.</summary>
     function EditPos(const AText: string; AOffset: Integer): TOTAEditPos;
+    /// <summary>Zeichnet die Rahmen der Platzhalter in der Zeile, außer unter dem mitlaufenden Kopf.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Gehört die Taste dem Modus (vor, zurück, übernehmen, abbrechen; TAtlasPlaceholderPlan.Key)?</summary>
     function WantsKey(AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>Springt zum nächsten bzw. vorigen Platzhalter oder beendet den Modus; Fehler beenden ihn
+    /// ebenfalls.</summary>
     procedure HandleKey(AKey: Word; AShift: TShiftState);
   public
     /// <summary>ANewSession legt das Modell jedes Modus an.</summary>
@@ -99,7 +115,9 @@ type
     /// <summary>Wie oben, mit verknüpften Platzhaltern außerhalb der Vorlage (Offsets in ADocument, #473).</summary>
     procedure Start(const AView: IOTAEditView; const ABefore, ADocument: string; AOffset: Integer;
       const AExpansion: TAtlasSnippetExpansion; const ALinked: TArray<TAtlasPlaceholderField>); overload;
+    /// <summary>Beendet den Modus ohne den Cursor zu versetzen.</summary>
     procedure Stop;
+    /// <summary>Läuft der Platzhalter-Modus?</summary>
     function Active: Boolean;
     /// <summary>Aus EditorViewModified.</summary>
     procedure EditorModified(const AView: IOTAEditView);

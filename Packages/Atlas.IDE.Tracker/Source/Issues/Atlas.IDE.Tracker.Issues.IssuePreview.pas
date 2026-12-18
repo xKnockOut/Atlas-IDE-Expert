@@ -1,37 +1,38 @@
-﻿unit Atlas.IDE.Tracker.Issues.IssuePreview;
-
-// Steuerung des Fensters „Atlas-Issue“ (#1264): ein Fenster, dessen Inhalt
-// wechselt (TAtlasTrackerViews.Issue, IAtlasIssueView).
-// - Show(Ziel, Kennung): Verlauf (Zurück/Vor), sofort der letzte Stand aus dem
-//   Zwischenspeicher (Speicher bzw. %LOCALAPPDATA%\Atlas\issues, höchstens 7
-//   Tage), dann Laden im Hintergrund (Zeitgrenze 10 s, abbrechbar über
-//   „Abbrechen“ und beim Schließen des Fensters). Ohne Netz bleibt der letzte
-//   Stand mit „Stand vom …“, ohne Dialog; ohne Stand eine Meldung mit Knopf
-//   zum Beheben (Token hinterlegen, Tracker-Einstellungen, Im Browser öffnen,
-//   erneut versuchen).
-// - Laden und Zeigen: Atlas.IDE.Tracker.Issues.IssueLoad. Eine Abfrage zur Zeit:
-//   Ein neuer Wunsch bricht die laufende ab und folgt ihr.
-// - Aus einer Meldung zu meinen Issues (#1271) öffnet Show mit Anker am
-//   ersten neuen Kommentar.
-// - Links aus dem Text öffnen nur im Browser (http/https ohne Benutzer).
-// - issues.preview.comments aus: Kommentare werden nicht abgefragt.
-// - Teile (Atlas.IDE.Tracker.Issues.IssueParts): gemeinsamer Stand TAtlasIdeIssueContext, Kurzabfrage für den Hover
-//   TAtlasIdeIssueLookups (Lookups, #1265), Checklisten und Statusfeld
-//   TAtlasIdeIssueChecklists (Checklists, #1273), Verknüpfungen
-//   TAtlasIdeIssueLinkWrites (LinkWrites, #1279), Bilder und Anhänge
-//   TAtlasIdeIssueMedia, Kommentarfeld TAtlasIdeIssueComments (#1266, #1278), Zusammenfassen mit KI
-//   TAtlasIdeIssueSummary (#2462).
-// - Zuletzt geöffnet (#1270): jedes gezeigte Issue kommt in
-//   TAtlasRecentIssues (<Zwischenspeicher>\recent.json); die Befehlspalette
-//   zeigt sie bei leerem "#".
-// - Reiter „Entwicklung“ (#1269): TAtlasIdeIssueDevelopment folgt dem
-//   gezeigten Issue, „Aktualisieren“ und „Abbrechen“ gelten auch dort.
-// - „Anhängen …“ (#1276, issues.attach) im Fenster ruft den Hook Attach mit
-//   Tracker und Kennung des gezeigten Issues.
-// - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse,
-//   Kennung, Titel oder Token.
-// Anbieter, Transport, Zugang, „Beginnen“ und die Einstellungsseite kommen
-// über Hooks (Komposition bzw. „Meine Issues“).
+﻿/// <summary>Steuerung des Fensters „Atlas-Issue“: Verlauf, laden, zeigen und die Aktionen des Fensters.</summary>
+/// <remarks>
+/// Steuerung des Fensters „Atlas-Issue“ (#1264): ein Fenster, dessen Inhalt
+/// wechselt (TAtlasTrackerViews.Issue, IAtlasIssueView).
+/// - Show(Ziel, Kennung): Verlauf (Zurück/Vor), sofort der letzte Stand aus dem
+///   Zwischenspeicher (Speicher bzw. %LOCALAPPDATA%\Atlas\issues, höchstens 7
+///   Tage), dann Laden im Hintergrund (Zeitgrenze 10 s, abbrechbar über
+///   „Abbrechen“ und beim Schließen des Fensters). Ohne Netz bleibt der letzte
+///   Stand mit „Stand vom …“, ohne Dialog; ohne Stand eine Meldung mit Knopf
+///   zum Beheben (Token hinterlegen, Tracker-Einstellungen, Im Browser öffnen,
+///   erneut versuchen).
+/// - Laden und Zeigen: Atlas.IDE.Tracker.Issues.IssueLoad. Eine Abfrage zur Zeit:
+///   Ein neuer Wunsch bricht die laufende ab und folgt ihr.
+/// - Aus einer Meldung zu meinen Issues (#1271) öffnet Show mit Anker am
+///   ersten neuen Kommentar.
+/// - Links aus dem Text öffnen nur im Browser (http/https ohne Benutzer).
+/// - issues.preview.comments aus: Kommentare werden nicht abgefragt.
+/// - Teile (Atlas.IDE.Tracker.Issues.IssueParts): gemeinsamer Stand TAtlasIdeIssueContext, Kurzabfrage für den Hover
+///   TAtlasIdeIssueLookups (Lookups, #1265), Checklisten und Statusfeld
+///   TAtlasIdeIssueChecklists (Checklists, #1273), Verknüpfungen
+///   TAtlasIdeIssueLinkWrites (LinkWrites, #1279), Bilder und Anhänge
+///   TAtlasIdeIssueMedia, Kommentarfeld TAtlasIdeIssueComments (#1266, #1278), Zusammenfassen mit KI
+///   TAtlasIdeIssueSummary (#2462).
+/// - Zuletzt geöffnet (#1270): jedes gezeigte Issue kommt in
+///   TAtlasRecentIssues (&lt;Zwischenspeicher&gt;\recent.json); die Befehlspalette
+///   zeigt sie bei leerem "#".
+/// - Reiter „Entwicklung“ (#1269): TAtlasIdeIssueDevelopment folgt dem
+///   gezeigten Issue, „Aktualisieren“ und „Abbrechen“ gelten auch dort.
+/// - „Anhängen …“ (#1276, issues.attach) im Fenster ruft den Hook Attach mit
+///   Tracker und Kennung des gezeigten Issues.
+/// - Protokoll anonym: nur Anbieter, Ergebnis und Fehlerart, nie Adresse,
+///   Kennung, Titel oder Token.
+/// Anbieter, Transport, Zugang, „Beginnen“ und die Einstellungsseite kommen
+/// über Hooks (Komposition bzw. „Meine Issues“).</remarks>
+unit Atlas.IDE.Tracker.Issues.IssuePreview;
 
 interface
 
@@ -93,8 +94,11 @@ type
     FHistory: TAtlasIssueHistory;
     FParts: TAtlasIdeIssueParts;
     FLoad: TAtlasIdeIssueLoad;
+    /// <summary>Teile anlegen; ACacheFolder: Ordner des Zwischenspeichers.</summary>
     procedure CreateParts(const ACacheFolder: string);
+    /// <summary>Ereignisse und Regeln an die Ansicht AView binden.</summary>
     procedure Wire(AView: IAtlasIssueView);
+    /// <summary>Behebung AFix des gezeigten Fehlers ausführen (Token, Zuordnung …).</summary>
     procedure Fix(AFix: TAtlasIssueFix);
     /// <summary>Zurück, Vor, Aktualisieren, Abbrechen, Schließen und Browser.</summary>
     procedure AddMoveEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
@@ -106,8 +110,11 @@ type
     procedure AddOpenEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
     /// <summary>Kommentar, Checkliste (#1273) und Verknüpfungen (#1279) schreiben.</summary>
     procedure AddWriteEvents(const AKeep: IInterface; var AEvents: TAtlasIssueViewEvents);
+    /// <summary>Lesezugriff für Lookups.</summary>
     function GetLookups: TAtlasIdeIssueLookups;
+    /// <summary>Lesezugriff für Checklists.</summary>
     function GetChecklists: TAtlasIdeIssueChecklists;
+    /// <summary>Lesezugriff für LinkWrites.</summary>
     function GetLinkWrites: TAtlasIdeIssueLinkWrites;
   public
     /// <summary>ACacheFolder: Ordner des Zwischenspeichers auf der Platte ('' = nur im Speicher).</summary>
@@ -122,8 +129,11 @@ type
     /// <summary>Wie oben, am Kommentar zu AAnchor (UTC, erster neuer Kommentar einer Meldung, #1271); 0 = oben.
     /// </summary>
     procedure Show(const ATarget: TAtlasTrackerTarget; const AKey: string; AAnchor: TDateTime); overload;
+    /// <summary>Gezeigtes Issue neu laden.</summary>
     procedure Refresh;
+    /// <summary>Eine Seite zurück im Verlauf.</summary>
     procedure GoBack;
+    /// <summary>Eine Seite vor im Verlauf.</summary>
     procedure GoForward;
     /// <summary>Kommentarfeld und „Beenden …“ nach issues.syncState und dem aktuellen Issue (#1266); nach
     /// „Beginnen“, „Beenden“ und geänderten Einstellungen.</summary>

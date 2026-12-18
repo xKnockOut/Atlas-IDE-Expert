@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Editor.Hover.Plan;
-
-// Entscheidungen des Hover-Tooltips im Editor (#442), ohne VCL und Open Tools API. Die IDE-Schicht
-// (Atlas.IDE.Editor.Hover.Hosting.Editor, Atlas.IDE.Editor.Hover.Hosting.EditorContent) liest Editor, Maus und
-// Einstellungen und ruft nur noch diese Funktionen:
-//   - TAtlasHoverPlan: Wort unter der Maus und seine Schlüssel, ob der Tooltip etwas zu zeigen hat, neu
-//     zugewiesene Variablen (#712), Typkette für die Visualisierer (#835), Erklärung „kein Zugriff“ (#840),
-//     Zeile des aufgeklappten Werts als Ziel der Aktionen (#895), Beispiel aus dem Katalog (#145), Kopieren,
-//     Kennungen der Aktionen unter Problemen (#621, #896, #909, #1779) und welche Links der Tooltip öffnet (#654).
-//   - TAtlasHoverKeys: welche Taste der Tooltip nimmt und was sie tut (#588, #909, #895), Zeitgeber nach dem
-//     Bezeichner unter der Maus und beim Verlassen.
+﻿/// <summary>Entscheidungen des Hover-Tooltips im Editor, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Entscheidungen des Hover-Tooltips im Editor (#442), ohne VCL und Open Tools API. Die IDE-Schicht
+/// (Atlas.IDE.Editor.Hover.Hosting.Editor, Atlas.IDE.Editor.Hover.Hosting.EditorContent) liest Editor, Maus und
+/// Einstellungen und ruft nur noch diese Funktionen:
+///   - TAtlasHoverPlan: Wort unter der Maus und seine Schlüssel, ob der Tooltip etwas zu zeigen hat, neu
+///     zugewiesene Variablen (#712), Typkette für die Visualisierer (#835), Erklärung „kein Zugriff“ (#840),
+///     Zeile des aufgeklappten Werts als Ziel der Aktionen (#895), Beispiel aus dem Katalog (#145), Kopieren,
+///     Kennungen der Aktionen unter Problemen (#621, #896, #909, #1779) und welche Links der Tooltip öffnet (#654).
+///   - TAtlasHoverKeys: welche Taste der Tooltip nimmt und was sie tut (#588, #909, #895), Zeitgeber nach dem
+///     Bezeichner unter der Maus und beim Verlassen.</remarks>
+unit Atlas.IDE.Editor.Hover.Plan;
 
 {$SCOPEDENUMS ON}
 

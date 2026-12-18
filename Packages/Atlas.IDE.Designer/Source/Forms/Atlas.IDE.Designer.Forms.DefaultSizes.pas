@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Designer.Forms.DefaultSizes;
-
-// Standardgrößen je Komponentenklasse im Designer (#747), ohne VCL und
-// Windows:
-// - Tabelle als Text „Klasse=Breite,Höhe; …“ (designer.defaultSizes.table).
-//   Ein leerer Wert bleibt unverändert, „text“ als Breite heißt Breite nach
-//   Text (#730; die Breite misst das Plugin).
-// - Ein Eintrag gilt für die Klasse und ihre Nachfahren; der Eintrag der
-//   nächsten Klasse in der Ahnenreihe gewinnt (TCustomEdit deckt TEdit ab,
-//   solange TEdit keinen eigenen hat).
-// - Lage: Reihe (gleiche Oberkante ± cRowTolerance, nebeneinander) behält die
-//   Abstände; ihre rechte Kante bleibt, wenn die rechteste Komponente rechts
-//   verankert ist oder am rechten Rand liegt, sonst die linke. Einzelne
-//   behalten links, rechts verankerte rechts; unten verankerte behalten die
-//   untere Kante.
-// - Lernen: die häufigste Größe je Klasse aus den Komponenten eines Formulars
-//   (bei Gleichstand die zuerst gesehene).
+﻿/// <summary>Standardgrößen je Komponentenklasse im Designer, ohne VCL und Windows.</summary>
+/// <remarks>
+/// Standardgrößen je Komponentenklasse im Designer (#747), ohne VCL und
+/// Windows:
+/// - Tabelle als Text „Klasse=Breite,Höhe; …“ (designer.defaultSizes.table).
+///   Ein leerer Wert bleibt unverändert, „text“ als Breite heißt Breite nach
+///   Text (#730; die Breite misst das Plugin).
+/// - Ein Eintrag gilt für die Klasse und ihre Nachfahren; der Eintrag der
+///   nächsten Klasse in der Ahnenreihe gewinnt (TCustomEdit deckt TEdit ab,
+///   solange TEdit keinen eigenen hat).
+/// - Lage: Reihe (gleiche Oberkante ± cRowTolerance, nebeneinander) behält die
+///   Abstände; ihre rechte Kante bleibt, wenn die rechteste Komponente rechts
+///   verankert ist oder am rechten Rand liegt, sonst die linke. Einzelne
+///   behalten links, rechts verankerte rechts; unten verankerte behalten die
+///   untere Kante.
+/// - Lernen: die häufigste Größe je Klasse aus den Komponenten eines Formulars
+///   (bei Gleichstand die zuerst gesehene).</remarks>
+unit Atlas.IDE.Designer.Forms.DefaultSizes;
 
 interface
 
@@ -31,6 +32,7 @@ type
   public
     /// <summary>Tabelle aus dem Text; unbrauchbare Einträge fallen weg.</summary>
     class function Parse(const AText: string): TArray<TAtlasSizeEntry>; static;
+    /// <summary>Tabelle AEntries als Text „Klasse=Breite,Höhe; …“.</summary>
     class function ToText(const AEntries: TArray<TAtlasSizeEntry>): string; static;
     /// <summary>Eintrag für die Ahnenreihe AClassChain (die Klasse zuerst); False ohne.</summary>
     class function Resolve(const AEntries: TArray<TAtlasSizeEntry>; const AClassChain: TArray<string>;
@@ -46,12 +48,18 @@ type
   /// <summary>IAtlasDefaultSizes über die Klassenmethoden von TAtlasDefaultSizes (für das Hosting).</summary>
   TAtlasDefaultSizesService = class(TInterfacedObject, IAtlasDefaultSizes)
   public
+    /// <inheritdoc/>
     function Parse(const AText: string): TArray<TAtlasSizeEntry>;
+    /// <inheritdoc/>
     function ToText(const AEntries: TArray<TAtlasSizeEntry>): string;
+    /// <inheritdoc/>
     function Resolve(const AEntries: TArray<TAtlasSizeEntry>; const AClassChain: TArray<string>;
       out AEntry: TAtlasSizeEntry): Boolean;
+    /// <inheritdoc/>
     function Target(const AValue: TAtlasSizeValue; ATextSize: Integer): Integer;
+    /// <inheritdoc/>
     function Layout(const AItems: TArray<TAtlasSizeItem>; AParentWidth: Integer): TArray<TRect>;
+    /// <inheritdoc/>
     function Learn(const ASamples: TArray<TAtlasSizeSample>): TArray<TAtlasSizeEntry>;
   end;
 

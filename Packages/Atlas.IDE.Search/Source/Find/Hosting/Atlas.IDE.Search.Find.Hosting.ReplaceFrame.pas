@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.ReplaceFrame;
-
-// Inhalt des Fensters „Atlas-Suche: Ersetzen“ (#893), reine VCL: die Treffer
-// einer Suche über Dateien mit Häkchen zum Ersetzen. Oben Kopfzeile (Suche,
-// Ersatz, Anzahl), darunter eine Zeile mit Hinweis (etwa „12 Ersetzungen in
-// 3 Dateien“ oder übersprungene Dateien) und rechts dem Knopf „Ausgewählte
-// ersetzen“. Knopf und Hinweis stehen in einer eigenen Zeile, deren Höhe aus
-// dem Knopf folgt: Die VCL richtet alTop vor alRight aus, neben zwei
-// Beschriftungen mit alTop blieben dem Knopf sonst nur wenige Pixel. Darunter die
-// Liste aus IAtlasReplaceList.Rows: je Datei eine Kopfzeile, darunter ihre
-// Treffer mit Zeile, Zeilentext und der Vorschau „vorher → nachher“
-// (ohne Regex ist „nachher“ der Ersatz selbst). Die erste Spalte ist das Häkchen (☑/☐): Klick darauf oder
-// Leertaste schaltet um, das Häkchen einer Datei gilt für alle ihre Treffer.
-// Doppelklick bzw. Enter auf einem Treffer meldet OnOpen (Sprung in den
-// Editor). Die Liste ist virtuell (OwnerData) und braucht kein Fenster zum
-// Füllen. Das Modell gehört dem Aufrufer (Atlas.IDE.Search.Find.Hosting.ReplaceWindow).
-// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
-// Ressource verlangt; aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Fensters „Atlas-Suche: Ersetzen“: Treffer über Dateien mit Häkchen.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Suche: Ersetzen“ (#893), reine VCL: die Treffer
+/// einer Suche über Dateien mit Häkchen zum Ersetzen. Oben Kopfzeile (Suche,
+/// Ersatz, Anzahl), darunter eine Zeile mit Hinweis (etwa „12 Ersetzungen in
+/// 3 Dateien“ oder übersprungene Dateien) und rechts dem Knopf „Ausgewählte
+/// ersetzen“. Knopf und Hinweis stehen in einer eigenen Zeile, deren Höhe aus
+/// dem Knopf folgt: Die VCL richtet alTop vor alRight aus, neben zwei
+/// Beschriftungen mit alTop blieben dem Knopf sonst nur wenige Pixel. Darunter die
+/// Liste aus IAtlasReplaceList.Rows: je Datei eine Kopfzeile, darunter ihre
+/// Treffer mit Zeile, Zeilentext und der Vorschau „vorher → nachher“
+/// (ohne Regex ist „nachher“ der Ersatz selbst). Die erste Spalte ist das Häkchen (☑/☐): Klick darauf oder
+/// Leertaste schaltet um, das Häkchen einer Datei gilt für alle ihre Treffer.
+/// Doppelklick bzw. Enter auf einem Treffer meldet OnOpen (Sprung in den
+/// Editor). Die Liste ist virtuell (OwnerData) und braucht kein Fenster zum
+/// Füllen. Das Modell gehört dem Aufrufer (Atlas.IDE.Search.Find.Hosting.ReplaceWindow).
+/// Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine
+/// Ressource verlangt; aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.ReplaceFrame;
 
 interface
 
@@ -43,28 +44,43 @@ type
     FRows: TArray<TAtlasReplaceRow>;
     FOnReplace: TProc;
     FOnOpen: TAtlasReplaceOpen;
+    /// <summary>Füllt eine Zeile der virtuellen Liste: Häkchen, Datei bzw. Zeile und Text.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
+    /// <summary>Klick in die Häkchen-Spalte schaltet die Zeile um.</summary>
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Doppelklick öffnet die gewählte Zeile im Editor.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Leertaste schaltet die gewählte Zeile um, Enter öffnet sie.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Klick auf „Ausgewählte ersetzen“: meldet OnReplace.</summary>
     procedure ReplaceClick(Sender: TObject);
+    /// <summary>Schaltet das Häkchen der Zeile AIndex um; bei einer Datei alle ihre Treffer.</summary>
     procedure Toggle(AIndex: Integer);
+    /// <summary>Öffnet die Zeile AIndex über OnOpen; eine Datei mit ihrem ersten Treffer.</summary>
     procedure Open(AIndex: Integer);
+    /// <summary>Setzt die Kopfzeile aus Suche, Ersatz und Anzahl und gibt den Knopf frei.</summary>
     procedure UpdateTitle;
   public
     constructor Create(AOwner: TComponent); override;
     /// <summary>Modell zeigen (nil = leer); nach jeder Änderung am Modell erneut aufrufen.</summary>
     procedure SetModel(AModel: IAtlasReplaceList);
+    /// <summary>Zeigt AText als Hinweis über der Liste.</summary>
     procedure SetNotice(const AText: string);
     /// <summary>Zeile umschalten wie ein Klick auf das Häkchen (für Tests).</summary>
     procedure ToggleRow(AIndex: Integer);
+    /// <summary>Zeilen der Liste: Dateien und ihre Treffer.</summary>
     property Rows: TArray<TAtlasReplaceRow> read FRows;
+    /// <summary>Liste der Treffer.</summary>
     property List: TListView read FList;
+    /// <summary>Knopf „Ausgewählte ersetzen“.</summary>
     property ReplaceButton: TButton read FReplace;
+    /// <summary>Kopfzeile mit Suche, Ersatz und Anzahl.</summary>
     property Title: TLabel read FTitle;
+    /// <summary>Hinweiszeile.</summary>
     property Notice: TLabel read FNotice;
     /// <summary>„Ausgewählte ersetzen“.</summary>
     property OnReplace: TProc read FOnReplace write FOnReplace;
+    /// <summary>Wird ausgelöst, wenn eine Zeile geöffnet werden soll.</summary>
     property OnOpen: TAtlasReplaceOpen read FOnOpen write FOnOpen;
   end;
 

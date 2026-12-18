@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Designer.Forms.Hosting.TabOverlay;
-
-// Tab-Reihenfolge im Designer (#1442, #603): durchsichtiges Fenster über dem
-// Formular, das an jedem Steuerelement mit TabOrder oben rechts eine kleine
-// runde Marke zeigt (Zahl oder Pfad „2.1“). Auffällige Marken (Rücksprung,
-// Lücke, Doppelte) stehen in Fehlerfarbe, Steuerelemente ohne TabStop grau
-// mit „–“, im Modus „Reihenfolge klicken“ schon vergebene in Grün. Mit
-// Farbgruppen (Group >= 0) trägt eine Marke die Farbe ihres Containers, und
-// jeder Container mit Kindern bekommt einen gestrichelten Rahmen in seiner
-// Farbe (SetFrames); Farben aus TAtlasColors.Placeholders. Steht die
-// Maus auf einer Marke, nennt ein Hinweis den Grund (UpdateHint, vom Takt
-// der Leiste aufgerufen, weil das Fenster ohne Klicken keine Maus sieht).
-// - Das Fenster gehört dem Hauptfenster der IDE (liegt damit über dem
-//   Designer), nimmt nie den Fokus und erscheint nicht in der Taskleiste.
-// - Durchsichtig über eine Schlüsselfarbe: Klicks daneben gehen an den
-//   Designer. Ohne Klicken (Clickable = False, Vorgabe) gehen alle Klicks
-//   durch (WS_EX_TRANSPARENT); mit Klicken (experimentell) meldet ein Klick auf
-//   eine Marke OnBadgeClick.
-// Lage, Marken und Sichtbarkeit setzt Atlas.IDE.Designer.Forms.Hosting.Bar.
+﻿/// <summary>Tab-Reihenfolge im Designer: durchsichtiges Fenster mit Marken über dem Formular.</summary>
+/// <remarks>
+/// Tab-Reihenfolge im Designer (#1442, #603): durchsichtiges Fenster über dem
+/// Formular, das an jedem Steuerelement mit TabOrder oben rechts eine kleine
+/// runde Marke zeigt (Zahl oder Pfad „2.1“). Auffällige Marken (Rücksprung,
+/// Lücke, Doppelte) stehen in Fehlerfarbe, Steuerelemente ohne TabStop grau
+/// mit „–“, im Modus „Reihenfolge klicken“ schon vergebene in Grün. Mit
+/// Farbgruppen (Group &gt;= 0) trägt eine Marke die Farbe ihres Containers, und
+/// jeder Container mit Kindern bekommt einen gestrichelten Rahmen in seiner
+/// Farbe (SetFrames); Farben aus TAtlasColors.Placeholders. Steht die
+/// Maus auf einer Marke, nennt ein Hinweis den Grund (UpdateHint, vom Takt
+/// der Leiste aufgerufen, weil das Fenster ohne Klicken keine Maus sieht).
+/// - Das Fenster gehört dem Hauptfenster der IDE (liegt damit über dem
+///   Designer), nimmt nie den Fokus und erscheint nicht in der Taskleiste.
+/// - Durchsichtig über eine Schlüsselfarbe: Klicks daneben gehen an den
+///   Designer. Ohne Klicken (Clickable = False, Vorgabe) gehen alle Klicks
+///   durch (WS_EX_TRANSPARENT); mit Klicken (experimentell) meldet ein Klick auf
+///   eine Marke OnBadgeClick.
+/// Lage, Marken und Sichtbarkeit setzt Atlas.IDE.Designer.Forms.Hosting.Bar.</remarks>
+unit Atlas.IDE.Designer.Forms.Hosting.TabOverlay;
 
 interface
 
@@ -49,8 +50,10 @@ type
     Anchor: TPoint;
     /// <summary>Farbgruppe für Style = Normal; -1 = Akzentfarbe.</summary>
     Group: Integer;
+    /// <summary>Marke für das Steuerelement AName mit Text AText und Stil AStyle an AAnchor.</summary>
     class function Create(const AName, AText: string; AStyle: TAtlasTabBadgeStyle;
       const AAnchor: TPoint): TAtlasTabBadge; static;
+    /// <summary>Gleicht die Marke in allen Feldern AOther?</summary>
     function SameAs(const AOther: TAtlasTabBadge): Boolean;
   end;
 
@@ -59,6 +62,7 @@ type
     /// <summary>Fläche des Containers im Client des Fensters.</summary>
     Bounds: TRect;
     Group: Integer;
+    /// <summary>Rahmen eines Containers mit ABounds in der Farbgruppe AGroup.</summary>
     class function Create(const ABounds: TRect; AGroup: Integer): TAtlasTabFrame; static;
   end;
 
@@ -73,9 +77,13 @@ type
     FHintWindow: THintWindow;
     FHintIndex: Integer;
     FOnBadgeClick: TProc<string>;
+    /// <summary>Setzt den erweiterten Fensterstil: durchlässig für die Maus, außer wenn Clickable gesetzt
+    /// ist.</summary>
     procedure ApplyExStyle;
+    /// <summary>Zeichnet die Rahmen der Container gestrichelt in ihrer Farbgruppe.</summary>
     procedure PaintFrames;
   protected
+    /// <summary>Farbe der Farbgruppe AGroup.</summary>
     function GroupColor(AGroup: Integer): TColor;
     /// <summary>Füllung der Marke: Zustand vor Farbgruppe vor Akzent.</summary>
     function BadgeColor(const ABadge: TAtlasTabBadge): TColor;
@@ -97,17 +105,22 @@ type
     function BadgeAt(AX, AY: Integer): Integer;
     /// <summary>Über AScreen zeigen, ohne den Fokus zu nehmen.</summary>
     procedure ShowAt(const AScreen: TRect);
+    /// <summary>Blendet das Fenster und den Hinweis aus.</summary>
     procedure HideOverlay;
     /// <summary>Sichtbarer Bereich des Fensters (Fensterkoordinaten); übernimmt ARegion. Nur bei Änderung gesetzt,
     /// damit das Overlay nicht bei jedem Takt neu zeichnet.</summary>
     procedure SetRegion(ARegion: HRGN);
     /// <summary>Hinweis zur Marke unter ACursor (Bildschirm) zeigen, sonst ausblenden.</summary>
     procedure UpdateHint(const ACursor: TPoint);
+    /// <summary>Gesetzte Marken.</summary>
     property Badges: TArray<TAtlasTabBadge> read FBadges;
+    /// <summary>Gesetzte Rahmen der Container.</summary>
     property Frames: TArray<TAtlasTabFrame> read FFrames;
+    /// <summary>Ist das Fenster zu sehen?</summary>
     property Shown: Boolean read FShown;
     /// <summary>Klicks auf die Marken annehmen (Tab-Reihenfolge per Klick, experimentell).</summary>
     property Clickable: Boolean read FClickable write FClickable;
+    /// <summary>Klick auf eine Marke; übergibt den Namen des Steuerelements.</summary>
     property OnBadgeClick: TProc<string> read FOnBadgeClick write FOnBadgeClick;
   end;
 

@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Editor.Typing.LearnedSuggestions;
-
-// Gelernte Vorschläge (#1890), Plugin-Kern ohne VCL und Open Tools API:
-// Argumente für atlas.server.suggestNext und atlas.server.learnedPatterns
-// bauen, die Antworten lesen und den Schattentext führen.
-// - Der Server liefert die Zeilen für die leere Zeile nach dem Auslöser samt
-//   Einrückung und die Stelle der Schreibmarke danach (Lsp.
-//   LearnedSuggestions).
-// - Der Editor zeichnet nur eine Zeile: Der Schattentext ist der Block in
-//   einer Zeile („try … finally X.Free; end;“), die leere Zeile des Rumpfs
-//   als „…“.
-// - Tab schreibt den Rest des Blocks, Strg+→ das nächste Wort (TAtlasGhostText).
-//   Ist alles geschrieben, steht die Schreibmarke dort, wo der Server sie will.
-// - Der Hinweis „gelernt aus N Stellen“ nennt bis zu drei Belege.
+﻿/// <summary>Gelernte Vorschläge ohne VCL und Open Tools API: Argumente, Antworten und der Schattentext.</summary>
+/// <remarks>
+/// Gelernte Vorschläge (#1890), Plugin-Kern ohne VCL und Open Tools API:
+/// Argumente für atlas.server.suggestNext und atlas.server.learnedPatterns
+/// bauen, die Antworten lesen und den Schattentext führen.
+/// - Der Server liefert die Zeilen für die leere Zeile nach dem Auslöser samt
+///   Einrückung und die Stelle der Schreibmarke danach (Lsp.
+///   LearnedSuggestions).
+/// - Der Editor zeichnet nur eine Zeile: Der Schattentext ist der Block in
+///   einer Zeile („try … finally X.Free; end;“), die leere Zeile des Rumpfs
+///   als „…“.
+/// - Tab schreibt den Rest des Blocks, Strg+→ das nächste Wort (TAtlasGhostText).
+///   Ist alles geschrieben, steht die Schreibmarke dort, wo der Server sie will.
+/// - Der Hinweis „gelernt aus N Stellen“ nennt bis zu drei Belege.</remarks>
+unit Atlas.IDE.Editor.Typing.LearnedSuggestions;
 
 interface
 
@@ -40,6 +41,7 @@ type
     function NextWord: string;
     /// <summary>AText ist geschrieben.</summary>
     procedure Advance(const AText: string);
+    /// <summary>Nichts fehlt mehr: der ganze Block ist geschrieben.</summary>
     function Finished: Boolean;
   end;
 

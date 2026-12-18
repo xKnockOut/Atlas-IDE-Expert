@@ -1,115 +1,116 @@
-﻿unit Atlas.IDE.Tracker.Issues.IdeMyIssues;
-
-// Bereich „Meine Issues“ in der IDE (#765): Quelle des Bereichs (IAtlasIssuesSource für die
-// Kachel), Anmeldung als Bereich atlas.issues der
-// Willkommensseite (bzw. des Fensters „Atlas-Start“), Abfrage beim
-// Issue-Tracker im Hintergrund, „Beginnen“, das aktuelle Issue im
-// Statusfeld (#591) und das Commit-Präfix.
-// - Projekt: das in „Projekte“ gewählte, sonst das aktive der IDE, sonst das
-//   oberste der Liste. Tracker (Anbieter, Adresse, Projekt) aus dessen .atlas
-//   (#486, Abschnitt tracker); issues.tracker ersetzt den
-//   Anbieter. Ohne tracker in der .atlas gilt die
-//   persönliche Zuordnung (#1261, TAtlasTrackerProjects.Resolve: .dproj, dann
-//   die geöffnete .groupproj, dann der längste Ordner) mit der Verbindung aus
-//   issues.connections; ohne beides bietet der Bereich „zuordnen …“ an
-//   (OnAssignProject öffnet die Seite Issue-Tracker mit vorbefüllter Zeile).
-//   „Zugang zum Issue-Tracker hinterlegen …“ nutzt dieselbe Auflösung.
-// - Abfrage (#1262): die passenden aus issues.queries (ohne eigene je
-//   Anbieter „Mir zugewiesen“), davon die je Projekt gewählte (Klappliste,
-//   SelectQuery; gemerkt im Abschnitt "issues" der Zusammenfassung) bzw. mit
-//   issues.queryPicker aus die erste. Ein Wechsel fragt gleich ab; die
-//   Trefferzahl je Abfrage bleibt für die Klappliste stehen.
-//   „Abfragen bearbeiten …“ öffnet die Seite Issue-Tracker (OnEditQueries).
-// - Abfrage nur mit welcomePage.issues (Vorgabe aus; sonst kein Netz), beim
-//   Anzeigen, höchstens alle 10 Minuten (gemerkt im Abschnitt "issues" der
-//   Projekt-Zusammenfassung), im Hintergrund mit 5 s. Ohne Token im
-//   Anmeldespeicher kein Netzzugriff („Zugang hinterlegen“). Ohne Netz bleibt
-//   der letzte Stand mit „Stand vom …“; kein Dialog.
-// - „Beginnen“: Git legt den Branch nach Muster von der Basis an (main, sonst
-//   master) und checkt ihn aus, SVN kopiert ^/trunk nach ^/branches/<Name> und
-//   wechselt mit svn switch; ein vorhandener Branch wird nur ausgecheckt. Bei
-//   lokalen Änderungen fragt Atlas vorher. start=remember merkt nur die
-//   Kennung. Danach öffnet Atlas das Projekt. Fehlt der Branch noch, zeigt
-//   Atlas mit vcs.branch.confirm vorher den Dialog „Branch anlegen“ (#1288,
-//   TAtlasIdeBranching) mit Name, Basis und den Schritten; die Schritte kommen
-//   in jedem Fall aus TAtlasVcsBranchPlan, je Schritt eine Zeile in der
-//   Meldungsansicht. Git-Optionen (#1289): Ohne Dialog gelten die Vorgaben
-//   aus vcs.branch.git.* (bei uncommitted = ask fragt Atlas „Mitnehmen“,
-//   „Beiseitelegen“ oder „Abbrechen“); mit Dialog stehen sie dort. Scheitert
-//   der Abruf, fragt Atlas nur nach dem Dialog nach dem lokalen Stand, sonst
-//   bricht es ab. Mit worktree gilt das Issue für das Projekt im neuen Ordner,
-//   und Atlas bietet an, es dort zu öffnen.
-// - Commit-Präfix (issues.commitPattern), solange ein Issue
-//   aktuell ist: im Commit-Dialog der IDE (das Nachrichtenfeld wird einmal je
-//   Dialog vorne ergänzt) und, nach einmaliger Zustimmung je Projekt, über den
-//   Git-Hook prepare-commit-msg (Atlas.IDE.Tracker.Issues.CommitHook).
-// - Statusfeld: Zeile atlas.issue „Issue: ATL-123 Titel“; Klick beendet das
-//   Issue nach Rückfrage.
-// - Tracker nachführen (#1266, issues.syncState, TAtlasIdeTrackerSync): nach
-//   „Beginnen“ Zustand, Zuweisung und Kommentar; „Beenden“ (Statusfeld,
-//   Kontextmenü, Knopf der Vorschau) zeigt statt der Rückfrage den Dialog
-//   „ATL-123 beenden“, beendet wird nach „Senden“; Kommentare aus der Vorschau.
-// - Zeiterfassung (#1267, issues.timeTracking, TAtlasIdeTrackerTime): die Uhr
-//   folgt dem aktuellen Issue (UpdateStatus); nach „Beenden“ und beim Wechsel
-//   auf ein anderes Issue der Dialog „… buchen?“; {time} im Beenden-Dialog;
-//   Befehl Atlas.IssueTimeOpen (ShowTimeOpen). Das Zusatzfeld im Statusfeld
-//   zeigt TAtlasIdeIssueState mit dem Zustand (#2124) über den Hook
-//   TimeStatus der Komposition.
-// - Issue-Links "#312" in Begründungen (#1123): Adresse aus dem Tracker des
-//   aktuellen Projekts (IssueUrl), angemeldet bei TAtlasDocIssueLinks von Start
-//   bis Stop; ohne Tracker sind die Links nicht anklickbar.
-// - Issue-Vorschau (#1264, issues.preview): Klick auf Zeile oder Kennung zeigt
-//   das Issue im Fenster „Atlas-Issue“ (TAtlasIdeIssuePreview, Zwischenspeicher
-//   %LOCALAPPDATA%\Atlas\issues), Strg+Klick öffnet den Browser; Befehl
-//   Atlas.IssueShow fragt nach einer Kennung (ShowPreviewPrompt).
-// - Issue-Kennungen im Editor (#1265, Atlas.IDE.Tracker.Issues.Hosting.CodeLinks): CodeTarget
-//   (Tracker des aktiven Projekts, wie „Issue anzeigen …“), ShowIssue
-//   (Vorschau bzw. Browser), BrowseIssue und StartIssue („Beginnen“ mit dem
-//   Titel aus dem Zwischenspeicher bzw. einer Kurzabfrage).
-// - Warnung beim Beginnen (#1279, issues.warnBlocked): vorher liest die
-//   Vorschau die Verknüpfungen des Issues (CheckBlocked); ist ein „hängt ab
-//   von“-Issue offen, fragt Atlas „ATL-129 blockiert dieses Issue und ist noch
-//   offen“ mit „Trotzdem beginnen“ und „ATL-129 ansehen“. Ohne Antwort und ohne
-//   Zwischenspeicher beginnt es ohne Rückfrage (kein Netz hält die Arbeit auf).
-// - Sprint-Kachel (#1277, TAtlasIdeSprint): gleicher Tracker wie der Bereich,
-//   lädt nach jeder Abfrage mit (keine eigene Schleife). „meine offen“ bzw.
-//   „meine erledigt“ filtern die Liste auf die Issues des Sprints („Gefiltert:
-//   … · alle zeigen“ hebt den Filter auf); ohne den Bereich öffnet der Klick
-//   das Board.
-// - Issues in der Befehlspalette (#1270, issues.paletteSearch):
-//   TAtlasIdeIssueSearch (PaletteSearch) mit dem Tracker des aktiven Projekts
-//   (ActiveTarget), demselben Transport, der Vorschau, „Beginnen“ und den
-//   zuletzt in der Vorschau geöffneten Issues.
-// - Kommentar-Editor (#1278, issues.commentEditor): TAtlasIdeCommentService
-//   (CommentAssist) mit demselben Anbieter und Transport, den zuletzt in der
-//   Vorschau geöffneten Issues und dem Ordner des Projekts; Entwürfe in
-//   %LOCALAPPDATA%\Atlas\issues\drafts.json, für die Vorschau und den
-//   Beenden-Dialog.
-// - Meldungen zu meinen Issues (#1271, issues.notify): TAtlasIdeIssueNotify
-//   fragt den Tracker des aktuellen Projekts und die persönlichen
-//   Verbindungen ab; Issues mit neuen Änderungen tragen bis zum Öffnen einen
-//   Punkt (Zeile und Titel des Bereichs). Öffnen des Bereichs fragt sofort.
-// - An Issue anhängen (#1276, issues.attach): TAtlasIdeIssueAttach mit
-//   Anbieter und Transport wie die Vorschau; Befehl Atlas.IssueAttach
-//   (AttachPrompt: aktuelles Issue vorgewählt, Vorschläge aus der Liste),
-//   „Anhängen …“ im Fenster „Atlas-Issue“ und Zeile atlas.issue.attach im
-//   Statusfeld unter dem aktuellen Issue.
-// - Protokoll anonym: nur Anbieter, Anzahl, Ergebnis und Fehlerart, nie
-//   Adresse, Projekt, Kennung, Titel oder Token.
-// Anbieter, Transport (mit Token aus dem Anmeldespeicher) und Zugangsdialog
-// kommen über Hooks aus der Komposition (Context.Hooks).
-// - Tracker-Projekt (#1927): Die Klappliste wählt statt „Automatisch“ ein
-//   Tracker-Projekt aus issues.projects (SelectProject, issues.welcomeProject)
-//   oder „Alle Tracker-Projekte“ (#1928): dann eine Gruppe je Tracker-Projekt
-//   mit höchstens issues.allProjects.perGroup Zeilen, eine Abfrage für alle
-//   (nur Abfragen, die jedes Projekt kennt); eine Zeile bedient ihr Projekt
-//   (Context.Selection.Focus).
-// - Wieder geöffnet (#2127, issues.reopened): Marke, Grund und
-//   „Weiterarbeiten“ auf dem alten Branch (Services.Reopened, Starter.Resume).
-// Aufbau (#1455): TAtlasIdeIssues ist die Quelle der Kachel und hält die
-// Teile Kontext (Atlas.IDE.Tracker.Issues.IssuesContext), Dienste (IssuesServices),
-// Befehle (IssueCommands), Statusfeld und Titel (IssuesStatus), Abfrage
-// (IssuesQuery) sowie Beginnen und Beenden (IssueStart).
+﻿/// <summary>Bereich „Meine Issues“ in der IDE: Quelle der Kachel, Abfrage, Befehle und Anmeldung.</summary>
+/// <remarks>
+/// Bereich „Meine Issues“ in der IDE (#765): Quelle des Bereichs (IAtlasIssuesSource für die
+/// Kachel), Anmeldung als Bereich atlas.issues der
+/// Willkommensseite (bzw. des Fensters „Atlas-Start“), Abfrage beim
+/// Issue-Tracker im Hintergrund, „Beginnen“, das aktuelle Issue im
+/// Statusfeld (#591) und das Commit-Präfix.
+/// - Projekt: das in „Projekte“ gewählte, sonst das aktive der IDE, sonst das
+///   oberste der Liste. Tracker (Anbieter, Adresse, Projekt) aus dessen .atlas
+///   (#486, Abschnitt tracker); issues.tracker ersetzt den
+///   Anbieter. Ohne tracker in der .atlas gilt die
+///   persönliche Zuordnung (#1261, TAtlasTrackerProjects.Resolve: .dproj, dann
+///   die geöffnete .groupproj, dann der längste Ordner) mit der Verbindung aus
+///   issues.connections; ohne beides bietet der Bereich „zuordnen …“ an
+///   (OnAssignProject öffnet die Seite Issue-Tracker mit vorbefüllter Zeile).
+///   „Zugang zum Issue-Tracker hinterlegen …“ nutzt dieselbe Auflösung.
+/// - Abfrage (#1262): die passenden aus issues.queries (ohne eigene je
+///   Anbieter „Mir zugewiesen“), davon die je Projekt gewählte (Klappliste,
+///   SelectQuery; gemerkt im Abschnitt "issues" der Zusammenfassung) bzw. mit
+///   issues.queryPicker aus die erste. Ein Wechsel fragt gleich ab; die
+///   Trefferzahl je Abfrage bleibt für die Klappliste stehen.
+///   „Abfragen bearbeiten …“ öffnet die Seite Issue-Tracker (OnEditQueries).
+/// - Abfrage nur mit welcomePage.issues (Vorgabe aus; sonst kein Netz), beim
+///   Anzeigen, höchstens alle 10 Minuten (gemerkt im Abschnitt "issues" der
+///   Projekt-Zusammenfassung), im Hintergrund mit 5 s. Ohne Token im
+///   Anmeldespeicher kein Netzzugriff („Zugang hinterlegen“). Ohne Netz bleibt
+///   der letzte Stand mit „Stand vom …“; kein Dialog.
+/// - „Beginnen“: Git legt den Branch nach Muster von der Basis an (main, sonst
+///   master) und checkt ihn aus, SVN kopiert ^/trunk nach ^/branches/&lt;Name&gt; und
+///   wechselt mit svn switch; ein vorhandener Branch wird nur ausgecheckt. Bei
+///   lokalen Änderungen fragt Atlas vorher. start=remember merkt nur die
+///   Kennung. Danach öffnet Atlas das Projekt. Fehlt der Branch noch, zeigt
+///   Atlas mit vcs.branch.confirm vorher den Dialog „Branch anlegen“ (#1288,
+///   TAtlasIdeBranching) mit Name, Basis und den Schritten; die Schritte kommen
+///   in jedem Fall aus TAtlasVcsBranchPlan, je Schritt eine Zeile in der
+///   Meldungsansicht. Git-Optionen (#1289): Ohne Dialog gelten die Vorgaben
+///   aus vcs.branch.git.* (bei uncommitted = ask fragt Atlas „Mitnehmen“,
+///   „Beiseitelegen“ oder „Abbrechen“); mit Dialog stehen sie dort. Scheitert
+///   der Abruf, fragt Atlas nur nach dem Dialog nach dem lokalen Stand, sonst
+///   bricht es ab. Mit worktree gilt das Issue für das Projekt im neuen Ordner,
+///   und Atlas bietet an, es dort zu öffnen.
+/// - Commit-Präfix (issues.commitPattern), solange ein Issue
+///   aktuell ist: im Commit-Dialog der IDE (das Nachrichtenfeld wird einmal je
+///   Dialog vorne ergänzt) und, nach einmaliger Zustimmung je Projekt, über den
+///   Git-Hook prepare-commit-msg (Atlas.IDE.Tracker.Issues.CommitHook).
+/// - Statusfeld: Zeile atlas.issue „Issue: ATL-123 Titel“; Klick beendet das
+///   Issue nach Rückfrage.
+/// - Tracker nachführen (#1266, issues.syncState, TAtlasIdeTrackerSync): nach
+///   „Beginnen“ Zustand, Zuweisung und Kommentar; „Beenden“ (Statusfeld,
+///   Kontextmenü, Knopf der Vorschau) zeigt statt der Rückfrage den Dialog
+///   „ATL-123 beenden“, beendet wird nach „Senden“; Kommentare aus der Vorschau.
+/// - Zeiterfassung (#1267, issues.timeTracking, TAtlasIdeTrackerTime): die Uhr
+///   folgt dem aktuellen Issue (UpdateStatus); nach „Beenden“ und beim Wechsel
+///   auf ein anderes Issue der Dialog „… buchen?“; {time} im Beenden-Dialog;
+///   Befehl Atlas.IssueTimeOpen (ShowTimeOpen). Das Zusatzfeld im Statusfeld
+///   zeigt TAtlasIdeIssueState mit dem Zustand (#2124) über den Hook
+///   TimeStatus der Komposition.
+/// - Issue-Links "#312" in Begründungen (#1123): Adresse aus dem Tracker des
+///   aktuellen Projekts (IssueUrl), angemeldet bei TAtlasDocIssueLinks von Start
+///   bis Stop; ohne Tracker sind die Links nicht anklickbar.
+/// - Issue-Vorschau (#1264, issues.preview): Klick auf Zeile oder Kennung zeigt
+///   das Issue im Fenster „Atlas-Issue“ (TAtlasIdeIssuePreview, Zwischenspeicher
+///   %LOCALAPPDATA%\Atlas\issues), Strg+Klick öffnet den Browser; Befehl
+///   Atlas.IssueShow fragt nach einer Kennung (ShowPreviewPrompt).
+/// - Issue-Kennungen im Editor (#1265, Atlas.IDE.Tracker.Issues.Hosting.CodeLinks): CodeTarget
+///   (Tracker des aktiven Projekts, wie „Issue anzeigen …“), ShowIssue
+///   (Vorschau bzw. Browser), BrowseIssue und StartIssue („Beginnen“ mit dem
+///   Titel aus dem Zwischenspeicher bzw. einer Kurzabfrage).
+/// - Warnung beim Beginnen (#1279, issues.warnBlocked): vorher liest die
+///   Vorschau die Verknüpfungen des Issues (CheckBlocked); ist ein „hängt ab
+///   von“-Issue offen, fragt Atlas „ATL-129 blockiert dieses Issue und ist noch
+///   offen“ mit „Trotzdem beginnen“ und „ATL-129 ansehen“. Ohne Antwort und ohne
+///   Zwischenspeicher beginnt es ohne Rückfrage (kein Netz hält die Arbeit auf).
+/// - Sprint-Kachel (#1277, TAtlasIdeSprint): gleicher Tracker wie der Bereich,
+///   lädt nach jeder Abfrage mit (keine eigene Schleife). „meine offen“ bzw.
+///   „meine erledigt“ filtern die Liste auf die Issues des Sprints („Gefiltert:
+///   … · alle zeigen“ hebt den Filter auf); ohne den Bereich öffnet der Klick
+///   das Board.
+/// - Issues in der Befehlspalette (#1270, issues.paletteSearch):
+///   TAtlasIdeIssueSearch (PaletteSearch) mit dem Tracker des aktiven Projekts
+///   (ActiveTarget), demselben Transport, der Vorschau, „Beginnen“ und den
+///   zuletzt in der Vorschau geöffneten Issues.
+/// - Kommentar-Editor (#1278, issues.commentEditor): TAtlasIdeCommentService
+///   (CommentAssist) mit demselben Anbieter und Transport, den zuletzt in der
+///   Vorschau geöffneten Issues und dem Ordner des Projekts; Entwürfe in
+///   %LOCALAPPDATA%\Atlas\issues\drafts.json, für die Vorschau und den
+///   Beenden-Dialog.
+/// - Meldungen zu meinen Issues (#1271, issues.notify): TAtlasIdeIssueNotify
+///   fragt den Tracker des aktuellen Projekts und die persönlichen
+///   Verbindungen ab; Issues mit neuen Änderungen tragen bis zum Öffnen einen
+///   Punkt (Zeile und Titel des Bereichs). Öffnen des Bereichs fragt sofort.
+/// - An Issue anhängen (#1276, issues.attach): TAtlasIdeIssueAttach mit
+///   Anbieter und Transport wie die Vorschau; Befehl Atlas.IssueAttach
+///   (AttachPrompt: aktuelles Issue vorgewählt, Vorschläge aus der Liste),
+///   „Anhängen …“ im Fenster „Atlas-Issue“ und Zeile atlas.issue.attach im
+///   Statusfeld unter dem aktuellen Issue.
+/// - Protokoll anonym: nur Anbieter, Anzahl, Ergebnis und Fehlerart, nie
+///   Adresse, Projekt, Kennung, Titel oder Token.
+/// Anbieter, Transport (mit Token aus dem Anmeldespeicher) und Zugangsdialog
+/// kommen über Hooks aus der Komposition (Context.Hooks).
+/// - Tracker-Projekt (#1927): Die Klappliste wählt statt „Automatisch“ ein
+///   Tracker-Projekt aus issues.projects (SelectProject, issues.welcomeProject)
+///   oder „Alle Tracker-Projekte“ (#1928): dann eine Gruppe je Tracker-Projekt
+///   mit höchstens issues.allProjects.perGroup Zeilen, eine Abfrage für alle
+///   (nur Abfragen, die jedes Projekt kennt); eine Zeile bedient ihr Projekt
+///   (Context.Selection.Focus).
+/// - Wieder geöffnet (#2127, issues.reopened): Marke, Grund und
+///   „Weiterarbeiten“ auf dem alten Branch (Services.Reopened, Starter.Resume).
+/// Aufbau (#1455): TAtlasIdeIssues ist die Quelle der Kachel und hält die
+/// Teile Kontext (Atlas.IDE.Tracker.Issues.IssuesContext), Dienste (IssuesServices),
+/// Befehle (IssueCommands), Statusfeld und Titel (IssuesStatus), Abfrage
+/// (IssuesQuery) sowie Beginnen und Beenden (IssueStart).</remarks>
+unit Atlas.IDE.Tracker.Issues.IdeMyIssues;
 
 interface
 
@@ -158,29 +159,50 @@ type
     /// <summary>Titel der Kachel: „Meine Issues · Projekt“, mit Punkt bei neuen Änderungen (#1271).</summary>
     function TileTitle: string;
     { IAtlasIdeIssuesActions }
+    /// <inheritdoc/>
     procedure UpdateTileInfo;
+    /// <inheritdoc/>
     procedure SetFilter(const ACaption: string; const AIssues: TArray<TAtlasTrackerIssue>);
+    /// <inheritdoc/>
     function ViewOf(const AProject: string): TAtlasIssuesView;
     { IAtlasIssuesSource }
+    /// <inheritdoc/>
     function View: TAtlasIssuesView;
     /// <summary>Regeln für die Ansicht (IAtlasIssuesSource.Rules).</summary>
     function Rules: IAtlasMyIssuesRules;
+    /// <inheritdoc/>
     procedure Shown;
+    /// <inheritdoc/>
     procedure Start(const AIssue: TAtlasTrackerIssue; AMode: TAtlasIssueStart); overload;
+    /// <inheritdoc/>
     procedure Browse(const AIssue: TAtlasTrackerIssue);
+    /// <inheritdoc/>
     procedure Preview(const AIssue: TAtlasTrackerIssue);
+    /// <inheritdoc/>
     procedure BrowsePullRequest(const AIssue: TAtlasTrackerIssue);
+    /// <inheritdoc/>
     procedure QueryNow;
+    /// <inheritdoc/>
     procedure Credentials;
+    /// <inheritdoc/>
     function CanEnterCredentials: Boolean;
+    /// <inheritdoc/>
     procedure EndActive;
+    /// <inheritdoc/>
     procedure AssignProject;
+    /// <summary>Kann der Benutzer dem Projekt einen Tracker zuordnen? Fragt den Kontext.</summary>
     function CanAssign: Boolean;
+    /// <inheritdoc/>
     procedure SelectQuery(const AName: string);
+    /// <inheritdoc/>
     procedure EditQueries;
+    /// <inheritdoc/>
     procedure ClearFilter;
+    /// <inheritdoc/>
     procedure SelectProject(const AKey: string);
+    /// <inheritdoc/>
     procedure EditProjects;
+    /// <inheritdoc/>
     procedure IssueAction(const AIssue: TAtlasTrackerIssue; AAction: TAtlasIssueAction);
     /// <summary>Projekt, Tracker, Zustand und Hooks der Komposition.</summary>
     property Context: TAtlasIdeIssuesContext read FContext;

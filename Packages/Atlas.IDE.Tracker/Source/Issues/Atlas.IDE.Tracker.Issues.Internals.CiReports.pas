@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Tracker.Issues.Internals.CiReports;
-
-// Bausteine aller CI-Anbieter (#763, #1435) ohne VCL und Netz: Teile einer
-// Adresse kodieren, die erste Zeile einer Fehlermeldung, die Fehlerart zu
-// einem HTTP-Status, fehlgeschlagene Tests mit Obergrenze sammeln, die Dauer
-// zwischen zwei Zeitpunkten, Ergebnis zu einer Kennung, das erste Element einer
-// Liste und der Ablauf einer Abfrage (nur 200 zählt; ein zweiter Aufruf in der
-// restlichen Zeit).
-// Genutzt von Jenkins, GitHub Actions, GitLab CI und TeamCity
-// (Atlas.IDE.Tracker.Issues.Providers.*).
+﻿/// <summary>Bausteine aller CI-Anbieter ohne VCL und Netz: Kodieren, Fehlermeldungen, Fehlerarten, Tests,
+/// Dauer.</summary>
+/// <remarks>
+/// Bausteine aller CI-Anbieter (#763, #1435) ohne VCL und Netz: Teile einer
+/// Adresse kodieren, die erste Zeile einer Fehlermeldung, die Fehlerart zu
+/// einem HTTP-Status, fehlgeschlagene Tests mit Obergrenze sammeln, die Dauer
+/// zwischen zwei Zeitpunkten, Ergebnis zu einer Kennung, das erste Element einer
+/// Liste und der Ablauf einer Abfrage (nur 200 zählt; ein zweiter Aufruf in der
+/// restlichen Zeit).
+/// Genutzt von Jenkins, GitHub Actions, GitLab CI und TeamCity
+/// (Atlas.IDE.Tracker.Issues.Providers.*).</remarks>
+unit Atlas.IDE.Tracker.Issues.Internals.CiReports;
 
 interface
 

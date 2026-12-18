@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Designer.Forms.Contract.Structure;
-
-// Vertrag zu Atlas.IDE.Designer.Forms.Structure (#3093): Datentypen und die Schnittstelle der Logik, über die das
-// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
-// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
-// an das Hosting.
+﻿/// <summary>Vertrag zu Atlas.IDE.Designer.Forms.Structure: Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting rechnet.</summary>
+/// <remarks>
+/// Vertrag zu Atlas.IDE.Designer.Forms.Structure (#3093): Datentypen und die Schnittstelle der Logik, über die das
+/// Hosting des Features rechnet. Die Logik selbst steht in Root; die Shell reicht sie über die Zugänge
+/// TAtlasLayoutLogic, TAtlasToolLogic, TAtlasModelLogic und TAtlasStateLogic (Atlas.IDE.Designer.Forms.Hosting.*Logic)
+/// an das Hosting.</remarks>
+unit Atlas.IDE.Designer.Forms.Contract.Structure;
 
 interface
 
@@ -41,6 +43,7 @@ type
   TAtlasStructureRef = record
     Prop: string;
     Target: string;
+    /// <summary>Verweis über die Eigenschaft AProp auf ATarget.</summary>
     class function Create(const AProp, ATarget: string): TAtlasStructureRef; static;
   end;
 
@@ -55,6 +58,7 @@ type
     /// <summary>Lage des Symbols einer nichtvisuellen Komponente (Left/Top der DFM).</summary>
     Position: TPoint;
     Refs: TArray<TAtlasStructureRef>;
+    /// <summary>Eigene Klasse (erste der Ahnenreihe); '' ohne.</summary>
     function ClassName: string;
   end;
 
@@ -97,10 +101,14 @@ type
 
   /// <summary>Logik von TAtlasStructure für das Hosting.</summary>
   IAtlasStructure = interface
+    /// <summary>Zeilen des Fensters. ARoot: Name des Formulars in AItems; AByKind: Gruppen nach Art statt
+    /// Klasse.</summary>
     ['{C4850595-020D-4E6D-A06E-F26B9C446C8B}']
     function Nodes(const AItems: TArray<TAtlasStructureItem>; const ARoot: string; AByKind: Boolean;
       const AFilter: string): TArray<TAtlasStructureNode>;
+    /// <summary>Freie Stelle für ein neues Symbol im Client AClient neben den Symbolen AOccupied.</summary>
     function FreePosition(const AOccupied: TArray<TPoint>; const AClient: TSize): TPoint;
+    /// <summary>Abgleich der Zeilen AOld nach ANew für den Baum.</summary>
     function PatchOf(const AOld, ANew: TArray<TAtlasStructureNode>): TAtlasStructurePatch;
     /// <summary>Zeilen mit Kindern, aufsteigend (TAtlasStructure.RowsWithChildren).</summary>
     function RowsWithChildren(const ANodes: TArray<TAtlasStructureNode>): TArray<Integer>;
@@ -110,17 +118,25 @@ type
 
   /// <summary>Logik von TAtlasStructureHide für das Hosting.</summary>
   IAtlasStructureHide = interface
+    /// <summary>Schritt für den Stand AState; ohne Settled nie Execute.</summary>
     ['{8CB85A2E-7940-4A19-B46B-D63E4D0F3D2E}']
     function Step(const AState: TAtlasStructureHideState): TAtlasStructureHideStep;
   end;
 
   /// <summary>Logik von TAtlasStructureModel für das Hosting.</summary>
   IAtlasStructureModel = interface
+    /// <summary>Signatur von Namen, Klassen, Elternelementen und Verweisen: Neu füllen nur bei Änderung.</summary>
     ['{44E49A5B-E337-4E78-ACCB-45601256157C}']
     function Signature(const AItems: TArray<TAtlasStructureItem>; const ARootName: string): string;
+    /// <summary>Name als Ziel eines Verweises: aus einem eingebetteten Frame (AForeign, AOwnerName nicht leer) mit dem
+    /// Frame davor („Frame1.Button1“).</summary>
     function QualifiedName(const AName, AOwnerName: string; AForeign: Boolean): string;
+    /// <summary>Lagen der Symbole aller nichtvisuellen Komponenten.</summary>
     function Occupied(const AItems: TArray<TAtlasStructureItem>): TArray<TPoint>;
+    /// <summary>Lage des Symbols aus TComponent.DesignInfo (Left im unteren, Top im oberen Wort, mit
+    /// Vorzeichen).</summary>
     function PositionOf(ADesignInfo: Integer): TPoint;
+    /// <summary>DesignInfo für die Lage APoint (Gegenstück zu PositionOf).</summary>
     function DesignInfoOf(const APoint: TPoint): Integer;
   end;
 

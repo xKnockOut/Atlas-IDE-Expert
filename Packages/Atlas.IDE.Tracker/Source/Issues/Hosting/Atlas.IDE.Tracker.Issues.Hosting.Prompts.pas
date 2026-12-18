@@ -1,6 +1,8 @@
-﻿unit Atlas.IDE.Tracker.Issues.Hosting.Prompts;
-
-// Rückfragen und Zwischenablage des Trackers mit der VCL (IAtlasTrackerPrompts, #3093); die Shell legt sie an.
+﻿/// <summary>Rückfragen und Zwischenablage des Trackers mit der VCL.</summary>
+/// <remarks>
+/// Rückfragen und Zwischenablage des Trackers mit der VCL (IAtlasTrackerPrompts, #3093); die Shell legt sie an.
+/// </remarks>
+unit Atlas.IDE.Tracker.Issues.Hosting.Prompts;
 
 interface
 
@@ -10,12 +12,19 @@ uses
 type
   TAtlasTrackerPrompts = class(TInterfacedObject, IAtlasTrackerPrompts)
   public
+    /// <inheritdoc/>
     function Confirm(const AText: string): Boolean;
+    /// <inheritdoc/>
     procedure Inform(const AText: string);
+    /// <inheritdoc/>
     procedure Warn(const AText: string);
+    /// <inheritdoc/>
     function AskText(const ACaption, APrompt: string; var AValue: string): Boolean;
+    /// <inheritdoc/>
     function AskCiLogin(const AServer: string; var AUser, AToken: string): Boolean;
+    /// <inheritdoc/>
     function AskToken(const ATitle, ALabel: string; var AToken: string): Boolean;
+    /// <inheritdoc/>
     function CopyText(const AText: string): Boolean;
   end;
 

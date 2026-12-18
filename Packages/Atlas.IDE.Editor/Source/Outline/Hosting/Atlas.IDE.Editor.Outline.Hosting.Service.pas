@@ -1,37 +1,38 @@
-﻿unit Atlas.IDE.Editor.Outline.Hosting.Service;
-
-// Gliederungsfenster (#537) in der IDE:
-// - Ein Zeitgeber folgt, solange das Fenster sichtbar ist, der aktiven
-//   Quelltextdatei. Den Stand der Gliederung liefert TAtlasIdeOutlineCache
-//   (gemeinsam mit der Brotkrumenleiste #590): beim Dateiwechsel sofort, nach
-//   Änderungen erst nach einer Tipppause.
-// - Mit outline.followCursor hebt er den Eintrag am Cursor hervor, ohne zu
-//   springen (im Rumpf einer Methode deren Deklaration).
-// - Klick springt zur Deklaration, Doppelklick zur Implementierung (Rumpf in
-//   derselben Unit; ohne Rumpf zur Deklaration).
-// - Menü „Ordnung“ und „Cursor folgen“ schreiben outline.sort bzw.
-//   outline.followCursor; outline.enabled aus schließt das Fenster.
-// - Ordnung „Aufrufe“ (#2580): Nach jedem neuen Stand der Gliederung fragt sie
-//   atlas.server.unitCalls im Hintergrund; eine Antwort zu einem älteren Stand
-//   oder einer anderen Datei verfällt.
-// - Geerbte Mitglieder (#2581): Mit outline.inherited fragt sie je Klasse und
-//   Interface atlas.server.inheritedMembers, wenn sich Datei oder Typen
-//   ändern (nicht bei jeder Tipppause). Klick auf ein geerbtes Mitglied öffnet
-//   seine Deklaration im Vorfahr; „Überschreiben“ setzt Sichtbarkeit und
-//   Deklaration mit override vor das end des Typs und legt danach den Rumpf
-//   wie „Rumpf anlegen“ an.
-// - Mehrfachauswahl (#2578): Beim Öffnen des Kontextmenüs fragt sie die
-//   Code-Aktionen am Namen des ersten gewählten Mitglieds und bietet die
-//   Umbauten darunter an (abgeschaltete fehlen, weil der Server sie nicht
-//   anbietet). Die Shell startet sie mit den Namen als Vorauswahl; „Sicher
-//   löschen“ bekommt alle gewählten Mitglieder als Positionen.
-// - Fehlende Rümpfe anlegen (#2577): Die Code-Aktion „Methodenrümpfe
-//   erzeugen“ des Servers (Tag class.bodies) für den Bereich aus
-//   TAtlasOutlineBodyPlan mit dem aktuellen Puffer, ein Rückgängig-Schritt über
-//   IAtlasCodeEdits; danach steht der Cursor im ersten neuen Rumpf. Ohne
-//   Sitzung oder Änderungsdienst bietet das Fenster es nicht an.
-// Abgrenzung zur Strukturansicht der IDE: docs/architektur/Plugin-Editor.md.
-// Nur im Hauptthread.
+﻿/// <summary>Gliederungsfenster in der IDE: folgt der aktiven Quelltextdatei und füllt das Fenster.</summary>
+/// <remarks>
+/// Gliederungsfenster (#537) in der IDE:
+/// - Ein Zeitgeber folgt, solange das Fenster sichtbar ist, der aktiven
+///   Quelltextdatei. Den Stand der Gliederung liefert TAtlasIdeOutlineCache
+///   (gemeinsam mit der Brotkrumenleiste #590): beim Dateiwechsel sofort, nach
+///   Änderungen erst nach einer Tipppause.
+/// - Mit outline.followCursor hebt er den Eintrag am Cursor hervor, ohne zu
+///   springen (im Rumpf einer Methode deren Deklaration).
+/// - Klick springt zur Deklaration, Doppelklick zur Implementierung (Rumpf in
+///   derselben Unit; ohne Rumpf zur Deklaration).
+/// - Menü „Ordnung“ und „Cursor folgen“ schreiben outline.sort bzw.
+///   outline.followCursor; outline.enabled aus schließt das Fenster.
+/// - Ordnung „Aufrufe“ (#2580): Nach jedem neuen Stand der Gliederung fragt sie
+///   atlas.server.unitCalls im Hintergrund; eine Antwort zu einem älteren Stand
+///   oder einer anderen Datei verfällt.
+/// - Geerbte Mitglieder (#2581): Mit outline.inherited fragt sie je Klasse und
+///   Interface atlas.server.inheritedMembers, wenn sich Datei oder Typen
+///   ändern (nicht bei jeder Tipppause). Klick auf ein geerbtes Mitglied öffnet
+///   seine Deklaration im Vorfahr; „Überschreiben“ setzt Sichtbarkeit und
+///   Deklaration mit override vor das end des Typs und legt danach den Rumpf
+///   wie „Rumpf anlegen“ an.
+/// - Mehrfachauswahl (#2578): Beim Öffnen des Kontextmenüs fragt sie die
+///   Code-Aktionen am Namen des ersten gewählten Mitglieds und bietet die
+///   Umbauten darunter an (abgeschaltete fehlen, weil der Server sie nicht
+///   anbietet). Die Shell startet sie mit den Namen als Vorauswahl; „Sicher
+///   löschen“ bekommt alle gewählten Mitglieder als Positionen.
+/// - Fehlende Rümpfe anlegen (#2577): Die Code-Aktion „Methodenrümpfe
+///   erzeugen“ des Servers (Tag class.bodies) für den Bereich aus
+///   TAtlasOutlineBodyPlan mit dem aktuellen Puffer, ein Rückgängig-Schritt über
+///   IAtlasCodeEdits; danach steht der Cursor im ersten neuen Rumpf. Ohne
+///   Sitzung oder Änderungsdienst bietet das Fenster es nicht an.
+/// Abgrenzung zur Strukturansicht der IDE: docs/architektur/Plugin-Editor.md.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Outline.Hosting.Service;
 
 interface
 
@@ -48,10 +49,13 @@ type
     /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren). AServices und ASessionOf (darf nil
     /// sein) für die Aktionen, die den Code ändern (#2577).</summary>
     class procedure Install(const AServices: TAtlasOutlineServices; const ASessionOf: TFunc<TLspSession>); static;
+    /// <summary>Meldet das Feature ab und gibt Zustand und Fenster frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Fenster zeigen und füllen; nichts, solange outline.enabled aus ist.</summary>
     class procedure ShowWindow; static;
+    /// <summary>Einstellungen übernehmen; aus geschaltet blendet das Fenster aus.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Thema der IDE geändert: Fenster neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Zustand des Fensters (intern); nil, solange nicht installiert.</summary>
     class property State: TObject read FState;

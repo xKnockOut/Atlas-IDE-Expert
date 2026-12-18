@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Tracker.Issues.PaletteSearch;
-
-// Issues in der Befehlspalette suchen (#1270), ohne VCL und Open Tools API:
-// - TAtlasIssuePaletteSearch.Parse erkennt den Auslöser. Text, der mit "#"
-//   beginnt ("#Speicherleck", "#42"), oder bei YouTrack mit dem Projektkürzel
-//   und "-" ("ATL-12", "ATL-Speicher"), sucht Issues; jede andere Eingabe
-//   bleibt bei den Befehlen. Eine reine Kennung ("ATL-12", "#42") wird direkt
-//   gelesen (IAtlasTrackerProvider.Lookup), anderer Text gesucht (Search).
-//   Ein leeres "#" (bzw. "ATL-") zeigt die zuletzt geöffneten Issues ohne
-//   Netzabfrage.
-// - TAtlasIssueSearchDebounce: höchstens eine Anfrage je DelayMs; die Zeit
-//   kommt von außen (Zeitgeber der IDE bzw. Test mit festen Werten).
-// - TAtlasRecentIssues: die zuletzt in „Atlas-Issue“ geöffneten Issues je
-//   Tracker (Server und Projekt), höchstens MaxRecent je Tracker; als JSON
-//   über TAtlasDataFile gelesen und atomar geschrieben. Nie ein Token, nie
-//   eine Adresse außer dem Server des Trackers.
-// - Row: Zeile der Palette (Kennung und Titel, Zuständig gedimmt, Zustand als
-//   Abzeichen).
+﻿/// <summary>Issues in der Befehlspalette suchen ohne VCL: Auslöser, Entprellen und zuletzt geöffnete Issues.</summary>
+/// <remarks>
+/// Issues in der Befehlspalette suchen (#1270), ohne VCL und Open Tools API:
+/// - TAtlasIssuePaletteSearch.Parse erkennt den Auslöser. Text, der mit "#"
+///   beginnt ("#Speicherleck", "#42"), oder bei YouTrack mit dem Projektkürzel
+///   und "-" ("ATL-12", "ATL-Speicher"), sucht Issues; jede andere Eingabe
+///   bleibt bei den Befehlen. Eine reine Kennung ("ATL-12", "#42") wird direkt
+///   gelesen (IAtlasTrackerProvider.Lookup), anderer Text gesucht (Search).
+///   Ein leeres "#" (bzw. "ATL-") zeigt die zuletzt geöffneten Issues ohne
+///   Netzabfrage.
+/// - TAtlasIssueSearchDebounce: höchstens eine Anfrage je DelayMs; die Zeit
+///   kommt von außen (Zeitgeber der IDE bzw. Test mit festen Werten).
+/// - TAtlasRecentIssues: die zuletzt in „Atlas-Issue“ geöffneten Issues je
+///   Tracker (Server und Projekt), höchstens MaxRecent je Tracker; als JSON
+///   über TAtlasDataFile gelesen und atomar geschrieben. Nie ein Token, nie
+///   eine Adresse außer dem Server des Trackers.
+/// - Row: Zeile der Palette (Kennung und Titel, Zuständig gedimmt, Zustand als
+///   Abzeichen).</remarks>
+unit Atlas.IDE.Tracker.Issues.PaletteSearch;
 
 interface
 
@@ -57,6 +58,7 @@ type
     FSentAt: UInt64;
     FSent: Integer;
   public
+    /// <summary>Entprellen um ADelayMs Millisekunden.</summary>
     constructor Create(ADelayMs: Integer);
     /// <summary>Neue Eingabe: Die Wartezeit beginnt neu.</summary>
     procedure Input(const AText: string; ANowMs: UInt64);
@@ -67,6 +69,7 @@ type
     function Take(ANowMs: UInt64; out AText: string): Boolean;
     /// <summary>Millisekunden, bis Take fällig ist (0 = jetzt); -1, wenn nichts ansteht.</summary>
     function WaitMs(ANowMs: UInt64): Integer;
+    /// <summary>Wartet eine Suche?</summary>
     function Pending: Boolean;
     /// <summary>Anzahl der Anfragen, die Take freigegeben hat.</summary>
     property Sent: Integer read FSent;
@@ -90,14 +93,18 @@ type
     FKept: string;
     FKind: string;
   public
+    /// <summary>Leere Liste.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>AIssue zuerst; ein älterer Eintrag derselben Kennung im selben Tracker entfällt.</summary>
     procedure Add(const ATarget: TAtlasTrackerTarget; const AIssue: TAtlasTrackerIssue);
     /// <summary>Höchstens MaxRecent des Trackers ATarget, zuletzt geöffnete zuerst.</summary>
     function Items(const ATarget: TAtlasTrackerTarget): TArray<TAtlasTrackerIssue>;
+    /// <summary>Anzahl der Einträge.</summary>
     function Count: Integer;
+    /// <summary>Alle Einträge löschen.</summary>
     procedure Clear;
+    /// <summary>Einträge als JSON.</summary>
     function ToJson: string;
     /// <summary>Übernimmt AText; Einträge anderer Form fallen weg. False, wenn AText kein Objekt der Version ist.
     /// </summary>
@@ -109,6 +116,7 @@ type
     function SaveToFile(const AFileName: string): Boolean;
     /// <summary>Schlüssel des Trackers: Server und Projekt (klein), ohne Abfrage.</summary>
     class function TrackerKey(const ATarget: TAtlasTrackerTarget): string; static;
+    /// <summary>Art der Datei für Meldungen.</summary>
     property Kind: string read FKind;
   end;
 

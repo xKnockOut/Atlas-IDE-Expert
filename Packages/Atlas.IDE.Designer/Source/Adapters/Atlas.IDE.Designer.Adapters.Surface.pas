@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Designer.Adapters.Surface;
-
-// IAtlasDesignSurface (Atlas.IDE.Designer.Forms.Contract) über den Formular-Designer
-// der IDE: IDesigner für Formular, Anlegen und Handler, der Formular-Editor
-// (IOTAFormEditor) für das Löschen samt Feld in der Klasse. Erzeugt nur die
-// Komposition des Moduls; die Werkzeuge holen die Surface über
-// TAtlasIdeDesignSurfaces (Atlas.IDE.Designer.Forms.Hosting.Surface). Nur im Hauptthread.
+﻿/// <summary>IAtlasDesignSurface über den Formular-Designer der IDE.</summary>
+/// <remarks>
+/// IAtlasDesignSurface (Atlas.IDE.Designer.Forms.Contract) über den Formular-Designer
+/// der IDE: IDesigner für Formular, Anlegen und Handler, der Formular-Editor
+/// (IOTAFormEditor) für das Löschen samt Feld in der Klasse. Erzeugt nur die
+/// Komposition des Moduls; die Werkzeuge holen die Surface über
+/// TAtlasIdeDesignSurfaces (Atlas.IDE.Designer.Forms.Hosting.Surface). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Designer.Adapters.Surface;
 
 interface
 
@@ -29,12 +30,19 @@ type
     /// neue Komponente in das verlangte Elternelement.</summary>
     constructor Create(const ADesigner: IDesigner; const AEditor: IOTAFormEditor;
       const APlaceIn: TProc<TComponent, TComponent>);
+    /// <inheritdoc/>
     function Root: TComponent;
+    /// <inheritdoc/>
     procedure Modified;
+    /// <inheritdoc/>
     function DeleteComponent(const AKey: string): Boolean;
+    /// <inheritdoc/>
     function CreateComponent(AClass: TComponentClass; AParent: TComponent): TComponent;
+    /// <inheritdoc/>
     function MethodExists(const AName: string): Boolean;
+    /// <inheritdoc/>
     function CreateMethod(const AName: string; ATypeData: PTypeData): TMethod;
+    /// <inheritdoc/>
     function MethodName(const AMethod: TMethod): string;
   end;
 

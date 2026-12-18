@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.LogModel;
-
-// Ansichtsmodell des Fensters „Atlas-KI-Protokoll“ (#2049) und der Randmarken (#2616), ohne Framework: Texte der
-// Zellen, der Kopfzeile und der Gründe gegen das Zurücknehmen, der Filter je Assistent und die Farbe eines
-// Assistenten (Nummer modulo Zahl der Platzhalterfarben, unbekannte Herkunft gedämpft). Dazu die Auswahl „Alle
-// Assistenten“ ohne Steuerelement und wann die Knöpfe über der Liste frei sind (#3990): Das Fenster
-// (Atlas.IDE.Assistants.Access.Hosting.LogFrame) liest beides nur ab.
+﻿/// <summary>Ansichtsmodell des Fensters „Atlas-KI-Protokoll“ und der Randmarken, ohne Framework.</summary>
+/// <remarks>
+/// Ansichtsmodell des Fensters „Atlas-KI-Protokoll“ (#2049) und der Randmarken (#2616), ohne Framework: Texte der
+/// Zellen, der Kopfzeile und der Gründe gegen das Zurücknehmen, der Filter je Assistent und die Farbe eines
+/// Assistenten (Nummer modulo Zahl der Platzhalterfarben, unbekannte Herkunft gedämpft). Dazu die Auswahl „Alle
+/// Assistenten“ ohne Steuerelement und wann die Knöpfe über der Liste frei sind (#3990): Das Fenster
+/// (Atlas.IDE.Assistants.Access.Hosting.LogFrame) liest beides nur ab.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.LogModel;
 
 interface
 
@@ -20,6 +21,7 @@ type
   public
     /// <summary>Text der Spalten: Zeit, Art, Assistent, Datei · Stelle, Ergebnis.</summary>
     class function Cells(const AEntry: TAtlasAssistantsLogEntry): TArray<string>; static;
+    /// <summary>Beschriftung der Art AKind.</summary>
     class function KindCaption(AKind: TAtlasAssistantsLogKind): string; static;
     /// <summary>Kopfzeile; leer ohne Einträge.</summary>
     class function HeaderText(const ACounts: TAtlasAssistantsLogCounts; ASince: TDateTime): string; static;
@@ -63,6 +65,7 @@ type
     function ItemIndex: Integer;
     /// <summary>Mit höchstens einem Assistenten gibt es nichts zu wählen.</summary>
     function CanChoose: Boolean;
+    /// <summary>Alle Einträge vor dem Filter.</summary>
     property All: TArray<TAtlasAssistantsLogEntry> read FAll;
   end;
 

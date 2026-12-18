@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Tracker.Issues.FinishCheck;
-
-// Abschlussprüfung beim Beenden eines Issues (#2053, Teil 1), ohne VCL und Open Tools API.
-// - OpenItems: offene Checklistenpunkte der Beschreibung im Wortlaut (#1273), Fortsetzungszeilen als Leerzeichen.
-// - Evaluate bewertet drei Abschnitte: Checkliste, betroffene Tests (Ergebnis des letzten Testlaufs, gesammelt
-//   vom Aufrufer, z. B. mit der Logik von get_affected_tests) und Atlas-Befunde in geänderten Zeilen (gegen den
-//   Abzweigpunkt, gesammelt vom Aufrufer). Ein Abschnitt ist grün, eine Warnung, „nicht geprüft“ (Zeitlimit
-//   überschritten) oder abgeschaltet (Einstellung). Gesamturteil: grün nur ohne Warnung und ohne „nicht geprüft“;
-//   mit abgeschalteter Prüfung Disabled (Beenden wie bisher).
-// - TAtlasFinishResult.Text: Titel und Zeilen des Dialogs, bei „alles grün“ eine einzige Zeile.
-// Sammeln im Hintergrund, Dialog und Einstellungen liegen beim Aufrufer.
+﻿/// <summary>Abschlussprüfung beim Beenden eines Issues ohne VCL: Checkliste, betroffene Tests und neue
+/// Befunde.</summary>
+/// <remarks>
+/// Abschlussprüfung beim Beenden eines Issues (#2053, Teil 1), ohne VCL und Open Tools API.
+/// - OpenItems: offene Checklistenpunkte der Beschreibung im Wortlaut (#1273), Fortsetzungszeilen als Leerzeichen.
+/// - Evaluate bewertet drei Abschnitte: Checkliste, betroffene Tests (Ergebnis des letzten Testlaufs, gesammelt
+///   vom Aufrufer, z. B. mit der Logik von get_affected_tests) und Atlas-Befunde in geänderten Zeilen (gegen den
+///   Abzweigpunkt, gesammelt vom Aufrufer). Ein Abschnitt ist grün, eine Warnung, „nicht geprüft“ (Zeitlimit
+///   überschritten) oder abgeschaltet (Einstellung). Gesamturteil: grün nur ohne Warnung und ohne „nicht geprüft“;
+///   mit abgeschalteter Prüfung Disabled (Beenden wie bisher).
+/// - TAtlasFinishResult.Text: Titel und Zeilen des Dialogs, bei „alles grün“ eine einzige Zeile.
+/// Sammeln im Hintergrund, Dialog und Einstellungen liegen beim Aufrufer.</remarks>
+unit Atlas.IDE.Tracker.Issues.FinishCheck;
 
 interface
 
@@ -50,8 +52,10 @@ type
     NotRun: Integer;
     /// <summary>Namen der betroffenen Testunits.</summary>
     Units: TArray<string>;
+    /// <summary>Geprüfte Tests: bestanden, fehlgeschlagen, nicht gelaufen und die betroffenen Units.</summary>
     class function Create(APassed, AFailed, ANotRun: Integer; const AUnits: TArray<string>): TAtlasFinishTests;
       static;
+    /// <summary>Tests nicht geprüft.</summary>
     class function Unchecked: TAtlasFinishTests; static;
   end;
 
@@ -62,6 +66,7 @@ type
     Member: string;
     FileName: string;
     Line: Integer;
+    /// <summary>Befund der Regel ARuleId in AMember, Datei AFileName, Zeile ALine.</summary>
     class function Create(const ARuleId, AMember, AFileName: string; ALine: Integer): TAtlasFinishFinding; static;
   end;
 
@@ -69,7 +74,9 @@ type
   TAtlasFinishFindings = record
     Checked: Boolean;
     Items: TArray<TAtlasFinishFinding>;
+    /// <summary>Geprüfte Befunde AItems.</summary>
     class function Create(const AItems: TArray<TAtlasFinishFinding>): TAtlasFinishFindings; static;
+    /// <summary>Befunde nicht geprüft.</summary>
     class function Unchecked: TAtlasFinishFindings; static;
   end;
 
@@ -79,6 +86,7 @@ type
     Description: string;
     Tests: TAtlasFinishTests;
     Findings: TAtlasFinishFindings;
+    /// <summary>Eingabe der Prüfung für das Issue AKey mit Beschreibung, Tests und Befunden.</summary>
     class function Create(const AKey, ADescription: string; const ATests: TAtlasFinishTests;
       const AFindings: TAtlasFinishFindings): TAtlasFinishInput; static;
   end;
@@ -108,8 +116,11 @@ type
 
   TAtlasFinishCheck = class
   private
+    /// <summary>Abschnitt Checkliste aus den offenen Punkten der Beschreibung.</summary>
     class function ChecklistSection(const ADescription: string): TAtlasFinishSection; static;
+    /// <summary>Abschnitt betroffene Tests; übersprungen, wenn aus oder nicht geprüft.</summary>
     class function TestsSection(const ATests: TAtlasFinishTests; AEnabled: Boolean): TAtlasFinishSection; static;
+    /// <summary>Abschnitt neue Befunde; übersprungen, wenn aus oder nicht geprüft.</summary>
     class function FindingsSection(const AFindings: TAtlasFinishFindings; AEnabled: Boolean): TAtlasFinishSection;
       static;
   public
