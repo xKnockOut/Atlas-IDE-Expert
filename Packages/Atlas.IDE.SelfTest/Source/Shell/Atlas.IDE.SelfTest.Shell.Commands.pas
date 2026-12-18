@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Commands;
-
-// Beiträge des Moduls Selbsttest (#3638) für die Modulklasse (Atlas.IDE.SelfTest.Adapters.Module): der Befehl
-// „Selbsttest“ in der Palette und im Atlas-Menü, der das Fenster zeigt, und das Thema.
+﻿/// <summary>Beiträge des Moduls Selbsttest: Befehl „Selbsttest“ in Palette und Atlas-Menü und das Thema.</summary>
+/// <remarks>
+/// Beiträge des Moduls Selbsttest (#3638) für die Modulklasse (Atlas.IDE.SelfTest.Adapters.Module): der Befehl
+/// „Selbsttest“ in der Palette und im Atlas-Menü, der das Fenster zeigt, und das Thema.</remarks>
+unit Atlas.IDE.SelfTest.Shell.Commands;
 
 interface
 

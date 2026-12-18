@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Composition;
-
-// Modul Selbsttest (#3638): einzige Unit, die das Modul „atlas.selftest“ bei der Registry von Base anmeldet (in
-// ihrer Initialisierung) und in der Finalisierung abmeldet, solange Base läuft (Regel 5). Passt die Vertragsversion
-// von Base nicht, meldet sich das Modul nicht an (Regel 7). Requiret nur das Kern-Package, kein anderes Modul
-// (Regel 9); was die anderen Module anzeigen, liest der Selbsttest über deren Prüfpunkte aus der Registry. Der
-// Befehl „Selbsttest“ (Palette, Atlas-Menü) und das Thema kommen über die Modulklasse, Sitzung und Fenster startet
-// und stoppt Base über das Teil „SelfTest“ der Feature-Tabelle (Atlas.IDE.SelfTest.Shell.Service).
+﻿/// <summary>Modul Selbsttest: meldet „atlas.selftest“ bei der Registry von Base an und in der Finalisierung wieder
+/// ab.</summary>
+/// <remarks>
+/// Modul Selbsttest (#3638): einzige Unit, die das Modul „atlas.selftest“ bei der Registry von Base anmeldet (in ihrer
+/// Initialisierung) und in der Finalisierung abmeldet, solange Base läuft (Regel 5). Passt die Vertragsversion von Base
+/// nicht, meldet sich das Modul nicht an (Regel 7). Requiret nur das Kern-Package, kein anderes Modul (Regel 9); was
+/// die anderen Module anzeigen, liest der Selbsttest über deren Prüfpunkte aus der Registry. Der Befehl „Selbsttest“
+/// (Palette, Atlas-Menü) und das Thema kommen über die Modulklasse, Sitzung und Fenster startet und stoppt Base über
+/// das Teil „SelfTest“ der Feature-Tabelle (Atlas.IDE.SelfTest.Shell.Service).</remarks>
+unit Atlas.IDE.SelfTest.Shell.Composition;
 
 interface
 

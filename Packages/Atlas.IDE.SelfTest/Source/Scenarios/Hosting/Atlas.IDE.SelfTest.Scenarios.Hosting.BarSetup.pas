@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.BarSetup;
-
-// Anpassbare Leisten des Fensters „Atlas-Selbsttest“ (#3638): Welche Teile der Benutzer ein- und ausblendet, regelt
-// TAtlasBarCustomizer (Menü der Leisten und des Baums, gespeichert je Fenster). Hier steht, welche Teile es gibt und
-// in welchen Gruppen sie stehen: die Befehlsknöpfe, die Filter (Satz, nur fehlgeschlagene, Suche), Status- und
-// Tastenzeile.
+﻿/// <summary>Anpassbare Leisten des Fensters „Atlas-Selbsttest“: welche Teile es gibt und in welchen Gruppen sie
+/// stehen.</summary>
+/// <remarks>
+/// Anpassbare Leisten des Fensters „Atlas-Selbsttest“ (#3638): Welche Teile der Benutzer ein- und ausblendet, regelt
+/// TAtlasBarCustomizer (Menü der Leisten und des Baums, gespeichert je Fenster). Hier steht, welche Teile es gibt und
+/// in welchen Gruppen sie stehen: die Befehlsknöpfe, die Filter (Satz, nur fehlgeschlagene, Suche), Status- und
+/// Tastenzeile.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.BarSetup;
 
 interface
 

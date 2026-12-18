@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.TreeFill;
-
-// Füllen des Baums im Fenster „Atlas-Selbsttest“ (#3638): Aus den Szenarien, ihren Ergebnissen und den Filtern
-// entstehen die Zeilen (TAtlasSelfTestTree), aus den Zeilen die Knoten. Beim Neuaufbau bleiben Auswahl, Fokus und
-// Aufklappzustand der Bereiche erhalten; was der Benutzer auf- oder zugeklappt hat, merkt sich der Baum je Bereich.
-// Data eines Knotens ist der Index seiner Zeile. Der Baum braucht dazu ein Fenster.
+﻿/// <summary>Füllen des Baums im Fenster „Atlas-Selbsttest“; Auswahl, Fokus und Aufklappzustand bleiben beim Neuaufbau
+/// erhalten.</summary>
+/// <remarks>
+/// Füllen des Baums im Fenster „Atlas-Selbsttest“ (#3638): Aus den Szenarien, ihren Ergebnissen und den Filtern
+/// entstehen die Zeilen (TAtlasSelfTestTree), aus den Zeilen die Knoten. Beim Neuaufbau bleiben Auswahl, Fokus und
+/// Aufklappzustand der Bereiche erhalten; was der Benutzer auf- oder zugeklappt hat, merkt sich der Baum je Bereich.
+/// Data eines Knotens ist der Index seiner Zeile. Der Baum braucht dazu ein Fenster.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.TreeFill;
 
 interface
 
@@ -28,6 +30,8 @@ type
     FFilling: Boolean;
     procedure AddItems(out AItems: TArray<TTreeNode>);
     function AreaExpanded(const ARow: TAtlasSelfTestRow): Boolean;
+    /// <summary>Nach dem Neuaufbau: Bereiche wie zuvor aufklappen, Szenarien ASelected wieder auswählen und AFocused
+    /// fokussieren.</summary>
     procedure Restore(const AItems: TArray<TTreeNode>; const ASelected: TArray<Integer>; AFocused: Integer);
   public
     /// <summary>Füllt ATree; Besitzer ist ATree.</summary>

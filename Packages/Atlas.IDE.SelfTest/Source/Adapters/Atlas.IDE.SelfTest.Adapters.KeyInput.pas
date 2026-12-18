@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.KeyInput;
-
-// Tasten für den Selbsttest (#3638): Ein Szenario drückt Tastenkürzel („Ctrl+Space“), wie es ein Mensch täte. Dazu
-// bekommt der oberste Editor den Fokus, dann gehen die Ereignisse der Taste über SendInput an Windows und kommen im
-// normalen Tastenweg der IDE an (Tastenbindungen von Atlas und der IDE, Codevervollständigung). Das klappt nur, wenn
-// die IDE das vorderste Fenster ist; sonst gingen die Tasten in ein fremdes Programm. Das prüft Press und meldet es
-// als Fehler. Nur im Hauptthread.
+﻿/// <summary>Tasten für den Selbsttest: gibt dem obersten Editor den Fokus und drückt ein Tastenkürzel über
+/// SendInput.</summary>
+/// <remarks>
+/// Tasten für den Selbsttest (#3638): Ein Szenario drückt Tastenkürzel („Ctrl+Space“), wie es ein Mensch täte. Dazu
+/// bekommt der oberste Editor den Fokus, dann gehen die Ereignisse der Taste über SendInput an Windows und kommen im
+/// normalen Tastenweg der IDE an (Tastenbindungen von Atlas und der IDE, Codevervollständigung). Das klappt nur, wenn
+/// die IDE das vorderste Fenster ist; sonst gingen die Tasten in ein fremdes Programm. Das prüft Press und meldet es
+/// als Fehler. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.SelfTest.Adapters.KeyInput;
 
 interface
 

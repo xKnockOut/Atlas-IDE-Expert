@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Tree;
-
-// Baum des Fensters „Atlas-Selbsttest“ (#3638, Variante B) als Rechnung ohne VCL: Aus den Szenarien und ihren
-// Ergebnissen entstehen die Zeilen (Bereich → Szenario) nach den Filtern „nur fehlgeschlagene“ und Suchtext. Ein
-// Bereich trägt das Ergebnis seiner Szenarien (ein Fehlschlag färbt ihn rot), die Zahl der gezeigten Szenarien
-// und die Summe der Zeiten. Bei sehr vielen Szenarien sind nur die Bereiche mit Fehlschlag oder Lauf aufgeklappt.
-// Dazu die Zusammenfassung für die Statuszeile und die Auswahl für „Ausgewählte ausführen“ und „Fehlgeschlagene
-// ausführen“.
+﻿/// <summary>Baum des Fensters „Atlas-Selbsttest“ als Rechnung ohne VCL: Zeilen Bereich → Szenario nach Filtern, Knöpfe,
+/// Zusammenfassung.</summary>
+/// <remarks>
+/// Baum des Fensters „Atlas-Selbsttest“ (#3638, Variante B) als Rechnung ohne VCL: Aus den Szenarien und ihren
+/// Ergebnissen entstehen die Zeilen (Bereich → Szenario) nach den Filtern „nur fehlgeschlagene“ und Suchtext. Ein
+/// Bereich trägt das Ergebnis seiner Szenarien (ein Fehlschlag färbt ihn rot), die Zahl der gezeigten Szenarien und die
+/// Summe der Zeiten. Bei sehr vielen Szenarien sind nur die Bereiche mit Fehlschlag oder Lauf aufgeklappt. Dazu die
+/// Zusammenfassung für die Statuszeile und die Auswahl für „Ausgewählte ausführen“ und „Fehlgeschlagene ausführen“.
+/// </remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Tree;
 
 interface
 
@@ -78,6 +80,8 @@ type
     class function FailedOf(const AResults: TArray<TAtlasScenarioResult>): TArray<Integer>; static;
     /// <summary>Zeile des Szenarios mit Index AIndex; -1, wenn es nicht gezeigt wird.</summary>
     class function RowOf(const ARows: TArray<TAtlasSelfTestRow>; AIndex: Integer): Integer; static;
+    /// <summary>Zählt die Szenarien nach Ergebnis (bestanden, fehlgeschlagen, ungültig, von Hand, nicht gelaufen) für
+    /// die Statuszeile.</summary>
     class function Summarize(const AScenarios: TArray<TAtlasScenario>; const AResults: TArray<TAtlasScenarioResult>):
       TAtlasSelfTestSummary; static;
     /// <summary>Zustand der Knöpfe bei AScenarioCount Szenarien mit AResults, ASelectedCount ausgewählten und

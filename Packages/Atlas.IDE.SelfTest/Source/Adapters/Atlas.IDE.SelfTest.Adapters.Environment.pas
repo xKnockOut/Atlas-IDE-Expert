@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Environment;
-
-// Was die Sitzung des Selbsttests sonst von der IDE braucht (#3638): erfüllt IAtlasSelfTestEnvironment. Den Ordner der
-// Szenarien findet es neben der Projektgruppe (Atlas.IDE.SelfTest.Adapters.Folders), Berichte liegen unter
-// %LOCALAPPDATA%\Atlas\selftest und werden atomar geschrieben, der Dialog „Bericht speichern“ ist der Windows-Dialog,
-// Szenariodateien öffnet die IDE über TAtlasIdeNavigation. Der Zeitgeber ruft alle 100 ms OnTick, solange ein Lauf
-// besteht; eine Ausnahme dort hält ihn an und steht im Protokoll (sie darf nicht in die Nachrichtenschleife der IDE
-// gelangen). Nur im Hauptthread.
+﻿/// <summary>Umgebung des Selbsttests in der IDE: Szenarienordner, Berichte, Speichern-Dialog, Navigation und Zeitgeber
+/// (IAtlasSelfTestEnvironment).</summary>
+/// <remarks>
+/// Was die Sitzung des Selbsttests sonst von der IDE braucht (#3638): erfüllt IAtlasSelfTestEnvironment. Den Ordner der
+/// Szenarien findet es neben der Projektgruppe (Atlas.IDE.SelfTest.Adapters.Folders), Berichte liegen unter
+/// %LOCALAPPDATA%\Atlas\selftest und werden atomar geschrieben, der Dialog „Bericht speichern“ ist der Windows-Dialog,
+/// Szenariodateien öffnet die IDE über TAtlasIdeNavigation. Der Zeitgeber ruft alle 100 ms OnTick, solange ein Lauf
+/// besteht; eine Ausnahme dort hält ihn an und steht im Protokoll (sie darf nicht in die Nachrichtenschleife der IDE
+/// gelangen). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.SelfTest.Adapters.Environment;
 
 interface
 
@@ -21,22 +23,37 @@ type
   private
     FTimer: TTimer;
     FOnTick: TProc;
+    /// <summary>Ereignis des Zeitgebers: ruft OnTick; eine Ausnahme hält den Zeitgeber an und steht im
+    /// Protokoll.</summary>
     procedure TimerFired(ASender: TObject);
   public
+    /// <summary>Legt den angehaltenen Zeitgeber an (alle cTickMs Millisekunden, sobald SetTicking ihn
+    /// einschaltet).</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ordner der Berichte: %LOCALAPPDATA%\Atlas\selftest.</summary>
     class function DefaultReportFolder: string; static;
+    /// <inheritdoc/>
     function ScenarioFolder: string;
+    /// <inheritdoc/>
     function AtlasVersion: string;
+    /// <inheritdoc/>
     function Now: TDateTime;
+    /// <inheritdoc/>
     function NowUtc: TDateTime;
+    /// <inheritdoc/>
     function ChooseReportFile(const ADefaultName: string; out AFileName: string): Boolean;
+    /// <inheritdoc/>
     function WriteReport(const AFileName, AText: string; out AError: string): Boolean;
+    /// <inheritdoc/>
     procedure OpenAt(const AFileName: string; ALine: Integer);
+    /// <inheritdoc/>
     procedure SetTicking(AOn: Boolean);
+    /// <inheritdoc/>
     function ReportFolder: string;
+    /// <inheritdoc/>
     function IdeReady: Boolean;
+    /// <inheritdoc/>
     procedure CloseIde;
     /// <summary>Wird vom Zeitgeber gerufen, solange ein Lauf besteht (die Sitzung setzt ihr Tick ein).</summary>
     property OnTick: TProc read FOnTick write FOnTick;

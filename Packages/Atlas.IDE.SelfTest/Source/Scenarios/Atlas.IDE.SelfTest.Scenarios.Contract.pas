@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Contract;
-
-// Szenarien des Selbsttests (#3638): die Werte, die zwischen Lesen, Abgleichen, Ablauf, Fenster und Bericht
-// wandern. Ein Szenario ist eine Kennung mit Titel und Bereich, einer Stelle in einer Datei des Demo-Projekts,
-// Schritten (Atlas-Befehl, Taste, Warten auf einen Prüfpunkt) und Erwartungen an Prüfpunkte
-// (Atlas.IDE.Base.Foundation.SelfTest). Ein Szenario mit Fehler in seiner Datei wird nicht abgebrochen, sondern
-// als Invalid gemeldet (Invalid trägt den Grund). Das Ergebnis eines Szenarios nennt Erwartetes und Erhaltenes
-// als Daten, nicht als Satz: Fenster (Sprache der Oberfläche), Bericht und MCP-Werkzeug formulieren es selbst.
-// Nur Werte, keine Abläufe.
+﻿/// <summary>Szenarien des Selbsttests: Werte und Schnittstellen zwischen Lesen, Abgleichen, Ablauf, Fenster und
+/// Bericht.</summary>
+/// <remarks>
+/// Szenarien des Selbsttests (#3638): die Werte, die zwischen Lesen, Abgleichen, Ablauf, Fenster und Bericht wandern.
+/// Ein Szenario ist eine Kennung mit Titel und Bereich, einer Stelle in einer Datei des Demo-Projekts, Schritten
+/// (Atlas-Befehl, Taste, Warten auf einen Prüfpunkt) und Erwartungen an Prüfpunkte
+/// (Atlas.IDE.Base.Foundation.SelfTest). Ein Szenario mit Fehler in seiner Datei wird nicht abgebrochen, sondern als
+/// Invalid gemeldet (Invalid trägt den Grund). Das Ergebnis eines Szenarios nennt Erwartetes und Erhaltenes als Daten,
+/// nicht als Satz: Fenster (Sprache der Oberfläche), Bericht und MCP-Werkzeug formulieren es selbst. Nur Werte, keine
+/// Abläufe.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Contract;
 
 interface
 
@@ -190,6 +192,7 @@ type
     function AtlasVersion: string;
     /// <summary>Uhrzeit jetzt in Ortszeit (für „heute 15:42“) und in UTC (für den Bericht).</summary>
     function Now: TDateTime;
+    /// <summary>Uhrzeit jetzt in UTC (für den Bericht).</summary>
     function NowUtc: TDateTime;
     /// <summary>Fragt nach der Datei für den Bericht (Vorschlag ADefaultName); False bei Abbruch.</summary>
     function ChooseReportFile(const ADefaultName: string; out AFileName: string): Boolean;

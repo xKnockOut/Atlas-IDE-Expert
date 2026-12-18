@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Service;
-
-// Der Selbsttest läuft in der IDE (#3638): Beim Start des Moduls entstehen die Umgebung, der Zugang zur IDE und die
-// Sitzung; das Fenster „Atlas-Selbsttest“ wird bei der IDE angemeldet (Desktop speichert und stellt es wieder her,
-// #879) und mit der Sitzung verdrahtet, sobald es einen Frame bekommt. Die Szenarien liest die Sitzung beim Zeigen
-// des Fensters neu (ein offenes Fenster bleibt unberührt, die Ergebnisse bleiben, auch wenn das Fenster geschlossen
-// wird). Nennt die Umgebung der IDE einen Satz (ATLAS_SELFTEST), spielt der Dienst ihn ohne Bedienung ab
-// (Atlas.IDE.SelfTest.Shell.AutoRun) und beendet die IDE danach. Beim Stoppen verschwindet alles in umgekehrter
-// Reihenfolge: danach erreicht nichts mehr das Modul (Regel 3).
+﻿/// <summary>Der Selbsttest in der IDE: Umgebung, Zugang zur IDE, Sitzung und Fenster beim Start des Moduls anlegen und
+/// verdrahten.</summary>
+/// <remarks>
+/// Der Selbsttest läuft in der IDE (#3638): Beim Start des Moduls entstehen die Umgebung, der Zugang zur IDE und die
+/// Sitzung; das Fenster „Atlas-Selbsttest“ wird bei der IDE angemeldet (Desktop speichert und stellt es wieder her,
+/// #879) und mit der Sitzung verdrahtet, sobald es einen Frame bekommt. Die Szenarien liest die Sitzung beim Zeigen des
+/// Fensters neu (ein offenes Fenster bleibt unberührt, die Ergebnisse bleiben, auch wenn das Fenster geschlossen wird).
+/// Nennt die Umgebung der IDE einen Satz (ATLAS_SELFTEST), spielt der Dienst ihn ohne Bedienung ab
+/// (Atlas.IDE.SelfTest.Shell.AutoRun) und beendet die IDE danach. Beim Stoppen verschwindet alles in umgekehrter
+/// Reihenfolge: danach erreicht nichts mehr das Modul (Regel 3).</remarks>
+unit Atlas.IDE.SelfTest.Shell.Service;
 
 interface
 
@@ -21,10 +23,14 @@ type
     class procedure Configure(const ARegistry: IAtlasModuleRegistry); static;
     /// <summary>Gibt es die Sitzung (Start ist gelaufen, Stop noch nicht)?</summary>
     class function Active: Boolean; static;
+    /// <summary>Beim Start des Moduls: Umgebung, Zugang zur IDE und Sitzung anlegen, dazu der Lauf ohne Bedienung,
+    /// falls verlangt.</summary>
     class procedure Start; static;
+    /// <summary>Beim Stoppen des Moduls: Fenster lösen und freigeben, danach Lauf ohne Bedienung und Sitzung.</summary>
     class procedure Stop; static;
     /// <summary>Fenster zeigen; ist es nicht schon sichtbar, vorher die Szenarien neu lesen.</summary>
     class procedure Show; static;
+    /// <summary>Das Thema der IDE hat sich geändert: Fenster neu einfärben.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Die Sitzung; nil, solange das Modul nicht läuft.</summary>
     class function Session: TAtlasSelfTestSession; static;

@@ -1,8 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.LogTail;
-
-// Protokoll atlas.log für den Selbsttest (#3638): Ein Szenario scheitert, wenn während seines Laufs eine Ausnahme im
-// Protokoll steht. Dazu merkt sich der Lauf die Größe der Datei vor dem Szenario (Marke) und liest danach nur,
-// was dazukam. Ist die Datei inzwischen kleiner (Atlas hat sie rotiert), zählt sie von vorn. Ohne VCL und ohne IDE.
+﻿/// <summary>Protokoll atlas.log für den Selbsttest: Marke vor dem Szenario setzen und danach nur die neuen Zeilen
+/// lesen.</summary>
+/// <remarks>
+/// Protokoll atlas.log für den Selbsttest (#3638): Ein Szenario scheitert, wenn während seines Laufs eine Ausnahme im
+/// Protokoll steht. Dazu merkt sich der Lauf die Größe der Datei vor dem Szenario (Marke) und liest danach nur, was
+/// dazukam. Ist die Datei inzwischen kleiner (Atlas hat sie rotiert), zählt sie von vorn. Ohne VCL und ohne IDE.
+/// </remarks>
+unit Atlas.IDE.SelfTest.Adapters.LogTail;
 
 interface
 

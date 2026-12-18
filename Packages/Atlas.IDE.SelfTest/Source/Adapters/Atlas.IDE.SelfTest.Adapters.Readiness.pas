@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Readiness;
-
-// Ist Atlas bereit? (#3638) Ein Szenario liest, was Atlas anzeigt; das geht erst, wenn der Server läuft und seinen
-// Index aufgebaut hat. Hier wird aus Zustand und Indexstand des Servers die Antwort samt Grund in der Sprache der
-// Oberfläche („Der Server indexiert (62 %)“), den das Fenster in seiner Meldungszeile zeigt. Ohne VCL und ohne IDE.
+﻿/// <summary>Ist Atlas bereit? Antwort samt Grund aus Zustand und Indexstand des Servers.</summary>
+/// <remarks>
+/// Ist Atlas bereit? (#3638) Ein Szenario liest, was Atlas anzeigt; das geht erst, wenn der Server läuft und seinen
+/// Index aufgebaut hat. Hier wird aus Zustand und Indexstand des Servers die Antwort samt Grund in der Sprache der
+/// Oberfläche („Der Server indexiert (62 %)“), den das Fenster in seiner Meldungszeile zeigt. Ohne VCL und ohne IDE.
+/// </remarks>
+unit Atlas.IDE.SelfTest.Adapters.Readiness;
 
 interface
 

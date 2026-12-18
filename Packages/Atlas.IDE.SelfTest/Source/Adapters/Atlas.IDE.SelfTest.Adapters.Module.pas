@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Module;
-
-// Modulklasse des Selbsttests (#3638): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.SelfTest.Shell.Composition) über den Scope des Moduls bereitstellt: den Befehl „Selbsttest“ (Palette und
-// Atlas-Menü) und das Thema. Der Selbsttest läuft Szenarien gegen die laufende IDE (Atlas.IDE.SelfTest.Scenarios) und
-// liest über die Prüfpunkte anderer Module (Atlas.IDE.Base.Foundation.SelfTest), was Atlas anzeigt. Das Modul ist nur
-// im Testprofil der IDE installiert (nicht im Release-Paket) und greift weder in den Editor noch in die Einstellungen
-// ein, solange kein Lauf gestartet ist. Was die Beiträge tun, reicht die Shell als TAtlasSelfTestModuleParts herein
-// (Atlas.IDE.SelfTest.Shell.Commands); die Modulklasse kennt keine Unit des Features.
+﻿/// <summary>Modulklasse des Selbsttests: erfüllt IAtlasModule und reicht Befehl, Menüeintrag und Thema an die Shell
+/// weiter.</summary>
+/// <remarks>
+/// Modulklasse des Selbsttests (#3638): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.SelfTest.Shell.Composition) über den Scope des Moduls bereitstellt: den Befehl „Selbsttest“ (Palette und
+/// Atlas-Menü) und das Thema. Der Selbsttest läuft Szenarien gegen die laufende IDE (Atlas.IDE.SelfTest.Scenarios) und
+/// liest über die Prüfpunkte anderer Module (Atlas.IDE.Base.Foundation.SelfTest), was Atlas anzeigt. Das Modul ist nur
+/// im Testprofil der IDE installiert (nicht im Release-Paket) und greift weder in den Editor noch in die Einstellungen
+/// ein, solange kein Lauf gestartet ist. Was die Beiträge tun, reicht die Shell als TAtlasSelfTestModuleParts herein
+/// (Atlas.IDE.SelfTest.Shell.Commands); die Modulklasse kennt keine Unit des Features.</remarks>
+unit Atlas.IDE.SelfTest.Adapters.Module;
 
 interface
 
@@ -34,12 +36,19 @@ type
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
     /// </summary>
     constructor Create(const AName: string; const AParts: TAtlasSelfTestModuleParts);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     procedure ThemeChanged;
     /// <summary>Teile freigeben (beim Abmelden, Regel 3): danach erreicht kein Aufruf mehr die Shell.</summary>
     procedure ReleaseParts;

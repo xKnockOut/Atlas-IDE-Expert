@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Bottom;
-
-// Untere Teile des Fensters „Atlas-Selbsttest“ (#3638): die Tastenzeile (bricht um), die Statuszeile (kürzt mit „…“),
-// die Einzelheiten zum gewählten Szenario und der Teiler darüber. Die Einzelheiten behalten die gezogene Höhe, geben
-// bei kleinem Fenster aber nach, bis der Baum seine Mindesthöhe hat (TAtlasSelfTestLayout). Die Steuerelemente
-// gehören dem Frame.
+﻿/// <summary>Untere Teile des Fensters „Atlas-Selbsttest“: Tastenzeile, Statuszeile, Einzelheiten und Teiler.</summary>
+/// <remarks>
+/// Untere Teile des Fensters „Atlas-Selbsttest“ (#3638): die Tastenzeile (bricht um), die Statuszeile (kürzt mit „…“),
+/// die Einzelheiten zum gewählten Szenario und der Teiler darüber. Die Einzelheiten behalten die gezogene Höhe, geben
+/// bei kleinem Fenster aber nach, bis der Baum seine Mindesthöhe hat (TAtlasSelfTestLayout). Die Steuerelemente gehören
+/// dem Frame.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Bottom;
 
 interface
 
@@ -29,14 +30,19 @@ type
     /// <summary>Höhe der Einzelheiten, die zuletzt gezogen wurde (Pixel bei CurrentPPI).</summary>
     FWanted: Integer;
     FOnMoved: TProc;
+    /// <summary>Baut die Tastenzeile als unterste Zeile (bricht um).</summary>
     procedure BuildKeys;
+    /// <summary>Baut die Statuszeile über der Tastenzeile (volle Breite, mit „…“ gekürzt).</summary>
     procedure BuildStatus;
+    /// <summary>Baut die Einzelheiten (nur lesbar) und den Teiler darüber.</summary>
     procedure BuildDetails;
+    /// <summary>Teiler gezogen: neue Höhe der Einzelheiten merken und OnMoved melden.</summary>
     procedure SplitterMoved(Sender: TObject);
   public
     /// <summary>Baut die Teile als unterste von AFrame (Tastenzeile zuletzt, darüber Statuszeile und
     /// Einzelheiten).</summary>
     constructor Create(AFrame: TWinControl; AMeasure: TAtlasSelfTestMeasure); reintroduce;
+    /// <summary>Text der Statuszeile setzen (auch als Hinweis, falls er gekürzt wird).</summary>
     procedure SetStatus(const AStatus: string);
     /// <summary>Einzelheiten zeigen (eine Zeile je Eintrag).</summary>
     procedure ShowLines(const ALines: TArray<string>);
@@ -44,9 +50,13 @@ type
     procedure Fit(ATreeHeight: Integer);
     /// <summary>Gezogene Höhe nach einem DPI-Wechsel (Faktor AM / AD) umrechnen.</summary>
     procedure ScaleChanged(AM, AD: Integer);
+    /// <summary>Tastenzeile mit den Kürzeln des Fensters.</summary>
     property Keys: TAtlasWrapLabel read FKeys;
+    /// <summary>Fläche der Statuszeile.</summary>
     property StatusBar: TPanel read FStatusBar;
+    /// <summary>Beschriftung der Statuszeile.</summary>
     property Status: TLabel read FStatus;
+    /// <summary>Einzelheiten zum gewählten Szenario.</summary>
     property Details: TMemo read FDetails;
     /// <summary>Der Teiler wurde gezogen; die Höhen sind neu zu rechnen (Fit).</summary>
     property OnMoved: TProc read FOnMoved write FOnMoved;

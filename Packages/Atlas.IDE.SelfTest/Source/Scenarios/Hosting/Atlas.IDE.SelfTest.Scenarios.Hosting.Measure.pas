@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Measure;
-
-// Maße im Fenster „Atlas-Selbsttest“ (#3638): logische Pixel (96 dpi) in Gerätepixel und zurück, Textbreite in der
-// Schrift des Frames und die Breite eines Knopfs nach dem längeren der beiden Sprachtexte.
+﻿/// <summary>Maße im Fenster „Atlas-Selbsttest“: logische und Gerätepixel, Textbreite und Knopfbreite für beide
+/// Sprachen.</summary>
+/// <remarks>
+/// Maße im Fenster „Atlas-Selbsttest“ (#3638): logische Pixel (96 dpi) in Gerätepixel und zurück, Textbreite in der
+/// Schrift des Frames und die Breite eines Knopfs nach dem längeren der beiden Sprachtexte.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Measure;
 
 interface
 

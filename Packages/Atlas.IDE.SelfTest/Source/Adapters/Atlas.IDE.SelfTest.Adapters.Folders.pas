@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Folders;
-
-// Wo liegen die Szenarien? (#3638) Im Ordner `Tests\Ide\Scenarios` neben der Projektgruppe. Die Umgebungsvariable
-// ATLAS_SELFTEST_FOLDER nennt einen anderen Ordner (für den Lauf ohne Aufsicht und für Tests). Ist die Projektgruppe
-// in einem Unterordner des Repositorys gespeichert, sucht die Suche bis zu cParentLevels Ordner höher. Ohne VCL und
-// ohne IDE: Ob ein Ordner existiert, fragt die Suche über AExists.
+﻿/// <summary>Ordner der Szenarien: Tests\Ide\Scenarios neben der Projektgruppe oder der Ordner aus
+/// ATLAS_SELFTEST_FOLDER.</summary>
+/// <remarks>
+/// Wo liegen die Szenarien? (#3638) Im Ordner `Tests\Ide\Scenarios` neben der Projektgruppe. Die Umgebungsvariable
+/// ATLAS_SELFTEST_FOLDER nennt einen anderen Ordner (für den Lauf ohne Aufsicht und für Tests). Ist die Projektgruppe
+/// in einem Unterordner des Repositorys gespeichert, sucht die Suche bis zu cParentLevels Ordner höher. Ohne VCL und
+/// ohne IDE: Ob ein Ordner existiert, fragt die Suche über AExists.</remarks>
+unit Atlas.IDE.SelfTest.Adapters.Folders;
 
 interface
 

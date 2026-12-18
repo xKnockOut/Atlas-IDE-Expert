@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Stepper;
-
-// Ein Szenario als Zustandsmaschine (#3638), ohne eigene Schleife und ohne Zeitgeber: Advance macht so viele Schritte,
-// wie ohne Warten gehen, und kehrt zurück, sobald auf eine Bedingung zu warten ist (Waiting). Der Ablauf über mehrere
-// Szenarien (Atlas.IDE.SelfTest.Scenarios.Runner) ruft Advance in kurzen Abständen im Hauptthread auf. Alles, was die
-// IDE tut, geht über IAtlasScenarioHost.
-//
-// Phasen: warten, bis Atlas bereit ist (nach ReadyTimeoutMs scheitert das Szenario mit NotReady, die übrigen des
-// Laufs gleich mit), Datei öffnen und wieder auf „bereit“ warten (ein Projektwechsel lässt den Server neu
-// indizieren), Stelle ansteuern, die Schritte ausführen (Befehl, Taste, Warten auf einen Prüfpunkt), dann die
-// Erwartungen prüfen (gewartet wird höchstens bis zur Zeitgrenze des Szenarios; gilt eine Erwartung erst nach ihrer
-// Höchstzeit, ist es TooSlow) und zuletzt das Protokoll auf Ausnahmen seit Beginn. Eine Ausnahme im Host bricht nur
-// das Szenario ab (StepFailed). Ohne VCL.
+﻿/// <summary>Ein Szenario als Zustandsmaschine ohne eigene Schleife: Advance geht so weit, wie es ohne Warten
+/// geht.</summary>
+/// <remarks>
+/// Ein Szenario als Zustandsmaschine (#3638), ohne eigene Schleife und ohne Zeitgeber: Advance macht so viele Schritte,
+/// wie ohne Warten gehen, und kehrt zurück, sobald auf eine Bedingung zu warten ist (Waiting). Der Ablauf über mehrere
+/// Szenarien (Atlas.IDE.SelfTest.Scenarios.Runner) ruft Advance in kurzen Abständen im Hauptthread auf. Alles, was die
+/// IDE tut, geht über IAtlasScenarioHost.
+///
+/// Phasen: warten, bis Atlas bereit ist (nach ReadyTimeoutMs scheitert das Szenario mit NotReady, die übrigen des Laufs
+/// gleich mit), Datei öffnen und wieder auf „bereit“ warten (ein Projektwechsel lässt den Server neu indizieren),
+/// Stelle ansteuern, die Schritte ausführen (Befehl, Taste, Warten auf einen Prüfpunkt), dann die Erwartungen prüfen
+/// (gewartet wird höchstens bis zur Zeitgrenze des Szenarios; gilt eine Erwartung erst nach ihrer Höchstzeit, ist es
+/// TooSlow) und zuletzt das Protokoll auf Ausnahmen seit Beginn. Eine Ausnahme im Host bricht nur das Szenario ab
+/// (StepFailed). Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Stepper;
 
 interface
 
@@ -41,19 +43,41 @@ type
     FExpectIndex: Integer;
     FLogMark: Int64;
     FText: string;
+    /// <summary>Einen Schritt in der aktuellen Phase; False, wenn auf eine Bedingung zu warten ist.</summary>
     function Move: Boolean;
+    /// <summary>Phase Gate: wartet, bis Atlas bereit ist; nach der Höchstzeit (oder nach einer schon verlorenen
+    /// Wartezeit) scheitert das Szenario mit NotReady.</summary>
     function DoGate: Boolean;
+    /// <summary>Phase Open: Marke im Protokoll setzen, Projekt und Datei öffnen und danach auf Bereitschaft warten;
+    /// scheitert, wenn das Öffnen misslingt.</summary>
     function DoOpen: Boolean;
+    /// <summary>Phase Place: Zeitmessung beginnen und die Schreibmarke an die Stelle des Szenarios setzen; scheitert,
+    /// wenn die Stelle fehlt.</summary>
     function DoPlace: Boolean;
+    /// <summary>Phase Steps: nächsten Schritt ausführen oder in WaitStep wechseln; nach dem letzten Schritt zu den
+    /// Erwartungen.</summary>
     function DoSteps: Boolean;
+    /// <summary>Phase WaitStep: Bedingung des Schritts prüfen; False, solange sie nicht gilt und die Höchstzeit nicht
+    /// abgelaufen ist.</summary>
     function DoWaitStep: Boolean;
+    /// <summary>Phase Expect: nächste Erwartung prüfen; False, solange sie nicht gilt und die Zeit des Szenarios nicht
+    /// abgelaufen ist.</summary>
     function DoExpect: Boolean;
+    /// <summary>Phase Finish: Ausnahmen im Protokoll seit der Marke lassen das Szenario scheitern, sonst ist es
+    /// bestanden.</summary>
     function DoFinish: Boolean;
+    /// <summary>In die Phase Gate wechseln; danach geht es mit ANext weiter.</summary>
     procedure EnterGate(ANext: TPhase);
+    /// <summary>Szenario mit AOutcome abschließen (Dauer ab Beginn, Warten beendet, Phase Done).</summary>
     procedure Complete(AOutcome: TAtlasScenarioOutcome);
+    /// <summary>Szenario mit einem Fehlschlag der Art AKind und dem Text AMessage beim aktuellen Schritt
+    /// abschließen.</summary>
     procedure Fail(AKind: TAtlasScenarioFailureKind; const AMessage: string);
+    /// <summary>Szenario mit AFailure und dem Auszug aus dem Protokoll als fehlgeschlagen abschließen.</summary>
     procedure FailWith(const AFailure: TAtlasScenarioFailure);
+    /// <summary>Führt einen Schritt aus (Atlas-Befehl oder Taste); ein Fehler lässt das Szenario scheitern.</summary>
     procedure RunStep(const AStep: TAtlasScenarioStep);
+    /// <summary>Lesefunktion von Done: Ist die Phase Done erreicht?</summary>
     function GetDone: Boolean;
   public
     /// <summary>AReadyTimeoutMs: So lange wartet das Szenario auf „Atlas ist bereit“.</summary>
@@ -69,6 +93,7 @@ type
     property Done: Boolean read GetDone;
     /// <summary>Wartet das Szenario darauf, dass Atlas bereit wird? Der Grund steht in WaitReason.</summary>
     property Waiting: Boolean read FWaiting;
+    /// <summary>Warum Atlas noch nicht bereit ist, in der Sprache der Oberfläche; '' ohne Warten.</summary>
     property WaitReason: string read FWaitReason;
     /// <summary>Ergebnis des Szenarios; bis zum Ende mit dem Stand des laufenden Schritts.</summary>
     property Result: TAtlasScenarioResult read FResult;

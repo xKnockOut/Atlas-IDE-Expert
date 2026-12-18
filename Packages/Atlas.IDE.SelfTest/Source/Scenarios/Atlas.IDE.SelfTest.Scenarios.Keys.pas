@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Keys;
-
-// Tastenkürzel in Szenarien des Selbsttests (#3638): „Ctrl+Space“, „Alt+Enter“, „Shift+F10“ als Text lesen und in
-// eine virtuelle Taste mit Umschalttasten zerlegen. Der Leser der Szenarien weist einen unbekannten Text beim Lesen ab
-// (Szenario ungültig), der Adapter der IDE drückt die Taste über Windows. Ohne VCL und ohne Windows.
+﻿/// <summary>Tastenkürzel in Szenarien („Ctrl+Space“) lesen und in virtuelle Taste und Umschalttasten
+/// zerlegen.</summary>
+/// <remarks>
+/// Tastenkürzel in Szenarien des Selbsttests (#3638): „Ctrl+Space“, „Alt+Enter“, „Shift+F10“ als Text lesen und in eine
+/// virtuelle Taste mit Umschalttasten zerlegen. Der Leser der Szenarien weist einen unbekannten Text beim Lesen ab
+/// (Szenario ungültig), der Adapter der IDE drückt die Taste über Windows. Ohne VCL und ohne Windows.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Keys;
 
 interface
 

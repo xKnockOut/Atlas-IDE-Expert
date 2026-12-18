@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Texts;
-
-// Meldungen des Adapters zur IDE (#3638) auf Deutsch und Englisch (#1455): warum Atlas nicht bereit ist, warum eine
-// Datei, ein Befehl oder eine Taste nicht ausführbar ist, die Texte des Dialogs für den Bericht. Die Sprache bestimmt
-// Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Die Texte des Fensters stehen in
-// Atlas.IDE.SelfTest.Scenarios.Hosting.Texts, die des Moduls in Atlas.IDE.SelfTest.Shell.Texts. Ohne VCL.
+﻿/// <summary>Meldungen des Adapters zur IDE auf Deutsch und Englisch (Bereitschaft, Dateien, Befehle, Tasten,
+/// Berichtsdialog).</summary>
+/// <remarks>
+/// Meldungen des Adapters zur IDE (#3638) auf Deutsch und Englisch (#1455): warum Atlas nicht bereit ist, warum eine
+/// Datei, ein Befehl oder eine Taste nicht ausführbar ist, die Texte des Dialogs für den Bericht. Die Sprache bestimmt
+/// Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Die Texte des Fensters stehen in
+/// Atlas.IDE.SelfTest.Scenarios.Hosting.Texts, die des Moduls in Atlas.IDE.SelfTest.Shell.Texts. Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Adapters.Texts;
 
 interface
 
@@ -17,6 +19,7 @@ type
 
   TAtlasSelfTestAdapterTexts = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche (bei jedem Aufruf neu gelesen).</summary>
     class function Text(AId: TAtlasSelfTestAdapterTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSelfTestAdapterTextId; const AArgs: array of const): string; static;

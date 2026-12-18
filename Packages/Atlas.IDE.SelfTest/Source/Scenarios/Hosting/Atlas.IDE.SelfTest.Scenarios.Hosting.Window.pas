@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Window;
-
-// Andockbares Seitenfenster „Atlas-Selbsttest“ (#3638): verankerbar wie die Lecks (#1875) über TAtlasIdeDockWindow,
-// Inhalt TAtlasSelfTestFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame, damit
-// die Sitzung ihn verdrahtet und füllt.
+﻿/// <summary>Andockbares Seitenfenster „Atlas-Selbsttest“ mit IDE-Thema und Atlas-Symbol.</summary>
+/// <remarks>
+/// Andockbares Seitenfenster „Atlas-Selbsttest“ (#3638): verankerbar wie die Lecks (#1875) über TAtlasIdeDockWindow,
+/// Inhalt TAtlasSelfTestFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel. OnFrame meldet einen neuen Frame, damit
+/// die Sitzung ihn verdrahtet und füllt.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Window;
 
 interface
 
@@ -20,12 +21,17 @@ type
     class function Show: TAtlasSelfTestFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasSelfTestFrame; static;
+    /// <summary>Wird das Fenster gerade gezeigt? Angedockt in einem versteckten Gastgeber zählt nicht.</summary>
     class function Visible: Boolean; static;
+    /// <summary>Fenster ausblenden, falls es existiert.</summary>
     class procedure Hide; static;
+    /// <summary>Thema auf Frame und Fenstersymbol anwenden (nach einem Themenwechsel).</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Beim Stoppen des Moduls: OnFrame lösen, bei der IDE abmelden und die Form freigeben, falls die IDE sie
+    /// nicht schon zerstört hat.</summary>
     class procedure Release; static;
   end;
 

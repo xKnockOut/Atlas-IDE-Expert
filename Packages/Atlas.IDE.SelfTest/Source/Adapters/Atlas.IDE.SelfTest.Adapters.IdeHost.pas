@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.IdeHost;
-
-// Die laufende IDE für den Ablauf der Szenarien (#3638): erfüllt IAtlasScenarioHost über die Open Tools API und die
-// Dienste von Base. Datei und Projekt öffnet die IDE (TAtlasIdeStartOptions, TAtlasIdeNavigation), die Schreibmarke
-// setzt der oberste Editor, Atlas-Befehle löst die Palette von Base aus, Tasten gehen über Windows an den Editor,
-// Prüfpunkte lesen die Module (Registry), das Protokoll atlas.log liest den Rest. Jede Methode kehrt sofort zurück
-// und meldet Fehler als Rückgabe False mit Text, nie als Ausnahme. Nur im Hauptthread.
+﻿/// <summary>Die laufende IDE für den Ablauf der Szenarien (IAtlasScenarioHost über Open Tools API und Dienste von
+/// Base).</summary>
+/// <remarks>
+/// Die laufende IDE für den Ablauf der Szenarien (#3638): erfüllt IAtlasScenarioHost über die Open Tools API und die
+/// Dienste von Base. Datei und Projekt öffnet die IDE (TAtlasIdeStartOptions, TAtlasIdeNavigation), die Schreibmarke
+/// setzt der oberste Editor, Atlas-Befehle löst die Palette von Base aus, Tasten gehen über Windows an den Editor,
+/// Prüfpunkte lesen die Module (Registry), das Protokoll atlas.log liest den Rest. Jede Methode kehrt sofort zurück und
+/// meldet Fehler als Rückgabe False mit Text, nie als Ausnahme. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.SelfTest.Adapters.IdeHost;
 
 interface
 
@@ -17,20 +19,32 @@ type
   TAtlasIdeScenarioHost = class(TInterfacedObject, IAtlasScenarioHost)
   private
     FProbes: TAtlasSelfTestProbeLookup;
+    /// <summary>Zeigt AFilePath im Editor und liefert seinen Text; False mit Grund in AError, wenn die Datei nicht
+    /// offen ist.</summary>
     function ShowInEditor(const AFilePath: string; out AText, AError: string): Boolean;
   public
     /// <summary>ASources nennt die Quellen der Prüfpunkte, die gerade angemeldet sind (Registry).</summary>
     constructor Create(const ASources: TAtlasSelfTestSources);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function NowMs: Int64;
+    /// <inheritdoc/>
     function IsReady(out AReason: string): Boolean;
+    /// <inheritdoc/>
     function OpenFile(const AProjectPath, AFilePath: string; out AText, AError: string): Boolean;
+    /// <inheritdoc/>
     function MoveCaret(ALine, ACharacter: Integer; out AError: string): Boolean;
+    /// <inheritdoc/>
     function RunCommand(const AId: string; out AError: string): Boolean;
+    /// <inheritdoc/>
     function PressKey(const AKey: TAtlasScenarioKey; out AError: string): Boolean;
+    /// <inheritdoc/>
     function HasProbe(const AId: string): Boolean;
+    /// <inheritdoc/>
     function ReadProbe(const AId, AArgument: string): TAtlasSelfTestValue;
+    /// <inheritdoc/>
     function LogMark: Int64;
+    /// <inheritdoc/>
     function LogLinesSince(AMark: Int64): TArray<string>;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Failures;
-
-// Fehlerbilder eines Szenarios (#3638) als Daten: Was ein Schritt, eine Bedingung oder das Protokoll über einen
-// Fehlschlag sagen, als TAtlasScenarioFailure (Art, Prüfpunkt, Vorgabe und Wert, Zeit, Text). Dazu das Lesen der
-// Protokollzeilen seit Beginn eines Szenarios und die Ausnahmen darin. Ohne VCL.
+﻿/// <summary>Fehlerbilder eines Szenarios als Daten, dazu die Ausnahmen in den Protokollzeilen seit Beginn des
+/// Szenarios.</summary>
+/// <remarks>
+/// Fehlerbilder eines Szenarios (#3638) als Daten: Was ein Schritt, eine Bedingung oder das Protokoll über einen
+/// Fehlschlag sagen, als TAtlasScenarioFailure (Art, Prüfpunkt, Vorgabe und Wert, Zeit, Text). Dazu das Lesen der
+/// Protokollzeilen seit Beginn eines Szenarios und die Ausnahmen darin. Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Failures;
 
 interface
 
