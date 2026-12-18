@@ -1,6 +1,7 @@
 ﻿/// <summary>Regel modal-in-ide-callback: modaler Dialog oder ProcessMessages mitten in einem IDE-Ereignis.</summary>
 /// <remarks>
-/// Prüfregel modal-in-ide-callback (#4012, Teil von Rules.Builtin.OpenTools, dort registriert): Ein modaler Dialog
+/// Prüfregel modal-in-ide-callback (#4012, eigene Registrierung: liest über den Index projektweit, darum
+/// nicht in Rules.Builtin.OpenTools, deren übrige Regeln unit-lokal bleiben): Ein modaler Dialog
 /// oder Application.ProcessMessages in einem IDE-Ereignis öffnet eine Nachrichtenschleife, während die IDE mitten im
 /// Übersetzen, Speichern, Laden oder Anhalten des Debuggers steht (Wiedereintritt, Notifier in falscher Reihenfolge,
 /// Abstürze beim Schließen; #3896).
@@ -21,7 +22,8 @@ unit Rules.Builtin.OpenTools.ModalInCallback;
 interface
 
 uses
-  Rules.Contract;
+  Rules.Contract,
+  Rules.Registry;
 
 type
   /// <summary>Meldet modale Dialoge und ProcessMessages, die ein IDE-Ereignis erreicht (#4012).</summary>
@@ -33,6 +35,9 @@ type
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt TModalInIdeCallbackRule in ARegistry ein.</summary>
+procedure RegisterModalInIdeCallbackRules(const ARegistry: TRuleRegistry);
+
 implementation
 
 uses
@@ -42,6 +47,7 @@ uses
   Atlas.Common.Documents.Contract,
   Atlas.Common.Pascal.Contract,
   Atlas.Common.Pascal.SyntaxTree,
+  Atlas.Common.Pascal.SyntaxNodes,
   Atlas.Common.Pascal.TreeCache,
   Atlas.Common.Index.Contract,
   Atlas.Common.Index.ImplementationSites,
@@ -355,20 +361,6 @@ begin
   end;
 end;
 
-function InNodes(const ANodes: TArray<TSyntaxNode>; AOffset: Integer): Boolean;
-var
-  mNode: TSyntaxNode;
-begin
-  for mNode in ANodes do
-  begin
-    if (AOffset >= mNode.StartOffset) and (AOffset < mNode.EndOffset) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 // Ist der Bezeichner AToken ein Aufruf aus modalCalls? ADisplay: Text für die Kette.
 function TModalScan.ModalAt(ATree: TSyntaxTree; const AFileName: string; AToken: Integer;
   out ADisplay: string): Boolean;
@@ -548,7 +540,7 @@ begin
     begin
       Break;
     end;
-    if (mToken.Kind <> TPascalTokenKind.Identifier) or InNodes(mDeferred, mToken.Offset) then
+    if (mToken.Kind <> TPascalTokenKind.Identifier) or TSyntaxNodes.AnyAt(mDeferred, mToken.Offset) then
     begin
       Continue;
     end;
@@ -645,6 +637,11 @@ begin
   finally
     mScan.Free;
   end;
+end;
+
+procedure RegisterModalInIdeCallbackRules(const ARegistry: TRuleRegistry);
+begin
+  ARegistry.Register(TModalInIdeCallbackRule.Create);
 end;
 
 initialization
