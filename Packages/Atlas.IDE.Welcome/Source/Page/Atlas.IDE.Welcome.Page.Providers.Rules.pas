@@ -141,6 +141,7 @@ type
 implementation
 
 uses
+  Atlas.Text.PortablePaths,
   Atlas.IDE.Welcome.Page.Layout,
   Atlas.IDE.Welcome.Page.Continue,
   Atlas.IDE.Welcome.Page.Saved,
@@ -263,7 +264,7 @@ end;
 
 function TAtlasWelcomeProjectRules.ShortPath(const APath: string; AMaxLength: Integer): string;
 begin
-  Result := TAtlasWelcomeProjects.ShortPath(APath, AMaxLength);
+  Result := TPortablePaths.Shorten(APath, AMaxLength);
 end;
 
 { TAtlasWelcomeQuickActionRules }

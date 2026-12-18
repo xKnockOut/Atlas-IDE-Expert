@@ -62,6 +62,7 @@ contains
   Atlas.Text.LogMarks in '..\Atlas.Text\Source\LogMarks\Atlas.Text.LogMarks.pas',
   Atlas.Text.Anonymize in '..\Atlas.Text\Source\Anonymize\Atlas.Text.Anonymize.pas',
   Atlas.Text.Uris in '..\Atlas.Text\Source\Uris\Atlas.Text.Uris.pas',
+  Atlas.Text.PortablePaths in '..\Atlas.Text\Source\PortablePaths\Atlas.Text.PortablePaths.pas',
   Atlas.Text.Columns in '..\Atlas.Text\Source\Columns\Atlas.Text.Columns.pas',
   Atlas.Text.AppData in '..\Atlas.Text\Source\AppData\Atlas.Text.AppData.pas',
   Atlas.Text.Diff in '..\Atlas.Text\Source\Diff\Atlas.Text.Diff.pas',

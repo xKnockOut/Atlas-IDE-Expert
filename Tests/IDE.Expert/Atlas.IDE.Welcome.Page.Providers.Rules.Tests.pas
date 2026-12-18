@@ -41,6 +41,7 @@ implementation
 
 uses
   System.SysUtils,
+  Atlas.Text.PortablePaths,
   Atlas.IDE.Welcome.Page.Contract.Rules,
   Atlas.IDE.Welcome.Page.Providers.Rules,
   Atlas.IDE.Welcome.Page.Hosting.Rules,
@@ -178,8 +179,8 @@ begin
   mPills := TAtlasWelcomeProjects.Pills(mEntry);
   Assert.AreEqual(Integer(Length(mPills)), Integer(Length(mProjects.Pills(mEntry))), 'Marken');
   Assert.IsTrue(TAtlasWelcomeProjects.Level(mPills) = mProjects.Level(mPills), 'Stufe');
-  Assert.AreEqual(TAtlasWelcomeProjects.ShortPath(cPath, 24), mProjects.ShortPath(cPath, 24), 'Pfad gekürzt');
-  Assert.AreEqual(TAtlasWelcomeProjects.ShortPath(cPath, 200), mProjects.ShortPath(cPath, 200), 'Pfad kurz genug');
+  Assert.AreEqual(TPortablePaths.Shorten(cPath, 24), mProjects.ShortPath(cPath, 24), 'Pfad gekürzt');
+  Assert.AreEqual(cPath, mProjects.ShortPath(cPath, 200), 'Pfad kurz genug');
 end;
 
 procedure TAtlasWelcomeRuleProvidersTests.QuickActionRulesForwardMovesAndKeys;

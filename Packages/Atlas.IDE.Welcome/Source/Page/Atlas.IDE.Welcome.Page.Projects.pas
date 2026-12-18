@@ -55,9 +55,6 @@ type
     class function Pills(const AEntry: TAtlasProjectEntry): TArray<TAtlasProjectPill>; static;
     /// <summary>Schlimmste Stufe der Marken; Neutral ohne Marken.</summary>
     class function Level(const APills: TArray<TAtlasProjectPill>): TAtlasProjectPillLevel; static;
-    /// <summary>Pfad gekürzt auf höchstens AMaxLength Zeichen: Anfang, „…“ und so viele Ordner vom Ende wie
-    /// passen.</summary>
-    class function ShortPath(const APath: string; AMaxLength: Integer): string; static;
   end;
 
   /// <summary>Wann sich „Atlas-Start“ von selbst öffnet, nachdem ein Projekt geschlossen wurde (#1114).</summary>
@@ -75,13 +72,6 @@ implementation
 uses
   System.Math,
   Atlas.Plugin.Projects.Summary.Json;
-
-const
-  /// <summary>Kürzer lässt sich kein Pfad sinnvoll kürzen.</summary>
-  cMinShortLength = 4;
-  /// <summary>Ab so vielen Teilen bleiben Anfang und Ende stehen und die Mitte entfällt.</summary>
-  cMinShortParts = 3;
-  cEllipsis = #$2026;
 
 { TAtlasWelcomeProjects }
 
@@ -236,40 +226,6 @@ begin
       Result := mPill.Level;
     end;
   end;
-end;
-
-class function TAtlasWelcomeProjects.ShortPath(const APath: string; AMaxLength: Integer): string;
-var
-  mParts: TArray<string>;
-  mHead, mTail, mCandidate: string;
-  mIndex: Integer;
-begin
-  Result := APath;
-  if (AMaxLength < cMinShortLength) or (Length(Result) <= AMaxLength) then
-  begin
-    Exit;
-  end;
-  mParts := StringReplace(APath, '/', '\', [rfReplaceAll]).Split(['\']);
-  if Length(mParts) < cMinShortParts then
-  begin
-    Exit(cEllipsis + Copy(APath, Length(APath) - AMaxLength + 2, MaxInt));
-  end;
-  mHead := mParts[0] + '\' + cEllipsis;
-  mTail := '\' + mParts[High(mParts)];
-  if Length(mHead) + Length(mTail) > AMaxLength then
-  begin
-    Exit(cEllipsis + Copy(APath, Length(APath) - AMaxLength + 2, MaxInt));
-  end;
-  for mIndex := High(mParts) - 1 downto 1 do
-  begin
-    mCandidate := '\' + mParts[mIndex] + mTail;
-    if Length(mHead) + Length(mCandidate) > AMaxLength then
-    begin
-      Break;
-    end;
-    mTail := mCandidate;
-  end;
-  Result := mHead + mTail;
 end;
 
 { TAtlasWelcomeAutoOpen }
