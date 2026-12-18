@@ -1,37 +1,32 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Gate;
-
-// Prüfung vor dem Kompilieren (#529), ohne VCL und Open Tools API: Vor jedem
-// make bzw. build, den der Benutzer startet, prüft Atlas die Units, die sich
-// seit dem letzten erfolgreichen Compile des Projekts geändert haben, auf
-// Syntaxfehler und Regeltreffer mit Schweregrad Fehler. Die IDE-Schicht liefert
-// die Units mit ihrem Stand, prüft eine Unit über den Server (mit den Puffern
-// der IDE, auch ungespeichert) und meldet im Meldungsfenster; hier liegen die
-// Entscheidungen, testbar ohne IDE.
-//
-// - Nicht geprüft: build.gate = off, Code Insight (fragt die Ereignisse gar
-//   nicht), Hintergrundprüfung (#548), Aufträge (KI-Assistenten #261, „Öffnen und
-//   bauen“ #764), Syntaxprüfung, Clean und Link.
-// - Geändert ist eine Unit, deren Stand sich seit dem letzten erfolgreichen
-//   Compile geändert hat. Ohne gemerkten Stand (erster Compile der Sitzung)
-//   zählt die Änderungszeit: neuer als die Ausgabedatei des Projekts; ohne
-//   Ausgabedatei ist jede Unit geändert. Den Stand jedes Compiles merkt der
-//   Teilnehmer vor und übernimmt ihn erst, wenn der Compile gelingt.
-// - Nur Fehler zählen: Schweregrad Fehler, nicht aus dem letzten Compilerlauf
-//   (source "dcc", der ist vom vorigen Build und gleich überholt). Ein
-//   Regeltreffer mit Schweregrad Warnung blockiert nie.
-// - warn meldet und lässt den Compile laufen, block bricht ab. Ein zweiter
-//   Compile mit denselben Treffern und unveränderten Units binnen cOverrideMs
-//   läuft trotzdem (bewusst übergehen, wie beim Release-Wächter #533).
-// - Zeitlimit build.gateTimeoutMs für die ganze Prüfung: Jede Unit bekommt nur
-//   die verbleibende Zeit; reicht sie nicht, läuft der Compile ungehindert, und
-//   Atlas meldet das einmal je Sitzung.
-// - Stufe je Branch (#2634): Die Shell ermittelt die Stufe für den Branch der Arbeitskopie (build.gateByBranch,
-//   Atlas.Plugin.Build.GateBranches) und reicht sie in den Einstellungen mit (Level); Prüfung und Release-Wächter
-//   nutzen dieselbe. Der Bericht nennt den Branch.
-// - Einmal übersteuern (#2639, Atlas.IDE.BuildPipeline.Pipeline.GateOverride): Mit build.gateOverride gibt es das
-//   stille Übergehen nicht mehr. Blockiert die Prüfung einen Build des Benutzers, merkt der Teilnehmer die Frage
-//   vor und stellt sie über OnBlocked, nachdem die IDE den Abbruch gemeldet hat. Eine Erlaubnis (Grants) lässt den
-//   nächsten Build des Projekts mit dem Ausgang Overridden laufen; sie endet mit diesem Build.
+﻿/// <summary>Prüfung vor dem Kompilieren: prüft die seit dem letzten erfolgreichen Compile geänderten Units, ohne VCL
+/// und Open Tools API.</summary>
+/// <remarks>
+/// Prüfung vor dem Kompilieren (#529), ohne VCL und Open Tools API: Vor jedem make bzw. build, den der Benutzer
+/// startet, prüft Atlas die Units, die sich seit dem letzten erfolgreichen Compile des Projekts geändert haben, auf
+/// Syntaxfehler und Regeltreffer mit Schweregrad Fehler. Die IDE-Schicht liefert die Units mit ihrem Stand, prüft eine
+/// Unit über den Server (mit den Puffern der IDE, auch ungespeichert) und meldet im Meldungsfenster; hier liegen die
+/// Entscheidungen, testbar ohne IDE.
+///
+/// - Nicht geprüft: build.gate = off, Code Insight (fragt die Ereignisse gar nicht), Hintergrundprüfung (#548),
+///   Aufträge (KI-Assistenten #261, „Öffnen und bauen“ #764), Syntaxprüfung, Clean und Link.
+/// - Geändert ist eine Unit, deren Stand sich seit dem letzten erfolgreichen Compile geändert hat. Ohne gemerkten Stand
+///   (erster Compile der Sitzung) zählt die Änderungszeit: neuer als die Ausgabedatei des Projekts; ohne Ausgabedatei
+///   ist jede Unit geändert. Den Stand jedes Compiles merkt der Teilnehmer vor und übernimmt ihn erst, wenn der Compile
+///   gelingt.
+/// - Nur Fehler zählen: Schweregrad Fehler, nicht aus dem letzten Compilerlauf (source "dcc", der ist vom vorigen Build
+///   und gleich überholt). Ein Regeltreffer mit Schweregrad Warnung blockiert nie.
+/// - warn meldet und lässt den Compile laufen, block bricht ab. Ein zweiter Compile mit denselben Treffern und
+///   unveränderten Units binnen cOverrideMs läuft trotzdem (bewusst übergehen, wie beim Release-Wächter #533).
+/// - Zeitlimit build.gateTimeoutMs für die ganze Prüfung: Jede Unit bekommt nur die verbleibende Zeit; reicht sie
+///   nicht, läuft der Compile ungehindert, und Atlas meldet das einmal je Sitzung.
+/// - Stufe je Branch (#2634): Die Shell ermittelt die Stufe für den Branch der Arbeitskopie (build.gateByBranch,
+///   Atlas.Plugin.Build.GateBranches) und reicht sie in den Einstellungen mit (Level); Prüfung und Release-Wächter
+///   nutzen dieselbe. Der Bericht nennt den Branch.
+/// - Einmal übersteuern (#2639, Atlas.IDE.BuildPipeline.Pipeline.GateOverride): Mit build.gateOverride gibt es das
+///   stille Übergehen nicht mehr. Blockiert die Prüfung einen Build des Benutzers, merkt der Teilnehmer die Frage vor
+///   und stellt sie über OnBlocked, nachdem die IDE den Abbruch gemeldet hat. Eine Erlaubnis (Grants) lässt den
+///   nächsten Build des Projekts mit dem Ausgang Overridden laufen; sie endet mit diesem Build.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Gate;
 
 interface
 
@@ -58,6 +53,8 @@ type
     /// <summary>build.gateOverride (#2639): Ein blockierter Build wird nach dem Abbruch zur Frage, das stille
     /// Übergehen entfällt.</summary>
     OverrideOffered: Boolean;
+    /// <summary>Einstellungen aus build.gate (Text) und dem Zeitlimit ATimeoutMs (auf den erlaubten Bereich begrenzt);
+    /// Stufe ohne Branch-Zuordnung.</summary>
     class function Create(const AGate: string; ATimeoutMs: Integer): TAtlasGateSettings; static;
     /// <summary>Dieselben Einstellungen mit der Stufe ALevel (Branch-Zuordnung); Zeitlimit bleibt.</summary>
     function WithLevel(const ALevel: TAtlasGateLevel): TAtlasGateSettings;
@@ -148,16 +145,24 @@ type
     FGrants: TAtlasGateOverrideGrants;
     FOnBlocked: TAtlasGateOverrideAskProc;
     FTicket: TAtlasGateOverrideTicket;
+    /// <summary>Jetzt in Millisekunden nach der Uhr des Teilnehmers (in Tests ersetzbar).</summary>
     function Now_: Int64;
+    /// <summary>Index des vorgemerkten Stands zum Projekt AFileName; -1 ohne.</summary>
     function PendingIndex(const AFileName: string): Integer;
+    /// <summary>Stände der Units des letzten erfolgreichen Compiles von AProject (Datei groß geschrieben); nil
+    /// ohne.</summary>
     function RememberedOf(const AProject: string): TDictionary<string, string>;
     procedure RememberPending(const AFileName: string; const AUnits: TAtlasGateUnits);
+    /// <summary>Prüft die Units AChanged nacheinander im Zeitlimit; ein überschrittenes Limit beendet die Prüfung mit
+    /// TimedOut.</summary>
     function RunChecks(const ASettings: TAtlasGateSettings; const AChanged: TArray<string>;
       const AUnits: TAtlasGateUnits): TGateRun;
     function BlockOutcome(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
       const AKey: string): TAtlasGateOutcome;
     function Decide(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
       var ARun: TGateRun): Boolean;
+    /// <summary>Ergebnis des Laufs ARun für die Schrittübersicht merken (Ergebnis, Befunde, Zahl der geprüften
+    /// Units).</summary>
     procedure NoteRun(const ARun: TGateRun);
     procedure PutQuestion(const AProject: TAtlasCompileProject; const ASettings: TAtlasGateSettings;
       const ARun: TGateRun);

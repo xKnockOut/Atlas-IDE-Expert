@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.Builds;
-
-// Builds auf Auftrag (#261) und Bewertung der Builds des Benutzers (#530) des Moduls Build-Pipeline: erzeugt den
-// Läufer (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner) mit den Entscheidungen der Root und dem, was nur Base
-// kennt (Prüfung beim Speichern), und beantwortet für die Modulklasse IAtlasBuildJobs, IAtlasBuildRequests,
-// IAtlasCompilerMessagesListener und IAtlasBuildEvaluator. Die Basislinie fragt die Bewertung über den laufenden
-// Server (TAtlasIdeHost); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden IAtlasBuildVerdictListener.
-// Der Vergleich mit dem letzten erfolgreichen Build (#2637) steht in Atlas.IDE.BuildPipeline.Shell.Compare.
-// Nur im Hauptthread.
+﻿/// <summary>Builds auf Auftrag und Bewertung der Builds des Benutzers im Modul Build-Pipeline.</summary>
+/// <remarks>
+/// Builds auf Auftrag (#261) und Bewertung der Builds des Benutzers (#530) des Moduls Build-Pipeline: erzeugt den
+/// Läufer (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner) mit den Entscheidungen der Root und dem, was nur Base kennt
+/// (Prüfung beim Speichern), und beantwortet für die Modulklasse IAtlasBuildJobs, IAtlasBuildRequests,
+/// IAtlasCompilerMessagesListener und IAtlasBuildEvaluator. Die Basislinie fragt die Bewertung über den laufenden
+/// Server (TAtlasIdeHost); die Folgen gehen über TAtlasBuildPipeline.Announce an jeden IAtlasBuildVerdictListener. Der
+/// Vergleich mit dem letzten erfolgreichen Build (#2637) steht in Atlas.IDE.BuildPipeline.Shell.Compare. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.Builds;
 
 interface
 
@@ -24,6 +25,7 @@ type
     class procedure Start(AEvents: TAtlasCompileEvents); static;
     /// <summary>Läufer freigeben; ein offener Auftrag endet ohne Ergebnis.</summary>
     class procedure Stop; static;
+    /// <summary>Gibt es den Läufer (Start gelaufen, Stop noch nicht)?</summary>
     class function Started: Boolean; static;
     /// <summary>IAtlasBuildJobs.Start.</summary>
     class function StartJob(const AJob: TAtlasBuildJob; const ADone: TAtlasBuildJobDone;
@@ -33,6 +35,7 @@ type
       const AOnDone: TAtlasBuildDoneProc; out AReason: string): Boolean; static;
     /// <summary>IAtlasBuildRequests.Forget.</summary>
     class procedure Forget(const ARequestedBy: string); static;
+    /// <summary>Läuft ein Auftrag? False ohne Läufer.</summary>
     class function Busy: Boolean; static;
     /// <summary>Meldungen des Lesers (#528) an den Läufer.</summary>
     class procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>;

@@ -1,13 +1,12 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Plan;
-
-// Entscheidungen der Build-Pipeline in der IDE (#528, #533), ohne VCL und
-// Open Tools API. Die Shell reicht sie an Läufer, Prüfung und Wächter
-// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.*) weiter:
-// - Ob ein Auftrag von außen abgelehnt wird (eigener Build läuft, fremder
-//   Build, Debugger, Art des Builds) und warum.
-// - Welche Dateien der Wächter als Quelltext zählt.
-// - Regel-IDs ohne Doppelte und welche Konfiguration der Befehl
-//   „Release prüfen“ nimmt.
+﻿/// <summary>Entscheidungen der Build-Pipeline in der IDE (Läufer, Prüfung, Wächter), ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Entscheidungen der Build-Pipeline in der IDE (#528, #533), ohne VCL und Open Tools API. Die Shell reicht sie an
+/// Läufer, Prüfung und Wächter (Atlas.IDE.BuildPipeline.Pipeline.Hosting.*) weiter:
+/// - Ob ein Auftrag von außen abgelehnt wird (eigener Build läuft, fremder Build, Debugger, Art des Builds) und warum.
+/// - Welche Dateien der Wächter als Quelltext zählt.
+/// - Regel-IDs ohne Doppelte und welche Konfiguration der Befehl „Release prüfen“ nimmt.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Plan;
 
 {$SCOPEDENUMS ON}
 

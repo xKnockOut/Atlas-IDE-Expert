@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageTexts;
-
-// Texte der Seite „Auslieferung“ (#2661) in der Sprache der Oberfläche, ohne Open Tools API: Kopfzeile und eine Zeile
-// je Punkt mit Ampel, Zahl der Befunde und Kurztext. Die Ausgabe ins Meldungsfenster liegt in der Shell.
+﻿/// <summary>Texte der Seite „Auslieferung“ in der Sprache der Oberfläche: Kopfzeile und eine Zeile je Punkt.</summary>
+/// <remarks>
+/// Texte der Seite „Auslieferung“ (#2661) in der Sprache der Oberfläche, ohne Open Tools API: Kopfzeile und eine Zeile
+/// je Punkt mit Ampel, Zahl der Befunde und Kurztext. Die Ausgabe ins Meldungsfenster liegt in der Shell.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageTexts;
 
 interface
 

@@ -1,27 +1,24 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner;
-
-// Baut ein offenes Projekt auf Auftrag über IOTAProjectBuilder (#261) und
-// meldet Ergebnis und Compilermeldungen. Genutzt vom Eingang für KI-Assistenten (MCP)
-// (Modul KI-Assistenten, MCP-Werkzeug build_project); gedacht auch für
-// „Öffnen und bauen“ der Willkommensseite (#764).
-// - Abgelehnt wird mit Grund, wenn der Debugger läuft, schon ein Build oder
-//   die Compilerprüfung (#548) läuft, ein eigener Auftrag noch offen ist oder
-//   das Projekt nicht offen ist.
-// - Konfiguration und Plattform ('' = wie in der IDE) gelten nur für diesen
-//   Build; danach stellt der Läufer die vorige Auswahl wieder her.
-// - Während des Builds tragen die Compile-Ereignisse (#527) requestedBy
-//   "mcp" bzw. den Auftraggeber; der Build zählt als Build des Benutzers
-//   (kein Hintergrund), damit get_last_build ihn zeigt.
-// - Der Compiler läuft modal im Hauptthread. Schlägt der Build fehl, wartet
-//   der Fortschrittsdialog auf OK; nur während des eigenen Builds drückt der
-//   Läufer dort OK (wie die Prüfung beim Speichern, nie Abbrechen).
-// - Die Meldungen liest der Leser des Meldungsfensters (#528) kurz nach dem
-//   Ende; Base reicht sie über IAtlasCompilerMessagesListener (MessagesRead) weiter. Kommen
-//   sie nicht binnen cMessagesWaitMs, meldet der Läufer das Ergebnis ohne sie.
-// - Bricht ein Teilnehmer der Compile-Ereignisse den eigenen Build ab (etwa
-//   der Release-Build-Wächter mit build.gate = block, #533), endet der
-//   Auftrag als „nicht gebaut“ mit dessen Grund (AError), nicht als
-//   fehlgeschlagener Build.
+﻿/// <summary>Baut ein offenes Projekt auf Auftrag über IOTAProjectBuilder und meldet Ergebnis und
+/// Compilermeldungen.</summary>
+/// <remarks>
+/// Baut ein offenes Projekt auf Auftrag über IOTAProjectBuilder (#261) und meldet Ergebnis und Compilermeldungen.
+/// Genutzt vom Eingang für KI-Assistenten (MCP) (Modul KI-Assistenten, MCP-Werkzeug build_project); gedacht auch für
+/// „Öffnen und bauen“ der Willkommensseite (#764).
+/// - Abgelehnt wird mit Grund, wenn der Debugger läuft, schon ein Build oder die Compilerprüfung (#548) läuft, ein
+///   eigener Auftrag noch offen ist oder das Projekt nicht offen ist.
+/// - Konfiguration und Plattform ('' = wie in der IDE) gelten nur für diesen Build; danach stellt der Läufer die vorige
+///   Auswahl wieder her.
+/// - Während des Builds tragen die Compile-Ereignisse (#527) requestedBy "mcp" bzw. den Auftraggeber; der Build zählt
+///   als Build des Benutzers (kein Hintergrund), damit get_last_build ihn zeigt.
+/// - Der Compiler läuft modal im Hauptthread. Schlägt der Build fehl, wartet der Fortschrittsdialog auf OK; nur während
+///   des eigenen Builds drückt der Läufer dort OK (wie die Prüfung beim Speichern, nie Abbrechen).
+/// - Die Meldungen liest der Leser des Meldungsfensters (#528) kurz nach dem Ende; Base reicht sie über
+///   IAtlasCompilerMessagesListener (MessagesRead) weiter. Kommen sie nicht binnen cMessagesWaitMs, meldet der Läufer
+///   das Ergebnis ohne sie.
+/// - Bricht ein Teilnehmer der Compile-Ereignisse den eigenen Build ab (etwa der Release-Build-Wächter mit build.gate =
+///   block, #533), endet der Auftrag als „nicht gebaut“ mit dessen Grund (AError), nicht als fehlgeschlagener Build.
+/// </remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Runner;
 
 interface
 
@@ -85,10 +82,15 @@ type
     FOnDone: TAtlasBuildDoneProc;
     /// <summary>Auftraggeber des laufenden Auftrags (Forget, #1906).</summary>
     FRequestedBy: string;
+    /// <summary>Takt des Zeitgebers: während des Builds den Fortschrittsdialog bestätigen, danach nach der Wartezeit
+    /// auf die Meldungen den Auftrag beenden.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Auftrag beenden: Zeitgeber anhalten und den Rückruf einmal mit dem Bericht rufen.</summary>
     procedure Finish;
+    /// <summary>Läuft gerade ein Prozess im Debugger der IDE?</summary>
     class function Debugging: Boolean; static;
     function StateRefusal(const ARequest: TAtlasBuildRequest): string;
+    /// <summary>Auftrag ARequest für AProject beginnen: Zustand zurücksetzen und den Zeitgeber starten.</summary>
     procedure BeginRequest(const ARequest: TAtlasBuildRequest; const AProject: IOTAProject;
       const AOnDone: TAtlasBuildDoneProc);
     function RunBuild(const ARequest: TAtlasBuildRequest; const AProject: IOTAProject;
@@ -109,6 +111,7 @@ type
     procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
     /// <summary>Rückruf des laufenden Auftrags von ARequestedBy verwerfen (Auftraggeber entladen, #1906).</summary>
     procedure Forget(const ARequestedBy: string);
+    /// <summary>Läuft ein Auftrag (Build oder Warten auf die Meldungen)?</summary>
     property Busy: Boolean read FBusy;
   end;
 

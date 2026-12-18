@@ -1,20 +1,18 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard;
-
-// Release-Build-Wächter in der IDE (#533); Entscheidung und Prüfungen in
-// Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.
-// - Optionen: aus der laufenden IDE (#396) für die Konfiguration und Plattform
-//   des Builds, mit geerbten Werten und ungespeicherten Änderungen, nicht aus
-//   der .dproj auf der Platte (Zugriff reicht die Shell herein). Der
-//   Projektquelltext (.dpr) kommt aus dem Editorpuffer, sonst von der Platte.
-// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Verstoß
-//   eine Zeile „[Regel-ID] Text mit Hinweis, wo die Option zu ändern ist“;
-//   ReportMemoryLeaksOnShutdown als Zeile mit Datei und Zeile (Doppelklick
-//   springt hin). Bei block bricht TAtlasIdeCompileEvents den Build ab und
-//   schreibt den Grund dazu.
-// Teilnehmer, Projekt-Zusammenfassung (#592) und Befehl Atlas.CheckRelease
-// setzt die Shell zusammen (Atlas.IDE.BuildPipeline.Shell.Checks).
-// Nur im Hauptthread; alles ohne Zustand, damit der Teilnehmer (gehört den
-// Compile-Ereignissen) kein Objekt dieser Unit überleben muss.
+﻿/// <summary>Release-Build-Wächter in der IDE: Optionen einlesen und Meldungen ausgeben; entschieden wird in der
+/// Root.</summary>
+/// <remarks>
+/// Release-Build-Wächter in der IDE (#533); Entscheidung und Prüfungen in
+/// Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard.
+/// - Optionen: aus der laufenden IDE (#396) für die Konfiguration und Plattform des Builds, mit geerbten Werten und
+///   ungespeicherten Änderungen, nicht aus der .dproj auf der Platte (Zugriff reicht die Shell herein). Der
+///   Projektquelltext (.dpr) kommt aus dem Editorpuffer, sonst von der Platte.
+/// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Verstoß eine Zeile „[Regel-ID] Text mit Hinweis,
+///   wo die Option zu ändern ist“; ReportMemoryLeaksOnShutdown als Zeile mit Datei und Zeile (Doppelklick springt hin).
+///   Bei block bricht TAtlasIdeCompileEvents den Build ab und schreibt den Grund dazu. Teilnehmer,
+///   Projekt-Zusammenfassung (#592) und Befehl Atlas.CheckRelease setzt die Shell zusammen
+///   (Atlas.IDE.BuildPipeline.Shell.Checks). Nur im Hauptthread; alles ohne Zustand, damit der Teilnehmer (gehört den
+///   Compile-Ereignissen) kein Objekt dieser Unit überleben muss.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard;
 
 interface
 
@@ -72,7 +70,9 @@ type
     /// <summary>Hinweise zur Stückliste nach dem Release-Build (#3617): geschrieben nach AFile mit ACount
     /// Komponenten im Format AFormat, nicht geschrieben aus dem Grund AReason, und Prüfung sbom ohne Server.</summary>
     class procedure NotifySbomWritten(const AFile: string; ACount: Integer; const AFormat: string); static;
+    /// <summary>Hinweis im Meldungsfenster: Die Stückliste wurde nicht geschrieben, mit dem Grund AReason.</summary>
     class procedure NotifySbomFailed(const AReason: string); static;
+    /// <summary>Hinweis im Meldungsfenster: Die Prüfung sbom lief ohne Server.</summary>
     class procedure NotifySbomNoServer; static;
   end;
 

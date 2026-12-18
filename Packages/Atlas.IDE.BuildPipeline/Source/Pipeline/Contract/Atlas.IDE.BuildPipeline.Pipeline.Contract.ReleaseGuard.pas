@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard;
-
-// Daten des Release-Build-Wächters (#533), die Root (Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard) und Hosting
-// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard) teilen: Projektoptionen aus der IDE, Verstöße und
-// Ergebnis einer Prüfung.
+﻿/// <summary>Daten des Release-Build-Wächters, die Root und Hosting teilen: Projektoptionen, Verstöße und
+/// Ergebnis.</summary>
+/// <remarks>
+/// Daten des Release-Build-Wächters (#533), die Root (Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard) und Hosting
+/// (Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseGuard) teilen: Projektoptionen aus der IDE, Verstöße und Ergebnis
+/// einer Prüfung.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Contract.ReleaseGuard;
 
 interface
 

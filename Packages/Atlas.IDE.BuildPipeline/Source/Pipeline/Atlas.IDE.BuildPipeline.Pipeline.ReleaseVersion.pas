@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion;
-
-// Version, die das Programm führt (#2642): Quelle der Prüfung versionMatches des Release-Wächters.
-// - build.releaseVersionSource nennt eine Konstante (Unit.Typ.Name, Unit.Name) oder "tag" (den Tag am HEAD).
-// - Resolve fragt die eingesetzten Abfragen (Konstante vom Server, Tag der Versionsverwaltung) und liefert die
-//   Version aus den Ziffern des Werts ("Version 2.4.0-beta" ergibt 2.4.0; ein Wert ohne Punkt zwischen Ziffern hat
-//   keine) samt Herkunft. Was schiefgeht, steht als Problem im Ergebnis; Texte dazu liefert das Hosting.
-// - Der Tag kommt aus dem Stand der Versionsverwaltung in der Projekt-Zusammenfassung (Git: Tags am HEAD beim
-//   letzten Abfragen, SVN: Pfad tags/<Name> der Arbeitskopie), nicht aus einem neuen Prozess: Der Wächter läuft im
-//   Hauptthread, und Aufrufe der Versionsverwaltung sind dort nicht erlaubt.
-// - Die Abfrage der Konstanten (Serverbefehl) gehört dem Hosting; hier ist nur die Entscheidung, damit sie ohne IDE
-//   prüfbar bleibt.
+﻿/// <summary>Version, die das Programm führt: Quelle der Prüfung versionMatches des Release-Wächters.</summary>
+/// <remarks>
+/// Version, die das Programm führt (#2642): Quelle der Prüfung versionMatches des Release-Wächters.
+/// - build.releaseVersionSource nennt eine Konstante (Unit.Typ.Name, Unit.Name) oder "tag" (den Tag am HEAD).
+/// - Resolve fragt die eingesetzten Abfragen (Konstante vom Server, Tag der Versionsverwaltung) und liefert die Version
+///   aus den Ziffern des Werts ("Version 2.4.0-beta" ergibt 2.4.0; ein Wert ohne Punkt zwischen Ziffern hat keine) samt
+///   Herkunft. Was schiefgeht, steht als Problem im Ergebnis; Texte dazu liefert das Hosting.
+/// - Der Tag kommt aus dem Stand der Versionsverwaltung in der Projekt-Zusammenfassung (Git: Tags am HEAD beim letzten
+///   Abfragen, SVN: Pfad tags/&lt;Name&gt; der Arbeitskopie), nicht aus einem neuen Prozess: Der Wächter läuft im
+///   Hauptthread, und Aufrufe der Versionsverwaltung sind dort nicht erlaubt.
+/// - Die Abfrage der Konstanten (Serverbefehl) gehört dem Hosting; hier ist nur die Entscheidung, damit sie ohne IDE
+///   prüfbar bleibt.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion;
 
 interface
 

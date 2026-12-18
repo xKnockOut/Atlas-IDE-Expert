@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion;
-
-// Abfrage der Versionsquelle des Release-Wächters in der IDE (#2642); die Entscheidung trifft
-// Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.
-// - Konstante: Serverbefehl atlas.server.constantValue über die laufende Sitzung (Argument: der Pfad der Konstanten,
-//   Antwort found/value/error). Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht. Zeitlimit
-//   cConstantTimeoutMs, danach gilt die Version als nicht bestimmbar (der Build wartet nicht länger).
-// - Texte: Herkunft der Version („Konstante X“, „Tag v1.2“) und der Grund, wenn sie sich nicht bestimmen lässt.
-// Der Tag kommt nicht von hier, sondern aus dem Stand der Versionsverwaltung in der Projekt-Zusammenfassung.
+﻿/// <summary>Abfrage der Versionsquelle des Release-Wächters in der IDE (Konstante beim Server oder Tag).</summary>
+/// <remarks>
+/// Abfrage der Versionsquelle des Release-Wächters in der IDE (#2642); die Entscheidung trifft
+/// Atlas.IDE.BuildPipeline.Pipeline.ReleaseVersion.
+/// - Konstante: Serverbefehl atlas.server.constantValue über die laufende Sitzung (Argument: der Pfad der Konstanten,
+///   Antwort found/value/error). Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht. Zeitlimit
+///   cConstantTimeoutMs, danach gilt die Version als nicht bestimmbar (der Build wartet nicht länger).
+/// - Texte: Herkunft der Version („Konstante X“, „Tag v1.2“) und der Grund, wenn sie sich nicht bestimmen lässt. Der
+///   Tag kommt nicht von hier, sondern aus dem Stand der Versionsverwaltung in der Projekt-Zusammenfassung.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.ReleaseVersion;
 
 interface
 

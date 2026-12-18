@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
-
-// Texte des Features Pipeline im Modul Build-Pipeline auf Deutsch und Englisch (#1455): Meldungen von Läufer,
-// Prüfung vor dem Kompilieren, Release-Wächter und Zusammenfassung. Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte des Features Pipeline im Modul Build-Pipeline auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte des Features Pipeline im Modul Build-Pipeline auf Deutsch und Englisch (#1455): Meldungen von Läufer, Prüfung
+/// vor dem Kompilieren, Release-Wächter und Zusammenfassung. Die Sprache bestimmt Base (`TAtlasStrings.Language`);
+/// jeder Aufruf liest sie neu. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Texts;
 
 interface
 
@@ -44,6 +45,7 @@ type
 
   TAtlasBuildPipelineTexts = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche (bei jedem Aufruf neu gelesen).</summary>
     class function Text(AId: TAtlasBuildPipelineTextId): string; static;
     /// <summary>Zusatz für Kopfzeilen, wenn die Stufe aus der Zuordnung nach Branch kommt (#2634): " (build.gate =
     /// block für Branch main)"; '' ohne Zuordnung.</summary>

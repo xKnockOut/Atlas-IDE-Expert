@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverrideDialog;
-
-// Dialog „Build blockiert“ (#2639), reine VCL: Wer den Build abgebrochen hat und mit wie vielen Befunden (Titel),
-// die Befundarten mit Zahl, ein Grund als Pflichtfeld und die Knöpfe „Einmal trotzdem bauen“, „Befunde zeigen“ und
-// „Abbrechen“:
-//   Befunde  metric-method-length (2), unused-uses (1)
-//   Grund    [ z. B. Probe für den Absturz beim Speichern   ]
-//   Ohne Grund geht es nicht. Er steht im Meldungsfenster und in der Projekt-Zusammenfassung, nicht im Protokoll.
-//            [Einmal trotzdem bauen] [Befunde zeigen] [Abbrechen]
-// „Einmal trotzdem bauen“ bleibt gesperrt, solange der Grund nur aus Leerraum besteht; die Eingabetaste löst es dann
-// auch nicht aus. Die Antwort liefert Answer aus dem Ergebnis des Dialogs; was daraus folgt, entscheidet die Shell
-// (Atlas.IDE.BuildPipeline.Shell.GateOverride).
+﻿/// <summary>Dialog „Build blockiert“: Befundarten, Grund als Pflichtfeld, einmal trotzdem bauen, Befunde zeigen oder
+/// abbrechen.</summary>
+/// <remarks>
+/// Dialog „Build blockiert“ (#2639), reine VCL: Wer den Build abgebrochen hat und mit wie vielen Befunden (Titel), die
+/// Befundarten mit Zahl, ein Grund als Pflichtfeld und die Knöpfe „Einmal trotzdem bauen“, „Befunde zeigen“ und
+/// „Abbrechen“:
+///   Befunde  metric-method-length (2), unused-uses (1)
+///   Grund    [ z. B. Probe für den Absturz beim Speichern   ]
+///   Ohne Grund geht es nicht. Er steht im Meldungsfenster und in der Projekt-Zusammenfassung, nicht im Protokoll.
+///            [Einmal trotzdem bauen] [Befunde zeigen] [Abbrechen] „Einmal trotzdem bauen“ bleibt gesperrt, solange der
+///            Grund nur aus Leerraum besteht; die Eingabetaste löst es dann auch nicht aus. Die Antwort liefert Answer
+///            aus dem Ergebnis des Dialogs; was daraus folgt, entscheidet die Shell
+///            (Atlas.IDE.BuildPipeline.Shell.GateOverride).</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverrideDialog;
 
 interface
 
@@ -27,10 +29,12 @@ type
     FNote: TAtlasNoteLabel;
     FBuildOnce: TButton;
     FShowFindings: TButton;
+    /// <summary>Grund geändert: Knopf und Hinweis nachziehen.</summary>
     procedure ReasonChange(Sender: TObject);
     /// <summary>Knopf und Hinweis nach dem Stand des Grundes.</summary>
     procedure RefreshState;
   public
+    /// <summary>Baut den Dialog zur Frage AAsk (Titel, Befundarten, Grund, Knöpfe).</summary>
     constructor CreateDialog(AOwner: TComponent; const AAsk: TAtlasGateOverrideAsk);
     /// <summary>Antwort aus dem Ergebnis des Dialogs: Ok = einmal bauen (nur mit Grund, sonst Abbrechen), Ignore =
     /// Befunde zeigen, alles andere Abbrechen. Der Grund steht ohne Leerraum außen und nur bei „einmal bauen“.
@@ -38,10 +42,15 @@ type
     function Answer: TAtlasGateOverrideAnswer;
     /// <summary>Zeigt den Dialog modal über dem Hauptfenster und liefert die Antwort.</summary>
     class function Execute(const AAsk: TAtlasGateOverrideAsk): TAtlasGateOverrideAnswer; static;
+    /// <summary>Befundarten mit Zahl (für Tests).</summary>
     property KindsLabel: TLabel read FKinds;
+    /// <summary>Eingabe des Grundes (für Tests).</summary>
     property ReasonEdit: TEdit read FReason;
+    /// <summary>Hinweis unter dem Grund (für Tests).</summary>
     property NoteLabel: TAtlasNoteLabel read FNote;
+    /// <summary>Knopf „Einmal trotzdem bauen“ (für Tests).</summary>
     property BuildOnceButton: TButton read FBuildOnce;
+    /// <summary>Knopf „Befunde zeigen“ (für Tests).</summary>
     property ShowFindingsButton: TButton read FShowFindings;
   end;
 

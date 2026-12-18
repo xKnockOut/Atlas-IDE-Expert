@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource;
-
-// Projektquelltext (.dpr) für den Release-Build-Wächter (#533, #2301), ohne VCL und Open Tools API: Der Wächter liest
-// ihn grob mit, wie der Compiler ihn zerlegt, nicht tiefer.
-// - Kommentare und Zeichenketten zählen nicht; die Zeilen werden mitgezählt.
-// - Bedingte Blöcke: Was im Release wegfällt, gilt als geklammert (Guarded): {$IFDEF DEBUG}, {$IFNDEF RELEASE},
-//   {$IF Defined(DEBUG)}, {$IF not Defined(RELEASE)} und der {$ELSE}-Zweig von {$IFNDEF DEBUG}, {$IFDEF RELEASE}
-//   usw. Andere Symbole schützen nicht: Ob sie im Release fehlen, weiß der Wächter nicht.
-// - memoryLeaks: ReportMemoryLeaksOnShutdown := True außerhalb solcher Blöcke.
-// - debugUnits (#2301): die Units der uses-Klausel des Programms mit ihrer Zeile und ob sie geklammert sind.
+﻿/// <summary>Projektquelltext (.dpr) für den Release-Build-Wächter grob lesen, wie der Compiler ihn zerlegt.</summary>
+/// <remarks>
+/// Projektquelltext (.dpr) für den Release-Build-Wächter (#533, #2301), ohne VCL und Open Tools API: Der Wächter liest
+/// ihn grob mit, wie der Compiler ihn zerlegt, nicht tiefer.
+/// - Kommentare und Zeichenketten zählen nicht; die Zeilen werden mitgezählt.
+/// - Bedingte Blöcke: Was im Release wegfällt, gilt als geklammert (Guarded): {$IFDEF DEBUG}, {$IFNDEF RELEASE}, {$IF
+///   Defined(DEBUG)}, {$IF not Defined(RELEASE)} und der {$ELSE}-Zweig von {$IFNDEF DEBUG}, {$IFDEF RELEASE} usw.
+///   Andere Symbole schützen nicht: Ob sie im Release fehlen, weiß der Wächter nicht.
+/// - memoryLeaks: ReportMemoryLeaksOnShutdown := True außerhalb solcher Blöcke.
+/// - debugUnits (#2301): die Units der uses-Klausel des Programms mit ihrer Zeile und ob sie geklammert sind.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.ReleaseSource;
 
 interface
 

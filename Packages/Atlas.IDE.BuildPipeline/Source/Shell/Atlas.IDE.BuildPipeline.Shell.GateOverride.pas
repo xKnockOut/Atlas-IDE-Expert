@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.GateOverride;
-
-// Einmaliges Übersteuern eines blockierten Builds (#2639) in der IDE: Die Teilnehmer der Prüfung vor dem Compile und
-// des Release-Wächters (Atlas.IDE.BuildPipeline.Pipeline.Gate, .ReleaseGuard) melden über OnBlocked, dass ein Build
-// blockiert wurde und die IDE den Abbruch hinter sich hat. Die Shell reiht die Frage hinter das laufende Ereignis
-// ein (nie ein Dialog im Compile-Ereignis), zeigt den Dialog (Atlas.IDE.BuildPipeline.Pipeline.Hosting.
-// GateOverrideDialog) und führt die Antwort aus:
-// - „Einmal trotzdem bauen“: Erlaubnis für dieses Projekt (geteilt von beiden Teilnehmern), Vermerk im
-//   Meldungsfenster mit Grund, in der Projekt-Zusammenfassung (Abschnitt gate: Zeit, Branch, Commit, Befundarten,
-//   Grund) und im Protokoll ohne Grund, dann derselbe Build noch einmal als Auftrag des Benutzers. Kommt der Build
-//   nicht zustande, fällt die Erlaubnis sofort weg.
-// - „Befunde zeigen“: die Atlas-Gruppe des Meldungsfensters; der Build bleibt abgebrochen.
-// - „Abbrechen“: nichts.
-// Nur im Hauptthread.
+﻿/// <summary>Einmaliges Übersteuern eines blockierten Builds in der IDE: Frage nach dem Abbruch stellen und die Antwort
+/// umsetzen.</summary>
+/// <remarks>
+/// Einmaliges Übersteuern eines blockierten Builds (#2639) in der IDE: Die Teilnehmer der Prüfung vor dem Compile und
+/// des Release-Wächters (Atlas.IDE.BuildPipeline.Pipeline.Gate, .ReleaseGuard) melden über OnBlocked, dass ein Build
+/// blockiert wurde und die IDE den Abbruch hinter sich hat. Die Shell reiht die Frage hinter das laufende Ereignis ein
+/// (nie ein Dialog im Compile-Ereignis), zeigt den Dialog (Atlas.IDE.BuildPipeline.Pipeline.Hosting.
+/// GateOverrideDialog) und führt die Antwort aus:
+/// - „Einmal trotzdem bauen“: Erlaubnis für dieses Projekt (geteilt von beiden Teilnehmern), Vermerk im Meldungsfenster
+///   mit Grund, in der Projekt-Zusammenfassung (Abschnitt gate: Zeit, Branch, Commit, Befundarten, Grund) und im
+///   Protokoll ohne Grund, dann derselbe Build noch einmal als Auftrag des Benutzers. Kommt der Build nicht zustande,
+///   fällt die Erlaubnis sofort weg.
+/// - „Befunde zeigen“: die Atlas-Gruppe des Meldungsfensters; der Build bleibt abgebrochen.
+/// - „Abbrechen“: nichts. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.GateOverride;
 
 interface
 

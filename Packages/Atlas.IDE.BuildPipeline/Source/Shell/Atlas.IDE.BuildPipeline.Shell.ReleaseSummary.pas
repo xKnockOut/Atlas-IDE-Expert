@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.ReleaseSummary;
-
-// Der Release-Wächter in der Projekt-Zusammenfassung (#592, #3617): letzte Prüfung samt Befunden, Version des letzten
-// erfolgreichen Release-Builds und die geschriebene Stückliste je Konfiguration und Plattform. Ohne Ordner
-// (Zusammenfassungen aus) merkt sich nichts. Nur im Hauptthread.
+﻿/// <summary>Der Release-Wächter in der Projekt-Zusammenfassung: letzte Prüfung, Version und Stückliste je Konfiguration
+/// und Plattform.</summary>
+/// <remarks>
+/// Der Release-Wächter in der Projekt-Zusammenfassung (#592, #3617): letzte Prüfung samt Befunden, Version des letzten
+/// erfolgreichen Release-Builds und die geschriebene Stückliste je Konfiguration und Plattform. Ohne Ordner
+/// (Zusammenfassungen aus) merkt sich nichts. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.ReleaseSummary;
 
 interface
 

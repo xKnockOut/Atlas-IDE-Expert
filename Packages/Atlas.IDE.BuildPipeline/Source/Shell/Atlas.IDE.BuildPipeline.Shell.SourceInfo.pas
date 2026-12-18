@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.BuildPipeline.Shell.SourceInfo;
-
-// Include-Datei mit dem Quelltextstand (#2628, #532) des Moduls Build-Pipeline: setzt den Teilnehmer an den
-// Compile-Ereignissen aus der Root (Atlas.IDE.BuildPipeline.Pipeline.SourceInfo) und dem Hosting
-// (….Pipeline.Hosting.SourceInfo) zusammen und reicht hinein, was nur Base kennt: Einstellungen und die
-// zwischengespeicherte Projekt-Zusammenfassung mit Branch, Commit bzw. Revision und Änderungsstand (nie eine
-// Abfrage der Versionsverwaltung im Hauptthread). Dazu der Befehl „BuildInfo.inc anlegen“.
-// Nur im Hauptthread.
+﻿/// <summary>Include-Datei mit dem Quelltextstand im Modul Build-Pipeline: setzt den Teilnehmer an den
+/// Compile-Ereignissen zusammen.</summary>
+/// <remarks>
+/// Include-Datei mit dem Quelltextstand (#2628, #532) des Moduls Build-Pipeline: setzt den Teilnehmer an den
+/// Compile-Ereignissen aus der Root (Atlas.IDE.BuildPipeline.Pipeline.SourceInfo) und dem Hosting
+/// (….Pipeline.Hosting.SourceInfo) zusammen und reicht hinein, was nur Base kennt: Einstellungen und die
+/// zwischengespeicherte Projekt-Zusammenfassung mit Branch, Commit bzw. Revision und Änderungsstand (nie eine Abfrage
+/// der Versionsverwaltung im Hauptthread). Dazu der Befehl „BuildInfo.inc anlegen“. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Shell.SourceInfo;
 
 interface
 

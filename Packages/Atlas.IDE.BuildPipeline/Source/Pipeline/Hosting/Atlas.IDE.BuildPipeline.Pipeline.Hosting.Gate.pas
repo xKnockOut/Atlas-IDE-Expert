@@ -1,21 +1,18 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate;
-
-// Prüfung vor dem Kompilieren in der IDE (#529); Entscheidungen in
-// Atlas.IDE.BuildPipeline.Pipeline.Gate.
-// - Units: die Pascal-Dateien des Projekts (.pas, .dpr, .dpk) aus der IDE.
-//   Stand eines ungespeicherten Puffers ist eine Prüfsumme seines Texts, sonst
-//   der Zeitstempel der Datei; Vergleichszeit ist die Ausgabedatei des
-//   Projekts (TargetName).
-// - Prüfung je Unit über den laufenden Server: zuerst bekommt er den Text des
-//   Puffers (#395, auch ungespeichert), dann textDocument/diagnostic mit der
-//   verbleibenden Zeit. Ohne laufende Sitzung prüft Atlas nicht und startet den
-//   Server dafür auch nicht.
-// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Treffer
-//   eine Zeile mit Datei und Position (Doppelklick springt hin), dazu Abbruch,
-//   bewusstes Übergehen bzw. das Zeitlimit (einmal je Sitzung).
-// Den Teilnehmer an den Compile-Ereignissen setzt die Shell aus diesen Teilen und
-// der Root zusammen (Atlas.IDE.BuildPipeline.Shell.Checks).
-// Nur im Hauptthread.
+﻿/// <summary>Prüfung vor dem Kompilieren in der IDE: Units, Prüfung und Meldungen; entschieden wird in der
+/// Root.</summary>
+/// <remarks>
+/// Prüfung vor dem Kompilieren in der IDE (#529); Entscheidungen in Atlas.IDE.BuildPipeline.Pipeline.Gate.
+/// - Units: die Pascal-Dateien des Projekts (.pas, .dpr, .dpk) aus der IDE. Stand eines ungespeicherten Puffers ist
+///   eine Prüfsumme seines Texts, sonst der Zeitstempel der Datei; Vergleichszeit ist die Ausgabedatei des Projekts
+///   (TargetName).
+/// - Prüfung je Unit über den laufenden Server: zuerst bekommt er den Text des Puffers (#395, auch ungespeichert), dann
+///   textDocument/diagnostic mit der verbleibenden Zeit. Ohne laufende Sitzung prüft Atlas nicht und startet den Server
+///   dafür auch nicht.
+/// - Meldungen: Atlas-Gruppe des Meldungsfensters, eine Kopfzeile, je Treffer eine Zeile mit Datei und Position
+///   (Doppelklick springt hin), dazu Abbruch, bewusstes Übergehen bzw. das Zeitlimit (einmal je Sitzung). Den
+///   Teilnehmer an den Compile-Ereignissen setzt die Shell aus diesen Teilen und der Root zusammen
+///   (Atlas.IDE.BuildPipeline.Shell.Checks). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Gate;
 
 interface
 

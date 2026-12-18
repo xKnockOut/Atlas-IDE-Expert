@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom;
-
-// Abfrage der Stückliste beim Server für den Release-Build (#3617); die Entscheidung über Befunde trifft
-// Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard (Prüfung sbom).
-// - Serverbefehl atlas.server.sbom über die laufende Sitzung. Argument: [{"project", "config", "platform", "format",
-//   "write"}]. Antwort: {"format", "components", "file", "written", "problems": [{"kind", "component", "license",
-//   "pattern", "file", "line"}]} (Lsp.ProjectSbom).
-// - Vor dem Build ohne Schreiben (Zeitlimit cCheckTimeoutMs, der Build wartet nicht länger), nach dem Build mit
-//   Schreiben im Hintergrund (Shell.Sbom, Zeitlimit cWriteTimeoutMs).
-// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874).
+﻿/// <summary>Abfrage der Stückliste beim Server für den Release-Build.</summary>
+/// <remarks>
+/// Abfrage der Stückliste beim Server für den Release-Build (#3617); die Entscheidung über Befunde trifft
+/// Atlas.IDE.BuildPipeline.Pipeline.ReleaseGuard (Prüfung sbom).
+/// - Serverbefehl atlas.server.sbom über die laufende Sitzung. Argument: [{"project", "config", "platform", "format",
+///   "write"}]. Antwort: {"format", "components", "file", "written", "problems": [{"kind", "component", "license",
+///   "pattern", "file", "line"}]} (Lsp.ProjectSbom).
+/// - Vor dem Build ohne Schreiben (Zeitlimit cCheckTimeoutMs, der Build wartet nicht länger), nach dem Build mit
+///   Schreiben im Hintergrund (Shell.Sbom, Zeitlimit cWriteTimeoutMs).
+/// - Ohne Sitzung gibt es keine Abfrage; Atlas startet den Server dafür nicht (#874).</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.Sbom;
 
 interface
 

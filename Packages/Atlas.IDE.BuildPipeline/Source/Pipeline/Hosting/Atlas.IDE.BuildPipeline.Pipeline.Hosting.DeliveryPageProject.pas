@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject;
-
-// Symbol und Ressourcenskripte eines Projekts aus der .dproj (#2661), ohne Open Tools API: Die Seite „Auslieferung“
-// liest sie wie die Bereitstellung (#2659) von der Platte. Die IDE hält beides in Optionen, deren Namen sich je
-// Version ändern; die Datei bleibt dafür der sichere Weg.
-// - Symbol: das erste nicht leere Element Icon_MainIcon ohne $(BDS) (das mitgelieferte Symbol der IDE ist
-//   vollständig und wird nicht geprüft).
-// - Ressourcen: die Dateien der Elemente RcCompile (Attribut Include).
+﻿/// <summary>Symbol und Ressourcenskripte eines Projekts aus der .dproj, ohne Open Tools API.</summary>
+/// <remarks>
+/// Symbol und Ressourcenskripte eines Projekts aus der .dproj (#2661), ohne Open Tools API: Die Seite „Auslieferung“
+/// liest sie wie die Bereitstellung (#2659) von der Platte. Die IDE hält beides in Optionen, deren Namen sich je
+/// Version ändern; die Datei bleibt dafür der sichere Weg.
+/// - Symbol: das erste nicht leere Element Icon_MainIcon ohne $(BDS) (das mitgelieferte Symbol der IDE ist vollständig
+///   und wird nicht geprüft).
+/// - Ressourcen: die Dateien der Elemente RcCompile (Attribut Include).</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryPageProject;
 
 interface
 

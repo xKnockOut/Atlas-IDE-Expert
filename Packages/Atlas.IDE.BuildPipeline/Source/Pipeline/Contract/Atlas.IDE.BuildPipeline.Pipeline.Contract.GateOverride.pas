@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride;
-
-// Daten des einmaligen Übersteuerns eines blockierten Builds (#2639), die Root
-// (Atlas.IDE.BuildPipeline.Pipeline.GateOverride) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride,
-// …GateOverrideDialog) teilen: die Frage an den Benutzer, seine Antwort und wer sie bekommt.
+﻿/// <summary>Daten des einmaligen Übersteuerns eines blockierten Builds: Frage, Antwort und Empfänger.</summary>
+/// <remarks>
+/// Daten des einmaligen Übersteuerns eines blockierten Builds (#2639), die Root
+/// (Atlas.IDE.BuildPipeline.Pipeline.GateOverride) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.GateOverride,
+/// …GateOverrideDialog) teilen: die Frage an den Benutzer, seine Antwort und wer sie bekommt.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Contract.GateOverride;
 
 interface
 

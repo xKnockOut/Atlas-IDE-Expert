@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo;
-
-// Platte für die Include-Datei mit dem Quelltextstand (#2628, #532): liest und schreibt sie (UTF-8 mit BOM, wie die
-// übrigen Quelltexte). Die Projektoptionen reicht die Shell herein (Atlas.IDE.BuildPipeline.Shell.SourceInfo).
+﻿/// <summary>Platte für die Include-Datei mit dem Quelltextstand: lesen und schreiben (UTF-8 mit BOM).</summary>
+/// <remarks>
+/// Platte für die Include-Datei mit dem Quelltextstand (#2628, #532): liest und schreibt sie (UTF-8 mit BOM, wie die
+/// übrigen Quelltexte). Die Projektoptionen reicht die Shell herein (Atlas.IDE.BuildPipeline.Shell.SourceInfo).
+/// </remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.SourceInfo;
 
 interface
 

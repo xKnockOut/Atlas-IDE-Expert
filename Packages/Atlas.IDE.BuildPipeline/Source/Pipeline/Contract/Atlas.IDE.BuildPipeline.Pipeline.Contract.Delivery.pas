@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery;
-
-// Daten der Prüfung von SDK und Bereitstellung vor dem Bauen (#2659), die Root (Atlas.IDE.BuildPipeline.Pipeline.
-// Delivery) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery) teilen: was die IDE über SDK,
-// Bereitstellung
-// und Ausgabeordner weiß, die Bibliotheken und Pflichtdateien des Servers, die Befunde und das Ergebnis eines Laufs.
+﻿/// <summary>Daten der Prüfung von SDK und Bereitstellung, die Root und Hosting teilen.</summary>
+/// <remarks>
+/// Daten der Prüfung von SDK und Bereitstellung vor dem Bauen (#2659), die Root (Atlas.IDE.BuildPipeline.Pipeline.
+/// Delivery) und Hosting (Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery) teilen: was die IDE über SDK,
+/// Bereitstellung und Ausgabeordner weiß, die Bibliotheken und Pflichtdateien des Servers, die Befunde und das Ergebnis
+/// eines Laufs.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Contract.Delivery;
 
 interface
 

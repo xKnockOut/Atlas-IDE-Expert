@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts;
-
-// Texte der Prüfung von SDK und Bereitstellung (#2659) in der Sprache der Oberfläche, ohne Open Tools API: Zeile je
-// Befund mit Regel-ID und Hinweis, wo es zu ändern ist, Kopfzeile und Grund für den Abbruch. Der Schritt der
-// Schrittübersicht steht in Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps. Die Ausgabe ins Meldungsfenster liegt
-// in Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery.
+﻿/// <summary>Texte der Prüfung von SDK und Bereitstellung in der Sprache der Oberfläche.</summary>
+/// <remarks>
+/// Texte der Prüfung von SDK und Bereitstellung (#2659) in der Sprache der Oberfläche, ohne Open Tools API: Zeile je
+/// Befund mit Regel-ID und Hinweis, wo es zu ändern ist, Kopfzeile und Grund für den Abbruch. Der Schritt der
+/// Schrittübersicht steht in Atlas.IDE.BuildPipeline.Pipeline.Hosting.Steps. Die Ausgabe ins Meldungsfenster liegt in
+/// Atlas.IDE.BuildPipeline.Pipeline.Hosting.Delivery.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.Hosting.DeliveryTexts;
 
 interface
 

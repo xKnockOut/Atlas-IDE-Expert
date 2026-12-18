@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.BuildPipeline.Pipeline.GateOverride;
-
-// Einmaliges Übersteuern eines blockierten Builds (#2639), ohne VCL und Open Tools API. Mit build.gate = block
-// brechen die Prüfung vor dem Compile (#529), der Release-Wächter (#533) und die Prüfung des SDKs (#2659, auch
-// die der Bereitstellung mit buildPipeline.deploymentCheck = block) einen Build ab. Statt nur der Meldung
-// fragt Atlas den Benutzer, nachdem die IDE den Compile abgebrochen hat: Grund eintragen und einmal trotzdem bauen,
-// Befunde zeigen oder abbrechen. Hier liegen die Entscheidungen, testbar ohne IDE:
-// - Offered: Die Frage gibt es nur für Builds des Benutzers (make, build, keine Hintergrundprüfung, kein Auftrag)
-//   und nur mit build.gateOverride. Sie ersetzt das stille Übergehen binnen 10 Sekunden; ohne die Einstellung gilt
-//   es weiter.
-// - Kinds*: die Befundarten mit Zahl, die häufigste zuerst, für Dialog und Vermerk.
-// - Entry: der Vermerk für die Projekt-Zusammenfassung (Abschnitt gate); der Grund ist Pflicht
-//   (TAtlasProjectGate.ReasonValid).
-// - Grants: Der Neustart ist ein Build wie jeder andere; die Erlaubnis gilt für dieses eine Projekt, bis der
-//   Build endet (oder nach cGrantMs verfällt) und lässt die Teilnehmer den Befund melden statt abbrechen. Das Gate
-//   bleibt an, der nächste Build prüft wieder.
-// - Ticket: Die Frage wird beim Abbruch nur vorgemerkt und erst gestellt, wenn die IDE den Abbruch gemeldet hat
-//   (CompileCancelled); im Compile-Ereignis selbst darf kein Dialog stehen.
-// - Repeat: Ohne build.gateOverride läuft ein zweiter Build mit denselben Befunden binnen 10 Sekunden (bewusst
-//   übergangen); die Prüfung von SDK und Bereitstellung nutzt dafür TAtlasGateRepeat.
+﻿/// <summary>Einmaliges Übersteuern eines blockierten Builds: Frage statt nur Meldung, Erlaubnis für genau einen
+/// Build.</summary>
+/// <remarks>
+/// Einmaliges Übersteuern eines blockierten Builds (#2639), ohne VCL und Open Tools API. Mit build.gate = block brechen
+/// die Prüfung vor dem Compile (#529), der Release-Wächter (#533) und die Prüfung des SDKs (#2659, auch die der
+/// Bereitstellung mit buildPipeline.deploymentCheck = block) einen Build ab. Statt nur der Meldung fragt Atlas den
+/// Benutzer, nachdem die IDE den Compile abgebrochen hat: Grund eintragen und einmal trotzdem bauen, Befunde zeigen
+/// oder abbrechen. Hier liegen die Entscheidungen, testbar ohne IDE:
+/// - Offered: Die Frage gibt es nur für Builds des Benutzers (make, build, keine Hintergrundprüfung, kein Auftrag) und
+///   nur mit build.gateOverride. Sie ersetzt das stille Übergehen binnen 10 Sekunden; ohne die Einstellung gilt es
+///   weiter.
+/// - Kinds*: die Befundarten mit Zahl, die häufigste zuerst, für Dialog und Vermerk.
+/// - Entry: der Vermerk für die Projekt-Zusammenfassung (Abschnitt gate); der Grund ist Pflicht
+///   (TAtlasProjectGate.ReasonValid).
+/// - Grants: Der Neustart ist ein Build wie jeder andere; die Erlaubnis gilt für dieses eine Projekt, bis der Build
+///   endet (oder nach cGrantMs verfällt) und lässt die Teilnehmer den Befund melden statt abbrechen. Das Gate bleibt
+///   an, der nächste Build prüft wieder.
+/// - Ticket: Die Frage wird beim Abbruch nur vorgemerkt und erst gestellt, wenn die IDE den Abbruch gemeldet hat
+///   (CompileCancelled); im Compile-Ereignis selbst darf kein Dialog stehen.
+/// - Repeat: Ohne build.gateOverride läuft ein zweiter Build mit denselben Befunden binnen 10 Sekunden (bewusst
+///   übergangen); die Prüfung von SDK und Bereitstellung nutzt dafür TAtlasGateRepeat.</remarks>
+unit Atlas.IDE.BuildPipeline.Pipeline.GateOverride;
 
 interface
 
