@@ -1,9 +1,11 @@
-﻿unit Mcp.ExtractTools;
-
-// MCP-Werkzeug extract_method (#2054): „Methode extrahieren“ für die ganzen Zeilen startLine..endLine einer Unit,
-// mit Wunschname und auf Wunsch samt textgleicher Stellen der Unit (replaceDuplicates). Die Logik liegt in
-// Editing und kommt über IMcpExtract (TMcpEditTools.Extract); geschrieben wird über TMcpEditTools.Apply wie bei
-// apply_code_action (dryRun zeigt den Diff, offene Dateien gehen über das Plugin als ein Rückgängig-Schritt).
+﻿/// <summary>MCP-Werkzeug extract_method: „Methode extrahieren“ für ganze Zeilen einer Unit.</summary>
+/// <remarks>
+/// MCP-Werkzeug extract_method (#2054): „Methode extrahieren“ für die ganzen Zeilen startLine..endLine einer Unit,
+/// mit Wunschname und auf Wunsch samt textgleicher Stellen der Unit (replaceDuplicates). Die Logik liegt in
+/// Editing und kommt über IMcpExtract (TMcpEditTools.Extract); geschrieben wird über TMcpEditTools.Apply wie bei
+/// apply_code_action (dryRun zeigt den Diff, offene Dateien gehen über das Plugin als ein Rückgängig-Schritt).
+/// </remarks>
+unit Mcp.ExtractTools;
 
 interface
 

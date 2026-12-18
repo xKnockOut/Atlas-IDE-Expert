@@ -1,9 +1,10 @@
-﻿unit Mcp.Tools.UnitSources;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_unit_sources (#2624): Suchpfad-Doktor. Wo liegt eine Unit überall
-// auf den Such- und Bibliothekspfaden des Projekts, in der Reihenfolge des Compilers, mit Datum und Größe von .pas und
-// .dcu, und welche Fassung gewinnt? Für ein ganzes Projekt oder eine Unit; damit sieht ein KI-Assistent bei
-// rätselhaften Build-Fehlern nach (alte Kopie einer Bibliothek, .dcu aus einem früheren Ausgabeordner).
+﻿/// <summary>MCP-Werkzeug get_unit_sources (Suchpfad-Doktor).</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), get_unit_sources (#2624): Suchpfad-Doktor. Wo liegt eine Unit überall
+/// auf den Such- und Bibliothekspfaden des Projekts, in der Reihenfolge des Compilers, mit Datum und Größe von .pas und
+/// .dcu, und welche Fassung gewinnt? Für ein ganzes Projekt oder eine Unit; damit sieht ein KI-Assistent bei
+/// rätselhaften Build-Fehlern nach (alte Kopie einer Bibliothek, .dcu aus einem früheren Ausgabeordner).</remarks>
+unit Mcp.Tools.UnitSources;
 
 interface
 

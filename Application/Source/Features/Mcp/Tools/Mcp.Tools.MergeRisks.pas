@@ -1,9 +1,10 @@
-﻿unit Mcp.Tools.MergeRisks;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug get_merge_risks (#3637): Fehler finden, die erst beim
-// Zusammenführen zweier Branches entstehen, ohne Textkonflikt. Der Host führt probeweise mit git merge-tree
-// zusammen, ohne Arbeitskopie, Index oder Branches anzufassen; jeder Stand wird über eine Kopie des Index geprüft
-// (Mcp.MergeRiskCheck).
+﻿/// <summary>MCP-Werkzeug get_merge_risks.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug get_merge_risks (#3637): Fehler finden, die erst beim
+/// Zusammenführen zweier Branches entstehen, ohne Textkonflikt. Der Host führt probeweise mit git merge-tree
+/// zusammen, ohne Arbeitskopie, Index oder Branches anzufassen; jeder Stand wird über eine Kopie des Index geprüft
+/// (Mcp.MergeRiskCheck).</remarks>
+unit Mcp.Tools.MergeRisks;
 
 interface
 

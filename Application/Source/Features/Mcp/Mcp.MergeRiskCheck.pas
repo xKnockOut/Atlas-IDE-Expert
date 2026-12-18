@@ -1,9 +1,10 @@
-﻿unit Mcp.MergeRiskCheck;
-
-// Prüfung je Stand für get_merge_risks (#3637): Die Units eines Stands (Branch, Ziel oder zusammengeführt) liegen als
-// Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert, wie bei check_changes), und jede Unit
-// wird gegen diese Kopie auf nicht auflösbare Namen geprüft (Regel unresolved-identifier wie bei check_code). Ohne
-// die Unit System im Index ist die Prüfung nicht aussagekräftig.
+﻿/// <summary>Prüfung je Stand für get_merge_risks über eine Kopie des Index.</summary>
+/// <remarks>
+/// Prüfung je Stand für get_merge_risks (#3637): Die Units eines Stands (Branch, Ziel oder zusammengeführt) liegen als
+/// Überlagerung in einer Kopie des Index (der Index selbst bleibt unverändert, wie bei check_changes), und jede Unit
+/// wird gegen diese Kopie auf nicht auflösbare Namen geprüft (Regel unresolved-identifier wie bei check_code). Ohne
+/// die Unit System im Index ist die Prüfung nicht aussagekräftig.</remarks>
+unit Mcp.MergeRiskCheck;
 
 interface
 

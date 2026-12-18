@@ -1,9 +1,11 @@
-﻿unit Mcp.OutputReport;
-
-// MCP-Werkzeug find_output_source (#2613): eingefügte Ausgabe (Logzeile, Meldung, Stapelauszug) auf die Muster
-// zurückführen, die sie erzeugt haben können. Sammeln, Merken und Abgleich macht TOutputSourceService
-// (Semantics.OutputSource) über alle Projekt-Units ohne Bibliotheken; hier Argumente und der Text je
-// Eingabezeile: Muster mit Datei:Zeile:Spalte, eingesetzte Werte und bei Texttabellen die andere Sprache.
+﻿/// <summary>MCP-Werkzeug find_output_source: eingefügte Ausgabe auf die Muster zurückführen, die sie erzeugt haben
+/// können.</summary>
+/// <remarks>
+/// MCP-Werkzeug find_output_source (#2613): eingefügte Ausgabe (Logzeile, Meldung, Stapelauszug) auf die Muster
+/// zurückführen, die sie erzeugt haben können. Sammeln, Merken und Abgleich macht TOutputSourceService
+/// (Semantics.OutputSource) über alle Projekt-Units ohne Bibliotheken; hier Argumente und der Text je
+/// Eingabezeile: Muster mit Datei:Zeile:Spalte, eingesetzte Werte und bei Texttabellen die andere Sprache.</remarks>
+unit Mcp.OutputReport;
 
 interface
 

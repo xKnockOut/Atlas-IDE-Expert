@@ -1,10 +1,12 @@
-﻿unit Mcp.Tools.Question;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Rückfragen von KI-Assistenten an den Menschen in der laufenden IDE
-// (ask_user, #2620). Argumente, Auftrag und Antworttexte regelt Mcp.IdeQuestions, den Austausch mit dem
-// Plugin Mcp.Tools.Ide. Dazu die Rückfragen schreibender Werkzeuge (Stufe 2): zuerst über den Client
-// (elicitation/create), sonst in der IDE, sonst ohne Rückfrage (Mcp.Confirm). Derselbe Weg fragt, ob
-// debug_start und build_project ein Projekt öffnen dürfen, das in keiner IDE offen ist (mcp.openProjects, #2895).
+﻿/// <summary>MCP-Werkzeug ask_user.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Rückfragen von KI-Assistenten an den Menschen in der laufenden IDE
+/// (ask_user, #2620). Argumente, Auftrag und Antworttexte regelt Mcp.IdeQuestions, den Austausch mit dem
+/// Plugin Mcp.Tools.Ide. Dazu die Rückfragen schreibender Werkzeuge (Stufe 2): zuerst über den Client
+/// (elicitation/create), sonst in der IDE, sonst ohne Rückfrage (Mcp.Confirm). Derselbe Weg fragt, ob
+/// debug_start und build_project ein Projekt öffnen dürfen, das in keiner IDE offen ist (mcp.openProjects, #2895).
+/// </remarks>
+unit Mcp.Tools.Question;
 
 interface
 

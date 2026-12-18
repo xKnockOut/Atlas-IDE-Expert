@@ -1,26 +1,27 @@
-﻿unit Mcp.IdeBuilds;
-
-// Bauen für KI-Assistenten (MCP) über die laufende IDE (#261, Werkzeug build_project).
-// Ohne Kommandozeilen-Compiler (Starter Edition) baut das IDE-Plugin über
-// IOTAProjectBuilder und antwortet mit Ergebnis und Compilermeldungen (#527,
-// #528). Austausch über Dateien wie bei den schreibenden Werkzeugen (#397):
-//   %LOCALAPPDATA%\Atlas\ide-builds\<pid>\<id>.json
-//   {"project": Pfad der .dproj, "mode": "make"|"build"|"check",
-//    "configuration": "", "platform": "", "client": Name, "session": Kennung}
-//   ('' = wie in der IDE; "client" und "session" nennen den Assistenten, #2616)
-// Das Plugin übernimmt den Auftrag durch Umbenennen in <id>.taken und
-// antwortet mit <id>.result.json
-//   {"ok": true, "build": {project, kind, configuration, platform, success,
-//    durationMs, finishedAt, messages[]}}  bzw. {"ok": false, "reason": "…"}
-// "build" hat das Format von TMcpBuildTools.ToFileText. Nimmt das Plugin den
-// Auftrag nicht innerhalb von TakeMs an, zieht der MCP-Server ihn zurück (Austausch in Mcp.IdeInbox). Baut die IDE
-// gerade für einen anderen Auftrag (<id>.taken ohne Antwort), nennt die Ablehnung dessen Assistenten (#2616).
-// Welche IDE welche Projekte offen hat, steht unter "projects" und
-// "activeProject" in editor-dirty-<pid>.json (TAtlasDirtyExport im Plugin).
-// Gegenstück im Plugin: Atlas.IDE.Assistants.Access.BuildInbox und Atlas.IDE.Assistants.Access.BuildIntake.
-// Projekt, das in keiner IDE offen ist (#2895, auch für debug_start): PickOrOpen sucht die Projektdatei unter dem
-// Arbeitsordner und lässt nach mcp.openProjects (MayOpen: fragen, immer, nie) die IDE mit dem aktiven Projekt
-// unter dem Arbeitsordner (sonst die erste) sie öffnen; das Plugin öffnet sie dann zur Projektgruppe hinzu.
+﻿/// <summary>Bauen für KI-Assistenten über die laufende IDE (build_project).</summary>
+/// <remarks>
+/// Bauen für KI-Assistenten (MCP) über die laufende IDE (#261, Werkzeug build_project).
+/// Ohne Kommandozeilen-Compiler (Starter Edition) baut das IDE-Plugin über
+/// IOTAProjectBuilder und antwortet mit Ergebnis und Compilermeldungen (#527,
+/// #528). Austausch über Dateien wie bei den schreibenden Werkzeugen (#397):
+///   %LOCALAPPDATA%\Atlas\ide-builds\&lt;pid&gt;\&lt;id&gt;.json
+///   {"project": Pfad der .dproj, "mode": "make"|"build"|"check",
+///    "configuration": "", "platform": "", "client": Name, "session": Kennung}
+///   ('' = wie in der IDE; "client" und "session" nennen den Assistenten, #2616)
+/// Das Plugin übernimmt den Auftrag durch Umbenennen in &lt;id&gt;.taken und
+/// antwortet mit &lt;id&gt;.result.json
+///   {"ok": true, "build": {project, kind, configuration, platform, success,
+///    durationMs, finishedAt, messages[]}}  bzw. {"ok": false, "reason": "…"}
+/// "build" hat das Format von TMcpBuildTools.ToFileText. Nimmt das Plugin den
+/// Auftrag nicht innerhalb von TakeMs an, zieht der MCP-Server ihn zurück (Austausch in Mcp.IdeInbox). Baut die IDE
+/// gerade für einen anderen Auftrag (&lt;id&gt;.taken ohne Antwort), nennt die Ablehnung dessen Assistenten (#2616).
+/// Welche IDE welche Projekte offen hat, steht unter "projects" und
+/// "activeProject" in editor-dirty-&lt;pid&gt;.json (TAtlasDirtyExport im Plugin).
+/// Gegenstück im Plugin: Atlas.IDE.Assistants.Access.BuildInbox und Atlas.IDE.Assistants.Access.BuildIntake.
+/// Projekt, das in keiner IDE offen ist (#2895, auch für debug_start): PickOrOpen sucht die Projektdatei unter dem
+/// Arbeitsordner und lässt nach mcp.openProjects (MayOpen: fragen, immer, nie) die IDE mit dem aktiven Projekt
+/// unter dem Arbeitsordner (sonst die erste) sie öffnen; das Plugin öffnet sie dann zur Projektgruppe hinzu.</remarks>
+unit Mcp.IdeBuilds;
 
 interface
 
@@ -95,6 +96,7 @@ type
     /// Weg zum Menschen: nein). False mit Grund.</summary>
     class function MayOpen(APolicy: TMcpOpenProjects; const AProjectFile: string; const AChoose: TMcpChooseFunc;
       out AReason: string): Boolean; static;
+    /// <summary>Auftrag ARequest als JSON-Text für das Plugin.</summary>
     class function RequestText(const ARequest: TMcpIdeBuildRequest): string; static;
     /// <summary>Assistent des Builds, den das Plugin in AInbox gerade bearbeitet (übernommener Auftrag ohne Antwort,
     /// #2616); False ohne einen solchen Auftrag oder ohne Herkunft darin.</summary>

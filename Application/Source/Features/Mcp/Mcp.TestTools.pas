@@ -1,26 +1,27 @@
-﻿unit Mcp.TestTools;
-
-// DUnitX-Tests für KI-Assistenten (MCP) ausführen (#69, MCP-Werkzeug run_tests), ohne
-// Windows: Wahl des Testprojekts, der Plattform und der Test-EXE, Befehlszeile
-// und Bericht mit Datei und Zeile jedes fehlgeschlagenen Tests. Den Prozess
-// startet die Shell (Shell.Mcp); bauen lässt sie vorher auf Wunsch über die
-// IDE wie build_project (#261).
-// - Testprojekt: ein .dproj, dessen Hauptdatei DUnitX.TestFramework verwendet
-//   (Atlas.Text.DUnitX). Ohne Angabe das einzige solche Projekt unter dem
-//   Arbeitsordner.
-// - Plattform (#14): die gewünschte, sonst die Vorgabe der Datei, wenn sie
-//   aktiviert ist, sonst die erste aktivierte Plattform. Atlas nimmt nicht
-//   Win32 an: Ein Projekt nur für Win64 läuft als Win64.
-// - Test-EXE: DCC_ExeOutput (relativ zum Projektordner, $(Platform) und
-//   $(Config) eingesetzt) und der Name der Hauptdatei mit .exe. Läuft ohne
-//   Compiler; fehlt sie, nennt der Bericht den Weg (build: true oder in der IDE
-//   bauen).
-// - Ergebnis: XML-Bericht des DUnitX-Loggers (--xmlfile, Atlas.Text.TestResults);
-//   fehlgeschlagene Tests mit erwartetem und tatsächlichem Wert, Datei und
-//   Zeile des Methodenkopfs (1-basiert).
-// - Test im Debugger (debug_start mit test, ohne project, #2895): FindTest sucht
-//   das Testprojekt, in dem die Fixture steht, und macht aus Fixture.Methode
-//   den vollen Namen Unit.Fixture.Methode für --run.
+﻿/// <summary>DUnitX-Tests für KI-Assistenten ausführen (run_tests).</summary>
+/// <remarks>
+/// DUnitX-Tests für KI-Assistenten (MCP) ausführen (#69, MCP-Werkzeug run_tests), ohne
+/// Windows: Wahl des Testprojekts, der Plattform und der Test-EXE, Befehlszeile
+/// und Bericht mit Datei und Zeile jedes fehlgeschlagenen Tests. Den Prozess
+/// startet die Shell (Shell.Mcp); bauen lässt sie vorher auf Wunsch über die
+/// IDE wie build_project (#261).
+/// - Testprojekt: ein .dproj, dessen Hauptdatei DUnitX.TestFramework verwendet
+///   (Atlas.Text.DUnitX). Ohne Angabe das einzige solche Projekt unter dem
+///   Arbeitsordner.
+/// - Plattform (#14): die gewünschte, sonst die Vorgabe der Datei, wenn sie
+///   aktiviert ist, sonst die erste aktivierte Plattform. Atlas nimmt nicht
+///   Win32 an: Ein Projekt nur für Win64 läuft als Win64.
+/// - Test-EXE: DCC_ExeOutput (relativ zum Projektordner, $(Platform) und
+///   $(Config) eingesetzt) und der Name der Hauptdatei mit .exe. Läuft ohne
+///   Compiler; fehlt sie, nennt der Bericht den Weg (build: true oder in der IDE
+///   bauen).
+/// - Ergebnis: XML-Bericht des DUnitX-Loggers (--xmlfile, Atlas.Text.TestResults);
+///   fehlgeschlagene Tests mit erwartetem und tatsächlichem Wert, Datei und
+///   Zeile des Methodenkopfs (1-basiert).
+/// - Test im Debugger (debug_start mit test, ohne project, #2895): FindTest sucht
+///   das Testprojekt, in dem die Fixture steht, und macht aus Fixture.Methode
+///   den vollen Namen Unit.Fixture.Methode für --run.</remarks>
+unit Mcp.TestTools;
 
 interface
 
@@ -49,6 +50,7 @@ type
   TMcpTestProcess = record
     ExitCode: Integer;
     Output: TArray<string>;
+    /// <summary>Ergebnis mit Exit-Code AExitCode und der Ausgabe AOutput.</summary>
     class function Make(AExitCode: Integer; const AOutput: TArray<string>): TMcpTestProcess; static;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Mcp.Tools.CheckCi;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug check_ci (#3854): was die CI-Jobs "pruefen (k/3)" melden
-// würden, lokal in einem Aufruf; derselbe Dienst wie --check-ci. Dazu get_generated_files (#3855): erzeugte Dateien
-// samt Skript und Änderungsstand gegenüber dem Integrationsbranch.
+﻿/// <summary>MCP-Werkzeug check_ci.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug check_ci (#3854): was die CI-Jobs "pruefen (k/3)" melden
+/// würden, lokal in einem Aufruf; derselbe Dienst wie --check-ci. Dazu get_generated_files (#3855): erzeugte Dateien
+/// samt Skript und Änderungsstand gegenüber dem Integrationsbranch.</remarks>
+unit Mcp.Tools.CheckCi;
 
 interface
 

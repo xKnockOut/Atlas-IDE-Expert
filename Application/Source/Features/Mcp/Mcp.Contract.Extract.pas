@@ -1,7 +1,8 @@
-﻿unit Mcp.Contract.Extract;
-
-// Was das Werkzeug extract_method (#2054) vom Server braucht: „Methode extrahieren“ auf einem Text. Der Host
-// verbindet es mit Editing (Adapters.Mcp.Extract); die MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was extract_method vom Server braucht: „Methode extrahieren“ auf einem Text.</summary>
+/// <remarks>
+/// Was das Werkzeug extract_method (#2054) vom Server braucht: „Methode extrahieren“ auf einem Text. Der Host
+/// verbindet es mit Editing (Adapters.Mcp.Extract); die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+unit Mcp.Contract.Extract;
 
 interface
 

@@ -1,38 +1,40 @@
-﻿unit Mcp.Server;
-
-// Model Context Protocol (#48): Werkzeugverwaltung und Methoden des
-// Protokolls auf dem vorhandenen JSON-RPC-Dispatcher.
-//
-//   initialize                 Version, Fähigkeiten (nur tools), Serverinfo
-//   notifications/initialized  ohne Wirkung
-//   ping                       leeres Ergebnis
-//   tools/list                 alle registrierten Werkzeuge mit Schema
-//   tools/call                 {name, arguments} → {content:[{type:"text"}], isError}
-//   resources/list, resources/read  Ressourcen als Text (#272), auch über Vorlagen
-//   resources/templates/list   Ressourcenvorlagen wie atlas://unit/{name} (#1357)
-//   prompts/list, prompts/get  fertige Arbeitsabläufe, in MCP-Clients Befehle, in Claude Code Schrägstrich-Befehle
-//   (#1357)
-//
-// Prompts, Vorlagen und Ressourcen, die zu ihnen gehören (AddPromptResource),
-// gibt es nur, solange OnPromptsEnabled True liefert (mcp.prompts);
-// sonst sind prompts/list und resources/templates/list leer. Ein Prompt holt
-// seine Daten über InvokeTool von denselben Werkzeugen wie tools/call, mit
-// denselben Regeln: abgeschaltete und im eingeschränkten Modus nicht lesende
-// Werkzeuge liefert er nicht.
-//
-// Sicherheit (#99): Werkzeuge sind lesend, schreibend oder starten Prozesse.
-// Abgeschaltete Werkzeuge (mcp.disabledTools) und im eingeschränkten Modus
-// (--restricted, #186) alle nicht lesenden fehlen in tools/list; ein Aufruf
-// ergibt isError mit Begründung. Jeder nicht lesende Aufruf geht mit Werkzeug
-// und Parametern an OnAudit; die Werkzeuge melden geänderte Dateien selbst
-// über Audit.
-//
-// Aufrufstatistik (#2611): Mit Statistics zählt der Server jeden Aufruf von tools/call, resources/read und
-// prompts/get mit Erfolg bzw. Fehler (isError oder Ausnahme), Dauer und Größe der Antwort.
-//
-// Werkzeuge liefern Text. Fachliche Fehler (Symbol nicht gefunden, fehlender
-// Parameter) melden sie mit EMcpToolError; sie gehen als isError=true an das
-// Modell, damit es die Anfrage korrigieren kann.
+﻿/// <summary>Model Context Protocol: Werkzeugverwaltung und Methoden des Protokolls auf dem
+/// JSON-RPC-Dispatcher.</summary>
+/// <remarks>
+/// Model Context Protocol (#48): Werkzeugverwaltung und Methoden des
+/// Protokolls auf dem vorhandenen JSON-RPC-Dispatcher.
+///
+///   initialize                 Version, Fähigkeiten (nur tools), Serverinfo
+///   notifications/initialized  ohne Wirkung
+///   ping                       leeres Ergebnis
+///   tools/list                 alle registrierten Werkzeuge mit Schema
+///   tools/call                 {name, arguments} → {content:[{type:"text"}], isError}
+///   resources/list, resources/read  Ressourcen als Text (#272), auch über Vorlagen
+///   resources/templates/list   Ressourcenvorlagen wie atlas://unit/{name} (#1357)
+///   prompts/list, prompts/get  fertige Arbeitsabläufe, in MCP-Clients Befehle, in Claude Code Schrägstrich-Befehle
+///   (#1357)
+///
+/// Prompts, Vorlagen und Ressourcen, die zu ihnen gehören (AddPromptResource),
+/// gibt es nur, solange OnPromptsEnabled True liefert (mcp.prompts);
+/// sonst sind prompts/list und resources/templates/list leer. Ein Prompt holt
+/// seine Daten über InvokeTool von denselben Werkzeugen wie tools/call, mit
+/// denselben Regeln: abgeschaltete und im eingeschränkten Modus nicht lesende
+/// Werkzeuge liefert er nicht.
+///
+/// Sicherheit (#99): Werkzeuge sind lesend, schreibend oder starten Prozesse.
+/// Abgeschaltete Werkzeuge (mcp.disabledTools) und im eingeschränkten Modus
+/// (--restricted, #186) alle nicht lesenden fehlen in tools/list; ein Aufruf
+/// ergibt isError mit Begründung. Jeder nicht lesende Aufruf geht mit Werkzeug
+/// und Parametern an OnAudit; die Werkzeuge melden geänderte Dateien selbst
+/// über Audit.
+///
+/// Aufrufstatistik (#2611): Mit Statistics zählt der Server jeden Aufruf von tools/call, resources/read und
+/// prompts/get mit Erfolg bzw. Fehler (isError oder Ausnahme), Dauer und Größe der Antwort.
+///
+/// Werkzeuge liefern Text. Fachliche Fehler (Symbol nicht gefunden, fehlender
+/// Parameter) melden sie mit EMcpToolError; sie gehen als isError=true an das
+/// Modell, damit es die Anfrage korrigieren kann.</remarks>
+unit Mcp.Server;
 
 interface
 
@@ -95,6 +97,7 @@ type
     Name: string;
     Description: string;
     Required: Boolean;
+    /// <summary>Argument AName mit Beschreibung ADescription; ARequired, wenn es angegeben werden muss.</summary>
     class function Create(const AName, ADescription: string; ARequired: Boolean): TMcpPromptArgument; static;
   end;
 
@@ -165,18 +168,22 @@ type
     /// <summary>Text des Werkzeugs; True bei isError (abgeschaltet, eingeschränkt, EMcpToolError).</summary>
     function Execute(const ATool: TMcpTool; const AArguments: TJSONObject; out AText: string): Boolean;
   public
+    /// <summary>Server mit Name AName und Version AVersion.</summary>
     constructor Create(const AName, AVersion: string);
     destructor Destroy; override;
+    /// <summary>Meldet das Werkzeug AName mit Beschreibung, Schema der Argumente, Handler und Art an.</summary>
     procedure AddTool(const AName, ADescription, AInputSchema: string; const AHandler: TMcpToolHandler;
       AKind: TMcpToolKind); overload;
     /// <summary>Wie oben mit AKind = Read.</summary>
     procedure AddTool(const AName, ADescription, AInputSchema: string; const AHandler: TMcpToolHandler); overload;
+    /// <summary>Meldet die Ressource AUri mit Name, Beschreibung, MIME-Typ und Lieferant an.</summary>
     procedure AddResource(const AUri, AName, ADescription, AMimeType: string; const AHandler: TFunc<string>);
     /// <summary>Wie AddResource, aber nur angeboten, solange Prompts an sind (#1357).</summary>
     procedure AddPromptResource(const AUri, AName, ADescription, AMimeType: string; const AHandler: TFunc<string>);
     /// <summary>Ressourcenvorlage mit genau einer Variablen in geschweiften Klammern (#1357).</summary>
     procedure AddResourceTemplate(const AUriTemplate, AName, ADescription, AMimeType: string;
       const AHandler: TMcpTemplateHandler);
+    /// <summary>Meldet den Prompt APrompt an.</summary>
     procedure AddPrompt(const APrompt: TMcpPrompt);
     /// <summary>Prompts und Vorlagen an (OnPromptsEnabled, ohne Ereignis an).</summary>
     function PromptsEnabled: Boolean;
@@ -192,6 +199,7 @@ type
     /// OnBeforeToolCall. False mit Begründung in AText, wenn es fehlt, nicht angeboten ist oder einen
     /// fachlichen Fehler meldet. AArguments kann nil sein und gehört dem Aufrufer.</summary>
     function InvokeTool(const AName: string; const AArguments: TJSONObject; out AText: string): Boolean;
+    /// <summary>Antwort auf prompts/list.</summary>
     function ListPrompts: TJSONObject;
     /// <summary>EJsonRpcError(InvalidParams) bei unbekanntem Prompt, fehlendem Pflichtargument, abgeschalteten
     /// Prompts oder fachlichem Fehler.</summary>
@@ -200,6 +208,7 @@ type
     function Available(const ATool: TMcpTool): Boolean;
     /// <summary>Eintrag ins Protokoll schreibender Aufrufe (#99).</summary>
     procedure Audit(const AText: string);
+    /// <summary>Antwort auf resources/list.</summary>
     function ListResources: TJSONObject;
     /// <summary>EJsonRpcError(InvalidParams) bei unbekannter Ressource.</summary>
     function ReadResource(const AParams: TJSONValue): TJSONObject;
@@ -211,7 +220,9 @@ type
     function ListResourceTemplates: TJSONObject;
     /// <summary>Registriert die MCP-Methoden am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Antwort auf initialize; die Version richtet sich nach dem Wunsch des Clients.</summary>
     function Initialize(const AParams: TJSONValue): TJSONObject;
+    /// <summary>Antwort auf tools/list.</summary>
     function ListTools: TJSONObject;
     /// <summary>EJsonRpcError(InvalidParams) bei unbekanntem Werkzeug.</summary>
     function CallTool(const AParams: TJSONValue): TJSONObject;
@@ -226,11 +237,13 @@ type
     property Restricted: Boolean read FRestricted write FRestricted;
     /// <summary>Abgeschaltete Werkzeuge (mcp.disabledTools), bei jedem Aufruf neu gelesen.</summary>
     property OnDisabledTools: TFunc<TArray<string>> read FEvents.OnDisabledTools write FEvents.OnDisabledTools;
+    /// <summary>Meldet jeden schreibenden Aufruf zum Protokoll.</summary>
     property OnAudit: TProc<string> read FEvents.OnAudit write FEvents.OnAudit;
     /// <summary>Weitere Prompts, bei jedem Aufruf neu gelesen, z. B. mcp.customPrompts aus atlas.json.</summary>
     property OnPrompts: TFunc<TArray<TMcpPrompt>> read FEvents.OnPrompts write FEvents.OnPrompts;
     /// <summary>mcp.prompts, bei jedem Aufruf neu gelesen; ohne Ereignis an.</summary>
     property OnPromptsEnabled: TFunc<Boolean> read FEvents.OnPromptsEnabled write FEvents.OnPromptsEnabled;
+    /// <summary>Meldet den Namen des Clients aus initialize.</summary>
     property OnClientInfo: TProc<string> read FEvents.OnClientInfo write FEvents.OnClientInfo;
     /// <summary>Aufrufstatistik (#2611); nil = nicht zählen. Gehört dem Aufrufer und muss den Server überleben.
     /// Vor dem ersten AddTool setzen: AddTool macht jedes Werkzeug bekannt (Zeilen ohne Aufruf).</summary>

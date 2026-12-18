@@ -1,7 +1,8 @@
-﻿unit Mcp.Contract.CompilerFixes;
-
-// Was explain_compiler_message (#2621) vom Server braucht: sichere Korrekturen zu einer Compilermeldung. Der Host
-// verbindet es mit Editing (Adapters.Mcp.CompilerFixes); die MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was explain_compiler_message vom Server braucht: sichere Korrekturen zu einer Compilermeldung.</summary>
+/// <remarks>
+/// Was explain_compiler_message (#2621) vom Server braucht: sichere Korrekturen zu einer Compilermeldung. Der Host
+/// verbindet es mit Editing (Adapters.Mcp.CompilerFixes); die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+unit Mcp.Contract.CompilerFixes;
 
 interface
 

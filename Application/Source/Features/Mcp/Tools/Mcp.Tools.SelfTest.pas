@@ -1,6 +1,7 @@
-﻿unit Mcp.Tools.SelfTest;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), der letzte Selbsttest der IDE (get_last_selftest, #3638).
+﻿/// <summary>MCP-Werkzeug get_last_selftest.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), der letzte Selbsttest der IDE (get_last_selftest, #3638).</remarks>
+unit Mcp.Tools.SelfTest;
 
 interface
 

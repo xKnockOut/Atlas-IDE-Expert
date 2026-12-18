@@ -1,20 +1,21 @@
-﻿unit Mcp.IdeEdits;
-
-// Schreibende MCP-Werkzeuge bei laufender IDE (#397): Ist eine Datei in einer
-// IDE mit Atlas-Plugin offen, schreibt der MCP-Server sie nicht auf die
-// Platte, sondern schickt die Änderung an den Eingang des Plugins
-// (Protokoll: Atlas.IDE.Assistants.Access.EditInbox im Plugin):
-//   1. <id>.json.tmp schreiben und in <id>.json umbenennen,
-//   2. auf <id>.result.json warten,
-//   3. nach dem Zeitlimit <id>.json löschen: Gelingt das, hat das Plugin den
-//      Auftrag nie gesehen, und der MCP-Server schreibt selbst. Sonst hat das
-//      Plugin ihn übernommen; dann wartet er länger auf das Ergebnis.
-// Welche Dateien offen sind, steht unter "open" in editor-dirty-<pid>.json.
-// Zurückhalten (#2605): Mit Hold bittet der MCP-Server darum, eine Änderung an einer ungespeichert geänderten Datei
-// nicht abzulehnen, sondern in der IDE warten zu lassen, bis der Benutzer entscheidet. Das Plugin antwortet dann
-// sofort mit "held"; der MCP-Server schreibt die Datei in diesem Fall nie selbst.
-// Herkunft (#2616): Jeder Auftrag trägt "client" und "session" (TAtlasAssistantOrigin), damit die IDE mehrere
-// KI-Assistenten unterscheidet.
+﻿/// <summary>Schreibende MCP-Werkzeuge bei laufender IDE: offene Dateien schreibt das Plugin.</summary>
+/// <remarks>
+/// Schreibende MCP-Werkzeuge bei laufender IDE (#397): Ist eine Datei in einer
+/// IDE mit Atlas-Plugin offen, schreibt der MCP-Server sie nicht auf die
+/// Platte, sondern schickt die Änderung an den Eingang des Plugins
+/// (Protokoll: Atlas.IDE.Assistants.Access.EditInbox im Plugin):
+///   1. &lt;id&gt;.json.tmp schreiben und in &lt;id&gt;.json umbenennen,
+///   2. auf &lt;id&gt;.result.json warten,
+///   3. nach dem Zeitlimit &lt;id&gt;.json löschen: Gelingt das, hat das Plugin den
+///      Auftrag nie gesehen, und der MCP-Server schreibt selbst. Sonst hat das
+///      Plugin ihn übernommen; dann wartet er länger auf das Ergebnis.
+/// Welche Dateien offen sind, steht unter "open" in editor-dirty-&lt;pid&gt;.json.
+/// Zurückhalten (#2605): Mit Hold bittet der MCP-Server darum, eine Änderung an einer ungespeichert geänderten Datei
+/// nicht abzulehnen, sondern in der IDE warten zu lassen, bis der Benutzer entscheidet. Das Plugin antwortet dann
+/// sofort mit "held"; der MCP-Server schreibt die Datei in diesem Fall nie selbst.
+/// Herkunft (#2616): Jeder Auftrag trägt "client" und "session" (TAtlasAssistantOrigin), damit die IDE mehrere
+/// KI-Assistenten unterscheidet.</remarks>
+unit Mcp.IdeEdits;
 
 interface
 
@@ -36,6 +37,7 @@ type
     Hold: Boolean;
     /// <summary>Assistent, von dem die Änderung kommt (#2616); Default = unbekannt.</summary>
     Origin: TAtlasAssistantOrigin;
+    /// <summary>Änderung von AFileName: erwarteter Text AExpected, neuer Text AText.</summary>
     class function Make(const AFileName, AExpected, AText: string): TMcpIdeEdit; static;
   end;
 

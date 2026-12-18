@@ -1,11 +1,12 @@
-﻿unit Mcp.CheckTools;
-
-// MCP-Werkzeuge, die Dateien mit den Prüfregeln und Kennzahlen durchgehen
-// (#48, #66, #68): get_diagnostics, hook_check, get_metrics und get_todos.
-// Befunde kommen aus AScope.Checks: Der Host prüft mit den Symbolen des
-// Projekts und dessen Include-Dateien (#860), wie der Editor, und gibt den
-// Regeln den Symbolindex und die Projektdienste mit (#1112). Regeln und
-// overrides aus atlas.json gelten für den Pfad relativ zum Arbeitsordner.
+﻿/// <summary>MCP-Werkzeuge get_diagnostics, hook_check, get_metrics und get_todos über Dateien.</summary>
+/// <remarks>
+/// MCP-Werkzeuge, die Dateien mit den Prüfregeln und Kennzahlen durchgehen
+/// (#48, #66, #68): get_diagnostics, hook_check, get_metrics und get_todos.
+/// Befunde kommen aus AScope.Checks: Der Host prüft mit den Symbolen des
+/// Projekts und dessen Include-Dateien (#860), wie der Editor, und gibt den
+/// Regeln den Symbolindex und die Projektdienste mit (#1112). Regeln und
+/// overrides aus atlas.json gelten für den Pfad relativ zum Arbeitsordner.</remarks>
+unit Mcp.CheckTools;
 
 interface
 

@@ -1,9 +1,11 @@
-﻿unit Mcp.Contract.MergeRisks;
-
-// Was get_merge_risks (#3637) vom Host braucht: Fehler finden, die erst beim Zusammenführen zweier Branches
-// entstehen, ohne Textkonflikt. Der Host führt probeweise mit Git zusammen und liest die Units je Stand
-// (Adapters.Mcp.MergeRisks, Core.MergeRisks); geprüft werden sie über TMcpMergeRiskCheck aus dem Feature Mcp
-// (Mcp.MergeRiskCheck). Die MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was get_merge_risks vom Host braucht: Fehler, die erst beim Zusammenführen zweier Branches
+/// entstehen.</summary>
+/// <remarks>
+/// Was get_merge_risks (#3637) vom Host braucht: Fehler finden, die erst beim Zusammenführen zweier Branches
+/// entstehen, ohne Textkonflikt. Der Host führt probeweise mit Git zusammen und liest die Units je Stand
+/// (Adapters.Mcp.MergeRisks, Core.MergeRisks); geprüft werden sie über TMcpMergeRiskCheck aus dem Feature Mcp
+/// (Mcp.MergeRiskCheck). Die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+unit Mcp.Contract.MergeRisks;
 
 interface
 

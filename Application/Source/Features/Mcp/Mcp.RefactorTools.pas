@@ -1,13 +1,16 @@
-﻿unit Mcp.RefactorTools;
-
-// MCP-Werkzeug refactor (#2150): alle Umbauten einer Stelle auflisten und mit Argumenten ausführen.
-// Die Umbauten kommen aus derselben Quelle wie im Editor (Code-Aktionen des Servers über TMcpRefactorSource).
-// Aktionen mit Edits wendet das Werkzeug an, auf Wunsch nur mit einem Teil der abwählbaren Stellen (choices).
-// Aktionen mit einem Befehl des Plugins (atlas.<Art>) führt es über den Befehl des Servers atlas.server.<Art> aus;
-// was das Plugin dort per Dialog erfragt (Name, Ziel, Auswahl, Signatur), kommt aus args. Umbauten mit
-// Vorbereitung (atlas.server.<Art>.prepare) holen daraus die Vorgaben der Anfrage, wie sie der Dialog vorbelegt.
-// Geschrieben wird über TMcpEditTools.ApplyChanges wie bei apply_code_action, samt neuer und gelöschter Dateien;
-// dryRun (Vorgabe) liefert nur den Diff. Hinweise des Umbaus (nicht geänderte Stellen) stehen unter dem Diff.
+﻿/// <summary>MCP-Werkzeug refactor: alle Umbauten einer Stelle auflisten und ausführen.</summary>
+/// <remarks>
+/// MCP-Werkzeug refactor (#2150): alle Umbauten einer Stelle auflisten und mit Argumenten ausführen.
+/// Die Umbauten kommen aus derselben Quelle wie im Editor (Code-Aktionen des Servers über TMcpRefactorSource).
+/// Aktionen mit Edits wendet das Werkzeug an, auf Wunsch nur mit einem Teil der abwählbaren Stellen (choices).
+/// Aktionen mit einem Befehl des Plugins (atlas.&lt;Art&gt;) führt es über den Befehl des Servers
+/// atlas.server.&lt;Art&gt; aus;
+/// was das Plugin dort per Dialog erfragt (Name, Ziel, Auswahl, Signatur), kommt aus args. Umbauten mit
+/// Vorbereitung (atlas.server.&lt;Art&gt;.prepare) holen daraus die Vorgaben der Anfrage, wie sie der Dialog vorbelegt.
+/// Geschrieben wird über TMcpEditTools.ApplyChanges wie bei apply_code_action, samt neuer und gelöschter Dateien;
+/// dryRun (Vorgabe) liefert nur den Diff. Hinweise des Umbaus (nicht geänderte Stellen) stehen unter dem Diff.
+/// </remarks>
+unit Mcp.RefactorTools;
 
 interface
 

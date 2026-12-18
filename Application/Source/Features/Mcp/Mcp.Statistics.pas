@@ -1,15 +1,17 @@
-﻿unit Mcp.Statistics;
-
-// Statistik der MCP-Aufrufe je Sitzung (#2611), Zählung im Server. Die Zahlen selbst (TMcpSessionStatistics) liegen
-// in Atlas.Text.McpStatistics, weil AtlasMonitor und das Plugin sie aus der Statusdatei lesen. TMcpServer meldet
-// jeden Aufruf eines Werkzeugs, einer Ressource oder eines Prompts mit Erfolg bzw. Fehler, Dauer und Antwortgröße. Gezählt wird je Name: Aufrufe, Fehler, Median
-// und Höchstwert von Dauer und Antwortgröße (Median über die letzten cMaxSamples Aufrufe) und der letzte
-// fehlgeschlagene Aufruf mit seinen Argumenten. Die Argumente stehen gekennzeichnet wie im Protokoll
-// (Atlas.Text.LogMarks): Werte unter Schlüsseln für Dateien und Ordner als Pfad, alle anderen als fremder Text, je
-// Wert höchstens cMaxArgumentChars Zeichen (Argumente wie text bei check_code tragen Quelltext). Anzeigen nehmen
-// TLogMarks.Plain, das anonyme Diagnosepaket ersetzt die Werte.
-// Bekannte Werkzeuge (Know) stehen auch ohne Aufruf in der Liste, damit sichtbar wird, was nie vorkommt.
-// Threadsicher: Der Takt der Statusdatei liest den Stand, während Aufrufe laufen.
+﻿/// <summary>Statistik der MCP-Aufrufe je Sitzung, Zählung im Server.</summary>
+/// <remarks>
+/// Statistik der MCP-Aufrufe je Sitzung (#2611), Zählung im Server. Die Zahlen selbst (TMcpSessionStatistics) liegen
+/// in Atlas.Text.McpStatistics, weil AtlasMonitor und das Plugin sie aus der Statusdatei lesen. TMcpServer meldet
+/// jeden Aufruf eines Werkzeugs, einer Ressource oder eines Prompts mit Erfolg bzw. Fehler, Dauer und Antwortgröße.
+/// Gezählt wird je Name: Aufrufe, Fehler, Median
+/// und Höchstwert von Dauer und Antwortgröße (Median über die letzten cMaxSamples Aufrufe) und der letzte
+/// fehlgeschlagene Aufruf mit seinen Argumenten. Die Argumente stehen gekennzeichnet wie im Protokoll
+/// (Atlas.Text.LogMarks): Werte unter Schlüsseln für Dateien und Ordner als Pfad, alle anderen als fremder Text, je
+/// Wert höchstens cMaxArgumentChars Zeichen (Argumente wie text bei check_code tragen Quelltext). Anzeigen nehmen
+/// TLogMarks.Plain, das anonyme Diagnosepaket ersetzt die Werte.
+/// Bekannte Werkzeuge (Know) stehen auch ohne Aufruf in der Liste, damit sichtbar wird, was nie vorkommt.
+/// Threadsicher: Der Takt der Statusdatei liest den Stand, während Aufrufe laufen.</remarks>
+unit Mcp.Statistics;
 
 interface
 
@@ -46,9 +48,12 @@ type
       Summary: TMcpCallSummary;
       Durations: TList<Int64>;
       Sizes: TList<Int64>;
+      /// <summary>Zähler für Aufrufe der Art AKind mit dem Namen AName.</summary>
       constructor Create(AKind: TMcpCallKind; const AName: string);
       destructor Destroy; override;
+      /// <summary>Zählt den Aufruf ACall zur Zeit ANow.</summary>
       procedure Add(const ACall: TMcpCall; ANow: TDateTime);
+      /// <summary>Stand des Zählers.</summary>
       function Current: TMcpCallSummary;
     end;
   private
@@ -60,12 +65,16 @@ type
     /// <summary>Zähler für AKind und AName, bei Bedarf angelegt; nur unter FLock.</summary>
     function CounterOf(AKind: TMcpCallKind; const AName: string): TCounter;
   public
+    /// <summary>Statistik für das Projekt AProject, begonnen zur Zeit AStarted.</summary>
     constructor Create(const AProject: string; AStarted: TDateTime);
     destructor Destroy; override;
+    /// <summary>Setzt den Namen des Clients.</summary>
     procedure SetClient(const AClient: string);
     /// <summary>AName steht auch ohne Aufruf in der Liste (angebotenes Werkzeug).</summary>
     procedure Know(AKind: TMcpCallKind; const AName: string);
+    /// <summary>Zählt den Aufruf ACall zur Zeit ANow.</summary>
     procedure Add(const ACall: TMcpCall; ANow: TDateTime);
+    /// <summary>Stand aller Zähler.</summary>
     function Snapshot: TMcpSessionStatistics;
     /// <summary>Argumente als „name=wert …“ wie im Protokoll: Werte unter Pfad-Schlüsseln als Pfad gekennzeichnet,
     /// anderer Text als Text, je Wert höchstens cMaxArgumentChars Zeichen; '' bei nil.</summary>

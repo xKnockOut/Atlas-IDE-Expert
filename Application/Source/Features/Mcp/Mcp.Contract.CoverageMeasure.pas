@@ -1,9 +1,10 @@
-﻿unit Mcp.Contract.CoverageMeasure;
-
-// Was measure_test_coverage (#4052) vom Host braucht: eine Teilmessung der Testabdeckung (Tools/Linux/
-// Measure-Coverage.sh für einen Bereich oder eine Liste von Testunits) im Hintergrund starten und ihren Stand nennen.
-// Der Host startet das Skript und liest seine Dateien (Adapters.Mcp.CoverageMeasure, Core.CoverageMeasure); die
-// MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was measure_test_coverage vom Host braucht: eine Teilmessung der Testabdeckung.</summary>
+/// <remarks>
+/// Was measure_test_coverage (#4052) vom Host braucht: eine Teilmessung der Testabdeckung (Tools/Linux/
+/// Measure-Coverage.sh für einen Bereich oder eine Liste von Testunits) im Hintergrund starten und ihren Stand nennen.
+/// Der Host startet das Skript und liest seine Dateien (Adapters.Mcp.CoverageMeasure, Core.CoverageMeasure); die
+/// MCP-Werkzeuge kennen nur diese Unit.</remarks>
+unit Mcp.Contract.CoverageMeasure;
 
 interface
 

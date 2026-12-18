@@ -1,10 +1,11 @@
-﻿unit Mcp.ReferenceReport;
-
-// Ausgabe von find_references (#48, #2994): Verwendungen nach Art gruppiert (schreibend, Adresse, Aufrufe,
-// lesend, Typverweise, unbekannt), je Gruppe erst die sicheren, dann die erschlossenen Stellen (#1119).
-// Mit access nur die gewählten Arten, die übrigen als Zahl darunter; mit unit nur Units, deren Dateiname den
-// Text enthält; mit format "json" dieselben Stellen als JSON. Die Grenze von TMcpReferenceReport.cMaxPerGroup
-// gilt je Gruppe, damit bei einem viel gelesenen Feld die wenigen schreibenden Stellen nicht untergehen.
+﻿/// <summary>Ausgabe von find_references: Verwendungen nach Art gruppiert.</summary>
+/// <remarks>
+/// Ausgabe von find_references (#48, #2994): Verwendungen nach Art gruppiert (schreibend, Adresse, Aufrufe,
+/// lesend, Typverweise, unbekannt), je Gruppe erst die sicheren, dann die erschlossenen Stellen (#1119).
+/// Mit access nur die gewählten Arten, die übrigen als Zahl darunter; mit unit nur Units, deren Dateiname den
+/// Text enthält; mit format "json" dieselben Stellen als JSON. Die Grenze von TMcpReferenceReport.cMaxPerGroup
+/// gilt je Gruppe, damit bei einem viel gelesenen Feld die wenigen schreibenden Stellen nicht untergehen.</remarks>
+unit Mcp.ReferenceReport;
 
 interface
 

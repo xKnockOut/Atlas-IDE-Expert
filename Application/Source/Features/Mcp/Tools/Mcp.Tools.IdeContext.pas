@@ -1,7 +1,8 @@
-﻿unit Mcp.Tools.IdeContext;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Zustand der laufenden IDE für KI-Assistenten (get_ide_context, #2050):
-// wo der Entwickler gerade ist. Die Dateien liest Mcp.Tools.Ide, Auswahl und Ausgabe Mcp.IdeContext.
+﻿/// <summary>MCP-Werkzeug get_ide_context.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Zustand der laufenden IDE für KI-Assistenten (get_ide_context, #2050):
+/// wo der Entwickler gerade ist. Die Dateien liest Mcp.Tools.Ide, Auswahl und Ausgabe Mcp.IdeContext.</remarks>
+unit Mcp.Tools.IdeContext;
 
 interface
 

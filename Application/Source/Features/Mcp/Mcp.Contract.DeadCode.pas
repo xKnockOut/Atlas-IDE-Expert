@@ -1,8 +1,9 @@
-﻿unit Mcp.Contract.DeadCode;
-
-// Was find_unused_code (#64) vom Server braucht: die Regeln für ungenutzten Code über die Dateien eines Laufs. Der
-// Host verbindet es mit Rules (Adapters.Mcp.DeadCode) und bindet dabei Regeln, Index, Projekte und Namensräume der
-// Gruppe; die MCP-Werkzeuge kennen nur diese Unit.
+﻿/// <summary>Was find_unused_code vom Server braucht: die Regeln für ungenutzten Code.</summary>
+/// <remarks>
+/// Was find_unused_code (#64) vom Server braucht: die Regeln für ungenutzten Code über die Dateien eines Laufs. Der
+/// Host verbindet es mit Rules (Adapters.Mcp.DeadCode) und bindet dabei Regeln, Index, Projekte und Namensräume der
+/// Gruppe; die MCP-Werkzeuge kennen nur diese Unit.</remarks>
+unit Mcp.Contract.DeadCode;
 
 interface
 

@@ -1,8 +1,9 @@
-﻿unit Mcp.Tools.BreakingCommit;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug find_breaking_commit (#3932): den Commit suchen, der einen
-// Test rot gemacht hat, durch Halbierung über die Commits zwischen einem guten und einem schlechten Stand in einem
-// eigenen Worktree; mit dryRun nur zählen und schätzen.
+﻿/// <summary>MCP-Werkzeug find_breaking_commit.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeug find_breaking_commit (#3932): den Commit suchen, der einen
+/// Test rot gemacht hat, durch Halbierung über die Commits zwischen einem guten und einem schlechten Stand in einem
+/// eigenen Worktree; mit dryRun nur zählen und schätzen.</remarks>
+unit Mcp.Tools.BreakingCommit;
 
 interface
 

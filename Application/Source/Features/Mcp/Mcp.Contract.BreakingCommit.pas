@@ -1,9 +1,10 @@
-﻿unit Mcp.Contract.BreakingCommit;
-
-// Was find_breaking_commit (#3932) vom Host braucht: den Commit suchen, der einen Test rot gemacht hat, durch
-// Halbierung über die Commits zwischen einem guten und einem schlechten Stand in einem eigenen Worktree. Der Host
-// fragt Git und baut und testet je Stand (Adapters.Mcp.BreakingCommit, Core.BreakingCommit); die MCP-Werkzeuge
-// kennen nur diese Unit.
+﻿/// <summary>Was find_breaking_commit vom Host braucht: den Commit suchen, der einen Test rot gemacht hat.</summary>
+/// <remarks>
+/// Was find_breaking_commit (#3932) vom Host braucht: den Commit suchen, der einen Test rot gemacht hat, durch
+/// Halbierung über die Commits zwischen einem guten und einem schlechten Stand in einem eigenen Worktree. Der Host
+/// fragt Git und baut und testet je Stand (Adapters.Mcp.BreakingCommit, Core.BreakingCommit); die MCP-Werkzeuge
+/// kennen nur diese Unit.</remarks>
+unit Mcp.Contract.BreakingCommit;
 
 interface
 

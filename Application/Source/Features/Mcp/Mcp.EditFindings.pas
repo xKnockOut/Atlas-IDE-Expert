@@ -1,12 +1,13 @@
-﻿unit Mcp.EditFindings;
-
-// Befunde nach schreibenden MCP-Werkzeugen (#2603): Nach jeder Änderung mit dryRun=false prüft der Server die
-// geänderten Dateien vor und nach dem Schreiben mit derselben Prüfung wie get_diagnostics und meldet dem
-// KI-Assistenten den Unterschied: neue Befunde mit Datei:Zeile, Regel und Text, die Zahl der behobenen und der
-// unveränderten. Zugeordnet wird über Regel, Meldung und die Zeile, verschoben um den Zeilenversatz aus dem Diff;
-// ein Befund in einer geänderten Zeile gilt als derselbe, wenn ein gleicher in einer geänderten Zeile davor stand.
-// Nach dem Schreiben zählt der Text, der wirklich in der Datei bzw. im Editorpuffer steht (ReadText), nicht der
-// geplante. TMcpEditEvaluation merkt sich die letzte Auswertung für die Ressource atlas://edits/last.
+﻿/// <summary>Befunde nach schreibenden MCP-Werkzeugen: vorher und nachher mit denselben Regeln.</summary>
+/// <remarks>
+/// Befunde nach schreibenden MCP-Werkzeugen (#2603): Nach jeder Änderung mit dryRun=false prüft der Server die
+/// geänderten Dateien vor und nach dem Schreiben mit derselben Prüfung wie get_diagnostics und meldet dem
+/// KI-Assistenten den Unterschied: neue Befunde mit Datei:Zeile, Regel und Text, die Zahl der behobenen und der
+/// unveränderten. Zugeordnet wird über Regel, Meldung und die Zeile, verschoben um den Zeilenversatz aus dem Diff;
+/// ein Befund in einer geänderten Zeile gilt als derselbe, wenn ein gleicher in einer geänderten Zeile davor stand.
+/// Nach dem Schreiben zählt der Text, der wirklich in der Datei bzw. im Editorpuffer steht (ReadText), nicht der
+/// geplante. TMcpEditEvaluation merkt sich die letzte Auswertung für die Ressource atlas://edits/last.</remarks>
+unit Mcp.EditFindings;
 
 interface
 
@@ -65,13 +66,16 @@ type
     FReadText: TMcpEditReadText;
     FEnabled: TFunc<Boolean>;
     FLast: string;
+    /// <summary>Text von AFileName, wie er wirklich im Puffer bzw. in der Datei steht; sonst APlanned.</summary>
     function CurrentText(const AFileName, APlanned: string): string;
   public
     /// <summary>ARoot für relative Pfade; AEnabled (mcp.reportFindingsAfterEdit) bei jedem Aufruf neu gefragt,
     /// nil = an; AReadText nil = der geplante Text gilt.</summary>
     constructor Create(const ARoot: string; const AFindingsOf: TMcpFindingsFunc; const AReadText: TMcpEditReadText;
       const AEnabled: TFunc<Boolean>);
+    /// <inheritdoc/>
     function Run(const ATool: string; const ANames, AOldTexts, ANewTexts: TArray<string>): string;
+    /// <inheritdoc/>
     function Last: string;
   end;
 

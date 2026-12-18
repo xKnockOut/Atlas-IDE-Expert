@@ -1,11 +1,12 @@
-﻿unit Mcp.StatisticsText;
-
-// Anzeige der MCP-Aufrufstatistik (#2611) als Markdown für die Ressource atlas://stats und den Abschnitt in
-// get_server_status, in Deutsch und Englisch: je Art (Werkzeuge, Ressourcen, Prompts) eine Tabelle mit Aufrufen,
-// Fehlern, Dauer und Antwortgröße, darunter auffällige Fehlerquoten mit dem letzten fehlgeschlagenen Aufruf und
-// der Verlauf der letzten Tage (nie aufgerufene Werkzeuge). Gekennzeichnete Werte (TLogMarks) erscheinen im
-// Klartext; die Anzeige ist lokal. Die Zellen kommen aus TMcpCallSummary.Cells wie in AtlasMonitor und im Fenster
-// „Atlas-Server“.
+﻿/// <summary>Anzeige der MCP-Aufrufstatistik als Markdown.</summary>
+/// <remarks>
+/// Anzeige der MCP-Aufrufstatistik (#2611) als Markdown für die Ressource atlas://stats und den Abschnitt in
+/// get_server_status, in Deutsch und Englisch: je Art (Werkzeuge, Ressourcen, Prompts) eine Tabelle mit Aufrufen,
+/// Fehlern, Dauer und Antwortgröße, darunter auffällige Fehlerquoten mit dem letzten fehlgeschlagenen Aufruf und
+/// der Verlauf der letzten Tage (nie aufgerufene Werkzeuge). Gekennzeichnete Werte (TLogMarks) erscheinen im
+/// Klartext; die Anzeige ist lokal. Die Zellen kommen aus TMcpCallSummary.Cells wie in AtlasMonitor und im Fenster
+/// „Atlas-Server“.</remarks>
+unit Mcp.StatisticsText;
 
 interface
 

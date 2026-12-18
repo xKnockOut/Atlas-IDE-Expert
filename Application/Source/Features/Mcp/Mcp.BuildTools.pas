@@ -1,13 +1,14 @@
-﻿unit Mcp.BuildTools;
-
-// Letzter Build aus der IDE für KI-Assistenten (MCP) (#556). Der LSP-Server bekommt
-// die Build-Ergebnisse vom IDE-Plugin (TIdeBuildTracker, #527/#528) und legt sie
-// als JSON-Datei im Atlas-Cache ab (TIndexCacheDirectory.BuildFileFor); der
-// MCP-Prozess liest sie für das Werkzeug get_last_build. Nur lesend; Meldungen
-// zu Dateien außerhalb des Arbeitsordners bleiben weg (#99), gezählt. Meldungen, zu denen Atlas eine Erklärung
-// kennt, tragen "explain": "explain_compiler_message" (#2621). Der Ablauf des Builds steht als "steps" im Ergebnis
-// (#2302): eine Zeile je Teilnehmer vor dem Compile und der Compile; hat einer abgebrochen, ist das Ergebnis
-// "cancelled" mit "reason", damit ein KI-Assistent sieht, warum kein Build lief.
+﻿/// <summary>Letzter Build aus der IDE für KI-Assistenten.</summary>
+/// <remarks>
+/// Letzter Build aus der IDE für KI-Assistenten (MCP) (#556). Der LSP-Server bekommt
+/// die Build-Ergebnisse vom IDE-Plugin (TIdeBuildTracker, #527/#528) und legt sie
+/// als JSON-Datei im Atlas-Cache ab (TIndexCacheDirectory.BuildFileFor); der
+/// MCP-Prozess liest sie für das Werkzeug get_last_build. Nur lesend; Meldungen
+/// zu Dateien außerhalb des Arbeitsordners bleiben weg (#99), gezählt. Meldungen, zu denen Atlas eine Erklärung
+/// kennt, tragen "explain": "explain_compiler_message" (#2621). Der Ablauf des Builds steht als "steps" im Ergebnis
+/// (#2302): eine Zeile je Teilnehmer vor dem Compile und der Compile; hat einer abgebrochen, ist das Ergebnis
+/// "cancelled" mit "reason", damit ein KI-Assistent sieht, warum kein Build lief.</remarks>
+unit Mcp.BuildTools;
 
 interface
 

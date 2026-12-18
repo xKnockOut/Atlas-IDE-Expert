@@ -1,10 +1,13 @@
-﻿unit Mcp.Tools.Ide;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Verbindung zur laufenden IDE über die Dateien des Plugins:
-// ungespeicherte Dateien (editor-dirty-<pid>.json), Schreiben am Editor vorbei, Builds und Debuggen über das Plugin,
-// Zustand der IDE (ide-context-<pid>.json, #2050), Änderungen an ungespeicherten Dateien zurückhalten (#2605) und
-// Rückfragen an den Menschen in der IDE (ask_user, #2620). Jeder Auftrag an die IDE trägt die Herkunft (Client und
-// Sitzung, #2616), die der Aufrufer über Create mitgibt.
+﻿/// <summary>Verbindung zur laufenden IDE über die Dateien des Plugins.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Verbindung zur laufenden IDE über die Dateien des Plugins:
+/// ungespeicherte Dateien (editor-dirty-&lt;pid&gt;.json), Schreiben am Editor vorbei, Builds und Debuggen über das
+/// Plugin,
+/// Zustand der IDE (ide-context-&lt;pid&gt;.json, #2050), Änderungen an ungespeicherten Dateien zurückhalten (#2605)
+/// und
+/// Rückfragen an den Menschen in der IDE (ask_user, #2620). Jeder Auftrag an die IDE trägt die Herkunft (Client und
+/// Sitzung, #2616), die der Aufrufer über Create mitgibt.</remarks>
+unit Mcp.Tools.Ide;
 
 interface
 
@@ -38,6 +41,7 @@ type
   private
     FProcess: IMcpProcessHost;
     FOrigin: TMcpIdeOriginFunc;
+    /// <summary>Herkunft des Aufrufs (Client und Sitzung); leer ohne Quelle.</summary>
     function Origin: TAtlasAssistantOrigin;
     function IdeWithOpenFile(const AFileName: string): Cardinal;
     function RunningIdes: TArray<TMcpIdeEntry>;

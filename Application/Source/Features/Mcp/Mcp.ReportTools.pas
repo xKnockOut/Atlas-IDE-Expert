@@ -1,17 +1,18 @@
-﻿unit Mcp.ReportTools;
-
-// Laufzeitberichte für KI-Assistenten (MCP-Werkzeuge resolve_address und analyze_report, #74):
-// - resolve_address löst Adressen („0045A1B2“, „$0045A1B2“, „Kunden.exe+$5A1B2“) über die Map-Datei in Unit,
-//   Routine und Zeile auf, mit Basisadresse des Moduls und Prüfung, ob Map und EXE zusammenpassen; mit message die
-//   Meldung des Fehlerdialogs mit Segment, Offset und Art der Laufzeitprüfung (#3856, Atlas.Common.Diagnostics.
-//   CrashAddress),
-// - analyze_report wertet einen eingefügten Leckbericht (Atlas.Text.LeakReport) oder Absturzbericht
-//   (Atlas.Text.CrashReport) aus, ergänzt Stapelzeilen ohne Debug-Informationen über die Map und nennt die
-//   betroffene Stelle mit Datei im Projekt. Dazu das Diagnosepaket von „Problem melden“ (ZIP) und das Protokoll
-//   des Plugins mit Hängern (#3636): gruppiert nach Ursache, je Gruppe ein Urteil (neu, bekannt, behoben in
-//   Version x, nicht Atlas) nach known-hangs.json; die Auswertung selbst steht in Atlas.Text.HangReport.*.
-// Dateien liest die Shell (Map, EXE, Bericht); hier nur Auswertung und Ausgabe, damit es ohne Dateisystem
-// testbar bleibt.
+﻿/// <summary>Laufzeitberichte für KI-Assistenten: resolve_address und analyze_report.</summary>
+/// <remarks>
+/// Laufzeitberichte für KI-Assistenten (MCP-Werkzeuge resolve_address und analyze_report, #74):
+/// - resolve_address löst Adressen („0045A1B2“, „$0045A1B2“, „Kunden.exe+$5A1B2“) über die Map-Datei in Unit,
+///   Routine und Zeile auf, mit Basisadresse des Moduls und Prüfung, ob Map und EXE zusammenpassen; mit message die
+///   Meldung des Fehlerdialogs mit Segment, Offset und Art der Laufzeitprüfung (#3856, Atlas.Common.Diagnostics.
+///   CrashAddress),
+/// - analyze_report wertet einen eingefügten Leckbericht (Atlas.Text.LeakReport) oder Absturzbericht
+///   (Atlas.Text.CrashReport) aus, ergänzt Stapelzeilen ohne Debug-Informationen über die Map und nennt die
+///   betroffene Stelle mit Datei im Projekt. Dazu das Diagnosepaket von „Problem melden“ (ZIP) und das Protokoll
+///   des Plugins mit Hängern (#3636): gruppiert nach Ursache, je Gruppe ein Urteil (neu, bekannt, behoben in
+///   Version x, nicht Atlas) nach known-hangs.json; die Auswertung selbst steht in Atlas.Text.HangReport.*.
+/// Dateien liest die Shell (Map, EXE, Bericht); hier nur Auswertung und Ausgabe, damit es ohne Dateisystem
+/// testbar bleibt.</remarks>
+unit Mcp.ReportTools;
 
 interface
 

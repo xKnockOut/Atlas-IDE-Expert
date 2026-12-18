@@ -1,8 +1,9 @@
-﻿unit Mcp.Tools.Editing;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), schreibende Werkzeuge (rename_symbol, apply_code_action,
-// fix_findings, format_code, extract_method, refactor); mit dryRun nur der Diff. Geschützte Dateien (#2608), Befunde
-// nach dem Schreiben (#2603) und die Ressource atlas://edits/last.
+﻿/// <summary>Schreibende MCP-Werkzeuge.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), schreibende Werkzeuge (rename_symbol, apply_code_action,
+/// fix_findings, format_code, extract_method, refactor); mit dryRun nur der Diff. Geschützte Dateien (#2608), Befunde
+/// nach dem Schreiben (#2603) und die Ressource atlas://edits/last.</remarks>
+unit Mcp.Tools.Editing;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Mcp.Tools.Change;
-
-// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge rund um Änderungen: betroffene Tests (#1353), auch zu
-// genannten Units (#4053), Hotspots aus Änderungshäufigkeit (#1354).
+﻿/// <summary>MCP-Werkzeuge rund um Änderungen: betroffene Tests, Hotspots und weitere.</summary>
+/// <remarks>
+/// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge rund um Änderungen: betroffene Tests (#1353), auch zu
+/// genannten Units (#4053), Hotspots aus Änderungshäufigkeit (#1354).</remarks>
+unit Mcp.Tools.Change;
 
 interface
 

@@ -1,10 +1,12 @@
-﻿unit Mcp.ImplementationTools;
-
-// MCP-Werkzeug find_implementations (#2635): welche Klassen eine Interface- oder virtuelle Methode umsetzen,
-// wo die Rümpfe stehen und wie (umgesetzt, überschrieben, abstrakt, reintroduce, Zuordnung, Delegation). Die
-// Stellen kommen aus TImplementationSites, wie bei „Gehe zu Implementierung“ und der Zahl in
-// get_call_hierarchy. Bei Klassen und Interfaces statt Methoden die Nachfahren bzw. umsetzenden Klassen.
-// Ein mehrdeutiger Name ergibt die Trefferliste, ein unbekannter einen Hinweis.
+﻿/// <summary>MCP-Werkzeug find_implementations: welche Klassen eine Interface- oder virtuelle Methode
+/// umsetzen.</summary>
+/// <remarks>
+/// MCP-Werkzeug find_implementations (#2635): welche Klassen eine Interface- oder virtuelle Methode umsetzen,
+/// wo die Rümpfe stehen und wie (umgesetzt, überschrieben, abstrakt, reintroduce, Zuordnung, Delegation). Die
+/// Stellen kommen aus TImplementationSites, wie bei „Gehe zu Implementierung“ und der Zahl in
+/// get_call_hierarchy. Bei Klassen und Interfaces statt Methoden die Nachfahren bzw. umsetzenden Klassen.
+/// Ein mehrdeutiger Name ergibt die Trefferliste, ein unbekannter einen Hinweis.</remarks>
+unit Mcp.ImplementationTools;
 
 interface
 
@@ -28,17 +30,26 @@ type
     FIndex: ISymbolIndex;
     FReadText: TReferenceReadText;
     FImpactOptionsFor: TImpactOptionsProvider;
+    /// <summary>Fundstellen zum Namen AName ohne doppelte.</summary>
     function Candidates(const AName: string): TArray<TSymbolLocation>;
+    /// <summary>True, wenn die Stelle ASite in einer Testunit liegt.</summary>
     function IsTest(const ASite: TImplementationSite): Boolean;
+    /// <summary>Rumpf in AFileName von AStartLine bis AEndLine; ATruncated, wenn er gekürzt ist.</summary>
     function BodyText(const AFileName: string; AStartLine, AEndLine: Integer; out ATruncated: Boolean): string;
+    /// <summary>Umsetzungen des Typs an ALocation: seine Nachfahren.</summary>
     function TypeSites(const ALocation: TSymbolLocation): TArray<TImplementationSite>;
+    /// <summary>Umsetzungen der Methode an ALocation; AInterface, wenn sie zu einem Interface gehört.</summary>
     function MethodSites(const ALocation: TSymbolLocation; out AInterface: Boolean): TArray<TImplementationSite>;
+    /// <summary>Bericht als Markdown mit Titel ATitle über ASites, mit AIncludeBody samt Rümpfen.</summary>
     function Markdown(const ATitle: string; const ASites: TArray<TImplementationSite>;
       AIncludeBody: Boolean): string;
+    /// <summary>Bericht als JSON über ASites zum Symbol an ALocation der Art AKind.</summary>
     function Json(const ALocation: TSymbolLocation; const AKind: string; const ASites: TArray<TImplementationSite>;
       AIncludeBody: Boolean): string;
+    /// <summary>Antwort bei mehrdeutigem Namen AName mit den Fundstellen AFound, als Text oder JSON.</summary>
     function Ambiguous(const AName: string; const AFound: TArray<TSymbolLocation>; AJson: Boolean): string;
   public
+    /// <summary>Werkzeug über dem Index AIndex mit dem Leser AReadText.</summary>
     constructor Create(const AIndex: ISymbolIndex; const AReadText: TReferenceReadText);
     /// <summary>find_implementations für den Namen AName (TFoo.Bar, IFoo.Bar, TFoo oder Unit.TFoo.Bar).
     /// AJson: Antwort als JSON statt Markdown.</summary>
