@@ -1,8 +1,9 @@
-﻿unit Shell.Mcp.ServerSetup;
-
-// Host-Rolle Shell: MCP-Modus (--mcp, #48), Einrichtung des Servers: Werkzeuge und Sicherheit (#99), abgeschaltete
-// Werkzeuge (#227), Konventionen, Nachladen geänderter Dateien vor jedem Werkzeugaufruf, batch (#2638) und die
-// Prompts (#1357).
+﻿/// <summary>MCP-Modus: Einrichtung des Servers mit Werkzeugen, Sicherheit, Konventionen und Nachladen.</summary>
+/// <remarks>
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48), Einrichtung des Servers: Werkzeuge und Sicherheit (#99), abgeschaltete
+/// Werkzeuge (#227), Konventionen, Nachladen geänderter Dateien vor jedem Werkzeugaufruf, batch (#2638) und die
+/// Prompts (#1357).</remarks>
+unit Shell.Mcp.ServerSetup;
 
 interface
 

@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.CommandArea;
-
-// Teilwurzel Befehle der Komposition: workspace/executeCommand mit Status und Fehlerbericht, Befehlen am Server, am
-// Editor und der Unit-Suche. Sie meldet auch die Befehle der übrigen Teilwurzeln an, in der Reihenfolge, in der der
-// Client sie sieht. Die Komposition reicht nur, was erst nach ihr entsteht oder nur sie kennt (Compilerläufe,
-// Projektwahl, Absturzfälle, Protokoll), in den Diensten der Teile herein.
+﻿/// <summary>Teilwurzel Befehle der Komposition: workspace/executeCommand, Befehle am Server und am Editor,
+/// Unit-Suche.</summary>
+/// <remarks>
+/// Teilwurzel Befehle der Komposition: workspace/executeCommand mit Status und Fehlerbericht, Befehlen am Server, am
+/// Editor und der Unit-Suche. Sie meldet auch die Befehle der übrigen Teilwurzeln an, in der Reihenfolge, in der der
+/// Client sie sieht. Die Komposition reicht nur, was erst nach ihr entsteht oder nur sie kennt (Compilerläufe,
+/// Projektwahl, Absturzfälle, Protokoll), in den Diensten der Teile herein.</remarks>
+unit Shell.Composition.CommandArea;
 
 interface
 
@@ -55,15 +57,23 @@ type
     FEditorCommands: TShellEditorCommands;
     /// <summary>Daten des Fensters „Units suchen“ im Plugin (#777).</summary>
     FUnitSearch: TShellUnitSearch;
+    /// <summary>Liest den Text von AFileName wie der Kern.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Dateien der geladenen Projekte.</summary>
     function ProjectFiles: TArray<string>;
+    /// <summary>Namespaces des Projekts.</summary>
     function Namespaces: TArray<string>;
+    /// <summary>Ruft AVisit für jeden Arbeitsbereich auf.</summary>
     procedure VisitWorkspaces(const AVisit: TShellWorkspacesProc);
     /// <summary>Arbeitsbereich von AUri, mit '' alle.</summary>
     function CommandWorkspaces(const AUri: string): TArray<TCoreWorkspace>;
+    /// <summary>Dienste für die Statusberichte.</summary>
     function StatusServices: TShellStatusServices;
+    /// <summary>Dienste für die Befehle am Server.</summary>
     function ServerServices: TShellServerCommandServices;
+    /// <summary>Dienste für die Befehle am Editor.</summary>
     function EditorServices: TShellEditorCommandServices;
+    /// <summary>Dienste für die Unit-Suche.</summary>
     function UnitSearchServices: TShellUnitSearchServices;
     /// <summary>Eigenschaftsregeln anwenden in Formularen.</summary>
     procedure RegisterDfmPropertyRules;
@@ -80,10 +90,15 @@ type
       AEditing: TShellEditing; const AServices: TShellCommandAreaServices);
     /// <summary>Gibt Befehle am Editor, am Server, Status, Unit-Suche und zuletzt die Befehlsliste frei.</summary>
     destructor Destroy; override;
+    /// <summary>Befehle für workspace/executeCommand.</summary>
     property Commands: TLspCommands read FCommands;
+    /// <summary>Statusberichte.</summary>
     property StatusReports: TShellStatusReports read FStatusReports;
+    /// <summary>Befehle am Server.</summary>
     property ServerCommands: TShellServerCommands read FServerCommands;
+    /// <summary>Befehle am Editor.</summary>
     property EditorCommands: TShellEditorCommands read FEditorCommands;
+    /// <summary>Unit-Suche.</summary>
     property UnitSearch: TShellUnitSearch read FUnitSearch;
   end;
 

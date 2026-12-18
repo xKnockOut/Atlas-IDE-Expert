@@ -1,7 +1,9 @@
-﻿unit Shell.Composition.CompileSetup;
-
-// Baut den Compile-Host der Komposition: Editionen je Installation (#261), Fortschritt und den Auftrag zum
-// Projekt einer Datei.
+﻿/// <summary>Compile-Host der Komposition: Editionen je Installation, Fortschritt und Auftrag zum Projekt einer
+/// Datei.</summary>
+/// <remarks>
+/// Baut den Compile-Host der Komposition: Editionen je Installation (#261), Fortschritt und den Auftrag zum
+/// Projekt einer Datei.</remarks>
+unit Shell.Composition.CompileSetup;
 
 interface
 
@@ -30,6 +32,7 @@ type
   /// <summary>Legt den Compile-Host an.</summary>
   TShellCompileSetup = class
   public
+    /// <summary>Neuer Compile-Host mit den Diensten AServices.</summary>
     class function NewHost(const AServices: TShellCompileSetupServices): TShellCompileHost; static;
     /// <summary>Auftrag für das Projekt zu AFileName ('' = einziger Ordner); False ohne Projekt oder Installation
     /// (Grund in AError).</summary>

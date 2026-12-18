@@ -1,9 +1,10 @@
-﻿unit Shell.Monitor;
-
-// Host-Rolle Shell: Einstieg von AtlasMonitor.exe (#1901), eigenständig neben der IDE. Eine Instanz je Benutzer:
-// Ein zweiter Start zeigt das Fenster der ersten und endet. Sprache: --locale, sonst language aus settings.json,
-// sonst Windows. Mit --tray (Start mit Windows) und Symbol im Infobereich startet das Programm ohne Fenster.
-// Weder AtlasServer noch IDE starten AtlasMonitor; er findet die Server über ihre Statusdateien.
+﻿/// <summary>Einstieg von AtlasMonitor, eine Instanz je Benutzer.</summary>
+/// <remarks>
+/// Host-Rolle Shell: Einstieg von AtlasMonitor.exe (#1901), eigenständig neben der IDE. Eine Instanz je Benutzer:
+/// Ein zweiter Start zeigt das Fenster der ersten und endet. Sprache: --locale, sonst language aus settings.json,
+/// sonst Windows. Mit --tray (Start mit Windows) und Symbol im Infobereich startet das Programm ohne Fenster.
+/// Weder AtlasServer noch IDE starten AtlasMonitor; er findet die Server über ihre Statusdateien.</remarks>
+unit Shell.Monitor;
 
 interface
 

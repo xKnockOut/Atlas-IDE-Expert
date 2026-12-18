@@ -1,7 +1,9 @@
-﻿unit Shell.Composition.Stdio;
-
-// Protokoll und Transport für den stdio-Betrieb: Logger mit Debug-Senke, stderr, Auszug der Sitzung und --log,
-// Transport über stdin/stdout, mit --trace hinter einem Mitschnitt.
+﻿/// <summary>Protokoll und Transport für den stdio-Betrieb: Logger, Transport über stdin/stdout und
+/// Mitschnitt.</summary>
+/// <remarks>
+/// Protokoll und Transport für den stdio-Betrieb: Logger mit Debug-Senke, stderr, Auszug der Sitzung und --log,
+/// Transport über stdin/stdout, mit --trace hinter einem Mitschnitt.</remarks>
+unit Shell.Composition.Stdio;
 
 interface
 

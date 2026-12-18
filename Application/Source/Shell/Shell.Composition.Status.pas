@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.Status;
-
-// Internals-Rolle Shell: Status des Servers (#28, #1356), Fehlerbericht (#108), Diagnosepaket (#1356) und der Bericht
-// aller Index-Lücken für „Ganze Liste“ der Einrichtung (atlas.server.indexCoverage, #2993). Die
-// Komposition reicht Index, Dokumente, Arbeitsbereiche (unter ihrer Sperre), Protokoll, Mitschnitt und die
-// Zustände von Compiler, Prüflauf und Index-Warteschlange als Dienste herein.
+﻿/// <summary>Status des Servers, Fehlerbericht, Diagnosepaket und Bericht aller Index-Lücken.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Status des Servers (#28, #1356), Fehlerbericht (#108), Diagnosepaket (#1356) und der Bericht
+/// aller Index-Lücken für „Ganze Liste“ der Einrichtung (atlas.server.indexCoverage, #2993). Die
+/// Komposition reicht Index, Dokumente, Arbeitsbereiche (unter ihrer Sperre), Protokoll, Mitschnitt und die
+/// Zustände von Compiler, Prüflauf und Index-Warteschlange als Dienste herein.</remarks>
+unit Shell.Composition.Status;
 
 interface
 
@@ -27,17 +28,25 @@ type
     FUptime: TStopwatch;
     /// <summary>Lücken im Index für den Status (#2993), nach der Generation des Index gemerkt.</summary>
     FIndexGaps: TCoreIndexGapStatus;
+    /// <summary>Alle Arbeitsbereiche.</summary>
     function Workspaces: TArray<TCoreWorkspace>;
+    /// <summary>Ordner aller Arbeitsbereiche.</summary>
     function WorkspaceRoots: TArray<string>;
+    /// <summary>Letzte Zeilen des Logs; nil ohne.</summary>
     function RecentLines: TArray<string>;
     /// <summary>Protokoll der Sitzung, mit AAnonymize über den Anonymisierer, sonst im Klartext.</summary>
     function SessionLines(AAnonymize: Boolean): TArray<string>;
     /// <summary>Ersatz eines Namens oder Pfads im anonymen Status (Anonymisierer des Servers).</summary>
     function AnonymousMap: TLogMarkMap;
+    /// <summary>Stand des Servers für den Statusbericht.</summary>
     function CollectStatus: TServerStatus;
+    /// <summary>Ergänzt AStatus um Speicher, Caches und Warteschlangen.</summary>
     procedure CollectDiagnosticsStatus(var AStatus: TServerStatus);
+    /// <summary>Bericht über die Konfiguration der Arbeitsbereiche als JSON-Text.</summary>
     function ConfigurationReport: string;
+    /// <summary>Befehl Fehlerbericht.</summary>
     function BugReport(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Diagnosepaket.</summary>
     function DiagnosticPackage(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Namensräume aller Arbeitsbereiche für kurze Unit-Namen (#2993).</summary>
     function WorkspaceNamespaces: TArray<string>;
@@ -47,6 +56,7 @@ type
   public const
     cIndexCoverageCommand = 'atlas.server.indexCoverage';
   public
+    /// <summary>Status mit den Diensten AServices; die Laufzeit zählt ab hier.</summary>
     constructor Create(const AServices: TShellStatusServices);
     destructor Destroy; override;
     /// <summary>Fehlerbericht und Diagnosepaket, nebenläufig (#874).</summary>

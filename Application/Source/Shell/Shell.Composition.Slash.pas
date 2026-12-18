@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.Slash;
-
-// Internals-Rolle Shell: der Host der Schnellbefehle (#297). Legt TSlashHostAdapter an und beantwortet dessen
-// Fragen: Kopfvorlage (#56), Einstellungen slashCommands.* (#299, #304), Testunit für /test (#295),
-// Regeltreffer einer Zeile für /ignore, /fix und /explain (#297, #300). Die Komposition reicht Ordner,
-// Quelltext, Einstellungen, Prüfkontext und uses-Umfeld als Dienste herein.
+﻿/// <summary>Host der Schnellbefehle: legt den Adapter an und beantwortet seine Fragen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: der Host der Schnellbefehle (#297). Legt TSlashHostAdapter an und beantwortet dessen
+/// Fragen: Kopfvorlage (#56), Einstellungen slashCommands.* (#299, #304), Testunit für /test (#295),
+/// Regeltreffer einer Zeile für /ignore, /fix und /explain (#297, #300). Die Komposition reicht Ordner,
+/// Quelltext, Einstellungen, Prüfkontext und uses-Umfeld als Dienste herein.</remarks>
+unit Shell.Composition.Slash;
 
 interface
 
@@ -51,16 +52,22 @@ type
     FServices: TShellSlashServices;
     FHost: ISlashHost;
     FResourceStringWrite: TResourceStringWrite;
+    /// <summary>Kopfvorlage für neue Units zur Datei AUri; '' ohne Arbeitsbereich.</summary>
     function HeaderTemplateOf(const AUri: string): string;
+    /// <summary>Wert der Einstellung slashCommands.AName für die Datei AUri.</summary>
     function SettingOf(const AUri, AName: string): string;
+    /// <summary>Testunit zur Unit AUri mit Text AText in ATarget; False mit Grund.</summary>
     function TestUnitOf(const AUri, AText: string; out ATarget: TSlashTestUnit): Boolean;
+    /// <summary>Befunde in Zeile ALine der Datei AUri in AFindings; False ohne Regelkontext.</summary>
     function FindingsAt(const AUri, AText: string; ALine: Integer; out AFindings: TArray<TSlashFinding>): Boolean;
   public
+    /// <summary>Host der Schnellbefehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellSlashServices);
     destructor Destroy; override;
     /// <summary>Kennungen der Prüfregeln, die in Zeile ALine von AText treffen (/ignore, #297); False ohne
     /// Prüfregeln für die Datei.</summary>
     function RuleIdsAt(const AUri, AText: string; ALine: Integer; out AIds: TArray<string>): Boolean;
+    /// <summary>Host der Schnellbefehle für Editing.</summary>
     property Host: ISlashHost read FHost;
     /// <summary>Schreibt einen resourcestring in eine andere Unit (#473); über den Host.</summary>
     property ResourceStringWrite: TResourceStringWrite read FResourceStringWrite;

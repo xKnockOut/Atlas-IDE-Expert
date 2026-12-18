@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.Sources;
-
-// Internals-Rolle Shell: Datenquellen der Übersichten und Analysen aus den Arbeitsbereichen. Metriken (#66),
-// Architektur (#1118), Hotspots (#1354), Code-Abfragen (#1351), Unit-Beziehungen (#593), Weg zwischen Symbolen
-// (#1117), Begründungen (#1123) und die Grenzwerte der Code Lens. Die Teile bekommen die Quellen als
-// Funktionen; der Umfang Projekt oder Projektgruppe (#648) entscheidet sich hier.
+﻿/// <summary>Datenquellen der Übersichten und Analysen aus den Arbeitsbereichen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Datenquellen der Übersichten und Analysen aus den Arbeitsbereichen. Metriken (#66),
+/// Architektur (#1118), Hotspots (#1354), Code-Abfragen (#1351), Unit-Beziehungen (#593), Weg zwischen Symbolen
+/// (#1117), Begründungen (#1123) und die Grenzwerte der Code Lens. Die Teile bekommen die Quellen als
+/// Funktionen; der Umfang Projekt oder Projektgruppe (#648) entscheidet sich hier.</remarks>
+unit Shell.Composition.Sources;
 
 interface
 
@@ -74,6 +75,7 @@ type
     /// <summary>Arbeitsbereich der Abfragen: aktiv in der IDE, sonst ausgewählt, sonst der erste. Aufrufer hält
     /// die Sperre.</summary>
     function QueryWorkspace: TCoreWorkspace;
+    /// <summary>Einstellungen und Wurzel für Code-Abfragen über AFileName; False ohne Arbeitsbereich.</summary>
     function QuerySettingsFor(const AFileName: string; out ASettings: TServerSettings; out ARoot: string): Boolean;
     /// <summary>Hotspots: Umfang wie die Architekturübersicht mit architecture.scope.</summary>
     function HotspotSourceFor(const AFileName: string; out ARequest: THotspotRequest; out ASettings: TServerSettings;
@@ -81,6 +83,8 @@ type
     /// <summary>Wurzel und Namensräume des Projekts der Datei, ohne Ausschlüsse der Architektur, damit „Wird
     /// verwendet von“ vollständig bleibt.</summary>
     function UnitRelationsOptionsFor(const AFileName: string): TUsesGraphOptions;
+    /// <summary>Einstellungen und Namespaces für den Weg zwischen Symbolen in AFileName; False ohne
+    /// Arbeitsbereich.</summary>
     function SymbolPathSourceFor(const AFileName: string; out ASettings: TServerSettings;
       out ANamespaces: TArray<string>): Boolean;
     /// <summary>hints.rationale, Marken, TODO-Marken und ADR-Ordner des Arbeitsbereichs.</summary>
@@ -88,15 +92,25 @@ type
     /// <summary>Grenzwerte der Metriken und ob die Code Lens sie zeigt.</summary>
     function CodeLensMetricsFor(const AUri: string; out ALimits: TMetricLimits): Boolean;
   public
+    /// <summary>Quellen mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellSourcesServices);
+    /// <summary>Quelle der Metriken als Funktion.</summary>
     function MetricsSource: TLspMetricsSourceFunc;
+    /// <summary>Quelle der Architektur als Funktion.</summary>
     function ArchitectureSource: TLspArchitectureSourceFunc;
+    /// <summary>Quelle der Code-Abfragen als Funktion.</summary>
     function QuerySource: TQuerySourceFunc;
+    /// <summary>Einstellungen der Code-Abfragen als Funktion.</summary>
     function QuerySettings: TQueryRequestSettingsFunc;
+    /// <summary>Quelle der Hotspots als Funktion.</summary>
     function HotspotSource: TLspHotspotSourceFunc;
+    /// <summary>Optionen der Unit-Beziehungen als Funktion.</summary>
     function UnitRelationsOptions: TLspUnitRelationsOptionsFunc;
+    /// <summary>Quelle für den Weg zwischen Symbolen als Funktion.</summary>
     function SymbolPathSource: TLspSymbolPathSourceFunc;
+    /// <summary>Optionen der Begründungen im Hover als Funktion.</summary>
     function RationaleOptions: THoverRationaleProvider;
+    /// <summary>Metriken der Code-Linsen als Funktion.</summary>
     function CodeLensMetrics: TCodeLensMetricsFunc;
   end;
 

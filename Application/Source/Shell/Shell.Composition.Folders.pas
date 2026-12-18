@@ -1,14 +1,15 @@
-﻿unit Shell.Composition.Folders;
-
-// Internals-Rolle Shell: Arbeitsbereiche anlegen und entfernen. Ein gemeldeter Ordner, eine .dproj oder eine
-// .groupproj wird zu einem Arbeitsbereich je Projekt (#648); Ordner ohne Meldung leitet es aus geöffneten Dateien ab
-// (#175). Beim Entfernen verlassen die Units der Projekte den Index, sofern kein anderes sie enthält. Units, die
-// eine Anfrage braucht, lädt es aus den Suchpfaden nach.
-//
-// Projektgruppe: Das erste Projekt lädt sofort, die übrigen je eins über RunLater hinter den schon eingegangenen
-// Nachrichten des Clients. Jedes Laden (atlas.json, .dproj, Dateilisten, Cache) braucht rund eine halbe Sekunde in
-// der Nachrichtenschleife; alle am Stück hielten bei 23 Projekten 13 s lang jede Anfrage an, auch documentSymbol und
-// linkedEditingRange, die den Index gar nicht brauchen (Zeitüberschreitung im Diagnoselog).
+﻿/// <summary>Arbeitsbereiche anlegen und entfernen: je gemeldetem Ordner, .dproj oder .groupproj.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Arbeitsbereiche anlegen und entfernen. Ein gemeldeter Ordner, eine .dproj oder eine
+/// .groupproj wird zu einem Arbeitsbereich je Projekt (#648); Ordner ohne Meldung leitet es aus geöffneten Dateien ab
+/// (#175). Beim Entfernen verlassen die Units der Projekte den Index, sofern kein anderes sie enthält. Units, die
+/// eine Anfrage braucht, lädt es aus den Suchpfaden nach.
+///
+/// Projektgruppe: Das erste Projekt lädt sofort, die übrigen je eins über RunLater hinter den schon eingegangenen
+/// Nachrichten des Clients. Jedes Laden (atlas.json, .dproj, Dateilisten, Cache) braucht rund eine halbe Sekunde in
+/// der Nachrichtenschleife; alle am Stück hielten bei 23 Projekten 13 s lang jede Anfrage an, auch documentSymbol und
+/// linkedEditingRange, die den Index gar nicht brauchen (Zeitüberschreitung im Diagnoselog).</remarks>
+unit Shell.Composition.Folders;
 
 interface
 
@@ -59,6 +60,7 @@ type
   private
     FItems: TArray<TShellPendingProject>;
   public
+    /// <summary>Merkt das Projekt AProject vor.</summary>
     procedure Add(const AProject: TShellPendingProject);
     /// <summary>Nimmt das nächste Projekt heraus; False, wenn keins wartet.</summary>
     function TakeNext(out AProject: TShellPendingProject): Boolean;
@@ -69,7 +71,9 @@ type
     /// <summary>Liegt AFileName im Ordner eines wartenden Projekts oder darunter? Dann bekommt die Datei ihren
     /// Arbeitsbereich mit dem Projekt, nicht einen abgeleiteten.</summary>
     function Covers(const AFileName: string): Boolean;
+    /// <summary>Zahl der vorgemerkten Projekte.</summary>
     function Count: Integer;
+    /// <summary>Leert die Liste.</summary>
     procedure Clear;
   end;
 
@@ -121,17 +125,24 @@ type
     /// <summary>Projekte zu einem Eintrag: die .dproj, die Projekte der .groupproj bzw. der einzigen im Ordner.
     /// </summary>
     function ProjectsOf(const AFolder: TWorkspaceFolder): TArray<string>;
+    /// <summary>Legt den Arbeitsbereich für AProjectFile unter ARoot an, wenn es ihn noch nicht gibt; ADeferred lädt
+    /// später.</summary>
     procedure AddProject(const ARoot, AName, AProjectFile, AOrigin: string; ADeferred: Boolean);
+    /// <summary>Neuer Arbeitsbereich mit Namen AName, Projekt AProjectFile und Herkunft AOrigin.</summary>
     function NewWorkspace(const ARoot, AName, AProjectFile, AOrigin: string; ADeferred: Boolean): TCoreWorkspace;
+    /// <summary>Verdrahtet die Ereignisse des Arbeitsbereichs AWorkspace.</summary>
     procedure WireEvents(AWorkspace: TCoreWorkspace);
+    /// <summary>Verbirgt ANames im Log.</summary>
     procedure AddLogNames(const ANames: TArray<string>);
     /// <summary>Units der entfernten Projekte verlassen den Index, sofern kein verbleibendes sie enthält.</summary>
     procedure RemoveOwnedUnits(const ARemoved, ARemaining: TArray<TCoreWorkspace>);
     /// <summary>Meldungen in atlas.json: gespeicherte Abfragen (#1351) und, mit fertigem Index,
     /// Eigenschaftsregeln mit unbekannter Klasse oder Property (#309).</summary>
     function ConfigurationExtraIssues(const ASettings: TServerSettings): TArray<TConfigurationIssue>;
+    /// <summary>Text von AFileName als UTF-8-Bytes.</summary>
     function ReadSourceBytes(const AFileName: string; out AData: TBytes): Boolean;
   public
+    /// <summary>Ordner mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellFoldersServices);
     destructor Destroy; override;
     /// <summary>Arbeitsbereiche zu einem gemeldeten Eintrag; Projektgruppe (#648): das erste Projekt ist aktiv,
@@ -143,6 +154,7 @@ type
     procedure Derive(const AFileName: string);
     /// <summary>Lädt AUnitName über die Suchpfade eines Arbeitsbereichs; Anfrage-Threads.</summary>
     function EnsureUnit(const AUnitName: string): Boolean;
+    /// <summary>EnsureUnit als Funktion.</summary>
     function EnsureUnitFunc: TEnsureUnitFunc;
     /// <summary>Reihenfolge der Indexaufbauten aller Projekte (#648).</summary>
     property Scheduler: TIndexScheduler read FScheduler;

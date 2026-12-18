@@ -1,10 +1,11 @@
-﻿unit Shell.Composition.FileOptions;
-
-// Internals-Rolle Shell: Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings. Delphi-
-// Version (#47) und Sprachstand (#1126), Schnellbefehle (#293), Doku-Kommentare (#88), Formatstil mit
-// .editorconfig (#43), Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890), Einfügen als Delphi-Typen
-// (#2558) und Präfixe neuer Namen der Namensregel. Hinter then/else/do ohne Beispiele in der Datei gilt der Stil
-// des Projekts (#3317).
+﻿/// <summary>Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Vorgaben je Datei für Editor, Vervollständigung, Code-Aktionen und Refactorings. Delphi-
+/// Version (#47) und Sprachstand (#1126), Schnellbefehle (#293), Doku-Kommentare (#88), Formatstil mit
+/// .editorconfig (#43), Einrückung beim Tippen (#1827), gelernte Vorschläge (#1890), Einfügen als Delphi-Typen
+/// (#2558) und Präfixe neuer Namen der Namensregel. Hinter then/else/do ohne Beispiele in der Datei gilt der Stil
+/// des Projekts (#3317).</remarks>
+unit Shell.Composition.FileOptions;
 
 interface
 
@@ -38,6 +39,7 @@ type
     /// Projekt.</summary>
     function ProjectThenDoFor(const AUri: string; AIndentSize: Integer): TThenDoStyleFunc;
   public
+    /// <summary>Vorgaben aus den Arbeitsbereichen AWorkspaces und den Einstellungen ASettings.</summary>
     constructor Create(AWorkspaces: TShellWorkspaceRegistry; ASettings: TShellSettings);
     destructor Destroy; override;
     /// <summary>Tatsächlich gewählte Installation (#47), sonst die konfigurierte Version; '' ohne Arbeitsbereich.
@@ -54,6 +56,7 @@ type
     function SlashCommands: TSlashCommandsProvider;
     /// <summary>"completeBlocks.docComment" (#88).</summary>
     function DocCommentsFor(const AUri: string): Boolean;
+    /// <summary>Formatierstil für die Datei AUri.</summary>
     function FormatStyleFor(const AUri: string): TFormatStyle;
     /// <summary>Formatstil mit .editorconfig, ohne Editor-Optionen (#43); für Schnellbefehle und try/finally.
     /// </summary>

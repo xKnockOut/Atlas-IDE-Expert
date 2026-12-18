@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.FileChanges;
-
-// Internals-Rolle Shell: Dateiänderungen. Meldungen des Clients und des eigenen Beobachters (workspace/
-// didChangeWatchedFiles) ordnet es ein: Einstellungsdateien lesen neu, Projektdateien laden ihren Ordner neu,
-// Quelltexte aktualisieren den Index (#500, #264). Ungespeicherte Stände gehen nach der Tipp-Pause in den Index
-// (#492), geänderte uses prüfen offene Units neu (#896).
+﻿/// <summary>Dateiänderungen von Client und eigenem Beobachter: Einstellungen, Projekte und Index nachziehen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Dateiänderungen. Meldungen des Clients und des eigenen Beobachters (workspace/
+/// didChangeWatchedFiles) ordnet es ein: Einstellungsdateien lesen neu, Projektdateien laden ihren Ordner neu,
+/// Quelltexte aktualisieren den Index (#500, #264). Ungespeicherte Stände gehen nach der Tipp-Pause in den Index
+/// (#492), geänderte uses prüfen offene Units neu (#896).</remarks>
+unit Shell.Composition.FileChanges;
 
 interface
 
@@ -49,6 +50,7 @@ type
     FUsesChanges: TLspUsesChanges;
     /// <summary>Nach der Tipp-Pause: ungespeicherten Stand in alle Ordner, die die Datei kennen.</summary>
     procedure ApplyTypedText(const AFileName, AText: string);
+    /// <summary>Schreibt einen Fehler beim Auffrischen des Index nach der Tipp-Pause ins Log.</summary>
     procedure RefreshFailed(E: Exception);
     /// <summary>Ordnet eine Änderung ein: Einstellungen, Projektdatei (AReload) oder Quelltext (ASources).
     /// </summary>
@@ -59,6 +61,7 @@ type
     /// <summary>Geänderte Quelltexte in den Index und in die Projektprüfung.</summary>
     procedure ApplySources(const ASources: TArray<TFileChange>);
   public
+    /// <summary>Dateiänderungen mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellFileChangesServices);
     destructor Destroy; override;
     /// <summary>Meldet didChangeWatchedFiles am Dispatcher an.</summary>

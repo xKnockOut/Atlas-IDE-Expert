@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.CodeActions;
-
-// Internals-Rolle Shell: Code-Aktionen (#122, #182, #621), Dokumentlinks auf Include-Dateien und Farben im
-// Editor. uses nach Herkunft gliedern (#2794): Die Gruppe einer Unit folgt aus ihrer Datei im Index und deren
-// Fundort, den die Komposition kennt (UnitFileOf). Die Komposition reicht Dokumente, Index, Prüfkontext, Einstellungen je Datei und die Lage des
-// Arbeitsbereichs als Dienste herein; die Code-Aktionen entstehen hier.
+﻿/// <summary>Code-Aktionen, Dokumentlinks auf Include-Dateien und Farben im Editor.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Code-Aktionen (#122, #182, #621), Dokumentlinks auf Include-Dateien und Farben im
+/// Editor. uses nach Herkunft gliedern (#2794): Die Gruppe einer Unit folgt aus ihrer Datei im Index und deren
+/// Fundort, den die Komposition kennt (UnitFileOf). Die Komposition reicht Dokumente, Index, Prüfkontext, Einstellungen
+/// je Datei und die Lage des
+/// Arbeitsbereichs als Dienste herein; die Code-Aktionen entstehen hier.</remarks>
+unit Shell.Composition.CodeActions;
 
 interface
 
@@ -77,16 +79,25 @@ type
     FUnitSummary: TLspUnitSummary;
     FDocumentLinks: TDocumentLinksProtocol;
     FColors: TLspColors;
+    /// <summary>Umgebung der Klassenaktionen für die Datei AUri.</summary>
     function ClassEnvironmentOf(const AUri: string): TEditingClassEnvironment;
+    /// <summary>Einstellungen der Quelltextaktionen.</summary>
     function SourceActionSettings: TEditingCodeActionSettings;
+    /// <summary>Reihenfolge der Klassenmitglieder für die Datei AUri.</summary>
     function MemberOrderOf(const AUri: string): TMemberOrderSettings;
+    /// <summary>Sortierung und Gliederung der uses-Liste für die Datei AUri.</summary>
     function UsesOrderOf(const AUri: string): TUsesRewrite;
+    /// <summary>Gruppe einer Unit nach ihrer Herkunft für die Datei AUri; ohne Index nach dem Namen.</summary>
     function GroupOf(const AUri: string): TUsesGroupFunc;
+    /// <summary>Include-Pfade für die Datei AUri.</summary>
     function IncludePathsOf(const AUri: string): TArray<string>;
+    /// <summary>Namen der Module und Klassen der Formulardatei zur Unit AUri.</summary>
     procedure FormNamesOf(const AUri: string; out AModules, AClasses: TArray<string>);
   public
+    /// <summary>Code-Aktionen mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellCodeActionServices);
     destructor Destroy; override;
+    /// <summary>Meldet Code-Aktionen, Dokumentlinks und Farben bei ADispatcher an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Befehl atlas.server.unitSummary (#2571); liest nur, läuft nebenläufig.</summary>
     procedure RegisterCommands(ACommands: TLspCommands);

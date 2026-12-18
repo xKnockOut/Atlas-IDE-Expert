@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.AnalysisArea;
-
-// Teilwurzel Analyse der Komposition: Analysen (Signaturhilfe, Hierarchien, Auswirkungen, Metriken …), Übersichten
-// (Architektur, Code-Abfragen, Hotspots …), Baselines und betroffene Tests. Sie bekommt den Kern und die wenigen
-// Dienste, die nur die Komposition kennt.
+﻿/// <summary>Teilwurzel Analyse der Komposition: Analysen, Übersichten, Baselines und betroffene Tests.</summary>
+/// <remarks>
+/// Teilwurzel Analyse der Komposition: Analysen (Signaturhilfe, Hierarchien, Auswirkungen, Metriken …), Übersichten
+/// (Architektur, Code-Abfragen, Hotspots …), Baselines und betroffene Tests. Sie bekommt den Kern und die wenigen
+/// Dienste, die nur die Komposition kennt.</remarks>
+unit Shell.Composition.AnalysisArea;
 
 interface
 
@@ -56,17 +57,25 @@ type
     FBaselines: TShellBaselines;
     FDocServer: TShellDocServer;
     FDocTree: TShellDocTree;
+    /// <summary>Liest den Text von AFileName wie der Kern (offener Puffer oder Datei).</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Dateien der geladenen Projekte.</summary>
     function ProjectFiles: TArray<string>;
+    /// <summary>Namespaces des Projekts.</summary>
     function Namespaces: TArray<string>;
+    /// <summary>Dienste für die Analysen.</summary>
     function AnalysisServices: TShellAnalysisServices;
+    /// <summary>Dienste für die Übersichten.</summary>
     function OverviewServices: TShellOverviewServices;
+    /// <summary>Dienste für die Suchbefehle.</summary>
     function SearchServices: TShellSearchServices;
     /// <summary>navigation.meaningSynonyms der Einstellungen zu AUri (#2294).</summary>
     function MeaningSynonyms(AUri: string): TArray<string>;
     /// <summary>deployment.required der Einstellungen zu AProjectFile (#2659) als JSON-Objekt-Text.</summary>
     function RequiredFiles(const AProjectFile: string): string;
+    /// <summary>Dienste für die Baselines.</summary>
     function BaselineServices: TShellBaselineServices;
+    /// <summary>Dienste für die betroffenen Tests.</summary>
     function AffectedTestsServices: TShellAffectedTestsServices;
   public
     /// <summary>Legt die drei Teile an und meldet sie an AServices.Dispatcher an; ACore muss bestehen.</summary>
@@ -77,9 +86,13 @@ type
     /// <summary>Optionen der Auswirkungsanalyse: Tiefe und Verweise aus den Einstellungen, vier Fünftel des
     /// Zeitlimits, Testunits aus dem Testprogramm.</summary>
     function ImpactOptionsFor(const AUri: string): TImpactOptions;
+    /// <summary>Analysen am Quelltext.</summary>
     property Analysis: TShellAnalysis read FAnalysis;
+    /// <summary>Übersichten wie Architektur, Code-Abfragen und Hotspots.</summary>
     property Overviews: TShellOverviews read FOverviews;
+    /// <summary>Suchbefehle.</summary>
     property Search: TShellSearchCommands read FSearch;
+    /// <summary>Baselines, Sammelkorrektur und Probeläufe der Regeln.</summary>
     property Baselines: TShellBaselines read FBaselines;
   end;
 

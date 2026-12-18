@@ -1,7 +1,9 @@
-﻿unit Shell.Composition.Core;
-
-// Kern der Komposition: Arbeitsbereiche, Einstellungen, atlas.json, Ordner, Regelkontext, Quellen, Direktiven und
-// Vorgaben je Datei. Die Bereiche der Komposition bekommen den Kern statt einzelner Felder.
+﻿/// <summary>Kern der Komposition: Arbeitsbereiche, Einstellungen, Ordner, Regelkontext, Quellen und
+/// Direktiven.</summary>
+/// <remarks>
+/// Kern der Komposition: Arbeitsbereiche, Einstellungen, atlas.json, Ordner, Regelkontext, Quellen, Direktiven und
+/// Vorgaben je Datei. Die Bereiche der Komposition bekommen den Kern statt einzelner Felder.</remarks>
+unit Shell.Composition.Core;
 
 interface
 
@@ -70,16 +72,22 @@ type
     FSources: TShellSources;
     FDirectives: TShellDirectives;
     FFileOptions: TShellFileOptions;
+    /// <summary>Dienste für die Liste der Arbeitsbereiche.</summary>
     function RegistryServices: TShellWorkspaceRegistryServices;
+    /// <summary>Dienste für die Einstellungsdateien.</summary>
     function ConfigurationServices: TShellConfigurationServices;
+    /// <summary>Dienste für die Ordner.</summary>
     function FoldersServices: TShellFoldersServices;
+    /// <summary>Dienste für den Regelkontext.</summary>
     function RuleContextServices: TShellRuleContextServices;
+    /// <summary>Dienste für die Quellen.</summary>
     function SourcesServices: TShellSourcesServices;
     /// <summary>Noch nicht gesehene Projektdateien von AWorkspace, mit excludeTests ohne Testunits.</summary>
     function FilesOf(AWorkspace: TCoreWorkspace; ASeen: TDictionary<string, Boolean>): TArray<string>;
     /// <summary>Hat die Unit laut Index ein Test-Framework im uses?</summary>
     function IsIndexedTestUnit(const AFileName: string): Boolean;
   public
+    /// <summary>Kern mit den Diensten AServices; legt alle Teile an.</summary>
     constructor Create(const AServices: TShellCoreServices);
     /// <summary>Gibt Vorgaben, Regelkontext, Einstellungen, Arbeitsbereiche, Ordner und atlas.json frei; vorher
     /// FreeWorkspaces.</summary>
@@ -99,13 +107,21 @@ type
     function ProjectFiles: TArray<string>;
     /// <summary>Dateien der Projektprüfung: ProjectFiles ohne Testunits, wenn excludeTests gilt.</summary>
     function CheckFiles: TArray<string>;
+    /// <summary>Liste der Arbeitsbereiche.</summary>
     property Workspaces: TShellWorkspaceRegistry read FWorkspaces;
+    /// <summary>Einstellungen je Datei und Arbeitsbereich.</summary>
     property Settings: TShellSettings read FSettings;
+    /// <summary>Einstellungsdateien.</summary>
     property Configuration: TShellConfiguration read FConfiguration;
+    /// <summary>Ordner und Projekte der Arbeitsbereiche.</summary>
     property Folders: TShellFolders read FFolders;
+    /// <summary>Kontext der Prüfregeln.</summary>
     property RuleContext: TShellRuleContext read FRuleContext;
+    /// <summary>Quellen für Prüfung, Metriken und Abfragen.</summary>
     property Sources: TShellSources read FSources;
+    /// <summary>Direktiven je Datei.</summary>
     property Directives: TShellDirectives read FDirectives;
+    /// <summary>Vorgaben je Datei.</summary>
     property FileOptions: TShellFileOptions read FFileOptions;
   end;
 

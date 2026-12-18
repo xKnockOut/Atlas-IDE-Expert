@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Directives;
-
-// Internals-Rolle Shell: Direktiven je Datei aus dem Projekt ihres Arbeitsbereichs. Bedingte Symbole für das
-// Abblenden inaktiver Zweige (#615, #845), Include-Pfade (#264), Kontext für Hover und Vervollständigung in
-// Direktiven (#102), Herkunft der Compilerschalter und Plattform und Konfiguration des Builds.
+﻿/// <summary>Direktiven je Datei aus dem Projekt ihres Arbeitsbereichs: Symbole, Include-Pfade und Kontexte.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Direktiven je Datei aus dem Projekt ihres Arbeitsbereichs. Bedingte Symbole für das
+/// Abblenden inaktiver Zweige (#615, #845), Include-Pfade (#264), Kontext für Hover und Vervollständigung in
+/// Direktiven (#102), Herkunft der Compilerschalter und Plattform und Konfiguration des Builds.</remarks>
+unit Shell.Composition.Directives;
 
 interface
 
@@ -26,22 +27,30 @@ type
     /// <summary>Bedingte Symbole des Projekts der Datei; ohne Zuordnung die des ersten (aktiven) Projekts.
     /// </summary>
     function DefinesFor(const AUri: string; out ADefines: TArray<string>): Boolean;
+    /// <summary>Bedingte Symbole der Datei AFileName; nil ohne Projekt.</summary>
     function DefinesOfFile(const AFileName: string): TArray<string>;
     /// <summary>Include-Pfade des Projekts; ohne Projekt sucht der Resolver im Ordner der Datei.</summary>
     function IncludeResolverFor(const AUri: string): TIncludeResolver;
     /// <summary>Include-Pfade, Projekt und Erfolg des Projekts zur Datei unter der Sperre.</summary>
     function ProjectOf(const AFileName: string; out AIncludePaths: TArray<string>; out AProject: TProjectInfo): Boolean;
+    /// <summary>Kontext der bedingten Kompilierung für die Datei AUri.</summary>
     function ConditionalContextFor(const AUri: string): TConditionalContext;
+    /// <summary>Kontext der Compilerschalter für die Datei AUri mit ihrer Herkunft.</summary>
     function CompilerSwitchContextFor(const AUri: string): TCompilerSwitchContext;
+    /// <summary>Plattform und Konfiguration des Projekts der Datei AUri; False ohne Projekt.</summary>
     function BuildTargetFor(const AUri: string; out APlatform, AConfig: string): Boolean;
   public
+    /// <summary>Direktiven aus den Arbeitsbereichen AWorkspaces und den Einstellungen ASettings.</summary>
     constructor Create(AWorkspaces: TShellWorkspaceRegistry; ASettings: TShellSettings);
     /// <summary>Symbole für Abblenden, Code-Aktionen und Baselines.</summary>
     function Defines: TDefinesProvider;
+    /// <summary>Symbole je Datei für den Syntaxbaum.</summary>
     function TreeDefines: TTreeDefinesProvider;
+    /// <summary>Include-Dateien je Datei für den Syntaxbaum.</summary>
     function TreeIncludes: TTreeIncludeProvider;
     /// <summary>Symbole einer Datei auf der Platte für die uses-Suche.</summary>
     function UsesDefines: TUsesDefinesFunc;
+    /// <summary>Auflöser der Include-Dateien für die Datei AUri.</summary>
     function IncludeResolver(const AUri: string): TIncludeResolver;
     /// <summary>Hover und Vervollständigung in Direktiven (#102): Symbole mit Herkunft aus der .dproj,
     /// Compiler-Vorgaben, Include-Pfade und der Schalter "directives".</summary>

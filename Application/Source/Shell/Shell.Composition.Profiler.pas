@@ -1,10 +1,11 @@
-﻿unit Shell.Composition.Profiler;
-
-// Internals-Rolle Shell: Befehle des Stichproben-Profilers (#2057) atlas.server.profilerStart, …Status und …Stop.
-// Gemessen wird im Server, weil er unter Windows ein 64-Bit-Prozess ist (Prober aus Platform.Server); die Läufe liegen
-// im Cache unter profiles, wo auch get_profile sie liest. Logik in Lsp.Profiler. Den gemessenen Prozess
-// meldet der Teil an die Statusdatei (AtlasMonitor warnt dann vor dem Beenden); StopRun hält den Lauf beim Ende des
-// Servers an.
+﻿/// <summary>Befehle des Stichproben-Profilers: Start, Status und Stopp.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Befehle des Stichproben-Profilers (#2057) atlas.server.profilerStart, …Status und …Stop.
+/// Gemessen wird im Server, weil er unter Windows ein 64-Bit-Prozess ist (Prober aus Platform.Server); die Läufe liegen
+/// im Cache unter profiles, wo auch get_profile sie liest. Logik in Lsp.Profiler. Den gemessenen Prozess
+/// meldet der Teil an die Statusdatei (AtlasMonitor warnt dann vor dem Beenden); StopRun hält den Lauf beim Ende des
+/// Servers an.</remarks>
+unit Shell.Composition.Profiler;
 
 interface
 
@@ -20,6 +21,7 @@ type
   private
     FProfiler: TLspProfiler;
   public
+    /// <summary>Profiler-Befehle mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellRefactoringServices);
     destructor Destroy; override;
     procedure Register(ACommands: TLspCommands); override;

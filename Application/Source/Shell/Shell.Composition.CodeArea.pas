@@ -1,8 +1,10 @@
-﻿unit Shell.Composition.CodeArea;
-
-// Teilwurzel Code der Komposition: Navigation, Refactorings, Vervollständigung, Code-Aktionen und Testunits. Sie
-// bekommt den Kern, den Editor und die wenigen Dienste, die nur die Komposition kennt (Compilermeldungen,
-// Projektkontext der IDE, Schnellbefehle, Meldungen an den Client).
+﻿/// <summary>Teilwurzel Code der Komposition: Navigation, Refactorings, Vervollständigung, Code-Aktionen und
+/// Testunits.</summary>
+/// <remarks>
+/// Teilwurzel Code der Komposition: Navigation, Refactorings, Vervollständigung, Code-Aktionen und Testunits. Sie
+/// bekommt den Kern, den Editor und die wenigen Dienste, die nur die Komposition kennt (Compilermeldungen,
+/// Projektkontext der IDE, Schnellbefehle, Meldungen an den Client).</remarks>
+unit Shell.Composition.CodeArea;
 
 interface
 
@@ -76,18 +78,29 @@ type
     FCompletion: TShellCompletion;
     /// <summary>Code-Aktionen, Dokumentlinks und Farben.</summary>
     FCodeActions: TShellCodeActions;
+    /// <summary>Liest den Text von AFileName wie der Kern.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Fallenkatalog des Projekts von AFileName.</summary>
     function TrapCatalogOf(const AFileName: string): TProjectTrapCatalog;
+    /// <summary>Dateien der geladenen Projekte.</summary>
     function ProjectFiles: TArray<string>;
+    /// <summary>Namespaces des Projekts.</summary>
     function Namespaces: TArray<string>;
+    /// <summary>Arbeitsbereich zur Datei AFileName.</summary>
     function PickWorkspace(const AFileName: string): TCoreWorkspace;
+    /// <summary>Kontext der Refactorings für die Datei AUri.</summary>
     function RefactoringContextFor(const AUri: string): TRefactoringContext;
+    /// <summary>Dienste für die Testunits.</summary>
     function TestUnitServices: TShellTestUnitServices;
+    /// <summary>Dienste für die Navigation.</summary>
     function NavigationServices: TShellNavigationServices;
+    /// <summary>Dienste für die Refactorings.</summary>
     function RefactoringServices: TShellRefactoringServices;
     /// <summary>Fallenkatalog des Projekts zu einer Datei (#2618, compiler.trapCatalog).</summary>
     function TrapCatalogFunc: TLspTrapCatalogFunc;
+    /// <summary>Dienste für die Vervollständigung.</summary>
     function CompletionServices: TShellCompletionServices;
+    /// <summary>Dienste für die Code-Aktionen.</summary>
     function CodeActionServices: TShellCodeActionServices;
     /// <summary>Präfix der Namensvorschläge (#452): Vorgabe der Projektdatei .atlas, sonst die Zählung im
     /// Index.</summary>
@@ -112,10 +125,15 @@ type
     destructor Destroy; override;
     /// <summary>uses-Kontext von AUri aus den Code-Aktionen.</summary>
     function UsesContextFor(const AUri: string; out AContext: TUsesContext): Boolean;
+    /// <summary>Testunits.</summary>
     property TestUnits: TShellTestUnits read FTestUnits;
+    /// <summary>Navigation.</summary>
     property Navigation: TShellNavigation read FNavigation;
+    /// <summary>Refactorings.</summary>
     property Refactorings: TShellRefactorings read FRefactorings;
+    /// <summary>Vervollständigung.</summary>
     property Completion: TShellCompletion read FCompletion;
+    /// <summary>Code-Aktionen.</summary>
     property CodeActions: TShellCodeActions read FCodeActions;
   end;
 

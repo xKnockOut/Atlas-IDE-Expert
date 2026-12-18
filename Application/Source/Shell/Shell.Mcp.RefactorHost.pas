@@ -1,9 +1,10 @@
-﻿unit Shell.Mcp.RefactorHost;
-
-// Host-Rolle Shell: MCP-Modus (--mcp, #48), Quelle des Werkzeugs refactor (#2150). Legt dieselben Code-Aktionen
-// (TLspCodeActions) und Refactorings des Servers (TShellRefactorings samt ihrer Befehle) wie die Komposition an,
-// aber über den Diensten des MCP-Laufs und mit eigenem Dokumentspeicher: Run öffnet die Datei für einen Aufruf
-// und schließt sie danach wieder. Regelkorrekturen bleiben bei apply_code_action (ohne Regelkontext).
+﻿/// <summary>MCP-Modus: Quelle des Werkzeugs refactor mit den Code-Aktionen und Refactorings des Servers.</summary>
+/// <remarks>
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48), Quelle des Werkzeugs refactor (#2150). Legt dieselben Code-Aktionen
+/// (TLspCodeActions) und Refactorings des Servers (TShellRefactorings samt ihrer Befehle) wie die Komposition an,
+/// aber über den Diensten des MCP-Laufs und mit eigenem Dokumentspeicher: Run öffnet die Datei für einen Aufruf
+/// und schließt sie danach wieder. Regelkorrekturen bleiben bei apply_code_action (ohne Regelkontext).</remarks>
+unit Shell.Mcp.RefactorHost;
 
 interface
 
@@ -57,17 +58,26 @@ type
     FCommands: TLspCommands;
     FRefactorings: TShellRefactorings;
     FCodeActions: TLspCodeActions;
+    /// <summary>Text von AFileName; offenes Dokument vor der Platte.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Einstellungen für die Datei AUri.</summary>
     function Settings(const AUri: string): TServerSettings;
     function Refactoring(const AUri: string): TRefactoringSettings;
+    /// <summary>Sprachstand für die Datei AUri.</summary>
     function LanguageLevel(const AUri: string): string;
+    /// <summary>Dienste für die Refactorings.</summary>
     function RefactoringServices: TShellRefactoringServices;
+    /// <summary>Einstellungen der Quelltextaktionen.</summary>
     function SourceActionSettings: TEditingCodeActionSettings;
+    /// <summary>Setzt die Rückfragen der Code-Aktionen.</summary>
     procedure ConfigureCodeActions;
+    /// <summary>Quelle für das Werkzeug refactor.</summary>
     function Source: TMcpRefactorSource;
   public
+    /// <summary>Quelle mit den Diensten AServices und eigenem Dokumentspeicher.</summary>
     constructor Create(const AServices: TMcpRefactorHostServices);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Run(AEdit: TMcpEditTools; const ARequest: TMcpRefactorRequest): string;
   end;
 

@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Refactorings.Fixes;
-
-// Internals-Rolle Shell: Korrekturen als Code-Aktion: zu Compilermeldungen (Warnung abschalten, Korrekturen des
-// Compilers, fehlende Unit) und am Code (Typ ausschreiben #453, Konstante statt Variable, in var-Block verschieben
-// #644).
+﻿/// <summary>Korrekturen als Code-Aktion zu Compilermeldungen und am Code.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Korrekturen als Code-Aktion: zu Compilermeldungen (Warnung abschalten, Korrekturen des
+/// Compilers, fehlende Unit) und am Code (Typ ausschreiben #453, Konstante statt Variable, in var-Block verschieben
+/// #644).</remarks>
+unit Shell.Composition.Refactorings.Fixes;
 
 interface
 
@@ -16,12 +17,19 @@ uses
 type
   TShellFixRefactorings = class(TShellRefactoringPart)
   private
+    /// <summary>Code-Aktionen „Warnung abschalten“ im Bereich ARange der Datei AUri.</summary>
     function DisableWarningActions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
+    /// <summary>Befehl „Warnung abschalten“.</summary>
     function DisableWarning(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen mit den Korrekturen zu Compilermeldungen im Bereich ARange.</summary>
     function CompilerFixActions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
+    /// <summary>Code-Aktionen zu fehlenden Units im Bereich ARange.</summary>
     function MissingUnitActions(const AUri: string; const ARange: TTextRange): TArray<TJSONObject>;
+    /// <summary>Code-Aktionen „Typ ausschreiben“ an APosition.</summary>
     function ExplicitTypeActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Code-Aktionen „Konstante statt Variable“ an APosition.</summary>
     function SuggestConstActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Code-Aktionen am var-Block an APosition.</summary>
     function VarBlockActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
   public
     procedure Register(ACommands: TLspCommands); override;

@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Protocol;
-
-// Teilwurzel Protokoll der Komposition: Verteiler mit Watchdog, Statistik und den letzten Nachrichten,
-// Lebenszyklus (initialize/shutdown) und die Absturzfälle samt Sicherheitsnetz (#1355). Die Komposition reicht
-// Logger, Transport, Zeitlimit und die Fähigkeiten für initialize herein.
+﻿/// <summary>Teilwurzel Protokoll der Komposition: Verteiler mit Watchdog, Lebenszyklus und Absturzfälle.</summary>
+/// <remarks>
+/// Teilwurzel Protokoll der Komposition: Verteiler mit Watchdog, Statistik und den letzten Nachrichten,
+/// Lebenszyklus (initialize/shutdown) und die Absturzfälle samt Sicherheitsnetz (#1355). Die Komposition reicht
+/// Logger, Transport, Zeitlimit und die Fähigkeiten für initialize herein.</remarks>
+unit Shell.Composition.Protocol;
 
 interface
 
@@ -47,6 +48,7 @@ type
     procedure GuardRequest(const AMethod: string; const AParams: TJSONValue);
     /// <summary>Protokolliert eine fehlgeschlagene Anfrage und hält sie als Absturzfall fest.</summary>
     procedure RequestFailed(const AMethod: string; const AParams: TJSONValue; const AError: Exception);
+    /// <summary>Parameter von initialize als JSON-Text; '' ohne.</summary>
     function InitializeText: string;
   public
     /// <summary>Verteiler mit Watchdog und Fehlerprotokoll, Lebenszyklus am Verteiler.</summary>
@@ -57,9 +59,13 @@ type
     /// Einstellungsdateien zu einer URI, ANotify meldet an den Client.</summary>
     procedure CreateCrashCases(const ADocuments: IDocumentStore; const ASettingsFiles: TCoreCrashSettingsFunc;
       const ANotify: TCoreCrashNotify);
+    /// <summary>Verteiler der Nachrichten.</summary>
     property Dispatcher: TJsonRpcDispatcher read FDispatcher;
+    /// <summary>Statistik der Anfragen.</summary>
     property Statistics: IJsonRpcStatistics read FStatistics;
+    /// <summary>Lebenszyklus (initialize und shutdown).</summary>
     property Lifecycle: TLspLifecycle read FLifecycle;
+    /// <summary>Absturzfälle.</summary>
     property CrashCases: TCoreCrashCases read FCrashCases;
   end;
 

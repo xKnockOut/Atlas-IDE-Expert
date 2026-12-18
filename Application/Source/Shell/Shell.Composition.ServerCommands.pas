@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.ServerCommands;
-
-// Internals-Rolle Shell: Befehle am Server selbst. Status (#28) und Prozesse (#62), Prüfung und Katalog der
-// Einstellungen (#227), Formulare umwandeln, Kompilieren (#261), Index neu aufbauen (#49) oder löschen (#492),
-// übersprungene Datei erneut versuchen (#1355), alles neu prüfen (#1231), Build und Projekt wählen (#46). Die
-// Komposition reicht Arbeitsbereiche, Compiler, Projektwahl und Logger als Dienste herein.
+﻿/// <summary>Befehle am Server selbst: Status, Prozesse, Einstellungen, Kompilieren, Index und Projektdateien.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Befehle am Server selbst. Status (#28) und Prozesse (#62), Prüfung und Katalog der
+/// Einstellungen (#227), Formulare umwandeln, Kompilieren (#261), Index neu aufbauen (#49) oder löschen (#492),
+/// übersprungene Datei erneut versuchen (#1355), alles neu prüfen (#1231), Build und Projekt wählen (#46). Die
+/// Komposition reicht Arbeitsbereiche, Compiler, Projektwahl und Logger als Dienste herein.</remarks>
+unit Shell.Composition.ServerCommands;
 
 interface
 
@@ -67,35 +68,64 @@ type
     FServices: TShellServerCommandServices;
     /// <summary>Hintergrundrechnung der Stückliste für das Fenster „Atlas Components“ (#3618).</summary>
     FSbomJobs: TLspSbomJobs;
+    /// <summary>Befehl Status, mit Argument anonymisiert.</summary>
     function RunStatus(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Prozesse der Arbeitsbereiche.</summary>
     function RunProcesses(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Einstellungen prüfen.</summary>
     function RunSettingsCheck(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Katalog der Einstellungen.</summary>
     function RunSettingsCatalog(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Formulare in Text umwandeln.</summary>
     function RunConvertForms(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Kompilieren.</summary>
     function RunCompile(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Index neu aufbauen.</summary>
     function RunRebuildIndex(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Index löschen.</summary>
     function RunClearIndex(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Absturzfall erneut versuchen.</summary>
     function RunRetryCrashCase(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Projekt neu prüfen.</summary>
     function RunRecheck(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Konfiguration und Plattform wählen.</summary>
     function RunSelectBuild(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Projekt wählen.</summary>
     function RunSelectProject(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Leser der Projektdateien von der Platte.</summary>
     function DiskReader: TLspProjectTextReader;
+    /// <summary>Befehl Optionstabelle der Projektdateien.</summary>
     function RunProjectOptions(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Änderungen der Projektdatei in Klartext.</summary>
     function RunProjectChanges(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Kompilierreihenfolge einer Projektgruppe.</summary>
     function RunGroupOrder(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl veraltete, doppelte und fremde .dcu im Suchpfad.</summary>
     function RunDcuCheck(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Stückliste eines Projekts.</summary>
     function RunProjectSbom(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Komponenten für das Fenster „Atlas Components“, im Hintergrund.</summary>
     function RunSbomComponents(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl neuer Text der atlas.json mit den Angaben einer Komponente; die Datei schreibt das
+    /// Plugin.</summary>
     function RunSbomDetails(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Einstellungen des geladenen Projekts für die Stückliste (#3617).</summary>
     function SbomSettings: TLspSbomSettingsFunc;
+    /// <summary>Befehl Suche über alle Projektoptionen.</summary>
     function RunProjectOptionSearch(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl alle Fundorte der Units, die das Projekt verwendet.</summary>
     function RunUnitSources(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl bedingte Symbole des Projekts.</summary>
     function RunConditionalSymbols(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl veraltete Versionszweige des Projekts.</summary>
     function RunObsoleteBranches(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Symbole von außen für das Projekt AProject; ohne geladenes Projekt keine.</summary>
     function ExternalConditionalsOf(const AProject: string): TArray<string>;
+    /// <summary>Einstellungen des Arbeitsbereichs, der AProject geladen hat; sonst die Vorgaben.</summary>
     function SettingsOf(const AProject: string): TServerSettings;
+    /// <summary>Unit-Suche und Index des Projekts AProject; False, wenn es nicht geladen ist.</summary>
     function UnitSourcesOf(const AProject: string; out ALookup: IUnitLookup; out AIndex: ISymbolIndex): Boolean;
+    /// <summary>Arbeitsbereiche mit geladenem Projekt.</summary>
     function ProjectWorkspaces: TArray<TCoreWorkspace>;
     /// <summary>Arbeitsbereiche mit Index-Cache und den Prozessen daran (#62).</summary>
     function CollectProcesses: TArray<TLspProcessWorkspace>;
@@ -105,6 +135,7 @@ type
     cSelectProjectCommand = 'atlas.server.selectProject';
     cRebuildIndexCommand = 'atlas.server.rebuildIndex';
   public
+    /// <summary>Befehle am Server mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellServerCommandServices);
     /// <summary>Wartet auf eine laufende Rechnung der Komponenten.</summary>
     destructor Destroy; override;

@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.Workspaces;
-
-// Internals-Rolle Shell: Register der Arbeitsbereiche des Servers. Hält die Liste, ihre Sperre, die Nutzer
-// außerhalb der Sperre (EnsureUnit), die Projekte der Projektgruppen, die gewählten Projekte je Datei und den
-// Vorrat der Projekte für projektweite Prüfregeln (#1102). Anlegen, Laden und Verdrahten der Arbeitsbereiche
-// bleibt in der Komposition.
+﻿/// <summary>Register der Arbeitsbereiche des Servers: Liste, Sperre, Nutzer, Projekte der Gruppen und Wahl je
+/// Datei.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Register der Arbeitsbereiche des Servers. Hält die Liste, ihre Sperre, die Nutzer
+/// außerhalb der Sperre (EnsureUnit), die Projekte der Projektgruppen, die gewählten Projekte je Datei und den
+/// Vorrat der Projekte für projektweite Prüfregeln (#1102). Anlegen, Laden und Verdrahten der Arbeitsbereiche
+/// bleibt in der Komposition.</remarks>
+unit Shell.Composition.Workspaces;
 
 interface
 
@@ -48,14 +50,22 @@ type
     FRuleProjects: TArray<TGroupProject>;
     FRuleProjectsStamp: Integer;
     FStamp: Integer;
+    /// <summary>Arbeitsbereich des Ordners, unter dem AFileName liegt; nil ohne.</summary>
     function FolderWorkspace(const AFileName: string): TCoreWorkspace;
+    /// <summary>Arbeitsbereich für AFileName unter ACandidates; Wechsel kommen ins Log.</summary>
     function ChooseProject(const AFileName: string; const ACandidates: TArray<TCoreWorkspace>): TCoreWorkspace;
+    /// <summary>Bevorzugtes Projekt unter ACandidates mit Grund in AReason.</summary>
     function PreferredProject(const ACandidates: TArray<TCoreWorkspace>; out AReason: string): TCoreWorkspace;
+    /// <summary>Schreibt einen Wechsel der Wahl für AFileName ins Log.</summary>
     procedure LogChoice(const AFileName: string; ACount: Integer; AChosen: TCoreWorkspace; const AReason: string);
+    /// <summary>Projekte aller Arbeitsbereiche für die Prüfregeln mit Stand AStamp und Hauptquelltexten.</summary>
     function CollectRuleProjects(out AStamp: Integer; out AMainSources: TArray<string>): TArray<TGroupProject>;
+    /// <summary>Gemerkte Projekte für die Prüfregeln; False, wenn sie veraltet sind.</summary>
     function CachedRuleProjects(out AProjects: TArray<TGroupProject>): Boolean;
+    /// <summary>Merkt AProjects zum Stand AStamp, wenn inzwischen kein anderes Projekt geladen wurde.</summary>
     procedure StoreRuleProjects(const AProjects: TArray<TGroupProject>; AStamp: Integer);
   public
+    /// <summary>Register mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellWorkspaceRegistryServices);
     destructor Destroy; override;
     /// <summary>Gibt die Arbeitsbereiche frei; Sperre und Nutzer bleiben bis Destroy, weil deren Index-Threads
@@ -67,6 +77,7 @@ type
     procedure Add(AWorkspace: TCoreWorkspace);
     /// <summary>Merkt die Projekte einer Gruppe; True, wenn schon Arbeitsbereiche bestehen.</summary>
     function AddGroupProjects(const AProjects: TArray<string>): Boolean;
+    /// <summary>True, wenn es einen Arbeitsbereich für AProjectFile gibt.</summary>
     function HasProject(const AProjectFile: string): Boolean;
     /// <summary>Kennzeichnet die Arbeitsbereiche des Eintrags AOrigin als abgeleitet (TCoreWorkspaceSetup.Derived).
     /// </summary>
@@ -83,11 +94,13 @@ type
     function WorkspaceOf(const AFileName: string): TCoreWorkspace;
     /// <summary>Arbeitsbereich zur Datei, ohne passenden der einzige.</summary>
     function Pick(const AFileName: string): TCoreWorkspace;
+    /// <summary>True, wenn AWorkspace das gewählte Projekt seiner Herkunft ist.</summary>
     function IsSelected(AWorkspace: TCoreWorkspace): Boolean;
     /// <summary>Datei liegt in keinem Projekt, aber in der Bibliothek (diagnostics.librarySources).</summary>
     function IsLibrarySource(const AFileName: string): Boolean;
     /// <summary>Meldet Nutzer außerhalb der Sperre an; Release meldet sie (unter der Sperre) ab.</summary>
     procedure Hold(const AWorkspaces: TArray<TCoreWorkspace>);
+    /// <summary>Gibt die Nutzung der Arbeitsbereiche AWorkspaces außerhalb der Sperre frei.</summary>
     procedure Release(const AWorkspaces: TArray<TCoreWorkspace>);
     /// <summary>Höchster Ladefortschritt aller Indexe, -1 ohne Aufbau.</summary>
     function IndexLoading: Integer;
@@ -95,10 +108,13 @@ type
     function ProjectIndexPending: Boolean;
     /// <summary>Projekte aller Arbeitsbereiche für projektweite Prüfregeln (#1102).</summary>
     function RuleProjects: TArray<TGroupProject>;
+    /// <summary>True, wenn alle Projekte für die Prüfregeln geladen sind; sonst Grund in AReason.</summary>
     function RuleProjectsComplete(out AReason: string): Boolean;
     /// <summary>Ruft AVisit mit allen Arbeitsbereichen unter der Sperre auf.</summary>
     procedure Visit(const AVisit: TShellWorkspacesProc);
+    /// <summary>Sperre der Liste.</summary>
     property Lock: TObject read FLock;
+    /// <summary>Arbeitsbereiche (gehören dem Register).</summary>
     property Items: TObjectList<TCoreWorkspace> read FItems;
   end;
 

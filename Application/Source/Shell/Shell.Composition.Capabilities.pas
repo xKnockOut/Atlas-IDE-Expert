@@ -1,7 +1,8 @@
-﻿unit Shell.Composition.Capabilities;
-
-// Capabilities, die der Server auf initialize meldet: Anbieter je Feature und die Befehle für
-// workspace/executeCommand. Pull-Diagnosen trägt die Teilwurzel Diagnosen je nach Client nach (#82).
+﻿/// <summary>Capabilities, die der Server auf initialize meldet, und die Befehle für workspace/executeCommand.</summary>
+/// <remarks>
+/// Capabilities, die der Server auf initialize meldet: Anbieter je Feature und die Befehle für
+/// workspace/executeCommand. Pull-Diagnosen trägt die Teilwurzel Diagnosen je nach Client nach (#82).</remarks>
+unit Shell.Composition.Capabilities;
 
 interface
 

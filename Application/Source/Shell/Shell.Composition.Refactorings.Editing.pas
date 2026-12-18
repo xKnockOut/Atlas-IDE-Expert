@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Refactorings.Editing;
-
-// Internals-Rolle Shell: Refactorings am Text der Routine aus Editing.Refactorings (herauslösen, case
-// vervollständigen, with auflösen, …), Umschließung entfernen, uses nach dem Umbenennen einer Unit (#512) und nach
-// dem Einfügen (#515), Werte für die Code-Vorlagen der IDE (#2656).
+﻿/// <summary>Refactorings am Text der Routine, Umschließung entfernen, uses nach dem Umbenennen und Einfügen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Refactorings am Text der Routine aus Editing.Refactorings (herauslösen, case
+/// vervollständigen, with auflösen, …), Umschließung entfernen, uses nach dem Umbenennen einer Unit (#512) und nach
+/// dem Einfügen (#515), Werte für die Code-Vorlagen der IDE (#2656).</remarks>
+unit Shell.Composition.Refactorings.Editing;
 
 interface
 
@@ -16,10 +17,15 @@ uses
 type
   TShellEditingRefactorings = class(TShellRefactoringPart)
   private
+    /// <summary>uses des interface-Teils der Unit AUnitName; nil, wenn sie nicht im Index steht.</summary>
     function InterfaceUses(const AUnitName: string): TArray<string>;
+    /// <summary>Befehl „Umschließung entfernen“.</summary>
     function Unwrap(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl uses nach dem Umbenennen einer Unit nachziehen.</summary>
     function UnitRenamed(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl uses nach dem Einfügen ergänzen.</summary>
     function PasteUses(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl Kontext für Vorlagen an der Schreibmarke.</summary>
     function TemplateContext(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Name für atlas.user: git config user.name ab dem Ordner von AUri, sonst der Anmeldename.</summary>
     function UserName(const AUri: string): string;

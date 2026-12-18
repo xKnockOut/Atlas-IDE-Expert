@@ -1,8 +1,10 @@
-﻿unit Shell.Composition.DiagnosticsArea;
-
-// Teilwurzel Diagnosen der Komposition: Syntaxprüfung beim Tippen, Pull-Diagnosen mit Projektprüfung und das Tor,
-// das die Projektprüfung je Indexaufbau nur einmal neu startet. Sie entsteht vor dem Kern; alles, was aus dem Kern,
-// dem Index oder den Compilerläufen kommt, fragt sie erst beim Aufruf.
+﻿/// <summary>Teilwurzel Diagnosen der Komposition: Syntaxprüfung beim Tippen, Pull-Diagnosen und
+/// Projektprüfung.</summary>
+/// <remarks>
+/// Teilwurzel Diagnosen der Komposition: Syntaxprüfung beim Tippen, Pull-Diagnosen mit Projektprüfung und das Tor,
+/// das die Projektprüfung je Indexaufbau nur einmal neu startet. Sie entsteht vor dem Kern; alles, was aus dem Kern,
+/// dem Index oder den Compilerläufen kommt, fragt sie erst beim Aufruf.</remarks>
+unit Shell.Composition.DiagnosticsArea;
 
 interface
 
@@ -52,13 +54,19 @@ type
     FPull: TLspPullDiagnostics;
     // Projektprüfung je Indexaufbau nur einmal neu starten.
     FIndexRecheck: TWorkspaceCheckIndexGate;
+    /// <summary>Anbieter der Syntaxprüfung: Kern, Meldungen, Regelkontext, Prüfungen und Katalog.</summary>
     function Providers: TSyntaxDiagnosticsProviders;
+    /// <summary>Schreibt einen Fehler der Syntaxprüfung ins Log.</summary>
     procedure CheckFailed(AError: Exception);
+    /// <summary>Dateien der Projektprüfung.</summary>
     function CheckFiles: TArray<string>;
+    /// <summary>True, solange der Index eines Projekts noch entsteht.</summary>
     function IndexPending: Boolean;
     /// <summary>Units, die AFileName in uses haben (#1247).</summary>
     function DependentUnitsOf(const AFileName: string): TArray<string>;
+    /// <summary>Schreibt AMessage ins Log.</summary>
     procedure LogInfo(const AMessage: string);
+    /// <summary>Legt die Pull-Diagnosen an und verdrahtet sie.</summary>
     procedure WirePull;
   public
     /// <summary>Legt Syntaxprüfung und Pull-Diagnosen an und meldet sie an Dokumenten und Verteiler an.</summary>
@@ -74,8 +82,11 @@ type
     /// <summary>Übernimmt die Einstellungen, die die Diagnosen betreffen: checkThreads (#2952) für die
     /// Projektprüfung. Nach FreeChecks ohne Wirkung.</summary>
     procedure ApplySettings(const ASettings: TServerSettings);
+    /// <summary>Syntaxprüfung beim Tippen.</summary>
     property Syntax: TLspSyntaxDiagnostics read FSyntax;
+    /// <summary>Pull-Diagnosen mit Projektprüfung.</summary>
     property Pull: TLspPullDiagnostics read FPull;
+    /// <summary>Tor, das die Projektprüfung je Indexaufbau nur einmal neu startet.</summary>
     property IndexRecheck: TWorkspaceCheckIndexGate read FIndexRecheck;
   end;
 

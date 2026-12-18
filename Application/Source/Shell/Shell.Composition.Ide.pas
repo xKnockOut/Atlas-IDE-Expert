@@ -1,11 +1,12 @@
-﻿unit Shell.Composition.Ide;
-
-// Internals-Rolle Shell: Nachrichten aus der IDE. Compilermeldungen aus dem Meldungsfenster (#528), der letzte
-// Build für den MCP-Prozess (#556), die Pause der Projektprüfung während eines Compiles (#1247), der
-// Projektkontext (#396), der betroffene Projekte neu lädt, neue Präfixe aus .atlas (#1111) und die Typen aus den
-// Packages der IDE (atlas/ideTypes), nach denen offene Dateien neu geprüft werden. Ist der Index fertig, fragt
-// sie nach den Mitgliedern der Units ohne Quelltext (atlas/ideMembersWanted); die Antwort (atlas/ideMembers)
-// wird zu Ersatz-Units für Hover, Vervollständigung und Parameterhilfe.
+﻿/// <summary>Nachrichten aus der IDE: Compilermeldungen, letzter Build, Projektkontext und Typen der IDE.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Nachrichten aus der IDE. Compilermeldungen aus dem Meldungsfenster (#528), der letzte
+/// Build für den MCP-Prozess (#556), die Pause der Projektprüfung während eines Compiles (#1247), der
+/// Projektkontext (#396), der betroffene Projekte neu lädt, neue Präfixe aus .atlas (#1111) und die Typen aus den
+/// Packages der IDE (atlas/ideTypes), nach denen offene Dateien neu geprüft werden. Ist der Index fertig, fragt
+/// sie nach den Mitgliedern der Units ohne Quelltext (atlas/ideMembersWanted); die Antwort (atlas/ideMembers)
+/// wird zu Ersatz-Units für Hover, Vervollständigung und Parameterhilfe.</remarks>
+unit Shell.Composition.Ide;
 
 interface
 
@@ -56,28 +57,38 @@ type
     FTypes: TLspIdeTypes;
     // Der Index ist einmal ganz aufgebaut; erst dann gilt eine Unit ohne Eintrag als ohne Quelltext.
     FIndexFinished: Boolean;
+    /// <summary>Übernimmt die Compilermeldungen aus der IDE.</summary>
     procedure MessagesReceived(const AMessages: TArray<TCompilerMessage>);
     /// <summary>Ordner des Projekts für die Build-Datei: Wurzel des Arbeitsbereichs, sonst der Projektordner.
     /// </summary>
     function BuildRootOf(const AProject: string): string;
+    /// <summary>Merkt den letzten Build ABuild für den MCP-Prozess.</summary>
     procedure BuildChanged(const ABuild: TIdeBuild);
+    /// <summary>Meldet, ob die IDE gerade kompiliert.</summary>
     procedure Compiling(ARunning: Boolean);
     /// <summary>Arbeitsbereiche, deren Projekt AProject ist.</summary>
     function WorkspacesOfProject(const AProject: string): TArray<TCoreWorkspace>;
+    /// <summary>Übernimmt den Projektkontext AContext der IDE.</summary>
     procedure ProjectChanged(const AContext: TIdeProjectContext);
+    /// <summary>Meldet geänderte Namensregeln.</summary>
     procedure NamingChanged(const AContext: TIdeProjectContext);
+    /// <summary>Meldet ACount Typen der IDE und fordert nach dem Indexaufbau die Mitglieder an.</summary>
     procedure TypesChanged(ACount: Integer);
     /// <summary>Fragt nach den Mitgliedern der Units aus dem Typkatalog, die der Index nicht kennt.</summary>
     procedure RequestMembers;
+    /// <summary>Schreibt die Zahl der Ersatz-Units ins Log.</summary>
     procedure MembersChanged(ACount: Integer);
   public
+    /// <summary>Nachrichten aus der IDE mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellIdeServices);
     destructor Destroy; override;
     /// <summary>Meldet die Nachrichten der IDE am Dispatcher an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Der Indexaufbau ist fertig: nach den Units ohne Quelltext fragen.</summary>
     procedure IndexFinished;
+    /// <summary>Letzter Build aus der IDE.</summary>
     property Build: TIdeBuildTracker read FBuild;
+    /// <summary>Projektkontext aus der IDE.</summary>
     property Project: TIdeProjects read FProject;
     /// <summary>Typen aus den Packages der IDE (atlas/ideTypes).</summary>
     property Types: TLspIdeTypes read FTypes;

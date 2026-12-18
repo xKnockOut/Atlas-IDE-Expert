@@ -1,10 +1,11 @@
-﻿unit Shell.Composition.LeakSetup;
-
-// Befehl atlas.server.leakSetup (#1880) der Komposition: Projekt zur URI aus
-// den Arbeitsbereichen (Projektdatei, Hauptquelltext oder eine Datei des
-// Projekts), dazu die Konfiguration Debug aus der .dproj (Symbole,
-// Ausgabeordner), Such- und Bibliothekspfade des Arbeitsbereichs und PATH.
-// Logik in Atlas.Common.Leaks.Setup und Lsp.LeakSetup.
+﻿/// <summary>Befehl atlas.server.leakSetup der Komposition: Projekt und Konfiguration für die Lecksuche.</summary>
+/// <remarks>
+/// Befehl atlas.server.leakSetup (#1880) der Komposition: Projekt zur URI aus
+/// den Arbeitsbereichen (Projektdatei, Hauptquelltext oder eine Datei des
+/// Projekts), dazu die Konfiguration Debug aus der .dproj (Symbole,
+/// Ausgabeordner), Such- und Bibliothekspfade des Arbeitsbereichs und PATH.
+/// Logik in Atlas.Common.Leaks.Setup und Lsp.LeakSetup.</remarks>
+unit Shell.Composition.LeakSetup;
 
 interface
 

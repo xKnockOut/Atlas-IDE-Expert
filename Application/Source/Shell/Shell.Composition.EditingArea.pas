@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.EditingArea;
-
-// Teilwurzel Bearbeiten der Komposition: Gliederung, Falt- und Auswahlbereiche, Formatieren und Erzeugen-Menü
-// (Shell.Composition.Editing, #719) und der Host der Schnellbefehle (Shell.Composition.Slash, #297). Beide
-// entstehen vor dem Kern; was sie von ihm brauchen, holen sie erst beim Aufruf.
+﻿/// <summary>Teilwurzel Bearbeiten der Komposition: Bearbeiten im Editor und Host der Schnellbefehle.</summary>
+/// <remarks>
+/// Teilwurzel Bearbeiten der Komposition: Gliederung, Falt- und Auswahlbereiche, Formatieren und Erzeugen-Menü
+/// (Shell.Composition.Editing, #719) und der Host der Schnellbefehle (Shell.Composition.Slash, #297). Beide
+/// entstehen vor dem Kern; was sie von ihm brauchen, holen sie erst beim Aufruf.</remarks>
+unit Shell.Composition.EditingArea;
 
 interface
 
@@ -33,18 +34,26 @@ type
     FEditing: TShellEditing;
     /// <summary>Host der Schnellbefehle (#297) mit seinen Quellen.</summary>
     FSlash: TShellSlash;
+    /// <summary>Ergänzt AServices um die Dienste, die nur der Kern kennt.</summary>
     procedure CompleteEditing(var AServices: TShellEditingServices);
+    /// <summary>Ergänzt AServices um Arbeitsbereich, Einstellungen und Regelkontext.</summary>
     procedure CompleteSlash(var AServices: TShellSlashServices);
+    /// <summary>Arbeitsbereich zur Datei AUri.</summary>
     function WorkspaceOf(const AUri: string): TCoreWorkspace;
+    /// <summary>Einstellungen für die Datei AUri.</summary>
     function SettingsFor(const AUri: string): TServerSettings;
+    /// <summary>Einstellungen des Arbeitsbereichs zur Datei AUri; False ohne.</summary>
     function WorkspaceSettingsOf(const AUri: string; out ASettings: TServerSettings): Boolean;
+    /// <summary>Regelkontext für die Datei AUri; False ohne.</summary>
     function RuleContextFor(const AUri: string; out AContext: TRuleCheckContext): Boolean;
   public
     /// <summary>Legt Bearbeiten an, meldet es am Verteiler an und gibt ihm den Host der Schnellbefehle.</summary>
     constructor Create(const AServices: TShellEditingAreaServices);
     /// <summary>Gibt Bearbeiten und danach den Host der Schnellbefehle frei.</summary>
     destructor Destroy; override;
+    /// <summary>Bearbeiten im Editor.</summary>
     property Editing: TShellEditing read FEditing;
+    /// <summary>Schnellbefehle.</summary>
     property Slash: TShellSlash read FSlash;
   end;
 

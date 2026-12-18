@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.RuntimeReport;
-
-// Befehle atlas.server.runtimeReport und atlas.server.runtimeReport.clear (#74) der Komposition: Projekt zur URI aus
-// den Arbeitsbereichen wie bei atlas.server.leakSetup; Map neben der EXE der Konfiguration Debug, wenn weder map
-// noch exe kommen; Dateien im Projekt über die Quelldateien des Projekts (Unitname bzw. Dateiname). Logik in
-// Atlas.Common.Diagnostics.RuntimeReport und Lsp.RuntimeReport.
+﻿/// <summary>Befehle atlas.server.runtimeReport und atlas.server.runtimeReport.clear der Komposition.</summary>
+/// <remarks>
+/// Befehle atlas.server.runtimeReport und atlas.server.runtimeReport.clear (#74) der Komposition: Projekt zur URI aus
+/// den Arbeitsbereichen wie bei atlas.server.leakSetup; Map neben der EXE der Konfiguration Debug, wenn weder map
+/// noch exe kommen; Dateien im Projekt über die Quelldateien des Projekts (Unitname bzw. Dateiname). Logik in
+/// Atlas.Common.Diagnostics.RuntimeReport und Lsp.RuntimeReport.</remarks>
+unit Shell.Composition.RuntimeReport;
 
 interface
 

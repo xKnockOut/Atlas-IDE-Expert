@@ -1,9 +1,11 @@
-﻿unit Shell.Composition.Compile;
-
-// Internals-Rolle Shell: Compilerläufe des Servers (#40, #261). Wählt den Weg zum Compiler (dcc oder keiner),
-// baut im eigenen Thread, merkt einen Auftrag während eines Laufs vor und veröffentlicht die Meldungen.
-// Ohne nutzbaren Compiler stehen Grund und Ausweg einmal je Grund und Sitzung als Meldung im Editor und dauerhaft
-// im Status (#28). Beenden bricht den Prozess ab, statt auf ihn zu warten.
+﻿/// <summary>Compilerläufe des Servers: Weg zum Compiler wählen, im eigenen Thread bauen und Meldungen
+/// veröffentlichen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Compilerläufe des Servers (#40, #261). Wählt den Weg zum Compiler (dcc oder keiner),
+/// baut im eigenen Thread, merkt einen Auftrag während eines Laufs vor und veröffentlicht die Meldungen.
+/// Ohne nutzbaren Compiler stehen Grund und Ausweg einmal je Grund und Sitzung als Meldung im Editor und dauerhaft
+/// im Status (#28). Beenden bricht den Prozess ab, statt auf ihn zu warten.</remarks>
+unit Shell.Composition.Compile;
 
 interface
 
@@ -53,21 +55,36 @@ type
     FHasChoice: Boolean;
     FShown: TArray<string>;
     FRestricted: Boolean;
+    /// <summary>Auftrag und Weg zum Compiler für AFileName; False, wenn sich kein Projekt findet.</summary>
     function Choose(const AFileName: string; out AJob: TCoreCompileJob; out AChoice: TCompilerBackendChoice): Boolean;
+    /// <summary>Weg zum Compiler für AJob bei der Edition AEdition.</summary>
     function ChoiceFor(const AJob: TCoreCompileJob; AEdition: TCompilerEdition): TCompilerBackendChoice;
+    /// <summary>Merkt den gewählten Weg AChoice.</summary>
     procedure Remember(const AChoice: TCompilerBackendChoice);
+    /// <summary>Meldet einen nicht verfügbaren Compiler: einmal ins Log, mit AShow auch im Editor.</summary>
     procedure Unavailable(const AChoice: TCompilerBackendChoice; AShow: Boolean);
+    /// <summary>Merkt den nicht verfügbaren Weg AChoice; AFirst beim ersten Mal; True, wenn der Hinweis zu zeigen
+    /// ist.</summary>
     function MarkUnavailable(const AChoice: TCompilerBackendChoice; AShow: Boolean; out AFirst: Boolean): Boolean;
+    /// <summary>Zeigt AText als Warnung im Editor.</summary>
     procedure ShowMessage(const AText: string);
     function Prepare(const AFileName: string; out AJob: TCoreCompileJob;
       out AChoice: TCompilerBackendChoice): Boolean;
+    /// <summary>True, wenn AJob jetzt laufen soll; während eines Laufs wird er vorgemerkt, beim Beenden
+    /// verworfen.</summary>
     function Enqueue(var AJob: TCoreCompileJob): Boolean;
+    /// <summary>Startet den Thread für AJob, nachdem der vorige beendet ist.</summary>
     procedure Launch(const AJob: TCoreCompileJob);
+    /// <summary>Vorgemerkter Auftrag in AJob; False ohne oder beim Beenden.</summary>
     function NextJob(var AJob: TCoreCompileJob): Boolean;
+    /// <summary>Baut AJob und danach die vorgemerkten Aufträge.</summary>
     procedure Loop(const AJob: TCoreCompileJob);
+    /// <summary>Baut AJob einmal; ein Abbruch beim Beenden bleibt still.</summary>
     procedure CompileOnce(const AJob: TCoreCompileJob);
+    /// <summary>Baut AJob mit dcc und veröffentlicht die Meldungen.</summary>
     procedure CompileWithDcc(const AJob: TCoreCompileJob);
     procedure Unlicensed(const AJob: TCoreCompileJob);
+    /// <summary>Veröffentlicht die Compilermeldungen AMessages mit Zusammenfassung; AVia nennt den Weg.</summary>
     procedure Publish(const AMessages: TArray<TCompilerMessage>; const AVia: string);
   public
     /// <summary>Übernimmt Progress und Editions.</summary>

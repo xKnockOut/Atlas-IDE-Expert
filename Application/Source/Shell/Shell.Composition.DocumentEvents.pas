@@ -1,8 +1,10 @@
-﻿unit Shell.Composition.DocumentEvents;
-
-// Ereignisse des Dokumentspeichers: Absturzfälle (#1355), Tipp-Pause im Index (#492), abgeleitete und
-// zurückgestellte Arbeitsbereiche (#175, #648), Index und Compiler nach dem Speichern (#500, #40) und Änderungen an
-// atlas.json. Ohne eigenen Zustand: Attach meldet einen Hörer an, der die Dienste festhält.
+﻿/// <summary>Ereignisse des Dokumentspeichers: Absturzfälle, Tipp-Pause, Arbeitsbereiche, Index und Compiler nach dem
+/// Speichern.</summary>
+/// <remarks>
+/// Ereignisse des Dokumentspeichers: Absturzfälle (#1355), Tipp-Pause im Index (#492), abgeleitete und
+/// zurückgestellte Arbeitsbereiche (#175, #648), Index und Compiler nach dem Speichern (#500, #40) und Änderungen an
+/// atlas.json. Ohne eigenen Zustand: Attach meldet einen Hörer an, der die Dienste festhält.</remarks>
+unit Shell.Composition.DocumentEvents;
 
 interface
 
@@ -38,9 +40,12 @@ type
   /// <summary>Verteilt die Ereignisse des Dokumentspeichers.</summary>
   TShellDocumentEvents = class
   private
+    /// <summary>Übernimmt das Ereignis AKind zu AFileName mit Text AText in Index und Arbeitsbereiche.</summary>
     class procedure IndexEvent(const AServices: TShellDocumentEventServices; AKind: TDocumentEventKind;
       const AFileName, AText: string); static;
+    /// <summary>Nach dem Speichern von AFileName: Index auffrischen und je nach Einstellung kompilieren.</summary>
     class procedure SourceSaved(const AServices: TShellDocumentEventServices; const AFileName: string); static;
+    /// <summary>Arbeitsbereich zu AFileName unter der Sperre der Arbeitsbereiche.</summary>
     class function LockedWorkspaceOf(ACore: TShellCore; const AFileName: string): TCoreWorkspace; static;
   public
     /// <summary>Meldet am Dokumentspeicher einen Hörer an, der AServices festhält.</summary>

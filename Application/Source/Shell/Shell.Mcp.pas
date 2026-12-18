@@ -1,28 +1,29 @@
-﻿unit Shell.Mcp;
-
-// Host-Rolle Shell: MCP-Modus (--mcp, #48). Bietet den Symbolindex eines
-// Projektordners über das Model Context Protocol an, z. B. für KI-Assistenten (MCP):
-//
-//   claude mcp add atlas -- AtlasServer.exe --mcp --root C:\Projekte\App
-//
-// stdout gehört dem Protokoll (eine JSON-Nachricht je Zeile); Meldungen gehen
-// auf stderr und in die Logdatei.
-// Sicherheit (#99): mcp.disabledTools aus atlas.json, --restricted schaltet
-// schreibende Werkzeuge ab, schreibende Aufrufe stehen im Log. Ungespeicherte
-// Dateien der IDE meldet das Plugin in %LOCALAPPDATA%\Atlas\editor-dirty-<pid>.json.
-// Formatieren (format_code, #1358) mit den Formatregeln des Projekts, zu dem die Datei gehört.
-// Prüfregeln (get_diagnostics, check_code, explain_finding, apply_code_action, fix_findings)
-// bekommen den Symbolindex und die Projektdienste über TCoreWorkspaceGroup wie
-// im Server (#1112); solange der Index lädt, sagt get_diagnostics das dazu.
-// get_server_status (#1356) zeigt den Status des Atlas-Servers der IDE für den
-// Ordner (aus dessen Statusdatei), sonst den dieses Prozesses.
-// Prompts und Ressourcenvorlagen (#1357) kommen aus TMcpPrompts; hier nur die
-// Auflösung von Units und Pfaden (#99) und die Änderungen für prepare_commit.
-// Start (#3099): initialize und die Listen kommen sofort; die Projektgruppe lädt
-// Shell.Mcp.Loading im Hintergrund, Werkzeugaufrufe warten darauf.
-// Aufrufstatistik (#2611, mcp.statistics): zählt je Sitzung, steht in der
-// Statusdatei (Abschnitt mcp), in atlas://stats und get_server_status; beim
-// Beenden eine Zeile je Werkzeug in Status\mcp-stats.jsonl.
+﻿/// <summary>MCP-Modus: bietet den Symbolindex eines Projektordners über das Model Context Protocol an.</summary>
+/// <remarks>
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48). Bietet den Symbolindex eines
+/// Projektordners über das Model Context Protocol an, z. B. für KI-Assistenten (MCP):
+///
+///   claude mcp add atlas -- AtlasServer.exe --mcp --root C:\Projekte\App
+///
+/// stdout gehört dem Protokoll (eine JSON-Nachricht je Zeile); Meldungen gehen
+/// auf stderr und in die Logdatei.
+/// Sicherheit (#99): mcp.disabledTools aus atlas.json, --restricted schaltet
+/// schreibende Werkzeuge ab, schreibende Aufrufe stehen im Log. Ungespeicherte
+/// Dateien der IDE meldet das Plugin in %LOCALAPPDATA%\Atlas\editor-dirty-&lt;pid&gt;.json.
+/// Formatieren (format_code, #1358) mit den Formatregeln des Projekts, zu dem die Datei gehört.
+/// Prüfregeln (get_diagnostics, check_code, explain_finding, apply_code_action, fix_findings)
+/// bekommen den Symbolindex und die Projektdienste über TCoreWorkspaceGroup wie
+/// im Server (#1112); solange der Index lädt, sagt get_diagnostics das dazu.
+/// get_server_status (#1356) zeigt den Status des Atlas-Servers der IDE für den
+/// Ordner (aus dessen Statusdatei), sonst den dieses Prozesses.
+/// Prompts und Ressourcenvorlagen (#1357) kommen aus TMcpPrompts; hier nur die
+/// Auflösung von Units und Pfaden (#99) und die Änderungen für prepare_commit.
+/// Start (#3099): initialize und die Listen kommen sofort; die Projektgruppe lädt
+/// Shell.Mcp.Loading im Hintergrund, Werkzeugaufrufe warten darauf.
+/// Aufrufstatistik (#2611, mcp.statistics): zählt je Sitzung, steht in der
+/// Statusdatei (Abschnitt mcp), in atlas://stats und get_server_status; beim
+/// Beenden eine Zeile je Werkzeug in Status\mcp-stats.jsonl.</remarks>
+unit Shell.Mcp;
 
 interface
 

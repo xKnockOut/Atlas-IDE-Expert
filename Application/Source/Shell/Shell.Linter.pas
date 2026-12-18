@@ -1,79 +1,80 @@
-﻿unit Shell.Linter;
-
-// Host-Rolle Shell: Linter-Modus ohne Editor (#95). Fassade über die Befehle in Shell.Linter.*.
-//
-//   AtlasServer.exe --check Projekt.dproj --format sarif --output ergebnis.sarif
-//
-// Ziel ist eine .dproj (Hauptdatei und Units des Projekts), ein Ordner (alle
-// .pas, .dpr, .dpk darunter) oder eine einzelne Datei. atlas.json im
-// Ordner des Ziels gilt wie im Editor. Das Ergebnis geht auf stdout oder in
-// die Datei aus --output, Meldungen zum Ablauf auf stderr.
-// Mit --suppression-stats erscheint statt der Treffer die Auswertung der
-// Unterdrückungskommentare je Regel; Exit-Code dann 0.
-// Mit --metrics erscheinen statt der Treffer die Code-Metriken (#66): mit
-// --format text der Markdown-Bericht, mit json die Metrikdaten; Grenzwerte
-// aus atlas.json (Regeln metric-*, Option "max"); Exit-Code dann 0.
-// Mit --todos erscheinen statt der Treffer die offenen TODO-Einträge (#68):
-// mit --format text die Markdown-Übersicht, mit json die Daten; Marken aus
-// atlas.json (Regel todo-comment, Option "keywords"); Exit-Code dann 0.
-// Bekannte Treffer aus der Baseline (--baseline, sonst atlas-baseline.json
-// neben atlas.json) werden ausgeblendet; --update-baseline schreibt sie aus
-// den aktuellen Treffern neu (#97), Exit-Code dann 0. Dabei nennt es auf
-// stderr hinzugekommene, entfernte und unveränderte Treffer und, bevor sie
-// herausfallen, die Einträge ohne Datei (umbenannt, verschoben, gelöscht).
-// Mit --format sarif trägt jedes Ergebnis partialFingerprints und mit
-// Baseline baselineState; unveränderte und nicht mehr gefundene Treffer der
-// Baseline stehen dort mit, zählen aber nicht für den Exit-Code.
-// Für CI ohne SARIF-Leser gibt es --format github (Workflow-Anmerkungen und
-// Zusammenfassung in $GITHUB_STEP_SUMMARY, #1432), gitlab, checkstyle und junit
-// (#1433, Atlas.Common.Findings.Output.Ci).
-// Mit --changed bzw. --diff werden nur die geänderten Dateien laut Git (#157)
-// bzw. SVN (#276) geprüft, mit --changed-lines nur Treffer in geänderten Zeilen ausgegeben;
-// zusammen mit der Baseline zählt ein Treffer nur, wenn er in einer geänderten
-// Zeile liegt und nicht in der Baseline steht. Die Regeln prüfen jede Datei für
-// sich, deshalb ergibt die Teilmenge dieselben Treffer wie ein voller Lauf.
-// SARIF-Pfade sind relativ zur Quellwurzel (--source-root, sonst die
-// Git-Wurzel über dem Ziel, sonst der Ordner des Ziels).
-// Bei einer .dproj gelten deren Symbole für Plattform und Konfiguration aus
-// atlas.json, und {$I}-Dateien werden über ihre Suchpfade gelesen (#860);
-// sonst die Vordefinitionen von Delphi 13 für Win32 und $I aus dem Ordner der Datei.
-// Symbolindex (#1112): Wie im Server und im MCP-Modus baut --check den Index des
-// Projekts (Ordner, .dproj oder Ordner der Datei, mit index.projectGroup die
-// ganze Gruppe) und liest dabei den gemeinsamen Index-Cache (--index-cache,
-// sonst der Ordner des Servers), damit Regeln Typen aus anderen Units und der
-// RTL kennen. --no-index prüft wie früher jede Datei für sich.
-// --affected-tests (#1353, TLinterShell.AffectedTests): statt der Prüfung die
-// DUnitX-Tests, die eine Änderung gegenüber der Basis betrifft; Ziel ist das
-// Testprojekt (.dproj), die Projektgruppe (.groupproj) oder ein Ordner. Exit-Code
-// 0, 2 wenn alle Tests nötig sind (die Ausgabe sagt warum), 3 bei Fehlern und
-// mit tests.affected = false.
-// Sammelkorrektur (#1352): --fix <Regeln|all> wendet je Datei die sicheren
-// Korrekturen dieser Regeln an (TBulkFix: Konfidenz ab fix.minConfidence,
-// Katalogfeld safeFix, bis zu drei Durchgänge, keine neuen Syntaxfehler) und
-// schreibt alle geänderten Dateien oder keine, in ihrer Kodierung und mit ihren
-// Zeilenenden; --fix-dry-run gibt stattdessen den vereinigten Diff aus. Es gelten
-// --units, --changed, --diff, --changed-lines (nur Treffer in geänderten Zeilen),
-// --baseline (deren Treffer bleiben) und --profile. Die Zusammenfassung (Regeln,
-// Dateien, Korrekturen je Regel, übersprungene Treffer) steht auf stderr.
-//
-// Mit --timings (#1356) misst der Lauf die Prüfung je Unit und, über die
-// Messung der Regel-Engine, je Regel (TCheckProfiler) und schreibt danach
-// das Zeitprofil mit Indexzeit und Speicher als Markdown bzw. JSON in die
-// Datei oder ohne Datei auf stderr. stdout und --output bleiben unverändert.
-// Exit-Code: 1, wenn ein Treffer --fail-on erreicht (Standard error: mindestens
-// ein Fehler; Baseline-Treffer zählen nie), sonst 0; 3 Aufruf- oder Lesefehler.
-// Mit --fix zählen die Treffer, die nach der Korrektur bleiben.
-// Formatieren ohne IDE (#1358): --format-check bzw. --format-write statt der
-// Regeln. Dieselben Dateien wie --check (Ziel, --units, --changed/--diff,
-// Ausschlüsse aus atlas.json), mit --changed-lines nur die geänderten Zeilen.
-// Formatregeln wie „Dokument formatieren“: format.* aus atlas.json über
-// .editorconfig über den Vorgaben (ohne die Einrückung der IDE-Optionen).
-// Geschrieben wird atomar über eine Nachbardatei; Kodierung und Zeilenenden
-// bleiben, außer format.endOfLine verlangt andere. Exit-Codes in
-// Atlas.Common.Formatting.Output.
-// Wortgleiche Rümpfe (Kopien-Prüfung): --check-duplicates statt der Regeln, siehe Core.Linter.Duplicates.
-// Dateiformat (#4055): --check-file-format[=fix] statt der Regeln, siehe Core.Linter.FileFormat.
-// CI-Prüfungen lokal (#3854): --check-ci, siehe Core.CheckCi.
+﻿/// <summary>Linter-Modus ohne Editor: Fassade über die Befehle in Shell.Linter.*.</summary>
+/// <remarks>
+/// Host-Rolle Shell: Linter-Modus ohne Editor (#95). Fassade über die Befehle in Shell.Linter.*.
+///
+///   AtlasServer.exe --check Projekt.dproj --format sarif --output ergebnis.sarif
+///
+/// Ziel ist eine .dproj (Hauptdatei und Units des Projekts), ein Ordner (alle
+/// .pas, .dpr, .dpk darunter) oder eine einzelne Datei. atlas.json im
+/// Ordner des Ziels gilt wie im Editor. Das Ergebnis geht auf stdout oder in
+/// die Datei aus --output, Meldungen zum Ablauf auf stderr.
+/// Mit --suppression-stats erscheint statt der Treffer die Auswertung der
+/// Unterdrückungskommentare je Regel; Exit-Code dann 0.
+/// Mit --metrics erscheinen statt der Treffer die Code-Metriken (#66): mit
+/// --format text der Markdown-Bericht, mit json die Metrikdaten; Grenzwerte
+/// aus atlas.json (Regeln metric-*, Option "max"); Exit-Code dann 0.
+/// Mit --todos erscheinen statt der Treffer die offenen TODO-Einträge (#68):
+/// mit --format text die Markdown-Übersicht, mit json die Daten; Marken aus
+/// atlas.json (Regel todo-comment, Option "keywords"); Exit-Code dann 0.
+/// Bekannte Treffer aus der Baseline (--baseline, sonst atlas-baseline.json
+/// neben atlas.json) werden ausgeblendet; --update-baseline schreibt sie aus
+/// den aktuellen Treffern neu (#97), Exit-Code dann 0. Dabei nennt es auf
+/// stderr hinzugekommene, entfernte und unveränderte Treffer und, bevor sie
+/// herausfallen, die Einträge ohne Datei (umbenannt, verschoben, gelöscht).
+/// Mit --format sarif trägt jedes Ergebnis partialFingerprints und mit
+/// Baseline baselineState; unveränderte und nicht mehr gefundene Treffer der
+/// Baseline stehen dort mit, zählen aber nicht für den Exit-Code.
+/// Für CI ohne SARIF-Leser gibt es --format github (Workflow-Anmerkungen und
+/// Zusammenfassung in $GITHUB_STEP_SUMMARY, #1432), gitlab, checkstyle und junit
+/// (#1433, Atlas.Common.Findings.Output.Ci).
+/// Mit --changed bzw. --diff werden nur die geänderten Dateien laut Git (#157)
+/// bzw. SVN (#276) geprüft, mit --changed-lines nur Treffer in geänderten Zeilen ausgegeben;
+/// zusammen mit der Baseline zählt ein Treffer nur, wenn er in einer geänderten
+/// Zeile liegt und nicht in der Baseline steht. Die Regeln prüfen jede Datei für
+/// sich, deshalb ergibt die Teilmenge dieselben Treffer wie ein voller Lauf.
+/// SARIF-Pfade sind relativ zur Quellwurzel (--source-root, sonst die
+/// Git-Wurzel über dem Ziel, sonst der Ordner des Ziels).
+/// Bei einer .dproj gelten deren Symbole für Plattform und Konfiguration aus
+/// atlas.json, und {$I}-Dateien werden über ihre Suchpfade gelesen (#860);
+/// sonst die Vordefinitionen von Delphi 13 für Win32 und $I aus dem Ordner der Datei.
+/// Symbolindex (#1112): Wie im Server und im MCP-Modus baut --check den Index des
+/// Projekts (Ordner, .dproj oder Ordner der Datei, mit index.projectGroup die
+/// ganze Gruppe) und liest dabei den gemeinsamen Index-Cache (--index-cache,
+/// sonst der Ordner des Servers), damit Regeln Typen aus anderen Units und der
+/// RTL kennen. --no-index prüft wie früher jede Datei für sich.
+/// --affected-tests (#1353, TLinterShell.AffectedTests): statt der Prüfung die
+/// DUnitX-Tests, die eine Änderung gegenüber der Basis betrifft; Ziel ist das
+/// Testprojekt (.dproj), die Projektgruppe (.groupproj) oder ein Ordner. Exit-Code
+/// 0, 2 wenn alle Tests nötig sind (die Ausgabe sagt warum), 3 bei Fehlern und
+/// mit tests.affected = false.
+/// Sammelkorrektur (#1352): --fix &lt;Regeln|all&gt; wendet je Datei die sicheren
+/// Korrekturen dieser Regeln an (TBulkFix: Konfidenz ab fix.minConfidence,
+/// Katalogfeld safeFix, bis zu drei Durchgänge, keine neuen Syntaxfehler) und
+/// schreibt alle geänderten Dateien oder keine, in ihrer Kodierung und mit ihren
+/// Zeilenenden; --fix-dry-run gibt stattdessen den vereinigten Diff aus. Es gelten
+/// --units, --changed, --diff, --changed-lines (nur Treffer in geänderten Zeilen),
+/// --baseline (deren Treffer bleiben) und --profile. Die Zusammenfassung (Regeln,
+/// Dateien, Korrekturen je Regel, übersprungene Treffer) steht auf stderr.
+///
+/// Mit --timings (#1356) misst der Lauf die Prüfung je Unit und, über die
+/// Messung der Regel-Engine, je Regel (TCheckProfiler) und schreibt danach
+/// das Zeitprofil mit Indexzeit und Speicher als Markdown bzw. JSON in die
+/// Datei oder ohne Datei auf stderr. stdout und --output bleiben unverändert.
+/// Exit-Code: 1, wenn ein Treffer --fail-on erreicht (Standard error: mindestens
+/// ein Fehler; Baseline-Treffer zählen nie), sonst 0; 3 Aufruf- oder Lesefehler.
+/// Mit --fix zählen die Treffer, die nach der Korrektur bleiben.
+/// Formatieren ohne IDE (#1358): --format-check bzw. --format-write statt der
+/// Regeln. Dieselben Dateien wie --check (Ziel, --units, --changed/--diff,
+/// Ausschlüsse aus atlas.json), mit --changed-lines nur die geänderten Zeilen.
+/// Formatregeln wie „Dokument formatieren“: format.* aus atlas.json über
+/// .editorconfig über den Vorgaben (ohne die Einrückung der IDE-Optionen).
+/// Geschrieben wird atomar über eine Nachbardatei; Kodierung und Zeilenenden
+/// bleiben, außer format.endOfLine verlangt andere. Exit-Codes in
+/// Atlas.Common.Formatting.Output.
+/// Wortgleiche Rümpfe (Kopien-Prüfung): --check-duplicates statt der Regeln, siehe Core.Linter.Duplicates.
+/// Dateiformat (#4055): --check-file-format[=fix] statt der Regeln, siehe Core.Linter.FileFormat.
+/// CI-Prüfungen lokal (#3854): --check-ci, siehe Core.CheckCi.</remarks>
+unit Shell.Linter;
 
 interface
 
@@ -85,6 +86,7 @@ uses
 type
   TLinterShell = class
   public
+    /// <summary>Führt den Befehl aus AOptions aus; Exit-Code.</summary>
     class function Run(const AOptions: TCommandLineOptions): Integer; static;
     /// <summary>--fix (#1352): Sammelkorrektur statt Prüfung; Run ruft sie, sobald --fix angegeben ist.</summary>
     class function Fix(const AOptions: TCommandLineOptions): Integer; static;

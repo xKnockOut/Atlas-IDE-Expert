@@ -1,9 +1,10 @@
-﻿unit Shell.Application;
-
-// Host-Rolle Shell: Einstiegspunkt der Anwendung. stdout gehört ausschließlich
-// dem LSP-Protokoll; Diagnosemeldungen laufen über das Logging der Komposition.
-// LSP-Server, MCP-Server und Läufe ohne Editor schreiben ihre Statusdatei für
-// AtlasMonitor (#1901, TServerStatusHeartbeat); --clear-cache und --replay nicht.
+﻿/// <summary>Einstiegspunkt von AtlasServer: LSP-Server, MCP-Server und Läufe ohne Editor.</summary>
+/// <remarks>
+/// Host-Rolle Shell: Einstiegspunkt der Anwendung. stdout gehört ausschließlich
+/// dem LSP-Protokoll; Diagnosemeldungen laufen über das Logging der Komposition.
+/// LSP-Server, MCP-Server und Läufe ohne Editor schreiben ihre Statusdatei für
+/// AtlasMonitor (#1901, TServerStatusHeartbeat); --clear-cache und --replay nicht.</remarks>
+unit Shell.Application;
 
 interface
 

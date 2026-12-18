@@ -1,7 +1,9 @@
-﻿unit Shell.Composition.ClientStart;
-
-// Start des Clients nach initialized: Name, Fähigkeiten und Editor-Einstellungen aus initialize, Wächter des
-// Editor-Prozesses, Projektkontext der IDE, erste Arbeitsbereiche und Beobachtung der Dateien.
+﻿/// <summary>Start des Clients nach initialized: Einstellungen, Wächter, Projektkontext, Arbeitsbereiche und
+/// Dateibeobachtung.</summary>
+/// <remarks>
+/// Start des Clients nach initialized: Name, Fähigkeiten und Editor-Einstellungen aus initialize, Wächter des
+/// Editor-Prozesses, Projektkontext der IDE, erste Arbeitsbereiche und Beobachtung der Dateien.</remarks>
+unit Shell.Composition.ClientStart;
 
 interface
 

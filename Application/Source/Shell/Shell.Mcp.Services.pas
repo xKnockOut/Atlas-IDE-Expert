@@ -1,9 +1,10 @@
-﻿unit Shell.Mcp.Services;
-
-// Host-Rolle Shell: MCP-Modus (--mcp, #48), die Dienste hinter den Werkzeugen: Symbolindex der Projektgruppe,
-// Index-, Code- und Bearbeitungswerkzeuge, Pfadregeln (#99), Architektur (#1118), Hotspots (#1354), Suche nach
-// Bedeutung (#2294) und der Uses-Graph für find_path (#1117). Jeder Baustein in eigener Routine, damit die
-// anonymen Methoden nur ihre Parameter einfangen.
+﻿/// <summary>MCP-Modus: Dienste hinter den Werkzeugen.</summary>
+/// <remarks>
+/// Host-Rolle Shell: MCP-Modus (--mcp, #48), die Dienste hinter den Werkzeugen: Symbolindex der Projektgruppe,
+/// Index-, Code- und Bearbeitungswerkzeuge, Pfadregeln (#99), Architektur (#1118), Hotspots (#1354), Suche nach
+/// Bedeutung (#2294) und der Uses-Graph für find_path (#1117). Jeder Baustein in eigener Routine, damit die
+/// anonymen Methoden nur ihre Parameter einfangen.</remarks>
+unit Shell.Mcp.Services;
 
 interface
 
@@ -51,7 +52,9 @@ type
     PathLocator: TUsesLocator;
     /// <summary>Legt Index, Gruppe und Dienste für den Ordner ARoot an; noch ohne Laden.</summary>
     class function Create(const ARoot: string; const ALogger: ILogger): TMcpServices; static;
+    /// <summary>Gibt die Werkzeuge und Dienste frei.</summary>
     procedure Free;
+    /// <summary>Arbeitsbereich des Hauptprojekts.</summary>
     function Workspace: TCoreWorkspace;
     /// <summary>Alle Dateien der Gruppe (für Werkzeuge, die erst beim Aufruf lesen).</summary>
     function AllFiles: TFunc<TArray<string>>;

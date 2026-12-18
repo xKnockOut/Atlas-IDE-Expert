@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.Editing;
-
-// Internals-Rolle Shell: Bearbeiten im Editor. Gliederung, Faltbereiche, Auswahlbereiche, Formatieren mit
-// Schnellbefehlen nach Enter und das Erzeugen-Menü (#719). Die Komposition reicht Dokumente, Formatstil, Schalter
-// und Sprachstand als Dienste herein; Host der Schnellbefehle, Index und Vervollständigung kommen nach, sobald sie
-// bestehen.
+﻿/// <summary>Bearbeiten im Editor: Gliederung, Faltbereiche, Auswahlbereiche, Formatieren und Erzeugen-Menü.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Bearbeiten im Editor. Gliederung, Faltbereiche, Auswahlbereiche, Formatieren mit
+/// Schnellbefehlen nach Enter und das Erzeugen-Menü (#719). Die Komposition reicht Dokumente, Formatstil, Schalter
+/// und Sprachstand als Dienste herein; Host der Schnellbefehle, Index und Vervollständigung kommen nach, sobald sie
+/// bestehen.</remarks>
+unit Shell.Composition.Editing;
 
 interface
 
@@ -48,9 +49,12 @@ type
     FFormatting: TFormattingProtocol;
     FSlashMenu: TSlashMenuProtocol;
     FSelectionRanges: TLspSelectionRanges;
+    /// <summary>Sprachstand für die Datei AUri.</summary>
     function LanguageLevel(const AUri: string): string;
+    /// <summary>Host der Schnellbefehle aus dem Formatieren.</summary>
     function GetSlashHost: ISlashHost;
   public
+    /// <summary>Bearbeiten mit den Diensten AServices.</summary>
     constructor Create(const AServices: TShellEditingServices);
     destructor Destroy; override;
     /// <summary>Anfragen des Bearbeitens am Dispatcher.</summary>
@@ -63,6 +67,7 @@ type
     procedure UseIndex(const AIndex: ISymbolIndex);
     /// <summary>„Interface implementieren“ im Erzeugen-Menü (#719, #466) wie in der Vervollständigung.</summary>
     procedure UseCompletion(ACompletion: TLspCompletion);
+    /// <summary>Host der Schnellbefehle.</summary>
     property SlashHost: ISlashHost read GetSlashHost;
   end;
 

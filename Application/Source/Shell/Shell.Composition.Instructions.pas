@@ -1,8 +1,9 @@
-﻿unit Shell.Composition.Instructions;
-
-// Internals-Rolle Shell: Anweisungsdateien für KI-Assistenten (#2615). Befehl atlas.server.assistantInstructions
-// für das Plugin (Stand prüfen bzw. schreiben, Arbeitsbereich zur URI, sonst der einzige) und das Lesen und
-// atomare Schreiben auf der Platte, das auch die Kommandozeile nutzt. Logik in Rules.InstructionFiles.
+﻿/// <summary>Anweisungsdateien für KI-Assistenten: Befehl atlas.server.assistantInstructions.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Anweisungsdateien für KI-Assistenten (#2615). Befehl atlas.server.assistantInstructions
+/// für das Plugin (Stand prüfen bzw. schreiben, Arbeitsbereich zur URI, sonst der einzige) und das Lesen und
+/// atomare Schreiben auf der Platte, das auch die Kommandozeile nutzt. Logik in Rules.InstructionFiles.</remarks>
+unit Shell.Composition.Instructions;
 
 interface
 

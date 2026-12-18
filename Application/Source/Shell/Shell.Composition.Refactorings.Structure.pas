@@ -1,9 +1,10 @@
-﻿unit Shell.Composition.Refactorings.Structure;
-
-// Internals-Rolle Shell: Refactorings am Aufbau von Klassen: Signatur ändern, Klasse in eigene Unit verschieben,
-// Property aus Getter und Setter (#583), Zugriffsmethode durch Feld ersetzen, Sicher löschen, Interface und
-// Basisklasse herauslösen, Klasse herauslösen, Mitglied verschieben. Die Befehle mit Rückfrage haben je einen
-// Befehl zum Vorbereiten und einen zum Ausführen.
+﻿/// <summary>Refactorings am Aufbau von Klassen: Signatur, Verschieben, Properties, Löschen und Herauslösen.</summary>
+/// <remarks>
+/// Internals-Rolle Shell: Refactorings am Aufbau von Klassen: Signatur ändern, Klasse in eigene Unit verschieben,
+/// Property aus Getter und Setter (#583), Zugriffsmethode durch Feld ersetzen, Sicher löschen, Interface und
+/// Basisklasse herauslösen, Klasse herauslösen, Mitglied verschieben. Die Befehle mit Rückfrage haben je einen
+/// Befehl zum Vorbereiten und einen zum Ausführen.</remarks>
+unit Shell.Composition.Refactorings.Structure;
 
 interface
 
@@ -21,36 +22,65 @@ uses
 type
   TShellStructureRefactorings = class(TShellRefactoringPart)
   private
+    /// <summary>True, wenn AFileName existiert und schreibgeschützt ist.</summary>
     function IsReadOnly(const AFileName: string): Boolean;
     /// <summary>Die Datei liegt auf der Platte oder ist im Editor geöffnet.</summary>
     function Exists(const AFileName: string): Boolean;
+    /// <summary>Code-Aktionen „Signatur ändern“ an APosition der Datei AUri.</summary>
     function ChangeSignatureActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Signatur ändern“ vorbereiten.</summary>
     function ChangeSignaturePrepare(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Signatur ändern“.</summary>
     function ChangeSignature(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Klasse in eigene Unit verschieben“ an APosition.</summary>
     function MoveClassActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Klasse in eigene Unit verschieben“.</summary>
     function MoveClass(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Property aus Getter und Setter“ an APosition.</summary>
     function PropertyFromAccessorsActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Property aus Getter und Setter“.</summary>
     function PropertyFromAccessors(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Zugriffsmethode durch Feld ersetzen“ an APosition.</summary>
     function InlineAccessorActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Zugriffsmethode durch Feld ersetzen“.</summary>
     function InlineAccessor(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Sicher löschen“ an APosition.</summary>
     function SafeDeleteActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Befehl „Sicher löschen“ vorbereiten.</summary>
     function SafeDeletePrepare(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Sicher löschen“.</summary>
     function SafeDelete(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Schnittstelle herauslösen“ an APosition.</summary>
     function ExtractInterfaceActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Kontext für „Schnittstelle herauslösen“ in der Datei AUri.</summary>
     function ExtractInterfaceContextOf(const AUri: string): TExtractInterfaceContext;
+    /// <summary>Befehl „Schnittstelle herauslösen“ vorbereiten.</summary>
     function ExtractInterfacePrepare(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Schnittstelle herauslösen“.</summary>
     function ExtractInterface(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Oberklasse herauslösen“ an APosition.</summary>
     function ExtractSuperclassActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Kontext für „Oberklasse herauslösen“ in der Datei AUri.</summary>
     function ExtractSuperclassContextOf(const AUri: string): TExtractSuperclassContext;
+    /// <summary>Befehl „Oberklasse herauslösen“ vorbereiten.</summary>
     function ExtractSuperclassPrepare(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Oberklasse herauslösen“.</summary>
     function ExtractSuperclass(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Klasse herauslösen“ an APosition.</summary>
     function ExtractClassActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Kontext für „Klasse herauslösen“ in der Datei AUri.</summary>
     function ExtractClassContextOf(const AUri: string): TExtractClassContext;
+    /// <summary>Befehl „Klasse herauslösen“ vorbereiten.</summary>
     function ExtractClassPrepare(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Klasse herauslösen“.</summary>
     function ExtractClass(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Code-Aktionen „Mitglied verschieben“ an APosition.</summary>
     function MoveMemberActions(const AUri: string; const APosition: TTextPosition): TArray<TJSONObject>;
+    /// <summary>Kontext für „Mitglied verschieben“ aus AArguments, mit dem Dokument in ADocument.</summary>
     function MoveMemberContextOf(const AArguments: TJSONArray; out ADocument: ITextDocument): TMoveMemberContext;
+    /// <summary>Befehl „Mitglied verschieben“ vorbereiten.</summary>
     function MoveMemberPrepare(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl „Mitglied verschieben“.</summary>
     function MoveMember(const AArguments: TJSONArray): TJSONValue;
   public
     procedure Register(ACommands: TLspCommands); override;
