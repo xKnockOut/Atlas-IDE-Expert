@@ -41,6 +41,8 @@ type
     procedure ShortenKeepsUncShare;
     [Test]
     procedure ShortenKeepsPosixSeparator;
+    [Test]
+    procedure ResolveStoredPaths;
   end;
 
 implementation
@@ -164,6 +166,25 @@ procedure TTextPortablePathsTests.ShortenKeepsUncShare;
 begin
   Assert.AreEqual('\\server\share\Projekte\' + cEllipsis + '\Kunde.pas',
     TPortablePaths.Shorten('\\server\share\Projekte\Kunden\Verwaltung\Quellen\Kunde.pas', 40));
+end;
+
+procedure TTextPortablePathsTests.ResolveStoredPaths;
+var
+  mFolder: string;
+  mUnknown: Boolean;
+begin
+  mFolder := ExpandFileName('Projekt');
+  Assert.AreEqual(ExpandFileName(IncludeTrailingPathDelimiter(mFolder) + 'Source' + PathDelim + 'Kunde.pas'),
+    TPortablePaths.Resolve('Source/Kunde.pas', mFolder, nil, mUnknown));
+  Assert.IsFalse(mUnknown);
+  Assert.AreEqual(PathDelim + 'abs' + PathDelim + 'Kunde.pas', TPortablePaths.Resolve('/abs/Kunde.pas', mFolder, nil,
+    mUnknown));
+  Assert.AreEqual(StringReplace(cBds, '\', PathDelim, [rfReplaceAll]) + PathDelim + 'source' + PathDelim +
+    'Vcl.pas',
+    TPortablePaths.Resolve('$(BDS)/source/Vcl.pas', mFolder, Vars(['BDS'], [cBds]), mUnknown));
+  Assert.IsFalse(mUnknown);
+  Assert.AreEqual('$(BDS)' + PathDelim + 'Vcl.pas', TPortablePaths.Resolve('$(BDS)/Vcl.pas', mFolder, nil, mUnknown));
+  Assert.IsTrue(mUnknown);
 end;
 
 procedure TTextPortablePathsTests.ShortenKeepsPosixSeparator;

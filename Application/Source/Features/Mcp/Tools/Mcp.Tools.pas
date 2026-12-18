@@ -35,7 +35,8 @@ uses
   Mcp.Tools.BreakingCommit,
   Mcp.Tools.MergeRisks,
   Mcp.Tools.History,
-  Mcp.Tools.Issue;
+  Mcp.Tools.Issue,
+  Mcp.Tools.Notes;
 
 procedure RegisterContextTools(const AContext: TMcpToolContext);
 var
@@ -72,6 +73,7 @@ begin
   RegisterTextHistoryTool(mContext);
   RegisterStatusTools(mContext);
   RegisterIssueTools(mContext);
+  RegisterNotesTool(mContext);
 end;
 
 end.

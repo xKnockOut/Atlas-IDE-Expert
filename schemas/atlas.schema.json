@@ -4264,6 +4264,15 @@
           "x-control": "Kontrollkästchen",
           "x-issue": "#2620"
         },
+        "notes": {
+          "type": "boolean",
+          "default": false,
+          "description": "get_notes liefert auch persönliche Notizen an Codezeilen (nur für Sie, aus %LOCALAPPDATA%\\Atlas\\Notes) an den KI-Assistenten. Aus (Vorgabe): Das Werkzeug liefert nur Lesezeichen und sagt, dass Notizen abgeschaltet sind. Lesezeichen für das Team gelten nicht als privat. Das ganze Werkzeug schaltet mcp.disabledTools ab.",
+          "x-description-en": "get_notes also passes personal notes on code lines (for you only, from %LOCALAPPDATA%\\Atlas\\Notes) to the AI assistant. Off (default): the tool returns bookmarks only and says that notes are switched off. Bookmarks for the team are not considered private. mcp.disabledTools switches off the whole tool.",
+          "x-page": "MCP",
+          "x-control": "Kontrollkästchen",
+          "x-issue": "#3335"
+        },
         "openProjects": {
           "type": "string",
           "enum": [

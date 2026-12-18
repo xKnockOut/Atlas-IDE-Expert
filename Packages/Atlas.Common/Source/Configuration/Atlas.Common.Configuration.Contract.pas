@@ -854,6 +854,9 @@ type
     /// <summary>Schreibende MCP-Werkzeuge fragen vor riskanten Schritten über den Client (elicitation) oder die IDE
     /// nach (mcp.confirm, #2620); Vorgabe True.</summary>
     McpConfirm: Boolean;
+    /// <summary>get_notes liefert persönliche Notizen an den Assistenten (mcp.notes, #3335); Vorgabe False,
+    /// Lesezeichen gibt es immer.</summary>
+    McpNotes: Boolean;
     /// <summary>Sprache der Anleitungen in den Prompts (mcp.promptLanguage): de (Vorgabe) oder en.</summary>
     McpPromptLanguage: string;
     /// <summary>Projekt, das in keiner IDE offen ist, für debug_start und build_project öffnen

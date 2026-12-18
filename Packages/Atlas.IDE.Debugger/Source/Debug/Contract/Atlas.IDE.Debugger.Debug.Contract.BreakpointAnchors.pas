@@ -11,7 +11,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.Contract.Anchors;
+  Atlas.Text.Anchors.Contract;
 
 type
   /// <summary>Haltepunkt mit seinem Anker.</summary>

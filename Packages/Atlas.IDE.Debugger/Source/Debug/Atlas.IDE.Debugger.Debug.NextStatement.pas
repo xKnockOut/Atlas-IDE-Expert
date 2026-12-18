@@ -18,7 +18,7 @@ interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Debugger.Debug.Contract.NextStatement;
 
 type
@@ -68,7 +68,7 @@ implementation
 
 uses
   System.StrUtils,
-  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Text.Anchors.Line,
   Atlas.IDE.Debugger.Debug.RunTo;
 
 type

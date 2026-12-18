@@ -32,6 +32,10 @@ type
     /// <summary>#2895: mcp.openProjects ask (Vorgabe), always, never; anderes gemeldet.</summary>
     [Test]
     procedure ReadsMcpOpenProjects;
+    /// <summary>#3335: mcp.notes, Vorgabe aus (persönliche Notizen gehen nur auf Wunsch an den Assistenten).
+    /// </summary>
+    [Test]
+    procedure ReadsMcpNotes;
     /// <summary>#1357: Fehler in eigenen Prompts (Name, Text, include, Platzhalter) werden gemeldet.</summary>
     [Test]
     procedure ChecksMcpCustomPrompts;
@@ -326,6 +330,18 @@ begin
   mSettings := Parse('{"mcp": {"openProjects": "sometimes"}}', mIssues);
   Assert.AreEqual(1, Integer(Length(mIssues)), 'nur ask, always oder never');
   Assert.AreEqual('ask', mSettings.McpOpenProjects, 'ungültiger Wert lässt die Vorgabe');
+end;
+
+procedure TConfigurationFeatureTests.ReadsMcpNotes;
+var
+  mSettings: TServerSettings;
+  mIssues: TArray<TConfigurationIssue>;
+begin
+  mSettings := Parse('{}', mIssues);
+  Assert.IsFalse(mSettings.McpNotes);
+  mSettings := Parse('{"mcp": {"notes": true}}', mIssues);
+  Assert.AreEqual(0, Integer(Length(mIssues)));
+  Assert.IsTrue(mSettings.McpNotes);
 end;
 
 procedure TConfigurationFeatureTests.ChecksMcpCustomPrompts;

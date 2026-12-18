@@ -71,7 +71,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Editor.LineAnchor;
+  Atlas.Text.Anchors.Line;
 
 const
   cSectionIds: array[0..13] of string = ('atlas.header', 'atlas.state', 'atlas.continue', 'atlas.projects',

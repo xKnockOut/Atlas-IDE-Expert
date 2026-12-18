@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Editor.LineAnchor.Tests;
+﻿unit Atlas.Text.Anchors.Line.Tests;
 
 // Tests der Verankerung an einer Codezeile (gemeinsam für Notizen #545 und
 // Lesezeichen #622): folgt eingefügten und gelöschten Zeilen, Einrückung
@@ -47,7 +47,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineAnchor;
+  Atlas.Text.Anchors.Line;
 
 function Code: TArray<string>;
 begin

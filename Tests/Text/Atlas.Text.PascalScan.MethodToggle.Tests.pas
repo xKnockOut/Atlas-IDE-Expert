@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Editor.MethodToggle.Tests;
+﻿unit Atlas.Text.PascalScan.MethodToggle.Tests;
 
 // Tests für den Wechsel zwischen Deklaration und Implementierung (#775).
 
@@ -60,7 +60,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.MethodToggle;
+  Atlas.Text.PascalScan.MethodToggle;
 
 /// <summary>Text aus Zeilen, getrennt mit CR LF wie im Editor.</summary>
 function Source(const ALines: array of string): string;

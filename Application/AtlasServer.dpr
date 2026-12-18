@@ -1121,6 +1121,7 @@ uses
   Shell.Mcp.Startup in 'Source\Shell\Shell.Mcp.Startup.pas',
   Shell.Mcp.Loading in 'Source\Shell\Shell.Mcp.Loading.pas',
   Mcp.Tools.Issue in 'Source\Features\Mcp\Tools\Mcp.Tools.Issue.pas',
+  Mcp.Tools.Notes in 'Source\Features\Mcp\Tools\Mcp.Tools.Notes.pas',
   Mcp.Tools.IssueText in 'Source\Features\Mcp\Tools\Mcp.Tools.IssueText.pas',
   Shell.Mcp.ServerSetup in 'Source\Shell\Shell.Mcp.ServerSetup.pas',
   Mcp.Tools in 'Source\Features\Mcp\Tools\Mcp.Tools.pas',

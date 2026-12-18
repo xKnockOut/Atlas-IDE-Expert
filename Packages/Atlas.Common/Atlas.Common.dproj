@@ -292,6 +292,9 @@
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Contract.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Scanner.pas"/>
         <DCCReference Include="Source\Todos\Atlas.Common.Todos.Report.pas"/>
+        <DCCReference Include="Source\Notes\Atlas.Common.Notes.Contract.pas"/>
+        <DCCReference Include="Source\Notes\Atlas.Common.Notes.Files.pas"/>
+        <DCCReference Include="Source\Notes\Atlas.Common.Notes.Report.pas"/>
         <DCCReference Include="Source\DocCoverage\Atlas.Common.DocCoverage.Analysis.pas"/>
         <DCCReference Include="Source\DocCoverage\Atlas.Common.DocCoverage.Report.pas"/>
         <DCCReference Include="Source\DocBrowser\Atlas.Common.DocBrowser.Model.pas"/>

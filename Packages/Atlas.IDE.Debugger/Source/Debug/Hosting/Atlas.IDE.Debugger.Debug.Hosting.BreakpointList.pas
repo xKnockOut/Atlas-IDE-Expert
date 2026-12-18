@@ -2,7 +2,7 @@
 /// <remarks>
 /// Haltepunktfenster (#863), IDE-Seite: liest die Quelltext-Haltepunkte der IDE
 /// (IOTADebuggerServices.SourceBkpts) in Zeilen (Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel),
-/// ergänzt Methode (Atlas.Plugin.Editor.MethodToggle über den Text aus Puffer oder
+/// ergänzt Methode (Atlas.Text.PascalScan.MethodToggle über den Text aus Puffer oder
 /// Platte), Trefferzahl dieser Sitzung und Etiketten
 /// (Atlas.IDE.Debugger.Debug.BreakpointTags, persönlich unter %LOCALAPPDATA%\Atlas) und
 /// führt die Befehle des Fensters aus.
@@ -50,7 +50,7 @@ uses
   System.Generics.Collections,
   Vcl.ExtCtrls,
   ToolsAPI,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointListModel,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointTags,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointCheck,

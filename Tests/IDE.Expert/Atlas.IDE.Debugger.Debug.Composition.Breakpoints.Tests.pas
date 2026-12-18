@@ -40,7 +40,7 @@ uses
   System.Classes,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.Plugin.Editor.Contract.Anchors,
+  Atlas.Text.Anchors.Contract,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointSets,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointRules,

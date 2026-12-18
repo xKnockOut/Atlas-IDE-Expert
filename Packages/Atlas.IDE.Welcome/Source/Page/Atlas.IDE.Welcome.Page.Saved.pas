@@ -67,7 +67,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.Chars,
   Atlas.Text.Uris;
 
