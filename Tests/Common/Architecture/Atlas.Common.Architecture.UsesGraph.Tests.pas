@@ -72,18 +72,18 @@ uses
   System.Diagnostics,
   Atlas.Common.Architecture.UsesGraph;
 
-function Has(const AItems: TArray<Integer>; AValue: Integer): Boolean;
+function CountOf(const AItems: TArray<Integer>; AValue: Integer): Integer;
 var
   mItem: Integer;
 begin
+  Result := 0;
   for mItem in AItems do
   begin
     if mItem = AValue then
     begin
-      Exit(True);
+      Inc(Result);
     end;
   end;
-  Result := False;
 end;
 
 function UsesUnit(const AName: string; const AInterface, AImplementation: TArray<string>): TUnitIndex;
@@ -276,8 +276,8 @@ begin
     begin
       for mOther := 0 to mGraph.NodeCount - 1 do
       begin
-        Assert.AreEqual(Has(mGraph.RecompileSet(mOther), mNode),
-          Has(mGraph.VisibleInterfaces(mNode), mOther));
+        Assert.AreEqual(CountOf(mGraph.RecompileSet(mOther), mNode) > 0,
+          CountOf(mGraph.VisibleInterfaces(mNode), mOther) > 0);
       end;
     end;
   finally
