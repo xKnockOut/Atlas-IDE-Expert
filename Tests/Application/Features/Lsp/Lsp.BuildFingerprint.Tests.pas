@@ -61,6 +61,10 @@ type
     [Test]
     procedure DcuIsLookedUpInTheOutputFolder;
     [Test]
+    procedure UnitWithoutDcuIsNewWhenOtherDcusExist;
+    [Test]
+    procedure UnresolvedOutputFolderStillCounts;
+    [Test]
     procedure MissingGraphIsPending;
     [Test]
     procedure ProjectIsRequired;
@@ -409,6 +413,39 @@ begin
   mAnswer := StoreThenChange(FileOf('C'), 'h-C-neu');
   try
     Assert.AreEqual('none', mAnswer.GetValue<string>('scope'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.UnitWithoutDcuIsNewWhenOtherDcusExist;
+var
+  mAnswer: TJSONObject;
+begin
+  // C hat noch keine .dcu, A schon: Der Ordner stimmt, der Make übersetzt C ohnehin.
+  Stamp(FileOf('C'), 200);
+  Stamp('C:\Projekt\A.dcu', 100);
+  mAnswer := StoreThenChange(FileOf('C'), 'h-C-neu');
+  try
+    Assert.AreEqual('none', mAnswer.GetValue<string>('scope'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.UnresolvedOutputFolderStillCounts;
+var
+  mAnswer: TJSONObject;
+begin
+  // F-01 (Review 2.5.2): Ein Makro, das der Server nicht auflöst, führt in einen Ordner ohne .dcu. Dann ist
+  // unbekannt, ob der Make die Unit sieht, und die Änderung zählt (im Zweifel False).
+  SetProject('<DCC_DcuOutput>$(Unbekannt)\Dcu</DCC_DcuOutput>');
+  Stamp(FileOf('C'), 200);
+  Stamp('C:\Projekt\Dcu\C.dcu', 100);
+  mAnswer := StoreThenChange(FileOf('C'), 'h-C-neu');
+  try
+    Assert.AreEqual('units', mAnswer.GetValue<string>('scope'));
+    Assert.IsTrue(Contains(mAnswer, 'C'));
   finally
     mAnswer.Free;
   end;
