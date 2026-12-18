@@ -105,6 +105,16 @@ type
     /// <summary>#2574: Ein Datenflussbefund mit Weg bietet „Pfad zeigen“ an, ohne Weg oder ohne Text nicht.</summary>
     [Test]
     procedure PathProblemOffersShowPath;
+    /// <summary>Typnamen der Deklaration als Links: Text in Akzentfarbe, Unterstrich, Klickfläche; in der
+    /// Reihenfolge des Textes, nicht der Liste.</summary>
+    [Test]
+    procedure DeclarationTypeNamesAreLinks;
+    /// <summary>Ein Link über den Umbruch: je Zeile ein Teil mit eigener Klickfläche desselben Links.</summary>
+    [Test]
+    procedure DeclarationLinkAcrossWrapSplits;
+    /// <summary>Ein Link genau am Zeilenanfang gehört nur zu dieser Zeile.</summary>
+    [Test]
+    procedure DeclarationLinkAtLineStartStaysOnItsLine;
   end;
 
 implementation
@@ -1209,6 +1219,103 @@ begin
   mHoverView.Problems := [mProblem];
   mHoverInput.View := mHoverView;
   Assert.AreEqual(0, PathHits(Build(mHoverInput)), 'ohne Weg kein Link');
+end;
+
+function HoverLink(AStart, ALength: Integer): TAtlasHoverLink;
+begin
+  Result := Default(TAtlasHoverLink);
+  Result.Start := AStart;
+  Result.Length := ALength;
+end;
+
+procedure CheckLinkHit(const ALayout: TAtlasHoverLayout; const APoint: TPoint; ALink: Integer; const AWhat: string);
+var
+  mHit: Integer;
+begin
+  mHit := ALayout.HitAt(APoint);
+  Assert.IsTrue(mHit >= 0, AWhat + ': Klickfläche');
+  Assert.AreEqual<TAtlasHoverHitKind>(TAtlasHoverHitKind.Link, ALayout.Hits[mHit].Kind, AWhat + ': Art');
+  Assert.AreEqual(ALink, ALayout.Hits[mHit].Index, AWhat + ': Link');
+end;
+
+procedure THoverLayoutTests.DeclarationTypeNamesAreLinks;
+var
+  mHoverView: TAtlasHoverView;
+  mLayout: TAtlasHoverLayout;
+  mText, mLine: Integer;
+begin
+  mHoverView := View('x: TStrings; y: TList');
+  mHoverView.Data.Links := TArray<TAtlasHoverLink>.Create(HoverLink(16, 5), HoverLink(3, 8));
+  mLayout := Build(mHoverView, 300);
+  Assert.AreEqual(0, mLayout.Items[0].From, 'Text vor dem ersten Link');
+  Assert.AreEqual(3, mLayout.Items[0].Till, 'Text vor dem ersten Link');
+  mText := HoverItemOf(mLayout, 'TStrings');
+  Assert.IsTrue(mText >= 0, 'erster Link als Text');
+  CheckRect(Rect(35, 9, 35, 9), mLayout.Items[mText].Rect, 'Text des ersten Links, mittig in der Zeile');
+  mLine := FirstKind(mLayout, TAtlasHoverItemKind.Line);
+  CheckRect(Rect(35, 24, 99, 24), mLayout.Items[mLine].Rect, 'Unterstrich');
+  Assert.AreEqual<TAtlasHoverHitKind>(TAtlasHoverHitKind.Link, mLayout.Items[mLine].HotKind, 'Unterstrich hebt Link');
+  Assert.AreEqual(1, mLayout.Items[mLine].HotIndex, 'Unterstrich des Links TStrings');
+  Assert.AreEqual(2, mLayout.Items[mLine].HotPenWidth, 'Unterstrich beim Überfahren');
+  Assert.AreEqual(mLayout.Items[mLine].Color, mLayout.Items[mText].Color, 'Text in der Farbe des Unterstrichs');
+  Assert.AreNotEqual(mLayout.Items[0].Color, mLayout.Items[mText].Color, 'Link anders als die Deklaration');
+  Assert.AreEqual<TAtlasHoverFont>(TAtlasHoverFont.Mono, mLayout.Items[mText].Face.Font, 'Editorschrift');
+  Assert.IsFalse(mLayout.Items[mText].Face.Bold, 'nicht fett');
+  Assert.IsFalse(mLayout.Items[mText].Face.Underline, 'Unterstrich als eigene Linie, nicht in der Schrift');
+  Assert.AreEqual(11, mLayout.Items[mText + 2].From, 'Text zwischen den Links');
+  Assert.AreEqual(16, mLayout.Items[mText + 2].Till, 'Text zwischen den Links');
+  Assert.AreEqual(99, mLayout.Items[mText + 2].Rect.Left, 'Text zwischen den Links');
+  Assert.IsTrue(HoverItemOf(mLayout, 'TList') > mText, 'zweiter Link nach dem ersten');
+  Assert.AreEqual(2, CountKind(mLayout, TAtlasHoverItemKind.Styled), 'kein Rest hinter dem letzten Link');
+  CheckLinkHit(mLayout, Point(36, 10), 1, 'TStrings');
+  CheckLinkHit(mLayout, Point(178, 25), 0, 'TList');
+  Assert.AreEqual(-1, mLayout.HitAt(Point(20, 10)), 'kein Link über "x: "');
+  Assert.AreEqual(-1, mLayout.HitAt(Point(120, 10)), 'kein Link zwischen den Links');
+  // Dieselben Links in Reihenfolge des Textes: Die Klickflächen nennen weiter ihren eigenen Link.
+  mHoverView.Data.Links := TArray<TAtlasHoverLink>.Create(HoverLink(3, 8), HoverLink(16, 5));
+  mLayout := Build(mHoverView, 300);
+  CheckLinkHit(mLayout, Point(36, 10), 0, 'TStrings an erster Stelle');
+  CheckLinkHit(mLayout, Point(150, 10), 1, 'TList an zweiter Stelle');
+end;
+
+procedure THoverLayoutTests.DeclarationLinkAcrossWrapSplits;
+var
+  mHoverView: TAtlasHoverView;
+  mLayout: TAtlasHoverLayout;
+  mSecond: Integer;
+begin
+  // Umbruch nach Zeichen 17 wie in LongDeclarationWrapsWithIndent; der Link umfasst die Zeichen 14 bis 25.
+  mHoverView := View('procedure Foo(A: Integer; B: string)');
+  mHoverView.Data.Links := TArray<TAtlasHoverLink>.Create(HoverLink(14, 12));
+  mLayout := Build(mHoverView, 200);
+  Assert.AreEqual(14, mLayout.Items[0].Till, 'Zeile 1 bis zum Link');
+  Assert.IsTrue(HoverItemOf(mLayout, 'A: ') >= 0, 'Teil des Links in Zeile 1');
+  mSecond := HoverItemOf(mLayout, 'Integer; ');
+  Assert.IsTrue(mSecond >= 0, 'Teil des Links in Zeile 2');
+  CheckRect(Rect(27, 27, 27, 27), mLayout.Items[mSecond].Rect, 'Teil in Zeile 2 eingerückt');
+  Assert.AreEqual(2, CountKind(mLayout, TAtlasHoverItemKind.Line), 'je Teil ein Unterstrich');
+  CheckLinkHit(mLayout, Point(124, 10), 0, 'Zeile 1');
+  CheckLinkHit(mLayout, Point(28, 30), 0, 'Zeile 2');
+  Assert.AreEqual(26, mLayout.Items[mSecond + 2].From, 'Rest der Zeile 2 nach dem Link');
+  Assert.AreEqual(36, mLayout.Items[mSecond + 2].Till, 'Rest der Zeile 2 nach dem Link');
+  Assert.AreEqual(99, mLayout.Items[mSecond + 2].Rect.Left, 'Rest der Zeile 2 nach dem Link');
+  Assert.AreEqual(50, mLayout.Height, 'Höhe wie ohne Link');
+  Assert.AreEqual(2, CountKind(mLayout, TAtlasHoverItemKind.Styled), 'kein leerer Teil vor dem Link in Zeile 2');
+end;
+
+procedure THoverLayoutTests.DeclarationLinkAtLineStartStaysOnItsLine;
+var
+  mHoverView: TAtlasHoverView;
+  mLayout: TAtlasHoverLayout;
+begin
+  // Der Link beginnt genau am Umbruch (Zeichen 17): nur in Zeile 2, nicht als leerer Teil am Ende von Zeile 1.
+  mHoverView := View('procedure Foo(A: Integer; B: string)');
+  mHoverView.Data.Links := TArray<TAtlasHoverLink>.Create(HoverLink(17, 7));
+  mLayout := Build(mHoverView, 200);
+  Assert.AreEqual(1, CountKind(mLayout, TAtlasHoverItemKind.Line), 'ein Unterstrich');
+  Assert.AreEqual(17, mLayout.Items[0].Till, 'Zeile 1 ganz ohne Link');
+  CheckRect(Rect(27, 27, 27, 27), mLayout.Items[HoverItemOf(mLayout, 'Integer')].Rect, 'Link am Anfang von Zeile 2');
+  CheckLinkHit(mLayout, Point(28, 30), 0, 'Zeile 2');
 end;
 
 initialization

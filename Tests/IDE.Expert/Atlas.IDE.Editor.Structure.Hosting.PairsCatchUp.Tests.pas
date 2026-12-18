@@ -20,11 +20,19 @@ type
     /// <summary>Auch vor der ersten Analyse wird einmal nachgeholt.</summary>
     [Test]
     procedure MismatchBeforeFirstAnalysisRepaints;
+    /// <summary>Eine nicht passende Analyse reiht genau ein Neuzeichnen ein; es läuft erst im Hauptthread.
+    /// </summary>
+    [Test]
+    procedure MismatchQueuesOneRepaint;
+    /// <summary>Solange ein Neuzeichnen wartet, reiht auch ein zweiter Editor keines ein; danach wieder.</summary>
+    [Test]
+    procedure PendingRepaintBlocksFurtherQueueing;
   end;
 
 implementation
 
 uses
+  System.Classes,
   Atlas.IDE.Editor.Structure.Hosting.PairsCatchUp;
 
 procedure TAtlasPairsCatchUpTests.RepaintsOncePerAnalysis;
@@ -57,6 +65,55 @@ begin
   mCatchUp := Default(TAtlasPairsCatchUp);
   Assert.IsTrue(mCatchUp.RepaintAfterMismatch);
   Assert.IsFalse(mCatchUp.RepaintAfterMismatch);
+end;
+
+procedure TAtlasPairsCatchUpTests.MismatchQueuesOneRepaint;
+var
+  mCatchUp: TAtlasPairsCatchUp;
+  mCount: Integer;
+begin
+  mCount := 0;
+  mCatchUp := Default(TAtlasPairsCatchUp);
+  mCatchUp.Analyzed;
+  mCatchUp.Mismatched(
+    procedure
+    begin
+      Inc(mCount);
+    end);
+  Assert.AreEqual(0, mCount, 'erst im Hauptthread');
+  CheckSynchronize;
+  Assert.AreEqual(1, mCount, 'einmal neu gezeichnet');
+  mCatchUp.Mismatched(
+    procedure
+    begin
+      Inc(mCount);
+    end);
+  CheckSynchronize;
+  Assert.AreEqual(1, mCount, 'ohne neue Analyse kein zweites Mal');
+end;
+
+procedure TAtlasPairsCatchUpTests.PendingRepaintBlocksFurtherQueueing;
+var
+  mFirst, mSecond: TAtlasPairsCatchUp;
+  mCount: Integer;
+  mRepaint: TThreadProcedure;
+begin
+  mCount := 0;
+  mRepaint :=
+    procedure
+    begin
+      Inc(mCount);
+    end;
+  mFirst := Default(TAtlasPairsCatchUp);
+  mSecond := Default(TAtlasPairsCatchUp);
+  mFirst.Mismatched(mRepaint);
+  mSecond.Mismatched(mRepaint);
+  CheckSynchronize;
+  Assert.AreEqual(1, mCount, 'ein wartendes Neuzeichnen genügt');
+  mFirst.Analyzed;
+  mFirst.Mismatched(mRepaint);
+  CheckSynchronize;
+  Assert.AreEqual(2, mCount, 'nach dem Neuzeichnen wieder eingereiht');
 end;
 
 end.

@@ -1,0 +1,2 @@
+﻿### Tests
+- Atlas.IDE.Editor (Hosting): Überschriften, Zählung und Fußzeile des Vervollständigungs-Popups, Typ-Links in der Hover-Deklaration (auch über den Zeilenumbruch), Grenzfälle der Minimap, uses mit Kommentaren und offenem Ende in der Struktur, Nachholen der Klammerpaare, alle Hover-Schalter und Fmt der Texttabellen in beiden Sprachen. Abdeckung des Bereichs 94,5 → 98,8 %, Untergrenze 92,8 → 96,8 % (Teil von #3990)
