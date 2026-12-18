@@ -15,8 +15,14 @@ uses
 
 {$SCOPEDENUMS ON}
 
-/// <summary>Wie AddFromOtherUnits; AWanted = nil heißt alle Namen, sonst nur diese (Großbuchstaben).</summary>
-procedure AddImports(ACollector: TCompletionCollectorCore; AWanted: TDictionary<string, Boolean>);
+type
+  /// <summary>Lässt AddImports das Indexsymbol ASymbol zu?</summary>
+  TImportFilter = reference to function(const ASymbol: TIndexSymbol): Boolean;
+
+/// <summary>Wie AddFromOtherUnits; AWanted = nil heißt alle Namen, sonst nur diese (Großbuchstaben). AFilter
+/// (optional) prüft jedes Symbol vor allen anderen Bedingungen.</summary>
+procedure AddImports(ACollector: TCompletionCollectorCore; AWanted: TDictionary<string, Boolean>;
+  const AFilter: TImportFilter = nil);
 
 /// <summary>Eintrag für den IDE-Typ AType; AUsed: seine Unit steht schon im uses. False, wenn er nicht passt.
 /// </summary>
@@ -65,6 +71,8 @@ type
     Known: TDictionary<string, Boolean>;
     // nil = alle Namen, sonst nur diese (Großbuchstaben).
     Wanted: TDictionary<string, Boolean>;
+    // nil = ohne weitere Prüfung.
+    Filter: TImportFilter;
     /// <summary>Kann AEntry passen (Zeichenmaske) und gehört er zu einer Unit, die nicht eingebunden ist?
     /// </summary>
     function Candidate(const AEntry: TImportNameEntry): Boolean;
@@ -108,6 +116,11 @@ function TImportScan.Wants(const AUnitInfo: TUnitIndex; const ASymbol: TIndexSym
 var
   mName: string;
 begin
+  // Der Filter zuerst: Er verwirft bei der Suche nach Nachfahren fast alle Einträge (#4103).
+  if Assigned(Filter) and not Filter(ASymbol) then
+  begin
+    Exit(False);
+  end;
   mName := UpperCase(ASymbol.Name);
   Result := ((Wanted = nil) or Wanted.ContainsKey(mName)) and not Known.ContainsKey(mName) and
     KindAllowed(Collector, ASymbol.Kind) and SymbolAdmitted(Collector, AUnitInfo, ASymbol);
@@ -152,7 +165,8 @@ begin
   end;
 end;
 
-procedure AddImports(ACollector: TCompletionCollectorCore; AWanted: TDictionary<string, Boolean>);
+procedure AddImports(ACollector: TCompletionCollectorCore; AWanted: TDictionary<string, Boolean>;
+  const AFilter: TImportFilter);
 var
   mScan: TImportScan;
   mEntry: TImportNameEntry;
@@ -164,6 +178,7 @@ begin
   mScan := Default(TImportScan);
   mScan.Collector := ACollector;
   mScan.Wanted := AWanted;
+  mScan.Filter := AFilter;
   mScan.Known := KnownNames(ACollector);
   try
     mScan.Used := TPascalUses.UsedUnits(ACollector.Request.Tree.Tokens);

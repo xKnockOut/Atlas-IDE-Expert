@@ -41,19 +41,21 @@ type
     /// <summary>#3503 Punkt 5: Bei erwartetem TObject passen die Methoden von TObject nicht.</summary>
     [Test]
     procedure ObjectMethodsDoNotFitObject;
-    /// <summary>#3504: Breiter erwarteter Typ (Zehntausende Nachfahren) kostet höchstens das Dreifache einer Liste
-    /// ohne erwarteten Typ.</summary>
+    /// <summary>#3504, #4103: Bei breitem erwartetem Typ (über 30.000 Nachfahren im Index) liest die Liste
+    /// höchstens so viele Indexsymbole, wie sie Einträge hat, nicht jeden Nachfahren. Gezählt statt gestoppt:
+    /// unabhängig von der Last des Rechners.</summary>
     [Test]
-    [Category('Benchmark')]
-    procedure BroadExpectedTypeStaysFast;
+    procedure BroadExpectedTypeReadsFewIndexSymbols;
   end;
 
 implementation
 
 uses
   System.SysUtils,
-  System.Diagnostics,
+  System.Generics.Collections,
   Atlas.Common.Index.Contract,
+  Atlas.Common.Index.NameIndex,
+  Atlas.Common.Semantics.NameResolver,
   Atlas.Common.Index.Extractor,
   Atlas.Common.Configuration.Contract,
   Atlas.Common.Completion.Contract;
@@ -255,6 +257,180 @@ begin
   Assert.IsTrue(ItemOf(mItems, 'AMemo').Fits, 'AMemo passt');
 end;
 
+type
+  /// <summary>Index, der zählt, wie viele Symbole FindSymbols und Descendants herausgeben (#4103); sonst wie der
+  /// innere Index.</summary>
+  TCountingIndex = class(TInterfacedObject, ISymbolIndex)
+  private
+    FInner: ISymbolIndex;
+    FRead: Integer;
+    function Counted(const ASymbols: TArray<TSymbolLocation>): TArray<TSymbolLocation>;
+  public
+    constructor Create(const AInner: ISymbolIndex);
+    destructor Destroy; override;
+    procedure AddUnit(const AUnit: TUnitIndex);
+    function AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
+    procedure RemoveFile(const AFileName: string);
+    function FindUnit(const AUnitName: string; out AUnit: TUnitIndex): Boolean;
+    procedure AddUnitAliases(const AAliases: TArray<TPair<string, string>>);
+    function FindFile(const AFileName: string; out AUnit: TUnitIndex): Boolean;
+    function FindSymbols(const AName: string): TArray<TSymbolLocation>;
+    function HasSymbol(const AName: string; const AMatch: TSymbolMatch): Boolean;
+    function Descendants(const ATypeName: string): TArray<TSymbolLocation>;
+    function Units: TArray<TUnitIndex>;
+    function UnavailableUnits: TArray<TUnitIndex>;
+    function UnitCount: Integer;
+    function SymbolCount: Integer;
+    function MemoryBytes: Int64;
+    function MemoryParts: TIndexMemoryParts;
+    function CompactCount: Integer;
+    function OffloadedCount: Integer;
+    procedure SetBudget(ABytes: Int64);
+    function Budget: Int64;
+    function Generation: Int64;
+    function UsageCount(const AName: string): Integer;
+    function UsageFiles(const AName: string): TArray<string>;
+    function UsagesCounted(const AFileName: string): Boolean;
+    /// <summary>Zahl der bisher herausgegebenen Symbole.</summary>
+    property Read: Integer read FRead;
+  end;
+
+{ TCountingIndex }
+
+constructor TCountingIndex.Create(const AInner: ISymbolIndex);
+begin
+  inherited Create;
+  FInner := AInner;
+end;
+
+destructor TCountingIndex.Destroy;
+begin
+  // Die Vervollständigung merkt sich den Namensindex der Importe zu diesem Objekt.
+  TImportNames.Forget(Self);
+  inherited;
+end;
+
+function TCountingIndex.Counted(const ASymbols: TArray<TSymbolLocation>): TArray<TSymbolLocation>;
+begin
+  Inc(FRead, Length(ASymbols));
+  Result := ASymbols;
+end;
+
+procedure TCountingIndex.AddUnit(const AUnit: TUnitIndex);
+begin
+  FInner.AddUnit(AUnit);
+end;
+
+function TCountingIndex.AddUnitUnless(const AUnit: TUnitIndex; const AKeep: TUnitKeep): Boolean;
+begin
+  Result := FInner.AddUnitUnless(AUnit, AKeep);
+end;
+
+procedure TCountingIndex.RemoveFile(const AFileName: string);
+begin
+  FInner.RemoveFile(AFileName);
+end;
+
+function TCountingIndex.FindUnit(const AUnitName: string; out AUnit: TUnitIndex): Boolean;
+begin
+  Result := FInner.FindUnit(AUnitName, AUnit);
+end;
+
+procedure TCountingIndex.AddUnitAliases(const AAliases: TArray<TPair<string, string>>);
+begin
+  FInner.AddUnitAliases(AAliases);
+end;
+
+function TCountingIndex.FindFile(const AFileName: string; out AUnit: TUnitIndex): Boolean;
+begin
+  Result := FInner.FindFile(AFileName, AUnit);
+end;
+
+function TCountingIndex.FindSymbols(const AName: string): TArray<TSymbolLocation>;
+begin
+  Result := Counted(FInner.FindSymbols(AName));
+end;
+
+function TCountingIndex.HasSymbol(const AName: string; const AMatch: TSymbolMatch): Boolean;
+begin
+  Result := FInner.HasSymbol(AName, AMatch);
+end;
+
+function TCountingIndex.Descendants(const ATypeName: string): TArray<TSymbolLocation>;
+begin
+  Result := Counted(FInner.Descendants(ATypeName));
+end;
+
+function TCountingIndex.Units: TArray<TUnitIndex>;
+begin
+  Result := FInner.Units;
+end;
+
+function TCountingIndex.UnavailableUnits: TArray<TUnitIndex>;
+begin
+  Result := FInner.UnavailableUnits;
+end;
+
+function TCountingIndex.UnitCount: Integer;
+begin
+  Result := FInner.UnitCount;
+end;
+
+function TCountingIndex.SymbolCount: Integer;
+begin
+  Result := FInner.SymbolCount;
+end;
+
+function TCountingIndex.MemoryBytes: Int64;
+begin
+  Result := FInner.MemoryBytes;
+end;
+
+function TCountingIndex.MemoryParts: TIndexMemoryParts;
+begin
+  Result := FInner.MemoryParts;
+end;
+
+function TCountingIndex.CompactCount: Integer;
+begin
+  Result := FInner.CompactCount;
+end;
+
+function TCountingIndex.OffloadedCount: Integer;
+begin
+  Result := FInner.OffloadedCount;
+end;
+
+procedure TCountingIndex.SetBudget(ABytes: Int64);
+begin
+  FInner.SetBudget(ABytes);
+end;
+
+function TCountingIndex.Budget: Int64;
+begin
+  Result := FInner.Budget;
+end;
+
+function TCountingIndex.Generation: Int64;
+begin
+  Result := FInner.Generation;
+end;
+
+function TCountingIndex.UsageCount(const AName: string): Integer;
+begin
+  Result := FInner.UsageCount(AName);
+end;
+
+function TCountingIndex.UsageFiles(const AName: string): TArray<string>;
+begin
+  Result := FInner.UsageFiles(AName);
+end;
+
+function TCountingIndex.UsagesCounted(const AFileName: string): Boolean;
+begin
+  Result := FInner.UsagesCounted(AFileName);
+end;
+
 /// <summary>Viele Bibliotheks-Units mit Nachfahren von TPersistent und fünf eingebundene mit je 300 Klassen.
 /// </summary>
 procedure AddManyUnits(const AIndex: ISymbolIndex);
@@ -283,29 +459,25 @@ begin
   end;
 end;
 
-procedure TLspCompletionTypeFitLibrariesTests.BroadExpectedTypeStaysFast;
+procedure TLspCompletionTypeFitLibrariesTests.BroadExpectedTypeReadsFewIndexSymbols;
 const
-  cRounds = 3;
   cText = 'unit Haupt;'#13#10'interface'#13#10'uses Vis1, Vis2, Vis3, Vis4, Vis5;'#13#10'implementation'#13#10 +
     'procedure Teste;'#13#10'var'#13#10'  L: TPersistent;'#13#10'begin'#13#10'  L := '#13#10'end;'#13#10'end.';
 var
-  mWatch: TStopwatch;
-  mRound: Integer;
-  mWith, mWithout: Int64;
+  mCounting: TCountingIndex;
+  mItems: TCompletionItems;
 begin
   AddManyUnits(FIndex);
-  mWith := 0;
-  mWithout := 0;
-  for mRound := 1 to cRounds do
-  begin
-    mWatch := TStopwatch.StartNew;
-    ItemsAt(StringReplace(cText, 'L: TPersistent', 'L: Integer', []), '  L := ', TCompletionMatching.Fuzzy);
-    Inc(mWithout, mWatch.ElapsedMilliseconds);
-    mWatch := TStopwatch.StartNew;
-    ItemsAt(cText, '  L := ', TCompletionMatching.Fuzzy);
-    Inc(mWith, mWatch.ElapsedMilliseconds);
-  end;
-  Assert.IsTrue(mWith <= 3 * mWithout + 30 * cRounds, Format('%d ms mit, %d ms ohne', [mWith, mWithout]));
+  mCounting := TCountingIndex.Create(FIndex);
+  FIndex := mCounting;
+  FreeAndNil(FResolver);
+  FResolver := TNameResolver.Create(FIndex);
+  mItems := ItemsAt(cText, '  L := ', TCompletionMatching.Fuzzy);
+  Assert.IsTrue(ItemOf(mItems, 'TV5_1').Fits, 'TV5_1 passt');
+  Assert.IsTrue(ItemOf(mItems, 'TV3_150').Fits, 'TV3_150 passt');
+  // Je Eintrag darf die Liste nachschlagen; mit allen Nachfahren von TPersistent wären es über 30.000.
+  Assert.IsTrue(mCounting.Read <= Length(mItems.Items), Format('%d Symbole gelesen, %d Einträge',
+    [mCounting.Read, Length(mItems.Items)]));
 end;
 
 initialization
