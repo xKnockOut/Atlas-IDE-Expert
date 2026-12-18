@@ -1,25 +1,27 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.NoteService;
-
-// Persönliche Notizen an Codezeilen (#545), Ablauf ohne VCL und Open Tools API: hält je Projekt ein
-// Notizbuch (TAtlasNoteBook) im Speicher, liest und schreibt es unter
-// %LOCALAPPDATA%\Atlas\Notes\<Schlüssel>.json (TAtlasNotes, nie im Projekt-
-// oder Repository-Ordner) und führt die Befehle aus:
-// - „Notiz an dieser Zeile…“: Dialog für die Zeile, die zuletzt per Rechtsklick
-//   in der Rinne gewählt wurde (TAtlasMarksBase.TakeLine: höchstens eine
-//   Minute alt, gleiche Datei), sonst für die Cursorzeile. Gibt es dort schon eine Notiz, wird sie
-//   bearbeitet.
-// - „Notiz an dieser Zeile löschen“ mit Rückfrage.
-// - „Notizen des Projekts“: verankert alle Notizen gegen den aktuellen Text
-//   (offener Puffer, sonst Platte; fehlende Datei = verwaist), speichert und
-//   zeigt die Liste im Ergebnisfenster (#400, IAtlasResultsItems von Base).
-//   Bearbeiten und Löschen dort gehen an EditNote und DeleteNote.
-// - Erinnerungen (#2553): im Notizdialog einstellbar; geprüft beim ersten Track eines Projekts, danach höchstens
-//   stündlich, beim Öffnen der Liste und nach dem Speichern (TAtlasIdeNoteReminders); fällige Notizen stehen
-//   vorn in der Liste, die Aktionen der Meldung gehen an GoToNote, Snooze und ClearRemind unten.
-// Das Projekt einer Datei ist das Projekt der Projektgruppe, das sie enthält,
-// sonst das aktive Projekt. Meldungen nur als Zeile in der Meldungsansicht.
-// Dienste von Base und der IDE setzt Start, Release nimmt sie zurück. Nur im
-// Hauptthread verwenden.
+﻿/// <summary>Persönliche Notizen an Codezeilen, Ablauf ohne VCL und OTA: Notizbücher je Projekt und die Befehle
+/// dazu.</summary>
+/// <remarks>
+/// Persönliche Notizen an Codezeilen (#545), Ablauf ohne VCL und Open Tools API: hält je Projekt ein
+/// Notizbuch (TAtlasNoteBook) im Speicher, liest und schreibt es unter
+/// %LOCALAPPDATA%\Atlas\Notes\&lt;Schlüssel&gt;.json (TAtlasNotes, nie im Projekt-
+/// oder Repository-Ordner) und führt die Befehle aus:
+/// - „Notiz an dieser Zeile…“: Dialog für die Zeile, die zuletzt per Rechtsklick
+///   in der Rinne gewählt wurde (TAtlasMarksBase.TakeLine: höchstens eine
+///   Minute alt, gleiche Datei), sonst für die Cursorzeile. Gibt es dort schon eine Notiz, wird sie
+///   bearbeitet.
+/// - „Notiz an dieser Zeile löschen“ mit Rückfrage.
+/// - „Notizen des Projekts“: verankert alle Notizen gegen den aktuellen Text
+///   (offener Puffer, sonst Platte; fehlende Datei = verwaist), speichert und
+///   zeigt die Liste im Ergebnisfenster (#400, IAtlasResultsItems von Base).
+///   Bearbeiten und Löschen dort gehen an EditNote und DeleteNote.
+/// - Erinnerungen (#2553): im Notizdialog einstellbar; geprüft beim ersten Track eines Projekts, danach höchstens
+///   stündlich, beim Öffnen der Liste und nach dem Speichern (TAtlasIdeNoteReminders); fällige Notizen stehen
+///   vorn in der Liste, die Aktionen der Meldung gehen an GoToNote, Snooze und ClearRemind unten.
+/// Das Projekt einer Datei ist das Projekt der Projektgruppe, das sie enthält,
+/// sonst das aktive Projekt. Meldungen nur als Zeile in der Meldungsansicht.
+/// Dienste von Base und der IDE setzt Start, Release nimmt sie zurück. Nur im
+/// Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.NoteService;
 
 interface
 
@@ -43,27 +45,42 @@ type
     /// <summary>Projekt der zuletzt gezeigten Liste.</summary>
     FListProject: string;
   private
+    /// <summary>Schlüssel eines Pfads: getrimmt, klein geschrieben, mit „\“ als Trenner.</summary>
     class function Key(const APath: string): string; static;
+    /// <summary>Zeigt AText über den Dienst Message von Base.</summary>
     class procedure Say(const AText: string); static;
+    /// <summary>Jetzt in UTC.</summary>
     class function NowUtc: TDateTime; static;
+    /// <summary>Projekt zur Datei AFileName (sonst das aktive Projekt) und merkt es sich für die Datei.</summary>
     class function ResolveProject(const AFileName: string): string; static;
+    /// <summary>Notizbuch von AProject aus dem Speicher, sonst von der Platte geladen und gemerkt.</summary>
     class function Book(const AProject: string): TAtlasNoteBook; static;
+    /// <summary>Legt das Notizbuch ABook in den Speicher.</summary>
     class procedure Put(const ABook: TAtlasNoteBook); static;
+    /// <summary>Speichert ABook im Speicher und auf der Platte; meldet einen Fehler beim Schreiben, dann
+    /// False.</summary>
     class function Store(const ABook: TAtlasNoteBook): Boolean; static;
     /// <summary>Datei und Zeile (0-basiert) für die Befehle; False mit Meldung.</summary>
     class function Target(out AFileName: string; out ALine: Integer): Boolean; static;
+    /// <summary>Zeilen des aktuellen Texts von AFileName; nil ohne Dienst.</summary>
     class function CurrentLines(const AFileName: string): TArray<string>; static;
+    /// <summary>Fragt, ob die Notiz ANote gelöscht werden soll; False ohne IDE oder bei Nein.</summary>
     class function Confirm(const ANote: TAtlasNote): Boolean; static;
     /// <summary>Notizdialog für ANote bzw. eine neue Notiz an ALine (0-basiert) von AFileName.</summary>
     class function Ask(const AFileName: string; ALine: Integer; var AText: string; var ARemind: TAtlasNoteRemind;
       const AState: string; AExisting: Boolean): TAtlasNoteChoice; static;
+    /// <summary>Liste des Notizbuchs ABook für das Ergebnisfenster mit Auswahl ASelectId und Aktionen je
+    /// Eintrag.</summary>
     class function ListOf(const ABook: TAtlasNoteBook; const ASelectId: string): TAtlasResultsItemList; static;
+    /// <summary>Füllt die Liste im Ergebnisfenster neu, sofern sie ein Projekt zeigt.</summary>
     class procedure RefreshList(const ASelectId: string); static;
+    /// <summary>Zeichnet den Editor neu (Rinne der Notizen).</summary>
     class procedure Invalidate; static;
   public
     /// <summary>ABase: Dienste von Base (Meldungen, Text, Rinne); AIde: Dialoge; AResults: Ergebnisfenster.</summary>
     class procedure Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde;
       const AResults: IAtlasResultsItems); static;
+    /// <summary>Gibt Liste, Erinnerungen, Dienste und Speicher frei.</summary>
     class procedure Release; static;
     /// <summary>Ordner der Notizbücher; Vorgabe TAtlasNotes.DefaultFolder.</summary>
     class property Folder: string read FFolder write FFolder;
@@ -86,6 +103,7 @@ type
     class procedure ShowList; static;
     /// <summary>Notiz der Liste bearbeiten bzw. löschen.</summary>
     class procedure EditNote(const AId: string); static;
+    /// <summary>Löscht die Notiz AId des gezeigten Notizbuchs nach Rückfrage.</summary>
     class procedure DeleteNote(const AId: string); static;
   end;
 

@@ -1,14 +1,17 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.NoteReminderService;
-
-// Erinnerungen an persönliche Notizen (#2553), Ablauf ohne VCL und Open Tools API: prüft die Erinnerungen eines
-// Notizbuchs (beim ersten Öffnen einer Datei des Projekts, danach höchstens stündlich, aus der Liste sofort), merkt
-// fällige Notizen (Due) und meldet jede einmal in der Benachrichtigungszentrale (Quelle „Notizen“) mit „Zur Stelle“,
-// „Morgen erinnern“, „In einer Woche erinnern“ und „Erinnerung entfernen“.
-// Den Zustand eines Issues fragt die Shell beim Tracker (aus dessen Zwischenspeicher), ob ein Branch gemergt ist, im
-// Hintergrund bei der Versionsverwaltung; das Ergebnis gilt eine Stunde und löst eine neue Prüfung des Projekts aus.
-// Fehlt ein Modul, bleibt die Bedingung offen.
-// Nach Release erreicht nichts mehr das Modul (Regel 3): Aktionen und späte Antworten der Versionsverwaltung prüfen
-// die Generation; beim Abmelden nimmt Base die Aktionen ohnehin aus der Zentrale. Nur im Hauptthread verwenden.
+﻿/// <summary>Erinnerungen an persönliche Notizen, Ablauf ohne VCL und OTA: prüfen, fällige merken und einmal
+/// melden.</summary>
+/// <remarks>
+/// Erinnerungen an persönliche Notizen (#2553), Ablauf ohne VCL und Open Tools API: prüft die Erinnerungen eines
+/// Notizbuchs (beim ersten Öffnen einer Datei des Projekts, danach höchstens stündlich, aus der Liste sofort), merkt
+/// fällige Notizen (Due) und meldet jede einmal in der Benachrichtigungszentrale (Quelle „Notizen“) mit „Zur Stelle“,
+/// „Morgen erinnern“, „In einer Woche erinnern“ und „Erinnerung entfernen“.
+/// Den Zustand eines Issues fragt die Shell beim Tracker (aus dessen Zwischenspeicher), ob ein Branch gemergt ist, im
+/// Hintergrund bei der Versionsverwaltung; das Ergebnis gilt eine Stunde und löst eine neue Prüfung des Projekts aus.
+/// Fehlt ein Modul, bleibt die Bedingung offen.
+/// Nach Release erreicht nichts mehr das Modul (Regel 3): Aktionen und späte Antworten der Versionsverwaltung prüfen
+/// die Generation; beim Abmelden nimmt Base die Aktionen ohnehin aus der Zentrale. Nur im Hauptthread verwenden.
+/// </remarks>
+unit Atlas.IDE.Bookmarks.Marks.NoteReminderService;
 
 interface
 
@@ -46,12 +49,21 @@ type
     FBranches: TDictionary<string, TBranchState>;
     FPending: TDictionary<string, Boolean>;
   private
+    /// <summary>Schlüssel eines Pfads: getrimmt, klein geschrieben, mit „\“ als Trenner.</summary>
     class function Key(const AText: string): string; static;
+    /// <summary>Stand der Bedingung „Branch ABranch gemergt“ für AProject aus dem Zwischenspeicher; fragt sonst im
+    /// Hintergrund.</summary>
     class function BranchCheck(const AProject, ABranch: string; ANowUtc: TDateTime): TAtlasNoteCheckResult; static;
+    /// <summary>Meldet die fällige Notiz ANote in der Benachrichtigungszentrale mit Sprung, Aufschub und
+    /// Entfernen.</summary>
     class procedure Notify(const AProject: string; const ANote: TAtlasNote); static;
   public
+    /// <summary>Startet die Erinnerungen mit den Diensten ABase und AHooks; ältere Rückrufe gelten danach nicht
+    /// mehr.</summary>
     class procedure Start(const ABase: TAtlasMarksBase; const AHooks: TAtlasNoteReminderHooks); static;
+    /// <summary>Hält die Erinnerungen an und gibt Zwischenspeicher und Dienste frei.</summary>
     class procedure Release; static;
+    /// <summary>True zwischen Start und Release.</summary>
     class function Running: Boolean; static;
     /// <summary>Stand der Erinnerung ARemind in AProject; fragt bei Bedarf die Versionsverwaltung an.</summary>
     class function CheckOf(const AProject: string; const ARemind: TAtlasNoteRemind;

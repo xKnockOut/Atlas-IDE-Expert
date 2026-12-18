@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Gutter;
-
-// Benannte Lesezeichen in der Rinne (#622) als Schicht der gemeinsamen
-// Zeichenschicht TAtlasIdeGutterMarks (wie die Notizen, #545):
-// - Symbol: kleines Lesezeichenband in der Warnfarbe, wenn an der Zeile ein
-//   gefundenes Lesezeichen steht und der Zeileninhalt noch zum Anker passt
-//   (sonst wartet das Symbol auf das nächste Wiederfinden).
-// - Tooltip: „Lesezeichen“ und der Name, bei mehreren Lesezeichen an der
-//   Zeile alle Namen untereinander.
-// Hier nur Zeichnen und Tooltip-Text; die Schicht der Rinne (Wiederfinden,
-// Abfrage, Einstellung) setzt die Shell aus Wurzel und diesem Maler zusammen.
+﻿/// <summary>Benannte Lesezeichen in der Rinne als Schicht der gemeinsamen Zeichenschicht: Symbol und Tooltip.</summary>
+/// <remarks>
+/// Benannte Lesezeichen in der Rinne (#622) als Schicht der gemeinsamen
+/// Zeichenschicht TAtlasIdeGutterMarks (wie die Notizen, #545):
+/// - Symbol: kleines Lesezeichenband in der Warnfarbe, wenn an der Zeile ein
+///   gefundenes Lesezeichen steht und der Zeileninhalt noch zum Anker passt
+///   (sonst wartet das Symbol auf das nächste Wiederfinden).
+/// - Tooltip: „Lesezeichen“ und der Name, bei mehreren Lesezeichen an der
+///   Zeile alle Namen untereinander.
+/// Hier nur Zeichnen und Tooltip-Text; die Schicht der Rinne (Wiederfinden,
+/// Abfrage, Einstellung) setzt die Shell aus Wurzel und diesem Maler zusammen.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.Gutter;
 
 interface
 

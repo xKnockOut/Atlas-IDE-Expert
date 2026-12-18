@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Ide;
-
-// Erfüllt IAtlasMarksIde (Vertrag des Features Marks) für die Logik der Notizen und Lesezeichen: aktive
-// Editoransicht und IDE-Lesezeichen (Open Tools API), Dialoge für Namen und Notizen, Rückfragen, die Palette
-// „Gehe zu Lesezeichen…“ (TAtlasPaletteWindow über dem Popup-Bereich von Base) und das Seitenfenster „Lesezeichen“
-// (TAtlasIdeBookmarksWindow). Einen neuen Inhalt des Seitenfensters verdrahtet es mit IAtlasMarksAccess und meldet
-// ihn dort (WindowReady); dazu die Codevorschau beim Überfahren der Liste (#2560, TAtlasListPreview) sowie
-// Eingaben und Leiste der Code-Rundgänge (#2551, TAtlasIdeTourBar). Nur im Hauptthread verwenden.
+﻿/// <summary>Erfüllt IAtlasMarksIde: Editoransicht, IDE-Lesezeichen, Dialoge, Palette, Seitenfenster und
+/// Rundgangsleiste.</summary>
+/// <remarks>
+/// Erfüllt IAtlasMarksIde (Vertrag des Features Marks) für die Logik der Notizen und Lesezeichen: aktive
+/// Editoransicht und IDE-Lesezeichen (Open Tools API), Dialoge für Namen und Notizen, Rückfragen, die Palette
+/// „Gehe zu Lesezeichen…“ (TAtlasPaletteWindow über dem Popup-Bereich von Base) und das Seitenfenster „Lesezeichen“
+/// (TAtlasIdeBookmarksWindow). Einen neuen Inhalt des Seitenfensters verdrahtet es mit IAtlasMarksAccess und meldet
+/// ihn dort (WindowReady); dazu die Codevorschau beim Überfahren der Liste (#2560, TAtlasListPreview) sowie
+/// Eingaben und Leiste der Code-Rundgänge (#2551, TAtlasIdeTourBar). Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.Ide;
 
 interface
 
@@ -25,26 +27,46 @@ type
     /// <summary>ABase: Popup-Bereich für die Palette; AAccess: Logik für das Seitenfenster.</summary>
     constructor Create(const ABase: TAtlasMarksBase; const AAccess: IAtlasMarksAccess);
     destructor Destroy; override;
+    /// <inheritdoc/>
     function ActiveFile(out AFileName: string; out ALine: Integer): Boolean;
+    /// <inheritdoc/>
     function ActiveColumn: Integer;
+    /// <inheritdoc/>
     function AskName(const AFileName: string; ALine: Integer; var AName: string): Boolean;
+    /// <inheritdoc/>
     function AskNote(const AFileName: string; ALine: Integer; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice;
+    /// <inheritdoc/>
     function Confirm(const AQuestion: string): Boolean;
+    /// <inheritdoc/>
     procedure ShowPalette(const APicks: TArray<TAtlasBookmarkPick>; const AOpen: TProc<string>);
+    /// <inheritdoc/>
     function IdeMarks: TArray<TAtlasIdeBookmarkPos>;
+    /// <inheritdoc/>
     procedure RemoveIdeMarks(const ANumbers: TArray<Integer>);
+    /// <inheritdoc/>
     procedure PrepareWindow;
+    /// <inheritdoc/>
     procedure ReleaseWindow;
+    /// <inheritdoc/>
     function WindowVisible: Boolean;
+    /// <inheritdoc/>
     function WindowOpen: Boolean;
+    /// <inheritdoc/>
     function ShowWindow: Boolean;
+    /// <inheritdoc/>
     procedure HideWindow;
+    /// <inheritdoc/>
     procedure ThemeWindow;
+    /// <inheritdoc/>
     procedure FillWindow(const ACurrentFile: string; const AMarks: TArray<TAtlasBookmarkView>;
       const APlace, ASelectId: string);
+    /// <inheritdoc/>
     procedure FocusWindow;
+    /// <inheritdoc/>
     function AskText(const ATitle: string; var AText: string): Boolean;
+    /// <inheritdoc/>
     procedure ShowTourBar(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);
+    /// <inheritdoc/>
     procedure HideTourBar;
   end;
 

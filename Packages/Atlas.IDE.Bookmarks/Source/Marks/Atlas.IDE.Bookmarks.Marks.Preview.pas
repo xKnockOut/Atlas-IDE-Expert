@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Preview;
-
-// Codevorschau eines Lesezeichens (#2560) für das Fenster „Lesezeichen“:
-// Ausschnitt um seine Zeile aus dem aktuellen Text der Datei (offener Puffer,
-// sonst Platte; TAtlasCodeSnippets). Ist das Lesezeichen nicht gefunden oder
-// fehlt die Datei, zeigt die Vorschau die gemerkten Zeilen des Ankers mit dem
-// Hinweis „nicht gefunden“ statt des Codes, der jetzt an der Stelle steht.
+﻿/// <summary>Codevorschau eines Lesezeichens für das Fenster „Lesezeichen“: Ausschnitt um seine Zeile oder gemerkte
+/// Zeilen.</summary>
+/// <remarks>
+/// Codevorschau eines Lesezeichens (#2560) für das Fenster „Lesezeichen“:
+/// Ausschnitt um seine Zeile aus dem aktuellen Text der Datei (offener Puffer,
+/// sonst Platte; TAtlasCodeSnippets). Ist das Lesezeichen nicht gefunden oder
+/// fehlt die Datei, zeigt die Vorschau die gemerkten Zeilen des Ankers mit dem
+/// Hinweis „nicht gefunden“ statt des Codes, der jetzt an der Stelle steht.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Preview;
 
 interface
 

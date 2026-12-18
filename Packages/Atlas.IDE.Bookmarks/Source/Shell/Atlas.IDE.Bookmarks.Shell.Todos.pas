@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.Todos;
-
-// TODO-Liste des aktiven Projekts (#68), aus Atlas.IDE.Bookmarks.Shell.Composition
-// gelöst: fragt den Server über TAtlasIdeHost im Scope des Moduls (seine
-// Antwort erreicht das Modul nur, solange es angemeldet ist, Regel 3) und
-// zeigt die Einträge im Ergebnisfenster. Nur im Hauptthread.
+﻿/// <summary>TODO-Liste des aktiven Projekts: fragt den Server im Scope des Moduls und zeigt die Einträge im
+/// Ergebnisfenster.</summary>
+/// <remarks>
+/// TODO-Liste des aktiven Projekts (#68), aus Atlas.IDE.Bookmarks.Shell.Composition
+/// gelöst: fragt den Server über TAtlasIdeHost im Scope des Moduls (seine
+/// Antwort erreicht das Modul nur, solange es angemeldet ist, Regel 3) und
+/// zeigt die Einträge im Ergebnisfenster. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Shell.Todos;
 
 interface
 

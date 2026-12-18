@@ -1,9 +1,12 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Groups;
-
-// Lesezeichengruppen (#2557) in der Liste eines Projekts, ohne VCL und Open Tools API: Gruppe aus Fundstellen
-// anlegen (ein Lesezeichen ohne Namen je Stelle, verankert wie jedes Lesezeichen), abhaken, abgehakte entfernen,
-// Gruppe löschen und Stellen automatisch abhaken, an denen der gesuchte Text nicht mehr steht. Die Entscheidungen über
-// den Ansichten (Fortschritt, nächstes offenes) stehen in Atlas.IDE.Bookmarks.Marks.GroupPlan. Nicht threadsicher.
+﻿/// <summary>Lesezeichengruppen in der Liste eines Projekts ohne VCL und OTA: anlegen, abhaken, aufräumen,
+/// löschen.</summary>
+/// <remarks>
+/// Lesezeichengruppen (#2557) in der Liste eines Projekts, ohne VCL und Open Tools API: Gruppe aus Fundstellen
+/// anlegen (ein Lesezeichen ohne Namen je Stelle, verankert wie jedes Lesezeichen), abhaken, abgehakte entfernen,
+/// Gruppe löschen und Stellen automatisch abhaken, an denen der gesuchte Text nicht mehr steht. Die Entscheidungen über
+/// den Ansichten (Fortschritt, nächstes offenes) stehen in Atlas.IDE.Bookmarks.Marks.GroupPlan. Nicht threadsicher.
+/// </remarks>
+unit Atlas.IDE.Bookmarks.Marks.Groups;
 
 interface
 

@@ -1,11 +1,14 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.PlaceStack;
-
-// Ortsstapel (#2563) ohne VCL und Open Tools API: bewusst gemerkte Stellen einer IDE-Sitzung („hierher will ich
-// zurück“), unabhängig vom Navigationsverlauf. Merken legt oben ab (höchstens cMaxPlaces, die älteste fällt weg;
-// dieselbe Zeile wie oben ersetzt nur die Spalte), Zurück nimmt die oberste, ein Eintrag aus der Liste nimmt ihn und
-// alles darüber. Jede Stelle merkt ihre Zeile mit Umfeld (TAtlasLineAnchors) und findet sie beim Sprung im
-// aktuellen Text wieder; ist die Zeile nicht mehr zuzuordnen, bleibt die gemerkte Zeile (auf den Text begrenzt).
-// Der Ablauf mit IDE, Statusfeld und Liste steht in Atlas.IDE.Bookmarks.Marks.PlaceService. Nicht threadsicher.
+﻿/// <summary>Ortsstapel ohne VCL und OTA: bewusst gemerkte Stellen einer IDE-Sitzung, unabhängig vom
+/// Navigationsverlauf.</summary>
+/// <remarks>
+/// Ortsstapel (#2563) ohne VCL und Open Tools API: bewusst gemerkte Stellen einer IDE-Sitzung („hierher will ich
+/// zurück“), unabhängig vom Navigationsverlauf. Merken legt oben ab (höchstens cMaxPlaces, die älteste fällt weg;
+/// dieselbe Zeile wie oben ersetzt nur die Spalte), Zurück nimmt die oberste, ein Eintrag aus der Liste nimmt ihn und
+/// alles darüber. Jede Stelle merkt ihre Zeile mit Umfeld (TAtlasLineAnchors) und findet sie beim Sprung im
+/// aktuellen Text wieder; ist die Zeile nicht mehr zuzuordnen, bleibt die gemerkte Zeile (auf den Text begrenzt).
+/// Der Ablauf mit IDE, Statusfeld und Liste steht in Atlas.IDE.Bookmarks.Marks.PlaceService. Nicht threadsicher.
+/// </remarks>
+unit Atlas.IDE.Bookmarks.Marks.PlaceStack;
 
 interface
 

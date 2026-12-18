@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.TourService;
-
-// Code-Rundgänge (#2551), Ablauf ohne VCL: „Rundgang aufnehmen…“ fragt den
-// Namen und merkt den Rundgang (ein vorhandener gleichen Namens wird
-// fortgesetzt); „Stelle zum Rundgang hinzufügen…“ hängt die Zeile der
-// Schreibmarke mit einem Erklärtext an und speichert sofort (ohne laufende
-// Aufnahme beginnt sie eine). „Rundgang abspielen…“ wählt einen Rundgang des
-// Projekts und springt zum ersten Schritt; jeder Schritt öffnet die Datei (auch
-// eine geschlossene), sucht die Stelle im aktuellen Text wieder und zeigt in
-// der Leiste Name, „Schritt n von m“ und den Erklärtext. Die Leiste kann
-// zurück, weiter, den Schritt eine Stelle früher stellen, seinen Text ändern
-// und ihn entfernen; Esc oder ✕ beenden. Nicht gefundene Schritte springen an
-// die letzte bekannte Zeile und sagen es in der Leiste. „Rundgang löschen…“
-// entfernt die Datei nach Rückfrage. Abschaltbar über bookmarks.tours (prüfen
-// Befehle selbst). Dienste von Base (TAtlasMarksBase, darin das Projekt einer
-// Datei) und IDE (IAtlasMarksIde) setzt die Shell beim Start. Nur im Hauptthread.
+﻿/// <summary>Code-Rundgänge, Ablauf ohne VCL: aufnehmen, Stellen hinzufügen, abspielen mit Leiste und löschen.</summary>
+/// <remarks>
+/// Code-Rundgänge (#2551), Ablauf ohne VCL: „Rundgang aufnehmen…“ fragt den
+/// Namen und merkt den Rundgang (ein vorhandener gleichen Namens wird
+/// fortgesetzt); „Stelle zum Rundgang hinzufügen…“ hängt die Zeile der
+/// Schreibmarke mit einem Erklärtext an und speichert sofort (ohne laufende
+/// Aufnahme beginnt sie eine). „Rundgang abspielen…“ wählt einen Rundgang des
+/// Projekts und springt zum ersten Schritt; jeder Schritt öffnet die Datei (auch
+/// eine geschlossene), sucht die Stelle im aktuellen Text wieder und zeigt in
+/// der Leiste Name, „Schritt n von m“ und den Erklärtext. Die Leiste kann
+/// zurück, weiter, den Schritt eine Stelle früher stellen, seinen Text ändern
+/// und ihn entfernen; Esc oder ✕ beenden. Nicht gefundene Schritte springen an
+/// die letzte bekannte Zeile und sagen es in der Leiste. „Rundgang löschen…“
+/// entfernt die Datei nach Rückfrage. Abschaltbar über bookmarks.tours (prüfen
+/// Befehle selbst). Dienste von Base (TAtlasMarksBase, darin das Projekt einer
+/// Datei) und IDE (IAtlasMarksIde) setzt die Shell beim Start. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.TourService;
 
 interface
 
@@ -25,13 +26,21 @@ uses
 type
   TAtlasIdeTours = class
   public
+    /// <summary>Startet die Rundgänge mit den Diensten ABase und AIde.</summary>
     class procedure Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde); static;
     /// <summary>Abmelden: Leiste schließen, Zustand und Dienste vergessen (Regel 3).</summary>
     class procedure Release; static;
+    /// <summary>True zwischen Start und Stop.</summary>
     class function Running: Boolean; static;
+    /// <summary>„Rundgang aufnehmen…“: fragt den Namen und beginnt die Aufnahme bzw. setzt einen gleichnamigen
+    /// fort.</summary>
     class procedure RecordTour; static;
+    /// <summary>„Stelle zum Rundgang hinzufügen…“: hängt die Zeile der Schreibmarke mit Erklärtext an und
+    /// speichert.</summary>
     class procedure AddStep; static;
+    /// <summary>„Rundgang abspielen…“: wählt einen Rundgang des Projekts und springt zum ersten Schritt.</summary>
     class procedure PlayTour; static;
+    /// <summary>„Rundgang löschen…“: wählt einen Rundgang des Projekts und löscht ihn nach Rückfrage.</summary>
     class procedure DeleteTour; static;
     /// <summary>Knopf der Leiste bzw. Esc.</summary>
     class procedure Press(AButton: TAtlasTourButton); static;

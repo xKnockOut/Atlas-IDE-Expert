@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Plan;
-
-// Entscheidungen des Lesezeichen-Dienstes und der Anmeldung des Moduls
-// (#622, #1104), ohne VCL und Open Tools API. Atlas.IDE.Bookmarks.Marks.Service und
-// Atlas.IDE.Bookmarks.Shell.Composition fragen hier:
-// - Schlüssel einer Datei bzw. eines Projekts in den Listen im Speicher.
-// - Ob Lesezeichen überhaupt laufen (benannte oder schnelle an), ob die
-//   Spalte der schnellen sichtbar ist (eingeschaltet und von der IDE
-//   gezeichnet, #1281) und welche Lesezeichen einer Zeile die Rinne der
-//   benannten zeigt.
-// - Text eines Eintrags im Fenster „Gehe zu Lesezeichen…“, Ablauf des
-//   Hinweises im Statusfeld.
-// - Tasten der Befehle je nach Einstellung, Kennungen der Zifferntasten und
-//   ob die Spalte der schnellen Lesezeichen in einer Startstufe läuft.
+﻿/// <summary>Entscheidungen des Lesezeichen-Dienstes und der Anmeldung des Moduls, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Entscheidungen des Lesezeichen-Dienstes und der Anmeldung des Moduls
+/// (#622, #1104), ohne VCL und Open Tools API. Atlas.IDE.Bookmarks.Marks.Service und
+/// Atlas.IDE.Bookmarks.Shell.Composition fragen hier:
+/// - Schlüssel einer Datei bzw. eines Projekts in den Listen im Speicher.
+/// - Ob Lesezeichen überhaupt laufen (benannte oder schnelle an), ob die
+///   Spalte der schnellen sichtbar ist (eingeschaltet und von der IDE
+///   gezeichnet, #1281) und welche Lesezeichen einer Zeile die Rinne der
+///   benannten zeigt.
+/// - Text eines Eintrags im Fenster „Gehe zu Lesezeichen…“, Ablauf des
+///   Hinweises im Statusfeld.
+/// - Tasten der Befehle je nach Einstellung, Kennungen der Zifferntasten und
+///   ob die Spalte der schnellen Lesezeichen in einer Startstufe läuft.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Plan;
 
 {$SCOPEDENUMS ON}
 

@@ -1,17 +1,18 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Tours;
-
-// Code-Rundgänge (#2551), Modell und Ablage ohne VCL und Open Tools API: Ein
-// Rundgang ist eine benannte, geordnete Liste von Stellen mit Erklärtext. Jede
-// Stelle ist ein Lesezeichen (TAtlasBookmark, Erklärtext im Namen) und wandert
-// daher wie die Lesezeichen mit dem Code (Methode, Abstand, Zeilentext und
-// Nachbarn); nicht gefundene Schritte sind „nicht gefunden“ (Lost).
-// Ablage: je Rundgang eine Datei atlas-tours/<Name>.json neben der
-// Projektdatei, zum Einchecken (Pfade relativ und mit „/“, Format und
-// unbekannte Felder wie atlas-bookmarks.json, TAtlasBookmarks.LoadFile und
-// SaveFile über TAtlasDataFile: eine neuere Fassung wird weder gelesen noch
-// überschrieben, eine defekte bleibt als .defekt daneben). Der Name des
-// Rundgangs ist der Dateiname; Zeichen, die Windows in Dateinamen ablehnt,
-// werden zu „_“.
+﻿/// <summary>Code-Rundgänge, Modell und Ablage ohne VCL und OTA: benannte Folgen von Stellen mit Erklärtext.</summary>
+/// <remarks>
+/// Code-Rundgänge (#2551), Modell und Ablage ohne VCL und Open Tools API: Ein
+/// Rundgang ist eine benannte, geordnete Liste von Stellen mit Erklärtext. Jede
+/// Stelle ist ein Lesezeichen (TAtlasBookmark, Erklärtext im Namen) und wandert
+/// daher wie die Lesezeichen mit dem Code (Methode, Abstand, Zeilentext und
+/// Nachbarn); nicht gefundene Schritte sind „nicht gefunden“ (Lost).
+/// Ablage: je Rundgang eine Datei atlas-tours/&lt;Name&gt;.json neben der
+/// Projektdatei, zum Einchecken (Pfade relativ und mit „/“, Format und
+/// unbekannte Felder wie atlas-bookmarks.json, TAtlasBookmarks.LoadFile und
+/// SaveFile über TAtlasDataFile: eine neuere Fassung wird weder gelesen noch
+/// überschrieben, eine defekte bleibt als .defekt daneben). Der Name des
+/// Rundgangs ist der Dateiname; Zeichen, die Windows in Dateinamen ablehnt,
+/// werden zu „_“.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Tours;
 
 interface
 

@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan;
-
-// Entscheidungen der Spalte der schnellen Lesezeichen (#1104), ohne VCL und
-// Open Tools API. Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn zeichnet, nimmt Klicks und
-// fragt den Editor; was es dabei entscheidet, steht hier:
-// - TAtlasQuickTrack: Datei und Text im oberen Editor. Neue Datei: gleich
-//   wiederfinden; geänderter Text: warten; nach der Tipp-Pause einmal
-//   wiederfinden.
-// - Ob die Marker einer Zeile noch gelten (Zeilentext passt zum Anker),
-//   ob zwei Zeilen dieselbe sind (Überfahren), welche Stufe der Rinne die
-//   Zeilennummern zeichnet, die Farbe der Ziffer auf dem Marker.
-// - Zeitpunkte: Tooltip nach dem Überfahren, Protokoll „nie gezeichnet“,
-//   Klick über das Mausereignis des Editors, wenn OnMessage ihn eben schon
-//   genommen hat.
+﻿/// <summary>Entscheidungen der Spalte der schnellen Lesezeichen ohne VCL und OTA: Wiederfinden, Gültigkeit,
+/// Zeitpunkte.</summary>
+/// <remarks>
+/// Entscheidungen der Spalte der schnellen Lesezeichen (#1104), ohne VCL und
+/// Open Tools API. Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn zeichnet, nimmt Klicks und
+/// fragt den Editor; was es dabei entscheidet, steht hier:
+/// - TAtlasQuickTrack: Datei und Text im oberen Editor. Neue Datei: gleich
+///   wiederfinden; geänderter Text: warten; nach der Tipp-Pause einmal
+///   wiederfinden.
+/// - Ob die Marker einer Zeile noch gelten (Zeilentext passt zum Anker),
+///   ob zwei Zeilen dieselbe sind (Überfahren), welche Stufe der Rinne die
+///   Zeilennummern zeichnet, die Farbe der Ziffer auf dem Marker.
+/// - Zeitpunkte: Tooltip nach dem Überfahren, Protokoll „nie gezeichnet“,
+///   Klick über das Mausereignis des Editors, wenn OnMessage ihn eben schon
+///   genommen hat.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.ColumnPlan;
 
 {$SCOPEDENUMS ON}
 

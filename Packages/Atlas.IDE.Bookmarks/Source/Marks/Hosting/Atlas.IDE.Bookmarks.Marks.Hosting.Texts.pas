@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Texts;
-
-// Ansichtstexte der Notizen und Lesezeichen (Fenster, Dialoge, Rinne, Spalte der schnellen Lesezeichen) auf
-// Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
-// keine eigene Meldung.
+﻿/// <summary>Ansichtstexte der Notizen und Lesezeichen (Fenster, Dialoge, Rinne, Spalte) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Ansichtstexte der Notizen und Lesezeichen (Fenster, Dialoge, Rinne, Spalte der schnellen Lesezeichen) auf
+/// Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.Texts;
 
 interface
 
@@ -25,6 +27,7 @@ type
 
   TAtlasMarksViewTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasMarksViewTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMarksViewTextId; const AArgs: array of const): string; static;

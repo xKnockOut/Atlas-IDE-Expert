@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter;
-
-// Persönliche Notizen in der Rinne (#545) als Schicht der gemeinsamen
-// Zeichenschicht TAtlasIdeGutterMarks (auch für die Lesezeichen #622):
-// - Symbol: kleines Notizblatt im Akzent, wenn an der Zeile eine Notiz steht
-//   und der Zeileninhalt noch zum Anker passt (sonst wartet das Symbol auf die
-//   nächste Verankerung).
-// - Tooltip: „Notiz vom 15.10.2026“ und der Text, bei mehreren Notizen an der
-//   Zeile alle untereinander.
-// Hier nur Zeichnen und Tooltip-Text; die Schicht der Rinne (Wiederfinden,
-// Abfrage, Einstellung) setzt die Shell aus Wurzel und diesem Maler zusammen.
+﻿/// <summary>Persönliche Notizen in der Rinne als Schicht der gemeinsamen Zeichenschicht: Symbol und Tooltip.</summary>
+/// <remarks>
+/// Persönliche Notizen in der Rinne (#545) als Schicht der gemeinsamen
+/// Zeichenschicht TAtlasIdeGutterMarks (auch für die Lesezeichen #622):
+/// - Symbol: kleines Notizblatt im Akzent, wenn an der Zeile eine Notiz steht
+///   und der Zeileninhalt noch zum Anker passt (sonst wartet das Symbol auf die
+///   nächste Verankerung).
+/// - Tooltip: „Notiz vom 15.10.2026“ und der Text, bei mehreren Notizen an der
+///   Zeile alle untereinander.
+/// Hier nur Zeichnen und Tooltip-Text; die Schicht der Rinne (Wiederfinden,
+/// Abfrage, Einstellung) setzt die Shell aus Wurzel und diesem Maler zusammen.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.NoteGutter;
 
 interface
 

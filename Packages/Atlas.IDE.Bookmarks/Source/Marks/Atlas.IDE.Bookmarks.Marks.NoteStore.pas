@@ -1,54 +1,56 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.NoteStore;
-
-// Persönliche Notizen an Codezeilen (#545), ohne VCL und Open Tools API:
-// Notizbuch je Projekt (Anlegen, Ändern, Löschen, Neuverankern, Liste nach
-// Datei mit verwaisten Notizen am Ende) und die Ablage. Die Notizen landen
-// nie im Quelltext und nie im Projektordner, deshalb zeigt `git status` nach
-// dem Anlegen nichts.
-//
-// Ablage: %LOCALAPPDATA%\Atlas\Notes\<schlüssel>.json je Projekt. Der
-// Schlüssel ist derselbe wie bei der Projekt-Zusammenfassung (#592,
-// TAtlasProjectSummaries.KeyOf über den Pfad der Projektdatei). Lesbar ohne
-// laufenden Server und ohne geöffnetes Projekt (Load, Parse, LoadAll), etwa
-// für „Weiterarbeiten“ auf der Willkommensseite (#755).
-//
-// Format 1 (UTF-8 ohne BOM; Zeiten in UTC wie "2026-10-15T09:30:00Z"):
-//   {
-//     "format": 1,
-//     "project": "C:\\Projekte\\Demo.dproj",
-//     "notes": [
-//       {"id": "5f0c…", "file": "C:\\Projekte\\Kunde.pas", "line": 42,
-//        "text": "hier noch Rundung prüfen\nzweite Zeile",
-//        "method": "TKunde.Runde", "signature": "double", "offset": 2,
-//        "lineText": "Result := Round(Betrag);",
-//        "before": ["begin", "…"], "after": ["end;", "…"],
-//        "created": "…", "changed": "…", "orphaned": true, "lineChanged": true,
-//        "remind": {"kind": "date", "value": "2026-12-24", "notBefore": "…"},
-//        "reminded": "…"}
-//     ]
-//   }
-// "line" zählt ab 1 (wie im Editor). "lineText", "before" und "after" sind
-// die normierte Zeile und ihre Nachbarn (die nächste zuerst) für die
-// Verankerung (Atlas.Plugin.Editor.LineAnchor). "orphaned" steht nur bei verwaisten
-// Notizen. "method", "signature" und "offset" (#3334) stehen nur bei einer
-// Notiz im Rumpf einer Methode, wie bei Lesezeichen (Atlas.Plugin.Editor.MethodAnchor):
-// Relocate sucht zuerst die Methode, dann die Zeile darin; fehlt die Zeile,
-// bleibt die Notiz an Kopfzeile plus Abstand und trägt "lineChanged" („Zeile
-// geändert“), bis die Zeile wieder da ist oder ConfirmLine sie übernimmt.
-// Fehlt die Methode, gilt wie bisher die ganze Datei, sonst ist die Notiz
-// verwaist. Ältere Notizen bekommen die Methodenfelder beim nächsten
-// Verankern. "remind" (#2553) steht nur bei einer Erinnerung: "kind" ist "date" (Tag als "JJJJ-MM-TT"), "issue"
-// (Kennung wie im Tracker) oder "merged" (Name des Branches), "notBefore" nur nach „Später erinnern“; "reminded"
-// ist der Zeitpunkt der Meldung. Ältere Fassungen behalten beide als unbekannte Felder. Unbekannte Felder (oben
-// und je Notiz) bleiben beim Schreiben
-// erhalten; "format" steigt nur bei einer inkompatiblen Änderung, eine Datei
-// mit höherem Format wird weder gelesen noch überschrieben. Ein leeres
-// Notizbuch löscht seine Datei.
-// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt
-// (kein Löschen und Umbenennen), eine unbrauchbare Datei liegt danach als
-// .defekt daneben; eine beim Lesen gesperrte merkt sich das Notizbuch
-// (KeptFile), und Save überschreibt sie nicht.
-// Nicht threadsicher: Die IDE liest und schreibt nur im Hauptthread.
+﻿/// <summary>Persönliche Notizen an Codezeilen ohne VCL und OTA: Notizbuch je Projekt und Ablage unter
+/// %LOCALAPPDATA%.</summary>
+/// <remarks>
+/// Persönliche Notizen an Codezeilen (#545), ohne VCL und Open Tools API:
+/// Notizbuch je Projekt (Anlegen, Ändern, Löschen, Neuverankern, Liste nach
+/// Datei mit verwaisten Notizen am Ende) und die Ablage. Die Notizen landen
+/// nie im Quelltext und nie im Projektordner, deshalb zeigt `git status` nach
+/// dem Anlegen nichts.
+///
+/// Ablage: %LOCALAPPDATA%\Atlas\Notes\&lt;schlüssel&gt;.json je Projekt. Der
+/// Schlüssel ist derselbe wie bei der Projekt-Zusammenfassung (#592,
+/// TAtlasProjectSummaries.KeyOf über den Pfad der Projektdatei). Lesbar ohne
+/// laufenden Server und ohne geöffnetes Projekt (Load, Parse, LoadAll), etwa
+/// für „Weiterarbeiten“ auf der Willkommensseite (#755).
+///
+/// Format 1 (UTF-8 ohne BOM; Zeiten in UTC wie "2026-10-15T09:30:00Z"):
+///   {
+///     "format": 1,
+///     "project": "C:\\Projekte\\Demo.dproj",
+///     "notes": [
+///       {"id": "5f0c…", "file": "C:\\Projekte\\Kunde.pas", "line": 42,
+///        "text": "hier noch Rundung prüfen\nzweite Zeile",
+///        "method": "TKunde.Runde", "signature": "double", "offset": 2,
+///        "lineText": "Result := Round(Betrag);",
+///        "before": ["begin", "…"], "after": ["end;", "…"],
+///        "created": "…", "changed": "…", "orphaned": true, "lineChanged": true,
+///        "remind": {"kind": "date", "value": "2026-12-24", "notBefore": "…"},
+///        "reminded": "…"}
+///     ]
+///   }
+/// "line" zählt ab 1 (wie im Editor). "lineText", "before" und "after" sind
+/// die normierte Zeile und ihre Nachbarn (die nächste zuerst) für die
+/// Verankerung (Atlas.Plugin.Editor.LineAnchor). "orphaned" steht nur bei verwaisten
+/// Notizen. "method", "signature" und "offset" (#3334) stehen nur bei einer
+/// Notiz im Rumpf einer Methode, wie bei Lesezeichen (Atlas.Plugin.Editor.MethodAnchor):
+/// Relocate sucht zuerst die Methode, dann die Zeile darin; fehlt die Zeile,
+/// bleibt die Notiz an Kopfzeile plus Abstand und trägt "lineChanged" („Zeile
+/// geändert“), bis die Zeile wieder da ist oder ConfirmLine sie übernimmt.
+/// Fehlt die Methode, gilt wie bisher die ganze Datei, sonst ist die Notiz
+/// verwaist. Ältere Notizen bekommen die Methodenfelder beim nächsten
+/// Verankern. "remind" (#2553) steht nur bei einer Erinnerung: "kind" ist "date" (Tag als "JJJJ-MM-TT"), "issue"
+/// (Kennung wie im Tracker) oder "merged" (Name des Branches), "notBefore" nur nach „Später erinnern“; "reminded"
+/// ist der Zeitpunkt der Meldung. Ältere Fassungen behalten beide als unbekannte Felder. Unbekannte Felder (oben
+/// und je Notiz) bleiben beim Schreiben
+/// erhalten; "format" steigt nur bei einer inkompatiblen Änderung, eine Datei
+/// mit höherem Format wird weder gelesen noch überschrieben. Ein leeres
+/// Notizbuch löscht seine Datei.
+/// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt
+/// (kein Löschen und Umbenennen), eine unbrauchbare Datei liegt danach als
+/// .defekt daneben; eine beim Lesen gesperrte merkt sich das Notizbuch
+/// (KeptFile), und Save überschreibt sie nicht.
+/// Nicht threadsicher: Die IDE liest und schreibt nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.NoteStore;
 
 interface
 
@@ -119,8 +121,11 @@ type
     /// <summary>Vorhandene Datei, die beim Lesen gesperrt war: Save überschreibt sie nicht, sonst gingen ihre
     /// Notizen verloren. '' sonst.</summary>
     KeptFile: string;
+    /// <summary>Leeres Notizbuch für das Projekt AProject.</summary>
     class function Create(const AProject: string): TAtlasNoteBook; static;
+    /// <summary>Anzahl der Notizen.</summary>
     function Count: Integer;
+    /// <summary>Index der Notiz AId (Groß-/Kleinschreibung egal); -1 ohne.</summary>
     function IndexOf(const AId: string): Integer;
     /// <summary>Erste nicht verwaiste Notiz an ALine (0-basiert) in AFileName; -1 ohne.</summary>
     function IndexAt(const AFileName: string; ALine: Integer): Integer;
@@ -130,6 +135,7 @@ type
     function ForFile(const AFileName: string): TArray<TAtlasNote>;
     /// <summary>Dateien mit Notizen, jede einmal.</summary>
     function Files: TArray<string>;
+    /// <summary>Anzahl der verwaisten Notizen.</summary>
     function OrphanCount: Integer;
     /// <summary>Neue Notiz an ALine von ALines (Text der Datei); liefert ihre Kennung.</summary>
     function Add(const AFileName: string; const ALines: TArray<string>; ALine: Integer; const AText: string;
@@ -139,6 +145,7 @@ type
     /// <summary>Erinnerung setzen (Kind None entfernt sie); eine andere als bisher wird neu gemeldet. False ohne
     /// diese Notiz.</summary>
     function SetRemind(const AId: string; const ARemind: TAtlasNoteRemind): Boolean;
+    /// <summary>Entfernt die Notiz AId; False, wenn es sie nicht gibt.</summary>
     function Remove(const AId: string): Boolean;
     /// <summary>Notizen von AFileName gegen dessen aktuellen Text neu verankern (folgen eingefügten und
     /// gelöschten Zeilen, merken geänderte Zeilen, werden verwaist bzw. wieder gefunden). True, wenn sich
@@ -173,6 +180,7 @@ type
     class function FileFor(const AFolder, AProject: string): string; static;
     /// <summary>Liest AJson. False bei ungültigem Inhalt oder höherem Format; ABook ist dann leer.</summary>
     class function Parse(const AJson: string; out ABook: TAtlasNoteBook): Boolean; static;
+    /// <summary>JSON-Text des Notizbuchs ABook; unbekannte Felder der gelesenen Datei bleiben erhalten.</summary>
     class function ToJson(const ABook: TAtlasNoteBook): string; static;
     /// <summary>Liest die Datei zu AProject über TAtlasDataFile.Load; False ohne, bei unbrauchbarer (dann als
     /// .defekt beiseitegelegt) oder gesperrter Datei (dann KeptFile). ABook ist dann leer mit Project = AProject.

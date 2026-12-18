@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.SavedPlaces;
-
-// Gemerkte Stellen für andere Module (#1456, Vertrag
-// Atlas.Plugin.SavedPlaces.Contract), Teil ohne VCL und Open Tools API:
-// persönliche Notizen (#545) und benannte Lesezeichen (#622) als Einträge mit
-// Art, Text, Datei, Zeile und Projekt. Vorher rechnete die Willkommensseite
-// das selbst aus den Ablagen dieses Moduls (#755).
-// - Notiz: Titel als Text, alle Zeilen in einer als Detail, wenn sie mehrere
-//   hat; verwaist gilt als Lost.
-// - Lesezeichen: Methode als Detail. Zwei Projekte im selben Ordner lesen
-//   dieselbe Lesezeichen-Datei; dasselbe Lesezeichen zählt einmal (beim
-//   ersten Projekt).
+﻿/// <summary>Gemerkte Stellen für andere Module ohne VCL und OTA: Notizen und benannte Lesezeichen als
+/// Einträge.</summary>
+/// <remarks>
+/// Gemerkte Stellen für andere Module (#1456, Vertrag
+/// Atlas.Plugin.SavedPlaces.Contract), Teil ohne VCL und Open Tools API:
+/// persönliche Notizen (#545) und benannte Lesezeichen (#622) als Einträge mit
+/// Art, Text, Datei, Zeile und Projekt. Vorher rechnete die Willkommensseite
+/// das selbst aus den Ablagen dieses Moduls (#755).
+/// - Notiz: Titel als Text, alle Zeilen in einer als Detail, wenn sie mehrere
+///   hat; verwaist gilt als Lost.
+/// - Lesezeichen: Methode als Detail. Zwei Projekte im selben Ordner lesen
+///   dieselbe Lesezeichen-Datei; dasselbe Lesezeichen zählt einmal (beim
+///   ersten Projekt).</remarks>
+unit Atlas.IDE.Bookmarks.Marks.SavedPlaces;
 
 interface
 

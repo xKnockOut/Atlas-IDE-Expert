@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Providers.Access;
-
-// Erfüllt IAtlasMarksAccess (Vertrag des Features Marks) für die Oberfläche: Seitenfenster, Spalte der schnellen
-// Lesezeichen und Akkord rufen darüber die Logik (TAtlasIdeBookmarks, TAtlasIdeQuickBookmarks), ohne sie
-// einzubinden. Befehle aus dem Seitenfenster laufen abgesichert (TAtlasGuard, #493) für das Projekt, das das Fenster
-// zeigt. Nur im Hauptthread verwenden.
+﻿/// <summary>Erfüllt IAtlasMarksAccess für die Oberfläche über TAtlasIdeBookmarks und TAtlasIdeQuickBookmarks.</summary>
+/// <remarks>
+/// Erfüllt IAtlasMarksAccess (Vertrag des Features Marks) für die Oberfläche: Seitenfenster, Spalte der schnellen
+/// Lesezeichen und Akkord rufen darüber die Logik (TAtlasIdeBookmarks, TAtlasIdeQuickBookmarks), ohne sie
+/// einzubinden. Befehle aus dem Seitenfenster laufen abgesichert (TAtlasGuard, #493) für das Projekt, das das Fenster
+/// zeigt. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Providers.Access;
 
 interface
 
@@ -19,32 +20,59 @@ type
   public
     /// <summary>ATextOf: aktueller Text einer Datei (Puffer, sonst Platte) für die Codevorschau (#2560).</summary>
     constructor Create(const ATextOf: TFunc<string, string>);
+    /// <inheritdoc/>
     procedure WindowReady;
+    /// <inheritdoc/>
     procedure OpenBookmark(const AId: string);
+    /// <inheritdoc/>
     procedure RenameBookmark(const AId, AName: string);
+    /// <inheritdoc/>
     procedure DeleteBookmark(const AId: string);
+    /// <inheritdoc/>
     procedure MoveBookmark(const AId, ABeforeId: string);
+    /// <inheritdoc/>
     procedure NumberBookmark(const AId: string; ANumber: Integer);
+    /// <inheritdoc/>
     function Filter(const AMarks: TArray<TAtlasBookmarkView>; const APattern: string): TArray<Integer>;
+    /// <inheritdoc/>
     procedure ShowWindow;
+    /// <inheritdoc/>
     procedure MarkDone(const AId: string; ADone: Boolean);
+    /// <inheritdoc/>
     procedure NextOpen(const AGroupId: string);
+    /// <inheritdoc/>
     procedure RemoveDone(const AGroupId: string);
+    /// <inheritdoc/>
     procedure DeleteGroup(const AGroupId: string);
+    /// <inheritdoc/>
     function PreviewOf(const AId: string): TAtlasCodeSnippet;
+    /// <inheritdoc/>
     function Track(const AFileName, AText: string): Boolean;
+    /// <inheritdoc/>
     procedure ColumnPainted(APainted: Boolean);
+    /// <inheritdoc/>
     procedure ExpireStatus;
+    /// <inheritdoc/>
     procedure ImportIde(const AFileName: string);
+    /// <inheritdoc/>
     function NextNumber(const AFileName: string): Integer;
+    /// <inheritdoc/>
     function ColumnMarksAt(const AFileName: string; ALine: Integer): TArray<TAtlasBookmarkView>;
+    /// <inheritdoc/>
     function HasColumnMarks(const AFileName: string): Boolean;
+    /// <inheritdoc/>
     function NumberTargets(const AFileName: string): TArray<string>;
+    /// <inheritdoc/>
     procedure ColumnClick(const AFileName: string; ALine: Integer);
+    /// <inheritdoc/>
     procedure ColumnAssign(const AFileName: string; ALine, ANumber: Integer);
+    /// <inheritdoc/>
     procedure ColumnName(const AFileName: string; ALine: Integer);
+    /// <inheritdoc/>
     procedure ColumnRemove(const AFileName: string; ALine: Integer);
+    /// <inheritdoc/>
     procedure ColumnRemoveFile(const AFileName: string);
+    /// <inheritdoc/>
     procedure QuickToggle;
   end;
 

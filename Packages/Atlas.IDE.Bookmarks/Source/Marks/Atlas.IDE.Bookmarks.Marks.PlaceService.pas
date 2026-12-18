@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.PlaceService;
-
-// Ortsstapel (#2563), Ablauf ohne VCL und Open Tools API: „Stelle merken“ (keys.placeStack.push) legt die Stelle der
-// Schreibmarke mit umgebender Methode auf den Stapel (Atlas.IDE.Bookmarks.Marks.PlaceStack), „Zurück zur gemerkten
-// Stelle“ (keys.placeStack.pop) nimmt die oberste und springt hin, auch in geschlossene Dateien; der Sprung landet
-// wie jeder Sprung im Navigationsverlauf. Die Zeile sucht der Stapel im aktuellen Text wieder. Fehlt die Datei,
-// fällt die Stelle mit Meldung weg. Das Feld „⤒ 2 gemerkt“ im Atlas-Statusfeld steht nur bei nicht leerem
-// Stapel; ein Klick zeigt die Liste (Palette, oberste zuerst), ein Eintrag springt hin und nimmt alles darüber vom
-// Stapel. Der Stapel lebt nur in der Sitzung. Dienste von Base (TAtlasMarksBase) und IDE (IAtlasMarksIde) setzt
-// die Shell beim Start. Nur im Hauptthread.
+﻿/// <summary>Ortsstapel, Ablauf ohne VCL und OTA: Stelle merken, zur gemerkten Stelle zurück, Statusfeld und
+/// Liste.</summary>
+/// <remarks>
+/// Ortsstapel (#2563), Ablauf ohne VCL und Open Tools API: „Stelle merken“ (keys.placeStack.push) legt die Stelle der
+/// Schreibmarke mit umgebender Methode auf den Stapel (Atlas.IDE.Bookmarks.Marks.PlaceStack), „Zurück zur gemerkten
+/// Stelle“ (keys.placeStack.pop) nimmt die oberste und springt hin, auch in geschlossene Dateien; der Sprung landet
+/// wie jeder Sprung im Navigationsverlauf. Die Zeile sucht der Stapel im aktuellen Text wieder. Fehlt die Datei,
+/// fällt die Stelle mit Meldung weg. Das Feld „⤒ 2 gemerkt“ im Atlas-Statusfeld steht nur bei nicht leerem
+/// Stapel; ein Klick zeigt die Liste (Palette, oberste zuerst), ein Eintrag springt hin und nimmt alles darüber vom
+/// Stapel. Der Stapel lebt nur in der Sitzung. Dienste von Base (TAtlasMarksBase) und IDE (IAtlasMarksIde) setzt
+/// die Shell beim Start. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.PlaceService;
 
 interface
 
@@ -21,10 +23,13 @@ type
     /// <summary>Kennung des Felds im Atlas-Statusfeld.</summary>
     cStatusId = 'placeStack';
   public
+    /// <summary>Startet den Stapel mit den Diensten ABase und AIde; AKeyText liefert den Text der Taste für
+    /// Hinweise.</summary>
     class procedure Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde; const AKeyText: TFunc<string>);
       static;
     /// <summary>Abmelden: Stapel leeren, Feld entfernen, Dienste vergessen (Regel 3).</summary>
     class procedure Release; static;
+    /// <summary>True zwischen Start und Stop.</summary>
     class function Running: Boolean; static;
     /// <summary>Stelle der Schreibmarke merken.</summary>
     class procedure Push; static;

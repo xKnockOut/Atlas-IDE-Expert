@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.TourBar;
-
-// Leiste eines Code-Rundgangs (#2551) über TAtlasEscapeBar: oben im Code-Editor jedes Editorfensters, solange
-// ein Rundgang läuft. Show zeigt bzw. frischt sie auf, Hide entfernt sie. Klicks gehen eingereiht an den Rückruf
-// (der Klick kann die Leiste entfernen, sie steht aber noch in ihrem MouseUp). Solange die Leiste im aktiven Fenster
-// steht, gehört Esc ihr (beendet den Rundgang); sonst berührt sie keine Taste.
+﻿/// <summary>Leiste eines Code-Rundgangs über TAtlasEscapeBar oben im Code-Editor, solange ein Rundgang läuft.</summary>
+/// <remarks>
+/// Leiste eines Code-Rundgangs (#2551) über TAtlasEscapeBar: oben im Code-Editor jedes Editorfensters, solange
+/// ein Rundgang läuft. Show zeigt bzw. frischt sie auf, Hide entfernt sie. Klicks gehen eingereiht an den Rückruf
+/// (der Klick kann die Leiste entfernen, sie steht aber noch in ihrem MouseUp). Solange die Leiste im aktiven Fenster
+/// steht, gehört Esc ihr (beendet den Rundgang); sonst berührt sie keine Taste.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.TourBar;
 
 interface
 
@@ -20,13 +21,19 @@ type
     FBar: TAtlasEscapeBar;
     FView: TAtlasTourBarView;
     FOnButton: TProc<TAtlasTourButton>;
+    /// <summary>Legt die Leiste für ein Editorfenster mit Farben und Stand an.</summary>
     function CreateBar: TControl;
+    /// <summary>Klick auf einen Knopf: reicht ihn eingereiht an den Rückruf.</summary>
     procedure Clicked(AButton: TAtlasTourButton);
   public
+    /// <summary>Legt die Leiste über TAtlasEscapeBar an; Esc beendet den Rundgang.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Zeigt die Leiste mit dem Stand AView bzw. frischt sie auf; AOnButton nimmt die Klicks.</summary>
     procedure Show(const AView: TAtlasTourBarView; const AOnButton: TProc<TAtlasTourButton>);
+    /// <summary>Entfernt die Leiste und vergisst Stand und Rückruf.</summary>
     procedure Hide;
+    /// <summary>True, solange die Leiste steht.</summary>
     function Showing: Boolean;
   end;
 

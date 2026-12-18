@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.NoteChecks;
-
-// Bedingungen der Erinnerungen an Notizen (#2553) aus anderen Modulen, über die Verträge von Base (Modulregeln 6
-// und 9): Zustand eines Issues beim Tracker (IAtlasIssueWorkSource, aus dessen Zwischenspeicher), ob ein Branch
-// gemergt ist, bei der Versionsverwaltung (TAtlasIdeVcs, im Hintergrund). Fehlt ein Modul, bleibt die Bedingung
-// offen; die Shell reicht beides über TAtlasMarksBase an die Notizen.
+﻿/// <summary>Bedingungen der Erinnerungen an Notizen aus anderen Modulen: Issue beim Tracker, Branch bei der
+/// Versionsverwaltung.</summary>
+/// <remarks>
+/// Bedingungen der Erinnerungen an Notizen (#2553) aus anderen Modulen, über die Verträge von Base (Modulregeln 6
+/// und 9): Zustand eines Issues beim Tracker (IAtlasIssueWorkSource, aus dessen Zwischenspeicher), ob ein Branch
+/// gemergt ist, bei der Versionsverwaltung (TAtlasIdeVcs, im Hintergrund). Fehlt ein Modul, bleibt die Bedingung
+/// offen; die Shell reicht beides über TAtlasMarksBase an die Notizen.</remarks>
+unit Atlas.IDE.Bookmarks.Shell.NoteChecks;
 
 interface
 

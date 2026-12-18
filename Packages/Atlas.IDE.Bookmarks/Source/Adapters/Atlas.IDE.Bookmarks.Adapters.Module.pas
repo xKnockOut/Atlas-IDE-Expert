@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Bookmarks.Adapters.Module;
-
-// Modulklasse der Lesezeichen (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Bookmarks.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle (Palette), Einträge im
-// Atlas-Menü und im Kontextmenü des Editors, Tasten, Einstellungen, Thema und die eigenen Lesezeichen der
-// Übersichtsleiste (IAtlasOverviewBookmarks). Die Tabellen und Abläufe dahinter reicht die Shell als
-// TAtlasBookmarksModuleHooks herein; die Modulklasse kennt keine Unit der Features.
+﻿/// <summary>Modulklasse der Lesezeichen: erfüllt IAtlasModule und reicht die Beiträge der Shell an die Composition
+/// weiter.</summary>
+/// <remarks>
+/// Modulklasse der Lesezeichen (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Bookmarks.Shell.Composition) über den Scope des Moduls bereitstellt: Befehle (Palette), Einträge im
+/// Atlas-Menü und im Kontextmenü des Editors, Tasten, Einstellungen, Thema und die eigenen Lesezeichen der
+/// Übersichtsleiste (IAtlasOverviewBookmarks). Die Tabellen und Abläufe dahinter reicht die Shell als
+/// TAtlasBookmarksModuleHooks herein; die Modulklasse kennt keine Unit der Features.</remarks>
+unit Atlas.IDE.Bookmarks.Adapters.Module;
 
 interface
 
@@ -41,15 +43,26 @@ type
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
     /// </summary>
     constructor Create(const AName: string; const AHooks: TAtlasBookmarksModuleHooks);
+    /// <summary>Kenndaten des Moduls (Kennung, Name, Version, Stufe im abgesicherten Start, Schalter).</summary>
     function Info: TAtlasModuleInfo;
+    /// <summary>Startet das Modul: ab jetzt meldet IsActive True.</summary>
     procedure Start;
+    /// <summary>Hält das Modul an: ab jetzt meldet IsActive False.</summary>
     procedure Stop;
+    /// <summary>True zwischen Start und Stop.</summary>
     function IsActive: Boolean;
+    /// <summary>Befehle der Befehlspalette aus den Hooks der Shell.</summary>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <summary>Menüeinträge aus den Hooks der Shell.</summary>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <summary>Tasten des Moduls aus den Hooks der Shell.</summary>
     function Keys: TArray<TAtlasModuleKey>;
+    /// <summary>Reicht geänderte Einstellungen an die Shell weiter.</summary>
     procedure ApplySettings;
+    /// <summary>Reicht einen Themenwechsel an die Shell weiter.</summary>
     procedure ThemeChanged;
+    /// <summary>Lesezeichen von AFileName für die Übersichtsleiste; False, wenn das Modul keine eigenen
+    /// liefert.</summary>
     function Marks(const AFileName: string; out AMarks: TAtlasOverviewMarks): Boolean;
   end;
 

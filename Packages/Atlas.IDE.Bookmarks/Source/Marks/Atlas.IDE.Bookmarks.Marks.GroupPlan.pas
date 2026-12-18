@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.GroupPlan;
-
-// Entscheidungen zu den Lesezeichengruppen (#2557) über den Ansichten des Vertrags, ohne Ablage, VCL und Open Tools
-// API: Fortschritt einer Gruppe („3 von 12 erledigt“), nächstes offenes Lesezeichen reihum, ob der Suchtext an einer
-// Stelle noch steht (automatisches Abhaken), Reihenfolge der Gruppen im Fenster und die Grenze, ab der Atlas vor dem
-// Anlegen nachfragt. Die Änderungen an der Liste stehen in Atlas.IDE.Bookmarks.Marks.Groups.
+﻿/// <summary>Entscheidungen zu den Lesezeichengruppen ohne Ablage, VCL und OTA: Fortschritt, nächstes offenes,
+/// Reihenfolge.</summary>
+/// <remarks>
+/// Entscheidungen zu den Lesezeichengruppen (#2557) über den Ansichten des Vertrags, ohne Ablage, VCL und Open Tools
+/// API: Fortschritt einer Gruppe („3 von 12 erledigt“), nächstes offenes Lesezeichen reihum, ob der Suchtext an einer
+/// Stelle noch steht (automatisches Abhaken), Reihenfolge der Gruppen im Fenster und die Grenze, ab der Atlas vor dem
+/// Anlegen nachfragt. Die Änderungen an der Liste stehen in Atlas.IDE.Bookmarks.Marks.Groups.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.GroupPlan;
 
 interface
 

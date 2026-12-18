@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.Activity;
-
-// Modul Bookmarks, Teil der Komposition: das Fenster „Lesezeichen“ als Eintrag der Aktivitätsleisten (#3055), links
-// unten. Atlas.IDE.Bookmarks.Shell.Composition meldet ihn über den Scope des Moduls an.
+﻿/// <summary>Fenster „Lesezeichen“ als Eintrag der Aktivitätsleisten.</summary>
+/// <remarks>
+/// Modul Bookmarks, Teil der Komposition: das Fenster „Lesezeichen“ als Eintrag der Aktivitätsleisten (#3055), links
+/// unten. Atlas.IDE.Bookmarks.Shell.Composition meldet ihn über den Scope des Moduls an.</remarks>
+unit Atlas.IDE.Bookmarks.Shell.Activity;
 
 interface
 

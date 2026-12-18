@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.GroupService;
-
-// Lesezeichengruppen (#2557), Ablauf ohne VCL und Open Tools API: Treffer einer Suche (über den Vertrag
-// IAtlasBookmarkGroups, den Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups erfüllt) als Gruppe im Projekt der
-// ersten Fundstelle anlegen, abhaken, „Nächstes offenes“ (Taste keys.bookmarks.nextOpen), abgehakte entfernen und die
-// Gruppe löschen. Nutzt die Bausteine von TAtlasIdeBookmarks (Liste, Speichern, Fenster, Sprung). Die Gruppe, mit der
-// „Nächstes offenes“ arbeitet, ist die zuletzt angelegte bzw. benutzte, sonst die erste mit offenen Stellen. Nur im
-// Hauptthread.
+﻿/// <summary>Lesezeichengruppen, Ablauf ohne VCL und OTA: anlegen, abhaken, nächstes offenes, aufräumen und
+/// löschen.</summary>
+/// <remarks>
+/// Lesezeichengruppen (#2557), Ablauf ohne VCL und Open Tools API: Treffer einer Suche (über den Vertrag
+/// IAtlasBookmarkGroups, den Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups erfüllt) als Gruppe im Projekt der
+/// ersten Fundstelle anlegen, abhaken, „Nächstes offenes“ (Taste keys.bookmarks.nextOpen), abgehakte entfernen und die
+/// Gruppe löschen. Nutzt die Bausteine von TAtlasIdeBookmarks (Liste, Speichern, Fenster, Sprung). Die Gruppe, mit der
+/// „Nächstes offenes“ arbeitet, ist die zuletzt angelegte bzw. benutzte, sonst die erste mit offenen Stellen. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.GroupService;
 
 interface
 
@@ -30,7 +32,9 @@ type
     class procedure NextOpenIn(const AGroup: string); static;
     /// <summary>„Nächstes offenes Lesezeichen“ (Taste, Palette): aktive Gruppe des aktuellen Projekts.</summary>
     class procedure NextOpen; static;
+    /// <summary>Entfernt die abgehakten Lesezeichen der Gruppe AGroup im Projekt des Seitenfensters.</summary>
     class procedure RemoveDone(const AGroup: string); static;
+    /// <summary>Löscht die Gruppe AGroup samt Lesezeichen nach Rückfrage im Projekt des Seitenfensters.</summary>
     class procedure DeleteGroup(const AGroup: string); static;
     /// <summary>Abmelden: aktive Gruppe vergessen.</summary>
     class procedure Release; static;

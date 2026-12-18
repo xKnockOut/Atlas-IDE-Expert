@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups;
-
-// Treffer einer Suche als Lesezeichengruppe (#2557) für andere Module: erfüllt den Vertrag IAtlasBookmarkGroups
-// (Atlas.IDE.Base.Foundation.BookmarkGroups), den die Composition über den Scope des Moduls bereitstellt. Die
-// Atlas-Suche reicht darüber ihre Treffer weiter, ohne das Modul Lesezeichen zu kennen. Aufrufe laufen abgesichert
-// (TAtlasGuard, #493). Nur im Hauptthread.
+﻿/// <summary>Treffer einer Suche als Lesezeichengruppe für andere Module: erfüllt IAtlasBookmarkGroups.</summary>
+/// <remarks>
+/// Treffer einer Suche als Lesezeichengruppe (#2557) für andere Module: erfüllt den Vertrag IAtlasBookmarkGroups
+/// (Atlas.IDE.Base.Foundation.BookmarkGroups), den die Composition über den Scope des Moduls bereitstellt. Die
+/// Atlas-Suche reicht darüber ihre Treffer weiter, ohne das Modul Lesezeichen zu kennen. Aufrufe laufen abgesichert
+/// (TAtlasGuard, #493). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Adapters.BookmarkGroups;
 
 interface
 
@@ -13,7 +14,10 @@ uses
 type
   TAtlasBookmarkGroupsAdapter = class(TInterfacedObject, IAtlasBookmarkGroups)
   public
+    /// <summary>True, wenn Lesezeichengruppen gerade angelegt werden können.</summary>
     function Available: Boolean;
+    /// <summary>Legt aus den Fundstellen APlaces eine Gruppe AName an (abgesichert); Anzahl der angelegten
+    /// Lesezeichen.</summary>
     function AddGroup(const AName, ASearchText: string; const APlaces: TArray<TAtlasBookmarkGroupPlace>): Integer;
   end;
 

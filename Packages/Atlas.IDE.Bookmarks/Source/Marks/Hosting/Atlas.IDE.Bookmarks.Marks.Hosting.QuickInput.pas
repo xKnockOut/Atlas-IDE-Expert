@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput;
-
-// Eingaben der schnellen Lesezeichen (#1104) an der Oberfläche, ohne VCL und Open Tools API:
-// - Faltungsakkorde (Chord): Strg+Umschalt+K ist in der IDE der erste Teil
-//   der Faltungsakkorde (Strg+Umschalt+K, dann U, E, A, T, O …). Atlas wartet
-//   chordWait ms; ein Faltungsbuchstabe geht mit dem ersten Teil an die IDE,
-//   Zeitüberschreitung oder eine andere Taste setzt bzw. entfernt das
-//   Lesezeichen.
-// - Tasten für 1–9 (KeyFor, NumberOfKey): eine Grundtaste für die 1 (etwa
-//   Strg+Umschalt+1), 2–9 mit denselben Umschalttasten.
-// - Breite der Spalte und Zeile unter der Maus (ColumnWidth, RowGuess).
-// - „Gehe zu Zeile …“ im Menü der Spalte (TryLineInput, #3331).
+﻿/// <summary>Eingaben der schnellen Lesezeichen ohne VCL und OTA: Akkorde, Zifferntasten, Spaltenbreite, Zeile unter der
+/// Maus.</summary>
+/// <remarks>
+/// Eingaben der schnellen Lesezeichen (#1104) an der Oberfläche, ohne VCL und Open Tools API:
+/// - Faltungsakkorde (Chord): Strg+Umschalt+K ist in der IDE der erste Teil
+///   der Faltungsakkorde (Strg+Umschalt+K, dann U, E, A, T, O …). Atlas wartet
+///   chordWait ms; ein Faltungsbuchstabe geht mit dem ersten Teil an die IDE,
+///   Zeitüberschreitung oder eine andere Taste setzt bzw. entfernt das
+///   Lesezeichen.
+/// - Tasten für 1–9 (KeyFor, NumberOfKey): eine Grundtaste für die 1 (etwa
+///   Strg+Umschalt+1), 2–9 mit denselben Umschalttasten.
+/// - Breite der Spalte und Zeile unter der Maus (ColumnWidth, RowGuess).
+/// - „Gehe zu Zeile …“ im Menü der Spalte (TryLineInput, #3331).</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput;
 
 interface
 

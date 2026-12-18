@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview;
-
-// Codevorschau beim Überfahren einer Liste (#2560), zuerst im Fenster
-// „Lesezeichen“: Bleibt die Maus cDelayMs auf einer Zeile, fragt die Vorschau
-// die Quelle (Titel und Codeausschnitt) und zeigt beides in einem Tooltip
-// (TAtlasTitledTip.ShowCode) unter der Zeile. Ein Zeitgeber prüft alle
-// cCheckMs, ob die Maus noch auf der Zeile bzw. dem Tooltip steht; sonst,
-// bei Esc und bei jedem Klick in die Liste verschwindet der Tooltip. Die
-// Quelle wird je Zeile höchstens einmal gefragt; Scrollen ist nicht gebremst,
-// weil erst die ruhende Maus etwas auslöst. Die Vorschau hängt sich an
-// OnMouseMove, OnMouseDown und OnKeyDown der Liste und ruft deren bisherige
-// Ereignisse weiter; sie gehört der Liste. Nur im Hauptthread.
+﻿/// <summary>Codevorschau beim Überfahren einer Liste: Tooltip mit Titel und Codeausschnitt nach ruhender
+/// Maus.</summary>
+/// <remarks>
+/// Codevorschau beim Überfahren einer Liste (#2560), zuerst im Fenster
+/// „Lesezeichen“: Bleibt die Maus cDelayMs auf einer Zeile, fragt die Vorschau
+/// die Quelle (Titel und Codeausschnitt) und zeigt beides in einem Tooltip
+/// (TAtlasTitledTip.ShowCode) unter der Zeile. Ein Zeitgeber prüft alle
+/// cCheckMs, ob die Maus noch auf der Zeile bzw. dem Tooltip steht; sonst,
+/// bei Esc und bei jedem Klick in die Liste verschwindet der Tooltip. Die
+/// Quelle wird je Zeile höchstens einmal gefragt; Scrollen ist nicht gebremst,
+/// weil erst die ruhende Maus etwas auslöst. Die Vorschau hängt sich an
+/// OnMouseMove, OnMouseDown und OnKeyDown der Liste und ruft deren bisherige
+/// Ereignisse weiter; sie gehört der Liste. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.ListPreview;
 
 interface
 
@@ -52,11 +54,19 @@ type
     FMouseMove: TMouseMoveEvent;
     FMouseDown: TMouseEvent;
     FKeyDown: TKeyEvent;
+    /// <summary>Maus über der Liste: reicht das Ereignis weiter und merkt die Zeile unter dem Mauszeiger.</summary>
     procedure ListMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick in die Liste: versteckt den Tooltip und reicht das Ereignis weiter.</summary>
     procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Taste in der Liste: Esc versteckt nur den Tooltip, sonst verstecken und das Ereignis
+    /// weiterreichen.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Takt des Zeitgebers: prüft abgesichert, ob der Tooltip erscheinen oder verschwinden soll.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>True, wenn APoint auf der gemerkten Zeile oder dem sichtbaren Tooltip liegt.</summary>
     function Stays(const APoint: TPoint): Boolean;
+    /// <summary>Fragt die Quelle nach Titel und Codeausschnitt der Zeile und zeigt sie unter der Zeile; leer zeigt
+    /// nichts.</summary>
     procedure ShowPreview;
   public
     /// <summary>Hängt sich an AList (gehört ihr); ASource liefert die Vorschau einer Zeile.</summary>
@@ -68,6 +78,7 @@ type
     procedure Check(ANow: UInt64);
     /// <summary>Tooltip ausblenden und die Zeile vergessen.</summary>
     procedure Hide;
+    /// <summary>Tooltip der Vorschau.</summary>
     property Tip: TAtlasTitledTip read FTip;
     /// <summary>Überfahrene Zeile; -1 ohne.</summary>
     property HoveredIndex: Integer read FIndex;

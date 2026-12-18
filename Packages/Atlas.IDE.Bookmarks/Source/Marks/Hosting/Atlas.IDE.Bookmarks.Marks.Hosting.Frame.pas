@@ -1,30 +1,32 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Frame;
-
-// Inhalt des Seitenfensters „Lesezeichen“ (#622), reine VCL: oben ein
-// Filterfeld (jedes Wort muss in Name, Datei, Methode oder Zeilenvorschau
-// vorkommen, OnFilter) und der Schalter „nur diese Datei“
-// (#1104), darunter die Liste mit den Spalten Nr., Name, Datei (mit Zeile),
-// Methode und Zeilenvorschau in der Reihenfolge der Lesezeichen. „Nr.“ zeigt
-// den Marker der schnellen Lesezeichen (#1104): die Ziffer, bei
-// unnummerierten einen Punkt. Schnelle ohne Namen zeigen die Methode grau als
-// Namen; nicht gefundene stehen grau mit „nicht gefunden“ vor der Vorschau.
-// Unten der Speicherort (lokal bzw. für das Team).
-// Bedienung: Klick, Doppelklick oder Enter springt hin (OnOpen), F2 benennt
-// um (OnRename), Entf löscht (OnDelete), Ziehen mit der Maus oder
-// Strg+↑/↓ sortiert um (OnMove: Kennung vor eine andere stellen, '' = ans
-// Ende), Strg+Umschalt+1…9 vergibt die Nummer (OnNumber; dieselbe Nummer
-// nochmals nimmt sie weg). Im Filterfeld führt ↓ in die Liste, Enter springt zum ersten
-// Treffer. Kontextmenü: Springen, Umbenennen, Löschen.
-// Gruppen (#2557): Gibt es Lesezeichen einer Gruppe, zeigt die Liste Gruppen mit
-// Kopf „Name · 3 von 12 erledigt“ (die übrigen unter „Lesezeichen“); „Nr.“
-// zeigt bei ihnen den Haken (☑/☐). Leertaste, ein Klick in „Nr.“ oder
-// „Erledigt“ im Kontextmenü hakt ab (OnGroups.OnDone); dazu „Nächstes offenes der
-// Gruppe“ (OnNextOpen), „Erledigte entfernen“ (OnRemoveDone) und „Gruppe
-// löschen…“ (OnDeleteGroup). Die IDE-Schicht
-// bettet den Frame in ein andockbares Fenster ein; die Logik hält die
-// Lesezeichen und schickt nach jeder Änderung ihre Ansichten (SetBookmarks). Die DFM ist leer, weil
-// TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
-// aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Seitenfensters „Lesezeichen“, reine VCL: Filter, „nur diese Datei“, Liste und
+/// Speicherort.</summary>
+/// <remarks>
+/// Inhalt des Seitenfensters „Lesezeichen“ (#622), reine VCL: oben ein
+/// Filterfeld (jedes Wort muss in Name, Datei, Methode oder Zeilenvorschau
+/// vorkommen, OnFilter) und der Schalter „nur diese Datei“
+/// (#1104), darunter die Liste mit den Spalten Nr., Name, Datei (mit Zeile),
+/// Methode und Zeilenvorschau in der Reihenfolge der Lesezeichen. „Nr.“ zeigt
+/// den Marker der schnellen Lesezeichen (#1104): die Ziffer, bei
+/// unnummerierten einen Punkt. Schnelle ohne Namen zeigen die Methode grau als
+/// Namen; nicht gefundene stehen grau mit „nicht gefunden“ vor der Vorschau.
+/// Unten der Speicherort (lokal bzw. für das Team).
+/// Bedienung: Klick, Doppelklick oder Enter springt hin (OnOpen), F2 benennt
+/// um (OnRename), Entf löscht (OnDelete), Ziehen mit der Maus oder
+/// Strg+↑/↓ sortiert um (OnMove: Kennung vor eine andere stellen, '' = ans
+/// Ende), Strg+Umschalt+1…9 vergibt die Nummer (OnNumber; dieselbe Nummer
+/// nochmals nimmt sie weg). Im Filterfeld führt ↓ in die Liste, Enter springt zum ersten
+/// Treffer. Kontextmenü: Springen, Umbenennen, Löschen.
+/// Gruppen (#2557): Gibt es Lesezeichen einer Gruppe, zeigt die Liste Gruppen mit
+/// Kopf „Name · 3 von 12 erledigt“ (die übrigen unter „Lesezeichen“); „Nr.“
+/// zeigt bei ihnen den Haken (☑/☐). Leertaste, ein Klick in „Nr.“ oder
+/// „Erledigt“ im Kontextmenü hakt ab (OnGroups.OnDone); dazu „Nächstes offenes der
+/// Gruppe“ (OnNextOpen), „Erledigte entfernen“ (OnRemoveDone) und „Gruppe
+/// löschen…“ (OnDeleteGroup). Die IDE-Schicht
+/// bettet den Frame in ein andockbares Fenster ein; die Logik hält die
+/// Lesezeichen und schickt nach jeder Änderung ihre Ansichten (SetBookmarks). Die DFM ist leer, weil
+/// TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
+/// aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.Frame;
 
 interface
 
@@ -93,29 +95,56 @@ type
     private
       FFrame: TAtlasBookmarksFrame;
     public
+      /// <summary>Erzeugt die Ereignisse des Frames AFrame; der Frame ist Besitzer.</summary>
       constructor Create(AFrame: TAtlasBookmarksFrame); reintroduce;
+      /// <summary>Filter geändert: füllt die Liste neu und behält die Auswahl.</summary>
       procedure FilterChange(Sender: TObject);
+      /// <summary>„nur diese Datei“ umgeschaltet: füllt die Liste neu und behält die Auswahl.</summary>
       procedure OnlyFileClick(Sender: TObject);
+      /// <summary>Tasten im Filter: ↓ geht in die Liste, Enter springt zum ersten Lesezeichen der Liste.</summary>
       procedure FilterKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+      /// <summary>Klick in die Liste: auf den Haken in „Nr.“ schaltet „erledigt“ um; nach Ziehen und Ablegen
+      /// nichts.</summary>
       procedure ListClick(Sender: TObject);
+      /// <summary>Doppelklick in die Liste: springt zum gewählten Lesezeichen.</summary>
       procedure ListDblClick(Sender: TObject);
+      /// <summary>Tasten in der Liste (nicht beim Umbenennen): Enter, F2, Entf, Leertaste, Strg+Umschalt+Zahl und
+      /// Strg+↑/↓.</summary>
       procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+      /// <summary>Merkt beim Drücken der Maustaste, ob eine Zeile und ob der Haken in „Nr.“ getroffen wurde.</summary>
       procedure ListMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+      /// <summary>Umbenennen in der Liste nur, wenn es die Maus bzw. der Befehl erlaubt.</summary>
       procedure ListEditing(Sender: TObject; Item: TListItem; var AllowEdit: Boolean);
+      /// <summary>Umbenannt in der Liste: übernimmt den getrimmten Namen über OnRename; leere Namen bleiben beim
+      /// alten.</summary>
       procedure ListEdited(Sender: TObject; Item: TListItem; var S: string);
+      /// <summary>Ziehen in der Liste: nur innerhalb der Liste und mit Auswahl.</summary>
       procedure ListDragOver(Sender, Source: TObject; X, Y: Integer; State: TDragState; var Accept: Boolean);
+      /// <summary>Ablegen in der Liste: stellt das gewählte Lesezeichen vor die Zielzeile (bzw. ans Ende) über
+      /// OnMove.</summary>
       procedure ListDragDrop(Sender, Source: TObject; X, Y: Integer);
+      /// <summary>Zeichnet eine Zeile mit Farben des IDE-Themas; nicht gefundene, erledigte und namenlose
+      /// grau.</summary>
       procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
         var DefaultDraw: Boolean);
+      /// <summary>Zeichnet eine Spalte mit Farben des IDE-Themas; nicht gefundene und erledigte grau.</summary>
       procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
         State: TCustomDrawState; var DefaultDraw: Boolean);
+      /// <summary>Kontextmenü: aktiviert die Einträge passend zur Auswahl und zu ihrer Gruppe.</summary>
       procedure MenuPopup(Sender: TObject);
+      /// <summary>Kontextmenü „Öffnen“.</summary>
       procedure OpenClick(Sender: TObject);
+      /// <summary>Kontextmenü „Umbenennen“.</summary>
       procedure RenameClick(Sender: TObject);
+      /// <summary>Kontextmenü „Löschen“.</summary>
       procedure DeleteClick(Sender: TObject);
+      /// <summary>Kontextmenü „Erledigt“: schaltet den Haken des gewählten Lesezeichens um.</summary>
       procedure DoneClick(Sender: TObject);
+      /// <summary>Kontextmenü „Nächstes offenes“: ruft OnNextOpen mit der Gruppe der Auswahl.</summary>
       procedure NextOpenClick(Sender: TObject);
+      /// <summary>Kontextmenü „Erledigte entfernen“: ruft OnRemoveDone mit der Gruppe der Auswahl.</summary>
       procedure RemoveDoneClick(Sender: TObject);
+      /// <summary>Kontextmenü „Gruppe löschen“: ruft OnDeleteGroup mit der Gruppe der Auswahl.</summary>
       procedure DeleteGroupClick(Sender: TObject);
     end;
   private
@@ -126,8 +155,11 @@ type
     FBookmarks: TArray<TAtlasBookmarkView>;
     /// <summary>Gezeigte Lesezeichen in der Reihenfolge der Listenzeilen.</summary>
     FShown: TArray<TAtlasBookmarkView>;
+    /// <summary>Indizes der Lesezeichen, die zum Filter passen; über OnFilter, sonst alle.</summary>
     function Matches: TArray<Integer>;
+    /// <summary>Kennung des Lesezeichens in der Zeile AIndex der Liste; '' ohne.</summary>
     function IdAt(AIndex: Integer): string;
+    /// <summary>Füllt die Liste nach Filter und „nur diese Datei“; ASelectId wählt ein Lesezeichen.</summary>
     procedure Refill(const ASelectId: string);
     /// <summary>Gruppe des gewählten Lesezeichens; '' ohne.</summary>
     function SelectedGroup: string;
@@ -149,9 +181,11 @@ type
     procedure SetBookmarks(const AMarks: TArray<TAtlasBookmarkView>; const APlace, ASelectId: string);
     /// <summary>Kennung des gewählten Lesezeichens; '' ohne Auswahl.</summary>
     function SelectedId: string;
+    /// <summary>Springt über OnOpen zum gewählten Lesezeichen.</summary>
     procedure OpenSelected;
     /// <summary>F2: Namen in der Liste bearbeiten.</summary>
     procedure BeginRename;
+    /// <summary>Löscht das gewählte Lesezeichen über OnDelete.</summary>
     procedure DeleteSelected;
     /// <summary>Haken des gewählten Lesezeichens einer Gruppe umschalten (#2557).</summary>
     procedure ToggleDoneSelected;
@@ -162,16 +196,25 @@ type
     /// <summary>Text der Spalten einer Zeile: Name (ohne Namen die Methode), Datei mit Zeile, Methode, Vorschau,
     /// Nr. (Ziffer, • bei unnummerierten schnellen, sonst leer).</summary>
     class function Cells(const ABookmark: TAtlasBookmarkView): TArray<string>; static;
+    /// <summary>Filterfeld.</summary>
     property Filter: TEdit read FParts.Filter;
+    /// <summary>Schalter „nur diese Datei“.</summary>
     property OnlyFileCheck: TCheckBox read FParts.OnlyFile;
+    /// <summary>Liste der Lesezeichen.</summary>
     property List: TListView read FParts.List;
+    /// <summary>Hinweis bei leerer Liste.</summary>
     property EmptyLabel: TLabel read FParts.Empty;
+    /// <summary>Fußzeile mit dem Speicherort.</summary>
     property PlaceLabel: TLabel read FParts.Place;
+    /// <summary>Kontextmenü der Liste.</summary>
     property Menu: TPopupMenu read FParts.Menu;
+    /// <summary>Gezeigte Lesezeichen in der Reihenfolge der Liste.</summary>
     property Shown: TArray<TAtlasBookmarkView> read FShown;
+    /// <summary>Lesezeichen öffnen (Kennung).</summary>
     property OnOpen: TProc<string> read FHandlers.OnOpen write FHandlers.OnOpen;
     /// <summary>Kennung und neuer Name (ohne Leerraum am Rand, nie leer).</summary>
     property OnRename: TProc<string, string> read FHandlers.OnRename write FHandlers.OnRename;
+    /// <summary>Lesezeichen löschen (Kennung).</summary>
     property OnDelete: TProc<string> read FHandlers.OnDelete write FHandlers.OnDelete;
     /// <summary>Kennung und Kennung, vor die es soll ('' = ans Ende).</summary>
     property OnMove: TProc<string, string> read FHandlers.OnMove write FHandlers.OnMove;

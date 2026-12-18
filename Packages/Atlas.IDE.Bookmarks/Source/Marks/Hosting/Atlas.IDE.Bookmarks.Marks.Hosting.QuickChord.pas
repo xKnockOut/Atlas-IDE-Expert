@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord;
-
-// Strg+Umschalt+K für schnelle Lesezeichen (#1104) neben den Faltungsakkorden
-// der IDE (Strg+Umschalt+K, dann U, E, A, T, O …):
-// - Die Tastaturbindung von Atlas nimmt nur den ersten Teil (Pressed) und
-//   wartet bookmarks.quick.chordWait ms. Solange hört ein Client des
-//   gemeinsamen Tastatur-Hooks (TAtlasKeyHook) auf die nächste Taste.
-// - Ein Faltungsbuchstabe in der Wartezeit (TAtlasQuickBookmarks.Chord =
-//   PassOn): Der Buchstabe wird geschluckt, und Atlas schickt Strg+Umschalt+K
-//   und den Buchstaben erneut in die Eingabe (SendInput). Den wiederholten
-//   ersten Teil lässt die Bindung durch (krNextProc), so dass die IDE den
-//   ganzen Akkord wie ohne Atlas sieht.
-// - Zeitüberschreitung oder eine andere Taste: Lesezeichen setzen bzw.
-//   entfernen (QuickToggle); die andere Taste läuft danach normal weiter.
-// - Lässt sich die Folge nicht weitergeben, meldet Atlas das in der
-//   Meldungsansicht.
-// Lesezeichen und Meldungen laufen über den Vertrag (Use), nie über die Wurzel.
-// Nur im Hauptthread.
+﻿/// <summary>Strg+Umschalt+K für schnelle Lesezeichen neben den Faltungsakkorden der IDE.</summary>
+/// <remarks>
+/// Strg+Umschalt+K für schnelle Lesezeichen (#1104) neben den Faltungsakkorden
+/// der IDE (Strg+Umschalt+K, dann U, E, A, T, O …):
+/// - Die Tastaturbindung von Atlas nimmt nur den ersten Teil (Pressed) und
+///   wartet bookmarks.quick.chordWait ms. Solange hört ein Client des
+///   gemeinsamen Tastatur-Hooks (TAtlasKeyHook) auf die nächste Taste.
+/// - Ein Faltungsbuchstabe in der Wartezeit (TAtlasQuickBookmarks.Chord =
+///   PassOn): Der Buchstabe wird geschluckt, und Atlas schickt Strg+Umschalt+K
+///   und den Buchstaben erneut in die Eingabe (SendInput). Den wiederholten
+///   ersten Teil lässt die Bindung durch (krNextProc), so dass die IDE den
+///   ganzen Akkord wie ohne Atlas sieht.
+/// - Zeitüberschreitung oder eine andere Taste: Lesezeichen setzen bzw.
+///   entfernen (QuickToggle); die andere Taste läuft danach normal weiter.
+/// - Lässt sich die Folge nicht weitergeben, meldet Atlas das in der
+///   Meldungsansicht.
+/// Lesezeichen und Meldungen laufen über den Vertrag (Use), nie über die Wurzel.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickChord;
 
 interface
 

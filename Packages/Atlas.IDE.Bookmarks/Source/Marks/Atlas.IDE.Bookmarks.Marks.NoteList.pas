@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.NoteList;
-
-// Liste der Notizen (#545) im Ergebnisfenster: macht aus den Gruppen eines
-// Notizbuchs eine allgemeine Liste mit Kennungen (TAtlasResultsItemList aus dem
-// Vertrag von Base, #1455), damit das Ergebnisfenster die Notizen nicht kennen muss. Je Datei eine
-// Gruppe „Kunde.pas (2)“ mit Einträgen „42: Titel“, verwaiste am Ende als
-// „Verwaist (1)“ mit „Kunde.pas, Zeile 42: Titel“; fällige Notizen (#2553) vorn als „Fällig (1)“ mit
-// „Kunde.pas, Zeile 42: Titel“.
+﻿/// <summary>Liste der Notizen im Ergebnisfenster: Gruppen je Datei, Verwaiste und Fällige als allgemeine
+/// Liste.</summary>
+/// <remarks>
+/// Liste der Notizen (#545) im Ergebnisfenster: macht aus den Gruppen eines
+/// Notizbuchs eine allgemeine Liste mit Kennungen (TAtlasResultsItemList aus dem
+/// Vertrag von Base, #1455), damit das Ergebnisfenster die Notizen nicht kennen muss. Je Datei eine
+/// Gruppe „Kunde.pas (2)“ mit Einträgen „42: Titel“, verwaiste am Ende als
+/// „Verwaist (1)“ mit „Kunde.pas, Zeile 42: Titel“; fällige Notizen (#2553) vorn als „Fällig (1)“ mit
+/// „Kunde.pas, Zeile 42: Titel“.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.NoteList;
 
 interface
 
