@@ -1,7 +1,9 @@
-﻿unit Editing.NestedRoutines.Extraction;
-
-// „In private Methode umwandeln“ und „Aus Routine herauslösen“ (#663): Eine lokale Routine wandert als private
-// Methode bzw. freie Routine aus ihrer äußeren Routine heraus; genutzte Namen der äußeren werden Parameter.
+﻿/// <summary>„In private Methode umwandeln“ und „Aus Routine herauslösen“: eine lokale Routine wandert aus ihrer äußeren
+/// Routine heraus.</summary>
+/// <remarks>
+/// „In private Methode umwandeln“ und „Aus Routine herauslösen“ (#663): Eine lokale Routine wandert als private
+/// Methode bzw. freie Routine aus ihrer äußeren Routine heraus; genutzte Namen der äußeren werden Parameter.</remarks>
+unit Editing.NestedRoutines.Extraction;
 
 interface
 

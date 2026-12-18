@@ -1,7 +1,9 @@
-﻿unit Editing.PropertyFromAccessors.Reader;
-
-// Property aus Getter und Setter (#682): Klassen lesen – Abschnitte, Zugriffsmethoden und daraus die fehlenden
-// Properties (#3096: aus Editing.PropertyFromAccessors gelöst).
+﻿/// <summary>Property aus Getter und Setter: Klassen lesen – Abschnitte, Zugriffsmethoden und daraus die fehlenden
+/// Properties.</summary>
+/// <remarks>
+/// Property aus Getter und Setter (#682): Klassen lesen – Abschnitte, Zugriffsmethoden und daraus die fehlenden
+/// Properties (#3096: aus Editing.PropertyFromAccessors gelöst).</remarks>
+unit Editing.PropertyFromAccessors.Reader;
 
 interface
 
@@ -51,13 +53,22 @@ type
     /// <summary>Anzahl der Methoden je Name (Großbuchstaben); ersetzt das Abzählen aller Methoden je Kandidat.
     /// </summary>
     FNameCounts: TDictionary<string, Integer>;
+    /// <summary>Wie oft eine Routine namens AName in der Klasse deklariert ist (Überladungen); 0 ohne.</summary>
     function Count(const AName: string): Integer;
+    /// <summary>True, wenn die Klasse ein Feld, eine Routine oder Property AName hat.</summary>
     function HasMember(const AName: string): Boolean;
+    /// <summary>Entfernt das passende Präfix aus den Optionen von AName; Rest in ABase; False ohne passendes
+    /// Präfix.</summary>
     function Strip(const AName: string; AGetter: Boolean; const AResultType: string; out ABase: string): Boolean;
+    /// <summary>Zugriffsmethode aus ARoutine: Name, Abschnitt, virtual und Stelle des Namens.</summary>
     function Method(const ARoutine: TRoutineInfo): TAccessorMethod;
+    /// <summary>True, wenn der Rumpf des Getters AGetter nur aus „Result := AField;“ besteht.</summary>
     function TrivialGetter(const AGetter, AField: string): Boolean;
+    /// <summary>Liest ein Mitglied in den Abschnitt ASection: Zeilen, Namen und Feldtypen.</summary>
     procedure ReadMember(AChild: TSyntaxNode; var ASection: TClassSection);
+    /// <summary>Merkt sich die Namen hinter read und write der Property AProperty als schon benutzt.</summary>
     procedure ReadUsedAccessors(AProperty: TSyntaxNode);
+    /// <summary>Liest Kopf, Parameter und Ergebnistyp der Routine ANode im Abschnitt ASection.</summary>
     procedure ReadRoutine(ANode: TSyntaxNode; ASection: TMemberSection);
     /// <summary>Kann ARoutine Zugriffsmethode sein (keine Klassenmethode, nicht überladen, noch unbenutzt)?</summary>
     function IsCandidate(const ARoutine: TRoutineInfo): Boolean;
@@ -65,21 +76,30 @@ type
     /// vergeben ist (bei GetX und IsX gewinnt der Präfix, der zuerst eingestellt ist).</summary>
     function AddAccessor(AMap: TDictionary<string, TRoutineInfo>; const ARoutine: TRoutineInfo; AGetter: Boolean;
       out AKey: string): Boolean;
+    /// <summary>Ordnet die Routinen als Getter oder Setter nach ihrem Grundnamen ein; AOrder hält die Reihenfolge des
+    /// ersten Auftretens.</summary>
     procedure Classify(AGetters, ASetters: TDictionary<string, TRoutineInfo>; AOrder: TList<string>);
+    /// <summary>Füllt Typ, Indexparameter und Getter von AItem; liefert den Grundnamen.</summary>
     function FillFromGetter(var AItem: TAccessorProperty; const AGetter: TRoutineInfo): string;
+    /// <summary>Füllt Typ, Indexparameter und Setter von AItem; liefert den Grundnamen.</summary>
     function FillFromSetter(var AItem: TAccessorProperty; const ASetter: TRoutineInfo): string;
     /// <summary>Indizierte Properties in der Mehrzahl, wenn der Name frei ist.</summary>
     function PropertyName(const AItem: TAccessorProperty; const ABase: string): string;
     /// <summary>Feld FX für "read", wenn der Getter es nur liefert und es denselben Typ hat; sonst ''.</summary>
     function ReadFieldOf(const AItem: TAccessorProperty; const AGetter: TRoutineInfo; const ABase: string): string;
+    /// <summary>Property zum Grundnamen AKey aus Getter und/oder Setter; False, wenn keine entsteht.</summary>
     function PropertyFor(const AKey: string; AGetters, ASetters: TDictionary<string, TRoutineInfo>;
       out AItem: TAccessorProperty): Boolean;
   public
     Sections: TArray<TClassSection>;
+    /// <summary>Liest die Klasse ADecl aus ATree (gehört dem Aufrufer) mit Abschnitten, Mitgliedern und
+    /// Routinen.</summary>
     constructor Create(ATree: TSyntaxTree; const AText: string; const ALines: TArray<string>; ADecl: TSyntaxNode;
       const AOptions: TPropertyFromAccessorsOptions);
     destructor Destroy; override;
+    /// <summary>Fehlende Properties der Klasse in der Reihenfolge der Zugriffsmethoden; nil ohne.</summary>
     function Properties: TArray<TAccessorProperty>;
+    /// <summary>Knoten des Klassentyps in der Deklaration.</summary>
     function ClassNode: TSyntaxNode;
   end;
 

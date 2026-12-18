@@ -1,7 +1,8 @@
-﻿unit Editing.SourceFiles;
-
-// Dateien dateiübergreifender Umbauten (Methode ohne Self, Typalias): Text, Syntaxbaum und die Stellen der
-// Verwendungen je Datei.
+﻿/// <summary>Dateien dateiübergreifender Umbauten: Text, Syntaxbaum und die Stellen der Verwendungen je Datei.</summary>
+/// <remarks>
+/// Dateien dateiübergreifender Umbauten (Methode ohne Self, Typalias): Text, Syntaxbaum und die Stellen der
+/// Verwendungen je Datei.</remarks>
+unit Editing.SourceFiles;
 
 interface
 
@@ -16,8 +17,10 @@ type
     Text: string;
     Tree: TSyntaxTree;
     Offsets: TArray<Integer>;
+    /// <summary>Datei AFileName mit Text und Syntaxbaum ATree, noch ohne Stellen.</summary>
     class function Create(const AFileName, AText: string; ATree: TSyntaxTree): TEditingSourceFile; overload;
       static;
+    /// <summary>Datei AFileName mit Text, Syntaxbaum ATree und den Offsets AOffsets der Verwendungen.</summary>
     class function Create(const AFileName, AText: string; ATree: TSyntaxTree;
       const AOffsets: TArray<Integer>): TEditingSourceFile; overload; static;
   end;

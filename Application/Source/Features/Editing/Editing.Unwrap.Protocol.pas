@@ -1,16 +1,17 @@
-﻿unit Editing.Unwrap.Protocol;
-
-// „Umschließung entfernen“ über das Protokoll (#657): Befehl
-// atlas.server.unwrap [uri, position, Einrückungsbreite?] liefert die
-// umschließenden Konstrukte am Cursor mit ihren Varianten:
-//   {"candidates": [{"kind": "tryFinally", "range": …, "note": "loopVariable",
-//     "noteText": "I", "variants": [{"kind": "keepFinally", "branch": 0,
-//     "edits": [{"range": …, "newText": …}], "keep": [range …],
-//     "remove": [range …]}]}]}
-// Die Edits einer Variante sind ein Rückgängig-Schritt im Plugin. Bei with
-// stammen sie aus „with auflösen“ (#50) mit der Namensauflösung des Servers;
-// ist das nicht eindeutig, trägt der Eintrag note "withUnresolved" mit dem
-// Grund und keine Varianten.
+﻿/// <summary>„Umschließung entfernen“ über das Protokoll: Befehl atlas.server.unwrap.</summary>
+/// <remarks>
+/// „Umschließung entfernen“ über das Protokoll (#657): Befehl
+/// atlas.server.unwrap [uri, position, Einrückungsbreite?] liefert die
+/// umschließenden Konstrukte am Cursor mit ihren Varianten:
+///   {"candidates": [{"kind": "tryFinally", "range": …, "note": "loopVariable",
+///     "noteText": "I", "variants": [{"kind": "keepFinally", "branch": 0,
+///     "edits": [{"range": …, "newText": …}], "keep": [range …],
+///     "remove": [range …]}]}]}
+/// Die Edits einer Variante sind ein Rückgängig-Schritt im Plugin. Bei with
+/// stammen sie aus „with auflösen“ (#50) mit der Namensauflösung des Servers;
+/// ist das nicht eindeutig, trägt der Eintrag note "withUnresolved" mit dem
+/// Grund und keine Varianten.</remarks>
+unit Editing.Unwrap.Protocol;
 
 interface
 
@@ -32,6 +33,8 @@ type
     class function Execute(AResolver: TNameResolver; ATree: TSyntaxTree; const AText: string;
       const APosition: TTextPosition; const AContext: TRefactoringContext; AIndentWidth: Integer): TJSONObject;
       static;
+    /// <summary>Antwort mit den Kandidaten, ihren Varianten, Edits und Hinweisen als JSON; der Aufrufer übernimmt das
+    /// Objekt.</summary>
     class function ToJson(const ACandidates: TArray<TUnwrapCandidate>): TJSONObject; static;
   end;
 

@@ -1,7 +1,9 @@
-﻿unit Editing.TypeAlias.Introduction;
-
-// „Typ-Alias einführen“ (#681): schreibt „TName = Ausdruck;“ in den passenden type-Abschnitt (bei Bedarf mit
-// Vorwärtsdeklaration) und ersetzt die Stelle bzw. alle gleichen Ausdrücke der Unit oder des Projekts.
+﻿/// <summary>„Typ-Alias einführen“: schreibt den Alias in den passenden type-Abschnitt und ersetzt die Stelle bzw. alle
+/// gleichen.</summary>
+/// <remarks>
+/// „Typ-Alias einführen“ (#681): schreibt „TName = Ausdruck;“ in den passenden type-Abschnitt (bei Bedarf mit
+/// Vorwärtsdeklaration) und ersetzt die Stelle bzw. alle gleichen Ausdrücke der Unit oder des Projekts.</remarks>
+unit Editing.TypeAlias.Introduction;
 
 interface
 

@@ -1,17 +1,18 @@
-﻿unit Editing.RefactoringCommands;
-
-// Schnellbefehle für Refactoring, Korrektur und Messung (#300) im Rahmen aus #293:
-//   /extract Name  zieht die Anweisungen unter der Zeile bis zur nächsten
-//                  Leerzeile (bzw. zum Blockende) in eine Methode Name aus (#50)
-//   /inline        bettet den Aufruf einer Routine der Datei bzw. die Variable in
-//                  der Zeile darunter ein (#103)
-//   /fix           wendet die sicheren Korrekturen der Zeile darunter an (#182)
-//   /explain       zeigt die Erklärung der Treffer in der Zeile darunter (#54)
-//   /fmt           formatiert die umgebende Routine im Formatstil der Datei (#43)
-//   /measure       misst die folgenden Anweisungen mit TStopwatch und gibt die Zeit
-//                  mit slashCommands.logCall (#304) aus, sonst per OutputDebugString;
-//                  trägt System.Diagnostics ein
-// /fix und /explain fragen die Prüfregeln über ISlashHost.FindingsAt.
+﻿/// <summary>Schnellbefehle für Refactoring, Korrektur und Messung wie /extract.</summary>
+/// <remarks>
+/// Schnellbefehle für Refactoring, Korrektur und Messung (#300) im Rahmen aus #293:
+///   /extract Name  zieht die Anweisungen unter der Zeile bis zur nächsten
+///                  Leerzeile (bzw. zum Blockende) in eine Methode Name aus (#50)
+///   /inline        bettet den Aufruf einer Routine der Datei bzw. die Variable in
+///                  der Zeile darunter ein (#103)
+///   /fix           wendet die sicheren Korrekturen der Zeile darunter an (#182)
+///   /explain       zeigt die Erklärung der Treffer in der Zeile darunter (#54)
+///   /fmt           formatiert die umgebende Routine im Formatstil der Datei (#43)
+///   /measure       misst die folgenden Anweisungen mit TStopwatch und gibt die Zeit
+///                  mit slashCommands.logCall (#304) aus, sonst per OutputDebugString;
+///                  trägt System.Diagnostics ein
+/// /fix und /explain fragen die Prüfregeln über ISlashHost.FindingsAt.</remarks>
+unit Editing.RefactoringCommands;
 
 interface
 

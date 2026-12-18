@@ -1,10 +1,12 @@
-﻿unit Editing.RecordCommands;
-
-// Schnellbefehle für Records und Wertobjekte (#323) im Rahmen aus #293:
-//   /record TPunkt X, Y: Integer [ro]  Record mit Konstruktor; mit ro private Felder und Properties zum Lesen
-//   /operator = + Implicit             class operator für den Record unter dem Cursor (= bringt <> mit)
-//   /equals [Feld, …]                  Klassen: Equals und GetHashCode über dieselben Felder; Records: = und <>
-//   /clone                             Clone über Assign (TPersistent) oder feldweise, gibt Result bei Fehler frei
+﻿/// <summary>Schnellbefehle für Records und Wertobjekte wie /record.</summary>
+/// <remarks>
+/// Schnellbefehle für Records und Wertobjekte (#323) im Rahmen aus #293:
+///   /record TPunkt X, Y: Integer [ro]  Record mit Konstruktor; mit ro private Felder und Properties zum Lesen
+///   /operator = + Implicit             class operator für den Record unter dem Cursor (= bringt &lt;&gt; mit)
+///   /equals [Feld, …]                  Klassen: Equals und GetHashCode über dieselben Felder; Records: = und &lt;&gt;
+///   /clone                             Clone über Assign (TPersistent) oder feldweise, gibt Result bei Fehler frei
+/// </remarks>
+unit Editing.RecordCommands;
 
 interface
 

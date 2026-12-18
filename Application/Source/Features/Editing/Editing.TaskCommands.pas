@@ -1,14 +1,15 @@
-﻿unit Editing.TaskCommands;
-
-// Schnellbefehle für Tasks und parallele Verarbeitung (#322) im Rahmen aus #293:
-//   /task              TTask.Run(procedure begin … end) um die folgenden Anweisungen;
-//                      VCL-Zugriffe am Ende kommen in TThread.Queue
-//   /parallel          for-Schleife darunter als TParallel.For; abgelehnt bei Break/Exit,
-//                      Schreiben äußerer Variablen und VCL-Zugriffen
-//   /future Name: Typ  TTask.Future<Typ> um die folgenden Anweisungen
-//   /atomic            Inc/Dec bzw. F := F ± N auf einem Feld als TInterlocked
-// VCL-Zugriffe erkennt der Befehl an Application, Screen, den Dialogen und an
-// Variablen bzw. Feldern mit bekannten VCL-Typen (wie die Regel thread-vcl-access, #148).
+﻿/// <summary>Schnellbefehle für Tasks und parallele Verarbeitung wie /task.</summary>
+/// <remarks>
+/// Schnellbefehle für Tasks und parallele Verarbeitung (#322) im Rahmen aus #293:
+///   /task              TTask.Run(procedure begin … end) um die folgenden Anweisungen;
+///                      VCL-Zugriffe am Ende kommen in TThread.Queue
+///   /parallel          for-Schleife darunter als TParallel.For; abgelehnt bei Break/Exit,
+///                      Schreiben äußerer Variablen und VCL-Zugriffen
+///   /future Name: Typ  TTask.Future&lt;Typ&gt; um die folgenden Anweisungen
+///   /atomic            Inc/Dec bzw. F := F ± N auf einem Feld als TInterlocked
+/// VCL-Zugriffe erkennt der Befehl an Application, Screen, den Dialogen und an
+/// Variablen bzw. Feldern mit bekannten VCL-Typen (wie die Regel thread-vcl-access, #148).</remarks>
+unit Editing.TaskCommands;
 
 interface
 

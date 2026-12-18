@@ -1,8 +1,10 @@
-﻿unit Editing.MoveClass.Pieces;
-
-// Teile einer Klasse für „Klasse in eigene Unit verschieben“ (#103 Teil B): Typdeklaration, Attribute,
-// Vorwärtsdeklaration und Methodenrümpfe finden, ihre Textbereiche samt Kommentaren und Leerzeilen bestimmen,
-// bedingte Übersetzung um sie erkennen und die Bereiche aus der Ursprungs-Unit entfernen.
+﻿/// <summary>Teile einer Klasse für „Klasse in eigene Unit verschieben“: Typdeklaration, Attribute, Vorwärtsdeklaration
+/// und Rümpfe mit ihren Textbereichen.</summary>
+/// <remarks>
+/// Teile einer Klasse für „Klasse in eigene Unit verschieben“ (#103 Teil B): Typdeklaration, Attribute,
+/// Vorwärtsdeklaration und Methodenrümpfe finden, ihre Textbereiche samt Kommentaren und Leerzeilen bestimmen,
+/// bedingte Übersetzung um sie erkennen und die Bereiche aus der Ursprungs-Unit entfernen.</remarks>
+unit Editing.MoveClass.Pieces;
 
 interface
 
@@ -19,8 +21,10 @@ type
     Stop: Integer;
   end;
 
+/// <summary>Bereich von AStart (einschließlich) bis AStop (ausschließlich).</summary>
 function MakeRange(AStart, AStop: Integer): TOffsetRange;
 
+/// <summary>True, wenn AOffset in einem der Bereiche ARanges liegt.</summary>
 function InRanges(const ARanges: TArray<TOffsetRange>; AOffset: Integer): Boolean;
 
 /// <summary>Steht ARange außerhalb jeder bedingten Übersetzung und sind die Direktiven darin ausgeglichen?</summary>
@@ -42,8 +46,11 @@ function RemovalRange(const AText: string; const ALines: TLineTable; const APiec
 /// <summary>Text eines Stücks ab Zeilenanfang (Einrückung bleibt), wenn davor nur Leerraum steht.</summary>
 function PieceText(const AText: string; const ALines: TLineTable; const APiece: TOffsetRange): string;
 
+/// <summary>True, wenn die Typdeklaration ADecl eine Klasse oder ein Record ist (generische Parameter
+/// übergangen).</summary>
 function IsClassOrRecord(ADecl: TSyntaxNode): Boolean;
 
+/// <summary>True, wenn ADecl eine Vorwärtsdeklaration ist.</summary>
 function IsForward(ADecl: TSyntaxNode): Boolean;
 
 /// <summary>Typdeklarationen aus interface und implementation in Quelltextreihenfolge.</summary>
@@ -52,6 +59,8 @@ function TypeDecls(ARoot: TSyntaxNode): TArray<TSyntaxNode>;
 /// <summary>Bindet die Unit eine Formulardatei ein?</summary>
 function HasFormResource(const AText: string): Boolean;
 
+/// <summary>True, wenn AAncestor wie ein Formular aussieht: TForm, TFrame, TDataModule oder ein Name auf Form bzw.
+/// Frame.</summary>
 function IsFormAncestor(const AAncestor: string): Boolean;
 
 /// <summary>Vorfahr einer Klasse wie geschrieben; '' ohne.</summary>
@@ -60,6 +69,7 @@ function AncestorName(ATypeNode: TSyntaxNode): string;
 /// <summary>Attribute direkt vor ADecl im Typabschnitt.</summary>
 function AttributesBefore(ATypeSection, ADecl: TSyntaxNode): TArray<TSyntaxNode>;
 
+/// <summary>Methodenrümpfe der Klasse AClassName unter den Kindern von AImplementation.</summary>
 function MethodsOf(AImplementation: TSyntaxNode; const AClassName: string): TArray<TSyntaxNode>;
 
 /// <summary>Insertion Sort nach Beginn; stabil bei gleichem Beginn.</summary>
@@ -68,6 +78,7 @@ procedure SortByStart(var ARanges: TArray<TOffsetRange>);
 /// <summary>Löschungen aus sortierten Bereichen; überlappende fasst es zusammen.</summary>
 function MergedEdits(const ARanges: TArray<TOffsetRange>; const ALines: TLineTable): TArray<TTextEdit>;
 
+/// <summary>True, wenn AText ohne Diagnosen des Parsers gelesen wird.</summary>
 function ParsesCleanly(const AText: string): Boolean;
 
 implementation

@@ -1,16 +1,18 @@
-﻿unit Editing.TestFromDebug;
-
-// Test aus dem Debug-Halt (#1873): Das Plugin liest beim Halt die Werte der
-// Parameter und einfachen Felder (Text, wie der Debugger ihn zeigt) und
-// schickt sie mit der gewünschten Art (soll funktionieren, soll diese
-// Exception werfen). Hier entstehen daraus:
-//   - Delphi-Literale: Zahlen (Dezimalkomma wird Punkt), Strings mit '' und
-//     #nn, Boolean, Aufzählungswerte, Mengen, dynamische Arrays bis zu einer
-//     Länge. Objekte, Zeiger, Interfaces, Records und alles Unklare werden
-//     nicht geraten: Der Test bekommt dort ein TODO.
-//   - ein Name aus Methode und Hauptargument (ParseMit12_5Kg).
-//   - der fertige Entwurf aus Editing.TestDrafts.
-// Reine Textfunktionen ohne Dateien und Protokoll.
+﻿/// <summary>Test aus dem Debug-Halt: aus den Werten der Parameter und Felder beim Halt einen Testfall
+/// entwerfen.</summary>
+/// <remarks>
+/// Test aus dem Debug-Halt (#1873): Das Plugin liest beim Halt die Werte der
+/// Parameter und einfachen Felder (Text, wie der Debugger ihn zeigt) und
+/// schickt sie mit der gewünschten Art (soll funktionieren, soll diese
+/// Exception werfen). Hier entstehen daraus:
+///   - Delphi-Literale: Zahlen (Dezimalkomma wird Punkt), Strings mit '' und
+///     #nn, Boolean, Aufzählungswerte, Mengen, dynamische Arrays bis zu einer
+///     Länge. Objekte, Zeiger, Interfaces, Records und alles Unklare werden
+///     nicht geraten: Der Test bekommt dort ein TODO.
+///   - ein Name aus Methode und Hauptargument (ParseMit12_5Kg).
+///   - der fertige Entwurf aus Editing.TestDrafts.
+/// Reine Textfunktionen ohne Dateien und Protokoll.</remarks>
+unit Editing.TestFromDebug;
 
 interface
 
@@ -23,6 +25,7 @@ type
   TDebugStopValue = record
     Name: string;
     Text: string;
+    /// <summary>Wert AText (wie der Debugger ihn zeigt) für AName.</summary>
     class function Create(const AName, AText: string): TDebugStopValue; static;
   end;
 
@@ -43,6 +46,7 @@ type
     MaxArray: Integer;
     /// <summary>Zeitpunkt des Halts für die Kommentarzeile, als Text.</summary>
     StoppedAt: string;
+    /// <summary>Leere Anfrage: Art Works und die Vorgabe für die Länge von Arrays.</summary>
     class function Empty: TDebugStopRequest; static;
   end;
 

@@ -1,23 +1,24 @@
-﻿unit Editing.MutantCases.Protocol;
-
-// Testwerte zu einer überlebenden Mutante (#2406) für das Plugin. Logik in Editing.MutantCases, Bericht wie bei den
-// Grenzfällen (Editing.BoundaryCases.Report); den Text (offenes Dokument vor der Platte) liefert die Shell.
-//
-// Befehl atlas.server.mutantCases [uri, mutante]; mutante ist ein Objekt mit
-//   operator     Kennung des Operators wie im Mutationslauf ("boundary", "equality", …)
-//   original     ersetzter Text ("<")
-//   replacement  neuer Text ("<=")
-//   line         Zeile (0-basiert), in der die Stelle beginnt
-//   defines      Symbole der aktiven Zweige wie beim Mutationslauf (atlas.server.mutants); fehlt = Vordefinitionen
-// Antwort: null, wenn der Generator an dieser Zeile keine solche Mutante erzeugt (die Unit hat sich seit dem Lauf
-// geändert) oder die Stelle in keiner Routine mit Rumpf liegt; sonst das JSON der Grenzfälle
-//   { uri, routine, resultType, line, truncated, parameters: [..], cases: [{parameter, value, reason, line,
-//     testCase, values: [..]}] }
-// mit den Fällen, die die Mutante entlarven (values nennt alle Parameter; atlas.server.boundaryTests schreibt sie
-// als [TestCase]), und dazu
-//   mutant  die Stelle vor und nach der Änderung in einer Zeile
-//   kind    "values" (Werte bestimmt) oder "scaffold" (kein Wert bestimmbar: neutraler Fall bzw. keiner)
-//   hint    Erklärung bei "scaffold", sonst ''
+﻿/// <summary>Testwerte zu einer überlebenden Mutante für das Plugin.</summary>
+/// <remarks>
+/// Testwerte zu einer überlebenden Mutante (#2406) für das Plugin. Logik in Editing.MutantCases, Bericht wie bei den
+/// Grenzfällen (Editing.BoundaryCases.Report); den Text (offenes Dokument vor der Platte) liefert die Shell.
+///
+/// Befehl atlas.server.mutantCases [uri, mutante]; mutante ist ein Objekt mit
+///   operator     Kennung des Operators wie im Mutationslauf ("boundary", "equality", …)
+///   original     ersetzter Text ("&lt;")
+///   replacement  neuer Text ("&lt;=")
+///   line         Zeile (0-basiert), in der die Stelle beginnt
+///   defines      Symbole der aktiven Zweige wie beim Mutationslauf (atlas.server.mutants); fehlt = Vordefinitionen
+/// Antwort: null, wenn der Generator an dieser Zeile keine solche Mutante erzeugt (die Unit hat sich seit dem Lauf
+/// geändert) oder die Stelle in keiner Routine mit Rumpf liegt; sonst das JSON der Grenzfälle
+///   { uri, routine, resultType, line, truncated, parameters: [..], cases: [{parameter, value, reason, line,
+///     testCase, values: [..]}] }
+/// mit den Fällen, die die Mutante entlarven (values nennt alle Parameter; atlas.server.boundaryTests schreibt sie
+/// als [TestCase]), und dazu
+///   mutant  die Stelle vor und nach der Änderung in einer Zeile
+///   kind    "values" (Werte bestimmt) oder "scaffold" (kein Wert bestimmbar: neutraler Fall bzw. keiner)
+///   hint    Erklärung bei "scaffold", sonst ''</remarks>
+unit Editing.MutantCases.Protocol;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Editing.Providers.Extract;
-
-// IEditingExtract über TExtractRefactoring: parst den Text einmal und versucht mit Duplicates zuerst die
-// Extraktion samt gleicher Stellen, sonst nur die Auswahl. Die Korrekturen der Prüfregeln
-// (IEditingExtractFixes) arbeiten auf dem Baum der Regel.
+﻿/// <summary>Umsetzung von IEditingExtract über TExtractRefactoring, zuerst mit gleichen Stellen, sonst nur für die
+/// Auswahl.</summary>
+/// <remarks>
+/// IEditingExtract über TExtractRefactoring: parst den Text einmal und versucht mit Duplicates zuerst die
+/// Extraktion samt gleicher Stellen, sonst nur die Auswahl. Die Korrekturen der Prüfregeln
+/// (IEditingExtractFixes) arbeiten auf dem Baum der Regel.</remarks>
+unit Editing.Providers.Extract;
 
 interface
 
@@ -16,10 +18,13 @@ uses
 type
   TEditingExtractProvider = class(TInterfacedObject, IEditingExtract, IEditingExtractFixes)
   public
+    /// <inheritdoc/>
     function ExtractMethod(const AText: string; const ARange: TTextRange;
       const AWish: TEditingExtractWish): TEditingExtractResult;
+    /// <inheritdoc/>
     function ExtractCondition(const AText: string; const ATree: IPascalSyntaxTree; const ARange: TTextRange;
       const AStyle: TFormatStyle; out AAction: TCodeAction): Boolean;
+    /// <inheritdoc/>
     function ConstantExtraction(const AText: string; const ATree: IPascalSyntaxTree;
       const ANames: TPascalNamePrefixes): IEditingConstantExtraction;
   end;

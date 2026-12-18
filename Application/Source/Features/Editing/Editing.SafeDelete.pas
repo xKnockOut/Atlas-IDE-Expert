@@ -1,20 +1,22 @@
-﻿unit Editing.SafeDelete;
-
-// Sicher löschen (#716), Teil ohne Projekt: welches Symbol an einer Stelle
-// steht, welche Zeilen zu ihm gehören und wie es samt allem Zugehörigen aus
-// der Datei verschwindet.
-//   - Symbole: Methode (Deklaration und Rumpf, Überladungen einzeln), Feld
-//     (aus einer Gruppe nur der Name), Property, Typ (eine Klasse samt allen
-//     Rümpfen), Konstante, globale Variable, Routine der Unit (Deklaration im
-//     interface, forward und Rumpf), lokale Routine und die ganze Unit (auf
-//     der Zeile "unit X;").
-//   - Doku-Kommentar (///) und Attribute direkt darüber gehen mit.
-//   - Ein Abschnitt (type, const, var), der dadurch leer wird, fällt weg,
-//     ebenso ein leerer Sichtbarkeitsabschnitt einer Klasse.
-//   - FreedMembers: private Mitglieder, die nur noch von gelöschten
-//     Mitgliedern benutzt wurden (Folgeschritt, auch über mehrere Stufen).
-// Verwendungen im Projekt, Formulare, Überschreibungen und uses prüft die
-// Protokollschicht (TSafeDeleteProtocol).
+﻿/// <summary>Sicher löschen, Teil ohne Projekt: welches Symbol an einer Stelle steht, welche Zeilen dazu gehören und wie
+/// es samt Zugehörigem verschwindet.</summary>
+/// <remarks>
+/// Sicher löschen (#716), Teil ohne Projekt: welches Symbol an einer Stelle
+/// steht, welche Zeilen zu ihm gehören und wie es samt allem Zugehörigen aus
+/// der Datei verschwindet.
+///   - Symbole: Methode (Deklaration und Rumpf, Überladungen einzeln), Feld
+///     (aus einer Gruppe nur der Name), Property, Typ (eine Klasse samt allen
+///     Rümpfen), Konstante, globale Variable, Routine der Unit (Deklaration im
+///     interface, forward und Rumpf), lokale Routine und die ganze Unit (auf
+///     der Zeile "unit X;").
+///   - Doku-Kommentar (///) und Attribute direkt darüber gehen mit.
+///   - Ein Abschnitt (type, const, var), der dadurch leer wird, fällt weg,
+///     ebenso ein leerer Sichtbarkeitsabschnitt einer Klasse.
+///   - FreedMembers: private Mitglieder, die nur noch von gelöschten
+///     Mitgliedern benutzt wurden (Folgeschritt, auch über mehrere Stufen).
+/// Verwendungen im Projekt, Formulare, Überschreibungen und uses prüft die
+/// Protokollschicht (TSafeDeleteProtocol).</remarks>
+unit Editing.SafeDelete;
 
 interface
 
@@ -50,7 +52,9 @@ type
   TLineSpan = record
     First: Integer;
     Last: Integer;
+    /// <summary>Zeilen AFirst bis ALast, beide eingeschlossen.</summary>
     class function Create(AFirst, ALast: Integer): TLineSpan; static;
+    /// <summary>True, wenn ALine im Bereich liegt.</summary>
     function Contains(ALine: Integer): Boolean;
   end;
 

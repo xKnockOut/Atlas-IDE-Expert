@@ -1,12 +1,13 @@
-﻿unit Editing.RoutineParts;
-
-// Bausteine für Umformungen, die Routinen verschieben oder umbauen: lokale
-// Routine und Methode (#663), anonyme Methode und Methode (#680).
-//   - Änderungen in Offsets eines Ausschnitts (TOffsetEdit, ApplyEdits),
-//   - Parameter eines Kopfs einzeln und der Kopf als Text,
-//   - freie Namen in der Klasse bzw. auf Unit-Ebene,
-//   - lokale Namen je Routine oder anonymer Methode (TLocalsCache) und ob ein
-//     Name auf dem Weg nach außen verdeckt ist.
+﻿/// <summary>Bausteine für Umformungen, die Routinen verschieben oder umbauen.</summary>
+/// <remarks>
+/// Bausteine für Umformungen, die Routinen verschieben oder umbauen: lokale
+/// Routine und Methode (#663), anonyme Methode und Methode (#680).
+///   - Änderungen in Offsets eines Ausschnitts (TOffsetEdit, ApplyEdits),
+///   - Parameter eines Kopfs einzeln und der Kopf als Text,
+///   - freie Namen in der Klasse bzw. auf Unit-Ebene,
+///   - lokale Namen je Routine oder anonymer Methode (TLocalsCache) und ob ein
+///     Name auf dem Weg nach außen verdeckt ist.</remarks>
+unit Editing.RoutineParts;
 
 interface
 
@@ -22,6 +23,7 @@ type
     Start: Integer;
     Stop: Integer;
     Text: string;
+    /// <summary>Ersetzung von AStart (einschließlich) bis AStop (ausschließlich) durch AText.</summary>
     class function Create(AStart, AStop: Integer; const AText: string): TOffsetEdit; static;
   end;
 
@@ -31,6 +33,7 @@ type
     Name: string;
     /// <summary>": Typ" samt Vorgabewert; '' ohne Typ.</summary>
     Rest: string;
+    /// <summary>Parameter als Quelltext: Modifizierer, Name und Rest (Typ samt Vorgabewert).</summary>
     function Text: string;
   end;
 
@@ -41,8 +44,10 @@ type
     FTree: TSyntaxTree;
     FLocals: TDictionary<TSyntaxNode, TArray<TRoutineLocal>>;
   public
+    /// <summary>Leerer Cache für AText mit dem Syntaxbaum ATree (gehört dem Aufrufer).</summary>
     constructor Create(const AText: string; ATree: TSyntaxTree);
     destructor Destroy; override;
+    /// <summary>Lokale Namen von ARoutine, beim ersten Aufruf gesammelt und gemerkt; nil ohne Rumpf.</summary>
     function Locals(ARoutine: TSyntaxNode): TArray<TRoutineLocal>;
     /// <summary>Deklariert ARoutine den Namen AName (lokal, lokale Routine, lokaler Typ, Result) für AOffset?</summary>
     function Declares(ARoutine: TSyntaxNode; const AName: string; AOffset: Integer): Boolean;
@@ -54,6 +59,7 @@ type
     class function HeaderOf(ARoutine: TSyntaxNode): TSyntaxNode; static;
     /// <summary>Ist die Routine bzw. anonyme Methode eine Funktion (Ergebnistyp)?</summary>
     class function IsFunction(ARoutine: TSyntaxNode): Boolean; static;
+    /// <summary>True, wenn ANode nicht nil ist und AOffset einschließlich beider Enden umfasst.</summary>
     class function Encloses(ANode: TSyntaxNode; AOffset: Integer): Boolean; static;
     /// <summary>Innerste Routine, deren Kopf AOffset enthält; nil ohne.</summary>
     class function RoutineWithHeaderAt(ATree: TSyntaxTree; AOffset: Integer): TSyntaxNode; static;
@@ -61,6 +67,7 @@ type
     /// (dann ADeclaration).</summary>
     class function TopRoutineAt(ATree: TSyntaxTree; AOffset: Integer; out ADeclaration: TSyntaxNode): TSyntaxNode;
       static;
+    /// <summary>True, wenn die Zeile ALine existiert und nur Leerraum enthält.</summary>
     class function LineIsBlank(const ALines: TArray<string>; ALine: Integer): Boolean; static;
     /// <summary>Wendet AEdits (Offsets in AText, ab ABase) auf ASource = Copy(AText, ABase + 1, …) an.</summary>
     class function ApplyEdits(const ASource: string; ABase: Integer; AEdits: TArray<TOffsetEdit>): string; static;
@@ -75,6 +82,7 @@ type
     /// <summary>Parameter des Kopfs bzw. der anonymen Methode AHeader einzeln, mit Modifizierer und Typ; nil auch
     /// bei [ref].</summary>
     class function ParameterTexts(const AText: string; AHeader: TSyntaxNode): TArray<TParameterText>; static;
+    /// <summary>Parameter als Quelltext, durch „; “ getrennt.</summary>
     class function JoinParameters(const AParameters: TArray<TParameterText>): string; static;
     /// <summary>Kopf (Routine oder anonyme Methode) als Text mit neuem Namen und neuen Parametern (ohne
     /// Direktiven, mit ';').</summary>

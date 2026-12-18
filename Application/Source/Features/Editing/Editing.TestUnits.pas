@@ -1,13 +1,14 @@
-﻿unit Editing.TestUnits;
-
-// DUnitX-Testgerüst (#274) und Zuordnung zwischen Unit und Testunit (#189).
-// Die Namen folgen dem Muster "testUnits.pattern" ({unit} = Name der
-// getesteten Unit, Vorgabe "{unit}.Tests"). Das Gerüst enthält [TestFixture],
-// [Setup] und [TearDown] mit dem Objekt unter Test und einen [Test] je
-// öffentlicher Methode der Klasse (überladene durchnummeriert); ohne Klasse
-// einen Test je Routine im interface. Jeder Test schlägt fehl, bis er
-// geschrieben ist, damit kein leerer Test grün durchläuft.
-// Reine Textfunktionen; Dateien, Index und Testprojekt liefert der Aufrufer.
+﻿/// <summary>DUnitX-Testgerüst und Zuordnung zwischen Unit und Testunit nach dem Muster testUnits.pattern.</summary>
+/// <remarks>
+/// DUnitX-Testgerüst (#274) und Zuordnung zwischen Unit und Testunit (#189).
+/// Die Namen folgen dem Muster "testUnits.pattern" ({unit} = Name der
+/// getesteten Unit, Vorgabe "{unit}.Tests"). Das Gerüst enthält [TestFixture],
+/// [Setup] und [TearDown] mit dem Objekt unter Test und einen [Test] je
+/// öffentlicher Methode der Klasse (überladene durchnummeriert); ohne Klasse
+/// einen Test je Routine im interface. Jeder Test schlägt fehl, bis er
+/// geschrieben ist, damit kein leerer Test grün durchläuft.
+/// Reine Textfunktionen; Dateien, Index und Testprojekt liefert der Aufrufer.</remarks>
+unit Editing.TestUnits;
 
 interface
 

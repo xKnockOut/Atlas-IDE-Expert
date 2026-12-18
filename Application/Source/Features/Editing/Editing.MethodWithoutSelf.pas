@@ -1,43 +1,45 @@
-﻿unit Editing.MethodWithoutSelf;
-
-// Methode ohne Self umwandeln (#686):
-//   Erkennung: eine Instanzmethode einer Klasse oder eines Records, deren
-//     Rumpf in der Unit steht und die weder Self noch ein Instanzmitglied
-//     (Feld, Property, Instanzmethode, Konstruktor, auch ohne Self. davor)
-//     noch inherited oder with benutzt. Nicht virtual, dynamic, override,
-//     abstract, message, reintroduce oder final, nicht überladen, kein
-//     Konstruktor, Destruktor oder Operator, keine Zugriffsmethode einer
-//     Property, nicht Teil eines Interfaces der Klasse (Vorfahrenliste oder
-//     Methodenzuordnung), nicht in der Formulardatei als Ereignis und in den
-//     Methoden der Datei (auch abgeleiteter Klassen) nicht als Methodenzeiger
-//     benutzt. Ob Namen
-//     Instanzmitglieder sind, sagt TMethodLookup (Namensauflösung, sonst die
-//     Klasse in der Datei); unbekannte Namen verhindern die Erkennung.
-//   In class-Methode umwandeln: class davor, mit refactoring.methodKindStatic
-//     auch static (Records immer). Braucht der Rumpf Klassenmethoden ohne
-//     static, bleibt static weg (Warnung). Aufrufe über Instanzen bleiben
-//     gültig; die zweite Aktion stellt Aufrufe über eine Variablenkette
-//     (K.X, Liste[I].X) auf die Klasse um.
-//   In freie Routine umwandeln: Deklaration aus der Klasse entfernen, Kopf
-//     ohne Klasse; ins interface, wenn die Klasse dort steht und andere Units
-//     die Methode aufrufen, sonst nur in implementation (vor die erste
-//     Routine der Unit, die sie aufruft). Klassenmitglieder im Rumpf (class
-//     var, Konstanten, Typen, class-Methoden) bekommen die Klasse davor;
-//     strict private bzw. strict protected verhindern das. Aufrufe verlieren
-//     den Objektbezug (Warnung, wenn der weggefallene Ausdruck mehr als eine
-//     Variablenkette war), andere Units bekommen die Unit ins uses (#284) und
-//     rufen sie qualifiziert auf, wenn sie selbst einen gleichnamigen Namen
-//     deklarieren.
-//   In Record-Helper verschieben: wenn der erste Parameter einen einfachen
-//     Typ hat (string, Integer, TDateTime …), nicht var/out, ohne Vorgabewert
-//     und im Rumpf nicht geschrieben wird. Die Methode wandert in einen
-//     vorhandenen record helper der Unit für den Typ oder einen neuen
-//     T<Typ>Helper (im interface nur, wenn andere Units aufrufen), der
-//     Parameter wird Self, Aufrufe werden S.X(Rest) bzw. (Ausdruck).X(Rest).
-//     Ist für den Typ schon ein anderer Helper sichtbar, warnt Atlas: Nur ein
-//     Helper je Typ wirkt.
-// Die Verwendungen in allen Dateien liefert der Aufrufer (Referenzsuche);
-// jede Datei muss danach fehlerfrei parsen.
+﻿/// <summary>Methode ohne Self umwandeln: eine Instanzmethode, die weder Self noch Instanzmitglieder braucht, wird
+/// class-Methode, freie Routine oder Helper-Methode.</summary>
+/// <remarks>
+/// Methode ohne Self umwandeln (#686):
+///   Erkennung: eine Instanzmethode einer Klasse oder eines Records, deren
+///     Rumpf in der Unit steht und die weder Self noch ein Instanzmitglied
+///     (Feld, Property, Instanzmethode, Konstruktor, auch ohne Self. davor)
+///     noch inherited oder with benutzt. Nicht virtual, dynamic, override,
+///     abstract, message, reintroduce oder final, nicht überladen, kein
+///     Konstruktor, Destruktor oder Operator, keine Zugriffsmethode einer
+///     Property, nicht Teil eines Interfaces der Klasse (Vorfahrenliste oder
+///     Methodenzuordnung), nicht in der Formulardatei als Ereignis und in den
+///     Methoden der Datei (auch abgeleiteter Klassen) nicht als Methodenzeiger
+///     benutzt. Ob Namen
+///     Instanzmitglieder sind, sagt TMethodLookup (Namensauflösung, sonst die
+///     Klasse in der Datei); unbekannte Namen verhindern die Erkennung.
+///   In class-Methode umwandeln: class davor, mit refactoring.methodKindStatic
+///     auch static (Records immer). Braucht der Rumpf Klassenmethoden ohne
+///     static, bleibt static weg (Warnung). Aufrufe über Instanzen bleiben
+///     gültig; die zweite Aktion stellt Aufrufe über eine Variablenkette
+///     (K.X, Liste[I].X) auf die Klasse um.
+///   In freie Routine umwandeln: Deklaration aus der Klasse entfernen, Kopf
+///     ohne Klasse; ins interface, wenn die Klasse dort steht und andere Units
+///     die Methode aufrufen, sonst nur in implementation (vor die erste
+///     Routine der Unit, die sie aufruft). Klassenmitglieder im Rumpf (class
+///     var, Konstanten, Typen, class-Methoden) bekommen die Klasse davor;
+///     strict private bzw. strict protected verhindern das. Aufrufe verlieren
+///     den Objektbezug (Warnung, wenn der weggefallene Ausdruck mehr als eine
+///     Variablenkette war), andere Units bekommen die Unit ins uses (#284) und
+///     rufen sie qualifiziert auf, wenn sie selbst einen gleichnamigen Namen
+///     deklarieren.
+///   In Record-Helper verschieben: wenn der erste Parameter einen einfachen
+///     Typ hat (string, Integer, TDateTime …), nicht var/out, ohne Vorgabewert
+///     und im Rumpf nicht geschrieben wird. Die Methode wandert in einen
+///     vorhandenen record helper der Unit für den Typ oder einen neuen
+///     T&lt;Typ&gt;Helper (im interface nur, wenn andere Units aufrufen), der
+///     Parameter wird Self, Aufrufe werden S.X(Rest) bzw. (Ausdruck).X(Rest).
+///     Ist für den Typ schon ein anderer Helper sichtbar, warnt Atlas: Nur ein
+///     Helper je Typ wirkt.
+/// Die Verwendungen in allen Dateien liefert der Aufrufer (Referenzsuche);
+/// jede Datei muss danach fehlerfrei parsen.</remarks>
+unit Editing.MethodWithoutSelf;
 
 interface
 
@@ -51,7 +53,9 @@ uses
 type
   TMethodWithoutSelf = class
   public
+    /// <summary>Titel der Aktion, die in eine class-Methode umwandelt, in der Sprache der Oberfläche.</summary>
     class function ClassMethodTitle: string; static;
+    /// <summary>Titel der Aktion, die in eine freie Routine umwandelt, in der Sprache der Oberfläche.</summary>
     class function RoutineTitle: string; static;
     /// <summary>Methode ohne Self, deren Kopf (Implementierung oder Deklaration) APosition enthält.</summary>
     class function Target(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;
@@ -73,6 +77,7 @@ type
       const ARequest: TMethodRequest; out AResult: TMethodResult; out AReason: string): Boolean; static;
     /// <summary>Name der Umwandlung für Befehlsargumente: classMethod, classMethodCalls, routine, helper.</summary>
     class function ConversionName(AConversion: TMethodConversion): string; static;
+    /// <summary>Umwandlung zum Protokollnamen AName (ohne Groß-/Kleinschreibung); False bei unbekanntem.</summary>
     class function ConversionOf(const AName: string; out AConversion: TMethodConversion): Boolean; static;
     /// <summary>Einfacher Typ für einen Record-Helper?</summary>
     class function IsSimpleType(const ATypeName: string): Boolean; static;

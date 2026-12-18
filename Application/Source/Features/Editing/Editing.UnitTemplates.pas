@@ -1,8 +1,10 @@
-﻿unit Editing.UnitTemplates;
-
-// Gerüste für neue Formulare, Frames, Datenmodule und Komponenten (#299):
-// Unit-Text, DFM und die Einträge in .dpr und .dproj, wie die IDE sie anlegt.
-// Reine Textfunktionen; Anlegen der Dateien und Öffnen übernimmt der Aufrufer.
+﻿/// <summary>Gerüste für neue Formulare, Frames, Datenmodule und Komponenten: Unit-Text, DFM und Einträge in .dpr und
+/// .dproj.</summary>
+/// <remarks>
+/// Gerüste für neue Formulare, Frames, Datenmodule und Komponenten (#299):
+/// Unit-Text, DFM und die Einträge in .dpr und .dproj, wie die IDE sie anlegt.
+/// Reine Textfunktionen; Anlegen der Dateien und Öffnen übernimmt der Aufrufer.</remarks>
+unit Editing.UnitTemplates;
 
 interface
 

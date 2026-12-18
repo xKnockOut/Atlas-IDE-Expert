@@ -1,8 +1,9 @@
-﻿unit Editing.Providers.MethodWithoutSelf;
-
-// IEditingMethodsWithoutSelf über TMethodWithoutSelf: arbeitet auf dem Baum des Aufrufers, löst Mitglieder über
-// einen eigenen TNameResolver auf und bietet je Methode die Umwandlung in eine class-Methode an. Aufrufe über
-// Instanzen bleiben gültig, darum ändert sie nur die Unit selbst.
+﻿/// <summary>Umsetzung von IEditingMethodsWithoutSelf über TMethodWithoutSelf auf dem Baum des Aufrufers.</summary>
+/// <remarks>
+/// IEditingMethodsWithoutSelf über TMethodWithoutSelf: arbeitet auf dem Baum des Aufrufers, löst Mitglieder über
+/// einen eigenen TNameResolver auf und bietet je Methode die Umwandlung in eine class-Methode an. Aufrufe über
+/// Instanzen bleiben gültig, darum ändert sie nur die Unit selbst.</remarks>
+unit Editing.Providers.MethodWithoutSelf;
 
 interface
 
@@ -12,6 +13,7 @@ uses
 type
   TEditingMethodsWithoutSelfProvider = class(TInterfacedObject, IEditingMethodsWithoutSelf)
   public
+    /// <inheritdoc/>
     function Scan(const AScan: TEditingMethodScan): TArray<TEditingMethodWithoutSelf>;
   end;
 

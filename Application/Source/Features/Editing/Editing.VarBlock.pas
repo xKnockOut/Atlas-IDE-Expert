@@ -1,35 +1,36 @@
-﻿unit Editing.VarBlock;
-
-// var-Block pflegen (#644, refactoring.varBlock): drei Glühbirnen rund um die
-// lokalen Variablen einer Routine.
-//   - „In Inline-Variable umwandeln“ auf einer Variablen des var-Abschnitts:
-//     Die Deklaration wandert vor die Anweisung mit der ersten Verwendung, und
-//     zwar in die innerste Anweisungsliste (begin … end, try-Teil, finally,
-//     except ohne Handler, repeat, case-else), deren Rest alle Verwendungen
-//     enthält. Ist diese Anweisung X := E und liest E X nicht, wird daraus
-//     var X: T := E (var X := E, wenn E offensichtlich den Typ T hat); sonst
-//     steht var X: T; davor, aber nie in einer Schleife (jeder Durchlauf
-//     begänne mit einer neuen Variablen). Nicht bei Verwendungen in
-//     verschachtelten Routinen oder anonymen Methoden (Capture), bei
-//     bedingter Übersetzung, absolute und goto. Ob die Sprachversion
-//     Inline-Variablen kennt, prüft der Aufrufer (TVarBlockOptions).
-//   - „In var-Block verschieben“ auf einer Inline-Variablen: Eintrag X: T im
-//     var-Abschnitt; aus var X := E wird X := E, var X: T; entfällt. Den Typ
-//     von var X := E liefert der Aufrufer (TVarBlockTypeLookup, #453). Nicht,
-//     wenn der Name in der Routine sonst etwas anderes meint (anderer lokaler
-//     Name, derselbe Bezeichner außerhalb des Gültigkeitsbereichs), bei
-//     Capture und für var X: T; ohne Startwert in einer Schleife. Verwaltete
-//     Werte (Strings, Interfaces) leben danach bis zum Ende der Routine.
-//   - „var-Block aufräumen“ im var-Abschnitt einer Routine: ungenutzte
-//     Variablen entfernen (#91), Einträge nach erster Verwendung oder
-//     alphabetisch sortieren und aufeinanderfolgende gleichen Typs
-//     zusammenfassen (I, J: Integer) bzw. ohne merge trennen. Zusammengefasst
-//     und getrennt werden nur benannte Typen: Zwei Einträge array of Integer
-//     sind zwei verschiedene Typen, einer mit zwei Namen ist einer.
-// Kommentare über einer Variablen und am Zeilenende wandern mit. Beim
-// Aufräumen gehören alle Kommentarzeilen zwischen zwei Einträgen zum
-// folgenden; Einträge mit Kommentar werden weder zusammengefasst noch
-// getrennt.
+﻿/// <summary>var-Block pflegen: Glühbirnen rund um die lokalen Variablen einer Routine.</summary>
+/// <remarks>
+/// var-Block pflegen (#644, refactoring.varBlock): drei Glühbirnen rund um die
+/// lokalen Variablen einer Routine.
+///   - „In Inline-Variable umwandeln“ auf einer Variablen des var-Abschnitts:
+///     Die Deklaration wandert vor die Anweisung mit der ersten Verwendung, und
+///     zwar in die innerste Anweisungsliste (begin … end, try-Teil, finally,
+///     except ohne Handler, repeat, case-else), deren Rest alle Verwendungen
+///     enthält. Ist diese Anweisung X := E und liest E X nicht, wird daraus
+///     var X: T := E (var X := E, wenn E offensichtlich den Typ T hat); sonst
+///     steht var X: T; davor, aber nie in einer Schleife (jeder Durchlauf
+///     begänne mit einer neuen Variablen). Nicht bei Verwendungen in
+///     verschachtelten Routinen oder anonymen Methoden (Capture), bei
+///     bedingter Übersetzung, absolute und goto. Ob die Sprachversion
+///     Inline-Variablen kennt, prüft der Aufrufer (TVarBlockOptions).
+///   - „In var-Block verschieben“ auf einer Inline-Variablen: Eintrag X: T im
+///     var-Abschnitt; aus var X := E wird X := E, var X: T; entfällt. Den Typ
+///     von var X := E liefert der Aufrufer (TVarBlockTypeLookup, #453). Nicht,
+///     wenn der Name in der Routine sonst etwas anderes meint (anderer lokaler
+///     Name, derselbe Bezeichner außerhalb des Gültigkeitsbereichs), bei
+///     Capture und für var X: T; ohne Startwert in einer Schleife. Verwaltete
+///     Werte (Strings, Interfaces) leben danach bis zum Ende der Routine.
+///   - „var-Block aufräumen“ im var-Abschnitt einer Routine: ungenutzte
+///     Variablen entfernen (#91), Einträge nach erster Verwendung oder
+///     alphabetisch sortieren und aufeinanderfolgende gleichen Typs
+///     zusammenfassen (I, J: Integer) bzw. ohne merge trennen. Zusammengefasst
+///     und getrennt werden nur benannte Typen: Zwei Einträge array of Integer
+///     sind zwei verschiedene Typen, einer mit zwei Namen ist einer.
+/// Kommentare über einer Variablen und am Zeilenende wandern mit. Beim
+/// Aufräumen gehören alle Kommentarzeilen zwischen zwei Einträgen zum
+/// folgenden; Einträge mit Kommentar werden weder zusammengefasst noch
+/// getrennt.</remarks>
+unit Editing.VarBlock;
 
 interface
 
@@ -62,6 +63,8 @@ type
     Lookup: TFlowSignatureLookup;
     /// <summary>Typ von var X := E; nil: nur Inline-Variablen mit Typangabe.</summary>
     Types: TVarBlockTypeLookup;
+    /// <summary>Vorgaben: Inline-Variablen, Zusammenfassen an, Sortierung nach Verwendung, Standardstil, ohne
+    /// Namensauflösung.</summary>
     class function Default: TVarBlockOptions; static;
   end;
 

@@ -1,19 +1,20 @@
-﻿unit Editing.Overloads.Protocol;
-
-// Überladung anlegen über das Protokoll (#674):
-//   - Code-Aktionen auf dem Kopf einer Routine: „Überladung anlegen (als
-//     Weiterleitung)“ und „Überladung anlegen (Kopie)“, je mit dem
-//     Client-Befehl atlas.createOverload [uri, position, art] (art = forward
-//     bzw. copy). Geht es nicht, ist die Aktion abgeschaltet und nennt den
-//     Grund.
-//   - Befehl atlas.server.createOverload [uri, position, art]:
-//     {"edit": WorkspaceEdit, "placeholders": [{"number", "range"}],
-//     "warnings": [...]}. Die Platzhalter liegen im Text nach den Änderungen;
-//     gleiche Nummern sind verknüpft, 0 ist die Endposition. Geht es nicht,
-//     ein Fehler mit Grund.
-//   - Den Standardwert eines weggelassenen Parameters liefert die
-//     Namensauflösung: nil bei Klassen und Interfaces, das erste Element bei
-//     Aufzählungen; sonst die eingebaute Regel bzw. Default(Typ).
+﻿/// <summary>Überladung anlegen über das Protokoll: Code-Aktionen auf dem Kopf einer Routine.</summary>
+/// <remarks>
+/// Überladung anlegen über das Protokoll (#674):
+///   - Code-Aktionen auf dem Kopf einer Routine: „Überladung anlegen (als
+///     Weiterleitung)“ und „Überladung anlegen (Kopie)“, je mit dem
+///     Client-Befehl atlas.createOverload [uri, position, art] (art = forward
+///     bzw. copy). Geht es nicht, ist die Aktion abgeschaltet und nennt den
+///     Grund.
+///   - Befehl atlas.server.createOverload [uri, position, art]:
+///     {"edit": WorkspaceEdit, "placeholders": [{"number", "range"}],
+///     "warnings": [...]}. Die Platzhalter liegen im Text nach den Änderungen;
+///     gleiche Nummern sind verknüpft, 0 ist die Endposition. Geht es nicht,
+///     ein Fehler mit Grund.
+///   - Den Standardwert eines weggelassenen Parameters liefert die
+///     Namensauflösung: nil bei Klassen und Interfaces, das erste Element bei
+///     Aufzählungen; sonst die eingebaute Regel bzw. Default(Typ).</remarks>
+unit Editing.Overloads.Protocol;
 
 interface
 
@@ -35,7 +36,10 @@ type
     cCopyName = 'copy';
     cForwardName = 'forward';
   public
+    /// <summary>Name der Art AKind im Protokoll: 'forward' oder 'copy'.</summary>
     class function KindName(AKind: TOverloadKind): string; static;
+    /// <summary>Art zum Protokollnamen AName ('forward' oder 'copy', ohne Groß-/Kleinschreibung); False bei
+    /// unbekanntem.</summary>
     class function KindOf(const AName: string; out AKind: TOverloadKind): Boolean; static;
     /// <summary>Die Code-Aktionen an APosition. Der Aufrufer übernimmt die Objekte.</summary>
     class function Actions(ATree: TSyntaxTree; const AText, AUri: string;

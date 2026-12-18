@@ -1,18 +1,19 @@
-﻿unit Editing.TestCommands;
-
-// Schnellbefehle für Tests und Fehlersuche (#305) im Rahmen aus #293:
-//   /mock IKundenRepo     auf Unit-Ebene: Klasse TKundenRepoMock = class(TInterfacedObject,
-//                         IKundenRepo) mit allen Methoden; jede zählt ihre Aufrufe
-//                         (LadenCalls), Funktionen liefern ein einstellbares Feld
-//                         (LadenResult). In einer Routine einer Unit mit Delphi.Mocks:
-//                         lokale Variable TMock<IKundenRepo> samt Create.
-//   /testcase 'a', 2, True  über einer Testmethode: [TestCase('Fall1', 'a,2,True')],
-//                         fortlaufend nummeriert; die Zahl der Werte muss zu den
-//                         Parametern der Methode darunter passen
-//   /dump                 Ausgabe aller Parameter und lokalen Variablen einfacher Typen
-//                         über OutputDebugString bzw. slashCommands.logCall
-//   /assert               Assert für die Variable der vorigen Zeile passend zum Typ;
-//                         in Testunits Assert.IsNotNull/AreNotEqual/IsTrue aus DUnitX
+﻿/// <summary>Schnellbefehle für Tests und Fehlersuche wie /mock.</summary>
+/// <remarks>
+/// Schnellbefehle für Tests und Fehlersuche (#305) im Rahmen aus #293:
+///   /mock IKundenRepo     auf Unit-Ebene: Klasse TKundenRepoMock = class(TInterfacedObject,
+///                         IKundenRepo) mit allen Methoden; jede zählt ihre Aufrufe
+///                         (LadenCalls), Funktionen liefern ein einstellbares Feld
+///                         (LadenResult). In einer Routine einer Unit mit Delphi.Mocks:
+///                         lokale Variable TMock&lt;IKundenRepo&gt; samt Create.
+///   /testcase 'a', 2, True  über einer Testmethode: [TestCase('Fall1', 'a,2,True')],
+///                         fortlaufend nummeriert; die Zahl der Werte muss zu den
+///                         Parametern der Methode darunter passen
+///   /dump                 Ausgabe aller Parameter und lokalen Variablen einfacher Typen
+///                         über OutputDebugString bzw. slashCommands.logCall
+///   /assert               Assert für die Variable der vorigen Zeile passend zum Typ;
+///                         in Testunits Assert.IsNotNull/AreNotEqual/IsTrue aus DUnitX</remarks>
+unit Editing.TestCommands;
 
 interface
 

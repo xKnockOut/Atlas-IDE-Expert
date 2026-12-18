@@ -1,18 +1,20 @@
-﻿unit Editing.MoveClass.Protocol;
-
-// „Klasse in eigene Unit verschieben“ über das Protokoll (#103 Teil B):
-//   - Code-Aktion „Klasse TFoo in eigene Unit verschieben …“ auf der ersten
-//     Zeile einer Klassendeklaration, nur wenn refactoring.moveClass an ist
-//     und sich die Klasse verschieben lässt. Sie trägt den Client-Befehl
-//     atlas.moveClass mit [uri, position, vorgeschlagener Name]; das Plugin
-//     fragt den Namen ab (Klassenname ohne T, abweichend wählbar).
-//   - Befehl atlas.server.moveClass [uri, position, name]: WorkspaceEdit mit
-//     documentChanges: neue Datei neben der Ursprungs-Unit anlegen und füllen,
-//     Ursprungs-Unit ändern, die neue Unit in uses bzw. contains der .dpr/.dpk
-//     und als DCCReference in die .dproj eintragen, und alle Units, die die
-//     Klasse verwenden (Referenzsuche, #29), erhalten die neue Unit im uses.
-// Die Namensauflösung bestimmt, aus welcher Unit jeder benötigte Name stammt;
-// die Logik liegt in Editing.MoveClass.
+﻿/// <summary>„Klasse in eigene Unit verschieben“ über das Protokoll: Code-Aktion auf der Klasse und die Befehle
+/// dazu.</summary>
+/// <remarks>
+/// „Klasse in eigene Unit verschieben“ über das Protokoll (#103 Teil B):
+///   - Code-Aktion „Klasse TFoo in eigene Unit verschieben …“ auf der ersten
+///     Zeile einer Klassendeklaration, nur wenn refactoring.moveClass an ist
+///     und sich die Klasse verschieben lässt. Sie trägt den Client-Befehl
+///     atlas.moveClass mit [uri, position, vorgeschlagener Name]; das Plugin
+///     fragt den Namen ab (Klassenname ohne T, abweichend wählbar).
+///   - Befehl atlas.server.moveClass [uri, position, name]: WorkspaceEdit mit
+///     documentChanges: neue Datei neben der Ursprungs-Unit anlegen und füllen,
+///     Ursprungs-Unit ändern, die neue Unit in uses bzw. contains der .dpr/.dpk
+///     und als DCCReference in die .dproj eintragen, und alle Units, die die
+///     Klasse verwenden (Referenzsuche, #29), erhalten die neue Unit im uses.
+/// Die Namensauflösung bestimmt, aus welcher Unit jeder benötigte Name stammt;
+/// die Logik liegt in Editing.MoveClass.</remarks>
+unit Editing.MoveClass.Protocol;
 
 interface
 

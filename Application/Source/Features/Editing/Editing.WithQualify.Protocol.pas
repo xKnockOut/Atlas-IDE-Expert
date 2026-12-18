@@ -1,11 +1,12 @@
-﻿unit Editing.WithQualify.Protocol;
-
-// atlas/qualifyWithExpression (Strg+F7 im Fenster „Auswerten“): textDocument,
-// position (erstes Zeichen des Ausdrucks, Zeile und Zeichen ab 0) und
-// expression. Antwort {"expression": …}: der Ausdruck mit vorangestellter
-// with-Variable bzw. unverändert, wenn er zu keiner gehört, es nicht eindeutig
-// ist oder das Dokument fehlt. Die Logik liegt in Editing.WithQualify, ob ein
-// Name zu einem with gehört, sagt die Namensauflösung.
+﻿/// <summary>atlas/qualifyWithExpression: Ausdruck für das Fenster „Auswerten“ um die with-Variable ergänzen.</summary>
+/// <remarks>
+/// atlas/qualifyWithExpression (Strg+F7 im Fenster „Auswerten“): textDocument,
+/// position (erstes Zeichen des Ausdrucks, Zeile und Zeichen ab 0) und
+/// expression. Antwort {"expression": …}: der Ausdruck mit vorangestellter
+/// with-Variable bzw. unverändert, wenn er zu keiner gehört, es nicht eindeutig
+/// ist oder das Dokument fehlt. Die Logik liegt in Editing.WithQualify, ob ein
+/// Name zu einem with gehört, sagt die Namensauflösung.</remarks>
+unit Editing.WithQualify.Protocol;
 
 interface
 
@@ -24,8 +25,11 @@ type
   public const
     cMethod = 'atlas/qualifyWithExpression';
   private
+    /// <summary>Beantwortet atlas/qualifyWithExpression; ohne Index oder offenes Dokument kommt der Ausdruck
+    /// unverändert zurück.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Meldet die Anfrage bei ADispatcher an; sie läuft nebenläufig.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Herkunft eines Namens über AResolver (with-Mitglieder in ATree der Datei AFileName).</summary>
     class function Lookup(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string): TWithMemberFunc;

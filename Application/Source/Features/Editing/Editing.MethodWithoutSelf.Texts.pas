@@ -1,8 +1,9 @@
-﻿unit Editing.MethodWithoutSelf.Texts;
-
-// Texte von „Methode ohne Self“ (#686) in beiden Sprachen (#1458): Gründe, warum eine Umwandlung nicht geht,
-// Warnungen und Titel der Aktionen. Eigene Unit, damit Editing.MethodWithoutSelf unter der
-// Grenze von metric-unit-length bleibt.
+﻿/// <summary>Texte von „Methode ohne Self“ in beiden Sprachen: Gründe, Warnungen und Titel der Aktionen.</summary>
+/// <remarks>
+/// Texte von „Methode ohne Self“ (#686) in beiden Sprachen (#1458): Gründe, warum eine Umwandlung nicht geht,
+/// Warnungen und Titel der Aktionen. Eigene Unit, damit Editing.MethodWithoutSelf unter der
+/// Grenze von metric-unit-length bleibt.</remarks>
+unit Editing.MethodWithoutSelf.Texts;
 
 interface
 

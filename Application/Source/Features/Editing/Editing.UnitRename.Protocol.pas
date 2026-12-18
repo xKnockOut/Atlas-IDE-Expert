@@ -1,12 +1,14 @@
-﻿unit Editing.UnitRename.Protocol;
-
-// uses nachziehen nach dem Umbenennen einer Unit über das Protokoll (#512):
-// Befehl atlas.server.unitRenamed [alte URI, neue URI, [URIs des Bereichs]].
-// Das Plugin meldet das Umbenennen aus der Projektverwaltung und schickt die
-// Dateien des gewählten Bereichs (Projekt oder Projektgruppe). Antwort:
-// {"enabled": false}, wenn refactoring.unitRenameFollowUp "off" ist, sonst
-// {"enabled": true, "old", "new", "count": Zahl der Dateien, "edit":
-// WorkspaceEdit}. Die Logik je Datei liegt in Editing.UnitRename.
+﻿/// <summary>uses nachziehen nach dem Umbenennen einer Unit über das Protokoll: Befehl
+/// atlas.server.unitRenamed.</summary>
+/// <remarks>
+/// uses nachziehen nach dem Umbenennen einer Unit über das Protokoll (#512):
+/// Befehl atlas.server.unitRenamed [alte URI, neue URI, [URIs des Bereichs]].
+/// Das Plugin meldet das Umbenennen aus der Projektverwaltung und schickt die
+/// Dateien des gewählten Bereichs (Projekt oder Projektgruppe). Antwort:
+/// {"enabled": false}, wenn refactoring.unitRenameFollowUp "off" ist, sonst
+/// {"enabled": true, "old", "new", "count": Zahl der Dateien, "edit":
+/// WorkspaceEdit}. Die Logik je Datei liegt in Editing.UnitRename.</remarks>
+unit Editing.UnitRename.Protocol;
 
 interface
 

@@ -1,14 +1,16 @@
-﻿unit Editing.UnitRename;
-
-// uses nachziehen nach dem Umbenennen einer Unit (#512): Änderungen an einer
-// Datei, die den alten Namen noch verwendet.
-//   - Einträge im uses (nicht contains/requires): alter Name → neuer Name.
-//     Steht der neue Name schon im uses, entfällt der alte Eintrag. Einträge
-//     mit Pfad ("Alt in 'Alt.pas'") pflegt die IDE selbst und bleiben.
-//   - Qualifizierte Bezeichner Alt.TKlasse → Neu.TKlasse, außer die Datei
-//     deklariert selbst etwas mit dem alten Namen (dann meint Alt.X dieses).
-//   - Der Kopf der umbenannten Datei selbst ("unit Alt;"), wenn die IDE ihn
-//     nicht angepasst hat.
+﻿/// <summary>uses nachziehen nach dem Umbenennen einer Unit: Änderungen an einer Datei, die den alten Namen noch
+/// verwendet.</summary>
+/// <remarks>
+/// uses nachziehen nach dem Umbenennen einer Unit (#512): Änderungen an einer
+/// Datei, die den alten Namen noch verwendet.
+///   - Einträge im uses (nicht contains/requires): alter Name → neuer Name.
+///     Steht der neue Name schon im uses, entfällt der alte Eintrag. Einträge
+///     mit Pfad ("Alt in 'Alt.pas'") pflegt die IDE selbst und bleiben.
+///   - Qualifizierte Bezeichner Alt.TKlasse → Neu.TKlasse, außer die Datei
+///     deklariert selbst etwas mit dem alten Namen (dann meint Alt.X dieses).
+///   - Der Kopf der umbenannten Datei selbst ("unit Alt;"), wenn die IDE ihn
+///     nicht angepasst hat.</remarks>
+unit Editing.UnitRename;
 
 interface
 

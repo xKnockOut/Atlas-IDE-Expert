@@ -1,23 +1,25 @@
-﻿unit Editing.SlashMenu.Protocol;
-
-// Erzeugen-Menü (#719) für workspace/executeCommand. Die Logik liegt in
-// Editing.SlashMenu; Position und Markierung kommen vom Plugin,
-// der Text aus dem Dokumentspeicher.
-//   atlas.server.slashMenu [uri, position, endLine]: Orte an der Stelle und die
-//     dort passenden Schnellbefehle, je mit Kurzbeschreibung, Beispiel,
-//     Gruppe (generate/surround), Art des Arguments und ob es eine Auswahl
-//     gibt. endLine ist die letzte Zeile der Markierung, -1 ohne.
-//     Ergebnis: {"enabled", "places": [...], "commands": [...]}; "enabled" ist
-//     false, wenn "slashCommands" für die Datei aus ist.
-//   atlas.server.slashChoices [uri, position, endLine, name]: mögliche Argumente
-//     (Felder für /ctor, Methoden für /override …) als Liste von Strings.
-//   atlas.server.slashRun [uri, position, endLine, name, arguments]: führt den
-//     Befehl aus, ohne dass im Editor etwas getippt wird. Ergebnis:
-//     {"edits": [{range, newText}], "reason"}; reason ist leer, wenn es geklappt hat.
-// Dazu kommt der Menübefehl "implement" ohne Schnellbefehl: „Interface
-// implementieren“ wie in der Vervollständigung (#466) an einer gedachten leeren
-// Zeile der Klasse. Er erscheint nach /override, wenn der Klasse Methoden ihrer
-// Interfaces fehlen; die Auswahl sind diese Methoden als "IFoo.Bar", leer = alle.
+﻿/// <summary>Erzeugen-Menü für workspace/executeCommand: Befehle atlas.server.slashMenu, slashChoices und
+/// slashRun.</summary>
+/// <remarks>
+/// Erzeugen-Menü (#719) für workspace/executeCommand. Die Logik liegt in
+/// Editing.SlashMenu; Position und Markierung kommen vom Plugin,
+/// der Text aus dem Dokumentspeicher.
+///   atlas.server.slashMenu [uri, position, endLine]: Orte an der Stelle und die
+///     dort passenden Schnellbefehle, je mit Kurzbeschreibung, Beispiel,
+///     Gruppe (generate/surround), Art des Arguments und ob es eine Auswahl
+///     gibt. endLine ist die letzte Zeile der Markierung, -1 ohne.
+///     Ergebnis: {"enabled", "places": [...], "commands": [...]}; "enabled" ist
+///     false, wenn "slashCommands" für die Datei aus ist.
+///   atlas.server.slashChoices [uri, position, endLine, name]: mögliche Argumente
+///     (Felder für /ctor, Methoden für /override …) als Liste von Strings.
+///   atlas.server.slashRun [uri, position, endLine, name, arguments]: führt den
+///     Befehl aus, ohne dass im Editor etwas getippt wird. Ergebnis:
+///     {"edits": [{range, newText}], "reason"}; reason ist leer, wenn es geklappt hat.
+/// Dazu kommt der Menübefehl "implement" ohne Schnellbefehl: „Interface
+/// implementieren“ wie in der Vervollständigung (#466) an einer gedachten leeren
+/// Zeile der Klasse. Er erscheint nach /override, wenn der Klasse Methoden ihrer
+/// Interfaces fehlen; die Auswahl sind diese Methoden als "IFoo.Bar", leer = alle.</remarks>
+unit Editing.SlashMenu.Protocol;
 
 interface
 
@@ -58,20 +60,31 @@ type
     FIndex: ISymbolIndex;
     FSlashHost: ISlashHost;
     FInterfaceItemsFor: TSlashInterfaceItemsFunc;
+    /// <summary>True, wenn die Schnellbefehle für AUri eingeschaltet sind; abgeschaltete Befehle in ADisabled. Ohne
+    /// Abfrage alle an.</summary>
     function Enabled(const AUri: string; out ADisabled: TArray<string>): Boolean;
     /// <summary>Fehlende Interface-Methoden der Klasse an ASpot als Einträge der Vervollständigung (Batch, #466);
     /// ihre Änderungen beziehen sich auf den Text mit der gedachten leeren Zeile ACommandLine.</summary>
     function MissingInterfaceMethods(const AUri, AText: string; const ASpot: TSlashSpot;
       out AItems: TArray<TCompletionItem>; out ACommandLine: Integer): Boolean;
+    /// <summary>Menübefehl implement: legt die gewählten fehlenden Interface-Methoden an (AArguments leer = alle);
+    /// False mit Grund in AReason.</summary>
     function RunImplement(const AUri, AText: string; const ASpot: TSlashSpot; const AArguments: string;
       out AEdits: TArray<TTextEdit>; out AReason: string): Boolean;
   public
+    /// <summary>Protokoll über den Dokumentspeicher AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
+    /// <summary>Befehl atlas.server.slashMenu: Orte an der Stelle und die dort passenden Schnellbefehle als
+    /// JSON.</summary>
     function ExecuteMenu(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl atlas.server.slashChoices: mögliche Argumente des Befehls als Liste von Strings.</summary>
     function ExecuteChoices(const AArguments: TJSONArray): TJSONValue;
+    /// <summary>Befehl atlas.server.slashRun: führt den Befehl aus und liefert Edits und Grund ('' bei
+    /// Erfolg).</summary>
     function ExecuteRun(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Ohne Zuweisung sind alle Schnellbefehle eingeschaltet.</summary>
     property SlashCommandsFor: TSlashCommandsProvider read FSlashCommandsFor write FSlashCommandsFor;
+    /// <summary>Liefert die Delphi-Version zur Datei für Befehle, die von ihr abhängen.</summary>
     property DelphiVersionFor: TSlashMenuVersionFunc read FDelphiVersionFor write FDelphiVersionFor;
     /// <summary>Einrückung der Befehle (#43); ohne Zuweisung zwei Leerzeichen je Ebene.</summary>
     property FormatStyleFor: TSlashMenuStyleFunc read FFormatStyleFor write FFormatStyleFor;

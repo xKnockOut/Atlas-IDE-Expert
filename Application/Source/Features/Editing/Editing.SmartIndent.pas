@@ -1,38 +1,40 @@
-﻿unit Editing.SmartIndent;
-
-// Einrückung beim Tippen (#1827), ohne Protokollbezug. Die IDE hat den
-// Zeilenumbruch schon eingefügt; AfterEnter bekommt den Text danach und die
-// neue Zeile und sagt, was sich an ihr und an der Zeile darüber ändert:
-// - Neue Zeile (#1828): Spalte, die der Formatierer (TBlockIndenter, #43) dort
-//   einer Anweisung gäbe, also eine Ebene tiefer hinter then, else, do, begin,
-//   try, repeat, case-Marken und Abschnitten, nach der einzelnen Anweisung
-//   zurück. Steht die Zeile in einer offenen Klammer, unter dem ersten
-//   Argument; setzt sie eine Anweisung ohne Klammer fort, eine Ebene tiefer
-//   als deren erste Zeile.
-// - Schlusswort davor (#1829): Beginnt die Zeile darüber mit end, until,
-//   finally, except oder else, kommt sie auf die Spalte ihres Gegenstücks.
-// - begin hinter then, else oder do: Nach "if A then", Enter, rückt die neue
-//   Zeile für eine Einzelanweisung ein. Steht dort dann begin, kommt es nach
-//   dem nächsten Enter auf die Spalte von if, else bzw. for/while/with, der
-//   Rumpf eine Ebene tiefer, ein end direkt darunter (Blockabschluss der IDE)
-//   mit. Rückt die Datei begin sonst hinter then/else/do ein, bleibt es.
-// - Hinter then, else oder do (#3320): AfterThenDo Keep lässt die neue Zeile
-//   auf der Spalte der Anweisung, Auto (#3317) nur, wenn die Datei dort
-//   mehrheitlich begin auf dieser Spalte schreibt statt eingerückter
-//   Anweisungen. Hat die Datei dort keine Beispiele, gilt der Stil des
-//   Projekts (ProjectAfterThenDo, Editing.SmartIndent.ProjectStyle).
-//   Ist die Bedingung unfertig ("if () then", "while do"), rückt
-//   Atlas nie ein (#3328).
-// - begin getippt (#3322): TypedBegin rückt eine Zeile, die nur begin enthält,
-//   schon beim Tippen nach derselben Regel zurück wie nach dem nächsten Enter.
-// - String getrennt (#1831): Endet die Zeile darüber in einem offenen String,
-//   wird er dort mit "' +" geschlossen und die neue Zeile beginnt mit "'",
-//   eine Ebene tiefer als die Anweisung (Indent) bzw. ausgerichtet wie in
-//   einer offenen Klammer, sonst unter dem ersten Wert hinter := (Align).
-// Die Spalten folgen der vorhandenen Einrückung: Weicht die Datei vom Stil ab,
-// verschiebt die nächste Codezeile darüber das Ergebnis um ihren Abstand.
-// In Kommentaren und mehrzeiligen Strings tut AfterEnter nichts (dort setzt
-// das Plugin Kommentare fort, #696).
+﻿/// <summary>Einrückung beim Tippen ohne Protokollbezug: nach Enter und beim Einfügen die passende Spalte
+/// bestimmen.</summary>
+/// <remarks>
+/// Einrückung beim Tippen (#1827), ohne Protokollbezug. Die IDE hat den
+/// Zeilenumbruch schon eingefügt; AfterEnter bekommt den Text danach und die
+/// neue Zeile und sagt, was sich an ihr und an der Zeile darüber ändert:
+/// - Neue Zeile (#1828): Spalte, die der Formatierer (TBlockIndenter, #43) dort
+///   einer Anweisung gäbe, also eine Ebene tiefer hinter then, else, do, begin,
+///   try, repeat, case-Marken und Abschnitten, nach der einzelnen Anweisung
+///   zurück. Steht die Zeile in einer offenen Klammer, unter dem ersten
+///   Argument; setzt sie eine Anweisung ohne Klammer fort, eine Ebene tiefer
+///   als deren erste Zeile.
+/// - Schlusswort davor (#1829): Beginnt die Zeile darüber mit end, until,
+///   finally, except oder else, kommt sie auf die Spalte ihres Gegenstücks.
+/// - begin hinter then, else oder do: Nach "if A then", Enter, rückt die neue
+///   Zeile für eine Einzelanweisung ein. Steht dort dann begin, kommt es nach
+///   dem nächsten Enter auf die Spalte von if, else bzw. for/while/with, der
+///   Rumpf eine Ebene tiefer, ein end direkt darunter (Blockabschluss der IDE)
+///   mit. Rückt die Datei begin sonst hinter then/else/do ein, bleibt es.
+/// - Hinter then, else oder do (#3320): AfterThenDo Keep lässt die neue Zeile
+///   auf der Spalte der Anweisung, Auto (#3317) nur, wenn die Datei dort
+///   mehrheitlich begin auf dieser Spalte schreibt statt eingerückter
+///   Anweisungen. Hat die Datei dort keine Beispiele, gilt der Stil des
+///   Projekts (ProjectAfterThenDo, Editing.SmartIndent.ProjectStyle).
+///   Ist die Bedingung unfertig ("if () then", "while do"), rückt
+///   Atlas nie ein (#3328).
+/// - begin getippt (#3322): TypedBegin rückt eine Zeile, die nur begin enthält,
+///   schon beim Tippen nach derselben Regel zurück wie nach dem nächsten Enter.
+/// - String getrennt (#1831): Endet die Zeile darüber in einem offenen String,
+///   wird er dort mit "' +" geschlossen und die neue Zeile beginnt mit "'",
+///   eine Ebene tiefer als die Anweisung (Indent) bzw. ausgerichtet wie in
+///   einer offenen Klammer, sonst unter dem ersten Wert hinter := (Align).
+/// Die Spalten folgen der vorhandenen Einrückung: Weicht die Datei vom Stil ab,
+/// verschiebt die nächste Codezeile darüber das Ergebnis um ihren Abstand.
+/// In Kommentaren und mehrzeiligen Strings tut AfterEnter nichts (dort setzt
+/// das Plugin Kommentare fort, #696).</remarks>
+unit Editing.SmartIndent;
 
 interface
 
@@ -102,6 +104,8 @@ type
     /// </summary>
     class function ColumnAt(const AText: string; ALine, AIndentSize: Integer; out AColumn: Integer): Boolean;
       overload; static;
+    /// <summary>Wie ColumnAt ohne AWhole; AWhole rechnet über die ganze Datei statt nur über den Ausschnitt ab
+    /// WindowStart.</summary>
     class function ColumnAt(const AText: string; ALine, AIndentSize: Integer; out AColumn: Integer;
       AWhole: Boolean): Boolean; overload; static;
     /// <summary>Erste Zeile des Ausschnitts für ALine: der letzte Kopf in Spalte 0 darüber (Routine, class,

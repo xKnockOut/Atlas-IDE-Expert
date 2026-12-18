@@ -1,51 +1,52 @@
-﻿unit Editing.MethodOrder;
-
-// Methodenrümpfe in Deklarationsreihenfolge (#660).
-//
-// Arrange ordnet alle Rümpfe der Unit: nach ihrem Typ (Reihenfolge der Typen
-// in der Datei) und dort nach der Deklarationsreihenfolge, alternativ
-// alphabetisch. Die Rümpfe tauschen nur untereinander die Plätze; freie
-// Routinen, Rümpfe ohne Deklaration, {$REGION}-Klammern und alles zwischen
-// den Rümpfen bleibt stehen. Kommentare direkt über einem Rumpf (ohne
-// Leerzeile) wandern mit.
-//
-// Nicht verschoben ("bleibt") wird ein Rumpf,
-//   - der in einer Region oder einem {$IF…}-Zweig liegt oder dessen Bereich
-//     eine solche Klammer nur zur Hälfte enthält,
-//   - der eine Zeile mit anderem Code teilt.
-//
-// Ein Rumpf wandert außerdem nie über eine Deklaration des implementation-Teils
-// (Typ, Konstante, Variable, freie Routine), deren Namen er nennt: Die Unit
-// übersetzt sonst nicht mehr. Er rückt dann nur so weit vor, wie es geht.
-//
-// PlaceNew setzt nur neue Rümpfe an ihre Stelle: hinter den Rumpf der
-// zuletzt davor deklarierten Methode desselben Typs, sonst vor den der
-// nächsten, sonst hinter den letzten Rumpf eines früheren bzw. vor den ersten
-// eines späteren Typs. Neu ist ein Rumpf, dessen Kopfzeile im Text vorher
-// (ABefore) nicht vorkam und der keinen dort schon vorhandenen Routinenkopf
-// umschließt; so zählt ein halb getippter Rumpf, der den nächsten
-// verschluckt, nicht als neu.
-//
-// Beide liefern eine Textänderung über den betroffenen Zeilenbereich und je
-// Rumpf die Verschiebung in Rümpfen (negativ = nach oben).
-//
-// Grouped (#1836) ordnet je Typ: Lebenszyklus (class constructor, class
-// destructor, constructor, destructor, AfterConstruction, BeforeDestruction),
-// Getter und Setter als Paar in Reihenfolge der Properties, überschriebene,
-// übrige; LifecycleFirst zieht den Lebenszyklus auch bei Declaration und
-// Alphabetical vor. Der Kommentar über dem Abschnitt eines Typs ({ TKunde },
-// Trennlinie, {$REGION 'TKunde'} … {$ENDREGION}, #1835) gehört zum Typ und
-// steht danach vor seinem ersten Rumpf; eine solche Region hält ihre Rümpfe
-// nicht fest. PlaceNew legt für einen Typ, dessen Rümpfe alle neu sind, den
-// Kommentar in der eingestellten Form an bzw. bringt den der IDE in diese.
-//
-// Mit BlankLines (#1839) steht an den Grenzen der verschobenen Rümpfe und
-// eingesetzten Kommentare genau eine Leerzeile (TBodySpacing).
-//
-// Review (Regel method-order, #1840) prüft je Typ, ob seine verschiebbaren
-// Rümpfe untereinander in der Ordnung stehen und ob über ihnen ein
-// Typkommentar steht, und liefert die Änderungen, die nur diesen Typ ordnen
-// bzw. nur seinen Kommentar einfügen.
+﻿/// <summary>Methodenrümpfe in Deklarationsreihenfolge: alle Rümpfe ordnen oder neue an ihre Stelle setzen.</summary>
+/// <remarks>
+/// Methodenrümpfe in Deklarationsreihenfolge (#660).
+///
+/// Arrange ordnet alle Rümpfe der Unit: nach ihrem Typ (Reihenfolge der Typen
+/// in der Datei) und dort nach der Deklarationsreihenfolge, alternativ
+/// alphabetisch. Die Rümpfe tauschen nur untereinander die Plätze; freie
+/// Routinen, Rümpfe ohne Deklaration, {$REGION}-Klammern und alles zwischen
+/// den Rümpfen bleibt stehen. Kommentare direkt über einem Rumpf (ohne
+/// Leerzeile) wandern mit.
+///
+/// Nicht verschoben ("bleibt") wird ein Rumpf,
+///   - der in einer Region oder einem {$IF…}-Zweig liegt oder dessen Bereich
+///     eine solche Klammer nur zur Hälfte enthält,
+///   - der eine Zeile mit anderem Code teilt.
+///
+/// Ein Rumpf wandert außerdem nie über eine Deklaration des implementation-Teils
+/// (Typ, Konstante, Variable, freie Routine), deren Namen er nennt: Die Unit
+/// übersetzt sonst nicht mehr. Er rückt dann nur so weit vor, wie es geht.
+///
+/// PlaceNew setzt nur neue Rümpfe an ihre Stelle: hinter den Rumpf der
+/// zuletzt davor deklarierten Methode desselben Typs, sonst vor den der
+/// nächsten, sonst hinter den letzten Rumpf eines früheren bzw. vor den ersten
+/// eines späteren Typs. Neu ist ein Rumpf, dessen Kopfzeile im Text vorher
+/// (ABefore) nicht vorkam und der keinen dort schon vorhandenen Routinenkopf
+/// umschließt; so zählt ein halb getippter Rumpf, der den nächsten
+/// verschluckt, nicht als neu.
+///
+/// Beide liefern eine Textänderung über den betroffenen Zeilenbereich und je
+/// Rumpf die Verschiebung in Rümpfen (negativ = nach oben).
+///
+/// Grouped (#1836) ordnet je Typ: Lebenszyklus (class constructor, class
+/// destructor, constructor, destructor, AfterConstruction, BeforeDestruction),
+/// Getter und Setter als Paar in Reihenfolge der Properties, überschriebene,
+/// übrige; LifecycleFirst zieht den Lebenszyklus auch bei Declaration und
+/// Alphabetical vor. Der Kommentar über dem Abschnitt eines Typs ({ TKunde },
+/// Trennlinie, {$REGION 'TKunde'} … {$ENDREGION}, #1835) gehört zum Typ und
+/// steht danach vor seinem ersten Rumpf; eine solche Region hält ihre Rümpfe
+/// nicht fest. PlaceNew legt für einen Typ, dessen Rümpfe alle neu sind, den
+/// Kommentar in der eingestellten Form an bzw. bringt den der IDE in diese.
+///
+/// Mit BlankLines (#1839) steht an den Grenzen der verschobenen Rümpfe und
+/// eingesetzten Kommentare genau eine Leerzeile (TBodySpacing).
+///
+/// Review (Regel method-order, #1840) prüft je Typ, ob seine verschiebbaren
+/// Rümpfe untereinander in der Ordnung stehen und ob über ihnen ein
+/// Typkommentar steht, und liefert die Änderungen, die nur diesen Typ ordnen
+/// bzw. nur seinen Kommentar einfügen.</remarks>
+unit Editing.MethodOrder;
 
 interface
 
@@ -67,12 +68,14 @@ type
     /// <summary>Ordnet alle Rümpfe der Unit; ohne Edits, wenn alles passt oder APlacement Off ist.</summary>
     class function Arrange(ATree: TSyntaxTree; const AText: string;
       APlacement: TMethodPlacement): TMethodOrderResult; overload; static;
+    /// <summary>Wie Arrange mit Optionen, nur mit der Platzierung APlacement und sonst den Vorgaben.</summary>
     class function Arrange(ATree: TSyntaxTree; const AText: string;
       const AOptions: TMethodOrderOptions): TMethodOrderResult; overload; static;
     /// <summary>Setzt die gegenüber ABefore neuen Rümpfe an ihre Stelle; ohne Edits, wenn keiner neu ist oder
     /// alle schon passen.</summary>
     class function PlaceNew(ATree: TSyntaxTree; const AText, ABefore: string;
       APlacement: TMethodPlacement): TMethodOrderResult; overload; static;
+    /// <summary>Wie PlaceNew mit Optionen, nur mit der Platzierung APlacement und sonst den Vorgaben.</summary>
     class function PlaceNew(ATree: TSyntaxTree; const AText, ABefore: string;
       const AOptions: TMethodOrderOptions): TMethodOrderResult; overload; static;
     /// <summary>Je Typ mit Rümpfen (in der Reihenfolge des ersten Rumpfs), ob seine Rümpfe in der Ordnung

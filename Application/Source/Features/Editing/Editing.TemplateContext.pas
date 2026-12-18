@@ -1,9 +1,10 @@
-﻿unit Editing.TemplateContext;
-
-// Ort der Schreibmarke für die Code-Vorlagen der IDE (#2656): Unit, Klasse und Methode laut Syntaxbaum und in einer
-// DUnitX-Testunit die Klasse unter Test. Im Rumpf einer Methode zählt die äußerste Routine (lokale Prozeduren
-// gehören zu ihr), sonst die innerste Typdeklaration und die Routine, auf deren Kopf die Marke steht. Die Klasse
-// unter Test leitet sich aus dem Namen der Testklasse ab: TKundeTests und TKundeTest prüfen TKunde.
+﻿/// <summary>Ort der Schreibmarke für die Code-Vorlagen der IDE: Unit, Klasse, Methode und Klasse unter Test.</summary>
+/// <remarks>
+/// Ort der Schreibmarke für die Code-Vorlagen der IDE (#2656): Unit, Klasse und Methode laut Syntaxbaum und in einer
+/// DUnitX-Testunit die Klasse unter Test. Im Rumpf einer Methode zählt die äußerste Routine (lokale Prozeduren
+/// gehören zu ihr), sonst die innerste Typdeklaration und die Routine, auf deren Kopf die Marke steht. Die Klasse
+/// unter Test leitet sich aus dem Namen der Testklasse ab: TKundeTests und TKundeTest prüfen TKunde.</remarks>
+unit Editing.TemplateContext;
 
 interface
 

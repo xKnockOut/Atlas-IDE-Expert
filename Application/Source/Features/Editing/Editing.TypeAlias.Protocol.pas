@@ -1,21 +1,22 @@
-﻿unit Editing.TypeAlias.Protocol;
-
-// Typ-Alias einführen und auflösen über das Protokoll (#681):
-//   - Code-Aktionen auf einem Typausdruck, nur mit refactoring.typeAlias:
-//     „Typ-Alias einführen (Ausdruck)“ mit der Reichweite aus
-//     refactoring.typeAliasScope, für den äußeren Ausdruck dazu die beiden
-//     anderen Reichweiten. Jede trägt den Client-Befehl atlas.typeAlias mit
-//     [uri, position, vorgeschlagener Name, Reichweite]; das Plugin fragt den
-//     Namen ab. Mit offenen generischen Parametern ist die Aktion
-//     abgeschaltet und nennt den Grund.
-//   - Auf dem Namen eines Alias X = Y: „Alias auflösen (X)“ mit dem
-//     Client-Befehl atlas.inlineTypeAlias [uri, position].
-//   - Befehle atlas.server.typeAlias [uri, position, name, reichweite] und
-//     atlas.server.inlineTypeAlias [uri, position]: {"edit": WorkspaceEdit,
-//     "warnings": [...], "places": n, "files": n, "preview": Text}; geht es
-//     nicht, ein Fehler mit Grund.
-// Gleichheit über die Namensauflösung: TList<TKunde> und
-// System.Generics.Collections.TList<Kunden.TKunde> sind derselbe Ausdruck.
+﻿/// <summary>Typ-Alias einführen und auflösen über das Protokoll.</summary>
+/// <remarks>
+/// Typ-Alias einführen und auflösen über das Protokoll (#681):
+///   - Code-Aktionen auf einem Typausdruck, nur mit refactoring.typeAlias:
+///     „Typ-Alias einführen (Ausdruck)“ mit der Reichweite aus
+///     refactoring.typeAliasScope, für den äußeren Ausdruck dazu die beiden
+///     anderen Reichweiten. Jede trägt den Client-Befehl atlas.typeAlias mit
+///     [uri, position, vorgeschlagener Name, Reichweite]; das Plugin fragt den
+///     Namen ab. Mit offenen generischen Parametern ist die Aktion
+///     abgeschaltet und nennt den Grund.
+///   - Auf dem Namen eines Alias X = Y: „Alias auflösen (X)“ mit dem
+///     Client-Befehl atlas.inlineTypeAlias [uri, position].
+///   - Befehle atlas.server.typeAlias [uri, position, name, reichweite] und
+///     atlas.server.inlineTypeAlias [uri, position]: {"edit": WorkspaceEdit,
+///     "warnings": [...], "places": n, "files": n, "preview": Text}; geht es
+///     nicht, ein Fehler mit Grund.
+/// Gleichheit über die Namensauflösung: TList&lt;TKunde&gt; und
+/// System.Generics.Collections.TList&lt;Kunden.TKunde&gt; sind derselbe Ausdruck.</remarks>
+unit Editing.TypeAlias.Protocol;
 
 interface
 

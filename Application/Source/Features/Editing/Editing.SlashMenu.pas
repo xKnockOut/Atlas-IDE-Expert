@@ -1,21 +1,23 @@
-﻿unit Editing.SlashMenu;
-
-// Erzeugen-Menü (#719) auf Grundlage der Schnellbefehle (#293, Teil
-// „erlaubte Orte“ und „Argument-Vervollständigung“): Der Katalog nennt je
-// Befehl, der etwas erzeugt oder Anweisungen umschließt, die erlaubten Orte
-// (Ortsregel), die Gruppe, die Art des Arguments und ob es eine Auswahl
-// möglicher Argumente gibt. Befehle ohne Eintrag (Pflege, Projekt, Umbauten
-// wie /format) erscheinen nicht im Menü; über "/" bleiben sie erreichbar.
-//
-// Ausgeführt wird über eine gedachte Befehlszeile, ohne dass etwas im Editor
-// getippt wird: Sie kommt vor die Cursorzeile, wenn diese leer ist, sonst
-// dahinter, und mit Markierung vor deren erste Zeile; dann begrenzt
-// TSlashContext.WrapUntil das Umschließen auf die Markierung. Der Befehl
-// läuft auf diesem Text wie nach Enter, seine Änderungen werden auf den
-// ursprünglichen Text umgerechnet (dort gibt es die gedachte Zeile nicht).
-// Die Orte an der Cursorstelle bestimmt dieselbe gedachte Zeile: Routine
-// (begin … end), Klasse (Deklaration oder Methode), Record, Interface,
-// interface- bzw. implementation-Abschnitt einer Unit und Programmdatei.
+﻿/// <summary>Erzeugen-Menü auf Grundlage der Schnellbefehle: Katalog der erzeugenden Befehle mit ihren erlaubten
+/// Orten.</summary>
+/// <remarks>
+/// Erzeugen-Menü (#719) auf Grundlage der Schnellbefehle (#293, Teil
+/// „erlaubte Orte“ und „Argument-Vervollständigung“): Der Katalog nennt je
+/// Befehl, der etwas erzeugt oder Anweisungen umschließt, die erlaubten Orte
+/// (Ortsregel), die Gruppe, die Art des Arguments und ob es eine Auswahl
+/// möglicher Argumente gibt. Befehle ohne Eintrag (Pflege, Projekt, Umbauten
+/// wie /format) erscheinen nicht im Menü; über "/" bleiben sie erreichbar.
+///
+/// Ausgeführt wird über eine gedachte Befehlszeile, ohne dass etwas im Editor
+/// getippt wird: Sie kommt vor die Cursorzeile, wenn diese leer ist, sonst
+/// dahinter, und mit Markierung vor deren erste Zeile; dann begrenzt
+/// TSlashContext.WrapUntil das Umschließen auf die Markierung. Der Befehl
+/// läuft auf diesem Text wie nach Enter, seine Änderungen werden auf den
+/// ursprünglichen Text umgerechnet (dort gibt es die gedachte Zeile nicht).
+/// Die Orte an der Cursorstelle bestimmt dieselbe gedachte Zeile: Routine
+/// (begin … end), Klasse (Deklaration oder Methode), Record, Interface,
+/// interface- bzw. implementation-Abschnitt einer Unit und Programmdatei.</remarks>
+unit Editing.SlashMenu;
 
 interface
 
@@ -55,7 +57,9 @@ type
     Line: Integer;
     Character: Integer;
     EndLine: Integer;
+    /// <summary>Stelle ALine/ACharacter; AEndLine ist die letzte Zeile der Markierung, -1 ohne.</summary>
     class function Create(ALine, ACharacter, AEndLine: Integer): TSlashSpot; static;
+    /// <summary>True, wenn eine Markierung vorliegt (EndLine nicht vor Line).</summary>
     function HasSelection: Boolean;
   end;
 
@@ -64,6 +68,7 @@ type
     Name: string;
     Arguments: string;
     Environment: TSlashEnvironment;
+    /// <summary>Aufruf des Befehls AName mit den Argumenten AArguments in der Umgebung AEnvironment.</summary>
     class function Create(const AName, AArguments: string;
       const AEnvironment: TSlashEnvironment): TSlashMenuCall; static;
   end;
@@ -75,9 +80,11 @@ type
   public
     /// <summary>Alle Befehle des Menüs in Menüreihenfolge.</summary>
     class function Catalog: TArray<TSlashMenuEntry>; static;
+    /// <summary>Eintrag des Katalogs zum Namen AName (ohne Groß-/Kleinschreibung); False bei unbekanntem.</summary>
     class function Find(const AName: string; out AEntry: TSlashMenuEntry): Boolean; static;
     /// <summary>Name im Protokoll: routine, class, record, interfaceType, interface, implementation, program.</summary>
     class function PlaceName(APlace: TSlashPlace): string; static;
+    /// <summary>Protokollnamen der Orte in APlaces in der Reihenfolge der Aufzählung.</summary>
     class function PlaceNames(APlaces: TSlashPlaces): TArray<string>; static;
     /// <summary>generate bzw. surround.</summary>
     class function GroupName(AGroup: TSlashGroup): string; static;

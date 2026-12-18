@@ -1,13 +1,15 @@
-﻿unit Editing.TestDrafts;
-
-// Entwurf eines Testfalls für eine Methode oder Routine (#1226): Werte
-// vorbereiten, die Methode aufrufen, Platzhalter-Prüfungen passend zum Typ.
-// Ein Entwurf endet mit Assert.Fail, damit er nicht unbemerkt grün läuft.
-// Mit Werten aus dem Debugger (#1873) entsteht daraus ein nachgestellter Fall:
-// Literale statt Platzhalter, optional Assert.WillRaise statt Ergebnisprüfung.
-// Dazu das Eintragen in eine vorhandene Testunit: Deklaration vor dem "end"
-// der Testklasse, Rumpf vor initialization bzw. "end.", getestete Unit im uses.
-// Reine Textfunktionen; Index, Dateien und Testunit liefert der Aufrufer.
+﻿/// <summary>Entwurf eines Testfalls für eine Methode oder Routine: Werte vorbereiten, aufrufen, Platzhalter-Prüfungen
+/// passend zum Typ.</summary>
+/// <remarks>
+/// Entwurf eines Testfalls für eine Methode oder Routine (#1226): Werte
+/// vorbereiten, die Methode aufrufen, Platzhalter-Prüfungen passend zum Typ.
+/// Ein Entwurf endet mit Assert.Fail, damit er nicht unbemerkt grün läuft.
+/// Mit Werten aus dem Debugger (#1873) entsteht daraus ein nachgestellter Fall:
+/// Literale statt Platzhalter, optional Assert.WillRaise statt Ergebnisprüfung.
+/// Dazu das Eintragen in eine vorhandene Testunit: Deklaration vor dem "end"
+/// der Testklasse, Rumpf vor initialization bzw. "end.", getestete Unit im uses.
+/// Reine Textfunktionen; Index, Dateien und Testunit liefert der Aufrufer.</remarks>
+unit Editing.TestDrafts;
 
 interface
 
@@ -37,6 +39,7 @@ type
     /// <summary>Bei ClassType: Konstruktoraufruf mit Platzhaltern (TKunde.Create(0)); '' ohne öffentlichen
     /// Konstruktor (nil mit Hinweis).</summary>
     CreateText: string;
+    /// <summary>Wert AValue für AName vom Typ ATypeName mit dem Modifizierer AModifier.</summary>
     class function Create(const AName, ATypeName, AModifier, AValue: string): TTestDraftValue; static;
   end;
 

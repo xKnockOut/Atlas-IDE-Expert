@@ -1,14 +1,15 @@
-﻿unit Editing.RaiseVisibility.Protocol;
-
-// „Sichtbarkeit anheben“ und „Eigenschaft anlegen“ über das Protokoll (#2108):
-//   - Code-Aktionen „Sichtbarkeit von X auf protected/public anheben“ auf der
-//     Deklaration eines Mitglieds (refactoring.raiseVisibility).
-//   - Befehl atlas.server.memberActions [uri, position, name]: die Aktionen
-//     für ein Mitglied, das die Vervollständigung als nicht sichtbar meldet,
-//     als Code-Aktionen mit WorkspaceEdit für die Datei der Deklaration; zuerst
-//     „Eigenschaft anlegen“ (nur bei Feldern), dann „Sichtbarkeit anheben“. Die
-//     Datei muss nicht im Editor geöffnet sein.
-// Die Änderungen selbst liefert Editing.RaiseVisibility.
+﻿/// <summary>„Sichtbarkeit anheben“ und „Eigenschaft anlegen“ über das Protokoll.</summary>
+/// <remarks>
+/// „Sichtbarkeit anheben“ und „Eigenschaft anlegen“ über das Protokoll (#2108):
+///   - Code-Aktionen „Sichtbarkeit von X auf protected/public anheben“ auf der
+///     Deklaration eines Mitglieds (refactoring.raiseVisibility).
+///   - Befehl atlas.server.memberActions [uri, position, name]: die Aktionen
+///     für ein Mitglied, das die Vervollständigung als nicht sichtbar meldet,
+///     als Code-Aktionen mit WorkspaceEdit für die Datei der Deklaration; zuerst
+///     „Eigenschaft anlegen“ (nur bei Feldern), dann „Sichtbarkeit anheben“. Die
+///     Datei muss nicht im Editor geöffnet sein.
+/// Die Änderungen selbst liefert Editing.RaiseVisibility.</remarks>
+unit Editing.RaiseVisibility.Protocol;
 
 interface
 

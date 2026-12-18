@@ -1,15 +1,16 @@
-﻿unit Editing.TestFromDebug.Protocol;
-
-// Befehl atlas.server.testFromDebugStop [uri, zeile, anfrage] (#1873): Test
-// aus dem Debug-Halt. Das Plugin fragt zweimal:
-//   - mode "describe": Was gibt es an der Zeile (Methode, Parameter, Felder
-//     der Klasse, Ergebnistyp, Testunit)? Mit Werten aus dem Debugger kommen
-//     dazu je Wert das Literal (bzw. todo) und ein vorgeschlagener Testname.
-//   - mode "create": WorkspaceEdit, das den Test in die Testunit einträgt bzw.
-//     sie damit anlegt (wie „Testfall anlegen“, #1226), Datei und Name.
-// Anfrage: parameters/fields als Objekte {name, text}, kind ("works" oder
-// "raises"), expected, exceptionClass, testName, maxArray, stoppedAt.
-// Kern: Editing.TestFromDebug; Ort und Edit: TTestUnitsProtocol.
+﻿/// <summary>Befehl atlas.server.testFromDebugStop: Test aus dem Debug-Halt.</summary>
+/// <remarks>
+/// Befehl atlas.server.testFromDebugStop [uri, zeile, anfrage] (#1873): Test
+/// aus dem Debug-Halt. Das Plugin fragt zweimal:
+///   - mode "describe": Was gibt es an der Zeile (Methode, Parameter, Felder
+///     der Klasse, Ergebnistyp, Testunit)? Mit Werten aus dem Debugger kommen
+///     dazu je Wert das Literal (bzw. todo) und ein vorgeschlagener Testname.
+///   - mode "create": WorkspaceEdit, das den Test in die Testunit einträgt bzw.
+///     sie damit anlegt (wie „Testfall anlegen“, #1226), Datei und Name.
+/// Anfrage: parameters/fields als Objekte {name, text}, kind ("works" oder
+/// "raises"), expected, exceptionClass, testName, maxArray, stoppedAt.
+/// Kern: Editing.TestFromDebug; Ort und Edit: TTestUnitsProtocol.</remarks>
+unit Editing.TestFromDebug.Protocol;
 
 interface
 

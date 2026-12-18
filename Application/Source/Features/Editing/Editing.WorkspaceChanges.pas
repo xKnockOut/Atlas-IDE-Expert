@@ -1,15 +1,17 @@
-﻿unit Editing.WorkspaceChanges;
-
-// Gemeinsamer Baustein der Umbauten, die mehrere Dateien ändern und neue Units
-// anlegen („Klasse verschieben“ #103, „Interface herauslösen“ #664,
-// „Basisklasse herauslösen“ #713, „Mitglied verschieben“ #675):
-//   - sammelt Änderungen je Datei (Änderungen derselben Datei werden
-//     zusammengefasst) und neue Dateien samt Inhalt,
-//   - trägt eine neue Unit ins Projekt ein (uses bzw. contains der .dpr/.dpk
-//     mit relativem Pfad, DCCReference der .dproj) und meldet, wenn das nicht
-//     geht,
-//   - erzeugt das WorkspaceEdit mit documentChanges (erst die neuen Dateien)
-//     und optional einer Änderungsanmerkung für die Vorschau.
+﻿/// <summary>Gemeinsamer Baustein der Umbauten, die mehrere Dateien ändern und neue Units anlegen: sammelt die
+/// Änderungen als WorkspaceEdit.</summary>
+/// <remarks>
+/// Gemeinsamer Baustein der Umbauten, die mehrere Dateien ändern und neue Units
+/// anlegen („Klasse verschieben“ #103, „Interface herauslösen“ #664,
+/// „Basisklasse herauslösen“ #713, „Mitglied verschieben“ #675):
+///   - sammelt Änderungen je Datei (Änderungen derselben Datei werden
+///     zusammengefasst) und neue Dateien samt Inhalt,
+///   - trägt eine neue Unit ins Projekt ein (uses bzw. contains der .dpr/.dpk
+///     mit relativem Pfad, DCCReference der .dproj) und meldet, wenn das nicht
+///     geht,
+///   - erzeugt das WorkspaceEdit mit documentChanges (erst die neuen Dateien)
+///     und optional einer Änderungsanmerkung für die Vorschau.</remarks>
+unit Editing.WorkspaceChanges;
 
 interface
 
@@ -44,6 +46,7 @@ type
     procedure CreateFile(const AFileName, AText: string);
     /// <summary>AFileName löschen (#716); fehlt sie, bleibt es ohne Fehler (ignoreIfNotExists).</summary>
     procedure DeleteFile(const AFileName: string);
+    /// <summary>Hängt den Hinweis AWarning an.</summary>
     procedure Warn(const AWarning: string);
     /// <summary>Die neue Unit ANewFile (Name AUnitName) ins Projekt eintragen; ohne Projekt nur ein Hinweis.
     /// </summary>
@@ -53,16 +56,22 @@ type
     function EditsOf(const AFileName: string): TArray<TTextEdit>;
     /// <summary>Anzahl der Änderungen und der Dateien (neue und gelöschte eingeschlossen).</summary>
     function EditCount: Integer;
+    /// <summary>Zahl der beteiligten Dateien: geänderte, neue und gelöschte.</summary>
     function FileCount: Integer;
     /// <summary>WorkspaceEdit; mit AAnnotationId tragen alle Änderungen diese Anmerkung (needsConfirmation) mit
     /// ALabel und ADescription. Der Aufrufer übernimmt das Objekt.</summary>
     function ToJson(const AAnnotationId, ALabel, ADescription: string): TJSONObject; overload;
+    /// <summary>WorkspaceEdit ohne Anmerkung; der Aufrufer übernimmt das Objekt.</summary>
     function ToJson: TJSONObject; overload;
     /// <summary>Hinweise als JSON-Array. Der Aufrufer übernimmt das Objekt.</summary>
     function WarningsJson: TJSONArray;
+    /// <summary>Änderungen an bestehenden Dateien.</summary>
     property Files: TArray<TWorkspaceFileEdits> read FFiles;
+    /// <summary>Neue Dateien samt Inhalt.</summary>
     property Created: TArray<TWorkspaceNewFile> read FCreated;
+    /// <summary>Namen der zu löschenden Dateien (DeleteFile).</summary>
     property Deleted: TArray<string> read FDeleted;
+    /// <summary>Hinweise für den Benutzer.</summary>
     property Warnings: TArray<string> read FWarnings;
   end;
 

@@ -1,21 +1,22 @@
-﻿unit Editing.RaiseVisibility;
-
-// „Sichtbarkeit anheben“ und „Eigenschaft anlegen“ für ein Mitglied einer
-// Klasse (#2108):
-//   - Sichtbarkeit anheben: verschiebt die Deklaration samt Doku-Kommentar
-//     und Attributen in den Abschnitt protected bzw. public, legt ihn bei
-//     Bedarf an und entfernt einen Abschnitt, der dadurch leer wird. Die
-//     Implementierung bleibt unverändert. Angeboten für Felder,
-//     Klassenvariablen, Methoden und Properties unterhalb der Zielsichtbarkeit,
-//     nicht für published und nicht im ersten Abschnitt ohne Schlüsselwort
-//     (dort stehen die Felder eines Formulars, die der Designer verwaltet).
-//   - Eigenschaft anlegen: für ein nicht öffentliches Feld FName eine Property
-//     Name im Abschnitt public, nur lesend oder lesend und schreibend direkt
-//     auf das Feld. Nur, wenn der Name frei ist.
-// Beide Aktionen ändern nur die Klassendeklaration; der Client übernimmt sie
-// als einen Rückgängig-Schritt. Die Vervollständigung bietet sie für Mitglieder
-// an, die an der Cursorstelle nicht sichtbar sind; Sichtbarkeit anheben steht
-// auch als Code-Aktion auf der Deklaration.
+﻿/// <summary>„Sichtbarkeit anheben“ und „Eigenschaft anlegen“ für ein Mitglied einer Klasse.</summary>
+/// <remarks>
+/// „Sichtbarkeit anheben“ und „Eigenschaft anlegen“ für ein Mitglied einer
+/// Klasse (#2108):
+///   - Sichtbarkeit anheben: verschiebt die Deklaration samt Doku-Kommentar
+///     und Attributen in den Abschnitt protected bzw. public, legt ihn bei
+///     Bedarf an und entfernt einen Abschnitt, der dadurch leer wird. Die
+///     Implementierung bleibt unverändert. Angeboten für Felder,
+///     Klassenvariablen, Methoden und Properties unterhalb der Zielsichtbarkeit,
+///     nicht für published und nicht im ersten Abschnitt ohne Schlüsselwort
+///     (dort stehen die Felder eines Formulars, die der Designer verwaltet).
+///   - Eigenschaft anlegen: für ein nicht öffentliches Feld FName eine Property
+///     Name im Abschnitt public, nur lesend oder lesend und schreibend direkt
+///     auf das Feld. Nur, wenn der Name frei ist.
+/// Beide Aktionen ändern nur die Klassendeklaration; der Client übernimmt sie
+/// als einen Rückgängig-Schritt. Die Vervollständigung bietet sie für Mitglieder
+/// an, die an der Cursorstelle nicht sichtbar sind; Sichtbarkeit anheben steht
+/// auch als Code-Aktion auf der Deklaration.</remarks>
+unit Editing.RaiseVisibility;
 
 interface
 

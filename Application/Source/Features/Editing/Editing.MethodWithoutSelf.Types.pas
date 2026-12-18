@@ -1,8 +1,9 @@
-﻿unit Editing.MethodWithoutSelf.Types;
-
-// Gemeinsame Typen der Umwandlung „Methode ohne Self“ (#686): Ziel, Quellen, Anfrage und Ergebnis. Die Analyse
-// (Editing.MethodWithoutSelf.Analysis) und die Umwandlung (Editing.MethodWithoutSelf)
-// nutzen sie.
+﻿/// <summary>Gemeinsame Typen der Umwandlung „Methode ohne Self“: Ziel, Quellen, Anfrage und Ergebnis.</summary>
+/// <remarks>
+/// Gemeinsame Typen der Umwandlung „Methode ohne Self“ (#686): Ziel, Quellen, Anfrage und Ergebnis. Die Analyse
+/// (Editing.MethodWithoutSelf.Analysis) und die Umwandlung (Editing.MethodWithoutSelf)
+/// nutzen sie.</remarks>
+unit Editing.MethodWithoutSelf.Types;
 
 interface
 
@@ -35,7 +36,10 @@ type
     HelperReason: string;
     /// <summary>Typ des ersten Parameters, wenn der Helper geht.</summary>
     HelperType: string;
+    /// <summary>Mögliche Umwandlungen: class-Methode immer, freie Routine und Helper nur ohne Grund dagegen.</summary>
     function Conversions: TArray<TMethodConversion>;
+    /// <summary>Titel der Code-Aktion für AConversion in der Sprache der Oberfläche, mit dem Namen der Klasse bzw. des
+    /// Typs.</summary>
     function Title(AConversion: TMethodConversion): string;
   end;
 
@@ -50,6 +54,8 @@ type
     WithStatic: Boolean;
     Lookup: TMethodLookup;
     Style: TFormatStyle;
+    /// <summary>Anfrage für die Methode an APosition mit Umwandlung AConversion, Namensauflösung ALookup und Stil
+    /// AStyle; AWithStatic aus refactoring.methodKindStatic.</summary>
     class function Create(const APosition: TTextPosition; AConversion: TMethodConversion; AWithStatic: Boolean;
       const ALookup: TMethodLookup; const AStyle: TFormatStyle): TMethodRequest; static;
   end;

@@ -1,16 +1,17 @@
-﻿unit Editing.OutToResult.Protocol;
-
-// „out-Parameter zum Rückgabewert machen“ und zurück über das Protokoll (#2152):
-//   - Code-Aktion am Kopf einer Routine, nur mit refactoring.outToResult: „out-Parameter X zum Rückgabewert
-//     machen“ bzw. „Rückgabewert zum out-Parameter machen“; gesperrte Fälle mit Grund (disabled). Sie trägt den
-//     Client-Befehl atlas.outToResult mit [uri, position]; das Plugin holt das Ergebnis und zeigt die Vorschau.
-//   - Befehl atlas.server.outToResult [uri, position]: {"edit": WorkspaceEdit über alle Dateien mit
-//     Änderungsanmerkung, "warnings": [...], "places": n, "files": n, "calls": n, "preview": Text}; geht es
-//     nicht, ein Fehler mit Grund.
-// Köpfe, Überschreibungen, Interfaces und Aufrufe kommen aus TChangeSignatureProtocol.Family. Abbruch bei
-// gebundenen Ereignissen, Verwendung als Methodenzeiger oder Zugriffsmethode einer Property. Nach dem Umbau
-// werden Variablen, die nur für den Aufruf da waren (erste Verwendung ist das neue X := F(A)), nach
-// refactoring.inlineVar zu Inline-Variablen (TVarBlock.InlineAssignment).
+﻿/// <summary>„out-Parameter zum Rückgabewert machen“ und zurück über das Protokoll.</summary>
+/// <remarks>
+/// „out-Parameter zum Rückgabewert machen“ und zurück über das Protokoll (#2152):
+///   - Code-Aktion am Kopf einer Routine, nur mit refactoring.outToResult: „out-Parameter X zum Rückgabewert
+///     machen“ bzw. „Rückgabewert zum out-Parameter machen“; gesperrte Fälle mit Grund (disabled). Sie trägt den
+///     Client-Befehl atlas.outToResult mit [uri, position]; das Plugin holt das Ergebnis und zeigt die Vorschau.
+///   - Befehl atlas.server.outToResult [uri, position]: {"edit": WorkspaceEdit über alle Dateien mit
+///     Änderungsanmerkung, "warnings": [...], "places": n, "files": n, "calls": n, "preview": Text}; geht es
+///     nicht, ein Fehler mit Grund.
+/// Köpfe, Überschreibungen, Interfaces und Aufrufe kommen aus TChangeSignatureProtocol.Family. Abbruch bei
+/// gebundenen Ereignissen, Verwendung als Methodenzeiger oder Zugriffsmethode einer Property. Nach dem Umbau
+/// werden Variablen, die nur für den Aufruf da waren (erste Verwendung ist das neue X := F(A)), nach
+/// refactoring.inlineVar zu Inline-Variablen (TVarBlock.InlineAssignment).</remarks>
+unit Editing.OutToResult.Protocol;
 
 interface
 

@@ -1,17 +1,18 @@
-﻿unit Editing.TypeCommands;
-
-// Schnellbefehle, die Typen erzeugen oder umbauen (#298), im Rahmen aus #293:
-//   /enum TFarbe rot, gruen [names]  Aufzählung mit Präfix (/enum! ohne), mit names auch Namenstabelle
-//   /helper TTyp                     record helper bzw. class helper für TTyp; bei Aufzählungen mit
-//                                    Namenstabelle cNames, ToString und FromString (#875,
-//                                    slashCommands.enumHelper); bei Mengen Contains, ToText, Toggle
-//                                    und All (slashCommands.setHelper)
-//   /singleton                       class var FInstance, Instance und class destructor
-//   /encapsulate FName               Feld wird private, dazu Property Name mit Setter
-//   /assign                          Assign(Source: TPersistent) für alle Felder
-//   /json                            ToJson und FromJson mit System.JSON für einfache Felder
-//   /thread TWorker                  TThread-Nachfahre mit Execute-Schleife (#299)
-//   /exception EName [: EBasis]      Ausnahmeklasse (#304)
+﻿/// <summary>Schnellbefehle, die Typen erzeugen oder umbauen, wie /enum.</summary>
+/// <remarks>
+/// Schnellbefehle, die Typen erzeugen oder umbauen (#298), im Rahmen aus #293:
+///   /enum TFarbe rot, gruen [names]  Aufzählung mit Präfix (/enum! ohne), mit names auch Namenstabelle
+///   /helper TTyp                     record helper bzw. class helper für TTyp; bei Aufzählungen mit
+///                                    Namenstabelle cNames, ToString und FromString (#875,
+///                                    slashCommands.enumHelper); bei Mengen Contains, ToText, Toggle
+///                                    und All (slashCommands.setHelper)
+///   /singleton                       class var FInstance, Instance und class destructor
+///   /encapsulate FName               Feld wird private, dazu Property Name mit Setter
+///   /assign                          Assign(Source: TPersistent) für alle Felder
+///   /json                            ToJson und FromJson mit System.JSON für einfache Felder
+///   /thread TWorker                  TThread-Nachfahre mit Execute-Schleife (#299)
+///   /exception EName [: EBasis]      Ausnahmeklasse (#304)</remarks>
+unit Editing.TypeCommands;
 
 interface
 

@@ -1,13 +1,14 @@
-﻿unit Editing.WinApiCommands;
-
-// Schnellbefehle für Windows-API und DLLs (#321) im Rahmen aus #293:
-//   /external Name dll [delayed] [cdecl]  Importdeklaration; DLL-Name als Konstante,
-//                                         wenn die Unit schon mehrere Importe daraus hat
-//   /exports [Name]                       Routinen der library in die exports-Klausel
-//   /oscheck                              Win32Check(…) bzw. "if … = 0 then RaiseLastOSError"
-//   /olecheck                             OleCheck(…) um den COM-Aufruf darunter
-// Der Rückgabetyp kommt aus der Unit, dem Symbolindex bzw. einer Liste
-// bekannter API-Funktionen.
+﻿/// <summary>Schnellbefehle für Windows-API und DLLs wie /external.</summary>
+/// <remarks>
+/// Schnellbefehle für Windows-API und DLLs (#321) im Rahmen aus #293:
+///   /external Name dll [delayed] [cdecl]  Importdeklaration; DLL-Name als Konstante,
+///                                         wenn die Unit schon mehrere Importe daraus hat
+///   /exports [Name]                       Routinen der library in die exports-Klausel
+///   /oscheck                              Win32Check(…) bzw. "if … = 0 then RaiseLastOSError"
+///   /olecheck                             OleCheck(…) um den COM-Aufruf darunter
+/// Der Rückgabetyp kommt aus der Unit, dem Symbolindex bzw. einer Liste
+/// bekannter API-Funktionen.</remarks>
+unit Editing.WinApiCommands;
 
 interface
 

@@ -1,25 +1,26 @@
-﻿unit Editing.TypeAlias;
-
-// Typ-Alias einführen und auflösen (#681):
-//   - Targets: Typausdrücke an einer Stelle, für die ein Alias lohnt
-//     (generische Typen mit Argumenten, Arrays, Mengen, Methodenreferenzen
-//     und prozedurale Typen), der äußere zuerst; mit Namensvorschlag aus
-//     dem Zusammenhang (Feld FGroups mit TList<TKunde> -> TKundeGroups).
-//     Offene generische Parameter (TList<T> in TBox<T>) ergeben keinen
-//     Alias, Delphi kennt keine generischen Aliase; OpenParams nennt sie.
-//   - Introduce: schreibt "TName = Ausdruck;" in den type-Abschnitt vor der
-//     ersten Verwendung (bei Bedarf mit Vorwärtsdeklaration der eigenen
-//     Klasse), im Projekt immer in den interface-Teil, und ersetzt die
-//     Stelle, alle gleichen Ausdrücke der Unit oder des Projekts. Gleich
-//     heißt: gleiche aufgelöste Typen (TTypeAliasLookup.Key), nicht gleicher
-//     Text. Andere Units nur, wenn sie die Unit einbinden.
-//   - InlineAlias: ersetzt die Verwendungen eines Alias X = Y durch Y und
-//     entfernt ihn, wenn keine bleibt. Ohne Typnamen (Array, Menge,
-//     prozeduraler Typ) nur dort, wo Delphi einen Typausdruck annimmt
-//     (Feld, Variable, Konstante, Typdeklaration, Element eines Arrays);
-//     Parameter, Ergebnisse, Properties, Typargumente und Ausdrücke behalten
-//     den Alias. X = type Y ist ein eigener Typ und wird nicht aufgelöst.
-// Atlas schreibt immer die zuweisungsverträgliche Form X = Y.
+﻿/// <summary>Typ-Alias einführen und auflösen ohne Protokollbezug.</summary>
+/// <remarks>
+/// Typ-Alias einführen und auflösen (#681):
+///   - Targets: Typausdrücke an einer Stelle, für die ein Alias lohnt
+///     (generische Typen mit Argumenten, Arrays, Mengen, Methodenreferenzen
+///     und prozedurale Typen), der äußere zuerst; mit Namensvorschlag aus
+///     dem Zusammenhang (Feld FGroups mit TList&lt;TKunde&gt; -&gt; TKundeGroups).
+///     Offene generische Parameter (TList&lt;T&gt; in TBox&lt;T&gt;) ergeben keinen
+///     Alias, Delphi kennt keine generischen Aliase; OpenParams nennt sie.
+///   - Introduce: schreibt "TName = Ausdruck;" in den type-Abschnitt vor der
+///     ersten Verwendung (bei Bedarf mit Vorwärtsdeklaration der eigenen
+///     Klasse), im Projekt immer in den interface-Teil, und ersetzt die
+///     Stelle, alle gleichen Ausdrücke der Unit oder des Projekts. Gleich
+///     heißt: gleiche aufgelöste Typen (TTypeAliasLookup.Key), nicht gleicher
+///     Text. Andere Units nur, wenn sie die Unit einbinden.
+///   - InlineAlias: ersetzt die Verwendungen eines Alias X = Y durch Y und
+///     entfernt ihn, wenn keine bleibt. Ohne Typnamen (Array, Menge,
+///     prozeduraler Typ) nur dort, wo Delphi einen Typausdruck annimmt
+///     (Feld, Variable, Konstante, Typdeklaration, Element eines Arrays);
+///     Parameter, Ergebnisse, Properties, Typargumente und Ausdrücke behalten
+///     den Alias. X = type Y ist ein eigener Typ und wird nicht aufgelöst.
+/// Atlas schreibt immer die zuweisungsverträgliche Form X = Y.</remarks>
+unit Editing.TypeAlias;
 
 interface
 
@@ -44,10 +45,15 @@ type
 
   TTypeAlias = class
   public
+    /// <summary>Formatvorlage des Titels „Typ-Alias einführen (%s)“ in der Sprache der Oberfläche.</summary>
     class function IntroduceTitle: string; static;
+    /// <summary>Formatvorlage des Titels für „nur diese Stelle“ in der Sprache der Oberfläche.</summary>
     class function HereTitle: string; static;
+    /// <summary>Formatvorlage des Titels für „in der Unit“ in der Sprache der Oberfläche.</summary>
     class function UnitTitle: string; static;
+    /// <summary>Formatvorlage des Titels für „im Projekt“ in der Sprache der Oberfläche.</summary>
     class function ProjectTitle: string; static;
+    /// <summary>Formatvorlage des Titels „Alias auflösen (%s)“ in der Sprache der Oberfläche.</summary>
     class function InlineTitle: string; static;
     /// <summary>Grund bei offenen generischen Parametern (%s: die Parameter).</summary>
     class function OpenParamsReason: string; static;
@@ -69,6 +75,7 @@ type
       out AReason: string): Boolean; static;
     /// <summary>Name der Reichweite für Befehlsargumente und Einstellungen: here, unit, project.</summary>
     class function ScopeName(AScope: TTypeAliasScope): string; static;
+    /// <summary>Umfang zum Protokollnamen AName ('here', 'unit' oder 'project'); False bei unbekanntem.</summary>
     class function ScopeOf(const AName: string; out AScope: TTypeAliasScope): Boolean; static;
   end;
 

@@ -1,7 +1,9 @@
-﻿unit Editing.PropertyFromAccessors.Shared;
-
-// Property aus Getter und Setter (#682): gemeinsame Typen und Hilfen der Fassade und ihrer Teile .Reader,
-// .Writer und .Calls (#3901: aus Editing.PropertyFromAccessors gelöst, damit die Teile die Fassade nicht einbinden).
+﻿/// <summary>Property aus Getter und Setter: gemeinsame Typen und Hilfen der Fassade und ihrer Teile.</summary>
+/// <remarks>
+/// Property aus Getter und Setter (#682): gemeinsame Typen und Hilfen der Fassade und ihrer Teile .Reader,
+/// .Writer und .Calls (#3901: aus Editing.PropertyFromAccessors gelöst, damit die Teile die Fassade nicht einbinden).
+/// </remarks>
+unit Editing.PropertyFromAccessors.Shared;
 
 interface
 
@@ -30,6 +32,8 @@ type
     Prefixes: TArray<string>;
     Section: TPropertySectionChoice;
     Hiding: TAccessorHiding;
+    /// <summary>Vorgaben: Präfixe Get, Set, Is und Has, Abschnitt wie die Zugriffsmethode, Zugriffsmethoden nicht
+    /// verbergen.</summary>
     class function Default: TPropertyFromAccessorsOptions; static;
     /// <summary>Aus den Werten der Einstellungen (accessor/public/published, off/private/protected); unbekannte
     /// Werte wie Default.</summary>
@@ -47,6 +51,7 @@ type
     Section: TMemberSection;
     /// <summary>virtual, dynamic, override, abstract, reintroduce oder message: bleibt in ihrem Abschnitt.</summary>
     Virtual_: Boolean;
+    /// <summary>True, wenn es die Zugriffsmethode gibt (Zeile des Namens nicht negativ).</summary>
     function Exists: Boolean;
   end;
 
@@ -63,6 +68,7 @@ type
     Setter: TAccessorMethod;
     /// <summary>Feld für "read", wenn der Getter es nur liefert; sonst ''.</summary>
     ReadField: string;
+    /// <summary>True für eine indizierte Property (mit Indexparametern).</summary>
     function IsIndexed: Boolean;
     /// <summary>"property Caption: string read GetCaption write SetCaption;"</summary>
     function Declaration: string;

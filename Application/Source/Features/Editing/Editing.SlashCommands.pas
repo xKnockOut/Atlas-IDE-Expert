@@ -1,29 +1,31 @@
-﻿unit Editing.SlashCommands;
-
-// Befehlsrahmen für Schnellbefehle mit "/" (#293), ohne Protokollbezug.
-//
-// Eine Zeile, die nach der Einrückung mit "/name" beginnt, ist ein
-// Schnellbefehl. Nach Enter fragt der Enter-Handler das Register: Der Befehl
-// liefert genau eine Liste von Änderungen (ein Rückgängig-Schritt), die
-// Befehlszeile verschwindet. Unbekannte, abgeschaltete oder am falschen Ort
-// stehende Befehle bleiben stehen und bekommen eine Hinweis-Diagnose; es wird
-// nie stillschweigend etwas gelöscht. Zeilen in Kommentaren, Strings und
-// asm-Blöcken sind keine Befehle.
-//
-// Eingetragen sind /uses (#254) und die Befehle der *Commands-Units. Die
-// gemeinsamen Typen (TSlashContext, TSlashCommand, ISlashHost …) stehen in
-// Editing.Contract; die Befehls-Units binden nur diese ein und
-// melden ihre Befehle über TSlashRegister. Nur dieses Register bindet alle
-// Befehls-Units ein, so entsteht kein Unit-Zyklus (#1450).
-//
-// Die Befehle rücken mit zwei Leerzeichen je Ebene ein; Reindent setzt die
-// zusätzliche Einrückung danach in den Formatstil der Datei um (#43: Breite
-// bzw. Tabulatoren aus Editor, .editorconfig und "format").
-//
-// Run führt eine Befehlszeile auch ohne Enter aus (Erzeugen-Menü, #719) und
-// nennt den Grund, wenn sie nicht passt; WrapUntil begrenzt dabei das
-// Umschließen auf eine Markierung. Erlaubte Orte, Gruppen und
-// Argumentauswahl je Befehl stehen in Editing.SlashMenu.
+﻿/// <summary>Befehlsrahmen für Schnellbefehle mit „/“ ohne Protokollbezug: Register, Erkennung der Befehlszeile und
+/// Ausführung.</summary>
+/// <remarks>
+/// Befehlsrahmen für Schnellbefehle mit "/" (#293), ohne Protokollbezug.
+///
+/// Eine Zeile, die nach der Einrückung mit "/name" beginnt, ist ein
+/// Schnellbefehl. Nach Enter fragt der Enter-Handler das Register: Der Befehl
+/// liefert genau eine Liste von Änderungen (ein Rückgängig-Schritt), die
+/// Befehlszeile verschwindet. Unbekannte, abgeschaltete oder am falschen Ort
+/// stehende Befehle bleiben stehen und bekommen eine Hinweis-Diagnose; es wird
+/// nie stillschweigend etwas gelöscht. Zeilen in Kommentaren, Strings und
+/// asm-Blöcken sind keine Befehle.
+///
+/// Eingetragen sind /uses (#254) und die Befehle der *Commands-Units. Die
+/// gemeinsamen Typen (TSlashContext, TSlashCommand, ISlashHost …) stehen in
+/// Editing.Contract; die Befehls-Units binden nur diese ein und
+/// melden ihre Befehle über TSlashRegister. Nur dieses Register bindet alle
+/// Befehls-Units ein, so entsteht kein Unit-Zyklus (#1450).
+///
+/// Die Befehle rücken mit zwei Leerzeichen je Ebene ein; Reindent setzt die
+/// zusätzliche Einrückung danach in den Formatstil der Datei um (#43: Breite
+/// bzw. Tabulatoren aus Editor, .editorconfig und "format").
+///
+/// Run führt eine Befehlszeile auch ohne Enter aus (Erzeugen-Menü, #719) und
+/// nennt den Grund, wenn sie nicht passt; WrapUntil begrenzt dabei das
+/// Umschließen auf eine Markierung. Erlaubte Orte, Gruppen und
+/// Argumentauswahl je Befehl stehen in Editing.SlashMenu.</remarks>
+unit Editing.SlashCommands;
 
 interface
 
@@ -63,12 +65,16 @@ type
     /// <summary>Je Sprache ein Register, weil die Beschreibungen beim Eintragen übersetzt werden.</summary>
     class var FShared: array[TTextLanguage] of TSlashCommandRegistry;
   public
+    /// <summary>Leeres Register; Zugriffe laufen unter einer eigenen Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Gibt die geteilten Register aller Sprachen frei.</summary>
     class destructor DestroyShared;
     /// <summary>Register mit den eingebauten Befehlen.</summary>
     class function Shared: TSlashCommandRegistry; static;
+    /// <summary>Trägt ACommand ein; EArgumentException, wenn es den Namen schon gibt.</summary>
     procedure Register(const ACommand: TSlashCommand);
+    /// <summary>Befehl zum Namen AName (ohne Groß-/Kleinschreibung) unter der Sperre; False bei unbekanntem.</summary>
     function Find(const AName: string; out ACommand: TSlashCommand): Boolean;
     /// <summary>Alle Befehle, nach Namen sortiert.</summary>
     function Commands: TArray<TSlashCommand>;

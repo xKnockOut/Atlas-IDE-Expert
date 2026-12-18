@@ -1,15 +1,16 @@
-﻿unit Editing.SmartPaste.Protocol;
-
-// Einfügen mit uses-Ergänzung (#515) über das Protokoll: Befehl
-// atlas.server.pasteUses.
-//   - [uri, range]: Was fehlt im eingefügten Bereich? Antwort {"units":
-//     [eindeutige Units], "choices": [{"name": Bezeichner, "units": [...]}],
-//     "interface": true, wenn die Einfügestelle im interface-Teil liegt}.
-//   - [uri, range, [Units]]: Edit dazu, {"edit": WorkspaceEdit oder null,
-//     "added": [eingetragene], "toImplementation": [wegen Kreisverweis ins
-//     implementation-uses verlegte]}.
-// Das Plugin schickt vorher den Puffer; die Logik liegt in
-// Editing.SmartPaste.
+﻿/// <summary>Einfügen mit uses-Ergänzung über das Protokoll: Befehl atlas.server.pasteUses.</summary>
+/// <remarks>
+/// Einfügen mit uses-Ergänzung (#515) über das Protokoll: Befehl
+/// atlas.server.pasteUses.
+///   - [uri, range]: Was fehlt im eingefügten Bereich? Antwort {"units":
+///     [eindeutige Units], "choices": [{"name": Bezeichner, "units": [...]}],
+///     "interface": true, wenn die Einfügestelle im interface-Teil liegt}.
+///   - [uri, range, [Units]]: Edit dazu, {"edit": WorkspaceEdit oder null,
+///     "added": [eingetragene], "toImplementation": [wegen Kreisverweis ins
+///     implementation-uses verlegte]}.
+/// Das Plugin schickt vorher den Puffer; die Logik liegt in
+/// Editing.SmartPaste.</remarks>
+unit Editing.SmartPaste.Protocol;
 
 interface
 

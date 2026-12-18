@@ -1,6 +1,7 @@
-﻿unit Editing.Providers.SlashCommands;
-
-// IEditingSlashChecks über das gemeinsame Register der Schnellbefehle und die Texte der Pflegebefehle.
+﻿/// <summary>Umsetzung von IEditingSlashChecks über das gemeinsame Register der Schnellbefehle.</summary>
+/// <remarks>
+/// IEditingSlashChecks über das gemeinsame Register der Schnellbefehle und die Texte der Pflegebefehle.</remarks>
+unit Editing.Providers.SlashCommands;
 
 interface
 
@@ -12,8 +13,10 @@ uses
 type
   TEditingSlashChecksProvider = class(TInterfacedObject, IEditingSlashChecks)
   public
+    /// <inheritdoc/>
     function Problems(const AText: string; const AIndex: ISymbolIndex;
       const ADelphiVersion: string): TArray<TSlashProblem>;
+    /// <inheritdoc/>
     function IgnoreWithoutHit(const ARuleId: string): string;
   end;
 

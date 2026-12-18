@@ -1,23 +1,24 @@
-﻿unit Editing.PropertyFromAccessors.Protocol;
-
-// „Property aus Getter und Setter“ über das Protokoll (#682):
-//   - Code-Aktionen auf der Deklaration einer Zugriffsmethode („Property X
-//     anlegen“) und auf der Kopfzeile einer Klasse („Fehlende Properties
-//     anlegen (n)“), nur mit refactoring.propertyFromAccessors. Nach
-//     refactoring.propertyFromAccessorsReplaceCalls gibt es sie ohne, mit oder
-//     (ask) in beiden Formen „… und Aufrufe umstellen“. Sie tragen den
-//     Client-Befehl atlas.propertyFromAccessors mit [uri, position, Aufrufe].
-//   - Befehl atlas.server.propertyFromAccessors [uri, position, Aufrufe]:
-//     WorkspaceEdit mit Änderungsanmerkung (needsConfirmation) für die
-//     Vorschau. Die Aufrufe findet die Referenzsuche (#29) im ganzen Projekt;
-//     X.GetCaption → X.Caption, X.SetCaption(V) → X.Caption := V. Methoden-
-//     zeiger (@X.GetCaption, Ereigniszuweisungen, Argumente vom Typ eines
-//     Methodenzeigers) bleiben; lässt sich der Zieltyp nicht bestimmen, bleibt
-//     die Stelle mit einem Hinweis. Rümpfe der Zugriffsmethoden selbst bleiben.
-//   - Verbergen (refactoring.propertyFromAccessorsHideAccessors): Eine
-//     Zugriffsmethode wandert nur, wenn sie danach außerhalb der Methoden
-//     ihrer Klasse nicht mehr benutzt wird.
-// Erkennung und Änderungen in der Klasse liefert TPropertyFromAccessors.
+﻿/// <summary>„Property aus Getter und Setter“ über das Protokoll.</summary>
+/// <remarks>
+/// „Property aus Getter und Setter“ über das Protokoll (#682):
+///   - Code-Aktionen auf der Deklaration einer Zugriffsmethode („Property X
+///     anlegen“) und auf der Kopfzeile einer Klasse („Fehlende Properties
+///     anlegen (n)“), nur mit refactoring.propertyFromAccessors. Nach
+///     refactoring.propertyFromAccessorsReplaceCalls gibt es sie ohne, mit oder
+///     (ask) in beiden Formen „… und Aufrufe umstellen“. Sie tragen den
+///     Client-Befehl atlas.propertyFromAccessors mit [uri, position, Aufrufe].
+///   - Befehl atlas.server.propertyFromAccessors [uri, position, Aufrufe]:
+///     WorkspaceEdit mit Änderungsanmerkung (needsConfirmation) für die
+///     Vorschau. Die Aufrufe findet die Referenzsuche (#29) im ganzen Projekt;
+///     X.GetCaption → X.Caption, X.SetCaption(V) → X.Caption := V. Methoden-
+///     zeiger (@X.GetCaption, Ereigniszuweisungen, Argumente vom Typ eines
+///     Methodenzeigers) bleiben; lässt sich der Zieltyp nicht bestimmen, bleibt
+///     die Stelle mit einem Hinweis. Rümpfe der Zugriffsmethoden selbst bleiben.
+///   - Verbergen (refactoring.propertyFromAccessorsHideAccessors): Eine
+///     Zugriffsmethode wandert nur, wenn sie danach außerhalb der Methoden
+///     ihrer Klasse nicht mehr benutzt wird.
+/// Erkennung und Änderungen in der Klasse liefert TPropertyFromAccessors.</remarks>
+unit Editing.PropertyFromAccessors.Protocol;
 
 interface
 

@@ -1,16 +1,17 @@
-﻿unit Editing.WrapCommands;
-
-// Schnellbefehle, die Anweisungen umschließen (#296) im Rahmen aus #293:
-//   /try           try … finally X.Free; end für das zuletzt erzeugte lokale Objekt
-//   /lock          TMonitor bzw. vorhandene TCriticalSection um die Anweisungen
-//   /sync, /sync!  TThread.Queue bzw. TThread.Synchronize
-//   /ifdef SYMBOL  {$IFDEF SYMBOL} … {$ENDIF}
-//   /region Name   {$REGION 'Name'} … {$ENDREGION}
-//   /except        try … except on E: Exception do protokollieren und weiterwerfen (#304)
-//   /case          case darunter um die fehlenden Werte seiner Aufzählung ergänzen (#50, #449)
-//
-// Umschlossen werden die Zeilen nach der Befehlszeile bis zum Ende des
-// umgebenden Blocks (end, finally, except bzw. until).
+﻿/// <summary>Schnellbefehle, die Anweisungen umschließen, wie /try.</summary>
+/// <remarks>
+/// Schnellbefehle, die Anweisungen umschließen (#296) im Rahmen aus #293:
+///   /try           try … finally X.Free; end für das zuletzt erzeugte lokale Objekt
+///   /lock          TMonitor bzw. vorhandene TCriticalSection um die Anweisungen
+///   /sync, /sync!  TThread.Queue bzw. TThread.Synchronize
+///   /ifdef SYMBOL  {$IFDEF SYMBOL} … {$ENDIF}
+///   /region Name   {$REGION 'Name'} … {$ENDREGION}
+///   /except        try … except on E: Exception do protokollieren und weiterwerfen (#304)
+///   /case          case darunter um die fehlenden Werte seiner Aufzählung ergänzen (#50, #449)
+///
+/// Umschlossen werden die Zeilen nach der Befehlszeile bis zum Ende des
+/// umgebenden Blocks (end, finally, except bzw. until).</remarks>
+unit Editing.WrapCommands;
 
 interface
 

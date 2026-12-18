@@ -1,14 +1,16 @@
-﻿unit Editing.WithQualify;
-
-// Ausdruck für das Fenster „Auswerten“ (Strg+F7) um die with-Variable
-// ergänzen: Steht der Ausdruck im Rumpf einer with-Anweisung und gehört sein
-// erster Name zu einem Element dieser Anweisung, kommt das Element davor
-// (`Caption` in `with Form1 do` → `Form1.Caption`). Ob der Name dazugehört,
-// sagt die Namensauflösung des Servers (TWithMemberFunc, innerstes with
-// zuerst). Bei verschachtelten with-Anweisungen kann das Element selbst
-// Mitglied eines äußeren with sein und wird ebenso ergänzt. Ist die
-// Zugehörigkeit nicht eindeutig oder das Element keine einfache Kette (ein
-// Aufruf liefe beim Auswerten noch einmal), bleibt der Ausdruck unverändert.
+﻿/// <summary>Ausdruck für das Fenster „Auswerten“ um die with-Variable ergänzen, wenn sein erster Name zu einem
+/// with-Ausdruck gehört.</summary>
+/// <remarks>
+/// Ausdruck für das Fenster „Auswerten“ (Strg+F7) um die with-Variable
+/// ergänzen: Steht der Ausdruck im Rumpf einer with-Anweisung und gehört sein
+/// erster Name zu einem Element dieser Anweisung, kommt das Element davor
+/// (`Caption` in `with Form1 do` → `Form1.Caption`). Ob der Name dazugehört,
+/// sagt die Namensauflösung des Servers (TWithMemberFunc, innerstes with
+/// zuerst). Bei verschachtelten with-Anweisungen kann das Element selbst
+/// Mitglied eines äußeren with sein und wird ebenso ergänzt. Ist die
+/// Zugehörigkeit nicht eindeutig oder das Element keine einfache Kette (ein
+/// Aufruf liefe beim Auswerten noch einmal), bleibt der Ausdruck unverändert.</remarks>
+unit Editing.WithQualify;
 
 interface
 
