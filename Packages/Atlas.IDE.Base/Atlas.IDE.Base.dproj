@@ -856,8 +856,8 @@
         <DCCReference Include="Source\Platform\Results\Atlas.IDE.Base.Platform.Results.RenamePreview.pas"/>
         <DCCReference Include="Source\Platform\Results\Atlas.IDE.Base.Platform.Results.Window.pas"/>
         <DCCReference Include="Source\Platform\Results\Atlas.IDE.Base.Platform.Results.Commands.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.Conditionals.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MethodToggle.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\PascalScan\Atlas.Text.PascalScan.Conditionals.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\PascalScan\Atlas.Text.PascalScan.MethodToggle.pas"/>
         <DCCReference Include="Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.MenuContext.pas"/>
         <DCCReference Include="Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.ProjectMenu.pas"/>
         <DCCReference Include="Source\Commands\Hosting\Atlas.IDE.Base.Commands.Hosting.KeyList.pas"/>
@@ -967,11 +967,11 @@
         <DCCReference Include="..\Atlas.Plugin\Source\Diagnostics\Atlas.Plugin.Diagnostics.BackgroundJobs.pas"/>
         <DCCReference Include="Source\Adapters\Atlas.IDE.Base.Adapters.EditSurface.pas"/>
         <DCCReference Include="..\Atlas.ToolsApi\Source\Editor\Atlas.ToolsApi.Editor.Surfaces.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Contract\Atlas.Plugin.Editor.Contract.Anchors.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Contract.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Contract\Atlas.Plugin.Editor.Contract.Pairs.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineAnchor.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Line.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.CodeSnippet.pas"/>
-        <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.MethodAnchor.pas"/>
+        <DCCReference Include="..\Atlas.Text\Source\Anchors\Atlas.Text.Anchors.Method.pas"/>
         <DCCReference Include="..\Atlas.Plugin\Source\Editor\Atlas.Plugin.Editor.LineTracking.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCardPopup.pas"/>
         <DCCReference Include="Source\Outline\Hosting\Atlas.IDE.Base.Outline.Hosting.CrumbCardStrings.pas"/>

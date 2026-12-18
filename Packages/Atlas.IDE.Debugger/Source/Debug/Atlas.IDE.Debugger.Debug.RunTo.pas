@@ -21,7 +21,7 @@ interface
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Debugger.Debug.Contract.RunTo;
 
 type
@@ -72,7 +72,7 @@ uses
   System.StrUtils,
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Plugin.Editor.LineAnchor;
+  Atlas.Text.Anchors.Line;
 
 { Code ohne Kommentare }
 

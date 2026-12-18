@@ -165,7 +165,7 @@ uses
   System.Classes,
   System.DateUtils,
   Atlas.Plugin.Diagnostics.Guard,
-  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Text.Anchors.Line,
   Atlas.IDE.Bookmarks.Marks.Quick,
   Atlas.IDE.Bookmarks.Marks.Groups,
   Atlas.IDE.Bookmarks.Marks.Plan,

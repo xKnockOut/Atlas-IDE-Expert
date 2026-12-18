@@ -17,8 +17,8 @@ interface
 uses
   System.SysUtils,
   Atlas.Plugin.Editor.Contract,
-  Atlas.Plugin.Editor.Contract.Anchors,
-  Atlas.Plugin.Editor.MethodToggle;
+  Atlas.Text.Anchors.Contract,
+  Atlas.Text.PascalScan.MethodToggle;
 
 type
   /// <summary>Liegt in Atlas.Plugin.Editor.Contract.</summary>
@@ -55,7 +55,7 @@ type
 implementation
 
 uses
-  Atlas.Plugin.Editor.LineAnchor;
+  Atlas.Text.Anchors.Line;
 
 { TAtlasCodeSnippets }
 

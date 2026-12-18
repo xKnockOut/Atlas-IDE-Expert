@@ -20,19 +20,19 @@
 /// JSON (Lesezeichen, Haltepunkt-Sätze): method, signature, offset (nur mit
 /// Methode), line (ab 1), lineText, before, after.
 /// </remarks>
-unit Atlas.Plugin.Editor.MethodAnchor;
+unit Atlas.Text.Anchors.Method;
 
 interface
 
 uses
   System.SysUtils,
   System.JSON,
-  Atlas.Plugin.Editor.Contract.Anchors,
-  Atlas.Plugin.Editor.MethodToggle;
+  Atlas.Text.Anchors.Contract,
+  Atlas.Text.PascalScan.MethodToggle;
 
 type
-  /// <summary>Liegt in Atlas.Plugin.Editor.Contract.Anchors.</summary>
-  TAtlasMethodAnchor = Atlas.Plugin.Editor.Contract.Anchors.TAtlasMethodAnchor;
+  /// <summary>Liegt in Atlas.Text.Anchors.Contract.</summary>
+  TAtlasMethodAnchor = Atlas.Text.Anchors.Contract.TAtlasMethodAnchor;
 
   /// <summary>Zeilen und Methoden eines Textes, einmal für alle Anker einer Datei.</summary>
   TAtlasMethodAnchorText = record
@@ -74,7 +74,7 @@ uses
   System.Generics.Collections, // Inline-Funktionen von TJSONArray (H2443)
   System.Math,
   Atlas.Text.Json,
-  Atlas.Plugin.Editor.LineAnchor;
+  Atlas.Text.Anchors.Line;
 
 { TAtlasMethodAnchorText }
 

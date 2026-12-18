@@ -13,7 +13,7 @@
 /// Reine Logik ohne VCL und OTA; die Symbole bringt der Aufrufer mit
 /// (TTextDefines.Predefined und die Defines des Projekts).
 /// </remarks>
-unit Atlas.Plugin.Editor.Conditionals;
+unit Atlas.Text.PascalScan.Conditionals;
 
 interface
 

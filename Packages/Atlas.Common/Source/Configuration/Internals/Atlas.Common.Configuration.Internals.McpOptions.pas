@@ -395,7 +395,7 @@ begin
   mFlags := [TFlagOption.Create('globalSettings', ASettings.McpGlobalSettings),
     TFlagOption.Create('prompts', ASettings.McpPrompts), TFlagOption.Create('statistics', ASettings.McpStatistics),
     TFlagOption.Create('reportFindingsAfterEdit', ASettings.McpReportFindingsAfterEdit),
-    TFlagOption.Create('confirm', ASettings.McpConfirm)];
+    TFlagOption.Create('confirm', ASettings.McpConfirm), TFlagOption.Create('notes', ASettings.McpNotes)];
   for mIndex := 0 to ANode.Count - 1 do
   begin
     // Unbekanntes ist hier ein Fehler am Wert, nicht eine Warnung am Schlüssel.
@@ -433,6 +433,10 @@ begin
   else if AMember = 'confirm' then
   begin
     ATarget.McpConfirm := ASource.McpConfirm;
+  end
+  else if AMember = 'notes' then
+  begin
+    ATarget.McpNotes := ASource.McpNotes;
   end
   else if AMember = 'promptLanguage' then
   begin

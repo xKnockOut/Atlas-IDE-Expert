@@ -21,18 +21,18 @@
 /// Eine gelöschte Zeile wird so verwaist: Ihre Nachbarn liegen danach direkt
 /// aneinander, an keiner Stelle passen beide Seiten.
 /// </remarks>
-unit Atlas.Plugin.Editor.LineAnchor;
+unit Atlas.Text.Anchors.Line;
 
 interface
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.Contract.Anchors;
+  Atlas.Text.Anchors.Contract;
 
 type
-  /// <summary>Die Werttypen liegen in Atlas.Plugin.Editor.Contract.Anchors.</summary>
-  TAtlasLineMatch = Atlas.Plugin.Editor.Contract.Anchors.TAtlasLineMatch;
-  TAtlasLineAnchor = Atlas.Plugin.Editor.Contract.Anchors.TAtlasLineAnchor;
+  /// <summary>Die Werttypen liegen in Atlas.Text.Anchors.Contract.</summary>
+  TAtlasLineMatch = Atlas.Text.Anchors.Contract.TAtlasLineMatch;
+  TAtlasLineAnchor = Atlas.Text.Anchors.Contract.TAtlasLineAnchor;
 
   TAtlasLineAnchors = class
   public const

@@ -152,7 +152,7 @@ uses
   System.Classes,
   System.IOUtils,
   System.JSON,
-  Atlas.Plugin.Editor.LineAnchor,
+  Atlas.Text.Anchors.Line,
   Atlas.Plugin.Files.DataFile,
   Atlas.Plugin.Commands.Palette,
   Atlas.IDE.Bookmarks.Marks.Contract,

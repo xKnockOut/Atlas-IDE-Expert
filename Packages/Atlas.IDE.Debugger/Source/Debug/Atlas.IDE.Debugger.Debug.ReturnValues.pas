@@ -74,7 +74,7 @@ uses
   System.Character,
   System.Math,
   System.StrUtils,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.IDE.Debugger.Debug.RunTo;
 
 type

@@ -32,6 +32,14 @@ type
       static;
     /// <summary>Die Umgebungsvariablen ANames mit ihrem Wert; nicht gesetzte fehlen.</summary>
     class function FromEnvironment(const ANames: array of string): TArray<TPair<string, string>>; static;
+    /// <summary>Absoluter Pfad mit Laufwerk (C:), UNC oder Wurzel (\ bzw. /) unter Windows und Linux.</summary>
+    class function IsAbsolute(const APath: string): Boolean; static;
+    /// <summary>Gespeicherter Pfad AStored als Pfad dieses Systems: "/" und "\" als Trenner des Systems, $(Name)
+    /// aus AVariables eingesetzt, relativ zu AFolder aufgelöst (absolute bleiben). AUnknown: eine Variable ist
+    /// unbekannt, der Pfad behält sie dann und wird nicht aufgelöst (#3335, Lesezeichen in Plugin und Server).
+    /// </summary>
+    class function Resolve(const AStored, AFolder: string; const AVariables: TArray<TPair<string, string>>;
+      out AUnknown: Boolean): string; static;
     /// <summary>APath gekürzt auf höchstens AMaxLength Zeichen: Wurzel und erster Ordner (passt er nicht, nur die
     /// Wurzel), „…“ und so viele Ordner vor dem Dateinamen wie passen; passt nicht einmal der Dateiname, „…“ und das
     /// Ende. Kürzere Pfade und AMaxLength unter 4 lassen APath unverändert.</summary>
@@ -273,6 +281,37 @@ begin
     mTail := mCandidate;
   end;
   Result := AHead + mTail;
+end;
+
+class function TPortablePaths.IsAbsolute(const APath: string): Boolean;
+begin
+  Result := (APath <> '') and (CharInSet(APath[1], ['\', '/']) or ((Length(APath) >= 2) and (APath[2] = ':')));
+end;
+
+class function TPortablePaths.Resolve(const AStored, AFolder: string;
+  const AVariables: TArray<TPair<string, string>>; out AUnknown: Boolean): string;
+var
+  mStored, mPath: string;
+begin
+  mStored := AStored;
+  AUnknown := False;
+  if Pos(cVariableStart, mStored) > 0 then
+  begin
+    AUnknown := UnknownVariable(mStored, AVariables) <> '';
+    if not AUnknown then
+    begin
+      mStored := Expand(mStored, AVariables);
+    end;
+  end;
+  mPath := mStored.Replace('\', PathDelim).Replace('/', PathDelim);
+  if AUnknown or IsAbsolute(mStored) or (AFolder = '') then
+  begin
+    Result := mPath;
+  end
+  else
+  begin
+    Result := ExpandFileName(IncludeTrailingPathDelimiter(AFolder) + mPath);
+  end;
 end;
 
 class function TPortablePaths.Shorten(const APath: string; AMaxLength: Integer): string;

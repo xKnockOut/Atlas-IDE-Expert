@@ -30,7 +30,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.MethodAnchor,
+  Atlas.Text.Anchors.Method,
   Atlas.IDE.Debugger.Debug.Contract.BreakpointAnchors,
   Atlas.IDE.Debugger.Debug.Hosting.BreakpointAnchorsView,
   Atlas.Tests.DebugLogic;

@@ -11,7 +11,7 @@
 /// - Duplizieren (Umschalt+Alt+↑/↓): die Zeilen noch einmal darüber bzw.
 ///   darunter; der Block (und mit ihm der Cursor) ist danach die Kopie.
 /// - Methode: Steht der Cursor ohne Markierung auf dem Kopf einer
-///   Implementierung (Atlas.Plugin.Editor.MethodToggle), wandert die ganze
+///   Implementierung (Atlas.Text.PascalScan.MethodToggle), wandert die ganze
 ///   Methode samt der Kommentare direkt darüber an der Nachbarmethode vorbei.
 ///   Zwischen beiden dürfen nur Leerzeilen und Kommentare stehen; sie bleiben
 ///   in der Mitte. Ohne Nachbarmethode passiert nichts.
@@ -87,7 +87,7 @@ implementation
 
 uses
   Atlas.Plugin.Editor.Pairs,
-  Atlas.Plugin.Editor.MethodToggle,
+  Atlas.Text.PascalScan.MethodToggle,
   Atlas.Text.Chars,
   Atlas.Text.Lines;
 

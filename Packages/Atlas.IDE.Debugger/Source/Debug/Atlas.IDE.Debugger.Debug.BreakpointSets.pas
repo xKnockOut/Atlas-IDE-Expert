@@ -4,7 +4,7 @@
 /// Haltepunkt-Sätze (#586), ohne VCL und Open Tools API: benannte Sätze von
 /// Quelltext-Haltepunkten, zwischen denen man wechselt.
 /// - Ein Satz merkt sich je Haltepunkt Datei, Anker an der Methode
-///   (Atlas.Plugin.Editor.MethodAnchor: Methode, Abstand zur Kopfzeile,
+///   (Atlas.Text.Anchors.Method: Methode, Abstand zur Kopfzeile,
 ///   Zeilentext mit Nachbarzeilen) und die Eigenschaften (Bedingung,
 ///   Durchlaufzahl, Gruppe, Aktionen, an/aus). Beim Laden sucht Atlas die
 ///   Zeile über Methode und Zeilentext; nicht mehr auffindbare meldet es.
@@ -74,8 +74,8 @@ uses
   System.JSON,
   System.Generics.Collections,
   Atlas.Text.Json,
-  Atlas.Plugin.Editor.LineAnchor,
-  Atlas.Plugin.Editor.MethodAnchor;
+  Atlas.Text.Anchors.Line,
+  Atlas.Text.Anchors.Method;
 
 const
   cFolderName = '.atlas';

@@ -77,7 +77,7 @@ implementation
 
 uses
   System.SysUtils,
-  Atlas.Plugin.Editor.LineAnchor;
+  Atlas.Text.Anchors.Line;
 
 { TAtlasQuickTrack }
 

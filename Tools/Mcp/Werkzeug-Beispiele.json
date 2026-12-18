@@ -329,6 +329,11 @@
       "arguments": { "name": "TRefAnzeige" },
       "contains": "TRefAnzeige"
     },
+    "get_notes": {
+      "$comment": "Ohne festen Text: ob es neben dem Referenzprojekt Lesezeichen gibt, hängt vom Klon ab.",
+      "arguments": { "format": "json" },
+      "contains": "\"notesEnabled\""
+    },
     "get_current_issue": {
       "$comment": "Ohne festen Text: je nach Arbeitskopie kein Git, kein begonnenes Issue oder das Issue.",
       "arguments": { "section": "summary" }

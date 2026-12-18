@@ -1,4 +1,4 @@
-﻿unit Atlas.Plugin.Editor.MethodAnchor.Tests;
+﻿unit Atlas.Text.Anchors.Method.Tests;
 
 // Tests der Verankerung an einer Methode (Lesezeichen #622, Haltepunkt-Sätze
 // #586, wandernde Haltepunkte #841): eingefügte Zeilen über der Methode,
@@ -52,8 +52,8 @@ uses
   System.SysUtils,
   System.JSON,
   Atlas.Text.Json,
-  Atlas.Plugin.Editor.LineAnchor,
-  Atlas.Plugin.Editor.MethodAnchor;
+  Atlas.Text.Anchors.Line,
+  Atlas.Text.Anchors.Method;
 
 const
   cUnit =
