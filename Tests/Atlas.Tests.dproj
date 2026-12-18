@@ -1176,6 +1176,7 @@
         <DCCReference Include="Application\Features\Mcp\Mcp.IndexTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.CodeTools.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ChangeCheck.Tests.pas"/>
+        <DCCReference Include="Application\Features\Mcp\Mcp.CoChange.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.MergeRiskCheck.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ReferenceReport.Tests.pas"/>
         <DCCReference Include="Application\Features\Mcp\Mcp.ValueReport.Tests.pas"/>
@@ -4793,6 +4794,7 @@
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.BatchTool.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.BuildTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.ChangeCheck.pas"/>
+        <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CoChange.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.MergeRiskCheck.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CheckTools.pas"/>
         <DCCReference Include="..\Application\Source\Features\Mcp\Mcp.CodeTools.pas"/>

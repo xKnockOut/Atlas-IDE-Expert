@@ -35,12 +35,14 @@ uses
   Atlas.Common.JsonRpc.CurrentRequest,
   Atlas.Common.Todos.Contract,
   Atlas.Common.Findings.Contract,
+  Atlas.Common.Findings.Output,
+  Mcp.CoChange,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Localization.RequestTexts;
 
 type
 {$SCOPEDENUMS ON}
-  TMcpCheckText = (GetDiagnosticsTool, GetDiagnosticsFile, HookCheckTool, HookCheckFile, HookCheckSeverity,
+  TMcpCheckText = (GetDiagnosticsTool, GetDiagnosticsFile, GetDiagnosticsBase, HookCheckTool, HookCheckFile, HookCheckSeverity,
     HookCheckMode, GetMetricsTool, GetMetricsFile, GetMetricsFormat, GetTodosTool, GetTodosFile, GetTodosUnit,
     GetTodosCategory, GetTodosOwner, GetTodosKeyword, GetTodosIncludeDone, GetTodosFormat, CheckCodeTool, CheckCodeFile,
     CheckCodeText, CheckCodeStartLine, CheckCodeEndLine, GetDfmInfoTool, GetDfmInfoFile, ExplainFindingTool,
@@ -54,6 +56,8 @@ const
     (De: 'Syntaxfehler und Befunde der Prüfregeln (wie --check) für eine Datei oder das ganze Projekt.';
     En: 'Syntax errors and rule findings (like --check) for one file or the whole project.'),
     (De: 'Pfad einer .pas-Datei; leer = alle Projektdateien'; En: 'Path of a .pas file; empty = all project files'),
+    (De: 'Basis für co-change-missing aus coChange (#3921), z. B. main; leer = nicht eingecheckte Änderungen';
+    En: 'Base for co-change-missing from coChange (#3921), e.g. main; empty = uncommitted changes'),
     (De: 'Für Hooks von Claude Code (PostToolUse nach Edit/Write, siehe Plugin atlas): Befunde ab severity ' +
     '(Vorgabe warning) der gerade bearbeiteten Datei als Hook-Ausgabe mit additionalContext. Leer bei ' +
     'Dateien, die kein Pascal-Quelltext sind, außerhalb des Arbeitsbereichs liegen oder keine Befunde haben. ' +
@@ -148,10 +152,25 @@ const
     (De: 'Nicht geänderte Verwender geänderter Deklarationen prüfen (Vorgabe true)';
      En: 'Check unchanged users of changed declarations (default true)'));
 
+/// <summary>Befunde co-change-missing (#3921) der Änderungen gegenüber dem Argument base, mit AFileName nur für
+/// AFiles; ohne Versionsverwaltung der Hinweis in ANote.</summary>
+function CoChangeOf(const AContext: TMcpToolContext; const AArguments: TJSONObject; const AFileName: string;
+  const AFiles: TArray<string>; out ANote: string): TArray<TCheckedFile>;
+begin
+  Result := TMcpCoChange.Findings(AContext.Adapters.Vcs, AContext.Workspace.Settings, AContext.Root,
+    TMcpCoChange.ConfigRootOf(AContext.Workspace.SettingsFile, AContext.Root),
+    TMcpArgs.OptionalString(AArguments, 'base'), ANote);
+  if AFileName <> '' then
+  begin
+    Result := TMcpCoChange.OfFiles(Result, AFiles);
+  end;
+end;
+
 function ToolGetDiagnostics(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
-  mFileName, mReason: string;
+  mFileName, mReason, mNote: string;
   mFiles: TArray<string>;
+  mCoChange: TArray<TCheckedFile>;
 begin
   mFileName := TMcpArgs.OptionalString(AArguments, 'file');
   if mFileName <> '' then
@@ -166,8 +185,13 @@ begin
   begin
     raise EMcpToolError.Create(TRequestTexts.NoProjectGiveFile);
   end;
+  mCoChange := CoChangeOf(AContext, AArguments, mFileName, mFiles, mNote);
   Result := TMcpCheckTools.Diagnostics(TMcpRuleScope.Checking(AContext.Adapters.TextChecks,
-    AContext.Workspace.Settings, AContext.Root), mFiles, ReadSourceText);
+    AContext.Workspace.Settings, AContext.Root), mFiles, ReadSourceText, mCoChange);
+  if mNote <> '' then
+  begin
+    Result := mNote + sLineBreak + Result;
+  end;
   // Solange der Index lädt, sehen Regeln, die Typen anderer Units brauchen, noch nicht alles (#1112).
   if not AContext.Workspace.Ready(mReason) then
   begin
@@ -186,8 +210,9 @@ end;
 procedure AddGetDiagnostics(const AContext: TMcpToolContext);
 begin
   AContext.Server.AddTool('get_diagnostics', cTexts[TMcpCheckText.GetDiagnosticsTool].Text,
-    TMcpArgs.StringSchema(['file'],
-      [cTexts[TMcpCheckText.GetDiagnosticsFile].Text], 0),
+    TMcpArgs.StringSchema(['file', 'base'],
+      [cTexts[TMcpCheckText.GetDiagnosticsFile].Text,
+      cTexts[TMcpCheckText.GetDiagnosticsBase].Text], 0),
     ContextTool(AContext, ToolGetDiagnostics));
 end;
 

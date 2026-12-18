@@ -1064,6 +1064,7 @@ uses
   Mcp.BatchTool in 'Source\Features\Mcp\Mcp.BatchTool.pas',
   Mcp.BuildTools in 'Source\Features\Mcp\Mcp.BuildTools.pas',
   Mcp.ChangeCheck in 'Source\Features\Mcp\Mcp.ChangeCheck.pas',
+  Mcp.CoChange in 'Source\Features\Mcp\Mcp.CoChange.pas',
   Mcp.MergeRiskCheck in 'Source\Features\Mcp\Mcp.MergeRiskCheck.pas',
   Mcp.CheckTools in 'Source\Features\Mcp\Mcp.CheckTools.pas',
   Mcp.CodeTools in 'Source\Features\Mcp\Mcp.CodeTools.pas',
