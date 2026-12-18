@@ -1284,6 +1284,7 @@ Core.MergeRisks.Tests
 Core.CoverageMeasure.Tests
 Core.Linter.LeakGaps.Tests
 Core.Linter.RuleGaps.Tests
+Core.Linter.Corpus.Tests
 Core.Linter.ResolveAddress.Tests
 Core.Linter.TestCoverage.Tests
 Core.Linter.IndexCoverage.Tests
@@ -1611,6 +1612,11 @@ Rules.Related.Tests
 Rules.Profiles.Tests
 Atlas.Common.Findings.Scopes.Tests
 Atlas.Common.Findings.SuppressionStats.Tests
+Atlas.Common.Findings.Corpus.Tests
+Atlas.Common.Findings.CorpusGate.Tests
+Atlas.Common.Findings.CorpusRun.Tests
+Atlas.Common.Findings.CorpusRatings.Tests
+Atlas.Common.Findings.CorpusReport.Tests
 Rules.TypedScope.Tests
 Rules.WarnSwitches.Tests
 Atlas.Common.Semantics.ControlFlow.Tests

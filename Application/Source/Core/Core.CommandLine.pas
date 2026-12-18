@@ -149,6 +149,11 @@
 ///                         &lt;Datei&gt;
 ///                         führt sie in den lokalen Speicher zusammen (90 Tage); --format text (Standard), json oder
 ///                         markdown (Issue-Entwurf je Code), --output; Exit-Code 0, 1 bei Lücken mit --fail-on-match
+/// Korpuslauf (#3857):
+///   --run-corpus &lt;korpus.json&gt; prüft die Projekte der Korpusliste (Ordner oder Repository auf github.com) parallel
+///                         in eigenen Prozessen, zählt je Regel und vergleicht mit dem letzten Lauf bzw. --compare
+///                         &lt;vorlauf.run.json&gt;; Ablage &lt;liste&gt;.run.json und bewertungen.csv neben der Liste;
+///                         --output; Exit-Code 0, 1 wenn ein Projekt scheiterte, 3 bei Aufruffehlern
 /// Absturzadresse (#3856):
 ///   --resolve-address "&lt;Meldung oder Adresse&gt;" ordnet die Adresse einer Delphi-Meldung („Exception ERangeError
 ///   in
@@ -332,6 +337,8 @@ type
     RuleGapsFile: string;
     /// <summary>--rule-gaps-store: Speicher der Regellücken (#3933); '' = keiner.</summary>
     RuleGapsStore: string;
+    /// <summary>--run-corpus: Korpusliste für den Korpuslauf (#3857); '' = keiner.</summary>
+    RunCorpusFile: string;
     /// <summary>--coverage: Ausgabeordner von Measure-Coverage.sh (#4054); '' = keine Testabdeckung.</summary>
     CoverageFolder: string;
     /// <summary>--area: Bereich für --coverage wie angegeben; '' = alle Bereiche.</summary>
@@ -800,6 +807,7 @@ begin
     StringOption('--doc-coverage', @AOptions.DocCoverageTarget), StringOption('--leak-gaps', @AOptions.LeakGapsFile),
     StringOption('--doc-visibility', @AOptions.DocVisibilityText),
     StringOption('--rule-gaps', @AOptions.RuleGapsFile), StringOption('--rule-gaps-store', @AOptions.RuleGapsStore),
+    StringOption('--run-corpus', @AOptions.RunCorpusFile),
     StringOption('--sbom', @AOptions.SbomTarget), StringOption('--sbom-format', @AOptions.SbomFormatText),
     StringOption('--config', @AOptions.SbomConfig), StringOption('--platform', @AOptions.SbomPlatform),
     StringOption('--map', @AOptions.SbomMap), StringOption('--vulnerabilities', @AOptions.SbomVulnerabilities),
@@ -1129,6 +1137,10 @@ begin
   else if AOptions.RuleGapsFile <> '' then
   begin
     Result := 'rule-gaps';
+  end
+  else if AOptions.RunCorpusFile <> '' then
+  begin
+    Result := 'run-corpus';
   end
   else if AOptions.ResolveAddress <> '' then
   begin

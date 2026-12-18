@@ -229,6 +229,11 @@
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.Scopes.pas"/>
         <DCCReference Include="Source\Configuration\Atlas.Common.Configuration.RuleOptions.pas"/>
         <DCCReference Include="Source\Findings\Atlas.Common.Findings.SuppressionStats.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.Corpus.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.CorpusGate.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.CorpusRun.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.CorpusRatings.pas"/>
+        <DCCReference Include="Source\Findings\Atlas.Common.Findings.CorpusReport.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.MessageCatalog.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Releases.pas"/>
         <DCCReference Include="Source\Compiler\Atlas.Common.Compiler.Pitfalls.pas"/>
