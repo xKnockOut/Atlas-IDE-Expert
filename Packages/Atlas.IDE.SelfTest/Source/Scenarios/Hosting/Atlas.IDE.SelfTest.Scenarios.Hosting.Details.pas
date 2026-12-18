@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Details;
-
-// Texte des Fensters „Atlas-Selbsttest“ (#3638) aus den Daten der Szenarien, ohne VCL: die Einzelheiten zum
-// gewählten Szenario (Datei und Zeile, Stand, Schritt, Erwartetes und Erhaltenes, Auszug aus atlas.log), die
-// Zusammenfassung der Statuszeile und die Zeile während des Laufs. Sprache der Oberfläche über
-// Atlas.IDE.SelfTest.Scenarios.Hosting.Texts; Erwartetes und Erhaltenes kommen als fertige Texte aus dem Ablauf.
+﻿/// <summary>Texte des Fensters „Atlas-Selbsttest“ aus den Daten der Szenarien: Einzelheiten, Zusammenfassung und
+/// Laufzeile.</summary>
+/// <remarks>
+/// Texte des Fensters „Atlas-Selbsttest“ (#3638) aus den Daten der Szenarien, ohne VCL: die Einzelheiten zum gewählten
+/// Szenario (Datei und Zeile, Stand, Schritt, Erwartetes und Erhaltenes, Auszug aus atlas.log), die Zusammenfassung der
+/// Statuszeile und die Zeile während des Laufs. Sprache der Oberfläche über Atlas.IDE.SelfTest.Scenarios.Hosting.Texts;
+/// Erwartetes und Erhaltenes kommen als fertige Texte aus dem Ablauf.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Details;
 
 interface
 

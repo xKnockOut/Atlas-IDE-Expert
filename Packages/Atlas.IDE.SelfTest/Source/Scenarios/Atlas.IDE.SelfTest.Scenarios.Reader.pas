@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Reader;
-
-// Szenariodateien lesen (#3638): je Datei ein Satz (Tests/Ide/Scenarios/*.json), aufgebaut wie
-// schemas/selftest-scenario.schema.json. Ein Fehler hält den Lauf nicht an: Ein Szenario mit Fehler (unbekannter
-// Schlüssel, fehlende Angabe, doppelte Kennung, Vergleich ohne Vorgabe) kommt als Invalid mit Grund, eine
-// unlesbare Datei als ein einziges ungültiges Szenario mit dem Dateinamen als Kennung. Die übrigen Szenarien
-// laufen weiter. Unbekannte Schlüssel gelten als Fehler, damit sich ein Tippfehler („contain“) nicht still als
-// „keine Erwartung“ auswirkt.
-// Der Reader prüft nur die Datei; ob ein Prüfpunkt oder Befehl existiert, zeigt sich erst im Lauf. Ohne VCL.
+﻿/// <summary>Szenariodateien lesen: ein Satz je Datei; Fehler machen ein Szenario ungültig, statt den Lauf
+/// anzuhalten.</summary>
+/// <remarks>
+/// Szenariodateien lesen (#3638): je Datei ein Satz (Tests/Ide/Scenarios/*.json), aufgebaut wie
+/// schemas/selftest-scenario.schema.json. Ein Fehler hält den Lauf nicht an: Ein Szenario mit Fehler (unbekannter
+/// Schlüssel, fehlende Angabe, doppelte Kennung, Vergleich ohne Vorgabe) kommt als Invalid mit Grund, eine unlesbare
+/// Datei als ein einziges ungültiges Szenario mit dem Dateinamen als Kennung. Die übrigen Szenarien laufen weiter.
+/// Unbekannte Schlüssel gelten als Fehler, damit sich ein Tippfehler („contain“) nicht still als „keine Erwartung“
+/// auswirkt. Der Reader prüft nur die Datei; ob ein Prüfpunkt oder Befehl existiert, zeigt sich erst im Lauf. Ohne VCL.
+/// </remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Reader;
 
 interface
 

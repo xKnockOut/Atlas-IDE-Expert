@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Dots;
-
-// Punktbilder des Baums im Fenster „Atlas-Selbsttest“ (#3638): ein Punkt je Ergebnis (grün bestanden, rot
-// fehlgeschlagen, gelb läuft, grau nicht gelaufen; hohl für „von Hand“ und „ungültig“) in der Bildgröße des Frames,
-// bei DPI- und Themenwechsel neu gezeichnet.
+﻿/// <summary>Punktbilder des Baums im Fenster „Atlas-Selbsttest“: ein farbiger Punkt je Ergebnis.</summary>
+/// <remarks>
+/// Punktbilder des Baums im Fenster „Atlas-Selbsttest“ (#3638): ein Punkt je Ergebnis (grün bestanden, rot
+/// fehlgeschlagen, gelb läuft, grau nicht gelaufen; hohl für „von Hand“ und „ungültig“) in der Bildgröße des Frames,
+/// bei DPI- und Themenwechsel neu gezeichnet.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Dots;
 
 interface
 
@@ -18,6 +19,7 @@ type
   private
     FImages: TImageList;
     FOwnerControl: TWinControl;
+    /// <summary>Farbe des Punkts zu AOutcome im aktuellen Thema (grün, rot, gelb, sonst grau).</summary>
     function DotColor(AOutcome: TAtlasScenarioOutcome): TColor;
     procedure DrawDot(AOutcome: TAtlasScenarioOutcome; ASize: Integer);
   public

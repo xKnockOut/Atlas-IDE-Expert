@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Session;
-
-// Sitzung des Selbsttests (#3638): hält die Sätze und Ergebnisse, startet und beobachtet den Lauf
-// (TAtlasSelfTestRun), hält das Fenster auf dem Stand, schreibt den Bericht und springt zur Stelle eines Szenarios.
-// Das Fenster (IAtlasSelfTestView) kommt und geht mit dem Andockfenster, die Ergebnisse bleiben. Der Zeitgeber gehört
-// der Umgebung (IAtlasSelfTestEnvironment.SetTicking) und ruft Tick auf, solange ein Lauf besteht. Ohne VCL.
+﻿/// <summary>Sitzung des Selbsttests: Sätze und Ergebnisse, Lauf, Fenster, Bericht und Sprung zur Stelle eines
+/// Szenarios.</summary>
+/// <remarks>
+/// Sitzung des Selbsttests (#3638): hält die Sätze und Ergebnisse, startet und beobachtet den Lauf (TAtlasSelfTestRun),
+/// hält das Fenster auf dem Stand, schreibt den Bericht und springt zur Stelle eines Szenarios. Das Fenster
+/// (IAtlasSelfTestView) kommt und geht mit dem Andockfenster, die Ergebnisse bleiben. Der Zeitgeber gehört der Umgebung
+/// (IAtlasSelfTestEnvironment.SetTicking) und ruft Tick auf, solange ein Lauf besteht. Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Shell.Session;
 
 interface
 
@@ -35,13 +37,20 @@ type
     FStopped: Boolean;
     FTimes: TTimes;
     FOnFinished: TProc;
+    /// <summary>Ein leeres Ergebnis je Szenario des gewählten Satzes; Zeiten und „angehalten“ zurücksetzen.</summary>
     procedure ResetResults;
+    /// <summary>Fenster auf den Stand bringen (Sätze, Szenarien, Lauf, Status); ohne Fenster nichts.</summary>
     procedure Show;
     procedure ShowState;
+    /// <summary>Ein Szenario hat sich geändert: Ergebnisse übernehmen und im Fenster zeigen.</summary>
     procedure ScenarioChanged;
+    /// <summary>Der Lauf ist zu Ende: Ergebnisse übernehmen, Zeitgeber anhalten, Fenster zeigen und OnFinished
+    /// melden.</summary>
     procedure RunFinished;
+    /// <summary>Methodenreferenzen der Sitzung für das Fenster (Knöpfe, Satzwahl, Sprünge).</summary>
     function Handlers: TAtlasSelfTestHandlers;
   public
+    /// <summary>Sitzung mit dem Zugang AHost zur IDE und der Umgebung AEnv; noch ohne Sätze.</summary>
     constructor Create(const AHost: IAtlasScenarioHost; const AEnv: IAtlasSelfTestEnvironment);
     destructor Destroy; override;
     /// <summary>Fenster anschließen und füllen; das Fenster zeigt den Stand der Sitzung.</summary>
@@ -52,17 +61,24 @@ type
     /// <summary>Sätze neu aus dem Ordner lesen; der gewählte Satz bleibt, wenn es ihn noch gibt. Ergebnisse
     /// gehen verloren. Während eines Laufs ohne Wirkung.</summary>
     procedure Reload;
+    /// <summary>Satz AIndex wählen; die Ergebnisse beginnen neu. Während eines Laufs ohne Wirkung.</summary>
     procedure SelectSet(AIndex: Integer);
     /// <summary>Wählt den Satz mit der Kennung ASetId; False, wenn es ihn nicht gibt oder ein Lauf besteht.</summary>
     function SelectSetById(const ASetId: string): Boolean;
+    /// <summary>Alle Szenarien des gewählten Satzes ausführen.</summary>
     procedure RunAll;
+    /// <summary>Die fehlgeschlagenen Szenarien des gewählten Satzes noch einmal ausführen.</summary>
     procedure RunFailed;
+    /// <summary>Die im Fenster ausgewählten Szenarien ausführen; ohne Fenster nichts.</summary>
     procedure RunSelected;
     /// <summary>Szenarien AIndices des gewählten Satzes ausführen (Indizes in der Liste des Satzes).</summary>
     procedure RunScenarios(const AIndices: TArray<Integer>);
+    /// <summary>Den laufenden Lauf anhalten; das laufende Szenario scheitert, die übrigen bleiben ohne Lauf.</summary>
     procedure Stop;
     /// <summary>Den Lauf ein Stück weiterbringen; vom Zeitgeber der Umgebung gerufen.</summary>
     procedure Tick;
+    /// <summary>Bericht speichern: nach der Datei fragen und schreiben; ohne gelaufenes Szenario nur ein Hinweis in der
+    /// Statuszeile.</summary>
     procedure SaveReport;
     /// <summary>Bericht zum gewählten Satz mit den Ergebnissen bis jetzt.</summary>
     function BuildReport: TSelfTestFile;
@@ -70,8 +86,11 @@ type
     procedure OpenLocation(AIndex: Integer);
     /// <summary>Szenariodatei an der Zeile des Szenarios öffnen (F4).</summary>
     procedure OpenFile(AIndex: Integer);
+    /// <summary>Läuft gerade ein Lauf?</summary>
     property Running: Boolean read FRunning;
+    /// <summary>Ergebnisse je Szenario des gewählten Satzes (gleicher Index).</summary>
     property Results: TArray<TAtlasScenarioResult> read FResults;
+    /// <summary>Die gelesenen Szenariensätze und der gewählte.</summary>
     property Sets: TAtlasSelfTestSets read FSets;
     /// <summary>Der Lauf ist zu Ende (auch nach „Anhalten“).</summary>
     property OnFinished: TProc read FOnFinished write FOnFinished;

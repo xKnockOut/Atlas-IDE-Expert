@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Places;
-
-// Stelle eines Szenarios im Text der Datei finden (#3638): „Zeile und Spalte“ oder „hinter Text“ (der Cursor
-// steht direkt hinter dem n-ten Vorkommen eines Textes). Das Ergebnis zählt ab 0 wie die Open Tools API und der
-// Server (Zeile, Zeichenindex in der Zeile). Zeilenwechsel sind #13#10, #10 und #13. Ohne VCL.
+﻿/// <summary>Stelle eines Szenarios im Text der Datei finden (Zeile und Spalte oder hinter dem n-ten Vorkommen eines
+/// Textes).</summary>
+/// <remarks>
+/// Stelle eines Szenarios im Text der Datei finden (#3638): „Zeile und Spalte“ oder „hinter Text“ (der Cursor steht
+/// direkt hinter dem n-ten Vorkommen eines Textes). Das Ergebnis zählt ab 0 wie die Open Tools API und der Server
+/// (Zeile, Zeichenindex in der Zeile). Zeilenwechsel sind #13#10, #10 und #13. Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Places;
 
 interface
 

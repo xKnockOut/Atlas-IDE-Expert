@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.KeyEvents;
-
-// Tastendruck als Ereignisse für Windows (#3638): Eine Taste mit Umschalttasten wird zu der Folge von Ereignissen,
-// die ein Mensch erzeugt: Umschalttasten herunter, Taste herunter und hinauf, Umschalttasten hinauf. Erweiterte
-// Tasten (Pfeile, Pos1, Ende, Bild auf/ab, Einfg, Entf) kennzeichnet das Ereignis, weil Windows sie sonst als die der
-// Zehnertastatur liest. Der Adapter der IDE (Atlas.IDE.SelfTest.Adapters.KeyInput) macht daraus die Eingabe. Ohne
-// VCL und ohne Windows.
+﻿/// <summary>Tastendruck als Folge von Windows-Ereignissen: Umschalttasten, Taste herunter und hinauf, erweiterte Tasten
+/// gekennzeichnet.</summary>
+/// <remarks>
+/// Tastendruck als Ereignisse für Windows (#3638): Eine Taste mit Umschalttasten wird zu der Folge von Ereignissen, die
+/// ein Mensch erzeugt: Umschalttasten herunter, Taste herunter und hinauf, Umschalttasten hinauf. Erweiterte Tasten
+/// (Pfeile, Pos1, Ende, Bild auf/ab, Einfg, Entf) kennzeichnet das Ereignis, weil Windows sie sonst als die der
+/// Zehnertastatur liest. Der Adapter der IDE (Atlas.IDE.SelfTest.Adapters.KeyInput) macht daraus die Eingabe. Ohne VCL
+/// und ohne Windows.</remarks>
+unit Atlas.IDE.SelfTest.Adapters.KeyEvents;
 
 interface
 

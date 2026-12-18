@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Run;
-
-// Ein Lauf des Selbsttests (#3638): die gewählten Szenarien eines Satzes über einen TAtlasScenarioRunner und die
-// Zuordnung seiner Ergebnisse zu den Plätzen im Satz. Das Fenster zeigt immer den ganzen Satz; der Lauf meldet, wo
-// er steht und was sich geändert hat. Ohne VCL.
+﻿/// <summary>Ein Lauf des Selbsttests: gewählte Szenarien eines Satzes und die Zuordnung ihrer Ergebnisse zum
+/// Satz.</summary>
+/// <remarks>
+/// Ein Lauf des Selbsttests (#3638): die gewählten Szenarien eines Satzes über einen TAtlasScenarioRunner und die
+/// Zuordnung seiner Ergebnisse zu den Plätzen im Satz. Das Fenster zeigt immer den ganzen Satz; der Lauf meldet, wo er
+/// steht und was sich geändert hat. Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Shell.Run;
 
 interface
 
@@ -20,9 +22,13 @@ type
     FMap: TArray<Integer>;
     FOnChanged: TProc;
     FOnFinished: TProc;
+    /// <summary>Ein Szenario hat begonnen oder sein Ergebnis bekommen: OnChanged melden.</summary>
     procedure ScenarioChanged(AIndex: Integer);
+    /// <summary>Der Ablauf ist zu Ende: OnFinished melden.</summary>
     procedure RunnerFinished;
+    /// <summary>Lesefunktion von Waiting.</summary>
     function GetWaiting: Boolean;
+    /// <summary>Lesefunktion von WaitReason.</summary>
     function GetWaitReason: string;
   public
     /// <summary>AScenarios sind die Szenarien des ganzen Satzes, AIndices die Plätze der auszuführenden darin;
@@ -48,6 +54,7 @@ type
     function Current: TAtlasScenario;
     /// <summary>Wartet der Lauf darauf, dass Atlas bereit wird? Der Grund steht in WaitReason.</summary>
     property Waiting: Boolean read GetWaiting;
+    /// <summary>Warum Atlas noch nicht bereit ist, in der Sprache der Oberfläche; '' ohne Warten.</summary>
     property WaitReason: string read GetWaitReason;
     /// <summary>Ein Szenario hat begonnen oder sein Ergebnis bekommen.</summary>
     property OnChanged: TProc read FOnChanged write FOnChanged;

@@ -1,11 +1,13 @@
-﻿unit Atlas.Text.AppData;
-
-// Benutzerordner für Daten von Atlas (#4068), gemeinsam für Server, Plugin und Tests: Local ist %LOCALAPPDATA%,
-// Roaming ist %APPDATA%. Unter Windows bleibt der Pfad genau der Wert der Variablen, solange sie gesetzt ist. Fehlt
-// sie (Linux, Dienste ohne Benutzerprofil), wäre ein daraus gebildeter Pfad relativ und alles landete im
-// Arbeitsordner; dann gilt ein absoluter Rückfall: unter Windows der Systemordner (TPath.GetCachePath bzw.
-// TPath.GetHomePath), sonst nach XDG $XDG_DATA_HOME bzw. ~/.local/share (Local) und $XDG_CONFIG_HOME bzw.
-// ~/.config (Roaming). Nur diese Unit liest die beiden Variablen (Tools/Check-PackageDependencies.ps1).
+﻿/// <summary>Benutzerordner für Daten von Atlas (Local, Roaming) mit absolutem Rückfall, wenn die Umgebungsvariable
+/// fehlt.</summary>
+/// <remarks>
+/// Benutzerordner für Daten von Atlas (#4068), gemeinsam für Server, Plugin und Tests: Local ist %LOCALAPPDATA%,
+/// Roaming ist %APPDATA%. Unter Windows bleibt der Pfad genau der Wert der Variablen, solange sie gesetzt ist. Fehlt
+/// sie (Linux, Dienste ohne Benutzerprofil), wäre ein daraus gebildeter Pfad relativ und alles landete im
+/// Arbeitsordner; dann gilt ein absoluter Rückfall: unter Windows der Systemordner (TPath.GetCachePath bzw.
+/// TPath.GetHomePath), sonst nach XDG $XDG_DATA_HOME bzw. ~/.local/share (Local) und $XDG_CONFIG_HOME bzw. ~/.config
+/// (Roaming). Nur diese Unit liest die beiden Variablen (Tools/Check-PackageDependencies.ps1).</remarks>
+unit Atlas.Text.AppData;
 
 interface
 

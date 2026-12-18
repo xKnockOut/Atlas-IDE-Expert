@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Frame;
-
-// Inhalt des Fensters „Atlas-Selbsttest“ (#3638), reine VCL, aufgebaut wie das Fenster Atlas-Tests aus Teilen, die
-// dem Frame gehören:
-// - oben die Leisten (TAtlasSelfTestBar): Meldungszeile, Befehlszeile und Filterzeile, die bei schmalem Fenster
-//   umbrechen,
-// - in der Mitte der Baum Bereich → Szenario (TAtlasSelfTestTreePane) mit einem Punkt je Zeile und der Zeit rechts,
-// - unten die Einzelheiten zum gewählten Szenario samt Teiler, die Statuszeile und die Tastenzeile
-//   (TAtlasSelfTestBottom).
-// Größen: Der Baum nimmt den freien Platz. Die Einzelheiten behalten die gezogene Höhe, geben bei kleinem Fenster
-// aber nach, bis der Baum seine Mindesthöhe hat (TAtlasSelfTestLayout); darunter rollt das Fenster. Die Sitzung
-// (Atlas.IDE.SelfTest.Shell.Session) setzt Szenarien, Ergebnisse, Status und die Ereignisse (SetHandlers). Die DFM
-// ist leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).
+﻿/// <summary>Inhalt des Fensters „Atlas-Selbsttest“ aus Leisten, Baumfläche und unteren Teilen.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Selbsttest“ (#3638), reine VCL, aufgebaut wie das Fenster Atlas-Tests aus Teilen, die dem
+/// Frame gehören:
+/// - oben die Leisten (TAtlasSelfTestBar): Meldungszeile, Befehlszeile und Filterzeile, die bei schmalem Fenster
+///   umbrechen,
+/// - in der Mitte der Baum Bereich → Szenario (TAtlasSelfTestTreePane) mit einem Punkt je Zeile und der Zeit rechts,
+/// - unten die Einzelheiten zum gewählten Szenario samt Teiler, die Statuszeile und die Tastenzeile
+///   (TAtlasSelfTestBottom).
+/// Größen: Der Baum nimmt den freien Platz. Die Einzelheiten behalten die gezogene Höhe, geben bei kleinem Fenster aber
+/// nach, bis der Baum seine Mindesthöhe hat (TAtlasSelfTestLayout); darunter rollt das Fenster. Die Sitzung
+/// (Atlas.IDE.SelfTest.Shell.Session) setzt Szenarien, Ergebnisse, Status und die Ereignisse (SetHandlers). Die DFM ist
+/// leer; aufgebaut wird im Code, gefüllt erst mit Fenster (CreateWnd).</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Frame;
 
 interface
 
@@ -41,13 +42,22 @@ type
     FSetIndex: Integer;
     FRunning: Boolean;
     FOnGone: TProc;
+    /// <summary>Zeilen des Baums aus Szenarien, Ergebnissen und Filtern neu bilden.</summary>
     procedure RebuildModel;
+    /// <summary>Knöpfe nach Szenarien, Ergebnissen, Auswahl und Lauf freigeben oder sperren.</summary>
     procedure UpdateButtons;
+    /// <summary>Einzelheiten zum fokussierten Szenario zeigen (ohne Szenario ein Hinweis).</summary>
     procedure ShowDetails;
+    /// <summary>Höhen der unteren Teile zur Höhe der Baumfläche rechnen (erst, wenn die Teile gebaut sind).</summary>
     procedure FitBottom;
+    /// <summary>Filter geändert: Zeilen neu bilden und den Baum füllen.</summary>
     procedure FilterChanged;
+    /// <summary>Auswahl im Baum geändert: Einzelheiten und Knöpfe nachziehen.</summary>
     procedure SelectionChanged;
+    /// <summary>Zur Stelle des Szenarios AScenario springen (Handler OnOpenLocation).</summary>
     procedure OpenLocation(AScenario: Integer);
+    /// <summary>Taste im Baum: Ausgewählte oder fehlgeschlagene ausführen (wenn der Knopf frei ist) oder die
+    /// Szenariodatei öffnen.</summary>
     procedure TreeCommand(ACommand: TAtlasSelfTestTreeCommand);
   protected
     procedure FillControls; override;
@@ -56,11 +66,13 @@ type
   public
     constructor Create(AOwner: TComponent); override;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure SetHandlers(const AHandlers: TAtlasSelfTestHandlers);
     /// <inheritdoc/>
     procedure SetSets(const ACaptions: TArray<string>; AIndex: Integer);
     /// <inheritdoc/>
     procedure SetScenarios(const AScenarios: TArray<TAtlasScenario>; const AResults: TArray<TAtlasScenarioResult>);
+    /// <inheritdoc/>
     procedure SetStatus(const AStatus: string);
     /// <inheritdoc/>
     procedure SetMessage(const AText: string);
@@ -72,6 +84,7 @@ type
     function FocusedScenario: Integer;
     /// <summary>Punktbilder und Meldungsfarbe nach einem Themenwechsel neu setzen.</summary>
     procedure ThemeChanged;
+    /// <summary>Ein- und Ausblenden der Teile der Leisten (Menü der Leisten und des Baums).</summary>
     property Bars: TAtlasBarCustomizer read FBars;
     /// <summary>Die oberen Leisten mit ihren Knöpfen und Filtern.</summary>
     property Bar: TAtlasSelfTestBar read FBar;

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Bar;
-
-// Obere Leisten des Fensters „Atlas-Selbsttest“ (#3638), aufgebaut wie die des Fensters Atlas-Tests: die Meldungszeile
-// (nur wenn Atlas nicht bereit ist), die Befehlszeile („Alle ausführen“, „Fehlgeschlagene ausführen“, „Ausgewählte
-// ausführen“, „Bericht speichern …“, während eines Laufs „Anhalten“) und die Filterzeile (Szenariensatz, „Nur
-// fehlgeschlagene“, Suche). Beide Zeilen sind Fließzeilen und brechen bei schmalem Fenster um. Die Steuerelemente
-// gehören dem Frame.
+﻿/// <summary>Obere Leisten des Fensters „Atlas-Selbsttest“: Meldungszeile, Befehlszeile und Filterzeile.</summary>
+/// <remarks>
+/// Obere Leisten des Fensters „Atlas-Selbsttest“ (#3638), aufgebaut wie die des Fensters Atlas-Tests: die Meldungszeile
+/// (nur wenn Atlas nicht bereit ist), die Befehlszeile („Alle ausführen“, „Fehlgeschlagene ausführen“, „Ausgewählte
+/// ausführen“, „Bericht speichern …“, während eines Laufs „Anhalten“) und die Filterzeile (Szenariensatz, „Nur
+/// fehlgeschlagene“, Suche). Beide Zeilen sind Fließzeilen und brechen bei schmalem Fenster um. Die Steuerelemente
+/// gehören dem Frame.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Bar;
 
 interface
 
@@ -46,18 +47,27 @@ type
     FOnFilter: TProc;
     function NewFlow(ATop: Integer): TFlowPanel;
     function NewButton(AParent: TWinControl; AId: TAtlasSelfTestHostingTextId): TButton;
+    /// <summary>Baut die Meldungszeile (zunächst ausgeblendet) als oberste Zeile.</summary>
     procedure BuildMessage;
+    /// <summary>Baut die Befehlszeile ab ATop („Anhalten“ zunächst ausgeblendet); Ergebnis: ihre Unterkante.</summary>
     function BuildCommandRow(ATop: Integer): Integer;
+    /// <summary>Baut die Filterzeile ab ATop: Auswahl des Satzes, „Nur fehlgeschlagene“ und Suchfeld.</summary>
     procedure BuildFilterRow(ATop: Integer);
+    /// <summary>Klick auf einen Befehlsknopf: ruft den passenden Handler.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>Anderer Satz gewählt: meldet seinen Index an OnSet.</summary>
     procedure SetChange(Sender: TObject);
+    /// <summary>„Nur fehlgeschlagene“ oder Suchtext geändert: meldet es an den Frame.</summary>
     procedure FilterChange(Sender: TObject);
+    /// <summary>Lesefunktion von OnlyFailed.</summary>
     function GetOnlyFailed: Boolean;
+    /// <summary>Lesefunktion von SearchText (ohne Leerraum am Rand).</summary>
     function GetSearchText: string;
   public
     /// <summary>Baut die Leisten als oberste Teile von AFrame (in dieser Reihenfolge, damit Tab-Reihenfolge und
     /// Ausrichtung stimmen).</summary>
     constructor Create(AFrame: TWinControl; AMeasure: TAtlasSelfTestMeasure); reintroduce;
+    /// <summary>Methodenreferenzen der Sitzung für Knöpfe und Satzwahl.</summary>
     procedure SetHandlers(const AHandlers: TAtlasSelfTestHandlers);
     /// <summary>Szenariensätze zur Wahl (Beschriftung mit Anzahl) und der gewählte; braucht ein Fenster.</summary>
     procedure FillSets(const ACaptions: TArray<string>; AIndex: Integer);
@@ -67,6 +77,7 @@ type
     procedure Apply(const AButtons: TAtlasSelfTestButtons);
     /// <summary>Farbe der Meldung nach einem Themenwechsel neu setzen.</summary>
     procedure ThemeChanged;
+    /// <summary>Die Steuerelemente der Leisten (Knöpfe, Filter, Meldung).</summary>
     property Parts: TAtlasSelfTestBarParts read FParts;
     /// <summary>Ist „Nur fehlgeschlagene“ angekreuzt?</summary>
     property OnlyFailed: Boolean read GetOnlyFailed;

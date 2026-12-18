@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Texts;
-
-// Oberflächentexte des Fensters „Atlas-Selbsttest“ (#3638) auf Deutsch und Englisch (#1455). Die Sprache bestimmt
-// Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene
-// Meldung. Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`. Ohne VCL.
+﻿/// <summary>Oberflächentexte des Fensters „Atlas-Selbsttest“ auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Fensters „Atlas-Selbsttest“ (#3638) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`. Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Texts;
 
 interface
 
@@ -23,6 +24,7 @@ type
 
   TAtlasSelfTestHostingTexts = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche (bei jedem Aufruf neu gelesen).</summary>
     class function Text(AId: TAtlasSelfTestHostingTextId): string; static;
     /// <summary>Text in einer bestimmten Sprache, etwa um Knopfbreiten für beide Sprachen zu messen.</summary>
     class function TextIn(ALanguage: TAtlasLanguage; AId: TAtlasSelfTestHostingTextId): string; static;

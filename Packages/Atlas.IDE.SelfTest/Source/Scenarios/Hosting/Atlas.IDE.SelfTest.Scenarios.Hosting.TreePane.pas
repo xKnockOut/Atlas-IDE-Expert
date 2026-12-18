@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.TreePane;
-
-// Baumfläche des Fensters „Atlas-Selbsttest“ (#3638): der Baum Bereich → Szenario mit einem Punkt je Zeile und der
-// Zeit rechtsbündig in einer zweiten Spalte, dazu der Leertext, der die leere Liste ersetzt. Tasten im Baum: Enter geht
-// zur Stelle (bei einem Bereich auf- und zuklappen), Strg+R führt die Auswahl aus, Strg+F die fehlgeschlagenen, F4
-// öffnet die Szenariodatei. Die Steuerelemente gehören dem Frame; gefüllt wird erst mit Fenster.
+﻿/// <summary>Baumfläche des Fensters „Atlas-Selbsttest“: Baum Bereich → Szenario mit Punkt und Zeit, Leertext und
+/// Tasten.</summary>
+/// <remarks>
+/// Baumfläche des Fensters „Atlas-Selbsttest“ (#3638): der Baum Bereich → Szenario mit einem Punkt je Zeile und der
+/// Zeit rechtsbündig in einer zweiten Spalte, dazu der Leertext, der die leere Liste ersetzt. Tasten im Baum: Enter
+/// geht zur Stelle (bei einem Bereich auf- und zuklappen), Strg+R führt die Auswahl aus, Strg+F die fehlgeschlagenen,
+/// F4 öffnet die Szenariodatei. Die Steuerelemente gehören dem Frame; gefüllt wird erst mit Fenster.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.TreePane;
 
 interface
 
@@ -38,16 +40,29 @@ type
     FOnSelect: TProc;
     FOnOpenLocation: TProc<Integer>;
     FOnCommand: TProc<TAtlasSelfTestTreeCommand>;
+    /// <summary>Baut die Fläche, die Baum und Leertext teilen.</summary>
     procedure BuildArea;
+    /// <summary>Baut den Baum (nur lesbar, Mehrfachauswahl, Punktbilder) und verdrahtet seine Ereignisse.</summary>
     procedure BuildTree;
+    /// <summary>Baut den Leertext, der die leere Liste ersetzt.</summary>
     procedure BuildEmpty;
+    /// <summary>Baum oder Leertext zeigen; der Leertext unterscheidet „keine Szenarien“ und „kein Treffer“.</summary>
     procedure UpdateEmpty;
+    /// <summary>Enter oder Doppelklick: Bereich auf- oder zuklappen, bei einem Szenario OnOpenLocation
+    /// melden.</summary>
     procedure OpenLocation;
+    /// <summary>Doppelklick im Baum: wie Enter (OpenLocation).</summary>
     procedure TreeDblClick(Sender: TObject);
+    /// <summary>Taste im Baum: Enter geht zur Stelle, andere Kürzel meldet OnCommand; die Taste ist dann
+    /// verbraucht.</summary>
     procedure TreeKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl geändert: OnSelect melden, außer während des Füllens.</summary>
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
+    /// <summary>Bereich aufgeklappt: Zustand für den nächsten Neuaufbau merken.</summary>
     procedure TreeExpanded(Sender: TObject; Node: TTreeNode);
+    /// <summary>Bereich zugeklappt: Zustand für den nächsten Neuaufbau merken.</summary>
     procedure TreeCollapsed(Sender: TObject; Node: TTreeNode);
+    /// <summary>Zeichnet Zeilen in den Farben des Themas und die Zeit rechtsbündig in der zweiten Spalte.</summary>
     procedure TreeAdvancedCustomDrawItem(Sender: TCustomTreeView; Node: TTreeNode; State: TCustomDrawState;
       Stage: TCustomDrawStage; var PaintImages, DefaultDraw: Boolean);
     procedure DrawTime(ATree: TCustomTreeView; ANode: TTreeNode; const AText: string);
@@ -68,6 +83,7 @@ type
     procedure ThemeChanged;
     /// <summary>Punktbilder nach einem DPI-Wechsel (Faktor AM / AD) neu zeichnen.</summary>
     procedure ScaleChanged(AM, AD: Integer);
+    /// <summary>Der Baum Bereich → Szenario.</summary>
     property Tree: TTreeView read FTree;
     /// <summary>Die Fläche aus Baum und Leertext (für die Rechnung der Höhen).</summary>
     property Area: TPanel read FArea;
@@ -75,6 +91,8 @@ type
     property OnSelect: TProc read FOnSelect write FOnSelect;
     /// <summary>Enter oder Doppelklick auf ein Szenario: Index des Szenarios.</summary>
     property OnOpenLocation: TProc<Integer> read FOnOpenLocation write FOnOpenLocation;
+    /// <summary>Kürzel im Baum, die das Fenster ausführt (Ausgewählte, Fehlgeschlagene, Szenariodatei
+    /// öffnen).</summary>
     property OnCommand: TProc<TAtlasSelfTestTreeCommand> read FOnCommand write FOnCommand;
   end;
 

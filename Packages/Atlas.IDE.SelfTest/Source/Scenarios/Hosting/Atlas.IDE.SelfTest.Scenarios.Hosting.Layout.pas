@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Hosting.Layout;
-
-// Layout-Rechnung des Fensters „Atlas-Selbsttest“ (#3638) ohne VCL, damit sie testbar ist: Der Nebenbereich
-// (Einzelheiten) gibt bei knapper Höhe zuerst nach, der Baum behält seine Mindesthöhe (wie im Fenster Atlas-Tests);
-// wird das Fenster wieder größer, kehren die Einzelheiten zur zuletzt gezogenen Höhe zurück. Dazu die Breite der
-// Knöpfe (Textbreite plus 32, mindestens 75, am längeren Text beider Sprachen) und die Mindestgröße des Fensters.
-// Alle Maße in logischen Pixeln bei 96 dpi.
+﻿/// <summary>Layout-Rechnung des Fensters „Atlas-Selbsttest“ ohne VCL: Höhen von Baum und Einzelheiten, Breiten der
+/// Teile.</summary>
+/// <remarks>
+/// Layout-Rechnung des Fensters „Atlas-Selbsttest“ (#3638) ohne VCL, damit sie testbar ist: Der Nebenbereich
+/// (Einzelheiten) gibt bei knapper Höhe zuerst nach, der Baum behält seine Mindesthöhe (wie im Fenster Atlas-Tests);
+/// wird das Fenster wieder größer, kehren die Einzelheiten zur zuletzt gezogenen Höhe zurück. Dazu die Breite der
+/// Knöpfe (Textbreite plus 32, mindestens 75, am längeren Text beider Sprachen) und die Mindestgröße des Fensters. Alle
+/// Maße in logischen Pixeln bei 96 dpi.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Hosting.Layout;
 
 interface
 

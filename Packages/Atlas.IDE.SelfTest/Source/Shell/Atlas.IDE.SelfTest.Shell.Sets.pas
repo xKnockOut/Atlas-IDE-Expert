@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Sets;
-
-// Szenariensätze des Selbsttests (#3638): die Sätze aus dem Ordner `Tests\Ide\Scenarios` und der gewählte. Neu
-// lesen behält die Wahl, wenn es den Satz noch gibt. Ohne VCL.
+﻿/// <summary>Szenariensätze des Selbsttests: die Sätze aus Tests\Ide\Scenarios und der gewählte.</summary>
+/// <remarks>
+/// Szenariensätze des Selbsttests (#3638): die Sätze aus dem Ordner `Tests\Ide\Scenarios` und der gewählte. Neu lesen
+/// behält die Wahl, wenn es den Satz noch gibt. Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Shell.Sets;
 
 interface
 
@@ -14,6 +15,7 @@ type
     FItems: TArray<TAtlasScenarioSet>;
     FIndex: Integer;
   public
+    /// <summary>Ohne Sätze und ohne Wahl (Index -1).</summary>
     constructor Create;
     /// <summary>Sätze aus dem Ordner AFolder lesen; der gewählte bleibt, wenn es ihn noch gibt, sonst der erste.
     /// </summary>
@@ -30,6 +32,7 @@ type
     function Scenarios: TArray<TAtlasScenario>;
     /// <summary>Beschriftung je Satz für die Auswahl, mit der Zahl der Szenarien.</summary>
     function Captions: TArray<string>;
+    /// <summary>Die gelesenen Sätze; Index zählt in dieser Liste.</summary>
     property Items: TArray<TAtlasScenarioSet> read FItems;
     /// <summary>Index des gewählten Satzes; -1 ohne.</summary>
     property Index: Integer read FIndex;

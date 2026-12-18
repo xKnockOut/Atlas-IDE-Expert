@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.SelfTest.Scenarios.Runner;
-
-// Ablauf der Szenarien (#3638) ohne eigene Schleife und ohne Zeitgeber: Der Aufrufer (das Fenster oder der Lauf ohne
-// Hand) ruft Advance in kurzen Abständen im Hauptthread auf; jeder Aufruf macht so viele Schritte, wie ohne Warten
-// gehen, und kehrt zurück, sobald auf eine Bedingung zu warten ist. Gewartet wird nur auf Bedingungen mit Höchstzeit,
-// nie auf feste Pausen. Alles, was die IDE tut, geht über IAtlasScenarioHost; Tests führen den Ablauf mit einer
-// Attrappe und einer Uhr, die sie selbst weiterstellen.
-//
-// Je Szenario: Ungültige und Handschritte bekommen sofort ihr Ergebnis, die übrigen laufen über einen
-// TAtlasScenarioStepper (Atlas.IDE.SelfTest.Scenarios.Stepper). Ohne VCL.
+﻿/// <summary>Ablauf mehrerer Szenarien ohne eigene Schleife und ohne Zeitgeber: Advance in kurzen Abständen im
+/// Hauptthread.</summary>
+/// <remarks>
+/// Ablauf der Szenarien (#3638) ohne eigene Schleife und ohne Zeitgeber: Der Aufrufer (das Fenster oder der Lauf ohne
+/// Hand) ruft Advance in kurzen Abständen im Hauptthread auf; jeder Aufruf macht so viele Schritte, wie ohne Warten
+/// gehen, und kehrt zurück, sobald auf eine Bedingung zu warten ist. Gewartet wird nur auf Bedingungen mit Höchstzeit,
+/// nie auf feste Pausen. Alles, was die IDE tut, geht über IAtlasScenarioHost; Tests führen den Ablauf mit einer
+/// Attrappe und einer Uhr, die sie selbst weiterstellen.
+///
+/// Je Szenario: Ungültige und Handschritte bekommen sofort ihr Ergebnis, die übrigen laufen über einen
+/// TAtlasScenarioStepper (Atlas.IDE.SelfTest.Scenarios.Stepper). Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Scenarios.Runner;
 
 interface
 
@@ -40,11 +42,17 @@ type
     FOnScenarioFinished: TProc<Integer>;
     FOnFinished: TProc;
     function PrepareScenario(AIndex: Integer): Boolean;
+    /// <summary>Zum nächsten Szenario, das sich vorbereiten lässt; gibt es keins mehr, endet der Lauf.</summary>
     procedure AdvanceToNext;
+    /// <summary>Lauf beenden: Zustand Finished und OnFinished melden.</summary>
     procedure FinishRun;
+    /// <summary>Meldet über OnScenarioFinished, dass das Szenario AIndex sein Ergebnis hat.</summary>
     procedure Publish(AIndex: Integer);
+    /// <summary>Ein leeres Ergebnis je Szenario (Kennung und Zahl der Schritte, Stand NotRun).</summary>
     procedure ResetResults;
+    /// <summary>Lesefunktion von Waiting: Das laufende Szenario wartet darauf, dass Atlas bereit wird.</summary>
     function GetWaiting: Boolean;
+    /// <summary>Lesefunktion von WaitReason: Grund des laufenden Szenarios; '' ohne Szenario.</summary>
     function GetWaitReason: string;
   public
     /// <summary>AScenarios sind die Szenarien dieses Laufs in ihrer Reihenfolge (die Auswahl trifft der Aufrufer).
@@ -58,6 +66,7 @@ type
     /// <summary>Lauf abbrechen: Das laufende Szenario scheitert mit Aborted, die übrigen bleiben ohne Lauf.
     /// </summary>
     procedure Stop;
+    /// <summary>Stand des Ablaufs (noch nicht begonnen, läuft, beendet).</summary>
     property State: TAtlasScenarioRunState read FState;
     /// <summary>Ergebnisse in der Reihenfolge der Szenarien; noch nicht gelaufene stehen auf NotRun.</summary>
     property Results: TArray<TAtlasScenarioResult> read FResults;
@@ -65,6 +74,7 @@ type
     property Index: Integer read FIndex;
     /// <summary>Wartet der Ablauf darauf, dass Atlas bereit wird? Der Grund steht in WaitReason.</summary>
     property Waiting: Boolean read GetWaiting;
+    /// <summary>Warum Atlas noch nicht bereit ist, in der Sprache der Oberfläche; '' ohne Warten.</summary>
     property WaitReason: string read GetWaitReason;
     /// <summary>Wartezeit auf „bereit“ für die Szenarien des nächsten Laufs (Vorgabe cDefaultReadyTimeoutMs).
     /// </summary>

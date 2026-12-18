@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.SelfTest.Shell.Texts;
-
-// Oberflächentexte des Moduls Selbsttest (#3638) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
-// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
-// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Oberflächentexte des Moduls Selbsttest auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Moduls Selbsttest (#3638) auf Deutsch und Englisch (#1455). Die Sprache bestimmt Base
+/// (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher keine eigene Meldung.
+/// Kerntexte bleiben in `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.SelfTest.Shell.Texts;
 
 interface
 
@@ -15,6 +16,7 @@ type
 
   TAtlasSelfTestStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche (bei jedem Aufruf neu gelesen).</summary>
     class function Text(AId: TAtlasSelfTestTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasSelfTestTextId; const AArgs: array of const): string; static;

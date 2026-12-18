@@ -1,13 +1,16 @@
-﻿unit Atlas.IDE.SelfTest.Shell.AutoRun;
-
-// Lauf ohne Bedienung (#3638): Setzt man die Umgebungsvariable ATLAS_SELFTEST auf die Kennung eines Satzes, wartet der
-// Selbsttest nach dem Start der IDE, bis sie ein Hauptfenster hat (und die Wartezeit ATLAS_SELFTEST_DELAY in Sekunden
-// vorbei ist), liest die Szenarien, spielt den Satz ab (das erste Szenario öffnet das Demoprojekt, die Bereitschaft
-// von Atlas wartet der Lauf selbst ab), schreibt den Bericht nach %LOCALAPPDATA%\Atlas\selftest\<Zeitstempel>.json und
-// beendet die IDE regulär. Nach ATLAS_SELFTEST_LIMIT Minuten (Vorgabe 30) hält er den Lauf an und schreibt, was da
-// ist; so bleibt auch eine Nacht ohne Bedienung nicht an einem hängenden Schritt stehen. Fehler beim Start (Satz fehlt,
-// Satz leer, IDE nicht bereit) ergeben einen Bericht mit einem ungültigen Szenario und der Satzkennung. Die Zustände
-// sind eine Zustandsmaschine, die der Zeitgeber der Umgebung alle 100 ms antippt; kein Aufruf blockiert. Ohne VCL.
+﻿/// <summary>Lauf ohne Bedienung (ATLAS_SELFTEST): wartet auf die IDE, spielt einen Satz ab, schreibt den Bericht und
+/// beendet die IDE.</summary>
+/// <remarks>
+/// Lauf ohne Bedienung (#3638): Setzt man die Umgebungsvariable ATLAS_SELFTEST auf die Kennung eines Satzes, wartet der
+/// Selbsttest nach dem Start der IDE, bis sie ein Hauptfenster hat (und die Wartezeit ATLAS_SELFTEST_DELAY in Sekunden
+/// vorbei ist), liest die Szenarien, spielt den Satz ab (das erste Szenario öffnet das Demoprojekt, die Bereitschaft
+/// von Atlas wartet der Lauf selbst ab), schreibt den Bericht nach
+/// %LOCALAPPDATA%\Atlas\selftest\&lt;Zeitstempel&gt;.json und beendet die IDE regulär. Nach ATLAS_SELFTEST_LIMIT
+/// Minuten (Vorgabe 30) hält er den Lauf an und schreibt, was da ist; so bleibt auch eine Nacht ohne Bedienung nicht an
+/// einem hängenden Schritt stehen. Fehler beim Start (Satz fehlt, Satz leer, IDE nicht bereit) ergeben einen Bericht
+/// mit einem ungültigen Szenario und der Satzkennung. Die Zustände sind eine Zustandsmaschine, die der Zeitgeber der
+/// Umgebung alle 100 ms antippt; kein Aufruf blockiert. Ohne VCL.</remarks>
+unit Atlas.IDE.SelfTest.Shell.AutoRun;
 
 interface
 
@@ -53,16 +56,26 @@ type
     FError: string;
     FSummary: string;
     FOnDone: TProc;
+    /// <summary>Lesefunktion von Done: Ist der Lauf beendet?</summary>
     function GetDone: Boolean;
+    /// <summary>Millisekunden seit Beginn des Laufs (UTC).</summary>
     function ElapsedMs: Int64;
+    /// <summary>Höchstdauer des Laufs in Minuten (für die Meldung bei Zeitüberschreitung).</summary>
     function LimitMinutes: Integer;
+    /// <summary>Szenarien neu lesen, den Satz wählen und alle ausführen; ein fehlender oder leerer Satz beendet den
+    /// Lauf mit Fehler.</summary>
     procedure BeginRun;
+    /// <summary>Die Sitzung ist fertig: Bericht bilden (bei Zeitüberschreitung mit Hinweis) und den Lauf
+    /// beenden.</summary>
     procedure SessionFinished;
     procedure CheckLimit;
     procedure Finish(var AReport: TSelfTestFile; const AAbortedText: string);
     procedure FailWith(const AMessage: string);
+    /// <summary>Bericht in den Ordner der Berichte schreiben; ReportFile bei Erfolg, sonst Error.</summary>
     procedure WriteReport(const AReport: TSelfTestFile);
   public
+    /// <summary>Lauf für ASession mit der Umgebung AEnv und den Vorgaben AOptions; beginnt im Zustand „wartet auf die
+    /// IDE“.</summary>
     constructor Create(ASession: TAtlasSelfTestSession; const AEnv: IAtlasSelfTestEnvironment;
       const AOptions: TAtlasSelfTestAutoRunOptions);
     destructor Destroy; override;
@@ -71,6 +84,7 @@ type
     /// <summary>Den Ablauf ein Stück weiterbringen (auch die Sitzung); eine Ausnahme beendet den Lauf mit Bericht.
     /// </summary>
     procedure Tick;
+    /// <summary>Ist der Lauf beendet (Bericht geschrieben oder Fehler)?</summary>
     property Done: Boolean read GetDone;
     /// <summary>Datei des Berichts; '' solange keiner geschrieben ist oder das Schreiben scheiterte.</summary>
     property ReportFile: string read FReportFile;

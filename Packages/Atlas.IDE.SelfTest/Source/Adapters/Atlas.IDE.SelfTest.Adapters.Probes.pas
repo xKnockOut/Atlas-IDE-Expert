@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.SelfTest.Adapters.Probes;
-
-// Prüfpunkte der Module für den Selbsttest (#3638): Jedes Modul meldet seine Prüfpunkte als IAtlasSelfTestSource
-// bei der Registry an (Atlas.IDE.Base.Foundation.SelfTest). Hier wird der Prüfpunkt mit der Kennung gefunden, den
-// ein Szenario nennt. Die Quellen fragt die Suche bei jedem Zugriff neu, weil Module kommen und gehen dürfen
-// (Regel 2): ein entladenes Modul liefert nichts mehr. Ohne VCL und ohne IDE.
+﻿/// <summary>Prüfpunkte der Module für den Selbsttest: findet den Prüfpunkt zu einer Kennung über die angemeldeten
+/// Quellen.</summary>
+/// <remarks>
+/// Prüfpunkte der Module für den Selbsttest (#3638): Jedes Modul meldet seine Prüfpunkte als IAtlasSelfTestSource bei
+/// der Registry an (Atlas.IDE.Base.Foundation.SelfTest). Hier wird der Prüfpunkt mit der Kennung gefunden, den ein
+/// Szenario nennt. Die Quellen fragt die Suche bei jedem Zugriff neu, weil Module kommen und gehen dürfen (Regel 2):
+/// ein entladenes Modul liefert nichts mehr. Ohne VCL und ohne IDE.</remarks>
+unit Atlas.IDE.SelfTest.Adapters.Probes;
 
 interface
 
@@ -18,8 +20,11 @@ type
   TAtlasSelfTestProbeLookup = class
   private
     FSources: TAtlasSelfTestSources;
+    /// <summary>Sucht den Prüfpunkt AId (ohne Groß- und Kleinschreibung) in allen Quellen; False, wenn keine Quelle ihn
+    /// lesbar anbietet.</summary>
     function Find(const AId: string; out AProbe: TAtlasSelfTestProbe): Boolean;
   public
+    /// <summary>ASources liefert bei jedem Zugriff die gerade angemeldeten Quellen der Prüfpunkte.</summary>
     constructor Create(const ASources: TAtlasSelfTestSources);
     destructor Destroy; override;
     /// <summary>Meldet ein laufendes Modul den Prüfpunkt AId (ohne Groß- und Kleinschreibung)?</summary>
