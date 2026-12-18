@@ -36,6 +36,8 @@ uses
 type
   /// <summary>Hash des Inhalts einer Datei; '' = fehlt oder nicht lesbar.</summary>
   TLspFingerprintHash = reference to function(const AFileName: string): string;
+  /// <summary>Zeitstempel einer Datei in Millisekunden; False, wenn sie fehlt.</summary>
+  TLspFingerprintStamp = reference to function(const AFileName: string; out AStamp: Int64): Boolean;
 
   TLspFingerprintRequest = record
     Project: string;
@@ -73,6 +75,7 @@ type
     FOptionsFor: TLspUnitRelationsOptionsFunc;
     FRoot: string;
     FHashOf: TLspFingerprintHash;
+    FStampOf: TLspFingerprintStamp;
     FLock: TObject;
     FHashes: TDictionary<string, TStamped>;
     function DiskHash(const AFileName: string): string;
@@ -82,7 +85,13 @@ type
     procedure FillHashes(var AFiles: TArray<TFingerprintFile>);
     function DependentsTable(const AOptions: TUsesGraphOptions; const ANames: TArray<string>;
       ATable: TDictionary<string, TArray<string>>): Boolean;
-    function PlanOf(const AOptions: TUsesGraphOptions; const AStored, AState: TBuildFingerprint): TFingerprintPlan;
+    function FileStamp(const AFileName: string; out AStamp: Int64): Boolean;
+    function DcuOlderThan(const AOutput: string; const AOwner: TFingerprintFile; AStamp: Int64): Boolean;
+    function ChangeSeen(const AOutput: string; const AFiles: TArray<TFingerprintFile>;
+      const AChange: TFingerprintChange): Boolean;
+    function MakeSeesFor(const AInfo: TProjectInfo; const AFiles: TArray<TFingerprintFile>): TFingerprintMakeSees;
+    function PlanOf(const AOptions: TUsesGraphOptions; const AStored, AState: TBuildFingerprint;
+      const AMakeSees: TFingerprintMakeSees): TFingerprintPlan;
     function Evaluate(const AInfo: TProjectInfo; const ARequest: TLspFingerprintRequest;
       out AAnswer: TLspFingerprintAnswer): TUsesGraphRead;
     function RequestOf(const AArguments: TJSONArray): TLspFingerprintRequest;
@@ -101,6 +110,8 @@ type
     /// steht (APending). Wartet nie auf den Aufbau (#555).</summary>
     function CurrentFiles(const AProject, AConfig, APlatform: string; out AFiles: TArray<TFingerprintFile>;
       out APending: Boolean): Boolean;
+    /// <summary>Zeitstempel der Dateien (Tests); nil = von der Platte.</summary>
+    property StampOf: TLspFingerprintStamp read FStampOf write FStampOf;
   end;
 
 implementation
@@ -115,6 +126,7 @@ uses
   Atlas.Common.Documents.Uris,
   Atlas.Common.Index.CacheDirectory,
   Atlas.Common.Projects.Options,
+  Atlas.Common.Projects.Paths,
   Atlas.Common.RuntimeFiles.Hashes,
   Atlas.Common.Localization.Texts,
   System.Generics.Defaults;
@@ -136,8 +148,9 @@ const
   cKindNames: array[TFingerprintChangeKind] of string = ('compiler', 'defines', 'searchPaths', 'setting',
     'fileChanged', 'fileAdded', 'fileRemoved');
   cAllSections: TUsesSections = [TUsesSection.Interface_, TUsesSection.Implementation_];
+  cDcuExtension = '.dcu';
 
-function StampOf(const AFileName: string; out AStamp, ASize: Int64): Boolean;
+function DiskStampOf(const AFileName: string; out AStamp, ASize: Int64): Boolean;
 var
   mFind: TSearchRec;
 begin
@@ -245,7 +258,7 @@ var
   mEntry: TStamped;
 begin
   Result := '';
-  if not StampOf(AFileName, mStamp, mSize) then
+  if not DiskStampOf(AFileName, mStamp, mSize) then
   begin
     Exit;
   end;
@@ -407,13 +420,122 @@ begin
   Result := mDone;
 end;
 
-/// <summary>Plan mit den Abhängigen der geänderten Units; ohne Graphen nur die Units selbst.</summary>
+function TLspBuildFingerprint.FileStamp(const AFileName: string; out AStamp: Int64): Boolean;
+var
+  mSize: Int64;
+begin
+  if Assigned(FStampOf) then
+  begin
+    Result := FStampOf(AFileName, AStamp);
+  end
+  else
+  begin
+    Result := DiskStampOf(AFileName, AStamp, mSize);
+  end;
+end;
+
+/// <summary>Ist die .dcu von AOwner älter als AStamp oder fehlt sie? Dann übersetzt der Make die Unit ohnehin.
+/// Die .dcu liegt im DCU-Ausgabeordner AOutput, ohne ihn neben der Unit.</summary>
+function TLspBuildFingerprint.DcuOlderThan(const AOutput: string; const AOwner: TFingerprintFile;
+  AStamp: Int64): Boolean;
+var
+  mFolder: string;
+  mDcuStamp: Int64;
+begin
+  mFolder := AOutput;
+  if mFolder = '' then
+  begin
+    mFolder := Copy(AOwner.Path, 1, LastDelimiter('\/', AOwner.Path));
+  end;
+  Result := not FileStamp(TProjectPaths.Combine(mFolder, AOwner.UnitName + cDcuExtension), mDcuStamp) or
+    (mDcuStamp < AStamp);
+end;
+
+/// <summary>Units, zu denen AFile gehört (die Unit selbst oder die, die die Include-Datei einbinden).</summary>
+function OwnerFiles(const AFiles: TArray<TFingerprintFile>; const AFile: TFingerprintFile): TArray<TFingerprintFile>;
+var
+  mFile: TFingerprintFile;
+  mName: string;
+begin
+  if AFile.UnitName <> '' then
+  begin
+    Result := [AFile];
+    Exit;
+  end;
+  Result := nil;
+  for mName in AFile.UsedBy do
+  begin
+    for mFile in AFiles do
+    begin
+      if SameText(mFile.UnitName, mName) then
+      begin
+        Result := Result + [mFile];
+      end;
+    end;
+  end;
+end;
+
+function FileByPath(const AFiles: TArray<TFingerprintFile>; const APath: string; out AFile: TFingerprintFile): Boolean;
+var
+  mFile: TFingerprintFile;
+begin
+  Result := False;
+  AFile := Default(TFingerprintFile);
+  for mFile in AFiles do
+  begin
+    if SameText(mFile.Path, APath) then
+    begin
+      AFile := mFile;
+      Result := True;
+      Break;
+    end;
+  end;
+end;
+
+/// <summary>Übersetzt der Make die geänderte Datei ohnehin (neuer als die .dcu jeder Unit, zu der sie gehört)?
+/// Ohne Zeitstempel oder ohne Unit: nein.</summary>
+function TLspBuildFingerprint.ChangeSeen(const AOutput: string; const AFiles: TArray<TFingerprintFile>;
+  const AChange: TFingerprintChange): Boolean;
+var
+  mFile, mOwner: TFingerprintFile;
+  mOwners: TArray<TFingerprintFile>;
+  mStamp: Int64;
+begin
+  mOwners := nil;
+  if FileByPath(AFiles, AChange.Name, mFile) and FileStamp(mFile.Path, mStamp) then
+  begin
+    mOwners := OwnerFiles(AFiles, mFile);
+  end;
+  Result := Length(mOwners) > 0;
+  for mOwner in mOwners do
+  begin
+    Result := Result and DcuOlderThan(AOutput, mOwner, mStamp);
+  end;
+end;
+
+function TLspBuildFingerprint.MakeSeesFor(const AInfo: TProjectInfo;
+  const AFiles: TArray<TFingerprintFile>): TFingerprintMakeSees;
+var
+  mOutput: string;
+  mFiles: TArray<TFingerprintFile>;
+begin
+  mOutput := TProjectPaths.DcuOutputOf(AInfo);
+  mFiles := AFiles;
+  Result :=
+    function(const AChange: TFingerprintChange): Boolean
+    begin
+      Result := ChangeSeen(mOutput, mFiles, AChange);
+    end;
+end;
+
+/// <summary>Plan mit den Abhängigen der geänderten Units; ohne Graphen nur die Units selbst. Änderungen, die der
+/// Make ohnehin übersetzt (AMakeSees), zählen nicht.</summary>
 function TLspBuildFingerprint.PlanOf(const AOptions: TUsesGraphOptions; const AStored,
-  AState: TBuildFingerprint): TFingerprintPlan;
+  AState: TBuildFingerprint; const AMakeSees: TFingerprintMakeSees): TFingerprintPlan;
 var
   mTable: TDictionary<string, TArray<string>>;
 begin
-  Result := TBuildFingerprints.Plan(AStored, AState, nil);
+  Result := TBuildFingerprints.PlanFor(AStored, AState, nil, AMakeSees);
   if Result.Scope <> TFingerprintScope.Units then
   begin
     Exit;
@@ -422,14 +544,14 @@ begin
   try
     if DependentsTable(AOptions, Result.Units, mTable) then
     begin
-      Result := TBuildFingerprints.Plan(AStored, AState,
+      Result := TBuildFingerprints.PlanFor(AStored, AState,
         function(const AUnit: string): TArray<string>
         begin
           if not mTable.TryGetValue(LowerCase(AUnit), Result) then
           begin
             Result := nil;
           end;
-        end);
+        end, AMakeSees);
     end;
   finally
     mTable.Free;
@@ -470,7 +592,7 @@ begin
     else
     begin
       mAnswer.Known := ReadState(mKey, mStored);
-      mAnswer.Plan := PlanOf(mOptions, mStored, mAnswer.State);
+      mAnswer.Plan := PlanOf(mOptions, mStored, mAnswer.State, MakeSeesFor(AInfo, mAnswer.State.Files));
     end;
   end;
   AAnswer := mAnswer;

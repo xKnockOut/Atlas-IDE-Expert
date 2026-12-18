@@ -1769,6 +1769,7 @@
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.CaptionRow.pas"/>
         <DCCReference Include="IDE.Expert\Atlas.Vcl.Options.CaptionRow.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.Vcl\Source\Options\Atlas.Vcl.Options.ChoiceBox.pas"/>
+        <DCCReference Include="IDE.Expert\Atlas.Vcl.Options.ChoiceBox.Tests.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Bindings.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.OptionsTree.pas"/>
         <DCCReference Include="..\Packages\Atlas.IDE.Base\Source\Settings\Hosting\Atlas.IDE.Base.Settings.Hosting.Page.Sheets.pas"/>

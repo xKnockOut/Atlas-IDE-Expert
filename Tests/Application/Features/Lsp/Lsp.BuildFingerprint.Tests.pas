@@ -24,6 +24,9 @@ type
     FGraph: TUsesGraphService;
     FCommand: TLspBuildFingerprint;
     FRoot: string;
+    FStamps: TDictionary<string, Int64>;
+    procedure Stamp(const AFileName: string; AStamp: Int64);
+    function StoreThenChange(const AFileName, AHash: string): TJSONObject;
     function Run(const AMode: string): TJSONObject;
     function Contains(AAnswer: TJSONObject; const AName: string): Boolean;
     procedure AddUnit(const AName: string; const AInterface, AImplementation, AIncludes: TArray<string>);
@@ -47,6 +50,16 @@ type
     procedure EverythingNamesAllUnitsWithSource;
     [Test]
     procedure ChangedUnitSendsNoSourceUnits;
+    /// <summary>Bearbeitet und gespeichert: Die .pas ist neuer als die .dcu, der Make übersetzt sie selbst.</summary>
+    [Test]
+    procedure ChangedUnitNewerThanItsDcuPlansNothing;
+    /// <summary>Anderer Inhalt mit älterem Zeitstempel (Branch-Wechsel): Das sieht der Make nicht.</summary>
+    [Test]
+    procedure ChangedUnitOlderThanItsDcuStillCounts;
+    [Test]
+    procedure ChangedIncludeNewerThanTheUnitDcuPlansNothing;
+    [Test]
+    procedure DcuIsLookedUpInTheOutputFolder;
     [Test]
     procedure MissingGraphIsPending;
     [Test]
@@ -61,8 +74,7 @@ uses
   Atlas.Common.JsonRpc.Contract,
   Atlas.Common.Index.SymbolIndex,
   Atlas.Common.Architecture.UsesGraph,
-  Atlas.Common.Architecture.UsesGraph.Tests,
-  Atlas.Text.Json;
+  Atlas.Common.Architecture.UsesGraph.Tests;
 
 const
   cProject = 'C:\Projekt\P.dproj';
@@ -103,6 +115,7 @@ begin
   FHashes := TDictionary<string, string>.Create;
   FIndex := TSymbolIndex.Create;
   FRoot := TPath.Combine(TPath.GetTempPath, 'atlas-fp-' + TGUID.NewGuid.ToString);
+  FStamps := TDictionary<string, Int64>.Create;
   SetProject('');
   // C ← A (implementation), B ← A (interface), D ← B (implementation); A bindet Defs.inc ein.
   AddUnit('C', nil, nil, nil);
@@ -127,6 +140,11 @@ begin
         Result := '';
       end;
     end);
+  FCommand.StampOf :=
+    function(const AFileName: string; out AStamp: Int64): Boolean
+    begin
+      Result := FStamps.TryGetValue(LowerCase(AFileName.Replace('/', '\')), AStamp);
+    end;
 end;
 
 procedure TLspBuildFingerprintTests.TearDown;
@@ -138,6 +156,8 @@ begin
   FIndex := nil;
   FHashes.Free;
   FHashes := nil;
+  FStamps.Free;
+  FStamps := nil;
   FTexts.Free;
   FTexts := nil;
   if TDirectory.Exists(FRoot) then
@@ -163,6 +183,21 @@ begin
   finally
     mArgs.Free;
   end;
+end;
+
+procedure TLspBuildFingerprintTests.Stamp(const AFileName: string; AStamp: Int64);
+begin
+  FStamps.AddOrSetValue(LowerCase(AFileName), AStamp);
+end;
+
+/// <summary>Speichert den Stand, gibt AFileName den Inhalt AHash und fragt nach.</summary>
+function TLspBuildFingerprintTests.StoreThenChange(const AFileName, AHash: string): TJSONObject;
+begin
+  Run('store').Free;
+  FGraph.WaitIdle;
+  Run('store').Free;
+  FHashes.AddOrSetValue(AFileName, AHash);
+  Result := Run('check');
 end;
 
 function TLspBuildFingerprintTests.Contains(AAnswer: TJSONObject; const AName: string): Boolean;
@@ -313,6 +348,67 @@ begin
   try
     Assert.AreEqual('units', mAnswer.GetValue<string>('scope'));
     Assert.IsNull(mAnswer.FindValue('sourceUnits'), 'nur bei scope all');
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.ChangedUnitNewerThanItsDcuPlansNothing;
+var
+  mAnswer: TJSONObject;
+begin
+  Stamp(FileOf('C'), 200);
+  Stamp('C:\Projekt\C.dcu', 100);
+  mAnswer := StoreThenChange(FileOf('C'), 'h-C-neu');
+  try
+    Assert.AreEqual('none', mAnswer.GetValue<string>('scope'));
+    Assert.AreEqual(0, mAnswer.GetValue<Integer>('changeCount'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.ChangedUnitOlderThanItsDcuStillCounts;
+var
+  mAnswer: TJSONObject;
+begin
+  Stamp(FileOf('C'), 100);
+  Stamp('C:\Projekt\C.dcu', 200);
+  mAnswer := StoreThenChange(FileOf('C'), 'h-C-alt');
+  try
+    Assert.AreEqual('units', mAnswer.GetValue<string>('scope'));
+    Assert.IsTrue(Contains(mAnswer, 'C'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.ChangedIncludeNewerThanTheUnitDcuPlansNothing;
+var
+  mAnswer: TJSONObject;
+begin
+  Stamp('C:\Projekt\Defs.inc', 200);
+  Stamp('C:\Projekt\A.dcu', 100);
+  mAnswer := StoreThenChange('C:\Projekt\Defs.inc', 'h-inc-neu');
+  try
+    Assert.AreEqual('none', mAnswer.GetValue<string>('scope'));
+  finally
+    mAnswer.Free;
+  end;
+end;
+
+procedure TLspBuildFingerprintTests.DcuIsLookedUpInTheOutputFolder;
+var
+  mAnswer: TJSONObject;
+begin
+  SetProject('<DCC_DcuOutput>.\Dcu</DCC_DcuOutput>');
+  Stamp(FileOf('C'), 200);
+  // Neben der Unit liegt eine neuere .dcu, die der Compiler nicht schreibt: Sie zählt nicht.
+  Stamp('C:\Projekt\C.dcu', 300);
+  Stamp('C:\Projekt\Dcu\C.dcu', 100);
+  mAnswer := StoreThenChange(FileOf('C'), 'h-C-neu');
+  try
+    Assert.AreEqual('none', mAnswer.GetValue<string>('scope'));
   finally
     mAnswer.Free;
   end;
