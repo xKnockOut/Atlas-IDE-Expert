@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Foundation.Snippets;
-
-// Vertrag für das Einsetzen von Code-Vorlagen im Editor (#51, Modulregel 6): Erzeugen-Menü (#719) und ///-Gerüst
-// (#88) in Base geben Vorlage bzw. Platzhalter weiter; Einsetzen und Platzhalter-Modus (Tab springt weiter) gehören
-// der Vervollständigung. Ohne Anbieter setzt das Erzeugen-Menü keine Vorlage ein und das Gerüst bleibt ohne
-// Platzhalter-Modus. Nur Interfaces, keine Open Tools API.
+﻿/// <summary>Vertrag für das Einsetzen von Code-Vorlagen im Editor.</summary>
+/// <remarks>
+/// Vertrag für das Einsetzen von Code-Vorlagen im Editor (#51, Modulregel 6): Erzeugen-Menü (#719) und ///-Gerüst
+/// (#88) in Base geben Vorlage bzw. Platzhalter weiter; Einsetzen und Platzhalter-Modus (Tab springt weiter) gehören
+/// der Vervollständigung. Ohne Anbieter setzt das Erzeugen-Menü keine Vorlage ein und das Gerüst bleibt ohne
+/// Platzhalter-Modus. Nur Interfaces, keine Open Tools API.</remarks>
+unit Atlas.IDE.Base.Foundation.Snippets;
 
 interface
 

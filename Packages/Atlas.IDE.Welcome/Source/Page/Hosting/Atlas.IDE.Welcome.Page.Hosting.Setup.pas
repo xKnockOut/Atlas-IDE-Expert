@@ -1,22 +1,24 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Setup;
-
-// Bereich „<Projekt> für Atlas einrichten“ der Willkommensseite (#759), ohne
-// Open Tools API. Aufbau:
-//   ✓ Projekt gefunden, keine atlas.json
-//   ☐ atlas.json anlegen          [Bestehendes Projekt ▾] [Anlegen …]
-//   ☐ Baseline erzeugen (#97)     [Starten]
-//   ☐ Suchpfade und Defines prüfen [Prüfen]
-//       Unit „Xml.Helpers“ nicht gefunden – Src\Main.pas, Zeile 12
-//       [Projektoptionen …]
-//   Für dieses Projekt nicht mehr fragen
-//   Neu mit Atlas:  [Unit] [Formular] [Testklasse]
-// Erledigte Schritte stehen grün mit ✓ und ohne Knöpfe. Ein laufender Schritt
-// zeigt die Sekunden („läuft … 12 s“); ist das Projekt nicht geöffnet, heißen
-// die Knöpfe von Baseline und Prüfung „Projekt öffnen“. Ein Klick auf einen
-// Fund öffnet die Projektoptionen. Jeder Schritt läuft nur auf Klick; die
-// Knöpfe rufen die Quelle (IAtlasSetupSource) über die Nachrichtenschleife
-// auf, damit Dialoge nicht im Klick des Knopfs laufen. Ohne Karte stehen nur
-// die Knöpfe „Neu mit Atlas“ da.
+﻿/// <summary>Bereich „Projekt für Atlas einrichten“: Schritte mit Knöpfen, Funde der Pfadprüfung und „Neu mit
+/// Atlas“.</summary>
+/// <remarks>
+/// Bereich „&lt;Projekt&gt; für Atlas einrichten“ der Willkommensseite (#759), ohne
+/// Open Tools API. Aufbau:
+///   ✓ Projekt gefunden, keine atlas.json
+///   ☐ atlas.json anlegen          [Bestehendes Projekt ▾] [Anlegen …]
+///   ☐ Baseline erzeugen (#97)     [Starten]
+///   ☐ Suchpfade und Defines prüfen [Prüfen]
+///       Unit „Xml.Helpers“ nicht gefunden – Src\Main.pas, Zeile 12
+///       [Projektoptionen …]
+///   Für dieses Projekt nicht mehr fragen
+///   Neu mit Atlas:  [Unit] [Formular] [Testklasse]
+/// Erledigte Schritte stehen grün mit ✓ und ohne Knöpfe. Ein laufender Schritt
+/// zeigt die Sekunden („läuft … 12 s“); ist das Projekt nicht geöffnet, heißen
+/// die Knöpfe von Baseline und Prüfung „Projekt öffnen“. Ein Klick auf einen
+/// Fund öffnet die Projektoptionen. Jeder Schritt läuft nur auf Klick; die
+/// Knöpfe rufen die Quelle (IAtlasSetupSource) über die Nachrichtenschleife
+/// auf, damit Dialoge nicht im Klick des Knopfs laufen. Ohne Karte stehen nur
+/// die Knöpfe „Neu mit Atlas“ da.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Setup;
 
 interface
 
@@ -45,7 +47,9 @@ type
   public
     /// <summary>„XmlInspector für Atlas einrichten“ bzw. „Neu mit Atlas“ ohne Karte.</summary>
     class function TitleText(const ACard: TAtlasSetupCard): string; static;
+    /// <summary>Text der Vorlage ATemplate in der Auswahl.</summary>
     class function TemplateCaption(ATemplate: TAtlasSetupTemplate): string; static;
+    /// <summary>Text des Knopfs AButton.</summary>
     class function ButtonCaption(AButton: TAtlasSetupButton): string; static;
     /// <summary>Text des Schritts ohne Knöpfe; ANow für die Sekunden eines laufenden Schritts.</summary>
     class function StepCaption(AStep: TAtlasSetupStep; const ACard: TAtlasSetupCard; ANow: UInt64): string; static;
@@ -91,17 +95,29 @@ type
     FContentHeight: Integer;
     FArranging: Boolean;
     FTemplateIndex: Integer;
+    /// <summary>Setzt die Quelle der Einrichtung und füllt die Karte neu.</summary>
     procedure SetSource(const AValue: IAtlasSetupSource);
+    /// <summary>Neues Label auf der Inhaltsfläche mit eigenen Farben.</summary>
     function NewLabel: TLabel;
+    /// <summary>Neuer Knopf AButton auf der Inhaltsfläche.</summary>
     function NewButton(AButton: TAtlasSetupButton): TButton;
+    /// <summary>Füllt die Auswahl der Vorlagen einmal; braucht ein Fenster.</summary>
     procedure FillTemplates;
+    /// <summary>Ordnet Schritte, Knöpfe, Funde und „Neu mit Atlas“ nach der Breite an.</summary>
     procedure Arrange;
+    /// <summary>Größe geändert: neu anordnen.</summary>
     procedure BodyResize(Sender: TObject);
+    /// <summary>Klick auf einen der Knöpfe.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>„Für dieses Projekt nicht mehr fragen“.</summary>
     procedure DismissClick(Sender: TObject);
+    /// <summary>Klick auf einen Fund: Projektoptionen öffnen.</summary>
     procedure FindingClick(Sender: TObject);
+    /// <summary>Gewählte Vorlage merken.</summary>
     procedure TemplateChange(Sender: TObject);
+    /// <summary>Zeitgeber: Sekunden des laufenden Schritts weiterzählen; ohne laufenden anhalten.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Läuft gerade die Baseline oder die Pfadprüfung?</summary>
     function Running: Boolean;
   protected
     function BodyHeight: Integer; override;
@@ -110,21 +126,33 @@ type
     procedure UpdateContent; override;
     /// <summary>Klick auf einen Knopf wie mit der Maus (auch für Tests).</summary>
     procedure ClickButton(AButton: TAtlasSetupButton);
+    /// <summary>Knopf AButton der Karte.</summary>
     function Button(AButton: TAtlasSetupButton): TButton;
+    /// <summary>Haken des Schritts AStep.</summary>
     function StepMark(AStep: TAtlasSetupStep): TLabel;
+    /// <summary>Text des Schritts AStep.</summary>
     function StepText(AStep: TAtlasSetupStep): TLabel;
+    /// <summary>Label des Funds AIndex.</summary>
     function Finding(AIndex: Integer): TLabel;
     /// <summary>Gewählte Vorlage (Vorgabe: Bestehendes Projekt).</summary>
     function SelectedTemplate: TAtlasSetupTemplate;
+    /// <summary>Wählt die Vorlage ATemplate in der Auswahl.</summary>
     procedure SelectTemplate(ATemplate: TAtlasSetupTemplate);
     /// <summary>Ist der Knopf sichtbar und bereit (bei „Nicht mehr fragen“ der Link)?</summary>
     function Clickable(AButton: TAtlasSetupButton): Boolean;
+    /// <summary>Quelle der Einrichtung.</summary>
     property Source: IAtlasSetupSource read FSource write SetSource;
+    /// <summary>Hinweis zur Baseline.</summary>
     property BaselineInfo: TLabel read FLabels.BaselineInfo;
+    /// <summary>Hinweis zur Pfadprüfung.</summary>
     property PathsInfo: TLabel read FLabels.PathsInfo;
+    /// <summary>Hinweis auf weitere Funde.</summary>
     property MoreLabel: TLabel read FLabels.More;
+    /// <summary>Link „Für dieses Projekt nicht mehr fragen“.</summary>
     property DismissLabel: TLabel read FLabels.Dismiss;
+    /// <summary>Beschriftung „Neu mit Atlas“.</summary>
     property NewRowLabel: TLabel read FLabels.NewRow;
+    /// <summary>Auswahl der Vorlage für atlas.json.</summary>
     property TemplateBox: TComboBox read FTemplate;
   end;
 

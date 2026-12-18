@@ -1,21 +1,27 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Replacing;
-
-// Ersetzen der Atlas-Suche (#893): „Ersetzen“ ersetzt den markierten Treffer und springt weiter; steht keiner
-// markiert, springt es nur. „Alle ersetzen“ ersetzt im Bereich: in einer Datei als ein Rückgängig-Schritt
-// (Schreiber der IDE), über Dateien über TAtlasIdeWorkspaceEdit mit dem Änderungsprotokoll (#721) nach einer
-// frischen Suche. „Auswählen …“ zeigt die Treffer mit Häkchen im Fenster „Atlas-Suche: Ersetzen“;
-// schreibgeschützte und seit der Suche geänderte Dateien werden gemeldet und übersprungen. Nur im Hauptthread.
+﻿/// <summary>Ersetzen der Atlas-Suche: einzeln, alle in einer Datei, über Dateien und mit Auswahl.</summary>
+/// <remarks>
+/// Ersetzen der Atlas-Suche (#893): „Ersetzen“ ersetzt den markierten Treffer und springt weiter; steht keiner
+/// markiert, springt es nur. „Alle ersetzen“ ersetzt im Bereich: in einer Datei als ein Rückgängig-Schritt
+/// (Schreiber der IDE), über Dateien über TAtlasIdeWorkspaceEdit mit dem Änderungsprotokoll (#721) nach einer
+/// frischen Suche. „Auswählen …“ zeigt die Treffer mit Häkchen im Fenster „Atlas-Suche: Ersetzen“;
+/// schreibgeschützte und seit der Suche geänderte Dateien werden gemeldet und übersprungen. Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Replacing;
 
 interface
 
 type
   TAtlasIdeSearchReplacing = class
   public
+    /// <summary>Ersetzt den markierten Treffer und springt weiter; ohne markierten Treffer springt es nur.</summary>
     class procedure Replace; static;
+    /// <summary>Ersetzt alle Treffer im Bereich: in einer Datei oder über Dateien.</summary>
     class procedure ReplaceAll; static;
+    /// <summary>Zeigt die Treffer mit Häkchen im Fenster „Atlas-Suche: Ersetzen“.</summary>
     class procedure Choose; static;
     /// <summary>Angehakte Treffer der Liste ersetzen.</summary>
     class procedure ReplaceChosen; static;
+    /// <summary>Bricht eine laufende Suche über Dateien ab.</summary>
     class procedure Cancel; static;
   end;
 

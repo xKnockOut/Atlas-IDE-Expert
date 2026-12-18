@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Assistants.Access.HeldEdits;
-
-// Zurückgehaltene Änderungen von KI-Assistenten an ungespeichert geänderten Dateien (#2605), ohne Windows und VCL.
-// Statt eine solche Änderung abzulehnen, legt der Bearbeitungseingang sie hier ab (Datei, erwarteter Text, neuer
-// Text, Client, Zeit) und antwortet dem MCP-Server sofort „wartet“. Der Mensch entscheidet in der IDE:
-// - Speichern und übernehmen: Plan sagt, welcher Text danach im Puffer stehen soll. Steht dort noch der erwartete
-//   Text, ist es der neue; sonst wird die Änderung über TAtlasLinePatch auf den aktuellen Stand übertragen, solange
-//   sich die geänderten Bereiche nicht berühren. Berühren sie sich, bleibt nur der Vergleich.
-// - Als Vergleich öffnen, Verwerfen: entfernt den Eintrag bzw. lässt ihn stehen.
-// Mehrere Änderungen an derselben Datei werden nacheinander angeboten (NextFor: die älteste zuerst). Die Liste lebt
-// nur im Speicher und geht mit dem Eingang (ADR 0017, Regel 3).
+﻿/// <summary>Zurückgehaltene Änderungen von KI-Assistenten an ungespeichert geänderten Dateien, ohne Windows und
+/// VCL.</summary>
+/// <remarks>
+/// Zurückgehaltene Änderungen von KI-Assistenten an ungespeichert geänderten Dateien (#2605), ohne Windows und VCL.
+/// Statt eine solche Änderung abzulehnen, legt der Bearbeitungseingang sie hier ab (Datei, erwarteter Text, neuer
+/// Text, Client, Zeit) und antwortet dem MCP-Server sofort „wartet“. Der Mensch entscheidet in der IDE:
+/// - Speichern und übernehmen: Plan sagt, welcher Text danach im Puffer stehen soll. Steht dort noch der erwartete
+///   Text, ist es der neue; sonst wird die Änderung über TAtlasLinePatch auf den aktuellen Stand übertragen, solange
+///   sich die geänderten Bereiche nicht berühren. Berühren sie sich, bleibt nur der Vergleich.
+/// - Als Vergleich öffnen, Verwerfen: entfernt den Eintrag bzw. lässt ihn stehen.
+/// Mehrere Änderungen an derselben Datei werden nacheinander angeboten (NextFor: die älteste zuerst). Die Liste lebt
+/// nur im Speicher und geht mit dem Eingang (ADR 0017, Regel 3).</remarks>
+unit Atlas.IDE.Assistants.Access.HeldEdits;
 
 interface
 
@@ -54,6 +56,7 @@ type
     function TryFirst(out AEdit: TAtlasHeldEdit): Boolean;
     /// <summary>Älteste wartende Änderung an AFileName; False ohne.</summary>
     function TryNextFor(const AFileName: string; out AEdit: TAtlasHeldEdit): Boolean;
+    /// <summary>Alle zurückgehaltenen Änderungen verwerfen.</summary>
     procedure Clear;
     /// <summary>Alle wartenden Änderungen, älteste zuerst.</summary>
     function Items: TArray<TAtlasHeldEdit>;

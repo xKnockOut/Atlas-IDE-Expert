@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.NewLine;
-
-// Neue Zeile ober- oder unterhalb (#700) im Editor: Umschalt+Enter darunter,
-// Strg+Alt+Enter darüber, ohne die Cursorzeile zu teilen. Zeile und Einzug
-// berechnet Atlas.IDE.Editor.Typing.NewLine (über IAtlasNewLineRules); hier bleiben Puffer und Cursor.
-// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
-//   Rückgängig-Schritt; die Cursorzeile bleibt Byte für Byte gleich.
-// - Einzugsebene: Blockeinzug der IDE. Kommentare setzt Atlas fort, solange
-//   editor.continueComments (#696) an ist, mit dessen Optionen.
-// - keys.newLineAround aus: Befehle und Kürzel fehlen, die Tasten gehören der
-//   IDE.
-// Nur im Hauptthread.
+﻿/// <summary>Neue Zeile ober- oder unterhalb im Editor: Puffer und Cursor.</summary>
+/// <remarks>
+/// Neue Zeile ober- oder unterhalb (#700) im Editor: Umschalt+Enter darunter,
+/// Strg+Alt+Enter darüber, ohne die Cursorzeile zu teilen. Zeile und Einzug
+/// berechnet Atlas.IDE.Editor.Typing.NewLine (über IAtlasNewLineRules); hier bleiben Puffer und Cursor.
+/// - Eine Änderung ist ein Schreiber der IDE (CreateUndoableWriter), also ein
+///   Rückgängig-Schritt; die Cursorzeile bleibt Byte für Byte gleich.
+/// - Einzugsebene: Blockeinzug der IDE. Kommentare setzt Atlas fort, solange
+///   editor.continueComments (#696) an ist, mit dessen Optionen.
+/// - keys.newLineAround aus: Befehle und Kürzel fehlen, die Tasten gehören der
+///   IDE.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.NewLine;
 
 interface
 
@@ -23,6 +24,7 @@ type
   public
     /// <summary>ARules rechnet Zeile und Einzug.</summary>
     class procedure Install(const ARules: IAtlasNewLineRules); static;
+    /// <summary>Vergisst die Regeln.</summary>
     class procedure Uninstall; static;
     /// <summary>keys.newLineAround an (für Palette und Tastenkürzel)?</summary>
     class function Enabled: Boolean; static;

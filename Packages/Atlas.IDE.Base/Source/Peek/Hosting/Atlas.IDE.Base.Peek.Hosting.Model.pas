@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Base.Peek.Hosting.Model;
-
-// Definition und Referenzen einblenden (#505), Kern ohne IDE und VCL:
-// - TAtlasPeek.Overloads sucht in der Gliederung der Datei (documentSymbol)
-//   alle Fundstellen derselben Routine: Überladungen, Deklaration in der
-//   Klasse bzw. im interface und Implementierung („TBar.Add“).
-// - TAtlasPeek.Pair ordnet die Fundstellen einer Routine (Überladungen,
-//   Deklaration und Implementierung) zu Zielen: Jede Deklaration bekommt die
-//   Implementierung, auf die „Gehe zu Definition“ von ihr aus führt.
-// - DeclarationStart, DeclarationEnd und BodyEnd grenzen den Ausschnitt in den
-//   Zeilen der Zieldatei ab. Ein kleiner Scanner überspringt Strings,
-//   Kommentare und Compiler-Direktiven; es ist kein Parser, sondern zählt nur
-//   Blöcke (begin/try/case/asm/record … end) und Klammern.
-// - DefinitionRows und ReferenceRows bauen die Zeilen der Ansicht (Tabs
-//   aufgelöst, Zielzeile und Name markiert, Trennzeile vor der Implementierung).
-// - TAtlasPeekView hält Ziele, Auswahl und Scrollstand (Pfeile, Bild auf/ab).
+﻿/// <summary>Definition und Referenzen einblenden ohne IDE und VCL: Fundstellen, Zeilen und Auswahl im
+/// Fenster.</summary>
+/// <remarks>
+/// Definition und Referenzen einblenden (#505), Kern ohne IDE und VCL:
+/// - TAtlasPeek.Overloads sucht in der Gliederung der Datei (documentSymbol)
+///   alle Fundstellen derselben Routine: Überladungen, Deklaration in der
+///   Klasse bzw. im interface und Implementierung („TBar.Add“).
+/// - TAtlasPeek.Pair ordnet die Fundstellen einer Routine (Überladungen,
+///   Deklaration und Implementierung) zu Zielen: Jede Deklaration bekommt die
+///   Implementierung, auf die „Gehe zu Definition“ von ihr aus führt.
+/// - DeclarationStart, DeclarationEnd und BodyEnd grenzen den Ausschnitt in den
+///   Zeilen der Zieldatei ab. Ein kleiner Scanner überspringt Strings,
+///   Kommentare und Compiler-Direktiven; es ist kein Parser, sondern zählt nur
+///   Blöcke (begin/try/case/asm/record … end) und Klammern.
+/// - DefinitionRows und ReferenceRows bauen die Zeilen der Ansicht (Tabs
+///   aufgelöst, Zielzeile und Name markiert, Trennzeile vor der Implementierung).
+/// - TAtlasPeekView hält Ziele, Auswahl und Scrollstand (Pfeile, Bild auf/ab).</remarks>
+unit Atlas.IDE.Base.Peek.Hosting.Model;
 
 interface
 
@@ -28,6 +30,7 @@ type
     Line: Integer;
     /// <summary>0-basiert.</summary>
     Character: Integer;
+    /// <summary>Stelle in AFileName an Zeile ALine und Zeichen ACharacter.</summary>
     class function Create(const AFileName: string; ALine, ACharacter: Integer): TAtlasPeekPlace; static;
     /// <summary>Gleiche Datei (ohne Groß-/Kleinschreibung) und Zeile.</summary>
     function SameLine(const AOther: TAtlasPeekPlace): Boolean;
@@ -96,6 +99,8 @@ type
     /// an eine Stelle außerhalb der Liste, ist diese die Implementierung.</summary>
     class function Pair(const APlaces: TArray<TAtlasPeekPlace>; const AResolve: TAtlasPeekResolve):
       TArray<TAtlasPeekTarget>; static;
+    /// <summary>Ersetzt die Tabulatoren in AText durch Leerzeichen bis zur nächsten Tabulatorstelle der Weite
+    /// ATabWidth.</summary>
     class function ExpandTabs(const AText: string; ATabWidth: Integer): string; static;
     /// <summary>Getrimmte, gekürzte Zeile für die Liste.</summary>
     class function Excerpt(const ALine: string): string; static;
@@ -121,28 +126,42 @@ type
     FSelected: Integer;
     FTop: Integer;
     FPageRows: Integer;
+    /// <summary>Setzt die Zahl der Zeilen einer Seite, mindestens 1, und begrenzt die erste Zeile neu.</summary>
     procedure SetPageRows(AValue: Integer);
+    /// <summary>Setzt die erste gezeigte Zeile, begrenzt auf den gültigen Bereich.</summary>
     procedure SetTop(AValue: Integer);
   public
+    /// <summary>Ansicht in der Art AMode mit Titel ATitle und den Fundstellen AEntries.</summary>
     constructor Create(AMode: TAtlasPeekMode; const ATitle: string; const AEntries: TArray<TAtlasPeekEntry>);
+    /// <summary>Zahl der Fundstellen.</summary>
     function Count: Integer;
+    /// <summary>Fundstelle AIndex.</summary>
     function Entry(AIndex: Integer): TAtlasPeekEntry;
     /// <summary>Gewähltes Ziel; Count > 0 vorausgesetzt.</summary>
     function Current: TAtlasPeekEntry;
     /// <summary>Wählt AIndex (begrenzt) und scrollt an den Anfang des Ausschnitts.</summary>
     procedure Select(AIndex: Integer);
+    /// <summary>Wählt die nächste Fundstelle; an der letzten nichts.</summary>
     procedure SelectNext;
+    /// <summary>Wählt die vorige Fundstelle; an der ersten nichts.</summary>
     procedure SelectPrevious;
+    /// <summary>Blättert eine Seite weiter.</summary>
     procedure PageDown;
+    /// <summary>Blättert eine Seite zurück.</summary>
     procedure PageUp;
+    /// <summary>Verschiebt die erste gezeigte Zeile um ADelta.</summary>
     procedure ScrollBy(ADelta: Integer);
     /// <summary>Größte sinnvolle oberste Zeile.</summary>
     function MaxTop: Integer;
     /// <summary>Stelle, die Enter öffnet: die Zielzeile, ohne Ziel die oberste sichtbare Codezeile.</summary>
     function OpenPlace: TAtlasPeekPlace;
+    /// <summary>Definition oder Referenzen.</summary>
     property Mode: TAtlasPeekMode read FMode;
+    /// <summary>Titel der Kopfzeile.</summary>
     property Title: string read FTitle;
+    /// <summary>Index der gewählten Fundstelle.</summary>
     property Selected: Integer read FSelected;
+    /// <summary>Erste gezeigte Zeile des Codes.</summary>
     property Top: Integer read FTop write SetTop;
     /// <summary>Sichtbare Zeilen; setzt das Fenster nach dem Messen.</summary>
     property PageRows: Integer read FPageRows write SetPageRows;

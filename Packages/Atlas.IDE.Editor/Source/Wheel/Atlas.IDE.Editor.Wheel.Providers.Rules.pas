@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.Wheel.Providers.Rules;
-
-// Stellt die Rechnungen von Atlas.IDE.Editor.Wheel.Steps als IAtlasWheelRules für den Editorteil bereit (#3412); die
-// Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Wheel.Hosting.Editor.
+﻿/// <summary>Stellt die Rechnungen von Atlas.IDE.Editor.Wheel.Steps als IAtlasWheelRules bereit.</summary>
+/// <remarks>
+/// Stellt die Rechnungen von Atlas.IDE.Editor.Wheel.Steps als IAtlasWheelRules für den Editorteil bereit (#3412); die
+/// Composition reicht sie beim Anmelden an Atlas.IDE.Editor.Wheel.Hosting.Editor.</remarks>
+unit Atlas.IDE.Editor.Wheel.Providers.Rules;
 
 interface
 
@@ -11,11 +12,17 @@ uses
 type
   TAtlasWheelRules = class(TInterfacedObject, IAtlasWheelRules)
   public
+    /// <inheritdoc/>
     function Action(const AInput: TAtlasWheelInput): TAtlasWheelAction;
+    /// <inheritdoc/>
     function Steps(var ARest: Integer; ADelta, APerNotch: Integer): Integer;
+    /// <inheritdoc/>
     function LeftColumn(ALeft, ASteps: Integer): Integer;
+    /// <inheritdoc/>
     function TopRow(ATop, ASteps, ALineCount: Integer): Integer;
+    /// <inheritdoc/>
     function LinesPerNotch(ASystemLines: Cardinal; APageLines: Integer): Integer;
+    /// <inheritdoc/>
     function CharsPerNotch(ASystemChars: Cardinal): Integer;
     /// <summary>Neue Instanz als Vertrag.</summary>
     class function New: IAtlasWheelRules; static;

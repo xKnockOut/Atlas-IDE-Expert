@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Foundation.EditorElements;
-
-// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): gezeichnete Elemente im Editor (#628).
-// Base stellt IAtlasEditorElements ab der Unit-Initialisierung bereit (TAtlasIdeElements); jeder Zeichner meldet
-// darüber, was er wo gezeichnet hat, und fragt vorher, ob das Element ausgeblendet ist. Ohne laufende Elemente
-// meldet Hidden/FileHidden False und Painted tut nichts. Nur Interfaces, kein Code.
+﻿/// <summary>Vertrag zwischen Base und den Editor-Funktionen: gezeichnete Elemente im Editor.</summary>
+/// <remarks>
+/// Vertrag zwischen Base und den Editor-Funktionen (Modulregel 6, #2929): gezeichnete Elemente im Editor (#628).
+/// Base stellt IAtlasEditorElements ab der Unit-Initialisierung bereit (TAtlasIdeElements); jeder Zeichner meldet
+/// darüber, was er wo gezeichnet hat, und fragt vorher, ob das Element ausgeblendet ist. Ohne laufende Elemente
+/// meldet Hidden/FileHidden False und Painted tut nichts. Nur Interfaces, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.EditorElements;
 
 interface
 

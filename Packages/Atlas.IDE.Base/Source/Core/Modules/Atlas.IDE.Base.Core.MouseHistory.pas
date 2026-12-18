@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Core.MouseHistory;
-
-// Atlas-Fenster mit eigenem Verlauf (#1889): Module melden hier einen Haken an
-// (Vertrag Atlas.IDE.Base.Foundation.MouseHistory), damit die Zurück-/Vor-Taste
-// der Maus in ihnen deren Verlauf blättert statt im Code. Base fragt die
-// Angemeldeten der Reihe nach mit dem Fenster unter der Maus; wer True
-// antwortet, hat die Taste übernommen. Abmelden mit der Nummer aus Register beim
-// Stoppen (Modulregel 3). Nur im Hauptthread.
+﻿/// <summary>Atlas-Fenster mit eigenem Verlauf: die Zurück- und Vor-Taste der Maus blättert in ihnen statt im
+/// Code.</summary>
+/// <remarks>
+/// Atlas-Fenster mit eigenem Verlauf (#1889): Module melden hier einen Haken an
+/// (Vertrag Atlas.IDE.Base.Foundation.MouseHistory), damit die Zurück-/Vor-Taste
+/// der Maus in ihnen deren Verlauf blättert statt im Code. Base fragt die
+/// Angemeldeten der Reihe nach mit dem Fenster unter der Maus; wer True
+/// antwortet, hat die Taste übernommen. Abmelden mit der Nummer aus Register beim
+/// Stoppen (Modulregel 3). Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Core.MouseHistory;
 
 interface
 

@@ -1,35 +1,36 @@
-﻿unit Atlas.IDE.Base.Platform.TeamFile;
-
-// Projektdatei .atlas des aktiven Projekts (#486) für alle Teile des Plugins.
-// Foundation: nur Open Tools API, VCL-Zeitgeber und Atlas.Core; Lesen
-// und Prüfen in Atlas.Plugin.Settings.TeamFile.
-// - Current: gelesener Stand für das aktive Projekt; ohne Projekt, ohne Datei,
-//   mit ausgeschalteter Einstellung TeamFile oder vor Start leer (Empty). Eine
-//   fehlerhafte Datei ergibt Valid = False: Es gelten die persönlichen
-//   Einstellungen.
-// - Ort: TAtlasTeamFile.Locate mit dem Ordner der .dproj und dem der
-//   geöffneten .groupproj (LocateFor).
-// - Ein Zeitgeber prüft alle 2 s im Hauptthread (nur mit geladenem Projekt
-//   laut TAtlasIdeOpenWatch; Öffnen und Schließen prüfen sofort), ob sich aktives Projekt,
-//   Ort oder Zeitstempel der Datei geändert haben; nur dann wird neu gelesen
-//   und die Version erhöht. Den Ort sucht er (Ordner aufwärts bis zur Wurzel
-//   des Repositorys) nur bei anderem Projekt oder anderer Gruppe, nach
-//   Refresh, wenn die Datei verschwunden ist, und sonst alle 10 s; je Takt
-//   fragt er nur den Zeitstempel der Datei (Dateizugriffe im Hauptthread). Ist die Datei gerade gesperrt, folgt der
-//   nächste
-//   Versuch beim nächsten Takt.
-// - Meldungen zur Datei (fehlerhaft, Zugangsdaten, absolute Pfade …) stehen
-//   einmal je gelesenem Stand in der Meldungsansicht (Gruppe Atlas), nie als
-//   Dialog und nicht im Protokoll (sie nennen Einträge der Datei).
-// - ForProject: Stand für eine beliebige .dproj ohne Meldungen (etwa für die
-//   Willkommensseite: Build-Server #763, Tracker #765, Startprofile #764).
-// - Version zählt jeden neu gelesenen Stand (für Zwischenspeicher wie die
-//   ausgeblendeten Stellen, #628).
-// - TargetFile: wohin Änderungen aus dem Plugin gehen (Ausblenden #628,
-//   Exception-Regeln #838): die gelesene Datei, sonst neben der .dproj.
-// - OpenInEditor: legt die Datei mit Gerüst (TAtlasTeamFile.Skeleton, UTF-8
-//   ohne BOM) neben der .dproj an, wenn es noch keine gibt, und öffnet sie.
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Projektdatei .atlas des aktiven Projekts für alle Teile des Plugins, geprüft im Takt.</summary>
+/// <remarks>
+/// Projektdatei .atlas des aktiven Projekts (#486) für alle Teile des Plugins.
+/// Foundation: nur Open Tools API, VCL-Zeitgeber und Atlas.Core; Lesen
+/// und Prüfen in Atlas.Plugin.Settings.TeamFile.
+/// - Current: gelesener Stand für das aktive Projekt; ohne Projekt, ohne Datei,
+///   mit ausgeschalteter Einstellung TeamFile oder vor Start leer (Empty). Eine
+///   fehlerhafte Datei ergibt Valid = False: Es gelten die persönlichen
+///   Einstellungen.
+/// - Ort: TAtlasTeamFile.Locate mit dem Ordner der .dproj und dem der
+///   geöffneten .groupproj (LocateFor).
+/// - Ein Zeitgeber prüft alle 2 s im Hauptthread (nur mit geladenem Projekt
+///   laut TAtlasIdeOpenWatch; Öffnen und Schließen prüfen sofort), ob sich aktives Projekt,
+///   Ort oder Zeitstempel der Datei geändert haben; nur dann wird neu gelesen
+///   und die Version erhöht. Den Ort sucht er (Ordner aufwärts bis zur Wurzel
+///   des Repositorys) nur bei anderem Projekt oder anderer Gruppe, nach
+///   Refresh, wenn die Datei verschwunden ist, und sonst alle 10 s; je Takt
+///   fragt er nur den Zeitstempel der Datei (Dateizugriffe im Hauptthread). Ist die Datei gerade gesperrt, folgt der
+///   nächste
+///   Versuch beim nächsten Takt.
+/// - Meldungen zur Datei (fehlerhaft, Zugangsdaten, absolute Pfade …) stehen
+///   einmal je gelesenem Stand in der Meldungsansicht (Gruppe Atlas), nie als
+///   Dialog und nicht im Protokoll (sie nennen Einträge der Datei).
+/// - ForProject: Stand für eine beliebige .dproj ohne Meldungen (etwa für die
+///   Willkommensseite: Build-Server #763, Tracker #765, Startprofile #764).
+/// - Version zählt jeden neu gelesenen Stand (für Zwischenspeicher wie die
+///   ausgeblendeten Stellen, #628).
+/// - TargetFile: wohin Änderungen aus dem Plugin gehen (Ausblenden #628,
+///   Exception-Regeln #838): die gelesene Datei, sonst neben der .dproj.
+/// - OpenInEditor: legt die Datei mit Gerüst (TAtlasTeamFile.Skeleton, UTF-8
+///   ohne BOM) neben der .dproj an, wenn es noch keine gibt, und öffnet sie.
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Platform.TeamFile;
 
 interface
 
@@ -54,23 +55,33 @@ type
     FLocatedAt: UInt64;
     /// <summary>Anmeldung bei TAtlasIdeOpenWatch: ohne Projekt ruht der Takt.</summary>
     FOpenHandle: Integer;
+    /// <summary>Ein Projekt wurde geöffnet oder geschlossen: Zeitgeber nur bei offenem Projekt, sofort
+    /// prüfen.</summary>
     procedure OpenChanged;
+    /// <summary>Takt des Zeitgebers: prüft die Datei.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Ort der Datei für AProject; sucht nur neu, wenn nötig (siehe Kopf).</summary>
     function LocatedFor(const AProject: string): string;
+    /// <summary>Liest die Datei neu, wenn sich Projekt, Ort oder Zeitstempel geändert haben, und meldet den neuen
+    /// Stand.</summary>
     procedure Check;
+    /// <summary>True, wenn APath als Datei oder Ordner besteht.</summary>
     class function PathExists(const APath: string): Boolean; static;
     /// <summary>Liest AFileName; False, wenn die Datei nicht lesbar ist (gesperrt, gelöscht).</summary>
     class function Load(const AFileName: string; out ATeam: TAtlasTeamSettings): Boolean; static;
+    /// <summary>Meldet die Fehler der Datei ATeam in der Meldungsansicht.</summary>
     class procedure Report(const ATeam: TAtlasTeamSettings); static;
   public
+    /// <summary>Leerer Stand mit Zeitgeber.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Gilt die .atlas (Hauptschalter und Einstellung TeamFile)? Nur im Hauptthread.</summary>
     class function Wanted: Boolean; static;
     /// <summary>Zeitgeber anlegen und gleich prüfen (Feature TeamFile).</summary>
     class procedure Start; static;
+    /// <summary>Beendet die Prüfung.</summary>
     class procedure Stop; static;
+    /// <summary>True, solange die Prüfung läuft.</summary>
     class function Started: Boolean; static;
     /// <summary>Stand für das aktive Projekt (siehe Kopf).</summary>
     class function Current: TAtlasTeamSettings; static;

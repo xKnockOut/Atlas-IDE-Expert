@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Base.Platform.NavHistory;
-
-// Navigationsverlauf über Dateien hinweg (#504) in der IDE:
-// - Sprünge: Ein Zeitgeber (150 ms) liest Datei und Cursor des aktuellen
-//   Editors. Wechselt die Datei oder springt der Cursor um mehr als 10 Zeilen,
-//   ohne dass dazwischen getippt wurde, merkt TAtlasNavHistory die
-//   Ausgangsstelle. So zählen alle Wege: Gehe zu Definition der IDE und von
-//   Atlas, Referenzen, Befehlspalette, Strg+P, Suchergebnisse, Meldungsansicht.
-// - Bearbeitungsstellen: EditorViewModified merkt die Cursorzeile. Ändert sich
-//   die Zeilenzahl des Puffers, verschieben sich die Einträge der Datei unter
-//   der kleineren von alter und neuer Cursorzeile.
-// - Abgrenzung zur IDE: Deren Zurück/Vor (Alt+Links/Rechts) kennt nur ihre
-//   eigene Strg+Klick-Navigation. Atlas führt diese Sprünge mit und belegt die
-//   Tasten darum mit Vorrang (Seite „Tastenkonflikte“); mit navHistory.enabled
-//   aus behält die IDE sie. Keine Taste ist doppelt belegt.
-// - Sprünge öffnen geschlossene Dateien wieder (TAtlasIdeNavigation).
-// Nur im Hauptthread.
+﻿/// <summary>Navigationsverlauf über Dateien hinweg in der IDE: Sprünge merken, Zurück und Vor.</summary>
+/// <remarks>
+/// Navigationsverlauf über Dateien hinweg (#504) in der IDE:
+/// - Sprünge: Ein Zeitgeber (150 ms) liest Datei und Cursor des aktuellen
+///   Editors. Wechselt die Datei oder springt der Cursor um mehr als 10 Zeilen,
+///   ohne dass dazwischen getippt wurde, merkt TAtlasNavHistory die
+///   Ausgangsstelle. So zählen alle Wege: Gehe zu Definition der IDE und von
+///   Atlas, Referenzen, Befehlspalette, Strg+P, Suchergebnisse, Meldungsansicht.
+/// - Bearbeitungsstellen: EditorViewModified merkt die Cursorzeile. Ändert sich
+///   die Zeilenzahl des Puffers, verschieben sich die Einträge der Datei unter
+///   der kleineren von alter und neuer Cursorzeile.
+/// - Abgrenzung zur IDE: Deren Zurück/Vor (Alt+Links/Rechts) kennt nur ihre
+///   eigene Strg+Klick-Navigation. Atlas führt diese Sprünge mit und belegt die
+///   Tasten darum mit Vorrang (Seite „Tastenkonflikte“); mit navHistory.enabled
+///   aus behält die IDE sie. Keine Taste ist doppelt belegt.
+/// - Sprünge öffnen geschlossene Dateien wieder (TAtlasIdeNavigation).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.NavHistory;
 
 interface
 
@@ -28,7 +29,9 @@ type
   private class var
     FState: TObject;
   public
+    /// <summary>Legt den Zustand an und meldet sich bei den Editor-Diensten an.</summary>
     class procedure Install; static;
+    /// <summary>Meldet sich ab und gibt den Zustand frei.</summary>
     class procedure Uninstall; static;
     /// <summary>Zurück zur vorigen Stelle.</summary>
     class procedure GoBack; static;

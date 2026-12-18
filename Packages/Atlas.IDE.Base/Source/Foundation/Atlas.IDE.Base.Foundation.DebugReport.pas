@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Foundation.DebugReport;
-
-// Vertrag zwischen Modulen (#1455, Modulregel 6): Ein Modul, das eine
-// Debug-Sitzung kennt (der Debugger), stellt über seinen Scope eine
-// IAtlasDebugReportSource bereit; andere Module (der Tracker für „An Issue
-// anhängen …“, #1276) fragen sie über die Registry und kommen ohne
-// Debugger aus. Nur Interfaces und Records, kein Code. Liegt in Base (Source/Foundation, #1456).
+﻿/// <summary>Vertrag zwischen Modulen: Bericht über die laufende Debug-Sitzung für andere Module.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1455, Modulregel 6): Ein Modul, das eine
+/// Debug-Sitzung kennt (der Debugger), stellt über seinen Scope eine
+/// IAtlasDebugReportSource bereit; andere Module (der Tracker für „An Issue
+/// anhängen …“, #1276) fragen sie über die Registry und kommen ohne
+/// Debugger aus. Nur Interfaces und Records, kein Code. Liegt in Base (Source/Foundation, #1456).</remarks>
+unit Atlas.IDE.Base.Foundation.DebugReport;
 
 interface
 

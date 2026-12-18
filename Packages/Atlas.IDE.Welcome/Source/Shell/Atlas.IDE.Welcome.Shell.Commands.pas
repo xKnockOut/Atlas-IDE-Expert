@@ -1,75 +1,77 @@
-﻿unit Atlas.IDE.Welcome.Shell.Commands;
-
-// Steuerung der Atlas-Willkommensseite (#753):
-// - Zwei Orte, unabhängig abschaltbar (#761):
-//   - Willkommensseite der IDE (welcomePage.ideWelcomePage, Vorgabe an): Sync
-//     meldet je eingeschaltetem Bereich ein Plugin an (plus Kopf), im
-//     Atlas-Layout (welcomePage.layout = atlas) ein einziges Plugin „Atlas“ mit
-//     Kopf und allen Bereichen in zwei Spalten.
-//   - Andockbares Fenster „Atlas-Start“: öffnet über Ansicht › Atlas-Start,
-//     das Atlas-Menü, die Befehlspalette und den Desktop der IDE; mit
-//     welcomePage.openOnStart auch beim Start, mit
-//     welcomePage.openWhenNoProject (Vorgabe an), sobald das letzte Projekt
-//     geschlossen ist (nicht beim Beenden der IDE).
-//   welcomePage.enabled aus: keine Plugins, Fenster zu.
-// - ApplyLayout sichert den Registry-Schlüssel WelcomePage der IDE nach
-//   %LOCALAPPDATA%\Atlas\welcomepage-layout-backup.json (nur, wenn noch keine
-//   Sicherung existiert), setzt „Atlas“ oben über alle Spalten, schiebt die
-//   übrigen Bereiche nach unten und setzt welcomePage.layout = atlas.
-//   ResetLayout schreibt die Sicherung exakt zurück und setzt layout = off.
-// - Aufräumen (TAtlasWelcomeRetire), solange Atlas nicht auf der
-//   Willkommensseite der IDE stehen soll (beim Start und beim Abschalten):
-//   Gibt es die Sicherung, schreibt Atlas sie zurück und löscht sie; sonst
-//   nimmt es seine Kennungen aus dem Registry-Schlüssel WelcomePage der IDE.
-// - Hält die IDE ihr Layout im Speicher und schreibt es beim Beenden zurück,
-//   wiederholt der nächste Start den gewünschten Stand (Marke …-pending:
-//   "atlas" oder der Schlüssel als JSON).
-// - Kopf: Grußzeile nach Uhrzeit und Vorname des Windows-Kontos, Version,
-//   Kurzstatus aus Server und Index; nach jeder Änderung im Statusfeld neu
-//   bestimmt, gezeichnet aber nur, wenn sich daran etwas ändert (das Statusfeld
-//   ändert sich oft, der Kopf selten). Füllen der Köpfe und Name des Kontos:
-//   Atlas.IDE.Welcome.Shell.Headers.
-//   Rechts das Suchfeld (#760, welcomePage.search), angebunden an Search.
-// - Karte „Neu in Atlas“ (#756, WhatsNew): nach einem Update oben in der
-//   ersten Spalte; Kontextmenü von Frame „Atlas“ und Kopf mit „Neuigkeiten
-//   dieser Version zeigen“ und „Alle Versionen“ (nicht bei
-//   welcomePage.whatsNew = off).
-// - Bereich „Weiterarbeiten“ (#755, ContinueWork): Arbeitsstand je Projekt
-//   (Reiter, letzte Änderung), eingehende Commits und „Gemerkt“; schreibt
-//   beim Schließen und beim Beenden (Stop) und meldet sich selbst an.
-// - Bereich „Projekte“ (#592, Projects): Zustand je zuletzt geöffnetem
-//   Projekt aus den Projekt-Zusammenfassungen; meldet sich selbst an.
-// - Schnellaktionen (#764, QuickActions): Knopfleiste in „Projekte“ und
-//   „Weiterarbeiten“; die Quelle bekommen beide Bereiche für ihre Frames.
-// - Bereich „Projektverlauf“ (#758, Trends): Linien je Reihe über die
-//   letzten Builds des in „Projekte“ gewählten Projekts; meldet sich selbst
-//   an.
-// - „Meine Issues“, „Sprint“ und „Testergebnisse“ (#765, #1277, #763) sind
-//   Kacheln des Moduls Tracker (Atlas.IDE.Base.Foundation.WelcomeTiles).
-// - Bereich „Nicht gesichert“ (#762, Unsaved): nicht Committetes, nicht
-//   Gepushtes und Stashes je Projekt; meldet sich selbst an.
-// - Zustandskachel „Atlas“ (#754, State): Server, Version, Index,
-//   Einrichtung und Diagnosemodus aus den Zeilen des Statusfelds (#591);
-//   meldet sich selbst an.
-// - Karte „Atlas entdecken“ (#757, Discover): ein Tipp je Start aus tips.json
-//   nach der gemeinsamen Zählung (#600); meldet sich selbst an.
-// - Bereich „Hilfe und Rückmeldung“ (#766, Help): Atlas-Doku, Tastenkürzel
-//   (#520) und „Problem melden …“ mit Diagnosepaket; meldet sich selbst an.
-// - Bereich „<Projekt> für Atlas einrichten“ (#759, Setup): atlas.json,
-//   Baseline, Suchpfade und Defines je Projekt sowie „Neu mit Atlas“; meldet
-//   sich selbst an.
-// - Seite anpassen (#767, Layouts): Bearbeitungsmodus, Anordnung, Breite,
-//   Spalten, mehrere Layouts und Ein-/Ausblenden über die Einstellungen der
-//   Bereiche; gilt im Atlas-Layout und im Fenster „Atlas-Start“ (dort mit
-//   gefalteten Spalten, wenn es schmal ist). Ohne Bereich „Atlas“ auf der
-//   Willkommensseite der IDE öffnet der Befehl „Atlas-Start“. Neue Bereiche
-//   meldet „Neu in Atlas“.
-// Die Willkommensseite startet keinen Server und liest nur lokale Daten;
-// einzige Ausnahme ist die Abfrage beim Build-Server (#763,
-// welcomePage.tests.ci, Vorgabe aus).
-// Die Quellen der Bereiche legt die Composition an (Sicht: Atlas.IDE.Welcome.Shell.Areas), das Layout der
-// Willkommensseite der IDE Atlas.IDE.Welcome.Shell.IdeLayout, den Beobachter für
-// welcomePage.openWhenNoProject Atlas.IDE.Welcome.Shell.ProjectWatch.
+﻿/// <summary>Steuerung der Atlas-Willkommensseite: Willkommensseite der IDE, Fenster „Atlas-Start“, Layout und
+/// Bereiche.</summary>
+/// <remarks>
+/// Steuerung der Atlas-Willkommensseite (#753):
+/// - Zwei Orte, unabhängig abschaltbar (#761):
+///   - Willkommensseite der IDE (welcomePage.ideWelcomePage, Vorgabe an): Sync
+///     meldet je eingeschaltetem Bereich ein Plugin an (plus Kopf), im
+///     Atlas-Layout (welcomePage.layout = atlas) ein einziges Plugin „Atlas“ mit
+///     Kopf und allen Bereichen in zwei Spalten.
+///   - Andockbares Fenster „Atlas-Start“: öffnet über Ansicht › Atlas-Start,
+///     das Atlas-Menü, die Befehlspalette und den Desktop der IDE; mit
+///     welcomePage.openOnStart auch beim Start, mit
+///     welcomePage.openWhenNoProject (Vorgabe an), sobald das letzte Projekt
+///     geschlossen ist (nicht beim Beenden der IDE).
+///   welcomePage.enabled aus: keine Plugins, Fenster zu.
+/// - ApplyLayout sichert den Registry-Schlüssel WelcomePage der IDE nach
+///   %LOCALAPPDATA%\Atlas\welcomepage-layout-backup.json (nur, wenn noch keine
+///   Sicherung existiert), setzt „Atlas“ oben über alle Spalten, schiebt die
+///   übrigen Bereiche nach unten und setzt welcomePage.layout = atlas.
+///   ResetLayout schreibt die Sicherung exakt zurück und setzt layout = off.
+/// - Aufräumen (TAtlasWelcomeRetire), solange Atlas nicht auf der
+///   Willkommensseite der IDE stehen soll (beim Start und beim Abschalten):
+///   Gibt es die Sicherung, schreibt Atlas sie zurück und löscht sie; sonst
+///   nimmt es seine Kennungen aus dem Registry-Schlüssel WelcomePage der IDE.
+/// - Hält die IDE ihr Layout im Speicher und schreibt es beim Beenden zurück,
+///   wiederholt der nächste Start den gewünschten Stand (Marke …-pending:
+///   "atlas" oder der Schlüssel als JSON).
+/// - Kopf: Grußzeile nach Uhrzeit und Vorname des Windows-Kontos, Version,
+///   Kurzstatus aus Server und Index; nach jeder Änderung im Statusfeld neu
+///   bestimmt, gezeichnet aber nur, wenn sich daran etwas ändert (das Statusfeld
+///   ändert sich oft, der Kopf selten). Füllen der Köpfe und Name des Kontos:
+///   Atlas.IDE.Welcome.Shell.Headers.
+///   Rechts das Suchfeld (#760, welcomePage.search), angebunden an Search.
+/// - Karte „Neu in Atlas“ (#756, WhatsNew): nach einem Update oben in der
+///   ersten Spalte; Kontextmenü von Frame „Atlas“ und Kopf mit „Neuigkeiten
+///   dieser Version zeigen“ und „Alle Versionen“ (nicht bei
+///   welcomePage.whatsNew = off).
+/// - Bereich „Weiterarbeiten“ (#755, ContinueWork): Arbeitsstand je Projekt
+///   (Reiter, letzte Änderung), eingehende Commits und „Gemerkt“; schreibt
+///   beim Schließen und beim Beenden (Stop) und meldet sich selbst an.
+/// - Bereich „Projekte“ (#592, Projects): Zustand je zuletzt geöffnetem
+///   Projekt aus den Projekt-Zusammenfassungen; meldet sich selbst an.
+/// - Schnellaktionen (#764, QuickActions): Knopfleiste in „Projekte“ und
+///   „Weiterarbeiten“; die Quelle bekommen beide Bereiche für ihre Frames.
+/// - Bereich „Projektverlauf“ (#758, Trends): Linien je Reihe über die
+///   letzten Builds des in „Projekte“ gewählten Projekts; meldet sich selbst
+///   an.
+/// - „Meine Issues“, „Sprint“ und „Testergebnisse“ (#765, #1277, #763) sind
+///   Kacheln des Moduls Tracker (Atlas.IDE.Base.Foundation.WelcomeTiles).
+/// - Bereich „Nicht gesichert“ (#762, Unsaved): nicht Committetes, nicht
+///   Gepushtes und Stashes je Projekt; meldet sich selbst an.
+/// - Zustandskachel „Atlas“ (#754, State): Server, Version, Index,
+///   Einrichtung und Diagnosemodus aus den Zeilen des Statusfelds (#591);
+///   meldet sich selbst an.
+/// - Karte „Atlas entdecken“ (#757, Discover): ein Tipp je Start aus tips.json
+///   nach der gemeinsamen Zählung (#600); meldet sich selbst an.
+/// - Bereich „Hilfe und Rückmeldung“ (#766, Help): Atlas-Doku, Tastenkürzel
+///   (#520) und „Problem melden …“ mit Diagnosepaket; meldet sich selbst an.
+/// - Bereich „&lt;Projekt&gt; für Atlas einrichten“ (#759, Setup): atlas.json,
+///   Baseline, Suchpfade und Defines je Projekt sowie „Neu mit Atlas“; meldet
+///   sich selbst an.
+/// - Seite anpassen (#767, Layouts): Bearbeitungsmodus, Anordnung, Breite,
+///   Spalten, mehrere Layouts und Ein-/Ausblenden über die Einstellungen der
+///   Bereiche; gilt im Atlas-Layout und im Fenster „Atlas-Start“ (dort mit
+///   gefalteten Spalten, wenn es schmal ist). Ohne Bereich „Atlas“ auf der
+///   Willkommensseite der IDE öffnet der Befehl „Atlas-Start“. Neue Bereiche
+///   meldet „Neu in Atlas“.
+/// Die Willkommensseite startet keinen Server und liest nur lokale Daten;
+/// einzige Ausnahme ist die Abfrage beim Build-Server (#763,
+/// welcomePage.tests.ci, Vorgabe aus).
+/// Die Quellen der Bereiche legt die Composition an (Sicht: Atlas.IDE.Welcome.Shell.Areas), das Layout der
+/// Willkommensseite der IDE Atlas.IDE.Welcome.Shell.IdeLayout, den Beobachter für
+/// welcomePage.openWhenNoProject Atlas.IDE.Welcome.Shell.ProjectWatch.</remarks>
+unit Atlas.IDE.Welcome.Shell.Commands;
 
 interface
 
@@ -142,14 +144,20 @@ type
     FLayoutsRef: IInterface;
     // Quelle für „Seite anpassen“ der Tafeln.
     FArrange: IAtlasWelcomeArrangeSource;
+    /// <summary>Meldet die Bereiche AIds der Karte „Neu in Atlas“ als neu.</summary>
     procedure Announce(const AIds: TArray<string>);
+    /// <summary>Ein Bereich hat sich geändert: Kennung sammeln und im Hauptthread einmal zeichnen.</summary>
     procedure SectionChanged(const AId: string);
+    /// <summary>Zeichnet die gesammelten Bereiche neu; bei neuen oder weggefallenen Bereichen erst Sync.</summary>
     procedure Flush;
+    /// <summary>Inhalt für das Plugin APluginId: Kopf, Tafel „Atlas“ oder der Frame des Bereichs.</summary>
     function CreateClient(const APluginId: string; AOwner: TComponent): TAtlasWelcomeFrame;
+    /// <summary>Fabrik für den Inhalt des Plugins APluginId; ohne laufende Seite nil.</summary>
     class function FactoryOf(const APluginId: string): TAtlasWelcomeClientFactory; static;
     procedure RefreshClient(AClient: TAtlasWelcomeFrame);
     /// <summary>Tafel füllen; AFold: Fenster „Atlas-Start“ (Spalten falten, wenn es schmal ist).</summary>
     procedure FillBoard(ABoard: TAtlasWelcomeBoardFrame; AFold: Boolean);
+    /// <summary>Setzt welcomePage.layout auf AValue; bei gleichem Wert nur Sync.</summary>
     procedure SetLayout(const AValue: string);
     /// <summary>Köpfe mit Kurzstatus aus AStatus anlegen (nach FAreas).</summary>
     procedure CreateHeaders(const AStatus: TAtlasIdeWelcomeStatusHooks);
@@ -176,6 +184,7 @@ type
     /// <summary>Befehl „Willkommensseite anpassen“ (#767): Bearbeitungsmodus an/aus; ohne Tafel auf der
     /// Willkommensseite im Fenster „Atlas-Start“ (öffnet es beim Einschalten).</summary>
     procedure Customize;
+    /// <summary>Übernimmt das IDE-Thema in Seite, Fenster und Suchfelder.</summary>
     procedure ThemeChanged;
     /// <summary>Suchfeld (#760); gehört danach der Steuerung. nil = ohne Suchfeld.</summary>
     property Search: TAtlasIdeWelcomeSearch read FSearch write FSearch;

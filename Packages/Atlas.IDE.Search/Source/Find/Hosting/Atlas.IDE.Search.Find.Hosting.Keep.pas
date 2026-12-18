@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Search.Find.Hosting.Keep;
-
-// Trefferlisten festhalten (#2292): „Festhalten“ (Knopf der Suchleiste, keys.searchKeepResults, Befehl
-// Atlas.SearchKeepResults) legt die Liste im Reiter „Atlas-Suche“ als eigene Meldungsgruppe „Atlas Search: …“ ab;
-// neue Suchen schreiben weiter in den Reiter „Atlas-Suche“. Höchstens search.keptResults Listen (0 = aus), die
-// älteste fällt weg. „Festgehaltene Trefferlisten …“ (Befehl Atlas.SearchKeptResults) zeigt ein Menü: je Liste
-// „Neu suchen“ (mit Text, Optionen, Bereich und Masken der Liste; ersetzt nur diese Gruppe), „In die Suchleiste“
-// und „Schließen“, dazu „Alle schließen“. Festgehaltene Listen gelten bis zum Entladen des Moduls; Uninstall
-// entfernt ihre Gruppen (Regel 3). Verwaltung in FindKeptLists (Atlas.IDE.Search.Find.KeptLists). Nur im
-// Hauptthread.
+﻿/// <summary>Trefferlisten der Atlas-Suche festhalten, neu suchen, in die Leiste übernehmen und schließen.</summary>
+/// <remarks>
+/// Trefferlisten festhalten (#2292): „Festhalten“ (Knopf der Suchleiste, keys.searchKeepResults, Befehl
+/// Atlas.SearchKeepResults) legt die Liste im Reiter „Atlas-Suche“ als eigene Meldungsgruppe „Atlas Search: …“ ab;
+/// neue Suchen schreiben weiter in den Reiter „Atlas-Suche“. Höchstens search.keptResults Listen (0 = aus), die
+/// älteste fällt weg. „Festgehaltene Trefferlisten …“ (Befehl Atlas.SearchKeptResults) zeigt ein Menü: je Liste
+/// „Neu suchen“ (mit Text, Optionen, Bereich und Masken der Liste; ersetzt nur diese Gruppe), „In die Suchleiste“
+/// und „Schließen“, dazu „Alle schließen“. Festgehaltene Listen gelten bis zum Entladen des Moduls; Uninstall
+/// entfernt ihre Gruppen (Regel 3). Verwaltung in FindKeptLists (Atlas.IDE.Search.Find.KeptLists). Nur im
+/// Hauptthread.</remarks>
+unit Atlas.IDE.Search.Find.Hosting.Keep;
 
 interface
 
@@ -26,14 +27,18 @@ type
     /// <summary>Besitzer des Menüs; Klicks tragen Aktion (Tag) und Namen der Liste (Hint).</summary>
     TMenuOwner = class(TComponent)
     public
+      /// <summary>Klick auf einen Menüeintrag: führt die Aktion (Tag) für die Liste (Hint) aus.</summary>
       procedure ItemClick(Sender: TObject);
     end;
   private class var
     FToBar: TProc<TAtlasSearchQuery>;
     FMenuOwner: TMenuOwner;
   private
+    /// <summary>Führt AAction für die Liste AName geschützt aus.</summary>
     class procedure Run(AAction: TKeepAction; const AName: string); static;
+    /// <summary>Füllt die festgehaltene Liste AList einer Suche über Dateien mit derselben Suche neu.</summary>
     class procedure RenewFiles(const AList: TAtlasSearchList); static;
+    /// <summary>Füllt die festgehaltene Liste AList einer Suche in einer Datei mit deren aktuellem Text neu.</summary>
     class procedure RenewFile(const AList: TAtlasSearchList); static;
   public
     /// <summary>AToBar öffnet die Suchleiste mit der Suche einer festgehaltenen Liste.</summary>
@@ -50,6 +55,7 @@ type
     class procedure ToBar(const AName: string); static;
     /// <summary>Liste AName schließen (Gruppe entfernen).</summary>
     class procedure Close(const AName: string); static;
+    /// <summary>Schließt alle festgehaltenen Listen und entfernt ihre Gruppen.</summary>
     class procedure CloseAll; static;
     /// <summary>search.keptResults verkleinert oder Festhalten aus: überzählige bzw. alle Listen schließen.</summary>
     class procedure ApplySettings; static;

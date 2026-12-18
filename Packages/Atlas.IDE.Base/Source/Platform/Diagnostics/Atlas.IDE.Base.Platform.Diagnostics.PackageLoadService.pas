@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Base.Platform.Diagnostics.PackageLoadService;
-
-// Ladezeit je Package (#516): hält die Messung beim Start der IDE zusammen. Start meldet die Benachrichtigung an
-// (nur mit diagnostics.packageLoadTimes), Finish wertet nach der freien Nachrichtenschleife aus, schreibt die Werte der
-// letzten fünf Starts in package-loads.txt neben die übrigen Daten von Atlas und meldet wieder ab; Latest liefert, was
-// das Fenster „Ladezeit der Packages“ zeigt. Die Datei enthält nur Dateinamen und Millisekunden; ist sie nicht zu
-// schreiben, fehlt der Vergleich beim nächsten Start, sonst nichts.
+﻿/// <summary>Ladezeit je Package: hält die Messung beim Start der IDE zusammen.</summary>
+/// <remarks>
+/// Ladezeit je Package (#516): hält die Messung beim Start der IDE zusammen. Start meldet die Benachrichtigung an
+/// (nur mit diagnostics.packageLoadTimes), Finish wertet nach der freien Nachrichtenschleife aus, schreibt die Werte
+/// der letzten fünf Starts in package-loads.txt neben die übrigen Daten von Atlas und meldet wieder ab; Latest liefert,
+/// was das Fenster „Ladezeit der Packages“ zeigt. Die Datei enthält nur Dateinamen und Millisekunden; ist sie nicht zu
+/// schreiben, fehlt der Vergleich beim nächsten Start, sonst nichts.</remarks>
+unit Atlas.IDE.Base.Platform.Diagnostics.PackageLoadService;
 
 interface
 

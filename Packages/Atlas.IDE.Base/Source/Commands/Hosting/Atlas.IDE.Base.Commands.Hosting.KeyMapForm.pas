@@ -1,24 +1,25 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.KeyMapForm;
-
-// Fenster „Atlas – Tastenkürzel“ (#520), reine VCL: oben das Suchfeld (Taste
-// wie „Strg+Umschalt+P“ oder Text aus Befehl, Kategorie, Herkunft), „Nur
-// Konflikte“, „Auch Befehle ohne Taste“ (#2938: dazu die Palettenbefehle von
-// Atlas ohne Taste) und die Anzahl; darunter die Liste mit Taste, Befehl, Herkunft
-// (IDE, Atlas, Erweiterung), Kontext (global, Editor, Designer,
-// Willkommensseite), „Selten per Tastatur“ (Zählung der Tastenkürzel-Tipps,
-// #600: „5× Maus, 0× Tastatur“) und Hinweis. Doppelt belegte Kürzel stehen rot, der
-// Hinweis sagt, welche Belegung gewinnt und warum. Unten „Als HTML
-// exportieren“ (OnExport; die IDE-Schicht schreibt die Datei und öffnet sie im
-// Browser), „Tastenkonflikte…“ (OnSettings), „Aktualisieren“ (OnRefresh),
-// „Zuweisen …“ (OnAssign mit der markierten Zeile, auch per Doppelklick; nur
-// für Atlas-Zeilen, TAtlasKeyItem.Assignable, #2938) und „Schließen“. Das
-// Fenster ist nicht modal und schließt mit Esc; es zeigt, was
-// SetItems bekommt (ausgewertet mit TAtlasKeyMap.Analyze).
-// Grundlage ist TAtlasDialog: Fläche, Liste und Knöpfe zeichnet das IDE-Thema,
-// auch nach einem Themenwechsel; eigene Farbe hat nur die Schrift der
-// Konflikte (Fehlerfarbe aus TAtlasUiTheme). Die Spalte „Hinweis“ nimmt die
-// übrige Breite der Liste (TAtlasListView.FillColumn) und wächst mit dem
-// Fenster.
+﻿/// <summary>Fenster „Atlas – Tastenkürzel“: Suchfeld, Filter und die Liste aller Belegungen mit Konflikten.</summary>
+/// <remarks>
+/// Fenster „Atlas – Tastenkürzel“ (#520), reine VCL: oben das Suchfeld (Taste
+/// wie „Strg+Umschalt+P“ oder Text aus Befehl, Kategorie, Herkunft), „Nur
+/// Konflikte“, „Auch Befehle ohne Taste“ (#2938: dazu die Palettenbefehle von
+/// Atlas ohne Taste) und die Anzahl; darunter die Liste mit Taste, Befehl, Herkunft
+/// (IDE, Atlas, Erweiterung), Kontext (global, Editor, Designer,
+/// Willkommensseite), „Selten per Tastatur“ (Zählung der Tastenkürzel-Tipps,
+/// #600: „5× Maus, 0× Tastatur“) und Hinweis. Doppelt belegte Kürzel stehen rot, der
+/// Hinweis sagt, welche Belegung gewinnt und warum. Unten „Als HTML
+/// exportieren“ (OnExport; die IDE-Schicht schreibt die Datei und öffnet sie im
+/// Browser), „Tastenkonflikte…“ (OnSettings), „Aktualisieren“ (OnRefresh),
+/// „Zuweisen …“ (OnAssign mit der markierten Zeile, auch per Doppelklick; nur
+/// für Atlas-Zeilen, TAtlasKeyItem.Assignable, #2938) und „Schließen“. Das
+/// Fenster ist nicht modal und schließt mit Esc; es zeigt, was
+/// SetItems bekommt (ausgewertet mit TAtlasKeyMap.Analyze).
+/// Grundlage ist TAtlasDialog: Fläche, Liste und Knöpfe zeichnet das IDE-Thema,
+/// auch nach einem Themenwechsel; eigene Farbe hat nur die Schrift der
+/// Konflikte (Fehlerfarbe aus TAtlasUiTheme). Die Spalte „Hinweis“ nimmt die
+/// übrige Breite der Liste (TAtlasListView.FillColumn) und wächst mit dem
+/// Fenster.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.KeyMapForm;
 
 interface
 
@@ -54,19 +55,28 @@ type
     FRefreshButton: TButton;
     FAssignButton: TButton;
     FCloseButton: TButton;
+    /// <summary>Neuer Knopf ACaption in der Knopfleiste, der AOnClick auslöst.</summary>
     function AddButton(const ACaption: string; AOnClick: TNotifyEvent): TButton;
   protected
     /// <summary>Fuß mit den Knöpfen; „Zuweisen …“ ohne Ereignis und gesperrt (die Ableitung kennt die Auswahl).
     /// </summary>
     procedure CreateBottom;
+    /// <summary>„Als HTML exportieren“: löst OnExport aus.</summary>
     procedure ExportClick(Sender: TObject);
+    /// <summary>„Tastenkonflikte…“: löst OnSettings aus.</summary>
     procedure SettingsClick(Sender: TObject);
+    /// <summary>„Aktualisieren“: löst OnRefresh aus.</summary>
     procedure RefreshClick(Sender: TObject);
+    /// <summary>„Schließen“: schließt das Fenster.</summary>
     procedure CloseClick(Sender: TObject);
+    /// <summary>Beim Schließen nur verstecken; die IDE-Schicht gibt das Fenster beim Entladen frei.</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
   public
+    /// <summary>Anzeigetext der Herkunft von AItem: Atlas, IDE oder Erweiterung.</summary>
     class function OriginText(const AItem: TAtlasKeyItem): string; static;
+    /// <summary>Anzeigetext des Kontexts AContext, etwa Editor oder Designer.</summary>
     class function ContextText(AContext: TAtlasKeyContext): string; static;
+    /// <summary>Anzeigetext des Grunds AReason für den Gewinner eines Konflikts.</summary>
     class function ReasonText(AReason: TAtlasKeyReason): string; static;
     /// <summary>Hinweis zur Belegung AItems[AIndex]: wer gewinnt und warum; '' ohne Konflikt.</summary>
     class function HintText(const AItems: TArray<TAtlasKeyItem>; AIndex: Integer): string; static;
@@ -80,14 +90,23 @@ type
     class function KeyText(const AItem: TAtlasKeyItem): string; static;
     /// <summary>„812 Kürzel, 3 Konflikte“ bzw. „12 von 812 Kürzeln, 3 Konflikte“.</summary>
     class function SummaryText(AShown, ATotal, AConflicts: Integer): string; static;
+    /// <summary>Knopf „Als HTML exportieren“ geklickt.</summary>
     property OnExport: TProc read FOnExport write FOnExport;
+    /// <summary>Knopf „Tastenkonflikte…“ geklickt.</summary>
     property OnSettings: TProc read FOnSettings write FOnSettings;
+    /// <summary>Knopf „Aktualisieren“ geklickt.</summary>
     property OnRefresh: TProc read FOnRefresh write FOnRefresh;
+    /// <summary>Knopf „Zuweisen …“ für den gewählten Befehl geklickt.</summary>
     property OnAssign: TAtlasKeyAssignEvent read FOnAssign write FOnAssign;
+    /// <summary>Knopf „Als HTML exportieren“.</summary>
     property ExportButton: TButton read FExportButton;
+    /// <summary>Knopf „Tastenkonflikte…“.</summary>
     property SettingsButton: TButton read FSettingsButton;
+    /// <summary>Knopf „Aktualisieren“.</summary>
     property RefreshButton: TButton read FRefreshButton;
+    /// <summary>Knopf „Zuweisen …“.</summary>
     property AssignButton: TButton read FAssignButton;
+    /// <summary>Knopf „Schließen“.</summary>
     property CloseButton: TButton read FCloseButton;
   end;
 
@@ -109,13 +128,20 @@ type
     FWithoutKey: TCheckBox;
     FSummary: TLabel;
     FList: TAtlasListView;
+    /// <summary>Filtert die Belegungen nach Suchtext, „Nur Konflikte“ und „Auch Befehle ohne Taste“ und zeigt
+    /// sie.</summary>
     procedure ApplyFilter;
+    /// <summary>„Zuweisen …“: reicht den gewählten Eintrag an OnAssign, wenn er eine Taste bekommen kann.</summary>
     procedure AssignClick(Sender: TObject);
     /// <summary>„Zuweisen …“ nur für eine zuweisbare markierte Zeile.</summary>
     procedure ListSelectItem(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Suchtext geändert: filtert neu.</summary>
     procedure SearchChange(Sender: TObject);
+    /// <summary>„Nur Konflikte“ umgeschaltet: filtert neu.</summary>
     procedure OnlyConflictsClick(Sender: TObject);
+    /// <summary>Liefert der virtuellen Liste die Spalten der Zeile Item.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
+    /// <summary>Zeichnet eine Zeile in den Farben des Themas; doppelt belegte Kürzel in der Fehlerfarbe.</summary>
     procedure ListCustomDrawItem(Sender: TCustomListView; Item: TListItem; State: TCustomDrawState;
       var DefaultDraw: Boolean);
     /// <summary>Klick auf den Spaltenkopf (#3878): FShown nach der Spalte sortieren.</summary>
@@ -133,6 +159,7 @@ type
     procedure DoShow; override;
     procedure ThemeChanged; override;
   public
+    /// <summary>Fenster mit Suchfeld, Filtern, Liste und Knöpfen; ohne Einträge.</summary>
     constructor CreateKeyMap(AOwner: TComponent);
     /// <summary>Druckbare HTML-Seite der gezeigten Zeilen; ACreated ist der Zeitpunkt als Text.</summary>
     function ExportHtml(const ACreated: string): string;
@@ -145,13 +172,19 @@ type
     function SelectedItem(out AItem: TAtlasKeyItem): Boolean;
     /// <summary>Suchtext setzen, z. B. für einen Einstieg mit Taste (#600, #766).</summary>
     procedure SetQuery(const AText: string);
+    /// <summary>Alle Belegungen hinter dem Filter, ohne Taste hinten.</summary>
     property Items: TArray<TAtlasKeyItem> read FItems;
     /// <summary>Indizes in Items der gezeigten Zeilen, in Reihenfolge der Liste.</summary>
     property Shown: TArray<Integer> read FShown;
+    /// <summary>Liste der gezeigten Belegungen.</summary>
     property List: TAtlasListView read FList;
+    /// <summary>Suchfeld.</summary>
     property SearchEdit: TEdit read FSearch;
+    /// <summary>Kästchen „Nur Konflikte“.</summary>
     property OnlyConflictsBox: TCheckBox read FOnlyConflicts;
+    /// <summary>Kästchen „Auch Befehle ohne Taste“.</summary>
     property WithoutKeyBox: TCheckBox read FWithoutKey;
+    /// <summary>Anzeige der Anzahl.</summary>
     property SummaryLabel: TLabel read FSummary;
   end;
 

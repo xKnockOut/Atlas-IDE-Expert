@@ -1,22 +1,23 @@
-﻿unit Atlas.IDE.Search.UnitSearch.UseUnit;
-
-// Modi „Unit verwenden“ (Alt+F11) und „Formulare suchen“ (Umschalt+F12) des
-// Fensters „Units suchen“ (#786), Teil ohne VCL und Open Tools API:
-// - Parse liest die Antwort von atlas.useUnitInfo ({"found", "unit", "file",
-//   "inUses", "cycles": [{"name", "file", "interfacePath", "path"}],
-//   "generation"}).
-// - Marks ordnet jeder Zeile des Fensters zu, ob die Unit schon in einer
-//   uses-Liste der aktiven Unit steht (auch kurz geschrieben, etwa SysUtils
-//   für System.SysUtils, oder die aktive Unit selbst) und welcher Kreis ihre
-//   Aufnahme schlösse.
-// - CycleState: Ins interface aufgenommen schließt ein Rückweg nur über
-//   interface-uses einen Kreis, den der Compiler ablehnt (Warnung); jeder
-//   andere Kreis ist erlaubt und nur ein Hinweis.
-// - Addable lässt Units weg, die schon in uses stehen, die aktive Unit und
-//   Include-Dateien; AddUsesArguments baut [uri, [Namen], {"section"}] für
-//   atlas.server.addUses.
-// - Formulare suchen setzt den Filter cFormsFilter (Tippsyntax) bzw. die Arten
-//   FormKinds.
+﻿/// <summary>Modi „Unit verwenden“ und „Formulare suchen“ ohne VCL und OTA: Antwort, Markierungen und Kreise.</summary>
+/// <remarks>
+/// Modi „Unit verwenden“ (Alt+F11) und „Formulare suchen“ (Umschalt+F12) des
+/// Fensters „Units suchen“ (#786), Teil ohne VCL und Open Tools API:
+/// - Parse liest die Antwort von atlas.useUnitInfo ({"found", "unit", "file",
+///   "inUses", "cycles": [{"name", "file", "interfacePath", "path"}],
+///   "generation"}).
+/// - Marks ordnet jeder Zeile des Fensters zu, ob die Unit schon in einer
+///   uses-Liste der aktiven Unit steht (auch kurz geschrieben, etwa SysUtils
+///   für System.SysUtils, oder die aktive Unit selbst) und welcher Kreis ihre
+///   Aufnahme schlösse.
+/// - CycleState: Ins interface aufgenommen schließt ein Rückweg nur über
+///   interface-uses einen Kreis, den der Compiler ablehnt (Warnung); jeder
+///   andere Kreis ist erlaubt und nur ein Hinweis.
+/// - Addable lässt Units weg, die schon in uses stehen, die aktive Unit und
+///   Include-Dateien; AddUsesArguments baut [uri, [Namen], {"section"}] für
+///   atlas.server.addUses.
+/// - Formulare suchen setzt den Filter cFormsFilter (Tippsyntax) bzw. die Arten
+///   FormKinds.</remarks>
+unit Atlas.IDE.Search.UnitSearch.UseUnit;
 
 interface
 
@@ -54,6 +55,7 @@ type
     /// <summary>[uri, [Namen], {"section"}] für atlas.server.addUses.</summary>
     class function AddUsesArguments(const AUri: string; const ANames: TArray<string>;
       ASection: TAtlasUseUnitSection): string; static;
+    /// <summary>Text des Abschnitts: interface oder implementation.</summary>
     class function SectionText(ASection: TAtlasUseUnitSection): string; static;
     /// <summary>Formulare, Frames und Datenmodule.</summary>
     class function FormKinds: TAtlasUnitKinds; static;

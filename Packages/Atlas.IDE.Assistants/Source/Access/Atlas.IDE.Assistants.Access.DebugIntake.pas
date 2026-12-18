@@ -1,18 +1,22 @@
-﻿unit Atlas.IDE.Assistants.Access.DebugIntake;
-
-// Eingang für Debug-Aufträge von KI-Assistenten (#1874, Protokoll in Atlas.IDE.Assistants.Access.DebugInbox): Sobald
-// der Ordner sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal, bei
-// liegen gebliebenen Aufträgen oder alle zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag der
-// MCP-Werkzeuge debug_start … debug_evaluate, prüft Pause, Sitzung und Rechte (TAtlasDebugGate) und führt ihn über den
-// Vertrag IAtlasDebugControl des Debuggers aus, den der Eingang bei jedem Auftrag neu in der Registry sucht (Regel 2).
-// Fehlt der Debugger, lehnt der Eingang mit Grund ab. Start, Weiterlaufen und Schritte beantwortet der Eingang erst
-// beim nächsten Halt, am Ende des Programms oder nach waitSeconds (TAtlasDebugWait); solange bleiben weitere Aufträge
-// liegen. Endet die Sitzung des Assistenten oder wird der Eingang abgebaut (Einstellung aus, Modul entladen), entfernt
-// er die Haltepunkte der Gruppe Atlas-KI und beantwortet einen wartenden Auftrag mit Grund; danach erreicht nichts mehr
-// das Modul (Regel 3). Jeder übernommene Auftrag bekommt eine Antwort (#2895): Scheitert er mit einer Exception (auch
-// EAbort, wenn der Start abgebrochen wird), lehnt der Eingang ihn mit Grund ab. Verarbeitet die IDE Nachrichten,
-// während ein Auftrag noch läuft (etwa beim Bauen vor dem Start), kommt der Takt verschachtelt: Dann führt der Eingang
-// keinen weiteren Auftrag aus, beantwortet ihn aber mit „beschäftigt“, statt ihn liegen zu lassen.
+﻿/// <summary>Eingang für Debug-Aufträge von KI-Assistenten: übernimmt Aufträge, prüft Pause und Rechte und steuert den
+/// Debugger.</summary>
+/// <remarks>
+/// Eingang für Debug-Aufträge von KI-Assistenten (#1874, Protokoll in Atlas.IDE.Assistants.Access.DebugInbox): Sobald
+/// der Ordner sich ändert (Signal bei jedem Takt der Shell alle 250 ms abgefragt, aufgelistet nur nach einem Signal,
+/// bei
+/// liegen gebliebenen Aufträgen oder alle zwei Sekunden, #1984), übernimmt das Plugin einen wartenden Auftrag der
+/// MCP-Werkzeuge debug_start … debug_evaluate, prüft Pause, Sitzung und Rechte (TAtlasDebugGate) und führt ihn über den
+/// Vertrag IAtlasDebugControl des Debuggers aus, den der Eingang bei jedem Auftrag neu in der Registry sucht (Regel 2).
+/// Fehlt der Debugger, lehnt der Eingang mit Grund ab. Start, Weiterlaufen und Schritte beantwortet der Eingang erst
+/// beim nächsten Halt, am Ende des Programms oder nach waitSeconds (TAtlasDebugWait); solange bleiben weitere Aufträge
+/// liegen. Endet die Sitzung des Assistenten oder wird der Eingang abgebaut (Einstellung aus, Modul entladen), entfernt
+/// er die Haltepunkte der Gruppe Atlas-KI und beantwortet einen wartenden Auftrag mit Grund; danach erreicht nichts
+/// mehr
+/// das Modul (Regel 3). Jeder übernommene Auftrag bekommt eine Antwort (#2895): Scheitert er mit einer Exception (auch
+/// EAbort, wenn der Start abgebrochen wird), lehnt der Eingang ihn mit Grund ab. Verarbeitet die IDE Nachrichten,
+/// während ein Auftrag noch läuft (etwa beim Bauen vor dem Start), kommt der Takt verschachtelt: Dann führt der Eingang
+/// keinen weiteren Auftrag aus, beantwortet ihn aber mit „beschäftigt“, statt ihn liegen zu lassen.</remarks>
+unit Atlas.IDE.Assistants.Access.DebugIntake;
 
 interface
 
@@ -45,21 +49,39 @@ type
     FWaitRequest: TAtlasDebugRequest;
     /// <summary>Ein Auftrag wird gerade ausgeführt (Takt verschachtelt).</summary>
     FBusy: Boolean;
+    /// <summary>Während ein Auftrag wartet: den nächsten wartenden Auftrag mit „beschäftigt“ ablehnen.</summary>
     procedure RefuseWhileBusy;
+    /// <summary>Nächsten wartenden Auftrag suchen, wenn der Takt eine Auflistung erlaubt; False ohne Auftrag.</summary>
     function NextPending(out ARequestFile: string): Boolean;
+    /// <summary>Phase des Debuggers nachführen; endet die eigene Sitzung des Assistenten, seine Haltepunkte
+    /// entfernen.</summary>
     procedure Observe(const AControl: IAtlasDebugControl);
+    /// <summary>Auftrag aus ARequestFile übernehmen, lesen, prüfen und ausführen; Fehler gehen als Ablehnung
+    /// zurück.</summary>
     procedure Process(const ARequestFile: string; const AControl: IAtlasDebugControl);
+    /// <summary>Geprüften Auftrag nach seinem Befehl an die passende Methode weitergeben.</summary>
     procedure Execute(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl);
+    /// <summary>Programm unter dem Debugger starten und die Sitzung dem Assistenten geben.</summary>
     procedure StartProgram(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl);
+    /// <summary>Haltepunkte entfernen, laufendes Programm beenden und den Endstand melden.</summary>
     procedure StopProgram(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl);
+    /// <summary>Haltepunkt setzen und melden; sonst mit Grund ablehnen.</summary>
     procedure AddBreakpoint(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl);
+    /// <summary>Einen oder alle Haltepunkte entfernen und die Anzahl melden.</summary>
     procedure RemoveBreakpoints(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl);
+    /// <summary>Einen Schritt ausführen oder fortsetzen und danach auf den nächsten Halt warten.</summary>
     procedure Proceed(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl);
+    /// <summary>Warten auf den nächsten Halt beginnen; die Antwort folgt in einem späteren Takt.</summary>
     procedure BeginWait(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl; ALaunch: Boolean);
+    /// <summary>Stand des Debuggers (Phase, Aufrufstapel, lokale Variablen) lesen und melden.</summary>
     procedure AnswerState(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl);
+    /// <summary>Ausdruck auswerten und das Ergebnis melden; sonst mit Grund ablehnen.</summary>
     procedure Evaluate(const ARequest: TAtlasDebugRequest; const AControl: IAtlasDebugControl);
+    /// <summary>Antwort AText zum Auftrag AId in den Eingang schreiben.</summary>
     procedure Answer(const AId, AText: string);
+    /// <summary>Auftrag AId mit Grund AReason ablehnen.</summary>
     procedure Refuse(const AId, AReason: string);
+    /// <summary>Änderung des Stands an OnChange melden.</summary>
     procedure Changed;
   public
     /// <summary>AControl liefert den Debugger (nil ohne Modul), ARights die Rechte aus den Einstellungen.
@@ -74,7 +96,9 @@ type
     procedure SetPaused(AValue: Boolean);
     /// <summary>„Übernehmen“: Die Sitzung bleibt, der Assistent ist getrennt; seine Haltepunkte bleiben.</summary>
     procedure TakeOver;
+    /// <summary>Rechte und Sitzung des Assistenten.</summary>
     property Gate: TAtlasDebugGate read FGate;
+    /// <summary>Eingangsordner dieses Prozesses.</summary>
     property Folder: string read FFolder;
   end;
 

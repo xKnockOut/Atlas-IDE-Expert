@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.DebugBarView;
-
-// Leiste im Editorfenster, solange ein KI-Assistent den Debugger steuert (#1874): links, wer debuggt, wie viele
-// Aufträge und das letzte Werkzeug; rechts „Pause für KI“ (bzw. „Fortsetzen“) und „Übernehmen“. Gezeichnet wie die
-// übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Texte und Klicks setzt
-// die IDE-Schicht (Atlas.IDE.Assistants.Access.Hosting.DebugBar); Beschriftung, Lage, Treffer und Tooltips kommen aus
-// Atlas.IDE.Assistants.Access.Hosting.DebugBarModel, die Leiste misst und zeichnet nur.
+﻿/// <summary>Leiste im Editorfenster, solange ein KI-Assistent den Debugger steuert.</summary>
+/// <remarks>
+/// Leiste im Editorfenster, solange ein KI-Assistent den Debugger steuert (#1874): links, wer debuggt, wie viele
+/// Aufträge und das letzte Werkzeug; rechts „Pause für KI“ (bzw. „Fortsetzen“) und „Übernehmen“. Gezeichnet wie die
+/// übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Texte und Klicks setzt
+/// die IDE-Schicht (Atlas.IDE.Assistants.Access.Hosting.DebugBar); Beschriftung, Lage, Treffer und Tooltips kommen aus
+/// Atlas.IDE.Assistants.Access.Hosting.DebugBarModel, die Leiste misst und zeichnet nur.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.DebugBarView;
 
 interface
 
@@ -22,7 +23,9 @@ type
     FView: TAtlasAssistantDebugView;
     FButtons: TAtlasDebugBarRects;
     FOnButton: TProc<TAtlasAssistantDebugButton>;
+    /// <summary>Knöpfe nach Stand und Größe neu anordnen; ohne Fensterhandle später.</summary>
     procedure Layout;
+    /// <summary>Maße der Leiste für das Modell, nach DPI skaliert.</summary>
     function Metrics: TAtlasDebugBarMetrics;
   protected
     function PartAt(AX, AY: Integer): Integer; override;
@@ -31,12 +34,15 @@ type
     procedure Paint; override;
     procedure Resize; override;
   public
+    /// <summary>Stand AView übernehmen, neu anordnen und neu zeichnen.</summary>
     procedure SetView(const AView: TAtlasAssistantDebugView);
     /// <summary>Fläche eines Knopfs (Client); leer, wenn er fehlt.</summary>
     function ButtonRect(AButton: TAtlasAssistantDebugButton): TRect;
     /// <summary>Wie ein Klick auf den Knopf am Punkt (Client): meldet OnButton, wenn dort einer ist.</summary>
     procedure ClickAt(AX, AY: Integer);
+    /// <summary>Angezeigter Stand.</summary>
     property View: TAtlasAssistantDebugView read FView;
+    /// <summary>Klick auf einen Knopf.</summary>
     property OnButton: TProc<TAtlasAssistantDebugButton> read FOnButton write FOnButton;
   end;
 

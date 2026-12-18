@@ -1,21 +1,23 @@
-﻿unit Atlas.IDE.Assistants.Ai.OpenAiCompatible;
-
-// Anbieter „OpenAI-kompatibel“ (#2056): lokale Server (LM Studio, llama.cpp-
-// Server, Ollama) und Gateways mit der Schnittstelle /chat/completions und
-// /models, über IAtlasAiHttp und ohne SDK.
-// - Adresse aus assistants.openaiCompatible.url (z. B. http://localhost:1234/v1),
-//   Modell aus assistants.openaiCompatible.model, eigenes Zeitlimit
-//   (assistants.openaiCompatible.timeoutMs). Das Modell steht nur in den
-//   Einstellungen; leer heißt: nichts senden.
-// - Schlüssel freiwillig (Anmeldespeicher wie bei #1922) und nur über https oder
-//   an den eigenen Rechner (localhost, 127.0.0.1, ::1) als
-//   „Authorization: Bearer“; über http an einen anderen Rechner ginge er im
-//   Klartext durchs Netz.
-// - Antwort: choices[0].message.content; finish_reason content_filter ist eine
-//   Verweigerung. Fehler ({"error":{"message",…}} oder {"error":"…"}) nach
-//   Status eingeordnet, Meldung gekürzt in Detail.
-// - Modellliste aus GET /models (data[].id), für die Auswahl auf der Optionsseite.
-// Reine Funktionen bis auf Complete und Models (Transport im Hintergrund-Thread).
+﻿/// <summary>Anbieter „OpenAI-kompatibel“: lokale Server und Gateways mit /chat/completions und /models, ohne
+/// SDK.</summary>
+/// <remarks>
+/// Anbieter „OpenAI-kompatibel“ (#2056): lokale Server (LM Studio, llama.cpp-
+/// Server, Ollama) und Gateways mit der Schnittstelle /chat/completions und
+/// /models, über IAtlasAiHttp und ohne SDK.
+/// - Adresse aus assistants.openaiCompatible.url (z. B. http://localhost:1234/v1),
+///   Modell aus assistants.openaiCompatible.model, eigenes Zeitlimit
+///   (assistants.openaiCompatible.timeoutMs). Das Modell steht nur in den
+///   Einstellungen; leer heißt: nichts senden.
+/// - Schlüssel freiwillig (Anmeldespeicher wie bei #1922) und nur über https oder
+///   an den eigenen Rechner (localhost, 127.0.0.1, ::1) als
+///   „Authorization: Bearer“; über http an einen anderen Rechner ginge er im
+///   Klartext durchs Netz.
+/// - Antwort: choices[0].message.content; finish_reason content_filter ist eine
+///   Verweigerung. Fehler ({"error":{"message",…}} oder {"error":"…"}) nach
+///   Status eingeordnet, Meldung gekürzt in Detail.
+/// - Modellliste aus GET /models (data[].id), für die Auswahl auf der Optionsseite.
+/// Reine Funktionen bis auf Complete und Models (Transport im Hintergrund-Thread).</remarks>
+unit Atlas.IDE.Assistants.Ai.OpenAiCompatible;
 
 interface
 
@@ -31,9 +33,11 @@ type
     class function UrlOf(const ABase, APath: string): string; static;
     /// <summary>Darf ein Schlüssel an AUrl (https oder der eigene Rechner)?</summary>
     class function MayAuthenticate(const AUrl: string): Boolean; static;
+    /// <summary>Rumpf der Anfrage an /chat/completions mit Modell, Grenze der Länge und Nachrichten.</summary>
     class function RequestBody(const AModel: string; const APrompt: TAtlasAiPrompt): string; static;
     /// <summary>Köpfe; AKey '' = ohne Anmeldung.</summary>
     class function Headers(const AKey: string): TArray<TAtlasAiHeader>; static;
+    /// <summary>Antwort mit Status AStatus und Rumpf ABody lesen: Text oder Fehler.</summary>
     class function ReadAnswer(AStatus: Integer; const ABody: string): TAtlasAiAnswer; static;
     /// <summary>Modellnamen aus der Antwort von /models, sortiert; nil, wenn keine Liste darin steht.</summary>
     class function ReadModels(const ABody: string): TArray<string>; static;
@@ -46,14 +50,20 @@ type
     FUrl: string;
     FModel: string;
     FTimeoutMs: Integer;
+    /// <summary>Schlüssel für die Adresse AUrl; '' ohne Schlüssel oder wenn an diese Adresse keiner gehen
+    /// darf.</summary>
     function Key(const AUrl: string): string;
     /// <summary>Zeitlimit des Prompts; 0 = das aus den Einstellungen.</summary>
     function TimeoutOf(const APrompt: TAtlasAiPrompt): Integer;
   public
+    /// <summary>Anbieter mit Transport, Schlüssel, Adresse, Modell und Zeitlimit.</summary>
     constructor Create(const AHttp: IAtlasAiHttp; const AKeys: TAtlasAiKeyReader; const AUrl, AModel: string;
       ATimeoutMs: Integer);
+    /// <inheritdoc/>
     function Id: string;
+    /// <inheritdoc/>
     function Complete(const APrompt: TAtlasAiPrompt): TAtlasAiAnswer;
+    /// <inheritdoc/>
     function Models(out AModels: TArray<string>): TAtlasAiAnswer;
   end;
 

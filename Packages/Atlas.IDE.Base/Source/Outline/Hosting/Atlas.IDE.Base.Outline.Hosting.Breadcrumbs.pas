@@ -1,76 +1,78 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.Breadcrumbs;
-
-// Brotkrumenleiste (#590) in der IDE:
-// - Über dem Editor jedes Editorfensters steht eine Leiste
-//   (TAtlasBreadcrumbBar, alTop im Eltern-Steuerelement des Editors
-//   „Editor“). Fenster, die später aufgehen, bekommen sie beim nächsten Takt.
-// - Ein Zeitgeber (150 ms, nur mit offenem Quelltext-Editor laut
-//   TAtlasIdeOpenWatch) rechnet für die aktive Ansicht den Pfad am Caret
-//   aus dem Stand von TAtlasIdeOutlineCache (gemeinsam mit dem
-//   Gliederungsfenster #537): Caret-Bewegung löst nie eine Serveranfrage
-//   aus, nach Änderungen fragt der Cache erst nach einer Tipppause. Bei
-//   Syntaxfehlern bleibt der letzte gültige Stand.
-// - Klick auf ein Glied (bzw. ↓/Enter mit Fokus) öffnet das Sprungmenü als
-//   Atlas-Popup unter dem Glied: Geschwister in Quelltextreihenfolge, das
-//   aktuelle gewählt, Filter mit Wortgrenzen-Suche bei jedem Tastendruck.
-//   Enter springt zur Implementierung (ohne Rumpf zur Deklaration),
-//   Umschalt+Enter zur Deklaration.
-// - Klick auf „›“ hinter einem Glied öffnet dasselbe Menü mit seinen Kindern
-//   (Mitglieder des Typs, lokale Routinen, beim Unit-Glied alles auf
-//   Unit-Ebene). Strg+Klick auf ein Glied springt zur Implementierung,
-//   Strg+Umschalt+Klick zur Deklaration, beim Unit-Glied an den Anfang.
-// - Focus (keys.breadcrumbs, Vorgabe Strg+Umschalt+.) setzt den Fokus auf
-//   das letzte Glied der aktiven Leiste; Esc gibt ihn an den Editor zurück.
-// - editor.breadcrumbs aus entfernt alle Leisten, editor.breadcrumbsShowUnit
-//   setzt den Unit-Namen als erstes Glied, editor.breadcrumbsVisibility den
-//   Sichtbarkeitsabschnitt hinter den Typ (#1759). Dessen Menü listet die
-//   Abschnitte des Typs; Enter springt zum Schlüsselwort.
-//   editor.breadcrumbsMemberBlocks setzt den Unterblock (const, type,
-//   class var) dahinter (#1767).
-// - Im Menü des Sichtbarkeitsglieds stehen je Abschnitt Marke und
-//   Mitgliederzahl (editor.breadcrumbsSectionCounts), dahinter „Neue Zeile
-//   am Ende von …“ (editor.breadcrumbsSectionAppend) und „Abschnitt
-//   anlegen: …“ für fehlende Abschnitte (editor.breadcrumbsSectionCreate,
-//   #1768); geändert wird über TAtlasIdeSectionEdit.
-// - Rechtsklick, Menütaste oder Umschalt+F10 auf ein Glied öffnet das
-//   Kontextmenü TAtlasIdeCrumbMenu (editor.breadcrumbsContextMenu, #1786):
-//   kopieren, Verwendungen suchen, Umbenennen, Komponente im Designer
-//   (Haken der Komposition aus Install).
-// - Überladungen (editor.breadcrumbsOverloads, #1784): Das Glied trägt den
-//   Zähler „(2/3)“; Klick darauf öffnet „Überladungen von …“ mit Parametern
-//   und Zeile, Enter springt zur Implementierung, Umschalt+Enter zur
-//   Deklaration. Im Geschwistermenü stehen Überladungen mit Parametern,
-//   gekürzt; der Hinweis über der Zeile zeigt die volle Liste.
-// - Interface-Marke (editor.breadcrumbsInterfaces, #1785): Methodenglieder
-//   tragen „[IKunde]“ für die Interface-Methoden, die sie erfüllen. Die
-//   Angaben holt TAtlasIdeOutlineCache mit der Gliederung
-//   (atlas.server.interfaceMethods), nie bei Caret-Bewegung. Klick auf die
-//   Marke öffnet „Erfüllt“ mit Unit und Zeile; Enter springt zur Deklaration
-//   im Interface, auch in anderen Units.
-// - Kennzahlen-Karte (editor.breadcrumbsMetrics, #1787): Methoden- und
-//   Typglieder zeigen nach der Tooltip-Verzögerung bzw. mit Strg+I die Karte
-//   aus TAtlasIdeCrumbCard. Die Metriken kommen über TAtlasCrumbCardHooks aus
-//   dem Abruf von Base (dieselben wie Metrik-Linse und Statusleiste); die
-//   Leiste meldet dort nur Bedarf an und fragt nichts selbst.
-// - Eigene Sicherung TAtlasFeature.Breadcrumbs: Fehler anderer Editorfunktionen
-//   schalten die Leiste nicht still ab.
-//   Löst die eigene Sicherung aus, sagt die Leiste das, statt stehen zu
-//   bleiben; nach „Abgeschaltete Funktionen einschalten“ läuft sie weiter.
-// - editor.breadcrumbsIdeColors: Fläche und Schrift wie die Werkzeugleisten
-//   des IDE-Themas (TAtlasIdeStyle.ChromeColors), sonst Atlas-Palette.
-// - editor.breadcrumbsHideIdeToolbar: Die Navigationsleiste der IDE („Typ
-//   suchen“/„Methode suchen“) ist ausgeblendet, solange die Leiste an ist;
-//   aus oder beim Entladen kommt sie zurück. Ausgeblendet wird über die
-//   IDE-Option „Navigationssymbolleiste anzeigen“ (TAtlasIdeNavigationOption).
-//   Nur wenn die IDE keine solche Option hat, hängt
-//   TAtlasNavigationToolbar die Leiste um (Netz).
-// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
-//   IDE, Protokoll des Sperrenden und Abbau übernimmt TAtlasEditorBarHost
-//   (#1248). Bei ausgelöster Sicherung bleiben die Leisten stehen und sagen
-//   „abgeschaltet“ (ShowDisabled), statt zu verschwinden.
-// - Die Sprungmenüs selbst baut TAtlasIdeCrumbLists; hier bleiben Leisten, Stand, Sprung, Karte und Diagnose.
-// Abgrenzung zum mitlaufenden Kopf (#506) und zum Gliederungsfenster (#537):
-// docs/architektur/Plugin-Editor.md. Nur im Hauptthread.
+﻿/// <summary>Brotkrumenleiste in der IDE: über jedem Editor der Pfad zur Stelle der Schreibmarke mit
+/// Sprungmenüs.</summary>
+/// <remarks>
+/// Brotkrumenleiste (#590) in der IDE:
+/// - Über dem Editor jedes Editorfensters steht eine Leiste
+///   (TAtlasBreadcrumbBar, alTop im Eltern-Steuerelement des Editors
+///   „Editor“). Fenster, die später aufgehen, bekommen sie beim nächsten Takt.
+/// - Ein Zeitgeber (150 ms, nur mit offenem Quelltext-Editor laut
+///   TAtlasIdeOpenWatch) rechnet für die aktive Ansicht den Pfad am Caret
+///   aus dem Stand von TAtlasIdeOutlineCache (gemeinsam mit dem
+///   Gliederungsfenster #537): Caret-Bewegung löst nie eine Serveranfrage
+///   aus, nach Änderungen fragt der Cache erst nach einer Tipppause. Bei
+///   Syntaxfehlern bleibt der letzte gültige Stand.
+/// - Klick auf ein Glied (bzw. ↓/Enter mit Fokus) öffnet das Sprungmenü als
+///   Atlas-Popup unter dem Glied: Geschwister in Quelltextreihenfolge, das
+///   aktuelle gewählt, Filter mit Wortgrenzen-Suche bei jedem Tastendruck.
+///   Enter springt zur Implementierung (ohne Rumpf zur Deklaration),
+///   Umschalt+Enter zur Deklaration.
+/// - Klick auf „›“ hinter einem Glied öffnet dasselbe Menü mit seinen Kindern
+///   (Mitglieder des Typs, lokale Routinen, beim Unit-Glied alles auf
+///   Unit-Ebene). Strg+Klick auf ein Glied springt zur Implementierung,
+///   Strg+Umschalt+Klick zur Deklaration, beim Unit-Glied an den Anfang.
+/// - Focus (keys.breadcrumbs, Vorgabe Strg+Umschalt+.) setzt den Fokus auf
+///   das letzte Glied der aktiven Leiste; Esc gibt ihn an den Editor zurück.
+/// - editor.breadcrumbs aus entfernt alle Leisten, editor.breadcrumbsShowUnit
+///   setzt den Unit-Namen als erstes Glied, editor.breadcrumbsVisibility den
+///   Sichtbarkeitsabschnitt hinter den Typ (#1759). Dessen Menü listet die
+///   Abschnitte des Typs; Enter springt zum Schlüsselwort.
+///   editor.breadcrumbsMemberBlocks setzt den Unterblock (const, type,
+///   class var) dahinter (#1767).
+/// - Im Menü des Sichtbarkeitsglieds stehen je Abschnitt Marke und
+///   Mitgliederzahl (editor.breadcrumbsSectionCounts), dahinter „Neue Zeile
+///   am Ende von …“ (editor.breadcrumbsSectionAppend) und „Abschnitt
+///   anlegen: …“ für fehlende Abschnitte (editor.breadcrumbsSectionCreate,
+///   #1768); geändert wird über TAtlasIdeSectionEdit.
+/// - Rechtsklick, Menütaste oder Umschalt+F10 auf ein Glied öffnet das
+///   Kontextmenü TAtlasIdeCrumbMenu (editor.breadcrumbsContextMenu, #1786):
+///   kopieren, Verwendungen suchen, Umbenennen, Komponente im Designer
+///   (Haken der Komposition aus Install).
+/// - Überladungen (editor.breadcrumbsOverloads, #1784): Das Glied trägt den
+///   Zähler „(2/3)“; Klick darauf öffnet „Überladungen von …“ mit Parametern
+///   und Zeile, Enter springt zur Implementierung, Umschalt+Enter zur
+///   Deklaration. Im Geschwistermenü stehen Überladungen mit Parametern,
+///   gekürzt; der Hinweis über der Zeile zeigt die volle Liste.
+/// - Interface-Marke (editor.breadcrumbsInterfaces, #1785): Methodenglieder
+///   tragen „[IKunde]“ für die Interface-Methoden, die sie erfüllen. Die
+///   Angaben holt TAtlasIdeOutlineCache mit der Gliederung
+///   (atlas.server.interfaceMethods), nie bei Caret-Bewegung. Klick auf die
+///   Marke öffnet „Erfüllt“ mit Unit und Zeile; Enter springt zur Deklaration
+///   im Interface, auch in anderen Units.
+/// - Kennzahlen-Karte (editor.breadcrumbsMetrics, #1787): Methoden- und
+///   Typglieder zeigen nach der Tooltip-Verzögerung bzw. mit Strg+I die Karte
+///   aus TAtlasIdeCrumbCard. Die Metriken kommen über TAtlasCrumbCardHooks aus
+///   dem Abruf von Base (dieselben wie Metrik-Linse und Statusleiste); die
+///   Leiste meldet dort nur Bedarf an und fragt nichts selbst.
+/// - Eigene Sicherung TAtlasFeature.Breadcrumbs: Fehler anderer Editorfunktionen
+///   schalten die Leiste nicht still ab.
+///   Löst die eigene Sicherung aus, sagt die Leiste das, statt stehen zu
+///   bleiben; nach „Abgeschaltete Funktionen einschalten“ läuft sie weiter.
+/// - editor.breadcrumbsIdeColors: Fläche und Schrift wie die Werkzeugleisten
+///   des IDE-Themas (TAtlasIdeStyle.ChromeColors), sonst Atlas-Palette.
+/// - editor.breadcrumbsHideIdeToolbar: Die Navigationsleiste der IDE („Typ
+///   suchen“/„Methode suchen“) ist ausgeblendet, solange die Leiste an ist;
+///   aus oder beim Entladen kommt sie zurück. Ausgeblendet wird über die
+///   IDE-Option „Navigationssymbolleiste anzeigen“ (TAtlasIdeNavigationOption).
+///   Nur wenn die IDE keine solche Option hat, hängt
+///   TAtlasNavigationToolbar die Leiste um (Netz).
+/// - Anlegen je Editorfenster, Wächter, Freigabe nach der Sperre durch die
+///   IDE, Protokoll des Sperrenden und Abbau übernimmt TAtlasEditorBarHost
+///   (#1248). Bei ausgelöster Sicherung bleiben die Leisten stehen und sagen
+///   „abgeschaltet“ (ShowDisabled), statt zu verschwinden.
+/// - Die Sprungmenüs selbst baut TAtlasIdeCrumbLists; hier bleiben Leisten, Stand, Sprung, Karte und Diagnose.
+/// Abgrenzung zum mitlaufenden Kopf (#506) und zum Gliederungsfenster (#537):
+/// docs/architektur/Plugin-Editor.md. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.Breadcrumbs;
 
 interface
 
@@ -93,13 +95,18 @@ type
     FMenuHooks: TAtlasCrumbMenuHooks;
     FCardHooks: TAtlasCrumbCardHooks;
     FWantsMetrics: Boolean;
+    /// <summary>Meldet dem Abruf der Metriken, ob die Leiste sie braucht; nur bei einer Änderung.</summary>
     class procedure WantMetrics; static;
   public
     /// <summary>Den Server fragt TAtlasIdeOutlineCache (vorher installieren). AMenuHooks bedienen das
     /// Kontextmenü (#1786), ACardHooks die Kennzahlen-Karte (#1787).</summary>
     class procedure Install(const AMenuHooks: TAtlasCrumbMenuHooks; const ACardHooks: TAtlasCrumbCardHooks); static;
+    /// <summary>Entfernt alle Leisten und vergisst die Haken.</summary>
     class procedure Uninstall; static;
+    /// <summary>Übernimmt die Einstellungen: aus entfernt alle Leisten, an legt den Zustand an bzw. setzt ihn
+    /// zurück.</summary>
     class procedure ApplySettings; static;
+    /// <summary>Übernimmt die Farben des IDE-Themas in alle Leisten.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Fokus auf das letzte Glied der Leiste über dem aktiven Editor.</summary>
     class procedure Focus; static;

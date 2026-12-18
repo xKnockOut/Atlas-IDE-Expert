@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Base.Commands.Adapters.PaletteSources;
-
-// Zusatzquellen der Befehlspalette aus mehreren Modulen (#2294), ohne VCL und Open Tools API. Die Palette kennt
-// nur eine Zusatzquelle; TAtlasModulePaletteSources verteilt die Eingabe:
-// - Beginnt sie mit dem Präfix einer Quelle (IAtlasPalettePrefix, etwa „?“ für die Suche nach Bedeutung oder
-//   „option:“ für die Optionssuche, ohne Rücksicht auf Groß- und Kleinschreibung), bekommt nur diese Quelle die
-//   Eingabe, und die Palette zeigt ihre Gruppe.
-// - Sonst gilt die erste Quelle ohne Präfix (etwa „Meine Issues“, #1270); Quellen mit Präfix fragen dann nicht.
-// Ausgeführt wird bei der Quelle, deren Gruppe gerade steht. Alle Aufrufe im Hauptthread.
+﻿/// <summary>Zusatzquellen der Befehlspalette aus mehreren Modulen; verteilt die Eingabe nach Präfix an eine
+/// Quelle.</summary>
+/// <remarks>
+/// Zusatzquellen der Befehlspalette aus mehreren Modulen (#2294), ohne VCL und Open Tools API. Die Palette kennt
+/// nur eine Zusatzquelle; TAtlasModulePaletteSources verteilt die Eingabe:
+/// - Beginnt sie mit dem Präfix einer Quelle (IAtlasPalettePrefix, etwa „?“ für die Suche nach Bedeutung oder
+///   „option:“ für die Optionssuche, ohne Rücksicht auf Groß- und Kleinschreibung), bekommt nur diese Quelle die
+///   Eingabe, und die Palette zeigt ihre Gruppe.
+/// - Sonst gilt die erste Quelle ohne Präfix (etwa „Meine Issues“, #1270); Quellen mit Präfix fragen dann nicht.
+/// Ausgeführt wird bei der Quelle, deren Gruppe gerade steht. Alle Aufrufe im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Commands.Adapters.PaletteSources;
 
 interface
 
@@ -23,7 +25,10 @@ type
     /// <summary>Quelle der aktuellen Eingabe; -1 = keine.</summary>
     FActive: Integer;
     FShow: TProc<TAtlasPaletteGroup>;
+    /// <summary>Rückruf für die Quelle AIndex: merkt ihre Gruppe und zeigt sie, wenn diese Quelle gerade aktiv
+    /// ist.</summary>
     function ShowOf(AIndex: Integer): TProc<TAtlasPaletteGroup>;
+    /// <summary>Zeigt die Gruppe der aktiven Quelle in der Palette; ohne aktive Quelle keine.</summary>
     procedure Refresh;
   public
     /// <summary>ASources in der Reihenfolge der Module; nil-Einträge fallen weg.</summary>
@@ -33,9 +38,13 @@ type
     class function Combine(const ASources: TArray<IAtlasPaletteSource>): IAtlasPaletteSource; static;
     /// <summary>Index der Quelle für APattern: die mit passendem Präfix, sonst die erste ohne; -1 ohne.</summary>
     function SourceFor(const APattern: string): Integer;
+    /// <inheritdoc/>
     procedure Opened(const AShow: TProc<TAtlasPaletteGroup>);
+    /// <inheritdoc/>
     procedure Changed(const APattern: string);
+    /// <inheritdoc/>
     procedure Execute(const AItem: TAtlasCommand; AAction: TAtlasPaletteAction);
+    /// <inheritdoc/>
     procedure Closed;
   end;
 

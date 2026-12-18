@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Search.UnitSearch.State;
-
-// Gemerkter Zustand des Fensters „Units suchen“ (#777), Teil ohne VCL:
-//   - je Projektgruppe: eingeklappte Gruppen (je Gruppierung), gewählte
-//     Herkunft und Art der Filterchips;
-//   - fürs Fenster: Lage und Größe, Breite und Sichtbarkeit der Vorschau;
-//   - nur für die Sitzung, nicht gespeichert: von Hand auf- oder zugeklappte
-//     Abschnitte der Vorschau (#876).
-// Gespeichert als JSON (Datei unter %LOCALAPPDATA%\Atlas, setzt die IDE-Schicht),
-// gelesen und atomar geschrieben über TAtlasDataFile: Eine
-// unbrauchbare Datei liegt danach als .defekt daneben, eine gesperrte bleibt
-// unverändert und wird nicht überschrieben.
+﻿/// <summary>Gemerkter Zustand des Fensters „Units suchen“ als JSON-Datei, ohne VCL.</summary>
+/// <remarks>
+/// Gemerkter Zustand des Fensters „Units suchen“ (#777), Teil ohne VCL:
+///   - je Projektgruppe: eingeklappte Gruppen (je Gruppierung), gewählte
+///     Herkunft und Art der Filterchips;
+///   - fürs Fenster: Lage und Größe, Breite und Sichtbarkeit der Vorschau;
+///   - nur für die Sitzung, nicht gespeichert: von Hand auf- oder zugeklappte
+///     Abschnitte der Vorschau (#876).
+/// Gespeichert als JSON (Datei unter %LOCALAPPDATA%\Atlas, setzt die IDE-Schicht),
+/// gelesen und atomar geschrieben über TAtlasDataFile: Eine
+/// unbrauchbare Datei liegt danach als .defekt daneben, eine gesperrte bleibt
+/// unverändert und wird nicht überschrieben.</remarks>
+unit Atlas.IDE.Search.UnitSearch.State;
 
 interface
 
@@ -41,32 +42,48 @@ type
     FPreviewWidth: Integer;
     FPreviewVisible: Boolean;
     FSections: TAtlasSectionChoices;
+    /// <summary>Zustand der Projektgruppe AGroupFile; ohne Eintrag die Vorgaben.</summary>
     function GroupState(const AGroupFile: string): TGroupState;
+    /// <summary>Von Hand gewählter Zustand des Abschnitts ASection.</summary>
     function GetSection(ASection: TAtlasPreviewSection): TAtlasSectionChoice;
+    /// <summary>Setzt den Zustand des Abschnitts ASection auf AChoice.</summary>
     procedure SetSection(ASection: TAtlasPreviewSection; AChoice: TAtlasSectionChoice);
+    /// <summary>Lage, Größe und Vorschau des Fensters als JSON-Objekt.</summary>
     function WindowJson: TJSONObject;
+    /// <summary>Liest Lage, Größe und Vorschau des Fensters aus AWindow; fehlende Werte bleiben.</summary>
     procedure LoadWindow(AWindow: TJSONObject);
+    /// <summary>Liest die Zustände der Projektgruppen aus AGroups.</summary>
     procedure LoadGroups(AGroups: TJSONObject);
   public
     /// <summary>Lage des Fensters; Width = 0 = noch keine.</summary>
     property Left: Integer read FLeft write FLeft;
+    /// <summary>Oberer Rand des Fensters.</summary>
     property Top: Integer read FTop write FTop;
+    /// <summary>Breite des Fensters.</summary>
     property Width: Integer read FWidth write FWidth;
+    /// <summary>Höhe des Fensters.</summary>
     property Height: Integer read FHeight write FHeight;
     /// <summary>Breite der Vorschau in Pixeln bei 96 dpi; 0 = Vorgabe.</summary>
     property PreviewWidth: Integer read FPreviewWidth write FPreviewWidth;
+    /// <summary>Ist die Vorschau sichtbar?</summary>
     property PreviewVisible: Boolean read FPreviewVisible write FPreviewVisible;
     /// <summary>Wahl von Hand je Abschnitt der Vorschau; nur in der Sitzung (#876).</summary>
     property Sections: TAtlasSectionChoices read FSections;
+    /// <summary>Von Hand gewählter Zustand je Abschnitt der Vorschau.</summary>
     property Section[ASection: TAtlasPreviewSection]: TAtlasSectionChoice read GetSection write SetSection;
+    /// <summary>Leerer Zustand mit sichtbarer Vorschau.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Eingeklappte Gruppen (Schlüssel in Kleinschrift) der Projektgruppe für AGrouping.</summary>
     function Collapsed(const AGroupFile: string; AGrouping: TAtlasUnitGrouping): TArray<string>;
+    /// <summary>Merkt sich die eingeklappten Gruppen AKeys der Projektgruppe für AGrouping; andere Gruppierungen
+    /// bleiben.</summary>
     procedure SetCollapsed(const AGroupFile: string; AGrouping: TAtlasUnitGrouping; const AKeys: TArray<string>);
     /// <summary>Gemerkte Chips der Projektgruppe; False, wenn keine gemerkt sind.</summary>
     function Filters(const AGroupFile: string; out AOrigins: TAtlasUnitOrigins; out AKinds: TAtlasUnitKinds): Boolean;
+    /// <summary>Merkt sich Herkunft AOrigins und Art AKinds der Filter der Projektgruppe AGroupFile.</summary>
     procedure SetFilters(const AGroupFile: string; AOrigins: TAtlasUnitOrigins; AKinds: TAtlasUnitKinds);
+    /// <summary>Ganzer Zustand als JSON-Text: Fenster und Projektgruppen.</summary>
     function ToJson: string;
     /// <summary>Ersetzt den Zustand durch AText; False (und Vorgaben), wenn AText kein Objekt ist.</summary>
     function LoadJson(const AText: string): Boolean;

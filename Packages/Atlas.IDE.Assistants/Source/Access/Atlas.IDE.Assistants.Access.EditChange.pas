@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Access.EditChange;
-
-// Eine Änderung eines KI-Assistenten an einer Datei als geänderter Zeilenblock, ohne Windows und VCL: für das
-// Fenster „Atlas-KI-Protokoll“ (#2049) und den Hinweis auf zurückgehaltene Änderungen (#2605).
-// Der Datensatz TAtlasEditChange steht im Vertrag (Atlas.IDE.Assistants.Access.Contract.Log).
-// Between vergleicht den Text vorher und nachher zeilenweise: gleiche Zeilen am Anfang und am Ende fallen weg, der
-// Rest ist der Block (alte und neue Zeilen samt Zeilenende). Dazu je bis zu cContextLines unveränderte Zeilen davor
-// und danach. Damit lässt sich die Änderung später zurücknehmen, auch wenn an anderer Stelle der Datei
-// weitergearbeitet wurde: RevertIn sucht Umgebung und neuen Block im aktuellen Text. Steht er genau einmal da (am
-// Dateianfang bzw. -ende verankert, wenn die Umgebung dort endet), wird er durch den alten Block ersetzt; sonst ist
-// die Stelle seither geändert und nichts geschieht. Sehr große Änderungen behalten ihre Texte nicht (Kept = False),
-// damit das Protokoll klein bleibt; sie lassen sich nur ansehen, nicht zurücknehmen.
+﻿/// <summary>Eine Änderung eines KI-Assistenten an einer Datei als geänderter Zeilenblock, ohne Windows und
+/// VCL.</summary>
+/// <remarks>
+/// Eine Änderung eines KI-Assistenten an einer Datei als geänderter Zeilenblock, ohne Windows und VCL: für das
+/// Fenster „Atlas-KI-Protokoll“ (#2049) und den Hinweis auf zurückgehaltene Änderungen (#2605).
+/// Der Datensatz TAtlasEditChange steht im Vertrag (Atlas.IDE.Assistants.Access.Contract.Log).
+/// Between vergleicht den Text vorher und nachher zeilenweise: gleiche Zeilen am Anfang und am Ende fallen weg, der
+/// Rest ist der Block (alte und neue Zeilen samt Zeilenende). Dazu je bis zu cContextLines unveränderte Zeilen davor
+/// und danach. Damit lässt sich die Änderung später zurücknehmen, auch wenn an anderer Stelle der Datei
+/// weitergearbeitet wurde: RevertIn sucht Umgebung und neuen Block im aktuellen Text. Steht er genau einmal da (am
+/// Dateianfang bzw. -ende verankert, wenn die Umgebung dort endet), wird er durch den alten Block ersetzt; sonst ist
+/// die Stelle seither geändert und nichts geschieht. Sehr große Änderungen behalten ihre Texte nicht (Kept = False),
+/// damit das Protokoll klein bleibt; sie lassen sich nur ansehen, nicht zurücknehmen.</remarks>
+unit Atlas.IDE.Assistants.Access.EditChange;
 
 interface
 

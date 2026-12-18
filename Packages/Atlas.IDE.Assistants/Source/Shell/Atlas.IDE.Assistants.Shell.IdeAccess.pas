@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Assistants.Shell.IdeAccess;
-
-// Zugriffe der Shell auf die IDE für die KI-Assistenten (#3093): Was die Features nur als Methodenreferenz kennen,
-// liest bzw. tut die Shell hier über die Open Tools API und Base: die Methode an einer Zeile aus dem vorhandenen
-// Gliederungsstand (KI-Protokoll, get_ide_context), den Stand des Editors für get_ide_context (#2050) und das Öffnen
-// des Projekts eines Build-Auftrags (#1904, #2895). Dazu die Dienste-Records der Features: TAtlasAccessServices
-// (Meldungen, Statusfeld, Editorpuffer, Änderungen, Projekte), TAtlasLinkHost (Editor, Vergleichsfenster und Menü der
-// Kopplung) und TAtlasInstructionsServices (Serverbefehl der Anweisungsdateien).
+﻿/// <summary>Zugriffe der Shell auf die IDE für die KI-Assistenten über die Open Tools API und Base.</summary>
+/// <remarks>
+/// Zugriffe der Shell auf die IDE für die KI-Assistenten (#3093): Was die Features nur als Methodenreferenz kennen,
+/// liest bzw. tut die Shell hier über die Open Tools API und Base: die Methode an einer Zeile aus dem vorhandenen
+/// Gliederungsstand (KI-Protokoll, get_ide_context), den Stand des Editors für get_ide_context (#2050) und das Öffnen
+/// des Projekts eines Build-Auftrags (#1904, #2895). Dazu die Dienste-Records der Features: TAtlasAccessServices
+/// (Meldungen, Statusfeld, Editorpuffer, Änderungen, Projekte), TAtlasLinkHost (Editor, Vergleichsfenster und Menü der
+/// Kopplung) und TAtlasInstructionsServices (Serverbefehl der Anweisungsdateien).</remarks>
+unit Atlas.IDE.Assistants.Shell.IdeAccess;
 
 interface
 

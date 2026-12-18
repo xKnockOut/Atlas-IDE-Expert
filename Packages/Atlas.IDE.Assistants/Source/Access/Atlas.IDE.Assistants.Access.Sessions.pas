@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Assistants.Access.Sessions;
-
-// Assistenten dieser IDE-Sitzung (#2616), ohne Windows und VCL: Jeder Assistent (Client und Sitzung des MCP-Prozesses,
-// TAtlasAssistantOrigin) bekommt beim ersten Auftrag eine Nummer in der Reihenfolge seines Auftretens. Aus der Nummer
-// wählen KI-Protokoll und Randmarken die Farbe (TAtlasAssistantColors) (Nummer modulo Zahl der Farben); so haben die
-// ersten Assistenten verschiedene Farben, und ein Assistent behält seine, solange das Modul läuft. Unbekannte Herkunft
-// (älterer Server) hat keine Nummer (-1) und wird grau gezeichnet.
+﻿/// <summary>Assistenten dieser IDE-Sitzung mit Nummer in der Reihenfolge ihres Auftretens, ohne Windows und
+/// VCL.</summary>
+/// <remarks>
+/// Assistenten dieser IDE-Sitzung (#2616), ohne Windows und VCL: Jeder Assistent (Client und Sitzung des MCP-Prozesses,
+/// TAtlasAssistantOrigin) bekommt beim ersten Auftrag eine Nummer in der Reihenfolge seines Auftretens. Aus der Nummer
+/// wählen KI-Protokoll und Randmarken die Farbe (TAtlasAssistantColors) (Nummer modulo Zahl der Farben); so haben die
+/// ersten Assistenten verschiedene Farben, und ein Assistent behält seine, solange das Modul läuft. Unbekannte Herkunft
+/// (älterer Server) hat keine Nummer (-1) und wird grau gezeichnet.</remarks>
+unit Atlas.IDE.Assistants.Access.Sessions;
 
 interface
 
@@ -16,8 +18,10 @@ type
   TAtlasAssistantSessions = class
   private
     FOrigins: TList<TAtlasAssistantOrigin>;
+    /// <summary>Index des Assistenten AOrigin; -1, wenn er noch keinen Auftrag hatte.</summary>
     function Find(const AOrigin: TAtlasAssistantOrigin): Integer;
   public
+    /// <summary>Leere Liste der Assistenten.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Nummer von AOrigin ab 0; ein neuer Assistent bekommt die nächste. -1 für unbekannte Herkunft.
@@ -26,6 +30,7 @@ type
     /// <summary>Wie IndexOf, ohne neue Assistenten aufzunehmen: -1, wenn AOrigin noch keinen Auftrag hatte.
     /// </summary>
     function Known(const AOrigin: TAtlasAssistantOrigin): Integer;
+    /// <summary>Anzahl der bekannten Assistenten.</summary>
     function Count: Integer;
     /// <summary>Alle Assistenten in der Reihenfolge ihres Auftretens.</summary>
     function Origins: TArray<TAtlasAssistantOrigin>;

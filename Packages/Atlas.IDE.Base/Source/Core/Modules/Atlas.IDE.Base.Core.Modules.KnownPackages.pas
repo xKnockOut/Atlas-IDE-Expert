@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Base.Core.Modules.KnownPackages;
-
-// Module unter „Known Packages“ der IDE (es kam vor, dass dort über Nacht nur
-// noch Base stand und alle Module fehlten), ohne VCL und Open Tools API:
-// - Modul-BPL: Atlas.IDE.<Name><Endung>.bpl im Ordner von Base mit derselben
-//   Versionsendung wie Base. Base selbst, die aufgelösten Verträge
-//   (Atlas.IDE.Contracts) und das Plugin aus 1.x (Atlas.IDE.Expert) zählen
-//   nicht.
-// - Fehlend: weder unter „Known Packages“ noch unter „Disabled Packages“.
-//   Abgeschaltete Module und Module, die aus einem anderen Ordner eingetragen
-//   sind, meldet Check getrennt; beide fehlen nicht.
-// - Compare: Atlas-Einträge, die zwischen zwei Ständen der Liste wegfallen
-//   oder dazukommen (Beobachtung während der Sitzung).
-// Die Werte heißen wie der Pfad der BPL, ihr Inhalt ist die Beschreibung (wie
-// TUpdateKnownPackages im Updater). Makros wie $(BDSCOMMONDIR) löst der
-// Aufrufer vorher auf.
+﻿/// <summary>Prüfung der Module unter „Known Packages“ der IDE, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Module unter „Known Packages“ der IDE (es kam vor, dass dort über Nacht nur
+/// noch Base stand und alle Module fehlten), ohne VCL und Open Tools API:
+/// - Modul-BPL: Atlas.IDE.&lt;Name&gt;&lt;Endung&gt;.bpl im Ordner von Base mit derselben
+///   Versionsendung wie Base. Base selbst, die aufgelösten Verträge
+///   (Atlas.IDE.Contracts) und das Plugin aus 1.x (Atlas.IDE.Expert) zählen
+///   nicht.
+/// - Fehlend: weder unter „Known Packages“ noch unter „Disabled Packages“.
+///   Abgeschaltete Module und Module, die aus einem anderen Ordner eingetragen
+///   sind, meldet Check getrennt; beide fehlen nicht.
+/// - Compare: Atlas-Einträge, die zwischen zwei Ständen der Liste wegfallen
+///   oder dazukommen (Beobachtung während der Sitzung).
+/// Die Werte heißen wie der Pfad der BPL, ihr Inhalt ist die Beschreibung (wie
+/// TUpdateKnownPackages im Updater). Makros wie $(BDSCOMMONDIR) löst der
+/// Aufrufer vorher auf.</remarks>
+unit Atlas.IDE.Base.Core.Modules.KnownPackages;
 
 interface
 
@@ -41,23 +42,33 @@ type
     Disabled: TArray<string>;
     /// <summary>Gleiches Modul aus einem anderen Ordner eingetragen.</summary>
     Elsewhere: TArray<string>;
+    /// <summary>True, wenn kein Modul fehlt.</summary>
     function IsComplete: Boolean;
   end;
 
   TAtlasKnownPackagesChange = record
     Removed: TArray<string>;
     Added: TArray<string>;
+    /// <summary>True, wenn weder Einträge entfernt noch hinzugekommen sind.</summary>
     function IsEmpty: Boolean;
   end;
 
   TAtlasKnownPackages = class
   private
+    /// <summary>True, wenn A und B denselben Pfad nennen; Schrägstriche und Groß-/Kleinschreibung zählen
+    /// nicht.</summary>
     class function SamePath(const A, B: string): Boolean; static;
+    /// <summary>Dateiname von APath, getrennt an \ und /.</summary>
     class function FileNameOf(const APath: string): string; static;
+    /// <summary>Ordner von APath, getrennt an \ und /.</summary>
     class function FolderOf(const APath: string): string; static;
+    /// <summary>True, wenn AFile in AList steht.</summary>
     class function Contains(const AList: TArray<string>; const AFile: string): Boolean; static;
+    /// <summary>True, wenn AList dasselbe Atlas-Package unter einem anderen Pfad nennt.</summary>
     class function NamedElsewhere(const AList: TArray<string>; const AFile: string): Boolean; static;
+    /// <summary>Nur die Atlas-Packages aus AValues.</summary>
     class function AtlasEntries(const AValues: TArray<string>): TArray<string>; static;
+    /// <summary>Die Einträge aus AList, die nicht in AOther stehen.</summary>
     class function Without(const AList, AOther: TArray<string>): TArray<string>; static;
   public
     /// <summary>Name ohne Ordner, Vorsilbe, Versionsendung und .bpl: „Debugger“.</summary>
@@ -69,6 +80,7 @@ type
     /// <summary>Modul-BPL zu Base ABaseFile: gleicher Ordner, gleiche Versionsendung, weder Base noch Verträge
     /// noch das Plugin aus 1.x.</summary>
     class function IsModuleFile(const AFile, ABaseFile: string): Boolean; static;
+    /// <summary>Prüft die Eingabe AInput: welche Modul-BPLs fehlen in der Liste der IDE.</summary>
     class function Check(const AInput: TAtlasKnownPackagesInput): TAtlasKnownPackagesState; static;
     /// <summary>Atlas-Einträge, die von ABefore zu AAfter wegfallen bzw. dazukommen.</summary>
     class function Compare(const ABefore, AAfter: TArray<string>): TAtlasKnownPackagesChange; static;

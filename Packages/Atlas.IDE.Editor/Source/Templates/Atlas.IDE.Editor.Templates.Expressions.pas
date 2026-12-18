@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Editor.Templates.Expressions;
-
-// Kleine Ausdruckssprache der Skripte mit language="atlas" (#2656), ohne Fenster und Open Tools API.
-// Ein Skript besteht aus Zuweisungen, getrennt durch ";" oder Zeilenumbruch:
-//   issue := atlas.issue; title := atlas.issueTitle
-//   name := atlas.prefix(field, Count)
-//   test := 'Test' + atlas.methodName
-// Rechts stehen Werte, mit "+" verkettet:
-// - atlas.issue, atlas.issueTitle, atlas.unitName, atlas.className, atlas.methodName, atlas.testedClass, atlas.date,
-//   atlas.user (Groß-/Kleinschreibung egal),
-// - atlas.point(<name>): Wert des Platzhalters name der Vorlage, etwa was der Nutzer dort getippt hat,
-// - atlas.prefix(<art>, <name>) mit art = local, field, parameter oder constant; name ist ein Bezeichner, ein Text in
-//   Hochkommas oder ein Wert wie atlas.testedClass. Ergebnis wie die Korrektur der Regel naming-prefix: Count → FCount,
-//   count → FCount, FCount bleibt; ohne Präfix bleibt der Name,
-// - Texte in Hochkommas ('' für ein Hochkomma).
-// Ein unbekannter Ausdruck gibt '' und steht in Unknown; die übrigen Zuweisungen gelten weiter.
+﻿/// <summary>Kleine Ausdruckssprache der Skripte mit language="atlas".</summary>
+/// <remarks>
+/// Kleine Ausdruckssprache der Skripte mit language="atlas" (#2656), ohne Fenster und Open Tools API.
+/// Ein Skript besteht aus Zuweisungen, getrennt durch ";" oder Zeilenumbruch:
+///   issue := atlas.issue; title := atlas.issueTitle
+///   name := atlas.prefix(field, Count)
+///   test := 'Test' + atlas.methodName
+/// Rechts stehen Werte, mit "+" verkettet:
+/// - atlas.issue, atlas.issueTitle, atlas.unitName, atlas.className, atlas.methodName, atlas.testedClass, atlas.date,
+///   atlas.user (Groß-/Kleinschreibung egal),
+/// - atlas.point(&lt;name&gt;): Wert des Platzhalters name der Vorlage, etwa was der Nutzer dort getippt hat,
+/// - atlas.prefix(&lt;art&gt;, &lt;name&gt;) mit art = local, field, parameter oder constant; name ist ein Bezeichner,
+///   ein Text in Hochkommas oder ein Wert wie atlas.testedClass. Ergebnis wie die Korrektur der Regel naming-prefix:
+///   Count → FCount, count → FCount, FCount bleibt; ohne Präfix bleibt der Name,
+/// - Texte in Hochkommas ('' für ein Hochkomma).
+/// Ein unbekannter Ausdruck gibt '' und steht in Unknown; die übrigen Zuweisungen gelten weiter.</remarks>
+unit Atlas.IDE.Editor.Templates.Expressions;
 
 interface
 

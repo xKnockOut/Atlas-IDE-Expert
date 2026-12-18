@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Base.Foundation.KeyBindings;
-
-// Vertrag zwischen den Features von Base und den Modulen (#3093): Tasten von Atlas in der IDE belegen (#494), ohne
-// die Befehle von Base (Atlas.IDE.Base.Commands.Hosting.IdeKeys) einzubinden. Vor dem Belegen prüft Base, ob die
-// IDE oder eine andere Erweiterung die Taste schon nutzt; ohne Vorrang bleibt die fremde Belegung aktiv und Base
-// meldet den Konflikt einmal in der Meldungsansicht.
-// Base stellt IAtlasKeyBindings ab dem Start der Befehle in der Registry bereit; die Shell eines Moduls bzw. von
-// Base holt es und reicht es ihren Features.
-// Nur Interfaces, kein Code. Nur im Hauptthread verwenden.
+﻿/// <summary>Vertrag zwischen den Features von Base und den Modulen: Tasten von Atlas in der IDE belegen.</summary>
+/// <remarks>
+/// Vertrag zwischen den Features von Base und den Modulen (#3093): Tasten von Atlas in der IDE belegen (#494), ohne
+/// die Befehle von Base (Atlas.IDE.Base.Commands.Hosting.IdeKeys) einzubinden. Vor dem Belegen prüft Base, ob die
+/// IDE oder eine andere Erweiterung die Taste schon nutzt; ohne Vorrang bleibt die fremde Belegung aktiv und Base
+/// meldet den Konflikt einmal in der Meldungsansicht.
+/// Base stellt IAtlasKeyBindings ab dem Start der Befehle in der Registry bereit; die Shell eines Moduls bzw. von
+/// Base holt es und reicht es ihren Features.
+/// Nur Interfaces, kein Code. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.Foundation.KeyBindings;
 
 interface
 

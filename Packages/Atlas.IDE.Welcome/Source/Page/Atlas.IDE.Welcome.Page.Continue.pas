@@ -1,38 +1,40 @@
-﻿unit Atlas.IDE.Welcome.Page.Continue;
-
-// Bereich „Weiterarbeiten“ der Willkommensseite (#755), Reiter „Zuletzt“,
-// Teil ohne VCL und Open Tools API: der gespeicherte Arbeitsstand je Projekt,
-// die Liste der Arbeitsstände, der Plan für „Fortsetzen“ und die eingehenden
-// Commits („Neu seit deinem letzten Öffnen“).
-// - Arbeitsstand: Reiter in ihrer Reihenfolge, aktiver Reiter, letzte
-//   Änderungsstelle je Datei (sonst die Cursorstelle) mit der Methode dort
-//   (aus der Gliederung, Atlas.Plugin.Editor.MethodToggle), Zeitpunkt des
-//   Schließens, HEAD-Commit sowie verfolgter Branch und dessen Commit. Die
-//   IDE schreibt ihn beim Schließen eines Projekts bzw. einer Projektgruppe
-//   und beim Beenden in den Abschnitt "continue" der Projekt-Zusammenfassung
-//   (#592):
-//     "continue": {"at": "…", "active": 1, "vcs": "git", "head": "<hash>",
-//                  "upstream": "origin/main", "upstreamRevision": "<hash>",
-//                  "tabs": [{"file": "C:\\…\\Kunde.pas", "line": 42,
-//                            "column": 5, "method": "TKunde.Laden",
-//                            "changed": true, "changedAt": "…"}],
-//                  "edited": ["C:\\…\\Alt.pas"]}
-//   "line" und "column" zählen ab 1; "changed" steht nur, wenn die Stelle eine
-//   Änderung ist (sonst Cursor); "edited" sind in der Sitzung geänderte
-//   Dateien, die beim Schließen nicht mehr offen waren. Unbekannte Felder im
-//   Abschnitt gehen beim Schreiben verloren, die übrige Datei bleibt (Format 1).
-// - Liste: Arbeitsstände der zuletzt geöffneten Projekte und Projektgruppen,
-//   neueste zuerst, höchstens welcomePage.continue.count (1–20, Vorgabe 5).
-// - Fortsetzen: Reiter in ihrer Reihenfolge, fehlende Dateien übersprungen
-//   (Hinweis), zuletzt aktiver Reiter am Ende aktiv, Cursor an der letzten
-//   Änderung.
-// - Eingehende Commits (welcomePage.continue.incoming): Commits auf dem
-//   verfolgten Branch (#571), die weder im HEAD noch im verfolgten Branch beim
-//   Schließen lagen und eine Datei des Arbeitsstands (offen oder geändert)
-//   betreffen. Grundlage ist der lokale Stand der Remote-Branches; fetch nur
-//   mit welcomePage.continue.fetch (5 s, ohne Rückfrage nach Zugangsdaten).
-//   Ohne Arbeitskopie oder ohne verfolgten Branch (auch SVN) entfällt der
-//   Abschnitt ohne Fehler.
+﻿/// <summary>Bereich „Weiterarbeiten“, Reiter „Zuletzt“: Arbeitsstand je Projekt, Liste, Fortsetzen und eingehende
+/// Commits.</summary>
+/// <remarks>
+/// Bereich „Weiterarbeiten“ der Willkommensseite (#755), Reiter „Zuletzt“,
+/// Teil ohne VCL und Open Tools API: der gespeicherte Arbeitsstand je Projekt,
+/// die Liste der Arbeitsstände, der Plan für „Fortsetzen“ und die eingehenden
+/// Commits („Neu seit deinem letzten Öffnen“).
+/// - Arbeitsstand: Reiter in ihrer Reihenfolge, aktiver Reiter, letzte
+///   Änderungsstelle je Datei (sonst die Cursorstelle) mit der Methode dort
+///   (aus der Gliederung, Atlas.Plugin.Editor.MethodToggle), Zeitpunkt des
+///   Schließens, HEAD-Commit sowie verfolgter Branch und dessen Commit. Die
+///   IDE schreibt ihn beim Schließen eines Projekts bzw. einer Projektgruppe
+///   und beim Beenden in den Abschnitt "continue" der Projekt-Zusammenfassung
+///   (#592):
+///     "continue": {"at": "…", "active": 1, "vcs": "git", "head": "&lt;hash&gt;",
+///                  "upstream": "origin/main", "upstreamRevision": "&lt;hash&gt;",
+///                  "tabs": [{"file": "C:\\…\\Kunde.pas", "line": 42,
+///                            "column": 5, "method": "TKunde.Laden",
+///                            "changed": true, "changedAt": "…"}],
+///                  "edited": ["C:\\…\\Alt.pas"]}
+///   "line" und "column" zählen ab 1; "changed" steht nur, wenn die Stelle eine
+///   Änderung ist (sonst Cursor); "edited" sind in der Sitzung geänderte
+///   Dateien, die beim Schließen nicht mehr offen waren. Unbekannte Felder im
+///   Abschnitt gehen beim Schreiben verloren, die übrige Datei bleibt (Format 1).
+/// - Liste: Arbeitsstände der zuletzt geöffneten Projekte und Projektgruppen,
+///   neueste zuerst, höchstens welcomePage.continue.count (1–20, Vorgabe 5).
+/// - Fortsetzen: Reiter in ihrer Reihenfolge, fehlende Dateien übersprungen
+///   (Hinweis), zuletzt aktiver Reiter am Ende aktiv, Cursor an der letzten
+///   Änderung.
+/// - Eingehende Commits (welcomePage.continue.incoming): Commits auf dem
+///   verfolgten Branch (#571), die weder im HEAD noch im verfolgten Branch beim
+///   Schließen lagen und eine Datei des Arbeitsstands (offen oder geändert)
+///   betreffen. Grundlage ist der lokale Stand der Remote-Branches; fetch nur
+///   mit welcomePage.continue.fetch (5 s, ohne Rückfrage nach Zugangsdaten).
+///   Ohne Arbeitskopie oder ohne verfolgten Branch (auch SVN) entfällt der
+///   Abschnitt ohne Fehler.</remarks>
+unit Atlas.IDE.Welcome.Page.Continue;
 
 interface
 
@@ -54,6 +56,7 @@ type
 
   /// <summary>Logik zu TAtlasWorkState (der Record steht im Vertrag).</summary>
   TAtlasWorkStateHelper = record helper for TAtlasWorkState
+    /// <summary>Stelle des Reiters mit der Datei AFileName; -1 ohne.</summary>
     function IndexOf(const AFileName: string): Integer;
     /// <summary>Dateien des Arbeitsstands (Reiter und geänderte), jede einmal.</summary>
     function Files: TArray<string>;
@@ -81,6 +84,7 @@ type
     MainBranch: string;
     State: TAtlasWorkState;
     NowUtc: TDateTime;
+    /// <summary>Prüfauftrag für eingehende Commits von AProject mit Hauptbranch, Arbeitsstand und Zeitpunkt.</summary>
     class function Create(const AProject, AMainBranch: string; const AState: TAtlasWorkState;
       ANowUtc: TDateTime): TAtlasContinueProbe; static;
   end;
@@ -114,7 +118,9 @@ type
     /// <summary>Abschnitt "continue" in die Zusammenfassung (über Raw; TAtlasProjectSummaries.ToJson behält ihn).
     /// </summary>
     class procedure Write(var ASummary: TAtlasProjectSummary; const AState: TAtlasWorkState); static;
+    /// <summary>Arbeitsstand AState als JSON-Abschnitt „continue“.</summary>
     class function ToJson(const AState: TAtlasWorkState): string; static;
+    /// <summary>Liest einen Arbeitsstand aus dem JSON-Abschnitt; False bei ungültigem Text.</summary>
     class function FromJson(const AJson: string; out AState: TAtlasWorkState): Boolean; static;
     /// <summary>Arbeitsstände zu ARecent (zuletzt geöffnete Projekte der IDE), jedes Projekt einmal, nur mit
     /// mindestens einem Reiter, neueste zuerst, höchstens ACount (auf MinCount..MaxCount begrenzt).</summary>

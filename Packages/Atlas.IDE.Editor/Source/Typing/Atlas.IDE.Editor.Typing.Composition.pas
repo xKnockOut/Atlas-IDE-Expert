@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Editor.Typing.Composition;
-
-// Setzt das Feature der Tipphilfen zusammen: Blockkommentar (#703), neue Zeile (#700), Anweisung vervollständigen
-// (#697), Kommentar und Muster fortsetzen (#696, #671), Einrückung beim Tippen (#1827), gelernte Vorschläge und
-// Schattentext (#1890, Teil Composition.Ghost), Einfügen mit uses-Ergänzung (#515) und als Delphi-Typen (#2558).
-// Install meldet das Hosting mit den Regeln und den Diensten aus der Shell (TAtlasTypingHost) an, Uninstall meldet
-// rückwärts ab. Die Befehle
-// (TAtlasTypingActions) setzt die Shell.
+﻿/// <summary>Setzt das Feature der Tipphilfen zusammen und meldet das Hosting an und ab.</summary>
+/// <remarks>
+/// Setzt das Feature der Tipphilfen zusammen: Blockkommentar (#703), neue Zeile (#700), Anweisung vervollständigen
+/// (#697), Kommentar und Muster fortsetzen (#696, #671), Einrückung beim Tippen (#1827), gelernte Vorschläge und
+/// Schattentext (#1890, Teil Composition.Ghost), Einfügen mit uses-Ergänzung (#515) und als Delphi-Typen (#2558).
+/// Install meldet das Hosting mit den Regeln und den Diensten aus der Shell (TAtlasTypingHost) an, Uninstall meldet
+/// rückwärts ab. Die Befehle
+/// (TAtlasTypingActions) setzt die Shell.</remarks>
+unit Atlas.IDE.Editor.Typing.Composition;
 
 interface
 

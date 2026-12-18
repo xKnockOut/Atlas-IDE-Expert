@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Welcome.Adapters.Module;
-
-// Modulklasse der Willkommensseite (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
-// (Atlas.IDE.Welcome.Shell.Composition) über den Scope des Moduls bereitstellt:
-// - die Befehle der Seite (Palette und Atlas-Menü): Atlas-Start, Layout anwenden und zurücksetzen, Seite anpassen
-//   (#767), „Neu in Atlas“ (#756), Projekt einrichten (#759) und Weiterarbeiten (#755),
-// - die Einträge im Atlas-Menü und unter Ansicht › Atlas,
-// - Einstellungen und Thema an die laufende Seite.
-// Die laufende Seite und ihre Bereiche baut die Shell (TAtlasIdeWelcomeStartup); sie reicht den Zugriff darauf
-// und die Texte als TAtlasWelcomeModuleHooks herein, weil ein Adapter weder Shell noch Seite einbindet.
+﻿/// <summary>Modulklasse der Willkommensseite: Befehle, Menüeinträge, Einstellungen und Thema für die laufende
+/// Seite.</summary>
+/// <remarks>
+/// Modulklasse der Willkommensseite (#1455): erfüllt IAtlasModule und die Beiträge, die die Composition
+/// (Atlas.IDE.Welcome.Shell.Composition) über den Scope des Moduls bereitstellt:
+/// - die Befehle der Seite (Palette und Atlas-Menü): Atlas-Start, Layout anwenden und zurücksetzen, Seite anpassen
+///   (#767), „Neu in Atlas“ (#756), Projekt einrichten (#759) und Weiterarbeiten (#755),
+/// - die Einträge im Atlas-Menü und unter Ansicht › Atlas,
+/// - Einstellungen und Thema an die laufende Seite.
+/// Die laufende Seite und ihre Bereiche baut die Shell (TAtlasIdeWelcomeStartup); sie reicht den Zugriff darauf
+/// und die Texte als TAtlasWelcomeModuleHooks herein, weil ein Adapter weder Shell noch Seite einbindet.</remarks>
+unit Atlas.IDE.Welcome.Adapters.Module;
 
 interface
 
@@ -55,31 +57,53 @@ type
     FName: string;
     FActive: Boolean;
     FHooks: TAtlasWelcomeModuleHooks;
+    /// <summary>Befehl AId mit Text aus den Haken, Ausführung ARun und Sichtbarkeit AVisible.</summary>
     function Command(const AId: string; const ARun: TProc; const AVisible: TFunc<Boolean>): TAtlasModuleCommand;
+    /// <summary>Eintrag für den Befehl ACommandId im Untermenü Willkommensseite des Atlas-Menüs.</summary>
     function AtlasEntry(const ACommandId: string): TAtlasMenuEntry;
+    /// <summary>Ist die Willkommensseite eingeschaltet und angelegt?</summary>
     function ShownPage: Boolean;
+    /// <summary>Befehl „Seite anpassen“ sichtbar: Seite angelegt und eigenes Layout erlaubt.</summary>
     function CustomizeVisible: Boolean;
+    /// <summary>Befehl „Projekt einrichten“ sichtbar: Der Bereich ist gerade aktiv.</summary>
     function SetupVisible: Boolean;
+    /// <summary>Zeigt Atlas-Start, wenn die Seite eingeschaltet ist.</summary>
     procedure ShowStart;
+    /// <summary>Wendet das Layout der Seite an, wenn die Seite eingeschaltet ist.</summary>
     procedure ApplyLayout;
+    /// <summary>Setzt das Layout der IDE zurück, auch bei abgeschalteter Seite.</summary>
     procedure ResetLayout;
+    /// <summary>Schaltet den Bearbeitungsmodus der Seite ein (Seite anpassen).</summary>
     procedure Customize;
+    /// <summary>Zeigt „Neu in Atlas“ in der Ansicht AView, wenn Seite und Neuigkeiten vorhanden sind.</summary>
     procedure ShowNews(AView: TAtlasWhatsNewView);
+    /// <summary>Zeigt „Neu in Atlas“ mit den Neuigkeiten der aktuellen Version.</summary>
     procedure ShowCurrentNews;
+    /// <summary>Zeigt „Neu in Atlas“ mit allen Versionen.</summary>
     procedure ShowAllNews;
+    /// <summary>Stellt die Frage zur Projekt-Einrichtung erneut und zeigt danach Atlas-Start.</summary>
     procedure AskSetup;
+    /// <summary>Setzt den obersten Arbeitsstand fort (Weiterarbeiten).</summary>
     procedure ContinueLatest;
   public
     /// <summary>AName: Name des Moduls in der Sprache der Oberfläche (Seite unter Optionen › Atlas › Module).
     /// </summary>
     constructor Create(const AName: string; const AHooks: TAtlasWelcomeModuleHooks);
+    /// <inheritdoc/>
     function Info: TAtlasModuleInfo;
+    /// <inheritdoc/>
     procedure Start;
+    /// <inheritdoc/>
     procedure Stop;
+    /// <inheritdoc/>
     function IsActive: Boolean;
+    /// <inheritdoc/>
     function Commands: TArray<TAtlasModuleCommand>;
+    /// <inheritdoc/>
     function MenuEntries: TArray<TAtlasMenuEntry>;
+    /// <inheritdoc/>
     procedure ApplySettings;
+    /// <inheritdoc/>
     procedure ThemeChanged;
   end;
 

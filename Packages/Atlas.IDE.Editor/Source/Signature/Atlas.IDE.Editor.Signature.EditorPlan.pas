@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Editor.Signature.EditorPlan;
-
-// Entscheidungen des Parameter-Hints im Editor (Atlas.IDE.Editor.Signature.Hosting.Editor), ohne VCL und Open Tools
-// API: welche Taste der Hint nimmt, was nach einer Bewegung des Cursors geschieht (schließen, äußeren Aufruf zeigen,
-// Parameter nachziehen, #438), ob die Antwort des Servers noch passt, die im Detailpanel gewählte Überladung (#425),
-// Wieder öffnen nach entfernter „)“ (nicht nach Esc), die Ruhe vor einer neuen Platzhalter-Anfrage (#451), die linke
-// Kante an der öffnenden Klammer und das Mitwandern beim Scrollen.
+﻿/// <summary>Entscheidungen des Parameter-Hints im Editor ohne VCL und Open Tools API: Tasten, Cursor und
+/// Antworten.</summary>
+/// <remarks>
+/// Entscheidungen des Parameter-Hints im Editor (Atlas.IDE.Editor.Signature.Hosting.Editor), ohne VCL und Open Tools
+/// API: welche Taste der Hint nimmt, was nach einer Bewegung des Cursors geschieht (schließen, äußeren Aufruf zeigen,
+/// Parameter nachziehen, #438), ob die Antwort des Servers noch passt, die im Detailpanel gewählte Überladung (#425),
+/// Wieder öffnen nach entfernter „)“ (nicht nach Esc), die Ruhe vor einer neuen Platzhalter-Anfrage (#451), die linke
+/// Kante an der öffnenden Klammer und das Mitwandern beim Scrollen.</remarks>
+unit Atlas.IDE.Editor.Signature.EditorPlan;
 
 {$SCOPEDENUMS ON}
 

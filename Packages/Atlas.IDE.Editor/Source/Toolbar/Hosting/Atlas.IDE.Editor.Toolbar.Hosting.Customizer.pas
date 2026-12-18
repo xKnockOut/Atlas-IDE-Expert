@@ -1,7 +1,9 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Customizer;
-
-// Dialog „Leiste anpassen“ der Atlas-Editorleiste (TAtlasIdeEditorToolbar) für den Reiter „Editor“ des Moduls
-// (#1101): arbeitet auf den Werten der Optionsseite, übernommen wird erst mit OK der Optionen. Nur im Hauptthread.
+﻿/// <summary>Dialog „Leiste anpassen“ für den Reiter „Editor“: arbeitet auf den Werten der Optionsseite.</summary>
+/// <remarks>
+/// Dialog „Leiste anpassen“ der Atlas-Editorleiste (TAtlasIdeEditorToolbar) für den Reiter „Editor“ des Moduls
+/// (#1101): arbeitet auf den Werten der Optionsseite, übernommen wird erst mit OK der Optionen. Nur im Hauptthread.
+/// </remarks>
+unit Atlas.IDE.Editor.Toolbar.Hosting.Customizer;
 
 interface
 

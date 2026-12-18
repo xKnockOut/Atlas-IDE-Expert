@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Welcome.Shell.Continue.Saved;
-
-// Teil „Gemerkt“ (welcomePage.saved) des Bereichs „Weiterarbeiten“ (#755) in
-// der IDE: Notizen (#545) und Lesezeichen (#622) der zuletzt geöffneten
-// Projekte (bei Projektgruppen auch ihrer Projekte) und angeheftete Favoriten
-// (#458); für einen Favoriten die Datei der Unit aus den Index-Caches auf der
-// Platte und die Zeile der Deklaration. Abgeteilt aus
-// Atlas.IDE.Welcome.Shell.Continue (Atlas-Befunde).
+﻿/// <summary>Reiter „Gemerkt“ von „Weiterarbeiten“ in der IDE: Notizen, Lesezeichen und Favoriten.</summary>
+/// <remarks>
+/// Teil „Gemerkt“ (welcomePage.saved) des Bereichs „Weiterarbeiten“ (#755) in
+/// der IDE: Notizen (#545) und Lesezeichen (#622) der zuletzt geöffneten
+/// Projekte (bei Projektgruppen auch ihrer Projekte) und angeheftete Favoriten
+/// (#458); für einen Favoriten die Datei der Unit aus den Index-Caches auf der
+/// Platte und die Zeile der Deklaration. Abgeteilt aus
+/// Atlas.IDE.Welcome.Shell.Continue (Atlas-Befunde).</remarks>
+unit Atlas.IDE.Welcome.Shell.Continue.Saved;
 
 interface
 

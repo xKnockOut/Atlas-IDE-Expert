@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Editor.TestUnitLens.Hosting.Lens;
-
-// Code Lens „→ Testunit …“ über der Zeile „unit …;“ (#189).
-// - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt
-//   er atlas.server.testUnit für die Datei (nur, wenn der Server ohnehin
-//   läuft) und merkt sich die Antwort je Datei und Textstand. Ohne Änderung
-//   fragt er alle RefreshMs neu, damit eine inzwischen angelegte Testunit
-//   erscheint. Der Befehl läuft im Hintergrund (TAtlasLensPoll.AskAsync), der
-//   Hauptthread wartet nicht auf den Server.
-// - Zeichnen: hinter dem Ende der Zeile „unit …;“ (plsEndPaint) eine Marke
-//   mit dem Text der Lens; ihr Rechteck wird gemerkt. Den Platz hinter dem
-//   Zeilenende teilt sie über TAtlasLineEndSlot mit Fehlertext, Metrik-Lens
-//   und „n von m Methoden getestet“, die in derselben Zeile stehen können.
-// - Klick: Linksklick in die Marke wechselt wie der Befehl „Zur Testunit
-//   wechseln“ (nach dem Mausereignis, über die Warteschlange).
-// Abschaltbar über die Einstellung „Code Lens Testunit“, je Datei über
-// „In dieser Datei ausblenden“ (#628, Eintrag in .atlas).
+﻿/// <summary>Code Lens „→ Testunit …“ über der Zeile „unit …;“.</summary>
+/// <remarks>
+/// Code Lens „→ Testunit …“ über der Zeile „unit …;“ (#189).
+/// - Abruf: Ein Zeitgeber prüft den oberen Editor. Nach einer Tipp-Pause fragt
+///   er atlas.server.testUnit für die Datei (nur, wenn der Server ohnehin
+///   läuft) und merkt sich die Antwort je Datei und Textstand. Ohne Änderung
+///   fragt er alle RefreshMs neu, damit eine inzwischen angelegte Testunit
+///   erscheint. Der Befehl läuft im Hintergrund (TAtlasLensPoll.AskAsync), der
+///   Hauptthread wartet nicht auf den Server.
+/// - Zeichnen: hinter dem Ende der Zeile „unit …;“ (plsEndPaint) eine Marke
+///   mit dem Text der Lens; ihr Rechteck wird gemerkt. Den Platz hinter dem
+///   Zeilenende teilt sie über TAtlasLineEndSlot mit Fehlertext, Metrik-Lens
+///   und „n von m Methoden getestet“, die in derselben Zeile stehen können.
+/// - Klick: Linksklick in die Marke wechselt wie der Befehl „Zur Testunit
+///   wechseln“ (nach dem Mausereignis, über die Warteschlange).
+/// Abschaltbar über die Einstellung „Code Lens Testunit“, je Datei über
+/// „In dieser Datei ausblenden“ (#628, Eintrag in .atlas).</remarks>
+unit Atlas.IDE.Editor.TestUnitLens.Hosting.Lens;
 
 interface
 
@@ -67,16 +68,25 @@ type
     /// <summary>Gezeichnete Marke (Koordinaten des Editors) und die oberste sichtbare Zeile dabei.</summary>
     FLensRect: TRect;
     FLensTopRow: Integer;
+    /// <summary>Takt: nach einer Tipp-Pause die Lens für die oberste Pascal-Datei erfragen; ausgeschaltet
+    /// entfernen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Zeile „unit …;“ suchen und den Server im Hintergrund nach der Gegenstelle fragen.</summary>
     procedure Fetch;
     /// <summary>Rückruf für die Antwort zur Zeile „unit …;“ ALine.</summary>
     function Answer(ALine: Integer): TProc<TJSONValue>;
+    /// <summary>Antwort AAnswer zur Zeile ALine übernehmen und neu zeichnen.</summary>
     procedure Take(AAnswer: TJSONValue; ALine: Integer);
+    /// <summary>Lens und Stand vergessen.</summary>
     procedure Clear;
+    /// <summary>Beschriftung der Lens: zur Testunit, zur Unit oder Testunit anlegen.</summary>
     function Caption: string;
+    /// <summary>Am Ende der Zeile „unit …;“ die Lens zeichnen.</summary>
     procedure PaintLine(const Rect: TRect; const Stage: TPaintLineStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
+    /// <summary>Klick auf die Lens: zwischen Unit und Testunit wechseln.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Aktuellen Editor neu zeichnen.</summary>
     class procedure Invalidate; static;
   public
     /// <summary>ASession für den Textstand, ARun für den Befehl im Hintergrund, AElements für gezeichnete und

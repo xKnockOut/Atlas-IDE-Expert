@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Base.Foundation.SelfTest;
-
-// Vertrag zwischen Modulen (#3638, Modulregel 6): lesende Prüfpunkte für den Selbsttest. Ein Modul meldet über
-// seinen IAtlasModuleScope (Provide) eine IAtlasSelfTestSource an, die seine Prüfpunkte nennt, etwa Editor
-// completion.items, hover.text, signature.text, Bookmarks bookmarks.count, Problems problems.forFile. Das Modul
-// Atlas.IDE.SelfTest (nur im Testprofil installiert) fragt sie über die Registry und liest damit, was Atlas in der
-// laufenden IDE anzeigt; ohne das Modul kostet die Anmeldung einen Eintrag in der Registry und sonst nichts.
-// Ein Prüfpunkt liefert einen Wert als Text oder Liste, darf nichts verändern und keine Last erzeugen. Er
-// meldet „noch nicht bereit“ (Ready = False), statt zu raten: Der Selbsttest wartet auf Bedingungen, nie auf feste
-// Pausen. Beim Abmelden eines Moduls fällt seine Quelle aus der Registry weg (Regeln 2 und 3).
-// Nur Interfaces, Records und Methodenreferenzen, kein Code. Liegt in Base (Source/Foundation).
+﻿/// <summary>Vertrag zwischen Modulen: lesende Prüfpunkte für den Selbsttest.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#3638, Modulregel 6): lesende Prüfpunkte für den Selbsttest. Ein Modul meldet über
+/// seinen IAtlasModuleScope (Provide) eine IAtlasSelfTestSource an, die seine Prüfpunkte nennt, etwa Editor
+/// completion.items, hover.text, signature.text, Bookmarks bookmarks.count, Problems problems.forFile. Das Modul
+/// Atlas.IDE.SelfTest (nur im Testprofil installiert) fragt sie über die Registry und liest damit, was Atlas in der
+/// laufenden IDE anzeigt; ohne das Modul kostet die Anmeldung einen Eintrag in der Registry und sonst nichts.
+/// Ein Prüfpunkt liefert einen Wert als Text oder Liste, darf nichts verändern und keine Last erzeugen. Er
+/// meldet „noch nicht bereit“ (Ready = False), statt zu raten: Der Selbsttest wartet auf Bedingungen, nie auf feste
+/// Pausen. Beim Abmelden eines Moduls fällt seine Quelle aus der Registry weg (Regeln 2 und 3).
+/// Nur Interfaces, Records und Methodenreferenzen, kein Code. Liegt in Base (Source/Foundation).</remarks>
+unit Atlas.IDE.Base.Foundation.SelfTest;
 
 interface
 

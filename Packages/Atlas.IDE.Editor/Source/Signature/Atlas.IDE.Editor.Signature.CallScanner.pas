@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Signature.CallScanner;
-
-// Findet den Aufruf, in dem der Caret steht, und zählt den aktiven Parameter
-// (#436) lokal, damit der Wechsel beim Tippen ohne Serveranfrage geht. Gelesen
-// wird vorwärts ab höchstens MaxLookBack Zeichen vor dem Caret (Anfang einer
-// Zeile). Strings ('' als Anführungszeichen), Kommentare ({ }, (* *), //) und
-// Kommas in eckigen Klammern oder inneren Klammern zählen nicht. Eine Klammer
-// gilt als Aufruf, wenn davor ein Bezeichner, ")" oder "]" steht; "if (a" nicht.
-// Für die Pfadzeile (#438) liefert er auch die Namen der äußeren Aufrufe.
+﻿/// <summary>Findet den Aufruf am Caret und zählt den aktiven Parameter lokal, ohne Serveranfrage.</summary>
+/// <remarks>
+/// Findet den Aufruf, in dem der Caret steht, und zählt den aktiven Parameter
+/// (#436) lokal, damit der Wechsel beim Tippen ohne Serveranfrage geht. Gelesen
+/// wird vorwärts ab höchstens MaxLookBack Zeichen vor dem Caret (Anfang einer
+/// Zeile). Strings ('' als Anführungszeichen), Kommentare ({ }, (* *), //) und
+/// Kommas in eckigen Klammern oder inneren Klammern zählen nicht. Eine Klammer
+/// gilt als Aufruf, wenn davor ein Bezeichner, ")" oder "]" steht; "if (a" nicht.
+/// Für die Pfadzeile (#438) liefert er auch die Namen der äußeren Aufrufe.</remarks>
+unit Atlas.IDE.Editor.Signature.CallScanner;
 
 interface
 

@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Search.Find.Contract;
-
-// Atlas-Suche (#877, #878, Ersetzen #893, Dateimasken #2287): Datentypen, die
-// Fenster und Logik teilen, und die Schnittstellen der Logik. Die Logik selbst
-// (Treffer, Bereiche, Dateien, Ersetzen, Trefferliste) erzeugt die Komposition
-// (TAtlasFindLogic) und reicht sie an die Teile des Fensters weiter.
-// Zeilen und Zeichen sind 0-basiert; ein #13 am Zeilenende zählt nicht.
+﻿/// <summary>Atlas-Suche: Datentypen, die Fenster und Logik teilen, und die Schnittstellen der Logik.</summary>
+/// <remarks>
+/// Atlas-Suche (#877, #878, Ersetzen #893, Dateimasken #2287): Datentypen, die
+/// Fenster und Logik teilen, und die Schnittstellen der Logik. Die Logik selbst
+/// (Treffer, Bereiche, Dateien, Ersetzen, Trefferliste) erzeugt die Komposition
+/// (TAtlasFindLogic) und reicht sie an die Teile des Fensters weiter.
+/// Zeilen und Zeichen sind 0-basiert; ein #13 am Zeilenende zählt nicht.</remarks>
+unit Atlas.IDE.Search.Find.Contract;
 
 interface
 
@@ -33,7 +34,10 @@ type
     /// <summary>Suchtext ist ein Wert (#2607, Schalter „Wert“, search.value): Zahlen, Zeichen und Farben in allen
     /// Schreibweisen; die übrigen Optionen gelten dann nicht.</summary>
     Value: Boolean;
+    /// <summary>Optionen für Groß/klein, ganze Wörter und Bezeichner; ohne Regex und ohne Schreibweise
+    /// erhalten.</summary>
     class function Create(ACaseSensitive, AWholeWord, AIdentifier: Boolean): TAtlasSearchOptions; overload; static;
+    /// <summary>Optionen für Groß/klein, ganze Wörter, Bezeichner und Regex; ohne Schreibweise erhalten.</summary>
     class function Create(ACaseSensitive, AWholeWord, AIdentifier, ARegex: Boolean): TAtlasSearchOptions; overload;
       static;
     /// <summary>Übernimmt der Ersatz die Schreibweise des Treffers? PreserveCase und keine Rücksicht auf die
@@ -45,6 +49,7 @@ type
   TAtlasSearchPos = record
     Line: Integer;
     Character: Integer;
+    /// <summary>Stelle an Zeile ALine und Zeichen ACharacter (0-basiert).</summary>
     class function Create(ALine, ACharacter: Integer): TAtlasSearchPos; static;
     /// <summary>-1, 0 oder 1 wie CompareValue.</summary>
     class function Compare(const A, B: TAtlasSearchPos): Integer; static;
@@ -54,12 +59,15 @@ type
   TAtlasSearchArea = record
     Start: TAtlasSearchPos;
     Stop: TAtlasSearchPos;
+    /// <summary>Bereich von der Startstelle bis zur Endstelle (0-basiert).</summary>
     class function Create(AStartLine, AStartCharacter, AStopLine, AStopCharacter: Integer): TAtlasSearchArea; static;
     /// <summary>Ganzer Text der Zeilen.</summary>
     class function Whole(const ALines: TArray<string>): TAtlasSearchArea; static;
+    /// <summary>Ist der Bereich leer (Ende nicht hinter dem Anfang)?</summary>
     function IsEmpty: Boolean;
     /// <summary>Liegt der Abschnitt [AFrom, ATo) ganz im Bereich?</summary>
     function Covers(const AFrom, ATo: TAtlasSearchPos): Boolean;
+    /// <summary>Liegt APos im Bereich (beide Enden eingeschlossen)?</summary>
     function Contains(const APos: TAtlasSearchPos): Boolean;
   end;
 
@@ -70,8 +78,11 @@ type
     /// <summary>Zusatz für die Trefferliste, etwa die Schreibweise eines Werts („hex“, „constant cPanel“, #2607);
     /// '' ohne.</summary>
     Note: string;
+    /// <summary>Treffer an Zeile und Zeichen mit der Länge ALength, ohne Hinweis.</summary>
     class function Create(ALine, ACharacter, ALength: Integer): TAtlasSearchHit; static;
+    /// <summary>Anfang des Treffers.</summary>
     function StartPos: TAtlasSearchPos;
+    /// <summary>Ende des Treffers (hinter dem letzten Zeichen).</summary>
     function StopPos: TAtlasSearchPos;
   end;
 
@@ -88,6 +99,7 @@ type
     /// <summary>Dateimasken der Suche über Dateien (#2287) als Rohtext; leer = alle Quelltexte. Ungültiger Text
     /// gilt beim Suchen als leer; gemeldet wird er von der Suchleiste.</summary>
     FileMasks: string;
+    /// <summary>Ohne Suchtext?</summary>
     function IsEmpty: Boolean;
     /// <summary>Schlüssel der Suche über Dateien: Text, Optionen, Bereich und Dateimasken.</summary>
     function FilesKey: string;
@@ -105,7 +117,9 @@ type
     Includes: TArray<string>;
     /// <summary>Ausschlussmasken ohne "!", normalisiert wie Includes.</summary>
     Excludes: TArray<string>;
+    /// <summary>Ohne Einschluss- und Ausschlussmasken?</summary>
     function IsEmpty: Boolean;
+    /// <summary>Gibt es mindestens eine Einschlussmaske?</summary>
     function HasIncludes: Boolean;
   end;
 
@@ -114,7 +128,9 @@ type
     /// <summary>Text aus dem Puffer der IDE; ohne HasText lädt Run die Datei.</summary>
     Text: string;
     HasText: Boolean;
+    /// <summary>Quelle von der Platte: Run lädt den Text.</summary>
     class function FromDisk(const AFileName: string): TAtlasSearchSource; static;
+    /// <summary>Quelle aus einem Puffer der IDE mit dem Text AText.</summary>
     class function FromBuffer(const AFileName, AText: string): TAtlasSearchSource; static;
   end;
 
@@ -231,7 +247,9 @@ type
     Column: Integer;
     /// <summary>Index der Kopfzeile, unter der der Treffer steht (Gruppierung nach Routine); -1 ohne.</summary>
     Parent: Integer;
+    /// <summary>Titelzeile einer Liste mit dem Text AText.</summary>
     class function Title(const AText: string): TAtlasSearchListLine; static;
+    /// <summary>Trefferzeile in AFileName an Zeile und Spalte unter der Zeile AParent.</summary>
     class function Hit(const AFileName, AText: string; ALine, AColumn, AParent: Integer): TAtlasSearchListLine;
       static;
   end;
@@ -253,6 +271,7 @@ type
     procedure BeginCurrent(const AQuery: TAtlasSearchQuery);
     /// <summary>Zeile an die aktuelle Liste anhängen; Ergebnis ihr Index (für Parent).</summary>
     function AddCurrent(const ALine: TAtlasSearchListLine): Integer;
+    /// <summary>Aktuelle, mitgeschriebene Liste.</summary>
     function Current: TAtlasSearchList;
     /// <summary>Aktuelle Liste unter einem freien Namen ab ABaseName festhalten; False ohne Liste oder mit
     /// AMax &lt;= 0. ADropped: Namen der Listen, die wegen AMax wegfielen (älteste zuerst).</summary>
@@ -262,6 +281,7 @@ type
     function Trim(AMax: Integer): TArray<string>;
     /// <summary>Festgehaltene Listen, älteste zuerst (ohne Zeilen).</summary>
     function Lists: TArray<TAtlasSearchList>;
+    /// <summary>Festgehaltene Liste AName (Groß/klein egal); False, wenn es sie nicht gibt.</summary>
     function Find(const AName: string; out AList: TAtlasSearchList): Boolean;
     /// <summary>Liste entfernen; False, wenn es sie nicht gibt.</summary>
     function Remove(const AName: string): Boolean;
@@ -272,18 +292,28 @@ type
   /// <summary>Treffer der Suche über Dateien mit Häkchen je Datei und Treffer, für das Fenster „Ersetzen“ (#893).
   /// </summary>
   IAtlasReplaceList = interface
+    /// <summary>Dateien mit ihren Treffern.</summary>
     ['{DFD84F7B-C493-4C69-AD75-2B195AC6BD3C}']
     function GetResults: TArray<TAtlasFileHits>;
+    /// <summary>Suche, zu der die Treffer gehören.</summary>
     function GetQuery: TAtlasSearchQuery;
+    /// <summary>Ersatztext.</summary>
     function GetReplace: string;
+    /// <summary>Setzt den Ersatztext.</summary>
     procedure SetReplace(const AValue: string);
     /// <summary>Treffer einer Datei anhängen, alle angehakt.</summary>
     procedure Add(const AFile: TAtlasFileHits);
+    /// <summary>Setzt die Häkchen aller Treffer der Datei AFile.</summary>
     procedure SetFileChecked(AFile: Integer; AValue: Boolean);
+    /// <summary>Setzt das Häkchen des Treffers AHit in der Datei AFile.</summary>
     procedure SetHitChecked(AFile, AHit: Integer; AValue: Boolean);
+    /// <summary>Sind alle Treffer der Datei AFile angehakt?</summary>
     function FileChecked(AFile: Integer): Boolean;
+    /// <summary>Ist der Treffer AHit der Datei AFile angehakt?</summary>
     function HitChecked(AFile, AHit: Integer): Boolean;
+    /// <summary>Anzahl der angehakten Treffer.</summary>
     function CheckedCount: Integer;
+    /// <summary>Anzahl aller Treffer.</summary>
     function HitCount: Integer;
     /// <summary>Zeilen der Liste: je Datei eine Kopfzeile und ihre Treffer mit Vorschau.</summary>
     function Rows: TArray<TAtlasReplaceRow>;
@@ -293,8 +323,11 @@ type
       TAtlasReplaceSummary;
     /// <summary>Die zuletzt geplanten Änderungen als ein Schritt AAction anwenden; '' oder der Fehler.</summary>
     function Apply(const AAction: string): string;
+    /// <summary>Dateien mit ihren Treffern.</summary>
     property Results: TArray<TAtlasFileHits> read GetResults;
+    /// <summary>Suche, zu der die Treffer gehören.</summary>
     property Query: TAtlasSearchQuery read GetQuery;
+    /// <summary>Ersatztext.</summary>
     property Replace: string read GetReplace write SetReplace;
   end;
 
@@ -390,31 +423,46 @@ type
   IAtlasFindLogic = interface
     ['{8E638E57-B7D6-4CDC-8456-9F92E53404CD}']
     // Treffer im Text (TAtlasTextSearch, TAtlasSearchRegex)
+    /// <summary>Treffer von ANeedle in ALines innerhalb von AArea nach den Optionen AOptions.</summary>
     function FindAll(const ALines: TArray<string>; const ANeedle: string; const AOptions: TAtlasSearchOptions;
       const AArea: TAtlasSearchArea): TArray<TAtlasSearchHit>;
+    /// <summary>Nächster bzw. voriger Treffer ab AFrom; AWrapped: über das Ende hinaus weitergesucht.</summary>
     function NextHit(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; ABackward: Boolean;
       out AWrapped: Boolean): Integer;
+    /// <summary>Ist APattern ein gültiger regulärer Ausdruck? AError: Fehlertext.</summary>
     function RegexValid(const APattern: string; out AError: string): Boolean;
     // Dateimasken (TAtlasFileMasks)
+    /// <summary>Liest die Maskenliste AText; False mit Fehlercode und betroffener Maske.</summary>
     function ParseMasks(const AText: string; out AMasks: TAtlasFileMasks; out AError: TAtlasFileMaskError;
       out ADetail: string): Boolean;
+    /// <summary>Masken aus AText; leer bei ungültigem Text.</summary>
     function MasksOrEmpty(const AText: string): TAtlasFileMasks;
+    /// <summary>Basisordner der Masken: Ordner der Projektgruppe, sonst des Projekts.</summary>
     function BaseDirFrom(const AGroupFile, AProjectFile: string): string;
     // Suche über Dateien (TAtlasFileSearch)
+    /// <summary>Ist AFileName ein durchsuchbarer Quelltext?</summary>
     function IsSearchable(const AFileName: string): Boolean;
+    /// <summary>Lädt Dateien von der Platte.</summary>
     function DiskLoader: TAtlasSearchLoader;
+    /// <summary>Quellen aus Dateien und Puffern, jede einmal, gefiltert nach den Masken; AFirst zuerst.</summary>
     function MaskedSources(const AFiles: TArray<string>; const ABuffers: TArray<TAtlasSearchSource>;
       const AFirst: string; const AMasks: TAtlasFileMasks; const ABase: string; out AMaskSkipped: Integer):
       TArray<TAtlasSearchSource>;
+    /// <summary>Lassen die Masken AMasks die Datei AFileName zu (relativ zu ABase)?</summary>
     function TakesFile(const AFileName: string; const AMasks: TAtlasFileMasks; const ABase: string): Boolean;
+    /// <summary>Treffer der Suche AQuery im Text einer Datei.</summary>
     function SearchText(const AFileName, AText: string; const AQuery: TAtlasSearchQuery): TAtlasFileHits;
+    /// <summary>Sucht Datei für Datei und meldet jede Datei mit Treffern über AFound; ACancelled bricht ab.</summary>
     function RunFiles(const ASources: TArray<TAtlasSearchSource>; const AQuery: TAtlasSearchQuery;
       const ALoad: TAtlasSearchLoader; const ACancelled: TFunc<Boolean>;
       const AFound: TProc<TAtlasFileHits>): TAtlasFileSearchSummary;
+    /// <summary>Stelle der Datei AFileName in AResults (Groß/klein egal); -1 ohne.</summary>
     function IndexOfFile(const AResults: TArray<TAtlasFileHits>; const AFileName: string): Integer;
+    /// <summary>Nächster bzw. voriger Treffer über Dateien ab AFrom in AFileName.</summary>
     function NextLocation(const AResults: TArray<TAtlasFileHits>; const AFileName: string;
       const AFrom: TAtlasSearchPos; ABackward: Boolean; out ALocation: TAtlasFileLocation): Boolean;
     // Ersetzen (TAtlasSearchReplace, TAtlasReplaceList)
+    /// <summary>Alter und neuer Text des Treffers AHit für die Vorschau.</summary>
     function ReplacePreview(const ALines: TArray<string>; const AHit: TAtlasSearchHit;
       const AQuery: TAtlasSearchQuery; const AReplace: string): TAtlasReplacePreview;
     /// <summary>Text, der den Treffer AHit ersetzt.</summary>
@@ -423,41 +471,61 @@ type
     /// <summary>Treffer AHits in AFileName als ein Schritt AAction ersetzen; '' oder der Fehler.</summary>
     function ReplaceInFile(const AFileName: string; const ALines: TArray<string>;
       const AHits: TArray<TAtlasSearchHit>; const AQuery: TAtlasSearchQuery; const AReplace, AAction: string): string;
+    /// <summary>Neue Auswahl der Treffer zum Ersetzen über Dateien.</summary>
     function NewReplaceList(const AQuery: TAtlasSearchQuery; const AReplace: string): IAtlasReplaceList;
     // Trefferliste (TAtlasSearchResults, TAtlasSearchRoutineGroups)
+    /// <summary>Treffer, der APos enthält; -1 ohne.</summary>
     function IndexAt(const AHits: TArray<TAtlasSearchHit>; const APos: TAtlasSearchPos): Integer;
+    /// <summary>Treffer, den die Suche beim Tippen markiert; -1 ohne.</summary>
     function TypingTarget(const AHits: TArray<TAtlasSearchHit>; const AOrigin: TAtlasSearchPos;
       AFromFirstHit: Boolean): Integer;
+    /// <summary>Zeilen für die Trefferliste im Reiter „Atlas-Suche“.</summary>
     function Entries(const ALines: TArray<string>; const AHits: TArray<TAtlasSearchHit>;
       ATabWidth: Integer): TArray<TAtlasSearchEntry>;
+    /// <summary>Kurzer Name einer Routine aus ihrer Überschrift.</summary>
     function RoutineName(const ACaption: string): string;
+    /// <summary>Suche, die einer neuen Markierung ASelected folgt; AChanged: Suchtext geändert.</summary>
     function FollowSelection(const ALast: TAtlasSearchQuery; const ASelected: string;
       out AChanged: Boolean): TAtlasSearchQuery;
+    /// <summary>Suche beim Öffnen der Leiste aus Vorschlag, Markierung und Methode.</summary>
     function StartQuery(const ALast: TAtlasSearchQuery; const AProposal: string;
       AMultiLineSelection, AInMethod: Boolean): TAtlasSearchQuery;
+    /// <summary>Treffer nach Routine gruppiert, aus dem Text AText.</summary>
     function GroupRoutines(const AText: string; const AEntries: TArray<TAtlasSearchEntry>;
       ATabWidth: Integer): TArray<TAtlasSearchRoutineGroup>;
+    /// <summary>Treffer nach Routine gruppiert, aus den Zeilen ALines.</summary>
     function GroupRoutineLines(const ALines: TArray<string>; const AEntries: TArray<TAtlasSearchEntry>;
       ATabWidth: Integer): TArray<TAtlasSearchRoutineGroup>;
+    /// <summary>Anzahl der benannten Routinen unter den Gruppen.</summary>
     function RoutineCount(const AGroups: TArray<TAtlasSearchRoutineGroup>): Integer;
     // Bereiche (TAtlasSearchScopes)
+    /// <summary>Reicht der Bereich AScope über mehrere Dateien?</summary>
     function SpansFiles(AScope: TAtlasSearchScope): Boolean;
+    /// <summary>Routinen mit Rumpf an APos, die innerste zuerst.</summary>
     function RoutinesAt(const AText: string; const APos: TAtlasSearchPos): TArray<TAtlasSearchRoutine>;
+    /// <summary>Bereich AScope am Cursor; ALevel: Stufe der Methode. False ohne passenden Bereich.</summary>
     function AreaFor(const AText: string; AScope: TAtlasSearchScope; const ACursor: TAtlasSearchPos;
       const ASelection: TAtlasSearchArea; ALevel: Integer; out AArea: TAtlasSearchArea): Boolean;
     // Suchleiste (TAtlasSearchBarPlan)
+    /// <summary>Vorschlag beim Öffnen der Leiste: einzeilige Markierung, Bezeichner am Cursor oder letzte
+    /// Suche.</summary>
     function BarProposal(const ASelected: string; const ALines: TArray<string>; const ACursor: TAtlasSearchPos;
       const ALast: string): string;
+    /// <summary>Namen der Stufen für „Methode“ am Cursor, die innerste zuerst.</summary>
     function BarLevels(const AText: string; const ACursor: TAtlasSearchPos): TArray<string>;
+    /// <summary>Gilt die Markierung als Bereich Auswahl (mehrzeilig)?</summary>
     function BarAsSelection(AHasSelection: Boolean; const ASelection: TAtlasSearchArea): Boolean;
+    /// <summary>Stelle, an der die Suche beginnt: Anfang der Markierung, sonst der Cursor.</summary>
     function BarOrigin(const ACursor: TAtlasSearchPos; AHasSelection: Boolean;
       const ASelection: TAtlasSearchArea): TAtlasSearchPos;
+    /// <summary>Fokusverlust kurz nach dem Klick in die Leiste (von der IDE zurückgeholt)?</summary>
     function WithinFocusGrace(AEnteredAt, ANowMs: UInt64): Boolean;
     /// <summary>Umbruch der Suchzeile (#3552): Plätze der Gruppen mit den Breiten AWidths (0 = unsichtbar) bei der
     /// Breite AAvailable; ASeparator ist die Breite eines Trennstrichs samt Abstand.</summary>
     function BarPlaces(const AWidths: TArray<Integer>; AAvailable, ASeparator: Integer):
       TArray<TAtlasSearchBarPlace>;
     // Alle Treffer markieren (TAtlasSearchSelectAll, #2284)
+    /// <summary>Mehrfachmarken für alle Treffer, höchstens AMax; Hauptmarke an oder nach AFrom.</summary>
     function SelectAllSpans(const AHits: TArray<TAtlasSearchHit>; const AFrom: TAtlasSearchPos; AMax: Integer;
       out ASpans: TArray<TAtlasCaretSpan>): TAtlasSelectAllCheck;
   end;

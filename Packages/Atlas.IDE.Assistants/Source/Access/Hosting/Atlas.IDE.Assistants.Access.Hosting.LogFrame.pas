@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Assistants.Access.Hosting.LogFrame;
-
-// Inhalt des Fensters „Atlas-KI-Protokoll“ (#2049), reine VCL: oben die Kopfzeile („seit 10:38 · 3 Änderungen ·
-// 1 Build · 1 abgelehnt“) und die Knöpfe „Unterschied“, „Zurücknehmen“, „Alle dieser Sitzung“, „Leeren“, darunter die
-// virtuelle Liste mit Zeit, Art, Assistent, Datei · Stelle und Ergebnis, neueste unten. Hinter den Knöpfen wählt
-// eine Auswahl „Alle Assistenten“ oder einen davon (#2616). Knöpfe und Auswahl stehen in einer Fließzeile, die bei
-// schmalem Fenster in weitere Zeilen umbricht, statt sich zu überdecken; die Spalte Assistent trägt die Farbe
-// seiner Sitzung (TAtlasAssistantColors.ColorOf), unbekannte Herkunft grau. Unten steht, warum sich der gewählte
-// Eintrag nicht zurücknehmen lässt („Stelle wurde seither geändert“). Doppelklick oder Enter springt zur Stelle.
-// Ob Zurücknehmen geht, fragt der Frame bei jeder Auswahl über OnSelect; die IDE-Schicht antwortet mit
-// SetRevertState. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
-// aufgebaut wird im Code.
+﻿/// <summary>Inhalt des Fensters „Atlas-KI-Protokoll“, reine VCL: Kopfzeile, Knöpfe, Auswahl des Assistenten und
+/// Liste.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-KI-Protokoll“ (#2049), reine VCL: oben die Kopfzeile („seit 10:38 · 3 Änderungen ·
+/// 1 Build · 1 abgelehnt“) und die Knöpfe „Unterschied“, „Zurücknehmen“, „Alle dieser Sitzung“, „Leeren“, darunter die
+/// virtuelle Liste mit Zeit, Art, Assistent, Datei · Stelle und Ergebnis, neueste unten. Hinter den Knöpfen wählt
+/// eine Auswahl „Alle Assistenten“ oder einen davon (#2616). Knöpfe und Auswahl stehen in einer Fließzeile, die bei
+/// schmalem Fenster in weitere Zeilen umbricht, statt sich zu überdecken; die Spalte Assistent trägt die Farbe
+/// seiner Sitzung (TAtlasAssistantColors.ColorOf), unbekannte Herkunft grau. Unten steht, warum sich der gewählte
+/// Eintrag nicht zurücknehmen lässt („Stelle wurde seither geändert“). Doppelklick oder Enter springt zur Stelle.
+/// Ob Zurücknehmen geht, fragt der Frame bei jeder Auswahl über OnSelect; die IDE-Schicht antwortet mit
+/// SetRevertState. Die DFM ist leer, weil TCustomFrame.Create für abgeleitete Frames eine Ressource verlangt;
+/// aufgebaut wird im Code.</remarks>
+unit Atlas.IDE.Assistants.Access.Hosting.LogFrame;
 
 interface
 
@@ -39,7 +41,9 @@ type
   private
     FChoice: TAtlasLogAssistantChoice;
     FOnFilter: TProc;
+    /// <summary>Alle Einträge vor dem Filter.</summary>
     function GetAll: TArray<TAtlasAssistantsLogEntry>;
+    /// <summary>Filter geändert: an OnFilter melden.</summary>
     procedure Filtered;
   protected
     procedure Change; override;
@@ -52,7 +56,9 @@ type
     function Shown: TArray<TAtlasAssistantsLogEntry>;
     /// <summary>Auswahl füllen; braucht ein Fenster.</summary>
     procedure Fill;
+    /// <summary>Alle Einträge vor dem Filter.</summary>
     property All: TArray<TAtlasAssistantsLogEntry> read GetAll;
+    /// <summary>Filter geändert.</summary>
     property OnFilter: TProc read FOnFilter write FOnFilter;
   end;
 
@@ -78,18 +84,30 @@ type
     FCounts: TAtlasAssistantsLogCounts;
     FSince: TDateTime;
     FEvents: TEvents;
+    /// <summary>Kopfzeile, Knopfzeile und Hinweis anlegen.</summary>
     procedure CreateBar;
+    /// <summary>Virtuelle Liste mit ihren Spalten anlegen.</summary>
     procedure CreateList;
+    /// <summary>Knopf mit ACaption in AParent anlegen, Breite nach dem Text.</summary>
     function AddButton(AParent: TWinControl; const ACaption: string; AButton: TAtlasLogButton): TButton;
+    /// <summary>Knopf AButton.</summary>
     function GetButton(AButton: TAtlasLogButton): TButton;
+    /// <summary>Zellen der Zeile Item aus dem Eintrag füllen.</summary>
     procedure ListData(Sender: TObject; Item: TListItem);
+    /// <summary>Zelle der Liste in den Farben des Stils zeichnen.</summary>
     procedure ListCustomDrawSubItem(Sender: TCustomListView; Item: TListItem; SubItem: Integer;
       State: TCustomDrawState; var DefaultDraw: Boolean);
+    /// <summary>Doppelklick: Eintrag öffnen.</summary>
     procedure ListDblClick(Sender: TObject);
+    /// <summary>Eingabetaste: Eintrag öffnen.</summary>
     procedure ListKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Auswahl in der Liste geändert.</summary>
     procedure ListSelect(Sender: TObject; Item: TListItem; Selected: Boolean);
+    /// <summary>Knopf über der Liste gedrückt: passende Aktion auslösen.</summary>
     procedure ButtonClick(Sender: TObject);
+    /// <summary>AProc mit dem gewählten Eintrag aufrufen; ohne Auswahl nichts.</summary>
     procedure Run(const AProc: TAtlasLogEntryProc);
+    /// <summary>Knöpfe und Hinweis nach dem gewählten Eintrag nachführen.</summary>
     procedure SelectionChanged;
   protected
     procedure CreateWnd; override;
@@ -104,18 +122,29 @@ type
     procedure Refill;
     /// <summary>„Zurücknehmen“ freigeben bzw. mit Grund sperren.</summary>
     procedure SetRevertState(ABlock: TAtlasLogRevertBlock);
+    /// <summary>Gewählter Eintrag; False ohne Auswahl.</summary>
     function TrySelected(out AEntry: TAtlasAssistantsLogEntry): Boolean;
+    /// <summary>Liste der Einträge.</summary>
     property List: TListView read FList;
+    /// <summary>Kopfzeile.</summary>
     property Header: TLabel read FHeader;
+    /// <summary>Hinweis unter den Knöpfen.</summary>
     property Note: TLabel read FNote;
+    /// <summary>Knopf AButton.</summary>
     property Buttons[AButton: TAtlasLogButton]: TButton read GetButton;
     /// <summary>Filter je Assistent (#2616).</summary>
     property AssistantBox: TAtlasLogAssistantBox read FAssistantBox;
+    /// <summary>Eintrag öffnen (Doppelklick, Eingabetaste).</summary>
     property OnOpen: TAtlasLogEntryProc read FEvents.Open write FEvents.Open;
+    /// <summary>Unterschied des Eintrags zeigen.</summary>
     property OnDiff: TAtlasLogEntryProc read FEvents.Diff write FEvents.Diff;
+    /// <summary>Eintrag zurücknehmen.</summary>
     property OnRevert: TAtlasLogEntryProc read FEvents.Revert write FEvents.Revert;
+    /// <summary>Eintrag gewählt.</summary>
     property OnSelect: TAtlasLogEntryProc read FEvents.Select write FEvents.Select;
+    /// <summary>Unterschied der ganzen Sitzung zeigen.</summary>
     property OnSession: TProc read FEvents.Session write FEvents.Session;
+    /// <summary>Protokoll leeren.</summary>
     property OnClear: TProc read FEvents.Clear write FEvents.Clear;
   end;
 

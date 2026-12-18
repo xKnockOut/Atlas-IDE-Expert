@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.Core.Modules.Watch;
-
-// Bereitgestellte Objekte eines Interfaces beobachten (#1455, Regel 2 und 3):
-// Ein Verbraucher in Base (Rinne, Übersichtsleiste, Statusfeld …) hält die
-// Objekte aller Module zu einer IID, ohne bei jedem Zeichnen die Registry zu
-// fragen. Die Liste folgt jeder Bereitstellung und jedem Zurückziehen sofort
-// (die Registry meldet synchron beim Abmelden), danach ruft sie OnChanged,
-// nur wenn sich die Liste wirklich geändert hat. Nach Destroy oder ohne
-// Registry ist die Liste leer. Nur im Hauptthread verwenden; die Registry
-// meldet im Thread der Änderung.
-// TAtlasRegistryWatch hört über eine Methodenreferenz auf die Registry: Wer nur auf Änderungen reagieren will,
-// braucht so keine eigene Klasse, die IAtlasRegistryListener implementiert.
+﻿/// <summary>Bereitgestellte Objekte eines Interfaces beobachten, ohne bei jedem Zeichnen die Registry zu
+/// fragen.</summary>
+/// <remarks>
+/// Bereitgestellte Objekte eines Interfaces beobachten (#1455, Regel 2 und 3):
+/// Ein Verbraucher in Base (Rinne, Übersichtsleiste, Statusfeld …) hält die
+/// Objekte aller Module zu einer IID, ohne bei jedem Zeichnen die Registry zu
+/// fragen. Die Liste folgt jeder Bereitstellung und jedem Zurückziehen sofort
+/// (die Registry meldet synchron beim Abmelden), danach ruft sie OnChanged,
+/// nur wenn sich die Liste wirklich geändert hat. Nach Destroy oder ohne
+/// Registry ist die Liste leer. Nur im Hauptthread verwenden; die Registry
+/// meldet im Thread der Änderung.
+/// TAtlasRegistryWatch hört über eine Methodenreferenz auf die Registry: Wer nur auf Änderungen reagieren will,
+/// braucht so keine eigene Klasse, die IAtlasRegistryListener implementiert.</remarks>
+unit Atlas.IDE.Base.Core.Modules.Watch;
 
 interface
 
@@ -30,6 +32,7 @@ type
     protected
       procedure DoRevoke; override;
     public
+      /// <inheritdoc/>
       procedure RegistryChanged(const AChange: TAtlasRegistryChange);
     end;
   public
@@ -49,6 +52,7 @@ type
     private
       FOwner: TAtlasProvidedWatch;
     public
+      /// <inheritdoc/>
       procedure RegistryChanged(const AChange: TAtlasRegistryChange);
     end;
   private
@@ -59,6 +63,7 @@ type
     FListener: TListener;
     FListenerRef: IAtlasRegistryListener;
     FSubscription: IAtlasRegistration;
+    /// <summary>Liest die Objekte zur IID neu; meldet nur eine echte Änderung.</summary>
     procedure Refresh;
   public
     /// <summary>ARegistry darf nil sein (dann bleibt die Liste leer).</summary>

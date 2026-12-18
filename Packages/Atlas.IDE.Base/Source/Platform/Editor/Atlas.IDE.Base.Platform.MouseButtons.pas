@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Base.Platform.MouseButtons;
-
-// Zurück- und Vor-Taste der Maus (#1889) im Code-Editor, im Formular-Designer
-// und in den übrigen Fenstern der IDE:
-// - Ein TApplicationEvents liest die Nachrichtenschleife der IDE; nur
-//   Nachrichten an Fenster des eigenen Prozesses kommen dort an.
-// - Zuerst die Atlas-Fenster mit eigenem Verlauf (TAtlasMouseHistory, etwa die
-//   Issue-Vorschau), sonst der Navigationsverlauf (#504) wie Alt+←/Alt+→.
-// - Verbraucht wird die Nachricht nur, wenn Atlas sie übernommen hat; am
-//   Anfang bzw. Ende des Verlaufs geht sie unverändert weiter (kein Ton).
-// - Mit navigation.mouseButtons oder navHistory.enabled aus: keine Wirkung.
-// Nur im Hauptthread.
+﻿/// <summary>Zurück- und Vor-Taste der Maus in Code-Editor, Formular-Designer und den übrigen Fenstern der
+/// IDE.</summary>
+/// <remarks>
+/// Zurück- und Vor-Taste der Maus (#1889) im Code-Editor, im Formular-Designer
+/// und in den übrigen Fenstern der IDE:
+/// - Ein TApplicationEvents liest die Nachrichtenschleife der IDE; nur
+///   Nachrichten an Fenster des eigenen Prozesses kommen dort an.
+/// - Zuerst die Atlas-Fenster mit eigenem Verlauf (TAtlasMouseHistory, etwa die
+///   Issue-Vorschau), sonst der Navigationsverlauf (#504) wie Alt+←/Alt+→.
+/// - Verbraucht wird die Nachricht nur, wenn Atlas sie übernommen hat; am
+///   Anfang bzw. Ende des Verlaufs geht sie unverändert weiter (kein Ton).
+/// - Mit navigation.mouseButtons oder navHistory.enabled aus: keine Wirkung.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.MouseButtons;
 
 interface
 
@@ -23,7 +25,9 @@ type
     FEvents: TObject;
     FRoute: TAtlasMouseRoute;
   public
+    /// <summary>Liest die Maustasten in der Nachrichtenschleife der IDE und leitet sie über ARoute weiter.</summary>
     class procedure Install(const ARoute: TAtlasMouseRoute); static;
+    /// <summary>Hört auf, die Maustasten zu lesen.</summary>
     class procedure Uninstall; static;
   end;
 

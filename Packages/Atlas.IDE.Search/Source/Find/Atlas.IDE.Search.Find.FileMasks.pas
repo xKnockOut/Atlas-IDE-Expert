@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Search.Find.FileMasks;
-
-// Dateimasken der Suche über Dateien (#2287), ohne VCL und Open Tools API:
-// - Parse: Maskenliste, durch ";" getrennt, Leerraum um die Masken zählt nicht.
-//   "!" vor einer Maske schließt aus; "*" und "?" sind Platzhalter. Ungültig:
-//   leere Maske nach "!", die Zeichen < > " | und Masken, die MatchesMask ablehnt
-//   (z. B. "[a"). Der Kern liefert nur einen Fehlercode und die betroffene Maske;
-//   die Texte setzt die Oberfläche.
-// - Accepts: Maske mit "\" oder "/" gilt für den Pfad relativ zum Basisordner
-//   ("/" wird zu "\"), jede andere nur für den Dateinamen. Groß-/Kleinschreibung
-//   ist egal. Ohne Einschlussmaske gilt jede Datei als eingeschlossen (der Aufrufer
-//   behält dann seine Endungsliste); Ausschlüsse wirken zuletzt.
-// - Liegt die Datei außerhalb des Basisordners (Laufwerk "X:" oder "\\" am
-//   Anfang), trifft keine Pfadmaske.
-// Plattformunabhängig: Pfade werden hier selbst zerlegt, nicht mit ExtractFileName.
-// Masken nie mit TPath.Combine/TPath.IsPathRooted prüfen (lehnen * und ? ab).
+﻿/// <summary>Dateimasken der Suche über Dateien: Einschluss und Ausschluss nach Name oder relativem Pfad.</summary>
+/// <remarks>
+/// Dateimasken der Suche über Dateien (#2287), ohne VCL und Open Tools API:
+/// - Parse: Maskenliste, durch ";" getrennt, Leerraum um die Masken zählt nicht.
+///   "!" vor einer Maske schließt aus; "*" und "?" sind Platzhalter. Ungültig:
+///   leere Maske nach "!", die Zeichen &lt; &gt; " | und Masken, die MatchesMask ablehnt
+///   (z. B. "[a"). Der Kern liefert nur einen Fehlercode und die betroffene Maske;
+///   die Texte setzt die Oberfläche.
+/// - Accepts: Maske mit "\" oder "/" gilt für den Pfad relativ zum Basisordner
+///   ("/" wird zu "\"), jede andere nur für den Dateinamen. Groß-/Kleinschreibung
+///   ist egal. Ohne Einschlussmaske gilt jede Datei als eingeschlossen (der Aufrufer
+///   behält dann seine Endungsliste); Ausschlüsse wirken zuletzt.
+/// - Liegt die Datei außerhalb des Basisordners (Laufwerk "X:" oder "\\" am
+///   Anfang), trifft keine Pfadmaske.
+/// Plattformunabhängig: Pfade werden hier selbst zerlegt, nicht mit ExtractFileName.
+/// Masken nie mit TPath.Combine/TPath.IsPathRooted prüfen (lehnen * und ? ab).</remarks>
+unit Atlas.IDE.Search.Find.FileMasks;
 
 interface
 

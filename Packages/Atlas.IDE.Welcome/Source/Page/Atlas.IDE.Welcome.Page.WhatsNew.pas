@@ -1,28 +1,29 @@
-﻿unit Atlas.IDE.Welcome.Page.WhatsNew;
-
-// Karte „Neu in Atlas“ der Willkommensseite (#756), Teil ohne VCL und Open
-// Tools API. Quelle ist whatsnew.json aus dem Installationsordner (erzeugt im
-// Release aus den markierten Einträgen von CHANGELOG.md, Tools/
-// Update-WhatsNew.ps1); kein Netzabruf:
-//   {"versions": [{"version": "1.1.0", "items": [{"title": "…", "text": "…",
-//     "setting": "WelcomePageSearch", "key": "WelcomePageSearchKey",
-//     "command": "Atlas.WelcomeStart", "sample": "Beispiele\\Suche.pas",
-//     "line": 12}]}]}
-// setting: Name der Plugin-Einstellung (wie in der Registry), die der Schalter
-// der Zeile setzt; key: Einstellung mit dem Tastenkürzel (TShortCut), damit
-// die Karte die tatsächliche Belegung zeigt; command: Atlas-Befehl der
-// Palette für „Ausprobieren“, sonst sample (relativ zum Installationsordner)
-// mit Zeile ab 1. Alles außer title ist freiwillig. titleEn und textEn
-// (#1458) sind Titel und Text auf Englisch; mit englischer IDE zeigt die Karte
-// sie, ohne sie den deutschen Text.
-// Welche Versionen die Karte zeigt, regelt welcomePage.whatsNew: off nie,
-// afterUpdate einmalig nach einem Versionswechsel (alle übersprungenen
-// Versionen, nach Version gruppiert), always immer (dann ohne Ungelesenes die
-// Neuerungen der aktuellen Version). "experimental": true kennzeichnet eine
-// experimentelle Funktion (#834); die Karte zeigt solche Einträge nach den
-// übrigen unter einer eigenen Überschrift. Die zuletzt gesehene Version steht in
-// der Registry des Plugins; bei der ersten Installation gibt es nichts
-// Ungelesenes.
+﻿/// <summary>Karte „Neu in Atlas“: Einträge aus whatsnew.json, Modus und Schalter.</summary>
+/// <remarks>
+/// Karte „Neu in Atlas“ der Willkommensseite (#756), Teil ohne VCL und Open
+/// Tools API. Quelle ist whatsnew.json aus dem Installationsordner (erzeugt im
+/// Release aus den markierten Einträgen von CHANGELOG.md, Tools/
+/// Update-WhatsNew.ps1); kein Netzabruf:
+///   {"versions": [{"version": "1.1.0", "items": [{"title": "…", "text": "…",
+///     "setting": "WelcomePageSearch", "key": "WelcomePageSearchKey",
+///     "command": "Atlas.WelcomeStart", "sample": "Beispiele\\Suche.pas",
+///     "line": 12}]}]}
+/// setting: Name der Plugin-Einstellung (wie in der Registry), die der Schalter
+/// der Zeile setzt; key: Einstellung mit dem Tastenkürzel (TShortCut), damit
+/// die Karte die tatsächliche Belegung zeigt; command: Atlas-Befehl der
+/// Palette für „Ausprobieren“, sonst sample (relativ zum Installationsordner)
+/// mit Zeile ab 1. Alles außer title ist freiwillig. titleEn und textEn
+/// (#1458) sind Titel und Text auf Englisch; mit englischer IDE zeigt die Karte
+/// sie, ohne sie den deutschen Text.
+/// Welche Versionen die Karte zeigt, regelt welcomePage.whatsNew: off nie,
+/// afterUpdate einmalig nach einem Versionswechsel (alle übersprungenen
+/// Versionen, nach Version gruppiert), always immer (dann ohne Ungelesenes die
+/// Neuerungen der aktuellen Version). "experimental": true kennzeichnet eine
+/// experimentelle Funktion (#834); die Karte zeigt solche Einträge nach den
+/// übrigen unter einer eigenen Überschrift. Die zuletzt gesehene Version steht in
+/// der Registry des Plugins; bei der ersten Installation gibt es nichts
+/// Ungelesenes.</remarks>
+unit Atlas.IDE.Welcome.Page.WhatsNew;
 
 interface
 
@@ -80,6 +81,7 @@ type
     class function Ordered(const AItems: TArray<TAtlasWhatsNewItem>): TArray<TAtlasWhatsNewItem>; static;
     /// <summary>Einstellung welcomePage.whatsNew; Unbekanntes gilt als afterUpdate.</summary>
     class function ModeOf(const AValue: string): TAtlasWhatsNewMode; static;
+    /// <summary>Name des Modus AMode in der Einstellung.</summary>
     class function ModeName(AMode: TAtlasWhatsNewMode): string; static;
     /// <summary>Was die Karte ohne Zutun des Benutzers zeigt. ASeen = '' (erste Installation) zählt nicht als
     /// Update.</summary>

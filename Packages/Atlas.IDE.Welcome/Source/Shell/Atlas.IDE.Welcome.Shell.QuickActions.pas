@@ -1,47 +1,48 @@
-﻿unit Atlas.IDE.Welcome.Shell.QuickActions;
-
-// Schnellaktionen je Projekt auf der Willkommensseite in der IDE (#764):
-// Quelle der Knopfleiste (IAtlasQuickActionsSource) in den Bereichen
-// „Projekte“ (#592) und „Weiterarbeiten“ (#755).
-// - „Öffnen und bauen“: öffnet das Projekt bzw. die Projektgruppe wie die
-//   IDE (eine neue Gruppe fragt nach dem Speichern der offenen) und baut über
-//   den Läufer der Builds auf Auftrag (#261, Auftraggeber "welcome", Haken
-//   OnBuild) mit der gewählten bzw. zuletzt benutzten Konfiguration und
-//   Plattform; eine Gruppe baut ihre Projekte nacheinander. Der
-//   Release-Wächter (#533) gilt: sein Abbruch endet als „nicht gebaut“ mit
-//   Grund. Das Ergebnis zeigt die Marke „Build 0/0/0“ des Bereichs (der
-//   Build zählt als Build des Benutzers).
-// - „Tests“: öffnet das Projekt, nimmt das Testprojekt (Kern:
-//   TestProjectFor; bei mehreren fragt die Leiste) bei Bedarf in die Gruppe
-//   auf und startet den Lauf über den Haken OnTests (#69, immer mit Build
-//   vorab). Das Ergebnis kommt über TestsFinished (Composition, derselbe Weg
-//   wie zur Karte Testergebnisse #763); endet der Lauf ohne Ergebnis, steht
-//   „Tests nicht gelaufen“ mit Verweis auf die Meldungsansicht.
-// - „Startprofil ▾“: Profile über OnProfiles, Start über OnRun (#575) für das
-//   Projekt bzw. das aktive Projekt der Gruppe.
-// - „Pull“ bzw. „Aktualisieren“ (SVN): im Hintergrund über TAtlasIdeVcs.Run
-//   mit Zeitlimit, nur vorwärts, vorher frisch auf lokale Änderungen geprüft;
-//   danach fragt „Projekte“ Branch und Änderungen neu ab. Unter SVN nach
-//   vcs.externals.update (#1292): mit Externals, ohne (--ignore-externals)
-//   oder mit Auswahl am Knopf (AskExternals). Den Index der geholten Ordner
-//   frischt die Dateiüberwachung (#395) auf, sie umfasst die Projektordner.
-// - „Aufgaben ▾“ (#900): Namen über OnTaskNames, Start über OnRunTask (der
-//   Aufgabenläufer des Moduls Build, im Hintergrund); das Ende meldet
-//   TaskFinished (IAtlasTaskListener) mit dem Ergebnis („Delphi-12-Prüfung: 2 Fehler 14:03“). Ohne tasks.enabled bzw.
-//   ohne Aufgaben im Projekt gibt es den Knopf nicht, außer bei Vorschlägen: Hat das Projekt keine Aufgabe, die Suche
-//   in seinem Ordner (Skripte, CI-Schritte) aber Kandidaten, zeigt er „Projektaufgaben einrichten …“ (#2298,
-//   OnTaskSetupOffered, OnSetupTasks; taskRunner.suggestSetup).
-// - „Ordner“: Explorer wie im Kontextmenü von „Projekte“. „Konsole“:
-//   welcomePage.quickActions.console im Projektordner, ohne Windows-Terminal
-//   cmd.exe.
-// - Stand je Projekt in dieser Sitzung (läuft seit, Ergebnis, Grund);
-//   Meldungen mit Pfaden nur in die Meldungsansicht (AMessage).
-// - Strg+B und Strg+T (einstellbar) nimmt die Quelle vor den Tasten der IDE
-//   ab, solange die unsichtbare Tastatur-Steuerung einer Leiste den Fokus hat
-//   (Atlas.IDE.Welcome.Page.Hosting.QuickActionKeys).
-// - Nutzung: Ein Klick zählt als Aufruf per Maus (Tastenkürzel-Tipps #600,
-//   Atlas.WelcomeQuickBuild bzw. Atlas.WelcomeQuickTests); die Taste zählt
-//   die Beobachtung der Tastatur selbst.
+﻿/// <summary>Schnellaktionen je Projekt in der IDE: Quelle der Knopfleiste und Anbindung an andere Module.</summary>
+/// <remarks>
+/// Schnellaktionen je Projekt auf der Willkommensseite in der IDE (#764):
+/// Quelle der Knopfleiste (IAtlasQuickActionsSource) in den Bereichen
+/// „Projekte“ (#592) und „Weiterarbeiten“ (#755).
+/// - „Öffnen und bauen“: öffnet das Projekt bzw. die Projektgruppe wie die
+///   IDE (eine neue Gruppe fragt nach dem Speichern der offenen) und baut über
+///   den Läufer der Builds auf Auftrag (#261, Auftraggeber "welcome", Haken
+///   OnBuild) mit der gewählten bzw. zuletzt benutzten Konfiguration und
+///   Plattform; eine Gruppe baut ihre Projekte nacheinander. Der
+///   Release-Wächter (#533) gilt: sein Abbruch endet als „nicht gebaut“ mit
+///   Grund. Das Ergebnis zeigt die Marke „Build 0/0/0“ des Bereichs (der
+///   Build zählt als Build des Benutzers).
+/// - „Tests“: öffnet das Projekt, nimmt das Testprojekt (Kern:
+///   TestProjectFor; bei mehreren fragt die Leiste) bei Bedarf in die Gruppe
+///   auf und startet den Lauf über den Haken OnTests (#69, immer mit Build
+///   vorab). Das Ergebnis kommt über TestsFinished (Composition, derselbe Weg
+///   wie zur Karte Testergebnisse #763); endet der Lauf ohne Ergebnis, steht
+///   „Tests nicht gelaufen“ mit Verweis auf die Meldungsansicht.
+/// - „Startprofil ▾“: Profile über OnProfiles, Start über OnRun (#575) für das
+///   Projekt bzw. das aktive Projekt der Gruppe.
+/// - „Pull“ bzw. „Aktualisieren“ (SVN): im Hintergrund über TAtlasIdeVcs.Run
+///   mit Zeitlimit, nur vorwärts, vorher frisch auf lokale Änderungen geprüft;
+///   danach fragt „Projekte“ Branch und Änderungen neu ab. Unter SVN nach
+///   vcs.externals.update (#1292): mit Externals, ohne (--ignore-externals)
+///   oder mit Auswahl am Knopf (AskExternals). Den Index der geholten Ordner
+///   frischt die Dateiüberwachung (#395) auf, sie umfasst die Projektordner.
+/// - „Aufgaben ▾“ (#900): Namen über OnTaskNames, Start über OnRunTask (der
+///   Aufgabenläufer des Moduls Build, im Hintergrund); das Ende meldet
+///   TaskFinished (IAtlasTaskListener) mit dem Ergebnis („Delphi-12-Prüfung: 2 Fehler 14:03“). Ohne tasks.enabled bzw.
+///   ohne Aufgaben im Projekt gibt es den Knopf nicht, außer bei Vorschlägen: Hat das Projekt keine Aufgabe, die Suche
+///   in seinem Ordner (Skripte, CI-Schritte) aber Kandidaten, zeigt er „Projektaufgaben einrichten …“ (#2298,
+///   OnTaskSetupOffered, OnSetupTasks; taskRunner.suggestSetup).
+/// - „Ordner“: Explorer wie im Kontextmenü von „Projekte“. „Konsole“:
+///   welcomePage.quickActions.console im Projektordner, ohne Windows-Terminal
+///   cmd.exe.
+/// - Stand je Projekt in dieser Sitzung (läuft seit, Ergebnis, Grund);
+///   Meldungen mit Pfaden nur in die Meldungsansicht (AMessage).
+/// - Strg+B und Strg+T (einstellbar) nimmt die Quelle vor den Tasten der IDE
+///   ab, solange die unsichtbare Tastatur-Steuerung einer Leiste den Fokus hat
+///   (Atlas.IDE.Welcome.Page.Hosting.QuickActionKeys).
+/// - Nutzung: Ein Klick zählt als Aufruf per Maus (Tastenkürzel-Tipps #600,
+///   Atlas.WelcomeQuickBuild bzw. Atlas.WelcomeQuickTests); die Taste zählt
+///   die Beobachtung der Tastatur selbst.</remarks>
+unit Atlas.IDE.Welcome.Shell.QuickActions;
 
 interface
 
@@ -93,16 +94,24 @@ type
     /// <summary>Stand je Projekt, laufende Testläufe und Projektaufgaben dieser Sitzung.</summary>
     FRuns: TAtlasQuickActionRuns;
     FInput: TInput;
+    /// <summary>Lässt „Projekte“ und „Weiterarbeiten“ neu zeichnen, solange nicht angehalten.</summary>
     procedure Changed;
+    /// <summary>Merkt den Start der Aktion AAction für AProject und zeichnet neu.</summary>
     procedure StartAction(const AProject: string; AAction: TAtlasQuickAction);
+    /// <summary>Merkt Ende und Ergebnis der Aktion AAction für AProject und zeichnet neu.</summary>
     procedure Finish(const AProject: string; AAction: TAtlasQuickAction; APhase: TAtlasQuickActionPhase;
       const ADetail: string);
+    /// <summary>Baut die Projekte AProjects ab AIndex nacheinander mit Konfiguration und Plattform.</summary>
     procedure BuildNext(const ARow: string; const AProjects: TArray<string>; AIndex: Integer;
       const AConfiguration, APlatform: string);
+    /// <inheritdoc/>
     procedure Pull(const AProject: string); overload;
+    /// <summary>Zeitgeber: laufende Testläufe beobachten; ohne offene anhalten.</summary>
     procedure WatchTick(Sender: TObject);
+    /// <summary>Gilt die Taste AShortCut als Bauen- oder Test-Taste? Merkt dann den Zeitpunkt.</summary>
     function KeyAccepted(AShortCut: Integer): Boolean;
   public
+    /// <summary>Dienste anderer Module für die Aktionen.</summary>
     property Hooks: TAtlasQuickActionHooks read FHooks write FHooks;
     /// <summary>AProjects: Quelle von „Projekte“ (Branch und Änderungen, Ordner, Neu-Abfrage nach Pull);
     /// AMessage: Zeile in die Meldungsansicht.</summary>
@@ -121,24 +130,43 @@ type
     /// Ergebnis in deren Zeile. Hauptthread.</summary>
     procedure TaskFinished(const AProject: string; const AResult: TAtlasTaskResult);
     { IAtlasQuickActionsSource }
+    /// <inheritdoc/>
     function Enabled: Boolean;
+    /// <inheritdoc/>
     function Buttons(const AProject: string): TAtlasQuickActionButtons;
+    /// <inheritdoc/>
     function State(const AProject: string): TAtlasQuickActionState;
+    /// <inheritdoc/>
     function NowMs: UInt64;
+    /// <inheritdoc/>
     procedure Execute(const AProject: string; AAction: TAtlasQuickAction);
+    /// <inheritdoc/>
     function Targets(const AProject: string; out AConfiguration, APlatform: string): TAtlasProjectTargets;
+    /// <inheritdoc/>
     procedure Build(const AProject, AConfiguration, APlatform: string);
+    /// <inheritdoc/>
     function TestProjects(const AProject: string): TArray<string>;
+    /// <inheritdoc/>
     procedure RunTests(const AProject, ATestProject: string);
+    /// <inheritdoc/>
     function Profiles(const AProject: string; out AActive: string): TArray<string>;
+    /// <inheritdoc/>
     procedure Run(const AProject, AProfile: string);
+    /// <inheritdoc/>
     function TaskNames(const AProject: string): TArray<string>;
+    /// <inheritdoc/>
     procedure RunTask(const AProject, AName: string);
+    /// <inheritdoc/>
     function TaskSetupOffered(const AProject: string): Boolean;
+    /// <inheritdoc/>
     procedure SetupTasks(const AProject: string);
+    /// <inheritdoc/>
     procedure Pull(const AProject: string; AIgnoreExternals: Boolean); overload;
+    /// <inheritdoc/>
     function BuildKey: Integer;
+    /// <inheritdoc/>
     function TestKey: Integer;
+    /// <inheritdoc/>
     function ConsoleProgram: string;
   end;
 

@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Signature.Format;
-
-// Platzhalter im Parameter-Hint (#451), ohne Fenster: was die Hint-Zeile zum Eintrag am Cursor sagt und welche
-// Stellen im Editor welche Farbe bekommen. Die Daten liefert der Server (TAtlasSignatureFormat).
-// - Zeile: Problem zuerst (ungültiger Platzhalter, überzähliges Argument, Typkonflikt mit einem Literal), dann
-//   der Platzhalter des Eintrags am Cursor („Platzhalter 2 von 2 erwartet ganzzahlig“), bei "*" Breite bzw.
-//   Genauigkeit, ohne Platzhalter „kommt nicht vor“.
-// - Farben: Platzhalter i und sein Argument bekommen Farbe i mod SlotCount; ein Argument, das nur Breite oder
-//   Genauigkeit liefert, die Farbe seines Platzhalters. Nur einzeilige Stellen; leere Einträge nicht.
+﻿/// <summary>Platzhalter im Parameter-Hint ohne Fenster: Zeile zum Eintrag am Cursor und Farben im Editor.</summary>
+/// <remarks>
+/// Platzhalter im Parameter-Hint (#451), ohne Fenster: was die Hint-Zeile zum Eintrag am Cursor sagt und welche
+/// Stellen im Editor welche Farbe bekommen. Die Daten liefert der Server (TAtlasSignatureFormat).
+/// - Zeile: Problem zuerst (ungültiger Platzhalter, überzähliges Argument, Typkonflikt mit einem Literal), dann
+///   der Platzhalter des Eintrags am Cursor („Platzhalter 2 von 2 erwartet ganzzahlig“), bei "*" Breite bzw.
+///   Genauigkeit, ohne Platzhalter „kommt nicht vor“.
+/// - Farben: Platzhalter i und sein Argument bekommen Farbe i mod SlotCount; ein Argument, das nur Breite oder
+///   Genauigkeit liefert, die Farbe seines Platzhalters. Nur einzeilige Stellen; leere Einträge nicht.</remarks>
+unit Atlas.IDE.Editor.Signature.Format;
 
 interface
 

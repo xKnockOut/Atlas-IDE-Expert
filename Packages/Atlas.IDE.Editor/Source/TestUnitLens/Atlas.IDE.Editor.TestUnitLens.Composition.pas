@@ -1,7 +1,8 @@
-﻿unit Atlas.IDE.Editor.TestUnitLens.Composition;
-
-// Setzt das Feature Code Lens zur Testunit (#189) zusammen: legt die Lens an, die die Editor-Features einer
-// Sitzung besitzen und freigeben.
+﻿/// <summary>Setzt das Feature Code Lens zur Testunit zusammen.</summary>
+/// <remarks>
+/// Setzt das Feature Code Lens zur Testunit (#189) zusammen: legt die Lens an, die die Editor-Features einer
+/// Sitzung besitzen und freigeben.</remarks>
+unit Atlas.IDE.Editor.TestUnitLens.Composition;
 
 interface
 

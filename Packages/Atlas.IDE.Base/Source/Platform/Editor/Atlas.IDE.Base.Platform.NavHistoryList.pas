@@ -1,19 +1,21 @@
-﻿unit Atlas.IDE.Base.Platform.NavHistoryList;
-
-// Navigationsverlauf über Dateien hinweg (#504), Teil ohne VCL und Open Tools
-// API:
-//   - Sprung: andere Datei oder mehr als JumpLines Zeilen (wie VS Code). Die
-//     Ausgangsstelle kommt auf den Zurück-Stapel, der Vor-Stapel leert sich.
-//   - Zurück/Vor wie im Browser: die aktuelle Stelle wandert auf den anderen
-//     Stapel.
-//   - Bearbeitungsstellen: eigener Verlauf; eine Änderung höchstens
-//     EditMergeLines Zeilen neben der letzten in derselben Datei ersetzt diese.
-//     „Letzte Bearbeitungsstelle“ geht bei jedem Aufruf eine weiter zurück,
-//     eine neue Änderung beginnt wieder vorn.
-//   - Zeilen einfügen oder löschen verschiebt alle Einträge der Datei unterhalb
-//     der Stelle; Einträge in gelöschten Zeilen rücken an die Stelle.
-//   - Höchstens MaxEntries Einträge je Verlauf, nur für die laufende Sitzung.
-// Zeilen und Spalten 1-basiert wie im Editor.
+﻿/// <summary>Navigationsverlauf über Dateien hinweg ohne VCL und Open Tools API: Stapel für Zurück, Vor und
+/// Bearbeitungen.</summary>
+/// <remarks>
+/// Navigationsverlauf über Dateien hinweg (#504), Teil ohne VCL und Open Tools
+/// API:
+///   - Sprung: andere Datei oder mehr als JumpLines Zeilen (wie VS Code). Die
+///     Ausgangsstelle kommt auf den Zurück-Stapel, der Vor-Stapel leert sich.
+///   - Zurück/Vor wie im Browser: die aktuelle Stelle wandert auf den anderen
+///     Stapel.
+///   - Bearbeitungsstellen: eigener Verlauf; eine Änderung höchstens
+///     EditMergeLines Zeilen neben der letzten in derselben Datei ersetzt diese.
+///     „Letzte Bearbeitungsstelle“ geht bei jedem Aufruf eine weiter zurück,
+///     eine neue Änderung beginnt wieder vorn.
+///   - Zeilen einfügen oder löschen verschiebt alle Einträge der Datei unterhalb
+///     der Stelle; Einträge in gelöschten Zeilen rücken an die Stelle.
+///   - Höchstens MaxEntries Einträge je Verlauf, nur für die laufende Sitzung.
+/// Zeilen und Spalten 1-basiert wie im Editor.</remarks>
+unit Atlas.IDE.Base.Platform.NavHistoryList;
 
 interface
 
@@ -29,7 +31,9 @@ type
     /// <summary>Text der Zeile (gekürzt) beim Merken.</summary>
     Excerpt: string;
     Time: TDateTime;
+    /// <summary>Stelle in AFileName an ALine, AColumn.</summary>
     class function Create(const AFileName: string; ALine, AColumn: Integer): TAtlasNavPlace; static;
+    /// <summary>True, wenn AOther in derselben Datei und Zeile liegt.</summary>
     function SameLine(const AOther: TAtlasNavPlace): Boolean;
   end;
 
@@ -56,10 +60,13 @@ type
     FEdits: TList<TAtlasNavPlace>;
     /// <summary>Wie weit „Letzte Bearbeitungsstelle“ zurückgegangen ist; -1 = noch nicht.</summary>
     FEditCursor: Integer;
+    /// <summary>Legt APlace auf AList; liegt oben schon dieselbe Zeile, ersetzt APlace sie.</summary>
     class procedure Push(AList: TList<TAtlasNavPlace>; const APlace: TAtlasNavPlace); static;
+    /// <summary>Verschiebt die Stellen in AFileName hinter AAnchor um ADelta Zeilen.</summary>
     class procedure ShiftList(AList: TList<TAtlasNavPlace>; const AFileName: string; AAnchor, ADelta: Integer);
       static;
   public
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Ist der Weg von AFrom nach ATo ein Sprung?</summary>
@@ -88,9 +95,13 @@ type
     /// Bearbeitungsstellen zählen als neuer Sprung.</summary>
     function Jump(const AEntry: TAtlasNavListEntry; const ACurrent: TAtlasNavPlace;
       out ATarget: TAtlasNavPlace): Boolean;
+    /// <summary>Zahl der Stellen für Zurück.</summary>
     function BackCount: Integer;
+    /// <summary>Zahl der Stellen für Vor.</summary>
     function ForwardCount: Integer;
+    /// <summary>Zahl der gemerkten Bearbeitungsstellen.</summary>
     function EditCount: Integer;
+    /// <summary>Leert alle Stapel.</summary>
     procedure Clear;
   end;
 

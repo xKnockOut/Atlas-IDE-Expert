@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Contract;
-
-// Vertrag des Features „Units suchen“ (#777, #786): Einträge, Anfrage, Zeilen, Vorschau, Abschnitte und „Unit
-// verwenden“ als reine Daten; die Logik, die Fenster und Befehle (Hosting) brauchen, als IAtlasUnitSearchLogic, der
-// gemerkte Zustand des Fensters als IAtlasUnitSearchState. Zuletzt benutzte Units (#2288) kommen aus dem Verlauf von
-// „Schnell öffnen“ (IAtlasRecentFiles in Base). Die Umsetzung (Atlas.IDE.Search.UnitSearch.Logic) erzeugt
-// die Shell und reicht sie über TAtlasIdeUnitSearch.Install hinein.
+﻿/// <summary>Vertrag von „Units suchen“: Daten, Logik für Fenster und Befehle und gemerkter Zustand.</summary>
+/// <remarks>
+/// Vertrag des Features „Units suchen“ (#777, #786): Einträge, Anfrage, Zeilen, Vorschau, Abschnitte und „Unit
+/// verwenden“ als reine Daten; die Logik, die Fenster und Befehle (Hosting) brauchen, als IAtlasUnitSearchLogic, der
+/// gemerkte Zustand des Fensters als IAtlasUnitSearchState. Zuletzt benutzte Units (#2288) kommen aus dem Verlauf von
+/// „Schnell öffnen“ (IAtlasRecentFiles in Base). Die Umsetzung (Atlas.IDE.Search.UnitSearch.Logic) erzeugt
+/// die Shell und reicht sie über TAtlasIdeUnitSearch.Install hinein.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Contract;
 
 interface
 
@@ -193,54 +194,88 @@ type
   /// <summary>Gemerkter Zustand des Fensters (Lage, Vorschau, je Gruppe Filter und eingeklappte Gruppen).
   /// </summary>
   IAtlasUnitSearchState = interface
+    /// <summary>Linker Rand des Fensters.</summary>
     ['{0FDB124B-6B40-4CE4-B90C-00ADFFFFA847}']
     function GetLeft: Integer;
+    /// <summary>Setzt den linken Rand des Fensters.</summary>
     procedure SetLeft(AValue: Integer);
+    /// <summary>Oberer Rand des Fensters.</summary>
     function GetTop: Integer;
+    /// <summary>Setzt den oberen Rand des Fensters.</summary>
     procedure SetTop(AValue: Integer);
+    /// <summary>Breite des Fensters.</summary>
     function GetWidth: Integer;
+    /// <summary>Setzt die Breite des Fensters.</summary>
     procedure SetWidth(AValue: Integer);
+    /// <summary>Höhe des Fensters.</summary>
     function GetHeight: Integer;
+    /// <summary>Setzt die Höhe des Fensters.</summary>
     procedure SetHeight(AValue: Integer);
+    /// <summary>Breite der Vorschau.</summary>
     function GetPreviewWidth: Integer;
+    /// <summary>Setzt die Breite der Vorschau.</summary>
     procedure SetPreviewWidth(AValue: Integer);
+    /// <summary>Ist die Vorschau sichtbar?</summary>
     function GetPreviewVisible: Boolean;
+    /// <summary>Blendet die Vorschau ein oder aus.</summary>
     procedure SetPreviewVisible(AValue: Boolean);
+    /// <summary>Von Hand gewählter Zustand aller Abschnitte der Vorschau.</summary>
     function GetSections: TAtlasSectionChoices;
+    /// <summary>Von Hand gewählter Zustand des Abschnitts ASection.</summary>
     function GetSection(ASection: TAtlasPreviewSection): TAtlasSectionChoice;
+    /// <summary>Setzt den Zustand des Abschnitts ASection auf AChoice (nur für die Sitzung).</summary>
     procedure SetSection(ASection: TAtlasPreviewSection; AChoice: TAtlasSectionChoice);
     /// <summary>Eingeklappte Gruppen der Projektgruppe AGroupFile bei AGrouping.</summary>
     function Collapsed(const AGroupFile: string; AGrouping: TAtlasUnitGrouping): TArray<string>;
+    /// <summary>Merkt sich die eingeklappten Gruppen AKeys der Projektgruppe AGroupFile bei AGrouping.</summary>
     procedure SetCollapsed(const AGroupFile: string; AGrouping: TAtlasUnitGrouping; const AKeys: TArray<string>);
     /// <summary>Gemerkte Filter der Projektgruppe; False ohne.</summary>
     function Filters(const AGroupFile: string; out AOrigins: TAtlasUnitOrigins; out AKinds: TAtlasUnitKinds): Boolean;
+    /// <summary>Merkt sich Herkunft AOrigins und Art AKinds der Filter der Projektgruppe AGroupFile.</summary>
     procedure SetFilters(const AGroupFile: string; AOrigins: TAtlasUnitOrigins; AKinds: TAtlasUnitKinds);
     /// <summary>Zustand aus AFileName laden (fehlt die Datei, bleiben die Vorgaben).</summary>
     procedure Load(const AFileName: string);
     /// <summary>Zustand nach AFileName schreiben; False bei Fehler.</summary>
     function Save(const AFileName: string): Boolean;
+    /// <summary>Linker Rand des Fensters.</summary>
     property Left: Integer read GetLeft write SetLeft;
+    /// <summary>Oberer Rand des Fensters.</summary>
     property Top: Integer read GetTop write SetTop;
+    /// <summary>Breite des Fensters.</summary>
     property Width: Integer read GetWidth write SetWidth;
+    /// <summary>Höhe des Fensters.</summary>
     property Height: Integer read GetHeight write SetHeight;
+    /// <summary>Breite der Vorschau.</summary>
     property PreviewWidth: Integer read GetPreviewWidth write SetPreviewWidth;
+    /// <summary>Ist die Vorschau sichtbar?</summary>
     property PreviewVisible: Boolean read GetPreviewVisible write SetPreviewVisible;
+    /// <summary>Von Hand gewählter Zustand aller Abschnitte der Vorschau.</summary>
     property Sections: TAtlasSectionChoices read GetSections;
+    /// <summary>Von Hand gewählter Zustand je Abschnitt der Vorschau.</summary>
     property Section[ASection: TAtlasPreviewSection]: TAtlasSectionChoice read GetSection write SetSection;
   end;
 
   /// <summary>Logik von „Unit verwenden“ (TAtlasUseUnit) für Fenster und Befehle.</summary>
   IAtlasUseUnitLogic = interface
+    /// <summary>[uri] für atlas.useUnitInfo.</summary>
     ['{7834CA87-16D3-4E20-9E07-6D1EB6B04FF4}']
     function UseUnitArguments(const AUri: string): string;
+    /// <summary>Liest die Antwort von atlas.useUnitInfo; False bei leerer oder unlesbarer Antwort.</summary>
     function ParseUseUnit(const AJson: string; out AInfo: TAtlasUseUnitInfo): Boolean;
+    /// <summary>Je Eintrag von AEntries: schon in uses und Kreis.</summary>
     function UseUnitMarks(const AInfo: TAtlasUseUnitInfo; const AEntries: TAtlasUnitEntries): TArray<TAtlasUseUnitMark>;
+    /// <summary>Warnung, Hinweis oder nichts für die Aufnahme in ASection.</summary>
     function CycleState(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): TAtlasUseUnitCycleState;
+    /// <summary>Der Kreis, den die Aufnahme in ASection schlösse.</summary>
     function CyclePath(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): string;
+    /// <summary>Die Unit, über die der Kreis zur aktiven Unit zurückführt.</summary>
     function CycleVia(const ACycle: TAtlasUseUnitCycle; ASection: TAtlasUseUnitSection): string;
+    /// <summary>AEntries ohne Units, die schon in uses stehen, ohne die aktive Unit und ohne Include-Dateien.</summary>
     function Addable(const AInfo: TAtlasUseUnitInfo; const AEntries: TArray<TAtlasUnitEntry>): TArray<TAtlasUnitEntry>;
+    /// <summary>[uri, [Namen], {"section"}] für atlas.server.addUses.</summary>
     function UseUnitAddUsesArguments(const AUri: string; const ANames: TArray<string>;
       ASection: TAtlasUseUnitSection): string;
+    /// <summary>Text des Abschnitts: interface oder implementation.</summary>
     function SectionText(ASection: TAtlasUseUnitSection): string;
   end;
 
@@ -248,45 +283,78 @@ type
   IAtlasUnitSearchLogic = interface
     ['{398F9572-40D9-4CB9-96D2-ECDA932C9834}']
     // Einträge und Anfrage (TAtlasUnitSearch, TAtlasUnitQuery)
+    /// <summary>Einträge aus der Antwort von atlas.server.units; AActiveProject ist der Name des aktiven
+    /// Projekts.</summary>
     function EntriesFromJson(const AValue: TJSONValue; const AActiveProject: string;
       const AUriToPath: TFunc<string, string>): TAtlasUnitEntries;
+    /// <summary>Argumente für atlas.server.units; mit ACaptions auch die Captions der Formulare.</summary>
     function UnitsArguments(ACaptions: Boolean): string;
+    /// <summary>Gruppierung zum Text der Einstellung (project, folder, none); sonst Projekt.</summary>
     function GroupingFromText(const AText: string): TAtlasUnitGrouping;
+    /// <summary>Pfadstil zum Text der Einstellung (relative, compact, absolute); sonst relativ.</summary>
     function PathStyleFromText(const AText: string): TAtlasUnitPathStyle;
+    /// <summary>Herkünfte zur Einstellung unitSearch.defaultScope.</summary>
     function OriginsForScope(const AScope: string): TAtlasUnitOrigins;
+    /// <summary>Ordnet die Einträge nach Name und Datei.</summary>
     procedure SortByName(var AEntries: TAtlasUnitEntries);
+    /// <summary>Passende Einträge, beste zuerst; mit ACandidatesOnly nur unter ACandidates.</summary>
     function Order(const AEntries: TAtlasUnitEntries; const AQuery: TAtlasUnitQuery; AOrigins: TAtlasUnitOrigins;
       AKinds: TAtlasUnitKinds; const ACandidates: TArray<Integer>; ACandidatesOnly: Boolean): TArray<Integer>;
+    /// <summary>Zeilen aus der Reihenfolge AOrder, gruppiert nach ALayout.</summary>
     function Rows(const AEntries: TAtlasUnitEntries; const AOrder: TArray<Integer>;
       const ALayout: TAtlasUnitLayout): TAtlasUnitRows;
+    /// <summary>Aufbau der Liste aus Gruppierung, Wurzel, aktivem Projekt und eingeklappten Gruppen.</summary>
     function Layout(AGrouping: TAtlasUnitGrouping; const ARoot, AActiveProject: string;
       const ACollapsed: TArray<string>; ASearching: Boolean): TAtlasUnitLayout;
+    /// <summary>Text mit höchstens AMax Zeichen; zu lang wird er in der Mitte durch „…“ ersetzt.</summary>
     function MiddleEllipsis(const AText: string; AMax: Integer): string;
+    /// <summary>Pfad für die zweite Zeile: relativ zu ARoot, gekürzt oder absolut.</summary>
     function DisplayPath(const AFileName, ARoot: string; AStyle: TAtlasUnitPathStyle; AMax: Integer): string;
+    /// <summary>Zerlegt AInput in Filter und Suchwörter; ohne ASyntax ist alles Suchtext.</summary>
     function ParseQuery(const AInput: string; ASyntax: Boolean): TAtlasUnitQuery;
+    /// <summary>Ist AToken ein vollständiger Filter (p:x, -t:test …)?</summary>
     function IsFilter(const AToken: string): Boolean;
+    /// <summary>Hat die Anfrage Suchwörter?</summary>
     function QueryHasWords(const AQuery: TAtlasUnitQuery): Boolean;
+    /// <summary>Engt AQuery die Anfrage APrevious nur ein?</summary>
     function QueryNarrows(const AQuery, APrevious: TAtlasUnitQuery): Boolean;
+    /// <summary>Vorschau aus der Antwort von atlas.server.unitPreview.</summary>
     function PreviewFromJson(const AValue: TJSONValue; const AUriToPath: TFunc<string, string>): TAtlasUnitPreview;
     // Vorschau-Abschnitte (TAtlasPreviewSections)
+    /// <summary>Zustand je Abschnitt der Vorschau für AAvailable Pixel Höhe.</summary>
     function ArrangeSections(const AInputs: TAtlasSectionInputs; const AChoices: TAtlasSectionChoices;
       AAvailable: Integer; AAutoCollapse: Boolean): TAtlasSectionStates;
+    /// <summary>Wahl nach einem Klick auf die Überschrift: offen wird zu, zu wird offen.</summary>
     function SectionToggled(AState: TAtlasSectionState): TAtlasSectionChoice;
+    /// <summary>Wird der Abschnitt offen gezeichnet?</summary>
     function SectionIsOpen(AState: TAtlasSectionState): Boolean;
     /// <summary>Logik von „Unit verwenden“.</summary>
     function UseUnit: IAtlasUseUnitLogic;
+    /// <summary>Formulare, Frames und Datenmodule.</summary>
     function FormKinds: TAtlasUnitKinds;
     // Abläufe der Befehle (TAtlasUnitSearchPlan)
+    /// <summary>Name der IDE-Aktion des Modus.</summary>
     function IdeActionName(AMode: TAtlasUnitSearchMode): string;
+    /// <summary>Standardtaste der IDE-Aktion des Modus, als Ersatz, wenn der Name fehlt.</summary>
     function IdeActionKey(AMode: TAtlasUnitSearchMode): string;
+    /// <summary>Übernimmt Atlas die Aktion des Modus? Je Modus die passende Einstellung.</summary>
     function Replaces(AMode: TAtlasUnitSearchMode; ASearch, AUseUnit, AForms: Boolean): Boolean;
+    /// <summary>Geht der Tastendruck an Atlas? Eingeschaltet, übernommen, ohne Umschalttaste, nicht
+    /// abgeschaltet.</summary>
     function TakesAction(AEnabled, AReplaces, AShift, ADisabled: Boolean): Boolean;
+    /// <summary>Bleibt das offene Fenster? Gleicher Modus und bei „Unit verwenden“ dieselbe Unit.</summary>
     function KeepsWindow(ACurrentMode, AMode: TAtlasUnitSearchMode; const ACurrentTarget, ATarget: string): Boolean;
+    /// <summary>Gruppe, Name des aktiven Projekts und Wurzel aus Projektgruppe bzw. Projekt.</summary>
     procedure GroupInfo(const AGroupFile, AProjectFile: string; out AGroup, AActiveProject, ARoot: string);
+    /// <summary>Zielunit für „Unit verwenden“: Name von ATargetFile; leer in anderen Modi.</summary>
     function TargetUnit(AMode: TAtlasUnitSearchMode; const ATargetFile: string): string;
+    /// <summary>Kann AFileName uses aufnehmen (.pas, .dpr, .dpk)?</summary>
     function UsesTarget(const AFileName: string): Boolean;
+    /// <summary>Namen der Einträge ohne Include-Dateien.</summary>
     function UsesNames(const AEntries: TArray<TAtlasUnitEntry>): TArray<string>;
+    /// <summary>Namen der Einträge, mit Komma getrennt.</summary>
     function UnitList(const AEntries: TArray<TAtlasUnitEntry>): string;
+    /// <summary>Markiert die Einträge, deren Datei unter AOpenFiles steht.</summary>
     procedure MarkOpen(var AEntries: TAtlasUnitEntries; const AOpenFiles: TArray<string>);
     /// <summary>Platz im Verlauf und Zeitpunkt aus AFiles (neueste zuerst) setzen; Formulardateien zählen für ihre
     /// Unit (#2288).</summary>
@@ -294,7 +362,9 @@ type
     /// <summary>Alter von AOpened bei ANow für die Gruppe „Zuletzt“; AValue sind Minuten, Stunden bzw. Tage.
     /// </summary>
     function RecentAge(AOpened, ANow: TDateTime; out AValue: Integer): TAtlasUnitAge;
+    /// <summary>Argumente von atlas.server.unitPreview: Uri und die gewünschten Teile.</summary>
     function PreviewArguments(const AUri: string; AForm, AUsedBy: Boolean): string;
+    /// <summary>Argumente von atlas.server.addUses ohne Abschnitt: Uri und Namen.</summary>
     function AddUsesArguments(const AUri: string; const ANames: TArray<string>): string;
     /// <summary>Neuer, leerer Zustand des Fensters.</summary>
     function NewState: IAtlasUnitSearchState;

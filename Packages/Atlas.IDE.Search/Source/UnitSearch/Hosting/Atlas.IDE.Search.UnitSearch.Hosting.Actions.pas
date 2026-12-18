@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Hosting.Actions;
-
-// Fenster „Units suchen“ (#777, #786) in der IDE: die Anfragen an den Server
-// und die Aktionen des Fensters, ohne das Fenster selbst (das öffnet und
-// verdrahtet Atlas.IDE.Search.UnitSearch.Hosting.Commands).
-// - LoadEntries: Einträge über atlas.server.units, offene Module und zuletzt
-//   geöffnete Dateien (#2288, Verlauf von „Schnell öffnen“) markiert.
-//   Im Hintergrund: Die Liste dauert bei großen Projektgruppen Sekunden, und
-//   der Hauptthread wartete so lange (Diagnose: Hänger bis 2,9 s beim Öffnen).
-// - Preview: Vorschau über atlas.server.unitPreview (Formularskizze und
-//   „Verwendet von“ nach den Einstellungen).
-// - LoadUseInfo: „schon in uses“ und Kreise der Zielunit (atlas.useUnitInfo),
-//   ebenfalls im Hintergrund.
-// - Run: Öffnen, Formular öffnen, In uses aufnehmen (atlas.server.addUses),
-//   Testunits öffnen (atlas.server.testUnit), Im Projektmanager zeigen, Im
-//   Explorer zeigen. UseUnits fügt in einen gewählten Abschnitt ein.
-// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.
+﻿/// <summary>Anfragen an den Server und Aktionen des Fensters „Units suchen“ in der IDE.</summary>
+/// <remarks>
+/// Fenster „Units suchen“ (#777, #786) in der IDE: die Anfragen an den Server
+/// und die Aktionen des Fensters, ohne das Fenster selbst (das öffnet und
+/// verdrahtet Atlas.IDE.Search.UnitSearch.Hosting.Commands).
+/// - LoadEntries: Einträge über atlas.server.units, offene Module und zuletzt
+///   geöffnete Dateien (#2288, Verlauf von „Schnell öffnen“) markiert.
+///   Im Hintergrund: Die Liste dauert bei großen Projektgruppen Sekunden, und
+///   der Hauptthread wartete so lange (Diagnose: Hänger bis 2,9 s beim Öffnen).
+/// - Preview: Vorschau über atlas.server.unitPreview (Formularskizze und
+///   „Verwendet von“ nach den Einstellungen).
+/// - LoadUseInfo: „schon in uses“ und Kreise der Zielunit (atlas.useUnitInfo),
+///   ebenfalls im Hintergrund.
+/// - Run: Öffnen, Formular öffnen, In uses aufnehmen (atlas.server.addUses),
+///   Testunits öffnen (atlas.server.testUnit), Im Projektmanager zeigen, Im
+///   Explorer zeigen. UseUnits fügt in einen gewählten Abschnitt ein.
+/// Meldungen nur als Zeile in der Meldungsansicht, nie als Dialog.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Hosting.Actions;
 
 interface
 
@@ -56,14 +57,18 @@ type
   private class var
     FServices: TAtlasUnitSearchServices;
   public
+    /// <summary>Übernimmt die Dienste der Komposition.</summary>
     class procedure Install(const AServices: TAtlasUnitSearchServices); static;
+    /// <summary>Vergisst die Dienste.</summary>
     class procedure Uninstall; static;
     /// <summary>Logik von „Units suchen“; nil ohne Install.</summary>
     class function Logic: IAtlasUnitSearchLogic; static;
     /// <summary>Änderungen anwenden; ohne Install ein Ergebnis mit Fehlertext.</summary>
     class function ApplyEdit(const AEdit: TLspWorkspaceEdit; APolicy: TAtlasUnopenedPolicy;
       const AAction: string): TAtlasWorkspaceEditResult; static;
+    /// <summary>Sitzung des Servers; nil ohne Dienste.</summary>
     class function Session: TLspSession; static;
+    /// <summary>Gibt AText in der Meldungszeile aus.</summary>
     class procedure Say(const AText: string); static;
     /// <summary>Aktion der IDE mit dem Namen AName ausführen; False ohne.</summary>
     class function RunNamedAction(const AName: string): Boolean; static;

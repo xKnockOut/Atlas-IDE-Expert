@@ -1,32 +1,33 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.QuickActions;
-
-// Schnellaktionen je Projekt auf der Willkommensseite (#764),
-// Teil mit VCL ohne Open Tools API. Die Bereiche „Projekte“ (#592) und
-// „Weiterarbeiten“ (#755) zeigen in der Zeile unter der Maus bzw. in der mit
-// der Tastatur gewählten Zeile eine Knopfleiste statt der Marken:
-//   [Öffnen und bauen ▾] [Tests] [Startprofil ▾] [Pull] [Ordner] [Konsole]
-//   [Aufgaben ▾]
-// rechtsbündig, bei wenig Platz in zwei Zeilen (die Zeilenhöhe bleibt).
-// - „Aufgaben ▾“ (#900) öffnet die Projektaufgaben aus atlas.json; der Stand
-//   zeigt die gestartete Aufgabe mit ihrem Ergebnis.
-// - „Öffnen und bauen“ baut mit der zuletzt benutzten Konfiguration und
-//   Plattform; der Teil ▾ öffnet die Auswahl. „Startprofil ▾“ öffnet die
-//   Profile. „Tests“ fragt bei mehreren Testprojekten nach dem Testprojekt.
-// - Gesperrter Pull zeigt im Tooltip den Grund („Erst lokale Änderungen
-//   sichern“). Mit vcs.externals.update = ask (#1292) heißt er
-//   „Aktualisieren ▾“ und fragt „mit Externals“/„ohne Externals“, im
-//   Kontextmenü als Untermenü. Während eine Aktion läuft, zeigt ihr Knopf „baut … 12 s“,
-//   außerhalb der Leiste steht der Stand als Marke (Text, Farbe: StateText,
-//   StateColor).
-// - Tastatur über ein unsichtbares Steuerelement (TAtlasQuickKeySink), das
-//   den Fokus nimmt: ↑/↓ wählen die Zeile, ←/→ den Knopf, Enter bzw.
-//   Leertaste führen ihn aus (ohne Knopf: Zeile öffnen bzw. fortsetzen),
-//   Alt+↓ öffnet die Auswahl, Strg+B baut, Strg+T testet (Tasten aus den
-//   Einstellungen, #399), Kontextmenütaste bzw. Umschalt+F10 öffnet das
-//   Kontextmenü der Zeile.
-// Daten und Aktionen kommen über IAtlasQuickActionsSource aus der
-// IDE-Schicht; Aufrufe gehen über die Nachrichtenschleife, weil die Quelle die
-// Bereiche daraufhin neu füllt.
+﻿/// <summary>Knopfleiste der Schnellaktionen je Projekt in den Bereichen „Projekte“ und „Weiterarbeiten“.</summary>
+/// <remarks>
+/// Schnellaktionen je Projekt auf der Willkommensseite (#764),
+/// Teil mit VCL ohne Open Tools API. Die Bereiche „Projekte“ (#592) und
+/// „Weiterarbeiten“ (#755) zeigen in der Zeile unter der Maus bzw. in der mit
+/// der Tastatur gewählten Zeile eine Knopfleiste statt der Marken:
+///   [Öffnen und bauen ▾] [Tests] [Startprofil ▾] [Pull] [Ordner] [Konsole]
+///   [Aufgaben ▾]
+/// rechtsbündig, bei wenig Platz in zwei Zeilen (die Zeilenhöhe bleibt).
+/// - „Aufgaben ▾“ (#900) öffnet die Projektaufgaben aus atlas.json; der Stand
+///   zeigt die gestartete Aufgabe mit ihrem Ergebnis.
+/// - „Öffnen und bauen“ baut mit der zuletzt benutzten Konfiguration und
+///   Plattform; der Teil ▾ öffnet die Auswahl. „Startprofil ▾“ öffnet die
+///   Profile. „Tests“ fragt bei mehreren Testprojekten nach dem Testprojekt.
+/// - Gesperrter Pull zeigt im Tooltip den Grund („Erst lokale Änderungen
+///   sichern“). Mit vcs.externals.update = ask (#1292) heißt er
+///   „Aktualisieren ▾“ und fragt „mit Externals“/„ohne Externals“, im
+///   Kontextmenü als Untermenü. Während eine Aktion läuft, zeigt ihr Knopf „baut … 12 s“,
+///   außerhalb der Leiste steht der Stand als Marke (Text, Farbe: StateText,
+///   StateColor).
+/// - Tastatur über ein unsichtbares Steuerelement (TAtlasQuickKeySink), das
+///   den Fokus nimmt: ↑/↓ wählen die Zeile, ←/→ den Knopf, Enter bzw.
+///   Leertaste führen ihn aus (ohne Knopf: Zeile öffnen bzw. fortsetzen),
+///   Alt+↓ öffnet die Auswahl, Strg+B baut, Strg+T testet (Tasten aus den
+///   Einstellungen, #399), Kontextmenütaste bzw. Umschalt+F10 öffnet das
+///   Kontextmenü der Zeile.
+/// Daten und Aktionen kommen über IAtlasQuickActionsSource aus der
+/// IDE-Schicht; Aufrufe gehen über die Nachrichtenschleife, weil die Quelle die
+/// Bereiche daraufhin neu füllt.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.QuickActions;
 
 interface
 
@@ -57,6 +58,7 @@ type
   private
     FOnKey: TAtlasQuickKeyEvent;
     FOnFocusChange: TNotifyEvent;
+    /// <summary>Will Pfeiltasten und alle übrigen Tasten selbst bekommen.</summary>
     procedure WMGetDlgCode(var Message: TWMGetDlgCode); message WM_GETDLGCODE;
   protected
     procedure DoEnter; override;
@@ -66,7 +68,9 @@ type
     constructor Create(AOwner: TComponent); override;
     /// <summary>Taste wie gedrückt (auch für Tests und den Vorrang über die Nachrichtenschleife).</summary>
     function HandleKey(AKey: Word; AShift: TShiftState): Boolean; override;
+    /// <summary>Taste gedrückt.</summary>
     property OnKey: TAtlasQuickKeyEvent read FOnKey write FOnKey;
+    /// <summary>Fokus bekommen oder verloren.</summary>
     property OnFocusChange: TNotifyEvent read FOnFocusChange write FOnFocusChange;
   end;
 
@@ -97,25 +101,38 @@ type
     FTasksItem: TMenuItem;
     FContextSeparator: TMenuItem;
     FContextRow: Integer;
+    /// <summary>Klick auf eine Auswahl im aufgeklappten Menü: über die Nachrichtenschleife ausführen.</summary>
     procedure ChoiceClick(Sender: TObject);
+    /// <summary>Klick im Kontextmenü: zugehörigen Knopf der Zeile auslösen.</summary>
     procedure ContextClick(Sender: TObject);
+    /// <summary>Fügt AParent eine Auswahl mit Text hinzu; ADefault: fett als Vorgabe.</summary>
     procedure AddChoice(AParent: TMenuItem; const ACaption: string; const AChoice: TChoice; ADefault: Boolean);
+    /// <summary>Fügt eine graue Überschrift hinzu, nur in der aufgeklappten Auswahl.</summary>
     procedure AddTitle(AParent: TMenuItem; AId: TAtlasWelcomeTextId);
+    /// <summary>Fügt dem Kontextmenü einen Eintrag für die Aktion AAction hinzu.</summary>
     procedure AddContextItem(AMenu: TPopupMenu; AAction: TAtlasQuickAction; const ACaption: string);
+    /// <summary>Fügt dem Kontextmenü ein Untermenü mit dem Text AId hinzu.</summary>
     function AddSubmenu(AMenu: TPopupMenu; AId: TAtlasWelcomeTextId): TMenuItem;
+    /// <summary>Füllt die Konfigurationen und Plattformen von AProject; die zuletzt benutzte ist fett.</summary>
     procedure FillTargets(AParent: TMenuItem; const AProject: string);
+    /// <summary>Füllt die Startprofile von AProject; das aktive ist fett.</summary>
     procedure FillProfiles(AParent: TMenuItem; const AProject: string);
+    /// <summary>Füllt die Testprojekte ACandidates zur Auswahl.</summary>
     procedure FillTestProjects(AParent: TMenuItem; const AProject: string; const ACandidates: TArray<string>);
+    /// <summary>Füllt die Projektaufgaben von AProject und, wenn angeboten, ihre Einrichtung.</summary>
     procedure FillTasks(AParent: TMenuItem; const AProject: string);
+    /// <summary>Füllt „Aktualisieren“ mit und ohne Externals.</summary>
     procedure FillUpdate(AParent: TMenuItem; const AProject: string);
     /// <summary>Auswahl zu AButton in AParent (mit Überschrift in der aufgeklappten Auswahl); False ohne Einträge.
     /// </summary>
     function FillFor(AParent: TMenuItem; const AButton: TAtlasQuickActionButton; const AProject: string): Boolean;
+    /// <summary>Bereitet den Eintrag Pull bzw. Aktualisieren der Zeile ARow vor; ohne Knopf leer.</summary>
     procedure PreparePull(AItem: TMenuItem; const AButtons: TAtlasQuickActionButtons; ARow, AFound: Integer);
     /// <summary>Untermenü AItem mit der Auswahl des Knopfs AAction füllen; True, wenn es sichtbar ist.</summary>
     function PrepareSubmenu(AItem: TMenuItem; const AButtons: TAtlasQuickActionButtons; ARow: Integer;
       AAction: TAtlasQuickAction): Boolean;
   public
+    /// <summary>Legt die Menüs für die Leiste ABar an.</summary>
     constructor Create(ABar: TAtlasQuickActionsBar); reintroduce;
     /// <summary>Auswahl zu Knopf AIndex der Zeile ARow unter dem Knopf aufklappen.</summary>
     procedure PopupAt(ARow, AIndex: Integer);
@@ -158,10 +175,14 @@ type
     // Projekte, Knöpfe, Stand und Auswahl der Zeilen.
     FRows: TAtlasQuickActionRows;
     FHandlers: THandlers;
+    /// <summary>Setzt die Quelle der Schnellaktionen und füllt die Zeilen neu.</summary>
     procedure SetSource(const AValue: IAtlasQuickActionsSource);
+    /// <summary>Zeitgeber: Laufzeit laufender Aktionen weiterzählen; ohne laufende anhalten.</summary>
     procedure TimerTick(Sender: TObject);
+    /// <summary>Mit dem Fokus kommt eine Zeile; ohne gewählte die erste.</summary>
     procedure SinkFocusChange(Sender: TObject);
   public
+    /// <summary>Leiste auf der Zeichenfläche ABox; die Tastatur-Steuerung kommt auf AParent.</summary>
     constructor Create(AOwner: TComponent; ABox: TAtlasWelcomeCanvas; AParent: TWinControl); reintroduce;
     destructor Destroy; override;
     /// <summary>Zeilen neu setzen (UpdateContent des Bereichs): Knöpfe und Stand je Projekt neu lesen.</summary>
@@ -170,17 +191,20 @@ type
     function Active: Boolean;
     /// <summary>Knöpfe der Zeile; leer ohne Quelle, ausgeschaltet oder ohne Knöpfe.</summary>
     function ButtonsOf(ARow: Integer): TAtlasQuickActionButtons;
+    /// <summary>Stand der letzten Aktion in der Zeile ARow.</summary>
     function StateOf(ARow: Integer): TAtlasQuickActionState;
     /// <summary>Zeile mit Knopfleiste: unter der Maus bzw. mit der Tastatur gewählt; -1 = keine.</summary>
     function ActiveRow: Integer;
     /// <summary>Maus über ARow (-1 = keine Zeile) an X, Y; zeichnet bei Wechsel neu.</summary>
     procedure MouseMove(ARow, AX, AY: Integer);
+    /// <summary>Maus verlässt die Fläche: Hervorhebung zurücksetzen.</summary>
     procedure MouseLeave;
     /// <summary>Maus gedrückt in ARow: Tastatur übernimmt die Zeile und den Fokus.</summary>
     procedure MouseDown(ARow: Integer);
     /// <summary>Knopfleiste der Zeile in AArea (rechtsbündig, Left = äußerste linke Grenze) anordnen; Ergebnis:
     /// linke Kante der Leiste. Nur beim Zeichnen.</summary>
     function LayoutRow(ACanvas: TCanvas; ARow: Integer; const AArea: TRect): Integer;
+    /// <summary>Zeichnet die Knöpfe der Zeile ARow.</summary>
     procedure PaintRow(ACanvas: TCanvas; ARow: Integer);
     /// <summary>Hintergrund der aktiven Zeile und Fokusrahmen der Tastaturzeile.</summary>
     procedure PaintBackground(ACanvas: TCanvas; ARow: Integer; const ARowRect: TRect);
@@ -194,7 +218,9 @@ type
     function HintAt(AX, AY: Integer; out AHint: string): Boolean;
     /// <summary>Taste wie in der Tastatur des Bereichs gedrückt.</summary>
     function HandleKey(AKey: Word; AShift: TShiftState): Boolean;
+    /// <summary>Quelle der Schnellaktionen.</summary>
     property Source: IAtlasQuickActionsSource read FSource write SetSource;
+    /// <summary>Unsichtbare Tastatur-Steuerung der Leiste.</summary>
     property Sink: TAtlasQuickKeySink read FSink;
     /// <summary>Auswahl der Knöpfe und Einträge im Kontextmenü des Bereichs.</summary>
     property Menus: TAtlasQuickActionsMenus read FMenus;
@@ -202,7 +228,9 @@ type
     function NowMs: UInt64;
     /// <summary>Mit der Tastatur gewählte Zeile bzw. Knopf; -1 = keine.</summary>
     function KeyRow: Integer;
+    /// <summary>Mit der Tastatur gewählter Knopf; -1 ohne.</summary>
     function KeyButton: Integer;
+    /// <summary>Rechnet Maße auf die Auflösung des Bereichs um.</summary>
     property OnScale: TAtlasQuickScale read FHandlers.Scale write FHandlers.Scale;
     /// <summary>Enter ohne gewählten Knopf: Zeile öffnen bzw. fortsetzen.</summary>
     property OnOpenRow: TAtlasQuickRowProc read FHandlers.OpenRow write FHandlers.OpenRow;

@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Platform.Notifications.Alert;
-
-// Meldung „langer Build fertig“ außerhalb der IDE (#535): Taskleistenknopf der IDE blinkt, bis sie wieder im
-// Vordergrund ist, und Windows zeigt eine Benachrichtigung (Sprechblase eines Taskleistensymbols, die Windows 10/11
-// als Benachrichtigung darstellt). Ein Klick darauf holt die IDE nach vorn und führt die Aktion aus (Sprung zur
-// ersten Fehlermeldung). Ob und wann gemeldet wird, entscheidet TAtlasLongBuild (Atlas.Plugin.Build.LongBuild);
-// diese Unit setzt es um. Das Symbol steht nur für die Dauer der Benachrichtigung (höchstens cLifetimeMs) in der
-// Taskleiste; der Aufruf kommt im Hauptthread.
+﻿/// <summary>Meldung „langer Build fertig“ außerhalb der IDE: Taskleistenknopf blinkt, Windows zeigt eine
+/// Benachrichtigung.</summary>
+/// <remarks>
+/// Meldung „langer Build fertig“ außerhalb der IDE (#535): Taskleistenknopf der IDE blinkt, bis sie wieder im
+/// Vordergrund ist, und Windows zeigt eine Benachrichtigung (Sprechblase eines Taskleistensymbols, die Windows 10/11
+/// als Benachrichtigung darstellt). Ein Klick darauf holt die IDE nach vorn und führt die Aktion aus (Sprung zur
+/// ersten Fehlermeldung). Ob und wann gemeldet wird, entscheidet TAtlasLongBuild (Atlas.Plugin.Build.LongBuild);
+/// diese Unit setzt es um. Das Symbol steht nur für die Dauer der Benachrichtigung (höchstens cLifetimeMs) in der
+/// Taskleiste; der Aufruf kommt im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.Notifications.Alert;
 
 interface
 

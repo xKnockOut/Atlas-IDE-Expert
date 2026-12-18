@@ -1,15 +1,17 @@
-﻿unit Atlas.IDE.Editor.Typing.LearnedUsage;
-
-// Lernzähler der gelernten Vorschläge (#1890, suggestions.learnFromUsage): je
-// Projektgruppe und Muster, wie oft ein Vorschlag übernommen (Tab, Strg+→ bis
-// zum Ende) und verworfen (Esc) wurde, und ob er in der Liste „Gelernte
-// Vorschläge“ abgeschaltet ist. Daraus ein Zuschlag in Prozentpunkten auf den
-// Anteil, den der Server mit minShare vergleicht: übernommen +3 (höchstens
-// +15), verworfen −10 (höchstens −60), abgeschaltet −1000. Fünfmal Esc
-// drückt ein Muster mit 100 % also unter die Vorgabe von 70 %.
-// Gespeichert als JSON (%LOCALAPPDATA%\Atlas\learned-suggestions.json); Lesen
-// und Schreiben der Datei über TAtlasDataFile macht die IDE-Schicht, hier nur
-// der Text.
+﻿/// <summary>Lernzähler der gelernten Vorschläge je Projektgruppe und Muster, mit Zuschlag und JSON für die
+/// Datei.</summary>
+/// <remarks>
+/// Lernzähler der gelernten Vorschläge (#1890, suggestions.learnFromUsage): je
+/// Projektgruppe und Muster, wie oft ein Vorschlag übernommen (Tab, Strg+→ bis
+/// zum Ende) und verworfen (Esc) wurde, und ob er in der Liste „Gelernte
+/// Vorschläge“ abgeschaltet ist. Daraus ein Zuschlag in Prozentpunkten auf den
+/// Anteil, den der Server mit minShare vergleicht: übernommen +3 (höchstens
+/// +15), verworfen −10 (höchstens −60), abgeschaltet −1000. Fünfmal Esc
+/// drückt ein Muster mit 100 % also unter die Vorgabe von 70 %.
+/// Gespeichert als JSON (%LOCALAPPDATA%\Atlas\learned-suggestions.json); Lesen
+/// und Schreiben der Datei über TAtlasDataFile macht die IDE-Schicht, hier nur
+/// der Text.</remarks>
+unit Atlas.IDE.Editor.Typing.LearnedUsage;
 
 interface
 
@@ -41,33 +43,47 @@ type
     FEntries: TDictionary<string, TEntry>;
     FGroup: string;
     FChanged: Boolean;
+    /// <summary>Schlüssel von AId in der aktuellen Gruppe, ohne Groß- und Kleinschreibung.</summary>
     function KeyOf(const AId: string): string;
+    /// <summary>Eintrag von AId in der Gruppe; leer, wenn es keinen gibt.</summary>
     function Entry(const AId: string): TEntry;
+    /// <summary>Speichert AEntry für AId; ein leerer Eintrag fällt weg. Markiert als geändert.</summary>
     procedure Put(const AId: string; const AEntry: TEntry);
+    /// <summary>Über cMaxEntries fällt der Eintrag ohne Schalter mit den wenigsten Zählern weg.</summary>
     procedure Evict;
   public
+    /// <summary>Legt die leere Zählerliste an.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Projektgruppe (Pfad der .groupproj bzw. des Projekts); '' ohne.</summary>
     procedure SetGroup(const AGroup: string);
+    /// <summary>Vorschlag AId wurde übernommen; zählt für die Gruppe hoch.</summary>
     procedure Accepted(const AId: string);
+    /// <summary>Vorschlag AId wurde verworfen; zählt für die Gruppe hoch.</summary>
     procedure Rejected(const AId: string);
+    /// <summary>Schaltet Muster AId in der Gruppe ab (AOff True) oder wieder an.</summary>
     procedure SetOff(const AId: string; AOff: Boolean);
+    /// <summary>Ist Muster AId in der Gruppe abgeschaltet?</summary>
     function IsOff(const AId: string): Boolean;
     /// <summary>Zähler von AId vergessen; der Schalter bleibt.</summary>
     procedure Forget(const AId: string);
+    /// <summary>Wie oft AId in der Gruppe übernommen und verworfen wurde.</summary>
     procedure Counts(const AId: string; out AAccepted, ARejected: Integer);
     /// <summary>Zuschlag für AId; AFromUsage False: nur der Schalter zählt.</summary>
     function Adjust(const AId: string; AFromUsage: Boolean): Integer;
     /// <summary>Alle Zuschläge der aktuellen Gruppe ungleich 0.</summary>
     function AdjustList(AFromUsage: Boolean): TArray<TAtlasLearnedAdjust>;
+    /// <summary>Zahl der Einträge aller Gruppen.</summary>
     function Count: Integer;
+    /// <summary>Alle Zähler und Schalter aller Gruppen vergessen.</summary>
     procedure Clear;
     /// <summary>Übernimmt AText (Inhalt der Datei); False und leer, wenn er unbrauchbar ist.</summary>
     function FromJson(const AText: string): Boolean;
+    /// <summary>Text für die Datei der Lernzähler.</summary>
     function ToJson: string;
     /// <summary>Seit FromJson bzw. MarkSaved geändert.</summary>
     property Changed: Boolean read FChanged;
+    /// <summary>Merkt den jetzigen Stand als gespeichert; Changed ist danach False.</summary>
     procedure MarkSaved;
   end;
 

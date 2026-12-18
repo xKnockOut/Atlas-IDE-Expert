@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.KeyList;
-
-// Liste der Tasten der Editorbefehle (#399), aus der TAtlasIdeEditorKeys
-// (Atlas.IDE.Base.Commands.Hosting.Bindings) seine Tastaturbindung der IDE baut. Jede Taste
-// wird vor dem Aufnehmen auf Konflikte geprüft (#494); ohne Vorrang bleibt eine
-// fremde Belegung aktiv. Bound sammelt die belegten Tasten, damit Rebind die
-// Bindung nur bei einer Änderung neu anmeldet.
+﻿/// <summary>Liste der Tasten der Editorbefehle, aus der die Tastaturbindung der IDE entsteht; jede Taste wird auf
+/// Konflikte geprüft.</summary>
+/// <remarks>
+/// Liste der Tasten der Editorbefehle (#399), aus der TAtlasIdeEditorKeys
+/// (Atlas.IDE.Base.Commands.Hosting.Bindings) seine Tastaturbindung der IDE baut. Jede Taste
+/// wird vor dem Aufnehmen auf Konflikte geprüft (#494); ohne Vorrang bleibt eine
+/// fremde Belegung aktiv. Bound sammelt die belegten Tasten, damit Rebind die
+/// Bindung nur bei einer Änderung neu anmeldet.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.KeyList;
 
 interface
 
@@ -33,6 +35,8 @@ type
     FBound: string;
     /// <summary>Taste schon aufgenommen?</summary>
     function Has(AKey: Word): Boolean;
+    /// <summary>Nimmt die Taste AKey für den Befehl AWhat des Features AFeature auf; AProc führt ihn aus, AAttempt
+    /// prüft vorher.</summary>
     procedure Append(AFeature: TAtlasFeature; AKey: Word; const AWhat: string; const AProc: TProc;
       const AAttempt: TFunc<Boolean>);
   protected
@@ -55,6 +59,7 @@ type
     /// <summary>Wie AddAttemptKey mit Konfliktprüfung und eigenem Vorrang (#1104).</summary>
     procedure AddPriorityAttemptKey(AFeature: TAtlasFeature; AKey: Integer; const AWhat: string;
       const AAttempt: TFunc<Boolean>; APriority: Boolean);
+    /// <summary>Alle aufgenommenen Tasten.</summary>
     property Keys: TArray<TAtlasEditorKey> read FKeys;
     /// <summary>Belegte Tasten als Text („Taste;Taste;“), '' ohne.</summary>
     property Bound: string read FBound;

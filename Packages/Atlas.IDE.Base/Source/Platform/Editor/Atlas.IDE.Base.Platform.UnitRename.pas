@@ -1,30 +1,31 @@
-﻿unit Atlas.IDE.Base.Platform.UnitRename;
-
-// uses nachziehen nach dem Umbenennen einer Unit (#512), IDE-Teil:
-// - Erkennung: An jedem Projekt der Projektgruppe hängt ein Projekt-Notifier
-//   (IOTAProjectNotifier.ModuleRenamed mit altem und neuem Dateinamen). Neu
-//   geöffnete Projekte bekommen ihn über den IDE-Notifier, beim Start die
-//   schon geladenen; geschlossene und zerstörte Projekte geben ihn frei.
-// - Liegt die Unit in mehreren Projekten, kommt dasselbe Umbenennen mehrfach;
-//   die Warteschlange (TAtlasUnitRenameQueue) fragt einmal. Ein Zeitgeber
-//   wartet RenameDelayMs, bis die IDE .dpr, .dproj und den Unit-Kopf
-//   angepasst hat.
-// - Danach fragt Atlas den Server (atlas.server.unitRenamed) mit den Dateien
-//   der Projektgruppe, wer den alten Namen noch verwendet. Ist
-//   refactoring.unitRenameFollowUp "off", antwortet der Server
-//   {"enabled": false} und Atlas tut nichts.
-// - Sonst ein nicht modaler Hinweis „7 Units verwenden noch Kunden.
-//   Anpassen?“ mit „Im Projekt anpassen …“ und „In der Projektgruppe
-//   anpassen …“ (nur, wenn die Gruppe mehr betroffene Units hat). Er steht in
-//   der Benachrichtigungszentrale (Quelle unitRename) und, im Verhalten Show,
-//   zusätzlich als eigene Einblendung unten rechts und als Zeile in der
-//   Meldungsansicht. Wer nichts wählt, ändert nichts.
-// - Eine Aktion holt das WorkspaceEdit für den gewählten Bereich neu, zeigt
-//   die Vorschau wie beim Umbenennen und übernimmt erst nach Bestätigung über
-//   TAtlasIdeWorkspaceEdit (#397): offene Puffer rückgängig machbar, nicht
-//   offene Dateien je nach editor.openForEdits, mit Kodierung und
-//   Zeilenenden (#121).
-// Nur im Hauptthread.
+﻿/// <summary>uses nachziehen, nachdem eine Unit umbenannt wurde: erkennen, fragen und die Änderungen anbieten.</summary>
+/// <remarks>
+/// uses nachziehen nach dem Umbenennen einer Unit (#512), IDE-Teil:
+/// - Erkennung: An jedem Projekt der Projektgruppe hängt ein Projekt-Notifier
+///   (IOTAProjectNotifier.ModuleRenamed mit altem und neuem Dateinamen). Neu
+///   geöffnete Projekte bekommen ihn über den IDE-Notifier, beim Start die
+///   schon geladenen; geschlossene und zerstörte Projekte geben ihn frei.
+/// - Liegt die Unit in mehreren Projekten, kommt dasselbe Umbenennen mehrfach;
+///   die Warteschlange (TAtlasUnitRenameQueue) fragt einmal. Ein Zeitgeber
+///   wartet RenameDelayMs, bis die IDE .dpr, .dproj und den Unit-Kopf
+///   angepasst hat.
+/// - Danach fragt Atlas den Server (atlas.server.unitRenamed) mit den Dateien
+///   der Projektgruppe, wer den alten Namen noch verwendet. Ist
+///   refactoring.unitRenameFollowUp "off", antwortet der Server
+///   {"enabled": false} und Atlas tut nichts.
+/// - Sonst ein nicht modaler Hinweis „7 Units verwenden noch Kunden.
+///   Anpassen?“ mit „Im Projekt anpassen …“ und „In der Projektgruppe
+///   anpassen …“ (nur, wenn die Gruppe mehr betroffene Units hat). Er steht in
+///   der Benachrichtigungszentrale (Quelle unitRename) und, im Verhalten Show,
+///   zusätzlich als eigene Einblendung unten rechts und als Zeile in der
+///   Meldungsansicht. Wer nichts wählt, ändert nichts.
+/// - Eine Aktion holt das WorkspaceEdit für den gewählten Bereich neu, zeigt
+///   die Vorschau wie beim Umbenennen und übernimmt erst nach Bestätigung über
+///   TAtlasIdeWorkspaceEdit (#397): offene Puffer rückgängig machbar, nicht
+///   offene Dateien je nach editor.openForEdits, mit Kodierung und
+///   Zeilenenden (#121).
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Platform.UnitRename;
 
 interface
 
@@ -51,14 +52,24 @@ type
       FProject: IOTAProject;
       FIndex: Integer;
     public
+      /// <summary>IOTANotifier: nach dem Speichern; hier nichts zu tun.</summary>
       procedure AfterSave;
+      /// <summary>IOTANotifier: vor dem Speichern; hier nichts zu tun.</summary>
       procedure BeforeSave;
+      /// <summary>IOTANotifier: Das Projekt wird zerstört; meldet den Notifier beim Dienst ab.</summary>
       procedure Destroyed;
+      /// <summary>IOTANotifier: Projekt geändert; hier nichts zu tun.</summary>
       procedure Modified;
+      /// <summary>IOTAModuleNotifier: Überschreiben ist immer erlaubt.</summary>
       function CheckOverwrite: Boolean;
+      /// <summary>IOTAModuleNotifier: Das Projekt selbst wurde umbenannt; hier ohne Bedeutung.</summary>
       procedure ModuleRenamed(const NewName: string); overload;
+      /// <summary>IOTAProjectNotifier: Modul hinzugefügt; hier nichts zu tun.</summary>
       procedure ModuleAdded(const AFileName: string);
+      /// <summary>IOTAProjectNotifier: Modul entfernt; hier nichts zu tun.</summary>
       procedure ModuleRemoved(const AFileName: string);
+      /// <summary>IOTAProjectNotifier: Eine Unit des Projekts wurde umbenannt; reicht alten und neuen Namen an den
+      /// Dienst.</summary>
       procedure ModuleRenamed(const AOldFileName, ANewFileName: string); overload;
       /// <summary>Beim Projekt abmelden; mehrfach aufrufbar.</summary>
       procedure Detach;
@@ -68,8 +79,11 @@ type
     private
       FOwner: TAtlasIdeUnitRename;
     public
+      /// <summary>IOTAIDENotifier: Geöffnete Projekte bekommen einen Notifier, schließende geben ihn frei.</summary>
       procedure FileNotification(NotifyCode: TOTAFileNotification; const FileName: string; var Cancel: Boolean);
+      /// <summary>IOTAIDENotifier: vor dem Compilieren; hier nichts zu tun.</summary>
       procedure BeforeCompile(const Project: IOTAProject; var Cancel: Boolean); overload;
+      /// <summary>IOTAIDENotifier: nach dem Compilieren; hier nichts zu tun.</summary>
       procedure AfterCompile(Succeeded: Boolean); overload;
     end;
   private class var
@@ -84,13 +98,19 @@ type
     FNotifierIndex: Integer;
     FTimer: TTimer;
     FNotice: TAtlasNoticeWindow;
+    /// <summary>Takt nach der Wartezeit: bietet jedes gesammelte Umbenennen an.</summary>
     procedure Tick(Sender: TObject);
     /// <summary>Jedes Projekt der Gruppe bekommt einen Notifier (schon versorgte bleiben).</summary>
     procedure Sweep;
+    /// <summary>Hängt einen Notifier an das Projekt AProject, falls es noch keinen hat.</summary>
     procedure Attach(const AProject: IOTAProject);
+    /// <summary>Gibt die Notifier der Projekte frei, deren Datei AFileName schließt.</summary>
     procedure Closing(const AFileName: string);
+    /// <summary>Nimmt das Umbenennen in die Warteschlange und startet die Wartezeit neu.</summary>
     procedure Renamed(const AProject: IOTAProject; const AOldFileName, ANewFileName: string);
+    /// <summary>Vergisst den Notifier ANotifier.</summary>
     procedure Forget(ANotifier: TProjectNotifier);
+    /// <summary>Fragt den Server, welche Units AEvent betrifft, und bietet das Nachziehen je Bereich an.</summary>
     procedure Offer(const AEvent: TAtlasUnitRenameEvent);
     /// <summary>Antwort des Servers für die Dateien AFiles; False (mit Meldung), wenn er scheitert.</summary>
     function FetchAnswer(ASession: TLspSession; const AEvent: TAtlasUnitRenameEvent; const AFiles: TArray<string>;
@@ -98,7 +118,9 @@ type
     /// <summary>Eigene Einblendung unten rechts mit einem Knopf je Bereich aus AScopes.</summary>
     procedure ShowNotice(const AEvent: TAtlasUnitRenameEvent; const ATitle, AText: string;
       const AScopes: TArray<TAtlasUnitRenameScope>);
+    /// <summary>Zieht die uses für den Bereich AScope nach und meldet das Ergebnis.</summary>
     procedure Run(const AEvent: TAtlasUnitRenameEvent; AScope: TAtlasUnitRenameScope);
+    /// <summary>Meldet AText über den Bericht, falls angegeben.</summary>
     procedure Say(const AText: string);
     /// <summary>Say als Methodenreferenz (eigene Routine, damit kein Rahmen sich selbst festhält).</summary>
     function Reporter: TProc<string>;
@@ -111,6 +133,7 @@ type
     /// <summary>Dateien des Bereichs zum Projekt AProjectFile.</summary>
     class function ScopeFiles(const AProjectFile: string; AScope: TAtlasUnitRenameScope): TArray<string>; static;
   public
+    /// <summary>Dienst, der über ASessionOf beim Server fragt und Meldungen an AReport gibt.</summary>
     constructor Create(const ASessionOf: TFunc<TLspSession>; const AReport: TProc<string>);
     destructor Destroy; override;
   end;

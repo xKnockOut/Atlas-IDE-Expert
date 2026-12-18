@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.Trends;
-
-// Bereich „Projektverlauf“ der Willkommensseite (#758), ohne Open Tools API:
-//   Demo · letzte 30 Builds
-//   ┌ WARNUNGEN + HINWEISE ┐ ┌ REGELTREFFER SEIT … ┐ ┌ OFFENE TODOS ┐ …
-//   │ 0  vorher 3          │ │ 4  vorher 6         │ │ 17 vorher 17 │
-//   │ ╲___ (Linie, Fläche) │ │ ── ──  (Lücke)      │ │ ──────────── │
-//   Auf einen Punkt klicken, um den Build zu sehen.
-// Je gewählter Reihe eine Kachel: Bezeichnung, letzter Wert mit Einheit,
-// Vorwert („vorher 3“) und eine Linie mit Fläche über die gespeicherten Builds.
-// Innerhalb einer Linie gilt eine Skala, die Nulllinie ist immer sichtbar,
-// der letzte Punkt ist hervorgehoben. Fehlt ein Wert (z. B. ohne Baseline),
-// bricht die Linie dort ab: Lücke statt 0. Ein Klick auf einen Punkt zeigt
-// darunter Build-Nummer, Zeitpunkt, Branch, Commit und den Wert.
-// Die Kacheln brechen nach Breite um. Daten kommen fertig über
-// IAtlasTrendsSource aus der IDE-Schicht (Projekt-Zusammenfassung, #592);
-// hier wird nur gezeichnet.
+﻿/// <summary>Bereich „Projektverlauf“: je Reihe eine Kachel mit Wert, Vorwert und Linie über die Builds.</summary>
+/// <remarks>
+/// Bereich „Projektverlauf“ der Willkommensseite (#758), ohne Open Tools API:
+///   Demo · letzte 30 Builds
+///   ┌ WARNUNGEN + HINWEISE ┐ ┌ REGELTREFFER SEIT … ┐ ┌ OFFENE TODOS ┐ …
+///   │ 0  vorher 3          │ │ 4  vorher 6         │ │ 17 vorher 17 │
+///   │ ╲___ (Linie, Fläche) │ │ ── ──  (Lücke)      │ │ ──────────── │
+///   Auf einen Punkt klicken, um den Build zu sehen.
+/// Je gewählter Reihe eine Kachel: Bezeichnung, letzter Wert mit Einheit,
+/// Vorwert („vorher 3“) und eine Linie mit Fläche über die gespeicherten Builds.
+/// Innerhalb einer Linie gilt eine Skala, die Nulllinie ist immer sichtbar,
+/// der letzte Punkt ist hervorgehoben. Fehlt ein Wert (z. B. ohne Baseline),
+/// bricht die Linie dort ab: Lücke statt 0. Ein Klick auf einen Punkt zeigt
+/// darunter Build-Nummer, Zeitpunkt, Branch, Commit und den Wert.
+/// Die Kacheln brechen nach Breite um. Daten kommen fertig über
+/// IAtlasTrendsSource aus der IDE-Schicht (Projekt-Zusammenfassung, #592);
+/// hier wird nur gezeichnet.</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.Trends;
 
 interface
 
@@ -61,15 +62,25 @@ type
     FChosenBuild: Integer;
     FHintTile: Integer;
     FContentHeight: Integer;
+    /// <summary>Setzt die Quelle des Verlaufs und füllt den Bereich neu.</summary>
     procedure SetSource(const AValue: IAtlasTrendsSource);
+    /// <summary>Zeichnet Kopf, Kacheln und Infozeile; ohne Projekt einen Hinweis.</summary>
     procedure BoxPaint(Sender: TObject);
+    /// <summary>Maus über der Fläche: Zeiger und Tooltip nachführen.</summary>
     procedure BoxMouseMove(Sender: TObject; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Klick auf einen Punkt zeigt den Build.</summary>
     procedure BoxLeftClick(Sender: TObject; AX, AY: Integer);
+    /// <summary>Größe geändert: Höhe neu messen.</summary>
     procedure BodyResize(Sender: TObject);
+    /// <summary>Breite der Zeichenfläche (Breite des Frames).</summary>
     function AreaWidth: Integer;
+    /// <summary>Anzahl Kacheln je Reihe bei der Breite AWidth.</summary>
     function Columns(AWidth: Integer): Integer;
+    /// <summary>Höhe des Bereichs bei der Breite AWidth.</summary>
     function HeightFor(AWidth: Integer): Integer;
+    /// <summary>Obere Kante der Infozeile unter den Kacheln bei der Breite AWidth.</summary>
     function InfoTop(AWidth: Integer): Integer;
+    /// <summary>Zeichnet die Kachel AIndex in ARect.</summary>
     procedure DrawTile(ACanvas: TCanvas; AIndex: Integer; const ARect: TRect);
   protected
     function BodyHeight: Integer; override;
@@ -95,6 +106,7 @@ type
     function InfoText: string;
     /// <summary>„Projektverlauf“ in der Sprache der IDE.</summary>
     class function TitleText: string; static;
+    /// <summary>Bezeichnung der Reihe ASeries.</summary>
     class function SeriesTitle(ASeries: TAtlasTrendSeries): string; static;
     /// <summary>Wert mit Einheit, z. B. „3“, „12,4 s“ oder „18,5 Zeilen“.</summary>
     class function ValueWithUnit(ASeries: TAtlasTrendSeries; ATenths: Integer): string; static;
@@ -113,7 +125,9 @@ type
     class function DecimalChar: Char; static;
     /// <summary>UTC-Zeit als lokale Kurzform; '' für 0.</summary>
     class function LocalText(AUtc: TDateTime): string; static;
+    /// <summary>Quelle des Verlaufs.</summary>
     property Source: IAtlasTrendsSource read FSource write SetSource;
+    /// <summary>Gezeigter Verlauf.</summary>
     property View: TAtlasTrendView read FView;
   end;
 

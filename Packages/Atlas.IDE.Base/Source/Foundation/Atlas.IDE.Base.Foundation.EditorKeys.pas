@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Base.Foundation.EditorKeys;
-
-// Vertrag zwischen den Tastenkürzeln der Editorbefehle in Base (TAtlasIdeEditorKeys, #399) und den Editorbefehlen
-// (#2935): Base hält die Tastaturbindung der IDE, prüft Konflikte (#494) und legt die Reihenfolge der Gruppen fest;
-// die Tasten jeder Gruppe nennt IAtlasEditorKeyGroups über die Registry. Fehlt der Anbieter, belegt Base nur die
-// Tasten der Palette und der Module. Nur Typen und Interfaces, kein Code.
+﻿/// <summary>Vertrag zwischen den Tastenkürzeln von Base und den Editorbefehlen: Tasten in die Bindung der IDE
+/// legen.</summary>
+/// <remarks>
+/// Vertrag zwischen den Tastenkürzeln der Editorbefehle in Base (TAtlasIdeEditorKeys, #399) und den Editorbefehlen
+/// (#2935): Base hält die Tastaturbindung der IDE, prüft Konflikte (#494) und legt die Reihenfolge der Gruppen fest;
+/// die Tasten jeder Gruppe nennt IAtlasEditorKeyGroups über die Registry. Fehlt der Anbieter, belegt Base nur die
+/// Tasten der Palette und der Module. Nur Typen und Interfaces, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.EditorKeys;
 
 interface
 

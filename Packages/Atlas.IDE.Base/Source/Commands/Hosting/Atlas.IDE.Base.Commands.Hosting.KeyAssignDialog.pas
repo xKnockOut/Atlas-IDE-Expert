@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog;
-
-// Dialog „Tastenkürzel für …“ (#2938), reine VCL: Zeile mit dem Feld, das den
-// nächsten Tastendruck als Taste nimmt (TAtlasCommandKeys.Capture: Strg oder
-// Alt nötig, F1–F24 auch allein), darunter der Hinweis, ob die Taste frei ist
-// oder wer sie hat (HoldersOf vom Aufrufer), dann „OK“, „Entfernen“ und
-// „Abbrechen“. Enter und Esc ohne Umschaltung bleiben beim Dialog. Grundlage
-// ist TAtlasDialog: Fläche und Knöpfe zeichnet das IDE-Thema.
+﻿/// <summary>Dialog „Tastenkürzel für …“: nimmt den nächsten Tastendruck als Taste und zeigt, wer sie schon
+/// belegt.</summary>
+/// <remarks>
+/// Dialog „Tastenkürzel für …“ (#2938), reine VCL: Zeile mit dem Feld, das den
+/// nächsten Tastendruck als Taste nimmt (TAtlasCommandKeys.Capture: Strg oder
+/// Alt nötig, F1–F24 auch allein), darunter der Hinweis, ob die Taste frei ist
+/// oder wer sie hat (HoldersOf vom Aufrufer), dann „OK“, „Entfernen“ und
+/// „Abbrechen“. Enter und Esc ohne Umschaltung bleiben beim Dialog. Grundlage
+/// ist TAtlasDialog: Fläche und Knöpfe zeichnet das IDE-Thema.</remarks>
+unit Atlas.IDE.Base.Commands.Hosting.KeyAssignDialog;
 
 interface
 
@@ -25,8 +27,11 @@ type
     FNote: TAtlasNoteLabel;
     FOk: TButton;
     FRemove: TButton;
+    /// <summary>Taste im Feld gedrückt: übernimmt sie als neue Taste und schluckt sie.</summary>
     procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+    /// <summary>Unterdrückt das Zeichen im Feld; es zeigt nur die Taste.</summary>
     procedure EditKeyPress(Sender: TObject; var Key: Char);
+    /// <summary>„Entfernen“: Taste löschen und den Dialog bestätigen.</summary>
     procedure RemoveClick(Sender: TObject);
     /// <summary>Taste im Feld und Hinweis zur Belegung zeigen.</summary>
     procedure ShowKey;
@@ -41,10 +46,15 @@ type
     /// (0 = entfernt).</summary>
     class function Execute(const ACommand: string; var AKey: Word;
       const AHoldersOf: TFunc<Word, string>): Boolean; static;
+    /// <summary>Gewählte Taste; 0 ohne Taste.</summary>
     property Key: Word read FKey;
+    /// <summary>Feld, das den nächsten Tastendruck aufnimmt.</summary>
     property KeyEdit: TEdit read FEdit;
+    /// <summary>Hinweis, ob die Taste frei ist oder wer sie hat.</summary>
     property Note: TAtlasNoteLabel read FNote;
+    /// <summary>Knopf „OK“.</summary>
     property OkButton: TButton read FOk;
+    /// <summary>Knopf „Entfernen“.</summary>
     property RemoveButton: TButton read FRemove;
   end;
 

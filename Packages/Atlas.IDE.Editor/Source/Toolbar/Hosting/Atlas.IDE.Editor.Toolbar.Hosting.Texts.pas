@@ -1,8 +1,10 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Hosting.Texts;
-
-// Oberflächentexte des Features Editorleiste auf Deutsch und Englisch. Die Sprache bestimmt
-// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
-// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+﻿/// <summary>Oberflächentexte des Features Editorleiste auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Oberflächentexte des Features Editorleiste auf Deutsch und Englisch. Die Sprache bestimmt
+/// `TAtlasStrings.Language`; jeder Aufruf liest sie neu. Eigene Unit, damit ein neuer Text des Features nicht
+/// `Atlas.Plugin.Localization.Strings` ändert, die fast der ganze Kern verwendet; dort bleiben gemeinsame Texte.
+/// </remarks>
+unit Atlas.IDE.Editor.Toolbar.Hosting.Texts;
 
 interface
 
@@ -16,6 +18,7 @@ type
 
   TAtlasEditorToolbarTexts = class
   public
+    /// <summary>Text AId in der Sprache von Atlas.</summary>
     class function Text(AId: TAtlasEditorToolbarTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasEditorToolbarTextId; const AArgs: array of const): string; static;

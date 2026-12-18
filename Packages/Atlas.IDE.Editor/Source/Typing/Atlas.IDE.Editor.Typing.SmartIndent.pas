@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Editor.Typing.SmartIndent;
-
-// Einrückung beim Tippen (#1827), Plugin-Kern ohne VCL und Open Tools API:
-// Argumente für atlas.server.smartIndent bauen, die Antwort lesen und
-// entscheiden, ob sie noch passt.
-// - Nach Enter fragt die IDE-Schicht im Hintergrund; kommt die Antwort, gilt sie
-//   nur, wenn Datei, Zeile und Text der neuen Zeile und der Zeile darüber
-//   unverändert sind und die Schreibmarke noch in dieser Zeile vor dem Text
-//   steht (schnelles Tippen verwirft sie).
-// - Eine Zeile "/befehl" über der neuen Zeile gehört den Schnellbefehlen (#293);
-//   dann fragt Atlas nicht.
-// - Einfügen (#1832): nur die Spalte einer Anweisung am Anfang einer Zeile.
-// - begin getippt (#3322): Steht in der Zeile nur begin und die Schreibmarke
-//   dahinter, fragt Atlas, ob es auf die Spalte von if/else/for/while/with
-//   gehört; die Antwort gilt, solange Zeile und Schreibmarke so bleiben.
-// - Shift+Enter (#3327) fragt nicht; das entscheidet Atlas.IDE.Editor.EnterWatch.
+﻿/// <summary>Einrückung beim Tippen ohne VCL und Open Tools API: Argumente, Antwort und ob sie noch passt.</summary>
+/// <remarks>
+/// Einrückung beim Tippen (#1827), Plugin-Kern ohne VCL und Open Tools API:
+/// Argumente für atlas.server.smartIndent bauen, die Antwort lesen und
+/// entscheiden, ob sie noch passt.
+/// - Nach Enter fragt die IDE-Schicht im Hintergrund; kommt die Antwort, gilt sie
+///   nur, wenn Datei, Zeile und Text der neuen Zeile und der Zeile darüber
+///   unverändert sind und die Schreibmarke noch in dieser Zeile vor dem Text
+///   steht (schnelles Tippen verwirft sie).
+/// - Eine Zeile "/befehl" über der neuen Zeile gehört den Schnellbefehlen (#293);
+///   dann fragt Atlas nicht.
+/// - Einfügen (#1832): nur die Spalte einer Anweisung am Anfang einer Zeile.
+/// - begin getippt (#3322): Steht in der Zeile nur begin und die Schreibmarke
+///   dahinter, fragt Atlas, ob es auf die Spalte von if/else/for/while/with
+///   gehört; die Antwort gilt, solange Zeile und Schreibmarke so bleiben.
+/// - Shift+Enter (#3327) fragt nicht; das entscheidet Atlas.IDE.Editor.EnterWatch.</remarks>
+unit Atlas.IDE.Editor.Typing.SmartIndent;
 
 interface
 

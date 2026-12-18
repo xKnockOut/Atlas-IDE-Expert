@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Base.Foundation.EditorMenu;
-
-// Vertrag zwischen dem Hauptmenü „Atlas“ in Base (TAtlasMainMenu, #227) und den Editorbefehlen (#2935): Base baut
-// das Menü und hält die Einträge, die Editorbefehle führen sie aus und nennen Text und Sichtbarkeit der Einträge,
-// deren Texte und Schalter ihnen gehören (Regionen und Blöcke falten, Methodenreihenfolge). Das Menü fragt
-// IAtlasEditorMenu über die Registry bei jedem Klick und jedem Aktualisieren. Umgekehrt stellt Base mit
-// IAtlasEditorMenuState die Lage beim Öffnen des Kontextmenüs, die Tastenkürzel-Tipps und das Erzeugen-Menü
-// für die Editor-Funktionen bereit (#2929). Nur Typen und Interfaces, kein Code.
+﻿/// <summary>Vertrag zwischen dem Hauptmenü „Atlas“ in Base und den Editorbefehlen.</summary>
+/// <remarks>
+/// Vertrag zwischen dem Hauptmenü „Atlas“ in Base (TAtlasMainMenu, #227) und den Editorbefehlen (#2935): Base baut
+/// das Menü und hält die Einträge, die Editorbefehle führen sie aus und nennen Text und Sichtbarkeit der Einträge,
+/// deren Texte und Schalter ihnen gehören (Regionen und Blöcke falten, Methodenreihenfolge). Das Menü fragt
+/// IAtlasEditorMenu über die Registry bei jedem Klick und jedem Aktualisieren. Umgekehrt stellt Base mit
+/// IAtlasEditorMenuState die Lage beim Öffnen des Kontextmenüs, die Tastenkürzel-Tipps und das Erzeugen-Menü
+/// für die Editor-Funktionen bereit (#2929). Nur Typen und Interfaces, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.EditorMenu;
 
 interface
 

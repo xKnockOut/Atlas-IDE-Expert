@@ -1,20 +1,21 @@
-﻿unit Atlas.IDE.Base.Outline.Hosting.NavigationOption;
-
-// Navigationsleiste der IDE über ihre eigene Option aus- und wieder
-// einblenden (editor.breadcrumbsHideIdeToolbar): „Navigations-
-// symbolleiste anzeigen“ steht in den Umgebungsoptionen der IDE
-// (IOTAEnvironmentOptions); den Namen sucht TAtlasNavigationOption.Find.
-// - Apply(True) schaltet die Option aus, wenn sie an ist, und merkt unter
-//   HKCU\Software\Atlas\IdePlugin, Wert IdeNavigationToolbarHidden, dass
-//   Atlas das war. Apply(False) schaltet sie nur dann wieder an
-//   (TAtlasGuides.Switch, wie bei Strukturhervorhebung und Help Insight). Die
-//   Brotkrumen rufen Apply(False) auch beim Entladen; so bleibt nach dem
-//   Deinstallieren die Wahl des Benutzers.
-// - Hat die IDE die Option nicht oder lehnt sie den Wert ab, liefert Apply
-//   False; dann hängt TAtlasNavigationToolbar die Leiste um (Netz). Welcher
-//   Weg gilt, steht bei jedem Wechsel im atlas.log, ohne Option samt
-//   ähnlichen Namen.
-// Nur im Hauptthread.
+﻿/// <summary>Navigationsleiste der IDE über ihre eigene Option aus- und wieder einblenden.</summary>
+/// <remarks>
+/// Navigationsleiste der IDE über ihre eigene Option aus- und wieder
+/// einblenden (editor.breadcrumbsHideIdeToolbar): „Navigations-
+/// symbolleiste anzeigen“ steht in den Umgebungsoptionen der IDE
+/// (IOTAEnvironmentOptions); den Namen sucht TAtlasNavigationOption.Find.
+/// - Apply(True) schaltet die Option aus, wenn sie an ist, und merkt unter
+///   HKCU\Software\Atlas\IdePlugin, Wert IdeNavigationToolbarHidden, dass
+///   Atlas das war. Apply(False) schaltet sie nur dann wieder an
+///   (TAtlasGuides.Switch, wie bei Strukturhervorhebung und Help Insight). Die
+///   Brotkrumen rufen Apply(False) auch beim Entladen; so bleibt nach dem
+///   Deinstallieren die Wahl des Benutzers.
+/// - Hat die IDE die Option nicht oder lehnt sie den Wert ab, liefert Apply
+///   False; dann hängt TAtlasNavigationToolbar die Leiste um (Netz). Welcher
+///   Weg gilt, steht bei jedem Wechsel im atlas.log, ohne Option samt
+///   ähnlichen Namen.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Outline.Hosting.NavigationOption;
 
 interface
 

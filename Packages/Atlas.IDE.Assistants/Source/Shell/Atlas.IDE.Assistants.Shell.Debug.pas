@@ -1,10 +1,12 @@
-﻿unit Atlas.IDE.Assistants.Shell.Debug;
-
-// Teil „AssistantDebug“ des Moduls KI-Assistenten (#1874), aus Atlas.IDE.Assistants.Shell.Composition gelöst: Eingang
-// der MCP-Werkzeuge debug_* und die Leiste „KI-Assistent debuggt“ im Editor (debug.mcp.banner). Ausgeführt wird
-// über IAtlasDebugControl des Moduls Debugger, das der Eingang bei jedem Auftrag neu in der Registry sucht
-// (Regel 2); Rechte aus debug.mcp.sideEffects, .modify, .attach. Die Leiste liest Stand und Klicks über
-// IAtlasDebugBarSource (TAtlasDebugBarSource), den Eingang treibt ein TAtlasAssistantsTick.
+﻿/// <summary>Teil „AssistantDebug“ des Moduls KI-Assistenten: Eingang der MCP-Werkzeuge debug_* und die Leiste im
+/// Editor.</summary>
+/// <remarks>
+/// Teil „AssistantDebug“ des Moduls KI-Assistenten (#1874), aus Atlas.IDE.Assistants.Shell.Composition gelöst: Eingang
+/// der MCP-Werkzeuge debug_* und die Leiste „KI-Assistent debuggt“ im Editor (debug.mcp.banner). Ausgeführt wird
+/// über IAtlasDebugControl des Moduls Debugger, das der Eingang bei jedem Auftrag neu in der Registry sucht
+/// (Regel 2); Rechte aus debug.mcp.sideEffects, .modify, .attach. Die Leiste liest Stand und Klicks über
+/// IAtlasDebugBarSource (TAtlasDebugBarSource), den Eingang treibt ein TAtlasAssistantsTick.</remarks>
+unit Atlas.IDE.Assistants.Shell.Debug;
 
 interface
 
@@ -12,6 +14,7 @@ interface
 procedure StartDebug(APaused: Boolean);
 /// <summary>Zuerst die Leiste, dann den Eingang freigeben.</summary>
 procedure StopDebug;
+/// <summary>Läuft der Debug-Eingang?</summary>
 function DebugStarted: Boolean;
 /// <summary>Leiste neu zeichnen (Auftrag geändert, debug.mcp.banner).</summary>
 procedure DebugChanged;

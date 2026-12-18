@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Welcome.Page.Hosting.QuickActionRows;
-
-// Zeilen der Knopfleiste mit Schnellaktionen (#764) eines Bereichs der
-// Willkommensseite, ohne VCL: Projekte der Zeilen mit Knöpfen, Stand der
-// letzten Aktion und Rechtecken der Knöpfe (entstehen beim Zeichnen) sowie die
-// Zeile und der Knopf unter der Maus bzw. mit der Tastatur gewählt. Welche
-// Zeile die Leiste zeigt (ActiveRow) und welcher Knopf an einer Stelle liegt
-// (HitButton), entscheidet diese Klasse; Zeichnen, Zeitgeber und Tastatur
-// bleiben in TAtlasQuickActionsBar (Atlas.IDE.Welcome.Page.Hosting.QuickActions).
+﻿/// <summary>Zeilen der Knopfleiste mit Schnellaktionen: Projekte, Stand, Rechtecke der Knöpfe und Auswahl.</summary>
+/// <remarks>
+/// Zeilen der Knopfleiste mit Schnellaktionen (#764) eines Bereichs der
+/// Willkommensseite, ohne VCL: Projekte der Zeilen mit Knöpfen, Stand der
+/// letzten Aktion und Rechtecken der Knöpfe (entstehen beim Zeichnen) sowie die
+/// Zeile und der Knopf unter der Maus bzw. mit der Tastatur gewählt. Welche
+/// Zeile die Leiste zeigt (ActiveRow) und welcher Knopf an einer Stelle liegt
+/// (HitButton), entscheidet diese Klasse; Zeichnen, Zeitgeber und Tastatur
+/// bleiben in TAtlasQuickActionsBar (Atlas.IDE.Welcome.Page.Hosting.QuickActions).</remarks>
+unit Atlas.IDE.Welcome.Page.Hosting.QuickActionRows;
 
 interface
 
@@ -24,10 +25,15 @@ type
     FKeyButton: Integer;
     FUseKey: Boolean;
   public
+    /// <summary>Auswahl ohne Zeile und Knopf.</summary>
     constructor Create;
+    /// <summary>Zeile unter der Maus; -1 ohne.</summary>
     property HoverRow: Integer read FHoverRow write FHoverRow;
+    /// <summary>Knopf unter der Maus; -1 ohne.</summary>
     property HoverButton: Integer read FHoverButton write FHoverButton;
+    /// <summary>Mit der Tastatur gewählte Zeile; -1 ohne.</summary>
     property KeyRow: Integer read FKeyRow write FKeyRow;
+    /// <summary>Mit der Tastatur gewählter Knopf; -1 ohne.</summary>
     property KeyButton: Integer read FKeyButton write FKeyButton;
     /// <summary>Letzte Eingabe kam von der Tastatur: Die gewählte Zeile ist die aktive, nicht die unter der Maus.
     /// </summary>
@@ -43,6 +49,7 @@ type
     FNowMs: UInt64;
     FSelection: TAtlasQuickActionSelection;
   public
+    /// <summary>Leere Zeilen mit leerer Auswahl.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Zeilen neu: Knöpfe (nil = keine) und Stand je Projekt, Zeitpunkt ANowMs; Rechtecke leer, Auswahl
@@ -51,9 +58,13 @@ type
       const AStates: TArray<TAtlasQuickActionState>; ANowMs: UInt64);
     /// <summary>Nur Stand und Zeitpunkt neu (Zeitgeber, „baut … 12 s“).</summary>
     procedure Refresh(const AStates: TArray<TAtlasQuickActionState>; ANowMs: UInt64);
+    /// <summary>Anzahl der Zeilen.</summary>
     function Count: Integer;
+    /// <summary>Gibt es die Zeile ARow?</summary>
     function IsRow(ARow: Integer): Boolean;
+    /// <summary>Kopie der Projekte der Zeilen.</summary>
     function Projects: TArray<string>;
+    /// <summary>Projekt der Zeile ARow; leer ohne.</summary>
     function Project(ARow: Integer): string;
     /// <summary>Knöpfe der Zeile; leer außerhalb.</summary>
     function Buttons(ARow: Integer): TAtlasQuickActionButtons;
@@ -63,6 +74,7 @@ type
     function Running: Boolean;
     /// <summary>Rechtecke der Knöpfe aus dem letzten Zeichnen; leer außerhalb.</summary>
     function Rects(ARow: Integer): TArray<TRect>;
+    /// <summary>Merkt sich die Rechtecke der Knöpfe der Zeile ARow (beim Zeichnen).</summary>
     procedure SetRects(ARow: Integer; const ARects: TArray<TRect>);
     /// <summary>Zeile mit Knopfleiste: mit der Tastatur gewählt (AFocused: Tastatur hat den Fokus) bzw. unter der
     /// Maus; -1 = keine oder ohne Knöpfe.</summary>

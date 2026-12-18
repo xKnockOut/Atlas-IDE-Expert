@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Editor.Typing.Contract.CommentContinuation;
-
-// Vertrag von „Kommentar beim Enter fortsetzen“ (#696): die Typen und Rechnungen, die der Editorteil
-// (Atlas.IDE.Editor.Typing.Hosting.CommentContinuation) braucht. Gerechnet wird in
-// Atlas.IDE.Editor.Typing.CommentContinuation; Atlas.IDE.Editor.Typing.Providers.CommentContinuation stellt das als
-// IAtlasCommentContinuationRules bereit.
+﻿/// <summary>Vertrag von „Kommentar beim Enter fortsetzen“: Einstellungen, Änderung und Rechnungen für den
+/// Editorteil.</summary>
+/// <remarks>
+/// Vertrag von „Kommentar beim Enter fortsetzen“ (#696): die Typen und Rechnungen, die der Editorteil
+/// (Atlas.IDE.Editor.Typing.Hosting.CommentContinuation) braucht. Gerechnet wird in
+/// Atlas.IDE.Editor.Typing.CommentContinuation; Atlas.IDE.Editor.Typing.Providers.CommentContinuation stellt das als
+/// IAtlasCommentContinuationRules bereit.</remarks>
+unit Atlas.IDE.Editor.Typing.Contract.CommentContinuation;
 
 interface
 
@@ -18,6 +20,7 @@ type
     Lists: Boolean;
     /// <summary>Präfix in Blockkommentaren, etwa ' * '; leer = nur Einrückung.</summary>
     BlockPrefix: string;
+    /// <summary>Vorgabe: //-Zeilen und Aufzählungen fortsetzen, in Blockkommentaren nur die Einrückung.</summary>
     class function Defaults: TAtlasCommentOptions; static;
   end;
 

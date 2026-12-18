@@ -1,17 +1,19 @@
-﻿unit Atlas.IDE.Base.Peek.Hosting.Painter;
-
-// Codezeilen zeichnen, gemeinsam für das Fenster „Definition einblenden“
-// (#505, TAtlasPeekWindow) und die Leiste „Gegenstück“ (#2564,
-// TAtlasCounterpartBar), damit es nur eine Darstellung gibt:
-// - Zeilennummern (1-basiert wie im Editor), Syntaxfarben
-//   (TAtlasSyntax.LineTokens), Editorschrift; die Zielzeile ist hinterlegt,
-//   der Name darin hervorgehoben.
-// - Trennzeile „Implementierung · Datei:Zeile“ vor einer Implementierung.
-// - Lage im Ausschnitt als Daumen am rechten Rand, wenn nicht alle Zeilen
-//   passen.
-// - Muted zeichnet alle Zeilen einfarbig gedämpft (Gegenstück außerhalb
-//   einer Methode).
-// Nur VCL; Schrift, Farben und Pixeldichte gibt der Aufrufer.
+﻿/// <summary>Codezeilen zeichnen, gemeinsam für das Fenster „Definition einblenden“ und die Leiste
+/// „Gegenstück“.</summary>
+/// <remarks>
+/// Codezeilen zeichnen, gemeinsam für das Fenster „Definition einblenden“
+/// (#505, TAtlasPeekWindow) und die Leiste „Gegenstück“ (#2564,
+/// TAtlasCounterpartBar), damit es nur eine Darstellung gibt:
+/// - Zeilennummern (1-basiert wie im Editor), Syntaxfarben
+///   (TAtlasSyntax.LineTokens), Editorschrift; die Zielzeile ist hinterlegt,
+///   der Name darin hervorgehoben.
+/// - Trennzeile „Implementierung · Datei:Zeile“ vor einer Implementierung.
+/// - Lage im Ausschnitt als Daumen am rechten Rand, wenn nicht alle Zeilen
+///   passen.
+/// - Muted zeichnet alle Zeilen einfarbig gedämpft (Gegenstück außerhalb
+///   einer Methode).
+/// Nur VCL; Schrift, Farben und Pixeldichte gibt der Aufrufer.</remarks>
+unit Atlas.IDE.Base.Peek.Hosting.Painter;
 
 interface
 
@@ -31,9 +33,13 @@ type
     FUIFont: TFont;
     FPPI: Integer;
     FMuted: Boolean;
+    /// <summary>Zeichnet die Trennlinie ARow zwischen zwei Abschnitten in ARect.</summary>
     procedure PaintSeparator(const ARow: TAtlasPeekRow; const ARect: TRect; AGutter: Integer);
+    /// <summary>Zeichnet die Codezeile ARow mit Zeilennummer und den farbigen Tokens ATokens in ARect.</summary>
     procedure PaintCodeRow(const ARow: TAtlasPeekRow; const ATokens: TAtlasTokens; const ARect: TRect;
       AGutter: Integer);
+    /// <summary>Zeichnet den Schieber für ARowCount Zeilen ab ATop in AArea; passt alles auf eine Seite,
+    /// nichts.</summary>
     procedure PaintThumb(const AArea: TRect; ARowCount, ATop, APageRows: Integer);
   public
     /// <summary>Zeichnet auf ACanvas mit den Farben AColors, Code in ACodeFont, Beschriftungen in AUIFont, Maße

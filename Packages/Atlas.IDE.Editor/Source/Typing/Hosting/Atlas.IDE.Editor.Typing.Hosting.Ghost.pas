@@ -1,29 +1,30 @@
-﻿unit Atlas.IDE.Editor.Typing.Hosting.Ghost;
-
-// Schattentext-Vorschläge nach Enter (#1890) im Editor: Anzeige, Tasten und
-// Puffer für alle Anbieter aus Atlas.IDE.Base.Foundation.GhostSuggestions (zuerst
-// die gelernten Vorschläge, Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions).
-// - Auslöser ist Atlas.IDE.Editor.Typing.Hosting.EnterWatch nach „Muster fortsetzen“ (#671):
-//   Zeigt das Muster einen Vorschlag, fragt Atlas hier nicht. Der Handler
-//   übernimmt die Zeile nie.
-// - Nach der Tipp-Pause (suggestions.delayMs) fragt Atlas die Anbieter, wenn
-//   die Schreibmarke noch am Ende der leeren Zeile steht und die Zeile darüber
-//   unverändert ist; die Arbeit läuft im Hintergrund (TAtlasBackgroundRequest).
-//   Hat sich bis zur Antwort etwas geändert, verfällt sie.
-// - Anzeige wie beim Muster über die Vorschau aus Base (IAtlasEditorPreview, Element PatternPreview):
-//   eine Zeile, der Block in einer Zeile (IAtlasGhostText). Im Statusfeld
-//   „gelernt aus N Stellen“ mit Belegen im Hinweis; ein Klick springt hin.
-// - Tab schreibt den Rest als einen Rückgängig-Schritt, Strg+→ das nächste
-//   Wort, Esc verwirft (der Anbieter zählt es). Ist alles geschrieben, steht
-//   die Schreibmarke im Rumpf. Jede andere Änderung und jeder Wechsel der
-//   Ansicht verwirft den Vorschlag.
-// - Meldet sich ein Anbieter ab (Modul entladen, #1922), verfällt sein
-//   Vorschlag, und eine laufende Anfrage wird abgewartet. Die Arbeit der
-//   Anbieter löst der Hintergrund-Thread selbst; danach kennt Base die Anbieter
-//   der Anfrage nur noch als Zeiger und fragt die Liste, ob es sie noch gibt.
-// - Tasten, Schattentext und Prüfungen rechnet IAtlasGhostRules; die Anbieter
-//   erreicht der Editorteil nur über TAtlasGhostProviderAccess.
-// Nur im Hauptthread.
+﻿/// <summary>Schattentext-Vorschläge nach Enter im Editor: Anzeige, Tasten und Puffer für alle Anbieter.</summary>
+/// <remarks>
+/// Schattentext-Vorschläge nach Enter (#1890) im Editor: Anzeige, Tasten und
+/// Puffer für alle Anbieter aus Atlas.IDE.Base.Foundation.GhostSuggestions (zuerst
+/// die gelernten Vorschläge, Atlas.IDE.Editor.Typing.Hosting.LearnedSuggestions).
+/// - Auslöser ist Atlas.IDE.Editor.Typing.Hosting.EnterWatch nach „Muster fortsetzen“ (#671):
+///   Zeigt das Muster einen Vorschlag, fragt Atlas hier nicht. Der Handler
+///   übernimmt die Zeile nie.
+/// - Nach der Tipp-Pause (suggestions.delayMs) fragt Atlas die Anbieter, wenn
+///   die Schreibmarke noch am Ende der leeren Zeile steht und die Zeile darüber
+///   unverändert ist; die Arbeit läuft im Hintergrund (TAtlasBackgroundRequest).
+///   Hat sich bis zur Antwort etwas geändert, verfällt sie.
+/// - Anzeige wie beim Muster über die Vorschau aus Base (IAtlasEditorPreview, Element PatternPreview):
+///   eine Zeile, der Block in einer Zeile (IAtlasGhostText). Im Statusfeld
+///   „gelernt aus N Stellen“ mit Belegen im Hinweis; ein Klick springt hin.
+/// - Tab schreibt den Rest als einen Rückgängig-Schritt, Strg+→ das nächste
+///   Wort, Esc verwirft (der Anbieter zählt es). Ist alles geschrieben, steht
+///   die Schreibmarke im Rumpf. Jede andere Änderung und jeder Wechsel der
+///   Ansicht verwirft den Vorschlag.
+/// - Meldet sich ein Anbieter ab (Modul entladen, #1922), verfällt sein
+///   Vorschlag, und eine laufende Anfrage wird abgewartet. Die Arbeit der
+///   Anbieter löst der Hintergrund-Thread selbst; danach kennt Base die Anbieter
+///   der Anfrage nur noch als Zeiger und fragt die Liste, ob es sie noch gibt.
+/// - Tasten, Schattentext und Prüfungen rechnet IAtlasGhostRules; die Anbieter
+///   erreicht der Editorteil nur über TAtlasGhostProviderAccess.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Editor.Typing.Hosting.Ghost;
 
 interface
 
@@ -58,7 +59,9 @@ type
     end;
     /// <summary>Ereignisse von Zeitgeber und Menü.</summary>
     TEvents = class
+      /// <summary>Wartezeit nach Enter abgelaufen: Anbieter fragen.</summary>
       procedure Tick(Sender: TObject);
+      /// <summary>Menüeintrag einer Fundstelle: dorthin springen.</summary>
       procedure LocationClick(Sender: TObject);
     end;
     /// <summary>Stand nach Enter bzw. beim Fragen.</summary>
@@ -100,7 +103,9 @@ type
     FShown: TShown;
     /// <summary>Eigenes Schreiben: die folgende Änderung verwirft den Vorschlag nicht.</summary>
     FOwnWrite: Boolean;
+    /// <summary>Handler nach Enter: merkt die neue Zeile und fragt nach der eingestellten Wartezeit.</summary>
     class function Run(const AView: IOTAEditView): Boolean; static;
+    /// <summary>Stand von AView für die leere Zeile ALine (0-basiert) und die Zeile darüber.</summary>
     class function AskedOf(const AView: IOTAEditView; ALine: Integer): TAsked; static;
     /// <summary>Steht die Schreibmarke von AView noch am Ende der leeren Zeile aus AAsked, Zeile darüber gleich?
     /// </summary>
@@ -109,19 +114,29 @@ type
     /// <summary>Darf in AView nach Enter gefragt werden (Quelltext, schreibbar, Atlas tippt nicht gerade)?
     /// </summary>
     class function CanAsk(const AView: IOTAEditView): Boolean; static;
+    /// <summary>Kontext für die Anbieter: Datei, Zeile, ganzer Text und Einrückweite.</summary>
     class function ContextOf(const AView: IOTAEditView; const AAsked: TAsked): TAtlasGhostContext; static;
+    /// <summary>Fragt die eingeschalteten Anbieter, wenn die Schreibmarke noch in der Zeile nach Enter steht.</summary>
     class procedure Ask; static;
     /// <summary>Fragt die Anbieter nacheinander im Hintergrund; der erste Vorschlag gewinnt.</summary>
     class procedure Start(const AAsked: TAsked; const AWorks: TArray<TAtlasGhostWork>;
       const AProviders: TArray<IAtlasGhostProvider>); static;
+    /// <summary>Vorschlag von AProvider auf AAsked zeigen, wenn die Schreibmarke noch dort steht und nichts anderes
+    /// offen ist.</summary>
     class procedure Answered(const AAsked: TAsked; const AProvider: IAtlasGhostProvider;
       const AProposal: TAtlasGhostProposal); static;
+    /// <summary>Rest des Vorschlags als Vorschau an der Schreibmarke zeigen.</summary>
     class procedure ShowGhost; static;
+    /// <summary>Steht die Schreibmarke an der Stelle des Vorschlags?</summary>
     class function AtSuggestion: Boolean; static;
     /// <summary>Schreibt AText an der Schreibmarke als einen Rückgängig-Schritt.</summary>
     class procedure WriteAtCursor(const AText: string); static;
+    /// <summary>Vorschlag ganz geschrieben: verwerfen, Schreibmarke an die Zielstelle, Übernahme an den Anbieter
+    /// melden.</summary>
     class procedure Finish; static;
+    /// <summary>Feld im Statusfeld leeren.</summary>
     class procedure ClearStatus; static;
+    /// <summary>Klick aufs Statusfeld: Menü mit den Fundstellen des Vorschlags an APoint.</summary>
     class procedure StatusClick(APoint: TPoint); static;
   public
     /// <summary>Meldet den Handler nach Enter an. ABusy: Vervollständigung oder Platzhalter offen; AStatus: Feld im
@@ -130,8 +145,11 @@ type
     class procedure Install(const ABusy: TFunc<Boolean>; const AStatus: TAtlasGhostStatus;
       const AProviders: TAtlasGhostProviderAccess; const ARules: IAtlasGhostRules;
       const APreview: IAtlasEditorPreview); static;
+    /// <summary>Meldet Handler und Tasten ab, verwirft den Vorschlag und wartet die laufende Anfrage ab.</summary>
     class procedure Uninstall; static;
+    /// <summary>Eingeschaltet, mit Regeln und mindestens einem eingeschalteten Anbieter?</summary>
     class function Enabled: Boolean; static;
+    /// <summary>Steht gerade ein Vorschlag?</summary>
     class function Visible: Boolean; static;
     /// <summary>Vorschlag verwerfen, ohne den Anbieter zu benachrichtigen; die wartende Frage entfällt.</summary>
     class procedure Dismiss; static;

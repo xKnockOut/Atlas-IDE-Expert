@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Base.ElementHelp.Hosting.Keys;
-
-// F1 zu Atlas-Elementen (#1886) für Base: fragt den laufenden Anbieter von IAtlasHelpProvider
-// (Atlas.IDE.Base.Foundation.Help, Modul Hilfe) bei jedem Aufruf neu über die Registry (Regel 3: das Modul kann
-// inzwischen fort sein). AddKey hängt an einen Frame (Atlas-Fenster, Optionsseite) eine Aktion mit F1: Sie ist
-// nur aktiv, solange ein Anbieter zur Kennung unter dem Fokus eine Seite kennt; sonst geht F1 wie vorher an die
-// IDE. Jedes Atlas-Dockfenster bekommt F1 über TAtlasIdeDockWindow.OnFrameCreated: Kennung ist das Fenster
-// selbst, SetWindowTopic kann je Fenster eine genauere liefern (Atlas-Prüfung: Regel des gewählten Befunds).
-// Andere Features erreichen AddKey und SetWindowTopic über IAtlasHelpKeys (Atlas.IDE.Base.Foundation.HelpKeys,
-// Umsetzung Atlas.IDE.Base.Shell.Adapters.HelpKeys); die laufenden Anbieter reicht die Shell über UseProviders
-// herein (#3093).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>F1 zu Atlas-Elementen für Base: fragt bei jedem Aufruf den laufenden Anbieter der Hilfe.</summary>
+/// <remarks>
+/// F1 zu Atlas-Elementen (#1886) für Base: fragt den laufenden Anbieter von IAtlasHelpProvider
+/// (Atlas.IDE.Base.Foundation.Help, Modul Hilfe) bei jedem Aufruf neu über die Registry (Regel 3: das Modul kann
+/// inzwischen fort sein). AddKey hängt an einen Frame (Atlas-Fenster, Optionsseite) eine Aktion mit F1: Sie ist
+/// nur aktiv, solange ein Anbieter zur Kennung unter dem Fokus eine Seite kennt; sonst geht F1 wie vorher an die
+/// IDE. Jedes Atlas-Dockfenster bekommt F1 über TAtlasIdeDockWindow.OnFrameCreated: Kennung ist das Fenster
+/// selbst, SetWindowTopic kann je Fenster eine genauere liefern (Atlas-Prüfung: Regel des gewählten Befunds).
+/// Andere Features erreichen AddKey und SetWindowTopic über IAtlasHelpKeys (Atlas.IDE.Base.Foundation.HelpKeys,
+/// Umsetzung Atlas.IDE.Base.Shell.Adapters.HelpKeys); die laufenden Anbieter reicht die Shell über UseProviders
+/// herein (#3093).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Base.ElementHelp.Hosting.Keys;
 
 interface
 
@@ -26,6 +27,7 @@ type
 
   TAtlasIdeHelp = class
   public
+    /// <summary>Thema der Art AKind mit der Kennung AId.</summary>
     class function Topic(AKind: TAtlasHelpKind; const AId: string): TAtlasHelpTopic; static;
     /// <summary>Kennt ein laufendes Modul eine Seite zu ATopic?</summary>
     class function Available(const ATopic: TAtlasHelpTopic): Boolean; static;

@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Editor.Toolbar.Plan;
-
-// Atlas-Editorleiste (#1101), Entscheidungen ohne VCL und OTA (#1967):
-// - Takt: ohne Leiste und ohne Rücksprungpunkte nur aufräumen; ohne aktiven
-//   Editor bzw. mit der IDE im Hintergrund nur jeder SlowTicks-te Takt.
-// - Platz der Leiste: in der Brotkrumenzeile (inBreadcrumbs, nur mit
-//   Brotkrumen), über (aboveBreadcrumbs) oder unter den Brotkrumen; Breite in
-//   der Brotkrumenzeile höchstens die halbe Zeile, mindestens MinWidth.
-// - Knöpfe: Abschnittsbefehle und ihr Ziel, Hervorhebung im eigenen Abschnitt
-//   (finalization zählt zu initialization), Tooltip ohne Ziel, Zustand aus den
-//   Hooks (Befundpunkt an „Probleme“, Zurück, Vor), Text ohne „Atlas: “.
-// - Sprünge: Ziel ins obere Drittel, Rücksprung auf das erste Zeichen der Zeile,
-//   Zeilenverschiebung der Rücksprungpunkte ab der früheren Cursorzeile.
+﻿/// <summary>Atlas-Editorleiste, Entscheidungen ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101), Entscheidungen ohne VCL und OTA (#1967):
+/// - Takt: ohne Leiste und ohne Rücksprungpunkte nur aufräumen; ohne aktiven
+///   Editor bzw. mit der IDE im Hintergrund nur jeder SlowTicks-te Takt.
+/// - Platz der Leiste: in der Brotkrumenzeile (inBreadcrumbs, nur mit
+///   Brotkrumen), über (aboveBreadcrumbs) oder unter den Brotkrumen; Breite in
+///   der Brotkrumenzeile höchstens die halbe Zeile, mindestens MinWidth.
+/// - Knöpfe: Abschnittsbefehle und ihr Ziel, Hervorhebung im eigenen Abschnitt
+///   (finalization zählt zu initialization), Tooltip ohne Ziel, Zustand aus den
+///   Hooks (Befundpunkt an „Probleme“, Zurück, Vor), Text ohne „Atlas: “.
+/// - Sprünge: Ziel ins obere Drittel, Rücksprung auf das erste Zeichen der Zeile,
+///   Zeilenverschiebung der Rücksprungpunkte ab der früheren Cursorzeile.</remarks>
+unit Atlas.IDE.Editor.Toolbar.Plan;
 
 interface
 
@@ -33,6 +34,8 @@ type
     /// <summary>Was ein Takt tut; AIdle zählt die Takte ohne aktiven Editor (Run setzt ihn auf 0).</summary>
     class function Tick(AOn: Boolean; APointCount: Integer; AEditorActive: Boolean;
       var AIdle: Integer): TAtlasToolbarTick; static;
+    /// <summary>Lage der Leiste nach editor.toolbar.position; in der Brotkrumenzeile nur, wenn es sie gibt, sonst
+    /// darunter.</summary>
     class function PlacementOf(const APosition: string; AHasCrumbs: Boolean): TAtlasToolbarPlacement; static;
     /// <summary>Breite in der Brotkrumenzeile: so breit wie nötig, höchstens die halbe Zeile.</summary>
     class function InlineWidth(APreferred, AMinWidth, ACrumbsWidth: Integer): Integer; static;
@@ -40,11 +43,16 @@ type
     /// Top); False, wenn sie richtig steht.</summary>
     class function ReorderTop(APlacement: TAtlasToolbarPlacement; ABarTop, ACrumbsTop, ACrumbsHeight: Integer;
       out ATop: Integer): Boolean; static;
+    /// <summary>ACaption ohne das Präfix „Atlas: “.</summary>
     class function PlainCaption(const ACaption: string): string; static;
     /// <summary>Sprungziel eines Abschnittsbefehls; False für andere Kennungen.</summary>
     class function SectionTargetOf(const AId: string; out ATarget: TAtlasSectionTarget): Boolean; static;
+    /// <summary>Knopf des Abschnitts ATarget gedrückt zeigen, weil der Cursor in ASection steht?</summary>
     class function SectionPressed(ATarget: TAtlasSectionTarget; ASection: TAtlasCodeSection): Boolean; static;
+    /// <summary>Tooltip des gesperrten Abschnittsknopfs ATarget: ohne interface/implementation bzw. ohne
+    /// Abschnitt.</summary>
     class function SectionHint(ATarget: TAtlasSectionTarget): TAtlasToolbarSectionHint; static;
+    /// <summary>Eigener Knopf zur Befehlskennung AId (Befunde, Zurück, Vor); None für andere.</summary>
     class function HookOf(const AId: string): TAtlasToolbarHook; static;
     /// <summary>Oberste Zeile (1-basiert) für das Sprungziel AMarkLine (0-basiert) bei ARows sichtbaren Zeilen.
     /// </summary>

@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Base.Foundation.RecentFiles;
-
-// Vertrag zwischen Base und den Modulen (Modulregel 6, #2288): der Verlauf zuletzt geöffneter Dateien, den Base für
-// „Schnell öffnen“ führt (%LOCALAPPDATA%\Atlas\quickopen.json, gezählt über alle Wege des Öffnens). „Units suchen“
-// liest ihn für die Gruppe „Zuletzt“ und entfernt Einträge daraus, damit beide Fenster dieselbe Vorstellung von
-// „zuletzt“ haben. Nur Typen, kein Code.
+﻿/// <summary>Vertrag zwischen Base und den Modulen: Verlauf zuletzt geöffneter Dateien.</summary>
+/// <remarks>
+/// Vertrag zwischen Base und den Modulen (Modulregel 6, #2288): der Verlauf zuletzt geöffneter Dateien, den Base für
+/// „Schnell öffnen“ führt (%LOCALAPPDATA%\Atlas\quickopen.json, gezählt über alle Wege des Öffnens). „Units suchen“
+/// liest ihn für die Gruppe „Zuletzt“ und entfernt Einträge daraus, damit beide Fenster dieselbe Vorstellung von
+/// „zuletzt“ haben. Nur Typen, kein Code.</remarks>
+unit Atlas.IDE.Base.Foundation.RecentFiles;
 
 interface
 

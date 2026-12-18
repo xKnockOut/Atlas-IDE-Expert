@@ -1,23 +1,25 @@
-﻿unit Atlas.IDE.Editor.Signature.Providers.Server;
-
-// Signaturen für den Parameter-Hint (#436) vom Atlas-Server
-// (textDocument/signatureHelp, #32). Query holt die Sitzung und gleicht den
-// Editortext im aufrufenden Thread ab und fragt im Hintergrund; das Ergebnis
-// kommt per TAtlasMainThread.Queue im Hauptthread an, aber nur für die jüngste
-// Anfrage. Vor dem Freigeben der Sitzung Shutdown aufrufen (wartet auf
-// laufende Anfragen). Die Sitzungsfunktion darf keinen Server starten
-//.
-// Abgleich ohne Zeitlimit-Arbeiter: Sync legt die Nachricht nur in die
-// Schreibwarteschlange (TLspServerProcess schreibt in einem eigenen Thread)
-// und wartet nie auf den Server. Mit einem Zeitlimit (etwa 200 ms) schalteten
-// drei Überschreitungen auf einem beschäftigten Rechner den Parameter-Hint ab,
-// obwohl nichts kaputt ist. Dauert der Abgleich trotzdem
-// länger als TAtlasTimeLimit.LimitMs, steht das als „langsam“ im Protokoll.
-// Absturzsicherheit (#493): Fehler zählt die Sicherung der Quelle
-// ProviderTitle, die nach 3 Fehlern in 5 Minuten nur den Parameter-Hint
-// vom Server abschaltet. Server weg bzw. dessen Zeitlimit zählt nicht.
-// Platzhalter (#451): "format" der Antwort kommt nach TAtlasSignatureHelp.Format.
-// Erlaubte Werte (#2584): data.values je Signatur kommt nach TAtlasSignature.Values, gültig für activeParameter.
+﻿/// <summary>Signaturen für den Parameter-Hint vom Atlas-Server.</summary>
+/// <remarks>
+/// Signaturen für den Parameter-Hint (#436) vom Atlas-Server
+/// (textDocument/signatureHelp, #32). Query holt die Sitzung und gleicht den
+/// Editortext im aufrufenden Thread ab und fragt im Hintergrund; das Ergebnis
+/// kommt per TAtlasMainThread.Queue im Hauptthread an, aber nur für die jüngste
+/// Anfrage. Vor dem Freigeben der Sitzung Shutdown aufrufen (wartet auf
+/// laufende Anfragen). Die Sitzungsfunktion darf keinen Server starten
+/// .
+/// Abgleich ohne Zeitlimit-Arbeiter: Sync legt die Nachricht nur in die
+/// Schreibwarteschlange (TLspServerProcess schreibt in einem eigenen Thread)
+/// und wartet nie auf den Server. Mit einem Zeitlimit (etwa 200 ms) schalteten
+/// drei Überschreitungen auf einem beschäftigten Rechner den Parameter-Hint ab,
+/// obwohl nichts kaputt ist. Dauert der Abgleich trotzdem
+/// länger als TAtlasTimeLimit.LimitMs, steht das als „langsam“ im Protokoll.
+/// Absturzsicherheit (#493): Fehler zählt die Sicherung der Quelle
+/// ProviderTitle, die nach 3 Fehlern in 5 Minuten nur den Parameter-Hint
+/// vom Server abschaltet. Server weg bzw. dessen Zeitlimit zählt nicht.
+/// Platzhalter (#451): "format" der Antwort kommt nach TAtlasSignatureHelp.Format.
+/// Erlaubte Werte (#2584): data.values je Signatur kommt nach TAtlasSignature.Values, gültig für activeParameter.
+/// </remarks>
+unit Atlas.IDE.Editor.Signature.Providers.Server;
 
 interface
 
@@ -59,6 +61,7 @@ type
     procedure StartWorker(ASession: TLspSession; const AFileName: string; const APosition: TPoint;
       AGeneration: Integer; const ACallback: TAtlasSignatureCallback);
   public
+    /// <summary>ASession liefert die Sitzung, ATimeoutMs begrenzt die Wartezeit einer Anfrage.</summary>
     constructor Create(const ASession: TAtlasSessionFunc; ATimeoutMs: Cardinal); overload;
     /// <summary>Wie oben mit ATimeoutMs = DefaultTimeoutMs.</summary>
     constructor Create(const ASession: TAtlasSessionFunc); overload;
@@ -67,7 +70,9 @@ type
     /// False, wenn kein Server verfügbar ist.</summary>
     function Query(const AFileName, AText: string; ALine, ACharacter: Integer;
       const ACallback: TAtlasSignatureCallback): Boolean;
+    /// <inheritdoc/>
     procedure Cancel;
+    /// <inheritdoc/>
     procedure Shutdown;
     /// <summary>Antwort auf textDocument/signatureHelp.</summary>
     class function HelpFromLsp(AResponse: TJSONValue): TAtlasSignatureHelp; static;

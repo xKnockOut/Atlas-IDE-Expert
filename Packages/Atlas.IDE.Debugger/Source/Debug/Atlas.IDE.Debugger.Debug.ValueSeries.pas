@@ -91,9 +91,9 @@ type
     property Name: string read FName write FName;
     /// <summary>Stelle des Logpunkts als Text.</summary>
     property Place: string read FPlace;
-    /// <summary>Anzahl der Treffer.</summary>
+    /// <inheritdoc/>
     property Count: Integer read FCount;
-    /// <summary>Treffer AIndex (ab 0, ältester zuerst).</summary>
+    /// <inheritdoc/>
     property Points[AIndex: Integer]: TAtlasValuePoint read GetPoint; default;
   end;
 
@@ -114,9 +114,9 @@ type
     function GetCount: Integer;
     /// <inheritdoc/>
     function GetItem(AIndex: Integer): IAtlasValueSeries;
-    /// <summary>Anzahl der Reihen.</summary>
+    /// <inheritdoc/>
     property Count: Integer read GetCount;
-    /// <summary>Reihe AIndex (ab 0).</summary>
+    /// <inheritdoc/>
     property Items[AIndex: Integer]: IAtlasValueSeries read GetItem; default;
   end;
 

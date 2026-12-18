@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Search.Shell.OutputSource;
-
-// Herkunft einer Ausgabe im Modul Suche (#2613), Teil der Komposition: Der Befehl „Atlas-Suche: Herkunft einer
-// Ausgabe …“ öffnet den Eingabedialog (TAtlasOutputDialog), schickt den Text an atlas.server.findOutputSource
-// (startet den Server bei Bedarf) und zeigt je Zeile die passenden Muster im Ergebnisfenster von Base
-// (IAtlasResultsItems), Hinweise ohne Treffer in der Meldungszeile. Die Antwort erreicht das Modul nur, solange
-// sein Scope offen ist (Regel 3); beim Stopp gibt die Liste ihre Aktionen frei. Der letzte Text bleibt für den
-// nächsten Aufruf im Dialog stehen.
+﻿/// <summary>Herkunft einer Ausgabe im Modul Suche: Dialog, Anfrage an den Server, Muster im Ergebnisfenster.</summary>
+/// <remarks>
+/// Herkunft einer Ausgabe im Modul Suche (#2613), Teil der Komposition: Der Befehl „Atlas-Suche: Herkunft einer
+/// Ausgabe …“ öffnet den Eingabedialog (TAtlasOutputDialog), schickt den Text an atlas.server.findOutputSource
+/// (startet den Server bei Bedarf) und zeigt je Zeile die passenden Muster im Ergebnisfenster von Base
+/// (IAtlasResultsItems), Hinweise ohne Treffer in der Meldungszeile. Die Antwort erreicht das Modul nur, solange
+/// sein Scope offen ist (Regel 3); beim Stopp gibt die Liste ihre Aktionen frei. Der letzte Text bleibt für den
+/// nächsten Aufruf im Dialog stehen.</remarks>
+unit Atlas.IDE.Search.Shell.OutputSource;
 
 interface
 

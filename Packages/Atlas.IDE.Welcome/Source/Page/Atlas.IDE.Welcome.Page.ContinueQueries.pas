@@ -1,18 +1,19 @@
-﻿unit Atlas.IDE.Welcome.Page.ContinueQueries;
-
-// Stand der Abfragen im Hintergrund des Bereichs „Weiterarbeiten“ (#755,
-// #571), ohne VCL und Open Tools API. Die Abfragen selbst startet die
-// IDE-Schicht (Atlas.IDE.Welcome.Shell.Continue); hier steht nur, was sie sich
-// merkt, je normiertem Schlüssel (Ziel bzw. Projekt):
-// - TAtlasContinueHeads: HEAD und verfolgter Branch je Ziel, wann zuletzt
-//   gefragt und welche Abfrage gerade läuft (höchstens eine je Ziel innerhalb
-//   von cQueryLimitMs).
-// - TAtlasContinueIncomingQueries: eingehende Commits zum obersten Eintrag,
-//   laufende Abfrage und Zeitpunkt des letzten Ergebnisses. Sie nimmt
-//   Projektpfade und bildet den Schlüssel selbst, damit Schlüssel und
-//   Projekt der Commits nie auseinanderlaufen.
-// Zeiten in Millisekunden (GetTickCount64 der IDE); der Aufrufer reicht sie
-// herein. Nur im Hauptthread.
+﻿/// <summary>Stand der Hintergrundabfragen von „Weiterarbeiten“: HEAD je Ziel und eingehende Commits.</summary>
+/// <remarks>
+/// Stand der Abfragen im Hintergrund des Bereichs „Weiterarbeiten“ (#755,
+/// #571), ohne VCL und Open Tools API. Die Abfragen selbst startet die
+/// IDE-Schicht (Atlas.IDE.Welcome.Shell.Continue); hier steht nur, was sie sich
+/// merkt, je normiertem Schlüssel (Ziel bzw. Projekt):
+/// - TAtlasContinueHeads: HEAD und verfolgter Branch je Ziel, wann zuletzt
+///   gefragt und welche Abfrage gerade läuft (höchstens eine je Ziel innerhalb
+///   von cQueryLimitMs).
+/// - TAtlasContinueIncomingQueries: eingehende Commits zum obersten Eintrag,
+///   laufende Abfrage und Zeitpunkt des letzten Ergebnisses. Sie nimmt
+///   Projektpfade und bildet den Schlüssel selbst, damit Schlüssel und
+///   Projekt der Commits nie auseinanderlaufen.
+/// Zeiten in Millisekunden (GetTickCount64 der IDE); der Aufrufer reicht sie
+/// herein. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Welcome.Page.ContinueQueries;
 
 interface
 
@@ -28,6 +29,7 @@ type
     FFresh: TDictionary<string, UInt64>;
     FQuerying: TDictionary<string, UInt64>;
   public
+    /// <summary>Leere Tabellen für Stände, frische Ergebnisse und laufende Abfragen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Läuft für AKey noch eine Abfrage, die nicht älter als die Grenze ist?</summary>

@@ -1,19 +1,20 @@
-﻿unit Atlas.IDE.Base.Foundation.WelcomeTiles;
-
-// Vertrag zwischen Modulen (#1455, Modulregeln 4 und 6): Kacheln anderer
-// Module auf der Willkommensseite. Ein Modul (Tracker: „Meine Issues“,
-// Sprint) stellt je Kachel ein IAtlasWelcomeTile über seinen Scope bereit; die
-// Willkommensseite hört auf die Registry, zeigt die Kachel mit Titelzeile,
-// Griff und Spalte wie ihre eigenen Bereiche und gibt der Ansicht der Kachel
-// das Fenster ihrer Inhaltsfläche. Fehlt die Willkommensseite, bleibt die Kachel
-// unsichtbar; fehlt das Modul, verschwindet sie samt Ansichten.
-// Umgekehrt stellt die Willkommensseite IAtlasWelcomeBoard (Inhalt einer
-// Kachel geändert) und IAtlasWelcomeProjects (Projektliste und gewähltes
-// Projekt) bereit. Nur Interfaces und Records, kein Code und kein Framework:
-// Die Seite reicht ein Fenster-Handle mit Lage und Skalierung (Place), die
-// Ansicht legt ihr Steuerelement selbst hinein und gibt es mit der letzten
-// Referenz frei. Liegt in Base (Source/Foundation, #1456).
-// Alle Aufrufe im Hauptthread.
+﻿/// <summary>Vertrag zwischen Modulen: Kacheln anderer Module auf der Willkommensseite.</summary>
+/// <remarks>
+/// Vertrag zwischen Modulen (#1455, Modulregeln 4 und 6): Kacheln anderer
+/// Module auf der Willkommensseite. Ein Modul (Tracker: „Meine Issues“,
+/// Sprint) stellt je Kachel ein IAtlasWelcomeTile über seinen Scope bereit; die
+/// Willkommensseite hört auf die Registry, zeigt die Kachel mit Titelzeile,
+/// Griff und Spalte wie ihre eigenen Bereiche und gibt der Ansicht der Kachel
+/// das Fenster ihrer Inhaltsfläche. Fehlt die Willkommensseite, bleibt die Kachel
+/// unsichtbar; fehlt das Modul, verschwindet sie samt Ansichten.
+/// Umgekehrt stellt die Willkommensseite IAtlasWelcomeBoard (Inhalt einer
+/// Kachel geändert) und IAtlasWelcomeProjects (Projektliste und gewähltes
+/// Projekt) bereit. Nur Interfaces und Records, kein Code und kein Framework:
+/// Die Seite reicht ein Fenster-Handle mit Lage und Skalierung (Place), die
+/// Ansicht legt ihr Steuerelement selbst hinein und gibt es mit der letzten
+/// Referenz frei. Liegt in Base (Source/Foundation, #1456).
+/// Alle Aufrufe im Hauptthread.</remarks>
+unit Atlas.IDE.Base.Foundation.WelcomeTiles;
 
 interface
 
@@ -67,6 +68,7 @@ type
 
   /// <summary>Kachel eines Moduls.</summary>
   IAtlasWelcomeTile = interface
+    /// <summary>Beschreibung der Kachel.</summary>
     ['{C4A0D7E2-6B19-4F83-A5C2-91E6B3D8F07A}']
     function Info: TAtlasWelcomeTileInfo;
     /// <summary>Schalter der Kachel; False blendet sie aus, sie bleibt in „Seite anpassen“ wählbar.</summary>
@@ -98,6 +100,7 @@ type
     function Projects: TArray<TAtlasWelcomeProject>;
     /// <summary>Für den Projektverlauf gewähltes Projekt; '' = keins.</summary>
     function Selected: string;
+    /// <summary>Öffnet das Projekt AProject.</summary>
     procedure Open(const AProject: string);
     /// <summary>Stand der Versionsverwaltung von AProject neu abfragen (nach Pull, Branchwechsel).</summary>
     procedure Refresh(const AProject: string);

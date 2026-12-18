@@ -1,9 +1,12 @@
-﻿unit Atlas.IDE.Editor.Signature.ValueLine;
-
-// Wertezeile des Parameter-Hints (#2584) ohne Fenster: Aus den erlaubten Werten des aktiven Parameters
-// (data.values des Servers) werden die Einträge, die in die Breite des Hints passen, in Deklarationsreihenfolge; der
-// Rest steht als „+n“ dahinter. Der Standardwert der Deklaration ist markiert, auch wenn der Wert mit Typpräfix
-// ({$SCOPEDENUMS ON}) und der Standardwert ohne steht. Ein Klick setzt bei Mengen [Wert] ein, sonst den Wert.
+﻿/// <summary>Wertezeile des Parameter-Hints ohne Fenster: welche erlaubten Werte in die Breite des Hints
+/// passen.</summary>
+/// <remarks>
+/// Wertezeile des Parameter-Hints (#2584) ohne Fenster: Aus den erlaubten Werten des aktiven Parameters
+/// (data.values des Servers) werden die Einträge, die in die Breite des Hints passen, in Deklarationsreihenfolge; der
+/// Rest steht als „+n“ dahinter. Der Standardwert der Deklaration ist markiert, auch wenn der Wert mit Typpräfix
+/// ({$SCOPEDENUMS ON}) und der Standardwert ohne steht. Ein Klick setzt bei Mengen [Wert] ein, sonst den Wert.
+/// </remarks>
+unit Atlas.IDE.Editor.Signature.ValueLine;
 
 interface
 

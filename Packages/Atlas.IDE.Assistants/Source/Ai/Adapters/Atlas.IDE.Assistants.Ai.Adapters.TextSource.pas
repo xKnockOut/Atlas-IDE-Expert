@@ -1,13 +1,15 @@
-﻿unit Atlas.IDE.Assistants.Ai.Adapters.TextSource;
-
-// Quelle für einfache Aufgaben (#2744): Das Modul KI-Assistenten stellt anderen Modulen genau ein IAtlasAiText
-// bereit; dahinter wählt diese Klasse bei jeder Anfrage zwischen dem eigenen Anbieter (#1922, #2056) und einem
-// Anbieter der IDE (Smart CodeInsight) nach assistants.textSource:
-// - ide: der Anbieter der IDE, wenn er bereit ist, sonst der eigene;
-// - own: der eigene Anbieter, wenn er eingerichtet ist, sonst der Anbieter der IDE;
-// - none: keine Quelle; die Verbraucher zeigen ihre KI-Funktion nicht.
-// Dateien unter assistants.exclude gehen nie hinaus, gleich an welche Quelle (Failed mit Hinweis).
-// Tickets der beiden Quellen bekommen eigene Nummern, damit Cancel die richtige trifft.
+﻿/// <summary>Quelle für einfache Aufgaben: wählt je Anfrage zwischen dem eigenen Anbieter und einem Anbieter der
+/// IDE.</summary>
+/// <remarks>
+/// Quelle für einfache Aufgaben (#2744): Das Modul KI-Assistenten stellt anderen Modulen genau ein IAtlasAiText
+/// bereit; dahinter wählt diese Klasse bei jeder Anfrage zwischen dem eigenen Anbieter (#1922, #2056) und einem
+/// Anbieter der IDE (Smart CodeInsight) nach assistants.textSource:
+/// - ide: der Anbieter der IDE, wenn er bereit ist, sonst der eigene;
+/// - own: der eigene Anbieter, wenn er eingerichtet ist, sonst der Anbieter der IDE;
+/// - none: keine Quelle; die Verbraucher zeigen ihre KI-Funktion nicht.
+/// Dateien unter assistants.exclude gehen nie hinaus, gleich an welche Quelle (Failed mit Hinweis).
+/// Tickets der beiden Quellen bekommen eigene Nummern, damit Cancel die richtige trifft.</remarks>
+unit Atlas.IDE.Assistants.Ai.Adapters.TextSource;
 
 interface
 
@@ -49,8 +51,11 @@ type
     FExcluded: string;
     FRoutes: TDictionary<Integer, TRoute>;
     FNext: Integer;
+    /// <summary>Anbieter für die nächste Anfrage nach assistants.textSource; nil, wenn keiner bereit ist.</summary>
     function Chosen: IAtlasAiText;
+    /// <summary>Rückruf, der das Ticket ATicket vergisst und dann ADone aufruft.</summary>
     function Routed(ATicket: Integer; const ADone: TAtlasAiTextDone): TAtlasAiTextDone;
+    /// <summary>Ticket ATicket vergessen.</summary>
     procedure Forget(ATicket: Integer);
   public
     /// <summary>AOwn: eigener Anbieter; AIde: Anbieter der IDE; AExcluded: Fehlertext für ausgeschlossene Dateien.
@@ -61,9 +66,13 @@ type
     /// <summary>Beide Quellen loslassen; danach nie mehr bereit. Offene Tickets meldet die jeweilige Quelle bei
     /// ihrem eigenen Stop.</summary>
     procedure Stop;
+    /// <inheritdoc/>
     function Ready: Boolean;
+    /// <inheritdoc/>
     function ProviderName: string;
+    /// <inheritdoc/>
     function Ask(const ARequest: TAtlasAiTextRequest; const ADone: TAtlasAiTextDone): Integer;
+    /// <inheritdoc/>
     procedure Cancel(ATicket: Integer);
     /// <summary>Wer übernimmt bei assistants.textSource = ASource und dem Stand der beiden Quellen.</summary>
     class function Choose(const ASource: string; AOwnReady, AIdeReady: Boolean): TAtlasAiTextPick; static;

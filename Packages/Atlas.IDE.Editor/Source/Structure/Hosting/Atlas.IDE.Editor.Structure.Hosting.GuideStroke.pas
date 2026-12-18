@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
-
-// Blocklinien in einer Zeile (#514, #653), ohne VCL und Open Tools API: wo der Strich steht und wie er endet.
-// - Erste Zeile unter dem mitlaufenden Kopf: Ist das Element der Linie dahinter verschwunden, beginnt die Linie
-//   hier spitz (TaperTop).
-// - Letzte sichtbare Zeile: Läuft die Linie darunter weiter, endet sie spitz (TaperBottom). Genau eine Zeile
-//   läuft aus: die angeschnittene letzte, wenn mindestens die Hälfte zu sehen ist, sonst die vorletzte; im Rest
-//   darunter dann nichts (Skip), sonst begänne die Linie dort wieder breit.
-// - Blöcke ab Spalte 1 (procedure … end): Linie knapp links vom Text, nicht durch das erste Zeichen.
+﻿/// <summary>Blocklinien in einer Zeile ohne VCL und Open Tools API: wo der Strich steht und wie er endet.</summary>
+/// <remarks>
+/// Blocklinien in einer Zeile (#514, #653), ohne VCL und Open Tools API: wo der Strich steht und wie er endet.
+/// - Erste Zeile unter dem mitlaufenden Kopf: Ist das Element der Linie dahinter verschwunden, beginnt die Linie
+///   hier spitz (TaperTop).
+/// - Letzte sichtbare Zeile: Läuft die Linie darunter weiter, endet sie spitz (TaperBottom). Genau eine Zeile
+///   läuft aus: die angeschnittene letzte, wenn mindestens die Hälfte zu sehen ist, sonst die vorletzte; im Rest
+///   darunter dann nichts (Skip), sonst begänne die Linie dort wieder breit.
+/// - Blöcke ab Spalte 1 (procedure … end): Linie knapp links vom Text, nicht durch das erste Zeichen.</remarks>
+unit Atlas.IDE.Editor.Structure.Hosting.GuideStroke;
 
 {$SCOPEDENUMS ON}
 

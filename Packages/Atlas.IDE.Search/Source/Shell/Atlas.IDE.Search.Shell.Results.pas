@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Search.Shell.Results;
-
-// Ergebnisfenster von Base (IAtlasResultsItems) für die Listen des Moduls Suche, die der Server füllt: Suche nach
-// Bedeutung (#2294) und Herkunft einer Ausgabe (#2613). Das Fenster stellt Base über die Registry bereit; ohne es
-// zeigen die Teile einen Hinweis.
+﻿/// <summary>Ergebnisfenster von Base für die Listen des Moduls Suche, die der Server füllt.</summary>
+/// <remarks>
+/// Ergebnisfenster von Base (IAtlasResultsItems) für die Listen des Moduls Suche, die der Server füllt: Suche nach
+/// Bedeutung (#2294) und Herkunft einer Ausgabe (#2613). Das Fenster stellt Base über die Registry bereit; ohne es
+/// zeigen die Teile einen Hinweis.</remarks>
+unit Atlas.IDE.Search.Shell.Results;
 
 interface
 

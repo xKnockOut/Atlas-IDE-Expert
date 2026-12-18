@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Assistants.Access.Texts;
-
-// Texte der Abläufe des Features Access (Eingänge, Protokoll, Kopplung) auf Deutsch und Englisch (#1888, #3093).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
-// `Atlas.Plugin.Localization.Strings`.
+﻿/// <summary>Texte der Abläufe des Features Access (Eingänge, Protokoll, Kopplung) auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte der Abläufe des Features Access (Eingänge, Protokoll, Kopplung) auf Deutsch und Englisch (#1888, #3093).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu. Kerntexte bleiben in
+/// `Atlas.Plugin.Localization.Strings`.</remarks>
+unit Atlas.IDE.Assistants.Access.Texts;
 
 interface
 
@@ -29,6 +30,7 @@ type
 
   TAtlasAssistantsStrings = class
   public
+    /// <summary>Text AId in der Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasAssistantsTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasAssistantsTextId; const AArgs: array of const): string; static;

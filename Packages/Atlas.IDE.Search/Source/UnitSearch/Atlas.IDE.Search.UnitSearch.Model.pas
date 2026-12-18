@@ -1,21 +1,22 @@
-﻿unit Atlas.IDE.Search.UnitSearch.Model;
-
-// Fenster „Units suchen“ (#777), Teil ohne VCL und Open Tools API:
-//   - Einträge aus atlas.server.units lesen; Herkunft „Aktives Projekt“ oder
-//     „Projektgruppe“ entscheidet das aktive Projekt der IDE.
-//   - Tippsyntax p:<Projekt>, t:form|frame|dm|unit|test|inc, mit Minus
-//     ausschließend (-t:test); der Rest ist der Suchtext.
-//   - Rangfolge wie die Befehlspalette (#502, #229): unscharf, CamelCase,
-//     zuletzt Teilfolge; bei Gleichstand zuletzt benutzte Units (#2288, Verlauf
-//     von „Schnell öffnen“), dann offene, dann Units des aktiven Projekts,
-//     dann der Name. Ein Suchwort passt auch als Teiltext der
-//     Caption eines Formulars (#1310), gewertet zwischen Teiltext und
-//     Teilfolge im Namen.
-//   - Gruppen nach Projekt oder Ordner mit Trefferzahl, einklappbar; bei
-//     aktiver Suche nur Gruppen mit Treffern, die beste oben. Ohne Suchwörter
-//     oben die Gruppe „Zuletzt“ (#2288), neueste zuerst.
-//   - Pfadanzeige relativ zur Projektgruppe, in der Mitte gekürzt oder absolut.
-//   - Vorschau aus atlas.server.unitPreview.
+﻿/// <summary>Kern des Fensters „Units suchen“ ohne VCL und OTA: Einträge, Tippsyntax, Rangfolge und Zeilen.</summary>
+/// <remarks>
+/// Fenster „Units suchen“ (#777), Teil ohne VCL und Open Tools API:
+///   - Einträge aus atlas.server.units lesen; Herkunft „Aktives Projekt“ oder
+///     „Projektgruppe“ entscheidet das aktive Projekt der IDE.
+///   - Tippsyntax p:&lt;Projekt&gt;, t:form|frame|dm|unit|test|inc, mit Minus
+///     ausschließend (-t:test); der Rest ist der Suchtext.
+///   - Rangfolge wie die Befehlspalette (#502, #229): unscharf, CamelCase,
+///     zuletzt Teilfolge; bei Gleichstand zuletzt benutzte Units (#2288, Verlauf
+///     von „Schnell öffnen“), dann offene, dann Units des aktiven Projekts,
+///     dann der Name. Ein Suchwort passt auch als Teiltext der
+///     Caption eines Formulars (#1310), gewertet zwischen Teiltext und
+///     Teilfolge im Namen.
+///   - Gruppen nach Projekt oder Ordner mit Trefferzahl, einklappbar; bei
+///     aktiver Suche nur Gruppen mit Treffern, die beste oben. Ohne Suchwörter
+///     oben die Gruppe „Zuletzt“ (#2288), neueste zuerst.
+///   - Pfadanzeige relativ zur Projektgruppe, in der Mitte gekürzt oder absolut.
+///   - Vorschau aus atlas.server.unitPreview.</remarks>
+unit Atlas.IDE.Search.UnitSearch.Model;
 
 interface
 
@@ -35,6 +36,7 @@ type
     class function IsFilter(const AToken: string): Boolean; static;
     /// <summary>Filter von Projekt und Art (ohne Suchwörter).</summary>
     function Accepts(const AEntry: TAtlasUnitEntry): Boolean;
+    /// <summary>Hat die Anfrage Suchwörter?</summary>
     function HasWords: Boolean;
     /// <summary>Engt die Anfrage APrevious nur ein (gleiche Filter, Wörter verlängert oder hinzugekommen)?
     /// Dann sind ihre Treffer eine Teilmenge der vorigen, und Order braucht nur diese zu prüfen.</summary>
@@ -43,12 +45,15 @@ type
 
   /// <summary>Gruppierung anlegen (Daten in Atlas.IDE.Search.UnitSearch.Contract).</summary>
   TAtlasUnitLayoutHelper = record helper for TAtlasUnitLayout
+    /// <summary>Aufbau der Liste aus Gruppierung, Wurzel, aktivem Projekt, eingeklappten Gruppen und
+    /// Suchzustand.</summary>
     class function Create(AGrouping: TAtlasUnitGrouping; const ARoot, AActiveProject: string;
       const ACollapsed: TArray<string>; ASearching: Boolean): TAtlasUnitLayout; static;
   end;
 
   /// <summary>Vorschau lesen (Daten in Atlas.IDE.Search.UnitSearch.Contract).</summary>
   TAtlasUnitPreviewHelper = record helper for TAtlasUnitPreview
+    /// <summary>Vorschau aus der Antwort von atlas.server.unitPreview; ohne Objekt eine leere Vorschau.</summary>
     class function FromJson(const AValue: TJSONValue;
       const AUriToPath: TFunc<string, string>): TAtlasUnitPreview; static;
   end;
@@ -67,10 +72,15 @@ type
     class function UnitsArguments(ACaptions: Boolean): string; static;
     /// <summary>Namen der Projekte aus der Antwort.</summary>
     class function ProjectsFromJson(const AValue: TJSONValue): TArray<string>; static;
+    /// <summary>Art zum Text AText (Kürzel oder lange Schreibweise); False, wenn er keine Art nennt.</summary>
     class function KindFromText(const AText: string; out AKind: TAtlasUnitKind): Boolean; static;
+    /// <summary>Kürzel der Art AKind.</summary>
     class function KindText(AKind: TAtlasUnitKind): string; static;
+    /// <summary>Gruppierung zum Text der Einstellung (project, folder, none); sonst Projekt.</summary>
     class function GroupingFromText(const AText: string): TAtlasUnitGrouping; static;
+    /// <summary>Text der Einstellung zur Gruppierung AGrouping.</summary>
     class function GroupingText(AGrouping: TAtlasUnitGrouping): string; static;
+    /// <summary>Pfadstil zum Text der Einstellung (relative, compact, absolute); sonst relativ.</summary>
     class function PathStyleFromText(const AText: string): TAtlasUnitPathStyle; static;
     /// <summary>Herkünfte zur Einstellung unitSearch.defaultScope: project = nur das aktive Projekt,
     /// group = alle Projekte, searchPath = dazu die Suchpfade, library = alles.</summary>
