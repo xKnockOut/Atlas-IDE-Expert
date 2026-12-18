@@ -1,25 +1,27 @@
-﻿unit Lsp.EventHandlers;
-
-// Befehl atlas.server.eventHandlers (#856): alle Ereignis-Handler eines
-// Projekts für „Beim nächsten Ereignis anhalten“ im IDE-Plugin.
-// Argumente: [uri]
-//   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
-//     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
-//     wie bei atlas.server.debugDisplayRules.
-// Antwort: {"format": 1,
-//   "handlers": [{"form": "TfrmKunde", "component": "btnSpeichern",
-//                 "componentClass": "TButton", "event": "OnClick",
-//                 "handler": "btnSpeichernClick", "container": "TfrmKunde",
-//                 "origin": "form"|"code", "file": "…\Kunde.pas", "line": 41,
-//                 "bodyLine": 42,
-//                 "source": "…\Kunde.dfm", "sourceLine": 12, "interval": 50}],
-//   "unresolved": 2}
-// line ist die Zeile (ab 0) des begin im Rumpf, bodyLine die der ersten
-// Anweisung (bei leerem Rumpf des end): Dort hält das Plugin, weil dann die
-// Parameter (Sender) schon auswertbar sind. Liegt der Rumpf nicht in der
-// Unit des Formulars (geerbtes Formular), sucht der Index ihn in den
-// Vorfahren der Klasse; ohne Treffer zählt der Handler zu unresolved und
-// fehlt in handlers. interval nur, wenn die Formulardatei eines setzt.
+﻿/// <summary>Befehl atlas.server.eventHandlers (#856): alle Ereignis-Handler eines Projekts mit Rumpfposition für „Beim
+/// nächsten Ereignis anhalten“ im IDE-Plugin.</summary>
+/// <remarks>
+/// Befehl atlas.server.eventHandlers (#856): alle Ereignis-Handler eines
+/// Projekts für „Beim nächsten Ereignis anhalten“ im IDE-Plugin.
+/// Argumente: [uri]
+///   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
+///     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
+///     wie bei atlas.server.debugDisplayRules.
+/// Antwort: {"format": 1,
+///   "handlers": [{"form": "TfrmKunde", "component": "btnSpeichern",
+///                 "componentClass": "TButton", "event": "OnClick",
+///                 "handler": "btnSpeichernClick", "container": "TfrmKunde",
+///                 "origin": "form"|"code", "file": "…\Kunde.pas", "line": 41,
+///                 "bodyLine": 42,
+///                 "source": "…\Kunde.dfm", "sourceLine": 12, "interval": 50}],
+///   "unresolved": 2}
+/// line ist die Zeile (ab 0) des begin im Rumpf, bodyLine die der ersten
+/// Anweisung (bei leerem Rumpf des end): Dort hält das Plugin, weil dann die
+/// Parameter (Sender) schon auswertbar sind. Liegt der Rumpf nicht in der
+/// Unit des Formulars (geerbtes Formular), sucht der Index ihn in den
+/// Vorfahren der Klasse; ohne Treffer zählt der Handler zu unresolved und
+/// fehlt in handlers. interval nur, wenn die Formulardatei eines setzt.</remarks>
+unit Lsp.EventHandlers;
 
 interface
 
@@ -43,11 +45,17 @@ type
     FIndex: ISymbolIndex;
     /// <summary>Rümpfe je Datei (klein) für die Suche in Vorfahren.</summary>
     FBodies: TObjectDictionary<string, TDictionary<string, TEventHandlerBody>>;
+    /// <summary>Methodenrümpfe der Datei AFileName nach Namen; je Datei einmal geparst und bis zum Ende des Befehls
+    /// gehalten (die Tabelle besitzt die Einträge).</summary>
     function BodiesOf(const AFileName: string): TDictionary<string, TEventHandlerBody>;
+    /// <summary>Sucht den Rumpf von AHandler in der Klasse selbst (etwa per Include in einer anderen Unit) und ihren
+    /// Vorfahren, höchstens cMaxDepth Stufen; False ohne Index oder Treffer.</summary>
     function ResolveInAncestors(var AHandler: TEventHandler): Boolean;
     /// <summary>Lesbare Formulardateien zur Unit AFileName mit dem Text AText.</summary>
     function FormsOf(const AFileName, AText: string): TArray<TEventHandlerForm>;
   public
+    /// <summary>Befehl mit ASourceFor (Projekt zur URI) und AReadText (Dateien lesen); legt den Zwischenspeicher der
+    /// Rümpfe an.</summary>
     constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText);
     destructor Destroy; override;
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
@@ -55,6 +63,7 @@ type
     /// <summary>Handler der Units AFiles (leer = alle Projekt-Units des Index); AUnresolved zählt die ohne Rumpf.
     /// </summary>
     function Collect(const AFiles: TArray<string>; out AUnresolved: Integer): TArray<TEventHandler>;
+    /// <summary>Antwort als JSON-Text (format 1) mit den Handlern und der Zahl nicht gefundener Rümpfe.</summary>
     class function ToJson(const AHandlers: TArray<TEventHandler>; AUnresolved: Integer): string; static;
     /// <summary>Die .pas-Dateien aus AFiles, ohne Angabe die Projekt-Units von AIndex (auch für
     /// atlas.server.dataAccessSites, #870).</summary>

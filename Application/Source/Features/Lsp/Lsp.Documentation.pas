@@ -1,18 +1,20 @@
-﻿unit Lsp.Documentation;
-
-// XMLDoc für Hover, Parameter-Hint und Vervollständigung (#654).
-//
-// Load liest den ///-Kommentar über einer Deklaration (TXmlDoc) und löst
-// <inheritdoc/> auf: ohne cref über den überschriebenen Member im nächsten
-// Vorfahren bzw. in implementierten Interfaces, bei Typen über den Vorfahrtyp;
-// mit cref über das genannte Symbol. Eigene Abschnitte gehen vor, fehlende
-// kommen vom Vorfahren (TXmlDoc.Inherit), auch über mehrere Stufen.
-//
-// ToJson gibt die Abschnitte strukturiert aus: je Abschnitt Art, Name und
-// Teilstücke. Verweise (cref) tragen den Fundort des Ziels (name, unit, file,
-// line, character), damit das Plugin sie wie die Typnamen der Deklaration
-// anklickbar macht (#588). HintsJson gibt die Anzeige-Einstellungen "hints"
-// des Projekts an das Plugin weiter (atlas.json vor den Plugin-Einstellungen).
+﻿/// <summary>XMLDoc für Hover, Parameterhilfe und Vervollständigung (#654): liest den ///-Kommentar über einer
+/// Deklaration und löst inheritdoc über Vorfahren und Schnittstellen auf.</summary>
+/// <remarks>
+/// XMLDoc für Hover, Parameter-Hint und Vervollständigung (#654).
+///
+/// Load liest den ///-Kommentar über einer Deklaration (TXmlDoc) und löst
+/// &lt;inheritdoc/&gt; auf: ohne cref über den überschriebenen Member im nächsten
+/// Vorfahren bzw. in implementierten Interfaces, bei Typen über den Vorfahrtyp;
+/// mit cref über das genannte Symbol. Eigene Abschnitte gehen vor, fehlende
+/// kommen vom Vorfahren (TXmlDoc.Inherit), auch über mehrere Stufen.
+///
+/// ToJson gibt die Abschnitte strukturiert aus: je Abschnitt Art, Name und
+/// Teilstücke. Verweise (cref) tragen den Fundort des Ziels (name, unit, file,
+/// line, character), damit das Plugin sie wie die Typnamen der Deklaration
+/// anklickbar macht (#588). HintsJson gibt die Anzeige-Einstellungen "hints"
+/// des Projekts an das Plugin weiter (atlas.json vor den Plugin-Einstellungen).</remarks>
+unit Lsp.Documentation;
 
 interface
 

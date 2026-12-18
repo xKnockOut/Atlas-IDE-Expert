@@ -1,17 +1,20 @@
-﻿unit Lsp.CompletionAnonymous;
-
-// Anonyme Methoden (#468, ARG-069): Erwartet ein Argument oder eine Zuweisung einen Methodenreferenztyp
-// ("reference to procedure/function"), bietet die Vervollständigung ganz oben ein Gerüst mit passender
-// Signatur an. Hier die Teile ohne Namensauflösung; TCompletionMethods.AnonymousItem verbindet sie mit dem
-// erwarteten Typ.
-// - Parse liest die Deklaration aus der Signatur des Index ("TPredicate<T> = reference to function(Arg1: T):
-//   Boolean;"); ein Alias ("TKundenFilter = TPredicate<TKunde>;") liefert sein Ziel.
-// - Typparameter werden durch die Typargumente des erwarteten Typs ersetzt (TPredicate<TKunde> → Arg1: TKunde).
-// - Fehlt die Deklaration im Index, gelten die von System.SysUtils (TProc, TProc<…>, TFunc<…>, TPredicate<T>;
-//   Atlas.Common.Semantics.RtlMethodReferences).
-// - Parameter Arg1, Arg2 … der generischen RTL-Typen heißen um (#452): allein Value, sonst nach dem Typ
-//   (Kunde) bzw. Value1, Value2; dazu const und das Präfix der Parameter im Projekt. Eigene Namen bleiben.
-// - Gerüst: begin/end eine Ebene tiefer als die Zeile, Caret im Rumpf, bei Funktionen "Result := ".
+﻿/// <summary>Anonyme Methoden (#468): erwartet ein Argument oder eine Zuweisung einen Methodenreferenztyp, bietet die
+/// Vervollständigung das passende Gerüst an.</summary>
+/// <remarks>
+/// Anonyme Methoden (#468, ARG-069): Erwartet ein Argument oder eine Zuweisung einen Methodenreferenztyp
+/// ("reference to procedure/function"), bietet die Vervollständigung ganz oben ein Gerüst mit passender
+/// Signatur an. Hier die Teile ohne Namensauflösung; TCompletionMethods.AnonymousItem verbindet sie mit dem
+/// erwarteten Typ.
+/// - Parse liest die Deklaration aus der Signatur des Index ("TPredicate&lt;T&gt; = reference to function(Arg1: T):
+///   Boolean;"); ein Alias ("TKundenFilter = TPredicate&lt;TKunde&gt;;") liefert sein Ziel.
+/// - Typparameter werden durch die Typargumente des erwarteten Typs ersetzt (TPredicate&lt;TKunde&gt; → Arg1: TKunde).
+/// - Fehlt die Deklaration im Index, gelten die von System.SysUtils (TProc, TProc&lt;…&gt;, TFunc&lt;…&gt;,
+///   TPredicate&lt;T&gt;;
+///   Atlas.Common.Semantics.RtlMethodReferences).
+/// - Parameter Arg1, Arg2 … der generischen RTL-Typen heißen um (#452): allein Value, sonst nach dem Typ
+///   (Kunde) bzw. Value1, Value2; dazu const und das Präfix der Parameter im Projekt. Eigene Namen bleiben.
+/// - Gerüst: begin/end eine Ebene tiefer als die Zeile, Caret im Rumpf, bei Funktionen "Result := ".</remarks>
+unit Lsp.CompletionAnonymous;
 
 interface
 

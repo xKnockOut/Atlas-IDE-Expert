@@ -1,9 +1,11 @@
-﻿unit Lsp.Completion.Lists;
-
-// Die Vorschlagsliste an einer Stelle (#31, #180, #616): Units in uses, Mitglieder nach "A.", Vorfahrmethoden
-// nach "inherited ", sonst eigener Gültigkeitsbereich, Units aus uses und Importe; dazu Typargumente (#450),
-// Attribute (#465), Exception-Klassen (#483), Postfix-Vorlagen (#188) und kontextabhängige Code-Vorlagen (#51).
-// Teil der Vervollständigung (Lsp.Completion).
+﻿/// <summary>Die Vorschlagsliste an einer Stelle (#31, #180, #616): Units in uses, Mitglieder nach "A.", Vorfahrmethoden
+/// nach "inherited ", sonst eigener Gültigkeitsbereich und Units.</summary>
+/// <remarks>
+/// Die Vorschlagsliste an einer Stelle (#31, #180, #616): Units in uses, Mitglieder nach "A.", Vorfahrmethoden
+/// nach "inherited ", sonst eigener Gültigkeitsbereich, Units aus uses und Importe; dazu Typargumente (#450),
+/// Attribute (#465), Exception-Klassen (#483), Postfix-Vorlagen (#188) und kontextabhängige Code-Vorlagen (#51).
+/// Teil der Vervollständigung (Lsp.Completion).</remarks>
+unit Lsp.Completion.Lists;
 
 interface
 

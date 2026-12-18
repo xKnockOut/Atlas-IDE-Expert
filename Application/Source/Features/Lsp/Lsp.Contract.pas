@@ -1,7 +1,9 @@
-﻿unit Lsp.Contract;
-
-// Contract des Platform-Features Lsp: Konstanten des Language Server Protocol,
-// die über JSON-RPC 2.0 hinausgehen.
+﻿/// <summary>Vertrag des Features Lsp: Konstanten des Language Server Protocol über JSON-RPC 2.0 hinaus und die
+/// Schnittstellen, über die der Host Dienste beisteuert.</summary>
+/// <remarks>
+/// Contract des Platform-Features Lsp: Konstanten des Language Server Protocol,
+/// die über JSON-RPC 2.0 hinausgehen.</remarks>
+unit Lsp.Contract;
 
 interface
 
@@ -188,12 +190,21 @@ type
   /// <summary>Code-Aktionen, die nicht aus Prüfregeln kommen (Klasse, Anweisung, uses, Deklarationen, #42); der
   /// Host steuert sie bei. Die Gruppen stehen in der Reihenfolge der Antwort auf textDocument/codeAction.</summary>
   ILspSourceActions = interface
+    /// <summary>Klassen-Aktionen (Getter/Setter/Feld, Interface-Methoden, Überschreiben) und Felder im Destruktor
+    /// freigeben, je nach ASite.Refactoring.</summary>
     ['{60AF43CB-300A-4E2C-9BAE-898C0F82BBB1}']
     function Structure(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <summary>Fehlende Methodenrümpfe am Anfang von ASite.Range (#1834) als eine Aktion in AAction; False, wenn
+    /// keiner fehlt.</summary>
     function MissingBodies(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
+    /// <summary>Aktionen an Anweisungen: Zuweisung tauschen und Aktionen an String-Literalen (#312).</summary>
     function Statements(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <summary>uses-Aktionen (#284, #621): fehlende Unit ergänzen, Eintrag verschieben oder entfernen.</summary>
     function UsesActions(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <summary>Aktionen an Deklarationen: Dokumentationskommentar anlegen (#88) und Klassenmitglieder ordnen
+    /// (#89).</summary>
     function Declarations(const ASite: TCodeActionSite): TArray<TCodeAction>;
+    /// <summary>source.organizeImports (#182) in AAction; False, wenn es nichts aufzuräumen gibt.</summary>
     function OrganizeImports(const ASite: TCodeActionSite; out AAction: TCodeAction): Boolean;
     /// <summary>Anlege-Aktionen für einen unbekannten Namen (#3566); sie stehen vor allen anderen.</summary>
     function Unknowns(const ASite: TCodeActionSite): TArray<TCodeAction>;
@@ -424,6 +435,8 @@ type
     /// <summary>Hauptquelltext und Quelldateien des Projekts hinter AUri; False mit AReason ohne Projekt.</summary>
     function ProjectOf(const AUri: string; out AMainSource: string; out AFiles: TArray<string>;
       out AReason: string): Boolean;
+    /// <summary>Text von AFileName, geöffnete Dokumente im Stand des Editors vor der Platte; False, wenn die Datei
+    /// nicht lesbar ist.</summary>
     function ReadText(const AFileName: string; out AText: string): Boolean;
   end;
 

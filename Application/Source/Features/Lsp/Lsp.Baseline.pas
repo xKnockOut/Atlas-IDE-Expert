@@ -1,37 +1,39 @@
-﻿unit Lsp.Baseline;
-
-// Befehl atlas.updateBaseline (#97) über workspace/executeCommand: prüft alle
-// Dateien des Projekts mit denselben Regeln wie der Editor, schreibt
-// atlas-baseline.json in den Ordner des Arbeitsbereichs neu (immer unter dem
-// neuen Namen, gelesen wird auch delphi-lsp-baseline.json) und antwortet mit
-// den Zählern.
-//
-// Argumente: [uri] – Projekt (.dproj, .dpr, .dpk), Ordner, null (einziger
-// Arbeitsbereich) oder eine Datei (steht für ihren Arbeitsbereich).
-// Antwort:
-//   {"format": 1, "file": "<voller Pfad>", "previous": "none|valid|invalid",
-//    "setAside": "<voller Pfad>.defekt" (nur nach "invalid"),
-//    "total": 120, "files": 40, "skipped": 0, "added": 3, "removed": 5,
-//    "unchanged": 117, "completed": 0,
-//    "orphaned": {"count": 2, "entries": [{"path": "Alt/U.pas", "count": 2}]}}
-// "added", "removed" und "unchanged" zählen Treffer gegenüber der bisherigen
-// Baseline, "completed" die davon aus Einträgen ohne Routine (ältere Datei).
-// "orphaned" sind Einträge, deren Datei nicht geprüft wurde und nicht mehr
-// existiert (umbenannt, verschoben, gelöscht); sie fallen heraus und zählen
-// zu "removed". "skipped" sind Projektdateien, die nicht lesbar waren.
-// War die bisherige Baseline unbrauchbar ("previous": "invalid"), legt der
-// Befehl sie vor dem Schreiben als <Name>.defekt beiseite und nennt den
-// vollen Pfad in "setAside", statt sie still zu ersetzen.
-//
-// UpdateRule (#2602, Befehl atlas.baselineRule des Probelaufs, Lsp.RulePreview) schreibt dieselbe Datei nur für eine
-// Regel neu: Deren Einträge werden durch die Treffer aus der Prüfung ersetzt, alle übrigen bleiben. Die Antwort hat
-// dieselben Felder, dazu "rule".
-//
-// Ohne Projektdateien (Projekt noch nicht geladen) schreibt der Befehl nichts
-// und antwortet mit einem Fehler, damit keine leere Baseline entsteht.
-// Der Arbeitsbereich liest die neue Datei beim nächsten Prüfen selbst
-// (Zeitstempel); OnWritten stößt die Neuprüfung der offenen Dokumente an.
-// Dateizugriffe und Prüfung kommen von außen (Tests ohne Platte und Server).
+﻿/// <summary>Befehl atlas.updateBaseline (#97): prüft alle Dateien des Projekts mit den Regeln des Editors und schreibt
+/// die Treffer in atlas-baseline.json.</summary>
+/// <remarks>
+/// Befehl atlas.updateBaseline (#97) über workspace/executeCommand: prüft alle
+/// Dateien des Projekts mit denselben Regeln wie der Editor, schreibt
+/// atlas-baseline.json in den Ordner des Arbeitsbereichs neu (immer unter dem
+/// neuen Namen, gelesen wird auch delphi-lsp-baseline.json) und antwortet mit
+/// den Zählern.
+///
+/// Argumente: [uri] – Projekt (.dproj, .dpr, .dpk), Ordner, null (einziger
+/// Arbeitsbereich) oder eine Datei (steht für ihren Arbeitsbereich).
+/// Antwort:
+///   {"format": 1, "file": "&lt;voller Pfad&gt;", "previous": "none|valid|invalid",
+///    "setAside": "&lt;voller Pfad&gt;.defekt" (nur nach "invalid"),
+///    "total": 120, "files": 40, "skipped": 0, "added": 3, "removed": 5,
+///    "unchanged": 117, "completed": 0,
+///    "orphaned": {"count": 2, "entries": [{"path": "Alt/U.pas", "count": 2}]}}
+/// "added", "removed" und "unchanged" zählen Treffer gegenüber der bisherigen
+/// Baseline, "completed" die davon aus Einträgen ohne Routine (ältere Datei).
+/// "orphaned" sind Einträge, deren Datei nicht geprüft wurde und nicht mehr
+/// existiert (umbenannt, verschoben, gelöscht); sie fallen heraus und zählen
+/// zu "removed". "skipped" sind Projektdateien, die nicht lesbar waren.
+/// War die bisherige Baseline unbrauchbar ("previous": "invalid"), legt der
+/// Befehl sie vor dem Schreiben als &lt;Name&gt;.defekt beiseite und nennt den
+/// vollen Pfad in "setAside", statt sie still zu ersetzen.
+///
+/// UpdateRule (#2602, Befehl atlas.baselineRule des Probelaufs, Lsp.RulePreview) schreibt dieselbe Datei nur für eine
+/// Regel neu: Deren Einträge werden durch die Treffer aus der Prüfung ersetzt, alle übrigen bleiben. Die Antwort hat
+/// dieselben Felder, dazu "rule".
+///
+/// Ohne Projektdateien (Projekt noch nicht geladen) schreibt der Befehl nichts
+/// und antwortet mit einem Fehler, damit keine leere Baseline entsteht.
+/// Der Arbeitsbereich liest die neue Datei beim nächsten Prüfen selbst
+/// (Zeitstempel); OnWritten stößt die Neuprüfung der offenen Dokumente an.
+/// Dateizugriffe und Prüfung kommen von außen (Tests ohne Platte und Server).</remarks>
+unit Lsp.Baseline;
 
 interface
 
@@ -81,6 +83,7 @@ type
     FCheck: TLspBaselineCheckFunc;
     FFiles: TLspBaselineFiles;
     FOnWritten: TProc<string>;
+    /// <summary>Pfad von AName im Ordner ARoot (Pfadtrenner wird ergänzt).</summary>
     function FileIn(const ARoot, AName: string): string;
     /// <summary>Zustand der bisherigen Baseline in ARoot: 'none', 'valid' oder 'invalid'. AOld: gelesene Baseline
     /// oder nil; ASetAsideFile: wohin eine unbrauchbare kam, sonst ''.</summary>
@@ -96,6 +99,8 @@ type
     class function AnswerText(const AFileName, APrevious, ASetAside, ARuleId: string; ASkipped: Integer;
       const AOutcome: TBaselineUpdate): string; static;
   public
+    /// <summary>Befehl mit ASourceFor (Projekt und Dateien zu einer URI), ACheck (Prüfung einer Datei) und AFiles
+    /// (Dateien lesen und schreiben).</summary>
     constructor Create(const ASourceFor: TLspMetricsSourceFunc; const ACheck: TLspBaselineCheckFunc;
       const AFiles: TLspBaselineFiles);
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>

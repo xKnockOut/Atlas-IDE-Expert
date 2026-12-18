@@ -1,13 +1,15 @@
-﻿unit Lsp.CompletionSameNames;
-
-// Gleiche Namen aus verschiedenen Units (#475, ARG-077), mit completion.sameNameVariants:
-// - Deklarieren mehrere Units einen Namen, steht die Variante, die der Compiler nach den uses wählt (letzte Unit
-//   gewinnt), zuerst mit „aktiv“; die übrigen folgen mit ihrer Unit, auch aus nicht eingebundenen Units.
-// - Übernahme einer nicht aktiven Variante nach completion.sameNameInsert: prefix setzt den Unit-Präfix davor
-//   (bei nicht eingebundener Unit kommt sie zusätzlich in die uses), uses verschiebt die Unit in ihrer
-//   uses-Liste hinter die aktive bzw. ergänzt sie. Geht das Verschieben nicht (andere Liste, Direktiven in der
-//   Liste), gilt der Präfix.
-// - FireMonkey-Units (FMX.*) bleiben ohne completion.showFmxUnits ausgeblendet; die Fußzeile nennt sie.
+﻿/// <summary>Gleiche Namen aus verschiedenen Units (#475): die Variante, die der Compiler nimmt, steht zuerst, die
+/// anderen mit Unit-Präfix dahinter.</summary>
+/// <remarks>
+/// Gleiche Namen aus verschiedenen Units (#475, ARG-077), mit completion.sameNameVariants:
+/// - Deklarieren mehrere Units einen Namen, steht die Variante, die der Compiler nach den uses wählt (letzte Unit
+///   gewinnt), zuerst mit „aktiv“; die übrigen folgen mit ihrer Unit, auch aus nicht eingebundenen Units.
+/// - Übernahme einer nicht aktiven Variante nach completion.sameNameInsert: prefix setzt den Unit-Präfix davor
+///   (bei nicht eingebundener Unit kommt sie zusätzlich in die uses), uses verschiebt die Unit in ihrer
+///   uses-Liste hinter die aktive bzw. ergänzt sie. Geht das Verschieben nicht (andere Liste, Direktiven in der
+///   Liste), gilt der Präfix.
+/// - FireMonkey-Units (FMX.*) bleiben ohne completion.showFmxUnits ausgeblendet; die Fußzeile nennt sie.</remarks>
+unit Lsp.CompletionSameNames;
 
 interface
 

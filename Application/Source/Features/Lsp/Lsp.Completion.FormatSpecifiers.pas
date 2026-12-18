@@ -1,20 +1,23 @@
-﻿unit Lsp.Completion.FormatSpecifiers;
-
-// Platzhalter in Format-Strings (#2579): Nach "%" im Formatstring einer Formatroutine (Format, FmtStr, eigene aus
-// formatFunctions/formatMethods, Pascal.FormatRoutines) schlägt die Vervollständigung Platzhalter passend zum Typ des
-// zugehörigen Arguments vor. Teil der Vervollständigung (Lsp.Completion).
-// - Die Stelle erkennt TFormatSpecifierSites.SiteAt (Atlas.Text.FormatSpecifiers) an der Zeile: Cursor im String-Literal hinter "%" und dem bisher Getippten
-//   (Index, "-", Breite, Genauigkeit). "%%" ist ein Prozentzeichen und bekommt nichts.
-// - Ob der Aufruf eine Formatroutine ist und welche Argumente in [...] stehen, liefert der Parameter-Hint
-//   (Lsp.SignatureHelp, Lsp.SignatureFormat). Fehlt das schließende Hochkomma noch, gilt der Text mit einem
-//   Hochkomma am Cursor.
-// - Welches Argument der Platzhalter bekommt, zählt Pascal.FormatStrings wie FormatBuf ("%0:s", "*") über den
-//   Text des Literals vor dem "%". Verkettete Literale ('a' + 'b') zählen nur ab dem Literal am Cursor.
-// - Die Typtabelle (Integer, Double, string …) teilen sich Vervollständigung, Parameter-Hint und format-args
-//   (TFormatString.NamedClass, TFormatString.Fits).
-// - Steht das Argument noch nicht da (oder ist sein Typ unbekannt), kommen alle Platzhalter; ProjectUses zählt,
-//   wie oft der Platzhalter im Dokument schon steht. Die Beispielausgabe setzt das Plugin (Formateinstellungen des
-//   Systems); der Eintrag trägt dafür Action "format" und den Typ des Arguments als Detail.
+﻿/// <summary>Platzhalter in Format-Strings (#2579): nach "%" im Formatstring einer Formatroutine passende Platzhalter
+/// (%d, %s, %.2f …) zum Typ des Arguments.</summary>
+/// <remarks>
+/// Platzhalter in Format-Strings (#2579): Nach "%" im Formatstring einer Formatroutine (Format, FmtStr, eigene aus
+/// formatFunctions/formatMethods, Pascal.FormatRoutines) schlägt die Vervollständigung Platzhalter passend zum Typ des
+/// zugehörigen Arguments vor. Teil der Vervollständigung (Lsp.Completion).
+/// - Die Stelle erkennt TFormatSpecifierSites.SiteAt (Atlas.Text.FormatSpecifiers) an der Zeile: Cursor im
+///   String-Literal hinter "%" und dem bisher Getippten
+///   (Index, "-", Breite, Genauigkeit). "%%" ist ein Prozentzeichen und bekommt nichts.
+/// - Ob der Aufruf eine Formatroutine ist und welche Argumente in [...] stehen, liefert der Parameter-Hint
+///   (Lsp.SignatureHelp, Lsp.SignatureFormat). Fehlt das schließende Hochkomma noch, gilt der Text mit einem
+///   Hochkomma am Cursor.
+/// - Welches Argument der Platzhalter bekommt, zählt Pascal.FormatStrings wie FormatBuf ("%0:s", "*") über den
+///   Text des Literals vor dem "%". Verkettete Literale ('a' + 'b') zählen nur ab dem Literal am Cursor.
+/// - Die Typtabelle (Integer, Double, string …) teilen sich Vervollständigung, Parameter-Hint und format-args
+///   (TFormatString.NamedClass, TFormatString.Fits).
+/// - Steht das Argument noch nicht da (oder ist sein Typ unbekannt), kommen alle Platzhalter; ProjectUses zählt,
+///   wie oft der Platzhalter im Dokument schon steht. Die Beispielausgabe setzt das Plugin (Formateinstellungen des
+///   Systems); der Eintrag trägt dafür Action "format" und den Typ des Arguments als Detail.</remarks>
+unit Lsp.Completion.FormatSpecifiers;
 
 interface
 

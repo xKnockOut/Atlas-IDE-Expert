@@ -1,12 +1,14 @@
-﻿unit Lsp.Completion.TypeGuards;
-
-// Typprüfungen in der Vervollständigung (#2107): Im then-Zweig von "if X is T then" (auch in einer and-Kette und
-// nach "while X is T do") und nach "if not (X is T) then Exit;" bis zum Ende des Blocks gilt X als T. Nach "X."
-// stehen dort die Mitglieder, die nur T hat, oben in der Liste; Übernehmen setzt die Umwandlung nach
-// completion.senderCast ein. Nach "X is " bzw. "X as " stehen die Nachfahren des deklarierten Typs von X oben.
-// Die Erkennung arbeitet auf den Token und engt im Zweifel nicht ein: nach einer Zuweisung an X, nach Übergabe
-// von X an einen var- oder out-Parameter, in with-Blöcken und anonymen Methoden, bei Feldern nach jeder weiteren
-// Anweisung.
+﻿/// <summary>Typprüfungen in der Vervollständigung (#2107): im then-Zweig von "if X is T then" (auch in and-Ketten und
+/// nach while) gelten die Mitglieder von T für X.</summary>
+/// <remarks>
+/// Typprüfungen in der Vervollständigung (#2107): Im then-Zweig von "if X is T then" (auch in einer and-Kette und
+/// nach "while X is T do") und nach "if not (X is T) then Exit;" bis zum Ende des Blocks gilt X als T. Nach "X."
+/// stehen dort die Mitglieder, die nur T hat, oben in der Liste; Übernehmen setzt die Umwandlung nach
+/// completion.senderCast ein. Nach "X is " bzw. "X as " stehen die Nachfahren des deklarierten Typs von X oben.
+/// Die Erkennung arbeitet auf den Token und engt im Zweifel nicht ein: nach einer Zuweisung an X, nach Übergabe
+/// von X an einen var- oder out-Parameter, in with-Blöcken und anonymen Methoden, bei Feldern nach jeder weiteren
+/// Anweisung.</remarks>
+unit Lsp.Completion.TypeGuards;
 
 interface
 

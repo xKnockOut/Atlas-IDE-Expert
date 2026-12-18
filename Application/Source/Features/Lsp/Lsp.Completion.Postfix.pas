@@ -1,8 +1,10 @@
-﻿unit Lsp.Completion.Postfix;
-
-// Postfix-Vorlagen (#188): Hinter "Ausdruck." kommen nach den Mitgliedern Kürzel wie for, tryf, ifa und fmt,
-// die den Ausdruck ersetzen (textEdit ab Ausdrucksbeginn, filterText "Ausdruck.Kürzel"), sofern der Typ bekannt
-// ist und passt. Teil der Vervollständigung (Lsp.Completion).
+﻿/// <summary>Postfix-Vorlagen (#188): hinter "Ausdruck." Kürzel wie for, tryf, ifa und fmt, die den Ausdruck in ein
+/// Gerüst einsetzen.</summary>
+/// <remarks>
+/// Postfix-Vorlagen (#188): Hinter "Ausdruck." kommen nach den Mitgliedern Kürzel wie for, tryf, ifa und fmt,
+/// die den Ausdruck ersetzen (textEdit ab Ausdrucksbeginn, filterText "Ausdruck.Kürzel"), sofern der Typ bekannt
+/// ist und passt. Teil der Vervollständigung (Lsp.Completion).</remarks>
+unit Lsp.Completion.Postfix;
 
 interface
 
@@ -26,6 +28,7 @@ type
     Snippet: Boolean;
     /// <summary>Eigene Vorlagen des Plugins (atlas/postfixTemplates).</summary>
     Custom: TArray<TPostfixTemplate>;
+    /// <summary>Vorgabe: Postfix-Vorlagen an, Inline-Variablen erlaubt, sonst alles aus.</summary>
     class function Default: TPostfixOptions; static;
   end;
 

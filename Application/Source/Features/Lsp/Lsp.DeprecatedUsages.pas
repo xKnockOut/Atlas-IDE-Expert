@@ -1,21 +1,23 @@
-﻿unit Lsp.DeprecatedUsages;
-
-// Befehl atlas.server.deprecatedUsages (#568) über workspace/executeCommand: die Verwendungen veralteter Symbole im
-// ganzen Projekt, je Symbol gruppiert, für das Fenster „Veraltete Aufrufe“ des IDE-Plugins.
-//   Argumente [{"files": [Pfad oder URI, …], "messages": [{"code", "file", "line", "column", "message"}, …]}]:
-//   die Quelltexte des Projekts und optional die Compilermeldungen des letzten Builds (Zeile und Spalte ab 1).
-//   Quellen: die Treffer der Regel deprecated-symbol (W1000, W1001 bei Symbolen, W1006 bei Units) aus dem Index,
-//   auch ohne Build, und die Meldungen W1000/W1001/W1006 des Builds, die der Index nicht schon an derselben Zeile
-//   hat (Quelle "build"; sie zeigen nur die Stelle, ersetzt wird dort nicht).
-//   Antwort {"summary": Text, "files": geprüfte Dateien, "skipped": nicht lesbare Dateien, "groups": [{"symbol",
-//   "code", "message", "replacement", "replaceable": true | false, "count", "usages": [{"file", "line", "column",
-//   "source": "index" | "build"}], "edit": WorkspaceEdit nur bei "replaceable"}]}, sortiert nach Zahl der
-//   Verwendungen (absteigend), dann nach Name.
-// Ein Ersatz gilt nur, wenn jede Verwendung der Gruppe aus dem Index genau eine Korrektur mit demselben Ersatztext
-// hat (Namenswechsel aus dem deprecated-Text der Regel, an der Stelle sichtbar, gleiche Art) und keine Stelle aus
-// dem Build allein stammt; sonst bietet die Gruppe nur Liste und Sprung. Der Server schreibt nichts; das Plugin zeigt
-// die Vorschau und wendet den "edit" an, ein Rückgängig-Schritt je Datei (#397).
-// Die Prüfung je Datei kommt von außen wie bei der Baseline (Tests ohne Platte und Server).
+﻿/// <summary>Befehl atlas.server.deprecatedUsages (#568): Verwendungen veralteter Symbole im ganzen Projekt aus Index
+/// und Build-Meldungen, je Symbol gruppiert, für das Fenster „Veraltete Aufrufe“.</summary>
+/// <remarks>
+/// Befehl atlas.server.deprecatedUsages (#568) über workspace/executeCommand: die Verwendungen veralteter Symbole im
+/// ganzen Projekt, je Symbol gruppiert, für das Fenster „Veraltete Aufrufe“ des IDE-Plugins.
+///   Argumente [{"files": [Pfad oder URI, …], "messages": [{"code", "file", "line", "column", "message"}, …]}]:
+///   die Quelltexte des Projekts und optional die Compilermeldungen des letzten Builds (Zeile und Spalte ab 1).
+///   Quellen: die Treffer der Regel deprecated-symbol (W1000, W1001 bei Symbolen, W1006 bei Units) aus dem Index,
+///   auch ohne Build, und die Meldungen W1000/W1001/W1006 des Builds, die der Index nicht schon an derselben Zeile
+///   hat (Quelle "build"; sie zeigen nur die Stelle, ersetzt wird dort nicht).
+///   Antwort {"summary": Text, "files": geprüfte Dateien, "skipped": nicht lesbare Dateien, "groups": [{"symbol",
+///   "code", "message", "replacement", "replaceable": true | false, "count", "usages": [{"file", "line", "column",
+///   "source": "index" | "build"}], "edit": WorkspaceEdit nur bei "replaceable"}]}, sortiert nach Zahl der
+///   Verwendungen (absteigend), dann nach Name.
+/// Ein Ersatz gilt nur, wenn jede Verwendung der Gruppe aus dem Index genau eine Korrektur mit demselben Ersatztext
+/// hat (Namenswechsel aus dem deprecated-Text der Regel, an der Stelle sichtbar, gleiche Art) und keine Stelle aus
+/// dem Build allein stammt; sonst bietet die Gruppe nur Liste und Sprung. Der Server schreibt nichts; das Plugin zeigt
+/// die Vorschau und wendet den "edit" an, ein Rückgängig-Schritt je Datei (#397).
+/// Die Prüfung je Datei kommt von außen wie bei der Baseline (Tests ohne Platte und Server).</remarks>
+unit Lsp.DeprecatedUsages;
 
 interface
 

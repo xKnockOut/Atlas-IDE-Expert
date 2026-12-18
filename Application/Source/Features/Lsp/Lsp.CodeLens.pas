@@ -1,14 +1,16 @@
-﻿unit Lsp.CodeLens;
-
-// Code Lens über Klassen und Methoden (textDocument/codeLens, codeLens/resolve):
-//   - "5 Referenzen" (erst bei codeLens/resolve gezählt, weil die Suche das Projekt liest),
-//   - "überschreibt TControl.Paint" bei Methoden, die ein Vorfahr schon deklariert,
-//   - "3 Nachfahren" bei Klassen und Interfaces,
-//   - "behandelt WM_PAINT (… auch in TWinControl)" bei Klassen mit Message-Handlern,
-//   - Code-Metriken über jeder implementierten Methode (#66, Einstellung codeLens.metrics):
-//     "12 Zeilen · Tiefe 2 · zyklomatisch 4 · kognitiv 3 · 2 Parameter · Operanden 2 · 3 lokale · 1 Ausstiege";
-//     über Klassen Member und mit Index die Vererbungstiefe ohne RTL und VCL (#939, #980); ohne Klickziel.
-// Ein Klick ruft atlas.showLocations im Editor auf (Argumente: URI, Position, Locations).
+﻿/// <summary>Code Lens über Klassen und Methoden (textDocument/codeLens, codeLens/resolve): Referenzzahl,
+/// Implementierungen und Überschreibungen; gezählt wird erst bei resolve.</summary>
+/// <remarks>
+/// Code Lens über Klassen und Methoden (textDocument/codeLens, codeLens/resolve):
+///   - "5 Referenzen" (erst bei codeLens/resolve gezählt, weil die Suche das Projekt liest),
+///   - "überschreibt TControl.Paint" bei Methoden, die ein Vorfahr schon deklariert,
+///   - "3 Nachfahren" bei Klassen und Interfaces,
+///   - "behandelt WM_PAINT (… auch in TWinControl)" bei Klassen mit Message-Handlern,
+///   - Code-Metriken über jeder implementierten Methode (#66, Einstellung codeLens.metrics):
+///     "12 Zeilen · Tiefe 2 · zyklomatisch 4 · kognitiv 3 · 2 Parameter · Operanden 2 · 3 lokale · 1 Ausstiege";
+///     über Klassen Member und mit Index die Vererbungstiefe ohne RTL und VCL (#939, #980); ohne Klickziel.
+/// Ein Klick ruft atlas.showLocations im Editor auf (Argumente: URI, Position, Locations).</remarks>
+unit Lsp.CodeLens;
 
 interface
 
@@ -75,23 +77,35 @@ type
     FNamespaces: TArray<string>;
     FMetricsFor: TCodeLensMetricsFunc;
     FInheritanceDepths: ILspInheritanceDepths;
+    /// <summary>Neue Namensauflösung über Index und EnsureUnit mit den aktuellen Namespaces; der Aufrufer gibt sie
+    /// frei.</summary>
     function NewResolver: TNameResolver;
     /// <summary>Vererbungstiefe der Datei über InheritanceDepths; leer ohne.</summary>
     function DepthsOf(const AFileName, AText: string): TArray<TStructureMetrics>;
+    /// <summary>Beantwortet textDocument/codeLens (Arbeitsthread): die Lens-Einträge des Dokuments, noch ohne
+    /// Zählung.</summary>
     function HandleLens(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Beantwortet codeLens/resolve (Arbeitsthread): zählt Referenzen bzw. Implementierungen für den Eintrag
+    /// aus AParams und setzt dessen Titel.</summary>
     function HandleResolve(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Code Lens über AStore und AIndex; AReadText und AFiles liefern Text und Dateien des Projekts für die
+    /// Referenzsuche, AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider; const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AFiles: TReferenceFilesProvider); overload;
+    /// <summary>Registriert textDocument/codeLens und codeLens/resolve als nebenläufige Anfragen.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Capability codeLensProvider mit resolveProvider = true; der Aufrufer übernimmt das Objekt.</summary>
     class function Capability: TJSONObject; static;
     /// <summary>Alle Linsen der Datei; Referenzen noch ohne Titel.</summary>
     class function Lenses(const ASource: TCodeLensSource): TArray<TCodeLensEntry>; static;
@@ -116,6 +130,7 @@ type
     /// <summary>CodeLens des LSP; ohne Titel mit data für codeLens/resolve. Der Aufrufer übernimmt das
     /// Objekt.</summary>
     class function ToJson(const AEntry: TCodeLensEntry; const AFileName: string): TJSONObject; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Namensauflösung.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
     /// <summary>Einstellung und Grenzwerte der Metrik-Linsen; nil = keine.</summary>
     property MetricsFor: TCodeLensMetricsFunc read FMetricsFor write FMetricsFor;

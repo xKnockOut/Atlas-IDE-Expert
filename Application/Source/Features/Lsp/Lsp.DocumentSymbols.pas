@@ -1,26 +1,28 @@
-﻿unit Lsp.DocumentSymbols;
-
-// Gliederung einer Datei für textDocument/documentSymbol: hierarchische
-// DocumentSymbol-Liste aus dem Syntaxbaum. Die Wurzel ist die Unit (bzw. das
-// Programm), darunter interface und implementation, darunter Typen mit ihren
-// Mitgliedern, Konstanten, Variablen und Routinen.
-//
-// Für das Gliederungsfenster des Plugins (#537) tragen Symbole zusätzlich ein
-// Objekt "atlas" (vom LSP nicht vorgesehen, andere Clients übergehen es):
-//   - visibility: Sichtbarkeit von Mitgliedern ("private", "strict protected",
-//     …). Ohne Angabe gilt bei Klassen mit Vorfahr (außer TObject,
-//     TInterfacedObject und Ausnahmen) "published" wie bei {$M+}-Klassen
-//     (Formulare, Komponenten), sonst "public".
-//   - classMember, override, virtual, abstract: nur wenn wahr.
-//   - unimplemented: deklarierte Methode ohne Rumpf (#124, TClassCompletion).
-//   - condition: Bedingung des aktiven {$IFDEF}-Zweigs, in dem das Symbol steht
-//     (nur das äußerste Symbol im Zweig) oder in dem der Rumpf einer Routine
-//     steht (#845), z. B. "CPUX64".
-//
-// Variante Teile eines Records (#846): ein benanntes Selektorfeld steht wie die
-// übrigen Felder im Record, die Zweige bilden eine Gruppe "case Integer of"
-// (SymbolKind Namespace) mit allen ihren Feldern; ein verschachtelter Teil ist
-// eine eigene Gruppe darin.
+﻿/// <summary>Gliederung einer Datei (textDocument/documentSymbol): hierarchische DocumentSymbol-Liste aus dem Syntaxbaum
+/// mit der Unit als Wurzel.</summary>
+/// <remarks>
+/// Gliederung einer Datei für textDocument/documentSymbol: hierarchische
+/// DocumentSymbol-Liste aus dem Syntaxbaum. Die Wurzel ist die Unit (bzw. das
+/// Programm), darunter interface und implementation, darunter Typen mit ihren
+/// Mitgliedern, Konstanten, Variablen und Routinen.
+///
+/// Für das Gliederungsfenster des Plugins (#537) tragen Symbole zusätzlich ein
+/// Objekt "atlas" (vom LSP nicht vorgesehen, andere Clients übergehen es):
+///   - visibility: Sichtbarkeit von Mitgliedern ("private", "strict protected",
+///     …). Ohne Angabe gilt bei Klassen mit Vorfahr (außer TObject,
+///     TInterfacedObject und Ausnahmen) "published" wie bei {$M+}-Klassen
+///     (Formulare, Komponenten), sonst "public".
+///   - classMember, override, virtual, abstract: nur wenn wahr.
+///   - unimplemented: deklarierte Methode ohne Rumpf (#124, TClassCompletion).
+///   - condition: Bedingung des aktiven {$IFDEF}-Zweigs, in dem das Symbol steht
+///     (nur das äußerste Symbol im Zweig) oder in dem der Rumpf einer Routine
+///     steht (#845), z. B. "CPUX64".
+///
+/// Variante Teile eines Records (#846): ein benanntes Selektorfeld steht wie die
+/// übrigen Felder im Record, die Zweige bilden eine Gruppe "case Integer of"
+/// (SymbolKind Namespace) mit allen ihren Feldern; ein verschachtelter Teil ist
+/// eine eigene Gruppe darin.</remarks>
+unit Lsp.DocumentSymbols;
 
 interface
 
@@ -43,9 +45,12 @@ type
     FStore: IDocumentStore;
     FIndex: ISymbolIndex;
     FReadText: TTypeInfoReadText;
+    /// <summary>Beantwortet textDocument/documentSymbol: die Gliederung des Dokuments; JSON-null für unbekannte
+    /// Dokumente.</summary>
     function HandleDocumentSymbol(const AParams: TJSONValue;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);

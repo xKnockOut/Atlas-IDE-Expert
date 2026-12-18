@@ -1,7 +1,10 @@
-﻿unit Lsp.Contract.Sbom;
-
-// Contract des Befehls atlas.server.sbom (#3617, Lsp.ProjectSbom): was der Befehl vom Host verlangt und bekommt. Der
-// Host-Adapter (Adapters.Lsp.Sbom) erfüllt ihn, der Befehl (Lsp.ProjectSbom) ruft ihn; beide kennen nur diese Typen.
+﻿/// <summary>Vertrag des Befehls atlas.server.sbom (#3617, Lsp.ProjectSbom): was der Befehl vom Host verlangt und
+/// bekommt; erfüllt vom Host-Adapter Adapters.Lsp.Sbom.</summary>
+/// <remarks>
+/// Contract des Befehls atlas.server.sbom (#3617, Lsp.ProjectSbom): was der Befehl vom Host verlangt und bekommt. Der
+/// Host-Adapter (Adapters.Lsp.Sbom) erfüllt ihn, der Befehl (Lsp.ProjectSbom) ruft ihn; beide kennen nur diese Typen.
+/// </remarks>
+unit Lsp.Contract.Sbom;
 
 interface
 

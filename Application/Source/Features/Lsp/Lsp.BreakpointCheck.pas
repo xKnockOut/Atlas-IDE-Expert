@@ -1,33 +1,35 @@
-﻿unit Lsp.BreakpointCheck;
-
-// Haltepunkte, die nicht greifen werden (#577), Teil des Servers: Das Plugin
-// schickt vor dem Start einer Debug-Sitzung (oder mit dem Befehl „Haltepunkte
-// prüfen“) die Zeilen seiner aktiven Quelltext-Haltepunkte je Datei, der
-// Server ordnet jede Zeile ein:
-//   - inactive: Die Zeile liegt in einem Zweig der bedingten Kompilierung, der
-//     unter den Symbolen des Projekts nicht gilt ({$IFDEF RELEASE} beim
-//     Debug-Build); detail nennt die Bedingung.
-//   - noDebugInfo: An der Zeile gilt {$D-} bzw. {$DEBUGINFO OFF}, aus der
-//     Unit oder aus den Projektoptionen (DCC_DebugInformation); detail nennt
-//     die Herkunft.
-//   - noCode: Die Zeile trägt keinen ausführbaren Code (Kommentar, Leerzeile,
-//     Deklaration, var-Abschnitt, else, Fortsetzungszeile einer Anweisung);
-//     nextLine nennt die nächste Zeile mit Code in derselben Routine bzw.
-//     demselben Block (-1 ohne).
-//   - Zeilen, die greifen, stehen nicht in der Antwort.
-// Ausführbar ist eine Zeile, auf der eine Anweisung beginnt, das begin und das
-// end eines Routinen- oder Programmrumpfs, die Zeile mit until einer
-// repeat-Schleife und jede Zeile im Inneren eines asm-Blocks. Das entspricht
-// den Zeilen, für die der Compiler Zeileninformation schreibt (blaue Punkte im
-// Rand der IDE).
-// Befehl:
-//   atlas.server.breakpointCheck, Argumente [[{"uri": …, "lines": [12, 40]}, …]]
-//   (Zeilen ab 0). Antwort:
-//     {"format": 1, "files": [{"uri": …, "items": [{"line": 12, "reason":
-//      "noCode", "nextLine": 14}, {"line": 40, "reason": "inactive", "detail":
-//      "RELEASE"}]}]}
-//   Dateien ohne Befund fehlen; nicht lesbare Dateien stehen mit
-//   "unreadable": true darin.
+﻿/// <summary>Haltepunkte, die nicht greifen werden (#577): prüft vor einer Debug-Sitzung die Haltepunkte des Plugins
+/// gegen inaktive Bereiche, abgeschaltete Debug-Informationen und Zeilen ohne Code.</summary>
+/// <remarks>
+/// Haltepunkte, die nicht greifen werden (#577), Teil des Servers: Das Plugin
+/// schickt vor dem Start einer Debug-Sitzung (oder mit dem Befehl „Haltepunkte
+/// prüfen“) die Zeilen seiner aktiven Quelltext-Haltepunkte je Datei, der
+/// Server ordnet jede Zeile ein:
+///   - inactive: Die Zeile liegt in einem Zweig der bedingten Kompilierung, der
+///     unter den Symbolen des Projekts nicht gilt ({$IFDEF RELEASE} beim
+///     Debug-Build); detail nennt die Bedingung.
+///   - noDebugInfo: An der Zeile gilt {$D-} bzw. {$DEBUGINFO OFF}, aus der
+///     Unit oder aus den Projektoptionen (DCC_DebugInformation); detail nennt
+///     die Herkunft.
+///   - noCode: Die Zeile trägt keinen ausführbaren Code (Kommentar, Leerzeile,
+///     Deklaration, var-Abschnitt, else, Fortsetzungszeile einer Anweisung);
+///     nextLine nennt die nächste Zeile mit Code in derselben Routine bzw.
+///     demselben Block (-1 ohne).
+///   - Zeilen, die greifen, stehen nicht in der Antwort.
+/// Ausführbar ist eine Zeile, auf der eine Anweisung beginnt, das begin und das
+/// end eines Routinen- oder Programmrumpfs, die Zeile mit until einer
+/// repeat-Schleife und jede Zeile im Inneren eines asm-Blocks. Das entspricht
+/// den Zeilen, für die der Compiler Zeileninformation schreibt (blaue Punkte im
+/// Rand der IDE).
+/// Befehl:
+///   atlas.server.breakpointCheck, Argumente [[{"uri": …, "lines": [12, 40]}, …]]
+///   (Zeilen ab 0). Antwort:
+///     {"format": 1, "files": [{"uri": …, "items": [{"line": 12, "reason":
+///      "noCode", "nextLine": 14}, {"line": 40, "reason": "inactive", "detail":
+///      "RELEASE"}]}]}
+///   Dateien ohne Befund fehlen; nicht lesbare Dateien stehen mit
+///   "unreadable": true darin.</remarks>
+unit Lsp.BreakpointCheck;
 
 interface
 
@@ -66,13 +68,25 @@ type
     cCommand = 'atlas.server.breakpointCheck';
     cReasonNames: array[TLspBreakpointReason] of string = ('ok', 'noCode', 'inactive', 'noDebugInfo');
   private
+    /// <summary>Markiert ALine (0-basiert) in ALines als Zeile mit Code; verlängert ALines bei Bedarf, negative Zeilen
+    /// bleiben ohne Wirkung.</summary>
     class procedure AddLine(var ALines: TArray<Boolean>; ALine: Integer); static;
+    /// <summary>Markiert die Zeilen der Anweisungen unter ANode als Zeilen mit Code (bei repeat auch die Zeile der
+    /// until-Bedingung).</summary>
     class procedure AddNode(var ALines: TArray<Boolean>; ANode: TSyntaxNode); static;
+    /// <summary>True, wenn ALine in einem inaktiven Bereich der bedingten Übersetzung liegt; ACondition nennt dann die
+    /// Bedingung des nächstgelegenen Zweigs.</summary>
     class function InactiveCondition(const AProcessed: TPreprocessorResult; ALine: Integer;
       out ACondition: string): Boolean; static;
+    /// <summary>True, wenn an ALine die Debug-Informationen ({$D-} bzw. Projektoption) abgeschaltet sind; AOrigin nennt
+    /// die Quelle des Schalters.</summary>
     class function DebugInfoOff(const AProcessed: TPreprocessorResult; ALine: Integer;
       const AInput: TCompilerSwitchInput; out AOrigin: string): Boolean; static;
+    /// <summary>Nächste Zeile mit Code ab ALine innerhalb des umgebenden Rumpfs, auf die ein Haltepunkt rutschen würde;
+    /// -1 ohne solche Zeile.</summary>
     class function NextCodeLine(const ALines: TArray<Boolean>; ATree: TSyntaxTree; ALine: Integer): Integer; static;
+    /// <summary>Innerster Routinenrumpf in ATree, der ALine enthält; nil außerhalb von Routinen oder ohne
+    /// Baum.</summary>
     class function EnclosingBody(ATree: TSyntaxTree; ALine: Integer): TSyntaxNode; static;
   public
     /// <summary>Je Zeile der Datei (Index ab 0): trägt sie ausführbaren Code? Länge = letzte Zeile mit Code + 1.

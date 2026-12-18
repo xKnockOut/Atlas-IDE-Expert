@@ -1,23 +1,25 @@
-﻿unit Lsp.DebugUnavailable;
-
-// Warum der Debugger einen Wert nicht liefert (#840): Anfrage
-// atlas/debugUnavailable mit textDocument, position (Halt, Zeile 0-basiert)
-// und name (Bezeichner, dessen Auswertung scheiterte). Der Server nennt die
-// Tatsachen, das Plugin wählt daraus die Ursache:
-//   - switches: D (DEBUGINFO), L (LOCALSYMBOLS) und O (OPTIMIZATION) an der
-//     Stelle mit Herkunft wie atlas/compilerSwitches (#558);
-//   - routine: innerste benannte Routine am Halt mit Zeilen und ob sie inline
-//     deklariert ist (am Kopf der Implementierung oder an der Deklaration in
-//     der Klasse bzw. im interface);
-//   - variable: lokal (lokale Variable, Parameter, Result, Inline- oder
-//     Schleifenvariable), erste und letzte Verwendung im Rumpf und daraus die
-//     Lebensdauer am Halt (before, within, after, unused). Eine Verwendung in
-//     einer Schleife zählt für die ganze Schleife. Parameter leben ab dem
-//     Routinenanfang. Das ist eine Näherung: Der Compiler kann Register früher
-//     freigeben oder später belegen.
-//   - fixes: Änderungen als WorkspaceEdit: {$OPTIMIZATION OFF} vor und
-//     {$OPTIMIZATION ON} nach der äußeren Routine, {$O-} unter dem Kopf der
-//     Unit; fehlt, wo nichts einzufügen ist.
+﻿/// <summary>Warum der Debugger einen Wert nicht liefert (atlas/debugUnavailable, #840): der Server nennt die Tatsachen
+/// am Halt (Schalter D, L, O, Routine, Gültigkeit), das Plugin wählt die Ursache.</summary>
+/// <remarks>
+/// Warum der Debugger einen Wert nicht liefert (#840): Anfrage
+/// atlas/debugUnavailable mit textDocument, position (Halt, Zeile 0-basiert)
+/// und name (Bezeichner, dessen Auswertung scheiterte). Der Server nennt die
+/// Tatsachen, das Plugin wählt daraus die Ursache:
+///   - switches: D (DEBUGINFO), L (LOCALSYMBOLS) und O (OPTIMIZATION) an der
+///     Stelle mit Herkunft wie atlas/compilerSwitches (#558);
+///   - routine: innerste benannte Routine am Halt mit Zeilen und ob sie inline
+///     deklariert ist (am Kopf der Implementierung oder an der Deklaration in
+///     der Klasse bzw. im interface);
+///   - variable: lokal (lokale Variable, Parameter, Result, Inline- oder
+///     Schleifenvariable), erste und letzte Verwendung im Rumpf und daraus die
+///     Lebensdauer am Halt (before, within, after, unused). Eine Verwendung in
+///     einer Schleife zählt für die ganze Schleife. Parameter leben ab dem
+///     Routinenanfang. Das ist eine Näherung: Der Compiler kann Register früher
+///     freigeben oder später belegen.
+///   - fixes: Änderungen als WorkspaceEdit: {$OPTIMIZATION OFF} vor und
+///     {$OPTIMIZATION ON} nach der äußeren Routine, {$O-} unter dem Kopf der
+///     Unit; fehlt, wo nichts einzufügen ist.</remarks>
+unit Lsp.DebugUnavailable;
 
 interface
 
@@ -66,10 +68,15 @@ type
     FIndex: ISymbolIndex;
     FEnsureUnit: TEnsureUnitFunc;
     FContextFor: TCompilerSwitchContextFunc;
+    /// <summary>Beantwortet atlas/debugUnavailable (Arbeitsthread): Schalter, Routine und Gültigkeit für name am Halt
+    /// aus AParams; JSON-null für unbekannte Dokumente.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Anfrage über AStore, AIndex und AEnsureUnit (Namensauflösung); AContextFor liefert Schalter und Symbole
+    /// des Projekts, darf nil sein.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AEnsureUnit: TEnsureUnitFunc;
       const AContextFor: TCompilerSwitchContextFunc);
+    /// <summary>Registriert atlas/debugUnavailable als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Tatsachen zu AName beim Halt in Zeile AStoppedLine (0-basiert). AResolver darf nil sein; dann
     /// gilt ein Name als lokal, wenn er in der Routine deklariert ist.</summary>

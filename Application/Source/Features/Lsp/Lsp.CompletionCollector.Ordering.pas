@@ -1,7 +1,9 @@
-﻿unit Lsp.CompletionCollector.Ordering;
-
-// Ordnen und Kürzen der gesammelten Einträge (#417, #3233): passende zum erwarteten Typ zuerst, dann nach
-// Gruppe und Treffer; beim Kürzen auf die Höchstzahl bleiben Einträge aus dem nächsten Bereich erhalten.
+﻿/// <summary>Ordnen und Kürzen der gesammelten Einträge (#417, #3233): zum erwarteten Typ passende zuerst, dann nach
+/// Gruppe und Treffer; beim Kürzen bleiben passende erhalten.</summary>
+/// <remarks>
+/// Ordnen und Kürzen der gesammelten Einträge (#417, #3233): passende zum erwarteten Typ zuerst, dann nach
+/// Gruppe und Treffer; beim Kürzen auf die Höchstzahl bleiben Einträge aus dem nächsten Bereich erhalten.</remarks>
+unit Lsp.CompletionCollector.Ordering;
 
 interface
 

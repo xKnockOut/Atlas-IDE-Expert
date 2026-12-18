@@ -1,8 +1,10 @@
-﻿unit Lsp.Completion.Details;
-
-// Details zu einer Deklaration für completionItem/resolve und das Detailpanel von Atlas (#405, #424, #654):
-// Deklaration, Unit, Container, Sichtbarkeit, Direktiven und XMLDoc. Dazu die Doku im Format, das der Client
-// wünscht (#31). Teil der Vervollständigung (Lsp.Completion).
+﻿/// <summary>Details zu einer Deklaration für completionItem/resolve und das Detailpanel (#405, #424, #654):
+/// Deklaration, Unit, Container, Sichtbarkeit, Direktiven und XMLDoc.</summary>
+/// <remarks>
+/// Details zu einer Deklaration für completionItem/resolve und das Detailpanel von Atlas (#405, #424, #654):
+/// Deklaration, Unit, Container, Sichtbarkeit, Direktiven und XMLDoc. Dazu die Doku im Format, das der Client
+/// wünscht (#31). Teil der Vervollständigung (Lsp.Completion).</remarks>
+unit Lsp.Completion.Details;
 
 interface
 

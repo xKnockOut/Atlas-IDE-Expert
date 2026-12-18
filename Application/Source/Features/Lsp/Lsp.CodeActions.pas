@@ -1,18 +1,20 @@
-﻿unit Lsp.CodeActions;
-
-// textDocument/codeAction (#42): Korrekturen und Unterdrückungen zu
-// Regeltreffern, try/finally um Create-Zuweisungen und fehlende
-// Methodenrümpfe. Die Aktionen an Klasse, Anweisung, uses und Deklarationen
-// steuert der Host über ILspSourceActions bei (aus Editing); hier nur Protokoll und Regelaufruf.
-//
-// Für editor.codeActionsOnSave (#182) gibt es source.organizeImports (uses
-// aufräumen, sortieren über "sortUses") und source.fixAll (alle als sicher
-// markierten Korrekturen). Beide kommen nur, wenn der Client sie über
-// context.only ausdrücklich anfragt. Ebenso source.removeUnusedImports (#284);
-// "fehlende Unit ergänzen" und "ins implementation verschieben" kommen mit den
-// übrigen Korrekturen, sobald SourceActions sie liefert. Weitere Aktionen
-// mit Dateioperationen (Testunit anlegen, #274) kommen über ExtraActions.
-// Die Aktionen schreibt Atlas.Common.CodeActions.Json.
+﻿/// <summary>textDocument/codeAction (#42): Korrekturen und Unterdrückungen zu Regeltreffern, try/finally um
+/// Create-Zuweisungen, fehlende Methodenrümpfe und die Quellaktionen aus Editing.</summary>
+/// <remarks>
+/// textDocument/codeAction (#42): Korrekturen und Unterdrückungen zu
+/// Regeltreffern, try/finally um Create-Zuweisungen und fehlende
+/// Methodenrümpfe. Die Aktionen an Klasse, Anweisung, uses und Deklarationen
+/// steuert der Host über ILspSourceActions bei (aus Editing); hier nur Protokoll und Regelaufruf.
+///
+/// Für editor.codeActionsOnSave (#182) gibt es source.organizeImports (uses
+/// aufräumen, sortieren über "sortUses") und source.fixAll (alle als sicher
+/// markierten Korrekturen). Beide kommen nur, wenn der Client sie über
+/// context.only ausdrücklich anfragt. Ebenso source.removeUnusedImports (#284);
+/// "fehlende Unit ergänzen" und "ins implementation verschieben" kommen mit den
+/// übrigen Korrekturen, sobald SourceActions sie liefert. Weitere Aktionen
+/// mit Dateioperationen (Testunit anlegen, #274) kommen über ExtraActions.
+/// Die Aktionen schreibt Atlas.Common.CodeActions.Json.</remarks>
+unit Lsp.CodeActions;
 
 interface
 
@@ -55,13 +57,20 @@ type
     FFormatStyleFor: TCodeActionStyleProvider;
     FRefactoringFor: TCodeActionRefactoringProvider;
     FExtraActions: TExtraActionsFunc;
+    /// <summary>Code-Aktionen aus dem Formular-Rückruf (Formulardatei zu AUri) als JSON-Array; leer ohne Rückruf. Der
+    /// Aufrufer übernimmt das Array.</summary>
     function FormFileActions(const AUri, AText: string; const ARange: TTextRange): TJSONArray;
+    /// <summary>Beantwortet textDocument/codeAction (Arbeitsthread): liest URI, Bereich und context.only aus AParams
+    /// und liefert die Aktionen als JSON-Array.</summary>
     function HandleCodeAction(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Sammelt die Aktionen für AUri im Bereich ARange, gefiltert nach AOnly (leer: alle); AInvoked, wenn der
+    /// Benutzer sie ausdrücklich angefordert hat.</summary>
     function Collect(const AUri: string; const ARange: TTextRange; const AOnly: TArray<string>; AInvoked: Boolean;
       const ACancellation: IJsonRpcCancellationToken): TJSONArray;
   public
     /// <summary>ARules nil = ohne Prüfregeln: keine Treffer, keine Aktionen zu Treffern.</summary>
     constructor Create(const AStore: IDocumentStore; const ARules: ILspRuleActions);
+    /// <summary>Registriert textDocument/codeAction am Dispatcher als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Capability für initialize. Der Aufrufer übernimmt das Objekt.</summary>
     class function Capability: TJSONObject; static;

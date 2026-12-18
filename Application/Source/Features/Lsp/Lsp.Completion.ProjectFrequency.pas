@@ -1,9 +1,11 @@
-﻿unit Lsp.Completion.ProjectFrequency;
-
-// Rangfolge aus der Verwendung im Projekt (#2109): Nach "X." bekommt jedes Mitglied die Zahl der Stellen, an denen
-// sein Name in den Units des Projekts vorkommt (ISymbolIndex.UsageCount). Gezählt wird nach Namen, nicht nach
-// (Typ, Mitglied): Innerhalb der Liste eines Typs ordnet die Zahl die Mitglieder nur untereinander. Den Zuschlag und
-// die Marke „im Projekt n×“ setzt das Plugin.
+﻿/// <summary>Rangfolge aus der Verwendung im Projekt (#2109): nach "X." zählt je Mitglied, an wie vielen Stellen sein
+/// Name in den Units des Projekts vorkommt.</summary>
+/// <remarks>
+/// Rangfolge aus der Verwendung im Projekt (#2109): Nach "X." bekommt jedes Mitglied die Zahl der Stellen, an denen
+/// sein Name in den Units des Projekts vorkommt (ISymbolIndex.UsageCount). Gezählt wird nach Namen, nicht nach
+/// (Typ, Mitglied): Innerhalb der Liste eines Typs ordnet die Zahl die Mitglieder nur untereinander. Den Zuschlag und
+/// die Marke „im Projekt n×“ setzt das Plugin.</remarks>
+unit Lsp.Completion.ProjectFrequency;
 
 interface
 

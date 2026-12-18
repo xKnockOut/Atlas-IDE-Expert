@@ -1,17 +1,19 @@
-﻿unit Lsp.CompletionGenerics;
-
-// Typargumente nach "<" eines generischen Typs (#450, ARG-051):
-// - SiteAt erkennt an den Tokens vor dem Cursor "TObjectList<", "TDictionary<string, " usw. und zählt die
-//   Kommas für den aktiven Typparameter (wie #436). Ob der Name davor wirklich ein generischer Typ ist, klärt
-//   die Namensauflösung (Owner); "if A < B" bleibt so ein Vergleich.
-// - Params liest die Typparameter samt Constraints aus der Deklaration ("TFoo<K; V: class, constructor>").
-// - Apply behält nur Typen, die die Constraints erfüllen: class nur Klassen, record nur Records,
-//   Aufzählungen und Grundtypen mit Wertsemantik, constructor nur Klassen mit parameterlosem Konstruktor, ein
-//   Typ-Constraint nur Typen, die ihn implementieren bzw. davon abgeleitet sind. Jeder Eintrag trägt den
-//   Typparameter, den Constraint, einen Code für die Erklärung (classes, values, constructible,
-//   implements:IFoo, descends:TBasis) und die ausgeblendeten Arten (classes, records, interfaces, enums,
-//   basic) für Überschrift und Fußzeile im Plugin. Grundtypen kommen dazu, wenn kein Constraint sie
-//   ausschließt.
+﻿/// <summary>Typargumente nach "&lt;" eines generischen Typs (#450): erkennt die Stelle an den Tokens vor dem Cursor,
+/// zählt die Typparameter und schlägt passende Typen vor.</summary>
+/// <remarks>
+/// Typargumente nach "&lt;" eines generischen Typs (#450, ARG-051):
+/// - SiteAt erkennt an den Tokens vor dem Cursor "TObjectList&lt;", "TDictionary&lt;string, " usw. und zählt die
+///   Kommas für den aktiven Typparameter (wie #436). Ob der Name davor wirklich ein generischer Typ ist, klärt
+///   die Namensauflösung (Owner); "if A &lt; B" bleibt so ein Vergleich.
+/// - Params liest die Typparameter samt Constraints aus der Deklaration ("TFoo&lt;K; V: class, constructor&gt;").
+/// - Apply behält nur Typen, die die Constraints erfüllen: class nur Klassen, record nur Records,
+///   Aufzählungen und Grundtypen mit Wertsemantik, constructor nur Klassen mit parameterlosem Konstruktor, ein
+///   Typ-Constraint nur Typen, die ihn implementieren bzw. davon abgeleitet sind. Jeder Eintrag trägt den
+///   Typparameter, den Constraint, einen Code für die Erklärung (classes, values, constructible,
+///   implements:IFoo, descends:TBasis) und die ausgeblendeten Arten (classes, records, interfaces, enums,
+///   basic) für Überschrift und Fußzeile im Plugin. Grundtypen kommen dazu, wenn kein Constraint sie
+///   ausschließt.</remarks>
+unit Lsp.CompletionGenerics;
 
 interface
 

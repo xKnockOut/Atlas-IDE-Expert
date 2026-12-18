@@ -1,18 +1,20 @@
-﻿unit Lsp.BuildSnapshots;
-
-// Befehl atlas.server.buildSnapshots (#555): Schnappschüsse erfolgreicher Builds. Der Server hält je Projekt,
-// Konfiguration und Plattform die Inhalte der Units und Include-Dateien des letzten erfolgreichen Builds (nur Dateien
-// mit neuem Inhalt, unter dem Hash abgelegt) und die Verzeichnisse der letzten "keep" Builds. Argument:
-// [{"project": .dproj (Pfad oder URI), "config", "platform", "mode": "store" | "changes" | "file", "keep": Zahl
-// (store, Vorgabe 5), "file": Pfad (file)}].
-//   store:   speichert den heutigen Stand als neuen Schnappschuss und räumt die älteren auf.
-//   changes: vergleicht den heutigen Stand mit dem letzten Schnappschuss.
-//   file:    liefert den Text der Datei im letzten Schnappschuss.
-// Antwort: { project, mode, pending (Uses-Graph noch nicht fertig, dann nichts getan), known (es gibt einen
-//   Schnappschuss), number, time, changes: [{kind: "changed" | "added" | "removed", file}] (changes),
-//   text, found (file), stored: Zahl gespeicherter Dateien, kept: Zahl der Schnappschüsse (store) }.
-// Die Rechnung liegt in Atlas.Common.Projects.BuildSnapshots, der Speicher in <Cache>\Snapshots\<Hash>\
-// (m-<Nummer>.json je Schnappschuss, <Hash>.txt je Inhalt). Die Inhalte liegen unkomprimiert.
+﻿/// <summary>Befehl atlas.server.buildSnapshots (#555): hält je Projekt, Konfiguration und Plattform die Inhalte der
+/// Units erfolgreicher Builds, vergleicht mit dem letzten Stand und liefert alte Inhalte.</summary>
+/// <remarks>
+/// Befehl atlas.server.buildSnapshots (#555): Schnappschüsse erfolgreicher Builds. Der Server hält je Projekt,
+/// Konfiguration und Plattform die Inhalte der Units und Include-Dateien des letzten erfolgreichen Builds (nur Dateien
+/// mit neuem Inhalt, unter dem Hash abgelegt) und die Verzeichnisse der letzten "keep" Builds. Argument:
+/// [{"project": .dproj (Pfad oder URI), "config", "platform", "mode": "store" | "changes" | "file", "keep": Zahl
+/// (store, Vorgabe 5), "file": Pfad (file)}].
+///   store:   speichert den heutigen Stand als neuen Schnappschuss und räumt die älteren auf.
+///   changes: vergleicht den heutigen Stand mit dem letzten Schnappschuss.
+///   file:    liefert den Text der Datei im letzten Schnappschuss.
+/// Antwort: { project, mode, pending (Uses-Graph noch nicht fertig, dann nichts getan), known (es gibt einen
+///   Schnappschuss), number, time, changes: [{kind: "changed" | "added" | "removed", file}] (changes),
+///   text, found (file), stored: Zahl gespeicherter Dateien, kept: Zahl der Schnappschüsse (store) }.
+/// Die Rechnung liegt in Atlas.Common.Projects.BuildSnapshots, der Speicher in &lt;Cache&gt;\Snapshots\&lt;Hash&gt;\
+/// (m-&lt;Nummer&gt;.json je Schnappschuss, &lt;Hash&gt;.txt je Inhalt). Die Inhalte liegen unkomprimiert.</remarks>
+unit Lsp.BuildSnapshots;
 
 interface
 
@@ -33,16 +35,26 @@ type
   private
     FFiles: TLspSnapshotFiles;
     FRoot: string;
+    /// <summary>Ablageordner der Schnappschüsse für Projekt, Konfiguration und Plattform (ohne Rücksicht auf
+    /// Groß-/Kleinschreibung) im Index-Cache.</summary>
     function Folder(const AProject, AConfig, APlatform: string): string;
+    /// <summary>Neuester Schnappschuss in AFolder (höchste Nummer); False, wenn es keinen gibt.</summary>
     function Latest(const AFolder: string; out ASnapshot: TBuildSnapshot): Boolean;
+    /// <summary>Alle lesbaren Schnappschüsse (Manifeste) in AFolder; leer, wenn der Ordner fehlt.</summary>
     function ReadAll(const AFolder: string): TArray<TBuildSnapshot>;
+    /// <summary>Legt einen neuen Schnappschuss aus AFiles an (nur neue Inhalte werden geschrieben), behält höchstens
+    /// AKeep Stände und schreibt Änderungen und Zähler in AAnswer.</summary>
     procedure Store(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AKeep: Integer; AAnswer: TJSONObject);
     /// <summary>known und changes: der Stand AFiles gegen den jüngsten Schnappschuss; ASnapshot ist dieser.</summary>
     procedure AddDelta(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject;
       out ASnapshot: TBuildSnapshot);
     /// <summary>Löscht Stände über AKeep und Inhalte ohne Verweis; liefert die Zahl der übrigen Stände.</summary>
     function Prune(const AFolder: string; AKeep: Integer): Integer;
+    /// <summary>Schreibt in AAnswer, was sich an AFiles gegenüber dem neuesten Schnappschuss geändert hat, ohne etwas
+    /// zu speichern.</summary>
     procedure Compare(const AFolder: string; const AFiles: TArray<TSnapshotFile>; AAnswer: TJSONObject);
+    /// <summary>Schreibt den Inhalt von AFile aus dem neuesten Schnappschuss als text in AAnswer, dazu found (False,
+    /// wenn die Datei dort fehlt).</summary>
     procedure Content(const AFolder, AFile: string; AAnswer: TJSONObject);
   public
     /// <summary>ARoot ist die Wurzel des Caches ('' = die des Benutzers).</summary>

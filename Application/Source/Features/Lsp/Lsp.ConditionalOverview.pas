@@ -1,11 +1,13 @@
-﻿unit Lsp.ConditionalOverview;
-
-// Befehl atlas.server.conditionalSymbols (#572): die Übersicht über die bedingten Symbole eines Projekts. Das Plugin
-// zeigt sie im Fenster „Bedingte Symbole“; gelesen wird von der Platte, ein Projekt muss nicht geladen sein. Argument:
-//   [{"project": Pfad oder URI der .dproj ('' = das aktive Projekt), "all": Boolean, "symbol": Name}]
-// all: auch Symbole ohne Befund; symbol: nur dieses Symbol. Antwort: der Bericht als JSON (Format in
-// Atlas.Common.Projects.ConditionalReport). Die Symbole von außen (conditionals.external) liefert der Aufrufer je
-// Projekt; die Logik liegt in Atlas.Common.Projects.ConditionalOverview.
+﻿/// <summary>Befehl atlas.server.conditionalSymbols (#572): Übersicht über die bedingten Symbole eines Projekts für das
+/// Fenster „Bedingte Symbole“, gelesen von der Platte.</summary>
+/// <remarks>
+/// Befehl atlas.server.conditionalSymbols (#572): die Übersicht über die bedingten Symbole eines Projekts. Das Plugin
+/// zeigt sie im Fenster „Bedingte Symbole“; gelesen wird von der Platte, ein Projekt muss nicht geladen sein. Argument:
+///   [{"project": Pfad oder URI der .dproj ('' = das aktive Projekt), "all": Boolean, "symbol": Name}]
+/// all: auch Symbole ohne Befund; symbol: nur dieses Symbol. Antwort: der Bericht als JSON (Format in
+/// Atlas.Common.Projects.ConditionalReport). Die Symbole von außen (conditionals.external) liefert der Aufrufer je
+/// Projekt; die Logik liegt in Atlas.Common.Projects.ConditionalOverview.</remarks>
+unit Lsp.ConditionalOverview;
 
 interface
 

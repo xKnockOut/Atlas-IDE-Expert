@@ -1,21 +1,23 @@
-﻿unit Lsp.Definition;
-
-// Gehe zu Definition und Gehe zu Deklaration (textDocument/definition,
-// textDocument/declaration) über die Namensauflösung; die Ziele rechnet
-// Atlas.Common.Semantics.Definitions.
-//
-// Bei Routinen und Methoden mit getrennter Deklaration und Implementierung:
-//   - declaration springt immer zur Deklaration (interface bzw. Klasse),
-//   - definition springt zur Implementierung; steht der Cursor bereits auf
-//     dem Namen der Implementierung, zurück zur Deklaration. So wechselt
-//     dieselbe Taste zwischen beiden.
-// Bei Überladungen gehören nur Deklaration und Implementierung derselben
-// Variante (gleiche Parametertypen) zusammen; steht der Cursor auf einer
-// Routine der Datei, gilt deren Variante. Vorher galt immer die erste
-// Überladung (Hover auf der zweiten zeigte die erste).
-// Unit-Namen (z. B. in uses) führen an den Anfang der Unit-Datei.
-// textDocument/typeDefinition springt von Variablen, Feldern, Parametern,
-// Properties und Funktionen zur Deklaration ihres Typs.
+﻿/// <summary>Gehe zu Definition, Deklaration und Typdefinition (textDocument/definition, declaration, typeDefinition)
+/// über die Namensauflösung, in Formulardateien zur Unit.</summary>
+/// <remarks>
+/// Gehe zu Definition und Gehe zu Deklaration (textDocument/definition,
+/// textDocument/declaration) über die Namensauflösung; die Ziele rechnet
+/// Atlas.Common.Semantics.Definitions.
+///
+/// Bei Routinen und Methoden mit getrennter Deklaration und Implementierung:
+///   - declaration springt immer zur Deklaration (interface bzw. Klasse),
+///   - definition springt zur Implementierung; steht der Cursor bereits auf
+///     dem Namen der Implementierung, zurück zur Deklaration. So wechselt
+///     dieselbe Taste zwischen beiden.
+/// Bei Überladungen gehören nur Deklaration und Implementierung derselben
+/// Variante (gleiche Parametertypen) zusammen; steht der Cursor auf einer
+/// Routine der Datei, gilt deren Variante. Vorher galt immer die erste
+/// Überladung (Hover auf der zweiten zeigte die erste).
+/// Unit-Namen (z. B. in uses) führen an den Anfang der Unit-Datei.
+/// textDocument/typeDefinition springt von Variablen, Feldern, Parametern,
+/// Properties und Funktionen zur Deklaration ihres Typs.</remarks>
+unit Lsp.Definition;
 
 interface
 
@@ -42,19 +44,29 @@ type
   private
     FNamespaces: TArray<string>;
     FReadText: TDfmReadText;
+    /// <summary>Ziele aus einer Formulardatei (Komponente oder Ereignis zur Unit, #44); JSON-null ohne
+    /// ReadText.</summary>
     function FormTargets(const AText, AUri: string; const APosition: TTextPosition): TJSONValue;
+    /// <summary>Gemeinsamer Ablauf der drei Anfragen für die Art AKind: Ziele an der Position aus AParams als
+    /// LocationLink[], JSON-null ohne Treffer oder Dokument.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken;
       AKind: TDefinitionRequestKind): TJSONValue;
+    /// <summary>Beantwortet textDocument/definition.</summary>
     function HandleDefinition(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Beantwortet textDocument/declaration.</summary>
     function HandleDeclaration(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Beantwortet textDocument/typeDefinition: springt zum Typ des Symbols.</summary>
     function HandleTypeDefinition(const AParams: TJSONValue;
       const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   private
     /// <summary>Unter TSharedNamespaces gelesen und ersetzt: Die Komposition setzt sie
     /// beim Laden eines Projekts, Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
+    /// <summary>Anfragen über AStore und AIndex; AEnsureUnit lädt fehlende Units nach.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>

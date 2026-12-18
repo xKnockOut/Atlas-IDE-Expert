@@ -1,7 +1,9 @@
-﻿unit Lsp.CompletionCollector.SameNames;
-
-// Gleichnamige Bezeichner aus anderen Units (#475) für den Sammler der Vervollständigung: die aktive Variante aus
-// den uses und die übrigen Varianten direkt dahinter.
+﻿/// <summary>Gleichnamige Bezeichner aus anderen Units (#475) für den Sammler der Vervollständigung: die aktive Variante
+/// aus den uses und die übrigen direkt dahinter.</summary>
+/// <remarks>
+/// Gleichnamige Bezeichner aus anderen Units (#475) für den Sammler der Vervollständigung: die aktive Variante aus
+/// den uses und die übrigen Varianten direkt dahinter.</remarks>
+unit Lsp.CompletionCollector.SameNames;
 
 interface
 
@@ -33,7 +35,11 @@ type
     procedure FindActive;
     /// <summary>Varianten der aktiven Namen aus dem Namensindex.</summary>
     procedure Collect;
+    /// <summary>True, wenn AVariant nicht in die Liste kommt: nicht verfügbar, aus der eigenen Unit oder aus der Unit
+    /// der aktiven Variante.</summary>
     function Skips(const AVariant: TSameNameVariant): Boolean;
+    /// <summary>Nimmt AVariant als Eintrag auf, wenn Skips sie nicht ausschließt und FMX-Units erlaubt sind
+    /// (Einstellung showFmx).</summary>
     procedure Take(const AVariant: TSameNameVariant);
     /// <summary>Die aktive Variante nennt alle Units, die den Namen deklarieren.</summary>
     procedure MarkActive;

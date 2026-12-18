@@ -1,9 +1,11 @@
-﻿unit Lsp.Completion.Cases;
-
-// Die Fälle von textDocument/completion in fester Reihenfolge: ohne Syntaxbaum
-// (Schnellbefehle, Direktiven, Feldnamen in Strings, Wertdarstellungen) und mit Baum und Resolver (Angebote
-// oben in der Liste, exklusive Listen, die allgemeine Liste, Code-Vorlagen, Deklarieren). Teil der
-// Vervollständigung (Lsp.Completion).
+﻿/// <summary>Die Fälle von textDocument/completion in fester Reihenfolge: zuerst die ohne Syntaxbaum (Schnellbefehle,
+/// Direktiven, Strings, Wertdarstellungen), dann die mit Baum und Namensauflösung.</summary>
+/// <remarks>
+/// Die Fälle von textDocument/completion in fester Reihenfolge: ohne Syntaxbaum
+/// (Schnellbefehle, Direktiven, Feldnamen in Strings, Wertdarstellungen) und mit Baum und Resolver (Angebote
+/// oben in der Liste, exklusive Listen, die allgemeine Liste, Code-Vorlagen, Deklarieren). Teil der
+/// Vervollständigung (Lsp.Completion).</remarks>
+unit Lsp.Completion.Cases;
 
 interface
 

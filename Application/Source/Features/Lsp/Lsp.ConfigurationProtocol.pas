@@ -1,8 +1,10 @@
-﻿unit Lsp.ConfigurationProtocol;
-
-// LSP-Seite der Konfiguration des Arbeitsbereichs (TWorkspaceConfiguration): Fehler in atlas.json als
-// textDocument/publishDiagnostics, Editor-Einstellungen aus workspace/didChangeConfiguration und
-// initializationOptions (Abschnitt "atlas"), Wurzelordner und Sprache aus den initialize-Parametern (#1458).
+﻿/// <summary>LSP-Seite der Konfiguration des Arbeitsbereichs (TWorkspaceConfiguration): Fehler in atlas.json als
+/// publishDiagnostics und Editor-Einstellungen aus workspace/configuration.</summary>
+/// <remarks>
+/// LSP-Seite der Konfiguration des Arbeitsbereichs (TWorkspaceConfiguration): Fehler in atlas.json als
+/// textDocument/publishDiagnostics, Editor-Einstellungen aus workspace/didChangeConfiguration und
+/// initializationOptions (Abschnitt "atlas"), Wurzelordner und Sprache aus den initialize-Parametern (#1458).</remarks>
+unit Lsp.ConfigurationProtocol;
 
 interface
 

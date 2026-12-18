@@ -1,13 +1,15 @@
-﻿unit Lsp.BlockFolds;
-
-// Anweisungsblöcke zum Einklappen (#2795): atlas/blockFolds liefert je Block in
-// einer Routine (begin/end eines if-, else-, Schleifen-, with-, case- oder
-// on-Zweigs, try, repeat, case … of) die Stelle hinter dem öffnenden und hinter
-// dem schließenden Token und eine Kopfzeile. Der Delphi-Editor faltet solche
-// Blöcke nicht; das Plugin setzt an diese Stellen vorübergehend eine Region.
-// Der begin/end-Rumpf einer Routine oder anonymen Methode zählt nicht, den
-// faltet die IDE selbst. Nur Blöcke über mehrere Zeilen. Positionen 0-basiert
-// in UTF-16-Einheiten wie im LSP.
+﻿/// <summary>Anweisungsblöcke zum Einklappen (atlas/blockFolds, #2795): je Block einer Routine (if-, else-, Schleifen-,
+/// with-, case- oder on-Zweig) der Bereich von begin bis end.</summary>
+/// <remarks>
+/// Anweisungsblöcke zum Einklappen (#2795): atlas/blockFolds liefert je Block in
+/// einer Routine (begin/end eines if-, else-, Schleifen-, with-, case- oder
+/// on-Zweigs, try, repeat, case … of) die Stelle hinter dem öffnenden und hinter
+/// dem schließenden Token und eine Kopfzeile. Der Delphi-Editor faltet solche
+/// Blöcke nicht; das Plugin setzt an diese Stellen vorübergehend eine Region.
+/// Der begin/end-Rumpf einer Routine oder anonymen Methode zählt nicht, den
+/// faltet die IDE selbst. Nur Blöcke über mehrere Zeilen. Positionen 0-basiert
+/// in UTF-16-Einheiten wie im LSP.</remarks>
+unit Lsp.BlockFolds;
 
 interface
 
@@ -38,8 +40,11 @@ type
     cMaxCaption = 80;
   private
     FStore: IDocumentStore;
+    /// <summary>Beantwortet atlas/blockFolds (Arbeitsthread): die Blöcke des Dokuments aus AParams, für unbekannte
+    /// Dokumente JSON-null.</summary>
     function HandleBlockFolds(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Anfrage über die geöffneten Dokumente in AStore.</summary>
     constructor Create(const AStore: IDocumentStore);
     /// <summary>Registriert die Anfrage am Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);

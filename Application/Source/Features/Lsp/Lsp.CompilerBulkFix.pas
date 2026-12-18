@@ -1,19 +1,22 @@
-﻿unit Lsp.CompilerBulkFix;
-
-// Sichere Korrekturen für Compilermeldungen über alle Dateien (#2631) für das IDE-Plugin: der Befehl
-// atlas.server.fixCompilerMessages über workspace/executeCommand.
-//   Argumente [{"messages": [{"code", "message", "file", "line", "column"}, …], "scan": true | false,
-//   "language": "de" | "en" (optional)}]: die Meldungen des letzten Builds (Datei als Pfad, Zeile und Spalte ab 1).
-//   Antwort im Format von atlas.server.fixFindings, damit die Vorschau der Sammelkorrektur sie zeigt: {"summary":
-//   Text, "files": [{"file": Pfad, "fixes": n, "moved": n, "rules": [{"rule": Meldungsnummer, "count"}],
-//   "rejected": false, "diff": vereinigter Diff, "edit": WorkspaceEdit}] nur mit Dateien, die sich ändern oder
-//   verworfen wurden, "safe": [{"file", "line", "column", "code"}] alle Meldungen mit sicherer Korrektur (für die
-//   Glühbirne), "skipped": [{"file", "line", "code", "reason": "noFix" | "choice" | "overlap" | "unreadable"}]}. Mit
-//   "scan" fehlen files und der Diff: nur die Liste der Meldungen mit sicherer Korrektur.
-//   „Sicher“ heißt genau eine Korrektur ohne Wahl (Atlas.Common.Compiler.BulkFix); der Server schreibt nichts, das
-//   Plugin zeigt die Vorschau und wendet die gewählten Dateien an, ein Rückgängig-Schritt je Datei.
-// Dieselbe Erklär-Funktion (TCompilerExplainer) liefert die Korrekturen wie bei „Erklären“; Quelltext und
-// Korrekturen bringt der Host als Methodenreferenzen mit (TLspCompilerExplainServices); Tests ohne Platte und Server.
+﻿/// <summary>Sichere Korrekturen für Compilermeldungen über alle Dateien (atlas.server.fixCompilerMessages, #2631) für
+/// das IDE-Plugin.</summary>
+/// <remarks>
+/// Sichere Korrekturen für Compilermeldungen über alle Dateien (#2631) für das IDE-Plugin: der Befehl
+/// atlas.server.fixCompilerMessages über workspace/executeCommand.
+///   Argumente [{"messages": [{"code", "message", "file", "line", "column"}, …], "scan": true | false,
+///   "language": "de" | "en" (optional)}]: die Meldungen des letzten Builds (Datei als Pfad, Zeile und Spalte ab 1).
+///   Antwort im Format von atlas.server.fixFindings, damit die Vorschau der Sammelkorrektur sie zeigt: {"summary":
+///   Text, "files": [{"file": Pfad, "fixes": n, "moved": n, "rules": [{"rule": Meldungsnummer, "count"}],
+///   "rejected": false, "diff": vereinigter Diff, "edit": WorkspaceEdit}] nur mit Dateien, die sich ändern oder
+///   verworfen wurden, "safe": [{"file", "line", "column", "code"}] alle Meldungen mit sicherer Korrektur (für die
+///   Glühbirne), "skipped": [{"file", "line", "code", "reason": "noFix" | "choice" | "overlap" | "unreadable"}]}. Mit
+///   "scan" fehlen files und der Diff: nur die Liste der Meldungen mit sicherer Korrektur.
+///   „Sicher“ heißt genau eine Korrektur ohne Wahl (Atlas.Common.Compiler.BulkFix); der Server schreibt nichts, das
+///   Plugin zeigt die Vorschau und wendet die gewählten Dateien an, ein Rückgängig-Schritt je Datei.
+/// Dieselbe Erklär-Funktion (TCompilerExplainer) liefert die Korrekturen wie bei „Erklären“; Quelltext und
+/// Korrekturen bringt der Host als Methodenreferenzen mit (TLspCompilerExplainServices); Tests ohne Platte und Server.
+/// </remarks>
+unit Lsp.CompilerBulkFix;
 
 interface
 
@@ -29,6 +32,8 @@ type
   private
     FServices: TLspCompilerExplainServices;
   public
+    /// <summary>Befehl über die Dienste AServices (Dateien lesen und schreiben, Index); der Record wird
+    /// kopiert.</summary>
     constructor Create(const AServices: TLspCompilerExplainServices);
     /// <summary>Befehl atlas.server.fixCompilerMessages; der Aufrufer übernimmt das Ergebnis. EJsonRpcError
     /// (InvalidParams) ohne Meldung.</summary>

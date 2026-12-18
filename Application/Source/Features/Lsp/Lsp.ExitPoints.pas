@@ -1,23 +1,25 @@
-﻿unit Lsp.ExitPoints;
-
-// Befehl atlas.server.exitPoints (#698): Austrittspunkte am Cursor für die
-// Hervorhebung im IDE-Plugin.
-// Argumente: [uri, {line, character}, {exceptions, loops}]
-//   - exceptions: auf except bzw. on die auslösenden Aufrufe zeigen
-//     (highlight.exitPoints.exceptions), loops: auf Break/Continue die Schleife
-//     (highlight.exitPoints.loops); fehlen sie, gilt true.
-//   - Was als Austritt zählt, steht in highlight.exitKeywords der Konfiguration
-//     zur Datei (dieselbe Liste wie für documentHighlight).
-// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
-//   {"query": "routine" | "result" | "exceptions" | "loop" | "",
-//    "routine": {"name": "TFoo.Bar", "line": 12, "character": 15, "endCharacter": 18},
-//    "function": true, "exits": 3, "resultMissing": false,
-//    "points": [{"kind": "exit", "line": 14, "character": 4, "endCharacter": 8,
-//                "resultMissing": true, "detail": "", "exception": ""}, …]}
-// Die Analyse steht in Atlas.Common.Semantics.ExitPoints. Was eine Routine
-// laut XMLDoc auslöst, kommt zuerst aus der Unit selbst, sonst über die
-// Namensauflösung aus der deklarierenden Unit (auch mit <inheritdoc/>); die
-// Vererbung der Exception-Klassen ebenso.
+﻿/// <summary>Befehl atlas.server.exitPoints (#698): Austrittspunkte am Cursor für die Hervorhebung im IDE-Plugin,
+/// wahlweise mit auslösenden Aufrufen (except) und Schleifen (Break/Continue).</summary>
+/// <remarks>
+/// Befehl atlas.server.exitPoints (#698): Austrittspunkte am Cursor für die
+/// Hervorhebung im IDE-Plugin.
+/// Argumente: [uri, {line, character}, {exceptions, loops}]
+///   - exceptions: auf except bzw. on die auslösenden Aufrufe zeigen
+///     (highlight.exitPoints.exceptions), loops: auf Break/Continue die Schleife
+///     (highlight.exitPoints.loops); fehlen sie, gilt true.
+///   - Was als Austritt zählt, steht in highlight.exitKeywords der Konfiguration
+///     zur Datei (dieselbe Liste wie für documentHighlight).
+/// Antwort (Zeilen und Zeichen ab 0 wie im Protokoll):
+///   {"query": "routine" | "result" | "exceptions" | "loop" | "",
+///    "routine": {"name": "TFoo.Bar", "line": 12, "character": 15, "endCharacter": 18},
+///    "function": true, "exits": 3, "resultMissing": false,
+///    "points": [{"kind": "exit", "line": 14, "character": 4, "endCharacter": 8,
+///                "resultMissing": true, "detail": "", "exception": ""}, …]}
+/// Die Analyse steht in Atlas.Common.Semantics.ExitPoints. Was eine Routine
+/// laut XMLDoc auslöst, kommt zuerst aus der Unit selbst, sonst über die
+/// Namensauflösung aus der deklarierenden Unit (auch mit &lt;inheritdoc/&gt;); die
+/// Vererbung der Exception-Klassen ebenso.</remarks>
+unit Lsp.ExitPoints;
 
 interface
 
@@ -41,6 +43,8 @@ type
     SettingsFor: THighlightSettingsProvider;
     /// <summary>hints.xmlDocAtBody zur Datei (#2426; nil = Standard).</summary>
     HintsFor: TDocHintsProvider;
+    /// <summary>Leser mit AReadText (Dateien) und ASettingsFor (Einstellungen der Hervorhebung je Datei); die Hinweise
+    /// je Aufruf bleiben leer.</summary>
     class function Create(const AReadText: TDocumentReadText; const ASettingsFor: THighlightSettingsProvider):
       TExitPointsReaders; static;
   end;

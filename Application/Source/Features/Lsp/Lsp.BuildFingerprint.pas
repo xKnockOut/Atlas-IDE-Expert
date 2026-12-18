@@ -1,23 +1,26 @@
-﻿unit Lsp.BuildFingerprint;
-
-// Befehl atlas.server.buildFingerprint (#569): Fingerabdruck eines Builds im LSP-Server. Der Server liest die Dateien
-// selbst (Inhalt als Hash, mit Zwischenspeicher je Zeitstempel und Größe), das Plugin schickt nur Projekt,
-// Konfiguration, Plattform und Compilerversion. Argument: [{"project": .dproj (Pfad oder URI), "config",
-// "platform", "compiler": "37.0", "mode": "check" (Vorgabe) | "store"}].
-//   check: vergleicht den heutigen Stand mit dem gespeicherten und sagt, was neu zu übersetzen ist.
-//   store: speichert den heutigen Stand (nach einem erfolgreichen Build).
-// Antwort: { project, config, platform, mode, pending, known, scope: "none" | "units" | "all", units: [Name],
-//   changeCount, changes: [{ kind, name, before, after }] (die ersten cMaxChanges), files: Zahl der Dateien, ms,
-//   sourceUnits: [Name] (nur bei scope "all") }.
-//   sourceUnits (F-12, ab 2.5.0): alle Units mit Quelltext, die der Server kennt (jeder Knoten des Uses-Graphen,
-//   also Projekt und Suchpfade, nicht nur die vom Projekt erreichten). Das Plugin löscht bei "all" nur deren .dcu;
-//   .dcu ohne Quelltext (nur als DCU gelieferte Komponenten) bleiben. Fehlt das Feld (älterer Server), löscht das
-//   Plugin nichts.
-//   pending: Der Uses-Graph steht noch nicht; das Plugin fragt später noch einmal (der Befehl wartet nie auf den
-//   Aufbau). known = False: noch kein gespeicherter Stand, dann scope none.
-// Dateien des Builds: die Units des Projekts (Knoten des Uses-Graphen, die die Hauptdatei erreicht, ohne
-// Bibliotheks-Units) und ihre Include-Dateien aus dem Index. Der Stand liegt unter <Cache>\Fingerprint\<Hash>.json.
-// Die Logik liegt in Atlas.Common.Projects.BuildFingerprint.
+﻿/// <summary>Befehl atlas.server.buildFingerprint (#569): Fingerabdruck eines Builds aus Projektoptionen und
+/// Inhalts-Hashes der Units, um zu entscheiden, ob und was neu übersetzt werden muss.</summary>
+/// <remarks>
+/// Befehl atlas.server.buildFingerprint (#569): Fingerabdruck eines Builds im LSP-Server. Der Server liest die Dateien
+/// selbst (Inhalt als Hash, mit Zwischenspeicher je Zeitstempel und Größe), das Plugin schickt nur Projekt,
+/// Konfiguration, Plattform und Compilerversion. Argument: [{"project": .dproj (Pfad oder URI), "config",
+/// "platform", "compiler": "37.0", "mode": "check" (Vorgabe) | "store"}].
+///   check: vergleicht den heutigen Stand mit dem gespeicherten und sagt, was neu zu übersetzen ist.
+///   store: speichert den heutigen Stand (nach einem erfolgreichen Build).
+/// Antwort: { project, config, platform, mode, pending, known, scope: "none" | "units" | "all", units: [Name],
+///   changeCount, changes: [{ kind, name, before, after }] (die ersten cMaxChanges), files: Zahl der Dateien, ms,
+///   sourceUnits: [Name] (nur bei scope "all") }.
+///   sourceUnits (F-12, ab 2.5.0): alle Units mit Quelltext, die der Server kennt (jeder Knoten des Uses-Graphen,
+///   also Projekt und Suchpfade, nicht nur die vom Projekt erreichten). Das Plugin löscht bei "all" nur deren .dcu;
+///   .dcu ohne Quelltext (nur als DCU gelieferte Komponenten) bleiben. Fehlt das Feld (älterer Server), löscht das
+///   Plugin nichts.
+///   pending: Der Uses-Graph steht noch nicht; das Plugin fragt später noch einmal (der Befehl wartet nie auf den
+///   Aufbau). known = False: noch kein gespeicherter Stand, dann scope none.
+/// Dateien des Builds: die Units des Projekts (Knoten des Uses-Graphen, die die Hauptdatei erreicht, ohne
+/// Bibliotheks-Units) und ihre Include-Dateien aus dem Index. Der Stand liegt unter
+/// &lt;Cache&gt;\Fingerprint\&lt;Hash&gt;.json.
+/// Die Logik liegt in Atlas.Common.Projects.BuildFingerprint.</remarks>
+unit Lsp.BuildFingerprint;
 
 interface
 
@@ -75,19 +78,35 @@ type
     FHashOf: TLspFingerprintHash;
     FLock: TObject;
     FHashes: TDictionary<string, TStamped>;
+    /// <summary>Inhalts-Hash der Datei auf der Platte, zwischengespeichert nach Zeitstempel und Größe (unter FLock); ''
+    /// für nicht lesbare Dateien.</summary>
     function DiskHash(const AFileName: string): string;
+    /// <summary>Hash von AFileName: über den gesetzten Rückruf FHashOf (geöffnete Dokumente), sonst DiskHash.</summary>
     function HashOf(const AFileName: string): string;
+    /// <summary>Projektinfo für AProject mit Konfiguration AConfig und Plattform APlatform aus der Projektdatei; False
+    /// ohne Leser oder ohne passenden Eintrag.</summary>
     function InfoOf(const AProject, AConfig, APlatform: string; out AInfo: TProjectInfo): Boolean;
+    /// <summary>Dateien des Fingerabdrucks: aktive Projekt-Units des Graphen AUses ab AMain samt ihrer Include-Dateien,
+    /// jede nur einmal; Bibliotheks-Units zählen nicht.</summary>
     function Collect(AUses: TUsesGraph; const AMain: string): TArray<TFingerprintFile>;
     procedure FillHashes(var AFiles: TArray<TFingerprintFile>);
     function DependentsTable(const AOptions: TUsesGraphOptions; const ANames: TArray<string>;
       ATable: TDictionary<string, TArray<string>>): Boolean;
     function PlanOf(const AOptions: TUsesGraphOptions; const AStored, AState: TBuildFingerprint): TFingerprintPlan;
+    /// <summary>Rechnet den aktuellen Fingerabdruck über den uses-Graphen und vergleicht ihn mit dem gespeicherten; bei
+    /// ARequest.Store wird er stattdessen gespeichert. Ergebnis ist der Lesestatus des Graphen.</summary>
     function Evaluate(const AInfo: TProjectInfo; const ARequest: TLspFingerprintRequest;
       out AAnswer: TLspFingerprintAnswer): TUsesGraphRead;
+    /// <summary>Anfrage aus dem ersten Argument (Objekt mit Projekt, Konfiguration, Plattform, Compiler, store);
+    /// fehlende Felder bleiben leer.</summary>
     function RequestOf(const AArguments: TJSONArray): TLspFingerprintRequest;
+    /// <summary>Liest den gespeicherten Fingerabdruck zu AKey aus dem Index-Cache; False, wenn keiner da ist oder die
+    /// Datei nicht lesbar ist.</summary>
     function ReadState(const AKey: string; out AState: TBuildFingerprint): Boolean;
+    /// <summary>Schreibt den Fingerabdruck zu AKey in den Index-Cache; Schreibfehler werden protokolliert, nicht
+    /// ausgelöst.</summary>
     procedure WriteState(const AKey: string; const AState: TBuildFingerprint);
+    /// <summary>Schreibt den Plan (scope, betroffene Units, Änderungen) in AAnswer.</summary>
     procedure Describe(const APlan: TFingerprintPlan; AAnswer: TJSONObject);
   public
     /// <summary>AGraph gehört dem Aufrufer. ARoot ist die Wurzel des Caches ('' = die des Benutzers); AHashOf = nil
@@ -95,6 +114,8 @@ type
     constructor Create(AGraph: TUsesGraphService; const AIndex: ISymbolIndex; const AReader: TUsesTextReader;
       const AOptionsFor: TLspUnitRelationsOptionsFunc; const ARoot: string; const AHashOf: TLspFingerprintHash);
     destructor Destroy; override;
+    /// <summary>Führt atlas.server.buildFingerprint aus: Antwort mit Plan, Zustand und Laufzeit; der Aufrufer übernimmt
+    /// das Objekt.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
     /// <summary>Dateien (Units und Include-Dateien) des Projekts mit ihrem Inhalts-Hash für AConfig und APlatform
     /// ('' = die erste Kombination); False, wenn das Projekt nicht lesbar ist oder der Uses-Graph noch nicht

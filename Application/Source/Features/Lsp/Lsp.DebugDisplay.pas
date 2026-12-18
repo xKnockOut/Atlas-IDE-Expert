@@ -1,25 +1,27 @@
-﻿unit Lsp.DebugDisplay;
-
-// Befehl atlas.server.debugDisplayRules (#854): eigene Wertdarstellungen beim
-// Debuggen für das IDE-Plugin.
-// Argumente: [uri, external]
-//   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
-//     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
-//     wie bei atlas.server.todos.
-//   - external (freiwillig): Typnamen mit Regel aus der Projektdatei .atlas
-//     (fremde Klassen wie TFDConnection), damit deren Nachfahren im Projekt
-//     die Regel erben.
-// Antwort: {"format": 1,
-//   "rules": [{"type": "Kunden.TKunde", "name": "TKunde", "template": "…",
-//              "children": ["Name", "Ort"], "origin": "comment"|"attribute",
-//              "file": "…", "line": 12}],
-//   "inherits": [{"type": "Kunden.TGeschaeftskunde", "name": "TGeschaeftskunde",
-//                 "from": "Kunden.TKunde" bzw. der Name aus external}]}
-// Regeln stehen direkt über der Typdeklaration (Atlas.Text.DebugDisplay); der
-// Index liefert die Typen samt Zeile, gelesen werden nur Dateien, deren Text
-// atlas-debug oder AtlasDebug enthält. Eine Klasse ohne eigene Regel erbt die
-// ihres nächsten Vorfahren mit Regel (über den Index, auch über Units
-// außerhalb des Projekts).
+﻿/// <summary>Befehl atlas.server.debugDisplayRules (#854): eigene Wertdarstellungen beim Debuggen
+/// (atlas-debug-Kommentare, AtlasDebugDisplay-Attribute) für das IDE-Plugin.</summary>
+/// <remarks>
+/// Befehl atlas.server.debugDisplayRules (#854): eigene Wertdarstellungen beim
+/// Debuggen für das IDE-Plugin.
+/// Argumente: [uri, external]
+///   - uri: Projekt (.dproj, .dpr, .dpk), Ordner oder null (einziger
+///     Arbeitsbereich); welche Dateien dazugehören, bestimmt das Projektmodell
+///     wie bei atlas.server.todos.
+///   - external (freiwillig): Typnamen mit Regel aus der Projektdatei .atlas
+///     (fremde Klassen wie TFDConnection), damit deren Nachfahren im Projekt
+///     die Regel erben.
+/// Antwort: {"format": 1,
+///   "rules": [{"type": "Kunden.TKunde", "name": "TKunde", "template": "…",
+///              "children": ["Name", "Ort"], "origin": "comment"|"attribute",
+///              "file": "…", "line": 12}],
+///   "inherits": [{"type": "Kunden.TGeschaeftskunde", "name": "TGeschaeftskunde",
+///                 "from": "Kunden.TKunde" bzw. der Name aus external}]}
+/// Regeln stehen direkt über der Typdeklaration (Atlas.Text.DebugDisplay); der
+/// Index liefert die Typen samt Zeile, gelesen werden nur Dateien, deren Text
+/// atlas-debug oder AtlasDebug enthält. Eine Klasse ohne eigene Regel erbt die
+/// ihres nächsten Vorfahren mit Regel (über den Index, auch über Units
+/// außerhalb des Projekts).</remarks>
+unit Lsp.DebugDisplay;
 
 interface
 
@@ -57,6 +59,7 @@ type
     FReadText: TMetricsReadText;
     FIndex: ISymbolIndex;
   public
+    /// <summary>Befehl mit ASourceFor (Projekt zur URI) und AReadText (Dateien lesen).</summary>
     constructor Create(const ASourceFor: TLspMetricsSourceFunc; const AReadText: TMetricsReadText);
     /// <summary>Führt den Befehl aus; der Aufrufer übernimmt das Ergebnis.</summary>
     function Execute(const AArguments: TJSONArray): TJSONValue;
@@ -72,6 +75,8 @@ type
       static;
     /// <summary>Lohnt sich das Lesen? Nur Texte mit atlas-debug oder AtlasDebug.</summary>
     class function MayContainRules(const AText: string): Boolean; static;
+    /// <summary>Antwort als JSON-Text (format 1): die Regeln und die Vererbung der Darstellungen an
+    /// Nachfahren.</summary>
     class function ToJson(const ARules: TArray<TLspDebugDisplayRule>;
       const AInherits: TArray<TLspDebugDisplayInherit>): string; static;
     /// <summary>Symbolindex für Typen und Vorfahren; ohne Index gibt es keine Regeln.</summary>

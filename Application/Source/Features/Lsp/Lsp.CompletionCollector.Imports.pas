@@ -1,7 +1,9 @@
-﻿unit Lsp.CompletionCollector.Imports;
-
-// Vorschläge aus nicht eingebundenen Units für den Sammler der Vervollständigung: Symbole über den Namensindex
-// (#180, #617), Typen aus den Packages der IDE und Mitglieder von Helpern (#456), jeweils mit uses-Eintrag.
+﻿/// <summary>Vorschläge aus nicht eingebundenen Units für den Sammler der Vervollständigung: Symbole über den
+/// Namensindex (#180, #617), Typen aus den IDE-Packages, mit uses-Eintrag beim Übernehmen.</summary>
+/// <remarks>
+/// Vorschläge aus nicht eingebundenen Units für den Sammler der Vervollständigung: Symbole über den Namensindex
+/// (#180, #617), Typen aus den Packages der IDE und Mitglieder von Helpern (#456), jeweils mit uses-Eintrag.</remarks>
+unit Lsp.CompletionCollector.Imports;
 
 interface
 

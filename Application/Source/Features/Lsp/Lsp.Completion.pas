@@ -1,40 +1,42 @@
-﻿unit Lsp.Completion;
-
-// Code-Vervollständigung (textDocument/completion), Grundstufe:
-//   - nach "A.B." die Mitglieder des Typs von A.B samt geerbter, bei Units deren interface-Symbole,
-//   - in uses die bekannten Units,
-//   - sonst alle sichtbaren Namen (lokal, eigene Klasse, eigene Unit, Units aus uses).
-// Ausgewählt wird unscharf (#229, TFuzzyMatch: Teilfolgen, Kürzel, Wortanfänge) oder mit
-// completion.matching = prefix nur nach dem Anfang. Unscharf sortiert die Punktzahl,
-// bei Gleichstand der nächste Gültigkeitsbereich; isIncomplete lässt den Editor bei
-// jedem Tastendruck neu fragen, filterText verhindert, dass er Treffer verwirft.
-// Ab zwei getippten Zeichen kommen Symbole aus noch nicht eingebundenen Units dazu (#180),
-// Projekt-Units vor Bibliotheken; additionalTextEdits trägt die Unit beim Annehmen ins uses ein.
-// Typauflösung mit Überladungen, Generics, Class Helpern, with, var X := … und Sichtbarkeit liefert der
-// NameResolver (#263); private und strict private fremder Klassen bzw. Units und protected außerhalb von
-// Nachfahren erscheinen nicht.
-//
-// Kontexte ohne Typauflösung (#31):
-//   - nach "inherited " nur Methoden und Konstruktoren der Vorfahren,
-//   - nach "class(", "is", "is not", "as" und nach ":" in Deklarationen (auch inline var) nur Typen,
-//   - in "property Name: T read/write " nur Felder und Methoden mit passender Signatur (Quelle
-//     Editing.Completion.Properties an TCompletionSlot.PropertyAccess),
-//   - nach "override " im Klassenrumpf die überschreibbaren Methoden der Vorfahren (OverrideItems),
-//   - Schlüsselwörter passend zur Stelle (Anweisung, Deklaration, Klassenrumpf), sobald etwas getippt ist.
-// In Kommentaren und Strings (auch mehrzeiligen ''' ab Delphi 12) wird nichts vorgeschlagen.
-//
-// Geschwindigkeit (#616): Ist schon etwas getippt, baut der Resolver nur Kandidaten, deren Name passt
-// (NameFilter). isIncomplete kommt nur, wenn die Liste wirklich unvollständig ist (gekürzt, oder Importe
-// fehlen noch, weil zu wenig getippt ist); sonst filtert der Editor selbst weiter. Schickt der Client einen
-// partialResultToken, kommen die Einträge gestaffelt: eigener Gültigkeitsbereich, Units aus uses, zuletzt
-// Importe aus nicht eingebundenen Units ($/progress mit CompletionItem[], der Rest in der Antwort).
-//
-// Postfix-Vorlagen (#188): Hinter "Ausdruck." kommen nach den Mitgliedern Kürzel wie for, tryf,
-// ifa und fmt, die den Ausdruck ersetzen (textEdit ab Ausdrucksbeginn, filterText "Ausdruck.Kürzel"),
-// sofern der Typ bekannt ist und passt.
-//
-// Die Fälle der Anfrage stehen in Lsp.Completion.Cases, die allgemeine Liste in
-// Lsp.Completion.Lists, Rückrufe und Schalter in Lsp.Completion.Hooks.
+﻿/// <summary>Code-Vervollständigung (textDocument/completion, completionItem/resolve): Anfragen, Zwischenspeicher der
+/// Dateien und die Benachrichtigungen des Plugins dazu.</summary>
+/// <remarks>
+/// Code-Vervollständigung (textDocument/completion), Grundstufe:
+///   - nach "A.B." die Mitglieder des Typs von A.B samt geerbter, bei Units deren interface-Symbole,
+///   - in uses die bekannten Units,
+///   - sonst alle sichtbaren Namen (lokal, eigene Klasse, eigene Unit, Units aus uses).
+/// Ausgewählt wird unscharf (#229, TFuzzyMatch: Teilfolgen, Kürzel, Wortanfänge) oder mit
+/// completion.matching = prefix nur nach dem Anfang. Unscharf sortiert die Punktzahl,
+/// bei Gleichstand der nächste Gültigkeitsbereich; isIncomplete lässt den Editor bei
+/// jedem Tastendruck neu fragen, filterText verhindert, dass er Treffer verwirft.
+/// Ab zwei getippten Zeichen kommen Symbole aus noch nicht eingebundenen Units dazu (#180),
+/// Projekt-Units vor Bibliotheken; additionalTextEdits trägt die Unit beim Annehmen ins uses ein.
+/// Typauflösung mit Überladungen, Generics, Class Helpern, with, var X := … und Sichtbarkeit liefert der
+/// NameResolver (#263); private und strict private fremder Klassen bzw. Units und protected außerhalb von
+/// Nachfahren erscheinen nicht.
+///
+/// Kontexte ohne Typauflösung (#31):
+///   - nach "inherited " nur Methoden und Konstruktoren der Vorfahren,
+///   - nach "class(", "is", "is not", "as" und nach ":" in Deklarationen (auch inline var) nur Typen,
+///   - in "property Name: T read/write " nur Felder und Methoden mit passender Signatur (Quelle
+///     Editing.Completion.Properties an TCompletionSlot.PropertyAccess),
+///   - nach "override " im Klassenrumpf die überschreibbaren Methoden der Vorfahren (OverrideItems),
+///   - Schlüsselwörter passend zur Stelle (Anweisung, Deklaration, Klassenrumpf), sobald etwas getippt ist.
+/// In Kommentaren und Strings (auch mehrzeiligen ''' ab Delphi 12) wird nichts vorgeschlagen.
+///
+/// Geschwindigkeit (#616): Ist schon etwas getippt, baut der Resolver nur Kandidaten, deren Name passt
+/// (NameFilter). isIncomplete kommt nur, wenn die Liste wirklich unvollständig ist (gekürzt, oder Importe
+/// fehlen noch, weil zu wenig getippt ist); sonst filtert der Editor selbst weiter. Schickt der Client einen
+/// partialResultToken, kommen die Einträge gestaffelt: eigener Gültigkeitsbereich, Units aus uses, zuletzt
+/// Importe aus nicht eingebundenen Units ($/progress mit CompletionItem[], der Rest in der Antwort).
+///
+/// Postfix-Vorlagen (#188): Hinter "Ausdruck." kommen nach den Mitgliedern Kürzel wie for, tryf,
+/// ifa und fmt, die den Ausdruck ersetzen (textEdit ab Ausdrucksbeginn, filterText "Ausdruck.Kürzel"),
+/// sofern der Typ bekannt ist und passt.
+///
+/// Die Fälle der Anfrage stehen in Lsp.Completion.Cases, die allgemeine Liste in
+/// Lsp.Completion.Lists, Rückrufe und Schalter in Lsp.Completion.Hooks.</remarks>
+unit Lsp.Completion;
 
 interface
 
@@ -94,8 +96,14 @@ type
     FTreeCases: TArray<TCompletionCase>;
     // Quellen anderer Features an ihren Stellen in den Fällen; angemeldet von der Komposition.
     FSources: TCompletionSources;
+    /// <summary>Übernimmt die eigenen Postfix-Vorlagen aus der Benachrichtigung des Plugins (#188) und ersetzt die
+    /// bisherigen.</summary>
     procedure HandlePostfixTemplates(const AParams: TJSONValue);
+    /// <summary>Text von AFileName: geöffnete Dokumente im Stand des Editors, sonst der Zwischenspeicher, solange die
+    /// Datei unverändert ist; False, wenn nicht lesbar.</summary>
     function ReadCached(const AFileName: string; out AText: string): Boolean;
+    /// <summary>Beantwortet textDocument/completion (Arbeitsthread): Vorschlagsliste an der Position aus AParams;
+    /// JSON-null für unbekannte Dokumente.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
     /// <summary>Antwort für ADocument an APosition; AParams (darf nil sein) liefert Auslöser und
     /// partialResultToken.</summary>
@@ -108,13 +116,19 @@ type
     /// <summary>Die Fälle mit Baum und Resolver und die Liste daraus; ARequest hat den Baum schon.</summary>
     function TreeAnswer(ARequest: TCompletionRequest; AAnswer: TLspCompletionAnswer;
       const AWatch: TStopwatch): TJSONValue;
+    /// <summary>Beantwortet completionItem/resolve: ergänzt den Eintrag aus AParams um Details und Dokumentation aus
+    /// seinem data-Feld.</summary>
     function HandleResolve(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
+    /// <summary>Vervollständigung über AStore und AIndex; AEnsureUnit lädt fehlende Units nach. Legt die Rückrufe
+    /// (Hooks) an und gibt sie im Destruktor frei.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex;
       const AEnsureUnit: TEnsureUnitFunc); overload;
     /// <summary>Wie oben mit AEnsureUnit = nil.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex); overload;
     destructor Destroy; override;
+    /// <summary>Registriert textDocument/completion, completionItem/resolve und die Benachrichtigungen des Plugins am
+    /// Dispatcher.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>CompletionList für eine Momentaufnahme außerhalb des Dokumentspeichers, etwa mit eingefügtem
     /// Ausdruck (#538); ohne Auslöser und ohne Staffelung.</summary>

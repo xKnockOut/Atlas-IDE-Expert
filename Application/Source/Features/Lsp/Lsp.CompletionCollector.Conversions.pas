@@ -1,7 +1,10 @@
-﻿unit Lsp.CompletionCollector.Conversions;
-
-// Typkonvertierung im Sammler der Vervollständigung (#490): Grundtypen nach Aliasen und Aufzählungstypen und
-// Einträge, die erst mit einer Konvertierung (IntToStr(X) usw.) zum erwarteten Typ passen, samt uses-Einträgen.
+﻿/// <summary>Typkonvertierung im Sammler der Vervollständigung (#490): Grundtypen hinter Aliasen und Aufzählungen und
+/// Einträge, die erst mit einer Konvertierung (IntToStr(X) usw.) passen.</summary>
+/// <remarks>
+/// Typkonvertierung im Sammler der Vervollständigung (#490): Grundtypen nach Aliasen und Aufzählungstypen und
+/// Einträge, die erst mit einer Konvertierung (IntToStr(X) usw.) zum erwarteten Typ passen, samt uses-Einträgen.
+/// </remarks>
+unit Lsp.CompletionCollector.Conversions;
 
 interface
 

@@ -1,21 +1,24 @@
-﻿unit Lsp.AccessChains;
-
-// Zugriffsketten am Ausführungspunkt (#865, atlas/accessChains): Hält der Debugger wegen einer
-// Zugriffsverletzung, zerlegt der Server die Anweisung(en) der Zeile in ihre Zugriffsketten, damit der Editor
-// sie von links auswerten und das nil-Glied finden kann.
-//   - Anweisungen: einfache Anweisungen, die in der Zeile beginnen (Zuweisung, Aufruf, raise, Inline-Variable),
-//     und die Köpfe zusammengesetzter Anweisungen, deren Ausdruck in der Zeile steht (if-, while-, case-,
-//     until-Bedingung, for-Grenzen, with-Elemente). Der Debugger nennt nur die Zeile; stehen dort mehrere
-//     Anweisungen, kommen alle, und "statements" sagt, wie viele.
-//   - Kette: A.B.C, Liste[I].Name, Self.FDaten^, Fn(K).L[2]. Glieder sind die Teile, die der Zugriff
-//     dereferenziert (alle außer dem letzten): Auftrag und Auftrag.Kunde bei Auftrag.Kunde.Adresse := …,
-//     ein Feld der eigenen Klasse ohne Self davor bekommt Self als erstes Glied. Unit- und Typnamen, Werte von
-//     Records und der Name vor einem Aufruf sind keine Glieder.
-//   - Je Glied: Ausdruck für den Debugger, Art (Klasse, Interface, Zeiger, dynamisches Array, unbekannt), Typ,
-//     ob die Auswertung etwas aufruft (Funktion, Property mit Getter, Default-Property; auch jedes Glied danach),
-//     bei dynamischen Arrays mit Index der Index und ob er ohne Aufruf auswertbar ist, bei Klassen die Felder
-//     samt geschätztem Versatz (VMT-Zeiger vorn, Vorfahren zuerst, natürliche Ausrichtung bis 8; -1, sobald
-//     eine Größe unbekannt ist). Der Editor prüft den Versatz beim Debugger nach.
+﻿/// <summary>Zugriffsketten am Ausführungspunkt (atlas/accessChains, #865): zerlegt beim Halt wegen einer
+/// Zugriffsverletzung die Anweisungen der Zeile in Ketten wie A.B[I].C und nennt je Glied die Art des
+/// Zugriffs.</summary>
+/// <remarks>
+/// Zugriffsketten am Ausführungspunkt (#865, atlas/accessChains): Hält der Debugger wegen einer
+/// Zugriffsverletzung, zerlegt der Server die Anweisung(en) der Zeile in ihre Zugriffsketten, damit der Editor
+/// sie von links auswerten und das nil-Glied finden kann.
+///   - Anweisungen: einfache Anweisungen, die in der Zeile beginnen (Zuweisung, Aufruf, raise, Inline-Variable),
+///     und die Köpfe zusammengesetzter Anweisungen, deren Ausdruck in der Zeile steht (if-, while-, case-,
+///     until-Bedingung, for-Grenzen, with-Elemente). Der Debugger nennt nur die Zeile; stehen dort mehrere
+///     Anweisungen, kommen alle, und "statements" sagt, wie viele.
+///   - Kette: A.B.C, Liste[I].Name, Self.FDaten^, Fn(K).L[2]. Glieder sind die Teile, die der Zugriff
+///     dereferenziert (alle außer dem letzten): Auftrag und Auftrag.Kunde bei Auftrag.Kunde.Adresse := …,
+///     ein Feld der eigenen Klasse ohne Self davor bekommt Self als erstes Glied. Unit- und Typnamen, Werte von
+///     Records und der Name vor einem Aufruf sind keine Glieder.
+///   - Je Glied: Ausdruck für den Debugger, Art (Klasse, Interface, Zeiger, dynamisches Array, unbekannt), Typ,
+///     ob die Auswertung etwas aufruft (Funktion, Property mit Getter, Default-Property; auch jedes Glied danach),
+///     bei dynamischen Arrays mit Index der Index und ob er ohne Aufruf auswertbar ist, bei Klassen die Felder
+///     samt geschätztem Versatz (VMT-Zeiger vorn, Vorfahren zuerst, natürliche Ausrichtung bis 8; -1, sobald
+///     eine Größe unbekannt ist). Der Editor prüft den Versatz beim Debugger nach.</remarks>
+unit Lsp.AccessChains;
 
 interface
 
@@ -96,19 +99,28 @@ type
   private
     FReadText: TReferenceReadText;
     FNamespaces: TArray<string>;
+    /// <summary>Beantwortet atlas/accessChains (Arbeitsthread): liest Dokument und Zeile aus AParams und liefert ToJson
+    /// der Ketten dieser Zeile, für unbekannte Dokumente JSON-null.</summary>
     function Handle(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
+    /// <summary>Unter TSharedNamespaces gelesen: Die Komposition setzt die Namespaces beim Laden eines Projekts,
+    /// Anfragen lesen sie in Worker-Threads.</summary>
     function GetNamespaces: TArray<string>;
+    /// <summary>Ersetzt die Namespaces unter TSharedNamespaces; laufende Anfragen behalten ihren gelesenen
+    /// Stand.</summary>
     procedure SetNamespaces(const AValue: TArray<string>);
   public
     /// <summary>AReadText: Quelltext anderer Units (Deklarationen von Typen); darf nil sein.</summary>
     constructor Create(const AStore: IDocumentStore; const AIndex: ISymbolIndex; const AReadText: TReferenceReadText;
       const AEnsureUnit: TEnsureUnitFunc);
+    /// <summary>Registriert atlas/accessChains am Dispatcher als nebenläufige Anfrage.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
     /// <summary>Zugriffsketten der Anweisungen in ALine (0-basiert).</summary>
     class function Collect(const ASource: TAccessChainSource; ALine: Integer): TAccessChainsResult; static;
     /// <summary>Antwort mit "statements" und "chains". Der Aufrufer übernimmt das Objekt.</summary>
     class function ToJson(const AResult: TAccessChainsResult): TJSONObject; static;
+    /// <summary>Name einer Gliedart in der Antwort: unknown, class, interface, pointer oder dynArray.</summary>
     class function KindName(AKind: TAccessLinkKind): string; static;
+    /// <summary>Unit-Namespaces des Projekts (DCC_Namespace) für die Auflösung der Kettenglieder.</summary>
     property Namespaces: TArray<string> read GetNamespaces write SetNamespaces;
   end;
 

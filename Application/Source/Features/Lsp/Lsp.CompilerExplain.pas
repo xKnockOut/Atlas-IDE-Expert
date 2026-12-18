@@ -1,17 +1,20 @@
-﻿unit Lsp.CompilerExplain;
-
-// „Erklären an der Stelle“ für das IDE-Plugin (#2618): der Befehl atlas.server.explainCompilerMessage über
-// workspace/executeCommand.
-//   Argumente [{"messages": [{"code", "message" oder "text", "file", "line", "column"}, …] oder die Felder einer
-//   einzelnen Meldung, "language": "de" | "en" (optional, sonst die Sprache des Servers), "delphiVersion": "37.0"
-//   (optional, für die DocWiki-Links)}].
-//   Antwort wie das MCP-Werkzeug explain_compiler_message mit format json (TCompilerExplainJson): je Meldung die
-//   Erklärung des Katalogs, die Fallen (zuerst die mit Merkmal an der Stelle, die des Projekts vor den eingebauten),
-//   die Atlas-Regeln, die die Meldung schon beim Tippen bringen, Folgefehler, verschobene Zeile und die sichere
-//   Korrektur samt WorkspaceEdit ("fix.edit"), die das Plugin nach der Vorschau anwendet.
-// Dieselbe Funktion (TCompilerExplainer) steht hinter dem MCP-Werkzeug, die Antworten haben dieselben Inhalte. Quelltext,
-// sichere Korrekturen, Regelkatalog und Fallenkatalog des Projekts bringt der Host als Methodenreferenzen mit
-// (Shell.Composition.Refactorings.Explain); Tests ohne Platte und Server.
+﻿/// <summary>„Erklären an der Stelle“ für das IDE-Plugin (atlas.server.explainCompilerMessage, #2618): erklärt
+/// Compilermeldungen mit Ursache und Korrekturvorschlag an ihrer Stelle im Quelltext.</summary>
+/// <remarks>
+/// „Erklären an der Stelle“ für das IDE-Plugin (#2618): der Befehl atlas.server.explainCompilerMessage über
+/// workspace/executeCommand.
+///   Argumente [{"messages": [{"code", "message" oder "text", "file", "line", "column"}, …] oder die Felder einer
+///   einzelnen Meldung, "language": "de" | "en" (optional, sonst die Sprache des Servers), "delphiVersion": "37.0"
+///   (optional, für die DocWiki-Links)}].
+///   Antwort wie das MCP-Werkzeug explain_compiler_message mit format json (TCompilerExplainJson): je Meldung die
+///   Erklärung des Katalogs, die Fallen (zuerst die mit Merkmal an der Stelle, die des Projekts vor den eingebauten),
+///   die Atlas-Regeln, die die Meldung schon beim Tippen bringen, Folgefehler, verschobene Zeile und die sichere
+///   Korrektur samt WorkspaceEdit ("fix.edit"), die das Plugin nach der Vorschau anwendet.
+/// Dieselbe Funktion (TCompilerExplainer) steht hinter dem MCP-Werkzeug, die Antworten haben dieselben Inhalte.
+/// Quelltext,
+/// sichere Korrekturen, Regelkatalog und Fallenkatalog des Projekts bringt der Host als Methodenreferenzen mit
+/// (Shell.Composition.Refactorings.Explain); Tests ohne Platte und Server.</remarks>
+unit Lsp.CompilerExplain;
 
 interface
 
@@ -43,8 +46,11 @@ type
     cCommand = 'atlas.server.explainCompilerMessage';
   private
     FServices: TLspCompilerExplainServices;
+    /// <summary>Anfrage aus dem Argumentobjekt: Meldungen, Sprache, Delphi-Version und Fallen des Projekts; ANotes
+    /// nennt Hinweise des Fallen-Katalogs. Ohne Meldung EJsonRpcError.</summary>
     function RequestOf(const AArguments: TJSONObject; out ANotes: TArray<string>): TCompilerExplainRequest;
   public
+    /// <summary>Befehl über die Dienste AServices (Dateien lesen, Index); der Record wird kopiert.</summary>
     constructor Create(const AServices: TLspCompilerExplainServices);
     /// <summary>Befehl atlas.server.explainCompilerMessage; der Aufrufer übernimmt das Ergebnis. EJsonRpcError
     /// (InvalidParams) ohne Meldung.</summary>
