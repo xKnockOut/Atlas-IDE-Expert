@@ -116,6 +116,7 @@
         <DCCReference Include="Text\Atlas.Text.LeakReport.Contract.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.CrashReport.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.IssueDraft.Tests.pas"/>
+        <DCCReference Include="Text\Atlas.Text.Notes.Handoff.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.ZipRead.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.HangReport.Log.Tests.pas"/>
         <DCCReference Include="Text\Atlas.Text.HangReport.Known.Tests.pas"/>

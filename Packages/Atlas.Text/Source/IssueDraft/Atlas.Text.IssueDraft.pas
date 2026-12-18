@@ -21,6 +21,15 @@ uses
   Atlas.Text.LeakReport.Contract;
 
 type
+  /// <summary>Ein fester Text eines Entwurfs in beiden Sprachen (Atlas.Text kennt Atlas.Common nicht); auch für
+  /// den Entwurf aus einer Notiz (Atlas.Text.Notes.Handoff).</summary>
+  TIssueDraftText = record
+    De: string;
+    En: string;
+    /// <summary>En bei AEnglish, sonst De.</summary>
+    function Text(AEnglish: Boolean): string;
+  end;
+
   /// <summary>Fertiger Entwurf: Titel und Beschreibung als Markdown.</summary>
   TIssueDraft = record
     Title: string;
@@ -73,6 +82,9 @@ type
     /// bereinigte Meldung;
     /// höchstens cMaxTitleLength Zeichen.</summary>
     class function Title(const AInput: TIssueDraftInput): string; static;
+    /// <summary>Zeile mit Atlas-Version, Delphi und Plattform, Branch und Commit (kurz); leere Teile entfallen.
+    /// </summary>
+    class function Environment(const AInput: TIssueDraftInput): string; static;
     /// <summary>Titel und Markdown des Entwurfs.</summary>
     class function Build(const AInput: TIssueDraftInput): TIssueDraft; static;
   end;
@@ -95,14 +107,8 @@ const
   cPascalExtension = '.pas';
   cFence = '```';
 
-type
-  /// <summary>Ein fester Text des Entwurfs in beiden Sprachen (Atlas.Text kennt Atlas.Common nicht).</summary>
-  TIssueDraftText = record
-    De: string;
-    En: string;
-  end;
-
 {$SCOPEDENUMS ON}
+type
   TIssueDraftTextId = (Leak, OwnStack, Stack, FullStack, MoreFrames, Steps, Expected, Actual);
 {$SCOPEDENUMS OFF}
 
@@ -117,14 +123,21 @@ const
     (De: '## Erwartet'; En: '## Expected'),
     (De: '## Tatsächlich'; En: '## Actual'));
 
+{ TIssueDraftText }
+
+function TIssueDraftText.Text(AEnglish: Boolean): string;
+begin
+  if AEnglish then
+  begin
+    Exit(En);
+  end;
+  Result := De;
+end;
+
 /// <summary>Text AId in der Sprache von AInput.</summary>
 function Say(const AInput: TIssueDraftInput; AId: TIssueDraftTextId): string;
 begin
-  if AInput.English then
-  begin
-    Exit(cTexts[AId].En);
-  end;
-  Result := cTexts[AId].De;
+  Result := cTexts[AId].Text(AInput.English);
 end;
 
 { TIssueDraftInput }
@@ -438,8 +451,7 @@ begin
   end;
 end;
 
-/// <summary>Zeile mit Atlas-Version, Delphi und Plattform, Branch und Commit; leere Teile entfallen.</summary>
-function EnvironmentLine(const AInput: TIssueDraftInput): string;
+class function TIssueDrafts.Environment(const AInput: TIssueDraftInput): string;
 var
   mAtlas: string;
 begin
@@ -471,9 +483,9 @@ begin
   try
     AppendHead(mBuilder, AInput);
     AppendStacks(mBuilder, AInput);
-    if EnvironmentLine(AInput) <> '' then
+    if Environment(AInput) <> '' then
     begin
-      mBuilder.AppendLine(EnvironmentLine(AInput)).AppendLine;
+      mBuilder.AppendLine(Environment(AInput)).AppendLine;
     end;
     AppendSteps(mBuilder, AInput);
     Result.Markdown := mBuilder.ToString;

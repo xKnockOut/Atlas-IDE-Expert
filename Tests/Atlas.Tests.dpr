@@ -81,6 +81,7 @@ uses
   Atlas.Text.LeakReport.Contract.Tests in 'Text\Atlas.Text.LeakReport.Contract.Tests.pas',
   Atlas.Text.CrashReport.Tests in 'Text\Atlas.Text.CrashReport.Tests.pas',
   Atlas.Text.IssueDraft.Tests in 'Text\Atlas.Text.IssueDraft.Tests.pas',
+  Atlas.Text.Notes.Handoff.Tests in 'Text\Atlas.Text.Notes.Handoff.Tests.pas',
   Atlas.Text.ZipRead.Tests in 'Text\Atlas.Text.ZipRead.Tests.pas',
   Atlas.Text.HangReport.Log.Tests in 'Text\Atlas.Text.HangReport.Log.Tests.pas',
   Atlas.Text.HangReport.Known.Tests in 'Text\Atlas.Text.HangReport.Known.Tests.pas',
