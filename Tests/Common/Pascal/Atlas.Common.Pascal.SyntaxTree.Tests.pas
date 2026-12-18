@@ -58,6 +58,10 @@ type
     /// (#1896); außerhalb aller Kinder der Knoten selbst.</summary>
     [Test]
     procedure InnermostAtFindsTypeReference;
+    /// <summary>CodeLines (#4158): Zeilen mit Code ohne Leerzeilen, Kommentare, XML-Doku und Direktiven; im Bereich
+    /// und ohne die ausgelassenen Knoten.</summary>
+    [Test]
+    procedure CodeLinesSkipCommentsDirectivesAndBlankLines;
     /// <summary>TypeDeclsNamed: alle Typdeklarationen eines Namens über die Tabelle statt Suche durch den Baum.
     /// </summary>
     [Test]
@@ -161,6 +165,45 @@ begin
 end;
 
 { TSyntaxTreeTests }
+
+procedure TSyntaxTreeTests.CodeLinesSkipCommentsDirectivesAndBlankLines;
+const
+  cCode =
+    'unit C;'#10 +
+    '/// <summary>Doku</summary>'#10 +
+    '{ Kommentar'#10 +
+    '  über zwei Zeilen }'#10 +
+    ''#10 +
+    'interface'#10 +
+    '{$IFDEF X}'#10 +
+    'const'#10 +
+    '  A = 1; // dahinter'#10 +
+    '{$ENDIF}'#10 +
+    'implementation'#10 +
+    'procedure P;'#10 +
+    '  procedure Lokal;'#10 +
+    '  begin'#10 +
+    '  end;'#10 +
+    'begin'#10 +
+    'end;'#10 +
+    'end.';
+var
+  mTree: TSyntaxTree;
+  mRoutine, mLocal: TSyntaxNode;
+begin
+  mTree := TPascalParser.Parse(cCode);
+  try
+    Assert.AreEqual(12, mTree.CodeLines(0, MaxInt, nil), 'unit, interface, const, A, implementation und P');
+    mRoutine := RoutineNamed(mTree.Root, 'P');
+    mLocal := RoutineNamed(mTree.Root, 'Lokal');
+    Assert.AreEqual(6, mTree.CodeLines(mRoutine.StartOffset, mRoutine.EndOffset, nil));
+    Assert.AreEqual(3, mTree.CodeLines(mRoutine.StartOffset, mRoutine.EndOffset, [mLocal]), 'ohne die lokale Routine');
+    Assert.AreEqual(0, mTree.CodeLines(0, 0, nil));
+    Assert.AreEqual(12, mTree.UnitCodeLines, 'bis zum abschließenden end.');
+  finally
+    mTree.Free;
+  end;
+end;
 
 procedure TSyntaxTreeTests.TypeDeclsNamedFindsEveryDeclaration;
 const

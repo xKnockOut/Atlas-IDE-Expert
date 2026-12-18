@@ -44,6 +44,7 @@ uses
   Rules.Builtin.ObsoleteVersionBranch,
   Rules.Builtin.ProjectBuildConfig,
   Rules.Builtin.ProjectBuildEvents,
+  Rules.Builtin.OpenTools.ModalInCallback,
   Rules.Builtin.PackageKind,
   Rules.Builtin.OpenTools,
   Rules.Builtin.Testing,
@@ -94,6 +95,7 @@ begin
   RegisterProjectBuildEventRules(ARegistry);
   RegisterPackageKindRules(ARegistry);
   RegisterOpenToolsRules(ARegistry);
+  RegisterModalInIdeCallbackRules(ARegistry);
   RegisterTestingRules(ARegistry);
   RegisterEventRules(ARegistry);
   RegisterDatabaseRules(ARegistry);

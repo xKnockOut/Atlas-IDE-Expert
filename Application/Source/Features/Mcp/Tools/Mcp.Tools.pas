@@ -62,6 +62,7 @@ begin
   RegisterUnitSourcesTools(mContext);
   RegisterConditionalSymbolsTools(mContext);
   RegisterAffectedTestsTool(mContext);
+  RegisterCommitMessageTool(mContext);
   RegisterSbomTool(mContext);
   RegisterFileFormatTool(mContext);
   RegisterCheckCiTool(mContext);

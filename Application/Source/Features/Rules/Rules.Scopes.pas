@@ -33,7 +33,7 @@ uses
 const
   /// <summary>Präfix der gespeicherten Abfragen als Regeln (TSavedQueryRule).</summary>
   cQueryPrefix = 'query:';
-  cProjectIds: array[0..198] of string = (
+  cProjectIds: array[0..199] of string = (
     'application-startup-order', 'architecture-contract-content', 'architecture-feature-cycle',
     'architecture-role-import', 'argument-count-mismatch', 'assert-side-effect', 'assign-to-property-member',
     'attribute-usage-invalid', 'bidi-control', 'blocking-call-in-main-thread', 'case-missing-enum-value',
@@ -66,6 +66,7 @@ const
     'license-not-allowed', 'license-review', 'local-routine-as-callback', 'lock-without-finally',
     'loop-invariant-call', 'managed-param-without-const', 'member-hides-unit-symbol', 'memory-manager-not-first',
     'message-handler-without-inherited', 'method-reference-called', 'missing-begin-update', 'missing-inherited',
+    'modal-in-ide-callback',
     'naming-prefix', 'narrowing-assignment', 'noreturn-returns', 'operator-declaration-invalid',
     'ota-entry-without-guard', 'out-param-read', 'overload-directive-missing', 'overload-resolution',
     'override-case-mismatch', 'override-only-inherited', 'override-target-missing', 'owned-field-free-unclear',

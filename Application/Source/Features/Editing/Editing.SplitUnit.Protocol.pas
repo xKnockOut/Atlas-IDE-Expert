@@ -102,7 +102,7 @@ type
 const
   cTexts: array[TSplitUnitProtocolText] of TAtlasText = (
     (De: 'Unit aufteilen: '; En: 'Split unit: '),
-    (De: 'Unit aufteilen (%d Zeilen, Grenze %d) …'; En: 'Split unit (%d lines, limit %d) …'),
+    (De: 'Unit aufteilen (%d Codezeilen, Grenze %d) …'; En: 'Split unit (%d code lines, limit %d) …'),
     (De: '%s gibt es schon'; En: '%s already exists'),
     (De: '%s steht schon im Projekt'; En: '%s is already in the project'),
     (De: 'Eine andere Gruppe greift auf private oder geschützte Mitglieder zu (%s): Sie müssen danach öffentlich ' +
@@ -228,7 +228,7 @@ begin
   begin
     Exit;
   end;
-  mLines := ATree.Root.EndPos.Line + 1;
+  mLines := ATree.UnitCodeLines;
   if (AMaxLines < 1) or (mLines <= AMaxLines) then
   begin
     Exit;

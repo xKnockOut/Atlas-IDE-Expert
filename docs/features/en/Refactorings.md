@@ -108,7 +108,7 @@ Alt+Enter opens the code actions; everything is also in the *Atlas* menu and the
 
 ### Split unit
 
-- Ctrl+. on the `unit` line of a unit longer than the limit of `metric-unit-length`, or "Split unit…" in the context menu of the editor.
+- Ctrl+. on the `unit` line of a unit with more code lines than the limit of `metric-unit-length` (blank lines, comments and XML doc do not count), or "Split unit…" in the context menu of the editor.
 - The dialog proposes groups of closely connected declarations (classes stay together with their method bodies); what many groups need goes into `<Unit>.Internals`, groups that need private members of another are merged.
 - On the left the tree of groups with their declarations and lines, on the right the uses between the groups and the warnings: cycle in the interface, widely used declarations, private or protected members, declarations that move into the interface.
 - Drag declarations into another group, F2 renames a group, "New group" adds an empty one; the server recalculates after every change. One group keeps the name of the original unit.

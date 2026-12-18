@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Packages, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesDePackages: array[0..355] of string = (
+  cCatalogLinesDePackages: array[0..378] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implizit eingebundene Unit",',
@@ -341,6 +341,39 @@ const
     '        {',
     '          "name": "entries",',
     '          "description": "Einstiegsroutinen, z. B. auch *.RegisterModule; mit Punkt der ganze Name, sonst nur freie Routinen."',
+    '        }',
+    '      ]',
+    '    },',
+    '{',
+    '      "id": "modal-in-ide-callback",',
+    '      "name": "Modaler Dialog mitten in einem IDE-Ereignis",',
+    '      "description": "Ein modaler Dialog (ShowModal, MessageDlg, ShowMessage, TTaskDialog.Execute, Application.MessageBox, InputQuery, InputBox) oder Application.ProcessMessages in einem IDE-Ereignis ' +
+    'öffnet eine Nachrichtenschleife, während die IDE mitten im Übersetzen, Speichern, Laden oder Anhalten des Debuggers steht: Wiedereintritt (zweiter Build, zweiter Speichervorgang), Notifier in unerwart' +
+    'eter Reihenfolge, Abstürze beim Schließen. Einstiegspunkte sind die public- und published-Methoden einer Klasse, die ein Interface aus der Option callbacks umsetzt, auch über Vorfahren; ein Eintrag is' +
+    't Interface.Methode (Muster mit * und ?), ohne Methodenteil zählt jede Methode (Vorgabe BeforeCompile, AfterCompile und FileNotification von IOTAIDENotifier*, alle Methoden von IOTACompileNotifier*, I' +
+    'OTADebuggerNotifier*, IOTAModuleNotifier*, IOTAEditorNotifier*). Die Regel folgt Aufrufen über den Index auch in andere Units bis maxDepth Aufrufebenen (Vorgabe 5), nur wo der Index genau ein Ziel ken' +
+    'nt: Ein Aufruf über ein Interface oder eine virtuelle Methode zählt nur mit genau einem Rumpf. Gemeldet wird jeder erreichte Aufruf aus modalCalls, am Aufruf im Einstiegspunkt, mit der ganzen Kette in' +
+    ' der Meldung; ein Name mit Punkt trifft auch den Typ des Empfängers (mDialog.Execute mit mDialog: TTaskDialog). Still bleibt alles im Aufruf einer Routine aus deferrers (Vorgabe TAtlasMainThread.Queue' +
+    ', ForceQueue und Post, TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an einem Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis. Routin' +
+    'en, die einem Ereignis (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme Methoden, die an andere Routinen gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieh' +
+    't keine Bedingungen (ein Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine Korrektur: nach dem Ereignis fragen (TAtlasMainThread.Queue) oder vor dem Build.",',
+    '      "options": [',
+    '        {',
+    '          "name": "callbacks",',
+    '          "description": "Einstiegspunkte als Interface.Methode (Muster mit * und ?); ohne Methodenteil zählt jede public- und published-Methode einer Klasse, die das Interface umsetzt."',
+    '        },',
+    '        {',
+    '          "name": "modalCalls",',
+    '          "description": "Aufrufe, die eine Nachrichtenschleife öffnen; mit Punkt Empfänger oder sein Typ und Name (TTaskDialog.Execute), sonst der Name; Muster mit * und ?."',
+    '        },',
+    '        {',
+    '          "name": "deferrers",',
+    '          "description": "Routinen, die Übergebenes nach dem Ereignis ausführen; ihre Aufrufe samt Argumenten verfolgt die Regel nicht. Mit Punkt die letzten zwei Namensteile des Aufrufs, sonst der le' +
+    'tzte; Muster mit * und ?."',
+    '        },',
+    '        {',
+    '          "name": "maxDepth",',
+    '          "description": "Aufrufebenen ab dem Einstiegspunkt, denen die Regel folgt; 0 prüft nur den Einstiegspunkt selbst."',
     '        }',
     '      ]',
     '    },',

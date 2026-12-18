@@ -108,7 +108,7 @@ Code-Aktionen öffnet Alt+Enter; alles steht auch im Menü *Atlas* und im Kontex
 
 ### **Unit aufteilen**
 
-- Strg+. auf der Zeile `unit` einer Unit, die länger ist als die Grenze von `metric-unit-length`, oder „Unit aufteilen …“ im Kontextmenü des Editors.
+- Strg+. auf der Zeile `unit` einer Unit, die mehr Codezeilen hat als die Grenze von `metric-unit-length` (Leerzeilen, Kommentare und XML-Doku zählen nicht), oder „Unit aufteilen …“ im Kontextmenü des Editors.
 - Der Dialog schlägt Gruppen eng verbundener Deklarationen vor (Klassen samt Methodenrümpfen bleiben zusammen); was viele Gruppen brauchen, liegt in `<Unit>.Internals`, Gruppen, die private Mitglieder der anderen brauchen, werden zusammengelegt.
 - Links der Baum der Gruppen mit ihren Deklarationen und Zeilen, rechts die uses zwischen den Gruppen und die Warnungen: Zyklus im interface, viel genutzte Deklarationen, private oder geschützte Mitglieder, Deklarationen, die ins interface kommen.
 - Deklarationen per Ziehen in eine andere Gruppe, F2 benennt eine Gruppe um, „Neue Gruppe“ legt eine leere an; der Server rechnet nach jeder Änderung neu. Eine Gruppe behält den Namen der Ausgangsunit.

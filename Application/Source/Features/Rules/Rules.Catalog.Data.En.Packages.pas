@@ -9,7 +9,7 @@ interface
 
 const
   /// <summary>JSON-Zeilen der Regeln des Teils Packages, Regeln durch Komma getrennt.</summary>
-  cCatalogLinesEnPackages: array[0..773] of string = (
+  cCatalogLinesEnPackages: array[0..836] of string = (
     '{',
     '      "id": "implicit-package-import",',
     '      "name": "Implicit package import",',
@@ -619,6 +619,82 @@ const
     '            "Register"',
     '          ],',
     '          "description": "Entry routines, e.g. also *.RegisterModule; with a dot the whole name, otherwise only free routines."',
+    '        }',
+    '      ],',
+    '      "safeFix": false',
+    '    },',
+    '{',
+    '      "id": "modal-in-ide-callback",',
+    '      "name": "Modal dialog in the middle of an IDE event",',
+    '      "category": "bug",',
+    '      "severity": "warning",',
+    '      "group": "packages",',
+    '      "description": "A modal dialog (ShowModal, MessageDlg, ShowMessage, TTaskDialog.Execute, Application.MessageBox, InputQuery, InputBox) or Application.ProcessMessages inside an IDE event opens a ' +
+    'message loop while the IDE is in the middle of compiling, saving, loading or stopping the debugger: reentry (a second build, a second save), notifiers running in an unexpected order, crashes on closin' +
+    'g. Entry points are the public and published methods of a class that implements an interface from the callbacks option, also through ancestors; an entry is Interface.Method (patterns with * and ?), wi' +
+    'thout a method part every method counts (default BeforeCompile, AfterCompile and FileNotification of IOTAIDENotifier*, all methods of IOTACompileNotifier*, IOTADebuggerNotifier*, IOTAModuleNotifier*, ' +
+    'IOTAEditorNotifier*). The rule follows calls through the index across units up to maxDepth call levels (default 5), only where the index knows exactly one target: a call through an interface or a virt' +
+    'ual method counts only with exactly one body. Every reached call from modalCalls is reported at the call in the entry point, with the whole chain in the message; a name with a dot also matches the typ' +
+    'e of the receiver (mDialog.Execute with mDialog: TTaskDialog). Silent: everything inside the call of a routine from deferrers (default TAtlasMainThread.Queue, ForceQueue and Post, TThread.Queue, Force' +
+    'Queue and CreateAnonymousThread, TTask.Run, calls on a timer); anonymous methods and method references passed there run after the event. Routines assigned to an event (On…) or a timer do not count as ' +
+    'calls either; anonymous methods passed to other routines (guard routines such as TAtlasGuard.Run) do. The rule does not see conditions (a parameter that turns asking off), so the confidence is medium.' +
+    ' No quick fix: ask after the event (TAtlasMainThread.Queue) or before the build.",',
+    '      "bad": "procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;\n  AIsCodeInsight: Boolean; var ACancel: Boolean);\nbegin\n  // TrustedBeforeBuild → TAtlasTaskTrust.Check → AskTrus' +
+    't → TTaskDialog.Execute\n  if not TrustedBeforeBuild(AProject, True) then\n    ACancel := True;\nend;",',
+    '      "good": "procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;\n  AIsCodeInsight: Boolean; var ACancel: Boolean);\nbegin\n  // Decide without asking; ask after the event.\n  if n' +
+    'ot TrustedBeforeBuild(AProject, False) then\n  begin\n    ACancel := True;\n    TAtlasMainThread.Queue(TAtlasFeature.Tasks,\n      procedure\n      begin\n        AskTrustLater(AProject.FileName);\n  ' +
+    '    end);\n  end;\nend;",',
+    '      "options": [',
+    '        {',
+    '          "name": "callbacks",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "IOTAIDENotifier*.BeforeCompile",',
+    '            "IOTAIDENotifier*.AfterCompile",',
+    '            "IOTAIDENotifier*.FileNotification",',
+    '            "IOTACompileNotifier*",',
+    '            "IOTADebuggerNotifier*",',
+    '            "IOTAModuleNotifier*",',
+    '            "IOTAEditorNotifier*"',
+    '          ],',
+    '          "description": "Entry points as Interface.Method (patterns with * and ?); without a method part every public and published method of a class that implements the interface counts."',
+    '        },',
+    '        {',
+    '          "name": "modalCalls",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "ShowModal",',
+    '            "MessageDlg*",',
+    '            "ShowMessage*",',
+    '            "TTaskDialog.Execute",',
+    '            "Application.MessageBox",',
+    '            "Application.ProcessMessages",',
+    '            "InputQuery",',
+    '            "InputBox"',
+    '          ],',
+    '          "description": "Calls that open a message loop; with a dot the receiver or its type and the name (TTaskDialog.Execute), otherwise the name; patterns with * and ?."',
+    '        },',
+    '        {',
+    '          "name": "deferrers",',
+    '          "type": "string-list",',
+    '          "default": [',
+    '            "TAtlasMainThread.Queue",',
+    '            "TAtlasMainThread.ForceQueue",',
+    '            "TAtlasMainThread.Post",',
+    '            "TThread.Queue",',
+    '            "TThread.ForceQueue",',
+    '            "TThread.CreateAnonymousThread",',
+    '            "TTask.Run",',
+    '            "*Timer*.*"',
+    '          ],',
+    '          "description": "Routines that run what they get after the event; their calls including the arguments are not followed. With a dot the last two name parts of the call, otherwise the last one;' +
+    ' patterns with * and ?."',
+    '        },',
+    '        {',
+    '          "name": "maxDepth",',
+    '          "type": "integer",',
+    '          "default": 5,',
+    '          "description": "Call levels from the entry point that the rule follows; 0 checks only the entry point itself."',
     '        }',
     '      ],',
     '      "safeFix": false',

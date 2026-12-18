@@ -1404,11 +1404,11 @@
     {
       "id": "metric-unit-length",
       "name": "Unit zu lang",
-      "description": "Die Unit hat mehr Zeilen als der Grenzwert (Vorgabe 2000), gezählt bis zum abschließenden end. Gemessen werden nur Units, keine Programme oder Packages. Erscheint auch in der Metrik-Linse über dem Unit-Namen. Klassen mit „Klasse in eigene Unit verschieben“ (#103) auslagern.",
+      "description": "Die Unit hat mehr Codezeilen als der Grenzwert (Vorgabe 2000), gezählt bis zum abschließenden end; Leerzeilen, Kommentare und XML-Doku zählen nicht (#4158), wie bei metric-method-length. Gemessen werden nur Units, keine Programme oder Packages. Erscheint auch in der Metrik-Linse über dem Unit-Namen. Klassen mit „Klasse in eigene Unit verschieben“ (#103) auslagern.",
       "options": [
         {
           "name": "max",
-          "description": "Höchstzahl der Zeilen je Unit."
+          "description": "Höchstzahl der Codezeilen je Unit."
         }
       ]
     },
@@ -1596,6 +1596,29 @@
         {
           "name": "entries",
           "description": "Einstiegsroutinen, z. B. auch *.RegisterModule; mit Punkt der ganze Name, sonst nur freie Routinen."
+        }
+      ]
+    },
+    {
+      "id": "modal-in-ide-callback",
+      "name": "Modaler Dialog mitten in einem IDE-Ereignis",
+      "description": "Ein modaler Dialog (ShowModal, MessageDlg, ShowMessage, TTaskDialog.Execute, Application.MessageBox, InputQuery, InputBox) oder Application.ProcessMessages in einem IDE-Ereignis öffnet eine Nachrichtenschleife, während die IDE mitten im Übersetzen, Speichern, Laden oder Anhalten des Debuggers steht: Wiedereintritt (zweiter Build, zweiter Speichervorgang), Notifier in unerwarteter Reihenfolge, Abstürze beim Schließen. Einstiegspunkte sind die public- und published-Methoden einer Klasse, die ein Interface aus der Option callbacks umsetzt, auch über Vorfahren; ein Eintrag ist Interface.Methode (Muster mit * und ?), ohne Methodenteil zählt jede Methode (Vorgabe BeforeCompile, AfterCompile und FileNotification von IOTAIDENotifier*, alle Methoden von IOTACompileNotifier*, IOTADebuggerNotifier*, IOTAModuleNotifier*, IOTAEditorNotifier*). Die Regel folgt Aufrufen über den Index auch in andere Units bis maxDepth Aufrufebenen (Vorgabe 5), nur wo der Index genau ein Ziel kennt: Ein Aufruf über ein Interface oder eine virtuelle Methode zählt nur mit genau einem Rumpf. Gemeldet wird jeder erreichte Aufruf aus modalCalls, am Aufruf im Einstiegspunkt, mit der ganzen Kette in der Meldung; ein Name mit Punkt trifft auch den Typ des Empfängers (mDialog.Execute mit mDialog: TTaskDialog). Still bleibt alles im Aufruf einer Routine aus deferrers (Vorgabe TAtlasMainThread.Queue, ForceQueue und Post, TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an einem Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis. Routinen, die einem Ereignis (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme Methoden, die an andere Routinen gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieht keine Bedingungen (ein Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine Korrektur: nach dem Ereignis fragen (TAtlasMainThread.Queue) oder vor dem Build.",
+      "options": [
+        {
+          "name": "callbacks",
+          "description": "Einstiegspunkte als Interface.Methode (Muster mit * und ?); ohne Methodenteil zählt jede public- und published-Methode einer Klasse, die das Interface umsetzt."
+        },
+        {
+          "name": "modalCalls",
+          "description": "Aufrufe, die eine Nachrichtenschleife öffnen; mit Punkt Empfänger oder sein Typ und Name (TTaskDialog.Execute), sonst der Name; Muster mit * und ?."
+        },
+        {
+          "name": "deferrers",
+          "description": "Routinen, die Übergebenes nach dem Ereignis ausführen; ihre Aufrufe samt Argumenten verfolgt die Regel nicht. Mit Punkt die letzten zwei Namensteile des Aufrufs, sonst der letzte; Muster mit * und ?."
+        },
+        {
+          "name": "maxDepth",
+          "description": "Aufrufebenen ab dem Einstiegspunkt, denen die Regel folgt; 0 prüft nur den Einstiegspunkt selbst."
         }
       ]
     },

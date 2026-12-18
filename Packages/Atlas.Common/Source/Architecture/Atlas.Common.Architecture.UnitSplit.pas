@@ -72,6 +72,8 @@ type
 
   TUnitSplitProposal = record
     UnitName: string;
+    /// <summary>Codezeilen der Unit wie bei metric-unit-length (ohne Kommentare, XML-Doku und Leerzeilen, #4158);
+    /// Lines der Knoten und Gruppen zählen ebenso.</summary>
     TotalLines: Integer;
     MaxLines: Integer;
     NodeCount: Integer;
@@ -266,7 +268,7 @@ begin
       FNames.Add(mOwner, mNode);
     end;
     FPartNode[mIndex] := mNode;
-    Inc(FNodes[mNode].Lines, mPart.LineCount);
+    Inc(FNodes[mNode].Lines, mPart.CodeLines);
     FNodes[mNode].InInterface := FNodes[mNode].InInterface or mPart.InInterface;
     if mPart.Kind = TDeclarationPartKind.TypeDecl then
     begin
@@ -974,7 +976,7 @@ begin
   AProposal.MaxLines := FMaxLines;
   if (FTree <> nil) and (FTree.Root <> nil) then
   begin
-    AProposal.TotalLines := FTree.Root.EndPos.Line + 1;
+    AProposal.TotalLines := FTree.UnitCodeLines;
   end;
   FParts := TDeclarationParts.Collect(FTree);
   BuildNodes;

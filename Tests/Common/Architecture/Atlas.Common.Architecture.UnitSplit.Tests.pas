@@ -46,6 +46,10 @@ type
     procedure SmallUnitStaysOneGroup;
     [Test]
     procedure EmptyTreeGivesNoGroups;
+    /// <summary>#4158: Größen zählen nur Codezeilen wie metric-unit-length; XML-Doku, Kommentare und Leerzeilen
+    /// ändern weder die Gesamtgröße noch die Größe der Deklarationen.</summary>
+    [Test]
+    procedure SizesCountOnlyCode;
   end;
 
   /// <summary>Zuordnung des Benutzers durchrechnen (Fenster „Unit aufteilen …“, #2154 Stufe 2).</summary>
@@ -360,6 +364,28 @@ begin
   Assert.AreEqual(1, Integer(Length(FProposal.Groups)));
   Assert.AreEqual(2, Integer(Length(FProposal.Groups[0].Members)));
   Assert.AreEqual(2000, FProposal.MaxLines);
+end;
+
+procedure TUnitSplitTests.SizesCountOnlyCode;
+var
+  mPlain: TUnitSplitProposal;
+  mDocumented: string;
+  mNode: Integer;
+begin
+  Propose(TwoClusters, 40);
+  mPlain := FProposal;
+  mDocumented := StringReplace(TwoClusters, '  public' + sLineBreak, '  /// <summary>Doku.</summary>' + sLineBreak +
+    '  { Kommentar }' + sLineBreak + sLineBreak + '  public' + sLineBreak, [rfReplaceAll]);
+  mDocumented := StringReplace(mDocumented, 'begin' + sLineBreak, 'begin' + sLineBreak + '  // Kommentar' +
+    sLineBreak + sLineBreak, [rfReplaceAll]);
+  Propose(mDocumented, 40);
+  Assert.AreEqual(mPlain.TotalLines, FProposal.TotalLines);
+  Assert.AreEqual(Integer(Length(mPlain.Nodes)), Integer(Length(FProposal.Nodes)));
+  for mNode := 0 to High(FProposal.Nodes) do
+  begin
+    Assert.AreEqual(mPlain.Nodes[mNode].Lines, FProposal.Nodes[mNode].Lines, FProposal.Nodes[mNode].Name);
+  end;
+  Assert.IsTrue(FProposal.TotalLines < Length(mDocumented.Split([sLineBreak])) - 20, 'kleiner als die Zeilenzahl');
 end;
 
 procedure TUnitSplitTests.EmptyTreeGivesNoGroups;

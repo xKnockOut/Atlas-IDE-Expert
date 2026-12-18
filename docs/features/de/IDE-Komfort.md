@@ -223,6 +223,28 @@ Mit `local`, `later`, `carry` und ohne worktree bleibt alles wie bisher.
 
 Einstellungen: `vcs.externals.show`, `vcs.externals.update` (mit, ohne, fragen)
 
+### Commit-Nachricht vorschlagen (#2587)
+
+Das MCP-Werkzeug `suggest_commit_message` schlägt ohne KI eine Commit-Nachricht aus den nicht übertragenen Änderungen vor (Git: Index, Arbeitsverzeichnis und neue Dateien gegenüber HEAD; SVN: gegenüber BASE samt unversionierter Dateien), für Git und SVN im selben Aufbau:
+
+```text
+Kasse: Belege lassen sich erneut drucken (#412)
+
+- Kasse.Drucken: neu TBelegDrucker.Erneut, geändert TBelegDrucker.Drucke
+- Kasse.Belege: geändert TBelegListe.Auswahl
+- Einstellungen: neu kasse.druck.kopien
+- Tests: neu Kasse.Tests.Drucken (4 Tests)
+- Changelog: 412-belege.md
+```
+
+- Erste Zeile: der übergebene Titel (`title`, etwa Titel und Kennung des aktuellen Issues), sonst leer zum Ausfüllen.
+- Je Unit die neuen, geänderten und entfernten Klassen, Methoden und Routinen; Felder, Konstanten, Variablen und Properties nur gezählt („2 Felder/Konstanten“), mehr als acht Namen je Zustand ebenso („geändert 14 Symbole“). Mitglieder einer neuen oder entfernten Klasse stehen nicht einzeln da.
+- „Geändert“ ordnet die geänderten Zeilen den Symbolen zu wie *Betroffene Tests* (#1353); Leerzeilen, Kommentare und Einrückung zählen nicht. Eine Änderung außerhalb jedes Symbols (uses, initialization) ergibt „Unit: geändert“, eine `.dfm`/`.fmx` die Formularklasse („Kasse.Main (Formular): geändert TMainForm“), eine `.inc` die Datei.
+- Eigene Zeilen für neue Einstellungen (neue `x-key` in `*.schema.json`), neue DUnitX-Tests je Testunit und Changelog-Fragmente (`changelog.d/*.md`).
+- Die Wörter folgen der Sprache von Atlas (Deutsch oder Englisch).
+
+Noch nicht: der Befehl „Commit-Nachricht vorschlagen“ in Palette und Atlas-Menü, das Füllen des Commit-Dialogs der IDE (`vcs.commitMessage.fillDialog`), „Mit KI-Assistent verfeinern“ und entfernte Units (gelöschte Dateien).
+
 ## Bedienung
 
 | Funktion | Tastenkürzel |

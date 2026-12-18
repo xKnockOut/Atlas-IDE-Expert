@@ -21,7 +21,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [Formulare und Daten](#gruppe-forms) | 16 |
 | [Architektur](#gruppe-architecture) | 6 |
 | [Stil und Metriken](#gruppe-style) | 58 |
-| [Packages und Tests](#gruppe-packages) | 38 |
+| [Packages und Tests](#gruppe-packages) | 39 |
 | [Atlas intern](#gruppe-internal) | 5 |
 
 <a id="gruppe-find-bugs"></a>
@@ -502,6 +502,7 @@ Erzeugt von `Tools/Update-RuleCatalog.ps1` aus dem Regelkatalog. Nicht von Hand 
 | [`ota-notifier-not-removed`](#ota-notifier-not-removed) | IDE-Notifier ohne RemoveNotifier | Bug | Warnung |
 | [`ota-entry-without-guard`](#ota-entry-without-guard) | Einstiegspunkt der IDE lässt Ausnahmen durch | Bug | Warnung |
 | [`register-does-work`](#register-does-work) | Register startet Arbeit statt nur anzumelden | Code Smell | Warnung |
+| [`modal-in-ide-callback`](#modal-in-ide-callback) | Modaler Dialog mitten in einem IDE-Ereignis | Bug | Warnung |
 | [`dunitx-test-without-assert`](#dunitx-test-without-assert) | DUnitX-Test ohne Assert | Code Smell | Hinweis |
 | [`dunitx-testcase-mismatch`](#dunitx-testcase-mismatch) | TestCase passt nicht zur Methode | Bug | Warnung |
 | [`dunitx-fixture-not-registered`](#dunitx-fixture-not-registered) | DUnitX-Testklasse nie registriert | Bug | Warnung |
@@ -5211,11 +5212,11 @@ type
 
 **Unit zu lang** · Code Smell · Hinweis · Gruppe Stil und Metriken
 
-Die Unit hat mehr Zeilen als der Grenzwert (Vorgabe 2000), gezählt bis zum abschließenden end. Gemessen werden nur Units, keine Programme oder Packages. Erscheint auch in der Metrik-Linse über dem Unit-Namen. Klassen mit „Klasse in eigene Unit verschieben“ (#103) auslagern.
+Die Unit hat mehr Codezeilen als der Grenzwert (Vorgabe 2000), gezählt bis zum abschließenden end; Leerzeilen, Kommentare und XML-Doku zählen nicht (#4158), wie bei metric-method-length. Gemessen werden nur Units, keine Programme oder Packages. Erscheint auch in der Metrik-Linse über dem Unit-Namen. Klassen mit „Klasse in eigene Unit verschieben“ (#103) auslagern.
 
 | Option | Typ | Vorgabe | Bedeutung |
 |---|---|---|---|
-| `max` | integer | `2000` | Höchstzahl der Zeilen je Unit. |
+| `max` | integer | `2000` | Höchstzahl der Codezeilen je Unit. |
 
 Mit Treffer:
 
@@ -5820,6 +5821,51 @@ procedure Register;
 begin
   // The wizard starts the timer once the IDE has loaded.
   RegisterPackageWizard(TMyWizard.Create);
+end;
+```
+
+<a id="modal-in-ide-callback"></a>
+### modal-in-ide-callback
+
+**Modaler Dialog mitten in einem IDE-Ereignis** · Bug · Warnung · Gruppe Packages und Tests
+
+Ein modaler Dialog (ShowModal, MessageDlg, ShowMessage, TTaskDialog.Execute, Application.MessageBox, InputQuery, InputBox) oder Application.ProcessMessages in einem IDE-Ereignis öffnet eine Nachrichtenschleife, während die IDE mitten im Übersetzen, Speichern, Laden oder Anhalten des Debuggers steht: Wiedereintritt (zweiter Build, zweiter Speichervorgang), Notifier in unerwarteter Reihenfolge, Abstürze beim Schließen. Einstiegspunkte sind die public- und published-Methoden einer Klasse, die ein Interface aus der Option callbacks umsetzt, auch über Vorfahren; ein Eintrag ist Interface.Methode (Muster mit * und ?), ohne Methodenteil zählt jede Methode (Vorgabe BeforeCompile, AfterCompile und FileNotification von IOTAIDENotifier*, alle Methoden von IOTACompileNotifier*, IOTADebuggerNotifier*, IOTAModuleNotifier*, IOTAEditorNotifier*). Die Regel folgt Aufrufen über den Index auch in andere Units bis maxDepth Aufrufebenen (Vorgabe 5), nur wo der Index genau ein Ziel kennt: Ein Aufruf über ein Interface oder eine virtuelle Methode zählt nur mit genau einem Rumpf. Gemeldet wird jeder erreichte Aufruf aus modalCalls, am Aufruf im Einstiegspunkt, mit der ganzen Kette in der Meldung; ein Name mit Punkt trifft auch den Typ des Empfängers (mDialog.Execute mit mDialog: TTaskDialog). Still bleibt alles im Aufruf einer Routine aus deferrers (Vorgabe TAtlasMainThread.Queue, ForceQueue und Post, TThread.Queue, ForceQueue und CreateAnonymousThread, TTask.Run, Aufrufe an einem Timer); anonyme Methoden und Methodenzeiger, die dorthin gehen, laufen nach dem Ereignis. Routinen, die einem Ereignis (On…) oder Timer zugewiesen werden, zählen ebenfalls nicht als Aufruf; anonyme Methoden, die an andere Routinen gehen (Schutzroutinen wie TAtlasGuard.Run), schon. Die Regel sieht keine Bedingungen (ein Parameter, der das Fragen abschaltet), die Sicherheit ist daher mittel. Keine Korrektur: nach dem Ereignis fragen (TAtlasMainThread.Queue) oder vor dem Build.
+
+| Option | Typ | Vorgabe | Bedeutung |
+|---|---|---|---|
+| `callbacks` | string-list | `["IOTAIDENotifier*.BeforeCompile","IOTAIDENotifier*.AfterCompile","IOTAIDENotifier*.FileNotification","IOTACompileNotifier*","IOTADebuggerNotifier*","IOTAModuleNotifier*","IOTAEditorNotifier*"]` | Einstiegspunkte als Interface.Methode (Muster mit * und ?); ohne Methodenteil zählt jede public- und published-Methode einer Klasse, die das Interface umsetzt. |
+| `modalCalls` | string-list | `["ShowModal","MessageDlg*","ShowMessage*","TTaskDialog.Execute","Application.MessageBox","Application.ProcessMessages","InputQuery","InputBox"]` | Aufrufe, die eine Nachrichtenschleife öffnen; mit Punkt Empfänger oder sein Typ und Name (TTaskDialog.Execute), sonst der Name; Muster mit * und ?. |
+| `deferrers` | string-list | `["TAtlasMainThread.Queue","TAtlasMainThread.ForceQueue","TAtlasMainThread.Post","TThread.Queue","TThread.ForceQueue","TThread.CreateAnonymousThread","TTask.Run","*Timer*.*"]` | Routinen, die Übergebenes nach dem Ereignis ausführen; ihre Aufrufe samt Argumenten verfolgt die Regel nicht. Mit Punkt die letzten zwei Namensteile des Aufrufs, sonst der letzte; Muster mit * und ?. |
+| `maxDepth` | integer | `5` | Aufrufebenen ab dem Einstiegspunkt, denen die Regel folgt; 0 prüft nur den Einstiegspunkt selbst. |
+
+Mit Treffer:
+
+```pascal
+procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;
+  AIsCodeInsight: Boolean; var ACancel: Boolean);
+begin
+  // TrustedBeforeBuild → TAtlasTaskTrust.Check → AskTrust → TTaskDialog.Execute
+  if not TrustedBeforeBuild(AProject, True) then
+    ACancel := True;
+end;
+```
+
+Richtig:
+
+```pascal
+procedure TAtlasTaskRunner.BeforeCompile(const AProject: IOTAProject;
+  AIsCodeInsight: Boolean; var ACancel: Boolean);
+begin
+  // Decide without asking; ask after the event.
+  if not TrustedBeforeBuild(AProject, False) then
+  begin
+    ACancel := True;
+    TAtlasMainThread.Queue(TAtlasFeature.Tasks,
+      procedure
+      begin
+        AskTrustLater(AProject.FileName);
+      end);
+  end;
 end;
 ```
 

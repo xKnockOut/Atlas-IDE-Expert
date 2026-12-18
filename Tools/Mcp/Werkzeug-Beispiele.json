@@ -185,6 +185,11 @@
       "arguments": { "format": "json" },
       "process": true
     },
+    "suggest_commit_message": {
+      "arguments": { "title": "Referenzprojekt: Beispiel" },
+      "contains": "Referenzprojekt: Beispiel",
+      "process": true
+    },
     "run_tests": {
       "arguments": {},
       "process": true

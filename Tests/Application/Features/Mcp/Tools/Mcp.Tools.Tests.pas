@@ -256,6 +256,7 @@ begin
   Assert.AreEqual(' get_conditional_symbols ', Joined(NamesOf(RegisterConditionalSymbolsTools)));
   Assert.AreEqual(' get_server_status ', Joined(NamesOf(RegisterStatusTools)));
   Assert.AreEqual(' get_affected_tests ', Joined(NamesOf(RegisterAffectedTestsTool)));
+  Assert.AreEqual(' suggest_commit_message ', Joined(NamesOf(RegisterCommitMessageTool)));
   Assert.AreEqual(' get_hotspots ', Joined(NamesOf(RegisterHotspotTools)));
   Assert.AreEqual(' get_sbom ', Joined(NamesOf(RegisterSbomTool)));
   Assert.AreEqual(' check_file_format ', Joined(NamesOf(RegisterFileFormatTool)));

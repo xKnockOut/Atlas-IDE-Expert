@@ -49,6 +49,9 @@ type
     /// <summary>Inhalt (UTF-8) der Datei AFileName auf der Platte, '' wenn es sie nicht gibt (etwa eine
     /// --output-Datei).</summary>
     class function TextOrEmpty(const AFileName: string): string; static;
+    /// <summary>Löscht den Ordner AFolder samt Inhalt, wenn es ihn gibt (TearDown von Tests mit Temp-Ordner).
+    /// </summary>
+    class procedure DeleteFolder(const AFolder: string); static;
   end;
 
 implementation
@@ -179,6 +182,14 @@ begin
     Exit('');
   end;
   Result := TFile.ReadAllText(AFileName, TEncoding.UTF8);
+end;
+
+class procedure TTestData.DeleteFolder(const AFolder: string);
+begin
+  if (AFolder <> '') and TDirectory.Exists(AFolder) then
+  begin
+    TDirectory.Delete(AFolder, True);
+  end;
 end;
 
 end.

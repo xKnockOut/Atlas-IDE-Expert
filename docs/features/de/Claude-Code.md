@@ -19,6 +19,7 @@ Der Server bietet Claude Code 66 MCP-Werkzeuge, jeweils mit Vorschau:
   - den kürzesten Weg zwischen zwei Symbolen oder Units finden (`find_path`)
   - Deklarationen samt Begründungskommentaren (`get_rationale`) und Typ- und Aufrufhierarchien lesen
   - die Auswirkungen einer Änderung ermitteln (`get_impact`)
+  - eine Commit-Nachricht aus den geänderten Symbolen vorschlagen (`suggest_commit_message`)
   - nur die von einer Änderung betroffenen Tests ermitteln (`get_affected_tests`)
   - Komponenten- und Formularinfos, Diagnosen, Metriken und TODOs abfragen
   - ungenutzten Code finden (`find_unused_code`)

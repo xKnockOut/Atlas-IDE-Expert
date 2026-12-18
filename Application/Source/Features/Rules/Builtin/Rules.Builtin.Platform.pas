@@ -785,20 +785,6 @@ begin
     (IndexText(ANode[0].Name, cStopwatchFunctions) >= 0) and IsNow(ANode[1]);
 end;
 
-function InsideAny(AOffset: Integer; const ANodes: TArray<TSyntaxNode>): Boolean;
-var
-  mNode: TSyntaxNode;
-begin
-  for mNode in ANodes do
-  begin
-    if (AOffset >= mNode.StartOffset) and (AOffset < mNode.EndOffset) then
-    begin
-      Exit(True);
-    end;
-  end;
-  Result := False;
-end;
-
 { TNowElapsedScan }
 
 constructor TNowElapsedScan.Create(const AContext: TRuleContext; const AReport: IRuleReport);
@@ -951,7 +937,7 @@ begin
   mStartNode := FStarts[AStart].Node;
   for mNode in NodesOf(FRoutine, True) do
   begin
-    if InsideAny(mNode.StartOffset, AMeasured) then
+    if TSyntaxNodes.AnyAt(AMeasured, mNode.StartOffset) then
     begin
       Continue;
     end;
@@ -996,7 +982,7 @@ begin
       Break;
     end;
     if (FTokens[mItem].Kind = TPascalTokenKind.Identifier) and SameText(FTokens[mItem].Text, AName) and
-      not InsideAny(FTokens[mItem].Offset, AMeasured) then
+      not TSyntaxNodes.AnyAt(AMeasured, FTokens[mItem].Offset) then
     begin
       Result := Result + [TTextEdit.Create(TTextRange.Create(FTokens[mItem].StartPos, FTokens[mItem].EndPos),
         ANewName)];
@@ -1060,7 +1046,7 @@ begin
   mMeasures := nil;
   for mNode in NodesOf(ARoutine, True) do
   begin
-    if not InsideAny(mNode.StartOffset, mMeasures) and (MeasuredStart(mNode) >= 0) then
+    if not TSyntaxNodes.AnyAt(mMeasures, mNode.StartOffset) and (MeasuredStart(mNode) >= 0) then
     begin
       mMeasures := mMeasures + [mNode];
     end;

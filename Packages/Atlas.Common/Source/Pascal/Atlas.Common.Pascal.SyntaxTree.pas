@@ -237,6 +237,14 @@ type
     /// <summary>Erstes Token in ATokens (nach Offset sortiert, z. B. Tokens oder nur die Code-Token) mit
     /// Offset >= AOffset, binär gesucht; Length(ATokens), wenn es keines gibt (#1342).</summary>
     class function FirstTokenOf(const ATokens: TArray<TPascalToken>; AOffset: Integer): Integer; static;
+    /// <summary>Codezeilen der Token mit Offset von AStartOffset bis vor AEndOffset: Zeilen mit mindestens einem
+    /// Token, das kein Kommentar (auch keine XML-Doku) und keine Direktive ist, und nicht in einem der Knoten ASkips
+    /// liegt; Leerzeilen zählen nicht. Ein Token über mehrere Zeilen (mehrzeiliger String) zählt jede. Dieselbe
+    /// Zählung für metric-method-length, metric-unit-length und „Unit aufteilen“ (#4158).</summary>
+    function CodeLines(AStartOffset, AEndOffset: Integer; const ASkips: TArray<TSyntaxNode>): Integer;
+    /// <summary>Codezeilen der Datei bis zum Ende der Wurzel (abschließendes end.) wie CodeLines; 0 ohne Wurzel. Das
+    /// misst metric-unit-length, und „Unit aufteilen“ vergleicht es mit derselben Grenze (#4158).</summary>
+    function UnitCodeLines: Integer;
     /// <summary>Bezeichner, auf dem APosition steht oder direkt hinter dem sie steht (Cursor am Wortende); -1 ohne
     /// Bezeichner und für C in ^C (#862). Binär gesucht (#1323).</summary>
     function IdentifierAt(const APosition: TTextPosition): Integer;
@@ -281,6 +289,7 @@ function SyntaxKindName(AKind: TSyntaxKind): string;
 implementation
 
 uses
+  System.Math,
   System.TypInfo,
   Atlas.Common.Pascal.TokenCursor;
 
@@ -747,6 +756,49 @@ end;
 class function TSyntaxTree.FirstTokenOf(const ATokens: TArray<TPascalToken>; AOffset: Integer): Integer;
 begin
   Result := TokenFrom(ATokens, AOffset);
+end;
+
+/// <summary>AToken ist Code: kein Kommentar, keine Direktive, nicht in einem der Knoten ASkips.</summary>
+function IsCodeToken(const AToken: TPascalToken; const ASkips: TArray<TSyntaxNode>): Boolean;
+var
+  mSkip: TSyntaxNode;
+begin
+  Result := not (AToken.Kind in [TPascalTokenKind.Comment, TPascalTokenKind.Directive]);
+  for mSkip in ASkips do
+  begin
+    if Result and (AToken.Offset >= mSkip.StartOffset) and (AToken.Offset < mSkip.EndOffset) then
+    begin
+      Result := False;
+    end;
+  end;
+end;
+
+function TSyntaxTree.UnitCodeLines: Integer;
+begin
+  Result := 0;
+  if FRoot <> nil then
+  begin
+    Result := CodeLines(0, FRoot.EndOffset, nil);
+  end;
+end;
+
+function TSyntaxTree.CodeLines(AStartOffset, AEndOffset: Integer; const ASkips: TArray<TSyntaxNode>): Integer;
+var
+  mIndex, mLast: Integer;
+begin
+  Result := 0;
+  // Token sind nach Offset sortiert: Jede Zeile zählt einmal, auch wenn mehrere Token auf ihr stehen.
+  mLast := -1;
+  mIndex := FirstTokenFrom(AStartOffset);
+  while (mIndex < Length(FTokens)) and (FTokens[mIndex].Offset < AEndOffset) do
+  begin
+    if IsCodeToken(FTokens[mIndex], ASkips) and (FTokens[mIndex].EndPos.Line > mLast) then
+    begin
+      Inc(Result, FTokens[mIndex].EndPos.Line - Max(mLast + 1, FTokens[mIndex].StartPos.Line) + 1);
+      mLast := FTokens[mIndex].EndPos.Line;
+    end;
+    Inc(mIndex);
+  end;
 end;
 
 type

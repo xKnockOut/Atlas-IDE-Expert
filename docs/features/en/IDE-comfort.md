@@ -278,6 +278,28 @@ Settings: `vcs.externals.show`, `vcs.externals.update` (with, without, ask)
 
 - **Change marks** in the gutter against Git HEAD or SVN BASE
 
+### Suggest a commit message (#2587)
+
+The MCP tool `suggest_commit_message` suggests a commit message without AI from the uncommitted changes (Git: index, working tree and new files against HEAD; SVN: against BASE including unversioned files), with the same structure for Git and SVN:
+
+```text
+Till: receipts can be printed again (#412)
+
+- Till.Print: new TReceiptPrinter.Again, changed TReceiptPrinter.Print
+- Till.Receipts: changed TReceiptList.Selection
+- Settings: new till.print.copies
+- Tests: new Till.Tests.Print (4 tests)
+- Changelog: 412-receipts.md
+```
+
+- First line: the title passed in (`title`, such as title and key of the current issue), else empty to fill in.
+- Per unit the new, changed and removed classes, methods and routines; fields, constants, variables and properties only counted ("2 fields/constants"), more than eight names per state as well ("changed 14 symbols"). Members of a new or removed class are not listed one by one.
+- "Changed" maps the changed lines to symbols like *Affected tests* (#1353); blank lines, comments and indentation do not count. A change outside every symbol (uses, initialization) gives "Unit: changed", a `.dfm`/`.fmx` the form class ("Till.Main (form): changed TMainForm"), an `.inc` the file.
+- Own lines for new settings (new `x-key` in `*.schema.json`), new DUnitX tests per test unit and changelog fragments (`changelog.d/*.md`).
+- The words follow the language of Atlas (German or English).
+
+Not yet: the command "Suggest commit message" in the palette and the Atlas menu, filling the commit dialog of the IDE (`vcs.commitMessage.fillDialog`), "Refine with AI assistant" and removed units (deleted files).
+
 ### Atlas windows under *View › Atlas* (`commands.viewMenu.windows`)
 
 - Every dockable Atlas window opens from there, like the IDE windows under *View*. Directly in it: *Findings*, *Results*, *Outline*, *Atlas server* and the windows of the modules (such as start page, architecture, hotspots, unit relations, query, replace, bookmarks, tests, compiler switches, board and flow map); the debugger windows are in the submenu *Debug* (also without an open project, so the layout can be set up), *Atlas Structure* and *Event map* in the submenu *Designer*.
