@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Generics.GenericInferenceFailed;
-
-// Regel generic-inference-failed aus Rules.Builtin.Generics (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel generic-inference-failed: Typargumente lassen sich nicht ableiten.</summary>
+/// <remarks>
+/// Regel generic-inference-failed aus Rules.Builtin.Generics (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Generics.GenericInferenceFailed;
 
 interface
 
@@ -16,7 +18,9 @@ const
 type
   TGenericInferenceFailedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Eigene Typparameter der Routine AName im Kopf AHeader ("class function TA.Neu&lt;T&gt;: T"
     /// ergibt T, "procedure TListe&lt;T&gt;.Add(A: T)" nichts); leer ohne.</summary>

@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Fixes.Shared;
-
-// Gemeinsame Hilfen für Korrekturen, die ganze Zeilen verschieben oder umschließen, aus mehreren Regelfamilien
-// (Besitz, Datenmengen, Ausnahmen; #3986).
+﻿/// <summary>Gemeinsame Hilfen für Korrekturen, die ganze Zeilen verschieben oder umschließen.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen für Korrekturen, die ganze Zeilen verschieben oder umschließen, aus mehreren Regelfamilien
+/// (Besitz, Datenmengen, Ausnahmen; #3986).
+/// </remarks>
+unit Rules.Builtin.Fixes.Shared;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Declarations.Overloads;
-
-// Regel overload-directive-missing aus Rules.Builtin.Declarations (#987): gleichnamige Routinen
-// bzw. Methoden eines Bereichs ohne overload (wie E2254, E2267) oder mit gleichen Parametern (E2252, E2301);
-// Korrektur: overload; anhängen.
+﻿/// <summary>Regel overload-directive-missing: Überladung ohne overload oder mit gleicher Signatur.</summary>
+/// <remarks>
+/// Regel overload-directive-missing aus Rules.Builtin.Declarations (#987): gleichnamige Routinen
+/// bzw. Methoden eines Bereichs ohne overload (wie E2254, E2267) oder mit gleichen Parametern (E2252, E2301);
+/// Korrektur: overload; anhängen.
+/// </remarks>
+unit Rules.Builtin.Declarations.Overloads;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TOverloadDirectiveMissingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

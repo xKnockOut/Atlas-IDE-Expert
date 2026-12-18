@@ -1,10 +1,12 @@
-﻿unit Rules.Builtin.Flow.FieldFreeWithoutNil;
-
-// Regel field-free-without-nil aus Rules.Builtin.Flow (#269): Ein Feld wird mit X.Free freigegeben,
-// und ein Weg erreicht das Ende der Methode, ohne das Feld neu zu setzen. Ausgenommen sind Destruktoren, Methoden
-// aus ignoreMethods, DUnitX-Methoden mit [TearDown], TearDown aus DUnit, OnDestroy-Behandlungen
-// (FormDestroy(Sender: TObject)) und Methoden, die nur aus solchen aufgerufen werden.
-// Korrektur: FreeAndNil(X).
+﻿/// <summary>Regel field-free-without-nil: Feld freigegeben, der Verweis bleibt stehen.</summary>
+/// <remarks>
+/// Regel field-free-without-nil aus Rules.Builtin.Flow (#269): Ein Feld wird mit X.Free freigegeben,
+/// und ein Weg erreicht das Ende der Methode, ohne das Feld neu zu setzen. Ausgenommen sind Destruktoren, Methoden
+/// aus ignoreMethods, DUnitX-Methoden mit [TearDown], TearDown aus DUnit, OnDestroy-Behandlungen
+/// (FormDestroy(Sender: TObject)) und Methoden, die nur aus solchen aufgerufen werden.
+/// Korrektur: FreeAndNil(X).
+/// </remarks>
+unit Rules.Builtin.Flow.FieldFreeWithoutNil;
 
 interface
 
@@ -14,7 +16,9 @@ uses
 type
   TFieldFreeWithoutNilRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Vorgabe der Option ignoreMethods.</summary>
     class function DefaultIgnoreMethods: TArray<string>; static;

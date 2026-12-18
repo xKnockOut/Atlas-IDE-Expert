@@ -1,6 +1,9 @@
-﻿unit Rules.Builtin.Directives.Invalid;
-
-// Regel compiler-directive-invalid aus Rules.Builtin.Directives (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel compiler-directive-invalid: ungültige Compileranweisung oder fehlende Datei aus {$I} bzw.
+/// {$R}.</summary>
+/// <remarks>
+/// Regel compiler-directive-invalid aus Rules.Builtin.Directives (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Directives.Invalid;
 
 interface
 
@@ -15,7 +18,9 @@ const
 type
   TCompilerDirectiveInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

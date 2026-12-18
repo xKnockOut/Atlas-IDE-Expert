@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Directives.Typo;
-
-// Regel directive-typo aus Rules.Builtin.Directives (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel directive-typo: unbekannte Direktive, vermutlich ein Tippfehler.</summary>
+/// <remarks>
+/// Regel directive-typo aus Rules.Builtin.Directives (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Directives.Typo;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TDirectiveTypoRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

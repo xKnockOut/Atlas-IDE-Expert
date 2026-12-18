@@ -1,14 +1,16 @@
-﻿unit Rules.Builtin.InactiveBranches;
-
-// Syntaxfehler in inaktiven Zweigen (inactive-branch-syntax, #564): Code in Zweigen, die für die aktive
-// Konfiguration nicht gelten ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der
-// Compiler nie; Fehler darin fallen erst in der anderen Konfiguration auf. Die Regel liest die Datei unter Symbolen,
-// die solche Zweige einschalten (Atlas.Common.Pascal.InactiveSyntax), und meldet den ersten Syntaxfehler je Zweig
-// als Warnung mit dem Hinweis „nur aktiv in: Release“ bzw. „nur aktiv mit Symbol X“. Über Zweige verteilte
-// begin/end-Paare werden mit dem jeweils geltenden Gegenstück gelesen; was sich nicht auflösen lässt, bleibt still.
-//
-// Option ignoreSymbols (Vorgabe NEVER, FPC): Zweige, deren Bedingung eines dieser Symbole nennt, werden nicht
-// geprüft. Zweige ohne Symbol ({$IF False}, {$IF CompilerVersion >= 30}) kann die Regel nicht einschalten.
+﻿/// <summary>Regel inactive-branch-syntax: Syntaxfehler in einem inaktiven Zweig der bedingten Übersetzung.</summary>
+/// <remarks>
+/// Syntaxfehler in inaktiven Zweigen (inactive-branch-syntax, #564): Code in Zweigen, die für die aktive
+/// Konfiguration nicht gelten ({$IFDEF RELEASE} beim Arbeiten in Debug, {$IFDEF WIN32} unter Win64), sieht der
+/// Compiler nie; Fehler darin fallen erst in der anderen Konfiguration auf. Die Regel liest die Datei unter Symbolen,
+/// die solche Zweige einschalten (Atlas.Common.Pascal.InactiveSyntax), und meldet den ersten Syntaxfehler je Zweig
+/// als Warnung mit dem Hinweis „nur aktiv in: Release“ bzw. „nur aktiv mit Symbol X“. Über Zweige verteilte
+/// begin/end-Paare werden mit dem jeweils geltenden Gegenstück gelesen; was sich nicht auflösen lässt, bleibt still.
+///
+/// Option ignoreSymbols (Vorgabe NEVER, FPC): Zweige, deren Bedingung eines dieser Symbole nennt, werden nicht
+/// geprüft. Zweige ohne Symbol ({$IF False}, {$IF CompilerVersion >= 30}) kann die Regel nicht einschalten.
+/// </remarks>
+unit Rules.Builtin.InactiveBranches;
 
 interface
 
@@ -22,7 +24,9 @@ const
 type
   TInactiveBranchSyntaxRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

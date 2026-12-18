@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Inheritance.InheritedCalls;
-
-// Regeln override-only-inherited (#1143) und inherited-without-ancestor (#1144) aus
-// Rules.Builtin.Inheritance: override, dessen Rumpf nur inherited mit unveränderten Parametern
-// aufruft, und bloßes inherited; in einer neuen Methode, die kein Vorfahr kennt.
+﻿/// <summary>Regeln override-only-inherited und inherited-without-ancestor.</summary>
+/// <remarks>
+/// Regeln override-only-inherited (#1143) und inherited-without-ancestor (#1144) aus
+/// Rules.Builtin.Inheritance: override, dessen Rumpf nur inherited mit unveränderten Parametern
+/// aufruft, und bloßes inherited; in einer neuen Methode, die kein Vorfahr kennt.
+/// </remarks>
+unit Rules.Builtin.Inheritance.InheritedCalls;
 
 interface
 
@@ -12,13 +14,17 @@ uses
 type
   TOverrideOnlyInheritedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInheritedWithoutAncestorRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

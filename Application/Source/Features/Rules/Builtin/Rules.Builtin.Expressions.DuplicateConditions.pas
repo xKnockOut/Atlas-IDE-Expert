@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Expressions.DuplicateConditions;
-
-// duplicate-condition (#928): dieselbe Bedingung zweimal in einer if-else-if-Kette, gleiche then- und else-Zweige,
-// A and A bzw. A or A, X = X. Verglichen wird der Quelltext ohne Leerraum, Kommentare und Groß-/Kleinschreibung.
-// Angemeldet wird die Regel mit den übrigen Ausdrucksregeln (Rules.Builtin.Expressions).
+﻿/// <summary>Regel duplicate-condition: doppelte Bedingung oder gleiche Zweige.</summary>
+/// <remarks>
+/// duplicate-condition (#928): dieselbe Bedingung zweimal in einer if-else-if-Kette, gleiche then- und else-Zweige,
+/// A and A bzw. A or A, X = X. Verglichen wird der Quelltext ohne Leerraum, Kommentare und Groß-/Kleinschreibung.
+/// Angemeldet wird die Regel mit den übrigen Ausdrucksregeln (Rules.Builtin.Expressions).
+/// </remarks>
+unit Rules.Builtin.Expressions.DuplicateConditions;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TDuplicateConditionRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.DebugDisplay;
-
-// Regel debug-display-placeholder (#854): Wertdarstellungen beim Debuggen
-// (// atlas-debug: '…', [AtlasDebugDisplay('…')], // atlas-debug-children: …)
-// nennen nur Mitglieder, die der Typ hat. Gemeldet werden
-// - eine ungültige Vorlage (offene oder leere Klammer) an der Fehlerstelle,
-// - ein Platzhalter, dessen erster Name kein Feld, keine Eigenschaft und
-//   keine Methode des Typs oder eines Vorfahren ist,
-// - ein Name in children, den der Typ nicht hat.
-// Vorfahren kommen aus der eigenen Unit oder dem Index. Ist ein Vorfahr
-// unbekannt (kein Index, Unit nicht indiziert), schweigt die Regel für den
-// Typ; für TObject gelten seine bekannten Methoden.
+﻿/// <summary>Regel debug-display-placeholder: Wertdarstellung beim Debuggen nennt ein unbekanntes Mitglied.</summary>
+/// <remarks>
+/// Regel debug-display-placeholder (#854): Wertdarstellungen beim Debuggen
+/// (// atlas-debug: '…', [AtlasDebugDisplay('…')], // atlas-debug-children: …)
+/// nennen nur Mitglieder, die der Typ hat. Gemeldet werden
+/// - eine ungültige Vorlage (offene oder leere Klammer) an der Fehlerstelle,
+/// - ein Platzhalter, dessen erster Name kein Feld, keine Eigenschaft und
+///   keine Methode des Typs oder eines Vorfahren ist,
+/// - ein Name in children, den der Typ nicht hat.
+/// Vorfahren kommen aus der eigenen Unit oder dem Index. Ist ein Vorfahr
+/// unbekannt (kein Index, Unit nicht indiziert), schweigt die Regel für den
+/// Typ; für TObject gelten seine bekannten Methoden.
+/// </remarks>
+unit Rules.Builtin.DebugDisplay;
 
 interface
 
@@ -23,10 +25,13 @@ const
 type
   TDebugDisplayPlaceholderRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TDebugDisplayPlaceholderRule in ARegistry ein.</summary>
 procedure RegisterDebugDisplayRules(const ARegistry: TRuleRegistry);
 
 implementation

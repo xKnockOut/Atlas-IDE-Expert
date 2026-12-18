@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Directives.WarningsDisabled;
-
-// Regel compiler-warnings-disabled aus Rules.Builtin.Directives (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel compiler-warnings-disabled: Warnungen oder Prüfungen bis zum Ende der Unit abgeschaltet.</summary>
+/// <remarks>
+/// Regel compiler-warnings-disabled aus Rules.Builtin.Directives (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Directives.WarningsDisabled;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TCompilerWarningsDisabledRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,21 +1,23 @@
-﻿unit Rules.Builtin.FormFields;
-
-// Abgleich von Formularklasse und Formulardatei (#123):
-//   form-field-without-object   published-Feld ohne Objekt in der .dfm/.fmx
-//   form-object-without-field   Objekt der Formulardatei ohne Feld in der Klasse
-//   form-field-type-mismatch    Feld und Objekt mit verschiedener Klasse
-//   form-access-before-create   Konstruktor, AfterConstruction oder OnCreate eines automatisch erzeugten
-//                               Formulars benutzt die globale Variable eines Formulars, das laut
-//                               Application.CreateForm in der .dpr erst danach entsteht (#956). Die
-//                               Reihenfolge kommt über TRuleContext.AutoCreateForms vom Server. Still bei
-//                               Assigned/nil-Vergleich, eigener Zuweisung, CreateForm und lokalen Namen.
-//
-// Die Formulardatei neben der Unit kommt über TRuleContext.FormText; ohne sie
-// prüfen die Regeln nichts. Geerbte Objekte (inherited) gehören zu Feldern des
-// Vorfahren, Objekte in inline-Frames zur Frame-Klasse, Komponenten ohne Namen
-// und Collection-Einträge haben kein Feld; sie werden nicht gemeldet. Felder
-// außerhalb von published zählen nicht als fehlende Objekte. Kennt der
-// Symbolindex die Klasse aus der Formulardatei nicht, entfällt der Typvergleich.
+﻿/// <summary>Abgleich von Formularklasse und Formulardatei: Felder ohne Objekt und Objekte ohne Feld.</summary>
+/// <remarks>
+/// Abgleich von Formularklasse und Formulardatei (#123):
+///   form-field-without-object   published-Feld ohne Objekt in der .dfm/.fmx
+///   form-object-without-field   Objekt der Formulardatei ohne Feld in der Klasse
+///   form-field-type-mismatch    Feld und Objekt mit verschiedener Klasse
+///   form-access-before-create   Konstruktor, AfterConstruction oder OnCreate eines automatisch erzeugten
+///                               Formulars benutzt die globale Variable eines Formulars, das laut
+///                               Application.CreateForm in der .dpr erst danach entsteht (#956). Die
+///                               Reihenfolge kommt über TRuleContext.AutoCreateForms vom Server. Still bei
+///                               Assigned/nil-Vergleich, eigener Zuweisung, CreateForm und lokalen Namen.
+///
+/// Die Formulardatei neben der Unit kommt über TRuleContext.FormText; ohne sie
+/// prüfen die Regeln nichts. Geerbte Objekte (inherited) gehören zu Feldern des
+/// Vorfahren, Objekte in inline-Frames zur Frame-Klasse, Komponenten ohne Namen
+/// und Collection-Einträge haben kein Feld; sie werden nicht gemeldet. Felder
+/// außerhalb von published zählen nicht als fehlende Objekte. Kennt der
+/// Symbolindex die Klasse aus der Formulardatei nicht, entfällt der Typvergleich.
+/// </remarks>
+unit Rules.Builtin.FormFields;
 
 interface
 
@@ -27,30 +29,40 @@ uses
 type
   TFormFieldWithoutObjectRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TFormObjectWithoutFieldRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TFormFieldTypeMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TFormAccessBeforeCreateRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Name des OnCreate-Handlers des Formulars selbst aus der Formulardatei; '' ohne.</summary>
     class function CreateHandler(const AFormText: string): string; static;
   end;
 
+/// <summary>Trägt die Regeln TFormFieldWithoutObjectRule, TFormObjectWithoutFieldRule, TFormFieldTypeMismatchRule und
+/// TFormAccessBeforeCreateRule in ARegistry ein.</summary>
 procedure RegisterFormFieldRules(const ARegistry: TRuleRegistry);
 
 implementation

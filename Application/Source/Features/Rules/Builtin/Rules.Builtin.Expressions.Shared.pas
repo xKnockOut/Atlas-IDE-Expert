@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Expressions.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Expressions (#3096).
+﻿/// <summary>Gemeinsame Teile der Ausdrucksregeln.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Expressions (#3096).
+/// </remarks>
+unit Rules.Builtin.Expressions.Shared;
 
 interface
 

@@ -1,76 +1,78 @@
-﻿unit Rules.Builtin.Declarations;
-
-// Deklaration und Rumpf passen nicht zusammen (#124):
-//   declared-not-implemented   Methode im Typ ohne Rumpf (sonst erst E2065)
-//   implemented-not-declared   Rumpf TFoo.Bar ohne Deklaration im Typ
-//   signature-mismatch         Rumpf und Deklaration gleichen Namens mit
-//                              abweichendem Kopf (#996, wie E2037): Parameter
-//                              (Anzahl, Name, Typ, const/var/out), Ergebnistyp,
-//                              procedure/function, Aufrufkonvention; ebenso
-//                              eine Routine im interface-Teil und ihr Rumpf
-//                              (#1380, Cm.E2037), wenn der Name eindeutig ist,
-//                              ohne overload und external, und der Rumpf nicht
-//                              die Kurzform ohne Parameter und Ergebnis hat
-//   interface-not-implemented  Klasse nennt ein Interface, dem Methoden fehlen
-//   field-after-method         Feld nach Methode oder Property im selben
-//                              Abschnitt (#986, wie E2169); Korrektur:
-//                              Feld an den Anfang verschieben oder var davor
-//   overload-directive-missing Gleichnamige Routinen bzw. Methoden eines
-//                              Bereichs ohne overload (#987, wie E2254,
-//                              E2267) oder mit gleichen Parametern (E2252,
-//                              E2301); Korrektur: overload; anhängen
-//   duplicate-declaration      Bezeichner im selben Bereich zweimal deklariert
-//                              (#988, wie E2004): Parameter und lokale
-//                              Deklarationen, Mitglieder eines Typs, die Unit
-//                              über interface und implementation, uses
-//                              (#1000, wie E2291), bzw. Zuordnung IFoo.Bar = Baz
-//                              für ein nicht genanntes Interface (wie E2265).
-//                              Geerbte Methoden, Zuordnungen und implements
-//                              zählen; bricht die Kette der Vorfahrklassen ab,
-//                              bleibt die Regel still (TNameResolver.Queries.
-//                              MissingInterfaceMembers mit AComplete)
-//   variant-record-managed-field
-//                              Verwalteter Typ im varianten Teil eines Records
-//                              (#1071): String, dynamisches Array, Interface,
-//                              Variant oder Record mit solchen Feldern (wie
-//                              E2154), verwalteter Record mit class operator
-//                              Initialize/Finalize (wie E2418), Typparameter
-//                              ohne Einschränkung (wie E2569); ebenso hinter
-//                              file of (wie E2155, E2417). Typen über Datei und
-//                              Index (Rules.ManagedTypes), unbekannte bleiben
-//                              still. Korrekturen: Feld in den festen Teil vor
-//                              case, ShortString, record-Einschränkung
-//   type-too-large             Statisches Array oder Record ab 2 GB (#1083, wie
-//                              E2100), Instanz eines generischen Typs der Datei
-//                              ab 2 GB (wie E2543). Die Größe ist eine untere
-//                              Grenze aus den Deklarationen (Grenzen über
-//                              Semantics.OrdinalConstants, Konstanten und
-//                              Aufzählungen der Datei, Records aus dem Index);
-//                              Unbekanntes zählt 0. Gemeldet wird nur der
-//                              innerste Typ, der die Grenze überschreitet.
-//                              E2419 (1 MB) gilt nur für Delphi für .NET.
-//   default-parameter          Parameter mit Vorgabewert (#976, Standard aus);
-//                              Korrektur: je weggelassenem Standardparameter
-//                              eine Überladung, die mit dem Vorgabewert
-//                              weiterreicht
-//
-// Den Abgleich (auch über Überladungen) und die Korrekturen liefert Editing über
-// TCheckRefactorings.Completion (Host-Adapter Adapters.Checks.Refactorings):
-// Unmatched aus #42, Paare mit abweichendem Kopf über Pairs; ohne diesen
-// Eintrag schweigen die drei Regeln. Die
-// drei Regeln teilen sich eine Zuordnung je Datei über den Ableitungscache,
-// statt sie je Regel und je Methode neu zu bilden (#1477). signature-mismatch
-// meldet nur abweichende Köpfe, die beiden anderen Regeln finden fehlende
-// Namen. Abstrakte, externe und forward-Methoden, Interfaces und generische
-// Typen erzeugen keinen Treffer. Methoden innerhalb von {$IF…}-Blöcken werden
-// übergangen, weil der Syntaxbaum auch inaktive Zweige enthält. Bindet die
-// Datei Include-Dateien ein, können dort Rümpfe stehen: dann nur mittlere
-// Konfidenz (höchstens Warnung; Declarations.Includes). field-after-method
-// liegt in Declarations.FieldOrder.
-//
-// Korrekturen: "Rumpf erzeugen" (#42) bzw. "Deklaration ergänzen" im
-// private-Abschnitt; bei signature-mismatch "Implementierung an die
-// Deklaration angleichen" und als zweite Aktion umgekehrt (#100).
+﻿/// <summary>Regeln, nach denen Deklaration und Rumpf zusammenpassen, und weitere Deklarationsregeln.</summary>
+/// <remarks>
+/// Deklaration und Rumpf passen nicht zusammen (#124):
+///   declared-not-implemented   Methode im Typ ohne Rumpf (sonst erst E2065)
+///   implemented-not-declared   Rumpf TFoo.Bar ohne Deklaration im Typ
+///   signature-mismatch         Rumpf und Deklaration gleichen Namens mit
+///                              abweichendem Kopf (#996, wie E2037): Parameter
+///                              (Anzahl, Name, Typ, const/var/out), Ergebnistyp,
+///                              procedure/function, Aufrufkonvention; ebenso
+///                              eine Routine im interface-Teil und ihr Rumpf
+///                              (#1380, Cm.E2037), wenn der Name eindeutig ist,
+///                              ohne overload und external, und der Rumpf nicht
+///                              die Kurzform ohne Parameter und Ergebnis hat
+///   interface-not-implemented  Klasse nennt ein Interface, dem Methoden fehlen
+///   field-after-method         Feld nach Methode oder Property im selben
+///                              Abschnitt (#986, wie E2169); Korrektur:
+///                              Feld an den Anfang verschieben oder var davor
+///   overload-directive-missing Gleichnamige Routinen bzw. Methoden eines
+///                              Bereichs ohne overload (#987, wie E2254,
+///                              E2267) oder mit gleichen Parametern (E2252,
+///                              E2301); Korrektur: overload; anhängen
+///   duplicate-declaration      Bezeichner im selben Bereich zweimal deklariert
+///                              (#988, wie E2004): Parameter und lokale
+///                              Deklarationen, Mitglieder eines Typs, die Unit
+///                              über interface und implementation, uses
+///                              (#1000, wie E2291), bzw. Zuordnung IFoo.Bar = Baz
+///                              für ein nicht genanntes Interface (wie E2265).
+///                              Geerbte Methoden, Zuordnungen und implements
+///                              zählen; bricht die Kette der Vorfahrklassen ab,
+///                              bleibt die Regel still (TNameResolver.Queries.
+///                              MissingInterfaceMembers mit AComplete)
+///   variant-record-managed-field
+///                              Verwalteter Typ im varianten Teil eines Records
+///                              (#1071): String, dynamisches Array, Interface,
+///                              Variant oder Record mit solchen Feldern (wie
+///                              E2154), verwalteter Record mit class operator
+///                              Initialize/Finalize (wie E2418), Typparameter
+///                              ohne Einschränkung (wie E2569); ebenso hinter
+///                              file of (wie E2155, E2417). Typen über Datei und
+///                              Index (Rules.ManagedTypes), unbekannte bleiben
+///                              still. Korrekturen: Feld in den festen Teil vor
+///                              case, ShortString, record-Einschränkung
+///   type-too-large             Statisches Array oder Record ab 2 GB (#1083, wie
+///                              E2100), Instanz eines generischen Typs der Datei
+///                              ab 2 GB (wie E2543). Die Größe ist eine untere
+///                              Grenze aus den Deklarationen (Grenzen über
+///                              Semantics.OrdinalConstants, Konstanten und
+///                              Aufzählungen der Datei, Records aus dem Index);
+///                              Unbekanntes zählt 0. Gemeldet wird nur der
+///                              innerste Typ, der die Grenze überschreitet.
+///                              E2419 (1 MB) gilt nur für Delphi für .NET.
+///   default-parameter          Parameter mit Vorgabewert (#976, Standard aus);
+///                              Korrektur: je weggelassenem Standardparameter
+///                              eine Überladung, die mit dem Vorgabewert
+///                              weiterreicht
+///
+/// Den Abgleich (auch über Überladungen) und die Korrekturen liefert Editing über
+/// TCheckRefactorings.Completion (Host-Adapter Adapters.Checks.Refactorings):
+/// Unmatched aus #42, Paare mit abweichendem Kopf über Pairs; ohne diesen
+/// Eintrag schweigen die drei Regeln. Die
+/// drei Regeln teilen sich eine Zuordnung je Datei über den Ableitungscache,
+/// statt sie je Regel und je Methode neu zu bilden (#1477). signature-mismatch
+/// meldet nur abweichende Köpfe, die beiden anderen Regeln finden fehlende
+/// Namen. Abstrakte, externe und forward-Methoden, Interfaces und generische
+/// Typen erzeugen keinen Treffer. Methoden innerhalb von {$IF…}-Blöcken werden
+/// übergangen, weil der Syntaxbaum auch inaktive Zweige enthält. Bindet die
+/// Datei Include-Dateien ein, können dort Rümpfe stehen: dann nur mittlere
+/// Konfidenz (höchstens Warnung; Declarations.Includes). field-after-method
+/// liegt in Declarations.FieldOrder.
+///
+/// Korrekturen: "Rumpf erzeugen" (#42) bzw. "Deklaration ergänzen" im
+/// private-Abschnitt; bei signature-mismatch "Implementierung an die
+/// Deklaration angleichen" und als zweite Aktion umgekehrt (#100).
+/// </remarks>
+unit Rules.Builtin.Declarations;
 
 interface
 
@@ -95,19 +97,25 @@ type
 
   TDeclaredNotImplementedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TImplementedNotDeclaredRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInterfaceNotImplementedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Interfaces, die eine Property der Klasse mit implements übernimmt (Token im Bereich ARange).</summary>
     class function Delegated(const ATokens: TArray<TPascalToken>; const ARange: TTextRange): TArray<string>; static;
@@ -115,7 +123,9 @@ type
 
   TSignatureMismatchRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Abweichungen des Rumpfs ABody von der Deklaration ADeclaration, z. B. "Betrag ohne const",
     /// "Datum TDateTime statt TDate"; leer, wenn die Köpfe gleich sind. Typen vergleicht AMatch (#1324). Nur
@@ -148,6 +158,7 @@ const
   cDuplicateDeclarationRuleId = Rules.Builtin.Declarations.Duplicates.cDuplicateDeclarationRuleId;
   cOverloadDirectiveMissingRuleId = Rules.Builtin.Declarations.Overloads.cOverloadDirectiveMissingRuleId;
 
+/// <summary>Trägt die 10 Regeln dieses Bereichs in ARegistry ein.</summary>
 procedure RegisterDeclarationRules(const ARegistry: TRuleRegistry);
 
 implementation

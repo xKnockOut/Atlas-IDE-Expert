@@ -1,29 +1,31 @@
-﻿unit Rules.Builtin.DfmProperties;
-
-// Eigenschaftsregeln für Formulardateien (#309), Regel dfm-property: Vorgaben
-// für Komponenten-Properties aus "dfmPropertyRules" in atlas.json, z. B. alle
-// TLabel mit Transparent = True oder kein Formular mit Position = poDesigned.
-//
-// Wie die übrigen DFM-Regeln liest die Regel TRuleContext.FormText (#123) über
-// das Formularmodell (#267) und meldet in der Unit: am Feld der Komponente bzw.
-// an der Formularklasse. Ist eine Property nicht gespeichert, gilt ihr default
-// aus der Deklaration in der Klasse bzw. ihren Vorfahren (ohne default: False,
-// 0, [] oder ''). Objekte aus dem Vorfahrenformular (inherited) werden nur
-// gemeldet, wenn dieses Formular den Wert selbst setzt; sonst gehört der
-// Verstoß zum Vorfahren. Verschachtelte Pfade (Font.Name) folgen dem Typ der
-// Zwischen-Property (TFont); hat eine Property im Pfad "stored" mit einer
-// Funktion oder False, ist der nicht gespeicherte Wert unbekannt und die Regel
-// schweigt.
-//
-// Schnellkorrektur (#309): Mit bekannter Formulardatei (TRuleContext.FormFile)
-// ändert sie die Formulardatei: Sollwert setzen (vorhandenen Wert ersetzen oder
-// eine Zeile nach den Properties des Objekts einfügen), Set-Element ergänzen
-// bzw. entfernen, leeren. Für <> und notEmpty gibt es keinen eindeutigen
-// Sollwert, also keine Korrektur. fix: auto macht sie sicher (source.fixAll),
-// none unterdrückt sie. Binäre Formulare werden nicht korrigiert.
-//
-// ConfigurationIssues meldet Regeln mit unbekannter Klasse oder Property für
-// atlas.json (Abnahme #309), sobald der Index die Klasse kennen müsste.
+﻿/// <summary>Regel dfm-property: Vorgaben für Komponenten-Properties in Formulardateien aus atlas.json.</summary>
+/// <remarks>
+/// Eigenschaftsregeln für Formulardateien (#309), Regel dfm-property: Vorgaben
+/// für Komponenten-Properties aus "dfmPropertyRules" in atlas.json, z. B. alle
+/// TLabel mit Transparent = True oder kein Formular mit Position = poDesigned.
+///
+/// Wie die übrigen DFM-Regeln liest die Regel TRuleContext.FormText (#123) über
+/// das Formularmodell (#267) und meldet in der Unit: am Feld der Komponente bzw.
+/// an der Formularklasse. Ist eine Property nicht gespeichert, gilt ihr default
+/// aus der Deklaration in der Klasse bzw. ihren Vorfahren (ohne default: False,
+/// 0, [] oder ''). Objekte aus dem Vorfahrenformular (inherited) werden nur
+/// gemeldet, wenn dieses Formular den Wert selbst setzt; sonst gehört der
+/// Verstoß zum Vorfahren. Verschachtelte Pfade (Font.Name) folgen dem Typ der
+/// Zwischen-Property (TFont); hat eine Property im Pfad "stored" mit einer
+/// Funktion oder False, ist der nicht gespeicherte Wert unbekannt und die Regel
+/// schweigt.
+///
+/// Schnellkorrektur (#309): Mit bekannter Formulardatei (TRuleContext.FormFile)
+/// ändert sie die Formulardatei: Sollwert setzen (vorhandenen Wert ersetzen oder
+/// eine Zeile nach den Properties des Objekts einfügen), Set-Element ergänzen
+/// bzw. entfernen, leeren. Für &lt;> und notEmpty gibt es keinen eindeutigen
+/// Sollwert, also keine Korrektur. fix: auto macht sie sicher (source.fixAll),
+/// none unterdrückt sie. Binäre Formulare werden nicht korrigiert.
+///
+/// ConfigurationIssues meldet Regeln mit unbekannter Klasse oder Property für
+/// atlas.json (Abnahme #309), sobald der Index die Klasse kennen müsste.
+/// </remarks>
+unit Rules.Builtin.DfmProperties;
 
 interface
 
@@ -37,7 +39,9 @@ uses
 type
   TDfmPropertyCheckRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Erfüllt der Ist-Wert AActual die Bedingung ACondition mit dem Sollwert AExpected?</summary>
     class function Satisfies(ACondition: TDfmCondition; const AActual, AExpected: string): Boolean; static;
@@ -52,6 +56,7 @@ type
     class function DfmString(const AValue: string): string; static;
   end;
 
+/// <summary>Trägt die Regel TDfmPropertyCheckRule in ARegistry ein.</summary>
 procedure RegisterDfmPropertyRules(const ARegistry: TRuleRegistry);
 
 implementation

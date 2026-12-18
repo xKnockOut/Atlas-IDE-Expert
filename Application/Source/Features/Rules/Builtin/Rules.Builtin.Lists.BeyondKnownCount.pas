@@ -1,13 +1,17 @@
-﻿unit Rules.Builtin.Lists.BeyondKnownCount;
-
-// Regel index-beyond-known-count (#3385, Gruppe Fehler finden, Fehler): Eine Liste oder ein Array wird im selben Block
-// erzeugt und gezielt befüllt, danach greift ein konstanter Index hinter das Ende (oder irgendein Index, First oder Last
-// auf die sicher leere Liste). Zur Laufzeit folgt EStringListError bzw. EListError, bei dynamischen Arrays mit {$R+}
-// ERangeError, ohne Bereichsprüfung ein Zugriff auf fremden Speicher.
-//   Die Zählung läuft nur über ein gerades Stück Code (Rules.Builtin.Lists.Shared): Start TStringList.Create,
-//   TList<T>.Create und verwandte ohne Elemente (0), SetLength(A, N) mit Konstante, A := [..], TArray<T>.Create(..);
-//   Add, Append und AddObject zählen +1. Jeder andere Gebrauch beendet die Zählung. Keine Korrektur: Es ist unklar, ob
-//   der Index oder ein Add fehlt.
+﻿/// <summary>Regel index-beyond-known-count: Index hinter der bekannten Anzahl einer Liste.</summary>
+/// <remarks>
+/// Regel index-beyond-known-count (#3385, Gruppe Fehler finden, Fehler): Eine Liste oder ein Array wird im selben Block
+/// erzeugt und gezielt befüllt, danach greift ein konstanter Index hinter das Ende (oder irgendein Index, First oder
+/// Last
+/// auf die sicher leere Liste). Zur Laufzeit folgt EStringListError bzw. EListError, bei dynamischen Arrays mit {$R+}
+/// ERangeError, ohne Bereichsprüfung ein Zugriff auf fremden Speicher.
+///   Die Zählung läuft nur über ein gerades Stück Code (Rules.Builtin.Lists.Shared): Start TStringList.Create,
+///   TList&lt;T>.Create und verwandte ohne Elemente (0), SetLength(A, N) mit Konstante, A := [..],
+///   TArray&lt;T>.Create(..);
+///   Add, Append und AddObject zählen +1. Jeder andere Gebrauch beendet die Zählung. Keine Korrektur: Es ist unklar, ob
+///   der Index oder ein Add fehlt.
+/// </remarks>
+unit Rules.Builtin.Lists.BeyondKnownCount;
 
 interface
 
@@ -21,7 +25,9 @@ const
 type
   TIndexBeyondKnownCountRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

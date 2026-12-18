@@ -1,35 +1,38 @@
-﻿unit Rules.Builtin.Flow.FieldOverwrittenWithoutFree;
-
-// Regel field-overwritten-without-free (#3838): Eine Methode (nicht Konstruktor, nicht Destruktor) erzeugt ein
-// Objektfeld neu (FFeld := TKlasse.Create), ohne dass davor das alte Objekt freigegeben oder das Feld geprüft
-// wird. Jeder weitere Aufruf der Methode leckt das vorige Objekt, auch wenn der Destruktor das Feld freigibt
-// (dann bleibt field-not-freed stumm). Still bleibt die Regel, wenn davor in der Methode
-//   - FFeld.Free, FreeAndNil(FFeld) oder Destroy steht,
-//   - ein Feld der Klasse auf nil geprüft wird (Assigned, = nil, <> nil; auch im Kopf eines umschließenden if;
-//     auch ein anderes, auch ein Interface-Feld: Lazy-Aufbau mit if FTypes = nil),
-//   - FFeld schon zugewiesen wurde (auch nil) oder weitergegeben wird (rechte Seite, Argument),
-//   - eine Methode der Klasse aufgerufen wird, die FFeld freigibt oder auf nil setzt (Cancel,
-//     ReleaseThreads; eine Aufrufebene tief verfolgt),
-// wenn direkt nach der Zuweisung ein try … finally FFeld freigibt, bei Komponenten mit Owner, Feldern vom Typ
-// Interface oder Record, lokalen Variablen sowie in Methoden, die nur einmal laufen: Init, Initialize,
-// AfterConstruction, Loaded, SetUp (DUnit), Methoden von DUnitX-Testklassen (Attribute [Setup], [TearDown],
-// [Test]), OnCreate-Behandlungen (FormCreate(Sender: TObject)) und Methoden, deren Aufrufe in der Klasse, einer
-// Vorfahr- oder Unterklasse derselben Unit alle aus Konstruktoren kommen oder davor abgesichert sind: Freigabe,
-// freigebende Methode (ReleaseThreads vor StartLoad) oder nil-Prüfung von FFeld; ein Feld, das der Aufrufer oder
-// die Methode selbst setzt, nur als Wächter des Aufrufs (if FRefs = nil then Aufbauen; if FHost <> nil then Exit;
-// FHost := …), nicht als Lazy-Aufbau davor (if FCache = nil then FCache := …; Rebuild, #3868).
-// Records und Komponenten aus anderen Units erkennt die Regel nur über den Index. Korrektur: FreeAndNil(FFeld)
-// vor die Zuweisung, wenn sie als eigene Anweisung in einem begin-Block steht.
-// Grenze des try … finally direkt nach der Zuweisung: Die Regel nimmt an, dass FFeld beim Eintritt leer ist (wie
-// nach dem finally des vorigen Aufrufs). Hielt FFeld davor schon ein Objekt (aus einer anderen Methode), leckt
-// dieses trotzdem; das erkennt die Regel dort nicht. Ebenso zählt nur ein try, das unmittelbar auf die Zuweisung
-// folgt; eine Freigabe in einem späteren oder umschließenden finally zählt nicht.
-// Objekt pro Lauf (#3873): still, wenn die Zuweisung im try-Teil eines try … finally steht, dessen finally FFeld
-// freigibt, oder wenn nach ihr auf oberster Ebene der Methode eine Methode der Klasse gerufen wird, die FFeld
-// freigibt (Execute … Finish); nicht in Schleifen und nicht bei mehrfacher Zuweisung. Start/Stop (#3873): still,
-// wenn Start der einzige Erzeuger ist (einmal), Stop FFeld freigibt und Start in der Unit nicht genannt wird; dass Start nie zweimal ohne Stop läuft, nimmt die Regel
-// an. Grenze: Aufrufer in einer Basisklasse einer anderen Unit (Schablonenmethode Build in Atlas.IDE.Base ruft
-// BuildRows hinter einem Wächter) sieht die Regel nicht, denn der Index hat keine Methodenrümpfe; der Befund bleibt.
+﻿/// <summary>Regel field-overwritten-without-free: Feld neu erzeugt, ohne das bisherige Objekt freizugeben.</summary>
+/// <remarks>
+/// Regel field-overwritten-without-free (#3838): Eine Methode (nicht Konstruktor, nicht Destruktor) erzeugt ein
+/// Objektfeld neu (FFeld := TKlasse.Create), ohne dass davor das alte Objekt freigegeben oder das Feld geprüft
+/// wird. Jeder weitere Aufruf der Methode leckt das vorige Objekt, auch wenn der Destruktor das Feld freigibt
+/// (dann bleibt field-not-freed stumm). Still bleibt die Regel, wenn davor in der Methode
+///   - FFeld.Free, FreeAndNil(FFeld) oder Destroy steht,
+///   - ein Feld der Klasse auf nil geprüft wird (Assigned, = nil, &lt;> nil; auch im Kopf eines umschließenden if;
+///     auch ein anderes, auch ein Interface-Feld: Lazy-Aufbau mit if FTypes = nil),
+///   - FFeld schon zugewiesen wurde (auch nil) oder weitergegeben wird (rechte Seite, Argument),
+///   - eine Methode der Klasse aufgerufen wird, die FFeld freigibt oder auf nil setzt (Cancel,
+///     ReleaseThreads; eine Aufrufebene tief verfolgt),
+/// wenn direkt nach der Zuweisung ein try … finally FFeld freigibt, bei Komponenten mit Owner, Feldern vom Typ
+/// Interface oder Record, lokalen Variablen sowie in Methoden, die nur einmal laufen: Init, Initialize,
+/// AfterConstruction, Loaded, SetUp (DUnit), Methoden von DUnitX-Testklassen (Attribute [Setup], [TearDown],
+/// [Test]), OnCreate-Behandlungen (FormCreate(Sender: TObject)) und Methoden, deren Aufrufe in der Klasse, einer
+/// Vorfahr- oder Unterklasse derselben Unit alle aus Konstruktoren kommen oder davor abgesichert sind: Freigabe,
+/// freigebende Methode (ReleaseThreads vor StartLoad) oder nil-Prüfung von FFeld; ein Feld, das der Aufrufer oder
+/// die Methode selbst setzt, nur als Wächter des Aufrufs (if FRefs = nil then Aufbauen; if FHost &lt;> nil then Exit;
+/// FHost := …), nicht als Lazy-Aufbau davor (if FCache = nil then FCache := …; Rebuild, #3868).
+/// Records und Komponenten aus anderen Units erkennt die Regel nur über den Index. Korrektur: FreeAndNil(FFeld)
+/// vor die Zuweisung, wenn sie als eigene Anweisung in einem begin-Block steht.
+/// Grenze des try … finally direkt nach der Zuweisung: Die Regel nimmt an, dass FFeld beim Eintritt leer ist (wie
+/// nach dem finally des vorigen Aufrufs). Hielt FFeld davor schon ein Objekt (aus einer anderen Methode), leckt
+/// dieses trotzdem; das erkennt die Regel dort nicht. Ebenso zählt nur ein try, das unmittelbar auf die Zuweisung
+/// folgt; eine Freigabe in einem späteren oder umschließenden finally zählt nicht.
+/// Objekt pro Lauf (#3873): still, wenn die Zuweisung im try-Teil eines try … finally steht, dessen finally FFeld
+/// freigibt, oder wenn nach ihr auf oberster Ebene der Methode eine Methode der Klasse gerufen wird, die FFeld
+/// freigibt (Execute … Finish); nicht in Schleifen und nicht bei mehrfacher Zuweisung. Start/Stop (#3873): still,
+/// wenn Start der einzige Erzeuger ist (einmal), Stop FFeld freigibt und Start in der Unit nicht genannt wird; dass
+/// Start nie zweimal ohne Stop läuft, nimmt die Regel
+/// an. Grenze: Aufrufer in einer Basisklasse einer anderen Unit (Schablonenmethode Build in Atlas.IDE.Base ruft
+/// BuildRows hinter einem Wächter) sieht die Regel nicht, denn der Index hat keine Methodenrümpfe; der Befund bleibt.
+/// </remarks>
+unit Rules.Builtin.Flow.FieldOverwrittenWithoutFree;
 
 interface
 
@@ -40,7 +43,9 @@ uses
 type
   TFieldOverwrittenWithoutFreeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
@@ -54,6 +59,7 @@ const
   cStartMethods: array[0..0] of string = ('Start');
   cStopMethods: array[0..0] of string = ('Stop');
 
+/// <summary>Trägt die Regel TFieldOverwrittenWithoutFreeRule in ARegistry ein.</summary>
 procedure RegisterFieldOverwrittenRules(const ARegistry: TRuleRegistry);
 
 implementation

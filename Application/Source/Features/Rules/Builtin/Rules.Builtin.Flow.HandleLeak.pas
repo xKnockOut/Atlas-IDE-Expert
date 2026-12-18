@@ -1,11 +1,13 @@
-﻿unit Rules.Builtin.Flow.HandleLeak;
-
-// Regel handle-leak aus Rules.Builtin.Flow (#269): Ein Windows-Handle aus der Tabelle der Paare
-// (CreateFile/CloseHandle, GetDC/ReleaseDC …) wird in einer lokalen Variablen geöffnet, und ein Weg erreicht das
-// normale Ende der Routine, ohne es zu schließen oder weiterzugeben. Bei if über die Prüfung des Handles (auch über
-// einen Merker, Result := H <> 0; if Result then …, auch Result := CreatePipe(R, W, nil, 0); if Result then …)
-// folgt der Weg nur dem Zweig, in dem das Öffnen gelang.
-// Korrektur: try … finally Schließen end um die folgenden Anweisungen.
+﻿/// <summary>Regel handle-leak: Windows-Handle wird nicht geschlossen.</summary>
+/// <remarks>
+/// Regel handle-leak aus Rules.Builtin.Flow (#269): Ein Windows-Handle aus der Tabelle der Paare
+/// (CreateFile/CloseHandle, GetDC/ReleaseDC …) wird in einer lokalen Variablen geöffnet, und ein Weg erreicht das
+/// normale Ende der Routine, ohne es zu schließen oder weiterzugeben. Bei if über die Prüfung des Handles (auch über
+/// einen Merker, Result := H &lt;> 0; if Result then …, auch Result := CreatePipe(R, W, nil, 0); if Result then …)
+/// folgt der Weg nur dem Zweig, in dem das Öffnen gelang.
+/// Korrektur: try … finally Schließen end um die folgenden Anweisungen.
+/// </remarks>
+unit Rules.Builtin.Flow.HandleLeak;
 
 interface
 
@@ -15,7 +17,9 @@ uses
 type
   THandleLeakRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Paare "Öffnen|Ort|Schließen" aus der Tabelle und der Option pairs ("Öffnen&gt;Schließen" oder
     /// {"open", "close"}).</summary>

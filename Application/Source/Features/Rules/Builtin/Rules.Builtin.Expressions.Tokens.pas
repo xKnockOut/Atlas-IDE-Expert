@@ -1,7 +1,10 @@
-﻿unit Rules.Builtin.Expressions.Tokens;
-
-// Hilfen der Ausdrucksregeln (Rules.Builtin.Expressions) über der Tokenliste: Operandenende, einfacher
-// Bezeichner, Lage im Routinenrumpf, Länge eines Literals und die Form "not X op Y" für operator-precedence.
+﻿/// <summary>Hilfen der Ausdrucksregeln über der Tokenliste: Operandenende, Bezeichner, Literallänge und
+/// not-Formen.</summary>
+/// <remarks>
+/// Hilfen der Ausdrucksregeln (Rules.Builtin.Expressions) über der Tokenliste: Operandenende, einfacher
+/// Bezeichner, Lage im Routinenrumpf, Länge eines Literals und die Form "not X op Y" für operator-precedence.
+/// </remarks>
+unit Rules.Builtin.Expressions.Tokens;
 
 interface
 

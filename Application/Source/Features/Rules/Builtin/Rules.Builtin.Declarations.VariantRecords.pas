@@ -1,7 +1,10 @@
-﻿unit Rules.Builtin.Declarations.VariantRecords;
-
-// Regel variant-record-managed-field aus Rules.Builtin.Declarations (#1071): verwalteter Typ im
-// varianten Teil eines Records (wie E2154, E2418, E2569) und hinter file of (wie E2155, E2417).
+﻿/// <summary>Regel variant-record-managed-field: verwalteter Typ im varianten Teil eines Records oder hinter file
+/// of.</summary>
+/// <remarks>
+/// Regel variant-record-managed-field aus Rules.Builtin.Declarations (#1071): verwalteter Typ im
+/// varianten Teil eines Records (wie E2154, E2418, E2569) und hinter file of (wie E2155, E2417).
+/// </remarks>
+unit Rules.Builtin.Declarations.VariantRecords;
 
 interface
 
@@ -11,7 +14,9 @@ uses
 type
   TVariantRecordManagedFieldRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

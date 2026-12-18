@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Database.SqlSelectStar;
-
-// Regel sql-select-star aus Rules.Builtin.Database (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel sql-select-star: SELECT * im Code.</summary>
+/// <remarks>
+/// Regel sql-select-star aus Rules.Builtin.Database (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Database.SqlSelectStar;
 
 interface
 
@@ -17,7 +19,9 @@ type
   TSqlStar = Rules.Builtin.Database.Statements.TSqlStar;
   TSqlSelectStarRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Sterne in Spaltenlisten von ASql, auch in Unterabfragen, außer in EXISTS (…). #1 steht für
     /// einen unbekannten Teil. AStrictCase: SELECT nur in Großbuchstaben.</summary>

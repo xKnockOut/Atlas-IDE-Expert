@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Inheritance.Ancestry;
-
-// Gemeinsame Hilfen der Vererbungsregeln (Rules.Builtin.Inheritance und ihre Teilunits): Methoden
-// der Datei, Korrekturen für Direktiven und Anweisungen. Die Vorfahren selbst löst TAncestry
-// (Atlas.Common.Semantics.Ancestry) auf.
+﻿/// <summary>Gemeinsame Hilfen der Vererbungsregeln: Methoden der Datei und Korrekturen für Direktiven.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen der Vererbungsregeln (Rules.Builtin.Inheritance und ihre Teilunits): Methoden
+/// der Datei, Korrekturen für Direktiven und Anweisungen. Die Vorfahren selbst löst TAncestry
+/// (Atlas.Common.Semantics.Ancestry) auf.
+/// </remarks>
+unit Rules.Builtin.Inheritance.Ancestry;
 
 interface
 

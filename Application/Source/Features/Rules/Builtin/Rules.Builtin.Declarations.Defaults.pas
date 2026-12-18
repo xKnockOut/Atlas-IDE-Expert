@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Declarations.Defaults;
-
-// Regel default-parameter aus Rules.Builtin.Declarations (#976, Standard aus): Parameter mit
-// Vorgabewert; Korrektur: je weggelassenem Standardparameter eine Überladung, die mit dem Vorgabewert
-// weiterreicht.
+﻿/// <summary>Regel default-parameter: Standardparameter statt Überladung.</summary>
+/// <remarks>
+/// Regel default-parameter aus Rules.Builtin.Declarations (#976, Standard aus): Parameter mit
+/// Vorgabewert; Korrektur: je weggelassenem Standardparameter eine Überladung, die mit dem Vorgabewert
+/// weiterreicht.
+/// </remarks>
+unit Rules.Builtin.Declarations.Defaults;
 
 interface
 
@@ -12,7 +14,9 @@ uses
 type
   TDefaultParameterRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

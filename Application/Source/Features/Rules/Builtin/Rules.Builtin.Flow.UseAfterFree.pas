@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.Flow.UseAfterFree;
-
-// Regel use-after-free aus Rules.Builtin.Flow (#269): Nach X.Free, X.Destroy, X.DisposeOf,
-// FreeAndNil(X) oder Dispose(X) liest ein Weg des Kontrollflusses X wieder. Eine Zuweisung an X, die Übergabe als
-// Argument und @X beenden den Weg; Assigned(X) und Vergleiche mit nil trennen ihn. Bei einem Feld der Klasse
-// beendet auch der Aufruf einer eigenen Methode den Weg, ebenso inherited: Sie kann das Feld neu belegen. Ebenso
-// beenden ihn eine Zuweisung an eine Variable, die mit absolute auf X liegt (oder X auf ihr), und der Aufruf einer
-// lokalen Routine: Sie kann die Variablen der umgebenden Routine neu setzen. Im Rumpf eines with kann X ein Mitglied
-// des with-Objekts sein: dort keine Meldung (außer Self.X). Ein Feld, das eine Schleife bis zu seiner Änderung
-// freigibt (while Assigned(FErster) do FErster.Free), setzt der Destruktor neu. Führen mehrere Wege von
-// Freigaben zum selben Zugriff, trägt der Befund jede Freigabe als weitere Stelle (#2569, höchstens fünf) und
-// den kürzesten Weg von einer Freigabe zum Zugriff als Schritte (#2574).
+﻿/// <summary>Regel use-after-free: Objekt nach Free weiter benutzt.</summary>
+/// <remarks>
+/// Regel use-after-free aus Rules.Builtin.Flow (#269): Nach X.Free, X.Destroy, X.DisposeOf,
+/// FreeAndNil(X) oder Dispose(X) liest ein Weg des Kontrollflusses X wieder. Eine Zuweisung an X, die Übergabe als
+/// Argument und @X beenden den Weg; Assigned(X) und Vergleiche mit nil trennen ihn. Bei einem Feld der Klasse
+/// beendet auch der Aufruf einer eigenen Methode den Weg, ebenso inherited: Sie kann das Feld neu belegen. Ebenso
+/// beenden ihn eine Zuweisung an eine Variable, die mit absolute auf X liegt (oder X auf ihr), und der Aufruf einer
+/// lokalen Routine: Sie kann die Variablen der umgebenden Routine neu setzen. Im Rumpf eines with kann X ein Mitglied
+/// des with-Objekts sein: dort keine Meldung (außer Self.X). Ein Feld, das eine Schleife bis zu seiner Änderung
+/// freigibt (while Assigned(FErster) do FErster.Free), setzt der Destruktor neu. Führen mehrere Wege von
+/// Freigaben zum selben Zugriff, trägt der Befund jede Freigabe als weitere Stelle (#2569, höchstens fünf) und
+/// den kürzesten Weg von einer Freigabe zum Zugriff als Schritte (#2574).
+/// </remarks>
+unit Rules.Builtin.Flow.UseAfterFree;
 
 interface
 
@@ -19,7 +21,9 @@ uses
 type
   TUseAfterFreeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

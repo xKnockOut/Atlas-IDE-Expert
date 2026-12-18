@@ -1,24 +1,26 @@
-﻿unit Rules.Builtin.General;
-
-// Allgemeine Regeln, Stufe 1 aus #56 (syntaktisch, ohne Typen):
-//   empty-except              except-Block ohne Anweisung und ohne erklärenden Kommentar
-//   empty-finally             finally-Block ohne Anweisung, Kommentar und Direktive (#1065); nennt X.Free, wenn
-//                             direkt davor X := T….Create steht. Korrektur: try/finally/end entfernen, Rumpf ausrücken
-//                             (als einzige Anweisung eines if/while … mit mehreren Anweisungen: begin … end)
-//   interface-guid            Interface ohne GUID; mit Supports/as/QueryInterface hohe Konfidenz (wie E2232)
-//                             (dispinterface ohne GUID meldet dispinterface-invalid)
-//   duplicate-interface-guid  zwei Interfaces der Datei mit derselben GUID (interface und dispinterface
-//                             dürfen sie teilen)
-//   guid-syntax-invalid       GUID-Literal eines Interfaces oder einer TGUID-Konstante nicht in der Form
-//                             '{8-4-4-4-12}' (#1072, wie E2204); Korrektur: neue GUID bzw. Klammern ergänzen
-//   file-header               Dateikopf weicht von der Vorlage ab (Option "template", Standard aus)
-//   hardcoded-string          Text im Code statt resourcestring (Standard aus, niedrige Konfidenz). Still bei
-//                             Texten, die niemand übersetzt: Argumente von Protokoll- und Prüfaufrufen (…Log,
-//                             Log…, Diagnose, Trace, Debug, Assert, OutputDebugString), Vergleichs- und
-//                             Registry-Aufrufen (StartsText, Pos, ReadString …), Masken von FormatDateTime und
-//                             FormatFloat, Markup (HTML ab <, JSON ab { oder "Schlüssel":, Markdown # und ##) und
-//                             Font.Name; Option "ignoreCalls" nennt weitere Routinen (z. B. ein eigenes
-//                             Pick(Englisch, 'en', 'de')).
+﻿/// <summary>Allgemeine syntaktische Regeln ohne Typen, etwa leere except- und finally-Blöcke.</summary>
+/// <remarks>
+/// Allgemeine Regeln, Stufe 1 aus #56 (syntaktisch, ohne Typen):
+///   empty-except              except-Block ohne Anweisung und ohne erklärenden Kommentar
+///   empty-finally             finally-Block ohne Anweisung, Kommentar und Direktive (#1065); nennt X.Free, wenn
+///                             direkt davor X := T….Create steht. Korrektur: try/finally/end entfernen, Rumpf ausrücken
+///                             (als einzige Anweisung eines if/while … mit mehreren Anweisungen: begin … end)
+///   interface-guid            Interface ohne GUID; mit Supports/as/QueryInterface hohe Konfidenz (wie E2232)
+///                             (dispinterface ohne GUID meldet dispinterface-invalid)
+///   duplicate-interface-guid  zwei Interfaces der Datei mit derselben GUID (interface und dispinterface
+///                             dürfen sie teilen)
+///   guid-syntax-invalid       GUID-Literal eines Interfaces oder einer TGUID-Konstante nicht in der Form
+///                             '{8-4-4-4-12}' (#1072, wie E2204); Korrektur: neue GUID bzw. Klammern ergänzen
+///   file-header               Dateikopf weicht von der Vorlage ab (Option "template", Standard aus)
+///   hardcoded-string          Text im Code statt resourcestring (Standard aus, niedrige Konfidenz). Still bei
+///                             Texten, die niemand übersetzt: Argumente von Protokoll- und Prüfaufrufen (…Log,
+///                             Log…, Diagnose, Trace, Debug, Assert, OutputDebugString), Vergleichs- und
+///                             Registry-Aufrufen (StartsText, Pos, ReadString …), Masken von FormatDateTime und
+///                             FormatFloat, Markup (HTML ab &lt;, JSON ab { oder "Schlüssel":, Markdown # und ##) und
+///                             Font.Name; Option "ignoreCalls" nennt weitere Routinen (z. B. ein eigenes
+///                             Pick(Englisch, 'en', 'de')).
+/// </remarks>
+unit Rules.Builtin.General;
 
 interface
 
@@ -29,31 +31,41 @@ uses
 type
   TEmptyExceptRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TEmptyFinallyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInterfaceGuidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TDuplicateInterfaceGuidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TGuidSyntaxInvalidRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Was an der GUID AGuid (ohne Anführungszeichen) falsch ist, z. B. "Der letzte Block der GUID
     /// hat 11 statt 12 Zeichen"; '' bei der Form {8-4-4-4-12} aus Hexadezimalziffern.</summary>
@@ -62,7 +74,9 @@ type
 
   TFileHeaderRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Vorlage aus den Regeloptionen ({"template": "..."}); '' ohne.</summary>
     class function Template(const AOptions: string): string; static;
@@ -70,7 +84,9 @@ type
 
   THardcodedStringRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

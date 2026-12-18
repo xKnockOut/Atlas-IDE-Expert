@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.DuplicateBodies;
-
-// Regel duplicate-routine-body (Gruppe „Stil und Metriken“, nur im Profil strict oder ausdrücklich eingeschaltet):
-// Eine Routine hat denselben Rumpf wie eine Routine in einer anderen Unit der Projektgruppe. Verglichen wird die
-// normalisierte Token-Folge des Rumpfs (TDuplicateBodies: ohne Kommentare, Leerraum und Groß-/Kleinschreibung;
-// Name und Parameter zählen nicht). Kopien nur innerhalb der eigenen Unit zählen nicht, ebenso Rümpfe unter
-// minLines Zeilen (Vorgabe 6) und erzeugte Units. Eine lokale Routine, deren umschließende Routine selbst eine
-// Kopie hat, meldet die Regel nicht ein zweites Mal.
-//
-// Die Rümpfe der übrigen Units kommen aus TDuplicateBodyCatalog, einem Verzeichnis je Projektgruppe, das alle
-// Units der Gruppe teilen; Änderungen an anderen Units sieht die Regel im Editor deshalb mit kurzer Verzögerung.
-// Für den Build gibt es denselben Vergleich als --check-duplicates mit eigener Baseline.
+﻿/// <summary>Regel duplicate-routine-body: wortgleicher Rumpf in einer anderen Unit der Projektgruppe.</summary>
+/// <remarks>
+/// Regel duplicate-routine-body (Gruppe „Stil und Metriken“, nur im Profil strict oder ausdrücklich eingeschaltet):
+/// Eine Routine hat denselben Rumpf wie eine Routine in einer anderen Unit der Projektgruppe. Verglichen wird die
+/// normalisierte Token-Folge des Rumpfs (TDuplicateBodies: ohne Kommentare, Leerraum und Groß-/Kleinschreibung;
+/// Name und Parameter zählen nicht). Kopien nur innerhalb der eigenen Unit zählen nicht, ebenso Rümpfe unter
+/// minLines Zeilen (Vorgabe 6) und erzeugte Units. Eine lokale Routine, deren umschließende Routine selbst eine
+/// Kopie hat, meldet die Regel nicht ein zweites Mal.
+///
+/// Die Rümpfe der übrigen Units kommen aus TDuplicateBodyCatalog, einem Verzeichnis je Projektgruppe, das alle
+/// Units der Gruppe teilen; Änderungen an anderen Units sieht die Regel im Editor deshalb mit kurzer Verzögerung.
+/// Für den Build gibt es denselben Vergleich als --check-duplicates mit eigener Baseline.
+/// </remarks>
+unit Rules.Builtin.DuplicateBodies;
 
 interface
 
@@ -23,10 +25,13 @@ const
 type
   TDuplicateRoutineBodyRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TDuplicateRoutineBodyRule in ARegistry ein.</summary>
 procedure RegisterDuplicateBodyRules(const ARegistry: TRuleRegistry);
 
 implementation

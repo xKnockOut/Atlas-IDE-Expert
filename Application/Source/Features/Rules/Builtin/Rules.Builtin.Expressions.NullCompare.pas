@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Expressions.NullCompare;
-
-// Regel null-compare aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel null-compare: Vergleich mit Null statt VarIsNull oder IsNull.</summary>
+/// <remarks>
+/// Regel null-compare aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Expressions.NullCompare;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TNullCompareRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ist AType ein Datenbankfeld oder Parameter (TField, TStringField, TParam, TFDParam …)?</summary>
     class function IsDataType(const AType: string): Boolean; static;

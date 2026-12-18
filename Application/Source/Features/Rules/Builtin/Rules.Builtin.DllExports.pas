@@ -1,15 +1,17 @@
-﻿unit Rules.Builtin.DllExports;
-
-// Regeln für exportierte Routinen (#909, Gruppe Robustheit und Muster):
-//   dll-export-unsafe  In exports aufgeführte Routine dieser Datei (#973) ohne
-//                      Aufrufkonvention (stdcall, cdecl, safecall, winapi,
-//                      pascal) oder mit string, dynamischem Array, Objekt oder
-//                      Interface ohne GUID als Parameter bzw. Ergebnis. Strings
-//                      und dynamische Arrays bleiben still, wenn ShareMem (bzw.
-//                      SimpleShareMem) eingebunden ist und allowShareMem an ist.
-//                      Objekte erkennt die Regel nur sicher: Klassen der Datei,
-//                      des Index und häufige RTL-Klassen; Interfaces nur aus der
-//                      Datei. Korrektur: stdcall in jedem Kopf der Routine.
+﻿/// <summary>Regel dll-export-unsafe: exportierte Routine, die über DLL-Grenzen nicht sicher aufrufbar ist.</summary>
+/// <remarks>
+/// Regeln für exportierte Routinen (#909, Gruppe Robustheit und Muster):
+///   dll-export-unsafe  In exports aufgeführte Routine dieser Datei (#973) ohne
+///                      Aufrufkonvention (stdcall, cdecl, safecall, winapi,
+///                      pascal) oder mit string, dynamischem Array, Objekt oder
+///                      Interface ohne GUID als Parameter bzw. Ergebnis. Strings
+///                      und dynamische Arrays bleiben still, wenn ShareMem (bzw.
+///                      SimpleShareMem) eingebunden ist und allowShareMem an ist.
+///                      Objekte erkennt die Regel nur sicher: Klassen der Datei,
+///                      des Index und häufige RTL-Klassen; Interfaces nur aus der
+///                      Datei. Korrektur: stdcall in jedem Kopf der Routine.
+/// </remarks>
+unit Rules.Builtin.DllExports;
 
 interface
 
@@ -23,10 +25,13 @@ const
 type
   TDllExportUnsafeRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die Regel TDllExportUnsafeRule in ARegistry ein.</summary>
 procedure RegisterDllExportRules(const ARegistry: TRuleRegistry);
 
 implementation

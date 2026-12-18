@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Exceptions.GenericExceptionRaised;
-
-// Regel generic-exception-raised aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel generic-exception-raised: raise Exception.Create statt einer eigenen Ausnahmeklasse.</summary>
+/// <remarks>
+/// Regel generic-exception-raised aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Exceptions.GenericExceptionRaised;
 
 interface
 
@@ -11,7 +13,9 @@ uses
 type
   TGenericExceptionRaisedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

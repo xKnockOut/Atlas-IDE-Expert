@@ -1,11 +1,14 @@
-﻿unit Rules.Builtin.Database.SqlTracking;
-
-// Welches SQL hat eine Datenmenge an einer Stelle der Unit (#3399, fieldbyname-not-selected)? Die Unit sammelt die
-// Stellen, an denen Code das SQL einer Datenmenge setzt oder verändert (SQL.Text := …, SQL.Clear, SQL.Add(…),
-// Open('…'), CommandText := …) oder die Datenmenge aus der Hand gibt (Argument, Zuweisung, with, SQL weitergereicht),
-// und rechnet daraus das SQL an einer Zugriffsstelle aus. Es zählen nur Stellen, die sicher vor dem Zugriff laufen:
-// nicht in einem anderen Zweig, einer Schleife, einem try oder einer anonymen Methode. Was sich nicht sicher
-// auswerten lässt, ist Unknown; die Regel bleibt dann still.
+﻿/// <summary>Welches SQL eine Datenmenge an einer Stelle der Unit hat, aus den Stellen, die es setzen oder
+/// ändern.</summary>
+/// <remarks>
+/// Welches SQL hat eine Datenmenge an einer Stelle der Unit (#3399, fieldbyname-not-selected)? Die Unit sammelt die
+/// Stellen, an denen Code das SQL einer Datenmenge setzt oder verändert (SQL.Text := …, SQL.Clear, SQL.Add(…),
+/// Open('…'), CommandText := …) oder die Datenmenge aus der Hand gibt (Argument, Zuweisung, with, SQL weitergereicht),
+/// und rechnet daraus das SQL an einer Zugriffsstelle aus. Es zählen nur Stellen, die sicher vor dem Zugriff laufen:
+/// nicht in einem anderen Zweig, einer Schleife, einem try oder einer anonymen Methode. Was sich nicht sicher
+/// auswerten lässt, ist Unknown; die Regel bleibt dann still.
+/// </remarks>
+unit Rules.Builtin.Database.SqlTracking;
 
 interface
 
@@ -53,22 +56,27 @@ type
     FChainsRead: Boolean;
     FEvents: TDictionary<string, TArray<TSqlEvent>>;
     function IsChainRoot(ANode: TSyntaxNode): Boolean;
+    /// <summary>Sammelt einmal die Bezeichnerketten des Baums mit ihrem Text.</summary>
     procedure ReadChains;
     function IsAssignTarget(ANode: TSyntaxNode): Boolean;
     function CallOf(AChain: TSyntaxNode): TSyntaxNode;
+    /// <summary>Setzt den Text von AEvent auf den Wert des Ausdrucks ANode und merkt, ob er sicher feststeht.</summary>
     procedure SetText(var AEvent: TSqlEvent; ANode: TSyntaxNode);
     function AssignEvent(AChain: TSyntaxNode; var AEvent: TSqlEvent): Boolean;
     function AddEvent(AChain: TSyntaxNode; var AEvent: TSqlEvent): Boolean;
     function OpenEvent(AChain: TSyntaxNode; const ASub: string; var AEvent: TSqlEvent): Boolean;
     function WholeSqlEvent(AChain: TSyntaxNode; var AEvent: TSqlEvent): Boolean;
     function SubEvent(AChain: TSyntaxNode; const ASub: string; var AEvent: TSqlEvent): Boolean;
+    /// <summary>Ereignis der Kette AChain für die Datenmenge AKey; False, wenn die Kette sie nicht betrifft.</summary>
     function EventOf(const AChain: TChain; const AKey: string; out AEvent: TSqlEvent): Boolean;
     function EventsOf(const AKey: string): TArray<TSqlEvent>;
     class function BranchConditional(ACommon, AEventChild, AAccessChild: TSyntaxNode): Boolean; static;
     function IsConditional(AEvent, AAccess: TSyntaxNode): Boolean;
     function LoopCarried(const AEvent: TSqlEvent; AAccess, AScope: TSyntaxNode): Boolean;
+    /// <summary>Wendet AEvent auf den Stand AState an; bedingt oder unbekannt macht das SQL unbekannt.</summary>
     class procedure Apply(var AState: TState; const AEvent: TSqlEvent; AConditional: Boolean); static;
   public
+    /// <summary>Verfolgung über den Typbereich AScope und den Baum ATree.</summary>
     constructor Create(AScope: TTypedScope; ATree: TSyntaxTree);
     destructor Destroy; override;
     /// <summary>Schlüssel der Datenmenge ANode: Bezeichnerkette in Kleinbuchstaben ohne führendes Self; '' bei

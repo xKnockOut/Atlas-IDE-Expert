@@ -1,33 +1,35 @@
-﻿unit Rules.Builtin.Files;
-
-// Regeln für Dateipfade (#909, Gruppe Robustheit und Muster):
-//   path-concat-without-delimiter  Ordner ohne abschließendes Trennzeichen
-//                                  (ExtractFileDir, ExcludeTrailingPathDelimiter,
-//                                  GetCurrentDir, TPath.GetDocumentsPath …) mit +
-//                                  an einen Namen gehängt (#968). Der Ordner kommt
-//                                  direkt aus dem Aufruf oder aus einer lokalen
-//                                  Variablen, der die Routine nur solche Werte
-//                                  zuweist. Ein Literal als Name meldet mit hoher,
-//                                  ein Bezeichner mit mittlerer Konfidenz;
-//                                  Trennzeichen, Endungen und Texte, die mit
-//                                  Leerzeichen oder Satzzeichen beginnen, bleiben
-//                                  still. Korrektur: TPath.Combine.
-//   hardcoded-path                 String-Literal mit Laufwerksbuchstaben oder
-//                                  UNC-Pfad, eigene Meldung für Benutzerordner
-//                                  (#969). Laufwerkswurzeln wie 'C:\' und
-//                                  Präfixe wie '\\?\' bleiben still, ebenso
-//                                  Test-Units und Units aus allowUnits.
-//   filename-compare-case          Dateinamen mit = bzw. <> verglichen (#970):
-//                                  eine Seite aus ExtractFileName & Co., TPath,
-//                                  Application.ExeName oder einem Namen auf
-//                                  FileName, die andere kein Leertext und kein
-//                                  Literal ohne Buchstaben. Still, wenn dieselbe
-//                                  Anweisung dieselben Seiten auch ohne Groß-/
-//                                  Kleinschreibung vergleicht (SameText & Co.,
-//                                  plattformabhängig etwa mit PathDelim = '\'),
-//                                  und in Test-Units (Testdoubles vergleichen
-//                                  mit selbst vergebenen Namen). Korrektur:
-//                                  SameFileName.
+﻿/// <summary>Regeln für Dateipfade: Pfade ohne Trennzeichen, feste Pfade und Dateinamen mit = verglichen.</summary>
+/// <remarks>
+/// Regeln für Dateipfade (#909, Gruppe Robustheit und Muster):
+///   path-concat-without-delimiter  Ordner ohne abschließendes Trennzeichen
+///                                  (ExtractFileDir, ExcludeTrailingPathDelimiter,
+///                                  GetCurrentDir, TPath.GetDocumentsPath …) mit +
+///                                  an einen Namen gehängt (#968). Der Ordner kommt
+///                                  direkt aus dem Aufruf oder aus einer lokalen
+///                                  Variablen, der die Routine nur solche Werte
+///                                  zuweist. Ein Literal als Name meldet mit hoher,
+///                                  ein Bezeichner mit mittlerer Konfidenz;
+///                                  Trennzeichen, Endungen und Texte, die mit
+///                                  Leerzeichen oder Satzzeichen beginnen, bleiben
+///                                  still. Korrektur: TPath.Combine.
+///   hardcoded-path                 String-Literal mit Laufwerksbuchstaben oder
+///                                  UNC-Pfad, eigene Meldung für Benutzerordner
+///                                  (#969). Laufwerkswurzeln wie 'C:\' und
+///                                  Präfixe wie '\\?\' bleiben still, ebenso
+///                                  Test-Units und Units aus allowUnits.
+///   filename-compare-case          Dateinamen mit = bzw. &lt;> verglichen (#970):
+///                                  eine Seite aus ExtractFileName &amp; Co., TPath,
+///                                  Application.ExeName oder einem Namen auf
+///                                  FileName, die andere kein Leertext und kein
+///                                  Literal ohne Buchstaben. Still, wenn dieselbe
+///                                  Anweisung dieselben Seiten auch ohne Groß-/
+///                                  Kleinschreibung vergleicht (SameText &amp; Co.,
+///                                  plattformabhängig etwa mit PathDelim = '\'),
+///                                  und in Test-Units (Testdoubles vergleichen
+///                                  mit selbst vergebenen Namen). Korrektur:
+///                                  SameFileName.
+/// </remarks>
+unit Rules.Builtin.Files;
 
 interface
 
@@ -44,7 +46,9 @@ const
 type
   TPathConcatWithoutDelimiterRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Name der Funktion, wenn ANode einen Ordner ohne abschließendes Trennzeichen liefert
     /// (ExtractFileDir, TPath.GetDocumentsPath …); sonst ''.</summary>
@@ -58,7 +62,9 @@ type
 
   THardcodedPathRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Art des Pfads im Klartext APath: C:\…, C:\Users\…, \\server\….</summary>
     class function PathKind(const APath: string): THardcodedPathKind; static;
@@ -69,7 +75,9 @@ type
 
   TFilenameCompareCaseRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Liefert ANode einen Datei- oder Pfadnamen (ExtractFileName, TPath.GetFileName,
     /// Application.ExeName, X.FileName …)?</summary>
@@ -84,6 +92,8 @@ type
 /// GetDocumentsPath und TPath; ohne Aufruf, Bezeichner oder Punktkette False.</summary>
 function CalleeName(ANode: TSyntaxNode; out AName, AQualifier: string): Boolean;
 
+/// <summary>Trägt die Regeln TPathConcatWithoutDelimiterRule, THardcodedPathRule und TFilenameCompareCaseRule in
+/// ARegistry ein.</summary>
 procedure RegisterFileRules(const ARegistry: TRuleRegistry);
 
 implementation

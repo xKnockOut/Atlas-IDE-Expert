@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Expressions.PosArgumentsSwapped;
-
-// Regel pos-arguments-swapped aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel pos-arguments-swapped: Argumente von Pos vertauscht.</summary>
+/// <remarks>
+/// Regel pos-arguments-swapped aus Rules.Builtin.Expressions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Expressions.PosArgumentsSwapped;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TPosArgumentsSwappedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Zeichenzahl eines Literals aus '…'- und #n-Teilen ('''' zählt als ein Zeichen); -1, wenn
     /// ALiteral kein solches Literal ist.</summary>

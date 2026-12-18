@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Directives.Unbalanced;
-
-// Regel conditional-directive-unbalanced aus Rules.Builtin.Directives (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regel conditional-directive-unbalanced: bedingte Direktiven unvollständig oder unbekannt.</summary>
+/// <remarks>
+/// Regel conditional-directive-unbalanced aus Rules.Builtin.Directives (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Directives.Unbalanced;
 
 interface
 
@@ -15,7 +17,9 @@ const
 type
   TConditionalDirectiveUnbalancedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

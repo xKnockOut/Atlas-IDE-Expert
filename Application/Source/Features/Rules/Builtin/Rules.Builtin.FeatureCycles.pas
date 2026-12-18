@@ -1,21 +1,23 @@
-﻿unit Rules.Builtin.FeatureCycles;
-
-// Regel architecture-feature-cycle: kein Zyklus zwischen Features desselben
-// Präfixes, keine Kante gegen eine Richtung (Auswertung in
-// Atlas.Common.Architecture.FeatureCycles, Optionen dort beschrieben):
-//   "rules": { "architecture-feature-cycle": { "severity": "warning",
-//     "prefixes": ["Atlas.Common", "Atlas.Core"], "exclude": ["Tests/**"],
-//     "known": ["Atlas.Core: Lsp, Problems"],
-//     "directions": ["Atlas.Common: Lsp | Rules | Editing | Mcp", "Atlas.Common: Semantics < Lsp"],
-//     "knownEdges": ["Rules.Engine -> Atlas.Common.Lsp.Session"] } }
-//
-// - Gemeldet wird am uses-Eintrag der geprüften Unit, der einen unbekannten
-//   Zyklus schließt oder gegen eine Richtung verstößt. Ohne "prefixes" oder
-//   ohne vollständig geladene Projekte schweigt die Regel.
-// - Die Auswertung läuft über den ganzen Uses-Graphen; sie wird je Stand des
-//   Graphen einmal gerechnet und von allen Dateien geteilt.
-// - Veraltete Einträge in "known" und "knownEdges" gehören zu keiner Datei:
-//   Sie meldet Tools/Check-PackageDependencies.ps1.
+﻿/// <summary>Regel architecture-feature-cycle: Zyklus zwischen Features desselben Präfixes.</summary>
+/// <remarks>
+/// Regel architecture-feature-cycle: kein Zyklus zwischen Features desselben
+/// Präfixes, keine Kante gegen eine Richtung (Auswertung in
+/// Atlas.Common.Architecture.FeatureCycles, Optionen dort beschrieben):
+///   "rules": { "architecture-feature-cycle": { "severity": "warning",
+///     "prefixes": ["Atlas.Common", "Atlas.Core"], "exclude": ["Tests/**"],
+///     "known": ["Atlas.Core: Lsp, Problems"],
+///     "directions": ["Atlas.Common: Lsp | Rules | Editing | Mcp", "Atlas.Common: Semantics &lt; Lsp"],
+///     "knownEdges": ["Rules.Engine -> Atlas.Common.Lsp.Session"] } }
+///
+/// - Gemeldet wird am uses-Eintrag der geprüften Unit, der einen unbekannten
+///   Zyklus schließt oder gegen eine Richtung verstößt. Ohne "prefixes" oder
+///   ohne vollständig geladene Projekte schweigt die Regel.
+/// - Die Auswertung läuft über den ganzen Uses-Graphen; sie wird je Stand des
+///   Graphen einmal gerechnet und von allen Dateien geteilt.
+/// - Veraltete Einträge in "known" und "knownEdges" gehören zu keiner Datei:
+///   Sie meldet Tools/Check-PackageDependencies.ps1.
+/// </remarks>
+unit Rules.Builtin.FeatureCycles;
 
 interface
 
@@ -27,7 +29,9 @@ type
   public const
     cRuleId = 'architecture-feature-cycle';
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Pfad von AFileName relativ zu ARoot mit "/"; '' außerhalb von ARoot.</summary>
     class function RelativeTo(const ARoot, AFileName: string): string; static;

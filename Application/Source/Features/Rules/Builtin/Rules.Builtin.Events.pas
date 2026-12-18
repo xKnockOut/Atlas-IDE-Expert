@@ -1,20 +1,22 @@
-﻿unit Rules.Builtin.Events;
-
-// Regeln für Ereignisse und Methodenzeiger:
-//   event-call-without-assigned  FOnChange(Self) bzw. OnChange(Self) in einer Methode der Klasse, ohne dass
-//                                Assigned(FOnChange) (oder FOnChange <> nil) den Aufruf schützt (#946): ohne
-//                                Handler folgt eine Zugriffsverletzung. Ereignisse sind Felder und Properties
-//                                der Klasse mit Methodenzeiger- oder Referenztyp: procedure/function … of object,
-//                                reference to …, TNotifyEvent, TProc/TFunc, Typen auf …Event sowie Typen der Unit
-//                                bzw. des Index mit solcher Deklaration. Schutz: der Aufruf steht im then-Zweig
-//                                einer Bedingung mit Assigned (auch while), im else-Zweig von not Assigned, hinter
-//                                "Assigned(F) and" oder nach "if not Assigned(F) then Exit/raise". Korrektur: in
-//                                "if Assigned(F) then" einschließen, wenn der Aufruf als eigene Anweisung in
-//                                einem Block steht. Still bleiben Felder, die ein Konstruktor mit einem Wert
-//                                belegt (eingereichte Abhängigkeiten wie FReadText := AReadText), Properties
-//                                auf solche Felder und gleichnamige lokale Variablen oder Parameter. Eine
-//                                Property und das Feld aus ihrem read gelten als dasselbe Ereignis
-//                                ("if Assigned(FOnX) then OnX(Self)").
+﻿/// <summary>Regeln für Ereignisse und Methodenzeiger, etwa Aufruf ohne Assigned-Prüfung.</summary>
+/// <remarks>
+/// Regeln für Ereignisse und Methodenzeiger:
+///   event-call-without-assigned  FOnChange(Self) bzw. OnChange(Self) in einer Methode der Klasse, ohne dass
+///                                Assigned(FOnChange) (oder FOnChange &lt;> nil) den Aufruf schützt (#946): ohne
+///                                Handler folgt eine Zugriffsverletzung. Ereignisse sind Felder und Properties
+///                                der Klasse mit Methodenzeiger- oder Referenztyp: procedure/function … of object,
+///                                reference to …, TNotifyEvent, TProc/TFunc, Typen auf …Event sowie Typen der Unit
+///                                bzw. des Index mit solcher Deklaration. Schutz: der Aufruf steht im then-Zweig
+///                                einer Bedingung mit Assigned (auch while), im else-Zweig von not Assigned, hinter
+///                                "Assigned(F) and" oder nach "if not Assigned(F) then Exit/raise". Korrektur: in
+///                                "if Assigned(F) then" einschließen, wenn der Aufruf als eigene Anweisung in
+///                                einem Block steht. Still bleiben Felder, die ein Konstruktor mit einem Wert
+///                                belegt (eingereichte Abhängigkeiten wie FReadText := AReadText), Properties
+///                                auf solche Felder und gleichnamige lokale Variablen oder Parameter. Eine
+///                                Property und das Feld aus ihrem read gelten als dasselbe Ereignis
+///                                ("if Assigned(FOnX) then OnX(Self)").
+/// </remarks>
+unit Rules.Builtin.Events;
 
 interface
 
@@ -26,13 +28,16 @@ uses
 type
   TEventCallWithoutAssignedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Ist ATypeName ohne Blick in Unit und Index ein Ereignistyp (TNotifyEvent, TProc, …Event,
     /// procedure … of object, reference to …)?</summary>
     class function IsKnownEventType(const ATypeName: string): Boolean; static;
   end;
 
+/// <summary>Trägt die Regel TEventCallWithoutAssignedRule in ARegistry ein.</summary>
 procedure RegisterEventRules(const ARegistry: TRuleRegistry);
 
 implementation

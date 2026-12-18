@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Directives.Shared;
-
-// Gemeinsame Teile der Direktiven-Regeln aus Rules.Builtin.Directives (#3096).
+﻿/// <summary>Gemeinsame Teile der Regeln für Direktiven.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Direktiven-Regeln aus Rules.Builtin.Directives (#3096).
+/// </remarks>
+unit Rules.Builtin.Directives.Shared;
 
 interface
 

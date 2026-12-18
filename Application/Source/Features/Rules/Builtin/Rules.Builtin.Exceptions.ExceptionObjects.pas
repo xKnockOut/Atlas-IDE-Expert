@@ -1,7 +1,9 @@
-﻿unit Rules.Builtin.Exceptions.ExceptionObjects;
-
-// Regel exception-freed aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
-// Regel reraise-exception-object aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+﻿/// <summary>Regeln exception-freed und reraise-exception-object zum Umgang mit dem Ausnahmeobjekt.</summary>
+/// <remarks>
+/// Regel exception-freed aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+/// Regel reraise-exception-object aus Rules.Builtin.Exceptions (#3096); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Exceptions.ExceptionObjects;
 
 interface
 
@@ -12,12 +14,16 @@ uses
 type
   TExceptionFreedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
   TReraiseExceptionObjectRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

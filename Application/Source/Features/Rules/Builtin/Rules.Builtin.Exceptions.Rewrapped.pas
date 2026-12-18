@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Exceptions.Rewrapped;
-
-// Regel exception-rewrapped aus Rules.Builtin.Exceptions (#3919); angemeldet wird sie dort.
+﻿/// <summary>Regel exception-rewrapped: neue Ausnahme verliert die gefangene.</summary>
+/// <remarks>
+/// Regel exception-rewrapped aus Rules.Builtin.Exceptions (#3919); angemeldet wird sie dort.
+/// </remarks>
+unit Rules.Builtin.Exceptions.Rewrapped;
 
 interface
 
@@ -10,7 +12,9 @@ uses
 type
   TExceptionRewrappedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 

@@ -1,32 +1,34 @@
-﻿unit Rules.Builtin.Forms;
-
-// Regeln zum Lebenslauf von Formularen:
-//   form-resource-missing   Neben der Unit liegt eine .dfm/.fmx, deren Wurzelklasse die Unit deklariert, aber
-//                           kein {$R …} bindet eine Formulardatei ein: Create löst EResNotFound aus (#1054).
-//                           Umgekehrt ein {$R *.dfm} bzw. {$R Name.dfm}, dessen Datei fehlt (wie F1026).
-//                           Ein {$R} in einem beliebigen Zweig der bedingten Übersetzung zählt als eingebunden.
-//                           Die Formulardatei kommt über TRuleContext.FormText, das Fehlen über ReadFile; ohne
-//                           beides schweigt die Regel. Korrektur: {$R *.dfm} nach implementation.
-//   form-autocreate-and-manual  Die .dpr erzeugt ein Formular mit Application.CreateForm, der Code weist der
-//                           globalen Variablen zusätzlich TfrmX.Create(…) zu: zwei Instanzen (#1055). Die
-//                           Variablen kommen über TRuleContext.AutoCreateForms. Still bei Prüfung der Variablen
-//                           (Assigned, nil-Vergleich), vorheriger Freigabe (Free, FreeAndNil, Release), lokalen
-//                           Namen und gleichnamigen Feldern der eigenen Klasse. Kennt die Regel die .dpr
-//                           (ProjectMainSource, ReadFile), muss die Klasse zu CreateForm passen; Korrektur:
-//                           die Zeile mit Application.CreateForm aus der .dpr entfernen.
-//   inherited-form-handler-without-inherited  Geerbtes Formular (inherited in der Formulardatei): Ein Vorfahr
-//                           belegt dasselbe Ereignis derselben Komponente mit einem gleichnamigen Handler, der
-//                           Handler des Nachfahren ruft inherited aber nicht auf (#1056). Die Formulardateien der
-//                           Vorfahren kommen über den Index (Datei der Klasse) bzw. die Units der uses-Liste neben
-//                           der Unit (ReadFile); die Kette folgt inherited-Wurzeln bis zu einer object-Wurzel.
-//                           Andere Handlernamen gelten als bewusster Ersatz. Korrektur: inherited; nach begin.
-//   self-free-in-event-handler  Free, Destroy, DisposeOf oder FreeAndNil auf Self bzw. auf die globale Variable der
-//                           eigenen Formularklasse als Anweisung in einem Ereignis-Handler des Formulars (#1057):
-//                           Nach der Rückkehr greift die VCL noch auf das Objekt zu. Handler sind die Methoden
-//                           aus der Formulardatei und Methoden mit Sender: TObject; Formular heißt Wurzelklasse
-//                           der Formulardatei mit ClientWidth/ClientHeight bzw. Vorfahr TForm/TCustomForm (Rahmen
-//                           und Datenmodule haben kein Release). Anweisungen in anonymen Methoden und with-Blöcken
-//                           zählen nicht. Korrektur: Release, in OnClose (var Action: TCloseAction) Action := caFree.
+﻿/// <summary>Regeln zum Lebenslauf von Formularen.</summary>
+/// <remarks>
+/// Regeln zum Lebenslauf von Formularen:
+///   form-resource-missing   Neben der Unit liegt eine .dfm/.fmx, deren Wurzelklasse die Unit deklariert, aber
+///                           kein {$R …} bindet eine Formulardatei ein: Create löst EResNotFound aus (#1054).
+///                           Umgekehrt ein {$R *.dfm} bzw. {$R Name.dfm}, dessen Datei fehlt (wie F1026).
+///                           Ein {$R} in einem beliebigen Zweig der bedingten Übersetzung zählt als eingebunden.
+///                           Die Formulardatei kommt über TRuleContext.FormText, das Fehlen über ReadFile; ohne
+///                           beides schweigt die Regel. Korrektur: {$R *.dfm} nach implementation.
+///   form-autocreate-and-manual  Die .dpr erzeugt ein Formular mit Application.CreateForm, der Code weist der
+///                           globalen Variablen zusätzlich TfrmX.Create(…) zu: zwei Instanzen (#1055). Die
+///                           Variablen kommen über TRuleContext.AutoCreateForms. Still bei Prüfung der Variablen
+///                           (Assigned, nil-Vergleich), vorheriger Freigabe (Free, FreeAndNil, Release), lokalen
+///                           Namen und gleichnamigen Feldern der eigenen Klasse. Kennt die Regel die .dpr
+///                           (ProjectMainSource, ReadFile), muss die Klasse zu CreateForm passen; Korrektur:
+///                           die Zeile mit Application.CreateForm aus der .dpr entfernen.
+///   inherited-form-handler-without-inherited  Geerbtes Formular (inherited in der Formulardatei): Ein Vorfahr
+///                           belegt dasselbe Ereignis derselben Komponente mit einem gleichnamigen Handler, der
+///                           Handler des Nachfahren ruft inherited aber nicht auf (#1056). Die Formulardateien der
+///                           Vorfahren kommen über den Index (Datei der Klasse) bzw. die Units der uses-Liste neben
+///                           der Unit (ReadFile); die Kette folgt inherited-Wurzeln bis zu einer object-Wurzel.
+///                           Andere Handlernamen gelten als bewusster Ersatz. Korrektur: inherited; nach begin.
+///   self-free-in-event-handler  Free, Destroy, DisposeOf oder FreeAndNil auf Self bzw. auf die globale Variable der
+///                           eigenen Formularklasse als Anweisung in einem Ereignis-Handler des Formulars (#1057):
+///                           Nach der Rückkehr greift die VCL noch auf das Objekt zu. Handler sind die Methoden
+///                           aus der Formulardatei und Methoden mit Sender: TObject; Formular heißt Wurzelklasse
+///                           der Formulardatei mit ClientWidth/ClientHeight bzw. Vorfahr TForm/TCustomForm (Rahmen
+///                           und Datenmodule haben kein Release). Anweisungen in anonymen Methoden und with-Blöcken
+///                           zählen nicht. Korrektur: Release, in OnClose (var Action: TCloseAction) Action := caFree.
+/// </remarks>
+unit Rules.Builtin.Forms;
 
 interface
 
@@ -38,7 +40,9 @@ uses
 type
   TFormResourceMissingRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Formulardatei aus {$R …} bzw. {$RESOURCE …} (.dfm, .fmx), * durch AUnitFile ersetzt; False
     /// bei anderen Ressourcen und bei * ohne AUnitFile.</summary>
@@ -47,22 +51,30 @@ type
 
   TFormAutoCreateAndManualRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInheritedFormHandlerRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TSelfFreeInEventHandlerRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
+/// <summary>Trägt die vier Regeln zum Lebenslauf von Formularen und dfm-reference-unit-missing in ARegistry
+/// ein.</summary>
 procedure RegisterFormRules(const ARegistry: TRuleRegistry);
 
 implementation

@@ -1,8 +1,10 @@
-﻿unit Rules.Builtin.Inheritance.Abstract;
-
-// Regeln abstract-class-instantiated (#999) und inherited-abstract-call (#1026) aus
-// Rules.Builtin.Inheritance: Create auf einer Klasse mit offenen abstrakten Methoden (W1020) bzw.
-// inherited Name(…) auf eine im Vorfahren abstrakte Methode; beides läuft in EAbstractError.
+﻿/// <summary>Regeln abstract-class-instantiated und inherited-abstract-call.</summary>
+/// <remarks>
+/// Regeln abstract-class-instantiated (#999) und inherited-abstract-call (#1026) aus
+/// Rules.Builtin.Inheritance: Create auf einer Klasse mit offenen abstrakten Methoden (W1020) bzw.
+/// inherited Name(…) auf eine im Vorfahren abstrakte Methode; beides läuft in EAbstractError.
+/// </remarks>
+unit Rules.Builtin.Inheritance.Abstract;
 
 interface
 
@@ -12,13 +14,17 @@ uses
 type
   TAbstractClassInstantiatedRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
   end;
 
   TInheritedAbstractCallRule = class(TInterfacedObject, IRule)
   public
+    /// <inheritdoc/>
     function Descriptor: TRuleDescriptor;
+    /// <inheritdoc/>
     procedure Check(const AContext: TRuleContext; const AReport: IRuleReport);
     /// <summary>Trägt der Methodenkopf ASignature die Direktive abstract ("procedure A; virtual; abstract;")?
     /// </summary>

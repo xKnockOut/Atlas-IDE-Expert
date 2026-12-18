@@ -1,10 +1,12 @@
-﻿unit Rules.Builtin.Flow.Paths;
-
-// Weg zum Befund einer Datenflussregel (#2574): Die Regeln folgen dem Kontrollflussgraphen schon, merken sich
-// aber nur den Fund. TFlowPathTrace hält je Knoten den Vorgänger, über den ihn die Breitensuche zuerst erreicht
-// (das ist der kürzeste Weg), TFlowPathSteps macht aus der Kette der Knoten die Schritte des Befunds: jede
-// Bedingung mit ihrem Wert, jede Schleife mit ihrer Zahl an Durchläufen. Anfang (Freigabe, Deklaration) und
-// Ende (Zugriff) liefert die Regel selbst.
+﻿/// <summary>Weg zum Befund einer Datenflussregel über den Kontrollflussgraphen.</summary>
+/// <remarks>
+/// Weg zum Befund einer Datenflussregel (#2574): Die Regeln folgen dem Kontrollflussgraphen schon, merken sich
+/// aber nur den Fund. TFlowPathTrace hält je Knoten den Vorgänger, über den ihn die Breitensuche zuerst erreicht
+/// (das ist der kürzeste Weg), TFlowPathSteps macht aus der Kette der Knoten die Schritte des Befunds: jede
+/// Bedingung mit ihrem Wert, jede Schleife mit ihrer Zahl an Durchläufen. Anfang (Freigabe, Deklaration) und
+/// Ende (Zugriff) liefert die Regel selbst.
+/// </remarks>
+unit Rules.Builtin.Flow.Paths;
 
 interface
 

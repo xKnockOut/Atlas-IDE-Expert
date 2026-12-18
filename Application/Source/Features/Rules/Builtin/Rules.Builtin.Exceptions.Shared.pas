@@ -1,6 +1,8 @@
-﻿unit Rules.Builtin.Exceptions.Shared;
-
-// Gemeinsame Teile der Regeln aus Rules.Builtin.Exceptions (#3096).
+﻿/// <summary>Gemeinsame Teile der Ausnahmeregeln: Bereiche und Handler eines except-Teils.</summary>
+/// <remarks>
+/// Gemeinsame Teile der Regeln aus Rules.Builtin.Exceptions (#3096).
+/// </remarks>
+unit Rules.Builtin.Exceptions.Shared;
 
 interface
 
@@ -84,8 +86,10 @@ type
     Last: Integer;
   end;
 
+/// <summary>Bereich vom Token AFirst bis zum Token ALast.</summary>
 function RangeOf(const ATokens: TTokens; AFirst, ALast: Integer): TTextRange;
 
+/// <summary>Handler "on … do" in den Token ATokens.</summary>
 function Handlers(const ATokens: TTokens): TArray<THandler>;
 
 /// <summary>Liegt das Token ARaise in einer anonymen Methode innerhalb des Handlers?</summary>
