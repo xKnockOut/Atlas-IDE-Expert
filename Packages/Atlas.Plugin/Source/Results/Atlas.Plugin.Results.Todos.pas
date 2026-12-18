@@ -1,22 +1,25 @@
-﻿unit Atlas.Plugin.Results.Todos;
-
-// TODO-Liste des Projekts (#68), ohne VCL und Open Tools API: liest die
-// Antwort von atlas.server.todos im Modus "json" und macht daraus Einträge
-// für das Ergebnisfenster (#400), nach Unit gruppiert, Doppelklick springt.
-// Die IDE-To-Do-Liste zeigt nur { TODO }-Kommentare; diese Liste zeigt auch
-// // TODO und // FIXME (und eigene Marken aus der Option "keywords" der
-// Regel todo-comment). Erledigte Einträge (DONE) liefert der Server ohne
-// Filter nicht.
-// Filter (TAtlasTodoFilter): Kategorie, Person, Unit, Marke und „Erledigte
-// zeigen“ gehen als drittes Argument an den Server (dessen Filter); die
-// Vorschläge des Filterdialogs (TAtlasTodoChoices) stammen aus der letzten
-// Antwort.
-//
-// Antwort (Format 1, Zeilen und Spalten ab 1):
-//   {"format": 1, "root": "C:\\Projekte\\Kasse", "summary": {…},
-//    "files": [{"file": "Source/Main.pas", "unit": "Main", "todos": [
-//      {"keyword": "TODO", "done": false, "priority": 1, "owner": "Marco",
-//       "category": "GUI", "text": "Fokus setzen", "line": 12, "character": 3}]}]}
+﻿/// <summary>TODO-Liste des Projekts ohne VCL und Open Tools API: Antwort von atlas.server.todos als Einträge des
+/// Ergebnisfensters.</summary>
+/// <remarks>
+/// TODO-Liste des Projekts (#68), ohne VCL und Open Tools API: liest die
+/// Antwort von atlas.server.todos im Modus "json" und macht daraus Einträge
+/// für das Ergebnisfenster (#400), nach Unit gruppiert, Doppelklick springt.
+/// Die IDE-To-Do-Liste zeigt nur { TODO }-Kommentare; diese Liste zeigt auch
+/// // TODO und // FIXME (und eigene Marken aus der Option "keywords" der
+/// Regel todo-comment). Erledigte Einträge (DONE) liefert der Server ohne
+/// Filter nicht.
+/// Filter (TAtlasTodoFilter): Kategorie, Person, Unit, Marke und „Erledigte
+/// zeigen“ gehen als drittes Argument an den Server (dessen Filter); die
+/// Vorschläge des Filterdialogs (TAtlasTodoChoices) stammen aus der letzten
+/// Antwort.
+///
+/// Antwort (Format 1, Zeilen und Spalten ab 1):
+///   {"format": 1, "root": "C:\\Projekte\\Kasse", "summary": {…},
+///    "files": [{"file": "Source/Main.pas", "unit": "Main", "todos": [
+///      {"keyword": "TODO", "done": false, "priority": 1, "owner": "Marco",
+///       "category": "GUI", "text": "Fokus setzen", "line": 12, "character": 3}]}]}
+/// </remarks>
+unit Atlas.Plugin.Results.Todos;
 
 interface
 

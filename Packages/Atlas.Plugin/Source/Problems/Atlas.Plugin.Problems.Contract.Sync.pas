@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Problems.Contract.Sync;
-
-// Verträge des Abgleichs der Probleme mit dem Server (#398): Was der Ablauf
-// TAtlasProblemsFlow (Atlas.Plugin.Problems.Flow) vom Server und von der IDE
-// braucht. In der IDE erfüllen sie Atlas.IDE.Base.Adapters.ProblemsServer
-// (Sitzung, Holthreads) und Atlas.IDE.Base.Adapters.ProblemsEditors (Editor,
-// Module, Debugger, Fehler der IDE), in den Tests eine Fälschung.
+﻿/// <summary>Verträge des Abgleichs der Probleme mit dem Server: was TAtlasProblemsFlow vom Server und von der IDE
+/// braucht.</summary>
+/// <remarks>
+/// Verträge des Abgleichs der Probleme mit dem Server (#398): Was der Ablauf
+/// TAtlasProblemsFlow (Atlas.Plugin.Problems.Flow) vom Server und von der IDE
+/// braucht. In der IDE erfüllen sie Atlas.IDE.Base.Adapters.ProblemsServer
+/// (Sitzung, Holthreads) und Atlas.IDE.Base.Adapters.ProblemsEditors (Editor,
+/// Module, Debugger, Fehler der IDE), in den Tests eine Fälschung.
+/// </remarks>
+unit Atlas.Plugin.Problems.Contract.Sync;
 
 interface
 

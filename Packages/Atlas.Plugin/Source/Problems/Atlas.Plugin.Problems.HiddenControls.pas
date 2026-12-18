@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Problems.HiddenControls;
-
-// Wirkung ausgeblendeter Elemente der Leiste im Fenster „Atlas-Prüfung“ (#3541), ohne VCL und OTA. Die Kennungen
-// und die Liste (problems.window.hiddenControls) stehen in Atlas.Plugin.Settings.ProblemsBar.
-// - KindId: Kennung des Umschalters einer Art (error, warning, info).
-// - Effective: Ein ausgeblendeter Filter wirkt neutral, damit nichts unsichtbar weggefiltert ist: Art wieder an,
-//   alle Kategorien, Textfilter leer, Quelle „Atlas und IDE“. Bereich und Gruppierung bleiben, wie sie gespeichert
-//   sind; sie zeigen auch ausgeblendet alles, nur anders geordnet bzw. begrenzt.
+﻿/// <summary>Wirkung ausgeblendeter Elemente der Leiste im Fenster „Atlas-Prüfung“, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Wirkung ausgeblendeter Elemente der Leiste im Fenster „Atlas-Prüfung“ (#3541), ohne VCL und OTA. Die Kennungen
+/// und die Liste (problems.window.hiddenControls) stehen in Atlas.Plugin.Settings.ProblemsBar.
+/// - KindId: Kennung des Umschalters einer Art (error, warning, info).
+/// - Effective: Ein ausgeblendeter Filter wirkt neutral, damit nichts unsichtbar weggefiltert ist: Art wieder an,
+///   alle Kategorien, Textfilter leer, Quelle „Atlas und IDE“. Bereich und Gruppierung bleiben, wie sie gespeichert
+///   sind; sie zeigen auch ausgeblendet alles, nur anders geordnet bzw. begrenzt.
+/// </remarks>
+unit Atlas.Plugin.Problems.HiddenControls;
 
 interface
 
@@ -15,6 +17,7 @@ uses
 type
   TAtlasProblemsHiddenControls = class
   public
+    /// <summary>Kennung des Umschalters der Art AKind (error, warning, info).</summary>
     class function KindId(AKind: TAtlasFindingKind): string; static;
     /// <summary>AFilter ohne die Einschränkungen ausgeblendeter Elemente.</summary>
     class function Effective(const AFilter: TAtlasFindingFilter;

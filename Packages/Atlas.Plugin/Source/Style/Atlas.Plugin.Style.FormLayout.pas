@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Style.FormLayout;
-
-// Maße der Eingabedialoge des Moduls Analyse (Rolle-Unit anlegen, Symbolpfad): links eine Spalte für die
-// Beschriftungen, rechts die Eingabefelder. Alle Werte in logischen Pixeln (96 dpi), umgerechnet über
-// TAtlasScaling; nur die Breite der Eingabefelder hängt vom Dialog ab.
+﻿/// <summary>Maße der Eingabedialoge des Moduls Analyse: Spalte der Beschriftungen und Eingabefelder in logischen
+/// Pixeln.</summary>
+/// <remarks>
+/// Maße der Eingabedialoge des Moduls Analyse (Rolle-Unit anlegen, Symbolpfad): links eine Spalte für die
+/// Beschriftungen, rechts die Eingabefelder. Alle Werte in logischen Pixeln (96 dpi), umgerechnet über
+/// TAtlasScaling; nur die Breite der Eingabefelder hängt vom Dialog ab.
+/// </remarks>
+unit Atlas.Plugin.Style.FormLayout;
 
 interface
 

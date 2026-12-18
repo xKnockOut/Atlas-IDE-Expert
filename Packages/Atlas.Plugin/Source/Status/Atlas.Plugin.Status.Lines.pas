@@ -1,22 +1,25 @@
-﻿unit Atlas.Plugin.Status.Lines;
-
-// Feste Zeilen des Atlas-Statusfelds (#591), ohne VCL und Open Tools API:
-// Text, Zustand und Kurztext für Server, Index und aktive Datei aus den
-// Daten, die die IDE-Schicht sammelt.
-// - Server: nicht gestartet (neutral), wird gestartet (gelb), läuft seit
-//   Uhrzeit (grün; gelb ab SlowMs mittlerer Antwortzeit), von Atlas beendet
-//   (neutral), abgestürzt mit Zeitpunkt und Ursache (Exit-Code)
-//   oder Start fehlgeschlagen (rot).
-//   Antwortzeit über die letzten 50 Anfragen (#28).
-// - Index: wird aufgebaut (gelb, mit Prozent) oder Anzahl Units (grün) mit
-//   Zeitpunkt der letzten vollständigen Indizierung; läuft der Server nicht,
-//   die gespeicherten Werte mit „Stand vom …“ (neutral, #754).
-// - Version (#495, #754): installierte Version, gelb mit Versionsnummer,
-//   wenn ein Update bereitsteht.
-// - Datei: Kodierung und Zeilenende (#121); gemischte Zeilenenden gelb,
-//   eine gewählte Umstellung wird beim nächsten Speichern geschrieben.
-// Brief/Detail liefern je Zeile die Kurzform für die Zustandskachel der
-// Willkommensseite (#754); Zustand und Aktion bleiben dieselben.
+﻿/// <summary>Feste Zeilen des Atlas-Statusfelds (#591) für Server, Version, Index und aktive Datei: Text, Zustand,
+/// Kurztext und Kachel.</summary>
+/// <remarks>
+/// Feste Zeilen des Atlas-Statusfelds (#591), ohne VCL und Open Tools API:
+/// Text, Zustand und Kurztext für Server, Index und aktive Datei aus den
+/// Daten, die die IDE-Schicht sammelt.
+/// - Server: nicht gestartet (neutral), wird gestartet (gelb), läuft seit
+///   Uhrzeit (grün; gelb ab SlowMs mittlerer Antwortzeit), von Atlas beendet
+///   (neutral), abgestürzt mit Zeitpunkt und Ursache (Exit-Code)
+///   oder Start fehlgeschlagen (rot).
+///   Antwortzeit über die letzten 50 Anfragen (#28).
+/// - Index: wird aufgebaut (gelb, mit Prozent) oder Anzahl Units (grün) mit
+///   Zeitpunkt der letzten vollständigen Indizierung; läuft der Server nicht,
+///   die gespeicherten Werte mit „Stand vom …“ (neutral, #754).
+/// - Version (#495, #754): installierte Version, gelb mit Versionsnummer,
+///   wenn ein Update bereitsteht.
+/// - Datei: Kodierung und Zeilenende (#121); gemischte Zeilenenden gelb,
+///   eine gewählte Umstellung wird beim nächsten Speichern geschrieben.
+/// Brief/Detail liefern je Zeile die Kurzform für die Zustandskachel der
+/// Willkommensseite (#754); Zustand und Aktion bleiben dieselben.
+/// </remarks>
+unit Atlas.Plugin.Status.Lines;
 
 interface
 
@@ -116,34 +119,57 @@ type
   public
     /// <summary>Uhrzeit "19:02", an einem anderen Tag als ANow "14.10. 19:02"; '' für 0.</summary>
     class function When(AValue, ANow: TDateTime): string; static;
+    /// <summary>Zeile „Server“ im Fenster zur aktuellen Uhrzeit.</summary>
     class function ServerText(const AInfo: TAtlasServerInfo): string; overload; static;
+    /// <summary>Zeile „Server“ im Fenster: Phase, Startzeit, mittlere Antwortzeit und übersprungene Anfragen; Uhrzeiten
+    /// relativ zu ANow.</summary>
     class function ServerText(const AInfo: TAtlasServerInfo; ANow: TDateTime): string; overload; static;
+    /// <summary>Gelb beim Start und wenn der Server langsam ist oder Anfragen übersprungen hat, grün wenn er läuft,
+    /// neutral wenn Atlas ihn beendet hat, sonst rot.</summary>
     class function ServerState(const AInfo: TAtlasServerInfo): TAtlasStatusState; static;
+    /// <summary>Kurztext neben „Atlas“: startet, langsam, übersprungene Anfragen oder Fehler; '' wenn alles in Ordnung
+    /// ist.</summary>
     class function ServerSummary(const AInfo: TAtlasServerInfo): string; static;
     /// <summary>Kurzform für die Zustandskachel (#754), z. B. "Server läuft".</summary>
     class function ServerBrief(const AInfo: TAtlasServerInfo): string; static;
     /// <summary>Zusatz rechts, z. B. "seit 19:02" oder "um 14:32" (Absturz).</summary>
     class function ServerDetail(const AInfo: TAtlasServerInfo): string; overload; static;
+    /// <summary>Zusatz für die Zustandskachel, z. B. "seit 19:02"; Uhrzeiten relativ zu ANow.</summary>
     class function ServerDetail(const AInfo: TAtlasServerInfo; ANow: TDateTime): string; overload; static;
+    /// <summary>Zeile „Index“ im Fenster zur aktuellen Uhrzeit.</summary>
     class function IndexText(const AInfo: TAtlasIndexInfo): string; overload; static;
+    /// <summary>Zeile „Index“ im Fenster: Aufbau mit Prozent, Units samt letzter Indizierung oder ohne Server den
+    /// gespeicherten Stand; Uhrzeiten relativ zu ANow.</summary>
     class function IndexText(const AInfo: TAtlasIndexInfo; ANow: TDateTime): string; overload; static;
+    /// <summary>Gelb während der Indizierung, grün mit bekannten Units, sonst neutral.</summary>
     class function IndexState(const AInfo: TAtlasIndexInfo): TAtlasStatusState; static;
+    /// <summary>Kurztext neben „Atlas“ während der Indizierung (Prozent bzw. „läuft“); sonst ''.</summary>
     class function IndexSummary(const AInfo: TAtlasIndexInfo): string; static;
+    /// <summary>Kurzform für die Zustandskachel: Index wird aufgebaut, Zahl der Units oder unbekannt.</summary>
     class function IndexBrief(const AInfo: TAtlasIndexInfo): string; static;
     /// <summary>Fortschritt in Prozent, Zeitpunkt der letzten vollständigen Indizierung oder „Stand vom …“.</summary>
     class function IndexDetail(const AInfo: TAtlasIndexInfo): string; overload; static;
+    /// <summary>Zusatz für die Zustandskachel; Uhrzeiten relativ zu ANow.</summary>
     class function IndexDetail(const AInfo: TAtlasIndexInfo; ANow: TDateTime): string; overload; static;
     /// <summary>True, wenn AInfo.Available neuer ist als AInfo.Installed (Vergleich durch den Aufrufer: Available
     /// ist nur gesetzt, wenn die Update-Prüfung sie als neuer gemeldet hat).</summary>
     class function UpdateAvailable(const AInfo: TAtlasVersionInfo): Boolean; static;
+    /// <summary>Zeile „Version“ im Fenster: installierte Version und Ergebnis der Update-Prüfung.</summary>
     class function VersionText(const AInfo: TAtlasVersionInfo): string; static;
     /// <summary>Gelb mit Update oder nach einer gescheiterten Abfrage, grün nach einer Prüfung ohne Update, sonst
     /// neutral.</summary>
     class function VersionState(const AInfo: TAtlasVersionInfo): TAtlasStatusState; static;
+    /// <summary>Kurztext neben „Atlas“: "Update x.y.z", wenn eines bereitsteht; sonst ''.</summary>
     class function VersionSummary(const AInfo: TAtlasVersionInfo): string; static;
+    /// <summary>Kurzform für die Zustandskachel: das bereitstehende Update oder die installierte Version.</summary>
     class function VersionBrief(const AInfo: TAtlasVersionInfo): string; static;
+    /// <summary>Zusatz für die Zustandskachel: Installationsweg bzw. installierte Version beim Update, sonst Stand der
+    /// Update-Prüfung.</summary>
     class function VersionDetail(const AInfo: TAtlasVersionInfo): string; static;
+    /// <summary>Zeile „Datei“ im Fenster: Name, Format und Format beim Speichern der aktiven Datei.</summary>
     class function FileText(const AInfo: TAtlasFileInfo): string; static;
+    /// <summary>Gelb bei gemischten Zeilenenden, grün bei bekanntem Format, sonst (keine oder ungespeicherte Datei)
+    /// neutral.</summary>
     class function FileState(const AInfo: TAtlasFileInfo): TAtlasStatusState; static;
     /// <summary>Units aus der JSON-Antwort von atlas.server.status als Text ("units": n); -1 ohne.</summary>
     class function UnitsOf(const AStatusJson: string): Integer; static;

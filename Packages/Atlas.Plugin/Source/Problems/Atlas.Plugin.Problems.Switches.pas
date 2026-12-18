@@ -1,12 +1,14 @@
-﻿unit Atlas.Plugin.Problems.Switches;
-
-// Zusammengesetzte Schalter aus den wirksamen Einstellungen des Plugins (#1967), für Atlas.IDE.Base.Core.Settings:
-// - Inline-Diagnosen: nur mit Hauptschalter und Problemen an, sonst Off; die Stufe aus der Einstellung
-//   InlineDiagnostics.
-// - Zähler der Befunde in der Statusleiste der IDE: nur, wenn die eigene Statusleiste des Editors die Befunde nicht
-//   schon zeigt (sonst stünden sie doppelt da).
-// - Befunde beim Debuggen (#2962): Solange ein Programm im Debugger läuft, blendet problems.hideWhileDebugging
-//   Wellenlinien, Fehlertext am Zeilenende und Befunde im Hover aus, damit die Debug-Werte frei bleiben.
+﻿/// <summary>Zusammengesetzte Schalter aus den wirksamen Einstellungen des Plugins.</summary>
+/// <remarks>
+/// Zusammengesetzte Schalter aus den wirksamen Einstellungen des Plugins (#1967), für Atlas.IDE.Base.Core.Settings:
+/// - Inline-Diagnosen: nur mit Hauptschalter und Problemen an, sonst Off; die Stufe aus der Einstellung
+///   InlineDiagnostics.
+/// - Zähler der Befunde in der Statusleiste der IDE: nur, wenn die eigene Statusleiste des Editors die Befunde nicht
+///   schon zeigt (sonst stünden sie doppelt da).
+/// - Befunde beim Debuggen (#2962): Solange ein Programm im Debugger läuft, blendet problems.hideWhileDebugging
+///   Wellenlinien, Fehlertext am Zeilenende und Befunde im Hover aus, damit die Debug-Werte frei bleiben.
+/// </remarks>
+unit Atlas.Plugin.Problems.Switches;
 
 interface
 

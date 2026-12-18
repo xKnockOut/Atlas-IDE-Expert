@@ -1,29 +1,31 @@
-﻿unit Atlas.Plugin.Projects.Trends;
-
-// Projektverlauf (#758): Messpunkte je Build in der Projekt-Zusammenfassung
-// (#592, Abschnitt "trends"), ohne VCL und Open Tools API.
-// - Append legt nach jedem Build des Benutzers (nicht nach einer
-//   Hintergrundprüfung) einen Punkt an: Zeitpunkt, laufende Nummer, Branch
-//   und Commit sowie die Werte, die in der Zusammenfassung zum Zeitpunkt des
-//   Builds stehen. Danach bleiben höchstens welcomePage.trends.points Punkte
-//   (Ringpuffer, die ältesten fallen weg).
-// - Fill trägt Werte nach, die erst nach dem Build kommen (Code-Metriken #66,
-//   TODOs #68 und Baseline #97 aus dem Hintergrundlauf nach dem Build, frisch
-//   abgefragter Branch und Commit), in den Punkt mit demselben Zeitpunkt ein.
-//   Werte anderer Builds bleiben unangetastet.
-// - Ein Wert gilt nur, wenn sein Abschnitt den Zeitpunkt des Builds trägt
-//   (gleiche Sekunde); sonst bleibt die Lücke. Beim Anzeigen wird nichts
-//   gerechnet.
-// Werte je Reihe (in Zehnteln, siehe TAtlasTrendPoint):
-//   Warnings      Warnungen plus Hinweise des Builds ("build")
-//   RuleHits      neue Regeltreffer gegenüber der Baseline ("rules"), nur wenn
-//                 eine gültige Baseline im Projektordner liegt ("baseline");
-//                 ohne Baseline eine Lücke statt 0
-//   Todos         offene TODOs ("todos")
-//   Duration      Dauer des Compiles in s ("build.durationMs")
-//   MethodLength  mittlere Methodenlänge in Zeilen ("metrics", nur mit Methoden)
-// Dazu die Größe der Baseline (#2606): Treffer insgesamt und je Regel, wenn eine gültige Baseline im Projektordner
-// liegt; ohne sie eine Lücke. Ältere Punkte kennen nur die Gesamtzahl oder nichts.
+﻿/// <summary>Projektverlauf: Messpunkte je Build in der Projekt-Zusammenfassung, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Projektverlauf (#758): Messpunkte je Build in der Projekt-Zusammenfassung
+/// (#592, Abschnitt "trends"), ohne VCL und Open Tools API.
+/// - Append legt nach jedem Build des Benutzers (nicht nach einer
+///   Hintergrundprüfung) einen Punkt an: Zeitpunkt, laufende Nummer, Branch
+///   und Commit sowie die Werte, die in der Zusammenfassung zum Zeitpunkt des
+///   Builds stehen. Danach bleiben höchstens welcomePage.trends.points Punkte
+///   (Ringpuffer, die ältesten fallen weg).
+/// - Fill trägt Werte nach, die erst nach dem Build kommen (Code-Metriken #66,
+///   TODOs #68 und Baseline #97 aus dem Hintergrundlauf nach dem Build, frisch
+///   abgefragter Branch und Commit), in den Punkt mit demselben Zeitpunkt ein.
+///   Werte anderer Builds bleiben unangetastet.
+/// - Ein Wert gilt nur, wenn sein Abschnitt den Zeitpunkt des Builds trägt
+///   (gleiche Sekunde); sonst bleibt die Lücke. Beim Anzeigen wird nichts
+///   gerechnet.
+/// Werte je Reihe (in Zehnteln, siehe TAtlasTrendPoint):
+///   Warnings      Warnungen plus Hinweise des Builds ("build")
+///   RuleHits      neue Regeltreffer gegenüber der Baseline ("rules"), nur wenn
+///                 eine gültige Baseline im Projektordner liegt ("baseline");
+///                 ohne Baseline eine Lücke statt 0
+///   Todos         offene TODOs ("todos")
+///   Duration      Dauer des Compiles in s ("build.durationMs")
+///   MethodLength  mittlere Methodenlänge in Zeilen ("metrics", nur mit Methoden)
+/// Dazu die Größe der Baseline (#2606): Treffer insgesamt und je Regel, wenn eine gültige Baseline im Projektordner
+/// liegt; ohne sie eine Lücke. Ältere Punkte kennen nur die Gesamtzahl oder nichts.
+/// </remarks>
+unit Atlas.Plugin.Projects.Trends;
 
 interface
 

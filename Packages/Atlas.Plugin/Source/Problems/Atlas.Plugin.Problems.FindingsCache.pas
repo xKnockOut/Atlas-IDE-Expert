@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Problems.FindingsCache;
-
-// Befunde je Datei mit dem Stand des Speichers (#909): nur geänderte Dateien
-// werden neu gebaut. Die Zeilen ungeöffneter Dateien liest TAtlasFindingLines
-// in einem eigenen Thread, nie der Hauptthread. Ohne VCL und Open Tools API.
+﻿/// <summary>Befunde je Datei mit dem Stand des Speichers: nur geänderte Dateien werden neu gebaut.</summary>
+/// <remarks>
+/// Befunde je Datei mit dem Stand des Speichers (#909): nur geänderte Dateien
+/// werden neu gebaut. Die Zeilen ungeöffneter Dateien liest TAtlasFindingLines
+/// in einem eigenen Thread, nie der Hauptthread. Ohne VCL und Open Tools API.
+/// </remarks>
+unit Atlas.Plugin.Problems.FindingsCache;
 
 interface
 
@@ -33,6 +35,7 @@ type
     /// <summary>Nur die Einträge zu AKeys behalten: Der Speicher bleibt so groß wie die Liste.</summary>
     procedure Keep(const AKeys: TArray<string>);
   public
+    /// <summary>Leerer Zwischenspeicher.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Befunde der Dateien AFiles (nil = alle Dateien des Speichers), wie TAtlasFindings.FromStore.
@@ -79,6 +82,7 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Lader für AOwner; startet sofort.</summary>
       constructor Create(AOwner: TAtlasFindingLines);
     end;
   private
@@ -111,6 +115,8 @@ type
     /// <summary>Fehler im Thread des Laders an OnError.</summary>
     procedure Fail(AE: Exception);
   public
+    /// <summary>Zeilen ungeöffneter Dateien mit eigenem Lader: AStamp liefert den Zeitstempel einer Datei, ALoad ihre
+    /// Zeilen, AOnLoaded meldet gelesene Zeilen; gemerkt werden etwa AMaxChars Zeichen.</summary>
     constructor Create(const AStamp: TAtlasFindingLinesStamp; const ALoad: TAtlasFindingLinesLoad;
       const AOnLoaded: TProc; AMaxChars: Int64);
     /// <summary>Hält den Thread an; wartet höchstens auf die Datei, die er gerade liest.</summary>

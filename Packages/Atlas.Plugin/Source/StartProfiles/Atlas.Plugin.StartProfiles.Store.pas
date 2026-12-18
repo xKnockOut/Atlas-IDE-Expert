@@ -1,45 +1,48 @@
-﻿unit Atlas.Plugin.StartProfiles.Store;
-
-// Startprofile (#575), Teil ohne VCL und Open Tools API: benannte Sätze aus
-// Parametern, Arbeitsordner, Umgebungsvariablen und Host-Anwendung, die Atlas
-// als Startoptionen in das Projekt schreibt („Start“ und „Ohne Debugger
-// starten“ der IDE nutzen sie dann).
-// - Gemeinsame Profile stehen in der Projektdatei .atlas im Repository
-//   ("startProfiles", #486; gelesen von Atlas.Plugin.Settings.TeamFile, dort
-//   ohne Zugangsdaten und absolute Pfade). Pfade gelten ab dem Ordner der
-//   .atlas.
-// - Persönliche Profile, das aktive Profil und die Startoptionen von vor dem
-//   ersten Profil liegen nur lokal je Projekt:
-//   %LOCALAPPDATA%\Atlas\startprofiles\<schlüssel>.json (Schlüssel wie die
-//   Projekt-Zusammenfassung #592, TAtlasProjectSummaries.KeyOf). Pfade dürfen
-//   absolut sein; relative gelten ab dem Ordner der .dproj. Lesen und
-//   Schreiben über TAtlasDataFile: atomar ersetzt (kein Löschen
-//   und Umbenennen), eine unbrauchbare Datei (etwa nach einem Tippfehler beim
-//   Bearbeiten von Hand) liegt danach als .defekt daneben und steht im
-//   Protokoll, eine beim Lesen gesperrte wird nicht überschrieben.
-// - Format 1 (UTF-8 ohne BOM; Kommentare // und /* */ werden beim Lesen
-//   übergangen, beim Schreiben nicht erhalten):
-//     {"format": 1, "project": "C:\\Projekte\\App.dproj", "active": "Demo",
-//      "profiles": [{"name": "Lokal", "parameters": "-db C:\\Daten\\test.fdb",
-//        "workingDir": "C:\\Daten", "host": "", "before": "Testdaten laden", "after": "Protokolle einsammeln",
-//        "environment": {"MODUS": "test"}}],
-//      "original": {"parameters": "", "workingDir": "", "host": "", "environment": ""},
-//      "temporary": {"parameters": "", "workingDir": "", "host": "", "environment": "",
-//        "written": "--run:… --exitbehavior:Continue"}}
-// - Vorübergehende Startparameter (Test debuggen, #585): "temporary" hält die
-//   Startoptionen von davor und die geschriebenen Parameter, bis der Lauf
-//   endet. Bleibt der Eintrag nach einem Absturz der IDE stehen, stellt Atlas
-//   die Startoptionen beim nächsten Mal wieder her, aber nur, wenn die
-//   Parameter noch die geschriebenen sind.
-// - Vorrang: Gleichnamige Profile (ohne Groß-/Kleinschreibung) kommen aus
-//   .atlas; die Liste hat erst die gemeinsamen, dann die persönlichen.
-// - Startoptionen in der .dproj (Run › Parameter der IDE): Debugger_RunParams,
-//   Debugger_CWD, Debugger_HostApplication, Debugger_EnvVars. Umgebungsvariablen
-//   stehen dort als "NAME=Wert;…;$(Debugger_EnvVars)", ein Eintrag mit „;“
-//   in Anführungszeichen. Makros wie $(BDS) in Pfaden bleiben stehen, die IDE
-//   setzt sie ein.
-// - Für die Willkommensseite (#764) liest ForProject die Profile eines
-//   Projekts ohne IDE.
+﻿/// <summary>Startprofile (#575): benannte Startoptionen eines Projekts lesen, speichern und in die Projektdatei
+/// übernehmen, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Startprofile (#575), Teil ohne VCL und Open Tools API: benannte Sätze aus
+/// Parametern, Arbeitsordner, Umgebungsvariablen und Host-Anwendung, die Atlas
+/// als Startoptionen in das Projekt schreibt („Start“ und „Ohne Debugger
+/// starten“ der IDE nutzen sie dann).
+/// - Gemeinsame Profile stehen in der Projektdatei .atlas im Repository
+///   ("startProfiles", #486; gelesen von Atlas.Plugin.Settings.TeamFile, dort
+///   ohne Zugangsdaten und absolute Pfade). Pfade gelten ab dem Ordner der
+///   .atlas.
+/// - Persönliche Profile, das aktive Profil und die Startoptionen von vor dem
+///   ersten Profil liegen nur lokal je Projekt:
+///   %LOCALAPPDATA%\Atlas\startprofiles\&lt;schlüssel&gt;.json (Schlüssel wie die
+///   Projekt-Zusammenfassung #592, TAtlasProjectSummaries.KeyOf). Pfade dürfen
+///   absolut sein; relative gelten ab dem Ordner der .dproj. Lesen und
+///   Schreiben über TAtlasDataFile: atomar ersetzt (kein Löschen
+///   und Umbenennen), eine unbrauchbare Datei (etwa nach einem Tippfehler beim
+///   Bearbeiten von Hand) liegt danach als .defekt daneben und steht im
+///   Protokoll, eine beim Lesen gesperrte wird nicht überschrieben.
+/// - Format 1 (UTF-8 ohne BOM; Kommentare // und /* */ werden beim Lesen
+///   übergangen, beim Schreiben nicht erhalten):
+///     {"format": 1, "project": "C:\\Projekte\\App.dproj", "active": "Demo",
+///      "profiles": [{"name": "Lokal", "parameters": "-db C:\\Daten\\test.fdb",
+///        "workingDir": "C:\\Daten", "host": "", "before": "Testdaten laden", "after": "Protokolle einsammeln",
+///        "environment": {"MODUS": "test"}}],
+///      "original": {"parameters": "", "workingDir": "", "host": "", "environment": ""},
+///      "temporary": {"parameters": "", "workingDir": "", "host": "", "environment": "",
+///        "written": "--run:… --exitbehavior:Continue"}}
+/// - Vorübergehende Startparameter (Test debuggen, #585): "temporary" hält die
+///   Startoptionen von davor und die geschriebenen Parameter, bis der Lauf
+///   endet. Bleibt der Eintrag nach einem Absturz der IDE stehen, stellt Atlas
+///   die Startoptionen beim nächsten Mal wieder her, aber nur, wenn die
+///   Parameter noch die geschriebenen sind.
+/// - Vorrang: Gleichnamige Profile (ohne Groß-/Kleinschreibung) kommen aus
+///   .atlas; die Liste hat erst die gemeinsamen, dann die persönlichen.
+/// - Startoptionen in der .dproj (Run › Parameter der IDE): Debugger_RunParams,
+///   Debugger_CWD, Debugger_HostApplication, Debugger_EnvVars. Umgebungsvariablen
+///   stehen dort als "NAME=Wert;…;$(Debugger_EnvVars)", ein Eintrag mit „;“
+///   in Anführungszeichen. Makros wie $(BDS) in Pfaden bleiben stehen, die IDE
+///   setzt sie ein.
+/// - Für die Willkommensseite (#764) liest ForProject die Profile eines
+///   Projekts ohne IDE.
+/// </remarks>
+unit Atlas.Plugin.StartProfiles.Store;
 
 interface
 
@@ -67,7 +70,10 @@ type
     Host: string;
     /// <summary>Debugger_EnvVars, roh wie in der .dproj.</summary>
     Environment: string;
+    /// <summary>True, wenn Parameter, Arbeitsordner, Host-Anwendung und Umgebungsvariablen mit AOther
+    /// übereinstimmen.</summary>
     function SameAs(const AOther: TAtlasStartOptions): Boolean;
+    /// <summary>True, wenn keine der vier Startoptionen gesetzt ist.</summary>
     function IsEmpty: Boolean;
   end;
 
@@ -121,6 +127,7 @@ type
     /// <summary>Liest den Text der Datei; bei ungültigem Inhalt oder höherem Format leer (AValid False).</summary>
     class function Parse(const AText, AProject: string; out AValid: Boolean): TAtlasStartProfileState; overload;
       static;
+    /// <summary>Wie die Überladung mit AValid, ohne zu melden, ob der Inhalt gültig war.</summary>
     class function Parse(const AText, AProject: string): TAtlasStartProfileState; overload; static;
     /// <summary>Format einer Datei (0 ohne oder bei ungültigem Inhalt).</summary>
     class function FormatOf(const AText: string): Integer; static;

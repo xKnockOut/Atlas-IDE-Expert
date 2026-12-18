@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Undo.Messages;
-
-// Texte zum dateiübergreifenden Zurücknehmen (#721) für Meldungsansicht und
-// Ergebnisfenster: Ergebnis eines Zurücknehmens bzw. Wiederherstellens mit
-// den Konflikten je Datei, Beschriftung der Sätze und Dateien in der Liste
-// „Atlas-Änderungen“ und der Unterschied eines Satzes oder einer Datei.
-// Die Meldungsansicht ist kein Protokoll: Hier stehen Dateinamen, damit der
-// Benutzer die Konflikte findet; das Plugin-Protokoll bekommt sie nie (#647).
+﻿/// <summary>Texte zum dateiübergreifenden Zurücknehmen (#721) für Meldungsansicht und Ergebnisfenster.</summary>
+/// <remarks>
+/// Texte zum dateiübergreifenden Zurücknehmen (#721) für Meldungsansicht und
+/// Ergebnisfenster: Ergebnis eines Zurücknehmens bzw. Wiederherstellens mit
+/// den Konflikten je Datei, Beschriftung der Sätze und Dateien in der Liste
+/// „Atlas-Änderungen“ und der Unterschied eines Satzes oder einer Datei.
+/// Die Meldungsansicht ist kein Protokoll: Hier stehen Dateinamen, damit der
+/// Benutzer die Konflikte findet; das Plugin-Protokoll bekommt sie nie (#647).
+/// </remarks>
+unit Atlas.Plugin.Undo.Messages;
 
 interface
 
@@ -23,6 +25,7 @@ type
     class function SetCaption(const ASet: TAtlasChangeSet; ANow: TDateTime): string; static;
     /// <summary>„Unit1.pas (C:\Projekt) · neu · zurückgenommen“.</summary>
     class function FileCaption(const AChange: TAtlasFileChange): string; static;
+    /// <summary>Text zum Zustand eines Satzes: angewendet, teilweise oder ganz zurückgenommen.</summary>
     class function StateText(AState: TAtlasChangeSetState): string; static;
     /// <summary>Unterschied vorher → nachher; AFileName = '' für alle Dateien des Satzes, je Datei mit
     /// Überschrift.</summary>

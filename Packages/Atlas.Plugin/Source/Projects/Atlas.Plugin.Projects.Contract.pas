@@ -1,22 +1,24 @@
-﻿unit Atlas.Plugin.Projects.Contract;
-
-// Projektkontext für den Server (#396), ohne Open Tools API: was die IDE für
-// ein Projekt gerade verwendet (Konfiguration, Plattform, bedingte Symbole,
-// Suchpfade, Unit-Namespaces, Bibliothekspfade, Delphi-Version). Die
-// IDE-Schicht füllt ihn; die Sitzung schickt ihn in initialize und danach bei
-// jeder Änderung als atlas/projectContext. Die Werte bleiben roh, wie sie in
-// den Projektoptionen stehen ($(Platform), $(BDS), relative Pfade): Der Server
-// löst sie mit den Variablen der Installation auf.
-// Liegt im Feature Lsp, weil die Sitzung ihn verschickt (Lsp verwendet kein
-// anderes Feature darüber); die IDE-Schicht füllt ihn über diesen Vertrag.
-// Präfixe (#452): Gibt die Projektdatei .atlas (#486) unter "naming" Präfixe für
-// Felder, Parameter oder lokale Variablen vor, gehen sie unter "naming" mit; sie
-// gelten für die Namensvorschläge vor der Zählung im Projekt.
-// Formatroutinen (#451): Die eigenen Formatroutinen der Projektdatei gehen unter
-// "formatFunctions" mit ([{"name": "Log", "formatIndex": 0}]); der Server zeigt
-// für sie die Platzhalter im Parameter-Hint.
-// Aktives Projekt (#46): "active" markiert das aktive Projekt der Gruppe; der
-// Server wählt es für Dateien, die zu mehreren Projekten gehören.
+﻿/// <summary>Projektkontext für den Server ohne Open Tools API: was die IDE für ein Projekt gerade verwendet.</summary>
+/// <remarks>
+/// Projektkontext für den Server (#396), ohne Open Tools API: was die IDE für
+/// ein Projekt gerade verwendet (Konfiguration, Plattform, bedingte Symbole,
+/// Suchpfade, Unit-Namespaces, Bibliothekspfade, Delphi-Version). Die
+/// IDE-Schicht füllt ihn; die Sitzung schickt ihn in initialize und danach bei
+/// jeder Änderung als atlas/projectContext. Die Werte bleiben roh, wie sie in
+/// den Projektoptionen stehen ($(Platform), $(BDS), relative Pfade): Der Server
+/// löst sie mit den Variablen der Installation auf.
+/// Liegt im Feature Lsp, weil die Sitzung ihn verschickt (Lsp verwendet kein
+/// anderes Feature darüber); die IDE-Schicht füllt ihn über diesen Vertrag.
+/// Präfixe (#452): Gibt die Projektdatei .atlas (#486) unter "naming" Präfixe für
+/// Felder, Parameter oder lokale Variablen vor, gehen sie unter "naming" mit; sie
+/// gelten für die Namensvorschläge vor der Zählung im Projekt.
+/// Formatroutinen (#451): Die eigenen Formatroutinen der Projektdatei gehen unter
+/// "formatFunctions" mit ([{"name": "Log", "formatIndex": 0}]); der Server zeigt
+/// für sie die Platzhalter im Parameter-Hint.
+/// Aktives Projekt (#46): "active" markiert das aktive Projekt der Gruppe; der
+/// Server wählt es für Dateien, die zu mehreren Projekten gehören.
+/// </remarks>
+unit Atlas.Plugin.Projects.Contract;
 
 interface
 

@@ -1,27 +1,30 @@
-﻿unit Atlas.Plugin.Projects.Setup;
-
-// Einrichtung eines Projekts für Atlas (#759), ohne VCL und Open Tools API:
-// Vorlagen für atlas.json, wohin die Datei kommt und welche Schritte offen
-// sind. Anders als die Einrichtungs-Prüfliste (#625, Atlas.Plugin.Setup.Checklist)
-// gilt sie je Projekt.
-//
-// Schritte (Karte auf der Willkommensseite):
-//   1. Projekt gefunden – erledigt, sobald es ein Projekt gibt.
-//   2. atlas.json anlegen – erledigt, wenn neben der Projektdatei (.dproj bzw.
-//      .groupproj) eine atlas.json (oder die frühere delphi-lsp.json) liegt.
-//   3. Baseline erzeugen (#97) – erledigt, wenn im Projektordner eine Baseline
-//      liegt (atlas-baseline.json oder der frühere Name).
-//   4. Suchpfade und Defines prüfen – erledigt, wenn die letzte Prüfung
-//      (Abschnitt "setup.paths" der Projekt-Zusammenfassung) nichts fand.
-// Vollständig eingerichtet ist ein Projekt, wenn alle Schritte erledigt sind;
-// „Für dieses Projekt nicht mehr fragen“ ("setup.dismissed") blendet die
-// Karte ebenfalls aus.
-//
-// Vorlagen: Setup\Vorlagen\atlas-<kennung>.json liegen der Installation bei
-// (Ordner Vorlagen neben der BPL oder eine Ebene darüber, wie die Doku #766);
-// fehlt eine Datei, gilt die eingebaute Fassung (gleicher Inhalt, die Tests
-// vergleichen beide). Vor dem Schreiben prüft TAtlasSchemaCheck den Inhalt
-// gegen atlas.schema.json (nur Schlüssel des Projekts).
+﻿/// <summary>Einrichtung eines Projekts für Atlas ohne VCL und Open Tools API: Vorlagen für atlas.json und offene
+/// Schritte.</summary>
+/// <remarks>
+/// Einrichtung eines Projekts für Atlas (#759), ohne VCL und Open Tools API:
+/// Vorlagen für atlas.json, wohin die Datei kommt und welche Schritte offen
+/// sind. Anders als die Einrichtungs-Prüfliste (#625, Atlas.Plugin.Setup.Checklist)
+/// gilt sie je Projekt.
+///
+/// Schritte (Karte auf der Willkommensseite):
+///   1. Projekt gefunden – erledigt, sobald es ein Projekt gibt.
+///   2. atlas.json anlegen – erledigt, wenn neben der Projektdatei (.dproj bzw.
+///      .groupproj) eine atlas.json (oder die frühere delphi-lsp.json) liegt.
+///   3. Baseline erzeugen (#97) – erledigt, wenn im Projektordner eine Baseline
+///      liegt (atlas-baseline.json oder der frühere Name).
+///   4. Suchpfade und Defines prüfen – erledigt, wenn die letzte Prüfung
+///      (Abschnitt "setup.paths" der Projekt-Zusammenfassung) nichts fand.
+/// Vollständig eingerichtet ist ein Projekt, wenn alle Schritte erledigt sind;
+/// „Für dieses Projekt nicht mehr fragen“ ("setup.dismissed") blendet die
+/// Karte ebenfalls aus.
+///
+/// Vorlagen: Setup\Vorlagen\atlas-&lt;kennung&gt;.json liegen der Installation bei
+/// (Ordner Vorlagen neben der BPL oder eine Ebene darüber, wie die Doku #766);
+/// fehlt eine Datei, gilt die eingebaute Fassung (gleicher Inhalt, die Tests
+/// vergleichen beide). Vor dem Schreiben prüft TAtlasSchemaCheck den Inhalt
+/// gegen atlas.schema.json (nur Schlüssel des Projekts).
+/// </remarks>
+unit Atlas.Plugin.Projects.Setup;
 
 interface
 

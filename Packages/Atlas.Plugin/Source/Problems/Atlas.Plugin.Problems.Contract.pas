@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Problems.Contract;
-
-// Probleme im Editor (#398): Diagnosen des Servers (Syntaxfehler, Regeltreffer,
-// Compilermeldungen mit source "dcc") als Datensatz des Plugins. Positionen
-// sind 0-basiert in UTF-16-Einheiten wie im LSP.
-// TAtlasIdeError (#1819): ein Fehler aus Error Insight der IDE, roh wie in
-// TOTAError; das Modul Prüfregeln liefert ihn über IAtlasIdeErrors
-// (Atlas.IDE.Base.Foundation.Rules), umgerechnet wird in Atlas.Plugin.Problems.IdeErrors.
+﻿/// <summary>Probleme im Editor: Diagnosen des Servers und Fehler der IDE als Datensätze des Plugins.</summary>
+/// <remarks>
+/// Probleme im Editor (#398): Diagnosen des Servers (Syntaxfehler, Regeltreffer,
+/// Compilermeldungen mit source "dcc") als Datensatz des Plugins. Positionen
+/// sind 0-basiert in UTF-16-Einheiten wie im LSP.
+/// TAtlasIdeError (#1819): ein Fehler aus Error Insight der IDE, roh wie in
+/// TOTAError; das Modul Prüfregeln liefert ihn über IAtlasIdeErrors
+/// (Atlas.IDE.Base.Foundation.Rules), umgerechnet wird in Atlas.Plugin.Problems.IdeErrors.
+/// </remarks>
+unit Atlas.Plugin.Problems.Contract;
 
 interface
 
@@ -71,6 +73,7 @@ type
   TAtlasColumnSpan = record
     First: Integer;
     Last: Integer;
+    /// <summary>Spalten AFirst bis ALast (einschließlich).</summary>
     class function Create(AFirst, ALast: Integer): TAtlasColumnSpan; static;
     /// <summary>Liegt die Spalte in einem der Bereiche?</summary>
     class function Contains(const ASpans: TArray<TAtlasColumnSpan>; AColumn: Integer): Boolean; static;
@@ -83,6 +86,7 @@ type
     Known: Boolean;
     First: Integer;
     Last: Integer;
+    /// <summary>Bekannter Bereich der Zeilen AFirst bis ALast.</summary>
     class function Create(AFirst, ALast: Integer): TAtlasLineRange; static;
     /// <summary>Bereich, der nichts kennt.</summary>
     class function Unknown: TAtlasLineRange; static;

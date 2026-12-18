@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Projects.PathCheck.Scan;
-
-// Lesen einer Quelltextdatei für „Suchpfade und Defines prüfen“ (#759), ohne
-// VCL und Open Tools API: uses (bei Packages auch contains und requires),
-// bedingte Symbole, $DEFINE und eingebundene Dateien; bedingte Abschnitte
-// werden mit den gegebenen Symbolen ausgewertet. Die Prüfung selbst steht in
-// Atlas.Plugin.Projects.PathCheck, die die Typen unter gleichem Namen weitergibt.
+﻿/// <summary>Lesen einer Quelltextdatei für „Suchpfade und Defines prüfen“: uses, bedingte Symbole und eingebundene
+/// Dateien.</summary>
+/// <remarks>
+/// Lesen einer Quelltextdatei für „Suchpfade und Defines prüfen“ (#759), ohne
+/// VCL und Open Tools API: uses (bei Packages auch contains und requires),
+/// bedingte Symbole, $DEFINE und eingebundene Dateien; bedingte Abschnitte
+/// werden mit den gegebenen Symbolen ausgewertet. Die Prüfung selbst steht in
+/// Atlas.Plugin.Projects.PathCheck, die die Typen unter gleichem Namen weitergibt.
+/// </remarks>
+unit Atlas.Plugin.Projects.PathCheck.Scan;
 
 interface
 

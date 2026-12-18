@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Problems.Refresh;
-
-// Wann der Controller die offene Datei prüfen lässt (problems.update,
-// problems.liveDelayMs), ohne VCL und Open Tools API:
-// - live: beim Tippen, sobald seit der letzten Änderung die Verzögerung
-//   (problems.liveDelayMs, 100 bis 10000 ms) vergangen ist.
-// - save: erst, wenn der Puffer wieder ungeändert ist (nach dem Speichern).
-// - manual: nur auf Anforderung (Befehl „Datei jetzt prüfen“, Knopf im
-//   Fenster „Atlas-Prüfung“, Klick auf die Live-Prüfung der Statusleiste);
-//   eine ungeändert geöffnete Datei wird einmal geprüft, damit sie nicht leer
-//   bleibt.
-// Eine Anforderung (TAtlasProblemsCheckRequest) gilt in jeder Art sofort. Die Bitte des Servers um neues
-// Holen (workspace/diagnostic/refresh) entscheidet der Controller selbst.
-// Angeforderte Dateien (RequestFiles, „Mit Atlas prüfen“ in der Projektverwaltung, #1817) holt der Controller im
-// nächsten Takt, auch ungeöffnete.
-// Die Werte der Einstellungen stehen in Atlas.Plugin.Settings.ProblemsUpdate.
+﻿/// <summary>Wann der Controller die offene Datei prüfen lässt (problems.update, problems.liveDelayMs), ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Wann der Controller die offene Datei prüfen lässt (problems.update,
+/// problems.liveDelayMs), ohne VCL und Open Tools API:
+/// - live: beim Tippen, sobald seit der letzten Änderung die Verzögerung
+///   (problems.liveDelayMs, 100 bis 10000 ms) vergangen ist.
+/// - save: erst, wenn der Puffer wieder ungeändert ist (nach dem Speichern).
+/// - manual: nur auf Anforderung (Befehl „Datei jetzt prüfen“, Knopf im
+///   Fenster „Atlas-Prüfung“, Klick auf die Live-Prüfung der Statusleiste);
+///   eine ungeändert geöffnete Datei wird einmal geprüft, damit sie nicht leer
+///   bleibt.
+/// Eine Anforderung (TAtlasProblemsCheckRequest) gilt in jeder Art sofort. Die Bitte des Servers um neues
+/// Holen (workspace/diagnostic/refresh) entscheidet der Controller selbst.
+/// Angeforderte Dateien (RequestFiles, „Mit Atlas prüfen“ in der Projektverwaltung, #1817) holt der Controller im
+/// nächsten Takt, auch ungeöffnete.
+/// Die Werte der Einstellungen stehen in Atlas.Plugin.Settings.ProblemsUpdate.
+/// </remarks>
+unit Atlas.Plugin.Problems.Refresh;
 
 interface
 

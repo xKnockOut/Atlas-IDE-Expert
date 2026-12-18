@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.Toolbar.Glyphs;
-
-// Atlas-Editorleiste (#1101), Symbole als Vektorgrafik ohne VCL und OTA: Jedes
-// Symbol besteht aus Linienzügen und gefüllten Flächen in einem Feld von
-// 16 × 16 Einheiten (wie viewBox 0 0 16 16 in SVG). Die Oberfläche
-// skaliert sie auf die DPI des Editors und zeichnet sie geglättet in Schrift-
-// bzw. Akzentfarbe des IDE-Themas; Bögen und Kreise sind hier schon in kurze
-// Strecken zerlegt. Letter hat keine Form (die Oberfläche zeichnet den ersten
-// Buchstaben der Beschriftung).
+﻿/// <summary>Symbole der Atlas-Editorleiste (#1101) als Vektorgrafik im Feld von 16 × 16 Einheiten, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101), Symbole als Vektorgrafik ohne VCL und OTA: Jedes
+/// Symbol besteht aus Linienzügen und gefüllten Flächen in einem Feld von
+/// 16 × 16 Einheiten (wie viewBox 0 0 16 16 in SVG). Die Oberfläche
+/// skaliert sie auf die DPI des Editors und zeichnet sie geglättet in Schrift-
+/// bzw. Akzentfarbe des IDE-Themas; Bögen und Kreise sind hier schon in kurze
+/// Strecken zerlegt. Letter hat keine Form (die Oberfläche zeichnet den ersten
+/// Buchstaben der Beschriftung).
+/// </remarks>
+unit Atlas.Plugin.Toolbar.Glyphs;
 
 interface
 
@@ -35,6 +38,7 @@ type
     /// <summary>Linienbreite in Einheiten.</summary>
     cStrokeWidth = 1.4;
   public
+    /// <summary>Linienzüge und Flächen des Symbols AIcon; Letter hat keine Form.</summary>
     class function Shapes(AIcon: TAtlasToolbarIcon): TArray<TAtlasGlyphShape>; static;
   end;
 

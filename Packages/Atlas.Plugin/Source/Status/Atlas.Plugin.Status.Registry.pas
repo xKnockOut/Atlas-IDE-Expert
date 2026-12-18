@@ -1,22 +1,25 @@
-﻿unit Atlas.Plugin.Status.Registry;
-
-// Registry und Zeilen des Atlas-Statusfelds (#591), ohne VCL:
-// - TAtlasStatusRegistry: threadsichere Liste der Zeilen, sortiert nach
-//   Order und Kennung, mit Beobachtern für Änderungen. Default ist die
-//   Registry des Plugins; Tests legen eigene an.
-// - TAtlasStatusLine: einfache Zeile mit Text, Kurztext, Zustand und optionaler
-//   Aktion, dazu Kurzform und Zusatz für die Zustandskachel (#754,
-//   IAtlasStatusBrief); Update meldet nur echte Änderungen an die Registry.
-//   Gibt die Registry eine Zeile ab (Remove oder Ersetzen), löst sie sie über
-//   IAtlasStatusDetach: Aktion und Schalter gehören dem anmeldenden Modul, die
-//   Zeile aber lebt weiter, solange Statusfeld oder Fenster sie halten, auch
-//   über das Entladen des Moduls hinaus.
-// - ReleaseOwned beim Abmelden eines Moduls (Regel 3): nimmt die Zeilen heraus,
-//   deren Code oder Rückrufe dem Modul gehören, auch wenn es sie selbst nie
-//   abgemeldet hat, löst sie und meldet seine Beobachter ab.
-// - TAtlasStatusSummary: was das Feld zeigt: sichtbare Zeilen (ohne
-//   statusField.hidden), Gesamtzustand (der schlechteste aller Zeilen), Text
-//   „Atlas“ bzw. „Atlas · 2 Fehler“ und Tooltip mit den Zeilen, die nicht grün sind.
+﻿/// <summary>Registry und einfache Zeilen des Atlas-Statusfelds (#591): threadsichere Liste mit Beobachtern und Zeilen
+/// mit festen Daten, ohne VCL.</summary>
+/// <remarks>
+/// Registry und Zeilen des Atlas-Statusfelds (#591), ohne VCL:
+/// - TAtlasStatusRegistry: threadsichere Liste der Zeilen, sortiert nach
+///   Order und Kennung, mit Beobachtern für Änderungen. Default ist die
+///   Registry des Plugins; Tests legen eigene an.
+/// - TAtlasStatusLine: einfache Zeile mit Text, Kurztext, Zustand und optionaler
+///   Aktion, dazu Kurzform und Zusatz für die Zustandskachel (#754,
+///   IAtlasStatusBrief); Update meldet nur echte Änderungen an die Registry.
+///   Gibt die Registry eine Zeile ab (Remove oder Ersetzen), löst sie sie über
+///   IAtlasStatusDetach: Aktion und Schalter gehören dem anmeldenden Modul, die
+///   Zeile aber lebt weiter, solange Statusfeld oder Fenster sie halten, auch
+///   über das Entladen des Moduls hinaus.
+/// - ReleaseOwned beim Abmelden eines Moduls (Regel 3): nimmt die Zeilen heraus,
+///   deren Code oder Rückrufe dem Modul gehören, auch wenn es sie selbst nie
+///   abgemeldet hat, löst sie und meldet seine Beobachter ab.
+/// - TAtlasStatusSummary: was das Feld zeigt: sichtbare Zeilen (ohne
+///   statusField.hidden), Gesamtzustand (der schlechteste aller Zeilen), Text
+///   „Atlas“ bzw. „Atlas · 2 Fehler“ und Tooltip mit den Zeilen, die nicht grün sind.
+/// </remarks>
+unit Atlas.Plugin.Status.Registry;
 
 interface
 
@@ -49,15 +52,24 @@ type
     class var FDefault: IAtlasStatusRegistry;
     class var FDefaultObject: TAtlasStatusRegistry;
   public
+    /// <summary>Leere Registry ohne Beobachter.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <inheritdoc/>
     procedure Add(const AItem: IAtlasStatusItem);
+    /// <inheritdoc/>
     procedure Remove(const AId: string);
+    /// <inheritdoc/>
     function Find(const AId: string): IAtlasStatusItem;
+    /// <inheritdoc/>
     function Items: TArray<IAtlasStatusItem>;
+    /// <inheritdoc/>
     procedure Changed;
+    /// <inheritdoc/>
     function Version: Integer;
+    /// <inheritdoc/>
     function AddListener(const AListener: TProc): Integer;
+    /// <inheritdoc/>
     procedure RemoveListener(AHandle: Integer);
     /// <summary>Zeilen, deren Code oder Rückrufe AOwned gehören (ein Modul meldet sich ab), herausnehmen und lösen,
     /// dazu seine Beobachter abmelden; Ergebnis: ihre Zahl. Mit einer Änderung meldet die Registry sie.</summary>
@@ -87,7 +99,9 @@ type
     FEnabled: TFunc<Boolean>;
     FRegistry: Pointer;
   public
+    /// <summary>Zeile ohne Aktion, angemeldet bei ARegistry unter AId mit Reihenfolge AOrder.</summary>
     constructor Create(const ARegistry: IAtlasStatusRegistry; const AId: string; AOrder: Integer); overload;
+    /// <summary>Zeile mit Aktion AAction, die immer gilt.</summary>
     constructor Create(const ARegistry: IAtlasStatusRegistry; const AId: string; AOrder: Integer;
       const AAction: TProc); overload;
     /// <summary>Mit Aktion, die nur gilt, solange AEnabled True liefert (Einstellung, z. B. server.statusWindow
@@ -95,19 +109,29 @@ type
     constructor Create(const ARegistry: IAtlasStatusRegistry; const AId: string; AOrder: Integer;
       const AAction: TProc; const AEnabled: TFunc<Boolean>); overload;
     destructor Destroy; override;
+    /// <inheritdoc/>
     function Id: string;
+    /// <inheritdoc/>
     function Text: string;
+    /// <inheritdoc/>
     function Summary: string;
+    /// <inheritdoc/>
     function State: TAtlasStatusState;
+    /// <inheritdoc/>
     function Order: Integer;
+    /// <inheritdoc/>
     function HasAction: Boolean;
+    /// <inheritdoc/>
     procedure Execute;
     { IAtlasStatusBrief }
+    /// <inheritdoc/>
     function Brief: string;
+    /// <inheritdoc/>
     function Detail: string;
     /// <summary>Setzt den Inhalt; meldet Changed nur, wenn sich etwas ändert. Aus jedem Thread. Ohne ABrief und
     /// ADetail sind beide leer (die Kachel zeigt dann AText).</summary>
     procedure Update(const AText: string; AState: TAtlasStatusState); overload;
+    /// <summary>Wie Update ohne Kurzform und Zusatz, mit Kurztext ASummary.</summary>
     procedure Update(const AText: string; AState: TAtlasStatusState; const ASummary: string); overload;
     /// <summary>Mit Kurzform und Zusatz rechts für die Zustandskachel (#754).</summary>
     procedure Update(const AText: string; AState: TAtlasStatusState; const ASummary, ABrief,
@@ -116,6 +140,7 @@ type
     /// mehr und die Zeile ist nicht mehr anklickbar. Die Registry ruft es beim Abgeben selbst.</summary>
     procedure Detach;
     { IAtlasStatusOwned }
+    /// <inheritdoc/>
     function UsesOwned(const AOwned: TAtlasOwnedCode): Boolean;
   end;
 

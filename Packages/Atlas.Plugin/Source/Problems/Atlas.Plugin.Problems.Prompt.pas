@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Problems.Prompt;
-
-// „Als Auftrag für KI-Assistenten kopieren“ im Fenster „Atlas-Prüfung“ (#2570), Kern ohne VCL: Argumente des
-// Serverbefehls atlas.server.findingsPrompt aus den markierten Befunden und der Text aus der Antwort. Den Auftrag
-// erzeugt der Server (TFindingPrompt), weil nur er Regelkatalog und Editorpuffer hat; das Plugin baut keinen
-// zweiten Text.
+﻿/// <summary>„Als Auftrag für KI-Assistenten kopieren“: Argumente von atlas.server.findingsPrompt und Text der
+/// Antwort.</summary>
+/// <remarks>
+/// „Als Auftrag für KI-Assistenten kopieren“ im Fenster „Atlas-Prüfung“ (#2570), Kern ohne VCL: Argumente des
+/// Serverbefehls atlas.server.findingsPrompt aus den markierten Befunden und der Text aus der Antwort. Den Auftrag
+/// erzeugt der Server (TFindingPrompt), weil nur er Regelkatalog und Editorpuffer hat; das Plugin baut keinen
+/// zweiten Text.
+/// </remarks>
+unit Atlas.Plugin.Problems.Prompt;
 
 interface
 

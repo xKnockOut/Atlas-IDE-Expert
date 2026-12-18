@@ -1,15 +1,17 @@
-﻿unit Atlas.Plugin.Processes.OutputLines;
-
-// Ausgabe eines Prozesses in Zeilen, ohne VCL und Open Tools API; gemeinsam für
-// die Projektaufgaben (#900, Modul Build) und die angedockte Konsolenausgabe
-// (#581, Modul Debugger):
-// - Feed zerlegt die Bytes in Zeilen, sobald ein Zeilenende (LF) da ist: je
-//   Zeile UTF-8, wenn die Bytes gültiges UTF-8 sind, sonst die Codepage des
-//   Aufrufers (pwsh und cmd schreiben umgeleitet in der OEM-Codepage); CR und
-//   Farbfolgen (ESC [ … m) fallen weg.
-// - Pending liefert die angefangene Zeile ohne Zeilenende (etwa die Frage vor
-//   einem Readln), ohne sie zu verbrauchen; TakePending nimmt sie heraus.
-// - Flush gibt den Rest am Ende des Prozesses.
+﻿/// <summary>Ausgabe eines Prozesses in Zeilen, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Ausgabe eines Prozesses in Zeilen, ohne VCL und Open Tools API; gemeinsam für
+/// die Projektaufgaben (#900, Modul Build) und die angedockte Konsolenausgabe
+/// (#581, Modul Debugger):
+/// - Feed zerlegt die Bytes in Zeilen, sobald ein Zeilenende (LF) da ist: je
+///   Zeile UTF-8, wenn die Bytes gültiges UTF-8 sind, sonst die Codepage des
+///   Aufrufers (pwsh und cmd schreiben umgeleitet in der OEM-Codepage); CR und
+///   Farbfolgen (ESC [ … m) fallen weg.
+/// - Pending liefert die angefangene Zeile ohne Zeilenende (etwa die Frage vor
+///   einem Readln), ohne sie zu verbrauchen; TakePending nimmt sie heraus.
+/// - Flush gibt den Rest am Ende des Prozesses.
+/// </remarks>
+unit Atlas.Plugin.Processes.OutputLines;
 
 interface
 
@@ -21,6 +23,8 @@ type
   private
     FPending: TBytes;
     FCodePage: Integer;
+    /// <summary>Text von ACount Bytes ab AStart: UTF-8, wenn sie gültig sind, sonst in der Codepage des Aufrufers;
+    /// bereinigt wie die Zeilen.</summary>
     function Decode(const ABytes: TBytes; AStart, ACount: Integer): string;
   public
     /// <summary>ACodePage: Codepage für Zeilen, die kein gültiges UTF-8 sind (GetOEMCP; 0 = nur UTF-8).</summary>

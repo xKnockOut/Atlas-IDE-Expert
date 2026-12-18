@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Style.Color;
-
-// Farbmathematik von Atlas (#411), ohne VCL: Farben im Format von TColor
-// ($00BBGGRR), damit die Oberfläche sie direkt verwenden kann. Mischen wie
-// eine halbtransparente Fläche, HSL zum Aufhellen und Abdunkeln, relative
-// Leuchtdichte und Kontrastverhältnis nach WCAG 2.1, Farbabstand ΔE2000 in
-// CIELAB (D65) für die Paarfarben (#653).
+﻿/// <summary>Farbmathematik von Atlas (#411) im Format von TColor: Mischen, HSL, Leuchtdichte, Kontrast und Farbabstand
+/// ΔE2000.</summary>
+/// <remarks>
+/// Farbmathematik von Atlas (#411), ohne VCL: Farben im Format von TColor
+/// ($00BBGGRR), damit die Oberfläche sie direkt verwenden kann. Mischen wie
+/// eine halbtransparente Fläche, HSL zum Aufhellen und Abdunkeln, relative
+/// Leuchtdichte und Kontrastverhältnis nach WCAG 2.1, Farbabstand ΔE2000 in
+/// CIELAB (D65) für die Paarfarben (#653).
+/// </remarks>
+unit Atlas.Plugin.Style.Color;
 
 interface
 
@@ -22,7 +25,9 @@ type
     S: Double;
     /// <summary>Helligkeit 0..1.</summary>
     L: Double;
+    /// <summary>HSL-Werte von AColor.</summary>
     class function FromColor(AColor: TAtlasColor): TAtlasHSL; static;
+    /// <summary>Farbe zu diesen HSL-Werten.</summary>
     function ToColor: TAtlasColor;
   end;
 
@@ -31,24 +36,31 @@ type
     L: Double;
     A: Double;
     B: Double;
+    /// <summary>Lab-Farbe aus L, a und b.</summary>
     class function Create(AL, AA, AB: Double): TAtlasLab; static;
   end;
 
   TAtlasColorMath = class
   public
+    /// <summary>Farbe aus Rot, Grün und Blau im Format von TColor ($00BBGGRR).</summary>
     class function Rgb(ARed, AGreen, ABlue: Byte): TAtlasColor; static;
     /// <summary>Aus "#RRGGBB"; EConvertError bei ungültiger Angabe.</summary>
     class function FromHex(const AHex: string): TAtlasColor; static;
     /// <summary>Aus "#RRGGBB"; False (AColor 0) bei ungültiger Angabe, ohne Ausnahme.</summary>
     class function TryFromHex(const AHex: string; out AColor: TAtlasColor): Boolean; static;
+    /// <summary>Farbe als "#RRGGBB".</summary>
     class function ToHex(AColor: TAtlasColor): string; static;
+    /// <summary>Rotanteil von AColor.</summary>
     class function Red(AColor: TAtlasColor): Byte; static;
+    /// <summary>Grünanteil von AColor.</summary>
     class function Green(AColor: TAtlasColor): Byte; static;
+    /// <summary>Blauanteil von AColor.</summary>
     class function Blue(AColor: TAtlasColor): Byte; static;
     /// <summary>AFront mit Deckkraft AAlpha (0..1) über ABack, wie rgba() im Entwurf.</summary>
     class function Mix(AFront, ABack: TAtlasColor; AAlpha: Double): TAtlasColor; static;
     /// <summary>Helligkeit in HSL um AAmount (0..1) erhöhen.</summary>
     class function Lighten(AColor: TAtlasColor; AAmount: Double): TAtlasColor; static;
+    /// <summary>Helligkeit in HSL um AAmount (0..1) verringern.</summary>
     class function Darken(AColor: TAtlasColor; AAmount: Double): TAtlasColor; static;
     /// <summary>Relative Leuchtdichte nach WCAG, 0 (schwarz) bis 1 (weiß).</summary>
     class function Luminance(AColor: TAtlasColor): Double; static;
@@ -60,6 +72,7 @@ type
     class function ToLab(AColor: TAtlasColor): TAtlasLab; static;
     /// <summary>Farbabstand nach CIEDE2000 (kL = kC = kH = 1).</summary>
     class function DeltaE2000(const A, B: TAtlasLab): Double; overload; static;
+    /// <summary>Farbabstand nach CIEDE2000 zwischen zwei Farben im Format von TColor.</summary>
     class function DeltaE2000(A, B: TAtlasColor): Double; overload; static;
   end;
 

@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Problems.Places;
-
-// Stellen eines Befunds, die das Fenster „Atlas-Prüfung“ als Unterzeilen zeigt: die weiteren Stellen (#2569,
-// Problem.Related) oder, bei einem Datenflussbefund mit Weg, dessen nummerierte Schritte (#2574, Problem.Path).
-// Der Weg ersetzt die weiteren Stellen, denn er nennt auch die Freigabe, die dort steht. Ohne VCL und ohne Zustand;
-// ob der Weg gezeigt wird, bestimmt problems.findingPath, das der Aufrufer übergibt.
+﻿/// <summary>Stellen eines Befunds, die das Fenster „Atlas-Prüfung“ als Unterzeilen zeigt: weitere Stellen oder Schritte
+/// des Wegs.</summary>
+/// <remarks>
+/// Stellen eines Befunds, die das Fenster „Atlas-Prüfung“ als Unterzeilen zeigt: die weiteren Stellen (#2569,
+/// Problem.Related) oder, bei einem Datenflussbefund mit Weg, dessen nummerierte Schritte (#2574, Problem.Path).
+/// Der Weg ersetzt die weiteren Stellen, denn er nennt auch die Freigabe, die dort steht. Ohne VCL und ohne Zustand;
+/// ob der Weg gezeigt wird, bestimmt problems.findingPath, das der Aufrufer übergibt.
+/// </remarks>
+unit Atlas.Plugin.Problems.Places;
 
 interface
 

@@ -1,23 +1,26 @@
-﻿unit Atlas.Plugin.Status.IndexStore;
-
-// Letzter Index-Stand (#754), ohne VCL und Open Tools API: Läuft der Server
-// nicht, zeigen die Zeile „Index“ des Statusfelds (#591) und damit die
-// Zustandskachel der Willkommensseite die gespeicherten Werte mit
-// „Stand vom …“ statt nichts.
-// - TAtlasIndexSnapshot: Units im Index, Ende der letzten vollständigen
-//   Indizierung und Zeitpunkt, zu dem die Werte zuletzt galten (Ortszeit mit
-//   Zeitzone). Als JSON in %LOCALAPPDATA%\Atlas\index-state.json:
-//   {"format": 1, "units": 1284, "fullIndexAt": "…", "at": "…"}.
-//   Die Datei gehört nur dem Plugin; sie hält keinen Pfad und keinen Namen.
-//   Geschrieben wird atomar über TAtlasDataFile; eine
-//   unbrauchbare Datei wird nicht beiseitegelegt: Sie hält nur einen Stand,
-//   den der nächste laufende Server neu liefert.
-// - TAtlasIndexTracker: verfolgt bei laufendem Server, was das Statusfeld
-//   ohnehin abfragt (Fortschritt aus $/progress, Units aus atlas.server.status
-//   alle 5 s). Endet eine Indizierung, gilt das als vollständige Indizierung.
-//   Units während der Indizierung zählen nicht (Zwischenstand). Gespeichert
-//   wird nur bei einer Änderung (Units, vollständige Indizierung) und wenn
-//   der Server aufhört zu laufen; die Zeile selbst braucht keinen Zeitgeber.
+﻿/// <summary>Letzter Index-Stand (#754): gespeicherte Werte für die Zeile „Index“, solange der Server nicht läuft, ohne
+/// VCL und Open Tools API.</summary>
+/// <remarks>
+/// Letzter Index-Stand (#754), ohne VCL und Open Tools API: Läuft der Server
+/// nicht, zeigen die Zeile „Index“ des Statusfelds (#591) und damit die
+/// Zustandskachel der Willkommensseite die gespeicherten Werte mit
+/// „Stand vom …“ statt nichts.
+/// - TAtlasIndexSnapshot: Units im Index, Ende der letzten vollständigen
+///   Indizierung und Zeitpunkt, zu dem die Werte zuletzt galten (Ortszeit mit
+///   Zeitzone). Als JSON in %LOCALAPPDATA%\Atlas\index-state.json:
+///   {"format": 1, "units": 1284, "fullIndexAt": "…", "at": "…"}.
+///   Die Datei gehört nur dem Plugin; sie hält keinen Pfad und keinen Namen.
+///   Geschrieben wird atomar über TAtlasDataFile; eine
+///   unbrauchbare Datei wird nicht beiseitegelegt: Sie hält nur einen Stand,
+///   den der nächste laufende Server neu liefert.
+/// - TAtlasIndexTracker: verfolgt bei laufendem Server, was das Statusfeld
+///   ohnehin abfragt (Fortschritt aus $/progress, Units aus atlas.server.status
+///   alle 5 s). Endet eine Indizierung, gilt das als vollständige Indizierung.
+///   Units während der Indizierung zählen nicht (Zwischenstand). Gespeichert
+///   wird nur bei einer Änderung (Units, vollständige Indizierung) und wenn
+///   der Server aufhört zu laufen; die Zeile selbst braucht keinen Zeitgeber.
+/// </remarks>
+unit Atlas.Plugin.Status.IndexStore;
 
 interface
 
@@ -36,12 +39,15 @@ type
     FullAt: TDateTime;
     /// <summary>Zuletzt bestätigt (Server lief, Units bekannt); 0 = nie.</summary>
     At: TDateTime;
+    /// <summary>Stand ohne Werte: Units -1, beide Zeitpunkte 0.</summary>
     class function Empty: TAtlasIndexSnapshot; static;
     /// <summary>Units und Stand bekannt.</summary>
     function Known: Boolean;
+    /// <summary>Stand als JSON mit Format, Units und den gesetzten Zeitpunkten.</summary>
     function ToJson: string;
     /// <summary>Ungültiger Text oder falsches Format: Empty.</summary>
     class function FromJson(const AText: string): TAtlasIndexSnapshot; static;
+    /// <summary>True, wenn Units und beide Zeitpunkte von ALeft und ARight gleich sind.</summary>
     class function Same(const ALeft, ARight: TAtlasIndexSnapshot): Boolean; static;
   end;
 
@@ -59,6 +65,7 @@ type
     /// <summary>Daten der Zeile „Index“: bei laufendem Server die aktuellen Werte mit FullAt, sonst die
     /// gespeicherten (Offline).</summary>
     function Info(ARunning, AIndexing: Boolean; APercent, AUnits: Integer): TAtlasIndexInfo;
+    /// <summary>Zuletzt beobachteter bzw. gespeicherter Stand.</summary>
     property Snapshot: TAtlasIndexSnapshot read FSnapshot;
   end;
 

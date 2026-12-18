@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.Problems.TabMarks;
-
-// Marken an den Editor-Reitern (#563), ohne VCL und Open Tools API: Aus den Befunden einer Datei zählt Atlas Fehler
-// und Warnungen, je nach Einstellung build.tabMarkers (all, compiler, off), und leitet daraus die Marke des Reiters ab
-// (rot bei Fehlern, gelb bei Warnungen ohne Fehler). Gezählt werden nur Meldungen des Compilers und Befunde von Atlas
-// (Syntax, Regeln); Fehler der Error Insight der IDE, fehlgeschlagene Tests und Befunde von Projektaufgaben nicht,
-// ebenso keine inaktiven Bereiche. Befunde, die der Compiler bestätigt (Confirmed), stehen für seine Meldung und
-// zählen auch im Modus compiler. Die Werte stehen in Atlas.Plugin.Problems.Contract.TabMarks, das Zeichnen in
-// Atlas.IDE.Build.TabMarkers.Hosting.*.
+﻿/// <summary>Marken an den Editor-Reitern ohne VCL und Open Tools API: Fehler und Warnungen einer Datei
+/// zählen.</summary>
+/// <remarks>
+/// Marken an den Editor-Reitern (#563), ohne VCL und Open Tools API: Aus den Befunden einer Datei zählt Atlas Fehler
+/// und Warnungen, je nach Einstellung build.tabMarkers (all, compiler, off), und leitet daraus die Marke des Reiters ab
+/// (rot bei Fehlern, gelb bei Warnungen ohne Fehler). Gezählt werden nur Meldungen des Compilers und Befunde von Atlas
+/// (Syntax, Regeln); Fehler der Error Insight der IDE, fehlgeschlagene Tests und Befunde von Projektaufgaben nicht,
+/// ebenso keine inaktiven Bereiche. Befunde, die der Compiler bestätigt (Confirmed), stehen für seine Meldung und
+/// zählen auch im Modus compiler. Die Werte stehen in Atlas.Plugin.Problems.Contract.TabMarks, das Zeichnen in
+/// Atlas.IDE.Build.TabMarkers.Hosting.*.
+/// </remarks>
+unit Atlas.Plugin.Problems.TabMarks;
 
 interface
 

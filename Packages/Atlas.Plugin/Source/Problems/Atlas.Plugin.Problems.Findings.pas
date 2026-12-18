@@ -1,44 +1,47 @@
-﻿unit Atlas.Plugin.Problems.Findings;
-
-// Modell des Fensters „Atlas-Prüfung“ (#909), ohne VCL und Open Tools API.
-// Die Befunde kommen aus demselben Speicher wie Wellenlinien und Hover
-// (TAtlasProblemStore, #398); es gibt keine zweite Prüfung.
-// - TAtlasFindings: Befunde aus dem Speicher (ohne inaktive Zweige, uses-
-//   Hinweise und Testmeldungen), Art aus dem Schweregrad (error → Error,
-//   warning → Warnung, information/hint → Info), Kategorie aus dem Katalog
-//   bzw. „Compiler“ für dcc, Zeilentext ohne Einrückung, Spalten-Layout als
-//   Text für problems.window.columns. Spalte „Compiler“ (#1024): Code der
-//   Compilermeldung bzw. die Codes, denen die Regel entspricht, mit
-//   „Atlas + dcc“, wenn der letzte Build den Befund bestätigt.
-// - TAtlasFindingsCache (Atlas.Plugin.Problems.FindingsCache) baut darauf auf.
-// - TAtlasFindingsLayout und TAtlasFindingsWindow: Aufbau des Fensters in den Einstellungen (problems.window.*),
-//   gezeigte Dateien je Bereich, Schlüssel für den Neuaufbau, Takt des Projektfortschritts.
-// - TAtlasFindingsView (Atlas.Plugin.Problems.FindingsView): Filter (Bereich, Arten, Kategorie, Text, Compiler),
-//   Gruppierung (keine, Datei, Regel, Kategorie), Sortierung (Vorgabe Art,
-//   Datei, Zeile; Klick auf eine Spalte sortiert nach ihr, zweiter Klick
-//   kehrt um), Zeilen mit aufklappbaren Gruppen, Zähler je Art. Neue Befunde
-//   werden kurz markiert (IsNew). Auswahl und Aufklappzustand hängen an
-//   Schlüsseln, die nicht von der Zeile abhängen: Sie bleiben erhalten, wenn
-//   die Zeilen beim Tippen mitwandern oder neue Ergebnisse kommen.
-// - Offene Units zuerst (#1108, problems.window.openFirst): Die Stufe (aktive
-//   Unit, geöffnete Units, nicht geöffnete Units) ist der erste
-//   Sortierschlüssel, die Spaltensortierung gilt innerhalb der Stufe. Bei
-//   Gruppierung nach Datei steht die Gruppe der aktiven Unit angepinnt oben,
-//   darunter Trennzeilen „Geöffnet“ und „Nicht geöffnet“ mit den Gruppen
-//   alphabetisch; ohne Gruppierung dieselben drei Abschnitte als Trennzeilen;
-//   bei Regel oder Kategorie nur die Reihenfolge innerhalb jeder Gruppe.
-//   Nicht geöffnete Units ausgegraut, normal oder ausgeblendet
-//   (problems.window.closedUnits); die aktive Unit auf Wunsch auch ohne
-//   Befunde (problems.window.showCleanActive). Trennzeilen sind weder Gruppen
-//   noch Befunde: nicht klappbar, nicht wählbar, nicht in Visible, Step,
-//   SelectAt und beim Kopieren. .pas und .dfm/.fmx einer Unit zählen als eine.
-// - Fehler der IDE (#1819, problems.ideErrors): Die Befunde kommen aus
-//   WithIde des Speichers, abgeglichen mit Error Insight. Spalte „Quelle“
-//   (Atlas, Atlas + IDE, IDE) und Filter Origin (alle, nur Atlas, nur IDE).
-// - Nur neuer Code (#2374): Filter NewCode lässt nur Befunde in geänderten Zeilen durch
-//   (Atlas.Plugin.Problems.NewCode); die Zähler je Art folgen ihm, AllAges zählt ohne ihn („12 neu · 1 846 gesamt“).
-// - IAtlasBulkFixer (Atlas.Plugin.Problems.Contract): Vertrag der Sammelkorrektur
-//   (#1352) für das Modul Prüfregeln (#1455).
+﻿/// <summary>Modell des Fensters „Atlas-Prüfung“ ohne VCL und Open Tools API: Befunde, Filter, Zähler und
+/// Spalten.</summary>
+/// <remarks>
+/// Modell des Fensters „Atlas-Prüfung“ (#909), ohne VCL und Open Tools API.
+/// Die Befunde kommen aus demselben Speicher wie Wellenlinien und Hover
+/// (TAtlasProblemStore, #398); es gibt keine zweite Prüfung.
+/// - TAtlasFindings: Befunde aus dem Speicher (ohne inaktive Zweige, uses-
+///   Hinweise und Testmeldungen), Art aus dem Schweregrad (error → Error,
+///   warning → Warnung, information/hint → Info), Kategorie aus dem Katalog
+///   bzw. „Compiler“ für dcc, Zeilentext ohne Einrückung, Spalten-Layout als
+///   Text für problems.window.columns. Spalte „Compiler“ (#1024): Code der
+///   Compilermeldung bzw. die Codes, denen die Regel entspricht, mit
+///   „Atlas + dcc“, wenn der letzte Build den Befund bestätigt.
+/// - TAtlasFindingsCache (Atlas.Plugin.Problems.FindingsCache) baut darauf auf.
+/// - TAtlasFindingsLayout und TAtlasFindingsWindow: Aufbau des Fensters in den Einstellungen (problems.window.*),
+///   gezeigte Dateien je Bereich, Schlüssel für den Neuaufbau, Takt des Projektfortschritts.
+/// - TAtlasFindingsView (Atlas.Plugin.Problems.FindingsView): Filter (Bereich, Arten, Kategorie, Text, Compiler),
+///   Gruppierung (keine, Datei, Regel, Kategorie), Sortierung (Vorgabe Art,
+///   Datei, Zeile; Klick auf eine Spalte sortiert nach ihr, zweiter Klick
+///   kehrt um), Zeilen mit aufklappbaren Gruppen, Zähler je Art. Neue Befunde
+///   werden kurz markiert (IsNew). Auswahl und Aufklappzustand hängen an
+///   Schlüsseln, die nicht von der Zeile abhängen: Sie bleiben erhalten, wenn
+///   die Zeilen beim Tippen mitwandern oder neue Ergebnisse kommen.
+/// - Offene Units zuerst (#1108, problems.window.openFirst): Die Stufe (aktive
+///   Unit, geöffnete Units, nicht geöffnete Units) ist der erste
+///   Sortierschlüssel, die Spaltensortierung gilt innerhalb der Stufe. Bei
+///   Gruppierung nach Datei steht die Gruppe der aktiven Unit angepinnt oben,
+///   darunter Trennzeilen „Geöffnet“ und „Nicht geöffnet“ mit den Gruppen
+///   alphabetisch; ohne Gruppierung dieselben drei Abschnitte als Trennzeilen;
+///   bei Regel oder Kategorie nur die Reihenfolge innerhalb jeder Gruppe.
+///   Nicht geöffnete Units ausgegraut, normal oder ausgeblendet
+///   (problems.window.closedUnits); die aktive Unit auf Wunsch auch ohne
+///   Befunde (problems.window.showCleanActive). Trennzeilen sind weder Gruppen
+///   noch Befunde: nicht klappbar, nicht wählbar, nicht in Visible, Step,
+///   SelectAt und beim Kopieren. .pas und .dfm/.fmx einer Unit zählen als eine.
+/// - Fehler der IDE (#1819, problems.ideErrors): Die Befunde kommen aus
+///   WithIde des Speichers, abgeglichen mit Error Insight. Spalte „Quelle“
+///   (Atlas, Atlas + IDE, IDE) und Filter Origin (alle, nur Atlas, nur IDE).
+/// - Nur neuer Code (#2374): Filter NewCode lässt nur Befunde in geänderten Zeilen durch
+///   (Atlas.Plugin.Problems.NewCode); die Zähler je Art folgen ihm, AllAges zählt ohne ihn („12 neu · 1 846 gesamt“).
+/// - IAtlasBulkFixer (Atlas.Plugin.Problems.Contract): Vertrag der Sammelkorrektur
+///   (#1352) für das Modul Prüfregeln (#1455).
+/// </remarks>
+unit Atlas.Plugin.Problems.Findings;
 
 interface
 
@@ -75,6 +78,7 @@ type
     /// <summary>Breite in Pixeln bei 96 dpi; 0 = Vorgabe.</summary>
     Width: Integer;
     Visible: Boolean;
+    /// <summary>Spalte AColumn mit der Breite AWidth (0 = Vorgabe), sichtbar nach AVisible.</summary>
     class function Create(AColumn: TAtlasFindingColumn; AWidth: Integer; AVisible: Boolean):
       TAtlasFindingColumnState; static;
   end;
@@ -97,13 +101,16 @@ type
     /// <summary>Sichtbare Befunde ohne den Filter „Nur neu“ (#2374): „gesamt“ neben „n neu“; ohne den Filter so viele
     /// wie die sichtbaren Arten.</summary>
     AllAges: Integer;
+    /// <summary>Alle Befunde: Fehler, Warnungen und Infos.</summary>
     function Total: Integer;
+    /// <summary>Zahl der Befunde der Art AKind.</summary>
     function OfKind(AKind: TAtlasFindingKind): Integer;
   end;
 
   /// <summary>Dateinamen zum Nachschlagen ohne Groß-/Kleinschreibung (Bereich des Filters).</summary>
   IAtlasFindingFileSet = interface
     ['{DF4D5C88-52EF-4473-9666-5B93D9C05F11}']
+    /// <summary>Ist AFileName in der Menge (ohne Groß-/Kleinschreibung)?</summary>
     function Contains(const AFileName: string): Boolean;
   end;
 
@@ -113,6 +120,7 @@ type
     // Zu FFiles: Je Befund linear durch alle Dateien des Bereichs zu suchen kostete Befunde × Dateien bei jedem
     // Neuaufbau im Hauptthread.
     FFileSet: IAtlasFindingFileSet;
+    /// <summary>Setzt die Dateien des Bereichs und baut die Menge zum Nachschlagen neu; nil = alle Dateien.</summary>
     procedure SetFiles(const AFiles: TArray<string>);
   public
     Scope: TAtlasFindingScope;
@@ -139,6 +147,7 @@ type
     function MatchesAnyAge(const AFinding: TAtlasFinding): Boolean;
     /// <summary>Alles außer den Arten: für die Zähler auf den Umschaltern.</summary>
     function MatchesExceptKind(const AFinding: TAtlasFinding): Boolean;
+    /// <summary>Passt AFinding zum Filter: Art und alles Übrige?</summary>
     function Matches(const AFinding: TAtlasFinding): Boolean;
   end;
 
@@ -200,7 +209,9 @@ type
     /// <summary>Vergleichsschlüssel einer Datei (#1108): Kleinbuchstaben, Formular (.dfm/.fmx) als seine .pas.
     /// </summary>
     class function UnitKey(const AFileName: string): string; static;
+    /// <summary>Wert von problems.window.closedUnits zum Text AText; False (und Dimmed) bei unbekanntem Text.</summary>
     class function TryParseClosedUnits(const AText: string; out AValue: TAtlasClosedUnits): Boolean; static;
+    /// <summary>Art des Befunds zum Schweregrad: Fehler, Warnung, sonst Info.</summary>
     class function KindOf(ASeverity: TAtlasProblemSeverity): TAtlasFindingKind; static;
     /// <summary>dcc = Compiler; sonst nach data.category ("bug", "vulnerability", "code-smell",
     /// "security-hotspot"), ohne Kategorie Other.</summary>
@@ -238,10 +249,13 @@ type
     /// ausgeblendet). Unbekannte Namen fallen weg, fehlende Spalten kommen hinten dazu; Pflichtspalten sind immer
     /// sichtbar. '' = alle in der Vorgabe-Reihenfolge.</summary>
     class function ParseColumns(const AText: string): TArray<TAtlasFindingColumnState>; static;
+    /// <summary>Text für problems.window.columns zu AColumns, Gegenstück zu ParseColumns.</summary>
     class function FormatColumns(const AColumns: TArray<TAtlasFindingColumnState>): string; static;
     /// <summary>Icon, Art, Kategorie, Zeile und Stelle lassen sich nicht ausblenden.</summary>
     class function IsMandatory(AColumn: TAtlasFindingColumn): Boolean; static;
+    /// <summary>Bereich zum Namen AText (file, project, group); False bei unbekanntem Namen.</summary>
     class function TryParseScope(const AText: string; out AScope: TAtlasFindingScope): Boolean; static;
+    /// <summary>Gruppierung zum Namen AText (none, file, rule, category); False bei unbekanntem Namen.</summary>
     class function TryParseGrouping(const AText: string; out AGrouping: TAtlasFindingGrouping): Boolean; static;
     /// <summary>„Kopieren“: je Befund eine Zeile im Format des Compilers, "Unit.pas:12:5: warning [regel]
     /// Meldung", dahinter eingerückt der Zeilentext; Zeilenende CRLF.</summary>
@@ -259,6 +273,7 @@ type
     OpenFirst: Boolean;
     /// <summary>Ausgeblendete Elemente der Leiste (problems.window.hiddenControls, #3541).</summary>
     HiddenControls: string;
+    /// <summary>Aufbau aus den Einstellungen problems.window.* von ASettings.</summary>
     class function FromSettings(const ASettings: TAtlasPluginSettings): TAtlasFindingsLayout; static;
     /// <summary>Aufbau des Fensters: Bereich AScope, Einzelprojekt AScopeProject, Gruppierung, Spalten, offene
     /// zuerst. Das Einzelprojekt (#1843) bleibt wie in ABefore, solange ein anderer Bereich als Projekt gilt.
@@ -266,6 +281,7 @@ type
     class function Create(const ABefore: TAtlasFindingsLayout; AScope: TAtlasFindingScope;
       const AScopeProject: string; AGrouping: TAtlasFindingGrouping; const AColumns: string;
       AOpenFirst: Boolean): TAtlasFindingsLayout; static;
+    /// <summary>Gleicher Aufbau wie AOther in allen Feldern?</summary>
     function Same(const AOther: TAtlasFindingsLayout): Boolean;
     /// <summary>In ASettings übernehmen.</summary>
     procedure ApplyTo(var ASettings: TAtlasPluginSettings);

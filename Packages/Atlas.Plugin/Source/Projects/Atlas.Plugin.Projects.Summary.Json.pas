@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Projects.Summary.Json;
-
-// Schreiben einzelner Felder der Projekt-Zusammenfassung (#592), ohne VCL und
-// Open Tools API: Zeiten in UTC ("2026-10-15T09:30:00Z") und unbekannte
-// Felder, die beim Schreiben erhalten bleiben. Gelesen wird mit TJsonRead
-// (Atlas.Text.Json). Genutzt von Atlas.Plugin.Projects.Summary und ihren
-// Abschnitten (Atlas.Plugin.Projects.Summary.Sections); ReplaceSection setzt die
-// Abschnitte ein, die Module selbst führen.
+﻿/// <summary>Schreiben einzelner Felder der Projekt-Zusammenfassung: Zeiten in UTC, unbekannte Felder bleiben
+/// erhalten.</summary>
+/// <remarks>
+/// Schreiben einzelner Felder der Projekt-Zusammenfassung (#592), ohne VCL und
+/// Open Tools API: Zeiten in UTC ("2026-10-15T09:30:00Z") und unbekannte
+/// Felder, die beim Schreiben erhalten bleiben. Gelesen wird mit TJsonRead
+/// (Atlas.Text.Json). Genutzt von Atlas.Plugin.Projects.Summary und ihren
+/// Abschnitten (Atlas.Plugin.Projects.Summary.Sections); ReplaceSection setzt die
+/// Abschnitte ein, die Module selbst führen.
+/// </remarks>
+unit Atlas.Plugin.Projects.Summary.Json;
 
 interface
 

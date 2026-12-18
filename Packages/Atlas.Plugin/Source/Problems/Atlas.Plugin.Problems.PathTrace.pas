@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Problems.PathTrace;
-
-// Weg zu einem Datenflussbefund im Editor (#2574), ohne VCL und Open Tools API: Der Befund einer Regel wie
-// use-after-free trägt seinen Weg (TAtlasProblem.Path: Bedingung, Schleife, Freigabe, Zugriff). Hier steht, was
-// angezeigt wird, solange er gezeigt wird:
-// - Marken ①②③ an den Zeilen der Schritte in der gezeigten Datei (Marks, MarksOnLine), der aktuelle Schritt
-//   hervorgehoben (TAtlasPathMark.Current);
-// - der Schritt, zu dem die Leiste „◀ Schritt n von m ▶ ✕“ springt (Next, Previous, StepFileName, Current);
-// - wann der Weg erscheint und wieder verschwindet (Follow): Steht die Schreibmarke auf einem Befund mit Weg,
-//   erscheint er; er bleibt, solange die Schreibmarke auf dem Befund oder einer Schrittzeile steht, und endet,
-//   sobald sie woanders steht. Esc und ✕ (Stop) blenden ihn aus; auf demselben Befund erscheint er erst wieder,
-//   wenn die Schreibmarke ihn verlassen hat. Auf Wunsch (Start mit APinned, „Pfad zeigen“ im Hover) bleibt er bis
-//   zum Schließen.
-// Ob der Weg gezeigt wird, bestimmt problems.findingPath; der Aufrufer übergibt es an Follow.
+﻿/// <summary>Weg zu einem Datenflussbefund im Editor, ohne VCL und Open Tools API: Schritte, Marken und Folgen der
+/// Schreibmarke.</summary>
+/// <remarks>
+/// Weg zu einem Datenflussbefund im Editor (#2574), ohne VCL und Open Tools API: Der Befund einer Regel wie
+/// use-after-free trägt seinen Weg (TAtlasProblem.Path: Bedingung, Schleife, Freigabe, Zugriff). Hier steht, was
+/// angezeigt wird, solange er gezeigt wird:
+/// - Marken ①②③ an den Zeilen der Schritte in der gezeigten Datei (Marks, MarksOnLine), der aktuelle Schritt
+///   hervorgehoben (TAtlasPathMark.Current);
+/// - der Schritt, zu dem die Leiste „◀ Schritt n von m ▶ ✕“ springt (Next, Previous, StepFileName, Current);
+/// - wann der Weg erscheint und wieder verschwindet (Follow): Steht die Schreibmarke auf einem Befund mit Weg,
+///   erscheint er; er bleibt, solange die Schreibmarke auf dem Befund oder einer Schrittzeile steht, und endet,
+///   sobald sie woanders steht. Esc und ✕ (Stop) blenden ihn aus; auf demselben Befund erscheint er erst wieder,
+///   wenn die Schreibmarke ihn verlassen hat. Auf Wunsch (Start mit APinned, „Pfad zeigen“ im Hover) bleibt er bis
+///   zum Schließen.
+/// Ob der Weg gezeigt wird, bestimmt problems.findingPath; der Aufrufer übergibt es an Follow.
+/// </remarks>
+unit Atlas.Plugin.Problems.PathTrace;
 
 interface
 
@@ -52,10 +55,15 @@ type
     FStep: Integer;
     FPinned: Boolean;
     FDismissed: string;
+    /// <summary>Zahl der Schritte des gezeigten Wegs; 0 ohne Weg.</summary>
     function GetCount: Integer;
+    /// <summary>Liegt der Schritt AStep in AFileName (ohne Datei: in der geprüften Datei)?</summary>
     function InFile(const AStep: TAtlasProblemStep; const AFileName: string): Boolean;
+    /// <summary>Liegt ein Schritt des Wegs in Zeile ALine von AFileName?</summary>
     function OnStepLine(const AFileName: string; ALine: Integer): Boolean;
+    /// <summary>Zeigt der Weg gerade den Befund AProblem in AFileName?</summary>
     function SameFinding(const AFileName: string; const AProblem: TAtlasProblem): Boolean;
+    /// <summary>Zeigt den Weg von AProblem in AFileName ab dem ersten Schritt; APinned: bleibt bis Stop.</summary>
     procedure Open(const AFileName: string; const AProblem: TAtlasProblem; APinned: Boolean);
     /// <summary>Der Befund an der Schreibmarke, der einen Weg hat (der gezeigte zuerst); False ohne.</summary>
     function Pick(const AFileName: string; const AAtCaret: TArray<TAtlasProblem>; out AHit: TAtlasProblem): Boolean;
@@ -63,6 +71,7 @@ type
     function FollowShown(const AFileName: string; ALine: Integer; const AHit: TAtlasProblem;
       AFound, AEnabled: Boolean): TAtlasPathFollow;
   public
+    /// <summary>Ohne gezeigten Weg.</summary>
     constructor Create;
     /// <summary>Hat der Befund einen Weg, der gezeigt werden kann?</summary>
     class function HasPath(const AProblem: TAtlasProblem): Boolean; static;
@@ -79,7 +88,9 @@ type
     function Next: Boolean;
     /// <summary>Voriger Schritt; False am Anfang oder ohne Weg.</summary>
     function Previous: Boolean;
+    /// <summary>Gibt es einen nächsten Schritt?</summary>
     function CanNext: Boolean;
+    /// <summary>Gibt es einen vorigen Schritt?</summary>
     function CanPrevious: Boolean;
     /// <summary>Der gezeigte Schritt; leer ohne Weg.</summary>
     function Current: TAtlasProblemStep;
@@ -94,12 +105,17 @@ type
     /// Weg zählt nicht.</summary>
     function Follow(const AFileName: string; ALine: Integer; const AAtCaret: TArray<TAtlasProblem>;
       AEnabled: Boolean): TAtlasPathFollow;
+    /// <summary>Wird ein Weg gezeigt?</summary>
     property Active: Boolean read FActive;
+    /// <summary>Bleibt der Weg bis Stop stehen?</summary>
     property Pinned: Boolean read FPinned;
     /// <summary>Gezeigter Schritt (0-basiert); -1 ohne Weg.</summary>
     property Step: Integer read FStep;
+    /// <summary>Zahl der Schritte; 0 ohne Weg.</summary>
     property Count: Integer read GetCount;
+    /// <summary>Befund des gezeigten Wegs.</summary>
     property Problem: TAtlasProblem read FProblem;
+    /// <summary>Datei des gezeigten Befunds.</summary>
     property FileName: string read FFileName;
   end;
 

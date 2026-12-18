@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Undo.Names;
-
-// Texte der Einstellungen undo.multiFile.onConflict und undo.multiFile.newFiles
-// (#721) und ihre Aufzählungswerte. Steht im Root des Features Undo, weil ein
-// Contract nur Typen und Interfaces enthält.
+﻿/// <summary>Texte der Einstellungen undo.multiFile.onConflict und undo.multiFile.newFiles (#721) und ihrer
+/// Aufzählungswerte.</summary>
+/// <remarks>
+/// Texte der Einstellungen undo.multiFile.onConflict und undo.multiFile.newFiles
+/// (#721) und ihre Aufzählungswerte. Steht im Root des Features Undo, weil ein
+/// Contract nur Typen und Interfaces enthält.
+/// </remarks>
+unit Atlas.Plugin.Undo.Names;
 
 interface
 

@@ -1,34 +1,37 @@
-﻿unit Atlas.Plugin.Setup.Checklist;
-
-// Einrichtung mit Prüfliste (#625), Teil ohne VCL und Open Tools API:
-// Acht Prüfungen bewerten einen Zustand, den die IDE-Schicht sammelt
-// (TAtlasSetupInput), und liefern je Prüfung Befund, Ampel (grün, gelb, rot),
-// den Knopf, der das Problem behebt oder erklärt, und ob der Befund noch im
-// Gange ist (Server startet, Index wird aufgebaut):
-// - Server: gefunden, gestartet und Version passend zum Plugin. Kommt ein
-//   unpassender Server aus dem eingestellten Pfad und liegt der mitgelieferte
-//   anderswo, setzt der Knopf auf ihn zurück: Ein Update ersetzt nur den
-//   mitgelieferten, ein fester Pfad hielte das Plugin beim alten (#3164).
-// - Delphi: Version der IDE und Plattform des aktiven Projekts erkannt.
-// - Index: alle Projekte der Gruppe indiziert, Fortschritt je Projekt (#619)
-//   mit Prozent, Stufe und Warten (#2142): Stufe und Warten aus
-//   atlas.server.status, Prozent live über das $/progress-Token des Projekts.
-// - Bibliotheks-Cache (#492): von mindestens einem Arbeitsbereich angelegt.
-// - Error Insight (#407): genau eine Fehleranzeige (IDE oder Atlas-Probleme);
-//   beide an heißt doppelte Meldungen.
-// - Tastenkürzel (#494, #520): keine Atlas-Taste, die einer anderen Belegung
-//   überlassen ist.
-// - Andere Erweiterungen (#3380): geladene Erweiterungen, die dasselbe zeichnen
-//   wie Atlas (CnPack, MMX, Castalia …). Nur Hinweis mit „Warum?“, immer grün:
-//   Atlas weiß nicht, ob die Funktion der anderen Erweiterung an ist.
-// - Index-Lücken (#2993): Units, die Projekt-Units einbinden und im Index fehlen (nicht auf den Suchpfaden, nur als
-//   .dcu da, ausgeschlossen, mit Parserfehler); Prüfregeln, die davon abhängen, prüfen dort nur teilweise. Nur
-//   Hinweis mit „Warum?“, immer grün: Eine Lücke in Fremdcode behebt nicht der Knopf, sondern der Suchpfad.
-// Texte macht die Oberfläche aus Befund und Args (Sprache der IDE). Der
-// Bericht für „Bericht kopieren“ (#108) setzt die fertigen Zeilen zusammen und
-// ersetzt Benutzer- und Rechnernamen. TAtlasSetupController führt die Knöpfe
-// über IAtlasSetupEnvironment aus und prüft danach neu; StartAction entscheidet,
-// ob die Prüfliste beim IDE-Start von selbst aufgeht (ui.setupChecklist).
+﻿/// <summary>Einrichtung mit Prüfliste ohne VCL und Open Tools API: acht Prüfungen mit Ampel, Knopf und
+/// Bericht.</summary>
+/// <remarks>
+/// Einrichtung mit Prüfliste (#625), Teil ohne VCL und Open Tools API:
+/// Acht Prüfungen bewerten einen Zustand, den die IDE-Schicht sammelt
+/// (TAtlasSetupInput), und liefern je Prüfung Befund, Ampel (grün, gelb, rot),
+/// den Knopf, der das Problem behebt oder erklärt, und ob der Befund noch im
+/// Gange ist (Server startet, Index wird aufgebaut):
+/// - Server: gefunden, gestartet und Version passend zum Plugin. Kommt ein
+///   unpassender Server aus dem eingestellten Pfad und liegt der mitgelieferte
+///   anderswo, setzt der Knopf auf ihn zurück: Ein Update ersetzt nur den
+///   mitgelieferten, ein fester Pfad hielte das Plugin beim alten (#3164).
+/// - Delphi: Version der IDE und Plattform des aktiven Projekts erkannt.
+/// - Index: alle Projekte der Gruppe indiziert, Fortschritt je Projekt (#619)
+///   mit Prozent, Stufe und Warten (#2142): Stufe und Warten aus
+///   atlas.server.status, Prozent live über das $/progress-Token des Projekts.
+/// - Bibliotheks-Cache (#492): von mindestens einem Arbeitsbereich angelegt.
+/// - Error Insight (#407): genau eine Fehleranzeige (IDE oder Atlas-Probleme);
+///   beide an heißt doppelte Meldungen.
+/// - Tastenkürzel (#494, #520): keine Atlas-Taste, die einer anderen Belegung
+///   überlassen ist.
+/// - Andere Erweiterungen (#3380): geladene Erweiterungen, die dasselbe zeichnen
+///   wie Atlas (CnPack, MMX, Castalia …). Nur Hinweis mit „Warum?“, immer grün:
+///   Atlas weiß nicht, ob die Funktion der anderen Erweiterung an ist.
+/// - Index-Lücken (#2993): Units, die Projekt-Units einbinden und im Index fehlen (nicht auf den Suchpfaden, nur als
+///   .dcu da, ausgeschlossen, mit Parserfehler); Prüfregeln, die davon abhängen, prüfen dort nur teilweise. Nur
+///   Hinweis mit „Warum?“, immer grün: Eine Lücke in Fremdcode behebt nicht der Knopf, sondern der Suchpfad.
+/// Texte macht die Oberfläche aus Befund und Args (Sprache der IDE). Der
+/// Bericht für „Bericht kopieren“ (#108) setzt die fertigen Zeilen zusammen und
+/// ersetzt Benutzer- und Rechnernamen. TAtlasSetupController führt die Knöpfe
+/// über IAtlasSetupEnvironment aus und prüft danach neu; StartAction entscheidet,
+/// ob die Prüfliste beim IDE-Start von selbst aufgeht (ui.setupChecklist).
+/// </remarks>
+unit Atlas.Plugin.Setup.Checklist;
 
 interface
 
@@ -82,6 +85,7 @@ type
     State: TAtlasSetupProjectState;
     /// <summary>Nur bei Building: Prozent, Stufe und Warten (#2142).</summary>
     Indexing: TAtlasSetupIndexing;
+    /// <summary>Projekt AName mit dem Stand AState im Index.</summary>
     class function Create(const AName: string; AState: TAtlasSetupProjectState): TAtlasSetupProject; static;
   end;
 
@@ -125,6 +129,7 @@ type
     Reason: string;
     /// <summary>Projekt-Units, die sie einbinden.</summary>
     Users: Integer;
+    /// <summary>Lücke AUnitName mit dem Grund AReason, eingebunden von AUsers Projekt-Units.</summary>
     class function Create(const AUnitName, AReason: string; AUsers: Integer): TAtlasSetupGap; static;
   end;
 
@@ -153,6 +158,7 @@ type
     Entry: TAtlasKeyEntry;
     KeyText: string;
     Owner: string;
+    /// <summary>Taste AEntry mit dem Text AKeyText und der fremden Belegung AOwner ('' = frei).</summary>
     class function Create(const AEntry: TAtlasKeyEntry; const AKeyText, AOwner: string): TAtlasSetupKey; static;
   end;
 
@@ -191,6 +197,7 @@ type
     Text: string;
     /// <summary>Unterzeile (Projekt beim Index).</summary>
     Indent: Boolean;
+    /// <summary>Zeile mit Zustand AState und Text AText, eingerückt nach AIndent.</summary>
     class function Create(AState: TAtlasStatusState; const AText: string; AIndent: Boolean): TAtlasSetupReportLine;
       static;
   end;
@@ -226,13 +233,21 @@ type
     cIndexCoverageCommand = 'atlas.server.indexCoverage';
     cIdentityMark = '<benutzer>';
   public
+    /// <summary>Prüfung „Server“: gefunden, gestartet und Version passend zum Plugin.</summary>
     class function CheckServer(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    /// <summary>Prüfung „Delphi“: Version der IDE und Plattform des aktiven Projekts erkannt.</summary>
     class function CheckDelphi(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    /// <summary>Prüfung „Index“: alle Projekte der Gruppe indiziert, mit Fortschritt je Projekt.</summary>
     class function CheckIndex(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    /// <summary>Prüfung „Bibliotheks-Cache“: von mindestens einem Arbeitsbereich angelegt.</summary>
     class function CheckLibraryCache(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    /// <summary>Prüfung „Error Insight“: genau eine Fehleranzeige, IDE oder Atlas-Probleme.</summary>
     class function CheckErrorInsight(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    /// <summary>Prüfung „Tastenkürzel“: keine Atlas-Taste einer anderen Belegung überlassen.</summary>
     class function CheckKeys(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    /// <summary>Prüfung „Andere Erweiterungen“: Hinweis auf Erweiterungen, die dasselbe zeichnen; immer grün.</summary>
     class function CheckExtensions(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
+    /// <summary>Prüfung „Index-Lücken“: Units, die Projekt-Units einbinden und im Index fehlen; immer grün.</summary>
     class function CheckIndexGaps(const AInput: TAtlasSetupInput): TAtlasSetupResult; static;
     /// <summary>Bericht aus der Antwort von cIndexCoverageCommand; '' bei leerer oder unlesbarer Antwort.</summary>
     class function IndexCoverageMarkdown(const AAnswer: string): string; static;
@@ -283,14 +298,19 @@ type
     FKey: string;
     FVersion: Integer;
   public
+    /// <summary>Steuerung, die Knöpfe über AEnvironment ausführt und den Zustand über ASnapshot sammelt.</summary>
     constructor Create(const AEnvironment: IAtlasSetupEnvironment; const ASnapshot: TAtlasSetupSnapshot);
     /// <summary>Neu prüfen; Version steigt nur, wenn sich ein Punkt geändert hat.</summary>
     function Refresh: TArray<TAtlasSetupResult>;
     /// <summary>Knopf ausführen und neu prüfen; False, wenn nichts zu tun war (None, Explain, Abbruch).</summary>
     function Apply(AFix: TAtlasSetupFix): Boolean;
+    /// <summary>Ergebnisse der letzten Prüfung.</summary>
     function Results: TArray<TAtlasSetupResult>;
+    /// <summary>ADone = grüne Punkte der letzten Prüfung, ATotal = alle.</summary>
     procedure Progress(out ADone, ATotal: Integer);
+    /// <summary>Ist in der letzten Prüfung alles grün?</summary>
     function Complete: Boolean;
+    /// <summary>Zählt Änderungen der Ergebnisse.</summary>
     property Version: Integer read FVersion;
   end;
 

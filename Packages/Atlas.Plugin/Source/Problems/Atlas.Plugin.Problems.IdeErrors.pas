@@ -1,29 +1,32 @@
-﻿unit Atlas.Plugin.Problems.IdeErrors;
-
-// Fehler der IDE neben den Atlas-Befunden (#1819, problems.ideErrors), ohne
-// VCL und Open Tools API.
-// - ToProblem: ein Fehler aus Error Insight (TAtlasIdeError, Werte wie in
-//   TOTAError) als TAtlasProblem mit Quelle "IDE"; Zeilen 0-basiert wie im
-//   LSP. Art aus Severity wie im LSP (1 Fehler, 2 Warnung, 3 Info, 4 Hinweis),
-//   unbekannte Werte gelten als Fehler: Error Insight meldet Fehler.
-// - Merge: Abgleich mit den Atlas-Befunden der Datei. Ein Fehler der IDE an
-//   derselben Zeile, mit überlappendem Bereich und derselben Art bestätigt
-//   den Atlas-Befund (IdeConfirmed, Quelle „Atlas + IDE“) und fällt weg; der
-//   Rest bleibt als „nur IDE“ stehen.
-// - OriginOf: Quelle für Spalte und Filter „Quelle“ im Fenster
-//   „Atlas-Prüfung“ (Atlas, Atlas + IDE, IDE; Compiler, Tests und Aufgaben
-//   gehören zu keiner der beiden und heißen Other).
-// - TAtlasIdeErrorJournal: Befunde „nur Atlas“ der Regeln für undeklarierte
-//   Bezeichner und unbekannte Typen sind Kandidaten für Fehlalarme. Je Stelle
-//   einmal eine Zeile fürs Protokoll, ohne Datei- und Bezeichnernamen (#1478):
-//   Regel, Art und Zeile.
-// - TAtlasIdeErrorPause: Der Abruf lässt die IDE im Hauptthread kompilieren
-//   (in großen Projekten bis 30 s). Dauert er einmal länger als cLimitMs,
-//   fragt Atlas in dieser Sitzung nicht mehr nach und merkt sich die
-//   Delphi-Version samt Stand der IDE (problems.ideErrorsSlowIn, VersionKey):
-//   Auch spätere Sitzungen fragen dort nicht, bis problems.ideErrors wieder
-//   eingeschaltet wird (SlowInAfter) oder Delphi eine neue Version oder ein
-//   Update bekommt.
+﻿/// <summary>Fehler der IDE neben den Atlas-Befunden, ohne VCL und Open Tools API: umrechnen, abgleichen,
+/// Herkunft.</summary>
+/// <remarks>
+/// Fehler der IDE neben den Atlas-Befunden (#1819, problems.ideErrors), ohne
+/// VCL und Open Tools API.
+/// - ToProblem: ein Fehler aus Error Insight (TAtlasIdeError, Werte wie in
+///   TOTAError) als TAtlasProblem mit Quelle "IDE"; Zeilen 0-basiert wie im
+///   LSP. Art aus Severity wie im LSP (1 Fehler, 2 Warnung, 3 Info, 4 Hinweis),
+///   unbekannte Werte gelten als Fehler: Error Insight meldet Fehler.
+/// - Merge: Abgleich mit den Atlas-Befunden der Datei. Ein Fehler der IDE an
+///   derselben Zeile, mit überlappendem Bereich und derselben Art bestätigt
+///   den Atlas-Befund (IdeConfirmed, Quelle „Atlas + IDE“) und fällt weg; der
+///   Rest bleibt als „nur IDE“ stehen.
+/// - OriginOf: Quelle für Spalte und Filter „Quelle“ im Fenster
+///   „Atlas-Prüfung“ (Atlas, Atlas + IDE, IDE; Compiler, Tests und Aufgaben
+///   gehören zu keiner der beiden und heißen Other).
+/// - TAtlasIdeErrorJournal: Befunde „nur Atlas“ der Regeln für undeklarierte
+///   Bezeichner und unbekannte Typen sind Kandidaten für Fehlalarme. Je Stelle
+///   einmal eine Zeile fürs Protokoll, ohne Datei- und Bezeichnernamen (#1478):
+///   Regel, Art und Zeile.
+/// - TAtlasIdeErrorPause: Der Abruf lässt die IDE im Hauptthread kompilieren
+///   (in großen Projekten bis 30 s). Dauert er einmal länger als cLimitMs,
+///   fragt Atlas in dieser Sitzung nicht mehr nach und merkt sich die
+///   Delphi-Version samt Stand der IDE (problems.ideErrorsSlowIn, VersionKey):
+///   Auch spätere Sitzungen fragen dort nicht, bis problems.ideErrors wieder
+///   eingeschaltet wird (SlowInAfter) oder Delphi eine neue Version oder ein
+///   Update bekommt.
+/// </remarks>
+unit Atlas.Plugin.Problems.IdeErrors;
 
 interface
 
@@ -54,6 +57,7 @@ type
   public
     /// <summary>Fehler der IDE als Problem mit Quelle "IDE", Zeilen und Spalten 0-basiert.</summary>
     class function ToProblem(const AError: TAtlasIdeError): TAtlasProblem; static;
+    /// <summary>Alle Fehler AErrors als Probleme, wie ToProblem.</summary>
     class function ToProblems(const AErrors: TArray<TAtlasIdeError>): TArray<TAtlasProblem>; static;
     /// <summary>Severity der IDE als Schweregrad; unbekannt = Fehler.</summary>
     class function SeverityOf(AValue: Integer): TAtlasProblemSeverity; static;
@@ -65,6 +69,7 @@ type
     /// <summary>AProblems (Befunde einer Datei) und AIde (Fehler der IDE derselben Datei) zusammen: bestätigte
     /// Atlas-Befunde mit IdeConfirmed, ohne die bestätigenden Fehler der IDE; nach Position sortiert.</summary>
     class function Merge(const AProblems, AIde: TArray<TAtlasProblem>): TArray<TAtlasProblem>; static;
+    /// <summary>Herkunft des Problems: IDE, Atlas, Atlas und IDE (bestätigt) oder andere Quelle.</summary>
     class function OriginOf(const AProblem: TAtlasProblem): TAtlasProblemOrigin; static;
     /// <summary>Text der Spalte „Quelle“: "Atlas", "Atlas + IDE", "IDE" bzw. die Quelle selbst.</summary>
     class function OriginText(const AProblem: TAtlasProblem): string; static;
@@ -78,6 +83,7 @@ type
   private
     FSeen: TDictionary<string, Boolean>;
   public
+    /// <summary>Leeres Protokoll.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neue Zeilen fürs Protokoll aus den abgeglichenen Befunden AMerged der Datei AFileName (Ergebnis

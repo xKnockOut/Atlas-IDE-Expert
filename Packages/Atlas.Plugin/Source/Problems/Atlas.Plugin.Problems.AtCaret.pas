@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Problems.AtCaret;
-
-// Atlas-Befund unter der Schreibmarke des oberen Editors (#1886, F1 im Editor), ohne IDE prüfbar (#1967):
-// Regel aus demselben Speicher wie Wellenlinien und Hover. Meldungen des Compilers zählen nicht, sie haben
-// keine Regelseite; Befunde ohne Code ebenso wenig. Die IDE liefert nur die Schreibmarke über
-// IAtlasActiveEditor (F1 im Editor, Shell des Moduls Hilfe).
+﻿/// <summary>Atlas-Befund unter der Schreibmarke des oberen Editors, für F1 im Editor.</summary>
+/// <remarks>
+/// Atlas-Befund unter der Schreibmarke des oberen Editors (#1886, F1 im Editor), ohne IDE prüfbar (#1967):
+/// Regel aus demselben Speicher wie Wellenlinien und Hover. Meldungen des Compilers zählen nicht, sie haben
+/// keine Regelseite; Befunde ohne Code ebenso wenig. Die IDE liefert nur die Schreibmarke über
+/// IAtlasActiveEditor (F1 im Editor, Shell des Moduls Hilfe).
+/// </remarks>
+unit Atlas.Plugin.Problems.AtCaret;
 
 interface
 

@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Projects.Version;
-
-// Versionsnummer eines Projekts aus seinen Versionsinformationen (#533, #1455),
-// ohne IDE: FileVersion aus VerInfo_Keys, sonst Major.Minor.Release.Build.
-// Base: Release-Wächter (Modul Build-Pipeline) und {version} in Kommentaren
-// (Modul Tracker) lesen sie, ohne einander zu kennen.
-// Vergleich mit einer Quelle (#2642): Extract holt die Version aus einem Tag oder
-// dem Wert einer Konstanten, SameVersion vergleicht nur die Stellen, die beide haben.
+﻿/// <summary>Versionsnummer eines Projekts aus seinen Versionsinformationen, ohne IDE.</summary>
+/// <remarks>
+/// Versionsnummer eines Projekts aus seinen Versionsinformationen (#533, #1455),
+/// ohne IDE: FileVersion aus VerInfo_Keys, sonst Major.Minor.Release.Build.
+/// Base: Release-Wächter (Modul Build-Pipeline) und {version} in Kommentaren
+/// (Modul Tracker) lesen sie, ohne einander zu kennen.
+/// Vergleich mit einer Quelle (#2642): Extract holt die Version aus einem Tag oder
+/// dem Wert einer Konstanten, SameVersion vergleicht nur die Stellen, die beide haben.
+/// </remarks>
+unit Atlas.Plugin.Projects.Version;
 
 interface
 

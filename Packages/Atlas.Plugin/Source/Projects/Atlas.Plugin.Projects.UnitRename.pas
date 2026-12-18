@@ -1,15 +1,17 @@
-﻿unit Atlas.Plugin.Projects.UnitRename;
-
-// uses nachziehen nach dem Umbenennen einer Unit (#512), Plugin-Kern ohne VCL
-// und Open Tools API:
-// - Ob ein gemeldetes Umbenennen eine Unit betrifft (.pas, anderer Name).
-// - Warteschlange: Liegt die Unit in mehreren Projekten der Gruppe, meldet
-//   jedes Projekt dasselbe Umbenennen; nachgefragt wird einmal.
-// - Dateien eines Bereichs (Projekt oder Projektgruppe) ohne Doppelte, nur
-//   Quelltexte (.pas, .dpr, .dpk, .inc).
-// - Argumente für atlas.server.unitRenamed und das Lesen der Antwort
-//   ({"enabled", "old", "new", "count", "edit"}); betroffene Dateien eines
-//   Bereichs zählen, damit der Hinweis beide Zahlen nennen kann.
+﻿/// <summary>uses nachziehen nach dem Umbenennen einer Unit, Plugin-Kern ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// uses nachziehen nach dem Umbenennen einer Unit (#512), Plugin-Kern ohne VCL
+/// und Open Tools API:
+/// - Ob ein gemeldetes Umbenennen eine Unit betrifft (.pas, anderer Name).
+/// - Warteschlange: Liegt die Unit in mehreren Projekten der Gruppe, meldet
+///   jedes Projekt dasselbe Umbenennen; nachgefragt wird einmal.
+/// - Dateien eines Bereichs (Projekt oder Projektgruppe) ohne Doppelte, nur
+///   Quelltexte (.pas, .dpr, .dpk, .inc).
+/// - Argumente für atlas.server.unitRenamed und das Lesen der Antwort
+///   ({"enabled", "old", "new", "count", "edit"}); betroffene Dateien eines
+///   Bereichs zählen, damit der Hinweis beide Zahlen nennen kann.
+/// </remarks>
+unit Atlas.Plugin.Projects.UnitRename;
 
 interface
 
@@ -27,6 +29,7 @@ type
     OldFile: string;
     NewFile: string;
     ProjectFile: string;
+    /// <summary>Umbenennen von AOldFile in ANewFile, gemeldet vom Projekt AProjectFile.</summary>
     class function Create(const AOldFile, ANewFile, AProjectFile: string): TAtlasUnitRenameEvent; static;
   end;
 
@@ -73,6 +76,7 @@ type
     function Add(const AEvent: TAtlasUnitRenameEvent): Boolean;
     /// <summary>Alle wartenden in der Reihenfolge der Meldung; die Schlange ist danach leer.</summary>
     function Take: TArray<TAtlasUnitRenameEvent>;
+    /// <summary>Zahl der wartenden Umbenennungen.</summary>
     function Count: Integer;
   end;
 

@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Projects.PathList;
-
-// Pfadlisten der Projektoptionen und der IDE (#781): Suchpfad (DCC_UnitSearchPath) und Bibliothekspfad, reine Logik
-// ohne VCL, Open Tools API und Platte (Makros und Ordner kommen als Funktionen vom Aufrufer):
-// - Zerlegen und Zusammensetzen der Liste ("a;b;c", auch aus der Zwischenablage mit Zeilenumbrüchen),
-// - Vergleichsschlüssel: Schreibweise, abschließender Trenner, "." und ".." und die Art des Trenners zählen nicht,
-// - Prüfung je Eintrag: aufgelöster Pfad, vorhanden, fehlt, nur .dcu/.dcp, leer, Makro unbekannt, geerbt, doppelt,
-// - Relativ machen (auch mit ".."), Einfügen, Entfernen, Verschieben und der Vergleich vorher/nachher.
-// Der Eintrag $(DCC_UnitSearchPath) in der Liste einer Konfiguration steht für die Liste der Ebene darüber; er
-// bleibt erhalten und gilt als geerbt, nicht als Makro ohne Wert. Pfade schreibt die Unit mit "\" (Delphi unter
-// Windows); ein POSIX-Anfang ("/") bleibt bei "/".
+﻿/// <summary>Pfadlisten der Projektoptionen und der IDE: Zerlegen, Vergleichen, Prüfen und relativ machen, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Pfadlisten der Projektoptionen und der IDE (#781): Suchpfad (DCC_UnitSearchPath) und Bibliothekspfad, reine Logik
+/// ohne VCL, Open Tools API und Platte (Makros und Ordner kommen als Funktionen vom Aufrufer):
+/// - Zerlegen und Zusammensetzen der Liste ("a;b;c", auch aus der Zwischenablage mit Zeilenumbrüchen),
+/// - Vergleichsschlüssel: Schreibweise, abschließender Trenner, "." und ".." und die Art des Trenners zählen nicht,
+/// - Prüfung je Eintrag: aufgelöster Pfad, vorhanden, fehlt, nur .dcu/.dcp, leer, Makro unbekannt, geerbt, doppelt,
+/// - Relativ machen (auch mit ".."), Einfügen, Entfernen, Verschieben und der Vergleich vorher/nachher.
+/// Der Eintrag $(DCC_UnitSearchPath) in der Liste einer Konfiguration steht für die Liste der Ebene darüber; er
+/// bleibt erhalten und gilt als geerbt, nicht als Makro ohne Wert. Pfade schreibt die Unit mit "\" (Delphi unter
+/// Windows); ein POSIX-Anfang ("/") bleibt bei "/".
+/// </remarks>
+unit Atlas.Plugin.Projects.PathList;
 
 interface
 

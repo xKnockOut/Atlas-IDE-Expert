@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Projects.PathEditor;
-
-// Pfad-Editor (#781), Kern ohne VCL und Open Tools API: TAtlasPathEditor hält die Listen aller Ebenen, wie der
-// Benutzer sie gerade bearbeitet, und rechnet daraus alles, was das Fenster zeigt und tut:
-//   - Rows: die Einträge der offenen Ebene mit aufgelöstem Pfad, Zustand (vorhanden, fehlt, doppelt, nur .dcu, Makro
-//     unbekannt, geerbt) und der Angabe, in wie vielen Gegenstücken der Ebene (etwa Debug und Release) sie stehen;
-//   - Add, Paste, Replace, Remove, Move, MakeRelative: Bearbeiten der offenen Liste;
-//   - ShareWithPeers („In alle Konfigurationen übernehmen“), RemoveEverywhere („Aus allen entfernen“);
-//   - Summary und ChangedLevels: was Übernehmen schreibt, für die Fußzeile („2 hinzugefügt, 1 entfernt“).
-// Ordner prüfen und Makros einsetzen machen Funktionen der IDE-Seite; die Ergebnisse der Ordner merkt sich der Editor,
-// bis er freigegeben wird (das Fenster ist kurz offen, die Platte bleibt unberührt, solange nichts umgeschaltet wird).
+﻿/// <summary>Pfad-Editor ohne VCL und Open Tools API: hält die Listen aller Ebenen und rechnet, was das Fenster zeigt
+/// und tut.</summary>
+/// <remarks>
+/// Pfad-Editor (#781), Kern ohne VCL und Open Tools API: TAtlasPathEditor hält die Listen aller Ebenen, wie der
+/// Benutzer sie gerade bearbeitet, und rechnet daraus alles, was das Fenster zeigt und tut:
+///   - Rows: die Einträge der offenen Ebene mit aufgelöstem Pfad, Zustand (vorhanden, fehlt, doppelt, nur .dcu, Makro
+///     unbekannt, geerbt) und der Angabe, in wie vielen Gegenstücken der Ebene (etwa Debug und Release) sie stehen;
+///   - Add, Paste, Replace, Remove, Move, MakeRelative: Bearbeiten der offenen Liste;
+///   - ShareWithPeers („In alle Konfigurationen übernehmen“), RemoveEverywhere („Aus allen entfernen“);
+///   - Summary und ChangedLevels: was Übernehmen schreibt, für die Fußzeile („2 hinzugefügt, 1 entfernt“).
+/// Ordner prüfen und Makros einsetzen machen Funktionen der IDE-Seite; die Ergebnisse der Ordner merkt sich der Editor,
+/// bis er freigegeben wird (das Fenster ist kurz offen, die Platte bleibt unberührt, solange nichts umgeschaltet wird).
+/// </remarks>
+unit Atlas.Plugin.Projects.PathEditor;
 
 interface
 
@@ -26,21 +29,31 @@ type
     FProbe: TAtlasPathProbe;
     FFacts: TDictionary<string, TAtlasPathFolderFacts>;
     FCurrent: Integer;
+    /// <summary>Wählt die Ebene AValue; ungültige Werte bleiben ohne Wirkung.</summary>
     procedure SetCurrent(AValue: Integer);
+    /// <summary>Setzt die Einträge der Ebene ALevel.</summary>
     procedure SetEntries(ALevel: Integer; const AEntries: TArray<string>);
+    /// <summary>Gegenstücke der Ebene ALevel: Ebenen derselben Gruppe außer ihr selbst; leer ohne Gruppe.</summary>
     function PeersOf(ALevel: Integer): TArray<Integer>;
     function InsertAt(ALevel: Integer): Integer;
+    /// <summary>Angaben zum Ordner AFolder, je Ordner nur einmal geprüft.</summary>
     function Probed(const AFolder: string): TAtlasPathFolderFacts;
+    /// <summary>Löst AText für die offene Ebene auf (Makros, relativ); False, wenn das nicht geht.</summary>
     function ExpandCurrent(const AText: string; out AResolved: string): Boolean;
     function OwnEntry(AIndex: Integer; out AText: string): Boolean;
   public
+    /// <summary>Editor für die Listen aus ASource (eigene Kopien); AExpand löst Einträge auf, AProbe prüft
+    /// Ordner.</summary>
     constructor Create(const ASource: TAtlasPathSource; const AExpand: TAtlasPathExpandFor;
       const AProbe: TAtlasPathProbe);
     destructor Destroy; override;
+    /// <summary>Art der Pfadliste (Suchpfad oder Bibliothekspfad).</summary>
     function Kind: TAtlasPathKind;
     /// <summary>Die Quelle mit den bearbeiteten Listen.</summary>
     function Source: TAtlasPathSource;
+    /// <summary>Zahl der Ebenen.</summary>
     function LevelCount: Integer;
+    /// <summary>Ebene an Stelle AIndex.</summary>
     function LevelAt(AIndex: Integer): TAtlasPathLevel;
     /// <summary>Offene Ebene (Stelle in Levels); ungültige Werte bleiben ohne Wirkung.</summary>
     property Current: Integer read FCurrent write SetCurrent;
@@ -56,6 +69,7 @@ type
     function Paste(const AText: string; AAt: Integer): Integer;
     /// <summary>Ersetzt den Eintrag an Stelle AIndex; False bei leerem Text oder ungültiger Stelle.</summary>
     function Replace(AIndex: Integer; const AText: string): Boolean;
+    /// <summary>Entfernt den Eintrag an Stelle AIndex der offenen Ebene.</summary>
     procedure Remove(AIndex: Integer);
     /// <summary>Verschiebt den Eintrag um ADelta Stellen; Ergebnis: seine neue Stelle.</summary>
     function Move(AIndex, ADelta: Integer): Integer;
@@ -70,6 +84,7 @@ type
     function RemoveEverywhere(AIndex: Integer): Integer;
     /// <summary>Die gewählten Einträge (AIndexes) mit ";" zusammengesetzt, ohne Auswahl alle der Ebene.</summary>
     function CopyText(const AIndexes: TArray<Integer>): string;
+    /// <summary>Was Übernehmen schreibt: hinzugefügte und entfernte Einträge und geänderte Ebenen.</summary>
     function Summary: TAtlasPathSummary;
     /// <summary>Ebenen, deren Liste sich gegenüber dem Stand beim Öffnen geändert hat (Stellen in Levels).</summary>
     function ChangedLevels: TArray<Integer>;

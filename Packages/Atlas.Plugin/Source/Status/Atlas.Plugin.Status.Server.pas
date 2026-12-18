@@ -1,16 +1,19 @@
-﻿unit Atlas.Plugin.Status.Server;
-
-// Inhalt des Fensters „Atlas-Server“ (#1356), ohne VCL und Open Tools API.
-// TAtlasServerSnapshot.Parse liest die Antwort von atlas.server.status: die
-// alten Schlüssel (units, memoryBytes, budgetBytes, requests) und die neuen
-// des Servers ab #1356 (process, memory, checkRun, queue, cacheHits). Ein
-// älterer Server liefert kein process; Known ist dann False, und das Fenster
-// zeigt nur, was da ist. Das Plugin liest das Paket nicht (Atlas.Common ist
-// kein Teil des Plugins), deshalb steht das Format hier ein zweites Mal; die
-// Tests prüfen es an einer Antwort, wie sie der Server schreibt.
-// Die Neustarts der Sitzung zählt der Code Insight-Manager (Starts des
-// Servers). Texte (Sprache) setzt die UI-Schicht; hier stehen nur Zahlen
-// und sprachfreie Formen (Laufzeit „1 h 05 min“).
+﻿/// <summary>Inhalt des Fensters „Atlas-Server“ (#1356): Antwort von atlas.server.status lesen, auch von älteren
+/// Servern, ohne VCL und Open Tools API.</summary>
+/// <remarks>
+/// Inhalt des Fensters „Atlas-Server“ (#1356), ohne VCL und Open Tools API.
+/// TAtlasServerSnapshot.Parse liest die Antwort von atlas.server.status: die
+/// alten Schlüssel (units, memoryBytes, budgetBytes, requests) und die neuen
+/// des Servers ab #1356 (process, memory, checkRun, queue, cacheHits). Ein
+/// älterer Server liefert kein process; Known ist dann False, und das Fenster
+/// zeigt nur, was da ist. Das Plugin liest das Paket nicht (Atlas.Common ist
+/// kein Teil des Plugins), deshalb steht das Format hier ein zweites Mal; die
+/// Tests prüfen es an einer Antwort, wie sie der Server schreibt.
+/// Die Neustarts der Sitzung zählt der Code Insight-Manager (Starts des
+/// Servers). Texte (Sprache) setzt die UI-Schicht; hier stehen nur Zahlen
+/// und sprachfreie Formen (Laufzeit „1 h 05 min“).
+/// </remarks>
+unit Atlas.Plugin.Status.Server;
 
 interface
 

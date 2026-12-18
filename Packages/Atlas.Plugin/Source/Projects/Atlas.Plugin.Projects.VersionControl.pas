@@ -1,20 +1,22 @@
-﻿unit Atlas.Plugin.Projects.VersionControl;
-
-// Versionsverwaltung und Hauptbranch je Projekt (#1286), ohne VCL, Open Tools
-// API und Prozess.
-// - TAtlasVcsProjectMapping: „Gilt für“ (Pfad einer .dproj, einer .groupproj
-//   oder eines Ordners), Art (auto, git, svn, off) und Hauptbranch ('' = raten
-//   wie bisher: Git main, sonst master; SVN trunk). Persönliche Zeilen stehen
-//   in %APPDATA%\Atlas\settings.json unter vcs.projects
-//   (TAtlasPluginSettings.VcsProjects, JSON-Text); der Abschnitt vcs der
-//   .atlas (#486) kommt schreibgeschützt dazu.
-// - Resolve (für ein Projekt) und ResolveFolder (für einen Ordner, z. B. die
-//   Änderungsmarken einer Unit): 1. Abschnitt vcs der .atlas (je Feld: was
-//   die Datei setzt, gilt), 2.–4. persönliche Zeile über die gemeinsame
-//   Auflösung Atlas.Plugin.Projects.Matching (dieselbe wie die
-//   Tracker-Zuordnung #1261), 5. globales vcs.provider.
-// - Covered: persönliche Zeile, die für ein Projekt mit Abschnitt vcs in der
-//   .atlas gälte („von .atlas überdeckt“).
+﻿/// <summary>Versionsverwaltung und Hauptbranch je Projekt, ohne VCL, Open Tools API und Prozess.</summary>
+/// <remarks>
+/// Versionsverwaltung und Hauptbranch je Projekt (#1286), ohne VCL, Open Tools
+/// API und Prozess.
+/// - TAtlasVcsProjectMapping: „Gilt für“ (Pfad einer .dproj, einer .groupproj
+///   oder eines Ordners), Art (auto, git, svn, off) und Hauptbranch ('' = raten
+///   wie bisher: Git main, sonst master; SVN trunk). Persönliche Zeilen stehen
+///   in %APPDATA%\Atlas\settings.json unter vcs.projects
+///   (TAtlasPluginSettings.VcsProjects, JSON-Text); der Abschnitt vcs der
+///   .atlas (#486) kommt schreibgeschützt dazu.
+/// - Resolve (für ein Projekt) und ResolveFolder (für einen Ordner, z. B. die
+///   Änderungsmarken einer Unit): 1. Abschnitt vcs der .atlas (je Feld: was
+///   die Datei setzt, gilt), 2.–4. persönliche Zeile über die gemeinsame
+///   Auflösung Atlas.Plugin.Projects.Matching (dieselbe wie die
+///   Tracker-Zuordnung #1261), 5. globales vcs.provider.
+/// - Covered: persönliche Zeile, die für ein Projekt mit Abschnitt vcs in der
+///   .atlas gälte („von .atlas überdeckt“).
+/// </remarks>
+unit Atlas.Plugin.Projects.VersionControl;
 
 interface
 
@@ -38,6 +40,7 @@ type
     Index: Integer;
     /// <summary>„Gilt für“ der persönlichen Zeile; '' ohne.</summary>
     SourceMatch: string;
+    /// <summary>Ergebnis der Einstellung: Art AProvider, ohne Zeile und ohne Hauptbranch.</summary>
     class function Global(AProvider: TAtlasVcsProvider): TAtlasVcsProjectResolution; static;
   end;
 
@@ -48,7 +51,9 @@ type
     GroupFile: string;
     /// <summary>Zeile aus dem Abschnitt vcs der .atlas (schreibgeschützt); leer ohne vcs.</summary>
     Team: TArray<TAtlasVcsProjectMapping>;
+    /// <summary>Kontext ohne Projekt, Gruppe und Teamzeile.</summary>
     class function Empty: TAtlasVcsProjectContext; static;
+    /// <summary>Gibt es eine Zeile aus der .atlas?</summary>
     function HasTeam: Boolean;
   end;
 

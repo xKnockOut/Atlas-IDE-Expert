@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Problems.Marks;
-
-// Unterstreichungen der Probleme im Editor (#398), Entscheidungen ohne IDE und
-// VCL (#1967):
-// - CharRange: Zeichenbereich eines Problems in einer seiner Zeilen; ein leerer
-//   Bereich wird ein Zeichen, am Zeilenende das letzte.
-// - Column: Editorspalte zu einem Zeichenindex, Tabs aufgelöst.
-// - Lines: Zeilen, die die Probleme belegen (je Problem höchstens MaxSpan).
+﻿/// <summary>Unterstreichungen der Probleme im Editor: Zeichenbereich, Editorspalte und belegte Zeilen, ohne IDE und
+/// VCL.</summary>
+/// <remarks>
+/// Unterstreichungen der Probleme im Editor (#398), Entscheidungen ohne IDE und
+/// VCL (#1967):
+/// - CharRange: Zeichenbereich eines Problems in einer seiner Zeilen; ein leerer
+///   Bereich wird ein Zeichen, am Zeilenende das letzte.
+/// - Column: Editorspalte zu einem Zeichenindex, Tabs aufgelöst.
+/// - Lines: Zeilen, die die Probleme belegen (je Problem höchstens MaxSpan).
+/// </remarks>
+unit Atlas.Plugin.Problems.Marks;
 
 interface
 
@@ -18,10 +21,13 @@ type
     /// <summary>Höchstens so viele Zeilen eines Problems werden verfolgt.</summary>
     cMaxSpan = 64;
   public
+    /// <summary>Zeichenbereich AFrom..ATill von AProblem in der Zeile ALine mit dem Text AText; ein leerer Bereich wird
+    /// ein Zeichen, am Zeilenende das letzte.</summary>
     class procedure CharRange(const AProblem: TAtlasProblem; ALine: Integer; const AText: string; out AFrom,
       ATill: Integer); static;
     /// <summary>Editorspalte (1-basiert) zum Zeichenindex (0-basiert) in ALine.</summary>
     class function Column(const ALine: string; ACharacter, ATabWidth: Integer): Integer; static;
+    /// <summary>Zeilen, die die Probleme belegen, je Problem höchstens cMaxSpan.</summary>
     class function Lines(const AProblems: TArray<TAtlasProblem>): TArray<Integer>; static;
   end;
 

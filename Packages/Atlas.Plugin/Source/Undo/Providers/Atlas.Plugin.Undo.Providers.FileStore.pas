@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Undo.Providers.FileStore;
-
-// Sicherung der Atlas-Änderungssätze (#721, undo.multiFile.persist) in einem
-// Ordner, in der IDE %LOCALAPPDATA%\Atlas\undo: je Satz eine Datei
-// set-<Kennung>.json mit Aktion, Zeit und je Datei Art, Projekt, Zustand und
-// den Inhalten vorher und nachher samt Kodierung. Geschrieben wird erst in
-// eine Nachbardatei, die dann die alte atomar ersetzt (TAtlasTextFile.Replace;
-// kein Löschen und Umbenennen). Ein unlesbarer Satz wird beim
-// Laden übergangen und nicht als .defekt beiseitegelegt: Er ließe sich ohnehin
-// nicht anwenden, und Shrink räumt ihn mit den ältesten weg. Nach jedem
-// Sichern fallen die ältesten Sätze weg, bis alle zusammen höchstens
-// MaxBytes groß sind; ein einzelner Satz über der Grenze wird gar nicht
-// gesichert. Die Dateien liegen
-// nur im Profil des Benutzers und nie in einem Protokoll (#647).
+﻿/// <summary>Sicherung der Atlas-Änderungssätze (#721, undo.multiFile.persist) als JSON-Dateien je Satz in einem
+/// Ordner.</summary>
+/// <remarks>
+/// Sicherung der Atlas-Änderungssätze (#721, undo.multiFile.persist) in einem
+/// Ordner, in der IDE %LOCALAPPDATA%\Atlas\undo: je Satz eine Datei
+/// set-&lt;Kennung&gt;.json mit Aktion, Zeit und je Datei Art, Projekt, Zustand und
+/// den Inhalten vorher und nachher samt Kodierung. Geschrieben wird erst in
+/// eine Nachbardatei, die dann die alte atomar ersetzt (TAtlasTextFile.Replace;
+/// kein Löschen und Umbenennen). Ein unlesbarer Satz wird beim
+/// Laden übergangen und nicht als .defekt beiseitegelegt: Er ließe sich ohnehin
+/// nicht anwenden, und Shrink räumt ihn mit den ältesten weg. Nach jedem
+/// Sichern fallen die ältesten Sätze weg, bis alle zusammen höchstens
+/// MaxBytes groß sind; ein einzelner Satz über der Grenze wird gar nicht
+/// gesichert. Die Dateien liegen
+/// nur im Profil des Benutzers und nie in einem Protokoll (#647).
+/// </remarks>
+unit Atlas.Plugin.Undo.Providers.FileStore;
 
 interface
 
@@ -26,19 +29,30 @@ type
   private
     FFolder: string;
     FMaxBytes: Int64;
+    /// <summary>Pfad der Datei zum Satz AId (set-&lt;Kennung&gt;.json).</summary>
     function FileOf(AId: Integer): string;
+    /// <summary>Dateien aller gesicherten Sätze, älteste zuerst; leer ohne Ordner.</summary>
     function SetFiles: TArray<string>;
+    /// <summary>Löscht die ältesten Dateien, bis alle zusammen höchstens MaxBytes groß sind.</summary>
     procedure Shrink;
   public
+    /// <summary>Speicher im Ordner AFolder mit höchstens AMaxBytes Byte.</summary>
     constructor Create(const AFolder: string; AMaxBytes: Int64);
+    /// <inheritdoc/>
     procedure Save(const ASet: TAtlasChangeSet);
+    /// <inheritdoc/>
     procedure Delete(AId: Integer);
+    /// <inheritdoc/>
     function Load: TArray<TAtlasChangeSet>;
+    /// <inheritdoc/>
     procedure Clear;
     /// <summary>Satz als JSON; die Gegenrichtung liefert False für ungültige Daten.</summary>
     class function ToJson(const ASet: TAtlasChangeSet): TJSONObject; static;
+    /// <summary>Liest einen Satz aus JSON; False bei fehlenden Angaben oder ohne Dateien.</summary>
     class function FromJson(const AValue: TJSONValue; out ASet: TAtlasChangeSet): Boolean; static;
+    /// <summary>Ordner der Sätze.</summary>
     property Folder: string read FFolder;
+    /// <summary>Größenbegrenzung aller gesicherten Sätze in Byte.</summary>
     property MaxBytes: Int64 read FMaxBytes write FMaxBytes;
   end;
 

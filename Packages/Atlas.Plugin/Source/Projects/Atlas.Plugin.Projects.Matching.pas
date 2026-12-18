@@ -1,24 +1,27 @@
-﻿unit Atlas.Plugin.Projects.Matching;
-
-// Zuordnung „Gilt für“ (#1261, #1286): welche Zeile einer persönlichen Liste
-// für ein Delphi-Projekt oder einen Ordner gilt. Gemeinsame Auflösung für die
-// Tracker-Zuordnung (issues.projects, Atlas.IDE.Tracker.Issues.Projects) und die
-// Versionsverwaltung je Projekt (vcs.projects, Atlas.Plugin.Projects.VersionControl); die
-// Nutzlast einer Zeile (Verbindung, Art, Hauptbranch) kennt diese Unit nicht.
-// Eingabe: die Pfade „Gilt für“ der Zeilen und je Zeile, ob sie zählen darf;
-// Ausgabe: die gewinnende Zeile samt Grund (Project, Group, Folder).
-// - Für ein Projekt (Find): 1. Zeile für genau diese .dproj, 2. Zeile für die
-//   geöffnete .groupproj, 3. längster passender Ordner. Die .atlas des Teams
-//   (TeamFile) prüft der Aufrufer vorher, weil nur er ihren Inhalt kennt.
-// - Für einen Ordner (FindForFolder, z. B. Änderungsmarken einer Unit): Eine
-//   .dproj- bzw. .groupproj-Zeile gilt für ihren Ordner und alles darunter;
-//   es gewinnt der längste passende Ordner, bei Gleichstand .dproj vor
-//   .groupproj vor Ordner. So gilt eine genauere Ordnerzeile (Fremd\Lib)
-//   innerhalb eines Projekts.
-// - Pfade: ohne Groß-/Kleinschreibung, „/“ wie „\“, mit Laufwerk (C:\) und UNC
-//   (\\server\freigabe); nur ganze Ordner (C:\Projekte\Kasse gilt nicht für
-//   C:\Projekte\Kassenbuch).
-// Ohne Dateizugriff, ohne VCL und Open Tools API.
+﻿/// <summary>Zuordnung „Gilt für“: welche Zeile einer persönlichen Liste für ein Delphi-Projekt oder einen Ordner
+/// gilt.</summary>
+/// <remarks>
+/// Zuordnung „Gilt für“ (#1261, #1286): welche Zeile einer persönlichen Liste
+/// für ein Delphi-Projekt oder einen Ordner gilt. Gemeinsame Auflösung für die
+/// Tracker-Zuordnung (issues.projects, Atlas.IDE.Tracker.Issues.Projects) und die
+/// Versionsverwaltung je Projekt (vcs.projects, Atlas.Plugin.Projects.VersionControl); die
+/// Nutzlast einer Zeile (Verbindung, Art, Hauptbranch) kennt diese Unit nicht.
+/// Eingabe: die Pfade „Gilt für“ der Zeilen und je Zeile, ob sie zählen darf;
+/// Ausgabe: die gewinnende Zeile samt Grund (Project, Group, Folder).
+/// - Für ein Projekt (Find): 1. Zeile für genau diese .dproj, 2. Zeile für die
+///   geöffnete .groupproj, 3. längster passender Ordner. Die .atlas des Teams
+///   (TeamFile) prüft der Aufrufer vorher, weil nur er ihren Inhalt kennt.
+/// - Für einen Ordner (FindForFolder, z. B. Änderungsmarken einer Unit): Eine
+///   .dproj- bzw. .groupproj-Zeile gilt für ihren Ordner und alles darunter;
+///   es gewinnt der längste passende Ordner, bei Gleichstand .dproj vor
+///   .groupproj vor Ordner. So gilt eine genauere Ordnerzeile (Fremd\Lib)
+///   innerhalb eines Projekts.
+/// - Pfade: ohne Groß-/Kleinschreibung, „/“ wie „\“, mit Laufwerk (C:\) und UNC
+///   (\\server\freigabe); nur ganze Ordner (C:\Projekte\Kasse gilt nicht für
+///   C:\Projekte\Kassenbuch).
+/// Ohne Dateizugriff, ohne VCL und Open Tools API.
+/// </remarks>
+unit Atlas.Plugin.Projects.Matching;
 
 interface
 
@@ -37,7 +40,9 @@ type
     /// <summary>Index der Zeile; -1 ohne.</summary>
     Index: Integer;
     Match: TAtlasProjectMatch;
+    /// <summary>Ergebnis ohne Zeile (Index -1, keine Übereinstimmung).</summary>
     class function Empty: TAtlasProjectMatchResult; static;
+    /// <summary>Gilt eine Zeile?</summary>
     function Found: Boolean;
   end;
 

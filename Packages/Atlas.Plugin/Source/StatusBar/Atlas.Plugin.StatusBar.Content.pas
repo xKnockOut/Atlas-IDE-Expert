@@ -1,23 +1,26 @@
-﻿unit Atlas.Plugin.StatusBar.Content;
-
-// Atlas-Statusleiste (#1155), Inhalte ohne VCL und OTA:
-// - Meldungen dieser Unit: Zähler je Art wie im Fenster „Atlas-Prüfung“
-//   (TAtlasFindings.IsFinding, Art aus dem Schweregrad; Compilermeldungen nur
-//   mit AWithCompiler wie problems.window.compiler). NextOf liefert den
-//   nächsten Befund einer Art nach dem Cursor, am Ende wieder vom Anfang.
-// - Live-Prüfung: „prüft …“ während einer Prüfung, sonst nach problems.update
-//   „live“, „beim Speichern“ oder „manuell“, bei live und manuell mit dem
-//   Alter der letzten Prüfung dieser Datei („live · geprüft vor 2 s“). Der
-//   Tooltip nennt die Art und was ein Klick tut: live prüft alle Units neu,
-//   sonst nur die offene Datei (ClickChecksFile). Die Texte kommen von der
-//   Oberfläche (TAtlasStatusLiveTexts). Solange die Projektprüfung nicht alle
-//   Units hat, folgt „ · Projekt 45 %“ (#1232).
-// - Aktuelle Methode: innerste Methode bzw. Routine der Gliederung, die die
-//   Cursorzeile umfasst, mit qualifiziertem Namen und Sprungziel (Name im
-//   Kopf). Zeilen und zyklomatische Komplexität (CC) samt Grenzen kommen aus
-//   atlas.server.metrics (Grenzen = Option max der Regeln metric-*); ohne
-//   Metriken zählen die Zeilen der Gliederung, CC bleibt unbekannt.
-// Zeilen 0-basiert.
+﻿/// <summary>Inhalte der Atlas-Statusleiste (#1155) ohne VCL und OTA: Befundzähler, Live-Prüfung und Kennzahlen der
+/// Methode am Cursor.</summary>
+/// <remarks>
+/// Atlas-Statusleiste (#1155), Inhalte ohne VCL und OTA:
+/// - Meldungen dieser Unit: Zähler je Art wie im Fenster „Atlas-Prüfung“
+///   (TAtlasFindings.IsFinding, Art aus dem Schweregrad; Compilermeldungen nur
+///   mit AWithCompiler wie problems.window.compiler). NextOf liefert den
+///   nächsten Befund einer Art nach dem Cursor, am Ende wieder vom Anfang.
+/// - Live-Prüfung: „prüft …“ während einer Prüfung, sonst nach problems.update
+///   „live“, „beim Speichern“ oder „manuell“, bei live und manuell mit dem
+///   Alter der letzten Prüfung dieser Datei („live · geprüft vor 2 s“). Der
+///   Tooltip nennt die Art und was ein Klick tut: live prüft alle Units neu,
+///   sonst nur die offene Datei (ClickChecksFile). Die Texte kommen von der
+///   Oberfläche (TAtlasStatusLiveTexts). Solange die Projektprüfung nicht alle
+///   Units hat, folgt „ · Projekt 45 %“ (#1232).
+/// - Aktuelle Methode: innerste Methode bzw. Routine der Gliederung, die die
+///   Cursorzeile umfasst, mit qualifiziertem Namen und Sprungziel (Name im
+///   Kopf). Zeilen und zyklomatische Komplexität (CC) samt Grenzen kommen aus
+///   atlas.server.metrics (Grenzen = Option max der Regeln metric-*); ohne
+///   Metriken zählen die Zeilen der Gliederung, CC bleibt unbekannt.
+/// Zeilen 0-basiert.
+/// </remarks>
+unit Atlas.Plugin.StatusBar.Content;
 
 interface
 
@@ -79,7 +82,10 @@ type
     /// <summary>Grenzen der Regeln metric-method-length bzw. metric-cyclomatic; MaxInt = keine.</summary>
     LinesLimit: Integer;
     CyclomaticLimit: Integer;
+    /// <summary>True, wenn die Methode gefunden ist und mehr Zeilen hat als LinesLimit.</summary>
     function LinesOver: Boolean;
+    /// <summary>True, wenn die Methode gefunden ist, ihre Komplexität bekannt ist und über CyclomaticLimit
+    /// liegt.</summary>
     function CyclomaticOver: Boolean;
     /// <summary>Mindestens eine Kennzahl über ihrer Grenze (Warnfarbe).</summary>
     function Over: Boolean;
@@ -92,6 +98,7 @@ type
   public
     /// <summary>Zählt der Eintrag in der Leiste? Wie im Fenster „Atlas-Prüfung“.</summary>
     class function Counted(const AProblem: TAtlasProblem; AWithCompiler: Boolean): Boolean; static;
+    /// <summary>Zahl der gezählten Einträge aus AProblems je Art (Counted).</summary>
     class function CountsOf(const AProblems: TArray<TAtlasProblem>; AWithCompiler: Boolean): TAtlasStatusCounts;
       static;
     /// <summary>Nächster gezählter Befund der Art AKind nach ALine/ACharacter, am Ende wieder vom Anfang; False

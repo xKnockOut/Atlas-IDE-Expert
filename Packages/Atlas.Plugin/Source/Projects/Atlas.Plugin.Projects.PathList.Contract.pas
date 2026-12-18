@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Projects.PathList.Contract;
-
-// Vertrag der Pfadlisten (#781): Suchpfad (DCC_UnitSearchPath) und Bibliothekspfad als Listen je Ebene, wie der
-// Pfad-Editor sie braucht. Atlas.Plugin.Projects.PathList rechnet mit einzelnen Listen (Zerlegen, Prüfen, Relativ
-// machen), Atlas.Plugin.Projects.PathEditor hält die Listen aller Ebenen und rechnet daraus, was das Fenster zeigt;
-// das Fenster selbst (Atlas.IDE.Build.PathEditor.Hosting) kennt nur diese Typen.
-// - Eintrag (TAtlasPathEntry): Text wie gespeichert, aufgelöster Pfad, Zustand des Ordners, Doppelte.
-// - Quelle (TAtlasPathSource): die Ebenen mit ihren Einträgen; eine Ebene trägt ihre eigene Liste, wie sie
-//   gespeichert ist (mit dem Verweis auf die Ebene darüber, wenn sie ihn hat).
-// - Zeile (TAtlasPathRow) und Zusammenfassung (TAtlasPathSummary): was das Fenster je Eintrag und in der Fußzeile
-//   zeigt.
+﻿/// <summary>Vertrag der Pfadlisten: Suchpfad und Bibliothekspfad als Listen je Ebene, wie der Pfad-Editor sie
+/// braucht.</summary>
+/// <remarks>
+/// Vertrag der Pfadlisten (#781): Suchpfad (DCC_UnitSearchPath) und Bibliothekspfad als Listen je Ebene, wie der
+/// Pfad-Editor sie braucht. Atlas.Plugin.Projects.PathList rechnet mit einzelnen Listen (Zerlegen, Prüfen, Relativ
+/// machen), Atlas.Plugin.Projects.PathEditor hält die Listen aller Ebenen und rechnet daraus, was das Fenster zeigt;
+/// das Fenster selbst (Atlas.IDE.Build.PathEditor.Hosting) kennt nur diese Typen.
+/// - Eintrag (TAtlasPathEntry): Text wie gespeichert, aufgelöster Pfad, Zustand des Ordners, Doppelte.
+/// - Quelle (TAtlasPathSource): die Ebenen mit ihren Einträgen; eine Ebene trägt ihre eigene Liste, wie sie
+///   gespeichert ist (mit dem Verweis auf die Ebene darüber, wenn sie ihn hat).
+/// - Zeile (TAtlasPathRow) und Zusammenfassung (TAtlasPathSummary): was das Fenster je Eintrag und in der Fußzeile
+///   zeigt.
+/// </remarks>
+unit Atlas.Plugin.Projects.PathList.Contract;
 
 interface
 
@@ -45,6 +48,7 @@ type
     State: TAtlasPathState;
     /// <summary>Nummer des ersten Eintrags mit demselben Pfad; 0, wenn der Eintrag der erste ist.</summary>
     DuplicateOf: Integer;
+    /// <summary>Gibt es einen früheren Eintrag mit demselben Pfad?</summary>
     function IsDuplicate: Boolean;
   end;
 
@@ -56,6 +60,7 @@ type
     Removed: Integer;
     /// <summary>Gleiche Einträge in anderer Reihenfolge (nur wenn nichts hinzukam oder wegfiel).</summary>
     Reordered: Boolean;
+    /// <summary>Keine Einträge hinzugekommen oder weggefallen und Reihenfolge gleich?</summary>
     function IsEmpty: Boolean;
   end;
 
@@ -125,6 +130,7 @@ type
     Levels: Integer;
     /// <summary>Mindestens eine Ebene hat nur die Reihenfolge geändert.</summary>
     Reordered: Boolean;
+    /// <summary>Ändert sich keine Ebene?</summary>
     function IsEmpty: Boolean;
   end;
 

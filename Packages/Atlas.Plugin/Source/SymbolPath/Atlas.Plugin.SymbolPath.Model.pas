@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.SymbolPath.Model;
-
-// Weg zwischen Symbolen (#1117) im Plugin, Kern ohne VCL und OTA:
-// - TAtlasSymbolPathAnswer.Parse liest die Antwort des Befehls
-//   atlas.symbolPath ({"enabled", "status", "routes": [{"nodes", "steps"}],
-//   "candidates", …} aus TSymbolPathSearch.ToJson). Zeilen und Spalten
-//   bleiben 0-basiert wie im Server.
-// - TAtlasSymbolPathRoute.UnitNames: die Units des Wegs in Reihenfolge, ohne
-//   direkte Wiederholung, für „In Architekturkarte zeigen“ (#1118).
-// - Rows legt die Zeilen der gezeichneten Kette fest: je Weg (bei mehreren)
-//   eine Überschrift, abwechselnd Knoten und Schritt; bei Mehrdeutigkeit die
-//   Treffer. Jede Zeile kennt ihre Fundstelle für den Doppelklick.
-// - TAtlasSymbolPathCommands.Arguments baut [uri, {"from", "to", "maxSteps",
-//   "all"}] für den Befehl.
-// - QualifiedName macht aus Name und Container eines Symbols die Angabe, die
-//   der Server wie find_symbol auflöst („TFoo.Bar“, „Unit.Routine“).
+﻿/// <summary>Weg zwischen Symbolen (#1117) im Plugin ohne VCL und OTA: Antwort von atlas.symbolPath lesen und für die
+/// Anzeige aufbereiten.</summary>
+/// <remarks>
+/// Weg zwischen Symbolen (#1117) im Plugin, Kern ohne VCL und OTA:
+/// - TAtlasSymbolPathAnswer.Parse liest die Antwort des Befehls
+///   atlas.symbolPath ({"enabled", "status", "routes": [{"nodes", "steps"}],
+///   "candidates", …} aus TSymbolPathSearch.ToJson). Zeilen und Spalten
+///   bleiben 0-basiert wie im Server.
+/// - TAtlasSymbolPathRoute.UnitNames: die Units des Wegs in Reihenfolge, ohne
+///   direkte Wiederholung, für „In Architekturkarte zeigen“ (#1118).
+/// - Rows legt die Zeilen der gezeichneten Kette fest: je Weg (bei mehreren)
+///   eine Überschrift, abwechselnd Knoten und Schritt; bei Mehrdeutigkeit die
+///   Treffer. Jede Zeile kennt ihre Fundstelle für den Doppelklick.
+/// - TAtlasSymbolPathCommands.Arguments baut [uri, {"from", "to", "maxSteps",
+///   "all"}] für den Befehl.
+/// - QualifiedName macht aus Name und Container eines Symbols die Angabe, die
+///   der Server wie find_symbol auflöst („TFoo.Bar“, „Unit.Routine“).
+/// </remarks>
+unit Atlas.Plugin.SymbolPath.Model;
 
 interface
 

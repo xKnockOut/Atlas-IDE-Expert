@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Problems.FindingsView;
-
-// Ansicht des Fensters „Atlas-Prüfung“ (#909) ohne VCL: Befunde mit Filter, Stufen (offene Units zuerst, #1108),
-// Gruppierung, Sortierung, Zeilen mit aufklappbaren Gruppen und Trennzeilen, Zähler je Art und Auswahl. Die
-// Befunde selbst und ihre Typen liefert Atlas.Plugin.Problems.Findings.
-// Weitere Stellen eines Befunds (#2569, Problem.Related): Eine Befundzeile mit weiteren Stellen lässt sich
-// aufklappen; darunter steht je Stelle eine Unterzeile (Beschriftung und Ort). Unterzeilen sind eine eigene
-// Zeilenart: Filter, Sortierung, Gruppierung, Zähler, Schritt (Step) und Cursor-Folgen kennen nur Befunde, Kopieren
-// und Mehrfachauswahl ersetzen eine Unterzeile durch ihren Befund. Der Aufklappzustand hängt am Schlüssel des
-// Befunds und bleibt über Aktualisierungen erhalten.
+﻿/// <summary>Ansicht des Fensters „Atlas-Prüfung“ ohne VCL: Befunde mit Filter, Stufen, Gruppierung, Sortierung und
+/// Zeilen.</summary>
+/// <remarks>
+/// Ansicht des Fensters „Atlas-Prüfung“ (#909) ohne VCL: Befunde mit Filter, Stufen (offene Units zuerst, #1108),
+/// Gruppierung, Sortierung, Zeilen mit aufklappbaren Gruppen und Trennzeilen, Zähler je Art und Auswahl. Die
+/// Befunde selbst und ihre Typen liefert Atlas.Plugin.Problems.Findings.
+/// Weitere Stellen eines Befunds (#2569, Problem.Related): Eine Befundzeile mit weiteren Stellen lässt sich
+/// aufklappen; darunter steht je Stelle eine Unterzeile (Beschriftung und Ort). Unterzeilen sind eine eigene
+/// Zeilenart: Filter, Sortierung, Gruppierung, Zähler, Schritt (Step) und Cursor-Folgen kennen nur Befunde, Kopieren
+/// und Mehrfachauswahl ersetzen eine Unterzeile durch ihren Befund. Der Aufklappzustand hängt am Schlüssel des
+/// Befunds und bleibt über Aktualisierungen erhalten.
+/// </remarks>
+unit Atlas.Plugin.Problems.FindingsView;
 
 interface
 
@@ -37,16 +40,24 @@ type
     FOpenKeys: TDictionary<string, Boolean>;
     /// <summary>Zeilen und Zähler nach einer Änderung neu aufbauen.</summary>
     procedure Rebuild; virtual; abstract;
+    /// <summary>Setzt den Filter und baut neu auf.</summary>
     procedure SetFilter(const AValue: TAtlasFindingFilter);
+    /// <summary>Setzt problems.window.openFirst und baut neu auf.</summary>
     procedure SetOpenFirst(AValue: Boolean);
+    /// <summary>Setzt problems.window.closedUnits und baut neu auf.</summary>
     procedure SetClosedUnits(AValue: TAtlasClosedUnits);
+    /// <summary>Setzt problems.window.showCleanActive und baut neu auf.</summary>
     procedure SetShowCleanActive(AValue: Boolean);
+    /// <summary>Stufe der Datei AFileName: aktive Unit, geöffnet oder nicht geöffnet.</summary>
     function TierOf(const AFileName: string): TAtlasFindingTier;
+    /// <summary>Weist jedem Befund die Stufe seiner Datei zu.</summary>
     procedure AssignTiers;
     /// <summary>Wird AFinding wegen problems.window.closedUnits = hidden ausgeblendet?</summary>
     function HiddenByTier(const AFinding: TAtlasFinding): Boolean;
+    /// <summary>Gehört die aktive Unit zum Bereich des Filters?</summary>
     function IsActiveInScope: Boolean;
   public
+    /// <summary>Leere Quelle ohne Befunde.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neuer Stand aus dem Speicher. Befunde, deren Schlüssel vorher fehlte, sind neu (nicht beim ersten
@@ -60,7 +71,9 @@ type
     function TiersActive: Boolean;
     /// <summary>Markierung „neu“ entfernen (nach dem kurzen Hervorheben).</summary>
     procedure ClearNew;
+    /// <summary>Befund mit dem Index AIndex.</summary>
     function Finding(AIndex: Integer): TAtlasFinding;
+    /// <summary>Filter der Befunde; Setzen baut neu auf.</summary>
     property Filter: TAtlasFindingFilter read FFilter write SetFilter;
     /// <summary>problems.window.openFirst; im Modell Vorgabe aus, die Einstellung hat Vorgabe an.</summary>
     property OpenFirst: Boolean read FOpenFirst write SetOpenFirst;
@@ -68,6 +81,7 @@ type
     property ClosedUnits: TAtlasClosedUnits read FClosedUnits write SetClosedUnits;
     /// <summary>problems.window.showCleanActive (Vorgabe an).</summary>
     property ShowCleanActive: Boolean read FShowCleanActive write SetShowCleanActive;
+    /// <summary>Datei des oberen Editors; '' ohne.</summary>
     property ActiveFile: string read FActiveFile;
   end;
 
@@ -80,8 +94,11 @@ type
     FSortCustom: Boolean;
     /// <summary>Weg eines Datenflussbefunds als Unterzeilen zeigen (problems.findingPath, #2574).</summary>
     FShowPath: Boolean;
+    /// <summary>Setzt die Gruppierung und baut neu auf.</summary>
     procedure SetGrouping(AValue: TAtlasFindingGrouping);
+    /// <summary>Schaltet den Weg der Datenflussbefunde ein oder aus und baut neu auf.</summary>
     procedure SetShowPath(AValue: Boolean);
+    /// <summary>Schlüssel der Gruppe von AFinding nach der Gruppierung; '' ohne Gruppierung.</summary>
     function GroupKeyOf(const AFinding: TAtlasFinding): string;
     /// <summary>Reihenfolge zweier Befunde; AFileOrder vergleicht ihre Dateinamen wie CompareText (FileRanks).
     /// </summary>
@@ -94,16 +111,21 @@ type
     /// </summary>
     function TiersByFile: Boolean;
   public
+    /// <summary>Quelle mit Gruppierung nach Datei und gezeigtem Weg.</summary>
     constructor Create;
     /// <summary>Klick auf den Spaltenkopf: nach AColumn sortieren, beim zweiten Klick absteigend.</summary>
     procedure SortBy(AColumn: TAtlasFindingColumn);
     /// <summary>Zurück zur Vorgabe: Art, Datei, Zeile.</summary>
     procedure ResetSort;
+    /// <summary>Gruppierung der Befunde; Setzen baut neu auf.</summary>
     property Grouping: TAtlasFindingGrouping read FGrouping write SetGrouping;
+    /// <summary>Absteigend sortiert?</summary>
     property SortDescending: Boolean read FSortDescending;
     /// <summary>Gewählte Spalte; gilt nur mit SortCustom.</summary>
     property SortColumn: TAtlasFindingColumn read FSortColumn;
+    /// <summary>Nach einer gewählten Spalte sortiert (statt der Vorgabe)?</summary>
     property SortCustom: Boolean read FSortCustom;
+    /// <summary>Weg eines Datenflussbefunds als Unterzeilen zeigen; Setzen baut neu auf.</summary>
     property ShowPath: Boolean read FShowPath write SetShowPath;
   end;
 
@@ -121,6 +143,7 @@ type
     // BeginUpdate/EndUpdate: ein Neuaufbau für mehrere Änderungen.
     FUpdateCount: Integer;
     FRebuildPending: Boolean;
+    /// <summary>Zeile der Auswahl über SelectedKey; -1 ohne Auswahl oder wenn sie nicht sichtbar ist.</summary>
     function GetSelectedRow: Integer;
     /// <summary>Zeile für AFinding mit Stufe, Nadel und Grau.</summary>
     function FindingRow(AIndex: Integer; const AGroupKey: string): TAtlasFindingRow;
@@ -136,6 +159,7 @@ type
     /// </summary>
     procedure RebuildFlat(const AOrder: TArray<Integer>; const AOfTier: TAtlasFindingTierMembers;
       ARows: TList<TAtlasFindingRow>);
+    /// <summary>Mit Gruppierung: Gruppen mit Kopfzeile und Befunden, bei Offene-zuerst nach Stufen getrennt.</summary>
     procedure RebuildGrouped(const AOrder: TArray<Integer>; const AOfTier: TAtlasFindingTierMembers;
       ARows: TList<TAtlasFindingRow>);
     /// <summary>Indizes der sichtbaren Befunde der Gruppe AGroupKey.</summary>
@@ -143,12 +167,15 @@ type
   protected
     procedure Rebuild; override;
   public
+    /// <summary>Leere Ansicht ohne Befunde und ohne Auswahl.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Änderungen sammeln (Filter, Befunde, offene Dateien): Zeilen und Zähler werden erst mit dem letzten
     /// EndUpdate einmal neu aufgebaut, nicht nach jeder einzelnen Änderung. Dazwischen nicht lesen.</summary>
     procedure BeginUpdate;
+    /// <summary>Ende einer Sammlung; mit dem letzten EndUpdate wird einmal neu aufgebaut, falls nötig.</summary>
     procedure EndUpdate;
+    /// <summary>Zeilen der Liste: Trennzeilen, Gruppen, Befunde und Unterzeilen.</summary>
     function Rows: TArray<TAtlasFindingRow>;
     /// <summary>Befunde in der angezeigten Reihenfolge (gefiltert, unabhängig vom Aufklappen).</summary>
     function Visible: TArray<TAtlasFinding>;
@@ -157,6 +184,7 @@ type
     function Counts: TAtlasFindingCounts;
     /// <summary>Gruppe auf- bzw. zuklappen (bleibt über Aktualisierungen erhalten).</summary>
     procedure SetExpanded(const AGroupKey: string; AExpanded: Boolean);
+    /// <summary>Klappt die Gruppe der Zeile ARow auf bzw. zu; nichts bei anderen Zeilen.</summary>
     procedure Toggle(ARow: Integer);
     /// <summary>Weitere Stellen des Befunds mit dem Schlüssel AFindingKey auf- bzw. zuklappen (#2569; bleibt über
     /// Aktualisierungen erhalten).</summary>
@@ -169,6 +197,7 @@ type
     function RelatedPlace(ARow: Integer; out APlace: TAtlasFinding): Boolean;
     /// <summary>Wie RelatedPlace, für die Zeile ARow selbst.</summary>
     function RelatedPlaceOf(const ARow: TAtlasFindingRow; out APlace: TAtlasFinding): Boolean;
+    /// <summary>Wählt die Zeile ARow; Trennzeilen sind nicht wählbar, ARow außerhalb hebt die Auswahl auf.</summary>
     procedure Select(ARow: Integer);
     /// <summary>Markierung folgt dem Cursor: ersten Befund auf der Zeile (0-basiert) wählen; True, wenn einer
     /// gefunden wurde. Klappt seine Gruppe auf.</summary>
@@ -183,6 +212,7 @@ type
     function SelectedFinding(out AFinding: TAtlasFinding): Boolean;
     /// <summary>Schlüssel der Auswahl, wenn eine Unterzeile (#2569) gewählt ist: Befund und Stelle.</summary>
     class function RelatedSelectionKey(const AFindingKey: string; ARelated: Integer): string; static;
+    /// <summary>Schlüssel der Auswahl (Gruppe, Befund oder Unterzeile); '' ohne.</summary>
     property SelectedKey: string read FSelectedKey write FSelectedKey;
     /// <summary>-1 ohne Auswahl oder wenn der gewählte Befund nicht sichtbar ist.</summary>
     property SelectedRow: Integer read GetSelectedRow;
