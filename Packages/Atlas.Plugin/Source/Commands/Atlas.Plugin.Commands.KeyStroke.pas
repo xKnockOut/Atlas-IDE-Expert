@@ -1,16 +1,19 @@
-﻿unit Atlas.Plugin.Commands.KeyStroke;
-
-// Ein Tastendruck löst einen Befehl von Atlas genau einmal aus. Das
-// Kontextmenü des Editors zeigt die Tastenkürzel als ShortCut seiner Aktionen
-// (nur so stehen sie im Menü der IDE rechtsbündig); dieselbe Taste belegt aber
-// auch die Tastaturbindung von Atlas. Je nach Weg der Taste durch die IDE
-// erreicht sie beide. Wer den Tastendruck zuerst beansprucht (Claim), führt
-// den Befehl aus; der zweite Empfänger desselben Tastendrucks lässt ihn aus.
-// Einen Tastendruck kennzeichnen Taste und Zeit der Nachricht (unter Windows
-// GetMessageTime): Beide Empfänger laufen in derselben Nachricht, die
-// Wiederholung einer gehaltenen Taste hat eine neue Zeit. Ein Mausklick ins
-// Menü hat die Zeit seiner eigenen Nachricht und läuft deshalb immer.
-// Ohne VCL und Open Tools API; nur im Hauptthread aufrufen.
+﻿/// <summary>Ein Tastendruck löst einen Befehl von Atlas genau einmal aus, auch wenn ihn Menü und Bindung
+/// erreichen.</summary>
+/// <remarks>
+/// Ein Tastendruck löst einen Befehl von Atlas genau einmal aus. Das
+/// Kontextmenü des Editors zeigt die Tastenkürzel als ShortCut seiner Aktionen
+/// (nur so stehen sie im Menü der IDE rechtsbündig); dieselbe Taste belegt aber
+/// auch die Tastaturbindung von Atlas. Je nach Weg der Taste durch die IDE
+/// erreicht sie beide. Wer den Tastendruck zuerst beansprucht (Claim), führt
+/// den Befehl aus; der zweite Empfänger desselben Tastendrucks lässt ihn aus.
+/// Einen Tastendruck kennzeichnen Taste und Zeit der Nachricht (unter Windows
+/// GetMessageTime): Beide Empfänger laufen in derselben Nachricht, die
+/// Wiederholung einer gehaltenen Taste hat eine neue Zeit. Ein Mausklick ins
+/// Menü hat die Zeit seiner eigenen Nachricht und läuft deshalb immer.
+/// Ohne VCL und Open Tools API; nur im Hauptthread aufrufen.
+/// </remarks>
+unit Atlas.Plugin.Commands.KeyStroke;
 
 interface
 

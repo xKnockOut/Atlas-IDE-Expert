@@ -1,21 +1,23 @@
-﻿unit Atlas.Plugin.Diagnostics.TimeLimit;
-
-// Blockierschutz (#493): Aufrufe von Datenquellen, die der Hauptthread der IDE
-// auslöst, laufen in einem Arbeiter-Thread; der Hauptthread wartet höchstens
-// LimitMs (Standard 200 ms) auf das Ende. Dauert es länger, kehrt Run mit
-// TimedOut zurück, der Aufrufer bricht ab und zählt es wie einen Fehler. Der
-// Arbeiter läuft dann zu Ende und kehrt erst danach in den Vorrat zurück;
-// für den nächsten Aufruf startet bei Bedarf ein weiterer. Exceptions im
-// Aufruf kommen als Failed mit Klasse und Meldung zurück, nie in die IDE.
-// Die Arbeiter warten über TAtlasShutdown und enden beim Entladen (StopAll).
-// Hängende Arbeiter: Wer beim Entladen noch in einem Aufruf steckt, gehört
-// nicht mehr zum Vorrat und geht an TAtlasOverdueThreads, zusammen mit dem
-// Package, in dem der Code des Aufrufs liegt (Run mit AModule, sonst dieses).
-// SettleBeforeUnload wartet dann beim Abmelden dieses Packages nach und hält
-// es fest, solange der Arbeiter läuft. Meldet sich ein Modul ab, während Base
-// geladen bleibt, übergibt ReleaseModule seine hängenden Arbeiter ebenso
-// (TAtlasModuleHost.ConnectRegistry); sonst kehrte der Aufruf nach dem
-// Entladen des Modul-Packages in nicht mehr geladenen Code zurück.
+﻿/// <summary>Blockierschutz: Aufrufe von Datenquellen laufen in einem Arbeiter-Thread mit Zeitlimit.</summary>
+/// <remarks>
+/// Blockierschutz (#493): Aufrufe von Datenquellen, die der Hauptthread der IDE
+/// auslöst, laufen in einem Arbeiter-Thread; der Hauptthread wartet höchstens
+/// LimitMs (Standard 200 ms) auf das Ende. Dauert es länger, kehrt Run mit
+/// TimedOut zurück, der Aufrufer bricht ab und zählt es wie einen Fehler. Der
+/// Arbeiter läuft dann zu Ende und kehrt erst danach in den Vorrat zurück;
+/// für den nächsten Aufruf startet bei Bedarf ein weiterer. Exceptions im
+/// Aufruf kommen als Failed mit Klasse und Meldung zurück, nie in die IDE.
+/// Die Arbeiter warten über TAtlasShutdown und enden beim Entladen (StopAll).
+/// Hängende Arbeiter: Wer beim Entladen noch in einem Aufruf steckt, gehört
+/// nicht mehr zum Vorrat und geht an TAtlasOverdueThreads, zusammen mit dem
+/// Package, in dem der Code des Aufrufs liegt (Run mit AModule, sonst dieses).
+/// SettleBeforeUnload wartet dann beim Abmelden dieses Packages nach und hält
+/// es fest, solange der Arbeiter läuft. Meldet sich ein Modul ab, während Base
+/// geladen bleibt, übergibt ReleaseModule seine hängenden Arbeiter ebenso
+/// (TAtlasModuleHost.ConnectRegistry); sonst kehrte der Aufruf nach dem
+/// Entladen des Modul-Packages in nicht mehr geladenen Code zurück.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.TimeLimit;
 
 interface
 
@@ -58,6 +60,7 @@ type
     protected
       procedure Execute; override;
     public
+      /// <summary>Arbeiter mit seinen Ereignissen, gleich gestartet.</summary>
       constructor Create;
       destructor Destroy; override;
     end;
@@ -68,7 +71,9 @@ type
     FLimitMs: Integer;
     /// <summary>Auto-Reset; gesetzt, sobald ein Arbeiter frei wird (WaitIdle).</summary>
     FReleased: TEvent;
+    /// <summary>Freien Arbeiter aus dem Vorrat nehmen oder einen neuen anlegen; dem Modul AModule zugeordnet.</summary>
     class function Take(AModule: HMODULE): TWorker; static;
+    /// <summary>AWorker in den Vorrat zurückgeben und Wartende wecken.</summary>
     class procedure Release(AWorker: TWorker); static;
     /// <summary>Unter FLock: AWorker gehört nicht mehr zum Vorrat und endet nach seinem Aufruf, ohne den Vorrat
     /// noch anzufassen.</summary>
@@ -78,9 +83,12 @@ type
     /// <summary>Nach dem Warten in Run: True mit AError, wenn AWorker fertig ist; sonst gibt der Aufrufer ihn auf
     /// (oder übergibt ihn, falls sein Modul sich inzwischen abgemeldet hat).</summary>
     class function Collect(AWorker: TWorker; out AError: string): Boolean; static;
+    /// <summary>Zeitlimit setzen, auf cMinMs bis cMaxMs begrenzt.</summary>
     class procedure SetLimitMs(AValue: Integer); static;
   public
+    /// <summary>Sperre, Vorrat und Ereignis anlegen; Zeitlimit auf die Vorgabe.</summary>
     class constructor Create;
+    /// <summary>Alle Arbeiter beenden, Vorrat und Sperre freigeben.</summary>
     class destructor Destroy;
     /// <summary>AProc mit Zeitlimit ausführen (ALimitMs &lt; 0: LimitMs). AError: Klasse und Meldung bei
     /// Failed.</summary>

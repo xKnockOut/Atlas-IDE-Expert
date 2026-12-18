@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.DebugControl.Contract;
-
-// Steuerung des Debuggers für KI-Assistenten (#1874) ohne Open Tools API: Daten des Vertrags
-// Atlas.IDE.Base.Foundation.DebugControl, gemeinsam für den Debugger (führt aus) und das Modul
-// KI-Assistenten (Eingang der MCP-Aufträge, Rechte, Antworten). Zeilen sind 1-basiert.
+﻿/// <summary>Daten des Vertrags zur Steuerung des Debuggers für KI-Assistenten.</summary>
+/// <remarks>
+/// Steuerung des Debuggers für KI-Assistenten (#1874) ohne Open Tools API: Daten des Vertrags
+/// Atlas.IDE.Base.Foundation.DebugControl, gemeinsam für den Debugger (führt aus) und das Modul
+/// KI-Assistenten (Eingang der MCP-Aufträge, Rechte, Antworten). Zeilen sind 1-basiert.
+/// </remarks>
+unit Atlas.Plugin.DebugControl.Contract;
 
 interface
 

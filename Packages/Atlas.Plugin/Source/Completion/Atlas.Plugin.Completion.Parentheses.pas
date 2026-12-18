@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Completion.Parentheses;
-
-// Klammern beim Übernehmen (#430): Nach "Add(|)" verfolgt Atlas die
-// automatisch eingefügte schließende Klammer in ihrer Zeile. Tippt man ")"
-// direkt davor, wird die automatische übersprungen (entfernt), statt dass "))"
-// entsteht. Jede Änderung der Zeile wird mit dem Stand davor verglichen:
-// Einfügungen und Löschungen vor der Klammer verschieben sie; wird sie selbst
-// gelöscht oder ändert sich mehr als ein Zeichen, endet die Verfolgung.
-// Dazu der Auslöser für „Methode aus Aufruf anlegen“ (#472): "(" direkt
-// hinter einem Bezeichner, der kein Schlüsselwort ist.
+﻿/// <summary>Automatisch eingefügte schließende Klammer verfolgen und beim Tippen von „)“ überspringen.</summary>
+/// <remarks>
+/// Klammern beim Übernehmen (#430): Nach "Add(|)" verfolgt Atlas die
+/// automatisch eingefügte schließende Klammer in ihrer Zeile. Tippt man ")"
+/// direkt davor, wird die automatische übersprungen (entfernt), statt dass "))"
+/// entsteht. Jede Änderung der Zeile wird mit dem Stand davor verglichen:
+/// Einfügungen und Löschungen vor der Klammer verschieben sie; wird sie selbst
+/// gelöscht oder ändert sich mehr als ein Zeichen, endet die Verfolgung.
+/// Dazu der Auslöser für „Methode aus Aufruf anlegen“ (#472): "(" direkt
+/// hinter einem Bezeichner, der kein Schlüsselwort ist.
+/// </remarks>
+unit Atlas.Plugin.Completion.Parentheses;
 
 interface
 
@@ -19,13 +21,17 @@ type
     Close: Integer;
     /// <summary>Zeile, wie sie nach der letzten bekannten Änderung aussah.</summary>
     Text: string;
+    /// <summary>Verfolgung der Klammer an AClose in Zeile ALine mit Text AText beginnen.</summary>
     class function Start(ALine, AClose: Integer; const AText: string): TAtlasAutoParen; static;
+    /// <summary>Läuft eine Verfolgung?</summary>
     function Active: Boolean;
+    /// <summary>Verfolgung beenden.</summary>
     procedure Stop;
     /// <summary>Neue Fassung ANew der Zeile: Lage nachführen. ARemoveAt: 0-basierter Index einer zu
     /// entfernenden ")" (die automatische nach einer getippten), sonst -1.</summary>
     procedure Update(const ANew: string; out ARemoveAt: Integer);
   private
+    /// <summary>Index des ersten Zeichens, in dem sich ANew vom gemerkten Text unterscheidet.</summary>
     function FirstDifference(const ANew: string): Integer;
     /// <summary>Ein Zeichen an AIndex eingefügt: Lage nachführen; False beendet die Verfolgung (ARemoveAt: zu
     /// entfernende ")" oder -1).</summary>

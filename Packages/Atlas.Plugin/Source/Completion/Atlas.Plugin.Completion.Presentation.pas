@@ -1,22 +1,24 @@
-﻿unit Atlas.Plugin.Completion.Presentation;
-
-// Darstellung eines Eintrags in der Liste (#420, #421), ohne Fenster:
-//   - Badge: Kürzel und Farbart nach der Art; Funktion oder Prozedur nach
-//     der Signatur, solange der Server beides als Methode meldet. Attribute
-//     nach "[" (#465) tragen "at" in der Farbe der Typen.
-//   - Detail: gedämpfter Text rechts (Typ, Klasse, Unit-Datei).
-//   - Tags: "+ Unit" für Einträge aus nicht eingebundenen Units (#180),
-//     "deprecated", "constructor"/"destructor", "+2" bei drei Überladungen
-//     (#425), "Helper" (#456), "zuletzt"/"häufig" (#418), Anzahl fehlender
-//     Werte bei „Alle Werte einfügen“ (#449), "Snippet" bei Code-Vorlagen (#51),
-//     "Zweig 0" bei Feldern varianter Records (#846, Id VariantBranch, abschaltbar im Popup), "freigegeben" bei
-//     Werten, die in der Routine schon freigegeben sind (#3249).
-//   - Geerbte Member (#419): Detail beginnt mit der deklarierenden Klasse.
-//   - uses-Abschnitt (#469): kein Dateiname; „bereits im interface-Teil“ bzw. „… implementation-Teil“ für Units
-//     aus dem anderen Abschnitt, Marke „Zirkelbezug“ (Fehlerfarbe) für Units, die diese Unit im interface-Teil
-//     einbinden. UsesHidden liefert die schon eingebundenen Units für die Fußzeile.
-//   - Treffer: Positionen der getippten Zeichen im Namen zum Hervorheben,
-//     nach denselben Regeln wie TAtlasCompletionMatcher.
+﻿/// <summary>Darstellung eines Eintrags in der Liste: Badge, Detail und Tags.</summary>
+/// <remarks>
+/// Darstellung eines Eintrags in der Liste (#420, #421), ohne Fenster:
+///   - Badge: Kürzel und Farbart nach der Art; Funktion oder Prozedur nach
+///     der Signatur, solange der Server beides als Methode meldet. Attribute
+///     nach "[" (#465) tragen "at" in der Farbe der Typen.
+///   - Detail: gedämpfter Text rechts (Typ, Klasse, Unit-Datei).
+///   - Tags: "+ Unit" für Einträge aus nicht eingebundenen Units (#180),
+///     "deprecated", "constructor"/"destructor", "+2" bei drei Überladungen
+///     (#425), "Helper" (#456), "zuletzt"/"häufig" (#418), Anzahl fehlender
+///     Werte bei „Alle Werte einfügen“ (#449), "Snippet" bei Code-Vorlagen (#51),
+///     "Zweig 0" bei Feldern varianter Records (#846, Id VariantBranch, abschaltbar im Popup), "freigegeben" bei
+///     Werten, die in der Routine schon freigegeben sind (#3249).
+///   - Geerbte Member (#419): Detail beginnt mit der deklarierenden Klasse.
+///   - uses-Abschnitt (#469): kein Dateiname; „bereits im interface-Teil“ bzw. „… implementation-Teil“ für Units
+///     aus dem anderen Abschnitt, Marke „Zirkelbezug“ (Fehlerfarbe) für Units, die diese Unit im interface-Teil
+///     einbinden. UsesHidden liefert die schon eingebundenen Units für die Fußzeile.
+///   - Treffer: Positionen der getippten Zeichen im Namen zum Hervorheben,
+///     nach denselben Regeln wie TAtlasCompletionMatcher.
+/// </remarks>
+unit Atlas.Plugin.Completion.Presentation;
 
 interface
 
@@ -52,12 +54,15 @@ type
 
   TAtlasItemPresentation = class
   public
+    /// <summary>Badge von AItem: Kürzel und Farbart nach der Art.</summary>
     class function Badge(const AItem: TAtlasCompletionItem): TAtlasBadge; static;
+    /// <summary>Gedämpfter Text rechts: Typ, Klasse oder Unit-Datei.</summary>
     class function Detail(const AItem: TAtlasCompletionItem): string; static;
     /// <summary>Ansage für Screenreader (#447): "Name, Art, Position von Anzahl. Kurzbeschreibung";
     /// AOf ist das Format von "Position von Anzahl" (z. B. "%d von %d").</summary>
     class function Announcement(const AItem: TAtlasCompletionItem; const AKind, AOf: string;
       APosition, ACount: Integer): string; static;
+    /// <summary>Tags von AItem, etwa „+ Unit“ und „deprecated“.</summary>
     class function Tags(const AItem: TAtlasCompletionItem): TAtlasTags; static;
     /// <summary>Texte der Tags durch Komma getrennt („deprecated, Helper“): Zustand für UI Automation (#447).
     /// </summary>

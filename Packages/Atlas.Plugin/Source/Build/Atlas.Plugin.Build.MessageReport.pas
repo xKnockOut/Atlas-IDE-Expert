@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Build.MessageReport;
-
-// Compilermeldungen gruppieren und vergleichen (#518), ohne VCL und Open Tools API:
-// - TAtlasBuildHistory merkt sich je Projekt die letzten 20 Builds (Zeit, Dauer, Ergebnis, Zahl der Fehler, Warnungen
-//   und Hinweise) und von jedem Ziel (Plattform und Konfiguration) die Meldungen der letzten beiden Builds. Mehr
-//   braucht der Vergleich nicht; ältere Builds behalten nur ihre Zahlen.
-// - Report macht aus dem Stand je Ziel den Bericht: Die Meldungen aller Ziele stehen einmal, mit der Liste der Ziele,
-//   in denen sie vorkommen (dieselbe Warnung für Win32 und Win64). Gegen den vorigen Build desselben Ziels sind
-//   Meldungen „neu“; Meldungen des vorigen Builds, die nicht mehr vorkommen, stehen als „behoben“ in einer eigenen
-//   Gruppe. Gruppiert wird nach Unit, Meldungsnummer oder Schweregrad; Filter und Suche wirken auf alles.
-// Die Gleichheit einer Meldung zwischen zwei Builds bestimmen Datei, Nummer und Text, nicht die Zeile: Eine Warnung,
-// die nur wandert, weil davor Zeilen dazukamen, ist weder neu noch behoben. Kommt dieselbe Meldung in einer Datei
-// mehrfach vor, zählen die Vorkommen; jedes über die Zahl im vorigen Build hinaus ist neu.
-// Info-Meldungen (keine Warnung, kein Hinweis, kein Fehler) bleiben außen vor.
+﻿/// <summary>Compilermeldungen gruppieren und mit dem vorigen Build vergleichen; Verlauf der Builds je
+/// Projekt.</summary>
+/// <remarks>
+/// Compilermeldungen gruppieren und vergleichen (#518), ohne VCL und Open Tools API:
+/// - TAtlasBuildHistory merkt sich je Projekt die letzten 20 Builds (Zeit, Dauer, Ergebnis, Zahl der Fehler, Warnungen
+///   und Hinweise) und von jedem Ziel (Plattform und Konfiguration) die Meldungen der letzten beiden Builds. Mehr
+///   braucht der Vergleich nicht; ältere Builds behalten nur ihre Zahlen.
+/// - Report macht aus dem Stand je Ziel den Bericht: Die Meldungen aller Ziele stehen einmal, mit der Liste der Ziele,
+///   in denen sie vorkommen (dieselbe Warnung für Win32 und Win64). Gegen den vorigen Build desselben Ziels sind
+///   Meldungen „neu“; Meldungen des vorigen Builds, die nicht mehr vorkommen, stehen als „behoben“ in einer eigenen
+///   Gruppe. Gruppiert wird nach Unit, Meldungsnummer oder Schweregrad; Filter und Suche wirken auf alles.
+/// Die Gleichheit einer Meldung zwischen zwei Builds bestimmen Datei, Nummer und Text, nicht die Zeile: Eine Warnung,
+/// die nur wandert, weil davor Zeilen dazukamen, ist weder neu noch behoben. Kommt dieselbe Meldung in einer Datei
+/// mehrfach vor, zählen die Vorkommen; jedes über die Zahl im vorigen Build hinaus ist neu.
+/// Info-Meldungen (keine Warnung, kein Hinweis, kein Fehler) bleiben außen vor.
+/// </remarks>
+unit Atlas.Plugin.Build.MessageReport;
 
 interface
 
@@ -35,10 +38,14 @@ type
     /// <summary>Älteste zuerst.</summary>
     FBuilds: TList<TAtlasBuildRecord>;
     FRoutineStart: TAtlasRoutineStart;
+    /// <summary>Nur die jüngsten Builds des Projekts AProject behalten.</summary>
     procedure DropOldBuilds(const AProject: string);
+    /// <summary>Meldungen nur der jüngsten Builds von Projekt AProject und Ziel ATarget behalten.</summary>
     procedure DropOldMessages(const AProject, ATarget: string);
+    /// <summary>Nur die Projekte mit den jüngsten Builds behalten; die übrigen fallen ganz weg.</summary>
     procedure DropOldProjects;
   public
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Einen Build eintragen; der Verlauf bleibt auf cMaxBuilds je Projekt, die Meldungen auf die letzten

@@ -1,29 +1,31 @@
-﻿unit Atlas.Plugin.Diagnostics.WorkerSlot;
-
-// Arbeiter-Threads eines Objekts und was mit überfälligen geschieht.
-// Vorher setzten acht Kopien bei überschrittener Zeitgrenze
-// FreeOnTerminate und vergaßen den Thread: Endete er zwischen der Prüfung auf
-// Finished und dem Setzen, blieb das Objekt liegen, und wurde das Package
-// seines Codes bei laufender IDE entladen, lief er in nicht mehr geladenem
-// Code weiter. Ebenso übergeben jetzt TAtlasTimeLimit (StopAll,
-// ReleaseModule: hängende Zeitlimit-Arbeiter mit dem Package ihrer Quelle),
-// TAtlasMainThread.Stop (Besitzer der Einträge) und TAtlasBackgroundJobs
-// überfällige Threads hierher.
-// - TAtlasWorkerSlot hält die Threads eines Objekts (FreeOnTerminate aus),
-//   gibt beendete frei und wartet in Stop bis zur Zeitgrenze. Wer dann noch
-//   läuft, geht an TAtlasOverdueThreads, zusammen mit dem Package seines
-//   Codes (im Package: HInstance).
-// - TAtlasOverdueThreads gibt überfällige Threads frei, sobald sie enden.
-//   SettleBeforeUnload wartet beim Abmelden eines Moduls (Finalisierung
-//   seiner Kompositions-Unit, für Base deren Abbau) noch bis cUnloadGraceMs
-//   auf die überfälligen Threads seines Packages; läuft dann noch einer, hält
-//   TAtlasUnloadSafety das Package im Speicher und bittet um einen Neustart.
-//   Das muss vor FreeLibrary geschehen: Die Rückrufe von
-//   AddModuleUnloadProc ruft die RTL erst aus DLL_PROCESS_DETACH
-//   (SysInit.UninitializeModule); dann entlädt Windows das Modul schon, ein
-//   Festhalten wirkt nicht mehr, und Warten unter der Ladersperre hindert die
-//   Threads am Enden. Der Rückruf protokolliert deshalb nur noch.
-// Gewartet wird auf Finished wie in TAtlasShutdown.WaitForThreads.
+﻿/// <summary>Arbeiter-Threads eines Objekts und Umgang mit überfälligen Threads.</summary>
+/// <remarks>
+/// Arbeiter-Threads eines Objekts und was mit überfälligen geschieht.
+/// Vorher setzten acht Kopien bei überschrittener Zeitgrenze
+/// FreeOnTerminate und vergaßen den Thread: Endete er zwischen der Prüfung auf
+/// Finished und dem Setzen, blieb das Objekt liegen, und wurde das Package
+/// seines Codes bei laufender IDE entladen, lief er in nicht mehr geladenem
+/// Code weiter. Ebenso übergeben jetzt TAtlasTimeLimit (StopAll,
+/// ReleaseModule: hängende Zeitlimit-Arbeiter mit dem Package ihrer Quelle),
+/// TAtlasMainThread.Stop (Besitzer der Einträge) und TAtlasBackgroundJobs
+/// überfällige Threads hierher.
+/// - TAtlasWorkerSlot hält die Threads eines Objekts (FreeOnTerminate aus),
+///   gibt beendete frei und wartet in Stop bis zur Zeitgrenze. Wer dann noch
+///   läuft, geht an TAtlasOverdueThreads, zusammen mit dem Package seines
+///   Codes (im Package: HInstance).
+/// - TAtlasOverdueThreads gibt überfällige Threads frei, sobald sie enden.
+///   SettleBeforeUnload wartet beim Abmelden eines Moduls (Finalisierung
+///   seiner Kompositions-Unit, für Base deren Abbau) noch bis cUnloadGraceMs
+///   auf die überfälligen Threads seines Packages; läuft dann noch einer, hält
+///   TAtlasUnloadSafety das Package im Speicher und bittet um einen Neustart.
+///   Das muss vor FreeLibrary geschehen: Die Rückrufe von
+///   AddModuleUnloadProc ruft die RTL erst aus DLL_PROCESS_DETACH
+///   (SysInit.UninitializeModule); dann entlädt Windows das Modul schon, ein
+///   Festhalten wirkt nicht mehr, und Warten unter der Ladersperre hindert die
+///   Threads am Enden. Der Rückruf protokolliert deshalb nur noch.
+/// Gewartet wird auf Finished wie in TAtlasShutdown.WaitForThreads.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.WorkerSlot;
 
 interface
 
@@ -39,6 +41,7 @@ type
     /// <summary>Nachwarten beim Entladen eines Packages mit überfälligen Threads.</summary>
     cUnloadGraceMs = 3000;
   private type
+    /// <summary>Überfälliger Thread und Modul seines Codes.</summary>
     TEntry = record
       Thread: TThread;
       Module: HMODULE;
@@ -48,12 +51,16 @@ type
     FEntries: TList<TEntry>;
     /// <summary>Beendete Threads (nur von AModule, 0 = alle) aus der Liste nehmen und freigeben.</summary>
     class procedure Prune(AModule: HMODULE); static;
+    /// <summary>Überfällige Threads mit Code in AModule (0 = alle).</summary>
     class function ThreadsOf(AModule: HMODULE): TArray<TThread>; static;
     /// <summary>Überfällige Threads von AModule, die noch laufen, ohne beendete freizugeben (Rückruf aus
     /// DLL_PROCESS_DETACH: Freigeben wartet dort auf das Thread-Handle und damit auf die Ladersperre).</summary>
     class function RunningOf(AModule: HMODULE): Integer; static;
   public
+    /// <summary>Sperre und Liste anlegen; beim Entladen eines Moduls wird nachgesehen.</summary>
     class constructor Create;
+    /// <summary>Vom Entladen abmelden, beendete Threads und die Liste freigeben; laufende bleiben bewusst
+    /// liegen.</summary>
     class destructor Destroy;
     /// <summary>AThread (FreeOnTerminate aus) hat seine Zeitgrenze überschritten; sein Code liegt in AModule.
     /// Die Liste gibt ihn frei, sobald er endet.</summary>

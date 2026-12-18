@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Build.Twin;
-
-// Bau-Zwilling (#2303), Rechnung ohne VCL, Open Tools API und Prozesse: Atlas lässt die Projektgruppe von einer zweiten
-// IDE im eigenen Registry-Profil bauen (Tools/Build-Ide.ps1) und zeigt das Ergebnis in der eigenen IDE.
-// - ParseTargets liest build.twin.targets („Win64/Debug, Win32/Debug“; Plattform und Konfiguration, die Konfiguration
-//   darf fehlen).
-// - Arguments setzt die Kommandozeile des Skripts zusammen (ein Aufruf je Ziel).
-// - ParseResult wertet das JSON des Skripts aus ({"ok", "summary", "steps": [{project, ok, seconds, messages[],
-//   reason}]}) und macht daraus die Zeilen der Mehrfach-Builds (Atlas.Plugin.Build.Contract.Matrix): je Projekt
-//   und Plattform eine Zeile mit Ergebnis, Dauer, Zahlen und Meldungen.
+﻿/// <summary>Bau-Zwilling: Ziele, Kommandozeile und Ergebnis eines Builds in einer zweiten IDE.</summary>
+/// <remarks>
+/// Bau-Zwilling (#2303), Rechnung ohne VCL, Open Tools API und Prozesse: Atlas lässt die Projektgruppe von einer
+/// zweiten
+/// IDE im eigenen Registry-Profil bauen (Tools/Build-Ide.ps1) und zeigt das Ergebnis in der eigenen IDE.
+/// - ParseTargets liest build.twin.targets („Win64/Debug, Win32/Debug“; Plattform und Konfiguration, die Konfiguration
+///   darf fehlen).
+/// - Arguments setzt die Kommandozeile des Skripts zusammen (ein Aufruf je Ziel).
+/// - ParseResult wertet das JSON des Skripts aus ({"ok", "summary", "steps": [{project, ok, seconds, messages[],
+///   reason}]}) und macht daraus die Zeilen der Mehrfach-Builds (Atlas.Plugin.Build.Contract.Matrix): je Projekt
+///   und Plattform eine Zeile mit Ergebnis, Dauer, Zahlen und Meldungen.
+/// </remarks>
+unit Atlas.Plugin.Build.Twin;
 
 interface
 
@@ -27,6 +30,7 @@ type
     /// <summary>Ziele aus dem Text (Trenner Komma, Semikolon oder Zeilenumbruch; „Plattform/Konfiguration“);
     /// leere und doppelte Einträge fallen weg.</summary>
     class function ParseTargets(const AText: string): TArray<TAtlasTwinTarget>; static;
+    /// <summary>Ziel ATarget als Text „Plattform/Konfiguration“.</summary>
     class function TargetName(const ATarget: TAtlasTwinTarget): string; static;
     /// <summary>Argumente für pwsh: -File AScript -Project AProject [-Platform] [-Configuration] -Mode AMode
     /// -ContinueOnError -Json.</summary>

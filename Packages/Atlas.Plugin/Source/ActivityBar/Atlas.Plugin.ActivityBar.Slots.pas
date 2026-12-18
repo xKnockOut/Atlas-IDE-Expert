@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.ActivityBar.Slots;
-
-// Aktivitätsleisten (#3055), Lage der Felder ohne VCL: Oben stehen die Einträge der Leiste von oben nach unten,
-// unten die festen Felder (Atlas-Server, Einstellungen) von unten nach oben, alle gleich hoch. Reicht die Höhe
-// nicht für alle Einträge, nimmt das letzte Feld oben „Weitere …“ auf (Menü mit den übrigen Einträgen); es
-// verschwindet nichts, nur die festen Felder unten gehen bei sehr kleiner Höhe vor. Beim Ziehen eines Eintrags
-// nennt DropIndex die Stelle, vor die er fällt.
+﻿/// <summary>Lage der Felder einer Aktivitätsleiste: Einträge oben, feste Felder unten, Überlauf in „Weitere
+/// …“.</summary>
+/// <remarks>
+/// Aktivitätsleisten (#3055), Lage der Felder ohne VCL: Oben stehen die Einträge der Leiste von oben nach unten,
+/// unten die festen Felder (Atlas-Server, Einstellungen) von unten nach oben, alle gleich hoch. Reicht die Höhe
+/// nicht für alle Einträge, nimmt das letzte Feld oben „Weitere …“ auf (Menü mit den übrigen Einträgen); es
+/// verschwindet nichts, nur die festen Felder unten gehen bei sehr kleiner Höhe vor. Beim Ziehen eines Eintrags
+/// nennt DropIndex die Stelle, vor die er fällt.
+/// </remarks>
+unit Atlas.Plugin.ActivityBar.Slots;
 
 interface
 

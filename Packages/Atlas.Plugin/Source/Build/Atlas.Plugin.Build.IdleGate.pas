@@ -1,16 +1,18 @@
-﻿unit Atlas.Plugin.Build.IdleGate;
-
-// Ruhe nach dem Übersetzen, ohne Open Tools API: Wann darf das Plugin ein
-// Dockfenster von sich aus anlegen?
-// Baut die IDE eine Gruppe, in der das Plugin-Projekt selbst steht, entlädt
-// sie das Plugin und lädt es danach neu, mitten im Gruppen-Build. Legt das
-// Plugin dann gleich ein Dockfenster an (Diagnosemodus), stürzt die IDE beim
-// nächsten Projekt in coreide ab (Zugriffsverletzung, Lesen von 0). Darum
-// gilt: Erst wenn kein Projekt und keine Gruppe übersetzt wird und seit dem
-// letzten Compile-Ereignis QuietMs vergangen sind, ist Ruhe. Die Wartezeit
-// gilt auch ab dem Anlegen: Nach einem Neuladen mitten im Build kennt das
-// Plugin den laufenden Gruppen-Build nicht, das nächste Projekt meldet sich
-// aber innerhalb von QuietMs.
+﻿/// <summary>Ruhe nach dem Übersetzen: wann das Plugin ein Dockfenster von sich aus anlegen darf.</summary>
+/// <remarks>
+/// Ruhe nach dem Übersetzen, ohne Open Tools API: Wann darf das Plugin ein
+/// Dockfenster von sich aus anlegen?
+/// Baut die IDE eine Gruppe, in der das Plugin-Projekt selbst steht, entlädt
+/// sie das Plugin und lädt es danach neu, mitten im Gruppen-Build. Legt das
+/// Plugin dann gleich ein Dockfenster an (Diagnosemodus), stürzt die IDE beim
+/// nächsten Projekt in coreide ab (Zugriffsverletzung, Lesen von 0). Darum
+/// gilt: Erst wenn kein Projekt und keine Gruppe übersetzt wird und seit dem
+/// letzten Compile-Ereignis QuietMs vergangen sind, ist Ruhe. Die Wartezeit
+/// gilt auch ab dem Anlegen: Nach einem Neuladen mitten im Build kennt das
+/// Plugin den laufenden Gruppen-Build nicht, das nächste Projekt meldet sich
+/// aber innerhalb von QuietMs.
+/// </remarks>
+unit Atlas.Plugin.Build.IdleGate;
 
 interface
 
@@ -22,12 +24,16 @@ type
     FProjects: Integer;
     FGroup: Boolean;
     FLastEvent: UInt64;
+    /// <summary>Zeitpunkt des letzten Ereignisses auf ANow setzen.</summary>
     procedure Touch(ANow: UInt64);
   public
     /// <summary>ANow: Zeit in ms (GetTickCount64); ab dann zählt die Ruhezeit.</summary>
     constructor Create(ANow: UInt64);
+    /// <summary>Beginn eines Projekts.</summary>
     procedure ProjectStarted(ANow: UInt64);
+    /// <summary>Ende eines Projekts.</summary>
     procedure ProjectFinished(ANow: UInt64);
+    /// <summary>Beginn eines Gruppenlaufs.</summary>
     procedure GroupStarted(ANow: UInt64);
     /// <summary>Ende der Gruppe; ein fehlendes ProjectFinished zählt damit als erledigt.</summary>
     procedure GroupFinished(ANow: UInt64);

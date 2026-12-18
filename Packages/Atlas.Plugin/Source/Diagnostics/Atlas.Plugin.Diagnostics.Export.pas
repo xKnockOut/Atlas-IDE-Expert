@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Diagnostics.Export;
-
-// Export des Diagnoselogs des Servers (#647): packt die Tagesdateien der letzten Tage in
-// eine ZIP-Datei. Vorher zeigt das Plugin mit Preview den Inhalt, so wie er
-// in der ZIP landet. Die Zuordnung Kurz-ID → Name (diag-map-*.txt) gehört nie
-// dazu. Die Dateien sind beim Export oft noch offen (laufender Server), daher
-// wird lesend ohne Sperre geöffnet. Mit Kopf (#495) steht vorn eine Datei
-// atlas-info.txt mit Atlas-Version, IDE-Version und Plattform.
+﻿/// <summary>Export des Diagnoselogs des Servers als ZIP-Datei, mit Vorschau des Inhalts.</summary>
+/// <remarks>
+/// Export des Diagnoselogs des Servers (#647): packt die Tagesdateien der letzten Tage in
+/// eine ZIP-Datei. Vorher zeigt das Plugin mit Preview den Inhalt, so wie er
+/// in der ZIP landet. Die Zuordnung Kurz-ID → Name (diag-map-*.txt) gehört nie
+/// dazu. Die Dateien sind beim Export oft noch offen (laufender Server), daher
+/// wird lesend ohne Sperre geöffnet. Mit Kopf (#495) steht vorn eine Datei
+/// atlas-info.txt mit Atlas-Version, IDE-Version und Plattform.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Export;
 
 interface
 

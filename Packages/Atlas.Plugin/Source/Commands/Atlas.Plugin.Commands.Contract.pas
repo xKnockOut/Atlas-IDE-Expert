@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Commands.Contract;
-
-// Contract des Plugin-Features Commands (#1443): Befehle und Zusatzquellen der Befehlspalette
-// (#502, #1270), Funktionen mit Tastenkürzel (#520) und die Schnittstellen, über die Module
-// Befehle anmelden, Paletten-Quellen und übernommene Aktionen bereitstellen und auf die
-// Zählung der Befehle hören (#1455). Die Root-Units des Features führen die Typen als Alias
-// weiter.
+﻿/// <summary>Vertrag des Features Commands: Befehle, Zusatzquellen der Befehlspalette, Funktionen mit
+/// Tastenkürzel.</summary>
+/// <remarks>
+/// Contract des Plugin-Features Commands (#1443): Befehle und Zusatzquellen der Befehlspalette
+/// (#502, #1270), Funktionen mit Tastenkürzel (#520) und die Schnittstellen, über die Module
+/// Befehle anmelden, Paletten-Quellen und übernommene Aktionen bereitstellen und auf die
+/// Zählung der Befehle hören (#1455). Die Root-Units des Features führen die Typen als Alias
+/// weiter.
+/// </remarks>
+unit Atlas.Plugin.Commands.Contract;
 
 interface
 
@@ -41,9 +44,13 @@ type
     /// <summary>Text, dessen Zeichen in den Einträgen hervorgehoben werden.</summary>
     Highlight: string;
     Items: TArray<TAtlasCommand>;
+    /// <summary>Keine Zusatzgruppe.</summary>
     class function None: TAtlasPaletteGroup; static;
+    /// <summary>Gruppe mit Überschrift ATitle, Statuszeile AStatus, hervorgehobenem Text AHighlight und Einträgen
+    /// AItems.</summary>
     class function Create(const ATitle, AStatus, AHighlight: string;
       const AItems: TArray<TAtlasCommand>): TAtlasPaletteGroup; static;
+    /// <summary>Hat die Gruppe eine Überschrift und wird damit gezeigt?</summary>
     function Visible: Boolean;
   end;
 
@@ -74,6 +81,7 @@ type
   /// Scope bereit (etwa „Meine Issues“). nil = gerade keine Quelle. Hauptthread.</summary>
   IAtlasPaletteSourceProvider = interface
     ['{C737B249-C8ED-44D7-A33E-BEB867FED4B5}']
+    /// <summary>Zusatzquelle für diese Palette; nil = gerade keine.</summary>
     function PaletteSource: IAtlasPaletteSource;
   end;
 
@@ -149,6 +157,7 @@ type
   /// </summary>
   IAtlasTakenActions = interface
     ['{CA511338-4188-48A9-B7C7-E5B6CC0FFD28}']
+    /// <summary>Vom Modul übernommene Aktionen der IDE.</summary>
     function TakenActions: TArray<TAtlasTakenAction>;
   end;
 

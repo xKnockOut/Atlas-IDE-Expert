@@ -1,16 +1,18 @@
-﻿unit Atlas.Plugin.Diagnostics.StackRing;
-
-// Stacktraces für die Sicherung (#493), Teil ohne Windows und Open Tools API:
-// - TAtlasStackRing: Ringpuffer der zuletzt mitgeschnittenen Ausnahmen. Der
-//   Mitschnitt (Atlas.IDE.Base.Platform.Diagnostics.StackCapture) schreibt im
-//   Ausnahmebehandler des Systems, bevor der Stapel abgebaut ist; dort darf
-//   kein Speicher angelegt werden. Deshalb nur Records mit festen Feldern,
-//   Add legt nichts an und sperrt nichts.
-// - Find sucht zur gerade behandelten Ausnahme den jüngsten Eintrag desselben
-//   Threads, dessen Adresse oder Parameter zur Ausnahme passen (Objekt der
-//   Delphi-Ausnahme bzw. Fehleradresse).
-// - TAtlasStackFrames.Describe macht daraus Zeilen "Modul+$Offset"; Rahmen im
-//   Atlas-Modul bekommen mit Map-Datei Unit, Routine und Zeile dahinter.
+﻿/// <summary>Stacktraces für die Sicherung: Ringpuffer der zuletzt mitgeschnittenen Ausnahmen.</summary>
+/// <remarks>
+/// Stacktraces für die Sicherung (#493), Teil ohne Windows und Open Tools API:
+/// - TAtlasStackRing: Ringpuffer der zuletzt mitgeschnittenen Ausnahmen. Der
+///   Mitschnitt (Atlas.IDE.Base.Platform.Diagnostics.StackCapture) schreibt im
+///   Ausnahmebehandler des Systems, bevor der Stapel abgebaut ist; dort darf
+///   kein Speicher angelegt werden. Deshalb nur Records mit festen Feldern,
+///   Add legt nichts an und sperrt nichts.
+/// - Find sucht zur gerade behandelten Ausnahme den jüngsten Eintrag desselben
+///   Threads, dessen Adresse oder Parameter zur Ausnahme passen (Objekt der
+///   Delphi-Ausnahme bzw. Fehleradresse).
+/// - TAtlasStackFrames.Describe macht daraus Zeilen "Modul+$Offset"; Rahmen im
+///   Atlas-Modul bekommen mit Map-Datei Unit, Routine und Zeile dahinter.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.StackRing;
 
 interface
 
@@ -51,6 +53,7 @@ type
     procedure Add(const ARecord: TAtlasStackRecord);
     /// <summary>Jüngster Eintrag des Threads AThreadId, der zu einem der Schlüssel passt (0 zählt nicht).</summary>
     function Find(AThreadId: Cardinal; const AKeys: array of NativeUInt; out ARecord: TAtlasStackRecord): Boolean;
+    /// <summary>Alle Plätze leeren.</summary>
     procedure Clear;
   end;
 

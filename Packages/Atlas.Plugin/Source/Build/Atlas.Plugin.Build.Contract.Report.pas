@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Build.Contract.Report;
-
-// Bericht über Compilermeldungen (#518), Vertrag ohne VCL und Open Tools API: die Datentypen, die der Verlauf der
-// Builds (Atlas.Plugin.Build.MessageReport) liefert und das Fenster „Compilermeldungen“ zeigt. Ein Build eines Ziels,
-// der Bericht aus dem jüngsten Stand je Ziel gegen den davor: Meldungen mit der Liste ihrer Ziele, gruppiert nach
-// Unit, Meldungsnummer oder Schweregrad, dazu „neu“ und „behoben“ gegenüber dem vorigen Build.
+﻿/// <summary>Datentypen des Berichts über Compilermeldungen: Builds je Ziel, gruppierte Meldungen, neu und
+/// behoben.</summary>
+/// <remarks>
+/// Bericht über Compilermeldungen (#518), Vertrag ohne VCL und Open Tools API: die Datentypen, die der Verlauf der
+/// Builds (Atlas.Plugin.Build.MessageReport) liefert und das Fenster „Compilermeldungen“ zeigt. Ein Build eines Ziels,
+/// der Bericht aus dem jüngsten Stand je Ziel gegen den davor: Meldungen mit der Liste ihrer Ziele, gruppiert nach
+/// Unit, Meldungsnummer oder Schweregrad, dazu „neu“ und „behoben“ gegenüber dem vorigen Build.
+/// </remarks>
+unit Atlas.Plugin.Build.Contract.Report;
 
 interface
 
@@ -107,6 +110,7 @@ type
     OnlyChanges: Boolean;
     /// <summary>Alles zeigen: Fehler, Warnungen und Hinweise, ohne Suchtext.</summary>
     class function All: TAtlasReportFilter; static;
+    /// <summary>Passt AItem zum Filter?</summary>
     function Accepts(const AItem: TAtlasReportItem): Boolean;
   end;
 

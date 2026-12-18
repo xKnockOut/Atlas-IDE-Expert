@@ -1,18 +1,21 @@
-﻿unit Atlas.Plugin.Build.Target;
-
-// Gewählte Build-Konfiguration, Zielplattform und bedingte Symbole des aktiven
-// Projekts (#615), ohne Open Tools API. Der Server blendet {$IFDEF}-Zweige nach
-// seiner Auswahl ab; wechselt der Benutzer in der Projektverwaltung
-// Konfiguration oder Plattform oder ändert er die Defines in den
-// Projektoptionen, muss der Server davon erfahren (atlas.server.selectBuild).
-//
-// Der Tracker entscheidet je Projekt, was zu tun ist:
-// - Query: Für das Projekt ist noch nichts bekannt. Der Server nennt seine
-//   Auswahl; Baseline übernimmt sie (die Defines gelten als gleich, der Server
-//   liest dieselbe .dproj).
-// - Select: Die IDE weicht vom zuletzt bekannten Stand ab; Konfiguration,
-//   Plattform und Defines gehen an den Server.
-// Solange eine Anfrage läuft, entscheidet er nichts Neues (Finished).
+﻿/// <summary>Gewählte Konfiguration, Plattform und bedingte Symbole des aktiven Projekts und Abgleich mit dem
+/// Server.</summary>
+/// <remarks>
+/// Gewählte Build-Konfiguration, Zielplattform und bedingte Symbole des aktiven
+/// Projekts (#615), ohne Open Tools API. Der Server blendet {$IFDEF}-Zweige nach
+/// seiner Auswahl ab; wechselt der Benutzer in der Projektverwaltung
+/// Konfiguration oder Plattform oder ändert er die Defines in den
+/// Projektoptionen, muss der Server davon erfahren (atlas.server.selectBuild).
+///
+/// Der Tracker entscheidet je Projekt, was zu tun ist:
+/// - Query: Für das Projekt ist noch nichts bekannt. Der Server nennt seine
+///   Auswahl; Baseline übernimmt sie (die Defines gelten als gleich, der Server
+///   liest dieselbe .dproj).
+/// - Select: Die IDE weicht vom zuletzt bekannten Stand ab; Konfiguration,
+///   Plattform und Defines gehen an den Server.
+/// Solange eine Anfrage läuft, entscheidet er nichts Neues (Finished).
+/// </remarks>
+unit Atlas.Plugin.Build.Target;
 
 interface
 
@@ -33,6 +36,7 @@ type
     Platform: string;
     /// <summary>Bedingte Symbole (DCC_Define) in Großschreibung, ohne Doppelte.</summary>
     Defines: TArray<string>;
+    /// <summary>Stand von AProject mit Konfiguration AConfig, Plattform APlatform und Symbolen ADefines.</summary>
     class function Create(const AProject, AConfig, APlatform: string;
       const ADefines: TArray<string>): TAtlasBuildTarget; static;
     /// <summary>Gleiches Projekt, gleiche Konfiguration und Plattform (ohne Groß/klein) und dieselben Symbole
@@ -55,8 +59,10 @@ type
     // Zuletzt bekannter Stand des Servers je Projekt (Schlüssel klein).
     FKnown: TDictionary<string, TAtlasBuildTarget>;
     FPending: Boolean;
+    /// <summary>Schlüssel des Projekts AProject (klein geschrieben).</summary>
     class function Key(const AProject: string): string; static;
   public
+    /// <summary>Ohne bekannte Stände.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Was für den Stand ACurrent der IDE zu tun ist. Bei Select gilt ACurrent danach als bekannt.</summary>
@@ -69,6 +75,7 @@ type
     procedure Finished;
     /// <summary>Neue Sitzung: Der Server beginnt mit der Auswahl der Datei.</summary>
     procedure Reset;
+    /// <summary>Läuft eine Anfrage an den Server?</summary>
     property Pending: Boolean read FPending;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Build.FinishedDeferral;
-
-// Verschiebt eine Senke für das Ende eines Compilerlaufs (#566) auf nach dem Lauf: Der Hörer wird noch im Ereignis der
-// IDE gerufen, und ein Dialog oder ein neuer Build mittendrin stört den Compiler (#2959). Wrap gibt eine Senke
-// zurück, die Meldungen, Projekt und Ergebnis kopiert und die eigentliche Senke über TAtlasMainThread einreiht.
+﻿/// <summary>Verschiebt die Senke für das Ende eines Compilerlaufs auf die Zeit nach dem Lauf.</summary>
+/// <remarks>
+/// Verschiebt eine Senke für das Ende eines Compilerlaufs (#566) auf nach dem Lauf: Der Hörer wird noch im Ereignis der
+/// IDE gerufen, und ein Dialog oder ein neuer Build mittendrin stört den Compiler (#2959). Wrap gibt eine Senke
+/// zurück, die Meldungen, Projekt und Ergebnis kopiert und die eigentliche Senke über TAtlasMainThread einreiht.
+/// </remarks>
+unit Atlas.Plugin.Build.FinishedDeferral;
 
 interface
 

@@ -1,18 +1,20 @@
-﻿unit Atlas.Plugin.Diagnostics.BugReport;
-
-// Fehlerbericht des Plugins (#108): Teil des Plugins (Atlas-, IDE-Version,
-// Plattform, Einstellungen, Auszug aus atlas.log, Ende von server-stderr.log)
-// und dahinter der Bericht des
-// Servers (atlas.server.bugReport mit Version, wirksamer Konfiguration,
-// Protokoll und den letzten Anfragen). Quelltext steht nie darin.
-// Anonymisiert (Einstellung diagnostics.bugReport.anonymize, Vorgabe an)
-// werden Pfade unter einem Projektordner zu <ws>\…, alle anderen absoluten
-// Pfade zu <pfad>, Benutzer- und Rechnername zu <benutzer> und im Protokoll
-// Text in Anführungszeichen zu <wert>. Die Regeln stehen einmal in
-// Atlas.Text.Anonymize und gelten für Server und Plugin gleich.
-// Von den Einstellungen bleiben dann nur feste Werte, Zahlen und Schalter
-// (#1478). Ohne Anonymisierung vermerkt der Kopf die ausdrückliche Wahl, und
-// schreibt atlas.log Klarnamen (diagnostics.log.names), sagt es der Abschnitt.
+﻿/// <summary>Fehlerbericht des Plugins mit dem Bericht des Servers, anonymisiert und ohne Quelltext.</summary>
+/// <remarks>
+/// Fehlerbericht des Plugins (#108): Teil des Plugins (Atlas-, IDE-Version,
+/// Plattform, Einstellungen, Auszug aus atlas.log, Ende von server-stderr.log)
+/// und dahinter der Bericht des
+/// Servers (atlas.server.bugReport mit Version, wirksamer Konfiguration,
+/// Protokoll und den letzten Anfragen). Quelltext steht nie darin.
+/// Anonymisiert (Einstellung diagnostics.bugReport.anonymize, Vorgabe an)
+/// werden Pfade unter einem Projektordner zu &lt;ws&gt;\…, alle anderen absoluten
+/// Pfade zu &lt;pfad&gt;, Benutzer- und Rechnername zu &lt;benutzer&gt; und im Protokoll
+/// Text in Anführungszeichen zu &lt;wert&gt;. Die Regeln stehen einmal in
+/// Atlas.Text.Anonymize und gelten für Server und Plugin gleich.
+/// Von den Einstellungen bleiben dann nur feste Werte, Zahlen und Schalter
+/// (#1478). Ohne Anonymisierung vermerkt der Kopf die ausdrückliche Wahl, und
+/// schreibt atlas.log Klarnamen (diagnostics.log.names), sagt es der Abschnitt.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.BugReport;
 
 interface
 
@@ -53,17 +55,24 @@ type
     /// <summary>So viele Zeilen aus server-stderr.log.</summary>
     cErrorOutputLines = 50;
   private
+    /// <summary>Abschnitt des Plugins anhängen: Versionen, Plattform und Auszug aus den Protokollen.</summary>
     class procedure AppendPlugin(ABuilder: TStringBuilder; const AInput: TAtlasBugReportInput); static;
+    /// <summary>Abschnitt mit den Einstellungen anhängen.</summary>
     class procedure AppendSettings(ABuilder: TStringBuilder; const AInput: TAtlasBugReportInput); static;
     /// <summary>Zeilen in einem Codeblock unter ATitle, anonymisiert wie das Protokoll.</summary>
     class procedure AppendLines(ABuilder: TStringBuilder; const ATitle: string; const ALines: TArray<string>;
       const AInput: TAtlasBugReportInput); static;
+    /// <summary>Abschnitt des Servers anhängen, Überschriften eine Ebene tiefer; ohne Bericht der Hinweis
+    /// darauf.</summary>
     class procedure AppendServer(ABuilder: TStringBuilder; const AInput: TAtlasBugReportInput); static;
   public
     /// <summary>Angaben für den Server: [{"anonymize": …, "client": "Atlas-Plugin …, IDE …, Win32"}].</summary>
     class function ServerArguments(const AInput: TAtlasBugReportInput): string; static;
+    /// <summary>Ganzer Bericht als Markdown aus AInput.</summary>
     class function Build(const AInput: TAtlasBugReportInput): string; static;
+    /// <summary>Pfade in AText anonymisieren: unter den Wurzeln ARoots und mit den Namen in AIdentity.</summary>
     class function AnonymizePaths(const AText: string; const ARoots, AIdentity: TArray<string>): string; static;
+    /// <summary>Eine Protokollzeile ALine anonymisieren wie AnonymizePaths.</summary>
     class function AnonymizeLogLine(const ALine: string; const ARoots, AIdentity: TArray<string>): string; static;
     /// <summary>Die letzten ACount Zeilen einer Textdatei, die gerade beschrieben werden darf;
     /// leer ohne Datei.</summary>

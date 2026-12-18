@@ -1,15 +1,17 @@
-﻿unit Atlas.Plugin.Diagnostics.ServerPackage;
-
-// Diagnosepaket des Fensters „Atlas-Server“ (#1356), ohne VCL und Open Tools
-// API: eine ZIP-Datei mit dem Fehlerbericht von #108 (fehlerbericht.md) und
-// den Dateien, die der Server mit atlas.server.diagnosticPackage liefert
-// (server/status.json, server/protokoll.txt mit dem Protokoll der Sitzung,
-// server/trace.txt nur mit --trace). Anonymisiert wird wie im Fehlerbericht
-// (diagnostics.bugReport.anonymize): Den Bericht anonymisiert
-// TAtlasBugReport, die Serverdateien der Server selbst; Zugangsdaten
-// entfernt er immer. Hier werden nur Namen geprüft (nur unter server/, ohne
-// „..“, Laufwerk oder „\“), die Vorschau gebaut und der Name der ZIP-Datei
-// bestimmt; geschrieben wird mit TAtlasDiagnosticPackage.WriteZip.
+﻿/// <summary>Diagnosepaket des Fensters „Atlas-Server“ mit Fehlerbericht und Dateien des Servers.</summary>
+/// <remarks>
+/// Diagnosepaket des Fensters „Atlas-Server“ (#1356), ohne VCL und Open Tools
+/// API: eine ZIP-Datei mit dem Fehlerbericht von #108 (fehlerbericht.md) und
+/// den Dateien, die der Server mit atlas.server.diagnosticPackage liefert
+/// (server/status.json, server/protokoll.txt mit dem Protokoll der Sitzung,
+/// server/trace.txt nur mit --trace). Anonymisiert wird wie im Fehlerbericht
+/// (diagnostics.bugReport.anonymize): Den Bericht anonymisiert
+/// TAtlasBugReport, die Serverdateien der Server selbst; Zugangsdaten
+/// entfernt er immer. Hier werden nur Namen geprüft (nur unter server/, ohne
+/// „..“, Laufwerk oder „\“), die Vorschau gebaut und der Name der ZIP-Datei
+/// bestimmt; geschrieben wird mit TAtlasDiagnosticPackage.WriteZip.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.ServerPackage;
 
 interface
 

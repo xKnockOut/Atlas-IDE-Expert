@@ -1,23 +1,25 @@
-﻿unit Atlas.Plugin.Commands.Palette;
-
-// Befehlspalette (#502), Teil ohne Open Tools API: Befehle aus IDE-Aktionen
-// und Atlas, Verlauf je Benutzer und Rangfolge. Ausgewählt wird wie in der
-// Vervollständigung (#229: genauer Name, Anfang, Wortanfänge, Teilfolge),
-// gegen die Beschriftung und ersatzweise „Menüpfad Beschriftung“; zuletzt
-// eine einfache Teilfolge ohne Wortgrenzen („bpj“ → „Build Project“), weil
-// Befehle aus mehreren Wörtern bestehen. Zuletzt und
-// häufig genutzte Befehle bekommen einen Zuschlag unter 100 Punkten; ohne
-// Eingabe stehen sie oben, danach alphabetisch.
-// Mit AKeepOrder (Code-Aktionen, #399) bleibt ohne Eingabe die Reihenfolge der
-// Liste, bei Gleichstand ebenso.
-// Der Verlauf (palette.json) wird über TAtlasDataFile gelesen und atomar
-// geschrieben: Eine unbrauchbare Datei liegt danach als .defekt
-// daneben, eine gesperrte bleibt unverändert und wird nicht überschrieben.
-// Zusatzquelle (#1270, Issues in der Palette): IAtlasPaletteSource erfährt
-// jede Eingabe und zeigt ihre Treffer als eigene Gruppe unter den Befehlen
-// (TAtlasPaletteGroup), auch später, wenn die Antwort aus dem Netz kommt.
-// TAtlasPaletteRows bestimmt die Zeilen (Befehle, Überschrift, Status,
-// Einträge), welche wählbar sind und welche Aktion eine Taste auslöst.
+﻿/// <summary>Befehlspalette: Befehle aus IDE-Aktionen und Atlas, Verlauf je Benutzer und Rangfolge.</summary>
+/// <remarks>
+/// Befehlspalette (#502), Teil ohne Open Tools API: Befehle aus IDE-Aktionen
+/// und Atlas, Verlauf je Benutzer und Rangfolge. Ausgewählt wird wie in der
+/// Vervollständigung (#229: genauer Name, Anfang, Wortanfänge, Teilfolge),
+/// gegen die Beschriftung und ersatzweise „Menüpfad Beschriftung“; zuletzt
+/// eine einfache Teilfolge ohne Wortgrenzen („bpj“ → „Build Project“), weil
+/// Befehle aus mehreren Wörtern bestehen. Zuletzt und
+/// häufig genutzte Befehle bekommen einen Zuschlag unter 100 Punkten; ohne
+/// Eingabe stehen sie oben, danach alphabetisch.
+/// Mit AKeepOrder (Code-Aktionen, #399) bleibt ohne Eingabe die Reihenfolge der
+/// Liste, bei Gleichstand ebenso.
+/// Der Verlauf (palette.json) wird über TAtlasDataFile gelesen und atomar
+/// geschrieben: Eine unbrauchbare Datei liegt danach als .defekt
+/// daneben, eine gesperrte bleibt unverändert und wird nicht überschrieben.
+/// Zusatzquelle (#1270, Issues in der Palette): IAtlasPaletteSource erfährt
+/// jede Eingabe und zeigt ihre Treffer als eigene Gruppe unter den Befehlen
+/// (TAtlasPaletteGroup), auch später, wenn die Antwort aus dem Netz kommt.
+/// TAtlasPaletteRows bestimmt die Zeilen (Befehle, Überschrift, Status,
+/// Einträge), welche wählbar sind und welche Aktion eine Taste auslöst.
+/// </remarks>
+unit Atlas.Plugin.Commands.Palette;
 
 interface
 
@@ -46,10 +48,13 @@ type
     FStatus: Boolean;
     FItems: Integer;
   public
+    /// <summary>Zeilen für ACommands Treffer und die Zusatzgruppe AGroup.</summary>
     class function Create(ACommands: Integer; const AGroup: TAtlasPaletteGroup): TAtlasPaletteRows; static;
+    /// <summary>Anzahl aller Zeilen.</summary>
     function Count: Integer;
     /// <summary>Art der Zeile ARow; AIndex: Befehl in der Trefferliste bzw. Eintrag der Gruppe.</summary>
     function Kind(ARow: Integer; out AIndex: Integer): TAtlasPaletteRowKind;
+    /// <summary>Ist die Zeile ARow wählbar (Befehl oder Eintrag der Gruppe, nicht Überschrift oder Status)?</summary>
     function Selectable(ARow: Integer): Boolean;
     /// <summary>Erste wählbare Zeile; -1 ohne.</summary>
     function First: Integer;
@@ -74,6 +79,7 @@ type
     /// <summary>Vorgabe für Kind.</summary>
     cDefaultKind = 'Verlauf der Befehlspalette';
   private type
+    /// <summary>Aufrufe, Reihenfolge und Zeitpunkt der letzten Ausführung eines Befehls.</summary>
     TEntry = record
       Count: Integer;
       Last: Int64;
@@ -89,8 +95,10 @@ type
     FKept: string;
     FKind: string;
   public
+    /// <summary>Leerer Verlauf.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>Ausführung des Befehls AId jetzt merken.</summary>
     procedure Executed(const AId: string); overload;
     /// <summary>Wie oben mit Zeitpunkt ATime statt jetzt.</summary>
     procedure Executed(const AId: string; ATime: TDateTime); overload;

@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.Build.SlowBuild;
-
-// Build-Dauer im Blick behalten (#570), ohne VCL und Open Tools API: Ein Build gilt als langsam, wenn er mehr als
-// build.slowBuildPercent Prozent des Medians der letzten 20 vergleichbaren Builds dauert. Vergleichbar sind
-// erfolgreiche Builds desselben Projekts, derselben Konfiguration und Plattform und derselben Art (Make oder Build,
-// nie ein Make gegen einen Build); mit weniger als cMinSamples Vergleichswerten gibt es kein Urteil. Dazu die Höhen der
-// Balken des Verlaufsdiagramms.
+﻿/// <summary>Langsame Builds erkennen: Dauer gegen den Median vergleichbarer Builds.</summary>
+/// <remarks>
+/// Build-Dauer im Blick behalten (#570), ohne VCL und Open Tools API: Ein Build gilt als langsam, wenn er mehr als
+/// build.slowBuildPercent Prozent des Medians der letzten 20 vergleichbaren Builds dauert. Vergleichbar sind
+/// erfolgreiche Builds desselben Projekts, derselben Konfiguration und Plattform und derselben Art (Make oder Build,
+/// nie ein Make gegen einen Build); mit weniger als cMinSamples Vergleichswerten gibt es kein Urteil. Dazu die Höhen
+/// der
+/// Balken des Verlaufsdiagramms.
+/// </remarks>
+unit Atlas.Plugin.Build.SlowBuild;
 
 interface
 

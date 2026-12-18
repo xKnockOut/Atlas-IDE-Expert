@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Build.FollowUps;
-
-// Folgefehler erkennen (#560), ohne VCL und Open Tools API. Nach einem Syntaxfehler meldet der Compiler oft viele
-// weitere Fehler, die nur Folgen des ersten sind. Je Datei ist der erste Fehler eine Ursache; ein späterer Fehler ist
-// ein wahrscheinlicher Folgefehler der jüngsten Ursache, wenn
-// - er in derselben Routine steht wie sie (Anfang der Routine aus TAtlasRoutineStart), oder
-// - die Ursache einen Syntaxfehler meldet, der den Aufbau der Unit stört (fehlendes end; ergibt E2029 an der nächsten
-//   Routine), und der Fehler eine typische Folgenummer hat (E2029, E2066, E2033).
-// Jeder andere Fehler ist eine neue, unabhängige Ursache; zwei Fehler in verschiedenen Routinen bleiben also beide
-// Ursachen. F2063 („Verwendete Unit kann nicht kompiliert werden“) folgt dem ersten Fehler der genannten Unit, über
-// mehrere Stufen. Warnungen und Hinweise bleiben außen vor.
+﻿/// <summary>Folgefehler erkennen: spätere Fehler, die wahrscheinlich nur aus dem ersten Fehler einer Datei
+/// folgen.</summary>
+/// <remarks>
+/// Folgefehler erkennen (#560), ohne VCL und Open Tools API. Nach einem Syntaxfehler meldet der Compiler oft viele
+/// weitere Fehler, die nur Folgen des ersten sind. Je Datei ist der erste Fehler eine Ursache; ein späterer Fehler ist
+/// ein wahrscheinlicher Folgefehler der jüngsten Ursache, wenn
+/// - er in derselben Routine steht wie sie (Anfang der Routine aus TAtlasRoutineStart), oder
+/// - die Ursache einen Syntaxfehler meldet, der den Aufbau der Unit stört (fehlendes end; ergibt E2029 an der nächsten
+///   Routine), und der Fehler eine typische Folgenummer hat (E2029, E2066, E2033).
+/// Jeder andere Fehler ist eine neue, unabhängige Ursache; zwei Fehler in verschiedenen Routinen bleiben also beide
+/// Ursachen. F2063 („Verwendete Unit kann nicht kompiliert werden“) folgt dem ersten Fehler der genannten Unit, über
+/// mehrere Stufen. Warnungen und Hinweise bleiben außen vor.
+/// </remarks>
+unit Atlas.Plugin.Build.FollowUps;
 
 interface
 

@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Diagnostics.PackageLoads;
-
-// Ladezeit je Package beim Start der IDE (#516), ohne Windows: ordnet die Zeitpunkte, zu denen die IDE ein Package
-// geladen hat, zu Kosten je Package, schätzt die Packages, die vor Atlas geladen wurden, und merkt sich die Werte der
-// letzten fünf Starts, damit Ausreißer auffallen.
-// - Gemessen wird mit den Zeitpunkten der Lade-Benachrichtigung des Betriebssystems: Ein Package kostet die Zeit bis
-//   zum Laden des nächsten (Laden, Initialisierung und Register); das letzte kostet bis zum Ende des Starts.
-// - Was vor Atlas geladen wurde, hat keine Zeitpunkte: Die Zeit vom Prozessstart bis zum Laden von Atlas wird nach
-//   der Dateigröße verteilt und als „geschätzt“ markiert.
-// - Nur Dateinamen ohne Pfad und Millisekunden (Protokolle bleiben anonym, #647).
+﻿/// <summary>Ladezeit je Package beim Start der IDE und Vergleich mit den letzten Starts.</summary>
+/// <remarks>
+/// Ladezeit je Package beim Start der IDE (#516), ohne Windows: ordnet die Zeitpunkte, zu denen die IDE ein Package
+/// geladen hat, zu Kosten je Package, schätzt die Packages, die vor Atlas geladen wurden, und merkt sich die Werte der
+/// letzten fünf Starts, damit Ausreißer auffallen.
+/// - Gemessen wird mit den Zeitpunkten der Lade-Benachrichtigung des Betriebssystems: Ein Package kostet die Zeit bis
+///   zum Laden des nächsten (Laden, Initialisierung und Register); das letzte kostet bis zum Ende des Starts.
+/// - Was vor Atlas geladen wurde, hat keine Zeitpunkte: Die Zeit vom Prozessstart bis zum Laden von Atlas wird nach
+///   der Dateigröße verteilt und als „geschätzt“ markiert.
+/// - Nur Dateinamen ohne Pfad und Millisekunden (Protokolle bleiben anonym, #647).
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.PackageLoads;
 
 interface
 
@@ -61,6 +63,7 @@ type
     /// <summary>Hängt einen Start an; mehr als cKeptStarts fallen vorn heraus. Gemessene Werte zählen, geschätzte
     /// nicht.</summary>
     procedure Add(const ARows: TArray<TAtlasPackageLoad>);
+    /// <summary>Anzahl der gemerkten Starts.</summary>
     function Count: Integer;
     /// <summary>Median der Werte von AName über die Starts, in denen es vorkam; -1 ohne.</summary>
     function Typical(const AName: string): Int64;

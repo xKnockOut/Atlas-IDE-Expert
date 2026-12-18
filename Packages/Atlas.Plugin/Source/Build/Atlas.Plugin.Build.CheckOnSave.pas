@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Build.CheckOnSave;
-
-// Compilerprüfung im Hintergrund nach dem Speichern (#548), ohne Open Tools
-// API: wann eine Prüfung fällig ist und wann die Automatik für ein Projekt
-// abschaltet.
-// - Speichern einer Unit des aktiven Projekts merkt eine Prüfung vor; sie ist
-//   DelayMs nach dem letzten Speichern fällig (weiteres Speichern verschiebt).
-// - Während eines Builds des Benutzers und im Debugger keine Prüfung; was
-//   vorgemerkt war, bleibt vorgemerkt. Ein Build läuft, solange eine Gruppe
-//   oder ein Projekt übersetzt wird, und bis QuietMs nach dem letzten
-//   Compile-Ereignis (TAtlasBuildIdleGate). Ein Ja/Nein reichte nicht: Beim
-//   Bauen einer Gruppe meldete schon das Ende des ersten Projekts „kein
-//   Build“, und die Prüfung startete den Compiler mitten im laufenden
-//   Gruppen-Build ein zweites Mal (interne Fehler F2084 des Compilers).
-// - Dauert eine Prüfung länger als MaxMs, ist die Automatik für das Projekt
-//   aus (einmal gemeldet); von Hand geht es weiter.
+﻿/// <summary>Compilerprüfung im Hintergrund nach dem Speichern: wann sie fällig ist und wann die Automatik
+/// abschaltet.</summary>
+/// <remarks>
+/// Compilerprüfung im Hintergrund nach dem Speichern (#548), ohne Open Tools
+/// API: wann eine Prüfung fällig ist und wann die Automatik für ein Projekt
+/// abschaltet.
+/// - Speichern einer Unit des aktiven Projekts merkt eine Prüfung vor; sie ist
+///   DelayMs nach dem letzten Speichern fällig (weiteres Speichern verschiebt).
+/// - Während eines Builds des Benutzers und im Debugger keine Prüfung; was
+///   vorgemerkt war, bleibt vorgemerkt. Ein Build läuft, solange eine Gruppe
+///   oder ein Projekt übersetzt wird, und bis QuietMs nach dem letzten
+///   Compile-Ereignis (TAtlasBuildIdleGate). Ein Ja/Nein reichte nicht: Beim
+///   Bauen einer Gruppe meldete schon das Ende des ersten Projekts „kein
+///   Build“, und die Prüfung startete den Compiler mitten im laufenden
+///   Gruppen-Build ein zweites Mal (interne Fehler F2084 des Compilers).
+/// - Dauert eine Prüfung länger als MaxMs, ist die Automatik für das Projekt
+///   aus (einmal gemeldet); von Hand geht es weiter.
+/// </remarks>
+unit Atlas.Plugin.Build.CheckOnSave;
 
 interface
 
@@ -38,6 +41,7 @@ type
     FBuild: TAtlasBuildIdleGate;
     FDisabled: TDictionary<string, Boolean>;
   public
+    /// <summary>Mit Wartezeit ADelayMs nach dem Speichern und Höchstdauer AMaxMs einer Prüfung.</summary>
     constructor Create(ADelayMs, AMaxMs: Integer); overload;
     /// <summary>Wie oben mit AMaxMs = cDefaultMaxMs.</summary>
     constructor Create(ADelayMs: Integer); overload;
@@ -52,19 +56,26 @@ type
     function Take: string;
     /// <summary>Compile-Ereignisse des Benutzers (nicht die eigene Prüfung); ANowMs wie bei Saved.</summary>
     procedure GroupStarted(ANowMs: Int64);
+    /// <summary>Ende eines Gruppenlaufs des Benutzers; danach beginnt die Ruhezeit.</summary>
     procedure GroupFinished(ANowMs: Int64);
+    /// <summary>Beginn eines Projekts im Build des Benutzers.</summary>
     procedure ProjectStarted(ANowMs: Int64);
+    /// <summary>Ende eines Projekts im Build des Benutzers; danach beginnt die Ruhezeit.</summary>
     procedure ProjectFinished(ANowMs: Int64);
     /// <summary>Kein Build des Benutzers aktiv und die Ruhezeit danach vorbei.</summary>
     function BuildIdle(ANowMs: Int64): Boolean;
     /// <summary>Ende einer automatischen Prüfung; True, wenn die Automatik für AProject jetzt abschaltet.</summary>
     function CheckFinished(const AProject: string; ADurationMs: Int64): Boolean;
+    /// <summary>Ist die Automatik für AProject abgeschaltet, weil eine Prüfung zu lange dauerte?</summary>
     function IsDisabled(const AProject: string): Boolean;
     /// <summary>Gehört die gespeicherte Datei AFileName zum Projekt AProjectFile mit den Moduldateien AModules?
     /// Auch .dpr bzw. .dpk neben der Projektdatei.</summary>
     class function Belongs(const AProjectFile: string; const AModules: TArray<string>;
       const AFileName: string): Boolean; static;
+    /// <summary>Wartezeit in ms nach dem letzten Speichern bis zur Prüfung.</summary>
     property DelayMs: Integer read FDelayMs write FDelayMs;
+    /// <summary>Höchstdauer einer automatischen Prüfung in ms; länger schaltet die Automatik für das Projekt
+    /// ab.</summary>
     property MaxMs: Integer read FMaxMs write FMaxMs;
   end;
 

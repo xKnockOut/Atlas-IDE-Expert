@@ -1,17 +1,19 @@
-﻿unit Atlas.Plugin.Diagnostics.StartTimes;
-
-// Startanteile (zum Einfrier-Wächter #501), ohne Windows und Open
-// Tools API: Wie lange hat Atlas selbst den Start der IDE aufgehalten, und
-// womit? Ein langsamer Start ist kein Absturz und schaltet beim
-// nächsten Start keine Funktionen ab (#722); damit man erfährt, woran es
-// liegt, misst Atlas seine Anteile und nennt sie, damit sich die Ursache
-// beheben lässt.
-// - Teile: jedes Feature beim Anmelden (TAtlasFeatureTable), die übrige
-//   Anmeldung und Atlas-Aktionen (TAtlasActivity) bis zur freien
-//   Nachrichtenschleife. Gleiche Namen werden addiert.
-// - Die Zeit bis zur freien Nachrichtenschleife enthält auch die übrigen
-//   Packages, den Desktop und das Projekt; was nicht Atlas ist, ist der Rest.
-// - Nur Namen und Millisekunden, keine Pfade (Protokolle anonym, #647).
+﻿/// <summary>Startanteile: wie lange Atlas den Start der IDE aufgehalten hat und womit.</summary>
+/// <remarks>
+/// Startanteile (zum Einfrier-Wächter #501), ohne Windows und Open
+/// Tools API: Wie lange hat Atlas selbst den Start der IDE aufgehalten, und
+/// womit? Ein langsamer Start ist kein Absturz und schaltet beim
+/// nächsten Start keine Funktionen ab (#722); damit man erfährt, woran es
+/// liegt, misst Atlas seine Anteile und nennt sie, damit sich die Ursache
+/// beheben lässt.
+/// - Teile: jedes Feature beim Anmelden (TAtlasFeatureTable), die übrige
+///   Anmeldung und Atlas-Aktionen (TAtlasActivity) bis zur freien
+///   Nachrichtenschleife. Gleiche Namen werden addiert.
+/// - Die Zeit bis zur freien Nachrichtenschleife enthält auch die übrigen
+///   Packages, den Desktop und das Projekt; was nicht Atlas ist, ist der Rest.
+/// - Nur Namen und Millisekunden, keine Pfade (Protokolle anonym, #647).
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.StartTimes;
 
 interface
 

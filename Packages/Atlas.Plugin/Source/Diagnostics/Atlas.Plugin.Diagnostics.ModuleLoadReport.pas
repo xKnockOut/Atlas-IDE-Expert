@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Diagnostics.ModuleLoadReport;
-
-// Abschnitt „Hauptthread je Modul“ (#3925) für das Diagnosepaket und „Bericht
-// kopieren“, ohne VCL: Text zeigt die cTopModules teuersten Module der letzten
-// 60 Sekunden, die übrigen in einer Sammelzeile, und die Zeit, die Atlas
-// insgesamt im Hauptthread lag; Json enthält alle Module mit allen Zahlen für
-// die Auswertung (analyze_report). Zeiten im Text in ms mit Punkt, im JSON in
-// µs. Anonym: nur Namen von Modulen und Methoden, Zeiten und Anzahlen.
+﻿/// <summary>Abschnitt „Hauptthread je Modul“ für Diagnosepaket und Bericht.</summary>
+/// <remarks>
+/// Abschnitt „Hauptthread je Modul“ (#3925) für das Diagnosepaket und „Bericht
+/// kopieren“, ohne VCL: Text zeigt die cTopModules teuersten Module der letzten
+/// 60 Sekunden, die übrigen in einer Sammelzeile, und die Zeit, die Atlas
+/// insgesamt im Hauptthread lag; Json enthält alle Module mit allen Zahlen für
+/// die Auswertung (analyze_report). Zeiten im Text in ms mit Punkt, im JSON in
+/// µs. Anonym: nur Namen von Modulen und Methoden, Zeiten und Anzahlen.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.ModuleLoadReport;
 
 interface
 

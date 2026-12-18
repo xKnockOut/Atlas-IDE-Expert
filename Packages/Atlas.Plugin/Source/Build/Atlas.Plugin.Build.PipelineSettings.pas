@@ -1,20 +1,22 @@
-﻿unit Atlas.Plugin.Build.PipelineSettings;
-
-// Werte der Einstellungen der Build-Pipeline (#529, #533, #1455), ohne VCL und
-// Open Tools API: build.gate, build.gateTimeoutMs, build.releaseConfigs und
-// build.releaseChecks. Base: Einstellungen und Optionsdialog lesen und
-// schreiben sie, auch ohne das Modul atlas.buildpipeline; Prüfung vor dem
-// Kompilieren und Release-Wächter (Modul) werten sie aus.
-// Textform von build.releaseChecks: durch Komma getrennt „name“ (an), „-name“
-// (aus), mit Sollwert „name=off“ bzw. „name=on“ (auch „-name=on“). Fehlende
-// Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus, nur optimization an
-// und runtimePackages „wie Debug“, #2301); unbekannte entfallen. Normalized
-// schreibt alle in fester Reihenfolge. runtimePackages kennt außer off und on
-// den Sollwert asDebug: Release soll sich nicht von der Konfiguration Debug
-// unterscheiden.
-// build.releaseDebugUnits (#2301): Masken (* ersetzt beliebig viele Zeichen) der
-// Units, die nur zum Entwickeln gehören und in der uses der .dpr in
-// {$IFDEF DEBUG} stehen sollen, durch Komma getrennt (auch ["a", "b"]).
+﻿/// <summary>Werte der Einstellungen der Build-Pipeline: Prüfung vor dem Compile und Release-Wächter.</summary>
+/// <remarks>
+/// Werte der Einstellungen der Build-Pipeline (#529, #533, #1455), ohne VCL und
+/// Open Tools API: build.gate, build.gateTimeoutMs, build.releaseConfigs und
+/// build.releaseChecks. Base: Einstellungen und Optionsdialog lesen und
+/// schreiben sie, auch ohne das Modul atlas.buildpipeline; Prüfung vor dem
+/// Kompilieren und Release-Wächter (Modul) werten sie aus.
+/// Textform von build.releaseChecks: durch Komma getrennt „name“ (an), „-name“
+/// (aus), mit Sollwert „name=off“ bzw. „name=on“ (auch „-name=on“). Fehlende
+/// Namen gelten mit ihrer Vorgabe (alle an, Sollwerte aus, nur optimization an
+/// und runtimePackages „wie Debug“, #2301); unbekannte entfallen. Normalized
+/// schreibt alle in fester Reihenfolge. runtimePackages kennt außer off und on
+/// den Sollwert asDebug: Release soll sich nicht von der Konfiguration Debug
+/// unterscheiden.
+/// build.releaseDebugUnits (#2301): Masken (* ersetzt beliebig viele Zeichen) der
+/// Units, die nur zum Entwickeln gehören und in der uses der .dpr in
+/// {$IFDEF DEBUG} stehen sollen, durch Komma getrennt (auch ["a", "b"]).
+/// </remarks>
+unit Atlas.Plugin.Build.PipelineSettings;
 
 interface
 

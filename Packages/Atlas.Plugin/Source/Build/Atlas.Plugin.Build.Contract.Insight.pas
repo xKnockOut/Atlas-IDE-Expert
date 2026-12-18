@@ -1,7 +1,10 @@
-﻿unit Atlas.Plugin.Build.Contract.Insight;
-
-// Werte des Vergleichs mit der Error Insight (#567), ohne VCL und Open Tools API: ein Fehler der Error Insight und das
-// Urteil über die Fehler eines Projekts. Der Vergleich selbst steht in Atlas.Plugin.Build.ErrorInsightCheck.
+﻿/// <summary>Werte des Vergleichs mit der Error Insight: ein Fehler der Error Insight und das Urteil über ein
+/// Projekt.</summary>
+/// <remarks>
+/// Werte des Vergleichs mit der Error Insight (#567), ohne VCL und Open Tools API: ein Fehler der Error Insight und das
+/// Urteil über die Fehler eines Projekts. Der Vergleich selbst steht in Atlas.Plugin.Build.ErrorInsightCheck.
+/// </remarks>
+unit Atlas.Plugin.Build.Contract.Insight;
 
 interface
 

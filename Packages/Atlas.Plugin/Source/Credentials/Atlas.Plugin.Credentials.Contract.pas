@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Credentials.Contract;
-
-// Anmeldespeicher für Schlüssel und Token (#1922): Was ein Modul an Geheimem
-// braucht (Zugang zum Build-Server, Token des Issue-Trackers, Schlüssel eines
-// KI-Anbieters), steht nur im Anmeldespeicher von Windows, nie in einer Datei,
-// der Registry, den Einstellungen oder dem Protokoll. Die Umsetzung liegt in
-// Atlas.Plugin.Credentials.Providers.Windows; Tests setzen eine Fälschung ein.
-// Lesen auch im Hintergrund-Thread.
+﻿/// <summary>Anmeldespeicher für Schlüssel und Token der Module.</summary>
+/// <remarks>
+/// Anmeldespeicher für Schlüssel und Token (#1922): Was ein Modul an Geheimem
+/// braucht (Zugang zum Build-Server, Token des Issue-Trackers, Schlüssel eines
+/// KI-Anbieters), steht nur im Anmeldespeicher von Windows, nie in einer Datei,
+/// der Registry, den Einstellungen oder dem Protokoll. Die Umsetzung liegt in
+/// Atlas.Plugin.Credentials.Providers.Windows; Tests setzen eine Fälschung ein.
+/// Lesen auch im Hintergrund-Thread.
+/// </remarks>
+unit Atlas.Plugin.Credentials.Contract;
 
 interface
 

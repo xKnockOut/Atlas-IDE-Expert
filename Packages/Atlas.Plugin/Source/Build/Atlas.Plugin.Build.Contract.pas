@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Build.Contract;
-
-// Contract des Plugin-Features Build (#1443): Compilermeldungen, Projekt eines Compiles und
-// Bewertung eines Builds, dazu die Schnittstellen, über die Module Builds hören und
-// bewerten (#528, #530, #1455). Die Root-Units des Features führen die Typen als Alias
-// weiter.
+﻿/// <summary>Vertrag des Features Build: Compilermeldungen, Projekt eines Compiles, Bewertung und Hörer auf
+/// Builds.</summary>
+/// <remarks>
+/// Contract des Plugin-Features Build (#1443): Compilermeldungen, Projekt eines Compiles und
+/// Bewertung eines Builds, dazu die Schnittstellen, über die Module Builds hören und
+/// bewerten (#528, #530, #1455). Die Root-Units des Features führen die Typen als Alias
+/// weiter.
+/// </remarks>
+unit Atlas.Plugin.Build.Contract;
 
 interface
 
@@ -72,6 +75,7 @@ type
   /// etwa die Tests nach dem Build (#69). Hauptthread, nach Zusammenfassung und Benachrichtigung.</summary>
   IAtlasBuildVerdictListener = interface
     ['{5F6C837F-1473-4EC8-B2F9-1A81BF8A7DAD}']
+    /// <summary>Ein Build von AProject wurde mit seinen Compilermeldungen AMessages bewertet.</summary>
     procedure BuildEvaluated(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       const AVerdict: TAtlasBuildVerdict);
   end;
@@ -79,6 +83,7 @@ type
   /// <summary>Gelesene Compilermeldungen eines Builds (#528), Hauptthread.</summary>
   IAtlasCompilerMessagesListener = interface
     ['{28D76957-B5BE-4AB0-8E6C-469673E9C75D}']
+    /// <summary>Die Compilermeldungen AMessages eines Laufs von AProject sind gelesen.</summary>
     procedure MessagesRead(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject);
   end;
 
@@ -87,6 +92,7 @@ type
   /// AMessages ist leer, wenn die Meldungen nicht lesbar waren.</summary>
   IAtlasCompileFinishedListener = interface
     ['{0C93A34C-3A00-44C1-BB21-E9E92FE2C932}']
+    /// <summary>Ein Compilerlauf von AProject ist beendet, auch die Hintergrundprüfung.</summary>
     procedure CompileFinished(const AMessages: TArray<TAtlasCompilerMessage>; const AProject: TAtlasCompileProject;
       ASucceeded: Boolean);
   end;

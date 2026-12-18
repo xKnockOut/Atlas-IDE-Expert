@@ -1,27 +1,29 @@
-﻿unit Atlas.Plugin.Completion.LiveTemplates;
-
-// Live Templates der IDE als Code-Vorlagen (#51): liest die *.xml unter
-// %APPDATA%\Embarcadero\BDS\<Version>\code_templates (Format seit Delphi 2005,
-// gleich in Delphi 12 und 13) und setzt sie in das Format von
-// Atlas.Plugin.Completion.SnippetFormat um.
-//
-//   <template name="forb">          Kürzel
-//     <description>…</description>
-//     <point name="ident" editable="true"><text>I</text><hint>…</hint></point>
-//     <code language="Delphi" delimiter="|"><![CDATA[for |ident| := …|end|]]></code>
-//   </template>
-//
-// Umsetzung im Code: |name| eines Punkts wird Platzhalter ${n:Vorgabe} (n in
-// der Reihenfolge des ersten Auftretens, Wiederholungen verknüpft), ein Punkt
-// mit editable="false" bleibt sein Vorgabetext; |end| wird $0, |selected| und
-// |*| (Einrückung) entfallen bzw. werden zwei Leerzeichen, || ist das
-// Trennzeichen selbst. Ein "$" im Code wird zu "$$". Vorlagen für andere
-// Sprachen als Delphi und Vorlagen ohne Code werden übersprungen; Skripte
-// (<script>) versteht Atlas nicht, sie entfallen, die Vorlage bleibt.
-//
-// Kein XML-Parser der RTL: Xml.XMLDoc bräuchte MSXML und COM. Das Format ist
-// klein; Elemente, Attribute, Text, CDATA und die fünf Standard-Entitäten
-// reichen.
+﻿/// <summary>Live Templates der IDE als Code-Vorlagen von Atlas.</summary>
+/// <remarks>
+/// Live Templates der IDE als Code-Vorlagen (#51): liest die *.xml unter
+/// %APPDATA%\Embarcadero\BDS\&lt;Version&gt;\code_templates (Format seit Delphi 2005,
+/// gleich in Delphi 12 und 13) und setzt sie in das Format von
+/// Atlas.Plugin.Completion.SnippetFormat um.
+///
+///   &lt;template name="forb"&gt;          Kürzel
+///     &lt;description&gt;…&lt;/description&gt;
+///     &lt;point name="ident" editable="true"&gt;&lt;text&gt;I&lt;/text&gt;&lt;hint&gt;…&lt;/hint&gt;&lt;/point&gt;
+///     &lt;code language="Delphi" delimiter="|"&gt;&lt;![CDATA[for |ident| := …|end|]]&gt;&lt;/code&gt;
+///   &lt;/template&gt;
+///
+/// Umsetzung im Code: |name| eines Punkts wird Platzhalter ${n:Vorgabe} (n in
+/// der Reihenfolge des ersten Auftretens, Wiederholungen verknüpft), ein Punkt
+/// mit editable="false" bleibt sein Vorgabetext; |end| wird $0, |selected| und
+/// |*| (Einrückung) entfallen bzw. werden zwei Leerzeichen, || ist das
+/// Trennzeichen selbst. Ein "$" im Code wird zu "$$". Vorlagen für andere
+/// Sprachen als Delphi und Vorlagen ohne Code werden übersprungen; Skripte
+/// (&lt;script&gt;) versteht Atlas nicht, sie entfallen, die Vorlage bleibt.
+///
+/// Kein XML-Parser der RTL: Xml.XMLDoc bräuchte MSXML und COM. Das Format ist
+/// klein; Elemente, Attribute, Text, CDATA und die fünf Standard-Entitäten
+/// reichen.
+/// </remarks>
+unit Atlas.Plugin.Completion.LiveTemplates;
 
 interface
 

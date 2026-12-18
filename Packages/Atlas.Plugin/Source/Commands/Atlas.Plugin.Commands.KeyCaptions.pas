@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Commands.KeyCaptions;
-
-// Name einer Atlas-Funktion mit Taste (TAtlasKeyFunction) wie in Menü und Einstellungen, ohne „:“ und „…“ am Ende
-// (#520). Platform, damit das Fenster „Tastenkürzel“, die Tastenkürzel-Tipps und die Optionsseite „Tasten“
-// dieselben Namen zeigen, ohne einander einzubinden.
+﻿/// <summary>Namen der Atlas-Funktionen mit Taste, wie Menü und Einstellungen sie zeigen.</summary>
+/// <remarks>
+/// Name einer Atlas-Funktion mit Taste (TAtlasKeyFunction) wie in Menü und Einstellungen, ohne „:“ und „…“ am Ende
+/// (#520). Platform, damit das Fenster „Tastenkürzel“, die Tastenkürzel-Tipps und die Optionsseite „Tasten“
+/// dieselben Namen zeigen, ohne einander einzubinden.
+/// </remarks>
+unit Atlas.Plugin.Commands.KeyCaptions;
 
 interface
 

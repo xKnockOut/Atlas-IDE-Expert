@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Completion.History;
-
-// Verlauf der lernenden Gewichtung (#418) für die IDE: eine Instanz für das
-// ganze Plugin, gelesen aus %APPDATA%\Atlas\usage.json beim ersten Zugriff,
-// gespeichert alle paar Übernahmen und beim Entladen. „Verlauf zurücksetzen“
-// auf der Optionsseite leert ihn sofort.
+﻿/// <summary>Verlauf der lernenden Gewichtung für die IDE: eine Instanz, gelesen aus und gespeichert nach
+/// usage.json.</summary>
+/// <remarks>
+/// Verlauf der lernenden Gewichtung (#418) für die IDE: eine Instanz für das
+/// ganze Plugin, gelesen aus %APPDATA%\Atlas\usage.json beim ersten Zugriff,
+/// gespeichert alle paar Übernahmen und beim Entladen. „Verlauf zurücksetzen“
+/// auf der Optionsseite leert ihn sofort.
+/// </remarks>
+unit Atlas.Plugin.Completion.History;
 
 interface
 
@@ -16,12 +19,17 @@ type
     FUsage: TAtlasUsage;
     FCommits: Integer;
   public
+    /// <summary>Pfad von usage.json unter %APPDATA%\Atlas.</summary>
     class function FileName: string; static;
+    /// <summary>Die Instanz des Verlaufs; beim ersten Zugriff aus der Datei gelesen.</summary>
     class function Instance: TAtlasUsage; static;
     /// <summary>Nach einer Übernahme: alle 10 Übernahmen speichern.</summary>
     class procedure Committed; static;
+    /// <summary>Verlauf speichern, wenn er sich geändert hat; Fehler stören die IDE nicht.</summary>
     class procedure Save; static;
+    /// <summary>Verlauf leeren und sofort speichern.</summary>
     class procedure Reset; static;
+    /// <summary>Speichern und die Instanz freigeben (beim Entladen).</summary>
     class procedure Release; static;
   end;
 

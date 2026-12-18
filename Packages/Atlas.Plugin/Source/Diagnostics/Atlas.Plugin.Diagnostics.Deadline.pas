@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Diagnostics.Deadline;
-
-// Zeitpunkte und Fristen auf dem 64-Bit-Tickzähler. Der 32-Bit-Zähler
-// (GetTickCount, TThread.GetTickCount) läuft nach 49,7 Tagen Betriebszeit des
-// Rechners über. Eine Differenz übersteht das, ein absoluter Vergleich wie
-// "Jetzt >= Frist" nicht: Wird die Frist kurz vor dem Überlauf gesetzt, ist sie
-// danach 49 Tage lang nicht erreicht. TThread.GetTickCount64 läuft praktisch
-// nie über. Der Zähler lässt sich für Tests ersetzen (SetClock).
+﻿/// <summary>Zeitpunkte und Fristen auf dem 64-Bit-Tickzähler, ohne Überlauf nach 49,7 Tagen.</summary>
+/// <remarks>
+/// Zeitpunkte und Fristen auf dem 64-Bit-Tickzähler. Der 32-Bit-Zähler
+/// (GetTickCount, TThread.GetTickCount) läuft nach 49,7 Tagen Betriebszeit des
+/// Rechners über. Eine Differenz übersteht das, ein absoluter Vergleich wie
+/// "Jetzt &gt;= Frist" nicht: Wird die Frist kurz vor dem Überlauf gesetzt, ist sie
+/// danach 49 Tage lang nicht erreicht. TThread.GetTickCount64 läuft praktisch
+/// nie über. Der Zähler lässt sich für Tests ersetzen (SetClock).
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Deadline;
 
 interface
 

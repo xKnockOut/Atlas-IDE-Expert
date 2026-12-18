@@ -1,14 +1,16 @@
-﻿unit Atlas.Plugin.Diagnostics.Teardown;
-
-// Abbau beim Entladen in Schritten (#886): Jeder Schritt läuft für sich; eine
-// Ausnahme bricht den Abbau nicht ab. Endete Unregister beim ersten
-// Fehler, etwa wenn die IDE Atlas mitten im Gruppen-Build entlädt, blieben
-// Notifier, Fenster-Hooks und Ereignisse der alten Instanz angemeldet, und die
-// IDE stürzte beim Beenden in fremdem Speicher ab; „Atlas entladen“ fehlte im
-// Protokoll. In der Zusammenfassung stehen nur Schritt und Ausnahmeklasse;
-// die Ausnahme selbst geht mit Stacktrace an TReporting.Failed (die Sicherung
-// schreibt sie gekennzeichnet ins Protokoll): Ohne den Ort blieb etwa eine
-// Zugriffsverletzung beim Abbau nicht zuzuordnen.
+﻿/// <summary>Abbau beim Entladen in Schritten; eine Ausnahme bricht den Abbau nicht ab.</summary>
+/// <remarks>
+/// Abbau beim Entladen in Schritten (#886): Jeder Schritt läuft für sich; eine
+/// Ausnahme bricht den Abbau nicht ab. Endete Unregister beim ersten
+/// Fehler, etwa wenn die IDE Atlas mitten im Gruppen-Build entlädt, blieben
+/// Notifier, Fenster-Hooks und Ereignisse der alten Instanz angemeldet, und die
+/// IDE stürzte beim Beenden in fremdem Speicher ab; „Atlas entladen“ fehlte im
+/// Protokoll. In der Zusammenfassung stehen nur Schritt und Ausnahmeklasse;
+/// die Ausnahme selbst geht mit Stacktrace an TReporting.Failed (die Sicherung
+/// schreibt sie gekennzeichnet ins Protokoll): Ohne den Ort blieb etwa eine
+/// Zugriffsverletzung beim Abbau nicht zuzuordnen.
+/// </remarks>
+unit Atlas.Plugin.Diagnostics.Teardown;
 
 interface
 

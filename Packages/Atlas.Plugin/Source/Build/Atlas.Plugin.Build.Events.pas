@@ -1,28 +1,30 @@
-﻿unit Atlas.Plugin.Build.Events;
-
-// Compile-Ereignisse der IDE (#527), ohne Open Tools API: Die IDE-Schicht
-// meldet Beginn und Ende von Gruppenlauf und Projekten, der Dienst misst die
-// Dauer, verteilt die Ereignisse an die Teilnehmer und sendet sie als
-// atlas/compileStarted bzw. atlas/compileFinished an den Server.
-//
-// - Vor dem Compile fragt BeforeCompile alle Teilnehmer, ob abgebrochen
-//   werden soll; der erste Grund gewinnt. Die Teilnehmer sehen dabei schon
-//   Background und RequestedBy des beginnenden Laufs (Release-Wächter #533);
-//   nach einem Abbruch erfahren alle über CompileCancelled davon (Läufer #261,
-//   Schnellaktion „Öffnen und bauen“ #764).
-// - Hintergrund-Kompilierungen der Code Insight zählen nur mit (Anzahl,
-//   Dauer); sie lösen keine Teilnehmer und keine Abbrüche aus.
-// - Ein Projekt, das schon läuft, beginnt nicht noch einmal (zwei Notifier
-//   der IDE melden denselben Lauf).
-// - Ausnahmen eines Teilnehmers gehen ins Protokoll; der Build und die
-//   übrigen Teilnehmer laufen weiter.
-// - Remove meldet einen Teilnehmer ab und gibt ihn frei (Module, #1455:
-//   nach dem Abmelden erreicht ihn kein Ereignis mehr). Während einer
-//   Verteilung bekommt er keine weiteren Aufrufe und wird danach frei.
-// - Schritte (#2302): Nach seinem CancelCompile darf jeder Teilnehmer einen Schritt zurückmelden (StepReport);
-//   die Ereignisse messen dessen Dauer, fragen nach einem Abbruch die übrigen nach „nicht gelaufen“, ergänzen den
-//   Compile und merken den Ablauf je Projekt (StepsOf). atlas/compileFinished trägt ihn als steps; ein Abbruch vor
-//   dem Compile meldet sich ebenfalls als atlas/compileFinished mit cancelled und reason.
+﻿/// <summary>Compile-Ereignisse der IDE: Dauer messen, an die Teilnehmer verteilen und an den Server melden.</summary>
+/// <remarks>
+/// Compile-Ereignisse der IDE (#527), ohne Open Tools API: Die IDE-Schicht
+/// meldet Beginn und Ende von Gruppenlauf und Projekten, der Dienst misst die
+/// Dauer, verteilt die Ereignisse an die Teilnehmer und sendet sie als
+/// atlas/compileStarted bzw. atlas/compileFinished an den Server.
+///
+/// - Vor dem Compile fragt BeforeCompile alle Teilnehmer, ob abgebrochen
+///   werden soll; der erste Grund gewinnt. Die Teilnehmer sehen dabei schon
+///   Background und RequestedBy des beginnenden Laufs (Release-Wächter #533);
+///   nach einem Abbruch erfahren alle über CompileCancelled davon (Läufer #261,
+///   Schnellaktion „Öffnen und bauen“ #764).
+/// - Hintergrund-Kompilierungen der Code Insight zählen nur mit (Anzahl,
+///   Dauer); sie lösen keine Teilnehmer und keine Abbrüche aus.
+/// - Ein Projekt, das schon läuft, beginnt nicht noch einmal (zwei Notifier
+///   der IDE melden denselben Lauf).
+/// - Ausnahmen eines Teilnehmers gehen ins Protokoll; der Build und die
+///   übrigen Teilnehmer laufen weiter.
+/// - Remove meldet einen Teilnehmer ab und gibt ihn frei (Module, #1455:
+///   nach dem Abmelden erreicht ihn kein Ereignis mehr). Während einer
+///   Verteilung bekommt er keine weiteren Aufrufe und wird danach frei.
+/// - Schritte (#2302): Nach seinem CancelCompile darf jeder Teilnehmer einen Schritt zurückmelden (StepReport);
+///   die Ereignisse messen dessen Dauer, fragen nach einem Abbruch die übrigen nach „nicht gelaufen“, ergänzen den
+///   Compile und merken den Ablauf je Projekt (StepsOf). atlas/compileFinished trägt ihn als steps; ein Abbruch vor
+///   dem Compile meldet sich ebenfalls als atlas/compileFinished mit cancelled und reason.
+/// </remarks>
+unit Atlas.Plugin.Build.Events;
 
 interface
 
@@ -49,13 +51,17 @@ type
   /// <summary>Teilnehmer an den Compile-Ereignissen; alle Methoden sind optional.</summary>
   TAtlasCompileParticipant = class
   public
+    /// <summary>Ein Gruppenlauf der Art AKind beginnt.</summary>
     procedure GroupStarted(AKind: TAtlasCompileKind); virtual;
+    /// <summary>Ein Gruppenlauf ist zu Ende: ASucceeded und Dauer ADurationMs.</summary>
     procedure GroupFinished(ASucceeded: Boolean; ADurationMs: Int64); virtual;
     /// <summary>True bricht den Compile ab; AReason erscheint im Meldungsfenster.</summary>
     function CancelCompile(const AProject: TAtlasCompileProject; out AReason: string): Boolean; virtual;
     /// <summary>Ein Teilnehmer hat den Compile von AProject abgebrochen; AReason wie im Meldungsfenster.</summary>
     procedure CompileCancelled(const AProject: TAtlasCompileProject; const AReason: string); virtual;
+    /// <summary>Der Compile von AProject beginnt.</summary>
     procedure ProjectStarted(const AProject: TAtlasCompileProject); virtual;
+    /// <summary>Der Compile von AProject ist zu Ende: ASucceeded und Dauer ADurationMs.</summary>
     procedure ProjectFinished(const AProject: TAtlasCompileProject; ASucceeded: Boolean; ADurationMs: Int64); virtual;
     /// <summary>Schritt dieses Teilnehmers im Ablauf des Builds von AProject (#2302): True mit AStep, wenn er einen
     /// meldet. ARan = True kurz nach seinem CancelCompile (Ergebnis Passed oder Finding; die Dauer misst der Dienst,
@@ -86,10 +92,13 @@ type
     FRetired: TObjectList<TAtlasCompileParticipant>;
     FDispatching: Integer;
   public
+    /// <summary>Verteilung über AParticipants; die Liste besitzt die Teilnehmer.</summary>
     constructor Create(AParticipants: TObjectList<TAtlasCompileParticipant>);
     destructor Destroy; override;
     /// <summary>Teilnehmer zu Beginn einer Verteilung; mit Leave paaren.</summary>
     function Enter: TArray<TAtlasCompileParticipant>;
+    /// <summary>Ende einer Verteilung (Gegenstück zu Enter); danach werden abgemeldete Teilnehmer
+    /// freigegeben.</summary>
     procedure Leave;
     /// <summary>Ist AParticipant (noch) angemeldet?</summary>
     function IsLive(AParticipant: TAtlasCompileParticipant): Boolean;
@@ -119,15 +128,21 @@ type
     FCodeInsightMs: Int64;
     FBackground: Boolean;
     FRequestedBy: string;
+    /// <summary>Jetzt in ms nach der Uhr der Ereignisse.</summary>
     function Now_: Int64;
+    /// <summary>Index des laufenden Projekts AFileName; -1 ohne.</summary>
     function RunningIndex(const AFileName: string): Integer;
+    /// <summary>AParams als Benachrichtigung AMethod an den Server senden (OnNotify); ohne OnNotify
+    /// freigeben.</summary>
     procedure Notify(const AMethod: string; AParams: TJSONObject);
+    /// <summary>AAction ausführen; eine Ausnahme kommt mit AWhat ins Protokoll statt nach außen.</summary>
     procedure Guard(const AWhat: string; const AAction: TProc);
     /// <summary>Fragt alle lebenden Teilnehmer, ob abgebrochen werden soll, und nach ihren Schritten; True = einer hat
     /// abgebrochen (AReason mit Projektname). ASteps ist der Ablauf bis dahin, danach „nicht gelaufen“.</summary>
     function AskParticipants(const AInfo: TAtlasCompileProject; out AReason: string;
       out ASteps: TAtlasBuildSteps): Boolean;
   public
+    /// <summary>Mit der Uhr AClock; nil = monotone Uhr des Systems.</summary>
     constructor Create(const AClock: TAtlasClockFunc); overload;
     /// <summary>Wie oben mit AClock = nil.</summary>
     constructor Create; overload;
@@ -136,15 +151,20 @@ type
     procedure Add(AParticipant: TAtlasCompileParticipant);
     /// <summary>AParticipant abmelden und freigeben; unbekannte Teilnehmer: nichts.</summary>
     procedure Remove(AParticipant: TAtlasCompileParticipant);
+    /// <summary>Ein Gruppenlauf der Art AKind beginnt; an die Teilnehmer weitergeben.</summary>
     procedure GroupStarted(AKind: TAtlasCompileKind);
+    /// <summary>Der Gruppenlauf ist zu Ende; Dauer messen und an die Teilnehmer weitergeben.</summary>
     procedure GroupFinished(ASucceeded: Boolean);
     /// <summary>Vor einem Compile: True = abbrechen, AReason nennt den Grund. Code Insight bricht nie ab.</summary>
     function BeforeCompile(const AProject: TAtlasCompileProject; AIsCodeInsight: Boolean;
       out AReason: string): Boolean;
     /// <summary>Ende einer Code-Insight-Kompilierung (nur gezählt).</summary>
     procedure CodeInsightFinished;
+    /// <summary>Der Compile von AProject beginnt; merken, melden und an die Teilnehmer weitergeben.</summary>
     procedure ProjectStarted(const AProject: TAtlasCompileProject);
+    /// <summary>Der Compile von AFileName ist zu Ende; Dauer und Schritte an Teilnehmer und Server melden.</summary>
     procedure ProjectFinished(const AFileName: string; ASucceeded: Boolean);
+    /// <summary>Art AKind als Text für den Server.</summary>
     class function KindText(AKind: TAtlasCompileKind): string; static;
     /// <summary>Läuft gerade ein Projekt, das nicht Atlas' eigene Hintergrundprüfung ist (Build des Benutzers oder
     /// auf Auftrag)? Für Tests im Hintergrund (#1775).</summary>
@@ -155,13 +175,17 @@ type
     /// <summary>Hängt AStep an den Ablauf des letzten Builds von AFileName (z. B. Tests nach dem Build); die
     /// Meldung an den Server ist da schon gesendet.</summary>
     procedure AddStep(const AFileName: string; const AStep: TAtlasBuildStep);
+    /// <summary>Anzahl der Code-Insight-Kompilierungen.</summary>
     property CodeInsightCount: Integer read FCodeInsightCount;
+    /// <summary>Gesamtdauer der Code-Insight-Kompilierungen in ms.</summary>
     property CodeInsightMs: Int64 read FCodeInsightMs;
     /// <summary>Solange True, sind beginnende Läufe Atlas-eigene Hintergrundprüfungen (#548).</summary>
     property Background: Boolean read FBackground write FBackground;
     /// <summary>Solange gesetzt, tragen beginnende Läufe diesen Auftraggeber (#261), z. B. "mcp".</summary>
     property RequestedBy: string read FRequestedBy write FRequestedBy;
+    /// <summary>Senke für Benachrichtigungen an den Server (Methode und Parameter).</summary>
     property OnNotify: TAtlasNotifyProc read FOnNotify write FOnNotify;
+    /// <summary>Senke für Protokollzeilen.</summary>
     property OnLog: TAtlasTextProc read FOnLog write FOnLog;
   end;
 

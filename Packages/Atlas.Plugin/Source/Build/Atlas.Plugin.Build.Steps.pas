@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Build.Steps;
-
-// Ablauf eines Builds als Schritte (#2302), ohne Open Tools API: Jeder Teilnehmer der Compile-Ereignisse
-// (Atlas.Plugin.Build.Events) darf nach seinem Lauf einen Schritt zurückmelden: Name in der Sprache der Oberfläche,
-// Ergebnis, Kurztext, Dauer. Die Ereignisse sammeln sie in der Reihenfolge des Ablaufs, ergänzen den Compile und
-// melden sie als steps in atlas/compileFinished an den Server (get_last_build). Teilnehmer ohne Rückmeldung
-// erscheinen nicht.
+﻿/// <summary>Ablauf eines Builds als Schritte der Teilnehmer und des Compiles.</summary>
+/// <remarks>
+/// Ablauf eines Builds als Schritte (#2302), ohne Open Tools API: Jeder Teilnehmer der Compile-Ereignisse
+/// (Atlas.Plugin.Build.Events) darf nach seinem Lauf einen Schritt zurückmelden: Name in der Sprache der Oberfläche,
+/// Ergebnis, Kurztext, Dauer. Die Ereignisse sammeln sie in der Reihenfolge des Ablaufs, ergänzen den Compile und
+/// melden sie als steps in atlas/compileFinished an den Server (get_last_build). Teilnehmer ohne Rückmeldung
+/// erscheinen nicht.
+/// </remarks>
+unit Atlas.Plugin.Build.Steps;
 
 interface
 
@@ -36,6 +38,8 @@ type
     FileName: string;
     Line: Integer;
     Column: Integer;
+    /// <summary>Schritt AId mit Namen AName, Ergebnis AResult und Kurztext AText; ohne Dauer (die Ereignisse messen
+    /// sie).</summary>
     class function Make(const AId, AName: string; AResult: TAtlasBuildStepResult;
       const AText: string): TAtlasBuildStep; static;
     /// <summary>Hängt die Fundstelle an.</summary>
@@ -77,8 +81,10 @@ type
   private
     FPending: TDictionary<string, TAtlasBuildSteps>;
     FRuns: TDictionary<string, TAtlasBuildSteps>;
+    /// <summary>Schlüssel des Projekts AFileName (groß geschrieben).</summary>
     class function KeyOf(const AFileName: string): string; static;
   public
+    /// <summary>Leerer Ablauf.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Schritte vor dem Compile von AFileName merken.</summary>

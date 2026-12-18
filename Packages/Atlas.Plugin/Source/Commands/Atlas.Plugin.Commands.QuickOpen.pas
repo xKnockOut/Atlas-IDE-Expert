@@ -1,21 +1,23 @@
-﻿unit Atlas.Plugin.Commands.QuickOpen;
-
-// Datei und Symbol schnell öffnen (#503), Teil ohne VCL und Open Tools API:
-//   - Eingabe zerlegen: "@Name" Symbole der aktuellen Datei (Gliederung, #9),
-//     "#Name" Symbole im Projekt (#20), ":123" Zeile der aktuellen Datei,
-//     "Datei:123" die Datei in Zeile 123, sonst Dateisuche.
-//   - Dateiliste: Dateien der Projekte (Herkunft Projekt), Ordner der
-//     Projektdateien und Suchpfade ohne Unterordner wie beim Compiler
-//     (Suchpfad), auf Wunsch die Quellen von RTL/VCL mit Unterordnern
-//     (Bibliothek); nur .pas, .dfm, .inc, .dpr, .dpk, .dproj, .rc, ohne Doppelte
-//     (die erste Herkunft gewinnt).
-//   - TAtlasQuickOpenList baut die Liste im Hintergrund auf und nur neu, wenn
-//     sich die Quellen ändern (Projektwechsel, Suchpfad, Schalter).
-//   - Rangfolge: Matching der Befehlspalette (#229) auf dem Dateinamen ohne
-//     Endung (mit Punkt im Suchtext mit Endung), ersatzweise dem relativen Pfad
-//     zu halben Punkten; bei Gleichstand offene Dateien, dann zuletzt geöffnete
-//     (jüngste zuerst), dann Projektdateien, dann der Rest; danach .pas vor
-//     .dpr/.dpk/.inc/.dfm/.rc/.dproj und der Name.
+﻿/// <summary>Datei und Symbol schnell öffnen: Eingabe zerlegen, Dateiliste aufbauen und Treffer ordnen.</summary>
+/// <remarks>
+/// Datei und Symbol schnell öffnen (#503), Teil ohne VCL und Open Tools API:
+///   - Eingabe zerlegen: "@Name" Symbole der aktuellen Datei (Gliederung, #9),
+///     "#Name" Symbole im Projekt (#20), ":123" Zeile der aktuellen Datei,
+///     "Datei:123" die Datei in Zeile 123, sonst Dateisuche.
+///   - Dateiliste: Dateien der Projekte (Herkunft Projekt), Ordner der
+///     Projektdateien und Suchpfade ohne Unterordner wie beim Compiler
+///     (Suchpfad), auf Wunsch die Quellen von RTL/VCL mit Unterordnern
+///     (Bibliothek); nur .pas, .dfm, .inc, .dpr, .dpk, .dproj, .rc, ohne Doppelte
+///     (die erste Herkunft gewinnt).
+///   - TAtlasQuickOpenList baut die Liste im Hintergrund auf und nur neu, wenn
+///     sich die Quellen ändern (Projektwechsel, Suchpfad, Schalter).
+///   - Rangfolge: Matching der Befehlspalette (#229) auf dem Dateinamen ohne
+///     Endung (mit Punkt im Suchtext mit Endung), ersatzweise dem relativen Pfad
+///     zu halben Punkten; bei Gleichstand offene Dateien, dann zuletzt geöffnete
+///     (jüngste zuerst), dann Projektdateien, dann der Rest; danach .pas vor
+///     .dpr/.dpk/.inc/.dfm/.rc/.dproj und der Name.
+/// </remarks>
+unit Atlas.Plugin.Commands.QuickOpen;
 
 interface
 
@@ -40,6 +42,8 @@ type
     Line: Integer;
     /// <summary>Suche nach Signatur (#2610): Text ist das ganze Muster "fn(…): Typ", Mode ProjectSymbols.</summary>
     Signature: Boolean;
+    /// <summary>Eingabe AInput zerlegen: @Symbol der Datei, #Symbol im Projekt, :Zeile, Datei:Zeile oder
+    /// Dateisuche.</summary>
     class function Parse(const AInput: string): TAtlasQuickOpenQuery; overload; static;
     /// <summary>Wie oben; mit ASignatures (quickOpen.signatureSearch) sucht "fn(" am Anfang nach Signatur, sonst
     /// ist es gewöhnlicher Suchtext.</summary>
@@ -119,15 +123,19 @@ type
     FThreads: TAtlasWorkerSlot;
     FLister: TAtlasQuickOpenLister;
     FBuilding: Integer;
+    /// <summary>Ergebnis eines Aufbaus übernehmen, wenn AGeneration noch der neueste ist.</summary>
     procedure Store(AGeneration: Integer; const AFiles: TAtlasQuickOpenFiles);
   public
+    /// <summary>Liste, deren Dateien ALister im Hintergrund sammelt.</summary>
     constructor Create(const ALister: TAtlasQuickOpenLister);
     /// <summary>Wartet auf laufende Aufbauten (sie brechen zwischen zwei Ordnern ab).</summary>
     destructor Destroy; override;
     /// <summary>Startet den Aufbau, wenn sich ASources seit dem letzten Aufruf geändert hat; kehrt sofort
     /// zurück. Bis der neue Stand da ist, liefert Files den alten.</summary>
     procedure Refresh(const ASources: TAtlasQuickOpenSources);
+    /// <summary>Dateien des letzten fertigen Aufbaus.</summary>
     function Files: TAtlasQuickOpenFiles;
+    /// <summary>Läuft gerade ein Aufbau?</summary>
     function Building: Boolean;
     /// <summary>Wartet, bis kein Aufbau mehr läuft; False nach ATimeoutMs (für Tests).</summary>
     function WaitIdle(ATimeoutMs: Cardinal): Boolean;

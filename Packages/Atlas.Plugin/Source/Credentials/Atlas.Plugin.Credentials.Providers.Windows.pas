@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Credentials.Providers.Windows;
-
-// Anmeldespeicher von Windows (Anmeldeinformationsverwaltung, „Windows-
-// Anmeldeinformationen“) für Atlas.Plugin.Credentials.Contract: ein Eintrag je
-// Ziel ("Atlas:ci:https://ci.firma.de", "Atlas:tracker:https://github.com",
-// "Atlas:ai:anthropic"), Art CRED_TYPE_GENERIC, Benutzer als Benutzername,
-// Geheimnis als Inhalt (UTF-16), gespeichert für diesen Benutzer auf diesem
-// Rechner (CRED_PERSIST_LOCAL_MACHINE, wandert nicht mit dem Profil). Die
-// Kopie des Geheimnisses wird nach dem Schreiben überschrieben.
-// Lesen im Hintergrund-Thread erlaubt. Die Module Tracker und KI-Assistenten
-// erzeugen die Umsetzung in ihrer Komposition.
+﻿/// <summary>Anmeldespeicher von Windows (Anmeldeinformationsverwaltung) als Umsetzung von
+/// IAtlasCredentialStore.</summary>
+/// <remarks>
+/// Anmeldespeicher von Windows (Anmeldeinformationsverwaltung, „Windows-
+/// Anmeldeinformationen“) für Atlas.Plugin.Credentials.Contract: ein Eintrag je
+/// Ziel ("Atlas:ci:https://ci.firma.de", "Atlas:tracker:https://github.com",
+/// "Atlas:ai:anthropic"), Art CRED_TYPE_GENERIC, Benutzer als Benutzername,
+/// Geheimnis als Inhalt (UTF-16), gespeichert für diesen Benutzer auf diesem
+/// Rechner (CRED_PERSIST_LOCAL_MACHINE, wandert nicht mit dem Profil). Die
+/// Kopie des Geheimnisses wird nach dem Schreiben überschrieben.
+/// Lesen im Hintergrund-Thread erlaubt. Die Module Tracker und KI-Assistenten
+/// erzeugen die Umsetzung in ihrer Komposition.
+/// </remarks>
+unit Atlas.Plugin.Credentials.Providers.Windows;
 
 interface
 
@@ -21,8 +24,11 @@ type
     /// <summary>Höchstlänge des Geheimnisses (CRED_MAX_CREDENTIAL_BLOB_SIZE = 2560 Byte, UTF-16).</summary>
     cMaxSecretLength = 1280;
   public
+    /// <inheritdoc/>
     function Read(const ATarget: string; out AUser, ASecret: string): Boolean;
+    /// <inheritdoc/>
     function Write(const ATarget, AUser, ASecret, AComment: string): Boolean;
+    /// <inheritdoc/>
     function Delete(const ATarget: string): Boolean;
   end;
 

@@ -1,11 +1,15 @@
-﻿unit Atlas.Plugin.Build.ErrorInsightCheck;
-
-// Fehler der eingebauten Error Insight, die der Compiler nicht bestätigt (#567), ohne VCL und Open Tools API.
-// Error Insight meldet oft Fehler, die der Compiler nicht hat: rote Wellenlinien bei erfolgreichem Build. Nach einem
-// Compile ohne Fehler gilt jeder Fehler der Error Insight in den Dateien des Projekts als „vom Compiler nicht
-// bestätigt“, es sei denn, der Compiler meldet an derselben Stelle (Datei und Zeile) ebenfalls einen Fehler. Meldet der
-// Compiler Fehler, urteilt Atlas nicht: Er kennt dann nicht alle Dateien, die der Lauf erreicht hat, und ein Fehler der
-// Error Insight kann echt sein.
+﻿/// <summary>Fehler der Error Insight, die der Compiler nach einem Build ohne Fehler nicht bestätigt.</summary>
+/// <remarks>
+/// Fehler der eingebauten Error Insight, die der Compiler nicht bestätigt (#567), ohne VCL und Open Tools API.
+/// Error Insight meldet oft Fehler, die der Compiler nicht hat: rote Wellenlinien bei erfolgreichem Build. Nach einem
+/// Compile ohne Fehler gilt jeder Fehler der Error Insight in den Dateien des Projekts als „vom Compiler nicht
+/// bestätigt“, es sei denn, der Compiler meldet an derselben Stelle (Datei und Zeile) ebenfalls einen Fehler. Meldet
+/// der
+/// Compiler Fehler, urteilt Atlas nicht: Er kennt dann nicht alle Dateien, die der Lauf erreicht hat, und ein Fehler
+/// der
+/// Error Insight kann echt sein.
+/// </remarks>
+unit Atlas.Plugin.Build.ErrorInsightCheck;
 
 interface
 

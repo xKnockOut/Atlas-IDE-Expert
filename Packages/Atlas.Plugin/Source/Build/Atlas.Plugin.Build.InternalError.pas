@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Build.InternalError;
-
-// Interne Compilerfehler (#566) ohne VCL und Open Tools API: Erkennung in den Meldungen des Compilers (Code F2084,
-// „Internal error“/„Interner Fehler“, „Out of memory“), Reihenfolge der Schritte, die helfen (DCUs der Unit und ihrer
-// abhängigen Units löschen, sauber neu bauen, IDE neu starten), Auswahl der zu löschenden .dcu-Dateien und der Text
-// des Fehlerberichts für Embarcadero. Ein interner Fehler hat keine Ursache im Quelltext, darum sucht die Erkennung
-// nur nach der Meldung und nie nach einer Stelle im Code.
+﻿/// <summary>Interne Compilerfehler erkennen und die Schritte, die helfen, in sinnvoller Reihenfolge anbieten.</summary>
+/// <remarks>
+/// Interne Compilerfehler (#566) ohne VCL und Open Tools API: Erkennung in den Meldungen des Compilers (Code F2084,
+/// „Internal error“/„Interner Fehler“, „Out of memory“), Reihenfolge der Schritte, die helfen (DCUs der Unit und ihrer
+/// abhängigen Units löschen, sauber neu bauen, IDE neu starten), Auswahl der zu löschenden .dcu-Dateien und der Text
+/// des Fehlerberichts für Embarcadero. Ein interner Fehler hat keine Ursache im Quelltext, darum sucht die Erkennung
+/// nur nach der Meldung und nie nach einer Stelle im Code.
+/// </remarks>
+unit Atlas.Plugin.Build.InternalError;
 
 interface
 
@@ -29,6 +31,7 @@ type
     class function Steps(AHasLast: Boolean; ALast: TAtlasFixStep): TArray<TAtlasFixStep>; static;
     /// <summary>Schlüssel eines Schritts für die gespeicherte Datei.</summary>
     class function StepKey(AStep: TAtlasFixStep): string; static;
+    /// <summary>Schritt zum Schlüssel AKey; False, wenn der Schlüssel unbekannt ist.</summary>
     class function TryStep(const AKey: string; out AStep: TAtlasFixStep): Boolean; static;
     /// <summary>Die Units, deren .dcu fallen: AUnit und ihre abhängigen Units, je Name einmal (ohne Beachtung der
     /// Groß-/Kleinschreibung); AUnit zuerst.</summary>

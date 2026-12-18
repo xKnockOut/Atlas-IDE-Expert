@@ -1,10 +1,12 @@
-﻿unit Atlas.Plugin.Build.SourceInfoProject;
-
-// Angaben zum Quelltextstand (build.sourceInfo, #2628) aus der atlas.json des Projekts, ohne IDE: Ein gesetzter
-// Schlüssel im Objekt build.sourceInfo (enabled, file, versionKey, incrementBuild) überdeckt die persönliche
-// Einstellung des Plugins für das Projekt; fehlt er, bleibt die persönliche. Der Server prüft die Datei
-// (Atlas.Common.Configuration), das Plugin liest sie hier selbst. Kaputte Datei oder Schlüssel falschen Typs
-// ändern nichts.
+﻿/// <summary>Angaben zum Quelltextstand (build.sourceInfo) aus der atlas.json des Projekts.</summary>
+/// <remarks>
+/// Angaben zum Quelltextstand (build.sourceInfo, #2628) aus der atlas.json des Projekts, ohne IDE: Ein gesetzter
+/// Schlüssel im Objekt build.sourceInfo (enabled, file, versionKey, incrementBuild) überdeckt die persönliche
+/// Einstellung des Plugins für das Projekt; fehlt er, bleibt die persönliche. Der Server prüft die Datei
+/// (Atlas.Common.Configuration), das Plugin liest sie hier selbst. Kaputte Datei oder Schlüssel falschen Typs
+/// ändern nichts.
+/// </remarks>
+unit Atlas.Plugin.Build.SourceInfoProject;
 
 interface
 
@@ -20,8 +22,11 @@ type
     Increment: Boolean;
     /// <summary>AValue wird zum Wert des Projekts, wenn es einen setzt.</summary>
     procedure ApplyEnabled(var AValue: Boolean);
+    /// <summary>AValue durch den Dateinamen des Projekts ersetzen, wenn atlas.json ihn setzt.</summary>
     procedure ApplyFile(var AValue: string);
+    /// <summary>AValue durch den Versionsschlüssel des Projekts ersetzen, wenn atlas.json ihn setzt.</summary>
     procedure ApplyVersionKey(var AValue: string);
+    /// <summary>AValue durch incrementBuild des Projekts ersetzen, wenn atlas.json ihn setzt.</summary>
     procedure ApplyIncrement(var AValue: Boolean);
   end;
 

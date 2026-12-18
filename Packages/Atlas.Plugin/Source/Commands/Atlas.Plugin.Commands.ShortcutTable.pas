@@ -1,18 +1,20 @@
-﻿unit Atlas.Plugin.Commands.ShortcutTable;
-
-// Tabelle Kürzel → Befehle der Tastenkürzel-Tipps (#600, #1967), ohne VCL und
-// Open Tools API. Atlas.IDE.Base.Commands.Hosting.ShortcutKeys füllt sie aus den Tasten von
-// Atlas, den Aktionen und Menüs der IDE (OnBuild) und meldet jeden Tastendruck;
-// hier fällt, welche Befehle ein Tastendruck auslöst:
-// - ein Kürzel mit Strg oder Alt allein oder als zweiter Schritt nach dem
-//   vorigen Tastendruck (Kürzel mit zwei Schritten wie „Strg+K, D“, solange
-//   der vorige weniger als TAtlasShortcutTips.cChordMs her ist);
-// - eine Taste ohne Umschalttaste nur als zweiter Schritt; sonst vergisst die
-//   Tabelle den vorigen Tastendruck.
-// Die Tabelle wird nach cMaxAgeMs oder nach Invalidate beim nächsten Gebrauch
-// neu gebaut. Beim Aufruf gelernte Kürzel (Learn) überleben den Neubau.
-// Zeiten in Millisekunden eines fortlaufenden Zählers; der Aufrufer nennt die
-// aktuelle Zeit (ANow).
+﻿/// <summary>Tabelle Kürzel → Befehle der Tastenkürzel-Tipps: welche Befehle ein Tastendruck auslöst.</summary>
+/// <remarks>
+/// Tabelle Kürzel → Befehle der Tastenkürzel-Tipps (#600, #1967), ohne VCL und
+/// Open Tools API. Atlas.IDE.Base.Commands.Hosting.ShortcutKeys füllt sie aus den Tasten von
+/// Atlas, den Aktionen und Menüs der IDE (OnBuild) und meldet jeden Tastendruck;
+/// hier fällt, welche Befehle ein Tastendruck auslöst:
+/// - ein Kürzel mit Strg oder Alt allein oder als zweiter Schritt nach dem
+///   vorigen Tastendruck (Kürzel mit zwei Schritten wie „Strg+K, D“, solange
+///   der vorige weniger als TAtlasShortcutTips.cChordMs her ist);
+/// - eine Taste ohne Umschalttaste nur als zweiter Schritt; sonst vergisst die
+///   Tabelle den vorigen Tastendruck.
+/// Die Tabelle wird nach cMaxAgeMs oder nach Invalidate beim nächsten Gebrauch
+/// neu gebaut. Beim Aufruf gelernte Kürzel (Learn) überleben den Neubau.
+/// Zeiten in Millisekunden eines fortlaufenden Zählers; der Aufrufer nennt die
+/// aktuelle Zeit (ANow).
+/// </remarks>
+unit Atlas.Plugin.Commands.ShortcutTable;
 
 interface
 
@@ -38,13 +40,17 @@ type
     FExplicitId: string;
     FExplicitAt: UInt64;
     FOnBuild: TProc;
+    /// <summary>Befehl AId unter der Tastenfolge ASteps eintragen; leere Folge oder Kennung: nichts.</summary>
     procedure AddSteps(const ASteps: TArray<Word>; const AId: string);
+    /// <summary>Befehle unter der Tastenfolge ASteps; False ohne.</summary>
     function IdsOf(const ASteps: TArray<Word>; out AIds: TArray<string>): Boolean;
+    /// <summary>Tabelle neu bauen, wenn sie leer oder älter als cMaxAgeMs ist.</summary>
     procedure EnsureBuilt(ANow: UInt64);
     /// <summary>Befehle zur Taste; AChordOnly: nur als zweiter Schritt. Merkt die Taste für den nächsten Schritt.
     /// </summary>
     function StrokeIds(AShortCut: Word; AChordOnly: Boolean; ANow: UInt64): TArray<string>;
   public
+    /// <summary>Leere Tabelle.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Kürzel als Text (auch mit zwei Schritten) für den Befehl AId; leer oder unlesbar nichts.</summary>
