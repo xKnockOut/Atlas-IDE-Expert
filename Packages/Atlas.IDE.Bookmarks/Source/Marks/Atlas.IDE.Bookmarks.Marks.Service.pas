@@ -1,39 +1,41 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Service;
-
-// Benannte Lesezeichen (#622), Ablauf ohne VCL und Open Tools API: hält je Projekt die Liste
-// (TAtlasBookmarkList) im Speicher, liest und schreibt sie neben der .dproj
-// (TAtlasBookmarks: lokal .atlas-bookmarks.json, mit bookmarks.shared
-// atlas-bookmarks.json für das Team) und führt die Befehle aus:
-// - „Lesezeichen setzen…“ (Strg+Alt+K, Menü Atlas, Kontextmenü, Palette):
-//   kleiner Dialog mit Namensvorschlag (Methode und Zeilenbeginn) für die
-//   Zeile, die zuletzt per Rechtsklick in der Rinne gewählt wurde
-//   (TAtlasMarksBase.TakeLine), sonst für die Cursorzeile.
-// - „Gehe zu Lesezeichen…“: alle Lesezeichen des Projekts in einem Fenster
-//   wie die Befehlspalette mit unscharfer Suche über Name sowie Datei und
-//   Methode (IAtlasMarksIde.ShowPalette), in der Reihenfolge der Liste.
-// - „Lesezeichen-Fenster“: andockbares Seitenfenster (IAtlasMarksIde.ShowWindow)
-//   mit Filter, Sprung, Umbenennen (F2), Löschen (Entf) und Umsortieren.
-// Vor dem Zeigen und vor jedem Sprung werden die Lesezeichen gegen den
-// aktuellen Text wiedergefunden (offener Puffer, sonst Platte; fehlende
-// Datei = „nicht gefunden“); Track tut das für die Datei im oberen Editor
-// nach jeder Tipp-Pause, damit die Lesezeichen Änderungen folgen. Das Projekt
-// einer Datei ist das Projekt der Projektgruppe, das sie enthält, sonst das
-// aktive Projekt. Mit bookmarks.named aus ruht alles; die nummerierten
-// Lesezeichen der IDE bleiben unberührt. Meldungen nur als Zeile in der
-// Meldungsansicht.
-// Schnelle Lesezeichen (#1104, bookmarks.quick) liegen in derselben Liste
-// (Art quick bzw. mit Nummer, TAtlasQuickBookmarks): Strg+Umschalt+K
-// (QuickToggle), Strg+Umschalt+1…9 (QuickSetNumber), Strg+1…9 (QuickJump,
-// projektweit oder nur in der Datei; Hinweise im Statusfeld), nächstes und
-// voriges Lesezeichen (Step), die Befehle der Spalte links der Zeilennummern
-// (Column…) und die Übernahme der IDE-Lesezeichen 1–9 beim ersten Öffnen
-// einer Datei (ImportIde). Die Schicht der benannten Lesezeichen in der Rinne
-// zeigt nur benannte ohne Nummer, solange die Spalte sichtbar ist (NamedAt).
-// Fenster und Wiederfinden laufen, solange eine der beiden Arten an ist. Die
-// Befehle der schnellen Lesezeichen stehen in Atlas.IDE.Bookmarks.Marks.QuickService;
-// sie nutzen die öffentlichen Bausteine dieses Dienstes (Liste, Commit, Status).
-// Dienste von Base (TAtlasMarksBase) und der IDE (IAtlasMarksIde) setzt Start,
-// Release nimmt sie zurück. Nur im Hauptthread verwenden.
+﻿/// <summary>Benannte Lesezeichen, Ablauf ohne VCL und OTA: Listen je Projekt, Ablage neben der .dproj und die
+/// Befehle.</summary>
+/// <remarks>
+/// Benannte Lesezeichen (#622), Ablauf ohne VCL und Open Tools API: hält je Projekt die Liste
+/// (TAtlasBookmarkList) im Speicher, liest und schreibt sie neben der .dproj
+/// (TAtlasBookmarks: lokal .atlas-bookmarks.json, mit bookmarks.shared
+/// atlas-bookmarks.json für das Team) und führt die Befehle aus:
+/// - „Lesezeichen setzen…“ (Strg+Alt+K, Menü Atlas, Kontextmenü, Palette):
+///   kleiner Dialog mit Namensvorschlag (Methode und Zeilenbeginn) für die
+///   Zeile, die zuletzt per Rechtsklick in der Rinne gewählt wurde
+///   (TAtlasMarksBase.TakeLine), sonst für die Cursorzeile.
+/// - „Gehe zu Lesezeichen…“: alle Lesezeichen des Projekts in einem Fenster
+///   wie die Befehlspalette mit unscharfer Suche über Name sowie Datei und
+///   Methode (IAtlasMarksIde.ShowPalette), in der Reihenfolge der Liste.
+/// - „Lesezeichen-Fenster“: andockbares Seitenfenster (IAtlasMarksIde.ShowWindow)
+///   mit Filter, Sprung, Umbenennen (F2), Löschen (Entf) und Umsortieren.
+/// Vor dem Zeigen und vor jedem Sprung werden die Lesezeichen gegen den
+/// aktuellen Text wiedergefunden (offener Puffer, sonst Platte; fehlende
+/// Datei = „nicht gefunden“); Track tut das für die Datei im oberen Editor
+/// nach jeder Tipp-Pause, damit die Lesezeichen Änderungen folgen. Das Projekt
+/// einer Datei ist das Projekt der Projektgruppe, das sie enthält, sonst das
+/// aktive Projekt. Mit bookmarks.named aus ruht alles; die nummerierten
+/// Lesezeichen der IDE bleiben unberührt. Meldungen nur als Zeile in der
+/// Meldungsansicht.
+/// Schnelle Lesezeichen (#1104, bookmarks.quick) liegen in derselben Liste
+/// (Art quick bzw. mit Nummer, TAtlasQuickBookmarks): Strg+Umschalt+K
+/// (QuickToggle), Strg+Umschalt+1…9 (QuickSetNumber), Strg+1…9 (QuickJump,
+/// projektweit oder nur in der Datei; Hinweise im Statusfeld), nächstes und
+/// voriges Lesezeichen (Step), die Befehle der Spalte links der Zeilennummern
+/// (Column…) und die Übernahme der IDE-Lesezeichen 1–9 beim ersten Öffnen
+/// einer Datei (ImportIde). Die Schicht der benannten Lesezeichen in der Rinne
+/// zeigt nur benannte ohne Nummer, solange die Spalte sichtbar ist (NamedAt).
+/// Fenster und Wiederfinden laufen, solange eine der beiden Arten an ist. Die
+/// Befehle der schnellen Lesezeichen stehen in Atlas.IDE.Bookmarks.Marks.QuickService;
+/// sie nutzen die öffentlichen Bausteine dieses Dienstes (Liste, Commit, Status).
+/// Dienste von Base (TAtlasMarksBase) und der IDE (IAtlasMarksIde) setzt Start,
+/// Release nimmt sie zurück. Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Service;
 
 interface
 
@@ -69,11 +71,13 @@ type
   public
     /// <summary>ABase: Dienste von Base (Meldungen, Statusfeld …); AIde: Dialoge, Palette, Seitenfenster.</summary>
     class procedure Start(const ABase: TAtlasMarksBase; const AIde: IAtlasMarksIde); static;
+    /// <summary>Gibt Seitenfenster, Hinweis im Statusfeld, Listen und Dienste frei.</summary>
     class procedure Release; static;
     /// <summary>Gestartet (Start ohne Release)?</summary>
     class function Running: Boolean; static;
     /// <summary>Einstellungen geändert: Ablage gewechselt (neu lesen), ausgeschaltet (Fenster schließen).</summary>
     class procedure ApplySettings; static;
+    /// <summary>Wendet das IDE-Thema auf das Seitenfenster an.</summary>
     class procedure ThemeChanged; static;
     /// <summary>Oberer Editor zeigt AFileName mit AText: Projekt merken, dessen Lesezeichen der Datei
     /// wiederfinden (gespeichert, wenn sich etwas ändert). True, wenn sich Lesezeichen geändert haben.</summary>
@@ -94,8 +98,12 @@ type
     class procedure ShowWindow; static;
     /// <summary>Zum Lesezeichen AId von AProject springen (nicht gefunden: letzte bekannte Stelle).</summary>
     class procedure OpenBookmark(const AProject, AId: string); static;
+    /// <summary>Benennt das Lesezeichen AId in AProject in AName um, speichert und füllt das Fenster neu.</summary>
     class procedure RenameBookmark(const AProject, AId, AName: string); static;
+    /// <summary>Löscht das Lesezeichen AId in AProject, speichert und füllt das Fenster neu.</summary>
     class procedure DeleteBookmark(const AProject, AId: string); static;
+    /// <summary>Stellt das Lesezeichen AId vor ABeforeId ('' = ans Ende), speichert und füllt das Fenster
+    /// neu.</summary>
     class procedure MoveBookmark(const AProject, AId, ABeforeId: string); static;
     /// <summary>Nummer aus dem Fenster (Strg+Umschalt+Zahl in der Liste).</summary>
     class procedure AssignNumber(const AProject, AId: string; ANumber: Integer); static;
@@ -127,6 +135,7 @@ type
       out AList: TAtlasBookmarkList): Boolean; static;
     /// <summary>Geänderte Liste speichern, Rinne und Fenster nachziehen; sonst nur merken.</summary>
     class procedure Commit(const AList: TAtlasBookmarkList; AChanged: Boolean; const ASelectId: string); static;
+    /// <summary>Liste von AProject aus dem Speicher, sonst von der Platte geladen und gemerkt.</summary>
     class function List(const AProject: string): TAtlasBookmarkList; static;
     /// <summary>Liste im Speicher ersetzen, ohne zu speichern.</summary>
     class procedure Put(const AList: TAtlasBookmarkList); static;
@@ -134,9 +143,11 @@ type
     class function Store(const AList: TAtlasBookmarkList): Boolean; static;
     /// <summary>Lesezeichen einer Datei wiederfinden; True bei Änderung.</summary>
     class function RelocateFile(var AList: TAtlasBookmarkList; const AFileName: string): Boolean; static;
+    /// <summary>Füllt das Seitenfenster mit den Lesezeichen des aktuellen Projekts; ASelectId wählt eins aus.</summary>
     class procedure RefreshWindow(const ASelectId: string); static;
     /// <summary>Rinne neu zeichnen.</summary>
     class procedure Invalidate; static;
+    /// <summary>Projekt zur Datei AFileName (sonst das aktive Projekt) und merkt es sich für die Datei.</summary>
     class function ResolveProject(const AFileName: string): string; static;
     /// <summary>Projekt der Datei im oberen Editor, sonst das aktive Projekt.</summary>
     class function CurrentProject: string; static;

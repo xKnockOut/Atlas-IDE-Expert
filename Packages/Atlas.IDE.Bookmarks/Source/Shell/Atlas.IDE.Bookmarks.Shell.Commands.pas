@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.Commands;
-
-// Befehle (Palette), Einträge im Atlas-Menü (Untermenü „Notizen und
-// Lesezeichen“) und im Kontextmenü des Editors, Tasten der Lesezeichen
-// (Strg+Alt+K, Strg+Umschalt+1…9, Strg+1…9, Strg+Umschalt+K als Akkord,
-// nächstes/voriges), Einstellungen, Thema und Übersichtsleiste: die Tabellen
-// hinter der Modulklasse (Atlas.IDE.Bookmarks.Adapters.Module), aus den
-// Features zusammengesetzt. Die TODO-Liste (#68) und den Stand des Teils
-// Bookmarks reicht die Composition herein. Nur im Hauptthread.
+﻿/// <summary>Befehle, Menüeinträge, Tasten, Einstellungen, Thema und Übersichtsleiste des Moduls Lesezeichen.</summary>
+/// <remarks>
+/// Befehle (Palette), Einträge im Atlas-Menü (Untermenü „Notizen und
+/// Lesezeichen“) und im Kontextmenü des Editors, Tasten der Lesezeichen
+/// (Strg+Alt+K, Strg+Umschalt+1…9, Strg+1…9, Strg+Umschalt+K als Akkord,
+/// nächstes/voriges), Einstellungen, Thema und Übersichtsleiste: die Tabellen
+/// hinter der Modulklasse (Atlas.IDE.Bookmarks.Adapters.Module), aus den
+/// Features zusammengesetzt. Die TODO-Liste (#68) und den Stand des Teils
+/// Bookmarks reicht die Composition herein. Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Shell.Commands;
 
 interface
 

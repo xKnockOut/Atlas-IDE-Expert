@@ -1,15 +1,16 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.GutterLayers;
-
-// Schichten der gemeinsamen Rinne von Base (TAtlasIdeGutterMarks) für die
-// persönlichen Notizen (#545) und die benannten Lesezeichen (#622):
-// - Wiederfinden bzw. Verankern (neue Datei vorn, nach einer Tipp-Pause),
-//   Abfrage und Ankervergleich über die Wurzel (TAtlasIdeNotes,
-//   TAtlasIdeBookmarks),
-// - Symbol und Tooltip über die Maler im Hosting (TAtlasNotesGutterPainter,
-//   TAtlasBookmarksGutterPainter).
-// - Codevorschau im Tooltip (#2560), abschaltbar über bookmarks.hoverPreview.
-// Abschaltbar über notes.enabled bzw. bookmarks.named; Sicherung über
-// TAtlasFeature.Notes bzw. TAtlasFeature.Bookmarks (#493).
+﻿/// <summary>Schichten der gemeinsamen Rinne für persönliche Notizen und benannte Lesezeichen.</summary>
+/// <remarks>
+/// Schichten der gemeinsamen Rinne von Base (TAtlasIdeGutterMarks) für die
+/// persönlichen Notizen (#545) und die benannten Lesezeichen (#622):
+/// - Wiederfinden bzw. Verankern (neue Datei vorn, nach einer Tipp-Pause),
+///   Abfrage und Ankervergleich über die Wurzel (TAtlasIdeNotes,
+///   TAtlasIdeBookmarks),
+/// - Symbol und Tooltip über die Maler im Hosting (TAtlasNotesGutterPainter,
+///   TAtlasBookmarksGutterPainter).
+/// - Codevorschau im Tooltip (#2560), abschaltbar über bookmarks.hoverPreview.
+/// Abschaltbar über notes.enabled bzw. bookmarks.named; Sicherung über
+/// TAtlasFeature.Notes bzw. TAtlasFeature.Bookmarks (#493).</remarks>
+unit Atlas.IDE.Bookmarks.Shell.GutterLayers;
 
 interface
 

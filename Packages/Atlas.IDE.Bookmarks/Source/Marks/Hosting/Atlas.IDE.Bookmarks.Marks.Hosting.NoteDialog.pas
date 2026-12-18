@@ -1,11 +1,13 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog;
-
-// Eingabe einer persönlichen Notiz (#545): Hinweis, mehrzeiliges Textfeld und
-// die Knöpfe „Speichern“, „Abbrechen“ und (nur bei einer vorhandenen Notiz)
-// „Löschen“. Enter beginnt eine neue Zeile, Strg+Enter speichert, Esc bricht
-// ab. Wer den ganzen Text löscht und speichert, löscht die Notiz (bzw. legt
-// keine an). Darunter optional die Erinnerung (#2553): Art (keine, Tag, Issue geschlossen, Branch gemergt), Wert
-// und der Stand („Fällig: …“, „Wartet: … Tracker läuft nicht“). Reine VCL; gespeichert wird vom Aufrufer.
+﻿/// <summary>Eingabe einer persönlichen Notiz, reine VCL: Text, Speichern, Abbrechen, Löschen und optional die
+/// Erinnerung.</summary>
+/// <remarks>
+/// Eingabe einer persönlichen Notiz (#545): Hinweis, mehrzeiliges Textfeld und
+/// die Knöpfe „Speichern“, „Abbrechen“ und (nur bei einer vorhandenen Notiz)
+/// „Löschen“. Enter beginnt eine neue Zeile, Strg+Enter speichert, Esc bricht
+/// ab. Wer den ganzen Text löscht und speichert, löscht die Notiz (bzw. legt
+/// keine an). Darunter optional die Erinnerung (#2553): Art (keine, Tag, Issue geschlossen, Branch gemergt), Wert
+/// und der Stand („Fällig: …“, „Wartet: … Tracker läuft nicht“). Reine VCL; gespeichert wird vom Aufrufer.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.NoteDialog;
 
 interface
 
@@ -34,10 +36,15 @@ type
     FRemindValue: TEdit;
     FRemindState: TLabel;
     FRemind: TAtlasNoteRemind;
+    /// <summary>„Speichern“: wie Accept (mit Text Save, ohne Text Delete bzw. Cancel).</summary>
     procedure SaveClick(Sender: TObject);
+    /// <summary>„Abbrechen“: schließt mit mrCancel ohne Änderung.</summary>
     procedure CancelClick(Sender: TObject);
+    /// <summary>„Löschen“: schließt mit der Wahl Delete.</summary>
     procedure DeleteClick(Sender: TObject);
+    /// <summary>Art der Erinnerung gewechselt: das Wertfeld nur mit einer Art.</summary>
     procedure RemindKindChange(Sender: TObject);
+    /// <summary>Baut die Zeile der Erinnerung (Art, Wert) und die Angabe zum Stand darunter.</summary>
     procedure BuildRemind;
   public
     /// <summary>ACanDelete: Es gibt die Notiz schon („Löschen“ sichtbar).</summary>
@@ -54,15 +61,25 @@ type
     class function Execute(const ATitle: string; var AAsk: TAtlasNoteAsk): TAtlasNoteChoice; static;
     /// <summary>Text ohne Leerraum am Rand, CRLF und CR zu #10.</summary>
     class function CleanText(const AText: string): string; static;
+    /// <summary>Mehrzeiliges Textfeld der Notiz.</summary>
     property Memo: TMemo read FMemo;
+    /// <summary>Hinweis über dem Textfeld.</summary>
     property HintLabel: TLabel read FHint;
+    /// <summary>Knopf „Speichern“.</summary>
     property SaveButton: TButton read FSave;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
+    /// <summary>Knopf „Löschen“ (nur bei einer vorhandenen Notiz sichtbar).</summary>
     property DeleteButton: TButton read FDelete;
+    /// <summary>Zeile der Erinnerung.</summary>
     property RemindRow: TPanel read FRemindRow;
+    /// <summary>Auswahl der Art der Erinnerung.</summary>
     property RemindKind: TComboBox read FRemindKind;
+    /// <summary>Wert der Erinnerung (Tag, Issue oder Branch).</summary>
     property RemindValue: TEdit read FRemindValue;
+    /// <summary>Stand der Erinnerung („Fällig: …“, „Wartet: …“).</summary>
     property RemindState: TLabel read FRemindState;
+    /// <summary>Wahl, mit der der Dialog geschlossen wurde.</summary>
     property Choice: TAtlasNoteChoice read FChoice;
   end;
 

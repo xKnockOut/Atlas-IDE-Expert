@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.TourBarView;
-
-// Leiste eines Code-Rundgangs (#2551) im Editorfenster: links „Rundgang „Name“ · Schritt n von m“ und der
-// Erklärtext (nicht gefunden in Warnfarbe), rechts Zurück, Weiter, Früher, Text…, Entfernen und ✕. Gezeichnet wie
-// die übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
-// Atlas.IDE.Bookmarks.Marks.Hosting.TourBar.
+﻿/// <summary>Leiste eines Code-Rundgangs im Editorfenster: Name, Schritt, Erklärtext und Knöpfe.</summary>
+/// <remarks>
+/// Leiste eines Code-Rundgangs (#2551) im Editorfenster: links „Rundgang „Name“ · Schritt n von m“ und der
+/// Erklärtext (nicht gefunden in Warnfarbe), rechts Zurück, Weiter, Früher, Text…, Entfernen und ✕. Gezeichnet wie
+/// die übrigen Editorleisten (TAtlasEditorBar: Höhe nach DPI, Klick beim Loslassen, Tooltips). Stand und Klicks setzt
+/// Atlas.IDE.Bookmarks.Marks.Hosting.TourBar.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.TourBarView;
 
 interface
 
@@ -20,7 +21,10 @@ type
     FView: TAtlasTourBarView;
     FButtons: array[TAtlasTourButton] of TRect;
     FOnButton: TProc<TAtlasTourButton>;
+    /// <summary>Ordnet die Knöpfe von rechts nach der Breite ihrer Texte an; ohne Fenster erst beim nächsten
+    /// Zeichnen.</summary>
     procedure Layout;
+    /// <summary>Zeichnet Titel und Erklärtext links bis ARight; nicht gefundene in Warnfarbe.</summary>
     procedure PaintText(ARight: Integer);
   protected
     function PartAt(AX, AY: Integer): Integer; override;
@@ -30,6 +34,7 @@ type
     procedure Paint; override;
     procedure Resize; override;
   public
+    /// <summary>Setzt den Stand AView, auch als Hinweis, und zeichnet neu.</summary>
     procedure SetView(const AView: TAtlasTourBarView);
     /// <summary>Beschriftung eines Knopfs.</summary>
     class function Caption(AButton: TAtlasTourButton): string; static;
@@ -40,7 +45,9 @@ type
     function ButtonRect(AButton: TAtlasTourButton): TRect;
     /// <summary>Wie ein Klick am Punkt (Client): meldet OnButton, wenn dort ein freigegebener Knopf ist.</summary>
     procedure ClickAt(AX, AY: Integer);
+    /// <summary>Gezeigter Stand.</summary>
     property View: TAtlasTourBarView read FView;
+    /// <summary>Klick auf einen Knopf.</summary>
     property OnButton: TProc<TAtlasTourButton> read FOnButton write FOnButton;
   end;
 

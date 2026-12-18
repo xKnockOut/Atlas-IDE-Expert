@@ -1,14 +1,15 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Ids;
-
-// Kennungen und Dateivergleich für Lesezeichen und Notizen, ohne VCL und Open
-// Tools API. Beide Ablagen dieses Moduls hatten dieselben zwei Funktionen.
-// - SameFile: gleicher Pfad nach TAtlasProjectSummaries.NormalizedPath
-//   (Groß-/Kleinschreibung, „/“ und „\“ sowie Leerraum am Rand egal).
-// - NewId: GUID in Kleinbuchstaben ohne Klammern. Liefert das System keine
-//   GUID, Zeitpunkt in Millisekunden (12 Hex-Ziffern) und eine laufende
-//   Nummer (8 Hex-Ziffern): eindeutig im Prozess, auch bei mehreren Aufrufen
-//   in derselben Millisekunde und aus mehreren Threads. Kein Randomize, das
-//   den globalen Zufallsgenerator anderer Units neu setzen würde.
+﻿/// <summary>Kennungen und Dateivergleich für Lesezeichen und Notizen, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Kennungen und Dateivergleich für Lesezeichen und Notizen, ohne VCL und Open
+/// Tools API. Beide Ablagen dieses Moduls hatten dieselben zwei Funktionen.
+/// - SameFile: gleicher Pfad nach TAtlasProjectSummaries.NormalizedPath
+///   (Groß-/Kleinschreibung, „/“ und „\“ sowie Leerraum am Rand egal).
+/// - NewId: GUID in Kleinbuchstaben ohne Klammern. Liefert das System keine
+///   GUID, Zeitpunkt in Millisekunden (12 Hex-Ziffern) und eine laufende
+///   Nummer (8 Hex-Ziffern): eindeutig im Prozess, auch bei mehreren Aufrufen
+///   in derselben Millisekunde und aus mehreren Threads. Kein Randomize, das
+///   den globalen Zufallsgenerator anderer Units neu setzen würde.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Ids;
 
 interface
 

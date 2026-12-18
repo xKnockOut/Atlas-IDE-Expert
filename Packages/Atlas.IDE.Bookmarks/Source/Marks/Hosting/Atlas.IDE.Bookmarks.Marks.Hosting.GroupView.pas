@@ -1,9 +1,10 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.GroupView;
-
-// Gruppen im Fenster „Lesezeichen“ (#2557), reine VCL: Gruppen der Listenansicht (TListView.Groups) aus den
-// Ansichten der gezeigten Lesezeichen, Kopf „Name · 3 von 12 erledigt“, die Lesezeichen ohne Gruppe unter
-// „Lesezeichen“ ganz oben; ohne Gruppe ist die Gruppenansicht aus. Dazu der Haken in der Spalte „Nr.“ und der Treffer
-// eines Mausklicks auf eine Spalte.
+﻿/// <summary>Gruppen im Fenster „Lesezeichen“, reine VCL: Gruppen der Listenansicht mit Fortschritt und Haken.</summary>
+/// <remarks>
+/// Gruppen im Fenster „Lesezeichen“ (#2557), reine VCL: Gruppen der Listenansicht (TListView.Groups) aus den
+/// Ansichten der gezeigten Lesezeichen, Kopf „Name · 3 von 12 erledigt“, die Lesezeichen ohne Gruppe unter
+/// „Lesezeichen“ ganz oben; ohne Gruppe ist die Gruppenansicht aus. Dazu der Haken in der Spalte „Nr.“ und der Treffer
+/// eines Mausklicks auf eine Spalte.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.GroupView;
 
 interface
 

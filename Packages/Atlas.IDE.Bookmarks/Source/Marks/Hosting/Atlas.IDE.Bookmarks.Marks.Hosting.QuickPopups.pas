@@ -1,16 +1,17 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups;
-
-// Tooltip und Kontextmenü der Spalte der schnellen Lesezeichen (#1104), aus
-// Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn gelöst; die Spalte entscheidet, wann sie
-// erscheinen.
-// - Tooltip: Nummer, Name bzw. Methode und Sprungtaste aller Marker der
-//   Zeile; auf freiem Platz der Hinweis auf den Klick (nur mit
-//   bookmarks.quick.gutterClick). Mit Codeausschnitt (#2560, bookmarks.hoverPreview)
-//   steht der Code der Zeile darunter, der Titel nennt die umgebende Methode.
-// - Menü: „Nummer vergeben ›“ (belegte Nummern mit Ziel), „Namen geben …“,
-//   „Lesezeichen entfernen“, „Alle Lesezeichen der Datei entfernen“,
-//   „Gehe zu Zeile …“ (Eingabe der Zeilennummer), „Fenster ‚Lesezeichen‘ öffnen“.
-// Nur im Hauptthread.
+﻿/// <summary>Tooltip und Kontextmenü der Spalte der schnellen Lesezeichen.</summary>
+/// <remarks>
+/// Tooltip und Kontextmenü der Spalte der schnellen Lesezeichen (#1104), aus
+/// Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn gelöst; die Spalte entscheidet, wann sie
+/// erscheinen.
+/// - Tooltip: Nummer, Name bzw. Methode und Sprungtaste aller Marker der
+///   Zeile; auf freiem Platz der Hinweis auf den Klick (nur mit
+///   bookmarks.quick.gutterClick). Mit Codeausschnitt (#2560, bookmarks.hoverPreview)
+///   steht der Code der Zeile darunter, der Titel nennt die umgebende Methode.
+/// - Menü: „Nummer vergeben ›“ (belegte Nummern mit Ziel), „Namen geben …“,
+///   „Lesezeichen entfernen“, „Alle Lesezeichen der Datei entfernen“,
+///   „Gehe zu Zeile …“ (Eingabe der Zeilennummer), „Fenster ‚Lesezeichen‘ öffnen“.
+/// Nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups;
 
 interface
 
@@ -27,11 +28,14 @@ type
   private
     FTip: TAtlasTitledTip;
   public
+    /// <summary>Legt den Tooltip an, abgesichert für die schnellen Lesezeichen.</summary>
     constructor Create;
     destructor Destroy; override;
+    /// <summary>True, solange der Tooltip zu sehen ist.</summary>
     function IsShown: Boolean;
     /// <summary>Liegt APoint (Bildschirm) im gezeigten Tooltip?</summary>
     function Contains(const APoint: TPoint): Boolean;
+    /// <summary>Versteckt den Tooltip, falls er zu sehen ist.</summary>
     procedure Hide;
     /// <summary>Tooltip zu den Markern AMarks bei AAt (Bildschirm); ohne Marker der Hinweis auf den Klick, ohne
     /// bookmarks.quick.gutterClick dann nichts. ACode (darf leer sein) steht mit Markern unter dem Text.</summary>
@@ -55,7 +59,10 @@ type
     FMenu: TPopupMenu;
     FFileName: string;
     FLine: Integer;
+    /// <summary>Hängt einen Eintrag ACaption mit Befehl ATag unter AParent an.</summary>
     function AddItem(AParent: TMenuItem; const ACaption: string; ATag: Integer): TMenuItem;
+    /// <summary>Führt den Befehl des gewählten Menüeintrags abgesichert aus (Nummer, Name, entfernen, Zeile,
+    /// Fenster).</summary>
     procedure MenuClick(Sender: TObject);
   public
     /// <summary>ABase: Sprung für „Gehe zu Zeile …“; AAccess: Logik der Lesezeichen.</summary>

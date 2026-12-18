@@ -1,13 +1,14 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.BaseServices;
-
-// Dienste von Base für die Notizen und Lesezeichen (#545, #622, #1104):
-// Meldungsansicht, Statusfeld der schnellen Lesezeichen, aktueller Text einer
-// Datei, angeklickte Zeile der Rinne, Neuzeichnen der Rinne, Sprung mit
-// Navigationsverlauf, Popup-Bereich, ausgeblendete Elemente der Spalte und das
-// Projekt einer Datei (Code-Rundgänge, #2551). Die
-// Shell holt sie hier aus Base und reicht sie als TAtlasMarksBase an die
-// Features; die Liste im Ergebnisfenster kommt als IAtlasResultsItems aus der
-// Registry.
+﻿/// <summary>Dienste von Base für die Notizen und Lesezeichen, zusammengestellt als TAtlasMarksBase.</summary>
+/// <remarks>
+/// Dienste von Base für die Notizen und Lesezeichen (#545, #622, #1104):
+/// Meldungsansicht, Statusfeld der schnellen Lesezeichen, aktueller Text einer
+/// Datei, angeklickte Zeile der Rinne, Neuzeichnen der Rinne, Sprung mit
+/// Navigationsverlauf, Popup-Bereich, ausgeblendete Elemente der Spalte und das
+/// Projekt einer Datei (Code-Rundgänge, #2551). Die
+/// Shell holt sie hier aus Base und reicht sie als TAtlasMarksBase an die
+/// Features; die Liste im Ergebnisfenster kommt als IAtlasResultsItems aus der
+/// Registry.</remarks>
+unit Atlas.IDE.Bookmarks.Shell.BaseServices;
 
 interface
 

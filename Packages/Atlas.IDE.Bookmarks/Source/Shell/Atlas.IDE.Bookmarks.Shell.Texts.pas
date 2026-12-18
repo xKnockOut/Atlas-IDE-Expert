@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.Texts;
-
-// Texte der Shell des Moduls Lesezeichen (Befehle, Menü, Tasten, Optionsseite, TODO-Liste des Projekts) auf
-// Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
-// keine eigene Meldung.
+﻿/// <summary>Texte der Shell des Moduls Lesezeichen (Befehle, Menü, Tasten, Optionsseite, TODO-Liste) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Texte der Shell des Moduls Lesezeichen (Befehle, Menü, Tasten, Optionsseite, TODO-Liste des Projekts) auf
+/// Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung.</remarks>
+unit Atlas.IDE.Bookmarks.Shell.Texts;
 
 interface
 
@@ -21,6 +23,7 @@ type
 
   TAtlasBookmarksShellTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasBookmarksShellTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasBookmarksShellTextId; const AArgs: array of const): string; static;

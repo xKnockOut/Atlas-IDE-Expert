@@ -1,26 +1,27 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Quick;
-
-// Schnelle Lesezeichen (#1104), ohne VCL und Open Tools API: die Befehle auf
-// der gemeinsamen Liste der Lesezeichen (TAtlasBookmarkList, #622).
-// - Spalte links der Zeilennummern: Dort stehen die schnellen Lesezeichen
-//   (Art Quick) und jedes nummerierte (InColumn). Mehrere an einer Zeile:
-//   die kleinste Nummer vorn, unnummerierte dahinter (ColumnMarks).
-// - Klick in die Spalte (Click): freier Platz setzt ein unnummeriertes
-//   Lesezeichen, ein Marker entfernt die Marker der Zeile (schnelle ganz,
-//   benannte verlieren nur ihre Nummer).
-// - Strg+Umschalt+N (SetNumber): Nummer N in der Zeile; steht N schon dort,
-//   wird es entfernt, steht N woanders (auch in einer anderen Datei), zieht
-//   es hierher um. Jede Nummer gibt es je Liste höchstens einmal.
-// - Strg+Umschalt+K (Toggle): unnummeriertes Lesezeichen setzen bzw.
-//   entfernen, beliebig viele je Datei.
-// - Strg+N (Jump): Ziel projektweit oder nur in der aktuellen Datei.
-// - Nächstes/voriges Lesezeichen (Step): reihum in der Datei über alle
-//   gefundenen Lesezeichen.
-// - Übernahme der IDE-Lesezeichen 1–9 beim ersten Öffnen (Import): Ist die
-//   Nummer bei Atlas schon vergeben, kommt das IDE-Lesezeichen unnummeriert
-//   dazu, damit nichts verloren geht.
-// Tasten, Akkorde, Breite der Spalte und Zeileneingabe stehen bei der
-// Oberfläche (Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput).
+﻿/// <summary>Schnelle Lesezeichen ohne VCL und OTA: Befehle auf der gemeinsamen Liste der Lesezeichen.</summary>
+/// <remarks>
+/// Schnelle Lesezeichen (#1104), ohne VCL und Open Tools API: die Befehle auf
+/// der gemeinsamen Liste der Lesezeichen (TAtlasBookmarkList, #622).
+/// - Spalte links der Zeilennummern: Dort stehen die schnellen Lesezeichen
+///   (Art Quick) und jedes nummerierte (InColumn). Mehrere an einer Zeile:
+///   die kleinste Nummer vorn, unnummerierte dahinter (ColumnMarks).
+/// - Klick in die Spalte (Click): freier Platz setzt ein unnummeriertes
+///   Lesezeichen, ein Marker entfernt die Marker der Zeile (schnelle ganz,
+///   benannte verlieren nur ihre Nummer).
+/// - Strg+Umschalt+N (SetNumber): Nummer N in der Zeile; steht N schon dort,
+///   wird es entfernt, steht N woanders (auch in einer anderen Datei), zieht
+///   es hierher um. Jede Nummer gibt es je Liste höchstens einmal.
+/// - Strg+Umschalt+K (Toggle): unnummeriertes Lesezeichen setzen bzw.
+///   entfernen, beliebig viele je Datei.
+/// - Strg+N (Jump): Ziel projektweit oder nur in der aktuellen Datei.
+/// - Nächstes/voriges Lesezeichen (Step): reihum in der Datei über alle
+///   gefundenen Lesezeichen.
+/// - Übernahme der IDE-Lesezeichen 1–9 beim ersten Öffnen (Import): Ist die
+///   Nummer bei Atlas schon vergeben, kommt das IDE-Lesezeichen unnummeriert
+///   dazu, damit nichts verloren geht.
+/// Tasten, Akkorde, Breite der Spalte und Zeileneingabe stehen bei der
+/// Oberfläche (Atlas.IDE.Bookmarks.Marks.Hosting.QuickInput).</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Quick;
 
 interface
 

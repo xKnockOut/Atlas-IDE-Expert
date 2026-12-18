@@ -1,48 +1,50 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn;
-
-// Spalte der schnellen Lesezeichen (#1104) direkt links der Zeilennummern:
-// eine eigene Spalte der Rinne über INTACodeEditorServices280.RequestGutterColumn
-// (gclBeforeLineNumbers, wie die Atlas-Spalte #768 rechts der Zahlen).
-// Haltepunkte, Faltung und Änderungsbalken bleiben in den Spalten der IDE.
-// - Marker: Band in der Warnfarbe wie bei #622, bei nummerierten mit der
-//   Ziffer; mehrere an einer Zeile: kleinste Nummer vorn (ColumnMarks), eine
-//   Ecke zeigt, dass es mehr sind. Die Zeilennummer einer Zeile mit Marker
-//   wird hell nachgezeichnet: in der Stufe, deren Rechteck rechts an die
-//   Spalte grenzt (die Zeilennummern; welche Stufe das ist, beim ersten Bau
-//   prüfen).
-// - Linksklick (bookmarks.quick.gutterClick): Die Nachricht wird vor dem
-//   Editor abgefangen (TApplicationEvents.OnMessage), die IDE bekommt den
-//   Klick also nicht und setzt keinen Haltepunkt; freier Platz setzt ein
-//   unnummeriertes Lesezeichen, ein Marker entfernt die Marker der Zeile.
-//   Getroffen wird über den Bildschirmpunkt der Nachricht im Fenster der
-//   Spalte, nicht über hwnd und lParam (#1281: die Nachricht kann an ein
-//   anderes Fenster gehen als das, in dem die IDE die Rinne zeichnet).
-//   Zeile, Datei und Marker unter dem Punkt kommen aus dem Zustand des
-//   Editors beim Klick (EditorState, GetGutterColumnRect, LineState), nicht
-//   aus dem, was zuletzt gezeichnet wurde: Zeichnet die IDE nach dem Scrollen
-//   oder in einem zweiten Editorfenster nur einen Teil der Zeilen neu, waren
-//   die gemerkten Zeilen veraltet, und Klicks auf freie Zeilen gingen ins
-//   Leere. Vom Zeichnen bleibt nur, wo die Spalte liegt (je Editorfenster).
-//   Erreicht die Nachricht Atlas nicht (ein anderer Experte setzt
-//   Application.OnMessage selbst), nimmt das Mausereignis des Editors den
-//   Klick (wie die Atlas-Spalte #768); das Protokoll meldet das einmal.
-// - Überfahren: gestrichelter Umriss auf freiem Platz, nach HoverMs ein
-//   Tooltip mit Nummer, Name bzw. Methode und Sprungtaste aller Marker.
-// - Rechtsklick: Menü „Nummer vergeben ›“ (belegte Nummern mit Ziel),
-//   „Namen geben …“, „Lesezeichen entfernen“, „Alle Lesezeichen der Datei
-//   entfernen“, „Fenster ‚Lesezeichen‘ öffnen“.
-// - Der Zeitgeber führt außerdem die Liste der Datei im oberen Editor nach
-//   (Wiederfinden nach einer Tipp-Pause, auch ohne benannte Lesezeichen),
-//   übernimmt beim ersten Öffnen die IDE-Lesezeichen 1–9 (ImportIde) und
-//   nimmt Hinweise im Statusfeld wieder weg.
-// - Die Spalte meldet dem Dienst, ob die IDE sie wirklich zeichnet (#1281):
-//   Erst dann übernimmt Atlas die IDE-Lesezeichen und überlässt ihr die
-//   nummerierten benannten. Anfordern, Fehlen der Schnittstelle und eine
-//   Spalte, die nach PaintWaitMs noch nie gezeichnet wurde, stehen im
-//   Protokoll.
-// Abschaltbar über bookmarks.quick und bookmarks.quick.gutter, ausblendbar am
-// Element (#628). Sicherung über TAtlasFeature.QuickBookmarks (#493). Nur im
-// Hauptthread. Tooltip und Menü stehen in Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups.
+﻿/// <summary>Spalte der schnellen Lesezeichen links der Zeilennummern: Marker zeichnen, Klicks, Tooltip und
+/// Menü.</summary>
+/// <remarks>
+/// Spalte der schnellen Lesezeichen (#1104) direkt links der Zeilennummern:
+/// eine eigene Spalte der Rinne über INTACodeEditorServices280.RequestGutterColumn
+/// (gclBeforeLineNumbers, wie die Atlas-Spalte #768 rechts der Zahlen).
+/// Haltepunkte, Faltung und Änderungsbalken bleiben in den Spalten der IDE.
+/// - Marker: Band in der Warnfarbe wie bei #622, bei nummerierten mit der
+///   Ziffer; mehrere an einer Zeile: kleinste Nummer vorn (ColumnMarks), eine
+///   Ecke zeigt, dass es mehr sind. Die Zeilennummer einer Zeile mit Marker
+///   wird hell nachgezeichnet: in der Stufe, deren Rechteck rechts an die
+///   Spalte grenzt (die Zeilennummern; welche Stufe das ist, beim ersten Bau
+///   prüfen).
+/// - Linksklick (bookmarks.quick.gutterClick): Die Nachricht wird vor dem
+///   Editor abgefangen (TApplicationEvents.OnMessage), die IDE bekommt den
+///   Klick also nicht und setzt keinen Haltepunkt; freier Platz setzt ein
+///   unnummeriertes Lesezeichen, ein Marker entfernt die Marker der Zeile.
+///   Getroffen wird über den Bildschirmpunkt der Nachricht im Fenster der
+///   Spalte, nicht über hwnd und lParam (#1281: die Nachricht kann an ein
+///   anderes Fenster gehen als das, in dem die IDE die Rinne zeichnet).
+///   Zeile, Datei und Marker unter dem Punkt kommen aus dem Zustand des
+///   Editors beim Klick (EditorState, GetGutterColumnRect, LineState), nicht
+///   aus dem, was zuletzt gezeichnet wurde: Zeichnet die IDE nach dem Scrollen
+///   oder in einem zweiten Editorfenster nur einen Teil der Zeilen neu, waren
+///   die gemerkten Zeilen veraltet, und Klicks auf freie Zeilen gingen ins
+///   Leere. Vom Zeichnen bleibt nur, wo die Spalte liegt (je Editorfenster).
+///   Erreicht die Nachricht Atlas nicht (ein anderer Experte setzt
+///   Application.OnMessage selbst), nimmt das Mausereignis des Editors den
+///   Klick (wie die Atlas-Spalte #768); das Protokoll meldet das einmal.
+/// - Überfahren: gestrichelter Umriss auf freiem Platz, nach HoverMs ein
+///   Tooltip mit Nummer, Name bzw. Methode und Sprungtaste aller Marker.
+/// - Rechtsklick: Menü „Nummer vergeben ›“ (belegte Nummern mit Ziel),
+///   „Namen geben …“, „Lesezeichen entfernen“, „Alle Lesezeichen der Datei
+///   entfernen“, „Fenster ‚Lesezeichen‘ öffnen“.
+/// - Der Zeitgeber führt außerdem die Liste der Datei im oberen Editor nach
+///   (Wiederfinden nach einer Tipp-Pause, auch ohne benannte Lesezeichen),
+///   übernimmt beim ersten Öffnen die IDE-Lesezeichen 1–9 (ImportIde) und
+///   nimmt Hinweise im Statusfeld wieder weg.
+/// - Die Spalte meldet dem Dienst, ob die IDE sie wirklich zeichnet (#1281):
+///   Erst dann übernimmt Atlas die IDE-Lesezeichen und überlässt ihr die
+///   nummerierten benannten. Anfordern, Fehlen der Schnittstelle und eine
+///   Spalte, die nach PaintWaitMs noch nie gezeichnet wurde, stehen im
+///   Protokoll.
+/// Abschaltbar über bookmarks.quick und bookmarks.quick.gutter, ausblendbar am
+/// Element (#628). Sicherung über TAtlasFeature.QuickBookmarks (#493). Nur im
+/// Hauptthread. Tooltip und Menü stehen in Atlas.IDE.Bookmarks.Marks.Hosting.QuickPopups.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.QuickColumn;
 
 interface
 
@@ -156,12 +158,25 @@ type
     FHover: THover;
     FPress: TPress;
     FLog: TLog;
+    /// <summary>True, wenn die schnellen Lesezeichen eingeschaltet sind, nicht abgeschaltet wurden und die Spalte
+    /// angemeldet ist.</summary>
     function Active: Boolean;
+    /// <summary>True, wenn die Spalte zu sehen sein soll: aktiv, in den Einstellungen an und bei der IDE
+    /// angefordert.</summary>
     function Shown: Boolean;
+    /// <summary>Fordert die Spalte bei der IDE an bzw. neu an, wenn sich ihre Breite ändert; ohne Dienste der IDE
+    /// nichts.</summary>
     procedure EnsureColumn;
+    /// <summary>Gibt die Spalte bei der IDE zurück und meldet, dass sie nicht mehr zeichnet.</summary>
     procedure DropColumn;
+    /// <summary>Takt: Hinweis ablaufen lassen, Datei verfolgen, Spalte anfordern oder abgeben und den Tooltip
+    /// prüfen.</summary>
     procedure Tick(Sender: TObject);
+    /// <summary>Verfolgt Datei und Text der obersten Editoransicht und lässt die Lesezeichen bei Bedarf
+    /// wiederfinden.</summary>
     procedure Track;
+    /// <summary>Meldet, ob die Spalte zeichnet; dann übernimmt der Dienst die IDE-Lesezeichen, sonst einmal ein
+    /// Protokolleintrag.</summary>
     procedure CheckPainted;
     /// <summary>Zeile der Spalte unter X, Y im Editorfenster AWnd, aus dem aktuellen Zustand des Editors.
     /// </summary>
@@ -169,21 +184,33 @@ type
     /// <summary>Zeile unter dem Bildschirmpunkt APoint einer Nachricht an AWnd: in einem Editorfenster mit
     /// gezeichneter Spalte, wenn AWnd dieses Fenster, ein Kind oder ein Vorfahr davon ist.</summary>
     function RowAt(AWnd: HWND; const APoint: TPoint; out ARow: TRow): Boolean; overload;
+    /// <summary>Klick auf die Zeile ARow: versteckt den Tooltip und reicht den Klick eingereiht an die Logik.</summary>
     procedure ClickRow(const ARow: TRow);
     /// <summary>Protokoll (einmal je Sitzung): Klick auf Höhe der Spalte, aber keine Zeile gefunden.</summary>
     procedure LogMiss(AWnd: HWND; const APoint: TPoint);
+    /// <summary>Linksklick im Editor auf die Spalte, falls er nicht schon über Application.OnMessage kam.</summary>
     procedure EditorMouseDown(const Editor: TWinControl; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Nach dem Zeichnen der IDE: zeichnet die Zeile der Spalte (PaintRow), solange sie zu sehen ist; Fehler
+    /// stören die IDE nicht.</summary>
     procedure PaintGutter(const Rect: TRect; const Stage: TPaintGutterStage; const BeforeEvent: Boolean;
       var AllowDefaultPainting: Boolean; const Context: INTACodeEditorPaintContext);
     /// <summary>Eine Zeile der Spalte zeichnen und ihre Lage merken.</summary>
     procedure PaintRow(const ARect: TRect; AStage: TPaintGutterStage; const AContext: INTACodeEditorPaintContext);
+    /// <summary>Maus über dem Editor: merkt die Zeile der Spalte unter dem Mauszeiger bzw. hebt das auf.</summary>
     procedure EditorMouseMove(const Editor: TWinControl; Shift: TShiftState; X, Y: Integer);
+    /// <summary>Nachrichten der Anwendung: nimmt Drücken auf die Spalte vor der IDE und schluckt das zugehörige
+    /// Loslassen.</summary>
     procedure AppMessage(var Msg: TMsg; var Handled: Boolean);
     /// <summary>Drücken auf die Spalte: rechts das eigene Menü, links (mit gutterClick) Lesezeichen setzen bzw.
     /// entfernen; beides an der IDE vorbei.</summary>
     procedure TakePress(var AMsg: TMsg; var AHandled: Boolean);
+    /// <summary>Versteckt den Tooltip, wenn die Maus die Spalte verlassen hat, sonst zeigt er ihn nach der
+    /// Wartezeit.</summary>
     procedure CheckHover;
+    /// <summary>Versteckt den Tooltip.</summary>
     procedure HideTip;
+    /// <summary>Setzt bzw. löscht die Zeile unter der Maus; bei einem Wechsel verschwindet der Tooltip und der Editor
+    /// zeichnet neu.</summary>
     procedure SetHover(const ARow: TRow; AOn: Boolean);
   public
     /// <summary>ABase: Dienste von Base (ausgeblendete Elemente); AAccess: Logik der Lesezeichen.</summary>

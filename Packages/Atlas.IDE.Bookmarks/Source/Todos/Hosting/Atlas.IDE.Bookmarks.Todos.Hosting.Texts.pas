@@ -1,8 +1,9 @@
-﻿unit Atlas.IDE.Bookmarks.Todos.Hosting.Texts;
-
-// Texte des Filterdialogs der TODO-Liste (#68) auf Deutsch und Englisch.
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
-// keine eigene Meldung.
+﻿/// <summary>Texte des Filterdialogs der TODO-Liste auf Deutsch und Englisch.</summary>
+/// <remarks>
+/// Texte des Filterdialogs der TODO-Liste (#68) auf Deutsch und Englisch.
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung.</remarks>
+unit Atlas.IDE.Bookmarks.Todos.Hosting.Texts;
 
 interface
 
@@ -13,6 +14,7 @@ type
 
   TAtlasTodosViewTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasTodosViewTextId): string; static;
   end;
 

@@ -1,12 +1,14 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces;
-
-// Gemerkte Stellen des Moduls für andere Module (#1456, Vertrag
-// IAtlasSavedPlacesSource): liest die Notizbücher im Ordner der Notizen
-// (#545) und die Lesezeichen neben den Projekten (#622, Ablage im Projekt
-// oder privat nach bookmarks.shared) und springt zu einem Lesezeichen, wenn
-// benannte Lesezeichen eingeschaltet sind. Der Reiter „Gemerkt“ der
-// Willkommensseite (#755) holt die Einträge hierüber, statt die Ablagen des
-// Moduls selbst zu lesen.
+﻿/// <summary>Gemerkte Stellen des Moduls (Notizen und Lesezeichen) für andere Module als
+/// IAtlasSavedPlacesSource.</summary>
+/// <remarks>
+/// Gemerkte Stellen des Moduls für andere Module (#1456, Vertrag
+/// IAtlasSavedPlacesSource): liest die Notizbücher im Ordner der Notizen
+/// (#545) und die Lesezeichen neben den Projekten (#622, Ablage im Projekt
+/// oder privat nach bookmarks.shared) und springt zu einem Lesezeichen, wenn
+/// benannte Lesezeichen eingeschaltet sind. Der Reiter „Gemerkt“ der
+/// Willkommensseite (#755) holt die Einträge hierüber, statt die Ablagen des
+/// Moduls selbst zu lesen.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Adapters.SavedPlaces;
 
 interface
 
@@ -16,7 +18,10 @@ uses
 type
   TAtlasIdeSavedPlaces = class(TInterfacedObject, IAtlasSavedPlacesSource)
   public
+    /// <summary>Notizen aus dem Ordner der Notizen und Lesezeichen der Projekte AProjects als gemerkte
+    /// Stellen.</summary>
     function Places(const AProjects: TArray<string>): TAtlasSavedPlaces;
+    /// <summary>Springt zum Lesezeichen AId in AProject; False, wenn benannte Lesezeichen aus sind.</summary>
     function OpenBookmark(const AProject, AId: string): Boolean;
   end;
 

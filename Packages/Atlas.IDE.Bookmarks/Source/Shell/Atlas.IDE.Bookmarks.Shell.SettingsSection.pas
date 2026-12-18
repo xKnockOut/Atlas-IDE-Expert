@@ -1,11 +1,12 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.SettingsSection;
-
-// Abschnitte des Moduls Lesezeichen im Optionsdialog (#1456) auf den
-// Seiten „Editor“ und „Befehle“.
-// - „Editor“: Modulschalter, Notizen an Codezeilen (#545), benannte Lesezeichen (#622) und schnelle Lesezeichen
-//   (#1104). Alle Elemente bindet die Seite; die Grenzen der Akkord-Wartezeit setzt TAtlasPluginSettings.Normalize.
-// - „Befehle“: Tasten „Lesezeichen setzen…“ (#622), nächstes/voriges Lesezeichen (#1104) und nächstes offenes der
-//   Gruppe (#2557).
+﻿/// <summary>Abschnitte des Moduls Lesezeichen im Optionsdialog auf den Seiten „Editor“ und „Befehle“.</summary>
+/// <remarks>
+/// Abschnitte des Moduls Lesezeichen im Optionsdialog (#1456) auf den
+/// Seiten „Editor“ und „Befehle“.
+/// - „Editor“: Modulschalter, Notizen an Codezeilen (#545), benannte Lesezeichen (#622) und schnelle Lesezeichen
+///   (#1104). Alle Elemente bindet die Seite; die Grenzen der Akkord-Wartezeit setzt TAtlasPluginSettings.Normalize.
+/// - „Befehle“: Tasten „Lesezeichen setzen…“ (#622), nächstes/voriges Lesezeichen (#1104) und nächstes offenes der
+///   Gruppe (#2557).</remarks>
+unit Atlas.IDE.Bookmarks.Shell.SettingsSection;
 
 interface
 

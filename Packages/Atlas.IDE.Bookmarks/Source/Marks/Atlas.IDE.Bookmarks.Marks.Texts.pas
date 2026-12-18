@@ -1,9 +1,11 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Texts;
-
-// Texte, die die Logik der Notizen und Lesezeichen selbst bildet (Meldungen, Rückfragen, Liste im
-// Ergebnisfenster), auf Deutsch und Englisch (#1455).
-// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
-// keine eigene Meldung.
+﻿/// <summary>Texte der Logik der Notizen und Lesezeichen (Meldungen, Rückfragen, Liste) auf Deutsch und
+/// Englisch.</summary>
+/// <remarks>
+/// Texte, die die Logik der Notizen und Lesezeichen selbst bildet (Meldungen, Rückfragen, Liste im
+/// Ergebnisfenster), auf Deutsch und Englisch (#1455).
+/// Die Sprache bestimmt Base (`TAtlasStrings.Language`); jeder Aufruf liest sie neu, ein Sprachwechsel braucht daher
+/// keine eigene Meldung.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Texts;
 
 interface
 
@@ -24,6 +26,7 @@ type
 
   TAtlasMarksTexts = class
   public
+    /// <summary>Text AId in der aktuellen Sprache der Oberfläche.</summary>
     class function Text(AId: TAtlasMarksTextId): string; static;
     /// <summary>Text mit Platzhaltern wie Format.</summary>
     class function Fmt(AId: TAtlasMarksTextId; const AArgs: array of const): string; static;

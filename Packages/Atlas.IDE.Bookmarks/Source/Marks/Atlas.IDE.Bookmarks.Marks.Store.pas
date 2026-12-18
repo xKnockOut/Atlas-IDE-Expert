@@ -1,72 +1,73 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Store;
-
-// Benannte Lesezeichen (#622), ohne VCL und Open Tools API: Liste je Projekt
-// (Anlegen, Umbenennen, Löschen, Umsortieren, Filtern, Wiederfinden) und die
-// Ablage. Dieselbe Liste hält die schnellen Lesezeichen (#1104, Art Quick,
-// nummeriert 1–9 oder unnummeriert, ohne Namen); ihre Befehle stehen in
-// Atlas.IDE.Bookmarks.Marks.Quick.
-//
-// Ein Lesezeichen merkt sich Datei, Methode (voller Name wie
-// TKunde.Laden, dazu die Parametertypen für Überladungen), den Abstand der
-// Zeile zum Methodenanfang (Kopfzeile) und den Zeilentext samt je zwei
-// Nachbarzeilen; Erfassen und Wiederfinden teilt es mit den Haltepunkten
-// (Atlas.Plugin.Editor.MethodAnchor). Find sucht es im aktuellen Text wieder:
-//   1. Mit Methode: zuerst die Methode (Rümpfe aus Atlas.Core.Editor.
-//      MethodToggle, gleicher Name; bei Überladungen zuerst gleiche
-//      Parametertypen), dann den Zeilentext in ihrem Rumpf, am nächsten zur
-//      Zeile Methodenanfang + Abstand. Fehlt die Methode oder der Text in
-//      ihr, ist das Lesezeichen „nicht gefunden“ (Lost) und behält seine
-//      letzte Zeile.
-//   2. Ohne Methode (etwa im interface-Teil): der Zeilentext in der ganzen
-//      Datei wie bei den Notizen (#545).
-// Ein nicht gefundenes Lesezeichen bleibt in der Liste und wird beim
-// nächsten Wiederfinden wieder gültig.
-//
-// Ablage je Projekt in einer Datei neben der .dproj (FileFor):
-//   - lokal (bookmarks.shared aus): .atlas-bookmarks.json; Save trägt sie in
-//     .git/info/exclude des Repositorys ein (nur lokal, nichts Eingechecktes
-//     ändert sich), damit sie nicht versehentlich eingecheckt wird;
-//   - für das Team (bookmarks.shared an): atlas-bookmarks.json zum
-//     Einchecken. Gibt es sie noch nicht, liest Load die lokale Datei, und
-//     das nächste Speichern legt die Datei des Teams damit an.
-// Projekte im selben Ordner teilen sich die Datei. Dateipfade stehen relativ
-// zum Ordner der Datei (mit "/"), damit sie in jedem Klon gelten.
-// Lesbar ohne Server und ohne geöffnetes Projekt (Load), etwa für
-// „Weiterarbeiten“ auf der Willkommensseite (#755).
-// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt
-// (kein Löschen und Umbenennen), eine unbrauchbare Datei liegt danach als
-// .defekt daneben; eine beim Lesen gesperrte merkt sich die Liste
-// (KeptFile), und Save überschreibt sie nicht.
-//
-// Format 2 (UTF-8 ohne BOM; Zeiten in UTC wie "2026-10-15T09:30:00Z"):
-//   {
-//     "format": 2,
-//     "project": "Demo.dproj",
-//     "groups": [{"id": "c41e…", "name": "TThread.Queue ersetzen", "search": "TThread.Queue(nil,"}],
-//     "bookmarks": [
-//       {"id": "5f0c…", "name": "Rundung prüfen", "file": "Source/Kunde.pas",
-//        "method": "TKunde.Runde", "signature": "double", "offset": 2,
-//        "line": 42, "lineText": "Result := Round(X * 100) / 100;",
-//        "before": ["begin", "…"], "after": ["end;", "…"],
-//        "created": "…", "lost": true},
-//       {"id": "9a1d…", "kind": "quick", "number": 3, "file": "…", "line": 33, …},
-//       {"id": "77b2…", "name": "…", "group": "c41e…", "done": true, …}
-//     ]
-//   }
-// Gruppen (#2557): Treffer einer Suche als abhakbare Lesezeichen; "group" nennt die Kennung der Gruppe, "done" steht
-// nur bei abgehakten. Ältere Fassungen behalten beide Felder und "groups" als unbekannte Felder.
-// "kind" ist "named" (#622, Vorgabe) oder "quick" (#1104); "number" (1–9)
-// fehlt bei unnummerierten, "name" bei schnellen ohne Namen. Format 1 (ohne
-// "kind" und "number") liest diese Fassung unverändert als benannte
-// Lesezeichen; das nächste Speichern schreibt Format 2.
-// Die Reihenfolge der Liste ist die der Lesezeichen (sortiert per Ziehen).
-// "line" zählt ab 1 (wie im Editor); "method", "signature" und "offset" nur
-// innerhalb einer Methode; "lost" nur bei nicht gefundenen Lesezeichen.
-// Unbekannte Felder (oben und je Lesezeichen) bleiben beim Schreiben
-// erhalten; "format" steigt nur bei einer inkompatiblen Änderung, eine Datei
-// mit höherem Format wird weder gelesen noch überschrieben. Eine leere Liste
-// löscht ihre Datei.
-// Nicht threadsicher: Die IDE liest und schreibt nur im Hauptthread.
+﻿/// <summary>Benannte und schnelle Lesezeichen ohne VCL und OTA: Liste je Projekt und Ablage.</summary>
+/// <remarks>
+/// Benannte Lesezeichen (#622), ohne VCL und Open Tools API: Liste je Projekt
+/// (Anlegen, Umbenennen, Löschen, Umsortieren, Filtern, Wiederfinden) und die
+/// Ablage. Dieselbe Liste hält die schnellen Lesezeichen (#1104, Art Quick,
+/// nummeriert 1–9 oder unnummeriert, ohne Namen); ihre Befehle stehen in
+/// Atlas.IDE.Bookmarks.Marks.Quick.
+///
+/// Ein Lesezeichen merkt sich Datei, Methode (voller Name wie
+/// TKunde.Laden, dazu die Parametertypen für Überladungen), den Abstand der
+/// Zeile zum Methodenanfang (Kopfzeile) und den Zeilentext samt je zwei
+/// Nachbarzeilen; Erfassen und Wiederfinden teilt es mit den Haltepunkten
+/// (Atlas.Plugin.Editor.MethodAnchor). Find sucht es im aktuellen Text wieder:
+///   1. Mit Methode: zuerst die Methode (Rümpfe aus Atlas.Core.Editor.
+///      MethodToggle, gleicher Name; bei Überladungen zuerst gleiche
+///      Parametertypen), dann den Zeilentext in ihrem Rumpf, am nächsten zur
+///      Zeile Methodenanfang + Abstand. Fehlt die Methode oder der Text in
+///      ihr, ist das Lesezeichen „nicht gefunden“ (Lost) und behält seine
+///      letzte Zeile.
+///   2. Ohne Methode (etwa im interface-Teil): der Zeilentext in der ganzen
+///      Datei wie bei den Notizen (#545).
+/// Ein nicht gefundenes Lesezeichen bleibt in der Liste und wird beim
+/// nächsten Wiederfinden wieder gültig.
+///
+/// Ablage je Projekt in einer Datei neben der .dproj (FileFor):
+///   - lokal (bookmarks.shared aus): .atlas-bookmarks.json; Save trägt sie in
+///     .git/info/exclude des Repositorys ein (nur lokal, nichts Eingechecktes
+///     ändert sich), damit sie nicht versehentlich eingecheckt wird;
+///   - für das Team (bookmarks.shared an): atlas-bookmarks.json zum
+///     Einchecken. Gibt es sie noch nicht, liest Load die lokale Datei, und
+///     das nächste Speichern legt die Datei des Teams damit an.
+/// Projekte im selben Ordner teilen sich die Datei. Dateipfade stehen relativ
+/// zum Ordner der Datei (mit "/"), damit sie in jedem Klon gelten.
+/// Lesbar ohne Server und ohne geöffnetes Projekt (Load), etwa für
+/// „Weiterarbeiten“ auf der Willkommensseite (#755).
+/// Lesen und Schreiben über TAtlasDataFile: atomar ersetzt
+/// (kein Löschen und Umbenennen), eine unbrauchbare Datei liegt danach als
+/// .defekt daneben; eine beim Lesen gesperrte merkt sich die Liste
+/// (KeptFile), und Save überschreibt sie nicht.
+///
+/// Format 2 (UTF-8 ohne BOM; Zeiten in UTC wie "2026-10-15T09:30:00Z"):
+///   {
+///     "format": 2,
+///     "project": "Demo.dproj",
+///     "groups": [{"id": "c41e…", "name": "TThread.Queue ersetzen", "search": "TThread.Queue(nil,"}],
+///     "bookmarks": [
+///       {"id": "5f0c…", "name": "Rundung prüfen", "file": "Source/Kunde.pas",
+///        "method": "TKunde.Runde", "signature": "double", "offset": 2,
+///        "line": 42, "lineText": "Result := Round(X * 100) / 100;",
+///        "before": ["begin", "…"], "after": ["end;", "…"],
+///        "created": "…", "lost": true},
+///       {"id": "9a1d…", "kind": "quick", "number": 3, "file": "…", "line": 33, …},
+///       {"id": "77b2…", "name": "…", "group": "c41e…", "done": true, …}
+///     ]
+///   }
+/// Gruppen (#2557): Treffer einer Suche als abhakbare Lesezeichen; "group" nennt die Kennung der Gruppe, "done" steht
+/// nur bei abgehakten. Ältere Fassungen behalten beide Felder und "groups" als unbekannte Felder.
+/// "kind" ist "named" (#622, Vorgabe) oder "quick" (#1104); "number" (1–9)
+/// fehlt bei unnummerierten, "name" bei schnellen ohne Namen. Format 1 (ohne
+/// "kind" und "number") liest diese Fassung unverändert als benannte
+/// Lesezeichen; das nächste Speichern schreibt Format 2.
+/// Die Reihenfolge der Liste ist die der Lesezeichen (sortiert per Ziehen).
+/// "line" zählt ab 1 (wie im Editor); "method", "signature" und "offset" nur
+/// innerhalb einer Methode; "lost" nur bei nicht gefundenen Lesezeichen.
+/// Unbekannte Felder (oben und je Lesezeichen) bleiben beim Schreiben
+/// erhalten; "format" steigt nur bei einer inkompatiblen Änderung, eine Datei
+/// mit höherem Format wird weder gelesen noch überschrieben. Eine leere Liste
+/// löscht ihre Datei.
+/// Nicht threadsicher: Die IDE liest und schreibt nur im Hauptthread.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Store;
 
 interface
 
@@ -136,8 +137,11 @@ type
     /// <summary>Vorhandene Datei, die beim Lesen gesperrt war: Save überschreibt sie nicht, sonst gingen ihre
     /// Lesezeichen verloren. '' sonst.</summary>
     KeptFile: string;
+    /// <summary>Leere Liste für das Projekt AProject.</summary>
     class function Create(const AProject: string): TAtlasBookmarkList; static;
+    /// <summary>Anzahl der Lesezeichen.</summary>
     function Count: Integer;
+    /// <summary>Index des Lesezeichens AId (Groß-/Kleinschreibung egal); -1 ohne.</summary>
     function IndexOf(const AId: string): Integer;
     /// <summary>Index der Gruppe AId (#2557); -1 ohne.</summary>
     function IndexOfGroup(const AId: string): Integer;
@@ -149,6 +153,7 @@ type
     function ForFile(const AFileName: string): TArray<TAtlasBookmark>;
     /// <summary>Dateien mit Lesezeichen, jede einmal.</summary>
     function Files: TArray<string>;
+    /// <summary>Anzahl der nicht gefundenen Lesezeichen.</summary>
     function LostCount: Integer;
     /// <summary>Neues Lesezeichen AName an ALine von AText (Text der Datei), am Ende der Liste; liefert seine
     /// Kennung.</summary>
@@ -162,6 +167,7 @@ type
     /// <summary>Name ändern; False ohne dieses Lesezeichen oder mit leerem Namen. Ein schnelles Lesezeichen wird
     /// dabei zum benannten (#1104) und behält seine Nummer.</summary>
     function Rename(const AId, AName: string): Boolean;
+    /// <summary>Entfernt das Lesezeichen AId; False, wenn es das nicht gibt.</summary>
     function Remove(const AId: string): Boolean;
     /// <summary>Ziehen in der Liste: AId vor ABeforeId stellen ('' = ans Ende). False, wenn sich nichts ändert.
     /// </summary>

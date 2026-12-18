@@ -1,10 +1,11 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Window;
-
-// Andockbares Seitenfenster „Lesezeichen“ (#622): verankerbar wie das
-// Diagnosefenster (#479) über INTAServices.CreateDockableForm, Inhalt
-// TAtlasBookmarksFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
-// OnFrame meldet einen neuen Frame, damit TAtlasMarksIde ihn verdrahtet
-// und füllt.
+﻿/// <summary>Andockbares Seitenfenster „Lesezeichen“ mit TAtlasBookmarksFrame, IDE-Thema und Atlas-Symbol.</summary>
+/// <remarks>
+/// Andockbares Seitenfenster „Lesezeichen“ (#622): verankerbar wie das
+/// Diagnosefenster (#479) über INTAServices.CreateDockableForm, Inhalt
+/// TAtlasBookmarksFrame, IDE-Thema, Atlas-Symbol (#751) im Fenstertitel.
+/// OnFrame meldet einen neuen Frame, damit TAtlasMarksIde ihn verdrahtet
+/// und füllt.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.Window;
 
 interface
 
@@ -25,14 +26,18 @@ type
     class function Show: TAtlasBookmarksFrame; static;
     /// <summary>Frame, falls das Fenster existiert; legt nichts an.</summary>
     class function ExistingFrame: TAtlasBookmarksFrame; static;
+    /// <summary>True, wenn das Fenster angelegt und sichtbar ist.</summary>
     class function Visible: Boolean; static;
+    /// <summary>Versteckt das Fenster, falls es angelegt ist.</summary>
     class procedure Hide; static;
     /// <summary>Fenster auf der Seite ASide einer Aktivitätsleiste andocken (#3055); nichts ohne Fenster.</summary>
     class procedure DockTo(ASide: TAtlasActivitySide); static;
+    /// <summary>Wendet das IDE-Thema auf den Frame an und erneuert das Symbol im Fenstertitel.</summary>
     class procedure ApplyTheme; static;
     /// <summary>Früh (Register): bei der IDE anmelden, damit der Desktop das Fenster speichert und wiederherstellt
     /// (#879).</summary>
     class procedure Prepare; static;
+    /// <summary>Löst OnFrame und gibt das Fenster frei.</summary>
     class procedure Release; static;
   end;
 

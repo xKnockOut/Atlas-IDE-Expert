@@ -1,16 +1,18 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.NoteRemind;
-
-// Erinnerungen an persönliche Notizen (#2553), ohne VCL und Open Tools API: Eingabe prüfen und normieren, die
-// Bedingungen auswerten (Datum, Issue geschlossen, Branch gemergt) und entscheiden, ob eine Notiz fällig ist und ob
-// sie gemeldet wird. Die Zustände von Issue und Branch liefert die Shell (Tracker bzw. Versionsverwaltung über die
-// Verträge von Base); fehlt das Modul, bleibt die Bedingung offen (Missing).
-//
-// Regeln:
-// - Fällig ist eine Notiz, wenn ihre Bedingung eingetreten ist und „Später erinnern“ (NotBefore) vorbei ist.
-// - Gemeldet wird sie einmal: beim ersten Fälligwerden (Reminded = 0). „Später erinnern“ setzt Reminded zurück,
-//   eine neue Erinnerung im Dialog ebenso.
-// - Branch gemergt: Git, wenn der Branch keine Commits mehr vor dem Hauptbranch hat; SVN kennt den Abstand nicht,
-//   dort gilt der Branch als gemergt, sobald er unter ^/branches fehlt (nach dem Reintegrieren entfernt).
+﻿/// <summary>Erinnerungen an persönliche Notizen ohne VCL und OTA: Eingabe prüfen, Bedingungen auswerten,
+/// Fälligkeit.</summary>
+/// <remarks>
+/// Erinnerungen an persönliche Notizen (#2553), ohne VCL und Open Tools API: Eingabe prüfen und normieren, die
+/// Bedingungen auswerten (Datum, Issue geschlossen, Branch gemergt) und entscheiden, ob eine Notiz fällig ist und ob
+/// sie gemeldet wird. Die Zustände von Issue und Branch liefert die Shell (Tracker bzw. Versionsverwaltung über die
+/// Verträge von Base); fehlt das Modul, bleibt die Bedingung offen (Missing).
+///
+/// Regeln:
+/// - Fällig ist eine Notiz, wenn ihre Bedingung eingetreten ist und „Später erinnern“ (NotBefore) vorbei ist.
+/// - Gemeldet wird sie einmal: beim ersten Fälligwerden (Reminded = 0). „Später erinnern“ setzt Reminded zurück,
+///   eine neue Erinnerung im Dialog ebenso.
+/// - Branch gemergt: Git, wenn der Branch keine Commits mehr vor dem Hauptbranch hat; SVN kennt den Abstand nicht,
+///   dort gilt der Branch als gemergt, sobald er unter ^/branches fehlt (nach dem Reintegrieren entfernt).</remarks>
+unit Atlas.IDE.Bookmarks.Marks.NoteRemind;
 
 interface
 

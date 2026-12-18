@@ -1,14 +1,16 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.QuickService;
-
-// Schnelle Lesezeichen (#1104), Ablauf ohne VCL und Open Tools API: die Befehle Strg+Umschalt+K
-// (QuickToggle), Strg+Umschalt+1…9 (QuickSetNumber), Strg+1…9 (QuickJump,
-// projektweit oder nur in der Datei; Hinweise im Statusfeld), nächstes und
-// voriges Lesezeichen, die Befehle der Spalte links der Zeilennummern
-// (Column…) und die Übernahme der IDE-Lesezeichen 1–9 beim ersten Öffnen
-// einer Datei (ImportIde). Aus Atlas.IDE.Bookmarks.Marks.Service gelöst; Listen,
-// Ablage, Seitenfenster, Meldungen und die Dienste von Base und IDE bleiben dort
-// (TAtlasIdeBookmarks).
-// Nur im Hauptthread verwenden.
+﻿/// <summary>Schnelle Lesezeichen, Ablauf ohne VCL und OTA: Tasten, Sprünge, Spalte und Übernahme der
+/// IDE-Lesezeichen.</summary>
+/// <remarks>
+/// Schnelle Lesezeichen (#1104), Ablauf ohne VCL und Open Tools API: die Befehle Strg+Umschalt+K
+/// (QuickToggle), Strg+Umschalt+1…9 (QuickSetNumber), Strg+1…9 (QuickJump,
+/// projektweit oder nur in der Datei; Hinweise im Statusfeld), nächstes und
+/// voriges Lesezeichen, die Befehle der Spalte links der Zeilennummern
+/// (Column…) und die Übernahme der IDE-Lesezeichen 1–9 beim ersten Öffnen
+/// einer Datei (ImportIde). Aus Atlas.IDE.Bookmarks.Marks.Service gelöst; Listen,
+/// Ablage, Seitenfenster, Meldungen und die Dienste von Base und IDE bleiben dort
+/// (TAtlasIdeBookmarks).
+/// Nur im Hauptthread verwenden.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.QuickService;
 
 interface
 
@@ -25,6 +27,8 @@ type
       out AList: TAtlasBookmarkList): Boolean; static;
     /// <summary>Zum Lesezeichen AId springen; ANumber > 0: Hinweis „Lesezeichen N nicht gefunden“.</summary>
     class procedure JumpTo(var AList: TAtlasBookmarkList; const AId: string; ANumber: Integer); static;
+    /// <summary>Springt zum nächsten (AForward) bzw. vorigen Lesezeichen der Datei, reihum; ohne eins ein
+    /// Hinweis.</summary>
     class procedure Step(AForward: Boolean); static;
   public
     /// <summary>Marker der Spalte an ALine (0-basiert), gefunden; ohne IDE-Aufrufe, zum Zeichnen.</summary>
@@ -48,6 +52,7 @@ type
     class procedure QuickJump(ANumber: Integer); static;
     /// <summary>Nächstes bzw. voriges Lesezeichen der Datei, reihum.</summary>
     class procedure NextBookmark; static;
+    /// <summary>Voriges Lesezeichen der Datei, reihum.</summary>
     class procedure PreviousBookmark; static;
     /// <summary>Linksklick in die Spalte an ALine (0-basiert).</summary>
     class procedure ColumnClick(const AFileName: string; ALine: Integer); static;
@@ -55,7 +60,9 @@ type
     class procedure ColumnAssign(const AFileName: string; ALine, ANumber: Integer); static;
     /// <summary>„Namen geben …“: macht den ersten Marker der Zeile zu einem benannten Lesezeichen (#622).</summary>
     class procedure ColumnName(const AFileName: string; ALine: Integer); static;
+    /// <summary>Entfernt die Marker an ALine (schnelle ganz, benannte verlieren ihre Nummer) und speichert.</summary>
     class procedure ColumnRemove(const AFileName: string; ALine: Integer); static;
+    /// <summary>Entfernt alle Marker der Datei (benannte Lesezeichen bleiben) und speichert.</summary>
     class procedure ColumnRemoveFile(const AFileName: string); static;
     /// <summary>IDE-Lesezeichen 1–9 von AFileName einmal je Sitzung übernehmen und dort entfernen
     /// (bookmarks.quick.importIde); AFileName muss die Datei im oberen Editor sein.</summary>

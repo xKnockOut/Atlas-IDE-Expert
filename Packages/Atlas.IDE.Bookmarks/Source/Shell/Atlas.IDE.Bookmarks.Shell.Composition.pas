@@ -1,31 +1,33 @@
-﻿unit Atlas.IDE.Bookmarks.Shell.Composition;
-
-// Modul Lesezeichen (#1455): einzige Unit, die persönliche
-// Notizen (#545), benannte (#622) und schnelle Lesezeichen (#1104) sowie
-// die TODO-Liste des Projekts (#68) erzeugt. Sie meldet in ihrer
-// Initialisierung das Modul „atlas.bookmarks“ (Modulschalter bookmarks,
-// #1454) bei der Registry von Base an und stellt über dessen Scope bereit:
-// - die Teile der Feature-Tabelle (Notes, Bookmarks, QuickBookmarks, PlaceStack für den Ortsstapel #2563, Tours
-//   für die Code-Rundgänge #2551),
-// - Befehle (Palette), Einträge im Atlas-Menü (Untermenü „Notizen und
-//   Lesezeichen“) und im Kontextmenü des Editors, die Tasten der
-//   Lesezeichen (Strg+Alt+K, Strg+Umschalt+1…9, Strg+1…9, Strg+Umschalt+K
-//   als Akkord, nächstes/voriges),
-// - die Schichten der Rinne (IAtlasGutterLayer) und die eigenen Lesezeichen
-//   der Übersichtsleiste (IAtlasOverviewBookmarks),
-// - Hörer für Einstellungen und Thema,
-// - Lesezeichengruppen aus Suchtreffern für andere Module (IAtlasBookmarkGroups, #2557),
-// - das Fenster „Lesezeichen“ als Eintrag der Aktivitätsleisten (#3055).
-// Die Dienste von Base (Atlas.IDE.Bookmarks.Shell.BaseServices) reicht sie
-// den Features als TAtlasMarksBase, die Fenster und Dialoge als
-// IAtlasMarksIde, die Liste im Ergebnisfenster als IAtlasResultsItems.
-// Die TODO-Liste (Atlas.IDE.Bookmarks.Shell.Todos) fragt den Server
-// über TAtlasIdeHost; seine Antwort erreicht das Modul nur, solange es
-// angemeldet ist (Regel 3).
-// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
-// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
-// Modulklasse in Atlas.IDE.Bookmarks.Adapters.Module, Befehle, Menü und Tasten in
-// Atlas.IDE.Bookmarks.Shell.Commands, Schichten der Rinne in Atlas.IDE.Bookmarks.Shell.GutterLayers.
+﻿/// <summary>Modul Lesezeichen: einzige Unit, die Notizen, Lesezeichen und die TODO-Liste erzeugt und das Modul
+/// anmeldet.</summary>
+/// <remarks>
+/// Modul Lesezeichen (#1455): einzige Unit, die persönliche
+/// Notizen (#545), benannte (#622) und schnelle Lesezeichen (#1104) sowie
+/// die TODO-Liste des Projekts (#68) erzeugt. Sie meldet in ihrer
+/// Initialisierung das Modul „atlas.bookmarks“ (Modulschalter bookmarks,
+/// #1454) bei der Registry von Base an und stellt über dessen Scope bereit:
+/// - die Teile der Feature-Tabelle (Notes, Bookmarks, QuickBookmarks, PlaceStack für den Ortsstapel #2563, Tours
+///   für die Code-Rundgänge #2551),
+/// - Befehle (Palette), Einträge im Atlas-Menü (Untermenü „Notizen und
+///   Lesezeichen“) und im Kontextmenü des Editors, die Tasten der
+///   Lesezeichen (Strg+Alt+K, Strg+Umschalt+1…9, Strg+1…9, Strg+Umschalt+K
+///   als Akkord, nächstes/voriges),
+/// - die Schichten der Rinne (IAtlasGutterLayer) und die eigenen Lesezeichen
+///   der Übersichtsleiste (IAtlasOverviewBookmarks),
+/// - Hörer für Einstellungen und Thema,
+/// - Lesezeichengruppen aus Suchtreffern für andere Module (IAtlasBookmarkGroups, #2557),
+/// - das Fenster „Lesezeichen“ als Eintrag der Aktivitätsleisten (#3055).
+/// Die Dienste von Base (Atlas.IDE.Bookmarks.Shell.BaseServices) reicht sie
+/// den Features als TAtlasMarksBase, die Fenster und Dialoge als
+/// IAtlasMarksIde, die Liste im Ergebnisfenster als IAtlasResultsItems.
+/// Die TODO-Liste (Atlas.IDE.Bookmarks.Shell.Todos) fragt den Server
+/// über TAtlasIdeHost; seine Antwort erreicht das Modul nur, solange es
+/// angemeldet ist (Regel 3).
+/// Abmelden in der Finalisierung, solange Base läuft (Regel 5); passt die
+/// Vertragsversion von Base nicht, meldet sich das Modul nicht an (Regel 7).
+/// Modulklasse in Atlas.IDE.Bookmarks.Adapters.Module, Befehle, Menü und Tasten in
+/// Atlas.IDE.Bookmarks.Shell.Commands, Schichten der Rinne in Atlas.IDE.Bookmarks.Shell.GutterLayers.</remarks>
+unit Atlas.IDE.Bookmarks.Shell.Composition;
 
 interface
 

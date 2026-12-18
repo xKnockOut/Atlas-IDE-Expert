@@ -1,12 +1,13 @@
-﻿unit Atlas.IDE.Bookmarks.Marks.Hosting.Dialog;
-
-// Name eines benannten Lesezeichens (#622): kleines Eingabefeld mit dem
-// Vorschlag (kurzer Methodenname und Zeilenbeginn, ganz markiert, sodass
-// Tippen ihn ersetzt), „Setzen“ und „Abbrechen“. Enter setzt, Esc bricht ab;
-// ohne Namen bleibt „Setzen“ gesperrt. Reine VCL; gespeichert wird vom
-// Aufrufer. Auch zum Umbenennen aus der Befehlspalette nutzbar.
-// ExecuteLine: dasselbe Feld für „Gehe zu Zeile …“ im Menü der Spalte; nur
-// Ziffern, „Springen“ nur mit einer Zeile zwischen 1 und der Zeilenzahl.
+﻿/// <summary>Eingabefeld für den Namen eines benannten Lesezeichens bzw. für „Gehe zu Zeile …“, reine VCL.</summary>
+/// <remarks>
+/// Name eines benannten Lesezeichens (#622): kleines Eingabefeld mit dem
+/// Vorschlag (kurzer Methodenname und Zeilenbeginn, ganz markiert, sodass
+/// Tippen ihn ersetzt), „Setzen“ und „Abbrechen“. Enter setzt, Esc bricht ab;
+/// ohne Namen bleibt „Setzen“ gesperrt. Reine VCL; gespeichert wird vom
+/// Aufrufer. Auch zum Umbenennen aus der Befehlspalette nutzbar.
+/// ExecuteLine: dasselbe Feld für „Gehe zu Zeile …“ im Menü der Spalte; nur
+/// Ziffern, „Springen“ nur mit einer Zeile zwischen 1 und der Zeilenzahl.</remarks>
+unit Atlas.IDE.Bookmarks.Marks.Hosting.Dialog;
 
 interface
 
@@ -28,11 +29,16 @@ type
     FCancel: TButton;
     /// <summary>> 0: Eingabe einer Zeile 1..FLineCount statt eines Namens (ExecuteLine).</summary>
     FLineCount: Integer;
+    /// <summary>True, wenn die Eingabe gilt: eine Zeile im erlaubten Bereich bzw. ein nicht leerer Name.</summary>
     function Accepted: Boolean;
+    /// <summary>Eingabe geändert: „Setzen“ bzw. „Springen“ nur mit gültiger Eingabe.</summary>
     procedure EditChange(Sender: TObject);
+    /// <summary>„Setzen“ bzw. „Springen“: schließt mit mrOk, wenn die Eingabe gilt.</summary>
     procedure OkClick(Sender: TObject);
+    /// <summary>„Abbrechen“: schließt mit mrCancel.</summary>
     procedure CancelClick(Sender: TObject);
   public
+    /// <summary>Baut den Dialog mit Titel ATitle und dem Vorschlag AName (ganz markiert).</summary>
     constructor CreateDialog(AOwner: TComponent; const ATitle, AName: string);
     /// <summary>Name ohne Leerraum am Rand.</summary>
     function BookmarkName: string;
@@ -44,9 +50,13 @@ type
     /// <summary>„Gehe zu Zeile …“: Vorschlag ACurrentLine (0-basiert), Zeilen 1..ALineCount; True mit der
     /// 0-basierten Zeile in ALine, False bei Abbrechen.</summary>
     class function ExecuteLine(ACurrentLine, ALineCount: Integer; out ALine: Integer): Boolean; static;
+    /// <summary>Hinweis über dem Eingabefeld.</summary>
     property Prompt: TLabel read FPrompt;
+    /// <summary>Eingabefeld.</summary>
     property Edit: TEdit read FEdit;
+    /// <summary>Knopf „Setzen“ bzw. „Springen“.</summary>
     property OkButton: TButton read FOk;
+    /// <summary>Knopf „Abbrechen“.</summary>
     property CancelButton: TButton read FCancel;
   end;
 
