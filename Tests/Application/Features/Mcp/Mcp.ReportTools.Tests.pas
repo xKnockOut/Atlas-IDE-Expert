@@ -60,6 +60,15 @@ type
     procedure ResolvesHangFramesViaMap;
     [Test]
     procedure UnreadablePackageFails;
+    /// <summary>issueDraft (#2643): Titel und Markdown mit den Rahmen aus Units des Projekts.</summary>
+    [Test]
+    procedure IssueDraftNamesProjectFrames;
+    [Test]
+    procedure IssueDraftResolvesFramesViaMap;
+    [Test]
+    procedure IssueDraftForLeak;
+    [Test]
+    procedure IssueDraftForOtherTextIsEmpty;
   end;
 
 implementation
@@ -73,7 +82,8 @@ uses
   Atlas.Tests.HangSamples,
   Atlas.Common.Diagnostics.RuntimeReport,
   Atlas.Common.Localization.Texts,
-  Atlas.Common.Diagnostics.RuntimeReport.TestSupport;
+  Atlas.Common.Diagnostics.RuntimeReport.TestSupport,
+  Atlas.Text.IssueDraft;
 
 const
   cNl = #13#10;
@@ -488,6 +498,60 @@ begin
     begin
       TMcpReportTools.AnalyzeHangPackage(mBytes, Default(TReportSymbols), Default(THangRequest));
     end, EMcpToolError);
+end;
+
+function DraftBase: TIssueDraftInput;
+begin
+  Result := Default(TIssueDraftInput);
+  Result.AtlasVersion := '2.6.0';
+end;
+
+procedure TMcpReportToolsTests.IssueDraftNamesProjectFrames;
+var
+  mText: string;
+begin
+  mText := TMcpReportTools.IssueDraftSection(cMadExcept, Default(TReportSymbols), ProjectFile, DraftBase);
+  Assert.IsTrue(mText.StartsWith('### issueDraft' + sLineBreak), mText);
+  Assert.IsTrue(mText.Contains('title: EAccessViolation in TKundenListe.Lade: Access violation at address'), mText);
+  Assert.IsTrue(mText.Contains('- `Kunden.Liste.pas:42` TKundenListe.Lade'), mText);
+  Assert.IsTrue(mText.Contains('- `Main.pas:17` TMainForm.FormCreate'), mText);
+  Assert.IsFalse(mText.Contains('- `System.SysUtils.pas'), mText);
+  Assert.IsTrue(mText.Contains('Atlas 2.6.0'), mText);
+end;
+
+procedure TMcpReportToolsTests.IssueDraftResolvesFramesViaMap;
+var
+  mMap: TMapFile;
+  mSymbols: TReportSymbols;
+  mText: string;
+begin
+  mMap := TMapFile.Create(cMap);
+  try
+    mSymbols := Symbols(mMap, TMapImageMatch.Matches);
+    mSymbols.Base := $500000;
+    mText := TMcpReportTools.IssueDraftSection(cJclWithoutDebugInfo, mSymbols, ProjectFile, DraftBase);
+    // JclDebug nennt die Klasse nur in der Meldung; der Titel beginnt dann mit der Routine.
+    Assert.IsTrue(mText.Contains('title: TKundenListe.Lade: Exception EAccessViolation'), mText);
+    Assert.IsTrue(mText.Contains('- `Kunden.Liste.pas:42` TKundenListe.Lade'), mText);
+  finally
+    mMap.Free;
+  end;
+end;
+
+procedure TMcpReportToolsTests.IssueDraftForLeak;
+var
+  mText: string;
+begin
+  mText := TMcpReportTools.IssueDraftSection(cFastMM, Default(TReportSymbols), ProjectFile, DraftBase);
+  Assert.IsTrue(mText.Contains('title: Speicherleck: TStringList (1' + #$00D7 + ') in TKundenListe.Lade'), mText);
+  mText := TMcpReportTools.IssueDraftSection(cRtlDialog, Default(TReportSymbols), nil, DraftBase);
+  Assert.IsTrue(mText.Contains('title: Speicherleck: UnicodeString (5' + #$00D7 + ')'), mText);
+end;
+
+procedure TMcpReportToolsTests.IssueDraftForOtherTextIsEmpty;
+begin
+  Assert.AreEqual('', TMcpReportTools.IssueDraftSection(THangSamples.AtlasLog, Default(TReportSymbols), nil,
+    DraftBase));
 end;
 
 initialization

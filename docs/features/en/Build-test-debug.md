@@ -1461,6 +1461,7 @@ Settings: `debug.closeOpenedFiles`, `debug.previewTab`
 - Stack lines without debug information are resolved through the map file next to the EXE of the Debug configuration (linker option “Map file: Detailed”); if the map does not match the EXE (different entry point or code size), Atlas says so
 - “Remove runtime report markers” removes the diagnostics again; a new report replaces the old one
 - AI assistants get the same analysis as the MCP tools `analyze_report` and `resolve_address`
+- Issue draft (#2643): `analyze_report` with `issueDraft: true` also returns the title and Markdown of a bug issue – exception class, topmost own routine and message without addresses and paths in the title, the own frames as `File.pas:line`, the full stack folded, Atlas version and a template for steps, expected and actual; paths, user and computer names are left out
 
 ## Debug: reattach to process
 

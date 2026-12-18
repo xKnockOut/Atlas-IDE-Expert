@@ -2,7 +2,7 @@
 /// <remarks>
 /// Hosted-Feature Mcp: MCP-Modus (--mcp, #48), Werkzeuge für Laufzeitberichte (#74): resolve_address löst Adressen
 /// über die Map-Datei auf, analyze_report wertet einen Leck- oder Absturzbericht aus, ebenso das Diagnosepaket von
-/// „Problem melden“ mit Hängern (#3636). Hier nur Dateien (Map, EXE, Bericht, Paket, known-hangs.json) und
+/// „Problem melden“ mit Hängern (#3636); mit issueDraft dazu der Entwurf eines Fehler-Issues (#2643). Hier nur Dateien (Map, EXE, Bericht, Paket, known-hangs.json) und
 /// Projekt; Auswertung und Ausgabe in Mcp.ReportTools.</remarks>
 unit Mcp.Tools.Report;
 
@@ -21,6 +21,7 @@ uses
   System.Classes,
   System.IOUtils,
   System.JSON,
+  System.Generics.Collections,
   Mcp.Server,
   Mcp.Paths,
   Mcp.ReportTools,
@@ -31,6 +32,9 @@ uses
   Atlas.Common.Diagnostics.RuntimeReport,
   Atlas.Common.Diagnostics.Contract,
   Atlas.Text.CrashReport,
+  Atlas.Text.IssueDraft,
+  Atlas.Text.PortablePaths,
+  Atlas.Text.Product.Version,
   Atlas.Text.HangReport.Package,
   Mcp.Contract.Workspace;
 
@@ -38,7 +42,7 @@ type
 {$SCOPEDENUMS ON}
   TMcpReportText = (ResolveTool, ResolveAddresses, ResolveMessage, AddressOrMessage, MapArgument, ExeArgument,
     ProjectArgument, BaseArgument, AnalyzeTool, AnalyzeText, AnalyzeFile, MapMissing, ProjectUnreadable, BadBase, TextOrFile, AnalyzeKnown,
-    AnalyzeVersion, KnownMissing, PackageTooLarge);
+    AnalyzeVersion, KnownMissing, PackageTooLarge, AnalyzeIssueDraft);
 {$SCOPEDENUMS OFF}
 
 const
@@ -98,7 +102,15 @@ const
      En: 'Hangs only: Atlas version of the package if it is not in atlas-info.txt (e.g. 2.4.0-rc.2); decides ' +
       '"fixed in version x"'),
     (De: 'known-hangs.json %s fehlt'; En: 'known-hangs.json %s is missing'),
-    (De: 'Das Paket %s ist größer als %d MB'; En: 'The package %s is larger than %d MB'));
+    (De: 'Das Paket %s ist größer als %d MB'; En: 'The package %s is larger than %d MB'),
+    (De: 'Bei Absturz- und Leckberichten zusätzlich den Abschnitt „issueDraft“: Titel und Markdown eines ' +
+      'Fehler-Issues mit eigenen Rahmen, vollem Stapel, Atlas-Version und Schritten, ohne Pfade und Benutzernamen';
+     En: 'For crash and leak reports also the section "issueDraft": title and Markdown of a bug issue with own ' +
+      'frames, full stack, Atlas version and steps, without paths and user names'));
+
+const
+  /// <summary>Umgebungsvariablen mit Benutzer- und Rechnernamen, die nicht im Issue-Entwurf stehen dürfen.</summary>
+  cIdentityVariables: array[0..4] of string = ('USERNAME', 'USER', 'LOGNAME', 'COMPUTERNAME', 'HOSTNAME');
 
 /// <summary>EXE aus exe bzw. project; '' ohne beide.</summary>
 function ExecutableOf(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
@@ -299,6 +311,43 @@ begin
   end;
 end;
 
+/// <summary>Was der Issue-Entwurf aus der Umgebung des Servers braucht: Atlas-Version, Arbeitsbereich und Benutzer-
+/// und Rechnername zum Anonymisieren, Sprache.</summary>
+function IssueDraftBase(const AContext: TMcpToolContext): TIssueDraftInput;
+var
+  mVariable: TPair<string, string>;
+begin
+  Result := Default(TIssueDraftInput);
+  Result.AtlasVersion := TAtlasVersion.cVersion;
+  if AContext.Root <> '' then
+  begin
+    Result.Roots := [AContext.Root];
+  end;
+  for mVariable in TPortablePaths.FromEnvironment(cIdentityVariables) do
+  begin
+    Result.Identity := Result.Identity + [mVariable.Value];
+  end;
+  Result.English := TAtlasLocale.Language = TTextLanguage.English;
+end;
+
+/// <summary>Abschnitt issueDraft, wenn das Argument gesetzt ist; sonst ''.</summary>
+function IssueDraftOf(const AContext: TMcpToolContext; const AArguments: TJSONObject; const AText: string;
+  const ASymbols: TReportSymbols): string;
+var
+  mWanted: Boolean;
+begin
+  Result := '';
+  if (AArguments = nil) or not AArguments.TryGetValue<Boolean>('issueDraft', mWanted) or not mWanted then
+  begin
+    Exit;
+  end;
+  Result := TMcpReportTools.IssueDraftSection(AText, ASymbols, UnitFileOf(AContext), IssueDraftBase(AContext));
+  if Result <> '' then
+  begin
+    Result := sLineBreak + sLineBreak + Result;
+  end;
+end;
+
 function ToolAnalyzeReport(const AContext: TMcpToolContext; const AArguments: TJSONObject): string;
 var
   mText, mZip: string;
@@ -321,7 +370,8 @@ begin
     end
     else
     begin
-      Result := TMcpReportTools.AnalyzeReport(mText, mSymbols, UnitFileOf(AContext), mHangs);
+      Result := TMcpReportTools.AnalyzeReport(mText, mSymbols, UnitFileOf(AContext), mHangs) +
+        IssueDraftOf(AContext, AArguments, mText, mSymbols);
     end;
   finally
     mSymbols.Map.Free;
@@ -353,9 +403,11 @@ begin
   AContext.Server.AddTool('analyze_report', cTexts[TMcpReportText.AnalyzeTool].Text,
     SchemaWith('{"type":"object","properties":{"text":{"type":"string","description":%s},' +
       '"file":{"type":"string","description":%s},"known":{"type":"string","description":%s},' +
-      '"version":{"type":"string","description":%s},',
+      '"version":{"type":"string","description":%s},' +
+      '"issueDraft":{"type":"boolean","default":false,"description":%s},',
       [cTexts[TMcpReportText.AnalyzeText].Text, cTexts[TMcpReportText.AnalyzeFile].Text,
-      cTexts[TMcpReportText.AnalyzeKnown].Text, cTexts[TMcpReportText.AnalyzeVersion].Text]) + SymbolProperties +
+      cTexts[TMcpReportText.AnalyzeKnown].Text, cTexts[TMcpReportText.AnalyzeVersion].Text,
+      cTexts[TMcpReportText.AnalyzeIssueDraft].Text]) + SymbolProperties +
       '}}',
     ContextTool(AContext, ToolAnalyzeReport));
 end;
