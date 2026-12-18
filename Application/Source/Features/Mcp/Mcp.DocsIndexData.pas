@@ -1,7 +1,9 @@
-﻿unit Mcp.DocsIndexData;
-
-// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json, schemas/atlas-plugin.schema.json und
-// docs/features/de|en; nicht von Hand ändern. Suchindex für das MCP-Werkzeug search_atlas_docs (#2376).
+﻿/// <summary>Suchindex für das MCP-Werkzeug search_atlas_docs, erzeugt aus den Schemas und docs/features.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json, schemas/atlas-plugin.schema.json und
+/// docs/features/de|en; nicht von Hand ändern. Suchindex für das MCP-Werkzeug search_atlas_docs (#2376).
+/// </remarks>
+unit Mcp.DocsIndexData;
 
 interface
 

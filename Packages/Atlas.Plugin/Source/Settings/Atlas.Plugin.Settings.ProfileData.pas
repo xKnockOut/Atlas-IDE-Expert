@@ -1,7 +1,9 @@
-﻿unit Atlas.Plugin.Settings.ProfileData;
-
-// Erzeugt von Tools/Update-ConfigDoc.ps1 aus Setup/Profile/*.json;
-// nicht von Hand ändern. Eingebaute Profile für den Import der Einstellungen (#723).
+﻿/// <summary>Eingebaute Profile für den Import der Einstellungen, erzeugt aus Setup/Profile.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-ConfigDoc.ps1 aus Setup/Profile/*.json;
+/// nicht von Hand ändern. Eingebaute Profile für den Import der Einstellungen (#723).
+/// </remarks>
+unit Atlas.Plugin.Settings.ProfileData;
 
 interface
 

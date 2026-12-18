@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Settings.PluginSchemaData;
-
-// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas-plugin.schema.json;
-// nicht von Hand ändern. Katalog der Plugin-Einstellungen: Schnellschalter (#604),
-// Bereiche für Export, Import und Zurücksetzen (#723).
+﻿/// <summary>Katalog der Plugin-Einstellungen, erzeugt aus schemas/atlas-plugin.schema.json.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas-plugin.schema.json;
+/// nicht von Hand ändern. Katalog der Plugin-Einstellungen: Schnellschalter (#604),
+/// Bereiche für Export, Import und Zurücksetzen (#723).
+/// </remarks>
+unit Atlas.Plugin.Settings.PluginSchemaData;
 
 interface
 

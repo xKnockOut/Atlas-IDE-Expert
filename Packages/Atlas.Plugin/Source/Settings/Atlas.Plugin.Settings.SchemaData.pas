@@ -1,7 +1,9 @@
-﻿unit Atlas.Plugin.Settings.SchemaData;
-
-// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json;
-// nicht von Hand ändern. JSON-Schema von atlas.json für den Einstellungsdialog (#227).
+﻿/// <summary>JSON-Schema von atlas.json für den Einstellungsdialog, erzeugt aus schemas/atlas.schema.json.</summary>
+/// <remarks>
+/// Erzeugt von Tools/Update-ConfigDoc.ps1 aus schemas/atlas.schema.json;
+/// nicht von Hand ändern. JSON-Schema von atlas.json für den Einstellungsdialog (#227).
+/// </remarks>
+unit Atlas.Plugin.Settings.SchemaData;
 
 interface
 
