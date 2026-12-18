@@ -15,6 +15,8 @@
 ///   ota-entry-without-guard   Methode, die die IDE aufruft (Notifier, Wizard, Tastaturbindung, Menüeintrag),
 ///                             lässt eine Ausnahme in die IDE durch (#2751; Unit OpenTools.EntryGuard).
 ///   register-does-work        Register startet Arbeit statt nur anzumelden (#2752; Unit OpenTools.Register).
+///   modal-in-ide-callback     modaler Dialog oder ProcessMessages mitten in einem IDE-Ereignis, auch über
+///                             Aufrufketten in andere Units (#4012; Unit OpenTools.ModalInCallback).
 /// </remarks>
 unit Rules.Builtin.OpenTools;
 
@@ -46,8 +48,8 @@ type
     class function IndexName(const AOpen: string): string; static;
   end;
 
-/// <summary>Trägt die Regeln TOtaNotifierNotRemovedRule, TOtaEntryWithoutGuardRule und TRegisterDoesWorkRule in
-/// ARegistry ein.</summary>
+/// <summary>Trägt die Regeln TOtaNotifierNotRemovedRule, TOtaEntryWithoutGuardRule, TRegisterDoesWorkRule und
+/// TModalInIdeCallbackRule in ARegistry ein.</summary>
 procedure RegisterOpenToolsRules(const ARegistry: TRuleRegistry);
 
 implementation
@@ -63,6 +65,7 @@ uses
   Atlas.Common.Pascal.SyntaxTree,
   Atlas.Common.Pascal.Destructors,
   Rules.Builtin.OpenTools.EntryGuard,
+  Rules.Builtin.OpenTools.ModalInCallback,
   Rules.Builtin.OpenTools.Register,
   Atlas.Common.Localization.Texts,
   Atlas.Common.Findings.Contract,
@@ -944,6 +947,7 @@ begin
   ARegistry.Register(TOtaNotifierNotRemovedRule.Create);
   ARegistry.Register(TOtaEntryWithoutGuardRule.Create);
   ARegistry.Register(TRegisterDoesWorkRule.Create);
+  ARegistry.Register(TModalInIdeCallbackRule.Create);
 end;
 
 initialization
