@@ -1,4 +1,7 @@
-﻿unit Atlas.Testing.Wait;
+﻿/// <summary>Warten auf eine Bedingung statt fester Wartezeit in DUnitX-Tests (#2408): TWait.ForCondition prüft in
+/// kurzen Abständen, arbeitet dazwischen CheckSynchronize ab und meldet nach der Zeitgrenze mit Assert.Fail.
+/// Vorlage zum Kopieren ins Testprojekt, frei verwendbar unter der MIT-Lizenz.</summary>
+unit Atlas.Testing.Wait;
 
 // Warten auf eine Bedingung statt fester Wartezeit in DUnitX-Tests (#2408). Ein Sleep(300) vor dem Assert,
 // „bis der Hintergrund fertig ist“, ist zugleich langsam und wackelig: Auf einem belasteten Rechner reichen

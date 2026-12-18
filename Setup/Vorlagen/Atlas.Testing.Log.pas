@@ -1,4 +1,7 @@
-﻿unit Atlas.Testing.Log;
+﻿/// <summary>Protokoll je Test für das Fenster „Atlas-Tests“ (#2168): TAtlasTestLogger schreibt Log-Meldungen,
+/// Ablauf und Ergebnis jedes Tests in eine Seitendatei neben dem XML-Bericht von DUnitX, aber nur, wenn Atlas sie
+/// vor dem Lauf angelegt hat. Vorlage zum Kopieren ins Testprojekt, frei verwendbar unter der MIT-Lizenz.</summary>
+unit Atlas.Testing.Log;
 
 // Protokoll je Test für Atlas (#2168). Der XML-Bericht von DUnitX enthält keine
 // Log-Zeilen; dieser Logger schreibt sie in eine Seitendatei neben dem Bericht,
@@ -67,31 +70,66 @@ type
     FWatch: TStopwatch;
     /// <summary>Ergebnis des laufenden Tests (cResult…), seine Meldung und sein Stacktrace; '' ohne.</summary>
     FCode, FMessage, FStack: string;
+    /// <summary>Schreibt einen Eintrag der Art AKind mit den Millisekunden seit Laufbeginn in die Seitendatei
+    /// (mehrzeiliges AText als mehrere Zeilen, siehe Lines); ohne Seitendatei nichts.</summary>
     procedure Put(const AKind, AText: string);
+    /// <summary>Hängt ALines unverändert an die Seitendatei an, gesperrt mit TMonitor auf Self, weil Meldungen aus
+    /// Threads des Tests kommen können; ohne Seitendatei nichts.</summary>
     procedure PutLines(const ALines: TArray<string>);
+    /// <summary>Merkt Ergebnis ACode (cResult…, '' = keins), Meldung und Stacktrace des laufenden Tests für
+    /// OnEndTest; schreibt nichts.</summary>
     procedure Outcome(const ACode, AMessage, AStack: string);
+    /// <summary>Schreibt die Marke AText mit System.Writeln auf die Konsole und leert die Ausgabe, damit Atlas
+    /// Konsolenausgaben dem Test zuordnet; ohne Seitendatei (Lauf nicht aus Atlas) nichts.</summary>
     procedure Mark(const AText: string);
   protected
+    /// <summary>Beginn des Laufs: öffnet die Seitendatei zum XML-Bericht (TDUnitX.Options.XMLOutputFile) zum
+    /// Anhängen, startet die Uhr und schreibt den Kopf A mit cFormat. Ohne Bericht oder ohne die von Atlas angelegte
+    /// Datei bleibt der Logger für den ganzen Lauf stumm.</summary>
     procedure OnTestingStarts(const threadId: TThreadID; testCount, testActiveCount: Cardinal);
+    /// <summary>Schreibt F+ mit dem vollen Namen der Fixture.</summary>
     procedure OnStartTestFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
+    /// <summary>Schreibt S+ (Beginn von SetupFixture), ohne Text.</summary>
     procedure OnSetupFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
+    /// <summary>Schreibt S- (Ende von SetupFixture), ohne Text.</summary>
     procedure OnEndSetupFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
+    /// <summary>Beginn eines Tests: setzt das gemerkte Ergebnis zurück, schreibt T+ mit dem vollen Namen des Tests
+    /// und die Konsolenmarke cConsoleBegin mit demselben Namen.</summary>
     procedure OnBeginTest(const threadId: TThreadID; const Test: ITestInfo);
+    /// <summary>Schreibt U+ (Beginn von Setup des Tests) mit dem vollen Namen des Tests.</summary>
     procedure OnSetupTest(const threadId: TThreadID; const Test: ITestInfo);
+    /// <summary>Schreibt U- (Ende von Setup des Tests) mit dem vollen Namen des Tests.</summary>
     procedure OnEndSetupTest(const threadId: TThreadID; const Test: ITestInfo);
+    /// <summary>Tut nichts; den Beginn des Tests hält schon OnBeginTest fest.</summary>
     procedure OnExecuteTest(const threadId: TThreadID; const Test: ITestInfo);
+    /// <summary>Merkt das Ergebnis P (bestanden) für OnEndTest, ohne Meldung.</summary>
     procedure OnTestSuccess(const threadId: TThreadID; const Test: ITestResult);
+    /// <summary>Merkt das Ergebnis E (Fehler) mit Meldung und Stacktrace aus Error für OnEndTest.</summary>
     procedure OnTestError(const threadId: TThreadID; const Error: ITestError);
+    /// <summary>Merkt das Ergebnis F (fehlgeschlagen) mit Meldung und Stacktrace aus Failure für OnEndTest.</summary>
     procedure OnTestFailure(const threadId: TThreadID; const Failure: ITestError);
+    /// <summary>Merkt das Ergebnis I (ignoriert) mit dem Grund aus AIgnored.Message, ohne Stacktrace.</summary>
     procedure OnTestIgnored(const threadId: TThreadID; const AIgnored: ITestResult);
+    /// <summary>Merkt das Ergebnis L (Leck) mit der Meldung aus Test, ohne Stacktrace.</summary>
     procedure OnTestMemoryLeak(const threadId: TThreadID; const Test: ITestResult);
+    /// <summary>Schreibt die Meldung msg mit ihrer Stufe (I, W, E; mehrzeilig als mehrere Zeilen) und danach die
+    /// Konsolenmarke cConsoleLog. Kann aus Threads des Tests kommen.</summary>
     procedure OnLog(const logType: TLogLevel; const msg: string);
+    /// <summary>Schreibt D+ (Beginn von TearDown des Tests) mit dem vollen Namen des Tests.</summary>
     procedure OnTeardownTest(const threadId: TThreadID; const Test: ITestInfo);
+    /// <summary>Schreibt D- (Ende von TearDown des Tests) mit dem vollen Namen des Tests.</summary>
     procedure OnEndTeardownTest(const threadId: TThreadID; const Test: ITestInfo);
+    /// <summary>Ende eines Tests: schreibt das gemerkte Ergebnis (R, RM, RS; ohne Ergebnis nichts), setzt es
+    /// zurück, schreibt T- und die Konsolenmarke cConsoleEnd.</summary>
     procedure OnEndTest(const threadId: TThreadID; const Test: ITestResult);
+    /// <summary>Schreibt G+ (Beginn von TearDownFixture), ohne Text.</summary>
     procedure OnTearDownFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
+    /// <summary>Schreibt G- (Ende von TearDownFixture), ohne Text.</summary>
     procedure OnEndTearDownFixture(const threadId: TThreadID; const fixture: ITestFixtureInfo);
+    /// <summary>Schreibt F- (Ende der Fixture), ohne Text.</summary>
     procedure OnEndTestFixture(const threadId: TThreadID; const results: IFixtureResult);
+    /// <summary>Ende des Laufs: schließt die Seitendatei und gibt den Schreiber frei; danach schreibt der Logger
+    /// nichts mehr.</summary>
     procedure OnTestingEnds(const RunResults: IRunResults);
   public
     destructor Destroy; override;

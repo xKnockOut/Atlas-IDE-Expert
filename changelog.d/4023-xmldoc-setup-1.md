@@ -1,0 +1,2 @@
+﻿### Geändert
+- XMLDoc: Die Vorlagen unter `Setup/Vorlagen` (Atlas.Debug.*, Atlas.Testing.*) und das Beispiel `Setup/Beispiele/Postfix.pas` sind vollständig dokumentiert, alle Sichtbarkeiten; jede Unit beschreibt sich mit einem `///`-Block über `unit`, der `//`-Kopf mit der Anleitung für Benutzer bleibt lesbar stehen. Setup gesamt 103 von 110 Mitgliedern (vorher 50); offen bleibt `Setup/Beispiele/Entdecken.pas`, weil `tips.json` auf feste Zeilen darin zeigt (Teil von #4023)
