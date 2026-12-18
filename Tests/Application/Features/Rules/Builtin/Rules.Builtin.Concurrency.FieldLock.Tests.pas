@@ -3,7 +3,8 @@
 // Tests für field-lock-inconsistent (#3920): Feld an zwei Stellen unter einer Sperre und einmal ohne geschrieben,
 // die Sperrarten samt try/finally, Mindestzahl, Konstruktor und Destruktor, "lock-free:", private Methoden, die nur
 // unter der Sperre aufgerufen werden, sowie Gegenbeispiele; weitere Sperrpaare über die Option lockPairs und
-// ungeschützte Lesestellen von Feldern mit Referenztyp.
+// ungeschützte Lesestellen von Feldern mit Referenztyp, auch in Methoden, die nur (über weitere Methoden) unter der
+// Sperre aufgerufen werden.
 
 interface
 
@@ -54,6 +55,10 @@ type
     procedure ReadInUnguardedWriteReportsOnce;
     [Test]
     procedure GuardedReadAndLockFreeReadAreSilent;
+    [Test]
+    procedure ReadInMethodsCalledOnlyUnderLockIsSilent;
+    [Test]
+    procedure ReadInMethodAlsoCalledWithoutLockReports;
   end;
 
 implementation
@@ -346,6 +351,36 @@ begin
   Assert.AreEqual(0, Count(ItemsUnit('TArray<string>', Locked('Reset', 'Show(FItems);'))));
   Assert.AreEqual(0, Count(cSource + Locked('Add', 'FItems := Combine(FItems);') +
     Locked('Remove', 'FItems := nil;') + Plain('Reset', 'Show(FItems);') + 'end.'));
+end;
+
+const
+  // Fehlalarm aus Atlas.Plugin.Diagnostics.Guard (TAtlasRotatingLog): Add ruft unter FLock die Funktion AppendLine im
+  // Ausdruck auf, AppendLine im try die Methode WriteLocked, die FItems liest.
+  cChainMembers = '    function AppendLine(const A: string): string;'#10'    procedure WriteLocked;'#10;
+  cChainMethods = 'function TCache.AppendLine(const A: string): string;'#10'begin'#10'  try'#10 +
+    '    Self.WriteLocked;'#10'  finally'#10'    Result := A;'#10'  end;'#10'end;'#10 +
+    'procedure TCache.WriteLocked;'#10'begin'#10'  Show(FItems);'#10'end;'#10;
+
+function ChainUnit(const AVisibility, AMethods: string): string;
+begin
+  Result := CacheUnit('    FItems: TArray<string>;'#10 + AVisibility + cChainMembers,
+    Locked('Add', 'FItems := Combine(FItems);') + Locked('Remove', 'FItems := nil;') +
+    Locked('Reset', 'Show(AppendLine(''x''));') + cChainMethods + AMethods);
+end;
+
+procedure TFieldLockInconsistentRuleTests.ReadInMethodsCalledOnlyUnderLockIsSilent;
+begin
+  Assert.AreEqual(0, Count(ChainUnit('', '')), 'private');
+  Assert.AreEqual(0, Count(ChainUnit('  protected'#10, '')), 'protected');
+end;
+
+procedure TFieldLockInconsistentRuleTests.ReadInMethodAlsoCalledWithoutLockReports;
+begin
+  // Ein einziger Aufruf ohne Sperre genügt, auch über die Kette, aus einer anonymen Methode oder öffentlich.
+  Assert.AreEqual(1, Count(ChainUnit('', Plain('Clear', 'Show(AppendLine(''y''));'))), 'Kette');
+  Assert.AreEqual(1, Count(ChainUnit('', Plain('Clear', 'WriteLocked;'))), 'direkt');
+  Assert.AreEqual(1, Count(ChainUnit('', Locked('Clear', 'Run(procedure begin WriteLocked; end);'))), 'anonym');
+  Assert.AreEqual(1, Count(ChainUnit('  public'#10, '')), 'public');
 end;
 
 initialization

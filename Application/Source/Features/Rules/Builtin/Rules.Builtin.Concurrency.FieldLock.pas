@@ -16,9 +16,15 @@
 /// zur Freigabe in derselben Anweisungsliste oder im finally eines folgenden try.
 ///
 /// Konstruktoren, Destruktoren, AfterConstruction und BeforeDestruction zählen nicht (noch bzw. kein anderer Thread).
-/// Eine private Methode, die in der Klasse nur unter derselben Sperre aufgerufen wird, gilt als geschützt. Ein Feld mit
-/// dem Kommentar "// lock-free: &lt;Grund>" an seiner Deklaration bleibt still. Anonyme Methoden und lokale Routinen
-/// werden nicht betrachtet (sie laufen woanders bzw. später).
+/// Eine private oder geschützte (protected) Methode, die in der Klasse aufgerufen wird und deren Aufrufe alle unter
+/// derselben Sperre stehen, gilt als geschützt – auch über weitere solche Methoden (AppendLine unter der Sperre ruft
+/// WriteLocked); die Kette ist durch die Zahl dieser Methoden begrenzt, Zyklen ohne Sperre erben nichts. Als Aufruf zählt
+/// jede Nennung ohne Empfänger oder über Self, auch im Ausdruck (X := M(…)); eine Nennung in einer anonymen Methode
+/// oder lokalen Routine zählt als Aufruf ohne Sperre. Öffentliche Methoden erben nie: ihre Aufrufer außerhalb der
+/// Unit sieht die Regel nicht. Ebenso wenig sieht sie Aufrufe über andere Empfänger (X.M) und Aufrufe aus abgeleiteten
+/// Klassen anderer Units; eine geschützte Methode, die nur dort ohne Sperre aufgerufen wird, bleibt still.
+/// Ein Feld mit dem Kommentar "// lock-free: &lt;Grund>" an seiner Deklaration bleibt still. Zugriffe in anonymen
+/// Methoden und lokalen Routinen werden nicht betrachtet (sie laufen woanders bzw. später).
 /// </remarks>
 unit Rules.Builtin.Concurrency.FieldLock;
 
@@ -99,7 +105,7 @@ type
     Lock: string;
   end;
 
-  /// <summary>Aufruf einer Methode derselben Klasse als Anweisung.</summary>
+  /// <summary>Aufruf einer Methode derselben Klasse (ohne Empfänger oder über Self, auch im Ausdruck).</summary>
   TSelfCall = record
     Caller: string;
     Callee: string;
@@ -124,13 +130,15 @@ type
     FFields: TArray<string>;
     /// <summary>Felder mit Referenztyp: auch ungeschützte Lesestellen zählen.</summary>
     FReferenceFields: TArray<string>;
-    FPrivate: TArray<string>;
+    /// <summary>Private und geschützte Methoden: nur sie können die Sperre ihrer Aufrufer erben.</summary>
+    FHidden: TArray<string>;
     FMethods: TArray<string>;
     FWrites: TList<TFieldAccess>;
     FReads: TList<TFieldAccess>;
     FWriteTargets: TDictionary<TSyntaxNode, Boolean>;
     FCalls: TList<TSelfCall>;
-    /// <summary>Sperre, unter der eine private Methode stets aufgerufen wird (Schlüssel in Kleinbuchstaben).</summary>
+    /// <summary>Sperre, unter der eine private oder geschützte Methode stets aufgerufen wird (Schlüssel in
+    /// Kleinbuchstaben).</summary>
     FInherited: TDictionary<string, string>;
     procedure ReadClass(AClass: TSyntaxNode);
     /// <summary>Merkt das Feld AField (ohne "lock-free:"), bei Referenztyp auch für Lesestellen.</summary>
@@ -143,7 +151,10 @@ type
     procedure AddWrite(ARoutine, AStatement, ATarget: TSyntaxNode; const ALock: string);
     /// <summary>Merkt ANode als Lesestelle, wenn es ein Feld mit Referenztyp und kein Schreibziel ist.</summary>
     procedure AddRead(ARoutine, ANode: TSyntaxNode; const ALock: string);
-    procedure AddSelfCall(ARoutine, AStatement: TSyntaxNode; const ALock: string);
+    /// <summary>Merkt ANode (M oder Self.M) als Aufruf einer Methode der Klasse unter ALock.</summary>
+    procedure AddSelfCall(ARoutine, ANode: TSyntaxNode; const ALock: string);
+    /// <summary>Merkt Aufrufe in der anonymen Methode bzw. lokalen Routine ANested als Aufrufe ohne Sperre.</summary>
+    procedure AddNestedCalls(ARoutine, ANested: TSyntaxNode);
     function CallerLock(const ACall: TSelfCall): string;
     function UniformCallLock(const AMethod: string): string;
     procedure InheritLocks;
@@ -416,28 +427,28 @@ begin
   Result := False;
 end;
 
-// Felder (ohne "lock-free:"), private Methoden und alle Methodennamen der Klasse.
+// Felder (ohne "lock-free:"), private und geschützte Methoden und alle Methodennamen der Klasse.
 procedure TFieldLockScan.ReadClass(AClass: TSyntaxNode);
 var
   mIndex: Integer;
   mMember: TSyntaxNode;
-  mPrivate: Boolean;
+  mHidden: Boolean;
 begin
-  mPrivate := False;
+  mHidden := False;
   for mIndex := 0 to AClass.ChildCount - 1 do
   begin
     mMember := AClass[mIndex];
     case mMember.Kind of
       TSyntaxKind.Visibility:
-        mPrivate := EndsStr('private', mMember.Name);
+        mHidden := EndsStr('private', mMember.Name) or EndsStr('protected', mMember.Name);
       TSyntaxKind.Field:
         AddField(mMember);
       TSyntaxKind.RoutineHeader:
         begin
           FMethods := FMethods + [mMember.Name];
-          if mPrivate then
+          if mHidden then
           begin
-            FPrivate := FPrivate + [mMember.Name];
+            FHidden := FHidden + [mMember.Name];
           end;
         end;
     end;
@@ -480,29 +491,33 @@ begin
   FReads.Add(mRead);
 end;
 
-// Aufruf M, M(…) oder Self.M(…) einer Methode der Klasse.
-procedure TFieldLockScan.AddSelfCall(ARoutine, AStatement: TSyntaxNode; const ALock: string);
+// Nennung M oder Self.M einer Methode der Klasse: als Anweisung (M;, Self.M()) oder im Ausdruck (X := M(…)).
+procedure TFieldLockScan.AddSelfCall(ARoutine, ANode: TSyntaxNode; const ALock: string);
 var
-  mCall: TMethodCall;
   mSelfCall: TSelfCall;
 begin
-  mSelfCall.Callee := '';
-  if TryMethodCall(AStatement, mCall) and
-    ((mCall.Receiver = nil) or SameText(VariableName(mCall.Receiver), 'Self')) then
-  begin
-    mSelfCall.Callee := mCall.Method;
-  end
-  else if (AStatement.Kind = TSyntaxKind.CallStatement) and (AStatement.ChildCount = 1) and
-    (AStatement[0].Kind = TSyntaxKind.Identifier) then
-  begin
-    mSelfCall.Callee := AStatement[0].Name;
-  end;
-  if MatchText(mSelfCall.Callee, FMethods) then
+  mSelfCall.Callee := VariableName(ANode);
+  if (mSelfCall.Callee <> '') and MatchText(mSelfCall.Callee, FMethods) and
+    not DeclaresLocalVariable(ARoutine, mSelfCall.Callee) then
   begin
     mSelfCall.Caller := MethodPart(ARoutine.Name);
     mSelfCall.Lock := ALock;
     FCalls.Add(mSelfCall);
   end;
+end;
+
+// Läuft woanders bzw. später: Aufrufe darin stehen unter keiner Sperre des Aufrufers.
+procedure TFieldLockScan.AddNestedCalls(ARoutine, ANested: TSyntaxNode);
+begin
+  ANested.Walk(
+    function(ANode: TSyntaxNode): Boolean
+    begin
+      Result := True;
+      if ANode.Kind in [TSyntaxKind.Identifier, TSyntaxKind.MemberAccess] then
+      begin
+        AddSelfCall(ARoutine, ANode, '');
+      end;
+    end);
 end;
 
 // Merkt Schreibstellen und Aufrufe der Anweisung bzw. des Ausdrucks AEntry.Node.
@@ -520,6 +535,7 @@ begin
   begin
     // Die Kinder einer Anweisung folgen ihr: Schreibziele sind dann schon bekannt.
     AddRead(ARoutine, mNode, AEntry.Lock);
+    AddSelfCall(ARoutine, mNode, AEntry.Lock);
   end
   else if mNode.Kind = TSyntaxKind.CallStatement then
   begin
@@ -528,7 +544,6 @@ begin
     begin
       AddWrite(ARoutine, mNode, mCall.Call[1], AEntry.Lock);
     end;
-    AddSelfCall(ARoutine, mNode, AEntry.Lock);
   end;
 end;
 
@@ -546,8 +561,13 @@ begin
     while mPending.Count > 0 do
     begin
       mEntry := mPending.Pop;
-      if (mEntry.Node = nil) or (mEntry.Node.Kind in [TSyntaxKind.AnonymousMethod, TSyntaxKind.RoutineDecl]) then
+      if mEntry.Node = nil then
       begin
+        Continue;
+      end;
+      if mEntry.Node.Kind in [TSyntaxKind.AnonymousMethod, TSyntaxKind.RoutineDecl] then
+      begin
+        AddNestedCalls(ARoutine, mEntry.Node);
         Continue;
       end;
       ScanStatement(ARoutine, mEntry);
@@ -606,7 +626,8 @@ begin
   end;
 end;
 
-// Fixpunkt: private Methoden, die nur unter einer Sperre aufgerufen werden, erben sie (auch über Ketten).
+// Fixpunkt: private und geschützte Methoden, die nur unter einer Sperre aufgerufen werden, erben sie (auch über
+// Ketten). Höchstens so viele Runden wie solche Methoden: Jede Runde verlängert eine Kette um ein Glied.
 procedure TFieldLockScan.InheritLocks;
 var
   mChanged: Boolean;
@@ -616,7 +637,7 @@ begin
   mRound := 0;
   repeat
     mChanged := False;
-    for mMethod in FPrivate do
+    for mMethod in FHidden do
     begin
       mLock := UniformCallLock(mMethod);
       if (mLock <> '') and not (FInherited.TryGetValue(LowerCase(mMethod), mKnown) and SameText(mKnown, mLock)) then
@@ -626,7 +647,7 @@ begin
       end;
     end;
     Inc(mRound);
-  until not mChanged or (mRound > Length(FPrivate));
+  until not mChanged or (mRound > Length(FHidden));
 end;
 
 function TFieldLockScan.AccessLock(const AAccess: TFieldAccess): string;
