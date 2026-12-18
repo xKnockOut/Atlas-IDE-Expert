@@ -1,21 +1,22 @@
-﻿unit Editing.ContextSnippets;
-
-// Kontextabhängige Code-Vorlagen der Vervollständigung (#51). Anders als die
-// festen Vorlagen des Plugins kennen sie Klasse, Felder und Sichtbarkeit:
-//
-//   prop     in einer Klassendeklaration je Feld FName ohne Property: Property Name
-//            an der Stelle, Setter-Deklaration im private-Abschnitt und Setter-Rumpf
-//            mit Änderungsprüfung (TSetterGenerator, derselbe Erzeuger wie /prop)
-//   changed  im Rumpf eines Setters SetName, der FName noch nicht zuweist: Prüfung,
-//            Zuweisung und Benachrichtigung
-//   create   im Rumpf eines Konstruktors: noch nicht erzeugte Objektfelder anlegen
-//            (Komponenten mit Self als Owner)
-//   free     im Rumpf eines Destruktors: erzeugte, noch nicht freigegebene Felder
-//            in umgekehrter Reihenfolge freigeben (wie /dtor)
-//
-// Angeboten wird nur, wenn vor dem Cursor in der Zeile höchstens ein Wort steht und
-// dahinter nichts. Der Text ist ein LSP-Snippet (${1:Vorgabe}, $0; "$", "}" und "\"
-// mit "\" maskiert). Clients ohne snippetSupport bekommen ToPlain.
+﻿/// <summary>Kontextabhängige Code-Vorlagen der Vervollständigung.</summary>
+/// <remarks>
+/// Kontextabhängige Code-Vorlagen der Vervollständigung (#51). Anders als die
+/// festen Vorlagen des Plugins kennen sie Klasse, Felder und Sichtbarkeit:
+///
+///   prop     in einer Klassendeklaration je Feld FName ohne Property: Property Name
+///            an der Stelle, Setter-Deklaration im private-Abschnitt und Setter-Rumpf
+///            mit Änderungsprüfung (TSetterGenerator, derselbe Erzeuger wie /prop)
+///   changed  im Rumpf eines Setters SetName, der FName noch nicht zuweist: Prüfung,
+///            Zuweisung und Benachrichtigung
+///   create   im Rumpf eines Konstruktors: noch nicht erzeugte Objektfelder anlegen
+///            (Komponenten mit Self als Owner)
+///   free     im Rumpf eines Destruktors: erzeugte, noch nicht freigegebene Felder
+///            in umgekehrter Reihenfolge freigeben (wie /dtor)
+///
+/// Angeboten wird nur, wenn vor dem Cursor in der Zeile höchstens ein Wort steht und
+/// dahinter nichts. Der Text ist ein LSP-Snippet (${1:Vorgabe}, $0; "$", "}" und "\"
+/// mit "\" maskiert). Clients ohne snippetSupport bekommen ToPlain.</remarks>
+unit Editing.ContextSnippets;
 
 interface
 

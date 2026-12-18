@@ -1,23 +1,25 @@
-﻿unit Editing.ClassActions;
-
-// Klassen-Aktionen als Code-Aktionen (#42), mit denselben Erzeugern wie die
-// Schnellbefehle und die Vervollständigung:
-//   - "Getter, Setter und Feld für Name erzeugen" auf "property Name: Typ;"
-//     ohne read/write: Feld FName, GetName und SetName (derselbe Setter wie
-//     /prop) in einem private-Abschnitt vor der Property, Rümpfe hinter der
-//     letzten Methode der Klasse
-//   - "Methoden von IFoo implementieren" für jedes Interface im Kopf der
-//     Klasse, dem noch Methoden fehlen (Erzeuger von /intf, #466)
-//   - "Name überschreiben" für jede virtuelle Methode der Vorfahren, die die
-//     Klasse noch nicht deklariert (Erzeuger von /override, Auswahl wie im
-//     Erzeugen-Menü #719), höchstens MaxOverrides
-//   - "Name anlegen" für ein fehlendes Feld F<Name>, Get<Name> oder Set<Name>
-//     hinter read/write einer Property (Erzeuger der Vervollständigung #467,
-//     Korrektur der Regel property-accessor-invalid #1001)
-// Angeboten wird in der Deklaration einer Klasse (Kopfzeile bis vor "end").
-// /intf und /override laufen über eine gedachte Befehlszeile hinter der
-// Cursorzeile; ihre Änderungen werden auf den Text ohne diese Zeile
-// zurückgerechnet.
+﻿/// <summary>Klassen-Aktionen als Code-Aktionen mit denselben Erzeugern wie Schnellbefehle und
+/// Vervollständigung.</summary>
+/// <remarks>
+/// Klassen-Aktionen als Code-Aktionen (#42), mit denselben Erzeugern wie die
+/// Schnellbefehle und die Vervollständigung:
+///   - "Getter, Setter und Feld für Name erzeugen" auf "property Name: Typ;"
+///     ohne read/write: Feld FName, GetName und SetName (derselbe Setter wie
+///     /prop) in einem private-Abschnitt vor der Property, Rümpfe hinter der
+///     letzten Methode der Klasse
+///   - "Methoden von IFoo implementieren" für jedes Interface im Kopf der
+///     Klasse, dem noch Methoden fehlen (Erzeuger von /intf, #466)
+///   - "Name überschreiben" für jede virtuelle Methode der Vorfahren, die die
+///     Klasse noch nicht deklariert (Erzeuger von /override, Auswahl wie im
+///     Erzeugen-Menü #719), höchstens MaxOverrides
+///   - "Name anlegen" für ein fehlendes Feld F&lt;Name&gt;, Get&lt;Name&gt; oder Set&lt;Name&gt;
+///     hinter read/write einer Property (Erzeuger der Vervollständigung #467,
+///     Korrektur der Regel property-accessor-invalid #1001)
+/// Angeboten wird in der Deklaration einer Klasse (Kopfzeile bis vor "end").
+/// /intf und /override laufen über eine gedachte Befehlszeile hinter der
+/// Cursorzeile; ihre Änderungen werden auf den Text ohne diese Zeile
+/// zurückgerechnet.</remarks>
+unit Editing.ClassActions;
 
 interface
 
@@ -42,6 +44,7 @@ type
     Style: TFormatStyle;
     /// <summary>Für die Einstellungen der Erzeuger (z. B. Abschnitt der Interface-Methoden); nil ohne.</summary>
     Host: ISlashHost;
+    /// <summary>Leerer Kontext mit dem Standardstil des Formatierers.</summary>
     class function Default: TClassActionContext; static;
   end;
 

@@ -1,8 +1,10 @@
-﻿unit Editing.InvertBoolean.Protocol.Places;
-
-// „Boolean umkehren“ über das Protokoll (#715): Stellen je Datei sammeln – Verweise, Variablen
-// und Startwerte, Funktionen samt Settern, Parameter (#3096: aus Editing.InvertBoolean.Protocol gelöst).
-// Properties, Formulare und das Ergebnis ergänzt Editing.InvertBoolean.Protocol.Plan.
+﻿/// <summary>„Boolean umkehren“ über das Protokoll: Stellen je Datei sammeln – Verweise, Variablen, Startwerte,
+/// Funktionen mit Settern, Parameter.</summary>
+/// <remarks>
+/// „Boolean umkehren“ über das Protokoll (#715): Stellen je Datei sammeln – Verweise, Variablen
+/// und Startwerte, Funktionen samt Settern, Parameter (#3096: aus Editing.InvertBoolean.Protocol gelöst).
+/// Properties, Formulare und das Ergebnis ergänzt Editing.InvertBoolean.Protocol.Plan.</remarks>
+unit Editing.InvertBoolean.Protocol.Places;
 
 interface
 
@@ -25,8 +27,12 @@ type
     Targets: TInvertTargets;
     Extra: TArray<TTextEdit>;
     Resolver: TNameResolver;
+    /// <summary>Offset von APosition im Text der Datei.</summary>
     function Offset(const APosition: TTextPosition): Integer;
+    /// <summary>Index des Tokens genau an APosition; -1 ohne.</summary>
     function TokenAt(const APosition: TTextPosition): Integer;
+    /// <summary>True, wenn das Argument AArgument von ACall an einen var- oder out-Parameter geht; False ohne
+    /// Namensauflösung.</summary>
     function IsVarArgument(ACall: TSyntaxNode; AArgument: Integer): Boolean;
   end;
 
@@ -44,37 +50,56 @@ type
     Order: TList<string>;
     FormOrder: TList<string>;
     Warnings: TArray<string>;
+    /// <summary>Sammler für das Symbol in AFileName mit Text AText und Syntaxbaum ATree (gehört dem
+    /// Aufrufer).</summary>
     constructor Create(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName, AText: string;
       const AContext: TInvertBooleanContext);
     destructor Destroy; override;
+    /// <summary>Datei AFileName mit Text und Syntaxbaum, einmal gelesen; nil, wenn sie sich nicht lesen
+    /// lässt.</summary>
     function Source(const AFileName: string): TSourceFile;
+    /// <summary>Vorgeschlagener Gegenname zu AName nach den Gegensätzen und dem Präfix des Kontexts.</summary>
     function Suggest(const AName: string): string;
     /// <summary>Mitglied AName der Klasse AContainer aus der Datei AFileName.</summary>
     function Member(const AFileName, AContainer, AName: string; out ASymbol: TResolvedSymbol): Boolean;
     /// <summary>Property der Klasse, die AName liest oder schreibt; ''.</summary>
     function AccessingProperty(const AFileName, AContainer, AName: string): string;
+    /// <summary>Hängt die Warnung AText an, ohne Doppelte.</summary>
     procedure Warn(const AText: string);
     /// <summary>Verweise samt Deklaration; AAccessorCheck: Fail, wenn eine Property es liest oder schreibt.
     /// </summary>
     procedure AddReferences(const AFileName: string; const APosition: TTextPosition; const ANewName: string;
       AInvert, AAccessorCheck: Boolean);
+    /// <summary>Nimmt Verweise und Startwert der Variablen auf; mit AAccessorCheck Fehler, wenn das Feld Zugriff einer
+    /// Property ist.</summary>
     procedure AddVariable(const ASymbol: TResolvedSymbol; const ANewName: string; AAccessorCheck: Boolean);
+    /// <summary>Nimmt die Funktion an APosition samt Überschreibungen, Rümpfen und Aufrufen auf.</summary>
     procedure AddFunction(const AFileName: string; const APosition: TTextPosition; const ANewName: string;
       AAccessorCheck: Boolean);
+    /// <summary>Nimmt den Setter an APosition samt Familie auf; sein Argument wird verneint.</summary>
     procedure AddSetter(const AFileName: string; const APosition: TTextPosition; const ANewName: string);
+    /// <summary>Nimmt den Parameter samt gleichem Parameter der Familie und den Argumenten der Aufrufe auf.</summary>
     procedure AddParameter(const ASymbol: TResolvedSymbol; const ANewName: string);
+    /// <summary>Kehrt den Startwert um: Felder und globale Variablen beginnen mit False und müssen nun mit True
+    /// starten.</summary>
     procedure AddStartValue(const ASymbol: TResolvedSymbol; const ANewName: string);
+    /// <summary>Warnt vor Zeichenketten mit dem alten Namen AOld, die RTTI danach nicht mehr findet.</summary>
     procedure CheckStrings(const AOld: string);
+    /// <summary>Edits im Formular zu AFileName; nil ohne Formular.</summary>
     function FormEdits(const AFileName: string): TArray<TTextEdit>;
     /// <summary>Quelltext AFileName; Fail, wenn er sich nicht lesen lässt.</summary>
     function ReadableSource(const AFileName: string): TSourceFile;
     function ReferenceToken(const ALocation: TReferenceLocation; out AUnit: TSourceFile; out AToken: Integer): Boolean;
+    /// <summary>Hängt alle Warnungen aus ATexts an.</summary>
     procedure WarnAll(const ATexts: TArray<string>);
+    /// <summary>Setzt das Feld in den Konstruktoren seiner Klasse auf True; außerhalb einer Klasse nur eine
+    /// Warnung.</summary>
     procedure AddFieldStart(AUnit: TSourceFile; AToken: Integer; const ASymbol: TResolvedSymbol;
       const ANewName: string);
     /// <summary>Fail, wenn die Funktion Zugriffsmethode einer Property ist.</summary>
     procedure CheckFunctionAccessor(const AFamily: TRoutineFamily; AOrigin: TSourceFile;
       const APosition: TTextPosition);
+    /// <summary>Benennt den Parameter AParameter in AItem um und verneint seine Verwendungen im Rumpf.</summary>
     procedure AddParameterIn(const AItem: TRoutineFamilyHeader; AParameter: Integer; const ASymbol: TResolvedSymbol;
       const ANewName: string);
   end;

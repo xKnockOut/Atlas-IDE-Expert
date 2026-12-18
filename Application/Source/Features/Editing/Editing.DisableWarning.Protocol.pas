@@ -1,19 +1,20 @@
-﻿unit Editing.DisableWarning.Protocol;
-
-// „Warnung hier abschalten“ über das Protokoll (#531):
-//   - Code-Aktionen auf Zeilen mit einer Warnung oder einem Hinweis des
-//     letzten Compilerlaufs (atlas/compilerMessages, #528), nur mit
-//     refactoring.disableWarning: „hier“ (um die Zeile), „in Routine“, „in der
-//     ganzen Unit“. Ablaufmeldungen (H2164, W1035 …) gibt es nicht um die
-//     Zeile, dort ist die Routine die bevorzugte Aktion. Alle tragen den
-//     Client-Befehl atlas.disableWarning [uri, Zeile, Nummer, Bereich, fragen];
-//     das Plugin fragt die Begründung nach (refactoring.disableWarningReason).
-//   - Für Warnungen mit eigenem Bezeichner dazu „im ganzen Projekt“: Client-
-//     Befehl atlas.disableWarningProject [uri, Nummer, Bezeichner]; das Plugin
-//     fragt nach und trägt den Bezeichner in die Projektoptionen ein.
-//   - Befehl atlas.server.disableWarning [uri, Zeile, Nummer, Bereich,
-//     Begründung]: WorkspaceEdit mit den Schaltern ({"edit", "allWarnings"}).
-// Den Text erzeugt Editing.DisableWarning.
+﻿/// <summary>„Warnung hier abschalten“ über das Protokoll.</summary>
+/// <remarks>
+/// „Warnung hier abschalten“ über das Protokoll (#531):
+///   - Code-Aktionen auf Zeilen mit einer Warnung oder einem Hinweis des
+///     letzten Compilerlaufs (atlas/compilerMessages, #528), nur mit
+///     refactoring.disableWarning: „hier“ (um die Zeile), „in Routine“, „in der
+///     ganzen Unit“. Ablaufmeldungen (H2164, W1035 …) gibt es nicht um die
+///     Zeile, dort ist die Routine die bevorzugte Aktion. Alle tragen den
+///     Client-Befehl atlas.disableWarning [uri, Zeile, Nummer, Bereich, fragen];
+///     das Plugin fragt die Begründung nach (refactoring.disableWarningReason).
+///   - Für Warnungen mit eigenem Bezeichner dazu „im ganzen Projekt“: Client-
+///     Befehl atlas.disableWarningProject [uri, Nummer, Bezeichner]; das Plugin
+///     fragt nach und trägt den Bezeichner in die Projektoptionen ein.
+///   - Befehl atlas.server.disableWarning [uri, Zeile, Nummer, Bereich,
+///     Begründung]: WorkspaceEdit mit den Schaltern ({"edit", "allWarnings"}).
+/// Den Text erzeugt Editing.DisableWarning.</remarks>
+unit Editing.DisableWarning.Protocol;
 
 interface
 
@@ -43,6 +44,7 @@ type
   public
     /// <summary>Name des Bereichs im Befehl: line, routine, unit.</summary>
     class function ScopeName(AScope: TDisableWarningScope): string; static;
+    /// <summary>Bereich zum Namen AName; False bei unbekanntem.</summary>
     class function TryParseScope(const AName: string; out AScope: TDisableWarningScope): Boolean; static;
     /// <summary>Code-Aktionen für die Meldungen AMessages (Zeilen ab 0) auf den Zeilen AFirstLine..ALastLine.
     /// </summary>

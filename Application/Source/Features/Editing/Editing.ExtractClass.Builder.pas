@@ -1,7 +1,9 @@
-﻿unit Editing.ExtractClass.Builder;
-
-// „Klasse herauslösen“ (#2151): den neuen Text der Unit bauen – alte Klasse und Rümpfe ändern,
-// Erzeugen und Freigeben, neue Klasse einfügen (#3096: aus Editing.ExtractClass gelöst).
+﻿/// <summary>„Klasse herauslösen“: baut den neuen Text der Unit – alte Klasse und Rümpfe ändern, Erzeugen und Freigeben,
+/// neue Klasse einfügen.</summary>
+/// <remarks>
+/// „Klasse herauslösen“ (#2151): den neuen Text der Unit bauen – alte Klasse und Rümpfe ändern,
+/// Erzeugen und Freigeben, neue Klasse einfügen (#3096: aus Editing.ExtractClass gelöst).</remarks>
+unit Editing.ExtractClass.Builder;
 
 interface
 
@@ -17,29 +19,57 @@ type
   /// <summary>Baut aus Klasse und Auswahl den neuen Text der Unit samt neuer Klasse.</summary>
   TClassExtractionBuilder = class(TClassExtractionChecks)
   strict private
+    /// <summary>Namen von Parametern und lokalen Namen (auch verschachtelter Routinen) in ABody, die gleichnamige
+    /// Mitglieder verdecken.</summary>
     function ShadowNames(ABody: TSyntaxNode): TArray<string>;
+    /// <summary>Merkt sich das Mitglied AName als benutzt, wenn es zur Klasse gehört.</summary>
     procedure MarkAccessed(const AName: string);
     function CreationEdit(ALayout: TClassLayout; AMember: Integer; ABlock: TSyntaxNode;
       var AEdits: TArray<TTextEdit>): Boolean;
+    /// <summary>Setzt die Freigabe des neuen Felds im Destruktor vor das letzte inherited; nichts, wenn sie schon dort
+    /// steht.</summary>
     procedure ReleaseEdit(ALayout: TClassLayout; AMember: Integer; ABlock: TSyntaxNode;
       var AEdits: TArray<TTextEdit>);
+    /// <summary>Schreibt Zugriffe auf gewählte Mitglieder im Rumpf von AMember auf das neue Feld um; lokale Namen
+    /// verdecken.</summary>
     procedure RewriteBody(AMember: Integer; var AEdits: TArray<TTextEdit>);
+    /// <summary>Edit, der den Rumpf von AMember durch den Aufruf der gleichnamigen Methode der neuen Klasse
+    /// ersetzt.</summary>
     function ForwardBody(AMember: Integer): TTextEdit;
+    /// <summary>Parameternamen von AMember, kommagetrennt in Klammern; '' ohne Parameter.</summary>
     function Arguments(AMember: Integer): string;
+    /// <summary>Edits, die Zugriffe von Properties der alten Klasse auf gewanderte Felder umlenken.</summary>
     function AccessorEdits: TArray<TTextEdit>;
+    /// <summary>Edits der alten Klasse: gewanderte Mitglieder samt Rumpf entfernen, leer gewordene Abschnitte
+    /// weglassen.</summary>
     function OldClassEdits: TArray<TTextEdit>;
+    /// <summary>Anweisung, die das neue Feld erzeugt.</summary>
     function Creation: string;
+    /// <summary>Anweisung, die das neue Feld nach dem eingestellten Stil freigibt.</summary>
     function Release: string;
+    /// <summary>Deklarationen für die alte Klasse (neues Feld, Zugriffsmethoden); Rümpfe dazu in ABodies.</summary>
     function Declarations(out ABodies: TArray<string>): TArray<TTransferDeclaration>;
+    /// <summary>Get-/Set-Methoden für die Property AMember, deren Feld wandert; Deklarationen werden an ADeclarations
+    /// gehängt.</summary>
     function PropertyBodies(AMember: Integer; var ADeclarations: TArray<TTransferDeclaration>): TArray<string>;
+    /// <summary>True, wenn die alte Klasse einen Destruktor mit Rumpf hat.</summary>
     function HasDestructor: Boolean;
     function LifetimeEdits(const AText: string; out AEdits: TArray<TTextEdit>): string;
+    /// <summary>Sichtbarkeit von AId in der neuen Klasse: public, wenn umgeschriebene Aufrufer es von außen
+    /// erreichen.</summary>
     function FinalVisibility(AId: Integer): TClassVisibility;
+    /// <summary>Zeilen der neuen Klassendeklaration, nach Sichtbarkeit gruppiert.</summary>
     function NewClassLines: TArray<string>;
+    /// <summary>Text der neuen Klassendeklaration mit Zeilenumbruch der Unit.</summary>
     function NewClassText(ATree: TSyntaxTree): string;
+    /// <summary>Rümpfe der neuen Klasse, mit Destruktor, wenn sie Felder freigibt.</summary>
     function NewBodies: TArray<string>;
+    /// <summary>Fügt neue Klasse und Rümpfe in AText ein und vermerkt die Zeile in APlan; Grund, wenn sich der Text
+    /// nicht lesen lässt.</summary>
     function InsertNewClass(const AText: string; var APlan: TExtractClassPlan): string;
   public
+    /// <summary>Neuer Text der Unit für die Auswahl; füllt APlan (Klassenname, Zeilen); Grund statt Text, wenn es
+    /// scheitert.</summary>
     function Build(var APlan: TExtractClassPlan): string;
   end;
 

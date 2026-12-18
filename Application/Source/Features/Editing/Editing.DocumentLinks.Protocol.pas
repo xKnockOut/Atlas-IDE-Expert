@@ -1,8 +1,9 @@
-﻿unit Editing.DocumentLinks.Protocol;
-
-// Anklickbare Verweise (textDocument/documentLink, #25): Include- und
-// Ressourcendateien, URLs und Dateinamen in Strings. Die Suche liegt in
-// Editing.DocumentLinks; hier nur Protokoll und Umwandlung in URIs.
+﻿/// <summary>Anklickbare Verweise über textDocument/documentLink.</summary>
+/// <remarks>
+/// Anklickbare Verweise (textDocument/documentLink, #25): Include- und
+/// Ressourcendateien, URLs und Dateinamen in Strings. Die Suche liegt in
+/// Editing.DocumentLinks; hier nur Protokoll und Umwandlung in URIs.</remarks>
+unit Editing.DocumentLinks.Protocol;
 
 interface
 
@@ -25,6 +26,7 @@ type
     FStore: IDocumentStore;
     FSearchPaths: TSearchPathsProvider;
     FFileExists: TFileExistsFunc;
+    /// <summary>Beantwortet textDocument/documentLink mit den Verweisen der Datei.</summary>
     function HandleLinks(const AParams: TJSONValue; const ACancellation: IJsonRpcCancellationToken): TJSONValue;
   public
     /// <summary>Ohne AFileExists wird auf der Platte nachgesehen.</summary>
@@ -34,7 +36,9 @@ type
     constructor Create(const AStore: IDocumentStore; const ASearchPaths: TSearchPathsProvider); overload;
     /// <summary>Wie oben ohne Suchpfade (ASearchPaths = nil, AFileExists = nil).</summary>
     constructor Create(const AStore: IDocumentStore); overload;
+    /// <summary>Meldet textDocument/documentLink bei ADispatcher an.</summary>
     procedure Attach(ADispatcher: TJsonRpcDispatcher);
+    /// <summary>Fähigkeit für initialize.</summary>
     class function Capability: TJSONObject; static;
     /// <summary>Ein Verweis als LSP-DocumentLink. Der Aufrufer übernimmt das Objekt.</summary>
     class function LinkToJson(const ALink: TDocumentLink): TJSONObject; static;

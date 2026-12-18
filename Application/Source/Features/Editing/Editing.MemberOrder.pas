@@ -1,18 +1,20 @@
-﻿unit Editing.MemberOrder;
-
-// Klassenmitglieder ordnen (#89): Sichtbarkeitsabschnitte und darin die
-// Mitglieder nach der Reihenfolge aus "memberOrder". Kommentare, Attribute und
-// Leerzeilen über einem Mitglied wandern mit ihm. Nicht umsortiert wird, was
-// die Bedeutung ändern könnte:
-//   - Records, packed-Klassen und Dateien mit {$A-}/{$ALIGN OFF} gar nicht,
-//   - Abschnitte mit verschachtelten Typen, Konstanten oder class var
-//     (dann auch keine Abschnitte verschieben) und mit {$IF…}-Blöcken,
-//   - published-Abschnitte nur mit sortPublished,
-//   - Felder in mehreren Abschnitten: Abschnitte nur mit sortFields verschieben,
-//     sonst änderte sich das Speicherlayout.
-// Ein {$IF…} quer zu Abschnitten verhindert die Aktion ganz. Die Mitglieder
-// eines Abschnitts behalten innerhalb ihrer Art die Reihenfolge, so dass
-// zweimal Anwenden dasselbe ergibt wie einmal.
+﻿/// <summary>Klassenmitglieder ordnen: Sichtbarkeitsabschnitte und darin die Mitglieder nach der Reihenfolge aus
+/// memberOrder.</summary>
+/// <remarks>
+/// Klassenmitglieder ordnen (#89): Sichtbarkeitsabschnitte und darin die
+/// Mitglieder nach der Reihenfolge aus "memberOrder". Kommentare, Attribute und
+/// Leerzeilen über einem Mitglied wandern mit ihm. Nicht umsortiert wird, was
+/// die Bedeutung ändern könnte:
+///   - Records, packed-Klassen und Dateien mit {$A-}/{$ALIGN OFF} gar nicht,
+///   - Abschnitte mit verschachtelten Typen, Konstanten oder class var
+///     (dann auch keine Abschnitte verschieben) und mit {$IF…}-Blöcken,
+///   - published-Abschnitte nur mit sortPublished,
+///   - Felder in mehreren Abschnitten: Abschnitte nur mit sortFields verschieben,
+///     sonst änderte sich das Speicherlayout.
+/// Ein {$IF…} quer zu Abschnitten verhindert die Aktion ganz. Die Mitglieder
+/// eines Abschnitts behalten innerhalb ihrer Art die Reihenfolge, so dass
+/// zweimal Anwenden dasselbe ergibt wie einmal.</remarks>
+unit Editing.MemberOrder;
 
 interface
 

@@ -1,7 +1,8 @@
-﻿unit Editing.Inlining.Method.Rewrite;
-
-// „Methode einbetten“ (#103, Teil A): Umformung – Ablauf, Deklarationen, Rumpf und Änderungen am Aufruf;
-// Namen in Editing.Inlining.Method.Names, Argumente in Editing.Inlining.Method.Arguments (#3096).
+﻿/// <summary>„Methode einbetten“: Umformung von Ablauf, Deklarationen, Rumpf und Aufrufstelle.</summary>
+/// <remarks>
+/// „Methode einbetten“ (#103, Teil A): Umformung – Ablauf, Deklarationen, Rumpf und Änderungen am Aufruf;
+/// Namen in Editing.Inlining.Method.Names, Argumente in Editing.Inlining.Method.Arguments (#3096).</remarks>
+unit Editing.Inlining.Method.Rewrite;
 
 interface
 
@@ -13,20 +14,33 @@ type
   /// <summary>Umformung von „Methode einbetten“.</summary>
   TMethodInlinerRewrite = class(TMethodInlinerArguments)
   public
+    /// <summary>Formt den Rumpf um und erzeugt die Edits; Grund, wenn es nicht geht, sonst ''.</summary>
     function RewriteIssue: string;
   protected
+    /// <summary>Sortiert die Ersetzungen nach Anfang (bei Gleichstand nach Ende).</summary>
     procedure SortReplacements;
     procedure DeclareLocals;
+    /// <summary>Deklariert AName vom Typ AType als Inline-Variable oder im var-Abschnitt der aufrufenden
+    /// Routine.</summary>
     procedure DeclareVariable(const AName, AType: string);
     procedure AddBody;
+    /// <summary>Übernimmt die Anweisung ANode; das letzte Exit wird zur Zuweisung an Result.</summary>
     procedure AddStatement(ANode: TSyntaxNode);
+    /// <summary>Formt das Exit an Statements[AIndex] in ein if um, das den Rest umschließt.</summary>
     procedure AddGuard(AIndex: Integer);
+    /// <summary>if mit ACondition, das Result setzt, sonst den Rest ARest ausführt.</summary>
     function GuardWithValue(const ACondition: string; const ARest: TArray<string>): string;
     function PositiveCondition(const ACondition: string): string;
+    /// <summary>begin-end-Block mit den Zeilen ALines.</summary>
     function BlockOf(const ALines: TArray<string>): string;
     procedure AddCallEdits;
+    /// <summary>Anweisungen des Rumpfs mit AIndent eingerückt; als Block, wenn die Stelle nur eine Anweisung erlaubt;
+    /// '' ohne.</summary>
     function StatementText(const AIndent: string): string;
+    /// <summary>Edits für einen Aufruf in einem Ausdruck: Anweisungen davor, Ausdruck bzw. Result-Name an der
+    /// Stelle.</summary>
     procedure AddExpressionEdits(const AIndent: string);
+    /// <summary>Edits für neue var- und const-Einträge der aufrufenden Routine.</summary>
     procedure AddSectionEdits;
   end;
 

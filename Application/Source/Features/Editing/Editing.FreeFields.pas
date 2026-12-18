@@ -1,8 +1,9 @@
-﻿unit Editing.FreeFields;
-
-// Code-Aktionen „Im Destruktor freigeben“ (#666): auf dem Feld, das die Klasse erzeugt und nicht
-// freigibt, und auf der Kopfzeile der Klasse für alle solchen Felder. Welche Felder das sind, sagt
-// TOwnedFields (Semantics), wohin die Freigabe kommt, TPascalDestructors.
+﻿/// <summary>Code-Aktionen „Im Destruktor freigeben“ für Felder, die die Klasse erzeugt und nicht freigibt.</summary>
+/// <remarks>
+/// Code-Aktionen „Im Destruktor freigeben“ (#666): auf dem Feld, das die Klasse erzeugt und nicht
+/// freigibt, und auf der Kopfzeile der Klasse für alle solchen Felder. Welche Felder das sind, sagt
+/// TOwnedFields (Semantics), wohin die Freigabe kommt, TPascalDestructors.</remarks>
+unit Editing.FreeFields;
 
 interface
 
@@ -15,7 +16,10 @@ uses
 type
   TFreeFields = class
   public
+    /// <summary>Titel der Aktion auf einem Feld in der Sprache der Oberfläche.</summary>
     class function FieldTitle: string; static;
+    /// <summary>Titel der Aktion auf der Kopfzeile der Klasse (alle solchen Felder) in der Sprache der
+    /// Oberfläche.</summary>
     class function ClassTitle: string; static;
     /// <summary>Auf der Deklaration eines nicht freigegebenen Felds „Im Destruktor freigeben“ (nur mit
     /// AWithFieldAction) und, ab zwei Feldern, die Aktion für die ganze Klasse; auf der Kopfzeile der Klasse

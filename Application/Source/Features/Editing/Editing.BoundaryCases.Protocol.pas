@@ -1,16 +1,17 @@
-﻿unit Editing.BoundaryCases.Protocol;
-
-// Grenzfälle als Testfälle (#2173) für das Plugin. Logik und Bericht in Editing.BoundaryCases(.Report);
-// den Text (offenes Dokument vor der Platte) liefert die Shell.
-//
-// Befehl atlas.server.boundaryCases [uri, zeile, max?]: zeile 0-basiert irgendwo in der Routine (bei
-// verschachtelten gewinnt die innerste), max 1 bis 200 (Vorgabe 20).
-// Antwort: null ohne Routine mit Rumpf an der Zeile, sonst
-//   { uri, routine, resultType, line, truncated,
-//     parameters: [{name, type, kind, neutral}],     kind: unknown, text, ordinal, float, logical, enum, reference
-//     cases: [{parameter, value, reason, line, testCase, values: [..]}] }
-// line der Fälle 0-basiert, -1 ohne eigene Bedingung; testCase False, wenn der Wert nicht in ein [TestCase]
-// passt (nil eines Objekts oder Interfaces); values sind die Werte aller Parameter für den Fall.
+﻿/// <summary>Grenzfälle als Testfälle für das Plugin.</summary>
+/// <remarks>
+/// Grenzfälle als Testfälle (#2173) für das Plugin. Logik und Bericht in Editing.BoundaryCases(.Report);
+/// den Text (offenes Dokument vor der Platte) liefert die Shell.
+///
+/// Befehl atlas.server.boundaryCases [uri, zeile, max?]: zeile 0-basiert irgendwo in der Routine (bei
+/// verschachtelten gewinnt die innerste), max 1 bis 200 (Vorgabe 20).
+/// Antwort: null ohne Routine mit Rumpf an der Zeile, sonst
+///   { uri, routine, resultType, line, truncated,
+///     parameters: [{name, type, kind, neutral}],     kind: unknown, text, ordinal, float, logical, enum, reference
+///     cases: [{parameter, value, reason, line, testCase, values: [..]}] }
+/// line der Fälle 0-basiert, -1 ohne eigene Bedingung; testCase False, wenn der Wert nicht in ein [TestCase]
+/// passt (nil eines Objekts oder Interfaces); values sind die Werte aller Parameter für den Fall.</remarks>
+unit Editing.BoundaryCases.Protocol;
 
 interface
 

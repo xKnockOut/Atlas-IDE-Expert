@@ -1,33 +1,35 @@
-﻿unit Editing.ExtractInterface;
-
-// „Interface aus Klasse herauslösen“ (#664), Gegenstück zu „Interface
-// implementieren“ (#466):
-//   - Kandidaten: public- und published-Methoden und -Properties der Klasse.
-//     Vorab gewählt sind alle public-Methoden. Konstruktoren, Destruktoren,
-//     Klassenmethoden, Operatoren und generische Methoden kann ein Interface
-//     nicht enthalten; sie stehen mit Grund in der Liste, sind aber nicht
-//     wählbar. Ereignis-Properties (Typ eines Methodenzeigers) und Properties
-//     sind wählbar, aber nicht vorab gewählt; Klassen-Properties und
-//     Properties ohne Typ (nur Sichtbarkeit geändert) nicht wählbar.
-//   - Name: Vorschlag I + Klassenname ohne T, gültiger Bezeichner, kein
-//     anderer Name im Gültigkeitsbereich (Rückfrage über TNameInUse).
-//   - Interface: neue GUID, die Methoden mit ihrer Signatur (Standardwerte,
-//     overload, const/var/out und Aufrufkonventionen bleiben, virtual,
-//     override, reintroduce, abstract, inline, message usw. entfallen), die
-//     Properties mit Getter und Setter (stored, Standardwerte, nodefault und
-//     implements entfallen) und die Doku-Kommentare. Zugriffsmethoden einer
-//     gewählten Property kommen mit ins Interface. Liest oder schreibt eine
-//     Property ein Feld, legt Atlas in der Klasse GetX/SetX (private) an und
-//     stellt die Property darauf um.
-//   - Klasse: Das Interface kommt in die Vorfahrenliste. Ohne Vorfahr oder mit
-//     TObject wird TInterfacedObject der Vorfahr; hat die Klasse schon
-//     Interfaces, implementiert sie IInterface schon. Sonst prüft
-//     TInterfaceSupport die Vorfahrenkette; ohne IInterface-Implementierung
-//     bzw. unbekannt gibt es einen Hinweis für die Vorschau.
-//   - Ziel: dieselbe Unit (direkt vor der Klasse samt Doku und Attributen)
-//     oder eine andere Unit. Dafür liefert der Plan den Text des Interfaces
-//     und die Namen der Typen in den Signaturen; uses, neue Unit und Projekt
-//     macht Editing.ExtractInterface.Protocol.
+﻿/// <summary>„Interface aus Klasse herauslösen“: public- und published-Mitglieder werden zu einem neuen Interface, das
+/// die Klasse implementiert.</summary>
+/// <remarks>
+/// „Interface aus Klasse herauslösen“ (#664), Gegenstück zu „Interface
+/// implementieren“ (#466):
+///   - Kandidaten: public- und published-Methoden und -Properties der Klasse.
+///     Vorab gewählt sind alle public-Methoden. Konstruktoren, Destruktoren,
+///     Klassenmethoden, Operatoren und generische Methoden kann ein Interface
+///     nicht enthalten; sie stehen mit Grund in der Liste, sind aber nicht
+///     wählbar. Ereignis-Properties (Typ eines Methodenzeigers) und Properties
+///     sind wählbar, aber nicht vorab gewählt; Klassen-Properties und
+///     Properties ohne Typ (nur Sichtbarkeit geändert) nicht wählbar.
+///   - Name: Vorschlag I + Klassenname ohne T, gültiger Bezeichner, kein
+///     anderer Name im Gültigkeitsbereich (Rückfrage über TNameInUse).
+///   - Interface: neue GUID, die Methoden mit ihrer Signatur (Standardwerte,
+///     overload, const/var/out und Aufrufkonventionen bleiben, virtual,
+///     override, reintroduce, abstract, inline, message usw. entfallen), die
+///     Properties mit Getter und Setter (stored, Standardwerte, nodefault und
+///     implements entfallen) und die Doku-Kommentare. Zugriffsmethoden einer
+///     gewählten Property kommen mit ins Interface. Liest oder schreibt eine
+///     Property ein Feld, legt Atlas in der Klasse GetX/SetX (private) an und
+///     stellt die Property darauf um.
+///   - Klasse: Das Interface kommt in die Vorfahrenliste. Ohne Vorfahr oder mit
+///     TObject wird TInterfacedObject der Vorfahr; hat die Klasse schon
+///     Interfaces, implementiert sie IInterface schon. Sonst prüft
+///     TInterfaceSupport die Vorfahrenkette; ohne IInterface-Implementierung
+///     bzw. unbekannt gibt es einen Hinweis für die Vorschau.
+///   - Ziel: dieselbe Unit (direkt vor der Klasse samt Doku und Attributen)
+///     oder eine andere Unit. Dafür liefert der Plan den Text des Interfaces
+///     und die Namen der Typen in den Signaturen; uses, neue Unit und Projekt
+///     macht Editing.ExtractInterface.Protocol.</remarks>
+unit Editing.ExtractInterface;
 
 interface
 
@@ -55,6 +57,8 @@ type
     Ancestors: TClassAncestorsLookup;
     NameInUse: TNameInUse;
     IsMethodPointer: TIsMethodPointer;
+    /// <summary>Namensauflösung aus Vorfahren AAncestors, Namensprüfung ANameInUse und Prüfung auf Methodenzeiger
+    /// AIsMethodPointer; nil-Einträge erlaubt.</summary>
     class function Create(const AAncestors: TClassAncestorsLookup; const ANameInUse: TNameInUse;
       const AIsMethodPointer: TIsMethodPointer): TExtractInterfaceLookups; static;
   end;

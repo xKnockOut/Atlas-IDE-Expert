@@ -1,10 +1,11 @@
-﻿unit Editing.Contract;
-
-// Gemeinsame Typen des Features Editing (#1450): Umgebung der uses-Aktionen
-// (#284) und alles, was die Schnellbefehle mit "/" (#293) untereinander
-// austauschen. Die Befehls-Units (*Commands) binden nur diese Unit ein, das
-// Register in Editing.SlashCommands bindet die Befehls-Units ein;
-// so entsteht kein Unit-Zyklus.
+﻿/// <summary>Gemeinsame Typen des Features Editing.</summary>
+/// <remarks>
+/// Gemeinsame Typen des Features Editing (#1450): Umgebung der uses-Aktionen
+/// (#284) und alles, was die Schnellbefehle mit "/" (#293) untereinander
+/// austauschen. Die Befehls-Units (*Commands) binden nur diese Unit ein, das
+/// Register in Editing.SlashCommands bindet die Befehls-Units ein;
+/// so entsteht kein Unit-Zyklus.</remarks>
+unit Editing.Contract;
 
 interface
 
@@ -24,6 +25,7 @@ type
     Text: string;
     /// <summary>Neu anlegen; sonst den ganzen Inhalt der vorhandenen Datei ersetzen.</summary>
     New: Boolean;
+    /// <summary>Datei AFileName mit dem Text AText; ANew, wenn sie neu angelegt wird.</summary>
     class function Create(const AFileName, AText: string; ANew: Boolean): TSlashFile; static;
   end;
 
@@ -56,7 +58,10 @@ type
     ['{8E4A2C61-3B7D-4F95-A0C8-5D1E9F27B364}']
     /// <summary>Geladenes Projekt zur Datei AUri; False ohne Projekt.</summary>
     function Project(const AUri: string; out AProject: TProjectInfo): Boolean;
+    /// <summary>Liest AFileName über die Quellen des Servers in AText; False, wenn sie sich nicht lesen
+    /// lässt.</summary>
     function ReadFile(const AFileName: string; out AText: string): Boolean;
+    /// <summary>True, wenn der Ordner APath existiert.</summary>
     function DirectoryExists(const APath: string): Boolean;
     /// <summary>Schreibt die .dproj in ihrer Kodierung zurück und lädt das Projekt neu.</summary>
     procedure WriteProject(const AUri, AText: string);
@@ -168,6 +173,7 @@ type
     Summary: string;
     Example: string;
     Execute: TSlashExecute;
+    /// <summary>Befehl AName mit Zusammenfassung ASummary, Beispiel AExample und Ausführung AExecute.</summary>
     class function Create(const AName, ASummary, AExample: string; const AExecute: TSlashExecute): TSlashCommand;
       static;
   end;

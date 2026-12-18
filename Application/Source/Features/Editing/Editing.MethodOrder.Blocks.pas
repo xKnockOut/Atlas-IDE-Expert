@@ -1,8 +1,9 @@
-﻿unit Editing.MethodOrder.Blocks;
-
-// Rümpfe einer Unit mit ihrem Bereich, Rang und der Entscheidung, ob sie stehen bleiben (#660).
-//
-// Sammelt die Rümpfe deklarierter Methoden (CollectBlocks) und ordnet sie nach der Einstellung (Sorted).
+﻿/// <summary>Rümpfe einer Unit mit Bereich, Rang und der Entscheidung, ob sie stehen bleiben.</summary>
+/// <remarks>
+/// Rümpfe einer Unit mit ihrem Bereich, Rang und der Entscheidung, ob sie stehen bleiben (#660).
+///
+/// Sammelt die Rümpfe deklarierter Methoden (CollectBlocks) und ordnet sie nach der Einstellung (Sorted).</remarks>
+unit Editing.MethodOrder.Blocks;
 
 interface
 
@@ -35,14 +36,19 @@ function CollectBlocks(ATree: TSyntaxTree; const AText: string; const ALines: TA
 /// <summary>Stabil nach Ordnung (Einfügen; die Zahl der Rümpfe bleibt klein).</summary>
 function Sorted(const ABlocks: TBlocks; const APlacement: TMethodOrderOptions): TBlocks;
 
+/// <summary>Verschiebung des Rumpfs ABlock um ADelta Zeilen an die neue Zeile ANewLine, mit Größe und Grund.</summary>
 function MoveOf(const ABlock: TBlock; ADelta, ANewLine: Integer): TMethodMove;
 
+/// <summary>Index des Rumpfs mit derselben Kopfzeile wie ABlock in ABlocks; -1 ohne.</summary>
 function IndexOfBlock(const ABlocks: TBlocks; const ABlock: TBlock): Integer;
 
+/// <summary>Kopie von ABlocks nach erster Zeile sortiert.</summary>
 function ByLine(const ABlocks: TBlocks): TBlocks;
 
+/// <summary>True, wenn A nach ARule vor B steht: nach Typ, Rang, dann Name bzw. Deklaration.</summary>
 function Before(const A, B: TBlock; const ARule: TMethodOrderOptions): Boolean;
 
+/// <summary>True, wenn ALine mit einem Routinenschlüsselwort beginnt (Groß-/Kleinschreibung egal).</summary>
 function IsRoutineHeader(const ALine: string): Boolean;
 
 /// <summary>Rümpfe, die nicht stehen bleiben müssen.</summary>

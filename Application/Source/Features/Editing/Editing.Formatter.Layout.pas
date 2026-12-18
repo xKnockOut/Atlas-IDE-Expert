@@ -1,11 +1,13 @@
-﻿unit Editing.Formatter.Layout;
-
-// Zeilenaufbau beim Formatieren (#43): begin und else in eigene Zeilen
-// setzen bzw. hochziehen, untereinander stehende Zuweisungen, Deklarationen
-// und Kommentare am Zeilenende ausrichten und lange Zeilen umbrechen. Jede
-// Ausgabezeile merkt sich ihre Ursprungszeile, damit der Formatierer daraus
-// Änderungen je Zeile bzw. Zeilenbereich macht und bei "Auswahl formatieren"
-// nur Zeilen im Bereich anfasst. Mehrzeilige Tokens und asm-Blöcke bleiben.
+﻿/// <summary>Zeilenaufbau beim Formatieren: Stellung von begin und else, untereinander ausgerichtete Zuweisungen,
+/// Deklarationen und Kommentare.</summary>
+/// <remarks>
+/// Zeilenaufbau beim Formatieren (#43): begin und else in eigene Zeilen
+/// setzen bzw. hochziehen, untereinander stehende Zuweisungen, Deklarationen
+/// und Kommentare am Zeilenende ausrichten und lange Zeilen umbrechen. Jede
+/// Ausgabezeile merkt sich ihre Ursprungszeile, damit der Formatierer daraus
+/// Änderungen je Zeile bzw. Zeilenbereich macht und bei "Auswahl formatieren"
+/// nur Zeilen im Bereich anfasst. Mehrzeilige Tokens und asm-Blöcke bleiben.</remarks>
+unit Editing.Formatter.Layout;
 
 interface
 

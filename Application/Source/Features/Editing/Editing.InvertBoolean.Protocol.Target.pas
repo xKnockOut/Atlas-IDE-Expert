@@ -1,7 +1,8 @@
-﻿unit Editing.InvertBoolean.Protocol.Target;
-
-// „Boolean umkehren“ über das Protokoll (#715): das umkehrbare Boolean-Symbol an einer Stelle
-// finden – Deklaration oder Parameter unter dem Namen (#3096: aus Editing.InvertBoolean.Protocol gelöst).
+﻿/// <summary>„Boolean umkehren“ über das Protokoll: das umkehrbare Boolean-Symbol an einer Stelle finden.</summary>
+/// <remarks>
+/// „Boolean umkehren“ über das Protokoll (#715): das umkehrbare Boolean-Symbol an einer Stelle
+/// finden – Deklaration oder Parameter unter dem Namen (#3096: aus Editing.InvertBoolean.Protocol gelöst).</remarks>
+unit Editing.InvertBoolean.Protocol.Target;
 
 interface
 

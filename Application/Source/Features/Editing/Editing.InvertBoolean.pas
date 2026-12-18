@@ -1,25 +1,27 @@
-﻿unit Editing.InvertBoolean;
-
-// Boolean umkehren (#715): Ein Boolean-Symbol bekommt einen Namen mit der
-// Gegenbedeutung, und jede Stelle wird so verneint, dass das Programm gleich
-// bleibt.
-//   - Namensvorschlag: eingebaute Gegensatzpaare (Hidden ↔ Visible,
-//     IsEmpty ↔ HasItems …) und eigene Paare, an Wortgrenzen im Namen
-//     (FHidden → FVisible, GetHidden → GetVisible); sonst "Not" entfernen
-//     oder als Präfix einfügen (FReady → FNotReady, IsReady → IsNotReady).
-//   - Umschreiben: Zuweisungen an das Symbol bekommen den verneinten Wert
-//     (X := True → Y := False, X := not A → Y := A), lesende Stellen werden
-//     verneint (if X → if not Y, not X → Y, X = False → Y, X = Z → Y <> Z,
-//     not (X and Z) → Y or not Z). Doppelte Verneinungen und = True/= False
-//     fallen weg, Klammern bleiben nur, wo sie nötig sind.
-//   - Funktionen: Im Rumpf werden Result und Exit(…) verneint, Aufrufe wie
-//     Lesestellen. Lokale Namen (Parameter eines Setters) lassen sich in einem
-//     Rumpf mit umkehren, Argumente von Aufrufen (der Setter, ein umgekehrter
-//     Parameter) werden verneint übergeben.
-//   - Übergaben an var- und out-Parameter und @X werden nur umbenannt und als
-//     Warnung gemeldet.
-// Welche Stellen dazugehören (Referenzsuche, Überschreibungen, Zugriffs-
-// methoden) bestimmt Editing.InvertBoolean.Protocol.
+﻿/// <summary>Boolean umkehren: ein Boolean-Symbol bekommt den Gegennamen, jede Stelle wird so verneint, dass das
+/// Programm gleich bleibt.</summary>
+/// <remarks>
+/// Boolean umkehren (#715): Ein Boolean-Symbol bekommt einen Namen mit der
+/// Gegenbedeutung, und jede Stelle wird so verneint, dass das Programm gleich
+/// bleibt.
+///   - Namensvorschlag: eingebaute Gegensatzpaare (Hidden ↔ Visible,
+///     IsEmpty ↔ HasItems …) und eigene Paare, an Wortgrenzen im Namen
+///     (FHidden → FVisible, GetHidden → GetVisible); sonst "Not" entfernen
+///     oder als Präfix einfügen (FReady → FNotReady, IsReady → IsNotReady).
+///   - Umschreiben: Zuweisungen an das Symbol bekommen den verneinten Wert
+///     (X := True → Y := False, X := not A → Y := A), lesende Stellen werden
+///     verneint (if X → if not Y, not X → Y, X = False → Y, X = Z → Y &lt;&gt; Z,
+///     not (X and Z) → Y or not Z). Doppelte Verneinungen und = True/= False
+///     fallen weg, Klammern bleiben nur, wo sie nötig sind.
+///   - Funktionen: Im Rumpf werden Result und Exit(…) verneint, Aufrufe wie
+///     Lesestellen. Lokale Namen (Parameter eines Setters) lassen sich in einem
+///     Rumpf mit umkehren, Argumente von Aufrufen (der Setter, ein umgekehrter
+///     Parameter) werden verneint übergeben.
+///   - Übergaben an var- und out-Parameter und @X werden nur umbenannt und als
+///     Warnung gemeldet.
+/// Welche Stellen dazugehören (Referenzsuche, Überschreibungen, Zugriffs-
+/// methoden) bestimmt Editing.InvertBoolean.Protocol.</remarks>
+unit Editing.InvertBoolean;
 
 interface
 
@@ -66,10 +68,16 @@ type
     Calls: TArray<TInvertCall>;
     /// <summary>nil = keine Übergabe gilt als var/out.</summary>
     VarArgument: TInvertVarArgument;
+    /// <summary>Benennt den Namen an AOffset in ANewName um; mit AInvert wird die Stelle verneint.</summary>
     procedure AddName(AOffset: Integer; const ANewName: string; AInvert: Boolean);
+    /// <summary>Merkt den Namen im Rumpfkopf einer umgekehrten Funktion an AOffset vor: Result und Exit(…) darin werden
+    /// verneint.</summary>
     procedure AddBody(AOffset: Integer);
+    /// <summary>Benennt den lokalen Namen AName im Rumpf an ABodyOffset in ANewName um.</summary>
     procedure AddLocal(ABodyOffset: Integer; const AName, ANewName: string);
+    /// <summary>Verneint das Argument AArgument der Aufrufe der Routine an ACalleeOffset.</summary>
     procedure AddCall(ACalleeOffset, AArgument: Integer);
+    /// <summary>True, wenn nichts vorgemerkt ist.</summary>
     function IsEmpty: Boolean;
   end;
 
@@ -81,6 +89,7 @@ type
     /// eingebauten, APrefix ersetzt "Not".</summary>
     class function Suggest(const AName: string; const AAntonyms: TArray<string>; const APrefix: string): string;
       overload; static;
+    /// <summary>Gegenname zu AName mit den eingebauten Gegensätzen und dem Präfix 'Not'.</summary>
     class function Suggest(const AName: string): string; overload; static;
     /// <summary>Alle Änderungen in einer Datei.</summary>
     class function Rewrite(ATree: TSyntaxTree; const AText: string; const ATargets: TInvertTargets;

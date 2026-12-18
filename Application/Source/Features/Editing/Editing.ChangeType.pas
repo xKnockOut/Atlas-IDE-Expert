@@ -1,18 +1,19 @@
-﻿unit Editing.ChangeType;
-
-// Typ ändern über den Datenfluss (#2153): Ein Feld, eine Variable, eine Inline-Variable, ein Parameter, ein
-// Rückgabetyp oder eine Property bekommt einen neuen Typ, und jede Deklaration, die denselben Wert hält, zieht mit.
-//   - Ausbreitung: Von der Deklaration aus folgt der Lauf dem Datenfluss in beide Richtungen (Woher und Wohin,
-//     TChangeTypeFlow). Eine verbundene Deklaration des Projekts mit genau dem alten Typ wird geändert und breitet
-//     sich weiter aus; jede Deklaration nur einmal, damit Zyklen enden. Parameter und Rückgabetypen ziehen alle
-//     Köpfe der Routine mit (Deklaration, Rumpf, Überschreibungen, Interfaces; TChangeTypeHeaders).
-//   - Abgewählt (Excluded): Die Deklaration bleibt, und die Ausbreitung endet dort.
-//   - Prüfen, nicht geändert: Ziele außerhalb des Projekts, Deklarationen mit anderem Typ, Typumwandlungen,
-//     unsichere Kanten (Zeiger, absolute, Move) und Werte, die das Projekt verlassen, stehen mit Grund in Issues.
-//     Meldet die Prüfung nach der Änderung (TChangeTypeCheck) einen Befund, steht die Regel dabei.
-//   - Ändern: Nur der Typ der Deklaration wird ersetzt; steht der Name mit anderen in einer Deklaration
-//     (A, B: Integer), wird sie geteilt. Units des neuen Typs (TChangeTypeUnits) kommen ins uses.
-// Ausdrücke werden nicht umgeschrieben (aus IntToStr(X) wird nicht GUIDToString(X)).
+﻿/// <summary>Typ ändern über den Datenfluss.</summary>
+/// <remarks>
+/// Typ ändern über den Datenfluss (#2153): Ein Feld, eine Variable, eine Inline-Variable, ein Parameter, ein
+/// Rückgabetyp oder eine Property bekommt einen neuen Typ, und jede Deklaration, die denselben Wert hält, zieht mit.
+///   - Ausbreitung: Von der Deklaration aus folgt der Lauf dem Datenfluss in beide Richtungen (Woher und Wohin,
+///     TChangeTypeFlow). Eine verbundene Deklaration des Projekts mit genau dem alten Typ wird geändert und breitet
+///     sich weiter aus; jede Deklaration nur einmal, damit Zyklen enden. Parameter und Rückgabetypen ziehen alle
+///     Köpfe der Routine mit (Deklaration, Rumpf, Überschreibungen, Interfaces; TChangeTypeHeaders).
+///   - Abgewählt (Excluded): Die Deklaration bleibt, und die Ausbreitung endet dort.
+///   - Prüfen, nicht geändert: Ziele außerhalb des Projekts, Deklarationen mit anderem Typ, Typumwandlungen,
+///     unsichere Kanten (Zeiger, absolute, Move) und Werte, die das Projekt verlassen, stehen mit Grund in Issues.
+///     Meldet die Prüfung nach der Änderung (TChangeTypeCheck) einen Befund, steht die Regel dabei.
+///   - Ändern: Nur der Typ der Deklaration wird ersetzt; steht der Name mit anderen in einer Deklaration
+///     (A, B: Integer), wird sie geteilt. Units des neuen Typs (TChangeTypeUnits) kommen ins uses.
+/// Ausdrücke werden nicht umgeschrieben (aus IntToStr(X) wird nicht GUIDToString(X)).</remarks>
+unit Editing.ChangeType;
 
 interface
 
@@ -34,6 +35,7 @@ type
     Position: TTextPosition;
     /// <summary>Zeile ohne Einrückung.</summary>
     LineText: string;
+    /// <summary>Stelle APosition in AFileName mit dem Text ALineText ihrer Zeile.</summary>
     class function Create(const AFileName: string; const APosition: TTextPosition;
       const ALineText: string): TChangeTypePlace; static;
   end;

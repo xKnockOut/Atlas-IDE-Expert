@@ -1,32 +1,34 @@
-﻿unit Editing.ExtractSuperclass;
-
-// „Basisklasse herauslösen“ (#713): Gewählte Felder, Methoden und Properties
-// einer Klasse wandern in eine neue Vorfahrklasse, die direkt über der Klasse
-// in derselben Unit entsteht (eine neue Unit macht daraus
-// Editing.ExtractSuperclass.Protocol über „Klasse verschieben“).
-//
-//   - Die neue Klasse erbt vom bisherigen Vorfahren (ohne Interfaces), die
-//     Klasse von der neuen; Interfaces bleiben bei der Klasse.
-//   - Je Methode „verschieben“ (Deklaration und Rumpf wandern) oder
-//     „abstrakt“ (oben virtual; abstract;, unten override, der Rumpf bleibt).
-//   - Abhängigkeiten: Ein verschobenes Mitglied darf nur Mitglieder benutzen,
-//     die mitwandern (abstrakte Methoden zählen); sonst nennt der Plan sie.
-//   - Sichtbarkeit: Ein strict-private-Mitglied, das oben landet und unten
-//     weiter benutzt wird, wird protected bzw. strict protected (Einstellung);
-//     ein private-Mitglied nur, wenn die Basisklasse in eine andere Unit kommt
-//     (in derselben Unit sieht die Klasse es ohnehin) oder Code außerhalb der
-//     Klasse es dort benutzt.
-//   - Konstruktoren und Destruktoren: Setzen die Anweisungen direkt hinter
-//     inherited Felder, die wandern, bekommt die Basisklasse einen
-//     Konstruktor mit derselben Signatur und diesen Anweisungen; die Klasse
-//     ruft ihn mit inherited auf. Beim Destruktor entsprechend die
-//     Anweisungen direkt vor inherited. Wandern nur Anweisungen, die keine
-//     lokalen Variablen und keine bleibenden Mitglieder benutzen, damit die
-//     Reihenfolge erhalten bleibt.
-//
-// Gerechnet wird in Schritten (Änderungen anwenden, neu parsen): erst die
-// Klasse ändern, dann die gehobenen abstrakten Methoden umsetzen, zuletzt die
-// Basisklasse und ihre Rümpfe einfügen. Ergebnis ist der neue Text der Unit.
+﻿/// <summary>„Basisklasse herauslösen“: gewählte Mitglieder wandern in eine neue Vorfahrklasse direkt über der Klasse in
+/// derselben Unit.</summary>
+/// <remarks>
+/// „Basisklasse herauslösen“ (#713): Gewählte Felder, Methoden und Properties
+/// einer Klasse wandern in eine neue Vorfahrklasse, die direkt über der Klasse
+/// in derselben Unit entsteht (eine neue Unit macht daraus
+/// Editing.ExtractSuperclass.Protocol über „Klasse verschieben“).
+///
+///   - Die neue Klasse erbt vom bisherigen Vorfahren (ohne Interfaces), die
+///     Klasse von der neuen; Interfaces bleiben bei der Klasse.
+///   - Je Methode „verschieben“ (Deklaration und Rumpf wandern) oder
+///     „abstrakt“ (oben virtual; abstract;, unten override, der Rumpf bleibt).
+///   - Abhängigkeiten: Ein verschobenes Mitglied darf nur Mitglieder benutzen,
+///     die mitwandern (abstrakte Methoden zählen); sonst nennt der Plan sie.
+///   - Sichtbarkeit: Ein strict-private-Mitglied, das oben landet und unten
+///     weiter benutzt wird, wird protected bzw. strict protected (Einstellung);
+///     ein private-Mitglied nur, wenn die Basisklasse in eine andere Unit kommt
+///     (in derselben Unit sieht die Klasse es ohnehin) oder Code außerhalb der
+///     Klasse es dort benutzt.
+///   - Konstruktoren und Destruktoren: Setzen die Anweisungen direkt hinter
+///     inherited Felder, die wandern, bekommt die Basisklasse einen
+///     Konstruktor mit derselben Signatur und diesen Anweisungen; die Klasse
+///     ruft ihn mit inherited auf. Beim Destruktor entsprechend die
+///     Anweisungen direkt vor inherited. Wandern nur Anweisungen, die keine
+///     lokalen Variablen und keine bleibenden Mitglieder benutzen, damit die
+///     Reihenfolge erhalten bleibt.
+///
+/// Gerechnet wird in Schritten (Änderungen anwenden, neu parsen): erst die
+/// Klasse ändern, dann die gehobenen abstrakten Methoden umsetzen, zuletzt die
+/// Basisklasse und ihre Rümpfe einfügen. Ergebnis ist der neue Text der Unit.</remarks>
+unit Editing.ExtractSuperclass;
 
 interface
 

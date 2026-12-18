@@ -1,45 +1,46 @@
-﻿unit Editing.AnonymousMethods;
-
-// Anonyme Methode und Methode ineinander umwandeln (#680):
-//   In Methode umwandeln (auf dem Kopf einer anonymen Methode in einer
-//     Methode): Der Rumpf wird private Methode der Klasse, die Deklaration
-//     steht im private-Abschnitt (legt ihn an, wenn er fehlt), der Rumpf
-//     hinter der äußeren Methode. In einer freien Routine wird er eine Routine
-//     der Unit vor ihr („In Routine umwandeln“); eine lokale Routine ginge
-//     nicht, weil Delphi lokale Routinen nicht als Wert annimmt (E2094).
-//     Der Name kommt aus dem Zusammenhang (OnClick := … → HandleClick,
-//     TComparer<T>.Construct(function(const A, B: T) … A.Name …) →
-//     CompareByName, ForEach → ProcessItem, TParallel.For → ProcessIndex) und
-//     ist im Client änderbar.
-//     Ohne erfasste Variablen steht an der Stelle der Methodenname; das passt
-//     auf Methodenzeiger (of object) wie auf reference to.
-//     Erfasste Variablen (Parameter, Variablen und Inline-Variablen der
-//     äußeren Routine) werden Parameter der Methode: var, wenn die anonyme
-//     Methode sie schreibt (auch als var-Argument), const bei Strings,
-//     Records und Interfaces. An der Stelle bleibt eine kurze anonyme
-//     Methode, die die Methode mit ihren Parametern und den Variablen aufruft.
-//     Bei synchronen Aufrufen (Sort, ForEach, TParallel.For, Synchronize …)
-//     ist das die übliche Form. Läuft die anonyme Methode später (Queue,
-//     TTask.Run, Zuweisung an Ereignis oder Variable), kann eine benannte
-//     Methode die Variablen nicht erfassen: Die Weiterleitung hält sie weiter
-//     fest, das Verhalten bleibt gleich. Mit refactoring.anonymousMethod-
-//     DeferredCapture = fields kopiert Atlas die Werte stattdessen vor der
-//     Anweisung in Felder und setzt den Methodennamen ein; das ändert die
-//     Bedeutung (spätere Änderungen sieht die Methode nicht, gleichzeitig
-//     wartende Aufrufe teilen die Felder) und geht nur in Methoden ohne
-//     geschriebene Variablen, sonst bleibt es bei der Weiterleitung.
-//     Konstanten der äußeren Routine wandern als Konstanten mit. Die
-//     Vorschau nennt die Form und warum.
-//   Als anonyme Methode einbetten (auf einer privaten Methode, die genau
-//     einmal als Wert an ein reference to übergeben oder zugewiesen und nie
-//     aufgerufen wird, im Rumpf einer Methode derselben Klasse; nicht für
-//     Methoden, die in der Formulardatei stehen): Der Rumpf steht an der
-//     Stelle als anonyme Methode, die Methode entfällt.
-// Nicht angeboten wird, wenn sich die Bedeutung eines Namens ändern könnte:
-// Result der äußeren Routine, lokale Routinen oder Typen der äußeren, with,
-// inherited, eine verschachtelte anonyme Methode, die eine künftige
-// var-Variable erfasst; beim Einbetten ein Name des Aufrufers, der einen
-// Namen des Rumpfs verdeckt. Jede Umwandlung ist ein Rückgängig-Schritt.
+﻿/// <summary>Anonyme Methode und Methode ineinander umwandeln.</summary>
+/// <remarks>
+/// Anonyme Methode und Methode ineinander umwandeln (#680):
+///   In Methode umwandeln (auf dem Kopf einer anonymen Methode in einer
+///     Methode): Der Rumpf wird private Methode der Klasse, die Deklaration
+///     steht im private-Abschnitt (legt ihn an, wenn er fehlt), der Rumpf
+///     hinter der äußeren Methode. In einer freien Routine wird er eine Routine
+///     der Unit vor ihr („In Routine umwandeln“); eine lokale Routine ginge
+///     nicht, weil Delphi lokale Routinen nicht als Wert annimmt (E2094).
+///     Der Name kommt aus dem Zusammenhang (OnClick := … → HandleClick,
+///     TComparer&lt;T&gt;.Construct(function(const A, B: T) … A.Name …) →
+///     CompareByName, ForEach → ProcessItem, TParallel.For → ProcessIndex) und
+///     ist im Client änderbar.
+///     Ohne erfasste Variablen steht an der Stelle der Methodenname; das passt
+///     auf Methodenzeiger (of object) wie auf reference to.
+///     Erfasste Variablen (Parameter, Variablen und Inline-Variablen der
+///     äußeren Routine) werden Parameter der Methode: var, wenn die anonyme
+///     Methode sie schreibt (auch als var-Argument), const bei Strings,
+///     Records und Interfaces. An der Stelle bleibt eine kurze anonyme
+///     Methode, die die Methode mit ihren Parametern und den Variablen aufruft.
+///     Bei synchronen Aufrufen (Sort, ForEach, TParallel.For, Synchronize …)
+///     ist das die übliche Form. Läuft die anonyme Methode später (Queue,
+///     TTask.Run, Zuweisung an Ereignis oder Variable), kann eine benannte
+///     Methode die Variablen nicht erfassen: Die Weiterleitung hält sie weiter
+///     fest, das Verhalten bleibt gleich. Mit refactoring.anonymousMethod-
+///     DeferredCapture = fields kopiert Atlas die Werte stattdessen vor der
+///     Anweisung in Felder und setzt den Methodennamen ein; das ändert die
+///     Bedeutung (spätere Änderungen sieht die Methode nicht, gleichzeitig
+///     wartende Aufrufe teilen die Felder) und geht nur in Methoden ohne
+///     geschriebene Variablen, sonst bleibt es bei der Weiterleitung.
+///     Konstanten der äußeren Routine wandern als Konstanten mit. Die
+///     Vorschau nennt die Form und warum.
+///   Als anonyme Methode einbetten (auf einer privaten Methode, die genau
+///     einmal als Wert an ein reference to übergeben oder zugewiesen und nie
+///     aufgerufen wird, im Rumpf einer Methode derselben Klasse; nicht für
+///     Methoden, die in der Formulardatei stehen): Der Rumpf steht an der
+///     Stelle als anonyme Methode, die Methode entfällt.
+/// Nicht angeboten wird, wenn sich die Bedeutung eines Namens ändern könnte:
+/// Result der äußeren Routine, lokale Routinen oder Typen der äußeren, with,
+/// inherited, eine verschachtelte anonyme Methode, die eine künftige
+/// var-Variable erfasst; beim Einbetten ein Name des Aufrufers, der einen
+/// Namen des Rumpfs verdeckt. Jede Umwandlung ist ein Rückgängig-Schritt.</remarks>
+unit Editing.AnonymousMethods;
 
 interface
 

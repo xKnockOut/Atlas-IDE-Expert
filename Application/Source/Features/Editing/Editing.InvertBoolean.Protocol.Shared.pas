@@ -1,8 +1,10 @@
-﻿unit Editing.InvertBoolean.Protocol.Shared;
-
-// „Boolean umkehren“ über das Protokoll (#715): Texte, Quelldateien und kleine Hilfen, die Ziel,
-// Stellen und Plan gemeinsam brauchen (#3096: aus Editing.InvertBoolean.Protocol gelöst; #3901: auch
-// TInvertBooleanContext, damit die Teile die Fassade nicht einbinden).
+﻿/// <summary>„Boolean umkehren“ über das Protokoll: Texte, Quelldateien und kleine Hilfen für Ziel, Stellen und
+/// Plan.</summary>
+/// <remarks>
+/// „Boolean umkehren“ über das Protokoll (#715): Texte, Quelldateien und kleine Hilfen, die Ziel,
+/// Stellen und Plan gemeinsam brauchen (#3096: aus Editing.InvertBoolean.Protocol gelöst; #3901: auch
+/// TInvertBooleanContext, damit die Teile die Fassade nicht einbinden).</remarks>
+unit Editing.InvertBoolean.Protocol.Shared;
 
 interface
 
@@ -90,8 +92,10 @@ type
     NewName: string;
   end;
 
+/// <summary>Fehler „Anfrage gescheitert“ mit AMessage; der Aufrufer löst ihn aus.</summary>
 function Fail(const AMessage: string): EJsonRpcError;
 
+/// <summary>Ortsangabe „Datei, Zeile“ für Meldungen, Zeile 1-basiert.</summary>
 function Where(const AFileName: string; const APosition: TTextPosition): string;
 
 /// <summary>var, out oder '' für Parameter AIndex (ab 0) laut Kopf ASignature

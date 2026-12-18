@@ -1,17 +1,18 @@
-﻿unit Editing.ExpressionCommands;
-
-// Schnellbefehle für Strings und Ausdrücke (#303) im Rahmen aus #293. Alle
-// wirken auf die Anweisung bzw. das Literal in der Zeile unter dem Befehl:
-//   /format       'Kunde ' + Name + ' hat ' + IntToStr(N) wird zu
-//                 Format('Kunde %s hat %d', [Name, N]); Platzhalter nach dem
-//                 deklarierten Typ, bei unbekanntem Typ %s mit Hinweis
-//   /multiline    verkettetes Literal mit Zeilenumbrüchen wird zu ''' (ab Delphi 12)
-//   /multiline!   umgekehrt: ''' wird zur Verkettung mit sLineBreak
-//   /iif          if B then X := A else X := C; wird zu X := if B then A else C;
-//                 (ab Delphi 13)
-//   /inc          X := X + 1 wird zu Inc(X), X := X - N zu Dec(X, N)
-//   /modern       moderne Schreibweisen in der umgebenden Routine (for-in, Inline-Variablen,
-//                 FreeAndNil); mit -for, -inline bzw. -free einzeln abschaltbar
+﻿/// <summary>Schnellbefehle für Strings und Ausdrücke wie /format.</summary>
+/// <remarks>
+/// Schnellbefehle für Strings und Ausdrücke (#303) im Rahmen aus #293. Alle
+/// wirken auf die Anweisung bzw. das Literal in der Zeile unter dem Befehl:
+///   /format       'Kunde ' + Name + ' hat ' + IntToStr(N) wird zu
+///                 Format('Kunde %s hat %d', [Name, N]); Platzhalter nach dem
+///                 deklarierten Typ, bei unbekanntem Typ %s mit Hinweis
+///   /multiline    verkettetes Literal mit Zeilenumbrüchen wird zu ''' (ab Delphi 12)
+///   /multiline!   umgekehrt: ''' wird zur Verkettung mit sLineBreak
+///   /iif          if B then X := A else X := C; wird zu X := if B then A else C;
+///                 (ab Delphi 13)
+///   /inc          X := X + 1 wird zu Inc(X), X := X - N zu Dec(X, N)
+///   /modern       moderne Schreibweisen in der umgebenden Routine (for-in, Inline-Variablen,
+///                 FreeAndNil); mit -for, -inline bzw. -free einzeln abschaltbar</remarks>
+unit Editing.ExpressionCommands;
 
 interface
 

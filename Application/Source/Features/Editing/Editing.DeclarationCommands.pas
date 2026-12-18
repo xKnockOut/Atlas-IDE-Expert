@@ -1,15 +1,16 @@
-﻿unit Editing.DeclarationCommands;
-
-// Schnellbefehle für Deklarationen (#294) im Rahmen aus #293:
-//   /var Name: Typ        lokale Variable (legt "var" vor begin an)
-//   /var Name := Ausdruck Inline-Variable an der Stelle
-//   /const Name = Wert    lokale Konstante; /const! in die implementation
-//   /field Name: Typ      Feld FName im private-Abschnitt der Klasse
-//   /prop Name: Typ [ro]  Feld, Property und Setter samt Rumpf
-//   /resstr               String-Literal der vorigen Zeile als resourcestring
-//   /guid                 ['{…}'] in der Interface-Deklaration
-//
-// Text und Baum liest TCommandSource (Befehlszeile als Leerzeichen).
+﻿/// <summary>Schnellbefehle für Deklarationen wie /var.</summary>
+/// <remarks>
+/// Schnellbefehle für Deklarationen (#294) im Rahmen aus #293:
+///   /var Name: Typ        lokale Variable (legt "var" vor begin an)
+///   /var Name := Ausdruck Inline-Variable an der Stelle
+///   /const Name = Wert    lokale Konstante; /const! in die implementation
+///   /field Name: Typ      Feld FName im private-Abschnitt der Klasse
+///   /prop Name: Typ [ro]  Feld, Property und Setter samt Rumpf
+///   /resstr               String-Literal der vorigen Zeile als resourcestring
+///   /guid                 ['{…}'] in der Interface-Deklaration
+///
+/// Text und Baum liest TCommandSource (Befehlszeile als Leerzeichen).</remarks>
+unit Editing.DeclarationCommands;
 
 interface
 

@@ -1,21 +1,23 @@
-﻿unit Editing.Formatter;
-
-// Formatierung (#43). Die Tokenfolge bleibt immer gleich; geändert werden
-// Leerraum, Zeilenumbrüche und die Schreibweise reservierter Wörter:
-//   - Stellung von begin und else (Formatter.Layout, format.beginPlacement,
-//     format.elsePlacement)
-//   - Einrückung aus der Blockstruktur (Formatter.Indent, format.reindent),
-//     sonst führende Tabs bzw. Leerzeichen in die eingestellte Art umrechnen
-//   - Leerzeichen am Zeilenende entfernen
-//   - genau ein Leerzeichen um := und nach Kommas
-//   - reservierte Wörter klein oder groß schreiben
-//   - Zuweisungen, Deklarationen und Kommentare ausrichten (format.align*)
-//   - lange Zeilen umbrechen (format.maxLineLength)
-//   - Zeilenende vereinheitlichen, abschließende Leerzeile
-// Zeilen in mehrzeiligen Kommentaren und Strings sowie asm-Blöcke bleiben
-// unverändert, ebenso Bereiche von "// atlas-format: off" bis "// atlas-format: on"
-// samt dieser Zeilen (#1358; auch in { } und (* *), ohne "on" bis zum Dateiende).
-// Ergebnis sind Textänderungen je Zeile bzw. Zeilenbereich.
+﻿/// <summary>Formatierer: ändert Leerraum, Zeilenumbrüche und Schreibweise reservierter Wörter, nie die
+/// Tokenfolge.</summary>
+/// <remarks>
+/// Formatierung (#43). Die Tokenfolge bleibt immer gleich; geändert werden
+/// Leerraum, Zeilenumbrüche und die Schreibweise reservierter Wörter:
+///   - Stellung von begin und else (Formatter.Layout, format.beginPlacement,
+///     format.elsePlacement)
+///   - Einrückung aus der Blockstruktur (Formatter.Indent, format.reindent),
+///     sonst führende Tabs bzw. Leerzeichen in die eingestellte Art umrechnen
+///   - Leerzeichen am Zeilenende entfernen
+///   - genau ein Leerzeichen um := und nach Kommas
+///   - reservierte Wörter klein oder groß schreiben
+///   - Zuweisungen, Deklarationen und Kommentare ausrichten (format.align*)
+///   - lange Zeilen umbrechen (format.maxLineLength)
+///   - Zeilenende vereinheitlichen, abschließende Leerzeile
+/// Zeilen in mehrzeiligen Kommentaren und Strings sowie asm-Blöcke bleiben
+/// unverändert, ebenso Bereiche von "// atlas-format: off" bis "// atlas-format: on"
+/// samt dieser Zeilen (#1358; auch in { } und (* *), ohne "on" bis zum Dateiende).
+/// Ergebnis sind Textänderungen je Zeile bzw. Zeilenbereich.</remarks>
+unit Editing.Formatter;
 
 interface
 

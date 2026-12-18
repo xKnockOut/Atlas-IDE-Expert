@@ -1,25 +1,27 @@
-﻿unit Editing.ExtractSuperclass.Protocol;
-
-// „Basisklasse herauslösen“ über das Protokoll (#713):
-//   - Code-Aktion „Basisklasse aus TFoo herauslösen …“ auf der Kopfzeile einer
-//     Klasse mit Feldern, Methoden oder Properties, nur mit
-//     refactoring.extractSuperclass. Sie trägt den Client-Befehl
-//     atlas.extractSuperclass mit [uri, position].
-//   - atlas.server.extractSuperclass.prepare [uri, position]: Klasse, eigene
-//     Unit, vorgeschlagener Name (refactoring.extractSuperclassNameSuffix),
-//     Kandidaten (id, name, kind, display, visibility, checked, enabled,
-//     reason, canAbstract, abstract nach refactoring.extractSuperclassMethodMode,
-//     needs), Hinweise, vorgeschlagene neue Unit (units) und das Ziel nach
-//     refactoring.extractSuperclassTarget (unit: '' = dieselbe Unit).
-//   - atlas.server.extractSuperclass [uri, position, {name, unit, members,
-//     abstract}]: WorkspaceEdit mit Änderungsanmerkung. unit leer oder der
-//     eigene Name: Die Basisklasse steht über der Klasse. Sonst entsteht sie
-//     zuerst dort und wandert dann mit „Klasse verschieben“ (#103) in die neue
-//     Unit: uses der neuen Unit aus den benötigten Namen, die alte Unit bindet
-//     die neue ein, Eintrag ins Projekt; Kreisverweise und Zugriffe auf
-//     implementation-lokale Namen brechen dort mit Grund ab. Gehobene
-//     Sichtbarkeit nach refactoring.extractSuperclassRaiseVisibility.
-// Die Logik liegt in Editing.ExtractSuperclass.
+﻿/// <summary>„Basisklasse herauslösen“ über das Protokoll: Code-Aktion mit wählbaren Mitgliedern und Befehle
+/// dazu.</summary>
+/// <remarks>
+/// „Basisklasse herauslösen“ über das Protokoll (#713):
+///   - Code-Aktion „Basisklasse aus TFoo herauslösen …“ auf der Kopfzeile einer
+///     Klasse mit Feldern, Methoden oder Properties, nur mit
+///     refactoring.extractSuperclass. Sie trägt den Client-Befehl
+///     atlas.extractSuperclass mit [uri, position].
+///   - atlas.server.extractSuperclass.prepare [uri, position]: Klasse, eigene
+///     Unit, vorgeschlagener Name (refactoring.extractSuperclassNameSuffix),
+///     Kandidaten (id, name, kind, display, visibility, checked, enabled,
+///     reason, canAbstract, abstract nach refactoring.extractSuperclassMethodMode,
+///     needs), Hinweise, vorgeschlagene neue Unit (units) und das Ziel nach
+///     refactoring.extractSuperclassTarget (unit: '' = dieselbe Unit).
+///   - atlas.server.extractSuperclass [uri, position, {name, unit, members,
+///     abstract}]: WorkspaceEdit mit Änderungsanmerkung. unit leer oder der
+///     eigene Name: Die Basisklasse steht über der Klasse. Sonst entsteht sie
+///     zuerst dort und wandert dann mit „Klasse verschieben“ (#103) in die neue
+///     Unit: uses der neuen Unit aus den benötigten Namen, die alte Unit bindet
+///     die neue ein, Eintrag ins Projekt; Kreisverweise und Zugriffe auf
+///     implementation-lokale Namen brechen dort mit Grund ab. Gehobene
+///     Sichtbarkeit nach refactoring.extractSuperclassRaiseVisibility.
+/// Die Logik liegt in Editing.ExtractSuperclass.</remarks>
+unit Editing.ExtractSuperclass.Protocol;
 
 interface
 

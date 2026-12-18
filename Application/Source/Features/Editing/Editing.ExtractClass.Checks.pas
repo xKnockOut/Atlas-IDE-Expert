@@ -1,7 +1,8 @@
-﻿unit Editing.ExtractClass.Checks;
-
-// „Klasse herauslösen“ (#2151): Klasse und Auswahl prüfen – Namen, Abhängigkeiten, Erzeugen und
-// Freigeben (#3096: aus Editing.ExtractClass gelöst). Den Text baut Editing.ExtractClass.Builder.
+﻿/// <summary>„Klasse herauslösen“: Klasse und Auswahl prüfen – Namen, Abhängigkeiten, Erzeugen und Freigeben.</summary>
+/// <remarks>
+/// „Klasse herauslösen“ (#2151): Klasse und Auswahl prüfen – Namen, Abhängigkeiten, Erzeugen und
+/// Freigeben (#3096: aus Editing.ExtractClass gelöst). Den Text baut Editing.ExtractClass.Builder.</remarks>
+unit Editing.ExtractClass.Checks;
 
 interface
 
@@ -38,30 +39,61 @@ type
     FFrees: TArray<TStatementRef>;
     /// <summary>Zeilen vor dem Kopf der neuen Klasse (Vorwärtsdeklaration).</summary>
     FLeadLines: Integer;
+    /// <summary>Gewählte Mitglieder, die wandern (ohne die, die als Weiterleitung bleiben).</summary>
     function Moving: TArray<Integer>;
+    /// <summary>True, wenn AName ein gewähltes Mitglied ist; mit AOnlyMoving nur ein wanderndes.</summary>
     function IsChosenName(const AName: string; AOnlyMoving: Boolean): Boolean;
+    /// <summary>Index des ersten Mitglieds mit dem Namen AName; -1 ohne.</summary>
     function MemberOfName(const AName: string): Integer;
+    /// <summary>Stelle im Konstruktorblock ABlock für das Erzeugen: hinter inherited, sonst am Anfang; False, wenn sie
+    /// sich nicht bestimmen lässt.</summary>
     function CreationIndex(AMember: Integer; ABlock: TSyntaxNode; out AIndex: Integer): Boolean;
+    /// <summary>True, wenn ANode in einer Freigabe eines gewählten Felds liegt.</summary>
     function IsFreed(ANode: TSyntaxNode): Boolean;
+    /// <summary>True, wenn die Klasse einen Konstruktor mit Rumpf hat.</summary>
     function HasConstructor: Boolean;
+    /// <summary>True, wenn die Klasse von etwas anderem als TObject erbt; das Erzeugen gehört dann nach
+    /// AfterConstruction.</summary>
     function NeedsAfterConstruction: Boolean;
   strict private
+    /// <summary>True, wenn das Mitglied AId außerhalb der Klasse zu sehen ist und als Weiterleitung bleiben
+    /// muss.</summary>
     function IsSeenOutside(AId: Integer): Boolean;
+    /// <summary>Lässt die Zugriffsmethode AName der Property AProperty als Weiterleitung stehen; ein Feld bekommt
+    /// Get/Set.</summary>
     procedure ForwardAccessor(AProperty: Integer; const AName: string);
+    /// <summary>Bestimmt, welche gewählten Mitglieder als Weiterleitung in der alten Klasse bleiben.</summary>
     procedure ChooseForwards;
+    /// <summary>Prüft Klassen- und Feldnamen auf Bezeichner und Kollisionen über ANameInUse; Grund oder ''.</summary>
     function CheckNames(const ANameInUse: TNameInUse): string;
+    /// <summary>Prüft den Namen der Zugriffs-Property; Grund oder ''.</summary>
     function CheckAccessor: string;
+    /// <summary>Prüft, dass etwas gewählt ist und alles Gewählte wählbar ist; Grund oder ''.</summary>
     function CheckChoice(const ACandidates: TArray<TExtractClassCandidate>): string;
+    /// <summary>Prüft, dass Wanderndes nur Gewähltes benutzt, weil die neue Klasse die alte nicht kennt; Grund oder
+    /// ''.</summary>
     function CheckNeeds: string;
+    /// <summary>Prüft, ob Wanderndes von außen erreichbar bleibt; Grund oder ''.</summary>
     function CheckOutside: string;
+    /// <summary>Prüft, dass bleibende Properties nicht auf wandernde Mitglieder ohne Weiterleitung zeigen; Grund oder
+    /// ''.</summary>
     function CheckRemainingProperties: string;
+    /// <summary>True, wenn ANode ein gewähltes Mitglied benutzt; dessen Name in AName.</summary>
     function UsesChosen(ANode: TSyntaxNode; out AName: string): Boolean;
+    /// <summary>Prüft, ob sich das Erzeugen gewählter Felder in den Konstruktoren verschieben lässt; Grund oder
+    /// ''.</summary>
     function CheckConstruction: string;
+    /// <summary>True, wenn AStatement ein gewähltes Feld freigibt (Free bzw. FreeAndNil); Feldname in AName.</summary>
     function IsFree(AStatement: TSyntaxNode; out AName: string): Boolean;
+    /// <summary>Sammelt die Freigaben gewählter Felder in den Destruktoren.</summary>
     procedure CollectFrees;
+    /// <summary>Prüft, dass nach der Freigabe vor inherited nichts mehr Gewähltes benutzt; Grund oder ''.</summary>
     function CheckDestruction: string;
   public
+    /// <summary>Prüfung für die Klasse ALayout (gehört dem Aufrufer) und die Anfrage ARequest; Namen werden
+    /// getrimmt.</summary>
     constructor Create(ALayout: TClassLayout; const ARequest: TExtractClassRequest);
+    /// <summary>Alle Prüfungen der Reihe nach; erster Grund oder '', wenn sich die Klasse herauslösen lässt.</summary>
     function Check(const ACandidates: TArray<TExtractClassCandidate>; const ANameInUse: TNameInUse): string;
   end;
 

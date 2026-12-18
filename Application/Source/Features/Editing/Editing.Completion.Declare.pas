@@ -1,10 +1,11 @@
-﻿unit Editing.Completion.Declare;
-
-// Unbekannte Namen deklarieren (#471): Am unbekannten Namen im Rumpf einer Routine bietet die Vervollständigung
-// lokale Variable (auch als Inline-Variable), Feld der Klasse und Konstante an. Editing meldet die Quelle an der
-// Stelle TCompletionSlot.Declare an; die Einträge kommen ans Ende der Liste. Jeder Eintrag bringt die Vorschau
-// der neuen Deklaration mit Ort mit (#3567). Die Glühbirne (Alt+Enter) bietet dieselben Einträge als
-// Code-Aktionen an (#3566, Actions), damit beide Wege nicht auseinanderlaufen.
+﻿/// <summary>Unbekannte Namen deklarieren aus der Vervollständigung.</summary>
+/// <remarks>
+/// Unbekannte Namen deklarieren (#471): Am unbekannten Namen im Rumpf einer Routine bietet die Vervollständigung
+/// lokale Variable (auch als Inline-Variable), Feld der Klasse und Konstante an. Editing meldet die Quelle an der
+/// Stelle TCompletionSlot.Declare an; die Einträge kommen ans Ende der Liste. Jeder Eintrag bringt die Vorschau
+/// der neuen Deklaration mit Ort mit (#3567). Die Glühbirne (Alt+Enter) bietet dieselben Einträge als
+/// Code-Aktionen an (#3566, Actions), damit beide Wege nicht auseinanderlaufen.</remarks>
+unit Editing.Completion.Declare;
 
 interface
 

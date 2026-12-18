@@ -1,8 +1,9 @@
-﻿unit Editing.Contract.MethodWithoutSelf;
-
-// Methoden, die Self nicht brauchen (#686), samt Umwandlung in eine class-Methode, die Editing anderen Features
-// anbietet (API). Abnehmer ist die Prüfregel method-without-self über den Host-Adapter Adapters.Checks.Refactorings;
-// erzeugt in Editing.Composition.
+﻿/// <summary>Methoden, die Self nicht brauchen, samt Umwandlung, für andere Features.</summary>
+/// <remarks>
+/// Methoden, die Self nicht brauchen (#686), samt Umwandlung in eine class-Methode, die Editing anderen Features
+/// anbietet (API). Abnehmer ist die Prüfregel method-without-self über den Host-Adapter Adapters.Checks.Refactorings;
+/// erzeugt in Editing.Composition.</remarks>
+unit Editing.Contract.MethodWithoutSelf;
 
 interface
 

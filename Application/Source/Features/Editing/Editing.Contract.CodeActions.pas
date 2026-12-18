@@ -1,9 +1,11 @@
-﻿unit Editing.Contract.CodeActions;
-
-// Code-Aktionen, die Editing dem Sprachserver anbietet (API, #42): Anlege-Aktionen für unbekannte Namen (#3566),
-// Klassen-Aktionen und Felder freigeben, fehlende Methodenrümpfe, Zuweisung tauschen und String-Literale, uses-Aktionen, Dokumentationskommentar und
-// Klassenmitglieder ordnen, uses aufräumen. Erzeugt wird die Umsetzung (Editing.Providers.CodeActions) von der
-// Zusammensetzung des Hosts; der Sprachserver erreicht sie über einen Host-Adapter.
+﻿/// <summary>Code-Aktionen, die Editing dem Sprachserver anbietet.</summary>
+/// <remarks>
+/// Code-Aktionen, die Editing dem Sprachserver anbietet (API, #42): Anlege-Aktionen für unbekannte Namen (#3566),
+/// Klassen-Aktionen und Felder freigeben, fehlende Methodenrümpfe, Zuweisung tauschen und String-Literale,
+/// uses-Aktionen, Dokumentationskommentar und
+/// Klassenmitglieder ordnen, uses aufräumen. Erzeugt wird die Umsetzung (Editing.Providers.CodeActions) von der
+/// Zusammensetzung des Hosts; der Sprachserver erreicht sie über einen Host-Adapter.</remarks>
+unit Editing.Contract.CodeActions;
 
 interface
 

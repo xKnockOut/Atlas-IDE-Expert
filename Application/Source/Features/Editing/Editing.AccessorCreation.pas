@@ -1,22 +1,24 @@
-﻿unit Editing.AccessorCreation;
-
-// Feld und Zugriffsmethoden einer Eigenschaft anlegen (#467, ARG-068): Die
-// Vervollständigung nach "read " bzw. "write " einer Eigenschaftsdeklaration
-// bietet „Feld F<Name> anlegen“, „Get<Name> anlegen“ und „Set<Name> anlegen“.
-//   - Das Feld kommt in den private-Abschnitt, bei strict private in der Klasse
-//     dorthin, hinter die Felder am Anfang des Abschnitts.
-//   - Methoden kommen ans Ende des Abschnitts nach completion.accessorSection,
-//     liegt die Eigenschaft selbst darin, direkt vor sie.
-//   - Delphi verlangt Feld und Methoden vor der Eigenschaft: Steht der
-//     Abschnitt erst dahinter oder fehlt er, entsteht vor der Eigenschaft ein
-//     eigener Abschnitt, danach geht ihr Abschnitt weiter.
-//   - Der Getter liefert das Feld F<Name>, wenn es das gibt, sonst
-//     Default(Typ); der Setter prüft auf Änderung wie /prop (#51, #320), bei
-//     nicht vergleichbaren Typen (Records, Arrays, Methodenzeiger) ohne
-//     Prüfung. Fehlt das Feld, legt „Set<Name> anlegen“ es mit an.
-//   - Indexeigenschaften: Indexparameter vor Value, kein Feld.
-// Die Eigenschaftszeile ist die Befehlszeile von TCommandSource: Der Baum
-// sieht sie nicht, sie ist ohnehin unvollständig.
+﻿/// <summary>Feld und Zugriffsmethoden einer Eigenschaft anlegen, angeboten von der Vervollständigung nach read bzw.
+/// write.</summary>
+/// <remarks>
+/// Feld und Zugriffsmethoden einer Eigenschaft anlegen (#467, ARG-068): Die
+/// Vervollständigung nach "read " bzw. "write " einer Eigenschaftsdeklaration
+/// bietet „Feld F&lt;Name&gt; anlegen“, „Get&lt;Name&gt; anlegen“ und „Set&lt;Name&gt; anlegen“.
+///   - Das Feld kommt in den private-Abschnitt, bei strict private in der Klasse
+///     dorthin, hinter die Felder am Anfang des Abschnitts.
+///   - Methoden kommen ans Ende des Abschnitts nach completion.accessorSection,
+///     liegt die Eigenschaft selbst darin, direkt vor sie.
+///   - Delphi verlangt Feld und Methoden vor der Eigenschaft: Steht der
+///     Abschnitt erst dahinter oder fehlt er, entsteht vor der Eigenschaft ein
+///     eigener Abschnitt, danach geht ihr Abschnitt weiter.
+///   - Der Getter liefert das Feld F&lt;Name&gt;, wenn es das gibt, sonst
+///     Default(Typ); der Setter prüft auf Änderung wie /prop (#51, #320), bei
+///     nicht vergleichbaren Typen (Records, Arrays, Methodenzeiger) ohne
+///     Prüfung. Fehlt das Feld, legt „Set&lt;Name&gt; anlegen“ es mit an.
+///   - Indexeigenschaften: Indexparameter vor Value, kein Feld.
+/// Die Eigenschaftszeile ist die Befehlszeile von TCommandSource: Der Baum
+/// sieht sie nicht, sie ist ohnehin unvollständig.</remarks>
+unit Editing.AccessorCreation;
 
 interface
 

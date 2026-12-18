@@ -1,7 +1,8 @@
-﻿unit Editing.ExtractClass.Candidates;
-
-// „Klasse herauslösen“ (#2151): Kandidaten, Vorauswahl und Namensvorschläge für Prepare (#3096: aus
-// Editing.ExtractClass gelöst).
+﻿/// <summary>„Klasse herauslösen“: Kandidaten, Vorauswahl und Namensvorschläge für die Vorbereitung.</summary>
+/// <remarks>
+/// „Klasse herauslösen“ (#2151): Kandidaten, Vorauswahl und Namensvorschläge für Prepare (#3096: aus
+/// Editing.ExtractClass gelöst).</remarks>
+unit Editing.ExtractClass.Candidates;
 
 interface
 
@@ -11,10 +12,13 @@ uses
   Editing.ExtractInterface,
   Editing.ExtractClass.Types;
 
+/// <summary>Mitglieder von ALayout, die wandern können; gesperrte mit Grund.</summary>
 function CandidatesOf(ALayout: TClassLayout): TArray<TExtractClassCandidate>;
 
+/// <summary>True, wenn mindestens ein Kandidat wählbar ist.</summary>
 function HasEnabled(const ACandidates: TArray<TExtractClassCandidate>): Boolean;
 
+/// <summary>True, wenn der Kandidat mit der Kennung AId wählbar ist; False auch, wenn es ihn nicht gibt.</summary>
 function IsEnabled(const ACandidates: TArray<TExtractClassCandidate>; AId: Integer): Boolean;
 
 /// <summary>Vorschläge: TKunde mit Feld FStrasse an der Stelle → TKundeStrasse und FStrasse… bzw. TKundePart
@@ -22,6 +26,8 @@ function IsEnabled(const ACandidates: TArray<TExtractClassCandidate>; AId: Integ
 procedure SuggestNames(ALayout: TClassLayout; ASeed: Integer; const ANameInUse: TNameInUse;
   var AInfo: TExtractClassInfo);
 
+/// <summary>Vorauswahl ab dem Mitglied ASeed samt Abhängigkeiten; nicht gewählte Kandidaten bekommen einen Hinweis.
+/// Nichts, wenn ASeed nichts auswählt.</summary>
 procedure FillChecks(ALayout: TClassLayout; ASeed: Integer; var AInfo: TExtractClassInfo);
 
 implementation

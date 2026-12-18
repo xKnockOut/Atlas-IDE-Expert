@@ -1,12 +1,13 @@
-﻿unit Editing.DocumentLinks;
-
-// Anklickbare Verweise einer Unit (#25):
-// - {$I datei}, {$INCLUDE datei}, {$R datei}, {$RESOURCE datei}; "*" steht für
-//   den Dateinamen der Unit ({$R *.dfm} → Unit1.dfm)
-// - URLs (http, https, file) in Kommentaren und Strings
-// - Dateinamen in Strings, wenn die Datei existiert
-// Dateien werden relativ zum Ordner der Unit gesucht, danach in den
-// zusätzlichen Suchpfaden. Verweise auf fehlende Dateien entfallen.
+﻿/// <summary>Anklickbare Verweise einer Unit: Include- und Ressourcendateien, URLs und Dateinamen in Strings.</summary>
+/// <remarks>
+/// Anklickbare Verweise einer Unit (#25):
+/// - {$I datei}, {$INCLUDE datei}, {$R datei}, {$RESOURCE datei}; "*" steht für
+///   den Dateinamen der Unit ({$R *.dfm} → Unit1.dfm)
+/// - URLs (http, https, file) in Kommentaren und Strings
+/// - Dateinamen in Strings, wenn die Datei existiert
+/// Dateien werden relativ zum Ordner der Unit gesucht, danach in den
+/// zusätzlichen Suchpfaden. Verweise auf fehlende Dateien entfallen.</remarks>
+unit Editing.DocumentLinks;
 
 interface
 

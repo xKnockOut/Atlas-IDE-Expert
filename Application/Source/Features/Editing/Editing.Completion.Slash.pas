@@ -1,7 +1,9 @@
-﻿unit Editing.Completion.Slash;
-
-// Vervollständigung von Schnellbefehlen nach "/" am Zeilenanfang (#293) samt ihrer Argumente (#294 ff., #319).
-// Editing meldet sie als Quelle an der Stelle TCompletionSlot.Slash an; der Sprachserver kennt die Befehle nicht.
+﻿/// <summary>Vervollständigung von Schnellbefehlen nach „/“ samt Argumenten.</summary>
+/// <remarks>
+/// Vervollständigung von Schnellbefehlen nach "/" am Zeilenanfang (#293) samt ihrer Argumente (#294 ff., #319).
+/// Editing meldet sie als Quelle an der Stelle TCompletionSlot.Slash an; der Sprachserver kennt die Befehle nicht.
+/// </remarks>
+unit Editing.Completion.Slash;
 
 interface
 

@@ -1,26 +1,27 @@
-﻿unit Editing.LearnedSuggestions.Protocol;
-
-// Gelernte Vorschläge (#1890) über das Protokoll. Das Plugin schickt vorher
-// den Puffer.
-//   - atlas.server.suggestNext [uri, line, editorOptions, options]: Vorschlag
-//     für die leere Zeile line (0-basiert) nach einem Auslöser. editorOptions
-//     sind die FormattingOptions des Editors ({tabSize, insertSpaces}) oder
-//     null; options {"minCount", "minShare", "adjust": {Kennung: Punkte}} aus
-//     den Einstellungen und Lernzählern des Plugins. Antwort {"id", "trigger",
-//     "lines", "cursor", "count", "total", "share", "team", "evidence":
-//     [{"uri", "line"}]} oder null.
-//   - atlas.server.learnedPatterns [uri]: alle Muster aus atlas.json und aus
-//     dem Projekt ab zwei Stellen für die Liste „Gelernte Vorschläge“, je
-//     {"id", "trigger", "text", "count", "total", "share", "team",
-//     "evidence"}.
-//   - atlas.server.suggestionContext [uri, line]: Wissen aus dem Index für
-//     einen KI-Anbieter (#1922): {"declarations": [Kopf je Zeile]} der Klasse
-//     der Methode an line und ihrer Mitglieder, sonst leer.
-//   - atlas.server.checkSuggestion [uri, line, lines]: Prüfung eines fremden
-//     Vorschlags (#1922) wie bei den gelernten: keine neuen Syntaxfehler, jeder
-//     Bezeichner steht in der Datei oder im Index. Antwort {"valid": bool}.
-// Die Logik liegt in Editing.LearnedSuggestions und
-// Editing.SuggestionContext.
+﻿/// <summary>Gelernte Vorschläge über das Protokoll.</summary>
+/// <remarks>
+/// Gelernte Vorschläge (#1890) über das Protokoll. Das Plugin schickt vorher
+/// den Puffer.
+///   - atlas.server.suggestNext [uri, line, editorOptions, options]: Vorschlag
+///     für die leere Zeile line (0-basiert) nach einem Auslöser. editorOptions
+///     sind die FormattingOptions des Editors ({tabSize, insertSpaces}) oder
+///     null; options {"minCount", "minShare", "adjust": {Kennung: Punkte}} aus
+///     den Einstellungen und Lernzählern des Plugins. Antwort {"id", "trigger",
+///     "lines", "cursor", "count", "total", "share", "team", "evidence":
+///     [{"uri", "line"}]} oder null.
+///   - atlas.server.learnedPatterns [uri]: alle Muster aus atlas.json und aus
+///     dem Projekt ab zwei Stellen für die Liste „Gelernte Vorschläge“, je
+///     {"id", "trigger", "text", "count", "total", "share", "team",
+///     "evidence"}.
+///   - atlas.server.suggestionContext [uri, line]: Wissen aus dem Index für
+///     einen KI-Anbieter (#1922): {"declarations": [Kopf je Zeile]} der Klasse
+///     der Methode an line und ihrer Mitglieder, sonst leer.
+///   - atlas.server.checkSuggestion [uri, line, lines]: Prüfung eines fremden
+///     Vorschlags (#1922) wie bei den gelernten: keine neuen Syntaxfehler, jeder
+///     Bezeichner steht in der Datei oder im Index. Antwort {"valid": bool}.
+/// Die Logik liegt in Editing.LearnedSuggestions und
+/// Editing.SuggestionContext.</remarks>
+unit Editing.LearnedSuggestions.Protocol;
 
 interface
 

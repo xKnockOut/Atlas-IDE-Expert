@@ -1,8 +1,10 @@
-﻿unit Editing.Inlining.Syntax;
-
-// Gemeinsame Hilfen für „Einbetten“ (#103, Teil A): Namen und Aufrufe an
-// einer Stelle finden, Ausdrücke klammern, Seiteneffekte erkennen,
-// Anweisungen entfernen und neue Anweisungen bzw. Deklarationen schreiben.
+﻿/// <summary>Gemeinsame Syntaxhilfen für „Einbetten“: Namen und Aufrufe finden, klammern, Seiteneffekte erkennen,
+/// Anweisungen entfernen.</summary>
+/// <remarks>
+/// Gemeinsame Hilfen für „Einbetten“ (#103, Teil A): Namen und Aufrufe an
+/// einer Stelle finden, Ausdrücke klammern, Seiteneffekte erkennen,
+/// Anweisungen entfernen und neue Anweisungen bzw. Deklarationen schreiben.</remarks>
+unit Editing.Inlining.Syntax;
 
 interface
 
@@ -27,14 +29,17 @@ type
     /// <summary>Innerste Routine mit Rumpf, deren Deklaration AOffset enthält (auch var-Abschnitt); nil ohne.
     /// </summary>
     class function RoutineContaining(ANode: TSyntaxNode; AOffset: Integer): TSyntaxNode; static;
+    /// <summary>True, wenn ANode ein Bezeichner oder eine Kette von Mitgliederzugriffen darauf ist.</summary>
     class function IsSimpleChain(ANode: TSyntaxNode): Boolean; static;
     /// <summary>A.B.C → [A, B, C].</summary>
     class function ChainNames(ANode: TSyntaxNode): TArray<string>; static;
     /// <summary>Muss ein zusammengesetzter Ausdruck AExpression an der Stelle ATarget in Klammern?</summary>
     class function NeedsParens(AExpression, ATarget: TSyntaxNode): Boolean; static;
+    /// <summary>AText in Klammern, wenn AExpression an der Stelle von ATarget sonst anders gebunden würde.</summary>
     class function Parenthesized(const AText: string; AExpression, ATarget: TSyntaxNode): string; static;
     /// <summary>Bezeichner ist der aufgerufene Name eines Aufrufs.</summary>
     class function IsCallee(ANode: TSyntaxNode): Boolean; static;
+    /// <summary>Bedeutung der Namen ANames an AOffset in ASource über ALookup; leer ohne ALookup.</summary>
     class function Meaning(const ALookup: TInlineLookup; const ASource: TInlineSource; const ANames: TArray<string>;
       AOffset: Integer): TInlineMeaning; static;
     /// <summary>Aufruf ohne Seiteneffekte: Standardroutine der Liste oder Typumwandlung.</summary>
@@ -64,6 +69,7 @@ type
     /// <summary>Einträge im var- bzw. const-Abschnitt der Routine als eine Bearbeitung.</summary>
     class function SectionEdit(const AText: string; ARoutine: TSyntaxNode; AConstants: Boolean;
       const AEntries: TArray<string>; const AStyle: TFormatStyle): TTextEdit; static;
+    /// <summary>Verneinung von AText: not davor bei einfachen Ausdrücken, sonst not mit Klammern.</summary>
     class function Negated(const AText: string; ACondition: TSyntaxNode): string; static;
   end;
 

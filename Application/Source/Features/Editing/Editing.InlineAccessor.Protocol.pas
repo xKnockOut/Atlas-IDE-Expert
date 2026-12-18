@@ -1,20 +1,21 @@
-﻿unit Editing.InlineAccessor.Protocol;
-
-// „Triviale Zugriffsmethode durch Feld ersetzen“ über das Protokoll (#717):
-//   - Code-Aktionen auf einer Property, auf der Deklaration und im Rumpf einer
-//     trivialen Zugriffsmethode („Zugriffsmethode GetName durch Feld FName
-//     ersetzen“), nur mit refactoring.inlineAccessor. Mit
-//     refactoring.inlineAccessorBulk dort und auf der Kopfzeile einer Klasse
-//     zusätzlich „Alle trivialen Zugriffsmethoden der Unit ersetzen (n)“ und
-//     „… des Projekts ersetzen“. Sie tragen den Client-Befehl
-//     atlas.inlineAccessor mit [uri, position, here|unit|project].
-//   - Befehl atlas.server.inlineAccessor mit denselben Argumenten:
-//     WorkspaceEdit mit Änderungsanmerkung (needsConfirmation) für die
-//     Vorschau. Die Referenzsuche (#29) prüft jede Methode: Wird sie außerhalb
-//     ihrer Deklaration, ihres Rumpfs und der Properties ihrer Klasse
-//     benutzt, bleibt sie, und ein Hinweis nennt die Stelle. Bleibt nichts
-//     übrig, scheitert der Befehl mit diesen Hinweisen.
-// Erkennung und Änderungen liefert TInlineAccessor.
+﻿/// <summary>„Triviale Zugriffsmethode durch Feld ersetzen“ über das Protokoll.</summary>
+/// <remarks>
+/// „Triviale Zugriffsmethode durch Feld ersetzen“ über das Protokoll (#717):
+///   - Code-Aktionen auf einer Property, auf der Deklaration und im Rumpf einer
+///     trivialen Zugriffsmethode („Zugriffsmethode GetName durch Feld FName
+///     ersetzen“), nur mit refactoring.inlineAccessor. Mit
+///     refactoring.inlineAccessorBulk dort und auf der Kopfzeile einer Klasse
+///     zusätzlich „Alle trivialen Zugriffsmethoden der Unit ersetzen (n)“ und
+///     „… des Projekts ersetzen“. Sie tragen den Client-Befehl
+///     atlas.inlineAccessor mit [uri, position, here|unit|project].
+///   - Befehl atlas.server.inlineAccessor mit denselben Argumenten:
+///     WorkspaceEdit mit Änderungsanmerkung (needsConfirmation) für die
+///     Vorschau. Die Referenzsuche (#29) prüft jede Methode: Wird sie außerhalb
+///     ihrer Deklaration, ihres Rumpfs und der Properties ihrer Klasse
+///     benutzt, bleibt sie, und ein Hinweis nennt die Stelle. Bleibt nichts
+///     übrig, scheitert der Befehl mit diesen Hinweisen.
+/// Erkennung und Änderungen liefert TInlineAccessor.</remarks>
+unit Editing.InlineAccessor.Protocol;
 
 interface
 

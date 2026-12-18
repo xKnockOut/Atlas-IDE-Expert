@@ -1,8 +1,9 @@
-﻿unit Editing.Completion.Properties;
-
-// Zugriffe in "property … read/write" (#31): passende Felder und Methoden, davor Feld und Zugriffsmethoden
-// anlegen (#467). Editing meldet die Quelle an der Stelle TCompletionSlot.PropertyAccess an; in einer
-// property-Zeile antwortet sie allein.
+﻿/// <summary>Zugriffe in property … read/write: passende Felder und Methoden.</summary>
+/// <remarks>
+/// Zugriffe in "property … read/write" (#31): passende Felder und Methoden, davor Feld und Zugriffsmethoden
+/// anlegen (#467). Editing meldet die Quelle an der Stelle TCompletionSlot.PropertyAccess an; in einer
+/// property-Zeile antwortet sie allein.</remarks>
+unit Editing.Completion.Properties;
 
 interface
 

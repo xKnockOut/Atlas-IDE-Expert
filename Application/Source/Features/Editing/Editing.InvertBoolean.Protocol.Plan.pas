@@ -1,7 +1,9 @@
-﻿unit Editing.InvertBoolean.Protocol.Plan;
-
-// „Boolean umkehren“ über das Protokoll (#715): der ganze Plan – Properties samt Formularen, Apply
-// und die documentChanges aller Dateien (#3096: aus Editing.InvertBoolean.Protocol gelöst).
+﻿/// <summary>„Boolean umkehren“ über das Protokoll: der ganze Plan – Properties samt Formularen und die Änderungen aller
+/// Dateien.</summary>
+/// <remarks>
+/// „Boolean umkehren“ über das Protokoll (#715): der ganze Plan – Properties samt Formularen, Apply
+/// und die documentChanges aller Dateien (#3096: aus Editing.InvertBoolean.Protocol gelöst).</remarks>
+unit Editing.InvertBoolean.Protocol.Plan;
 
 interface
 
@@ -23,11 +25,21 @@ type
   /// <summary>Sammelt die Stellen je Datei.</summary>
   TInvertPlan = class(TInvertPlanPlaces)
   public
+    /// <summary>Nimmt die Property mit Verweisen, Lese- und Schreibzugriff und Formularen auf.</summary>
     procedure AddProperty(const ASymbol: TResolvedSymbol; const ANewName: string);
+    /// <summary>Nimmt den Lesezugriff AReader der Property auf, wenn er ein Mitglied von AContainer ist.</summary>
     procedure AddReader(AUnit: TSourceFile; const AContainer: string; AReader: Integer);
+    /// <summary>Nimmt den Schreibzugriff der Property aus AClauses auf, wenn er ein Mitglied von AContainer
+    /// ist.</summary>
     procedure AddWriter(AUnit: TSourceFile; const AContainer: string; const AClauses: TPropertyClauses);
+    /// <summary>Benennt die published-Property in den Formularen um, wenn der Kontext es erlaubt; sonst eine
+    /// Warnung.</summary>
     procedure AddPublished(const ASymbol: TResolvedSymbol; const ANewName: string);
+    /// <summary>Sucht in allen Formularen des Projekts nach Komponenten der Klasse AClassName und ihren
+    /// Nachfahren.</summary>
     procedure AddForms(const AClassName, AOld, ANew: string);
+    /// <summary>Ändert AOld in ANew im Formular AForm für Komponenten der Klassen AClasses; jedes Formular nur
+    /// einmal.</summary>
     procedure AddForm(const AForm: string; const AClasses: TArray<string>; const AOld, ANew: string);
     /// <summary>Stellen für ASymbol unter dem neuen Namen ANewName sammeln.</summary>
     procedure Apply(const ASymbol: TResolvedSymbol; const ANewName: string);

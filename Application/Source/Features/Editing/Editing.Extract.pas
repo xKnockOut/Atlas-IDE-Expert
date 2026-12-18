@@ -1,45 +1,46 @@
-﻿unit Editing.Extract;
-
-// Extrahieren (#50, Teil A) als Code-Aktionen, ohne Protokollbezug:
-//   - „Methode extrahieren“: Die markierten Anweisungen (vollständig, aus
-//     einer Anweisungsliste) werden zu einer neuen Methode der Klasse bzw.
-//     zu einer Routine vor der umgebenden. Die Datenflussanalyse im Rumpf
-//     entscheidet über die Parameter: nur gelesen → const, geschrieben und
-//     danach gelesen → var, bei unbedingtem ersten Schreiben out; geschrieben,
-//     aber danach nicht mehr gebraucht → Wertparameter bzw. lokale Variable;
-//     nur innen verwendet → lokale Variable der neuen Methode (aus dem alten
-//     var-Abschnitt entfernt). Lokale Konstanten werden mitkopiert. Liegt die
-//     Auswahl in einer Schleife, gelten Zugriffe in der Schleife vor der
-//     Auswahl als „danach“.
-//     Auf Wunsch (#2054) eine zweite Aktion, die auch textgleiche Stellen
-//     der Unit mit derselben neuen Methode durch den Aufruf ersetzt
-//     (Editing.Extract.Duplicates).
-//   - „Variable einführen“: Der markierte Ausdruck wird in eine Variable vor
-//     der Anweisung ausgelagert; auf Wunsch alle textgleichen Vorkommen im
-//     selben Block, solange dazwischen keiner seiner Namen geändert wird.
-//   - „Konstante extrahieren“: Das Literal wird zu einer Konstante im
-//     const-Abschnitt der Routine bzw. vor der Routine in der Unit.
-//   - „Bedingung in Funktion auslagern“ (#980, Korrektur von
-//     metric-boolean-operands): Die ganze Bedingung eines if, while, until
-//     oder Bedingungsausdrucks wird zu einer Funktion mit Ergebnis Boolean
-//     (Methode der Klasse bzw. Routine vor der umgebenden); gelesene lokale
-//     Namen werden const-Parameter, lokale Konstanten mitkopiert. Nicht
-//     angeboten, wenn die Bedingung etwas ändert (Zuweisung, var-Argument),
-//     Result, nur in der Routine sichtbare Namen oder eine anonyme Methode
-//     enthält oder ein Typ unbekannt ist.
-// Inline-Variable (var X := …) oder Eintrag im var-Abschnitt entscheidet
-// TExtractOptions.InlineVar (refactoring.inlineVar und Sprachversion, #109).
-// Für einen Eintrag im var-Abschnitt braucht es den Typ: Literale, einfache
-// Operatoren und Bezeichner der Datei kennt die Unit selbst, den Rest fragt
-// sie über TExtractOptions.Probe (Namensauflösung des Servers).
-//
-// Nicht angeboten wird: keine vollständige Anweisungsfolge bzw. kein
-// vollständiger Ausdruck; Exit, Break, Continue oder goto mit Ziel außerhalb
-// der Auswahl; Result (die neue Methode hätte ein zweites Ergebnis); asm;
-// with in oder um der Auswahl; verschachtelte Routinen oder lokale Typen der
-// umgebenden Routine; eine in der Auswahl deklarierte Inline-Variable, die
-// danach noch gebraucht wird; ein unbekannter Typ; eine anonyme Methode, die
-// einen künftigen var-Parameter einfängt.
+﻿/// <summary>Extrahieren als Code-Aktionen ohne Protokollbezug: Methode, Variable, Konstante und Bedingung.</summary>
+/// <remarks>
+/// Extrahieren (#50, Teil A) als Code-Aktionen, ohne Protokollbezug:
+///   - „Methode extrahieren“: Die markierten Anweisungen (vollständig, aus
+///     einer Anweisungsliste) werden zu einer neuen Methode der Klasse bzw.
+///     zu einer Routine vor der umgebenden. Die Datenflussanalyse im Rumpf
+///     entscheidet über die Parameter: nur gelesen → const, geschrieben und
+///     danach gelesen → var, bei unbedingtem ersten Schreiben out; geschrieben,
+///     aber danach nicht mehr gebraucht → Wertparameter bzw. lokale Variable;
+///     nur innen verwendet → lokale Variable der neuen Methode (aus dem alten
+///     var-Abschnitt entfernt). Lokale Konstanten werden mitkopiert. Liegt die
+///     Auswahl in einer Schleife, gelten Zugriffe in der Schleife vor der
+///     Auswahl als „danach“.
+///     Auf Wunsch (#2054) eine zweite Aktion, die auch textgleiche Stellen
+///     der Unit mit derselben neuen Methode durch den Aufruf ersetzt
+///     (Editing.Extract.Duplicates).
+///   - „Variable einführen“: Der markierte Ausdruck wird in eine Variable vor
+///     der Anweisung ausgelagert; auf Wunsch alle textgleichen Vorkommen im
+///     selben Block, solange dazwischen keiner seiner Namen geändert wird.
+///   - „Konstante extrahieren“: Das Literal wird zu einer Konstante im
+///     const-Abschnitt der Routine bzw. vor der Routine in der Unit.
+///   - „Bedingung in Funktion auslagern“ (#980, Korrektur von
+///     metric-boolean-operands): Die ganze Bedingung eines if, while, until
+///     oder Bedingungsausdrucks wird zu einer Funktion mit Ergebnis Boolean
+///     (Methode der Klasse bzw. Routine vor der umgebenden); gelesene lokale
+///     Namen werden const-Parameter, lokale Konstanten mitkopiert. Nicht
+///     angeboten, wenn die Bedingung etwas ändert (Zuweisung, var-Argument),
+///     Result, nur in der Routine sichtbare Namen oder eine anonyme Methode
+///     enthält oder ein Typ unbekannt ist.
+/// Inline-Variable (var X := …) oder Eintrag im var-Abschnitt entscheidet
+/// TExtractOptions.InlineVar (refactoring.inlineVar und Sprachversion, #109).
+/// Für einen Eintrag im var-Abschnitt braucht es den Typ: Literale, einfache
+/// Operatoren und Bezeichner der Datei kennt die Unit selbst, den Rest fragt
+/// sie über TExtractOptions.Probe (Namensauflösung des Servers).
+///
+/// Nicht angeboten wird: keine vollständige Anweisungsfolge bzw. kein
+/// vollständiger Ausdruck; Exit, Break, Continue oder goto mit Ziel außerhalb
+/// der Auswahl; Result (die neue Methode hätte ein zweites Ergebnis); asm;
+/// with in oder um der Auswahl; verschachtelte Routinen oder lokale Typen der
+/// umgebenden Routine; eine in der Auswahl deklarierte Inline-Variable, die
+/// danach noch gebraucht wird; ein unbekannter Typ; eine anonyme Methode, die
+/// einen künftigen var-Parameter einfängt.</remarks>
+unit Editing.Extract;
 
 // Aufbau: gemeinsame Teile (Optionen, Typprobe, Kopf und Signatur der neuen Routine) in
 // Editing.Extract.Shared, „Methode extrahieren“ in Editing.Extract.Method; diese Unit
@@ -71,6 +72,7 @@ type
     FName: string;
     FRoutine: TSyntaxNode;
     FLiteral: TSyntaxNode;
+    /// <summary>Sucht das Literal in ARange und die Routine darum; False, wenn dort keines steht.</summary>
     function Find(const ARange: TTextRange): Boolean;
     /// <summary>const-Abschnitt vor der äußersten Routine, in der das Literal steht.</summary>
     function UnitConstant(const AName, AValue: string): TTextEdit;
@@ -91,6 +93,7 @@ type
     /// <summary>„Methode extrahieren“ für die Anweisungen in ARange; False mit Grund in AReason.</summary>
     class function ExtractMethod(const AText: string; ATree: TSyntaxTree; const ARange: TTextRange;
       const AOptions: TExtractOptions; out AAction: TCodeAction; out AReason: string): Boolean; overload; static;
+    /// <summary>„Methode extrahieren“ für die Anweisungen in ARange; False mit Grund in AReason.</summary>
     class function ExtractMethod(const AText: string; ATree: TSyntaxTree; const ARange: TTextRange;
       const AOptions: TExtractOptions; out AAction: TCodeAction): Boolean; overload; static;
     /// <summary>„Methode extrahieren“ samt textgleicher Stellen der Unit (#2054), die derselbe Aufruf ersetzt;
@@ -109,6 +112,8 @@ type
     /// AReason.</summary>
     class function ExtractCondition(const AText: string; ATree: TSyntaxTree; const ARange: TTextRange;
       const AOptions: TExtractOptions; out AAction: TCodeAction; out AReason: string): Boolean; overload; static;
+    /// <summary>„Bedingung in Funktion auslagern“ wie die Überladung mit Grund, wenn der Grund nicht gebraucht wird;
+    /// False, wenn es nicht geht.</summary>
     class function ExtractCondition(const AText: string; ATree: TSyntaxTree; const ARange: TTextRange;
       const AOptions: TExtractOptions; out AAction: TCodeAction): Boolean; overload; static;
     /// <summary>Alle passenden Extrahieren-Aktionen für ARange.</summary>

@@ -1,29 +1,30 @@
-﻿unit Editing.Inlining;
-
-// Einbetten (#103, Teil A) als Code-Aktionen, ohne Protokollbezug:
-//   - „Variable einbetten“ (hier): Eine lokale Variable mit genau einer
-//     Zuweisung (bzw. eine Inline-Variable mit Startwert) verschwindet; jedes
-//     Lesen bekommt den Ausdruck, bei Bedarf in Klammern. Der Datenfluss muss
-//     zeigen, dass jedes Lesen genau diese Zuweisung sieht und die lokalen
-//     Namen des Ausdrucks dort denselben Wert haben. Liest der Ausdruck
-//     Felder, globale Namen oder Speicher, darf dazwischen nichts aufgerufen
-//     und nichts außer lokalen Variablen geschrieben werden; hat er
-//     Seiteneffekte (Aufrufe), darf er nur einmal und ohne Lesen davor
-//     gebraucht werden.
-//   - „Methode einbetten“ (Editing.Inlining.Method): Der Aufruf
-//     an der Einfügemarke wird durch den Rumpf ersetzt.
-// Namensauflösung bringt der Aufrufer über TInlineOptions.Lookup mit: Sie
-// sagt, ob ein Name ein Mitglied oder eine Routine ist und ob er am Aufruf
-// dasselbe bedeutet wie in der Methode. Die Typen stehen in
-// Editing.Inlining.Types und sind hier noch einmal benannt.
-//
-// Nicht angeboten wird: Parameter, Laufvariablen und Konstanten; mehrere
-// Zuweisungen; Lesen in anonymen Methoden, verschachtelten Routinen oder
-// with; asm, inherited, goto, with, anonyme Methoden, verschachtelte
-// Routinen oder lokale Typen in der Methode; Rekursion, Konstruktoren,
-// Destruktoren und generische Methoden; mehrere Exit; Result vor dem ersten
-// Setzen gelesen; private oder strict-Mitglieder außerhalb ihrer Klasse bzw.
-// Unit; ein Name, der am Aufruf etwas anderes bedeutet.
+﻿/// <summary>Einbetten als Code-Aktionen ohne Protokollbezug: Variable einbetten und Methode einbetten.</summary>
+/// <remarks>
+/// Einbetten (#103, Teil A) als Code-Aktionen, ohne Protokollbezug:
+///   - „Variable einbetten“ (hier): Eine lokale Variable mit genau einer
+///     Zuweisung (bzw. eine Inline-Variable mit Startwert) verschwindet; jedes
+///     Lesen bekommt den Ausdruck, bei Bedarf in Klammern. Der Datenfluss muss
+///     zeigen, dass jedes Lesen genau diese Zuweisung sieht und die lokalen
+///     Namen des Ausdrucks dort denselben Wert haben. Liest der Ausdruck
+///     Felder, globale Namen oder Speicher, darf dazwischen nichts aufgerufen
+///     und nichts außer lokalen Variablen geschrieben werden; hat er
+///     Seiteneffekte (Aufrufe), darf er nur einmal und ohne Lesen davor
+///     gebraucht werden.
+///   - „Methode einbetten“ (Editing.Inlining.Method): Der Aufruf
+///     an der Einfügemarke wird durch den Rumpf ersetzt.
+/// Namensauflösung bringt der Aufrufer über TInlineOptions.Lookup mit: Sie
+/// sagt, ob ein Name ein Mitglied oder eine Routine ist und ob er am Aufruf
+/// dasselbe bedeutet wie in der Methode. Die Typen stehen in
+/// Editing.Inlining.Types und sind hier noch einmal benannt.
+///
+/// Nicht angeboten wird: Parameter, Laufvariablen und Konstanten; mehrere
+/// Zuweisungen; Lesen in anonymen Methoden, verschachtelten Routinen oder
+/// with; asm, inherited, goto, with, anonyme Methoden, verschachtelte
+/// Routinen oder lokale Typen in der Methode; Rekursion, Konstruktoren,
+/// Destruktoren und generische Methoden; mehrere Exit; Result vor dem ersten
+/// Setzen gelesen; private oder strict-Mitglieder außerhalb ihrer Klasse bzw.
+/// Unit; ein Name, der am Aufruf etwas anderes bedeutet.</remarks>
+unit Editing.Inlining;
 
 interface
 
@@ -51,6 +52,7 @@ type
     /// <summary>„Variable einbetten“ für die lokale Variable an APosition; False mit Grund in AReason.</summary>
     class function InlineVariable(const ASource: TInlineSource; const APosition: TTextPosition;
       const AOptions: TInlineOptions; out AAction: TCodeAction; out AReason: string): Boolean; overload; static;
+    /// <summary>„Variable einbetten“ für die Variable an APosition; False mit Grund in AReason.</summary>
     class function InlineVariable(const ASource: TInlineSource; const APosition: TTextPosition;
       const AOptions: TInlineOptions; out AAction: TCodeAction): Boolean; overload; static;
     /// <summary>Aufruf, dessen Name an APosition steht; False ohne.</summary>
@@ -64,6 +66,8 @@ type
     class function InlineMethod(const ACaller: TInlineSource; const APosition: TTextPosition;
       const ACallee: TInlineCallee; const AOptions: TInlineOptions; out AAction: TCodeAction;
       out AReason: string): Boolean; overload; static;
+    /// <summary>„Methode einbetten“ für den Aufruf an APosition in ACaller mit der Methode ACallee; False mit Grund in
+    /// AReason.</summary>
     class function InlineMethod(const ACaller: TInlineSource; const APosition: TTextPosition;
       const ACallee: TInlineCallee; const AOptions: TInlineOptions; out AAction: TCodeAction): Boolean; overload;
       static;

@@ -1,7 +1,9 @@
-﻿unit Editing.Inlining.Method.Checks;
-
-// „Methode einbetten“ (#103, Teil A): Prüfungen, ob sich der Aufruf einbetten lässt; jede Prüfung liefert
-// einen Grund oder '' (#3096: aus Editing.Inlining.Method gelöst).
+﻿/// <summary>„Methode einbetten“: Prüfungen, ob sich der Aufruf einbetten lässt; jede liefert einen Grund oder
+/// ''.</summary>
+/// <remarks>
+/// „Methode einbetten“ (#103, Teil A): Prüfungen, ob sich der Aufruf einbetten lässt; jede Prüfung liefert
+/// einen Grund oder '' (#3096: aus Editing.Inlining.Method gelöst).</remarks>
+unit Editing.Inlining.Method.Checks;
 
 interface
 
@@ -14,32 +16,62 @@ type
   /// <summary>Prüfungen von „Methode einbetten“.</summary>
   TMethodInlinerChecks = class(TMethodInlinerState)
   public
+    /// <summary>Prüft Syntaxbäume und den Aufruf an APosition; Grund oder ''.</summary>
     function StartIssue(const APosition: TTextPosition): string;
+    /// <summary>Prüft Art, Namen und Kopf der aufgerufenen Methode; Grund oder ''.</summary>
     function CalleeIssue: string;
+    /// <summary>Grund, wenn die Methode Konstruktor, Destruktor oder sonst nicht einbettbar ist; '' sonst.</summary>
     function KindIssue: string;
+    /// <summary>Liest kurzen Namen und Klasse der aufgerufenen Methode.</summary>
     procedure ReadNames;
+    /// <summary>Grund, wenn der Rumpf zu einer anderen Methode gehört oder fehlt; '' sonst.</summary>
     function NameIssue: string;
+    /// <summary>Liest Kopf und Rückgabetyp der aufgerufenen Methode.</summary>
     procedure ReadHeader;
+    /// <summary>Prüft den Rumpf: verschachtelte Routinen, Verbotenes (asm, Sprünge), Rekursion; Grund oder
+    /// ''.</summary>
     function BodyIssue: string;
+    /// <summary>Grund, wenn die Methode verschachtelte Routinen oder Abschnitte hat, die nicht mitwandern können; ''
+    /// sonst.</summary>
     function NestedIssue: string;
+    /// <summary>Schlüsselwort, das das Einbetten verhindert ('asm', 'inherited' oder 'goto'), wenn der Rumpf es
+    /// enthält; '' sonst.</summary>
     function ForbiddenIssue: string;
     function CallsItself: Boolean;
+    /// <summary>Prüft die aufrufende Routine (nicht die Methode selbst); Grund oder ''.</summary>
     function CallerIssue: string;
+    /// <summary>Prüft den Empfänger des Aufrufs (nur einfache Ketten); Grund oder ''.</summary>
     function ReceiverIssue: string;
+    /// <summary>Grund, wenn der Aufruf an einer Stelle steht, an der kein Rumpf stehen kann (z. B. in with); ''
+    /// sonst.</summary>
     function PlaceIssue: string;
+    /// <summary>Bestimmt die Anweisung um den Aufruf; Grund, wenn eine Prozedur in einem Ausdruck steht; ''
+    /// sonst.</summary>
     function HostIssue: string;
     function CallsBefore: Boolean;
+    /// <summary>Prüft Zahl und Art der Argumente gegen die Parameter; Grund oder ''.</summary>
     function ParametersIssue: string;
+    /// <summary>Parameter der aufgerufenen Methode aus ihrem Kopf in Reihenfolge.</summary>
     function ParametersOf: TArray<TParameterInfo>;
+    /// <summary>Parameter AName aus der Deklaration ADecl mit Modifizierer und Typ.</summary>
     function ParameterOf(ADecl: TSyntaxNode; const AName: string): TParameterInfo;
+    /// <summary>Prüft den Datenfluss von Methode und Aufrufer; Grund oder ''.</summary>
     function FlowIssue: string;
+    /// <summary>Grund, wenn der Ablaufgraph der Methode unvollständig ist (Syntaxfehler) oder Result vor dem Setzen
+    /// gelesen werden kann; '' sonst.</summary>
     function GraphIssue: string;
+    /// <summary>True, wenn Result in einer Schleife gesetzt wird.</summary>
     function ResultSetInLoop: Boolean;
     function ExitIssue: string;
+    /// <summary>Sammelt die obersten Anweisungen des Rumpfs ohne leere.</summary>
     procedure CollectStatements;
+    /// <summary>Sucht Exit im Rumpf und bestimmt die Art des Ausstiegs; Grund, wenn er sich nicht umformen lässt; ''
+    /// sonst.</summary>
     function FindExit: string;
+    /// <summary>Grund, wenn Exit an einer Stelle steht, die sich nicht in ein if umformen lässt; '' sonst.</summary>
     function ExitPlaceIssue: string;
     function IsGuard(ANode: TSyntaxNode): Boolean;
+    /// <summary>Index von ANode unter den obersten Anweisungen; -1 ohne.</summary>
     function StatementIndex(ANode: TSyntaxNode): Integer;
     procedure FindSimpleExpression;
     function HasOwnLocals: Boolean;

@@ -1,22 +1,24 @@
-﻿unit Editing.ExtractInterface.Protocol;
-
-// „Interface aus Klasse herauslösen“ über das Protokoll (#664):
-//   - Code-Aktion „Interface aus TFoo herauslösen …“ auf der Kopfzeile einer
-//     Klasse mit wählbaren Mitgliedern, nur mit refactoring.extractInterface.
-//     Sie trägt den Client-Befehl atlas.extractInterface mit [uri, position];
-//     das Plugin holt die Kandidaten, zeigt den Dialog und dann die Vorschau.
-//   - atlas.server.extractInterface.prepare [uri, position]: Klasse,
-//     vorgeschlagener Name, Kandidaten (id, name, kind, display, visibility,
-//     checked, enabled, reason), Hinweise und die Units des Projekts als Ziele.
-//   - atlas.server.extractInterface [uri, position, {name, unit, members}]:
-//     WorkspaceEdit mit Änderungsanmerkung für die Vorschau. unit leer oder
-//     der eigene Name: dieselbe Unit. Eine Unit des Projekts bzw. des Index
-//     erhält das Interface vor ihrer implementation und die Units der Typen
-//     in den Signaturen in ihr uses; sonst entsteht eine neue Unit neben der
-//     Klasse (und kommt ins Projekt). Die Unit der Klasse erhält die Ziel-Unit
-//     in ihr uses. Braucht das Interface einen Typ aus der Unit der Klasse,
-//     die es selbst im interface einbindet, bricht Atlas ab (Kreisverweis).
-// Die Logik liegt in Editing.ExtractInterface.
+﻿/// <summary>„Interface aus Klasse herauslösen“ über das Protokoll: Code-Aktion mit wählbaren Methoden und Befehle
+/// dazu.</summary>
+/// <remarks>
+/// „Interface aus Klasse herauslösen“ über das Protokoll (#664):
+///   - Code-Aktion „Interface aus TFoo herauslösen …“ auf der Kopfzeile einer
+///     Klasse mit wählbaren Mitgliedern, nur mit refactoring.extractInterface.
+///     Sie trägt den Client-Befehl atlas.extractInterface mit [uri, position];
+///     das Plugin holt die Kandidaten, zeigt den Dialog und dann die Vorschau.
+///   - atlas.server.extractInterface.prepare [uri, position]: Klasse,
+///     vorgeschlagener Name, Kandidaten (id, name, kind, display, visibility,
+///     checked, enabled, reason), Hinweise und die Units des Projekts als Ziele.
+///   - atlas.server.extractInterface [uri, position, {name, unit, members}]:
+///     WorkspaceEdit mit Änderungsanmerkung für die Vorschau. unit leer oder
+///     der eigene Name: dieselbe Unit. Eine Unit des Projekts bzw. des Index
+///     erhält das Interface vor ihrer implementation und die Units der Typen
+///     in den Signaturen in ihr uses; sonst entsteht eine neue Unit neben der
+///     Klasse (und kommt ins Projekt). Die Unit der Klasse erhält die Ziel-Unit
+///     in ihr uses. Braucht das Interface einen Typ aus der Unit der Klasse,
+///     die es selbst im interface einbindet, bricht Atlas ab (Kreisverweis).
+/// Die Logik liegt in Editing.ExtractInterface.</remarks>
+unit Editing.ExtractInterface.Protocol;
 
 interface
 

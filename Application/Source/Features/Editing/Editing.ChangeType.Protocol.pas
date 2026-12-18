@@ -1,20 +1,21 @@
-﻿unit Editing.ChangeType.Protocol;
-
-// „Typ ändern …“ über das Protokoll (#2153):
-//   - Code-Aktion auf einer Deklaration mit benanntem Typ (Feld, Variable, Inline-Variable, Parameter,
-//     Rückgabetyp, Property), nur mit refactoring.changeType. Sie trägt den Client-Befehl atlas.changeType mit
-//     [uri, position]; das Plugin fragt den neuen Typ, zeigt die Vorschau mit Haken und schickt das Ergebnis.
-//   - atlas.server.changeType.prepare [uri, position]: {"name", "kind", "oldType", "candidates": [{"id", "name",
-//     "kind", "uri", "line", "character", "text", "via", "checked", "enabled", "reason"}], "issues": [{"uri",
-//     "line", "character", "text", "reason", "rule"}], "warnings": [...]}. Weitere Köpfe derselben Routine
-//     (Rumpf, Überschreibungen) folgen ihrer Deklaration und sind nicht wählbar.
-//   - atlas.server.changeType [uri, position, {"newType", "members": [id, ...]}]: {"edit": WorkspaceEdit über
-//     alle Dateien mit Änderungsanmerkung, "declarations": n, "files": n, "issues": [...], "warnings": [...],
-//     "preview": Text}; geht es nicht, ein Fehler mit Grund. Die Nummern sind die der Vorbereitung; ohne
-//     "members" bleibt alles gewählt, die Ausgangsdeklaration immer.
-// Den Datenfluss und die Prüfung nach der Änderung reicht der Aufrufer herein (TChangeTypeFlow,
-// TChangeTypeCheck); Köpfe einer Routine samt Überschreibungen kommen aus TChangeSignatureProtocol.Family, Units
-// neuer Typen aus dem Index.
+﻿/// <summary>„Typ ändern …“ über das Protokoll.</summary>
+/// <remarks>
+/// „Typ ändern …“ über das Protokoll (#2153):
+///   - Code-Aktion auf einer Deklaration mit benanntem Typ (Feld, Variable, Inline-Variable, Parameter,
+///     Rückgabetyp, Property), nur mit refactoring.changeType. Sie trägt den Client-Befehl atlas.changeType mit
+///     [uri, position]; das Plugin fragt den neuen Typ, zeigt die Vorschau mit Haken und schickt das Ergebnis.
+///   - atlas.server.changeType.prepare [uri, position]: {"name", "kind", "oldType", "candidates": [{"id", "name",
+///     "kind", "uri", "line", "character", "text", "via", "checked", "enabled", "reason"}], "issues": [{"uri",
+///     "line", "character", "text", "reason", "rule"}], "warnings": [...]}. Weitere Köpfe derselben Routine
+///     (Rumpf, Überschreibungen) folgen ihrer Deklaration und sind nicht wählbar.
+///   - atlas.server.changeType [uri, position, {"newType", "members": [id, ...]}]: {"edit": WorkspaceEdit über
+///     alle Dateien mit Änderungsanmerkung, "declarations": n, "files": n, "issues": [...], "warnings": [...],
+///     "preview": Text}; geht es nicht, ein Fehler mit Grund. Die Nummern sind die der Vorbereitung; ohne
+///     "members" bleibt alles gewählt, die Ausgangsdeklaration immer.
+/// Den Datenfluss und die Prüfung nach der Änderung reicht der Aufrufer herein (TChangeTypeFlow,
+/// TChangeTypeCheck); Köpfe einer Routine samt Überschreibungen kommen aus TChangeSignatureProtocol.Family, Units
+/// neuer Typen aus dem Index.</remarks>
+unit Editing.ChangeType.Protocol;
 
 interface
 

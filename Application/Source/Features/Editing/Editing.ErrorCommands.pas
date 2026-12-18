@@ -1,9 +1,10 @@
-﻿unit Editing.ErrorCommands;
-
-// Schnellbefehle zur Absicherung (#304) im Rahmen aus #293:
-//   /guard [AName]       nil-Prüfungen für Objekt-, Interface- und Zeigerparameter am Anfang der Routine
-//   /raise EKlasse Text  raise EKlasse.Create('Text') bzw. CreateFmt bei Platzhaltern; legt EKlasse bei Bedarf an
-// /exception steht bei den Typbefehlen, /except bei den Umschließen-Befehlen.
+﻿/// <summary>Schnellbefehle zur Absicherung wie /guard.</summary>
+/// <remarks>
+/// Schnellbefehle zur Absicherung (#304) im Rahmen aus #293:
+///   /guard [AName]       nil-Prüfungen für Objekt-, Interface- und Zeigerparameter am Anfang der Routine
+///   /raise EKlasse Text  raise EKlasse.Create('Text') bzw. CreateFmt bei Platzhaltern; legt EKlasse bei Bedarf an
+/// /exception steht bei den Typbefehlen, /except bei den Umschließen-Befehlen.</remarks>
+unit Editing.ErrorCommands;
 
 interface
 

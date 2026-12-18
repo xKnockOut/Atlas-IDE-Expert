@@ -1,21 +1,22 @@
-﻿unit Editing.AnonymousMethods.Protocol;
-
-// „Anonyme Methode und Methode umwandeln“ über das Protokoll (#680):
-//   - Code-Aktion „In Methode umwandeln (Name)“ bzw. „In Routine umwandeln
-//     (Name)“ auf dem Kopf einer anonymen Methode, nur mit
-//     refactoring.anonymousMethod. Sie trägt den Client-Befehl
-//     atlas.anonymousMethod mit [uri, position, vorgeschlagener Name]; das
-//     Plugin fragt den Namen nach.
-//   - Befehl atlas.server.anonymousMethod [uri, position, Name]:
-//     {"edit": WorkspaceEdit, "warnings": [...], "places": n, "files": 1,
-//     "preview": Text}; ein vergebener oder ungültiger Name ist ein Fehler mit
-//     Grund. Die Form für später laufende anonyme Methoden folgt
-//     refactoring.anonymousMethodDeferredCapture.
-//   - Code-Aktion „Als anonyme Methode einbetten“ mit Vorschau (data.preview).
-// Namensauflösung: Typ von Inline-Variablen ohne Angabe und Mitglieder wie bei
-// #668, Records und Interfaces für const wie bei #663, Zieltyp einer Übergabe
-// (Parameter des Aufgerufenen, Typ links der Zuweisung, Typ der
-// Inline-Variablen) samt Aliasen über TNameResolver.
+﻿/// <summary>„Anonyme Methode und Methode umwandeln“ über das Protokoll.</summary>
+/// <remarks>
+/// „Anonyme Methode und Methode umwandeln“ über das Protokoll (#680):
+///   - Code-Aktion „In Methode umwandeln (Name)“ bzw. „In Routine umwandeln
+///     (Name)“ auf dem Kopf einer anonymen Methode, nur mit
+///     refactoring.anonymousMethod. Sie trägt den Client-Befehl
+///     atlas.anonymousMethod mit [uri, position, vorgeschlagener Name]; das
+///     Plugin fragt den Namen nach.
+///   - Befehl atlas.server.anonymousMethod [uri, position, Name]:
+///     {"edit": WorkspaceEdit, "warnings": [...], "places": n, "files": 1,
+///     "preview": Text}; ein vergebener oder ungültiger Name ist ein Fehler mit
+///     Grund. Die Form für später laufende anonyme Methoden folgt
+///     refactoring.anonymousMethodDeferredCapture.
+///   - Code-Aktion „Als anonyme Methode einbetten“ mit Vorschau (data.preview).
+/// Namensauflösung: Typ von Inline-Variablen ohne Angabe und Mitglieder wie bei
+/// #668, Records und Interfaces für const wie bei #663, Zieltyp einer Übergabe
+/// (Parameter des Aufgerufenen, Typ links der Zuweisung, Typ der
+/// Inline-Variablen) samt Aliasen über TNameResolver.</remarks>
+unit Editing.AnonymousMethods.Protocol;
 
 interface
 

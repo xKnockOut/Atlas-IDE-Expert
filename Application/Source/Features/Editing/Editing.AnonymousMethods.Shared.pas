@@ -1,6 +1,7 @@
-﻿unit Editing.AnonymousMethods.Shared;
-
-// Gemeinsame Typen und Syntaxhilfen von „In Methode umwandeln“ und „Als anonyme Methode einbetten“ (#680).
+﻿/// <summary>Gemeinsame Typen und Syntaxhilfen von „In Methode umwandeln“ und „Als anonyme Methode einbetten“.</summary>
+/// <remarks>
+/// Gemeinsame Typen und Syntaxhilfen von „In Methode umwandeln“ und „Als anonyme Methode einbetten“ (#680).</remarks>
+unit Editing.AnonymousMethods.Shared;
 
 interface
 

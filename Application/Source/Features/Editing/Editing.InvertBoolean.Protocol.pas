@@ -1,33 +1,35 @@
-﻿unit Editing.InvertBoolean.Protocol;
-
-// „Boolean umkehren“ über das Protokoll (#715):
-//   - Code-Aktion „Bedeutung umkehren (X → Y)“ auf einer Boolean-Variablen,
-//     einem Feld, einer Konstanten, einer Property, einem Parameter oder einer
-//     Boolean-Funktion des Projekts, nur mit refactoring.invertBoolean. Sie
-//     trägt den Client-Befehl atlas.invertBoolean mit [uri, position,
-//     vorgeschlagener Name]; das Plugin fragt den Namen nach.
-//   - Befehl atlas.server.invertBoolean [uri, position, neuer Name]:
-//     WorkspaceEdit mit Änderungsanmerkung (needsConfirmation) für die
-//     Vorschau, dazu Warnungen.
-// Welche Stellen dazugehören:
-//   - Variable, Feld, Konstante: alle Verweise samt Deklaration. Felder und
-//     globale Variablen starten mit False; die umgekehrten bekommen True
-//     (Konstruktoren der Klasse bzw. Startwert), sonst eine Warnung.
-//   - Funktion: alle Köpfe samt Überschreibungen und Interfaces (wie „Signatur
-//     ändern“), ihre Rümpfe liefern das Gegenteil, Aufrufe werden verneint.
-//   - Parameter: in allen Köpfen der Routine und ihren Rümpfen; Aufrufer
-//     übergeben den verneinten Wert, ein Standardwert wird umgedreht.
-//   - Property: Verweise, das gelesene Feld bzw. der Getter, der Setter
-//     (umbenannt, sein Wertparameter umgekehrt, Aufrufer übergeben den
-//     verneinten Wert) und ein default; ist sie published, mit
-//     refactoring.invertBooleanIncludeDfm auch die Formulare der Klasse und
-//     ihrer Nachfahren.
-// Felder und Getter, die eine Property liest oder schreibt, kehrt nur die
-// Property selbst um. Zeichenketten mit dem alten Namen (RTTI, FindComponent)
-// und gebundene Ereignisse melden Warnungen.
-//
-// Teile (#3096): .Target findet das Symbol, .Places und .Plan sammeln die Stellen, .Shared hält Texte
-// und Hilfen.
+﻿/// <summary>„Boolean umkehren“ über das Protokoll: Code-Aktion auf Boolean-Symbolen und Befehle zum Vorbereiten und
+/// Ausführen.</summary>
+/// <remarks>
+/// „Boolean umkehren“ über das Protokoll (#715):
+///   - Code-Aktion „Bedeutung umkehren (X → Y)“ auf einer Boolean-Variablen,
+///     einem Feld, einer Konstanten, einer Property, einem Parameter oder einer
+///     Boolean-Funktion des Projekts, nur mit refactoring.invertBoolean. Sie
+///     trägt den Client-Befehl atlas.invertBoolean mit [uri, position,
+///     vorgeschlagener Name]; das Plugin fragt den Namen nach.
+///   - Befehl atlas.server.invertBoolean [uri, position, neuer Name]:
+///     WorkspaceEdit mit Änderungsanmerkung (needsConfirmation) für die
+///     Vorschau, dazu Warnungen.
+/// Welche Stellen dazugehören:
+///   - Variable, Feld, Konstante: alle Verweise samt Deklaration. Felder und
+///     globale Variablen starten mit False; die umgekehrten bekommen True
+///     (Konstruktoren der Klasse bzw. Startwert), sonst eine Warnung.
+///   - Funktion: alle Köpfe samt Überschreibungen und Interfaces (wie „Signatur
+///     ändern“), ihre Rümpfe liefern das Gegenteil, Aufrufe werden verneint.
+///   - Parameter: in allen Köpfen der Routine und ihren Rümpfen; Aufrufer
+///     übergeben den verneinten Wert, ein Standardwert wird umgedreht.
+///   - Property: Verweise, das gelesene Feld bzw. der Getter, der Setter
+///     (umbenannt, sein Wertparameter umgekehrt, Aufrufer übergeben den
+///     verneinten Wert) und ein default; ist sie published, mit
+///     refactoring.invertBooleanIncludeDfm auch die Formulare der Klasse und
+///     ihrer Nachfahren.
+/// Felder und Getter, die eine Property liest oder schreibt, kehrt nur die
+/// Property selbst um. Zeichenketten mit dem alten Namen (RTTI, FindComponent)
+/// und gebundene Ereignisse melden Warnungen.
+///
+/// Teile (#3096): .Target findet das Symbol, .Places und .Plan sammeln die Stellen, .Shared hält Texte
+/// und Hilfen.</remarks>
+unit Editing.InvertBoolean.Protocol;
 
 interface
 

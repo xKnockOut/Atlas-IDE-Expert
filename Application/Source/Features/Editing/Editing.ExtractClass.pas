@@ -1,41 +1,43 @@
-﻿unit Editing.ExtractClass;
-
-// „Klasse herauslösen“ (#2151): Gewählte Felder, Methoden und Properties einer
-// Klasse wandern in eine neue, eigenständige Klasse, die die alte als Feld
-// besitzt (Komposition statt Vererbung). Die neue Klasse entsteht direkt über
-// der alten in derselben Unit; eine neue Unit macht daraus
-// Editing.ExtractClass.Protocol über „Klasse verschieben“.
-//
-//   - Kandidaten: private Felder, Methoden mit Rumpf ohne virtual/dynamic/
-//     override/message, ohne inherited und ohne Self allein (Self.X geht),
-//     Properties ohne Index und Array; nie published oder class-Mitglieder.
-//   - Vorauswahl: ab dem Mitglied an der Stelle alle Methoden und Properties,
-//     die nur gewählte Mitglieder benutzen; wer auch andere benutzt, bekommt
-//     den Hinweis „nutzt auch …“.
-//   - Weiterleitung: Methoden und Properties, die außerhalb der Klasse zu
-//     sehen sind (protected, public) oder in der Unit über „.Name“ benutzt
-//     werden, bleiben in der alten Klasse; der Rumpf ruft FTeil.Name auf, eine
-//     Property mit Feldzugriff bekommt GetName/SetName. So ändert sich kein
-//     Aufrufer.
-//   - Die übrigen Rümpfe der alten Klasse greifen über FTeil. zu.
-//   - Erzeugen in jedem Konstruktor direkt hinter inherited (ohne einen: ein
-//     neuer Create bzw. AfterConstruction), Freigeben im Destruktor vor
-//     inherited (refactoring.freeFieldsStyle). Freigaben gewählter Felder
-//     wandern in einen Destruktor der neuen Klasse.
-//   - Aufrufer umschreiben (RewriteCallers): Statt Weiterleitungen bekommt die
-//     alte Klasse eine öffentliche Property (FAdresse → Adresse), die von außen
-//     sichtbaren Mitglieder wandern mit und werden in der neuen Klasse public.
-//     Die Aufrufer schreibt Editing.ExtractClass.Protocol über die
-//     Referenzsuche um, bevor der Plan rechnet; Mitglieder mit Stellen, die
-//     sich nicht sicher umschreiben lassen, stehen in Keep und bleiben
-//     Weiterleitungen.
-//
-// Gerechnet wird in Schritten (Änderungen anwenden, neu parsen): erst die
-// alte Klasse und ihre Rümpfe ändern, dann Feld und neue Mitglieder einfügen,
-// dann Erzeugen und Freigeben, zuletzt die neue Klasse und ihre Rümpfe.
-//
-// Teile (#3096): .Candidates (Vorauswahl), .Checks (Prüfung), .Builder (neuer Text), .Shared (Texte und
-// Hilfen).
+﻿/// <summary>„Klasse herauslösen“: gewählte Felder, Methoden und Properties wandern in eine neue Klasse, die die alte
+/// als Feld besitzt.</summary>
+/// <remarks>
+/// „Klasse herauslösen“ (#2151): Gewählte Felder, Methoden und Properties einer
+/// Klasse wandern in eine neue, eigenständige Klasse, die die alte als Feld
+/// besitzt (Komposition statt Vererbung). Die neue Klasse entsteht direkt über
+/// der alten in derselben Unit; eine neue Unit macht daraus
+/// Editing.ExtractClass.Protocol über „Klasse verschieben“.
+///
+///   - Kandidaten: private Felder, Methoden mit Rumpf ohne virtual/dynamic/
+///     override/message, ohne inherited und ohne Self allein (Self.X geht),
+///     Properties ohne Index und Array; nie published oder class-Mitglieder.
+///   - Vorauswahl: ab dem Mitglied an der Stelle alle Methoden und Properties,
+///     die nur gewählte Mitglieder benutzen; wer auch andere benutzt, bekommt
+///     den Hinweis „nutzt auch …“.
+///   - Weiterleitung: Methoden und Properties, die außerhalb der Klasse zu
+///     sehen sind (protected, public) oder in der Unit über „.Name“ benutzt
+///     werden, bleiben in der alten Klasse; der Rumpf ruft FTeil.Name auf, eine
+///     Property mit Feldzugriff bekommt GetName/SetName. So ändert sich kein
+///     Aufrufer.
+///   - Die übrigen Rümpfe der alten Klasse greifen über FTeil. zu.
+///   - Erzeugen in jedem Konstruktor direkt hinter inherited (ohne einen: ein
+///     neuer Create bzw. AfterConstruction), Freigeben im Destruktor vor
+///     inherited (refactoring.freeFieldsStyle). Freigaben gewählter Felder
+///     wandern in einen Destruktor der neuen Klasse.
+///   - Aufrufer umschreiben (RewriteCallers): Statt Weiterleitungen bekommt die
+///     alte Klasse eine öffentliche Property (FAdresse → Adresse), die von außen
+///     sichtbaren Mitglieder wandern mit und werden in der neuen Klasse public.
+///     Die Aufrufer schreibt Editing.ExtractClass.Protocol über die
+///     Referenzsuche um, bevor der Plan rechnet; Mitglieder mit Stellen, die
+///     sich nicht sicher umschreiben lassen, stehen in Keep und bleiben
+///     Weiterleitungen.
+///
+/// Gerechnet wird in Schritten (Änderungen anwenden, neu parsen): erst die
+/// alte Klasse und ihre Rümpfe ändern, dann Feld und neue Mitglieder einfügen,
+/// dann Erzeugen und Freigeben, zuletzt die neue Klasse und ihre Rümpfe.
+///
+/// Teile (#3096): .Candidates (Vorauswahl), .Checks (Prüfung), .Builder (neuer Text), .Shared (Texte und
+/// Hilfen).</remarks>
+unit Editing.ExtractClass;
 
 interface
 

@@ -1,6 +1,8 @@
-﻿unit Editing.MethodOrder.Review;
-
-// Prüfung je Typ, ob seine Rümpfe in der Ordnung stehen und ein Typkommentar fehlt (Regel method-order, #1840).
+﻿/// <summary>Prüfung je Typ, ob seine Rümpfe in der Ordnung stehen und ein Typkommentar fehlt.</summary>
+/// <remarks>
+/// Prüfung je Typ, ob seine Rümpfe in der Ordnung stehen und ein Typkommentar fehlt (Regel method-order, #1840).
+/// </remarks>
+unit Editing.MethodOrder.Review;
 
 interface
 
@@ -20,7 +22,9 @@ type
     Headers: THeaders;
     // Formen der Typen der Unit; gehört Review.
     Shapes: TTypeShapes;
+    /// <summary>Prüfergebnis für den Typ ATypeName: Bereich und abweichende Rümpfe.</summary>
     function ReviewOf(const ATypeName: string): TMethodTypeReview;
+    /// <summary>Ergänzt in AReview den fehlenden Typkommentar, wenn die Einstellung ihn verlangt.</summary>
     procedure AddComment(var AReview: TMethodTypeReview);
   end;
 

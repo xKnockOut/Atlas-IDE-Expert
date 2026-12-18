@@ -1,27 +1,28 @@
-﻿unit Editing.ChangeSignature.Protocol;
-
-// „Signatur ändern“ (#100): Parameter hinzufügen, entfernen, umsortieren und
-// umbenennen samt aller Aufrufer, Überschreibungen in Vor- und Nachfahren,
-// Interface-Deklarationen und -Implementierungen sowie Ereignistypen von
-// Handlern, die eine Formulardatei bindet.
-//
-// Ablauf: Die Code-Aktion „Signatur ändern …“ trägt den Client-Befehl
-// atlas.changeSignature. Das Plugin fragt atlas.server.changeSignature.prepare
-// (Parameter, Einschränkungen), zeigt die Eingabemaske und schickt das
-// Ergebnis an atlas.server.changeSignature; die Antwort ist ein WorkspaceEdit
-// mit Warnungen für die Vorschau.
-//
-// Neue Parameter: Im Modus overload bekommt die Methode die neue Signatur und
-// die alte bleibt als Überladung, die mit dem angegebenen Wert weiterreicht;
-// Aufrufer bleiben unverändert. Im Modus updateCallers übergibt jeder Aufrufer
-// den Wert. Interface-Methoden und gebundene Handler gehen nur mit
-// updateCallers. Atlas erzeugt keine Standardwerte.
-//
-// Abbruch: Ereignistyp aus einer Bibliothek, entfernter Parameter im Rumpf
-// verwendet, Kollision mit einer vorhandenen Überladung, Deklaration
-// schreibgeschützt oder außerhalb des Projekts, Zugriffsmethode einer
-// Property, Ergebnis parst nicht. Warnung: Verwendung als Methodenzeiger,
-// Aufrufer in schreibgeschützten Dateien (bleiben unverändert).
+﻿/// <summary>„Signatur ändern“ über das Protokoll.</summary>
+/// <remarks>
+/// „Signatur ändern“ (#100): Parameter hinzufügen, entfernen, umsortieren und
+/// umbenennen samt aller Aufrufer, Überschreibungen in Vor- und Nachfahren,
+/// Interface-Deklarationen und -Implementierungen sowie Ereignistypen von
+/// Handlern, die eine Formulardatei bindet.
+///
+/// Ablauf: Die Code-Aktion „Signatur ändern …“ trägt den Client-Befehl
+/// atlas.changeSignature. Das Plugin fragt atlas.server.changeSignature.prepare
+/// (Parameter, Einschränkungen), zeigt die Eingabemaske und schickt das
+/// Ergebnis an atlas.server.changeSignature; die Antwort ist ein WorkspaceEdit
+/// mit Warnungen für die Vorschau.
+///
+/// Neue Parameter: Im Modus overload bekommt die Methode die neue Signatur und
+/// die alte bleibt als Überladung, die mit dem angegebenen Wert weiterreicht;
+/// Aufrufer bleiben unverändert. Im Modus updateCallers übergibt jeder Aufrufer
+/// den Wert. Interface-Methoden und gebundene Handler gehen nur mit
+/// updateCallers. Atlas erzeugt keine Standardwerte.
+///
+/// Abbruch: Ereignistyp aus einer Bibliothek, entfernter Parameter im Rumpf
+/// verwendet, Kollision mit einer vorhandenen Überladung, Deklaration
+/// schreibgeschützt oder außerhalb des Projekts, Zugriffsmethode einer
+/// Property, Ergebnis parst nicht. Warnung: Verwendung als Methodenzeiger,
+/// Aufrufer in schreibgeschützten Dateien (bleiben unverändert).</remarks>
+unit Editing.ChangeSignature.Protocol;
 
 interface
 
@@ -114,6 +115,7 @@ type
     cPrepareCommand = 'atlas.server.changeSignature.prepare';
     cApplyCommand = 'atlas.server.changeSignature';
   public
+    /// <summary>Titel der Code-Aktion „Signatur ändern“ in der Sprache der Oberfläche.</summary>
     class function Title: string; static;
     /// <summary>Steht an APosition der Name einer Routine (Deklaration, Rumpf oder Aufruf)?</summary>
     class function IsOffered(AResolver: TNameResolver; ATree: TSyntaxTree; const AFileName: string;
@@ -141,7 +143,10 @@ type
     /// <summary>{"edit": WorkspaceEdit, "warnings": [...], "newParameter": ...}. Der Aufrufer übernimmt das
     /// Objekt.</summary>
     class function OutcomeToJson(const AOutcome: TChangeSignatureOutcome): TJSONObject; static;
+    /// <summary>Name der Art AMode im Protokoll: 'updateCallers' oder 'overload'.</summary>
     class function ModeName(AMode: TNewParameterMode): string; static;
+    /// <summary>Art zum Protokollnamen AName ('updateCallers' oder 'overload', ohne Groß-/Kleinschreibung); ADefault
+    /// bei unbekanntem.</summary>
     class function ModeOf(const AName: string; ADefault: TNewParameterMode): TNewParameterMode; static;
   end;
 

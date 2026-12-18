@@ -1,10 +1,11 @@
-﻿unit Editing.FormMentions;
-
-// Steht ein Name in der Formulardatei zur Unit (.dfm bzw. .fmx daneben)? Das
-// fragen „Variable befördern“ (#668) und „Methode ohne Self“ (#686): Ein Feld,
-// das das Formular nennt, ist eine Komponente bzw. ein Ereignis und bleibt.
-// Eigene Unit, damit „Methode ohne Self“ nicht über „Variable befördern“ die
-// Inlay Hints einbindet (Unit-Zyklus, #1450).
+﻿/// <summary>Prüft, ob ein Name in der Formulardatei zur Unit (.dfm bzw. .fmx) steht.</summary>
+/// <remarks>
+/// Steht ein Name in der Formulardatei zur Unit (.dfm bzw. .fmx daneben)? Das
+/// fragen „Variable befördern“ (#668) und „Methode ohne Self“ (#686): Ein Feld,
+/// das das Formular nennt, ist eine Komponente bzw. ein Ereignis und bleibt.
+/// Eigene Unit, damit „Methode ohne Self“ nicht über „Variable befördern“ die
+/// Inlay Hints einbindet (Unit-Zyklus, #1450).</remarks>
+unit Editing.FormMentions;
 
 interface
 

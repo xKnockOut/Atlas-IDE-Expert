@@ -1,15 +1,16 @@
-﻿unit Editing.ComponentCommands;
-
-// Schnellbefehle für eigene Komponenten (#320) im Rahmen aus #293:
-//   /notify OnChange[: Typ]  Ereignisfeld, Property und DoChange-Methode
-//   /changed Farbe           Setter der Property nach dem Muster "if F <> Value then
-//                            begin F := Value; Changed; end" (Invalidate bei Controls)
-//   /loaded                  Loaded mit inherited (nur TComponent-Nachfahren)
-//   /notification [FFeld]    Notification für Komponentenfelder und FreeNotification im Setter
-//   /event Button1.OnClick   Handler mit der Signatur des Ereignistyps im Formular anlegen und in der
-//                            DFM bzw. FMX zuweisen (#295); "/event OnCreate" für das Formular selbst
-// Ob eine Klasse von TComponent bzw. TControl abstammt, ergibt sich aus der
-// Vorfahrenkette in der Unit und im Symbolindex.
+﻿/// <summary>Schnellbefehle für eigene Komponenten wie /notify und /changed.</summary>
+/// <remarks>
+/// Schnellbefehle für eigene Komponenten (#320) im Rahmen aus #293:
+///   /notify OnChange[: Typ]  Ereignisfeld, Property und DoChange-Methode
+///   /changed Farbe           Setter der Property nach dem Muster "if F &lt;&gt; Value then
+///                            begin F := Value; Changed; end" (Invalidate bei Controls)
+///   /loaded                  Loaded mit inherited (nur TComponent-Nachfahren)
+///   /notification [FFeld]    Notification für Komponentenfelder und FreeNotification im Setter
+///   /event Button1.OnClick   Handler mit der Signatur des Ereignistyps im Formular anlegen und in der
+///                            DFM bzw. FMX zuweisen (#295); "/event OnCreate" für das Formular selbst
+/// Ob eine Klasse von TComponent bzw. TControl abstammt, ergibt sich aus der
+/// Vorfahrenkette in der Unit und im Symbolindex.</remarks>
+unit Editing.ComponentCommands;
 
 interface
 

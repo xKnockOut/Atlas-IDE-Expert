@@ -1,16 +1,18 @@
-﻿unit Editing.Extract.Method;
-
-// „Methode extrahieren“ (#50, Teil A) für Editing.Extract: Die markierten Anweisungen (vollständig,
-// aus einer Anweisungsliste) werden zu einer neuen Methode der Klasse bzw. zu einer Routine vor der umgebenden.
-// Die Datenflussanalyse im Rumpf entscheidet über die Parameter: nur gelesen → const, geschrieben und danach
-// gelesen → var, bei unbedingtem ersten Schreiben out; geschrieben, aber danach nicht mehr gebraucht →
-// Wertparameter bzw. lokale Variable; nur innen verwendet → lokale Variable der neuen Methode (aus dem alten
-// var-Abschnitt entfernt). Lokale Konstanten werden mitkopiert. Liegt die Auswahl in einer Schleife, gelten
-// Zugriffe in der Schleife vor der Auswahl als „danach“.
-// Für gleiche Stellen (#2054) nimmt TMethodExtraction weitere Stellen derselben Routine entgegen, die später
-// ebenfalls durch den Aufruf ersetzt werden: Ihre Vorkommen zählen nicht als Code, sondern als Aufruf mit den
-// angenommenen Parameterarten. Der Plan (TMethodPlan) nennt Schlüssel, Parameter, Aufruf und die Edits, die
-// lokale Variablen aus dem var-Abschnitt entfernen.
+﻿/// <summary>„Methode extrahieren“: die markierten Anweisungen werden zu einer neuen Methode der Klasse bzw. Routine
+/// samt Aufruf.</summary>
+/// <remarks>
+/// „Methode extrahieren“ (#50, Teil A) für Editing.Extract: Die markierten Anweisungen (vollständig,
+/// aus einer Anweisungsliste) werden zu einer neuen Methode der Klasse bzw. zu einer Routine vor der umgebenden.
+/// Die Datenflussanalyse im Rumpf entscheidet über die Parameter: nur gelesen → const, geschrieben und danach
+/// gelesen → var, bei unbedingtem ersten Schreiben out; geschrieben, aber danach nicht mehr gebraucht →
+/// Wertparameter bzw. lokale Variable; nur innen verwendet → lokale Variable der neuen Methode (aus dem alten
+/// var-Abschnitt entfernt). Lokale Konstanten werden mitkopiert. Liegt die Auswahl in einer Schleife, gelten
+/// Zugriffe in der Schleife vor der Auswahl als „danach“.
+/// Für gleiche Stellen (#2054) nimmt TMethodExtraction weitere Stellen derselben Routine entgegen, die später
+/// ebenfalls durch den Aufruf ersetzt werden: Ihre Vorkommen zählen nicht als Code, sondern als Aufruf mit den
+/// angenommenen Parameterarten. Der Plan (TMethodPlan) nennt Schlüssel, Parameter, Aufruf und die Edits, die
+/// lokale Variablen aus dem var-Abschnitt entfernen.</remarks>
+unit Editing.Extract.Method;
 
 interface
 
@@ -62,6 +64,7 @@ type
   TExtractWindow = record
     Start: Integer;
     Finish: Integer;
+    /// <summary>Bereich aus den Offsets AStart (einschließlich) bis AFinish.</summary>
     class function Create(AStart, AFinish: Integer): TExtractWindow; static;
   end;
 
@@ -117,6 +120,8 @@ type
     function Analyze: Boolean;
     /// <summary>Schleife um die Auswahl: Zugriffe darin vor der Auswahl laufen auch danach.</summary>
     procedure FindLoop;
+    /// <summary>Sammelt die Vorkommen lokaler Namen im Rumpf außerhalb der weiteren Stellen; False mit Grund, wenn ein
+    /// Name in der Auswahl außerhalb nicht sichtbar wäre.</summary>
     function CollectOccurrences: Boolean;
     /// <summary>Zugriff außerhalb der Auswahl an AStart..AEnd: davor bzw. danach.</summary>
     procedure MarkOutside(ALocal, AStart, AEnd: Integer);
@@ -127,16 +132,30 @@ type
     function VisibleOutside(ANode: TSyntaxNode; ALocal: Integer): Boolean;
     /// <summary>Laufvariablen klassischer for-Schleifen werden geschrieben.</summary>
     procedure MarkForLoops;
+    /// <summary>Ordnet ein Vorkommen ein: innerhalb der Auswahl über MarkInside, sonst davor oder danach.</summary>
     procedure MarkOccurrence(const AOccurrence: TLocalOccurrence);
+    /// <summary>Vermerkt ein Vorkommen in der Auswahl: erstes Vorkommen, unbedingtes Schreiben am Anfang, Lesen und
+    /// Schreiben.</summary>
     procedure MarkInside(const AOccurrence: TLocalOccurrence);
+    /// <summary>Wählt je Name die Parameterart (const, var, out, Kopie einer Konstanten) oder eine lokale Variable der
+    /// neuen Methode; False mit Grund, wenn ein innen deklarierter Name danach noch gebraucht wird.</summary>
     function ChooseModes: Boolean;
     /// <summary>Anonyme Methoden dürfen var- und out-Parameter nicht einfangen.</summary>
     function CheckCaptures: Boolean;
+    /// <summary>True, wenn die anonyme Methode AAnonymous einen Namen einfängt, der var- oder out-Parameter
+    /// würde.</summary>
     function CapturedByReference(AAnonymous: TSyntaxNode): Boolean;
+    /// <summary>Trägt Parameter, Konstanten und lokale Variablen in der Reihenfolge der ersten Vorkommen in ASignature
+    /// ein; False mit Grund bei unbekanntem Typ.</summary>
     function BuildSignature(ASignature: TExtractSignature): Boolean;
+    /// <summary>Trägt den Namen mit dem Index AIndex nach seiner Art in ASignature ein; False mit Grund, wenn sein Typ
+    /// unbekannt ist.</summary>
     function AddToSignature(ASignature: TExtractSignature; AIndex: Integer): Boolean;
+    /// <summary>Edits für Kopf, Deklaration und Rumpf der neuen Methode und den Aufruf an Stelle der Auswahl; False mit
+    /// Grund.</summary>
     function BuildEdits(ASignature: TExtractSignature; out AEdits: TArray<TTextEdit>): Boolean;
   public
+    /// <summary>Extraktion für den Text AText mit seinem Syntaxbaum ATree (gehört dem Aufrufer).</summary>
     constructor Create(const AText: string; ATree: TSyntaxTree; const AOptions: TExtractOptions);
     destructor Destroy; override;
     /// <summary>Aktion für die Anweisungen in ARange; False mit Grund in AReason.</summary>

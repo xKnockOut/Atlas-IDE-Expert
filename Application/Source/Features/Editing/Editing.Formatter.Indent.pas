@@ -1,13 +1,14 @@
-﻿unit Editing.Formatter.Indent;
-
-// Einrückung aus der Blockstruktur (#43). Ein Durchlauf über die Tokens hält
-// einen Stapel offener Blöcke (begin, try, case, Klassenrumpf, Abschnitte wie
-// var, Routinen, if/else/do mit einer einzelnen Anweisung) und bestimmt für
-// jede Zeile, die eine Anweisung oder Deklaration beginnt, die Spalte. Zeilen,
-// die eine Anweisung fortsetzen, behalten ihren Abstand zur ersten Zeile der
-// Anweisung; Kommentarzeilen den zur folgenden Codezeile. Unverändert bleiben
-// Zeilen mit einer Direktive am Anfang, asm-Blöcke, Zeilen in mehrzeiligen
-// Tokens und die Zweige hinter {$ELSE} (der erste Zweig bestimmt den Aufbau).
+﻿/// <summary>Einrückung aus der Blockstruktur beim Formatieren.</summary>
+/// <remarks>
+/// Einrückung aus der Blockstruktur (#43). Ein Durchlauf über die Tokens hält
+/// einen Stapel offener Blöcke (begin, try, case, Klassenrumpf, Abschnitte wie
+/// var, Routinen, if/else/do mit einer einzelnen Anweisung) und bestimmt für
+/// jede Zeile, die eine Anweisung oder Deklaration beginnt, die Spalte. Zeilen,
+/// die eine Anweisung fortsetzen, behalten ihren Abstand zur ersten Zeile der
+/// Anweisung; Kommentarzeilen den zur folgenden Codezeile. Unverändert bleiben
+/// Zeilen mit einer Direktive am Anfang, asm-Blöcke, Zeilen in mehrzeiligen
+/// Tokens und die Zweige hinter {$ELSE} (der erste Zweig bestimmt den Aufbau).</remarks>
+unit Editing.Formatter.Indent;
 
 interface
 

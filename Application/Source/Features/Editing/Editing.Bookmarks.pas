@@ -1,9 +1,10 @@
-﻿unit Editing.Bookmarks;
-
-// Lesezeichen im Quelltext (#306): Kommentare "// @bookmark Name" bzw.
-// "{ @bookmark Name }". Die Symbolsuche (workspace/symbol) findet sie über
-// TBookmarkStore, der je Datei die Fundstellen hält und nur bei geändertem
-// Stempel neu liest.
+﻿/// <summary>Lesezeichen im Quelltext über Kommentare mit @bookmark.</summary>
+/// <remarks>
+/// Lesezeichen im Quelltext (#306): Kommentare "// @bookmark Name" bzw.
+/// "{ @bookmark Name }". Die Symbolsuche (workspace/symbol) findet sie über
+/// TBookmarkStore, der je Datei die Fundstellen hält und nur bei geändertem
+/// Stempel neu liest.</remarks>
+unit Editing.Bookmarks;
 
 interface
 
@@ -47,12 +48,14 @@ type
     FLock: TObject;
     FEntries: TDictionary<string, TEntry>;
   public
+    /// <summary>Leerer Speicher ohne Lesezeichen; alle Zugriffe laufen unter einer eigenen Sperre.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Liest AFileName neu, wenn sich AStamp geändert hat.</summary>
     procedure Update(const AFileName: string; AStamp: Int64; const AReadText: TBookmarkReadText);
     /// <summary>Vergisst alle Dateien außer AFileNames.</summary>
     procedure Retain(const AFileNames: TArray<string>);
+    /// <summary>Alle Lesezeichen aller Dateien als neue Liste, unter der Sperre gelesen; nil ohne.</summary>
     function All: TArray<TBookmarkHit>;
   end;
 

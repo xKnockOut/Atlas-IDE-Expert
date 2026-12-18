@@ -1,19 +1,20 @@
-﻿unit Editing.Conditions;
-
-// Bedingungen umformen (#656), ohne die Bedeutung zu ändern:
-//   Bedingung umkehren: if mit else; then- und else-Zweig tauschen, die
-//     Bedingung lesbar verneinen (TExpressionText.Negate). Ist der then-Zweig
-//     leer, entfällt das else.
-//   Frühen Ausstieg einführen: if ohne else als letzte Anweisung einer Routine
-//     (Exit) bzw. eines Schleifenrumpfs (Continue); der Zweig rückt eine Ebene
-//     aus. Nicht bei Inline-Variablen im Zweig (ihr Gültigkeitsbereich würde
-//     größer).
-//   Verschachtelte if zusammenfassen: if A then if B then X (beide ohne else)
-//     wird if A and B then X; die Reihenfolge bleibt (Kurzschluss).
-//   Doppelte Verneinung entfernen: not not X, not (A <> B), not True.
-// Klammern nur, wo der Vorrang sie verlangt. Kommentare in den Zweigen bleiben
-// an ihrer Anweisung; ginge einer verloren (etwa in der Bedingung), gibt es
-// die Aktion nicht.
+﻿/// <summary>Bedingungen umformen, ohne die Bedeutung zu ändern.</summary>
+/// <remarks>
+/// Bedingungen umformen (#656), ohne die Bedeutung zu ändern:
+///   Bedingung umkehren: if mit else; then- und else-Zweig tauschen, die
+///     Bedingung lesbar verneinen (TExpressionText.Negate). Ist der then-Zweig
+///     leer, entfällt das else.
+///   Frühen Ausstieg einführen: if ohne else als letzte Anweisung einer Routine
+///     (Exit) bzw. eines Schleifenrumpfs (Continue); der Zweig rückt eine Ebene
+///     aus. Nicht bei Inline-Variablen im Zweig (ihr Gültigkeitsbereich würde
+///     größer).
+///   Verschachtelte if zusammenfassen: if A then if B then X (beide ohne else)
+///     wird if A and B then X; die Reihenfolge bleibt (Kurzschluss).
+///   Doppelte Verneinung entfernen: not not X, not (A &lt;&gt; B), not True.
+/// Klammern nur, wo der Vorrang sie verlangt. Kommentare in den Zweigen bleiben
+/// an ihrer Anweisung; ginge einer verloren (etwa in der Bedingung), gibt es
+/// die Aktion nicht.</remarks>
+unit Editing.Conditions;
 
 interface
 
@@ -25,10 +26,15 @@ uses
 type
   TConditions = class
   public
+    /// <summary>Titel der Code-Aktion „Bedingung umkehren“ in der Sprache der Oberfläche.</summary>
     class function InvertTitle: string; static;
+    /// <summary>Titel der Code-Aktion „Frühen Ausstieg mit Exit einführen“ in der Sprache der Oberfläche.</summary>
     class function EarlyExitTitle: string; static;
+    /// <summary>Titel der Code-Aktion „Frühen Ausstieg mit Continue einführen“ in der Sprache der Oberfläche.</summary>
     class function EarlyContinueTitle: string; static;
+    /// <summary>Titel der Code-Aktion „Verschachteltes if zusammenführen“ in der Sprache der Oberfläche.</summary>
     class function MergeTitle: string; static;
+    /// <summary>Titel der Code-Aktion „Doppelte Verneinung entfernen“ in der Sprache der Oberfläche.</summary>
     class function DoubleNegationTitle: string; static;
     /// <summary>„Bedingung umkehren“ für das if, dessen Kopf APosition enthält (nur mit else).</summary>
     class function Invert(const AText: string; ATree: TSyntaxTree; const APosition: TTextPosition;

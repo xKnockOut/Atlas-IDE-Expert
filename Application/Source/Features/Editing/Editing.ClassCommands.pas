@@ -1,20 +1,21 @@
-﻿unit Editing.ClassCommands;
-
-// Schnellbefehle für Klassen (#295) im Rahmen aus #293:
-//   /impl            fehlende Methodenrümpfe der Klasse anlegen
-//   /ctor [owner]    Konstruktor mit den Feldern als Parametern; "owner" für Komponenten;
-//                    "/ctor FName, FAlter" nur mit diesen Feldern (Auswahl im Erzeugen-Menü, #719)
-//   /dtor            Destruktor, der im Konstruktor erzeugte Felder freigibt; einen vorhandenen
-//                    ergänzt er um die noch nicht freigegebenen
-//   /override Name   virtuelle Methode eines Vorfahren überschreiben (auch aus dem Index)
-//   /msg WM_SIZE     Botschaftsmethode mit passendem Record
-//   /intf IFoo       IFoo an die Klasse hängen, Deklarationen und Rümpfe aller fehlenden
-//                    Interface-Methoden anlegen (derselbe Erzeuger wie die Vervollständigung, #466)
-//
-// Deklarationen kommen in einen eigenen Abschnitt vor "end" der Klasse, Rümpfe
-// hinter die letzte Methode der Klasse. Für die Auswahl im Erzeugen-Menü (#719)
-// liefern CtorFields, OverrideCandidates und MessageNames die möglichen
-// Argumente.
+﻿/// <summary>Schnellbefehle für Klassen wie /impl und /ctor.</summary>
+/// <remarks>
+/// Schnellbefehle für Klassen (#295) im Rahmen aus #293:
+///   /impl            fehlende Methodenrümpfe der Klasse anlegen
+///   /ctor [owner]    Konstruktor mit den Feldern als Parametern; "owner" für Komponenten;
+///                    "/ctor FName, FAlter" nur mit diesen Feldern (Auswahl im Erzeugen-Menü, #719)
+///   /dtor            Destruktor, der im Konstruktor erzeugte Felder freigibt; einen vorhandenen
+///                    ergänzt er um die noch nicht freigegebenen
+///   /override Name   virtuelle Methode eines Vorfahren überschreiben (auch aus dem Index)
+///   /msg WM_SIZE     Botschaftsmethode mit passendem Record
+///   /intf IFoo       IFoo an die Klasse hängen, Deklarationen und Rümpfe aller fehlenden
+///                    Interface-Methoden anlegen (derselbe Erzeuger wie die Vervollständigung, #466)
+///
+/// Deklarationen kommen in einen eigenen Abschnitt vor "end" der Klasse, Rümpfe
+/// hinter die letzte Methode der Klasse. Für die Auswahl im Erzeugen-Menü (#719)
+/// liefern CtorFields, OverrideCandidates und MessageNames die möglichen
+/// Argumente.</remarks>
+unit Editing.ClassCommands;
 
 interface
 
@@ -38,6 +39,7 @@ function RoutineSignature(const ADeclaration: string): string;
 function ParameterNames(const ASignature: string): string;
 /// <summary>Text in ARange aus ALines, Zeilen mit Leerzeichen verbunden.</summary>
 function RangeText(const ALines: TArray<string>; const ARange: TTextRange): string;
+/// <summary>Liest AFileName in ihrer Kodierung; False, wenn die Datei fehlt oder sich nicht öffnen lässt.</summary>
 function LoadText(const AFileName: string; out AText: string): Boolean;
 /// <summary>Felder der Klasse um die Befehlszeile, die /ctor als Parameter nimmt (#719); leer außerhalb.</summary>
 function CtorFields(const AContext: TSlashContext): TArray<string>;

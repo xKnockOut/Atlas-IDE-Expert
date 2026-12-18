@@ -1,14 +1,15 @@
-﻿unit Editing.DocumentationCommands;
-
-// Schnellbefehle für Dokumentation und Markierungen (#306) im Rahmen aus #293:
-//   /header           Dateikopf aus slashCommands.headerTemplate setzen bzw. das Jahr
-//                     im vorhandenen Kopf fortschreiben
-//   /deprecated Grund deprecated 'Grund' an die Deklaration darunter (bei Methoden
-//                     an die in der Klasse) und <remarks>Veraltet: Grund</remarks>
-//   /region-all       Methoden der Klasse in der implementation nach Gruppen in
-//                     {$REGION}-Blöcke ordnen
-// /bookmark entfällt laut Ergänzung vom 09.10.: Die IDE und Atlas haben eigene Lesezeichen. Vorhandene
-// Kommentare "// @bookmark Name" findet die Symbolsuche weiter (Editing.Bookmarks).
+﻿/// <summary>Schnellbefehle für Dokumentation und Markierungen wie /header.</summary>
+/// <remarks>
+/// Schnellbefehle für Dokumentation und Markierungen (#306) im Rahmen aus #293:
+///   /header           Dateikopf aus slashCommands.headerTemplate setzen bzw. das Jahr
+///                     im vorhandenen Kopf fortschreiben
+///   /deprecated Grund deprecated 'Grund' an die Deklaration darunter (bei Methoden
+///                     an die in der Klasse) und &lt;remarks&gt;Veraltet: Grund&lt;/remarks&gt;
+///   /region-all       Methoden der Klasse in der implementation nach Gruppen in
+///                     {$REGION}-Blöcke ordnen
+/// /bookmark entfällt laut Ergänzung vom 09.10.: Die IDE und Atlas haben eigene Lesezeichen. Vorhandene
+/// Kommentare "// @bookmark Name" findet die Symbolsuche weiter (Editing.Bookmarks).</remarks>
+unit Editing.DocumentationCommands;
 
 interface
 

@@ -1,6 +1,7 @@
-﻿unit Editing.MethodOrder.Placement;
-
-// Neue Rümpfe an ihre Stelle setzen (PlaceNew, #660).
+﻿/// <summary>Neue Rümpfe an ihre Stelle setzen.</summary>
+/// <remarks>
+/// Neue Rümpfe an ihre Stelle setzen (PlaceNew, #660).</remarks>
+unit Editing.MethodOrder.Placement;
 
 interface
 
