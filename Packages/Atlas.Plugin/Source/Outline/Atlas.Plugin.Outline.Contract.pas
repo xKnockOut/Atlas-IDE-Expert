@@ -1,7 +1,9 @@
-﻿unit Atlas.Plugin.Outline.Contract;
-
-// Knoten der Gliederung (#124, #845) als Contract, damit Contracts anderer Features sie führen dürfen (#3093);
-// Atlas.Plugin.Outline.Model führt die Typen als Alias weiter.
+﻿/// <summary>Knoten der Gliederung als Contract, damit Contracts anderer Features sie führen dürfen.</summary>
+/// <remarks>
+/// Knoten der Gliederung (#124, #845) als Contract, damit Contracts anderer Features sie führen dürfen (#3093);
+/// Atlas.Plugin.Outline.Model führt die Typen als Alias weiter.
+/// </remarks>
+unit Atlas.Plugin.Outline.Contract;
 
 interface
 

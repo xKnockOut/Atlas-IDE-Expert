@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Outline.LoadGuard;
-
-// Schutz des Gliederungsstands während einer Abfrage (gegen eine Zugriffsverletzung
-// in AnsiLowerCase): Beim Laden holt der Stand die Sitzung, und das
-// kann den Server starten oder die Projektkontexte abgleichen. Ändert sich
-// dabei der Kontext, vergisst der Manager alle Stände, also auch den Eintrag,
-// der gerade lädt; das Laden las danach freigegebenen Speicher. Auch das
-// Warten auf documentSymbol arbeitet Nachrichten ab, und ein zweiter Takt
-// konnte Einträge entfernen. Während einer Abfrage merkt sich der Wächter
-// deshalb Entfernen und Leeren nur vor; nach der äußersten Abfrage gibt
-// Leave zurück, was nachzuholen ist. Ohne VCL und Open Tools API.
+﻿/// <summary>Schutz des Gliederungsstands während einer Abfrage, damit das Laden keinen freigegebenen Eintrag
+/// liest.</summary>
+/// <remarks>
+/// Schutz des Gliederungsstands während einer Abfrage (gegen eine Zugriffsverletzung
+/// in AnsiLowerCase): Beim Laden holt der Stand die Sitzung, und das
+/// kann den Server starten oder die Projektkontexte abgleichen. Ändert sich
+/// dabei der Kontext, vergisst der Manager alle Stände, also auch den Eintrag,
+/// der gerade lädt; das Laden las danach freigegebenen Speicher. Auch das
+/// Warten auf documentSymbol arbeitet Nachrichten ab, und ein zweiter Takt
+/// konnte Einträge entfernen. Während einer Abfrage merkt sich der Wächter
+/// deshalb Entfernen und Leeren nur vor; nach der äußersten Abfrage gibt
+/// Leave zurück, was nachzuholen ist. Ohne VCL und Open Tools API.
+/// </remarks>
+unit Atlas.Plugin.Outline.LoadGuard;
 
 interface
 

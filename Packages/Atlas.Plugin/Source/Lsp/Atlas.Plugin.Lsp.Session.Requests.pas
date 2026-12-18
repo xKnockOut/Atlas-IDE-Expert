@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Lsp.Session.Requests;
-
-// Anfragen der LSP-Sitzung (Teil von Atlas.Plugin.Lsp.Session): Hover, Referenzen, Definitionen,
-// Implementierungen, Symbole, Code-Aktionen und Befehle, Formatieren, Auswahlbereiche, Vervollständigung,
-// Parameterhilfe und Umbenennen. Der Aufrufer gleicht die Puffer vorher ab (Sync).
+﻿/// <summary>Anfragen der LSP-Sitzung: Hover, Referenzen, Definitionen, Code-Aktionen, Formatieren, Vervollständigung
+/// und mehr.</summary>
+/// <remarks>
+/// Anfragen der LSP-Sitzung (Teil von Atlas.Plugin.Lsp.Session): Hover, Referenzen, Definitionen,
+/// Implementierungen, Symbole, Code-Aktionen und Befehle, Formatieren, Auswahlbereiche, Vervollständigung,
+/// Parameterhilfe und Umbenennen. Der Aufrufer gleicht die Puffer vorher ab (Sync).
+/// </remarks>
+unit Atlas.Plugin.Lsp.Session.Requests;
 
 interface
 
@@ -35,6 +38,8 @@ type
     /// (Lsp.CodeActions cInvokedRuleWaitMs) und rechnet danach die übrigen Aktionen.</summary>
     cInvokedTimeoutMs = 12000;
   private
+    /// <summary>Code-Aktionen für ARange in AFileName mit dem Auslöser ATriggerKind (ausdrücklich bzw.
+    /// automatisch).</summary>
     function ActionsAt(const AFileName: string; const ARange: TLspRange; ATimeoutMs: Cardinal;
       ATriggerKind: Integer): TArray<TLspCodeAction>;
   public
@@ -100,6 +105,7 @@ type
     function LinkedLocals(const AFileName: string; ALine, ACharacter: Integer): TJSONValue;
     /// <summary>Typ des Symbols (textDocument/typeDefinition, #399).</summary>
     function TypeDefinition(const AFileName: string; ALine, ACharacter: Integer): TArray<TLspLocation>;
+    /// <summary>textDocument/definition nach Abgleich von AText: erstes Ziel in ALocation; False ohne Ziel.</summary>
     function Definition(const AFileName, AText: string; ALine, ACharacter: Integer;
       out ALocation: TLspLocation): Boolean;
     /// <summary>textDocument/definition ohne Abgleich (#505): alle Ziele; Sync vorher.</summary>

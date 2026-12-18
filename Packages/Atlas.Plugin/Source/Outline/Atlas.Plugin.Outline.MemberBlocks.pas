@@ -1,18 +1,21 @@
-﻿unit Atlas.Plugin.Outline.MemberBlocks;
-
-// Unterblöcke im Deklarationsteil eines Typs (#1767), Kern ohne VCL und OTA:
-// - Ein Unterblock beginnt mit const, type oder class var und endet am
-//   nächsten Unterblock, an var, am ersten Methoden- oder Eigenschaftsteil
-//   (procedure, function, constructor, destructor, property, operator, auch
-//   mit class davor), am nächsten Sichtbarkeitsschlüsselwort oder am end des
-//   Typs. Ein ausdrückliches var ist kein Unterblock (Feldteil wie ohne
-//   Schlüsselwort).
-// - Es zählen nur Wörter außerhalb von Klammern (Parameterlisten, Attribute);
-//   Text verschachtelter Typen, Kommentare und Strings fallen weg
-//   (TAtlasTypeText).
-// - At liefert die Unterblöcke des Sichtbarkeitsabschnitts am Caret und den
-//   Block, in dem der Caret steht. Die Zeile des Schlüsselworts gehört schon
-//   zum Block, die Zeile des beendenden Worts nicht mehr.
+﻿/// <summary>Unterblöcke im Deklarationsteil eines Typs (const, type, class var) für die Brotkrumenleiste, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Unterblöcke im Deklarationsteil eines Typs (#1767), Kern ohne VCL und OTA:
+/// - Ein Unterblock beginnt mit const, type oder class var und endet am
+///   nächsten Unterblock, an var, am ersten Methoden- oder Eigenschaftsteil
+///   (procedure, function, constructor, destructor, property, operator, auch
+///   mit class davor), am nächsten Sichtbarkeitsschlüsselwort oder am end des
+///   Typs. Ein ausdrückliches var ist kein Unterblock (Feldteil wie ohne
+///   Schlüsselwort).
+/// - Es zählen nur Wörter außerhalb von Klammern (Parameterlisten, Attribute);
+///   Text verschachtelter Typen, Kommentare und Strings fallen weg
+///   (TAtlasTypeText).
+/// - At liefert die Unterblöcke des Sichtbarkeitsabschnitts am Caret und den
+///   Block, in dem der Caret steht. Die Zeile des Schlüsselworts gehört schon
+///   zum Block, die Zeile des beendenden Worts nicht mehr.
+/// </remarks>
+unit Atlas.Plugin.Outline.MemberBlocks;
 
 interface
 

@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Lsp.Session.Json;
-
-// Typen und JSON der LSP-Sitzung ohne Zustand (Teil von Atlas.Plugin.Lsp.Session): Parameter für initialize,
-// Lesen der Antworten (Orte, Symbole, Auswirkungen, betroffene Tests, Code-Aktionen, Diagnosen, Hover).
-// TLspSessionJson ist Vorfahr von TLspSession; die Typen stehen dort auch als Aliase.
+﻿/// <summary>Typen und JSON der LSP-Sitzung ohne Zustand: Parameter für initialize und Lesen der Antworten.</summary>
+/// <remarks>
+/// Typen und JSON der LSP-Sitzung ohne Zustand (Teil von Atlas.Plugin.Lsp.Session): Parameter für initialize,
+/// Lesen der Antworten (Orte, Symbole, Auswirkungen, betroffene Tests, Code-Aktionen, Diagnosen, Hover).
+/// TLspSessionJson ist Vorfahr von TLspSession; die Typen stehen dort auch als Aliase.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Session.Json;
 
 interface
 
@@ -76,6 +78,7 @@ type
     Documentation: string;
     Value: string;
     Deprecation: string;
+    /// <summary>Gibt es eine Deklaration?</summary>
     function Found: Boolean;
     /// <summary>Aus einer Hover-Antwort: das Feld "atlas" des Servers, sonst erster Absatz als Deklaration.</summary>
     class function FromHover(const AHover: TJSONValue): TLspHoverParts; static;
@@ -88,7 +91,9 @@ type
   /// <summary>Zähler, den der Lese-Thread erhöht; überlebt die Sitzung, solange der Client ihn hält.</summary>
   ILspSignal = interface
     ['{6B0C1E57-3A44-4E0B-9A63-2F7A5C0D8E11}']
+    /// <summary>Stand des Zählers.</summary>
     function Count: Integer;
+    /// <summary>Zählt um eins hoch.</summary>
     procedure Signal;
   end;
 
@@ -113,6 +118,7 @@ type
   TLspFormatOptions = record
     TabSize: Integer;
     InsertSpaces: Boolean;
+    /// <summary>Einrückung mit Tabulatorweite ATabSize, mit Leerzeichen nach AInsertSpaces.</summary>
     class function Create(ATabSize: Integer; AInsertSpaces: Boolean): TLspFormatOptions; static;
   end;
 
@@ -125,7 +131,9 @@ type
     /// <summary>Element einer Typ- oder Aufrufhierarchie aus seinem JSON (Raw behält das ganze Element).</summary>
     class function HierarchyItemOf(const AValue: TJSONValue): TAtlasHierarchyItem; static;
   public
+    /// <summary>Dateiadresse des LSP zum Windows-Pfad APath (TLspUris.FromPath).</summary>
     class function PathToUri(const APath: string): string; static;
+    /// <summary>Windows-Pfad zur Dateiadresse AUri; '' bei anderen Schemata (TLspUris.ToPath).</summary>
     class function UriToPath(const AUri: string): string; static;
     /// <summary>Text aus contents einer Hover-Antwort: String, MarkupContent oder MarkedString-Liste.</summary>
     class function HoverText(const AHover: TJSONValue): string; static;

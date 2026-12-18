@@ -1,22 +1,24 @@
-﻿unit Atlas.Plugin.Lsp.WorkspaceEdits;
-
-// Textänderungen des Servers für mehrere Dateien (#397): WorkspaceEdit aus
-// Antworten wie textDocument/rename oder Code-Aktionen lesen und auf Texte
-// anwenden. Gelesen werden "changes" (uri → TextEdit[]) und, falls vorhanden,
-// "documentChanges" (TextDocumentEdit, auch mit AnnotatedTextEdit).
-// Dateioperationen in documentChanges (create, rename, delete mit ihren
-// Optionen) liest es in Operations (#721); die IDE-Schicht führt sie aus und
-// protokolliert sie. Unbekannte oder unvollständige Operationen werden nur
-// gezählt (Unsupported), damit die IDE-Schicht darauf hinweisen kann.
-// Trägt ein Edit eine neue Unit selbst in ein Projekt ein (.dproj und .dpr,
-// etwa die Testunit aus #274), nennt ProjectFile dieses Projekt; ist es in
-// der IDE geladen, entfernt WithoutProject diese Änderungen, und die IDE
-// trägt die Unit über ihr Projekt ein.
-// Positionen sind 0-basiert in UTF-16-Einheiten wie im LSP. Mehrere
-// Änderungen gelten alle für den Text vor der ersten; überlappende sind ein
-// Fehler. Gleicher Anfang: in der Reihenfolge der Liste (LSP 3.17).
-// Beim Umbenennen nennt der Atlas-Server erschlossene Stellen, die er nicht
-// ändert, in atlasUnchanged (#1119); sie stehen in Unchanged.
+﻿/// <summary>Textänderungen des Servers für mehrere Dateien: WorkspaceEdit lesen und auf Texte anwenden.</summary>
+/// <remarks>
+/// Textänderungen des Servers für mehrere Dateien (#397): WorkspaceEdit aus
+/// Antworten wie textDocument/rename oder Code-Aktionen lesen und auf Texte
+/// anwenden. Gelesen werden "changes" (uri → TextEdit[]) und, falls vorhanden,
+/// "documentChanges" (TextDocumentEdit, auch mit AnnotatedTextEdit).
+/// Dateioperationen in documentChanges (create, rename, delete mit ihren
+/// Optionen) liest es in Operations (#721); die IDE-Schicht führt sie aus und
+/// protokolliert sie. Unbekannte oder unvollständige Operationen werden nur
+/// gezählt (Unsupported), damit die IDE-Schicht darauf hinweisen kann.
+/// Trägt ein Edit eine neue Unit selbst in ein Projekt ein (.dproj und .dpr,
+/// etwa die Testunit aus #274), nennt ProjectFile dieses Projekt; ist es in
+/// der IDE geladen, entfernt WithoutProject diese Änderungen, und die IDE
+/// trägt die Unit über ihr Projekt ein.
+/// Positionen sind 0-basiert in UTF-16-Einheiten wie im LSP. Mehrere
+/// Änderungen gelten alle für den Text vor der ersten; überlappende sind ein
+/// Fehler. Gleicher Anfang: in der Reihenfolge der Liste (LSP 3.17).
+/// Beim Umbenennen nennt der Atlas-Server erschlossene Stellen, die er nicht
+/// ändert, in atlasUnchanged (#1119); sie stehen in Unchanged.
+/// </remarks>
+unit Atlas.Plugin.Lsp.WorkspaceEdits;
 
 interface
 

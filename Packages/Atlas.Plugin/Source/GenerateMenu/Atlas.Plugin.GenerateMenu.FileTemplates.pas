@@ -1,20 +1,23 @@
-﻿unit Atlas.Plugin.GenerateMenu.FileTemplates;
-
-// Dateivorlagen für „Neu mit Atlas“ (#759), ohne VCL und Open Tools API: Die
-// Knöpfe Unit, Formular und Testklasse unter der Einrichtungskarte der
-// Willkommensseite öffnen das Erzeugen-Menü (#719) nur mit den Dateivorlagen
-// ihrer Art; die gewählte Vorlage wird als neue, noch unbenannte Datei im
-// aktuellen Projekt angelegt (IDE-Schicht, IOTAModuleCreator).
-//
-// Dateivorlagen sind Code-Vorlagen (#51) mit "file: unit|form|test" im Kopf.
-// Mitgeliefert: leere Unit, Unit mit Klasse, VCL-Formular, DUnitX-Testklasse;
-// eigene Vorlagen im Ordner der Code-Vorlagen ersetzen mitgelieferte mit
-// gleichem Kürzel oder kommen dazu. Variablen im Text:
-//   %Unit%      Name der Unit, wie ihn die IDE vergibt (z. B. Unit2)
-//   %Name%      derselbe ohne Namespace (für Klassennamen)
-//   %Form%      Name des Formulars (z. B. Form2); bei Units wie %Name%
-//   %Ancestor%  Basisklasse des Formulars ohne T (Vorgabe Form)
-// Platzhalter (${1:…}) werden zu ihrem Vorgabetext, "$$" zu "$".
+﻿/// <summary>Dateivorlagen für „Neu mit Atlas“: Code-Vorlagen, die als neue Datei im aktuellen Projekt angelegt
+/// werden.</summary>
+/// <remarks>
+/// Dateivorlagen für „Neu mit Atlas“ (#759), ohne VCL und Open Tools API: Die
+/// Knöpfe Unit, Formular und Testklasse unter der Einrichtungskarte der
+/// Willkommensseite öffnen das Erzeugen-Menü (#719) nur mit den Dateivorlagen
+/// ihrer Art; die gewählte Vorlage wird als neue, noch unbenannte Datei im
+/// aktuellen Projekt angelegt (IDE-Schicht, IOTAModuleCreator).
+///
+/// Dateivorlagen sind Code-Vorlagen (#51) mit "file: unit|form|test" im Kopf.
+/// Mitgeliefert: leere Unit, Unit mit Klasse, VCL-Formular, DUnitX-Testklasse;
+/// eigene Vorlagen im Ordner der Code-Vorlagen ersetzen mitgelieferte mit
+/// gleichem Kürzel oder kommen dazu. Variablen im Text:
+///   %Unit%      Name der Unit, wie ihn die IDE vergibt (z. B. Unit2)
+///   %Name%      derselbe ohne Namespace (für Klassennamen)
+///   %Form%      Name des Formulars (z. B. Form2); bei Units wie %Name%
+///   %Ancestor%  Basisklasse des Formulars ohne T (Vorgabe Form)
+/// Platzhalter (${1:…}) werden zu ihrem Vorgabetext, "$$" zu "$".
+/// </remarks>
+unit Atlas.Plugin.GenerateMenu.FileTemplates;
 
 interface
 

@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Notifications.Sources;
-
-// Quellen der Benachrichtigungszentrale (#601) und die Einstellung
-// notifications.sources, ohne VCL: bekannte Kennungen in fester Reihenfolge
-// (für Optionsseite und Filter) und die Liste „Quelle=Verhalten“ als Text,
-// z. B. "shortcutTips=collect, server=off". Show ist die Vorgabe und steht nie
-// in der Liste; unbekannte Quellen bleiben erhalten (künftige Hinweise),
-// unbekannte Verhalten werden übergangen.
+﻿/// <summary>Quellen der Benachrichtigungszentrale und die Einstellung notifications.sources, ohne VCL.</summary>
+/// <remarks>
+/// Quellen der Benachrichtigungszentrale (#601) und die Einstellung
+/// notifications.sources, ohne VCL: bekannte Kennungen in fester Reihenfolge
+/// (für Optionsseite und Filter) und die Liste „Quelle=Verhalten“ als Text,
+/// z. B. "shortcutTips=collect, server=off". Show ist die Vorgabe und steht nie
+/// in der Liste; unbekannte Quellen bleiben erhalten (künftige Hinweise),
+/// unbekannte Verhalten werden übergangen.
+/// </remarks>
+unit Atlas.Plugin.Notifications.Sources;
 
 interface
 

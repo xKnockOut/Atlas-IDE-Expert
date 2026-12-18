@@ -1,17 +1,20 @@
-﻿unit Atlas.Plugin.Forms.PropertyValues;
-
-// Eigenschaften eines offenen Formulars über RTTI setzen (#309, #721, #1967):
-// Atlas.IDE.Base.Platform.FormDesigner übergibt die Wurzelkomponente aus dem Designer und die Änderungen aus
-// TAtlasFormChanges; hier fällt, ob und wie jeder
-// DFM-Wert in seine Eigenschaft geht.
-// - Pfad wie in der Datei, auch über Objekt-Eigenschaften (Font.Name); jedes Glied bis auf das letzte muss eine
-//   gesetzte Objekt-Eigenschaft sein, das letzte eine schreibbare Eigenschaft.
-// - Werte nach Art: Strings nur als DFM-String, Ganzzahlen auch als Bezeichner (clRed, crHandPoint), Int64,
-//   Aufzählungen nach Namen, Mengen ([a, b]), Gleitkomma invariant. Andere Arten setzt Atlas im Designer nicht.
-// - Entfernte Zeile (Rückgängig): Ordinalwerte auf den default der Deklaration, Strings leer; ohne default
-//   abgelehnt.
-// - Check prüft alle Änderungen, bevor eine gilt; Apply setzt danach. Rückgabe '' oder der Grund in der Sprache
-//   der Oberfläche.
+﻿/// <summary>Eigenschaften eines offenen Formulars über RTTI setzen: ob und wie jeder DFM-Wert in seine Eigenschaft
+/// geht.</summary>
+/// <remarks>
+/// Eigenschaften eines offenen Formulars über RTTI setzen (#309, #721, #1967):
+/// Atlas.IDE.Base.Platform.FormDesigner übergibt die Wurzelkomponente aus dem Designer und die Änderungen aus
+/// TAtlasFormChanges; hier fällt, ob und wie jeder
+/// DFM-Wert in seine Eigenschaft geht.
+/// - Pfad wie in der Datei, auch über Objekt-Eigenschaften (Font.Name); jedes Glied bis auf das letzte muss eine
+///   gesetzte Objekt-Eigenschaft sein, das letzte eine schreibbare Eigenschaft.
+/// - Werte nach Art: Strings nur als DFM-String, Ganzzahlen auch als Bezeichner (clRed, crHandPoint), Int64,
+///   Aufzählungen nach Namen, Mengen ([a, b]), Gleitkomma invariant. Andere Arten setzt Atlas im Designer nicht.
+/// - Entfernte Zeile (Rückgängig): Ordinalwerte auf den default der Deklaration, Strings leer; ohne default
+///   abgelehnt.
+/// - Check prüft alle Änderungen, bevor eine gilt; Apply setzt danach. Rückgabe '' oder der Grund in der Sprache
+///   der Oberfläche.
+/// </remarks>
+unit Atlas.Plugin.Forms.PropertyValues;
 
 interface
 

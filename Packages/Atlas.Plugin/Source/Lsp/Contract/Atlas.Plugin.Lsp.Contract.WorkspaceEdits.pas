@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Lsp.Contract.WorkspaceEdits;
-
-// Werttypen eines WorkspaceEdit (#397, #721, #1119) als Contract, damit Contracts anderer Features sie führen dürfen
-// (#3093). Lesen aus JSON und Anwenden auf Texte bleiben in Atlas.Plugin.Lsp.WorkspaceEdits, das die Typen als
-// Alias weiterführt.
+﻿/// <summary>Werttypen eines WorkspaceEdit als Contract, damit Contracts anderer Features sie führen dürfen.</summary>
+/// <remarks>
+/// Werttypen eines WorkspaceEdit (#397, #721, #1119) als Contract, damit Contracts anderer Features sie führen dürfen
+/// (#3093). Lesen aus JSON und Anwenden auf Texte bleiben in Atlas.Plugin.Lsp.WorkspaceEdits, das die Typen als
+/// Alias weiterführt.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Contract.WorkspaceEdits;
 
 interface
 
@@ -61,7 +63,9 @@ type
     Operations: TArray<TLspFileOperation>;
     /// <summary>Dateioperationen, die Atlas nicht lesen kann (unbekannte Art, fehlende Adresse).</summary>
     Unsupported: Integer;
+    /// <summary>Zahl der Textänderungen über alle Dateien.</summary>
     function EditCount: Integer;
+    /// <summary>Keine Textänderungen und keine Dateioperationen?</summary>
     function IsEmpty: Boolean;
     /// <summary>Erste geänderte .dproj; '' ohne.</summary>
     function ProjectFile: string;

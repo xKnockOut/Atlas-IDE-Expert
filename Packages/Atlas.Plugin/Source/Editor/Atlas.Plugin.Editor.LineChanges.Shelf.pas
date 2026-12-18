@@ -1,16 +1,19 @@
-﻿unit Atlas.Plugin.Editor.LineChanges.Shelf;
-
-// Block beiseitelegen (#898), ohne VCL, OTA und Prozess, für Git und SVN gleich:
-// - Capture hält einen Block der Änderungsmarken (#507) samt Umgebung fest:
-//   die Zeilen des Puffers (neu), die der Basis (alt) und Kontextzeilen
-//   darüber und darunter. Zurückgesetzt wird der Block danach wie bisher mit
-//   TAtlasLineChanges.Revert.
-// - Patch schreibt den Block als vereinigten Diff (Datei, Kopf, Umgebung).
-// - Locate sucht die Stelle für das Wieder-Anwenden: Umgebung und alter Stand
-//   an der alten Zeile (Exact), sonst die nächstgelegene passende Stelle
-//   (Shifted, etwa nach darüber eingefügten Zeilen), sonst Conflict.
-// - Reapply baut daraus die Textänderung (ein Rückgängig-Schritt, #397).
-// Zeilen sind 0-basiert.
+﻿/// <summary>Block beiseitelegen: einen Block der Änderungsmarken festhalten, als Diff schreiben und
+/// wiederfinden.</summary>
+/// <remarks>
+/// Block beiseitelegen (#898), ohne VCL, OTA und Prozess, für Git und SVN gleich:
+/// - Capture hält einen Block der Änderungsmarken (#507) samt Umgebung fest:
+///   die Zeilen des Puffers (neu), die der Basis (alt) und Kontextzeilen
+///   darüber und darunter. Zurückgesetzt wird der Block danach wie bisher mit
+///   TAtlasLineChanges.Revert.
+/// - Patch schreibt den Block als vereinigten Diff (Datei, Kopf, Umgebung).
+/// - Locate sucht die Stelle für das Wieder-Anwenden: Umgebung und alter Stand
+///   an der alten Zeile (Exact), sonst die nächstgelegene passende Stelle
+///   (Shifted, etwa nach darüber eingefügten Zeilen), sonst Conflict.
+/// - Reapply baut daraus die Textänderung (ein Rückgängig-Schritt, #397).
+/// Zeilen sind 0-basiert.
+/// </remarks>
+unit Atlas.Plugin.Editor.LineChanges.Shelf;
 
 interface
 

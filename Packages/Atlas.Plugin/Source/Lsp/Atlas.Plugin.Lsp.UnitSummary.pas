@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Lsp.UnitSummary;
-
-// Befundzahlen einer Datei vom Server (#2571) auf der Seite des Plugins, ohne VCL und Open Tools API: Argumente und
-// Antwort von atlas.server.unitSummary als Werttyp. Fehler, Warnungen und Hinweise zählt das Plugin selbst aus der
-// Diagnose; der Server liefert die zwei Zahlen, die es nicht kennt: wie viele Befunde die Code-Aktion source.fixAll
-// sicher behebt und wie viele Treffer die Baseline für die Datei abzieht.
+﻿/// <summary>Befundzahlen einer Datei vom Server auf der Seite des Plugins: Argumente und Antwort von
+/// atlas.server.unitSummary.</summary>
+/// <remarks>
+/// Befundzahlen einer Datei vom Server (#2571) auf der Seite des Plugins, ohne VCL und Open Tools API: Argumente und
+/// Antwort von atlas.server.unitSummary als Werttyp. Fehler, Warnungen und Hinweise zählt das Plugin selbst aus der
+/// Diagnose; der Server liefert die zwei Zahlen, die es nicht kennt: wie viele Befunde die Code-Aktion source.fixAll
+/// sicher behebt und wie viele Treffer die Baseline für die Datei abzieht.
+/// </remarks>
+unit Atlas.Plugin.Lsp.UnitSummary;
 
 interface
 

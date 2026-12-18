@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.EditorLines.Tail;
-
-// Platz hinter dem Zeilenende (#509), ohne VCL und Open Tools API: Inlay-Hints,
-// Blockende-Beschriftungen (#401, #620) und Fehlertexte (#509) zeichnen alle
-// hinter das letzte Zeichen einer Zeile. Die IDE ruft die Zeichner einer Zeile
-// direkt nacheinander auf, in unbekannter Reihenfolge. Jeder Zeichner fragt
-// mit Start nach seinem linken Rand und meldet mit Finish, wie weit er
-// gezeichnet hat; der nächste beginnt dahinter. Kommt ein Zeichner für
-// dieselbe Zeile ein zweites Mal (neues Zeichnen), beginnt die Zeile neu.
+﻿/// <summary>Platz hinter dem Zeilenende für Inlay-Hints, Blockende-Beschriftungen und Fehlertexte, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Platz hinter dem Zeilenende (#509), ohne VCL und Open Tools API: Inlay-Hints,
+/// Blockende-Beschriftungen (#401, #620) und Fehlertexte (#509) zeichnen alle
+/// hinter das letzte Zeichen einer Zeile. Die IDE ruft die Zeichner einer Zeile
+/// direkt nacheinander auf, in unbekannter Reihenfolge. Jeder Zeichner fragt
+/// mit Start nach seinem linken Rand und meldet mit Finish, wie weit er
+/// gezeichnet hat; der nächste beginnt dahinter. Kommt ein Zeichner für
+/// dieselbe Zeile ein zweites Mal (neues Zeichnen), beginnt die Zeile neu.
+/// </remarks>
+unit Atlas.Plugin.EditorLines.Tail;
 
 interface
 
@@ -22,6 +25,7 @@ type
     class var FKey: string;
     class var FRight: Integer;
     class var FOwners: TArray<Pointer>;
+    /// <summary>Hat AOwner in der aktuellen Zeile schon gezeichnet?</summary>
     class function Has(AOwner: Pointer): Boolean; static;
   public
     /// <summary>Schlüssel einer gezeichneten Zeile aus Datei, Zeilen und oberem Rand.</summary>

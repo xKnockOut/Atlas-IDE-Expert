@@ -1,17 +1,19 @@
-﻿unit Atlas.Plugin.Editor.WorkspacePlan;
-
-// Planung eines WorkspaceEdits (#397, #721, #274) ohne IDE: Dateioperationen (anlegen, umbenennen, löschen)
-// zusammenführen, Änderungen an neuen Dateien in deren Inhalt rechnen und festlegen, welche vorhandenen
-// Dateien welche Änderungen bekommen. Was offen ist, ob es ein Formular im Designer ist und wie geschrieben
-// wird, entscheidet danach TAtlasIdeWorkspaceEdit (S-03b). Fehler stehen in Error; dann ist der Plan zu
-// verwerfen, geändert ist noch nichts.
-//   - Eine neue Datei, die im selben Edit wieder gelöscht oder umbenannt wird, entfällt.
-//   - Eine entfernte Datei, die im selben Edit neu angelegt wird, bleibt und bekommt den neuen Inhalt
-//     (Base); ebenso ein vorhandenes Ziel, das eine Operation überschreibt.
-//   - Ändert das Edit eine .dproj (neue Testunit, #274) und ist dieses Projekt geladen, kommen neue Units
-//     in dieses Projekt und die Änderungen am Projekt entfallen (die IDE trägt sie selbst ein).
-//   - Projektdateien (.dproj, .groupproj) stehen in Files vor allen anderen: Nach dem Schreiben lädt die IDE das
-//     Projekt neu und liest dabei auch die .dpr ein; eine Änderung an deren Puffer davor ginge verloren.
+﻿/// <summary>Planung eines WorkspaceEdits ohne IDE: Dateioperationen und Änderungen je Datei festlegen.</summary>
+/// <remarks>
+/// Planung eines WorkspaceEdits (#397, #721, #274) ohne IDE: Dateioperationen (anlegen, umbenennen, löschen)
+/// zusammenführen, Änderungen an neuen Dateien in deren Inhalt rechnen und festlegen, welche vorhandenen
+/// Dateien welche Änderungen bekommen. Was offen ist, ob es ein Formular im Designer ist und wie geschrieben
+/// wird, entscheidet danach TAtlasIdeWorkspaceEdit (S-03b). Fehler stehen in Error; dann ist der Plan zu
+/// verwerfen, geändert ist noch nichts.
+///   - Eine neue Datei, die im selben Edit wieder gelöscht oder umbenannt wird, entfällt.
+///   - Eine entfernte Datei, die im selben Edit neu angelegt wird, bleibt und bekommt den neuen Inhalt
+///     (Base); ebenso ein vorhandenes Ziel, das eine Operation überschreibt.
+///   - Ändert das Edit eine .dproj (neue Testunit, #274) und ist dieses Projekt geladen, kommen neue Units
+///     in dieses Projekt und die Änderungen am Projekt entfallen (die IDE trägt sie selbst ein).
+///   - Projektdateien (.dproj, .groupproj) stehen in Files vor allen anderen: Nach dem Schreiben lädt die IDE das
+///     Projekt neu und liest dabei auch die .dpr ein; eine Änderung an deren Puffer davor ginge verloren.
+/// </remarks>
+unit Atlas.Plugin.Editor.WorkspacePlan;
 
 interface
 
@@ -65,6 +67,7 @@ type
 
   TAtlasEditPlanner = class
   public
+    /// <summary>Plant AEdit gegen die Dateien und Projekte aus AEnvironment; Fehler stehen im Ergebnis.</summary>
     class function Plan(const AEdit: TLspWorkspaceEdit; const AEnvironment: IAtlasEditEnvironment):
       TAtlasEditPlan; static;
   end;

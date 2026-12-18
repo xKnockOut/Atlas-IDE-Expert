@@ -1,24 +1,27 @@
-﻿unit Atlas.Plugin.Editor.LineAnchor;
-
-// Verankerung an einer Codezeile, ohne VCL und Open Tools API; gemeinsam für
-// persönliche Notizen (#545) und benannte Lesezeichen (#622). Ein Anker merkt
-// sich nicht nur die Zeilennummer, sondern den Inhalt seiner Zeile und je
-// zwei Nachbarzeilen davor und danach (ohne Leerraum am Rand, Leerraumfolgen
-// zu einem Leerzeichen; Einrücken ändert also nichts). Locate sucht die Zeile
-// im aktuellen Text wieder, auf Wunsch nur in einem Bereich (etwa dem Rumpf
-// einer Methode, #622):
-//   1. Gleicher Inhalt: die Stelle mit den meisten passenden Nachbarzeilen,
-//      bei Gleichstand die nächste zur bisherigen Zeile. Same, wenn das die
-//      bisherige Zeile ist, sonst Moved (z. B. Zeilen oberhalb eingefügt).
-//      Gibt es den Inhalt mehrmals und passt bei keiner Stelle ein Nachbar,
-//      gilt nur die bisherige Zeile; sonst ist die Stelle nicht eindeutig.
-//      Eine leere Zeile braucht immer mindestens einen passenden Nachbarn.
-//   2. Inhalt nirgends mehr: Die Zeile wurde geändert. Stehen alle gemerkten
-//      Nachbarn (mindestens einer nicht leer) noch um eine Stelle herum, bleibt
-//      der Anker dort (Changed) und der Aufrufer merkt sich den neuen Inhalt.
-//   3. Sonst ist der Anker verwaist (Orphaned) und behält seine letzte Zeile.
-// Eine gelöschte Zeile wird so verwaist: Ihre Nachbarn liegen danach direkt
-// aneinander, an keiner Stelle passen beide Seiten.
+﻿/// <summary>Verankerung an einer Codezeile über ihren Inhalt und ihre Nachbarzeilen, ohne VCL und Open Tools
+/// API.</summary>
+/// <remarks>
+/// Verankerung an einer Codezeile, ohne VCL und Open Tools API; gemeinsam für
+/// persönliche Notizen (#545) und benannte Lesezeichen (#622). Ein Anker merkt
+/// sich nicht nur die Zeilennummer, sondern den Inhalt seiner Zeile und je
+/// zwei Nachbarzeilen davor und danach (ohne Leerraum am Rand, Leerraumfolgen
+/// zu einem Leerzeichen; Einrücken ändert also nichts). Locate sucht die Zeile
+/// im aktuellen Text wieder, auf Wunsch nur in einem Bereich (etwa dem Rumpf
+/// einer Methode, #622):
+///   1. Gleicher Inhalt: die Stelle mit den meisten passenden Nachbarzeilen,
+///      bei Gleichstand die nächste zur bisherigen Zeile. Same, wenn das die
+///      bisherige Zeile ist, sonst Moved (z. B. Zeilen oberhalb eingefügt).
+///      Gibt es den Inhalt mehrmals und passt bei keiner Stelle ein Nachbar,
+///      gilt nur die bisherige Zeile; sonst ist die Stelle nicht eindeutig.
+///      Eine leere Zeile braucht immer mindestens einen passenden Nachbarn.
+///   2. Inhalt nirgends mehr: Die Zeile wurde geändert. Stehen alle gemerkten
+///      Nachbarn (mindestens einer nicht leer) noch um eine Stelle herum, bleibt
+///      der Anker dort (Changed) und der Aufrufer merkt sich den neuen Inhalt.
+///   3. Sonst ist der Anker verwaist (Orphaned) und behält seine letzte Zeile.
+/// Eine gelöschte Zeile wird so verwaist: Ihre Nachbarn liegen danach direkt
+/// aneinander, an keiner Stelle passen beide Seiten.
+/// </remarks>
+unit Atlas.Plugin.Editor.LineAnchor;
 
 interface
 

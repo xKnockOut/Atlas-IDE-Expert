@@ -1,8 +1,10 @@
-﻿unit Atlas.Plugin.Lsp.Contract.UnitSummary;
-
-// Was der Server zu einer Datei weiß, für die Leiste mit den Befundzahlen (#2571), als Contract, damit die Verträge
-// des Abgleichs der Probleme (Atlas.Plugin.Problems.Contract.Sync) ihn führen dürfen; Atlas.Plugin.Lsp.UnitSummary
-// liest die Antwort von atlas.server.unitSummary und führt den Typ als Alias weiter.
+﻿/// <summary>Was der Server zu einer Datei weiß, für die Leiste mit den Befundzahlen, als Contract.</summary>
+/// <remarks>
+/// Was der Server zu einer Datei weiß, für die Leiste mit den Befundzahlen (#2571), als Contract, damit die Verträge
+/// des Abgleichs der Probleme (Atlas.Plugin.Problems.Contract.Sync) ihn führen dürfen; Atlas.Plugin.Lsp.UnitSummary
+/// liest die Antwort von atlas.server.unitSummary und führt den Typ als Alias weiter.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Contract.UnitSummary;
 
 interface
 
@@ -15,6 +17,7 @@ type
     Fixable: Integer;
     /// <summary>Treffer, die die Baseline abzieht.</summary>
     Baselined: Integer;
+    /// <summary>Bekannte Zahlen: AFixable sicher behebbare Befunde und ABaselined Treffer der Baseline.</summary>
     class function Create(AFixable, ABaselined: Integer): TAtlasUnitFacts; static;
   end;
 

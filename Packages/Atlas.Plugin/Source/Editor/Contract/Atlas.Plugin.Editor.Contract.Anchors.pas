@@ -1,8 +1,11 @@
-﻿unit Atlas.Plugin.Editor.Contract.Anchors;
-
-// Anker von Codezeilen (#1104) und Methoden als Contract, damit Contracts anderer Features sie führen dürfen
-// (#3093): Atlas.Plugin.Editor.LineAnchor (Suchen) und Atlas.Plugin.Editor.MethodAnchor (Erfassen) führen
-// die Typen als Alias weiter.
+﻿/// <summary>Anker von Codezeilen und Methoden als Contract, damit Contracts anderer Features sie führen
+/// dürfen.</summary>
+/// <remarks>
+/// Anker von Codezeilen (#1104) und Methoden als Contract, damit Contracts anderer Features sie führen dürfen
+/// (#3093): Atlas.Plugin.Editor.LineAnchor (Suchen) und Atlas.Plugin.Editor.MethodAnchor (Erfassen) führen
+/// die Typen als Alias weiter.
+/// </remarks>
+unit Atlas.Plugin.Editor.Contract.Anchors;
 
 interface
 
@@ -44,6 +47,7 @@ type
     Anchor: TAtlasLineAnchor;
     /// <summary>Zeile, 0-basiert.</summary>
     function Line: Integer;
+    /// <summary>Gleiche Methode, Signatur, gleicher Abstand und gleicher Zeilenanker wie AOther?</summary>
     function SameAs(const AOther: TAtlasMethodAnchor): Boolean;
   end;
 

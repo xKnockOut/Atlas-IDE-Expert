@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Generate.Contract;
-
-// Gruppen und Listen des Erzeugen-Menüs (#719), wie sie in den Einstellungen stehen
-// (keys.generateMenu.groups, keys.generateMenu.hidden). Eigene Unit, damit die Einstellungen sie
-// normalisieren können, ohne das Menü (und darüber den LSP-Client) zu importieren. Dazu die Art einer neuen
-// Datei (TAtlasNewFileKind), die die Willkommensseite in ihrer Quelle für „Neu mit Atlas“ trägt.
+﻿/// <summary>Gruppen und Listen des Erzeugen-Menüs, wie sie in den Einstellungen stehen, und die Art einer neuen
+/// Datei.</summary>
+/// <remarks>
+/// Gruppen und Listen des Erzeugen-Menüs (#719), wie sie in den Einstellungen stehen
+/// (keys.generateMenu.groups, keys.generateMenu.hidden). Eigene Unit, damit die Einstellungen sie
+/// normalisieren können, ohne das Menü (und darüber den LSP-Client) zu importieren. Dazu die Art einer neuen
+/// Datei (TAtlasNewFileKind), die die Willkommensseite in ihrer Quelle für „Neu mit Atlas“ trägt.
+/// </remarks>
+unit Atlas.Plugin.Generate.Contract;
 
 interface
 
@@ -20,6 +23,7 @@ type
     class function Split(const AText: string): TArray<string>; static;
     /// <summary>generate, surround, templates bzw. recent.</summary>
     class function GroupName(AGroup: TAtlasGenerateGroup): string; static;
+    /// <summary>Gruppe zum Namen AName (getrimmt, ohne Groß-/Kleinschreibung); False bei unbekanntem Namen.</summary>
     class function TryParseGroup(const AName: string; out AGroup: TAtlasGenerateGroup): Boolean; static;
     /// <summary>Bekannte Gruppen ohne Doppelte; leer bzw. ohne bekannte Gruppe: die Vorgabe.</summary>
     class function ParseGroups(const AText: string): TArray<TAtlasGenerateGroup>; static;

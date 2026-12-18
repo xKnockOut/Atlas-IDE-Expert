@@ -1,36 +1,38 @@
-﻿unit Atlas.Plugin.Lsp.Session;
-
-// LSP-Sitzung des IDE-Plugins: initialize, Dokumentabgleich und die
-// Anfragen, die die IDE über den Code Insight-Manager stellt.
-// Abgleich: Vor jeder Anfrage wird der aktuelle Editortext geschickt, beim
-// ersten Mal als didOpen, danach als didChange mit dem geänderten Bereich
-// (#395, TLspTextChanges), aber nur, wenn er sich geändert hat. Positionen
-// sind 0-basiert in UTF-16-Einheiten (Delphi-String-Indizes), wie LSP sie
-// erwartet.
-// Diagnosen (#398) holt das Plugin selbst (Pull: textDocument/diagnostic und
-// workspace/diagnostic); eine Anfrage workspace/diagnostic/refresh des Servers
-// zählt RefreshCount hoch.
-// Projektgruppe (#648): SetProjects vor Initialize schickt die Projekte als
-// workspaceFolders (uri ist die .dproj, aktives Projekt zuerst); danach meldet
-// es Änderungen als workspace/didChangeWorkspaceFolders.
-// Serverneustart (#393): OpenDocuments der alten Sitzung, Reopen in der neuen
-// schickt sie sofort wieder als didOpen.
-// Änderungen außerhalb der IDE (#395): FilesChanged meldet sie als
-// workspace/didChangeWatchedFiles.
-// Projektkontext (#396): SetProjectContexts vor Initialize schickt die
-// Kontexte in initializationOptions.projectContexts, danach jeden geänderten
-// als atlas/projectContext.
-// workspace/applyEdit (#397): Mit OnApplyEdit kündigt die Sitzung applyEdit
-// an; die Anfrage geht im Lese-Thread an OnApplyEdit, das später über AReply
-// antwortet ({applied, failureReason}). Antwortet der Empfänger nicht (Sitzung
-// beendet, Eintrag beim Entladen verworfen), gibt die Sitzung die Id frei
-//; nur die erste Antwort zählt.
-// Ergebnisfenster (#400): Implementierungen, workspace/symbol sowie Typ- und
-// Aufrufhierarchie; der Aufrufer gleicht die Puffer vorher ab.
-// Bedienung im Editor (#399): Code-Aktionen, Befehle mit Argumenten,
-// onTypeFormatting für Schnellbefehle und ///-Gerüste, selectionRange und
-// typeDefinition; auch hier gleicht der Aufrufer vorher ab.
-// Formatieren (#43): formatting bzw. rangeFormatting, Abgleich wie oben.
+﻿/// <summary>LSP-Sitzung des IDE-Plugins: initialize, Dokumentabgleich und die Anfragen der IDE.</summary>
+/// <remarks>
+/// LSP-Sitzung des IDE-Plugins: initialize, Dokumentabgleich und die
+/// Anfragen, die die IDE über den Code Insight-Manager stellt.
+/// Abgleich: Vor jeder Anfrage wird der aktuelle Editortext geschickt, beim
+/// ersten Mal als didOpen, danach als didChange mit dem geänderten Bereich
+/// (#395, TLspTextChanges), aber nur, wenn er sich geändert hat. Positionen
+/// sind 0-basiert in UTF-16-Einheiten (Delphi-String-Indizes), wie LSP sie
+/// erwartet.
+/// Diagnosen (#398) holt das Plugin selbst (Pull: textDocument/diagnostic und
+/// workspace/diagnostic); eine Anfrage workspace/diagnostic/refresh des Servers
+/// zählt RefreshCount hoch.
+/// Projektgruppe (#648): SetProjects vor Initialize schickt die Projekte als
+/// workspaceFolders (uri ist die .dproj, aktives Projekt zuerst); danach meldet
+/// es Änderungen als workspace/didChangeWorkspaceFolders.
+/// Serverneustart (#393): OpenDocuments der alten Sitzung, Reopen in der neuen
+/// schickt sie sofort wieder als didOpen.
+/// Änderungen außerhalb der IDE (#395): FilesChanged meldet sie als
+/// workspace/didChangeWatchedFiles.
+/// Projektkontext (#396): SetProjectContexts vor Initialize schickt die
+/// Kontexte in initializationOptions.projectContexts, danach jeden geänderten
+/// als atlas/projectContext.
+/// workspace/applyEdit (#397): Mit OnApplyEdit kündigt die Sitzung applyEdit
+/// an; die Anfrage geht im Lese-Thread an OnApplyEdit, das später über AReply
+/// antwortet ({applied, failureReason}). Antwortet der Empfänger nicht (Sitzung
+/// beendet, Eintrag beim Entladen verworfen), gibt die Sitzung die Id frei
+/// ; nur die erste Antwort zählt.
+/// Ergebnisfenster (#400): Implementierungen, workspace/symbol sowie Typ- und
+/// Aufrufhierarchie; der Aufrufer gleicht die Puffer vorher ab.
+/// Bedienung im Editor (#399): Code-Aktionen, Befehle mit Argumenten,
+/// onTypeFormatting für Schnellbefehle und ///-Gerüste, selectionRange und
+/// typeDefinition; auch hier gleicht der Aufrufer vorher ab.
+/// Formatieren (#43): formatting bzw. rangeFormatting, Abgleich wie oben.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Session;
 
 // Aufbau (Atlas-Metriken): TLspSessionJson (Atlas.Plugin.Lsp.Session.Json, JSON ohne Zustand) <- TLspSessionBase
 // (.Base, Zustand und Abgleich) <- TLspSessionRequests (.Requests, Anfragen) <- TLspSession (hier).

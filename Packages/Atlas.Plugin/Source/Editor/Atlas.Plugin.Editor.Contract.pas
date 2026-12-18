@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.Editor.Contract;
-
-// Contract des Plugin-Features Editor (#1443): Marken der Übersichtsleiste (#1104),
-// Ersetzungen im Text und die Schnittstellen zum Editorpuffer (IAtlasEditSurface), zur
-// Umgebung des Planers von Arbeitsbereichsänderungen (IAtlasEditEnvironment) und zu eigenen
-// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507), die Abschnitte einer Unit, die
-// gezeichneten Elemente samt Ziel des Ausblendens (#628), der Umgang mit nicht geöffneten Dateien und
-// Codeausschnitte für Vorschauen (#2560). Die
-// Root-Units des Features führen die Typen als Alias weiter.
+﻿/// <summary>Contract des Features Editor: Marken der Übersichtsleiste, Ersetzungen, Editorpuffer und
+/// Planerumgebung.</summary>
+/// <remarks>
+/// Contract des Plugin-Features Editor (#1443): Marken der Übersichtsleiste (#1104),
+/// Ersetzungen im Text und die Schnittstellen zum Editorpuffer (IAtlasEditSurface), zur
+/// Umgebung des Planers von Arbeitsbereichsänderungen (IAtlasEditEnvironment) und zu eigenen
+/// Lesezeichen eines Moduls (#1455) sowie die Blöcke der Änderungsmarken (#507), die Abschnitte einer Unit, die
+/// gezeichneten Elemente samt Ziel des Ausblendens (#628), der Umgang mit nicht geöffneten Dateien und
+/// Codeausschnitte für Vorschauen (#2560). Die
+/// Root-Units des Features führen die Typen als Alias weiter.
+/// </remarks>
+unit Atlas.Plugin.Editor.Contract;
 
 interface
 
@@ -32,7 +35,9 @@ type
     Count: Integer;
     /// <summary>Beschreibung für die Vorschau (etwa die Meldung); '' ohne.</summary>
     Text: string;
+    /// <summary>Marke der Art AKind ab Zeile ALine über ACount Zeilen, ohne Beschreibung.</summary>
     class function Create(AKind: TAtlasOverviewMarkKind; ALine, ACount: Integer): TAtlasOverviewMark; overload; static;
+    /// <summary>Marke der Art AKind ab Zeile ALine über ACount Zeilen mit der Beschreibung AText.</summary>
     class function Create(AKind: TAtlasOverviewMarkKind; ALine, ACount: Integer;
       const AText: string): TAtlasOverviewMark; overload; static;
     /// <summary>Indizes der Marken von AKind in AMarks, nach Zeile sortiert (bei gleicher Zeile in Eingabefolge).
@@ -56,6 +61,7 @@ type
     Start: Integer;
     Count: Integer;
     Insert: string;
+    /// <summary>Ersetzung ab AStart über ACount Zeichen durch AInsert.</summary>
     class function Create(AStart, ACount: Integer; const AInsert: string): TAtlasTextEdit; static;
   end;
 
@@ -64,7 +70,9 @@ type
   /// <summary>Der Editorpuffer einer Ansicht, wie eine Bearbeitungssitzung ihn braucht.</summary>
   IAtlasEditSurface = interface
     ['{48874E87-1C11-4114-8B01-084EBC6F5C55}']
+    /// <summary>Dateiname des Puffers.</summary>
     function FileName: string;
+    /// <summary>Ist der Puffer schreibgeschützt?</summary>
     function IsReadOnly: Boolean;
     /// <summary>Ungespeicherte Änderungen?</summary>
     function IsModified: Boolean;
@@ -74,7 +82,9 @@ type
     function Text: string;
     /// <summary>Zeile ALine ohne Umbruch; '' außerhalb. Billiger als Text, etwa für einen Takt.</summary>
     function LineText(ALine: Integer): string;
+    /// <summary>Gibt es eine Markierung?</summary>
     function HasSelection: Boolean;
+    /// <summary>Cursorstelle: Zeile ALine und Zeichen ACharacter.</summary>
     procedure ReadCaret(out ALine, ACharacter: Integer);
     /// <summary>Cursor setzen, Markierung aufheben, den Cursor sichtbar machen und neu zeichnen.</summary>
     procedure WriteCaret(ALine, ACharacter: Integer);
@@ -101,6 +111,7 @@ type
     ['{7A9F35E4-0FD4-4DD2-9F8D-1B75CDA6E1C1}']
     /// <summary>Datei auf der Platte oder offener Puffer.</summary>
     function Exists(const AFileName: string): Boolean;
+    /// <summary>Ist AFileName ein Ordner?</summary>
     function IsDirectory(const AFileName: string): Boolean;
     /// <summary>Wie IAtlasUndoTarget.Read: Puffer, Designer oder Platte; False, wenn sie fehlt.</summary>
     function Read(const AFileName: string; out AContent: TAtlasTextFileContent): Boolean;

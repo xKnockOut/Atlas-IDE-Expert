@@ -1,13 +1,15 @@
-﻿unit Atlas.Plugin.Lsp.TextChanges;
-
-// Inkrementelles didChange (#395): Statt des ganzen Textes geht nur der
-// geänderte Bereich an den Server. Gleicher Anfang und gleiches Ende der
-// beiden Texte fallen weg; der Rest ist ein Bereich im alten Text (Zeile und
-// Zeichen 0-basiert in UTF-16-Einheiten) und sein neuer Inhalt.
-// Zeilenumbrüche wie beim Server: CR, LF und CRLF. Eine Grenze liegt nie
-// zwischen CR und LF und nie mitten in einem Surrogatpaar, sonst würde der
-// Server die Position anders deuten. Zeilen und Positionen rechnet
-// TLineTable aus Atlas.Text, dieselbe Tabelle wie beim Server.
+﻿/// <summary>Inkrementelles didChange: nur der geänderte Bereich geht an den Server.</summary>
+/// <remarks>
+/// Inkrementelles didChange (#395): Statt des ganzen Textes geht nur der
+/// geänderte Bereich an den Server. Gleicher Anfang und gleiches Ende der
+/// beiden Texte fallen weg; der Rest ist ein Bereich im alten Text (Zeile und
+/// Zeichen 0-basiert in UTF-16-Einheiten) und sein neuer Inhalt.
+/// Zeilenumbrüche wie beim Server: CR, LF und CRLF. Eine Grenze liegt nie
+/// zwischen CR und LF und nie mitten in einem Surrogatpaar, sonst würde der
+/// Server die Position anders deuten. Zeilen und Positionen rechnet
+/// TLineTable aus Atlas.Text, dieselbe Tabelle wie beim Server.
+/// </remarks>
+unit Atlas.Plugin.Lsp.TextChanges;
 
 interface
 
@@ -43,6 +45,7 @@ type
     /// <summary>Zeichenindex (0-basiert) zur Position; hinter dem Zeilenende das Zeilenende, hinter der
     /// letzten Zeile das Textende.</summary>
     class function OffsetOf(const AText: string; const APosition: TLspTextPosition): Integer; overload; static;
+    /// <summary>Wie oben mit einer schon gebauten Zeilentabelle.</summary>
     class function OffsetOf(const ALines: TLineTable; const APosition: TLspTextPosition): Integer; overload;
       static;
   end;

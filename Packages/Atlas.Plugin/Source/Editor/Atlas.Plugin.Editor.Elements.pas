@@ -1,20 +1,23 @@
-﻿unit Atlas.Plugin.Editor.Elements;
-
-// Von Atlas im Editor gezeichnete Elemente (#628), ohne VCL und Open Tools
-// API. Jedes Element kennt den Schlüssel seiner Einstellung (Name der
-// Plugin-Einstellung wie im Katalog TAtlasQuickToggles.PluginCatalog) und die
-// Bereiche, in denen es sich ausblenden lässt:
-// - Here: nur an dieser Stelle (Befund: Unterdrückungskommentar #147, sonst
-//   Eintrag "hidden" in der Projektdatei .atlas #486 mit Anker),
-// - InFile: in dieser Datei (Befund: lsp-ignore-file, sonst .atlas ohne Anker),
-// - Everywhere: die Einstellung aus.
-// Overlay-Elemente stehen als Pille hinter dem Text (Code Lens, Blockende-
-// Beschriftung, Inlay-Hint): Ein Rechtsklick darauf öffnet das Menü
-// „Ausblenden“ statt des Kontextmenüs der IDE. Die übrigen liegen im Text oder
-// in der Rinne; dort bleibt das Kontextmenü der IDE, ausgeblendet wird über das
-// Atlas-Untermenü oder die Taste (Strg+.).
-// Für die Willkommensseite (#767) liefert SectionSetting den Schlüssel eines
-// Bereichs; dort gibt es nur „Überall“ und „Einstellungen dazu …“.
+﻿/// <summary>Von Atlas im Editor gezeichnete Elemente: Schlüssel ihrer Einstellung und Bereiche zum
+/// Ausblenden.</summary>
+/// <remarks>
+/// Von Atlas im Editor gezeichnete Elemente (#628), ohne VCL und Open Tools
+/// API. Jedes Element kennt den Schlüssel seiner Einstellung (Name der
+/// Plugin-Einstellung wie im Katalog TAtlasQuickToggles.PluginCatalog) und die
+/// Bereiche, in denen es sich ausblenden lässt:
+/// - Here: nur an dieser Stelle (Befund: Unterdrückungskommentar #147, sonst
+///   Eintrag "hidden" in der Projektdatei .atlas #486 mit Anker),
+/// - InFile: in dieser Datei (Befund: lsp-ignore-file, sonst .atlas ohne Anker),
+/// - Everywhere: die Einstellung aus.
+/// Overlay-Elemente stehen als Pille hinter dem Text (Code Lens, Blockende-
+/// Beschriftung, Inlay-Hint): Ein Rechtsklick darauf öffnet das Menü
+/// „Ausblenden“ statt des Kontextmenüs der IDE. Die übrigen liegen im Text oder
+/// in der Rinne; dort bleibt das Kontextmenü der IDE, ausgeblendet wird über das
+/// Atlas-Untermenü oder die Taste (Strg+.).
+/// Für die Willkommensseite (#767) liefert SectionSetting den Schlüssel eines
+/// Bereichs; dort gibt es nur „Überall“ und „Einstellungen dazu …“.
+/// </remarks>
+unit Atlas.Plugin.Editor.Elements;
 
 interface
 
@@ -47,6 +50,7 @@ type
     /// <summary>Höchstlänge eines Ankers in .atlas.</summary>
     cMaxAnchorLength = 120;
   public
+    /// <summary>Angaben zum Element AElement: Einstellung, Bereiche zum Ausblenden, Überlagerung und Rinne.</summary>
     class function Info(AElement: TAtlasDrawnElement): TAtlasDrawnElementInfo; static;
     /// <summary>Alle Elemente in der Reihenfolge der Aufzählung.</summary>
     class function All: TArray<TAtlasDrawnElement>; static;

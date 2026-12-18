@@ -1,7 +1,10 @@
-﻿unit Atlas.Plugin.Editor.LineItems;
-
-// Einträge, die an einer Zeile des Editors hängen (Kennzahlen einer Methode, Marke „getestet von“), ohne VCL und
-// Open Tools API: den Eintrag einer Zeile finden. Die Linsen über den Methodenköpfen nutzen diese eine Fassung.
+﻿/// <summary>Einträge, die an einer Zeile des Editors hängen (Kennzahlen, „getestet von“): den Eintrag einer Zeile
+/// finden.</summary>
+/// <remarks>
+/// Einträge, die an einer Zeile des Editors hängen (Kennzahlen einer Methode, Marke „getestet von“), ohne VCL und
+/// Open Tools API: den Eintrag einer Zeile finden. Die Linsen über den Methodenköpfen nutzen diese eine Fassung.
+/// </remarks>
+unit Atlas.Plugin.Editor.LineItems;
 
 interface
 

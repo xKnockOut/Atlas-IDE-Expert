@@ -1,9 +1,11 @@
-﻿unit Atlas.Plugin.Lsp.Session.Base;
-
-// Zustand der LSP-Sitzung (Teil von Atlas.Plugin.Lsp.Session): Client, initialize mit Projekten und
-// Projektkontexten, Empfänger im Lese-Thread (refresh, $/progress, showMessage, Absturzfälle, applyEdit) und der
-// Dokumentabgleich (didOpen, didChange mit geändertem Bereich, didClose). Anfragen stehen in
-// Atlas.Plugin.Lsp.Session.Requests und Atlas.Plugin.Lsp.Session.
+﻿/// <summary>Zustand der LSP-Sitzung: Client, initialize, Empfänger im Lese-Thread und Dokumentabgleich.</summary>
+/// <remarks>
+/// Zustand der LSP-Sitzung (Teil von Atlas.Plugin.Lsp.Session): Client, initialize mit Projekten und
+/// Projektkontexten, Empfänger im Lese-Thread (refresh, $/progress, showMessage, Absturzfälle, applyEdit) und der
+/// Dokumentabgleich (didOpen, didChange mit geändertem Bereich, didClose). Anfragen stehen in
+/// Atlas.Plugin.Lsp.Session.Requests und Atlas.Plugin.Lsp.Session.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Session.Base;
 
 interface
 
@@ -60,7 +62,10 @@ type
     FEvents: TLspSessionEvents;
     FInitializeOptions: TLspInitializeOptions;
     FServerVersion: string;
+    /// <summary>Schickt AText als didOpen bzw. als didChange mit dem geänderten Bereich, wenn er sich geändert hat;
+    /// unter der Sperre.</summary>
     procedure SyncLocked(const AFileName, AText: string);
+    /// <summary>didClose für AFileName, wenn die Datei abgeglichen ist; unter der Sperre.</summary>
     procedure CloseLocked(const AFileName: string);
     /// <summary>Lese-Thread-Empfänger setzen; fängt nur Zähler, Client und Callbacks ein, nie Self.</summary>
     procedure AttachClientHandlers;
@@ -69,6 +74,7 @@ type
     FRefresh: ILspSignal;
     FProgress: ILspProgress;
     FTimeoutMs: Cardinal;
+    /// <summary>Parameter einer Anfrage an einer Stelle: Dokument und Position ALine/ACharacter.</summary>
     class function PositionParams(const AFileName: string; ALine, ACharacter: Integer): TJSONObject; static;
     /// <summary>ATimeoutMs, wenn gesetzt; sonst das Zeitlimit der Sitzung.</summary>
     function TimeoutOr(ATimeoutMs: Cardinal): Cardinal;
@@ -91,6 +97,8 @@ type
     /// gleich mit seinem Kontext geladen wird. Ergebnis: die neu gemeldeten oder für initialize
     /// gemerkten Kontexte (fürs Diagnoseprotokoll).</summary>
     function SetProjectContexts(const AContexts: TArray<TAtlasProjectContext>): TArray<TAtlasProjectContext>;
+    /// <summary>initialize mit Projekten, Einstellungen und Projektkontexten, danach initialized; setzt vorher die
+    /// Empfänger.</summary>
     procedure Initialize;
     /// <summary>Vor Initialize setzen (#397): workspace/applyEdit des Servers annehmen.</summary>
     property OnApplyEdit: TLspApplyEditProc read FEvents.OnApplyEdit write FEvents.OnApplyEdit;
@@ -118,6 +126,7 @@ type
     procedure Reopen(const ADocuments: TArray<TLspOpenDocument>);
     /// <summary>Version aus serverInfo der Antwort auf initialize; '' = unbekannt (#591).</summary>
     property ServerVersion: string read FServerVersion;
+    /// <summary>Ist initialize gelaufen?</summary>
     property Initialized: Boolean read FInitialized;
     /// <summary>Client der Sitzung; gehört dem Aufrufer.</summary>
     property Client: TLspClient read FClient;

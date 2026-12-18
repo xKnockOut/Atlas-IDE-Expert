@@ -1,16 +1,19 @@
-﻿unit Atlas.Plugin.Outline.DeclarationBlocks;
-
-// Deklarationsblöcke der Unit-Ebene (#1766), Kern ohne VCL und OTA:
-// - Ein Block beginnt mit type, const, var, resourcestring, threadvar, label
-//   oder exports außerhalb von Typen und Routinen und endet am nächsten
-//   Block, an uses, interface, implementation, initialization, finalization,
-//   begin oder end, an der nächsten Routine bzw. am Ende des Texts.
-// - Lokale Blöcke in Routinen und Unterblöcke in Typen zählen nicht
-//   (TAtlasTypeText.UnitTokens); Kommentare und Strings fallen weg.
-// - Jeder Block kennt den Teil der Unit (interface, implementation; leer in
-//   Programmen). At liefert alle Blöcke, die Schlüsselwörter der Teile und den
-//   Block am Caret: Die Zeile des Schlüsselworts gehört schon zum Block, die
-//   Zeile des beendenden Worts nicht mehr.
+﻿/// <summary>Deklarationsblöcke der Unit-Ebene (type, const, var …) für die Brotkrumenleiste, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Deklarationsblöcke der Unit-Ebene (#1766), Kern ohne VCL und OTA:
+/// - Ein Block beginnt mit type, const, var, resourcestring, threadvar, label
+///   oder exports außerhalb von Typen und Routinen und endet am nächsten
+///   Block, an uses, interface, implementation, initialization, finalization,
+///   begin oder end, an der nächsten Routine bzw. am Ende des Texts.
+/// - Lokale Blöcke in Routinen und Unterblöcke in Typen zählen nicht
+///   (TAtlasTypeText.UnitTokens); Kommentare und Strings fallen weg.
+/// - Jeder Block kennt den Teil der Unit (interface, implementation; leer in
+///   Programmen). At liefert alle Blöcke, die Schlüsselwörter der Teile und den
+///   Block am Caret: Die Zeile des Schlüsselworts gehört schon zum Block, die
+///   Zeile des beendenden Worts nicht mehr.
+/// </remarks>
+unit Atlas.Plugin.Outline.DeclarationBlocks;
 
 interface
 

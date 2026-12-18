@@ -1,14 +1,16 @@
-﻿unit Atlas.Plugin.Documentation.Typeset;
-
-// Satz der XMLDoc (#654, #770): baut aus der strukturierten Doku die Zeilen, Stücke und Links eines TAtlasDocLayout
-// (Atlas.Plugin.Documentation.Layout, dort Typen und Abfragen). TLayoutBuilder
-// (Atlas.Plugin.Documentation.Typeset.Layout) setzt Läufe mit Umbruch, Codeblöcken, Listen und Spalten; TDocSections
-// ordnet die Abschnitte in fester Reihenfolge (PARAMETER, TYPPARAMETER, RÜCKGABE, WERT, AUSNAHMEN, HINWEISE,
-// BEISPIEL, SIEHE AUCH, BEGRÜNDUNG) und setzt den Schalter „Mehr/Weniger anzeigen“. Der Inhalt einer Unit (#1921)
-// steht zuletzt und immer offen: je Überschrift des Servers die Gruppen als Zeilen mit Gruppenname und Namen.
-//
-// Mit offener Signatur (#1919, hover.signatureParams) stehen PARAMETER und RÜCKGABE aus der Deklaration auch
-// zugeklappt und ohne XMLDoc unter der Beschreibung, wie bei Help Insight; der Schalter verbirgt dann nur den Rest.
+﻿/// <summary>Satz der XMLDoc: ordnet die Abschnitte in fester Reihenfolge und baut daraus ein TAtlasDocLayout.</summary>
+/// <remarks>
+/// Satz der XMLDoc (#654, #770): baut aus der strukturierten Doku die Zeilen, Stücke und Links eines TAtlasDocLayout
+/// (Atlas.Plugin.Documentation.Layout, dort Typen und Abfragen). TLayoutBuilder
+/// (Atlas.Plugin.Documentation.Typeset.Layout) setzt Läufe mit Umbruch, Codeblöcken, Listen und Spalten; TDocSections
+/// ordnet die Abschnitte in fester Reihenfolge (PARAMETER, TYPPARAMETER, RÜCKGABE, WERT, AUSNAHMEN, HINWEISE,
+/// BEISPIEL, SIEHE AUCH, BEGRÜNDUNG) und setzt den Schalter „Mehr/Weniger anzeigen“. Der Inhalt einer Unit (#1921)
+/// steht zuletzt und immer offen: je Überschrift des Servers die Gruppen als Zeilen mit Gruppenname und Namen.
+///
+/// Mit offener Signatur (#1919, hover.signatureParams) stehen PARAMETER und RÜCKGABE aus der Deklaration auch
+/// zugeklappt und ohne XMLDoc unter der Beschreibung, wie bei Help Insight; der Schalter verbirgt dann nur den Rest.
+/// </remarks>
+unit Atlas.Plugin.Documentation.Typeset;
 
 interface
 
@@ -28,6 +30,7 @@ type
     Expanded: Boolean;
     /// <summary>Parameter und Rückgabe der Signatur immer offen, auch ohne XMLDoc (#1919).</summary>
     OpenSignature: Boolean;
+    /// <summary>Inhalt aus Doku ADoc, Signatur ASignature und aufgeklappt nach AExpanded.</summary>
     class function Create(const ADoc: TAtlasDoc; const ASignature: TAtlasDocSignature;
       AExpanded: Boolean): TAtlasDocContent; static;
     /// <summary>Offene Signatur mit Parametern oder Rückgabe: Diese Abschnitte stehen auch zugeklappt da.</summary>

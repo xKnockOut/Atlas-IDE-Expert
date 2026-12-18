@@ -1,15 +1,18 @@
-﻿unit Atlas.Plugin.Notifications.Contract;
-
-// Schnittstelle der Benachrichtigungszentrale (#601), ohne VCL und Open Tools
-// API: Jede Funktion, die einen kurzen Hinweis zeigt (Build fertig #535,
-// Dateien neu geladen #536, Server neu gestartet #393, Tastenkürzel-Tipps
-// #600, Hintergrundprüfung #548, später Build-Server #763 …), meldet ihn als
-// Eintrag bei IAtlasNotificationCenter. Die Zentrale sammelt die Einträge der
-// IDE-Sitzung, fasst gleichartige innerhalb von 10 s zusammen und sagt der
-// meldenden Funktion, ob sie ihre eigene Einblendung zeigen soll (Verhalten
-// je Quelle: einblenden und sammeln, nur sammeln, aus). Liste und Zähler im
-// Atlas-Statusfeld lesen nur die Zentrale; neue Quellen brauchen keine
-// Änderung an der Oberfläche.
+﻿/// <summary>Schnittstelle der Benachrichtigungszentrale ohne VCL und Open Tools API: Einträge, Schwere und Verhalten je
+/// Quelle.</summary>
+/// <remarks>
+/// Schnittstelle der Benachrichtigungszentrale (#601), ohne VCL und Open Tools
+/// API: Jede Funktion, die einen kurzen Hinweis zeigt (Build fertig #535,
+/// Dateien neu geladen #536, Server neu gestartet #393, Tastenkürzel-Tipps
+/// #600, Hintergrundprüfung #548, später Build-Server #763 …), meldet ihn als
+/// Eintrag bei IAtlasNotificationCenter. Die Zentrale sammelt die Einträge der
+/// IDE-Sitzung, fasst gleichartige innerhalb von 10 s zusammen und sagt der
+/// meldenden Funktion, ob sie ihre eigene Einblendung zeigen soll (Verhalten
+/// je Quelle: einblenden und sammeln, nur sammeln, aus). Liste und Zähler im
+/// Atlas-Statusfeld lesen nur die Zentrale; neue Quellen brauchen keine
+/// Änderung an der Oberfläche.
+/// </remarks>
+unit Atlas.Plugin.Notifications.Contract;
 
 interface
 
@@ -38,15 +41,19 @@ type
     function Id: Integer;
     /// <summary>Quelle, z. B. "build" (TAtlasNotificationSources).</summary>
     function Source: string;
+    /// <summary>Schwere des Hinweises.</summary>
     function Severity: TAtlasNotificationSeverity;
     /// <summary>Titel ohne Zähler, z. B. "Server neu gestartet".</summary>
     function Title: string;
+    /// <summary>Text des Hinweises unter dem Titel.</summary>
     function Text: string;
     /// <summary>Zeitpunkt der letzten Meldung (Ortszeit).</summary>
     function Time: TDateTime;
     /// <summary>Wie oft der Hinweis innerhalb der Zusammenfassung kam; mindestens 1.</summary>
     function Count: Integer;
+    /// <summary>Gelesen?</summary>
     function Read: Boolean;
+    /// <summary>Aktionen des Eintrags, als Knöpfe in der Liste.</summary>
     function Actions: TArray<TAtlasNotificationAction>;
     /// <summary>Titel mit Zähler: "3 × Server neu gestartet"; bei Count = 1 der Titel.</summary>
     function Caption: string;
@@ -59,10 +66,13 @@ type
     /// (Enabled = False), gilt immer Show und es entsteht kein Eintrag (Verhalten wie vor #601).</summary>
     function Notify(const ASource: string; ASeverity: TAtlasNotificationSeverity;
       const ATitle, AText: string): TAtlasNotificationMode; overload;
+    /// <summary>Wie oben, mit den Aktionen AActions am Eintrag.</summary>
     function Notify(const ASource: string; ASeverity: TAtlasNotificationSeverity; const ATitle, AText: string;
       const AActions: TArray<TAtlasNotificationAction>): TAtlasNotificationMode; overload;
     /// <summary>Verhalten der Quelle (ohne Eintrag Show); mit ausgeschalteter Zentrale immer Show.</summary>
     function ModeOf(const ASource: string): TAtlasNotificationMode;
+    /// <summary>Verhalten AMode für die Quelle ASource; Show entfernt den Eintrag, leere Quellen bleiben
+    /// unbeachtet.</summary>
     procedure SetMode(const ASource: string; AMode: TAtlasNotificationMode);
     /// <summary>Alle Einträge, neueste zuerst.</summary>
     function Items: TArray<IAtlasNotification>; overload;
@@ -72,23 +82,29 @@ type
     function Find(AId: Integer): IAtlasNotification;
     /// <summary>Quellen der vorhandenen Einträge in der Reihenfolge ihres ersten Auftretens in Items.</summary>
     function Sources: TArray<string>;
+    /// <summary>Markiert den Eintrag AId als gelesen.</summary>
     procedure MarkRead(AId: Integer);
+    /// <summary>Markiert alle Einträge als gelesen.</summary>
     procedure MarkAllRead;
     /// <summary>Liste leeren.</summary>
     procedure Clear;
     /// <summary>Markiert den Eintrag als gelesen und führt Aktion AIndex aus (im Thread des Aufrufers, also aus
     /// der Liste im Hauptthread). False, wenn es Eintrag oder Aktion nicht gibt.</summary>
     function RunAction(AId, AIndex: Integer): Boolean;
+    /// <summary>Zahl der ungelesenen Einträge.</summary>
     function UnreadCount: Integer;
     /// <summary>Schwerster ungelesener Eintrag; False ohne ungelesene.</summary>
     function WorstUnread(out ASeverity: TAtlasNotificationSeverity): Boolean;
     /// <summary>Höchstens so viele Einträge; ältere fallen weg.</summary>
     function MaxEntries: Integer;
+    /// <summary>Setzt die Höchstzahl der Einträge (begrenzt auf cMinEntries..cMaxMaxEntries); ältere fallen
+    /// weg.</summary>
     procedure SetMaxEntries(AValue: Integer);
     /// <summary>Zählt jede Änderung.</summary>
     function Version: Integer;
     /// <summary>Beobachter für Änderungen; läuft im Thread des Aufrufers, der die Änderung auslöst.</summary>
     function AddListener(const AListener: TProc): Integer;
+    /// <summary>Meldet den Beobachter mit dem Griff AHandle aus AddListener ab.</summary>
     procedure RemoveListener(AHandle: Integer);
   end;
 

@@ -1,15 +1,17 @@
-﻿unit Atlas.Plugin.Localization.Language;
-
-// Sprache der Plugin-Texte (#446, #1458) für alle Schichten. Die IDE-Schicht
-// setzt sie beim Laden nach der Sprache der IDE (TAtlasStrings.Language ist
-// nur ein anderer Zugang dazu). Core darf Atlas.Plugin.Localization.Strings nicht verwenden
-// (Architektur, #406); seine Units halten ihre Benutzertexte deshalb neben dem
-// Code in eigenen Tabellen
-//   cTexts: array[TAtlasLanguage, TXyzText] of string = ((…deutsch…), (…englisch…));
-// und lesen sie mit cTexts[TAtlasTextLanguage.Current, Id]. Jede Tabelle meldet
-// sich im initialization-Teil an (TAtlasTextLanguage.AddTable); der Test prüft
-// alle: kein leerer Text, gleiche Platzhalter in beiden Sprachen.
-// Bezeichner, Signaturen, XMLDoc-Inhalte und Protokollzeilen werden nie übersetzt.
+﻿/// <summary>Sprache der Plugin-Texte für alle Schichten und Verzeichnis der Texttabellen.</summary>
+/// <remarks>
+/// Sprache der Plugin-Texte (#446, #1458) für alle Schichten. Die IDE-Schicht
+/// setzt sie beim Laden nach der Sprache der IDE (TAtlasStrings.Language ist
+/// nur ein anderer Zugang dazu). Core darf Atlas.Plugin.Localization.Strings nicht verwenden
+/// (Architektur, #406); seine Units halten ihre Benutzertexte deshalb neben dem
+/// Code in eigenen Tabellen
+///   cTexts: array[TAtlasLanguage, TXyzText] of string = ((…deutsch…), (…englisch…));
+/// und lesen sie mit cTexts[TAtlasTextLanguage.Current, Id]. Jede Tabelle meldet
+/// sich im initialization-Teil an (TAtlasTextLanguage.AddTable); der Test prüft
+/// alle: kein leerer Text, gleiche Platzhalter in beiden Sprachen.
+/// Bezeichner, Signaturen, XMLDoc-Inhalte und Protokollzeilen werden nie übersetzt.
+/// </remarks>
+unit Atlas.Plugin.Localization.Language;
 
 interface
 
@@ -33,11 +35,13 @@ type
     FCurrent: TAtlasLanguage;
     FTables: TArray<TAtlasTextTableEntry>;
   public
+    /// <summary>Aktuelle Sprache der Plugin-Texte.</summary>
     class property Current: TAtlasLanguage read FCurrent write FCurrent;
     /// <summary>True bei englischer Oberfläche.</summary>
     class function IsEnglish: Boolean; static;
     /// <summary>Meldet eine Tabelle an (nur im initialization-Teil).</summary>
     class procedure AddTable(const AName: string; const AGerman, AEnglish: array of string); static;
+    /// <summary>Angemeldete Texttabellen (für Übersetzungsprüfung und RestoreTables).</summary>
     class function Tables: TArray<TAtlasTextTableEntry>; static;
     /// <summary>Setzt das Verzeichnis auf einen vorher mit Tables gemerkten Stand zurück. Nur für Tests: Eine
     /// probeweise angemeldete Tabelle bliebe sonst bis Programmende stehen (Leckmonitor, Übersetzungsprüfung).

@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Lsp.Crashes;
-
-// Ende des Serverprozesses, ohne Windows und Open Tools API:
-// - TAtlasServerExits.Describe macht aus dem Exit-Code einen Text wie
-//   „Stapelüberlauf (0xC00000FD)“. Bisher ging verloren, ob der Server sauber
-//   endete oder an einem Stapelüberlauf oder einer Zugriffsverletzung starb;
-//   genau das hielt die Suche nach #1094 lange auf.
-// - TAtlasServerExits.Line ist die Zeile für atlas.log: Ursache, Laufzeit,
-//   letzte Anfrage, beim Ende noch offene Anfragen und Zeilen auf stderr.
-// - stderr des Servers geht nach server-stderr.log im Protokollordner statt
-//   nach NUL (StderrFileName); ab StderrMaxBytes beim Start nach
-//   server-stderr.1.log verschoben.
-// - TAtlasServerCrashes: Endet der Server zweimal mit demselben Code innerhalb
-//   von WindowMinutes, startet Atlas ihn nicht mehr still neu, sondern hält an
-//   und bietet Neustart und Fehlerbericht an. Ein Neustart von Hand (Reset)
-//   hebt das auf. Threadsicher: Crashed läuft im Lese-Thread der Sitzung.
+﻿/// <summary>Ende des Serverprozesses ohne Windows und Open Tools API: Ursache als Text, Protokollzeile und Anhalten
+/// nach Abstürzen.</summary>
+/// <remarks>
+/// Ende des Serverprozesses, ohne Windows und Open Tools API:
+/// - TAtlasServerExits.Describe macht aus dem Exit-Code einen Text wie
+///   „Stapelüberlauf (0xC00000FD)“. Bisher ging verloren, ob der Server sauber
+///   endete oder an einem Stapelüberlauf oder einer Zugriffsverletzung starb;
+///   genau das hielt die Suche nach #1094 lange auf.
+/// - TAtlasServerExits.Line ist die Zeile für atlas.log: Ursache, Laufzeit,
+///   letzte Anfrage, beim Ende noch offene Anfragen und Zeilen auf stderr.
+/// - stderr des Servers geht nach server-stderr.log im Protokollordner statt
+///   nach NUL (StderrFileName); ab StderrMaxBytes beim Start nach
+///   server-stderr.1.log verschoben.
+/// - TAtlasServerCrashes: Endet der Server zweimal mit demselben Code innerhalb
+///   von WindowMinutes, startet Atlas ihn nicht mehr still neu, sondern hält an
+///   und bietet Neustart und Fehlerbericht an. Ein Neustart von Hand (Reset)
+///   hebt das auf. Threadsicher: Crashed läuft im Lese-Thread der Sitzung.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Crashes;
 
 interface
 
@@ -38,7 +41,9 @@ type
     /// <summary>Protokollzeile zum Ende des Servers; ohne Pfade und ohne Quelltext.</summary>
     class function Line(ACode: Cardinal; ARuntimeMs: Int64; const ALastMethod: string;
       const AOpenMethods: TArray<string>; AErrorLines: Integer): string; static;
+    /// <summary>Pfad von server-stderr.log im Ordner AFolder.</summary>
     class function StderrFileName(const AFolder: string): string; static;
+    /// <summary>Pfad der vorigen stderr-Datei server-stderr.1.log im Ordner AFolder.</summary>
     class function StderrOldFileName(const AFolder: string): string; static;
   end;
 
@@ -61,6 +66,7 @@ type
     function Crashed(ACode: Cardinal): Boolean;
     /// <summary>Neustart von Hand: wieder automatisch starten, Zählung von vorn.</summary>
     procedure Reset;
+    /// <summary>Hält Atlas an, weil der Server zweimal mit demselben Code abstürzte?</summary>
     function Held: Boolean;
     /// <summary>Code des letzten Absturzes; False ohne.</summary>
     function LastCode(out ACode: Cardinal): Boolean;

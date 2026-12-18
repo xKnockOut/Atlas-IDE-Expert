@@ -1,7 +1,10 @@
-﻿unit Atlas.Plugin.Notifications.Texts;
-
-// Texte und Farben der Einträge der Benachrichtigungszentrale (#601): Name einer Quelle, Signalfarbe nach Schwere,
-// Uhrzeit. Liest die Liste der Zentrale ebenso wie die Einstellungsseite (Verhalten je Quelle).
+﻿/// <summary>Texte und Farben der Einträge der Benachrichtigungszentrale: Name einer Quelle, Signalfarbe,
+/// Uhrzeit.</summary>
+/// <remarks>
+/// Texte und Farben der Einträge der Benachrichtigungszentrale (#601): Name einer Quelle, Signalfarbe nach Schwere,
+/// Uhrzeit. Liest die Liste der Zentrale ebenso wie die Einstellungsseite (Verhalten je Quelle).
+/// </remarks>
+unit Atlas.Plugin.Notifications.Texts;
 
 interface
 

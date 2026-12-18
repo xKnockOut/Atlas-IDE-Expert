@@ -1,38 +1,41 @@
-﻿unit Atlas.Plugin.Documentation.Layout;
-
-// Satz der XMLDoc (#654, #770) für Hover-Tooltip und Detailpanel, ohne VCL: Aus
-// der strukturierten Doku werden Zeilen mit Stücken (Text, Schrift, Farbe,
-// Position), Klickflächen für Verweise, Links und „Mehr/Weniger anzeigen“ und
-// der Klartext zum Kopieren. Gemessen wird über einen Rückruf; so lässt sich der
-// Satz ohne Fenster testen.
-//
-//   - Zugeklappt: Beschreibung, dazu „Mehr anzeigen ▾“ und gedämpft, was
-//     verborgen ist („3 Parameter · Rückgabe · 1 Ausnahme · Hinweis“, Ausnahmen
-//     in Fehlerfarbe). Ohne weitere Abschnitte kein Schalter.
-//   - Aufgeklappt: Abschnitte unter Überschriften in Kapitälchen (gedämpft, mit
-//     Linie bis zum rechten Rand) in fester Reihenfolge PARAMETER, TYPPARAMETER,
-//     RÜCKGABE, WERT, AUSNAHMEN, HINWEISE, BEISPIEL; SIEHE AUCH in einer Zeile
-//     mit den Verweisen; am Ende „Weniger anzeigen ▴“.
-//   - Parameter dreispaltig in der Reihenfolge der Signatur: Name (Editorschrift,
-//     halbfett, Akzent), Art und Typ (gedämpft), Beschreibung; ohne <param>
-//     „nicht dokumentiert“ (kursiv, gedämpft); ein <param>, den die Signatur
-//     nicht kennt, am Ende in Warnfarbe.
-//   - Rückgabe: Ergebnistyp (Schlüsselwortfarbe) und Text; ohne <returns> nur der
-//     Typ. Ausnahmen: Klasse in Fehlerfarbe, anklickbar mit Fundort.
-//   - Läufe: Code in der Editorschrift, paramref als Pille (Akzent auf
-//     AccentSoft), Verweise in Akzentfarbe, unterstrichen und anklickbar, wenn der
-//     Server den Fundort kennt; Links öffnen den Browser; Codeblöcke eingefärbt
-//     auf schattierter, gerahmter Fläche; Listen mit hängendem Einzug je Ebene;
-//     Tabellen zweispaltig. Eine Listenmarke mit Ziel (Kästchen einer
-//     Checkliste in der Issue-Vorschau, #1273) ist ein Link in Akzentfarbe.
-//   - Begründungen (#1123) unter BEGRÜNDUNG nach allen XMLDoc-Abschnitten: je
-//     Eintrag Marke (Editorschrift, halbfett, Akzent) und Text. Zugeklappt die
-//     ersten MaxRationale, der Rest hinter „Mehr anzeigen“ („2 weitere
-//     Begründungen“). ADR-Verweise mit Fundort öffnen die Datei, Issue-Links
-//     "issue:312" die Adresse aus TAtlasDocIssueLinks; ohne Tracker bleiben sie
-//     Text.
-//   - TAtlasDocExpandState hält „wie zuletzt“ (hints.xmlDocExpand = last) je
-//     Fläche (Tooltip, Detailpanel) für die Sitzung.
+﻿/// <summary>Satz der XMLDoc für Hover-Tooltip und Detailpanel ohne VCL: Zeilen, Stücke, Klickflächen und
+/// Klartext.</summary>
+/// <remarks>
+/// Satz der XMLDoc (#654, #770) für Hover-Tooltip und Detailpanel, ohne VCL: Aus
+/// der strukturierten Doku werden Zeilen mit Stücken (Text, Schrift, Farbe,
+/// Position), Klickflächen für Verweise, Links und „Mehr/Weniger anzeigen“ und
+/// der Klartext zum Kopieren. Gemessen wird über einen Rückruf; so lässt sich der
+/// Satz ohne Fenster testen.
+///
+///   - Zugeklappt: Beschreibung, dazu „Mehr anzeigen ▾“ und gedämpft, was
+///     verborgen ist („3 Parameter · Rückgabe · 1 Ausnahme · Hinweis“, Ausnahmen
+///     in Fehlerfarbe). Ohne weitere Abschnitte kein Schalter.
+///   - Aufgeklappt: Abschnitte unter Überschriften in Kapitälchen (gedämpft, mit
+///     Linie bis zum rechten Rand) in fester Reihenfolge PARAMETER, TYPPARAMETER,
+///     RÜCKGABE, WERT, AUSNAHMEN, HINWEISE, BEISPIEL; SIEHE AUCH in einer Zeile
+///     mit den Verweisen; am Ende „Weniger anzeigen ▴“.
+///   - Parameter dreispaltig in der Reihenfolge der Signatur: Name (Editorschrift,
+///     halbfett, Akzent), Art und Typ (gedämpft), Beschreibung; ohne &lt;param&gt;
+///     „nicht dokumentiert“ (kursiv, gedämpft); ein &lt;param&gt;, den die Signatur
+///     nicht kennt, am Ende in Warnfarbe.
+///   - Rückgabe: Ergebnistyp (Schlüsselwortfarbe) und Text; ohne &lt;returns&gt; nur der
+///     Typ. Ausnahmen: Klasse in Fehlerfarbe, anklickbar mit Fundort.
+///   - Läufe: Code in der Editorschrift, paramref als Pille (Akzent auf
+///     AccentSoft), Verweise in Akzentfarbe, unterstrichen und anklickbar, wenn der
+///     Server den Fundort kennt; Links öffnen den Browser; Codeblöcke eingefärbt
+///     auf schattierter, gerahmter Fläche; Listen mit hängendem Einzug je Ebene;
+///     Tabellen zweispaltig. Eine Listenmarke mit Ziel (Kästchen einer
+///     Checkliste in der Issue-Vorschau, #1273) ist ein Link in Akzentfarbe.
+///   - Begründungen (#1123) unter BEGRÜNDUNG nach allen XMLDoc-Abschnitten: je
+///     Eintrag Marke (Editorschrift, halbfett, Akzent) und Text. Zugeklappt die
+///     ersten MaxRationale, der Rest hinter „Mehr anzeigen“ („2 weitere
+///     Begründungen“). ADR-Verweise mit Fundort öffnen die Datei, Issue-Links
+///     "issue:312" die Adresse aus TAtlasDocIssueLinks; ohne Tracker bleiben sie
+///     Text.
+///   - TAtlasDocExpandState hält „wie zuletzt“ (hints.xmlDocExpand = last) je
+///     Fläche (Tooltip, Detailpanel) für die Sitzung.
+/// </remarks>
+unit Atlas.Plugin.Documentation.Layout;
 
 interface
 
@@ -54,11 +57,15 @@ type
     Italic: Boolean;
     /// <summary>Kleinere Schrift der Überschriften.</summary>
     Small: Boolean;
+    /// <summary>Schrift AFont, normal.</summary>
     class function Create(AFont: TAtlasDocFont): TAtlasDocFace; overload; static;
+    /// <summary>Schrift AFont, halbfett nach ABold.</summary>
     class function Create(AFont: TAtlasDocFont; ABold: Boolean): TAtlasDocFace; overload; static;
+    /// <summary>Schrift AFont, halbfett nach ABold und kursiv nach AItalic.</summary>
     class function Create(AFont: TAtlasDocFont; ABold, AItalic: Boolean): TAtlasDocFace; overload; static;
     /// <summary>Überschrift: UI, halbfett, klein.</summary>
     class function Heading: TAtlasDocFace; static;
+    /// <summary>Gleiche Schrift, Fett, Kursiv und Größe wie AOther?</summary>
     function SameAs(const AOther: TAtlasDocFace): Boolean;
   end;
 
@@ -125,7 +132,9 @@ type
     ItemExample: string;
     ItemSeeAlso: string;
     ItemImplementationNote: string;
+    /// <summary>Beschriftungen der Abschnitte in der Sprache ALanguage.</summary>
     class function ForLanguage(ALanguage: TAtlasLanguage): TAtlasDocLabels; static;
+    /// <summary>Beschriftungen auf Deutsch.</summary>
     class function German: TAtlasDocLabels; static;
     /// <summary>Beschriftungen in der Sprache der Oberfläche (TAtlasTextLanguage).</summary>
     class function Current: TAtlasDocLabels; static;
@@ -146,6 +155,7 @@ type
     Link: Integer;
     /// <summary>Anfang im Klartext (0-basiert).</summary>
     TextStart: Integer;
+    /// <summary>Rechter Rand (Left + Width).</summary>
     function Right: Integer;
   end;
 
@@ -161,6 +171,7 @@ type
     /// <summary>Codezeile: schattierte, gerahmte Fläche ab ShadeLeft.</summary>
     Shaded: Boolean;
     ShadeLeft: Integer;
+    /// <summary>Unterer Rand (Top + Height).</summary>
     function Bottom: Integer;
   end;
 
@@ -195,7 +206,9 @@ type
   private class var
     FResolver: TAtlasDocIssueUrl;
   public
+    /// <summary>Meldet den Tracker an, der Issue-Nummern in Adressen umsetzt.</summary>
     class procedure SetResolver(const AResolver: TAtlasDocIssueUrl); static;
+    /// <summary>Meldet den Tracker ab; danach ergibt Url ''.</summary>
     class procedure Clear; static;
     /// <summary>Adresse zu ATarget ("issue:312"); '' ohne Tracker oder bei anderen Zielen.</summary>
     class function Url(const ATarget: string): string; static;
@@ -224,6 +237,7 @@ type
     /// <summary>Mehr als die Beschreibung: Es gibt „Mehr/Weniger anzeigen“.</summary>
     Collapsible: Boolean;
     Expanded: Boolean;
+    /// <summary>Hat der Satz keine Zeilen?</summary>
     function IsEmpty: Boolean;
     /// <summary>Zeile an AY; -1 außerhalb.</summary>
     function LineAt(AY: Integer): Integer;

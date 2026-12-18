@@ -1,35 +1,38 @@
-﻿unit Atlas.Plugin.Editor.LineTracking;
-
-// Marken folgen ihrer Zeile sofort (#1818, editor.trackLines), ohne VCL und
-// Open Tools API. Die IDE verfolgt Zeilen eines Puffers (IOTAEditLineTracker)
-// und meldet jede Verschiebung mit dem Wert, den Atlas beim Anmelden der Zeile
-// mitgab. Dieser Wert ist die Kennung der Marke: Kanal (wer die Marke setzt,
-// etwa die Befunde) und Quellzeile (Zeile im Stand, auf den sich die Daten des
-// Kanals beziehen, z. B. der Text der letzten Serverantwort).
-// - TAtlasTrackedLines hält je Datei und Kanal die Zuordnung Quellzeile →
-//   aktuelle Zeile. Reset setzt sie mit einem neuen Stand (Stamp) zurück, Moved
-//   führt eine Meldung der IDE nach, ein negatives Ziel heißt „Zeile gelöscht“.
-//   SourceAt beantwortet die Frage des Zeichners „welche Quellzeile steht jetzt
-//   in Zeile X?“. Ohne Verschiebung seit Reset gilt die Zeile selbst.
-// - Die Umkehrung baut SourceAt erst bei Bedarf neu auf: Zeilen einfügen meldet
-//   jede verfolgte Zeile darunter einzeln, das Zeichnen fragt danach.
-// - TAtlasLineTracking verwaltet die Zuordnungen aller Dateien und Kanäle.
-//   Trackable wählt aus den Zeilen eines Kanals die aus, die der IDE übergeben
-//   werden dürfen: nur Zeilen, die der Puffer hat, jede einmal (ein Befund bis
-//   zum Dateiende endet eine Zeile hinter der letzten). Das ist eine von drei
-//   Vorkehrungen gegen eine Zugriffsverletzung beim Vergrößern der Zeilentabelle
-//   des Editors (die anderen: nicht beim Zeichnen anmelden, veraltete Tracker
-//   nicht anfassen, siehe Atlas.ToolsApi.EditorLines.Tracker). Welche davon die
-//   Ursache trifft, ist nicht eingegrenzt; jede gilt vorsorglich.
-//   Untracked setzt einen Stand ohne Verfolgung: jede Zeile ist sie selbst, und
-//   bis zum nächsten Stand meldet niemand neu an.
-// - TAtlasLineBuffers führt Buch über die Anmeldungen je Puffer: Tracker der IDE,
-//   Nummer des Beobachters und eine fortlaufende Seriennummer je Anmeldung. Ein
-//   Beobachter, der sein Ende meldet, löscht damit nur die eigene Anmeldung,
-//   nicht die eines späteren Puffers gleichen Namens.
-// Der Server bleibt die Quelle: Die Zuordnung überbrückt nur die Zeit, bis der
-// Kanal einen neuen Stand hat.
-// Alle Zeilen 0-basiert. Nur im Hauptthread verwenden.
+﻿/// <summary>Marken folgen ihrer Zeile sofort: Zuordnung von Quellzeilen zu aktuellen Zeilen über die Zeilenverfolgung
+/// der IDE.</summary>
+/// <remarks>
+/// Marken folgen ihrer Zeile sofort (#1818, editor.trackLines), ohne VCL und
+/// Open Tools API. Die IDE verfolgt Zeilen eines Puffers (IOTAEditLineTracker)
+/// und meldet jede Verschiebung mit dem Wert, den Atlas beim Anmelden der Zeile
+/// mitgab. Dieser Wert ist die Kennung der Marke: Kanal (wer die Marke setzt,
+/// etwa die Befunde) und Quellzeile (Zeile im Stand, auf den sich die Daten des
+/// Kanals beziehen, z. B. der Text der letzten Serverantwort).
+/// - TAtlasTrackedLines hält je Datei und Kanal die Zuordnung Quellzeile →
+///   aktuelle Zeile. Reset setzt sie mit einem neuen Stand (Stamp) zurück, Moved
+///   führt eine Meldung der IDE nach, ein negatives Ziel heißt „Zeile gelöscht“.
+///   SourceAt beantwortet die Frage des Zeichners „welche Quellzeile steht jetzt
+///   in Zeile X?“. Ohne Verschiebung seit Reset gilt die Zeile selbst.
+/// - Die Umkehrung baut SourceAt erst bei Bedarf neu auf: Zeilen einfügen meldet
+///   jede verfolgte Zeile darunter einzeln, das Zeichnen fragt danach.
+/// - TAtlasLineTracking verwaltet die Zuordnungen aller Dateien und Kanäle.
+///   Trackable wählt aus den Zeilen eines Kanals die aus, die der IDE übergeben
+///   werden dürfen: nur Zeilen, die der Puffer hat, jede einmal (ein Befund bis
+///   zum Dateiende endet eine Zeile hinter der letzten). Das ist eine von drei
+///   Vorkehrungen gegen eine Zugriffsverletzung beim Vergrößern der Zeilentabelle
+///   des Editors (die anderen: nicht beim Zeichnen anmelden, veraltete Tracker
+///   nicht anfassen, siehe Atlas.ToolsApi.EditorLines.Tracker). Welche davon die
+///   Ursache trifft, ist nicht eingegrenzt; jede gilt vorsorglich.
+///   Untracked setzt einen Stand ohne Verfolgung: jede Zeile ist sie selbst, und
+///   bis zum nächsten Stand meldet niemand neu an.
+/// - TAtlasLineBuffers führt Buch über die Anmeldungen je Puffer: Tracker der IDE,
+///   Nummer des Beobachters und eine fortlaufende Seriennummer je Anmeldung. Ein
+///   Beobachter, der sein Ende meldet, löscht damit nur die eigene Anmeldung,
+///   nicht die eines späteren Puffers gleichen Namens.
+/// Der Server bleibt die Quelle: Die Zuordnung überbrückt nur die Zeit, bis der
+/// Kanal einen neuen Stand hat.
+/// Alle Zeilen 0-basiert. Nur im Hauptthread verwenden.
+/// </remarks>
+unit Atlas.Plugin.Editor.LineTracking;
 
 interface
 
@@ -46,8 +49,11 @@ type
     FCurrent: TDictionary<Integer, Integer>;
     FSourceAt: TDictionary<Integer, Integer>;
     FSourceAtValid: Boolean;
+    /// <summary>Baut die Umkehrung aktuelle Zeile → Quellzeile neu auf; bei zwei Quellzeilen in einer Zeile gilt die
+    /// kleinere.</summary>
     procedure BuildSourceAt;
   public
+    /// <summary>Leere Zuordnung mit Stand 0.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Neuer Stand AStamp mit den verfolgten Quellzeilen ALines (jede steht an ihrer Zeile).</summary>
@@ -91,8 +97,10 @@ type
     cChannelShift = 22;
   private
     FLines: TObjectDictionary<string, TAtlasTrackedLines>;
+    /// <summary>Schlüssel aus Dateiname (ohne Groß-/Kleinschreibung) und Kanal.</summary>
     class function Key(const AFileName: string; AChannel: Integer): string; static;
   public
+    /// <summary>Ohne Zuordnungen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Kennung der Quellzeile ALine im Kanal AChannel für die IDE; 0, wenn außerhalb der Grenzen.</summary>
@@ -118,6 +126,7 @@ type
     procedure Changed(const AFileName: string; AData: NativeInt; ANewLine: Integer);
     /// <summary>Alle Kanäle der Datei vergessen (Puffer geschlossen).</summary>
     procedure Remove(const AFileName: string);
+    /// <summary>Vergisst alle Zuordnungen.</summary>
     procedure Clear;
   end;
 
@@ -137,6 +146,7 @@ type
     FEntries: TDictionary<string, TAtlasLineBuffer<T>>;
     FSerial: Integer;
   public
+    /// <summary>Ohne Anmeldungen.</summary>
     constructor Create;
     destructor Destroy; override;
     /// <summary>Seriennummer für die nächste Anmeldung (fortlaufend ab 1).</summary>

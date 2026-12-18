@@ -1,18 +1,20 @@
-﻿unit Atlas.Plugin.Editor.Guides;
-
-// Blocklinien in den Paarfarben (#514): Für jeden gepaarten Block über mehrere
-// Zeilen eine senkrechte Linie vom Öffner bis zum Schließer, in der Farbe
-// seiner Tiefe. Die Linie steht links vor dem Einzug der Öffnerzeile bzw. vor
-// dem Schließer, wenn der weiter links steht (TFoo = class … end).
-// Weil die Strukturhervorhebung der IDE dieselben Linien in eigenen Farben
-// zeichnet, schaltet Atlas sie ab, solange die eigenen Linien an sind, und
-// stellt sie wieder her, wenn sie aus sind. Die IDE liest den Schalter nur
-// beim Start.
-// Mit Besitzern (#653): Steht der Öffner unter seiner Anweisung, beginnt die
-// Linie samt Haken an der Zeile der Anweisung und steht vor deren Einzug. Das
-// gilt für begin allein auf der Zeile wie für umbrochene Köpfe, deren Zeile mit
-// "then begin" oder "do begin" anfängt oder endet (if/while/for/with über
-// mehrere Zeilen).
+﻿/// <summary>Blocklinien in den Paarfarben: je gepaartem Block über mehrere Zeilen eine senkrechte Linie.</summary>
+/// <remarks>
+/// Blocklinien in den Paarfarben (#514): Für jeden gepaarten Block über mehrere
+/// Zeilen eine senkrechte Linie vom Öffner bis zum Schließer, in der Farbe
+/// seiner Tiefe. Die Linie steht links vor dem Einzug der Öffnerzeile bzw. vor
+/// dem Schließer, wenn der weiter links steht (TFoo = class … end).
+/// Weil die Strukturhervorhebung der IDE dieselben Linien in eigenen Farben
+/// zeichnet, schaltet Atlas sie ab, solange die eigenen Linien an sind, und
+/// stellt sie wieder her, wenn sie aus sind. Die IDE liest den Schalter nur
+/// beim Start.
+/// Mit Besitzern (#653): Steht der Öffner unter seiner Anweisung, beginnt die
+/// Linie samt Haken an der Zeile der Anweisung und steht vor deren Einzug. Das
+/// gilt für begin allein auf der Zeile wie für umbrochene Köpfe, deren Zeile mit
+/// "then begin" oder "do begin" anfängt oder endet (if/while/for/with über
+/// mehrere Zeilen).
+/// </remarks>
+unit Atlas.Plugin.Editor.Guides;
 
 interface
 

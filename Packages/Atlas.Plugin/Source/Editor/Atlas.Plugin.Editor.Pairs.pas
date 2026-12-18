@@ -1,31 +1,33 @@
-﻿unit Atlas.Plugin.Editor.Pairs;
-
-// Klammer- und Blockpaare (#514), ohne Open Tools API: Ein kleiner Lexer
-// überspringt Strings, Kommentare und Direktiven und liefert für jede Klammer
-// und jedes Blockwort die Verschachtelungstiefe; unpaarige sind markiert.
-// - Klammern ( ) [ ] und Blockwörter haben je eine eigene Tiefe.
-// - Öffnen: begin, try, case, repeat, asm; class, record, object, interface
-//   nur als Typdeklaration (nach "=", record auch nach ":", "of", "packed").
-//   class/interface ohne Rumpf (TFoo = class; TFoo = class(TBase);) öffnen nicht,
-//   "class function", "procedure of object" ebenso nicht; case im record
-//   (variante Teile) teilt sich das end des records.
-// - Schließen: end (nicht repeat), until (nur repeat); finally/except
-//   bekommen die Tiefe ihres try. "end." ohne Öffner ist das Ende der Unit.
-// - Escapte Bezeichner (&begin), Sprungmarken (@@End, #861) und Mitglieder hinter "."
-//   sind keine Schlüsselwörter; Steuerzeichen wie ^[ sind keine Klammern (#862).
-// Besitzer (#653): Schlüsselwörter der Anweisung, zu der ein Block gehört,
-// bekommen Tiefe und Paarstatus ihres Blocks (Owner = True):
-//   if … then begin          → if, then (davor ein else: auch else)
-//   else begin               → else
-//   for/while/with/on … do begin → for/while/with/on, do
-//   case … of                → of
-//   Rumpf einer Routine      → procedure/function/constructor/destructor/operator, davor class
-// Ohne begin (if X then Foo;) gibt es keinen Block und keine Besitzer. Routinenköpfe
-// zählen nur außerhalb von Blöcken (nicht in Klassen, nicht als Prozedurtyp nach
-// "=", ":", "to", "of"); forward/external und implementation verwerfen offene Köpfe.
-// Lokale Routinen (#1788): Jedes Token und jeder Block trägt die Verschachtelung seiner Routine
-// (Routine, 0 = Routine auf oberster Ebene). Zwischen Kopf und Rumpf einer Routine stehende Köpfe sind
-// lokale Routinen; Köpfe im interface-Teil haben keinen Rumpf und zählen nicht. Depth bleibt davon unberührt.
+﻿/// <summary>Klammer- und Blockpaare mit Verschachtelungstiefe, ohne Open Tools API.</summary>
+/// <remarks>
+/// Klammer- und Blockpaare (#514), ohne Open Tools API: Ein kleiner Lexer
+/// überspringt Strings, Kommentare und Direktiven und liefert für jede Klammer
+/// und jedes Blockwort die Verschachtelungstiefe; unpaarige sind markiert.
+/// - Klammern ( ) [ ] und Blockwörter haben je eine eigene Tiefe.
+/// - Öffnen: begin, try, case, repeat, asm; class, record, object, interface
+///   nur als Typdeklaration (nach "=", record auch nach ":", "of", "packed").
+///   class/interface ohne Rumpf (TFoo = class; TFoo = class(TBase);) öffnen nicht,
+///   "class function", "procedure of object" ebenso nicht; case im record
+///   (variante Teile) teilt sich das end des records.
+/// - Schließen: end (nicht repeat), until (nur repeat); finally/except
+///   bekommen die Tiefe ihres try. "end." ohne Öffner ist das Ende der Unit.
+/// - Escapte Bezeichner (&amp;begin), Sprungmarken (@@End, #861) und Mitglieder hinter "."
+///   sind keine Schlüsselwörter; Steuerzeichen wie ^[ sind keine Klammern (#862).
+/// Besitzer (#653): Schlüsselwörter der Anweisung, zu der ein Block gehört,
+/// bekommen Tiefe und Paarstatus ihres Blocks (Owner = True):
+///   if … then begin          → if, then (davor ein else: auch else)
+///   else begin               → else
+///   for/while/with/on … do begin → for/while/with/on, do
+///   case … of                → of
+///   Rumpf einer Routine      → procedure/function/constructor/destructor/operator, davor class
+/// Ohne begin (if X then Foo;) gibt es keinen Block und keine Besitzer. Routinenköpfe
+/// zählen nur außerhalb von Blöcken (nicht in Klassen, nicht als Prozedurtyp nach
+/// "=", ":", "to", "of"); forward/external und implementation verwerfen offene Köpfe.
+/// Lokale Routinen (#1788): Jedes Token und jeder Block trägt die Verschachtelung seiner Routine
+/// (Routine, 0 = Routine auf oberster Ebene). Zwischen Kopf und Rumpf einer Routine stehende Köpfe sind
+/// lokale Routinen; Köpfe im interface-Teil haben keinen Rumpf und zählen nicht. Depth bleibt davon unberührt.
+/// </remarks>
+unit Atlas.Plugin.Editor.Pairs;
 
 interface
 

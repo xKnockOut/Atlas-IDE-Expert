@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Files.Providers.FolderWatcher;
-
-// Beobachtet Ordner samt Unterordnern mit ReadDirectoryChangesW (#395) und
-// gibt jedes Ereignis an TAtlasWatchedChanges weiter. Je Wurzel ein Thread;
-// gelesen wird überlappend, damit Stop den Thread sofort beenden kann.
-// Läuft der Puffer über (sehr viele Änderungen auf einmal), gehen die
-// Ereignisse dieses Durchgangs verloren; der Server liest die Dateien dann
-// spätestens beim nächsten Öffnen oder Indexlauf.
+﻿/// <summary>Beobachtet Ordner samt Unterordnern mit ReadDirectoryChangesW und meldet jedes Ereignis an
+/// TAtlasWatchedChanges.</summary>
+/// <remarks>
+/// Beobachtet Ordner samt Unterordnern mit ReadDirectoryChangesW (#395) und
+/// gibt jedes Ereignis an TAtlasWatchedChanges weiter. Je Wurzel ein Thread;
+/// gelesen wird überlappend, damit Stop den Thread sofort beenden kann.
+/// Läuft der Puffer über (sehr viele Änderungen auf einmal), gehen die
+/// Ereignisse dieses Durchgangs verloren; der Server liest die Dateien dann
+/// spätestens beim nächsten Öffnen oder Indexlauf.
+/// </remarks>
+unit Atlas.Plugin.Files.Providers.FolderWatcher;
 
 interface
 
@@ -25,15 +28,20 @@ type
       FRoot: string;
       FChanges: TAtlasWatchedChanges;
       FStopEvent: THandle;
+      /// <summary>Meldet die Einträge des Puffers ABuffer als rohe Ereignisse unter der Wurzel an die
+      /// Änderungen.</summary>
       procedure Report(ABuffer: PByte);
+      /// <summary>Liest Änderungen in ADirectory überlappend, bis Stop oder ein Fehler das Lesen beendet.</summary>
       procedure Watch(ADirectory: THandle);
     protected
       procedure Execute; override;
     public
+      /// <summary>Thread für die Wurzel ARoot, der an AChanges meldet.</summary>
       constructor Create(const ARoot: string; AChanges: TAtlasWatchedChanges);
       destructor Destroy; override;
       /// <summary>Beendet den Thread und wartet auf ihn.</summary>
       procedure Stop;
+      /// <summary>Beobachtete Wurzel.</summary>
       property Root: string read FRoot;
     end;
   private
@@ -45,6 +53,7 @@ type
     destructor Destroy; override;
     /// <inheritdoc/>
     procedure SetRoots(const ARoots: TArray<string>);
+    /// <inheritdoc/>
     function Roots: TArray<string>;
   end;
 

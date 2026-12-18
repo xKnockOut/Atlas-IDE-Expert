@@ -1,13 +1,16 @@
-﻿unit Atlas.Plugin.Outline.TypeText;
-
-// Text einer Typdeklaration als Folge von Wörtern und Zeichen (#1759, #1767),
-// Kern ohne VCL und OTA: Kommentare, Direktiven und Strings fallen weg, der
-// Text verschachtelter Typen zählt nicht (sie haben ihre eigenen Abschnitte
-// und Blöcke). Grundlage für Sichtbarkeitsabschnitte und Unterblöcke der
-// Brotkrumenleiste.
-// - UnitTokens liefert den Text der Unit-Ebene ohne Typen und Routinen
-//   (Deklarationsblöcke der Unit, #1766), RoutineTokens den Text einer Routine
-//   ohne ihre lokalen Routinen und Typen (Anweisungen im Rumpf, #1769).
+﻿/// <summary>Text einer Typdeklaration als Folge von Wörtern und Zeichen, ohne Kommentare, Direktiven und
+/// Strings.</summary>
+/// <remarks>
+/// Text einer Typdeklaration als Folge von Wörtern und Zeichen (#1759, #1767),
+/// Kern ohne VCL und OTA: Kommentare, Direktiven und Strings fallen weg, der
+/// Text verschachtelter Typen zählt nicht (sie haben ihre eigenen Abschnitte
+/// und Blöcke). Grundlage für Sichtbarkeitsabschnitte und Unterblöcke der
+/// Brotkrumenleiste.
+/// - UnitTokens liefert den Text der Unit-Ebene ohne Typen und Routinen
+///   (Deklarationsblöcke der Unit, #1766), RoutineTokens den Text einer Routine
+///   ohne ihre lokalen Routinen und Typen (Anweisungen im Rumpf, #1769).
+/// </remarks>
+unit Atlas.Plugin.Outline.TypeText;
 
 interface
 

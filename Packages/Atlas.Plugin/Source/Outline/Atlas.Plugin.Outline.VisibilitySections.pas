@@ -1,21 +1,24 @@
-﻿unit Atlas.Plugin.Outline.VisibilitySections;
-
-// Sichtbarkeitsabschnitte im Deklarationsteil eines Typs (#1759), Kern ohne
-// VCL und OTA:
-// - At findet den innersten Typ mit Abschnitten (class, record, object,
-//   Helfer) am Caret und den Abschnitt, in dem der Caret steht: das letzte
-//   Schlüsselwort (strict private, private, strict protected, protected,
-//   public, published) bis zur Zeile des Carets. Es zählt der Text, nicht der
-//   Knoten unter dem Caret, damit auch Leerzeilen, Kommentare und eben
-//   getippte Zeilen zwischen den Mitgliedern ihren Abschnitt haben.
-// - Verschachtelte Typen haben ihre eigenen Abschnitte; ihr Text zählt für den
-//   äußeren Typ nicht. Kommentare, Strings und Direktiven zählen nie.
-// - Vor dem ersten Schlüsselwort gilt die implizite Sichtbarkeit: published
-//   bei Klassen unter {$M+} bzw. {$TYPEINFO ON} und bei Klassen, die (auch
-//   über Vorfahren in derselben Unit) von einer bekannten TPersistent-Klasse
-//   erben; sonst public.
-// - Vorwärtsdeklarationen (TFoo = class;) haben keine Abschnitte. Auf der
-//   Kopfzeile eines verschachtelten Typs gilt der Abschnitt des umgebenden.
+﻿/// <summary>Sichtbarkeitsabschnitte im Deklarationsteil eines Typs für die Brotkrumenleiste, ohne VCL und
+/// OTA.</summary>
+/// <remarks>
+/// Sichtbarkeitsabschnitte im Deklarationsteil eines Typs (#1759), Kern ohne
+/// VCL und OTA:
+/// - At findet den innersten Typ mit Abschnitten (class, record, object,
+///   Helfer) am Caret und den Abschnitt, in dem der Caret steht: das letzte
+///   Schlüsselwort (strict private, private, strict protected, protected,
+///   public, published) bis zur Zeile des Carets. Es zählt der Text, nicht der
+///   Knoten unter dem Caret, damit auch Leerzeilen, Kommentare und eben
+///   getippte Zeilen zwischen den Mitgliedern ihren Abschnitt haben.
+/// - Verschachtelte Typen haben ihre eigenen Abschnitte; ihr Text zählt für den
+///   äußeren Typ nicht. Kommentare, Strings und Direktiven zählen nie.
+/// - Vor dem ersten Schlüsselwort gilt die implizite Sichtbarkeit: published
+///   bei Klassen unter {$M+} bzw. {$TYPEINFO ON} und bei Klassen, die (auch
+///   über Vorfahren in derselben Unit) von einer bekannten TPersistent-Klasse
+///   erben; sonst public.
+/// - Vorwärtsdeklarationen (TFoo = class;) haben keine Abschnitte. Auf der
+///   Kopfzeile eines verschachtelten Typs gilt der Abschnitt des umgebenden.
+/// </remarks>
+unit Atlas.Plugin.Outline.VisibilitySections;
 
 interface
 

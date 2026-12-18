@@ -1,24 +1,27 @@
-﻿unit Atlas.Plugin.Files.DataFile;
-
-// Datendateien des Plugins: Favoriten, Verläufe, Lernstände, Projektübersicht, Lesezeichen,
-// Notizen und die übrigen JSON-Ablagen.
-//
-// Ursache kaputter Dateien war das Schreiben: TFile.WriteAllText kürzt die Datei und schreibt sie neu, die
-// Ablagen mit Nachbardatei löschten erst die alte und benannten dann um. Ein Absturz oder eine zweite IDE
-// dazwischen hinterließ eine leere, halbe oder gar keine Datei, und ein Leser konnte einen halben Stand sehen.
-// Write ersetzt jetzt atomar (TAtlasTextFile.Replace: erst daneben schreiben, dann in einem Schritt ersetzen),
-// Load liest, ohne das Ersetzen zu blockieren (TAtlasTextFile.ReadAllBytes).
-//
-// Ist der Inhalt trotzdem unbrauchbar (von Hand bearbeitet, von einer älteren Fassung halb geschrieben), legt
-// Load die Datei als "<Name>.defekt" daneben und schreibt eine Zeile ins Plugin-Protokoll, nur mit der Art der
-// Ablage, ohne Pfad. Die Ablage beginnt neu, die alten Daten bleiben zum Nachsehen erhalten, statt beim nächsten
-// Speichern still überschrieben zu werden.
-//
-// Lässt sich eine vorhandene Datei nicht lesen (gesperrt, Lesefehler), meldet Load Kept: Die Ablage arbeitet
-// ohne ihren Inhalt und darf die Datei nicht überschreiben, sonst gingen deren Daten verloren. Das steht einmal
-// je Art und Sitzung im Protokoll.
-//
-// Geschrieben wird UTF-8 ohne BOM, wie bei JSON üblich; gelesen wird mit und ohne BOM.
+﻿/// <summary>Datendateien des Plugins (Favoriten, Verläufe, Lesezeichen, Notizen …) sicher lesen und
+/// schreiben.</summary>
+/// <remarks>
+/// Datendateien des Plugins: Favoriten, Verläufe, Lernstände, Projektübersicht, Lesezeichen,
+/// Notizen und die übrigen JSON-Ablagen.
+///
+/// Ursache kaputter Dateien war das Schreiben: TFile.WriteAllText kürzt die Datei und schreibt sie neu, die
+/// Ablagen mit Nachbardatei löschten erst die alte und benannten dann um. Ein Absturz oder eine zweite IDE
+/// dazwischen hinterließ eine leere, halbe oder gar keine Datei, und ein Leser konnte einen halben Stand sehen.
+/// Write ersetzt jetzt atomar (TAtlasTextFile.Replace: erst daneben schreiben, dann in einem Schritt ersetzen),
+/// Load liest, ohne das Ersetzen zu blockieren (TAtlasTextFile.ReadAllBytes).
+///
+/// Ist der Inhalt trotzdem unbrauchbar (von Hand bearbeitet, von einer älteren Fassung halb geschrieben), legt
+/// Load die Datei als "&lt;Name&gt;.defekt" daneben und schreibt eine Zeile ins Plugin-Protokoll, nur mit der Art der
+/// Ablage, ohne Pfad. Die Ablage beginnt neu, die alten Daten bleiben zum Nachsehen erhalten, statt beim nächsten
+/// Speichern still überschrieben zu werden.
+///
+/// Lässt sich eine vorhandene Datei nicht lesen (gesperrt, Lesefehler), meldet Load Kept: Die Ablage arbeitet
+/// ohne ihren Inhalt und darf die Datei nicht überschreiben, sonst gingen deren Daten verloren. Das steht einmal
+/// je Art und Sitzung im Protokoll.
+///
+/// Geschrieben wird UTF-8 ohne BOM, wie bei JSON üblich; gelesen wird mit und ohne BOM.
+/// </remarks>
+unit Atlas.Plugin.Files.DataFile;
 
 interface
 

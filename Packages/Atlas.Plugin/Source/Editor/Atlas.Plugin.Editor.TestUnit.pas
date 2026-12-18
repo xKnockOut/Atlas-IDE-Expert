@@ -1,9 +1,12 @@
-﻿unit Atlas.Plugin.Editor.TestUnit;
-
-// Zwischen Unit und Testunit wechseln (#189): Antwort des Servers auf
-// atlas.server.testUnit lesen, Zeile „unit …;“ für die Code Lens finden und
-// ihren Text wählen. Ohne VCL und OTA; Anfrage, Öffnen und Zeichnen macht die
-// IDE-Schicht.
+﻿/// <summary>Zwischen Unit und Testunit wechseln: Antwort des Servers lesen und die Zeile für die Code Lens
+/// finden.</summary>
+/// <remarks>
+/// Zwischen Unit und Testunit wechseln (#189): Antwort des Servers auf
+/// atlas.server.testUnit lesen, Zeile „unit …;“ für die Code Lens finden und
+/// ihren Text wählen. Ohne VCL und OTA; Anfrage, Öffnen und Zeichnen macht die
+/// IDE-Schicht.
+/// </remarks>
+unit Atlas.Plugin.Editor.TestUnit;
 
 interface
 

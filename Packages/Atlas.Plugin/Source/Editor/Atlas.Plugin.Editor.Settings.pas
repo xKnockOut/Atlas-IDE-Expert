@@ -1,12 +1,14 @@
-﻿unit Atlas.Plugin.Editor.Settings;
-
-// Einstellungen des Plugins für die Editor-Funktionen (#2929): liest über TAtlasSettings
-// (Atlas.Plugin.Settings.Access), dessen Quelle Base setzt (#3093). Ohne Quelle gelten die Vorgaben, Update tut
-// dann nichts.
-// Die Schalter für häufige Abfragen beim Zeichnen und bei jedem Tastendruck (Inlay-Hints, Blockende, Rekursion,
-// Atlas-Spalte, gleicher Text, Austrittspunkte, neu zugewiesene Variablen, Problem-Markierungen) lesen eine Kopie
-// der wirksamen Werte, die erst bei neuer Revision der Quelle neu geholt wird. Jeder Schalter gilt nur mit
-// eingeschaltetem Plugin. Schalter und CurrentRef nur im Hauptthread.
+﻿/// <summary>Einstellungen des Plugins für die Editor-Funktionen, gelesen über TAtlasSettings.</summary>
+/// <remarks>
+/// Einstellungen des Plugins für die Editor-Funktionen (#2929): liest über TAtlasSettings
+/// (Atlas.Plugin.Settings.Access), dessen Quelle Base setzt (#3093). Ohne Quelle gelten die Vorgaben, Update tut
+/// dann nichts.
+/// Die Schalter für häufige Abfragen beim Zeichnen und bei jedem Tastendruck (Inlay-Hints, Blockende, Rekursion,
+/// Atlas-Spalte, gleicher Text, Austrittspunkte, neu zugewiesene Variablen, Problem-Markierungen) lesen eine Kopie
+/// der wirksamen Werte, die erst bei neuer Revision der Quelle neu geholt wird. Jeder Schalter gilt nur mit
+/// eingeschaltetem Plugin. Schalter und CurrentRef nur im Hauptthread.
+/// </remarks>
+unit Atlas.Plugin.Editor.Settings;
 
 interface
 

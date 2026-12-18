@@ -1,26 +1,29 @@
-﻿unit Atlas.Plugin.Editor.Sections;
-
-// Atlas-Editorleiste (#1101), Abschnittssprünge ohne VCL und OTA: Scan liest
-// den Editortext direkt (ohne Server, auch bei Syntaxfehlern) und findet die
-// Schlüsselwörter auf Unit-Ebene.
-// - Kommentare ({ }, (* *), //), Direktiven ({$ }, (*$ *)), Strings ('…' mit
-//   '' darin) und mehrzeilige Strings (''' bis ''') zählen nicht; ebenso
-//   Bezeichner mit & davor (&interface).
-// - interface: das erste Wort nach dem Unit-Kopf (unit Name;). Fehlt der Kopf
-//   oder ist er kaputt, das erste interface, vor dem kein „=“ steht; so zählt
-//   IFoo = interface nie.
-// - implementation, initialization und finalization sind reservierte Wörter
-//   und stehen nur auf Unit-Ebene; uses gehört zum Abschnitt, in dem es steht.
-// - Programm, Bibliothek und Package haben weder interface noch
-//   implementation; ihre uses-Klausel (beim Package contains) ist der Sprung
-//   „Zur uses-Klausel“. Eine Datei ohne Kopf (.inc) hat keine Abschnitte.
-// - end. beendet die Suche.
-// SectionAt nennt den Abschnitt an einer Stelle für die Hervorhebung der
-// Knöpfe; Target das Sprungziel, bei uses die Klausel des aktuellen
-// Abschnitts (ohne eigene die des interface). Steht der Cursor schon in einer
-// uses-Klausel einer Unit, wechselt Target zur anderen (#1760); fehlt sie, ist
-// das Ziel das Schlüsselwort implementation bzw. interface, und von dort führt
-// der nächste Sprung zurück zur vorhandenen Klausel.
+﻿/// <summary>Abschnittssprünge der Atlas-Editorleiste: Schlüsselwörter auf Unit-Ebene direkt aus dem
+/// Editortext.</summary>
+/// <remarks>
+/// Atlas-Editorleiste (#1101), Abschnittssprünge ohne VCL und OTA: Scan liest
+/// den Editortext direkt (ohne Server, auch bei Syntaxfehlern) und findet die
+/// Schlüsselwörter auf Unit-Ebene.
+/// - Kommentare ({ }, (* *), //), Direktiven ({$ }, (*$ *)), Strings ('…' mit
+///   '' darin) und mehrzeilige Strings (''' bis ''') zählen nicht; ebenso
+///   Bezeichner mit &amp; davor (&amp;interface).
+/// - interface: das erste Wort nach dem Unit-Kopf (unit Name;). Fehlt der Kopf
+///   oder ist er kaputt, das erste interface, vor dem kein „=“ steht; so zählt
+///   IFoo = interface nie.
+/// - implementation, initialization und finalization sind reservierte Wörter
+///   und stehen nur auf Unit-Ebene; uses gehört zum Abschnitt, in dem es steht.
+/// - Programm, Bibliothek und Package haben weder interface noch
+///   implementation; ihre uses-Klausel (beim Package contains) ist der Sprung
+///   „Zur uses-Klausel“. Eine Datei ohne Kopf (.inc) hat keine Abschnitte.
+/// - end. beendet die Suche.
+/// SectionAt nennt den Abschnitt an einer Stelle für die Hervorhebung der
+/// Knöpfe; Target das Sprungziel, bei uses die Klausel des aktuellen
+/// Abschnitts (ohne eigene die des interface). Steht der Cursor schon in einer
+/// uses-Klausel einer Unit, wechselt Target zur anderen (#1760); fehlt sie, ist
+/// das Ziel das Schlüsselwort implementation bzw. interface, und von dort führt
+/// der nächste Sprung zurück zur vorhandenen Klausel.
+/// </remarks>
+unit Atlas.Plugin.Editor.Sections;
 
 interface
 
@@ -41,6 +44,7 @@ type
     Found: Boolean;
     Line: Integer;
     Character: Integer;
+    /// <summary>Gefundene Marke an Zeile ALine und Zeichen ACharacter.</summary>
     class function At(ALine, ACharacter: Integer): TAtlasSectionMark; static;
     /// <summary>Liegt die Stelle ALine/ACharacter an oder hinter dieser Marke?</summary>
     function Before(ALine, ACharacter: Integer): Boolean;
@@ -50,6 +54,8 @@ type
   TAtlasUsesMark = record
     Start: TAtlasSectionMark;
     Stop: TAtlasSectionMark;
+    /// <summary>Liegt die Stelle ALine/ACharacter in der uses-Klausel (ab Schlüsselwort bis einschließlich
+    /// Semikolon)?</summary>
     function Contains(ALine, ACharacter: Integer): Boolean;
   end;
 

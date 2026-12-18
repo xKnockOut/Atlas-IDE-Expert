@@ -1,10 +1,13 @@
-﻿unit Atlas.Plugin.KnownErrors.Contract;
-
-// Daten der bekannten Fehler beim Exception-Halt (#2460) ohne VCL und Open
-// Tools API: der Halt, wie ihn der Debugger meldet, die Treffer und die
-// Antwort des Trackers. Die Interfaces zwischen den Modulen stehen in
-// Atlas.IDE.Base.Foundation.KnownErrors; die Kern- und Oberflächen-Units beider
-// Module arbeiten nur mit diesen Records. Nur Typen, kein Code.
+﻿/// <summary>Daten der bekannten Fehler beim Exception-Halt: Halt, Treffer und Antwort des Trackers; nur
+/// Typen.</summary>
+/// <remarks>
+/// Daten der bekannten Fehler beim Exception-Halt (#2460) ohne VCL und Open
+/// Tools API: der Halt, wie ihn der Debugger meldet, die Treffer und die
+/// Antwort des Trackers. Die Interfaces zwischen den Modulen stehen in
+/// Atlas.IDE.Base.Foundation.KnownErrors; die Kern- und Oberflächen-Units beider
+/// Module arbeiten nur mit diesen Records. Nur Typen, kein Code.
+/// </remarks>
+unit Atlas.Plugin.KnownErrors.Contract;
 
 interface
 

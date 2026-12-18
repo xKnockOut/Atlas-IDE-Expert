@@ -1,19 +1,22 @@
-﻿unit Atlas.Plugin.Documentation.Contract;
-
-// Strukturierte XMLDoc (#654) aus "atlas.documentation" der Hover-Antwort bzw.
-// "data.atlas.documentation" der Resolve-Antwort: Abschnitte (summary, param,
-// typeparam, returns, value, exception, remarks, example, seealso) mit Läufen
-// (Text, Code, Verweis mit Fundort, Link, Absatz, Codeblock, Listenpunkt,
-// Tabellenzelle). Dazu Begründungen (#1123) als Abschnitte rationale, je
-// Eintrag einer mit der Marke als Name; ein Link "issue:312" darin zeigt auf ein
-// Issue im Tracker (TAtlasDocIssueUrl). Über einem Unit-Namen (#1921) kommt der Inhalt der Unit als Abschnitte
-// unitContents, je Gruppe einer mit Überschrift (heading), Gruppenname (name) und den Namen als Verweisen.
-// Dazu die Anzeige-Einstellungen "xmlDoc" (zu- oder aufgeklappt
-// beim Öffnen, Zeilengrenze), die der Server je Projekt meldet, und die
-// Parameter der Signatur (#770) aus der Deklaration (Name, Art, Typ;
-// Ergebnistyp), damit die Doku jeden Parameter in der Reihenfolge der Signatur
-// zeigen kann. Den Zustand „wie zuletzt“ hält TAtlasDocExpandState in
-// Atlas.Plugin.Documentation.Layout.
+﻿/// <summary>Strukturierte XMLDoc aus der Hover- bzw. Resolve-Antwort des Servers: Abschnitte, Läufe, Anzeige und
+/// Signatur.</summary>
+/// <remarks>
+/// Strukturierte XMLDoc (#654) aus "atlas.documentation" der Hover-Antwort bzw.
+/// "data.atlas.documentation" der Resolve-Antwort: Abschnitte (summary, param,
+/// typeparam, returns, value, exception, remarks, example, seealso) mit Läufen
+/// (Text, Code, Verweis mit Fundort, Link, Absatz, Codeblock, Listenpunkt,
+/// Tabellenzelle). Dazu Begründungen (#1123) als Abschnitte rationale, je
+/// Eintrag einer mit der Marke als Name; ein Link "issue:312" darin zeigt auf ein
+/// Issue im Tracker (TAtlasDocIssueUrl). Über einem Unit-Namen (#1921) kommt der Inhalt der Unit als Abschnitte
+/// unitContents, je Gruppe einer mit Überschrift (heading), Gruppenname (name) und den Namen als Verweisen.
+/// Dazu die Anzeige-Einstellungen "xmlDoc" (zu- oder aufgeklappt
+/// beim Öffnen, Zeilengrenze), die der Server je Projekt meldet, und die
+/// Parameter der Signatur (#770) aus der Deklaration (Name, Art, Typ;
+/// Ergebnistyp), damit die Doku jeden Parameter in der Reihenfolge der Signatur
+/// zeigen kann. Den Zustand „wie zuletzt“ hält TAtlasDocExpandState in
+/// Atlas.Plugin.Documentation.Layout.
+/// </remarks>
+unit Atlas.Plugin.Documentation.Contract;
 
 interface
 
@@ -48,7 +51,9 @@ type
     /// <summary>0-basiert.</summary>
     Line: Integer;
     Character: Integer;
+    /// <summary>Hat das Ziel einen Fundort (Dateiname nicht leer)?</summary>
     function HasLocation: Boolean;
+    /// <summary>Ziel aus dem JSON-Objekt AObject (name, unit, Fundort); nil ergibt ein leeres Ziel.</summary>
     class function FromJson(const AObject: TJSONObject): TAtlasDocTarget; static;
   end;
 
@@ -64,6 +69,7 @@ type
     Level: Integer;
     /// <summary>Ref: Fundort, wenn der Server ihn kennt.</summary>
     Location: TAtlasDocTarget;
+    /// <summary>Lauf der Art AKind mit Text AText und Ziel ATarget.</summary>
     class function Create(AKind: TAtlasDocRunKind; const AText, ATarget: string): TAtlasDocRun; overload; static;
     /// <summary>Wie oben ohne Ziel (ATarget = '').</summary>
     class function Create(AKind: TAtlasDocRunKind; const AText: string): TAtlasDocRun; overload; static;
@@ -93,7 +99,9 @@ type
     /// <summary>Doku am Rumpf (#2426): "Datei:Zeile" (Dateiname ohne Pfad, Zeile 1-basiert) aus "origin";
     /// '' ohne.</summary>
     Origin: string;
+    /// <summary>Hat die Doku keine Abschnitte?</summary>
     function IsEmpty: Boolean;
+    /// <summary>Gibt es mindestens einen Abschnitt der Art AKind?</summary>
     function Has(AKind: TAtlasDocSectionKind): Boolean;
     /// <summary>Abschnitte der Art AKind in Reihenfolge.</summary>
     function SectionsOf(AKind: TAtlasDocSectionKind): TArray<TAtlasDocSection>;
@@ -102,7 +110,9 @@ type
     /// <summary>Klartext fremder Server als eine Beschreibung: Zeilenumbrüche bleiben, Leerzeilen trennen
     /// Absätze, eingerückte Zeilen behalten ihre Einrückung.</summary>
     class function FromText(const AText: string): TAtlasDoc; static;
+    /// <summary>Art eines Laufs zum Namen AName aus dem JSON; False bei unbekanntem Namen.</summary>
     class function TryParseRunKind(const AName: string; out AKind: TAtlasDocRunKind): Boolean; static;
+    /// <summary>Art eines Abschnitts zum Namen AName aus dem JSON; False bei unbekanntem Namen.</summary>
     class function TryParseSectionKind(const AName: string; out AKind: TAtlasDocSectionKind): Boolean; static;
   end;
 
@@ -116,12 +126,15 @@ type
     Known: Boolean;
     Expand: TAtlasDocExpand;
     MaxLines: Integer;
+    /// <summary>Anzeige mit Aufklappen AExpand und höchstens AMaxLines Zeilen (auf 0..cMaxMaxLines begrenzt), nicht vom
+    /// Server.</summary>
     class function Create(AExpand: TAtlasDocExpand; AMaxLines: Integer): TAtlasDocDisplay; static;
     /// <summary>"xmlDoc" der Antwort; ohne Angabe AFallback (Einstellungen des Plugins). Liest "expand" und
     /// das frühere "full" (true = aufgeklappt).</summary>
     class function FromJson(const AValue: TJSONValue; const AFallback: TAtlasDocDisplay): TAtlasDocDisplay; static;
     /// <summary>"collapsed", "last", "expanded"; Unbekanntes ergibt Last.</summary>
     class function ExpandOf(const AName: string): TAtlasDocExpand; static;
+    /// <summary>Name von AExpand wie in den Einstellungen ("collapsed", "last", "expanded").</summary>
     class function ExpandName(AExpand: TAtlasDocExpand): string; static;
   end;
 
@@ -142,7 +155,9 @@ type
     Params: TArray<TAtlasDocParam>;
     /// <summary>Ergebnistyp einer Funktion bzw. Typ einer Property; '' ohne.</summary>
     ResultType: string;
+    /// <summary>Index des Parameters AName (ohne Groß-/Kleinschreibung); -1 ohne.</summary>
     function IndexOf(const AName: string): Integer;
+    /// <summary>Hat mindestens ein Parameter eine Art oder einen Typ?</summary>
     function HasTypes: Boolean;
     /// <summary>Liest "function TX.Name(const A, B: string; out C: TFoo = nil): Boolean; overload;",
     /// Properties mit [..]-Parametern und Generics; Unbekanntes ergibt Known = False.</summary>

@@ -1,11 +1,13 @@
-﻿unit Atlas.Plugin.Editor.SourceFiles;
-
-// Welche Dateien die Editorfunktionen bearbeiten, ohne Open Tools API: an der Endung, ohne Rücksicht auf
-// Groß-/Kleinschreibung. Vorher prüfte jede Editor-Unit das selbst.
-// - Pascal-Quelltext: Unit, Programm, Package und Include-Datei.
-// - Übersetzte Quelltexte ohne Include-Dateien (Metriken und Rekursionsmarken brauchen eine ganze Unit).
-// - uses gibt es nur in Units und Programmen (das Package hat contains/requires).
-// - Projektdateien: Projekt, Programm, Package und Projektgruppe.
+﻿/// <summary>Welche Dateien die Editorfunktionen bearbeiten, an der Endung, ohne Open Tools API.</summary>
+/// <remarks>
+/// Welche Dateien die Editorfunktionen bearbeiten, ohne Open Tools API: an der Endung, ohne Rücksicht auf
+/// Groß-/Kleinschreibung. Vorher prüfte jede Editor-Unit das selbst.
+/// - Pascal-Quelltext: Unit, Programm, Package und Include-Datei.
+/// - Übersetzte Quelltexte ohne Include-Dateien (Metriken und Rekursionsmarken brauchen eine ganze Unit).
+/// - uses gibt es nur in Units und Programmen (das Package hat contains/requires).
+/// - Projektdateien: Projekt, Programm, Package und Projektgruppe.
+/// </remarks>
+unit Atlas.Plugin.Editor.SourceFiles;
 
 interface
 

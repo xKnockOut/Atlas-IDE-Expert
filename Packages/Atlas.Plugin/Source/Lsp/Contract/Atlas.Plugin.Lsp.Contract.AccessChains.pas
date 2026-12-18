@@ -1,7 +1,10 @@
-﻿unit Atlas.Plugin.Lsp.Contract.AccessChains;
-
-// Zugriffsketten einer Zugriffsverletzung (atlas/accessChains) als Contract, damit Contracts des Debuggers sie
-// führen dürfen (#3093); Atlas.Plugin.Lsp.AccessChains liest sie und führt die Typen als Alias weiter.
+﻿/// <summary>Zugriffsketten einer Zugriffsverletzung als Contract, damit Contracts des Debuggers sie führen
+/// dürfen.</summary>
+/// <remarks>
+/// Zugriffsketten einer Zugriffsverletzung (atlas/accessChains) als Contract, damit Contracts des Debuggers sie
+/// führen dürfen (#3093); Atlas.Plugin.Lsp.AccessChains liest sie und führt die Typen als Alias weiter.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Contract.AccessChains;
 
 interface
 

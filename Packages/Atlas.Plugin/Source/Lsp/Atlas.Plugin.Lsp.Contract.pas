@@ -1,11 +1,14 @@
-﻿unit Atlas.Plugin.Lsp.Contract;
-
-// Werttypen, die der LSP-Client (TLspSession) liefert und die Features darüber verwenden: Probleme
-// (Diagnosen, #398), Symbole der projektweiten Suche und Einträge der Typ- und Aufrufhierarchie (#400),
-// Treffersicherheit einer Fundstelle (#1119), Ergebnis der Auswirkungsanalyse (#1120), Bezeichner für
-// Werte beim Debuggen (#508), Inlay-Hints (#401) sowie Position, Bereich und Textänderung (#3093).
-// Sie liegen im Lsp-Feature, weil die Protokollschicht unten liegt; Atlas.Plugin.Problems.Contract und
-// Atlas.Plugin.Results.Model führen sie als Alias weiter. Positionen sind 0-basiert in UTF-16-Einheiten.
+﻿/// <summary>Werttypen, die der LSP-Client liefert und die Features darüber verwenden: Probleme, Symbole, Bereiche und
+/// mehr.</summary>
+/// <remarks>
+/// Werttypen, die der LSP-Client (TLspSession) liefert und die Features darüber verwenden: Probleme
+/// (Diagnosen, #398), Symbole der projektweiten Suche und Einträge der Typ- und Aufrufhierarchie (#400),
+/// Treffersicherheit einer Fundstelle (#1119), Ergebnis der Auswirkungsanalyse (#1120), Bezeichner für
+/// Werte beim Debuggen (#508), Inlay-Hints (#401) sowie Position, Bereich und Textänderung (#3093).
+/// Sie liegen im Lsp-Feature, weil die Protokollschicht unten liegt; Atlas.Plugin.Problems.Contract und
+/// Atlas.Plugin.Results.Model führen sie als Alias weiter. Positionen sind 0-basiert in UTF-16-Einheiten.
+/// </remarks>
+unit Atlas.Plugin.Lsp.Contract;
 
 interface
 
@@ -23,8 +26,11 @@ type
   TLspRange = record
     StartPos: TLspTextPosition;
     EndPos: TLspTextPosition;
+    /// <summary>Bereich von AStartLine/AStartCharacter bis AEndLine/AEndCharacter (ausschließlich).</summary>
     class function Create(AStartLine, AStartCharacter, AEndLine, AEndCharacter: Integer): TLspRange; static;
+    /// <summary>Ist der Bereich leer (Ende nicht hinter dem Anfang)?</summary>
     function IsEmpty: Boolean;
+    /// <summary>Gleicher Anfang und gleiches Ende wie AOther?</summary>
     function Same(const AOther: TLspRange): Boolean;
     /// <summary>AOther liegt ganz in diesem Bereich (gleiche Grenzen eingeschlossen).</summary>
     function Contains(const AOther: TLspRange): Boolean;
@@ -151,6 +157,7 @@ type
     /// <summary>Weg zum Befund einer Datenflussregel aus data.atlasPath (#2574): nummerierte Schritte; nil ohne.
     /// </summary>
     Path: TArray<TAtlasProblemStep>;
+    /// <summary>Stammt das Problem vom Compiler (Quelle dcc)?</summary>
     function IsCompiler: Boolean;
     /// <summary>Fehler aus Error Insight der IDE (#1819), nicht von Atlas.</summary>
     function IsIde: Boolean;
@@ -175,6 +182,7 @@ type
     /// ATargetFormat mit Plattform und Konfiguration (%s, %s; "?" für Unbekanntes), wenn eins bekannt ist.
     /// Ohne Bedingung AFallback.</summary>
     function InactiveHint(const AConditionFormat, ATargetFormat, AFallback: string): string;
+    /// <summary>Problem aus einer LSP-Diagnose AItem.</summary>
     class function FromJson(const AItem: TJSONObject): TAtlasProblem; static;
     /// <summary>Alle Diagnosen einer LSP-Liste; Nicht-Objekte werden übersprungen.</summary>
     class function ListFromJson(const AItems: TJSONArray): TArray<TAtlasProblem>; static;
@@ -303,6 +311,7 @@ type
     function Children(ACause: Integer): TArray<Integer>;
     /// <summary>Zahl der Stellen auf Ebene ALevel bzw. ab Ebene ALevel.</summary>
     function LevelCount(ALevel: Integer): Integer;
+    /// <summary>Zahl der Stellen ab Ebene ALevel.</summary>
     function CountFrom(ALevel: Integer): Integer;
     /// <summary>Alle Namen für den Testlauf ohne Doppelte.</summary>
     function RunNames: TArray<string>;
@@ -344,6 +353,7 @@ type
     Name: string;
     /// <summary>Deklarierter Typ ('' = unbekannt), für die Darstellung.</summary>
     TypeName: string;
+    /// <summary>Bezeichner AName vom Typ ATypeName an Zeile ALine und Spalte ACharacter.</summary>
     class function Create(ALine, ACharacter: Integer; const AName, ATypeName: string): TAtlasInlineValueRef; static;
   end;
 
@@ -428,6 +438,7 @@ type
     procedure CloseWith(const AInfo: TLspCloseInfo);
     /// <summary>Verbindung beendet, ohne Angaben (Atlas beendet den Server selbst).</summary>
     procedure Close;
+    /// <summary>Ist die Verbindung beendet?</summary>
     function IsClosed: Boolean;
   end;
 
@@ -438,6 +449,7 @@ type
   /// startet die Kompositionswurzel (TLspServerProcess).</summary>
   IAtlasLspServer = interface
     ['{B13ADB82-A690-40EB-AECE-24A420893699}']
+    /// <summary>Läuft der Serverprozess und ist die Verbindung offen?</summary>
     function Running: Boolean;
   end;
 

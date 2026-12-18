@@ -1,12 +1,15 @@
-﻿unit Atlas.Plugin.Forms.Text;
-
-// Formulartext aus dem Designer (#402), Teil ohne VCL und Open Tools API:
-// Bei offenem Formular liegt der aktuelle Stand im Designer, nicht in der
-// .dfm auf der Platte. Das Plugin streamt die Wurzelkomponente wie beim
-// Speichern (TWriter.WriteDescendent ohne Vorfahr) und wandelt das Ergebnis
-// mit ObjectBinaryToText in DFM-Text. Methodennamen von Ereignissen kennt im
-// Designer nur der Designer; sie kommen über AMethodName. FPC kennt
-// OnFindMethodName nicht und schreibt sie über OnWriteMethodProperty.
+﻿/// <summary>Formulartext aus dem Designer, ohne VCL und Open Tools API: aktueller Stand eines offenen Formulars als
+/// DFM-Text.</summary>
+/// <remarks>
+/// Formulartext aus dem Designer (#402), Teil ohne VCL und Open Tools API:
+/// Bei offenem Formular liegt der aktuelle Stand im Designer, nicht in der
+/// .dfm auf der Platte. Das Plugin streamt die Wurzelkomponente wie beim
+/// Speichern (TWriter.WriteDescendent ohne Vorfahr) und wandelt das Ergebnis
+/// mit ObjectBinaryToText in DFM-Text. Methodennamen von Ereignissen kennt im
+/// Designer nur der Designer; sie kommen über AMethodName. FPC kennt
+/// OnFindMethodName nicht und schreibt sie über OnWriteMethodProperty.
+/// </remarks>
+unit Atlas.Plugin.Forms.Text;
 
 interface
 

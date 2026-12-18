@@ -1,15 +1,18 @@
-﻿unit Atlas.Plugin.Files.Contract;
-
-// Contract des Plugin-Features Files: Inhalt einer Textdatei samt Kodierung
-// (#121). Andere Features (z. B. Undo) beschreiben damit Dateiinhalte, ohne
-// das Root Atlas.Plugin.Files.TextFile zu importieren.
-// IAtlasEditorFiles ist die schmale Sicht auf die Dateien, die in der IDE offen
-// sind (Puffer lesen, Modul speichern). Entscheidungen, die den Pufferzustand
-// brauchen, hängen nur daran und lassen sich mit einer Fälschung ohne IDE
-// testen (#1967); die Umsetzung über die Open Tools API ist
-// Atlas.IDE.Base.Adapters.EditorFiles. IAtlasActiveEditor ist ebenso die schmale
-// Sicht auf den oberen Editor (Datei und Schreibmarke), umgesetzt in
-// Atlas.IDE.Base.Adapters.ActiveEditor.
+﻿/// <summary>Contract des Features Files: Inhalt einer Textdatei samt Kodierung, offene Dateien der IDE und
+/// Ordnerbeobachtung.</summary>
+/// <remarks>
+/// Contract des Plugin-Features Files: Inhalt einer Textdatei samt Kodierung
+/// (#121). Andere Features (z. B. Undo) beschreiben damit Dateiinhalte, ohne
+/// das Root Atlas.Plugin.Files.TextFile zu importieren.
+/// IAtlasEditorFiles ist die schmale Sicht auf die Dateien, die in der IDE offen
+/// sind (Puffer lesen, Modul speichern). Entscheidungen, die den Pufferzustand
+/// brauchen, hängen nur daran und lassen sich mit einer Fälschung ohne IDE
+/// testen (#1967); die Umsetzung über die Open Tools API ist
+/// Atlas.IDE.Base.Adapters.EditorFiles. IAtlasActiveEditor ist ebenso die schmale
+/// Sicht auf den oberen Editor (Datei und Schreibmarke), umgesetzt in
+/// Atlas.IDE.Base.Adapters.ActiveEditor.
+/// </remarks>
+unit Atlas.Plugin.Files.Contract;
 
 interface
 
@@ -82,6 +85,7 @@ type
     ['{967E5852-0525-40F5-815C-047BF4E416F1}']
     /// <summary>Beobachtet genau diese Ordner; neue starten, weggefallene enden.</summary>
     procedure SetRoots(const ARoots: TArray<string>);
+    /// <summary>Die beobachteten Ordner.</summary>
     function Roots: TArray<string>;
   end;
 

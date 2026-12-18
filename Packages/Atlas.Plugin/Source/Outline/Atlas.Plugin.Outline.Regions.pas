@@ -1,12 +1,14 @@
-﻿unit Atlas.Plugin.Outline.Regions;
-
-// Regionen am Caret für die Brotkrumenleiste (#1764), Kern ohne VCL und OTA:
-// - Eine Region reicht von {$REGION 'Name'} bis zum Ende des passenden
-//   {$ENDREGION}; ohne Ende bis zum Ende des Texts. Direktiven aus
-//   TAtlasDirectiveScanner (Kommentare und Strings zählen nicht).
-// - At liefert alle Regionen der Unit in Quelltextreihenfolge mit Tiefe und
-//   die innerste Region um die Stelle. Ohne Text bleibt der Name leer; die
-//   Anzeige ergänzt „Region (Z. n)“.
+﻿/// <summary>Regionen am Caret für die Brotkrumenleiste, ohne VCL und OTA.</summary>
+/// <remarks>
+/// Regionen am Caret für die Brotkrumenleiste (#1764), Kern ohne VCL und OTA:
+/// - Eine Region reicht von {$REGION 'Name'} bis zum Ende des passenden
+///   {$ENDREGION}; ohne Ende bis zum Ende des Texts. Direktiven aus
+///   TAtlasDirectiveScanner (Kommentare und Strings zählen nicht).
+/// - At liefert alle Regionen der Unit in Quelltextreihenfolge mit Tiefe und
+///   die innerste Region um die Stelle. Ohne Text bleibt der Name leer; die
+///   Anzeige ergänzt „Region (Z. n)“.
+/// </remarks>
+unit Atlas.Plugin.Outline.Regions;
 
 interface
 

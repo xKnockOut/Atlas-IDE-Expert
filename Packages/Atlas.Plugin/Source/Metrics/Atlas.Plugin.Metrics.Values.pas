@@ -1,14 +1,17 @@
-﻿unit Atlas.Plugin.Metrics.Values;
-
-// Code-Metriken im Plugin (#66), ohne VCL und OTA; Anfrage, Zeichnen und
-// Dateizugriff macht die IDE-Schicht.
-// - Antwort des Servers auf atlas.server.metrics lesen ({"enabled", "limits",
-//   "file", "methods", "structure"}); Leser sind die Atlas-Statusleiste
-//   (#1155) und die Code Lens im Modul Analyse (Beschriftung dort in
-//   Atlas.IDE.Analysis.MetricsLens.Caption, #1756). "structure" trägt die Kennzahlen
-//   des Aufbaus (#939): Member je Klasse auf dem Klassennamen, Zeilen der Unit
-//   auf dem Unit-Namen, Units im uses auf dem ersten uses, Vererbungstiefe
-//   ohne RTL und VCL auf dem Klassennamen (#980).
+﻿/// <summary>Code-Metriken im Plugin ohne VCL und OTA: Antwort des Servers auf atlas.server.metrics lesen und
+/// bewerten.</summary>
+/// <remarks>
+/// Code-Metriken im Plugin (#66), ohne VCL und OTA; Anfrage, Zeichnen und
+/// Dateizugriff macht die IDE-Schicht.
+/// - Antwort des Servers auf atlas.server.metrics lesen ({"enabled", "limits",
+///   "file", "methods", "structure"}); Leser sind die Atlas-Statusleiste
+///   (#1155) und die Code Lens im Modul Analyse (Beschriftung dort in
+///   Atlas.IDE.Analysis.MetricsLens.Caption, #1756). "structure" trägt die Kennzahlen
+///   des Aufbaus (#939): Member je Klasse auf dem Klassennamen, Zeilen der Unit
+///   auf dem Unit-Namen, Units im uses auf dem ersten uses, Vererbungstiefe
+///   ohne RTL und VCL auf dem Klassennamen (#980).
+/// </remarks>
+unit Atlas.Plugin.Metrics.Values;
 
 interface
 
